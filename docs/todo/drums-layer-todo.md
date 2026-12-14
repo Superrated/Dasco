@@ -23,3 +23,4 @@
 - [x] Rule from Wim: at most 8 knobs per page (drums NOTES is the fullest at 8)
 - [x] Test kit_sound_screen (chip, 6 rows, 14 dials, no TUNE, drag writes the knob, playback with knobs at extremes throws nothing)
 - [x] Band B (v1.791): Otto speaks the drums hints in his own voice; his face animates only while the drums sound
+- [ ] Drum-room trim in LIGHT: UNDECIDED (Wim). The perf-roads audit prices trimming/dropping the drum-room reverb in LIGHT at ~-10..15 ms/s of the 454 -> 380 gap (docs/perf-roads.md, road 2). If approved it ships as its own TODAY item, separate from light-32k. Owner: decision Wim; build Knipoog if approved. Do not fold into another batch.

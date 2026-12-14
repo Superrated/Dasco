@@ -1,4 +1,4 @@
-# Disco Dasco — handoff: state of the app (2026-12-13)
+# Disco Dasco — handoff: state of the app (2026-12-14)
 
 Read this before starting work. `CLAUDE.md` carries the rules; this file
 carries the state. Several assistants (Claude included) work this repo in
@@ -7,10 +7,25 @@ re-proposes something already decided.
 
 ## Where the app is
 
-- **Version 1.820 on main** (2026-12-14). Parallel lanes have repeatedly
+- **Version 1.821 on main** (2026-12-14). Parallel lanes have repeatedly
   taken the same version number, so cite content, not just numbers — and
   verify a pushed tree file-by-file afterwards: a confirmed push SHA does
   not guarantee every file arrived.
+- **PERF double-check (Knipoog, 2026-12-14, Wim: "let's double check
+  this"):** same box, same protocol, interleaved rounds, each version's
+  own `perfRender` on the paris groove. **RICH v1.820 is −3.9% vs
+  v1.803 — no regression** (the phone sheets' 703→822 was run
+  conditions/protocol, not code; v1.820's RICH even rendered at 48 kHz
+  vs v1.803's 44.1 kHz and still cost less). **LIGHT −23.1% is real:**
+  −18.4 points from the sample-rate change, ~−6 points per-sample
+  worklet/kit savings. Wim's v1.820 phone sheet stands: RICH 822,
+  LIGHT 454, PEAK 794, live RICH GOOD, 0 stutters.
+- **Phone reach, modelled (not measured):** share of active Android
+  phones running the full LIGHT groove — global ~10% comfortable /
+  ~15% usable today, ~15% / ~26% at LIGHT ≈380; Western Europe + North
+  America ~23% / ~29% today, ~29% / ~41% at 380. iPhone: comfortable
+  from iPhone 11 (~89% of active iPhones), usable from iPhone 8/X
+  (~97%). Full method and ranges: `docs/phone-base.md`.
 - The last batch run (v1.771–v1.782) shipped: the whole VOCALS world
   (vocal timing nudge, WORDS lyric-inspiration cards, the VOCAL WIZARD's
   LEAD/ANSWER/CHANT/SPOKEN takes, written call-and-response pairs, GUIDE
@@ -86,10 +101,57 @@ re-proposes something already decided.
   updated (queue 41). Known flake, pre-existing on v1.805:
   `hook_space_fit_grown`'s unseeded perc-quota sample fails ~2 of 3
   runs on the clean base too.
+- **v1.821 — Phase 8 cleanup pass: data split + settled leftovers,
+  behaviour-identical** (Wim's order, 2026-12-14; scope in the session
+  brief). The big data literals now live in their own files, each
+  loading just before its consumer: `44f-patch-data.js` (HOOK2,
+  HOOK_MAP, HOOK_DROPPED, SOUNDS, STRAT + GTRP, STRP, TRIM, HOOK_SYN —
+  out of 45-sounds.js; STRAT had to travel with GTRP, whose presets
+  spread it at load), `20b-hook-data.js` (HOOK_LIB, HOOK_TAGS — out of
+  21-hook-library.js), `40b-kit-data.js` (DSP, KITX, DBAL — out of
+  41-drums.js; CYM808 stayed, it is woven into KITX), `30b-pack-data.js`
+  (PACKS — out of 31-packs.js), `48a-today-items.js` (the TODAY queue —
+  out of 48b-tonight.js), `46-cards-data.js` (SGT, MEM_CARDS, STR_NAMES,
+  STR_TAGS, STR_WORLD, VIBE_TAGS, the WORLDS statement incl. WORLD_ERA /
+  KIT_WORLD / DEAL_BAN, PACK_POOL — out of 46a-cards.js). Proof: a
+  split-only build (stage-2 changes reverted) carries exactly the
+  v1.820 build's lines — only block order and six blank separators
+  differ — and RENDER 50 is diff-0 against v1.820. New test
+  `data_integrity` lints the libraries (required fields, step ranges,
+  duplicate names/ids); its first run found a THIRD accepted duplicate
+  pair, GAP FILLER (the written CALL card and a generated SP card share
+  the name — same class as ECHO CALL / IN THE GAPS, both reachable by
+  index since v1.806; whitelisted in the test with the reason written
+  there). Deleted as settled, each grep-proven unreferenced: the v1.782
+  phrase-end merged path (`phraseEnd` / `PEND_OLD` — the deletion the
+  v1.813 entry licensed; the shipped five-writer stack is untouched and
+  the retired pend items' machinery went with it), `SYN_GROUPS`
+  (50c-synergy), `WEAK_DEV` (40-audio; its own comments said unused
+  since v1.429), the `arpRange` helper (24-generators). Test hygiene:
+  `libraries_have_their_sizes` bass expectation 114 → 124 (the v1.812
+  CLOSE BASS append — the test was already failing on v1.820 itself),
+  and `phrase_end_single_owner` went with the merge it guarded. Left
+  alone, as candidates for the next pass: the DICE table (46a — its
+  consumer is gone), `crateSheet` (57-library — no caller found),
+  ARP_WORLD (pure data, movable like the other tables) and XFORM
+  (function-valued — not data, stays in 50b). **Full-suite
+  verification of this tree is Claude's first check after publish**
+  (Wim, 2026-12-14: "Leave the test suite to Claude") — run the whole
+  suite on the published v1.821 tree and compare the failure set
+  against the known pre-existing list: hook_space_fit_grown,
+  one_mixer, song_file_cut_like_a_record, dig_a_vocal,
+  clip_is_the_build_into_the_drop, drum_weights_match_the_records,
+  parts_play_in_different_places, load_and_stutters_per_engine,
+  song_master_finish, hum_cleanup_repairs_tracker_mistakes,
+  today_ratings_migration. Two more to judge with that list in hand:
+  house_bounce_dodges_kick (fails with the same signature on pristine
+  v1.820 — looks pre-existing) and hook_dials_reach_every_hook (an
+  unseeded sampling test; failed intermittently on pristine v1.820
+  too, 1 of 4 spot runs).
 
 ## Performance batch (v1.808, a Claude chat at Wim's request — Knipoog's lane, read before touching)
 
-- LIGHT runs the engine at 36 kHz (`LIGHT_SR`); drum/perc kits are built at 48 kHz and converted down. TODAY item `light-36k` A/Bs it (`LIGHT_AB`).
+- LIGHT runs the engine at 36 kHz (`LIGHT_SR`); drum/perc kits are built at 48 kHz and converted down. TODAY item `light-36k` A/Bs it (`LIGHT_AB`). **CORRECTION (2026-12-14):** the 36 kHz LIGHT engine rate arrived with v1.808, not v1.797 — the v1.803 tree has no `LIGHT_SR` at all and rendered every engine at the native rate; v1.802 only made `perfRender` measure at the rate the engine really played at (then native), so the v1.803 sheet's LIGHT 558 was honest for a native-rate LIGHT.
 - Kits build in slices (PLAY answers at once); percussion too. Engine sleeps after 30 s stopped and silent.
 - One stall on FAST turns SAFE; repeated stalls on SAFE step down to LIGHT, then reverbs off (`SHED`, session only). Slow phones start on SAFE (`dd_latslow`).
 - `song_master_finish` fails: stale test, not an app bug. v1.801 dropped `data-mst` and moved the sliders to the MASTER tab; select by `aria-label` instead.
@@ -128,6 +190,174 @@ re-proposes something already decided.
   diverges in the flourish regions on its own — see
   tools/metrics/render50/EQUIVALENCE.md finding 0), so no RENDER 50
   number is claimed for this batch.
+- **Publisher queue (owners flipped by Wim, 2026-12-14):** cleanup
+  (Knipoog, in flight — the last Knipoog-published batch) → band batch →
+  editor lane builds → iPhone session fix → LIGHT 32 kHz + recent-phone
+  note → storage persist one-liner (rides anywhere). **Everything after
+  the cleanup is Claude's to apply and publish.** The five prepared
+  builds are packaged as appliable patches + manifests in the repo
+  handover (`builds/`): each was verified against a213c24, carries its
+  own rebase anchors and re-run gates, and must be rebased by anchor
+  onto the post-cleanup head — the data split moves the files they
+  touch. The band batch additionally carries 8 stage `.webp` files
+  that must go through the GitHub file route, and **must not publish
+  until Wim has given his art verdict on the sprite scene** (built and
+  verified; the look is unjudged). The 32 kHz batch ships TODAY-gated
+  as the `light-32k` item; Wim's earbuds check on the blind pair is
+  still owed. Knipoog's remaining role on these items: none.
+- **32 kHz — Wim's decision (2026-12-14): APPROVED.** Blind A/B pair
+  rendered on the bench (BALEARIC + STRUT bed, strings, dxbrass hook;
+  loudness matched to 0.00 dB; spectral proof the rates differ —
+  36 kHz content to ~16.8 kHz, 32 kHz edge ~15.7 kHz, note plans
+  identical). Wim listened in the car and picked the 32 kHz side as
+  "the higher rate" — i.e. no audible dulling in the car's range.
+  **Provisional pass only: the earbuds check is still outstanding** and
+  the `light-32k` TODAY rating is the deciding gate; if his ears
+  reverse it there, the default flips back, no new build needed.
+- **Drum-room trim in LIGHT — still UNDECIDED.** It is the second
+  sound decision in the perf-roads audit (≈ −10–15 ms/s). It does not
+  ride with 32 kHz; it needs its own TODAY item and Wim's word.
+- **Perf roads audit (Knipoog, 2026-12-14): `docs/perf-roads.md`.**
+  The free roads do NOT close LIGHT 454 → 380: the graph is already
+  well-gated (worklet idle skip, fxGate, plate already banked its
+  saving); all no-risk roads together buy ~3–12 ms/s. LIGHT's floor is
+  ~52% of its cost (≈235 of 454 is the always-on graph). The gap
+  closes only with the two sound decisions above: 32 kHz (≈ −49) +
+  drum-room trim (≈ −10–15) → ~378–392, inside the sheet's own ±8%
+  wobble. Instrument warnings in the doc: the sheet's "idle synths
+  107" and "idle rest 248" are not what their labels suggest.
+- **Latency roads + per-phone self-test (Knipoog, 2026-12-14):
+  `docs/latency-roads.md`.** Design ADOPTED, not yet built. Everyday
+  latency is already good (interactive 29 ms on Wim's phone, taps
+  3–14 ms). Three roads: (1) a numeric buffer probe chosen by the
+  phone itself — mechanism measured (a 0.0027 s hint cut the reported
+  total 42 → 10.9 ms on the test box; hints quantise non-monotonically,
+  so no desk table can predict a phone); expected gain 0–14 ms per
+  phone. (2) The 110 ms GROOVE tap block is a COLD BUILD, not the
+  deal (warm swaps 3.7 ms median; first-ever swap 564 ms, ~500 ms of
+  it `kit()`) — fix is pre-warming the next groove + paint-first
+  feedback; deal-splitting is a mirage. (3) Metering out of the
+  ScriptProcessor (~2–6 ms/s of main thread, phone estimate).
+  Self-test = ONE first-start calibration, two halves (auto-quality
+  picks the engine, then the latency half probes buffers on that
+  engine, safest first, pass bar: zero stalls, margin ≥30 ms, worst
+  tap <50 ms), stored per device as `dd_latcal`; the user's explicit
+  SETTINGS choice still wins, heuristics remain the fallback, and
+  `latWatch` keeps guarding live, stepping down the phone's own tested
+  ladder. **Loopback upgrade (from the field research,
+  `docs/latency-research.md` in the workspace package):** BandLab, FL
+  Studio Mobile, Audio Evolution and n-Track all ship a speaker→mic
+  loopback calibration and store one number per device — the self-test
+  design is the industry standard; measuring acoustically beats
+  Chrome's reported latency, which Chrome quantises to 8 ms steps.
+  Audio Evolution's lesson: default one notch above the minimum
+  buffer (2×), on purpose.
+- **KNOWN BUG — LUFS/VU meter dies after any engine rebuild**
+  (found in the latency audit; owner: Knipoog, fix rides the next
+  60-ui.js touch — do not duplicate): `lufsTap()` (60-ui.js) creates a
+  ScriptProcessor on the live context the first time the MASTER meter
+  row is built and never clears `MSTL.proc`; `resetAudio()` closes
+  that context, so after any engine rebuild (latency fallback, engine
+  switch, rate change) `lufsTap()` early-returns forever and the meter
+  silently never re-attaches for the rest of the session. Fix is three
+  lines: clear `MSTL.proc` when the context closes / in `resetAudio`.
+- **CALIBRATE — specced, not built (Wim's idea, 2026-12-14):
+  `docs/calibrate.md`.** A one-time loudness calibration button on
+  the MASTER page — NOT auto-gain: it renders the track offline via
+  the export path, measures it with the export's own BS.1770
+  (`loudNew/loudPush/loudDone`, ±0.1 LUFS), and writes the needed gain
+  to the LOUDNESS slider's own parameter (target words STREAMING −14 /
+  CLUB −9 / SOFT −16; ±12 dB clamp; true peak never over −1 dBTP).
+  A calibration is a value, not a mode. Builds after the cleanup and
+  auto-quality batches (shared files 40-audio / 60-ui / 70-sheets).
+- **Pattern-editor lane (Wim, 2026-12-14):** a dedicated chat audited
+  the shipped editor audit-first (friction priced in taps, real
+  screenshots; findings stay in Knipoog's workspace until the build
+  lands). **Wim's steer, same day: keep the current grid/ladder
+  editor; add a MIDI roll view for OVERVIEW ONLY — no editing on the
+  piano roll ever** (his standing stance since the v1.303 design).
+  The overview carries a playhead + current-bar highlight, and
+  tapping it jumps the grid to that bar (navigation only). For every
+  part other than bass itself it also shows a thin aligned bassline
+  strip under the edited part's roll — reference only, hidden when
+  no bass is playing. Drag
+  improvements belong on the grid tiles, never the roll. Do not
+  start a parallel editor audit, and do not propose piano-roll
+  editing.
+- **Newly observed pre-existing test failure:**
+  `hum_cleanup_repairs_tracker_mistakes` fails identically on the
+  pristine v1.820 base (verified by the iPhone-fix lane, which touched
+  no hum code). Not a regression from any 2026-12-14 work; added to
+  the test-hygiene list (see TODO-DELTAS).
+- **Package A — Score + TAB export (owner: Claude; spec:
+  `docs/packages/package-a-score-tab-export.md`).** Extends
+  Claude's score-export queue item. Already shipped: TABs
+  (v1.781, `58b-tabs.js`) and the MusicXML lead sheet (v1.795,
+  `58c-score.js`). The work: a PDF lead sheet in the export pack
+  (engraving route to be decided with the size measured — Verovio
+  ≈ +7 MB is why v1.795 shipped MusicXML-out), an honest
+  per-instrument PDF assessment (Wim: "maybe PDF export is hard
+  since you need different things for different instruments"),
+  and the chank register question
+  answered with evidence + a recommendation. The TAB evidence
+  (guitarist friend: "the frets seem a bit high"): the tab is
+  pitch-faithful and, for literally playable chords, already
+  prints the lowest legal position — the height is mostly the
+  written part (chank at MIDI 61–80, median E5; Modern guitar
+  prints median fret 15, 100% above 12, and that is forced). Two
+  bounded rule defects were also found (the single-note picker's
+  continuity-over-height weighting stranding Philly bass high;
+  the chord shift pass ranking shift-count over position) — Wim
+  pulled both fixes out of this package and had them applied in
+  Knipoog's editor lane the same day, in the app (`58b-tabs.js`)
+  and the Python prototype alike: bass height weight 0.35 → 1.4
+  (Philly bass median fret 16 → 11), shift pass position-first
+  (Philly guitar median 14 → 9, Modern byte-identical). Done —
+  not Claude's work. The surviving guardrail: the app file and
+  the prototype share the fingering rules and must stay mirrored;
+  flag any change in HANDOFF. Never
+  cap frets or force voicings down an octave in the tab — that
+  falsifies playable pitches. Register revoicing, if Claude's
+  evidence recommends it, is Wim's decision and a separate build.
+- **Package B — Social snippet export (owner: Claude; spec:
+  `docs/packages/package-b-social-snippet-export.md`).**
+  Research + spec ONLY — no build until Wim's go-ahead on the
+  spec. Wim's ask (editor lane, 2026-12-14): a song export for
+  social media snippets. The spec: pick a named section → a
+  vertical 9:16 video (band/stage visual, title, hook caption)
+  with the section mix rendered offline at platform loudness
+  (the app's own BS.1770 machinery), out as one .mp4. The spec
+  must price the honest constraints (video assembly in a PWA on
+  a mid phone, ~10–20 MB per 30 s clip, render-time UX) from
+  dated primary sources, and ship with one proof render from a
+  real groove, labelled bench-proof if it is one. A parked spec
+  is a successful outcome.
+- **Package C — First-start calibration build (owner: Claude;
+  spec: `docs/packages/package-c-first-start-calibration.md`).**
+  ONE calibration, two halves, replacing the v1.562 cores/RAM
+  guess (`CAPABLE_DEV`): the quality half renders the real engine
+  via `perfRender` and picks RICH/LIGHT (or states Wim's
+  too-slow sentence once, with TRY ANYWAY); the latency half
+  probes buffers on the chosen engine (`perfLatency` promoted,
+  safest-first, pass bar zero stalls / margin ≥ ~30 ms / worst
+  tap < ~50 ms), stored per device as `dd_latcal` with
+  `latPick` precedence pref > calibration > heuristics and
+  `latWatch` stepping down the phone's own tested ladder.
+  **Threshold warning:** the auto-quality spec's numbers are ON
+  HOLD and stale — the 36 kHz LIGHT rate arrived in **v1.808**
+  (not v1.797), the v1.820 A56 sheet reads RICH 822 / LIGHT 454
+  with ~17% session spread, and the old T_RICH = 800 would
+  already demote the A56. Provisional T_RICH ≈ 900 / T_LIGHT =
+  850, re-derived by the package's calibration protocol (mini
+  score vs PERF LIVE on A56 + Pixel 6; LIVE wins disagreements).
+  Prefer the acoustic loopback measurement over Chrome's
+  reported latency (quantised to 8 ms steps) — BandLab / FL
+  Studio Mobile / Audio Evolution / n-Track all ship loopback +
+  a manual trim; Audio Evolution defaults one notch above the
+  minimum buffer on purpose. **Interplay:** if Knipoog's light32
+  batch lands first, LIGHT is 32 kHz — the calibration reads the
+  rate from the engine at runtime and never hardcodes one.
+  Manual pick always wins; any doubt defaults to LIGHT.
 - **Findings parked from the fault-check round (2026-12-13):** the
   prepared GROWN rebuild's TODAY item (`grown-line-3`, branch
   `work/grown2-rebuild`, unpublished) is DEFECTIVE on its own groove —
@@ -346,6 +576,17 @@ pushes; whoever ships updates this handoff and the relevant
     are measurement; Part C is measurement only and must never become
     dealer training (rejected below). Results return as a report;
     changes are decided with Wim against full renders and his ears.
+- **Who does what (updated 2026-12-14):** Claude owns the post-cleanup
+  queue end to end — applying the packaged builds, re-running their
+  gates, publishing, and keeping HANDOFF + the todo lists current in
+  the same pushes. Claude also keeps: the TODAY listening rounds with
+  Wim, score export, groove links / Web MIDI, and Packages A–C from
+  the addendum. Knipoog keeps: strategy and measurement counsel in the
+  main chat, the ear-round benches, and whatever Wim newly assigns
+  there. The earlier division ("prepared builds are Knipoog's; Claude
+  must not duplicate") is superseded by Wim's 2026-12-14 decision —
+  the packaged builds ARE the handover, not a duplication risk.
+- **Knipoog additionally holds (2026-12-14):** the perf/latency audits and their design, CALIBRATE (specced — see In flight), the LUFS-meter bug fix (rides the next 60-ui.js touch), and the pattern-editor audit lane. The first-start calibration BUILD is Claude's (Package C — see In flight); the delta's line giving Knipoog the publisher queue is superseded by the ownership update above.
 
 ## The TODAY queue is the gate
 
@@ -410,6 +651,14 @@ the same round of work.
   `drum_weights_match_the_records` now checks today's drum share: Wim
   decided (2026-12-14) to leave it as is. `load_and_stutters_per_engine` is timing
   dependent on a 2-core cloud machine.
+- **32 kHz LIGHT rate: DECIDED by Wim (2026-12-14)** — approved as the
+  default behind the `light-32k` TODAY gate (see §2). Do not re-open
+  as an audit question; the open part is only Wim's earbuds rating.
+- **Drum-room trim in LIGHT: NOT decided.** Parked until Wim rules;
+  do not fold it into another batch.
+- **Market/phone-base research: closed by Wim (2026-12-14).** The
+  engineering numbers live in `docs/phone-base.md`; do not commission
+  further market cuts.
 
 ## Standing rules that are not in CLAUDE.md
 

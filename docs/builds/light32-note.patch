@@ -1,0 +1,230 @@
+diff --git a/src/js/40-audio.js b/src/js/40-audio.js
+index 136c9dd..410fa47 100644
+--- a/src/js/40-audio.js
++++ b/src/js/40-audio.js
+@@ -104,7 +104,7 @@ let LAT_PERF = false; /* the PERF TEST's latency probe sets the size itself */
+    the audio clock stands still. v1.808: one such hiccup on the small buffer (FAST by AUTO) and the app moves to the safe one for good on
+    this phone. Losing SOUND takes far more (Wim: not too soon): four on the safe buffer within 30 s, never in the first 10 s of an engine.
+    Then SHED takes load off for this visit, first RICH drops to LIGHT, after four more the reverbs go off */
+-let LIGHT_AB = null; /* TODAY's light-36k item: 'new' or 'old' */
++let LIGHT_AB = null; /* TODAY's light items: 'new' (the shipped rate), 'old' (the phone's own rate) or 'old36' (36 kHz) */
+ let SHED = 0; /* 0 nothing, 1 LIGHT whatever SETTINGS says, 2 LIGHT without reverb. Not saved: a new visit starts whole again */
+ function latWatch() {
+   const W = latWatch,
+@@ -159,7 +159,12 @@ function latWatch() {
+   W.w = w;
+   W.a = a;
+ }
+-const LIGHT_SR = 36000;
++/* v1.821 LIGHT's rate drops 36 -> 32 kHz: about a ninth less work again (top end to about 15 kHz).
++   36 stays reachable as TODAY light-32k's OLD side; lightRate() is the rate a new LIGHT engine asks for */
++const LIGHT_SR = 32000;
++const LIGHT_SR36 = 36000;
++const lightRate = () => (LIGHT_AB === 'old36' ? LIGHT_SR36 : LIGHT_SR);
++const isLightRate = sr => sr === LIGHT_SR || sr === LIGHT_SR36;
+ const offFull = () => !!OFFCTX && !(PERF_OFF && PERF_OFF.live);
+ function ensureAudio() {
+   /* v1.427 LIGHTEST is gone: a phone that had it plays LIGHT */
+@@ -175,17 +180,17 @@ function ensureAudio() {
+   const AC = window.AudioContext || window.webkitAudioContext;
+   if (OFFCTX) ctx = OFFCTX;
+   else {
+-    /* v1.797 PERF, LIGHT only: the engine runs at 36 kHz (top end to about 17 kHz), a quarter fewer samples to work out.
++    /* v1.797 PERF, LIGHT only: the engine runs at LIGHT's own rate (32 kHz since v1.821), fewer samples to work out.
+        RICH and exports stay as they were; a phone that refuses the rate gets its own */
+     try {
+-      ctx = new AC(ecoFx() && LIGHT_AB !== 'old' ? { latencyHint: LAT_HINT, sampleRate: LIGHT_SR } : { latencyHint: LAT_HINT });
++      ctx = new AC(ecoFx() && LIGHT_AB !== 'old' ? { latencyHint: LAT_HINT, sampleRate: lightRate() } : { latencyHint: LAT_HINT });
+     } catch (e) {
+       quiet(e);
+       ctx = new AC({ latencyHint: LAT_HINT });
+     }
+     ctx.resume().catch(() => {});
+   }
+-  /* v1.797 the engine's rate can differ now (LIGHT 36 kHz, exports 48 kHz): sounds built for one rate are built again for the other,
++  /* v1.797 the engine's rate can differ now (LIGHT at lightRate(), exports 48 kHz): sounds built for one rate are built again for the other,
+      or an export would use LIGHT's drum kits (and LIGHT would play 48 kHz ones, losing top) */
+   if (ensureAudio.sr && ensureAudio.sr !== ctx.sampleRate) {
+     for (const k in KITS) delete KITS[k];
+diff --git a/src/js/41-drums.js b/src/js/41-drums.js
+index 062a4a3..e2cf921 100644
+--- a/src/js/41-drums.js
++++ b/src/js/41-drums.js
+@@ -3,20 +3,27 @@
+    808: fully analogue recipes. 909: analogue drums, 6-bit cymbals. 707/727: 8-bit samples, gated room. */
+ const pcNear = (pc, target) => target + ((((pc - target) % 12) + 18) % 12) - 6;
+ const kitName = () => S.kit || ERA[S.era].kit;
+-/* v1.797 LIGHT runs at 36 kHz, but hats and percussion built AT 36 kHz came out 3-9 dB different on top. So the drum sounds are still
+-   built at 48 kHz and then converted down properly (windowed sinc; 36/48 = 3/4, so only 3 different filter phases) */
+-const kitSr = () => (ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate);
+-let KIT_FIR = null;
++/* v1.797 LIGHT runs under 48 kHz, but hats and percussion built AT the engine rate came out 3-9 dB different on top. So the drum
++   sounds are still built at 48 kHz and then converted down properly (windowed sinc; the ratio in lowest terms — 36k: 3/4,
++   32k: 2/3 — sets the number of filter phases). v1.821: kitDown generalised from the fixed 3/4 to any LIGHT rate */
++const kitSr = () => (isLightRate(ctx.sampleRate) ? 48000 : ctx.sampleRate);
++let KIT_FIRS = {};
+ const KIT_AIR = 0.065;
+ function kitDown(x) {
+-  const H = 32;
+-  if (!KIT_FIR) {
+-    const fc = (2 * 17300) / 48000;
+-    KIT_FIR = [0, 1, 2].map(ph => {
++  const H = 32,
++    tgt = ctx.sampleRate;
++  let F = KIT_FIRS[tgt];
++  if (!F) {
++    let up = tgt,
++      down = 48000;
++    for (let d = 2; d <= up; d++) while (up % d === 0 && down % d === 0) ((up /= d), (down /= d));
++    /* the cut sits the same slice under the target's Nyquist at every rate: 17300 at 36 kHz, 15378 at 32 */
++    const fc = (2 * 17300 * tgt) / 36000 / 48000;
++    F = Array.from({ length: up }, (_, ph) => {
+       const t = new Float32Array(2 * H);
+       let sum = 0;
+       for (let k = 0; k < 2 * H; k++) {
+-        const d = k - H + 1 - ph / 3,
++        const d = k - H + 1 - ph / up,
+           a = Math.PI * fc * d,
+           w = 0.42 + 0.5 * Math.cos((Math.PI * d) / H) + 0.08 * Math.cos((2 * Math.PI * d) / H);
+         t[k] = fc * (d ? Math.sin(a) / a : 1) * w;
+@@ -24,12 +31,15 @@ function kitDown(x) {
+       }
+       return t.map(v => v / sum);
+     });
++    F.up = up;
++    F.down = down;
++    KIT_FIRS[tgt] = F;
+   }
+   const n = x.length,
+-    y = new Float32Array(Math.ceil((n * 3) / 4));
++    y = new Float32Array(Math.ceil((n * F.up) / F.down));
+   for (let i = 0; i < y.length; i++) {
+-    const j = Math.floor((i * 4) / 3),
+-      t = KIT_FIR[(i * 4) % 3],
++    const j = Math.floor((i * F.down) / F.up),
++      t = F[(i * F.down) % F.up],
+       from = j - H + 1;
+     let v = 0;
+     if (from >= 0 && from + 2 * H <= n) {
+@@ -39,8 +49,9 @@ function kitDown(x) {
+     } else for (let k = Math.max(0, -from), K = Math.min(2 * H, n - from); k < K; k++) v += t[k] * x[from + k];
+     y[i] = v;
+   }
+-  /* make up what the engine loses on top at 36 kHz (Chrome's low-passes lift less near the edge, and hits played a touch faster or slower
+-     lose more): about +2 dB at 9 kHz and +4 dB at 12 kHz, next to nothing below 5 kHz. Measured against the 48 kHz engine */
++  /* make up what the engine loses on top at LIGHT's rate (Chrome's low-passes lift less near the edge, and hits played a touch faster or slower
++     lose more): about +2 dB at 9 kHz and +4 dB at 12 kHz, next to nothing below 5 kHz. Measured against the 48 kHz engine at 36 kHz;
++     one coefficient serves both LIGHT rates (the v1.821 kit measurement checks it at 32 kHz) */
+   const z = y.slice(),
+     m = y.length,
+     at = i => (i < 0 || i >= m ? 0 : y[i]),
+diff --git a/src/js/48b-tonight.js b/src/js/48b-tonight.js
+index 589e48a..c255eef 100644
+--- a/src/js/48b-tonight.js
++++ b/src/js/48b-tonight.js
+@@ -644,9 +644,12 @@ const TODAY = [
+     seed: 4601,
+     pack: 'philly'
+   },
+-  /* v1.808 LIGHT now runs the sound engine at 36 kHz (about 27% less work). OLD is LIGHT at the phone's own rate, rebuilt on switch */
++  /* v1.808 LIGHT now runs the sound engine at 36 kHz (about 27% less work). OLD is LIGHT at the phone's own rate, rebuilt on switch.
++     v1.821 RETIRED: light-32k supersedes it — with 32 kHz shipped, this item's NEW side would silently have become the
++     32 kHz rate and its ratings would judge a change it does not name. The live rate question is 36 against 32 now */
+   {
+     id: 'light-36k',
++    off: 'retired',
+     g: 'LIGHT ENGINE',
+     t: 'LIGHT \u00b7 OLD AGAINST NEW',
+     q: 'The same groove on LIGHT, two ways. NEW asks the phone for a third less work; OLD is how LIGHT sounded before. Listen to the hats, shakers and claps. Is the new one good enough?',
+@@ -762,6 +765,19 @@ const TODAY = [
+     sides: [true, false],
+     seed: 6257,
+     pack: 'modern'
++  },
++  /* v1.821 LIGHT drops from 36 to 32 kHz: about a ninth less work again, the same tnLight mechanism
++     as light-36k. OLD is LIGHT at 36 kHz, rebuilt on switch; the groove is the item's own seed deal
++     on both sides, so the rate is the only difference */
++  {
++    id: 'light-32k',
++    g: 'LIGHT ENGINE',
++    t: 'LIGHT · 36 AGAINST 32',
++    q: 'The same groove on LIGHT, two rates. NEW runs at 32 kHz and asks the phone for about a ninth less work again; OLD is the 36 kHz LIGHT you know. Listen to the hats, shakers and claps. Is the new one good enough?',
++    kind: 'light32',
++    sides: [true, false],
++    seed: 4702,
++    pack: 'philly'
+   }
+ ];
+ /* the pre-v1.754 strings of the 11 rewritten BASS_LIB cards (exact library values from git
+@@ -841,6 +857,7 @@ const TN_SIDE = {
+   pend: v => (v ? 'MERGED' : 'OLD STACK'),
+   hold: v => (v ? 'RESCUED' : 'AS WRITTEN'),
+   light: v => (v ? 'NEW LIGHT' : 'OLD LIGHT'),
++  light32: v => (v ? '32 KHZ' : '36 KHZ'),
+   perf: v => (v ? 'PERFORMED' : 'AS SHIPPED'),
+   turn: v => (v ? 'FIXED' : 'OLD TURN')
+ };
+@@ -891,7 +908,8 @@ function tnHookfitBuild(x) {
+    snapshot does NOT carry, so clearing it in tnSetup would otherwise leak out of the
+    sheet and reset the dealer's anti-repeat memory for the rest of the session. */
+ let TN_SEEN = null;
+-/* v1.808 the LIGHT A/B: forces the LIGHT engine for the item, at the new or the old rate; SETTINGS are not touched */
++/* v1.808 the LIGHT A/B: forces the LIGHT engine for the item, at the shipped rate ('new'), the phone's own
++   rate ('old', light-36k) or 36 kHz ('old36', light-32k's OLD side); SETTINGS are not touched */
+ function tnLight(side) {
+   if (LIGHT_AB === side) return;
+   LIGHT_AB = side;
+@@ -1501,6 +1519,7 @@ function tnApply(x, side) {
+   if (!cur || cur.id !== x.id) tnSetup(x);
+   const v = x.sides[side];
+   if (x.kind === 'light') tnLight(v ? 'new' : 'old');
++  if (x.kind === 'light32') tnLight(v ? 'new' : 'old36');
+   if (
+     x.kind === 'wgate' ||
+     x.kind === 'ffloor' ||
+@@ -1639,7 +1658,8 @@ function tnPlay(x, side) {
+       'cperc',
+       'cworlds',
+       'styledeal',
+-      'light'
++      'light',
++      'light32'
+     ].includes(x.kind);
+   if (live) {
+     /* instant switch on the same groove, short dip so the change is the music */
+diff --git a/src/js/70-sheets.js b/src/js/70-sheets.js
+index 299c087..c861519 100644
+--- a/src/js/70-sheets.js
++++ b/src/js/70-sheets.js
+@@ -138,6 +138,7 @@ function setSheet() {
+     adv.append(
+       sm,
+       row(lab('ENGINE'), eng),
++      el('p', '', 'Runs best on a recent phone. On older phones Dasco switches to its lighter sound by itself.'),
+       el('p', '', 'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'),
+       row(lab('RESPONSE'), latSeg()),
+       el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after one hiccup. Now ' + latNow() + '.'),
+@@ -1336,7 +1337,7 @@ async function perfRun(O) {
+   O = { bars: 2, steady: 3000, dwell: 400, live: true, lat: true, latSecs: 4, ...(O || {}) };
+   ensureAudio();
+   perfRender.sr =
+-    ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate; /* RICH at the phone's own rate; LIGHT always at LIGHT_SR */
++    isLightRate(ctx.sampleRate) ? 48000 : ctx.sampleRate; /* RICH at the phone's own rate; a LIGHT-rate ctx maps back to 48000 */
+   const cur0 = { ...((S.walk && S.walk.cur) || {}) },
+     step0 = S.walk && S.walk.step,
+     empty = !PL.some(p => cur0[p]),
+diff --git a/tests/run.py b/tests/run.py
+index d9dfe33..6b60516 100644
+--- a/tests/run.py
++++ b/tests/run.py
+@@ -2082,8 +2082,8 @@ async def today_listening_sheet(b, url):
+                 'cf-perc', 'cf-worlds', 'cf-strings', 'cf-appr', 'styledeal-live',
+                 'pend-answer', 'pend-long', 'pend-space', 'pend-bar8', 'hold-gospel', 'light-36k',
+                 'perf-trumpet', 'perf-brass', 'perf-flute', 'perf-line', 'turn-seam',
+-                'bclose-philly', 'bclose-rink', 'bclose-modern']
+-    check(r['n'] == 50 and r['ids'] == want_ids and len(set(r['ids'])) == 50, f"queue: {r['n']} {r['ids']}")
++                'bclose-philly', 'bclose-rink', 'bclose-modern', 'light-32k']
++    check(r['n'] == 51 and r['ids'] == want_ids and len(set(r['ids'])) == 51, f"queue: {r['n']} {r['ids']}")
+     check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/41 rated'), f"title/header: {r['title']} {r['header']}")
+     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
+     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")

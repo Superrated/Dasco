@@ -1,0 +1,18 @@
+diff --git a/src/js/80-main.js b/src/js/80-main.js
+index b087a3b..9ab9a4c 100644
+--- a/src/js/80-main.js
++++ b/src/js/80-main.js
+@@ -283,6 +283,13 @@ try {
+ } catch (e) {
+   quiet(e);
+ }
++/* STORAGE: ask the browser to keep Dasco's loops and vocals (IndexedDB) instead of
++   clearing them when the phone runs low on space. Granted silently for an installed app. */
++try {
++  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
++} catch (e) {
++  quiet(e);
++}
+ 
+ /* ---------- INSTALL as a phone app (like Gliss) ----------
+    On the GitHub Pages version: Android/Chrome offers a real install, iPhone gets the Share > Add to Home Screen steps.

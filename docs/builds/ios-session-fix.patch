@@ -1,0 +1,121 @@
+diff --git a/src/js/40-audio.js b/src/js/40-audio.js
+index 136c9dd..d3f73ab 100644
+--- a/src/js/40-audio.js
++++ b/src/js/40-audio.js
+@@ -161,6 +161,17 @@ function latWatch() {
+ }
+ const LIGHT_SR = 36000;
+ const offFull = () => !!OFFCTX && !(PERF_OFF && PERF_OFF.live);
++/* v1.821 iOS: Safari runs Web Audio on the ambient session, which the Ring/Silent switch mutes, so an
++   iPhone on silent hears nothing. Ask for the playback session instead (Safari 16.4+; feature-detected,
++   a no-op everywhere else). While a page holds 'playback', WebKit refuses the microphone, so micStart
++   hands the session back ('auto') before a take and takes it again when the take ends. */
++function iosSession(type) {
++  try {
++    if (navigator.audioSession) navigator.audioSession.type = type;
++  } catch (e) {
++    quiet(e);
++  }
++}
+ function ensureAudio() {
+   /* v1.427 LIGHTEST is gone: a phone that had it plays LIGHT */
+   if (S.light && !OFFCTX) {
+@@ -184,6 +195,7 @@ function ensureAudio() {
+       ctx = new AC({ latencyHint: LAT_HINT });
+     }
+     ctx.resume().catch(() => {});
++    iosSession('playback'); /* v1.821 the live engine takes the playback session (see iosSession) */
+   }
+   /* v1.797 the engine's rate can differ now (LIGHT 36 kHz, exports 48 kHz): sounds built for one rate are built again for the other,
+      or an export would use LIGHT's drum kits (and LIGHT would play 48 kHz ones, losing top) */
+diff --git a/src/js/70-sheets.js b/src/js/70-sheets.js
+index 299c087..d5468c7 100644
+--- a/src/js/70-sheets.js
++++ b/src/js/70-sheets.js
+@@ -369,6 +369,7 @@ async function micStart(onTick, onLevel) {
+     M.out.gain.setValueAtTime(0, ctx.currentTime);
+   }
+   await new Promise(r => setTimeout(r, 350));
++  iosSession('auto'); /* v1.821 hand the iOS session back before the mic ask: holding 'playback' refuses it */
+   let stream;
+   try {
+     const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+@@ -377,12 +378,21 @@ async function micStart(onTick, onLevel) {
+       .getUserMedia({ audio: id ? { ...raw, deviceId: { exact: id } } : raw })
+       .catch(() => navigator.mediaDevices.getUserMedia({ audio: raw }));
+   } catch (e) {
++    iosSession('playback'); /* v1.821 the take never started: take the session back */
+     if (M.out) M.out.gain.setTargetAtTime(1, ctx.currentTime, 0.02);
+     throw e;
+   }
+-  const src = ctx.createMediaStreamSource(stream),
+-    sp = ctx.createScriptProcessor(4096, 1, 1),
+-    mute = G(0),
++  let src, sp;
++  try {
++    src = ctx.createMediaStreamSource(stream);
++    sp = ctx.createScriptProcessor(4096, 1, 1);
++  } catch (e) {
++    stream.getTracks().forEach(t => t.stop());
++    iosSession('playback'); /* v1.821 no take, no hand-back */
++    if (M.out) M.out.gain.setTargetAtTime(1, ctx.currentTime, 0.02);
++    throw e;
++  }
++  const mute = G(0),
+     parts = [],
+     max = ctx.sampleRate * 12;
+   let n = 0,
+@@ -410,6 +420,7 @@ async function micStart(onTick, onLevel) {
+       sp.disconnect();
+       src.disconnect();
+       stream.getTracks().forEach(t => t.stop());
++      iosSession('playback'); /* v1.821 the take is over: the groove takes the playback session again */
+       micRec = null;
+       /* v1.195 after the mic, phones with Bluetooth earbuds stay in call quality (thin, tinny) as long as the same sound engine lives.
+          A short pause and resume (v1.189) was not enough: the sound engine is now rebuilt fresh (samples and drum kits are kept, about half a second) */
+diff --git a/tests/run.py b/tests/run.py
+index d9dfe33..0f4236a 100644
+--- a/tests/run.py
++++ b/tests/run.py
+@@ -1644,6 +1644,41 @@ async def hum_cleanup_repairs_tracker_mistakes(b, url):
+     check(r['wide'] == [7, 9, 10, 11], f"a note 31 semitones up folds down to the top neighbour step, never clamps flat: {r['wide']}")
+     check(not pg.errs, f'page errors: {pg.errs[:3]}')
+ 
++@test
++async def ios_audio_session_hands_back_for_the_mic(b, url):
++    """v1.821 iOS: the engine takes the playback session at start (Safari's ambient session is muted by the
++    Ring/Silent switch); micStart hands it back ('auto') before asking for the mic — holding 'playback'
++    would refuse it — and takes it again when the take ends, and when the mic ask fails. A fake
++    navigator.audioSession stands in for the iPhone; without one the helper must stay a silent no-op."""
++    pg = await page(b, url)
++    r = await pg.evaluate('''async () => {
++      const fake = { type: 'auto' };
++      Object.defineProperty(navigator, 'audioSession', { value: fake, configurable: true });
++      resetAudio(true, true);
++      const atStart = fake.type;
++      let duringFail = null, threw = false;
++      navigator.mediaDevices.getUserMedia = async () => { duringFail = fake.type; throw new Error('denied'); };
++      try { await micStart(null, null); } catch (e) { threw = true; }
++      const afterFail = fake.type;
++      const dst = ctx.createMediaStreamDestination();
++      let duringOk = null;
++      navigator.mediaDevices.getUserMedia = async () => { duringOk = fake.type; return dst.stream; };
++      const rec = await micStart(null, null);
++      const hasRec = !!rec;
++      if (rec) rec.stop();
++      const afterStop = fake.type;
++      delete navigator.audioSession;
++      let noop = true;
++      try { iosSession('playback'); iosSession('auto'); } catch (e) { noop = false; }
++      return { atStart, duringFail, threw, afterFail, duringOk, hasRec, afterStop, noop }; }''')
++    check(r['atStart'] == 'playback', f"engine start takes the playback session: {r['atStart']}")
++    check(r['duringFail'] == 'auto' and r['threw'], f"the mic ask happens with the session handed back: {r}")
++    check(r['afterFail'] == 'playback', f"a refused mic restores the session: {r['afterFail']}")
++    check(r['duringOk'] == 'auto' and r['hasRec'], f"a good take also starts handed back: {r}")
++    check(r['afterStop'] == 'playback', f"the end of a take restores the session: {r['afterStop']}")
++    check(r['noop'], 'no audioSession (other browsers): the helper is a no-op')
++    check(not pg.errs, f'page errors: {pg.errs[:3]}')
++
+ @test
+ async def saved_groove_bass_follows_chords(b, url):
+     """v1.005: a groove opened from MY GROOVES keeps its bass on the chords (it used to stay on the home chord until a chords card was tapped).
