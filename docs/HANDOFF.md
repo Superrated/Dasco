@@ -128,6 +128,7 @@ re-proposes something already decided.
   the finish screen, selected-tile faces, Lola's sheet regenerated
   bust-style, and the canvas dog removed (the step's player sits in
   his header slot; Wim's word).
+- **Review database (Claude, 2026-12-13 23:25, for Wim; findings for Knipoog):** a Sheet "Disco Dasco review: packs, cards, corpus grooves" in Wim's artifacts. Packs: 11 reviewed on their CLASSIC song map (SUNSET peaks before its first hook, against its own "hook saved for the drop" and the v1.731 peak cap; COSMIC SLOW deals at the same ~124 BPM as the fast packs in test deals; JACK plays HOOK 5/21 blocks though its source note says "the hook rare"; PHILLY/MUNICH/COSMIC/GARAGE share the same first 10 blocks). Cards: all 441 with a verdict, deal share from 1,100 seeded test deals on v1.807 (61 cards never dealt, incl. MACHINE ARP, DOTTED ARP, PULSE ARP, ROLLING ARP — busy arps Wim wants) and the v1.792 sweep measures. Corpus grooves: the most repeated 4-bar groove (and 8-bar) of 270 admitted corpus files, automatic, with kick/snare/hat/bass grids. Not a target for feel (standing rule).
 - **v1.807 — Claude: code cleanup pass, DONE (2026-12-13).** 11 unused
   JS declarations (gateChop, doorOf, audPlay/audLabel/AUD_MOMENTS,
   revPlainText/revSlug/revVer, hookFromHum, synStabs + SYN_BUSY, mixShow)
