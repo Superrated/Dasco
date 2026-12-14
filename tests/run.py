@@ -1647,11 +1647,12 @@ async def hum_cleanup_repairs_tracker_mistakes(b, url):
 @test
 async def saved_groove_bass_follows_chords(b, url):
     """v1.005: a groove opened from MY GROOVES keeps its bass on the chords (it used to stay on the home chord until a chords card was tapped).
-    v1.491 bass first (v1.46x): the bass follows the chords from the start, a fresh groove too; an opened groove, old or new, plays its own chords."""
+    v1.491 bass first (v1.46x): the bass follows the chords from the start, a fresh groove too; an opened groove, old or new, plays its own chords.
+    v1.809 (Wim): a fresh groove with no chords picked keeps the bass on the first chord; BASSPROG_OLD brings back following."""
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);S.slots=[0,3,5,4];const snap=JSON.stringify(snapshot());const before=bassFollows();
-      newLoop();const fresh=bassFollows();grooveApply({s:JSON.parse(snap),name:'x'});const after=bassFollows();const old=JSON.parse(snap);delete old.chordsSet;newLoop();grooveApply({s:old,name:'y'});const own=JSON.stringify(S.slots)==='[0,3,5,4]';return {before,fresh,after,old:bassFollows(),own}}''')
-    check(r == {'before': True, 'fresh': True, 'after': True, 'old': True, 'own': True}, f"bass follows: {r}")
+      newLoop();const fresh=bassFollows();BASSPROG_OLD=true;const freshOld=bassFollows();BASSPROG_OLD=false;grooveApply({s:JSON.parse(snap),name:'x'});const after=bassFollows();const old=JSON.parse(snap);delete old.chordsSet;newLoop();grooveApply({s:old,name:'y'});const own=JSON.stringify(S.slots)==='[0,3,5,4]';return {before,fresh,freshOld,after,old:bassFollows(),own}}''')
+    check(r == {'before': True, 'fresh': False, 'freshOld': True, 'after': True, 'old': True, 'own': True}, f"bass follows: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

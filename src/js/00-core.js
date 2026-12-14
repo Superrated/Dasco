@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.809';
+const VERSION = '1.810';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -283,7 +283,12 @@ const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
    A saved groove did not remember this, so an opened groove played its bass on the home chord under every chord change */
 const chordsPicked = () => !!(S.walk && S.walk.cur && S.walk.cur.keys) || !!S.chordsSet;
 /* v1.460 the bass moves through the progression from the start (before any chords are picked, the groove's default one) */
-const bassFollows = () => S.bassFollow !== false;
+/* v1.809 Wim: picking a bass should not already play a chord progression. Until chords are picked
+   (the CHORDS step, a dealt groove, or an opened groove that has its chords), the bass plays its
+   line over the first chord only; once chords are picked it follows them. BASSPROG_OLD (reset by
+   tnResetAB) brings back the v1.460 behaviour, so the old way stays reachable */
+let BASSPROG_OLD = false;
+const bassFollows = () => S.bassFollow !== false && (BASSPROG_OLD || chordsPicked());
 /* v1.0 CHORD RATE: 1 = a chord per bar (4-bar progression), 2 = each chord held 2 bars (8-bar progression) */
 /* VERSE B VAMP (some packs): while VB is set, the song plays two chords of its own, one per bar. slotRaw is always the groove's own progression */
 let VB = null;

@@ -782,6 +782,7 @@ function tnLight(side) {
 }
 function tnResetAB() {
   LVL_OFF = false;
+  BASSPROG_OLD = false;
   WGATE_OFF = false;
   CF2_OLD = false;
   DRUMW_OFF = false;

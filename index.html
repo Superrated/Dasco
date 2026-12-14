@@ -10904,7 +10904,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.809';
+const VERSION = '1.810';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -11153,7 +11153,8 @@ nn(S.key) +
 'm');
 const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
 const chordsPicked = () => !!(S.walk && S.walk.cur && S.walk.cur.keys) || !!S.chordsSet;
-const bassFollows = () => S.bassFollow !== false;
+let BASSPROG_OLD = false;
+const bassFollows = () => S.bassFollow !== false && (BASSPROG_OLD || chordsPicked());
 let VB = null;
 let PROG_TASTE = null;
 const slotRaw = bar =>
@@ -47608,6 +47609,7 @@ if (ctx) resetAudio(true, true);
 }
 function tnResetAB() {
 LVL_OFF = false;
+BASSPROG_OLD = false;
 WGATE_OFF = false;
 CF2_OLD = false;
 DRUMW_OFF = false;
