@@ -463,14 +463,18 @@ return this.s4 * (1 + this.k * 0.45); }
 const VOWEL = { u: [300, 870, 0.6], o: [470, 900, 0.7], a: [740, 1150, 0.9], e: [450, 1900, 0.8] };
 class HookVoice {
 constructor() { this.env = new Env(); this.fenv = new Env(); this.fl = new Ladder(); this.fr = new Ladder(); this.v1 = new Svf(); this.v2 = new Svf(); this.v3 = new Svf(); this.v4 = new Svf(); this.v5 = new Svf(); this.v6 = new Svf(); this.n1 = new Svf(); this.n2 = new Svf();
-this.ph = new Float64Array(12); this.sp = new Float64Array(12); this.hz = 440; this.target = 440; this.age = 0; this.cnt = 0; this.l = 0; this.r = 0; this.lfo = 0; this.vib = 0; }
-on(m, vel, P, slide, layer, mod, fromHz) { this.P = P; this.vel = P.ev ? 0.85 : vel; this.layer = layer == null ? 1 : layer; this.mod = mod || HK_MOD0; this.target = mtoh(m); const gl = (this.mod.gl > 0.005 ? this.mod.gl : P.gl) * HK_GS;
+this.ph = new Float64Array(12); this.sp = new Float64Array(12); this.hz = 440; this.target = 440; this.age = 0; this.cnt = 0; this.l = 0; this.r = 0; this.lfo = 0; this.vib = 0; this.perf = 0; this.accP = 0; this.detC = 0; this.perfCut = 1; }
+on(m, vel, P, slide, layer, mod, fromHz, perf) { this.P = P; this.vel = P.ev ? 0.85 : vel; this.layer = layer == null ? 1 : layer; this.mod = mod || HK_MOD0; this.target = mtoh(m); const gl = (this.mod.gl > 0.005 ? this.mod.gl : P.gl) * HK_GS;
 if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((gl || 0.05) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
 this.glide = gl ? 1 - Math.exp(-1 / (gl * 0.35 * SR)) : 1; this.hz = gl && fromHz ? fromHz : this.target; this.age = 0;
 const d = P.drift || 0; this.dc = Math.pow(2, (Math.random() - 0.5) * d * 12 / 1200); this.dcut = 1 + (Math.random() - 0.5) * d * 0.25;
 if (!this.env.stage) { for (let i = 0; i < 12; i++) { this.ph[i] = Math.random(); this.sp[i] = 0; } this.fl.s1 = this.fl.s2 = this.fl.s3 = this.fl.s4 = 0; this.fr.s1 = this.fr.s2 = this.fr.s3 = this.fr.s4 = 0; }
 this.env.on(P.a, P.d, P.s, P.r || 0.15); this.fenv.on(P.fa || 0.002, P.fd || 0.3, P.fs || 0, P.r || 0.15);
-this.velCut = Math.pow(2, (P.vel || 0) * (vel - 0.75)); }
+this.velCut = Math.pow(2, (P.vel || 0) * (vel - 0.75));
+if (perf) { this.perf = 1; this.accP = Math.max(0, perf.acc || 0); this.detC = perf.det || 0;
+this.perfV = perf.v ? 1 : 0; this.perfFl = perf.fl ? 1 : 0;
+this.vel *= (1 + 0.1 * this.accP) * (perf.g != null ? perf.g : 1); this.perfCut = 1 + 0.5 * this.accP; }
+else { this.perf = 0; this.accP = 0; this.detC = 0; this.perfCut = 1; this.perfV = 0; this.perfFl = 0; } }
 off() { this.env.off(); this.fenv.off(); }
 osc(L, k, f, i) { 
 let t = this.ph[i] + f; if (t >= 1) t -= 1; this.ph[i] = t; const w = L.w;
@@ -487,11 +491,16 @@ if (this.hz !== this.target) this.hz += (this.target - this.hz) * this.glide;
 const fe = this.fenv.tick();
 if ((this.cnt++ & 15) === 0) {
 this.lfo += 16 * (P.vr || 5.2) / SR; if (this.lfo >= 1) this.lfo -= 1;
-const vd = (P.vib || 0) * Math.min(1, Math.max(0, (this.age / SR - (P.vd || 0.25)) * 2.5));
-this.f0 = this.hz * this.dc * Math.pow(2, vd * SINE[Math.floor(this.lfo * 4096)] / 12) / SR;
+let vd = (P.vib || 0) * Math.min(1, Math.max(0, (this.age / SR - (P.vd || 0.25)) * 2.5));
+let pb = 0, pcF = this.perfCut || 1;
+if (this.perf) { const as = this.age / SR;
+if (this.perfV) { const r = Math.min(1, as / 0.3);
+pb = Math.sin(6.28319 * 5.3 * as) * 0.29 * r * r * (3 - 2 * r) - 0.2 * Math.exp(-as / 0.06) + this.detC * 0.01; vd = 0; }
+if (this.perfFl && this.accP > 0) pcF = 1 + (pcF - 1) * (1 + 1.25 * Math.exp(-as / 0.05)); }
+this.f0 = this.hz * this.dc * Math.pow(2, (vd * SINE[Math.floor(this.lfo * 4096)] + pb) / 12) / SR;
 let lf = P.flfo ? Math.pow(2, P.flfo * SINE[Math.floor(((this.age / SR * (P.flr || 0.5)) % 1) * 4096)]) : 1;
 if (P.ride) lf *= Math.pow(2, P.ride * (0.5 - 0.5 * SINE[(Math.floor(((currentTime * BPM) / 3840) * 4096) + 1024) & 4095]));
-const md = this.mod, cut = md.cut * (P.cut || 2000) * Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt) * Math.pow(2, ((P.fe || 0) * md.fe + Math.max(0, md.fe - 1) * 0.75) * fe) * this.velCut * this.dcut * lf / SR;
+const md = this.mod, cut = md.cut * (P.cut || 2000) * Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt) * Math.pow(2, ((P.fe || 0) * md.fe + Math.max(0, md.fe - 1) * 0.75) * fe) * this.velCut * this.dcut * pcF * lf / SR;
 const dv = Math.min(1, (P.drv || 0) + md.drv); this.fl.set(cut, P.res || 0, dv); if (!HK_LIGHT) this.fr.set(cut, P.res || 0, dv);  
 this.fmI = 1 + (P.L[0].fie || P.L[1] && P.L[1].fie || 0) * fe; this.syR = (P.sy || 1.5) * Math.pow(2, (P.sye || 0) * fe);
 if (P.hol) { this.n1.set(1250 / SR, 0.8); this.n2.set(1250 / SR, 0.8); }
@@ -587,8 +596,8 @@ return this.val(this.st, this.ph, this.start); }
 class DXVoice {
 constructor() { this.P = null; this.ph = new Float64Array(6); this.amp = new Float32Array(6); this.ai = new Float32Array(6); this.fr = new Float64Array(6);
 this.oe = [0, 1, 2, 3, 4, 5].map(() => new DXEnv()); this.pe = new DXEnv(); this.fb = [0, 0]; this.gate = false; this.note = 60; this.nv = 10; this.rg = 0; this.rc = 0; this.lpS = 0; this.lpK = 1;
-this.env = { stage: 0 }; this.age = 0; this.ttl = 0; this.l = 0; this.r = 0; this.cnt = 0; this.out = 0; this.bright = 0.5; this.lp = 0; this.lfoD = 0; this.quiet = 0; this.gain = 1; this.pan = 0.5; }
-on(m, vel, P, slide, layer, mod) {
+this.env = { stage: 0 }; this.age = 0; this.ttl = 0; this.l = 0; this.r = 0; this.cnt = 0; this.out = 0; this.bright = 0.5; this.lp = 0; this.lfoD = 0; this.quiet = 0; this.gain = 1; this.pan = 0.5; this.perf = 0; this.accV = 0; this.detC = 0; }
+on(m, vel, P, slide, layer, mod, fromHz, perf) {
 const D = P.dxP; if (!D) return;
 if (this.P !== D) { this.P = D; for (let i = 0; i < 6; i++) this.oe[i].set(D.env[i]); this.pe.set(D.penv); }
 this.note = m + (P.tr || 0); this.gate = true; this.age = 0; this.quiet = 0; this.cnt = 0;
@@ -598,7 +607,10 @@ if (D.lfo) { this.lfoD = 0; }
 this.bright = 0.5 + (P.br || 0) + 0.12 * Math.log2(Math.max(0.2, (mod && mod.cut) || 1));
 this.rg = P.rg || 0;  
 this.rc = P.rc || 0;  
-this.gain = P.out || 0.3; this.env.stage = 1; this.cnt = 0; }
+this.gain = P.out || 0.3; this.env.stage = 1; this.cnt = 0;
+this.perf = perf ? 1 : 0; this.accV = perf ? perf.acc || 0 : 0; this.detC = perf ? perf.det || 0 : 0;
+this.perfV = perf && perf.v ? 1 : 0; this.perfFl = perf && perf.fl ? 1 : 0;
+if (this.perf) { const accP = Math.max(0, this.accV); this.nv += 2.4 * accP; this.bright += 0.09 * accP; this.gain *= perf.g != null ? perf.g : 1 + 0.1 * accP; } }  
 off() { this.gate = false; }
 block() { const D = this.P, n = 16, L = D.lfo;
 this.lp += n * L.f; if (this.lp >= 1) this.lp -= 1;
@@ -606,7 +618,11 @@ const lv = L.wave === 0 ? 2 * (this.lp < 0.5 ? 0.5 - this.lp : this.lp - 0.5) : 
 this.lfoD = Math.min(1, this.lfoD + n * L.di[this.lfoD < 0.5 ? 0 : 1]);
 const ramp = this.lfoD < 0.5 ? 0 : (this.lfoD - 0.5) * 2, pmod = (lv - 0.5) * ramp * L.pd, amod = (1 - lv) * ramp * L.ad;
 const pe = this.pe.render(this.gate, n);
-const f0 = (55 / SR) * 0.25 * Math.pow(2, (this.note - 9 + (pe + pmod) * 12) / 12);
+let bend = 0;
+if (this.perf && this.perfV) { const as = this.age / SR, r = Math.min(1, as / 0.3); bend = Math.sin(6.28319 * 5.3 * as) * 0.29 * r * r * (3 - 2 * r) - 0.2 * Math.exp(-as / 0.06) + this.detC * 0.01; }
+const f0 = (55 / SR) * 0.25 * Math.pow(2, (this.note - 9 + (pe + pmod) * 12 + bend) / 12);
+let nvE = this.nv, brE = this.bright;
+if (this.perf && this.perfFl && this.accV > 0) { const fl = this.accV * Math.exp(-(this.age / SR) / 0.05); nvE += 3.0 * fl; brE += 0.1125 * fl; }
 const rgA = this.rg * Math.max(0, this.note - 60) / 12;  
 if (this.rc) this.lpK = 1 - Math.exp((-2 * Math.PI * Math.min(16000, this.rc * 1000 * Math.pow(2, -Math.max(0, this.note - 69) / 12))) / SR); else this.lpK = 1;
 let alive = false;
@@ -616,7 +632,7 @@ const rsc = Math.pow(2, op.rs * (this.note * 0.33333 - 7) * 0.03125);
 let level = this.oe[i].render(this.gate, n * rsc);
 const x = this.note - op.bp - 15, crv = x > 0 ? op.rc : op.lc; let t = Math.abs(x);
 if (crv === 1 || crv === 2) { t = Math.min(t * 0.010467, 1); t = t * t * t * 96; } if (crv < 2) t = -t;
-const kb = t * (x > 0 ? op.rd : op.ld) * 0.02677, vs = this.nv * op.vs, br = DX_ALG[D.alg][i] & 3 ? (this.bright - 0.5) * 32 : 0;
+const kb = t * (x > 0 ? op.rd : op.ld) * 0.02677, vs = nvE * op.vs, br = DX_ALG[D.alg][i] & 3 ? (brE - 0.5) * 32 : 0;
 level += 0.125 * Math.min(kb + vs + br, D.head[i]);
 if (rgA && (DX_ALG[D.alg][i] & 3)) level -= rgA;  
 const lm = 1 - Math.pow(2, 6.4 * (DX_AMS[op.ams] * amod - 1));
@@ -686,12 +702,13 @@ if (e.dbl) { v2 = this.lead[2 + this.li]; v2.on(e.m + e.dbl, e.vel * (e.dl || 0.
 if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
 else if (ev === 'hkcut') this.hkMod.cut = e.v;  
 else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; HK_GS = e.len ? Math.max(0.1, Math.min(1, (e.len - 0.05) / 0.35)) : 1; const dx = !!P.dxP, pool = dx ? this.dxv : this.hv, ik = dx ? 'dxi' : 'hvi'; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = pool[(this[ik] + j) % 6]; if (!c.env.stage) { best = c; this[ik] = (this[ik] + j + 1) % 6; break; } } if (!best) { best = pool[this[ik]]; this[ik] = (this[ik] + 1) % 6; } return best; };
-let v; if (e.slide && this.hvLast && this.hvLast.env.stage && (this.hvLast instanceof DXVoice) === dx) v = this.hvLast; else v = pick(); if (dx && v === this.hvLast && e.slide && v.gate) v.note = e.m + (P.tr || 0); else v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null;
+let v; if (e.slide && this.hvLast && this.hvLast.env.stage && (this.hvLast instanceof DXVoice) === dx) v = this.hvLast; else v = pick(); if (dx && v === this.hvLast && e.slide && v.gate) v.note = e.m + (P.tr || 0); else v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz, e.perf != null ? { acc: e.perf.a, v: e.perf.v, fl: e.perf.fl } : null); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null, vt = null;
+if (e.perf != null && e.perf.tw && v.age === 0) { for (let j = 0; j < 6; j++) { const c = pool[(this[ik] + j) % 6]; if (c !== v && !c.env.stage) { vt = c; this[ik] = (this[ik] + j + 1) % 6; break; } } if (!vt) { const c = pool[this[ik] % 6]; if (c !== v) { vt = c; this[ik] = (this[ik] + 1) % 6; } } if (vt) { vt.on(e.m, e.vel, P, false, this.hkLayer, this.hkMod, 0, { acc: e.perf.a, det: 7, g: 0.38, v: e.perf.v, fl: e.perf.fl }); vt.ttl = v.ttl ? vt.age + (v.ttl - v.age) : 0; } }
 if (e.dbl || e.pk) { const P2 = (e.pk && this.hkP[e.pk]) || P, dx2 = !!P2.dxP, pool2 = dx2 ? this.dxv : this.hv, ik2 = dx2 ? 'dxi' : 'hvi';
 for (let j = 0; j < 6; j++) { const c = pool2[(this[ik2] + j) % 6]; if (!c.env.stage && c !== v) { v2 = c; this[ik2] = (this[ik2] + j + 1) % 6; break; } }
 if (!v2) { v2 = pool2[this[ik2]] === v ? pool2[(this[ik2] + 1) % 6] : pool2[this[ik2]]; this[ik2] = (this[ik2] + 1) % 6; }
 v2.on(e.m + (e.dbl || 0), e.vel * (e.dl || 0.55), P2, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
-if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
+if (e.id != null) { const arr = v2 ? [v, v2] : [v]; if (vt) arr.push(vt); this.ids[e.id] = arr.length > 1 ? arr : v; } }
 else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
 else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
 else if (ev === 'leadOff') { const v = this.ids[e.id]; if (v) { (Array.isArray(v) ? v : [v]).forEach(x => x.off()); delete this.ids[e.id]; } }
