@@ -11320,7 +11320,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.827';
+const VERSION = '1.828';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -36539,15 +36539,61 @@ sub: m.s + (m.np ? ' · ' : ' · chord memory · ') + nm,
 mem: 1
 };
 }
+let PROG_OLD = false;
+const PROG_POOL = [0.148, 0.382, 0.33, 0.14],
+PROG_WORLD = {
+cosmic: [0.23, 0.41, 0.22, 0.14],
+garage: [0.2, 0.51, 0.25, 0.04],
+italo: [0.1, 0.23, 0.55, 0.12],
+jack: [0.21, 0.4, 0.39, 0.01],
+modern: [0.19, 0.3, 0.26, 0.25],
+munich: [0.14, 0.47, 0.35, 0.04],
+paris: [0.1, 0.4, 0.34, 0.17],
+philly: [0.21, 0.35, 0.26, 0.18],
+plateau: [0.35, 0.44, 0.2, 0.02],
+rink: [0.12, 0.43, 0.31, 0.14],
+sunset: [0.11, 0.36, 0.36, 0.17]
+},
+PROG_RATE2 = 0.15;
+function progBlocks() {
+const w = PROG_WORLD[S.pack];
+return w ? w.map((x, i) => 0.6 * x + 0.4 * PROG_POOL[i]) : PROG_POOL.slice();
+}
+function progTargets() {
+const B = progBlocks(),
+p = PROG_RATE2,
+t3 = B[2] / (1 - p),
+t4 = B[3] / (1 - p),
+t2 = Math.max(0.05, B[1] - p * (t3 + t4)),
+T = [B[0], t2, t3, t4],
+n = T.reduce((a, b) => a + b, 0);
+return T.map(x => x / n);
+}
+function progRate(v) {
+if (PROG_OLD || !v || new Set(v.c).size < 3 || v.c.some((x, i) => x === v.c[(i + 1) % 4])) return 1;
+return Math.random() < PROG_RATE2 ? 2 : 1;
+}
 function vibePick() {
 const WV = (worldNow() || {}).vibes || [];
 const W = VIBES.map(v => {
 const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
 const clash = v.c.some(i => chordGroup(i) !== 'pulls' && chordOutside(i) >= 3);
 if (clash) return 0;
+if (!PROG_OLD && new Set(v.c).size === 1 && chordOutside(v.c[0]) > 0) return 0;
 const stay = new Set(v.c).size <= 2 ? 1.25 : 1;
 return (k + 3) * stay * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1);
 });
+if (!PROG_OLD) {
+const T = progTargets(),
+K = VIBES.map(v => Math.min(4, new Set(v.c).size)),
+sum = [0, 0, 0, 0, 0];
+VIBES.forEach((v, i) => {
+const out = [...new Set(v.c)].filter(x => chordOutside(x) > 0).length;
+W[i] /= 1 + out;
+});
+W.forEach((w, i) => (sum[K[i]] += w));
+W.forEach((w, i) => (W[i] = sum[K[i]] > 0 ? (w / sum[K[i]]) * T[K[i] - 1] : 0));
+}
 let t = Math.random() * W.reduce((a, b) => a + b, 0);
 for (let i = 0; i < VIBES.length; i++) {
 t -= W[i];
@@ -36630,6 +36676,10 @@ VIBES.push(
 { n: 'DORIAN HOLD', s: 'i9 – IV9, 2 bars each', c: [0, 6, 0, 6], rate: 2, col: 'quartal' },
 { n: 'DESCENDING BASS', s: 'i – VI – iv – V7, bass walks down', c: [0, 4, 2, 10], slash: [null, 1, 3, 1] },
 { n: 'BOOGIE THIRTEEN', s: 'i – IV13 – i – V7', c: [0, 8, 0, 10], col: 'thirteen' }
+);
+VIBES.push(
+{ n: 'SUS VAMP', s: 'i sus all night', c: [7, 7, 7, 7] },
+{ n: 'FUNK VAMP', s: 'I9 all night', c: [16, 16, 16, 16] }
 );
 const BASS_NAMES = {
 chic: 'STRUT GROOVE',
@@ -37648,8 +37698,9 @@ quiet(e);
 }
 if (!S.walk.cur.keys) {
 try {
-S.slots = vibePick().c.slice();
-S.chordRate = 1;
+const v = vibePick();
+S.slots = v.c.slice();
+S.chordRate = progRate(v);
 } catch (e) {
 quiet(e);
 }
@@ -46167,7 +46218,7 @@ try {
 S.mode = 'walk';
 S.plan = null;
 setPack((pk || PACKS[seed % 11]).id);  
-try { S.slots = vibePick().c.slice(); S.chordRate = 1; } catch (e) { quiet(e); }
+try { const v = vibePick(); S.slots = v.c.slice(); S.chordRate = progRate(v); } catch (e) { quiet(e); }
 const bc = dealBpm();
 pickBpm(bc[[2, 3, 3, 4, 4, 4, 5, 5, 1, 0][Math.floor(Math.random() * 10)]]);  
 S.key = Math.floor(Math.random() * 12);
@@ -48912,6 +48963,46 @@ kind: 'breathe',
 sides: [true, false],
 seed: 7120,
 pack: 'paris'
+},
+{
+id: 'prog-munich-shuttle',
+g: 'PROGRESSIONS',
+t: 'MUNICH · JOURNEY OR SHUTTLE',
+q: 'The same groove, two progressions: a four-chord journey or two chords going back and forth. Which one grooves more like a record?',
+kind: 'progdeal',
+sides: [true, false],
+seed: 4914,
+pack: 'munich'
+},
+{
+id: 'prog-garage-vamp',
+g: 'PROGRESSIONS',
+t: 'GARAGE · ONE CHORD ALL NIGHT',
+q: 'The same groove, two progressions: one side stays on a single chord the whole time. Hypnotic or boring?',
+kind: 'progdeal',
+sides: [true, false],
+seed: 4956,
+pack: 'garage'
+},
+{
+id: 'prog-garage-slow',
+g: 'PROGRESSIONS',
+t: 'GARAGE · TWO BARS PER CHORD',
+q: 'The same groove, two progressions: one changes chord every bar, the other holds each chord for two bars. Which one breathes better?',
+kind: 'progdeal',
+sides: [true, false],
+seed: 4934,
+pack: 'garage'
+},
+{
+id: 'prog-philly-sus',
+g: 'PROGRESSIONS',
+t: 'PHILLY · SUS VAMP',
+q: 'The same groove, two progressions: one side floats on a single sus chord. Does it lift, or does it go nowhere?',
+kind: 'progdeal',
+sides: [true, false],
+seed: 4921,
+pack: 'philly'
 }
 ];
 
@@ -49007,6 +49098,7 @@ pend: v => (v ? 'MERGED' : 'OLD STACK'),
 hold: v => (v ? 'RESCUED' : 'AS WRITTEN'),
 light: v => (v ? 'NEW LIGHT' : 'OLD LIGHT'),
 light32: v => (v ? '32 KHZ' : '36 KHZ'),
+progdeal: v => (v ? 'NEW CHORDS' : 'OLD CHORDS'),
 perf: v => (v ? 'PERFORMED' : 'AS SHIPPED'),
 turn: v => (v ? 'FIXED' : 'OLD TURN')
 };
@@ -49077,6 +49169,7 @@ PERF_OLD = false;
 TURN_OLD = false;  
 FILLACC_OLD = false;
 PROG_TASTE = null;
+PROG_OLD = false;
 VOICE_TASTE = null;
 BASS_OLD3 = false;
 SOLENS_OLD = false;
@@ -49121,6 +49214,7 @@ GTRW_OFF = !x.sides[sd];
 }
 if (x.kind === 'styledeal') STYLEDEAL_OFF = !x.sides[sd];
 if (x.kind === 'shadow') SHADOW_OLD = !x.sides[sd];  
+if (x.kind === 'progdeal') PROG_OLD = !x.sides[sd];
 }
 const TN_TRANS = {
 wgate: ['bass'],
@@ -49135,7 +49229,8 @@ cworlds: ['bass', 'chank'],
 shadow: ['lead'],
 crest: ['lead'],
 breathe: ['lead'],
-styledeal: ['key']
+styledeal: ['key'],
+progdeal: ['prog']
 },
 TN_PART_KEYS = {
 bass: ['bassStyle', 'bassTone', 'bassMode', 'bassV', 'slotBass'],
@@ -49144,7 +49239,8 @@ perc: ['percSnd'],
 hstr: ['strSnd', 'strV', 'strDbl', 'hsOct'],
 chank: ['gtrSnd', 'gtrDbl', 'wah'],
 lead: ['hookKind', 'hookTone', 'hookEvery', 'leadDbl', 'hookAns', 'hookTop', 'hookOne', 'hookDbl'],
-key: ['key', 'scale']
+key: ['key', 'scale'],
+prog: ['slots', 'chordRate', 'slotBass']
 };
 function tnMerge(A, B, parts) {
 const o = JSON.parse(JSON.stringify(A));
@@ -49160,6 +49256,7 @@ return o;
 }
 function tnSetup(x) {
 tnResetAB();
+PROG_OLD = x.kind !== 'progdeal';
 if (!TN_SEEN) TN_SEEN = S.dealSeen || {};
 S.dealSeen = {};
 S.key = 9;
@@ -49230,7 +49327,8 @@ x.id +
 'breathe',
 'cperc',
 'cworlds',
-'styledeal'
+'styledeal',
+'progdeal'
 ].includes(x.kind)
 ? TN && TN.side
 ? TN.side
@@ -49518,7 +49616,8 @@ x.kind === 'crest' ||
 x.kind === 'breathe' ||
 x.kind === 'cperc' ||
 x.kind === 'cworlds' ||
-x.kind === 'styledeal'
+x.kind === 'styledeal' ||
+x.kind === 'progdeal'
 ) {
 TN.side = side;
 tnSetup(x);
@@ -49617,6 +49716,7 @@ TN.cur.id === x.id &&
 'cperc',
 'cworlds',
 'styledeal',
+'progdeal',
 'light',
 'light32'
 ].includes(x.kind);

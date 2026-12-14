@@ -804,5 +804,49 @@ const TODAY = [
     sides: [true, false],
     seed: 7120,
     pack: 'paris'
+  },
+  /* v1.828 PROGRESSION STEERING (Package D Batch 1): the dealer deals the records' mix of
+     1/2/3/4-chord progressions per world and holds chords 2 bars more often. Side B is side A's
+     groove with ONLY the progression from B's own deal (tnMerge, TN_TRANS.progdeal); PROG_OLD
+     is the old dealer. NEW = the steered progression. */
+  {
+    id: 'prog-munich-shuttle',
+    g: 'PROGRESSIONS',
+    t: 'MUNICH · JOURNEY OR SHUTTLE',
+    q: 'The same groove, two progressions: a four-chord journey or two chords going back and forth. Which one grooves more like a record?',
+    kind: 'progdeal',
+    sides: [true, false],
+    seed: 4914,
+    pack: 'munich'
+  },
+  {
+    id: 'prog-garage-vamp',
+    g: 'PROGRESSIONS',
+    t: 'GARAGE · ONE CHORD ALL NIGHT',
+    q: 'The same groove, two progressions: one side stays on a single chord the whole time. Hypnotic or boring?',
+    kind: 'progdeal',
+    sides: [true, false],
+    seed: 4956,
+    pack: 'garage'
+  },
+  {
+    id: 'prog-garage-slow',
+    g: 'PROGRESSIONS',
+    t: 'GARAGE · TWO BARS PER CHORD',
+    q: 'The same groove, two progressions: one changes chord every bar, the other holds each chord for two bars. Which one breathes better?',
+    kind: 'progdeal',
+    sides: [true, false],
+    seed: 4934,
+    pack: 'garage'
+  },
+  {
+    id: 'prog-philly-sus',
+    g: 'PROGRESSIONS',
+    t: 'PHILLY · SUS VAMP',
+    q: 'The same groove, two progressions: one side floats on a single sus chord. Does it lift, or does it go nowhere?',
+    kind: 'progdeal',
+    sides: [true, false],
+    seed: 4921,
+    pack: 'philly'
   }
 ];

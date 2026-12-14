@@ -135,6 +135,7 @@ const TN_SIDE = {
   hold: v => (v ? 'RESCUED' : 'AS WRITTEN'),
   light: v => (v ? 'NEW LIGHT' : 'OLD LIGHT'),
   light32: v => (v ? '32 KHZ' : '36 KHZ'),
+  progdeal: v => (v ? 'NEW CHORDS' : 'OLD CHORDS'),
   perf: v => (v ? 'PERFORMED' : 'AS SHIPPED'),
   turn: v => (v ? 'FIXED' : 'OLD TURN')
 };
@@ -228,6 +229,7 @@ function tnResetAB() {
   TURN_OLD = false; /* v1.807: the shipped default is the seam fix */
   FILLACC_OLD = false;
   PROG_TASTE = null;
+  PROG_OLD = false;
   VOICE_TASTE = null;
   BASS_OLD3 = false;
   SOLENS_OLD = false;
@@ -288,6 +290,7 @@ function tnDealFlags(x, sd) {
   }
   if (x.kind === 'styledeal') STYLEDEAL_OFF = !x.sides[sd];
   if (x.kind === 'shadow') SHADOW_OLD = !x.sides[sd]; /* GEN.lead reads it during the deal: materialise or not */
+  if (x.kind === 'progdeal') PROG_OLD = !x.sides[sd];
 }
 const TN_TRANS = {
     wgate: ['bass'],
@@ -302,7 +305,8 @@ const TN_TRANS = {
     shadow: ['lead'],
     crest: ['lead'],
     breathe: ['lead'],
-    styledeal: ['key']
+    styledeal: ['key'],
+    progdeal: ['prog']
   },
   TN_PART_KEYS = {
     bass: ['bassStyle', 'bassTone', 'bassMode', 'bassV', 'slotBass'],
@@ -311,7 +315,9 @@ const TN_TRANS = {
     hstr: ['strSnd', 'strV', 'strDbl', 'hsOct'],
     chank: ['gtrSnd', 'gtrDbl', 'wah'],
     lead: ['hookKind', 'hookTone', 'hookEvery', 'leadDbl', 'hookAns', 'hookTop', 'hookOne', 'hookDbl'],
-    key: ['key', 'scale']
+    key: ['key', 'scale'],
+    /* v1.828 the progression A/B: only the chords move between the sides */
+    prog: ['slots', 'chordRate', 'slotBass']
   };
 function tnMerge(A, B, parts) {
   const o = JSON.parse(JSON.stringify(A));
@@ -327,6 +333,9 @@ function tnMerge(A, B, parts) {
 }
 function tnSetup(x) {
   tnResetAB();
+  /* v1.828: every item dealt before PROGRESSION STEERING keeps the groove it was rated on — the
+     steered dealer draws differently from the seeded stream, so only progdeal items deal with it */
+  PROG_OLD = x.kind !== 'progdeal';
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealFit reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -438,7 +447,8 @@ function tnSetup(x) {
       'breathe',
       'cperc',
       'cworlds',
-      'styledeal'
+      'styledeal',
+      'progdeal'
     ].includes(x.kind)
       ? TN && TN.side
         ? TN.side
@@ -801,7 +811,8 @@ function tnApply(x, side) {
     x.kind === 'breathe' ||
     x.kind === 'cperc' ||
     x.kind === 'cworlds' ||
-    x.kind === 'styledeal'
+    x.kind === 'styledeal' ||
+    x.kind === 'progdeal'
   ) {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
@@ -937,6 +948,7 @@ function tnPlay(x, side) {
       'cperc',
       'cworlds',
       'styledeal',
+      'progdeal',
       'light',
       'light32'
     ].includes(x.kind);

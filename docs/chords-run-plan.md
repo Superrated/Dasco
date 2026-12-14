@@ -5,17 +5,17 @@ Sources: Package D (`docs/packages/package-d-progression-chords.md`), its verifi
 
 Rules for every batch: one batch at a time, in order; measured before/after in the same terms as the records (per 4-bar block); new behaviour behind a flag with the old one reachable; TODAY A/B items in the same commit; covering tests + RENDER 50 numbers in the commit message; HANDOFF + this file + the chords to-do updated in the same push. Saved grooves keep their sound. Patterns stay 4 bars. Library entries are appended, never renumbered.
 
-## First — v1.825 test debt (handed over by Knipoog)
+## First — v1.825 test debt (handed over by Knipoog) — DONE v1.826
 
 The v1.825 suite stopped at 67/100. Fix the two known stale tests (`libraries_have_their_sizes` lead 94, `sgt_hints_point_at_real_buttons` NOTES→PLAY), rerun `honesty2_deals`, run the 33 never-run tests. Gives a clean baseline before any musical change.
 
-## Batch 0 — Finish the evidence (research only, no app change)
+## Batch 0 — Finish the evidence (research only, no app change) — DONE v1.826
 
 - Re-measure Package D Evidence 4 (keys and chank against the records' keys and guitar) with independent code, as was done for the progressions.
 - Measure half-bar chord changes in the records (Package D's 44% is an upper bound) and per-world hold rates.
 - Output: one final target table per world, replacing the disputed numbers (3-chord ~35% not 18%, vamp ~12% of blocks not 21%, holds ~31%).
 
-## Batch 1 — Progression dealer (new deals only)
+## Batch 1 — Progression dealer (new deals only) — DONE v1.828 (see HANDOFF)
 
 Today: 70 progression cards = 1 vamp, 14 two-chord, 18 three-chord, 37 four-chord. Dealt: 4-chord blocks 36% (records ~14%), vamps 3% (11–15%), held bars 13% (~31%), 2 bars per chord in 0.8% of deals.
 

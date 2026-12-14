@@ -244,7 +244,8 @@ async def libraries_have_their_sizes(b, url):
     # BASS_LIB (BASS_CLOSE) and this expectation was never updated; 124 is the census
     # of the shipped library (literal + BASS_ADD + BASS_CLOSE), verified on v1.820.
     # v1.826: lead 86 -> 94 — v1.825 appended 8 breathing MELODY cards (50–75% rest) on purpose.
-    want = {'drums': 41, 'keys': 70, 'perc': 27, 'lead': 94, 'hstr': 53, 'bass': 124, 'packs': 11}
+    # v1.828: keys 70 -> 72 — SUS VAMP and FUNK VAMP appended (progression steering).
+    want = {'drums': 41, 'keys': 72, 'perc': 27, 'lead': 94, 'hstr': 53, 'bass': 124, 'packs': 11}
     check(r == want, f'library sizes {r} != {want}')
 
 @test
@@ -2525,9 +2526,10 @@ async def today_listening_sheet(b, url):
                 'pend-answer', 'pend-long', 'pend-space', 'pend-bar8', 'hold-gospel', 'light-36k',
                 'perf-trumpet', 'perf-brass', 'perf-flute', 'perf-line', 'turn-seam',
                 'bclose-philly', 'bclose-rink', 'bclose-modern', 'light-32k',
-                'stay-arch', 'stay-gap', 'reshape-stairs', 'pedal-philly', 'pedal-munich', 'breathe-sunset', 'breathe-paris']
-    check(r['n'] == 58 and r['ids'] == want_ids and len(set(r['ids'])) == 58, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/47 rated'), f"title/header: {r['title']} {r['header']}")
+                'stay-arch', 'stay-gap', 'reshape-stairs', 'pedal-philly', 'pedal-munich', 'breathe-sunset', 'breathe-paris',
+                'prog-munich-shuttle', 'prog-garage-vamp', 'prog-garage-slow', 'prog-philly-sus']
+    check(r['n'] == 62 and r['ids'] == want_ids and len(set(r['ids'])) == 62, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/51 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -2617,7 +2619,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/47 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/51 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -2629,7 +2631,7 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '47 / 47' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '51 / 51' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -2812,12 +2814,15 @@ async def today_ab_changes_only_the_judged_part(b, url):
         for(const k in TN_CACHE)delete TN_CACHE[k];
         TN.side=1;tnSetup(x);const B=snapshot();TN.side=0;tnSetup(x);const A=snapshot();tnResetAB();
         const d=PLs.filter(p=>JSON.stringify(A.players[p].pat)!==JSON.stringify(B.players[p].pat));
-        out[x.id]={want:TN_TRANS[x.kind],d,key:A.key!==B.key||A.scale!==B.scale}}
+        out[x.id]={want:TN_TRANS[x.kind],d,key:A.key!==B.key||A.scale!==B.scale,prog:A.slots.join()+'/'+A.chordRate!==B.slots.join()+'/'+B.chordRate}}
       return out}''')
     for k, v in r.items():
         want = set(v['want'])
         if want == {'key'}:
             check(v['key'] and not v['d'], f"{k}: only key/scale differ: {v}")
+        elif want == {'prog'}:
+            # v1.828: a progression item — every part's pattern identical, the progression differs
+            check(v['prog'] and not v['d'] and not v['key'], f"{k}: only the progression differs: {v}")
         else:
             check(v['d'] and set(v['d']) <= want, f"{k}: only the judged part differs, and it does: {v}")
     check(len(r) >= 15, f"deal-time items covered: {len(r)}")
@@ -2923,7 +2928,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/47 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/51 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
