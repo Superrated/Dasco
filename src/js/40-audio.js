@@ -6,9 +6,8 @@ const LIGHT_DEV = /Android|iPhone|iPad|iPod|Mobile/i.test((typeof navigator !== 
    S.lite = LIGHT, S.light = LIGHTEST (v1.427 no longer offered; only the PERF TEST switches it on, to measure). Never while rendering: an export (OFFCTX) always uses the full engine.
    A phone with 4 cores or less, or 3 GB of memory or less, starts on LIGHT until you pick yourself (S.engSet).
    v1.429 every phone starts on LIGHT until you pick (ecoFx); WEAK_DEV is no longer used for the engine, and the planner's lookahead is adaptive for both. */
-const WEAK_DEV =
-  ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4 ||
-  ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) <= 3;
+/* v1.821 WEAK_DEV is deleted: the device check was defined here and read nowhere
+   since v1.429 (the comments above already said so). Same fate as SYN_GROUPS. */
 /* v1.429 LIGHT is the default engine: a phone that never picked one plays LIGHT (was: only weak phones); picking RICH in SETTINGS keeps RICH */
 /* v1.562 auto RICH on capable phones (8 cores, enough memory: Galaxy A56 class); LIGHT default only below that */
 const CAPABLE_DEV =

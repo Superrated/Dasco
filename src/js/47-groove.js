@@ -54,8 +54,8 @@ const PHRASE = {
     if (!o[48 + 11]) o[48 + 11] = { len: 1, stab: 1, v: 0.6 };
   },
   lead(o, r) {
-    /* the old stack's bar-4 lift. The phrase-end merge (phraseEnd below) absorbs this
-       job as its stage 3; this stays as the PEND_OLD path until Wim rates the merge. */
+    /* the bar-4 lift of the shipped phrase-end stack (the v1.782 merge that briefly
+       shared this job was deleted in v1.821 — see the note below PHRASE). */
     const vary = kn('lead', 'vary', 0.3);
     if (vary < 0.2 || S.hookOne) return;
     let last = -1;
@@ -70,79 +70,12 @@ const PHRASE = {
   },
   hstr() {}
 };
-/* v1.782 PHRASE-END MERGE (engine conflicts, finding 12's held half): ONE owner for the
-   hook's phrase ending. It used to be five writers that never saw each other: hookAnswer
-   set bar 4's last note to the root at generation, SHAPE's VARY re-rolled it, PHRASE.lead
-   raised it again — but only for patterns under 64 steps, so a 64-step FIT/GROWN hook got
-   no ending at all, and a short card's answer was routinely NOT home. phraseEnd runs once
-   per patFor assembly, on the full 64-step pattern, in both patFor branches, so the
-   source length no longer decides who writes the ending. Stages, in order — a later
-   stage never moves a note an earlier stage claimed:
-   1. ANSWER (chip on, library card hooks, not ARP — hookAnswer's own gates): bar 2's
-      last note to the question (3rd/5th), bar 4's to the answer (root), hookAnswer's
-      pitch rules applied HERE (hookAnswer now only builds the bars 3-4 copy at
-      generation), then LOCKED against stage 3.
-   2. SHAPE's VARY keeps its bar copy/shift, but for those same hooks its last-note move
-      may not land on a locked note (it still draws its random — see 24-generators.js).
-   3. The ending lift (PHRASE.lead absorbed): if no answer claimed bar 4, its last note
-      rises a degree (two at high vary) — now for long patterns too, not just tiled
-      ones. The delete-at-high-vary half only ever existed for tiled sources and stays
-      tiled-only, so a long pattern can gain a lift but never lose a note to it.
-   Own written hooks keep exactly their old behaviour (no card, no targets; the lift
-   only when tiled, as PHRASE.lead had it). HELD BACK by default: PEND_OLD is true, so
-   normal play runs the shipped stack untouched — Wim rules on the merge only after
-   hearing the TODAY 'pend-*' items (they set PEND_OLD=false for the MERGED side;
-   tnResetAB restores true). The opposite default from the other *_OLD flags on
-   purpose: they shipped a fix as the new default, this one ships as an audition. */
-let PEND_OLD = true;
-function phraseEnd(pat, ctx) {
-  const P = ctx.P,
-    out = pat.slice(),
-    sp = P.spec,
-    H = sp && sp.hook != null ? hookOf(sp) : null,
-    own = !!(sp && (sp.ownN || sp.own || sp.ownEv)) || (H && H.own) || mineOwnSpec('lead'),
-    vary = kn('lead', 'vary', 0.3),
-    lastIn = (a, z) => {
-      for (let s = z - 1; s >= a; s--) if (out[s]) return s;
-      return -1;
-    };
-  let claimed4 = false;
-  /* stage 1: the answer targets — hookAnswer's rules in pattern space (scale-mode
-     events sit 3 higher in the pattern than in the card list hookAnswer reads) */
-  if (S.hookAns && H && H.r !== 'ARP') {
-    const chord = H.mode === 'chord',
-      q = lastIn(16, 32),
-      r = lastIn(48, 64);
-    if (q >= 0) {
-      const e = out[q];
-      if (chord && e.c != null) out[q] = { ...e, c: e.c >= 4 ? 5 : 1 };
-      else if (!chord && e.i != null) out[q] = { ...e, i: e.i >= 7 ? 9 : 4 };
-    }
-    if (r >= 0) {
-      const e = out[r];
-      if (chord && e.c != null) {
-        out[r] = { ...e, c: e.c >= 3 ? 4 : 0 };
-        delete out[r].sd;
-        claimed4 = true;
-      } else if (!chord && e.i != null) {
-        out[r] = { ...e, i: e.i >= 5 ? 7 : 0 };
-        delete out[r].sd;
-        claimed4 = true;
-      }
-    }
-  }
-  /* stage 3: the ending lift (PHRASE.lead's gates kept: vary, hookOne, own/tiled) */
-  if (!claimed4 && vary >= 0.2 && !S.hookOne && !(own && !ctx.tiled)) {
-    const last = lastIn(48, 64);
-    if (last >= 0) {
-      const e = out[last],
-        k = e.c != null ? 'c' : e.i != null ? 'i' : null;
-      if (k) out[last] = { ...e, [k]: e[k] + (vary > 0.6 ? 2 : 1) };
-      else if (vary > 0.6 && ctx.tiled) out[last] = null;
-    }
-  }
-  return out;
-}
+/* v1.821 the phrase-end merge is DELETED (it was v1.782's phraseEnd owner, held behind
+   PEND_OLD as an audition). Wim judged pend-answer "both sound good" and the other three
+   pend items played note-identical on both sides; v1.813 retired the items and kept the
+   shipped five-writer stack as the default, and HANDOFF licensed deleting the merged
+   path. What remains is exactly the stack that always shipped: hookAnswer's moves in
+   24-generators.js, SHAPE's VARY, PHRASE.lead's lift above, phrase8Pat's bar-8 answer. */
 /* the published phrase end (dead data for now): the assembled pattern's last hook
    onset and its length, kept on the player. Finding 12's other half — the corpus
    call-response retarget — will consume this instead of guessing where the phrase
@@ -181,9 +114,6 @@ function patFor(p, which) {
     });
   }
   if (base.length >= 64) {
-    /* v1.782: the phrase-end owner runs here too — a >=64-step source used to skip
-       every ending writer, which is exactly the length accident the merge removes */
-    if (p === 'lead' && !PEND_OLD && !P.noPhrase) base = phraseEnd(base, { P, tiled: false });
     base = fitPass(p, base);
     if (p === 'lead') pendMark(P, base);
     C[key] = { src, out: base, dr: dsrc, on: SYN('lock') };
@@ -196,8 +126,7 @@ function patFor(p, which) {
     out[48 + s] = base[16 + s];
   }
   if (PHRASE[p] && !P.noPhrase) {
-    if (p === 'lead' && !PEND_OLD) out = phraseEnd(out, { P, tiled: true });
-    else PHRASE[p](out, rng((P.rs || 1) + 911));
+    PHRASE[p](out, rng((P.rs || 1) + 911));
   }
   if (p === 'lead') pendMark(P, out);
   const fo = fitPass(p, out);

@@ -8,8 +8,9 @@
    v1.456 in groups, so the test can tell which part helps: true = all off, or { lock, room, hits, energy, voice } = just those off.
    lock: the drummer leads (bass on the kick, guitar on the hats, the fitted patterns). room: space for the hook and the fills.
    hits: band hits and answers. energy: the energy curve, builds, landings, the stop into the break. voice: section voicing and avoid notes */
-const SYN_GROUPS = ['lock', 'room', 'hits', 'energy', 'voice'],
-  SYN = g => !(S.synOff === true || (S.synOff && g && S.synOff[g]));
+/* v1.821 SYN_GROUPS is deleted: the group-name list was defined here and read nowhere
+   (the SYN gate below takes the name directly). Same fate as BAND_DYN in v1.751. */
+const SYN = g => !(S.synOff === true || (S.synOff && g && S.synOff[g]));
 /* the drums' hit on this 16th ({} when the drums are not playing) */
 function synDrum(x) {
   if (!SYN('lock') || !x.on || !x.on('drums')) return {};

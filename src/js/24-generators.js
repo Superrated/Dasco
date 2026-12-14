@@ -811,20 +811,15 @@ function hookAnswer(ev, H) {
     out = A.concat(A.map(e => [e[0] + 32, ...e.slice(1)])),
     chord = H.mode === 'chord',
     lastIn = (a, z) => out.filter(e => e[0] >= a && e[0] < z).at(-1);
-  /* v1.782 phrase-end merge: the construction (bars 3-4 replay bars 1-2) still happens
-     here — it is structure. The two note moves below are the phraseEnd owner's stage 1
-     now (47-groove.js): applied once, at pattern assembly, where SHAPE's vary and the
-     old PHRASE lift can no longer undo them. PEND_OLD (the shipped stack, still the
-     default until Wim rates the merge) keeps the moves here. */
-  if (PEND_OLD) {
-    const q = lastIn(16, 32),
-      r = lastIn(48, 64);
-    /* chord mode: 1 = third, 2 = fifth, 0 = root (4 = root an octave up); scale mode: the value + 3 is a scale step, so 1 / -1 are third / fifth, and 4 is the root an octave up */
-    if (q) q[1] = chord ? (q[1] >= 4 ? 5 : 1) : q[1] + 3 >= 7 ? 6 : 1;
-    if (r) {
-      r[1] = chord ? (r[1] >= 3 ? 4 : 0) : r[1] + 3 >= 5 ? 4 : -3;
-      r[4] = 0;
-    }
+  /* the two note moves below are the shipped stack's own (the v1.782 phraseEnd merge
+     that briefly owned them was deleted in v1.821, after the pend verdicts). */
+  const q = lastIn(16, 32),
+    r = lastIn(48, 64);
+  /* chord mode: 1 = third, 2 = fifth, 0 = root (4 = root an octave up); scale mode: the value + 3 is a scale step, so 1 / -1 are third / fifth, and 4 is the root an octave up */
+  if (q) q[1] = chord ? (q[1] >= 4 ? 5 : 1) : q[1] + 3 >= 7 ? 6 : 1;
+  if (r) {
+    r[1] = chord ? (r[1] >= 3 ? 4 : 0) : r[1] + 3 >= 5 ? 4 : -3;
+    r[4] = 0;
   }
   return out.filter(e => chord || e[1] >= -3);
 }
@@ -1047,7 +1042,8 @@ const arpRngI = () => {
   if (!ARP_OLD && kn('lead', 'arpRng', null) == null && kn('lead', 'arpRange', null) == null) return arpWorld().rng;
   return arpI('arpRng', 5, Math.min(2, Math.floor(kn('lead', 'arpRange', 0.5) * 3)));
 };
-const arpRange = () => ARP_RNG[arpRngI()][0];
+/* v1.821 the arpRange helper is deleted: defined here, called nowhere (arpRngI
+   above reads the knob inline). */
 const arpPhr = () => ARP_PHR[arpI('arpPhr', 4, 0)];
 const arpGate = () => ARP_GATE[arpI('arpGate', 4, 0)];
 const arpTones = () => {
@@ -1670,14 +1666,6 @@ const SHAPE = {
        v1.483 every pair of bars (bars 3-4 of a 4-bar hook too; the dials used to stop after bar 2) */
     const N = o.length;
     const varied = !!(S.kn && S.kn.lead && S.kn.lead.vary != null); /* as dealt, bars 3-4 stay as the card made them */
-    /* v1.782 phrase-end merge: with the ANSWER chip on a card hook, the last notes of
-       bars 2 and 4 belong to the phraseEnd owner (47-groove.js) — VARY still draws its
-       random below (the seeded stream must not shift for the rest of the pattern) but
-       the move may not land on a locked note, and the high-vary bar shift steps around
-       it. PEND_OLD (the shipped stack) keeps VARY's move exactly as it was. */
-    const spL = P.spec,
-      HL = spL && spL.hook != null ? hookOf(spL) : null,
-      ansLock = !PEND_OLD && S.hookAns && HL && HL.r !== 'ARP' && !P.noPhrase;
     for (let q = 0; q + 32 <= N; q += varied ? 32 : N) {
       const b1 = o.slice(q, q + 16),
         has1 = b1.some(Boolean),
@@ -1688,20 +1676,20 @@ const SHAPE = {
           let last = -1;
           for (let s = q + 16; s < q + 32; s++) if (o[s]) last = s;
           if (last >= 0 && deg(o[last])) {
-            /* the branch's random is drawn either way (stream preserved); ansLock only blocks the move */
+            /* the branch's random is drawn either way (stream preserved) */
             if (o[last].m != null) {
               const mv = pick(r, [-1, 1]);
-              if (!ansLock) o[last].m = mStep(o[last], last >> 4, mv);
+              o[last].m = mStep(o[last], last >> 4, mv);
             } else {
               const mv = pick(r, [-1, 1, 2, -2]);
-              if (!ansLock) o[last][F(o[last])] += mv;
+              o[last][F(o[last])] += mv;
             }
           }
           if (vary > 0.6) {
             const f0 = b1.find(Boolean),
               first = f0.m != null ? f0.m : f0[F(f0)];
             for (let s = q + 16; s < q + 32; s++)
-              if (deg(o[s]) && !(ansLock && s === last)) {
+              if (deg(o[s])) {
                 if (o[s].m != null) o[s].m = vary > 0.8 ? Math.max(0, 2 * first - o[s].m) : mStep(o[s], s >> 4, 1);
                 else {
                   const k = F(o[s]);
