@@ -35,12 +35,12 @@ Today: 70 progression cards = 1 vamp, 14 two-chord, 18 three-chord, 37 four-chor
 - Step 0 first: find where keys hits get lost between the written patterns and what plays (the suspect is the rule that thins keys under the hook).
 - Then: single-note comping (arp worlds first), a hit on beat 1 more often, keys a bit busier. Chank density untouched.
 
-## Batch 4 — Chord sound shape
+## Batch 4 — Chord sound shape — DONE v1.832 (2026-12-14)
 
-- Keys note lengths vary instead of one fixed length.
-- Chank chords smaller and lower.
-- RING chank that actually rings (about 1 hit in 20).
-- All three behind flags with TODAY items.
+- Keys note lengths vary instead of one fixed length. (`KEYS_GATE_OLD`; 0.5–1 beat band 3.9% → 18.4%, corpus 18.6%)
+- Chank chords lower — register −5 only (`GTR_REG_OLD`; median 67 → 63). The "smaller" sub-item was DROPPED on measurement: the chank-register report (2026-12-14) showed comping size-3 is 33.3% on the records vs Dasco's 39.3% — Claude's dispute was right, no size change built.
+- RING chank that actually rings (about 1 hit in 20). (`GTR_RING_OLD`; ≥1-beat groups 0% → 1.9% pooled, 21–24% on RING-card deals; density identical)
+- All three behind flags with TODAY items (`kgate-band`, `greg-lower`, `gring-ring`; queue 63→66). Old paths stay until Wim rates them. See HANDOFF v1.832.
 
 ## Batch 5 — How the other parts follow the chords — DONE by Knipoog in v1.825
 

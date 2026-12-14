@@ -5,6 +5,54 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.832 — chords Batch 4: chord sound shape (Knipoog, 2026-12-14)
+
+Package D Batch 3 / chords-run-plan Batch 4, built from Claude's spec
+plus the 2026-12-14 chank-register measurement, published by Knipoog at
+Wim's word ("Batch 4 ab add it" → "Publish Batch 4 as v1.832"). Three
+parts, each behind its own `*_OLD` flag (old behaviour reachable; only
+the TODAY sheet sets them, `tnResetAB()` restores all three):
+
+1. **Keys gate variation — `KEYS_GATE_OLD`** (`GEN.keys`,
+   24-generators.js). Dealt keys stabs used to gate at exactly 0.25
+   beats; now roomy stabs ring into the gap after them (deterministic
+   per groove, no RNG consumed, written/HELD/SUSTAIN patterns
+   untouched). Measured on 48 dealt grooves, note data: the 0.5–1 beat
+   band went **3.9% → 18.4%** of keys groups (corpus 18.6%); the short
+   centre stays dominant and the long buckets do not move.
+2. **Chank register down 5 — `GTR_REG_OLD`** (`gtrFrag`, 42-voices.js).
+   Voicing band 66–75 / centre 71 → 61–70 / centre 66; pooled chank
+   chord-note median **67 → 63**, the corpus comping median. LINES
+   cards and chank density untouched. **The chord-SIZE half of the
+   original spec is VOID**: the register measurement showed comping
+   size-3 is 33.3% on the records vs Dasco's 39.3% — Claude's dispute
+   was right; no size change was built.
+3. **Chank RING that rings — `GTR_RING_OLD`** (GEN.chank marking in
+   24-generators.js, `PLAY.chank` in 50-sequencer.js, `chankHit` in
+   42-voices.js + `mi-worklet.js`). RING-family strokes with air after
+   them now sustain their real length instead of the fixed ~0.16 s cut:
+   chank groups **≥1 beat went 0% → 1.9% pooled** (0.5–1 band 0% →
+   3.0%; on RING-card deals ≥1 beat reads 21–24%), landing ≈3% at the
+   library's natural RING share, inside the 2–5% acceptance band.
+   Density identical per groove on both sides.
+
+**TODAY items appended** (queue **63 → 66** items, rated denominator
+**52 → 55**), each pinned from note-plan probes and proven non-vacuous:
+`kgate-band` (kind kgate, paris seed 5011; 0.5–1 band 40.0% vs 0.0%),
+`greg-lower` (kind greg, rink seed 5010; chank median 61 vs 67, pattern
+byte-identical), `gring-ring` (kind gring, paris seed 5009, OFFBEAT
+RING; ≥1-beat groups 24% vs 0%). **Keep the three `*_OLD` paths until
+Wim rates these items.**
+
+**Tests:** covering set re-run after the bump: **8/8 passed** —
+batch4_sound_shape, today_listening_sheet, today_ratings_migration,
+libraries_have_their_sizes, corpus_fix_batch, parts_fit_together,
+no_strong_beat_clashes, data_integrity. The known failure
+`today_ab_changes_only_the_judged_part` was verified pre-existing on
+clean v1.831 in the build lane and left alone. **Not tested:** full
+suite, fast_export, RENDER 50, live phone, audio by ear (the three
+TODAY items are the ear check).
+
 ## v1.831 — strings batch (Claude built, Knipoog published, 2026-12-14)
 
 Claude built and tested this batch on v1.830 but had no GitHub write
