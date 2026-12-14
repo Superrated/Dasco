@@ -89,7 +89,12 @@ const CH = [
   { off: 10, t: [0, 4, 7, 11], v: [4, 7, 11, 14], n: 'maj9' },
   { off: 0, t: [0, 4, 7, 10], v: [4, 7, 10, 14], n: '9' },
   { off: 2, t: [0, 4, 7, 10], v: [4, 7, 10, 14], n: '9' },
-  { off: 2, t: [0, 3, 6, 10], v: [3, 6, 10, 14], n: 'm7♭5' }
+  { off: 2, t: [0, 3, 6, 10], v: [3, 6, 10, 14], n: 'm7♭5' },
+  /* v1.830 HARMONY PHASE 2 (Package D, re-judged per world): ♭VI7 (the slide home), V7♭9 (the
+     harmonic-minor turn), III9 (pulls to VI). Appended — slot indices never move. */
+  { off: 8, t: [0, 4, 7, 10], v: [4, 7, 10, 14], n: '7' },
+  { off: 7, t: [0, 4, 7, 10], v: [4, 7, 10, 13], n: '7♭9' },
+  { off: 3, t: [0, 4, 7, 10], v: [4, 7, 10, 14], n: '9' }
 ];
 const PL = ['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr'];
 const LABEL = {
@@ -181,6 +186,10 @@ function applyScale() {
   CH[16].off = 0;
   CH[17].off = 2;
   CH[18].off = 2;
+  /* v1.830 ♭VI7 on the sixth degree, V7♭9 on the fifth, III9 on the third */
+  CH[19].off = st(5);
+  CH[20].off = 7;
+  CH[21].off = st(2);
 }
 /* v1.737 PALETTE + FOLLOW helpers. Every chord carries the scale it implies, so a part can follow
    the chord's own colour (a dominant brings mixolydian, half-diminished brings locrian). */
@@ -188,7 +197,10 @@ const CH_META = {
   15: { mood: 'bright lift', say: 'the bright major chord under home' },
   16: { mood: 'gospel pull', say: 'pulls to the iv chord' },
   17: { mood: 'fifths pull', say: 'pulls to the V chord' },
-  18: { mood: 'turnaround', say: 'the half-diminished turn home' }
+  18: { mood: 'turnaround', say: 'the half-diminished turn home' },
+  19: { mood: 'slide home', say: 'slides down into home' },
+  20: { mood: 'dark turn', say: 'the harmonic-minor pull home' },
+  21: { mood: 'pull to six', say: 'pulls to the VI chord' }
 };
 function chordScale(ci) {
   const t = (CH[ci] || CH[0]).t;
@@ -226,7 +238,7 @@ function chordOutside(ci) {
   return chordPcs(ci).filter(pc => !sc.includes(pc)).length;
 }
 function chordGroup(ci) {
-  if ([10, 16, 17, 18].includes(ci)) return 'pulls';
+  if ([10, 16, 17, 18, 19, 20, 21].includes(ci)) return 'pulls';
   return chordOutside(ci) === 0 ? 'inkey' : 'borrowed';
 }
 function chordRoman(ci) {

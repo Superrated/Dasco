@@ -245,7 +245,8 @@ async def libraries_have_their_sizes(b, url):
     # of the shipped library (literal + BASS_ADD + BASS_CLOSE), verified on v1.820.
     # v1.826: lead 86 -> 94 — v1.825 appended 8 breathing MELODY cards (50–75% rest) on purpose.
     # v1.828: keys 70 -> 72 — SUS VAMP and FUNK VAMP appended (progression steering).
-    want = {'drums': 41, 'keys': 72, 'perc': 27, 'lead': 94, 'hstr': 53, 'bass': 124, 'packs': 11}
+    # v1.830: keys 72 -> 75 — SLIDE HOME, HARMONIC TURN, PULL TO SIX (harmony phase 2).
+    want = {'drums': 41, 'keys': 75, 'perc': 27, 'lead': 94, 'hstr': 53, 'bass': 124, 'packs': 11}
     check(r == want, f'library sizes {r} != {want}')
 
 @test

@@ -429,7 +429,9 @@ const WORLDS = {
         'GOSPEL PULL',
         'TRIAD SHUTTLE',
         'MAJOR SHUTTLE',
-        'DESCENDING BASS'
+        'DESCENDING BASS',
+        'SLIDE HOME',
+        'PULL TO SIX'
       ]
     },
     boogie: {
@@ -464,7 +466,9 @@ const WORLDS = {
         'SUS CHORUS',
         'BOOGIE THIRTEEN',
         'SIX SHUTTLE',
-        'MAJOR SHUTTLE'
+        'MAJOR SHUTTLE',
+        'SLIDE HOME',
+        'PULL TO SIX'
       ]
     },
     italo: {
@@ -497,7 +501,8 @@ const WORLDS = {
         'MIDNIGHT DRIVE',
         'TENSION',
         'DREAMER',
-        'ROOFTOP'
+        'ROOFTOP',
+        'HARMONIC TURN'
       ]
     },
     cosmic: {
@@ -524,7 +529,7 @@ const WORLDS = {
         'fatsoft'
       ],
       hstr: ['celesta', 'harp', 'marimba', 'glass', 'pfmstr'],
-      vibes: ['COSMIC', 'COSMIC SIXTH', 'SUS FLOAT', 'STAR GLOW', 'VOYAGE', 'SLOW BURN', 'DREAMER', 'SUNNY DORIAN']
+      vibes: ['COSMIC', 'COSMIC SIXTH', 'SUS FLOAT', 'STAR GLOW', 'VOYAGE', 'SLOW BURN', 'DREAMER', 'SUNNY DORIAN', 'HARMONIC TURN']
     },
     french: {
       drums: ['909', 'FRENCH', 'SP12', 'LOFI', 'MINIMAL'],
@@ -591,7 +596,8 @@ const WORLDS = {
         'SUS FLOAT',
         'HOUSE HOLD',
         'HALF-DIM TURN',
-        'FIFTHS HOME'
+        'FIFTHS HOME',
+        'HARMONIC TURN'
       ]
     }
   },

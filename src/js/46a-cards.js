@@ -122,6 +122,7 @@ function vibePick() {
        chords (I9/II9/iiø, outside on purpose) deal fine */
     const clash = v.c.some(i => chordGroup(i) !== 'pulls' && chordOutside(i) >= 3);
     if (clash) return 0;
+    if ((HARM2_OFF || PROG_OLD) && v.c.some(x => HARM2_CH.includes(x))) return 0;
     /* v1.828 a vamp IS the whole groove's harmony: every part sits on it for the whole song, so a
        one-chord card deals only where its chord is fully in the scale (FUNK VAMP's major third
        over a minor key rubbed the hook and strings in RENDER 50 — the worst groove went 33 -> 38) */
@@ -244,6 +245,16 @@ VIBES.push(
 VIBES.push(
   { n: 'SUS VAMP', s: 'i sus all night', c: [7, 7, 7, 7] },
   { n: 'FUNK VAMP', s: 'I9 all night', c: [16, 16, 16, 16] }
+);
+/* v1.830 HARMONY PHASE 2: three cards for the appended colour chords (19 ♭VI7, 20 V7♭9, 21 III9).
+   HARM2_OFF (reset by tnResetAB) deals without them; every TODAY item but the harm2 ones deals
+   with it on, so their grooves stay the ones they were rated on. */
+let HARM2_OFF = false;
+const HARM2_CH = [19, 20, 21];
+VIBES.push(
+  { n: 'SLIDE HOME', s: 'i – iv – ♭VI7 – i', c: [0, 2, 19, 0] },
+  { n: 'HARMONIC TURN', s: 'i – VI – iv – V7♭9', c: [0, 4, 2, 20] },
+  { n: 'PULL TO SIX', s: 'i – III9 – VI – VII', c: [0, 21, 4, 5] }
 );
 const BASS_NAMES = {
   chic: 'STRUT GROOVE',

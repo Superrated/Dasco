@@ -230,6 +230,7 @@ function tnResetAB() {
   FILLACC_OLD = false;
   PROG_TASTE = null;
   PROG_OLD = false;
+  HARM2_OFF = false;
   VOICE_TASTE = null;
   BASS_OLD3 = false;
   SOLENS_OLD = false;
@@ -336,6 +337,8 @@ function tnSetup(x) {
   /* v1.828: every item dealt before PROGRESSION STEERING keeps the groove it was rated on — the
      steered dealer draws differently from the seeded stream, so only progdeal items deal with it */
   PROG_OLD = x.kind !== 'progdeal';
+  /* v1.830: only harm2 items hear the phase-2 colour chords at deal time */
+  HARM2_OFF = x.kind !== 'harm2';
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealFit reads S.dealSeen (grows with every deal in the session); fitScore's band
