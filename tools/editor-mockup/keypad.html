@@ -1,0 +1,181 @@
+<style>
+:root{--night:#1f1519;--floor:#2a1d22;--panel:#33242a;--panel2:#3d2a30;--ink:#f3e6d0;--dim:#bfae9a;--line:rgba(243,230,208,.12);--red:#e4572e;--orange:#f3a712;--gold:#e9b949;--cyan:#2fa89a;--violet:#a297e0;--lime:#a7c957;--pink:#e889a8;--body:'Barlow Condensed',sans-serif;--display:'Shrikhand',serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--night);color:var(--ink);font-family:var(--body);overflow:hidden;user-select:none}
+#app{position:relative;width:100%;max-width:430px;height:100%;max-height:900px;margin:0 auto;display:flex;flex-direction:column;padding:10px 14px 10px;gap:8px}
+.stripe{position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--red) 0 16%,var(--orange) 16% 33%,var(--gold) 33% 50%,var(--cyan) 50% 66%,var(--violet) 66% 83%,var(--pink) 83%)}
+button{font-family:var(--body);font-weight:700;letter-spacing:1px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:13px;cursor:pointer}
+button:active{transform:scale(.96)}
+.top{display:flex;align-items:center;gap:8px;margin-top:4px}
+h2{font-family:var(--display);font-weight:400;color:var(--gold);font-size:22px;flex:1;white-space:nowrap}
+.part{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.part button{border:0;border-radius:0;padding:8px 9px;background:transparent;font-size:12px}
+.part button.on{background:var(--gold);color:#241a1d}
+.pill{padding:8px 10px}
+.snd{display:grid;grid-template-columns:50px 1fr 50px;gap:6px}
+.snd button{font-size:22px;padding:4px 0}
+.sn{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;letter-spacing:1.5px;font-size:16px;padding:7px 0}
+.sn small{color:var(--dim);font-size:11px}
+.ov{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bar{white-space:nowrap;overflow:hidden;background:var(--floor);border:1px solid var(--line);border-radius:10px;padding:6px 6px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--dim)}
+.bar.sel{border:2px solid var(--gold);color:var(--gold)}
+.bar em{font-style:normal;font-size:14px}
+.bar b{color:var(--ink);font-weight:700}
+/* the picture */
+.pic{position:relative;background:#1d1316;border:1px solid var(--line);border-radius:14px;flex:1;min-height:150px;overflow:hidden}
+.pic svg{position:absolute;inset:0;width:100%;height:100%}
+.pic .chord{position:absolute;left:10px;top:6px;font-size:12px;font-weight:700;letter-spacing:1.5px;color:var(--dim)}
+/* sgt */
+.sgt{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px 6px 10px;font-size:14px;font-weight:600;min-height:44px}
+.sgt .face{font-size:20px}.sgt .txt{flex:1;line-height:1.15}.sgt .txt b{color:var(--gold)}
+.sgt button{padding:8px 12px;background:var(--gold);color:#241a1d}
+.tools{display:grid;grid-template-columns:repeat(4,1fr) 1.4fr;gap:6px}
+.tools button{padding:8px 2px;font-size:12px}
+.tools .mood{display:flex;align-items:center;justify-content:center;font-size:11px}
+/* keypad */
+.where{display:flex;justify-content:space-between;font-size:13px;font-weight:700;letter-spacing:1.5px;color:var(--gold);padding:0 2px}
+.where span:last-child{color:var(--dim)}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.k{height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:24px;border-radius:14px;background:var(--panel);border:0;border-bottom:4px solid var(--kc,#000)}
+.k small{font-size:11px;color:var(--dim);letter-spacing:1px}
+.k.fn{font-size:15px;border-bottom-color:rgba(0,0,0,.35);background:var(--panel2)}
+.k.fn small{font-size:10px}
+.k.on{background:var(--kc);color:#1d1316}.k.on small{color:#1d1316}
+.k.flash{background:var(--kc);color:#1d1316}
+.dock{display:grid;grid-template-columns:repeat(5,1fr) 1.3fr;gap:6px;background:#1d1316;padding:7px;border-radius:14px}
+.dock button{padding:8px 2px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.dock button .i{font-size:16px}
+.dock .done{background:var(--gold);color:#241a1d;justify-content:center;font-size:14px}
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);background:var(--gold);color:#241a1d;padding:8px 14px;border-radius:10px;font-weight:700;letter-spacing:1px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.show{opacity:1}
+</style>
+<div id="app">
+  <div class="stripe"></div>
+  <div class="top"><h2 id="title">Mine · Bass</h2>
+    <div class="part"><button data-p="bass" class="on">BASS</button><button data-p="drums">DRUMS</button></div>
+    <button class="pill" id="cards">📂 CARDS</button></div>
+  <div class="snd"><button id="sp">‹</button><div class="sn" id="sn"></div><button id="sx">›</button></div>
+  <div class="ov" id="ov"></div>
+  <div class="pic" id="pic"></div>
+  <div class="sgt"><span class="face">🎖️</span><span class="txt" id="sgt"></span><button id="keep">KEEP</button></div>
+  <div class="tools"><button id="dice">🎲</button><button id="mirror">⇆</button><button id="flip">⇅</button><button id="borrow">🤝</button><button class="mood" id="mood">😎 ON BEAT</button></div>
+  <div class="where"><span id="w1"></span><span id="w2"></span></div>
+  <div class="kp" id="kp"></div>
+  <div class="dock">
+    <button id="undo"><span class="i">↩</span>UNDO</button>
+    <button id="hum"><span class="i">🎤</span>HUM</button>
+    <button id="live"><span class="i">🎹</span>LIVE</button>
+    <button id="magic"><span class="i">✨</span>MAGIC</button>
+    <button id="more"><span class="i">⋯</span>MORE</button>
+    <button class="done">DONE</button>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const DEG=[{t:'R',s:0},{t:'2',s:2},{t:'♭3',s:3},{t:'4',s:5},{t:'5',s:7},{t:'♭6',s:8},{t:'♭7',s:10},{t:'R↑',s:12}];
+const NC=['#e9b949','#e889a8','#e4572e','#a7c957','#2fa89a','#f3a712','#a297e0','#fff0c8'];
+const LET=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const CHORDS=[{n:'Cm',r:0},{n:'A♭',r:8},{n:'E♭',r:3},{n:'B♭',r:10}];
+const DR=['kick','snare','clap','hat','open','rim'],DN={kick:'KICK',snare:'SNARE',clap:'CLAP',hat:'HAT',open:'OPEN',rim:'RIM'};
+const DC={kick:'#e4572e',snare:'#f3a712',clap:'#e889a8',hat:'#2fa89a',open:'#a7c957',rim:'#a297e0'};
+const SOUNDS={bass:['DISCO FINGER','FAT MOOG','SLAP','OCTAVE SYNTH'],drums:['PHILLY KIT','DRUM MACHINE','STUDIO LIVE']};
+const JOBS=['WRITE','SAME','ANSWER','BUILD','FILL'],MOODS=['😴 LAZY','😌 LAID BACK','😎 ON BEAT','🔥 PUSHY'];
+let part='bass',bar=0,cur=0,step=-1,hist=[],snd={bass:0,drums:0},jobs=['WRITE','SAME','ANSWER','FILL'],mood=2,vel=2;
+const B=[...Array(4)].map(()=>Array(16).fill(null));
+[[0,0,1],[3,0,1],[4,0,2],[7,4,2],[10,0,1],[12,6,3],[15,0,1]].forEach(([s,d,l])=>B[0][s]={d,l});
+const D=[...Array(4)].map(()=>Object.fromEntries(DR.map(l=>[l,Array(16).fill(0)])));
+[0,4,8,12].forEach(s=>D[0].kick[s]=3);[4,12].forEach(s=>{D[0].snare[s]=3;D[0].clap[s]=2});[2,6,10,14].forEach(s=>D[0].hat[s]=2);D[0].rim[11]=1;
+let ghost={bass:{s:9,d:5,why:'a <b>♭6</b> on step 10 walks you into the next chord'},drums:{lane:'open',s:14,why:'an <b>open hat</b> on the last offbeat lifts it'}};
+cur=1;
+function derive(){for(let b=1;b<4;b++){const j=jobs[b],S=B[0];
+  B[b]=S.map((x,i)=>{if(!x)return j==='BUILD'&&i%2==0&&i>8&&!coverOf(0,i)?{d:4,l:1}:null;
+    if(j==='ANSWER'&&i>=8)return {d:Math.min(7,x.d+1),l:x.l};if(j==='FILL'&&i>=12)return null;return {...x}});
+  if(j==='FILL')[12,13,14,15].forEach((i,k)=>B[b][i]={d:[0,2,4,6][k],l:1});
+  D[b]=Object.fromEntries(DR.map(l=>[l,D[0][l].map((v,i)=>j==='FILL'&&i>=12?(l==='snare'?2:l==='kick'?v:0):v)]))}}
+function coverOf(b,i){for(let k=i;k>=0;k--){const x=B[b][k];if(x)return k+x.l>i?k:-1}return -1}
+function snap(){hist.push(JSON.stringify([B,D,jobs,cur]));if(hist.length>60)hist.shift()}
+function say(h,keep){$('#sgt').innerHTML=h;$('#keep').style.display=keep?'':'none'}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),900)}
+const letter=(d,b)=>LET[(CHORDS[b].r+DEG[d].s)%12];
+/* ---------- the picture (view only) ---------- */
+function drawPic(){
+  const P=$('#pic'),W=P.clientWidth||360,H=P.clientHeight||150,L=8,R=8,T=24,Bt=10,cw=(W-L-R)/16,y=d=>T+(7-d)*((H-T-Bt-16)/7);
+  let g=`<svg viewBox="0 0 ${W} ${H}" >`;
+  for(let k=0;k<4;k++)g+=`<rect x="${L+k*4*cw}" y="${T-4}" width="${4*cw-2}" height="${H-T-Bt+6}" rx="8" fill="${k%2?'#241a1e':'#2a1d22'}"/>`;
+  g+=`<rect x="${L+cur*cw}" y="${T-4}" width="${cw}" height="${H-T-Bt+6}" rx="5" fill="rgba(233,185,73,.22)" stroke="#e9b949" stroke-width="2"/>`;
+  if(step>=0)g+=`<rect x="${L+step*cw+cw/2-1}" y="${T-4}" width="2" height="${H-T-Bt+6}" fill="#fff7ec" opacity=".55"/>`;
+  if(part==='bass'){
+    const pts=[];B[bar].forEach((x,i)=>{if(x)pts.push([L+i*cw+cw/2,y(x.d)+8])});
+    if(pts.length>1)g+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="rgba(243,230,208,.35)" stroke-width="2" stroke-dasharray="3 3"/>`;
+    const gh=bar===0&&ghost.bass&&!B[0][ghost.bass.s]&&coverOf(0,ghost.bass.s)<0?ghost.bass:null;
+    if(gh)g+=`<rect x="${L+gh.s*cw+1}" y="${y(gh.d)}" width="${cw-2}" height="16" rx="5" fill="none" stroke="${NC[gh.d]}" stroke-width="2" stroke-dasharray="3 2"/>`;
+    B[bar].forEach((x,i)=>{if(!x)return;const w=Math.min(x.l,16-i)*cw-2,lit=step>=i&&step<i+x.l;
+      g+=`<rect x="${L+i*cw+1}" y="${y(x.d)}" width="${w}" height="18" rx="6" fill="${NC[x.d]}" ${lit?'stroke="#fff7ec" stroke-width="2"':''}/>`;
+      g+=`<text x="${L+i*cw+1+Math.min(w,cw*1.4)/2}" y="${y(x.d)+14}" font-size="13" font-weight="700" text-anchor="middle" fill="#1d1316" font-family="Barlow Condensed">${DEG[x.d].t}</text>`});
+  }else{
+    const lh=(H-T-Bt)/6;
+    DR.forEach((l,li)=>{for(let i=0;i<16;i++){const v=D[bar][l][i],cx=L+i*cw+cw/2,cy=T+li*lh+lh/2;
+      g+=v?`<rect x="${cx-cw/2+2}" y="${cy-lh/2+2}" width="${cw-4}" height="${lh-4}" rx="3" fill="${DC[l]}" opacity="${.4+v*.2}" ${step===i?'stroke="#fff7ec" stroke-width="1.5"':''}/>`:`<circle cx="${cx}" cy="${cy}" r="1.6" fill="rgba(243,230,208,.2)"/>`}});
+    const gh=bar===0&&ghost.drums&&!D[0][ghost.drums.lane][ghost.drums.s]?ghost.drums:null;
+    if(gh){const li=DR.indexOf(gh.lane),lh2=(H-T-Bt)/6;g+=`<rect x="${L+gh.s*cw+2}" y="${T+li*lh2+2}" width="${cw-4}" height="${lh2-4}" rx="3" fill="none" stroke="${DC[gh.lane]}" stroke-width="1.5" stroke-dasharray="2 2"/>`}
+  }
+  for(let k=0;k<4;k++)g+=`<text x="${L+k*4*cw+5}" y="${H-1}" font-size="9" font-weight="700" fill="#bfae9a" font-family="Barlow Condensed">${k+1}</text>`;
+  g+='</svg>';
+  $('#pic').innerHTML=g+`<div class="chord">BAR ${bar+1} · OVER ${CHORDS[bar].n} · VIEW — TAP A QUARTER TO JUMP THERE</div>`;
+  $('#pic').onclick=e=>{const r=$('#pic').getBoundingClientRect();cur=Math.min(12,Math.floor((e.clientX-r.left)/r.width*4)*4);draw()}}
+function drawOv(){const o=$('#ov');o.innerHTML='';jobs.forEach((j,b)=>{const d=document.createElement('div');d.className='bar'+(b===bar?' sel':'');
+  d.innerHTML=`<span><b>${CHORDS[b].n}</b> ${j}</span>`+(b?'<em>🎲</em>':'');
+  d.onclick=e=>{if(e.target.tagName==='EM'){snap();roll(b);return}bar=b;draw()};o.append(d)})}
+/* ---------- keypad ---------- */
+function drawKp(){
+  const k=$('#kp');k.innerHTML='';const add=(html,cls,kc,fn)=>{const b=document.createElement('button');b.className='k '+(cls||'');if(kc)b.style.setProperty('--kc',kc);b.innerHTML=html;b.onclick=()=>{fn();if(kc&&!cls.includes('fn')){b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),120)}};k.append(b);return b};
+  if(part==='bass'){
+    DEG.forEach((d,i)=>add(d.t+'<small>'+letter(i,bar)+'</small>','',NC[i],()=>put(i)));
+    add('◀<small>BACK</small>','fn','',()=>{cur=Math.max(0,cur-1);draw()});
+    add('<span style="font-size:30px;line-height:20px">·</span><small>REST</small>','fn','',rest);
+    add('<span style="font-size:26px;line-height:22px">—</span><small>HOLD</small>','fn','',hold);
+    add('▶<small>NEXT</small>','fn','',()=>{cur=Math.min(15,cur+1);draw()});
+  }else{
+    DR.forEach(l=>add(DN[l]+'<small>'+(D[bar][l][cur]?'ON':'—')+'</small>',D[bar][l][cur]?'on':'',DC[l],()=>hit(l)));
+    add(['SOFT','MID','HARD'][vel-1]+'<small>NEW HITS</small>','fn','',()=>{vel=vel%3+1;drawKp()});
+    add('⌫<small>CLEAR STEP</small>','fn','',()=>{snap();DR.forEach(l=>D[bar][l][cur]=0);after()});
+    add('◀<small>BACK</small>','fn','',()=>{cur=Math.max(0,cur-1);draw()});
+    add('▶<small>NEXT</small>','fn','',()=>{cur=Math.min(15,cur+1);draw()});
+    add('▶▶<small>NEXT BEAT</small>','fn','',()=>{cur=Math.min(15,(Math.floor(cur/4)+1)*4);draw()});
+    add('2×<small>COPY BEAT</small>','fn','',()=>{snap();const a=Math.floor(cur/4)*4;if(a<12)DR.forEach(l=>{for(let i=0;i<4;i++)D[bar][l][a+4+i]=D[bar][l][a+i]});cur=Math.min(15,a+4);toast('BEAT COPIED TO THE NEXT');after()});
+  }
+  const b=Math.floor(cur/4)+1,s=cur%4+1;
+  $('#w1').textContent=part==='bass'?`STEP ${cur+1} · BEAT ${b}.${s}`:`STEP ${cur+1} · BEAT ${b}.${s}`;
+  $('#w2').textContent=part==='bass'?`OVER ${CHORDS[bar].n} — NOTES FOLLOW THE CHORD`:'TAP SOUNDS · ▶ NEXT';}
+function trimAt(i){const c=coverOf(bar,i);if(c>=0&&c<i)B[bar][c].l=i-c;else if(c===i){B[bar][i]=null}}
+function put(d){snap();trimAt(cur);B[bar][cur]={d,l:1};if(navigator.vibrate)navigator.vibrate(10);adv()}
+function rest(){snap();trimAt(cur);adv()}
+function hold(){snap();const c=coverOf(bar,cur-1>=0?cur-1:0);if(c<0||cur===0){toast('NOTHING TO HOLD');return}
+  if(B[bar][cur]&&cur!==c)B[bar][cur]=null;B[bar][c].l=cur-c+1;adv()}
+function adv(){if(cur<15)cur++;else toast('END OF THE BAR');after()}
+function hit(l){snap();D[bar][l][cur]=D[bar][l][cur]?0:vel;if(navigator.vibrate)navigator.vibrate(l==='kick'?25:6);after()}
+function after(){if(bar===0)derive();draw()}
+function roll(b){if(part==='bass')B[b]=B[b].map(()=>Math.random()<.38?{d:[0,0,4,6,2,7][Math.random()*6|0],l:1+(Math.random()<.3)}:null);else D[b].hat=D[b].hat.map((v,i)=>Math.random()<.6?2:0);
+  if(b)jobs[b]='DICE';toast('🎲 BAR '+(b+1)+' ROLLED');draw()}
+function drawSnd(){$('#sn').innerHTML='🔊 '+SOUNDS[part][snd[part]]+' <small>'+(snd[part]+1)+'/'+SOUNDS[part].length+'</small>'}
+function sgt(){const g=ghost[part];if(g&&bar===0)say('Try this: '+g.why+'.',true);else say('Nice. Bars 2–4 follow bar 1 — tap a bar to change its job.')}
+function draw(){$('#title').textContent='Mine · '+(part==='bass'?'Bass':'Drums');drawSnd();drawOv();drawPic();drawKp();sgt()}
+$('#keep').onclick=()=>{const g=ghost[part];if(!g)return;snap();if(part==='bass'){trimAt(g.s);B[0][g.s]={d:g.d,l:1}}else D[0][g.lane][g.s]=2;ghost[part]=null;toast('KEPT');after()};
+document.querySelectorAll('.part button').forEach(b=>b.onclick=()=>{part=b.dataset.p;document.querySelectorAll('.part button').forEach(x=>x.classList.toggle('on',x===b));draw()});
+$('#sp').onclick=()=>{const L=SOUNDS[part].length;snd[part]=(snd[part]+L-1)%L;drawSnd()};$('#sx').onclick=()=>{snd[part]=(snd[part]+1)%SOUNDS[part].length;drawSnd()};
+$('#sn').onclick=()=>toast('ALL SOUNDS — TAP ONE TO HEAR IT');
+$('#dice').onclick=()=>{snap();roll(bar)};
+$('#mirror').onclick=()=>{snap();if(part==='bass'){const r=Array(16).fill(null);B[bar].forEach((x,i)=>{if(x){const l=Math.min(x.l,16-i);r[16-i-l]={...x,l}}});B[bar]=r}else DR.forEach(l=>D[bar][l].reverse());toast('⇆ MIRRORED');after()};
+$('#flip').onclick=()=>{if(part!=='bass')return toast('FLIP IS FOR NOTES');snap();B[bar]=B[bar].map(x=>x&&{...x,d:7-x.d});toast('⇅ UPSIDE DOWN');after()};
+$('#borrow').onclick=()=>{snap();toast('🤝 HOOK RHYTHM → BASS');B[bar]=B[bar].map((x,i)=>[0,3,6,8,11,14].includes(i)?{d:x?x.d:[0,4,6][i%3],l:1}:null);after()};
+$('#mood').onclick=()=>{mood=(mood+1)%4;$('#mood').textContent=MOODS[mood];toast(MOODS[mood]+' — ONLY THIS PART')};
+$('#undo').onclick=()=>{const h=hist.pop();if(!h)return toast('NOTHING TO UNDO');const [b,d,j,c]=JSON.parse(h);b.forEach((x,i)=>B[i]=x);d.forEach((x,i)=>D[i]=x);jobs=j;cur=c;toast('↩ BACK');draw()};
+$('#magic').onclick=()=>{snap();roll(bar);toast('✨ MAGIC')};
+$('#hum').onclick=()=>toast('🎤 SING IT, DASCO WRITES IT');
+$('#live').onclick=()=>toast('🎹 LIVE — PLAY THE KEYS WHILE IT LOOPS');
+$('#cards').onclick=()=>toast('📂 LIBRARY + YOUR CARDS');
+$('#more').onclick=()=>toast('COPY · PASTE · CLEAR · BARS · SPOTLIGHT');
+derive();draw();
+setInterval(()=>{step=(step+1)%16;drawPic()},140);
+</script>
