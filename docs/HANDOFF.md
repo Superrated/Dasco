@@ -5,6 +5,67 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.831 — strings batch (Claude built, Knipoog published, 2026-12-14)
+
+Claude built and tested this batch on v1.830 but had no GitHub write
+access; he handed it over as a patch (`dasco-strings-batch.patch` +
+handoff note). Knipoog applied it on main 8016ecf (the docs-only wrap-up
+commit on top of Claude's 5bccabc base — no src overlap), bumped once
+via `build.py --bump`, rebuilt, and re-ran the covering tests:
+**9/9 passed** — loop8_strings_answer, strings_one_held_note,
+strings_classic_moves, strings_styles_and_old_grooves,
+strings_conversational_cards, libraries_have_their_sizes,
+perc_strings_corpus_weights, today_listening_sheet,
+today_ratings_migration. Full suite not run.
+`fast_export_matches_real_time` not run: known-flaky, and Claude noted
+seed 42 fails because the new library changes the dealt groove
+(seeds 43/44 pass).
+
+**What's in it**
+
+1. **LOOP 8 strings — the second half answers.** Before: in bars 5–8
+   one whole bar of strings was dropped, leaving a hole. Now a written
+   string *line* answers itself: bar 5 as written, bar 6 a scale step
+   away, bar 7 two steps with a pickup, bar 8 home with 1–2 pickups
+   and its last note on a chord tone (1/3/5). Cards that aren't lines
+   keep the old behaviour. No 8-bar editing (Wim: annoying on a phone).
+   Code: `str8Answer()` + the `phrase8Pat` hstr branch (47b-hookfit.js);
+   flag `STR8_OLD` (47-groove.js), reset in `tnResetAB`, cache keys on
+   the flag. Corpus basis: 123/154 string tracks repeat an 8-bar block,
+   bar 5 echoes bar 1 in 53%, bars 7–8 run ~3.9 notes/bar vs ~2.9.
+   TODAY item **`str8-answer`** (kind `str8`, live side switch, bed
+   drums+bass+strings, LOOP 8 on) — **unrated; keep the STR8_OLD path
+   until Wim rates it.**
+2. **Nine new string cards** (new cards, no A/B): `onenote` (one held
+   pedal note for the whole loop — the classic house move), `trill`,
+   `sigh`, `seesaw`, `creep`, `strarp` (string arpeggio), `unison`
+   (doubles the live bassline two octaves up), `octlift`, `chromup`.
+   Generator `strClassic()` in 24-generators.js; new event fields
+   `tr` / `lean` / `cr`, new event types `arp` / `uni`, `HS_RAW` bypass.
+   Names in STR_NAMES, profiles in STR_PROF, groups LINES/MOVING,
+   STR_ROLE in 50d. World weights up in ny/french/italo/boogie; in
+   cosmic the classics sit at 0.05 (rare — `perc_strings_corpus_weights`
+   guards cosmic's profile, weights must stay > 0). MIDI export plays
+   `arp`; `uni` exports nothing (the notes are the bass's own); the
+   roll view shows `arp` and `cr`.
+   Library counts: hstr 53 → 62 (groups/buttons/STR_PROF 62);
+   TODAY queue 62 → 63 items, 51 → 52 rated denominator.
+
+**Still owed after this publish**
+
+- **Wim's ear check (planned for the evening of 2026-12-14):** the nine
+  new cards and the `str8-answer` A/B. Shipping does not close these.
+- Claude's open items, not started: guitar chank register measurement;
+  bass cards vs records comparison; Package B social-snippet spec +
+  proof; survey of which other layers would benefit from 8-bar patterns
+  (the corpus MIDI isn't in the repo); card tweak page review — visual
+  pass on a phone + whether each parameter is actually useful
+  (inventory findings: strings has no ↻ RE-ROLL while every other layer
+  does; strings shows two FOLLOW buttons, OWN LINE / AS WRITTEN; the
+  pattern-shape picker is STRUM on guitar / RHYTHM on keys / STYLE on
+  strings; FLOURISH/LENGTH/FOLLOW order changes per layer; drums has
+  no SOUND tab, only KIT SOUND ▸).
+
 ## Claude → Muse handover (2026-12-14, 17:05 — Wim: "Wrap up. Handoff to muse")
 
 Claude has stopped; nothing is half-built or uncommitted. The lane, publishing included, is yours.

@@ -39,3 +39,9 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
 8-bar cards need a code change.
 
 - [x] v1.827 (Claude): strings keypad last two keys labelled 2↑ / 3↑ (were blank).
+
+## LOOP 8 answer + nine classic cards (shipped v1.831, 2026-12-14)
+- [x] LOOP 8: written string lines answer themselves in bars 5–8 (str8Answer, STR8_OLD A/B flag) — built by Claude, published by Knipoog, covering tests 9/9
+- [x] Nine classic string cards: onenote, trill, sigh, seesaw, creep, strarp, unison, octlift, chromup (strClassic) — hstr library 53 → 62, all pickable in the STYLE sheet
+- [ ] Ear check by Wim: the nine new cards + TODAY `str8-answer` A/B (keep the STR8_OLD path until rated)
+- [ ] Card tweak page review: visual pass on a phone + usefulness of each parameter (inventory done by Claude; strings lacks RE-ROLL, two FOLLOW buttons, STYLE/RHYTHM/STRUM naming split, per-layer chip order)
