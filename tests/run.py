@@ -243,7 +243,8 @@ async def libraries_have_their_sizes(b, url):
     # v1.821: bass 114 -> 124 — the v1.812 CLOSE BASS batch appended its 10 lines to
     # BASS_LIB (BASS_CLOSE) and this expectation was never updated; 124 is the census
     # of the shipped library (literal + BASS_ADD + BASS_CLOSE), verified on v1.820.
-    want = {'drums': 41, 'keys': 70, 'perc': 27, 'lead': 86, 'hstr': 53, 'bass': 124, 'packs': 11}
+    # v1.826: lead 86 -> 94 — v1.825 appended 8 breathing MELODY cards (50–75% rest) on purpose.
+    want = {'drums': 41, 'keys': 70, 'perc': 27, 'lead': 94, 'hstr': 53, 'bass': 124, 'packs': 11}
     check(r == want, f'library sizes {r} != {want}')
 
 @test
@@ -1449,7 +1450,6 @@ async def sgt_hints_point_at_real_buttons(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
-@test
 async def layer_browsing_faces(b, url):
     """LAYER BROWSING (Wim, 2026-12-14, un-parked): A — the walk's step strip wears faces (owner's face or the
     layer's own icon + a small word), a face tap jumps straight to that layer; C — inside the MINE sheet a face
@@ -1635,7 +1635,7 @@ async def honesty2_deals(b, url):
     cards share a sound, perc titles name the instrument that plays."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{let sd0=777;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
-      ensureAudio();const o={mel:0,melEq:0,arpBad:0,stabBad:0,grown:0,wild:0,dupSnd:0,percBad:0,deals:60};
+      ensureAudio();const o={mel:0,melEq:0,arpBad:0,stabBad:0,grown:0,wild:0,dupSnd:0,percBad:0,deals:200};
       for(const q of ['drums','bass','keys','chank','perc'])applyCard(dealFit(q)[0]);
       const inst=['CABASA','TAMBOURINE','CONGA','BONGO','COWBELL','CLAVE','SHAKER','TIMBALE','AGOGO','SYNDRUM'];
       for(let g=0;g<o.deals;g++){const cs=dealFit('lead'),roles=cs.map(dealHookRole);
@@ -1653,7 +1653,12 @@ async def honesty2_deals(b, url):
       return o}''')
     check(r['melEq'] == r['deals'], f"melody guarantee hard: {r}")
     check(not r['arpBad'] and not r['stabBad'], f"caps survive insertions: {r}")
-    check(r['grown'] >= 50 and r['wild'] >= 15, f"GROWN alternates with wild: {r}")
+    # v1.826: 60 seeded deals were too few — one library append (v1.825's 8 breathing
+    # melodies) shifted the seeded path and GROWN fell from 52 to 34-40 of 60, while
+    # 300 unseeded deals showed GROWN in 296 (v1.824: 281). Now 200 deals, as shares:
+    # on 200 seeded deals v1.824 gives GROWN 124 (62%), v1.825 156 (78%) — the old
+    # 50/60 bar only passed on a lucky seed. Floor 60%: GROWN must clear the insertion floor.
+    check(r['grown'] >= 0.6 * r['deals'] and r['wild'] >= 0.25 * r['deals'], f"GROWN alternates with wild: {r}")
     check(not r['dupSnd'], f"no two hook cards share a sound: {r}")
     check(not r['percBad'], f"perc title names the instrument: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')

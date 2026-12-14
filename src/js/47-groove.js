@@ -1660,7 +1660,12 @@ function dealFit(p) {
     const seenT = new Set();
     out.forEach(c => {
       if (seenT.has(c.title)) {
-        const nm = (SOUNDS[p].find(x => x[0] === c.snd) || [0, c.snd])[1];
+        /* v1.826 perc: name it by the instrument its sub says plays (the kit name could
+           say TIMBALES on a cowbell pattern — honesty2_deals' perc title rule) */
+        const nm =
+          p === 'perc' && c.sub
+            ? c.sub.split(' · ')[0].split(' + ')[0].toUpperCase()
+            : (SOUNDS[p].find(x => x[0] === c.snd) || [0, c.snd])[1];
         c.title = c.title + ' · ' + nm;
         if (seenT.has(c.title)) c.title += ' 2';
       }

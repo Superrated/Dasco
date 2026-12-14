@@ -51,3 +51,32 @@ Code: `tools/prog-verify/` (run against the same 271-file corpus; the corpus its
 2. Steer on **per-4-bar-block shares**, not on "dominant unit per song" (that classifier is unstable). Pooled targets: 1 chord ~12%, 2 chords ~39%, **3 chords ~35%** (not 18%), 4 chords ~14%; hold-continuation ~31%.
 3. 2 bars per chord should be dealt at a real rate (corpus 15% of spans), not 0.8% of deals.
 4. Per-world bends from the block table (`tools/prog-verify/blocks.py`): garage/munich/jack almost never 4-chord; italo leans 3-chord (55%); modern keeps the most 4-chord (25%).
+
+## Batch 0 additions (Claude, 2026-12-14 evening)
+
+### Evidence 4 (keys and guitar comping) — corpus side re-measured (`tools/prog-verify/comp*.py`)
+
+Same group rule (onsets within 0.06 beats). Two readings: all keys/guitar parts, and **comping parts only** — parts that are more than 80% single notes are left out (76 of 355 keys parts, **159 of 337 guitar parts**). In these MIDI covers the piano or guitar track often carries the melody or a lead line, so Muse's "all parts" numbers count melody lines as comping.
+
+| Measure | Muse (corpus) | Claude, all parts | Claude, comping parts only | Dasco (Muse's numbers, not re-measured) |
+|---|---|---|---|---|
+| Keys single-note groups | 35.9% | 44.2% | **30.6%** | 2.8% |
+| Keys on the quarter grid | 41.7% | 42.7% | 42.4% | 23.7% |
+| Keys on odd 16ths | 25.1% | 24.1% | 24.4% | 52.1% |
+| Keys bars with a hit on step 0 | 62.2% | 52.1% | **52.8%** | 13.9% |
+| Keys median groups/bar | 4.0 | 3 | 3 | 2.0 |
+| Keys 0.5–1 beat groups | 18.6% | 18.6% | 18.5% | 2.2% |
+| Guitar single-note groups | 48.4% | 57.3% | **27.2%** | 18.4% |
+| Guitar 3-note groups | 20.6% | 19.6% | **33.8%** | 39.3% |
+| Guitar median groups/bar | 6.0 | 4 | 4 | 6.0 |
+| Guitar ≥1 beat (ringing) | 5.0% | 5.4% | 6.5% | 0.0% |
+| Chord-hit register (median MIDI) | guitar 62 | keys 63 / guitar 63 | — | chank 68 |
+
+Verdicts:
+- **Keys gaps verified** (singles, step 0, grid, odd 16ths, mid-length band) — with smaller targets: singles ~31% (not 36%), step-0 bars ~53% (not 62%), density ~3 groups/bar (not 4).
+- **Chank "smaller chords" DISPUTED.** On comping guitar parts the records play 3-note chords 34% of the time and single notes 27% — Dasco's chank (39% / 18%) is already close. Package D's 3b target (size-3 → 21%, singles → 48%) comes from lead-guitar lines, not from comping. Keep the register move (68 → ~63) and RING; drop the voicing-size target.
+- Guitar density: comping parts median 4 groups/bar vs Muse's 6.0 — the "density agreed at 6.0" claim does not reproduce; chank density stays untouched anyway (settled rule).
+
+### Half-bar chord changes
+
+Three readers give 49% (bass), 51% (templates + bass) and 56% (upper parts only) of bars with a different root in the second half — but each has a known bias (bass figuration on beat 3; voicing noise). Not pinned down; **do not steer on it**. Dasco's own split/passing-chord behaviour stays as is in this run.

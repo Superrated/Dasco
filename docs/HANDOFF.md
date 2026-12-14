@@ -20,6 +20,10 @@ The remaining 33 tests were never run on this build. Yours now, per Wim.
 
 **Still open, unchanged:** your Package D (not started), the PDF lead-sheet remainder in Package A, and Wim's section-2 FOLLOW OFF phone check (whether his groove's second section budges — would confirm the vamp explanation). Claude is publisher again from here.
 
+## v1.826 — Claude: v1.825 test debt cleared (2026-12-14 evening)
+
+Full suite on the v1.825 tree + these fixes: **96/100**. The 4 fails are all on the known list and fail on pristine v1.824 too: `sample_it_cuts_and_chops`, `hum_cleanup_repairs_tracker_mistakes`, `house_bounce_dodges_kick`, and `fast_export_matches_real_time` (load-flaky: fails on v1.824 alone, passes on v1.826 alone). Fixed: `libraries_have_their_sizes` (lead 86 → 94, the 8 breathing melodies); Sgt. Groove hints renamed to the live labels (⋯ MORE → PLAYS IN HOOK GAPS / SLIDE-INS / ARP; NOTES → PLAY); `layer_browsing_faces` was registered twice (double @test); `honesty2_deals` — 60 seeded deals were too few (200 deals as shares now; v1.825 deals GROWN *more* than v1.824, 78% vs 62%) plus a real bug: a duplicate perc title was renamed by the kit name, e.g. 'HALF-TIME · TIMBALES' on a cowbell pattern — now named by the instrument that plays. Batch 0 research (Evidence 4 re-measured; the chank voicing-size target disputed) in `docs/package-d-verification.md`.
+
 ## Claude → Knipoog handover (2026-12-14, afternoon — Wim: "write handoff to Muse")
 
 Short version of what Claude did today and what is waiting on whom. Details sit in the bullets referenced.
