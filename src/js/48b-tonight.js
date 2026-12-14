@@ -1558,6 +1558,19 @@ function tnPlay(x, side) {
    same arp: the munich recipe is the old climb). Parked: grown-line-2, grown-arp-2,
    fit-grown (Wim: the grown hooks still have to be developed). */
 const tdOn = x => !x.off;
+const tdBlind = () => {
+  try {
+    return localStorage.getItem('dd_today_blind') !== '0';
+  } catch (e) {
+    return true;
+  }
+};
+/* a fixed random order per item: the same item always shows its sides the same way round */
+const tdFlip = x => {
+  let h = 0;
+  for (const c of x.id) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return ((h >>> 3) & 1) === 1;
+};
 function tdText() {
   const R = tdLoad(),
     on = TODAY.filter(tdOn),
@@ -1573,6 +1586,7 @@ function tdText() {
         x.t +
         ' — ' +
         x.q +
+        (r.pick ? ' | picked: ' + r.pick + ' (' + r.how + ', blind)' : '') +
         (r.side ? ' | heard last: ' + r.side : '') +
         (r.c ? ' | ' + r.c : '')
     );
@@ -1632,7 +1646,7 @@ function tdDraw() {
       el('h2', '', '🌙 TODAY'),
       el('p', 'revcov', pos + ' / ' + nOn + ' · ' + done + ' rated · TODAY · ' + x.g),
       el('p', 'tnq', x.q),
-      el('p', 'revname', x.t + (lineName ? ' · ' + lineName : '') + (r.st ? ' · ' + '★'.repeat(r.st) : ''))
+      el('p', 'revname', x.t + (lineName ? ' · ' + lineName : '') + (r.st && !tdBlind() ? ' · ' + '★'.repeat(r.st) : ''))
     );
     /* a lines group with several rewritten cards: step through them, the side stays */
     if (x.kind === 'lines' && x.cards.length > 1) {
@@ -1648,9 +1662,20 @@ function tdDraw() {
       b.append(lineRow);
     }
     /* sides: tap to hear that side on this groove; PLAY/STOP beside them */
+    /* v1.814 BLIND (Wim): the side buttons named the new side ("CLOSE BASS" vs "OLD BASS"),
+       which nudges the ear. With 👁 on (the default, kept in dd_today_blind) the sides are A
+       and B in a fixed random order per item (hash of the id), and the stars give way to a
+       pick: A++ / A+ / SAME / B+ / B++. The pick is saved as the REAL side name with its
+       strength (st 5 strong, 4 slight, 3 same), so COPY RESULTS reads as before plus
+       "picked". After a pick the real names show next to the letters. */
+    const blind = tdBlind(),
+      flip = tdFlip(x),
+      shown = r.pick != null,
+      order = blind && flip ? [1, 0] : [0, 1],
+      lab = (j, k) => (blind ? 'AB'[j] + (shown ? ' · ' + tnSide(x, k) : '') : tnSide(x, k));
     const sideRow = el('div', 'frow revplay tnplay');
-    x.sides.forEach((v, k) => {
-      const bt = btn((playing && TN.side === k ? '▶ ' : '') + tnSide(x, k), () => {
+    order.forEach((k, j) => {
+      const bt = btn((playing && TN.side === k ? '▶ ' : '') + lab(j, k), () => {
         put({ side: tnSide(x, k) });
         tnPlay(x, k);
         setTimeout(tdDraw, 200);
@@ -1659,16 +1684,45 @@ function tdDraw() {
       sideRow.append(bt);
     });
     sideRow.append(btn('■', () => revFadeStop(tdDraw)));
+    {
+      const eye = btn(blind ? '👁 BLIND' : '👁 OPEN', () => {
+        try {
+          localStorage.setItem('dd_today_blind', blind ? '0' : '1');
+        } catch (e) {
+          quiet(e);
+        }
+        tdDraw();
+      });
+      if (blind) eye.classList.add('on');
+      sideRow.append(eye);
+    }
     b.append(sideRow);
     const starRow = el('div', 'frow revstars');
-    [1, 2, 3, 4, 5].forEach(n => {
-      const bt = btn(n + '★', () => {
-        put({ st: n });
-        go(1, true);
+    if (blind)
+      [
+        ['A++', 0, 'strong'],
+        ['A+', 0, 'slight'],
+        ['SAME', -1, 'same'],
+        ['B+', 1, 'slight'],
+        ['B++', 1, 'strong']
+      ].forEach(([t, j, how]) => {
+        const real = j < 0 ? 'same' : tnSide(x, order[j]),
+          bt = btn(t, () => {
+            put({ pick: real, how, blind: 1, st: how === 'strong' ? 5 : how === 'slight' ? 4 : 3 });
+            go(1, true);
+          });
+        if (shown && r.pick === real && r.how === how) bt.classList.add('on');
+        starRow.append(bt);
       });
-      if (r.st >= n) bt.classList.add('on');
-      starRow.append(bt);
-    });
+    else
+      [1, 2, 3, 4, 5].forEach(n => {
+        const bt = btn(n + '★', () => {
+          put({ st: n });
+          go(1, true);
+        });
+        if (r.st >= n) bt.classList.add('on');
+        starRow.append(bt);
+      });
     b.append(starRow);
     const cm = el('textarea', 'revcm');
     cm.rows = 2;
@@ -1699,10 +1753,14 @@ function tdDraw() {
         'revsay',
         TN.say ||
           (x.kind === 'lines'
-            ? x.sameLines
+            ? tdBlind()
+              ? 'You hear drums and bass only, so the line is the whole judgement. Pick the side you like.'
+              : x.sameLines
               ? 'You hear drums and bass only. Same line on both sides — only the bass sound changes.'
               : 'You hear drums and bass only, so the line is the whole judgement. OLD LINE is the card before the rewrite, NEW LINE is the card now.'
-            : 'Tap a side to hear it. A star moves on and plays the next.')
+            : tdBlind()
+              ? 'Tap A and B to hear them, then pick. The pick moves on and plays the next.'
+              : 'Tap a side to hear it. A star moves on and plays the next.')
       )
     );
   });

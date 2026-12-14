@@ -1982,7 +1982,7 @@ async def today_listening_sheet(b, url):
     on the first unrated, COPY text is headed TODAY, leaving puts the groove back and restores
     dealSeen, fits 390+360."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.setItem('dd_today_blind','0');
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
@@ -2174,7 +2174,7 @@ async def today_listening_sheet(b, url):
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
     pg2 = await page(b, url, 360, 640)
-    r2 = await pg2.evaluate('''async()=>{ensureAudio();todaySheet();
+    r2 = await pg2.evaluate('''async()=>{ensureAudio();localStorage.setItem('dd_today_blind','0');todaySheet();
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
@@ -2373,6 +2373,29 @@ async def magic_button_varies_written_notes(b, url):
     check(sum(1 for v in r.values() if v) >= 4, f"the MAGIC button was found: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+
+@test
+async def today_blind_pick(b, url):
+    """v1.814 BLIND (Wim): by default the TODAY sides show as A and B in a fixed per-item order,
+    the stars give way to A++/A+/SAME/B+/B++, a pick saves the REAL side name and strength,
+    the real names appear after the pick, and 👁 switches back to the named sides and stars."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today_blind');localStorage.removeItem('dd_today');
+      todaySheet();await w(120);const o={};const txt=sel=>[...document.querySelectorAll(sel)].map(b=>b.textContent.trim());
+      o.blindDefault=tdBlind();o.sides=txt('.tnplay button');o.picks=txt('.revstars button');
+      const x=TODAY[TN.i];o.id=x.id;const order=tdFlip(x)?[1,0]:[0,1];o.wantB=tnSide(x,order[1]);
+      [...document.querySelectorAll('.revstars button')][4].click();await w(400);revFadeStop();
+      o.saved=tdLoad()[x.id];TN.i=TODAY.indexOf(x);TN.cur=null;tdDraw();await w(80);o.after=txt('.tnplay button');
+      [...document.querySelectorAll('.tnplay button')].find(b=>b.textContent.includes('👁')).click();await w(80);
+      o.open=tdBlind();o.openSides=txt('.tnplay button');o.openStars=txt('.revstars button');
+      o.copy=tdText().split('\\n').find(l=>l.startsWith(x.id));closeSheet();return o}''')
+    check(r['blindDefault'] and r['sides'][0].startswith('A') and r['sides'][1].startswith('B'), f"blind by default, sides A and B: {r['sides']}")
+    check(r['picks'] == ['A++', 'A+', 'SAME', 'B+', 'B++'], f"pick row: {r['picks']}")
+    check(r['saved']['pick'] == r['wantB'] and r['saved']['how'] == 'strong' and r['saved']['st'] == 5, f"B++ saves the real B side, strong: {r['saved']} want {r['wantB']}")
+    check(' · ' in r['after'][1], f"real names shown after the pick: {r['after']}")
+    check(r['open'] is False and r['openStars'][0] == '1★' and not r['openSides'][0].startswith('A'), f"👁 opens named sides and stars: {r}")
+    check('picked: ' + r['wantB'] in (r['copy'] or ''), f"COPY RESULTS carries the pick: {r['copy']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
 async def today_ratings_migration(b, url):

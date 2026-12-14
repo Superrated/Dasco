@@ -10964,7 +10964,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.815';
+const VERSION = '1.816';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -48634,6 +48634,18 @@ REV.starting = false;
 });
 }
 const tdOn = x => !x.off;
+const tdBlind = () => {
+try {
+return localStorage.getItem('dd_today_blind') !== '0';
+} catch (e) {
+return true;
+}
+};
+const tdFlip = x => {
+let h = 0;
+for (const c of x.id) h = (h * 31 + c.charCodeAt(0)) | 0;
+return ((h >>> 3) & 1) === 1;
+};
 function tdText() {
 const R = tdLoad(),
 on = TODAY.filter(tdOn),
@@ -48649,6 +48661,7 @@ x.id +
 x.t +
 ' — ' +
 x.q +
+(r.pick ? ' | picked: ' + r.pick + ' (' + r.how + ', blind)' : '') +
 (r.side ? ' | heard last: ' + r.side : '') +
 (r.c ? ' | ' + r.c : '')
 );
@@ -48708,7 +48721,7 @@ b.append(
 el('h2', '', '🌙 TODAY'),
 el('p', 'revcov', pos + ' / ' + nOn + ' · ' + done + ' rated · TODAY · ' + x.g),
 el('p', 'tnq', x.q),
-el('p', 'revname', x.t + (lineName ? ' · ' + lineName : '') + (r.st ? ' · ' + '★'.repeat(r.st) : ''))
+el('p', 'revname', x.t + (lineName ? ' · ' + lineName : '') + (r.st && !tdBlind() ? ' · ' + '★'.repeat(r.st) : ''))
 );
 if (x.kind === 'lines' && x.cards.length > 1) {
 const lineRow = el('div', 'frow revplay tnlines');
@@ -48722,9 +48735,14 @@ lineRow.append(bt);
 });
 b.append(lineRow);
 }
+const blind = tdBlind(),
+flip = tdFlip(x),
+shown = r.pick != null,
+order = blind && flip ? [1, 0] : [0, 1],
+lab = (j, k) => (blind ? 'AB'[j] + (shown ? ' · ' + tnSide(x, k) : '') : tnSide(x, k));
 const sideRow = el('div', 'frow revplay tnplay');
-x.sides.forEach((v, k) => {
-const bt = btn((playing && TN.side === k ? '▶ ' : '') + tnSide(x, k), () => {
+order.forEach((k, j) => {
+const bt = btn((playing && TN.side === k ? '▶ ' : '') + lab(j, k), () => {
 put({ side: tnSide(x, k) });
 tnPlay(x, k);
 setTimeout(tdDraw, 200);
@@ -48733,8 +48751,37 @@ if (playing && TN.side === k) bt.classList.add('on');
 sideRow.append(bt);
 });
 sideRow.append(btn('■', () => revFadeStop(tdDraw)));
+{
+const eye = btn(blind ? '👁 BLIND' : '👁 OPEN', () => {
+try {
+localStorage.setItem('dd_today_blind', blind ? '0' : '1');
+} catch (e) {
+quiet(e);
+}
+tdDraw();
+});
+if (blind) eye.classList.add('on');
+sideRow.append(eye);
+}
 b.append(sideRow);
 const starRow = el('div', 'frow revstars');
+if (blind)
+[
+['A++', 0, 'strong'],
+['A+', 0, 'slight'],
+['SAME', -1, 'same'],
+['B+', 1, 'slight'],
+['B++', 1, 'strong']
+].forEach(([t, j, how]) => {
+const real = j < 0 ? 'same' : tnSide(x, order[j]),
+bt = btn(t, () => {
+put({ pick: real, how, blind: 1, st: how === 'strong' ? 5 : how === 'slight' ? 4 : 3 });
+go(1, true);
+});
+if (shown && r.pick === real && r.how === how) bt.classList.add('on');
+starRow.append(bt);
+});
+else
 [1, 2, 3, 4, 5].forEach(n => {
 const bt = btn(n + '★', () => {
 put({ st: n });
@@ -48773,9 +48820,13 @@ el(
 'revsay',
 TN.say ||
 (x.kind === 'lines'
-? x.sameLines
+? tdBlind()
+? 'You hear drums and bass only, so the line is the whole judgement. Pick the side you like.'
+: x.sameLines
 ? 'You hear drums and bass only. Same line on both sides — only the bass sound changes.'
 : 'You hear drums and bass only, so the line is the whole judgement. OLD LINE is the card before the rewrite, NEW LINE is the card now.'
+: tdBlind()
+? 'Tap A and B to hear them, then pick. The pick moves on and plays the next.'
 : 'Tap a side to hear it. A star moves on and plays the next.')
 )
 );
