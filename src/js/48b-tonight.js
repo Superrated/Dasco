@@ -110,6 +110,7 @@ const TODAY = [
      the default, plain words), and two new items for this batch's fixes. */
   {
     id: 'levels-peak-b',
+    off: 'retired',
     g: 'LEVELS',
     t: 'VARIATION LEVELS · PEAK',
     q: 'The peak at level D — does it lift, or just get louder? (Re-ask: last time a bad brass patch shouted over both sides; the brass is fixed now.)',
@@ -178,6 +179,7 @@ const TODAY = [
      Munich stays from the first round (3 stars, unsure, leaning old) for a second listen. */
   {
     id: 'arp-munich',
+    off: 'retired',
     g: 'ARP',
     t: 'ARP REBUILD · MUNICH',
     q: 'Munich now pulses one note at 16ths instead of arpeggiating up — the sequencer bed, or boring?',
@@ -380,7 +382,7 @@ const TODAY = [
     q: 'Philly strings in the records lean long and colourful — the corpus factor now deals them that way. More Philly, or too lush?',
     kind: 'strw',
     sides: [true, false],
-    seed: 4214,
+    seed: 4326,
     pack: 'philly'
   },
   /* the brass fix (v1.763): the VA brass family (hornens above all) kept ruining these items' grooves,
@@ -474,6 +476,7 @@ const TODAY = [
   },
   {
     id: 'grown-line-2',
+    off: 'parked',
     g: 'HOOK',
     t: 'GROWN LINE · SECOND TAKE',
     q: 'The grown line is sparser now — motif, a resting bar, an answer. Can you sing it back, and does the space feel alive or empty?',
@@ -484,6 +487,7 @@ const TODAY = [
   },
   {
     id: 'grown-arp-2',
+    off: 'parked',
     g: 'HOOK',
     t: 'GROWN ARP · ITALO, LOW END',
     q: 'Grown arp in italo, low notes folded up off the bass — mud gone, or did it lose its weight?',
@@ -494,6 +498,7 @@ const TODAY = [
   },
   {
     id: 'fit-grown',
+    off: 'parked',
     g: 'HOOK',
     t: 'FIT ON A GROWN HOOK',
     q: 'A grown line, then the same line run through FIT GENTLE — does FIT tidy it, or flatten what made it sing?',
@@ -515,7 +520,7 @@ const TODAY = [
     q: 'Cosmic records carry almost no percussion layer at all; Dasco dealt a full one anyway (12 hits a bar against their 1). The dealt variant is now thinned to the world’s record density. Too empty, or finally right?',
     kind: 'cperc',
     sides: [true, false],
-    seed: 4402,
+    seed: 4413,
     pack: 'cosmic'
   },
   {
@@ -570,6 +575,7 @@ const TODAY = [
      later batch and is NOT part of what these items judge. */
   {
     id: 'pend-answer',
+    off: 'retired',
     g: 'PHRASE ENDINGS',
     t: 'THE ANSWER · PHILLY',
     q: 'Bar 2 asks, bar 4 answers — one owner sets the answer to the root and locks it. Does the ending land home, or did the old stacked lift sound better?',
@@ -583,6 +589,7 @@ const TODAY = [
   },
   {
     id: 'pend-long',
+    off: 'retired',
     g: 'PHRASE ENDINGS',
     t: 'LONG HOOK · ITALO',
     q: 'A four-bar hook never got an ending at all — now its last note lifts like a short hook\u2019s. Better, or should long hooks stay as written?',
@@ -595,6 +602,7 @@ const TODAY = [
   },
   {
     id: 'pend-space',
+    off: 'retired',
     g: 'PHRASE ENDINGS',
     t: 'ONE SPACE OR TWO · PARIS',
     q: 'The hook already sits out the last bar of the first half — in the second half the old stack sits it out again. One space, or two?',
@@ -609,6 +617,7 @@ const TODAY = [
   },
   {
     id: 'pend-bar8',
+    off: 'retired',
     g: 'PHRASE ENDINGS',
     t: 'BAR 8 COMES HOME · MODERN',
     q: 'Bar 8 used to snap home by its own rule — now it answers the same way bar 4 does. Right?',
@@ -652,7 +661,8 @@ const TODAY = [
   /* v1.812 CLOSE BASS (Claude, from the corpus comparison): new bass lines that stay within about an octave,
      the fifth and seventh played BELOW the root, octaves only as an accent; one busy 16th funk line. Each item
      deals the same seed twice: A = the new deal (close lines can come up), B = BCLOSE_OFF (the old pools).
-     Seeds picked so both sides land in the same style. Bed: drums, bass and chords. */
+     Seeds picked (v1.813, on the fair merged deal) so A plays a close line and B an old line of the same style.
+     Bed: drums, bass and chords. */
   {
     id: 'bclose-philly',
     g: 'BASS',
@@ -670,7 +680,7 @@ const TODAY = [
     q: 'A busy 16th funk line against an older funk line. Does the busy one drive the groove, or is it too much?',
     kind: 'bclose',
     sides: [true, false],
-    seed: 6111,
+    seed: 6813,
     pack: 'rink'
   },
   {
@@ -680,7 +690,7 @@ const TODAY = [
     q: 'Two strut lines in a modern disco groove: close or wide. Which one is more like a record?',
     kind: 'bclose',
     sides: [true, false],
-    seed: 6140,
+    seed: 6257,
     pack: 'modern'
   }
 ];
@@ -884,6 +894,64 @@ function tdLine(x, k) {
   else if (TN.cur && TN.cur.id === x.id) tnApply(x, TN.side);
 }
 /* deal the item's groove and capture what the sides switch between */
+/* v1.813 FAIR DEAL-TIME A/Bs (Wim: a rating must compare one change, not two grooves).
+   The deal-time kinds below re-dealt the whole groove per side, and the flag bends the
+   seeded stream, so side B differed in far more than the flag (other cards, sounds and
+   notes). Now side B is side A's groove with ONLY the judged part(s) taken from B's own
+   deal: what changes is exactly what the flag changes in that part. */
+function tnDealFlags(x, sd) {
+  if (x.kind === 'wgate') WGATE_OFF = !x.sides[sd];
+  if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[sd];
+  if (x.kind === 'arp') ARP_OLD = !x.sides[sd];
+  if (x.kind === 'str' || x.kind === 'strdeal') STR_OLD = !x.sides[sd];
+  if (x.kind === 'percw') PERCW_OFF = !x.sides[sd];
+  if (x.kind === 'bclose') BCLOSE_OFF = !x.sides[sd];
+  if (x.kind === 'strw') STRW_OFF = !x.sides[sd];
+  if (x.kind === 'crest') REST_OFF = !x.sides[sd];
+  if (x.kind === 'cperc') PTHIN_OFF = !x.sides[sd];
+  if (x.kind === 'cworlds') {
+    WGATE_OFF = !x.sides[sd];
+    GTRW_OFF = !x.sides[sd];
+  }
+  if (x.kind === 'styledeal') STYLEDEAL_OFF = !x.sides[sd];
+  if (x.kind === 'shadow')
+    SHADOW_OLD = !x.sides[sd]; /* GEN.lead reads it during the deal: materialise or not */
+}
+const TN_TRANS = {
+    wgate: ['bass'],
+    bclose: ['bass'],
+    ffloor: ['drums'],
+    str: ['hstr'],
+    strdeal: ['hstr'],
+    strw: ['hstr'],
+    percw: ['perc'],
+    cperc: ['perc'],
+    cworlds: ['bass', 'chank'],
+    shadow: ['lead'],
+    crest: ['lead'],
+    styledeal: ['key']
+  },
+  TN_PART_KEYS = {
+    bass: ['bassStyle', 'bassTone', 'bassMode', 'bassV', 'slotBass'],
+    drums: ['kit', 'drummer', 'feel'],
+    perc: ['percSnd'],
+    hstr: ['strSnd', 'strV', 'strDbl', 'hsOct'],
+    chank: ['gtrSnd', 'gtrDbl', 'wah'],
+    lead: ['hookKind', 'hookTone', 'hookEvery', 'leadDbl', 'hookAns', 'hookTop', 'hookOne', 'hookDbl'],
+    key: ['key', 'scale']
+  };
+function tnMerge(A, B, parts) {
+  const o = JSON.parse(JSON.stringify(A));
+  parts.forEach(p => {
+    if (B.players && B.players[p]) o.players[p] = B.players[p];
+    if (B.kn && B.kn[p]) (o.kn = o.kn || {})[p] = B.kn[p];
+    (TN_PART_KEYS[p] || []).forEach(k => {
+      if (k in B) o[k] = B[k];
+      else delete o[k];
+    });
+  });
+  return o;
+}
 function tnSetup(x) {
   tnResetAB();
   /* the deal must be the same every open (Wim caught an item changing between opens).
@@ -958,22 +1026,7 @@ function tnSetup(x) {
   S.seed.fill(false);
   DEFSEED.forEach(s => (S.seed[s] = true));
   /* deal-time A/Bs: the flag must be set before the deal reads it */
-  if (x.kind === 'wgate') WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'arp') ARP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'str' || x.kind === 'strdeal') STR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'percw') PERCW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'bclose') BCLOSE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'strw') STRW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'crest') REST_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'cperc') PTHIN_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'cworlds') {
-    WGATE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-    GTRW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  }
-  if (x.kind === 'styledeal') STYLEDEAL_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'shadow')
-    SHADOW_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* GEN.lead reads it during the deal: materialise or not */
+  tnDealFlags(x, TN && TN.side ? TN.side : 0);
   if (x.kind === 'pend') {
     /* the merge is a generation-time A/B too (hookAnswer's moves live in GEN), so the
        side's flag — and the item's ANSWER chip state — go in before the deal reads them */
@@ -1236,6 +1289,25 @@ function tnSetup(x) {
       revKeepOnly(['drums', 'bass']);
     }
   }
+  /* v1.813: side B = side A's groove + B's judged part (see tnMerge). Side A is dealt (or
+     taken from the cache) by a nested setup with TN.side 0; then this side's flags go back. */
+  if (!cached && TN_TRANS[x.kind] && TN && TN.side) {
+    const B = snapshot(),
+      sd = TN.side;
+    let A = TN_CACHE[x.id + '|0'];
+    if (!A) {
+      TN.side = 0;
+      try {
+        tnSetup(x);
+      } finally {
+        TN.side = sd;
+      }
+      A = TN_CACHE[x.id + '|0'];
+      tnResetAB();
+      tnDealFlags(x, sd);
+    }
+    if (A) grooveApply({ s: tnMerge(A, B, TN_TRANS[x.kind]), name: '' });
+  }
   S.mode = 'walk';
   S.loop8 = false;
   S.follow = {};
@@ -1477,11 +1549,21 @@ function tnPlay(x, side) {
     } else revStart();
   });
 }
+/* v1.813 queue cleanup (Wim, 2026-12-14): an item with off ('retired' = decided or empty,
+   'parked' = waiting on work) stays defined — its code, flag and ratings are untouched and
+   the tests still reach it — but the sheet skips it: not shown, not counted, not copied.
+   Retired: levels-peak-b (rated in chat 2026-12-13, barely different), pend-long / pend-space /
+   pend-bar8 (both sides note-identical), pend-answer (Wim: "both sound good" — the shipped
+   phrase-end stack stays, PEND_OLD keeps its TRUE default), arp-munich (both sides deal the
+   same arp: the munich recipe is the old climb). Parked: grown-line-2, grown-arp-2,
+   fit-grown (Wim: the grown hooks still have to be developed). */
+const tdOn = x => !x.off;
 function tdText() {
   const R = tdLoad(),
-    done = TODAY.filter(x => R[x.id] && R[x.id].st);
-  const lines = ['TODAY v' + VERSION + ' — ' + done.length + '/' + TODAY.length + ' rated'];
-  TODAY.forEach(x => {
+    on = TODAY.filter(tdOn),
+    done = on.filter(x => R[x.id] && R[x.id].st);
+  const lines = ['TODAY v' + VERSION + ' — ' + done.length + '/' + on.length + ' rated'];
+  on.forEach(x => {
     const r = R[x.id] || {};
     lines.push(
       x.id +
@@ -1500,8 +1582,9 @@ function tdText() {
 function todaySheet() {
   ensureAudio();
   const R = tdLoad(),
-    first = TODAY.findIndex(x => !(R[x.id] && R[x.id].st));
-  TN = { i: first < 0 ? 0 : first, side: 0, lineIx: 0, cur: null, say: '' };
+    first = TODAY.findIndex(x => tdOn(x) && !(R[x.id] && R[x.id].st)),
+    firstOn = TODAY.findIndex(tdOn);
+  TN = { i: first < 0 ? firstOn : first, side: 0, lineIx: 0, cur: null, say: '' };
   REV = { open: true, take: revTake(), item: null, ab: null, today: true };
   if (S.playing) revFadeStop();
   tdDraw();
@@ -1512,7 +1595,9 @@ function tdDraw() {
     const R = tdLoad(),
       x = TODAY[TN.i],
       r = R[x.id] || {},
-      done = TODAY.filter(y => R[y.id] && R[y.id].st).length,
+      done = TODAY.filter(y => tdOn(y) && R[y.id] && R[y.id].st).length,
+      nOn = TODAY.filter(tdOn).length,
+      pos = TODAY.slice(0, TN.i + 1).filter(tdOn).length,
       playing = S.playing && REV.playing === x.id,
       lineName =
         x.kind === 'lines' ? BASS_NAMES[x.cards[TN.lineIx || 0][0]] + ' ' + (x.cards[TN.lineIx || 0][1] + 1) : '',
@@ -1522,10 +1607,15 @@ function tdDraw() {
         tdSave(R2);
       },
       go = (d, play) => {
-        const n = TN.i + d;
+        let n = TN.i + d;
+        while (n >= 0 && n < TODAY.length && !tdOn(TODAY[n])) n += d; /* v1.813 skip retired/parked */
         if (n < 0) return;
         if (n >= TODAY.length) {
-          TN.i = TODAY.length - 1;
+          for (let k = TODAY.length - 1; k >= 0; k--)
+            if (tdOn(TODAY[k])) {
+              TN.i = k;
+              break;
+            }
           TN.say = 'That was the last one. COPY RESULTS and paste it to me.';
           return revFadeStop(tdDraw);
         }
@@ -1540,7 +1630,7 @@ function tdDraw() {
       };
     b.append(
       el('h2', '', '🌙 TODAY'),
-      el('p', 'revcov', TN.i + 1 + ' / ' + TODAY.length + ' · ' + done + ' rated · TODAY · ' + x.g),
+      el('p', 'revcov', pos + ' / ' + nOn + ' · ' + done + ' rated · TODAY · ' + x.g),
       el('p', 'tnq', x.q),
       el('p', 'revname', x.t + (lineName ? ' · ' + lineName : '') + (r.st ? ' · ' + '★'.repeat(r.st) : ''))
     );
