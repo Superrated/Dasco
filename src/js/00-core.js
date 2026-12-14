@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.841';
+const VERSION = '1.842';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -275,7 +275,7 @@ function nnFor(pc, k, sc) {
 const nn = pc => nnFor(pc, S.key, S.scale);
 const keyLabel = () =>
   nn(S.key) +
-  ({ aeolian: 'm', ionian: ' maj', dorian: ' dor', phrygian: ' phr', harmonic: ' hm', mixolydian: ' mix' }[S.scale] ||
+  ({ aeolian: 'm', ionian: ' maj', dorian: ' dor', phrygian: ' phr', harmonic: ' hm', mixolydian: ' MIXO' }[S.scale] ||
     'm');
 const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
 /* v0.187: every chord root sits in the octave nearest the key's root (tonic between C2 and B2), so one chord never jumps an octave above the others */

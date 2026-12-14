@@ -745,7 +745,7 @@ function refreshWalkNow() {
       fo = S.bassFollow !== false;
     fb.hidden = !((p === 'keys' || (p === 'bass' && chordsPicked())) && !T);
     fb.textContent = fo ? 'BASS FOLLOWS CHORDS' : 'BASS STAYS ON ROOT';
-    fb.classList.toggle('on', fo);
+    fb.classList.toggle('on', !fo); /* gold = changed by you: following the chords is the default */
     /* the same for the guitar: follows, holds one chord, or doubles the bass */ const gb = $('#wgfollow'),
       gm = S.gtrDbl ? 'dbl' : gtrFollows() ? 'fol' : 'hold';
     gb.hidden = !(p === 'chank' && !T);

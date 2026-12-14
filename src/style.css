@@ -2456,7 +2456,7 @@ input.sname {
   font-size: 14px;
 }
 .chgrid button small {
-  font-size: 10px;
+  font-size: var(--t-s);
   opacity: 0.7;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -3619,7 +3619,6 @@ details.adv summary {
 .knob b,
 .knob small,
 .wprev small,
-.wcard small,
 #bForm,
 #wknobs .slab,
 .kgrid .knob small {
@@ -7336,7 +7335,7 @@ button.on {
   min-width: 13px;
   padding: 1px 2px;
   border-radius: 4px;
-  font-size: 10.5px;
+  font-size: var(--t-s);
   opacity: 0.92;
 }
 #blocks .blk .tilesky {
@@ -8288,7 +8287,7 @@ button.on {
 }
 /* arrange tile plain line */
 #blocks .blk .blksay {
-  font-size: 10.5px;
+  font-size: var(--t-s);
   line-height: 1.2;
   color: var(--dim);
   letter-spacing: 0.02em;
@@ -9032,7 +9031,7 @@ header #modes button.on {
   #blocks .blk .bpl i {
     min-width: 11px;
     padding: 0 1px;
-    font-size: 9.5px;
+    font-size: var(--t-s);
     line-height: 1.35;
   }
   #blocks .blk .tilesky {

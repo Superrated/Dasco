@@ -943,7 +943,7 @@ function drawSample(g, W, H, L, d) {
         : S.digging
           ? 'DIGGING…'
           : smpPick() === 'rec'
-            ? 'TAP DIG: A RANDOM RECORD, CREDITED'
+            ? '' /* the DIG button says this; the wave stays blank */
             : smpPick() === 'file'
               ? 'CHOOSE A WAV FILE FROM YOUR PHONE'
               : smpPick() === 'lib'

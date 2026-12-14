@@ -115,18 +115,6 @@ function smpTop(p) {
           act(digCrateName() + ' ▾', () => digCrateSheet(redo), 'kset ksmall')
         )
       );
-      const dh = el('div', 'dighint');
-      dh.append(
-        el('b', '', 'HOW DIGGING WORKS'),
-        el(
-          'small',
-          '',
-          'One tap pulls a random record from the crate and cuts the best loop for your groove. ' +
-            'The original artist is always credited, and the credit travels into your export. ' +
-            'Not feeling it? Dig again, or use your own song, a file, or a saved loop below.'
-        )
-      );
-      R.push(dh);
     } else
       R.push(
         rowOf(
