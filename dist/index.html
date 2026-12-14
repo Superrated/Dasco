@@ -11320,7 +11320,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.828';
+const VERSION = '1.829';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -36540,19 +36540,19 @@ mem: 1
 };
 }
 let PROG_OLD = false;
-const PROG_POOL = [0.148, 0.382, 0.33, 0.14],
+const PROG_POOL = [0.155, 0.384, 0.323, 0.137],
 PROG_WORLD = {
-cosmic: [0.23, 0.41, 0.22, 0.14],
-garage: [0.2, 0.51, 0.25, 0.04],
+cosmic: [0.24, 0.37, 0.22, 0.17],
+garage: [0.22, 0.48, 0.25, 0.04],
 italo: [0.1, 0.23, 0.55, 0.12],
-jack: [0.21, 0.4, 0.39, 0.01],
-modern: [0.19, 0.3, 0.26, 0.25],
+jack: [0.19, 0.4, 0.4, 0.01],
+modern: [0.21, 0.3, 0.28, 0.21],
 munich: [0.14, 0.47, 0.35, 0.04],
-paris: [0.1, 0.4, 0.34, 0.17],
-philly: [0.21, 0.35, 0.26, 0.18],
+paris: [0.11, 0.43, 0.28, 0.18],
+philly: [0.26, 0.35, 0.23, 0.16],
 plateau: [0.35, 0.44, 0.2, 0.02],
 rink: [0.12, 0.43, 0.31, 0.14],
-sunset: [0.11, 0.36, 0.36, 0.17]
+sunset: [0.09, 0.37, 0.36, 0.18]
 },
 PROG_RATE2 = 0.15;
 function progBlocks() {

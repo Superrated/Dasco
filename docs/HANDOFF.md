@@ -40,6 +40,10 @@ The remaining 33 tests were never run on this build. Yours now, per Wim.
 
 **Still open, unchanged:** your Package D (not started), the PDF lead-sheet remainder in Package A, and Wim's section-2 FOLLOW OFF phone check (whether his groove's second section budges — would confirm the vamp explanation). Claude is publisher again from here.
 
+## v1.829 — Claude: progression targets from the CLEANED corpus
+
+`PROG_WORLD` / `PROG_POOL` re-measured on the 227-file cleaned corpus (`docs/corpus-cleanup.md`): philly vamps 21 → 26% (the ballads were hiding them), paris 4-chord 17 → 18%, modern 4-chord 25 → 21%; pooled 1/2/3/4 = 15.5 / 38.4 / 32.3 / 13.7%, holds 31.9%. RENDER 50 vs the v1.826 base: clash 4.17 → 4.35, held 1.54 → 1.43, rub 10.20 → 7.90, worst clash 16.2 → 15.7, worst rub 33.2 → 28.6 — every worst-case gate now down. The four prog-* TODAY items still deal what their questions say.
+
 ## v1.828 — Claude: PROGRESSION STEERING (chords run Batch 1, Package D Batch 1)
 
 The dealer deals the records' mix of progressions. `vibePick`: cards keep their own weights inside a shape, but the four shapes (1/2/3/4 different chords) are dealt at the corpus's per-4-bar-block shares for the pack's world (`PROG_WORLD`, 60% world + 40% pooled; per-block terms from `docs/package-d-verification.md`, NOT Muse's disputed per-unit 18% three-chord target). Inside a shape a card is divided by (1 + its chords with notes outside the scale) — borrowed colour rubs the scale-built parts. `progRate`: 15% of 3/4-chord cards that change chord every bar start at 2 bars per chord (the dealt groove used to be 1 bar per chord always). A vamp deals only where its chord is fully in the scale. New cards appended: SUS VAMP (i sus), FUNK VAMP (I9, so major/mixolydian keys only in practice). `PROG_OLD` (reset by tnResetAB) is the old dealer; **every older TODAY item deals with PROG_OLD on** (tnSetup) so its groove stays the one it was rated on.

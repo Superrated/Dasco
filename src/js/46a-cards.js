@@ -71,19 +71,21 @@ function memCard() {
 /* v1.828 PROGRESSION STEERING: share of 4-bar stretches holding 1, 2, 3 or 4 different chords,
    per world (corpus, bass-root reader, 60% world + 40% pooled so the small worlds stay sane) */
 let PROG_OLD = false;
-const PROG_POOL = [0.148, 0.382, 0.33, 0.14],
+const PROG_POOL = [0.155, 0.384, 0.323, 0.137],
+  /* v1.829: the cleaned corpus (docs/corpus-cleanup.md — 227 files, ballads, non-disco and
+     cross-world duplicates left out) */
   PROG_WORLD = {
-    cosmic: [0.23, 0.41, 0.22, 0.14],
-    garage: [0.2, 0.51, 0.25, 0.04],
+    cosmic: [0.24, 0.37, 0.22, 0.17],
+    garage: [0.22, 0.48, 0.25, 0.04],
     italo: [0.1, 0.23, 0.55, 0.12],
-    jack: [0.21, 0.4, 0.39, 0.01],
-    modern: [0.19, 0.3, 0.26, 0.25],
+    jack: [0.19, 0.4, 0.4, 0.01],
+    modern: [0.21, 0.3, 0.28, 0.21],
     munich: [0.14, 0.47, 0.35, 0.04],
-    paris: [0.1, 0.4, 0.34, 0.17],
-    philly: [0.21, 0.35, 0.26, 0.18],
+    paris: [0.11, 0.43, 0.28, 0.18],
+    philly: [0.26, 0.35, 0.23, 0.16],
     plateau: [0.35, 0.44, 0.2, 0.02],
     rink: [0.12, 0.43, 0.31, 0.14],
-    sunset: [0.11, 0.36, 0.36, 0.17]
+    sunset: [0.09, 0.37, 0.36, 0.18]
   },
   /* a 3- or 4-chord progression dealt at 2 bars per chord (the records hold a chord
      2 bars in 15% of chord spans); its 4-bar stretches then hold 2 chords */
