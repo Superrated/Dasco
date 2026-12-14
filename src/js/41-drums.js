@@ -1393,7 +1393,7 @@ function ksSnap(g, t, vel, id) {
     bp.Q.value = 1.1;
     const cg = G(vel * (v - 0.5) * 1.1);
     cs.connect(bp).connect(cg).connect(M.drums);
-    cs.start(t);
+    cs.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
     cs.stop(t + 0.03);
   }
 }
@@ -1441,7 +1441,7 @@ function hit(name, t, vel, pan, bus, room) {
         s2.buffer = b2;
         const g2 = G(vel * mk.m * (KITGAIN[mk.snd] || 1));
         s2.connect(g2).connect(bus || M.drums);
-        s2.start(t);
+        s2.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
       } finally {
         hit.inner = 0;
       }
@@ -1517,12 +1517,12 @@ function hit(name, t, vel, pan, bus, room) {
         quiet(e);
       }
     };
-    s.start(t);
+    s.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
     return;
   }
   out.connect(B);
   if (room) out.connect(M.roomSend);
-  s.start(t);
+  s.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
 }
 /* wrappers used across the app */
 /* g: the KICK knob (the pump still follows the kick as written) */ function kick(t, vel, g) {
@@ -1546,7 +1546,7 @@ function hat(t, open, vel) {
     s2.buffer = kitBy(mk.snd)[open ? 'oh' : 'ch'];
     const g2 = G(vel * 0.8 * mk.m);
     s2.connect(g2).connect(M.hatIn || M.hatBus);
-    s2.start(t);
+    s2.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
     vel *= 1 - mk.m;
   }
   const b = kit()[open ? 'oh' : 'ch'];
@@ -1556,7 +1556,7 @@ function hat(t, open, vel) {
   const g = G(vel * 0.8 * (open ? 0.84 : 1) * (KITGAIN[kitName()] || 1));
   s.connect(g);
   ksChain(g, s, b, t, open ? 'ohat' : 'hat').connect(open && M.ohIn ? M.ohIn : M.hatIn || M.hatBus);
-  s.start(t);
+  s.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
   if (open) M.oh = g;
 }
 /* pedal hat, half-open hat (it chokes and is choked like the open one), ride, and a reversed snare that swells INTO time t */
@@ -1579,7 +1579,7 @@ function hatX(t, kind, vel) {
   const g = G(vel * 0.8 * (kind === 'ho' ? 0.84 : 1) * (KITGAIN[kitName()] || 1));
   s.connect(g);
   ksChain(g, s, b, t, kind === 'ho' ? 'ohat' : 'hat').connect(M.hatIn || M.hatBus);
-  s.start(t);
+  s.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
   if (kind === 'ho') M.oh = g;
 }
 function ride(t, vel) {
@@ -1717,7 +1717,7 @@ function pew(t) {
   o.connect(lp).connect(g);
   g.connect(M.perc);
   g.connect(M.echoIn);
-  o.start(t);
+  o.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
   o.stop(t + 0.7);
 }
 /* v1.131 (Wim: the white-noise risers sounded cheap) softer: a wide band that stops at 4.5 kHz, darkened, half the level,
@@ -1839,7 +1839,7 @@ function tamb16(t, vel, up) {
     const rs = G(vel * 0.08);
     g.connect(rs).connect(M.roomSend);
   }
-  s.start(t);
+  s.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
 }
 const mkPanTo = (v, dest) => {
   if (!ctx.createStereoPanner) return dest;

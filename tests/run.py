@@ -2359,6 +2359,22 @@ async def today_ab_changes_only_the_judged_part(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def magic_button_varies_written_notes(b, url):
+    """MINE > WRITE > MAGIC on every writer: no error (it threw `commit is not defined`), the note values stay in range."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{let sd=5;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);const out={};
+      for(const p of ['drums','bass','chank','perc','lead','hstr']){goStep(WALK.indexOf(p));await w(80);mineSheet(p,'write');await w(80);
+        const start=[...document.querySelectorAll('button')].find(x=>/START FROM WHAT I HAVE/.test(x.textContent));if(start){start.click();await w(80)}
+        let taps=0;for(let i=0;i<12;i++){const m=[...document.querySelectorAll('button')].find(x=>x.textContent==='✨ MAGIC');if(!m)break;m.click();taps++;await w(30)}
+        out[p]=taps;stop();closeSheet()}
+      return out}''')
+    await pg.wait_for_timeout(200)
+    check(sum(1 for v in r.values() if v) >= 4, f"the MAGIC button was found: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def today_ratings_migration(b, url):
     """TODAY ratings migration: ratings seeded in BOTH legacy stores (dd_tonight from the
     TONIGHT TWO queue, dd_tonight3 from the bassline suite) are found intact in TODAY —

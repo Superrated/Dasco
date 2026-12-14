@@ -96,6 +96,7 @@ re-proposes something already decided.
 
 ## In flight / next up — do not duplicate
 
+- **Crash hunt (Claude, 2026-12-14):** `tools/crash-hunt/hunt.py` taps the built app at random and records errors, swallowed errors and scrolling screens. 25,650 taps found two: MINE > WRITE > MAGIC threw `commit is not defined` (every tap), and a humanised drum hit on the first step could start before time 0. Both fixed; a second round was clean. Worth a run after UI batches.
 - **Knipoog: the PERFORMANCE LAYER (next engine batch)** — a lead
   performance layer (melody-read accents that only add, phrase-shaped
   human timing, growing vibrato + attack scoop, per-patch profiles:

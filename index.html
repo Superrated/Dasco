@@ -10904,7 +10904,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.813';
+const VERSION = '1.814';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -26947,7 +26947,7 @@ bp.frequency.value = id === 'kick' ? 3800 : 5200;
 bp.Q.value = 1.1;
 const cg = G(vel * (v - 0.5) * 1.1);
 cs.connect(bp).connect(cg).connect(M.drums);
-cs.start(t);
+cs.start(Math.max(0, t));  
 cs.stop(t + 0.03);
 }
 }
@@ -26992,7 +26992,7 @@ const s2 = ctx.createBufferSource();
 s2.buffer = b2;
 const g2 = G(vel * mk.m * (KITGAIN[mk.snd] || 1));
 s2.connect(g2).connect(bus || M.drums);
-s2.start(t);
+s2.start(Math.max(0, t));  
 } finally {
 hit.inner = 0;
 }
@@ -27060,12 +27060,12 @@ g.disconnect();
 quiet(e);
 }
 };
-s.start(t);
+s.start(Math.max(0, t));  
 return;
 }
 out.connect(B);
 if (room) out.connect(M.roomSend);
-s.start(t);
+s.start(Math.max(0, t));  
 }
 function kick(t, vel, g) {
 hit('kick', t, vel * (g == null ? 1 : g), 0, M.kickHP);
@@ -27088,7 +27088,7 @@ const s2 = ctx.createBufferSource();
 s2.buffer = kitBy(mk.snd)[open ? 'oh' : 'ch'];
 const g2 = G(vel * 0.8 * mk.m);
 s2.connect(g2).connect(M.hatIn || M.hatBus);
-s2.start(t);
+s2.start(Math.max(0, t));  
 vel *= 1 - mk.m;
 }
 const b = kit()[open ? 'oh' : 'ch'];
@@ -27098,7 +27098,7 @@ s.playbackRate.value = RR[rr++ % 5][0];
 const g = G(vel * 0.8 * (open ? 0.84 : 1) * (KITGAIN[kitName()] || 1));
 s.connect(g);
 ksChain(g, s, b, t, open ? 'ohat' : 'hat').connect(open && M.ohIn ? M.ohIn : M.hatIn || M.hatBus);
-s.start(t);
+s.start(Math.max(0, t));  
 if (open) M.oh = g;
 }
 function hatX(t, kind, vel) {
@@ -27120,7 +27120,7 @@ s.playbackRate.value = RR[rr++ % 5][0];
 const g = G(vel * 0.8 * (kind === 'ho' ? 0.84 : 1) * (KITGAIN[kitName()] || 1));
 s.connect(g);
 ksChain(g, s, b, t, kind === 'ho' ? 'ohat' : 'hat').connect(M.hatIn || M.hatBus);
-s.start(t);
+s.start(Math.max(0, t));  
 if (kind === 'ho') M.oh = g;
 }
 function ride(t, vel) {
@@ -27241,7 +27241,7 @@ g.gain.setTargetAtTime(0, t + 0.05, 0.12);
 o.connect(lp).connect(g);
 g.connect(M.perc);
 g.connect(M.echoIn);
-o.start(t);
+o.start(Math.max(0, t));  
 o.stop(t + 0.7);
 }
 let riserN = 0;
@@ -27353,7 +27353,7 @@ if (M.roomSend) {
 const rs = G(vel * 0.08);
 g.connect(rs).connect(M.roomSend);
 }
-s.start(t);
+s.start(Math.max(0, t));  
 }
 const mkPanTo = (v, dest) => {
 if (!ctx.createStereoPanner) return dest;
@@ -57328,7 +57328,21 @@ redraw();
 },
 lp ? 'on' : ''
 ),
-...(p === 'keys' ? [btn('🎹 VOICING', () => { const SH=['VOICED','PARALLEL','TOP: ARCH','TOP: RISE','TOP: FALL','TOP: WAVE'], TK=[null,null,'arch','rise','fall','wave'], cur=S.parallel?1:S.keysTop?Math.max(2,TK.indexOf(S.keysTop)):0, n=(cur+1)%SH.length; S.parallel=n===1; S.keysTop=TK[n]; saveSoon(); regen('keys'); toast('Voicing: '+SH[n]); redraw(); })] : []), btn('🔊 SOUND', () => sndSheet(p, false, () => mineSheet(p, 'write'))), btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead')), btn('✨ MAGIC', () => { if (O.ev) O.ev = O.ev.filter(() => p !== 'keys' || Math.random() > 0.15).map(e => Math.random() < 0.2 ? [e[0], Math.max(0, Math.min(p === 'keys' ? 2 : 7, e[1] + (Math.random() < 0.5 ? -1 : 1))), e[2], e[3]] : e); commit(); toast('✨ Magic variation applied'); }),
+...(p === 'keys' ? [btn('🎹 VOICING', () => { const SH=['VOICED','PARALLEL','TOP: ARCH','TOP: RISE','TOP: FALL','TOP: WAVE'], TK=[null,null,'arch','rise','fall','wave'], cur=S.parallel?1:S.keysTop?Math.max(2,TK.indexOf(S.keysTop)):0, n=(cur+1)%SH.length; S.parallel=n===1; S.keysTop=TK[n]; saveSoon(); regen('keys'); toast('Voicing: '+SH[n]); redraw(); })] : []), btn('🔊 SOUND', () => sndSheet(p, false, () => mineSheet(p, 'write'))), btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead')), btn('✨ MAGIC', () => {
+if (!O.ev || !O.ev.length) return toast('Write a few notes first.');
+snap();
+O.ev = O.ev
+.filter(() => p !== 'keys' || Math.random() > 0.15)
+.map(e => {
+if (Math.random() >= 0.2) return e;
+const c = e.slice();
+c[1] = Math.max(0, Math.min(W.max, e[1] + (Math.random() < 0.5 ? -1 : 1)));
+return c;
+});
+re();
+redraw();
+toast('✨ Magic variation applied. UNDO goes back.');
+}),
 btn(
 'DONE',
 () => {
