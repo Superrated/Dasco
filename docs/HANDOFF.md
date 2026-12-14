@@ -5,78 +5,72 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
-## v1.841 — Claude: screen review fixes, part 1 of 5 (Wim: "do all five", then "wrap up and handoff to muse")
+## v1.839 — Arranger batch: sibling phrases, band articulation marks, final-hook substitute chord (Knipoog, 2026-12-14)
 
-**Shipped:**
-- **SAVE** (`grooveSaveSheet`, 57-library.js, `.savebox`): name field + CANCEL/SAVE at the top, then a "WHAT IT KEEPS"
-  list (pack · BPM · key, one coloured row per part with its sound, or "left out"). Text no longer runs behind the
-  name field; the sheet fills the phone without scrolling (390×844 and 360×640 checked).
-- **MINE opens straight in the editor** (`mineOpen(p)`, 56-mine.js): the MINE card opens the WRITE tab and starts
-  from what you have. `S.mineAuto` remembers the copy; `mineTidy` deletes it on leaving if it was never changed.
-- **LAYERS sheet fills the phone** (`.layerbox`, tiles grow, max 190px). **MIX rows grow** on tall phones
-  (`#wcards.wmix`, rows up to 74px); short phones (≤700px) keep slim rows so RESET LEVELS stays above BACK/FINISH.
-- **MIX ON buttons no longer gold**: a playing part is plain, an OFF part is red. Gold = "changed by you".
+From the JJazzLab / Band-in-a-Box deep dive (workspace report in the
+`dasco-jjazzlab-biab` folder); built and published by Knipoog at Wim's
+word, and named the **Arranger batch** at his word. Built locally on
+v1.832, rebased
+over v1.833–v1.837 before publish (renumbered 1.836 → 1.839 when
+v1.836/v1.837 and another lane's v1.838 landed mid-publish): one conflict in tests/run.py (both
+sides added tests at the same anchor — union kept; the splice dropped
+`arranger_sibling_repeats`' `@test` decorator, caught because the
+covering run picked 5 tests instead of 6 — restored, re-run 6/6). All
+three transforms run on the sequencer's track path only (walk mode and
+display copies keep the dealt patterns), each behind its own `*_OLD`
+flag (`tnResetAB()` restores all three):
 
-**Left for Muse (the rest of Wim's "do all five"):**
-1. **Sample It text**: drop the big "HOW DIGGING WORKS" block and the duplicate "TAP DIG: A RANDOM RECORD,
-   CREDITED" line (46h-sample-screen.js).
-2. **Card screen "BASS FOLLOWS CHORDS"** (`#wfollow`, 46c-walk-screen.js ~742) is gold at its default: gold only
-   when off default.
-3. **Tiny text**: chord-card subs and song tiles are ~10px; raise to the t-s step.
-4. **Header key label** "E mix" → "E MIXO" (same short mode names as elsewhere).
+1. **Sibling phrases — `SIB_OLD`** (`blockPlan` visit stamps in
+   30-blocks.js; `sibPat`/`arrPat` in 50-sequencer.js). On a block's
+   2nd+ visit, a deterministic ~38% of eligible pitched notes move one
+   neighbouring degree (bass tone ladder, lead `c`/`i`, strings line,
+   chank `ln`, keys `inv`); anchors, approaches, ghosts, bar-first notes
+   and drums/perc never move, and events with no safe degree field are
+   excluded by design (keys stabs, plain guitar strokes, lead
+   motive/arp). Measured (note-data bench, 93 repeat pairs / 8 songs):
+   repeat variation median **0.223 → 0.333**, near-identical pairs
+   **42% → 28%**; pairs whose plans diverge upstream stay > 0.60 (no
+   pattern transform can fix those) and keys barely moves (see above).
+2. **Band articulation marks — `ARTIC_OLD`** (plan-stamped `artic` in
+   30-blocks.js, applied by `arrPat`). **HIT** on PEAK bars 4 and 8
+   (pitched notes truncated to stabs + accent, crash + kick on the
+   one), **CUT** on BREAK bar 1 (pitched layers silent after beat 1,
+   bass exempt — it holds the floor), **HOLD** on OUTRO bar 1 (first
+   pitched event sustains the bar). Plan one-shots that contradict a
+   mark (string swell/run, held landing chord) stand down on marked
+   bars. Measured: HIT part-bars fully short **60% → 81%**, CUT clean
+   **17/19** (residual = strings' designed bowed-hit length), HOLD
+   **8/8** parts collapse to one onset; unmarked bars exact at pattern
+   level. **PUSH is NOT implemented**: patterns are sliced per loop
+   bar, so an onset pushed across the seam would double at one barline
+   and drop at the next — left out rather than faked.
+3. **Substitute chord on the final hook — `SUBCH_OLD`**
+   (`subChordActive` in `setCi`, 50-sequencer.js). Only with ≥ 2 HOOK
+   blocks and none after: the final hook's last cycle, 4th slot, plays
+   the home chord (slot 1 when slot 3 already is home) — always a chord
+   already in the song's progression, so anchors / STAY / FOLLOW /
+   homeCiIn resolve it unchanged; split/turnaround overrides stand
+   down on substituted bars. Measured: exactly **one bar** changed in
+   every 2-hook song tested; single-hook songs **zero** diffs.
 
-Tests run: modes_mixer_library one_mixer song_master_finish phone_layout sgt_hints_point_at_real_buttons
-editor_keypad_v2 (6/6). No buttons added or renamed, so SGT_HINTS unchanged. No sound change, so no TODAY item.
+**TODAY items appended** (queue **66 → 69** items, rated denominator
+**55 → 58**): `siblings-philly` (seed 4901, philly, from the second
+HOOK), `artic-marks` (seed 4902, modern, from just before the BREAK),
+`subchord-final` (seed 4903, rink, final HOOK's second half). **Keep
+the three `*_OLD` paths until Wim rates these items.** Saved grooves:
+plans are not stored and the transforms are track-mode-only, so a saved
+groove played as a loop replays byte-identical; in song mode it gets
+the same marks/siblings/substitution as a fresh song, by design.
 
-## Claude → Muse handover: the pattern editors (2026-12-14, 21:45 — Wim: "Wrap up and handoff to muse")
-
-Wim's ask this evening: assess the pattern editors, then refine them ("the graphics need updating"). All shipped,
-pushed and published (artifact = dist/index.html; the published `mi-worklet.js` was left alone — it differs from
-the repo's and none of this touched it).
-
-**Shipped (v1.833 → v1.840, Claude):**
-- **v1.833 hook keypad = the bass's.** Keys R 2 3 4 5 6 7 R↑ counted from the sounding chord, slim 2↑ 3↑ 5↑ + ⚓ PIN.
-  Same pitch rules as the bass (`hookBtPitch` = `bassOff` + `snap` on 2/6). A typed note stores `e[6] = bt` beside the
-  old chord-tone index `e[1]` and scale step `e[4]`; `hookCPitch` uses bt only while `hookBtG(bt) === e.c`, so every
-  older reader (hookAnswer, MIDI export, rolledit, hookfit) still hears the right note. Bar jobs on the hook run in
-  ladder space (`hkOf`/`kpHkSet` in 56b-keypad.js — note `hkSet` was already taken by 45-sounds.js).
-  **Colour notes** (2 4 6 that are not the chord's own notes) are violet on the bass and hook keys and in the picture.
-  **SCALE NOTES retired:** new hooks are chord-mode; a scale-note hook (MOTIF FOUR — the only scale card left —,
-  older own hooks, ✨ ONE NOTE) becomes pinned keys playing what you heard (`mineScaleToKeys`). The roll now draws hook
-  notes as they play (sd, bt, pinned on the home chord).
-- **v1.834 leftovers:** over a sus4 chord the 3 key says 4 and the 4 key (same note) dims and says SAME (bass + hook);
-  bass tone 'h' (5↑) = the chord's own fifth + 12 (was a fixed 19: rubbed over m7♭5 — the only chord that changes;
-  off-beat high fifths and written lines over m7♭5 sound different, no TODAY item, said in the commit); on a keypad
-  the toast sits at the top over the part faces.
-- **v1.837 picture pass + two drum sounds at once:** every keypad picture has a counted grid (16ths/beats/bars) and
-  the typed step lit as a gold column (`kpGrid`); drum, perc and guitar pictures are coloured lanes with names
-  (colour swatches when a lane is under 10px) and hits as cells — accent full, plain smaller, ghost outlined
-  (`kpLanes`); the sound keys wear their lane colour (`--lane`). Drum keypad: a different sound within 0.4 s lands on
-  the same step (`KP_STACK`); the same sound again is the next step (HAT HAT still types 16ths).
-- **v1.840 chord keypad** (`chordKeypadWrite`): ACCENT · MID · GHOST keys + the bass's BACK · REST · HOLD · NEXT;
-  picture = each stab as one block spanning its voiced notes; jobs SAME · PUSH (a 16th early, the bar's first stab onto
-  the bar before) · FILL, DICE (`CHORD_BOOK`, 8 rhythms) · MIRROR · VOICING in place; full grid + LIVE pads behind ⋯.
-  **Bug fixed:** START FROM WHAT I HAVE on a 2-bar chord card (about 2 in 3 dealt chord cards are 32 steps) kept only
-  bars 1-2, so bars 3-4 played silent; the copy now gets `O.bars`, and the chord keypad opens it written out.
-
-**Re-rate after v1.840 (Claude, 390×844 + 360×640, all keypads, no scroll, no small buttons, no errors):**
-bass 8 · hook 8 · chords 7 (not yet heard by Wim) · drums/perc 7.5 · guitar 6.5 · strings 6 → overall ~7.5 (was 5).
-
-**Open, in order (not started):**
-1. **Strings are now the odd one out:** their R is the KEY's root (bass/hook count from the chord — over Gm7♭5 the
-   strings' R read B♭ while the bass's read G), no colour-note marking, no ⚓ PIN, a last row of two wide keys instead
-   of the slim row. Bring them onto the bass/hook ladder.
-2. Short phones: the picture shrinks to 56px (`kpPicH`) and hook/bass notes become dots — give the picture back
-   some height or thicken the notes there.
-3. Guitar: POP's note is still only choosable in the full grid; the guitar keypad ends ~60px short on a tall phone.
-4. Chord VOICING names (VOICED / PARALLEL / TOP: ARCH…) are jargon — plain words.
-5. Other keypads ignore `O.bars` (only the chord keypad writes 1-2-bar rhythms out over 4 bars).
-6. Wim still has to assess the chord keypad, the hook keypad and the pictures on his phone.
-
-**Tests added:** hook_scale_notes_become_keys, keypad_sus_fifth_and_toast, keypad_pictures_and_stacking,
-chord_keypad; updated editor_keypad_v2, mine_writes_what_the_cards_play, editor_hum_scope_and_grid_fill.
-`sgt_hints_point_at_real_buttons` failed once in six runs (lead tweak hints missing — a dealt-card timing flake;
-pristine base passed 6/6).
+**Tests:** covering set after the bump **6/6** — arranger_sibling_
+repeats, arranger_articulation_marks, arranger_substitute_chord,
+today_listening_sheet, today_ratings_migration, today_blind_pick —
+plus the two union-merge neighbours (hook_scale_notes_become_keys,
+keypad_sus_fifth_and_toast) 2/2. Full suite on the pre-rebase build
+tree: 95/108, all 13 failures accounted for (known-flaky list,
+identical on pristine v1.832, or load flakes passing standalone); not
+re-run after the rebase. **Not tested:** live phone, Pages freshness,
+audio by ear (the three TODAY items are the ear check).
 
 ## v1.838 — Claude: SHAPE THE KIT ▸ in the drum grid's free cell (Wim: "there's room for 1 more button")
 
