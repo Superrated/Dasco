@@ -6898,9 +6898,22 @@ flex: none;
 #songView.ssv .sscard .wprev svg {
 max-height: none;
 }
-#blkPanel .laddersay { margin: 0 0 6px; font-size: var(--t-s); color: var(--dim); letter-spacing: .04em; }
-#blkPanel .browlab { margin: 8px 0 3px; font-size: var(--t-xs); font-weight: 700; letter-spacing: .12em; color: var(--dim); }
-#blkPanel .songshape { cursor: pointer; }
+#blkPanel .laddersay {
+margin: 0 0 6px;
+font-size: var(--t-s);
+color: var(--dim);
+letter-spacing: 0.04em;
+}
+#blkPanel .browlab {
+margin: 8px 0 3px;
+font-size: var(--t-xs);
+font-weight: 700;
+letter-spacing: 0.12em;
+color: var(--dim);
+}
+#blkPanel .songshape {
+cursor: pointer;
+}
 button.on {
 background: var(--panel);
 border: 2px solid var(--gold);
@@ -6949,11 +6962,22 @@ gap: 6px;
 font-size: 24px;
 letter-spacing: 0.08em;
 }
-#sheet .box.menubox { display: flex !important; height: 100dvh; }
-#wknobs .digrow .kdig { min-height: 170px; }
-#wknobs .digrow .kdig b { font-size: 26px; }
-#sheet .box.menubox .frow { align-items: stretch; }
-#sheet .box.menubox .frow button { height: auto; }
+#sheet .box.menubox {
+display: flex !important;
+height: 100dvh;
+}
+#wknobs .digrow .kdig {
+min-height: 170px;
+}
+#wknobs .digrow .kdig b {
+font-size: 26px;
+}
+#sheet .box.menubox .frow {
+align-items: stretch;
+}
+#sheet .box.menubox .frow button {
+height: auto;
+}
 #songTabs {
 gap: 4px;
 padding: 4px;
@@ -8900,7 +8924,9 @@ transform: translateX(-2px) rotate(-2deg);
 body.banddoze #wfacebox {
 transform: rotate(6deg);
 filter: brightness(0.7);
-transition: transform 0.8s ease, filter 0.8s ease;
+transition:
+transform 0.8s ease,
+filter 0.8s ease;
 }
 body.banddoze #wfacebox img {
 animation: none;
@@ -9515,7 +9541,13 @@ text-align: right;
 display: none;
 }
 .mstcell.centre input[type='range'] {
-background: linear-gradient(90deg, transparent calc(50% - 1px), rgba(243, 230, 208, 0.5) calc(50% - 1px), rgba(243, 230, 208, 0.5) calc(50% + 1px), transparent calc(50% + 1px))
+background: linear-gradient(
+90deg,
+transparent calc(50% - 1px),
+rgba(243, 230, 208, 0.5) calc(50% - 1px),
+rgba(243, 230, 208, 0.5) calc(50% + 1px),
+transparent calc(50% + 1px)
+)
 center / 2px 16px no-repeat;
 }
 .mstgh {
@@ -9536,6 +9568,34 @@ padding: 5px 10px;
 .mstsay {
 display: none;
 }
+}
+.wcard:has(> .wtapbig) {
+padding-bottom: 44px;
+}
+.mxrow button.mxmute {
+font-size: var(--t-xs);
+letter-spacing: 0.02em;
+}
+.mxrow button.mxmute.mxon {
+background: rgba(233, 185, 73, 0.12);
+border: 2px solid rgba(233, 185, 73, 0.75);
+color: var(--gold);
+}
+.mxrow button.mxmute.mxm {
+background: var(--panel);
+border: 1px solid var(--line);
+color: var(--dim);
+}
+#box > input.sname {
+flex: none;
+width: 100%;
+box-sizing: border-box;
+}
+.minefoot.minedone {
+justify-content: flex-end;
+}
+#box .minefoot.minedone button.gold {
+flex: 0 0 25%;
 }
 
 </style>
@@ -10904,7 +10964,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.814';
+const VERSION = '1.815';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -37026,7 +37086,8 @@ function layerPicked(p) {
 if (p === 'style') return !!S.world;
 if (p === 'mix') return false;
 if (p === 'vox') return !!(S.vox && S.vox.some(v => v.buf));
-if (p === 'sample') return !!((S.walk.cur.sample && S.walk.cur.sample.title) || (typeof smpOn === 'function' && smpOn()));
+if (p === 'sample')
+return !!((S.walk.cur.sample && S.walk.cur.sample.title) || (typeof smpOn === 'function' && smpOn()));
 return !!(S.walk.cur[p] && S.walk.cur[p].title);
 }
 function layerState(p) {
@@ -37036,7 +37097,12 @@ return st ? st.n : 'not picked yet';
 }
 if (p === 'mix') return 'the whole band';
 if (p === 'vox') return layerPicked('vox') ? 'your voice is in' : 'optional';
-if (p === 'sample') return layerPicked('sample') ? S.walk.cur.sample && S.walk.cur.sample.title ? S.walk.cur.sample.title : 'loop is in' : 'optional';
+if (p === 'sample')
+return layerPicked('sample')
+? S.walk.cur.sample && S.walk.cur.sample.title
+? S.walk.cur.sample.title
+: 'loop is in'
+: 'optional';
 const c = S.walk.cur[p];
 return c && c.title ? c.title : 'not picked yet';
 }
@@ -37057,13 +37123,21 @@ return fe;
 function layerSheet() {
 if (S.mode !== 'walk') return;
 sheet(b => {
-b.append(el('h2', '', 'LAYERS'), el('p', 'sssay', 'Tap a player to jump to their layer. The walk stays in this order.'));
+b.append(
+el('h2', '', 'LAYERS'),
+el('p', 'sssay', 'Tap a player to jump to their layer. The walk stays in this order.')
+);
 const g = el('div', 'lgrid');
 WALK.forEach((p, i) => {
 const swapped = typeof smpOn === 'function' && smpOn() && PL.includes(p) && !smpPartOn(p),
 t = el('button', 'ltile' + (i === S.walk.step ? ' on' : '') + (swapped ? ' swapped' : ''));
 t.style.setProperty('--c', COL[p] || COL.vox);
-t.append(el('span', 'lnum', String(i + 1)), tileFace(p), el('b', 'lword', WLABEL[p]), el('small', 'lstate', swapped ? 'replaced by the loop' : layerState(p)));
+t.append(
+el('span', 'lnum', String(i + 1)),
+tileFace(p),
+el('b', 'lword', WLABEL[p]),
+el('small', 'lstate', swapped ? 'replaced by the loop' : layerState(p))
+);
 if (!swapped && layerPicked(p)) t.append(el('span', 'lok', '✓'));
 t.addEventListener('click', () => {
 closeSheet();
@@ -37155,7 +37229,7 @@ S.wPlay = !S.wPlay;
 refreshWalk();
 });
 $('#wtap').addEventListener('click', tapSheet);
-$('#wrate').addEventListener('click', () => reviewSheet(WALK[S.walk.step]))  ;
+$('#wrate').addEventListener('click', () => reviewSheet(WALK[S.walk.step]));  
 $('#wdrummer').addEventListener('click', () => {
 const i = DRUMMER_IDS.indexOf(drummerOf() || '');
 S.drummer = DRUMMER_IDS[(i + 1) % DRUMMER_IDS.length];
@@ -37333,12 +37407,18 @@ per = Math.max(1, Math.floor(d.length / 24));
 let svg = '<svg viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true">';
 for (let i = 0; i < 24; i++) {
 let peak = 0;
-for (let j = i * per; j < Math.min(d.length, (i + 1) * per); j += 16)
-peak = Math.max(peak, Math.abs(d[j]));
+for (let j = i * per; j < Math.min(d.length, (i + 1) * per); j += 16) peak = Math.max(peak, Math.abs(d[j]));
 const h = 3 + 30 * Math.min(1, peak);
 svg +=
-'<rect x="' + (i * 5 + 1) + '" y="' + ((36 - h) / 2).toFixed(1) + '" width="3" height="' +
-h.toFixed(1) + '" rx="1.5" fill="' + (COL.vox || '#e889a8') + '" fill-opacity="0.85"/>';
+'<rect x="' +
+(i * 5 + 1) +
+'" y="' +
+((36 - h) / 2).toFixed(1) +
+'" width="3" height="' +
+h.toFixed(1) +
+'" rx="1.5" fill="' +
+(COL.vox || '#e889a8') +
+'" fill-opacity="0.85"/>';
 }
 box.innerHTML = svg + '</svg>';
 return box;
@@ -37347,7 +37427,10 @@ function refreshWalkNow() {
 if (S.mode !== 'walk') return;
 const i = S.walk.step,
 p = WALK[i],
-T = p === 'feel' || p === 'sample' || (!!S.wTweak && p !== 'vox' && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style' && p !== 'mix');
+T =
+p === 'feel' ||
+p === 'sample' ||
+(!!S.wTweak && p !== 'vox' && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style' && p !== 'mix');
 [...$('#wsteps').children].forEach((b, k) => {
 if (k >= WALK.length) return;
 b.classList.toggle('on', k === i);
@@ -37396,30 +37479,75 @@ box.append(x);
 return x;
 };
 if (!got.length) {
-card('wsing', '🎙 SING', '4 3 2 1, then sing up to 4 bars · it loops in your groove', () => singSheet(), null, 'count-in → sing → it loops in the groove, cleaned up for you');
-card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'), null, 'trimmed to whole bars and tuned to your key');
-card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG', 'a free a cappella, cut to a phrase', () => voxDig(), null, 'a random record, the singer always credited');
+card(
+'wsing',
+'🎙 SING',
+'4 3 2 1, then sing up to 4 bars · it loops in your groove',
+() => singSheet(),
+null,
+'count-in → sing → it loops in the groove, cleaned up for you'
+);
+card(
+'wvfile',
+'📂 FILE',
+'a vocal from your phone or your library',
+() => voxSheet(Math.max(0, free), 'get'),
+null,
+'trimmed to whole bars and tuned to your key'
+);
+card(
+'wvdig',
+VOXDIG ? '💿 DIGGING…' : '💿 DIG',
+'a free a cappella, cut to a phrase',
+() => voxDig(),
+null,
+'a random record, the singer always credited'
+);
 card(
 'wvwords',
 '✍ WORDS',
 lyricNow ? '“' + lyricNow.p + '”' : 'a lyric line that fits your hook',
 () => {
 const L = dealLyric();
-sgtSay('“' + L.p + '” — ' + (L.c === 'dance command' ? 'chant it on the beat' : 'sing it') + ' · ' + L.s + ' syllables. Tap WORDS again for another.');
+sgtSay(
+'“' +
+L.p +
+'” — ' +
+(L.c === 'dance command' ? 'chant it on the beat' : 'sing it') +
+' · ' +
+L.s +
+' syllables. Tap WORDS again for another.'
+);
 refreshWalk();
 },
 null,
-lyricNow ? 'tap again for another · ' + lyricNow.s + ' syllables · ' + lyricNow.c : 'fitted to your hook and your world'
+lyricNow
+? 'tap again for another · ' + lyricNow.s + ' syllables · ' + lyricNow.c
+: 'fitted to your hook and your world'
 );
-card('wvwiz', '🪄 VOCAL WIZARD', 'guided recordings: a lead, an answer, a chant, a spoken bit', () => wizStart(), null, 'I walk you through it, one part at a time — together they are one whole'),
-card('wvpack', '📦 VOCAL PACKAGE', 'send the hook out to be sung: backing, guide, MIDI, lyrics', () => vocalPackAsk());
-card('wvskip', 'NO VOCALS · SKIP ▸', 'the groove is complete without them', () => goStep(Math.min(WALK.length - 1, S.walk.step + 1)));
+(card(
+'wvwiz',
+'🪄 VOCAL WIZARD',
+'guided recordings: a lead, an answer, a chant, a spoken bit',
+() => wizStart(),
+null,
+'I walk you through it, one part at a time — together they are one whole'
+),
+card('wvpack', '📦 VOCAL PACKAGE', 'send the hook out to be sung: backing, guide, MIDI, lyrics', () =>
+vocalPackAsk()
+));
+card('wvskip', 'NO VOCALS · SKIP ▸', 'the groove is complete without them', () =>
+goStep(Math.min(WALK.length - 1, S.walk.step + 1))
+);
 } else {
 got.forEach(([v, k]) => {
 const x = card(
 'on wvgot',
 (v.name || 'VOCAL ' + (k + 1)).toUpperCase().slice(0, 18),
-v.buf.duration.toFixed(1) + ' s · ' + ((VOX_ROLES.find(r => r[0] === voxRole(k)) || [0, ''])[1] || 'in the groove') + ' · tap to hear',
+v.buf.duration.toFixed(1) +
+' s · ' +
+((VOX_ROLES.find(r => r[0] === voxRole(k)) || [0, ''])[1] || 'in the groove') +
+' · tap to hear',
 () => {
 ensureAudio();
 playVox(k, ctx.currentTime + 0.02);
@@ -37443,11 +37571,21 @@ card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG', 'a free a cappella, cut t
 card('wvwhere', '📍 WHERE THEY PLAY', 'the song sections each vocal sings in', () => voxPlanSheet());
 card('wvwords', '✍ WORDS', lyricNow ? '“' + lyricNow.p + '”' : 'a lyric line that fits your hook', () => {
 const L = dealLyric();
-sgtSay('“' + L.p + '” — ' + (L.c === 'dance command' ? 'chant it on the beat' : 'sing it') + ' · ' + L.s + ' syllables. Tap WORDS again for another.');
+sgtSay(
+'“' +
+L.p +
+'” — ' +
+(L.c === 'dance command' ? 'chant it on the beat' : 'sing it') +
+' · ' +
+L.s +
+' syllables. Tap WORDS again for another.'
+);
 refreshWalk();
 });
-card('wvwiz', '🪄 VOCAL WIZARD', 'guided recordings that become one vocal arrangement', () => wizStart()),
-card('wvpack', '📦 VOCAL PACKAGE', 'send the hook out to be sung: backing, guide, MIDI, lyrics', () => vocalPackAsk());
+(card('wvwiz', '🪄 VOCAL WIZARD', 'guided recordings that become one vocal arrangement', () => wizStart()),
+card('wvpack', '📦 VOCAL PACKAGE', 'send the hook out to be sung: backing, guide, MIDI, lyrics', () =>
+vocalPackAsk()
+));
 }
 } else {
 if (!S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
@@ -37493,7 +37631,8 @@ p === 'style'
 );
 if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style')
 b.append(el('em', 'wtap wtapbig', '✎ EDIT'));
-if (S.qCard === c && S.playing) b.append(el('em', 'wcount', 'IN ' + (4 - Math.floor(((S.ui && S.ui.v) || 0) % 16 / 4))));
+if (S.qCard === c && S.playing)
+b.append(el('em', 'wcount', 'IN ' + (4 - Math.floor((((S.ui && S.ui.v) || 0) % 16) / 4))));
 b.addEventListener('click', () =>
 p === 'style'
 ? pickStyle(c)
@@ -37558,7 +37697,7 @@ dirty();
 saveSoon();
 refreshWalk();
 });
-box.append(km);
+box.insertBefore(km, box.lastElementChild);
 }
 }
 }
@@ -37680,7 +37819,10 @@ sub: SCALES[sc].d + ' · ' + camelot(k, sc),
 rs: rint()
 });
 }
-if (!out.some(c => c.scale === 'ionian' || c.scale === 'mixolydian') && (!WS || WS.ionian + WS.mixolydian >= 20 || Math.random() < 0.25)) {
+if (
+!out.some(c => c.scale === 'ionian' || c.scale === 'mixolydian') &&
+(!WS || WS.ionian + WS.mixolydian >= 20 || Math.random() < 0.25)
+) {
 const sc = Math.random() < 0.6 ? 'ionian' : 'mixolydian',
 k = rnd([0, 2, 5, 7, 9, 3]),
 c = out[out.length - 1];
@@ -37761,7 +37903,10 @@ row(
 btn(
 'DONE',
 () => {
-if (back) { back(); return; }
+if (back) {
+back();
+return;
+}
 closeSheet();
 $('#wknobs').dataset.k = '';
 refreshWalk();
@@ -37775,11 +37920,58 @@ refreshWalk();
 const STR_GROUPS = [
 ['SWELLS', ['swell', 'bloom', 'susrep', 'swellhit', 'swelldrop', 'callswell', 'glidepad']],
 ['HITS', ['stab', 'twostabs', 'offbeat', 'pushed', 'dotted', 'clave', 'quarter', 'roll']],
-['LINES', ['soar', 'octanswer', 'highhold', 'octwalk', 'line', 'held', 'pedal', 'answer', 'counter', 'countermel', 'climb', 'descend', 'discooct', 'octpulse', 'runs', 'phraseruns']],
+[
+'LINES',
+[
+'soar',
+'octanswer',
+'highhold',
+'octwalk',
+'line',
+'held',
+'pedal',
+'answer',
+'counter',
+'countermel',
+'climb',
+'descend',
+'discooct',
+'octpulse',
+'runs',
+'phraseruns'
+]
+],
 ['MOVING', ['trem', 'tremrise', 'tremgate', 'ost', 'fastost', 'slowost', 'pizzost', 'falls', 'offfalls', 'rain']],
-['CONVERSATIONS', ['violinrise', 'celloanswer', 'offentry', 'contrary', 'loftstab', 'salsoul', 'mutant', 'chopped', 'longfirst', 'borrowed', 'answerfall', 'tremanswer']]
+[
+'CONVERSATIONS',
+[
+'violinrise',
+'celloanswer',
+'offentry',
+'contrary',
+'loftstab',
+'salsoul',
+'mutant',
+'chopped',
+'longfirst',
+'borrowed',
+'answerfall',
+'tremanswer'
+]
+]
 ];
-const STR_TAKES = new Set(['line', 'held', 'answer', 'counter', 'climb', 'descend', 'ost', 'fastost', 'slowost', ...STR_CONV]);
+const STR_TAKES = new Set([
+'line',
+'held',
+'answer',
+'counter',
+'climb',
+'descend',
+'ost',
+'fastost',
+'slowost',
+...STR_CONV
+]);
 function strStyleNow() {
 const P = S.players.hstr;
 if (!P || !P.spec || P.spec.ownEv) return null;
@@ -38102,7 +38294,10 @@ knobsFor.inner = 0;
 const l = C.find(k => k.l === 'LEVEL') || C[C.length - 1],
 hats = A.find(k => k.l === 'COWBELL');
 if (l && cur === 'notes') return [l, ...A.filter(k => k !== hats)];
-if (l && cur === 'mix') return C.filter(k => k !== l).concat(hats || []).slice(0, 5);
+if (l && cur === 'mix')
+return C.filter(k => k !== l)
+.concat(hats || [])
+.slice(0, 5);
 }
 if (SND_SHAPE[p] && !knobsFor.inner && !KN_MIXER) {
 const pg = S.kPg,
@@ -38136,8 +38331,14 @@ return C.filter(k => k !== f && !B.includes(k))
 if (f && l) {
 const rest = A.filter(k => k !== A[0] && k !== A[1]);
 if (cur === 'notes') return [f, A[0], A[1], l];
-if (cur === 'sound') return B.filter(k => k !== f).concat(rest.slice(0, 1)).slice(0, 4);
-if (cur === 'mix') return C.filter(k => k !== l && k !== f).concat(rest.slice(1)).slice(0, 5);
+if (cur === 'sound')
+return B.filter(k => k !== f)
+.concat(rest.slice(0, 1))
+.slice(0, 4);
+if (cur === 'mix')
+return C.filter(k => k !== l && k !== f)
+.concat(rest.slice(1))
+.slice(0, 5);
 }
 }
 const P = S.players[p],
@@ -38309,7 +38510,13 @@ sk('res', 'RES', 0.3, v => kWord(v, KW.res), 'sound');
 sk('ftype', 'TYPE', 0, () => smpFT()[1], 'sound');
 sk('sweep', 'SWEEP', 0, () => smpSW()[1], 'sound');
 sk('phaser', 'PHASER', 0, v => (v < 0.02 ? 'off' : v < 0.35 ? 'soft' : v < 0.7 ? 'deep' : 'jet'), 'sound');
-sk('vinyl', 'VINYL', 0, v => (v < 0.02 ? 'off' : v < 0.25 ? 'crackle' : v <= 0.5 ? 'worn' : v < 0.8 ? 'gritty 12-bit' : 'crushed 8-bit'), 'sound');
+sk(
+'vinyl',
+'VINYL',
+0,
+v => (v < 0.02 ? 'off' : v < 0.25 ? 'crackle' : v <= 0.5 ? 'worn' : v < 0.8 ? 'gritty 12-bit' : 'crushed 8-bit'),
+'sound'
+);
 add(
 'LENGTH',
 () => SMP_LEN.findIndex(x => x[0] === smpLen()) / (SMP_LEN.length - 1),
@@ -38329,7 +38536,13 @@ return st === 0 ? 'original' : (st > 0 ? '+' : '') + st + ' st';
 }
 );
 pg('groove');
-sk('pump', 'PUMP', 0.5, v => (v <= 0.52 ? kWord(v, KW.pump) : v < 0.8 ? 'pump + squash' : 'squashed hard'), 'groove');
+sk(
+'pump',
+'PUMP',
+0.5,
+v => (v <= 0.52 ? kWord(v, KW.pump) : v < 0.8 ? 'pump + squash' : 'squashed hard'),
+'groove'
+);
 return K;
 }
 if (p === 'key') {
@@ -38438,7 +38651,9 @@ v < 0.2 ? 'one hit' : v < 0.42 ? 'calm' : v < 0.58 ? 'as made' : v < 0.8 ? 'comp
 );
 sh('push', 'PUSH', 0, v => (v < 0.05 ? 'on the beat' : 'pushed'));
 sh('chop', 'CHOP', 0, v => (v < 0.05 ? 'off' : v < 0.35 ? 'doubles' : v < 0.65 ? 'triplets' : 'stutter'));
-sh('voice', 'REGISTER', 0.15, v => (v < 0.2 ? 'close' : v < 0.45 ? 'inversions' : v < 0.7 ? 'open' : 'high & wide'));
+sh('voice', 'REGISTER', 0.15, v =>
+v < 0.2 ? 'close' : v < 0.45 ? 'inversions' : v < 0.7 ? 'open' : 'high & wide'
+);
 } else if (p === 'chank') {
 busy();
 add(
@@ -38648,12 +38863,50 @@ snap: ['soft', 'round', 'as made', 'snappy', 'click'],
 dec: ['cut', 'short', 'as made', 'long', 'ringing']
 };
 const KSROWS = [
-['KICK', [['TONE', 'tone', 'kick'], ['SNAP', 'snap', 'kick'], ['DECAY', 'dec', 'kick']]],
-['SNARE', [['TONE', 'tone', 'sn'], ['SNAP', 'snap', 'sn'], ['DECAY', 'dec', 'sn']]],
-['CLAP', [['TONE', 'tone', 'clap'], ['DECAY', 'dec', 'clap']]],
-['HAT', [['TONE', 'tone', 'hat'], ['DECAY', 'dec', 'hat']]],
-['OPEN HAT', [['TONE', 'tone', 'ohat'], ['DECAY', 'dec', 'ohat']]],
-['RIDE', [['TONE', 'tone', 'ride'], ['DECAY', 'dec', 'ride']]]
+[
+'KICK',
+[
+['TONE', 'tone', 'kick'],
+['SNAP', 'snap', 'kick'],
+['DECAY', 'dec', 'kick']
+]
+],
+[
+'SNARE',
+[
+['TONE', 'tone', 'sn'],
+['SNAP', 'snap', 'sn'],
+['DECAY', 'dec', 'sn']
+]
+],
+[
+'CLAP',
+[
+['TONE', 'tone', 'clap'],
+['DECAY', 'dec', 'clap']
+]
+],
+[
+'HAT',
+[
+['TONE', 'tone', 'hat'],
+['DECAY', 'dec', 'hat']
+]
+],
+[
+'OPEN HAT',
+[
+['TONE', 'tone', 'ohat'],
+['DECAY', 'dec', 'ohat']
+]
+],
+[
+'RIDE',
+[
+['TONE', 'tone', 'ride'],
+['DECAY', 'dec', 'ride']
+]
+]
 ];
 sheet(b => {
 b.append(
@@ -38714,7 +38967,11 @@ r.append(slot);
 b.append(r);
 });
 b.append(
-el('p', 'minehint', 'TONE is the brightness, SNAP the attack click, DECAY how long it rings. Centre is the kit as made.'),
+el(
+'p',
+'minehint',
+'TONE is the brightness, SNAP the attack click, DECAY how long it rings. Centre is the kit as made.'
+),
 row(btn('DONE', closeSheet, 'gold'))
 );
 });
@@ -38853,7 +39110,10 @@ ensureAudio();
 kitSoundSheet();
 })
 );
-if (p === 'lead' && !(typeof hookOf === 'function' && hookOf(S.players.lead && S.players.lead.f) && hookOf(S.players.lead.f).shadow))  
+if (
+p === 'lead' &&
+!(typeof hookOf === 'function' && hookOf(S.players.lead && S.players.lead.f) && hookOf(S.players.lead.f).shadow)
+)
 tools.append(
 kchip('act', '', '♪ NEW NOTES', () => {
 ensureAudio();
@@ -38922,7 +39182,14 @@ LV[ix()][0],
 const n = (ix() + 1) % LV.length;
 setKn(p, 'len', LV[n][1]);
 kset(lb2, LV[n][0], n !== 1);
-sgtSay(['Short and tight.', 'Notes as the card made them.', 'Longer notes.', 'Held: every note rings into the next.'][n]);
+sgtSay(
+[
+'Short and tight.',
+'Notes as the card made them.',
+'Longer notes.',
+'Held: every note rings into the next.'
+][n]
+);
 saveSoon();
 },
 ix() !== 1
@@ -39151,7 +39418,11 @@ S.bassAnswer ? 'ON' : 'OFF',
 () => {
 S.bassAnswer = !S.bassAnswer;
 kset(ab, S.bassAnswer ? 'ON' : 'OFF', !!S.bassAnswer);
-sgtSay(S.bassAnswer ? 'The bass and the hook take turns: it plays in the gaps.' : 'The bass plays its full line again.');
+sgtSay(
+S.bassAnswer
+? 'The bass and the hook take turns: it plays in the gaps.'
+: 'The bass plays its full line again.'
+);
 saveSoon();
 },
 !!S.bassAnswer
@@ -39437,7 +39708,9 @@ f = Math.max(0, Math.min(0.999, (e.clientX - r.left - 30) / Math.max(1, r.width 
 ensureAudio();
 S.mineLive = false;
 mineSheet(p, 'write');
-const go = [...document.querySelectorAll('#sheet button')].find(x => /START FROM WHAT I HAVE/.test(x.textContent));
+const go = [...document.querySelectorAll('#sheet button')].find(x =>
+/START FROM WHAT I HAVE/.test(x.textContent)
+);
 if (go) go.click();
 S.mineBar = Math.floor(f * 4);
 S.mineStep = null;
@@ -39627,7 +39900,8 @@ lastTap = now;
 dial.addEventListener('pointermove', e => {
 if (y0 == null) return;
 let nv = clamp(v0 + (y0 - e.clientY) / 160, 0, 1);
-if (K.steps) nv = Math.round(nv * (K.steps - 1)) / (K.steps - 1);  
+if (K.steps)
+nv = Math.round(nv * (K.steps - 1)) / (K.steps - 1);  
 if (def != null && Math.abs(nv - def) < 0.035) nv = def;  
 if (Math.abs(nv - v) < 0.004) return;
 v = nv;
@@ -39773,9 +40047,20 @@ e.t === 'stab'
 ? 0.3
 : e.t === 'oct'
 ? 0.55 + 0.15 * (e.mv || 0) + (e.hi ? 0.2 : 0)
-: clamp((e.i - 5) / 9, 0.3, 1);
-for (let k = 0; k < (e.t === 'swell' || e.t === 'line' || e.t === 'oct' ? e.len || 1 : 1) && s + k < 32; k++)
-v[s + k] = Math.max(v[s + k], h * (k ? 0.8 : 1));
+: e.t === 'gpad'
+? 0.45
+: e.t === 'cm'
+? e.strong
+? 0.7
+: 0.5
+: e.t === 'drip'
+? 0.35 + 0.5 * (e.v || 0.8)
+: e.i != null
+? clamp((e.i - 5) / 9, 0.3, 1)
+: 0.5;
+const len =
+e.t === 'gpad' ? 16 : e.t === 'cm' ? 6 : e.t === 'swell' || e.t === 'line' || e.t === 'oct' ? e.len || 1 : 1;
+for (let k = 0; k < len && s + k < 32; k++) v[s + k] = Math.max(v[s + k], h * (k ? 0.8 : 1));
 });
 v.forEach((h, s) => {
 const i = el('i');
@@ -39834,7 +40119,8 @@ const v = Array(32).fill(0);
 pat.forEach((e, s) => {
 if (!e || s >= 32) return;
 const h = 0.45 + 0.55 * (e.v ?? 1);
-for (let k = 0; k < Math.max(1, Math.round(e.len || 1)) && s + k < 32; k++) v[s + k] = Math.max(v[s + k], h * (k ? 0.7 : 1));
+for (let k = 0; k < Math.max(1, Math.round(e.len || 1)) && s + k < 32; k++)
+v[s + k] = Math.max(v[s + k], h * (k ? 0.7 : 1));
 });
 v.forEach((h, s) => {
 const i = el('i');
@@ -41209,9 +41495,18 @@ mv = d => fix(() => (DIG.st = clamp(DIG.st + d, 0, DIG.buf.length - 1)));
 const fine = [
 rowOf(
 'playrow',
-act('− BPM', fix(() => (DIG.bpm = Math.max(50, DIG.bpm - 0.5)))),
-act(DIG.bpm.toFixed(1) + ' ⇄', fix(() => (DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2))),
-act('+ BPM', fix(() => (DIG.bpm = Math.min(220, DIG.bpm + 0.5)))),
+act(
+'− BPM',
+fix(() => (DIG.bpm = Math.max(50, DIG.bpm - 0.5)))
+),
+act(
+DIG.bpm.toFixed(1) + ' ⇄',
+fix(() => (DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2))
+),
+act(
+'+ BPM',
+fix(() => (DIG.bpm = Math.min(220, DIG.bpm + 0.5)))
+),
 act(
 S.smpKey !== false ? 'KEY ✓' : 'KEY',
 () => {
@@ -41358,7 +41653,9 @@ has ? '★' : '☆',
 has,
 () => {
 stashToggle();
-sgtSay(stashHas(DIG.id) ? 'Stashed. You find it under MY STASH in the crate list.' : 'Out of the stash.');
+sgtSay(
+stashHas(DIG.id) ? 'Stashed. You find it under MY STASH in the crate list.' : 'Out of the stash.'
+);
 redo();
 }
 ]
@@ -41376,7 +41673,11 @@ return R;
 }
 function smpTabs(p) {
 const t = el('div', 'seg smptabs');
-[['sound', 'SOUND'], ['groove', 'RHYTHM'], ['tools', 'TOOLS']].forEach(([k, l]) => {
+[
+['sound', 'SOUND'],
+['groove', 'RHYTHM'],
+['tools', 'TOOLS']
+].forEach(([k, l]) => {
 const b = btn(l, () => {
 S.smpPage = k;
 drawKnobs(p);
@@ -41530,6 +41831,7 @@ el(
 nm,
 ask,
 row(
+just,
 btn(
 'SAVE IT, THEN NEW',
 () =>
@@ -41546,8 +41848,7 @@ newGrooveGo();
 }
 ),
 'gold'
-),
-just
+)
 ),
 row(btn('CANCEL', closeSheet))
 );
@@ -41920,12 +42221,7 @@ hintPut(HINT_USED, {});
 S.hintVisit = null;
 }
 
-const WALKIN = [
-['drums', 'perc'],
-['bass'],
-['keys', 'chank'],
-['lead', 'hstr']
-];
+const WALKIN = [['drums', 'perc'], ['bass'], ['keys', 'chank'], ['lead', 'hstr']];
 const WALKIN_CALL = {
 drums: 'Drums! Count it off!',
 bass: 'On bass!',
@@ -41966,19 +42262,23 @@ setTimeout(() => sgtSay('Your groove! Tap a step to change that part.'), 4000);
 return;
 }
 const lead = O[n][0];
-setTimeout(() => {
+setTimeout(
+() => {
 if (S.walkIn !== W) return;
 sgtSay((W.calls || WALKIN_CALL)[lead]);
 O[n].forEach((p, j) => {
 const st = $('#wsteps'),
 b = st && st.children[WALK.indexOf(p)];
 if (!b) return;
-if (!j) st.scrollTo({ left: Math.max(0, b.offsetLeft - (st.clientWidth - b.offsetWidth) / 2), behavior: 'smooth' });
+if (!j)
+st.scrollTo({ left: Math.max(0, b.offsetLeft - (st.clientWidth - b.offsetWidth) / 2), behavior: 'smooth' });
 b.classList.remove('walkin');
 void b.offsetWidth;
 b.classList.add('walkin');
 });
-}, Math.max(0, (x.t - ctx.currentTime) * 1000));
+},
+Math.max(0, (x.t - ctx.currentTime) * 1000)
+);
 }
 function walkInEnd() {
 if (S.walkIn) S.walkIn = null;
@@ -41993,7 +42293,7 @@ nm = (x && x.name) || '',
 col = (typeof grooveCol === 'function' && grooveCol(x)) || '#e9b949';
 let h = 2166136261;
 for (const ch of nm + (s.bpm || '') + (s.key || '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-const R = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0) / 4294967296),
+const R = () => (h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0) / 4294967296,
 pal = ['#e4572e', '#f3a712', '#e9b949', '#2fa89a', '#a297e0', '#e889a8', '#f3e6d0'],
 c2 = pal[Math.floor(R() * pal.length)],
 c3 = pal[Math.floor(R() * pal.length)],
@@ -42006,10 +42306,19 @@ const a = (i / 12) * Math.PI * 2,
 b = a + Math.PI / 12;
 g += `<path d="M20 40L${20 + 60 * Math.cos(a)} ${40 + 60 * Math.sin(a)}L${20 + 60 * Math.cos(b)} ${40 + 60 * Math.sin(b)}Z" fill="${i % 2 ? col : c2}"/>`;
 }
-else if (kind === 1) for (let r = 34; r > 2; r -= 6) g += `<circle cx="20" cy="20" r="${r}" fill="none" stroke="${r % 12 ? col : c2}" stroke-width="3"/>`;
-else if (kind === 2) for (let i = 0; i < 6; i++) g += `<rect x="0" y="${i * 7}" width="40" height="3.5" fill="${[col, c2, c3][i % 3]}"/>`;
-else if (kind === 3) for (let i = -40; i < 40; i += 8) g += `<path d="M${i} 40L${i + 40} 0" stroke="${(i / 8) % 2 ? col : c3}" stroke-width="4"/>`;
-else for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) g += `<circle cx="${5 + i * 10}" cy="${5 + j * 10}" r="${1.5 + R() * 3}" fill="${(i + j) % 2 ? col : c2}"/>`;
+else if (kind === 1)
+for (let r = 34; r > 2; r -= 6)
+g += `<circle cx="20" cy="20" r="${r}" fill="none" stroke="${r % 12 ? col : c2}" stroke-width="3"/>`;
+else if (kind === 2)
+for (let i = 0; i < 6; i++)
+g += `<rect x="0" y="${i * 7}" width="40" height="3.5" fill="${[col, c2, c3][i % 3]}"/>`;
+else if (kind === 3)
+for (let i = -40; i < 40; i += 8)
+g += `<path d="M${i} 40L${i + 40} 0" stroke="${(i / 8) % 2 ? col : c3}" stroke-width="4"/>`;
+else
+for (let i = 0; i < 4; i++)
+for (let j = 0; j < 4; j++)
+g += `<circle cx="${5 + i * 10}" cy="${5 + j * 10}" r="${1.5 + R() * 3}" fill="${(i + j) % 2 ? col : c2}"/>`;
 return `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" fill="${bg}"/>${g}<circle cx="${28 + R() * 6}" cy="${28 + R() * 6}" r="9" fill="#111"/><circle cx="${31}" cy="${31}" r="2.4" fill="${c3}"/></svg>`;
 }
 function clipWindow() {
@@ -42032,7 +42341,16 @@ sheet(b => {
 const st = el('p', '', '20 seconds of your song: the build into the drop. A WAV file to share.'),
 out = el('div', 'clipout'),
 go = btn('🎧 MAKE THE CLIP', () => clipMake(st, out, go), 'gold');
-b.append(el('h2', '', 'SHOW IT OFF'), el('div', 'singbig', '🎧'), st, out, row(go, btn('CLOSE', () => !clipBusy && closeSheet())));
+b.append(
+el('h2', '', 'SHOW IT OFF'),
+el('div', 'singbig', '🎧'),
+st,
+out,
+row(
+go,
+btn('CLOSE', () => !clipBusy && closeSheet())
+)
+);
 });
 }
 async function clipMake(st, out, go) {
@@ -42042,7 +42360,11 @@ go.hidden = true;
 st.textContent = 'Rendering...';
 const keep = { mode: S.mode, auto: S.auto, blk: S.blk, live: S.live },
 W = clipWindow(),
-name = (S.loopName || 'disco dasco').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-clip.wav';
+name =
+(S.loopName || 'disco dasco')
+.toLowerCase()
+.replace(/[^a-z0-9]+/g, '-')
+.replace(/^-|-$/g, '') + '-clip.wav';
 let r = null;
 try {
 r = await exportFast('clip', W);
@@ -42074,19 +42396,6 @@ go.textContent = '↻ AGAIN';
 st.textContent = 'Your clip, ' + Math.round(W.len) + ' seconds. Share it or save it.';
 out.append(
 row(
-btn(
-'📤 SHARE',
-async () => {
-try {
-const file = new File([blob], name, { type: 'audio/wav' });
-if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Disco Dasco' });
-else st.textContent = 'Sharing is not possible in this browser. Use SAVE.';
-} catch (e) {
-if (e && e.name !== 'AbortError') st.textContent = 'Could not share here. Use SAVE.';
-}
-},
-'gold'
-),
 btn('⬇ SAVE', async () => {
 try {
 await saveFile(blob, name);
@@ -42094,7 +42403,21 @@ st.textContent = 'Saved ' + name;
 } catch (e) {
 st.textContent = e && e.code === 'declined' ? 'Not saved.' : 'Could not save here.';
 }
-})
+}),
+btn(
+'📤 SHARE',
+async () => {
+try {
+const file = new File([blob], name, { type: 'audio/wav' });
+if (navigator.canShare && navigator.canShare({ files: [file] }))
+await navigator.share({ files: [file], title: 'Disco Dasco' });
+else st.textContent = 'Sharing is not possible in this browser. Use SAVE.';
+} catch (e) {
+if (e && e.name !== 'AbortError') st.textContent = 'Could not share here. Use SAVE.';
+}
+},
+'gold'
+)
 )
 );
 }
@@ -46420,7 +46743,10 @@ const CH_MOOD = [
 function slotSheet(k, after) {
 ensureAudio();
 sheet(b => {
-b.append(el('h2', '', 'CHORD ' + (k + 1)), el('p', 'chsub', 'Tap a chord to hear it and put it in slot ' + (k + 1) + '.'));
+b.append(
+el('h2', '', 'CHORD ' + (k + 1)),
+el('p', 'chsub', 'Tap a chord to hear it and put it in slot ' + (k + 1) + '.')
+);
 const all = [];
 for (const [grp, label] of [
 ['inkey', 'IN KEY'],
@@ -46538,7 +46864,10 @@ let pat = null,
 best = -1;
 for (let t = 0; t < 16; t++) {
 const q = make(),
-sc = hookCatch({ r: 'RIFF', ev: q.map((e, i) => e && [i, (e.c || 0) * 2 + (e.sd || 0), e.len || 1]).filter(Boolean) });
+sc = hookCatch({
+r: 'RIFF',
+ev: q.map((e, i) => e && [i, (e.c || 0) * 2 + (e.sd || 0), e.len || 1]).filter(Boolean)
+});
 if (sc > best) {
 best = sc;
 pat = q;
@@ -46641,7 +46970,13 @@ for (let i = out.length - 2; i >= 1; i--) {
 const q = out[i],
 pv = out[i - 1],
 nx = out[i + 1];
-if (q[2] === 1 && Math.abs(pv[1] - nx[1]) <= 1 && Math.abs(q[1] - pv[1]) > 2.5 && q[0] === pv[0] + pv[2] && nx[0] <= q[0] + 2) {
+if (
+q[2] === 1 &&
+Math.abs(pv[1] - nx[1]) <= 1 &&
+Math.abs(q[1] - pv[1]) > 2.5 &&
+q[0] === pv[0] + pv[2] &&
+nx[0] <= q[0] + 2
+) {
 pv[2] += q[2];
 out.splice(i, 1);
 }
@@ -46676,7 +47011,7 @@ if (p === 'bass') {
 notes.forEach(([s, m, len]) => {
 const ci = slotAt(Math.floor(s / 16)),
 rp = (((S.key + CH[ci].off) % 12) + 12) % 12,
-iv = ((Math.round(m) - rp) % 12 + 12) % 12,
+iv = (((Math.round(m) - rp) % 12) + 12) % 12,
 hi = m > med + 5;
 let tone = HUM_BASS[iv];
 if (hi && tone === '0') tone = 'o';
@@ -46856,7 +47191,13 @@ S.players.bass.kept = true;
 } else humPut(p, humBlend(t.pat, t.cd.pv));
 };
 sheet(b => {
-const st = el('p', '', 'Tap HUM. Four clicks and your starting note, then hum your ' + word + ' (4 bars). Keep going for up to 3 takes; STOP when you have a good one.'),
+const st = el(
+'p',
+'',
+'Tap HUM. Four clicks and your starting note, then hum your ' +
+word +
+' (4 bars). Keep going for up to 3 takes; STOP when you have a good one.'
+),
 ball = el('div', 'vball'),
 tk = el('div', 'frow humtakes'),
 tools = el('div', 'frow humtools');
@@ -46867,7 +47208,15 @@ let busy = false;
 const showTakes = () => {
 tk.innerHTML = '';
 tk.hidden = takes.length < 2;
-const best = takes.reduce((a, t, i) => (t.score > takes[a].score + 0.05 || (Math.abs(t.score - takes[a].score) <= 0.05 && t.pat.filter(Boolean).length > takes[a].pat.filter(Boolean).length) ? i : a), 0);
+const best = takes.reduce(
+(a, t, i) =>
+t.score > takes[a].score + 0.05 ||
+(Math.abs(t.score - takes[a].score) <= 0.05 &&
+t.pat.filter(Boolean).length > takes[a].pat.filter(Boolean).length)
+? i
+: a,
+0
+);
 takes.forEach((t, i) => {
 const x = btn('TAKE ' + (i + 1) + (i === best ? ' ★' : ''), () => {
 pick = i;
@@ -46936,13 +47285,26 @@ if (!takes.length) {
 st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
 return;
 }
-pick = takes.reduce((a, t, i) => (t.score > takes[a].score + 0.05 || (Math.abs(t.score - takes[a].score) <= 0.05 && t.pat.filter(Boolean).length > takes[a].pat.filter(Boolean).length) ? i : a), 0);
+pick = takes.reduce(
+(a, t, i) =>
+t.score > takes[a].score + 0.05 ||
+(Math.abs(t.score - takes[a].score) <= 0.05 &&
+t.pat.filter(Boolean).length > takes[a].pat.filter(Boolean).length)
+? i
+: a,
+0
+);
 put(takes[pick]);
 showTakes();
 tools.hidden = false;
 mixRow.hidden = p !== 'bass';
 st.textContent =
-(takes.length > 1 ? takes.length + ' takes. Take ' + (pick + 1) + ' fits best (★), it is playing; tap a take to hear it. ' : 'That is your ' + word + ' now. ') +
+(takes.length > 1
+? takes.length +
+' takes. Take ' +
+(pick + 1) +
+' fits best (★), it is playing; tap a take to hear it. '
+: 'That is your ' + word + ' now. ') +
 (p === 'bass' ? humKeyMsg + 'MIX: your notes, the groove of the closest bass card. ' : '') +
 'Late or early? ◂ ▸. Too high or low? ▲ ▼. Or AGAIN for another take.';
 if (o.fresh && !o.banded) {
@@ -46978,7 +47340,9 @@ mineSheet(p, 'write');
 });
 const fb = btn('🎯 FIT', () => {
 const n = fitHookPat();
-st.textContent = n ? n + (n === 1 ? ' note moved' : ' notes moved') + ' onto the chords.' : 'Every note already fits the chords.';
+st.textContent = n
+? n + (n === 1 ? ' note moved' : ' notes moved') + ' onto the chords.'
+: 'Every note already fits the chords.';
 });
 const kb = btn('↶ OLD KEY', () => {
 if (!humKeyWas) return;
@@ -47044,7 +47408,25 @@ ball,
 tk,
 mixRow,
 tools,
-row(btn('▶ PLAY LOOP', () => { ensureAudio(); if (!S.playing) start(); }, 'gold'), rb, ...(p === 'lead' ? [fb] : []), ...(p === 'bass' ? [kb] : []), ed, btn('DONE', () => { closeSheet(); if (typeof mineSheet === 'function') mineSheet(p, 'write'); if (!S.playing) start(); }))
+row(
+rb,
+...(p === 'lead' ? [fb] : []),
+...(p === 'bass' ? [kb] : []),
+ed,
+btn('DONE', () => {
+closeSheet();
+if (typeof mineSheet === 'function') mineSheet(p, 'write');
+if (!S.playing) start();
+}),
+btn(
+'▶ PLAY LOOP',
+() => {
+ensureAudio();
+if (!S.playing) start();
+},
+'gold'
+)
+)
 );
 if (o.fresh) {
 st.textContent = 'Four clicks and a note, then dum dum dum your bassline for 4 bars. Any key you like.';
@@ -56140,13 +56522,7 @@ mineSheet(p, 'lib');
 list.append(it);
 });
 b.append(list);
-b.append(
-el(
-'p',
-'minehint',
-'Tap one: it plays and it is yours. ↩ UNDO: back to what you had.'
-)
-);
+b.append(el('p', 'minehint', 'Tap one: it plays and it is yours. ↩ UNDO: back to what you had.'));
 const r = row(
 btn('◀', () => {
 S.minePg = Math.max(0, pg - 1);
@@ -56539,7 +56915,14 @@ return a.join('');
 },
 play: (e, ci) => {
 try {
-const v = kn('keys', 'voice', 0.15), base = v < 0.2 ? 55 : v < 0.45 ? 57 : v < 0.7 ? 60 : 64; keysNote(ctx.currentTime + 0.01, voiceNotes(chordNotes(ci, base), v < 0.45 ? 0 : 1, v >= 0.7), Math.max(0.25, (e[2] || 1) * 0.12), {});
+const v = kn('keys', 'voice', 0.15),
+base = v < 0.2 ? 55 : v < 0.45 ? 57 : v < 0.7 ? 60 : 64;
+keysNote(
+ctx.currentTime + 0.01,
+voiceNotes(chordNotes(ci, base), v < 0.45 ? 0 : 1, v >= 0.7),
+Math.max(0.25, (e[2] || 1) * 0.12),
+{}
+);
 } catch (x) {
 quiet(x);
 }
@@ -56894,7 +57277,15 @@ dirty();
 }
 const mineCi = (p, bar) => (p === 'bass' ? bassCi(bar) : slotAt(bar));
 const mineChordLab = (p, bar) =>
-chordName(mineCi(p, bar)) + (p === 'keys' ? ' · ' + (sndId('keys') || '') + ' · ' + chordNotes(mineCi(p, bar), 60).map(m => ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'][m % 12]).join(' ') : '') +
+chordName(mineCi(p, bar)) +
+(p === 'keys'
+? ' · ' +
+(sndId('keys') || '') +
+' · ' +
+chordNotes(mineCi(p, bar), 60)
+.map(m => ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'][m % 12])
+.join(' ')
+: '') +
 (S.chordRate === 2 && (p !== 'bass' || bassFollows()) ? ' / ' + chShort(mineCi(p, bar + 4)) : '');
 function mineBassPc(k, ci) {
 const t = BLAD[k];
@@ -56974,7 +57365,28 @@ WALK: [
 ],
 OFFBEAT: off.map(s => [s, 1, 1])
 },
-keys: { FUNKY: [[0,2,1],[3,1,1],[6,2,1],[10,1,1],[14,2,1]], GOSPEL: [[0,2,3],[6,1,2],[8,2,3],[14,1,2]], HOUSE: off.map(s=>[s,2,1]), 'CALL AND REST': [[0,2,2],[8,1,1],[14,2,1]], 'LONG PAD': [[0,1,16]] },
+keys: {
+FUNKY: [
+[0, 2, 1],
+[3, 1, 1],
+[6, 2, 1],
+[10, 1, 1],
+[14, 2, 1]
+],
+GOSPEL: [
+[0, 2, 3],
+[6, 1, 2],
+[8, 2, 3],
+[14, 1, 2]
+],
+HOUSE: off.map(s => [s, 2, 1]),
+'CALL AND REST': [
+[0, 2, 2],
+[8, 1, 1],
+[14, 2, 1]
+],
+'LONG PAD': [[0, 1, 16]]
+},
 chank: {
 CHIC: a16.map(s => [s, s === 4 || s === 12 ? 4 : s === 10 ? 2 : 0, 1]),
 'FULL SCRATCH': a16.map(s => (s === 4 || s === 12 ? [s, 1, 1, , , 3] : [s, 1, 1])),
@@ -57176,13 +57588,16 @@ mineSheet(p, 'write');
 b.append(
 el('p', '', 'Write your own ' + W.word.toLowerCase() + '. Start from the one you hear now, or from nothing.'),
 row(
-btn('START FROM WHAT I HAVE', () => go(true), 'gold'),
-btn('START EMPTY', () => go(false)),
-btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead'))
+btn('START EMPTY', () =>
+go(false)
+)  ,
+...(p === 'bass' || p === 'lead' ? [btn('🎤 HUM IT', () => humSheet(p))] : []),
+btn('START FROM WHAT I HAVE', () => go(true), 'gold')
 )
 );
 if (p === 'lead') {
-S.mineHookMode = S.mineHookMode || 'chord'; const sc = S.mineHookMode === 'scale',
+S.mineHookMode = S.mineHookMode || 'chord';
+const sc = S.mineHookMode === 'scale',
 sg = el('div', 'seg minetabs');
 [
 ['chord', 'CHORD NOTES'],
@@ -57218,7 +57633,9 @@ btn('✨ ONE NOTE', () => go('one'))
 )
 );
 }
-b.append(row(btn('CLOSE', closeSheet)));
+const df = row(btn('DONE', closeSheet, 'gold'));
+df.classList.add('minefoot', 'minedone');
+b.append(df);
 return;
 }
 const rows = W.rows,
@@ -57328,7 +57745,25 @@ redraw();
 },
 lp ? 'on' : ''
 ),
-...(p === 'keys' ? [btn('🎹 VOICING', () => { const SH=['VOICED','PARALLEL','TOP: ARCH','TOP: RISE','TOP: FALL','TOP: WAVE'], TK=[null,null,'arch','rise','fall','wave'], cur=S.parallel?1:S.keysTop?Math.max(2,TK.indexOf(S.keysTop)):0, n=(cur+1)%SH.length; S.parallel=n===1; S.keysTop=TK[n]; saveSoon(); regen('keys'); toast('Voicing: '+SH[n]); redraw(); })] : []), btn('🔊 SOUND', () => sndSheet(p, false, () => mineSheet(p, 'write'))), btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead')), btn('✨ MAGIC', () => {
+...(p === 'keys'
+? [
+btn('🎹 VOICING', () => {
+const SH = ['VOICED', 'PARALLEL', 'TOP: ARCH', 'TOP: RISE', 'TOP: FALL', 'TOP: WAVE'],
+TK = [null, null, 'arch', 'rise', 'fall', 'wave'],
+cur = S.parallel ? 1 : S.keysTop ? Math.max(2, TK.indexOf(S.keysTop)) : 0,
+n = (cur + 1) % SH.length;
+S.parallel = n === 1;
+S.keysTop = TK[n];
+saveSoon();
+regen('keys');
+toast('Voicing: ' + SH[n]);
+redraw();
+})
+]
+: []),
+btn('🔊 SOUND', () => sndSheet(p, false, () => mineSheet(p, 'write'))),
+btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead')),
+btn('✨ MAGIC', () => {
 if (!O.ev || !O.ev.length) return toast('Write a few notes first.');
 snap();
 O.ev = O.ev
@@ -57768,7 +58203,7 @@ redraw();
 );
 r.classList.add('mtools');
 if (!E) r.classList.add('nosel');
-b.append(el('p','bslab','EDIT NOTE'), r);
+b.append(el('p', 'bslab', 'EDIT NOTE'), r);
 }
 {
 const clip = MINE_CLIP && MINE_CLIP.o === O ? MINE_CLIP : null,
@@ -57848,7 +58283,7 @@ NB < 4 ? 'on' : ''
 );
 r.classList.add('mtools6');
 r.classList.add('mtools');
-b.append(el('p','bslab','BAR'), r);
+b.append(el('p', 'bslab', 'BAR'), r);
 }
 bottom();
 }
@@ -57929,11 +58364,8 @@ b.append(sr);
 segRow('RHYTHM', ['8THS', '16THS', 'TRIP', 'DOT', 'OFF', 'BROKE', 'ROLL'], ARP_RHY.indexOf(rate), i =>
 set('arpRhy', i, 7)
 );
-segRow(
-'ORDER',
-['UP', 'DN', 'U/D', 'EDGE', 'DICE', 'PED', 'OCT', 'CELL', 'FALL'],
-ARP_ORD.indexOf(arpOrd()),
-i => set('arpOrd', i, 9)
+segRow('ORDER', ['UP', 'DN', 'U/D', 'EDGE', 'DICE', 'PED', 'OCT', 'CELL', 'FALL'], ARP_ORD.indexOf(arpOrd()), i =>
+set('arpOrd', i, 9)
 );
 segRow('RANGE', ['1 OCT', '2 OCT', '3 OCT', '1 HIGH', '2 HIGH'], arpRngI(), i => set('arpRng', i, 5));
 {
@@ -58141,7 +58573,12 @@ if (rows) O.rows[rw] = O.rows[rw] || [];
 commit();
 toast('Last pass undone');
 });
-const r = row(rec, er, un, btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead')));  
+const r = row(
+rec,
+er,
+un,
+btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead'))
+);  
 r.classList.add('mlivectl');
 b.append(r);
 const hint = el(
@@ -58195,6 +58632,7 @@ el('p', '', 'This name shows on the card, under MINE → MY OWN and in the LIBRA
 inp,
 ask,
 row(
+btn('BACK', () => mineSheet(p, back || 'write')),
 btn(
 'SAVE',
 () => {
@@ -58219,8 +58657,7 @@ toast('Saved — pattern in your groove');
 sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
 },
 'gold'
-),
-btn('BACK', () => mineSheet(p, back || 'write'))
+)
 )
 );
 setTimeout(() => {
@@ -58914,17 +59351,17 @@ if (G && S.libPrev) {
 const x = crateList().find(q => q.name === S.libPrev);
 b.append(
 row(
+btn('↶ BACK TO MINE', () => {
+grooveUntuck();
+re();
+}),
 btn(
 '✓ OPEN IT',
 () => {
 if (x) grooveOpen(x);
 },
 'gold'
-),
-btn('↶ BACK TO MINE', () => {
-grooveUntuck();
-re();
-})
+)
 )
 );
 } else if (G) b.append(row(btn('LOOPS, VOCALS, PATTERNS ▸', () => libSheet('loops', after))));
@@ -58969,6 +59406,7 @@ el('p', '', 'Keeps every part, sound and knob, the arrangement, and its sample l
 nm,
 ask,
 row(
+btn('CANCEL', closeSheet),
 btn(
 'SAVE',
 () =>
@@ -58987,8 +59425,7 @@ closeSheet();
 }
 ),
 'gold'
-),
-btn('CANCEL', closeSheet)
+)
 )
 );
 setTimeout(() => {
@@ -59239,7 +59676,10 @@ const r = voxRole(k);
 const Y = voxCycle(),
 hp = id === 'hook' || id === 'peak';
 if (
-(r === 'hook' && hp && i % Y.C === 0 && !(voxStory() && id === 'hook' && ((S.visits || {})[S.blk] || 1) <= 1 && i > 0)) ||
+(r === 'hook' &&
+hp &&
+i % Y.C === 0 &&
+!(voxStory() && id === 'hook' && ((S.visits || {})[S.blk] || 1) <= 1 && i > 0)) ||
 (r === 'answer' && hp && i % Y.C === Y.Lh) ||
 (r === 'drop' && i === 0 && (hp || id === 'grvB')) ||
 (r === 'break' && id === 'break' && i % Math.max(2, pow2up(voxBars(k))) === 0) ||
@@ -63904,8 +64344,7 @@ S.kPg[p] = was;
 if (was == null) delete S.kPg[p];
 return ['FILTER', 'GRIT', ['SPACE', 'ECHO']]
 .map(l => K.find(x => (Array.isArray(l) ? l.includes(x.l) : x.l === l)))
-.filter(Boolean)
-;
+.filter(Boolean);
 }
 function mxMuted(p, song) {
 const isP = PL.includes(p),
@@ -64032,10 +64471,10 @@ redraw();
 })
 : el('span'),
 mu = mu0,
-m = btn(song ? (mu ? 'OFF' : 'ON') + ' · ' + tileNameOf(S.blk) : 'M', () => mxMute(p, song, redraw));
+m = btn((mu ? 'OFF' : 'ON') + (song ? ' · ' + tileNameOf(S.blk) : ''), () => mxMute(p, song, redraw));
 if (S.walkSolo === p) solo.classList.add('on', 'mxs');
-if (song && !mu) m.classList.add('mxon');
-else if (mu) m.classList.add('mxm');
+if (!mu) m.classList.add('mxon');
+else m.classList.add('mxm');
 m.classList.add('mxmute');
 r.append(bandFaceEl(p, 'mxface'), nm, lv, val, solo, m);
 rows.append(r);
@@ -64231,21 +64670,14 @@ adv.addEventListener('toggle', () => setInfo.forEach(x => x && (x.hidden = adv.o
 adv.append(
 sm,
 row(lab('ENGINE'), eng),
-el(
-'p',
-'',
-'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'
-),
+el('p', '', 'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'),
 row(lab('RESPONSE'), latSeg()),
 el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after one hiccup. Now ' + latNow() + '.'),
 row(
-btn(
-'RESET AUDIO',
-() => {
+btn('RESET AUDIO', () => {
 closeSheet();
 resetAudio();
-}
-)
+})
 ),
 el('p', '', 'Sound stuttering? RESET AUDIO restarts the sound engine. Your groove stays.')
 );
@@ -64273,11 +64705,17 @@ btn('+', () => keyCh(1))
 ),
 row(ll, lr, swv),
 row(lab('BAND ENDING'), be),
-el('p', 'minehint', 'How the band ends every 8th bar: a turnaround pull, bass and hook walking up together, or nothing.'),
+el(
+'p',
+'minehint',
+'How the band ends every 8th bar: a turnaround pull, bass and hook walking up together, or nothing.'
+),
 adv,
 ...setInfo,
 row(
-btn('START OVER', function () {
+btn(
+'START OVER',
+function () {
 if (!this.classList.contains('libsure')) {
 this.classList.add('libsure');
 this.textContent = 'SURE? TAP AGAIN';
@@ -64302,7 +64740,9 @@ initState();
 S.mode = 'hook';
 closeSheet();
 sizeLater();
-}, 'danger'),
+},
+'danger'
+),
 btn('HINTS AGAIN', () => {
 hintsAgain();
 toast("Sgt. Groove's hints are back.");
@@ -64655,7 +65095,11 @@ ball.classList.remove('sing');
 const k = Math.min(NT - 1, Math.floor((now - tS) / pass)),
 br = Math.min(BARS, Math.floor((now - tS - k * pass) / (4 * bl)) + 1);
 st.textContent =
-(NT > 1 ? '♪ Take ' + (k + 1) + ' of ' + NT + ' · bar ' : '♪ SING! Bar ') + br + ' of ' + BARS + (NT > 1 ? ' · tap STOP when you have a good one' : '');
+(NT > 1 ? '♪ Take ' + (k + 1) + ' of ' + NT + ' · bar ' : '♪ SING! Bar ') +
+br +
+' of ' +
+BARS +
+(NT > 1 ? ' · tap STOP when you have a good one' : '');
 ball.classList.add('sing');
 if (o.big) o.big.textContent = NT > 1 ? 'TAKE ' + (k + 1) : '♪';
 if (o.duck && hp && !ducked && S.playing) {
@@ -64710,7 +65154,8 @@ tuned: 'TUNED: the classic hard auto-tune, doubled. Sing close to the notes and 
 diva: 'DIVA: your take a fourth up and in tune, but still you. Sing low and relaxed.',
 harmony: 'HARMONY: a second you sings a third above. Long, slow notes sound best.',
 chops: 'CHOPS: your take cut at each syllable and played as a riff. Short words chop best: "hey", "oh", "yeah".',
-robot2: 'ROBOT: your voice plays the chords like a vocoder. Speak or sing in rhythm; the notes come from the chords.',
+robot2:
+'ROBOT: your voice plays the chords like a vocoder. Speak or sing in rhythm; the notes come from the chords.',
 dreamy: 'DREAMY: doubled, swirling and far away. Great for breaks and soft lines.',
 radio2: 'RADIO: an old small speaker with an echo. Good for a short shout or a spoken line.'
 },
@@ -64719,7 +65164,7 @@ off: 'Tuning off: your voice as you sang it.',
 fix: 'GENTLE: nudges off notes into the key. You still sound human.',
 hard: '',
 auto: 'HARD: snaps every note into the key, the classic robot tune.',
-hook: "TO HOOK: snaps to the notes the hook plays. Play the groove a bar first so I hear the hook."
+hook: 'TO HOOK: snaps to the notes the hook plays. Play the groove a bar first so I hear the hook.'
 };
 const VOX_FLAGS = ['echo', 'space', 'dbl', 'phas', 'swell', 'rev', 'stut', 'robot', 'vfilt', 'canon'];
 function voxStyApply(v, k) {
@@ -64790,7 +65235,10 @@ const VOX_TIPS_PAGES = [
 ]
 ]
 ];
-const PERF_ENGINES = ['RICH', 'LIGHT'];  
+const PERF_ENGINES = [
+'RICH',
+'LIGHT'
+];  
 const PERF_STALL = 50;  
 const PERF_NAMES = {
 drums: 'drums',
@@ -65130,13 +65578,17 @@ quiet(e);
 ctx = null;
 for (const k in M) delete M[k];
 const R = { len: bars * 16 * sd(), wall: 0, plan: 0, parts: {}, ok: false },
-sr = eng === 'LIGHT' ? LIGHT_SR : perfRender.sr || 48000,  
+sr =
+eng === 'LIGHT'
+? LIGHT_SR
+: perfRender.sr || 48000  ,
 STEP = perfRender.step || 0.5,
 keepStep = window.schedStep,
 keepRnd = Math.random,
 keepPlay = {};
 PERF_OFF = { live: true, noVerb: !!o.noVerb };
-PERF_LEV = o.lev || null;  
+PERF_LEV =
+o.lev || null;  
 OFFBUSY = true;
 try {
 OFFCTX = new OfflineAudioContext(2, Math.ceil((R.len + 0.3) * sr), sr);
@@ -65346,7 +65798,8 @@ top(act, 'worst').v < 250 &&
 async function perfRun(O) {
 O = { bars: 2, steady: 3000, dwell: 400, live: true, lat: true, latSecs: 4, ...(O || {}) };
 ensureAudio();
-perfRender.sr = ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate;  
+perfRender.sr =
+ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate;  
 const cur0 = { ...((S.walk && S.walk.cur) || {}) },
 step0 = S.walk && S.walk.step,
 empty = !PL.some(p => cur0[p]),
@@ -65639,7 +66092,7 @@ function mixLabApply() {
 if (!ctx || !M.nyWet) return;
 const o = mixLabGet(),
 off = !!o.off,
-v = k => (off ? 0 : o[k] ?? MIXLAB.find(x => x[0] === k)[2]),
+v = k => (off ? 0 : (o[k] ?? MIXLAB.find(x => x[0] === k)[2])),
 t = ctx.currentTime;
 M.nyWet.gain.setTargetAtTime(v('ny'), t, 0.05);
 M.warmWet.gain.setTargetAtTime(v('warm'), t, 0.05);
@@ -65659,7 +66112,10 @@ quiet(e);
 }
 mixLabApply();
 };
-b.append(el('h2', '', 'MIX LAB'), el('p', '', 'Move a slider while the groove plays. A/B compares with all four off.'));
+b.append(
+el('h2', '', 'MIX LAB'),
+el('p', '', 'Move a slider while the groove plays. A/B compares with all four off.')
+);
 MIXLAB.forEach(([k, l, d, mx, f]) => {
 const cur = o[k] ?? d,
 lab = el('p', 'vlab', l + ': ' + f(cur)),
@@ -65976,7 +66432,6 @@ if (!v.buf) voxGuideSay('tip');
 if (v.buf)
 b.append(
 row(
-btn('★ PLAN', () => voxPlans(i), 'gold'),
 btn('✂ TRIM', () => voxTrimSheet(i)),
 btn('CLEAR', () => {
 if (S.voxManual) S.voxManual[i] = false;
@@ -65988,7 +66443,8 @@ v.bufT = null;
 v.name = null;
 refresh();
 voxSheet(i, 'get');
-})
+}),
+btn('★ PLAN', () => voxPlans(i), 'gold')
 )
 );
 } else if (T === 'style') {
@@ -66062,7 +66518,11 @@ b.append(
 el('p', 'vlab', tunable ? 'TUNING' : 'TUNING: already part of this sound'),
 tunable ? row(tg) : el('span'),
 el('p', 'vlab', 'PITCH'),
-row(btn('−', step(-1)), el('span', 'val', (v.tune > 0 ? '+' : '') + (v.tune || 0) + ' st'), btn('+', step(1))),
+row(
+btn('−', step(-1)),
+el('span', 'val', (v.tune > 0 ? '+' : '') + (v.tune || 0) + ' st'),
+btn('+', step(1))
+),
 el('p', 'vlab', 'TIMING'),
 row(btn('−', nstep(-1)), el('span', 'val', nlab), btn('+', nstep(1))),
 el('p', 'vlab', 'ROOM'),
@@ -66440,43 +66900,38 @@ return (songOrder().length * 8 * 4 * 60) / S.bpm;
 const HELP = [
 [
 'THE THREE TABS',
-'Build, song, menu.',
-'BUILD makes the groove, one part at a time. SONG turns it into a full song. ☰ MENU keeps and shares it: save, your grooves, export, backup, settings.'
+'Groove, song, menu.',
+'GROOVE makes the loop, one part at a time. SONG turns it into a full song. ☰ MENU keeps and shares it: save, your grooves, export, backup, settings.'
 ],
 [
 'BUILD YOUR GROOVE',
 'One card per part.',
-'Sgt. Groove walks you through it: tempo, key, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample, feel and pack. Tap a card to hear it, tap it again to tweak it. NEW CARDS deals fresh ones, SOLO plays one part alone, MINE lets you pick from the library or write your own, NONE leaves a layer out.'
+'Sgt. Groove walks you through it: style, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample and mix. Tap a card to hear it, tap it again to tweak it. NEW CARDS deals fresh ones, SOLO plays one part alone, MINE lets you pick from the library or write your own, NONE leaves a part out.'
 ],
 [
 'TWEAK A PART',
 'Buttons on top, knobs below.',
-'↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name on top, the value below, gold means on. ↔ LENGTH makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase. SOUND ▾ picks the instrument. ✏ WRITE changes the notes (🎯 FIT moves clashing ones onto the chords). UNDO takes a step back.'
+'↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name on top, the value below, gold means on. ↔ LENGTH makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase. SOUND ▾ picks the instrument. MINE › WRITE changes the notes (🎯 FIT moves clashing ones onto the chords). UNDO takes a step back.'
 ],
 [
 'VOCALS',
 'Up to four.',
-'Tap a pad, then REC: four clicks, then sing 2 bars. 🎙 MIC picks the phone or earbuds mic, 💡 TIPS helps you get a good take. STYLE has 8 sound cards (CLEAN, TUNED, DIVA, HARMONY, CHOPS, ROBOT, DREAMY, RADIO) and FINE TUNE. WHEN decides where it sings in the song.'
+'Tap SING: a count of four, then sing up to 4 bars and it loops in your groove. FILE uses a vocal you have, DIG finds a free a cappella, WORDS writes a lyric line, VOCAL WIZARD guides you through a few takes. WHEN decides where it sings in the song.'
 ],
 [
 'SAMPLE IT',
 'A loop from a record or your own song.',
-'DIG A RECORD picks a cut from a crate, the original artist always credited. Or use your own song, a WAV file or a saved loop. The loop can play on top of the band or replace one part.'
-],
-[
-'PICK A PACK',
-'How your song moves.',
-'The last card is the pack: it decides the fills, build-ups, drops, the break and how the sound slowly changes over the song. Your tempo stays yours.'
+'DIG pulls a random record from the crate and cuts a loop, the original artist always credited. Or use your own song, a file or a saved loop. The loop can play on top of the band or replace one part.'
 ],
 [
 'THE SONG',
 'The tiles are your song.',
-'The tiles show the song in playing order. Tap one to select it, PLAY plays from there. Below it: which parts play, and MORE for filter, drums, build-ups, endings and repeats. The line on top picks the pack and the length. MIX sets the levels and the sound of the whole track.'
+'The tiles show the song in playing order. Tap one to select it, PLAY plays from there. Below it: which parts play, and MORE for filter, drums, build-ups, endings and repeats. The line on top picks the pack and the length: the pack decides the fills, build-ups, drops and the break. MIX sets the levels and the sound of the whole track.'
 ],
 [
 'KEEP IT',
 'Save, export, back up.',
-'SAVE THIS GROOVE keeps everything, its loop and vocals too. MY GROOVES: tap one to hear it, tap again to open it. EXPORT records the whole song or an 8-bar loop as WAV, every part as its own file, plus MIDI. BACKUP makes one zip with everything.'
+'SAVE keeps everything, its loop and vocals too. MY GROOVES: tap one to hear it, tap again to open it. EXPORT records the whole song or an 8-bar loop as WAV, every part as its own file, plus MIDI. BACKUP makes one zip with everything.'
 ]
 ];
 function helpSheet(i) {
@@ -66511,8 +66966,10 @@ const dev = el('details', 'menudev');
 if (isDev())
 dev.append(
 el('summary', '', 'DEV'),
-btn('🌙 TODAY', () => todaySheet()),  
-btn('★ REVIEW', () => reviewSheet()),  
+btn('🌙 TODAY', () =>
+todaySheet()
+)  ,
+btn('★ REVIEW', () => reviewSheet())  ,
 btn('MIX LAB', () => mixLabSheet()),
 btn('PERF TEST', () => perfSheet()),
 btn('COMPARE', () => cmpSheet()),
@@ -66660,11 +67117,7 @@ L.length +
 ),
 el('p', 'rname', name),
 seg(
-[
-[0, 'A · OLD'],
-[1, 'B · NEW'],
-...(cmpP === 'bass' ? [[2, 'C · STRONG']] : [])
-],
+[[0, 'A · OLD'], [1, 'B · NEW'], ...(cmpP === 'bass' ? [[2, 'C · STRONG']] : [])],
 cmpP === 'bass' && bassMode() === 2 ? 2 : on() ? 1 : 0,
 v => {
 cmpSet(cmpP, v);
@@ -66682,12 +67135,7 @@ cmpP === 'bass'
 : 'Tap A and B while it plays. Then say which is better.'
 ),
 seg(
-[
-['A', 'A BEST'],
-['same', 'SAME'],
-['B', 'B BEST'],
-...(cmpP === 'bass' ? [['C', 'C BEST']] : [])
-],
+[['A', 'A BEST'], ['same', 'SAME'], ['B', 'B BEST'], ...(cmpP === 'bass' ? [['C', 'C BEST']] : [])],
 R[k],
 v => {
 const R2 = cmpLoad();

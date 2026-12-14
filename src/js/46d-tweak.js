@@ -59,7 +59,10 @@ function knobsFor(p) {
     const l = C.find(k => k.l === 'LEVEL') || C[C.length - 1],
       hats = A.find(k => k.l === 'COWBELL');
     if (l && cur === 'notes') return [l, ...A.filter(k => k !== hats)];
-    if (l && cur === 'mix') return C.filter(k => k !== l).concat(hats || []).slice(0, 5);
+    if (l && cur === 'mix')
+      return C.filter(k => k !== l)
+        .concat(hats || [])
+        .slice(0, 5);
   }
   if (SND_SHAPE[p] && !knobsFor.inner && !KN_MIXER) {
     const pg = S.kPg,
@@ -94,8 +97,14 @@ function knobsFor(p) {
     if (f && l) {
       const rest = A.filter(k => k !== A[0] && k !== A[1]);
       if (cur === 'notes') return [f, A[0], A[1], l];
-      if (cur === 'sound') return B.filter(k => k !== f).concat(rest.slice(0, 1)).slice(0, 4);
-      if (cur === 'mix') return C.filter(k => k !== l && k !== f).concat(rest.slice(1)).slice(0, 5);
+      if (cur === 'sound')
+        return B.filter(k => k !== f)
+          .concat(rest.slice(0, 1))
+          .slice(0, 4);
+      if (cur === 'mix')
+        return C.filter(k => k !== l && k !== f)
+          .concat(rest.slice(1))
+          .slice(0, 5);
     }
   }
   const P = S.players[p],
@@ -279,7 +288,13 @@ function knobsFor(p) {
     sk('ftype', 'TYPE', 0, () => smpFT()[1], 'sound');
     sk('sweep', 'SWEEP', 0, () => smpSW()[1], 'sound');
     sk('phaser', 'PHASER', 0, v => (v < 0.02 ? 'off' : v < 0.35 ? 'soft' : v < 0.7 ? 'deep' : 'jet'), 'sound');
-    sk('vinyl', 'VINYL', 0, v => (v < 0.02 ? 'off' : v < 0.25 ? 'crackle' : v <= 0.5 ? 'worn' : v < 0.8 ? 'gritty 12-bit' : 'crushed 8-bit'), 'sound');
+    sk(
+      'vinyl',
+      'VINYL',
+      0,
+      v => (v < 0.02 ? 'off' : v < 0.25 ? 'crackle' : v <= 0.5 ? 'worn' : v < 0.8 ? 'gritty 12-bit' : 'crushed 8-bit'),
+      'sound'
+    );
     /* v1.0: CHOP is a picker with pictures now (chopGrid), REPLACES sits above the wave as a switch */
     add(
       'LENGTH',
@@ -300,7 +315,13 @@ function knobsFor(p) {
       }
     );
     pg('groove');
-    sk('pump', 'PUMP', 0.5, v => (v <= 0.52 ? kWord(v, KW.pump) : v < 0.8 ? 'pump + squash' : 'squashed hard'), 'groove');
+    sk(
+      'pump',
+      'PUMP',
+      0.5,
+      v => (v <= 0.52 ? kWord(v, KW.pump) : v < 0.8 ? 'pump + squash' : 'squashed hard'),
+      'groove'
+    );
     return K;
   }
   if (p === 'key') {
@@ -411,7 +432,9 @@ function knobsFor(p) {
     );
     sh('push', 'PUSH', 0, v => (v < 0.05 ? 'on the beat' : 'pushed'));
     sh('chop', 'CHOP', 0, v => (v < 0.05 ? 'off' : v < 0.35 ? 'doubles' : v < 0.65 ? 'triplets' : 'stutter'));
-    sh('voice', 'REGISTER', 0.15, v => (v < 0.2 ? 'close' : v < 0.45 ? 'inversions' : v < 0.7 ? 'open' : 'high & wide'));
+    sh('voice', 'REGISTER', 0.15, v =>
+      v < 0.2 ? 'close' : v < 0.45 ? 'inversions' : v < 0.7 ? 'open' : 'high & wide'
+    );
   } else if (p === 'chank') {
     busy();
     /* v1.483 NOTES: BUSY and FILLS (what it plays); RING goes to SOUND, WAH to MIX */
@@ -633,12 +656,50 @@ function kitSoundSheet() {
     dec: ['cut', 'short', 'as made', 'long', 'ringing']
   };
   const KSROWS = [
-    ['KICK', [['TONE', 'tone', 'kick'], ['SNAP', 'snap', 'kick'], ['DECAY', 'dec', 'kick']]],
-    ['SNARE', [['TONE', 'tone', 'sn'], ['SNAP', 'snap', 'sn'], ['DECAY', 'dec', 'sn']]],
-    ['CLAP', [['TONE', 'tone', 'clap'], ['DECAY', 'dec', 'clap']]],
-    ['HAT', [['TONE', 'tone', 'hat'], ['DECAY', 'dec', 'hat']]],
-    ['OPEN HAT', [['TONE', 'tone', 'ohat'], ['DECAY', 'dec', 'ohat']]],
-    ['RIDE', [['TONE', 'tone', 'ride'], ['DECAY', 'dec', 'ride']]]
+    [
+      'KICK',
+      [
+        ['TONE', 'tone', 'kick'],
+        ['SNAP', 'snap', 'kick'],
+        ['DECAY', 'dec', 'kick']
+      ]
+    ],
+    [
+      'SNARE',
+      [
+        ['TONE', 'tone', 'sn'],
+        ['SNAP', 'snap', 'sn'],
+        ['DECAY', 'dec', 'sn']
+      ]
+    ],
+    [
+      'CLAP',
+      [
+        ['TONE', 'tone', 'clap'],
+        ['DECAY', 'dec', 'clap']
+      ]
+    ],
+    [
+      'HAT',
+      [
+        ['TONE', 'tone', 'hat'],
+        ['DECAY', 'dec', 'hat']
+      ]
+    ],
+    [
+      'OPEN HAT',
+      [
+        ['TONE', 'tone', 'ohat'],
+        ['DECAY', 'dec', 'ohat']
+      ]
+    ],
+    [
+      'RIDE',
+      [
+        ['TONE', 'tone', 'ride'],
+        ['DECAY', 'dec', 'ride']
+      ]
+    ]
   ];
   sheet(b => {
     b.append(
@@ -699,7 +760,11 @@ function kitSoundSheet() {
       b.append(r);
     });
     b.append(
-      el('p', 'minehint', 'TONE is the brightness, SNAP the attack click, DECAY how long it rings. Centre is the kit as made.'),
+      el(
+        'p',
+        'minehint',
+        'TONE is the brightness, SNAP the attack click, DECAY how long it rings. Centre is the kit as made.'
+      ),
       row(btn('DONE', closeSheet, 'gold'))
     );
   });
@@ -845,7 +910,11 @@ function drawKnobs(p) {
         kitSoundSheet();
       })
     );
-  if (p === 'lead' && !(typeof hookOf === 'function' && hookOf(S.players.lead && S.players.lead.f) && hookOf(S.players.lead.f).shadow)) /* v1.633 no hum on shadow hooks */
+  if (
+    p === 'lead' &&
+    !(typeof hookOf === 'function' && hookOf(S.players.lead && S.players.lead.f) && hookOf(S.players.lead.f).shadow)
+  )
+    /* v1.633 no hum on shadow hooks */
     tools.append(
       kchip('act', '', '♪ NEW NOTES', () => {
         ensureAudio();
@@ -917,7 +986,14 @@ function drawKnobs(p) {
         const n = (ix() + 1) % LV.length;
         setKn(p, 'len', LV[n][1]);
         kset(lb2, LV[n][0], n !== 1);
-        sgtSay(['Short and tight.', 'Notes as the card made them.', 'Longer notes.', 'Held: every note rings into the next.'][n]);
+        sgtSay(
+          [
+            'Short and tight.',
+            'Notes as the card made them.',
+            'Longer notes.',
+            'Held: every note rings into the next.'
+          ][n]
+        );
         saveSoon();
       },
       ix() !== 1
@@ -1152,7 +1228,11 @@ function drawKnobs(p) {
           () => {
             S.bassAnswer = !S.bassAnswer;
             kset(ab, S.bassAnswer ? 'ON' : 'OFF', !!S.bassAnswer);
-            sgtSay(S.bassAnswer ? 'The bass and the hook take turns: it plays in the gaps.' : 'The bass plays its full line again.');
+            sgtSay(
+              S.bassAnswer
+                ? 'The bass and the hook take turns: it plays in the gaps.'
+                : 'The bass plays its full line again.'
+            );
             saveSoon();
           },
           !!S.bassAnswer
@@ -1445,7 +1525,9 @@ function drawKnobs(p) {
         ensureAudio();
         S.mineLive = false;
         mineSheet(p, 'write');
-        const go = [...document.querySelectorAll('#sheet button')].find(x => /START FROM WHAT I HAVE/.test(x.textContent));
+        const go = [...document.querySelectorAll('#sheet button')].find(x =>
+          /START FROM WHAT I HAVE/.test(x.textContent)
+        );
         if (go) go.click();
         S.mineBar = Math.floor(f * 4);
         S.mineStep = null;
@@ -1641,7 +1723,8 @@ function drawKnobs(p) {
       dial.addEventListener('pointermove', e => {
         if (y0 == null) return;
         let nv = clamp(v0 + (y0 - e.clientY) / 160, 0, 1);
-        if (K.steps) nv = Math.round(nv * (K.steps - 1)) / (K.steps - 1); /* stepped knobs land on their steps, never between */
+        if (K.steps)
+          nv = Math.round(nv * (K.steps - 1)) / (K.steps - 1); /* stepped knobs land on their steps, never between */
         if (def != null && Math.abs(nv - def) < 0.035) nv = def; /* a soft detent at as-made while dragging past it */
         if (Math.abs(nv - v) < 0.004) return;
         v = nv;
@@ -1792,9 +1875,21 @@ function preview(c) {
                     ? 0.3
                     : e.t === 'oct'
                       ? 0.55 + 0.15 * (e.mv || 0) + (e.hi ? 0.2 : 0)
-                    : clamp((e.i - 5) / 9, 0.3, 1);
-      for (let k = 0; k < (e.t === 'swell' || e.t === 'line' || e.t === 'oct' ? e.len || 1 : 1) && s + k < 32; k++)
-        v[s + k] = Math.max(v[s + k], h * (k ? 0.8 : 1));
+                      : e.t === 'gpad'
+                        ? 0.45
+                        : e.t === 'cm'
+                          ? e.strong
+                            ? 0.7
+                            : 0.5
+                          : e.t === 'drip'
+                            ? 0.35 + 0.5 * (e.v || 0.8)
+                            : e.i != null
+                              ? clamp((e.i - 5) / 9, 0.3, 1)
+                              : 0.5;
+      /* v1.815 GLIDING PAD holds half a loop, COUNTER MELODY a beat or two: drawn long, so their cards are no longer blank */
+      const len =
+        e.t === 'gpad' ? 16 : e.t === 'cm' ? 6 : e.t === 'swell' || e.t === 'line' || e.t === 'oct' ? e.len || 1 : 1;
+      for (let k = 0; k < len && s + k < 32; k++) v[s + k] = Math.max(v[s + k], h * (k ? 0.8 : 1));
     });
     v.forEach((h, s) => {
       const i = el('i');
@@ -1856,7 +1951,8 @@ function preview(c) {
     pat.forEach((e, s) => {
       if (!e || s >= 32) return;
       const h = 0.45 + 0.55 * (e.v ?? 1);
-      for (let k = 0; k < Math.max(1, Math.round(e.len || 1)) && s + k < 32; k++) v[s + k] = Math.max(v[s + k], h * (k ? 0.7 : 1));
+      for (let k = 0; k < Math.max(1, Math.round(e.len || 1)) && s + k < 32; k++)
+        v[s + k] = Math.max(v[s + k], h * (k ? 0.7 : 1));
     });
     v.forEach((h, s) => {
       const i = el('i');

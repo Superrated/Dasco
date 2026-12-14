@@ -272,9 +272,18 @@ function smpTop(p) {
     const fine = [
       rowOf(
         'playrow',
-        act('− BPM', fix(() => (DIG.bpm = Math.max(50, DIG.bpm - 0.5)))),
-        act(DIG.bpm.toFixed(1) + ' ⇄', fix(() => (DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2))),
-        act('+ BPM', fix(() => (DIG.bpm = Math.min(220, DIG.bpm + 0.5)))),
+        act(
+          '− BPM',
+          fix(() => (DIG.bpm = Math.max(50, DIG.bpm - 0.5)))
+        ),
+        act(
+          DIG.bpm.toFixed(1) + ' ⇄',
+          fix(() => (DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2))
+        ),
+        act(
+          '+ BPM',
+          fix(() => (DIG.bpm = Math.min(220, DIG.bpm + 0.5)))
+        ),
         act(
           S.smpKey !== false ? 'KEY ✓' : 'KEY',
           () => {
@@ -429,7 +438,9 @@ function smpTop(p) {
                 has,
                 () => {
                   stashToggle();
-                  sgtSay(stashHas(DIG.id) ? 'Stashed. You find it under MY STASH in the crate list.' : 'Out of the stash.');
+                  sgtSay(
+                    stashHas(DIG.id) ? 'Stashed. You find it under MY STASH in the crate list.' : 'Out of the stash.'
+                  );
                   redo();
                 }
               ]
@@ -447,7 +458,11 @@ function smpTop(p) {
 }
 function smpTabs(p) {
   const t = el('div', 'seg smptabs');
-  [['sound', 'SOUND'], ['groove', 'RHYTHM'], ['tools', 'TOOLS']].forEach(([k, l]) => {
+  [
+    ['sound', 'SOUND'],
+    ['groove', 'RHYTHM'],
+    ['tools', 'TOOLS']
+  ].forEach(([k, l]) => {
     const b = btn(l, () => {
       S.smpPage = k;
       drawKnobs(p);
@@ -610,6 +625,7 @@ function newGrooveAsk() {
       nm,
       ask,
       row(
+        just,
         btn(
           'SAVE IT, THEN NEW',
           () =>
@@ -626,8 +642,7 @@ function newGrooveAsk() {
               }
             ),
           'gold'
-        ),
-        just
+        )
       ),
       row(btn('CANCEL', closeSheet))
     );

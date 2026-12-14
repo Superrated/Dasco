@@ -4,12 +4,7 @@
      dealt to your taste (the cards you pick most). Tapping anything that changes the groove lets the whole band in at once.
    2 THE NEXT MOVE GLOWS: after a pick, NEXT ▸ pulses, so it is always clear what to do next.
    3 v1.482 RANKS removed (Wim: RECRUIT goes). */
-const WALKIN = [
-  ['drums', 'perc'],
-  ['bass'],
-  ['keys', 'chank'],
-  ['lead', 'hstr']
-];
+const WALKIN = [['drums', 'perc'], ['bass'], ['keys', 'chank'], ['lead', 'hstr']];
 const WALKIN_CALL = {
   drums: 'Drums! Count it off!',
   bass: 'On bass!',
@@ -53,19 +48,23 @@ function walkInBar(x) {
     return;
   }
   const lead = O[n][0];
-  setTimeout(() => {
-    if (S.walkIn !== W) return;
-    sgtSay((W.calls || WALKIN_CALL)[lead]);
-    O[n].forEach((p, j) => {
-      const st = $('#wsteps'),
-        b = st && st.children[WALK.indexOf(p)];
-      if (!b) return;
-      if (!j) st.scrollTo({ left: Math.max(0, b.offsetLeft - (st.clientWidth - b.offsetWidth) / 2), behavior: 'smooth' });
-      b.classList.remove('walkin');
-      void b.offsetWidth;
-      b.classList.add('walkin');
-    });
-  }, Math.max(0, (x.t - ctx.currentTime) * 1000));
+  setTimeout(
+    () => {
+      if (S.walkIn !== W) return;
+      sgtSay((W.calls || WALKIN_CALL)[lead]);
+      O[n].forEach((p, j) => {
+        const st = $('#wsteps'),
+          b = st && st.children[WALK.indexOf(p)];
+        if (!b) return;
+        if (!j)
+          st.scrollTo({ left: Math.max(0, b.offsetLeft - (st.clientWidth - b.offsetWidth) / 2), behavior: 'smooth' });
+        b.classList.remove('walkin');
+        void b.offsetWidth;
+        b.classList.add('walkin');
+      });
+    },
+    Math.max(0, (x.t - ctx.currentTime) * 1000)
+  );
 }
 /* anything that changes the groove: the whole band is in */
 function walkInEnd() {
@@ -83,7 +82,7 @@ function sleeveSvg(x) {
     col = (typeof grooveCol === 'function' && grooveCol(x)) || '#e9b949';
   let h = 2166136261;
   for (const ch of nm + (s.bpm || '') + (s.key || '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-  const R = () => ((h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0) / 4294967296),
+  const R = () => (h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0) / 4294967296,
     pal = ['#e4572e', '#f3a712', '#e9b949', '#2fa89a', '#a297e0', '#e889a8', '#f3e6d0'],
     c2 = pal[Math.floor(R() * pal.length)],
     c3 = pal[Math.floor(R() * pal.length)],
@@ -96,10 +95,19 @@ function sleeveSvg(x) {
         b = a + Math.PI / 12;
       g += `<path d="M20 40L${20 + 60 * Math.cos(a)} ${40 + 60 * Math.sin(a)}L${20 + 60 * Math.cos(b)} ${40 + 60 * Math.sin(b)}Z" fill="${i % 2 ? col : c2}"/>`;
     }
-  else if (kind === 1) for (let r = 34; r > 2; r -= 6) g += `<circle cx="20" cy="20" r="${r}" fill="none" stroke="${r % 12 ? col : c2}" stroke-width="3"/>`;
-  else if (kind === 2) for (let i = 0; i < 6; i++) g += `<rect x="0" y="${i * 7}" width="40" height="3.5" fill="${[col, c2, c3][i % 3]}"/>`;
-  else if (kind === 3) for (let i = -40; i < 40; i += 8) g += `<path d="M${i} 40L${i + 40} 0" stroke="${(i / 8) % 2 ? col : c3}" stroke-width="4"/>`;
-  else for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) g += `<circle cx="${5 + i * 10}" cy="${5 + j * 10}" r="${1.5 + R() * 3}" fill="${(i + j) % 2 ? col : c2}"/>`;
+  else if (kind === 1)
+    for (let r = 34; r > 2; r -= 6)
+      g += `<circle cx="20" cy="20" r="${r}" fill="none" stroke="${r % 12 ? col : c2}" stroke-width="3"/>`;
+  else if (kind === 2)
+    for (let i = 0; i < 6; i++)
+      g += `<rect x="0" y="${i * 7}" width="40" height="3.5" fill="${[col, c2, c3][i % 3]}"/>`;
+  else if (kind === 3)
+    for (let i = -40; i < 40; i += 8)
+      g += `<path d="M${i} 40L${i + 40} 0" stroke="${(i / 8) % 2 ? col : c3}" stroke-width="4"/>`;
+  else
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 4; j++)
+        g += `<circle cx="${5 + i * 10}" cy="${5 + j * 10}" r="${1.5 + R() * 3}" fill="${(i + j) % 2 ? col : c2}"/>`;
   return `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg"><rect width="40" height="40" fill="${bg}"/>${g}<circle cx="${28 + R() * 6}" cy="${28 + R() * 6}" r="9" fill="#111"/><circle cx="${31}" cy="${31}" r="2.4" fill="${c3}"/></svg>`;
 }
 
@@ -127,7 +135,16 @@ function clipSheet() {
     const st = el('p', '', '20 seconds of your song: the build into the drop. A WAV file to share.'),
       out = el('div', 'clipout'),
       go = btn('🎧 MAKE THE CLIP', () => clipMake(st, out, go), 'gold');
-    b.append(el('h2', '', 'SHOW IT OFF'), el('div', 'singbig', '🎧'), st, out, row(go, btn('CLOSE', () => !clipBusy && closeSheet())));
+    b.append(
+      el('h2', '', 'SHOW IT OFF'),
+      el('div', 'singbig', '🎧'),
+      st,
+      out,
+      row(
+        go,
+        btn('CLOSE', () => !clipBusy && closeSheet())
+      )
+    );
   });
 }
 async function clipMake(st, out, go) {
@@ -137,7 +154,11 @@ async function clipMake(st, out, go) {
   st.textContent = 'Rendering...';
   const keep = { mode: S.mode, auto: S.auto, blk: S.blk, live: S.live },
     W = clipWindow(),
-    name = (S.loopName || 'disco dasco').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-clip.wav';
+    name =
+      (S.loopName || 'disco dasco')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') + '-clip.wav';
   let r = null;
   try {
     r = await exportFast('clip', W);
@@ -169,19 +190,6 @@ async function clipMake(st, out, go) {
   st.textContent = 'Your clip, ' + Math.round(W.len) + ' seconds. Share it or save it.';
   out.append(
     row(
-      btn(
-        '📤 SHARE',
-        async () => {
-          try {
-            const file = new File([blob], name, { type: 'audio/wav' });
-            if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Disco Dasco' });
-            else st.textContent = 'Sharing is not possible in this browser. Use SAVE.';
-          } catch (e) {
-            if (e && e.name !== 'AbortError') st.textContent = 'Could not share here. Use SAVE.';
-          }
-        },
-        'gold'
-      ),
       btn('⬇ SAVE', async () => {
         try {
           await saveFile(blob, name);
@@ -189,7 +197,21 @@ async function clipMake(st, out, go) {
         } catch (e) {
           st.textContent = e && e.code === 'declined' ? 'Not saved.' : 'Could not save here.';
         }
-      })
+      }),
+      btn(
+        '📤 SHARE',
+        async () => {
+          try {
+            const file = new File([blob], name, { type: 'audio/wav' });
+            if (navigator.canShare && navigator.canShare({ files: [file] }))
+              await navigator.share({ files: [file], title: 'Disco Dasco' });
+            else st.textContent = 'Sharing is not possible in this browser. Use SAVE.';
+          } catch (e) {
+            if (e && e.name !== 'AbortError') st.textContent = 'Could not share here. Use SAVE.';
+          }
+        },
+        'gold'
+      )
     )
   );
 }

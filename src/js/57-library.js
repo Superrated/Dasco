@@ -370,44 +370,44 @@ async function libItems(tab) {
       .sort((a, b) => (b[0].fav ? 1 : 0) - (a[0].fav ? 1 : 0) || a[1] - b[1])
       .map(([x]) => x)
       .map(x => ({
-      key: 'g' + x.name,
-      name: x.name,
-      info: grooveInfo(x),
-      groove: x,
-      fav: !!x.fav,
-      col: grooveCol(x),
-      star: () => {
-        const L = crateList(),
-          y = L.find(q => q.name === x.name);
-        if (y) y.fav = !y.fav;
-        crateWrite(L);
-      },
-      dup: () => {
-        const L = crateList(),
-          names = L.map(q => q.name);
-        let n = x.name + ' copy',
-          k = 2;
-        while (names.includes(n)) n = x.name + ' copy ' + k++;
-        n = n.slice(0, 40);
-        const i = L.findIndex(q => q.name === x.name);
-        L.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(x)), name: n, fav: false, date: Date.now() });
-        crateWrite(L);
-        return n;
-      },
-      share: () => backupAll(x.name),
-      ren: n => {
-        const L = crateList(),
-          y = L.find(q => q.name === x.name);
-        if (y) y.name = n;
-        if (S.loopName === x.name) S.loopName = n;
-        crateWrite(L);
-      },
-      del: () => {
-        crateWrite(crateList().filter(q => q.name !== x.name));
-        auSweep();
-      },
-      names: () => crateList().map(q => q.name)
-    }));
+        key: 'g' + x.name,
+        name: x.name,
+        info: grooveInfo(x),
+        groove: x,
+        fav: !!x.fav,
+        col: grooveCol(x),
+        star: () => {
+          const L = crateList(),
+            y = L.find(q => q.name === x.name);
+          if (y) y.fav = !y.fav;
+          crateWrite(L);
+        },
+        dup: () => {
+          const L = crateList(),
+            names = L.map(q => q.name);
+          let n = x.name + ' copy',
+            k = 2;
+          while (names.includes(n)) n = x.name + ' copy ' + k++;
+          n = n.slice(0, 40);
+          const i = L.findIndex(q => q.name === x.name);
+          L.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(x)), name: n, fav: false, date: Date.now() });
+          crateWrite(L);
+          return n;
+        },
+        share: () => backupAll(x.name),
+        ren: n => {
+          const L = crateList(),
+            y = L.find(q => q.name === x.name);
+          if (y) y.name = n;
+          if (S.loopName === x.name) S.loopName = n;
+          crateWrite(L);
+        },
+        del: () => {
+          crateWrite(crateList().filter(q => q.name !== x.name));
+          auSweep();
+        },
+        names: () => crateList().map(q => q.name)
+      }));
   if (tab === 'loops') {
     const all = (await loopAll()).filter(v => v.kind !== 'vox');
     return all.map(v => ({
@@ -703,17 +703,17 @@ async function libDraw(tab, after) {
       const x = crateList().find(q => q.name === S.libPrev);
       b.append(
         row(
+          btn('↶ BACK TO MINE', () => {
+            grooveUntuck();
+            re();
+          }),
           btn(
             '✓ OPEN IT',
             () => {
               if (x) grooveOpen(x);
             },
             'gold'
-          ),
-          btn('↶ BACK TO MINE', () => {
-            grooveUntuck();
-            re();
-          })
+          )
         )
       );
     } else if (G) b.append(row(btn('LOOPS, VOCALS, PATTERNS ▸', () => libSheet('loops', after))));
@@ -759,6 +759,7 @@ function grooveSaveSheet() {
       nm,
       ask,
       row(
+        btn('CANCEL', closeSheet),
         btn(
           'SAVE',
           () =>
@@ -777,8 +778,7 @@ function grooveSaveSheet() {
               }
             ),
           'gold'
-        ),
-        btn('CANCEL', closeSheet)
+        )
       )
     );
     setTimeout(() => {
@@ -1043,7 +1043,10 @@ function voxFires(b) {
     const Y = voxCycle(),
       hp = id === 'hook' || id === 'peak';
     if (
-      (r === 'hook' && hp && i % Y.C === 0 && !(voxStory() && id === 'hook' && ((S.visits || {})[S.blk] || 1) <= 1 && i > 0)) ||
+      (r === 'hook' &&
+        hp &&
+        i % Y.C === 0 &&
+        !(voxStory() && id === 'hook' && ((S.visits || {})[S.blk] || 1) <= 1 && i > 0)) ||
       (r === 'answer' && hp && i % Y.C === Y.Lh) ||
       (r === 'drop' && i === 0 && (hp || id === 'grvB')) ||
       (r === 'break' && id === 'break' && i % Math.max(2, pow2up(voxBars(k))) === 0) ||

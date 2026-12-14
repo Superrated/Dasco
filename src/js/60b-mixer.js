@@ -23,8 +23,7 @@ function mxKnobs(p) {
   if (was == null) delete S.kPg[p];
   return ['FILTER', 'GRIT', ['SPACE', 'ECHO']]
     .map(l => K.find(x => (Array.isArray(l) ? l.includes(x.l) : x.l === l)))
-    .filter(Boolean)
-    ;
+    .filter(Boolean);
 }
 /* the M of a part: in BUILD the part's own mute; in SONG the block that plays now */
 function mxMuted(p, song) {
@@ -154,10 +153,11 @@ function mixBoard(box, o) {
         : el('span'),
       mu = mu0,
       /* v1.737 in SONG the button names its tile: ON/OFF edits that one tile, playing or paused */
-      m = btn(song ? (mu ? 'OFF' : 'ON') + ' · ' + tileNameOf(S.blk) : 'M', () => mxMute(p, song, redraw));
+      /* v1.815 the groove mixer says ON/OFF too (it said M), the same word as the song mixer */
+      m = btn((mu ? 'OFF' : 'ON') + (song ? ' · ' + tileNameOf(S.blk) : ''), () => mxMute(p, song, redraw));
     if (S.walkSolo === p) solo.classList.add('on', 'mxs');
-    if (song && !mu) m.classList.add('mxon');
-    else if (mu) m.classList.add('mxm');
+    if (!mu) m.classList.add('mxon');
+    else m.classList.add('mxm');
     m.classList.add('mxmute');
     /* v1.751 BAND A: the player's face leads the row, so a part is found by face, not by name alone */
     r.append(bandFaceEl(p, 'mxface'), nm, lv, val, solo, m);

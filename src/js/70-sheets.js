@@ -138,21 +138,14 @@ function setSheet() {
     adv.append(
       sm,
       row(lab('ENGINE'), eng),
-      el(
-        'p',
-        '',
-        'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'
-      ),
+      el('p', '', 'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'),
       row(lab('RESPONSE'), latSeg()),
       el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after one hiccup. Now ' + latNow() + '.'),
       row(
-        btn(
-          'RESET AUDIO',
-          () => {
-            closeSheet();
-            resetAudio();
-          }
-        )
+        btn('RESET AUDIO', () => {
+          closeSheet();
+          resetAudio();
+        })
       ),
       el('p', '', 'Sound stuttering? RESET AUDIO restarts the sound engine. Your groove stays.')
     );
@@ -180,37 +173,45 @@ function setSheet() {
       ),
       row(ll, lr, swv),
       row(lab('BAND ENDING'), be),
-      el('p', 'minehint', 'How the band ends every 8th bar: a turnaround pull, bass and hook walking up together, or nothing.'),
+      el(
+        'p',
+        'minehint',
+        'How the band ends every 8th bar: a turnaround pull, bass and hook walking up together, or nothing.'
+      ),
       adv,
       ...setInfo,
       row(
         /* v1.487 START OVER wipes the groove you are on: red, and a second tap to be sure (your saved grooves stay) */
-        btn('START OVER', function () {
-          if (!this.classList.contains('libsure')) {
-            this.classList.add('libsure');
-            this.textContent = 'SURE? TAP AGAIN';
-            return;
-          }
-          try {
-            localStorage.removeItem('discodasco1');
-          } catch (e) {
-            quiet(e);
-          }
-          S.plan = null;
-          S.pbar = 0;
-          S.blk = 0;
-          S.auto = false;
-          S.live = {};
-          S.swing = null;
-          S.swingSet = false;
-          S.bpmSet = false;
-          delete S.form; /* back to the radio-edit default */
-          S.slots = [0, 2, 0, 2];
-          initState();
-          S.mode = 'hook';
-          closeSheet();
-          sizeLater();
-        }, 'danger'),
+        btn(
+          'START OVER',
+          function () {
+            if (!this.classList.contains('libsure')) {
+              this.classList.add('libsure');
+              this.textContent = 'SURE? TAP AGAIN';
+              return;
+            }
+            try {
+              localStorage.removeItem('discodasco1');
+            } catch (e) {
+              quiet(e);
+            }
+            S.plan = null;
+            S.pbar = 0;
+            S.blk = 0;
+            S.auto = false;
+            S.live = {};
+            S.swing = null;
+            S.swingSet = false;
+            S.bpmSet = false;
+            delete S.form; /* back to the radio-edit default */
+            S.slots = [0, 2, 0, 2];
+            initState();
+            S.mode = 'hook';
+            closeSheet();
+            sizeLater();
+          },
+          'danger'
+        ),
         btn('HINTS AGAIN', () => {
           hintsAgain();
           toast("Sgt. Groove's hints are back.");
@@ -581,7 +582,11 @@ async function voxGuided(st, ball, done, bars, takes, o) {
       const k = Math.min(NT - 1, Math.floor((now - tS) / pass)),
         br = Math.min(BARS, Math.floor((now - tS - k * pass) / (4 * bl)) + 1);
       st.textContent =
-        (NT > 1 ? '♪ Take ' + (k + 1) + ' of ' + NT + ' · bar ' : '♪ SING! Bar ') + br + ' of ' + BARS + (NT > 1 ? ' · tap STOP when you have a good one' : '');
+        (NT > 1 ? '♪ Take ' + (k + 1) + ' of ' + NT + ' · bar ' : '♪ SING! Bar ') +
+        br +
+        ' of ' +
+        BARS +
+        (NT > 1 ? ' · tap STOP when you have a good one' : '');
       ball.classList.add('sing');
       if (o.big) o.big.textContent = NT > 1 ? 'TAKE ' + (k + 1) : '♪';
       if (o.duck && hp && !ducked && S.playing) {
@@ -642,7 +647,8 @@ const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'robot2', 'drea
     diva: 'DIVA: your take a fourth up and in tune, but still you. Sing low and relaxed.',
     harmony: 'HARMONY: a second you sings a third above. Long, slow notes sound best.',
     chops: 'CHOPS: your take cut at each syllable and played as a riff. Short words chop best: "hey", "oh", "yeah".',
-    robot2: 'ROBOT: your voice plays the chords like a vocoder. Speak or sing in rhythm; the notes come from the chords.',
+    robot2:
+      'ROBOT: your voice plays the chords like a vocoder. Speak or sing in rhythm; the notes come from the chords.',
     dreamy: 'DREAMY: doubled, swirling and far away. Great for breaks and soft lines.',
     radio2: 'RADIO: an old small speaker with an echo. Good for a short shout or a spoken line.'
   },
@@ -651,7 +657,7 @@ const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'robot2', 'drea
     fix: 'GENTLE: nudges off notes into the key. You still sound human.',
     hard: '',
     auto: 'HARD: snaps every note into the key, the classic robot tune.',
-    hook: "TO HOOK: snaps to the notes the hook plays. Play the groove a bar first so I hear the hook."
+    hook: 'TO HOOK: snaps to the notes the hook plays. Play the groove a bar first so I hear the hook.'
   };
 const VOX_FLAGS = ['echo', 'space', 'dbl', 'phas', 'swell', 'rev', 'stut', 'robot', 'vfilt', 'canon'];
 function voxStyApply(v, k) {
@@ -735,7 +741,10 @@ const VOX_TIPS_PAGES = [
       nothing playing (the idle cost, split into the idle synth engine and the rest). Each render is timed in two parts: main thread (the planner, schedStep, per part in PLAY) and
       audio thread (the rest of the render time). Costs are in ms per second of music: 1000 is a whole core, and the audio thread must stay far
       below that. Every render runs twice (perfRenders); the faster counts, the gap is the wobble. ---------- */
-const PERF_ENGINES = ['RICH', 'LIGHT']; /* v1.427 LIGHTEST is gone (base-mi still uses its switch: the cost of the idle synth engine) */
+const PERF_ENGINES = [
+  'RICH',
+  'LIGHT'
+]; /* v1.427 LIGHTEST is gone (base-mi still uses its switch: the cost of the idle synth engine) */
 const PERF_STALL = 50; /* ms the audio clock may stand still before it counts as a stall */
 const PERF_NAMES = {
   drums: 'drums',
@@ -1089,13 +1098,17 @@ async function perfRender(G, eng, o, bars) {
   ctx = null;
   for (const k in M) delete M[k];
   const R = { len: bars * 16 * sd(), wall: 0, plan: 0, parts: {}, ok: false },
-    sr = eng === 'LIGHT' ? LIGHT_SR : perfRender.sr || 48000, /* v1.802 measure each engine at the rate it really plays at */
+    sr =
+      eng === 'LIGHT'
+        ? LIGHT_SR
+        : perfRender.sr || 48000 /* v1.802 measure each engine at the rate it really plays at */,
     STEP = perfRender.step || 0.5,
     keepStep = window.schedStep,
     keepRnd = Math.random,
     keepPlay = {};
   PERF_OFF = { live: true, noVerb: !!o.noVerb };
-  PERF_LEV = o.lev || null; /* v1.748 the LIGHT lever variants: forwarded into the worklet by miCfg before the engine is built */
+  PERF_LEV =
+    o.lev || null; /* v1.748 the LIGHT lever variants: forwarded into the worklet by miCfg before the engine is built */
   OFFBUSY = true;
   try {
     OFFCTX = new OfflineAudioContext(2, Math.ceil((R.len + 0.3) * sr), sr);
@@ -1322,7 +1335,8 @@ async function perfRun(O) {
   /* v1.470 Wim: half as long (was 4 bars, 6 s steady, 800 ms after every load, 8 s per buffer size) */
   O = { bars: 2, steady: 3000, dwell: 400, live: true, lat: true, latSecs: 4, ...(O || {}) };
   ensureAudio();
-  perfRender.sr = ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate; /* RICH at the phone's own rate; LIGHT always at LIGHT_SR */
+  perfRender.sr =
+    ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate; /* RICH at the phone's own rate; LIGHT always at LIGHT_SR */
   const cur0 = { ...((S.walk && S.walk.cur) || {}) },
     step0 = S.walk && S.walk.step,
     empty = !PL.some(p => cur0[p]),
@@ -1622,7 +1636,7 @@ function mixLabApply() {
   if (!ctx || !M.nyWet) return;
   const o = mixLabGet(),
     off = !!o.off,
-    v = k => (off ? 0 : o[k] ?? MIXLAB.find(x => x[0] === k)[2]),
+    v = k => (off ? 0 : (o[k] ?? MIXLAB.find(x => x[0] === k)[2])),
     t = ctx.currentTime;
   M.nyWet.gain.setTargetAtTime(v('ny'), t, 0.05);
   M.warmWet.gain.setTargetAtTime(v('warm'), t, 0.05);
@@ -1642,7 +1656,10 @@ function mixLabSheet() {
         }
         mixLabApply();
       };
-    b.append(el('h2', '', 'MIX LAB'), el('p', '', 'Move a slider while the groove plays. A/B compares with all four off.'));
+    b.append(
+      el('h2', '', 'MIX LAB'),
+      el('p', '', 'Move a slider while the groove plays. A/B compares with all four off.')
+    );
     MIXLAB.forEach(([k, l, d, mx, f]) => {
       const cur = o[k] ?? d,
         lab = el('p', 'vlab', l + ': ' + f(cur)),
@@ -1967,7 +1984,6 @@ function voxSheet(i, tab) {
       if (v.buf)
         b.append(
           row(
-            btn('★ PLAN', () => voxPlans(i), 'gold'),
             btn('✂ TRIM', () => voxTrimSheet(i)),
             btn('CLEAR', () => {
               if (S.voxManual) S.voxManual[i] = false;
@@ -1979,7 +1995,8 @@ function voxSheet(i, tab) {
               v.name = null;
               refresh();
               voxSheet(i, 'get');
-            })
+            }),
+            btn('★ PLAN', () => voxPlans(i), 'gold')
           )
         );
     } else if (T === 'style') {
@@ -2054,7 +2071,11 @@ function voxSheet(i, tab) {
           el('p', 'vlab', tunable ? 'TUNING' : 'TUNING: already part of this sound'),
           tunable ? row(tg) : el('span'),
           el('p', 'vlab', 'PITCH'),
-          row(btn('−', step(-1)), el('span', 'val', (v.tune > 0 ? '+' : '') + (v.tune || 0) + ' st'), btn('+', step(1))),
+          row(
+            btn('−', step(-1)),
+            el('span', 'val', (v.tune > 0 ? '+' : '') + (v.tune || 0) + ' st'),
+            btn('+', step(1))
+          ),
           el('p', 'vlab', 'TIMING'),
           row(btn('−', nstep(-1)), el('span', 'val', nlab), btn('+', nstep(1))),
           el('p', 'vlab', 'ROOM'),
@@ -2449,43 +2470,38 @@ function songSecs() {
 const HELP = [
   [
     'THE THREE TABS',
-    'Build, song, menu.',
-    'BUILD makes the groove, one part at a time. SONG turns it into a full song. ☰ MENU keeps and shares it: save, your grooves, export, backup, settings.'
+    'Groove, song, menu.',
+    'GROOVE makes the loop, one part at a time. SONG turns it into a full song. ☰ MENU keeps and shares it: save, your grooves, export, backup, settings.'
   ],
   [
     'BUILD YOUR GROOVE',
     'One card per part.',
-    'Sgt. Groove walks you through it: tempo, key, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample, feel and pack. Tap a card to hear it, tap it again to tweak it. NEW CARDS deals fresh ones, SOLO plays one part alone, MINE lets you pick from the library or write your own, NONE leaves a layer out.'
+    'Sgt. Groove walks you through it: style, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample and mix. Tap a card to hear it, tap it again to tweak it. NEW CARDS deals fresh ones, SOLO plays one part alone, MINE lets you pick from the library or write your own, NONE leaves a part out.'
   ],
   [
     'TWEAK A PART',
     'Buttons on top, knobs below.',
-    '↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name on top, the value below, gold means on. ↔ LENGTH makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase. SOUND ▾ picks the instrument. ✏ WRITE changes the notes (🎯 FIT moves clashing ones onto the chords). UNDO takes a step back.'
+    '↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name on top, the value below, gold means on. ↔ LENGTH makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase. SOUND ▾ picks the instrument. MINE › WRITE changes the notes (🎯 FIT moves clashing ones onto the chords). UNDO takes a step back.'
   ],
   [
     'VOCALS',
     'Up to four.',
-    'Tap a pad, then REC: four clicks, then sing 2 bars. 🎙 MIC picks the phone or earbuds mic, 💡 TIPS helps you get a good take. STYLE has 8 sound cards (CLEAN, TUNED, DIVA, HARMONY, CHOPS, ROBOT, DREAMY, RADIO) and FINE TUNE. WHEN decides where it sings in the song.'
+    'Tap SING: a count of four, then sing up to 4 bars and it loops in your groove. FILE uses a vocal you have, DIG finds a free a cappella, WORDS writes a lyric line, VOCAL WIZARD guides you through a few takes. WHEN decides where it sings in the song.'
   ],
   [
     'SAMPLE IT',
     'A loop from a record or your own song.',
-    'DIG A RECORD picks a cut from a crate, the original artist always credited. Or use your own song, a WAV file or a saved loop. The loop can play on top of the band or replace one part.'
-  ],
-  [
-    'PICK A PACK',
-    'How your song moves.',
-    'The last card is the pack: it decides the fills, build-ups, drops, the break and how the sound slowly changes over the song. Your tempo stays yours.'
+    'DIG pulls a random record from the crate and cuts a loop, the original artist always credited. Or use your own song, a file or a saved loop. The loop can play on top of the band or replace one part.'
   ],
   [
     'THE SONG',
     'The tiles are your song.',
-    'The tiles show the song in playing order. Tap one to select it, PLAY plays from there. Below it: which parts play, and MORE for filter, drums, build-ups, endings and repeats. The line on top picks the pack and the length. MIX sets the levels and the sound of the whole track.'
+    'The tiles show the song in playing order. Tap one to select it, PLAY plays from there. Below it: which parts play, and MORE for filter, drums, build-ups, endings and repeats. The line on top picks the pack and the length: the pack decides the fills, build-ups, drops and the break. MIX sets the levels and the sound of the whole track.'
   ],
   [
     'KEEP IT',
     'Save, export, back up.',
-    'SAVE THIS GROOVE keeps everything, its loop and vocals too. MY GROOVES: tap one to hear it, tap again to open it. EXPORT records the whole song or an 8-bar loop as WAV, every part as its own file, plus MIDI. BACKUP makes one zip with everything.'
+    'SAVE keeps everything, its loop and vocals too. MY GROOVES: tap one to hear it, tap again to open it. EXPORT records the whole song or an 8-bar loop as WAV, every part as its own file, plus MIDI. BACKUP makes one zip with everything.'
   ]
 ];
 function helpSheet(i) {
@@ -2521,8 +2537,10 @@ function menuSheet() {
     if (isDev())
       dev.append(
         el('summary', '', 'DEV'),
-        btn('🌙 TODAY', () => todaySheet()), /* every listening test in one queue: the new things left to hear + the rewritten basslines */
-        btn('★ REVIEW', () => reviewSheet()), /* v1.625 review dev only */
+        btn('🌙 TODAY', () =>
+          todaySheet()
+        ) /* every listening test in one queue: the new things left to hear + the rewritten basslines */,
+        btn('★ REVIEW', () => reviewSheet()) /* v1.625 review dev only */,
         btn('MIX LAB', () => mixLabSheet()),
         btn('PERF TEST', () => perfSheet()),
         btn('COMPARE', () => cmpSheet()),
@@ -2678,11 +2696,7 @@ function cmpSheet() {
       ),
       el('p', 'rname', name),
       seg(
-        [
-          [0, 'A · OLD'],
-          [1, 'B · NEW'],
-          ...(cmpP === 'bass' ? [[2, 'C · STRONG']] : [])
-        ],
+        [[0, 'A · OLD'], [1, 'B · NEW'], ...(cmpP === 'bass' ? [[2, 'C · STRONG']] : [])],
         cmpP === 'bass' && bassMode() === 2 ? 2 : on() ? 1 : 0,
         v => {
           cmpSet(cmpP, v);
@@ -2700,12 +2714,7 @@ function cmpSheet() {
             : 'Tap A and B while it plays. Then say which is better.'
       ),
       seg(
-        [
-          ['A', 'A BEST'],
-          ['same', 'SAME'],
-          ['B', 'B BEST'],
-          ...(cmpP === 'bass' ? [['C', 'C BEST']] : [])
-        ],
+        [['A', 'A BEST'], ['same', 'SAME'], ['B', 'B BEST'], ...(cmpP === 'bass' ? [['C', 'C BEST']] : [])],
         R[k],
         v => {
           const R2 = cmpLoad();

@@ -64,7 +64,10 @@ const CH_MOOD = [
 function slotSheet(k, after) {
   ensureAudio();
   sheet(b => {
-    b.append(el('h2', '', 'CHORD ' + (k + 1)), el('p', 'chsub', 'Tap a chord to hear it and put it in slot ' + (k + 1) + '.'));
+    b.append(
+      el('h2', '', 'CHORD ' + (k + 1)),
+      el('p', 'chsub', 'Tap a chord to hear it and put it in slot ' + (k + 1) + '.')
+    );
     const all = [];
     for (const [grp, label] of [
       ['inkey', 'IN KEY'],
@@ -155,49 +158,52 @@ function hookNewNotes() {
   /* v1.319 GRABS YOU EVERY TIME: sixteen takes are written and the catchiest one plays (hookCatch, 22-pattern-libraries.js: repetition,
      a repeated interval figure, the climb-then-fall shape, one leap, medium syncopation) */
   const make = () => {
-  const pat = Array(Lp).fill(null),
-    firstBar = {};
-  /* v1.304 SOUNDING GOOD, NOT RANDOM: notes on the beat (and long notes) are chord notes that move by small steps, with a shape:
+    const pat = Array(Lp).fill(null),
+      firstBar = {};
+    /* v1.304 SOUNDING GOOD, NOT RANDOM: notes on the beat (and long notes) are chord notes that move by small steps, with a shape:
      bars 1 and 3 lean upward, bars 2 and 4 come back down (a question, then an answer); never the same note more than twice in a row;
      a short note between beats is a passing or neighbour note that leads to the next chord note; the first half ends open (3rd or 5th),
      the end comes home (root) */
-  let c = R() < 0.5 ? 2 : 1,
-    same = 0;
-  pos.forEach((i, n) => {
-    const e = old[i],
-      strong = i % 4 === 0 || (e.len || 1) >= 2,
-      bar = Math.floor(i / 16) % 4,
-      inBar = i % 16,
-      lastA = pos.filter(q => q < half).at(-1) === i,
-      lastB = n === pos.length - 1,
-      up = bar % 2 === 0;
-    let note;
-    if (bar === 2 && firstBar[inBar]) note = { ...firstBar[inBar] };
-    else if (lastA) note = { c: (c = c >= 2 ? 2 : 1) };
-    else if (lastB) note = { c: (c = c >= 2 ? 4 : 0) };
-    else if (strong || R() < 0.4) {
-      /* now and then one leap of a chord note or more: the one interval that makes it stand out */
-      let step = R() < 0.75 ? 1 : R() < 0.75 ? 2 : 3;
-      if (R() < (up ? 0.3 : 0.7)) step = -step;
-      if (!same && R() < 0.15) step = 0;
-      if (c + step < 0 || c + step > 4) step = -step;
-      same = step ? 0 : same + 1;
-      c += step;
-      note = { c };
-    } else {
-      /* between beats: step toward where the line is heading */
-      note = { c, sd: up ? (R() < 0.75 ? 1 : -1) : R() < 0.75 ? -1 : 1 };
-    }
-    if (bar === 0) firstBar[inBar] = note;
-    pat[i] = { ...note, len: e.len || 1, acc: e.acc };
-  });
-  return pat;
+    let c = R() < 0.5 ? 2 : 1,
+      same = 0;
+    pos.forEach((i, n) => {
+      const e = old[i],
+        strong = i % 4 === 0 || (e.len || 1) >= 2,
+        bar = Math.floor(i / 16) % 4,
+        inBar = i % 16,
+        lastA = pos.filter(q => q < half).at(-1) === i,
+        lastB = n === pos.length - 1,
+        up = bar % 2 === 0;
+      let note;
+      if (bar === 2 && firstBar[inBar]) note = { ...firstBar[inBar] };
+      else if (lastA) note = { c: (c = c >= 2 ? 2 : 1) };
+      else if (lastB) note = { c: (c = c >= 2 ? 4 : 0) };
+      else if (strong || R() < 0.4) {
+        /* now and then one leap of a chord note or more: the one interval that makes it stand out */
+        let step = R() < 0.75 ? 1 : R() < 0.75 ? 2 : 3;
+        if (R() < (up ? 0.3 : 0.7)) step = -step;
+        if (!same && R() < 0.15) step = 0;
+        if (c + step < 0 || c + step > 4) step = -step;
+        same = step ? 0 : same + 1;
+        c += step;
+        note = { c };
+      } else {
+        /* between beats: step toward where the line is heading */
+        note = { c, sd: up ? (R() < 0.75 ? 1 : -1) : R() < 0.75 ? -1 : 1 };
+      }
+      if (bar === 0) firstBar[inBar] = note;
+      pat[i] = { ...note, len: e.len || 1, acc: e.acc };
+    });
+    return pat;
   };
   let pat = null,
     best = -1;
   for (let t = 0; t < 16; t++) {
     const q = make(),
-      sc = hookCatch({ r: 'RIFF', ev: q.map((e, i) => e && [i, (e.c || 0) * 2 + (e.sd || 0), e.len || 1]).filter(Boolean) });
+      sc = hookCatch({
+        r: 'RIFF',
+        ev: q.map((e, i) => e && [i, (e.c || 0) * 2 + (e.sd || 0), e.len || 1]).filter(Boolean)
+      });
     if (sc > best) {
       best = sc;
       pat = q;
@@ -313,7 +319,13 @@ function humNotes(buf, steps) {
     const q = out[i],
       pv = out[i - 1],
       nx = out[i + 1];
-    if (q[2] === 1 && Math.abs(pv[1] - nx[1]) <= 1 && Math.abs(q[1] - pv[1]) > 2.5 && q[0] === pv[0] + pv[2] && nx[0] <= q[0] + 2) {
+    if (
+      q[2] === 1 &&
+      Math.abs(pv[1] - nx[1]) <= 1 &&
+      Math.abs(q[1] - pv[1]) > 2.5 &&
+      q[0] === pv[0] + pv[2] &&
+      nx[0] <= q[0] + 2
+    ) {
       pv[2] += q[2];
       out.splice(i, 1);
     }
@@ -349,7 +361,7 @@ function humApply(p, notes, bars) {
     notes.forEach(([s, m, len]) => {
       const ci = slotAt(Math.floor(s / 16)),
         rp = (((S.key + CH[ci].off) % 12) + 12) % 12,
-        iv = ((Math.round(m) - rp) % 12 + 12) % 12,
+        iv = (((Math.round(m) - rp) % 12) + 12) % 12,
         hi = m > med + 5;
       let tone = HUM_BASS[iv];
       if (hi && tone === '0') tone = 'o';
@@ -544,7 +556,13 @@ function humSheet(part, o) {
     } else humPut(p, humBlend(t.pat, t.cd.pv));
   };
   sheet(b => {
-    const st = el('p', '', 'Tap HUM. Four clicks and your starting note, then hum your ' + word + ' (4 bars). Keep going for up to 3 takes; STOP when you have a good one.'),
+    const st = el(
+        'p',
+        '',
+        'Tap HUM. Four clicks and your starting note, then hum your ' +
+          word +
+          ' (4 bars). Keep going for up to 3 takes; STOP when you have a good one.'
+      ),
       ball = el('div', 'vball'),
       tk = el('div', 'frow humtakes'),
       tools = el('div', 'frow humtools');
@@ -555,7 +573,15 @@ function humSheet(part, o) {
     const showTakes = () => {
       tk.innerHTML = '';
       tk.hidden = takes.length < 2;
-      const best = takes.reduce((a, t, i) => (t.score > takes[a].score + 0.05 || (Math.abs(t.score - takes[a].score) <= 0.05 && t.pat.filter(Boolean).length > takes[a].pat.filter(Boolean).length) ? i : a), 0);
+      const best = takes.reduce(
+        (a, t, i) =>
+          t.score > takes[a].score + 0.05 ||
+          (Math.abs(t.score - takes[a].score) <= 0.05 &&
+            t.pat.filter(Boolean).length > takes[a].pat.filter(Boolean).length)
+            ? i
+            : a,
+        0
+      );
       takes.forEach((t, i) => {
         const x = btn('TAKE ' + (i + 1) + (i === best ? ' ★' : ''), () => {
           pick = i;
@@ -626,13 +652,26 @@ function humSheet(part, o) {
                 st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
                 return;
               }
-              pick = takes.reduce((a, t, i) => (t.score > takes[a].score + 0.05 || (Math.abs(t.score - takes[a].score) <= 0.05 && t.pat.filter(Boolean).length > takes[a].pat.filter(Boolean).length) ? i : a), 0);
+              pick = takes.reduce(
+                (a, t, i) =>
+                  t.score > takes[a].score + 0.05 ||
+                  (Math.abs(t.score - takes[a].score) <= 0.05 &&
+                    t.pat.filter(Boolean).length > takes[a].pat.filter(Boolean).length)
+                    ? i
+                    : a,
+                0
+              );
               put(takes[pick]);
               showTakes();
               tools.hidden = false;
               mixRow.hidden = p !== 'bass';
               st.textContent =
-                (takes.length > 1 ? takes.length + ' takes. Take ' + (pick + 1) + ' fits best (★), it is playing; tap a take to hear it. ' : 'That is your ' + word + ' now. ') +
+                (takes.length > 1
+                  ? takes.length +
+                    ' takes. Take ' +
+                    (pick + 1) +
+                    ' fits best (★), it is playing; tap a take to hear it. '
+                  : 'That is your ' + word + ' now. ') +
                 (p === 'bass' ? humKeyMsg + 'MIX: your notes, the groove of the closest bass card. ' : '') +
                 'Late or early? ◂ ▸. Too high or low? ▲ ▼. Or AGAIN for another take.';
               /* v1.454 HUM IT from the start screen: the band walks in around your bassline */
@@ -671,7 +710,9 @@ function humSheet(part, o) {
     /* v1.196 FIT: the hook notes that rub against the chords move to the nearest chord note */
     const fb = btn('🎯 FIT', () => {
       const n = fitHookPat();
-      st.textContent = n ? n + (n === 1 ? ' note moved' : ' notes moved') + ' onto the chords.' : 'Every note already fits the chords.';
+      st.textContent = n
+        ? n + (n === 1 ? ' note moved' : ' notes moved') + ' onto the chords.'
+        : 'Every note already fits the chords.';
     });
     /* v1.453 back to the key the band had before your hum (your bassline keeps its shape) */
     const kb = btn('↶ OLD KEY', () => {
@@ -738,7 +779,25 @@ function humSheet(part, o) {
       tk,
       mixRow,
       tools,
-      row(btn('▶ PLAY LOOP', () => { ensureAudio(); if (!S.playing) start(); }, 'gold'), rb, ...(p === 'lead' ? [fb] : []), ...(p === 'bass' ? [kb] : []), ed, btn('DONE', () => { closeSheet(); if (typeof mineSheet === 'function') mineSheet(p, 'write'); if (!S.playing) start(); }))
+      row(
+        rb,
+        ...(p === 'lead' ? [fb] : []),
+        ...(p === 'bass' ? [kb] : []),
+        ed,
+        btn('DONE', () => {
+          closeSheet();
+          if (typeof mineSheet === 'function') mineSheet(p, 'write');
+          if (!S.playing) start();
+        }),
+        btn(
+          '▶ PLAY LOOP',
+          () => {
+            ensureAudio();
+            if (!S.playing) start();
+          },
+          'gold'
+        )
+      )
     );
     /* v1.454 from the start screen: straight in, no extra tap */
     if (o.fresh) {

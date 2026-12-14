@@ -7043,9 +7043,22 @@ input[type='range'] {
 #songView.ssv .sscard .wprev svg {
   max-height: none;
 }
-#blkPanel .laddersay { margin: 0 0 6px; font-size: var(--t-s); color: var(--dim); letter-spacing: .04em; }
-#blkPanel .browlab { margin: 8px 0 3px; font-size: var(--t-xs); font-weight: 700; letter-spacing: .12em; color: var(--dim); }
-#blkPanel .songshape { cursor: pointer; }
+#blkPanel .laddersay {
+  margin: 0 0 6px;
+  font-size: var(--t-s);
+  color: var(--dim);
+  letter-spacing: 0.04em;
+}
+#blkPanel .browlab {
+  margin: 8px 0 3px;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+#blkPanel .songshape {
+  cursor: pointer;
+}
 
 /* ===== v1.724 whole-app coherence: one selected state, one primary, cards show their thing ===== */
 /* selected = gold outline on panel (like pack/length cards); red is only danger/record.
@@ -7101,11 +7114,22 @@ button.on {
   font-size: 24px;
   letter-spacing: 0.08em;
 }
-#sheet .box.menubox { display: flex !important; height: 100dvh; }
-#wknobs .digrow .kdig { min-height: 170px; }
-#wknobs .digrow .kdig b { font-size: 26px; }
-#sheet .box.menubox .frow { align-items: stretch; }
-#sheet .box.menubox .frow button { height: auto; }
+#sheet .box.menubox {
+  display: flex !important;
+  height: 100dvh;
+}
+#wknobs .digrow .kdig {
+  min-height: 170px;
+}
+#wknobs .digrow .kdig b {
+  font-size: 26px;
+}
+#sheet .box.menubox .frow {
+  align-items: stretch;
+}
+#sheet .box.menubox .frow button {
+  height: auto;
+}
 
 /* ===== v1.726 song mode refinement: one visual language for the whole song journey =====
    Rules, everywhere in song mode (pack, length, arrange, edit tile, mix, pack sheet):
@@ -9136,7 +9160,9 @@ header #modes button.on {
 body.banddoze #wfacebox {
   transform: rotate(6deg);
   filter: brightness(0.7);
-  transition: transform 0.8s ease, filter 0.8s ease;
+  transition:
+    transform 0.8s ease,
+    filter 0.8s ease;
 }
 body.banddoze #wfacebox img {
   animation: none;
@@ -9822,7 +9848,13 @@ header #bMenu {
   display: none;
 }
 .mstcell.centre input[type='range'] {
-  background: linear-gradient(90deg, transparent calc(50% - 1px), rgba(243, 230, 208, 0.5) calc(50% - 1px), rgba(243, 230, 208, 0.5) calc(50% + 1px), transparent calc(50% + 1px))
+  background: linear-gradient(
+      90deg,
+      transparent calc(50% - 1px),
+      rgba(243, 230, 208, 0.5) calc(50% - 1px),
+      rgba(243, 230, 208, 0.5) calc(50% + 1px),
+      transparent calc(50% + 1px)
+    )
     center / 2px 16px no-repeat;
 }
 .mstgh {
@@ -9845,4 +9877,35 @@ header #bMenu {
   .mstsay {
     display: none;
   }
+}
+/* v1.815 the picked card's EDIT bar no longer covers its pattern: the picture ends above the bar */
+.wcard:has(> .wtapbig) {
+  padding-bottom: 44px;
+}
+/* v1.815 groove mixer ON/OFF: gold outline when the part plays, dim when it is off (like the song mixer) */
+.mxrow button.mxmute {
+  font-size: var(--t-xs);
+  letter-spacing: 0.02em;
+}
+.mxrow button.mxmute.mxon {
+  background: rgba(233, 185, 73, 0.12);
+  border: 2px solid rgba(233, 185, 73, 0.75);
+  color: var(--gold);
+}
+.mxrow button.mxmute.mxm {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--dim);
+}
+/* v1.815 the name box in a sheet keeps its own height (the text above it no longer slides under it) */
+#box > input.sname {
+  flex: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+.minefoot.minedone {
+  justify-content: flex-end;
+}
+#box .minefoot.minedone button.gold {
+  flex: 0 0 25%;
 }

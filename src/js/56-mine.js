@@ -308,13 +308,7 @@ function mineLib(b, p) {
     list.append(it);
   });
   b.append(list);
-  b.append(
-    el(
-      'p',
-      'minehint',
-      'Tap one: it plays and it is yours. ↩ UNDO: back to what you had.'
-    )
-  );
+  b.append(el('p', 'minehint', 'Tap one: it plays and it is yours. ↩ UNDO: back to what you had.'));
   const r = row(
     btn('◀', () => {
       S.minePg = Math.max(0, pg - 1);
@@ -722,7 +716,14 @@ const MINE_W = {
     },
     play: (e, ci) => {
       try {
-        const v = kn('keys', 'voice', 0.15), base = v < 0.2 ? 55 : v < 0.45 ? 57 : v < 0.7 ? 60 : 64; keysNote(ctx.currentTime + 0.01, voiceNotes(chordNotes(ci, base), v < 0.45 ? 0 : 1, v >= 0.7), Math.max(0.25, (e[2] || 1) * 0.12), {});
+        const v = kn('keys', 'voice', 0.15),
+          base = v < 0.2 ? 55 : v < 0.45 ? 57 : v < 0.7 ? 60 : 64;
+        keysNote(
+          ctx.currentTime + 0.01,
+          voiceNotes(chordNotes(ci, base), v < 0.45 ? 0 : 1, v >= 0.7),
+          Math.max(0.25, (e[2] || 1) * 0.12),
+          {}
+        );
       } catch (x) {
         quiet(x);
       }
@@ -1084,7 +1085,15 @@ function mineUse(H) {
 const mineCi = (p, bar) => (p === 'bass' ? bassCi(bar) : slotAt(bar));
 /* with 2 bars per chord a 4-bar line plays twice per progression: the bar label shows both chords */
 const mineChordLab = (p, bar) =>
-  chordName(mineCi(p, bar)) + (p === 'keys' ? ' · ' + (sndId('keys') || '') + ' · ' + chordNotes(mineCi(p, bar), 60).map(m => ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'][m % 12]).join(' ') : '') +
+  chordName(mineCi(p, bar)) +
+  (p === 'keys'
+    ? ' · ' +
+      (sndId('keys') || '') +
+      ' · ' +
+      chordNotes(mineCi(p, bar), 60)
+        .map(m => ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'][m % 12])
+        .join(' ')
+    : '') +
   (S.chordRate === 2 && (p !== 'bass' || bassFollows()) ? ' / ' + chShort(mineCi(p, bar + 4)) : '');
 function mineBassPc(k, ci) {
   const t = BLAD[k];
@@ -1165,7 +1174,28 @@ const MFIG = (() => {
       ],
       OFFBEAT: off.map(s => [s, 1, 1])
     },
-    keys: { FUNKY: [[0,2,1],[3,1,1],[6,2,1],[10,1,1],[14,2,1]], GOSPEL: [[0,2,3],[6,1,2],[8,2,3],[14,1,2]], HOUSE: off.map(s=>[s,2,1]), 'CALL AND REST': [[0,2,2],[8,1,1],[14,2,1]], 'LONG PAD': [[0,1,16]] },
+    keys: {
+      FUNKY: [
+        [0, 2, 1],
+        [3, 1, 1],
+        [6, 2, 1],
+        [10, 1, 1],
+        [14, 2, 1]
+      ],
+      GOSPEL: [
+        [0, 2, 3],
+        [6, 1, 2],
+        [8, 2, 3],
+        [14, 1, 2]
+      ],
+      HOUSE: off.map(s => [s, 2, 1]),
+      'CALL AND REST': [
+        [0, 2, 2],
+        [8, 1, 1],
+        [14, 2, 1]
+      ],
+      'LONG PAD': [[0, 1, 16]]
+    },
     chank: {
       CHIC: a16.map(s => [s, s === 4 || s === 12 ? 4 : s === 10 ? 2 : 0, 1]),
       'FULL SCRATCH': a16.map(s => (s === 4 || s === 12 ? [s, 1, 1, , , 3] : [s, 1, 1])),
@@ -1372,13 +1402,16 @@ function mineWrite(b, p) {
     b.append(
       el('p', '', 'Write your own ' + W.word.toLowerCase() + '. Start from the one you hear now, or from nothing.'),
       row(
-        btn('START FROM WHAT I HAVE', () => go(true), 'gold'),
-        btn('START EMPTY', () => go(false)),
-        btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead'))
+        btn('START EMPTY', () =>
+          go(false)
+        ) /* v1.815 humming is for one line of notes: only the bass and the hook writer offer it */,
+        ...(p === 'bass' || p === 'lead' ? [btn('🎤 HUM IT', () => humSheet(p))] : []),
+        btn('START FROM WHAT I HAVE', () => go(true), 'gold')
       )
     );
     if (p === 'lead') {
-      S.mineHookMode = S.mineHookMode || 'chord'; const sc = S.mineHookMode === 'scale',
+      S.mineHookMode = S.mineHookMode || 'chord';
+      const sc = S.mineHookMode === 'scale',
         sg = el('div', 'seg minetabs');
       [
         ['chord', 'CHORD NOTES'],
@@ -1415,7 +1448,10 @@ function mineWrite(b, p) {
         )
       );
     }
-    b.append(row(btn('CLOSE', closeSheet)));
+    /* v1.815 the write tab closes like the library tabs: the same gold DONE, bottom right */
+    const df = row(btn('DONE', closeSheet, 'gold'));
+    df.classList.add('minefoot', 'minedone');
+    b.append(df);
     return;
   }
   const rows = W.rows,
@@ -1527,7 +1563,25 @@ function mineWrite(b, p) {
           },
           lp ? 'on' : ''
         ),
-        ...(p === 'keys' ? [btn('🎹 VOICING', () => { const SH=['VOICED','PARALLEL','TOP: ARCH','TOP: RISE','TOP: FALL','TOP: WAVE'], TK=[null,null,'arch','rise','fall','wave'], cur=S.parallel?1:S.keysTop?Math.max(2,TK.indexOf(S.keysTop)):0, n=(cur+1)%SH.length; S.parallel=n===1; S.keysTop=TK[n]; saveSoon(); regen('keys'); toast('Voicing: '+SH[n]); redraw(); })] : []), btn('🔊 SOUND', () => sndSheet(p, false, () => mineSheet(p, 'write'))), btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead')), btn('✨ MAGIC', () => {
+        ...(p === 'keys'
+          ? [
+              btn('🎹 VOICING', () => {
+                const SH = ['VOICED', 'PARALLEL', 'TOP: ARCH', 'TOP: RISE', 'TOP: FALL', 'TOP: WAVE'],
+                  TK = [null, null, 'arch', 'rise', 'fall', 'wave'],
+                  cur = S.parallel ? 1 : S.keysTop ? Math.max(2, TK.indexOf(S.keysTop)) : 0,
+                  n = (cur + 1) % SH.length;
+                S.parallel = n === 1;
+                S.keysTop = TK[n];
+                saveSoon();
+                regen('keys');
+                toast('Voicing: ' + SH[n]);
+                redraw();
+              })
+            ]
+          : []),
+        btn('🔊 SOUND', () => sndSheet(p, false, () => mineSheet(p, 'write'))),
+        btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead')),
+        btn('✨ MAGIC', () => {
           if (!O.ev || !O.ev.length) return toast('Write a few notes first.');
           snap();
           /* about one note in five moves a step (on drums: gets louder or softer), inside this writer's own range; the rest of the note stays */
@@ -1724,7 +1778,7 @@ function mineWrite(b, p) {
     });
     b.append(rr);
   } else {
-  /* NOTE BAR: every note of the part in a row (two rows when there are more than 11, the high ones on top), named for this bar's chord */
+    /* NOTE BAR: every note of the part in a row (two rows when there are more than 11, the high ones on top), named for this bar's chord */
     b.classList.add('ladmode');
     /* v1.301 one row, like the bass: a part with more than 11 notes shows its low or high half, with a ↑/↓ button at the end to flip
        (it follows the selected note) */
@@ -1793,7 +1847,7 @@ function mineWrite(b, p) {
     });
     b.append(L);
   } else if (!E && !barEmpty(bar) && W.ans) {
-  /* helpers for a bar that has notes (hooks): ANSWER writes the next bar as a reply (same rhythm, ending on the home note), PASSING fills the jumps with the notes in between */
+    /* helpers for a bar that has notes (hooks): ANSWER writes the next bar as a reply (same rhythm, ending on the home note), PASSING fills the jumps with the notes in between */
     const A = [
       [
         '✨ ANSWER IN BAR ' + (((bar + 1) % NB) + 1),
@@ -1979,7 +2033,7 @@ function mineWrite(b, p) {
       );
     r.classList.add('mtools');
     if (!E) r.classList.add('nosel');
-    b.append(el('p','bslab','EDIT NOTE'), r);
+    b.append(el('p', 'bslab', 'EDIT NOTE'), r);
   }
   /* the bar: UNDO, CLEAR, COPY, PASTE, TO ALL, and the length of the line (4, 2 or 1 bar; a shorter line repeats, later bars are kept but not played) */
   {
@@ -2060,7 +2114,7 @@ function mineWrite(b, p) {
       );
     r.classList.add('mtools6');
     r.classList.add('mtools');
-    b.append(el('p','bslab','BAR'), r);
+    b.append(el('p', 'bslab', 'BAR'), r);
   }
   bottom();
 }
@@ -2144,11 +2198,8 @@ function mineArp(b) {
   segRow('RHYTHM', ['8THS', '16THS', 'TRIP', 'DOT', 'OFF', 'BROKE', 'ROLL'], ARP_RHY.indexOf(rate), i =>
     set('arpRhy', i, 7)
   );
-  segRow(
-    'ORDER',
-    ['UP', 'DN', 'U/D', 'EDGE', 'DICE', 'PED', 'OCT', 'CELL', 'FALL'],
-    ARP_ORD.indexOf(arpOrd()),
-    i => set('arpOrd', i, 9)
+  segRow('ORDER', ['UP', 'DN', 'U/D', 'EDGE', 'DICE', 'PED', 'OCT', 'CELL', 'FALL'], ARP_ORD.indexOf(arpOrd()), i =>
+    set('arpOrd', i, 9)
   );
   segRow('RANGE', ['1 OCT', '2 OCT', '3 OCT', '1 HIGH', '2 HIGH'], arpRngI(), i => set('arpRng', i, 5));
   /* which steps play: tap a square to rest it. With 8ths only every other square counts */
@@ -2360,7 +2411,12 @@ function mineLive(b, p, W, O, rw, snap) {
     commit();
     toast('Last pass undone');
   });
-  const r = row(rec, er, un, btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead'))); /* v1.648 hum in editor */
+  const r = row(
+    rec,
+    er,
+    un,
+    btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead'))
+  ); /* v1.648 hum in editor */
   r.classList.add('mlivectl');
   b.append(r);
   const hint = el(
@@ -2416,6 +2472,7 @@ function mineNameSheet(p, O, back) {
       inp,
       ask,
       row(
+        btn('BACK', () => mineSheet(p, back || 'write')),
         btn(
           'SAVE',
           () => {
@@ -2440,8 +2497,7 @@ function mineNameSheet(p, O, back) {
             sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
           },
           'gold'
-        ),
-        btn('BACK', () => mineSheet(p, back || 'write'))
+        )
       )
     );
     setTimeout(() => {
