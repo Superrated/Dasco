@@ -482,7 +482,7 @@ function barStart(t, x) {
   if (PK) {
     if (b.revIn) revSnare(t + 16 * x.d, 0.9);
     if (b.revCrash) revCrash(t + 16 * x.d, 0.9);
-    if (b.strRun) strRun(t, x.d, x);
+    if (b.strRun && !(b.artic && !ARTIC_OLD)) strRun(t, x.d, x); /* ARRANGER #2: no string run across a marked bar */
     if (b.wash) washBuild(t, b.wash * 16 * x.d);
     if (b.boom) subBoom(t);
     /* v1.211 the packs' own landings */
@@ -490,8 +490,9 @@ function barStart(t, x) {
       tomHit(t - 0.018, 'tomH', 0.8);
       tomHit(t, 'tomL', 1);
     }
-    /* v1.433 a landing chord held for the bar follows a chord change inside the bar (it rang on over the new chord) */
-    if (b.chordHit)
+    /* v1.433 a landing chord held for the bar follows a chord change inside the bar (it rang on over the new chord).
+       ARRANGER #2: on a HIT or CUT bar the held landing chord stands down — the mark owns the bar */
+    if (b.chordHit && !((b.artic === 'hit' || b.artic === 'cut') && !ARTIC_OLD))
       try {
         ciSegs(x, 16).forEach(([o, n, ci], j) =>
           keysNote(t + o * x.d, chordNotes(ci, 55), n * x.d, { vel: j ? 0.08 : 0.11, ci })
@@ -544,7 +545,8 @@ function barStart(t, x) {
     quiet(e);
   }
   /* v1.1 the epic build's string swell: played here, so it is heard even when no strings part was picked */
-  if (b.eswell)
+  if (b.eswell && !(b.artic && !ARTIC_OLD))
+    /* ARRANGER #2: no swell under a marked bar (the CUT's air, the HIT's stabs) */
     try {
       /* v1.433 one swell per chord in the bar (a swell over a split bar or a turnaround held the old chord over the new one) */
       ciSegs(x, 16).forEach(([o, n, ci]) => playStr({ t: 'swell', len: Math.max(1, n - 1) }, t + o * x.d, x.d, ci));
@@ -715,6 +717,175 @@ function oneNoteSweep(x) {
   f.exponentialRampToValueAtTime(at((q + 1) / 4), x.t + 16 * x.d);
   handOn.lead = 1;
 }
+/* ---------- ARRANGER BATCH (JJazzLab / Band-in-a-Box deep dive) ----------
+   Playback-time transforms on the sequencer path: what x.pat returns here is what
+   PLAY actually sounds (rollNotes has its own copy for display and is untouched).
+   All three sit behind TODAY old-path flags (47-groove.js): SIB_OLD, ARTIC_OLD,
+   SUBCH_OLD. Walk mode never reaches them (track only, stamped plan bars). */
+/* #1 SIBLING PHRASES: on a block's 2nd and later visits (plan bar .visit >= 1) a
+   bounded share of the non-anchor pitched notes move one neighbouring degree.
+   Onsets, density, lengths and anchored notes never move; drums/perc are exempt
+   (their repetition is identity). Deterministic: the draw is seeded by part +
+   card identity + visit, so a song re-renders identically. Parts whose events
+   carry no safe degree field are skipped per event, never faked. */
+const SIB_PARTS = ['bass', 'lead', 'keys', 'chank', 'hstr'];
+const SIB_CACHE = new WeakMap();
+function sibSeed(p, visit) {
+  const P = S.players[p],
+    sp = (P && P.spec) || {};
+  let h = 2166136261;
+  const str = p + '|' + (sp.title || sp.name || sp.style || '') + '|' + ((P && P.rs) || 0) + '|' + visit;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function sibEvent(p, e, s, r) {
+  if (!e || typeof e !== 'object' || Array.isArray(e)) return null;
+  if (e.anch || e.ap != null || e.ghost) return null; /* anchored and approach notes are the card's identity */
+  if (s % 16 === 0) return null; /* a bar's first note never moves */
+  if (r() >= 0.38) return null;
+  const d = r() < 0.5 ? -1 : 1;
+  if (p === 'bass') {
+    /* the movable ladder: scale degrees above the root (root tokens 0/o/l, the
+       high root h and the mute x are not in it and never move) */
+    const LAD = ['2', '3', '4', '5', '6', 'b'];
+    const i = LAD.indexOf(e.tone);
+    if (i < 0) return null;
+    const j = i + d;
+    if (j < 0 || j >= LAD.length) return null;
+    return { ...e, tone: LAD[j] };
+  }
+  if (p === 'lead') {
+    if (e.c != null) return { ...e, c: e.c + d }; /* chord-degree index: chordTone wraps it safely */
+    if (e.i != null && e.m == null && e.mo == null && e.ac == null && e.arp == null) {
+      const ni = e.i + d;
+      if (ni < 0 || ni > 20) return null;
+      return { ...e, i: ni };
+    }
+    return null; /* motive / arp / accent-marked events are not degree-safe */
+  }
+  if (p === 'hstr') {
+    if (e.t !== 'line' || e.i == null || e.ped) return null; /* pads and hits carry no line degree */
+    const ni = e.i + d;
+    if (ni < 0 || ni > 17) return null;
+    return { ...e, i: ni };
+  }
+  if (p === 'chank') {
+    if (e.ln == null) return null; /* plain strokes have no pitch field to move */
+    return { ...e, ln: e.ln + d };
+  }
+  if (p === 'keys') {
+    if (e.inv == null) return null;
+    const ni = e.inv + d;
+    if (ni < 0 || ni > 3) return null;
+    return { ...e, inv: ni };
+  }
+  return null;
+}
+function sibPat(p, pat, visit) {
+  const c = SIB_CACHE.get(pat);
+  if (c && c.p === p && c.v === visit && c.old === SIB_OLD) return c.out;
+  const r = rng(sibSeed(p, visit));
+  const out = pat.map((e, s) => sibEvent(p, e, s, r) || e);
+  SIB_CACHE.set(pat, { p, v: visit, old: SIB_OLD, out });
+  return out;
+}
+/* #2 ARTICULATION MARKS: plan-stamped bars (30-blocks.js: PEAK 4/8 = hit, BREAK 1
+   = cut, OUTRO 1 = hold) reshape the bar's own slice of the pattern. HIT: every
+   pitched note becomes a short accented stab. CUT: pitched layers except the
+   bass fall silent after a beat-1 stab. HOLD: the first pitched note of the bar
+   sustains it, later pitched onsets are removed. PUSH (anticipation across the
+   barline) is deliberately NOT here: patterns are sliced per loop bar, so moving
+   an onset across the seam would double it at one barline and drop it at the
+   next — unsafe in this representation. */
+function articPat(p, pat, b, bar) {
+  const kind = b.artic,
+    L = pat.length;
+  if (!kind || !L) return pat;
+  const lb = ((bar % 4) + 4) % 4,
+    s0 = lb * 16,
+    s1 = Math.min(s0 + 16, L);
+  let out = null;
+  const cp = () => (out = out || pat.slice());
+  if (kind === 'hit') {
+    /* the strings hold 1.7x longer in the HOOK and PEAK by design (strSec), so
+       their written stab is one step shorter and still lands as a stab */
+    const cap = p === 'hstr' && (b.blk === 4 || b.blk === 6) ? 1 : 2;
+    for (let s = s0; s < s1; s++) {
+      const e = pat[s];
+      if (!e || typeof e !== 'object') continue;
+      cp();
+      const n = { ...e, len: Math.min(e.len || 1, cap) };
+      if (e.ring != null) n.ring = Math.min(e.ring, cap); /* a RING stroke's sustain is its ring field, not len */
+      if (typeof e.v === 'number') n.v = Math.min(1.25, e.v * 1.3);
+      else if (p === 'lead' || p === 'bass') n.acc = 1;
+      out[s] = n;
+    }
+  } else if (kind === 'cut') {
+    if (p === 'bass') return pat; /* the bass holds the floor through the cut */
+    for (let s = s0; s < s1; s++) {
+      const e = pat[s];
+      if (!e || typeof e !== 'object') continue;
+      const sb = s - s0;
+      if (sb >= 4) {
+        cp();
+        out[s] = null;
+      } else if ((e.len || 1) > 4 - sb) {
+        cp();
+        out[s] = { ...e, len: 4 - sb };
+      }
+    }
+  } else if (kind === 'hold') {
+    let first = -1;
+    for (let s = s0; s < s1; s++)
+      if (pat[s]) {
+        first = s;
+        break;
+      }
+    if (first < 0) return pat;
+    for (let s = s0; s < s1; s++) {
+      const e = pat[s];
+      if (!e || typeof e !== 'object') continue;
+      cp();
+      out[s] = s === first ? { ...e, len: Math.max(e.len || 1, 16 - (s - s0)) } : null;
+    }
+  }
+  return out || pat;
+}
+/* one entry for both transforms, called by x.pat on the track path only */
+function arrPat(p, pat, x) {
+  if (!x.track || !x.b || !SIB_PARTS.includes(p)) return pat;
+  let out = pat;
+  if (!SIB_OLD && (x.b.visit || 0) >= 1) out = sibPat(p, out, x.b.visit);
+  if (!ARTIC_OLD && x.b.artic) out = articPat(p, out, x.b, x.bar);
+  return out;
+}
+/* #3 SUBSTITUTE CHORD: only in the FINAL hook block of a song with 2+ hooks, in
+   its last progression cycle, the cycle's 4th chord is swapped for a chord that
+   is already in the song's progression (the home chord, or the 2nd slot when
+   the 4th already is home) — every voicing, anchor and STAY/FOLLOW rule then
+   resolves it with the existing machinery. */
+let _subChKey = null,
+  _subChVal = false;
+function subChordActive(x) {
+  if (SUBCH_OLD || !x.track || !S.auto) return false;
+  /* setCi runs per step; the answer only changes per bar, so it is memoised */
+  const key = x.bar + '|' + S.blk + '|' + (S.songPos || 0) + '|' + S.pbar;
+  if (key === _subChKey) return _subChVal;
+  _subChKey = key;
+  _subChVal = false;
+  const hk = BLOCKS.findIndex(q => q.id === 'hook');
+  if (hk < 0 || S.blk !== hk || S.slots[3] == null) return false;
+  const F = songOrder();
+  if (F.filter(q => q === hk).length < 2) return false;
+  if (F.slice((S.songPos || 0) + 1).includes(hk)) return false;
+  const b = S.plan && S.plan[S.pbar];
+  if (!b || (b.i != null ? b.i : S.pbar) < 4) return false;
+  _subChVal = slotIx(x.bar, 0) === 3;
+  return _subChVal;
+}
 function setCi(x) {
   if (VB && (S.mode !== 'track' || !S.plan || !S.playing)) VB = null;
   x.ci = slotAt(x.bar);
@@ -730,17 +901,23 @@ function setCi(x) {
   } catch (e) {
     quiet(e);
   }
+  /* ARRANGER #3: the substitute chord replaces this bar's slot outright; the split,
+     turnaround and band-turnaround overrides below all stand down for it */
+  if (subChordActive(x)) {
+    x.ci = S.slots[3] !== S.slots[0] ? S.slots[0] : S.slots[1] != null ? S.slots[1] : S.slots[0];
+    x.subCh = true;
+  }
   /* SPLIT: the second half of a bar already plays the next chord (two chords in one bar) */
-  if (!VB && S.chordRate !== 2 && splitBar(x.bar % 4) && x.bs >= 8) {
+  if (!x.subCh && !VB && S.chordRate !== 2 && splitBar(x.bar % 4) && x.bs >= 8) {
     x.ci = x.nci;
     x.nci = S.slots[(x.bar + 2) % 4];
   } /* v1.1 A6 TURNAROUND: every 8th bar plays the V chord, back into bar 1. PASSING CHORD: the last beat before a change slides in from a half step below */
   /* v1.465 the band turnaround's chord (flBar): the second half of the 8th bar turns to the V, bass and chords together */
-  if (S.flTurn === x.bar && x.bs >= 8 && !S.turnaround) {
+  if (!x.subCh && S.flTurn === x.bar && x.bs >= 8 && !S.turnaround) {
     x.ci = 10;
     x.nci = slotAt(x.bar + 1);
   }
-  if (S.turnaround && x.bar % 8 === 7) {
+  if (!x.subCh && S.turnaround && x.bar % 8 === 7) {
     if (x.bs < 12 || !S.passing) x.ci = 10;
     x.nci = slotAt(x.bar + 1);
   }
@@ -926,16 +1103,18 @@ function schedStep(t) {
     return b.parts.includes(p);
   };
   x.pat = p => {
-    const L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
+    let L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
     if (track && b && b.halfShift === p) {
       const H = halfShifted(L);
       /* v1.757 CONFLICTS 16: the shift used to be applied AFTER patFor, so the drum-fit
          velocities (fitPass's fv, computed against the drum hits) sat 2 steps away from
          the hits they were fitted to. Refit the shifted pattern so fv lands on its own
          steps. CF2_OLD (TODAY) keeps the pre-shift fit reachable. */
-      return CF2_OLD || (p !== 'keys' && p !== 'bass') ? H : fitPass(p, H);
-    }
-    return track ? L : phrase8Pat(p, L, x.bar);
+      L = CF2_OLD || (p !== 'keys' && p !== 'bass') ? H : fitPass(p, H);
+    } else if (!track) L = phrase8Pat(p, L, x.bar);
+    /* ARRANGER BATCH: sibling + articulation transforms on the track path (walk
+       mode and the display copies in rollNotes keep the dealt patterns) */
+    return track ? arrPat(p, L, x) : L;
   };
   x.f = feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
@@ -983,6 +1162,16 @@ function schedStep(t) {
       }
     }
     rest = true;
+  }
+  /* ARRANGER #2: a HIT bar opens on the one with the drum accent (crash + kick),
+     the same voices the song-end hit uses; the pitched stabs are in arrPat */
+  if (track && b && b.artic === 'hit' && !ARTIC_OLD && x.bs === 0) {
+    try {
+      crash(x.t, 1);
+      kick(x.t, 1, 1);
+    } catch (e) {
+      quiet(e);
+    }
   }
   /* v1.003: the hook and the strings are planned before guitar and chords, so those can step around what the others play on the same 16th */
   if (!rest)

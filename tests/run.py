@@ -2533,9 +2533,10 @@ async def today_listening_sheet(b, url):
                 'str8-answer', 'bclose-philly', 'bclose-rink', 'bclose-modern', 'light-32k',
                 'stay-arch', 'stay-gap', 'reshape-stairs', 'pedal-philly', 'pedal-munich', 'breathe-sunset', 'breathe-paris',
                 'prog-munich-shuttle', 'prog-garage-vamp', 'prog-garage-slow', 'prog-philly-sus',
-                'kgate-band', 'greg-lower', 'gring-ring']
-    check(r['n'] == 66 and r['ids'] == want_ids and len(set(r['ids'])) == 66, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/55 rated'), f"title/header: {r['title']} {r['header']}")
+                'kgate-band', 'greg-lower', 'gring-ring',
+                'siblings-philly', 'artic-marks', 'subchord-final']
+    check(r['n'] == 69 and r['ids'] == want_ids and len(set(r['ids'])) == 69, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/58 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -2631,7 +2632,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/55 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/58 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -2643,7 +2644,7 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '55 / 55' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '58 / 58' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -2940,7 +2941,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/55 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/58 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
@@ -3830,6 +3831,176 @@ async def keypad_sus_fifth_and_toast(b, url):
         check(row[0][0] == 'R' and row[1][0] == '2' and row[2][0] == '4' and not row[2][2] and row[3][0] == '4' and row[3][1] == 'SAME' and row[3][2], f"{p} over a sus4 chord: 3 key says 4, 4 key dims: {row}")
         check(r[p + 'Toast'], f"{p}: the toast sits above the keys")
     check(r['h5'] == r['f5'] and r['h5n'] == r['f5n'], f"bass 5↑ is the chord's own fifth: {r}")
+
+
+@test
+async def arranger_sibling_repeats(b, url):
+    """ARRANGER #1 (from the JJazzLab / Band-in-a-Box deep dive): on a block's 2nd+ visit the pitched patterns
+    play a deterministic sibling — same steps, same density, same anchors, a bounded
+    share of the other pitched notes moved one degree. SIB_OLD = the exact repeat."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{let s0=7;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();newLoop();
+      for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealFit(q)[0];if(c)applyCard(c)}
+      const PITCH=['bass','lead','keys','chank','hstr'],o={parts:{}};
+      const DEG={bass:'tone',lead:null,keys:'inv',chank:'ln',hstr:'i'};
+      for(const p of PITCH){const pat=patFor(p,'A'),sib=sibPat(p,pat,1),sib2=sibPat(p,pat,1);
+        const steps=a=>a.map((e,i)=>e?i:-1).filter(i=>i>=0).join(',');
+        let changed=0,elig=0,anchSame=true,otherSame=true;
+        const LAD=['2','3','4','5','6','b'];
+        pat.forEach((e,i)=>{if(!e||typeof e!=='object')return;
+          if(e.anch){if(sib[i]!==e)anchSame=false;return}
+          const f=DEG[p];const isElig=p==='lead'?(e.c!=null||e.i!=null):f?e[f]!=null:false;
+          if(isElig)elig++;
+          if(sib[i]!==e){changed++;const d={...e};const n={...sib[i]};
+            if(p==='bass'){if(Math.abs(LAD.indexOf(n.tone)-LAD.indexOf(e.tone))!==1)otherSame=false;delete d.tone;delete n.tone}
+            else if(p==='lead'){const lf=e.c!=null?'c':'i';if(Math.abs(n[lf]-e[lf])!==1)otherSame=false;delete d[lf];delete n[lf]}
+            else{if(Math.abs(n[f]-e[f])!==1)otherSame=false;delete d[f];delete n[f]}
+            if(JSON.stringify(d)!==JSON.stringify(n))otherSame=false}});
+        o.parts[p]={lenEq:pat.length===sib.length,stepsEq:steps(pat)===steps(sib),det:JSON.stringify(sib)===JSON.stringify(sib2),
+          changed,elig,share:elig?changed/elig:0,anchSame,otherSame}}
+      /* arrPat gating: old flag, first visit and drums all return the dealt pattern itself */
+      const pat=patFor('bass','A'),x={track:true,bar:0,b:{visit:1}};
+      SIB_OLD=true;o.gOld=arrPat('bass',pat,x)===pat;
+      SIB_OLD=false;o.gVisit0=arrPat('bass',pat,{track:true,bar:0,b:{visit:0}})===pat;
+      o.gDrums=arrPat('drums',patFor('drums','A'),x)===patFor('drums','A');
+      o.gNew=arrPat('bass',pat,x)!==pat;o.visitStamp=blockPlan(4,2)[0].visit===2&&blockPlan(4,0)[0].visit===0;
+      return o}''')
+    for p, v in r['parts'].items():
+        check(v['lenEq'] and v['stepsEq'], f"{p}: sibling keeps length and onset steps: {v}")
+        check(v['det'], f"{p}: sibling is deterministic: {v}")
+        check(v['anchSame'], f"{p}: anchored notes untouched: {v}")
+        check(v['otherSame'], f"{p}: only the degree field moves, by one step: {v}")
+        check(v['share'] <= 0.65, f"{p}: moved share is bounded: {v}")
+    moved = sum(v['changed'] for v in r['parts'].values())
+    check(moved >= 3, f"the sibling actually moves notes somewhere: {r['parts']}")
+    check(r['gOld'] and r['gVisit0'] and r['gDrums'] and r['gNew'], f"arrPat gating (old flag / first visit / drums / new): {r}")
+    check(r['visitStamp'], 'plan bars carry their visit index')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def arranger_articulation_marks(b, url):
+    """ARRANGER #2: plan-stamped articulation marks change what the SEQUENCER plays —
+    HIT (PEAK bars 4/8: pitched notes become short stabs), CUT (BREAK bar 1: pitched
+    layers except bass silent after beat 1), HOLD (OUTRO bar 1: one sustained note).
+    ARTIC_OLD = no marks; unmarked bars are the dealt patterns themselves."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{let s0=9;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();newLoop();
+      for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealFit(q)[0];if(c)applyCard(c)}
+      for(const q of Object.keys(S.players)){const sp=S.players[q].spec;if(sp&&sp.runs){S.players[q].spec={...sp,runs:-1};dropCache(q)}}
+      const o={stamps:{peak:[blockPlan(6,0)[3].artic,blockPlan(6,0)[7].artic],brk:blockPlan(5,0)[0].artic,
+        out:blockPlan(7,0)[0].artic,verse:blockPlan(2,0).filter(b=>b.artic).length}};
+      /* pattern-level: an unmarked bar and the old flag both return the pattern itself */
+      const pat=patFor('lead','A');
+      o.unmarked=arrPat('lead',pat,{track:true,bar:0,b:{visit:0}})==pat;
+      ARTIC_OLD=true;o.oldFlag=arrPat('lead',pat,{track:true,bar:3,b:{visit:0,artic:'hit'}})==pat;ARTIC_OLD=false;
+      /* pattern-level on a synthetic pattern: the three marks, exactly */
+      const syn=[];for(let s=0;s<64;s++)syn.push(s%4===0?{i:s/4,len:6,v:0.8,ring:8}:null);
+      const sHit=articPat('chank',syn,{artic:'hit'},1),sCut=articPat('lead',syn,{artic:'cut'},1),sHold=articPat('lead',syn,{artic:'hold'},1);
+      const sl=(a,b)=>a.slice(b*16,b*16+16);
+      o.synHit=sl(sHit,1).every(e=>!e||(e.len<=2&&e.ring<=2))&&sl(sHit,0).every((e,i)=>e===syn[i]);
+      o.synCut=sl(sCut,1).every((e,i)=>i>=4?!e:!e||e.len<=4-i)&&sl(sCut,0).every((e,i)=>e===syn[i]);
+      o.synHold=sl(sHold,1).filter(Boolean).length===1&&sl(sHold,1).find(Boolean).len>=16;
+      o.synBassCut=articPat('bass',syn,{artic:'cut'},1)===syn; /* the bass is exempt from the cut */
+      /* sequencer-level: render one block per mark through schedStep + MREC */
+      const render=async blk=>{S.mode='track';S.auto=false;pickBlock(blk);refresh();stop();
+        MREC={t0:0,ev:[],chords:[],marks:[]};start();const t0=S.nextT,d=sd();
+        for(let k=0;k<128;k++){schedStep(S.nextT);S.nextT+=d}stop();
+        const ev=MREC.ev.map(e=>({p:e[0],bar:Math.floor(Math.round((e[1]-t0)/d)/16),sb:Math.round((e[1]-t0)/d)%16,ln:Math.round(e[3]/d*10)/10,m:e[2]}));
+        MREC=null;return ev};
+      const PITCH=['bass','lead','keys','chank','hstr'];
+      ARTIC_OLD=false;const pkN=await render(6),brN=await render(5),ouN=await render(7);
+      ARTIC_OLD=true;const pkO=await render(6),brO=await render(5);
+      const inBar=(ev,bar,ps)=>ev.filter(e=>e.bar===bar&&ps.includes(e.p));
+      /* HIT at pattern level: same steps, same events apart from len / velocity / accent */
+      {const b3=blockPlan(6,0)[3];let same=true;
+       for(const p of PITCH){const pat=patFor(p,'A'),out=arrPat(p,pat,{track:true,bar:3,b:b3});
+         for(let s=48;s<64;s++){const e=pat[s],n=out[s];
+           if(!e!==!n){same=false;break}
+           if(e){const d={...e},m={...n};delete d.len;delete d.v;delete d.acc;delete m.len;delete m.v;delete m.acc;
+             if(JSON.stringify(d)!==JSON.stringify(m)){same=false;break}}}
+         if(!same)break}
+       o.hitPatSame=same}
+      o.hitNew=inBar(pkN,3,['bass','lead','keys','chank']);o.hitNew7=inBar(pkN,7,['bass','lead','keys','chank']);
+      const strBar=(ev,bar)=>inBar(ev,bar,['hstr']);
+      o.hitStr={marked:Math.max(0,...strBar(pkN,3).map(e=>e.ln)),plain:Math.max(0,...strBar(pkN,1).map(e=>e.ln))};
+      o.hitOldLong=inBar(pkO,3,PITCH).filter(e=>e.ln>2.6).length;
+      o.cutNew=inBar(brN,0,['lead','keys','chank','hstr']);o.cutBass=inBar(brN,0,['bass']);
+      o.cutOldBad=inBar(brO,0,['lead','keys','chank','hstr']).filter(e=>e.sb>=4||e.sb+e.ln>4.6).length;
+      o.hold={};for(const p of PITCH){const ns=inBar(ouN,0,[p]);o.hold[p]={n:ns.length,maxln:ns.length?Math.max(...ns.map(e=>e.ln)):0}}
+      return o}''')
+    check(r['stamps'] == {'peak': ['hit', 'hit'], 'brk': 'cut', 'out': 'hold', 'verse': 0}, f"plan stamps: {r['stamps']}")
+    check(r['unmarked'] and r['oldFlag'], 'unmarked bars and ARTIC_OLD return the dealt pattern itself')
+    check(r['synHit'] and r['synCut'] and r['synHold'] and r['synBassCut'],
+          f"the marks on a synthetic pattern (hit truncates, cut empties after beat 1, hold sustains one note, bass exempt): {r}")
+    check(r['hitNew'] and all(e['ln'] <= 2.6 for e in r['hitNew']), f"HIT bar 4: every pattern-driven pitched note is a stab: {r['hitNew'][:4]}")
+    check(r['hitNew7'] and all(e['ln'] <= 2.6 for e in r['hitNew7']), "HIT bar 8: every pattern-driven pitched note is a stab")
+    check(r['hitStr']['marked'] <= 2.6 or r['hitStr']['marked'] < r['hitStr']['plain'],
+          f"HIT: the strings stab too (their peak hold is 1.7x by design, so the written stab is shorter): {r['hitStr']}")
+    check(r['hitPatSame'], 'HIT changes lengths/velocity only: same steps and events at pattern level')
+    check(all(e['sb'] < 4 and e['sb'] + e['ln'] <= 4.6 for e in r['cutNew']), f"CUT: nothing pitched past beat 1: {r['cutNew'][:4]}")
+    for p, v in r['hold'].items():
+        check(v['n'] <= 1, f"HOLD: {p} has at most one onset in the outro's first bar: {v}")
+    check(r['hold']['bass']['n'] == 0 or r['hold']['bass']['maxln'] >= 8, f"HOLD: the bass onset sustains: {r['hold']['bass']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def arranger_substitute_chord(b, url):
+    """ARRANGER #3: with 2+ HOOK blocks, the final hook's last cycle swaps its 4th chord
+    for a chord already in the progression (home first). Single-hook songs and every
+    other bar are unchanged; SUBCH_OLD restores the dealt progression exactly."""
+    pg = await page(b, url)
+    js = '''async (cfg) => {
+      let sq=cfg.pin;Math.random=()=>(sq=(sq*16807)%2147483647)/2147483647;
+      ensureAudio();await new Promise(r=>setTimeout(r,400));try{kitWarmGroove()}catch(e){quiet(e)}
+      newLoop();S.pack=cfg.pack;
+      for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealFit(q)[0];if(c)applyCard(c)}
+      for(const q of Object.keys(S.players)){const sp=S.players[q].spec;if(sp&&sp.runs){S.players[q].spec={...sp,runs:-1};dropCache(q)}}
+      SUBCH_OLD=cfg.old;S.mode='track';S.auto=true;buildBlocks();
+      const F=songOrder();MREC={t0:0,ev:[],chords:[],marks:[]};
+      if(S.playing)stop();S.jumpPos=0;S.visits={};start();
+      const d=sd(),total=F.length*128;
+      for(let k=0;k<total;k++){schedStep(S.nextT);S.nextT+=d}stop();
+      const t00=MREC.marks.length?MREC.marks[0][0]:0,tc=MREC.chords.length?MREC.chords[0][0]:0;
+      const secs={};MREC.marks.forEach(m=>{secs[Math.round((m[0]-t00)/(16*d))]=m[1]});
+      const bars=Object.keys(secs).map(Number).sort((a,b)=>a-b);
+      const secAt=bar=>{let s=null;for(const b of bars)if(b<=bar)s=secs[b];return s};
+      const occMap={},bibMap={},seen={};let curSec=null,curOcc=-1,startBar=0;
+      for(let bar=0;bar<F.length*8;bar++){if(secs[bar]!=null){curSec=secs[bar];seen[curSec]=(seen[curSec]||0)+1;curOcc=seen[curSec]-1;startBar=bar}
+        occMap[bar]=curOcc;bibMap[bar]=bar-startBar}
+      const ch=MREC.chords.map(c=>({bar:Math.round((c[0]-tc)/(16*d)),ci:c[1]}));
+      ch.forEach(c=>{c.sec=secAt(c.bar);c.occ=occMap[c.bar];c.bib=bibMap[c.bar]});
+      const out={ch,slots:(S.slots||[]).slice(),hooks:F.filter(k=>BLOCKS[k].id==='hook').length,
+        order:F.map(k=>BLOCKS[k].id)};
+      MREC=null;S.mode='walk';return out}'''
+    res = {}
+    for pack, pin in (('philly', 11 * 7919 + 13), ('paris', 11 * 7919 + 13)):
+        for old in (True, False):
+            res[(pack, old)] = await pg.evaluate(js, {'pack': pack, 'pin': pin, 'old': old})
+    ph_o, ph_n = res[('philly', True)], res[('philly', False)]
+    check(ph_n['hooks'] >= 2, f"philly bed has 2+ hooks: {ph_n['order']}")
+    slots = ph_n['slots']
+    oc = {c['bar']: c['ci'] for c in ph_o['ch']}
+    nc = {c['bar']: c['ci'] for c in ph_n['ch']}
+    meta = {c['bar']: c for c in ph_n['ch']}
+    diff = [b for b in sorted(set(oc) | set(nc)) if oc.get(b) != nc.get(b)]
+    want = slots[0] if slots[3] != slots[0] else slots[1]
+    if slots[3] != want:
+        check(diff, 'the final hook\u2019s last cycle changed at least one bar')
+        for b in diff:
+            m = meta[b]
+            check(m['sec'] == 'HOOK' and m['occ'] == ph_n['hooks'] - 1 and m['bib'] >= 4,
+                  f"bar {b} is in the final hook's last cycle: {m}")
+            check(oc[b] == slots[3], f"bar {b}: the old side sounds the dealt 4th chord: {oc[b]} vs slots {slots}")
+            check(nc[b] == want, f"bar {b}: the substitute is a chord already in the progression: {nc[b]} vs {want}")
+    else:
+        check(not diff, f"degenerate progression (4th == substitute): nothing changed: {diff}")
+    pa_o, pa_n = res[('paris', True)], res[('paris', False)]
+    check(pa_n['hooks'] == 1, f"paris bed is the single-hook case: {pa_n['order']}")
+    oc2 = {c['bar']: c['ci'] for c in pa_o['ch']}
+    nc2 = {c['bar']: c['ci'] for c in pa_n['ch']}
+    check(all(oc2.get(b) == nc2.get(b) for b in set(oc2) | set(nc2)), 'single-hook song: chords identical on both sides')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

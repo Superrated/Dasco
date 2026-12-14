@@ -139,6 +139,9 @@ const TN_SIDE = {
   perf: v => (v ? 'PERFORMED' : 'AS SHIPPED'),
   turn: v => (v ? 'FIXED' : 'OLD TURN'),
   str8: v => (v ? 'ANSWERS ITSELF' : 'ONE BAR OUT'),
+  siblings: v => (v ? 'SIBLING REPEATS' : 'EXACT REPEATS'),
+  artic: v => (v ? 'BAND MARKS' : 'NO MARKS'),
+  subchord: v => (v ? 'NEW LAST CHORD' : 'AS SHIPPED'),
   kgate: v => (v ? 'VARIED GATES' : 'EVERY GATE A 16TH'),
   greg: v => (v ? 'DOWN FIVE' : 'OLD REGISTER'),
   gring: v => (v ? 'RINGS SUSTAIN' : 'RINGS CUT SHORT')
@@ -232,6 +235,9 @@ function tnResetAB() {
   PERF_OLD = false; /* v1.807: the shipped default is the performance layer */
   TURN_OLD = false; /* v1.807: the shipped default is the seam fix */
   STR8_OLD = false; /* v1.822: the shipped default is the written second half for string lines */
+  SIB_OLD = false; /* ARRANGER: the shipped default is sibling repeats */
+  ARTIC_OLD = false; /* ARRANGER: the shipped default is the band articulation marks */
+  SUBCH_OLD = false; /* ARRANGER: the shipped default is the final-hook substitute chord */
   KEYS_GATE_OLD = false; /* BATCH 4: the shipped default is the varied keys gate */
   GTR_REG_OLD = false; /* BATCH 4: the shipped default is the lower chank band */
   GTR_RING_OLD = false; /* BATCH 4: the shipped default is the ringing RING family */
@@ -440,6 +446,10 @@ function tnSetup(x) {
   if (x.kind === 'str8')
     /* v1.822 LOOP 8 STRINGS: playback-time A/B — phrase8Pat reads STR8_OLD per bar (its cache keys on the flag) */
     STR8_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  /* ARRANGER BATCH: playback-time A/Bs — arrPat / setCi read the flags per note */
+  if (x.kind === 'siblings') SIB_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'artic') ARTIC_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'subchord') SUBCH_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   /* BATCH 4 (chord sound shape): playback/generation-time A/Bs — the flags are read per
      note (register) or at pattern generation (gate, ring), so they are set before the
      deal here and switched in tnApply (per note, or by re-running GEN via regen) */
@@ -472,7 +482,13 @@ function tnSetup(x) {
         : 0
       : '') +
     (x.kind === 'lines' ? '|' + (TN && TN.lineIx ? TN.lineIx : 0) : '');
-  const cached = x.kind !== 'levels' && x.kind !== 'fills21' && TN_CACHE[cacheKey];
+  const cached =
+    x.kind !== 'levels' &&
+    x.kind !== 'fills21' &&
+    x.kind !== 'siblings' &&
+    x.kind !== 'artic' &&
+    x.kind !== 'subchord' &&
+    TN_CACHE[cacheKey];
   if (cached) {
     /* this item was already dealt this session: put that exact groove back */
     grooveApply({ s: cached, name: '' });
@@ -742,7 +758,14 @@ function tnSetup(x) {
   S.revOrder = null;
   S.packMoves = true;
   if (x.kind !== 'lines') PL.forEach(q => (S.players[q].mute = false));
-  if (!cached && x.kind !== 'levels' && x.kind !== 'fills21') {
+  if (
+    !cached &&
+    x.kind !== 'levels' &&
+    x.kind !== 'fills21' &&
+    x.kind !== 'siblings' &&
+    x.kind !== 'artic' &&
+    x.kind !== 'subchord'
+  ) {
     try {
       TN_CACHE[cacheKey] = snapshot();
     } catch (e) {
@@ -796,6 +819,33 @@ function tnSetup(x) {
     if (cur.pos > 0) {
       cur.pos -= 1;
       cur.fromBar = 6;
+    }
+  }
+  if (x.kind === 'siblings' || x.kind === 'artic' || x.kind === 'subchord') {
+    /* ARRANGER BATCH: song items like levels — the transforms are playback-time, so
+       the dealt groove is the item's own on both sides and the full band plays;
+       only the judged flag follows the side (set in the flag block above) */
+    S.mode = 'track';
+    try {
+      buildBlocks();
+    } catch (e) {
+      quiet(e);
+    }
+    const O = songOrder(),
+      sec = x.kind === 'artic' ? 'break' : 'hook',
+      ix = O.map((k, i) => (BLOCKS[k] && BLOCKS[k].id === sec ? i : -1)).filter(i => i >= 0);
+    if (x.kind === 'subchord') {
+      cur.pos = ix.length ? ix[ix.length - 1] : 0; /* the final hook, from its second half */
+      cur.fromBar = 4;
+    } else if (x.kind === 'siblings') {
+      cur.pos = ix.length > 1 ? ix[1] : ix[0] || 0; /* the second hook: the first repeat */
+    } else if (ix.length) {
+      /* the break, with two bars of the section before it first */
+      cur.pos = ix[0];
+      if (cur.pos > 0) {
+        cur.pos -= 1;
+        cur.fromBar = 6;
+      }
     }
   }
   if (x.kind === 'brass') {
@@ -904,6 +954,12 @@ function tnApply(x, side) {
     /* v1.827: bassPedalBar reads PEDAL_OFF per bar */
     PEDAL_OFF = !v;
     dropCache('bass');
+  } else if (x.kind === 'siblings' || x.kind === 'artic' || x.kind === 'subchord') {
+    /* ARRANGER BATCH: arrPat / setCi read the flags per note, so the side
+       switches live on the playing song */
+    if (x.kind === 'siblings') SIB_OLD = !v;
+    else if (x.kind === 'artic') ARTIC_OLD = !v;
+    else SUBCH_OLD = !v;
   } else if (x.kind === 'turn') {
     /* v1.807: PLAY.lead reads TURN_OLD per note — the side switches live */
     TURN_OLD = !v;
@@ -1013,7 +1069,13 @@ function tnPlay(x, side) {
   revFadeStop(() => {
     tnSetup(x);
     tnApply(x, side);
-    if (x.kind === 'levels' || x.kind === 'fills21') {
+    if (
+      x.kind === 'levels' ||
+      x.kind === 'fills21' ||
+      x.kind === 'siblings' ||
+      x.kind === 'artic' ||
+      x.kind === 'subchord'
+    ) {
       REV.starting = true;
       try {
         songJump(TN.cur.pos, { fromBar: TN.cur.fromBar });

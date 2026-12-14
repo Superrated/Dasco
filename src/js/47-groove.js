@@ -2040,6 +2040,18 @@ let STR8_OLD = false;
    fill accounting (packPlan rolls fillRate, then lvlPlan rolls its share on what
    survives); false = one merged roll in lvlPlan. Never set outside the TONIGHT sheet. */
 let FILLACC_OLD = false;
+/* ARRANGER BATCH (JJazzLab / Band-in-a-Box deep dive, TODAY A/B, reset by tnResetAB):
+   three playback-time transforms on the sequencer path (50-sequencer.js arrPat /
+   setCi), the dealt groove is identical on both sides. SIB_OLD = true: repeated
+   blocks play their card exactly (pre-batch); false: 2nd and later occurrences of
+   a block play a deterministic sibling of the pitched patterns. ARTIC_OLD = true:
+   no band articulation marks; false: HIT at PEAK bars 4/8, CUT at BREAK bar 1,
+   HOLD at OUTRO bar 1. SUBCH_OLD = true: no substitute chord; false: in the final
+   HOOK block's last cycle the 4th chord is swapped for a chord already in the
+   song's progression. Never set outside the TONIGHT sheet. */
+let SIB_OLD = false;
+let ARTIC_OLD = false;
+let SUBCH_OLD = false;
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
 /* v1.751 ENGINE CONFLICTS 1: the FEEL page was dead whenever a drummer was set, which is the

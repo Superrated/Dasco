@@ -237,6 +237,18 @@ function blockPlan(k, v) {
   } catch (e) {
     quiet(e);
   }
+  /* ARRANGER BATCH: every plan bar carries its visit (0 = the block's first
+     occurrence in the song); the sequencer's sibling transform reads it */
+  P.forEach(b => (b.visit = v || 0));
+  /* ARRANGER #2: band articulation marks, stamped on the plan like lvl is; the
+     sequencer's arrPat applies them to the played notes (ARTIC_OLD in
+     47-groove.js keeps them inert for the TODAY old side) */
+  if (B.id === 'peak') {
+    if (P[3]) P[3].artic = 'hit';
+    if (P[7]) P[7].artic = 'hit';
+  }
+  if (B.id === 'break' && P[0]) P[0].artic = 'cut';
+  if (B.id === 'outro' && P[0]) P[0].artic = 'hold';
   return P;
 }
 /* v1.747 VARIATION LEVELS at plan time (the level itself lives in 50c-synergy.js, with the section energy):
@@ -361,17 +373,29 @@ function coherencePass(P, k) {
          Tile edits (blkApply) still run after this and win over everything here. */
       if (!S.bPartMode || S.bPartMode === 'ALL') {
         const fam = {
-          paris: 'house', garage: 'house', jack: 'house',
-          philly: 'live', rink: 'live',
-          cosmic: 'space', sunset: 'space', plateau: 'space',
-          munich: 'machine', italo: 'machine', modern: 'boogie'
+          paris: 'house',
+          garage: 'house',
+          jack: 'house',
+          philly: 'live',
+          rink: 'live',
+          cosmic: 'space',
+          sunset: 'space',
+          plateau: 'space',
+          munich: 'machine',
+          italo: 'machine',
+          modern: 'boogie'
         }[S.pack];
-        const add = q => { if (!b.parts.includes(q)) b.parts = b.parts.concat(q); };
-        const drop = q => { b.parts = b.parts.filter(p => p !== q); };
+        const add = q => {
+          if (!b.parts.includes(q)) b.parts = b.parts.concat(q);
+        };
+        const drop = q => {
+          b.parts = b.parts.filter(p => p !== q);
+        };
         if (fam === 'house') {
           /* stripped loop: drums/perc/bass, chords join for the second half, filter opens across B */
           drop('chank');
-          if (i < 4) drop('keys'); else add('keys');
+          if (i < 4) drop('keys');
+          else add('keys');
           b.sweep = Math.min(b.sweep, 0.55 + (0.45 * i) / 7);
         } else if (fam === 'live') {
           /* fuller band answers, tempered so B stays under HOOK: perc returns bar 3, guitar stays
@@ -389,12 +413,14 @@ function coherencePass(P, k) {
         } else if (fam === 'machine') {
           /* sequencer variation: bass + drums carry the first half, chords/hook answer late */
           drop('chank');
-          if (i < 4) drop('keys'); else add('keys');
+          if (i < 4) drop('keys');
+          else add('keys');
           if (i === 7 && b.hook) b.hookOct = true;
         } else if (fam === 'boogie') {
           /* bass-led: perc returns bar 3, guitar waits for the second half */
           if (i >= 2) add('perc');
-          if (i < 4) drop('chank'); else add('chank');
+          if (i < 4) drop('chank');
+          else add('chank');
         }
       }
     }

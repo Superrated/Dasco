@@ -904,5 +904,38 @@ const TODAY = [
     sides: [true, false],
     seed: 5009,
     pack: 'paris'
+  },
+  /* ARRANGER BATCH (from the JJazzLab / Band-in-a-Box deep dive): three song items — the
+     transforms are playback-time, so both sides play the item's own dealt groove
+     in the full song; only the judged flag follows the side */
+  {
+    id: 'siblings-philly',
+    g: 'SONG',
+    t: 'SIBLING REPEATS · SECOND HOOK',
+    q: 'The song jumps to its second hook. One side plays the repeated sections exactly as they came round the first time; the other keeps every rhythm, anchor and drum hit but lets some of the pitched notes step to a neighbouring chord or scale tone — the same phrase, played like a band member who has heard it once. Which repeat sounds alive?',
+    kind: 'siblings',
+    sides: [true, false],
+    seed: 4901,
+    pack: 'philly'
+  },
+  {
+    id: 'artic-marks',
+    g: 'SONG',
+    t: 'BAND MARKS · HIT, CUT, HOLD',
+    q: 'The song plays into its break. One side plays every section as dealt; the other marks the arrangement together: the peak\u2019s 4th and 8th bars land as band stabs, the break opens with one stab and air, the outro opens on one held chord. Which version sounds arranged?',
+    kind: 'artic',
+    sides: [true, false],
+    seed: 4902,
+    pack: 'modern'
+  },
+  {
+    id: 'subchord-final',
+    g: 'SONG',
+    t: 'FINAL HOOK · SUBSTITUTE CHORD',
+    q: 'The last hook, from its second half. One side runs the progression as dealt to the end; the other swaps the last cycle\u2019s fourth chord for the home chord — a chord the song already owns, so the bass, hook and strings resolve it the usual way. Which ending lands better?',
+    kind: 'subchord',
+    sides: [true, false],
+    seed: 4903,
+    pack: 'rink'
   }
 ];
