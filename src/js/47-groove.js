@@ -401,7 +401,14 @@ function bassCard(g, used) {
     rs: rint(),
     dens: 0.45,
     snd,
-    f: { kind: 'riff', hook: h, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0, kn: { echo: H.echo ?? 0.2 } },
+    f: {
+      kind: 'riff',
+      hook: h,
+      hookN: H.n,
+      stay: H.stay ? 1 : 0,
+      reshape: H.reshape ? 1 : 0,
+      kn: { echo: H.echo ?? 0.2 }
+    },
     title: H.n,
     tags: H.tags || [],
     sub: (H.r || 'riff').toLowerCase() + ' · ' + H.d + ' · ' + (SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1]
@@ -539,7 +546,12 @@ function dealNotes(p, pat, cand) {
           const lift = S.strLift;
           S.strLift = !!(S.players.chank && !S.players.chank.mute && S.players.chank.pat);
           try {
-            if (e.t === 'line') n = [hsPitch(e, ci, ci)];
+            if (e.t === 'line') n = [hsPitch(e, ci, ci) + (e.cr || 0)];
+            else if (e.t === 'arp') {
+              const cn = chordNotes(ci, 64);
+              n = [cn[e.k % cn.length] + 12 * Math.floor(e.k / cn.length)];
+            } else if (e.t === 'uni')
+              n = []; /* v1.829 the unison riff is the bass's own notes, two octaves up: exported with the bass */
             else if (e.t === 'swell') n = strSwellNotes(ci);
             else if (e.t) n = strLane(strNotes(ci, kn('hstr', 'width', 0.3)));
           } finally {
@@ -2019,6 +2031,11 @@ let PERF_OLD = false;
    (PLAY.lead). TURN_OLD = the shipped transplant (a written 68 climax
    sounding as 83). */
 let TURN_OLD = false;
+/* v1.822 LOOP 8 STRINGS (TODAY A/B, reset by tnResetAB): true = the shipped second half for strings — one whole bar
+   dropped. false = a written answer: bar 5 as written, the line steps up or down a scale step in bar 6, lifts in bar 7
+   and comes home on a chord tone in bar 8, with a pickup note or two in bars 7-8 (records: 123 of 154 string tracks
+   repeat an 8-bar block, bar 5 echoes bar 1 in 53%, bars 7-8 run ~3.9 notes a bar against ~2.9 in bars 1-2). */
+let STR8_OLD = false;
 /* v1.762+ CONFLICTS 21 A/B flag (TONIGHT, reset by tnResetAB): true = the pre-merge
    fill accounting (packPlan rolls fillRate, then lvlPlan rolls its share on what
    survives); false = one merged roll in lvlPlan. Never set outside the TONIGHT sheet. */

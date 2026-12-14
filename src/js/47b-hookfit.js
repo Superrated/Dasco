@@ -670,6 +670,74 @@ function grownRegrow(c) {
    written; bar 6 hook rests (or bar 8 answers to root/5), strings join late
    or drop, bass turns around in bar 8. Song mode already has its blocks. */
 const PHRASE8_CACHE = new WeakMap();
+/* v1.822 LOOP 8 STRINGS: the second half of a written string line (pb 4-7 = bars 5-8) answers the first. Same rhythm, new
+   notes: bar 5 as written, bar 6 a scale step away from the register's edge, bar 7 two steps (a third) with a pickup,
+   bar 8 the written line with up to two pickups and its last note on a chord degree (root, third or fifth). Pedals stay
+   put. Events are copied, never edited in place. Returns false when the card is not a line (the caller keeps the old
+   breath) or the step would leave the string register. */
+function str8Answer(out, pb, seed) {
+  const lines = out.filter(e => e && e.t === 'line' && !e.ped);
+  if (lines.length < 3) return false;
+  const mean = lines.reduce((a, e) => a + e.i, 0) / lines.length,
+    top = Math.max(...lines.map(e => e.i)),
+    low = Math.min(...lines.map(e => e.i)),
+    pref = mean > 11.5 ? -1 : mean < 10.5 ? 1 : hash01(seed + 19) < 0.5 ? 1 : -1,
+    fits = d => (d > 0 ? top + 2 <= 16 : low - 2 >= 0),
+    dir = fits(pref) ? pref : fits(-pref) ? -pref : 0,
+    b = pb - 4,
+    a = b * 16,
+    sh = [0, dir, dir * 2, 0][b];
+  if (!dir) return false;
+  const cov = Array(16).fill(false);
+  for (let s = a; s < a + 16; s++) {
+    const e = out[s];
+    if (!e) continue;
+    const n = e.t === 'line' || e.t === 'swell' ? e.len || 1 : e.t === 'trem' ? 1 : 1;
+    for (let k = 0; k < n && s + k < a + 16; k++) cov[s + k - a] = true;
+  }
+  /* ties from the bar before: a note held over the bar line covers the first steps */
+  for (let s = Math.max(0, a - 12); s < a; s++) {
+    const e = out[s];
+    if (e && (e.t === 'line' || e.t === 'swell'))
+      for (let k = 0; s + k < a + 4 && k < (e.len || 1); k++) if (s + k >= a) cov[s + k - a] = true;
+  }
+  const starts = [];
+  for (let s = a; s < a + 16; s++) {
+    const e = out[s];
+    if (e && e.t === 'line' && !e.ped) {
+      if (sh) out[s] = { ...e, i: e.i + sh };
+      starts.push(s);
+    }
+  }
+  /* bar 8 comes home: the last line note lands on a chord degree of the scale */
+  if (b === 3 && starts.length) {
+    const s = starts[starts.length - 1],
+      e = out[s],
+      deg = [0, 2, 4];
+    let best = e.i,
+      bd = 99;
+    for (let i = e.i - 3; i <= e.i + 3; i++)
+      if (deg.includes(((i % 7) + 7) % 7) && Math.abs(i - e.i) < bd) {
+        bd = Math.abs(i - e.i);
+        best = i;
+      }
+    out[s] = { ...e, i: best };
+  }
+  /* bars 7-8 run busier: a short pickup (an 8th early) into a line note, only where that space is empty */
+  const want = b === 2 ? 1 : b === 3 ? 2 : 0;
+  let added = 0;
+  for (let k = 0; k < starts.length && added < want; k++) {
+    const s = starts[k],
+      r = s - a;
+    if (r < 2 || cov[r - 1] || cov[r - 2] || out[s - 1] || out[s - 2]) continue;
+    if ((k + (hash01(seed + 23) < 0.5 ? 0 : 1)) % 2) continue;
+    const e = out[s];
+    out[s - 2] = { t: 'line', i: e.i + (e.i <= low + sh ? 1 : -1), len: 2, slide: 0 };
+    cov[r - 1] = cov[r - 2] = true;
+    added++;
+  }
+  return true;
+}
 function phrase8Seed() {
   /* v1.757 CONFLICTS 12: the seed also hashes the bass pattern's CONTENT. It used to be
      only the parts' rs sums, so editing the bass in place (same rs) left the cached
@@ -683,7 +751,7 @@ function phrase8Pat(p, pat, bar) {
   if (!S.loop8 || !pat || bar % 8 < 4) return pat;
   const pb = bar % 8,
     hit = PHRASE8_CACHE.get(pat);
-  if (hit && hit.pb === pb && hit.seed === phrase8Seed()) return hit.out;
+  if (hit && hit.pb === pb && hit.seed === phrase8Seed() && hit.so === STR8_OLD) return hit.out;
   const seed = phrase8Seed(),
     out = pat.slice(),
     barOf = b => {
@@ -723,7 +791,9 @@ function phrase8Pat(p, pat, bar) {
     }
   }
   if (p === 'hstr') {
-    if (hash01(seed + 13) < 0.5 ? pb === 4 : pb === 6) barOf(pb - 4);
+    /* v1.822: a string LINE answers itself in the second half; any other string card keeps the old breath (one bar out) */
+    const answered = !STR8_OLD && str8Answer(out, pb, seed);
+    if (!answered && (hash01(seed + 13) < 0.5 ? pb === 4 : pb === 6)) barOf(pb - 4);
   }
   if (p === 'bass' && pb === 7) {
     /* v1.754 bass batch: bar 8 varies ONLY its ending, built from the card's own approach material (on the records
@@ -740,6 +810,6 @@ function phrase8Pat(p, pat, bar) {
       if (!out[63]) out[63] = { ap: '0', dir: -1, len: 1, v: 0.85 };
     }
   }
-  PHRASE8_CACHE.set(pat, { pb, seed, out });
+  PHRASE8_CACHE.set(pat, { pb, seed, out, so: STR8_OLD });
   return out;
 }

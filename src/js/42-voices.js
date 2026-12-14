@@ -1309,6 +1309,7 @@ function hsPitchRaw(e, ci, nci) {
       out = b;
     }
   }
+  if (e.lean) return scStep(out, e.lean); /* v1.829 THE SIGH: the scale note above where the line lands — it rubs on purpose, then resolves */
   const ct = tones(ci),
     rub = x => !ct.includes(pc(x)) && (ct.includes(pc(x - 1)) || ct.includes(pc(x + 1))); /* v1.504 both sides */
   /* a passing note: of the four scale steps on that side of the landing note, the two nearest that do not rub (a half step above a note of the chord that is sounding).
@@ -1322,10 +1323,11 @@ function hsPitchRaw(e, ci, nci) {
   if (e.nine && rub(out)) out = land(ci); /* v1.504 the ninth that rubs (either side) lands on the chord instead */
   return out;
 }
+let HS_RAW = false; /* v1.829 a written chromatic note (creep, run-up) or the doubled bass plays exactly as written */
 function hsNote(t, m, len, slide, vel) {
   /* v1.737 FOLLOW OFF/HOME means it: no chord-fix pulling the line back onto the chord */
   m =
-    (['off', 'home'].includes(followMode('hstr')) ? m : chordFix(m, S.ciNow)) + 12 * kn('hstr', 'oct', 0); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
+    (HS_RAW || ['off', 'home'].includes(followMode('hstr')) ? m : chordFix(m, S.ciNow)) + 12 * kn('hstr', 'oct', 0); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
   len = (len || 0.4) * kn('hstr', 'len', 1) * bloomLen(t, 1);
   MT('hstr', t, m, len, 0.8 * (vel ?? 1));
   if (NOTE_ONLY) return;

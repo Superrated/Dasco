@@ -137,7 +137,8 @@ const TN_SIDE = {
   light32: v => (v ? '32 KHZ' : '36 KHZ'),
   progdeal: v => (v ? 'NEW CHORDS' : 'OLD CHORDS'),
   perf: v => (v ? 'PERFORMED' : 'AS SHIPPED'),
-  turn: v => (v ? 'FIXED' : 'OLD TURN')
+  turn: v => (v ? 'FIXED' : 'OLD TURN'),
+  str8: v => (v ? 'ANSWERS ITSELF' : 'ONE BAR OUT')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -227,6 +228,7 @@ function tnResetAB() {
   tnLight(null);
   PERF_OLD = false; /* v1.807: the shipped default is the performance layer */
   TURN_OLD = false; /* v1.807: the shipped default is the seam fix */
+  STR8_OLD = false; /* v1.822: the shipped default is the written second half for string lines */
   FILLACC_OLD = false;
   PROG_TASTE = null;
   PROG_OLD = false;
@@ -429,6 +431,9 @@ function tnSetup(x) {
   if (x.kind === 'stay') STAY_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'reshape') RESHAPE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'pedal') PEDAL_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'str8')
+    /* v1.822 LOOP 8 STRINGS: playback-time A/B — phrase8Pat reads STR8_OLD per bar (its cache keys on the flag) */
+    STR8_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'lines') APPR_OFF = true; /* the written line is judged here; generated approaches stay off */
   const cacheKey =
     x.id +
@@ -468,6 +473,9 @@ function tnSetup(x) {
       for (let k = 1; k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
         revDeal(x.seed + k * 999, PACK_BY[x.pack]);
       /* a dealt string part can be just as sparse; the solens question needs strings to judge */
+      if (x.kind === 'str8')
+        for (let k = 1; k < 12 && (S.players.hstr.pat || []).filter(e => e && e.t === 'line').length < 4; k++)
+          revDeal(x.seed + (k + 7) * 999, PACK_BY[x.pack]);
       if (x.kind === 'solens')
         for (let k = 1; k < 6 && (S.players.hstr.pat || []).filter(Boolean).length < 4; k++)
           revDeal(x.seed + (k + 5) * 999, PACK_BY[x.pack]);
@@ -716,7 +724,7 @@ function tnSetup(x) {
     if (A) grooveApply({ s: tnMerge(A, B, TN_TRANS[x.kind]), name: '' });
   }
   S.mode = 'walk';
-  S.loop8 = false;
+  S.loop8 = x.kind === 'str8';
   S.follow = {};
   if (x.follow) S.follow = { lead: x.follow }; /* cf2-follow-off: the item's groove runs FOLLOW OFF */
   S.revOrder = null;
@@ -740,6 +748,8 @@ function tnSetup(x) {
   if (x.kind === 'percw') revKeepOnly(['drums', 'perc']); /* the judged part isolated: percussion over drums only */
   if (x.kind === 'strw')
     revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
+  if (x.kind === 'str8')
+    revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over drums and bass */
   if (x.kind === 'solens')
     revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
   if (x.kind === 'cperc') revKeepOnly(['drums', 'perc']); /* the judged part isolated: percussion over drums only */
@@ -881,6 +891,9 @@ function tnApply(x, side) {
   } else if (x.kind === 'turn') {
     /* v1.807: PLAY.lead reads TURN_OLD per note — the side switches live */
     TURN_OLD = !v;
+  } else if (x.kind === 'str8') {
+    /* v1.822: phrase8Pat reads STR8_OLD per bar, so the side switches live on the playing groove */
+    STR8_OLD = !v;
   } else if (x.kind === 'solens') {
     /* strP() reads the flag when applySounds posts the ensemble depth, so the wash switches live
        on the playing groove (miCfg re-posts, the way the PATCH PREVIEW side switch did) */

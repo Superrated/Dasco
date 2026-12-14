@@ -127,8 +127,7 @@ function layerSheet() {
         el('small', 'lstate', swapped ? 'replaced by the loop' : layerState(p))
       );
       if (!swapped && layerPicked(p)) t.append(el('span', 'lok', '✓'));
-      if (PL.includes(p) && typeof partTweaked === 'function' && partTweaked(p))
-        t.append(el('span', 'ltweakdot', '●'));
+      if (PL.includes(p) && typeof partTweaked === 'function' && partTweaked(p)) t.append(el('span', 'ltweakdot', '●'));
       t.addEventListener('click', () => {
         closeSheet();
         goStep(i);
@@ -970,6 +969,13 @@ const STR_GROUPS = [
       'soar',
       'octanswer',
       'highhold',
+      'onenote',
+      'trill',
+      'sigh',
+      'seesaw',
+      'creep',
+      'octlift',
+      'chromup',
       'octwalk',
       'line',
       'held',
@@ -985,7 +991,23 @@ const STR_GROUPS = [
       'phraseruns'
     ]
   ],
-  ['MOVING', ['trem', 'tremrise', 'tremgate', 'ost', 'fastost', 'slowost', 'pizzost', 'falls', 'offfalls', 'rain']],
+  [
+    'MOVING',
+    [
+      'trem',
+      'tremrise',
+      'tremgate',
+      'ost',
+      'fastost',
+      'slowost',
+      'pizzost',
+      'falls',
+      'offfalls',
+      'rain',
+      'strarp',
+      'unison'
+    ]
+  ],
   /* v1.762 the conversational cards were dealt but could not be picked: they had no group in this sheet */
   [
     'CONVERSATIONS',

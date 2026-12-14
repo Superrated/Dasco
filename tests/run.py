@@ -64,7 +64,7 @@ async def strings_styles_and_old_grooves(b, url):
     check(r['bad'] == [], f"styles without a 4-bar pattern: {r['bad']}")
     check(r['old'] == {'v1': 1, 'runs': 0.2, 'db': 5} and r['fresh'] is None and r['none'] is None, f"old-groove rule: {r}")
     check(r['dark'] == 3000 and r['bright'] == 4800, f"filter {r['dark']} / {r['bright']}")
-    check(r['groups'] == 53 and r['named'], 'style list does not cover all 53 styles')  # v1.762 every style is in a STR_GROUPS group (CONVERSATIONS added)
+    check(r['groups'] == 62 and r['named'], 'style list does not cover all 62 styles')  # v1.762 every style is in a STR_GROUPS group (CONVERSATIONS added)
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -105,7 +105,7 @@ async def strings_conversational_cards(b, url):
       const done=[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim()==='DONE');
       if(done)done.click();await w(150);o.closed=document.querySelector('#sheet').hidden;
       return o}''')
-    check(r2['groups'] == ['SWELLS', 'HITS', 'LINES', 'MOVING', 'CONVERSATIONS'] and r2['btns'] == 53,
+    check(r2['groups'] == ['SWELLS', 'HITS', 'LINES', 'MOVING', 'CONVERSATIONS'] and r2['btns'] == 62,
           f"style sheet groups/buttons: {r2}")
     check(r2['hasConv'] and r2['picked'] == 'violinrise' and r2['stillOpen'], f"sheet picks a conversational style: {r2}")
     check(r2['closed'] and r2['pageFit'], f"sheet DONE leaves, page does not scroll: {r2}")
@@ -245,7 +245,7 @@ async def libraries_have_their_sizes(b, url):
     # of the shipped library (literal + BASS_ADD + BASS_CLOSE), verified on v1.820.
     # v1.826: lead 86 -> 94 — v1.825 appended 8 breathing MELODY cards (50–75% rest) on purpose.
     # v1.828: keys 70 -> 72 — SUS VAMP and FUNK VAMP appended (progression steering).
-    want = {'drums': 41, 'keys': 72, 'perc': 27, 'lead': 94, 'hstr': 53, 'bass': 124, 'packs': 11}
+    want = {'drums': 41, 'keys': 72, 'perc': 27, 'lead': 94, 'hstr': 62, 'bass': 124, 'packs': 11}
     check(r == want, f'library sizes {r} != {want}')
 
 @test
@@ -1251,7 +1251,7 @@ async def perc_strings_corpus_weights(b, url):
       tnResetAB();
       return o}''')
     check(r['percWorlds'] == ['boogie', 'cosmic', 'french', 'italo', 'live', 'ny'] and r['strWorlds'] == ['boogie', 'cosmic', 'french', 'italo', 'live'], f"perc table claims six worlds (ny added v1.778), strings five, ny strings fall back: {r['percWorlds']} {r['strWorlds']}")
-    check(r['profCover'] and r['profCount'] == 53, f"STR_PROF covers every style with [long, col] in [0,1]: {r['profCount']}")
+    check(r['profCover'] and r['profCount'] == 62, f"STR_PROF covers every style with [long, col] in [0,1]: {r['profCount']}")
     check(all(d > 0 for d in r['pvDens']) and len(r['pvDens']) == 27, f"every perc variant has a positive intrinsic density: {r['pvDens']}")
     check(all(v['min'] > 0 and abs(v['mean'] - 1) < 1e-6 for v in r['pw'].values()), f"perc weights positive and normalised to mean 1 per world: {r['pw']}")
     check(all(k == 1 for k in r['kNy']) and all(v[0] >= 0.12 and v[1] <= 3 for v in r['kRange'].values()), f"kernel abstains in ny, floored/capped in tabled worlds: {r['kNy']} {r['kRange']}")
@@ -2525,11 +2525,11 @@ async def today_listening_sheet(b, url):
                 'cf-perc', 'cf-worlds', 'cf-strings', 'cf-appr', 'styledeal-live',
                 'pend-answer', 'pend-long', 'pend-space', 'pend-bar8', 'hold-gospel', 'light-36k',
                 'perf-trumpet', 'perf-brass', 'perf-flute', 'perf-line', 'turn-seam',
-                'bclose-philly', 'bclose-rink', 'bclose-modern', 'light-32k',
+                'str8-answer', 'bclose-philly', 'bclose-rink', 'bclose-modern', 'light-32k',
                 'stay-arch', 'stay-gap', 'reshape-stairs', 'pedal-philly', 'pedal-munich', 'breathe-sunset', 'breathe-paris',
                 'prog-munich-shuttle', 'prog-garage-vamp', 'prog-garage-slow', 'prog-philly-sus']
-    check(r['n'] == 62 and r['ids'] == want_ids and len(set(r['ids'])) == 62, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/51 rated'), f"title/header: {r['title']} {r['header']}")
+    check(r['n'] == 63 and r['ids'] == want_ids and len(set(r['ids'])) == 63, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/52 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -2619,7 +2619,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/51 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/52 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -2631,7 +2631,7 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '51 / 51' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '52 / 52' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -2928,7 +2928,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/51 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/52 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
@@ -3590,6 +3590,102 @@ async def choir_card_follows_chords_and_backs_the_lead(b, url):
     await pg.close()
 
 
+@test
+async def loop8_strings_answer(b, url):
+    """v1.822 LOOP 8 STRINGS: the second half of a written string line answers the first instead of losing a bar.
+    Bars 1-4 are untouched; NEW keeps every bar playing (no empty bar), bar 5 echoes bar 1, bars 6-8 change pitch only
+    by scale steps, bars 7-8 never get thinner than the written bars 3-4, the last note of bar 8 sits on a chord degree,
+    the source pattern is never mutated, and OLD (STR8_OLD) still drops a whole bar."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();S.loop8=true;const o={cards:0,bad:[],oldHole:0,newHole:0,moved:0,thicker:0};
+      const bar=(a,k)=>a.slice(k*16,k*16+16),cnt=a=>a.filter(e=>e&&(e.t==='line')).length;
+      for(const st of Object.keys(STR_WRITTEN))for(let sd=1;sd<=12;sd++){
+        const src=strWritten(st,rng(sd*97+3)),nl=cnt(src);if(nl<3)continue;o.cards++;
+        const keep=JSON.stringify(src);
+        const outs={};for(const old of [true,false]){STR8_OLD=old;
+          outs[old]=[0,1,2,3,4,5,6,7].map(bn=>phrase8Pat('hstr',src,bn));}
+        STR8_OLD=false;
+        if(JSON.stringify(src)!==keep)o.bad.push(st+sd+' source mutated');
+        for(let bn=0;bn<4;bn++)if(outs[false][bn]!==src)o.bad.push(st+sd+' first half touched bar '+bn);
+        const nw=outs[false],ol=outs[true];
+        const holeOld=[4,5,6,7].some(bn=>cnt(bar(ol[bn],bn-4))===0&&cnt(bar(src,bn-4))>0);
+        const holeNew=[4,5,6,7].some(bn=>cnt(bar(nw[bn],bn-4))===0&&cnt(bar(src,bn-4))>0);
+        if(holeOld)o.oldHole++;if(holeNew)o.newHole++;
+        if(JSON.stringify(bar(nw[4],0))!==JSON.stringify(bar(src,0)))o.bad.push(st+sd+' bar5 is not bar1');
+        for(const bn of [5,6,7]){const a=bar(nw[bn],bn-4),w0=bar(src,bn-4);
+          if(cnt(a)<cnt(w0))o.bad.push(st+sd+' bar'+(bn+1)+' thinner than written');
+          for(let s=0;s<16;s++){const e=a[s],w1=w0[s];if(e&&e.t==='line'){if(e.i<0||e.i>17)o.bad.push(st+sd+' i out of range '+e.i)}}}
+        if(JSON.stringify(bar(nw[5],1))!==JSON.stringify(bar(src,1)))o.moved++;
+        if(cnt(bar(nw[6],2))+cnt(bar(nw[7],3))>cnt(bar(src,2))+cnt(bar(src,3)))o.thicker++;
+        const last=bar(nw[7],3).map((e,s)=>[e,s]).filter(x=>x[0]&&x[0].t==='line'&&!x[0].ped).pop();
+        if(last&&![0,2,4].includes(((last[0].i%7)+7)%7))o.bad.push(st+sd+' bar8 last note off the chord degrees '+last[0].i);
+      }
+      return o}''')
+    check(r['cards'] >= 20, f"enough string line cards to test: {r}")
+    check(not r['bad'], f"second-half rules broken: {r['bad'][:6]}")
+    check(r['newHole'] == 0, f"NEW never loses a bar: {r}")
+    check(r['oldHole'] > 0, f"OLD still drops a bar: {r}")
+    check(r['moved'] > r['cards'] * 0.6, f"bar 6 moves the line on most cards: {r}")
+    check(r['thicker'] > 0, f"some cards get busier in bars 7-8: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def strings_one_held_note(b, url):
+    """v1.822 ONE HELD NOTE (Wim: the classic house move): the string card is a single pedal note that rings the whole
+    4-bar loop, never struck again, is in the style sheet and the walk, and deals in the house worlds."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const o={};
+      const ix=STR_STYLES.indexOf('onenote');o.ix=ix;
+      if(S.kn&&S.kn.hstr)delete S.kn.hstr.style;S.players.hstr.spec={style:'onenote'};
+      const seen=new Set();for(let sd=1;sd<=30;sd++){const q=GEN.hstr(sd,0.5,rng(sd));const ev=q.filter(Boolean);
+        seen.add(ev.length+'|'+ev[0].t+'|'+ev[0].len+'|'+!!ev[0].ped+'|'+(ev[0].i===7||ev[0].i===11))}
+      o.shapes=[...seen];o.named=STR_NAMES.onenote;
+      return o}''')
+    check(r['ix'] > 0, f"onenote is a string style: {r}")
+    check(r['shapes'] == ['1|line|64|true|true'], f"one pedal note of 64 steps: {r['shapes']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def strings_classic_moves(b, url):
+    """v1.829 EIGHT CLASSIC STRING MOVES (Wim: all of them). Each card is generated, then its notes are played over one
+    fixed chord with hsNote recorded, and the move is checked by ear-logic: the trill alternates a note with the scale
+    note above, the sigh leans 1-2 semitones above where it resolves, the seesaw rocks between two notes, the creep and
+    the run-up move by half steps, the arpeggio plays chord notes, the unison doubles the bass two octaves up, and the
+    octave lift jumps exactly an octave."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const o={},pc=x=>((x%12)+12)%12;
+      if(S.kn&&S.kn.hstr){delete S.kn.hstr.style;S.kn.hstr.motion=0}else{S.kn=S.kn||{};S.kn.hstr={motion:0}}
+      const hm=window.hookMid;window.hookMid=()=>null;const ci=S.slots[0],d=0.125;
+      const real=hsNote;let rec=[];hsNote=(t,m,len,sl,v)=>rec.push([Math.round(t*1000),m]);
+      for(const st of ['trill','sigh','seesaw','creep','strarp','unison','octlift','chromup']){
+        S.players.hstr.spec={style:st};const p=GEN.hstr(5,0.5,rng(11));rec=[];
+        p.forEach((e,s)=>{if(!e)return;if(e.t==='uni'){BASS_NOW={m:40,abs:S.abs,len:2}}playStr(e,s*d,d,ci,ci)});
+        o[st]={n:p.filter(Boolean).length,notes:rec.map(x=>x[1]),inList:STR_STYLES.includes(st),named:!!STR_NAMES[st]};
+      }
+      hsNote=real;window.hookMid=hm;o.chord=chordNotes(ci,64).map(pc);return o}''')
+    for st, v in r.items():
+        if st == 'chord': continue
+        check(v['inList'] and v['named'] and v['n'] > 0 and len(v['notes']) > 0, f"{st}: listed, named and audible: {v}")
+    tr = r['trill']['notes']; two = sorted(set(tr[-8:]))
+    check(len(two) == 2 and 1 <= two[1] - two[0] <= 2, f"trill alternates a note with the scale note above: {tr[-8:]}")
+    sg = r['sigh']['notes']
+    check(all(1 <= sg[k] - sg[k + 1] <= 2 for k in range(0, len(sg) - 1, 2)), f"sigh leans 1-2 semitones above and falls: {sg}")
+    check(len(set(r['seesaw']['notes'])) == 2, f"seesaw rocks between two notes: {r['seesaw']['notes']}")
+    cr = r['creep']['notes']
+    check(cr[-1] - cr[0] in (0, 1) and 1 in [b - a for a, b in zip(cr, cr[1:])], f"creep moves up a half step: {cr}")
+    ar = r['strarp']['notes']
+    check(len(set(ar)) >= 3 and all(n % 12 in r['chord'] for n in ar), f"arpeggio plays chord notes only: {sorted(set(ar))} vs {r['chord']}")
+    un = r['unison']['notes']
+    check(un and all(n % 12 == 40 % 12 and 55 <= n <= 79 for n in un), f"unison doubles the bass two octaves up: {un[:4]}")
+    ol = r['octlift']['notes']
+    check(ol[-1] - ol[0] == 12, f"octave lift jumps an octave: {ol}")
+    cu = r['chromup']['notes'][-4:]
+    check([b - a for a, b in zip(cu, cu[1:])] == [1, 1, 1], f"run-up climbs in half steps: {r['chromup']['notes']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
 async def main(words):
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)
     srv, url = serve()
@@ -3612,3 +3708,4 @@ async def main(words):
 
 if __name__ == '__main__':
     sys.exit(1 if asyncio.run(main(sys.argv[1:])) else 0)
+

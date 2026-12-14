@@ -590,6 +590,14 @@ const GEN = {
         [26, -1],
         [28, -1]
       ].forEach(([s, mv], k) => (p[s] = { t: 'oct', len: k % 3 === 2 ? 4 : 2, mv, v: k % 3 === 2 ? 1 : 0.8 }));
+    } else if (st === 'onenote') {
+      /* v1.822 ONE HELD NOTE (Wim: the classic house move): a single string note rings for the whole loop, never struck
+         again. A true pedal (ped): it stays put through the chord changes and only moves when it would sit a half step
+         above a chord note. Mostly the fifth of the key, now and then the root; both fit nearly every chord of the key. */
+      p = Array(64).fill(null);
+      p[0] = { t: 'line', i: r() < 0.3 ? 7 : 11, len: 64, pk: 1, ped: 1 };
+    } else if (['trill', 'sigh', 'seesaw', 'creep', 'strarp', 'unison', 'octlift', 'chromup'].includes(st)) {
+      p = strClassic(st, r); /* v1.829 eight classic string moves */
     } else if (st === 'highhold') {
       /* HIGH HELD NOTE: one note in octaves over the groove, struck again on each chord, gently moving to the nearest note */
       p[0] = { t: 'oct', len: 15, hi: 1 };
@@ -1778,6 +1786,65 @@ function gtrFromBass(kind) {
       };
   }
   return q;
+}
+/* v1.829 EIGHT CLASSIC STRING MOVES (Wim, 2026-12-14: "all of them"). Each card is one move, written over the 4-bar loop.
+   ped notes are pedals (they stay through the chord changes, see hsPitchRaw); tr = a trill on that note; lean = the scale
+   note above where the note lands (a suspension that resolves); cr = semitones added after the chord has been read, played
+   as written (creep, chromatic run-up); 'arp' = the k-th note of the sounding chord; 'uni' = the bass note now, two
+   octaves up. */
+function strClassic(st, r) {
+  const p = Array(64).fill(null),
+    P = (s, o) => (p[s] = { t: 'line', len: 16, ...o });
+  if (st === 'trill') {
+    /* TRILL: the held note shakes with the note above at the peak — the last bar, or the last two */
+    const i = r() < 0.3 ? 7 : 11,
+      at = r() < 0.5 ? 48 : 32;
+    P(0, { i, len: at, pk: 1, ped: 1 });
+    P(at, { i, len: 64 - at, pk: 1, ped: 1, tr: 1 });
+  } else if (st === 'sigh') {
+    /* THE SIGH: once a bar, lean on the note above, then fall into the chord; every other bar a quicker sigh */
+    const i = r() < 0.5 ? 9 : 11;
+    for (let b = 0; b < 4; b++) {
+      const k = b % 2 ? 4 : 8;
+      P(b * 16, { i, len: k, lean: 1 });
+      P(b * 16 + k, { i, len: 16 - k, slide: 1 });
+    }
+  } else if (st === 'seesaw') {
+    /* SEESAW: the fifth and the note above it rocking slowly, half a bar each (or a bar each) */
+    const k = r() < 0.5 ? 8 : 16;
+    for (let s = 0, n = 0; s < 64; s += k, n++)
+      P(s, n % 2 ? { i: 11, lean: 1, len: k, pk: 1, slide: 1 } : { i: 11, len: k, pk: 1, ped: 1, slide: n ? 1 : 0 }); /* the upper note is the scale step above, even where it rubs */
+  } else if (st === 'creep') {
+    /* CREEP: one held note, up a half step at the end of the loop (or for one bar in the middle, then home) */
+    const i = r() < 0.3 ? 7 : 11;
+    if (r() < 0.4) {
+      P(0, { i, len: 32, pk: 1, ped: 1 });
+      P(32, { i, len: 16, pk: 1, ped: 1, cr: 1, slide: 1 });
+      P(48, { i, len: 16, pk: 1, ped: 1, slide: 1 });
+    } else {
+      P(0, { i, len: 48, pk: 1, ped: 1 });
+      P(48, { i, len: 16, pk: 1, ped: 1, cr: 1, slide: 1 });
+    }
+  } else if (st === 'strarp') {
+    /* STRING ARPEGGIO: the chord broken into steady 8ths, up and back down */
+    const seq = r() < 0.5 ? [0, 1, 2, 3, 4, 3, 2, 1] : [0, 2, 1, 3, 2, 4, 3, 1];
+    for (let s = 0; s < 64; s += 2) p[s] = { t: 'arp', k: seq[(s / 2) % 8], len: 2 };
+  } else if (st === 'unison') {
+    /* UNISON RIFF: the strings play the bassline itself, two octaves up, note for note */
+    for (let s = 0; s < 64; s++) p[s] = { t: 'uni' };
+  } else if (st === 'octlift') {
+    /* OCTAVE LIFT: the held note jumps an octave for the last bar, then drops back as the loop turns */
+    const i = r() < 0.5 ? 4 : 7;
+    P(0, { i, len: 48, pk: 1, ped: 1 });
+    P(48, { i: i + 7, len: 16, pk: 1, ped: 1 });
+  } else if (st === 'chromup') {
+    /* CHROMATIC RUN-UP: a held note, then four half steps climbing into the one */
+    const i = r() < 0.3 ? 7 : 11;
+    P(0, { i, len: 32, pk: 1, ped: 1 });
+    P(32, { i, len: 28, pk: 1, ped: 1 });
+    for (let k = 0; k < 4; k++) P(60 + k, { i, len: 1, pk: 1, ped: 1, cr: k - 4 });
+  }
+  return p;
 }
 function strFromBass() {
   const B = bassEv(),

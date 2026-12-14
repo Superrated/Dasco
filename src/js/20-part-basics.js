@@ -542,8 +542,29 @@ const STR_STYLES = [
   'pizzost',
   'phraseruns',
   /* v1.567 twelve conversational underground string patterns (Wim: patterns meh) */
-  'violinrise', 'celloanswer', 'offentry', 'contrary', 'loftstab', 'salsoul',
-  'mutant', 'chopped', 'longfirst', 'borrowed', 'answerfall', 'tremanswer'
+  'violinrise',
+  'celloanswer',
+  'offentry',
+  'contrary',
+  'loftstab',
+  'salsoul',
+  'mutant',
+  'chopped',
+  'longfirst',
+  'borrowed',
+  'answerfall',
+  'tremanswer',
+  /* v1.822 the classic house move: one string note held through the whole loop */
+  'onenote',
+  /* v1.829 eight classic string moves (Wim: all of them) */
+  'trill',
+  'sigh',
+  'seesaw',
+  'creep',
+  'strarp',
+  'unison',
+  'octlift',
+  'chromup'
 ];
 const STR_N0 = 32,
   strByK = k =>

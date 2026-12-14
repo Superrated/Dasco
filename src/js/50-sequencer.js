@@ -2385,8 +2385,27 @@ function playStr(e, t, d, ci, nci) {
     const top = chordNotes(ci, 72).at(-1);
     hsNote(t, top, d * 0.9, 0);
     hsNote(t + d, scStepC(top, -1, ci), d * 0.7, 1);
+  } else if (e.t === 'arp') {
+    /* v1.829 STRING ARPEGGIO: the k-th note of the sounding chord, short and even */
+    const cn = chordNotes(ci, 64),
+      n = cn.length;
+    hsNote(t, cn[e.k % n] + 12 * Math.floor(e.k / n), d * (e.len || 2) * 0.85, 0);
+  } else if (e.t === 'uni') {
+    /* v1.829 UNISON RIFF: the bass note that just started (bass plays before strings each step), two octaves up */
+    const B = BASS_NOW;
+    if (B && B.abs === S.abs) {
+      let n = B.m + 24;
+      while (n < 55) n += 12;
+      while (n > 79) n -= 12;
+      HS_RAW = true;
+      try {
+        hsNote(t, n, Math.max(1, B.len) * d * 0.88, 0);
+      } finally {
+        HS_RAW = false;
+      }
+    }
   } else if (e.t === 'line') {
-    let m = hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0);
+    let m = hsPitch(e, ci, nci) + (e.cr || 0) + (w > 0.66 ? 12 : 0);
     /* v1.504 LANE: a string line in the hook's register moves up an octave, so strings and hook do not rub
        note against note (strings-vs-hook 4.7% in the 50-groove test) */
     const hm = typeof hookMid === 'function' ? hookMid() : null;
@@ -2399,9 +2418,21 @@ function playStr(e, t, d, ci, nci) {
       SEC *
       strPadMul()) /* v1.778 pads ring their record lengths in the pad worlds */,
       (v = e.vl != null ? VEL_GAIN[e.vl] : undefined));
-    if (strMoves(t, m, L, v, ci, d)) return;
-    hsNote(t, m, L, e.slide, v);
-    strHeldLine(t, [m], L, [v]);
+    if (e.tr) {
+      /* v1.829 TRILL: the note and the scale note above, every 16th, one bow */
+      const up = scStep(m, 1),
+        k = Math.max(2, Math.round(L / d));
+      for (let j = 0; j < k; j++) hsNote(t + j * d, j % 2 ? up : m, d * 1.02, j ? 1 : 0, v);
+      return;
+    }
+    HS_RAW = !!e.cr;
+    try {
+      if (strMoves(t, m, L, v, ci, d)) return;
+      hsNote(t, m, L, e.slide, v);
+      strHeldLine(t, [m], L, [v]);
+    } finally {
+      HS_RAW = false;
+    }
   }
 }
 /* v1.483 MOTION moves the held notes of a string line (Wim: refine the dials; MOTION only changed the shake). Up to a third: still, as made.
@@ -2845,7 +2876,8 @@ function prePlan() {
   clockTick.calmT = Math.max(clockTick.calmT || 0, ctx.currentTime + 3);
   clockTick.burst = true;
   const rd = Math.random;
-  Math.random = NATIVE_RANDOM; /* v1.787: a deal calls prePlan mid-deal; the planned notes' humanize draws must not eat the deal's seeded stream */
+  Math.random =
+    NATIVE_RANDOM; /* v1.787: a deal calls prePlan mid-deal; the planned notes' humanize draws must not eat the deal's seeded stream */
   try {
     clockTick();
   } catch (e) {
@@ -2898,11 +2930,17 @@ function napWake() {
   }
   napping = null;
 }
-['pointerdown', 'pointerup', 'click', 'keydown'].forEach(ev => addEventListener(ev, napWake, { capture: true, passive: true }));
+['pointerdown', 'pointerup', 'click', 'keydown'].forEach(ev =>
+  addEventListener(ev, napWake, { capture: true, passive: true })
+);
 function napCheck() {
   if (!ctx || OFFCTX || OFFBUSY || S.playing || ctx.state !== 'running' || !M.out) return;
   if (performance.now() - napTouch < NAP_MS) return;
-  if ((typeof EXPA !== 'undefined' && EXPA) || (typeof rec !== 'undefined' && rec) || (typeof voxRun !== 'undefined' && voxRun))
+  if (
+    (typeof EXPA !== 'undefined' && EXPA) ||
+    (typeof rec !== 'undefined' && rec) ||
+    (typeof voxRun !== 'undefined' && voxRun)
+  )
     return;
   if (typeof micRec !== 'undefined' && micRec) return;
   /* listen to the output: a preview loop or a tail still sounding counts as awake. The tape hiss (about 0.005) does not */

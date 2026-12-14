@@ -250,10 +250,10 @@ function strCounter(t, d, ci, strong) {
 /* the roles a string card can have: the four on the strings step are four different ones */
 const STR_ROLE = {
   pad: ['swell', 'held', 'bloom', 'susrep', 'swelldrop', 'callswell', 'swellhit', 'trem', 'tremrise', 'tremgate', 'glidepad'],
-  high: ['highhold', 'soar', 'pedal'],
+  high: ['highhold', 'onenote', 'soar', 'pedal', 'trill', 'seesaw', 'creep', 'octlift', 'chromup'],
   stabs: ['stab', 'offbeat', 'pushed', 'dotted', 'clave', 'twostabs', 'quarter', 'octpulse', 'discooct', 'falls', 'offfalls', 'rain'],
   runs: ['runs', 'roll', 'phraseruns'],
-  line: ['line', 'answer', 'climb', 'descend', 'counter', 'octanswer', 'octwalk', 'ost', 'fastost', 'slowost', 'countermel']
+  line: ['line', 'answer', 'climb', 'descend', 'counter', 'octanswer', 'octwalk', 'ost', 'fastost', 'slowost', 'countermel', 'sigh', 'strarp', 'unison']
 };
 function strRole(c) {
   if (!c || !c.f) return 'line';

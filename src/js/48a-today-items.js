@@ -676,6 +676,19 @@ const TODAY = [
     hookIdx: 21,
     loop8: true
   },
+  /* v1.822 LOOP 8 STRINGS: in the second half of an 8-bar loop a string line used to lose one whole bar. NEW answers
+     itself: bar 5 as written, a scale step away in bar 6, a lift with a pickup in bar 7, home on a chord tone in bar 8.
+     Same notes and rhythm material, no 8-bar editing. Bed: drums, bass, strings; LOOP 8 on. */
+  {
+    id: 'str8-answer',
+    g: 'STRINGS',
+    t: 'LOOP 8 \u00b7 THE SECOND HALF ANSWERS',
+    q: 'Eight bars of strings over drums and bass. One side drops a bar out of the second half (the old breath); the other answers the first half: the same line a step away, a little busier, home on the last bar. Which feels like a real 8-bar phrase?',
+    kind: 'str8',
+    sides: [true, false],
+    seed: 4801,
+    pack: 'paris'
+  },
   /* v1.786: the nine v1.783 fix-* items (fix-fm .. fix-tri) left the queue — Wim judged them in
      blind A/B on 2026-12-13, v1.785 applied the verdicts and v1.786 baked the values into the
      patches and deleted the FIXSET scaffolding. Their ratings in dd_today stay untouched. */
