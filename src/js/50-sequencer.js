@@ -2100,7 +2100,7 @@ const PLAY = {
       LN(t, m, e.len * d * 0.85, e.slide, { kind: hookTone() });
     } else if (e.c != null) {
       let m0 =
-          scStep(chordTone(e.anch ? homeCiIn(S.slots) : ci, e.c, 50), e.sd) +
+          hookCPitch(e, e.anch ? homeCiIn(S.slots) : ci) +
           (e.nf ? 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12)) : 0),
         o = {
           kind: hookTone(),
@@ -3167,9 +3167,30 @@ function hookPitchOf(e, ci, s) {
   if (!followMode('lead')) return m;
   return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));
 }
+/* v1.833 HOOK KEYS LIKE THE BASS (Wim 2026-12-14: "make bassline and hook editor coherent"): a hook note written on
+   the keypad carries bt — the key it was typed on, named the bass's way: R 2 3 4 5 6 7 counted from the chord that
+   plays, '+' per octave up. 3 5 7 are the chord's own notes, 2 4 6 the colour notes from its scale, 2 and 6 nudged
+   off a rub exactly like the bass (bassOff + snap, mineBassPc). bt only counts while it agrees with the chord-tone
+   index beside it (a bar job that rewrites e.c falls back to the old chord-tone + scale-step reading). */
+const HOOK_BT_TONE = { 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: 'b' };
+const hookBtG = bt => {
+  const d = bt.replace(/\+/g, ''),
+    oc = bt.length - d.length;
+  return { R: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2, 7: 3 }[d] + 4 * oc;
+};
+function hookBtPitch(bt, ci) {
+  const d = bt.replace(/\+/g, ''),
+    oc = bt.length - d.length;
+  let m = pcNear((S.key + CH[ci].off) % 12, 50) + (d === 'R' ? 0 : bassOff(HOOK_BT_TONE[d], ci));
+  if (d === '2' || d === '6') m = snap(m);
+  return m + 12 * oc;
+}
+function hookCPitch(e, ci) {
+  return e.bt && hookBtG(e.bt) === e.c ? hookBtPitch(e.bt, ci) : scStep(chordTone(ci, e.c, 50), e.sd);
+}
 function hookPitchRaw(e, ci, s) {
   return e.c != null
-    ? scStep(chordTone(ci, e.c, 50), e.sd) + 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12))
+    ? hookCPitch(e, ci) + 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12))
     : e.arp != null
       ? arpPitch(e, ci, s)
       : e.mo != null

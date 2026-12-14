@@ -52,3 +52,12 @@
 - [x] PERFORMANCE LAYER shipped v1.820 (2026-12-14): the bench port — perfNote (melody accents B5-M + human timing B4) per patch profile (PERF_PROF: full/brass/line/organ/off), voices add from the accent only, vibrato/scoop/twin on full+brass, both brass switches, chorus widen + trumpet plate 0.40 under the layer, clavs via timing + velocity tilt; PERF_OLD restores the shipped behaviour. TODAY perf-trumpet/perf-brass/perf-flute/perf-line (queue 50). Tests perf_layer_accents + today_listening_sheet green. The TURN SEAM FIX rode along as its own flag/item (TURN_OLD; turn-seam item pins the bench bed; exactly one lead diff on the exhibit — step 120, 83→74, bass identical; test turn_seam_item). No RENDER 50 number claimed: an old-vs-old control diverges in the flourish regions on its own (EQUIVALENCE.md finding 0); the layer moves no pitches by construction.
 
 - [x] v1.827 (Claude): TODAY A/B items for the v1.825 hook STAY / RESHAPE / breathing cards (stay-arch, stay-gap, reshape-stairs, breathe-sunset, breathe-paris) — waiting for Wim's ratings; hook keypad labels name the chord note each key plays; keypads fit 360x640.
+
+## Editor (v1.833, Wim 2026-12-14: "make bassline and hook editor coherent, make colour notes stand out")
+- [x] Hook keypad = the bass's ladder: R 2 3 4 5 6 7 R↑ counted from the chord, slim 2↑ 3↑ 5↑ + ⚓ PIN. Same pitch rules as the bass (bassOff + snap on 2/6) via `hookBtPitch`; a key stores e[6]=bt beside the old chord-tone index/scale step, so older readers still hear the right note.
+- [x] Colour notes (2 4 6) violet on the bass and hook keys and in the picture.
+- [x] SCALE NOTES retired: new hooks are chord-mode; a scale-note card (MOTIF FOUR, older own hooks, ONE NOTE) opens on the keypad as pinned keys playing what you heard.
+- [x] Roll draws hook notes as they play (scale step, bt, pinned on the home chord).
+- [ ] Over a sus4 chord the 3 and 4 keys play the same note (the chord's own "3" is the 4th) — bass and hook alike; label the 3 key "4" there or hide one.
+- [ ] Bass 5↑ is a fixed perfect fifth (tone 'h' = +19) while 5 is the chord's own (♭5 on half-diminished): align.
+- [ ] The "Your copy" toast covers the BACK/REST/HOLD row.

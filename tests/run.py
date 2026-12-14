@@ -902,11 +902,11 @@ async def mine_writes_what_the_cards_play(b, url):
  goStep(WALK.indexOf('chank'));S.players.chank.spec={line:0};dropCache('chank');regen('chank');const g0=S.players.chank.pat.filter(e=>e&&e.ln!=null).length;mineSheet('chank','write');await w(60);B('START FROM').click();await w(150);stop();out.gtr={cardNotes:g0,mineNotes:S.players.chank.pat.filter(e=>e&&e.ln!=null).length};
  document.querySelector('.mtile.on').click();await w(60);stop();out.gtr.how=[...document.querySelectorAll('.mhow button')].map(x=>x.textContent+(x.classList.contains('on')?'*':''));out.fit.gtrSel=fit();closeSheet();
  // hook: scale notes, figure, passing, answer, slide
- goStep(WALK.indexOf('lead'));S.hookKind='riff';mineSheet('lead','write');await w(60);out.fit.hookStart=fit();B('SCALE NOTES').click();await w(60);B('START EMPTY').click();await w(120);stop();const H=MINE_W.lead.get();out.hook={mode:H.mode,ladder:document.querySelectorAll('.mladder button').length,figs:[...document.querySelectorAll('.mstamps button')].map(x=>x.textContent)};out.fit.hookEmpty=fit();
- B('LEAP').click();await w(80);stop();out.hook.auto=[...document.querySelectorAll('.mstamps button')].map(x=>x.textContent);const n0=H.ev.length;B('✨ PASSING').click();await w(80);stop();out.hook.passAdded=MINE_W.lead.get().ev.length-n0;B('✨ ANSWER').click();await w(80);stop();out.hook.bar2=MINE_W.lead.get().ev.filter(e=>e[0]>=16&&e[0]<32).length;out.hook.patI=S.players.lead.pat.filter(e=>e&&e.i!=null).length;
+ goStep(WALK.indexOf('lead'));S.hookKind='riff';mineSheet('lead','write');await w(60);out.fit.hookStart=fit();out.scaleBtn=!!B('SCALE NOTES');S.kpGrid=1;B('START EMPTY').click();await w(120);stop();const H=MINE_W.lead.get();out.hook={mode:H.mode,ladder:document.querySelectorAll('.mladder button').length,figs:[...document.querySelectorAll('.mstamps button')].map(x=>x.textContent)};out.fit.hookEmpty=fit();
+ B('CALL').click();await w(80);stop();out.hook.auto=[...document.querySelectorAll('.mstamps button')].map(x=>x.textContent);out.hook.n=MINE_W.lead.get().ev.length;out.hook.patI=S.players.lead.pat.filter(e=>e&&e.i!=null).length;
  document.querySelector('.mtile.on').click();await w(60);B('SLIDE').click();await w(60);stop();out.hook.slide=S.players.lead.pat.filter(e=>e&&e.slide).length;out.fit.hookSel=fit();closeSheet();await w(50);
  // arp designer
- mineSheet('lead','write');await w(60);B('＋ NEW')||0;S.mineNew=true;mineSheet('lead','write');await w(60);B('🎛 ARP').click();await w(120);stop();out.arp={kind:hookKind(),rows:[...document.querySelectorAll('.marp')].map(r=>[...r.querySelectorAll('button')].map(x=>x.textContent+(x.classList.contains('on')?'*':'')).join(' '))};out.fit.arp=fit();
+ S.kpGrid=0;mineSheet('lead','write');await w(60);B('＋ NEW')||0;S.mineNew=true;mineSheet('lead','write');await w(60);B('🎛 ARP').click();await w(120);stop();out.arp={kind:hookKind(),rows:[...document.querySelectorAll('.marp')].map(r=>[...r.querySelectorAll('button')].map(x=>x.textContent+(x.classList.contains('on')?'*':'')).join(' '))};out.fit.arp=fit();
  B('BOUNCE').click();await w(100);stop();out.arp.mask=S.players.lead.spec.mask;out.arp.notes=S.players.lead.pat.filter(e=>e&&e.arp!=null).length;B('TRIP').click();await w(80);stop();out.arp.rate=arpRate(.5);document.querySelectorAll('.minegrid .mtile')[0].click();await w(80);stop();out.arp.mask2=S.players.lead.spec.mask;out.arp.label=S.walk.cur.lead.title;closeSheet();await w(50);out.arp.kept=hookKind();
  mineSheet('lead','write');await w(60);out.arp.reopen=!!document.querySelector('.marp');closeSheet();return out}''')
     check(all(v[0] <= v[1] + 1 and not v[2] for v in r['fit'].values()), f"screens that do not fit: { {k: v for k, v in r['fit'].items() if v[0] > v[1] + 1 or v[2]} }")
@@ -917,7 +917,10 @@ async def mine_writes_what_the_cards_play(b, url):
     check(sorted(st['card']) == sorted(st['mine']) and st['n'][0] == st['n'][1] and st['afterTrem'] == 'trem' and len(st['how']) == 7, f"string moves: {st}")
     check(r['gtr']['cardNotes'] == r['gtr']['mineNotes'] > 0 and len(r['gtr']['how']) == 7, f"guitar notes: {r['gtr']}")
     h = r['hook']
-    check(h['mode'] == 'scale' and h['ladder'] == 9 and len(h['figs']) == 5 and h['passAdded'] >= 1 and h['bar2'] >= 4 and h['patI'] > 0 and h['slide'] == 1, f"scale hook: {h}")
+    # v1.833 SCALE NOTES retired: a new hook is chord-mode (typed on the bass's R 2 3 4 5 6 7 keys); the full grid
+    # behind ⋯ keeps the figures, passing notes, answer and slide
+    check(not r['scaleBtn'], 'the SCALE NOTES choice is gone from the hook start screen')
+    check(h['mode'] == 'chord' and h['ladder'] > 0 and len(h['figs']) == 5 and h['n'] >= 1 and h['slide'] >= 1, f"hook on the full grid (passing notes now come from the keypad's colour keys): {h}")
     a = r['arp']
     check(a['kind'] == 'arp' and a['mask'] == 'x.xx.xx.x.xx.xx.' and a['notes'] == 40 and a['rate'] == 'trip' and a['mask2'][0] == '.' and a['label'] == 'MY ARP' and a['kept'] == 'arp' and a['reopen'], f"arp designer: {a}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -3514,8 +3517,17 @@ async def editor_keypad_v2(b, url):
       for(let i=HOOK_LIB.length-1;i>=0;i--)if(HOOK_LIB[i].own)HOOK_LIB.splice(i,1);
       S.mineNew=true;mineSheet('lead','write');await w(80);B('START EMPTY').click();await w(150);stop();
       out.leadKp=!!document.querySelector('.kpkeys');out.leadKeys=document.querySelectorAll('.kpkey').length;
-      tapKey('R');tapKey('5');await w(80);
+      out.leadLabels=[...document.querySelectorAll('.kpkeys .kpkey b')].map(x=>x.textContent);
+      out.leadCol=[...document.querySelectorAll('.kpkeys .kpkey')].filter(x=>x.classList.contains('col')).map(x=>x.querySelector('b').textContent);
+      out.leadColour=getComputedStyle(document.querySelector('.kpkeys .kpkey.col b')).color;
+      tapKey('R');tapKey('5');tapKey('2');tapKey('6');await w(80);
       out.leadEv=MINE_W.lead.get().ev.map(e=>e.slice(0,3));
+      out.leadBt=MINE_W.lead.get().ev.map(e=>[e[4]||0,e[6]]);
+      { const ci0=mineCi('lead',0),H=MINE_W.lead.get();
+        out.samePc=['2','3','4','5','6','7'].every(d=>((hookBtPitch(d,ci0)-(bassRoot(ci0)+bassOff(HOOK_BT_TONE[d],ci0)))%12+12)%12===0||['2','6'].includes(d));
+        out.bassPc2=mineBassPc(BLAD.indexOf('2'),ci0);out.hookPc2=((hookBtPitch('2',ci0)%12)+12)%12;
+        out.playPc=S.players.lead.pat.filter(Boolean).slice(0,4).map(e=>((hookCPitch(e,ci0)%12)+12)%12);
+        out.typedPc=['R','5','2','6'].map(d=>((hookBtPitch(d,ci0)%12)+12)%12); }
       closeSheet();await w(60);
       MINE2.drums=(MINE2.drums||[]).filter(o=>!/^MY BEAT/.test(o.n));
       S.mineNew=true;mineSheet('drums','write');await w(80);B('START EMPTY').click();await w(150);stop();
@@ -3554,10 +3566,16 @@ async def editor_keypad_v2(b, url):
     check(r['bassEv'] == [[0, 1, 1], [1, 5, 1], [2, 3, 1], [3, 1, 2], [6, 7, 1]], f"typed bass bar (HOLD extended step 3, REST skipped 5): {r['bassEv']}")
     check(r['answer'] == {'first': 7, 'last': 1}, f"ANSWER starts on the question's last note and lands on the root: {r['answer']}")
     check(r['gridBack'], 'the full grid is still reachable from the keypad menu')
-    check(r['leadKp'] and r['leadKeys'] == 11, f"hook writer opens as the keypad (8 keys + 2 slim + the pin): {r['leadKeys']}")
+    check(r['leadKp'] and r['leadKeys'] == 12, f"hook writer opens as the keypad (8 keys + 3 slim + the pin): {r['leadKeys']}")
     # v1.827: the hook keys are named by the chord note they play, so '5' is chord step 2 (the fifth);
     # before, the key labelled '5' was step 4 (the root an octave up)
-    check(r['leadEv'] == [[0, 0, 1], [1, 2, 1]], f"typed hook notes on the chord ladder: {r['leadEv']}")
+    check(r['leadEv'] == [[0, 0, 1], [1, 2, 1], [2, 0, 1], [3, 2, 1]], f"typed hook notes on the chord ladder: {r['leadEv']}")
+    # v1.833 the hook keypad is the bass's: R 2 3 4 5 6 7 R↑, colour notes 2 4 6 in violet, the same notes as the bass
+    check(r['leadLabels'] == ['R', '2', '3', '4', '5', '6', '7', 'R↑'], f"hook keys read like the bass: {r['leadLabels']}")
+    check(r['leadCol'] == ['2', '4', '6'] and r['leadColour'] == 'rgb(162, 151, 224)', f"colour notes stand out in violet: {r['leadCol']} {r['leadColour']}")
+    check(r['leadBt'] == [[0, 'R'], [0, '5'], [1, '2'], [1, '6']], f"keys store their name and scale step: {r['leadBt']}")
+    check(r['samePc'] and r['bassPc2'] == r['hookPc2'], f"hook 2..7 are the bass's own notes over the chord: {r}")
+    check(r['playPc'] == r['typedPc'], f"the groove plays what was typed: {r['playPc']} vs {r['typedPc']}")
     check(r['drumKp'], 'drums writer opens as the sound keypad')
     check(r['drumK'] == [[0, 1], [4, 1]], f"typed kick hits at steps 0 and 4: {r['drumK']}")
     check(r['drumK2'] == [[0, 2], [4, 1]], f"re-tapping a hit raises it to an accent: {r['drumK2']}")
@@ -3753,6 +3771,39 @@ async def batch4_sound_shape(b, url):
     check(r['flagsReset'], 'all three Batch 4 flags reset by tnResetAB')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
     await pg.close()
+
+
+@test
+async def hook_scale_notes_become_keys(b, url):
+    """v1.833 SCALE NOTES retired: a scale-note card (MOTIF FOUR) copied into the editor opens on the keypad as
+    R 2 3 4 5 6 7 keys, every note pinned, and plays the same pitches as the card did; the start screen offers no
+    SCALE NOTES choice, and ONE NOTE starts pinned on the keypad too."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
+      const ix=HOOK_LIB.findIndex(H=>H.n==='MOTIF FOUR');o.ix=ix;
+      S.players.lead.spec={hook:ix,hookN:'MOTIF FOUR'};S.players.lead.kept=false;dropCache('lead');regen('lead');
+      const before=rollNotes('lead').map(n=>[n.s,((n.m%12)+12)%12]);
+      goStep(WALK.indexOf('lead'));S.mineNew=true;mineSheet('lead','write');await w(80);o.scaleBtn=!!B('SCALE NOTES');
+      B('START FROM WHAT I HAVE').click();await w(200);stop();
+      const H=MINE_W.lead.get();o.mode=H&&H.mode;o.kp=!!document.querySelector('.kpkeys');
+      o.allPinned=H.ev.every(e=>(e[3]||'').includes('k'))&&H.ev.every(e=>!!e[6]);
+      const after=rollNotes('lead').map(n=>[n.s,((n.m%12)+12)%12]);
+      /* the answer chip moves the last note of bars 2 and 4 on both: compare every other note */
+      const lastIn=(L,a,z)=>{const q=L.filter(n=>n[0]>=a&&n[0]<z).pop();return q&&q[0]};
+      const skip=new Set([lastIn(before,16,32),lastIn(before,48,64)]);
+      const cut=L=>L.filter(n=>!skip.has(n[0]));
+      o.same=JSON.stringify(cut(before))===JSON.stringify(cut(after));o.before=cut(before).slice(0,8);o.after=cut(after).slice(0,8);
+      closeSheet();await w(60);
+      S.mineNew=true;mineSheet('lead','write');await w(80);B('✨ ONE NOTE').click();await w(200);stop();
+      const O=MINE_W.lead.get();o.oneMode=O.mode;o.onePinned=O.ev.every(e=>(e[3]||'').includes('k'));
+      o.onePcs=[...new Set(rollNotes('lead').map(n=>((n.m%12)+12)%12))];o.keyPc=S.key%12;
+      closeSheet();return o}''')
+    check(r['ix'] >= 0 and not r['scaleBtn'], f"MOTIF FOUR exists, no SCALE NOTES choice: {r['ix']} {r['scaleBtn']}")
+    check(r['mode'] == 'chord' and r['kp'] and r['allPinned'], f"the scale card opens on the keypad, every note pinned: {r}")
+    check(r['same'], f"the copy plays the card's own pitches: {r['before']} vs {r['after']}")
+    check(r['oneMode'] == 'chord' and r['onePinned'] and r['onePcs'] == [r['keyPc']], f"ONE NOTE: one pinned key note, the key's root: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
 async def main(words):

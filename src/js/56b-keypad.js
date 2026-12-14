@@ -3,6 +3,34 @@
    opens with that name filled in, ready to accept or change */
 /* v1.827 the overview picture gives way on short phones (360x640, 375x667): every pixel the
    screen is shorter than 800 comes off it, down to 56px, so the keypad never scrolls */
+/* v1.833 HOOK KEYS LIKE THE BASS: the hook keypad is one ladder, the bass's own
+   R 2 3 4 5 6 7 counted from the chord, then R↑ 2↑ 3↑ 4↑ 5↑. A key k writes the old
+   chord-tone index (e[1]) and scale step (e[4]) beside its name (e[6] = bt, see
+   hookBtPitch), so every older reader of hook notes still hears the right note.
+   2 4 6 are the COLOUR notes (not in the chord): violet on the keys and in the picture,
+   on the bass keypad too. */
+const HK_DEG = ['R', '2', '3', '4', '5', '6', '7'],
+  HK_MAX = 11;
+const hkBt = k => HK_DEG[k % 7] + '+'.repeat(Math.floor(k / 7));
+function kpHkSet(e, k) {
+  const d = k % 7,
+    oc = Math.floor(k / 7);
+  e[1] = [0, 0, 1, 1, 2, 2, 3][d] + 4 * oc;
+  e[4] = [0, 1, 0, 1, 0, 1, 0][d];
+  e[6] = hkBt(k);
+  return e;
+}
+function hkOf(e) {
+  if (e[6] && hookBtG(e[6]) === e[1]) {
+    const d = e[6].replace(/\+/g, '');
+    return HK_DEG.indexOf(d) + 7 * (e[6].length - d.length);
+  }
+  const g = Math.max(0, e[1] || 0);
+  return Math.min(HK_MAX, [0, 2, 4, 6][g % 4] + 7 * Math.floor(g / 4) + (e[4] > 0 ? 1 : 0));
+}
+/* a colour note: the 2, 4 or 6 — on the bass (BLAD letters) and on the hook (ladder) */
+const kpColour = (p, e) =>
+  p === 'bass' ? ['2', '4', '6'].includes(BLAD[e[1]]) : p === 'lead' ? [1, 3, 5].includes(hkOf(e) % 7) : false;
 function kpPicH(base) {
   const h = window.innerHeight || 800;
   return h >= 800 ? base : Math.max(56, base - (800 - h));
@@ -117,7 +145,12 @@ function keypadWrite(b, p, O, W) {
     },
     redraw = () => mineSheet(p, 'write'),
     abs = () => K.bar * 16 + K.pos,
-    ci = () => mineCi(p, K.bar);
+    ci = () => mineCi(p, K.bar),
+    /* v1.833 the bar jobs count keys: the bass's and the strings' own index, the hook's ladder (R 2 3 4 5 6 7 …) */
+    lead = !bass && !hstr,
+    kOf = x => (lead ? hkOf(x) : x[1]),
+    kPut = (x, k) => (lead ? kpHkSet(x, k) : ((x[1] = k), x)),
+    kMax = lead ? HK_MAX : W.max;
   const advance = () => {
     if (K.pos < 15) K.pos++;
     else if (K.bar < 3) {
@@ -135,7 +168,7 @@ function keypadWrite(b, p, O, W) {
     const span = O.ev.find(e => e[0] < s && s < e[0] + (e[2] || 1));
     if (span) span[2] = s - span[0];
     O.ev = O.ev.filter(e => e[0] !== s);
-    const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : [s, idx, 1, loud ? 'ha' : 'h'];
+    const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : kpHkSet([s, 0, 1, loud ? 'ha' : 'h'], idx);
     if (bass && loud) e[5] = 3;
     if (K.arm) {
       /* the PIN was armed: this note is written anchored */
@@ -218,11 +251,12 @@ function keypadWrite(b, p, O, W) {
       }
     }
     const written = new Set(O.ev.map(e => e[0])),
-      anchored = new Set(O.ev.filter(e => (bass ? e[7] : (e[3] || '').includes('k'))).map(e => e[0]));
+      anchored = new Set(O.ev.filter(e => (bass ? e[7] : (e[3] || '').includes('k'))).map(e => e[0])),
+      colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0])); /* v1.833 colour notes stand out */
     sets.forEach(st => {
       st.ns.forEach(n => {
         const nw = Math.max(3, X(n.len || 1) - 1.5);
-        g.fillStyle = st.main && n.mv ? '#f3e6d0' : st.col;
+        g.fillStyle = st.main && n.mv ? '#f3e6d0' : st.main && colour.has(n.s) ? '#a297e0' : st.col;
         g.globalAlpha = st.main ? (written.has(n.s) ? 0.95 : 0.4) : 1;
         g.beginPath();
         g.roundRect(X(n.s) + 0.75, Y(n.m) - 4.5, nw, 9, 3);
@@ -400,14 +434,10 @@ function keypadWrite(b, p, O, W) {
       const src = getBar(K.bar - 1);
       if (!src.length) return toast('The bar before is empty.');
       snap();
-      const f = src[0][1],
+      const f = kOf(src[0]),
         root = bass ? 1 : hstr ? 5 : 0,
-        out = src.map(x => {
-          const c = x.slice();
-          c[1] = Math.max(0, Math.min(W.max, f + src[src.length - 1][1] - x[1]));
-          return c;
-        });
-      out[out.length - 1][1] = root;
+        out = src.map(x => kPut(x.slice(), Math.max(0, Math.min(kMax, f + kOf(src[src.length - 1]) - kOf(x)))));
+      kPut(out[out.length - 1], root);
       putBar(K.bar, out);
       re();
       redraw();
@@ -416,14 +446,14 @@ function keypadWrite(b, p, O, W) {
       const cur = getBar(K.bar);
       snap();
       const have = new Set(cur.map(x => x[0])),
-        tones = bass ? [1, 5, 4, 5] : hstr ? [5, 9, 7, 9] : [0, 4, 2, 4];
+        tones = bass ? [1, 5, 4, 5] : hstr ? [5, 9, 7, 9] : [0, 7, 4, 7];
       for (let s = 8; s < 16; s += 2)
         if (!have.has(s)) {
           const e = bass
             ? [s, tones[(s / 2) % 4], 1]
             : hstr
               ? [s, tones[(s / 2) % 4], 2]
-              : [s, tones[(s / 2) % 4], 1, 'h'];
+              : kpHkSet([s, 0, 1, 'h'], tones[(s / 2) % 4]);
           if (bass) e[5] = 2;
           cur.push(e);
         }
@@ -441,12 +471,12 @@ function keypadWrite(b, p, O, W) {
       let idx = root;
       for (let s = 0; s < 16; s++)
         if (s % 4 === 0 ? Math.random() < 0.9 : Math.random() < 0.34) {
-          idx = Math.max(0, Math.min(W.max, idx + [0, 0, 1, -1, 2, -2, 3][Math.floor(Math.random() * 7)]));
-          const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : [s, idx, 1, 'h'];
+          idx = Math.max(0, Math.min(kMax, idx + [0, 0, 1, -1, 2, -2, 3][Math.floor(Math.random() * 7)]));
+          const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : kpHkSet([s, 0, 1, 'h'], idx);
           if (bass && s % 8 === 0) e[5] = 3;
           out.push(e);
         }
-      if (!out.length) out.push(bass ? [0, root, 1] : hstr ? [0, root, 2] : [0, root, 1, 'h']);
+      if (!out.length) out.push(bass ? [0, root, 1] : hstr ? [0, root, 2] : kpHkSet([0, 0, 1, 'h'], root));
       putBar(K.bar, out);
       re();
       redraw();
@@ -470,14 +500,10 @@ function keypadWrite(b, p, O, W) {
       const cur = getBar(K.bar);
       if (!cur.length) return toast('This bar is empty.');
       snap();
-      const f = cur[0][1];
+      const f = kOf(cur[0]);
       putBar(
         K.bar,
-        cur.map(x => {
-          const c = x.slice();
-          c[1] = Math.max(0, Math.min(W.max, 2 * f - x[1]));
-          return c;
-        })
+        cur.map(x => kPut(x.slice(), Math.max(0, Math.min(kMax, 2 * f - kOf(x)))))
       );
       re();
       redraw();
@@ -488,20 +514,9 @@ function keypadWrite(b, p, O, W) {
   const c = ci(),
     rp = (S.key + CH[c].off) % 12,
     chordPcs = CH[c].t.map(t => (rp + t) % 12),
-    mainIdx = bass ? [1, 2, 3, 4, 5, 6, 7, 8] : hstr ? [5, 6, 7, 8, 9, 10, 11, 12] : [0, 1, 2, 3, 4, 5, 6, 7],
-    /* v1.827 labels say what the key plays. The hook writer steps through the CHORD's notes
-       (chordTone), so its keys are named by their interval over this bar's root (R, ♭3, 5, ♭7, 9 …),
-       ↑ for each octave up — they said R/2/3/4 and '2' played the third. The string writer steps
-       through the scale from its 2nd degree (step 5 = the root), so step 13/14 are 2↑/3↑ — they
-       were blank (the name list ran out). */
-    IVN = { 0: 'R', 1: '♭9', 2: '9', 3: '♭3', 4: '3', 5: '11', 6: '♭5', 7: '5', 8: '♭6', 9: '6', 10: '♭7', 11: '7' },
-    leadMidi = i => {
-      try {
-        return chordTone(c, i, 50);
-      } catch (x) {
-        return null;
-      }
-    },
+    mainIdx = bass ? [1, 2, 3, 4, 5, 6, 7, 8] : hstr ? [5, 6, 7, 8, 9, 10, 11, 12] : [0, 1, 2, 3, 4, 5, 6, 7] /* R..R↑, like the bass */,
+    /* v1.827 labels say what the key plays. The string writer steps through the scale from its 2nd degree
+       (step 5 = the root), so step 13/14 are 2↑/3↑. v1.833: the hook's keys are the bass's R 2 3 4 5 6 7 ladder. */
     degWord = bass
       ? i => BLADN[BLAD[i]]
       : hstr
@@ -510,32 +525,25 @@ function keypadWrite(b, p, O, W) {
               oc = Math.floor((2 + i) / 7) - 1;
             return ['R', '2', '3', '4', '5', '6', '7'][deg] + (oc > 0 ? '↑'.repeat(oc) : oc < 0 ? '↓' : '');
           }
-        : i => {
-            const m = leadMidi(i),
-              m0 = leadMidi(0);
-            if (m == null || m0 == null) return ['R', '3', '5', '7', 'R↑', '3↑', '5↑', '7↑', 'R↑↑', '3↑↑'][i] || '';
-            const iv = (((m - m0) % 12) + 12) % 12,
-              /* 9, ♭9 and 11 already name a note above the octave: one ↑ fewer */
-              oc = Math.floor((m - m0) / 12) - ([1, 2, 5].includes(iv) && m - m0 >= 12 ? 1 : 0);
-            return IVN[iv] + (oc > 0 ? '↑'.repeat(oc) : '');
-          },
+        : i => HK_DEG[i % 7] + '↑'.repeat(Math.floor(i / 7)) /* v1.833 the hook names its keys the bass's way */,
     noteName = i => {
       try {
-        return bass ? nn(mineBassPc(i, c)) : hstr ? W.name([0, i], c) : nn(((chordTone(c, i, 50) % 12) + 12) % 12);
+        return bass ? nn(mineBassPc(i, c)) : hstr ? W.name([0, i], c) : nn(((hookBtPitch(hkBt(i), c) % 12) + 12) % 12);
       } catch (x) {
         return '';
       }
     },
     isTone = i => {
       try {
-        return bass ? chordPcs.includes(mineBassPc(i, c)) : hstr ? i === 5 : i === 0;
+        return bass ? chordPcs.includes(mineBassPc(i, c)) : hstr ? i === 5 : i % 7 % 2 === 0;
       } catch (x) {
         return false;
       }
     };
   const keys = el('div', 'kpkeys');
   const mkKey = (i, slim) => {
-    const k = el('button', 'kpkey' + (slim ? ' slim' : '') + (isTone(i) ? ' ct' : '')),
+    const colour = bass ? ['2', '4', '6'].includes(BLAD[i]) : !hstr && [1, 3, 5].includes(i % 7),
+      k = el('button', 'kpkey' + (slim ? ' slim' : '') + (colour ? ' col' : isTone(i) ? ' ct' : '')),
       lab = el('b', '', degWord(i)),
       sub = el('small', '', noteName(i));
     k.append(lab, sub);
@@ -561,7 +569,7 @@ function keypadWrite(b, p, O, W) {
   };
   mainIdx.forEach(i => keys.append(mkKey(i, false)));
   const slimRow = el('div', 'kpslim');
-  (bass ? [0, 9, 10] : hstr ? [13, 14] : [8, 9]).forEach(i => slimRow.append(mkKey(i, true)));
+  (bass ? [0, 9, 10] : hstr ? [13, 14] : [8, 9, 11]).forEach(i => slimRow.append(mkKey(i, true)));
   if (!hstr) {
     /* THE PIN — the editor's one pin (Wim, 2026-12-14): an anchored note
        holds its home pitch while the chords move. Tap with a note under

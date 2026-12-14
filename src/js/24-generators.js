@@ -437,10 +437,11 @@ const GEN = {
       /* v1.778 corpus fix: rest BARS (plural) — the dealer stamps one to three empty bars
          per world (47-groove.js); the single restBar of the older deals still reads */
       const restSet = sp.restBars ? new Set(sp.restBars) : sp.restBar != null ? new Set([sp.restBar]) : null;
-      sp.hookEv.forEach(([s, i, len, fl, sd]) => {
+      sp.hookEv.forEach(([s, i, len, fl, sd, , bt]) => {
         if (s < 0 || s >= 64 || (restSet && restSet.has(Math.floor(s / 16)))) return;
         const e = { c: i, len: len || 1 };
         if (sd) e.sd = sd;
+        if (bt) e.bt = bt; /* v1.833 the keypad's R 2 3 4 5 6 7 key */
         if (fl && fl.includes('a')) e.acc = 1;
         if (fl && fl.includes('k')) e.anch = 1;
         if (fl && fl.includes('s')) e.slide = 1;
@@ -454,9 +455,10 @@ const GEN = {
         p.length = 64;
         p.fill(null);
       }
-      hookAnswer(hookShape(H), H).forEach(([s, i, len, fl, sd, vl]) => {
+      hookAnswer(hookShape(H), H).forEach(([s, i, len, fl, sd, vl, bt]) => {
         const e = H.mode === 'chord' ? { c: i, len } : { i: i + 3, len };
         if (sd) e.sd = sd;
+        if (bt && H.mode === 'chord') e.bt = bt; /* v1.833 the keypad's R 2 3 4 5 6 7 key */
         if (vl != null) e.vl = vl;
         if (fl && fl.includes('h')) e.h = 1;
         if (H.r === 'PIANO') e.pi = 1;
@@ -874,9 +876,15 @@ function hookAnswer(ev, H) {
     r = lastIn(48, 64);
   /* chord mode: 1 = third, 2 = fifth, 0 = root (4 = root an octave up); scale mode: the value + 3 is a scale step, so 1 / -1 are third / fifth, and 4 is the root an octave up */
   if (q) q[1] = chord ? (q[1] >= 4 ? 5 : 1) : q[1] + 3 >= 7 ? 6 : 1;
+  /* v1.833 a keypad note (bt) names its key: the moved note is the third (or the third an octave up), plain */
+  if (q && chord && q[6]) {
+    q[6] = q[1] === 5 ? '3+' : '3';
+    q[4] = 0;
+  }
   if (r) {
     r[1] = chord ? (r[1] >= 3 ? 4 : 0) : r[1] + 3 >= 5 ? 4 : -3;
     r[4] = 0;
+    if (chord && r[6]) r[6] = r[1] === 4 ? 'R+' : 'R';
   }
   return out.filter(e => chord || e[1] >= -3);
 }

@@ -9873,6 +9873,8 @@ height: 30px;
 .kpkey small { font-size: 11px; opacity: .72; letter-spacing: .06em; }
 .kpkey.ct b { color: var(--gold, #e9b949); }
 .kpkey.ct { border-color: rgba(233, 185, 73, .55); }
+.kpkey.col b { color: var(--violet, #a297e0); }
+.kpkey.col { border-color: rgba(162, 151, 224, .6); background: rgba(162, 151, 224, .1); }
 .kpkey.loud { background: #57402a; }
 .kpkey:active { background: #46303c; }
 .kpslim { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
@@ -11321,7 +11323,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.832';
+const VERSION = '1.833';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -18334,10 +18336,11 @@ if (sp && sp.hookEv) {
 p.length = 64;
 p.fill(null);
 const restSet = sp.restBars ? new Set(sp.restBars) : sp.restBar != null ? new Set([sp.restBar]) : null;
-sp.hookEv.forEach(([s, i, len, fl, sd]) => {
+sp.hookEv.forEach(([s, i, len, fl, sd, , bt]) => {
 if (s < 0 || s >= 64 || (restSet && restSet.has(Math.floor(s / 16)))) return;
 const e = { c: i, len: len || 1 };
 if (sd) e.sd = sd;
+if (bt) e.bt = bt;  
 if (fl && fl.includes('a')) e.acc = 1;
 if (fl && fl.includes('k')) e.anch = 1;
 if (fl && fl.includes('s')) e.slide = 1;
@@ -18351,9 +18354,10 @@ if (H.ev.some(e => e[0] >= 32) || (H.bars && H.bars < 4)) {
 p.length = 64;
 p.fill(null);
 }
-hookAnswer(hookShape(H), H).forEach(([s, i, len, fl, sd, vl]) => {
+hookAnswer(hookShape(H), H).forEach(([s, i, len, fl, sd, vl, bt]) => {
 const e = H.mode === 'chord' ? { c: i, len } : { i: i + 3, len };
 if (sd) e.sd = sd;
+if (bt && H.mode === 'chord') e.bt = bt;  
 if (vl != null) e.vl = vl;
 if (fl && fl.includes('h')) e.h = 1;
 if (H.r === 'PIANO') e.pi = 1;
@@ -18727,9 +18731,14 @@ lastIn = (a, z) => out.filter(e => e[0] >= a && e[0] < z).at(-1);
 const q = lastIn(16, 32),
 r = lastIn(48, 64);
 if (q) q[1] = chord ? (q[1] >= 4 ? 5 : 1) : q[1] + 3 >= 7 ? 6 : 1;
+if (q && chord && q[6]) {
+q[6] = q[1] === 5 ? '3+' : '3';
+q[4] = 0;
+}
 if (r) {
 r[1] = chord ? (r[1] >= 3 ? 4 : 0) : r[1] + 3 >= 5 ? 4 : -3;
 r[4] = 0;
+if (chord && r[6]) r[6] = r[1] === 4 ? 'R+' : 'R';
 }
 return out.filter(e => chord || e[1] >= -3);
 }
@@ -42175,21 +42184,23 @@ m +
 v: e.ghost ? 0.4 : 1
 });
 } else if (p === 'lead') {
+const cc = e.anch ? homeCiIn(S.slots) : c,
+rollC = (q, k) => hookCPitch(q, k) + chordTone(k, q.c, 55) - chordTone(k, q.c, 50);
 const m =
 e.c != null
-? chordTone(c, e.c, 55)
+? rollC(e, cc)
 : e.arp != null
 ? arpPitch(e, c, s)
 : e.mo != null
 ? snap(pcNear((S.key + CH[c].off) % 12, 60) + e.mo)
 : leadPitch(e);
-const fm = followPitch(
+const fm = e.anch ? m : followPitch(
 'lead',
 m,
 c,
 followMode('lead') === 'reshape'
 ? e.c != null
-? chordTone(S.slots[0], e.c, 55)
+? rollC(e, S.slots[0])
 : e.arp != null
 ? arpPitch(e, S.slots[0], s)
 : e.mo != null
@@ -55724,7 +55735,7 @@ const m = snap(pcNear((S.key + CH[ci].off) % 12, 60) + e.mo);
 LN(t, m, e.len * d * 0.85, e.slide, { kind: hookTone() });
 } else if (e.c != null) {
 let m0 =
-scStep(chordTone(e.anch ? homeCiIn(S.slots) : ci, e.c, 50), e.sd) +
+hookCPitch(e, e.anch ? homeCiIn(S.slots) : ci) +
 (e.nf ? 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12)) : 0),
 o = {
 kind: hookTone(),
@@ -56648,9 +56659,25 @@ const m = hookPitchRaw(e, ci, s);
 if (!followMode('lead')) return m;
 return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));
 }
+const HOOK_BT_TONE = { 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: 'b' };
+const hookBtG = bt => {
+const d = bt.replace(/\+/g, ''),
+oc = bt.length - d.length;
+return { R: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2, 7: 3 }[d] + 4 * oc;
+};
+function hookBtPitch(bt, ci) {
+const d = bt.replace(/\+/g, ''),
+oc = bt.length - d.length;
+let m = pcNear((S.key + CH[ci].off) % 12, 50) + (d === 'R' ? 0 : bassOff(HOOK_BT_TONE[d], ci));
+if (d === '2' || d === '6') m = snap(m);
+return m + 12 * oc;
+}
+function hookCPitch(e, ci) {
+return e.bt && hookBtG(e.bt) === e.c ? hookBtPitch(e.bt, ci) : scStep(chordTone(ci, e.c, 50), e.sd);
+}
 function hookPitchRaw(e, ci, s) {
 return e.c != null
-? scStep(chordTone(ci, e.c, 50), e.sd) + 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12))
+? hookCPitch(e, ci) + 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12))
 : e.arp != null
 ? arpPitch(e, ci, s)
 : e.mo != null
@@ -58426,7 +58453,7 @@ return H && H.own ? H : null;
 },
 name: (e, ci) => {
 try {
-return nn(((chordTone(ci, e[1], 50) % 12) + 12) % 12);
+return nn(((hookCPitch({ c: e[1], sd: e[4], bt: e[6] }, ci) % 12) + 12) % 12);
 } catch (x) {
 return '' + e[1];
 }
@@ -58455,11 +58482,23 @@ n: 'MY HOOK ' + n,
 r: 'MINE',
 d: 'written by you',
 mode: md,
-ev: F ? F.ev.filter(e => e[1] >= 0 && e[1] <= (md === 'chord' ? 9 : 14)).map(e => e.slice()) : [],
+ev: F ? F.ev.filter(e => (md === 'chord' ? e[1] >= 0 && e[1] <= 9 : e[1] >= -3 && e[1] <= 14)).map(e => e.slice()) : [],
 snd: F ? F.snd.slice() : ['vapluck', 'vasquare', 'fmclav'],
 echo: F ? (F.echo ?? 0.2) : 0.2,
 own: 1
 };
+if (H.mode === 'scale') {
+let heard = null;
+try {
+if (F && F === hookOf(sp)) {
+heard = {};
+rollNotes('lead').forEach(q => (heard[q.s] = q.m - 12 * kn('lead', 'oct', 0)));  
+}
+} catch (x) {
+heard = null;
+}
+mineScaleToKeys(H, heard);
+}
 HOOK_LIB.push(H);
 return H;
 },
@@ -58488,7 +58527,7 @@ store: () => mineStore(),
 play: (e, ci) =>
 leadNote(
 ctx.currentTime + 0.01,
-chordTone(ci, e[1], 50) + 12 * kn('lead', 'oct', 0),
+hookCPitch({ c: e[1], sd: e[4], bt: e[6] }, ci) + 12 * kn('lead', 'oct', 0),
 Math.min(0.6, e[2] * sd()),
 false,
 {}
@@ -59239,6 +59278,28 @@ quiet(x);
 }
 }
 };
+function mineScaleToKeys(H, heard) {
+if (!H || H.mode !== 'scale') return H;
+const home = homeCiIn(S.slots);
+H.ev = (H.ev || []).map(e => {
+const P = heard && heard[e[0]] != null ? heard[e[0]] : leadPitch({ i: e[1] + 3 });
+let best = 0,
+bd = 1e9;
+for (let k = 0; k <= HK_MAX; k++) {
+const m = hookBtPitch(hkBt(k), home),
+d = Math.abs(m - P) + ((((m - P) % 12) + 12) % 12 ? 100 : 0);
+if (d < bd) {
+bd = d;
+best = k;
+}
+}
+const x = kpHkSet([e[0], 0, e[2] || 1, (e[3] || 'h').replace('k', '') + 'k'], best);
+if (e[5] != null) x[5] = e[5];
+return x;
+});
+H.mode = 'chord';
+return H;
+}
 const mineW = (p, O) => (p === 'lead' && O && O.mode && O.mode !== 'chord' ? MINE_WS : MINE_W[p]);
 function mineStartShape(X, kind) {
 const ev = [];
@@ -59254,6 +59315,7 @@ X.mode = 'scale';
 [0, 3, 6, 8, 11, 14].forEach(s => [0, 16, 32, 48].forEach(o => ev.push([s + o, 4, 1, s === 0 ? 'ha' : 'h'])));
 }
 X.ev = ev.sort((a, b) => a[0] - b[0]);
+if (X.mode === 'scale') mineScaleToKeys(X);  
 X.n = (kind === 'top' ? 'MY CHORD TOP ' : 'MY ONE NOTE ') + HOOK_LIB.filter(H => H.own).length;
 if (kind === 'one') X.osw = 1;
 }
@@ -59267,8 +59329,17 @@ p === 'lead' &&
 mineArp(b);
 return;
 }
-const O = S.mineNew ? null : W0.get(),
-W = mineW(p, O);
+const O = S.mineNew ? null : W0.get();
+if (p === 'lead' && O && O.mode === 'scale') {
+mineScaleToKeys(O);
+try {
+W0.store();
+W0.apply(O);
+} catch (x) {
+quiet(x);
+}
+}
+const W = mineW(p, O);
 if (O && S.mineWriting !== p) {
 S.mineWriting = p;
 try {
@@ -59308,30 +59379,13 @@ btn('START FROM WHAT I HAVE', () => go(true), 'gold')
 )
 );
 if (p === 'lead') {
-S.mineHookMode = S.mineHookMode || 'chord';
-const sc = S.mineHookMode === 'scale',
-sg = el('div', 'seg minetabs');
-[
-['chord', 'CHORD NOTES'],
-['scale', 'SCALE NOTES']
-].forEach(([k, l]) => {
-const x = btn(l, () => {
-S.mineHookMode = k;
-mineSheet(p, 'write');
-});
-if ((k === 'scale') === sc) x.classList.add('on');
-sg.append(x);
-});
+S.mineHookMode = 'chord';
 b.append(
 el(
 'p',
 'minehint',
-'A new empty hook uses: ' +
-(sc
-? 'scale notes. Any note of the key, free melody; an orange dot warns when a note rubs.'
-: 'chord notes. They always fit the chord.')
+'A new hook is typed like the bass: R 2 3 4 5 6 7 from the chord. Violet keys are colour notes, ⚓ PIN keeps a note still.'
 ),
-sg,
 row(
 btn('🎛 ARP DESIGNER', () => {
 S.mineArp = true;
@@ -60423,6 +60477,27 @@ quiet(e);
 });
 }
 
+const HK_DEG = ['R', '2', '3', '4', '5', '6', '7'],
+HK_MAX = 11;
+const hkBt = k => HK_DEG[k % 7] + '+'.repeat(Math.floor(k / 7));
+function kpHkSet(e, k) {
+const d = k % 7,
+oc = Math.floor(k / 7);
+e[1] = [0, 0, 1, 1, 2, 2, 3][d] + 4 * oc;
+e[4] = [0, 1, 0, 1, 0, 1, 0][d];
+e[6] = hkBt(k);
+return e;
+}
+function hkOf(e) {
+if (e[6] && hookBtG(e[6]) === e[1]) {
+const d = e[6].replace(/\+/g, '');
+return HK_DEG.indexOf(d) + 7 * (e[6].length - d.length);
+}
+const g = Math.max(0, e[1] || 0);
+return Math.min(HK_MAX, [0, 2, 4, 6][g % 4] + 7 * Math.floor(g / 4) + (e[4] > 0 ? 1 : 0));
+}
+const kpColour = (p, e) =>
+p === 'bass' ? ['2', '4', '6'].includes(BLAD[e[1]]) : p === 'lead' ? [1, 3, 5].includes(hkOf(e) % 7) : false;
 function kpPicH(base) {
 const h = window.innerHeight || 800;
 return h >= 800 ? base : Math.max(56, base - (800 - h));
@@ -60519,7 +60594,11 @@ W.apply(O);
 },
 redraw = () => mineSheet(p, 'write'),
 abs = () => K.bar * 16 + K.pos,
-ci = () => mineCi(p, K.bar);
+ci = () => mineCi(p, K.bar),
+lead = !bass && !hstr,
+kOf = x => (lead ? hkOf(x) : x[1]),
+kPut = (x, k) => (lead ? kpHkSet(x, k) : ((x[1] = k), x)),
+kMax = lead ? HK_MAX : W.max;
 const advance = () => {
 if (K.pos < 15) K.pos++;
 else if (K.bar < 3) {
@@ -60536,7 +60615,7 @@ snap();
 const span = O.ev.find(e => e[0] < s && s < e[0] + (e[2] || 1));
 if (span) span[2] = s - span[0];
 O.ev = O.ev.filter(e => e[0] !== s);
-const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : [s, idx, 1, loud ? 'ha' : 'h'];
+const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : kpHkSet([s, 0, 1, loud ? 'ha' : 'h'], idx);
 if (bass && loud) e[5] = 3;
 if (K.arm) {
 if (bass) e[7] = 1;
@@ -60617,11 +60696,12 @@ g.strokeRect(X(k * 16) + 0.8, 17, w / 4 - 1.6, h - 25);
 }
 }
 const written = new Set(O.ev.map(e => e[0])),
-anchored = new Set(O.ev.filter(e => (bass ? e[7] : (e[3] || '').includes('k'))).map(e => e[0]));
+anchored = new Set(O.ev.filter(e => (bass ? e[7] : (e[3] || '').includes('k'))).map(e => e[0])),
+colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0]));  
 sets.forEach(st => {
 st.ns.forEach(n => {
 const nw = Math.max(3, X(n.len || 1) - 1.5);
-g.fillStyle = st.main && n.mv ? '#f3e6d0' : st.col;
+g.fillStyle = st.main && n.mv ? '#f3e6d0' : st.main && colour.has(n.s) ? '#a297e0' : st.col;
 g.globalAlpha = st.main ? (written.has(n.s) ? 0.95 : 0.4) : 1;
 g.beginPath();
 g.roundRect(X(n.s) + 0.75, Y(n.m) - 4.5, nw, 9, 3);
@@ -60793,14 +60873,10 @@ if (needPrev()) return;
 const src = getBar(K.bar - 1);
 if (!src.length) return toast('The bar before is empty.');
 snap();
-const f = src[0][1],
+const f = kOf(src[0]),
 root = bass ? 1 : hstr ? 5 : 0,
-out = src.map(x => {
-const c = x.slice();
-c[1] = Math.max(0, Math.min(W.max, f + src[src.length - 1][1] - x[1]));
-return c;
-});
-out[out.length - 1][1] = root;
+out = src.map(x => kPut(x.slice(), Math.max(0, Math.min(kMax, f + kOf(src[src.length - 1]) - kOf(x)))));
+kPut(out[out.length - 1], root);
 putBar(K.bar, out);
 re();
 redraw();
@@ -60809,14 +60885,14 @@ btn('FILL', () => {
 const cur = getBar(K.bar);
 snap();
 const have = new Set(cur.map(x => x[0])),
-tones = bass ? [1, 5, 4, 5] : hstr ? [5, 9, 7, 9] : [0, 4, 2, 4];
+tones = bass ? [1, 5, 4, 5] : hstr ? [5, 9, 7, 9] : [0, 7, 4, 7];
 for (let s = 8; s < 16; s += 2)
 if (!have.has(s)) {
 const e = bass
 ? [s, tones[(s / 2) % 4], 1]
 : hstr
 ? [s, tones[(s / 2) % 4], 2]
-: [s, tones[(s / 2) % 4], 1, 'h'];
+: kpHkSet([s, 0, 1, 'h'], tones[(s / 2) % 4]);
 if (bass) e[5] = 2;
 cur.push(e);
 }
@@ -60834,12 +60910,12 @@ out = [];
 let idx = root;
 for (let s = 0; s < 16; s++)
 if (s % 4 === 0 ? Math.random() < 0.9 : Math.random() < 0.34) {
-idx = Math.max(0, Math.min(W.max, idx + [0, 0, 1, -1, 2, -2, 3][Math.floor(Math.random() * 7)]));
-const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : [s, idx, 1, 'h'];
+idx = Math.max(0, Math.min(kMax, idx + [0, 0, 1, -1, 2, -2, 3][Math.floor(Math.random() * 7)]));
+const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : kpHkSet([s, 0, 1, 'h'], idx);
 if (bass && s % 8 === 0) e[5] = 3;
 out.push(e);
 }
-if (!out.length) out.push(bass ? [0, root, 1] : hstr ? [0, root, 2] : [0, root, 1, 'h']);
+if (!out.length) out.push(bass ? [0, root, 1] : hstr ? [0, root, 2] : kpHkSet([0, 0, 1, 'h'], root));
 putBar(K.bar, out);
 re();
 redraw();
@@ -60863,14 +60939,10 @@ btn('⇅ FLIP', () => {
 const cur = getBar(K.bar);
 if (!cur.length) return toast('This bar is empty.');
 snap();
-const f = cur[0][1];
+const f = kOf(cur[0]);
 putBar(
 K.bar,
-cur.map(x => {
-const c = x.slice();
-c[1] = Math.max(0, Math.min(W.max, 2 * f - x[1]));
-return c;
-})
+cur.map(x => kPut(x.slice(), Math.max(0, Math.min(kMax, 2 * f - kOf(x)))))
 );
 re();
 redraw();
@@ -60880,15 +60952,7 @@ tools.classList.add('kpjobs');
 const c = ci(),
 rp = (S.key + CH[c].off) % 12,
 chordPcs = CH[c].t.map(t => (rp + t) % 12),
-mainIdx = bass ? [1, 2, 3, 4, 5, 6, 7, 8] : hstr ? [5, 6, 7, 8, 9, 10, 11, 12] : [0, 1, 2, 3, 4, 5, 6, 7],
-IVN = { 0: 'R', 1: '♭9', 2: '9', 3: '♭3', 4: '3', 5: '11', 6: '♭5', 7: '5', 8: '♭6', 9: '6', 10: '♭7', 11: '7' },
-leadMidi = i => {
-try {
-return chordTone(c, i, 50);
-} catch (x) {
-return null;
-}
-},
+mainIdx = bass ? [1, 2, 3, 4, 5, 6, 7, 8] : hstr ? [5, 6, 7, 8, 9, 10, 11, 12] : [0, 1, 2, 3, 4, 5, 6, 7]  ,
 degWord = bass
 ? i => BLADN[BLAD[i]]
 : hstr
@@ -60897,31 +60961,25 @@ const deg = (2 + i) % 7,
 oc = Math.floor((2 + i) / 7) - 1;
 return ['R', '2', '3', '4', '5', '6', '7'][deg] + (oc > 0 ? '↑'.repeat(oc) : oc < 0 ? '↓' : '');
 }
-: i => {
-const m = leadMidi(i),
-m0 = leadMidi(0);
-if (m == null || m0 == null) return ['R', '3', '5', '7', 'R↑', '3↑', '5↑', '7↑', 'R↑↑', '3↑↑'][i] || '';
-const iv = (((m - m0) % 12) + 12) % 12,
-oc = Math.floor((m - m0) / 12) - ([1, 2, 5].includes(iv) && m - m0 >= 12 ? 1 : 0);
-return IVN[iv] + (oc > 0 ? '↑'.repeat(oc) : '');
-},
+: i => HK_DEG[i % 7] + '↑'.repeat(Math.floor(i / 7))  ,
 noteName = i => {
 try {
-return bass ? nn(mineBassPc(i, c)) : hstr ? W.name([0, i], c) : nn(((chordTone(c, i, 50) % 12) + 12) % 12);
+return bass ? nn(mineBassPc(i, c)) : hstr ? W.name([0, i], c) : nn(((hookBtPitch(hkBt(i), c) % 12) + 12) % 12);
 } catch (x) {
 return '';
 }
 },
 isTone = i => {
 try {
-return bass ? chordPcs.includes(mineBassPc(i, c)) : hstr ? i === 5 : i === 0;
+return bass ? chordPcs.includes(mineBassPc(i, c)) : hstr ? i === 5 : i % 7 % 2 === 0;
 } catch (x) {
 return false;
 }
 };
 const keys = el('div', 'kpkeys');
 const mkKey = (i, slim) => {
-const k = el('button', 'kpkey' + (slim ? ' slim' : '') + (isTone(i) ? ' ct' : '')),
+const colour = bass ? ['2', '4', '6'].includes(BLAD[i]) : !hstr && [1, 3, 5].includes(i % 7),
+k = el('button', 'kpkey' + (slim ? ' slim' : '') + (colour ? ' col' : isTone(i) ? ' ct' : '')),
 lab = el('b', '', degWord(i)),
 sub = el('small', '', noteName(i));
 k.append(lab, sub);
@@ -60947,7 +61005,7 @@ return k;
 };
 mainIdx.forEach(i => keys.append(mkKey(i, false)));
 const slimRow = el('div', 'kpslim');
-(bass ? [0, 9, 10] : hstr ? [13, 14] : [8, 9]).forEach(i => slimRow.append(mkKey(i, true)));
+(bass ? [0, 9, 10] : hstr ? [13, 14] : [8, 9, 11]).forEach(i => slimRow.append(mkKey(i, true)));
 if (!hstr) {
 const isAnch = e => (bass ? !!e[7] : (e[3] || '').includes('k')),
 here = at(abs()),

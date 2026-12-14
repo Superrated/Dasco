@@ -538,7 +538,7 @@ const MINE_W = {
     },
     name: (e, ci) => {
       try {
-        return nn(((chordTone(ci, e[1], 50) % 12) + 12) % 12);
+        return nn(((hookCPitch({ c: e[1], sd: e[4], bt: e[6] }, ci) % 12) + 12) % 12);
       } catch (x) {
         return '' + e[1];
       }
@@ -568,11 +568,24 @@ const MINE_W = {
           r: 'MINE',
           d: 'written by you',
           mode: md,
-          ev: F ? F.ev.filter(e => e[1] >= 0 && e[1] <= (md === 'chord' ? 9 : 14)).map(e => e.slice()) : [],
+          ev: F ? F.ev.filter(e => (md === 'chord' ? e[1] >= 0 && e[1] <= 9 : e[1] >= -3 && e[1] <= 14)).map(e => e.slice()) : [],
           snd: F ? F.snd.slice() : ['vapluck', 'vasquare', 'fmclav'],
           echo: F ? (F.echo ?? 0.2) : 0.2,
           own: 1
         };
+      if (H.mode === 'scale') {
+        /* v1.833 no scale-note writer any more: the notes you hear, typed on keys and pinned */
+        let heard = null;
+        try {
+          if (F && F === hookOf(sp)) {
+            heard = {};
+            rollNotes('lead').forEach(q => (heard[q.s] = q.m - 12 * kn('lead', 'oct', 0))); /* the OCTAVE chip stays a chip */
+          }
+        } catch (x) {
+          heard = null;
+        }
+        mineScaleToKeys(H, heard);
+      }
       HOOK_LIB.push(H);
       return H;
     },
@@ -602,7 +615,7 @@ const MINE_W = {
     play: (e, ci) =>
       leadNote(
         ctx.currentTime + 0.01,
-        chordTone(ci, e[1], 50) + 12 * kn('lead', 'oct', 0),
+        hookCPitch({ c: e[1], sd: e[4], bt: e[6] }, ci) + 12 * kn('lead', 'oct', 0),
         Math.min(0.6, e[2] * sd()),
         false,
         {}
@@ -1364,6 +1377,34 @@ const MINE_WS = {
     }
   }
 };
+/* v1.833 SCALE NOTES → KEYS: a hook written in scale notes (MOTIF FOUR, your older hooks, ONE NOTE) becomes the
+   keypad's R 2 3 4 5 6 7 notes over the home chord, each one ⚓ pinned so it keeps its written pitch while the
+   chords move — the scale mode's own promise. The pitch class is matched exactly where a key has it (it does for
+   every note of the key over a diatonic home chord), else the nearest; octave nearest the written note. */
+function mineScaleToKeys(H, heard) {
+  if (!H || H.mode !== 'scale') return H;
+  const home = homeCiIn(S.slots);
+  H.ev = (H.ev || []).map(e => {
+    /* what you hear at that step (START FROM WHAT I HAVE copies the sound), else the note as written; the pitch
+       class decides, the octave is the nearest one */
+    const P = heard && heard[e[0]] != null ? heard[e[0]] : leadPitch({ i: e[1] + 3 });
+    let best = 0,
+      bd = 1e9;
+    for (let k = 0; k <= HK_MAX; k++) {
+      const m = hookBtPitch(hkBt(k), home),
+        d = Math.abs(m - P) + ((((m - P) % 12) + 12) % 12 ? 100 : 0);
+      if (d < bd) {
+        bd = d;
+        best = k;
+      }
+    }
+    const x = kpHkSet([e[0], 0, e[2] || 1, (e[3] || 'h').replace('k', '') + 'k'], best);
+    if (e[5] != null) x[5] = e[5];
+    return x;
+  });
+  H.mode = 'chord';
+  return H;
+}
 const mineW = (p, O) => (p === 'lead' && O && O.mode && O.mode !== 'chord' ? MINE_WS : MINE_W[p]);
 /* v1.0 the writer, the same on every layer: tap an empty square = a note; tap a note = it is selected (the rows below change it); tap it again = gone.
    Drums and percussion have a lane per sound; UNDO, CLEAR, COPY, PASTE and TO ALL always work on the whole bar (all lanes). */
@@ -1383,6 +1424,7 @@ function mineStartShape(X, kind) {
     [0, 3, 6, 8, 11, 14].forEach(s => [0, 16, 32, 48].forEach(o => ev.push([s + o, 4, 1, s === 0 ? 'ha' : 'h'])));
   }
   X.ev = ev.sort((a, b) => a[0] - b[0]);
+  if (X.mode === 'scale') mineScaleToKeys(X); /* v1.833 typed on the keypad: the key's root, pinned */
   X.n = (kind === 'top' ? 'MY CHORD TOP ' : 'MY ONE NOTE ') + HOOK_LIB.filter(H => H.own).length;
   if (kind === 'one') X.osw = 1;
 }
@@ -1396,8 +1438,18 @@ function mineWrite(b, p) {
     mineArp(b);
     return;
   }
-  const O = S.mineNew ? null : W0.get(),
-    W = mineW(p, O);
+  const O = S.mineNew ? null : W0.get();
+  if (p === 'lead' && O && O.mode === 'scale') {
+    /* v1.833 an older scale-note hook opens on the keypad: same notes, pinned */
+    mineScaleToKeys(O);
+    try {
+      W0.store();
+      W0.apply(O);
+    } catch (x) {
+      quiet(x);
+    }
+  }
+  const W = mineW(p, O);
   if (O && S.mineWriting !== p) {
     S.mineWriting = p;
     try {
@@ -1437,30 +1489,15 @@ function mineWrite(b, p) {
       )
     );
     if (p === 'lead') {
-      S.mineHookMode = S.mineHookMode || 'chord';
-      const sc = S.mineHookMode === 'scale',
-        sg = el('div', 'seg minetabs');
-      [
-        ['chord', 'CHORD NOTES'],
-        ['scale', 'SCALE NOTES']
-      ].forEach(([k, l]) => {
-        const x = btn(l, () => {
-          S.mineHookMode = k;
-          mineSheet(p, 'write');
-        });
-        if ((k === 'scale') === sc) x.classList.add('on');
-        sg.append(x);
-      });
+      /* v1.833 SCALE NOTES retired (Wim): every new hook is typed on the bass's R 2 3 4 5 6 7 keys — the colour
+         notes 2 4 6 give the steps the scale mode was for, ⚓ PIN keeps a note still while the chords move */
+      S.mineHookMode = 'chord';
       b.append(
         el(
           'p',
           'minehint',
-          'A new empty hook uses: ' +
-            (sc
-              ? 'scale notes. Any note of the key, free melody; an orange dot warns when a note rubs.'
-              : 'chord notes. They always fit the chord.')
+          'A new hook is typed like the bass: R 2 3 4 5 6 7 from the chord. Violet keys are colour notes, ⚓ PIN keeps a note still.'
         ),
-        sg,
         row(
           btn('🎛 ARP DESIGNER', () => {
             S.mineArp = true;

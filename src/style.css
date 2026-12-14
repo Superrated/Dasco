@@ -10229,6 +10229,9 @@ button.nowrap {
 .kpkey small { font-size: 11px; opacity: .72; letter-spacing: .06em; }
 .kpkey.ct b { color: var(--gold, #e9b949); }
 .kpkey.ct { border-color: rgba(233, 185, 73, .55); }
+/* v1.833 colour notes (2 4 6, not in the chord) stand out in violet, on the bass and the hook keypad alike */
+.kpkey.col b { color: var(--violet, #a297e0); }
+.kpkey.col { border-color: rgba(162, 151, 224, .6); background: rgba(162, 151, 224, .1); }
 .kpkey.loud { background: #57402a; }
 .kpkey:active { background: #46303c; }
 .kpslim { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }

@@ -69,22 +69,26 @@ function rollNotes(p, src) {
         v: e.ghost ? 0.4 : 1
       });
     } else if (p === 'lead') {
+      /* v1.833 chord notes the way they play (hookCPitch: the keypad's colour notes, ⚓ pinned notes on the home chord),
+         drawn in the roll's own register (G below middle C) */
+      const cc = e.anch ? homeCiIn(S.slots) : c,
+        rollC = (q, k) => hookCPitch(q, k) + chordTone(k, q.c, 55) - chordTone(k, q.c, 50);
       const m =
         e.c != null
-          ? chordTone(c, e.c, 55)
+          ? rollC(e, cc)
           : e.arp != null
             ? arpPitch(e, c, s)
             : e.mo != null
               ? snap(pcNear((S.key + CH[c].off) % 12, 60) + e.mo)
               : leadPitch(e);
-      const fm = followPitch(
+      const fm = e.anch ? m : followPitch(
         'lead',
         m,
         c,
         /* RESHAPE reads the exact home pitch as its base, like hookPitchOf */
         followMode('lead') === 'reshape'
           ? e.c != null
-            ? chordTone(S.slots[0], e.c, 55)
+            ? rollC(e, S.slots[0])
             : e.arp != null
               ? arpPitch(e, S.slots[0], s)
               : e.mo != null
