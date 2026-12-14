@@ -23,7 +23,7 @@
 - [x] Rated by Wim in chat 2026-12-13, applied v1.785: fix-bass-plfm KEPT (+2 dB, it was too quiet); fix-bass-vabass REJECTED (old resonant bva values restored). Was: fix-bass-plfm (bfm revoice t 0.34/tE 0.2/m 0.52/cut 2.6/env 1.2; low-band share 0.026 -> 0.096, mid 0.858 -> 0.470), fix-bass-vabass (bva cut 1.0/env 2.6/q 1.0 — env kept for the v1.769 dub-hold growl; low 0.029 -> 0.289, mid 0.837 -> 0.230). LEADP overrides ride cfg leadP; FIXSET.bass restores old.
 - [x] Band B (v1.791): the canvas dog is gone — the step owner's drawn face sits in his slot (Sergeant on bass); faces animate only while their part sounds
 
-## v1.809 — bass plays one chord until chords are picked (Claude, 2026-12-14, Wim)
+## v1.810 — bass plays one chord until chords are picked (Claude, 2026-12-14, Wim)
 - [x] Picking a bass no longer plays a chord progression: until chords are picked (CHORDS step, a dealt groove, an opened groove with its chords) the bass stays on the first chord; then it follows. `bassFollows()` = BASS FOLLOW on AND chords picked. `BASSPROG_OLD` (reset by tnResetAB) = the v1.460 always-follow. Walk-state behaviour, no dealt-groove sound change, so no TODAY item.
 
 ## Bass cards vs corpus records (Claude, 2026-12-14) — for Knipoog

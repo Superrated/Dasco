@@ -283,7 +283,7 @@ const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
    A saved groove did not remember this, so an opened groove played its bass on the home chord under every chord change */
 const chordsPicked = () => !!(S.walk && S.walk.cur && S.walk.cur.keys) || !!S.chordsSet;
 /* v1.460 the bass moves through the progression from the start (before any chords are picked, the groove's default one) */
-/* v1.809 Wim: picking a bass should not already play a chord progression. Until chords are picked
+/* v1.810 Wim: picking a bass should not already play a chord progression. Until chords are picked
    (the CHORDS step, a dealt groove, or an opened groove that has its chords), the bass plays its
    line over the first chord only; once chords are picked it follows them. BASSPROG_OLD (reset by
    tnResetAB) brings back the v1.460 behaviour, so the old way stays reachable */
