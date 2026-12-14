@@ -620,7 +620,7 @@ function dealNotes(p, pat, cand) {
               (e.dir || -1);
           else if (e.ln) m = nci !== ci ? bassRoot(nci) - 1 : bassRoot(ci) + 11;
           else if (e.lnTo != null) m = bassRoot(ci) - 1;
-          else if (e.tone != null) m = bassRoot(cc) + bassOff(e.tone, cc);
+          else if (e.tone != null) m = bassDn(e, bassRoot(cc) + bassOff(e.tone, cc));
           else m = bassRoot(cc) + (e.off || 0);
           if (e.tone === '0' || e.tone === 'o')
             m += slashDelta(cc, slotIx(Math.floor(s / 16) + (push ? 1 : 0), s % 16));

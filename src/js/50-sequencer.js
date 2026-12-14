@@ -2418,7 +2418,7 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
   } else if (e.ln) m = nci !== ci ? bassRoot(nci) - 1 : bassRoot(ci) + 11;
   else if (e.lnTo != null) m = bassRoot(ci) - 1;
   else if (e.tone != null) {
-    m = bassRoot(cc) + bassOff(e.tone, shp);
+    m = bassDn(e, bassRoot(cc) + bassOff(e.tone, shp));
     if (e.tone === '2' || e.tone === '6') m = snap(m);
     /* v1.004 a 2nd or 6th is a passing note: between the beats it stays, on the beat it moves to the nearest chord note */
     if ((e.tone === '2' || e.tone === '6') && bs % 4 === 0 && !(S.players.bass.spec && S.players.bass.spec.ownN)) {

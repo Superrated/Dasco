@@ -704,6 +704,39 @@ Object.entries(BASS_ANSWER).forEach(([st, L]) =>
     BASS_LIB[st][i] = P.join(',');
   })
 );
+/* v1.812 CLOSE BASS (Claude, from the corpus comparison, Wim's yes 2026-12-14): the dealt bass spanned about an
+   octave and a half (median 18 semitones over 4 bars) with big non-octave leaps in 11% of moves; the records'
+   main-groove basslines stay within about an octave (12) and almost never leap. These lines keep the root on
+   beat 1 and reach DOWN for the fifth and seventh (flag d, an octave lower) instead of up, octaves only as an
+   accent. Three strut, three funk (one a busy 16th line, ~11 notes a bar, for the busy end the records have and
+   the deck lacked), two after-the-kick, two house bounce. Appended (old numbers unchanged). BCLOSE_OFF (TODAY
+   'bclose-*' items, reset by tnResetAB) keeps them out of the deal, so the old pools stay reachable. */
+let BCLOSE_OFF = false;
+const BASS_N1 = {},
+  BASS_CLOSE = {
+    chic: [
+      '0 0 2 A,3 0 1,6 5 1 d,8 0 2,11 b 1 d,14 0 1,16 0 2 A,19 0 1,22 5 1 d,24 3 2,27 5 1,30 <0 1,32 0 2 A,35 0 1,38 5 1 d,40 0 2,43 b 1 d,46 0 1,48 0 2 A,51 0 1,54 5 1 d,56 b 2 d,59 5 1 d,62 <0 1',
+      '0 0 3 A,4 0 1,7 5 1 d,10 0 1,12 b 2 d,15 0 1 An,18 0 1,20 5 1 d,23 0 1,26 3 1,28 5 1,31 0 1 An,34 0 1,36 5 1 d,39 0 1,42 b 1 d,44 0 2,47 0 1 An,50 0 1,52 5 1 d,55 0 1,58 3 1,60 5 1,62 <0 1',
+      '0 0 2 A,2 0 1,4 5 1 d,6 0 1,8 0 1 A,10 b 1 d,12 0 1,14 3 1,16 0 2 A,18 0 1,20 5 1 d,22 0 1,24 o 1 p,26 5 1,28 3 1,30 <0 1,32 0 2 A,34 0 1,36 5 1 d,38 0 1,40 0 1 A,42 b 1 d,44 0 1,46 3 1,48 0 2 A,50 0 1,52 5 1 d,54 0 1,56 o 1,57 b 1,58 5 1,60 3 1,62 <0 1'
+    ],
+    funk: [
+      '0 0 2 A,3 x,4 0 1,7 b 1 d,8 0 1 A,10 x,11 5 1 d,14 0 1,16 0 2 A,19 x,20 0 1,23 3 1,24 4 1,26 5 1,28 x,30 <0 1,32 0 2 A,35 x,36 0 1,39 b 1 d,40 0 1 A,42 x,43 5 1 d,46 0 1,48 0 2 A,51 x,52 0 1,55 3 1,56 5 1,58 b 1,60 5 1,61 3 1,62 <0 1',
+      '0 0 1 A,1 0 1 q,3 5 1 d,4 0 1,6 x,7 0 1,9 b 1 d,10 0 1 A,12 x,13 3 1,14 5 1,15 0 1 q,16 0 1 A,17 0 1 q,19 5 1 d,20 0 1,22 x,23 0 1,25 b 1 d,26 0 1 A,28 x,29 3 1,30 4 1,31 <0 1,32 0 1 A,33 0 1 q,35 5 1 d,36 0 1,38 x,39 0 1,41 b 1 d,42 0 1 A,44 x,45 3 1,46 5 1,47 0 1 q,48 0 1 A,49 0 1 q,51 5 1 d,52 0 1,54 x,55 3 1,56 4 1,57 5 1,58 b 1,59 5 1,60 3 1,61 2 1,62 0 1,63 <0 1',
+      '0 0 3 A,3 0 1,6 b 1 d,7 0 1,10 5 1 d,12 0 1,14 3 1,15 0 1 An,18 x,19 0 1,22 b 1 d,23 0 1,26 5 1,28 3 1,31 0 1 An,34 x,35 0 1,38 b 1 d,39 0 1,42 5 1 d,44 0 1,46 3 1,47 0 1 An,50 x,51 0 1,54 5 1,56 b 1,58 5 1,60 3 1,62 <0 1'
+    ],
+    after: [
+      '1 0 2 A,5 0 1,7 5 1 d,9 0 2 A,13 b 1 d,15 0 1,17 0 2 A,21 0 1,23 5 1 d,25 3 2 A,29 5 1,31 <0 1 q,33 0 2 A,37 0 1,39 5 1 d,41 0 2 A,45 b 1 d,47 0 1,49 0 2 A,53 0 1,55 3 1,57 5 2 A,61 b 1 d,63 <0 1 q',
+      '1 0 3 A,5 0 2,9 5 1 d,11 0 1 q,13 0 2 A,17 0 3 A,21 0 2,25 b 1 d,27 0 1 q,29 5 2 A,33 0 3 A,37 0 2,41 5 1 d,43 0 1 q,45 0 2 A,49 3 2 A,53 5 2,57 0 2 A,61 b 1 d,63 <0 1 q'
+    ],
+    bounce: [
+      '2 0 1 A,3 0 1 6,6 0 1 A,7 b 1 6d,10 0 1 A,11 5 1 6d,14 0 1 A,15 3 1 6,18 0 1 A,19 0 1 6,22 0 1 A,23 b 1 6d,26 3 1 A,27 5 1 6,30 0 1 A,31 <0 1 q,34 0 1 A,35 0 1 6,38 0 1 A,39 b 1 6d,42 0 1 A,43 5 1 6d,46 0 1 A,47 3 1 6,50 0 1 A,51 0 1 6,54 5 1 A,55 3 1 6,58 0 1 A,59 b 1 6d,62 0 1 A,63 <0 1 q',
+      '1 0 1,2 0 2 A,5 5 1 d,6 0 2 A,9 0 1,10 b 1 Ad,13 0 1,14 0 2 A,17 0 1,18 0 2 A,21 3 1,22 5 2 A,25 0 1,26 b 1 Ad,29 5 1 d,30 0 1 A,33 0 1,34 0 2 A,37 5 1 d,38 0 2 A,41 0 1,42 b 1 Ad,45 0 1,46 0 2 A,49 0 1,50 3 2 A,53 5 1,54 3 1 A,57 0 1,58 b 1 Ad,61 0 1,62 <0 1 q'
+    ]
+  };
+Object.keys(BASS_CLOSE).forEach(st => {
+  BASS_N1[st] = BASS_LIB[st].length;
+  BASS_LIB[st].push(...BASS_CLOSE[st]);
+});
 /* not dealt any more (0-based): same rhythm as a sibling, 16 notes in every bar, or three notes and every bar the same */
 const BASS_SKIP = {
   octave: [1, 2, 3, 6, 7, 8, 9],
@@ -828,7 +861,7 @@ function bassLineJumps(st, i) {
       const t = tk.trim().split(' ');
       if (+t[0] >= 32) bars = 4;
       if (!t[1] || t[1][0] === '<' || t[1][0] === '^') return;
-      seq.push(t[1] === 'x' ? 0 : bassOff(t[1], 0));
+      seq.push(t[1] === 'x' ? 0 : bassOff(t[1], 0) - (/d/.test(t[3] || '') ? 12 : 0));
     });
     let j = 0;
     for (let k = 1; k < seq.length; k++) if (Math.abs(seq[k] - seq[k - 1]) === 12) j++;
@@ -881,8 +914,8 @@ function bassDealLine(st) {
     skip = BASS_SKIP[st] || [],
     t = BASS_TIER[st] || lib.length,
     n0 = BASS_N0[st] || lib.length,
-    ok = lib.map((_, i) => i).filter(i => !skip.includes(i)),
-    main = ok.filter(i => i < t || i >= n0),
+    ok = lib.map((_, i) => i).filter(i => !skip.includes(i) && !(BCLOSE_OFF && BASS_N1[st] != null && i >= BASS_N1[st])),
+    main = ok.filter(i => i < t || i >= n0 || (BASS_N1[st] != null && i >= BASS_N1[st])) /* v1.812 the close lines are main-deck */,
     P = Math.random() < 0.8 && main.length ? main : ok;
   if (WGATE_OFF) return P[Math.floor(Math.random() * P.length)];
   /* v1.754 weighted pick: the excess-bounce lines of a deck come up less (weight falls with the square of the excess) */

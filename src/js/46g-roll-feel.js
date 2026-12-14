@@ -55,7 +55,7 @@ function rollNotes(p, src) {
             : e.ln
               ? bassRoot(!bassFollows() ? b : nci(s)) - 1
               : e.tone != null
-                ? bassRoot(b) + bassOff(e.tone, b)
+                ? bassDn(e, bassRoot(b) + bassOff(e.tone, b))
                 : e.off != null
                   ? snap(bassRoot(b) + e.off)
                   : bassRoot(b) - 1;

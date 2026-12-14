@@ -645,10 +645,44 @@ const TODAY = [
     sides: [true, false],
     seed: 4701,
     pack: 'philly'
-  }
+  },
   /* v1.786: the nine v1.783 fix-* items (fix-fm .. fix-tri) left the queue — Wim judged them in
      blind A/B on 2026-12-13, v1.785 applied the verdicts and v1.786 baked the values into the
      patches and deleted the FIXSET scaffolding. Their ratings in dd_today stay untouched. */
+  /* v1.812 CLOSE BASS (Claude, from the corpus comparison): new bass lines that stay within about an octave,
+     the fifth and seventh played BELOW the root, octaves only as an accent; one busy 16th funk line. Each item
+     deals the same seed twice: A = the new deal (close lines can come up), B = BCLOSE_OFF (the old pools).
+     Seeds picked so both sides land in the same style. Bed: drums, bass and chords. */
+  {
+    id: 'bclose-philly',
+    g: 'BASS',
+    t: 'CLOSE BASS · STRUT',
+    q: 'Same groove, two strut basslines. One stays close (fifths and sevenths below the root), one jumps around more. Which sits better?',
+    kind: 'bclose',
+    sides: [true, false],
+    seed: 6107,
+    pack: 'philly'
+  },
+  {
+    id: 'bclose-rink',
+    g: 'BASS',
+    t: 'CLOSE BASS · BUSY FUNK',
+    q: 'A busy 16th funk line against an older funk line. Does the busy one drive the groove, or is it too much?',
+    kind: 'bclose',
+    sides: [true, false],
+    seed: 6111,
+    pack: 'rink'
+  },
+  {
+    id: 'bclose-modern',
+    g: 'BASS',
+    t: 'CLOSE BASS · MODERN STRUT',
+    q: 'Two strut lines in a modern disco groove: close or wide. Which one is more like a record?',
+    kind: 'bclose',
+    sides: [true, false],
+    seed: 6140,
+    pack: 'modern'
+  }
 ];
 /* the pre-v1.754 strings of the 11 rewritten BASS_LIB cards (exact library values from git
    commit 21d4973^, the tree before the bass batch landed, evaluated as the old app built them —
@@ -705,6 +739,7 @@ const TN_SIDE = {
   str: v => (v ? 'WRITTEN LINE' : 'OLD STUB'),
   strdeal: v => (v ? 'WORLD WEIGHTS' : 'OLD DEALER'),
   percw: v => (v ? 'CORPUS WEIGHTS' : 'OLD DEAL'),
+  bclose: v => (v ? 'CLOSE BASS' : 'OLD BASS'),
   strw: v => (v ? 'CORPUS WEIGHTS' : 'OLD WEIGHTS'),
   crest: v => (v ? 'REST BARS' : 'OLD FLOW'),
   cperc: v => (v ? 'THINNED' : 'OLD DENSITY'),
@@ -782,6 +817,7 @@ function tnLight(side) {
 }
 function tnResetAB() {
   LVL_OFF = false;
+  BCLOSE_OFF = false;
   BASSPROG_OLD = false;
   WGATE_OFF = false;
   CF2_OLD = false;
@@ -927,6 +963,7 @@ function tnSetup(x) {
   if (x.kind === 'arp') ARP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'str' || x.kind === 'strdeal') STR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'percw') PERCW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'bclose') BCLOSE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'strw') STRW_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'crest') REST_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'cperc') PTHIN_OFF = !x.sides[TN && TN.side ? TN.side : 0];
@@ -958,6 +995,7 @@ function tnSetup(x) {
       'str',
       'strdeal',
       'percw',
+      'bclose',
       'strw',
       'shadow',
       'crest',
@@ -1216,6 +1254,7 @@ function tnSetup(x) {
      other parts' sounding notes, GROWN grows from this bassline), before the
      bed below mutes everything but drums+bass+hook */
   if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit') tnHookfitBuild(x);
+  if (x.kind === 'bclose') revKeepOnly(['drums', 'bass', 'keys']); /* the judged part: bass over drums and chords */
   if (x.kind === 'percw') revKeepOnly(['drums', 'perc']); /* the judged part isolated: percussion over drums only */
   if (x.kind === 'strw')
     revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
@@ -1282,6 +1321,7 @@ function tnApply(x, side) {
     x.kind === 'str' ||
     x.kind === 'strdeal' ||
     x.kind === 'percw' ||
+    x.kind === 'bclose' ||
     x.kind === 'strw' ||
     x.kind === 'shadow' ||
     x.kind === 'crest' ||
@@ -1397,6 +1437,7 @@ function tnPlay(x, side) {
       'str',
       'strdeal',
       'percw',
+      'bclose',
       'strw',
       'shadow',
       'fills21',

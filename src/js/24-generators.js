@@ -707,6 +707,7 @@ function parseBass(line, d, ceil) {
       e.v = 1;
     }
     if (f.includes('n')) e.nx = 1;
+    if (f.includes('d')) e.dn = 1; /* v1.812 CLOSE BASS: this note an octave down (a fifth or seventh BELOW the root) */
     const dg = /[1-9]/.exec(f);
     if (dg) e.v = +dg[0] / 9;
     const dt = s0 - s + (f.includes('+') ? 0.22 : 0) - (f.includes('-') ? 0.22 : 0);
@@ -742,6 +743,8 @@ function bassScaleStep(ci, want, alt) {
   const ds = SCALE.map(x => (((x - r) % 12) + 12) % 12);
   return ds.includes(want) ? want : ds.includes(alt) ? alt : want;
 }
+/* v1.812 CLOSE BASS: a note flagged d plays an octave lower, never under B0 (MIDI 23 is the floor) */
+const bassDn = (e, m) => (e && e.dn && m - 12 >= 24 ? m - 12 : m);
 function bassOff(tone, ci) {
   const t = CH[ci].t;
   return tone === 'o'
