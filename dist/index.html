@@ -11114,7 +11114,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.822';
+const VERSION = '1.823';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -24208,7 +24208,10 @@ return;
 W.w = w;
 W.a = a;
 }
-const LIGHT_SR = 36000;
+const LIGHT_SR = 32000;
+const LIGHT_SR36 = 36000;
+const lightRate = () => (LIGHT_AB === 'old36' ? LIGHT_SR36 : LIGHT_SR);
+const isLightRate = sr => sr === LIGHT_SR || sr === LIGHT_SR36;
 const offFull = () => !!OFFCTX && !(PERF_OFF && PERF_OFF.live);
 function iosSession(type) {
 try {
@@ -24231,9 +24234,7 @@ const AC = window.AudioContext || window.webkitAudioContext;
 if (OFFCTX) ctx = OFFCTX;
 else {
 try {
-ctx = new AC(
-ecoFx() && LIGHT_AB !== 'old' ? { latencyHint: LAT_HINT, sampleRate: LIGHT_SR } : { latencyHint: LAT_HINT }
-);
+ctx = new AC(ecoFx() && LIGHT_AB !== 'old' ? { latencyHint: LAT_HINT, sampleRate: lightRate() } : { latencyHint: LAT_HINT });
 } catch (e) {
 quiet(e);
 ctx = new AC({ latencyHint: LAT_HINT });
@@ -26571,18 +26572,23 @@ rs: 1.104
 
 const pcNear = (pc, target) => target + ((((pc - target) % 12) + 18) % 12) - 6;
 const kitName = () => S.kit || ERA[S.era].kit;
-const kitSr = () => (ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate);
-let KIT_FIR = null;
+const kitSr = () => (isLightRate(ctx.sampleRate) ? 48000 : ctx.sampleRate);
+let KIT_FIRS = {};
 const KIT_AIR = 0.065;
 function kitDown(x) {
-const H = 32;
-if (!KIT_FIR) {
-const fc = (2 * 17300) / 48000;
-KIT_FIR = [0, 1, 2].map(ph => {
+const H = 32,
+tgt = ctx.sampleRate;
+let F = KIT_FIRS[tgt];
+if (!F) {
+let up = tgt,
+down = 48000;
+for (let d = 2; d <= up; d++) while (up % d === 0 && down % d === 0) ((up /= d), (down /= d));
+const fc = (2 * 17300 * tgt) / 36000 / 48000;
+F = Array.from({ length: up }, (_, ph) => {
 const t = new Float32Array(2 * H);
 let sum = 0;
 for (let k = 0; k < 2 * H; k++) {
-const d = k - H + 1 - ph / 3,
+const d = k - H + 1 - ph / up,
 a = Math.PI * fc * d,
 w = 0.42 + 0.5 * Math.cos((Math.PI * d) / H) + 0.08 * Math.cos((2 * Math.PI * d) / H);
 t[k] = fc * (d ? Math.sin(a) / a : 1) * w;
@@ -26590,12 +26596,15 @@ sum += t[k];
 }
 return t.map(v => v / sum);
 });
+F.up = up;
+F.down = down;
+KIT_FIRS[tgt] = F;
 }
 const n = x.length,
-y = new Float32Array(Math.ceil((n * 3) / 4));
+y = new Float32Array(Math.ceil((n * F.up) / F.down));
 for (let i = 0; i < y.length; i++) {
-const j = Math.floor((i * 4) / 3),
-t = KIT_FIR[(i * 4) % 3],
+const j = Math.floor((i * F.down) / F.up),
+t = F[(i * F.down) % F.up],
 from = j - H + 1;
 let v = 0;
 if (from >= 0 && from + 2 * H <= n) {
@@ -48277,6 +48286,7 @@ pack: 'philly'
 },
 {
 id: 'light-36k',
+off: 'retired',
 g: 'LIGHT ENGINE',
 t: 'LIGHT \u00b7 OLD AGAINST NEW',
 q: 'The same groove on LIGHT, two ways. NEW asks the phone for a third less work; OLD is how LIGHT sounded before. Listen to the hats, shakers and claps. Is the new one good enough?',
@@ -48375,6 +48385,17 @@ kind: 'bclose',
 sides: [true, false],
 seed: 6257,
 pack: 'modern'
+},
+{
+id: 'light-32k',
+off: 'retired',
+g: 'LIGHT ENGINE',
+t: 'LIGHT · 36 AGAINST 32',
+q: 'The same groove on LIGHT, two rates. NEW runs at 32 kHz and asks the phone for about a ninth less work again; OLD is the 36 kHz LIGHT you know. Listen to the hats, shakers and claps. Is the new one good enough?',
+kind: 'light32',
+sides: [true, false],
+seed: 4702,
+pack: 'philly'
 }
 ];
 
@@ -48465,6 +48486,7 @@ grownfit: v => (v ? 'GROWN + FIT' : 'GROWN RAW'),
 pend: v => (v ? 'MERGED' : 'OLD STACK'),
 hold: v => (v ? 'RESCUED' : 'AS WRITTEN'),
 light: v => (v ? 'NEW LIGHT' : 'OLD LIGHT'),
+light32: v => (v ? '32 KHZ' : '36 KHZ'),
 perf: v => (v ? 'PERFORMED' : 'AS SHIPPED'),
 turn: v => (v ? 'FIXED' : 'OLD TURN')
 };
@@ -48935,6 +48957,7 @@ const cur = TN.cur;
 if (!cur || cur.id !== x.id) tnSetup(x);
 const v = x.sides[side];
 if (x.kind === 'light') tnLight(v ? 'new' : 'old');
+if (x.kind === 'light32') tnLight(v ? 'new' : 'old36');
 if (
 x.kind === 'wgate' ||
 x.kind === 'ffloor' ||
@@ -49038,7 +49061,8 @@ TN.cur.id === x.id &&
 'cperc',
 'cworlds',
 'styledeal',
-'light'
+'light',
+'light32'
 ].includes(x.kind);
 if (live) {
 try {
@@ -65220,6 +65244,7 @@ adv.addEventListener('toggle', () => setInfo.forEach(x => x && (x.hidden = adv.o
 adv.append(
 sm,
 row(lab('ENGINE'), eng),
+el('p', '', 'Runs best on a recent phone. On older phones Dasco switches to its lighter sound by itself.'),
 el('p', '', 'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'),
 row(lab('RESPONSE'), latSeg()),
 el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after one hiccup. Now ' + latNow() + '.'),
@@ -66360,7 +66385,7 @@ async function perfRun(O) {
 O = { bars: 2, steady: 3000, dwell: 400, live: true, lat: true, latSecs: 4, ...(O || {}) };
 ensureAudio();
 perfRender.sr =
-ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate;  
+isLightRate(ctx.sampleRate) ? 48000 : ctx.sampleRate;  
 const cur0 = { ...((S.walk && S.walk.cur) || {}) },
 step0 = S.walk && S.walk.step,
 empty = !PL.some(p => cur0[p]),

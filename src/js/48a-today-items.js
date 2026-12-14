@@ -593,8 +593,11 @@ const TODAY = [
     pack: 'philly'
   },
   /* v1.808 LIGHT now runs the sound engine at 36 kHz (about 27% less work). OLD is LIGHT at the phone's own rate, rebuilt on switch */
+  /* v1.823 RETIRED: LIGHT now runs at 32 kHz (Wim, 2026-12-14: "just make it 32 kilohertz"), so this item's
+     NEW side would silently have become the 32 kHz rate and its ratings would judge a change it does not name */
   {
     id: 'light-36k',
+    off: 'retired',
     g: 'LIGHT ENGINE',
     t: 'LIGHT \u00b7 OLD AGAINST NEW',
     q: 'The same groove on LIGHT, two ways. NEW asks the phone for a third less work; OLD is how LIGHT sounded before. Listen to the hats, shakers and claps. Is the new one good enough?',
@@ -710,5 +713,20 @@ const TODAY = [
     sides: [true, false],
     seed: 6257,
     pack: 'modern'
+  },
+  /* v1.823 LIGHT drops from 36 to 32 kHz: about a ninth less work again, the same tnLight mechanism as
+     light-36k. OLD is LIGHT at 36 kHz, rebuilt on switch; same seed deal on both sides, the rate is the only
+     difference. Born RETIRED: Wim decided without a rating (2026-12-14 10:44, "just make it 32 kilohertz"),
+     after a blind car listen picked the 32 kHz side. Kept defined so 36 kHz stays reachable (LIGHT_AB 'old36'). */
+  {
+    id: 'light-32k',
+    off: 'retired',
+    g: 'LIGHT ENGINE',
+    t: 'LIGHT · 36 AGAINST 32',
+    q: 'The same groove on LIGHT, two rates. NEW runs at 32 kHz and asks the phone for about a ninth less work again; OLD is the 36 kHz LIGHT you know. Listen to the hats, shakers and claps. Is the new one good enough?',
+    kind: 'light32',
+    sides: [true, false],
+    seed: 4702,
+    pack: 'philly'
   }
 ];

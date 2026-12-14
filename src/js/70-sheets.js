@@ -138,6 +138,7 @@ function setSheet() {
     adv.append(
       sm,
       row(lab('ENGINE'), eng),
+      el('p', '', 'Runs best on a recent phone. On older phones Dasco switches to its lighter sound by itself.'),
       el('p', '', 'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'),
       row(lab('RESPONSE'), latSeg()),
       el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after one hiccup. Now ' + latNow() + '.'),
@@ -1347,7 +1348,7 @@ async function perfRun(O) {
   O = { bars: 2, steady: 3000, dwell: 400, live: true, lat: true, latSecs: 4, ...(O || {}) };
   ensureAudio();
   perfRender.sr =
-    ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate; /* RICH at the phone's own rate; LIGHT always at LIGHT_SR */
+    isLightRate(ctx.sampleRate) ? 48000 : ctx.sampleRate; /* RICH at the phone's own rate; a LIGHT-rate ctx maps back to 48000 */
   const cur0 = { ...((S.walk && S.walk.cur) || {}) },
     step0 = S.walk && S.walk.step,
     empty = !PL.some(p => cur0[p]),

@@ -3,20 +3,27 @@
    808: fully analogue recipes. 909: analogue drums, 6-bit cymbals. 707/727: 8-bit samples, gated room. */
 const pcNear = (pc, target) => target + ((((pc - target) % 12) + 18) % 12) - 6;
 const kitName = () => S.kit || ERA[S.era].kit;
-/* v1.797 LIGHT runs at 36 kHz, but hats and percussion built AT 36 kHz came out 3-9 dB different on top. So the drum sounds are still
-   built at 48 kHz and then converted down properly (windowed sinc; 36/48 = 3/4, so only 3 different filter phases) */
-const kitSr = () => (ctx.sampleRate === LIGHT_SR ? 48000 : ctx.sampleRate);
-let KIT_FIR = null;
+/* v1.797 LIGHT runs under 48 kHz, but hats and percussion built AT the engine rate came out 3-9 dB different on top. So the drum
+   sounds are still built at 48 kHz and then converted down properly (windowed sinc; the ratio in lowest terms — 36k: 3/4,
+   32k: 2/3 — sets the number of filter phases). v1.823: kitDown generalised from the fixed 3/4 to any LIGHT rate */
+const kitSr = () => (isLightRate(ctx.sampleRate) ? 48000 : ctx.sampleRate);
+let KIT_FIRS = {};
 const KIT_AIR = 0.065;
 function kitDown(x) {
-  const H = 32;
-  if (!KIT_FIR) {
-    const fc = (2 * 17300) / 48000;
-    KIT_FIR = [0, 1, 2].map(ph => {
+  const H = 32,
+    tgt = ctx.sampleRate;
+  let F = KIT_FIRS[tgt];
+  if (!F) {
+    let up = tgt,
+      down = 48000;
+    for (let d = 2; d <= up; d++) while (up % d === 0 && down % d === 0) ((up /= d), (down /= d));
+    /* the cut sits the same slice under the target's Nyquist at every rate: 17300 at 36 kHz, 15378 at 32 */
+    const fc = (2 * 17300 * tgt) / 36000 / 48000;
+    F = Array.from({ length: up }, (_, ph) => {
       const t = new Float32Array(2 * H);
       let sum = 0;
       for (let k = 0; k < 2 * H; k++) {
-        const d = k - H + 1 - ph / 3,
+        const d = k - H + 1 - ph / up,
           a = Math.PI * fc * d,
           w = 0.42 + 0.5 * Math.cos((Math.PI * d) / H) + 0.08 * Math.cos((2 * Math.PI * d) / H);
         t[k] = fc * (d ? Math.sin(a) / a : 1) * w;
@@ -24,12 +31,15 @@ function kitDown(x) {
       }
       return t.map(v => v / sum);
     });
+    F.up = up;
+    F.down = down;
+    KIT_FIRS[tgt] = F;
   }
   const n = x.length,
-    y = new Float32Array(Math.ceil((n * 3) / 4));
+    y = new Float32Array(Math.ceil((n * F.up) / F.down));
   for (let i = 0; i < y.length; i++) {
-    const j = Math.floor((i * 4) / 3),
-      t = KIT_FIR[(i * 4) % 3],
+    const j = Math.floor((i * F.down) / F.up),
+      t = F[(i * F.down) % F.up],
       from = j - H + 1;
     let v = 0;
     if (from >= 0 && from + 2 * H <= n) {
@@ -39,8 +49,9 @@ function kitDown(x) {
     } else for (let k = Math.max(0, -from), K = Math.min(2 * H, n - from); k < K; k++) v += t[k] * x[from + k];
     y[i] = v;
   }
-  /* make up what the engine loses on top at 36 kHz (Chrome's low-passes lift less near the edge, and hits played a touch faster or slower
-     lose more): about +2 dB at 9 kHz and +4 dB at 12 kHz, next to nothing below 5 kHz. Measured against the 48 kHz engine */
+  /* make up what the engine loses on top at LIGHT's rate (Chrome's low-passes lift less near the edge, and hits played a touch faster or slower
+     lose more): about +2 dB at 9 kHz and +4 dB at 12 kHz, next to nothing below 5 kHz. Measured against the 48 kHz engine at 36 kHz;
+     one coefficient serves both LIGHT rates (the v1.823 kit measurement checks it at 32 kHz) */
   const z = y.slice(),
     m = y.length,
     at = i => (i < 0 || i >= m ? 0 : y[i]),

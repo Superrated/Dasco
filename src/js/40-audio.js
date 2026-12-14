@@ -105,7 +105,7 @@ let LAT_PERF = false; /* the PERF TEST's latency probe sets the size itself */
    the audio clock stands still. v1.808: one such hiccup on the small buffer (FAST by AUTO) and the app moves to the safe one for good on
    this phone. Losing SOUND takes far more (Wim: not too soon): four on the safe buffer within 30 s, never in the first 10 s of an engine.
    Then SHED takes load off for this visit, first RICH drops to LIGHT, after four more the reverbs go off */
-let LIGHT_AB = null; /* TODAY's light-36k item: 'new' or 'old' */
+let LIGHT_AB = null; /* TODAY's light items: 'new' (the shipped rate), 'old' (the phone's own rate) or 'old36' (36 kHz) */
 let SHED = 0; /* 0 nothing, 1 LIGHT whatever SETTINGS says, 2 LIGHT without reverb. Not saved: a new visit starts whole again */
 function latWatch() {
   const W = latWatch,
@@ -160,7 +160,12 @@ function latWatch() {
   W.w = w;
   W.a = a;
 }
-const LIGHT_SR = 36000;
+/* v1.823 LIGHT's rate drops 36 -> 32 kHz: about a ninth less work again (top end to about 15 kHz).
+   36 stays reachable as TODAY light-32k's OLD side; lightRate() is the rate a new LIGHT engine asks for */
+const LIGHT_SR = 32000;
+const LIGHT_SR36 = 36000;
+const lightRate = () => (LIGHT_AB === 'old36' ? LIGHT_SR36 : LIGHT_SR);
+const isLightRate = sr => sr === LIGHT_SR || sr === LIGHT_SR36;
 const offFull = () => !!OFFCTX && !(PERF_OFF && PERF_OFF.live);
 /* v1.821 iOS: Safari runs Web Audio on the ambient session, which the Ring/Silent switch mutes, so an
    iPhone on silent hears nothing. Ask for the playback session instead (Safari 16.4+; feature-detected,
@@ -187,12 +192,10 @@ function ensureAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (OFFCTX) ctx = OFFCTX;
   else {
-    /* v1.797 PERF, LIGHT only: the engine runs at 36 kHz (top end to about 17 kHz), a quarter fewer samples to work out.
+    /* v1.797 PERF, LIGHT only: the engine runs at LIGHT's own rate (32 kHz since v1.823), fewer samples to work out.
        RICH and exports stay as they were; a phone that refuses the rate gets its own */
     try {
-      ctx = new AC(
-        ecoFx() && LIGHT_AB !== 'old' ? { latencyHint: LAT_HINT, sampleRate: LIGHT_SR } : { latencyHint: LAT_HINT }
-      );
+      ctx = new AC(ecoFx() && LIGHT_AB !== 'old' ? { latencyHint: LAT_HINT, sampleRate: lightRate() } : { latencyHint: LAT_HINT });
     } catch (e) {
       quiet(e);
       ctx = new AC({ latencyHint: LAT_HINT });
@@ -200,7 +203,7 @@ function ensureAudio() {
     ctx.resume().catch(() => {});
     iosSession('playback'); /* v1.821 the live engine takes the playback session (see iosSession) */
   }
-  /* v1.797 the engine's rate can differ now (LIGHT 36 kHz, exports 48 kHz): sounds built for one rate are built again for the other,
+  /* v1.797 the engine's rate can differ now (LIGHT at lightRate(), exports 48 kHz): sounds built for one rate are built again for the other,
      or an export would use LIGHT's drum kits (and LIGHT would play 48 kHz ones, losing top) */
   if (ensureAudio.sr && ensureAudio.sr !== ctx.sampleRate) {
     for (const k in KITS) delete KITS[k];

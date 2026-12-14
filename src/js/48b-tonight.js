@@ -130,6 +130,7 @@ const TN_SIDE = {
   pend: v => (v ? 'MERGED' : 'OLD STACK'),
   hold: v => (v ? 'RESCUED' : 'AS WRITTEN'),
   light: v => (v ? 'NEW LIGHT' : 'OLD LIGHT'),
+  light32: v => (v ? '32 KHZ' : '36 KHZ'),
   perf: v => (v ? 'PERFORMED' : 'AS SHIPPED'),
   turn: v => (v ? 'FIXED' : 'OLD TURN')
 };
@@ -180,7 +181,8 @@ function tnHookfitBuild(x) {
    snapshot does NOT carry, so clearing it in tnSetup would otherwise leak out of the
    sheet and reset the dealer's anti-repeat memory for the rest of the session. */
 let TN_SEEN = null;
-/* v1.808 the LIGHT A/B: forces the LIGHT engine for the item, at the new or the old rate; SETTINGS are not touched */
+/* v1.808 the LIGHT A/B: forces the LIGHT engine for the item, at the shipped rate ('new'), the phone's own
+   rate ('old', light-36k) or 36 kHz ('old36', light-32k's OLD side); SETTINGS are not touched */
 function tnLight(side) {
   if (LIGHT_AB === side) return;
   LIGHT_AB = side;
@@ -750,6 +752,7 @@ function tnApply(x, side) {
   if (!cur || cur.id !== x.id) tnSetup(x);
   const v = x.sides[side];
   if (x.kind === 'light') tnLight(v ? 'new' : 'old');
+  if (x.kind === 'light32') tnLight(v ? 'new' : 'old36');
   if (
     x.kind === 'wgate' ||
     x.kind === 'ffloor' ||
@@ -888,7 +891,8 @@ function tnPlay(x, side) {
       'cperc',
       'cworlds',
       'styledeal',
-      'light'
+      'light',
+      'light32'
     ].includes(x.kind);
   if (live) {
     /* instant switch on the same groove, short dip so the change is the music */
