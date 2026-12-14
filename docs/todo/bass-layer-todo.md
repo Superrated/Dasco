@@ -22,3 +22,13 @@
 ## Patch fix lane (built v1.783, 2026-12-13 — push pending approval)
 - [x] Rated by Wim in chat 2026-12-13, applied v1.785: fix-bass-plfm KEPT (+2 dB, it was too quiet); fix-bass-vabass REJECTED (old resonant bva values restored). Was: fix-bass-plfm (bfm revoice t 0.34/tE 0.2/m 0.52/cut 2.6/env 1.2; low-band share 0.026 -> 0.096, mid 0.858 -> 0.470), fix-bass-vabass (bva cut 1.0/env 2.6/q 1.0 — env kept for the v1.769 dub-hold growl; low 0.029 -> 0.289, mid 0.837 -> 0.230). LEADP overrides ride cfg leadP; FIXSET.bass restores old.
 - [x] Band B (v1.791): the canvas dog is gone — the step owner's drawn face sits in his slot (Sergeant on bass); faces animate only while their part sounds
+
+## Bass cards vs corpus records (Claude, 2026-12-14) — for Knipoog
+Measured: main 4-bar bassline of 269 admitted corpus records vs all 114 bass cards (v1.792 sweep data; re-measure if the feel rules changed the bass cards). Full tables in Wim's sheet "Disco Dasco review: packs, cards, corpus grooves", tab "Bass vs records". Notes and rhythm only — not feel (standing rule).
+- [ ] **Beat 1 (biggest gap):** records hit the bar's downbeat in ~85% of bars (median 100%); cards median 25%. OFFBEAT HOUSE and HOUSE BOUNCE never, AFTER THE KICK 29%, TIGHT FUNK 27%. Put the root on beat 1 in most families; keep kick-avoiding for the house families only.
+- [ ] **Range:** cards span 19 semitones median (records 12); big non-octave leaps 10% of moves (records 0). Narrow the non-octave families to about an octave.
+- [ ] **Octaves:** most records use no octave jumps (median 0; ITALO/PARIS/MUNICH/JACK worlds 2–3.6 per bar). Cards average 1 per bar across every family. Keep wide octaves for ITALO OCTAVES / OCTAVE DISCO / MOOG; take them out of the rest.
+- [ ] **Length:** card notes ~30% longer (median 1.8 vs 1.4 sixteenths); records are punchier.
+- [ ] **Busy top end missing:** cards top out at ~8 notes/bar (p90), records 11.5. A busy family for jack/paris/munich/italo.
+- [ ] **Two missing rhythm families:** pushed lines (notes a 16th before the beat: Philly / roller-disco style) and busy funk 16ths (boogie / jazz-funk style). 20 records with no close card are listed in the tab.
+- Never-dealt bass cards: 28 of 114 in 1,100 test deals (review sheet, Cards tab).
