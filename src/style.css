@@ -9909,3 +9909,60 @@ header #bMenu {
 #box .minefoot.minedone button.gold {
   flex: 0 0 25%;
 }
+/* v1.816 EDIT TILE fits the phone: the editor is exactly one screen tall and the option cards share what is left
+   (they used to run on under the sticky NEXT/DONE row and the sheet scrolled) */
+#tileEd {
+  height: calc(100dvh - 48px);
+  min-height: 0;
+}
+#tileEd .bsopts {
+  min-height: 0;
+  overflow: hidden;
+  grid-template-rows: none;
+  grid-auto-rows: minmax(0, 1fr);
+}
+#tileEd .bsopts .bscard {
+  min-height: 0;
+  overflow: hidden;
+}
+#tileEd .bsopts .bspic {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+#tileEd .bsopts .bspic svg {
+  height: 100%;
+  max-height: 64px;
+  min-height: 14px;
+}
+#tileEd .bsfoot {
+  position: static;
+}
+/* the pack-moves list shares the height too: every row shrinks a little rather than the last ones vanishing */
+#tileEd .bsopts.bsmv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#tileEd .bsmv > .bsmvrow {
+  flex: 0 1 56px;
+  min-height: 0;
+}
+#tileEd .bsmv .bsmvrow > button {
+  min-height: 0;
+}
+#tileEd .bsmv .bsmvpic svg {
+  height: min(30px, 100%);
+}
+/* a caption that does not fit is left out (short phones, long lists) or ends in … — never cut through the middle */
+@media (max-height: 720px) {
+  #tileEd .bscompact .bssay {
+    display: none;
+  }
+  #tileEd .bsopts .bssay {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: none;
+  }
+}

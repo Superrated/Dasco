@@ -1885,13 +1885,14 @@ async def song_master_finish(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};ensureAudio();
       for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
-      setPack('paris');enterTrack();S.songView='mix';songTabsUI();refresh();await w(200);
-      o.sliders=[...document.querySelectorAll('.mstcell input')].map(i=>i.dataset.mst).join(',');
+      setPack('paris');enterTrack();S.songView='mst';songTabsUI();refresh();await w(200);
+      o.sliders=[...document.querySelectorAll('.mstcell input')].map(i=>i.dataset.mst).filter(Boolean).join(',');
       o.presets=typeof MST_PRE;
       const set=(k,v)=>{const i=document.querySelector('[data-mst="'+k+'"]');i.value=v;i.dispatchEvent(new Event('input'))};
       set('bass',0.9);set('air',0.1);set('width',0.8);set('loud',0.52);await w(150);
       o.mst=[mst('bass'),mst('air'),mst('width'),mst('loud')];
       o.nodes=[M.mBass&&M.mBass.gain.value>2,M.air&&M.air.gain.value<-8,M.widen&&M.widen.gain.value>0.45];
+      S.songView='mix';songTabsUI();await w(150);
       o.chip=document.querySelector('.mxmute').textContent;
       songStartSheet(1);await w(300);
       o.moves=packMovesList().map(x=>x.label);
@@ -1913,7 +1914,7 @@ async def song_master_finish(b, url):
       o.walk=seen;
       o.done=[...document.querySelectorAll('#tileEd button')].find(x=>x.textContent==='DONE').className;
       closeSheet();stop();return o}''')
-    check(r['sliders'] == 'loud,bass,air,width,pump,tape,vint' and r['presets'] == 'undefined', f"master sliders, no presets: {r}")
+    check(r['sliders'] == 'loud,pump,bass,air,width,tape,vint' and r['presets'] == 'undefined', f"master sliders, no presets: {r}")
     check(r['mst'] == [0.9, 0.1, 0.8, 0.5] and all(r['nodes']), f"sliders reach the chain, centre detent: {r}")
     check('·' in r['chip'], f"ON/OFF names its tile: {r['chip']}")
     check(len(r['moves']) >= 3 and any('DROP' in m for m in r['moves']), f"major moves listed: {r['moves']}")

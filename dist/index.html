@@ -9597,6 +9597,59 @@ justify-content: flex-end;
 #box .minefoot.minedone button.gold {
 flex: 0 0 25%;
 }
+#tileEd {
+height: calc(100dvh - 48px);
+min-height: 0;
+}
+#tileEd .bsopts {
+min-height: 0;
+overflow: hidden;
+grid-template-rows: none;
+grid-auto-rows: minmax(0, 1fr);
+}
+#tileEd .bsopts .bscard {
+min-height: 0;
+overflow: hidden;
+}
+#tileEd .bsopts .bspic {
+flex: 1 1 auto;
+min-height: 0;
+display: flex;
+}
+#tileEd .bsopts .bspic svg {
+height: 100%;
+max-height: 64px;
+min-height: 14px;
+}
+#tileEd .bsfoot {
+position: static;
+}
+#tileEd .bsopts.bsmv {
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+#tileEd .bsmv > .bsmvrow {
+flex: 0 1 56px;
+min-height: 0;
+}
+#tileEd .bsmv .bsmvrow > button {
+min-height: 0;
+}
+#tileEd .bsmv .bsmvpic svg {
+height: min(30px, 100%);
+}
+@media (max-height: 720px) {
+#tileEd .bscompact .bssay {
+display: none;
+}
+#tileEd .bsopts .bssay {
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+flex: none;
+}
+}
 
 </style>
 </head>
@@ -63509,14 +63562,13 @@ tmo = setTimeout(() => t.classList.remove('show'), 2400);
 }
 let saveT;
 const idleRun = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 0));
-const heavyRun = f =>
-S.playing
-? (clockCalm(3), setTimeout(() => idleRun(f), 1000))
-: idleRun(f);
+const heavyRun = f => (S.playing ? (clockCalm(3), setTimeout(() => idleRun(f), 1000)) : idleRun(f));
 function saveSoon() {
 if (typeof autoSaveSoon === 'function') autoSaveSoon();  
 clearTimeout(saveT);
-saveT = setTimeout(() => idleRun(() => {
+saveT = setTimeout(
+() =>
+idleRun(() => {
 clockCalm(1);
 try {
 const o = {
@@ -63593,7 +63645,9 @@ localStorage.setItem('discodasco1', JSON.stringify(o));
 } catch (e) {
 quiet(e);
 }
-}), 500);
+}),
+500
+);
 }
 function load() {
 try {
@@ -64116,7 +64170,10 @@ db.textContent = 'DENSITY GUARD ' + (S.dense === false ? 'OFF' : 'ON') + ' · ma
 db.className = 'dgbtn' + (S.dense === false ? ' mute' : ' on');
 };
 drawDg();
-foot.append(db, mxResetBtn(() => songViewDraw()));
+foot.append(
+db,
+mxResetBtn(() => songViewDraw())
+);
 return foot;
 }
 const MST_SLIDERS = [
@@ -64176,8 +64233,8 @@ labels.append(el('b', '', lab), el('small', 'msthelp', HELP[lab] || ''));
 c.append(labels, i, val);
 return c;
 };
-const mstCell = ([k, lab, fmt, def]) =>
-cell(
+const mstCell = ([k, lab, fmt, def]) => {
+const c = cell(
 lab,
 fmt,
 () => (k === 'vint' ? vint() : mst(k)),
@@ -64191,9 +64248,16 @@ saveSoon();
 def,
 def === 0.5
 );
+c.querySelector('input').dataset.mst = k;
+return c;
+};
 const labCell = ([k, lab, def, mx, fmt]) => {
 const get01 = () => (mixLabGet()[k] ?? def) / mx,
-c = cell(lab, v => fmt(v * mx), get01, v => {
+c = cell(
+lab,
+v => fmt(v * mx),
+get01,
+v => {
 const oo = mixLabGet();
 oo[k] = Math.round(v * mx * 1000) / 1000;
 delete oo.off;  
@@ -64203,16 +64267,29 @@ localStorage.setItem('dd_mixlab', JSON.stringify(oo));
 quiet(e);
 }
 mixLabApply();
-}, def / mx, false);
+},
+def / mx,
+false
+);
 return c;
 };
 const M = Object.fromEntries(MST_SLIDERS.map(s => [s[0], s])),
 L = Object.fromEntries(MIXLAB.map(s => [s[0], s])),
 groups = [
 ['LEVEL', 'var(--gold)', 'How loud and dense the song feels.', [mstCell(M.loud), labCell(L.ny), mstCell(M.pump)]],
-['TONE', 'var(--orange)', 'Low end, top end, and the low tape bump.', [mstCell(M.bass), mstCell(M.air), labCell(L.tape)]],
+[
+'TONE',
+'var(--orange)',
+'Low end, top end, and the low tape bump.',
+[mstCell(M.bass), mstCell(M.air), labCell(L.tape)]
+],
 ['SPACE', 'var(--cyan)', 'How wide it spreads, and the room it sits in.', [mstCell(M.width), labCell(L.room)]],
-['TEXTURE', 'var(--pink)', 'Warmth, tape grit and vinyl age.', [labCell(L.warm), mstCell(M.tape), mstCell(M.vint)]]
+[
+'TEXTURE',
+'var(--pink)',
+'Warmth, tape grit and vinyl age.',
+[labCell(L.warm), mstCell(M.tape), mstCell(M.vint)]
+]
 ];
 const grid = el('div', 'mstgrid');
 groups.forEach(([name, colour, help, cells]) => {
@@ -64238,11 +64315,15 @@ if (!MSTL.st) MSTL.st = loudNew(ctx.sampleRate);
 const L = e.inputBuffer.getChannelData(0),
 R = e.inputBuffer.getChannelData(1);
 loudPush(MSTL.st, L, R);
-let sl = 0, sr = 0, pl = 0, pr = 0;
+let sl = 0,
+sr = 0,
+pl = 0,
+pr = 0;
 for (let i = 0; i < L.length; i++) {
 sl += L[i] * L[i];
 sr += R[i] * R[i];
-const a = Math.abs(L[i]), b = Math.abs(R[i]);
+const a = Math.abs(L[i]),
+b = Math.abs(R[i]);
 if (a > pl) pl = a;
 if (b > pr) pr = b;
 }
@@ -64305,9 +64386,18 @@ tr = S.playing ? db(vu.rr) : FLOOR;
 nl += (tl - nl) * (tl > nl ? 0.45 : 0.045);
 nr += (tr - nr) * (tr > nr ? 0.45 : 0.045);
 if (S.playing) {
-const pl = db(vu.pl), pr = db(vu.pr);
-if (pl >= pkl) { pkl = pl; holdL = 50; } else if (holdL > 0) holdL--; else pkl = Math.max(FLOOR, pkl - 0.06);
-if (pr >= pkr) { pkr = pr; holdR = 50; } else if (holdR > 0) holdR--; else pkr = Math.max(FLOOR, pkr - 0.06);
+const pl = db(vu.pl),
+pr = db(vu.pr);
+if (pl >= pkl) {
+pkl = pl;
+holdL = 50;
+} else if (holdL > 0) holdL--;
+else pkl = Math.max(FLOOR, pkl - 0.06);
+if (pr >= pkr) {
+pkr = pr;
+holdR = 50;
+} else if (holdR > 0) holdR--;
+else pkr = Math.max(FLOOR, pkr - 0.06);
 }
 draw(bl, nl, pkl);
 draw(br, nr, pkr);
@@ -64319,7 +64409,10 @@ const d = loudDone(MSTL.st);
 if (isFinite(d.lufs)) {
 big.textContent = d.lufs.toFixed(1) + ' LUFS';
 sub.textContent =
-'true peak ' + (isFinite(d.tp) ? (20 * Math.log10(Math.max(d.tp, 1e-6))).toFixed(1) : '—') + ' dB' + (S.playing ? ' · measuring…' : ' · final');
+'true peak ' +
+(isFinite(d.tp) ? (20 * Math.log10(Math.max(d.tp, 1e-6))).toFixed(1) : '—') +
+' dB' +
+(S.playing ? ' · measuring…' : ' · final');
 } else {
 big.textContent = '— LUFS';
 sub.textContent = 'measuring…';
@@ -64364,16 +64457,7 @@ if (M.widen) M.widen.gain.setTargetAtTime((0.3 * mst('width')) / 0.5, t, 0.05);
 }
 function PERSIST_X() {
 return [
-...new Set([
-...SONG_KEYS,
-'songView',
-'smpPadKey',
-'smpRptRate',
-'pumpSet',
-'voxMute',
-'smpWhole',
-'smpKeep'
-])
+...new Set([...SONG_KEYS, 'songView', 'smpPadKey', 'smpRptRate', 'pumpSet', 'voxMute', 'smpWhole', 'smpKeep'])
 ];
 }
 

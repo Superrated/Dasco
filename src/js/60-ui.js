@@ -11,91 +11,92 @@ let saveT;
 /* v1.193 work that can wait (saving) runs when the phone is idle, at most 1.5 s later */
 const idleRun = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 0));
 /* v1.204 a heavy job (half a second of work) while the band plays: first the planner gets 3 s of room (0.9 s planned ahead; v1.429 at least 0.5 s, see planAhead), then the job runs */
-const heavyRun = f =>
-  S.playing
-    ? (clockCalm(3), setTimeout(() => idleRun(f), 1000))
-    : idleRun(f);
+const heavyRun = f => (S.playing ? (clockCalm(3), setTimeout(() => idleRun(f), 1000)) : idleRun(f));
 function saveSoon() {
   if (typeof autoSaveSoon === 'function') autoSaveSoon(); /* v1.487 the groove keeps itself in MY GROOVES */
   clearTimeout(saveT);
-  saveT = setTimeout(() => idleRun(() => {
-    clockCalm(1);
-    try {
-      const o = {
-        lpf: S.lpf,
-        bassTone: S.bassTone,
-        hookTone: S.hookTone,
-        kit: S.kit,
-        bassStyle: S.bassStyle,
-        hookKind: S.hookKind,
-        grit: S.grit,
-        swing: S.swing,
-        vamp: S.vamp,
-        v115: 1,
-        v116: 1,
-        v131: 1,
-        strV: 2,
-        bassV: 2,
-        vint: S.vint,
-        smp: { on: S.smp.on },
-        feel: S.feel,
-        lanes: S.lanes,
-        kn: S.kn,
-        scale: S.scale,
-        hookEvery: S.hookEvery,
-        pgrit: S.pgrit,
-        pspace: S.pspace,
-        percSnd: S.percSnd,
-        walk: {
-          step: S.walk.step,
-          smpOk: S.walk.smpOk,
-          cur: Object.fromEntries(Object.entries(S.walk.cur).map(([k, c]) => [k, { ...c, _pv: undefined }])),
-          cards: {}
-        },
-        bassFollow: S.bassFollow,
-        chordsSet: S.chordsSet,
-        loopName: S.loopName,
-        loopAuto: S.loopAuto,
-        gtrSnd: S.gtrSnd,
-        strSnd: S.strSnd,
-        blk: S.blk,
-        form: S.form,
-        voxPlan: S.voxPlan,
-        blkSet: S.blkSet,
-        tileSet: S.tileSet,
-        mst: S.mst,
-        voxDb: S.voxDb,
-        songView: S.songView,
-        auto: S.auto,
-        keysSound: S.keysSound,
-        hsOct: S.hsOct,
-        light: S.light,
-        lite: S.lite,
-        engSet: S.engSet,
-        bpm: S.bpm,
-        era: S.era,
-        key: S.key,
-        seed: S.seed,
-        slots: S.slots,
-        players: S.players,
-        bassMode: S.bassMode,
-        wah: S.wah,
-        pump: S.pump,
-        fx: S.fx,
-        cur: S.cur
-      };
-      ['digG', 'smpKey', 'penta', 'dense', 'leadDbl', 'split', 'pack', 'loose'].forEach(k => {
-        if (S[k] !== undefined) o[k] = S[k];
-      });
-      o.key = (S.key - (S.keyLift || 0) + 12) % 12;
-      PERSIST_X().forEach(k => {
-        if (S[k] !== undefined && o[k] === undefined) o[k] = S[k];
-      });
-      localStorage.setItem('discodasco1', JSON.stringify(o));
-    } catch (e) {
-      quiet(e);
-    }
-  }), 500);
+  saveT = setTimeout(
+    () =>
+      idleRun(() => {
+        clockCalm(1);
+        try {
+          const o = {
+            lpf: S.lpf,
+            bassTone: S.bassTone,
+            hookTone: S.hookTone,
+            kit: S.kit,
+            bassStyle: S.bassStyle,
+            hookKind: S.hookKind,
+            grit: S.grit,
+            swing: S.swing,
+            vamp: S.vamp,
+            v115: 1,
+            v116: 1,
+            v131: 1,
+            strV: 2,
+            bassV: 2,
+            vint: S.vint,
+            smp: { on: S.smp.on },
+            feel: S.feel,
+            lanes: S.lanes,
+            kn: S.kn,
+            scale: S.scale,
+            hookEvery: S.hookEvery,
+            pgrit: S.pgrit,
+            pspace: S.pspace,
+            percSnd: S.percSnd,
+            walk: {
+              step: S.walk.step,
+              smpOk: S.walk.smpOk,
+              cur: Object.fromEntries(Object.entries(S.walk.cur).map(([k, c]) => [k, { ...c, _pv: undefined }])),
+              cards: {}
+            },
+            bassFollow: S.bassFollow,
+            chordsSet: S.chordsSet,
+            loopName: S.loopName,
+            loopAuto: S.loopAuto,
+            gtrSnd: S.gtrSnd,
+            strSnd: S.strSnd,
+            blk: S.blk,
+            form: S.form,
+            voxPlan: S.voxPlan,
+            blkSet: S.blkSet,
+            tileSet: S.tileSet,
+            mst: S.mst,
+            voxDb: S.voxDb,
+            songView: S.songView,
+            auto: S.auto,
+            keysSound: S.keysSound,
+            hsOct: S.hsOct,
+            light: S.light,
+            lite: S.lite,
+            engSet: S.engSet,
+            bpm: S.bpm,
+            era: S.era,
+            key: S.key,
+            seed: S.seed,
+            slots: S.slots,
+            players: S.players,
+            bassMode: S.bassMode,
+            wah: S.wah,
+            pump: S.pump,
+            fx: S.fx,
+            cur: S.cur
+          };
+          ['digG', 'smpKey', 'penta', 'dense', 'leadDbl', 'split', 'pack', 'loose'].forEach(k => {
+            if (S[k] !== undefined) o[k] = S[k];
+          });
+          o.key = (S.key - (S.keyLift || 0) + 12) % 12;
+          PERSIST_X().forEach(k => {
+            if (S[k] !== undefined && o[k] === undefined) o[k] = S[k];
+          });
+          localStorage.setItem('discodasco1', JSON.stringify(o));
+        } catch (e) {
+          quiet(e);
+        }
+      }),
+    500
+  );
 }
 function load() {
   try {
@@ -162,8 +163,8 @@ function load() {
       ...PERSIST_X()
     ].forEach(k => {
       if (o[k] != null) S[k] = o[k];
-    /* v1.438 the FEEL step is gone: a saved walk past the end lands on the last step */
-    if (S.walk && S.walk.step >= WALK.length) S.walk.step = WALK.length - 1;
+      /* v1.438 the FEEL step is gone: a saved walk past the end lands on the last step */
+      if (S.walk && S.walk.step >= WALK.length) S.walk.step = WALK.length - 1;
     });
     PL.forEach(p => {
       if (!S.players[p]) {
@@ -652,7 +653,10 @@ function mixFoot() {
       db.className = 'dgbtn' + (S.dense === false ? ' mute' : ' on');
     };
   drawDg();
-  foot.append(db, mxResetBtn(() => songViewDraw()));
+  foot.append(
+    db,
+    mxResetBtn(() => songViewDraw())
+  );
   return foot;
 }
 /* MASTER: LOUDNESS, BASS, AIR, WIDTH, PUMP, GRIT (tape) and VINTAGE (vinyl, also in settings).
@@ -719,8 +723,8 @@ function masterBoard() {
     c.append(labels, i, val);
     return c;
   };
-  const mstCell = ([k, lab, fmt, def]) =>
-    cell(
+  const mstCell = ([k, lab, fmt, def]) => {
+    const c = cell(
       lab,
       fmt,
       () => (k === 'vint' ? vint() : mst(k)),
@@ -734,29 +738,50 @@ function masterBoard() {
       def,
       def === 0.5
     );
+    /* v1.816 each master slider says which chain setting it drives again (lost in the v1.801 regroup) */
+    c.querySelector('input').dataset.mst = k;
+    return c;
+  };
   const labCell = ([k, lab, def, mx, fmt]) => {
     /* the MIX LAB sliders run on their own ranges: rescale onto the cell's 0..1 */
     const get01 = () => (mixLabGet()[k] ?? def) / mx,
-      c = cell(lab, v => fmt(v * mx), get01, v => {
-        const oo = mixLabGet();
-        oo[k] = Math.round(v * mx * 1000) / 1000;
-        delete oo.off; /* touching a slider ends the lab sheet's A/B off */
-        try {
-          localStorage.setItem('dd_mixlab', JSON.stringify(oo));
-        } catch (e) {
-          quiet(e);
-        }
-        mixLabApply();
-      }, def / mx, false);
+      c = cell(
+        lab,
+        v => fmt(v * mx),
+        get01,
+        v => {
+          const oo = mixLabGet();
+          oo[k] = Math.round(v * mx * 1000) / 1000;
+          delete oo.off; /* touching a slider ends the lab sheet's A/B off */
+          try {
+            localStorage.setItem('dd_mixlab', JSON.stringify(oo));
+          } catch (e) {
+            quiet(e);
+          }
+          mixLabApply();
+        },
+        def / mx,
+        false
+      );
     return c;
   };
   const M = Object.fromEntries(MST_SLIDERS.map(s => [s[0], s])),
     L = Object.fromEntries(MIXLAB.map(s => [s[0], s])),
     groups = [
       ['LEVEL', 'var(--gold)', 'How loud and dense the song feels.', [mstCell(M.loud), labCell(L.ny), mstCell(M.pump)]],
-      ['TONE', 'var(--orange)', 'Low end, top end, and the low tape bump.', [mstCell(M.bass), mstCell(M.air), labCell(L.tape)]],
+      [
+        'TONE',
+        'var(--orange)',
+        'Low end, top end, and the low tape bump.',
+        [mstCell(M.bass), mstCell(M.air), labCell(L.tape)]
+      ],
       ['SPACE', 'var(--cyan)', 'How wide it spreads, and the room it sits in.', [mstCell(M.width), labCell(L.room)]],
-      ['TEXTURE', 'var(--pink)', 'Warmth, tape grit and vinyl age.', [labCell(L.warm), mstCell(M.tape), mstCell(M.vint)]]
+      [
+        'TEXTURE',
+        'var(--pink)',
+        'Warmth, tape grit and vinyl age.',
+        [labCell(L.warm), mstCell(M.tape), mstCell(M.vint)]
+      ]
     ];
   const grid = el('div', 'mstgrid');
   groups.forEach(([name, colour, help, cells]) => {
@@ -786,11 +811,15 @@ function lufsTap() {
       const L = e.inputBuffer.getChannelData(0),
         R = e.inputBuffer.getChannelData(1);
       loudPush(MSTL.st, L, R);
-      let sl = 0, sr = 0, pl = 0, pr = 0;
+      let sl = 0,
+        sr = 0,
+        pl = 0,
+        pr = 0;
       for (let i = 0; i < L.length; i++) {
         sl += L[i] * L[i];
         sr += R[i] * R[i];
-        const a = Math.abs(L[i]), b = Math.abs(R[i]);
+        const a = Math.abs(L[i]),
+          b = Math.abs(R[i]);
         if (a > pl) pl = a;
         if (b > pr) pr = b;
       }
@@ -858,9 +887,18 @@ function mstMeterRow() {
     nl += (tl - nl) * (tl > nl ? 0.45 : 0.045);
     nr += (tr - nr) * (tr > nr ? 0.45 : 0.045);
     if (S.playing) {
-      const pl = db(vu.pl), pr = db(vu.pr);
-      if (pl >= pkl) { pkl = pl; holdL = 50; } else if (holdL > 0) holdL--; else pkl = Math.max(FLOOR, pkl - 0.06);
-      if (pr >= pkr) { pkr = pr; holdR = 50; } else if (holdR > 0) holdR--; else pkr = Math.max(FLOOR, pkr - 0.06);
+      const pl = db(vu.pl),
+        pr = db(vu.pr);
+      if (pl >= pkl) {
+        pkl = pl;
+        holdL = 50;
+      } else if (holdL > 0) holdL--;
+      else pkl = Math.max(FLOOR, pkl - 0.06);
+      if (pr >= pkr) {
+        pkr = pr;
+        holdR = 50;
+      } else if (holdR > 0) holdR--;
+      else pkr = Math.max(FLOOR, pkr - 0.06);
     }
     draw(bl, nl, pkl);
     draw(br, nr, pkr);
@@ -872,7 +910,10 @@ function mstMeterRow() {
       if (isFinite(d.lufs)) {
         big.textContent = d.lufs.toFixed(1) + ' LUFS';
         sub.textContent =
-          'true peak ' + (isFinite(d.tp) ? (20 * Math.log10(Math.max(d.tp, 1e-6))).toFixed(1) : '—') + ' dB' + (S.playing ? ' · measuring…' : ' · final');
+          'true peak ' +
+          (isFinite(d.tp) ? (20 * Math.log10(Math.max(d.tp, 1e-6))).toFixed(1) : '—') +
+          ' dB' +
+          (S.playing ? ' · measuring…' : ' · final');
       } else {
         big.textContent = '— LUFS';
         sub.textContent = 'measuring…';
@@ -919,16 +960,6 @@ function applyMaster() {
 /* v0.237: one list of everything a song keeps (SONG_KEYS) plus a few app settings, saved and restored the same way */
 function PERSIST_X() {
   return [
-    ...new Set([
-      ...SONG_KEYS,
-      'songView',
-      'smpPadKey',
-      'smpRptRate',
-      'pumpSet',
-      'voxMute',
-      'smpWhole',
-      'smpKeep'
-    ])
+    ...new Set([...SONG_KEYS, 'songView', 'smpPadKey', 'smpRptRate', 'pumpSet', 'voxMute', 'smpWhole', 'smpKeep'])
   ];
 }
-
