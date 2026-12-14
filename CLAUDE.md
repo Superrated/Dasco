@@ -17,5 +17,6 @@
 - `docs/patch-assessment.md` — every patch judged criterion-by-criterion against the patch rubric; where it disagrees with the audit, the assessment wins.
 - `docs/synth-patch-research.md` — the rubric behind the audit: what makes a good synth patch, per family, with reference instruments and measurement methods.
 - `docs/corpus-report.md` — the reference disco MIDI corpus analysis: clash and density metrics, real records vs Dasco renders.
+- `docs/corpus-cleanup.md` — 2026-12-14: 44 records left out of the corpus (ballads, non-disco, duplicates) and the re-measured per-world medians; steer from these, they supersede the corpus numbers where they differ. Also the editor range check.
 - `docs/corpus-genre.md` — per-world genre grammar and Dasco targets, from the 271-file corpus plus web research.
 - `docs/todo/` — the per-layer working to-do lists (bass, chords, drums, guitar, hook, mix, perc, strings, vocals, song mode). Update the relevant list after every push.

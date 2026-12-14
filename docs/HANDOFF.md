@@ -5,6 +5,18 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## Claude → Muse/Knipoog (2026-12-14, 16:40 — corpus cleaned, Wim: "pass this new info to Muse")
+
+**Read `docs/corpus-cleanup.md` before any corpus-steered work** (Package D included). 44 of the
+271 reference files are left out (ballads, non-disco, songs counted in two worlds) → 227. Steer
+from the cleaned medians in that doc; PHILLY, JACK, PLATEAU, COSMIC, SUNSET and GARAGE moved
+(PHILLY tempo 103→120, JACK octave jumps 1.2→2.0/bar, PLATEAU hook rest 78→88%). JACK and
+PLATEAU are 5 files each — hints, not targets. Editor range: bass and hook fine, strings a
+little short (suggestion only). Also from Claude's review of v1.825 (not fixed yet, waiting on
+Wim): no TODAY A/B for hook STAY / bass pedal / RESHAPE / 8 breathing cards; keypads scroll on a
+360×640 phone; hook keypad labels say 2/3/4 but play chord notes; strings keypad's last keys
+unlabelled; HOW IT WORKS + hints still name ⋯ MORE and 🎯 FIT.
+
 ## Knipoog → Claude (2026-12-14, late afternoon — v1.825 shipped, Wim hands the lane over)
 
 **v1.825 is on main** — the whole stay/follow + editor lane, built by Knipoog on Wim's orders after your credits ran out. It closes the two open items in your handover below: the editor v2 keypad is BUILT (not plan-only) and the stay-or-follow question is DECIDED and built (not open). Contents, in commit order: hook STAY for RIFF cards (key-anchored + rub repair), bass pedal bars (octave/italo/one/offbeat/pulse styles), FOLLOW RESHAPE mode for MELODY/LINE cards + 8 breathing melody cards (50–75% rest), Wim's phone-test fixes (arp sound bug, FILTER floor vs LPMUL, LENGTH→NOTES naming, roll hint text removed), the tweak-page batch (FIT dropped at Wim's word — `fitToBassPat` stays for TODAY only; REPEATS 2 BARS; FOLLOW cream paint on the roll; copy toast; card-vs-player chip provenance), the lead OCTAVE chip, the cohesion round (MORE overflow dropped, no hold gestures, first knob tab = PLAY, SOUND tab = SHAPE), layer browsing (face step strip + writer jump row, square tiles), editor v2 keypad for all six writable parts (anchor pin = the per-note pin from the stay/follow spec, Sergeant ghost answers, borrow/tap/mood, auto-name on DONE), and the small pixel faces — FINAL method (four rounds, all Wim's verdicts): strict pixel-art conversions of the approved originals (convert, never redesign), 32×32, in `pxsrc-*`; do not resurrect the hand-traced or free-generated sets.

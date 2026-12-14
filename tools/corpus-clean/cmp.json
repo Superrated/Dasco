@@ -1,0 +1,866 @@
+{
+ "classic": {
+  "n": [
+   43,
+   39
+  ],
+  "metrics": {
+   "bass_notes_bar": [
+    6.22,
+    6.22
+   ],
+   "bass_octave_jumps_per_bar": [
+    0.41,
+    0.41
+   ],
+   "bass_rest_bars_pct": [
+    3.2,
+    3.2
+   ],
+   "hook_notes_per_bar": [
+    2.26,
+    2.11
+   ],
+   "hook_rest_bars_pct": [
+    54.8,
+    55.5
+   ],
+   "hook_register_median": [
+    73.0,
+    73.0
+   ],
+   "chord_change_rate": [
+    0.88,
+    0.88
+   ],
+   "root_change_rate": [
+    0.68,
+    0.68
+   ],
+   "syncopation_pct": [
+    57.0,
+    59.2
+   ],
+   "repeat_bar_pct": [
+    15.8,
+    16.8
+   ],
+   "clash_total": [
+    2.98,
+    2.98
+   ],
+   "notes_per_bar": [
+    41.8,
+    41.8
+   ],
+   "bpm": [
+    113,
+    115
+   ],
+   "bass_span": [
+    13,
+    13.0
+   ],
+   "lead_span": [
+    12.0,
+    12.0
+   ],
+   "strings_span": [
+    21.5,
+    22
+   ]
+  }
+ },
+ "cosmic": {
+  "n": [
+   17,
+   13
+  ],
+  "metrics": {
+   "bass_notes_bar": [
+    7.27,
+    7.27
+   ],
+   "bass_octave_jumps_per_bar": [
+    0.21,
+    0.25
+   ],
+   "bass_rest_bars_pct": [
+    6.1,
+    5.8
+   ],
+   "hook_notes_per_bar": [
+    2.45,
+    2.45
+   ],
+   "hook_rest_bars_pct": [
+    52.2,
+    47.7
+   ],
+   "hook_register_median": [
+    72,
+    76.0
+   ],
+   "chord_change_rate": [
+    0.82,
+    0.86
+   ],
+   "root_change_rate": [
+    0.39,
+    0.42
+   ],
+   "syncopation_pct": [
+    54.0,
+    53.4
+   ],
+   "repeat_bar_pct": [
+    36.6,
+    36.6
+   ],
+   "clash_total": [
+    3.52,
+    3.52
+   ],
+   "notes_per_bar": [
+    27.0,
+    27.0
+   ],
+   "bpm": [
+    132,
+    134
+   ],
+   "bass_span": [
+    11.5,
+    14
+   ],
+   "lead_span": [
+    11.0,
+    13.0
+   ],
+   "strings_span": [
+    17.0,
+    12
+   ]
+  }
+ },
+ "garage": {
+  "n": [
+   16,
+   13
+  ],
+  "metrics": {
+   "bass_notes_bar": [
+    4.77,
+    4.99
+   ],
+   "bass_octave_jumps_per_bar": [
+    0.02,
+    0.01
+   ],
+   "bass_rest_bars_pct": [
+    10.4,
+    7.0
+   ],
+   "hook_notes_per_bar": [
+    2.74,
+    2.93
+   ],
+   "hook_rest_bars_pct": [
+    41.1,
+    40.3
+   ],
+   "hook_register_median": [
+    67.5,
+    63.0
+   ],
+   "chord_change_rate": [
+    0.84,
+    0.84
+   ],
+   "root_change_rate": [
+    0.63,
+    0.67
+   ],
+   "syncopation_pct": [
+    62.6,
+    66.0
+   ],
+   "repeat_bar_pct": [
+    38.95,
+    36.8
+   ],
+   "clash_total": [
+    3.62,
+    2.76
+   ],
+   "notes_per_bar": [
+    31.8,
+    31.3
+   ],
+   "bpm": [
+    124.0,
+    120
+   ],
+   "bass_span": [
+    12.0,
+    11
+   ],
+   "lead_span": [
+    11.25,
+    10.5
+   ],
+   "strings_span": [
+    13.5,
+    10
+   ]
+  }
+ },
+ "italo": {
+  "n": [
+   17,
+   17
+  ],
+  "metrics": {
+   "bass_notes_bar": [
+    7.87,
+    7.87
+   ],
+   "bass_octave_jumps_per_bar": [
+    4.14,
+    4.14
+   ],
+   "bass_rest_bars_pct": [
+    4.7,
+    4.7
+   ],
+   "hook_notes_per_bar": [
+    2.61,
+    2.61
+   ],
+   "hook_rest_bars_pct": [
+    35.5,
+    35.5
+   ],
+   "hook_register_median": [
+    74.0,
+    74.0
+   ],
+   "chord_change_rate": [
+    0.87,
+    0.87
+   ],
+   "root_change_rate": [
+    0.74,
+    0.74
+   ],
+   "syncopation_pct": [
+    65.3,
+    65.3
+   ],
+   "repeat_bar_pct": [
+    31.2,
+    31.2
+   ],
+   "clash_total": [
+    1.1,
+    1.1
+   ],
+   "notes_per_bar": [
+    36.3,
+    36.3
+   ],
+   "bpm": [
+    120,
+    120
+   ],
+   "bass_span": [
+    17.0,
+    17.0
+   ],
+   "lead_span": [
+    10.0,
+    10.0
+   ],
+   "strings_span": [
+    13.0,
+    13.0
+   ]
+  }
+ },
+ "jack": {
+  "n": [
+   6,
+   5
+  ],
+  "metrics": {
+   "bass_notes_bar": [
+    11.57,
+    13.01
+   ],
+   "bass_octave_jumps_per_bar": [
+    1.17,
+    1.95
+   ],
+   "bass_rest_bars_pct": [
+    5.45,
+    4.3
+   ],
+   "hook_notes_per_bar": [
+    1.33,
+    1.34
+   ],
+   "hook_rest_bars_pct": [
+    59.4,
+    46.9
+   ],
+   "hook_register_median": [
+    66.0,
+    62.0
+   ],
+   "chord_change_rate": [
+    0.84,
+    0.86
+   ],
+   "root_change_rate": [
+    0.33,
+    0.29
+   ],
+   "syncopation_pct": [
+    59.8,
+    64.1
+   ],
+   "repeat_bar_pct": [
+    26.55,
+    26.1
+   ],
+   "clash_total": [
+    4.76,
+    5.67
+   ],
+   "notes_per_bar": [
+    31.4,
+    37.0
+   ],
+   "bpm": [
+    121.5,
+    122
+   ],
+   "bass_span": [
+    17.5,
+    19
+   ],
+   "lead_span": [
+    9.5,
+    10
+   ],
+   "strings_span": [
+    16.75,
+    19
+   ]
+  }
+ },
+ "modern": {
+  "n": [
+   21,
+   18
+  ],
+  "metrics": {
+   "bass_notes_bar": [
+    7.12,
+    7.75
+   ],
+   "bass_octave_jumps_per_bar": [
+    1.75,
+    1.89
+   ],
+   "bass_rest_bars_pct": [
+    7.0,
+    6.5
+   ],
+   "hook_notes_per_bar": [
+    2.31,
+    2.27
+   ],
+   "hook_rest_bars_pct": [
+    51.9,
+    51.75
+   ],
+   "hook_register_median": [
+    67.0,
+    67.75
+   ],
+   "chord_change_rate": [
+    0.92,
+    0.92
+   ],
+   "root_change_rate": [
+    0.59,
+    0.59
+   ],
+   "syncopation_pct": [
+    61.1,
+    60.7
+   ],
+   "repeat_bar_pct": [
+    33.3,
+    32.9
+   ],
+   "clash_total": [
+    3.11,
+    3.12
+   ],
+   "notes_per_bar": [
+    32.7,
+    37.45
+   ],
+   "bpm": [
+    120,
+    120.5
+   ],
+   "bass_span": [
+    19,
+    19.0
+   ],
+   "lead_span": [
+    17,
+    17.0
+   ],
+   "strings_span": [
+    19.5,
+    19.5
+   ]
+  }
+ },
+ "munich": {
+  "n": [
+   14,
+   14
+  ],
+  "metrics": {
+   "bass_notes_bar": [
+    7.52,
+    7.52
+   ],
+   "bass_octave_jumps_per_bar": [
+    1.39,
+    1.39
+   ],
+   "bass_rest_bars_pct": [
+    6.7,
+    6.7
+   ],
+   "hook_notes_per_bar": [
+    3.21,
+    3.21
+   ],
+   "hook_rest_bars_pct": [
+    32.4,
+    32.4
+   ],
+   "hook_register_median": [
+    70.0,
+    70.0
+   ],
+   "chord_change_rate": [
+    0.87,
+    0.87
+   ],
+   "root_change_rate": [
+    0.56,
+    0.56
+   ],
+   "syncopation_pct": [
+    60.05,
+    60.05
+   ],
+   "repeat_bar_pct": [
+    39.45,
+    39.45
+   ],
+   "clash_total": [
+    2.15,
+    2.15
+   ],
+   "notes_per_bar": [
+    33.1,
+    33.1
+   ],
+   "bpm": [
+    120.0,
+    120.0
+   ],
+   "bass_span": [
+    16.0,
+    16.0
+   ],
+   "lead_span": [
+    11.0,
+    11.0
+   ],
+   "strings_span": [
+    21.0,
+    21.0
+   ]
+  }
+ },
+ "paris": {
+  "n": [
+   24,
+   19
+  ],
+  "metrics": {
+   "bass_notes_bar": [
+    8.64,
+    7.93
+   ],
+   "bass_octave_jumps_per_bar": [
+    0.42,
+    0.45
+   ],
+   "bass_rest_bars_pct": [
+    2.9,
+    2.9
+   ],
+   "hook_notes_per_bar": [
+    2.13,
+    2.35
+   ],
+   "hook_rest_bars_pct": [
+    51.1,
+    47.3
+   ],
+   "hook_register_median": [
+    75.0,
+    74
+   ],
+   "chord_change_rate": [
+    0.9,
+    0.9
+   ],
+   "root_change_rate": [
+    0.72,
+    0.73
+   ],
+   "syncopation_pct": [
+    62.65,
+    61.2
+   ],
+   "repeat_bar_pct": [
+    39.3,
+    39.3
+   ],
+   "clash_total": [
+    1.1,
+    1.1
+   ],
+   "notes_per_bar": [
+    41.3,
+    38.7
+   ],
+   "bpm": [
+    120.0,
+    120
+   ],
+   "bass_span": [
+    14.0,
+    13.0
+   ],
+   "lead_span": [
+    9.75,
+    9.5
+   ],
+   "strings_span": [
+    11.25,
+    10.0
+   ]
+  }
+ },
+ "philly": {
+  "n": [
+   28,
+   18
+  ],
+  "metrics": {
+   "bass_notes_bar": [
+    6.17,
+    6.35
+   ],
+   "bass_octave_jumps_per_bar": [
+    0.1,
+    0.1
+   ],
+   "bass_rest_bars_pct": [
+    3.55,
+    4.55
+   ],
+   "hook_notes_per_bar": [
+    2.93,
+    2.73
+   ],
+   "hook_rest_bars_pct": [
+    45.2,
+    45.45
+   ],
+   "hook_register_median": [
+    74.5,
+    76.75
+   ],
+   "chord_change_rate": [
+    0.89,
+    0.88
+   ],
+   "root_change_rate": [
+    0.62,
+    0.57
+   ],
+   "syncopation_pct": [
+    45.1,
+    51.0
+   ],
+   "repeat_bar_pct": [
+    13.65,
+    21.25
+   ],
+   "clash_total": [
+    2.02,
+    2.0
+   ],
+   "notes_per_bar": [
+    38.5,
+    38.5
+   ],
+   "bpm": [
+    103.0,
+    119.5
+   ],
+   "bass_span": [
+    12.0,
+    11.0
+   ],
+   "lead_span": [
+    12,
+    12
+   ],
+   "strings_span": [
+    17,
+    21.5
+   ]
+  }
+ },
+ "plateau": {
+  "n": [
+   6,
+   5
+  ],
+  "metrics": {
+   "bass_notes_bar": [
+    5.51,
+    5.43
+   ],
+   "bass_octave_jumps_per_bar": [
+    0.0,
+    0.0
+   ],
+   "bass_rest_bars_pct": [
+    14.1,
+    15.7
+   ],
+   "hook_notes_per_bar": [
+    0.82,
+    0.12
+   ],
+   "hook_rest_bars_pct": [
+    77.8,
+    87.6
+   ],
+   "hook_register_median": [
+    70.5,
+    69
+   ],
+   "chord_change_rate": [
+    0.77,
+    0.85
+   ],
+   "root_change_rate": [
+    0.37,
+    0.32
+   ],
+   "syncopation_pct": [
+    58.15,
+    58.4
+   ],
+   "repeat_bar_pct": [
+    40.8,
+    44.8
+   ],
+   "clash_total": [
+    1.86,
+    2.3
+   ],
+   "notes_per_bar": [
+    37.4,
+    31.2
+   ],
+   "bpm": [
+    121.5,
+    123
+   ],
+   "bass_span": [
+    11.5,
+    10.0
+   ],
+   "lead_span": [
+    7.0,
+    10.5
+   ],
+   "strings_span": [
+    13.0,
+    13.0
+   ]
+  }
+ },
+ "rink": {
+  "n": [
+   37,
+   37
+  ],
+  "metrics": {
+   "bass_notes_bar": [
+    6.35,
+    6.35
+   ],
+   "bass_octave_jumps_per_bar": [
+    0.18,
+    0.18
+   ],
+   "bass_rest_bars_pct": [
+    4.8,
+    4.8
+   ],
+   "hook_notes_per_bar": [
+    2.68,
+    2.68
+   ],
+   "hook_rest_bars_pct": [
+    44.5,
+    44.5
+   ],
+   "hook_register_median": [
+    74.0,
+    74.0
+   ],
+   "chord_change_rate": [
+    0.88,
+    0.88
+   ],
+   "root_change_rate": [
+    0.69,
+    0.69
+   ],
+   "syncopation_pct": [
+    58.8,
+    58.8
+   ],
+   "repeat_bar_pct": [
+    28.4,
+    28.4
+   ],
+   "clash_total": [
+    2.39,
+    2.39
+   ],
+   "notes_per_bar": [
+    33.2,
+    33.2
+   ],
+   "bpm": [
+    120,
+    120
+   ],
+   "bass_span": [
+    12.0,
+    12.0
+   ],
+   "lead_span": [
+    10.0,
+    10.0
+   ],
+   "strings_span": [
+    16.0,
+    16.0
+   ]
+  }
+ },
+ "sunset": {
+  "n": [
+   42,
+   29
+  ],
+  "metrics": {
+   "bass_notes_bar": [
+    6.27,
+    6.28
+   ],
+   "bass_octave_jumps_per_bar": [
+    0.26,
+    0.28
+   ],
+   "bass_rest_bars_pct": [
+    3.6,
+    3.7
+   ],
+   "hook_notes_per_bar": [
+    2.25,
+    1.99
+   ],
+   "hook_rest_bars_pct": [
+    53.3,
+    53.4
+   ],
+   "hook_register_median": [
+    72.0,
+    72.0
+   ],
+   "chord_change_rate": [
+    0.89,
+    0.94
+   ],
+   "root_change_rate": [
+    0.74,
+    0.78
+   ],
+   "syncopation_pct": [
+    56.95,
+    56.9
+   ],
+   "repeat_bar_pct": [
+    18.4,
+    21.6
+   ],
+   "clash_total": [
+    3.48,
+    3.31
+   ],
+   "notes_per_bar": [
+    32.05,
+    32.6
+   ],
+   "bpm": [
+    112.0,
+    109
+   ],
+   "bass_span": [
+    14.0,
+    14.0
+   ],
+   "lead_span": [
+    10.75,
+    10.0
+   ],
+   "strings_span": [
+    15.5,
+    14
+   ]
+  }
+ }
+}

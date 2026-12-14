@@ -1,0 +1,224 @@
+{
+ "excluded": [
+  {
+   "world": "cosmic",
+   "file": "cosmic/david-bowie__modern-love.mid",
+   "reason": "not disco (rock)"
+  },
+  {
+   "world": "cosmic",
+   "file": "cosmic/gary-numan__cars.mid",
+   "reason": "not disco (new wave)"
+  },
+  {
+   "world": "cosmic",
+   "file": "cosmic/vangelis__alpha.mid",
+   "reason": "not disco (ambient)"
+  },
+  {
+   "world": "cosmic",
+   "file": "cosmic/vangelis__voices.mid",
+   "reason": "not disco (ambient)"
+  },
+  {
+   "world": "classic",
+   "file": "elton-john__EltonJohn_BennyAndTheJets.mid",
+   "reason": "not disco (glam rock)"
+  },
+  {
+   "world": "classic",
+   "file": "elton-john__EltonJohn_BitchIsBack.mid",
+   "reason": "not disco (glam rock)"
+  },
+  {
+   "world": "garage",
+   "file": "garage/Craig_David__fill_me_in_craig_david.mid",
+   "reason": "not house (UK 2-step R&B)"
+  },
+  {
+   "world": "garage",
+   "file": "garage/Modjo__MODJO_lady_2.mid",
+   "reason": "duplicate of plateau (french house)"
+  },
+  {
+   "world": "garage",
+   "file": "garage/Moloko__sing_it_back_moloko.mid",
+   "reason": "duplicate of plateau (french house)"
+  },
+  {
+   "world": "classic",
+   "file": "harold-melvin__If_You_Dont_Know_Me_By_Now.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "classic",
+   "file": "heatwave__Always_and_Forever.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "jack",
+   "file": "jack/Fatboy_Slim__Praise_You.mid",
+   "reason": "not house (big beat)"
+  },
+  {
+   "world": "modern",
+   "file": "modern/Bruno_Mars__versace_on_the_floor_bruno_mars.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "modern",
+   "file": "modern/Daft_Punk__aerodynamic_2_daft_punk.mid",
+   "reason": "not disco (rock/electronic)"
+  },
+  {
+   "world": "modern",
+   "file": "modern/Daft_Punk__contact_daft_punk.mid",
+   "reason": "not disco (rock/electronic)"
+  },
+  {
+   "world": "paris",
+   "file": "paris/dschinghis-khan__dschinghis-khan-moskau-artists-bands.mid",
+   "reason": "not disco (schlager)"
+  },
+  {
+   "world": "paris",
+   "file": "paris/modern-talking__modern-talking-atlantis-is-calling-k.mid",
+   "reason": "duplicate of italo"
+  },
+  {
+   "world": "paris",
+   "file": "paris/modern-talking__modern-talking-cheri-cher-lady-k.mid",
+   "reason": "duplicate of italo"
+  },
+  {
+   "world": "paris",
+   "file": "paris/modern-talking__modern-talking-geronimo-s-cadillac-k.mid",
+   "reason": "duplicate of italo"
+  },
+  {
+   "world": "paris",
+   "file": "paris/modern-talking__modern-talking-you-re-my-heart-you-re-my-soul-k.mid",
+   "reason": "duplicate of italo"
+  },
+  {
+   "world": "philly",
+   "file": "philly/barbara-mason__yes-i-m-ready.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "philly",
+   "file": "philly/billy-paul__me-and-mrs-jones.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "philly",
+   "file": "philly/delfonics__didnt-it-blow-your-mind-this-time-delfonics1-a77.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "philly",
+   "file": "philly/lou-rawls__your-good-thing-is-about-to-end.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "philly",
+   "file": "philly/main-ingredient__just-dont-want-to-be-lonely.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "philly",
+   "file": "philly/major-harris__sideshow.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "philly",
+   "file": "philly/manhattans__kiss-and-say-goodbye.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "philly",
+   "file": "philly/stylistics__betcha-my-golly-wow.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "philly",
+   "file": "philly/stylistics__you-are-everything.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "philly",
+   "file": "philly/three-degrees__t-anders-three-degrees-when-will-i-see-you-again-k.mid",
+   "reason": "ballad"
+  },
+  {
+   "world": "plateau",
+   "file": "plateau/Fatboy_Slim__Praise_You.mid",
+   "reason": "not house (big beat)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/Christopher_Cross__Ride_Like_The_Wind.mid",
+   "reason": "not disco (soft rock)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/Christopher_Cross__Sailing.mid",
+   "reason": "not disco (soft rock)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/Doobie_Brothers__It_Keeps_You_Runnin.mid",
+   "reason": "not disco (soft rock)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/Doobie_Brothers__Minute_By_Minute.mid",
+   "reason": "not disco (soft rock)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/Doobie_Brothers__What_A_Fool_Believes.mid",
+   "reason": "not disco (soft rock)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/George_Benson__Breezin.mid",
+   "reason": "not disco (jazz instrumental)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/Steely_Dan__Black_Cow.mid",
+   "reason": "not disco (rock)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/Steely_Dan__Doctor_Wu.mid",
+   "reason": "not disco (rock)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/Steely_Dan__Kid_Charlemagne.mid",
+   "reason": "not disco (rock)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/Steely_Dan__Peg.mid",
+   "reason": "not disco (rock)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/Steely_Dan__Rikki_Dont_Lose_That_Number.mid",
+   "reason": "not disco (rock)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/Toto__Africa.mid",
+   "reason": "not disco (rock)"
+  },
+  {
+   "world": "sunset",
+   "file": "sunset/Toto__Rosanna.mid",
+   "reason": "not disco (rock)"
+  }
+ ]
+}
