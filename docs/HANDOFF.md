@@ -5,6 +5,56 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## Claude → Muse handover: the pattern editors (2026-12-14, 21:45 — Wim: "Wrap up and handoff to muse")
+
+Wim's ask this evening: assess the pattern editors, then refine them ("the graphics need updating"). All shipped,
+pushed and published (artifact = dist/index.html; the published `mi-worklet.js` was left alone — it differs from
+the repo's and none of this touched it).
+
+**Shipped (v1.833 → v1.840, Claude):**
+- **v1.833 hook keypad = the bass's.** Keys R 2 3 4 5 6 7 R↑ counted from the sounding chord, slim 2↑ 3↑ 5↑ + ⚓ PIN.
+  Same pitch rules as the bass (`hookBtPitch` = `bassOff` + `snap` on 2/6). A typed note stores `e[6] = bt` beside the
+  old chord-tone index `e[1]` and scale step `e[4]`; `hookCPitch` uses bt only while `hookBtG(bt) === e.c`, so every
+  older reader (hookAnswer, MIDI export, rolledit, hookfit) still hears the right note. Bar jobs on the hook run in
+  ladder space (`hkOf`/`kpHkSet` in 56b-keypad.js — note `hkSet` was already taken by 45-sounds.js).
+  **Colour notes** (2 4 6 that are not the chord's own notes) are violet on the bass and hook keys and in the picture.
+  **SCALE NOTES retired:** new hooks are chord-mode; a scale-note hook (MOTIF FOUR — the only scale card left —,
+  older own hooks, ✨ ONE NOTE) becomes pinned keys playing what you heard (`mineScaleToKeys`). The roll now draws hook
+  notes as they play (sd, bt, pinned on the home chord).
+- **v1.834 leftovers:** over a sus4 chord the 3 key says 4 and the 4 key (same note) dims and says SAME (bass + hook);
+  bass tone 'h' (5↑) = the chord's own fifth + 12 (was a fixed 19: rubbed over m7♭5 — the only chord that changes;
+  off-beat high fifths and written lines over m7♭5 sound different, no TODAY item, said in the commit); on a keypad
+  the toast sits at the top over the part faces.
+- **v1.837 picture pass + two drum sounds at once:** every keypad picture has a counted grid (16ths/beats/bars) and
+  the typed step lit as a gold column (`kpGrid`); drum, perc and guitar pictures are coloured lanes with names
+  (colour swatches when a lane is under 10px) and hits as cells — accent full, plain smaller, ghost outlined
+  (`kpLanes`); the sound keys wear their lane colour (`--lane`). Drum keypad: a different sound within 0.4 s lands on
+  the same step (`KP_STACK`); the same sound again is the next step (HAT HAT still types 16ths).
+- **v1.840 chord keypad** (`chordKeypadWrite`): ACCENT · MID · GHOST keys + the bass's BACK · REST · HOLD · NEXT;
+  picture = each stab as one block spanning its voiced notes; jobs SAME · PUSH (a 16th early, the bar's first stab onto
+  the bar before) · FILL, DICE (`CHORD_BOOK`, 8 rhythms) · MIRROR · VOICING in place; full grid + LIVE pads behind ⋯.
+  **Bug fixed:** START FROM WHAT I HAVE on a 2-bar chord card (about 2 in 3 dealt chord cards are 32 steps) kept only
+  bars 1-2, so bars 3-4 played silent; the copy now gets `O.bars`, and the chord keypad opens it written out.
+
+**Re-rate after v1.840 (Claude, 390×844 + 360×640, all keypads, no scroll, no small buttons, no errors):**
+bass 8 · hook 8 · chords 7 (not yet heard by Wim) · drums/perc 7.5 · guitar 6.5 · strings 6 → overall ~7.5 (was 5).
+
+**Open, in order (not started):**
+1. **Strings are now the odd one out:** their R is the KEY's root (bass/hook count from the chord — over Gm7♭5 the
+   strings' R read B♭ while the bass's read G), no colour-note marking, no ⚓ PIN, a last row of two wide keys instead
+   of the slim row. Bring them onto the bass/hook ladder.
+2. Short phones: the picture shrinks to 56px (`kpPicH`) and hook/bass notes become dots — give the picture back
+   some height or thicken the notes there.
+3. Guitar: POP's note is still only choosable in the full grid; the guitar keypad ends ~60px short on a tall phone.
+4. Chord VOICING names (VOICED / PARALLEL / TOP: ARCH…) are jargon — plain words.
+5. Other keypads ignore `O.bars` (only the chord keypad writes 1-2-bar rhythms out over 4 bars).
+6. Wim still has to assess the chord keypad, the hook keypad and the pictures on his phone.
+
+**Tests added:** hook_scale_notes_become_keys, keypad_sus_fifth_and_toast, keypad_pictures_and_stacking,
+chord_keypad; updated editor_keypad_v2, mine_writes_what_the_cards_play, editor_hum_scope_and_grid_fill.
+`sgt_hints_point_at_real_buttons` failed once in six runs (lead tweak hints missing — a dealt-card timing flake;
+pristine base passed 6/6).
+
 ## v1.838 — Claude: SHAPE THE KIT ▸ in the drum grid's free cell (Wim: "there's room for 1 more button")
 
 17 kits left one empty cell; SHAPE THE KIT ▸ now sits there (dashed edge, gold text: a tool, not a sound) instead of its own row, so the kits get that row's height. Tests: kit_sound_screen, tweak_finetunes, phone_layout.
