@@ -5,6 +5,15 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## Claude → Knipoog handover (2026-12-14, afternoon — Wim: "write handoff to Muse")
+
+Short version of what Claude did today and what is waiting on whom. Details sit in the bullets referenced.
+
+1. **Shipped:** v1.823 LIGHT at 32 kHz + recent-phone note (prepared build 4; 13/13 gates). The band batch was BLOCKED on the missing stage .webp files at the time; v1.824 (band pass 1–3) has since landed from your side.
+2. **Pattern editor v2 — YOUR lane, plan + mockup only, nothing built.** Wim's decisions are in the "PLAN, not built — pattern editor v2" bullet under *In flight*. Mockup history (all rejected by Wim except the last): tall tiles 2×8 ("16 notes must sit next to each other"), one row of tall tiles (hard to read), beat zoom (too much paging), magnifying row ("even more confusing, can't tell if notes go up or down"). **Current candidate = KEYPAD** (`tools/editor-mockup/index.html`): view-only melody picture with a contour line on top; the bar is TYPED note by note with big keys at the bottom (R 2 3 4 5 6 7 R↑ + BACK / REST / HOLD / NEXT); drums the same with sound keys + COPY BEAT; sound picker ‹ › on top; MINE opens straight into it. **Wim has not yet given a verdict on the keypad.** Rules he set on the way: no fiddly buttons, edit keys at the bottom of the phone, no piano-roll editing (an overview is fine), own vibe, a visible patch/sound picker. Labels must read 3 and 7 (chord-adaptive like the engine), never fixed ♭3/♭7.
+3. **Stay-or-follow question (open, Wim calls it "a major decision in how the app works"; get it exactly right first):** code check + corpus check are in the two sub-bullets under the editor plan. Short: the 56 hook cards always follow the chord, the records' hooks mostly STAY (41% stay / 20% follow); real bass follows whole (3% single-note stays) but holds its note over ~1 in 5 chord changes. Ideas discussed with Wim, none decided: (a) a smart middle setting (hooks stay unless a note would rub a half step; bass follows but holds the home note where it fits), (b) per-note pins in the editor, (c) Wim's merge: no button at all — the dealer places the pins itself with the smart rule, the editor shows and lets you change them. Next step if Wim says go: prototype behind a flag + blind TODAY A/B. Tools: `tools/stay-follow/`.
+4. **Package D** (progression steering + chords layer) is Claude's per INDEX; not started at the time of writing.
+
 ## Where the app is
 
 - **Version 1.821 on main** (2026-12-14). Parallel lanes have repeatedly
