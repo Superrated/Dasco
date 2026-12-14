@@ -5,6 +5,41 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.842 — Knipoog: screen review fixes, the rest of Claude's five (Wim: "4 first")
+
+Completes the "Left for Muse" list in the v1.841 entry below — the
+rest of Wim's "do all five", Claude having shipped part 1:
+
+1. **Sample It text**: the HOW DIGGING WORKS block and the duplicate
+   "TAP DIG: A RANDOM RECORD, CREDITED" line are gone
+   (46h-sample-screen.js, 49a-sampler.js) — the DIG button says it.
+2. **Card screen BASS FOLLOWS CHORDS** (#wfollow, 46c-walk-screen.js):
+   gold only when off default. Gold = changed by you, the same
+   convention as the tweak chips and the v1.841 MIX ON buttons.
+3. **Tiny text raised to the t-s step (12px)** (style.css): walk card
+   subs, chord picker subs (.chgrid small), song tile lines (.blksay)
+   and part letters (.bpl i).
+4. **Header key label** "E mix" → "E MIXO" (00-core.js keyLabel) —
+   the short mode name the STYLE chips already use.
+
+UI only: no sound change, no TODAY item, no buttons added or renamed,
+SGT_HINTS unchanged. Built on the v1.841 union tree; remote head at
+publish was 39fac27 (interleave fix 3/3) and the five touched source
+files were verified byte-identical to that head first, so nothing had
+to be rebased. Covering tests on the built v1.842 tree:
+modes_mixer_library, one_mixer, song_master_finish, phone_layout,
+sgt_hints_point_at_real_buttons, editor_keypad_v2 — 6/6. (The build
+commit also ran chord_keypad, keypad_pictures_and_stacking and the
+dig/backup set green on the same source; sample_it_cuts_and_chops and
+followup_rules fail identically on the pristine base — pre-existing.)
+
+Known leftovers, flagged in the build and deliberately NOT changed
+here: the `.dighint` CSS rule is now dead (its block is gone) but
+still sits in style.css — removing it is a separate tidy, not this
+publish; and the guitar card's #wgfollow still turns gold in its
+follow state — Claude's item named only the bass #wfollow, so the
+guitar chip keeps its current behaviour until someone rules on it.
+
 ## v1.841 interleave fix (Knipoog, 2026-12-14)
 
 The Arranger batch (v1.839, below) and Claude's v1.840/v1.841 landed
