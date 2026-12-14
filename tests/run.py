@@ -3082,6 +3082,44 @@ async def held_items_15_21_22(b, url):
     check(r['gone'], 'the deleted MOMENTS UI is back')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+
+@test
+async def stage_scene(b, url):
+    """BAND C STAGE: the welcome and finish screens show the band as a sprite
+    scene (plate + 7 member strips, buildStage in 05-band.js) — the old video
+    elements are gone, the welcome stage fits the screen, and the finish
+    stage builds at the current song's tempo and pauses while closed."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{
+      const w = ms => new Promise(r => setTimeout(r, ms));
+      await w(300);
+      const out = {};
+      out.oldVideoBits = document.querySelectorAll('#revball, .wlvid, #welvidsrc').length;
+      welcomeShow(); await w(400);
+      const wst = document.querySelector('#welcome .wlstage');
+      out.welcomeStage = !!wst;
+      out.welcomeMembers = wst ? wst.querySelectorAll('.stm').length : 0;
+      out.plateOk = !!(wst && wst.querySelector('.stageplate').complete);
+      const ov = document.getElementById('reveal');
+      ov.hidden = false;
+      if (typeof drawReveal === 'function') drawReveal();
+      const fst = document.querySelector('#revstage .stage');
+      out.finishStage = !!fst;
+      out.finishMembers = fst ? fst.querySelectorAll('.stm').length : 0;
+      out.finishBpm = fst ? +fst.dataset.bpm : 0;
+      ov.hidden = true;
+      if (typeof drawReveal === 'function') drawReveal();
+      out.pausedWhenClosed = fst ? fst.classList.contains('paused') : false;
+      return out;
+    }''')
+    assert r['oldVideoBits'] == 0, r
+    assert r['welcomeStage'] and r['welcomeMembers'] == 7, r
+    assert r['plateOk'], r
+    assert r['finishStage'] and r['finishMembers'] == 7, r
+    assert r['finishBpm'] > 0, r
+    assert r['pausedWhenClosed'], r
+
+
 def serve():
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass

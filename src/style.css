@@ -1717,12 +1717,14 @@ input[type='range'] {
     transform: rotate(360deg);
   }
 }
-#revball {
+#revstage {
   position: relative;
   width: min(94vw, 460px);
-  height: auto;
+  aspect-ratio: 16 / 9;
   border-radius: var(--r-l);
   border: 1px solid var(--line);
+  overflow: hidden;
+  background: var(--night);
 }
 #revbox {
   position: relative;
@@ -10066,3 +10068,71 @@ header #bMenu {
     font-size: 0;
   }
 }
+
+/* ===== BAND C: expressions, the finish stage, the startup count-in =====
+   Expression frames are static offsets into the 3-frame #bandx strips. */
+#wfacebox img.xf0,
+#wfacebox img.xf1,
+#wfacebox img.xf2 {
+  animation: none;
+}
+#wfacebox img.xf1 {
+  transform: translateX(-33.333%);
+}
+#wfacebox img.xf2 {
+  transform: translateX(-66.667%);
+}
+
+/* the startup scene: the whole band on stage as sprites, walking in */
+#welcome .wlstage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-l);
+  border: 1px solid var(--line);
+  background: var(--night);
+  overflow: hidden;
+}
+
+/* BAND C STAGE: plate + sprite members (buildStage in 05-band.js). Each
+   member's frame loop and bob run on their own tempo-derived numbers. */
+#revstage .stage {
+  position: absolute;
+  inset: 0;
+}
+.stageplate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stm {
+  position: absolute;
+  translate: -50% 0;
+}
+.stmf {
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-size: 600% 100%;
+  image-rendering: pixelated;
+}
+@keyframes stmframes {
+  from { background-position: 0% 0; }
+  to { background-position: 100% 0; }
+}
+@keyframes stagebob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.2%); }
+}
+@keyframes stagesway {
+  0%, 100% { transform: rotate(-1.1deg); }
+  50% { transform: rotate(1.1deg); }
+}
+.stm.bob { animation: stagebob ease-in-out infinite; }
+.stm.sway { animation: stagesway ease-in-out infinite; transform-origin: 50% 100%; }
+.stage.paused .stm, .stage.paused .stmf { animation-play-state: paused; }
+.stage.still .stm, .stage.still .stmf { animation: none; }
+.stage.enter .stm { opacity: 0; }
+.stage.enter.in .stm { opacity: 1; transition: opacity 0.35s ease; }

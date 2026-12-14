@@ -11,18 +11,38 @@ It replaces the data URI and rebuilds. Then run
 ## In the app now
 
 The exact embedded files also live in the assistant's workspace archive,
-`~/workspace/dasco-band-6f/strips/` (git cannot take the .webp binaries
+`~/workspace/dasco-band-c/strips/` (git cannot take the .webp binaries
 through the push tool, so they are not duplicated here).
 
 | img id | shows as | file | size |
 |---|---|---|---|
-| bandsrc-bass | Sergeant Groove (BASS) | band-bass-6f.webp | 768x128, 6 frames |
-| bandsrc-drums | Otto (DRUMS) | band-drums-6f.webp | 768x128, 6 frames |
-| bandsrc-keys | Professor Rhodes (CHORDS) | band-keys-6f.webp | 768x128, 6 frames |
-| bandsrc-chank | Foxy (GUITAR) | band-chank-6f.webp | 768x128, 6 frames |
-| bandsrc-perc | Mambo (PERC) | band-perc-6f.webp | 768x128, 6 frames |
-| bandsrc-lead | Lola (HOOK) | band-lead-6f.webp | 768x128, 6 frames |
-| bandsrc-hstr | Odette (STRINGS) | band-hstr-6f.webp | 768x128, 6 frames |
+| bandsrc-bass | Sergeant Groove (BASS) | band2-bass.webp | 768x128, 6 frames |
+| bandsrc-drums | Otto (DRUMS) | band2-drums.webp | 768x128, 6 frames |
+| bandsrc-keys | Professor Rhodes (CHORDS) | band2-keys.webp | 768x128, 6 frames |
+| bandsrc-chank | Foxy (GUITAR) | band2-chank.webp | 768x128, 6 frames |
+| bandsrc-perc | Mambo (PERC) | band2-perc.webp | 768x128, 6 frames |
+| bandsrc-lead | Lola (HOOK) | band2-lead.webp | 768x128, 6 frames |
+| bandsrc-hstr | Odette (STRINGS) | band2-hstr.webp | 768x128, 6 frames |
+| bandx-bass | Sergeant expressions | band2x-bass.webp | 384x128, 3 frames |
+| bandx-drums | Otto expressions | band2x-drums.webp | 384x128, 3 frames |
+| bandx-keys | Rhodes expressions | band2x-keys.webp | 384x128, 3 frames |
+| bandx-chank | Foxy expressions | band2x-chank.webp | 384x128, 3 frames |
+| bandx-perc | Mambo expressions | band2x-perc.webp | 384x128, 3 frames |
+| bandx-lead | Lola expressions | band2x-lead.webp | 384x128, 3 frames |
+| bandx-hstr | Odette expressions | band2x-hstr.webp | 384x128, 3 frames |
+
+Expression frames are happy / wince / sleepy, swapped in by headFace() in
+05-band.js at the Batch B reaction moments (a card earning a star, a clash
+shake, the 45 s nod-off).
+
+## The stage (welcome + finish screens)
+
+The stage scene is NOT embedded: `stage-plate.webp` (896x504, the empty
+stage) and `stage-<part>.webp` (1152x192, 6 full-body frames each) are
+separate files beside index.html, precached by the service worker.
+buildStage() in 05-band.js composes them; each member animates on their
+own tempo-derived numbers. Sources and slicers: `~/workspace/dasco-band-c/`
+(full-body sheets + slice-fullbody.py, stage-strips/).
 | tilesrc-style | disco ball (STYLE tile) | tile-style.webp | 128x128 |
 | tilesrc-vox | microphone (VOCALS tile) | tile-vox.webp | 128x128 |
 | tilesrc-sample | vinyl (SAMPLE IT tile) | tile-sample.webp | 128x128 |

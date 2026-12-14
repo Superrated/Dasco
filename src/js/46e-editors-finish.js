@@ -230,9 +230,10 @@ function finish() {
       'gold'
     )
   );
+  /* BAND C: the band plays on the video above (the new stage scene, drawn
+     from the approved sheets); the bow rides on the reveal. */
   /* BAND B: the band takes a bow, named — sprite faces from the sheets, one
-     member bowing after the other (CSS delay per member). The anonymous
-     revball video keeps playing above; the bow rides on the reveal. */
+     member bowing after the other (CSS delay per member). */
   const bow = el('div', 'bandbow');
   ['drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr'].forEach((p, i) => {
     const m = el('span', 'bowmem'),
@@ -261,15 +262,21 @@ function finish() {
   revealT0 = performance.now();
 }
 let revealT0 = 0;
-/* v1.500 THE BAND on the finish screen: the drawn pixel-art band (embedded video + poster in shell.html), looping where the
-   mirror ball was. drawReveal just keeps it playing while the reveal is open and paused while it is not. */
+/* v1.500 THE BAND on the finish screen: the band as a sprite scene (buildStage in 05-band.js) where the mirror ball was.
+   drawReveal builds it at the finished song's tempo and pauses it while the reveal is closed. */
 function drawReveal(now) {
   const ov = $('#reveal');
   if (!ov) return;
-  const v = $('#revball');
-  if (!v || !v.play) return;
-  if (ov.hidden) { if (!v.paused) v.pause(); }
-  else if (v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
+  const mount = $('#revstage');
+  if (!mount) return;
+  let st = mount.firstChild;
+  const bpm = (typeof S !== 'undefined' && S.bpm) || 112;
+  if (!ov.hidden && (!st || +st.dataset.bpm !== bpm)) {
+    mount.textContent = '';
+    st = buildStage('finish');
+    mount.append(st);
+  }
+  if (st) st.classList.toggle('paused', !!ov.hidden);
 }
 function newLoop(startup) {
   const keepEra = S.era;

@@ -41,6 +41,30 @@ function bandSrc(part) {
     s = document.getElementById('bandsrc-' + f);
   return s ? s.src : '';
 }
+/* BAND C: every member also carries a 3-frame expression strip (happy, wince,
+   sleepy — in that order) on #bandx-*. The header face swaps to it while a
+   reaction lasts; the frame is a static offset class (xf0/xf1/xf2). */
+function bandXSrc(part) {
+  const f = BAND_FACE[part] || part,
+    s = document.getElementById('bandx-' + f);
+  return s ? s.src : '';
+}
+function headFace(p) {
+  const img = $('#wfaceimg');
+  if (!img) return;
+  const box = $('#wfacebox');
+  let xf = -1;
+  if (typeof S !== 'undefined' && S._yay && Date.now() < S._yay.until && S._yay.p === p) xf = 0;
+  else if (box && box.classList.contains('bandshake')) xf = 1;
+  else if (document.body.classList.contains('banddoze')) xf = 2;
+  if (xf >= 0) {
+    img.src = bandXSrc(p);
+    img.className = 'xf' + xf;
+  } else {
+    img.src = bandSrc(p);
+    img.className = '';
+  }
+}
 function bandFaceEl(part, cls) {
   const f = BAND_FACE[part] || part,
     w = el('span', 'bandface ' + (cls || ''));
@@ -64,7 +88,7 @@ function bandHead() {
     p = yay ? yay.p : BAND_FACE[WALK[S.walk.step]] ? WALK[S.walk.step] : 'bass',
     f = BAND_FACE[p];
   box.hidden = false;
-  $('#wfaceimg').src = bandSrc(p);
+  headFace(p);
   const fb = $('#wfacebox');
   fb.classList.toggle('bandyay', !!yay);
   fb.classList.toggle('live', !!yay);
@@ -141,7 +165,11 @@ function bandShake() {
   b.classList.remove('bandshake');
   void b.offsetWidth;
   b.classList.add('bandshake');
-  setTimeout(() => b.classList.remove('bandshake'), 650);
+  bandHead();
+  setTimeout(() => {
+    b.classList.remove('bandshake');
+    bandHead();
+  }, 650);
 }
 /* IDLE: after ~45 s without a tap (and nothing playing) the header member
    nods off — tilt, dim, still. Any tap wakes the screen. One 5 s timer. */
@@ -151,14 +179,68 @@ document.addEventListener(
   () => {
     bandLastTap = Date.now();
     document.body.classList.remove('banddoze');
+    bandHead();
   },
   true
 );
 setInterval(() => {
   try {
-    if (Date.now() - bandLastTap > 45000 && !(typeof S !== 'undefined' && S.playing))
+    if (Date.now() - bandLastTap > 45000 && !(typeof S !== 'undefined' && S.playing)) {
       document.body.classList.add('banddoze');
+      bandHead();
+    }
   } catch (e) {
     quiet(e);
   }
 }, 5000);
+
+/* ---------- BAND C STAGE: the band as a retro sprite scene ----------
+   An empty-stage plate + one sprite strip per member, animated by code —
+   no video. Every member runs on their own numbers (frame-loop length,
+   bob period, phase), all derived from the song's tempo, so the band
+   cannot move in lockstep; on the finish screen the tempo is the finished
+   song's own. In LIGHT (ecoFx) the scene is a still. */
+const STAGE_LAYOUT = [
+  /* part, centre-x %, baseline %, height %, beats per 6-frame loop, bob beats, bob phase, sway */
+  ['keys', 13.5, 66, 52, 8, 2, 0.0, false],
+  ['drums', 42, 64, 58, 3, 1, 0.0, false],
+  ['perc', 27, 84, 55, 4, 1, 0.25, false],
+  ['bass', 15.5, 97, 62, 6, 1, 0.5, false],
+  ['chank', 47, 97, 60, 6, 1, 0.0, false],
+  ['lead', 68, 97, 64, 8, 2, 0.5, true],
+  ['hstr', 86, 97, 58, 12, 2, 0.0, true],
+];
+const STAGE_ORDER = ['drums', 'bass', 'chank', 'perc', 'keys', 'hstr', 'lead'];
+const STAGE_FPHASE = { keys: 0.15, drums: 0.0, perc: 0.6, bass: 0.35, chank: 0.8, lead: 0.45, hstr: 0.25 };
+function buildStage(mode) {
+  const bpm = (typeof S !== 'undefined' && S.bpm) || 112;
+  const beat = 60 / bpm;
+  const stage = el('div', 'stage');
+  stage.dataset.bpm = bpm;
+  if (typeof ecoFx === 'function' && ecoFx()) stage.classList.add('still');
+  const plate = el('img', 'stageplate');
+  plate.src = document.getElementById('stagesrc-plate').src;
+  plate.alt = '';
+  stage.append(plate);
+  STAGE_LAYOUT.forEach(([p, x, base, h, fBeats, bBeats, phase, sway]) => {
+    const m = el('div', 'stm ' + (sway ? 'sway' : 'bob'));
+    m.style.left = x + '%';
+    m.style.bottom = 100 - base + '%';
+    m.style.height = h + '%';
+    m.style.aspectRatio = '1';
+    m.style.animationDuration = (bBeats * beat).toFixed(3) + 's';
+    m.style.animationDelay = (-phase * beat).toFixed(3) + 's';
+    const f = el('div', 'stmf');
+    f.style.backgroundImage = 'url(' + document.getElementById('stagesrc-' + p).src + ')';
+    f.style.animation = 'stmframes ' + (fBeats * beat).toFixed(3) + 's steps(6) infinite';
+    f.style.animationDelay = (-STAGE_FPHASE[p] * fBeats * beat).toFixed(3) + 's';
+    m.append(f);
+    stage.append(m);
+    if (mode === 'welcome') m.style.transitionDelay = (STAGE_ORDER.indexOf(p) * beat).toFixed(3) + 's';
+  });
+  if (mode === 'welcome') {
+    stage.classList.add('enter');
+    requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add('in')));
+  }
+  return stage;
+}

@@ -107,10 +107,12 @@ function modeChip() {
 function welcomeShow() {
   const W = el('div', '');
   W.id = 'welcome';
-  /* v1.796 the welcome ball is the STYLE tile's disco ball artwork, not the retired canvas drawing */
-  const ball = el('img', 'wlball');
-  ball.src = document.getElementById('tilesrc-style').src;
-  ball.alt = '';
+  /* BAND C STAGE: the startup scene — the whole band on stage as sprites
+     (buildStage in 05-band.js), walking in one by one in Otto's count-in
+     order; the disco ball is in the plate, so the standalone welcome ball
+     retired with the face row. */
+  const stage = buildStage('welcome');
+  stage.classList.add('wlstage');
   const hear = el('button', 'wlhear');
   hear.append(el('b', 'wlplay', '▶'), el('span', '', 'HEAR WHAT YOU’LL MAKE'));
   hear.addEventListener('click', () => {
@@ -147,13 +149,9 @@ function welcomeShow() {
   const ttl = el('h1', 'wltitle');
   ttl.append('DISCO ', el('span', '', 'DASCO'));
   top.append(ttl, el('p', 'wllead', 'Make a disco song.'), el('p', 'wlgold', 'No experience needed.'));
-  /* v1.751 BAND A: the band itself, in a row under the title */
-  const band = el('div', 'wlband');
-  ['drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr'].forEach(p => band.append(bandFaceEl(p, 'wlface')));
   W.append(
-    ball,
     top,
-    band,
+    stage,
     hear,
     go,
     row(
