@@ -2430,7 +2430,7 @@ async def today_listening_sheet(b, url):
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD,rest:REST_OFF,pthin:PTHIN_OFF,gtrw:GTRW_OFF,spad:STR_PAD_OFF,apprr:APPR_RATE_OLD,sd:STYLEDEAL_OFF,hold:HOLD_OLD,perf:PERF_OLD,turn:TURN_OLD,stay:STAY_OFF,resh:RESHAPE_OFF,ped:PEDAL_OFF,br:BREATH_OFF});
+      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD,rest:REST_OFF,pthin:PTHIN_OFF,gtrw:GTRW_OFF,spad:STR_PAD_OFF,apprr:APPR_RATE_OLD,sd:STYLEDEAL_OFF,hold:HOLD_OLD,perf:PERF_OLD,turn:TURN_OLD,stay:STAY_OFF,resh:RESHAPE_OFF,ped:PEDAL_OFF,br:BREATH_OFF,kgate:KEYS_GATE_OLD,greg:GTR_REG_OLD,gring:GTR_RING_OLD});
       S.dealSeen={zz:1};
       todaySheet();await w(150);
       const o={n:TODAY.length,ids:TODAY.map(x=>x.id),title:document.querySelector('.tnbox h2').textContent,
@@ -2527,9 +2527,10 @@ async def today_listening_sheet(b, url):
                 'perf-trumpet', 'perf-brass', 'perf-flute', 'perf-line', 'turn-seam',
                 'str8-answer', 'bclose-philly', 'bclose-rink', 'bclose-modern', 'light-32k',
                 'stay-arch', 'stay-gap', 'reshape-stairs', 'pedal-philly', 'pedal-munich', 'breathe-sunset', 'breathe-paris',
-                'prog-munich-shuttle', 'prog-garage-vamp', 'prog-garage-slow', 'prog-philly-sus']
-    check(r['n'] == 63 and r['ids'] == want_ids and len(set(r['ids'])) == 63, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/52 rated'), f"title/header: {r['title']} {r['header']}")
+                'prog-munich-shuttle', 'prog-garage-vamp', 'prog-garage-slow', 'prog-philly-sus',
+                'kgate-band', 'greg-lower', 'gring-ring']
+    check(r['n'] == 66 and r['ids'] == want_ids and len(set(r['ids'])) == 66, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/55 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -2604,6 +2605,12 @@ async def today_listening_sheet(b, url):
     for it in ('perf-trumpet', 'perf-brass', 'perf-flute', 'perf-line'):
         check(a[it + ':0']['perf'] is False and a[it + ':1']['perf'] is True, f"perf flag {it} (PERFORMED side runs the layer): {a[it + ':0']} {a[it + ':1']}")
     check(a['turn-seam:0']['turn'] is False and a['turn-seam:1']['turn'] is True, f"turn flag (FIXED side keeps the bar's chord): {a['turn-seam:0']} {a['turn-seam:1']}")
+    check(a['kgate-band:0']['kgate'] is False and a['kgate-band:1']['kgate'] is True, f"keys gate flag: {a['kgate-band:0']} {a['kgate-band:1']}")
+    check(bed_is(a['kgate-band:0'], {'drums', 'bass', 'keys'}), f"kgate bed is drums+bass+keys only: {a['kgate-band:0']}")
+    check(a['greg-lower:0']['greg'] is False and a['greg-lower:1']['greg'] is True, f"chank register flag: {a['greg-lower:0']} {a['greg-lower:1']}")
+    check(bed_is(a['greg-lower:0'], {'drums', 'bass', 'chank'}), f"greg bed is drums+bass+chank only: {a['greg-lower:0']}")
+    check(a['gring-ring:0']['gring'] is False and a['gring-ring:1']['gring'] is True, f"chank ring flag: {a['gring-ring:0']} {a['gring-ring:1']}")
+    check(bed_is(a['gring-ring:0'], {'drums', 'bass', 'chank'}), f"gring bed is drums+bass+chank only: {a['gring-ring:0']}")
     check(all(all(v in (False, None) for v in row.values()) for k, row in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
     # the shadow items' OLD LIVE side has no lead pattern by design (the hook is derived
     # live from the bass — its notes are proven in held_items_15_21_22), so it is exempt
@@ -2619,7 +2626,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/52 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/55 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -2631,7 +2638,7 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '52 / 52' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '55 / 55' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -2928,7 +2935,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/52 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/55 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
@@ -3684,6 +3691,68 @@ async def strings_classic_moves(b, url):
     cu = r['chromup']['notes'][-4:]
     check([b - a for a, b in zip(cu, cu[1:])] == [1, 1, 1], f"run-up climbs in half steps: {r['chromup']['notes']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def batch4_sound_shape(b, url):
+    """BATCH 4 chord sound shape (Package D Batch 3), three flagged changes, proven in note data.
+    3b: gtrFrag's voicing band moves down 5 semitones (tops 66-75 -> 61-70, median top -5,
+    chord sizes untouched — the size half of 3b was killed by the register measurement).
+    3a: dealt keys stabs gain the missing 0.5-1 beat gate band (KEYS_GATE_OLD) — same steps,
+    more 2-3 step gates on the new side of the pinned kgate-band item (paris 5011).
+    3c: RING-family chank strokes sustain into their air (GTR_RING_OLD) — ring marks only on
+    the new side of the pinned gring-ring item (paris 5009, OFFBEAT RING), pattern underneath
+    identical. greg (rink 5010) is playback-time: the dealt pattern must not move at all.
+    All three flags reset via tnResetAB."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const o={};
+      if(!window.REV)REV={open:false};
+      if(!TN)TN={i:0,side:0,lineIx:0,cur:null,say:''};
+      const tops={old:[],new:[]},sizes={old:[],new:[]};
+      for(const key of [0,1,3,5,7,8,10])for(let ci=0;ci<CH.length;ci++)for(const sus of [false,true]){
+        S.key=key;gtrLast=null;GTR_REG_OLD=true;const a=gtrFrag(ci,sus);
+        gtrLast=null;GTR_REG_OLD=false;const c=gtrFrag(ci,sus);
+        if(a){tops.old.push(a[2]);sizes.old.push(a.length)}if(c){tops.new.push(c[2]);sizes.new.push(c.length)}}
+      GTR_REG_OLD=false;
+      const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
+      o.frag={n:tops.old.length,oldMed:med(tops.old),newMed:med(tops.new),
+        oldIn:tops.old.filter(t=>t>=66&&t<=75).length/Math.max(1,tops.old.length),
+        newIn:tops.new.filter(t=>t>=61&&t<=70).length/Math.max(1,tops.new.length),
+        sizeSame:JSON.stringify(sizes.old)===JSON.stringify(sizes.new)};
+      const item=id=>TODAY.find(x=>x.id===id);
+      const strip=(p,f)=>JSON.stringify(p.map(e=>{if(!e)return e;const c={...e};delete c[f];return c}));
+      let x=item('kgate-band');TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);
+      const kNew=S.players.keys.pat.map(e=>e?(e.len||1):0);
+      tnApply(x,1);const kOld=S.players.keys.pat.map(e=>e?(e.len||1):0);
+      o.kgate={stepsSame:JSON.stringify(kNew.map(v=>!!v))===JSON.stringify(kOld.map(v=>!!v)),
+        newLong:kNew.filter(v=>v>=2).length,oldLong:kOld.filter(v=>v>=2).length,flag:KEYS_GATE_OLD};
+      tnResetAB();TN.cur=null;o.kgateReset=KEYS_GATE_OLD;
+      x=item('greg-lower');TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);
+      const gPat0=JSON.stringify(S.players.chank.pat),gFlag0=GTR_REG_OLD;
+      tnApply(x,1);o.greg={patSame:gPat0===JSON.stringify(S.players.chank.pat),f0:gFlag0,f1:GTR_REG_OLD};
+      tnResetAB();TN.cur=null;
+      x=item('gring-ring');TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);
+      const rNew=S.players.chank.pat,rings=rNew.filter(e=>e&&e.ring);
+      tnApply(x,1);const rOld=S.players.chank.pat;
+      o.gring={g:S.players.chank.spec.g,nRing:rings.length,maxRing:rings.length?Math.max(...rings.map(e=>e.ring)):0,
+        oldRing:rOld.filter(e=>e&&e.ring).length,underSame:strip(rNew,'ring')===JSON.stringify(rOld),flag:GTR_RING_OLD};
+      tnResetAB();TN.cur=null;
+      o.flagsReset=!KEYS_GATE_OLD&&!GTR_REG_OLD&&!GTR_RING_OLD;
+      return o}''')
+    f = r['frag']
+    check(f['n'] > 200 and f['oldIn'] > 0.95 and f['newIn'] > 0.95, f"gtrFrag tops live in their bands (66-75 old, 61-70 new): {f}")
+    check(4 <= f['oldMed'] - f['newMed'] <= 6, f"gtrFrag median top drops ~5: {f}")
+    check(f['sizeSame'], f"gtrFrag chord sizes unchanged: {f}")
+    k = r['kgate']
+    check(k['stepsSame'] and k['newLong'] > k['oldLong'], f"kgate pair: same steps, new side holds the mid gate band: {k}")
+    check(k['flag'] is True and r['kgateReset'] is False, f"kgate flag flips on the old side and resets: {k} {r['kgateReset']}")
+    g = r['greg']
+    check(g['patSame'] and g['f0'] is False and g['f1'] is True, f"greg pair: pattern untouched, register flag flips only: {g}")
+    q = r['gring']
+    check(q['g'] in (1, 5, 8, 22) and q['nRing'] > 0 and q['maxRing'] >= 4 and q['oldRing'] == 0 and q['underSame'], f"gring pair: ring sustains only on the new side, same pattern underneath: {q}")
+    check(r['flagsReset'], 'all three Batch 4 flags reset by tnResetAB')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    await pg.close()
 
 
 async def main(words):

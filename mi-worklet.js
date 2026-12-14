@@ -364,6 +364,10 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
     /* v1.0 LINE note: one string that rings for its own length (single-note lines) */
     let ringT = null; if (kind === 'l') { notes = [notes[notes.length - 1]]; kind = 'R'; ringT = Math.max(0.06, Math.min(1.2, len || 0.2)); vel *= 1.6; }
     if (kind === 'n') { notes = [notes[notes.length - 1]]; kind = 'm'; vel *= 2.1; } else if (kind === 'r') { notes = notes.slice(-3); kind = 'R'; }
+    /* BATCH 4 (3c): a ringing stroke the page marked with an explicit length (GEN.chank's
+       e.ring on the RING-family cards) rings for that length instead of the patch's short
+       G.ring mute — the fretting hand lands when the ring is over, not at ~0.16 s */
+    if (kind === 'R' && len && ringT == null) ringT = Math.max(0.06, Math.min(2.5, len));
     let ord = up ? notes.slice().reverse() : notes; if (up && kind !== 'R') ord = ord.slice(0, 3); // upstrokes catch the top strings
     /* v0.188 STRUM: a harder stroke is a faster sweep; upstrokes are quicker and lighter; every string lands a little unevenly;
        a ringing downstroke first brushes a muted low string, like a real rhythm player */

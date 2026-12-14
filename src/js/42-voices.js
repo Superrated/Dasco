@@ -219,6 +219,14 @@ function bassNote(t, m, len, o) {
    chords in its own register to stay out of the way), moving as little as possible from the last chord (voice leading).
    sus: the 3rd becomes a 4th for one stroke, the classic minor-7 sus4 flick. */
 let gtrLast = null;
+/* BATCH 4 (Package D 3b, register half only) TODAY A/B flag (48b-tonight.js, reset by
+   tnResetAB): true = the pre-batch voicing band. Measured 2026-12-14 (chank-register
+   report): Dasco's chank chord hits sat at median 68 against the records' comping
+   guitar at 63 — a 5-semitone gap in every well-sampled world. The band below moves
+   down 5 (top-note window 66–75 → 61–70, centre 71 → 66). Chord SIZES do not change:
+   the size half of 3b was killed by the same measurement (comping size-3 is 33.3%
+   on the records vs Dasco's 39.3% — Claude's dispute was right). */
+let GTR_REG_OLD = false;
 /* v1.721 down here the guitar shares the keyboard's octave: a shape with a note a semitone from the keys' voicing (their 9ths, sus and
    7ths) costs more, so the guitar picks the inversion that does not rub */
 let RUBK = null;
@@ -249,9 +257,14 @@ function gtrFrag(ci, sus) {
     const f = [all[i], all[i + 1], all[i + 2]];
     /* v1.721 GUITAR UNDER THE HOOK: the chord shapes sat above the hook in 73% of 150 rendered grooves (guitar middle note B4, hook G4)
        and in the string pads' octave. Top note now 66-75 (around B4, was 73-84 around F#5): the chank sits under the melody, as on the records */
-    if (f[2] - f[0] > 10 || f[2] < 66 || f[2] > 75) continue;
+    /* BATCH 4: the band moves down 5 semitones (window 61–70, centre 66) toward the records'
+       comping register (median 63); GTR_REG_OLD keeps the v1.721 band for the TODAY A/B */
+    const bandLo = GTR_REG_OLD ? 66 : 61,
+      bandHi = GTR_REG_OLD ? 75 : 70,
+      bandC = GTR_REG_OLD ? 71 : 66;
+    if (f[2] - f[0] > 10 || f[2] < bandLo || f[2] > bandHi) continue;
     /* v0.242: tight triads, smooth moves */ const c =
-      (gtrLast ? f.reduce((a, m, k) => a + Math.abs(m - gtrLast[k]), 0) : 0) + Math.abs(f[2] - 71) * 0.6 + rubKeys(f);
+      (gtrLast ? f.reduce((a, m, k) => a + Math.abs(m - gtrLast[k]), 0) : 0) + Math.abs(f[2] - bandC) * 0.6 + rubKeys(f);
     if (c < bc) {
       bc = c;
       best = f;
@@ -316,6 +329,11 @@ function chankHit(t, notes, kind, up, vel, len) {
       rubGuard('chank', t, notes, S.ciNow)
     ); /* v1.451 single held line notes too (short passing notes stay) */
   if (len) len *= bloomLen(t, 0.5);
+  /* BATCH 4 (3c): a ringing stroke carrying an explicit length (GEN.chank's e.ring on the
+     RING-family cards, passed by the sequencer) sustains for that length — the plan ruler,
+     the worklet (it reads len for R strokes) and the fallback envelope all follow it —
+     instead of the fixed ~0.4-beat cut every ring used to get */
+  const ringSec = (kind === 'R' || kind === 'r') && len ? len : 0;
   /* 'g' = ghost scratch: the strumming hand brushing the muted strings between strokes (never written to MIDI) */ const ghost =
     kind === 'g';
   if (ghost) {
@@ -330,7 +348,7 @@ function chankHit(t, notes, kind, up, vel, len) {
     notes = [notes[1] - 12, ...notes];
   if (!ghost) {
     attOn('chank', t);
-    MT('chank', t, notes, kind === 'm' || kind === 'n' || kind === true ? 0.07 : 0.22, vel ?? 0.8);
+    MT('chank', t, notes, ringSec || (kind === 'm' || kind === 'n' || kind === true ? 0.07 : 0.22), vel ?? 0.8);
   if (NOTE_ONLY) return;
   }
   if (kind === true) kind = 'R';
@@ -375,7 +393,9 @@ function chankHit(t, notes, kind, up, vel, len) {
   g.gain.setValueAtTime(vv, t);
   if (acc) {
     g.gain.setTargetAtTime(vv * 0.5, t + 0.02, 0.03);
-    g.gain.setTargetAtTime(0, t + 0.11, 0.04);
+    /* BATCH 4 (3c): a ring stroke's mute lands at its ring length, not at the fixed chop point */
+    if (ringSec) g.gain.setTargetAtTime(0, t + Math.max(0.11, ringSec * 0.8), 0.06);
+    else g.gain.setTargetAtTime(0, t + 0.11, 0.04);
   } else g.gain.setTargetAtTime(0, t + 0.012, 0.016);
   const hp = BQ('highpass', 320),
     pr = BQ('peaking', 2600, 1.2),
@@ -388,7 +408,7 @@ function chankHit(t, notes, kind, up, vel, len) {
     s.buffer = ksSteel(m, 1, 0.18);
     s.connect(hp);
     s.start(t + i * 0.005);
-    s.stop(t + 0.5);
+    s.stop(t + (ringSec ? ringSec + 0.3 : 0.5));
   });
   const n = noiseSrc(t, 0.03),
     nb = BQ('bandpass', 3000, 0.8),

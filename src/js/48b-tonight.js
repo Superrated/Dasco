@@ -138,7 +138,10 @@ const TN_SIDE = {
   progdeal: v => (v ? 'NEW CHORDS' : 'OLD CHORDS'),
   perf: v => (v ? 'PERFORMED' : 'AS SHIPPED'),
   turn: v => (v ? 'FIXED' : 'OLD TURN'),
-  str8: v => (v ? 'ANSWERS ITSELF' : 'ONE BAR OUT')
+  str8: v => (v ? 'ANSWERS ITSELF' : 'ONE BAR OUT'),
+  kgate: v => (v ? 'VARIED GATES' : 'EVERY GATE A 16TH'),
+  greg: v => (v ? 'DOWN FIVE' : 'OLD REGISTER'),
+  gring: v => (v ? 'RINGS SUSTAIN' : 'RINGS CUT SHORT')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -229,6 +232,9 @@ function tnResetAB() {
   PERF_OLD = false; /* v1.807: the shipped default is the performance layer */
   TURN_OLD = false; /* v1.807: the shipped default is the seam fix */
   STR8_OLD = false; /* v1.822: the shipped default is the written second half for string lines */
+  KEYS_GATE_OLD = false; /* BATCH 4: the shipped default is the varied keys gate */
+  GTR_REG_OLD = false; /* BATCH 4: the shipped default is the lower chank band */
+  GTR_RING_OLD = false; /* BATCH 4: the shipped default is the ringing RING family */
   FILLACC_OLD = false;
   PROG_TASTE = null;
   PROG_OLD = false;
@@ -434,6 +440,12 @@ function tnSetup(x) {
   if (x.kind === 'str8')
     /* v1.822 LOOP 8 STRINGS: playback-time A/B — phrase8Pat reads STR8_OLD per bar (its cache keys on the flag) */
     STR8_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  /* BATCH 4 (chord sound shape): playback/generation-time A/Bs — the flags are read per
+     note (register) or at pattern generation (gate, ring), so they are set before the
+     deal here and switched in tnApply (per note, or by re-running GEN via regen) */
+  if (x.kind === 'kgate') KEYS_GATE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'greg') GTR_REG_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'gring') GTR_RING_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'lines') APPR_OFF = true; /* the written line is judged here; generated approaches stay off */
   const cacheKey =
     x.id +
@@ -750,6 +762,10 @@ function tnSetup(x) {
     revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
   if (x.kind === 'str8')
     revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over drums and bass */
+  /* BATCH 4: the judged part forward on a minimal bed */
+  if (x.kind === 'kgate') revKeepOnly(['drums', 'bass', 'keys']); /* the keys gate against drums and bass */
+  if (x.kind === 'greg' || x.kind === 'gring')
+    revKeepOnly(['drums', 'bass', 'chank']); /* the chank forward over drums and bass */
   if (x.kind === 'solens')
     revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
   if (x.kind === 'cperc') revKeepOnly(['drums', 'perc']); /* the judged part isolated: percussion over drums only */
@@ -894,6 +910,19 @@ function tnApply(x, side) {
   } else if (x.kind === 'str8') {
     /* v1.822: phrase8Pat reads STR8_OLD per bar, so the side switches live on the playing groove */
     STR8_OLD = !v;
+  } else if (x.kind === 'kgate') {
+    /* BATCH 4 (3a): GEN.keys reads KEYS_GATE_OLD at generation; regen re-runs GEN on the
+       same seed + player seed, so the same dealt rhythm comes back with the side's gates */
+    KEYS_GATE_OLD = !v;
+    regen('keys');
+  } else if (x.kind === 'greg') {
+    /* BATCH 4 (3b): gtrFrag reads GTR_REG_OLD per stroke, so the band switches live */
+    GTR_REG_OLD = !v;
+  } else if (x.kind === 'gring') {
+    /* BATCH 4 (3c): GEN.chank reads GTR_RING_OLD at generation; regen re-runs GEN on the
+       same seed + player seed, so the same dealt card re-marks (or unmarks) its rings */
+    GTR_RING_OLD = !v;
+    regen('chank');
   } else if (x.kind === 'solens') {
     /* strP() reads the flag when applySounds posts the ensemble depth, so the wash switches live
        on the playing groove (miCfg re-posts, the way the PATCH PREVIEW side switch did) */

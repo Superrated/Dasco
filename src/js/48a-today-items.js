@@ -46,6 +46,10 @@
    side was tried first and the dealer is not that deterministic: the two
    sides came out as different grooves. On a drums+bass+lead bed, the item's
    chip/vary/restBar conditions pinned on the dealt groove).
+   kgate / greg / gring (Batch 4, chord sound shape: the keys gate band behind
+   KEYS_GATE_OLD, the chank register band behind GTR_REG_OLD, the RING family's
+   sustain behind GTR_RING_OLD — generation/playback-time flags, switched in
+   tnApply, greg live per stroke, kgate/gring by re-running GEN via regen).
    seed+pack deal the same groove every visit. Ids are stable: append only,
    saved ratings survive. */
 const TODAY = [
@@ -861,5 +865,44 @@ const TODAY = [
     sides: [true, false],
     seed: 4921,
     pack: 'philly'
+  },
+  /* BATCH 4 (Package D Batch 3, chord sound shape): three playback/generation-time A/Bs,
+     one principle each. kgate: every dealt keys stab used to gate at exactly one 16th —
+     the varied side lets a roomy stab ring 2–3 steps into its air (KEYS_GATE_OLD).
+     greg: the chank voicing band moves down 5 semitones to the records' comping
+     register (GTR_REG_OLD). gring: on a RING-family card the ringing strokes sustain
+     into the air after them instead of cutting at ~0.4 beats (GTR_RING_OLD).
+     Bed for kgate: drums, bass, keys; for greg/gring: drums, bass, chank.
+     Seeds pinned from the note-plan proof (dasco-batch4): each side pair differs
+     only in the judged property. */
+  {
+    id: 'kgate-band',
+    g: 'CHORDS',
+    t: 'KEYS GATE · THE MISSING BAND',
+    q: 'Same chords, same rhythm, over drums and bass. One side gates every stab at exactly a 16th, as it always did; the other lets some stabs ring two or three 16ths when there is air after them — the short stabs stay short. Which sounds like the records?',
+    kind: 'kgate',
+    sides: [true, false],
+    seed: 5011,
+    pack: 'paris'
+  },
+  {
+    id: 'greg-lower',
+    g: 'GUITAR',
+    t: 'CHANK REGISTER · DOWN FIVE',
+    q: 'The chank forward over drums and bass. Same pattern, same chords: one side voices the guitar where it always sat, the other five semitones lower, where the records\u2019 rhythm guitar sits. Which sits better?',
+    kind: 'greg',
+    sides: [true, false],
+    seed: 5010,
+    pack: 'rink'
+  },
+  {
+    id: 'gring-ring',
+    g: 'GUITAR',
+    t: 'RING · LET IT RING',
+    q: 'A ring-family chank card over drums and bass. One side cuts every ring off short, as it always did; the other lets a ring with air after it sustain into the gap. Which rings true?',
+    kind: 'gring',
+    sides: [true, false],
+    seed: 5009,
+    pack: 'paris'
   }
 ];

@@ -1704,7 +1704,9 @@ const PLAY = {
       const L = leadAt(tg);
       if (L != null && gv.some(m => Math.abs(m - L) <= 5)) vg *= 0.6;
     }
-    chankHit(tg, gv, k2, e.up, vg);
+    /* BATCH 4 (3c): a marked ring stroke (e.ring, GEN.chank) carries its sustain length —
+       only while it still rings (a stroke the keys stab converted to a muted chop stays a chop) */
+    chankHit(tg, gv, k2, e.up, vg, e.ring && (k2 === 'R' || k2 === 'r') ? e.ring * x.d * kn('chank', 'ring', 1) : undefined);
     /* v1.177 DUCK: a guitar stroke on a chord stab pushes the chords down 3.5 dB for a moment (instead of removing them) */
     if (k2 !== 'm' && M.keysDuck && Math.abs(keysStabT - tg) < x.d * 0.6) {
       const kg = M.keysDuck.gain;

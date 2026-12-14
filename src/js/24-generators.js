@@ -3,6 +3,13 @@
    every world). Never set outside the TODAY sheet. */
 let PTHIN_OFF = false,
   GTRW_OFF = false;
+/* BATCH 4 (Package D Batch 3, chords sound shape) TODAY A/B flags (48b-tonight.js, reset by
+   tnResetAB): true = the pre-batch behaviour. KEYS_GATE_OLD: every dealt keys stab gate was
+   1 step (0.25 beats) — the corpus has a real 0.5–1 beat band (18.6% of groups) Dasco lacked.
+   GTR_RING_OLD: RING-family chank cards' ringing strokes were cut at the patch's short ring
+   (~0.4 beats on the plan ruler) — the records sustain ~5% of chank groups past a beat. */
+let KEYS_GATE_OLD = false,
+  GTR_RING_OLD = false;
 /* v1.778 CORPUS FIX: chank density is world-shaped on the records (paris 12/bar, cosmic 1,
    munich 3, sunset 4) but the library dealt 11-20 everywhere. A dealt pattern over its
    pack's target loses muted/dead strokes first, then plain single notes — ringing strokes
@@ -313,6 +320,21 @@ const GEN = {
       }
     /* v1.778 corpus fix: thin the dealt chank to its world's density (never your own pattern) */
     if (!GTRW_OFF && !(sp && sp.own)) gtrThin(p);
+    /* BATCH 4 (3c) RING THAT RINGS: on the RING-family cards (GTR_NAMES with RING in the name:
+       CHOP & RING, RING BOUNCE, OFFBEAT RING, RING & RUSH) a ringing stroke with air after it
+       is marked to sustain into that air — e.ring steps, at least a beat when the gap allows,
+       capped at 2 beats — instead of being cut at ~0.4 beats. Strokes with no air stay chops:
+       ring stays the exception (~1 group in 20 on the records), never a texture. Dealt library
+       cards only: your own patterns and the single-note lines keep their written lengths. */
+    if (!GTR_RING_OLD && !(sp && sp.own) && sp && sp.g != null && (GTR_NAMES[sp.g % GTR_LIB.length] || '').includes('RING'))
+      for (let s = 0; s < N; s++) {
+        const e = p[s];
+        if (!e || (e.k !== 'R' && e.k !== 'r')) continue;
+        let gap = 1;
+        while (s + gap < N && !p[s + gap]) gap++;
+        if (s + gap >= N) gap = N - s;
+        if (gap >= 2) e.ring = Math.min(gap, 8); /* fills its own air: 2–3 steps = the 0.5–1 beat band, 4+ = a beat or more */
+      }
     return p;
   },
   keys(seed, d, r) {
@@ -336,6 +358,30 @@ const GEN = {
         const q = sp.ownLen && sp.ownLen.find(x => x[0] === s % L.length);
         p[s].len = q ? q[1] : 1;
         if (p[s].len > 2) p[s].stab = 0;
+      }
+    }
+    /* BATCH 4 (3a) KEYS GATE VARIATION: every dealt stab used to gate at exactly 1 step
+       (0.25 beats); the records keep that short centre (39.1% of groups under 0.25 beats)
+       but also hold a real 0.5–1 beat band (18.6%) Dasco almost never played (2.2%).
+       A stab with air after it now sometimes rings into the air: a deterministic quarter
+       of the roomy stabs (hash of the player's seed + step, so a groove's gates are stable
+       across regens) get 2–3 steps, capped by the gap to the next hit. The stab centre
+       stays: most stabs still gate at 1 step, and nothing is lengthened past its gap.
+       Dealt library rhythms only — your own written lengths (own/ownLen, incl. the HELD
+       cards) are never re-gated. */
+    if (!KEYS_GATE_OLD && !(sp && sp.own)) {
+      const N2 = p.length,
+        rs = S.players.keys.rs || 1;
+      for (let s = 0; s < N2; s++) {
+        const e = p[s];
+        if (!e || !e.stab) continue;
+        let gap = 1;
+        while (s + gap < N2 && !p[s + gap]) gap++;
+        if (s + gap >= N2) gap = N2 - s;
+        if (gap < 3) continue;
+        let hsh = (rs ^ Math.imul(s + 1, 0x9E3779B1)) >>> 0; hsh = Math.imul(hsh ^ (hsh >>> 16), 0x85EBCA6B) >>> 0; hsh ^= hsh >>> 13;
+        const u = ((hsh >>> 0) % 1000) / 1000;
+        if (u < 0.24) e.len = Math.max(e.len || 1, Math.min(u < 0.12 ? 3 : 2, gap));
       }
     }
     return p;
