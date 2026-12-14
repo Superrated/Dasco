@@ -2292,6 +2292,10 @@ async def phrase_end_single_owner(b, url):
       const patM=patFor('lead');o.restEmpty=!patM.slice(48,64).some(Boolean);
       S.loop8=true;o.spaceSrc=patM.slice(16,32).filter(Boolean).length;
       o.spaceMerged=phrase8Pat('lead',patM.slice(),13).slice(16,32).filter(Boolean).length;
+      /* grooves dealt v1.778-v1.786 carry restBars (a list): bar 6 stays whole for those too, on every seed */
+      const keepSpec=S.players.lead.spec;S.players.lead.spec={...keepSpec,restBar:undefined,restBars:[3]};S.loop8=true;
+      o.listKept=[1,2,3,4,5,6,7,8].every(n=>phrase8Pat('lead',patM.slice(),n).slice(16,32).filter(Boolean).length===o.spaceSrc);
+      S.players.lead.spec=keepSpec;S.loop8=false;
       TN.side=1;TN.cur=null;tnSetup(xs);tnApply(xs,1);
       const patO=patFor('lead');
       o.spaceOld=phrase8Pat('lead',patO.slice(),13).slice(16,32).filter(Boolean).length;
@@ -2310,6 +2314,7 @@ async def phrase_end_single_owner(b, url):
     check(r['ownLift'] == 0, f"own hook gains no lift: {r}")
     check(r['hookOneSame'], 'hookOne groove byte-identical in both modes')
     check(r['restEmpty'] and r['spaceSrc'] >= 2 and r['spaceMerged'] == r['spaceSrc'] and r['spaceOld'] < r['spaceSrc'], f"one space, not two: {r}")
+    check(r['listKept'], f"a restBars groove keeps bar 6 whole: {r}")
     check(r['sideMerged'] is False and r['sideOld'] is True and r['afterReset'] is True, f"item sides flip PEND_OLD, reset restores it: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 

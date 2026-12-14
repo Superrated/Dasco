@@ -10904,7 +10904,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.808';
+const VERSION = '1.809';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -44114,6 +44114,7 @@ const ci = hookCi(b),
 { chord } = hookChordPcs(ci),
 ladder = [];
 for (let m = med - 12; m <= med + 14; m++) if (chord.has(((m % 12) + 12) % 12)) ladder.push(m);
+const mid = ladder.reduce((bi, m, i) => (Math.abs(m - med) < Math.abs(ladder[bi] - med) ? i : bi), 0);
 const wk = full && typeof arpWorldKey === 'function' ? arpWorldKey() : null,
 shape = full
 ? wk === 'italo'
@@ -44547,7 +44548,8 @@ barOf = b => {
 for (let s = b * 16; s < b * 16 + 16; s++) out[s] = null;
 };
 if (p === 'lead') {
-const restBarred = !PEND_OLD && S.players.lead && S.players.lead.spec && S.players.lead.spec.restBar != null;
+const sp = S.players.lead && S.players.lead.spec,
+restBarred = !PEND_OLD && !!sp && (sp.restBar != null || !!(sp.restBars && sp.restBars.length));
 if (hash01(seed + 7) < 0.55) {
 if (pb === 5 && !restBarred) barOf(1);
 } else if (pb === 5) {

@@ -250,6 +250,8 @@ function arpTransform(notes, others) {
       { chord } = hookChordPcs(ci),
       ladder = [];
     for (let m = med - 12; m <= med + 14; m++) if (chord.has(((m % 12) + 12) % 12)) ladder.push(m);
+    /* the ladder step nearest the card's middle note (the line was lost in v1.760: FIT on a dense arp threw) */
+    const mid = ladder.reduce((bi, m, i) => (Math.abs(m - med) < Math.abs(ladder[bi] - med) ? i : bi), 0);
     /* v1.760 the reshaped arp wears its world's shape (EXTRACT-ALL lane 5): italo falls,
        munich pulses on one tone, paris dips and climbs back (down-up) */
     const wk = full && typeof arpWorldKey === 'function' ? arpWorldKey() : null,
@@ -749,7 +751,8 @@ function phrase8Pat(p, pat, bar) {
        here, and bar 8 answers with the owner's rule (the bar-4 answer: root, sd
        cleared, scale-mode notes included) instead of its own nearest-root/5th snap.
        PEND_OLD (the shipped stack, still the default) keeps this whole branch as was. */
-    const restBarred = !PEND_OLD && S.players.lead && S.players.lead.spec && S.players.lead.spec.restBar != null;
+    const sp = S.players.lead && S.players.lead.spec,
+      restBarred = !PEND_OLD && !!sp && (sp.restBar != null || !!(sp.restBars && sp.restBars.length));
     if (hash01(seed + 7) < 0.55) {
       if (pb === 5 && !restBarred) barOf(1);
     } else if (pb === 5) {
