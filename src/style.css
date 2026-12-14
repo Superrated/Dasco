@@ -9909,7 +9909,7 @@ header #bMenu {
 #box .minefoot.minedone button.gold {
   flex: 0 0 25%;
 }
-/* v1.816 EDIT TILE fits the phone: the editor is exactly one screen tall and the option cards share what is left
+/* v1.817 EDIT TILE fits the phone: the editor is exactly one screen tall and the option cards share what is left
    (they used to run on under the sticky NEXT/DONE row and the sheet scrolled) */
 #tileEd {
   height: calc(100dvh - 48px);

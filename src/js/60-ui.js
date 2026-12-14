@@ -738,7 +738,7 @@ function masterBoard() {
       def,
       def === 0.5
     );
-    /* v1.816 each master slider says which chain setting it drives again (lost in the v1.801 regroup) */
+    /* v1.817 each master slider says which chain setting it drives again (lost in the v1.801 regroup) */
     c.querySelector('input').dataset.mst = k;
     return c;
   };
