@@ -9986,3 +9986,83 @@ header #bMenu {
     padding: 0 4px;
   }
 }
+
+/* editor grid fills the sheet (pattern-editor audit, 2026-12-14): the minebox is
+   already full-height, but the writer's content stopped ~330px short of the bottom
+   and the tiles sat at their 40px floor — the smallest targets in the app. Two
+   parts: the grid states (ladmode/rowsmode, set only by the grid render) become a
+   flex column again — the sheet-wide display:block !important killed the original
+   flex, the pack sheet and menu family restore it the same scoped way — and the
+   grid takes the leftover height, its two rows sharing it, so tiles stretch.
+   Library, my-cards, start screens, the ARP designer and LIVE pads never carry
+   ladmode/rowsmode and are untouched. Tile min-heights stay as the floor. */
+#sheet .box.minebox.ladmode,
+#sheet .box.minebox.rowsmode {
+  display: flex !important; /* beats the sheet-wide display:block !important */
+  flex-direction: column;
+}
+#box.minebox .minegrid {
+  flex: 1 1 auto;
+  grid-template-rows: 1fr 1fr;
+  min-height: 0;
+}
+/* the generic .seg carries flex:1 (a header-row rule); in this flex column that
+   stretched the tab bar to fill the sheet. The tabs keep their natural height —
+   only the grid grows. */
+#box.minebox .minetabs {
+  flex: 0 0 auto;
+}
+/* all drum/perc lanes at once (Wim, 2026-12-14): the rows-mode grid becomes a stack
+   of lane rows — name cell at the left, that lane's 16 steps (8 over 8) beside it —
+   sharing the sheet height the single-lane grid used to waste on 169px-tall tiles.
+   The lane tiles' 36px floor goes away inside the stack; the stack flexes instead. */
+#box.minebox .minelanes {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  margin: 6px 0;
+}
+#box.minebox .minelane {
+  display: flex;
+  gap: 4px;
+  flex: 1 1 0;
+  min-height: 0;
+}
+#box.minebox .mlanegrid {
+  margin: 0;
+}
+#box.minebox .minelane .mtile {
+  min-height: 0;
+}
+#box.minebox .minelanelab {
+  flex: 0 0 46px;
+  font-size: 9px;
+  padding: 0;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+#box.minebox .minelanelab.on {
+  background: var(--gold);
+  color: var(--deep);
+  border-color: var(--gold);
+}
+#box.minebox .minelanelab.has:not(.on) {
+  border-color: rgba(233, 185, 73, 0.6);
+}
+/* v1.822 on a short phone the lane names shrink with their lane instead of overlapping the next one */
+#box.minebox .minelanelab {
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+}
+#box.minebox .minelane > .mlanegrid {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+@media (max-height: 720px) {
+  #box.minebox .minelane .mtile {
+    font-size: 0;
+  }
+}

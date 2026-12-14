@@ -369,6 +369,7 @@ async function micStart(onTick, onLevel) {
     M.out.gain.setValueAtTime(0, ctx.currentTime);
   }
   await new Promise(r => setTimeout(r, 350));
+  iosSession('auto'); /* v1.821 hand the iOS session back before the mic ask: holding 'playback' refuses it */
   let stream;
   try {
     const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
@@ -377,12 +378,21 @@ async function micStart(onTick, onLevel) {
       .getUserMedia({ audio: id ? { ...raw, deviceId: { exact: id } } : raw })
       .catch(() => navigator.mediaDevices.getUserMedia({ audio: raw }));
   } catch (e) {
+    iosSession('playback'); /* v1.821 the take never started: take the session back */
     if (M.out) M.out.gain.setTargetAtTime(1, ctx.currentTime, 0.02);
     throw e;
   }
-  const src = ctx.createMediaStreamSource(stream),
-    sp = ctx.createScriptProcessor(4096, 1, 1),
-    mute = G(0),
+  let src, sp;
+  try {
+    src = ctx.createMediaStreamSource(stream);
+    sp = ctx.createScriptProcessor(4096, 1, 1);
+  } catch (e) {
+    stream.getTracks().forEach(t => t.stop());
+    iosSession('playback'); /* v1.821 no take, no hand-back */
+    if (M.out) M.out.gain.setTargetAtTime(1, ctx.currentTime, 0.02);
+    throw e;
+  }
+  const mute = G(0),
     parts = [],
     max = ctx.sampleRate * 12;
   let n = 0,
@@ -410,6 +420,7 @@ async function micStart(onTick, onLevel) {
       sp.disconnect();
       src.disconnect();
       stream.getTracks().forEach(t => t.stop());
+      iosSession('playback'); /* v1.821 the take is over: the groove takes the playback session again */
       micRec = null;
       /* v1.195 after the mic, phones with Bluetooth earbuds stay in call quality (thin, tinny) as long as the same sound engine lives.
          A short pause and resume (v1.189) was not enough: the sound engine is now rebuilt fresh (samples and drum kits are kept, about half a second) */

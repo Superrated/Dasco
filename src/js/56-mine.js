@@ -1475,7 +1475,7 @@ function mineWrite(b, p) {
     },
     redraw = () => mineSheet(p, 'write'),
     re = () => {
-      if (rw) O.rows[rw] = O.ev;
+      if (rows) O.rows[S.mineRow] = O.ev;
       W.store();
       W.apply(O);
     },
@@ -1580,7 +1580,10 @@ function mineWrite(b, p) {
             ]
           : []),
         btn('🔊 SOUND', () => sndSheet(p, false, () => mineSheet(p, 'write'))),
-        btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead')),
+        /* hum scope (audit 2026-12-14): humming writes one line of notes — only the bass
+           and hook writers offer it, as the start screen already did (v1.815). Everywhere
+           else this button opened HUM YOUR HOOK and left the user in the hook writer. */
+        ...(p === 'bass' || p === 'lead' ? [btn('🎤 HUM IT', () => humSheet(p))] : []),
         btn('✨ MAGIC', () => {
           if (!O.ev || !O.ev.length) return toast('Write a few notes first.');
           snap();
@@ -1662,98 +1665,125 @@ function mineWrite(b, p) {
   b.append(nav);
   const LN = W.loudN || VEL_NAME,
     loud = e => (rows ? e[1] + 1 : (e[5] ?? 2));
-  const g = el('div', 'minegrid');
-  for (let k = 0; k < 16; k++) {
-    const s = bar * 16 + k,
-      e = at(s),
-      hold = !e && O.ev.find(x => x[0] < s && x[0] + x[2] > s && Math.floor(x[0] / 16) === bar);
-    const t = el(
-      'button',
-      'mtile' +
-        (e ? ' on v' + loud(e) + (W.slide && W.slide.get(e) ? ' sl' : '') : '') +
-        (hold ? ' hold' : '') +
-        (sel === s ? ' sel' : '') +
-        (k % 4 === 0 ? ' beat' : '')
-    );
-    const lab = x => (W.short && W.short(x, ci)) || W.name(x, ci);
-    if (e) {
-      const f = el('i');
-      f.style.height = 15 + W.h(e) * 80 + '%';
-      t.append(f, el('b', '', lab(e)), ...(e[2] > 1 ? [el('small', '', e[2] + '')] : []));
-    }
-    /* a note can be dragged up or down on its square (melodic parts) */
-    if (e && !rows) {
-      let y0 = null,
-        k0 = 0,
-        moved = false;
-      t.style.touchAction = 'none';
-      t.addEventListener('pointerdown', ev => {
-        y0 = ev.clientY;
-        k0 = e[1];
-        moved = false;
-        try {
-          t.setPointerCapture(ev.pointerId);
-        } catch (x) {
-          quiet(x);
-        }
-      });
-      t.addEventListener('pointermove', ev => {
-        if (y0 == null) return;
-        const dy = y0 - ev.clientY;
-        if (!moved && Math.abs(dy) < 10) return;
-        if (!moved) {
-          moved = true;
-          snap();
-          S.mineStep = s;
-        }
-        const k = Math.max(0, Math.min(W.max, k0 + Math.round(dy / 16)));
-        if (k !== e[1]) {
-          e[1] = k;
-          const lb = t.querySelector('b'),
-            f = t.querySelector('i');
-          if (lb) lb.textContent = lab(e);
-          if (f) f.style.height = 15 + W.h(e) * 80 + '%';
-          hear(s);
-        }
-      });
-      const end = () => {
-        if (y0 == null) return;
-        y0 = null;
-        if (moved) {
-          t.dataset.drag = '1';
-          re();
-          setTimeout(redraw, 0);
-        }
-      };
-      t.addEventListener('pointerup', end);
-      t.addEventListener('pointercancel', end);
-    }
-    t.addEventListener('click', () => {
-      if (t.dataset.drag) return;
+  /* one lane's grid. Melodic parts get the single grid (lk = null); drums/perc get one
+     grid per lane, stacked — every sound visible at once (Wim, 2026-12-14). A tap in a
+     lane makes it the current lane first, so preview, EDIT NOTE and UNDO follow it. */
+  const buildGrid = (evArr, lk) => {
+    const atG = s => evArr.find(e => e[0] === s),
+      g = el('div', lk ? 'minegrid mlanegrid' : 'minegrid');
+    for (let k = 0; k < 16; k++) {
+      const s = bar * 16 + k,
+        e = atG(s),
+        hold = !e && evArr.find(x => x[0] < s && x[0] + x[2] > s && Math.floor(x[0] / 16) === bar);
+      const t = el(
+        'button',
+        'mtile' +
+          (e ? ' on v' + loud(e) + (W.slide && W.slide.get(e) ? ' sl' : '') : '') +
+          (hold ? ' hold' : '') +
+          (sel === s && (!lk || lk === rw) ? ' sel' : '') +
+          (k % 4 === 0 ? ' beat' : '')
+      );
+      const lab = x => (W.short && W.short(x, ci)) || W.name(x, ci);
       if (e) {
-        if (sel === s) {
-          snap();
-          O.ev = O.ev.filter(x => x !== e);
-          S.mineStep = null;
-          re();
+        const f = el('i');
+        f.style.height = 15 + W.h(e) * 80 + '%';
+        t.append(f, el('b', '', lab(e)), ...(e[2] > 1 ? [el('small', '', e[2] + '')] : []));
+      }
+      /* a note can be dragged up or down on its square (melodic parts) */
+      if (e && !rows) {
+        let y0 = null,
+          k0 = 0,
+          moved = false;
+        t.style.touchAction = 'none';
+        t.addEventListener('pointerdown', ev => {
+          y0 = ev.clientY;
+          k0 = e[1];
+          moved = false;
+          try {
+            t.setPointerCapture(ev.pointerId);
+          } catch (x) {
+            quiet(x);
+          }
+        });
+        t.addEventListener('pointermove', ev => {
+          if (y0 == null) return;
+          const dy = y0 - ev.clientY;
+          if (!moved && Math.abs(dy) < 10) return;
+          if (!moved) {
+            moved = true;
+            snap();
+            S.mineStep = s;
+          }
+          const k = Math.max(0, Math.min(W.max, k0 + Math.round(dy / 16)));
+          if (k !== e[1]) {
+            e[1] = k;
+            const lb = t.querySelector('b'),
+              f = t.querySelector('i');
+            if (lb) lb.textContent = lab(e);
+            if (f) f.style.height = 15 + W.h(e) * 80 + '%';
+            hear(s);
+          }
+        });
+        const end = () => {
+          if (y0 == null) return;
+          y0 = null;
+          if (moved) {
+            t.dataset.drag = '1';
+            re();
+            setTimeout(redraw, 0);
+          }
+        };
+        t.addEventListener('pointerup', end);
+        t.addEventListener('pointercancel', end);
+      }
+      t.addEventListener('click', () => {
+        if (t.dataset.drag) return;
+        if (lk && lk !== S.mineRow) {
+          S.mineRow = lk;
+          O.ev = O.rows[lk] || (O.rows[lk] = []);
+        }
+        if (e) {
+          if (sel === s) {
+            snap();
+            O.ev = O.ev.filter(x => x !== e);
+            S.mineStep = null;
+            re();
+          } else {
+            S.mineStep = s;
+            hear(s);
+          }
         } else {
+          snap();
+          const prev = O.ev.filter(x => x[0] < s).sort((a, c) => c[0] - a[0])[0];
+          O.ev.push([s, prev ? prev[1] : W.def, 1]);
+          O.ev.sort((a, c) => a[0] - c[0]);
           S.mineStep = s;
+          re();
           hear(s);
         }
-      } else {
-        snap();
-        const prev = O.ev.filter(x => x[0] < s).sort((a, c) => c[0] - a[0])[0];
-        O.ev.push([s, prev ? prev[1] : W.def, 1]);
-        O.ev.sort((a, c) => a[0] - c[0]);
-        S.mineStep = s;
-        re();
-        hear(s);
-      }
-      redraw();
+        redraw();
+      });
+      g.append(t);
+    }
+    return g;
+  };
+  if (rows) {
+    const wrap = el('div', 'minelanes');
+    rows.forEach(([lk, lab]) => {
+      const lane = el('div', 'minelane'),
+        lb = btn(lab, () => {
+          S.mineRow = lk;
+          S.mineStep = null;
+          redraw();
+        });
+      lb.classList.add('minelanelab');
+      if (lk === rw) lb.classList.add('on');
+      if ((O.rows[lk] || []).length) lb.classList.add('has');
+      lane.append(lb, buildGrid(O.rows[lk] || (O.rows[lk] = []), lk));
+      wrap.append(lane);
     });
-    g.append(t);
-  }
-  b.append(g);
+    b.append(wrap);
+  } else b.append(buildGrid(O.ev, null));
   const E = sel != null ? at(sel) : null,
     ed = f => () => {
       if (!E) return;
@@ -1764,19 +1794,9 @@ function mineWrite(b, p) {
       redraw();
     };
   if (rows) {
+    /* all lanes are on screen at once now (each lane row carries its name), so the
+       old lane-picker row is gone */
     b.classList.add('rowsmode');
-    const rr = el('div', 'frow minerows');
-    rows.forEach(([k, l]) => {
-      const x = btn(l, () => {
-        S.mineRow = k;
-        S.mineStep = null;
-        redraw();
-      });
-      if (k === rw) x.classList.add('on');
-      if ((O.rows[k] || []).length) x.classList.add('has');
-      rr.append(x);
-    });
-    b.append(rr);
   } else {
     /* NOTE BAR: every note of the part in a row (two rows when there are more than 11, the high ones on top), named for this bar's chord */
     b.classList.add('ladmode');
@@ -1957,7 +1977,7 @@ function mineWrite(b, p) {
               ? 'Pick the stroke above. A POP can be one picked note.'
               : 'Pick its note below, or drag the square. Tap again: gone.'
           : rows
-            ? 'Tap a square for a hit. The sound is picked below.'
+            ? 'Tap a square for a hit — every sound has its own row.'
             : p === 'chank'
               ? 'Tap a square for a stroke.'
               : 'Tap a square to add a note.'
@@ -2415,7 +2435,8 @@ function mineLive(b, p, W, O, rw, snap) {
     rec,
     er,
     un,
-    btn('🎤 HUM IT', () => humSheet(p === 'bass' ? 'bass' : 'lead'))
+    /* hum scope (audit 2026-12-14): bass + hook writers only, as in the grid's bottom row */
+    ...(p === 'bass' || p === 'lead' ? [btn('🎤 HUM IT', () => humSheet(p))] : [])
   ); /* v1.648 hum in editor */
   r.classList.add('mlivectl');
   b.append(r);

@@ -30,7 +30,9 @@ function tabPickSingle(midi, strings, prevPos, maxFret) {
     const f = midi - strings[si][1];
     if (f < 0 || f > maxFret) continue;
     const anchor = f > 0 ? f : prevPos,
-      cost = Math.abs(anchor - prevPos) * 2 + f * 0.35;
+      cost =
+        Math.abs(anchor - prevPos) * 2 +
+        f * 1.4; /* height weight raised 2026-12-14 (fret check: 0.35 stranded bass lines high) */
     if (!best || cost < best[0]) best = [cost, si, f];
   }
   return best ? [best[1], best[2]] : null;
@@ -66,7 +68,11 @@ function tabPickChord(midisIn, strings, prevPos, stats) {
         if (span > 5) return;
         const pos = frets.length ? frets.reduce((a, b) => a + b, 0) / frets.length : prevPos,
           shifts = combo.reduce((a, c) => a + c[3], 0),
-          cost = span * 6 + Math.abs(pos - prevPos) * 2 + pos * 0.3 + shifts * 10;
+          /* the shift pass ranks position first (2026-12-14 fret check), the literal pass keeps continuity */
+          mw = allowShift ? 0 : 2,
+          pw = allowShift ? 1.0 : 0.3,
+          sw = allowShift ? 2 : 10,
+          cost = span * 6 + Math.abs(pos - prevPos) * mw + pos * pw + shifts * sw;
         if (!best || cost < best[0]) {
           const assign = {};
           notes.forEach((m, j) => (assign[m] = [combo[j][1], combo[j][2]]));

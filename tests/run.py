@@ -892,7 +892,7 @@ async def mine_writes_what_the_cards_play(b, url):
  document.querySelector('.mtile.on').click();await w(60);stop();out.fit.bassSel=fit();const O=MINE_W.bass.get(),e0=O.ev[0];e0[5]=2;e0[6]=0;B('SLIDE').click();await w(60);stop();const lb=[...document.querySelectorAll('.mtools button')].map(x=>x.textContent);
  for(let i=0;i<2;i++){[...document.querySelectorAll('.mtools:not(.mtools6) button')].find(x=>x.textContent.includes('🔊')).click();await w(50)}stop();out.bassEdit={tools:lb,vl:MINE_W.bass.get().ev[0][5],sl:MINE_W.bass.get().ev[0][6],pat0:{pop:S.players.bass.pat[MINE_W.bass.get().ev[0][0]].pop||0,slide:S.players.bass.pat[MINE_W.bass.get().ev[0][0]].slide||0}};closeSheet();
  // drums: rim lane + ghost copy
- goStep(WALK.indexOf('drums'));mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();B('RIM').click();await w(50);document.querySelectorAll('.mtile')[6].click();await w(80);stop();out.rim={lanes:[...document.querySelectorAll('.minerows button')].map(x=>x.textContent),pat:S.players.drums.pat[6]&&S.players.drums.pat[6].rim||0};out.fit.drums=fit();closeSheet();
+ goStep(WALK.indexOf('drums'));mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();B('RIM').click();await w(50);document.querySelectorAll('.minelane')[5].querySelectorAll('.mtile')[6].click();await w(80);stop();out.rim={lanes:[...document.querySelectorAll('.minelanelab')].map(x=>x.textContent),pat:S.players.drums.pat[6]&&S.players.drums.pat[6].rim||0};out.fit.drums=fit();closeSheet();
  // strings: kinds
  goStep(WALK.indexOf('hstr'));S.players.hstr.spec={style:'swellhit'};dropCache('hstr');regen('hstr');const t0=S.players.hstr.pat.filter(Boolean).map(e=>e.t);mineSheet('hstr','write');await w(60);B('START FROM').click();await w(150);stop();out.str={card:[...new Set(t0)],mine:[...new Set(S.players.hstr.pat.filter(Boolean).map(e=>e.t))],n:[t0.length,S.players.hstr.pat.filter(Boolean).length]};
  document.querySelector('.mtile.on').click();await w(60);stop();out.str.how=[...document.querySelectorAll('.mhow button')].map(x=>x.textContent+(x.classList.contains('on')?'*':''));out.fit.strSel=fit();B('TREM').click();await w(60);stop();out.str.afterTrem=S.players.hstr.pat[MINE_W.hstr.get().ev[0][0]].t;closeSheet();
@@ -1711,6 +1711,41 @@ async def hum_cleanup_repairs_tracker_mistakes(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def ios_audio_session_hands_back_for_the_mic(b, url):
+    """v1.821 iOS: the engine takes the playback session at start (Safari's ambient session is muted by the
+    Ring/Silent switch); micStart hands it back ('auto') before asking for the mic — holding 'playback'
+    would refuse it — and takes it again when the take ends, and when the mic ask fails. A fake
+    navigator.audioSession stands in for the iPhone; without one the helper must stay a silent no-op."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async () => {
+      const fake = { type: 'auto' };
+      Object.defineProperty(navigator, 'audioSession', { value: fake, configurable: true });
+      resetAudio(true, true);
+      const atStart = fake.type;
+      let duringFail = null, threw = false;
+      navigator.mediaDevices.getUserMedia = async () => { duringFail = fake.type; throw new Error('denied'); };
+      try { await micStart(null, null); } catch (e) { threw = true; }
+      const afterFail = fake.type;
+      const dst = ctx.createMediaStreamDestination();
+      let duringOk = null;
+      navigator.mediaDevices.getUserMedia = async () => { duringOk = fake.type; return dst.stream; };
+      const rec = await micStart(null, null);
+      const hasRec = !!rec;
+      if (rec) rec.stop();
+      const afterStop = fake.type;
+      delete navigator.audioSession;
+      let noop = true;
+      try { iosSession('playback'); iosSession('auto'); } catch (e) { noop = false; }
+      return { atStart, duringFail, threw, afterFail, duringOk, hasRec, afterStop, noop }; }''')
+    check(r['atStart'] == 'playback', f"engine start takes the playback session: {r['atStart']}")
+    check(r['duringFail'] == 'auto' and r['threw'], f"the mic ask happens with the session handed back: {r}")
+    check(r['afterFail'] == 'playback', f"a refused mic restores the session: {r['afterFail']}")
+    check(r['duringOk'] == 'auto' and r['hasRec'], f"a good take also starts handed back: {r}")
+    check(r['afterStop'] == 'playback', f"the end of a take restores the session: {r['afterStop']}")
+    check(r['noop'], 'no audioSession (other browsers): the helper is a no-op')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def saved_groove_bass_follows_chords(b, url):
     """v1.005: a groove opened from MY GROOVES keeps its bass on the chords (it used to stay on the home chord until a chords card was tapped).
     v1.491 bass first (v1.46x): the bass follows the chords from the start, a fresh groove too; an opened groove, old or new, plays its own chords.
@@ -1797,6 +1832,32 @@ async def phone_layout(b, url):
           S.mode='track';refresh();chk('#blocks button, #deck button, #moves button');S.mode='walk';refresh();for(const p of ['drums','bass','keys','lead']){goStep(WALK.indexOf(p));S.wTweak=true;refreshWalk();chk('#wknobs .kchips button')}return [...new Set(out)]}''')
         check(not bad, f'{w}x{h}: {bad}')
         await pg.close()
+
+
+@test
+async def editor_hum_scope_and_grid_fill(b, url):
+    """Pattern-editor audit (2026-12-14): HUM IT belongs to the bass + hook writers only —
+    on every other part it opened HUM YOUR HOOK and left the user in the hook writer.
+    And the writer's grid fills the full-height sheet: tiles well above their old 40px
+    floor, the last row near the bottom of the screen, no scrolling."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim().startsWith(t));
+      ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(p)[0])}catch(e){};stop();const out={};
+      for(const p of ['drums','keys','hstr','bass','lead']){goStep(WALK.indexOf(p));mineSheet(p,'write');await w(80);const s=B('START FROM WHAT I HAVE')||B('START EMPTY');if(s){s.click();await w(120);}stop();
+        const t=document.querySelector('.mtile'),bx=document.querySelector('#box'),last=bx.children[bx.children.length-1].getBoundingClientRect();
+        out[p]={hum:[...document.querySelectorAll('#box button')].some(x=>x.textContent.includes('HUM IT')),tile:Math.round(t.getBoundingClientRect().height),bottom:Math.round(last.bottom),scroll:bx.scrollHeight>bx.clientHeight+2,lanes:document.querySelectorAll('.minelane').length};}
+      return out}''')
+    for p in ['drums', 'keys', 'hstr']:
+        check(not r[p]['hum'], f'{p} writer still offers HUM IT')
+    for p in ['bass', 'lead']:
+        check(r[p]['hum'], f'{p} writer lost HUM IT')
+    check(r['drums']['lanes'] == 6, f"drums shows {r['drums']['lanes']} lane rows, not all 6 at once")
+    for p, v in r.items():
+        if p != 'drums':
+            check(v['tile'] >= 80, f"{p} tile only {v['tile']}px tall")
+        check(v['bottom'] > 780, f"{p} writer content ends at {v['bottom']} of 844")
+        check(not v['scroll'], f'{p} writer scrolls')
+    await pg.close()
 
 
 @test

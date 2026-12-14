@@ -1,5 +1,7 @@
 /* v1.130 phones and small devices: a shorter hall and plate and lighter oversampling on the guitar drive (the engine ran near a phone's limit) */
-const LIGHT_DEV = /Android|iPhone|iPad|iPod|Mobile/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') || ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4;
+const LIGHT_DEV =
+  /Android|iPhone|iPad|iPod|Mobile/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') ||
+  ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) <= 4;
 /* v1.312 ENGINE: RICH (everything), LIGHT (for budget and older phones: every voice stays, only the heavy effects get lighter:
    the hall, plate and drum room in mono and shorter, the chord ensemble with one voice instead of three, the guitar drive without oversampling,
    and (until v1.429) the planner a little further ahead) and LIGHTEST (the old LIGHT: no Mutable Instruments voices at all, for the weakest phones).
@@ -160,6 +162,17 @@ function latWatch() {
 }
 const LIGHT_SR = 36000;
 const offFull = () => !!OFFCTX && !(PERF_OFF && PERF_OFF.live);
+/* v1.821 iOS: Safari runs Web Audio on the ambient session, which the Ring/Silent switch mutes, so an
+   iPhone on silent hears nothing. Ask for the playback session instead (Safari 16.4+; feature-detected,
+   a no-op everywhere else). While a page holds 'playback', WebKit refuses the microphone, so micStart
+   hands the session back ('auto') before a take and takes it again when the take ends. */
+function iosSession(type) {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = type;
+  } catch (e) {
+    quiet(e);
+  }
+}
 function ensureAudio() {
   /* v1.427 LIGHTEST is gone: a phone that had it plays LIGHT */
   if (S.light && !OFFCTX) {
@@ -177,12 +190,15 @@ function ensureAudio() {
     /* v1.797 PERF, LIGHT only: the engine runs at 36 kHz (top end to about 17 kHz), a quarter fewer samples to work out.
        RICH and exports stay as they were; a phone that refuses the rate gets its own */
     try {
-      ctx = new AC(ecoFx() && LIGHT_AB !== 'old' ? { latencyHint: LAT_HINT, sampleRate: LIGHT_SR } : { latencyHint: LAT_HINT });
+      ctx = new AC(
+        ecoFx() && LIGHT_AB !== 'old' ? { latencyHint: LAT_HINT, sampleRate: LIGHT_SR } : { latencyHint: LAT_HINT }
+      );
     } catch (e) {
       quiet(e);
       ctx = new AC({ latencyHint: LAT_HINT });
     }
     ctx.resume().catch(() => {});
+    iosSession('playback'); /* v1.821 the live engine takes the playback session (see iosSession) */
   }
   /* v1.797 the engine's rate can differ now (LIGHT 36 kHz, exports 48 kHz): sounds built for one rate are built again for the other,
      or an export would use LIGHT's drum kits (and LIGHT would play 48 kHz ones, losing top) */
@@ -207,7 +223,13 @@ function ensureAudio() {
   };
   /* v0.174 PUNCHY master: the tape stage used to add ~6 dB and clip (crest 6 dB). Less level in, gentler curve: crest ~10 dB */ M.master =
     G(0.31); /* v1.511 make-up gain after the sub restraint (RMS fell ~0.9 dB in the WAV render) */
-  M.glue = DC(-11.5, 2.1, 8, 0.02, 0.25); /* v1.337 less glue squash (was -13 dB, 2.3:1) */ /* v1.168 GLUE a touch more (was -11 dB, 2:1): the parts press together like one record */
+  M.glue = DC(
+    -11.5,
+    2.1,
+    8,
+    0.02,
+    0.25
+  ); /* v1.337 less glue squash (was -13 dB, 2.3:1) */ /* v1.168 GLUE a touch more (was -11 dB, 2:1): the parts press together like one record */
   M.comp = DC(-2, 20, 0, 0.002, 0.1);
   M.tapeSh = ctx.createWaveShaper();
   M.tapeLP = BQ('lowpass', 15000, 0.5);
@@ -253,7 +275,8 @@ function ensureAudio() {
   M.mBass.gain.value = -2;
   /* v1.0 mastering: the lows sat 3-4 dB too far above the mids and highs */ /* v1.0 reference check: +2 dB of deep sub below ~55 Hz */ M.mSub =
     BQ('lowshelf', 55, 0.7);
-  M.mSub.gain.value = -0.5; /* v1.508 10 WAV grooves: 20-60 Hz was 19-50% of energy; the tuned kick (root/fifth, >=42 Hz) and bass already own the sub, the +2 shelf only fed the limiter */ /* v1.0 MASTERING, matched to the 23 reference songs:
+  M.mSub.gain.value =
+    -0.5; /* v1.508 10 WAV grooves: 20-60 Hz was 19-50% of energy; the tuned kick (root/fifth, >=42 Hz) and bass already own the sub, the +2 shelf only fed the limiter */ /* v1.0 MASTERING, matched to the 23 reference songs:
      - mid/side: the sides 3 dB quieter between about 300 Hz and 3 kHz (the mix was 0.2-0.25 wide there, the references 0.12-0.15), +2 dB of side air above 8 kHz; the middle untouched
      - the lows 2 dB down (below 110 Hz), +1 dB around 500 Hz, +1.5 dB around 900 Hz, +2.5 dB of presence around 5 kHz, the air 5 dB down at the knob's centre
      - 1.2 dB more into the limiter: crest 11 dB -> about 9.5 dB, as dense as a mastered club track */
@@ -391,7 +414,12 @@ function ensureAudio() {
       n = n.connect(sh);
       /* v1.1 26 reference songs: 500 Hz-2 kHz sat 7 dB lower in ours than in real tracks, so guitar, chords and hook sounded buried. +3 dB there */ const md =
         BQ('peaking', 1100, 0.7);
-      md.gain.value = p === 'keys' ? 2.5 : p === 'chank' ? 1 : 1.5; /* v1.166 hook +3 -> +1.5: it made the hooks hard and thin */ /* v1.105 guitar +1 (was +3): the three lifts stacked into a boxy bump at 1 kHz */
+      md.gain.value =
+        p === 'keys'
+          ? 2.5
+          : p === 'chank'
+            ? 1
+            : 1.5; /* v1.166 hook +3 -> +1.5: it made the hooks hard and thin */ /* v1.105 guitar +1 (was +3): the three lifts stacked into a boxy bump at 1 kHz */
       n = n.connect(md);
     }
     /* v1.1 the deep sub (20-60 Hz) was our loudest band, in real tracks 60-120 Hz is: sub -3.5 dB on bass, -2.5 dB on the drums (kick). Drums +2.5 dB: they had 15% of the energy, real tracks 40% */ if (
@@ -403,7 +431,8 @@ function ensureAudio() {
     }
     if (p === 'drums') {
       const ls = BQ('lowshelf', 55, 0.7);
-      ls.gain.value = -4.5; /* v1.478 Wim: the kick's deep sub a bit less (20 renders: 20-60 Hz was the loudest band, 94% of it the kick) */
+      ls.gain.value =
+        -4.5; /* v1.478 Wim: the kick's deep sub a bit less (20 renders: 20-60 Hz was the loudest band, 94% of it the kick) */
       {
         /* v1.334 Wim: kick too much, its 85 Hz lift removed (-2 dB). v1.433 the 0 dB filter that was left is gone too */
         n = n.connect(ls).connect(G(1.33));
@@ -519,7 +548,10 @@ function ensureAudio() {
       M.pPump[p] = G(1);
       if (p === 'lead') M.leadPump = M.pPump[p];
       n.connect(M.pPump[p]).connect(M.pump);
-    } else n.connect(p === 'drums' ? M.cut : p === 'perc' ? monoLows(M.cut) : M.pump); /* v1.105 the percussion's lows in mono: they sat wide and thinned out on mono systems */
+    } else
+      n.connect(
+        p === 'drums' ? M.cut : p === 'perc' ? monoLows(M.cut) : M.pump
+      ); /* v1.105 the percussion's lows in mono: they sat wide and thinned out on mono systems */
   });
   bpBuild();
   /* v0.176: the bass hit its shaper at +2 dB and came out almost square (crest 4.7 dB). Half the level in. */ M.bassIn =
@@ -546,17 +578,19 @@ function ensureAudio() {
     [0.007, 0.53],
     [0.011, 0.81],
     [0.015, 1.23]
-  ].slice(0, ecoFx() ? 1 : 3).forEach(([d, r]) => {
-    const dl = ctx.createDelay(0.05);
-    dl.delayTime.value = d;
-    const l = osc('sine', r, 0),
-      lg = G(0.0022);
-    l.connect(lg).connect(kRate(dl.delayTime));
-    l.start();
-    /* v1.1 three copies at 55% notched the synth chords up to 50 dB deep: the phasey, hollow sound. 30% keeps the ensemble shimmer
+  ]
+    .slice(0, ecoFx() ? 1 : 3)
+    .forEach(([d, r]) => {
+      const dl = ctx.createDelay(0.05);
+      dl.delayTime.value = d;
+      const l = osc('sine', r, 0),
+        lg = G(0.0022);
+      l.connect(lg).connect(kRate(dl.delayTime));
+      l.start();
+      /* v1.1 three copies at 55% notched the synth chords up to 50 dB deep: the phasey, hollow sound. 30% keeps the ensemble shimmer
        (v1.312 one copy alone at 50%, about as much shimmer as three) */ const wg = G(ecoFx() ? 0.5 : 0.3);
-    M.ensIn.connect(dl).connect(wg).connect(M.ensOut);
-  });
+      M.ensIn.connect(dl).connect(wg).connect(M.ensOut);
+    });
   M.ensOut.connect(M.keys);
   {
     const l = osc('sine', 0.32, 0),
@@ -597,7 +631,9 @@ function ensureAudio() {
         c[i] = Math.tanh(y) / Math.tanh(1.7);
       }
       amp.curve = c;
-      amp.oversample = ecoFx() ? 'none' : '2x'; /* v1.312 none on the LIGHT engine; v1.193 2x everywhere (was 4x on computers): inaudible on a dirty amp, half the work */
+      amp.oversample = ecoFx()
+        ? 'none'
+        : '2x'; /* v1.312 none on the LIGHT engine; v1.193 2x everywhere (was 4x on computers): inaudible on a dirty amp, half the work */
     } /* dirt pass: more lopsided, like a valve (warm even harmonics) */
     const pre = G(1.25),
       cHP = BQ('highpass', 90, 0.7),
@@ -670,9 +706,15 @@ function ensureAudio() {
     M.gChW = wg;
   }
   M.room = ctx.createConvolver();
-  irSet(M.room, 'room', () => makeRoomIR(0.45, [6.5, 4.8, 3.1], 0.002, 0.5, irEnergy(makeIR(0.5, 0.004, 0.35, 7000, 2400))));
+  irSet(M.room, 'room', () =>
+    makeRoomIR(0.45, [6.5, 4.8, 3.1], 0.002, 0.5, irEnergy(makeIR(0.5, 0.004, 0.35, 7000, 2400)))
+  );
   /* v1.0: a modelled drum room, about 6.5 x 4.8 m */ M.roomSend = G(0.16);
-  if (SHED < 2 || offFull()) M.roomSend.connect(M.room).connect(BQ('highpass', 180, 0.6)).connect(M.drums); /* v1.409 no drum-room boom under 180 Hz */
+  if (SHED < 2 || offFull())
+    M.roomSend
+      .connect(M.room)
+      .connect(BQ('highpass', 180, 0.6))
+      .connect(M.drums); /* v1.409 no drum-room boom under 180 Hz */
   M.vox = G(0.9);
   /* v1.0 VOCAL POLISH, always on: rumble cut, gentle compression so every word sits level, a little presence, softer S-sounds */ {
     const hp = BQ('highpass', 100, 0.7),
@@ -997,9 +1039,7 @@ function ensureAudio() {
   /* v1.425 ONE REVERB: the hall and the plate were two long stereo reverbs, a quarter of all the sound engine's work. Now one: its impulse is the
      hall with the plate's bright shimmer on top (spaceIR), and everything that fed the plate feeds it through M.plateIn (the plate's level) */
   irSet(M.verb, 'space', spaceIR);
-  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut
-    .connect(M.verbSend)
-    .connect(M.verbIn);
+  /* v1.0: a modelled hall, about 24 x 17 m */ M.fxOut.connect(M.verbSend).connect(M.verbIn);
   M.verb
     .connect(BQ('highpass', 240, 0.6))
     .connect((M.verbRet = G(1)))
@@ -1063,7 +1103,11 @@ function ensureAudio() {
   }
   M.leadEcho = G(ERA[S.era].le * 0.5);
   /* v1.168 the hook's echo is darkened before it repeats (300 Hz-2.6 kHz), like a tape echo on a record: the tail sits behind the hook, not on top of it */
-  M.lead.connect(M.leadEcho).connect(BQ('highpass', 300, 0.6)).connect(BQ('lowpass', 2600, 0.6)).connect(M.echoIn);
+  M.lead
+    .connect(M.leadEcho)
+    .connect(BQ('highpass', 300, 0.6))
+    .connect(BQ('lowpass', 2600, 0.6))
+    .connect(M.echoIn);
   PL.forEach(p => {
     if (M.ecSend[p]) M.post[p].connect(M.ecSend[p]).connect(M.echoIn);
   });
@@ -1168,7 +1212,7 @@ function driftStep(t) {
 function spaceIR() {
   const live = !offFull(),
     h = makeRoomIR(
-      live ? (LIGHT_DEV ? (ecoFx() ? 0.8 : 0.95) : 1.25) : 2.2, /* v1.559 perf: reverb 117ms/s, shorter live impulse */
+      live ? (LIGHT_DEV ? (ecoFx() ? 0.8 : 0.95) : 1.25) : 2.2 /* v1.559 perf: reverb 117ms/s, shorter live impulse */,
       [24, 17, 11],
       0.02,
       0.45,
@@ -1211,7 +1255,8 @@ function heardT() {
   try {
     if (ctx.getOutputTimestamp) {
       const o = ctx.getOutputTimestamp();
-      if (o && o.contextTime > 0) return Math.min(now, o.contextTime + Math.max(0, performance.now() - o.performanceTime) / 1000);
+      if (o && o.contextTime > 0)
+        return Math.min(now, o.contextTime + Math.max(0, performance.now() - o.performanceTime) / 1000);
     }
   } catch (e) {
     quiet(e);
@@ -1380,24 +1425,66 @@ function pumpAt(t) {
 /* v1.166 the hook gets a real tape/valve drive (0.15 -> 0.4), the cleanest hook sounds more (LEAD_GRIT) */
 const GRIT_DEF = { drums: 0.12, perc: 0.08, bass: 0.15, chank: 0.12, keys: 0.17, lead: 0.4, hstr: 0.1 };
 const LEAD_GRIT = {
-  dxclav: 0.6, dxclav3: 0.6, dxbrass: 0.55, dxtrumpet: 0.55, p5brass: 0.55, frenchfilter: 0.6, supersaw: 0.6, talkbox: 0.55, junopluck: 0.5, nupluck: 0.5, polystab: 0.5, widestab: 0.5, garageorgan: 0.55, sublead: 0.55, minilead: 0.5, lofisq: 0.6, dxhammond: 0.6, dxstrings: 0.45, dxfullstr: 0.45, italosq: 0.55, pluckbell: 0.45, voxsynth: 0.55, dxbell: 0.3, glasskeys: 0.35 };
+  dxclav: 0.6,
+  dxclav3: 0.6,
+  dxbrass: 0.55,
+  dxtrumpet: 0.55,
+  p5brass: 0.55,
+  frenchfilter: 0.6,
+  supersaw: 0.6,
+  talkbox: 0.55,
+  junopluck: 0.5,
+  nupluck: 0.5,
+  polystab: 0.5,
+  widestab: 0.5,
+  garageorgan: 0.55,
+  sublead: 0.55,
+  minilead: 0.5,
+  lofisq: 0.6,
+  dxhammond: 0.6,
+  dxstrings: 0.45,
+  dxfullstr: 0.45,
+  italosq: 0.55,
+  pluckbell: 0.45,
+  voxsynth: 0.55,
+  dxbell: 0.3,
+  glasskeys: 0.35
+};
 const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lead: 0.5, hstr: 0.75 };
 const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: [0.05, 350] };
 /* v1.161 Wim's chord sound check ("tame, too clean, needs drive and body"): every chord sound gets its own warm drive and low-mid body.
    [drive, body dB at 230 Hz]. The pad stays as it was (great), 8-BIT STRINGS gets less crunch */
 const KEYS_CHAR = {
-  rhodes: [0.38, 1], wurli: [0.48, 1.5], dxep: [0.45, 2], piano: [0.42, 2.5], m1piano: [0.48, 2.5], bitstr: [0.05, 0],
-  clav: [0.52, 1], organ: [0.52, 1.5], vibes: [0.32, 1], brass: [0.3, 0], pad: [0.15, 0], choir: [0.12, -2] /* v1.305 less low-mid body: it sat on the bass and the guitar */, strings: [0.12, -2.5] /* v1.205 STRING MACHINE less Juno: thinner body, cleaner, like a divide-down string machine */,
-  fmep: [0.62, 1.5], fmclav: [0.85, 3], vapoly: [0.48, 1], vasyncs: [0.4, 1], squelch: [0.55, 0]
+  rhodes: [0.38, 1],
+  wurli: [0.48, 1.5],
+  dxep: [0.45, 2],
+  piano: [0.42, 2.5],
+  m1piano: [0.48, 2.5],
+  bitstr: [0.05, 0],
+  clav: [0.52, 1],
+  organ: [0.52, 1.5],
+  vibes: [0.32, 1],
+  brass: [0.3, 0],
+  pad: [0.15, 0],
+  choir: [0.12, -2] /* v1.305 less low-mid body: it sat on the bass and the guitar */,
+  strings: [0.12, -2.5] /* v1.205 STRING MACHINE less Juno: thinner body, cleaner, like a divide-down string machine */,
+  fmep: [0.62, 1.5],
+  fmclav: [0.85, 3],
+  vapoly: [0.48, 1],
+  vasyncs: [0.4, 1],
+  squelch: [0.55, 0]
 };
 const gritOf = p =>
   S.pgrit && S.pgrit[p] != null
     ? S.pgrit[p]
     : p === 'keys' && KEYS_CHAR[sndId('keys')]
-      ? KEYS_CHAR[sndId('keys')][0] * 0.45 /* v1.336/338 Wim: less drive on the chords (twice); v1.424 a tad less again (0.55 -> 0.45) */
+      ? KEYS_CHAR[sndId('keys')][0] *
+        0.45 /* v1.336/338 Wim: less drive on the chords (twice); v1.424 a tad less again (0.55 -> 0.45) */
       : p === 'lead' && LEAD_GRIT[sndId('lead')] != null
         ? Math.min(0.85, LEAD_GRIT[sndId('lead')] + 0.07) /* v1.327 Wim: more warm distortion on every hook sound */
-        : p === 'lead' ? 0.47 : GRIT_DEF[p];
+        : p === 'lead'
+          ? 0.47
+          : GRIT_DEF[p];
 function keysBodySet() {
   if (!M.keysBody) return;
   const c = KEYS_CHAR[sndId('keys')];
@@ -1495,7 +1582,14 @@ function irSet(cv, k, make) {
   }
   /* v1.312 LIGHT engine: the reverb works on one channel (half the work), with a mono impulse; an export always gets the full stereo one */
   const mono = ecoFx(),
-    key = k + '|' + ctx.sampleRate + '|' + (LIGHT_DEV && !offFull() ? 1 : 0) + (mono ? 'm' : '') + (offFull() ? 'x' : '') /* v1.426 a full export never reuses a live (shorter) impulse */;
+    key =
+      k +
+      '|' +
+      ctx.sampleRate +
+      '|' +
+      (LIGHT_DEV && !offFull() ? 1 : 0) +
+      (mono ? 'm' : '') +
+      (offFull() ? 'x' : ''); /* v1.426 a full export never reuses a live (shorter) impulse */
   if (mono) {
     cv.channelCount = 1;
     cv.channelCountMode = 'explicit';
@@ -1531,7 +1625,9 @@ function irSet(cv, k, make) {
 }
 function makeRoomIR(rt, dim, pre, hiDamp, refE) {
   const sr = ctx.sampleRate,
-    n = Math.floor(sr * Math.min(rt * 1.05, 3.2)) /* v1.130: the tail is ~-60 dB by rt; computing 25% past it cost work for nothing */,
+    n = Math.floor(
+      sr * Math.min(rt * 1.05, 3.2)
+    ) /* v1.130: the tail is ~-60 dB by rt; computing 25% past it cost work for nothing */,
     ir = ctx.createBuffer(2, n, sr),
     [X, Y, Z] = dim,
     src = [X * 0.5, Y * 0.68, 1.3],
@@ -1930,7 +2026,15 @@ function bpSet(t) {
   const tt = t || ctx.currentTime,
     pk = PACK_BP[S.pack] || {},
     id = S.mode === 'track' ? (BLOCKS[S.blk] || {}).id : null,
-    f = !id ? 0.4 : id === 'break' ? 1 : id === 'intro' || id === 'outro' ? 0.6 : id === 'peak' ? 0 /* v1.473 Wim: off in the PEAK (it was 0.15, barely heard, about 5% of the work on RICH); unplugged after 3 s */ : 0.3;
+    f = !id
+      ? 0.4
+      : id === 'break'
+        ? 1
+        : id === 'intro' || id === 'outro'
+          ? 0.6
+          : id === 'peak'
+            ? 0 /* v1.473 Wim: off in the PEAK (it was 0.15, barely heard, about 5% of the work on RICH); unplugged after 3 s */
+            : 0.3;
   BP_PARTS.forEach(p => M.bpSend[p] && M.bpSend[p].gain.setTargetAtTime((pk[p] || 0) * f, tt, 0.5));
   const want = BP_PARTS.some(p => (pk[p] || 0) * f > 0);
   if (want && !M.bpOn) {
@@ -1983,13 +2087,33 @@ function hookOpen(t) {
 const PACK_TOP = packTab('top');
 /* v1.508 per-pack sub trim on the master mSub shelf, from the 10 WAV grooves: rink had 1% sub (its 808 kick
    tunes higher), sunset/garage ~50%. The kick is tuned to root/fifth, so this trims distribution, not pitch. */
-const PACK_SUB = { rink: 2.5, paris: 0, modern: -0.5, philly: -1, munich: -1.5, italo: -2.5, cosmic: -2.5, garage: -3, jack: -1.5, sunset: -2.5, plateau: -0.5, loft: -1 }; /* v1.538 sub trim from WAV render: garage 54% sub, italo/cosmic/sunset 46% */
+const PACK_SUB = {
+  rink: 2.5,
+  paris: 0,
+  modern: -0.5,
+  philly: -1,
+  munich: -1.5,
+  italo: -2.5,
+  cosmic: -2.5,
+  garage: -3,
+  jack: -1.5,
+  sunset: -2.5,
+  plateau: -0.5,
+  loft: -1
+}; /* v1.538 sub trim from WAV render: garage 54% sub, italo/cosmic/sunset 46% */
 function topLiftSet(t) {
   if (!M.topLift) return;
   const peak = S.mode === 'track' && S.blk === 6,
     tt = t || ctx.currentTime;
-  const vi = typeof pkKn === 'function' ? pkKn('vibe') - 2 : 0; /* v1.124 VIBE: -2 SOFT .. +2 WILD: darker and drier, or brighter and bigger */
-  const tg = 1 + (PACK_TOP[S.pack] || 0) + (peak ? 2 : 0) + vi * 1.2; /* v1.508 +1 dB base top lift (presence/air measured low) */
+  const vi =
+    typeof pkKn === 'function'
+      ? pkKn('vibe') - 2
+      : 0; /* v1.124 VIBE: -2 SOFT .. +2 WILD: darker and drier, or brighter and bigger */
+  const tg =
+    1 +
+    (PACK_TOP[S.pack] || 0) +
+    (peak ? 2 : 0) +
+    vi * 1.2; /* v1.508 +1 dB base top lift (presence/air measured low) */
   M.topLift.gain.setTargetAtTime(tg, tt, 0.4);
   if (M.mSub) M.mSub.gain.setTargetAtTime(-0.5 + (PACK_SUB[S.pack] || 0), tt, 0.4);
   topLiftRoute(tg, tt);
@@ -2007,7 +2131,11 @@ function topLiftSet(t) {
   if (M.verbRet) M.verbRet.gain.setTargetAtTime(SP[0], tt, 0.8);
   /* v1.747 the drums follow the bar's variation level too (lvlVel, 50c-synergy.js) */
   if (M.dyn)
-    M.dyn.gain.setTargetAtTime(S.mode === 'track' ? (DRUM_DYN[S.blk] || 1) * (typeof lvlVel === 'function' ? lvlVel() : 1) : 1, tt, 0.5);
+    M.dyn.gain.setTargetAtTime(
+      S.mode === 'track' ? (DRUM_DYN[S.blk] || 1) * (typeof lvlVel === 'function' ? lvlVel() : 1) : 1,
+      tt,
+      0.5
+    );
   /* v1.452 the band's level follows the energy curve (synBar, 50c-synergy.js) */
   if (M.sideG) M.sideG.gain.setTargetAtTime(0.56 * SP[1], tt, 0.8); /* v1.508 a touch wider */
 }

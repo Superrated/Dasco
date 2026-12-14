@@ -128,7 +128,8 @@ function wire() {
     }
     if (S.playing) return stopAndReset();
     ensureAudio();
-    if (S.mode === 'walk') bandWalkIn(); /* v1.442 the first PLAY: the band walks in (first, so its kit is the one prepared) */
+    if (S.mode === 'walk')
+      bandWalkIn(); /* v1.442 the first PLAY: the band walks in (first, so its kit is the one prepared) */
     playSoon(() => {
       S.mode === 'track' && typeof songPlaySel === 'function' ? songPlaySel() : start();
     });
@@ -283,6 +284,13 @@ try {
 } catch (e) {
   quiet(e);
 }
+/* STORAGE: ask the browser to keep Dasco's loops and vocals (IndexedDB) instead of
+   clearing them when the phone runs low on space. Granted silently for an installed app. */
+try {
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+} catch (e) {
+  quiet(e);
+}
 
 /* ---------- INSTALL as a phone app (like Gliss) ----------
    On the GitHub Pages version: Android/Chrome offers a real install, iPhone gets the Share > Add to Home Screen steps.
@@ -299,43 +307,40 @@ const isIOS = () =>
 function installRow() {
   if (standalone()) return el('p', '', 'Installed as an app. It works offline and updates itself.');
   const onPages = /github\.io$/.test(location.hostname);
-  const b = btn(
-    '⬇ INSTALL AS AN APP',
-    async () => {
-      if (!onPages) {
-        window.open(APP_URL, '_blank');
-        return;
-      }
-      if (instEv) {
-        instEv.prompt();
-        try {
-          await instEv.userChoice;
-        } catch (e) {
-          quiet(e);
-        }
-        instEv = null;
-        return;
-      }
-      sheet(x => {
-        x.append(
-          el('h2', '', 'INSTALL DISCO DASCO'),
-          el(
-            'p',
-            '',
-            isIOS()
-              ? 'In Safari: tap Share (the square with the arrow), then Add to Home Screen.'
-              : 'In Chrome: open the menu (three dots), then Install app or Add to Home screen.'
-          ),
-          el(
-            'p',
-            '',
-            'It opens full screen from its own icon and works offline. On iPhone, switch the silent switch off or the sound may stay muted.'
-          ),
-          row(btn('DONE', closeSheet, 'gold'))
-        );
-      });
+  const b = btn('⬇ INSTALL AS AN APP', async () => {
+    if (!onPages) {
+      window.open(APP_URL, '_blank');
+      return;
     }
-  );
+    if (instEv) {
+      instEv.prompt();
+      try {
+        await instEv.userChoice;
+      } catch (e) {
+        quiet(e);
+      }
+      instEv = null;
+      return;
+    }
+    sheet(x => {
+      x.append(
+        el('h2', '', 'INSTALL DISCO DASCO'),
+        el(
+          'p',
+          '',
+          isIOS()
+            ? 'In Safari: tap Share (the square with the arrow), then Add to Home Screen.'
+            : 'In Chrome: open the menu (three dots), then Install app or Add to Home screen.'
+        ),
+        el(
+          'p',
+          '',
+          'It opens full screen from its own icon and works offline. On iPhone, switch the silent switch off or the sound may stay muted.'
+        ),
+        row(btn('DONE', closeSheet, 'gold'))
+      );
+    });
+  });
   return row(b);
 }
 /* when the installed app has fetched a newer version, say so once */
@@ -437,7 +442,10 @@ const NEW_13 = [
   ['FLOURISHES', 'Louder and clearer runs and fills at the end of a phrase (✨ FLOURISH on each part).'],
   ['BASS', 'New option ANSWERS HOOK: the bass plays in the gaps of the hook.'],
   ['DRUMS', 'Open hi-hats are back on every beat, and the hats sit forward in the mix.'],
-  ['EASIER', 'Fewer buttons on the hook and chords (⋯ MORE, with a dot when something inside is on), a short buzz on every tap, bigger buttons.'],
+  [
+    'EASIER',
+    'Fewer buttons on the hook and chords (⋯ MORE, with a dot when something inside is on), a short buzz on every tap, bigger buttons.'
+  ],
   ['SMOOTHER', 'Drum kits and reverbs load ahead, so picking a card or a key no longer stutters.']
 ];
 /* v1.2 WHAT'S NEW */
@@ -454,7 +462,11 @@ setTimeout(() => {
         r.append(el('b', '', h + ' '), document.createTextNode(t));
         L.append(r);
       });
-      b.append(L, el('p', 'minehint', 'Tip: make a BACKUP now and then (☰ MENU).'), row(btn("LET'S GROOVE", closeSheet, 'gold')));
+      b.append(
+        L,
+        el('p', 'minehint', 'Tip: make a BACKUP now and then (☰ MENU).'),
+        row(btn("LET'S GROOVE", closeSheet, 'gold'))
+      );
     });
   } catch (e) {
     quiet(e);

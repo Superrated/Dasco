@@ -6,6 +6,8 @@ builds below are **Claude's to apply and publish**. Knipoog's remaining
 role on these items: none. (See `OWNERSHIP-UPDATE.md` for the HANDOFF
 replacement lines.)
 
+## Status (2026-12-14): builds 2, 3, 5 SHIPPED in v1.822 by Claude. Open: 1 (art verdict), 4 (earbuds rating).
+
 ## Publish order
 
 | # | Build | Patch | Base | Gate before publishing |
