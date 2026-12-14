@@ -1340,6 +1340,7 @@ async function exportFast(kind, clip) {
     }
     refresh();
   }
+  await Promise.all(S.vox.map(choirWarm)); /* v1.830 the choir's voices are rendered before the take is */
   /* v1.750 an export always renders at 48 kHz, whatever the phone's own rate is, so a DAW always gets the same files */
   const sr = 48000,
     len = clip ? clip.len : (kind === 'song' ? songSecs() : ((kind === 'devhook' ? 4 : 8) * 4 * 60) / S.bpm) + (kind === 'song' ? 2.5 : 0),

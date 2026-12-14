@@ -6,7 +6,7 @@ let ssBusy = Promise.resolve();
 const ssOk = () => typeof window.SignalsmithStretch === 'function' && !!window.OfflineAudioContext && !!window.AudioWorkletNode;
 /* chans: Float32Arrays (one per channel), ratio: output length / input length, plan: [[outputSeconds, semitones], ...] in time order
    (one entry = a fixed shift), formant: keep a voice's character when its pitch moves */
-function ssRender(chans, sr, ratio, plan, formant) {
+function ssRender(chans, sr, ratio, plan, formant, timed) {
   const job = async () => {
     const inLen = chans[0].length,
       outLen = Math.max(1, Math.round(inLen * ratio)),
@@ -16,7 +16,21 @@ function ssRender(chans, sr, ratio, plan, formant) {
     await node.addBuffers(chans.length > 1 ? [chans[0], chans[1]] : [chans[0], chans[0]]);
     const P = plan && plan.length ? plan : [[0, 0]];
     await node.schedule({ output: 0, input: 0, rate: 1 / ratio, semitones: P[0][1], formantCompensation: !!formant, active: true });
-    for (let i = 1; i < P.length; i++) await node.schedule({ output: P[i][0], input: P[i][0] / ratio, rate: 1 / ratio, semitones: P[i][1] });
+    /* v1.830 queued entries do not survive: the vendor drops the earlier ones, so only the last shift is heard. A `timed` caller
+       (CHOIR) pauses the render at each change instead. KEY FIX, TUNE, HARMONY and DIVA sound as they did. */
+    if (timed) {
+      let at = 0;
+      for (let i = 1; i < P.length; i++) {
+        const q = Math.floor((P[i][0] * sr) / 128);
+        if (q <= at || (q * 128) / sr >= (outLen + sr * 0.25) / sr - 0.01) continue;
+        at = q;
+        const time = (q * 128) / sr;
+        oc.suspend(time)
+          .then(() => node.schedule({ outputTime: time, input: time / ratio, rate: 1 / ratio, semitones: P[i][1], active: true }))
+          .then(() => oc.resume())
+          .catch(quiet);
+      }
+    } else for (let i = 1; i < P.length; i++) await node.schedule({ output: P[i][0], input: P[i][0] / ratio, rate: 1 / ratio, semitones: P[i][1] });
     const out = await oc.startRendering(),
       b = new AudioBuffer({ numberOfChannels: chans.length > 1 ? 2 : 1, length: outLen, sampleRate: sr });
     for (let c = 0; c < b.numberOfChannels; c++) b.getChannelData(c).set(out.getChannelData(c).subarray(0, outLen));

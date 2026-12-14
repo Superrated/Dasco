@@ -3561,6 +3561,35 @@ async def editor_keypad_v2(b, url):
     await pg.close()
 
 
+@test
+async def choir_card_follows_chords_and_backs_the_lead(b, url):
+    """v1.830 CHOIR: three extra voices sing notes of each bar's chord (a shout becomes a crowd), a choir pad plays with the lead
+    instead of cutting it, renders are ready for every bar of the progression, and the nine sound cards fit a small phone."""
+    pg = await page(b, url, w=360, h=640)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();await w(300);
+      const sr=ctx.sampleRate,tone=(hz,sec)=>{const b=ctx.createBuffer(1,sr*sec,sr),d=b.getChannelData(0);for(let i=0;i<d.length;i++){const t=i/sr;d[i]=0.3*Math.sin(2*Math.PI*hz*t)+0.15*Math.sin(4*Math.PI*hz*t)}return b};
+      S.vox.forEach(v=>{v.buf=null});S.voxManual=[];
+      const a=S.vox[0],c=S.vox[1];a.buf=tone(220,4);c.buf=tone(220,4);voxStyApply(c,'choir');
+      const o={roles:[voxRole(0),voxRole(1)]};
+      o.fires=voxGrooveFires(0);
+      await choirWarm(c);
+      const e=choirGet(c,choirChords(c,0));o.voices=e.b?e.b.length:0;
+      /* each render's pitch, in the first bar, must be a note of that bar's chord */
+      const ci=choirChords(c,0)[0],pcs=CH[ci].t.slice(0,3).map(t=>(S.key+CH[ci].off+t)%12);
+      o.inChord=(e.b||[]).map(x=>{const f=voxPitch(x).slice(20,120).filter(Boolean).sort((p,q)=>p-q),m=hzMidi(f[f.length>>1]);return Math.min(...pcs.map(p=>{const d=(((m-p)%12)+12)%12;return Math.min(d,12-d)}))});
+      const n=ctx.currentTime+0.1;playVox(0,n);playVox(1,n);o.leadAlive=a.liveEnd>n;o.choirSources=c.live.length;
+      playVox(0,n+0.5);o.choirKept=c.liveEnd>n+0.5;
+      c.name='CHANT';o.crowd=choirCrowd(c);
+      voxSheet(0,'style');await w(200);const box=document.querySelector('#box');o.cards=box.querySelectorAll('.vstyles button').length;o.fit=box.scrollHeight<=box.clientHeight+1;o.h=[box.scrollHeight,box.clientHeight];
+      return o}''')
+    check(r['roles'] == ['hook', 'hook'] and r['fires'] == [0, 1], f"the choir pad backs the lead: {r}")
+    check(r['voices'] == 3 and all(d < 0.5 for d in r['inChord']), f"three voices on chord notes: {r}")
+    check(r['leadAlive'] and r['choirKept'] and r['choirSources'] >= 4 and r['crowd'], f"both pads sound, shout = crowd: {r}")
+    check(r['cards'] == 9 and r['fit'], f"nine cards, no scrolling: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    await pg.close()
+
+
 async def main(words):
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)
     srv, url = serve()

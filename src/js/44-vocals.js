@@ -64,7 +64,7 @@ function playVox(i, t) {
   const g = G(v.lvl || 1);
   /* v1.0 ONE VOICE AT A TIME: a new vocal fades out any other vocal still sounding (echo and space tails ring on) */
   S.vox.forEach((q, j) => {
-    if (j === i || !q.liveG || !(q.liveEnd > t)) return;
+    if (j === i || isChoir(v) || isChoir(q) || !q.liveG || !(q.liveEnd > t)) return;
     try {
       q.liveG.gain.cancelScheduledValues(t);
       q.liveG.gain.setTargetAtTime(0, t, 0.007);
@@ -200,6 +200,7 @@ function playVox(i, t) {
     for (let k = 0; k < 3; k++) mk(t + k * sl, sl * 0.9);
     mk(t + 3 * sl);
   } else mk(t);
+  if (isChoir(v) && !v.rev) choirPlay(v, BUF, rate, t, g);
   /* v1.139 HARMONY: a second voice a third above (in the key, its own render), softer and to the right; the lead stays in the middle */
   if (v.fx === 'harm' && !v.rev) {
     const hb = voxSSMode(v, 'harm');

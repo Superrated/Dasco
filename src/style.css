@@ -4480,7 +4480,7 @@ details.adv summary {
 }
 .vstyles {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 6px;
   margin: 4px 0;
 }

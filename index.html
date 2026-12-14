@@ -4423,7 +4423,7 @@ font-size: var(--t-s);
 }
 .vstyles {
 display: grid;
-grid-template-columns: 1fr 1fr;
+grid-template-columns: 1fr 1fr 1fr;
 gap: 6px;
 margin: 4px 0;
 }
@@ -11320,7 +11320,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.829';
+const VERSION = '1.830';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -30312,7 +30312,7 @@ beat = 60 / S.bpm,
 dur = (BUF.duration / rate) * (v.stut ? 1.6 : 1) + (v.canon ? 4 * beat : 0);
 const g = G(v.lvl || 1);
 S.vox.forEach((q, j) => {
-if (j === i || !q.liveG || !(q.liveEnd > t)) return;
+if (j === i || isChoir(v) || isChoir(q) || !q.liveG || !(q.liveEnd > t)) return;
 try {
 q.liveG.gain.cancelScheduledValues(t);
 q.liveG.gain.setTargetAtTime(0, t, 0.007);
@@ -30444,6 +30444,7 @@ const sl = 60 / S.bpm / 2;
 for (let k = 0; k < 3; k++) mk(t + k * sl, sl * 0.9);
 mk(t + 3 * sl);
 } else mk(t);
+if (isChoir(v) && !v.rev) choirPlay(v, BUF, rate, t, g);
 if (v.fx === 'harm' && !v.rev) {
 const hb = voxSSMode(v, 'harm');
 if (hb) {
@@ -34388,6 +34389,116 @@ o.stop(end);
 });
 }
 });
+
+const isChoir = q => !!q && q.fx === 'choir';
+const CHOIR_SUNG = [
+[0.42, -0.55, 0.018, 900, 3],
+[0.42, 0.55, 0.029, 2300, -4],
+[0.3, 0.18, 0.012, 500, 3]
+];
+const CHOIR_CROWD = [
+[0.5, -0.7, 0.021, 1800, 3],
+[0.5, 0.7, 0.038, 800, 3],
+[0.4, -0.3, 0.055, 1200, -3]
+];
+const CHOIR_SIZES = [2, -2.5, -4];
+function choirCrowd(v) {
+if (v.name === 'CHANT' || v.name === 'SPOKEN') return true;
+const f0 = voxPitch(v.buf),
+d = v.buf.getChannelData(0),
+hop = Math.round(v.buf.sampleRate * 0.01);
+let loud = 0,
+pitched = 0;
+for (let k = 0; k < f0.length; k++) {
+let e = 0;
+for (let i = k * hop; i < (k + 1) * hop && i < d.length; i++) e += d[i] * d[i];
+if (e / hop < 4e-4) continue;
+loud++;
+if (f0[k]) pitched++;
+}
+return loud > 0 && pitched / loud < 0.35;
+}
+function choirChords(v, bar0) {
+const rate = Math.pow(2, (v.tune || 0) / 12),
+n = Math.max(1, Math.min(16, Math.ceil(v.buf.duration / rate / (240 / S.bpm) - 0.05)));
+return Array.from({ length: n }, (_, j) => slotAt(bar0 + j));
+}
+function choirTone(ci, from, dir) {
+const pcs = CH[ci].t.slice(0, 3).map(t => (S.key + CH[ci].off + t) % 12);
+for (let k = from; Math.abs(k - from) < 12; k += dir) if (pcs.includes(((k % 12) + 12) % 12)) return k;
+return from;
+}
+function choirPlans(v, cis) {
+const f0 = voxPitch(v.buf),
+rate = Math.pow(2, (v.tune || 0) / 12),
+bar = 240 / S.bpm,
+plans = [[], [], []],
+last = [null, null, null];
+let held = null;
+for (let k = 0; k < f0.length; k++) {
+if (!f0[k]) continue;
+const m = hzMidi(f0[k]) + (v.tune || 0);
+if (held == null || Math.abs(m - held) > 0.7) held = Math.round(m);
+const ci = cis[Math.floor((k * 0.01) / rate / bar + 0.04) % cis.length],
+to = [choirTone(ci, held + 3, 1), choirTone(ci, held - 3, -1), choirTone(ci, held - 12, 1)];
+to.forEach((t, j) => {
+const semi = t - held + [0.07, -0.08, 0.1][j];
+if (last[j] == null) plans[j].push([0, semi]);
+else if (Math.abs(semi - last[j]) > 0.01) plans[j].push([k * 0.01, semi]);
+last[j] = semi;
+});
+}
+return plans;
+}
+function choirGet(v, cis) {
+if (!ssOk() || !v || !v.buf) return null;
+const buf = v.buf;
+if (!v.choir || v.choir.src !== buf) v.choir = { src: buf, m: new Map() };
+const M2 = v.choir.m,
+crowd = choirCrowd(v),
+tag = crowd ? 'crowd' : [S.key, S.bpm, v.tune || 0, cis.join('.')].join('|');
+let e = M2.get(tag);
+if (e) return e;
+if (M2.size > 11) M2.delete(M2.keys().next().value);
+e = { b: null, crowd };
+M2.set(tag, e);
+const plans = crowd ? CHOIR_SIZES.map(s => [[0, s]]) : choirPlans(v, cis),
+d = buf.getChannelData(0);
+e.p = Promise.all(plans.map(p => ssRender([d], buf.sampleRate, 1, p, !crowd, true)))
+.then(b => (e.b = b))
+.catch(err => {
+quiet(err);
+M2.delete(tag);
+});
+return e;
+}
+function choirWarm(v) {
+if (!v || !v.buf || !isChoir(v)) return Promise.resolve();
+const n = S.chordRate === 2 ? 8 : 4;
+return Promise.all(Array.from({ length: n }, (_, r) => (choirGet(v, choirChords(v, r)) || {}).p));
+}
+function choirPlay(v, BUF, rate, t, g) {
+const bar0 = S.playing || OFFCTX ? Math.floor(S.vstep / 16) : 0,
+e = choirGet(v, choirChords(v, bar0));
+const ready = e && e.b,
+V = ready ? (e.crowd ? CHOIR_CROWD : CHOIR_SUNG) : CHOIR_SUNG.slice(0, 2);
+V.forEach(([lv, pan, late, hz, db], j) => {
+const s = ctx.createBufferSource(),
+f = BQ('peaking', hz, 0.9),
+lg = G(ready ? lv : lv * 0.6),
+pp = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+s.buffer = ready ? e.b[j] : BUF;
+s.playbackRate.value = rate;
+f.gain.value = db;
+s.connect(f).connect(lg);
+if (pp) {
+pp.pan.value = pan;
+lg.connect(pp).connect(g);
+} else lg.connect(g);
+s.start(t + late);
+v.live.push(s);
+});
+}
 
 Object.entries(HOOK2).forEach(([k, P]) => {
 if (/^p[A-Z]/.test(k)) return;
@@ -53316,7 +53427,7 @@ b.append(L, row(btn('CLOSE', closeSheet)));
 
 let ssBusy = Promise.resolve();
 const ssOk = () => typeof window.SignalsmithStretch === 'function' && !!window.OfflineAudioContext && !!window.AudioWorkletNode;
-function ssRender(chans, sr, ratio, plan, formant) {
+function ssRender(chans, sr, ratio, plan, formant, timed) {
 const job = async () => {
 const inLen = chans[0].length,
 outLen = Math.max(1, Math.round(inLen * ratio)),
@@ -53326,7 +53437,19 @@ node.connect(oc.destination);
 await node.addBuffers(chans.length > 1 ? [chans[0], chans[1]] : [chans[0], chans[0]]);
 const P = plan && plan.length ? plan : [[0, 0]];
 await node.schedule({ output: 0, input: 0, rate: 1 / ratio, semitones: P[0][1], formantCompensation: !!formant, active: true });
-for (let i = 1; i < P.length; i++) await node.schedule({ output: P[i][0], input: P[i][0] / ratio, rate: 1 / ratio, semitones: P[i][1] });
+if (timed) {
+let at = 0;
+for (let i = 1; i < P.length; i++) {
+const q = Math.floor((P[i][0] * sr) / 128);
+if (q <= at || (q * 128) / sr >= (outLen + sr * 0.25) / sr - 0.01) continue;
+at = q;
+const time = (q * 128) / sr;
+oc.suspend(time)
+.then(() => node.schedule({ outputTime: time, input: time / ratio, rate: 1 / ratio, semitones: P[i][1], active: true }))
+.then(() => oc.resume())
+.catch(quiet);
+}
+} else for (let i = 1; i < P.length; i++) await node.schedule({ output: P[i][0], input: P[i][0] / ratio, rate: 1 / ratio, semitones: P[i][1] });
 const out = await oc.startRendering(),
 b = new AudioBuffer({ numberOfChannels: chans.length > 1 ? 2 : 1, length: outLen, sampleRate: sr });
 for (let c = 0; c < b.numberOfChannels; c++) b.getChannelData(c).set(out.getChannelData(c).subarray(0, outLen));
@@ -53750,10 +53873,14 @@ playVox(S.singHear, t);
 quiet(e);
 }
 else if (!x.track && S.mode === 'walk' && S.walk.step >= WALK.indexOf('vox') && x.bar % 4 === 0) {
-const F = S.vox.map((q, k) => (q.buf ? k : -1)).filter(k => k >= 0);
+const all = S.vox.map((q, k) => (q.buf ? k : -1)).filter(k => k >= 0),
+lead = all.filter(k => !isChoir(S.vox[k])),
+F = lead.length ? lead : all;
 if (F.length && !S.vox.some(q => q.liveEnd > t + 0.08))
 try {
 playVox(F[(x.bar / 4) % F.length], t);
+const back = lead.length && all.find(k => isChoir(S.vox[k]));
+if (typeof back === 'number') playVox(back, t);
 } catch (e) {
 quiet(e);
 }
@@ -54374,7 +54501,7 @@ voxGrooveFires(((S.vstep / 16) | 0) + 1)
 }
 if (!track && S.vstep % 16 === 0)
 voxGrooveFires((S.vstep / 16) | 0)
-.filter(k => voxRole(k) === 'drop' || !S.vox.some(q => q.liveEnd > t + 0.08))
+.filter(k => voxRole(k) === 'drop' || isChoir(S.vox[k]) || !S.vox.some(q => !isChoir(q) && q.liveEnd > t + 0.08))
 .forEach(k => playVox(k, t));
 advance(t, x, x.on('drums') && x.s % 4 === 0 && !(b && b.noKick));
 }
@@ -62427,7 +62554,8 @@ const VOX_ROLES = [
 const VOX_DEF = ['hook', 'break', 'drop', 'answer'];
 const 
 voxAuto = i => {
-const filled = S.vox.map((q, k) => (q.buf ? k : -1)).filter(k => k >= 0),
+if (isChoir(S.vox[i])) return 'hook';  
+const filled = S.vox.map((q, k) => (q.buf && !isChoir(q) ? k : -1)).filter(k => k >= 0),
 r = filled.indexOf(i);
 return r < 0 ? VOX_DEF[i] || 'off' : ['hook', 'answer', 'drop', 'break'][r] || 'every';
 },
@@ -62441,7 +62569,8 @@ d = (q.buf.duration / rate) * (q.stut ? 1.6 : 1);
 return Math.max(1, Math.ceil(d / ((4 * 60) / S.bpm) - 0.05));
 }
 function voxCycle() {
-const h = S.vox.findIndex((q, k) => q.buf && voxRole(k) === 'hook'),
+const hooks = S.vox.map((q, k) => (q.buf && voxRole(k) === 'hook' ? k : -1)).filter(k => k >= 0),
+h = hooks.find(k => !isChoir(S.vox[k])) ?? hooks[0] ?? -1,
 a = S.vox.findIndex((q, k) => q.buf && voxRole(k) === 'answer'),
 Lh = h >= 0 ? voxBars(h) : 1,
 La = a >= 0 ? voxBars(a) : 0;
@@ -62486,8 +62615,10 @@ const k = S.vox.findIndex(q => q.buf);
 if (k >= 0 && !out.includes(k)) res = out.concat(k);
 }
 const PRI = ['drop', 'hook', 'answer', 'break', 'every', 'intro'];
-return res.sort((a, c) => PRI.indexOf(voxRole(a)) - PRI.indexOf(voxRole(c))).slice(0, 1);
+return voxLeadAndChoir(res.sort((a, c) => PRI.indexOf(voxRole(a)) - PRI.indexOf(voxRole(c))));
 }
+const voxLeadAndChoir = ks =>
+[ks.find(k => !isChoir(S.vox[k])), ks.find(k => isChoir(S.vox[k]))].filter(k => k !== undefined);
 const VOX_PLANS = [
 [
 'one',
@@ -62659,7 +62790,7 @@ if (
 out.push(k);
 });
 const PRI = ['drop', 'hook', 'answer', 'break', 'every', 'intro'];
-return out.sort((a, b) => PRI.indexOf(voxRole(a)) - PRI.indexOf(voxRole(b))).slice(0, 1);
+return voxLeadAndChoir(out.sort((a, b) => PRI.indexOf(voxRole(a)) - PRI.indexOf(voxRole(b))));
 }
 
 const CRC_T = (() => {
@@ -63947,6 +64078,7 @@ for (let j = 0; j <= clip.pos; j++) S.visits[F[j]] = (S.visits[F[j]] || 0) + 1;
 }
 refresh();
 }
+await Promise.all(S.vox.map(choirWarm));  
 const sr = 48000,
 len = clip ? clip.len : (kind === 'song' ? songSecs() : ((kind === 'devhook' ? 4 : 8) * 4 * 60) / S.bpm) + (kind === 'song' ? 2.5 : 0),
 NF = Math.round(len * sr),
@@ -67977,6 +68109,7 @@ const VOX_STY = [
 ['robot', 'ROBOT', { robot: true, worn: 1 }]
 ];
 VOX_STY.push(
+['choir', 'CHOIR', { fx: 'choir', space: true, lvl: 0.85 }],
 ['tuned', 'TUNED', { fx: 'tune', dbl: true, space: true, lvl: 1.12 }],
 ['diva', 'DIVA', { fx: 'diva', dbl: true, space: true, lvl: 1.26 }],
 ['harmony', 'HARMONY', { fx: 'harm', space: true }],
@@ -67984,12 +68117,14 @@ VOX_STY.push(
 ['robot2', 'ROBOT', { fx: 'vocoder', space: true }],
 ['radio2', 'RADIO', { worn: 2, echo: true, lvl: 0.89 }]
 );
-const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'robot2', 'dreamy', 'radio2'],
+const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'choir', 'chops', 'robot2', 'dreamy', 'radio2'],
 VOX_CARD_TIPS = {
 clean: 'CLEAN: just your voice, made to sit in the mix.',
 tuned: 'TUNED: the classic hard auto-tune, doubled. Sing close to the notes and it locks on.',
 diva: 'DIVA: your take a fourth up and in tune, but still you. Sing low and relaxed.',
 harmony: 'HARMONY: a second you sings a third above. Long, slow notes sound best.',
+choir:
+'CHOIR: your take as a group, following the chords. A shout becomes a crowd. It can play under another vocal.',
 chops: 'CHOPS: your take cut at each syllable and played as a riff. Short words chop best: "hey", "oh", "yeah".',
 robot2:
 'ROBOT: your voice plays the chords like a vocoder. Speak or sing in rhythm; the notes come from the chords.',
@@ -69295,6 +69430,7 @@ voxStyApply(v, k);
 saveSoon();
 if (k === 'diva' || k === 'harmony') voxSSMode(v, k === 'diva' ? 'diva' : 'harm');
 if (k === 'harmony' || k === 'chops' || k === 'tuned') voxSSGet(v);
+if (k === 'choir') heavyRun(() => choirWarm(v));
 sgtSay(VOX_CARD_TIPS[k]);
 setTimeout(() => voxGuideSay('styled'), 4000);
 voxSheet(i, 'style');

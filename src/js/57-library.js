@@ -1004,7 +1004,8 @@ const VOX_DEF = ['hook', 'break', 'drop', 'answer'];
 const /* v1.0 AUTO roles: by how many vocals you have, in slot order: 1 = HOOK, 2 = HOOK + ANSWER, 3 = + DROP, 4 = + BREAK.
    A role you pick yourself (WHEN or the vocal plan) stays; the others keep following the preset */
   voxAuto = i => {
-    const filled = S.vox.map((q, k) => (q.buf ? k : -1)).filter(k => k >= 0),
+    if (isChoir(S.vox[i])) return 'hook'; /* v1.830 a choir pad backs the lead */
+    const filled = S.vox.map((q, k) => (q.buf && !isChoir(q) ? k : -1)).filter(k => k >= 0),
       r = filled.indexOf(i);
     return r < 0 ? VOX_DEF[i] || 'off' : ['hook', 'answer', 'drop', 'break'][r] || 'every';
   },
@@ -1019,7 +1020,8 @@ function voxBars(k) {
   return Math.max(1, Math.ceil(d / ((4 * 60) / S.bpm) - 0.05));
 }
 function voxCycle() {
-  const h = S.vox.findIndex((q, k) => q.buf && voxRole(k) === 'hook'),
+  const hooks = S.vox.map((q, k) => (q.buf && voxRole(k) === 'hook' ? k : -1)).filter(k => k >= 0),
+    h = hooks.find(k => !isChoir(S.vox[k])) ?? hooks[0] ?? -1,
     a = S.vox.findIndex((q, k) => q.buf && voxRole(k) === 'answer'),
     Lh = h >= 0 ? voxBars(h) : 1,
     La = a >= 0 ? voxBars(a) : 0;
@@ -1068,8 +1070,11 @@ function voxFires(b) {
   }
   /* v1.0 ONE VOCAL AT A TIME in the song: at most one vocal per bar, picked by role (drop, then hook, answer, break, every, intro) */
   const PRI = ['drop', 'hook', 'answer', 'break', 'every', 'intro'];
-  return res.sort((a, c) => PRI.indexOf(voxRole(a)) - PRI.indexOf(voxRole(c))).slice(0, 1);
+  return voxLeadAndChoir(res.sort((a, c) => PRI.indexOf(voxRole(a)) - PRI.indexOf(voxRole(c))));
 }
+/* v1.830 one lead voice at a time, plus one CHOIR pad behind it */
+const voxLeadAndChoir = ks =>
+  [ks.find(k => !isChoir(S.vox[k])), ks.find(k => isChoir(S.vox[k]))].filter(k => k !== undefined);
 /* VOCAL PLANS: one tap arranges one take over the whole song. The take is copied into free vocal slots (never over a vocal you recorded or loaded yourself),
    each copy with its own sound and its own place in the song. Picking another plan replaces the copies of the last one. */
 const VOX_PLANS = [
@@ -1245,5 +1250,5 @@ function voxGrooveFires(bar) {
       out.push(k);
   });
   const PRI = ['drop', 'hook', 'answer', 'break', 'every', 'intro'];
-  return out.sort((a, b) => PRI.indexOf(voxRole(a)) - PRI.indexOf(voxRole(b))).slice(0, 1);
+  return voxLeadAndChoir(out.sort((a, b) => PRI.indexOf(voxRole(a)) - PRI.indexOf(voxRole(b))));
 }

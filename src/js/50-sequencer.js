@@ -350,10 +350,14 @@ function barStart(t, x) {
     }
   /* v1.443 on BUILD your vocals sing too (from the VOCALS step on): one pad every 4 bars, in turn */
   else if (!x.track && S.mode === 'walk' && S.walk.step >= WALK.indexOf('vox') && x.bar % 4 === 0) {
-    const F = S.vox.map((q, k) => (q.buf ? k : -1)).filter(k => k >= 0);
+    const all = S.vox.map((q, k) => (q.buf ? k : -1)).filter(k => k >= 0),
+      lead = all.filter(k => !isChoir(S.vox[k])),
+      F = lead.length ? lead : all;
     if (F.length && !S.vox.some(q => q.liveEnd > t + 0.08))
       try {
         playVox(F[(x.bar / 4) % F.length], t);
+        const back = lead.length && all.find(k => isChoir(S.vox[k]));
+        if (typeof back === 'number') playVox(back, t);
       } catch (e) {
         quiet(e);
       }
@@ -1047,7 +1051,7 @@ function schedStep(t) {
   }
   if (!track && S.vstep % 16 === 0)
     voxGrooveFires((S.vstep / 16) | 0)
-      .filter(k => voxRole(k) === 'drop' || !S.vox.some(q => q.liveEnd > t + 0.08))
+      .filter(k => voxRole(k) === 'drop' || isChoir(S.vox[k]) || !S.vox.some(q => !isChoir(q) && q.liveEnd > t + 0.08))
       .forEach(k => playVox(k, t));
   advance(t, x, x.on('drums') && x.s % 4 === 0 && !(b && b.noKick));
 }

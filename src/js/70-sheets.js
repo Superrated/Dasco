@@ -645,6 +645,7 @@ const VOX_STY = [
 /* v1.1 the presets shown first; the rest stay one tap away under MORE */
 /* v1.140 the 8 sound cards on STYLE (older looks above still load from saved grooves and the library) */
 VOX_STY.push(
+  ['choir', 'CHOIR', { fx: 'choir', space: true, lvl: 0.85 }],
   ['tuned', 'TUNED', { fx: 'tune', dbl: true, space: true, lvl: 1.12 }],
   ['diva', 'DIVA', { fx: 'diva', dbl: true, space: true, lvl: 1.26 }],
   ['harmony', 'HARMONY', { fx: 'harm', space: true }],
@@ -652,12 +653,14 @@ VOX_STY.push(
   ['robot2', 'ROBOT', { fx: 'vocoder', space: true }],
   ['radio2', 'RADIO', { worn: 2, echo: true, lvl: 0.89 }]
 );
-const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'chops', 'robot2', 'dreamy', 'radio2'],
+const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'choir', 'chops', 'robot2', 'dreamy', 'radio2'],
   VOX_CARD_TIPS = {
     clean: 'CLEAN: just your voice, made to sit in the mix.',
     tuned: 'TUNED: the classic hard auto-tune, doubled. Sing close to the notes and it locks on.',
     diva: 'DIVA: your take a fourth up and in tune, but still you. Sing low and relaxed.',
     harmony: 'HARMONY: a second you sings a third above. Long, slow notes sound best.',
+    choir:
+      'CHOIR: your take as a group, following the chords. A shout becomes a crowd. It can play under another vocal.',
     chops: 'CHOPS: your take cut at each syllable and played as a riff. Short words chop best: "hey", "oh", "yeah".',
     robot2:
       'ROBOT: your voice plays the chords like a vocoder. Speak or sing in rhythm; the notes come from the chords.',
@@ -2023,6 +2026,7 @@ function voxSheet(i, tab) {
               saveSoon();
               if (k === 'diva' || k === 'harmony') voxSSMode(v, k === 'diva' ? 'diva' : 'harm');
               if (k === 'harmony' || k === 'chops' || k === 'tuned') voxSSGet(v);
+              if (k === 'choir') heavyRun(() => choirWarm(v));
               sgtSay(VOX_CARD_TIPS[k]);
               setTimeout(() => voxGuideSay('styled'), 4000);
               voxSheet(i, 'style');
