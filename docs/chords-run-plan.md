@@ -5,6 +5,10 @@ Sources: Package D (`docs/packages/package-d-progression-chords.md`), its verifi
 
 Rules for every batch: one batch at a time, in order; measured before/after in the same terms as the records (per 4-bar block); new behaviour behind a flag with the old one reachable; TODAY A/B items in the same commit; covering tests + RENDER 50 numbers in the commit message; HANDOFF + this file + the chords to-do updated in the same push. Saved grooves keep their sound. Patterns stay 4 bars. Library entries are appended, never renumbered.
 
+## First — v1.825 test debt (handed over by Knipoog)
+
+The v1.825 suite stopped at 67/100. Fix the two known stale tests (`libraries_have_their_sizes` lead 94, `sgt_hints_point_at_real_buttons` NOTES→PLAY), rerun `honesty2_deals`, run the 33 never-run tests. Gives a clean baseline before any musical change.
+
 ## Batch 0 — Finish the evidence (research only, no app change)
 
 - Re-measure Package D Evidence 4 (keys and chank against the records' keys and guitar) with independent code, as was done for the progressions.
@@ -38,12 +42,9 @@ Today: 70 progression cards = 1 vamp, 14 two-chord, 18 three-chord, 37 four-chor
 - RING chank that actually rings (about 1 hit in 20).
 - All three behind flags with TODAY items.
 
-## Batch 5 — How the other parts follow the chords (Wim decides before build)
+## Batch 5 — How the other parts follow the chords — DONE by Knipoog in v1.825
 
-- Hooks: stay put over chord changes, move only a note that would rub (records: hook notes stay 41%, follow 20%; Dasco's 56 hook cards always follow).
-- Bass: follow, but hold the home note over chords where it fits (records: about 1 in 5 chord changes).
-- Wim's idea to settle first: no button, the dealer places pins itself, the pattern editor shows them.
-- Prototype behind a flag, blind TODAY A/B.
+Hook STAY for RIFF cards (key-anchored + rub repair), bass pedal bars, FOLLOW RESHAPE for MELODY/LINE cards. Left for this run: re-check them after Batch 1 changes the progressions (more vamps and 2-chord shuttles change how often STAY and pedal bars trigger), and Wim's pending section-2 FOLLOW OFF phone check.
 
 ## Batch 6 — Song sections (design first, Wim's verdict before build)
 
@@ -56,5 +57,4 @@ Today: 70 progression cards = 1 vamp, 14 two-chord, 18 three-chord, 37 four-chor
 
 ## Open questions for Wim
 
-- Publishing: push each batch myself (standing rule), or hand finished batches to Knipoog to publish (Package D's publisher rule)?
-- Batch 5 belongs to the hook and bass layers and touches the pattern-editor lane — run it here or after the editor decision?
+- Publishing: settled — Knipoog's v1.825 note makes Claude publisher again.
