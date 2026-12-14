@@ -2443,7 +2443,7 @@ min-height: 50px;
 font-size: 14px;
 }
 .chgrid button small {
-font-size: 10px;
+font-size: var(--t-s);
 opacity: 0.7;
 text-transform: uppercase;
 letter-spacing: 0.04em;
@@ -3584,7 +3584,6 @@ width: 40px;
 .knob b,
 .knob small,
 .wprev small,
-.wcard small,
 #bForm,
 #wknobs .slab,
 .kgrid .knob small {
@@ -7167,7 +7166,7 @@ flex-wrap: wrap;
 min-width: 13px;
 padding: 1px 2px;
 border-radius: 4px;
-font-size: 10.5px;
+font-size: var(--t-s);
 opacity: 0.92;
 }
 #blocks .blk .tilesky {
@@ -8093,7 +8092,7 @@ line-height: 1.35;
 color: var(--dim);
 }
 #blocks .blk .blksay {
-font-size: 10.5px;
+font-size: var(--t-s);
 line-height: 1.2;
 color: var(--dim);
 letter-spacing: 0.02em;
@@ -8807,7 +8806,7 @@ gap: 2px;
 #blocks .blk .bpl i {
 min-width: 11px;
 padding: 0 1px;
-font-size: 9.5px;
+font-size: var(--t-s);
 line-height: 1.35;
 }
 #blocks .blk .tilesky {
@@ -11513,7 +11512,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.841';
+const VERSION = '1.842';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -11759,7 +11758,7 @@ return (flat ? NOTE_F : NOTE_S)[((pc % 12) + 12) % 12];
 const nn = pc => nnFor(pc, S.key, S.scale);
 const keyLabel = () =>
 nn(S.key) +
-({ aeolian: 'm', ionian: ' maj', dorian: ' dor', phrygian: ' phr', harmonic: ' hm', mixolydian: ' mix' }[S.scale] ||
+({ aeolian: 'm', ionian: ' maj', dorian: ' dor', phrygian: ' phr', harmonic: ' hm', mixolydian: ' MIXO' }[S.scale] ||
 'm');
 const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
 const chordsPicked = () => !!(S.walk && S.walk.cur && S.walk.cur.keys) || !!S.chordsSet;
@@ -39129,7 +39128,7 @@ const fb = $('#wfollow'),
 fo = S.bassFollow !== false;
 fb.hidden = !((p === 'keys' || (p === 'bass' && chordsPicked())) && !T);
 fb.textContent = fo ? 'BASS FOLLOWS CHORDS' : 'BASS STAYS ON ROOT';
-fb.classList.toggle('on', fo);
+fb.classList.toggle('on', !fo);  
 const gb = $('#wgfollow'),
 gm = S.gtrDbl ? 'dbl' : gtrFollows() ? 'fol' : 'hold';
 gb.hidden = !(p === 'chank' && !T);
@@ -42906,18 +42905,6 @@ el('span', 'olab', 'crate:'),
 act(digCrateName() + ' ▾', () => digCrateSheet(redo), 'kset ksmall')
 )
 );
-const dh = el('div', 'dighint');
-dh.append(
-el('b', '', 'HOW DIGGING WORKS'),
-el(
-'small',
-'',
-'One tap pulls a random record from the crate and cuts the best loop for your groove. ' +
-'The original artist is always credited, and the credit travels into your export. ' +
-'Not feeling it? Dig again, or use your own song, a file, or a saved loop below.'
-)
-);
-R.push(dh);
 } else
 R.push(
 rowOf(
@@ -51634,7 +51621,7 @@ S.smpRec
 : S.digging
 ? 'DIGGING…'
 : smpPick() === 'rec'
-? 'TAP DIG: A RANDOM RECORD, CREDITED'
+? ''  
 : smpPick() === 'file'
 ? 'CHOOSE A WAV FILE FROM YOUR PHONE'
 : smpPick() === 'lib'
