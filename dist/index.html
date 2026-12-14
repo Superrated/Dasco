@@ -10287,6 +10287,7 @@ strum(notes, kind, up, vel, frame, len) {
 kind = kind === true ? 'R' : kind === false ? 'm' : (kind || 'm'); vel = vel == null ? 1 : vel;
 let ringT = null; if (kind === 'l') { notes = [notes[notes.length - 1]]; kind = 'R'; ringT = Math.max(0.06, Math.min(1.2, len || 0.2)); vel *= 1.6; }
 if (kind === 'n') { notes = [notes[notes.length - 1]]; kind = 'm'; vel *= 2.1; } else if (kind === 'r') { notes = notes.slice(-3); kind = 'R'; }
+if (kind === 'R' && len && ringT == null) ringT = Math.max(0.06, Math.min(2.5, len));
 let ord = up ? notes.slice().reverse() : notes; if (up && kind !== 'R') ord = ord.slice(0, 3); 
 const base = (kind === 'R' ? 0.0085 : kind === 'm' ? 0.0055 : 0.0035) * (up ? 0.72 : 1) * (1.2 - 0.35 * Math.min(1, vel));
 let at = frame;
@@ -11320,7 +11321,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.831';
+const VERSION = '1.832';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -17965,6 +17966,8 @@ return q;
 
 let PTHIN_OFF = false,
 GTRW_OFF = false;
+let KEYS_GATE_OLD = false,
+GTR_RING_OLD = false;
 const GTR_PACK_T = {
 paris: 12,
 modern: 8,
@@ -18240,6 +18243,15 @@ if (ring && s % 16 === 0) a *= 0.94;
 e.v = Math.min(1.1, e.v * a);
 }
 if (!GTRW_OFF && !(sp && sp.own)) gtrThin(p);
+if (!GTR_RING_OLD && !(sp && sp.own) && sp && sp.g != null && (GTR_NAMES[sp.g % GTR_LIB.length] || '').includes('RING'))
+for (let s = 0; s < N; s++) {
+const e = p[s];
+if (!e || (e.k !== 'R' && e.k !== 'r')) continue;
+let gap = 1;
+while (s + gap < N && !p[s + gap]) gap++;
+if (s + gap >= N) gap = N - s;
+if (gap >= 2) e.ring = Math.min(gap, 8);  
+}
 return p;
 },
 keys(seed, d, r) {
@@ -18263,6 +18275,21 @@ if (sp && sp.own) {
 const q = sp.ownLen && sp.ownLen.find(x => x[0] === s % L.length);
 p[s].len = q ? q[1] : 1;
 if (p[s].len > 2) p[s].stab = 0;
+}
+}
+if (!KEYS_GATE_OLD && !(sp && sp.own)) {
+const N2 = p.length,
+rs = S.players.keys.rs || 1;
+for (let s = 0; s < N2; s++) {
+const e = p[s];
+if (!e || !e.stab) continue;
+let gap = 1;
+while (s + gap < N2 && !p[s + gap]) gap++;
+if (s + gap >= N2) gap = N2 - s;
+if (gap < 3) continue;
+let hsh = (rs ^ Math.imul(s + 1, 0x9E3779B1)) >>> 0; hsh = Math.imul(hsh ^ (hsh >>> 16), 0x85EBCA6B) >>> 0; hsh ^= hsh >>> 13;
+const u = ((hsh >>> 0) % 1000) / 1000;
+if (u < 0.24) e.len = Math.max(e.len || 1, Math.min(u < 0.12 ? 3 : 2, gap));
 }
 }
 return p;
@@ -28972,6 +28999,7 @@ if (len != null) h.stop(t + (o.ghost ? 0.045 : len));
 return h;
 }
 let gtrLast = null;
+let GTR_REG_OLD = false;
 let RUBK = null;
 function rubKeys(f) {
 if (!RUBK || !S.players.keys || S.players.keys.mute) return 0;
@@ -28997,9 +29025,12 @@ let best = null,
 bc = 1e9;
 for (let i = 0; i + 2 < all.length; i++) {
 const f = [all[i], all[i + 1], all[i + 2]];
-if (f[2] - f[0] > 10 || f[2] < 66 || f[2] > 75) continue;
+const bandLo = GTR_REG_OLD ? 66 : 61,
+bandHi = GTR_REG_OLD ? 75 : 70,
+bandC = GTR_REG_OLD ? 71 : 66;
+if (f[2] - f[0] > 10 || f[2] < bandLo || f[2] > bandHi) continue;
 const c =
-(gtrLast ? f.reduce((a, m, k) => a + Math.abs(m - gtrLast[k]), 0) : 0) + Math.abs(f[2] - 71) * 0.6 + rubKeys(f);
+(gtrLast ? f.reduce((a, m, k) => a + Math.abs(m - gtrLast[k]), 0) : 0) + Math.abs(f[2] - bandC) * 0.6 + rubKeys(f);
 if (c < bc) {
 bc = c;
 best = f;
@@ -29061,6 +29092,7 @@ t,
 rubGuard('chank', t, notes, S.ciNow)
 );  
 if (len) len *= bloomLen(t, 0.5);
+const ringSec = (kind === 'R' || kind === 'r') && len ? len : 0;
 const ghost =
 kind === 'g';
 if (ghost) {
@@ -29075,7 +29107,7 @@ GW.body
 notes = [notes[1] - 12, ...notes];
 if (!ghost) {
 attOn('chank', t);
-MT('chank', t, notes, kind === 'm' || kind === 'n' || kind === true ? 0.07 : 0.22, vel ?? 0.8);
+MT('chank', t, notes, ringSec || (kind === 'm' || kind === 'n' || kind === true ? 0.07 : 0.22), vel ?? 0.8);
 if (NOTE_ONLY) return;
 }
 if (kind === true) kind = 'R';
@@ -29119,7 +29151,8 @@ vv = (acc ? 0.28 : kind === 'd' ? 0.12 : 0.18) * vel;
 g.gain.setValueAtTime(vv, t);
 if (acc) {
 g.gain.setTargetAtTime(vv * 0.5, t + 0.02, 0.03);
-g.gain.setTargetAtTime(0, t + 0.11, 0.04);
+if (ringSec) g.gain.setTargetAtTime(0, t + Math.max(0.11, ringSec * 0.8), 0.06);
+else g.gain.setTargetAtTime(0, t + 0.11, 0.04);
 } else g.gain.setTargetAtTime(0, t + 0.012, 0.016);
 const hp = BQ('highpass', 320),
 pr = BQ('peaking', 2600, 1.2),
@@ -29132,7 +29165,7 @@ const s = ctx.createBufferSource();
 s.buffer = ksSteel(m, 1, 0.18);
 s.connect(hp);
 s.start(t + i * 0.005);
-s.stop(t + 0.5);
+s.stop(t + (ringSec ? ringSec + 0.3 : 0.5));
 });
 const n = noiseSrc(t, 0.03),
 nb = BQ('bandpass', 3000, 0.8),
@@ -49361,6 +49394,36 @@ kind: 'progdeal',
 sides: [true, false],
 seed: 4921,
 pack: 'philly'
+},
+{
+id: 'kgate-band',
+g: 'CHORDS',
+t: 'KEYS GATE · THE MISSING BAND',
+q: 'Same chords, same rhythm, over drums and bass. One side gates every stab at exactly a 16th, as it always did; the other lets some stabs ring two or three 16ths when there is air after them — the short stabs stay short. Which sounds like the records?',
+kind: 'kgate',
+sides: [true, false],
+seed: 5011,
+pack: 'paris'
+},
+{
+id: 'greg-lower',
+g: 'GUITAR',
+t: 'CHANK REGISTER · DOWN FIVE',
+q: 'The chank forward over drums and bass. Same pattern, same chords: one side voices the guitar where it always sat, the other five semitones lower, where the records\u2019 rhythm guitar sits. Which sits better?',
+kind: 'greg',
+sides: [true, false],
+seed: 5010,
+pack: 'rink'
+},
+{
+id: 'gring-ring',
+g: 'GUITAR',
+t: 'RING · LET IT RING',
+q: 'A ring-family chank card over drums and bass. One side cuts every ring off short, as it always did; the other lets a ring with air after it sustain into the gap. Which rings true?',
+kind: 'gring',
+sides: [true, false],
+seed: 5009,
+pack: 'paris'
 }
 ];
 
@@ -49459,7 +49522,10 @@ light32: v => (v ? '32 KHZ' : '36 KHZ'),
 progdeal: v => (v ? 'NEW CHORDS' : 'OLD CHORDS'),
 perf: v => (v ? 'PERFORMED' : 'AS SHIPPED'),
 turn: v => (v ? 'FIXED' : 'OLD TURN'),
-str8: v => (v ? 'ANSWERS ITSELF' : 'ONE BAR OUT')
+str8: v => (v ? 'ANSWERS ITSELF' : 'ONE BAR OUT'),
+kgate: v => (v ? 'VARIED GATES' : 'EVERY GATE A 16TH'),
+greg: v => (v ? 'DOWN FIVE' : 'OLD REGISTER'),
+gring: v => (v ? 'RINGS SUSTAIN' : 'RINGS CUT SHORT')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -49527,6 +49593,9 @@ tnLight(null);
 PERF_OLD = false;  
 TURN_OLD = false;  
 STR8_OLD = false;  
+KEYS_GATE_OLD = false;  
+GTR_REG_OLD = false;  
+GTR_RING_OLD = false;  
 FILLACC_OLD = false;
 PROG_TASTE = null;
 PROG_OLD = false;
@@ -49671,6 +49740,9 @@ if (x.kind === 'reshape') RESHAPE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'pedal') PEDAL_OFF = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'str8')
 STR8_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'kgate') KEYS_GATE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'greg') GTR_REG_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'gring') GTR_RING_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'lines') APPR_OFF = true;  
 const cacheKey =
 x.id +
@@ -49920,6 +49992,9 @@ if (x.kind === 'strw')
 revKeepOnly(['drums', 'bass', 'hstr']);  
 if (x.kind === 'str8')
 revKeepOnly(['drums', 'bass', 'hstr']);  
+if (x.kind === 'kgate') revKeepOnly(['drums', 'bass', 'keys']);  
+if (x.kind === 'greg' || x.kind === 'gring')
+revKeepOnly(['drums', 'bass', 'chank']);  
 if (x.kind === 'solens')
 revKeepOnly(['drums', 'bass', 'hstr']);  
 if (x.kind === 'cperc') revKeepOnly(['drums', 'perc']);  
@@ -50028,6 +50103,14 @@ dropCache('bass');
 TURN_OLD = !v;
 } else if (x.kind === 'str8') {
 STR8_OLD = !v;
+} else if (x.kind === 'kgate') {
+KEYS_GATE_OLD = !v;
+regen('keys');
+} else if (x.kind === 'greg') {
+GTR_REG_OLD = !v;
+} else if (x.kind === 'gring') {
+GTR_RING_OLD = !v;
+regen('chank');
 } else if (x.kind === 'solens') {
 SOLENS_OLD = !v;
 if (typeof miCfg === 'function') miCfg();
@@ -55309,7 +55392,7 @@ if (k2 !== 'm' && k2 !== 'd') {
 const L = leadAt(tg);
 if (L != null && gv.some(m => Math.abs(m - L) <= 5)) vg *= 0.6;
 }
-chankHit(tg, gv, k2, e.up, vg);
+chankHit(tg, gv, k2, e.up, vg, e.ring && (k2 === 'R' || k2 === 'r') ? e.ring * x.d * kn('chank', 'ring', 1) : undefined);
 if (k2 !== 'm' && M.keysDuck && Math.abs(keysStabT - tg) < x.d * 0.6) {
 const kg = M.keysDuck.gain;
 kg.cancelScheduledValues(tg);
