@@ -28,9 +28,20 @@ function hkOf(e) {
   const g = Math.max(0, e[1] || 0);
   return Math.min(HK_MAX, [0, 2, 4, 6][g % 4] + 7 * Math.floor(g / 4) + (e[4] > 0 ? 1 : 0));
 }
-/* a colour note: the 2, 4 or 6 — on the bass (BLAD letters) and on the hook (ladder) */
-const kpColour = (p, e) =>
-  p === 'bass' ? ['2', '4', '6'].includes(BLAD[e[1]]) : p === 'lead' ? [1, 3, 5].includes(hkOf(e) % 7) : false;
+/* a colour note: a 2, 4 or 6 that is not one of the sounding chord's own notes (over a sus4 chord the 4 IS the
+   chord's note) — on the bass (BLAD letters) and on the hook (ladder) */
+function kpColour(p, e) {
+  const deg = p === 'bass' ? ['2', '4', '6'].includes(BLAD[e[1]]) : p === 'lead' ? [1, 3, 5].includes(hkOf(e) % 7) : false;
+  if (!deg) return false;
+  try {
+    const ci = mineCi(p, Math.floor(e[0] / 16)),
+      rp = (S.key + CH[ci].off) % 12,
+      pc = p === 'bass' ? mineBassPc(e[1], ci) : ((hookCPitch({ c: e[1], sd: e[4], bt: e[6] }, ci) % 12) + 12) % 12;
+    return !CH[ci].t.some(t => (rp + t) % 12 === pc);
+  } catch (x) {
+    return true;
+  }
+}
 function kpPicH(base) {
   const h = window.innerHeight || 800;
   return h >= 800 ? base : Math.max(56, base - (800 - h));
@@ -541,11 +552,31 @@ function keypadWrite(b, p, O, W) {
       }
     };
   const keys = el('div', 'kpkeys');
+  /* v1.834 SUS CHORDS (Wim): a sus4 chord has no third — its own note there is the 4th. The 3 key plays that 4th
+     and says so; the 4 key would play the very same note, so it dims (still works, marked SAME). */
+  const sus = !hstr && CH[c].t[1] === 5,
+    keyPc = i => {
+      try {
+        return bass ? mineBassPc(i, c) : hstr ? null : ((hookBtPitch(hkBt(i), c) % 12) + 12) % 12;
+      } catch (x) {
+        return null;
+      }
+    },
+    is3 = i => (bass ? BLAD[i] === '3' : !hstr && i % 7 === 2),
+    is4 = i => (bass ? BLAD[i] === '4' : !hstr && i % 7 === 3),
+    dup = i => sus && is4(i) && keyPc(i) === keyPc(bass ? BLAD.indexOf('3') : i - 1),
+    word = i => {
+      const w0 = degWord(i);
+      return sus && is3(i) ? w0.replace('3', '4') : w0;
+    };
   const mkKey = (i, slim) => {
     const colour = bass ? ['2', '4', '6'].includes(BLAD[i]) : !hstr && [1, 3, 5].includes(i % 7),
-      k = el('button', 'kpkey' + (slim ? ' slim' : '') + (colour ? ' col' : isTone(i) ? ' ct' : '')),
-      lab = el('b', '', degWord(i)),
-      sub = el('small', '', noteName(i));
+      k = el(
+        'button',
+        'kpkey' + (slim ? ' slim' : '') + (dup(i) ? ' dup' : sus && is3(i) ? ' ct' : colour ? ' col' : isTone(i) ? ' ct' : '')
+      ),
+      lab = el('b', '', word(i)),
+      sub = el('small', '', dup(i) ? 'SAME' : noteName(i));
     k.append(lab, sub);
     let timer = null,
       fired = false;

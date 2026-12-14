@@ -58,6 +58,6 @@
 - [x] Colour notes (2 4 6) violet on the bass and hook keys and in the picture.
 - [x] SCALE NOTES retired: new hooks are chord-mode; a scale-note card (MOTIF FOUR, older own hooks, ONE NOTE) opens on the keypad as pinned keys playing what you heard.
 - [x] Roll draws hook notes as they play (scale step, bt, pinned on the home chord).
-- [ ] Over a sus4 chord the 3 and 4 keys play the same note (the chord's own "3" is the 4th) — bass and hook alike; label the 3 key "4" there or hide one.
-- [ ] Bass 5↑ is a fixed perfect fifth (tone 'h' = +19) while 5 is the chord's own (♭5 on half-diminished): align.
-- [ ] The "Your copy" toast covers the BACK/REST/HOLD row.
+- [x] v1.834 Over a sus4 chord the 3 key says 4 (the chord's own note) and the 4 key, the same note, dims and says SAME — bass and hook alike.
+- [x] v1.834 Bass 5↑ (tone 'h') is the chord's own fifth an octave up (♭5 over m7♭5; every other chord unchanged).
+- [x] v1.834 On a keypad the toast sits at the top over the part faces, clear of the keys.

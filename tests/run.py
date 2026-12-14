@@ -3806,6 +3806,31 @@ async def hook_scale_notes_become_keys(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
+async def keypad_sus_fifth_and_toast(b, url):
+    """v1.834 the three keypad leftovers: over a sus4 chord the 3 key says 4 (the chord's own note) and the 4 key, the
+    same note, dims and says SAME — bass and hook alike; the bass 5↑ is the chord's own fifth (♭5 over m7♭5), the
+    same note as the 5 key; a toast on a keypad sits at the top, clear of the keys."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
+      const sus=CH.findIndex(c=>c.n==='7sus4'),hd=CH.findIndex(c=>c.n==='m7♭5');o.sus=sus;o.hd=hd;
+      const keyRow=()=>[...document.querySelectorAll('.kpkeys .kpkey')].slice(0,4).map(k=>[k.querySelector('b').textContent,k.querySelector('small').textContent,k.classList.contains('dup')]);
+      S.slots=[sus,sus,sus,sus];
+      for(const p of ['bass','lead']){S.mineNew=true;mineSheet(p,'write');await w(80);B('START EMPTY').click();await w(150);stop();o[p]=keyRow();
+        o[p+'Toast']=(()=>{toast('test');const t=document.querySelector('#toast').getBoundingClientRect(),k=document.querySelector('.kpkeys').getBoundingClientRect();return t.bottom<=k.top})();closeSheet();await w(60)}
+      o.h5=mineBassPc(BLAD.indexOf('h'),hd);o.f5=mineBassPc(BLAD.indexOf('5'),hd);
+      o.h5n=mineBassPc(BLAD.indexOf('h'),0);o.f5n=mineBassPc(BLAD.indexOf('5'),0);
+      return o}''')
+    check(r['sus'] >= 0 and r['hd'] >= 0, f"the two chords exist: {r}")
+    for p in ('bass', 'lead'):
+        row = r[p]
+        check(row[0][0] == 'R' and row[1][0] == '2' and row[2][0] == '4' and not row[2][2] and row[3][0] == '4' and row[3][1] == 'SAME' and row[3][2], f"{p} over a sus4 chord: 3 key says 4, 4 key dims: {row}")
+        check(r[p + 'Toast'], f"{p}: the toast sits above the keys")
+    check(r['h5'] == r['f5'] and r['h5n'] == r['f5n'], f"bass 5↑ is the chord's own fifth: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
 async def main(words):
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)
     srv, url = serve()

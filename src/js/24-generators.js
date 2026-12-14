@@ -825,7 +825,7 @@ function bassOff(tone, ci) {
                 : tone === 'l'
                   ? -12
                   : tone === 'h'
-                    ? 19
+                    ? 12 + t[2] /* v1.834 the chord's own fifth an octave up (was a fixed 19: a rub over m7♭5) */
                     : tone === 'm'
                       ? 3
                       : tone === 'd'
