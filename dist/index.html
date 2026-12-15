@@ -6202,6 +6202,18 @@ white-space: normal;
 line-height: 1.1;
 overflow-wrap: anywhere;
 }
+#box.tnbox .tnbatch {
+margin: 0;
+font-weight: 800;
+font-size: var(--t-m);
+color: var(--gold);
+letter-spacing: 0.04em;
+}
+#box.tnbox .tnbnav button {
+flex: 1;
+min-height: 44px;
+font-weight: 800;
+}
 .ssv .sssay {
 margin: 0 0 8px;
 opacity: 0.85;
@@ -11569,7 +11581,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.856';
+const VERSION = '1.857';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -51178,6 +51190,13 @@ REV.starting = false;
 });
 }
 const tdOn = x => !x.off;
+const TD_SET1 = ['cabasa-b', 'cf2-bass-ends-b', 'wgate-philly-b', 'ff-cosmic-b', 'italo-bite', 'dub-growl'];
+const TD_BATCH = 6;
+function tdOrder() {
+const on = TODAY.map((x, i) => (tdOn(x) ? i : -1)).filter(i => i >= 0),
+lead = TD_SET1.map(id => TODAY.findIndex(x => x.id === id)).filter(i => i >= 0 && tdOn(TODAY[i]));
+return lead.concat(on.filter(i => !lead.includes(i)));
+}
 const tdBlind = () => {
 try {
 return localStorage.getItem('dd_today_blind') !== '0';
@@ -51215,9 +51234,9 @@ return lines.join('\n');
 function todaySheet() {
 ensureAudio();
 const R = tdLoad(),
-first = TODAY.findIndex(x => tdOn(x) && !(R[x.id] && R[x.id].st)),
-firstOn = TODAY.findIndex(tdOn);
-TN = { i: first < 0 ? firstOn : first, side: 0, lineIx: 0, cur: null, say: '' };
+ord = tdOrder(),
+first = ord.find(i => !(R[TODAY[i].id] && R[TODAY[i].id].st));
+TN = { i: first != null ? first : ord.length ? ord[0] : 0, side: 0, lineIx: 0, cur: null, say: '' };
 REV = { open: true, take: revTake(), item: null, ab: null, today: true };
 if (S.playing) revFadeStop();
 tdDraw();
@@ -51230,7 +51249,15 @@ x = TODAY[TN.i],
 r = R[x.id] || {},
 done = TODAY.filter(y => tdOn(y) && R[y.id] && R[y.id].st).length,
 nOn = TODAY.filter(tdOn).length,
-pos = TODAY.slice(0, TN.i + 1).filter(tdOn).length,
+ord = tdOrder(),
+oi = ord.indexOf(TN.i),
+pos = oi >= 0 ? oi + 1 : TODAY.slice(0, TN.i + 1).filter(tdOn).length,
+bn = oi >= 0 ? Math.floor(oi / TD_BATCH) : 0,
+bk = oi >= 0 ? oi % TD_BATCH : 0,
+bItems = ord.slice(bn * TD_BATCH, bn * TD_BATCH + TD_BATCH),
+bRated = bItems.filter(i => R[TODAY[i].id] && R[TODAY[i].id].st).length,
+bDone = bItems.length > 0 && bRated === bItems.length,
+nBatch = Math.ceil(ord.length / TD_BATCH),
 playing = S.playing && REV.playing === x.id,
 lineName =
 x.kind === 'lines' ? BASS_NAMES[x.cards[TN.lineIx || 0][0]] + ' ' + (x.cards[TN.lineIx || 0][1] + 1) : '',
@@ -51240,29 +51267,58 @@ R2[x.id] = { ...(R2[x.id] || {}), ...o, v: VERSION, t: Date.now() };
 tdSave(R2);
 },
 go = (d, play) => {
-let n = TN.i + d;
-while (n >= 0 && n < TODAY.length && !tdOn(TODAY[n])) n += d;  
-if (n < 0) return;
-if (n >= TODAY.length) {
-for (let k = TODAY.length - 1; k >= 0; k--)
-if (tdOn(TODAY[k])) {
-TN.i = k;
-break;
-}
-TN.say = 'That was the last one. COPY RESULTS and paste it to me.';
+const p = ord.indexOf(TN.i);
+if (p < 0) return;
+const lo = Math.floor(p / TD_BATCH) * TD_BATCH,
+hi = Math.min(lo + TD_BATCH, ord.length),
+t = p + d;
+if (t < lo || t >= hi) {
+if (d < 0) return;
+const R2 = tdLoad(),
+left = ord.slice(lo, hi).filter(i => !(R2[TODAY[i].id] && R2[TODAY[i].id].st)).length;
+TN.say = !left
+? t >= ord.length
+? 'That was the last one. COPY RESULTS and paste it to me.'
+: 'Batch ' + (bn + 1) + ' done — NEXT BATCH ▸ takes you on.'
+: 'Batch ' +
+(bn + 1) +
+': ' +
+left +
+' of ' +
+(hi - lo) +
+' still to rate — the next batch opens when this one is done.';
 return revFadeStop(tdDraw);
 }
-TN.i = n;
+TN.i = ord[t];
 TN.side = 0;
 TN.lineIx = 0;
 TN.cur = null;
 if (play) {
-tnPlay(TODAY[n], 0);
+tnPlay(TODAY[TN.i], 0);
 setTimeout(tdDraw, 200);
 } else revFadeStop(tdDraw);
+},
+jump = d => {
+const t = (bn + d) * TD_BATCH;
+if (t < 0 || t >= ord.length) return;
+TN.i = ord[t];
+TN.side = 0;
+TN.lineIx = 0;
+TN.cur = null;
+TN.say = '';
+tnPlay(TODAY[TN.i], 0);
+setTimeout(tdDraw, 200);
 };
+b.append(el('h2', '', '🌙 TODAY'));
+if (oi >= 0)
 b.append(
-el('h2', '', '🌙 TODAY'),
+el(
+'p',
+'tnbatch',
+'BATCH ' + (bn + 1) + ' · ' + (bk + 1) + ' of ' + bItems.length + ' · ' + bRated + ' of ' + bItems.length + ' rated'
+)
+);
+b.append(
 el('p', 'revcov', pos + ' / ' + nOn + ' · ' + done + ' rated · TODAY · ' + x.g),
 el('p', 'tnq', x.q),
 el(
@@ -51361,8 +51417,14 @@ tdDraw();
 btn('DONE', closeSheet)
 );
 nav.classList.add('revnav');
+b.append(nav);
+if (oi >= 0 && (bn > 0 || (bDone && bn < nBatch - 1))) {
+const bnav = el('div', 'frow tnbnav');
+if (bn > 0) bnav.append(btn('◀ PREV BATCH', () => jump(-1)));
+if (bDone && bn < nBatch - 1) bnav.append(btn('NEXT BATCH ▸', () => jump(1), 'gold'));
+b.append(bnav);
+}
 b.append(
-nav,
 el(
 'p',
 'revsay',
