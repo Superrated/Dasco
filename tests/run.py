@@ -5401,10 +5401,65 @@ async def hunt_fix_editor_copy_identity(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+# --core: the fast set that guards what a user touches (start, walk, saving, layout, export, level, editor copy,
+# TODAY, dealing). ~2 minutes instead of ~15 for all. Run it before every push; add named tests for what you changed.
+CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload', 'every_setting_is_saved_or_session',
+        'song_save_keeps_everything', 'data_integrity', 'phone_layout', 'navigation_fixes', 'sgt_hints_point_at_real_buttons',
+        'recorder_wav_and_midi', 'limiter_ceiling', 'lufs_readout_measures_known_signals', 'export_lead_sheet',
+        'song_starts_with_packs_and_moments', 'saved_groove_bass_follows_chords', 'parts_fit_together',
+        'mine_writes_what_the_cards_play', 'today_batches_of_six', 'today_grooves_survive_a_reload',
+        'style_card_deals_key_and_scale', 'libraries_have_their_sizes', 'skipped_sounds_never_dealt']
+
+
+def changed_names(base='origin/main'):
+    """--changed: the top-level functions/constants whose body you changed in src/js (committed since `base` and
+    uncommitted), so only the tests that mention them run."""
+    import re
+    out = subprocess.run(['git', '-C', ROOT, 'diff', '-U0', base, '--', 'src/js'], capture_output=True, text=True).stdout
+    names, cur, lines = set(), None, {}
+    for ln in out.splitlines():
+        if ln.startswith('+++ '):
+            cur = ln[6:] if ln.startswith('+++ b/') else None
+        elif ln.startswith('@@') and cur:
+            m = re.search(r'\+(\d+)(?:,(\d+))?', ln)
+            a, n = int(m.group(1)), int(m.group(2) or 1)
+            lines.setdefault(cur, set()).update(range(a, a + max(n, 1)))
+    decl = re.compile(r'^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^(?:const|let|var)\s+([A-Za-z_$][\w$]*)')
+    for f, ls in lines.items():
+        try:
+            src = open(os.path.join(ROOT, f)).read().splitlines()
+        except OSError:
+            continue
+        last = None
+        for i, row in enumerate(src, 1):
+            m = decl.match(row)
+            if m: last = m.group(1) or m.group(2)
+            if i in ls and last: names.add(last)
+    return names
+
+
 async def main(words):
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)
+    if '--core' in words:
+        words = [w for w in words if w != '--core'] + CORE
+        picked = [t for t in TESTS if any(w == t.__name__ or (w not in CORE and w in t.__name__) for w in words)]
+    elif '--changed' in words:
+        import inspect, re
+        names = changed_names(os.environ.get('TEST_BASE', 'origin/main'))
+        extra = [w for w in words if w != '--changed']
+        srcs = {t.__name__: inspect.getsource(t) for t in TESTS}
+        uses = {n: {k for k, v in srcs.items() if re.search(r'\b' + re.escape(n) + r'\b', v)} for n in names}
+        # names nearly every test touches (stop, TODAY, PLAY…) pick nothing useful: --core covers those
+        broad = {n for n, u in uses.items() if len(u) > len(TESTS) / 3}
+        hit = set().union(*[u for n, u in uses.items() if n not in broad]) if names else set()
+        picked = [t for t in TESTS if t.__name__ in hit or t.__name__ == 'first_start_and_autosave'
+                  or any(w in t.__name__ for w in extra)]
+        if broad: print('--changed: too common to narrow anything (run --core too): ' + ', '.join(sorted(broad)))
+        print(f'--changed: {len(names)} changed functions/constants -> {len(picked)} tests: '
+              + ', '.join(sorted(names))[:400])
+    else:
+        picked = [t for t in TESTS if not words or any(w in t.__name__ for w in words)]
     srv, url = serve()
-    picked = [t for t in TESTS if not words or any(w in t.__name__ for w in words)]
     failed = 0
     async with async_playwright() as p:
         b = await p.chromium.launch(args=ARGS)

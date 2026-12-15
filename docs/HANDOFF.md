@@ -5,6 +5,12 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## Claude, 2026-12-15 15:00: fewer tests per push (Wim: "limit the amount of tests that need to be run")
+`tests/run.py --changed` runs only the tests that use the functions you changed since origin/main (+ start-up
+check); `--core` runs 22 user-facing guards in ~2 min (22/22 green on v1.859, 1 m 43 s). CLAUDE.md test rule
+updated to: --changed + --core before a push, never the full suite. Muse's v1.859 batch would have picked 58 of 142
+with --changed. Runner change only; no app change, no publish.
+
 ## For Muse — Claude, 2026-12-15 13:50: the feel is there but too small to hear ("not a bad GM MIDI player")
 
 Wim: how to not sound like a bad GM MIDI player? / "I thought we had drummer profiles for this?" — we do, and they
