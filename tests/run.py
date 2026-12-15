@@ -2147,7 +2147,13 @@ async def hook_stay_riff_default(b, url):
       S.follow={lead:'chord'};out.chordWins=followMode('lead');S.follow={};
       /* SOUND proof, the pair-2 A/B groove (WAH RIFF over i-iiø-vi-v): the baked
          default must render note-for-note like explicit HOME, and differ from
-         the old follow on many notes (the harness measured 42 of 57). */
+         the old follow where the home resolution itself moves a pitch. The
+         harness measured 42 of 57 against the pre-v1.843 playback, which
+         re-derived pitches at play time (raw chordTone + chordFix repairs);
+         the wrongness-fixes batch (HOOKTRUE) makes playback play the scored
+         pitch on both sides, so the remaining difference is exactly the
+         follow resolution: 5 of 57 on this pinned deal, measured on the
+         v1.843 tree (and identical on the batch's v1.832 base). */
       let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
       const clone=x=>JSON.parse(JSON.stringify(x));
       S.slots=[0,18,12,3];S.bpm=120;pin(424242);
@@ -2181,7 +2187,7 @@ async def hook_stay_riff_default(b, url):
     check(r['baked0'] is None and r['oldSave'] is None and r['melMode'] is None, f"follow kept {r}")
     check(r['offWins'] == 'off' and r['chordWins'] == 'chord', f"explicit wins {r}")
     check(r['sndBaked'] == r['sndHome'] and len(r['sndBaked']) > 10, f"baked renders == explicit home ({len(r['sndBaked'])} notes)")
-    check(r['diffOld'] >= 10, f"baked differs from old follow on {r['diffOld']} notes")
+    check(r['diffOld'] >= 5, f"baked differs from old follow on {r['diffOld']} notes")
     check(r['dealt'] >= 40 and r['badBake'] == 0 and r['wah'] >= 1, f"dealer bake {r['dealt']} dealt, {r['badBake']} bad, wah {r['wah']}")
     check(r['repaired'] == r['rubWant'] and r['repaired'] != r['rubFrom'], f"rub repair {r}")
     check(r['offUntouched'] == r['rubFrom'], f"off untouched {r}")
@@ -2534,9 +2540,10 @@ async def today_listening_sheet(b, url):
                 'stay-arch', 'stay-gap', 'reshape-stairs', 'pedal-philly', 'pedal-munich', 'breathe-sunset', 'breathe-paris',
                 'prog-munich-shuttle', 'prog-garage-vamp', 'prog-garage-slow', 'prog-philly-sus',
                 'kgate-band', 'greg-lower', 'gring-ring',
-                'siblings-philly', 'artic-marks', 'subchord-final']
-    check(r['n'] == 69 and r['ids'] == want_ids and len(set(r['ids'])) == 69, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/58 rated'), f"title/header: {r['title']} {r['header']}")
+                'siblings-philly', 'artic-marks', 'subchord-final',
+                'basschk-approaches', 'strsnap-start', 'hooktrue-arch']
+    check(r['n'] == 72 and r['ids'] == want_ids and len(set(r['ids'])) == 72, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/60 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -2632,7 +2639,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/58 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/60 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -2644,7 +2651,7 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '58 / 58' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '60 / 60' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -2941,7 +2948,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/58 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/60 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
@@ -4072,6 +4079,206 @@ async def chord_keypad(b, url):
         check(r['lit'] > 30 and r['fit'] and r['grid'], f"{vw}: picture draws, fits, full grid behind ⋯: {r}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+
+# ---------------------------------------------------------------- wrongness-fixes batch (Wim 2026-12-14)
+# TN-flow capture shared by the wrongness tests: deal the item in-page (the bench's own
+# rig), optionally override a flag / set mutes after tnApply, capture MT note events over
+# a devloop and return them as [keptStep, pitch] pairs inside the 8-bar loop window.
+WR_FLOW_JS = '''async (a) => { ensureAudio();
+  if (!window.TN) TN = { i: 0, side: 0, lineIx: 0, cur: null, say: '' };
+  const x = TODAY.find(i => i.id === a.id);
+  TN.side = a.side; TN.lineIx = 0; TN.cur = null;
+  tnSetup(x); tnApply(x, a.side);
+  if (a.set) eval(a.set);
+  for (const [p, mu] of Object.entries(a.mutes || {})) if (S.players[p]) S.players[p].mute = mu;
+  const keepMT = MT; window.__cap = [];
+  MT = (p, t, m, len, vel) => { window.__cap.push([p, t, Math.round(m)]); return keepMT(p, t, m, len, vel); };
+  if (a.perf) PERF_OLD = true;
+  await exportFast('devloop'); MT = keepMT;
+  const d = 60 / S.bpm / 4, t0 = Math.min(...window.__cap.map(c => c[1]));
+  const out = { __snd: S.hookTone, __hookN: (S.players.lead.spec || {}).hookN };
+  for (const p of a.parts) out[p] = window.__cap.filter(c => c[0] === p)
+    .map(([q, t, m]) => [Math.round((t - t0) / d) - 64, m]).filter(([s]) => s >= 0 && s < 128);
+  return out; }'''
+
+@test
+async def wrongness_synclead_retired(b, url):
+    """Item 0: synclead is out of every selection pool (dealer skip list, RIFF sounds,
+    SOUNDS.lead, world + pack lead pools, PERF_PROF) and its TODAY item is retired —
+    but the patch data stays, and a groove whose lead sound IS synclead still plays it."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const o={};
+      o.skip=LEAD_SKIP.includes('synclead');
+      o.riff=HOOK_SND.RIFF.includes('synclead');
+      o.sounds=SOUNDS.lead.some(s=>s[0]==='synclead');
+      const leadsOf=v=>{const out=[];for(const k of Object.values(v||{})){if(!k||typeof k!=='object')continue;
+        if(Array.isArray(k.lead))out.push(...k.lead);if(k.snd&&Array.isArray(k.snd.lead))out.push(...k.snd.lead)}return out};
+      o.pools=leadsOf(WORLDS).includes('synclead')||leadsOf(PACK_POOL).includes('synclead');
+      o.prof=Object.prototype.hasOwnProperty.call(PERF_PROF,'synclead');
+      o.patch=!!(HOOK2.synclead&&HOOK2.synclead.L&&HOOK2.synclead.L.length>1);
+      const x=TODAY.find(i=>i.id==='perf-line');o.retired=x?x.off:null;
+      return o}''')
+    check(r['skip'] and not r['riff'] and not r['sounds'] and not r['pools'] and not r['prof'],
+          f"synclead out of every selection pool: {r}")
+    check(r['patch'], f"synclead patch data kept for saved grooves: {r}")
+    check(r['retired'] == 'retired', f"perf-line TODAY item retired: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    pg2 = await page(b, url)
+    r2 = await pg2.evaluate(WR_FLOW_JS, {'id': 'perf-line', 'side': 1, 'parts': ['lead'], 'perf': True})
+    check(r2['__snd'] == 'synclead' and len(r2['lead']) >= 10,
+          f"a stored synclead groove still deals and plays its lead ({len(r2['lead'])} events): {r2['__snd']}")
+    check(not pg2.errs, f'page errors: {pg2.errs[:3]}')
+
+@test
+async def wrongness_ghost_sub_cut(b, url):
+    """Item 1: a ghost bass note cuts the previous note's ringing sub at its own start
+    (subNote gives a ghost no sub of its own; before the fix the old sub rang through
+    the ghost's slot at the previous pitch — the hunt's audio-only fault)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const w=ms=>new Promise(r=>setTimeout(r,ms));
+      for(let i=0;i<80&&!(typeof MI!=='undefined'&&MI&&typeof M!=='undefined'&&M);i++)await w(100);
+      const o={ready:!!(typeof MI!=='undefined'&&MI&&typeof M!=='undefined'&&M)};
+      if(!o.ready)return o;
+      S.key=0;applyScale();S.slots=[0,0,0,0];S.ciNow=0;S.bassTone='round';S.era='disco';
+      const t=ctx.currentTime+0.15;
+      bassNote(t,40,0.6,{len:5,tone:'0',v:1});
+      o.ringEnd=M.subEnd;o.t=t;
+      bassNote(t+0.2,35,0.05,{len:1,tone:'0',v:0.5,ghost:1});
+      o.afterGhost=M.subEnd;
+      const t2=t+2;
+      bassNote(t2,35,0.05,{len:1,tone:'0',v:0.5,ghost:1});
+      o.lonelyGhost=M.subEnd;
+      return o}''')
+    check(r['ready'], f"MI bridge + bass sub present: {r}")
+    check(r['ringEnd'] > r['t'] + 0.5, f"a long note's sub rings past the ghost's start: {r}")
+    check(abs(r['afterGhost'] - (r['t'] + 0.2)) < 1e-6, f"ghost cuts the ringing sub at its own start: {r}")
+    check(r['lonelyGhost'] == r['afterGhost'], f"a ghost with nothing ringing changes nothing: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def wrongness_basschk_substitutions(b, url):
+    """Item 2: on the perf-line deal the chord check reproduces the hunt's measured
+    substitutions (held Eb->E x4, generated approaches Bb->B x2, written approaches
+    Eb->E x2), the clean control deals keep every bass pitch, and the flag is wired
+    through tnApply/tnResetAB. Step 62 stays 40 on both sides on purpose: that note
+    is the synergy band hit — the whole band anticipates the next chord together —
+    and the control deals carry the same device unchanged."""
+    want = {(6, 51, 52), (14, 46, 47), (30, 39, 40), (38, 51, 52),
+            (70, 51, 52), (78, 46, 47), (94, 39, 40), (102, 51, 52)}
+    pg = await page(b, url)
+    old = (await pg.evaluate(WR_FLOW_JS, {'id': 'perf-line', 'side': 1, 'parts': ['bass'],
+                                          'perf': True, 'set': 'BASSCHK_OLD = true;'}))['bass']
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    pg = await page(b, url)
+    new = (await pg.evaluate(WR_FLOW_JS, {'id': 'perf-line', 'side': 1, 'parts': ['bass'],
+                                          'perf': True, 'set': 'BASSCHK_OLD = false;'}))['bass']
+    check(len(old) == len(new) == 48, f"bass event counts old/new: {len(old)}/{len(new)}")
+    got = {(o[0], o[1], n[1]) for o, n in zip(old, new) if o != n}
+    check(got == want, f"basschk substitutions: {sorted(got)}")
+    check(dict(old)[62] == dict(new)[62] == 40, "step 62 (band hit) untouched on both sides")
+    for deal, side in (('prog-philly-sus', 1), ('prog-garage-vamp', 0)):
+        pg = await page(b, url)
+        a = (await pg.evaluate(WR_FLOW_JS, {'id': deal, 'side': side, 'parts': ['bass'],
+                                            'set': 'BASSCHK_OLD = true;'}))['bass']
+        pg = await page(b, url)
+        c = (await pg.evaluate(WR_FLOW_JS, {'id': deal, 'side': side, 'parts': ['bass'],
+                                            'set': 'BASSCHK_OLD = false;'}))['bass']
+        check([m for _, m in a] == [m for _, m in c] and len(a) == len(c),
+              f"control {deal} keeps every bass pitch with the check on ({len(a)} events)")
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();if(!window.TN)TN={i:0,side:0,lineIx:0,cur:null,say:''};
+      const x=TODAY.find(i=>i.id==='basschk-approaches');TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);
+      tnApply(x,0);const f0=BASSCHK_OLD;tnApply(x,1);const f1=BASSCHK_OLD;tnResetAB();
+      return {f0,f1,fr:BASSCHK_OLD}}''')
+    check(r['f0'] is False and r['f1'] is True and r['fr'] is False,
+          f"basschk flag wiring (checked side 0, old side 1, reset off): {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def wrongness_strsnap_cfg(b, url):
+    """Item 3: miCfg posts hsSnap to the worklet — true while STRGLIDE_OLD is off
+    (strings start on pitch), false on the old side (60 ms glide in); the TODAY item
+    flips the flag and tnResetAB restores the fixed default."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const w=ms=>new Promise(r=>setTimeout(r,ms));
+      for(let i=0;i<80&&!(typeof MI!=='undefined'&&MI&&MI.port);i++)await w(100);
+      const o={port:!!(typeof MI!=='undefined'&&MI&&MI.port)};if(!o.port)return o;
+      const caps=[];const keep=MI.port.postMessage.bind(MI.port);
+      MI.port.postMessage=m=>{try{caps.push(JSON.parse(JSON.stringify(m)))}catch(e){}return keep(m)};
+      const last=()=>{for(let i=caps.length-1;i>=0;i--)if(caps[i]&&'hsSnap'in caps[i])return caps[i].hsSnap;return null};
+      STRGLIDE_OLD=false;miCfg();o.snapNew=last();
+      STRGLIDE_OLD=true;miCfg();o.snapOld=last();
+      MI.port.postMessage=keep;
+      if(!window.TN)TN={i:0,side:0,lineIx:0,cur:null,say:''};
+      const x=TODAY.find(i=>i.id==='strsnap-start');TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);
+      tnApply(x,0);o.f0=STRGLIDE_OLD;tnApply(x,1);o.f1=STRGLIDE_OLD;tnResetAB();o.fr=STRGLIDE_OLD;
+      return o}''')
+    check(r['port'], f"MI port present: {r}")
+    check(r['snapNew'] is True and r['snapOld'] is False, f"hsSnap follows STRGLIDE_OLD: {r}")
+    check(r['f0'] is False and r['f1'] is True and r['fr'] is False,
+          f"strsnap flag wiring (snap side 0, glide side 1, reset off): {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def wrongness_mute_isolation(b, url):
+    """Item 4: on the perf-line deal, muting the strings or the keys changes NO other
+    part's notes (before the fix, muting the strings rewrote the bass's bar-4 figure:
+    the band hit stopped firing and the written approach notes played instead)."""
+    parts = ['bass', 'chank', 'keys', 'lead', 'hstr']
+    pg = await page(b, url)
+    base = await pg.evaluate(WR_FLOW_JS, {'id': 'perf-line', 'side': 1, 'parts': parts, 'perf': True})
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    for mute, others in (('hstr', ['bass', 'keys', 'lead']), ('keys', ['bass', 'lead', 'hstr'])):
+        pg = await page(b, url)
+        m = await pg.evaluate(WR_FLOW_JS, {'id': 'perf-line', 'side': 1, 'parts': parts,
+                                           'perf': True, 'mutes': {mute: True}})
+        check(m['bass'] == base['bass'], f"bass identical with {mute} muted")
+        for p in others:
+            check([x[1] for x in m[p]] == [x[1] for x in base[p]],
+                  f"{p} pitch sequence identical with {mute} muted")
+        check(len(m['chank']) == len(base['chank']), f"chank count identical with {mute} muted")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def wrongness_hooktrue_arch(b, url):
+    """Item 5: the hooktrue item pins ARCH MOTIF (the stay-arch deal itself), and with
+    HOOKTRUE_OLD off the lead plays the scored pitches: the written Ab comes back at
+    the six measured steps (old side A, pitch class 9 -> scored Ab, pitch class 8)
+    and the scored C# at two more (old D, pitch class 2 -> 1) — the eight pitch-class
+    repairs the hunt counted on this deal; every other note keeps its pitch class
+    (the scored register sits an octave above the old re-derived path on this deal).
+    Flag wiring via tnApply/tnResetAB."""
+    pg = await page(b, url)
+    old = await pg.evaluate(WR_FLOW_JS, {'id': 'hooktrue-arch', 'side': 0, 'parts': ['lead'],
+                                         'set': 'HOOKTRUE_OLD = true;'})
+    check(old['__hookN'] == 'ARCH MOTIF', f"item pins ARCH MOTIF: {old['__hookN']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    pg = await page(b, url)
+    new = (await pg.evaluate(WR_FLOW_JS, {'id': 'hooktrue-arch', 'side': 0, 'parts': ['lead'],
+                                          'set': 'HOOKTRUE_OLD = false;'}))['lead']
+    old = old['lead']
+    check(len(old) == len(new) and len(old) >= 40, f"lead event counts old/new: {len(old)}/{len(new)}")
+    check([s for s, _ in old] == [s for s, _ in new], "lead steps identical on both sides")
+    ab = {22: (9, 8), 36: (9, 8), 42: (9, 8), 86: (9, 8), 100: (9, 8), 106: (9, 8),
+          34: (2, 1), 98: (2, 1)}
+    bad = []
+    seen = set()
+    for (s, om), (_, nm) in zip(old, new):
+        if om % 12 != nm % 12:
+            if s in ab and (om % 12, nm % 12) == ab[s]:
+                seen.add(s)
+            else:
+                bad.append((s, om, nm))
+    check(not bad, f"pitch-class changes only at the measured repair steps: {bad}")
+    check(seen == set(ab), f"all eight repair steps restored (six Ab, two C#): {sorted(seen)}")
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();if(!window.TN)TN={i:0,side:0,lineIx:0,cur:null,say:''};
+      const x=TODAY.find(i=>i.id==='hooktrue-arch');TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);
+      tnApply(x,0);const f0=HOOKTRUE_OLD;tnApply(x,1);const f1=HOOKTRUE_OLD;tnResetAB();
+      return {f0,f1,fr:HOOKTRUE_OLD}}''')
+    check(r['f0'] is False and r['f1'] is True and r['fr'] is False,
+          f"hooktrue flag wiring (scored side 0, repaired side 1, reset off): {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 async def main(words):
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)
