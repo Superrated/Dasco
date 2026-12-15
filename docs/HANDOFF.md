@@ -5,6 +5,25 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.844 — Claude: pattern editors, the five fixes from the re-rate (Wim, 2026-12-15: "All five")
+
+Re-rate at v1.842 (390×844 + 360×640): bass 8 · hook 8 · drums/perc 7.5 · chords 7 · guitar 6.5 · strings 6. Fixed:
+1. **Strings on the bass/hook ladder** — R 2 3 4 5 6 7 from the chord (they counted from the KEY), violet colour notes,
+   slim 2↑ 3↑ 5↑ + ⚓ PIN, bar jobs in ladder space (`kpStrSet`/`kpStrOf` in 56b; `hookBtPitch(bt, ci, base)` now takes a
+   register — 50 hook, 76 strings; `hsPitchRaw` reads `e.bt`, `e.anch` = pinned on the home chord). Own-strings ev:
+   e[7] = bt, e[8] = pin. Older string notes without e[7] are untouched and play as before.
+2. **Short phones:** `kpPicH` never below 72px from 630px up (56px below that); the melodic picture uses tighter margins
+   under 100px. Every keypad still fits at 360×640.
+3. **Chords:** short stabs drawn ≥7px wide; voicing in plain words with an explaining toast.
+4. **Guitar:** POP NOTE key (`K.popN`, GNOTE) in the empty sixth slot; guitar keys taller (`.kpstroke`).
+5. **→ and ⚓ explained:** `KP_HINTS` + `kpHint` in 46i-hints.js — Sgt. Groove says once per key what it does when a
+   keypad opens (his layer hints skip #sheet, so the keypads have their own list; HINTS AGAIN resets both).
+No dealt/generated sound change (only notes typed on the strings keypad read from the chord) — no TODAY item.
+Tests: new editor_rerate_fixes (both phone sizes); editor_keypad_v2, chord_keypad, keypad_sus_fifth_and_toast,
+keypad_pictures_and_stacking (guitar now 6 lane keys), mine_writes, editor_hum_scope_and_grid_fill, hook_scale,
+sgt_hints, strings* pass.
+**Left:** other keypads still ignore `O.bars` (only chords write 1-2-bar rhythms out); Wim to judge by ear and eye.
+
 ## v1.843 — wrongness fixes (Wim: "Definitely publish the wrong notes fix asap")
 
 The listening session's audio-vs-notes hunt found four faults note checkers

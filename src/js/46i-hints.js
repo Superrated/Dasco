@@ -312,6 +312,46 @@ function sgtHint(p, force) {
   }, 60);
   return line;
 }
+/* v1.843 KEYPAD HINTS (Wim's re-rate: the → and ⚓ keys said nothing about themselves). Sgt. Groove's layer hints skip
+   the editor sheet, so the keypads have their own short list: the first time a keypad opens with one of these keys on
+   it (and you never tapped it), Sgt. Groove says what it does once, and the key glows. HINTS AGAIN brings them back. */
+const KP_HINTS = {
+  bass: [
+    ['→', "Sgt. Groove: → plays the next chord's root a step early — a pickup into the change."],
+    ['⚓', 'Sgt. Groove: ⚓ PIN keeps a note still while the chords move. Tap it on a note, or before you type one.']
+  ],
+  lead: [['⚓', 'Sgt. Groove: ⚓ PIN keeps a note still while the chords move. Tap it on a note, or before you type one.']],
+  hstr: [['⚓', 'Sgt. Groove: ⚓ PIN keeps a string note still while the chords move — the held-note trick.']],
+  chank: [['POP NOTE', 'Sgt. Groove: POP NOTE picks which chord note a POP plays. Tap it right after a POP.']]
+};
+function kpHint(p, force) {
+  const L = KP_HINTS[p];
+  if (!L || (!force && navigator.webdriver)) return '';
+  const seen = hintGet(HINT_SEEN),
+    key = lab =>
+      [...document.querySelectorAll('#sheet .kpkey')].find(k => {
+        const b = k.querySelector('b');
+        return b && b.textContent.trim().startsWith(lab);
+      }),
+    hit = L.find(([lab]) => !seen['kp:' + lab] && key(lab));
+  if (!hit) return '';
+  const [lab, line] = hit;
+  seen['kp:' + lab] = 1;
+  hintPut(HINT_SEEN, seen);
+  setTimeout(
+    () => {
+      const k = key(lab);
+      if (!k) return;
+      toast(line);
+      k.classList.remove('hintglow');
+      void k.offsetWidth;
+      k.classList.add('hintglow');
+      setTimeout(() => k.classList.remove('hintglow'), 2600);
+    },
+    force ? 0 : 2200
+  );
+  return line;
+}
 function hintsAgain() {
   hintPut(HINT_SEEN, {});
   hintPut(HINT_USED, {});

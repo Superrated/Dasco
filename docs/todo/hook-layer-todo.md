@@ -61,3 +61,5 @@
 - [x] v1.834 Over a sus4 chord the 3 key says 4 (the chord's own note) and the 4 key, the same note, dims and says SAME — bass and hook alike.
 - [x] v1.834 Bass 5↑ (tone 'h') is the chord's own fifth an octave up (♭5 over m7♭5; every other chord unchanged).
 - [x] v1.834 On a keypad the toast sits at the top over the part faces, clear of the keys.
+
+- [x] v1.844 keypad pictures: 72px on short phones (630px and up), tighter margins; Sgt. Groove explains → and ⚓ once (KP_HINTS in 46i-hints.js — his layer hints skip the editor sheet).

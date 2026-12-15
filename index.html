@@ -9879,6 +9879,10 @@ body:has(.kppic) #toast { top: 64px; bottom: auto; }
 .kpdrum .kpkey { box-shadow: inset 0 -4px 0 var(--lane, transparent); }
 #sheet .box .kpchord .kpkey { min-height: 140px; }
 #sheet .box .kpchord .kpkey b { font-size: 26px; }
+#sheet .box .kpstroke .kpkey { min-height: 88px; }
+@media (max-height: 760px) {
+#sheet .box .kpstroke .kpkey { min-height: 64px; }
+}
 @media (max-height: 760px) {
 #sheet .box .kpchord .kpkey { min-height: 118px; }
 #sheet .box .kpchord .kpkey b { font-size: 22px; }
@@ -11513,7 +11517,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.843';
+const VERSION = '1.844';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -18597,7 +18601,7 @@ const so = spec('hstr');
 if (so && so.ownEv) {
 const q = Array(64).fill(null);
 const off = so.ownV === 2 ? 2 : 7;
-so.ownEv.forEach(([st, i, len, , , vl, kd]) => {
+so.ownEv.forEach(([st, i, len, , , vl, kd, bt, pin]) => {
 if (st >= 64) return;
 const g =
 vl != null ? Math.min(1, VEL_GAIN[vl] / 0.9) : null;
@@ -18610,6 +18614,8 @@ else if (kd === 6) q[st] = { t: 'run', i: off + i, len: Math.max(1, len) };
 else {
 q[st] = { t: 'line', i: off + i, len };
 if (vl != null) q[st].vl = vl;
+if (bt) q[st].bt = bt;  
+if (bt && pin) q[st].anch = 1;  
 }
 });
 return q;
@@ -30188,10 +30194,12 @@ function hsPitch(e, ci, nci) {
 const mode = followMode('hstr');
 if (!mode) return hsPitchRaw(e, ci, nci);
 if (mode === 'off') return hsPitchRaw(e, S.slots[0], S.slots[0]);
-if (mode === 'home') return pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7);
+if (mode === 'home')
+return e.bt ? hsPitchRaw(e, S.slots[0], S.slots[0]) : pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7);
 return followPitch('hstr', hsPitchRaw(e, ci, nci), ci);
 }
 function hsPitchRaw(e, ci, nci) {
+if (e.bt) return hookBtPitch(e.bt, e.anch ? homeCiIn(S.slots) : ci, 76);
 const m = pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7),
 pc = x => ((x % 12) + 12) % 12,
 tones = c => chordNotes(c, 60, true).map(pc);
@@ -43779,6 +43787,43 @@ setTimeout(() => b.classList.remove('hintglow'), 2600);
 }, 60);
 return line;
 }
+const KP_HINTS = {
+bass: [
+['→', "Sgt. Groove: → plays the next chord's root a step early — a pickup into the change."],
+['⚓', 'Sgt. Groove: ⚓ PIN keeps a note still while the chords move. Tap it on a note, or before you type one.']
+],
+lead: [['⚓', 'Sgt. Groove: ⚓ PIN keeps a note still while the chords move. Tap it on a note, or before you type one.']],
+hstr: [['⚓', 'Sgt. Groove: ⚓ PIN keeps a string note still while the chords move — the held-note trick.']],
+chank: [['POP NOTE', 'Sgt. Groove: POP NOTE picks which chord note a POP plays. Tap it right after a POP.']]
+};
+function kpHint(p, force) {
+const L = KP_HINTS[p];
+if (!L || (!force && navigator.webdriver)) return '';
+const seen = hintGet(HINT_SEEN),
+key = lab =>
+[...document.querySelectorAll('#sheet .kpkey')].find(k => {
+const b = k.querySelector('b');
+return b && b.textContent.trim().startsWith(lab);
+}),
+hit = L.find(([lab]) => !seen['kp:' + lab] && key(lab));
+if (!hit) return '';
+const [lab, line] = hit;
+seen['kp:' + lab] = 1;
+hintPut(HINT_SEEN, seen);
+setTimeout(
+() => {
+const k = key(lab);
+if (!k) return;
+toast(line);
+k.classList.remove('hintglow');
+void k.offsetWidth;
+k.classList.add('hintglow');
+setTimeout(() => k.classList.remove('hintglow'), 2600);
+},
+force ? 0 : 2200
+);
+return line;
+}
 function hintsAgain() {
 hintPut(HINT_SEEN, {});
 hintPut(HINT_USED, {});
@@ -57253,10 +57298,10 @@ const d = bt.replace(/\+/g, ''),
 oc = bt.length - d.length;
 return { R: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2, 7: 3 }[d] + 4 * oc;
 };
-function hookBtPitch(bt, ci) {
+function hookBtPitch(bt, ci, base = 50) {
 const d = bt.replace(/\+/g, ''),
 oc = bt.length - d.length;
-let m = pcNear((S.key + CH[ci].off) % 12, 50) + (d === 'R' ? 0 : bassOff(HOOK_BT_TONE[d], ci));
+let m = pcNear((S.key + CH[ci].off) % 12, base) + (d === 'R' ? 0 : bassOff(HOOK_BT_TONE[d], ci));
 if (d === '2' || d === '6') m = snap(m);
 return m + 12 * oc;
 }
@@ -59503,8 +59548,9 @@ if (v === 2 && x[2] < 4) x[2] = 8;
 }
 })),
 chordKind: e => !!e[6],
-name: e => {
+name: (e, ci) => {
 try {
+if (e[7] && ci != null) return nn(((hookBtPitch(e[7], e[8] ? homeCiIn(S.slots) : ci, 76) % 12) + 12) % 12);
 return nn((((S.key + SCALE[(2 + e[1]) % 7]) % 12) + 12) % 12);
 } catch (x) {
 return '' + e[1];
@@ -59558,7 +59604,12 @@ apply: O => mineApply('hstr', O),
 store: () => mine2Store(),
 play: (e, ci) => {
 try {
-hsNote(ctx.currentTime + 0.01, hsPitch({ t: 'line', i: 2 + e[1] }, ci), Math.min(0.8, e[2] * sd()), false);
+hsNote(
+ctx.currentTime + 0.01,
+hsPitch({ t: 'line', i: 2 + e[1], bt: e[7] || undefined, anch: e[8] ? 1 : undefined }, ci),
+Math.min(0.8, e[2] * sd()),
+false
+);
 } catch (x) {
 quiet(x);
 }
@@ -61117,14 +61168,57 @@ return HK_DEG.indexOf(d) + 7 * (e[6].length - d.length);
 const g = Math.max(0, e[1] || 0);
 return Math.min(HK_MAX, [0, 2, 4, 6][g % 4] + 7 * Math.floor(g / 4) + (e[4] > 0 ? 1 : 0));
 }
+const kpStrM = i => pcNear(S.key, 64) + SCALE[(2 + i) % 7] + 12 * Math.floor((2 + i) / 7);
+function kpStrSet(e, k, ci) {
+const m = hookBtPitch(hkBt(k), ci, 76);
+let best = 9,
+bd = 99;
+for (let i = 0; i <= 14; i++)
+if (Math.abs(kpStrM(i) - m) < bd) {
+bd = Math.abs(kpStrM(i) - m);
+best = i;
+}
+e[1] = best;
+e[7] = hkBt(k);
+return e;
+}
+function kpStrOf(e, ci) {
+if (e[7]) {
+const d = e[7].replace(/\+/g, '');
+return HK_DEG.indexOf(d) + 7 * (e[7].length - d.length);
+}
+const m = kpStrM(e[1] || 0);
+let best = 0,
+bd = 99;
+for (let k = 0; k <= HK_MAX; k++) {
+const d = Math.abs(hookBtPitch(hkBt(k), ci, 76) - m);
+if (d < bd) {
+bd = d;
+best = k;
+}
+}
+return best;
+}
 function kpColour(p, e) {
-const deg =
-p === 'bass' ? ['2', '4', '6'].includes(BLAD[e[1]]) : p === 'lead' ? [1, 3, 5].includes(hkOf(e) % 7) : false;
+const ci0 = mineCi(p, Math.floor(e[0] / 16)),
+deg =
+p === 'bass'
+? ['2', '4', '6'].includes(BLAD[e[1]])
+: p === 'lead'
+? [1, 3, 5].includes(hkOf(e) % 7)
+: p === 'hstr'
+? !!e[7] && [1, 3, 5].includes(kpStrOf(e, ci0) % 7)
+: false;
 if (!deg) return false;
 try {
-const ci = mineCi(p, Math.floor(e[0] / 16)),
+const ci = e[8] && p === 'hstr' ? homeCiIn(S.slots) : ci0,
 rp = (S.key + CH[ci].off) % 12,
-pc = p === 'bass' ? mineBassPc(e[1], ci) : ((hookCPitch({ c: e[1], sd: e[4], bt: e[6] }, ci) % 12) + 12) % 12;
+pc =
+p === 'bass'
+? mineBassPc(e[1], ci)
+: p === 'hstr'
+? ((hookBtPitch(e[7], ci, 76) % 12) + 12) % 12
+: ((hookCPitch({ c: e[1], sd: e[4], bt: e[6] }, ci) % 12) + 12) % 12;
 return !CH[ci].t.some(t => (rp + t) % 12 === pc);
 } catch (x) {
 return true;
@@ -61214,7 +61308,7 @@ g.globalAlpha = 1;
 let KP_STACK = { p: null, t: 0, s: -1, lanes: [] };  
 function kpPicH(base) {
 const h = window.innerHeight || 800;
-return h >= 800 ? base : Math.max(56, base - (800 - h));
+return h >= 800 ? base : Math.max(h >= 630 ? 72 : 56, base - (800 - h));
 }
 function kpAutoName(p, O) {
 try {
@@ -61310,9 +61404,11 @@ redraw = () => mineSheet(p, 'write'),
 abs = () => K.bar * 16 + K.pos,
 ci = () => mineCi(p, K.bar),
 lead = !bass && !hstr,
-kOf = x => (lead ? hkOf(x) : x[1]),
-kPut = (x, k) => (lead ? kpHkSet(x, k) : ((x[1] = k), x)),
-kMax = lead ? HK_MAX : W.max;
+kOf = x => (lead ? hkOf(x) : hstr ? kpStrOf(x, ci()) : x[1]),
+kPut = (x, k) => (lead ? kpHkSet(x, k) : hstr ? kpStrSet(x, k, ci()) : ((x[1] = k), x)),
+kMax = bass ? W.max : HK_MAX,
+newNote = (s, k, len) =>
+bass ? [s, k, len || 1] : hstr ? kpStrSet([s, 0, len || 2], k, ci()) : kpHkSet([s, 0, len || 1, 'h'], k);
 const advance = () => {
 if (K.pos < 15) K.pos++;
 else if (K.bar < 3) {
@@ -61329,11 +61425,12 @@ snap();
 const span = O.ev.find(e => e[0] < s && s < e[0] + (e[2] || 1));
 if (span) span[2] = s - span[0];
 O.ev = O.ev.filter(e => e[0] !== s);
-const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : kpHkSet([s, 0, 1, loud ? 'ha' : 'h'], idx);
+const e = bass ? [s, idx, 1] : hstr ? kpStrSet([s, 0, 2], idx, ci()) : kpHkSet([s, 0, 1, loud ? 'ha' : 'h'], idx);
 if (bass && loud) e[5] = 3;
 if (K.arm) {
 if (bass) e[7] = 1;
-else if (!hstr) e[3] = (e[3] || 'h') + 'k';
+else if (hstr) e[8] = 1;
+else e[3] = (e[3] || 'h') + 'k';
 K.arm = false;
 }
 O.ev.push(e);
@@ -61386,7 +61483,8 @@ lo -= 2;
 hi += 3;
 if (hi - lo < 14) hi = lo + 14;
 const X = s => (s / 64) * w,
-Y = m => 22 + (1 - (m - lo) / (hi - lo)) * (h - 40);
+tight = h < 100,
+Y = m => (tight ? 19 : 22) + (1 - (m - lo) / (hi - lo)) * (h - (tight ? 27 : 40));
 kpGrid(g, 0, w, 18, h - 8, abs());  
 g.font = '700 10px sans-serif';
 for (let k = 0; k < 4; k++) {
@@ -61403,7 +61501,7 @@ g.strokeRect(X(k * 16) + 0.8, 17, w / 4 - 1.6, h - 25);
 }
 }
 const written = new Set(O.ev.map(e => e[0])),
-anchored = new Set(O.ev.filter(e => (bass ? e[7] : (e[3] || '').includes('k'))).map(e => e[0])),
+anchored = new Set(O.ev.filter(e => (bass ? e[7] : hstr ? e[8] : (e[3] || '').includes('k'))).map(e => e[0])),
 colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0]));  
 sets.forEach(st => {
 st.ns.forEach(n => {
@@ -61545,7 +61643,7 @@ return true;
 if (K.bar > 0 && !getBar(K.bar).length && getBar(K.bar - 1).length) {
 const prev = getBar(K.bar - 1),
 f = prev[0][1],
-root = bass ? 1 : hstr ? 5 : 0;
+root = bass ? 1 : 0;
 ghostEv = prev.map(x => {
 const cc = x.slice();
 cc[1] = Math.max(0, Math.min(W.max, f + prev[prev.length - 1][1] - x[1]));
@@ -61581,7 +61679,7 @@ const src = getBar(K.bar - 1);
 if (!src.length) return toast('The bar before is empty.');
 snap();
 const f = kOf(src[0]),
-root = bass ? 1 : hstr ? 5 : 0,
+root = bass ? 1 : 0,
 out = src.map(x => kPut(x.slice(), Math.max(0, Math.min(kMax, f + kOf(src[src.length - 1]) - kOf(x)))));
 kPut(out[out.length - 1], root);
 putBar(K.bar, out);
@@ -61592,14 +61690,10 @@ btn('FILL', () => {
 const cur = getBar(K.bar);
 snap();
 const have = new Set(cur.map(x => x[0])),
-tones = bass ? [1, 5, 4, 5] : hstr ? [5, 9, 7, 9] : [0, 7, 4, 7];
+tones = bass ? [1, 5, 4, 5] : [0, 7, 4, 7];
 for (let s = 8; s < 16; s += 2)
 if (!have.has(s)) {
-const e = bass
-? [s, tones[(s / 2) % 4], 1]
-: hstr
-? [s, tones[(s / 2) % 4], 2]
-: kpHkSet([s, 0, 1, 'h'], tones[(s / 2) % 4]);
+const e = newNote(s, tones[(s / 2) % 4]);
 if (bass) e[5] = 2;
 cur.push(e);
 }
@@ -61612,17 +61706,17 @@ jobs.classList.add('kpjobs');
 const tools = row(
 btn('🎲 DICE', () => {
 snap();
-const root = bass ? 1 : hstr ? 5 : 0,
+const root = bass ? 1 : 0,
 out = [];
 let idx = root;
 for (let s = 0; s < 16; s++)
 if (s % 4 === 0 ? Math.random() < 0.9 : Math.random() < 0.34) {
 idx = Math.max(0, Math.min(kMax, idx + [0, 0, 1, -1, 2, -2, 3][Math.floor(Math.random() * 7)]));
-const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : kpHkSet([s, 0, 1, 'h'], idx);
+const e = newNote(s, idx);
 if (bass && s % 8 === 0) e[5] = 3;
 out.push(e);
 }
-if (!out.length) out.push(bass ? [0, root, 1] : hstr ? [0, root, 2] : kpHkSet([0, 0, 1, 'h'], root));
+if (!out.length) out.push(newNote(0, root));
 putBar(K.bar, out);
 re();
 redraw();
@@ -61659,52 +61753,42 @@ tools.classList.add('kpjobs');
 const c = ci(),
 rp = (S.key + CH[c].off) % 12,
 chordPcs = CH[c].t.map(t => (rp + t) % 12),
-mainIdx = bass
-? [1, 2, 3, 4, 5, 6, 7, 8]
-: hstr
-? [5, 6, 7, 8, 9, 10, 11, 12]
-: [0, 1, 2, 3, 4, 5, 6, 7]  ,
+mainIdx = bass ? [1, 2, 3, 4, 5, 6, 7, 8] : [0, 1, 2, 3, 4, 5, 6, 7]  ,
 degWord = bass
 ? i => BLADN[BLAD[i]]
-: hstr
-? i => {
-const deg = (2 + i) % 7,
-oc = Math.floor((2 + i) / 7) - 1;
-return ['R', '2', '3', '4', '5', '6', '7'][deg] + (oc > 0 ? '↑'.repeat(oc) : oc < 0 ? '↓' : '');
-}
 : i => HK_DEG[i % 7] + '↑'.repeat(Math.floor(i / 7))  ,
 noteName = i => {
 try {
-return bass ? nn(mineBassPc(i, c)) : hstr ? W.name([0, i], c) : nn(((hookBtPitch(hkBt(i), c) % 12) + 12) % 12);
+return bass ? nn(mineBassPc(i, c)) : nn(((hookBtPitch(hkBt(i), c, hstr ? 76 : 50) % 12) + 12) % 12);
 } catch (x) {
 return '';
 }
 },
 isTone = i => {
 try {
-return bass ? chordPcs.includes(mineBassPc(i, c)) : hstr ? i === 5 : (i % 7) % 2 === 0;
+return bass ? chordPcs.includes(mineBassPc(i, c)) : (i % 7) % 2 === 0;
 } catch (x) {
 return false;
 }
 };
 const keys = el('div', 'kpkeys');
-const sus = !hstr && CH[c].t[1] === 5,
+const sus = CH[c].t[1] === 5,
 keyPc = i => {
 try {
-return bass ? mineBassPc(i, c) : hstr ? null : ((hookBtPitch(hkBt(i), c) % 12) + 12) % 12;
+return bass ? mineBassPc(i, c) : ((hookBtPitch(hkBt(i), c) % 12) + 12) % 12;
 } catch (x) {
 return null;
 }
 },
-is3 = i => (bass ? BLAD[i] === '3' : !hstr && i % 7 === 2),
-is4 = i => (bass ? BLAD[i] === '4' : !hstr && i % 7 === 3),
+is3 = i => (bass ? BLAD[i] === '3' : i % 7 === 2),
+is4 = i => (bass ? BLAD[i] === '4' : i % 7 === 3),
 dup = i => sus && is4(i) && keyPc(i) === keyPc(bass ? BLAD.indexOf('3') : i - 1),
 word = i => {
 const w0 = degWord(i);
 return sus && is3(i) ? w0.replace('3', '4') : w0;
 };
 const mkKey = (i, slim) => {
-const colour = bass ? ['2', '4', '6'].includes(BLAD[i]) : !hstr && [1, 3, 5].includes(i % 7),
+const colour = bass ? ['2', '4', '6'].includes(BLAD[i]) : [1, 3, 5].includes(i % 7),
 k = el(
 'button',
 'kpkey' +
@@ -61736,9 +61820,9 @@ return k;
 };
 mainIdx.forEach(i => keys.append(mkKey(i, false)));
 const slimRow = el('div', 'kpslim');
-(bass ? [0, 9, 10] : hstr ? [13, 14] : [8, 9, 11]).forEach(i => slimRow.append(mkKey(i, true)));
-if (!hstr) {
-const isAnch = e => (bass ? !!e[7] : (e[3] || '').includes('k')),
+(bass ? [0, 9, 10] : [8, 9, 11]).forEach(i => slimRow.append(mkKey(i, true)));
+{
+const isAnch = e => (bass ? !!e[7] : hstr ? !!e[8] : (e[3] || '').includes('k')),
 here = at(abs()),
 pinBtn = el('button', 'kpkey slim' + (K.arm || (here && isAnch(here)) ? ' ct' : ''));
 pinBtn.append(el('b', '', '⚓'), el('small', '', K.arm ? 'ARMED' : 'PIN'));
@@ -61747,6 +61831,10 @@ const e = at(abs());
 if (e) {
 snap();
 if (bass) e[7] = e[7] ? 0 : 1;
+else if (hstr) {
+if (!e[7]) kpStrSet(e, kpStrOf(e, ci()), ci());
+e[8] = e[8] ? 0 : 1;
+}
 else e[3] = isAnch(e) ? (e[3] || '').replace('k', '') : (e[3] || 'h') + 'k';
 re();
 toast(
@@ -61808,7 +61896,7 @@ K.pos = 0;
 redraw();
 })
 );
-const rootIdx = bass ? 1 : hstr ? 5 : 0;
+const rootIdx = bass ? 1 : 0;
 const borrowSheet = () => {
 sheet(b2 => {
 b2.append(
@@ -61840,11 +61928,7 @@ const st = n.s - K.bar * 16;
 if (seen.has(st)) return;
 seen.add(st);
 evs.push(
-bass
-? [st, rootIdx, Math.max(1, Math.min(8, n.len || 1))]
-: hstr
-? [st, rootIdx, Math.max(1, n.len || 2)]
-: [st, rootIdx, Math.max(1, n.len || 1), 'h']
+newNote(st, rootIdx, bass ? Math.max(1, Math.min(8, n.len || 1)) : Math.max(1, n.len || (hstr ? 2 : 1)))
 );
 });
 putBar(K.bar, evs);
@@ -61894,7 +61978,7 @@ if (!taps.size) return toast('Nothing tapped yet.');
 snap();
 taps.forEach(st => {
 O.ev = O.ev.filter(e => e[0] !== st && !(e[0] < st && st < e[0] + (e[2] || 1)));
-O.ev.push(bass ? [st, rootIdx, 1] : hstr ? [st, rootIdx, 2] : [st, rootIdx, 1, 'h']);
+O.ev.push(newNote(st, rootIdx));
 });
 O.ev.sort((x, y) => x[0] - y[0]);
 re();
@@ -62009,6 +62093,7 @@ btn('DONE', () => kpDone(p, O), 'gold')
 foot.classList.add('minefoot');
 b.append(pic, read, sndRow, ...(ghostRow ? [ghostRow] : []), jobs, tools, keys, slimRow, acts, foot);
 requestAnimationFrame(drawPic);
+kpHint(p);  
 kpLight();
 }
 function drumKeypadWrite(b, p, O, W) {
@@ -62431,6 +62516,7 @@ const s = abs();
 snap();
 O.ev = O.ev.filter(e => e[0] !== s);
 const e = [s, k, 1];
+if (GL[k] === 'n' && K.popN) e[6] = K.popN;  
 O.ev.push(e);
 O.ev.sort((x, y) => x[0] - y[0]);
 re();
@@ -62608,7 +62694,7 @@ redraw();
 })
 );
 tools.classList.add('kpjobs');
-const keys = el('div', 'kpkeys kpdrum');
+const keys = el('div', 'kpkeys kpdrum kpstroke');
 lanes.forEach(([k, label], li) => {
 const key = el('button', 'kpkey');
 key.style.setProperty('--lane', KP_LANE_COL[li % KP_LANE_COL.length]);  
@@ -62616,6 +62702,31 @@ key.append(el('b', '', label));
 key.addEventListener('click', () => stroke(k));
 keys.append(key);
 });
+const POPS = ['TOP', ...GNOTE],
+popLane = GL.indexOf('n'),
+popKey = el('button', 'kpkey');
+popKey.style.setProperty('--lane', KP_LANE_COL[popLane % KP_LANE_COL.length]);
+popKey.append(el('b', '', 'POP NOTE'), el('small', '', POPS[K.popN || 0]));
+popKey.addEventListener('click', () => {
+K.popN = ((K.popN || 0) + 1) % POPS.length;
+const s = abs(),
+t = [at(s), at(s - 1)].find(e => e && e[1] === popLane);
+if (t) {
+snap();
+if (K.popN) t[6] = K.popN;
+else delete t[6];
+re();
+if (ctx)
+try {
+W.play(t, mineCi(p, Math.floor(t[0] / 16)));
+} catch (x) {
+quiet(x);
+}
+}
+toast('POP plays ' + (K.popN ? 'the ' + POPS[K.popN] + ' of the chord' : "the chord's top note") + (t ? ' — that POP retuned.' : '.'));
+redraw();
+});
+keys.append(popKey);
 const acts = el('div', 'kpacts');
 const mkAct = (label, fn) => {
 const k = el('button', 'kpact', label);
@@ -62716,6 +62827,7 @@ btn('DONE', () => kpDone(p, O), 'gold')
 foot.classList.add('minefoot');
 b.append(pic, read, sndRow, jobs, tools, keys, acts, foot);
 requestAnimationFrame(drawPic);
+kpHint(p);  
 drawRead();
 }
 const CHORD_BOOK = [
@@ -62893,7 +63005,7 @@ O.ev.forEach(([s, v, len]) => {
 const k = Math.min(3, Math.floor(s / 16)),
 ns = bars[k],
 x = X(s) + 0.5,
-ww = Math.max(3, X(Math.min(64 - s, len || 1)) - 1.5),
+ww = Math.max(7, X(Math.min(64 - s, len || 1)) - 1.5)  ,
 yt = Y(Math.max(...ns)) - 4,
 yb = Y(Math.min(...ns)) + 4;
 g.globalAlpha = v >= 2 ? 1 : v >= 1 ? 0.66 : 0.36;
@@ -62983,7 +63095,15 @@ return c;
 )
 .sort((x, y) => x[0] - y[0]);
 };
-const VOICE_N = ['VOICED', 'PARALLEL', 'TOP: ARCH', 'TOP: RISE', 'TOP: FALL', 'TOP: WAVE'],
+const VOICE_N = ['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES'],
+VOICE_SAY = [
+'Smooth: each chord moves to the next with the smallest steps.',
+'Sliding: every chord keeps the same shape and slides up and down — the house sound.',
+'Top arches: the highest note climbs, then comes back down.',
+'Top rises: the highest note climbs through the bars.',
+'Top falls: the highest note steps down through the bars.',
+'Top waves: the highest note goes up and down.'
+],
 VOICE_T = [null, null, 'arch', 'rise', 'fall', 'wave'],
 voiceCur = () => (S.parallel ? 1 : S.keysTop ? Math.max(2, VOICE_T.indexOf(S.keysTop)) : 0);
 const jobs = row(
@@ -63055,7 +63175,7 @@ regen('keys');
 } catch (x) {
 quiet(x);
 }
-toast('Voicing: ' + VOICE_N[n]);
+toast(VOICE_SAY[n]);
 redraw();
 })
 );

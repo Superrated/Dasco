@@ -4039,7 +4039,7 @@ async def keypad_pictures_and_stacking(b, url):
         out[vw] = r
         check(r['k'] == [0] and r['ch'] == [0, 1, 2] and r['pos'] == 3, f"{vw}: kick+hat share step 1, HAT HAT types two steps: {r}")
         check(len(set(r['lanes'])) == 6 and all(r['lanes']), f"{vw}: drum keys wear six lane colours: {r['lanes']}")
-        check(r['gtrLanes'] == 5, f"{vw}: guitar keys wear their lane colours: {r['gtrLanes']}")
+        check(r['gtrLanes'] == 6, f"{vw}: guitar keys (5 strokes + POP NOTE) wear their lane colours: {r['gtrLanes']}")
         check(r['drumPicLit'] > 50 and r['fit'], f"{vw}: the drum picture draws and the screen fits: {r}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -4279,6 +4279,67 @@ async def wrongness_hooktrue_arch(b, url):
     check(r['f0'] is False and r['f1'] is True and r['fr'] is False,
           f"hooktrue flag wiring (scored side 0, repaired side 1, reset off): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def editor_rerate_fixes(b, url):
+    """v1.843 the five fixes from Wim's re-rate: strings type on the bass/hook ladder (R 2 3 4 5 6 7 from the chord,
+    violet colour notes, ⚓ PIN, the slim row) and play what the key says; on a short phone the picture is 72px and
+    every keypad still fits; the chord voicing says plain words; the guitar has a POP NOTE key that retunes the POP
+    just typed and every POP after; Sgt. Groove explains → once."""
+    out = {}
+    for vw, vh in ((390, 844), (360, 640)):
+        pg = await page(b, url)
+        await pg.set_viewport_size({'width': vw, 'height': vh})
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+          const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
+          const tapKey=t=>{const k=[...document.querySelectorAll('.kpkeys .kpkey, .kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));k.click&&0;};
+          for(const q of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
+          const fits={};
+          for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
+            const bx=document.querySelector('#box'),cv=document.querySelector('.kppic');fits[q]=[bx.scrollHeight<=bx.clientHeight+2,cv?Math.round(cv.getBoundingClientRect().height):0];closeSheet();await w(40)}
+          o.fits=fits;
+          /* strings */
+          S.mineNew=true;mineSheet('hstr','write');await w(60);B('START EMPTY').click();await w(120);stop();
+          o.strLabels=[...document.querySelectorAll('.kpkeys .kpkey b')].map(x=>x.textContent);
+          o.strCol=[...document.querySelectorAll('.kpkeys .kpkey.col b')].map(x=>x.textContent);
+          o.strSlim=[...document.querySelectorAll('.kpslim .kpkey b')].map(x=>x.textContent);
+          const ci0=mineCi('hstr',0);
+          tapKey('R');await w(40);[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b').textContent==='⚓').click();await w(80);tapKey('5');await w(60);
+          const H=MINE_W.hstr.get();o.strEv=H.ev.map(e=>[e[0],e[7]||null,e[8]||0]);
+          const pat=S.players.hstr.pat;o.strPat=[pat[0]&&pat[0].bt,pat[1]&&pat[1].bt,pat[1]&&pat[1].anch||0];
+          o.rootPc=((hsPitch(pat[0],ci0,ci0)%12)+12)%12;o.chordRootPc=(S.key+CH[ci0].off)%12;
+          const other=S.slots.find(x=>x!==homeCiIn(S.slots));
+          o.pinStays=other==null||hsPitch(pat[1],other,other)===hsPitch(pat[1],homeCiIn(S.slots),homeCiIn(S.slots));
+          closeSheet();await w(60);
+          /* chords voicing words */
+          S.mineNew=true;mineSheet('keys','write');await w(60);B('START EMPTY').click();await w(120);stop();
+          const vs=[];for(let i=0;i<6;i++){const v=B('🎹');vs.push(v.textContent.replace('🎹','').trim());v.click();await w(60)}o.voices=vs;closeSheet();await w(60);
+          /* guitar POP NOTE */
+          S.mineNew=true;mineSheet('chank','write');await w(60);B('START EMPTY').click();await w(120);stop();
+          o.gtrKeys=[...document.querySelectorAll('.kpstroke .kpkey b')].map(x=>x.textContent);
+          const gk=t=>[...document.querySelectorAll('.kpstroke .kpkey')].find(x=>x.querySelector('b').textContent===t);
+          gk('POP').click();await w(40);gk('POP NOTE').click();await w(80);gk('POP').click();await w(60);
+          o.pops=MINE_W.chank.get().ev.map(e=>[e[0],e[1],e[6]||0]);closeSheet();await w(60);
+          /* Sgt explains → once */
+          hintsAgain();S.mineNew=true;mineSheet('bass','write');await w(60);B('START EMPTY').click();await w(120);stop();
+          o.hint=kpHint('bass',1);o.hint2=kpHint('bass',1);o.hint3=kpHint('bass',1);closeSheet();
+          return o}''')
+        out[vw] = r
+        bad = [q for q, (ok, h) in r['fits'].items() if not ok]
+        check(not bad, f"{vw}: every keypad fits: {r['fits']}")
+        if vh == 640:
+            check(all(h >= 72 for q, (ok, h) in r['fits'].items() if h), f"short phone: pictures at 72px: {r['fits']}")
+        check(r['strLabels'] == ['R', '2', '3', '4', '5', '6', '7', 'R↑'] and r['strCol'] == ['2', '4', '6'], f"{vw}: strings keys like the hook: {r['strLabels']} {r['strCol']}")
+        check(r['strSlim'] == ['2↑', '3↑', '5↑', '⚓'], f"{vw}: strings slim row + pin: {r['strSlim']}")
+        check(r['strEv'] == [[0, 'R', 0], [1, '5', 1]] and r['strPat'] == ['R', '5', 1], f"{vw}: string keys stored and played (pinned 5): {r['strEv']} {r['strPat']}")
+        check(r['rootPc'] == r['chordRootPc'] and r['pinStays'], f"{vw}: R is the chord's root, a pinned note stays: {r}")
+        check(r['voices'] == ['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES'] or sorted(r['voices']) == sorted(['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES']), f"{vw}: voicing in plain words: {r['voices']}")
+        check(r['gtrKeys'][-1] == 'POP NOTE' and len(r['gtrKeys']) == 6, f"{vw}: guitar POP NOTE key fills the sixth slot: {r['gtrKeys']}")
+        check(r['pops'] == [[0, 2, 1], [1, 2, 1]], f"{vw}: POP NOTE retunes the POP just typed and the next: {r['pops']}")
+        check(r['hint'].startswith('Sgt. Groove: →') and r['hint2'].startswith('Sgt. Groove: ⚓') and r['hint3'] == '', f"{vw}: Sgt explains → then ⚓, once each: {r}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 
 async def main(words):
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)

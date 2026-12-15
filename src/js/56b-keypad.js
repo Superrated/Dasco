@@ -28,16 +28,63 @@ function hkOf(e) {
   const g = Math.max(0, e[1] || 0);
   return Math.min(HK_MAX, [0, 2, 4, 6][g % 4] + 7 * Math.floor(g / 4) + (e[4] > 0 ? 1 : 0));
 }
+/* v1.843 STRINGS ON THE SAME LADDER: the string keypad types R 2 3 4 5 6 7 from the chord like the bass and the hook.
+   A key k stores its name in e[7] (bt, read by hsPitchRaw at the strings' register) and the nearest old scale step in
+   e[1], so older readers of string notes (the roll, the old grid, LOOP 8) stay close; ⚓ is e[8]. */
+const kpStrM = i => pcNear(S.key, 64) + SCALE[(2 + i) % 7] + 12 * Math.floor((2 + i) / 7);
+function kpStrSet(e, k, ci) {
+  const m = hookBtPitch(hkBt(k), ci, 76);
+  let best = 9,
+    bd = 99;
+  for (let i = 0; i <= 14; i++)
+    if (Math.abs(kpStrM(i) - m) < bd) {
+      bd = Math.abs(kpStrM(i) - m);
+      best = i;
+    }
+  e[1] = best;
+  e[7] = hkBt(k);
+  return e;
+}
+function kpStrOf(e, ci) {
+  if (e[7]) {
+    const d = e[7].replace(/\+/g, '');
+    return HK_DEG.indexOf(d) + 7 * (e[7].length - d.length);
+  }
+  /* an older note (no key name): the ladder key nearest to where it plays */
+  const m = kpStrM(e[1] || 0);
+  let best = 0,
+    bd = 99;
+  for (let k = 0; k <= HK_MAX; k++) {
+    const d = Math.abs(hookBtPitch(hkBt(k), ci, 76) - m);
+    if (d < bd) {
+      bd = d;
+      best = k;
+    }
+  }
+  return best;
+}
 /* a colour note: a 2, 4 or 6 that is not one of the sounding chord's own notes (over a sus4 chord the 4 IS the
    chord's note) — on the bass (BLAD letters) and on the hook (ladder) */
 function kpColour(p, e) {
-  const deg =
-    p === 'bass' ? ['2', '4', '6'].includes(BLAD[e[1]]) : p === 'lead' ? [1, 3, 5].includes(hkOf(e) % 7) : false;
+  const ci0 = mineCi(p, Math.floor(e[0] / 16)),
+    deg =
+      p === 'bass'
+        ? ['2', '4', '6'].includes(BLAD[e[1]])
+        : p === 'lead'
+          ? [1, 3, 5].includes(hkOf(e) % 7)
+          : p === 'hstr'
+            ? !!e[7] && [1, 3, 5].includes(kpStrOf(e, ci0) % 7)
+            : false;
   if (!deg) return false;
   try {
-    const ci = mineCi(p, Math.floor(e[0] / 16)),
+    const ci = e[8] && p === 'hstr' ? homeCiIn(S.slots) : ci0,
       rp = (S.key + CH[ci].off) % 12,
-      pc = p === 'bass' ? mineBassPc(e[1], ci) : ((hookCPitch({ c: e[1], sd: e[4], bt: e[6] }, ci) % 12) + 12) % 12;
+      pc =
+        p === 'bass'
+          ? mineBassPc(e[1], ci)
+          : p === 'hstr'
+            ? ((hookBtPitch(e[7], ci, 76) % 12) + 12) % 12
+            : ((hookCPitch({ c: e[1], sd: e[4], bt: e[6] }, ci) % 12) + 12) % 12;
     return !CH[ci].t.some(t => (rp + t) % 12 === pc);
   } catch (x) {
     return true;
@@ -135,7 +182,9 @@ function kpLanes(g, w, h, top, names, hits) {
 let KP_STACK = { p: null, t: 0, s: -1, lanes: [] }; /* v1.835 the drum keypad's last hit, for two sounds at once */
 function kpPicH(base) {
   const h = window.innerHeight || 800;
-  return h >= 800 ? base : Math.max(56, base - (800 - h));
+  /* v1.843 short phones (Wim's re-rate: the notes became dots): never below 72px from 630px up — every keypad
+     still fits there with room to spare; only a smaller screen drops to the old 56px */
+  return h >= 800 ? base : Math.max(h >= 630 ? 72 : 56, base - (800 - h));
 }
 function kpAutoName(p, O) {
   try {
@@ -250,9 +299,13 @@ function keypadWrite(b, p, O, W) {
     ci = () => mineCi(p, K.bar),
     /* v1.833 the bar jobs count keys: the bass's and the strings' own index, the hook's ladder (R 2 3 4 5 6 7 …) */
     lead = !bass && !hstr,
-    kOf = x => (lead ? hkOf(x) : x[1]),
-    kPut = (x, k) => (lead ? kpHkSet(x, k) : ((x[1] = k), x)),
-    kMax = lead ? HK_MAX : W.max;
+    /* v1.843 the strings count keys on the hook's ladder too (their bar jobs read the bar you are on) */
+    kOf = x => (lead ? hkOf(x) : hstr ? kpStrOf(x, ci()) : x[1]),
+    kPut = (x, k) => (lead ? kpHkSet(x, k) : hstr ? kpStrSet(x, k, ci()) : ((x[1] = k), x)),
+    kMax = bass ? W.max : HK_MAX,
+    /* one new note on key k, the part's own way */
+    newNote = (s, k, len) =>
+      bass ? [s, k, len || 1] : hstr ? kpStrSet([s, 0, len || 2], k, ci()) : kpHkSet([s, 0, len || 1, 'h'], k);
   const advance = () => {
     if (K.pos < 15) K.pos++;
     else if (K.bar < 3) {
@@ -270,12 +323,13 @@ function keypadWrite(b, p, O, W) {
     const span = O.ev.find(e => e[0] < s && s < e[0] + (e[2] || 1));
     if (span) span[2] = s - span[0];
     O.ev = O.ev.filter(e => e[0] !== s);
-    const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : kpHkSet([s, 0, 1, loud ? 'ha' : 'h'], idx);
+    const e = bass ? [s, idx, 1] : hstr ? kpStrSet([s, 0, 2], idx, ci()) : kpHkSet([s, 0, 1, loud ? 'ha' : 'h'], idx);
     if (bass && loud) e[5] = 3;
     if (K.arm) {
       /* the PIN was armed: this note is written anchored */
       if (bass) e[7] = 1;
-      else if (!hstr) e[3] = (e[3] || 'h') + 'k';
+      else if (hstr) e[8] = 1;
+      else e[3] = (e[3] || 'h') + 'k';
       K.arm = false;
     }
     O.ev.push(e);
@@ -329,7 +383,9 @@ function keypadWrite(b, p, O, W) {
     hi += 3;
     if (hi - lo < 14) hi = lo + 14;
     const X = s => (s / 64) * w,
-      Y = m => 22 + (1 - (m - lo) / (hi - lo)) * (h - 40);
+      /* v1.843 a short picture spends less on margins, so the notes keep their room */
+      tight = h < 100,
+      Y = m => (tight ? 19 : 22) + (1 - (m - lo) / (hi - lo)) * (h - (tight ? 27 : 40));
     kpGrid(g, 0, w, 18, h - 8, abs()); /* v1.835 the grid you can count, the step you type on lit */
     g.font = '700 10px sans-serif';
     for (let k = 0; k < 4; k++) {
@@ -346,7 +402,7 @@ function keypadWrite(b, p, O, W) {
       }
     }
     const written = new Set(O.ev.map(e => e[0])),
-      anchored = new Set(O.ev.filter(e => (bass ? e[7] : (e[3] || '').includes('k'))).map(e => e[0])),
+      anchored = new Set(O.ev.filter(e => (bass ? e[7] : hstr ? e[8] : (e[3] || '').includes('k'))).map(e => e[0])),
       colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0])); /* v1.833 colour notes stand out */
     sets.forEach(st => {
       st.ns.forEach(n => {
@@ -494,7 +550,7 @@ function keypadWrite(b, p, O, W) {
   if (K.bar > 0 && !getBar(K.bar).length && getBar(K.bar - 1).length) {
     const prev = getBar(K.bar - 1),
       f = prev[0][1],
-      root = bass ? 1 : hstr ? 5 : 0;
+      root = bass ? 1 : 0;
     ghostEv = prev.map(x => {
       const cc = x.slice();
       cc[1] = Math.max(0, Math.min(W.max, f + prev[prev.length - 1][1] - x[1]));
@@ -530,7 +586,7 @@ function keypadWrite(b, p, O, W) {
       if (!src.length) return toast('The bar before is empty.');
       snap();
       const f = kOf(src[0]),
-        root = bass ? 1 : hstr ? 5 : 0,
+        root = bass ? 1 : 0,
         out = src.map(x => kPut(x.slice(), Math.max(0, Math.min(kMax, f + kOf(src[src.length - 1]) - kOf(x)))));
       kPut(out[out.length - 1], root);
       putBar(K.bar, out);
@@ -541,14 +597,10 @@ function keypadWrite(b, p, O, W) {
       const cur = getBar(K.bar);
       snap();
       const have = new Set(cur.map(x => x[0])),
-        tones = bass ? [1, 5, 4, 5] : hstr ? [5, 9, 7, 9] : [0, 7, 4, 7];
+        tones = bass ? [1, 5, 4, 5] : [0, 7, 4, 7];
       for (let s = 8; s < 16; s += 2)
         if (!have.has(s)) {
-          const e = bass
-            ? [s, tones[(s / 2) % 4], 1]
-            : hstr
-              ? [s, tones[(s / 2) % 4], 2]
-              : kpHkSet([s, 0, 1, 'h'], tones[(s / 2) % 4]);
+          const e = newNote(s, tones[(s / 2) % 4]);
           if (bass) e[5] = 2;
           cur.push(e);
         }
@@ -561,17 +613,17 @@ function keypadWrite(b, p, O, W) {
   const tools = row(
     btn('🎲 DICE', () => {
       snap();
-      const root = bass ? 1 : hstr ? 5 : 0,
+      const root = bass ? 1 : 0,
         out = [];
       let idx = root;
       for (let s = 0; s < 16; s++)
         if (s % 4 === 0 ? Math.random() < 0.9 : Math.random() < 0.34) {
           idx = Math.max(0, Math.min(kMax, idx + [0, 0, 1, -1, 2, -2, 3][Math.floor(Math.random() * 7)]));
-          const e = bass ? [s, idx, 1] : hstr ? [s, idx, 2] : kpHkSet([s, 0, 1, 'h'], idx);
+          const e = newNote(s, idx);
           if (bass && s % 8 === 0) e[5] = 3;
           out.push(e);
         }
-      if (!out.length) out.push(bass ? [0, root, 1] : hstr ? [0, root, 2] : kpHkSet([0, 0, 1, 'h'], root));
+      if (!out.length) out.push(newNote(0, root));
       putBar(K.bar, out);
       re();
       redraw();
@@ -609,32 +661,22 @@ function keypadWrite(b, p, O, W) {
   const c = ci(),
     rp = (S.key + CH[c].off) % 12,
     chordPcs = CH[c].t.map(t => (rp + t) % 12),
-    mainIdx = bass
-      ? [1, 2, 3, 4, 5, 6, 7, 8]
-      : hstr
-        ? [5, 6, 7, 8, 9, 10, 11, 12]
-        : [0, 1, 2, 3, 4, 5, 6, 7] /* R..R↑, like the bass */,
-    /* v1.827 labels say what the key plays. The string writer steps through the scale from its 2nd degree
-       (step 5 = the root), so step 13/14 are 2↑/3↑. v1.833: the hook's keys are the bass's R 2 3 4 5 6 7 ladder. */
+    mainIdx = bass ? [1, 2, 3, 4, 5, 6, 7, 8] : [0, 1, 2, 3, 4, 5, 6, 7] /* R..R↑, like the bass */,
+    /* v1.827 labels say what the key plays. v1.833: the hook's keys are the bass's R 2 3 4 5 6 7 ladder;
+       v1.843: the strings' too, counted from the chord (they counted from the key before) */
     degWord = bass
       ? i => BLADN[BLAD[i]]
-      : hstr
-        ? i => {
-            const deg = (2 + i) % 7,
-              oc = Math.floor((2 + i) / 7) - 1;
-            return ['R', '2', '3', '4', '5', '6', '7'][deg] + (oc > 0 ? '↑'.repeat(oc) : oc < 0 ? '↓' : '');
-          }
-        : i => HK_DEG[i % 7] + '↑'.repeat(Math.floor(i / 7)) /* v1.833 the hook names its keys the bass's way */,
+      : i => HK_DEG[i % 7] + '↑'.repeat(Math.floor(i / 7)) /* the bass's way */,
     noteName = i => {
       try {
-        return bass ? nn(mineBassPc(i, c)) : hstr ? W.name([0, i], c) : nn(((hookBtPitch(hkBt(i), c) % 12) + 12) % 12);
+        return bass ? nn(mineBassPc(i, c)) : nn(((hookBtPitch(hkBt(i), c, hstr ? 76 : 50) % 12) + 12) % 12);
       } catch (x) {
         return '';
       }
     },
     isTone = i => {
       try {
-        return bass ? chordPcs.includes(mineBassPc(i, c)) : hstr ? i === 5 : (i % 7) % 2 === 0;
+        return bass ? chordPcs.includes(mineBassPc(i, c)) : (i % 7) % 2 === 0;
       } catch (x) {
         return false;
       }
@@ -642,23 +684,23 @@ function keypadWrite(b, p, O, W) {
   const keys = el('div', 'kpkeys');
   /* v1.834 SUS CHORDS (Wim): a sus4 chord has no third — its own note there is the 4th. The 3 key plays that 4th
      and says so; the 4 key would play the very same note, so it dims (still works, marked SAME). */
-  const sus = !hstr && CH[c].t[1] === 5,
+  const sus = CH[c].t[1] === 5,
     keyPc = i => {
       try {
-        return bass ? mineBassPc(i, c) : hstr ? null : ((hookBtPitch(hkBt(i), c) % 12) + 12) % 12;
+        return bass ? mineBassPc(i, c) : ((hookBtPitch(hkBt(i), c) % 12) + 12) % 12;
       } catch (x) {
         return null;
       }
     },
-    is3 = i => (bass ? BLAD[i] === '3' : !hstr && i % 7 === 2),
-    is4 = i => (bass ? BLAD[i] === '4' : !hstr && i % 7 === 3),
+    is3 = i => (bass ? BLAD[i] === '3' : i % 7 === 2),
+    is4 = i => (bass ? BLAD[i] === '4' : i % 7 === 3),
     dup = i => sus && is4(i) && keyPc(i) === keyPc(bass ? BLAD.indexOf('3') : i - 1),
     word = i => {
       const w0 = degWord(i);
       return sus && is3(i) ? w0.replace('3', '4') : w0;
     };
   const mkKey = (i, slim) => {
-    const colour = bass ? ['2', '4', '6'].includes(BLAD[i]) : !hstr && [1, 3, 5].includes(i % 7),
+    const colour = bass ? ['2', '4', '6'].includes(BLAD[i]) : [1, 3, 5].includes(i % 7),
       k = el(
         'button',
         'kpkey' +
@@ -690,13 +732,13 @@ function keypadWrite(b, p, O, W) {
   };
   mainIdx.forEach(i => keys.append(mkKey(i, false)));
   const slimRow = el('div', 'kpslim');
-  (bass ? [0, 9, 10] : hstr ? [13, 14] : [8, 9, 11]).forEach(i => slimRow.append(mkKey(i, true)));
-  if (!hstr) {
+  (bass ? [0, 9, 10] : [8, 9, 11]).forEach(i => slimRow.append(mkKey(i, true)));
+  {
     /* THE PIN — the editor's one pin (Wim, 2026-12-14): an anchored note
        holds its home pitch while the chords move. Tap with a note under
        the cursor to pin/unpin it, or tap on an empty step to arm the
        next note you type. */
-    const isAnch = e => (bass ? !!e[7] : (e[3] || '').includes('k')),
+    const isAnch = e => (bass ? !!e[7] : hstr ? !!e[8] : (e[3] || '').includes('k')),
       here = at(abs()),
       pinBtn = el('button', 'kpkey slim' + (K.arm || (here && isAnch(here)) ? ' ct' : ''));
     pinBtn.append(el('b', '', '⚓'), el('small', '', K.arm ? 'ARMED' : 'PIN'));
@@ -705,6 +747,11 @@ function keypadWrite(b, p, O, W) {
       if (e) {
         snap();
         if (bass) e[7] = e[7] ? 0 : 1;
+        else if (hstr) {
+          /* a pinned string note needs its key name: an older note gets one first */
+          if (!e[7]) kpStrSet(e, kpStrOf(e, ci()), ci());
+          e[8] = e[8] ? 0 : 1;
+        }
         else e[3] = isAnch(e) ? (e[3] || '').replace('k', '') : (e[3] || 'h') + 'k';
         re();
         toast(
@@ -768,7 +815,7 @@ function keypadWrite(b, p, O, W) {
     })
   );
   /* ---- borrow / tap-in / mood (the ⋯ menu's extras) ---- */
-  const rootIdx = bass ? 1 : hstr ? 5 : 0;
+  const rootIdx = bass ? 1 : 0;
   const borrowSheet = () => {
     sheet(b2 => {
       b2.append(
@@ -800,11 +847,7 @@ function keypadWrite(b, p, O, W) {
                   if (seen.has(st)) return;
                   seen.add(st);
                   evs.push(
-                    bass
-                      ? [st, rootIdx, Math.max(1, Math.min(8, n.len || 1))]
-                      : hstr
-                        ? [st, rootIdx, Math.max(1, n.len || 2)]
-                        : [st, rootIdx, Math.max(1, n.len || 1), 'h']
+                    newNote(st, rootIdx, bass ? Math.max(1, Math.min(8, n.len || 1)) : Math.max(1, n.len || (hstr ? 2 : 1)))
                   );
                 });
                 putBar(K.bar, evs);
@@ -854,7 +897,7 @@ function keypadWrite(b, p, O, W) {
               snap();
               taps.forEach(st => {
                 O.ev = O.ev.filter(e => e[0] !== st && !(e[0] < st && st < e[0] + (e[2] || 1)));
-                O.ev.push(bass ? [st, rootIdx, 1] : hstr ? [st, rootIdx, 2] : [st, rootIdx, 1, 'h']);
+                O.ev.push(newNote(st, rootIdx));
               });
               O.ev.sort((x, y) => x[0] - y[0]);
               re();
@@ -971,6 +1014,7 @@ function keypadWrite(b, p, O, W) {
   /* ---- assemble ---- */
   b.append(pic, read, sndRow, ...(ghostRow ? [ghostRow] : []), jobs, tools, keys, slimRow, acts, foot);
   requestAnimationFrame(drawPic);
+  kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
   kpLight();
 }
 
@@ -1412,6 +1456,7 @@ function strokeKeypadWrite(b, p, O, W) {
     snap();
     O.ev = O.ev.filter(e => e[0] !== s);
     const e = [s, k, 1];
+    if (GL[k] === 'n' && K.popN) e[6] = K.popN; /* v1.843 a POP takes the note set on the POP NOTE key */
     O.ev.push(e);
     O.ev.sort((x, y) => x[0] - y[0]);
     re();
@@ -1590,7 +1635,7 @@ function strokeKeypadWrite(b, p, O, W) {
     })
   );
   tools.classList.add('kpjobs');
-  const keys = el('div', 'kpkeys kpdrum');
+  const keys = el('div', 'kpkeys kpdrum kpstroke');
   lanes.forEach(([k, label], li) => {
     const key = el('button', 'kpkey');
     key.style.setProperty('--lane', KP_LANE_COL[li % KP_LANE_COL.length]); /* v1.835 the key wears its lane's colour */
@@ -1598,6 +1643,34 @@ function strokeKeypadWrite(b, p, O, W) {
     key.addEventListener('click', () => stroke(k));
     keys.append(key);
   });
+  /* v1.843 POP NOTE (Wim's re-rate: POP's note was only choosable in the full grid, and the sixth key slot sat
+     empty): which chord note a POP plays — TOP (the chord's top note, the default) or R 3 5 7 R↑ 3↑. A tap moves on to
+     the next note, retunes the POP under the cursor (or the one just typed), and every POP you type after it. */
+  const POPS = ['TOP', ...GNOTE],
+    popLane = GL.indexOf('n'),
+    popKey = el('button', 'kpkey');
+  popKey.style.setProperty('--lane', KP_LANE_COL[popLane % KP_LANE_COL.length]);
+  popKey.append(el('b', '', 'POP NOTE'), el('small', '', POPS[K.popN || 0]));
+  popKey.addEventListener('click', () => {
+    K.popN = ((K.popN || 0) + 1) % POPS.length;
+    const s = abs(),
+      t = [at(s), at(s - 1)].find(e => e && e[1] === popLane);
+    if (t) {
+      snap();
+      if (K.popN) t[6] = K.popN;
+      else delete t[6];
+      re();
+      if (ctx)
+        try {
+          W.play(t, mineCi(p, Math.floor(t[0] / 16)));
+        } catch (x) {
+          quiet(x);
+        }
+    }
+    toast('POP plays ' + (K.popN ? 'the ' + POPS[K.popN] + ' of the chord' : "the chord's top note") + (t ? ' — that POP retuned.' : '.'));
+    redraw();
+  });
+  keys.append(popKey);
   const acts = el('div', 'kpacts');
   const mkAct = (label, fn) => {
     const k = el('button', 'kpact', label);
@@ -1698,6 +1771,7 @@ function strokeKeypadWrite(b, p, O, W) {
   foot.classList.add('minefoot');
   b.append(pic, read, sndRow, jobs, tools, keys, acts, foot);
   requestAnimationFrame(drawPic);
+  kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
   drawRead();
 }
 
@@ -1893,7 +1967,7 @@ function chordKeypadWrite(b, p, O, W) {
       const k = Math.min(3, Math.floor(s / 16)),
         ns = bars[k],
         x = X(s) + 0.5,
-        ww = Math.max(3, X(Math.min(64 - s, len || 1)) - 1.5),
+        ww = Math.max(7, X(Math.min(64 - s, len || 1)) - 1.5) /* v1.843 a short stab still reads as a block */,
         yt = Y(Math.max(...ns)) - 4,
         yb = Y(Math.min(...ns)) + 4;
       g.globalAlpha = v >= 2 ? 1 : v >= 1 ? 0.66 : 0.36;
@@ -1985,7 +2059,16 @@ function chordKeypadWrite(b, p, O, W) {
         )
         .sort((x, y) => x[0] - y[0]);
     };
-  const VOICE_N = ['VOICED', 'PARALLEL', 'TOP: ARCH', 'TOP: RISE', 'TOP: FALL', 'TOP: WAVE'],
+  /* v1.843 plain words (Wim's re-rate: VOICED / PARALLEL / TOP: ARCH were jargon); each tap says what it does */
+  const VOICE_N = ['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES'],
+    VOICE_SAY = [
+      'Smooth: each chord moves to the next with the smallest steps.',
+      'Sliding: every chord keeps the same shape and slides up and down — the house sound.',
+      'Top arches: the highest note climbs, then comes back down.',
+      'Top rises: the highest note climbs through the bars.',
+      'Top falls: the highest note steps down through the bars.',
+      'Top waves: the highest note goes up and down.'
+    ],
     VOICE_T = [null, null, 'arch', 'rise', 'fall', 'wave'],
     voiceCur = () => (S.parallel ? 1 : S.keysTop ? Math.max(2, VOICE_T.indexOf(S.keysTop)) : 0);
   const jobs = row(
@@ -2058,7 +2141,7 @@ function chordKeypadWrite(b, p, O, W) {
       } catch (x) {
         quiet(x);
       }
-      toast('Voicing: ' + VOICE_N[n]);
+      toast(VOICE_SAY[n]);
       redraw();
     })
   );

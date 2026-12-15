@@ -45,3 +45,6 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
 - [x] Nine classic string cards: onenote, trill, sigh, seesaw, creep, strarp, unison, octlift, chromup (strClassic) — hstr library 53 → 62, all pickable in the STYLE sheet
 - [ ] Ear check by Wim: the nine new cards + TODAY `str8-answer` A/B (keep the STR8_OLD path until rated)
 - [ ] Card tweak page review: visual pass on a phone + usefulness of each parameter (inventory done by Claude; strings lacks RE-ROLL, two FOLLOW buttons, STYLE/RHYTHM/STRUM naming split, per-layer chip order)
+
+## Editor (v1.844, Wim 2026-12-15: "all five" from the re-rate)
+- [x] Strings keypad on the bass/hook ladder: R 2 3 4 5 6 7 counted from the chord (was from the key), violet colour notes, slim 2↑ 3↑ 5↑ + ⚓ PIN. A key stores its name in e[7] (bt, read by hsPitchRaw at register 76) and the nearest old scale step in e[1]; ⚓ = e[8] (anch, on the home chord). Older string notes (no e[7]) play exactly as before.

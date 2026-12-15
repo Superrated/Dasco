@@ -26,3 +26,5 @@
 - [x] Chords type on a keypad like the bass: ACCENT · MID · GHOST keys, ⌫ BACK · — REST · ▸ HOLD · NEXT ⏭ (HOLD makes a stab longer). Picture: each stab as one block from its lowest to highest voiced note, as long as it rings, as bright as it is loud, under the bar's chord name. Bar jobs SAME · PUSH (a 16th early, bar-1 stab onto the bar before) · FILL, DICE (8-rhythm book) · MIRROR · VOICING in place. Full grid + LIVE pads behind ⋯.
 - [x] A copied 2-bar chord card repeats over 4 bars (bars 3-4 came out silent); the keypad opens it written out.
 - [ ] Wim to assess on the phone.
+
+- [x] v1.844 short stabs draw at least 7px wide; voicing says plain words (SMOOTH, SLIDING, TOP ARCHES/RISES/FALLS/WAVES) and each tap explains itself.

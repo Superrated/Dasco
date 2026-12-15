@@ -1013,8 +1013,9 @@ Object.assign(MINE_W, {
         }
       })),
     chordKind: e => !!e[6],
-    name: e => {
+    name: (e, ci) => {
       try {
+        if (e[7] && ci != null) return nn(((hookBtPitch(e[7], e[8] ? homeCiIn(S.slots) : ci, 76) % 12) + 12) % 12);
         return nn((((S.key + SCALE[(2 + e[1]) % 7]) % 12) + 12) % 12);
       } catch (x) {
         return '' + e[1];
@@ -1068,7 +1069,12 @@ Object.assign(MINE_W, {
     store: () => mine2Store(),
     play: (e, ci) => {
       try {
-        hsNote(ctx.currentTime + 0.01, hsPitch({ t: 'line', i: 2 + e[1] }, ci), Math.min(0.8, e[2] * sd()), false);
+        hsNote(
+          ctx.currentTime + 0.01,
+          hsPitch({ t: 'line', i: 2 + e[1], bt: e[7] || undefined, anch: e[8] ? 1 : undefined }, ci),
+          Math.min(0.8, e[2] * sd()),
+          false
+        );
       } catch (x) {
         quiet(x);
       }

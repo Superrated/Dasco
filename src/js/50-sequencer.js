@@ -3429,10 +3429,11 @@ const hookBtG = bt => {
     oc = bt.length - d.length;
   return { R: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2, 7: 3 }[d] + 4 * oc;
 };
-function hookBtPitch(bt, ci) {
+function hookBtPitch(bt, ci, base = 50) {
   const d = bt.replace(/\+/g, ''),
     oc = bt.length - d.length;
-  let m = pcNear((S.key + CH[ci].off) % 12, 50) + (d === 'R' ? 0 : bassOff(HOOK_BT_TONE[d], ci));
+  /* v1.843 base: the hook reads from 50, the strings from 76 (their written R sat around the key's root at ~76) */
+  let m = pcNear((S.key + CH[ci].off) % 12, base) + (d === 'R' ? 0 : bassOff(HOOK_BT_TONE[d], ci));
   if (d === '2' || d === '6') m = snap(m);
   return m + 12 * oc;
 }

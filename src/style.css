@@ -10242,6 +10242,11 @@ body:has(.kppic) #toast { top: 64px; bottom: auto; }
 /* v1.837 the chord keypad has one row of three loudness keys: tall keys, so the writer fills the phone like the others */
 #sheet .box .kpchord .kpkey { min-height: 140px; }
 #sheet .box .kpchord .kpkey b { font-size: 26px; }
+/* v1.843 the guitar keypad's six keys (five strokes + POP NOTE) fill the tall phone */
+#sheet .box .kpstroke .kpkey { min-height: 88px; }
+@media (max-height: 760px) {
+  #sheet .box .kpstroke .kpkey { min-height: 64px; }
+}
 @media (max-height: 760px) {
   #sheet .box .kpchord .kpkey { min-height: 118px; }
   #sheet .box .kpchord .kpkey b { font-size: 22px; }

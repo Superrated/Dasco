@@ -505,7 +505,7 @@ const GEN = {
       if (so && so.ownEv) {
         /* v0.228: a string line you wrote */ const q = Array(64).fill(null);
         const off = so.ownV === 2 ? 2 : 7;
-        so.ownEv.forEach(([st, i, len, , , vl, kd]) => {
+        so.ownEv.forEach(([st, i, len, , , vl, kd, bt, pin]) => {
           if (st >= 64) return;
           /* v1.0 kd: 1 stab, 2 swell, 3 tremolo, 4 fall (chord moves, the chord decides the notes) */ const g =
             vl != null ? Math.min(1, VEL_GAIN[vl] / 0.9) : null;
@@ -518,6 +518,8 @@ const GEN = {
           else {
             q[st] = { t: 'line', i: off + i, len };
             if (vl != null) q[st].vl = vl;
+            if (bt) q[st].bt = bt; /* v1.843 the keypad's R 2 3 4 5 6 7 key, read from the chord */
+            if (bt && pin) q[st].anch = 1; /* ⚓ pinned on the home chord */
           }
         });
         return q;
