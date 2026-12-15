@@ -10532,9 +10532,28 @@ body:has(.kppic) #toast { top: 64px; bottom: auto; }
 .kpkey.live b, .kpkey.live small { color: #ffd9cc; }
 .kpslim .kpkey { white-space: nowrap; overflow: hidden; padding-left: 4px; padding-right: 4px; gap: 5px; }
 .kpslim .kpkey small { font-size: 10px; letter-spacing: 0; }
-/* v1.851 the invisible chip row that keeps the PLAY / SHAPE / MIX tabs in place */
+/* v1.851 the invisible chip row that keeps the PLAY / PATTERN / MIX tabs in place */
 #wknobs .kpgrow .kfill {
   visibility: hidden;
+}
+/* 2026-12-15 a chipless page's band carries the card's feel line over its invisible fillers */
+#wknobs .kpgrow {
+  position: relative;
+}
+#wknobs .kpgrow .kfeel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  text-align: center;
+  pointer-events: none;
+  color: var(--dim);
+  font-size: var(--t-s, 13px);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
 }
 /* v1.851 a page with three knobs spreads them over the width; six knobs sit in two rows of three */
 #wknobs .kgrid:has(> .knob:nth-child(3):last-child),

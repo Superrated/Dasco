@@ -906,7 +906,7 @@ function drawKnobs(p) {
   } catch (e) {
     quiet(e);
   }
-  if (S.kPg && S.kPg[p] === 'move') S.kPg[p] = p === 'keys' ? 'sound' : 'notes'; /* v1.833 MOVE joined SHAPE */
+  if (S.kPg && S.kPg[p] === 'move') S.kPg[p] = p === 'keys' ? 'sound' : 'notes'; /* v1.833 MOVE joined PATTERN (the tab then called SHAPE) */
   const box = $('#wknobs');
   box.textContent = '';
   box.dataset.k = p + S.walk.step;
@@ -1141,7 +1141,8 @@ function drawKnobs(p) {
     /* v1.833 short names that fit a small phone (the panel review: '1 CHORD / …' was cut off) */
     const RT = ['EVERY BAR', 'SPLIT BAR 4', 'SPLIT 2 + 4', 'SPLIT ALL', 'EVERY 2 BARS'],
       cur = () => (S.chordRate === 2 ? 4 : S.split || 0);
-    const sb = kchip('cyc', 'CHORDS', RT[cur()], () => {
+    /* caption RATE (Wim, 2026-12-15): CHORDS belongs to the slot row — the two labels collided */
+    const sb = kchip('cyc', 'RATE', RT[cur()], () => {
       const n = (cur() + 1) % RT.length;
       if (n === 4) {
         S.chordRate = 2;
@@ -1748,11 +1749,13 @@ function drawKnobs(p) {
          hand — and NOTES belongs to the note-length chip alone now. The
          internal key stays 'notes' so saved page choices survive. */
       ['notes', 'PLAY'],
-      /* the tab is SHAPE, not SOUND (Wim, 2026-12-14): SOUND ▾ above already
-         picks the instrument — this page shapes it. One word, one job.
+      /* the tab is PATTERN, not SOUND (Wim, 2026-12-14; renamed from SHAPE,
+         2026-12-15 — SOUND ▾ beside it picks the instrument, and the two words
+         were too easy to confuse): SOUND ▾ above already picks the instrument —
+         this page shapes the pattern it plays. One word, one job.
          (TONE was taken: a MIX knob on keys/strings wears it.) */
-      ...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'SHAPE']] : []),
-      /* v1.833 MOVE (phaser / tremolo / wah) joined SHAPE: every panel has PLAY / SHAPE / MIX */
+      ...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'PATTERN']] : []),
+      /* v1.833 MOVE (phaser / tremolo / wah) joined PATTERN: every panel has PLAY / PATTERN / MIX */
       ['mix', 'MIX']
     ].forEach(([k, l]) => {
       const b = btn(l, () => {
@@ -1774,7 +1777,7 @@ function drawKnobs(p) {
     pageDefs = defs[curPage] || {};
   /* v1.833 the chips that live on this page, above its knobs */
   const here = pgChips.filter(c => c.pg === curPage);
-  /* v1.851 the tabs stay put (Wim's tweak review: PLAY / SHAPE / MIX jumped 40px between pages, because the pages
+  /* v1.851 the tabs stay put (Wim's tweak review: PLAY / PATTERN / MIX jumped 40px between pages, because the pages
      carry chip rows of different heights and the roll above took up the difference): every page's chip area is as
      many rows high as the fullest page's, padded with invisible buttons */
   if (pgChips.length) {
@@ -1791,10 +1794,24 @@ function drawKnobs(p) {
       r.append(f);
       if (n === 0 && maxRows <= 1) break;
     }
+    /* 2026-12-15 a page with no chips of its own (the chords' PLAY and MIX, the bass's
+       PATTERN and MIX, the hook's MIX) does not leave the band empty: it carries the
+       card's own feel line (cardFeel, 46a-cards.js) over the invisible fillers, or the
+       page's state line when the card has no feel to give. The fillers underneath keep
+       the height, so the tabs and the knobs stay exactly where they were. */
+    if (!here.length) {
+      let ft = '';
+      try {
+        ft = cardFeel(cur) || tweakStateLine(p).replace(/^Right now: /, '');
+      } catch (e) {
+        quiet(e);
+      }
+      if (ft) r.append(el('div', 'kfeel', ft));
+    }
     box.append(r);
   }
   let KL = knobsFor(p);
-  /* v1.833 MOVE's knobs (phaser, tremolo, wah) on the chords' SHAPE page */
+  /* v1.833 MOVE's knobs (phaser, tremolo, wah) on the chords' PATTERN page */
   if (p === 'keys' && curPage === 'sound' && keysMoves()) {
     const sv = S.kPg;
     S.kPg = { ...(sv || {}), keys: 'move' };
@@ -1806,7 +1823,7 @@ function drawKnobs(p) {
   }
   KL.filter(
     /* v1.833 one place per setting: the NOTES chip is the note length (the same store as the
-       SHAPE page's NOTES knob), the hook's OCTAVE chip is the same store as its OCTAVE dial */
+       PATTERN page's NOTES knob), the hook's OCTAVE chip is the same store as its OCTAVE dial */
     K => !((K.l === 'NOTES' && NOTE_CHIP.includes(p)) || (K.l === 'OCTAVE' && p === 'lead'))
   )
     .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))

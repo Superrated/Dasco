@@ -244,6 +244,9 @@ function grooveApply(x) {
     if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
   }, 0);
   Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(st) : st);
+  /* 2026-12-15 a groove saved before the dealt snapshot existed carries none: the previous
+     groove's snapshot must not linger, or its gold would be measured against the wrong card */
+  if (st.dealt == null) delete S.dealt;
   if (st.bpmSet == null) S.bpmSet = true; /* an older groove's tempo is its own: a pack pick never nudges it */
   /* v1.005: grooves saved before chordsSet existed had their chords picked (a groove is saved from the walk) */ S.chordsSet =
     st.chordsSet !== false;
@@ -297,6 +300,7 @@ function grooveUntuck() {
   if (!T) return;
   if (S.playing) stop();
   Object.assign(S, JSON.parse(JSON.stringify(T.s)));
+  if (T.s.dealt == null) delete S.dealt; /* 2026-12-15 as grooveApply: no snapshot in the tucked groove, none stays */
   S.loopName = T.name;
   SMP = T.smp;
   S.smp.on = T.on;

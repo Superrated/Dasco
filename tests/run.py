@@ -321,6 +321,65 @@ async def song_save_keeps_everything(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def dealt_snapshot_travels_with_the_groove(b, url):
+    """2026-12-15 gold = changed from the card AS DEALT, and the dealt snapshot (dealtSnap) now travels with the
+    groove: deal, tweak, save, scramble, load — the gold is measured against the saved card, not the neutral
+    defaults. A groove saved before the snapshot existed (its save has no dealt) loads with S.dealt gone, so
+    gold falls back to the neutral-default rule exactly as it did then. The snapshot adds one key and no
+    other: a save taken with S.dealt deleted is byte-for-byte the save taken with it present, minus dealt."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const o={};
+      applyCard(dealFit('keys')[0]);applyCard(dealFit('bass')[0]);
+      o.dealtKeys=JSON.parse(JSON.stringify(S.dealt.keys));
+      o.cleanKeys=partTweaked('keys');
+      const dLen=S.dealt.keys.len==null?1:S.dealt.keys.len, other=dLen===2?3:2;
+      S.kn=S.kn||{};S.kn.keys={...(S.kn.keys||{}),len:other};
+      o.tweaked=partTweaked('keys');
+      const withD=snapshot(), keep=S.dealt; delete S.dealt; const noD=snapshot(); S.dealt=keep;
+      const strip=x=>{const c={...x};delete c.dealt;return JSON.stringify(Object.keys(c).sort().map(k=>[k,JSON.stringify(c[k])]))};
+      o.onlyKey=JSON.stringify(withD.dealt)===JSON.stringify(keep)&&strip(withD)===strip(noD);
+      crateSave('dealt test');
+      delete S.dealt; S.kn.keys.len=dLen;
+      o.scrambled=typeof S.dealt==='undefined';
+      crateLoad(0);
+      o.back=JSON.parse(JSON.stringify(S.dealt.keys||null));
+      o.backTweaked=partTweaked('keys');
+      const L=crateList(); delete L[0].s.dealt; localStorage.setItem(CRATE_KEY,JSON.stringify(L));
+      crateLoad(0);
+      o.oldGone=typeof S.dealt==='undefined';
+      o.oldFallback=dealtOf('keys','len',1)===1&&dealtOf('bass','loop',32)===32;
+      return o}''')
+    check(r['cleanKeys'] is False, f"a fresh card shows no tweaks: {r}")
+    check(r['tweaked'] is True, f"a changed note length is a tweak against the dealt card: {r}")
+    check(r['onlyKey'] is True, f"the snapshot differs only by the dealt key: {r}")
+    check(r['scrambled'] is True and r['back'] == r['dealtKeys'], f"the dealt snapshot survives save/load: {r}")
+    check(r['backTweaked'] is True, f"after loading, gold still measures against the dealt card: {r}")
+    check(r['oldGone'] is True and r['oldFallback'] is True, f"an old groove loads with no snapshot and the neutral fallback: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def chipless_pages_carry_the_feel_line(b, url):
+    """2026-12-15 the chip band that keeps PLAY / PATTERN / MIX in place (v1.851) is no longer dead air on a page
+    with no chips of its own: it carries the card's feel line over the invisible fillers. The band keeps its
+    height and the tabs their place — a chipped page and a chipless page measure the same."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      applyCard(dealFit('keys')[0]);goStep(WALK.indexOf('keys'));S.wTweak=true;refreshWalk();await w(200);
+      const meas=pg=>{S.kPg={keys:pg};drawKnobs('keys');const band=document.querySelector('#wknobs .kpgrow'),
+        tabs=document.querySelector('#wknobs .ktabs'),feel=document.querySelector('#wknobs .kfeel');
+        return {tabY:Math.round(tabs.getBoundingClientRect().top),bandH:band?Math.round(band.getBoundingClientRect().height):0,
+          feel:feel?feel.textContent:'',chips:band?band.querySelectorAll('button:not(.kfill)').length:-1}};
+      return {play:meas('notes'),shape:meas('sound'),mix:meas('mix')}}''')
+    check(r['play']['chips'] == 0 and r['play']['feel'], f"the chords' PLAY page band carries the feel line: {r}")
+    check(r['mix']['chips'] == 0 and r['mix']['feel'], f"the chords' MIX page band carries the feel line: {r}")
+    check(r['shape']['chips'] == 3 and not r['shape']['feel'], f"the PATTERN page keeps its chips and no line: {r}")
+    check(abs(r['play']['tabY'] - r['shape']['tabY']) <= 1 and abs(r['play']['tabY'] - r['mix']['tabY']) <= 1, f"tabs in the same place on every page: {r}")
+    check(abs(r['play']['bandH'] - r['shape']['bandH']) <= 1 and abs(r['play']['bandH'] - r['mix']['bandH']) <= 1 and r['play']['bandH'] > 0, f"the band keeps its height: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def settings_survive_a_reload(b, url):
     """Newer options (penta, density guard, pack) are saved between visits."""
     pg = await page(b, url)
@@ -603,7 +662,7 @@ async def tweak_pages_coherence(b, url):
       o.drumsMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
       S.kPg={keys:'mix'};drawKnobs('keys');await w(120);
       o.keysMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);return o}''')
-    check(r['tabs'] == ['PLAY', 'SHAPE', 'MIX'], f"perc tabs: {r['tabs']}")
+    check(r['tabs'] == ['PLAY', 'PATTERN', 'MIX'], f"perc tabs: {r['tabs']}")
     check(r['percSound'] == ['PITCH', 'WIDTH'] and r['ptune'] > 0.9, f"perc SOUND page shows its own knobs and they write: {r}")
     check('PLATE' in r['drumsMix'] and 'ROOM' in r['drumsMix'] and 'SPACE' not in r['drumsMix'], f"drums MIX: PLATE next to ROOM, no SPACE: {r['drumsMix']}")
     check('SPACE' in r['keysMix'], f"other parts keep SPACE: {r['keysMix']}")

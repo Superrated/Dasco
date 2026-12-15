@@ -80,6 +80,7 @@ const SONG_KEYS = [
   'smpKey',
   'penta',
   'dense',
+  'dealt' /* 2026-12-15 the card-as-dealt snapshot (dealtSnap, 46d-tweak.js): gold compares against it, so it travels with the groove — a groove saved before it existed loads without one and gold falls back to the neutral defaults, exactly as it did then */,
   'leadDbl',
   'split',
   'vint',

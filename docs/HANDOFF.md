@@ -5,6 +5,43 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.855 — Muse: tweak follow-up (closes the "Left for Muse" list in the v1.852–53 entry)
+
+Built on branch work/tweak-followup, rebased onto v1.854 (Claude's 🎲 ANOTHER) — clean
+rebase, no conflicts; ANOTHER, PATTERN and RATE all verified present in the merged source.
+
+- **`S.dealt` saved with the groove**: 'dealt' joins SONG_KEYS, so the card-as-dealt
+  snapshot travels with every crate save, tuck and session save; gold now survives a
+  reload. Grooves saved before this carry no snapshot — grooveApply / grooveUntuck /
+  bringBack clear it on load, so they fall back to the neutral-default gold rule exactly
+  as before. The snapshot adds that one key and no other (a saved groove's sound is
+  unchanged). This also fixes `every_setting_is_saved_or_session`, failing on pristine
+  v1.853 with exactly `['dealt']`.
+- **Chipless pages carry the card's feel line**: the chip band on pages with no chips of
+  their own (chords PLAY + MIX, bass PATTERN + MIX, hook MIX) shows the card's own feel
+  line (cardFeel) over the invisible fillers instead of dead air. The fillers are
+  untouched, so band height and tab positions are unchanged (measured: same tab Y and
+  34px band on chipped and chipless pages, before and after).
+- **PATTERN**: the SHAPE tweak tab is renamed PATTERN everywhere user-facing (tab label,
+  SGT_HINTS + BAND_HINTS, comments) — Wim's naming call, 2026-12-15. This also settles
+  the SOUND ▾ vs SHAPE confusion from the v1.852–53 list: SOUND ▾ stays SOUND.
+  SHAPE THE KIT ▸ is a different feature and keeps its name.
+- **RATE**: the chords rate chip's caption CHORDS → RATE (Wim, 2026-12-15) — it collided
+  with the chord-slot row's CHORDS label while driving a different store (S.chordRate vs
+  S.slots); the slot row keeps CHORDS.
+- **Chords PLAY page audited, no change**: no one-place-per-setting violations remain
+  (the v1.833 audit already removed the duplicates); the remaining busyness is
+  structural — two chip rows plus the slot row — and stays until Wim takes that call.
+
+Tests: sgt_hints_point_at_real_buttons, tweak_finetunes, tweak_pages_coherence
+(expectation updated to PLAY/PATTERN/MIX in the same commit), tweak_page_honesty_batch,
+phone_layout, kit_sound_screen, editor_keypad_v2, song_save_keeps_everything,
+every_setting_is_saved_or_session, dealt_snapshot_travels_with_the_groove (new),
+chipless_pages_carry_the_feel_line (new), settings_survive_a_reload,
+first_start_and_autosave — all pass on the rebased tree. Conflict-marker grep over the
+whole shipped tree: clean. UI/state only, no sound change, no TODAY item.
+Not tested: live phone, Pages freshness.
+
 ## 2026-12-15 06:00 — Claude: whole-app review at v1.854 (for Muse; no code change)
 
 Looked at v1.854 on 390x844 (start, every layer's cards, mixer, bass tweak page, hook editor); no page errors. Not an

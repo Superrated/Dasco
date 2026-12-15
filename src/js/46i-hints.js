@@ -38,10 +38,10 @@ const SGT_HINTS = {
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass stays on one note under every chord. Hypnotic.'],
     ['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
-    ['CHORDS', 'CHORDS: a chord every bar, or slower and deeper.'],
+    ['RATE', 'RATE: a chord every bar, or slower and deeper.'],
     ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
-    ['SHAPE', 'SHAPE: attack, slide-ins, voicing and how each phrase ends.'],
+    ['PATTERN', 'PATTERN: attack, slide-ins, voicing and how each phrase ends.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.']
   ],
   chank: [
@@ -67,7 +67,7 @@ const SGT_HINTS = {
     ['MINE', 'MINE: every hook in the library, or write your own.'],
     ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
-    ['SHAPE', 'SHAPE: octave, arp and doubling. PLAY has answer, repeats and how often it plays.'],
+    ['PATTERN', 'PATTERN: octave, arp and doubling. PLAY has answer, repeats and how often it plays.'],
     ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
   ],
@@ -125,10 +125,10 @@ const BAND_HINTS = {
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass holds one root under every chord. A pedal point, correctly used.'],
     ['↔ LENGTH', '↔ LENGTH: longer chords, up to a full hold. Mind the voicing.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords. The harmony still guides bass and hook — inaudibly, but correctly.'],
-    ['CHORDS', 'CHORDS: a chord per bar, or slower. Harmony needs time to speak.'],
+    ['RATE', 'RATE: a chord per bar, or slower. Harmony needs time to speak.'],
     ['COLOUR', 'COLOUR: ninths, triads, six-nines, for the whole band at once. A ninth, if you please.'],
     ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
-    ['SHAPE', 'SHAPE: slide-ins, voicing, endings. The details harmony deserves.'],
+    ['PATTERN', 'PATTERN: slide-ins, voicing, endings. The details harmony deserves.'],
     ['SOUND ▾', 'SOUND ▾: piano, Rhodes — no relation — organ, strings.']
   ],
   chank: [
@@ -154,7 +154,7 @@ const BAND_HINTS = {
     ['MINE', 'MINE: every hook in the library. Or write your own — I dare you.'],
     ['♪ NEW NOTES', '♪ NEW NOTES: same rhythm, new melody. A fresh dress on the same dancer.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars and they become the hook. Go on, I am listening.'],
-    ['SHAPE', 'SHAPE: octave, arp, doubling. PLAY decides how often I get the spotlight.'],
+    ['PATTERN', 'PATTERN: octave, arp, doubling. PLAY decides how often I get the spotlight.'],
     ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD — like a star.'],
     ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.']
   ],
