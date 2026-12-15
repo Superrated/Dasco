@@ -9815,8 +9815,13 @@ background-size: 600% 100%;
 image-rendering: pixelated;
 }
 @keyframes stmframes {
-from { background-position: 0% 0; }
-to { background-position: 100% 0; }
+0% { background-position: 0% 0; }
+16.667% { background-position: 20% 0; }
+33.333% { background-position: 40% 0; }
+50% { background-position: 60% 0; }
+66.667% { background-position: 80% 0; }
+83.333% { background-position: 100% 0; }
+100% { background-position: 100% 0; }
 }
 @keyframes stagebob {
 0%, 100% { transform: translateY(0); }
@@ -11518,7 +11523,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.846';
+const VERSION = '1.847';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -12380,7 +12385,7 @@ m.style.animationDuration = (bBeats * beat).toFixed(3) + 's';
 m.style.animationDelay = (-phase * beat).toFixed(3) + 's';
 const f = el('div', 'stmf');
 f.style.backgroundImage = 'url(' + document.getElementById('stagesrc-' + p).src + ')';
-f.style.animation = 'stmframes ' + (fBeats * beat).toFixed(3) + 's steps(6) infinite';
+f.style.animation = 'stmframes ' + (fBeats * beat).toFixed(3) + 's step-end infinite';
 f.style.animationDelay = (-STAGE_FPHASE[p] * fBeats * beat).toFixed(3) + 's';
 m.append(f);
 stage.append(m);
