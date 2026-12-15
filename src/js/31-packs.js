@@ -900,25 +900,16 @@ function packPlan(P, k, v) {
   const fSw = !S._tileBare && (tileAt(tileNow(k)).sw || {}).fill;
   P.forEach(b => {
     if (b.tomFill && b.parts.includes('drums')) {
-      if (FILLACC_OLD) {
-        /* the pre-merge accounting, kept for the TONIGHT A/B: the pack roll here,
-           then lvlPlan's own share rolled again on what survives */
-        if (r() > (pk.fillRate ?? 1) * [0.2, 0.6, 1, 1.5, 2.2][mvK] || !on('fill')) {
-          b.tomFill = false;
-          return;
-        }
-      } else {
-        if (!on('fill')) {
-          b.tomFill = false;
-          return;
-        }
-        b._fillPk = (pk.fillRate ?? 1) * [0.2, 0.6, 1, 1.5, 2.2][mvK];
+      if (!on('fill')) {
+        b.tomFill = false;
+        return;
       }
+      b._fillPk = (pk.fillRate ?? 1) * [0.2, 0.6, 1, 1.5, 2.2][mvK];
       const f = fSw || (b.i === 7 ? pk.fill[0] : pk.fill[1] || pk.fill[0]);
       b.tomFill = f === 'tom';
       if (f === 'snareRoll') {
         b.roll = 0.7;
-        if (!FILLACC_OLD) b._fillRoll = 1;
+        b._fillRoll = 1;
       } else if (f !== 'tom') b.fill = f;
     }
   });

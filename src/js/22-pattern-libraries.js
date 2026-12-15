@@ -230,7 +230,7 @@ const BASS_LIB = {
        v1.769 TODAY verdict: Wim rated that pulse 2 stars, "too polite" — every beat root accented, no ghosts, no pops, flat velocities.
        The bite is back inside the same 8th-pulse grammar (corpus: italo octave bass in 3-pc lines, odd 16ths quiet): accents only on
        bar starts and colour notes, octave pops at the bar ends, a ghost 16th closing bars 1-3, quieter inner octaves (v 6/9), the fifth
-       walks in a bar early. 9 notes/bar, so the v1.754 density ceiling never thins it. The polite line stays in TODAY (TN3_POLITE). */
+       walks in a bar early. 9 notes/bar, so the v1.754 density ceiling never thins it. */
     '0 0 1 A,2 o 1,4 0 1,6 o 1,8 0 1 A,10 o 1 6,12 0 1,14 o 1 p,15 x,16 0 1 A,18 o 1,20 0 1,22 o 1,24 5 1 A,26 o 1 6,28 3 1,30 o 1 p,31 x,32 0 1 A,34 o 1,36 5 1,38 o 1,40 0 1 A,42 o 1 6,44 0 1,46 o 1 p,47 x,48 0 1 A,50 o 1,52 0 1,56 3 1 A,57 5 1,58 b 1,60 o 1,62 5 1,63 <0 1',
     '0 0 1 A,1 o 1 5,2 0 1 6,3 o 1 5,4 0 1 A,5 o 1 5,6 5 1 6,7 o 1 5,8 0 1 A,9 o 1 5,10 0 1 6,11 o 1 5,12 0 1 A,13 o 1 5,14 b 1 6,15 o 1 5,16 0 1 A,17 o 1 5,18 0 1 6,19 o 1 5,20 0 1 A,21 o 1 5,22 5 1 6,23 o 1 5,24 0 1 A,25 o 1 5,26 0 1 6,27 o 1 5,28 3 1 A,29 5 1 5,30 o 1 6,31 b 1 5',
     '0 0 1 A,1 0 1 4,2 o 1,3 o 1 5,4 0 1 A,5 0 1 4,6 o 1,7 o 1 5,8 0 1 A,9 0 1 4,10 o 1,11 o 1 5,12 0 1 A,13 0 1 4,14 o 1,15 o 1 5,16 0 1 A,17 0 1 4,18 o 1,19 o 1 5,20 0 1 A,21 0 1 4,22 o 1,23 o 1 5,24 0 1 A,25 0 1 4,26 o 1,27 o 1 5,28 0 1 A,29 0 1 4,30 o 1,31 o 1 5,32 0 1 A,33 0 1 4,34 o 1,35 o 1 5,36 0 1 A,37 0 1 4,38 o 1,39 o 1 5,40 0 1 A,41 0 1 4,42 o 1,43 o 1 5,44 0 1 A,45 0 1 4,46 o 1,47 o 1 5,48 0 1 A,49 0 1 4,50 o 1,51 o 1 5,52 0 1 A,53 0 1 4,54 o 1,55 o 1 5,56 0 1 A,57 0 1 4,58 o 1,59 o 1 5,60 3 1 A,61 5 1 5,62 b 1,63 <0 1',
@@ -709,9 +709,7 @@ Object.entries(BASS_ANSWER).forEach(([st, L]) =>
    main-groove basslines stay within about an octave (12) and almost never leap. These lines keep the root on
    beat 1 and reach DOWN for the fifth and seventh (flag d, an octave lower) instead of up, octaves only as an
    accent. Three strut, three funk (one a busy 16th line, ~11 notes a bar, for the busy end the records have and
-   the deck lacked), two after-the-kick, two house bounce. Appended (old numbers unchanged). BCLOSE_OFF (TODAY
-   'bclose-*' items, reset by tnResetAB) keeps them out of the deal, so the old pools stay reachable. */
-let BCLOSE_OFF = false;
+   the deck lacked), two after-the-kick, two house bounce. Appended (old numbers unchanged). */
 const BASS_N1 = {},
   BASS_CLOSE = {
     chic: [
@@ -749,13 +747,6 @@ const BASS_SKIP = {
 /* v1.754 bass batch: the world votes on the bass style (used by wst in 46a-cards.js). On the records, octave
    bounce, density and colour are world traits — italo bounces, the live worlds stay low — but BASS_TIER alone
    dealt every style everywhere. These multipliers bend the tier weights per sound world; a bias, never a ban */
-/* TONIGHT A/B flag (48b-tonight.js, reset by tnResetAB): true = the pre-batch dealer, no world vote
-   and no jump-rate bias, so Wim can hear the gating before it becomes the only behaviour */
-let WGATE_OFF = false;
-/* TODAY A/B flag (48b-tonight.js, reset by tnResetAB): true = GEN.bass plays the pre-v1.754 line
-   string for the 11 rewritten cards (kept in TN3_OLD) and the italo/bounce density ceiling is off,
-   so Wim can hear the rewritten basslines against the ones they replaced */
-let BASS_OLD3 = false;
 const BASS_WORLD = {
   live: {
     chic: 2,
@@ -876,8 +867,7 @@ function bassLineJumps(st, i) {
    bars of 6.0-8.7, the machine worlds ~2 notes lean). The line pick now also reads the PACK's
    own record targets — density (notes/bar) and bounce (jumps/bar) from BASS-ANALYSIS main bars,
    tempered toward the extracted loops — as a gaussian kernel over each line's decoded density
-   and jump rate: a bias on the pick, never a ban, and WGATE_OFF (the TODAY wgate A/B) still
-   restores the plain uniform pick, so the old dealing stays reachable. */
+   and jump rate: a bias on the pick, never a ban. */
 const BASS_PACK_T = {
     paris: [7.4, 0.35],
     modern: [6.6, 0.1],
@@ -914,10 +904,9 @@ function bassDealLine(st) {
     skip = BASS_SKIP[st] || [],
     t = BASS_TIER[st] || lib.length,
     n0 = BASS_N0[st] || lib.length,
-    ok = lib.map((_, i) => i).filter(i => !skip.includes(i) && !(BCLOSE_OFF && BASS_N1[st] != null && i >= BASS_N1[st])),
+    ok = lib.map((_, i) => i).filter(i => !skip.includes(i)),
     main = ok.filter(i => i < t || i >= n0 || (BASS_N1[st] != null && i >= BASS_N1[st])) /* v1.812 the close lines are main-deck */,
     P = Math.random() < 0.8 && main.length ? main : ok;
-  if (WGATE_OFF) return P[Math.floor(Math.random() * P.length)];
   /* v1.754 weighted pick: the excess-bounce lines of a deck come up less (weight falls with the square of the excess) */
   const T =
       (typeof S !== 'undefined' && S.pack && BASS_PACK_T[S.pack]) ||

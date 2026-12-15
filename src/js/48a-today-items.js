@@ -3,33 +3,33 @@
    48b-tonight.js. Append only: ids are stable, saved ratings survive. */
 /* kind: levels (a song section with variation levels on/off), wgate (same
    seed dealt with the bass world vote on/off), cf2live (the engine-conflicts
-   fixes live via CF2_OLD, some items with an isolated bed), ffloor (same
+   fixes, some items with an isolated bed), ffloor (same
    seed dealt with the per-world four-floor weights on/off), cabasa (the
    cabasa kit's shaker with its v1.769 body vs the old thin bands,
-   CB_BODY_OLD, on a drums+perc bed), arp (the hook forced to the knob-free
-   algorithmic arp: the world's corpus recipe vs the pre-rebuild defaults,
-   ARP_OLD), xform (the transform table's new flourish/ornament vocabulary
+   on a drums+perc bed), arp (the hook forced to the knob-free
+   algorithmic arp: the world's corpus recipe vs the pre-rebuild defaults),
+   xform (the transform table's new flourish/ornament vocabulary
    vs the classics only, live), str (one conversational string style pinned
-   on the dealt groove, written line vs the old stub, STR_OLD), strdeal
-   (same seed dealt with the strings batch on/off, STR_OLD),
+   on the dealt groove, written line vs the old stub), strdeal
+   (same seed dealt with the strings batch on/off),
    prog (a progression the flag deals over the groove's own slots, live:
    stay / oscillate / the italo rotation), voice (a voicing colour the flag
    forces over the keys card's own, live: plain triads or sus2 vs the dealt
    rich voicings), lines (a bassline group: the groove's bass pinned to one
    of the group's rewritten cards — stepper when there are several — on a
-   drums+bass-only bed, OLD LINE vs NEW LINE via BASS_OLD3; a polite item
-   judges against TN3_POLITE instead, a sameLines item keeps the shipped
+   drums+bass-only bed, OLD LINE vs NEW LINE; a polite item
+   judges against the polite line instead, a sameLines item keeps the shipped
    line on both sides and switches only the bass sound, x.tones),
    percw / strw (corpus-weighted pattern tables, deal-time flags),
    brass (the retuned brass values vs the pre-fix values behind BRASS_OLD,
    live, on a drums+bass+lead bed with the judged horn patch forced —
    decided 2026-12-15: values baked, flag deleted, item retired),
    shadow (a bass-shadow hook forced on the dealt groove: materialised into a
-   pattern through SHAPE vs the old live derivation behind SHADOW_OLD, on a
+   pattern through SHAPE vs the old live derivation, on a
    drums+bass+lead bed), fills21 (a song section dealt with the merged
-   one-roll fill accounting vs the old two rolls behind FILLACC_OLD).
+   one-roll fill accounting vs the old two rolls).
    solens (the solina ensemble depth: the repaired [0.55, 0.45] vs the old
-   [0.85, 0.85] wash behind SOLENS_OLD, live, on a drums+bass+strings bed
+   [0.85, 0.85] wash, live, on a drums+bass+strings bed
    with the solina pinned), fit (the dealt written hook as written vs the
    same hook run through FIT GENTLE, fitToBassPat(base, 1), live, on a
    drums+bass+hook bed), grown (a line grown from this groove's bassline
@@ -47,10 +47,10 @@
    side was tried first and the dealer is not that deterministic: the two
    sides came out as different grooves. On a drums+bass+lead bed, the item's
    chip/vary/restBar conditions pinned on the dealt groove).
-   kgate / greg / gring (Batch 4, chord sound shape: the keys gate band behind
-   KEYS_GATE_OLD, the chank register band behind GTR_REG_OLD, the RING family's
-   sustain behind GTR_RING_OLD — generation/playback-time flags, switched in
-   tnApply, greg live per stroke, kgate/gring by re-running GEN via regen).
+   kgate / greg / gring (Batch 4, chord sound shape: the keys gate band, the
+   chank register band, the RING family's sustain — generation/playback-time
+   switches in tnApply, greg live per stroke, kgate/gring by re-running GEN
+   via regen).
    seed+pack deal the same groove every visit. Ids are stable: append only,
    saved ratings survive. */
 const TODAY = [
@@ -152,7 +152,7 @@ const TODAY = [
     pack: 'paris'
   },
   /* the Impro-Visor batch (v1.761): the flourish/ornament vocabulary grew (enclosures,
-     passing climbs, triplets, splits, mordents, double graces) behind the XFORM_OFF A/B;
+     passing climbs, triplets, splits, mordents, double graces) behind an A/B (retired at the v1.861 reset);
      runs are forced on the judged parts so a flourish lands inside the preview loop */
   {
     id: 'xform-hook',
@@ -177,7 +177,7 @@ const TODAY = [
     pack: 'philly'
   },
   /* the strings batch (v1.762): the 12 conversational cards rewritten as written lines, per-world
-     string weights, and the dealer rebalance — all behind STR_OLD, the exact pre-batch behaviour.
+     string weights, and the dealer rebalance — the exact pre-batch behaviour.
      The line items pin their style on the dealt groove, so the side is the only difference. */
   {
     id: 'str-violinrise',
@@ -257,7 +257,7 @@ const TODAY = [
   },
   /* the bassline groups (the v1.754 rewritten BASS_LIB cards, ex-TONIGHT 3): a seeded groove
      in the group's world, its bass card pinned to one of the group's rewritten cards (line
-     stepper when there are several). sides: true = OLD LINE (pre-v1.754 string, BASS_OLD3
+     stepper when there are several). sides: true = OLD LINE (pre-v1.754 string
      on), false = NEW LINE (the card as it ships now). The bed is drums + bass only
      (revKeepOnly): the line is the whole judgement. */
   {
@@ -278,7 +278,7 @@ const TODAY = [
   },
   /* v1.769: the italo pulse Wim rated "too polite" (2 stars) got its bite back — accents
      pulled off the beat roots, octave pops and ghost 16ths at the bar ends, quieter inner
-     octaves. OLD LINE here is the polite v1.754 line (TN3_POLITE), NEW LINE the bitten one. */
+     octaves. OLD LINE here is the polite v1.754 line, NEW LINE the bitten one. */
   {
     id: 'italo-bite',
     g: 'BASSLINES',
@@ -316,7 +316,7 @@ const TODAY = [
     pack: 'garage'
   },
   /* Impro-Visor part 2 (v1.764): the corpus-weighted perc/strings pattern tables. Each item
-     is a deal-time A/B on one flag (PERCW_OFF / STRW_OFF); the judged part plays isolated
+     is a deal-time A/B on the corpus weights; the judged part plays isolated
      over a minimal bed (drums+perc / drums+bass+strings), per the REVIEW rule. */
   {
     /* RETIRED 2026-12-15 (fault hunt): SHEET FAULT — on its own deal the two sides are
@@ -362,9 +362,9 @@ const TODAY = [
     pack: 'philly'
   },
   /* the held-items batch (CONFLICTS 15 + 21): shadow hooks materialise a pattern and
-     go through SHAPE like every hook (the old live derivation stays behind SHADOW_OLD),
+     go through SHAPE like every hook (the old live derivation),
      and the two compounded fill rolls are one roll in lvlPlan (the old packPlan roll
-     stays behind FILLACC_OLD) — both unrated, so both old behaviours stay reachable */
+     ) — both unrated, so both old behaviours stay reachable */
   {
     id: 'shadow-dbl',
     g: 'HOOKS',
@@ -400,7 +400,7 @@ const TODAY = [
   },
   /* the WARMER promotion: every PATCH PREVIEW value Wim rated became the default, except
      this one step he never A/B'd — the solina ensemble depth repair. The old depth stays
-     behind SOLENS_OLD until he rates it here; same seed and pack as his PATCH PREVIEW
+     until he rates it here; same seed and pack as his PATCH PREVIEW
      item 1, on the stripped bed. */
   {
     id: 'solens-solina',
@@ -516,7 +516,7 @@ const TODAY = [
   },
   /* v1.779 the style card deals the key and scale: each family deals one of its two scales
      (home twice as often) and a key weighted to its records' keys. A deal-time A/B on
-     STYLEDEAL_OFF (46a-cards.js); the OFF side is the pre-v1.779 start every style shared:
+     the OFF side is the pre-v1.779 start every style shared:
      A minor, whatever the card. The deal here is seeded, so both sides are the same every open. */
   {
     id: 'styledeal-live',
@@ -708,7 +708,7 @@ const TODAY = [
      patches and deleted the FIXSET scaffolding. Their ratings in dd_today stay untouched. */
   /* v1.812 CLOSE BASS (Claude, from the corpus comparison): new bass lines that stay within about an octave,
      the fifth and seventh played BELOW the root, octaves only as an accent; one busy 16th funk line. Each item
-     deals the same seed twice: A = the new deal (close lines can come up), B = BCLOSE_OFF (the old pools).
+     deals the same seed twice: A = the new deal (close lines can come up), B = the old pools.
      Seeds picked (v1.813, on the fair merged deal) so A plays a close line and B an old line of the same style.
      Bed: drums, bass and chords. */
   {
@@ -758,8 +758,8 @@ const TODAY = [
   },
   /* v1.827 THE v1.825 STAY / FOLLOW BATCH (Muse built it, Claude added the A/Bs, Wim: fix).
      Four new behaviours shipped without a way to hear the old one. NEW is v1.825, OLD the v1.824 way:
-     stay / reshape / pedal switch live on the playing groove (STAY_OFF, RESHAPE_OFF, PEDAL_OFF);
-     breathe is deal-time (BREATH_OFF), side B = side A's groove with only the hook from B's own deal. */
+     stay / reshape / pedal switch live on the playing groove;
+     breathe is deal-time, side B = side A's groove with only the hook from B's own deal. */
   {
     id: 'stay-arch',
     g: 'HOOK FOLLOWS',
@@ -839,7 +839,7 @@ const TODAY = [
   },
   /* v1.828 PROGRESSION STEERING (Package D Batch 1): the dealer deals the records' mix of
      1/2/3/4-chord progressions per world and holds chords 2 bars more often. Side B is side A's
-     groove with ONLY the progression from B's own deal (tnMerge, TN_TRANS.progdeal); PROG_OLD
+     groove with ONLY the progression from B's own deal (tnMerge, TN_TRANS.progdeal);
      is the old dealer. NEW = the steered progression. */
   {
     id: 'prog-munich-shuttle',
@@ -883,10 +883,10 @@ const TODAY = [
   },
   /* BATCH 4 (Package D Batch 3, chord sound shape): three playback/generation-time A/Bs,
      one principle each. kgate: every dealt keys stab used to gate at exactly one 16th —
-     the varied side lets a roomy stab ring 2–3 steps into its air (KEYS_GATE_OLD).
+     the varied side lets a roomy stab ring 2–3 steps into its air.
      greg: the chank voicing band moves down 5 semitones to the records' comping
-     register (GTR_REG_OLD). gring: on a RING-family card the ringing strokes sustain
-     into the air after them instead of cutting at ~0.4 beats (GTR_RING_OLD).
+     register. gring: on a RING-family card the ringing strokes sustain
+     into the air after them instead of cutting at ~0.4 beats.
      Bed for kgate: drums, bass, keys; for greg/gring: drums, bass, chank.
      Seeds pinned from the note-plan proof (dasco-batch4): each side pair differs
      only in the judged property. */
@@ -957,7 +957,7 @@ const TODAY = [
      found three play-time faults note checkers cannot see. Each item A/Bs the fix against the
      shipped v1.832 behaviour on the deal that exposed it.
      DECIDED 2026-12-15: basschk's check LOST both exhibits (thin bed slight, full mix
-     plain) — the default flipped to FREE approaches, BASSCHK_OLD now restores the check,
+     plain) — the default flipped to FREE approaches,
      and the item is retired. hooktrue was CONFIRMED on both exhibits — the old re-voicing
      path is deleted and the item is retired. strsnap stays live (snap holds). */
   {
@@ -996,7 +996,7 @@ const TODAY = [
     hookN: 'ARCH MOTIF'
   },
   /* v1.848 PROGRESSIONS THAT FIT YOUR LINE: the groove's bass is a line written like yours (AUTO ⚓ on), and the
-     question is the NEW progression the chord deal offers first — ranked the old way (PROGFIT_OFF) or against
+     question is the NEW progression the chord deal offers first — ranked the old way or against
      that line (progFit). Side B is side A's groove with only the progression from B's deal (TN_TRANS.progfit).
      Seeds from the scan: the fit side's chords make the line rub or move 3-7x less. */
   {

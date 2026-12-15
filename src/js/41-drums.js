@@ -1150,9 +1150,6 @@ function clap(t, vel, pan) {
     hit.inner = 0;
   }
 }
-/* TODAY A/B only (48b-tonight.js, reset by tnResetAB): true = the cabasa kit's
-   shaker renders with the pre-v1.769 bands (all high dust, no body). */
-let CB_BODY_OLD = false;
 function cowbell(t, vel) {
   /* v1.759 EXTRACT-ALL lane 3: in the records the cabasa IS the shaker — the continuous
      subdivision voice in most worlds, filed under other_perc, not a bell accent. Dasco's

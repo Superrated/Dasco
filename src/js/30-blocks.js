@@ -241,8 +241,7 @@ function blockPlan(k, v) {
      occurrence in the song); the sequencer's sibling transform reads it */
   P.forEach(b => (b.visit = v || 0));
   /* ARRANGER #2: band articulation marks, stamped on the plan like lvl is; the
-     sequencer's arrPat applies them to the played notes (ARTIC_OLD in
-     47-groove.js keeps them inert for the TODAY old side) */
+     sequencer's arrPat applies them to the played notes */
   if (B.id === 'peak') {
     if (P[3]) P[3].artic = 'hit';
     if (P[7]) P[7].artic = 'hit';

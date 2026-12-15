@@ -1,30 +1,10 @@
-/* v1.762 TODAY A/B flag (48b-tonight.js, reset by tnResetAB): true = the pre-v1.762 strings —
-   the 12 conversational cards as one-line stubs, no per-world dealing weights, the old dealer terms
-   (str-classic +0.55, str-counter -0.8). Never set outside the TODAY sheet. */
-let STR_OLD = false;
+/* v1.762: the strings deal per-world weights and the dealer terms below
+   (str-classic +0.2, str-counter -0.25) are the shipped strings behaviour. */
 /* the 12 conversational cards (v1.567 names, v1.762 written lines in STR_WRITTEN below) */
 const STR_CONV = [
   'violinrise', 'celloanswer', 'offentry', 'contrary', 'loftstab', 'salsoul',
   'mutant', 'chopped', 'longfirst', 'borrowed', 'answerfall', 'tremanswer'
 ];
-/* v1.762 the pre-batch stubs, kept verbatim for the TODAY A/B (STR_OLD): a 2-bar recipe,
-   bars 3-4 still grafted by str4 like they were. Only reached when STR_OLD is set. */
-function strOldConv(st) {
-  const p = Array(32).fill(null);
-  if (st === 'violinrise') { [0,4,8,12].forEach((s,k)=>p[s]={t:'line',i:7+k,len:4}); [16,20,24].forEach((s,k)=>p[s]={t:'line',i:10-k,len:4}); p[28]={t:'fall'};
-  } else if (st === 'celloanswer') { p[0]={t:'swell',len:12}; [16,20,24,28].forEach((s,k)=>p[s]={t:'line',i:4-k,len:3});
-  } else if (st === 'offentry') { [2,10,18,26].forEach(s=>p[s]={t:'hit',v:0.9}); p[6]={t:'swell',len:8};
-  } else if (st === 'contrary') { [0,8,16,24].forEach((s,k)=>p[s]={t:'line',i:11-k*2,len:7});
-  } else if (st === 'loftstab') { [0,6,16,22].forEach(s=>p[s]={t:'hit',v:1}); p[12]={t:'fall'};
-  } else if (st === 'salsoul') { [0,3,6,10,16,19,22,26].forEach((s,k)=>p[s]={t:'hit',v:k%2?0.75:1});
-  } else if (st === 'mutant') { [0,7,16,23].forEach(s=>p[s]={t:'drip',v:0.9}); p[14]={t:'hit',v:0.8};
-  } else if (st === 'chopped') { [0,2,8,16,18,24].forEach(s=>p[s]={t:'hit',v:0.95});
-  } else if (st === 'longfirst') { p[0]={t:'swell',len:20}; [24,28].forEach(s=>p[s]={t:'hit',v:0.9});
-  } else if (st === 'borrowed') { [0,8].forEach((s,k)=>p[s]={t:'line',i:9-k,len:7}); p[16]={t:'swell',len:14};
-  } else if (st === 'answerfall') { p[0]={t:'swell',len:10}; p[14]={t:'fall'}; p[16]={t:'swell',len:10}; p[30]={t:'fall'};
-  } else if (st === 'tremanswer') { for(let s=0;s<12;s++)p[s]={t:'trem',v:0.5+s/24}; [16,22].forEach(s=>p[s]={t:'hit',v:0.9}); }
-  return p;
-}
 /* v0.175: every string style is a written 4-bar phrase. Bars 1-2 are the style, bars 3-4 are written per style: an answer, a build or a turnaround. */
 function str4(st, p, r) {
   const q = p.concat(p.map(e => (e ? { ...e } : null))),

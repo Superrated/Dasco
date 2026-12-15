@@ -1623,8 +1623,8 @@ function latSeg() {
   });
   return s;
 }
-/* ---------- v1.176 MIX LAB (dev): tune the four fattening tricks by ear while a groove plays. A/B switches them all off and on,
-   COPY gives the values to paste in the chat (they then become everyone's default). Kept in this browser (dd_mixlab) ---------- */
+/* ---------- v1.176 the four fattening tricks' values (dd_mixlab in this browser). Tuned on the MIX page now;
+   the dev MIX LAB sheet that used to tune them here was deleted in the 2026-12-15 dev cleanup ---------- */
 const MIXLAB = [
   /* v1.178 defaults = Wim's MIX LAB values (v1.179: NEW YORK and TAPE BUMP a bit lower, tuned on cheap earbuds) */
   ['ny', 'NEW YORK', 0.3, 0.8, v => (v * 100).toFixed(0) + '%'],
@@ -1657,75 +1657,6 @@ function mixLabApply() {
   M.warmWet.gain.setTargetAtTime(v('warm'), t, 0.05);
   M.roomWet.gain.setTargetAtTime(v('room'), t, 0.05);
   if (M.tapeBump) M.tapeBump.gain.setTargetAtTime(v('tape'), t, 0.05);
-}
-function mixLabSheet() {
-  ensureAudio();
-  if (!S.playing) start();
-  sheet(b => {
-    const o = mixLabGet(),
-      save = () => {
-        try {
-          localStorage.setItem('dd_mixlab', JSON.stringify(o));
-        } catch (e) {
-          quiet(e);
-        }
-        mixLabApply();
-      };
-    b.append(
-      el('h2', '', 'MIX LAB'),
-      el('p', '', 'Move a slider while the groove plays. A/B compares with all four off.')
-    );
-    MIXLAB.forEach(([k, l, d, mx, f]) => {
-      const cur = o[k] ?? d,
-        lab = el('p', 'vlab', l + ': ' + f(cur)),
-        r = el('input');
-      r.type = 'range';
-      r.min = 0;
-      r.max = mx;
-      r.step = mx / 100;
-      r.value = cur;
-      r.style.cssText = 'width:100%;margin:2px 0 8px';
-      r.addEventListener('input', () => {
-        o[k] = +r.value;
-        lab.textContent = l + ': ' + f(o[k]);
-        save();
-      });
-      b.append(lab, r);
-    });
-    const ab = btn(o.off ? 'A/B: ALL OFF' : 'A/B: ON', () => {
-      o.off = !o.off;
-      ab.textContent = o.off ? 'A/B: ALL OFF' : 'A/B: ON';
-      ab.classList.toggle('on', !o.off);
-      save();
-    });
-    if (!o.off) ab.classList.add('on');
-    b.append(
-      row(
-        ab,
-        btn('COPY', async () => {
-          const txt = 'MIX LAB ' + MIXLAB.map(([k, l, d, mx, f]) => l + ' ' + f(o[k] ?? d)).join(', ');
-          try {
-            await navigator.clipboard.writeText(txt);
-            toast('Copied. Paste it in the chat.');
-          } catch (e) {
-            toast(txt);
-          }
-        })
-      ),
-      row(
-        btn('RESET', () => {
-          try {
-            localStorage.removeItem('dd_mixlab');
-          } catch (e) {
-            quiet(e);
-          }
-          mixLabApply();
-          mixLabSheet();
-        }),
-        btn('DONE', closeSheet, 'gold')
-      )
-    );
-  });
 }
 function voxTipsSheet(i, pg) {
   pg = pg || 0;
@@ -2460,7 +2391,7 @@ function devAbout() {
       } catch (e) {
         quiet(e);
       }
-      toast(isDev() ? 'Dev mode on: RATE and the ⚑ mark button' : 'Dev mode off');
+      toast(isDev() ? 'Dev mode on: TODAY, PERF TEST and the ⚑ mark button' : 'Dev mode off');
       try {
         markBtn();
       } catch (e) {
@@ -2555,23 +2486,10 @@ function menuSheet() {
         el('summary', '', 'DEV'),
         btn('🌙 TODAY', () =>
           todaySheet()
-        ) /* every listening test in one queue: the new things left to hear + the rewritten basslines */,
-        btn('★ REVIEW', () => reviewSheet()) /* v1.625 review dev only */,
-        btn('MIX LAB', () => mixLabSheet()),
-        btn('PERF TEST', () => perfSheet()),
-        btn('COMPARE', () => cmpSheet()),
-        btn('🎹 50 LOOPS', () => devLoopsSheet()),
-        btn('🎼 PACK SONGS', () => devSongsSheet()),
-        btn('🔊 10 WAV', () => devWavSheet()),
-        btn('🎺 HOOK SNDS', () => devHookSheet()),
-        btn('🛋 LISTEN TEST', () => listenSheet()),
-        /* v1.475 A/B: the strings moving with the chords (on) or as before (off) */
-        btn('STRINGS ' + (S.strFollowOff ? 'OLD' : 'FOLLOW'), () => {
-          S.strFollowOff = !S.strFollowOff;
-          STRF.held = [];
-          STRF.lastV = null;
-          menuSheet();
-        })
+        ) /* every listening test in one queue: the new things left to hear + the rewritten basslines. Wim 2026-12-15:
+             TODAY is the one listening review, used exclusively — REVIEW, LISTEN TEST, MIX LAB, COMPARE and the render
+             sheets (50 LOOPS / PACK SONGS / 10 WAV / HOOK SNDS) were deleted from the menu and the code */,
+        btn('PERF TEST', () => perfSheet())
       );
     b.append(
       el('h2', '', 'MENU'),
@@ -2598,218 +2516,6 @@ function menuSheet() {
   });
 }
 
-/* v1.431 COMPARE (dev): the new bass strings and the new bowed strings against the old ones, one changed sound at a time.
-   The layer plays loud with only the drums under it; A and B switch the engine live; a verdict per sound goes into one list to paste in the chat */
-const CMP = {
-  bass: ['dd_bassab', () => bassMode() >= 1, ['round', 'steel', 'slap', 'mutedx']],
-  hstr: ['dd_strab', strV2, ['philly', 'violins']],
-  /* v1.436 the plate reverb against the convolution reverb (LIGHT engine): the whole groove plays */
-  verb: ['dd_verbab', verbNew, ['plate']]
-};
-const CMP_KEY = 'dd_cmp';
-let cmpP = 'bass',
-  cmpI = 0,
-  cmpWas = null;
-const cmpLoad = () => {
-  try {
-    return JSON.parse(localStorage.getItem(CMP_KEY) || '{}');
-  } catch (e) {
-    return {};
-  }
-};
-function cmpSet(p, v) {
-  try {
-    localStorage.setItem(CMP[p][0], String(+v));
-  } catch (e) {
-    quiet(e);
-  }
-  miCfg();
-  verbPick();
-}
-function cmpSheet() {
-  ensureAudio();
-  if (S.mode !== 'walk') return toast('COMPARE works on the BUILD screen');
-  /* remember what to give back: sounds, mutes, the walk step */
-  if (!cmpWas)
-    cmpWas = {
-      snd: { bass: sndId('bass'), hstr: sndId('hstr') },
-      mute: Object.fromEntries(PL.map(p => [p, !!S.players[p].mute])),
-      step: S.walk.step,
-      solo: S.solo
-    };
-  const [, on, L] = CMP[cmpP],
-    id = L[cmpI],
-    vb = cmpP === 'verb',
-    name = vb
-      ? ecoFx()
-        ? 'REVERB · LIGHT engine'
-        : 'REVERB · switch to LIGHT in SETTINGS'
-      : (SOUNDS[cmpP].find(x => x[0] === id) || [id, id])[1];
-  /* the layer needs a card to play; then only it and the drums (the reverb: the whole groove) */
-  (vb ? [] : ['drums', cmpP]).forEach(p => {
-    if (!S.walk.cur[p])
-      try {
-        applyCard(deal(p)[0]);
-      } catch (e) {
-        quiet(e);
-      }
-  });
-  /* the strings play long notes here, whatever their card: three bars of held half-bar notes (bowing, legato, vibrato), then a bar-long swell */
-  if (cmpP === 'hstr' && !cmpWas.hpat) {
-    const H = S.players.hstr,
-      pat = Array(64).fill(null);
-    for (let s = 0; s < 48; s += 8) pat[s] = { t: 'line', i: [7, 9, 11, 9, 8, 7][s / 8], len: 7 };
-    pat[48] = { t: 'swell', len: 16 };
-    cmpWas.hpat = { pat: H.pat, patB: H.patB, kept: H.kept };
-    H.pat = H.patB = pat;
-    H.kept = true;
-    dropCache('hstr');
-  }
-  S.solo = null;
-  PL.forEach(p => (S.players[p].mute = vb ? cmpWas.mute[p] : p !== 'drums' && p !== cmpP));
-  if (!vb) {
-    S.walk.step = Math.max(S.walk.step, WALK.indexOf(cmpP));
-    if (sndId(cmpP) !== id) setSnd(cmpP, id);
-  }
-  if (!S.playing) start();
-  sheet(b => {
-    const R = cmpLoad(),
-      k = cmpP + ':' + id,
-      redo = () => cmpSheet(),
-      seg = (opts, cur, fn, cls) =>
-        row(
-          ...opts.map(([v, l]) => {
-            const x = btn(l, () => fn(v), cls);
-            if (v === cur) x.classList.add('on');
-            return x;
-          })
-        );
-    b.append(
-      el('h2', '', 'COMPARE'),
-      seg(
-        [
-          ['bass', 'BASS'],
-          ['hstr', 'STRINGS'],
-          ['verb', 'REVERB']
-        ],
-        cmpP,
-        v => {
-          cmpP = v;
-          cmpI = 0;
-          redo();
-        }
-      ),
-      el(
-        'p',
-        'rcount',
-        cmpI +
-          1 +
-          ' / ' +
-          L.length +
-          (vb
-            ? ' · the whole groove'
-            : ' · only the sounds that changed · drums + ' + (cmpP === 'bass' ? 'bass' : 'strings'))
-      ),
-      el('p', 'rname', name),
-      seg(
-        [[0, 'A · OLD'], [1, 'B · NEW'], ...(cmpP === 'bass' ? [[2, 'C · STRONG']] : [])],
-        cmpP === 'bass' && bassMode() === 2 ? 2 : on() ? 1 : 0,
-        v => {
-          cmpSet(cmpP, v);
-          redo();
-        },
-        'cmpab'
-      ),
-      el(
-        'p',
-        'minehint',
-        cmpP === 'bass'
-          ? 'B keeps the old character (the string is a light layer). C puts the string in front. Tap them while it plays.'
-          : vb
-            ? 'A: the reverb as it was. B: the new plate, much lighter for the phone. Tap them while it plays.'
-            : 'Tap A and B while it plays. Then say which is better.'
-      ),
-      seg(
-        [['A', 'A BEST'], ['same', 'SAME'], ['B', 'B BEST'], ...(cmpP === 'bass' ? [['C', 'C BEST']] : [])],
-        R[k],
-        v => {
-          const R2 = cmpLoad();
-          R2[k] = v;
-          try {
-            localStorage.setItem(CMP_KEY, JSON.stringify(R2));
-          } catch (e) {
-            quiet(e);
-          }
-          if (cmpI < L.length - 1) cmpI++;
-          redo();
-        }
-      ),
-      row(
-        btn('◂ PREV', () => {
-          cmpI = (cmpI + L.length - 1) % L.length;
-          redo();
-        }),
-        btn(S.playing ? '❚❚ PAUSE' : '▶ PLAY', () => {
-          if (S.playing) stop();
-          else start();
-          redo();
-        }),
-        btn('NEXT ▸', () => {
-          cmpI = (cmpI + 1) % L.length;
-          redo();
-        })
-      ),
-      row(
-        btn('COPY', async () => {
-          const R2 = cmpLoad(),
-            nm = (p, i) => (p === 'verb' ? 'REVERB (LIGHT)' : (SOUNDS[p].find(x => x[0] === i) || [i, i])[1]),
-            txt = Object.entries(CMP)
-              .flatMap(([p, [, , ids]]) =>
-                ids.map(
-                  i =>
-                    nm(p, i) +
-                    ': ' +
-                    ({ A: 'A (old) best', B: 'B (new) best', C: 'C (strong) best', same: 'the same' }[
-                      R2[p + ':' + i]
-                    ] || 'not compared')
-                )
-              )
-              .join('\n');
-          try {
-            await navigator.clipboard.writeText('COMPARE\n' + txt);
-            toast('Copied. Paste it in the chat.');
-          } catch (e) {
-            toast('Could not copy');
-          }
-        }),
-        btn(
-          'DONE',
-          () => {
-            const W = cmpWas;
-            cmpWas = null;
-            if (W) {
-              PL.forEach(p => (S.players[p].mute = W.mute[p]));
-              S.solo = W.solo;
-              S.walk.step = W.step;
-              ['bass', 'hstr'].forEach(p => sndId(p) !== W.snd[p] && setSnd(p, W.snd[p]));
-              if (W.hpat) {
-                Object.assign(S.players.hstr, W.hpat);
-                dropCache('hstr');
-              }
-            }
-            closeSheet();
-            try {
-              refreshWalk();
-            } catch (e) {
-              quiet(e);
-            }
-          },
-          'gold'
-        )
-      )
-    );
-  });
-}
 function midiKeySig() {
   const minor = ['aeolian', 'dorian', 'phrygian', 'harmonic'].includes(S.scale || 'aeolian'),
     pc = ((S.key % 12) + 12) % 12,

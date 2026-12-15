@@ -41,9 +41,6 @@ function synMelody(x) {
    share of the planned phrase-end fills that play) and a density step (the perc sits out some bars at A/B) -
    the last two are applied to the plan by lvlPlan in 30-blocks.js. Pack character still comes from the pack
    tables; the level table is shared by every pack. */
-/* TODAY A/B only: LVL_OFF makes lvlOf return null everywhere — the pre-v1.747
-   plan (no velocity factor, no fill policy, no perc rests). Never set outside it. */
-let LVL_OFF = false;
 const LVL_NAMES = ['A', 'B', 'C', 'D'],
   LVL_BASE = { 0: 0, 1: 0, 8: 0, 2: 0, 3: 1, 4: 2, 6: 3 },
   /* v1.759 fill shares tightened toward the records (EXTRACT-ALL lane 3: fills are 1.6% of all
@@ -61,7 +58,6 @@ const lvlIdx = (k, v) => {
     return b == null ? -1 : Math.min(3, b + (v > 0 && (k === 2 || k === 3) ? 1 : 0));
   },
   lvlOf = (k, v) => {
-    if (LVL_OFF) return null; /* TODAY A/B: levels off = the pre-v1.747 plan */
     const i = lvlIdx(k, v || 0);
     return i < 0 ? null : LVL_NAMES[i];
   },
@@ -183,7 +179,6 @@ function pocketBar(x) {
   S.pocket = P;
 }
 function synBar(x) {
-  ltBar(x); /* v1.455 the LISTEN TEST switches A and B here, on the bar line */
   /* v1.747 the bar's variation level: the role's level, escalated on a repeat visit (lvlOf in this file) */
   /* v1.757 CONFLICTS 16: the plan bar carries the level lvlPlan stamped when the plan
      was built (b.lvl, null for level-less blocks). That stamp wins over recomputing

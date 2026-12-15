@@ -151,15 +151,15 @@ function hookFx() {
   }
   /* v1.807 PERFORMANCE LAYER (bench B3, Wim-approved): on full/brass profiles
      the hook chorus runs slower (0.3 Hz) and wider (x1.6 sweep), and the FM
-     TRUMPET's plate send is 0.40 instead of its written 0.25. PERF_OLD (or a
-     line/organ/off sound) keeps the shipped values exactly. */
+     TRUMPET's plate send is 0.40 instead of its written 0.25. A line/organ/off
+     sound keeps the written values exactly. */
   if (M.hkChoLfo) {
-    const prof = PERF_OLD ? null : PERF_PROF[hookTone()];
+    const prof = PERF_PROF[hookTone()];
     const wide = prof === 'full' || prof === 'brass';
     M.hkChoLfo.frequency.setTargetAtTime(wide ? 0.3 : 0.5, t, 0.05);
     (M.hkChoSw || []).forEach(([g, sg]) => g.gain.setTargetAtTime(0.0017 * sg * (wide ? 1.6 : 1), t, 0.05));
   }
-  if (M.hkPl) M.hkPl.gain.setTargetAtTime((!PERF_OLD && hookTone() === 'dxtrumpet' ? 0.4 : P.pl) * 0.5, t, 0.05);
+  if (M.hkPl) M.hkPl.gain.setTargetAtTime((hookTone() === 'dxtrumpet' ? 0.4 : P.pl) * 0.5, t, 0.05);
   miPost({
     ev: 'cfg',
     hkLayer: kn('lead', 'layer', 1),
@@ -320,12 +320,8 @@ const strSwellRaw = ci => {
    chorus modulation decorrelates the top octave into pitch-less wash — measured on a held swell,
    the 200-800 Hz fundamental band held only 41.7% of the energy (philly: 86.9%) while 2-6 kHz wash
    took 52.8%. The repair (ens [0.55, 0.45], hsP g 1.35 -> 1.1, TRIM solina up to philly's 3.2) is
-   measured, and TONIGHT TWO keeps the old depth one flag away until Wim rates it. */
-let SOLENS_OLD = false;
-const strP = () => {
-  const base = STRP[strKind()] || STRP.solina;
-  return SOLENS_OLD && base === STRP.solina ? { ...base, ens: [0.85, 0.85] } : base;
-};
+   measured. */
+const strP = () => STRP[strKind()] || STRP.solina;
 /* the hook half of the same pass, promoted in v1.758: every HOOK2 patch was rendered on the same hook
    line and ranked by its 5-10 kHz share; the six harshest non-DX patches (synclead, widestab,
    frenchfilter, minilead, odyssey, nupluck) got one shared softening recipe on their own runtime
@@ -736,39 +732,24 @@ function* renderPerc(name) {
        voice had ~0.3% of its energy at 500-2000 Hz and nothing under 5 kHz but hiss,
        so against the cowbell it read as the same faint tick in a groove (Wim's 1-star
        cabasa TODAY item). The shaker now has a midrange scrape under the dust
-       (500-2000 Hz share ~7x the old voice). CB_BODY_OLD (TODAY only) renders the
-       old bands for the re-ask. */
+       (500-2000 Hz share ~7x the old voice). */
     yield;
-    K.sh = CB_BODY_OLD
-      ? PT({
-          len: 0.18,
-          decay: 0.05,
-          att: 0.012,
-          density: 24,
-          densEnv: 1,
-          bands: [
-            [5200, 2.5],
-            [7600, 3, 0.8],
-            [10400, 4, 0.5]
-          ],
-          hiss: 0.08
-        })
-      : PT({
-          len: 0.22,
-          decay: 0.065,
-          att: 0.012,
-          density: 24,
-          densEnv: 1,
-          bands: [
-            [1500, 1.2, 2.6],
-            [2400, 2, 0.85],
-            [3400, 2.5, 0.9],
-            [5200, 2.5, 0.7],
-            [7600, 3, 0.55],
-            [10400, 4, 0.35]
-          ],
-          hiss: 0.08
-        });
+    K.sh = PT({
+      len: 0.22,
+      decay: 0.065,
+      att: 0.012,
+      density: 24,
+      densEnv: 1,
+      bands: [
+        [1500, 1.2, 2.6],
+        [2400, 2, 0.85],
+        [3400, 2.5, 0.9],
+        [5200, 2.5, 0.7],
+        [7600, 3, 0.55],
+        [10400, 4, 0.35]
+      ],
+      hiss: 0.08
+    });
     yield;
     K.tb = PT({
       len: 0.35,

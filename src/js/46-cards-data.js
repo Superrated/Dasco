@@ -251,7 +251,7 @@ const STR_TAGS = {
    and sparse (86% chord tones, 8% colour: borrowed/mutant wait); french (paris/plateau packs) =
    the longest pads in the corpus (paris median 3.5 beats); ny (garage/jack house) = disco-house
    grammar: stab/ostinato/offbeat strings first, long pads wait; boogie (modern) = sectional pads.
-   STR_OLD (TODAY) turns the vote off. Unlisted styles weigh 1 everywhere. */
+   Unlisted styles weigh 1 everywhere. */
 const STR_WORLD = {
   live: {
     violinrise: 1.8,

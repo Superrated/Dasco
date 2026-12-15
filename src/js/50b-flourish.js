@@ -193,9 +193,8 @@ function flAppr(ci, m) {
    climb into the target), triplet (an arpeggio in triplets), split (the run compressed
    into the last beat). Transforms only ever play inside a flourish slot (flBar decides
    where those are, with all its restraint rules) and never touch a written note.
-   TONIGHT A/B flag (48b-tonight.js, reset by tnResetAB): true = only the classics can be
-   picked, the exact pre-v1.757 vocabulary. */
-let XFORM_OFF = false;
+   The full vocabulary is the only pool now (the classics-only A/B retired with the
+   v1.861 TODAY reset). */
 const XFORM = [
   /* HOOK classics */
   {
@@ -482,10 +481,9 @@ const XF_CLASSIC = {};
 XFORM.forEach(e => {
   if (e.old >= 0) (XF_CLASSIC[e.part] = XF_CLASSIC[e.part] || [])[e.old] = e.name;
 });
-/* one weighted draw over the part's transforms whose guard passes (the classics always pass);
-   with XFORM_OFF the pool is the four classics at weight 1, which is the old uniform pick */
+/* one weighted draw over the part's transforms whose guard passes (the classics always pass) */
 function xformPick(p, x, rand = Math.random) {
-  const pool = XFORM.filter(e => e.part === p && (!XFORM_OFF || e.old >= 0) && (!e.guard || e.guard(x)));
+  const pool = XFORM.filter(e => e.part === p && (!e.guard || e.guard(x)));
   let tot = 0;
   pool.forEach(e => (tot += e.w));
   let r = rand() * tot;
@@ -563,13 +561,13 @@ const ORN = [
   }
 ];
 /* leadNote asks this first; it returns true when it played the note itself (every note it
-   plays is marked orn, so it never ornaments twice). One weighted draw picks the ornament;
-   with XFORM_OFF the pool is the two classics at weight 1, the old 50/50 roll. */
+   plays is marked orn, so it never ornaments twice). One weighted draw picks the ornament
+   from the whole table. */
 function flOrnament(t, m, len, slide, op) {
   const d = sd();
   if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || !ctx || Math.random() >= (S.flForce && S.flForce.k === 'orn' ? 0.6 : 0.22)) return false;
   const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 },
-    pool = ORN.filter(e => !XFORM_OFF || e.old >= 0);
+    pool = ORN;
   let tot = 0;
   pool.forEach(e => (tot += e.w));
   let r = Math.random() * tot,

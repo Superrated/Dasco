@@ -56,50 +56,6 @@ function tdLoad() {
   return R;
 }
 const tdSave = R => revPut(TD_KEY, R);
-/* the pre-v1.754 strings of the 11 rewritten BASS_LIB cards (exact library values from git
-   commit 21d4973^, the tree before the bass batch landed, evaluated as the old app built them —
-   the library's own BASS_ANSWER transform included). They live only here; BASS_LIB is never
-   renumbered or touched. GEN.bass reads them only while BASS_OLD3 is on (24-generators.js),
-   and tnResetAB turns the flag off on leaving, so they can never sound outside TODAY. */
-const TN3_OLD = {
-  chic: {
-    6: '0 0 2 A,3 o 1,6 0 1,8 5 2 A,13 b 1,16 0 2 A,19 o 1,22 0 1,24 3 2 A,30 o 1,32 0 2 A,35 o 1,38 0 1,40 5 2 A,45 b 1,48 0 2 A,51 o 1,54 0 1,56 5 1 A,58 b 1,59 o 1,60 x,61 5 1,62 4 1,63 <0 1'
-  },
-  funk: {
-    2: '0 l 1 A,1 o 1 p,4 o 1 p,9 o 1 p,12 o 1 p,16 l 1 A,17 o 1 p,20 o 1 p,25 o 1 p,30 3 1,32 l 1 A,33 o 1 p,36 o 1 p,41 o 1 p,44 o 1 p,48 l 1 A,49 o 1 p,52 o 1 p,56 l 1 A,57 o 1 p,58 x,59 5 1,60 o 1 p,61 b 1,62 5 1,63 <0 1'
-  },
-  italo: {
-    0: '0 0 1 A,1 0 1 5,2 o 1,3 o 1 5,4 0 1 A,5 0 1 5,6 o 1,7 o 1 5,8 0 1 A,9 0 1 5,10 o 1,11 o 1 5,12 0 1 A,13 0 1 5,14 o 1,15 o 1 5,16 0 1 A,17 0 1 5,18 o 1,19 o 1 5,20 0 1 A,21 0 1 5,22 o 1,23 o 1 5,24 5 1 A,25 5 1 5,26 o 1,27 o 1 5,28 3 1 A,29 3 1 5,30 o 1,31 <0 1'
-  },
-  one: {
-    2: '0 l 2 A,2 o 1,6 o 1,10 o 1,14 o 1,16 l 2 A,18 o 1,22 o 1,24 l 1,25 0 1,26 o 1,27 0 1,28 l 1,29 5 1,30 o 1,31 <0 1'
-  },
-  moog: {
-    0: '0 0 2 A,2 o 2,4 5 2,6 b 2,8 0 2 A,10 o 2,12 5 2,14 b 2,16 0 2 A,18 o 2,20 5 2,22 b 2,24 4 2 A,26 5 2,28 b 2,30 o 2 /'
-  },
-  offbeat: {
-    11: '2 o 2 A,6 o 2,10 0 2,14 o 2,18 o 2 A,22 o 2,26 5 2,30 o 2,34 o 2 A,38 o 2,42 0 2,46 o 2,50 o 2 A,54 b 2,58 5 2,62 o 2'
-  },
-  dub: {
-    4: '0 0 4 A,4 x,6 0 1 q,8 o 2 p,11 x,12 0 2,14 x,16 0 4 A,20 x,22 0 1 q,24 5 2,27 x,28 b 2,30 x,32 0 4 A,36 x,38 0 1 q,40 o 2 p,43 x,44 0 2,46 x,48 0 4 A,52 x,54 0 1 q,56 o 1 p,57 x,58 5 1,60 b 1,61 x,62 <0 2',
-    5: '0 l 3 A,3 x,4 0 1,6 o 1 p,8 x,10 0 2,13 x,14 0 1 q,16 l 3 A,19 x,20 0 1,22 o 1 p,24 x,26 5 2,29 x,30 b 1 q,32 l 3 A,35 x,36 0 1,38 o 1 p,40 x,42 0 2,45 x,46 0 1 q,48 l 3 A,51 x,52 0 1,54 o 1 p,56 x,57 0 1,58 5 1,59 x,60 b 1,61 o 1,62 <0 2'
-  },
-  after: {
-    3: '0 0 1 A,1 o 1 A,4 0 1 A,5 o 1 A,8 0 1 A,9 o 1 A,12 0 1 A,13 o 1 A,16 0 1 A,17 o 1 A,20 0 1 A,21 o 1 A,24 0 1 A,25 o 1 A,28 0 1 A,29 5 1 A,32 0 1 A,33 o 1 A,36 0 1 A,37 o 1 A,40 0 1 A,41 o 1 A,44 0 1 A,45 o 1 A,48 5 1,49 o 1 A,52 5 1,53 o 1 A,56 b 1,57 5 1 A,60 o 1,61 5 1 A,63 <0 1 q'
-  },
-  bounce: {
-    1: '2 0 1 A,3 o 1 6,6 0 1 A,7 o 1 6,10 0 1 A,11 o 1 6,14 5 1 A,15 b 1 6,18 0 1 A,19 o 1 6,22 0 1 A,23 o 1 6,26 3 1 A,27 o 1 6,30 5 1 A,31 o 1 6,34 0 1 A,35 o 1 6,38 0 1 A,39 o 1 6,42 0 1 A,43 o 1 6,46 5 1 A,47 b 1 6,50 0 1 A,51 o 1 6,54 0 1 A,55 o 1 6,58 5 1 A,59 o 1 6,62 b 1 A,63 <0 1 q',
-    3: '1 0 1,2 o 1 A,3 0 1 6,5 5 1,6 o 1 A,7 5 1 6,9 0 1,10 o 1 A,11 0 1 6,13 b 1,14 o 1 A,15 b 1 6,17 0 1,18 o 1 A,19 0 1 6,21 5 1,22 o 1 A,23 5 1 6,25 3 1,26 o 1 A,27 3 1 6,29 4 1,30 o 1 A,31 4 1 6,33 0 1,34 o 1 A,35 0 1 6,37 5 1,38 o 1 A,39 5 1 6,41 0 1,42 o 1 A,43 0 1 6,45 b 1,46 o 1 A,47 b 1 6,49 0 1,50 o 1 A,51 0 1 6,53 5 1,54 o 1 A,55 5 1 6,57 b 1,58 o 1 A,59 b 1 6,61 5 1,62 o 1 A,63 <0 1 q'
-  }
-};
-/* the polite v1.754 italo line (BASS_LIB.italo[0] before v1.769 put the bite back):
-   the italo-bite item swaps it into TN3_OLD.italo at setup, so its OLD LINE side
-   plays this string through the same BASS_OLD3 path as the other line groups. */
-const TN3_POLITE = {
-  italo: {
-    0: '0 0 1 A,2 o 1,4 0 1 A,6 o 1,8 0 1 A,10 o 1,12 0 1 A,14 o 1,16 0 1 A,18 o 1,20 0 1 A,22 o 1,24 5 1 A,26 o 1,28 3 1 A,30 o 1,32 0 1 A,34 o 1,36 0 1 A,38 o 1,40 0 1 A,42 o 1,44 0 1 A,46 o 1,48 0 1 A,50 o 1,52 0 1 A,54 o 1,56 3 1 A,57 5 1,58 b 1,60 o 1,62 5 1,63 <0 1'
-  }
-};
 const TN_SIDE = {
   levels: v => (v ? 'LEVELS ON' : 'LEVELS OFF'),
   wgate: v => (v ? 'WORLD VOTES' : 'NO WORLD VOTE'),
@@ -214,60 +170,17 @@ function tnLight(side) {
   if (ctx) resetAudio(true, true);
 }
 function tnResetAB() {
-  LVL_OFF = false;
-  BCLOSE_OFF = false;
-  STAY_OFF = false;
-  RESHAPE_OFF = false;
-  PEDAL_OFF = false;
-  BREATH_OFF = false;
-  BASSPROG_OLD = false;
-  WGATE_OFF = false;
-  CF2_OLD = false;
-  DRUMW_OFF = false;
-  CB_BODY_OLD = false;
   /* the cabasa kit may have been rendered with the old thin shaker while the
      cabasa-b item's B side was up: drop it, so the app never keeps that voice */
   for (const k in PKITS) if (k.startsWith('cabasa|')) delete PKITS[k];
-  ARP_OLD = false;
-  XFORM_OFF = false;
-  STR_OLD = false;
-  PERCW_OFF = false;
-  STRW_OFF = false;
-  REST_OFF = false;
-  PTHIN_OFF = false;
-  GTRW_OFF = false;
-  STR_PAD_OFF = false;
-  APPR_RATE_OLD = false;
-  STYLEDEAL_OFF = false;
-  APPR_OFF = false;
-  SHADOW_OLD = false;
-  HOLD_OLD = false; /* v1.797: the shipped default is the held-note rescue */
   tnLight(null);
-  PERF_OLD = false; /* v1.807: the shipped default is the performance layer */
-  TURN_OLD = false; /* v1.807: the shipped default is the seam fix */
-  STR8_OLD = false; /* v1.822: the shipped default is the written second half for string lines */
-  SIB_OLD = false; /* ARRANGER: the shipped default is sibling repeats */
-  ARTIC_OLD = false; /* ARRANGER: the shipped default is the band articulation marks */
-  SUBCH_OLD = false; /* ARRANGER: the shipped default is the final-hook substitute chord */
   PEDAL_OLD = false; /* FAULT HUNT: the shipped default is the pedal-vs-pedal rule */
   SEAM_OLD = false; /* FAULT HUNT: the shipped default is the seam ring cut */
   COLOUR_OLD = false; /* CLAUDE NOTE-FAULTS #1: the shipped default is scale-true chord colours */
   KPASS_OLD = false; /* CLAUDE NOTE-FAULTS #2: the shipped default is no keys-only passing chord */
   FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
   HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
-  KEYS_GATE_OLD = false; /* BATCH 4: the shipped default is the varied keys gate */
-  GTR_REG_OLD = false; /* BATCH 4: the shipped default is the lower chank band */
-  GTR_RING_OLD = false; /* BATCH 4: the shipped default is the ringing RING family */
-  BASSCHK_OLD = false; /* 2026-12-15 flip: the shipped default is FREE bass approaches; the flag restores the v1.843–v1.855 chord check */
-  STRGLIDE_OLD = false; /* wrongness-fixes: the shipped default is the strings snap */
   if (typeof miCfg === 'function') miCfg(); /* re-post the strings-snap state with the reset */
-  FILLACC_OLD = false;
-  PROG_TASTE = null;
-  PROG_OLD = false;
-  PROGFIT_OFF = false;
-  VOICE_TASTE = null;
-  BASS_OLD3 = false;
-  SOLENS_OLD = false;
   for (const k in TN_HF) delete TN_HF[k]; /* fit/grown pats are TODAY-only: never leak into the app */
   if (TN_SEEN) {
     S.dealSeen = TN_SEEN;
@@ -365,24 +278,6 @@ function tdLine(x, k) {
    notes). Now side B is side A's groove with ONLY the judged part(s) taken from B's own
    deal: what changes is exactly what the flag changes in that part. */
 function tnDealFlags(x, sd) {
-  if (x.kind === 'wgate') WGATE_OFF = !x.sides[sd];
-  if (x.kind === 'ffloor') DRUMW_OFF = !x.sides[sd];
-  if (x.kind === 'arp') ARP_OLD = !x.sides[sd];
-  if (x.kind === 'str' || x.kind === 'strdeal') STR_OLD = !x.sides[sd];
-  if (x.kind === 'percw') PERCW_OFF = !x.sides[sd];
-  if (x.kind === 'bclose') BCLOSE_OFF = !x.sides[sd];
-  if (x.kind === 'strw') STRW_OFF = !x.sides[sd];
-  if (x.kind === 'crest') REST_OFF = !x.sides[sd];
-  if (x.kind === 'breathe') BREATH_OFF = !x.sides[sd];
-  if (x.kind === 'cperc') PTHIN_OFF = !x.sides[sd];
-  if (x.kind === 'cworlds') {
-    WGATE_OFF = !x.sides[sd];
-    GTRW_OFF = !x.sides[sd];
-  }
-  if (x.kind === 'styledeal') STYLEDEAL_OFF = !x.sides[sd];
-  if (x.kind === 'shadow') SHADOW_OLD = !x.sides[sd]; /* GEN.lead reads it during the deal: materialise or not */
-  if (x.kind === 'progdeal') PROG_OLD = !x.sides[sd];
-  if (x.kind === 'progfit') PROGFIT_OFF = !x.sides[sd];
   if (x.kind === 'colour') COLOUR_OLD = !x.sides[sd];
 }
 const TN_TRANS = {
@@ -429,11 +324,6 @@ function tnMerge(A, B, parts) {
 }
 function tnSetup(x) {
   tnResetAB();
-  /* v1.828: every item dealt before PROGRESSION STEERING keeps the groove it was rated on — the
-     steered dealer draws differently from the seeded stream, so only progdeal items deal with it */
-  PROG_OLD = x.kind !== 'progdeal' && x.kind !== 'progfit';
-  /* v1.848: likewise only progfit items deal chords with the progression-fit score */
-  PROGFIT_OFF = x.kind !== 'progfit';
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealFit reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -512,17 +402,6 @@ function tnSetup(x) {
        the item's ANSWER chip state still goes in before the deal reads it */
     S.hookAns = !!x.chip;
   }
-  if (x.kind === 'hold')
-    /* v1.797 FAULT-CHECK F2: playback-time A/B — the side's flag only has to be
-       right while the groove plays (PLAY.lead reads HOLD_OLD per note) */
-    HOLD_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'perf')
-    /* v1.807 PERFORMANCE LAYER: playback-time A/B — perfNote and hookFx read
-       PERF_OLD per note / per sound application */
-    PERF_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'turn')
-    /* v1.807 TURN SEAM FIX: playback-time A/B — PLAY.lead reads TURN_OLD per note */
-    TURN_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'pedalguard')
     /* FAULT HUNT 2026-12-15: playback-time A/B — hsNote reads PEDAL_OLD per note.
        SEAM_OLD is pinned on for this item: one variable per item (the seam cut
@@ -546,30 +425,10 @@ function tnSetup(x) {
   if (x.kind === 'feel')
     /* v1.860 BAND FEEL: playback-time A/B — the step reads FEEL_OLD for every note's timing and loudness */
     FEEL_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  /* v1.827 the v1.825 stay / reshape / pedal behaviours: playback-time A/Bs, the flag is read per note */
-  if (x.kind === 'stay') STAY_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'reshape') RESHAPE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'pedal') PEDAL_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'str8')
-    /* v1.822 LOOP 8 STRINGS: playback-time A/B — phrase8Pat reads STR8_OLD per bar (its cache keys on the flag) */
-    STR8_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  /* ARRANGER BATCH: playback-time A/Bs — arrPat / setCi read the flags per note */
-  if (x.kind === 'siblings') SIB_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'artic') ARTIC_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'subchord') SUBCH_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   /* BATCH 4 (chord sound shape): playback/generation-time A/Bs — the flags are read per
      note (register) or at pattern generation (gate, ring), so they are set before the
      deal here and switched in tnApply (per note, or by re-running GEN via regen) */
-  if (x.kind === 'kgate') KEYS_GATE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'greg') GTR_REG_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'gring') GTR_RING_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  /* wrongness-fixes: playback-time A/Bs — the flags are read per note at play time
-     (bassPitchAt / the worklet cfg), so they are set before the deal here and
-     switched live in tnApply. basschk's polarity flipped at its 2026-12-15
-     retirement: the item's CHECKED side (sides[0] = true) is now the flag's ON. */
-  if (x.kind === 'basschk') BASSCHK_OLD = !!x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'strsnap') STRGLIDE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'lines') APPR_OFF = true; /* the written line is judged here; generated approaches stay off */
+
   const cacheKey =
     x.id +
     '|' +
@@ -653,7 +512,7 @@ function tnSetup(x) {
           revDeal(x.seed + k * 999, PACK_BY[x.pack]);
       /* v1.848 PROGRESSIONS THAT FIT: after the bass the chord deal offers two cards that KEEP the bass's chords and
          two NEW progressions. The question is the new progression the dealer puts first — ranked the old way
-         (PROGFIT_OFF) or against the bassline already on the groove. Seeded like revDeal, so a side deals the same
+         against the bassline already on the groove. Seeded like revDeal, so a side deals the same
          every open; only the progression is taken into side B (TN_TRANS.progfit). */
       if (x.kind === 'progfit') {
         const r0 = Math.random;
@@ -683,10 +542,9 @@ function tnSetup(x) {
     }
     if (x.kind === 'arp' || x.kind === 'seamcut') {
       /* the question is the arp itself: the dealt hook becomes the algorithmic arp with every
-         arp knob cleared, so what plays is pure defaults — the world's recipe on one side,
-         the pre-rebuild climb (ARP_OLD) on the other. seamcut reuses this exact deal
-         (the arp-paris groove of ear-proof pair 2) but A/Bs SEAM_OLD, never ARP_OLD:
-         tnDealFlags only fires its arp line for kind 'arp'. */
+         arp knob cleared, so what plays is pure defaults — the world's recipe. seamcut
+         reuses this exact deal (the arp-paris groove of ear-proof pair 2) but A/Bs
+         SEAM_OLD. */
       S.hookKind = 'arp';
       const LP = S.players.lead;
       LP.spec = { ...(LP.spec || {}), kind: 'arp' };
@@ -705,7 +563,7 @@ function tnSetup(x) {
       regen('perc');
     }
     if (x.kind === 'str') {
-      /* pin the item's conversational style on this groove: the side (STR_OLD) is the only difference */
+      /* pin the item's conversational style on this groove */
       const P = S.players.hstr;
       P.spec = { style: x.strStyle };
       P.mor = null;
@@ -714,8 +572,7 @@ function tnSetup(x) {
     }
     if (x.kind === 'shadow') {
       /* the judged hook IS the item's bass shadow: force that hook card on the dealt
-         groove — with SHADOW_OLD set above, GEN.lead either materialises it into a
-         pattern (ONE PATH) or leaves the riff the old live derivation plays from */
+         groove — GEN.lead materialises it into a pattern at the deal */
       const hi = HOOK_LIB.findIndex(h => h.shadow === x.shk && !h.del && !h.own);
       if (hi >= 0) {
         const H = HOOK_LIB[hi];
@@ -734,8 +591,7 @@ function tnSetup(x) {
     if (x.kind === 'hold') {
       /* v1.797 FAULT-CHECK F2: the judged thing is one written hold — GOSPEL PUSH's
          last note of bar 1 rings into bar 2's chord. Pin that card on the dealt
-         groove (the shadow kind's applyCard route); the side's HOLD_OLD, set in
-         tnPrepAB, is the only difference between the sides. */
+         groove (the shadow kind's applyCard route). */
       const hi = HOOK_LIB.findIndex(h => h.n === 'GOSPEL PUSH' && !h.del);
       if (hi >= 0) {
         const H = HOOK_LIB[hi];
@@ -753,7 +609,7 @@ function tnSetup(x) {
     }
     if (x.kind === 'stay' && x.hookN) {
       /* v1.827: riff cards are rarely dealt, so the stay item pins one (the hold kind's route);
-         the card carries stay: 1 as a dealt one would, STAY_OFF is the only difference */
+         the card carries stay: 1 as a dealt one would */
       const hi = HOOK_LIB.findIndex(h => h.n === x.hookN && !h.del);
       if (hi >= 0) {
         const H = HOOK_LIB[hi];
@@ -792,8 +648,7 @@ function tnSetup(x) {
     }
     if (x.kind === 'perf' || x.kind === 'turn') {
       /* v1.807: the judged thing is one written line (VOCAL HOOK) on the item's
-         sound, over the dealt groove — the bench A/B's exact shape. The side's
-         flag (PERF_OLD / TURN_OLD, set in tnPrepAB) is the only difference. */
+         sound, over the dealt groove — the bench A/B's exact shape. */
       const H = HOOK_LIB[x.hookIdx];
       if (H) {
         applyCard({
@@ -825,22 +680,13 @@ function tnSetup(x) {
     }
     if (x.kind === 'styledeal') {
       /* the judged thing is the key and scale the style card deals. The deal is seeded from
-         the item (the same LCG shape revDeal uses), so the ON side deals the same key and
-         scale every open; the OFF side is the old start: A minor, left alone by the card.
-         Patterns are scale-relative and the planner reads key/scale live (the KEY row's own
-         mechanism), so setting them after the deal re-voices this groove honestly. */
+         the item (the same LCG shape revDeal uses), so it deals the same key and
+         scale every open. Patterns are scale-relative and the planner reads key/scale
+         live (the KEY row's own mechanism), so setting them after the deal re-voices
+         this groove honestly. */
       let sd = 1000 + (x.seed % 100000) * 7919;
       const lcg = () => (sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648;
-      if (!STYLEDEAL_OFF) styleDealApply(x.world, lcg);
-      else {
-        S.key = 9;
-        S.scale = 'aeolian';
-        try {
-          applyScale();
-        } catch (e) {
-          quiet(e);
-        }
-      }
+      styleDealApply(x.world, lcg);
     }
     if (x.kind === 'pend') {
       /* the judged thing is the hook's phrase ending, so the item's conditions are
@@ -883,8 +729,7 @@ function tnSetup(x) {
     if (x.kind === 'xform' || x.kind === 'pedalguard')
       /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
          so the vocabulary is actually heard inside the preview loop. pedalguard reuses
-         this exact deal (the xform-hook groove of ear-proof pair 1) but A/Bs PEDAL_OLD,
-         never XFORM_OFF: tnDealFlags only fires its xform line for kind 'xform'. */
+         this exact deal (the xform-hook groove of ear-proof pair 1) but A/Bs PEDAL_OLD only. */
       ['lead', 'hstr', 'bass', 'chank'].forEach(q => {
         const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
         S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
@@ -897,11 +742,7 @@ function tnSetup(x) {
          after the deal so the deal itself is the item's canonical one. */
       S.passing = 'b';
     if (x.kind === 'lines') {
-      /* the judged part IS the bass: pin the group's card, drums + bass only.
-         A polite item (italo-bite) judges against the pre-bite line instead of the
-         pre-v1.754 string: swap it into TN3_OLD for this item's style, so the
-         BASS_OLD3 side builds it through the same path. */
-      if (x.polite) TN3_OLD[x.cards[0][0]] = TN3_POLITE[x.cards[0][0]];
+      /* the judged part IS the bass: pin the group's card, drums + bass only. */
       tdPin(x, TN && TN.lineIx ? TN.lineIx : 0);
       revKeepOnly(['drums', 'bass']);
     }
@@ -982,9 +823,6 @@ function tnSetup(x) {
   const cur = { id: x.id, pos: 0, fromBar: 0 };
   if (x.kind === 'levels' || x.kind === 'fills21') {
     /* the level section plays in the song, on this item's dealt groove */
-    LVL_OFF = !x.sides[TN && TN.side ? TN.side : 0]; /* before buildBlocks: lvlPlan reads it */
-    if (x.kind === 'fills21')
-      FILLACC_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* before buildBlocks: packPlan reads it */
     S.mode = 'track';
     try {
       buildBlocks();
@@ -1039,10 +877,8 @@ function tnSetup(x) {
     /* the ending lands against the bass root, so the bed is drums + bass + the hook itself */
     revKeepOnly(['drums', 'bass', 'lead']);
   if (x.kind === 'solens') {
-    /* the solina pinned and the starting side's depth set before anything plays:
-       strP() reads SOLENS_OLD when applySounds posts the ensemble depth */
-    SOLENS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-    setSnd('hstr', 'solina'); /* after the flag: its applySounds posts this side's depth */
+    /* the solina pinned before anything plays */
+    setSnd('hstr', 'solina');
   }
   TN.cur = cur;
 }
@@ -1073,36 +909,9 @@ function tnApply(x, side) {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
-  } else if (x.kind === 'cstr') {
-    /* the strings register and pad lengths are read live in playStr/strNotes, so the side switches on the playing groove */
-    STR_PAD_OFF = !v;
-  } else if (x.kind === 'cappr') {
-    /* bassApproachTakes reads the rate flag live at every bar end, so the rate switches on the playing groove */
-    APPR_RATE_OLD = !v;
   } else if (x.kind === 'cabasa') {
-    /* renderPerc reads CB_BODY_OLD when the cabasa kit is built: drop the cached
-       kit so the next hit renders the side's shaker bands */
-    CB_BODY_OLD = !v;
+    /* drop the cached kit so the next hit renders the shaker bands afresh */
     for (const k in PKITS) if (k.startsWith('cabasa|')) delete PKITS[k];
-  } else if (x.kind === 'cf2live') {
-    /* the gated fixes all read CF2_OLD live at playback; the pattern caches ignore
-       flags, so drop them (the half-shift refit and the vamp fit are cached) */
-    CF2_OLD = !v;
-    dropCache('bass');
-    dropCache('keys');
-  } else if (x.kind === 'xform') {
-    /* the transform pick reads the flag live at every phrase end, so the vocabulary switches on the playing groove */
-    XFORM_OFF = !v;
-  } else if (x.kind === 'prog') {
-    /* slotRaw reads the flag live, so the progression switches on the playing groove.
-       The slot numbers are the aeolian scale-built chords (i=0, iv=2, VII=5) both seeds deal. */
-    PROG_TASTE = v === 'stay' ? [0, 0, 0, 0] : v === 'rot' ? [0, 2, 5, 0] : [0, 2, 0, 2];
-  } else if (x.kind === 'voice') {
-    /* chordColour reads the flag live: plain forces the triad colour, sus2 the sus2 colour,
-       rich hands the voicing back to the groove's own keys card. The side name is 'plain'
-       but the colour is 'triad' — chordColour/colourIntervals only know colour names, and
-       an unknown colour falls through to the rich v voicing everywhere but keysChord. */
-    VOICE_TASTE = v === 'rich' ? null : v === 'plain' ? 'triad' : v;
   } else if (x.kind === 'pend') {
     /* v1.821: the merge is deleted — both sides are the shipped stack. The rebuild
        stays (dropCache + regenKeep, the ANSWER toggle's own move) so the retired
@@ -1111,24 +920,10 @@ function tnApply(x, side) {
     if (x.loop8) S.loop8 = true;
     dropCache('lead');
     regenKeep('lead');
-  } else if (x.kind === 'hold') {
-    /* v1.797 FAULT-CHECK F2: PLAY.lead reads HOLD_OLD per note, so the side
-       switches live on the playing groove — the patterns are identical on both
-       sides, only the ringing tail's pitch at a chord boundary differs */
-    HOLD_OLD = !v;
-  } else if (x.kind === 'perf') {
-    /* v1.807: perfNote reads PERF_OLD per note and hookFx per application, so
-       the layer switches live; hookFx re-posts the chorus/plate state */
-    PERF_OLD = !v;
-    hookFx();
   } else if (x.kind === 'stay' || x.kind === 'reshape') {
-    /* v1.827: followMode reads the flag per note; the lead cache is dropped so nothing pre-shaped survives */
-    if (x.kind === 'stay') STAY_OFF = !v;
-    else RESHAPE_OFF = !v;
+    /* v1.827: the lead cache is dropped so nothing pre-shaped survives */
     dropCache('lead');
   } else if (x.kind === 'pedal') {
-    /* v1.827: bassPedalBar reads PEDAL_OFF per bar */
-    PEDAL_OFF = !v;
     dropCache('bass');
   } else if (x.kind === 'pedalguard') {
     /* FAULT HUNT 2026-12-15: hsNote reads PEDAL_OLD per note, so the side
@@ -1151,54 +946,13 @@ function tnApply(x, side) {
   } else if (x.kind === 'feel') {
     /* v1.860 BAND FEEL: read per step, so the side switches live on the playing groove */
     FEEL_OLD = !v;
-  } else if (x.kind === 'siblings' || x.kind === 'artic' || x.kind === 'subchord') {
-    /* ARRANGER BATCH: arrPat / setCi read the flags per note, so the side
-       switches live on the playing song */
-    if (x.kind === 'siblings') SIB_OLD = !v;
-    else if (x.kind === 'artic') ARTIC_OLD = !v;
-    else SUBCH_OLD = !v;
-  } else if (x.kind === 'turn') {
-    /* v1.807: PLAY.lead reads TURN_OLD per note — the side switches live */
-    TURN_OLD = !v;
-  } else if (x.kind === 'str8') {
-    /* v1.822: phrase8Pat reads STR8_OLD per bar, so the side switches live on the playing groove */
-    STR8_OLD = !v;
-  } else if (x.kind === 'kgate') {
-    /* BATCH 4 (3a): GEN.keys reads KEYS_GATE_OLD at generation; regen re-runs GEN on the
-       same seed + player seed, so the same dealt rhythm comes back with the side's gates */
-    KEYS_GATE_OLD = !v;
-    regen('keys');
-  } else if (x.kind === 'greg') {
-    /* BATCH 4 (3b): gtrFrag reads GTR_REG_OLD per stroke, so the band switches live */
-    GTR_REG_OLD = !v;
-  } else if (x.kind === 'gring') {
-    /* BATCH 4 (3c): GEN.chank reads GTR_RING_OLD at generation; regen re-runs GEN on the
-       same seed + player seed, so the same dealt card re-marks (or unmarks) its rings */
-    GTR_RING_OLD = !v;
-    regen('chank');
   } else if (x.kind === 'basschk') {
-    /* 2026-12-15 flip: bassPitchAt reads BASSCHK_OLD per note at play time, and the
-       flag now restores the CHECK (the v1.843–v1.855 default) — so the item's
-       CHECKED side (v = true) sets it, the FREE side clears it. The bass cache is
-       dropped so no pre-checked roll/display state survives the switch */
-    BASSCHK_OLD = !!v;
+    /* the bass cache is dropped so no stale roll/display state survives the switch */
     dropCache('bass');
-  } else if (x.kind === 'strsnap') {
-    /* wrongness-fixes: miCfg posts hsSnap from STRGLIDE_OLD to the worklet, the way the
-       solens side switch re-posts — the strings voice switches live */
-    STRGLIDE_OLD = !v;
-    if (typeof miCfg === 'function') miCfg();
-  } else if (x.kind === 'solens') {
-    /* strP() reads the flag when applySounds posts the ensemble depth, so the wash switches live
-       on the playing groove (miCfg re-posts, the way the PATCH PREVIEW side switch did) */
-    SOLENS_OLD = !v;
-    if (typeof miCfg === 'function') miCfg();
   } else if (x.kind === 'lines') {
-    /* BASS_OLD3 makes GEN.bass build the pinned card from its pre-batch string instead;
-       re-pinning rebuilds the bass pattern from the side's string, live on the same bed.
+    /* re-pinning rebuilds the bass pattern from the pinned card, live on the same bed.
        A sameLines item (dub-growl) plays the shipped line on both sides and switches
        only the bass sound (x.tones), so the sound is the whole judgement. */
-    BASS_OLD3 = x.sameLines ? false : v === true;
     if (x.tones) S.bassTone = x.tones[side];
     tdPin(x, TN && TN.lineIx ? TN.lineIx : 0);
   } else if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit') {

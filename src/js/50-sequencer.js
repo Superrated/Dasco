@@ -494,7 +494,7 @@ function barStart(t, x) {
   if (PK) {
     if (b.revIn) revSnare(t + 16 * x.d, 0.9);
     if (b.revCrash) revCrash(t + 16 * x.d, 0.9);
-    if (b.strRun && !(b.artic && !ARTIC_OLD)) strRun(t, x.d, x); /* ARRANGER #2: no string run across a marked bar */
+    if (b.strRun && !b.artic) strRun(t, x.d, x); /* ARRANGER #2: no string run across a marked bar */
     if (b.wash) washBuild(t, b.wash * 16 * x.d);
     if (b.boom) subBoom(t);
     /* v1.211 the packs' own landings */
@@ -504,7 +504,7 @@ function barStart(t, x) {
     }
     /* v1.433 a landing chord held for the bar follows a chord change inside the bar (it rang on over the new chord).
        ARRANGER #2: on a HIT or CUT bar the held landing chord stands down — the mark owns the bar */
-    if (b.chordHit && !((b.artic === 'hit' || b.artic === 'cut') && !ARTIC_OLD))
+    if (b.chordHit && !(b.artic === 'hit' || b.artic === 'cut'))
       try {
         ciSegs(x, 16).forEach(([o, n, ci], j) =>
           keysNote(t + o * x.d, chordNotes(ci, 55), n * x.d, { vel: j ? 0.08 : 0.11, ci })
@@ -557,7 +557,7 @@ function barStart(t, x) {
     quiet(e);
   }
   /* v1.1 the epic build's string swell: played here, so it is heard even when no strings part was picked */
-  if (b.eswell && !(b.artic && !ARTIC_OLD))
+  if (b.eswell && !b.artic)
     /* ARRANGER #2: no swell under a marked bar (the CUT's air, the HIT's stabs) */
     try {
       /* v1.433 one swell per chord in the bar (a swell over a split bar or a turnaround held the old chord over the new one) */
@@ -703,8 +703,8 @@ function vbBass() {
     /* v1.757 CONFLICTS 16: the vamp line used to bypass the stages every other bass
        pattern goes through (fitPass's drum fit, PHRASE.bass's bar-4 approach), so in a
        vamp the bass alone ignored the groove's fit velocities. It runs through them
-       now, cached per drum pattern like patFor. CF2_OLD keeps the raw vamp reachable. */
-    if (!CF2_OLD) {
+       now, cached per drum pattern like patFor. */
+    {
       const o = out.slice();
       PHRASE.bass(o, rng(991));
       out = fitPass('bass', o);
@@ -732,8 +732,7 @@ function oneNoteSweep(x) {
 /* ---------- ARRANGER BATCH (JJazzLab / Band-in-a-Box deep dive) ----------
    Playback-time transforms on the sequencer path: what x.pat returns here is what
    PLAY actually sounds (rollNotes has its own copy for display and is untouched).
-   All three sit behind TODAY old-path flags (47-groove.js): SIB_OLD, ARTIC_OLD,
-   SUBCH_OLD. Walk mode never reaches them (track only, stamped plan bars). */
+   Walk mode never reaches them (track only, stamped plan bars). */
 /* #1 SIBLING PHRASES: on a block's 2nd and later visits (plan bar .visit >= 1) a
    bounded share of the non-anchor pitched notes move one neighbouring degree.
    Onsets, density, lengths and anchored notes never move; drums/perc are exempt
@@ -811,10 +810,10 @@ function sibEvent(p, e, s, r) {
 }
 function sibPat(p, pat, visit) {
   const c = SIB_CACHE.get(pat);
-  if (c && c.p === p && c.v === visit && c.old === SIB_OLD) return c.out;
+  if (c && c.p === p && c.v === visit) return c.out;
   const r = rng(sibSeed(p, visit));
   const out = pat.map((e, s) => sibEvent(p, e, s, r) || e);
-  SIB_CACHE.set(pat, { p, v: visit, old: SIB_OLD, out });
+  SIB_CACHE.set(pat, { p, v: visit, out });
   return out;
 }
 /* #2 ARTICULATION MARKS: plan-stamped bars (30-blocks.js: PEAK 4/8 = hit, BREAK 1
@@ -887,8 +886,8 @@ function arrPat(p, pat, x) {
   if (!x.track || !x.b || !SIB_PARTS.includes(p)) return pat;
   if (!mayAlterPat(p)) return pat; /* the player's own pattern is never reshaped (fault hunt 2026-12-15) */
   let out = pat;
-  if (!SIB_OLD && (x.b.visit || 0) >= 1) out = sibPat(p, out, x.b.visit);
-  if (!ARTIC_OLD && x.b.artic) out = articPat(p, out, x.b, x.bar);
+  if ((x.b.visit || 0) >= 1) out = sibPat(p, out, x.b.visit);
+  if (x.b.artic) out = articPat(p, out, x.b, x.bar);
   return out;
 }
 /* #3 SUBSTITUTE CHORD: only in the FINAL hook block of a song with 2+ hooks, in
@@ -899,7 +898,7 @@ function arrPat(p, pat, x) {
 let _subChKey = null,
   _subChVal = false;
 function subChordActive(x) {
-  if (SUBCH_OLD || !x.track || !S.auto) return false;
+  if (!x.track || !S.auto) return false;
   /* setCi runs per step; the answer only changes per bar, so it is memoised */
   const key = x.bar + '|' + S.blk + '|' + (S.songPos || 0) + '|' + S.pbar;
   if (key === _subChKey) return _subChVal;
@@ -1148,8 +1147,8 @@ function schedStep(t) {
       /* v1.757 CONFLICTS 16: the shift used to be applied AFTER patFor, so the drum-fit
          velocities (fitPass's fv, computed against the drum hits) sat 2 steps away from
          the hits they were fitted to. Refit the shifted pattern so fv lands on its own
-         steps. CF2_OLD (TODAY) keeps the pre-shift fit reachable. */
-      L = CF2_OLD || (p !== 'keys' && p !== 'bass') ? H : fitPass(p, H);
+         steps. */
+      L = p !== 'keys' && p !== 'bass' ? H : fitPass(p, H);
     } else if (!track) L = phrase8Pat(p, L, x.bar);
     /* ARRANGER BATCH: sibling + articulation transforms on the track path (walk
        mode and the display copies in rollNotes keep the dealt patterns) */
@@ -1213,7 +1212,7 @@ function schedStep(t) {
   }
   /* ARRANGER #2: a HIT bar opens on the one with the drum accent (crash + kick),
      the same voices the song-end hit uses; the pitched stabs are in arrPat */
-  if (track && b && b.artic === 'hit' && !ARTIC_OLD && x.bs === 0) {
+  if (track && b && b.artic === 'hit' && x.bs === 0) {
     try {
       crash(x.t, 1);
       kick(x.t, 1, 1);
@@ -1255,15 +1254,7 @@ function schedStep(t) {
     } catch (e) {
       quiet(e);
     }
-  /* BASS SHADOW while the bass itself is out (a strip-down, a bass drop-out): the riff is still worked out, only the hook plays it */
-  if (!rest && SHADOW_OLD && S.hookDbl && !x.on('bass') && x.on('lead')) {
-    x.shadowOnly = true;
-    try {
-      PLAY.bass(x);
-    } finally {
-      x.shadowOnly = false;
-    }
-  }
+
   try {
     breakMel(x);
   } catch (e) {
@@ -1452,17 +1443,11 @@ function breakMel(x) {
    root, never held, so it cannot rub. Seeded by the card (rs) and the bar's place in the phrase — the same bar
    gets the same approach every pass. A line you wrote yourself is never touched (FIX NOTES rule), a bar the card
    already walks or approaches is left alone, and the verse-B vamp, the bass lock and BASS ANSWER keep their bars */
-/* TODAY lines-item guard (48b-tonight.js, reset by tnResetAB): true while a bassline
-   item judges a written line, so generated approaches never decorate the line under
-   judgement. (The old appr-bass A/B item is decided and gone since the verdicts
-   batch; approaches themselves are simply how the app plays.) */
-let APPR_OFF = false;
-/* v1.778 CORPUS FIX (TODAY, reset by tnResetAB): true = the pre-batch approach RATE (0.45).
-   At 0.45 the measured rate landed at 13-44% of root changes against the records' 37-68%
-   (italo 14.5 vs 50.8, sunset 16.2 vs 47.8, plateau 16.3 vs 50.6) — the guards (a written
-   walk in the last beat, an accent/ghost/long note on step 14) already keep the bad bars
-   out, so the rate itself rises to 0.68. */
-let APPR_RATE_OLD = false;
+/* v1.778 CORPUS FIX: the approach RATE is 0.68. At the pre-batch 0.45 the measured
+   rate landed at 13-44% of root changes against the records' 37-68% (italo 14.5 vs
+   50.8, sunset 16.2 vs 47.8, plateau 16.3 vs 50.6) — the guards (a written walk in
+   the last beat, an accent/ghost/long note on step 14) already keep the bad bars
+   out, so the rate itself rose. (The A/B flags for both retired at the v1.861 reset.) */
 /* NOTE: a hook register lift (per-world +1..+5 on the chord-hook anchor) was tried in this
    batch and CUT at the gate: the render showed every added clash hit in the lead's pairs
    (chank/keys/strings vs lead +157 hits, mean clash 3.80 -> 4.46, worst groove 17.4 ->
@@ -1478,7 +1463,7 @@ let APPR_RATE_OLD = false;
 const bassCiEff = x => (bassPedalBar(x.bar) ? S.slots[0] : x.ci),
   bassNciEff = x => (bassPedalBar(x.bar + 1) ? S.slots[0] : x.nci);
 function bassApproachTakes(x, occ) {
-  if (APPR_OFF || x.bs !== 14 || x.shadowOnly || VB || S.bassAnswer) return false;
+  if (x.bs !== 14 || x.shadowOnly || VB || S.bassAnswer) return false;
   if (x.track && x.b && x.b.bassLock) return false;
   const sp = S.players.bass && S.players.bass.spec;
   if (sp && (sp.own || sp.ownN)) return false;
@@ -1488,7 +1473,7 @@ function bassApproachTakes(x, occ) {
   if ((B[b0 + 12] && B[b0 + 13] && B[b0 + 14]) || [12, 13, 14, 15].some(k => B[b0 + k] && B[b0 + k].ap != null))
     return false;
   const salt = ((S.players.bass && S.players.bass.rs) || 1) * 31 + (x.bar % 4) * 7;
-  if (hash01(salt) >= (APPR_RATE_OLD ? 0.45 : 0.68)) return false;
+  if (hash01(salt) >= 0.68) return false;
   if (occ && (occ.acc || occ.ap != null || occ.ghost || (occ.len || 1) > 1)) return false;
   return true;
 }
@@ -1501,13 +1486,10 @@ function bassApproach(x, occ) {
   const ap = chordApproaches(bassNciEff(x))[0],
     apOff = ap ? ap.semi[hash01(salt + 3) < 0.6 ? 0 : 1] : hash01(salt + 3) < 0.6 ? -1 : 1;
   /* wrongness-fixes: the generated approach aims at the NEXT chord, but it sounds
-     against the CURRENT one — the hunt's step-14 approaches (Bb over Em9) never
-     passed through bassPitchAt, so the chord check is applied here too, against the
-     sounding chord, when BASSCHK_OLD restores the checked v1.843–v1.855 behaviour.
-     The shipped default is the free approach (Wim's ear, 2026-12-15: the check lost
-     both exhibits — with the true faults fixed, the colour tones read as colour). */
+     against the CURRENT one. The approach is FREE (Wim's ear, 2026-12-15: the chord
+     check lost both exhibits — with the true faults fixed, the colour tones read as
+     colour), so no check is applied here. */
   let am = bassRoot(bassNciEff(x)) + apOff + 12 * kn('bass', 'oct', 0);
-  if (BASSCHK_OLD) am = bassChkTone(am, bassCiEff(x), 1, true, x.bs);
   bassNote(x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0), am, x.d * 0.9 * kn('bass', 'len', 1), { len: 1, tone: '0', v: 0.7 });
   return true;
 }
@@ -1668,8 +1650,8 @@ const PLAY = {
       /* v1.757 CONFLICTS 17: this layer was independent of the pattern's written
          tambourine (e.tb), so a card with written tambourine got tamb() AND tamb16()
          on the same steps — two samples layered. The layer now sits out steps the
-         pattern already plays (CF2_OLD keeps the doubling for the TONIGHT A/B). */
-      if (tl > 0.03 && (CF2_OLD || !e.tb) && !(x.s % 2 === 1 && (busy16(x) || percRest()))) {
+         pattern already plays. */
+      if (tl > 0.03 && !e.tb && !(x.s % 2 === 1 && (busy16(x) || percRest()))) {
         const bs = x.s % 16,
           acc = bs % 8 === 4 ? 1 : bs % 2 === 0 ? 0.72 : 0.45;
         tamb16(x.t + x.f('perc') + (x.s % 2 ? x.sw : 0) + x.jit() * 0.6, tl * acc * x.hv(), x.s % 2 === 1);
@@ -1789,8 +1771,8 @@ const PLAY = {
     /* v1.757 CONFLICTS 19: two systems each owned the bass "step back" — this
        hook-collision duck (x0.55) and fitPass's fv duck below multiplied to about
        -8 dB. One owner now: when the pattern carries an fv fit duck, that is the
-       step back and the collision duck does not stack on top. CF2_OLD stacks both. */
-    if (x.s % 4 !== 0 && !S.hookDbl && x.on && x.on('lead') && (CF2_OLD || !e.fv)) {
+       step back and the collision duck does not stack on top. */
+    if (x.s % 4 !== 0 && !S.hookDbl && x.on && x.on('lead') && !e.fv) {
       const Lp = x.pat('lead'),
         le = Lp && Lp[x.s];
       if (le && Object.keys(le).length) eb = { ...eb, v: (eb.v ?? 1) * 0.55 };
@@ -1814,32 +1796,6 @@ const PLAY = {
       BASS_NOW = { m, abs: S.abs, len: e.len || 1 };
       BASS_HIST.set(S.abs, m);
       BASS_HIST.delete(S.abs - 64);
-    }
-    if (
-      SHADOW_OLD &&
-      SHADOW_DBL.has(shv) &&
-      !e.ghost &&
-      x.on &&
-      x.on('lead') &&
-      !togOn(x) &&
-      !(shv === 'stab' && x.s % 2)
-    ) {
-      const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
-      if (!(ev > 2 && x.bar % ev >= 2 && !hook4())) {
-        let sh = shv === 'high' ? 24 : 12;
-        while (bassRoot(S.slots[0]) + sh < (shv === 'high' ? 69 : 57)) sh += 12;
-        /* v1.483 the hook dials (BUSY, PUSH, VARY) reach the hooks that double the bass too */
-        const ln = (shv === 'stab' ? x.d * 0.9 : Math.min(e.len * x.d * 0.8, x.d * 4)) * kn('lead', 'len', 1),
-          op = { kind: hookTone(), nodbl: 1 },
-          q = hookDials(
-            x,
-            x.t + x.f('lead') + x.sw + (e.dt || 0) * x.d,
-            m + sh + 12 * kn('lead', 'oct', 0) + (x.b && x.b.hookOct ? 12 : 0),
-            ln,
-            op
-          );
-        if (q) leadNote(q[0], q[1], ln, 0, op);
-      }
     }
     if (S.gtrDbl && !e.ghost && !x.shadowOnly && x.on && x.on('chank')) {
       let gm = m + 12 * kn('bass', 'oct', 0);
@@ -2059,10 +2015,9 @@ const PLAY = {
        took it to 83; the bs 14/15 flourish answers inherit it via
        M.lastLead). In the turn window the hook keeps the bar's own chord,
        in its player and in leadNote's chordFix (S.ciNow) alike; bass and
-       chords still turn. TURN_OLD keeps the shipped transplant. hookVar's
-       designed bar-8 up-walk is NOT touched (74 vs 68 across statements is
-       by design). */
-    if (!TURN_OLD && S.flTurn === x.bar && x.bs >= 8 && !S.turnaround) {
+       chords still turn. hookVar's designed bar-8 up-walk is NOT touched
+       (74 vs 68 across statements is by design). */
+    if (S.flTurn === x.bar && x.bs >= 8 && !S.turnaround) {
       const keepCi = S.ciNow,
         sx = Object.create(x);
       sx.ci = slotAt(x.bar);
@@ -2115,8 +2070,6 @@ const PLAY = {
       }
       return;
     }
-    if (S.hookDbl && SHADOW_OLD)
-      return bassDerived(x); /* v1.762+ CONFLICTS 15: new path plays the materialised pattern below */
     const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
     if (ev > 2 && x.bar % ev >= 2 && !hook4()) return;
     const e = x.pat('lead')[x.s];
@@ -2153,8 +2106,8 @@ const PLAY = {
         /* v1.757 CONFLICTS 13: FOLLOW OFF (and HOME) is a true bypass of the pitch stack.
            pentaSnap and the <60 register floor used to run even there, so OFF still
            rewrote written notes while the variation/rub/bass moves below were skipped.
-           CF2_OLD (TODAY) keeps the old stack reachable until Wim rates it. */
-        const fwBy = !CF2_OLD && ['off', 'home'].includes(followMode('lead')),
+           (the old stack retired with the v1.861 TODAY reset). */
+        const fwBy = ['off', 'home'].includes(followMode('lead')),
           tp = !!(o && o.tp); /* wrongness-fixes: a scored pitch (hookPitchOf) is final — the transforms below are the old re-derivation and must not touch it */
         let mm = (fwBy || tp ? m : pentaSnap(m)) + lo + (x.b && x.b.hookOct ? 12 : 0);
         /* v1.737 FOLLOW: transform the sounding pitch (the written pattern is untouched) */
@@ -2228,10 +2181,9 @@ const PLAY = {
            lead never was. Now the same rule: segment the hold at chord boundaries
            (ciSegs) and re-voice only the segments whose pitch rubs the chord they
            ring into, to the nearest chord tone. Shadow notes (o.shd) are final
-           pitches and stay exempt, like the rub drop above. HOLD_OLD (TODAY)
-           restores the old single-note ring. */
+           pitches and stay exempt, like the rub drop above. */
         let heldSegs = null;
-        if (!HOLD_OLD && !(o && o.shd)) {
+        if (!(o && o.shd)) {
           const steps = Math.round((len * ll) / x.d);
           if (steps >= 2) {
             const segs = ciSegs(x, steps);
@@ -2452,10 +2404,8 @@ const PLAY = {
    against 57-74) and played 0.8-1.1-beat lines where paris/modern/italo records hold
    2.3-3.6-beat pads. STR_PAD_W is the pad stretch for the long-note worlds, read live in
    playStr; the register moves live in strNotes/strLane/strOct/strTop below. */
-let STR_PAD_OFF = false;
 const STR_PAD_W = { french: 3.2, boogie: 2.8, italo: 2.1 };
 const strPadMul = () => {
-  if (STR_PAD_OFF) return 1;
   const sp = S.players.hstr && S.players.hstr.spec;
   if (sp && (sp.ownEv || sp.own))
     /* a line you wrote keeps its lengths — but a line COPIED from a card
@@ -2468,7 +2418,7 @@ const strPadMul = () => {
 };
 /* strings: WIDTH spreads the chord (close, open, octaves), MOTION slows the swells and throws more echo on the stabs */
 function strNotes(ci, w) {
-  let n = chordNotes(ci, STR_PAD_OFF ? 67 : 60, true)
+  let n = chordNotes(ci, 60, true)
     .slice(1)
     .sort((a, b) => a - b);
   {
@@ -2526,7 +2476,7 @@ function strSpread(n, ci) {
    still clears the chank's top, the section no longer sits a full band above the records */
 function strLane(n) {
   if (!S.strLift) return n;
-  const edge = STR_PAD_OFF ? 79 : 74;
+  const edge = 74;
   let o = [...new Set(n.map(m => (m < edge ? m + 12 : m)).filter(m => m <= 93))].sort((a, b) => a - b);
   return o.length >= 2 ? o : n;
 }
@@ -2537,7 +2487,7 @@ const strSec = () =>
    strTop picks the line's note: a note of the chord nearest the last one (the line moves as little as it can, like a section player),
    or with mv the next chord note up (+1) or down (-1) for a moving line */
 function strOct(ci, keep) {
-  const m = (STR_PAD_OFF ? strTop(ci, 0, 60, 74) : strTop(ci, 0, 56, 70)) + 12 * kn('hstr', 'oct', 0) /* v1.483 */,
+  const m = strTop(ci, 0, 56, 70) + 12 * kn('hstr', 'oct', 0) /* v1.483 */,
     w = kn('hstr', 'width', 0.3);
   return w > 0.66 ? [m - 5, m, m + 12] : [m, m + 12];
 }
@@ -2627,9 +2577,7 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       });
   } else if (e.t === 'oct') {
     /* v1.413 OCTAVE LINE: one note and its octave, held; mv moves the line to the next chord note up or down */
-    const m = STR_PAD_OFF
-        ? strTop(ci, e.mv || 0, e.hi ? 72 : 64, e.hi ? 86 : 79)
-        : strTop(ci, e.mv || 0, e.hi ? 68 : 60, e.hi ? 82 : 75),
+    const m = strTop(ci, e.mv || 0, e.hi ? 68 : 60, e.hi ? 82 : 75),
       L = (e.len || 4) * d * 0.96 * SEC,
       v = e.v ?? 1;
     if (strMoves(t, m, L, v, ci, d, 12)) return;
@@ -2835,9 +2783,8 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
   if (bassFollows() && !VB && !e.anch && (e.tone === '0' || e.tone === 'o')) {
     m += slashDelta(cc, push ? nslot : slot);
     /* v1.757 CONFLICTS 19: the slash tone is checked against the sounding chord and
-       the scale (same exemptions as the strong-beat guard below); CF2_OLD keeps the
-       unchecked slash for the TONIGHT A/B. */
-    if (!CF2_OLD && !e.fix && e.ap == null && !e.ln && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
+       the scale (same exemptions as the strong-beat guard below). */
+    if (!e.fix && e.ap == null && !e.ln && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
       const pc = ((m % 12) + 12) % 12,
         inChord = chordPcs(cc).includes((((pc - S.key) % 12) + 12) % 12),
         inScale = SCALE.map(q => (q + S.key) % 12).includes(pc);
@@ -2862,14 +2809,9 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
       pc = ((m % 12) + 12) % 12;
     if (!ct.includes(pc) && ct.includes((pc + 11) % 12)) m -= 1;
   }
-  /* wrongness-fixes (Wim 2026-12-14): the bass's approach/figure tones get the chord
-     check every other part already gets (bassChkTone below) — but only behind
-     BASSCHK_OLD since 2026-12-15: Wim's ear rejected the check in both exhibits, so
-     the shipped default plays the approaches free and the flag restores the checked
-     v1.843–v1.855 behaviour. Exempt, as everywhere in this function: fixed notes,
-     anchors, own-written lines, and the ln/lnTo devices (the leading-note class itself). */
-  if (BASSCHK_OLD && !e.fix && !e.anch && e.ln == null && e.lnTo == null && !(S.players.bass.spec && S.players.bass.spec.ownN))
-    m = bassChkTone(m, ci, e.len || 1, e.ap != null, bs);
+  /* wrongness-fixes (Wim 2026-12-14): the bass's approach/figure tones play FREE —
+     Wim's ear rejected the chord check in both exhibits (2026-12-15), so no check
+     is applied here; the colour tones read as colour. */
   return m;
 }
 /* wrongness-fixes (Wim 2026-12-14): one chord check for the bass's approach/figure

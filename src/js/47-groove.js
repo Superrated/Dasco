@@ -156,8 +156,7 @@ const dropCache = p => {
    line and its post-lift memory). NOT baked: hkdNote's bar-4 lift (PLAY.lead applies it
    to lv events at playback, against the sounding chord), the lead
    len/oct knobs (playback applies them, as for written hooks) and the hookEvery gate
-   (PLAY.lead still applies it per bar). SHADOW_OLD keeps the old live derivation for
-   the TONIGHT A/B. Known edges, accepted: the LOOP 8 bar-8 bass approach, song-mode
+   (PLAY.lead still applies it per bar). Known edges, accepted: the LOOP 8 bar-8 bass approach, song-mode
    vamp chords and the bass-muted shadowOnly pass (in a strip-down the old live path
    still doubled a step-14 note the approach would have taken in a full pass) are
    playback-time states, so a materialised shadow does not follow them. */
@@ -324,7 +323,6 @@ function shadowMat() {
    reshape, a groove restore): the materialised pattern derives from the bass pattern */
 function shadowRemat() {
   try {
-    if (SHADOW_OLD) return;
     const H = hookOf(S.players.lead && S.players.lead.spec);
     if (H && H.shadow) regen('lead');
   } catch (e) {
@@ -862,7 +860,7 @@ function progFit() {
   return x;
 }
 function fitScore(c, pat) {
-  if (c && c.p === 'keys' && !PROGFIT_OFF && c.f && Array.isArray(c.f.chords) && c.f.chords.length) {
+  if (c && c.p === 'keys' && c.f && Array.isArray(c.f.chords) && c.f.chords.length) {
     const keep = [S.slots, S.slotBass];
     S.slots = c.f.chords.slice();
     S.slotBass = (c.f.slash || [null, null, null, null]).slice();
@@ -922,11 +920,7 @@ function fitScoreIn(c, pat) {
      Classic string gestures (swell/stab/held) deal first; line/counter-melody cards wait.
      Melodic hooks deal first; sparse one-note calls wait. */
   if (c.p === 'hstr')
-    x += hasTag(c, 'str-classic')
-      ? STR_OLD
-        ? 0.55
-        : 0.2
-      : 0; /* v1.534 strings still not good; v1.762 the classic boost is cut to 0.2 (STR_OLD keeps 0.55 for TODAY): at 0.55 the big swells crowded out every line the corpus says the worlds actually play */
+    x += hasTag(c, 'str-classic') ? 0.2 : 0; /* v1.534 strings still not good; v1.762 the classic boost is cut to 0.2: at 0.55 the big swells crowded out every line the corpus says the worlds actually play */
   /* v1.532 Wim: bassline too much in the back, guitar more interesting.
      Melodic bass styles (strut/funk/octave with movement) deal first; ringing guitar figures
      (ring/lazy/thirds/pops) over pure scratch. */
@@ -1216,13 +1210,11 @@ const DEAL_CUR = {
   chank: { wah: -0.3, env: -0.3, phase: 0.3 },
   keys: { choir: -0.3, m1piano: 0.3, squelch: 0.3, vibes: 0.3 }
 };
-/* v1.778 CORPUS FIX (TODAY, reset by tnResetAB): true = the pre-batch hook rest deal
-   (one card in three rests one bar). REST_P: the per-world chances of resting a first,
+/* v1.778 CORPUS FIX: REST_P holds the per-world chances of resting a first,
    second and third bar of a dealt hook — expectations tuned to each sound world's record
    share of hook rest bars (live 45%, boogie 52%, italo 34%, cosmic 52%, french 55%,
    ny 50% of bars; the corpus medians include song-form bars, so the stamp aims a little
-   under them). Never set outside the TODAY sheet. */
-let REST_OFF = false;
+   under them). */
 /* v1.787 HOOK RULES UNDONE (Wim, 2026-12-13). The 2026-12-13 corpus check showed the corpus
    "lead" is a guess in 63% of files (the highest part, or any GM synth-lead program), so its
    sparse hook numbers (2.26 notes/bar, ~50% rest bars, beat/offbeat grid) measured strings, pads
@@ -1258,9 +1250,7 @@ function pickBonus(c) {
      +0.25 for every bass, +0.15 bass-rhythm and +0.45 bass-written that stood here stacked
      to +1.15 for the single fact "written melodic bass style". Total effective now: +0.3. */
   if (c.p === 'hstr' && hasTag(c, 'str-counter'))
-    x -= STR_OLD
-      ? 0.8
-      : 0.25; /* v1.762 -0.8 -> -0.25: counter-lines are real corpus behaviour in philly/munich, and the -0.8 fought the countermel insertion below (it had to clear a floor its own tag had lowered). A mild wait stays (v1.570: counter cards rated low). STR_OLD keeps -0.8 for TODAY */
+    x -= 0.25; /* v1.762 -0.8 -> -0.25: counter-lines are real corpus behaviour in philly/munich, and the -0.8 fought the countermel insertion below (it had to clear a floor its own tag had lowered). A mild wait stays (v1.570: counter cards rated low). */
   /* v1.576 rewrite batches: melodic bass + written piano deal first, weak comping waits */
   if (c.p === 'keys' && hasTag(c, 'keys-piano')) x += 0.3;
   /* v1.586 wild funky keyboard progression cards deal first */
@@ -1712,13 +1702,9 @@ function dealFit(p) {
       if (!HOOKCORP_OLD) break; /* v1.787: no stamped rest bars — written hooks play as written */
       if (!c.f || c.mine || c.mem || c.f.grown || fromBass(c) || c.f.kind === 'arp') continue;
       if (perBar(c) < 3) continue;
-      if (REST_OFF) {
-        /* the pre-v1.778 deal: one card in three, one bar (2 or 4) */
-        if (Math.random() >= 0.65) continue;
-        c.f = { ...c.f, restBar: Math.random() < 0.5 ? 1 : 3 };
-      } else {
+      {
         /* v1.778 CORPUS FIX: hook rest bars were the single biggest gap in the app — 3-18%
-           of bars against the records' 32-78% in EVERY world (the old stamp rested one bar
+           of bars against the records' 32-78% in EVERY world (the pre-v1.778 stamp rested one bar
            on a third of cards = ~8%). The stamp now rests one to three bars (never bar 1:
            a loop starts with its hook) with per-world chances whose expectation is the
            world's record share of rest bars (REST_P below). The presence repair after
@@ -1894,8 +1880,8 @@ function dealFit(p) {
      overwrote c.f.col, rest bars replaced c.f — and ranked by the pre-mutation scores.
      BOLD changes the pitch set after the rub score, off-beat changes the rhythm after
      the stab score. Re-score every dealt card now, on the card as it will actually
-     play, before the best-first ranking reads _score. CF2_OLD keeps the stale scores. */
-  if (!CF2_OLD) for (const c of out) if (c && !c.mine && !c.mem) dealScore(c);
+     play, before the best-first ranking reads _score. */
+  for (const c of out) if (c && !c.mine && !c.mem) dealScore(c);
   /* v1.503 BEST CARD FIRST: the fit cards are dealt best-first (the wild card stays last), so the first card a
      beginner taps is the safest coherent choice, not an arbitrary one */
   if (out.length > 2) {
@@ -2165,54 +2151,30 @@ const DRUMMERS = {
    v1.766 TODAY verdicts: Wim rated the tom fills (house 5, italo 4) and the calibrated
    pocket (disco 4, boogie 3, house 5), so the old hatRoll/kickRoll fills and the
    pre-v1.746 hand-set pocket table are gone — the calibrated table is the only pocket. */
-/* v1.757 ENGINE CONFLICTS 12-23 A/B flag (TODAY, reset by tnResetAB): true = the
-   pre-batch behaviour of the gated fixes (FOLLOW OFF stack, tambourine doubling, dealer
-   scores taken before card mutations, slash-bass unchecked, double bass duck, half-shift
-   fit before the shift). Never set outside the TONIGHT sheet. */
-let CF2_OLD = false;
-/* v1.762+ CONFLICTS 15 A/B flag (TONIGHT, reset by tnResetAB): true = shadow hooks are
-   derived live at playback as before the materialisation; false = they materialise a
-   pattern at deal time and go through SHAPE like every other hook. */
-let SHADOW_OLD = false;
-/* v1.797 FAULT-CHECK F2 A/B flag (TONIGHT, reset by tnResetAB): true = a lead note
-   held across a chord change rings on at its written pitch, as before; false = the
-   ringing continuation is re-voiced to the new chord at the boundary, the rescue
-   keys/strings already had via ciSegs (PLAY.lead in 50-sequencer.js). Shipped
-   default is the rescue (false): the held rub is a proven defect (GOSPEL PUSH's
-   changeover hold, fault check 2026-12-13); the OLD side stays until Wim rates. */
-let HOLD_OLD = false;
-/* v1.807 PERFORMANCE LAYER (TODAY, bench-approved by Wim's ear 2026-12-13 —
-   the trumpet/brass A/B rounds): lead performance per patch profile —
+/* v1.762+ CONFLICTS 15: shadow hooks materialise a pattern at deal time and go
+   through SHAPE like every other hook. */
+/* v1.797 FAULT-CHECK F2: a lead note held across a chord change is segmented at
+   the boundary and its ringing continuation re-voiced to the new chord (the
+   ciSegs rescue, PLAY.lead in 50-sequencer.js) — the held rub was a proven
+   defect (GOSPEL PUSH's changeover hold, fault check 2026-12-13). */
+/* v1.807 PERFORMANCE LAYER (bench-approved by Wim's ear 2026-12-13 — the
+   trumpet/brass A/B rounds): lead performance per patch profile —
    melody-placed accents that only add, phrase-shaped human timing, growing
-   vibrato + attack scoop, a detuned section twin, slower/wider hook chorus.
-   PERF_OLD = the shipped pre-layer behaviour on every note. */
-let PERF_OLD = false;
-/* v1.807 TURN SEAM FIX (TODAY): in the flourish turnaround's turned half the
-   hook keeps the bar's own chord instead of re-resolving against the V
-   (PLAY.lead). TURN_OLD = the shipped transplant (a written 68 climax
-   sounding as 83). */
-let TURN_OLD = false;
-/* v1.822 LOOP 8 STRINGS (TODAY A/B, reset by tnResetAB): true = the shipped second half for strings — one whole bar
-   dropped. false = a written answer: bar 5 as written, the line steps up or down a scale step in bar 6, lifts in bar 7
-   and comes home on a chord tone in bar 8, with a pickup note or two in bars 7-8 (records: 123 of 154 string tracks
-   repeat an 8-bar block, bar 5 echoes bar 1 in 53%, bars 7-8 run ~3.9 notes a bar against ~2.9 in bars 1-2). */
-let STR8_OLD = false;
-/* v1.762+ CONFLICTS 21 A/B flag (TONIGHT, reset by tnResetAB): true = the pre-merge
-   fill accounting (packPlan rolls fillRate, then lvlPlan rolls its share on what
-   survives); false = one merged roll in lvlPlan. Never set outside the TONIGHT sheet. */
-let FILLACC_OLD = false;
-/* ARRANGER BATCH (JJazzLab / Band-in-a-Box deep dive, TODAY A/B, reset by tnResetAB):
-   three playback-time transforms on the sequencer path (50-sequencer.js arrPat /
-   setCi), the dealt groove is identical on both sides. SIB_OLD = true: repeated
-   blocks play their card exactly (pre-batch); false: 2nd and later occurrences of
-   a block play a deterministic sibling of the pitched patterns. ARTIC_OLD = true:
-   no band articulation marks; false: HIT at PEAK bars 4/8, CUT at BREAK bar 1,
-   HOLD at OUTRO bar 1. SUBCH_OLD = true: no substitute chord; false: in the final
-   HOOK block's last cycle the 4th chord is swapped for a chord already in the
-   song's progression. Never set outside the TONIGHT sheet. */
-let SIB_OLD = false;
-let ARTIC_OLD = false;
-let SUBCH_OLD = false;
+   vibrato + attack scoop, a detuned section twin, slower/wider hook chorus. */
+/* v1.822 LOOP 8 STRINGS: in the second half a string LINE answers itself — bar 5
+   as written, the line steps up or down a scale step in bar 6, lifts in bar 7 and
+   comes home on a chord tone in bar 8, with a pickup note or two in bars 7-8
+   (records: 123 of 154 string tracks repeat an 8-bar block, bar 5 echoes bar 1
+   in 53%, bars 7-8 run ~3.9 notes a bar against ~2.9 in bars 1-2). */
+/* v1.762+ CONFLICTS 21: the fill accounting is one merged roll in lvlPlan
+   (level share x pack factor). */
+/* ARRANGER BATCH (JJazzLab / Band-in-a-Box deep dive): three playback-time
+   transforms on the sequencer path (50-sequencer.js arrPat / setCi), the dealt
+   groove is identical on both sides. 2nd and later occurrences of a block play
+   a deterministic sibling of the pitched patterns; band articulation marks
+   (HIT at PEAK bars 4/8, CUT at BREAK bar 1, HOLD at OUTRO bar 1) reshape the
+   marked bars; in the final HOOK block's last cycle the 4th chord is swapped
+   for a chord already in the song's progression. */
 /* FAULT HUNT 2026-12-15 A/B flags (never set outside the TONIGHT sheet):
    PEDAL_OLD = true: strings pedals stack unchecked again (a new long note may
    start under a ringing semitone neighbour); false: the pedal-vs-pedal rule in

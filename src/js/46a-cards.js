@@ -141,11 +141,9 @@ function memCard() {
 }
 /* v1.1 26 reference songs: 77% of their chords are minor 7ths. Cards built from minor-7th chords now come up more often (weight = minor chords squared) */
 /* v1.828 PROGRESSION STEERING: share of 4-bar stretches holding 1, 2, 3 or 4 different chords,
-   per world (corpus, bass-root reader, 60% world + 40% pooled so the small worlds stay sane) */
-let PROG_OLD = false;
-/* v1.848 PROGRESSIONS THAT FIT THE PARTS (47-groove.js fitScore/progFit). PROGFIT_OFF (reset by tnResetAB) scores
-   chord cards the old way: every candidate measured against the chords already playing, not its own. */
-let PROGFIT_OFF = false;
+   per world (corpus, bass-root reader, 60% world + 40% pooled so the small worlds stay sane).
+   v1.848 PROGRESSIONS THAT FIT THE PARTS (47-groove.js fitScore/progFit): chord cards are
+   scored against their own progression. */
 const PROG_POOL = [0.155, 0.384, 0.323, 0.137],
   /* v1.829: the cleaned corpus (docs/corpus-cleanup.md — 227 files, ballads, non-disco and
      cross-world duplicates left out) */
@@ -183,7 +181,7 @@ function progTargets() {
 /* how fast a freshly dealt progression moves: 2 bars per chord for some 3/4-chord cards */
 function progRate(v) {
   /* only cards that change chord every bar (a card with a written hold already holds) */
-  if (PROG_OLD || !v || new Set(v.c).size < 3 || v.c.some((x, i) => x === v.c[(i + 1) % 4])) return 1;
+  if (!v || new Set(v.c).size < 3 || v.c.some((x, i) => x === v.c[(i + 1) % 4])) return 1;
   return Math.random() < PROG_RATE2 ? 2 : 1;
 }
 function vibePick() {
@@ -200,7 +198,7 @@ function vibePick() {
     /* v1.828 a vamp IS the whole groove's harmony: every part sits on it for the whole song, so a
        one-chord card deals only where its chord is fully in the scale (FUNK VAMP's major third
        over a minor key rubbed the hook and strings in RENDER 50 — the worst groove went 33 -> 38) */
-    if (!PROG_OLD && new Set(v.c).size === 1 && chordOutside(v.c[0]) > 0) return 0;
+    if (new Set(v.c).size === 1 && chordOutside(v.c[0]) > 0) return 0;
     /* v1.737 corpus: records stay — same root 28% of moves, median 3 chords per 4 bars.
        Two-chord shuttles deal a little more often than four-chord journeys */
     const stay = new Set(v.c).size <= 2 ? 1.25 : 1;
@@ -209,8 +207,8 @@ function vibePick() {
   /* v1.828 PROGRESSION STEERING (Package D Batch 1, re-measured on the corpus by Claude,
      docs/package-d-verification.md): the cards keep their own weights inside a shape, but
      the four shapes (1, 2, 3 or 4 different chords) are dealt at the records' shares for
-     this world. PROG_OLD (reset by tnResetAB) deals the way it did before. */
-  if (!PROG_OLD) {
+     this world. */
+  {
     const T = progTargets(),
       K = VIBES.map(v => Math.min(4, new Set(v.c).size)),
       sum = [0, 0, 0, 0, 0];
@@ -631,8 +629,6 @@ function deal(p, wild) {
    (a bias, never a ban: the class is picked by the share, the beat uniformly inside the class, and
    every beat stays in the deck). Boogie has no corpus world of its own; modern's bimodal 39.6%
    is its nearest witness. */
-/* TODAY A/B flag (48b-tonight.js, reset by tnResetAB): true = the pre-batch uniform dealer */
-let DRUMW_OFF = false;
 const DRUM_FF_W = { live: 0.3, boogie: 0.45, cosmic: 0.22, italo: 0.85, french: 0.85, ny: 0.87 },
   DRUM_FF_C = new Map();
 function drumFF(T) {
@@ -684,10 +680,7 @@ function drumWorldPick(pool) {
    flags low-confidence gets no table and keeps today's behaviour (ny: garage is lane 3's
    low-confidence world for perc and lane 4's for strings, n=7 — STR_WORLD's ny vote from
    v1.762 is hand reasoning and stays, the corpus factor simply abstains there). */
-/* TONIGHT TWO A/B flags (48b-tonight.js, reset by tnResetAB): true = the pre-batch pick
-   (uniform perc pool, hand string weights without the corpus factor) */
-let PERCW_OFF = false,
-  STRW_OFF = false;
+
 /* lane 3 perc targets per Dasco world: dens = median perc notes/bar in the records,
    sh/tb = the shaker-family and tambourine shares of the perc notes. live blends
    classic/philly/sunset/rink (perc optional and light: medians 0.65-4.4, conga + tambourine
@@ -741,7 +734,7 @@ function percWeights(pool, T) {
 }
 function percPick(pool) {
   const w = typeof worldId === 'function' ? worldId() : null,
-    T = !PERCW_OFF && w ? PERC_WORLD[w] : null;
+    T = w ? PERC_WORLD[w] : null;
   if (!T || pool.length < 2) return rnd(pool);
   const W = percWeights(pool, T);
   let tot = 0;
@@ -852,13 +845,11 @@ function strCorpK(w, st) {
    group vote x per-style boost x the world's STR_WORLD vote (v1.762) */
 function strBaseW(st, wid) {
   const SW = (STR_GROUPS.find(g => g[1].includes(st)) || ['LINES'])[0],
-    wf = STR_OLD ? null : STR_WORLD[wid];
+    wf = STR_WORLD[wid];
   return (
-    ({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8, CONVERSATIONS: 1.6 }[
-      STR_OLD && STR_CONV.includes(st) ? 'LINES' : SW
-    ] || 1) *
+    ({ LINES: 2, SWELLS: 1.3, HITS: 0.8, MOVING: 0.8, CONVERSATIONS: 1.6 }[SW] || 1) *
     ({ countermel: 4, pizzost: 5, glidepad: 1.5, phraseruns: 1.5 }[st] ||
-      1) /* v1.475 the new cards come up often enough to be heard; STR_OLD also restores the pre-batch group weight for the conversational cards (they had no group, so they fell back to LINES 2) */ *
+      1) /* v1.475 the new cards come up often enough to be heard */ *
     (wf && wf[st] != null ? wf[st] : 1)
   );
 }
@@ -879,11 +870,10 @@ function strCorpMean(wid) {
   }
   return STR_CORP_M.get(wid);
 }
-/* the corpus factor on one style: blend 0.6 toward the corpus match; abstains (1) under
-   STR_OLD (the strings batch's own A/B world), STRW_OFF (this batch's A/B) and in
-   table-less worlds */
+/* the corpus factor on one style: blend 0.6 toward the corpus match; abstains (1)
+   in table-less worlds */
 function strCorpFactor(wid, st) {
-  if (STR_OLD || STRW_OFF || !STR_CORP_T[wid]) return 1;
+  if (!STR_CORP_T[wid]) return 1;
   return 0.4 + 0.6 * (strCorpK(wid, st) / strCorpMean(wid));
 }
 function card(p, free) {
@@ -893,7 +883,7 @@ function card(p, free) {
     const pool = DRUM_ALL.map((T, i) => [T, i]).filter(([T]) => free || T.era === S.era),
       /* v1.778: the free (wild) candidates read the world kernel too — half the candidate
          pool used to bypass it with a uniform pick, which halved the vote before scoring */
-      [T, i] = DRUMW_OFF ? rnd(pool) : drumWorldPick(pool);
+      [T, i] = drumWorldPick(pool);
     c.f = { tpl: i, oh: true, cs: 'both', gh: true };
     c.dens = 0.6;
     c.title = T.n + ' BEAT';
@@ -901,7 +891,7 @@ function card(p, free) {
   } else if (p === 'bass') {
     const wst = () => {
         /* v1.754 bass batch: the sound world votes on the style (BASS_WORLD bends BASS_TIER); no world, no vote */
-        const wf = typeof BASS_WORLD !== 'undefined' && !WGATE_OFF ? BASS_WORLD[worldId()] : null,
+        const wf = typeof BASS_WORLD !== 'undefined' ? BASS_WORLD[worldId()] : null,
           wOf = s => BASS_TIER[s] * (wf ? wf[s] || 1 : 1);
         let t = Math.random() * BASS_STYLES.reduce((a, s) => a + wOf(s), 0);
         for (const s of BASS_STYLES) {
@@ -1069,7 +1059,7 @@ function card(p, free) {
       ),
       pv = percPick(
         pool.length ? pool : [16]
-      ) /* v1.764 the world weights the pool (PERC_WORLD above); PERCW_OFF or a table-less world keeps the uniform pick */,
+      ) /* v1.764 the world weights the pool (PERC_WORLD above); a table-less world keeps the uniform pick */,
       main = PERC_MAIN[pv],
       cb = Math.random() < 0.2;
     const help =
@@ -1112,7 +1102,7 @@ function card(p, free) {
         };
       /* v1.424 the hooks made from the bassline come from bassCard (47-groove.js), one in every deal that fits the bass */
       const ok = HOOK_LIB.map((H, i) => i).filter(
-          i => hookDealOk(i) && !HOOK_LIB[i].shadow && !(BREATH_OFF && HOOK_LIB[i].breath)
+          i => hookDealOk(i) && !HOOK_LIB[i].shadow
         ),
         wt = i => {
           const H = HOOK_LIB[i],
@@ -1437,9 +1427,8 @@ function dealStyles() {
    two scales — the home scale twice as often as the variant — and a key weighted to the keys
    its records live in (favourites twice as likely each; all twelve keys stay possible).
    The pills and the KEY arrows stay the override: a card tap re-deals, a pill or arrow tap
-   wins until the next card tap. STYLEDEAL_OFF keeps the pre-v1.779 behaviour (a style tap
-   left key and scale alone) for TODAY's A/B; only 48b-tonight.js sets it, tnResetAB clears it. */
-let STYLEDEAL_OFF = false;
+   wins until the next card tap. */
+
 const STYLE_SCALES = {
   live: ['ionian', 'mixolydian'],
   boogie: ['dorian', 'mixolydian'],
@@ -1460,7 +1449,6 @@ function styleDealKeyScale(w, R) {
 }
 /* deal this family's key and scale onto the groove (silent: no scale run over the style preview) */
 function styleDealApply(w, R) {
-  if (STYLEDEAL_OFF) return null;
   const d = styleDealKeyScale(w, R);
   pickKey(
     { p: 'key', key: d.key, scale: d.scale, title: nnFor(d.key, d.key, d.scale) + ' ' + SCALES[d.scale].n, rs: 1 },

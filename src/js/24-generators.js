@@ -1,15 +1,8 @@
-/* v1.778 CORPUS FIX A/B flags (TODAY, reset by tnResetAB): true = the pre-batch behaviour
-   (perc variants unthinned to the world density, chank dealt at its library density in
-   every world). Never set outside the TODAY sheet. */
-let PTHIN_OFF = false,
-  GTRW_OFF = false;
-/* BATCH 4 (Package D Batch 3, chords sound shape) TODAY A/B flags (48b-tonight.js, reset by
-   tnResetAB): true = the pre-batch behaviour. KEYS_GATE_OLD: every dealt keys stab gate was
-   1 step (0.25 beats) — the corpus has a real 0.5–1 beat band (18.6% of groups) Dasco lacked.
-   GTR_RING_OLD: RING-family chank cards' ringing strokes were cut at the patch's short ring
-   (~0.4 beats on the plan ruler) — the records sustain ~5% of chank groups past a beat. */
-let KEYS_GATE_OLD = false,
-  GTR_RING_OLD = false;
+/* BATCH 4 (Package D Batch 3, chords sound shape): KEYS GATE — every dealt keys stab
+   gate used to be 1 step (0.25 beats); the corpus has a real 0.5–1 beat band (18.6% of
+   groups) Dasco lacked. RING — RING-family chank cards' ringing strokes were cut at the
+   patch's short ring (~0.4 beats on the plan ruler); the records sustain ~5% of chank
+   groups past a beat. */
 /* v1.778 CORPUS FIX: chank density is world-shaped on the records (paris 12/bar, cosmic 1,
    munich 3, sunset 4) but the library dealt 11-20 everywhere. A dealt pattern over its
    pack's target loses muted/dead strokes first, then plain single notes — ringing strokes
@@ -172,9 +165,8 @@ const GEN = {
        worlds whose records carry 0.7-10 (cosmic 0.73!). A dealt variant is now thinned to
        its world's record density (PERC_WORLD, the card's own dens dial still scales it):
        beat hits keep, offbeat 8ths next, inner 16ths go first, the loudest of a class
-       survives. Deterministic, and a pattern you wrote yourself (ownT) is never thinned.
-       PTHIN_OFF (TODAY) restores the unthinned variant. */
-    if (!PTHIN_OFF && !(sq && sq.ownT) && typeof PERC_WORLD !== 'undefined') {
+       survives. Deterministic, and a pattern you wrote yourself (ownT) is never thinned. */
+    if (!(sq && sq.ownT) && typeof PERC_WORLD !== 'undefined') {
       const w = typeof worldId === 'function' ? worldId() : null,
         T = w ? PERC_WORLD[w] : null;
       if (T) {
@@ -201,25 +193,20 @@ const GEN = {
     const st = bassStyle(),
       lib = BASS_LIB[st] || BASS_LIB.chic,
       sp = spec('bass');
-    /* TODAY (48b-tonight.js): with BASS_OLD3 on, a rewritten card plays its pre-v1.754 string from
-       TN3_OLD instead — only inside that sheet, the flag is reset on leaving */
-    const old3 =
-      BASS_OLD3 && sp && sp.line != null && typeof TN3_OLD !== 'undefined' && TN3_OLD[st] ? TN3_OLD[st][sp.line] : null;
     const line =
-      sp && sp.own ? sp.own : old3 || (sp && sp.line != null ? lib[sp.line % lib.length] : lib[bassLinePick(st, r)]);
+      sp && sp.own ? sp.own : sp && sp.line != null ? lib[sp.line % lib.length] : lib[bassLinePick(st, r)];
     /* v1.754 bass batch: italo and bounce lines deal at 10.5-16 notes a bar against record worlds of about 8.7 (italo)
        and 6 (garage); a style ceiling in parseBass thins the plainest inner 16ths back toward the record density.
-       A line you wrote yourself (sp.own) is never thinned. The ceiling is part of the same batch, so the
-       TODAY OLD side (pre-batch behaviour) plays without it */
-    const ceil = !BASS_OLD3 && !(sp && sp.own) && (st === 'italo' || st === 'bounce') ? (d > 0.75 ? 11 : 9) : 0;
+       A line you wrote yourself (sp.own) is never thinned. */
+    const ceil = !(sp && sp.own) && (st === 'italo' || st === 'bounce') ? (d > 0.75 ? 11 : 9) : 0;
     /* v0.216: sp.own = a line you wrote */ const p = parseBass(line, d, ceil);
     if (sp && sp.own && sp.ownAuto) p.forEach(e => e && !e.anch && (e.auto = 1)); /* v1.846 AUTO ⚓ */
     /* v1.778 CORPUS FIX: the held-note tail. The records hold 1-33% of bass notes for a beat
        or more; the app's median length matched but the tail was ~0% — the written lens are
        short and nothing ever rang into a gap. A dealt line's root/fifth tones now ring into
        a following gap of a beat or more (never past the bar line, never an approach, ghost
-       or a line you wrote yourself, and the TODAY old-lines side keeps its written lens). */
-    if (!BASS_OLD3 && !(sp && sp.own))
+       or a line you wrote yourself). */
+    if (!(sp && sp.own))
       for (let s = 0; s < p.length; s++) {
         const e = p[s];
         if (!e || e.ap != null || e.ghost || !['0', 'o', 'l', '5'].includes(e.tone)) continue;
@@ -255,7 +242,7 @@ const GEN = {
             };
           });
         }
-        return GTRW_OFF ? q : gtrThin(q); /* v1.778 corpus fix: single-note lines thin to the world too */
+        return gtrThin(q); /* v1.778 corpus fix: single-note lines thin to the world too */
       }
     }
     const sp = spec('chank'),
@@ -320,14 +307,14 @@ const GEN = {
         e.v = Math.min(1.1, e.v * a);
       }
     /* v1.778 corpus fix: thin the dealt chank to its world's density (never your own pattern) */
-    if (!GTRW_OFF && !(sp && sp.own)) gtrThin(p);
+    if (!(sp && sp.own)) gtrThin(p);
     /* BATCH 4 (3c) RING THAT RINGS: on the RING-family cards (GTR_NAMES with RING in the name:
        CHOP & RING, RING BOUNCE, OFFBEAT RING, RING & RUSH) a ringing stroke with air after it
        is marked to sustain into that air — e.ring steps, at least a beat when the gap allows,
        capped at 2 beats — instead of being cut at ~0.4 beats. Strokes with no air stay chops:
        ring stays the exception (~1 group in 20 on the records), never a texture. Dealt library
        cards only: your own patterns and the single-note lines keep their written lengths. */
-    if (!GTR_RING_OLD && !(sp && sp.own) && sp && sp.g != null && (GTR_NAMES[sp.g % GTR_LIB.length] || '').includes('RING'))
+    if (!(sp && sp.own) && sp && sp.g != null && (GTR_NAMES[sp.g % GTR_LIB.length] || '').includes('RING'))
       for (let s = 0; s < N; s++) {
         const e = p[s];
         if (!e || (e.k !== 'R' && e.k !== 'r')) continue;
@@ -370,7 +357,7 @@ const GEN = {
        stays: most stabs still gate at 1 step, and nothing is lengthened past its gap.
        Dealt library rhythms only — your own written lengths (own/ownLen, incl. the HELD
        cards) are never re-gated. */
-    if (!KEYS_GATE_OLD && !(sp && sp.own)) {
+    if (!(sp && sp.own)) {
       const N2 = p.length,
         rs = S.players.keys.rs || 1;
       for (let s = 0; s < N2; s++) {
@@ -389,10 +376,9 @@ const GEN = {
   },
   lead(seed, d, r) {
     /* v1.762+ CONFLICTS 15: a shadow hook materialises from the bass pattern (shadowMat,
-       47-groove.js), so SHAPE shapes it like every other hook. SHADOW_OLD keeps the old
-       generation — its pattern was never played; the hook was derived live at playback. */
+       47-groove.js), so SHAPE shapes it like every other hook. */
     const spS = spec('lead');
-    if (spS && !SHADOW_OLD) {
+    if (spS) {
       const HS = hookOf(spS);
       if (HS && HS.shadow) return shadowMat();
     }
@@ -693,8 +679,8 @@ const GEN = {
       L(55, 8, 1, { ap: 1, nine: 1 });
       L(56, 8, 8, { nine: 1, slide: 1 });
     } else if (STR_CONV.includes(st))
-      /* v1.762 the conversational cards are written 4-bar lines now (STR_WRITTEN); STR_OLD keeps the v1.567 stubs for TODAY */
-      p = STR_OLD ? strOldConv(st) : strWritten(st, r);
+      /* v1.762 the conversational cards are written 4-bar lines now (STR_WRITTEN) */
+      p = strWritten(st, r);
     else if (st === 'glidepad') {
       /* v1.475 GLIDING PAD: one held chord, kept going bar by bar; on a change its voices move one at a time (strGlidePad) */
       p[0] = { t: 'gpad' };
@@ -990,10 +976,8 @@ const arpI = (k, n, d) => {
    1-2 pcs), paris bounces down-up first (36%, chord purity .90), cosmic keeps ~20% dotted/triplet
    rates, modern walks (37% random-walk, the riff-arp). These are DEFAULTS only: a knob the player
    turned, a written arp's preset and a saved groove's old knobs all win over the world, so old
-   grooves play exactly as they did. ARP_OLD (TODAY) keeps the pre-rebuild defaults reachable
-   until Wim has rated the new ones. Corpus is a guardrail, not a cage: weights are rounded from
+   grooves play exactly as they did. Corpus is a guardrail, not a cage: weights are rounded from
    the lane's locked non-bass table, not fitted to the decimal. */
-let ARP_OLD = false;
 const ARP_WORLD = {
   /* ord/rhy: [value, weight] pairs ('down & up', 'walk' and 'pulse' are internal orders the knobs
      never name; 'pulse' and 'pedal' split the corpus ostinato share). rng/tones: ARP_RNG/ARP_TONES idx */
@@ -1121,7 +1105,7 @@ const arpPick = pairs => {
   return pairs[pairs.length - 1][0];
 };
 const arpOrd = () => {
-  if (ARP_OLD || kn('lead', 'arpOrd', null) != null || kn('lead', 'arpShape', null) != null)
+  if (kn('lead', 'arpOrd', null) != null || kn('lead', 'arpShape', null) != null)
     return ARP_ORD[arpI('arpOrd', 9, ARP_SHAPES.indexOf(arpShape()))];
   return arpPick(arpWorld().ord);
 };
@@ -1130,10 +1114,10 @@ const arpRate = d => {
   if (r != null) return ARP_RHY[arpI('arpRhy', 7, 0)];
   const v = kn('lead', 'arpRate', null);
   if (v != null) return ARP_RATES[Math.min(2, Math.floor(v * 3))];
-  return ARP_OLD ? (d > 0.5 ? '16' : '8') : arpPick(arpWorld().rhy);
+  return arpPick(arpWorld().rhy);
 };
 const arpRngI = () => {
-  if (!ARP_OLD && kn('lead', 'arpRng', null) == null && kn('lead', 'arpRange', null) == null) return arpWorld().rng;
+  if (kn('lead', 'arpRng', null) == null && kn('lead', 'arpRange', null) == null) return arpWorld().rng;
   return arpI('arpRng', 5, Math.min(2, Math.floor(kn('lead', 'arpRange', 0.5) * 3)));
 };
 /* v1.821 the arpRange helper is deleted: defined here, called nowhere (arpRngI
@@ -1141,7 +1125,7 @@ const arpRngI = () => {
 const arpPhr = () => ARP_PHR[arpI('arpPhr', 4, 0)];
 const arpGate = () => ARP_GATE[arpI('arpGate', 4, 0)];
 const arpTones = () => {
-  if (!ARP_OLD && kn('lead', 'arpTones', null) == null) return ARP_TONES[arpWorld().tones];
+  if (kn('lead', 'arpTones', null) == null) return ARP_TONES[arpWorld().tones];
   return ARP_TONES[arpI('arpTones', 5, 0)];
 };
 /* the knob value that picks option i of n (the middle of its slice) */

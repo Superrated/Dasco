@@ -49,7 +49,13 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
-## Now (2026-12-15, v1.862 on main; v1.861 on the public artifact)
+## Now (2026-12-15, v1.863 on main and on the public artifact)
+
+**v1.863 — the two cleanups + DIRTY CLAV tone (Knipoog).** The 42-flag deletion and the DEV menu cleanup below
+shipped together, plus the `kfmclav` worklet filter `cut` 7 → 5 (DIRTY CLAV darker; measured centroid
+1015 → 863 Hz on the app's own export). Gates on the combined tree: `--core` 22/22, the decisive set green
+(the two load-sensitive flips — `today_listening_sheet`, `wrongness_mute_isolation` — pass solo), frozen
+grooves note-identical vs v1.862 outside the pristine noise pool. Not tested: live phone.
 
 **v1.862 HOOK IN KEY (`HOOKFIX_OLD`, TODAY `hook-stays-in-key`; Wim: "fix them now").** Measured on the 20 frozen
 grooves: reshape judged hook notes against a fixed scale per chord type that ignored the key (C minor home 7sus4 →
@@ -61,6 +67,17 @@ this way too; arp/stab keep following; an explicit FOLLOW or STAY card still win
 3.7→3.1 %, clash 14.0→13.1 %, rub 2.6→4.5 % (short passing notes keep their spice). Remaining "out of key" landings
 are chord tones of out-of-key chords (by design).
 
+**DEV menu cleaned (Wim, 2026-12-15 17:31; shipped in v1.863).** The DEV section of
+MENU now holds only **🌙 TODAY** (the one listening review, used exclusively from now on) and **PERF TEST**. Deleted
+from the menu and the code: ★ REVIEW (sheet + queue/score/report machinery in `48-review.js`, the walk screen's
+★ REVIEW button, and its test), 🛋 LISTEN TEST (whole `70b-listen.js` + the `ltBar` call in `50c-synergy.js`),
+MIX LAB sheet, COMPARE, 🎹 50 LOOPS, 🎼 PACK SONGS, 🔊 10 WAV, 🎺 HOOK SNDS, and the STRINGS OLD/FOLLOW toggle
+(engine default stands: strings follow). `48-review.js` survives as a trimmed file (~590 of 1814 lines) because
+TODAY, BACKUP and the test suite build on its store/dealer/preview-owner infrastructure (`revStore`, `revDeal`,
+`revTake`/`revGive`/`revClosed`, `revPlanNotes`, …) and the user-facing 🐞 REPORT lives there; stored REVIEW
+ratings in `dd_review` are left orphaned, not wiped. Gates: build ok, `--core` 22/22, TODAY tests 7/9 (the two
+breathe A/B failures are pre-existing on main, identical before/after).
+
 **TODAY was fully reset (v1.861, Wim 16:13: "well out of date, needs a full reset").** The sheet shows only 6 items:
 `str-pedal-guard`, `str-seam-cut`, `chord-colours-inkey`, `keys-passing-chord`, `band-feel-looser`, `hook-stays-in-key`. Every older item
 is `off: 'reset'` via the `TODAY_KEEP` rule at the end of `48a-today-items.js` — still defined, stored ratings
@@ -68,17 +85,23 @@ kept (dd_today); for those the shipped default stands (Wim's call), so their old
 Tests that exercise the sheet machinery restore the old queue with one line; `today_queue_reset` guards the 6.
 New items: append them to TODAY and to `TODAY_KEEP`.
 
-**Old paths that can go now (Claude, 16:45, checked):** after the TODAY reset, 42 of the 47 flags `tnResetAB()`
-resets are only ever switched by reset items (outside TODAY they appear only as declarations/comments), so in normal
-use they are always off and their old branches are dead code: CF2_OLD, STR_OLD (15 mentions each), ARTIC_OLD,
-SHADOW_OLD, BASSCHK_OLD, PERF_OLD, ARP_OLD, SIB_OLD, STR_PAD_OFF, GTR_REG_OLD, PROG_OLD, XFORM_OFF, BREATH_OFF,
-PROG_TASTE, STR8_OLD, STRGLIDE_OLD, SUBCH_OLD, TURN_OLD, WGATE_OFF, BASSPROG_OLD, BCLOSE_OFF, CB_BODY_OLD,
-FILLACC_OLD, GTRW_OFF, GTR_RING_OLD, HOLD_OLD, KEYS_GATE_OLD, LVL_OFF, PEDAL_OFF, PERCW_OFF, PROGFIT_OFF,
-PTHIN_OFF, RESHAPE_OFF, STAY_OFF, STRW_OFF, STYLEDEAL_OFF, VOICE_TASTE, APPR_OFF, APPR_RATE_OLD, DRUMW_OFF,
-REST_OFF, SOLENS_OLD (~186 engine mentions, ~183 test mentions) — plus the tnSetup/tnApply branches for the reset
-kinds and `TN3_OLD`. KEEP: COLOUR_OLD, KPASS_OLD, PEDAL_OLD, SEAM_OLD, FEEL_OLD (the 5 live items). How: small
-batches by file; delete the flag's true-branch, the flag, and the tests that only compare old vs new; each batch must
-leave the 20 frozen grooves NOTE-IDENTICAL (scorecard run before/after) and `--core` green.
+**Old paths DELETED (Knipoog, 2026-12-15 evening; shipped in v1.863):** all 42 flags from
+Claude's checked list below are gone, plus `TN3_OLD`/`BASS_OLD3`/`TN3_POLITE` and the tnSetup/tnApply branches for
+the reset kinds — the shipped behaviour of each is now the only path (~550 mentions across src/ and tests/ → 0).
+Kept untouched: COLOUR_OLD, KPASS_OLD, PEDAL_OLD, SEAM_OLD, FEEL_OLD and the v1.862 HOOKFIX_OLD. Method: 13
+batches, each gated on (1) the 20 frozen grooves note-identical before/after (LIGHT planning capture; diffs only
+in a pristine-reproduced noise pool — grooves 7393/8048/8441/8703/8965/9096, lead held-note segmentation and bass
+±1-step jitter, also present between two untouched pristine captures) and (2) `--core` 22/22 + the batch's own
+tests. The branch was then rebased onto v1.862 + the Pages-source switch (3438a6b) and re-gated: frozen grooves
+note-identical vs the new base, `--core` + `today_queue_reset` + `today_listening_sheet` + `corpus_fix_batch` +
+wrongness group 31/31. Three things to know: (a) **PROG_OLD's tnSetup canonicalisation is gone**, so TODAY item
+deals now run the steered dealer like the rest of the app — two golden tests were re-scored on the steered deal
+(`wrongness_basschk_substitutions`, `wrongness_hooktrue_arch`); normal app dealing and saved grooves are
+unaffected (frozen-groove proof). (b) Two helpers are now uncalled but kept deliberately: `bassDerived`
+(SHADOW_OLD's old live derivation) and `bassChkTone` — intertwined with tested machinery (`hookDials` is still
+test-covered); deleting them is a separate tidy, not part of this batch. (c) Several old-vs-new test assertions
+became shipped-side absolutes re-grounded on measured values (strings pad median, progFit mean, perc density
+levels, rest-bar share) — the paired comparisons died with the old paths, by design.
 
 **Open, in priority order:**
 1. **Feel — v1.860 shipped the looser band behind `FEEL_OLD` (TODAY `band-feel-looser`, Wim's ear decides).** Pitched

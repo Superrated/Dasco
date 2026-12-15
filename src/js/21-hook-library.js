@@ -1616,7 +1616,7 @@ HOOK_LIB.forEach(H => (H.tags = HOOK_TAGS[H.n] || []));
    rather than editing its entry. Dealt specs bake the flag (f.stay), so a
    saved groove keeps the sound it was saved with. */
 for (const H of HOOK_LIB) if (H.r === 'RIFF') H.stay = 1;
-/* v1.827 the breathing cards are marked so TODAY can deal without them (BREATH_OFF) */
+/* v1.827 the breathing cards are marked (breath: 1) */
 const BREATH_CARDS = ['OPEN WINDOW', 'EASY DOES IT', 'HALF LIGHT', 'SLOW SMILE', 'ONE LOOK', 'QUIET FLOOR', 'LATE SUMMER', 'FIRST BREATH'];
 for (const H of HOOK_LIB) if (BREATH_CARDS.includes(H.n)) H.breath = 1;
 /* HOOK RESHAPE (2026-12-14, same corpus cuts): MELODY and LINE cards carry

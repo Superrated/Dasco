@@ -2313,9 +2313,6 @@ input[type='range'] {
 #sheet .frow button.on {
   outline: 2px solid var(--ink);
 }
-#wrate {
-  color: var(--red);
-}
 .kchips .ksmp {
   color: var(--red);
   border-color: rgba(228, 87, 46, 0.5);

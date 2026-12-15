@@ -751,7 +751,7 @@ function phrase8Pat(p, pat, bar) {
   if (!S.loop8 || !pat || bar % 8 < 4) return pat;
   const pb = bar % 8,
     hit = PHRASE8_CACHE.get(pat);
-  if (hit && hit.pb === pb && hit.seed === phrase8Seed() && hit.so === STR8_OLD) return hit.out;
+  if (hit && hit.pb === pb && hit.seed === phrase8Seed()) return hit.out;
   const seed = phrase8Seed(),
     out = pat.slice(),
     barOf = b => {
@@ -792,7 +792,7 @@ function phrase8Pat(p, pat, bar) {
   }
   if (p === 'hstr') {
     /* v1.822: a string LINE answers itself in the second half; any other string card keeps the old breath (one bar out) */
-    const answered = !STR8_OLD && str8Answer(out, pb, seed);
+    const answered = str8Answer(out, pb, seed);
     if (!answered && (hash01(seed + 13) < 0.5 ? pb === 4 : pb === 6)) barOf(pb - 4);
   }
   if (p === 'bass' && pb === 7) {
@@ -810,6 +810,6 @@ function phrase8Pat(p, pat, bar) {
       if (!out[63]) out[63] = { ap: '0', dir: -1, len: 1, v: 0.85 };
     }
   }
-  PHRASE8_CACHE.set(pat, { pb, seed, out, so: STR8_OLD });
+  PHRASE8_CACHE.set(pat, { pb, seed, out });
   return out;
 }

@@ -254,7 +254,6 @@ let gtrLast = null;
    down 5 (top-note window 66–75 → 61–70, centre 71 → 66). Chord SIZES do not change:
    the size half of 3b was killed by the same measurement (comping size-3 is 33.3%
    on the records vs Dasco's 39.3% — Claude's dispute was right). */
-let GTR_REG_OLD = false;
 /* v1.721 down here the guitar shares the keyboard's octave: a shape with a note a semitone from the keys' voicing (their 9ths, sus and
    7ths) costs more, so the guitar picks the inversion that does not rub */
 let RUBK = null;
@@ -288,10 +287,10 @@ function gtrFrag(ci, sus) {
     /* v1.721 GUITAR UNDER THE HOOK: the chord shapes sat above the hook in 73% of 150 rendered grooves (guitar middle note B4, hook G4)
        and in the string pads' octave. Top note now 66-75 (around B4, was 73-84 around F#5): the chank sits under the melody, as on the records */
     /* BATCH 4: the band moves down 5 semitones (window 61–70, centre 66) toward the records'
-       comping register (median 63); GTR_REG_OLD keeps the v1.721 band for the TODAY A/B */
-    const bandLo = GTR_REG_OLD ? 66 : 61,
-      bandHi = GTR_REG_OLD ? 75 : 70,
-      bandC = GTR_REG_OLD ? 71 : 66;
+       comping register (median 63) */
+    const bandLo = 61,
+      bandHi = 70,
+      bandC = 66;
     if (f[2] - f[0] > 10 || f[2] < bandLo || f[2] > bandHi) continue;
     /* v0.242: tight triads, smooth moves */ const c =
       (gtrLast ? f.reduce((a, m, k) => a + Math.abs(m - gtrLast[k]), 0) : 0) + Math.abs(f[2] - bandC) * 0.6 + rubKeys(f);
@@ -1073,7 +1072,7 @@ const PERF_PROF = {
    real note, settling +1 ms per repeated step+pitch (cap +3). BRASS switch:
    an accented note plays ON the grid. State: real (non-ghost) notes only. */
 function perfNote(hk, t, m, len, op) {
-  const prof = PERF_OLD ? null : PERF_PROF[hk];
+  const prof = PERF_PROF[hk];
   if (!prof) return null;
   const bs = ((S.bsNow || 0) % 16 + 16) % 16;
   const MA = leadNote._ma || (leadNote._ma = { t: -9, end: -9, prev: null, max: -99, t0: -9, ci0: null });
@@ -1143,7 +1142,7 @@ function leadNote(t, m, len, slide, op) {
   while (m > 84) m -= 12; /* v1.183 nothing above C6: the shrill high tunes sounded cheesy */
   m = drift(m, t);
   /* v1.807 PERFORMANCE LAYER: this note's accent + human-timing offset, read
-     off the line (perfNote). Null on unlisted patches and under PERF_OLD. */
+     off the line (perfNote). Null on unlisted patches. */
   const perf = perfNote(hk, t, m, len, op);
   /* v1.168 LAYER PARTNER: a hook on a record is two sounds stacked. Unless you or the card picked a double, each sound brings its own
      quiet partner an octave down (or up for the plucks and bells); not on fast arps and acid lines */

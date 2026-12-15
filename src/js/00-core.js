@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.862';
+const VERSION = '1.863';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -286,23 +286,13 @@ const chordsPicked = () => !!(S.walk && S.walk.cur && S.walk.cur.keys) || !!S.ch
 /* v1.460 the bass moves through the progression from the start (before any chords are picked, the groove's default one) */
 /* v1.810 Wim: picking a bass should not already play a chord progression. Until chords are picked
    (the CHORDS step, a dealt groove, or an opened groove that has its chords), the bass plays its
-   line over the first chord only; once chords are picked it follows them. BASSPROG_OLD (reset by
-   tnResetAB) brings back the v1.460 behaviour, so the old way stays reachable */
-let BASSPROG_OLD = false;
-const bassFollows = () => S.bassFollow !== false && (BASSPROG_OLD || chordsPicked());
+   line over the first chord only; once chords are picked it follows them. */
+const bassFollows = () => S.bassFollow !== false && chordsPicked();
 /* v1.0 CHORD RATE: 1 = a chord per bar (4-bar progression), 2 = each chord held 2 bars (8-bar progression) */
 /* VERSE B VAMP (some packs): while VB is set, the song plays two chords of its own, one per bar. slotRaw is always the groove's own progression */
 let VB = null;
-/* TODAY chords taste: while PROG_TASTE holds 4 slot indices, slotRaw deals those
-   instead of the groove's own slots, so a listening item can play the same groove staying on one
-   chord, oscillating or rotating. Only 48b-tonight.js sets it, tnResetAB clears it; null = shipped. */
-let PROG_TASTE = null;
 const slotRaw = bar =>
-  PROG_TASTE
-    ? PROG_TASTE[((bar % 4) + 4) % 4]
-    : S.chordRate === 2
-      ? S.slots[Math.floor(bar / 2) % 4]
-      : S.slots[((bar % 4) + 4) % 4];
+  S.chordRate === 2 ? S.slots[Math.floor(bar / 2) % 4] : S.slots[((bar % 4) + 4) % 4];
 /* v1.215 CHORUS LIFT: in the HOOK and the PEAK the progression starts on its third chord (i-VI-III-VII becomes III-VII-i-VI), so the chorus
    feels like a new place with the same chords. Only when the progression has 3 or more different chords, and only in a song */
 const chorusRot = () =>
@@ -383,7 +373,6 @@ const homeCiIn = sl => {
 const wcOf = (e, sl) => (e && e.wc != null && e.wc !== 14 && CH[e.wc] ? e.wc : homeCiIn(sl || S.slots));
 const KP_WC = { bass: 8, lead: 7, hstr: 9 };
 const bassPedalBar = bar => {
-  if (PEDAL_OFF) return false;
   if (!bassFollows() || VB || (S.turnaround && bar % 8 === 7) || S.flTurn === bar) return false;
   const P = S.players && S.players.bass,
     sp = P && (P.spec || P.f);
@@ -448,12 +437,7 @@ const COLOURS = ['nine', 'seven', 'triad', 'six', 'thirteen', 'quartal', 'sus', 
     sus: 'SUS',
     spread: 'SPREAD'
   };
-/* TODAY chords taste: VOICE_TASTE ('triad' = the plain side, 'sus2') overrides the
-   keys card's colour while a listening item plays, so the same groove sounds plain or sus2 without
-   touching its card. Only 48b-tonight.js sets it, tnResetAB clears it; null = the card's own colour.
-   'sus2' is not in COLOURS, so no card can ever deal it. */
-let VOICE_TASTE = null;
-const chordColour = () => VOICE_TASTE || ((S.players && S.players.keys && S.players.keys.spec) || {}).col || 'nine';
+const chordColour = () => ((S.players && S.players.keys && S.players.keys.spec) || {}).col || 'nine';
 /* CLAUDE NOTE-FAULTS #1: an ADDED colour note must live in the groove's scale.
    Candidates are the written interval, then a semitone down, then a semitone
    up (the diatonic neighbour in the cases that occur: the flat 9th in
@@ -601,24 +585,7 @@ const followModeSet = p => (S.follow && S.follow[p]) || null;
    before the feature carry no flag and keep following — their saved sound.
    An explicit FOLLOW setting always wins, and deal-time FIT keeps reading
    the explicit setting alone (followModeSet). */
-/* v1.827 TODAY A/B flags for the v1.825 batch (Claude, Wim: fix): each switches one new
-   behaviour back to the v1.824 way while a TODAY item plays; all reset by tnResetAB().
-   STAY_OFF / RESHAPE_OFF: a dealt hook follows each chord again (the old default);
-   PEDAL_OFF: the bass never pedals; BREATH_OFF: the 8 breathing MELODY cards are not dealt. */
-let STAY_OFF = false,
-  RESHAPE_OFF = false,
-  PEDAL_OFF = false,
-  BREATH_OFF = false;
-/* wrongness-fixes batch (Wim 2026-12-14 21:25, TODAY A/B flags; all reset by tnResetAB()):
-   STRGLIDE_OLD: the strings voice glides into every note from the previous pitch again.
-   BASSCHK_OLD (polarity flipped at the 2026-12-15 retirement): Wim's ear rejected the
-   chord check in both exhibits (thin bed slight, full mix plain), so the shipped default
-   is now FREE approaches and BASSCHK_OLD = true restores the checked v1.843–v1.855 way.
-   HOOKTRUE_OLD is retired and deleted: hooks play as scored, confirmed on both exhibits. */
-let BASSCHK_OLD = false,
-  STRGLIDE_OLD = false;
 const hookStayCard = () => {
-  if (STAY_OFF) return false;
   const P = S.players && S.players.lead,
     sp = P && (P.spec || P.f);
   return !!sp && sp.stay === 1;
@@ -627,7 +594,6 @@ const hookStayCard = () => {
    library and bake f.reshape the same way — they are the sung lines, and
    the records reshape them (39%) more than they transpose them (20%). */
 const hookReshapeCard = () => {
-  if (RESHAPE_OFF) return false;
   const P = S.players && S.players.lead,
     sp = P && (P.spec || P.f);
   return !!sp && sp.reshape === 1;
