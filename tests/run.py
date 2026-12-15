@@ -2613,14 +2613,15 @@ async def today_listening_sheet(b, url):
                 'siblings-philly', 'artic-marks', 'subchord-final',
                 'basschk-approaches', 'strsnap-start', 'hooktrue-arch',
                 'progfit-munich', 'progfit-paris', 'progfit-philly',
-                'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser']
-    check(r['n'] == 80 and r['ids'] == want_ids and len(set(r['ids'])) == 80, f"queue: {r['n']} {r['ids']}")
+                'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser',
+                'hook-stays-in-key']
+    check(r['n'] == 81 and r['ids'] == want_ids and len(set(r['ids'])) == 81, f"queue: {r['n']} {r['ids']}")
     # 63 -> 60 ratable: brass-fix, basschk-approaches and hooktrue-arch retired as
     # decided on 2026-12-15 (ear verdicts in; their flags/old paths deleted or flipped).
     # FAULT HUNT 2026-12-15: percw-italo and breathe-sunset retired (sheet faults),
     # str-pedal-guard + str-seam-cut added (60), then CLAUDE NOTE-FAULTS added
     # chord-colours-inkey + keys-passing-chord (62 ratable of 79).
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/63 rated'), f"title/header: {r['title']} {r['header']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/64 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -2717,7 +2718,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/63 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/64 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 3, f"groove restored, resume at first unrated (v1.857 queue order: cf2-bass-ends-b follows the rated cabasa-b in batch 1): {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -3029,7 +3030,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/63 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/64 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 5, f"resume at first unrated across all stores (v1.857 queue order: cabasa-b leads batch 1): {r['resume']}")
@@ -3072,8 +3073,8 @@ async def today_queue_reset(b, url):
     changes; every older item is off ('reset'), still defined, its stored ratings untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser'], f"live queue: {r['on']}")
-    check(r['reset'] > 50 and r['all'] == 80, f"older items kept but off: {r}")
+    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'], f"live queue: {r['on']}")
+    check(r['reset'] > 50 and r['all'] == 81, f"older items kept but off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

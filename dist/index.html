@@ -11581,7 +11581,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.861';
+const VERSION = '1.862';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -46286,6 +46286,7 @@ let COLOUR_OLD = false;
 let KPASS_OLD = false;
 let _feelSeed = 917;
 const feelRnd = () => (_feelSeed = (_feelSeed * 16807) % 2147483647) / 2147483647;
+let HOOKFIX_OLD = false;  
 let FEEL_OLD = false;  
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
@@ -50439,9 +50440,26 @@ kind: 'feel',
 sides: [true, false],
 seed: 4127,
 pack: 'paris'
+},
+{
+id: 'hook-stays-in-key',
+g: 'HOOK',
+t: 'HOOK · STAYS IN KEY',
+q: 'Same groove. One side is the old hook: some notes were nudged a half step each bar, or the whole tune moved with every chord. The other keeps the tune as written and in key. Which sounds right?',
+kind: 'hookfix',
+sides: [true, false],
+seed: 4133,
+pack: 'paris'
 }
 ];
-const TODAY_KEEP = ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser'];
+const TODAY_KEEP = [
+'str-pedal-guard',
+'str-seam-cut',
+'chord-colours-inkey',
+'keys-passing-chord',
+'band-feel-looser',
+'hook-stays-in-key'
+];
 TODAY.forEach(x => {
 if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';  
 });
@@ -50556,7 +50574,8 @@ pedalguard: v => (v ? 'PEDALS CHECKED' : 'AS SHIPPED'),
 seamcut: v => (v ? 'SEAM CUT' : 'AS SHIPPED'),
 colour: v => (v ? 'IN KEY' : 'OLD COLOURS'),
 kpass: v => (v ? 'NO PASSING' : 'KEYS SLIDE IN'),
-feel: v => (v ? 'LOOSER BAND' : 'TIGHT (OLD)')
+feel: v => (v ? 'LOOSER BAND' : 'TIGHT (OLD)'),
+hookfix: v => (v ? 'HOOK IN KEY' : 'HOOK (OLD)')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -50630,6 +50649,7 @@ SEAM_OLD = false;
 COLOUR_OLD = false;  
 KPASS_OLD = false;  
 FEEL_OLD = false;  
+HOOKFIX_OLD = false;  
 KEYS_GATE_OLD = false;  
 GTR_REG_OLD = false;  
 GTR_RING_OLD = false;  
@@ -50837,6 +50857,8 @@ if (x.kind === 'seamcut')
 (SEAM_OLD = !x.sides[TN && TN.side ? TN.side : 0]), (PEDAL_OLD = true);
 if (x.kind === 'kpass')
 KPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'hookfix')
+HOOKFIX_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'feel')
 FEEL_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'stay') STAY_OFF = !x.sides[TN && TN.side ? TN.side : 0];
@@ -51296,6 +51318,8 @@ SEAM_OLD = !v;
 PEDAL_OLD = true;
 } else if (x.kind === 'kpass') {
 KPASS_OLD = !v;
+} else if (x.kind === 'hookfix') {
+HOOKFIX_OLD = !v;
 } else if (x.kind === 'feel') {
 FEEL_OLD = !v;
 } else if (x.kind === 'siblings' || x.kind === 'artic' || x.kind === 'subchord') {
@@ -58176,9 +58200,27 @@ return m;
 if (p === 'hstr') return e.bt ? hookBtPitch(e.bt, wc, 76) : null;
 return hookPitchRaw(e, wc, s);
 }
+function hookFitSet(ci) {
+const key = SCALE.map(x => (((x + S.key) % 12) + 12) % 12),
+ct = chordPcs(ci).map(x => (((S.key + x) % 12) + 12) % 12),
+ok = [...new Set([...key, ...ct])].filter(pc => ct.includes(pc) || !ct.some(c => (pc - c + 12) % 12 === 1));
+return { key, ct, ok: ok.length ? ok : ct };
+}
+function hookReshape(e, ci, s) {
+const base = hookPitchRaw(e, S.slots[0], s),
+pc = ((base % 12) + 12) % 12,
+F = hookFitSet(ci);
+if (F.ct.includes(pc)) return base;
+const avoid = F.ct.some(c => (pc - c + 12) % 12 === 1),
+passing = (e.len || 1) <= 1 && s % 4 !== 0;
+if (F.key.includes(pc) && (!avoid || passing)) return base;
+return nearestPc(base, F.ok);
+}
 function hookPitchOf(e, ci, s) {
 if (e.anch) return autoW('lead', e, s);  
 if (e.auto) return autoPin(autoW('lead', e, s), ci, s % 4 === 0);  
+if (!HOOKFIX_OLD && !followModeSet('lead') && !hookStayCard() && e.c != null && !['arp', 'stab'].includes(hookKind()))
+return hookReshape(e, ci, s);
 const m = hookPitchRaw(e, ci, s);
 if (!followMode('lead')) return m;
 return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));

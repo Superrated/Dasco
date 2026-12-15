@@ -2233,6 +2233,7 @@ let KPASS_OLD = false;
 let _feelSeed = 917;
 /* v1.860 BAND FEEL: the pitched parts' looseness has its own dice, so playing never shifts the dealer's Math.random stream */
 const feelRnd = () => (_feelSeed = (_feelSeed * 16807) % 2147483647) / 2147483647;
+let HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: true = the pre-v1.862 reshape/follow of the hook */
 let FEEL_OLD = false; /* v1.860 BAND FEEL: true = the pre-v1.860 feel (tiny looseness, ×1.5 pocket, softer-only wobble) */
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];

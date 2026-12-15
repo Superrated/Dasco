@@ -156,7 +156,8 @@ const TN_SIDE = {
   seamcut: v => (v ? 'SEAM CUT' : 'AS SHIPPED'),
   colour: v => (v ? 'IN KEY' : 'OLD COLOURS'),
   kpass: v => (v ? 'NO PASSING' : 'KEYS SLIDE IN'),
-  feel: v => (v ? 'LOOSER BAND' : 'TIGHT (OLD)')
+  feel: v => (v ? 'LOOSER BAND' : 'TIGHT (OLD)'),
+  hookfix: v => (v ? 'HOOK IN KEY' : 'HOOK (OLD)')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -253,6 +254,7 @@ function tnResetAB() {
   COLOUR_OLD = false; /* CLAUDE NOTE-FAULTS #1: the shipped default is scale-true chord colours */
   KPASS_OLD = false; /* CLAUDE NOTE-FAULTS #2: the shipped default is no keys-only passing chord */
   FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
+  HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
   KEYS_GATE_OLD = false; /* BATCH 4: the shipped default is the varied keys gate */
   GTR_REG_OLD = false; /* BATCH 4: the shipped default is the lower chank band */
   GTR_RING_OLD = false; /* BATCH 4: the shipped default is the ringing RING family */
@@ -538,6 +540,9 @@ function tnSetup(x) {
        difference between the sides is whether the keys alone slide into the
        passing chord. Wim has not ruled on this one: the ear decides. */
     KPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'hookfix')
+    /* v1.862 HOOK IN KEY: playback-time A/B — hookPitchOf reads HOOKFIX_OLD per note */
+    HOOKFIX_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'feel')
     /* v1.860 BAND FEEL: playback-time A/B — the step reads FEEL_OLD for every note's timing and loudness */
     FEEL_OLD = !x.sides[TN && TN.side ? TN.side : 0];
@@ -1141,6 +1146,8 @@ function tnApply(x, side) {
        switches live on the playing groove — the patterns are identical, only
        the keys' last-beat chord differs (theirs alone, or the band's) */
     KPASS_OLD = !v;
+  } else if (x.kind === 'hookfix') {
+    HOOKFIX_OLD = !v;
   } else if (x.kind === 'feel') {
     /* v1.860 BAND FEEL: read per step, so the side switches live on the playing groove */
     FEEL_OLD = !v;

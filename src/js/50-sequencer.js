@@ -3558,9 +3558,35 @@ function autoW(p, e, s, sl) {
   if (p === 'hstr') return e.bt ? hookBtPitch(e.bt, wc, 76) : null;
   return hookPitchRaw(e, wc, s);
 }
+/* v1.862 HOOK IN KEY (Wim 2026-12-15: "check if the hook gets shifted half a note"; Claude measured it, Wim: "fix
+   them now"). Reshape judged a hook note against a FIXED scale per chord type that ignores the song's key (in C minor
+   the home 7sus4 got C mixolydian), so in-key notes were pushed a half step every bar and some moves landed OUT of key;
+   and hooks with no follow mode were transposed with every chord. Now: the written note (over the home chord) stays
+   when it is in the key or a chord tone, unless it is an avoid note (a semitone above a chord tone) that is held or on
+   the beat — short passing notes between beats keep the spice. A misfit moves to the nearest note that fits both the
+   key and the chord. Hooks without a follow mode reshape this way too; arp and stab hooks keep following the chords.
+   An explicit FOLLOW setting still wins. HOOKFIX_OLD = the pre-v1.862 behaviour (TODAY hook-stays-in-key). */
+function hookFitSet(ci) {
+  const key = SCALE.map(x => (((x + S.key) % 12) + 12) % 12),
+    ct = chordPcs(ci).map(x => (((S.key + x) % 12) + 12) % 12),
+    ok = [...new Set([...key, ...ct])].filter(pc => ct.includes(pc) || !ct.some(c => (pc - c + 12) % 12 === 1));
+  return { key, ct, ok: ok.length ? ok : ct };
+}
+function hookReshape(e, ci, s) {
+  const base = hookPitchRaw(e, S.slots[0], s),
+    pc = ((base % 12) + 12) % 12,
+    F = hookFitSet(ci);
+  if (F.ct.includes(pc)) return base;
+  const avoid = F.ct.some(c => (pc - c + 12) % 12 === 1),
+    passing = (e.len || 1) <= 1 && s % 4 !== 0;
+  if (F.key.includes(pc) && (!avoid || passing)) return base;
+  return nearestPc(base, F.ok);
+}
 function hookPitchOf(e, ci, s) {
   if (e.anch) return autoW('lead', e, s); /* ANCHOR: the pinned note holds the pitch it was written at */
   if (e.auto) return autoPin(autoW('lead', e, s), ci, s % 4 === 0); /* v1.846 AUTO ⚓ */
+  if (!HOOKFIX_OLD && !followModeSet('lead') && !hookStayCard() && e.c != null && !['arp', 'stab'].includes(hookKind()))
+    return hookReshape(e, ci, s);
   const m = hookPitchRaw(e, ci, s);
   if (!followMode('lead')) return m;
   return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));

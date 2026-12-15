@@ -1,5 +1,6 @@
 # Hook layer to-do
 
+- [x] v1.862 HOOK IN KEY (`HOOKFIX_OLD`): reshape judged against key ∪ chord tones (was a key-blind chord scale → half-step nudges, out-of-key moves); no-follow hooks reshape instead of transposing; arp/stab still follow. Waits for Wim's ear: TODAY `hook-stays-in-key`.
 - [x] v1.859: mayAlter guard — siblings/artic/arranger no longer move written notes; editor copy carries pi/nf marks and no longer re-spells scale copies (both conversion sites).
 
 ## Phase 1 badly located

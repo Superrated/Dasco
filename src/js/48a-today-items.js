@@ -1099,6 +1099,16 @@ const TODAY = [
     sides: [true, false],
     seed: 4127,
     pack: 'paris'
+  },
+  {
+    id: 'hook-stays-in-key',
+    g: 'HOOK',
+    t: 'HOOK · STAYS IN KEY',
+    q: 'Same groove. One side is the old hook: some notes were nudged a half step each bar, or the whole tune moved with every chord. The other keeps the tune as written and in key. Which sounds right?',
+    kind: 'hookfix',
+    sides: [true, false],
+    seed: 4133,
+    pack: 'paris'
   }
 ];
 
@@ -1106,7 +1116,14 @@ const TODAY = [
    reset"): every item from before the 2026-12-15 fix batches is retired from the sheet — code, flags and stored
    ratings stay (dd_today is the backup; an item comes back by taking it out of this rule). Wim's call: for the
    retired A/B items the shipped default stands. Only the items that judge today's unrated changes remain. */
-const TODAY_KEEP = ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser'];
+const TODAY_KEEP = [
+  'str-pedal-guard',
+  'str-seam-cut',
+  'chord-colours-inkey',
+  'keys-passing-chord',
+  'band-feel-looser',
+  'hook-stays-in-key'
+];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset'; /* 'reset' (not 'retired'): tests restore the old queue */
 });

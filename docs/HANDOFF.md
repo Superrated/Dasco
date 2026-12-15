@@ -49,13 +49,23 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
-## Now (2026-12-15, v1.859 on main and on the public artifact)
+## Now (2026-12-15, v1.862 on main; v1.861 on the public artifact)
 
-**TODAY was fully reset (v1.861, Wim 16:13: "well out of date, needs a full reset").** The sheet shows only 5 items:
-`str-pedal-guard`, `str-seam-cut`, `chord-colours-inkey`, `keys-passing-chord`, `band-feel-looser`. Every older item
+**v1.862 HOOK IN KEY (`HOOKFIX_OLD`, TODAY `hook-stays-in-key`; Wim: "fix them now").** Measured on the 20 frozen
+grooves: reshape judged hook notes against a fixed scale per chord type that ignored the key (C minor home 7sus4 →
+C mixolydian), so in-key written notes were nudged a half step every bar (SPACE THEME Ab→G even on the home chord)
+and 14 moves landed out of key; hooks with no follow mode were transposed with every chord. Now (`hookReshape` in
+`50-sequencer.js`): the written note stays when in key or a chord tone, unless it is an avoid note (semitone above a
+chord tone) that is held or on the beat; a misfit goes to the nearest key∪chord-tone note. No-follow hooks reshape
+this way too; arp/stab keep following; an explicit FOLLOW or STAY card still wins. Scorecard hook: out-of-key
+3.7→3.1 %, clash 14.0→13.1 %, rub 2.6→4.5 % (short passing notes keep their spice). Remaining "out of key" landings
+are chord tones of out-of-key chords (by design).
+
+**TODAY was fully reset (v1.861, Wim 16:13: "well out of date, needs a full reset").** The sheet shows only 6 items:
+`str-pedal-guard`, `str-seam-cut`, `chord-colours-inkey`, `keys-passing-chord`, `band-feel-looser`, `hook-stays-in-key`. Every older item
 is `off: 'reset'` via the `TODAY_KEEP` rule at the end of `48a-today-items.js` — still defined, stored ratings
 kept (dd_today); for those the shipped default stands (Wim's call), so their old paths/flags may now be deleted.
-Tests that exercise the sheet machinery restore the old queue with one line; `today_queue_reset` guards the 5.
+Tests that exercise the sheet machinery restore the old queue with one line; `today_queue_reset` guards the 6.
 New items: append them to TODAY and to `TODAY_KEEP`.
 
 **Old paths that can go now (Claude, 16:45, checked):** after the TODAY reset, 42 of the 47 flags `tnResetAB()`
