@@ -993,6 +993,40 @@ const PLAY_ORDER = [
   'keys',
   'chank'
 ]; /* v1.108 chords before guitar: the guitar answers where the chords really land (also when they are pushed) */
+/* ---------- FEEL STAGE PASS (Tier 3 stage merge, stage 1: FEEL) ----------
+   Every part's posted notes take their timing and velocity from the four
+   fields this pass builds on the step context — x.sw, x.f, x.jit, x.hv —
+   so this function is the FEEL stage's single application point, called
+   once per step from schedStep at the exact point where these fields were
+   built inline before the merge. Fixed order: (1) swing offset, (2) the
+   step's HUMAN amount, (3) pocket + per-note looseness, (4) drum/perc
+   jitter, (5) velocity humanisation. FEEL_OLD branches inside the pass,
+   exactly where the code branched before; both behaviours are preserved
+   bit for bit (the closure bodies and their dice draws are unchanged, so
+   the random-draw sequence through a step is unchanged). The stage's data
+   — the pocket (feelMs/feelT), the DRUMMERS table, human() — stays in
+   47-groove.js: the FEEL page's pocket picture reads it too. */
+function feelPass(x, d) {
+  /* (1) swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
+  x.sw = x.s % 2 === 1 ? (2 * swing() - 1) * d : 0;
+  /* (2) HUMAN for this step */
+  const hu = human();
+  /* (3) pocket + per-note looseness. v1.860 BAND FEEL (Wim: "not a bad GM MIDI player"; Claude measured the
+     shipped feel as too small to hear): the pitched parts had NO per-note looseness (only the drummer's fixed
+     push/lay-back), drums ±3.5 ms, and the loudness wobble only ever went softer. Now every pitched note
+     wanders a few ms (disco ≈ ±5 ms), drums/perc ≈ ±8 ms, and the loudness wobble goes both ways. The kick
+     never moves (it reads no feel). FEEL_OLD = before. */
+  /* its own dice (feelRnd): a per-note draw from Math.random would shift every later deal's random stream */
+  x.f = FEEL_OLD ? feelT : k => feelT(k) + (feelRnd() * 2 - 1) * (0.002 + hu * 0.012);
+  /* (4) drum/perc jitter */
+  x.jit = FEEL_OLD
+    ? () => (Math.random() * 2 - 1) * (0.0012 + hu * 0.009)
+    : () => (Math.random() * 2 - 1) * (0.003 + hu * 0.02);
+  /* (5) velocity humanisation */
+  x.hv = FEEL_OLD
+    ? () => 1 - (0.06 + hu * 0.25) * Math.random()
+    : () => 1 + (0.05 + hu * 0.2) * (Math.random() * 2 - 1);
+}
 function schedStep(t) {
   const d = sd(),
     track = S.mode === 'track' && S.plan;
@@ -1154,21 +1188,8 @@ function schedStep(t) {
        mode and the display copies in rollNotes keep the dealt patterns) */
     return track ? arrPat(p, L, x) : L;
   };
-  /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
-  x.sw = x.s % 2 === 1 ? (2 * swing() - 1) * d : 0;
-  const hu = human();
-  /* v1.860 BAND FEEL (Wim: "not a bad GM MIDI player"; Claude measured the shipped feel as too small to hear):
-     the pitched parts had NO per-note looseness (only the drummer's fixed push/lay-back), drums ±3.5 ms, and the
-     loudness wobble only ever went softer. Now every pitched note wanders a few ms (disco ≈ ±5 ms), drums/perc
-     ≈ ±8 ms, and the loudness wobble goes both ways. The kick never moves (it reads no feel). FEEL_OLD = before. */
-  /* its own dice (feelRnd): a per-note draw from Math.random would shift every later deal's random stream */
-  x.f = FEEL_OLD ? feelT : k => feelT(k) + (feelRnd() * 2 - 1) * (0.002 + hu * 0.012);
-  x.jit = FEEL_OLD
-    ? () => (Math.random() * 2 - 1) * (0.0012 + hu * 0.009)
-    : () => (Math.random() * 2 - 1) * (0.003 + hu * 0.02);
-  x.hv = FEEL_OLD
-    ? () => 1 - (0.06 + hu * 0.25) * Math.random()
-    : () => 1 + (0.05 + hu * 0.2) * (Math.random() * 2 - 1);
+  /* FEEL stage pass: builds x.sw / x.f / x.jit / x.hv for this step (feelPass, above schedStep) */
+  feelPass(x, d);
   /* v1.452 SYNERGY 2: the bar's energy and pocket map, then the band hit's place */
   try {
     if (x.bs === 0) synBar(x);

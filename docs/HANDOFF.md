@@ -46,6 +46,22 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
    order, checks last. Do it one stage at a time: DEAL/SHAPE/VOICE/FEEL refactors must keep the 20 frozen grooves
    NOTE-IDENTICAL (scorecard fixtures, editor-copy sweep, `--core`); only FIT may change sound (TODAY A/B). Delete old
    paths as Wim rates TODAY items. Several sessions; pay-off: one known spot per fix, fewer gremlins.
+   **Stage merge — STARTED (Wim 2026-12-15 22:50, Tier 3; branch `work/stage-feel`, not yet on main):** the
+   mechanism registry is written (`docs/mechanism-registry.md` — the v1.857 census re-verified against v1.863:
+   DEAL 15, SHAPE 25, FIT 19, VOICE 13, FEEL 14 mechanisms + cross-cutting/sheet-only). **Stage 1 = FEEL is
+   merged as proof of method:** the per-step feel context that `schedStep` built inline (swing `x.sw`, pocket +
+   looseness `x.f`, jitter `x.jit`, velocity humanisation `x.hv`) now lives in ONE pass, `feelPass(x, d)` in
+   50-sequencer.js, fixed order, `FEEL_OLD` branching inside it with both behaviours bit-preserved (identical
+   closure bodies/dice draws). The stage's data (pocket `feelMs`, `DRUMMERS`, `human()`) stays in 47-groove.js —
+   the FEEL page reads it too. Gates on the branch: build clean, frozen-groove capture note-identical outside the
+   pristine noise pool (control: the same tree vs itself shows the same diff class), `feel.py` stats within the
+   base tree's own run noise on BOTH `FEEL_OLD` settings, `--core` 22/22, `today_queue_reset` +
+   `today_listening_sheet` green. The branch has since been rebased over v1.864 (f46f355, clean — the snap
+   guard touched no sequencer code) and the gate set re-run on the rebased tree (capture vs a v1.864 base: note
+   diffs only on pool groove 8441; a pristine-vs-pristine v1.864 control shows the same class; `--core` 22/22 and
+   `today_queue_reset` green; `today_listening_sheet` passed on the pre-rebase tree and is flipping under load on
+   this VM on BOTH trees — pristine v1.864 fails it at the same real-time sub-checks, so the flip is the known
+   load sensitivity, not the refactor). The remaining stages (DEAL/SHAPE/FIT/VOICE) are unstarted.
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
