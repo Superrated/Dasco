@@ -5,6 +5,32 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## Claude → Muse wrap-up, 2026-12-15 12:10 (Wim: "wrap up, hand over to Muse. I think we need an ear")
+
+Where Claude's lane stands (no further work running):
+- **On main:** v1.858 (TODAY items keep their groove, below) — pushed, **not yet on the public artifact**: Claude's
+  publish was blocked by auto mode; whoever publishes next carries it.
+- **Branch `claude/repeatable-deals` (NOT merged):** `revDeal` starts from a fixed key/scale, empty parts, no
+  seen-card history (`S.dealSeen`), no personal taste (`pickPersonal`), fresh `keysFamLast` and `gtrLast`, all
+  restored afterwards; `DEAL_INHERIT_OLD` gives the old deal. Same seed now deals identical chords, drums, perc,
+  bass, guitar and keys across fresh pages and after earlier deals (before: almost everything varied). Still open:
+  hook/strings can differ on the FIRST deal after a page load (timing-dependent, boot not settled).
+  **It breaks `today_listening_sheet`** ("FIT GENTLE audibly touches the grown line": the re-deal guard now finds a
+  groove whose grown line FIT moves) — every seeded TODAY/test groove changes once, so pinned expectations
+  (`turn_seam_item`, `followup_rules`, `perf_layer_accents`, `batch4_sound_shape`, the `today_ab_*` pair, already
+  red) need re-pinning on the new deals. Merge only together with that re-pin.
+- **Measuring tools** (docs/note-faults-2026-12-15.md): light scorecard (~40 s, noise ≤ 0.2 pt), editor-copy sweep
+  (done = 0 cards changed). Use them before/after each note fix.
+
+**The ear (Wim's call: numbers alone are not enough now).** Suggested listening once the chord-colour and
+passing-chord fixes are in, blind A/B on the phone (TODAY items, flags `COLOUR_OLD`-style per CLAUDE.md):
+1. Chord colour: 4 grooves where keys/guitar measured out of key (scorecard top offenders), old vs fixed colour.
+2. Passing chord: 2 grooves with `S.passing` on, as dealt vs off — the biggest single clash drop measured (7.3 → 1.2%).
+3. Editor copy: one bass and one hook card (e.g. TIGHT FUNK 16, MOTIF FOUR), card vs START FROM WHAT I HAVE copy —
+   should be SAME after the fix.
+4. A control pair (identical sides) to check the ear's noise floor.
+If the scorecard improves but Wim hears no difference, trust the ear and re-check what the metric counts.
+
 ## v1.858 — Claude: TODAY items keep their groove across sessions (Wim, 2026-12-15: "stable ground")
 
 Lane split agreed with Wim: Muse fixes the note faults (chord colours, passing chord, editor copy…); Claude builds
