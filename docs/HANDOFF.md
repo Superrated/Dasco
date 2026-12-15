@@ -123,6 +123,7 @@ are listed in `docs/note-faults-2026-12-15.md` (triage table) and Muse's v1.859 
 **Measuring tools (fast, low CPU, use before/after every sound change):** `tools/note-faults/scorecard.py`
 (~40 s, noise ≤ 0.2 pt; baseline `baseline-v1.857.json`), `editor_copy_all.py` (done = 0 cards changed),
 `feel.py` (timing/velocity/length per part). Findings and fix history: `docs/note-faults-2026-12-15.md`.
+The scorecard is the one ruler (CLAUDE.md): CI runs `--core` as the push gate and the scorecard report-only on every push; the full suite runs nightly.
 
 ## Who does what
 

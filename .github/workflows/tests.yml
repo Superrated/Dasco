@@ -1,0 +1,34 @@
+# The push gate (speed rule 1, Wim 2026-12-15): the 22 core tests run in CI on every push and must stay
+# green — a red here fails the job. The note scorecard also runs on every push but REPORT ONLY: its
+# numbers land in the job summary for a human to judge, and never fail the job (Wim's metric rule:
+# metrics are judgement, not gates). The full suite is too slow and too timing-sensitive to gate pushes;
+# it runs nightly instead (tests-nightly.yml).
+name: tests
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright + Chromium
+        run: |
+          pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Core tests (gate — must stay 22/22)
+        run: python3 tests/run.py --core
+      - name: Scorecard vs baseline (report only — metrics are judgement, not gates)
+        if: always()
+        run: |
+          python3 build.py
+          python3 tools/note-faults/scorecard.py run scorecard-out.json > scorecard-run.log 2>&1 || true
+          if [ -f scorecard-out.json ]; then
+            python3 tools/note-faults/scorecard.py compare tools/note-faults/baseline-v1.857.json scorecard-out.json > scorecard.txt 2>&1 || true
+          else
+            { echo 'scorecard run failed; its log:'; cat scorecard-run.log; } > scorecard.txt
+          fi
+          { echo '## Scorecard vs baseline-v1.857'; echo '```'; cat scorecard.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
