@@ -154,6 +154,9 @@ function miCfg() {
     Object.assign(
       {
         ev: 'cfg',
+        /* wrongness-fixes: the strings voice starts on pitch by default; STRGLIDE_OLD
+           (TODAY strsnap-start) posts false and the worklet glides in as shipped */
+        hsSnap: !STRGLIDE_OLD,
         bpm: S.bpm,
         lead: ERA[S.era].lead,
         hkP: HOOK2,

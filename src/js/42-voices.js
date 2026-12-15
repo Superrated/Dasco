@@ -141,8 +141,25 @@ function bassNote(t, m, len, o) {
     return { stop() {} };
   }
   if (MI) {
-    const bt = bassTone(),
-      sub = subNote(t, m, len, o);
+    const bt = bassTone();
+    /* wrongness-fixes (ghost bass pitch): subNote() gives a ghost NO sub of its own, and
+       nothing stopped the PREVIOUS note's sub — its sine kept ringing through the ghost's
+       whole 45 ms slot at the previous pitch while the ghost's own string sound is a
+       whisper, so the ghost was HEARD at the previous note's pitch (audio-proven on the
+       perf-line deal: written 35 sounded ≈42, the step before it). A ghost now silences a
+       still-ringing sub at its own start; legato sub overlap between real notes is
+       untouched. (The PBASS branch above has no page-side sub — nothing to cut there.) */
+    if (o.ghost && M.subG && M.subO && M.subEnd > t) {
+      try {
+        M.subG.gain.cancelScheduledValues(t);
+        M.subG.gain.setTargetAtTime(0, t, 0.004);
+        M.subO.stop(t + 0.05);
+      } catch (e) {
+        quiet(e);
+      }
+      M.subEnd = t;
+    }
+    const sub = subNote(t, m, len, o);
     miPost({
       t,
       ev: 'bass',
@@ -231,7 +248,9 @@ let GTR_REG_OLD = false;
    7ths) costs more, so the guitar picks the inversion that does not rub */
 let RUBK = null;
 function rubKeys(f) {
-  if (!RUBK || !S.players.keys || S.players.keys.mute) return 0;
+  /* wrongness-fixes: the guitar's inversion choice reads the keys' written chord (RUBK),
+     never their mute switch — muting the keys used to change the guitar's notes */
+  if (!RUBK || !(S.players.keys && S.players.keys.spec)) return 0;
   return f.reduce((a, m) => a + (RUBK.some(q => Math.abs(m - q) === 1) ? 8 : 0), 0);
 }
 function gtrFrag(ci, sus) {
@@ -634,7 +653,7 @@ function keysNote(t, notes, len, o) {
     const str = o && (o.forceStr || o.swell);
     if (!str && !(o && o.noCap)) notes = underHook(notes);
     /* v1.177 REGISTER: with the guitar playing, the chords stay at or below C5, under the guitar's chords */
-    if (!str && S.players.chank && !S.players.chank.mute && (S.players.chank.pat || []).some(Boolean)) {
+    if (!str && S.players.chank && (S.players.chank.pat || []).some(Boolean)) {
       notes = [...new Set(notes.map(m => (m > 72 ? m - 12 : m)))].sort((a, b) => a - b);
     }
     notes = secVoice(
@@ -1026,7 +1045,7 @@ const PERF_PROF = {
   fatsoft: 'full', glowkeys: 'full',
   hornens: 'brass', p5brass: 'brass', obbrass: 'brass', warmbrass: 'brass',
   dxclav: 'line', dxclav3: 'line', fmpluck: 'line', nupluck: 'line', glasskeys: 'line',
-  dxepiano: 'line', frenchfilter: 'line', synclead: 'line', supersaw: 'line', odyssey: 'line',
+  dxepiano: 'line', frenchfilter: 'line', supersaw: 'line', odyssey: 'line',
   dxhammond: 'organ', garageorgan: 'organ'
 };
 /* The layer's two rules, read off the played line itself (bench B5-M/B4,
@@ -1079,8 +1098,11 @@ function leadNote(t, m, len, slide, op) {
   if (!op.orn && voxSinging(t)) return;
   /* chordFix is also HOME's rub repair: a stayed note a half-step against the
      sounding chord nudges to the chord tone (HOOK STAY, 2026-12-14). Only a
-     deliberate FOLLOW OFF — the user's "never touch the pitch" — skips it. */
-  if (followMode('lead') !== 'off') m = chordFix(m, S.ciNow);
+     deliberate FOLLOW OFF — the user's "never touch the pitch" — skips it.
+     wrongness-fixes: a tp note (the dealer's scored pitch, via hookPitchOf) also
+     skips it — repairing a scored pitch is exactly the re-voicing the hunt caught
+     (stay-arch's Ab played as A). HOOKTRUE_OLD restores the repair. */
+  if (followMode('lead') !== 'off' && !(op.tp && !HOOKTRUE_OLD)) m = chordFix(m, S.ciNow);
   /* v1.194 grace notes and turns on a FLOURISH hook (50b-flourish.js) */
   if (!op.orn && flOrnament(t, m, len, slide, op)) return;
   if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;

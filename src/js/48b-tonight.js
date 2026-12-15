@@ -144,7 +144,10 @@ const TN_SIDE = {
   subchord: v => (v ? 'NEW LAST CHORD' : 'AS SHIPPED'),
   kgate: v => (v ? 'VARIED GATES' : 'EVERY GATE A 16TH'),
   greg: v => (v ? 'DOWN FIVE' : 'OLD REGISTER'),
-  gring: v => (v ? 'RINGS SUSTAIN' : 'RINGS CUT SHORT')
+  gring: v => (v ? 'RINGS SUSTAIN' : 'RINGS CUT SHORT'),
+  basschk: v => (v ? 'APPROACHES CHECKED' : 'APPROACHES FREE'),
+  strsnap: v => (v ? 'STARTS ON PITCH' : 'GLIDES IN'),
+  hooktrue: v => (v ? 'PLAYED AS SCORED' : 'PLAYED AS REPAIRED')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -241,6 +244,10 @@ function tnResetAB() {
   KEYS_GATE_OLD = false; /* BATCH 4: the shipped default is the varied keys gate */
   GTR_REG_OLD = false; /* BATCH 4: the shipped default is the lower chank band */
   GTR_RING_OLD = false; /* BATCH 4: the shipped default is the ringing RING family */
+  BASSCHK_OLD = false; /* wrongness-fixes: the shipped default is the bass chord check */
+  HOOKTRUE_OLD = false; /* wrongness-fixes: the shipped default is the hook played as scored */
+  STRGLIDE_OLD = false; /* wrongness-fixes: the shipped default is the strings snap */
+  if (typeof miCfg === 'function') miCfg(); /* re-post the strings-snap state with the reset */
   FILLACC_OLD = false;
   PROG_TASTE = null;
   PROG_OLD = false;
@@ -456,6 +463,12 @@ function tnSetup(x) {
   if (x.kind === 'kgate') KEYS_GATE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'greg') GTR_REG_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'gring') GTR_RING_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  /* wrongness-fixes: playback-time A/Bs — the flags are read per note at play time
+     (bassPitchAt / the lead's scored-pitch path / the worklet cfg), so they are set
+     before the deal here and switched live in tnApply */
+  if (x.kind === 'basschk') BASSCHK_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'hooktrue') HOOKTRUE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'strsnap') STRGLIDE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'lines') APPR_OFF = true; /* the written line is judged here; generated approaches stay off */
   const cacheKey =
     x.id +
@@ -610,6 +623,27 @@ function tnSetup(x) {
     if (x.kind === 'stay' && x.hookN) {
       /* v1.827: riff cards are rarely dealt, so the stay item pins one (the hold kind's route);
          the card carries stay: 1 as a dealt one would, STAY_OFF is the only difference */
+      const hi = HOOK_LIB.findIndex(h => h.n === x.hookN && !h.del);
+      if (hi >= 0) {
+        const H = HOOK_LIB[hi];
+        applyCard({
+          p: 'lead',
+          rs: 12345,
+          dens: 0.45,
+          snd: x.snd || (H.snd || [])[0] || SOUNDS.lead[0][0],
+          f: { kind: 'riff', hook: hi, hookN: H.n, stay: 1, reshape: 0, kn: { echo: H.echo ?? 0.2 } },
+          title: H.n,
+          tags: H.tags || [],
+          sub: ''
+        });
+      }
+    }
+    if (x.kind === 'hooktrue' && x.hookN) {
+      /* wrongness-fixes: the judged thing is the stay-arch deal itself (same seed) —
+         ARCH MOTIF pinned exactly as the stay kind pins it (stay: 1, so the dealer
+         scores the hook in the home key via hookPitchOf); HOOKTRUE_OLD, set in
+         tnPrepAB, is the only difference between the sides. Without this pin the
+         item silently dealt a seeded hook and exhibited nothing. */
       const hi = HOOK_LIB.findIndex(h => h.n === x.hookN && !h.del);
       if (hi >= 0) {
         const H = HOOK_LIB[hi];
@@ -797,6 +831,10 @@ function tnSetup(x) {
   if (x.kind === 'cstr')
     revKeepOnly(['drums', 'bass', 'hstr']); /* the judged part isolated: strings over a drums+bass bed */
   if (x.kind === 'cappr') revKeepOnly(['drums', 'bass']); /* the judged part isolated: bass walks over drums only */
+  /* wrongness-fixes: the judged part forward on the bed it was hunted on */
+  if (x.kind === 'basschk') revKeepOnly(['drums', 'bass', 'keys']); /* the bass approaches against drums and chords */
+  if (x.kind === 'strsnap') revKeepOnly(['drums', 'bass', 'hstr']); /* the strings line over a drums+bass bed */
+  if (x.kind === 'hooktrue') revKeepOnly(['drums', 'bass', 'keys', 'lead']); /* the hook against the chords it was scored over */
   if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit')
     revKeepOnly(['drums', 'bass', 'lead']); /* the hook judged against its bass: drums + bass + hook only */
   if (x.bed) revKeepOnly(x.bed); /* an item may name its own isolated bed (the cf2 re-asks, cabasa-b) */
@@ -979,6 +1017,21 @@ function tnApply(x, side) {
        same seed + player seed, so the same dealt card re-marks (or unmarks) its rings */
     GTR_RING_OLD = !v;
     regen('chank');
+  } else if (x.kind === 'basschk') {
+    /* wrongness-fixes: bassPitchAt reads BASSCHK_OLD per note at play time; the bass
+       cache is dropped so no pre-checked roll/display state survives the switch */
+    BASSCHK_OLD = !v;
+    dropCache('bass');
+  } else if (x.kind === 'hooktrue') {
+    /* wrongness-fixes: PLAY.lead reads HOOKTRUE_OLD per note; the lead cache is dropped
+       so nothing resolved the old way survives */
+    HOOKTRUE_OLD = !v;
+    dropCache('lead');
+  } else if (x.kind === 'strsnap') {
+    /* wrongness-fixes: miCfg posts hsSnap from STRGLIDE_OLD to the worklet, the way the
+       solens side switch re-posts — the strings voice switches live */
+    STRGLIDE_OLD = !v;
+    if (typeof miCfg === 'function') miCfg();
   } else if (x.kind === 'solens') {
     /* strP() reads the flag when applySounds posts the ensemble depth, so the wash switches live
        on the playing groove (miCfg re-posts, the way the PATCH PREVIEW side switch did) */

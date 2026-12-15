@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.842';
+const VERSION = '1.843';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -552,6 +552,13 @@ let STAY_OFF = false,
   RESHAPE_OFF = false,
   PEDAL_OFF = false,
   BREATH_OFF = false;
+/* wrongness-fixes batch (Wim 2026-12-14 21:25, TODAY A/B flags; all reset by tnResetAB()):
+   BASSCHK_OLD: bass approach/figure tones skip the chord check again (the shipped v1.832 way);
+   STRGLIDE_OLD: the strings voice glides into every note from the previous pitch again;
+   HOOKTRUE_OLD: the lead plays raw chordTone + chordFix instead of the dealer's scored pitch. */
+let BASSCHK_OLD = false,
+  HOOKTRUE_OLD = false,
+  STRGLIDE_OLD = false;
 const hookStayCard = () => {
   if (STAY_OFF) return false;
   const P = S.players && S.players.lead,

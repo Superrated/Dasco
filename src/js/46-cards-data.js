@@ -535,7 +535,6 @@ const WORLDS = {
         'obbrass',
         'spacelead',
         'lofisq',
-        'synclead',
         'fmgrowl',
         'fmsax'
       ] /* v1.323 the dropped LO-FI SQUARE and SPACE LEAD replaced */,
@@ -684,7 +683,7 @@ const PACK_POOL = {
     bass: ['seq', 'sh101', 'saw'],
     chank: ['muted', 'env'],
     keys: ['vapoly', 'bitstr', 'strings'],
-    lead: ['minilead', 'synclead', 'italosq', 'spacelead'],
+    lead: ['minilead', 'italosq', 'spacelead'],
     hstr: ['juno', 'celesta', 'polysix']
   },
   italo: {

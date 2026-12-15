@@ -234,7 +234,12 @@ function synStep(x) {
       b.noKick)
   )
     return;
-  const on = ['bass', 'keys', 'chank', 'hstr'].filter(p => x.on(p));
+  /* wrongness-fixes: the hit is decided from the parts' MUSICAL presence (x.on mus form),
+     never from the player's mute/solo switches — muting the strings used to shrink this
+     list below the firing threshold, so the hit never fired and the bass's written figure
+     played instead of resting: one part's mute rewrote another part's notes. Audibility
+     is applied per part in bandHit, where the hit is actually played. */
+  const on = ['bass', 'keys', 'chank', 'hstr'].filter(p => x.on(p, 1));
   if (on.length < 2) return;
   if (H.includes(x.bs)) x.hitNow = on;
   else x.hitRest = true;
@@ -243,6 +248,10 @@ function bandHit(x) {
   const t = x.t,
     ci = x.nci ?? x.ci,
     on = x.hitNow;
+  /* wrongness-fixes: hitNow is the musical list (mute-independent, see synStep); a part's
+     hit note sounds only if that part is itself audible — the player's mute/solo gates
+     the SOUND here, never the decision */
+  const aud = p => !S.players[p] || (S.solo ? S.solo === p : !S.players[p].mute);
   try {
     if (x.on('drums') && !(x.b && x.b.noKick)) {
       kick(t, 1, kn('drums', 'kick', 1)); /* v1.731 no-kick bars (plateau intro) stay kick-free */
@@ -252,13 +261,13 @@ function bandHit(x) {
       const pb = x.b ? (x.b.i ?? S.pbar) : x.bar % 8;
       if (pb % 8 === 7) crash(t, 0.55);
     }
-    if (on.includes('bass'))
+    if (on.includes('bass') && aud('bass'))
       bassNote(t + x.f('bass') * 0.35, bassRoot(ci) + 12 * kn('bass', 'oct', 0), x.d * 1.8, {
         len: 2,
         tone: '0',
         v: 1
       });
-    if (on.includes('keys')) {
+    if (on.includes('keys') && aud('keys')) {
       const stb = !SUSTAIN.has(keysKind());
       keysNote(t + x.f('keys'), keysFloor(vlead(keysChord(ci, 55))), (stb ? 1.8 : 6) * x.d, {
         ci,
@@ -267,8 +276,8 @@ function bandHit(x) {
       });
       S.pushed = x.bar + 1;
     }
-    if (on.includes('chank')) chankHit(t + x.f('chank'), gtrVoicing(ci), 'R', 0, 1);
-    if (on.includes('hstr')) stringStab(t, ci, null, 0.6);
+    if (on.includes('chank') && aud('chank')) chankHit(t + x.f('chank'), gtrVoicing(ci), 'R', 0, 1);
+    if (on.includes('hstr') && aud('hstr')) stringStab(t, ci, null, 0.6);
   } catch (e) {
     quiet(e);
   }

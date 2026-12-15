@@ -1007,7 +1007,14 @@ const KEYS_SKIP = { clav: [7], fmclav: [7], brass: [6], vapoly: [6], vasyncs: [6
    keep playing them and the sound editor still offers them; only the dealers skip them — card()'s
    lead branch and bassCard() filter on this list, and DEAL_BAN (46a-cards.js) folds it in so
    worldPick/pickSnd never deal them either. */
-const LEAD_SKIP = ['widestab', 'minilead'];
+const LEAD_SKIP = ['widestab', 'minilead', 'synclead'];
+/* synclead (Wim 2026-12-14 21:25, the wrongness-fixes batch): DELETED as a dealt/offered sound —
+   his ear verdict on the perf-line exhibit ("I really dont like the sound of the lead"; the patch
+   layers a sub-octave square at written-note level). It is also excluded from SOUNDS.lead (the
+   picker/editor list, the acidline precedent) and from the HOOK_SND / WORLDS / PACK_POOL pools,
+   and its PERF_PROF 'line' mapping is retired. The patch data itself stays in HOOK2 (with its
+   hkSet/LEAD_PARTNER playback settings), so a groove saved with synclead still loads and plays
+   the real sound — it is simply never dealt or offered again. */
 /* v1.785 not dealt as a string sound: pfmstr (GLASSY STRINGS, the FM string machine). Wim's blind A/B of
    fix-hstr (2026-12-13): on a high line both the old patch and the fixed one were "plainly unusable
    musically". Same rule as LEAD_SKIP: it stays in SOUNDS.hstr, LEADP and every world/pack pool,

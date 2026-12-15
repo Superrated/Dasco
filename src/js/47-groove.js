@@ -544,7 +544,7 @@ function dealNotes(p, pat, cand) {
              from whatever the playing sequencer last left in S.strLift (lines and swells used
              to read the live value, so a deal-time measure changed with playback state) */
           const lift = S.strLift;
-          S.strLift = !!(S.players.chank && !S.players.chank.mute && S.players.chank.pat);
+          S.strLift = !!(S.players.chank && S.players.chank.pat); /* wrongness-fixes: no mute in the lift (see PLAY.hstr) */
           try {
             if (e.t === 'line') n = [hsPitch(e, ci, ci) + (e.cr || 0)];
             else if (e.t === 'arp') {

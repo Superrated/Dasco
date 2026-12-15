@@ -654,6 +654,7 @@ const TODAY = [
   },
   {
     id: 'perf-line',
+    off: 'retired' /* wrongness-fixes batch (Wim 2026-12-14): the judged sound, synclead, is deleted — never dealt or offered again; the item's subject no longer exists */,
     g: 'PERFORMANCE',
     t: 'SYNC LEAD · LINE RULES',
     q: 'A line sound gets the two rules only — melody accents and human timing, no vibrato, no twin. PERFORMED or AS SHIPPED.',
@@ -937,5 +938,41 @@ const TODAY = [
     sides: [true, false],
     seed: 4903,
     pack: 'rink'
+  },
+  /* wrongness-fixes batch (Wim 2026-12-14 21:25): the listening session's audio-vs-notes hunt
+     found three play-time faults note checkers cannot see. Each item A/Bs the fix against the
+     shipped v1.832 behaviour on the deal that exposed it. */
+  {
+    id: 'basschk-approaches',
+    g: 'WRONGNESS',
+    t: 'BASS APPROACHES · CHORD CHECK',
+    q: 'The bass line from the hunt: its approach and figure tones were never chord-checked — a held Eb sat over Em9, flat-5 and flat-9 approaches rubbed the sounding chord. One side checks them like every other part; the other plays them as shipped. Which sits right?',
+    kind: 'basschk',
+    sides: [true, false],
+    seed: 4754,
+    pack: 'philly',
+    hookIdx: 21
+  },
+  {
+    id: 'strsnap-start',
+    g: 'WRONGNESS',
+    t: 'STRINGS · START ON PITCH',
+    q: 'The strings used to glide into every note from the previous pitch (60 ms), so every note started on the wrong pitch. One side starts each note on its own pitch; the other glides in as shipped. Which sounds true?',
+    kind: 'strsnap',
+    sides: [true, false],
+    seed: 4754,
+    pack: 'philly',
+    hookIdx: 21
+  },
+  {
+    id: 'hooktrue-arch',
+    g: 'WRONGNESS',
+    t: 'HOOK · PLAYED AS SCORED',
+    q: 'The ARCH MOTIF hook: the dealer scored its stayed Ab, but playback used to "repair" it to A against the chord — the played hook was not the scored hook. One side plays the hook exactly as scored; the other repairs it as shipped. Which is the hook?',
+    kind: 'hooktrue',
+    sides: [true, false],
+    seed: 7111,
+    pack: 'philly',
+    hookN: 'ARCH MOTIF'
   }
 ];

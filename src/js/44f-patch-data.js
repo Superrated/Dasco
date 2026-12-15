@@ -1437,7 +1437,7 @@ const SOUNDS = {
   ],
   /* v1.110 ACID LINE is dropped (Wim): not dealt or offered any more; grooves saved with it still play it */
   lead: Object.entries(HOOK2)
-    .filter(([k]) => k !== 'acidline' && !HOOK_DROPPED[k] && !/^p[A-Z]/.test(k))
+    .filter(([k]) => k !== 'acidline' && k !== 'synclead' && !HOOK_DROPPED[k] && !/^p[A-Z]/.test(k))
     .map(([k, v]) => [k, v.n]),
   hstr: [
     ['solina', 'SOLINA'],

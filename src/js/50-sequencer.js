@@ -1068,7 +1068,13 @@ function schedStep(t) {
     advance(t, x, false);
     return;
   }
-  x.on = p => {
+  /* wrongness-fixes: x.on(p, mus) — with mus set, the part's MUSICAL presence (pattern,
+     block plan, walk/sampler gates) ignoring the player's mute/solo switches. Play-time
+     resolution of one part's notes must read the other parts through the mus form: a
+     part's mute may change only that part's audibility, never any part's notes (the
+     hunt proved the plain form rewrote the bass's figure when the strings were muted,
+     via the band hit below). Plain x.on(p) is unchanged. */
+  x.on = (p, mus) => {
     if (!smpPartOn(p)) return false;
     if (S.walkIn && !walkInOn(p)) return false;
     /* v1.452 the band hit: the parts that play it rest on the and-of-4 and the 16th after (bandHit plays it) */
@@ -1080,10 +1086,10 @@ function schedStep(t) {
       x.bs >= 13 &&
       (b ? b.tomFill || b.fill : x.bar % 8 === 7) &&
       p !== 'drums' &&
-      x.on('drums')
+      x.on('drums', mus)
     )
       return false;
-    if (track && b && b.bassTease) return p === 'bass' && !S.players.bass.mute;
+    if (track && b && b.bassTease) return p === 'bass' && (mus || !S.players.bass.mute);
     if (track && b && b.echoOut && x.bs >= 4 && S.songPos >= songOrder().length - 1) return false;
     if (track && b && b.soloLead && p === 'lead') return false;
     if (track && b && b.bandStop) return false;
@@ -1091,11 +1097,11 @@ function schedStep(t) {
     if (S.mode === 'walk') {
       const i = WALK.indexOf(p);
       /* v1.0: everything you already picked keeps playing when you jump back to an earlier step */ return (
-        i >= 0 && (i <= S.walk.step || !!S.walk.cur[p]) && !S.players[p].mute
+        i >= 0 && (i <= S.walk.step || !!S.walk.cur[p]) && (mus || !S.players[p].mute)
       );
     }
-    if (!track) return S.solo ? S.solo === p : !S.players[p].mute;
-    if (S.players[p].mute) return false;
+    if (!track) return mus ? true : S.solo ? S.solo === p : !S.players[p].mute;
+    if (!mus && S.players[p].mute) return false;
     if (!b) return true;
     if (p === 'lead') return !!b.hook;
     if (p === 'hstr') return !!b.strings;
@@ -1452,12 +1458,13 @@ function bassApproach(x, occ) {
      sourced from the list every chord type carries */
   const ap = chordApproaches(bassNciEff(x))[0],
     apOff = ap ? ap.semi[hash01(salt + 3) < 0.6 ? 0 : 1] : hash01(salt + 3) < 0.6 ? -1 : 1;
-  bassNote(
-    x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0),
-    bassRoot(bassNciEff(x)) + apOff + 12 * kn('bass', 'oct', 0),
-    x.d * 0.9 * kn('bass', 'len', 1),
-    { len: 1, tone: '0', v: 0.7 }
-  );
+  /* wrongness-fixes: the generated approach aims at the NEXT chord, but it sounds
+     against the CURRENT one — the hunt's step-14 approaches (Bb over Em9) never
+     passed through bassPitchAt, so the chord check is applied here too, against the
+     sounding chord, unless BASSCHK_OLD restores the unchecked v1.832 approach. */
+  let am = bassRoot(bassNciEff(x)) + apOff + 12 * kn('bass', 'oct', 0);
+  if (!BASSCHK_OLD) am = bassChkTone(am, bassCiEff(x), 1, true, x.bs);
+  bassNote(x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0), am, x.d * 0.9 * kn('bass', 'len', 1), { len: 1, tone: '0', v: 0.7 });
   return true;
 }
 
@@ -1882,9 +1889,8 @@ const PLAY = {
       gv = gtrVoicing(ci, sus);
     if (
       (k === 'R' || k === 'r') &&
-      x.on('keys') &&
-      !SUSTAIN.has(keysKind()) &&
-      !(S.players.keys && S.players.keys.mute)
+      x.on('keys', 1) /* wrongness-fixes: the keys' musical presence, not their mute switch */ &&
+      !SUSTAIN.has(keysKind())
     ) {
       const ke = x.pat('keys')[x.s];
       if ((ke && (ke.stab || ke.v)) || Math.abs(keysStabT - tg) < x.d * 0.6) k2 = 'm';
@@ -2072,7 +2078,7 @@ const PLAY = {
     const e = x.pat('lead')[x.s];
     if (!e) return;
     /* v1.116 GAP HOOKS: skip a note that lands on a chord hit or the 16th after it (v1.119: accented notes always play, so the hook never vanishes) */
-    if (!e.acc && hookDodge() && x.on && x.on('keys') && !(S.players.keys && S.players.keys.mute)) {
+    if (!e.acc && hookDodge() && x.on && x.on('keys', 1)) {
       const K = x.pat('keys'),
         n = (K && K.length) || 64;
       if (K && (K[x.s % n] || K[(x.s + n - 1) % n])) return;
@@ -2104,10 +2110,11 @@ const PLAY = {
            pentaSnap and the <60 register floor used to run even there, so OFF still
            rewrote written notes while the variation/rub/bass moves below were skipped.
            CF2_OLD (TODAY) keeps the old stack reachable until Wim rates it. */
-        const fwBy = !CF2_OLD && ['off', 'home'].includes(followMode('lead'));
-        let mm = (fwBy ? m : pentaSnap(m)) + lo + (x.b && x.b.hookOct ? 12 : 0);
+        const fwBy = !CF2_OLD && ['off', 'home'].includes(followMode('lead')),
+          tp = !!(o && o.tp); /* wrongness-fixes: a scored pitch (hookPitchOf) is final — the transforms below are the old re-derivation and must not touch it */
+        let mm = (fwBy || tp ? m : pentaSnap(m)) + lo + (x.b && x.b.hookOct ? 12 : 0);
         /* v1.737 FOLLOW: transform the sounding pitch (the written pattern is untouched) */
-        if (followMode('lead')) {
+        if (followMode('lead') && !tp) {
           const rd = CH[x.ci].off - CH[S.slots[0]].off,
             m0 = e.c != null || e.mo != null || e.arp != null ? mm - rd : mm;
           /* RESHAPE (2026-12-14): a degree entry's pattern pitch already went
@@ -2120,7 +2127,8 @@ const PLAY = {
         }
         /* v1.0: CHOP and fancy ARP cards keep their octave jumps: they are lifted as a whole (root at G3 or above), not note by note */ if (
           !(o && (o.nf || o.shd)) &&
-          !fwBy
+          !fwBy &&
+          !tp
         )
           while (mm < 60) mm += 12;
         /* v1.115 ANSWER VARIATION: the last note of every 4th bar moves to the next chord tone, down in bar 4 and up in bar 8,
@@ -2134,6 +2142,7 @@ const PLAY = {
         /* v1.0 bug fix: on a strong beat a hook note that sits a half step above a chord note drops onto that chord note. The ACID LINE could land a C on the turnaround's E chord (a half step above its B) */ if (
           x.bs % 4 === 0 &&
           !(o && o.shd) &&
+          !tp &&
           !['off', 'home'].includes(followMode('lead'))
         ) {
           const ct = chordNotes(x.ci, 48, true).map(q => ((q % 12) + 12) % 12),
@@ -2143,11 +2152,10 @@ const PLAY = {
         /* v1.321 NOT THE SAME NOTE AS THE BASS: when bass and hook start on the same 16th on the same note name (the root or the fifth),
            the hook moves to the nearest other chord note, a 3rd or 5th, so the two fill the chord instead of doubling */
         if (
-          !(o && (o.nf || o.chord || o.shd)) &&
+          !(o && (o.nf || o.chord || o.shd || o.tp)) &&
           !['off', 'home'].includes(followMode('lead')) &&
           x.on &&
-          x.on('bass') &&
-          !(S.players.bass && S.players.bass.mute)
+          x.on('bass', 1) /* wrongness-fixes: the bass's musical presence, not its mute switch */
         ) {
           const Bp = x.pat('bass'),
             be = Bp && Bp[x.s % (Bp.length || 64)];
@@ -2288,17 +2296,32 @@ const PLAY = {
       const m = snap(pcNear((S.key + CH[ci].off) % 12, 60) + e.mo);
       LN(t, m, e.len * d * 0.85, e.slide, { kind: hookTone() });
     } else if (e.c != null) {
-      let m0 =
-          hookCPitch(e, e.anch ? homeCiIn(S.slots) : ci) +
-          (e.nf ? 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12)) : 0),
+      /* wrongness-fixes (Wim 2026-12-14): the hook plays AS SCORED. The dealer scores
+         chord-mode hooks through hookPitchOf, but playback used to re-derive the pitch
+         here (hookCPitch / raw chordTone) and let leadNote's chordFix "repair" stayed
+         notes a half-step off the chord (stay-arch's written Ab played as A on 8 long
+         notes) — the played hook was not the scored hook. Now the e.c pitch IS
+         hookPitchOf's, marked tp so LN and leadNote leave it alone (no pentaSnap, no
+         second follow pass — hookPitchOf already followed — no register floor, no rub
+         drop, no bass-doubling move, no chordFix). HOOKTRUE_OLD (TODAY hooktrue-arch)
+         restores the shipped path below (hookCPitch + the nf lift — pitch-identical to
+         the v1.832 path for every note that carries no keypad bt). NOTE for the queued
+         reshape-into-playback build: hookPitchOf is where follow/reshape already
+         resolve — wiring reshape into playback belongs inside hookPitchOf/hookPitchRaw,
+         not in a second transform here. */
+      let m0 = HOOKTRUE_OLD
+          ? hookCPitch(e, e.anch ? homeCiIn(S.slots) : ci) +
+            (e.nf ? 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12)) : 0)
+          : hookPitchOf(e, ci, x.s),
         o = {
           kind: hookTone(),
           vel: e.vl != null ? VEL_GAIN[e.vl] : e.acc ? 1.15 : hookAcc(x, e.len),
           var: hookVar(x)
         };
+      if (!HOOKTRUE_OLD) o.tp = 1;
       if (e.nf) {
         o.nf = 1;
-        while (m0 > 84) m0 -= 12;
+        if (HOOKTRUE_OLD) while (m0 > 84) m0 -= 12;
       }
       /* v0.195 piano licks: g = a grace note sliding in from a scale step below; h = a full chord; r = the chord rolled bottom to top */
       if (e.g) LN(t - 0.045, scStep(m0, -1), 0.04, 0, { ...o, vel: 0.7 });
@@ -2362,7 +2385,7 @@ const PLAY = {
       t = x.t + x.sw;
     if (b && !b.strings) return;
     const e = x.pat('hstr')[x.s];
-    S.strLift = x.on('chank') && !(S.players.chank && S.players.chank.mute);
+    S.strLift = x.on('chank', 1); /* wrongness-fixes: the lift follows the guitar's written part, not its mute switch */
     /* v1.475 the strings move with the chords (50d-str-follow.js): held notes follow the change, pushes land on the new chord, swells start early */
     const chg = strFollow(x, t, d);
     if (S.abs === STRF.skipAt && e && e.t === 'swell') return;
@@ -2735,6 +2758,45 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
     const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12),
       pc = ((m % 12) + 12) % 12;
     if (!ct.includes(pc) && ct.includes((pc + 11) % 12)) m -= 1;
+  }
+  /* wrongness-fixes (Wim 2026-12-14): the bass's approach/figure tones get the chord
+     check every other part already gets (bassChkTone below; BASSCHK_OLD restores the
+     unchecked v1.832 behaviour). Exempt, as everywhere in this function: fixed notes,
+     anchors, own-written lines, and the ln/lnTo devices (the leading-note class itself). */
+  if (!BASSCHK_OLD && !e.fix && !e.anch && e.ln == null && e.lnTo == null && !(S.players.bass.spec && S.players.bass.spec.ownN))
+    m = bassChkTone(m, ci, e.len || 1, e.ap != null, bs);
+  return m;
+}
+/* wrongness-fixes (Wim 2026-12-14): one chord check for the bass's approach/figure
+   tones — a pattern event resolved by bassPitchAt, or the play-time generated
+   approach (bassApproach), which never passes through bassPitchAt; the hunt's nine
+   measured rubs on the perf-line deal included the generated step-14 approaches.
+   Deliberately NOT covered: the synergy band hit and the turnaround walk — both are
+   whole-band/next-chord anticipation devices (the hit's keys/chank/strings play the
+   next chord too), and the clean control deals carry them unchanged; re-voicing the
+   bass alone there would contradict the chord the rest of the band is playing.
+   Degrees are read against the SOUNDING chord ci: the rub is against what sounds. The
+   hunt measured the unchecked vocabulary on that deal — a held Eb over Em9, a flat-5
+   degree, a flat-9-class approach and a 4th-over-major figure — while the clean
+   controls' leading-tone / 9th / 6th approaches are legal and stay. A contradiction
+   re-voices UP to the nearest full chord tone (the confirmation render's spec: all
+   nine measured substitutions moved up). */
+function bassChkTone(m, ci, len, isAp, bs) {
+  const tones = CH[ci] && CH[ci].t ? CH[ci].t : [],
+    minor = tones.includes(3),
+    major = tones.includes(4),
+    d = (((Math.round(m) - (((bassRoot(ci) % 12) + 12) % 12)) % 12) + 12) % 12;
+  const bad =
+    d === 6 /* flat-5 degree against the chord */ ||
+    (d === 1 && !(bs === 15 && len <= 1)) /* flat-9 class — a one-step tail flick at the bar's end is tolerated (stay-gap control) */ ||
+    (minor && d === 4) /* natural 3rd over a minor chord */ ||
+    (major && (d === 3 || d === 5 || d === 8)) /* flat 3rd / 4th / flat 6th over a major chord */ ||
+    (major && d === 10 && tones.includes(11) && !tones.includes(10)) /* flat 7th where the chord carries the major 7th */ ||
+    (d === 11 && !isAp && len >= 3); /* a HELD major-7th-class figure tone: the root's semitone neighbour held against the chord (the held Eb over Em9). Short leading-tone approaches (ap events, len < 3) are the legal class and stay. */
+  if (bad) {
+    const ct = chordNotes(ci, 48, true).map(q => ((q % 12) + 12) % 12);
+    for (let dd = 1; dd <= 12; dd++)
+      if (ct.includes((((Math.round(m) + dd) % 12) + 12) % 12)) return m + dd;
   }
   return m;
 }
@@ -3282,7 +3344,7 @@ function busy16(x) {
   if (x._b16k === k) return x._b16;
   let g = 0,
     sh = 0;
-  const gp = x.on('chank') ? x.pat('chank') : null,
+  const gp = x.on('chank', 1) ? x.pat('chank') : null,
     pp = x.pat('perc');
   for (let i = 0; i < 16; i++) {
     const s = (x.s & ~15) + i;
@@ -3389,7 +3451,7 @@ function hookPitchRaw(e, ci, s) {
 function verseLine(x) {
   const H = S.players.hstr,
     L = S.players.lead;
-  if (!H || H.mute || !L || L.mute || !S.walk.cur.hstr || !S.walk.cur.lead) return;
+  if (!H || H.mute || !L || !S.walk.cur.hstr || !S.walk.cur.lead) return; /* H.mute is the strings' own gate; the LEAD's mute no longer gates the strings' verse line (wrongness-fixes) */
   const N = hookSimple(),
     e = N[x.s % N.length];
   if (!e) return;
