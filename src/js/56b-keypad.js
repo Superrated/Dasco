@@ -1347,10 +1347,16 @@ function keypadWrite(b, p, O, W) {
 }
 
 /* ================= THE DRUM KEYPAD (drums + perc) =================
-   Same typer, sound keys instead of degree keys: one key per lane,
-   tap = a mid hit, hold = an accent, tap an existing hit again to
-   raise it, once more to erase it. The picture is the lane grid —
-   a hit's brightness IS its loudness. */
+   Same typer, sound keys instead of degree keys: one key per lane.
+   The press cycle (Wim, 2026-12-15): the FIRST tap on an empty step
+   places the hit WITH ACCENT — the disco default — further taps walk
+   it down through the levels (mid, soft) and then off; the accent
+   toggles on and off along the way. Hold = an accent straight away.
+   The picture is the lane grid — a hit's brightness IS its loudness.
+   The picture also carries the transport (▶ PLAY / ■ STOP) and the
+   playhead while the groove plays; tapping the picture jumps the
+   cursor to that step and ‹ › walk it step by step across the bars
+   (navigation only, they never write). */
 function drumKeypadWrite(b, p, O, W) {
   kpWriteOut(O, W);
   const K = kpCur(p),
@@ -1393,18 +1399,28 @@ function drumKeypadWrite(b, p, O, W) {
     const rowArr = O.rows[lane],
       old = rowArr.find(e => e[0] === s);
     snap();
+    /* the press cycle (Wim, 2026-12-15 23:36): first press = ACCENT, then onward
+       through the levels — mid, soft — then off. placed = the level the step
+       ends on (null = erased), and the preview plays exactly that level. */
+    let placed = null;
     if (old && !loud) {
-      if (old[1] >= 2) O.rows[lane] = rowArr.filter(e => e !== old);
-      else old[1] = 2;
+      if (old[1] >= 2) {
+        old[1] = 1;
+        placed = 1;
+      } else if (old[1] === 1) {
+        old[1] = 0;
+        placed = 0;
+      } else O.rows[lane] = rowArr.filter(e => e !== old);
     } else {
       O.rows[lane] = rowArr.filter(e => e[0] !== s);
-      O.rows[lane].push([s, loud ? 2 : old ? 2 : 1, 1]);
+      O.rows[lane].push([s, 2, 1]);
       O.rows[lane].sort((x, y) => x[0] - y[0]);
+      placed = 2;
     }
     re();
-    if (ctx)
+    if (ctx && placed != null)
       try {
-        W.play([s, loud ? 2 : 1], 0);
+        W.play([s, placed], 0);
       } catch (x) {
         quiet(x);
       }
@@ -1412,12 +1428,23 @@ function drumKeypadWrite(b, p, O, W) {
     else advance();
   };
   /* ---- picture: the lane grid, brightness = loudness ---- */
+  /* v1.865 the picture takes the tall phone's leftover height (Wim's editor
+     review: a quarter of his screen sat empty under DONE) — kpPicH still
+     shrinks it on short phones, the growth only happens above 850px. */
+  const picH = () => {
+    const ih = window.innerHeight || 800;
+    /* short and mid phones: the transport row is funded by a slightly shorter picture */
+    if (ih <= 760) return Math.max(56, kpPicH(176) - 16);
+    if (ih < 850) return kpPicH(176) - 8;
+    return Math.min(236, kpPicH(176) + Math.max(0, ih - 850) * 0.75);
+  };
+  let playStep = -1; /* the playhead's step while the groove plays, -1 = not playing */
   const pic = el('canvas', 'kppic');
-  pic.style.height = kpPicH(176) + 'px';
+  pic.style.height = picH() + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
       w = pic.clientWidth || 358,
-      h = kpPicH(176);
+      h = picH();
     if (pic.width !== w * dpr) {
       pic.width = w * dpr;
       pic.height = h * dpr;
@@ -1448,17 +1475,36 @@ function drumKeypadWrite(b, p, O, W) {
       W.rows.map(x => x[1]),
       lanes.flatMap((l, li) => (O.rows[l] || []).map(e => [e[0], li, e[1] || 0]))
     );
+    /* the playhead: a cream column under the step that is sounding now */
+    if (playStep >= 0) {
+      g.fillStyle = 'rgba(243,230,208,.14)';
+      g.fillRect(X(playStep), top, (w - KP_GX) / 64, h - top - 3);
+      g.fillStyle = 'rgba(243,230,208,.85)';
+      g.fillRect(X(playStep), top, 1.6, h - top - 3);
+    }
     g.strokeStyle = '#e9b949';
     g.lineWidth = 1.6;
     g.strokeRect(X(K.bar * 16) + 0.8, top - 1, (w - KP_GX) / 4 - 1.6, h - top - 2);
   };
+  /* v1.865 tap the picture to JUMP the cursor to that step (Wim: "you cannot
+     get left and right on the grid" — the tap used to change only the bar and
+     reset the step to 0). The picture stays view-only: a tap never writes,
+     raises or erases a hit, it only moves where the keys will type. */
   pic.addEventListener('click', ev => {
     const r = pic.getBoundingClientRect(),
-      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 4)));
-    if (k !== K.bar) {
-      K.bar = k;
-      K.pos = 0;
-      redraw();
+      s = Math.max(
+        0,
+        Math.min(63, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 64))
+      ),
+      bar = Math.floor(s / 16);
+    if (bar === K.bar && s % 16 === K.pos) return;
+    const barChanged = bar !== K.bar;
+    K.bar = bar;
+    K.pos = s % 16;
+    if (barChanged) redraw();
+    else {
+      drawPic();
+      drawRead();
     }
   });
   const read = el('p', 'minehint kpread');
@@ -1472,8 +1518,65 @@ function drumKeypadWrite(b, p, O, W) {
       (Math.floor(K.pos / 4) + 1) +
       '.' +
       ((K.pos % 4) + 1) +
-      ' — TWO SOUNDS AT ONCE = ONE STEP · HOLD = ACCENT';
+      ' — TAP PICTURE = JUMP · TAP = ACCENT, AGAIN = SOFTER, THEN OFF · 2 AT ONCE = 1 STEP';
   };
+  /* ---- transport + cursor walk (v1.865, Wim's editor review: "No play
+     pause button" — you wrote drums deaf; and "you cannot get left and
+     right on the grid"). ▶ PLAY / ■ STOP are the app's own start/stop, so
+     the pattern you are writing is heard in the groove as it changes
+     (every edit re-applies it). ‹ › walk the cursor one step at a time
+     across steps AND bars and never write anything — walking is not
+     editing; the pads edit where the cursor stands. (⌫ BACK stays the
+     backspace it is labelled as: back one step and clear what is there.)
+     The tick below keeps the button honest when the song stops elsewhere
+     and walks the playhead through the picture while the groove plays. */
+  const trans = el('div', 'kptrans'),
+    playBtn = btn('▶ PLAY', () => {
+      ensureAudio();
+      if (S.playing) stop();
+      else start();
+      syncPlay();
+    });
+  playBtn.classList.add('kpplay');
+  const syncPlay = () => {
+    playBtn.textContent = S.playing ? '■ STOP' : '▶ PLAY';
+    playBtn.classList.toggle('on', !!S.playing);
+  };
+  const walk = d => {
+    const s = abs() + d;
+    if (s < 0) return toast('First step — there is nothing before it.');
+    if (s > 63) return toast('Last step — the pattern loops from here.');
+    const barChanged = Math.floor(s / 16) !== K.bar;
+    K.bar = Math.floor(s / 16);
+    K.pos = s % 16;
+    if (barChanged) redraw();
+    else {
+      drawPic();
+      drawRead();
+    }
+  };
+  const walkL = btn('‹', () => walk(-1)),
+    walkR = btn('›', () => walk(1));
+  walkL.classList.add('kpwalk');
+  walkR.classList.add('kpwalk');
+  trans.append(walkL, playBtn, walkR);
+  syncPlay();
+  {
+    let lastPlay = -2;
+    const tick = () => {
+      if (!document.body.contains(pic)) return;
+      const st = S.playing ? mineLiveStep() : null,
+        ps = st == null ? -1 : st;
+      if (ps !== lastPlay) {
+        lastPlay = ps;
+        playStep = ps;
+        drawPic();
+      }
+      syncPlay();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
   /* ---- sound (kit) picker ---- */
   const sndRow = el('div', 'kpsnd'),
     sndLab = el('b', '', '');
@@ -1651,7 +1754,7 @@ function drumKeypadWrite(b, p, O, W) {
   };
   acts.append(
     mkAct('⌫ BACK', () => {
-      if (K.pos === 0 && K.bar === 0) return;
+      if (K.pos === 0 && K.bar === 0) return toast('First step — there is nothing before it.');
       if (K.pos > 0) K.pos--;
       else {
         K.bar--;
@@ -1673,9 +1776,10 @@ function drumKeypadWrite(b, p, O, W) {
         lanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
         re();
         drawPic();
-      }
+      } else toast('Nothing on this step to clear.');
     }),
     mkAct('NEXT ⏭', () => {
+      if (K.bar === 3 && K.pos === 15) return toast('Last step — the pattern loops from here.');
       K.pos = Math.floor(K.pos / 4) * 4 + 4;
       if (K.pos >= 16) {
         if (K.bar < 3) {
@@ -1744,7 +1848,7 @@ function drumKeypadWrite(b, p, O, W) {
     btn('DONE', () => kpDone(p, O), 'gold')
   );
   foot.classList.add('minefoot');
-  b.append(pic, read, sndRow, jobs, tools, keys, acts, foot);
+  b.append(pic, read, trans, sndRow, jobs, tools, keys, acts, foot);
   requestAnimationFrame(drawPic);
   drawRead();
 }

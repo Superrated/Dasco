@@ -3667,13 +3667,97 @@ async def editor_keypad_v2(b, url):
     check(r['samePc'] and r['bassPc2'] == r['hookPc2'], f"hook 2..7 are the bass's own notes over the chord: {r}")
     check(r['playPc'] == r['typedPc'], f"the groove plays what was typed: {r['playPc']} vs {r['typedPc']}")
     check(r['drumKp'], 'drums writer opens as the sound keypad')
-    check(r['drumK'] == [[0, 1], [4, 1]], f"typed kick hits at steps 0 and 4: {r['drumK']}")
-    check(r['drumK2'] == [[0, 2], [4, 1]], f"re-tapping a hit raises it to an accent: {r['drumK2']}")
+    check(r['drumK'] == [[0, 2], [4, 2]], f"first tap places an ACCENT at steps 0 and 4 (Wim 2026-12-15: first press = accent): {r['drumK']}")
+    check(r['drumK2'] == [[0, 1], [4, 2]], f"re-tapping an accent walks it down to mid: {r['drumK2']}")
     check(r['anchHeld'] == r['anchHome'] and r['anchPlain'] != r['anchHome'], f"anchored bass root holds home ({r['anchHome']}) over chord 18 while the plain one follows ({r['anchPlain']}): held {r['anchHeld']}")
     check(r['hstrEv'] == [[0, 5, 2]], f"hstr keypad types the root at ladder 5, length 2: {r['hstrEv']}")
     check(r['chankEv'] == [[0, 2, 1]], f"chank keypad types a POP stroke: {r['chankEv']}")
     check(r['ghost'] and r['ghostKept'] >= 1, f"the Sergeant's ghost is offered on the empty bar and KEEP writes it: {r['ghost']}/{r['ghostKept']}")
     check(r['ghostTools'], 'v1.855: the TOOLS button wears a 👻 while a ghost suggestion waits')
+    await pg.close()
+
+
+@test
+async def drum_editor_transport_and_jump(b, url):
+    """v1.865 DRUM EDITOR (Wim's review 2026-12-15 23:34): the drum/perc keypad
+    carries its own transport — ▶ PLAY / ■ STOP run the app's start/stop so the
+    pattern is heard in the groove while you write; tapping the picture jumps
+    the cursor to that step (bar + step) and never writes; the pad press cycle
+    starts on ACCENT and walks down mid → soft → off (Wim 23:36)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async () => {
+      const w = ms => new Promise(r => setTimeout(r, ms)),
+        B = t => [...document.querySelectorAll('#box button')].find(x => x.textContent.trim().startsWith(t)),
+        out = {};
+      ensureAudio(); stop();
+      MINE2.drums = (MINE2.drums || []).filter(o => !/^MY BEAT/.test(o.n));
+      S.mineNew = true; mineSheet('drums', 'write'); await w(80);
+      B('START EMPTY').click(); await w(150); stop(); await w(120);
+      const D = () => MINE_W.drums.get(),
+        rows = () => JSON.stringify(D().rows),
+        tapLane = word => {
+          const k = [...document.querySelectorAll('.kpdrum .kpkey')].find(x => x.querySelector('b') && x.querySelector('b').textContent === word);
+          k.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+          k.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+        },
+        tapPicStep = s => {
+          const c = document.querySelector('.kppic'), r = c.getBoundingClientRect();
+          const x = r.left + KP_GX + ((s + 0.5) / 64) * (r.width - KP_GX);
+          c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: r.top + r.height / 2 }));
+        };
+      /* transport: the button exists, starts and stops the band, and says so */
+      const pb = () => [...document.querySelectorAll('#box button')].find(x => x.classList.contains('kpplay'));
+      out.hasPlay = !!pb() && pb().textContent.includes('PLAY');
+      pb().click(); await w(120);
+      out.playing = S.playing === true && pb().textContent.includes('STOP');
+      pb().click(); await w(120);
+      out.stopped = S.playing === false && pb().textContent.includes('PLAY');
+      /* tap-to-jump: into bar 3, step 5 — cursor moves, the pattern does not */
+      const before = rows();
+      tapPicStep(37); await w(60);
+      out.jump = { bar: S.kp.bar, pos: S.kp.pos, same: rows() === before };
+      /* ‹ › walk: one step at a time, across the bar line, never writing */
+      const wk = () => [...document.querySelectorAll('#box button.kpwalk')];
+      out.walkBtns = wk().length;
+      wk()[1].click(); await w(50);
+      out.walk1 = { bar: S.kp.bar, pos: S.kp.pos };
+      S.kp.bar = 0; S.kp.pos = 15; mineSheet('drums', 'write'); await w(70);
+      wk()[1].click(); await w(50);
+      out.walkBar = { bar: S.kp.bar, pos: S.kp.pos };
+      S.kp.bar = 0; S.kp.pos = 0; mineSheet('drums', 'write'); await w(70);
+      wk()[0].click(); await w(50);
+      out.walkStart = { bar: S.kp.bar, pos: S.kp.pos, same: rows() === before };
+      /* the press cycle at the jumped-to step: accent, mid, soft, off */
+      const cyc = [];
+      for (let i = 0; i < 4; i++) {
+        S.kp.bar = 2; S.kp.pos = 5; mineSheet('drums', 'write'); await w(70);
+        tapLane('KICK'); await w(50);
+        const e = (D().rows.k || []).find(x => x[0] === 37);
+        cyc.push(e ? e[1] : -1);
+      }
+      out.cycle = cyc;
+      /* a hold still lands an accent straight away */
+      S.kp.bar = 0; S.kp.pos = 0; mineSheet('drums', 'write'); await w(70);
+      const k0 = [...document.querySelectorAll('.kpdrum .kpkey')].find(x => x.querySelector('b').textContent === 'KICK');
+      k0.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      await w(600);
+      k0.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+      await w(60);
+      const h = (D().rows.k || []).find(x => x[0] === 0);
+      out.hold = h ? h[1] : -1;
+      stop(); closeSheet();
+      return out;
+    }''')
+    check(r['hasPlay'], 'the drum writer has a ▶ PLAY transport button')
+    check(r['playing'], 'PLAY starts the groove and the button becomes ■ STOP')
+    check(r['stopped'], 'STOP stops the groove and the button becomes ▶ PLAY')
+    check(r['jump'] == {'bar': 2, 'pos': 5, 'same': True}, f"tapping the picture jumps to bar 3 step 5 without writing: {r['jump']}")
+    check(r['walkBtns'] == 2, 'the transport row carries ‹ › cursor-walk buttons')
+    check(r['walk1'] == {'bar': 2, 'pos': 6}, f"› walks the cursor one step: {r['walk1']}")
+    check(r['walkBar'] == {'bar': 1, 'pos': 0}, f"› walks across the bar line: {r['walkBar']}")
+    check(r['walkStart'] == {'bar': 0, 'pos': 0, 'same': True}, f"‹ at the first step stays put and walking never writes: {r['walkStart']}")
+    check(r['cycle'] == [2, 1, 0, -1], f"the press cycle is accent → mid → soft → off: {r['cycle']}")
+    check(r['hold'] == 2, f"a hold still places an accent straight away: {r['hold']}")
     await pg.close()
 
 

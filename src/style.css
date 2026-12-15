@@ -10242,6 +10242,11 @@ button.nowrap {
 .kpread { text-align: center; margin: 6px 0 2px; }
 .kpsnd { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0; }
 .kpsnd b { font-size: 16px; letter-spacing: .04em; }
+/* v1.865 the drum/perc writer's transport row: ‹ › walk the cursor, ▶ PLAY / ■ STOP in the middle */
+.kptrans { margin: 2px 0; display: grid; grid-template-columns: 52px 1fr 52px; gap: 6px; }
+#sheet .box .kptrans .kpplay { width: 100%; min-height: 40px; font-size: 16px; letter-spacing: .06em; }
+#sheet .box .kptrans .kpplay.on { background: var(--gold, #e9b949); color: #241a1e; border-color: var(--gold, #e9b949); }
+#sheet .box .kptrans .kpwalk { min-height: 40px; font-size: 20px; }
 .kpnav { min-width: 52px; min-height: 34px; font-size: 20px; }
 .kpjobs { margin: 4px 0; }
 .kpkeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
@@ -10311,6 +10316,15 @@ body:has(.kppic) #toast { top: 181px; bottom: auto; }
   }
   #sheet .box .kpsnd {
     margin: 2px 0;
+  }
+  #sheet .box .kptrans {
+    margin: 2px 0;
+  }
+  #sheet .box .kptrans .kpplay {
+    min-height: 36px;
+  }
+  #sheet .box .kptrans .kpwalk {
+    min-height: 36px;
   }
   #sheet .box .kpnav {
     min-height: 36px;
