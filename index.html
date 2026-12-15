@@ -10142,6 +10142,24 @@ min-height: 34px;
 #wknobs .kpgrow .kfill {
 visibility: hidden;
 }
+#wknobs .kpgrow {
+position: relative;
+}
+#wknobs .kpgrow .kfeel {
+position: absolute;
+inset: 0;
+display: flex;
+align-items: center;
+justify-content: center;
+padding: 0 10px;
+text-align: center;
+pointer-events: none;
+color: var(--dim);
+font-size: var(--t-s, 13px);
+letter-spacing: 0.02em;
+white-space: nowrap;
+overflow: hidden;
+}
 #wknobs .kgrid:has(> .knob:nth-child(3):last-child),
 #wknobs .kgrid:has(> .knob:nth-child(6):last-child) {
 grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -11547,7 +11565,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.854';
+const VERSION = '1.855';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -40884,7 +40902,7 @@ tools.append(lb);
 if (p === 'keys') {
 const RT = ['EVERY BAR', 'SPLIT BAR 4', 'SPLIT 2 + 4', 'SPLIT ALL', 'EVERY 2 BARS'],
 cur = () => (S.chordRate === 2 ? 4 : S.split || 0);
-const sb = kchip('cyc', 'CHORDS', RT[cur()], () => {
+const sb = kchip('cyc', 'RATE', RT[cur()], () => {
 const n = (cur() + 1) % RT.length;
 if (n === 4) {
 S.chordRate = 2;
@@ -41459,7 +41477,7 @@ const t = el('div', 'seg smptabs ktabs'),
 cur = (S.kPg || {})[p] || 'notes';
 [
 ['notes', 'PLAY'],
-...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'SHAPE']] : []),
+...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'PATTERN']] : []),
 ['mix', 'MIX']
 ].forEach(([k, l]) => {
 const b = btn(l, () => {
@@ -41493,6 +41511,15 @@ const f = el('button', 'kevery kcyc kfill', ' ');
 f.tabIndex = -1;
 r.append(f);
 if (n === 0 && maxRows <= 1) break;
+}
+if (!here.length) {
+let ft = '';
+try {
+ft = cardFeel(cur) || tweakStateLine(p).replace(/^Right now: /, '');
+} catch (e) {
+quiet(e);
+}
+if (ft) r.append(el('div', 'kfeel', ft));
 }
 box.append(r);
 }
@@ -42463,6 +42490,7 @@ const SONG_KEYS = [
 'smpKey',
 'penta',
 'dense',
+'dealt'  ,
 'leadDbl',
 'split',
 'vint',
@@ -43766,6 +43794,7 @@ quiet(e);
 }
 if (!x) return;
 Object.assign(S, strKeepOld(JSON.parse(JSON.stringify(x.s))));
+if (x.s.dealt == null) delete S.dealt;  
 S.loopName = x.name;
 try {
 localStorage.removeItem('dd_prev');
@@ -43851,10 +43880,10 @@ keys: [
 ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass stays on one note under every chord. Hypnotic.'],
 ['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
 ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
-['CHORDS', 'CHORDS: a chord every bar, or slower and deeper.'],
+['RATE', 'RATE: a chord every bar, or slower and deeper.'],
 ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
 ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
-['SHAPE', 'SHAPE: attack, slide-ins, voicing and how each phrase ends.'],
+['PATTERN', 'PATTERN: attack, slide-ins, voicing and how each phrase ends.'],
 ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.']
 ],
 chank: [
@@ -43879,7 +43908,7 @@ lead: [
 ['MINE', 'MINE: every hook in the library, or write your own.'],
 ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
 ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
-['SHAPE', 'SHAPE: octave, arp and doubling. PLAY has answer, repeats and how often it plays.'],
+['PATTERN', 'PATTERN: octave, arp and doubling. PLAY has answer, repeats and how often it plays.'],
 ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD.'],
 ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
 ],
@@ -43929,10 +43958,10 @@ keys: [
 ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass holds one root under every chord. A pedal point, correctly used.'],
 ['↔ LENGTH', '↔ LENGTH: longer chords, up to a full hold. Mind the voicing.'],
 ['CHORDS MUTE', 'CHORDS MUTE: silent chords. The harmony still guides bass and hook — inaudibly, but correctly.'],
-['CHORDS', 'CHORDS: a chord per bar, or slower. Harmony needs time to speak.'],
+['RATE', 'RATE: a chord per bar, or slower. Harmony needs time to speak.'],
 ['COLOUR', 'COLOUR: ninths, triads, six-nines, for the whole band at once. A ninth, if you please.'],
 ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
-['SHAPE', 'SHAPE: slide-ins, voicing, endings. The details harmony deserves.'],
+['PATTERN', 'PATTERN: slide-ins, voicing, endings. The details harmony deserves.'],
 ['SOUND ▾', 'SOUND ▾: piano, Rhodes — no relation — organ, strings.']
 ],
 chank: [
@@ -43957,7 +43986,7 @@ lead: [
 ['MINE', 'MINE: every hook in the library. Or write your own — I dare you.'],
 ['♪ NEW NOTES', '♪ NEW NOTES: same rhythm, new melody. A fresh dress on the same dancer.'],
 ['🎤 HUM IT', '🎤 HUM IT: hum four bars and they become the hook. Go on, I am listening.'],
-['SHAPE', 'SHAPE: octave, arp, doubling. PLAY decides how often I get the spotlight.'],
+['PATTERN', 'PATTERN: octave, arp, doubling. PLAY decides how often I get the spotlight.'],
 ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD — like a star.'],
 ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.']
 ],
@@ -64393,6 +64422,7 @@ setTimeout(() => {
 if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
 }, 0);
 Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(st) : st);
+if (st.dealt == null) delete S.dealt;
 if (st.bpmSet == null) S.bpmSet = true;  
 S.chordsSet =
 st.chordsSet !== false;
@@ -64441,6 +64471,7 @@ S.libPrev = null;
 if (!T) return;
 if (S.playing) stop();
 Object.assign(S, JSON.parse(JSON.stringify(T.s)));
+if (T.s.dealt == null) delete S.dealt;  
 S.loopName = T.name;
 SMP = T.smp;
 S.smp.on = T.on;
