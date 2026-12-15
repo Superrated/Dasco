@@ -21,9 +21,14 @@ the details of an older decision; grep it, don't read it whole).
 3. **Editor copy residues** (v1.859 A3): pedal/turn bars re-pitch inside their zone; generative cards (GROWN,
    arp/motif, strings cm/FALLS/TRILL) copy from the card by design; held-line strings (OCTAVE ANSWER, SEESAW, HIGH
    HELD NOTE, GLIDING PAD) and BORROWED's beat-8 losses. Check: `tools/note-faults/editor_copy_all.py`.
-4. **Repeatable deals** — Claude is merging `claude/repeatable-deals` (revDeal starts from fixed key/scale, empty parts,
-   no seen-history/personal taste) with re-pinned tests; it unblocks `wrongness_mute_isolation` and
-   `corpus_fix_batch` (both flip on dealer variance).
+4. **Repeatable deals — NOT merged (tested 2026-12-15 15:50).** Branch `claude/repeatable-deals` (39 lines in
+   `revDeal`: fixed start key/scale, empty parts, no seen-history/personal taste/keys-family/guitar memory, all
+   restored after; `DEAL_INHERIT_OLD` = old). Same seed then deals identical chords, drums, perc, bass, guitar, keys
+   (strings still vary on the first deal after load). But vs main on the deal-dependent tests it adds 2 reds
+   (`corpus_fix_batch`: dealt hooks rest more, share 0.69 → 0.75; `today_listening_sheet`: FIT GENTLE guard) and
+   fixes none — `followup_rules`, `perf_layer_accents`, `turn_seam_item`, `batch4_sound_shape`, both `today_ab_*`
+   and `wrongness_mute_isolation` fail the same way on main, so their drift is NOT this inheritance. Needs a
+   re-pin pass before merging; not urgent now that TODAY items persist their groove (v1.858).
 5. **DECIDED, not built — 4-bar editing, 8-bar results** (Wim 06:17): spec in the archive, section
    "2026-12-15 06:17 — DECIDED by Wim".
 6. **Known bug — LUFS/VU meter dies after any engine rebuild** (`lufsTap()` in 60-ui.js; owner Knipoog).
