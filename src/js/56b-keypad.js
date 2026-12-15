@@ -1411,7 +1411,7 @@ function drumKeypadWrite(b, p, O, W) {
       stack = KP_STACK.p === p && now - KP_STACK.t < 400 && KP_STACK.s >= 0 && !KP_STACK.lanes.includes(lane),
       s = stack ? KP_STACK.s : abs();
     KP_STACK = stack ? { ...KP_STACK, t: now, lanes: [...KP_STACK.lanes, lane] } : { p, t: now, s, lanes: [lane] };
-    S.mineRow = lane;
+    S.mineRow = lane; /* the app's own "row being worked on" — the EVERY stamp reads it, so it survives this writer's redraws */
     const rowArr = O.rows[lane],
       old = rowArr.find(e => e[0] === s);
     snap();
@@ -1449,12 +1449,15 @@ function drumKeypadWrite(b, p, O, W) {
      shrinks it on short phones, the growth only happens above 850px.
      v1.866 the sheet now starts under the app's top bar (~69px), which the
      removed transport row and the slimmer kit row mostly fund; the picture
-     gives back the rest, a few px per band, so nothing scrolls. */
+     gives back the rest, a few px per band, so nothing scrolls. The EVERY
+     row (00:34) is funded the same way: the picture gives back ~40px per
+     band, and on short phones the drum writer's own rows each give a few
+     px in the max-height:760px block (scoped by :has(.kpdrum)). */
   const picH = () => {
     const ih = window.innerHeight || 800;
-    if (ih <= 760) return Math.max(39, kpPicH(176) - 33);
-    if (ih < 850) return kpPicH(176) - 32;
-    return Math.min(214, kpPicH(176) + Math.max(0, ih - 850) * 0.35);
+    if (ih <= 760) return Math.max(39, kpPicH(176) - 55);
+    if (ih < 850) return kpPicH(176) - 72;
+    return Math.min(214, kpPicH(176) + Math.max(0, ih - 850) * 0.35) - 40;
   };
   let playStep = -1; /* the playhead's step while the groove plays, -1 = not playing */
   const pic = el('canvas', 'kppic');
@@ -1594,25 +1597,15 @@ function drumKeypadWrite(b, p, O, W) {
      now: it says the kit you are on and opens the whole list, every option
      named, the current one lit; picking one applies it (live, if the
      groove is playing from the top bar) and lands back on the keypad.
-     The ‹ › steppers stay as the secondary way through the same list. */
+     v1.866, Wim again (2026-12-16 00:31): "extra arrows out" — the ‹ ›
+     steppers that stayed as a secondary way through the list are gone
+     too; the list button is the ONLY kit control. (The ‹ › flanking the
+     readout above are the cursor walk — different arrows, his cursor
+     spec, they stay.) */
   const sndRow = el('div', 'kpsnd kpdsnd'),
     sndBtn = btn('', () => kitSheet());
   sndBtn.classList.add('kpsndname');
   const sndDraw = () => (sndBtn.textContent = sndName(p) + ' ▾');
-  const sndStep = d => {
-    const L = SOUNDS[p] || [],
-      id = sndId(p), /* the effective kit: S.kit stays unset until the player picks one (the world default sounds until then) */
-      i = Math.max(
-        0,
-        L.findIndex(x => x[0] === id)
-      ),
-      n = L[(i + d + L.length) % L.length];
-    if (n) {
-      setSnd(p, n[0]);
-      sndDraw();
-      saveSoon();
-    }
-  };
   const kitSheet = () => {
     sheet(b2 => {
       kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
@@ -1643,11 +1636,7 @@ function drumKeypadWrite(b, p, O, W) {
     });
   };
   sndDraw();
-  const db1 = btn('‹', () => sndStep(-1)),
-    db2 = btn('›', () => sndStep(1));
-  db1.classList.add('kpnav');
-  db2.classList.add('kpnav');
-  sndRow.append(db1, sndBtn, db2);
+  sndRow.append(sndBtn);
   /* ---- bar jobs over all lanes ---- */
   const getBar = k => {
       const o = {};
@@ -1686,23 +1675,35 @@ function drumKeypadWrite(b, p, O, W) {
       redraw();
     }),
     btn('VARY', () => {
-      if (K.bar === 0) return toast('Write bar 1 first — this works from the bar before.');
-      const src = getBar(K.bar - 1);
+      /* v1.866 ONE CHANCE CONTROL (Wim, 2026-12-16 00:31: "magic: dice and
+         vary: combine into one thing"). This writer had THREE randomisers:
+         DICE dealt a fresh bar from a template, the old VARY copied the bar
+         before into this one with its off-beat hits shifted, and MAGIC
+         nudged a quarter of the levels across the whole pattern. DICE and
+         MAGIC are gone from this writer; VARY is the one chance control —
+         ONE variation pass over the whole written pattern, in place: the
+         kick and snare steps never move (the skeleton), an off-beat hit in
+         any other lane may slip a step either way, and any hit's level may
+         breathe a step up or down. Varied, never replaced — press again to
+         vary it further, UNDO goes back. (A fresh pattern is one deal away
+         on the layer screen; that is where DICE's job lives now.) */
+      if (!lanes.some(l => (O.rows[l] || []).length)) return toast('Write a few hits first.');
       snap();
       lanes.forEach(l => {
-        if (l === 'k' || l === 'sn') return;
-        src[l] = src[l]
-          .map(x => {
-            const c = x.slice();
-            if (c[0] % 4 === 2) c[0] += Math.random() < 0.5 ? -1 : 1;
+        const keep = l === 'k' || l === 'sn'; /* the skeleton: these steps never move */
+        O.rows[l] = (O.rows[l] || [])
+          .map(e => {
+            const c = e.slice();
+            if (!keep && c[0] % 4 === 2) c[0] += Math.random() < 0.5 ? -1 : 1;
             if (Math.random() < 0.25) c[1] = Math.max(0, Math.min(2, c[1] + (Math.random() < 0.5 ? -1 : 1)));
             return c;
           })
+          .sort((x, y) => x[0] - y[0])
           .filter((c, i, a) => a.findIndex(q => q[0] === c[0]) === i);
       });
-      putBar(K.bar, src);
       re();
       redraw();
+      toast('Varied — VARY again to vary it more. UNDO goes back.');
     }),
     btn('FILL', () => {
       snap();
@@ -1723,31 +1724,6 @@ function drumKeypadWrite(b, p, O, W) {
   );
   jobs.classList.add('kpjobs');
   const tools = row(
-    btn('🎲 DICE', () => {
-      snap();
-      const cl = {};
-      lanes.forEach(l => (cl[l] = []));
-      const put = (l, s, v) => {
-        if (cl[l]) cl[l].push([s, v, 1]);
-      };
-      if (p === 'drums') {
-        for (let s = 0; s < 16; s += 4) put('k', s, 2);
-        put('sn', 4, 2);
-        put('sn', 12, 2);
-        for (let s = 0; s < 16; s += 2)
-          if (Math.random() < 0.85) put(Math.random() < 0.12 ? 'oh' : 'ch', s, s % 4 === 0 ? 1 : 0);
-        if (Math.random() < 0.5) put('cp', 12, 1);
-        if (Math.random() < 0.4) put('rim', 14, 0);
-      } else {
-        for (let s = 0; s < 16; s++) if (Math.random() < 0.7) put('sh', s, s % 4 === 0 ? 1 : 0);
-        for (let s = 0; s < 16; s += 4) if (Math.random() < 0.7) put(Math.random() < 0.5 ? 'hi' : 'lo', s, 1);
-        if (Math.random() < 0.5) put('tb', 8, 1);
-        if (Math.random() < 0.35) put('cb', 14, 2);
-      }
-      putBar(K.bar, cl);
-      re();
-      redraw();
-    }),
     btn('⇆ MIRROR', () => {
       const cur = getBar(K.bar);
       if (!lanes.some(l => cur[l].length)) return toast('This bar is empty.');
@@ -1794,6 +1770,32 @@ function drumKeypadWrite(b, p, O, W) {
     });
     keys.append(k);
   });
+  /* ---- EVERY: stamp the last-tapped voice on a grid (v1.866, Wim
+     2026-12-16 00:34: "a way to easily add a every 1 2 4 8 patterns";
+     00:35: "Just to get a quick pattern going" — a STARTER, not a layer).
+     One tap SETS that voice's row to a hit every N steps across all four
+     bars, from step 1: an accent on the beat steps (1, 5, 9, … of each
+     bar), a mid hit elsewhere — the level comes from the grid alone, so
+     the chip tells you exactly what you will get. The stamp writes
+     ORDINARY hits, indistinguishable from tapped ones: the press cycle,
+     CLEAR STEP and UNDO treat them exactly like hand-placed hits. One
+     snapshot covers the whole stamp, so one UNDO takes it all back. */
+  const everyRow = el('div', 'kpevery');
+  everyRow.append(el('span', 'kpeverylab', 'EVERY'));
+  [1, 2, 4, 8].forEach(n => {
+    const c = btn('' + n, () => {
+      const l = lanes.includes(S.mineRow) ? S.mineRow : lanes[0]; /* the last-tapped voice (hit() keeps S.mineRow); none yet → the first lane */
+      snap();
+      const cl = [];
+      for (let s = 0; s < 64; s += n) cl.push([s, s % 4 === 0 ? 2 : 1, 1]);
+      O.rows[l] = cl;
+      re();
+      redraw();
+      toast(lname[l] + ' stamped every ' + n + (n === 1 ? ' step' : ' steps') + '. UNDO goes back.');
+    });
+    c.classList.add('kpevchip');
+    everyRow.append(c);
+  });
   const acts = el('div', 'kpacts');
   const mkAct = (label, fn) => {
     const k = el('button', 'kpact', label);
@@ -1816,8 +1818,11 @@ function drumKeypadWrite(b, p, O, W) {
       }
       redraw();
     }),
-    mkAct('— REST', () => advance()),
-    mkAct('✕ STEP', () => {
+    /* v1.866 (Wim, 2026-12-16 00:34): REST is out of this writer — a rest is
+       not a thing you write on a drum grid (it stays on the pitched keypads,
+       where a written rest is real); and ✕ STEP is renamed in plain words:
+       CLEAR STEP wipes every voice on the cursor step, the cursor stays. */
+    mkAct('CLEAR STEP', () => {
       const s = abs();
       if (lanes.some(l => (O.rows[l] || []).some(e => e[0] === s))) {
         snap();
@@ -1845,22 +1850,6 @@ function drumKeypadWrite(b, p, O, W) {
       O.rows = JSON.parse(j);
       re();
       redraw();
-    }),
-    btn('✨ MAGIC', () => {
-      if (!lanes.some(l => (O.rows[l] || []).length)) return toast('Write a few hits first.');
-      snap();
-      lanes.forEach(
-        l =>
-          (O.rows[l] = O.rows[l].map(e => {
-            if (Math.random() >= 0.25) return e;
-            const c = e.slice();
-            c[1] = Math.max(0, Math.min(2, e[1] + (Math.random() < 0.5 ? -1 : 1)));
-            return c;
-          }))
-      );
-      re();
-      redraw();
-      toast('✨ Magic variation applied. UNDO goes back.');
     }),
     btn('⋯', () => {
       sheet(b2 => {
@@ -1896,7 +1885,7 @@ function drumKeypadWrite(b, p, O, W) {
     btn('DONE', () => kpDone(p, O), 'gold')
   );
   foot.classList.add('minefoot');
-  b.append(pic, nav, sndRow, jobs, tools, keys, acts, foot);
+  b.append(pic, nav, sndRow, jobs, tools, keys, everyRow, acts, foot);
   requestAnimationFrame(drawPic);
   drawRead();
 }

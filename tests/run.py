@@ -3686,7 +3686,14 @@ async def drum_editor_transport_and_jump(b, url):
     sheet starts under the app's own top bar, so the header's PLAY/STOP runs the
     groove while you write (one transport, always in the same place); and the kit
     changer is no longer a blind ‹ › stepper: the kit name is a button that opens
-    the full named list, the current kit lit, picking one applies it live."""
+    the full named list, the current kit lit, picking one applies it live.
+    v1.866 (Wim 2026-12-16 00:31): the kit steppers are OUT (the list button is
+    the only kit control) and DICE + MAGIC merge into the one VARY — a variation
+    pass over the whole pattern that never moves the kick/snare steps.
+    v1.866 (Wim 00:34/00:35): REST is out of the action row, ✕ STEP is renamed
+    CLEAR STEP, and the EVERY row (1·2·4·8) stamps the last-tapped voice across
+    all four bars as ordinary hits — a starter, editable like tapped hits,
+    covered by one UNDO."""
     pg = await page(b, url)
     r = await pg.evaluate('''async () => {
       const w = ms => new Promise(r => setTimeout(r, ms)),
@@ -3823,6 +3830,75 @@ async def drum_editor_transport_and_jump(b, url):
     check(r['walkStart'] == {'bar': 0, 'pos': 0, 'same': True}, f"‹ at the first step stays put and walking never writes: {r['walkStart']}")
     check(r['cycle'] == [2, 1, 0, -1], f"the press cycle is accent → mid → soft → off: {r['cycle']}")
     check(r['hold'] == 2, f"a hold still places an accent straight away: {r['hold']}")
+    r4 = await pg.evaluate('''async () => {
+      const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      const B = t => [...document.querySelectorAll('#box button')].find(x => x.textContent.trim().startsWith(t)),
+        allBtns = () => [...document.querySelectorAll('#box button')].map(x => x.textContent.trim()),
+        D = () => MINE_W.drums.get(),
+        tapLane = window.__tapLane,
+        tapPicStep = s => {
+          const c = document.querySelector('.kppic'), r = c.getBoundingClientRect();
+          const x = r.left + KP_GX + ((s + 0.5) / 64) * (r.width - KP_GX);
+          c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: r.top + r.height / 2 }));
+        },
+        chip = n => [...document.querySelectorAll('.kpevchip')].find(x => x.textContent.trim() === '' + n),
+        undo = () => [...document.querySelectorAll('#box button')].find(x => x.textContent.includes('UNDO')).click();
+      stop();
+      MINE2.drums = (MINE2.drums || []).filter(o => !/^MY BEAT/.test(o.n));
+      S.mineNew = true; mineSheet('drums', 'write'); await w(80);
+      B('START EMPTY').click(); await w(150); stop();
+      /* v1.866 (Wim 00:31): the kit row is the list button alone — the steppers are out */
+      out.kitSteppers = document.querySelectorAll('.kpdsnd .kpnav').length;
+      out.kitBtns = document.querySelectorAll('.kpdsnd button').length;
+      /* v1.866 (Wim 00:31): ONE chance control — VARY; DICE and MAGIC are gone from this writer */
+      out.dice = allBtns().some(t => t.includes('DICE'));
+      out.magic = allBtns().some(t => t.includes('MAGIC'));
+      out.vary = allBtns().filter(t => t === 'VARY').length;
+      /* v1.866 (Wim 00:34): the action row is BACK · CLEAR STEP · NEXT — REST out, ✕ STEP renamed */
+      out.acts = [...document.querySelectorAll('.kpact')].map(x => x.textContent.trim());
+      /* EVERY before any pad press stamps the first lane (kick), every 8; one UNDO takes it back */
+      S.mineRow = null;
+      chip(8).click(); await w(60);
+      out.every8 = (D().rows.k || []).map(e => e[0]);
+      undo(); await w(60);
+      out.undo8 = (D().rows.k || []).length;
+      /* tap KICK, then EVERY 4 stamps the tapped voice: every 4th step, all accents (beat steps) */
+      S.kp.bar = 0; S.kp.pos = 0; mineSheet('drums', 'write'); await w(70);
+      tapLane('KICK'); await w(50);
+      chip(4).click(); await w(60);
+      out.every4 = (D().rows.k || []).map(e => [e[0], e[1]]);
+      /* Wim 00:35: the stamp is a starter — a stamped hit cycles and removes like a tapped one */
+      const cyc = [];
+      for (let i = 0; i < 3; i++) {
+        tapPicStep(4); await w(50);
+        tapLane('KICK'); await w(50);
+        const e = (D().rows.k || []).find(x => x[0] === 4);
+        cyc.push(e ? e[1] : -1);
+      }
+      out.stampCycle = cyc;
+      /* CLEAR STEP wipes every voice on the cursor step; the cursor stays */
+      await w(500); /* let the two-sounds-at-once stack window lapse */
+      tapPicStep(8); await w(50);
+      tapLane('SNARE'); await w(50);
+      tapPicStep(8); await w(50);
+      [...document.querySelectorAll('.kpact')].find(x => x.textContent.trim() === 'CLEAR STEP').click(); await w(60);
+      out.clearStep = { kAt8: (D().rows.k || []).some(e => e[0] === 8), sn: (D().rows.sn || []).length, pos: S.kp.pos };
+      /* the merged VARY varies in place: the kick steps (the skeleton) do not move */
+      const kBefore = (D().rows.k || []).map(e => e[0]).join(',');
+      B('VARY').click(); await w(60);
+      out.varyKeepsKick = (D().rows.k || []).map(e => e[0]).join(',') === kBefore;
+      stop(); closeSheet();
+      return out;
+    }''')
+    check(r4['kitSteppers'] == 0 and r4['kitBtns'] == 1, f"the kit row is the list button alone, no steppers: {r4['kitSteppers']}/{r4['kitBtns']}")
+    check(not r4['dice'] and not r4['magic'] and r4['vary'] == 1, f"one chance control (VARY), no DICE or MAGIC in the drum writer: dice={r4['dice']} magic={r4['magic']} vary={r4['vary']}")
+    check(r4['acts'] == ['⌫ BACK', 'CLEAR STEP', 'NEXT ⏭'], f"the action row reads BACK · CLEAR STEP · NEXT: {r4['acts']}")
+    check(r4['every8'] == list(range(0, 64, 8)), f"EVERY 8 with no pad pressed stamps the kick at steps 0,8,…56: {r4['every8']}")
+    check(r4['undo8'] == 0, f"one UNDO takes the whole stamp back: {r4['undo8']}")
+    check(r4['every4'] == [[s, 2] for s in range(0, 64, 4)], f"EVERY 4 on the tapped kick stamps steps 0,4,…60, all accents: {r4['every4']}")
+    check(r4['stampCycle'] == [1, 0, -1], f"a stamped accent cycles mid → soft → off like a hand-placed hit: {r4['stampCycle']}")
+    check(r4['clearStep'] == {'kAt8': False, 'sn': 0, 'pos': 8}, f"CLEAR STEP wipes both voices on step 8 and the cursor stays: {r4['clearStep']}")
+    check(r4['varyKeepsKick'], 'the merged VARY leaves the kick steps where they were')
     await pg.close()
 
 
