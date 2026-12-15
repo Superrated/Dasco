@@ -17,10 +17,29 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
   bass E vs keys F in C). Cause, named in the census: no point in the pipeline compares all parts' sounding pitches;
   every check is one part vs the chord. Muse's report-only joint capture already counts them (30 held contacts:
   chank×keys 11, chank×lead 8, strings×keys 5, chank×strings 4, strings×lead 2).
-- **Next step (proposed):** turn that joint capture into a guard at note-out for the DEALT parts (never user-written
-  notes, `mayAlter`): when a new note would land a semitone from a note another part is holding, move it to the
-  nearest chord tone (or drop it if it is a passing note). Priority order by measured share: hook, strings, keys.
-  TODAY A/B with a flag; done when the scorecard's clash % drops clearly (≥ 3 points on hook/strings) and Wim hears it.
+- **Why "every layer follows the chord" still clashes** (Wim asked; the answer is the design gap): each layer is
+  right on its own, but (1) the chord itself holds a semitone (maj7: B next to C) — keys on the 7 vs hook/bass on the
+  root; (2) lines use passing/approach notes between chord tones (a passing F in the hook vs keys' E) and no layer
+  knows when another does; (3) parts change chord at different moments (bass anticipates, strings hold over the
+  change, keys push) so for a moment one part is on the new chord and one on the old; (4) colour notes vs another
+  part's chord tone (sus 4 in the keys vs the 3 in hook/bass). Nothing ever looks at the parts TOGETHER.
+- Not every semitone overlap is wrong: a short passing note against a chord is often musical. The offenders are
+  long/held overlaps, especially on the beat — weigh the guard and the metric that way.
+
+**The plan — two layers (Wim 15:39: yes):**
+1. **Safety net, first (hours):** a guard at note-out for DEALT notes only (never user-written, `mayAlter`): when a
+   new held note (≥ 1 step, or on a beat) would sound a semitone / minor 9th from a note another part is holding,
+   move it to the nearest tone of the sounding chord that clashes with nothing held (or drop it if it is a
+   passing/approach note). Order by measured share: hook, strings, keys, guitar. Flag + TODAY A/B per CLAUDE.md.
+2. **Root fix, next (the real one):** parts written TOGETHER. (a) A shared per-step map of the pitches already
+   placed (the joint capture, built at deal/generate time, not at playback); each generator and the follow/approach
+   machinery avoid a semitone against notes held in it (register/role split like an arranger: bass the root, keys
+   the 3rd/7th/colour, hook on top, strings avoid the hook's notes). (b) `dealFit`/`fitScore` count cross-part
+   clashes, not only part-vs-chord, so clashing cards are not offered. (c) Chord changes land together: anticipations
+   and holds over a change are checked against the parts already on the new chord. When this works, the guard in
+   step 1 should rarely fire — count how often it fires as the progress measure.
+**Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
+`--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
 ## Now (2026-12-15, v1.859 on main and on the public artifact)
 
