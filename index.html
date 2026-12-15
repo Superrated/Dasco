@@ -10505,10 +10505,11 @@ this.l = l; this.r = r;
 setup(n) { for (const v of this.st) if (v.hz) { if (v.bend > 1e-5) { v.f0 = v.fb * (1 + v.bend); v.bend *= 0.93; } v.setup(n); } }
 }
 let STR_V2 = true;  
+let HS_SNAP = false;  
 const ORC_G = 0.5;  
 class StrVoice { 
 constructor() { this.o = [new SSO(), new SSO(), new SSO()]; this.env = new Env(); this.amp = new Float32Array(6); this.hz = 220; this.target = 220; this.bend = 0; this.bendT = 0; this.bk = 0; this.vib = 0; this.vibPh = Math.random(); this.age = 0; this.pan = 0.5; this.gain = 1; this.vibDepth = 0; this.vibRate = 5.2; this.det = 0; this.sw = 0; this.lpz = 0; }
-on(m, a, d, s, r, reg, gain, glide, orc) { this.sw = 0; this.lpz = 0; this.target = mtoh(m); if (!glide || !this.env.stage) this.hz = this.target; this.glide = glide ? 1 - Math.exp(-1 / (0.06 * SR)) : 1; this.env.on(a, d, s, r); this.gain = gain; this.bend = 0; this.bendT = 0; this.age = 0;
+on(m, a, d, s, r, reg, gain, glide, orc) { if (HS_SNAP) glide = false; this.sw = 0; this.lpz = 0; this.target = mtoh(m); if (!glide || !this.env.stage) this.hz = this.target; this.glide = glide ? 1 - Math.exp(-1 / (0.06 * SR)) : 1; this.env.on(a, d, s, r); this.gain = gain; this.bend = 0; this.bendT = 0; this.age = 0;
 this.orc = orc ? 1 : 0; this.nz = 0; if (orc) { this.amp.fill(0); this.amp[1] = 1; this.gain = gain * ORC_G; this.sw = 1; if (this.dn == null) { this.dn = 0; this.dt = 0; } } else registration(reg, this.amp); }
 bow(v) { this.nz = v; this.nzL = this.nzL || 0; this.nzM = this.nzM || 0; }
 off(fallSemis, fallTime) { this.env.off(); if (fallSemis) { this.bendT = -fallSemis; this.bk = 1 - Math.exp(-1 / (fallTime * SR / 3)); } }
@@ -10864,7 +10865,7 @@ this.hsReg = 0.55; this.hsNote = 69; this.hsRegF = 1;
 this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) { this.gone.fill(0); this.qt.fill(0); } else { this.gone[k] = 0; this.qt[k] = 0; } } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
 this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
 }
-cfg(m) { if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk;   if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR;   if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; if (m.hsReg != null) this.hsReg = m.hsReg; if (m.leadP) for (const k in m.leadP) if (LEADP[k]) Object.assign(LEADP[k], m.leadP[k]);   this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); this.s2R.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); }
+cfg(m) { if (m.hsSnap != null) HS_SNAP = !!m.hsSnap; if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk;   if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR;   if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; if (m.hsReg != null) this.hsReg = m.hsReg; if (m.leadP) for (const k in m.leadP) if (LEADP[k]) Object.assign(LEADP[k], m.leadP[k]);   this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); this.s2R.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); }
 strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc, sid) {
 orc = STR_V2 && orc && bus; let si = 0;
 for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }
@@ -11512,7 +11513,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.842';
+const VERSION = '1.843';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -11966,6 +11967,9 @@ let STAY_OFF = false,
 RESHAPE_OFF = false,
 PEDAL_OFF = false,
 BREATH_OFF = false;
+let BASSCHK_OLD = false,
+HOOKTRUE_OLD = false,
+STRGLIDE_OLD = false;
 const hookStayCard = () => {
 if (STAY_OFF) return false;
 const P = S.players && S.players.lead,
@@ -15707,7 +15711,7 @@ s < 4
 }
 const HOOK_SND = {
 STAB: ['polystab', 'widestab', 'p5brass', 'obbrass', 'frenchfilter', 'junopluck', 'lofistab', 'garageorgan', 'dxbrass', 'dxclav', 'dxhammond'],
-RIFF: ['quack', 'synclead', 'minilead', 'frenchfilter', 'garageorgan', 'italosq', 'odyssey', 'sublead', 'talkbox', 'dxclav', 'dxclav3'],
+RIFF: ['quack', 'minilead', 'frenchfilter', 'garageorgan', 'italosq', 'odyssey', 'sublead', 'talkbox', 'dxclav', 'dxclav3'],
 ARP: ['steelpan', 'silkpoly', 'moroder', 'pluckbell', 'junopoly', 'junopluck', 'nupluck', 'dxbell', 'tapekeys', 'dxclav3', 'dxepiano'],
 LINE: ['breathlead', 'softhorns', 'tapekeys', 'spacelead', 'odyssey', 'supersaw', 'hornens', 'minilead', 'sublead', 'dxstrings', 'solinalead', 'dxtrumpet'],
 CALL: ['whistle', 'talkbox', 'voxsynth', 'hornens', 'm1organ', 'polystab', 'obbrass', 'garageorgan', 'italosq', 'junopoly', 'sublead', 'dxtrumpet', 'dxbrass', 'dxclav'],
@@ -17283,7 +17287,7 @@ four = lib.filter(q => q.length > 32);
 return l >= 1000 && four.length ? four[l % four.length] : lib[l % lib.length];
 }
 const KEYS_SKIP = { clav: [7], fmclav: [7], brass: [6], vapoly: [6], vasyncs: [6] };
-const LEAD_SKIP = ['widestab', 'minilead'];
+const LEAD_SKIP = ['widestab', 'minilead', 'synclead'];
 const HSTR_SKIP = ['pfmstr'];
 function keysOffFrac(kk, l) {
 const q = keysRhy(kk, l) || '';
@@ -29145,8 +29149,18 @@ len: len == null ? 0.25 : o.ghost ? 0.045 : len
 return { stop() {} };
 }
 if (MI) {
-const bt = bassTone(),
-sub = subNote(t, m, len, o);
+const bt = bassTone();
+if (o.ghost && M.subG && M.subO && M.subEnd > t) {
+try {
+M.subG.gain.cancelScheduledValues(t);
+M.subG.gain.setTargetAtTime(0, t, 0.004);
+M.subO.stop(t + 0.05);
+} catch (e) {
+quiet(e);
+}
+M.subEnd = t;
+}
+const sub = subNote(t, m, len, o);
 miPost({
 t,
 ev: 'bass',
@@ -29221,7 +29235,7 @@ let gtrLast = null;
 let GTR_REG_OLD = false;
 let RUBK = null;
 function rubKeys(f) {
-if (!RUBK || !S.players.keys || S.players.keys.mute) return 0;
+if (!RUBK || !(S.players.keys && S.players.keys.spec)) return 0;
 return f.reduce((a, m) => a + (RUBK.some(q => Math.abs(m - q) === 1) ? 8 : 0), 0);
 }
 function gtrFrag(ci, sus) {
@@ -29591,7 +29605,7 @@ if (o && o.stab && !SUSTAIN.has(keysKind())) keysStabT = t;
 if (Array.isArray(notes) && notes.length > 1) {
 const str = o && (o.forceStr || o.swell);
 if (!str && !(o && o.noCap)) notes = underHook(notes);
-if (!str && S.players.chank && !S.players.chank.mute && (S.players.chank.pat || []).some(Boolean)) {
+if (!str && S.players.chank && (S.players.chank.pat || []).some(Boolean)) {
 notes = [...new Set(notes.map(m => (m > 72 ? m - 12 : m)))].sort((a, b) => a - b);
 }
 notes = secVoice(
@@ -29961,7 +29975,7 @@ flute: 'full', breathlead: 'full', solinalead: 'full', voxsynth: 'full', talkbox
 fatsoft: 'full', glowkeys: 'full',
 hornens: 'brass', p5brass: 'brass', obbrass: 'brass', warmbrass: 'brass',
 dxclav: 'line', dxclav3: 'line', fmpluck: 'line', nupluck: 'line', glasskeys: 'line',
-dxepiano: 'line', frenchfilter: 'line', synclead: 'line', supersaw: 'line', odyssey: 'line',
+dxepiano: 'line', frenchfilter: 'line', supersaw: 'line', odyssey: 'line',
 dxhammond: 'organ', garageorgan: 'organ'
 };
 function perfNote(hk, t, m, len, op) {
@@ -29997,7 +30011,7 @@ return { a: accM, off: prof === 'brass' && accM > 0 ? 0 : baseOff, prof };
 function leadNote(t, m, len, slide, op) {
 op = op || {};
 if (!op.orn && voxSinging(t)) return;
-if (followMode('lead') !== 'off') m = chordFix(m, S.ciNow);
+if (followMode('lead') !== 'off' && !(op.tp && !HOOKTRUE_OLD)) m = chordFix(m, S.ciNow);
 if (!op.orn && flOrnament(t, m, len, slide, op)) return;
 if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;
 if (len != null) len *= bloomLen(t, 0.6);
@@ -30514,6 +30528,7 @@ MI.port.postMessage(
 Object.assign(
 {
 ev: 'cfg',
+hsSnap: !STRGLIDE_OLD,
 bpm: S.bpm,
 lead: ERA[S.era].lead,
 hkP: HOOK2,
@@ -34021,7 +34036,7 @@ keys: [
 ['squelch', 'SQUELCH STAB']
 ],
 lead: Object.entries(HOOK2)
-.filter(([k]) => k !== 'acidline' && !HOOK_DROPPED[k] && !/^p[A-Z]/.test(k))
+.filter(([k]) => k !== 'acidline' && k !== 'synclead' && !HOOK_DROPPED[k] && !/^p[A-Z]/.test(k))
 .map(([k, v]) => [k, v.n]),
 hstr: [
 ['solina', 'SOLINA'],
@@ -36740,7 +36755,6 @@ lead: [
 'obbrass',
 'spacelead',
 'lofisq',
-'synclead',
 'fmgrowl',
 'fmsax'
 ]  ,
@@ -36879,7 +36893,7 @@ perc: ['syndrum', '727', 'claves'],
 bass: ['seq', 'sh101', 'saw'],
 chank: ['muted', 'env'],
 keys: ['vapoly', 'bitstr', 'strings'],
-lead: ['minilead', 'synclead', 'italosq', 'spacelead'],
+lead: ['minilead', 'italosq', 'spacelead'],
 hstr: ['juno', 'celesta', 'polysix']
 },
 italo: {
@@ -44476,7 +44490,7 @@ n = [v[e.ln % v.length] + 12 * Math.floor(e.ln / v.length)];
 } else if (p === 'lead') n = [hookPitchOf(e, ci, s % 16)];
 else if (p === 'hstr') {
 const lift = S.strLift;
-S.strLift = !!(S.players.chank && !S.players.chank.mute && S.players.chank.pat);
+S.strLift = !!(S.players.chank && S.players.chank.pat);  
 try {
 if (e.t === 'line') n = [hsPitch(e, ci, ci) + (e.cr || 0)];
 else if (e.t === 'arp') {
@@ -49465,6 +49479,7 @@ hookIdx: 21
 },
 {
 id: 'perf-line',
+off: 'retired'  ,
 g: 'PERFORMANCE',
 t: 'SYNC LEAD · LINE RULES',
 q: 'A line sound gets the two rules only — melody accents and human timing, no vibrato, no twin. PERFORMED or AS SHIPPED.',
@@ -49710,6 +49725,39 @@ kind: 'subchord',
 sides: [true, false],
 seed: 4903,
 pack: 'rink'
+},
+{
+id: 'basschk-approaches',
+g: 'WRONGNESS',
+t: 'BASS APPROACHES · CHORD CHECK',
+q: 'The bass line from the hunt: its approach and figure tones were never chord-checked — a held Eb sat over Em9, flat-5 and flat-9 approaches rubbed the sounding chord. One side checks them like every other part; the other plays them as shipped. Which sits right?',
+kind: 'basschk',
+sides: [true, false],
+seed: 4754,
+pack: 'philly',
+hookIdx: 21
+},
+{
+id: 'strsnap-start',
+g: 'WRONGNESS',
+t: 'STRINGS · START ON PITCH',
+q: 'The strings used to glide into every note from the previous pitch (60 ms), so every note started on the wrong pitch. One side starts each note on its own pitch; the other glides in as shipped. Which sounds true?',
+kind: 'strsnap',
+sides: [true, false],
+seed: 4754,
+pack: 'philly',
+hookIdx: 21
+},
+{
+id: 'hooktrue-arch',
+g: 'WRONGNESS',
+t: 'HOOK · PLAYED AS SCORED',
+q: 'The ARCH MOTIF hook: the dealer scored its stayed Ab, but playback used to "repair" it to A against the chord — the played hook was not the scored hook. One side plays the hook exactly as scored; the other repairs it as shipped. Which is the hook?',
+kind: 'hooktrue',
+sides: [true, false],
+seed: 7111,
+pack: 'philly',
+hookN: 'ARCH MOTIF'
 }
 ];
 
@@ -49814,7 +49862,10 @@ artic: v => (v ? 'BAND MARKS' : 'NO MARKS'),
 subchord: v => (v ? 'NEW LAST CHORD' : 'AS SHIPPED'),
 kgate: v => (v ? 'VARIED GATES' : 'EVERY GATE A 16TH'),
 greg: v => (v ? 'DOWN FIVE' : 'OLD REGISTER'),
-gring: v => (v ? 'RINGS SUSTAIN' : 'RINGS CUT SHORT')
+gring: v => (v ? 'RINGS SUSTAIN' : 'RINGS CUT SHORT'),
+basschk: v => (v ? 'APPROACHES CHECKED' : 'APPROACHES FREE'),
+strsnap: v => (v ? 'STARTS ON PITCH' : 'GLIDES IN'),
+hooktrue: v => (v ? 'PLAYED AS SCORED' : 'PLAYED AS REPAIRED')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -49888,6 +49939,10 @@ SUBCH_OLD = false;
 KEYS_GATE_OLD = false;  
 GTR_REG_OLD = false;  
 GTR_RING_OLD = false;  
+BASSCHK_OLD = false;  
+HOOKTRUE_OLD = false;  
+STRGLIDE_OLD = false;  
+if (typeof miCfg === 'function') miCfg();  
 FILLACC_OLD = false;
 PROG_TASTE = null;
 PROG_OLD = false;
@@ -50038,6 +50093,9 @@ if (x.kind === 'subchord') SUBCH_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'kgate') KEYS_GATE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'greg') GTR_REG_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'gring') GTR_RING_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'basschk') BASSCHK_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'hooktrue') HOOKTRUE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'strsnap') STRGLIDE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'lines') APPR_OFF = true;  
 const cacheKey =
 x.id +
@@ -50163,6 +50221,22 @@ sub: ''
 }
 }
 if (x.kind === 'stay' && x.hookN) {
+const hi = HOOK_LIB.findIndex(h => h.n === x.hookN && !h.del);
+if (hi >= 0) {
+const H = HOOK_LIB[hi];
+applyCard({
+p: 'lead',
+rs: 12345,
+dens: 0.45,
+snd: x.snd || (H.snd || [])[0] || SOUNDS.lead[0][0],
+f: { kind: 'riff', hook: hi, hookN: H.n, stay: 1, reshape: 0, kn: { echo: H.echo ?? 0.2 } },
+title: H.n,
+tags: H.tags || [],
+sub: ''
+});
+}
+}
+if (x.kind === 'hooktrue' && x.hookN) {
 const hi = HOOK_LIB.findIndex(h => h.n === x.hookN && !h.del);
 if (hi >= 0) {
 const H = HOOK_LIB[hi];
@@ -50311,6 +50385,9 @@ revKeepOnly(['drums', 'bass', 'chank']);
 if (x.kind === 'cstr')
 revKeepOnly(['drums', 'bass', 'hstr']);  
 if (x.kind === 'cappr') revKeepOnly(['drums', 'bass']);  
+if (x.kind === 'basschk') revKeepOnly(['drums', 'bass', 'keys']);  
+if (x.kind === 'strsnap') revKeepOnly(['drums', 'bass', 'hstr']);  
+if (x.kind === 'hooktrue') revKeepOnly(['drums', 'bass', 'keys', 'lead']);  
 if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit')
 revKeepOnly(['drums', 'bass', 'lead']);  
 if (x.bed) revKeepOnly(x.bed);  
@@ -50446,6 +50523,15 @@ GTR_REG_OLD = !v;
 } else if (x.kind === 'gring') {
 GTR_RING_OLD = !v;
 regen('chank');
+} else if (x.kind === 'basschk') {
+BASSCHK_OLD = !v;
+dropCache('bass');
+} else if (x.kind === 'hooktrue') {
+HOOKTRUE_OLD = !v;
+dropCache('lead');
+} else if (x.kind === 'strsnap') {
+STRGLIDE_OLD = !v;
+if (typeof miCfg === 'function') miCfg();
 } else if (x.kind === 'solens') {
 SOLENS_OLD = !v;
 if (typeof miCfg === 'function') miCfg();
@@ -55181,7 +55267,7 @@ if (b.dub) dubThrow(t, x.ci);
 advance(t, x, false);
 return;
 }
-x.on = p => {
+x.on = (p, mus) => {
 if (!smpPartOn(p)) return false;
 if (S.walkIn && !walkInOn(p)) return false;
 if ((x.hitNow || x.hitRest) && (p === 'bass' || p === 'keys' || p === 'chank' || p === 'hstr')) return false;
@@ -55191,10 +55277,10 @@ SYN('room') &&
 x.bs >= 13 &&
 (b ? b.tomFill || b.fill : x.bar % 8 === 7) &&
 p !== 'drums' &&
-x.on('drums')
+x.on('drums', mus)
 )
 return false;
-if (track && b && b.bassTease) return p === 'bass' && !S.players.bass.mute;
+if (track && b && b.bassTease) return p === 'bass' && (mus || !S.players.bass.mute);
 if (track && b && b.echoOut && x.bs >= 4 && S.songPos >= songOrder().length - 1) return false;
 if (track && b && b.soloLead && p === 'lead') return false;
 if (track && b && b.bandStop) return false;
@@ -55202,11 +55288,11 @@ if (track && b && b.mute && b.mute[p]) return false;
 if (S.mode === 'walk') {
 const i = WALK.indexOf(p);
 return (
-i >= 0 && (i <= S.walk.step || !!S.walk.cur[p]) && !S.players[p].mute
+i >= 0 && (i <= S.walk.step || !!S.walk.cur[p]) && (mus || !S.players[p].mute)
 );
 }
-if (!track) return S.solo ? S.solo === p : !S.players[p].mute;
-if (S.players[p].mute) return false;
+if (!track) return mus ? true : S.solo ? S.solo === p : !S.players[p].mute;
+if (!mus && S.players[p].mute) return false;
 if (!b) return true;
 if (p === 'lead') return !!b.hook;
 if (p === 'hstr') return !!b.strings;
@@ -55490,12 +55576,9 @@ if (!bassApproachTakes(x, occ)) return false;
 const salt = ((S.players.bass && S.players.bass.rs) || 1) * 31 + (x.bar % 4) * 7;
 const ap = chordApproaches(bassNciEff(x))[0],
 apOff = ap ? ap.semi[hash01(salt + 3) < 0.6 ? 0 : 1] : hash01(salt + 3) < 0.6 ? -1 : 1;
-bassNote(
-x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0),
-bassRoot(bassNciEff(x)) + apOff + 12 * kn('bass', 'oct', 0),
-x.d * 0.9 * kn('bass', 'len', 1),
-{ len: 1, tone: '0', v: 0.7 }
-);
+let am = bassRoot(bassNciEff(x)) + apOff + 12 * kn('bass', 'oct', 0);
+if (!BASSCHK_OLD) am = bassChkTone(am, bassCiEff(x), 1, true, x.bs);
+bassNote(x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0), am, x.d * 0.9 * kn('bass', 'len', 1), { len: 1, tone: '0', v: 0.7 });
 return true;
 }
 const PLAY = {
@@ -55873,9 +55956,8 @@ const tg = x.t + (hat ? x.f('hat') : x.f('chank')) + x.sw + x.jit() * (hat ? 0.2
 gv = gtrVoicing(ci, sus);
 if (
 (k === 'R' || k === 'r') &&
-x.on('keys') &&
-!SUSTAIN.has(keysKind()) &&
-!(S.players.keys && S.players.keys.mute)
+x.on('keys', 1)   &&
+!SUSTAIN.has(keysKind())
 ) {
 const ke = x.pat('keys')[x.s];
 if ((ke && (ke.stab || ke.v)) || Math.abs(keysStabT - tg) < x.d * 0.6) k2 = 'm';
@@ -56036,7 +56118,7 @@ const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery |
 if (ev > 2 && x.bar % ev >= 2 && !hook4()) return;
 const e = x.pat('lead')[x.s];
 if (!e) return;
-if (!e.acc && hookDodge() && x.on && x.on('keys') && !(S.players.keys && S.players.keys.mute)) {
+if (!e.acc && hookDodge() && x.on && x.on('keys', 1)) {
 const K = x.pat('keys'),
 n = (K && K.length) || 64;
 if (K && (K[x.s % n] || K[(x.s + n - 1) % n])) return;
@@ -56063,9 +56145,10 @@ t += x.d;
 len -= x.d;
 }
 }
-const fwBy = !CF2_OLD && ['off', 'home'].includes(followMode('lead'));
-let mm = (fwBy ? m : pentaSnap(m)) + lo + (x.b && x.b.hookOct ? 12 : 0);
-if (followMode('lead')) {
+const fwBy = !CF2_OLD && ['off', 'home'].includes(followMode('lead')),
+tp = !!(o && o.tp);  
+let mm = (fwBy || tp ? m : pentaSnap(m)) + lo + (x.b && x.b.hookOct ? 12 : 0);
+if (followMode('lead') && !tp) {
 const rd = CH[x.ci].off - CH[S.slots[0]].off,
 m0 = e.c != null || e.mo != null || e.arp != null ? mm - rd : mm;
 if (!e.anch && (followMode('lead') !== 'reshape' || (e.c == null && e.mo == null && e.arp == null)))
@@ -56073,7 +56156,8 @@ mm = followPitch('lead', mm, x.ci, m0);
 }
 if (
 !(o && (o.nf || o.shd)) &&
-!fwBy
+!fwBy &&
+!tp
 )
 while (mm < 60) mm += 12;
 if (o && o.var && !['off', 'home'].includes(followMode('lead'))) {
@@ -56085,6 +56169,7 @@ if (Math.abs(q - mm) <= 5) mm = q;
 if (
 x.bs % 4 === 0 &&
 !(o && o.shd) &&
+!tp &&
 !['off', 'home'].includes(followMode('lead'))
 ) {
 const ct = chordNotes(x.ci, 48, true).map(q => ((q % 12) + 12) % 12),
@@ -56092,11 +56177,10 @@ pc = ((Math.round(mm) % 12) + 12) % 12;
 if (!ct.includes(pc) && ct.includes((pc + 11) % 12)) mm -= 1;
 }
 if (
-!(o && (o.nf || o.chord || o.shd)) &&
+!(o && (o.nf || o.chord || o.shd || o.tp)) &&
 !['off', 'home'].includes(followMode('lead')) &&
 x.on &&
-x.on('bass') &&
-!(S.players.bass && S.players.bass.mute)
+x.on('bass', 1)  
 ) {
 const Bp = x.pat('bass'),
 be = Bp && Bp[x.s % (Bp.length || 64)];
@@ -56215,17 +56299,19 @@ else if (e.mo != null) {
 const m = snap(pcNear((S.key + CH[ci].off) % 12, 60) + e.mo);
 LN(t, m, e.len * d * 0.85, e.slide, { kind: hookTone() });
 } else if (e.c != null) {
-let m0 =
-hookCPitch(e, e.anch ? homeCiIn(S.slots) : ci) +
-(e.nf ? 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12)) : 0),
+let m0 = HOOKTRUE_OLD
+? hookCPitch(e, e.anch ? homeCiIn(S.slots) : ci) +
+(e.nf ? 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12)) : 0)
+: hookPitchOf(e, ci, x.s),
 o = {
 kind: hookTone(),
 vel: e.vl != null ? VEL_GAIN[e.vl] : e.acc ? 1.15 : hookAcc(x, e.len),
 var: hookVar(x)
 };
+if (!HOOKTRUE_OLD) o.tp = 1;
 if (e.nf) {
 o.nf = 1;
-while (m0 > 84) m0 -= 12;
+if (HOOKTRUE_OLD) while (m0 > 84) m0 -= 12;
 }
 if (e.g) LN(t - 0.045, scStep(m0, -1), 0.04, 0, { ...o, vel: 0.7 });
 if ((e.h || e.r) && e.pi) {
@@ -56286,7 +56372,7 @@ const { d, ci, b } = x,
 t = x.t + x.sw;
 if (b && !b.strings) return;
 const e = x.pat('hstr')[x.s];
-S.strLift = x.on('chank') && !(S.players.chank && S.players.chank.mute);
+S.strLift = x.on('chank', 1);  
 const chg = strFollow(x, t, d);
 if (S.abs === STRF.skipAt && e && e.t === 'swell') return;
 strSwellEarly(x, t, d);
@@ -56597,6 +56683,27 @@ e.lnTo == null &&
 const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12),
 pc = ((m % 12) + 12) % 12;
 if (!ct.includes(pc) && ct.includes((pc + 11) % 12)) m -= 1;
+}
+if (!BASSCHK_OLD && !e.fix && !e.anch && e.ln == null && e.lnTo == null && !(S.players.bass.spec && S.players.bass.spec.ownN))
+m = bassChkTone(m, ci, e.len || 1, e.ap != null, bs);
+return m;
+}
+function bassChkTone(m, ci, len, isAp, bs) {
+const tones = CH[ci] && CH[ci].t ? CH[ci].t : [],
+minor = tones.includes(3),
+major = tones.includes(4),
+d = (((Math.round(m) - (((bassRoot(ci) % 12) + 12) % 12)) % 12) + 12) % 12;
+const bad =
+d === 6   ||
+(d === 1 && !(bs === 15 && len <= 1))   ||
+(minor && d === 4)   ||
+(major && (d === 3 || d === 5 || d === 8))   ||
+(major && d === 10 && tones.includes(11) && !tones.includes(10))   ||
+(d === 11 && !isAp && len >= 3);  
+if (bad) {
+const ct = chordNotes(ci, 48, true).map(q => ((q % 12) + 12) % 12);
+for (let dd = 1; dd <= 12; dd++)
+if (ct.includes((((Math.round(m) + dd) % 12) + 12) % 12)) return m + dd;
 }
 return m;
 }
@@ -57074,7 +57181,7 @@ const k = S.abs >> 4;
 if (x._b16k === k) return x._b16;
 let g = 0,
 sh = 0;
-const gp = x.on('chank') ? x.pat('chank') : null,
+const gp = x.on('chank', 1) ? x.pat('chank') : null,
 pp = x.pat('perc');
 for (let i = 0; i < 16; i++) {
 const s = (x.s & ~15) + i;
@@ -57168,7 +57275,7 @@ return e.c != null
 function verseLine(x) {
 const H = S.players.hstr,
 L = S.players.lead;
-if (!H || H.mute || !L || L.mute || !S.walk.cur.hstr || !S.walk.cur.lead) return;
+if (!H || H.mute || !L || !S.walk.cur.hstr || !S.walk.cur.lead) return;  
 const N = hookSimple(),
 e = N[x.s % N.length];
 if (!e) return;
@@ -57850,7 +57957,7 @@ b.gap8 ||
 b.noKick)
 )
 return;
-const on = ['bass', 'keys', 'chank', 'hstr'].filter(p => x.on(p));
+const on = ['bass', 'keys', 'chank', 'hstr'].filter(p => x.on(p, 1));
 if (on.length < 2) return;
 if (H.includes(x.bs)) x.hitNow = on;
 else x.hitRest = true;
@@ -57859,6 +57966,7 @@ function bandHit(x) {
 const t = x.t,
 ci = x.nci ?? x.ci,
 on = x.hitNow;
+const aud = p => !S.players[p] || (S.solo ? S.solo === p : !S.players[p].mute);
 try {
 if (x.on('drums') && !(x.b && x.b.noKick)) {
 kick(t, 1, kn('drums', 'kick', 1));  
@@ -57867,13 +57975,13 @@ hat(t, true, 0.7);
 const pb = x.b ? (x.b.i ?? S.pbar) : x.bar % 8;
 if (pb % 8 === 7) crash(t, 0.55);
 }
-if (on.includes('bass'))
+if (on.includes('bass') && aud('bass'))
 bassNote(t + x.f('bass') * 0.35, bassRoot(ci) + 12 * kn('bass', 'oct', 0), x.d * 1.8, {
 len: 2,
 tone: '0',
 v: 1
 });
-if (on.includes('keys')) {
+if (on.includes('keys') && aud('keys')) {
 const stb = !SUSTAIN.has(keysKind());
 keysNote(t + x.f('keys'), keysFloor(vlead(keysChord(ci, 55))), (stb ? 1.8 : 6) * x.d, {
 ci,
@@ -57882,8 +57990,8 @@ vel: 0.095 * kn('keys', 'vel', 1)
 });
 S.pushed = x.bar + 1;
 }
-if (on.includes('chank')) chankHit(t + x.f('chank'), gtrVoicing(ci), 'R', 0, 1);
-if (on.includes('hstr')) stringStab(t, ci, null, 0.6);
+if (on.includes('chank') && aud('chank')) chankHit(t + x.f('chank'), gtrVoicing(ci), 'R', 0, 1);
+if (on.includes('hstr') && aud('hstr')) stringStab(t, ci, null, 0.6);
 } catch (e) {
 quiet(e);
 }
