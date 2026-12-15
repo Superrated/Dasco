@@ -51,3 +51,5 @@ Measured: main 4-bar bassline of 269 admitted corpus records vs all 114 bass car
 - v1.846 AUTO ⚓ done for own bass lines; open: split long held bass notes at a chord change like hook/strings do.
 
 - v1.848 written-over chord on every typed note (⚓/AUTO keep what you heard); chord cards ranked against your own line (progFit).
+
+- v1.851 ● PLAY IN on the keypad (playhead step, held length, keys follow the bar's chord); orange = rub colour; tension strip; long-press drag length. Open: Captain Melody ideas (MORE LIKE THIS, step/leap + density for MAGIC, FIRST NOTE).

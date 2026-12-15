@@ -10133,6 +10133,12 @@ gap: 3px;
 min-height: 34px;
 }
 }
+.kpkey.col.rub b { color: #ec8a5f; }
+.kpkey.col.rub { border-color: rgba(236, 138, 95, .65); background: rgba(236, 138, 95, .1); }
+.kpkey.live { background: #5a2324; border-color: #e4572e; }
+.kpkey.live b, .kpkey.live small { color: #ffd9cc; }
+.kpslim .kpkey { white-space: nowrap; overflow: hidden; padding-left: 4px; padding-right: 4px; gap: 5px; }
+.kpslim .kpkey small { font-size: 10px; letter-spacing: 0; }
 
 </style>
 </head>
@@ -11523,7 +11529,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.850';
+const VERSION = '1.851';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -43872,10 +43878,17 @@ return line;
 const KP_HINTS = {
 bass: [
 ['→', "Sgt. Groove: → plays the next chord's root a step early — a pickup into the change."],
-['⚓', 'Sgt. Groove: ⚓ PIN keeps a note still while the chords move. Tap it on a note, or before you type one.']
+['⚓', 'Sgt. Groove: ⚓ PIN keeps a note still while the chords move. Tap it on a note, or before you type one.'],
+['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.']
 ],
-lead: [['⚓', 'Sgt. Groove: ⚓ PIN keeps a note still while the chords move. Tap it on a note, or before you type one.']],
-hstr: [['⚓', 'Sgt. Groove: ⚓ PIN keeps a string note still while the chords move — the held-note trick.']],
+lead: [
+['⚓', 'Sgt. Groove: ⚓ PIN keeps a note still while the chords move. Tap it on a note, or before you type one.'],
+['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.']
+],
+hstr: [
+['⚓', 'Sgt. Groove: ⚓ PIN keeps a string note still while the chords move — the held-note trick.'],
+['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.']
+],
 chank: [['POP NOTE', 'Sgt. Groove: POP NOTE picks which chord note a POP plays. Tap it right after a POP.']]
 };
 function kpHint(p, force) {
@@ -59056,6 +59069,7 @@ walkSolo(null);
 }
 S.mineSolo = false;
 S.mineLive = false;
+S.kpLive = null;  
 S.mineRec = false;
 mineTidy(p);
 }
@@ -59071,6 +59085,7 @@ if (!mineCanWrite(p)) return mineSheet(p, 'lib');
 S.mineNew = false;
 S.mineArp = false;
 S.mineLive = false;
+S.kpLive = null;  
 mineSheet(p, 'write');
 const go = [...document.querySelectorAll('#sheet button')].find(x => /START FROM WHAT I HAVE/.test(x.textContent));
 if (go) {
@@ -59127,6 +59142,7 @@ if (S.walkSolo === p && S.mineSolo) walkSolo(null);
 S.mineSolo = false;
 S.barLoop = null;
 S.mineLive = false;
+S.kpLive = null;  
 S.mineRec = false;
 mineTidy(p);
 }
@@ -59298,6 +59314,7 @@ if (!sel) return;
 S.mineNew = false;
 S.mineArp = false;
 S.mineLive = false;
+S.kpLive = null;  
 S.mineBar = 0;
 S.mineStep = null;
 mineSheet(p, 'write');
@@ -60358,6 +60375,7 @@ if (!S.playing) start();
 S.mineBar = 0;
 S.mineStep = null;
 S.mineLive = false;
+S.kpLive = null;  
 mineSheet(p, 'write');
 };
 b.append(
@@ -60573,6 +60591,7 @@ S.mineSolo = false;
 S.barLoop = null;
 S.mineRec = false;
 S.mineLive = false;
+S.kpLive = null;  
 mineWritingEnd();
 if (
 !mineNotes(O) ||
@@ -61551,6 +61570,25 @@ return !CH[ci].t.some(t => (rp + t) % 12 === pc);
 return true;
 }
 }
+const KP_TEN_COL = ['#e9b949', '#a297e0', '#ec8a5f'];
+function kpTen(p, e) {
+if (!kpColour(p, e)) return 0;
+try {
+const ci0 = mineCi(p, Math.floor(e[0] / 16)),
+ci = e[8] && p === 'hstr' ? wcOf({ wc: e[9] }) : ci0,
+rp = (S.key + CH[ci].off) % 12,
+ct = CH[ci].t.map(t => (rp + t) % 12),
+pc =
+p === 'bass'
+? mineBassPc(e[1], ci)
+: p === 'hstr'
+? ((hookBtPitch(e[7], ci, 76) % 12) + 12) % 12
+: ((hookCPitch({ c: e[1], sd: e[4], bt: e[6] }, ci) % 12) + 12) % 12;
+return ct.includes((pc + 11) % 12) ? 2 : 1;
+} catch (x) {
+return 1;
+}
+}
 const KP_LANE_COL = ['#e4572e', '#f3a712', '#e9b949', '#2fa89a', '#a7c957', '#a297e0', '#e889a8'],
 KP_GX = 22;  
 const KP_TAG = {
@@ -61703,6 +61741,7 @@ S.mineSolo = false;
 S.barLoop = null;
 S.mineRec = false;
 S.mineLive = false;
+S.kpLive = null;  
 mineWritingEnd();
 if (!mineNotes(O) || O.named || !/^MY [A-Z ]+ \d+$/.test(O.n)) {
 const n = O.n,
@@ -61734,6 +61773,27 @@ if (e[ix] != null || (p === 'bass' && e[1] === BLEAD)) return;
 const c = kpAnch(p, e) || O.auto ? homeCiIn(S.slots) : mineCi(p, Math.floor(e[0] / 16));
 if (c != null && c !== 14 && CH[c]) e[ix] = c;
 });
+}
+function kpHeldEnd() {
+const h = S.kpHeld;
+if (!h) return;
+S.kpHeld = null;
+if (!ctx || !h.e) return;
+const nxt = h.O.ev.filter(q => q[0] > h.e[0]).reduce((a, q) => Math.min(a, q[0]), 64 + h.e[0]),
+len = Math.max(1, Math.min(16, nxt - h.e[0], Math.round((ctx.currentTime - h.t) / sd())));
+if (len !== h.e[2]) {
+h.e[2] = len;
+try {
+h.W.store();
+h.W.apply(h.O);
+} catch (x) {
+quiet(x);
+}
+}
+}
+if (typeof document !== 'undefined') {
+document.addEventListener('pointerup', kpHeldEnd);
+document.addEventListener('pointercancel', kpHeldEnd);
 }
 function keypadWrite(b, p, O, W) {
 kpWriteOut(O, W);
@@ -61772,7 +61832,7 @@ return;
 }
 kpLight();
 };
-const writeNote = (idx, loud) => {
+const writeNote = (idx, loud, live) => {
 const s = abs();
 snap();
 const span = O.ev.find(e => e[0] < s && s < e[0] + (e[2] || 1));
@@ -61799,14 +61859,21 @@ W.play(e, ci());
 } catch (x) {
 quiet(x);
 }
+if (live) {
+drawPic();
+kpLight();
+return e;
+}
 advance();
+return e;
 };
 const pic = el('canvas', 'kppic');
-pic.style.height = kpPicH(150) + 'px';
+const picH = () => Math.max(56, kpPicH(150) - (ghostEv ? 46 : 0));
+pic.style.height = picH() + 'px';
 const drawPic = () => {
 const dpr = window.devicePixelRatio || 1,
 w = pic.clientWidth || 358,
-h = kpPicH(150);
+h = picH();
 if (pic.width !== w * dpr) {
 pic.width = w * dpr;
 pic.height = h * dpr;
@@ -61859,11 +61926,12 @@ g.strokeRect(X(k * 16) + 0.8, 17, w / 4 - 1.6, h - 25);
 }
 const written = new Set(O.ev.map(e => e[0])),
 anchored = new Set(O.ev.filter(e => (bass ? e[7] : hstr ? e[8] : (e[3] || '').includes('k'))).map(e => e[0])),
-colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0]));  
+colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0]))  ,
+rub = new Set(O.ev.filter(e => kpTen(p, e) === 2).map(e => e[0]));  
 sets.forEach(st => {
 st.ns.forEach(n => {
 const nw = Math.max(3, X(n.len || 1) - 1.5);
-g.fillStyle = st.main && n.mv ? '#f3e6d0' : st.main && colour.has(n.s) ? '#a297e0' : st.col;
+g.fillStyle = st.main && n.mv ? '#f3e6d0' : st.main && rub.has(n.s) ? KP_TEN_COL[2] : st.main && colour.has(n.s) ? '#a297e0' : st.col;
 g.globalAlpha = st.main ? (written.has(n.s) ? 0.95 : 0.4) : 1;
 g.beginPath();
 g.roundRect(X(n.s) + 0.75, Y(n.m) - 4.5, nw, 9, 3);
@@ -61939,21 +62007,110 @@ g.roundRect(X(gs) + 0.75, Y(m) - 4.5, nw, 9, 3);
 g.stroke();
 });
 }
+{
+const mainNs = (sets.find(st => st.main) || { ns: [] }).ns;
+picHit = [];
+O.ev.forEach(e => {
+const tn = kpTen(p, e),
+len = Math.max(1, e[2] || 1);
+g.globalAlpha = 0.9;
+g.fillStyle = KP_TEN_COL[tn];
+g.fillRect(X(e[0]) + 0.5, h - 6, Math.max(2, X(len) - 1), 3);
+const n = mainNs.find(q => q.s === e[0]);
+if (n) picHit.push({ s: e[0], x0: X(e[0]), x1: X(e[0] + len), y: Y(n.m) });
+});
+g.globalAlpha = 1;
+pic._hit = picHit;  
+}
 const cx = X(abs());
-g.strokeStyle = '#e9b949';
+g.strokeStyle = S.kpLive === p ? '#e4572e' : '#e9b949';
 g.lineWidth = 2;
 g.beginPath();
 g.moveTo(cx, 18);
 g.lineTo(cx, h - 8);
 g.stroke();
-g.fillStyle = '#e9b949';
+g.fillStyle = S.kpLive === p ? '#e4572e' : '#e9b949';
 g.beginPath();
 g.moveTo(cx - 4.5, 18);
 g.lineTo(cx + 4.5, 18);
 g.lineTo(cx, 25);
 g.fill();
 };
+let picHit = [],
+lp = null,
+dragged = false;
+pic.style.touchAction = 'none';
+const picStep = ev => {
+const r = pic.getBoundingClientRect();
+return Math.max(0, Math.min(63, Math.floor(((ev.clientX - r.left) / r.width) * 64)));
+};
+pic.addEventListener('pointerdown', ev => {
+dragged = false;
+const r = pic.getBoundingClientRect(),
+x = ev.clientX - r.left,
+y = ev.clientY - r.top,
+hit = picHit.find(n => x >= n.x0 - 6 && x <= Math.max(n.x1, n.x0 + 10) + 6 && Math.abs(y - n.y) <= 12),
+e = hit && at(hit.s);
+if (!e) return;
+const pid = ev.pointerId;
+lp = {
+e,
+x0: ev.clientX,
+on: false,
+t: setTimeout(() => {
+if (!lp) return;
+lp.on = true;
+snap();
+try {
+pic.setPointerCapture(pid);
+} catch (x2) {
+quiet(x2);
+}
+toast('Drag sideways to set the length.');
+}, 380)
+};
+});
+pic.addEventListener('pointermove', ev => {
+if (!lp) return;
+if (!lp.on) {
+if (Math.abs(ev.clientX - lp.x0) > 10) {
+clearTimeout(lp.t);
+lp = null;
+}
+return;
+}
+const st = picStep(ev),
+nxt = O.ev.filter(q => q[0] > lp.e[0]).reduce((a, q) => Math.min(a, q[0]), 64),
+len = Math.max(1, Math.min(16, Math.min(nxt, st + 1) - lp.e[0]));
+if (len !== lp.e[2]) {
+lp.e[2] = len;
+dragged = true;
+try {
+W.apply(O);
+} catch (x) {
+quiet(x);
+}
+drawPic();
+}
+});
+const lpEnd = () => {
+if (!lp) return;
+clearTimeout(lp.t);
+if (lp.on) {
+dragged = true;
+re();
+drawPic();
+toast('Length: ' + lp.e[2] + (lp.e[2] === 1 ? ' step.' : ' steps.'));
+}
+lp = null;
+};
+pic.addEventListener('pointerup', lpEnd);
+pic.addEventListener('pointercancel', lpEnd);
 pic.addEventListener('click', ev => {
+if (dragged) {
+dragged = false;
+return;
+}
 const r = pic.getBoundingClientRect(),
 k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4)));
 if (k !== K.bar) {
@@ -62051,7 +62208,7 @@ if (K.bar > 0) return false;
 toast('Write bar 1 first — this works from the bar before.');
 return true;
 };
-if (K.bar > 0 && !getBar(K.bar).length && getBar(K.bar - 1).length) {
+if (S.kpLive !== p && K.bar > 0 && !getBar(K.bar).length && getBar(K.bar - 1).length) {
 const prev = getBar(K.bar - 1),
 f = prev[0][1],
 root = bass ? 1 : 0;
@@ -62062,6 +62219,7 @@ return cc;
 });
 ghostEv[ghostEv.length - 1][1] = root;
 }
+pic.style.height = picH() + 'px';  
 const ghostRow = ghostEv
 ? row(
 btn(
@@ -62200,11 +62358,12 @@ return sus && is3(i) ? w0.replace('3', '4') : w0;
 };
 const mkKey = (i, slim) => {
 const colour = bass ? ['2', '4', '6'].includes(BLAD[i]) : [1, 3, 5].includes(i % 7),
+rubK = colour && !(sus && is3(i)) && keyPc(i) != null && chordPcs.includes((keyPc(i) + 11) % 12) && !chordPcs.includes(keyPc(i)),
 k = el(
 'button',
 'kpkey' +
 (slim ? ' slim' : '') +
-(dup(i) ? ' dup' : sus && is3(i) ? ' ct' : colour ? ' col' : isTone(i) ? ' ct' : '')
+(dup(i) ? ' dup' : sus && is3(i) ? ' ct' : rubK ? ' col rub' : colour ? ' col' : isTone(i) ? ' ct' : '')
 ),
 lab = el('b', '', word(i)),
 sub = el('small', '', dup(i) ? 'SAME' : noteName(i));
@@ -62213,6 +62372,24 @@ let timer = null,
 fired = false;
 k.addEventListener('pointerdown', () => {
 fired = false;
+if (S.kpLive === p) {
+fired = true;
+ensureAudio();
+const st = mineLiveStep();
+if (st == null) {
+try {
+W.play(newNote(0, i), ci());
+} catch (x) {
+quiet(x);
+}
+return;
+}
+K.bar = Math.floor(st / 16);
+K.pos = st % 16;
+const e = writeNote(i, false, true);
+S.kpHeld = { e, t: ctx.currentTime, O, W };
+return;
+}
 timer = setTimeout(() => {
 fired = true;
 k.classList.add('loud');
@@ -62258,6 +62435,45 @@ toast(K.arm ? '⚓ Armed — the next note you type is anchored.' : 'Anchor disa
 redraw();
 });
 slimRow.append(pinBtn);
+}
+{
+const on = S.kpLive === p,
+liveBtn = el('button', 'kpkey slim' + (on ? ' live' : ''));
+liveBtn.append(el('b', '', '●'), el('small', '', 'PLAY IN'));  
+liveBtn.addEventListener('click', () => {
+ensureAudio();
+S.kpLive = on ? null : p;
+if (S.kpLive && !S.playing) start();
+toast(
+S.kpLive
+? '● Play in: tap the keys in time — each note lands where the playhead is. Hold for longer notes.'
+: 'Play in off — the keys write step by step again.'
+);
+redraw();
+});
+slimRow.append(liveBtn);
+}
+if (S.kpLive === p) {
+let lastSt = -1;
+const tick = () => {
+if (!document.body.contains(pic) || S.kpLive !== p) return;
+const st = mineLiveStep();
+if (st != null && st !== lastSt) {
+lastSt = st;
+const bar = Math.floor(st / 16);
+if (bar !== K.bar && !S.kpHeld) {
+K.bar = bar;
+K.pos = st % 16;
+redraw();
+return;
+}
+if (bar === K.bar) K.pos = st % 16;
+drawPic();
+kpLight();
+}
+requestAnimationFrame(tick);
+};
+requestAnimationFrame(tick);
 }
 const acts = el('div', 'kpacts');
 const mkAct = (label, fn) => {

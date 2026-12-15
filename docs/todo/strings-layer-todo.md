@@ -52,3 +52,5 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
 - v1.846 AUTO ⚓ done for own strings lines (written on the ladder).
 
 - v1.848 string notes remember the chord they were written over (e[9]); ⚓/AUTO read from it.
+
+- v1.851 ● PLAY IN on the keypad (playhead step, held length, keys follow the bar's chord); orange = rub colour; tension strip; long-press drag length. Open: Captain Melody ideas (MORE LIKE THIS, step/leap + density for MAGIC, FIRST NOTE).

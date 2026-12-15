@@ -90,6 +90,29 @@ function kpColour(p, e) {
     return true;
   }
 }
+/* v1.851 THREE COLOURS (borrowed from Captain Melody's tension colours, Wim 2026-12-15). A note is
+   0 a chord note (gold), 1 a soft colour note — a 2, 4 or 6 that sits fine over the chord (violet), or
+   2 a RUB — a colour note a half step above a chord note (orange): the notes AUTO ⚓ resolves on a beat.
+   Captain Melody splits by key degree (2/7 vs 4/6); splitting by the rub says what the ear hears over THIS chord. */
+const KP_TEN_COL = ['#e9b949', '#a297e0', '#ec8a5f'];
+function kpTen(p, e) {
+  if (!kpColour(p, e)) return 0;
+  try {
+    const ci0 = mineCi(p, Math.floor(e[0] / 16)),
+      ci = e[8] && p === 'hstr' ? wcOf({ wc: e[9] }) : ci0,
+      rp = (S.key + CH[ci].off) % 12,
+      ct = CH[ci].t.map(t => (rp + t) % 12),
+      pc =
+        p === 'bass'
+          ? mineBassPc(e[1], ci)
+          : p === 'hstr'
+            ? ((hookBtPitch(e[7], ci, 76) % 12) + 12) % 12
+            : ((hookCPitch({ c: e[1], sd: e[4], bt: e[6] }, ci) % 12) + 12) % 12;
+    return ct.includes((pc + 11) % 12) ? 2 : 1;
+  } catch (x) {
+    return 1;
+  }
+}
 /* v1.835 PICTURE PASS (Wim: "the graphics need updating"): one look for every keypad picture.
    A grid you can count — faint 16ths, clearer beats, strong bar lines — the step you type on lit as a gold
    column, and on the lane pictures (drums, perc, guitar) each lane its own colour with a short name in a
@@ -259,6 +282,7 @@ function kpDone(p, O) {
   S.barLoop = null;
   S.mineRec = false;
   S.mineLive = false;
+  S.kpLive = null; /* v1.851 play-in ends with the writer */
   mineWritingEnd();
   if (!mineNotes(O) || O.named || !/^MY [A-Z ]+ \d+$/.test(O.n)) {
     const n = O.n,
@@ -309,6 +333,29 @@ function kpStampWc(p, O) {
     if (c != null && c !== 14 && CH[c]) e[ix] = c;
   });
 }
+/* v1.851 PLAY IN: a held key's length is set when it is let go — anywhere on the screen, even after the keys were
+   rebuilt for the next bar's chord */
+function kpHeldEnd() {
+  const h = S.kpHeld;
+  if (!h) return;
+  S.kpHeld = null;
+  if (!ctx || !h.e) return;
+  const nxt = h.O.ev.filter(q => q[0] > h.e[0]).reduce((a, q) => Math.min(a, q[0]), 64 + h.e[0]),
+    len = Math.max(1, Math.min(16, nxt - h.e[0], Math.round((ctx.currentTime - h.t) / sd())));
+  if (len !== h.e[2]) {
+    h.e[2] = len;
+    try {
+      h.W.store();
+      h.W.apply(h.O);
+    } catch (x) {
+      quiet(x);
+    }
+  }
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerup', kpHeldEnd);
+  document.addEventListener('pointercancel', kpHeldEnd);
+}
 function keypadWrite(b, p, O, W) {
   kpWriteOut(O, W);
   kpStampWc(p, O);
@@ -350,7 +397,7 @@ function keypadWrite(b, p, O, W) {
     kpLight();
   };
   /* ---- one typed note ---- */
-  const writeNote = (idx, loud) => {
+  const writeNote = (idx, loud, live) => {
     const s = abs();
     snap();
     const span = O.ev.find(e => e[0] < s && s < e[0] + (e[2] || 1));
@@ -378,15 +425,24 @@ function keypadWrite(b, p, O, W) {
       } catch (x) {
         quiet(x);
       }
+    if (live) {
+      drawPic();
+      kpLight();
+      return e;
+    }
     advance();
+    return e;
   };
   /* ---- the picture: view only, tap a bar to jump ---- */
   const pic = el('canvas', 'kppic');
-  pic.style.height = kpPicH(150) + 'px';
+  /* v1.851 the Sergeant's suggestion row (an empty bar after a written one) takes its room from the picture, so the
+     keypad never scrolls — it pushed the tall-phone bass keypad 27px past the screen */
+  const picH = () => Math.max(56, kpPicH(150) - (ghostEv ? 46 : 0));
+  pic.style.height = picH() + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
       w = pic.clientWidth || 358,
-      h = kpPicH(150);
+      h = picH();
     if (pic.width !== w * dpr) {
       pic.width = w * dpr;
       pic.height = h * dpr;
@@ -440,11 +496,12 @@ function keypadWrite(b, p, O, W) {
     }
     const written = new Set(O.ev.map(e => e[0])),
       anchored = new Set(O.ev.filter(e => (bass ? e[7] : hstr ? e[8] : (e[3] || '').includes('k'))).map(e => e[0])),
-      colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0])); /* v1.833 colour notes stand out */
+      colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0])) /* v1.833 colour notes stand out */,
+      rub = new Set(O.ev.filter(e => kpTen(p, e) === 2).map(e => e[0])); /* v1.851 a rub in orange */
     sets.forEach(st => {
       st.ns.forEach(n => {
         const nw = Math.max(3, X(n.len || 1) - 1.5);
-        g.fillStyle = st.main && n.mv ? '#f3e6d0' : st.main && colour.has(n.s) ? '#a297e0' : st.col;
+        g.fillStyle = st.main && n.mv ? '#f3e6d0' : st.main && rub.has(n.s) ? KP_TEN_COL[2] : st.main && colour.has(n.s) ? '#a297e0' : st.col;
         g.globalAlpha = st.main ? (written.has(n.s) ? 0.95 : 0.4) : 1;
         g.beginPath();
         g.roundRect(X(n.s) + 0.75, Y(n.m) - 4.5, nw, 9, 3);
@@ -523,21 +580,114 @@ function keypadWrite(b, p, O, W) {
         g.stroke();
       });
     }
+    /* v1.851 TENSION STRIP (Captain Melody's tension view, phone-sized): along the bottom, every written note in its
+       colour — gold a chord note, violet a soft colour note, orange a rub — so the loop's ups and downs read at a glance */
+    {
+      const mainNs = (sets.find(st => st.main) || { ns: [] }).ns;
+      picHit = [];
+      O.ev.forEach(e => {
+        const tn = kpTen(p, e),
+          len = Math.max(1, e[2] || 1);
+        g.globalAlpha = 0.9;
+        g.fillStyle = KP_TEN_COL[tn];
+        g.fillRect(X(e[0]) + 0.5, h - 6, Math.max(2, X(len) - 1), 3);
+        const n = mainNs.find(q => q.s === e[0]);
+        if (n) picHit.push({ s: e[0], x0: X(e[0]), x1: X(e[0] + len), y: Y(n.m) });
+      });
+      g.globalAlpha = 1;
+      pic._hit = picHit; /* read by the tests */
+    }
     const cx = X(abs());
-    g.strokeStyle = '#e9b949';
+    g.strokeStyle = S.kpLive === p ? '#e4572e' : '#e9b949';
     g.lineWidth = 2;
     g.beginPath();
     g.moveTo(cx, 18);
     g.lineTo(cx, h - 8);
     g.stroke();
-    g.fillStyle = '#e9b949';
+    g.fillStyle = S.kpLive === p ? '#e4572e' : '#e9b949';
     g.beginPath();
     g.moveTo(cx - 4.5, 18);
     g.lineTo(cx + 4.5, 18);
     g.lineTo(cx, 25);
     g.fill();
   };
+  /* v1.851 LONG-PRESS A NOTE IN THE PICTURE, THEN DRAG: its length follows your finger (up to the next note, at most
+     a bar). A short tap still jumps to that bar. */
+  let picHit = [],
+    lp = null,
+    dragged = false;
+  pic.style.touchAction = 'none';
+  const picStep = ev => {
+    const r = pic.getBoundingClientRect();
+    return Math.max(0, Math.min(63, Math.floor(((ev.clientX - r.left) / r.width) * 64)));
+  };
+  pic.addEventListener('pointerdown', ev => {
+    dragged = false;
+    const r = pic.getBoundingClientRect(),
+      x = ev.clientX - r.left,
+      y = ev.clientY - r.top,
+      hit = picHit.find(n => x >= n.x0 - 6 && x <= Math.max(n.x1, n.x0 + 10) + 6 && Math.abs(y - n.y) <= 12),
+      e = hit && at(hit.s);
+    if (!e) return;
+    const pid = ev.pointerId;
+    lp = {
+      e,
+      x0: ev.clientX,
+      on: false,
+      t: setTimeout(() => {
+        if (!lp) return;
+        lp.on = true;
+        snap();
+        try {
+          pic.setPointerCapture(pid);
+        } catch (x2) {
+          quiet(x2);
+        }
+        toast('Drag sideways to set the length.');
+      }, 380)
+    };
+  });
+  pic.addEventListener('pointermove', ev => {
+    if (!lp) return;
+    if (!lp.on) {
+      if (Math.abs(ev.clientX - lp.x0) > 10) {
+        clearTimeout(lp.t);
+        lp = null;
+      }
+      return;
+    }
+    const st = picStep(ev),
+      nxt = O.ev.filter(q => q[0] > lp.e[0]).reduce((a, q) => Math.min(a, q[0]), 64),
+      len = Math.max(1, Math.min(16, Math.min(nxt, st + 1) - lp.e[0]));
+    if (len !== lp.e[2]) {
+      lp.e[2] = len;
+      dragged = true;
+      try {
+        W.apply(O);
+      } catch (x) {
+        quiet(x);
+      }
+      drawPic();
+    }
+  });
+  const lpEnd = () => {
+    if (!lp) return;
+    clearTimeout(lp.t);
+    if (lp.on) {
+      dragged = true;
+      re();
+      drawPic();
+      toast('Length: ' + lp.e[2] + (lp.e[2] === 1 ? ' step.' : ' steps.'));
+    }
+    lp = null;
+  };
+  pic.addEventListener('pointerup', lpEnd);
+  pic.addEventListener('pointercancel', lpEnd);
   pic.addEventListener('click', ev => {
+    if (dragged) {
+      dragged = false;
+      return;
+    }
     const r = pic.getBoundingClientRect(),
       k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4)));
     if (k !== K.bar) {
@@ -643,7 +793,8 @@ function keypadWrite(b, p, O, W) {
     };
   /* Sgt. Groove's ghost: an empty bar after a written one gets his
      suggested answer, drawn outlined in the picture until kept */
-  if (K.bar > 0 && !getBar(K.bar).length && getBar(K.bar - 1).length) {
+  if (S.kpLive !== p && K.bar > 0 && !getBar(K.bar).length && getBar(K.bar - 1).length) {
+    /* v1.851 not while playing in */
     const prev = getBar(K.bar - 1),
       f = prev[0][1],
       root = bass ? 1 : 0;
@@ -654,6 +805,7 @@ function keypadWrite(b, p, O, W) {
     });
     ghostEv[ghostEv.length - 1][1] = root;
   }
+  pic.style.height = picH() + 'px'; /* v1.851 now that the ghost is known */
   const ghostRow = ghostEv
     ? row(
         btn(
@@ -797,11 +949,13 @@ function keypadWrite(b, p, O, W) {
     };
   const mkKey = (i, slim) => {
     const colour = bass ? ['2', '4', '6'].includes(BLAD[i]) : [1, 3, 5].includes(i % 7),
+      /* v1.851 a colour key that would rub over this chord (a half step above a chord note) is orange */
+      rubK = colour && !(sus && is3(i)) && keyPc(i) != null && chordPcs.includes((keyPc(i) + 11) % 12) && !chordPcs.includes(keyPc(i)),
       k = el(
         'button',
         'kpkey' +
           (slim ? ' slim' : '') +
-          (dup(i) ? ' dup' : sus && is3(i) ? ' ct' : colour ? ' col' : isTone(i) ? ' ct' : '')
+          (dup(i) ? ' dup' : sus && is3(i) ? ' ct' : rubK ? ' col rub' : colour ? ' col' : isTone(i) ? ' ct' : '')
       ),
       lab = el('b', '', word(i)),
       sub = el('small', '', dup(i) ? 'SAME' : noteName(i));
@@ -810,6 +964,25 @@ function keypadWrite(b, p, O, W) {
       fired = false;
     k.addEventListener('pointerdown', () => {
       fired = false;
+      if (S.kpLive === p) {
+        /* v1.851 PLAY IN: the note lands on the step under the playhead, now, and its length is how long you hold */
+        fired = true;
+        ensureAudio();
+        const st = mineLiveStep();
+        if (st == null) {
+          try {
+            W.play(newNote(0, i), ci());
+          } catch (x) {
+            quiet(x);
+          }
+          return;
+        }
+        K.bar = Math.floor(st / 16);
+        K.pos = st % 16;
+        const e = writeNote(i, false, true);
+        S.kpHeld = { e, t: ctx.currentTime, O, W };
+        return;
+      }
       timer = setTimeout(() => {
         fired = true;
         k.classList.add('loud');
@@ -860,6 +1033,49 @@ function keypadWrite(b, p, O, W) {
       redraw();
     });
     slimRow.append(pinBtn);
+  }
+  {
+    /* v1.851 ● PLAY IN (back, on the keypad itself): the groove plays and the keys write where the playhead is —
+       counted from the chord under it, the length how long you hold. Every round adds to what is there (overdub),
+       UNDO takes back a note at a time. Tap again to stop writing; the groove keeps playing. */
+    const on = S.kpLive === p,
+      liveBtn = el('button', 'kpkey slim' + (on ? ' live' : ''));
+    liveBtn.append(el('b', '', '●'), el('small', '', 'PLAY IN')); /* red while on */
+    liveBtn.addEventListener('click', () => {
+      ensureAudio();
+      S.kpLive = on ? null : p;
+      if (S.kpLive && !S.playing) start();
+      toast(
+        S.kpLive
+          ? '● Play in: tap the keys in time — each note lands where the playhead is. Hold for longer notes.'
+          : 'Play in off — the keys write step by step again.'
+      );
+      redraw();
+    });
+    slimRow.append(liveBtn);
+  }
+  if (S.kpLive === p) {
+    /* the playhead drives the cursor; at a new bar the keys are rebuilt for its chord (not while a key is held) */
+    let lastSt = -1;
+    const tick = () => {
+      if (!document.body.contains(pic) || S.kpLive !== p) return;
+      const st = mineLiveStep();
+      if (st != null && st !== lastSt) {
+        lastSt = st;
+        const bar = Math.floor(st / 16);
+        if (bar !== K.bar && !S.kpHeld) {
+          K.bar = bar;
+          K.pos = st % 16;
+          redraw();
+          return;
+        }
+        if (bar === K.bar) K.pos = st % 16;
+        drawPic();
+        kpLight();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
   /* ---- step actions ---- */
   const acts = el('div', 'kpacts');

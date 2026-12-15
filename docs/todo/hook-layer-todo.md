@@ -67,3 +67,5 @@
 - v1.846 AUTO ⚓ done (own hook, chord mode): keep/resolve/move rule + held-note resolution.
 
 - v1.848 hook notes remember the chord they were written over (e[7]); ⚓/AUTO read from it.
+
+- v1.851 ● PLAY IN on the keypad (playhead step, held length, keys follow the bar's chord); orange = rub colour; tension strip; long-press drag length. Open: Captain Melody ideas (MORE LIKE THIS, step/leap + density for MAGIC, FIRST NOTE).

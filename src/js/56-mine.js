@@ -176,6 +176,7 @@ function mineClosed() {
     }
     S.mineSolo = false;
     S.mineLive = false;
+    S.kpLive = null; /* v1.851 play-in ends with the writer */
     S.mineRec = false;
     mineTidy(p);
   }
@@ -197,6 +198,7 @@ function mineOpen(p) {
   S.mineNew = false;
   S.mineArp = false;
   S.mineLive = false;
+  S.kpLive = null; /* v1.851 play-in ends with the writer */
   mineSheet(p, 'write');
   const go = [...document.querySelectorAll('#sheet button')].find(x => /START FROM WHAT I HAVE/.test(x.textContent));
   if (go) {
@@ -259,6 +261,7 @@ function mineSheet(p, tab) {
       S.mineSolo = false;
       S.barLoop = null;
       S.mineLive = false;
+      S.kpLive = null; /* v1.851 play-in ends with the writer */
       S.mineRec = false;
       mineTidy(p);
     }
@@ -435,6 +438,7 @@ function mineMy(b, p) {
                 S.mineNew = false;
                 S.mineArp = false;
                 S.mineLive = false;
+                S.kpLive = null; /* v1.851 play-in ends with the writer */
                 S.mineBar = 0;
                 S.mineStep = null;
                 mineSheet(p, 'write');
@@ -1534,6 +1538,7 @@ function mineWrite(b, p) {
       S.mineBar = 0;
       S.mineStep = null;
       S.mineLive = false;
+      S.kpLive = null; /* v1.851 play-in ends with the writer */
       mineSheet(p, 'write');
     };
     b.append(
@@ -1762,6 +1767,7 @@ function mineWrite(b, p) {
             S.barLoop = null;
             S.mineRec = false;
             S.mineLive = false;
+            S.kpLive = null; /* v1.851 play-in ends with the writer */
             mineWritingEnd();
             /* the name is asked once; after that DONE just closes (RENAME lives under MY OWN) */ if (
               !mineNotes(O) ||

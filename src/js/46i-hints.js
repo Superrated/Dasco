@@ -318,10 +318,17 @@ function sgtHint(p, force) {
 const KP_HINTS = {
   bass: [
     ['→', "Sgt. Groove: → plays the next chord's root a step early — a pickup into the change."],
-    ['⚓', 'Sgt. Groove: ⚓ PIN keeps a note still while the chords move. Tap it on a note, or before you type one.']
+    ['⚓', 'Sgt. Groove: ⚓ PIN keeps a note still while the chords move. Tap it on a note, or before you type one.'],
+    ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.']
   ],
-  lead: [['⚓', 'Sgt. Groove: ⚓ PIN keeps a note still while the chords move. Tap it on a note, or before you type one.']],
-  hstr: [['⚓', 'Sgt. Groove: ⚓ PIN keeps a string note still while the chords move — the held-note trick.']],
+  lead: [
+    ['⚓', 'Sgt. Groove: ⚓ PIN keeps a note still while the chords move. Tap it on a note, or before you type one.'],
+    ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.']
+  ],
+  hstr: [
+    ['⚓', 'Sgt. Groove: ⚓ PIN keeps a string note still while the chords move — the held-note trick.'],
+    ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.']
+  ],
   chank: [['POP NOTE', 'Sgt. Groove: POP NOTE picks which chord note a POP plays. Tap it right after a POP.']]
 };
 function kpHint(p, force) {

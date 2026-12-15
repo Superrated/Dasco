@@ -26,6 +26,29 @@ re-proposes something already decided.
 - **Wim's review note:** the "SONG opens empty" weak point was a test mistake on my side (wrong mode in the
   screenshot script); the real SONG screen is full.
 
+## v1.851 — Claude: PLAY IN is back, a third colour, drag a note's length (Wim, 2026-12-15: "play in mode used to be there. It needs to be back. 2 and 3 try it out" + "ideas we can borrow from Captain Melody")
+
+- **● PLAY IN** (bass, hook, strings keypads — 5th key of the slim row, red while on). The groove plays; a key lands on
+  the step under the playhead (`mineLiveStep`, nearest 16th), counted from that bar's chord (wc stamped), its length how
+  long the key is held (`kpHeldEnd`, document-level pointerup, so a release after the keys rebuilt still counts). The
+  cursor follows the playhead; at a new bar the keys rebuild for its chord (not while a key is held). Overdub: a note
+  replaces what was on its step; UNDO takes back one note. The old LIVE pads (grid writer) were no longer reachable from
+  the melodic keypads — this replaces them there. `S.kpLive` (= part) resets wherever `S.mineLive` does.
+- **Third colour.** `kpTen(p, e)`: 0 chord note (gold), 1 soft colour note (violet), 2 RUB — a colour note a half step
+  above a chord note (orange #ec8a5f, `.kpkey.col.rub`) — the notes AUTO ⚓ resolves on a beat. Captain Melody splits by
+  key degree (2/7 vs 4/6); this splits by what rubs over the chord that plays.
+- **Tension strip** along the bottom of the picture: every written note in its colour (Captain Melody's tension view).
+- **Long-press a note in the picture (380 ms), drag sideways:** its length follows the finger (1-16, never past the next
+  note). A short tap still jumps to the bar.
+- **No-scroll fix (pre-existing):** the Sergeant's suggestion row for an empty bar pushed the tall-phone bass keypad 27px
+  past the screen; the picture now gives up 46px while it shows. Hidden during PLAY IN.
+- KP_HINTS: ● PLAY IN once per keypad. Tests `play_in_colours_length` (both phones); key counts updated in
+  `editor_keypad_v2`, `editor_rerate_fixes`. No dealt sound change (editor only) — no TODAY item.
+- Flaky, pre-existing: `short_patterns_written_out` (lead) fails ~1 run in 4 on main too — it deals a random hook card.
+- Captain Melody ideas NOT built yet (Wim to choose): "MORE LIKE THIS" (reverse-engineer: read your bar's step/leap,
+  density, degrees → generate a sibling bar), STEP/LEAP and DENSITY sliders for MAGIC, FIRST NOTE (which chord note the
+  phrase starts on), degree weights (LANES).
+
 ## v1.848 — Claude: the pattern and the progression together (Wim, 2026-12-15: "how to address that the pattern and the progression are interrelated?" → options 1 and 3)
 
 - **Written over (1).** Every note typed on the bass, hook or strings keypad remembers the chord its bar played

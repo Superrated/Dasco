@@ -10524,3 +10524,11 @@ body:has(.kppic) #toast { top: 64px; bottom: auto; }
     min-height: 34px;
   }
 }
+
+/* v1.851 the third colour: a colour note that rubs (a half step above a chord note) */
+.kpkey.col.rub b { color: #ec8a5f; }
+.kpkey.col.rub { border-color: rgba(236, 138, 95, .65); background: rgba(236, 138, 95, .1); }
+.kpkey.live { background: #5a2324; border-color: #e4572e; }
+.kpkey.live b, .kpkey.live small { color: #ffd9cc; }
+.kpslim .kpkey { white-space: nowrap; overflow: hidden; padding-left: 4px; padding-right: 4px; gap: 5px; }
+.kpslim .kpkey small { font-size: 10px; letter-spacing: 0; }

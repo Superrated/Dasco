@@ -3593,7 +3593,7 @@ async def editor_keypad_v2(b, url):
     check(r['bassEv'] == [[0, 1, 1], [1, 5, 1], [2, 3, 1], [3, 1, 2], [6, 7, 1]], f"typed bass bar (HOLD extended step 3, REST skipped 5): {r['bassEv']}")
     check(r['answer'] == {'first': 7, 'last': 1}, f"ANSWER starts on the question's last note and lands on the root: {r['answer']}")
     check(r['gridBack'], 'the full grid is still reachable from the keypad menu')
-    check(r['leadKp'] and r['leadKeys'] == 12, f"hook writer opens as the keypad (8 keys + 3 slim + the pin): {r['leadKeys']}")
+    check(r['leadKp'] and r['leadKeys'] == 13, f"hook writer opens as the keypad (8 keys + 3 slim + the pin + v1.851 ● PLAY IN): {r['leadKeys']}")
     # v1.827: the hook keys are named by the chord note they play, so '5' is chord step 2 (the fifth);
     # before, the key labelled '5' was step 4 (the root an octave up)
     check(r['leadEv'] == [[0, 0, 1], [1, 2, 1], [2, 0, 1], [3, 2, 1]], f"typed hook notes on the chord ladder: {r['leadEv']}")
@@ -4340,7 +4340,7 @@ async def editor_rerate_fixes(b, url):
           o.pops=MINE_W.chank.get().ev.map(e=>[e[0],e[1],e[6]||0]);closeSheet();await w(60);
           /* Sgt explains → once */
           hintsAgain();S.mineNew=true;mineSheet('bass','write');await w(60);B('START EMPTY').click();await w(120);stop();
-          o.hint=kpHint('bass',1);o.hint2=kpHint('bass',1);o.hint3=kpHint('bass',1);closeSheet();
+          o.hint=kpHint('bass',1);o.hint2=kpHint('bass',1);o.hint2b=kpHint('bass',1);o.hint3=kpHint('bass',1);closeSheet();
           return o}''')
         out[vw] = r
         bad = [q for q, (ok, h) in r['fits'].items() if not ok]
@@ -4348,13 +4348,13 @@ async def editor_rerate_fixes(b, url):
         if vh == 640:
             check(all(h >= 72 for q, (ok, h) in r['fits'].items() if h), f"short phone: pictures at 72px: {r['fits']}")
         check(r['strLabels'] == ['R', '2', '3', '4', '5', '6', '7', 'R↑'] and r['strCol'] == ['2', '4', '6'], f"{vw}: strings keys like the hook: {r['strLabels']} {r['strCol']}")
-        check(r['strSlim'] == ['2↑', '3↑', '5↑', '⚓'], f"{vw}: strings slim row + pin: {r['strSlim']}")
+        check(r['strSlim'] == ['2↑', '3↑', '5↑', '⚓', '●'], f"{vw}: strings slim row + pin + play in: {r['strSlim']}")
         check(r['strEv'] == [[0, 'R', 0], [1, '5', 1]] and r['strPat'] == ['R', '5', 1], f"{vw}: string keys stored and played (pinned 5): {r['strEv']} {r['strPat']}")
         check(r['rootPc'] == r['chordRootPc'] and r['pinStays'], f"{vw}: R is the chord's root, a pinned note stays: {r}")
         check(r['voices'] == ['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES'] or sorted(r['voices']) == sorted(['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES']), f"{vw}: voicing in plain words: {r['voices']}")
         check(r['gtrKeys'][-1] == 'POP NOTE' and len(r['gtrKeys']) == 6, f"{vw}: guitar POP NOTE key fills the sixth slot: {r['gtrKeys']}")
         check(r['pops'] == [[0, 2, 1], [1, 2, 1]], f"{vw}: POP NOTE retunes the POP just typed and the next: {r['pops']}")
-        check(r['hint'].startswith('Sgt. Groove: →') and r['hint2'].startswith('Sgt. Groove: ⚓') and r['hint3'] == '', f"{vw}: Sgt explains → then ⚓, once each: {r}")
+        check(r['hint'].startswith('Sgt. Groove: →') and r['hint2'].startswith('Sgt. Groove: ⚓') and r['hint2b'].startswith('Sgt. Groove: ● PLAY IN') and r['hint3'] == '', f"{vw}: Sgt explains →, ⚓ then ● PLAY IN, once each: {r}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4414,7 +4414,7 @@ async def auto_pin(b, url):
             const O=MINE_W[q].get(),pat=S.players[q].pat.filter(Boolean);
             o[q+'Auto']=[O.auto||0,pat.filter(e=>e.auto).length,pat.length];
             o[q+'On']=B('AUTO ⚓').textContent;
-            const bx=document.querySelector('#box');o[q+'Fit']=bx.scrollHeight<=bx.clientHeight+2;
+            const bx=document.querySelector('#box');o[q+'Fit']=bx.scrollHeight<=bx.clientHeight+2;o[q+'Dim']=[bx.scrollHeight,bx.clientHeight,[...bx.children[0]?bx.querySelectorAll('.box > *'):[]].map(x=>x.className+':'+x.offsetHeight).join(' ')];
             if(other!=null){const P=S.players[q].pat;const ok=[];
               for(let s=0;s<4;s++){const e=P[s];if(!e)continue;
                 /* v1.848: read from the chord the note was written over (wc), then the rule over the chord that plays */
@@ -4430,7 +4430,7 @@ async def auto_pin(b, url):
             a = r[q + 'Auto']
             check(r[q + 'Btn'] and a[0] == 1 and a[1] == a[2] and a[2] >= 4 and r[q + 'On'] == 'AUTO ⚓ ON', f"{vw} {q}: AUTO ⚓ marks every note: {a} {r[q + 'On']}")
             check(r[q + 'Off'] == [0, 0], f"{vw} {q}: AUTO off follows the chords again: {r[q + 'Off']}")
-            check(r[q + 'Fit'], f"{vw} {q}: the keypad still fits")
+            check(r[q + 'Fit'], f"{vw} {q}: the keypad still fits {r.get(q+'Dim')}")
             if r['other'] is not None:
                 check(all(r[q + 'Rule']) and r[q + 'Rule'], f"{vw} {q}: playback uses the rule from the written chord: {r[q + 'Rule']}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -4492,6 +4492,70 @@ async def written_over_and_progfit(b, url):
     check(r['fit'][1] > r['fit'][0] + 0.02, f"the chord cards dealt first fit your bass better: old {r['fit'][0]:.3f} new {r['fit'][1]:.3f}")
     check(r['var'][1] >= 1.7, f"chord variety holds: {r['var'][1]:.2f} different chords on the first card")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def play_in_colours_length(b, url):
+    """v1.851 (Wim: "play in mode used to be there, it needs to be back", + 2 and 3 from the competitor comparison):
+    ● PLAY IN on the bass, hook and strings keypads — a key lands on the step under the playhead, counted from that
+    bar's chord, its length how long it is held, and the keys follow the playhead into the next bar; the third colour —
+    a colour note that rubs (a half step above a chord note) is orange on the key and in the picture, a soft one violet;
+    long-press a note in the picture and drag sideways to set its length (up to the next note); the screen still fits."""
+    for vw, vh in ((390, 844), (360, 640)):
+        pg = await page(b, url)
+        await pg.set_viewport_size({'width': vw, 'height': vh})
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+          const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
+          const key=t=>[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);
+          const tapKey=t=>{const k=key(t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));};
+          const slim=t=>[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.textContent.includes(t));
+          for(const q of ['drums','bass','keys','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
+          const maj=CH.findIndex((c,i)=>i!==14&&c.t[1]===4&&c.t[2]===7);S.slots=[0,maj,0,maj];S.chordRate=1;
+          const realStep=mineLiveStep;
+          for(const q of ['bass','lead','hstr']){
+            S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
+            slim('PLAY IN').click();await w(150);
+            o[q+'On']=[S.kpLive,!!S.playing,(slim('PLAY')||{}).className];
+            window.mineLiveStep=()=>21;
+            const k=key('3');k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+            S.kpHeld.t=ctx.currentTime-3*sd();
+            document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));await w(60);
+            const O=MINE_W[q].get(),e=O.ev.find(x=>x[0]===21);
+            o[q+'Note']=[!!e,e&&e[2],e&&e[KP_WC[q]],mineCi(q,1)];
+            window.mineLiveStep=()=>37;await w(150);
+            o[q+'Bar']=S.kp.bar;
+            const bx=document.querySelector('#box');o[q+'Fit']=bx.scrollHeight<=bx.clientHeight+2;o[q+'Dim']=[bx.scrollHeight,bx.clientHeight,[...bx.children[0]?bx.querySelectorAll('.box > *'):[]].map(x=>x.className+':'+x.offsetHeight).join(' ')];
+            window.mineLiveStep=realStep;
+            slim('PLAY').click();await w(100);o[q+'Off']=S.kpLive;stop();
+            closeSheet();await w(60)}
+          /* the third colour, on the hook over a major chord (bar 2) */
+          S.mineNew=true;S.kpGrid=0;mineSheet('lead','write');await w(60);B('START EMPTY').click();await w(120);stop();
+          S.kp.bar=1;S.kp.pos=0;mineSheet('lead','write');await w(80);
+          o.keyCls=['2','3','4'].map(t=>key(t).className);
+          const O=MINE_W.lead.get();
+          o.ten=[1,2,3].map(k=>kpTen('lead',kpHkSet([16,0,1,'h'],k)));
+          /* long-press drag: notes on steps 16 and 24, drag the first to step 21 */
+          S.kp.pos=0;tapKey('R');await w(40);S.kp.bar=1;S.kp.pos=8;mineSheet('lead','write');await w(80);tapKey('5');await w(120);
+          const pic=document.querySelector('.kppic'),rc=pic.getBoundingClientRect();
+          await w(80);const h=(pic._hit||[]).find(n=>n.s===16);o.hit=!!h;
+          if(h){const P=(x,y,t)=>pic.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:rc.left+x,clientY:rc.top+y,pointerId:1}));
+            P(h.x0+2,h.y,'pointerdown');await w(450);P((21.5/64)*rc.width,h.y,'pointermove');P((21.5/64)*rc.width,h.y,'pointerup');await w(60);
+            o.len=MINE_W.lead.get().ev.find(x=>x[0]===16)[2];
+            P(h.x0+2,h.y,'pointerdown');await w(450);P((30.5/64)*rc.width,h.y,'pointermove');P((30.5/64)*rc.width,h.y,'pointerup');await w(60);
+            o.lenCap=MINE_W.lead.get().ev.find(x=>x[0]===16)[2]}
+          closeSheet();
+          return o}''')
+        for q in ('bass', 'lead', 'hstr'):
+            check(r[q + 'On'][0] == q and r[q + 'On'][1] and 'live' in (r[q + 'On'][2] or ''), f"{vw} {q}: PLAY IN turns on and starts the groove: {r[q + 'On']}")
+            ok, ln, wc, bc = r[q + 'Note']
+            check(ok and ln == 3 and wc == bc, f"{vw} {q}: the note lands on the playhead step, held 3 steps, counted from bar 2's chord: {r[q + 'Note']}")
+            check(r[q + 'Bar'] == 2, f"{vw} {q}: the keys follow the playhead into bar 3: {r[q + 'Bar']}")
+            check(r[q + 'Fit'], f"{vw} {q}: the keypad still fits {r.get(q+'Dim')}")
+            check(r[q + 'Off'] is None, f"{vw} {q}: PLAY IN turns off")
+        check(r['ten'] == [1, 0, 2], f"{vw}: 2 soft colour, 3 chord note, 4 a rub over a major chord: {r['ten']}")
+        check('rub' in r['keyCls'][2] and 'rub' not in r['keyCls'][0] and 'col' in r['keyCls'][0], f"{vw}: the 4 key is orange, the 2 key violet: {r['keyCls']}")
+        check(r['hit'] and r.get('len') == 6 and r.get('lenCap') == 8, f"{vw}: long-press + drag sets the length, never past the next note: {r.get('len')} {r.get('lenCap')}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
 async def main(words):
