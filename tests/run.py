@@ -3679,11 +3679,14 @@ async def editor_keypad_v2(b, url):
 
 @test
 async def drum_editor_transport_and_jump(b, url):
-    """v1.865 DRUM EDITOR (Wim's review 2026-12-15 23:34): the drum/perc keypad
-    carries its own transport — ▶ PLAY / ■ STOP run the app's start/stop so the
-    pattern is heard in the groove while you write; tapping the picture jumps
-    the cursor to that step (bar + step) and never writes; the pad press cycle
-    starts on ACCENT and walks down mid → soft → off (Wim 23:36)."""
+    """v1.865 DRUM EDITOR (Wim's review 2026-12-15 23:34): tapping the picture jumps
+    the cursor to that step (bar + step) and never writes; ‹ › walk one step; the
+    pad press cycle starts on ACCENT and walks down mid → soft → off (Wim 23:36).
+    v1.866 (Wim 2026-12-16 00:01/00:00): NO editor-local transport — the writer
+    sheet starts under the app's own top bar, so the header's PLAY/STOP runs the
+    groove while you write (one transport, always in the same place); and the kit
+    changer is no longer a blind ‹ › stepper: the kit name is a button that opens
+    the full named list, the current kit lit, picking one applies it live."""
     pg = await page(b, url)
     r = await pg.evaluate('''async () => {
       const w = ms => new Promise(r => setTimeout(r, ms)),
@@ -3705,13 +3708,78 @@ async def drum_editor_transport_and_jump(b, url):
           const x = r.left + KP_GX + ((s + 0.5) / 64) * (r.width - KP_GX);
           c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: r.top + r.height / 2 }));
         };
-      /* transport: the button exists, starts and stops the band, and says so */
-      const pb = () => [...document.querySelectorAll('#box button')].find(x => x.classList.contains('kpplay'));
-      out.hasPlay = !!pb() && pb().textContent.includes('PLAY');
-      pb().click(); await w(120);
-      out.playing = S.playing === true && pb().textContent.includes('STOP');
-      pb().click(); await w(120);
-      out.stopped = S.playing === false && pb().textContent.includes('PLAY');
+      /* the top bar stays: no local transport, the sheet starts under the header,
+         the header's PLAY is the element a tap at its centre would hit */
+      const bx = document.querySelector('#box'),
+        hd = document.querySelector('header').getBoundingClientRect(),
+        bp = document.querySelector('#bPlay'), bpr = bp.getBoundingClientRect(),
+        hit = document.elementFromPoint(bpr.left + bpr.width / 2, bpr.top + bpr.height / 2);
+      out.noLocalPlay = ![...document.querySelectorAll('#box button')].some(x => x.classList.contains('kpplay'));
+      out.underBar = bx.getBoundingClientRect().top >= hd.bottom - 1;
+      out.playHit = hit === bp || bp.contains(hit);
+      out.noScroll = bx.scrollHeight <= bx.clientHeight + 2;
+      /* the kit picker: the button names the kit you are on and opens the full list */
+      out.kitBtn = document.querySelector('.kpsndname').textContent;
+      document.querySelector('.kpsndname').click(); await w(120);
+      const items = [...document.querySelectorAll('.kpsndlist button')];
+      out.picker = { n: items.length, total: SOUNDS.drums.length,
+        lit: items.filter(x => x.classList.contains('on')).map(x => x.textContent.trim()),
+        cur: sndName('drums') };
+      items.find(x => x.textContent.trim() === 'TR-909').click(); await w(120);
+      out.picked = { kit: S.kit, back: !!document.querySelector('.kpdrum'),
+        label: document.querySelector('.kpsndname').textContent };
+      window.__tapLane = tapLane; window.__rows = rows;
+      return out;
+    }''')
+    check(r['noLocalPlay'], 'the drum writer has no transport row of its own anymore')
+    check(r['underBar'], 'the writer sheet starts under the app top bar')
+    check(r['playHit'], "the top bar's PLAY is tappable while the writer is open")
+    check(r['noScroll'], 'the writer still fits one screen without scrolling')
+    check(r['kitBtn'] == r['picker']['cur'] + ' ▾', f"the kit button names the current kit: {r['kitBtn']}")
+    check(r['picker']['n'] == r['picker']['total'] and r['picker']['n'] > 6, f"the picker lists every kit: {r['picker']['n']}")
+    check(r['picker']['lit'] == [r['picker']['cur']], f"the current kit is lit in the list: {r['picker']['lit']}")
+    check(r['picked'] == {'kit': '909', 'back': True, 'label': 'TR-909 ▾'}, f"picking TR-909 applies it and returns to the writer: {r['picked']}")
+    # play from the top bar itself (a real hit-tested click), write while it plays
+    await pg.click('#bPlay')
+    await pg.wait_for_timeout(350)
+    r2 = await pg.evaluate('''async () => {
+      const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      out.playing = S.playing === true && document.querySelector('#bPlay').textContent.includes('STOP');
+      window.__tapLane('KICK'); await w(60);
+      out.editLands = (MINE_W.drums.get().rows.k || []).length >= 1 && S.playing === true;
+      /* changing kit from the picker while the groove plays: applied, still playing */
+      document.querySelector('.kpsndname').click(); await w(120);
+      [...document.querySelectorAll('.kpsndlist button')].find(x => x.textContent.trim() === 'TR-808').click(); await w(150);
+      out.kitLive = { kit: S.kit, playing: S.playing === true, back: !!document.querySelector('.kpdrum') };
+      return out;
+    }''')
+    check(r2['playing'], "the top bar's PLAY starts the groove with the writer open")
+    check(r2['editLands'], 'a pad edit lands while the groove plays from the top bar')
+    check(r2['kitLive'] == {'kit': '808', 'playing': True, 'back': True}, f"a kit picked mid-play applies and playback continues: {r2['kitLive']}")
+    # stop from the top bar; the writer survives stopAndReset's engine reset
+    await pg.click('#bPlay')
+    await pg.wait_for_timeout(500)
+    r3 = await pg.evaluate('''async () => {
+      const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      out.stopped = S.playing === false && document.querySelector('#bPlay').textContent.includes('PLAY');
+      window.__tapLane('SNARE'); await w(60);
+      out.writerAlive = (MINE_W.drums.get().rows.sn || []).length >= 1;
+      return out;
+    }''')
+    check(r3['stopped'], "the top bar's STOP stops the groove with the writer open")
+    check(r3['writerAlive'], 'the writer still writes after the stop/reset')
+    r = await pg.evaluate('''async () => {
+      const w = ms => new Promise(r => setTimeout(r, ms)),
+        out = {};
+      const D = () => MINE_W.drums.get(),
+        rows = () => JSON.stringify(D().rows),
+        tapLane = window.__tapLane,
+        tapPicStep = s => {
+          const c = document.querySelector('.kppic'), r = c.getBoundingClientRect();
+          const x = r.left + KP_GX + ((s + 0.5) / 64) * (r.width - KP_GX);
+          c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: r.top + r.height / 2 }));
+        };
+      stop();
       /* tap-to-jump: into bar 3, step 5 — cursor moves, the pattern does not */
       const before = rows();
       tapPicStep(37); await w(60);
@@ -3748,11 +3816,8 @@ async def drum_editor_transport_and_jump(b, url):
       stop(); closeSheet();
       return out;
     }''')
-    check(r['hasPlay'], 'the drum writer has a ▶ PLAY transport button')
-    check(r['playing'], 'PLAY starts the groove and the button becomes ■ STOP')
-    check(r['stopped'], 'STOP stops the groove and the button becomes ▶ PLAY')
     check(r['jump'] == {'bar': 2, 'pos': 5, 'same': True}, f"tapping the picture jumps to bar 3 step 5 without writing: {r['jump']}")
-    check(r['walkBtns'] == 2, 'the transport row carries ‹ › cursor-walk buttons')
+    check(r['walkBtns'] == 2, 'the cursor row carries ‹ › walk buttons')
     check(r['walk1'] == {'bar': 2, 'pos': 6}, f"› walks the cursor one step: {r['walk1']}")
     check(r['walkBar'] == {'bar': 1, 'pos': 0}, f"› walks across the bar line: {r['walkBar']}")
     check(r['walkStart'] == {'bar': 0, 'pos': 0, 'same': True}, f"‹ at the first step stays put and walking never writes: {r['walkStart']}")

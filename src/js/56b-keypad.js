@@ -227,6 +227,21 @@ function kpPicH(base) {
      still fits there with room to spare; only a smaller screen drops to the old 56px */
   return h >= 800 ? base : Math.max(h >= 630 ? 72 : 56, base - (800 - h));
 }
+/* v1.866 (Wim: "maybe the app's top bar should stay instead") — the drum/perc
+   writer opens UNDER the app's own header: the sheet is pushed down by the
+   header's measured height, so the app's PLAY/STOP stays visible and tappable
+   while writing — one transport for the whole app, always in the same place.
+   sheet() clears the push again for every other sheet. */
+function kpSheetUnderTopBar() {
+  const sh = $('#sheet'),
+    hd = document.querySelector('header');
+  if (!sh || !hd) return;
+  const bot = Math.ceil(hd.getBoundingClientRect().bottom);
+  if (bot > 0 && bot < 240) {
+    sh.style.top = bot + 'px';
+    sh.classList.add('topbar'); /* the class relaxes the box's full-viewport height (see style.css) */
+  }
+}
 function kpAutoName(p, O) {
   try {
     if (p === 'bass' || p === 'lead' || p === 'hstr') {
@@ -1353,10 +1368,11 @@ function keypadWrite(b, p, O, W) {
    it down through the levels (mid, soft) and then off; the accent
    toggles on and off along the way. Hold = an accent straight away.
    The picture is the lane grid — a hit's brightness IS its loudness.
-   The picture also carries the transport (▶ PLAY / ■ STOP) and the
-   playhead while the groove plays; tapping the picture jumps the
-   cursor to that step and ‹ › walk it step by step across the bars
-   (navigation only, they never write). */
+   The writer opens under the app's top bar (v1.866), so the app's own
+   PLAY/STOP runs the groove while you write; the playhead walks the
+   picture while it plays. Tapping the picture jumps the cursor to
+   that step and ‹ › walk it step by step across the bars (navigation
+   only, they never write). */
 function drumKeypadWrite(b, p, O, W) {
   kpWriteOut(O, W);
   const K = kpCur(p),
@@ -1430,13 +1446,15 @@ function drumKeypadWrite(b, p, O, W) {
   /* ---- picture: the lane grid, brightness = loudness ---- */
   /* v1.865 the picture takes the tall phone's leftover height (Wim's editor
      review: a quarter of his screen sat empty under DONE) — kpPicH still
-     shrinks it on short phones, the growth only happens above 850px. */
+     shrinks it on short phones, the growth only happens above 850px.
+     v1.866 the sheet now starts under the app's top bar (~69px), which the
+     removed transport row and the slimmer kit row mostly fund; the picture
+     gives back the rest, a few px per band, so nothing scrolls. */
   const picH = () => {
     const ih = window.innerHeight || 800;
-    /* short and mid phones: the transport row is funded by a slightly shorter picture */
-    if (ih <= 760) return Math.max(56, kpPicH(176) - 16);
-    if (ih < 850) return kpPicH(176) - 8;
-    return Math.min(236, kpPicH(176) + Math.max(0, ih - 850) * 0.75);
+    if (ih <= 760) return Math.max(39, kpPicH(176) - 33);
+    if (ih < 850) return kpPicH(176) - 32;
+    return Math.min(214, kpPicH(176) + Math.max(0, ih - 850) * 0.35);
   };
   let playStep = -1; /* the playhead's step while the groove plays, -1 = not playing */
   const pic = el('canvas', 'kppic');
@@ -1518,30 +1536,22 @@ function drumKeypadWrite(b, p, O, W) {
       (Math.floor(K.pos / 4) + 1) +
       '.' +
       ((K.pos % 4) + 1) +
-      ' — TAP PICTURE = JUMP · TAP = ACCENT, AGAIN = SOFTER, THEN OFF · 2 AT ONCE = 1 STEP';
+      ' — TAP PICTURE = JUMP · TAP = ACCENT, THEN SOFTER, THEN OFF · 2 AT ONCE = 1 STEP';
   };
-  /* ---- transport + cursor walk (v1.865, Wim's editor review: "No play
-     pause button" — you wrote drums deaf; and "you cannot get left and
-     right on the grid"). ▶ PLAY / ■ STOP are the app's own start/stop, so
-     the pattern you are writing is heard in the groove as it changes
-     (every edit re-applies it). ‹ › walk the cursor one step at a time
-     across steps AND bars and never write anything — walking is not
-     editing; the pads edit where the cursor stands. (⌫ BACK stays the
-     backspace it is labelled as: back one step and clear what is there.)
-     The tick below keeps the button honest when the song stops elsewhere
-     and walks the playhead through the picture while the groove plays. */
-  const trans = el('div', 'kptrans'),
-    playBtn = btn('▶ PLAY', () => {
-      ensureAudio();
-      if (S.playing) stop();
-      else start();
-      syncPlay();
-    });
-  playBtn.classList.add('kpplay');
-  const syncPlay = () => {
-    playBtn.textContent = S.playing ? '■ STOP' : '▶ PLAY';
-    playBtn.classList.toggle('on', !!S.playing);
-  };
+  /* ---- the top bar stays + cursor walk (v1.865, Wim's editor review:
+     "No play pause button" — you wrote drums deaf; and "you cannot get
+     left and right on the grid". v1.866, Wim again: "maybe the app's top
+     bar should stay instead" — so there is no PLAY button in here at
+     all: the writer opens under the app's own header (kpSheetUnderTopBar)
+     and its PLAY/STOP runs the groove while you write; every edit
+     re-applies the pattern, so changes are heard live. One transport
+     for the whole app, always in the same place. The ‹ › walk the
+     cursor one step at a time across steps AND bars and never write
+     anything — walking is not editing; the pads edit where the cursor
+     stands. (⌫ BACK stays the backspace it is labelled as: back one
+     step and clear what is there.) The tick below walks the playhead
+     through the picture while the groove plays. */
+  kpSheetUnderTopBar();
   const walk = d => {
     const s = abs() + d;
     if (s < 0) return toast('First step — there is nothing before it.');
@@ -1559,8 +1569,9 @@ function drumKeypadWrite(b, p, O, W) {
     walkR = btn('›', () => walk(1));
   walkL.classList.add('kpwalk');
   walkR.classList.add('kpwalk');
-  trans.append(walkL, playBtn, walkR);
-  syncPlay();
+  /* the walk buttons flank the readout that names the cursor's step */
+  const nav = el('div', 'kpnavrow');
+  nav.append(walkL, read, walkR);
   {
     let lastPlay = -2;
     const tick = () => {
@@ -1572,17 +1583,25 @@ function drumKeypadWrite(b, p, O, W) {
         playStep = ps;
         drawPic();
       }
-      syncPlay();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }
-  /* ---- sound (kit) picker ---- */
-  const sndRow = el('div', 'kpsnd'),
-    sndLab = el('b', '', '');
+  /* ---- sound (kit) picker ----
+     v1.866 (Wim: "the drum kit changer with left and right buttons is
+     confusing"): the old control was a blind stepper — two arrows cycling
+     a list you could not see (17 kits, 15 perc sets). The name is a BUTTON
+     now: it says the kit you are on and opens the whole list, every option
+     named, the current one lit; picking one applies it (live, if the
+     groove is playing from the top bar) and lands back on the keypad.
+     The ‹ › steppers stay as the secondary way through the same list. */
+  const sndRow = el('div', 'kpsnd kpdsnd'),
+    sndBtn = btn('', () => kitSheet());
+  sndBtn.classList.add('kpsndname');
+  const sndDraw = () => (sndBtn.textContent = sndName(p) + ' ▾');
   const sndStep = d => {
     const L = SOUNDS[p] || [],
-      id = p === 'drums' ? S.kit : S.percSnd,
+      id = sndId(p), /* the effective kit: S.kit stays unset until the player picks one (the world default sounds until then) */
       i = Math.max(
         0,
         L.findIndex(x => x[0] === id)
@@ -1590,16 +1609,45 @@ function drumKeypadWrite(b, p, O, W) {
       n = L[(i + d + L.length) % L.length];
     if (n) {
       setSnd(p, n[0]);
-      sndLab.textContent = sndName(p);
+      sndDraw();
       saveSoon();
     }
   };
-  sndLab.textContent = sndName(p);
+  const kitSheet = () => {
+    sheet(b2 => {
+      kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
+      const L = SOUNDS[p] || [],
+        cur = sndId(p),
+        list = el('div', 'kpsndlist');
+      L.forEach(([id, name]) => {
+        const x = btn(name, () => {
+          setSnd(p, id);
+          saveSoon();
+          mineSheet(p, 'write');
+        });
+        if (id === cur) x.classList.add('on');
+        list.append(x);
+      });
+      b2.append(
+        el('h2', '', p === 'drums' ? 'DRUM KIT' : 'PERCUSSION KIT'),
+        el(
+          'p',
+          '',
+          'Every ' +
+            (p === 'drums' ? 'kit' : 'sound set') +
+            ' there is, named. Tap one and it plays in your groove — the beat stays, only the sound changes.'
+        ),
+        list,
+        row(btn('◂ BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+      );
+    });
+  };
+  sndDraw();
   const db1 = btn('‹', () => sndStep(-1)),
     db2 = btn('›', () => sndStep(1));
   db1.classList.add('kpnav');
   db2.classList.add('kpnav');
-  sndRow.append(db1, sndLab, db2);
+  sndRow.append(db1, sndBtn, db2);
   /* ---- bar jobs over all lanes ---- */
   const getBar = k => {
       const o = {};
@@ -1848,7 +1896,7 @@ function drumKeypadWrite(b, p, O, W) {
     btn('DONE', () => kpDone(p, O), 'gold')
   );
   foot.classList.add('minefoot');
-  b.append(pic, read, trans, sndRow, jobs, tools, keys, acts, foot);
+  b.append(pic, nav, sndRow, jobs, tools, keys, acts, foot);
   requestAnimationFrame(drawPic);
   drawRead();
 }
