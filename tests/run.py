@@ -7,12 +7,17 @@ Builds the app, serves it locally and runs headless Chromium checks:
 
 Needs: pip install playwright && python3 -m playwright install chromium
 Each test fails on a page error, so a test also catches crashes anywhere it walks through.
+Each test is announced ("run <name>") before it starts and gets at most TEST_TIMEOUT seconds
+(DASCO_TEST_TIMEOUT env, default 180): a test that stalls fails by name as a TIMEOUT and the
+suite moves on, instead of the whole run hanging in silence on one stuck test.
 """
 import asyncio, base64, functools, http.server, os, socketserver, struct, subprocess, sys, threading, time
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARGS = ['--autoplay-policy=no-user-gesture-required']
+# per-test ceiling in seconds: the suite used to hang forever, naming nothing, when one test stalled
+TEST_TIMEOUT = int(os.environ.get('DASCO_TEST_TIMEOUT', '180'))
 TESTS = []
 def test(fn): TESTS.append(fn); return fn
 def skip(reason):
@@ -893,7 +898,10 @@ async def blocks_keep_one_groove(b, url):
     check(r['n'] > 100 and not r['bad'], f"blocks that switch groove halfway: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
-@skip('KNOWN (2026-12-15): VARY changes nothing on ONE NOTE STAB (a one-note hook has nothing to vary) - decide: grey out VARY there, or accept')
+@skip('KNOWN (2026-12-15): VARY changes nothing on ONE NOTE STAB (a one-note hook has nothing to vary) - decide: grey out VARY there, or accept. '
+      'Measured 2026-12-15 (suite-hang hunt): run solo it completes in seconds and fails EARLIER, on "same" - two no-dial runs of OFFBEAT SHOTS '
+      'differ on ~9-13 of 96 notes, pitches and counts identical, every difference a one-bucket (0.1-step) rounding flip from the v1.860 BAND FEEL '
+      'per-note looseness (feelRnd stream in 47-groove.js never resets between runs). The same<=4 bound predates that feel and reads ms jitter as changed notes.')
 async def hook_dials_reach_every_hook(b, url):
     """v1.483 the hook's BUSY, PUSH and VARY change the notes of a library hook and of a hook made from the bassline (they did nothing on
     those), all four bars of a library hook, and nothing changes while no dial is moved."""
@@ -5326,9 +5334,14 @@ async def main(words):
         b = await p.chromium.launch(args=ARGS)
         for t in picked:
             if getattr(t, 'skip', None): print(f'  skip  {t.__name__}: {t.skip}'); continue
+            print(f'  run   {t.__name__}', flush=True)
             t0 = time.time()
             try:
-                await t(b, url); print(f'  ok    {t.__name__} ({time.time()-t0:.1f}s)')
+                await asyncio.wait_for(t(b, url), TEST_TIMEOUT)
+                print(f'  ok    {t.__name__} ({time.time()-t0:.1f}s)')
+            except asyncio.TimeoutError:
+                # the cancelled test may leave a page open; page() closes leftover contexts before the next test
+                failed += 1; print(f'  TIMEOUT  {t.__name__}: no result in {TEST_TIMEOUT}s - counted as a failure, suite continues')
             except Exception as e:
                 failed += 1; print(f'  FAIL  {t.__name__}: {e}')
         await b.close()
