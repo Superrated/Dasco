@@ -43,6 +43,17 @@ Scripts are in `tools/note-faults/` (headless Chrome at `/usr/bin/google-chrome`
   - Strings: 3 of 3 changed (HIGH HELD NOTE 17 of 45; PEDAL + PICKUPS 25 of 74; TREMOLO ANSWER 13 of 104).
   - Keys and guitar: not reached (the run was stopped).
 - Control (`edctrl.py`, the same restore and render without the editor): 0 notes changed on 4 of 4 cards.
+- **Whole-library sweep** (`editor_copy_all.py`, notes planned with schedStep + MREC, 8 bars; cards that plan
+  differently twice without the editor are left out):
+  | part | cards changed | notes changed | worst |
+  |---|---|---|---|
+  | bass | 32 of 40 | 8.4% | TIGHT FUNK 16 12/60, STRUT GROOVE 13 10/48 (octave jumps on 6 cards, other wrong notes on 17, missing notes on 19) |
+  | hook | 22 of 34 | 43.8% | GROWN 64 changes on 22 notes, MOTIF FOUR 80 changes on 36 notes, SWELL LINE 10/10 |
+  | strings | 27 of 37 | 24.5% | COUNTER MELODY 16/17, GLIDING PAD 8/10, TRILL 160/208 |
+  | keys | 19 of 19 | 45.2% | MIDNIGHT DRIVE 66/80, CHURCH STEPS 62/81 (22 of 41 keys cards also vary without the editor) |
+  | guitar | 16 of 29 | 8.3% | GALLOP 52/222, ON THE AND 48/161 |
+  MOTIF FOUR is the card `hook_scale_notes_become_keys` claims plays the same pitches: it compares pitch classes via
+  rollNotes, not the planned notes. A fix is proven when this sweep reports 0 changed cards.
 - The existing editor tests pass because each checks one card, pitch class only, via `rollNotes`, not the played sound.
 - Suspects: the v1.833 scale-notes-to-keys conversion (`mineScaleToKeys`), v1.845 write-out, v1.846 AUTO ⚓ and v1.848
   written-over on copied notes.
