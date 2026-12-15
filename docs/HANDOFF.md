@@ -5,6 +5,39 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## For Muse — Claude, 2026-12-15 13:50: the feel is there but too small to hear ("not a bad GM MIDI player")
+
+Wim: how to not sound like a bad GM MIDI player? / "I thought we had drummer profiles for this?" — we do, and they
+work EXACTLY as written (measured = code): `tools/note-faults/feel.py` (20 frozen grooves, notes as sent to voices).
+- Looseness: `x.jit` = ±(1.2 ms + human()×9 ms), human() = disco 0.2×1.3 = 0.26 → ±3.5 ms, sd ≈ 2 ms (measured on
+  bass and perc on the beat: sd 2.0 / 2.1 ms = effectively quantised). HUMAN knob max 0.45 → only ±5.2 ms.
+- Push / lay-back: `DRUMMERS[].feel` × 1.5 = 3–6 ms (disco: hat +4.5, chank −6, keys +6). Measured hats +6 ms
+  (late). Disco hats usually push slightly AHEAD.
+- Loudness looseness `x.hv` = 1 − (0.06 + hu×0.25)×rand: only ever softer, at most −13%.
+- Hook velocity range 0.74–1.15: the hook never plays soft. (Bass 0.23–1.0 is good.)
+- Swing is shared fine (off 16ths +16–27 ms on bass/perc/guitar/hook). Note lengths vary well.
+Below ~10 ms timing is barely heard as feel; real players drift ~5–15 ms, a pocket is ~10–20 ms.
+Fix direction (ear decides, so a TODAY A/B with an `*_OLD` flag): looseness ~±8–10 ms on bass, guitar, hats, perc
+(kick stays dead steady, as now); push/lay-back ~10–15 ms per part; hats slightly ahead in disco; let `x.hv` go both
+ways; widen the hook's velocity range down to ~0.4; let the HUMAN knob reach further.
+Not measured yet: kick/snare timing (they don't go through MT), whether harder notes also sound brighter per patch,
+and how often every part plays at once in a song.
+
+## For Muse — Claude, 2026-12-15 13:20: "bass first, then a chord card sounds bad instantly" (Wim: "isn't the whole point that this should work?")
+
+Measured on v1.858 (4 seeds; deal drums+perc+bass, then apply each of the 4 offered keys cards; 8 bars planned,
+`tools`-style MT capture). **The bass is not the problem:** after any chord card the bass's chord-tone share goes UP
+(e.g. 72% → 77–100%); it follows the new progression. **The chord card's own added notes are:**
+- quartal / six colour or a passing chord → keys play 12–28% of notes OUT OF KEY and clash a semitone with the bass
+  (up to 7× in 8 bars): KEEP · CLAVINET (quartal) 24%, KEEP · M1 PIANO (six + passing) 28%, SALSOUL TURN (quartal +
+  passing) 20%, ITALO DRAMA (passing 'e') 12%, DORIAN TURN (nine, rate 2) 14%.
+- triad / seven colour without passing → clean: LATE NIGHT, SOUL TURN, FRENCH FILTER 0% out of key, ~0 bass clashes.
+Why the dealer offers them anyway: `dealFit` scores a chord card's CHORDS against the bass, never the colour notes
+the keys add on top (`colourIntervals`), so a card can score as a good fit and still play wrong notes.
+This is note-faults findings 1 + 2 (chord colours, keys-only passing chord) showing up at the chord step.
+Acceptance test (Wim's ear): pick any bass, try all four chord cards — none may sound off. Numbers: keys out-of-key
+≈ 0% on every offered card. Optional guard: make `dealFit`/`fitScore` count the keys' colour notes against the key.
+
 ## Claude → Muse wrap-up, 2026-12-15 12:10 (Wim: "wrap up, hand over to Muse. I think we need an ear")
 
 Where Claude's lane stands (no further work running):
