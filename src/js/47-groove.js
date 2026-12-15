@@ -2125,6 +2125,7 @@ const DRUMMERS = {
   disco: {
     n: 'DISCO',
     feel: { hat: 3, sn: 1, bass: 2, chank: -4, keys: 4, perc: -4, lead: 3 },
+    hat2: -2 /* v1.860 the looser band: disco hats push slightly AHEAD (≈ -6 ms); feel.hat stays for FEEL_OLD */,
     human: 0.2,
     sw: 0.02,
     ghost: 0.35,
@@ -2149,6 +2150,7 @@ const DRUMMERS = {
   house: {
     n: 'HOUSE',
     feel: { hat: 2, sn: 2, bass: 1, chank: -2, keys: 3, perc: -4, lead: 2 },
+    hat2: -2 /* v1.860 house hats push slightly ahead too */,
     human: 0.12,
     sw: 0.03,
     ghost: 0.2,
@@ -2272,7 +2274,8 @@ const feelMs = k => {
   if (!D) return 0;
   /* v1.458 Wim: the synergy was too subtle: each drummer's push and lay-back is 1.5x stronger, so the four sound clearly apart */
   /* v1.860 BAND FEEL: the pocket doubles again (3–6 ms was below what the ear hears as feel); FEEL_OLD = ×1.5 */
-  return (FEEL_OLD ? 1.5 : 3) * (D.feel[k] || 0) + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
+  const v = !FEEL_OLD && k === 'hat' && D.hat2 != null ? D.hat2 : D.feel[k] || 0;
+  return (FEEL_OLD ? 1.5 : 3) * v + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
 };
 const feelT = k => feelMs(k) / 1000;
 /* v0.174: a little looseness by default (genre doc: a dead-steady kick, everything else slightly loose); the kick never moves.

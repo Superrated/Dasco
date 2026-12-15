@@ -1101,3 +1101,12 @@ const TODAY = [
     pack: 'paris'
   }
 ];
+
+/* v1.861 FULL RESET (Wim, 2026-12-15 16:13: "the TODAY listening queue is well out of date and needs a full
+   reset"): every item from before the 2026-12-15 fix batches is retired from the sheet — code, flags and stored
+   ratings stay (dd_today is the backup; an item comes back by taking it out of this rule). Wim's call: for the
+   retired A/B items the shipped default stands. Only the items that judge today's unrated changes remain. */
+const TODAY_KEEP = ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser'];
+TODAY.forEach(x => {
+  if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset'; /* 'reset' (not 'retired'): tests restore the old queue */
+});

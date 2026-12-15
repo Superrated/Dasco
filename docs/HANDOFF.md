@@ -51,17 +51,20 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 
 ## Now (2026-12-15, v1.859 on main and on the public artifact)
 
-**Waiting for Wim's ear (TODAY, 62 ratable items):** `chord-colours-inkey` (COLOUR_OLD), `keys-passing-chord`
-(KPASS_OLD, passing chord is OFF by default until he rules), `str-pedal-guard` (PEDAL_OLD), `str-seam-cut`
-(SEAM_OLD). Rated items let their old path and flag be deleted — the cheapest code reduction there is.
+**TODAY was fully reset (v1.861, Wim 16:13: "well out of date, needs a full reset").** The sheet shows only 5 items:
+`str-pedal-guard`, `str-seam-cut`, `chord-colours-inkey`, `keys-passing-chord`, `band-feel-looser`. Every older item
+is `off: 'reset'` via the `TODAY_KEEP` rule at the end of `48a-today-items.js` — still defined, stored ratings
+kept (dd_today); for those the shipped default stands (Wim's call), so their old paths/flags may now be deleted.
+Tests that exercise the sheet machinery restore the old queue with one line; `today_queue_reset` guards the 5.
+New items: append them to TODAY and to `TODAY_KEEP`.
 
 **Open, in priority order:**
 1. **Feel — v1.860 shipped the looser band behind `FEEL_OLD` (TODAY `band-feel-looser`, Wim's ear decides).** Pitched
    parts had NO per-note looseness; now `x.f(part)` adds ±(2 + human×12) ms from its own dice (`feelRnd`, so playing
    never shifts the dealer's Math.random stream); drums/perc `x.jit` ±(3 + human×20) ms; pocket ×3 (was ×1.5);
    `x.hv` both ways ±(5 + human×20)%. Kick never moves. Measured (feel.py): hats sd 3.7 → 8.0 ms, perc 2.1 → 5.6,
-   bass 2.0 → 4.4, guitar 7.2 → 10.7. Still open: disco hats now sit ~10 ms LATE (the profile's own sign, doubled —
-   disco usually pushes hats ahead: ear call), hook velocity never below 0.74, HUMAN knob reach.
+   bass 2.0 → 4.4, guitar 7.2 → 10.7. Still open: v1.861: disco + house hats now push ~6 ms AHEAD (`hat2`, new feel only; boogie stays laid back,
+   italo straight). Still open: hook velocity never below 0.74, HUMAN knob reach.
 2. **Cross-part contacts left after v1.859** (Muse's report-only joint capture): 30 held semitone contacts — chank×keys
    11, chank×lead 8, strings×keys 5, chank×strings 4, strings×lead 2, bass 0. Enforcement not decided.
 3. **Editor copy residues** (v1.859 A3): pedal/turn bars re-pitch inside their zone; generative cards (GROWN,

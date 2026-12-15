@@ -2507,6 +2507,7 @@ async def today_listening_sheet(b, url):
     the batch structure itself is guarded by today_batches_of_six), COPY text is headed TODAY, leaving puts the groove back and restores
     dealSeen, fits 390+360."""
     pg = await page(b, url)
+    await pg.evaluate("()=>{try{TODAY.forEach(x=>{if(x.off==='reset')delete x.off})}catch(e){}}")  # v1.861: test the sheet machinery on the pre-reset queue
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.setItem('dd_today_blind','0');
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
@@ -2728,7 +2729,7 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '63 / 63' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and __import__('re').search(r'(\d+) / \1 ', r2['cover']) and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -2905,6 +2906,7 @@ async def today_ab_changes_only_the_judged_part(b, url):
     queue plays side B as side A's groove with only the judged part(s) from B's own deal —
     the other parts are identical — and the judged part really differs (no empty items)."""
     pg = await page(b, url)
+    await pg.evaluate("()=>{try{TODAY.forEach(x=>{if(x.off==='reset')delete x.off})}catch(e){}}")  # v1.861: test the sheet machinery on the pre-reset queue
     r = await pg.evaluate('''()=>{ensureAudio();const out={};const PLs=['drums','perc','bass','chank','keys','lead','hstr'];
       for(const x of TODAY){if(!TN_TRANS[x.kind]||x.off)continue;
         TN={i:TODAY.indexOf(x),side:0,lineIx:0,cur:null,say:''};REV={open:true,take:revTake(),item:null,ab:null,today:true};
@@ -2948,6 +2950,7 @@ async def today_ab_v1825_stay_batch(b, url):
     pedal turns pedal bars on and off, breathe deals a breathing card on A and an old-deck card on B
     (the B-side merge is covered by today_ab_changes_only_the_judged_part)."""
     pg = await page(b, url)
+    await pg.evaluate("()=>{try{TODAY.forEach(x=>{if(x.off==='reset')delete x.off})}catch(e){}}")  # v1.861: test the sheet machinery on the pre-reset queue
     r = await pg.evaluate('''()=>{ensureAudio();const out={};
       for(const x of TODAY.filter(x=>['stay','reshape','pedal','breathe'].includes(x.kind))){
         TN={i:TODAY.indexOf(x),side:0,lineIx:0,cur:null,say:''};REV={open:true,take:revTake(),item:null,ab:null,today:true};
@@ -3004,6 +3007,7 @@ async def today_ratings_migration(b, url):
     in v1.769, their verdicts applied) stay stored but are never shown or copied,
     and resume lands on the first item unrated across all three stores."""
     pg = await page(b, url)
+    await pg.evaluate("()=>{try{TODAY.forEach(x=>{if(x.off==='reset')delete x.off})}catch(e){}}")  # v1.861: test the sheet machinery on the pre-reset queue
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       localStorage.setItem('dd_tonight',JSON.stringify({'drums-disco':{st:4,c:'first new',side:'CALIBRATED'},
         'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'}}));
@@ -3063,6 +3067,17 @@ async def today_grooves_survive_a_reload(b, url):
 
 
 @test
+async def today_queue_reset(b, url):
+    """v1.861 FULL RESET (Wim 2026-12-15): the TODAY sheet shows only the items that judge the current, unrated
+    changes; every older item is off ('reset'), still defined, its stored ratings untouched."""
+    pg = await page(b, url)
+    r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
+    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser'], f"live queue: {r['on']}")
+    check(r['reset'] > 50 and r['all'] == 80, f"older items kept but off: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def today_batches_of_six(b, url):
     """v1.857 TODAY batches of 6 (Wim): the sheet walks the queue in labelled batches of six —
     batch 1 is the listening programme's set 1 (cabasa-b, cf2-bass-ends-b, wgate-philly-b,
@@ -3070,6 +3085,7 @@ async def today_batches_of_six(b, url):
     place in the batch and the batch's rated count, SKIP stays inside the batch and says why
     at its end, a fully rated batch offers NEXT BATCH ▸, and PREV BATCH walks back."""
     pg = await page(b, url)
+    await pg.evaluate("()=>{try{TODAY.forEach(x=>{if(x.off==='reset')delete x.off})}catch(e){}}")  # v1.861: test the sheet machinery on the pre-reset queue
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today');
       const o={order:tdOrder().map(i=>TODAY[i].id),nOn:TODAY.filter(tdOn).length};
       o.sizes=[];for(let k=0;k<o.order.length;k+=6)o.sizes.push(Math.min(6,o.order.length-k));

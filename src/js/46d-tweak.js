@@ -232,7 +232,7 @@ function knobsFor(p) {
     const FK = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
     /* v1.751 the knobs read and move the EFFECTIVE pocket (your FEEL where you set it, the
        drummer's elsewhere), so the first drag never jumps from a hidden zero base */
-    const eff = k => (S.feel && S.feel[k] != null ? S.feel[k] : drummer() ? 1.5 * (drummer().feel[k] || 0) : 0);
+    const eff = k => (S.feel && S.feel[k] != null ? S.feel[k] : drummer() ? feelMs(k) : 0); /* v1.860: what really plays */
     add(
       'SWING',
       () => clamp((swing() - 0.5) / 0.12, 0, 1),
