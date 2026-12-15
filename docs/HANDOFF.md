@@ -5,6 +5,28 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.848 — Claude: the pattern and the progression together (Wim, 2026-12-15: "how to address that the pattern and the progression are interrelated?" → options 1 and 3)
+
+- **Written over (1).** Every note typed on the bass, hook or strings keypad remembers the chord its bar played
+  (`KP_WC`: bass e[8], hook e[7], strings e[9]; playback events `e.wc`; the bass line string carries it as a fifth
+  token `c<i>`, after `_` when there are no flags). A ⚓ pinned or AUTO ⚓ note now plays the key it was typed on read
+  from THAT chord (`wcOf`, `autoW` in 50-sequencer.js) — before, "3" typed over the A minor bar played the home
+  chord's 3. Older notes get wc when a keypad opens (`kpStampWc`): pinned/AUTO notes the home chord they always
+  sounded on, the rest their bar's chord, so nothing that played before changes. Follow notes ignore wc.
+- **Progressions that fit (3).** A chord card is now scored under ITS chords (fitScore swaps them in) and `progFit`
+  (47-groove.js) adds what the parts already on the groove would do over them: half-step rubs, plus half a point per
+  AUTO ⚓ note that would have to move; your own/locked parts weigh `PROGFIT_OWN` = 5 vs 1.5. Note: after the bass, the
+  first two chord cards still KEEP the bass's chords (v1.460) — the new ranking decides which NEW progressions are
+  offered (cards 3-4). Measured: with an own AUTO line the top-3 chord cards misfit less (test), chord variety holds
+  (one-chord deals 29→23 of 150, four-chord 20→23); for dealt basslines it barely changes anything (they follow the
+  chords by construction). Hook rubs over the chords in the 150 test deals 6.7% → 4.5%.
+- Flag `PROGFIT_OFF` (46a-cards.js, reset by `tnResetAB`, set for every non-progfit TODAY item so their grooves stay
+  as rated). TODAY items `progfit-munich/paris/philly` (group PROGRESSIONS, kind `progfit`, TN_TRANS ['prog']): the
+  groove's bass is a fixed hand-written AUTO line (`x.ownBass`), the question is the first NEW progression the chord
+  deal offers, old ranking vs fit ranking. On these seeds the fit side's chords make the line rub/move 3-7x less.
+- Tests `written_over_and_progfit`; `auto_pin` now expects the written chord; TODAY queue 75 / 63 ratable.
+- Pre-existing (not this batch): `today_ab_changes_only_the_judged_part` fails on `str-deal` (sides identical) on main.
+
 ## v1.846 — Claude: AUTO ⚓ in the bass, hook and strings editors (Wim, 2026-12-15: "is there a way to auto pin notes? … in a musically meaningful way … build it")
 
 - A gold **AUTO ⚓** switch in the sound row of the bass, hook and strings keypads (`O.auto`; spec `ownAuto`). On: the

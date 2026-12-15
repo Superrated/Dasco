@@ -136,6 +136,7 @@ const TN_SIDE = {
   light: v => (v ? 'NEW LIGHT' : 'OLD LIGHT'),
   light32: v => (v ? '32 KHZ' : '36 KHZ'),
   progdeal: v => (v ? 'NEW CHORDS' : 'OLD CHORDS'),
+  progfit: v => (v ? 'CHORDS FIT THE BASS' : 'OLD CHORD DEAL'),
   perf: v => (v ? 'PERFORMED' : 'AS SHIPPED'),
   turn: v => (v ? 'FIXED' : 'OLD TURN'),
   str8: v => (v ? 'ANSWERS ITSELF' : 'ONE BAR OUT'),
@@ -251,6 +252,7 @@ function tnResetAB() {
   FILLACC_OLD = false;
   PROG_TASTE = null;
   PROG_OLD = false;
+  PROGFIT_OFF = false;
   VOICE_TASTE = null;
   BASS_OLD3 = false;
   SOLENS_OLD = false;
@@ -312,6 +314,7 @@ function tnDealFlags(x, sd) {
   if (x.kind === 'styledeal') STYLEDEAL_OFF = !x.sides[sd];
   if (x.kind === 'shadow') SHADOW_OLD = !x.sides[sd]; /* GEN.lead reads it during the deal: materialise or not */
   if (x.kind === 'progdeal') PROG_OLD = !x.sides[sd];
+  if (x.kind === 'progfit') PROGFIT_OFF = !x.sides[sd];
 }
 const TN_TRANS = {
     wgate: ['bass'],
@@ -327,7 +330,8 @@ const TN_TRANS = {
     crest: ['lead'],
     breathe: ['lead'],
     styledeal: ['key'],
-    progdeal: ['prog']
+    progdeal: ['prog'],
+    progfit: ['prog']
   },
   TN_PART_KEYS = {
     bass: ['bassStyle', 'bassTone', 'bassMode', 'bassV', 'slotBass'],
@@ -356,7 +360,9 @@ function tnSetup(x) {
   tnResetAB();
   /* v1.828: every item dealt before PROGRESSION STEERING keeps the groove it was rated on — the
      steered dealer draws differently from the seeded stream, so only progdeal items deal with it */
-  PROG_OLD = x.kind !== 'progdeal';
+  PROG_OLD = x.kind !== 'progdeal' && x.kind !== 'progfit';
+  /* v1.848: likewise only progfit items deal chords with the progression-fit score */
+  PROGFIT_OFF = x.kind !== 'progfit';
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealFit reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -488,7 +494,8 @@ function tnSetup(x) {
       'cperc',
       'cworlds',
       'styledeal',
-      'progdeal'
+      'progdeal',
+      'progfit'
     ].includes(x.kind)
       ? TN && TN.side
         ? TN.side
@@ -549,6 +556,33 @@ function tnSetup(x) {
       if (x.kind === 'voice')
         for (let k = 1; k < 6 && ((S.players.keys.spec || {}).col || 'nine') === 'triad'; k++)
           revDeal(x.seed + k * 999, PACK_BY[x.pack]);
+      /* v1.848 PROGRESSIONS THAT FIT: after the bass the chord deal offers two cards that KEEP the bass's chords and
+         two NEW progressions. The question is the new progression the dealer puts first — ranked the old way
+         (PROGFIT_OFF) or against the bassline already on the groove. Seeded like revDeal, so a side deals the same
+         every open; only the progression is taken into side B (TN_TRANS.progfit). */
+      if (x.kind === 'progfit') {
+        const r0 = Math.random;
+        let s = 77 + (x.seed % 100000) * 104729;
+        Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+        try {
+          if (x.ownBass) {
+            /* the item's bass is a line written like yours, AUTO ⚓ on, over the home chord */
+            const BP = S.players.bass;
+            BP.spec = { ...(BP.spec || {}), own: x.ownBass, ownN: 'TODAY LINE', ownAuto: 1 };
+            delete BP.spec.line;
+            S.walk.cur.bass = { p: 'bass', title: 'TODAY LINE', sub: 'yours', rs: -1 };
+            dropCache('bass');
+            regen('bass');
+          }
+          S.walk.step = WALK.indexOf('keys');
+          S.dealSeen = {};
+          const c = dealFit('keys').find(q => !q.keepChords && !q.mem && !q.mine && q.f && Array.isArray(q.f.chords));
+          if (c) applyCard(c);
+        } finally {
+          Math.random = r0;
+          S.walk.step = WALK.length - 1;
+        }
+      }
     } finally {
       [bandTip, sgtHint, theoryBite] = _tips;
     }

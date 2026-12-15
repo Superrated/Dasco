@@ -560,9 +560,11 @@ function dealNotes(p, pat, cand) {
         } else if (p === 'bass') {
           const nci = slots[(Math.floor(s / 16) + 1) % slots.length] ?? ci,
             push = !e.anch && (e.nx || (s % 16 === 15 && ['0', 'o', 'l'].includes(e.tone))),
-            cc = e.anch ? homeCiIn(slots) : push ? nci : ci;
+            cc = e.anch ? wcOf(e, slots) : push ? nci : ci;
           let m;
-          if (e.ap != null)
+          if (e.auto && !e.anch && e.tone != null && e.ap == null && !e.ln && e.lnTo == null)
+            m = autoPin(autoW('bass', e, s % 16, slots), ci, s % 4 === 0); /* v1.848 AUTO ⚓ as it plays */
+          else if (e.ap != null)
             m =
               bassRoot(push || s % 16 >= 12 ? nci : ci) +
               bassOff(e.ap, push || s % 16 >= 12 ? nci : ci) +
@@ -813,7 +815,59 @@ function cardTags(c) {
   return (c._tags = tags);
 }
 const hasTag = (c, tag) => cardTags(c).has(tag);
+/* v1.848 PROGRESSIONS THAT FIT THE PARTS (Wim, 2026-12-15: "the pattern and the progression are interrelated").
+   A chord card used to be scored against the chords already playing, never its own, so every progression looked the
+   same to the dealer next to your bassline. Now a chord card is measured under ITS chords (fitScore swaps them in
+   for the measure), and progFit adds what the parts already on the groove would do over them: the share of their
+   notes that sit a half step from a chord note (a rub), plus half a point for each AUTO ⚓ note that would have to
+   move. A part you wrote yourself (or locked) weighs more than three times as much (PROGFIT_OWN) — the dealer bends the chords to your line, not the
+   other way round. */
+const PART_OWN = q => {
+  const P = S.players[q],
+    w = S.walk && S.walk.cur && S.walk.cur[q];
+  return !!(P && (P.lock || (w && w.sub === 'yours')));
+};
+let PROGFIT_OWN = 5; /* v1.848 measured: 3 → top-3 chord cards misfit -12%, 6 → -17%, 9 starts to thin chord variety */
+function progFit() {
+  const pl = S.players,
+    slots = S.slots && S.slots.length ? S.slots : [0];
+  let x = 0;
+  for (const q of ['bass', 'lead', 'hstr']) {
+    if (!reached(q) || !pl[q] || !pl[q].pat || pl[q].mute) continue;
+    const pat = pl[q].pat,
+      notes = dealNotes(q, pat, null);
+    let n = 0,
+      bad = 0;
+    notes.forEach((ns, s) => {
+      const ci = slots[Math.floor(s / 16) % slots.length] ?? 0,
+        e = pat[s % pat.length];
+      ns.forEach(m => {
+        n++;
+        if (rubsOn(m, ci)) bad++;
+        else if (e && e.auto && !e.anch) {
+          const w = autoW(q, e, s % 16, slots);
+          if (w != null && Math.abs(w - m) % 12 !== 0) bad += 0.5;
+        }
+      });
+    });
+    if (n) x -= (PART_OWN(q) ? PROGFIT_OWN : 1.5) * (bad / n);
+  }
+  return x;
+}
 function fitScore(c, pat) {
+  if (c && c.p === 'keys' && !PROGFIT_OFF && c.f && Array.isArray(c.f.chords) && c.f.chords.length) {
+    const keep = [S.slots, S.slotBass];
+    S.slots = c.f.chords.slice();
+    S.slotBass = (c.f.slash || [null, null, null, null]).slice();
+    try {
+      return fitScoreIn(c, pat) + progFit();
+    } finally {
+      [S.slots, S.slotBass] = keep;
+    }
+  }
+  return fitScoreIn(c, pat);
+}
+function fitScoreIn(c, pat) {
   const base = fitScore0(c, pat);
   if (!['bass', 'keys', 'chank', 'lead', 'hstr', 'perc'].includes(c.p) || !pat || !pat.length) return base;
   const pl = S.players,

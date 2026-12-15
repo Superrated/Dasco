@@ -77,7 +77,7 @@ function kpColour(p, e) {
             : false;
   if (!deg) return false;
   try {
-    const ci = e[8] && p === 'hstr' ? homeCiIn(S.slots) : ci0,
+    const ci = e[8] && p === 'hstr' ? wcOf({ wc: e[9] }) : ci0,
       rp = (S.key + CH[ci].off) % 12,
       pc =
         p === 'bass'
@@ -296,8 +296,22 @@ function kpCur(p) {
   }
   return S.kp;
 }
+/* v1.848 WRITTEN OVER: every note of a bass, hook or string pattern carries the chord its bar played when it was
+   written (KP_WC). A note from before this (or copied from a card) gets it when the keypad opens: a ⚓ pinned or
+   AUTO note the home chord it has always sounded on, any other note the chord its bar shows now. */
+const kpAnch = (p, e) => (p === 'bass' ? !!e[7] : p === 'hstr' ? !!e[8] : (e[3] || '').includes('k'));
+function kpStampWc(p, O) {
+  const ix = KP_WC[p];
+  if (ix == null || !O || !O.ev) return;
+  O.ev.forEach(e => {
+    if (e[ix] != null || (p === 'bass' && e[1] === BLEAD)) return;
+    const c = kpAnch(p, e) || O.auto ? homeCiIn(S.slots) : mineCi(p, Math.floor(e[0] / 16));
+    if (c != null && c !== 14 && CH[c]) e[ix] = c;
+  });
+}
 function keypadWrite(b, p, O, W) {
   kpWriteOut(O, W);
+  kpStampWc(p, O);
   const K = kpCur(p),
     bass = p === 'bass',
     hstr = p === 'hstr';
@@ -344,6 +358,10 @@ function keypadWrite(b, p, O, W) {
     O.ev = O.ev.filter(e => e[0] !== s);
     const e = bass ? [s, idx, 1] : hstr ? kpStrSet([s, 0, 2], idx, ci()) : kpHkSet([s, 0, 1, loud ? 'ha' : 'h'], idx);
     if (bass && loud) e[5] = 3;
+    {
+      const c = ci(); /* v1.848 the chord this note is written over */
+      if (KP_WC[p] != null && c != null && c !== 14 && CH[c] && !(bass && idx === BLEAD)) e[KP_WC[p]] = c;
+    }
     if (K.arm) {
       /* the PIN was armed: this note is written anchored */
       if (bass) e[7] = 1;
@@ -445,13 +463,13 @@ function keypadWrite(b, p, O, W) {
     if (O.auto) {
       /* v1.846 AUTO ⚓ in the picture: a note that keeps its written pitch wears a thin gold ring; a note the rule had
          to move shows a small gold arrow (which way it went) */
-      const hc = homeCiIn(S.slots),
-        mainNotes = (sets.find(st => st.main) || { ns: [] }).ns;
+      const mainNotes = (sets.find(st => st.main) || { ns: [] }).ns;
       O.ev.forEach(e => {
         if (bass ? e[7] : hstr ? e[8] : (e[3] || '').includes('k')) return;
         const n = mainNotes.find(q => q.s === e[0]);
         if (!n) return;
         let m0 = null;
+        const hc = wcOf({ wc: e[KP_WC[p]] }); /* v1.848 read from the chord it was written over */
         try {
           if (bass) {
             m0 = bassRoot(hc) + bassOff(BLAD[e[1]], hc);

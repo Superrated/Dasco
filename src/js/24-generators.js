@@ -438,11 +438,12 @@ const GEN = {
       /* v1.778 corpus fix: rest BARS (plural) — the dealer stamps one to three empty bars
          per world (47-groove.js); the single restBar of the older deals still reads */
       const restSet = sp.restBars ? new Set(sp.restBars) : sp.restBar != null ? new Set([sp.restBar]) : null;
-      sp.hookEv.forEach(([s, i, len, fl, sd, , bt]) => {
+      sp.hookEv.forEach(([s, i, len, fl, sd, , bt, wc]) => {
         if (s < 0 || s >= 64 || (restSet && restSet.has(Math.floor(s / 16)))) return;
         const e = { c: i, len: len || 1 };
         if (sd) e.sd = sd;
         if (bt) e.bt = bt; /* v1.833 the keypad's R 2 3 4 5 6 7 key */
+        if (wc != null) e.wc = wc; /* v1.848 */
         if (fl && fl.includes('a')) e.acc = 1;
         if (fl && fl.includes('k')) e.anch = 1;
         if (fl && fl.includes('s')) e.slide = 1;
@@ -456,10 +457,11 @@ const GEN = {
         p.length = 64;
         p.fill(null);
       }
-      hookAnswer(hookShape(H), H).forEach(([s, i, len, fl, sd, vl, bt]) => {
+      hookAnswer(hookShape(H), H).forEach(([s, i, len, fl, sd, vl, bt, wc]) => {
         const e = H.mode === 'chord' ? { c: i, len } : { i: i + 3, len };
         if (sd) e.sd = sd;
         if (bt && H.mode === 'chord') e.bt = bt; /* v1.833 the keypad's R 2 3 4 5 6 7 key */
+        if (wc != null && H.mode === 'chord') e.wc = wc; /* v1.848 the chord it was written over */
         if (vl != null) e.vl = vl;
         if (fl && fl.includes('h')) e.h = 1;
         if (H.r === 'PIANO') e.pi = 1;
@@ -507,7 +509,7 @@ const GEN = {
       if (so && so.ownEv) {
         /* v0.228: a string line you wrote */ const q = Array(64).fill(null);
         const off = so.ownV === 2 ? 2 : 7;
-        so.ownEv.forEach(([st, i, len, , , vl, kd, bt, pin]) => {
+        so.ownEv.forEach(([st, i, len, , , vl, kd, bt, pin, wc]) => {
           if (st >= 64) return;
           /* v1.0 kd: 1 stab, 2 swell, 3 tremolo, 4 fall (chord moves, the chord decides the notes) */ const g =
             vl != null ? Math.min(1, VEL_GAIN[vl] / 0.9) : null;
@@ -521,6 +523,7 @@ const GEN = {
             q[st] = { t: 'line', i: off + i, len };
             if (vl != null) q[st].vl = vl;
             if (bt) q[st].bt = bt; /* v1.843 the keypad's R 2 3 4 5 6 7 key, read from the chord */
+            if (bt && wc != null) q[st].wc = wc; /* v1.848 the chord it was written over */
             if (bt && pin) q[st].anch = 1; /* ⚓ pinned on the home chord */
             else if (bt && so.ownAuto) {
               q[st].auto = 1; /* v1.846 AUTO ⚓ */
@@ -753,7 +756,7 @@ function parseBass(line, d, ceil) {
     N = toks.some(t => +t[0] >= 32) ? 64 : 32,
     p = Array(N).fill(null);
   d = d == null ? 0.6 : d;
-  toks.forEach(([st, tone, len, fl]) => {
+  toks.forEach(([st, tone, len, fl, wcT]) => {
     const s0 = +st,
       s = Math.floor(s0 + 1e-6),
       f = fl || '';
@@ -775,6 +778,7 @@ function parseBass(line, d, ceil) {
     }
     if (f.includes('n')) e.nx = 1;
     if (f.includes('a')) e.anch = 1; /* ANCHOR (editor v2): this note holds its home pitch while the chords move */
+    if (wcT && /^c\d+$/.test(wcT)) e.wc = +wcT.slice(1); /* v1.848 the chord it was written over */
     if (f.includes('d')) e.dn = 1; /* v1.812 CLOSE BASS: this note an octave down (a fifth or seventh BELOW the root) */
     const dg = /[1-9]/.exec(f);
     if (dg) e.v = +dg[0] / 9;

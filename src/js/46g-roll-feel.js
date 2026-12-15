@@ -45,7 +45,7 @@ function rollNotes(p, src) {
     const c = ci(s),
       L0 = out.length;
     if (p === 'bass') {
-      const b = e.anch ? homeCiIn(S.slots) : !bassFollows() ? S.slots[0] : c,
+      const b = e.anch ? wcOf(e) : !bassFollows() ? S.slots[0] : c,
         m =
           e.ap != null
             ? (() => {
@@ -71,7 +71,7 @@ function rollNotes(p, src) {
     } else if (p === 'lead') {
       /* v1.833 chord notes the way they play (hookCPitch: the keypad's colour notes, ⚓ pinned notes on the home chord),
          drawn in the roll's own register (G below middle C) */
-      const cc = e.anch ? homeCiIn(S.slots) : c,
+      const cc = e.anch ? wcOf(e) : c,
         rollC = (q, k) => hookCPitch(q, k) + chordTone(k, q.c, 55) - chordTone(k, q.c, 50);
       const m =
         e.c != null

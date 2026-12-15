@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.847';
+const VERSION = '1.848';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -376,6 +376,12 @@ const homeCiIn = sl => {
   const f = (sl || []).find(c => CH[c] && ((CH[c].off % 12) + 12) % 12 === 0);
   return f != null ? f : sl && sl[0];
 };
+/* v1.848 WRITTEN OVER (Wim, 2026-12-15: "the pattern and the progression are interrelated"): a note you type in an
+   editor remembers the chord its bar was playing (wc). A ⚓ pinned or AUTO ⚓ note keeps the pitch you heard when you
+   typed it — R 2 3 … counted from THAT chord — instead of the same key read from the home chord. A note without wc
+   (older patterns, dealt cards) reads the home chord as before. In the editor events wc sits at KP_WC[part]. */
+const wcOf = (e, sl) => (e && e.wc != null && e.wc !== 14 && CH[e.wc] ? e.wc : homeCiIn(sl || S.slots));
+const KP_WC = { bass: 8, lead: 7, hstr: 9 };
 const bassPedalBar = bar => {
   if (PEDAL_OFF) return false;
   if (!bassFollows() || VB || (S.turnaround && bar % 8 === 7) || S.flTurn === bar) return false;

@@ -2541,9 +2541,10 @@ async def today_listening_sheet(b, url):
                 'prog-munich-shuttle', 'prog-garage-vamp', 'prog-garage-slow', 'prog-philly-sus',
                 'kgate-band', 'greg-lower', 'gring-ring',
                 'siblings-philly', 'artic-marks', 'subchord-final',
-                'basschk-approaches', 'strsnap-start', 'hooktrue-arch']
-    check(r['n'] == 72 and r['ids'] == want_ids and len(set(r['ids'])) == 72, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/60 rated'), f"title/header: {r['title']} {r['header']}")
+                'basschk-approaches', 'strsnap-start', 'hooktrue-arch',
+                'progfit-munich', 'progfit-paris', 'progfit-philly']
+    check(r['n'] == 75 and r['ids'] == want_ids and len(set(r['ids'])) == 75, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/63 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -2639,7 +2640,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/60 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/63 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -2651,7 +2652,7 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '60 / 60' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '63 / 63' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -2948,7 +2949,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/60 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/63 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
@@ -4392,7 +4393,8 @@ async def short_patterns_written_out(b, url):
 async def auto_pin(b, url):
     """v1.846 AUTO ⚓: the rule (a chord note stays; a note a half step above a chord note stays between the beats and
     resolves down on a beat; another note of the key stays; a note outside key and chord moves to the nearest that
-    fits), and the switch on the bass, hook and strings keypads — on, the written notes play from the home chord
+    fits), and the switch on the bass, hook and strings keypads — on, the written notes play from the chord they were
+    written over (v1.848)
     through the rule (a ⚓ pinned note is left alone); off, they follow the chords as before; it fits both phones."""
     for vw, vh in ((390, 844), (360, 640)):
         pg = await page(b, url)
@@ -4415,9 +4417,10 @@ async def auto_pin(b, url):
             const bx=document.querySelector('#box');o[q+'Fit']=bx.scrollHeight<=bx.clientHeight+2;
             if(other!=null){const P=S.players[q].pat;const ok=[];
               for(let s=0;s<4;s++){const e=P[s];if(!e)continue;
-                if(q==='lead')ok.push(hookPitchOf(e,other,s)===autoPin(hookPitchRaw(e,home,s),other,s%4===0));
-                else if(q==='hstr')ok.push(hsPitch(e,other,other)===autoPin(hookBtPitch(e.bt,home,76),other,s%4===0));
-                else ok.push(bassPitchAt(e,s,other,other,0,0)===autoPin(bassRoot(home)+bassOff(e.tone,home)+((e.tone==='2'||e.tone==='6')?snap(bassRoot(home)+bassOff(e.tone,home))-(bassRoot(home)+bassOff(e.tone,home)):0),other,s%4===0));}
+                /* v1.848: read from the chord the note was written over (wc), then the rule over the chord that plays */
+                if(q==='lead')ok.push(e.wc!=null&&hookPitchOf(e,other,s)===autoPin(autoW('lead',e,s),other,s%4===0));
+                else if(q==='hstr')ok.push(e.wc!=null&&hsPitch(e,other,other)===autoPin(autoW('hstr',e,s),other,s%4===0));
+                else ok.push(e.wc!=null&&bassPitchAt(e,s,other,other,0,0)===autoPin(autoW('bass',e,s),other,s%4===0));}
               o[q+'Rule']=ok}
             B('AUTO ⚓').click();await w(120);o[q+'Off']=[MINE_W[q].get().auto||0,S.players[q].pat.filter(e=>e&&e.auto).length];
             closeSheet();await w(60)}
@@ -4429,8 +4432,66 @@ async def auto_pin(b, url):
             check(r[q + 'Off'] == [0, 0], f"{vw} {q}: AUTO off follows the chords again: {r[q + 'Off']}")
             check(r[q + 'Fit'], f"{vw} {q}: the keypad still fits")
             if r['other'] is not None:
-                check(all(r[q + 'Rule']) and r[q + 'Rule'], f"{vw} {q}: playback uses the rule from the home chord: {r[q + 'Rule']}")
+                check(all(r[q + 'Rule']) and r[q + 'Rule'], f"{vw} {q}: playback uses the rule from the written chord: {r[q + 'Rule']}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def written_over_and_progfit(b, url):
+    """v1.848 the pattern and the progression together. (1) WRITTEN OVER: a note typed on the bass, hook or strings
+    keypad remembers the chord its bar played (KP_WC); a ⚓ pinned note then sounds the key it was typed on read from
+    THAT chord (before: the same key read from the home chord), and the bass line string carries it (' c<i>').
+    (2) PROGRESSIONS THAT FIT: with your own AUTO bass on the groove, the chord cards the dealer puts first fit it
+    at least as well as the old dealer's (progFit), the variety of chord counts does not collapse, and PROGFIT_OFF
+    gives the old scoring back."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
+      const tapKey=t=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));};
+      for(const q of ['drums','bass','keys','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
+      S.slots=[0,2,0,2];S.chordRate=1;S.slotBass=[null,null,null,null];
+      for(const q of ['bass','lead','hstr']){
+        S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
+        S.kp.bar=1;S.kp.pos=0;
+        const pin=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>/PIN|ARMED/.test(x.textContent));pin.click();await w(40);
+        tapKey('3');await w(80);
+        const O=MINE_W[q].get(),e=O.ev.find(x=>x[0]===16),bc=mineCi(q,1);
+        o[q+'Wc']=[e&&e[KP_WC[q]],bc];
+        const P=S.players[q].pat,pe=P[16];
+        let got=null,want=null,home=null;
+        if(q==='bass'){got=bassPitchAt(pe,0,bc,bc,1,1);want=bassRoot(bc)+bassOff('3',bc);home=bassRoot(homeCiIn(S.slots))+bassOff('3',homeCiIn(S.slots));}
+        else if(q==='lead'){got=hookPitchOf(pe,bc,0);want=hookPitchRaw(pe,bc,0);home=hookPitchRaw(pe,homeCiIn(S.slots),0);}
+        else {got=hsPitch(pe,bc,bc);want=hookBtPitch('3',bc,76);home=hookBtPitch('3',homeCiIn(S.slots),76);}
+        o[q+'Pitch']=[got,want,home,!!(pe&&pe.anch)];
+        if(q==='bass')o.line=MINE_W.bass.line(O);
+        closeSheet();await w(60)}
+      /* (2) own AUTO bass lines in three worlds, then the chord deal old vs new: the top three chord cards */
+      const lines=['0 0 2,4 3 2,8 5 2,12 6 2,16 0 2,20 2 2,24 3 2,28 5 2','0 0 3,6 5 1,8 b 2,12 o 2,16 0 3,22 4 1,24 3 2,28 2 2'];
+      const res={old:[],nw:[],dNew:[]},r0=Math.random;
+      try{for(let li=0;li<lines.length;li++)for(let pk=0;pk<3;pk++){
+        let s0=(li*31+pk*7+1)*4049;Math.random=()=>(s0=(s0*1103515245+12345)%2147483648)/2147483648;
+        tnResetAB();setPack(['munich','philly','garage'][pk]);for(const q of ['drums','bass','keys'])try{applyCard(deal(q)[0])}catch(e){};
+        const P=S.players.bass;P.spec={...(P.spec||{}),own:lines[li],ownN:'X',ownAuto:1};S.walk.cur.bass={p:'bass',title:'X',sub:'yours'};regen('bass');
+        S.walk.step=WALK.indexOf('keys');
+        const fitOf=ch=>{const k=S.slots;S.slots=ch.slice();try{return progFit()}finally{S.slots=k}};
+        for(let sd=1;sd<=3;sd++)for(const off of [true,false]){let s=sd*7919+li*13+pk;Math.random=()=>(s=(s*1103515245+12345)%2147483648)/2147483648;
+          PROGFIT_OFF=off;S.dealSeen={};const D=dealFit('keys');
+          (off?res.old:res.nw).push(D.slice(0,3).reduce((a,c)=>a+fitOf(c.f.chords),0)/3);if(!off)res.dNew.push(new Set(D[0].f.chords).size)}}}
+      finally{Math.random=r0;PROGFIT_OFF=false}
+      const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+      o.fit=[mean(res.old),mean(res.nw)];o.var=[0,mean(res.dNew)];
+      o.own=PART_OWN('bass');
+      return o}''')
+    for q in ('bass', 'lead', 'hstr'):
+        wc, bc = r[q + 'Wc']
+        check(wc == bc and bc != 0, f"{q}: the note remembers the chord it was written over: {r[q + 'Wc']}")
+        got, want, home, anch = r[q + 'Pitch']
+        check(anch and got == want and want != home, f"{q}: the pinned 3 plays the 3 of its own bar's chord, not the home chord's: {r[q + 'Pitch']}")
+    check(' c2' in r['line'], f"bass line carries the chord: {r['line'][:80]}")
+    check(r['own'], 'your own bass counts double')
+    check(r['fit'][1] > r['fit'][0] + 0.02, f"the chord cards dealt first fit your bass better: old {r['fit'][0]:.3f} new {r['fit'][1]:.3f}")
+    check(r['var'][1] >= 1.7, f"chord variety holds: {r['var'][1]:.2f} different chords on the first card")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
 async def main(words):

@@ -71,6 +71,9 @@ function memCard() {
 /* v1.828 PROGRESSION STEERING: share of 4-bar stretches holding 1, 2, 3 or 4 different chords,
    per world (corpus, bass-root reader, 60% world + 40% pooled so the small worlds stay sane) */
 let PROG_OLD = false;
+/* v1.848 PROGRESSIONS THAT FIT THE PARTS (47-groove.js fitScore/progFit). PROGFIT_OFF (reset by tnResetAB) scores
+   chord cards the old way: every candidate measured against the chords already playing, not its own. */
+let PROGFIT_OFF = false;
 const PROG_POOL = [0.155, 0.384, 0.323, 0.137],
   /* v1.829: the cleaned corpus (docs/corpus-cleanup.md — 227 files, ballads, non-disco and
      cross-world duplicates left out) */

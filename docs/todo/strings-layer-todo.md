@@ -50,3 +50,5 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
 - [x] Strings keypad on the bass/hook ladder: R 2 3 4 5 6 7 counted from the chord (was from the key), violet colour notes, slim 2↑ 3↑ 5↑ + ⚓ PIN. A key stores its name in e[7] (bt, read by hsPitchRaw at register 76) and the nearest old scale step in e[1]; ⚓ = e[8] (anch, on the home chord). Older string notes (no e[7]) play exactly as before.
 
 - v1.846 AUTO ⚓ done for own strings lines (written on the ladder).
+
+- v1.848 string notes remember the chord they were written over (e[9]); ⚓/AUTO read from it.

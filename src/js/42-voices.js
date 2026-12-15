@@ -1314,8 +1314,8 @@ function hsPitch(e, ci, nci) {
 function hsPitchRaw(e, ci, nci) {
   /* v1.843 STRINGS ON THE BASS'S KEYS: a note typed on the keypad names its key (bt: R 2 3 4 5 6 7 from the chord, as
      on the bass and the hook); ⚓ pinned (anch) it reads the home chord and stays while the chords move */
-  if (e.bt && e.auto && !e.anch) return autoPin(hookBtPitch(e.bt, homeCiIn(S.slots), 76), ci, !!e.strong); /* v1.846 AUTO ⚓ */
-  if (e.bt) return hookBtPitch(e.bt, e.anch ? homeCiIn(S.slots) : ci, 76);
+  if (e.bt && e.auto && !e.anch) return autoPin(autoW('hstr', e), ci, !!e.strong); /* v1.846 AUTO ⚓ */
+  if (e.bt) return hookBtPitch(e.bt, e.anch ? wcOf(e) : ci, 76);
   const m = pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7),
     pc = x => ((x % 12) + 12) % 12,
     tones = c => chordNotes(c, 60, true).map(pc);

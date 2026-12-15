@@ -733,7 +733,9 @@ const MINE_W = {
                 (vl == null ? (s % 16 === 0 && k !== BLEAD ? 'A' : '') : ['g', '5', '', 'A', 'p'][vl]) +
                 (q[6] && k !== BLEAD ? '/' : '') +
                 (q[7] && k !== BLEAD ? 'a' : ''); /* ANCHOR: the pinned note holds its home pitch */
-            return s + ' ' + t + ' ' + l + (fl ? ' ' + fl : '');
+            /* v1.848 the chord it was written over rides as a fifth token (c<index>), after a '_' when no flags */
+            const wc = k !== BLEAD && q[8] != null ? ' c' + q[8] : '';
+            return s + ' ' + t + ' ' + l + (fl || wc ? ' ' + (fl || '_') : '') + wc;
           })
           .join(',') || '0 0 1'
       );
@@ -1015,7 +1017,7 @@ Object.assign(MINE_W, {
     chordKind: e => !!e[6],
     name: (e, ci) => {
       try {
-        if (e[7] && ci != null) return nn(((hookBtPitch(e[7], e[8] ? homeCiIn(S.slots) : ci, 76) % 12) + 12) % 12);
+        if (e[7] && ci != null) return nn(((hookBtPitch(e[7], e[8] ? wcOf({ wc: e[9] }) : ci, 76) % 12) + 12) % 12);
         return nn((((S.key + SCALE[(2 + e[1]) % 7]) % 12) + 12) % 12);
       } catch (x) {
         return '' + e[1];
@@ -1071,7 +1073,7 @@ Object.assign(MINE_W, {
       try {
         hsNote(
           ctx.currentTime + 0.01,
-          hsPitch({ t: 'line', i: 2 + e[1], bt: e[7] || undefined, anch: e[8] ? 1 : undefined }, ci),
+          hsPitch({ t: 'line', i: 2 + e[1], bt: e[7] || undefined, anch: e[8] ? 1 : undefined, wc: e[9] }, ci),
           Math.min(0.8, e[2] * sd()),
           false
         );

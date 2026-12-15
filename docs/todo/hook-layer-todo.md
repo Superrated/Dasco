@@ -65,3 +65,5 @@
 - [x] v1.844 keypad pictures: 72px on short phones (630px and up), tighter margins; Sgt. Groove explains → and ⚓ once (KP_HINTS in 46i-hints.js — his layer hints skip the editor sheet).
 
 - v1.846 AUTO ⚓ done (own hook, chord mode): keep/resolve/move rule + held-note resolution.
+
+- v1.848 hook notes remember the chord they were written over (e[7]); ⚓/AUTO read from it.

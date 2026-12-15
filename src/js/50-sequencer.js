@@ -2310,7 +2310,7 @@ const PLAY = {
          resolve — wiring reshape into playback belongs inside hookPitchOf/hookPitchRaw,
          not in a second transform here. */
       let m0 = HOOKTRUE_OLD
-          ? hookCPitch(e, e.anch ? homeCiIn(S.slots) : ci) +
+          ? hookCPitch(e, e.anch ? wcOf(e) : ci) +
             (e.nf ? 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12)) : 0)
           : hookPitchOf(e, ci, x.s),
         o = {
@@ -2722,15 +2722,12 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
   /* a pushed note (flag n, or a root on the last 16th of the bar) already belongs to the next chord */
   if (e.auto && !e.anch && e.tone != null && e.ap == null && !e.ln && e.lnTo == null) {
     /* v1.846 AUTO ⚓ — the line as written over the home chord, only what would sound wrong moves */
-    const hc = homeCiIn(S.slots);
-    let m0 = bassDn(e, bassRoot(hc) + bassOff(e.tone, hc));
-    if (e.tone === '2' || e.tone === '6') m0 = snap(m0);
-    return autoPin(m0, ci, bs % 4 === 0);
+    return autoPin(autoW('bass', e, bs), ci, bs % 4 === 0);
   }
   const push = !e.anch && (e.nx || (bs === 15 && (e.tone === '0' || e.tone === 'o' || e.tone === 'l'))),
-    cc = e.anch ? homeCiIn(S.slots) : push ? nci : ci;
+    cc = e.anch ? wcOf(e) : push ? nci : ci;
   /* sequencer styles keep one fixed shape and move it with the chord root, like the classic Munich sequencer */
-  const shp = e.anch ? homeCiIn(S.slots) : SEQ_BASS.includes(bassStyle()) ? S.slots[0] : cc;
+  const shp = e.anch ? wcOf(e) : SEQ_BASS.includes(bassStyle()) ? S.slots[0] : cc;
   if (e.ap != null) {
     const c2 = push || bs >= 12 ? nci : ci;
     m = bassRoot(c2) + bassOff(e.ap, c2) + (e.dir || -1);
@@ -3467,9 +3464,21 @@ function autoHeld(m, nci) {
   const r = autoPin(m, nci, true);
   return r !== m ? r : null;
 }
+/* v1.848 the pitch an AUTO ⚓ / ⚓ note was written at: its key read from the chord it was typed over (wcOf) */
+function autoW(p, e, s, sl) {
+  const wc = wcOf(e, sl);
+  if (p === 'bass') {
+    if (e.tone == null) return null;
+    let m = bassDn(e, bassRoot(wc) + bassOff(e.tone, wc));
+    if (e.tone === '2' || e.tone === '6') m = snap(m);
+    return m;
+  }
+  if (p === 'hstr') return e.bt ? hookBtPitch(e.bt, wc, 76) : null;
+  return hookPitchRaw(e, wc, s);
+}
 function hookPitchOf(e, ci, s) {
-  if (e.anch) return hookPitchRaw(e, homeCiIn(S.slots), s); /* ANCHOR: the pinned note holds its home pitch */
-  if (e.auto) return autoPin(hookPitchRaw(e, homeCiIn(S.slots), s), ci, s % 4 === 0); /* v1.846 AUTO ⚓ */
+  if (e.anch) return autoW('lead', e, s); /* ANCHOR: the pinned note holds the pitch it was written at */
+  if (e.auto) return autoPin(autoW('lead', e, s), ci, s % 4 === 0); /* v1.846 AUTO ⚓ */
   const m = hookPitchRaw(e, ci, s);
   if (!followMode('lead')) return m;
   return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));

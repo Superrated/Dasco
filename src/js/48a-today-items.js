@@ -974,5 +974,42 @@ const TODAY = [
     seed: 7111,
     pack: 'philly',
     hookN: 'ARCH MOTIF'
+  },
+  /* v1.848 PROGRESSIONS THAT FIT YOUR LINE: the groove's bass is a line written like yours (AUTO ⚓ on), and the
+     question is the NEW progression the chord deal offers first — ranked the old way (PROGFIT_OFF) or against
+     that line (progFit). Side B is side A's groove with only the progression from B's deal (TN_TRANS.progfit).
+     Seeds from the scan: the fit side's chords make the line rub or move 3-7x less. */
+  {
+    id: 'progfit-munich',
+    g: 'PROGRESSIONS',
+    t: 'MUNICH · CHORDS FOR YOUR BASSLINE',
+    q: 'The bass is a line written by hand and kept as written (AUTO ⚓). Two new progressions under it. Which one sits right with the bassline?',
+    kind: 'progfit',
+    sides: [true, false],
+    seed: 4967,
+    pack: 'munich',
+    ownBass: '0 0 3,6 5 1,8 b 2,12 o 2,16 0 3,22 4 1,24 3 2,28 2 2'
+  },
+  {
+    id: 'progfit-paris',
+    g: 'PROGRESSIONS',
+    t: 'PARIS · CHORDS FOR YOUR BASSLINE',
+    q: 'A hand-written walking bass with colour notes, kept as written. Two new progressions under it. Which one lets the line sound right?',
+    kind: 'progfit',
+    sides: [true, false],
+    seed: 4962,
+    pack: 'paris',
+    ownBass: '0 0 2,4 3 2,8 5 2,12 6 2,16 0 2,20 2 2,24 3 2,28 5 2'
+  },
+  {
+    id: 'progfit-philly',
+    g: 'PROGRESSIONS',
+    t: 'PHILLY · CHORDS FOR YOUR BASSLINE',
+    q: 'The same hand-written bassline idea in a Philly groove. Two new progressions under it. Which pair of bass and chords would you keep?',
+    kind: 'progfit',
+    sides: [true, false],
+    seed: 4965,
+    pack: 'philly',
+    ownBass: '0 0 3,6 5 1,8 b 2,12 o 2,16 0 3,22 4 1,24 3 2,28 2 2'
   }
 ];
