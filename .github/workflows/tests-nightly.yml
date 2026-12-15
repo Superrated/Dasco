@@ -1,0 +1,23 @@
+# The full suite, nightly (speed rule 1, Wim 2026-12-15): all ~142 tests through a real browser are the
+# long pole, and timing-sensitive tests flaked under local load — so this does not gate pushes (a flaky
+# push gate trains everyone to ignore red). Nightly keeps it visible; if it proves fast and stable on
+# GitHub's runners, promoting it to the push gate in tests.yml is a one-line change.
+name: tests-nightly
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+jobs:
+  full:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright + Chromium
+        run: |
+          pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Full suite
+        run: python3 tests/run.py
