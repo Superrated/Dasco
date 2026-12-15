@@ -26,7 +26,7 @@ const SGT_HINTS = {
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
     ['FOLLOWS', 'FOLLOWS: the bass follows the chords, or holds the root. Hypnotic.'],
     ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
-    ['↔ NOTES', '↔ NOTES: from short and tight to held.'],
+    ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
     ['MINE', 'MINE has every bass line, and you can write your own.'],
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
     ['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same line.'],
@@ -36,9 +36,9 @@ const SGT_HINTS = {
   ],
   keys: [
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass stays on one note under every chord. Hypnotic.'],
-    ['↔ NOTES', '↔ NOTES: longer chords, all the way to held.'],
+    ['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
-    ['CHANGE', 'CHANGE: a chord every bar, or slower and deeper.'],
+    ['CHORDS', 'CHORDS: a chord every bar, or slower and deeper.'],
     ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
     ['SHAPE', 'SHAPE: attack, slide-ins, voicing and how each phrase ends.'],
@@ -63,21 +63,21 @@ const SGT_HINTS = {
     ['LOOP', 'LOOP: 4 bars to build fast, 8 bars for the phrase to breathe.'],
 
     ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes on the hook.'],
-    ['↔ NOTES', '↔ NOTES: one tap for longer hook notes.'],
+    ['↔ LENGTH', '↔ LENGTH: one tap for longer hook notes.'],
     ['MINE', 'MINE: every hook in the library, or write your own.'],
     ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
     ['SHAPE', 'SHAPE: octave, arp and doubling. PLAY has answer, repeats and how often it plays.'],
-    ['FOLLOW', 'FOLLOW: how the hook travels over the chords. Try SNAP.'],
+    ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
   ],
   hstr: [
     ['✨ FLOURISH', '✨ FLOURISH: a string run or a harp sweep into the next chord.'],
-    ['↔ NOTES', '↔ NOTES: longer string notes.'],
+    ['↔ LENGTH', '↔ LENGTH: longer string notes.'],
     ['MINE', 'MINE has every string part.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
-    ['DOUBLES', 'DOUBLES: the strings double the hook, or play their own line.'],
-    ['FOLLOW', 'FOLLOW: how the string line travels over the chords.'],
+    ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or play their own line.'],
+    ['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords.'],
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.']
   ],
   vox: [
@@ -122,9 +122,9 @@ const BAND_HINTS = {
   ],
   keys: [
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass holds one root under every chord. A pedal point, correctly used.'],
-    ['↔ NOTES', '↔ NOTES: longer chords, up to a full hold. Mind the voicing.'],
+    ['↔ LENGTH', '↔ LENGTH: longer chords, up to a full hold. Mind the voicing.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords. The harmony still guides bass and hook — inaudibly, but correctly.'],
-    ['CHANGE', 'CHANGE: a chord per bar, or slower. Harmony needs time to speak.'],
+    ['CHORDS', 'CHORDS: a chord per bar, or slower. Harmony needs time to speak.'],
     ['COLOUR', 'COLOUR: ninths, triads, six-nines, for the whole band at once. A ninth, if you please.'],
     ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
     ['SHAPE', 'SHAPE: slide-ins, voicing, endings. The details harmony deserves.'],
@@ -149,21 +149,21 @@ const BAND_HINTS = {
     ['LOOP', 'LOOP: 4 bars to build fast, 8 for the phrase to breathe. Singers need air, honey.'],
 
     ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes. A little sparkle never hurt a hook.'],
-    ['↔ NOTES', '↔ NOTES: longer hook notes. Hold them like you mean them.'],
+    ['↔ LENGTH', '↔ LENGTH: longer hook notes. Hold them like you mean them.'],
     ['MINE', 'MINE: every hook in the library. Or write your own — I dare you.'],
     ['♪ NEW NOTES', '♪ NEW NOTES: same rhythm, new melody. A fresh dress on the same dancer.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars and they become the hook. Go on, I am listening.'],
     ['SHAPE', 'SHAPE: octave, arp, doubling. PLAY decides how often I get the spotlight.'],
-    ['FOLLOW', 'FOLLOW: how the hook travels over the chords. Try SNAP — land every note like a star.'],
+    ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD — like a star.'],
     ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.']
   ],
   hstr: [
     ['✨ FLOURISH', '✨ FLOURISH: a string run, a harp sweep into the next chord. A breath, rising.'],
-    ['↔ NOTES', '↔ NOTES: longer string notes. A held note is a held breath.'],
+    ['↔ LENGTH', '↔ LENGTH: longer string notes. A held note is a held breath.'],
     ['MINE', 'MINE has every string part. Each one a different weather.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line. Choose how the air moves.'],
-    ['DOUBLES', 'DOUBLES: the strings double the hook, or sing their own line beside it.'],
-    ['FOLLOW', 'FOLLOW: how the string line travels over the chords. Gently, always.'],
+    ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or sing their own line beside it.'],
+    ['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords. Gently, always.'],
     ['SOUND ▾', 'SOUND ▾: lush, glassy, soft. The colour of the light in the room.']
   ],
   vox: [

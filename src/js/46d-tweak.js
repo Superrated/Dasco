@@ -640,7 +640,8 @@ function knobsFor(p) {
       setKn(p, 'db', v < 0.02 ? -60 : Math.round(-24 + v * 30));
       if (ctx) applySounds();
     },
-    () => kDb(kn(p, 'db', 0))
+    /* v1.851 the word follows the dial position (knobText probes either side of it) */
+    v => kDb(v < 0.02 ? -60 : Math.round(-24 + v * 30))
   );
   K.push({
     l: 'MORPH',
@@ -865,9 +866,9 @@ function partTweaked(p) {
     const sp = (S.players[p] && S.players[p].spec) || {};
     return (
       !!followModeSet(p) ||
-      kn(p, 'loop', 32) !== 32 ||
-      kn(p, 'len', 1) !== 1 ||
-      kn(p, 'oct', 0) !== 0 ||
+      kn(p, 'loop', 32) !== dealtOf(p, 'loop', 32) ||
+      kn(p, 'len', 1) !== dealtOf(p, 'len', 1) ||
+      kn(p, 'oct', 0) !== dealtOf(p, 'oct', 0) ||
       !!sp.fitAmt ||
       !!((S.players[p] || {}).mor)
     );
@@ -1017,7 +1018,7 @@ function drawKnobs(p) {
         const nx = F[(F.indexOf(cur()) + 1) % 3],
           P = S.players[p];
         P.spec = { ...(P.spec || {}), runs: nx === 'ON' ? 1 : nx === 'OFF' ? -1 : 0 };
-        kset(fb, nx, nx !== 'AUTO');
+        kset(fb, nx, (P.spec.runs || 0) !== dealtOf(p, 'runs', 0));
         sgtSay(
           nx === 'ON'
             ? 'Little runs and fills at the end of most phrases.'
@@ -1027,7 +1028,7 @@ function drawKnobs(p) {
         );
         saveSoon();
       },
-      cur() !== 'AUTO'
+      ((S.players[p].spec || {}).runs || 0) !== dealtOf(p, 'runs', 0)
     );
     tools.append(fb);
   }
@@ -1035,24 +1036,23 @@ function drawKnobs(p) {
   if (['bass', 'keys', 'lead', 'hstr'].includes(p)) {
     const LV = [
         ['SHORT', 0.5],
-        ['AS MADE', 1],
+        ['NORMAL', 1],
         ['LONG', 1.6],
         ['HELD', 2.5]
       ],
-      ix = () => {
-        const v = kn(p, 'len', 1);
+      ix = (v = kn(p, 'len', 1)) => {
         let b = 1;
         LV.forEach(([, x], i) => Math.abs(x - v) < Math.abs(LV[b][1] - v) && (b = i));
         return b;
       };
     const lb2 = kchip(
       'cyc',
-      '↔ NOTES',
+      '↔ LENGTH',
       LV[ix()][0],
       () => {
         const n = (ix() + 1) % LV.length;
         setKn(p, 'len', LV[n][1]);
-        kset(lb2, LV[n][0], n !== 1);
+        kset(lb2, LV[n][0], n !== ix(dealtOf(p, 'len', 1)));
         sgtSay(
           [
             'Short and tight.',
@@ -1063,25 +1063,25 @@ function drawKnobs(p) {
         );
         saveSoon();
       },
-      ix() !== 1
+      ix() !== ix(dealtOf(p, 'len', 1))
     );
     tools.append(lb2);
   }
   if (p === 'lead' && hookKind() !== 'arp') {
     const ab = kchip(
       'cyc',
-      'ANSWER',
+      'CALL & ANSWER',
       S.hookAns ? 'ON' : 'OFF',
       () => {
         S.hookAns = !S.hookAns;
         dropCache('lead');
         regenKeep('lead');
-        kset(ab, S.hookAns ? 'ON' : 'OFF', S.hookAns);
+        kset(ab, S.hookAns ? 'ON' : 'OFF', !!S.hookAns !== dealtOf('lead', 'ans', false));
         sgtSay(S.hookAns ? 'Bar 2 asks, bar 4 answers.' : 'The hook plays as written.');
         saveSoon();
         drawRoll();
       },
-      S.hookAns
+      !!S.hookAns !== dealtOf('lead', 'ans', false)
     );
     tools.append(ab);
   }
@@ -1102,7 +1102,7 @@ function drawKnobs(p) {
         const nx = OV[(OV.indexOf(kn('lead', 'oct', 0)) + 1) % OV.length];
         setKn('lead', 'oct', nx);
         dropCache('lead');
-        kset(ob, ON[nx], nx !== 0);
+        kset(ob, ON[nx], nx !== dealtOf('lead', 'oct', 0));
         sgtSay(
           nx === 1
             ? 'The hook, an octave up — brighter and lighter.'
@@ -1113,13 +1113,13 @@ function drawKnobs(p) {
         saveSoon();
         drawRoll();
       },
-      kn('lead', 'oct', 0) !== 0
+      kn('lead', 'oct', 0) !== dealtOf('lead', 'oct', 0)
     );
     tools.append(ob);
   }
   if (p === 'bass' || p === 'lead') {
     const LN = [32, 33, 16, 8, 4],
-      NM = { 32: 'ALL BARS', 33: '2 BARS', 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' };
+      NM = { 32: 'WHOLE LINE', 33: '2 BARS', 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' };
     const lb = kchip(
       'cyc',
       'REPEATS',
@@ -1130,7 +1130,7 @@ function drawKnobs(p) {
           nx = LN[(LN.indexOf(cur) + 1) % LN.length];
         setKn(p, 'loop', nx);
         dropCache(p);
-        kset(lb, NM[nx], nx !== 32);
+        kset(lb, NM[nx], nx !== dealtOf(p, 'loop', 32));
         sgtSay(
           nx === 32
             ? 'Full line again.'
@@ -1142,7 +1142,7 @@ function drawKnobs(p) {
         );
         saveSoon();
       },
-      kn(p, 'loop', 32) !== 32
+      kn(p, 'loop', 32) !== dealtOf(p, 'loop', 32)
     );
     tools.append(lb);
   }
@@ -1150,7 +1150,7 @@ function drawKnobs(p) {
     /* v1.833 short names that fit a small phone (the panel review: '1 CHORD / …' was cut off) */
     const RT = ['EVERY BAR', 'SPLIT BAR 4', 'SPLIT 2 + 4', 'SPLIT ALL', 'EVERY 2 BARS'],
       cur = () => (S.chordRate === 2 ? 4 : S.split || 0);
-    const sb = kchip('cyc', 'CHANGE', RT[cur()], () => {
+    const sb = kchip('cyc', 'CHORDS', RT[cur()], () => {
       const n = (cur() + 1) % RT.length;
       if (n === 4) {
         S.chordRate = 2;
@@ -1183,7 +1183,7 @@ function drawKnobs(p) {
               P = S.players.keys;
             P.spec = P.spec || {};
             P.spec.col = COLOURS[n];
-            kset(cc, COLOUR_N[COLOURS[n]], n > 0);
+            kset(cc, COLOUR_N[COLOURS[n]], COLOURS[n] !== dealtOf('keys', 'col', COLOURS[0]));
             sgtSay(
               {
                 nine: 'Colour: soft 9ths everywhere. The deep-house blanket.',
@@ -1200,7 +1200,7 @@ function drawKnobs(p) {
             saveSoon();
             drawRoll();
           },
-          cur() > 0
+          COLOURS[cur()] !== dealtOf('keys', 'col', COLOURS[0])
         );
       tools.append(cc);
     }
@@ -1237,18 +1237,18 @@ function drawKnobs(p) {
     }
     /* v1.0 CHORD SHAPE also holds the top lines: VOICED, PARALLEL, then the four lines the top note can walk */
     {
-      const SH = ['VOICED', 'PARALLEL', 'TOP: ARCH', 'TOP: RISE', 'TOP: FALL', 'TOP: WAVE'],
+      const SH = ['SMOOTH', 'SAME SHAPE', 'ARCHES', 'RISES', 'FALLS', 'WAVES'],
         TK = [null, null, 'arch', 'rise', 'fall', 'wave'],
         cur = () => (S.parallel ? 1 : S.keysTop ? Math.max(2, TK.indexOf(S.keysTop)) : 0);
       const pv = kchip(
         'cyc',
-        'VOICING',
+        'TOP NOTE',
         SH[cur()],
         () => {
           const n = (cur() + 1) % SH.length;
           S.parallel = n === 1;
           S.keysTop = TK[n];
-          kset(pv, SH[n], n > 0);
+          kset(pv, SH[n], (S.parallel ? 'par' : S.keysTop || '') !== dealtOf('keys', 'voicing', ''));
           sgtSay(
             n === 1
               ? rnd([
@@ -1265,7 +1265,7 @@ function drawKnobs(p) {
           saveSoon();
           drawRoll();
         },
-        cur() > 0
+        (S.parallel ? 'par' : S.keysTop || '') !== dealtOf('keys', 'voicing', '')
       );
       tools.append(pv);
     }
@@ -1281,7 +1281,7 @@ function drawKnobs(p) {
         () => {
           const n = (cur() + 1) % LV.length;
           S.keysLift = LK[n];
-          kset(lb, LV[n], n > 0);
+          kset(lb, LV[n], (S.keysLift || '') !== dealtOf('keys', 'lift', ''));
           sgtSay(
             n === 1
               ? 'Every fourth bar the chords jump up an octave. A little lift.'
@@ -1293,7 +1293,7 @@ function drawKnobs(p) {
           );
           saveSoon();
         },
-        cur() > 0
+        (S.keysLift || '') !== dealtOf('keys', 'lift', '')
       );
       tools.append(lb);
     }
@@ -1324,7 +1324,7 @@ function drawKnobs(p) {
       (() => {
         const ab = kchip(
           'cyc',
-          'HOOK GAPS',
+          'TAKES TURNS',
           S.bassAnswer ? 'ON' : 'OFF',
           () => {
             S.bassAnswer = !S.bassAnswer;
@@ -1417,11 +1417,11 @@ function drawKnobs(p) {
     );
     const dh = kchip(
       'cyc',
-      'DOUBLES',
-      S.strDbl ? 'THE HOOK' : 'NO',
+      'DOUBLES HOOK',
+      S.strDbl ? 'YES' : 'NO',
       () => {
         S.strDbl = !S.strDbl;
-        kset(dh, S.strDbl ? 'THE HOOK' : 'NO', S.strDbl);
+        kset(dh, S.strDbl ? 'YES' : 'NO', S.strDbl);
         sgtSay(
           S.strDbl
             ? rnd([
@@ -1495,7 +1495,7 @@ function drawKnobs(p) {
         DN[S.leadDbl || 0],
         () => {
           S.leadDbl = DB[(DB.indexOf(S.leadDbl || 0) + 1) % DB.length];
-          kset(db, DN[S.leadDbl], !!S.leadDbl);
+          kset(db, DN[S.leadDbl], (S.leadDbl || 0) !== dealtOf('lead', 'dbl', 0));
           sgtSay(
             S.leadDbl === -12
               ? 'Low octave. On piano hooks the left hand plays the root.'
@@ -1509,10 +1509,10 @@ function drawKnobs(p) {
           );
           saveSoon();
         },
-        !!S.leadDbl
+        (S.leadDbl || 0) !== dealtOf('lead', 'dbl', 0)
       );
     tools.append(db);
-    const eb = kchip('cyc', 'EVERY', (S.hookEvery || 4) + ' BARS', () => {
+    const eb = kchip('cyc', 'HOOK EVERY', (S.hookEvery || 4) + ' BARS', () => {
       const e = S.hookEvery || 4;
       S.hookEvery = e === 2 ? 4 : e === 4 ? 8 : 2;
       kset(eb, S.hookEvery + ' BARS');
@@ -1783,9 +1783,23 @@ function drawKnobs(p) {
     pageDefs = defs[curPage] || {};
   /* v1.833 the chips that live on this page, above its knobs */
   const here = pgChips.filter(c => c.pg === curPage);
-  if (here.length) {
-    const r = el('div', 'kchips ktools kpgrow kc' + Math.min(3, here.length));
+  /* v1.851 the tabs stay put (Wim's tweak review: PLAY / SHAPE / MIX jumped 40px between pages, because the pages
+     carry chip rows of different heights and the roll above took up the difference): every page's chip area is as
+     many rows high as the fullest page's, padded with invisible buttons */
+  if (pgChips.length) {
+    const cnt = {};
+    pgChips.forEach(c => (cnt[c.pg] = (cnt[c.pg] || 0) + 1));
+    const rowsOf = n => (n ? Math.ceil(n / Math.min(3, n)) : 0),
+      maxRows = Math.max(...Object.values(cnt).map(rowsOf)),
+      cols = here.length ? Math.min(3, here.length) : 1,
+      r = el('div', 'kchips ktools kpgrow kc' + cols);
     here.forEach(c => r.append(c.el));
+    for (let n = here.length; Math.ceil(n / cols) < maxRows || n === 0; n++) {
+      const f = el('button', 'kevery kcyc kfill', ' ');
+      f.tabIndex = -1;
+      r.append(f);
+      if (n === 0 && maxRows <= 1) break;
+    }
     box.append(r);
   }
   let KL = knobsFor(p);
@@ -1814,7 +1828,7 @@ function drawKnobs(p) {
       const def = pageDefs[K.l];
       const show = () => {
         dial.style.setProperty('--v', v);
-        val.textContent = K.show(v);
+        val.textContent = knobText(K, v);
         dot.style.display = def != null && Math.abs(v - def) > 0.01 ? '' : 'none';
         const tb = tabBtns[curPage];
         if (tb) tb.querySelector('.tdot').style.display = pageHasDiff(p, curPage, defs) ? '' : 'none';
@@ -1866,7 +1880,7 @@ function drawKnobs(p) {
       dial.addEventListener('pointerup', up);
       dial.addEventListener('pointercancel', up);
       dot.style.display = 'none';
-      w.append(dial, el('b', '', K.l), val, dot);
+      w.append(dial, el('b', '', KNAME[K.l] || K.l), val, dot);
       show();
       grid.append(w);
     });
@@ -1883,15 +1897,46 @@ function drawKnobs(p) {
 }
 /* v1.1 a tool button: 'act' does something now, 'cyc' is a setting (name above its value, gold when on), 'menu' opens a list */
 /* v1.833 gold = changed by you: the chords card brings its own slide-ins (f.pass) */
+/* v1.851 GOLD = CHANGED BY YOU, measured against the card AS DEALT (Wim's tweak review: a freshly picked
+   bass said "you have tweaks on this one" and the chords showed three gold chips — all of them were how the card
+   came). applyCard stores the card's own settings (dealtSnap); a chip is gold only when it differs from them. */
+function dealtSnap(p) {
+  const sp = (S.players[p] && S.players[p].spec) || {};
+  return {
+    len: kn(p, 'len', 1),
+    loop: kn(p, 'loop', 32),
+    oct: kn(p, 'oct', 0),
+    runs: sp.runs || 0,
+    col: p === 'keys' ? chordColour() : null,
+    voicing: p === 'keys' ? (S.parallel ? 'par' : S.keysTop || '') : null,
+    lift: p === 'keys' ? S.keysLift || '' : null,
+    pass: p === 'keys' ? !!S.passing : null,
+    dbl: p === 'lead' ? S.leadDbl || 0 : null,
+    ans: p === 'lead' ? !!S.hookAns : null
+  };
+}
+const dealtOf = (p, k, d) => {
+  const x = S.dealt && S.dealt[p];
+  return x && x[k] != null ? x[k] : d;
+};
 function cardPass() {
+  if (S.dealt && S.dealt.keys) return !!S.dealt.keys.pass;
   const P = S.players && S.players.keys;
   return !!(P && P.f && P.f.pass);
 }
 /* v1.833 which chips live on which tab page (captions as on the chip) */
 const TAB_CHIPS = {
-    lead: { ANSWER: 'notes', REPEATS: 'notes', EVERY: 'notes', OCTAVE: 'sound', ARP: 'sound', DOUBLED: 'sound', BRASS: 'sound' },
-    bass: { 'HOOK GAPS': 'notes', REPEATS: 'notes' },
-    keys: { 'SLIDE-INS': 'sound', VOICING: 'sound', ENDINGS: 'sound' }
+    lead: {
+      'CALL & ANSWER': 'notes',
+      REPEATS: 'notes',
+      'HOOK EVERY': 'notes',
+      OCTAVE: 'sound',
+      ARP: 'sound',
+      DOUBLED: 'sound',
+      BRASS: 'sound'
+    },
+    bass: { 'TAKES TURNS': 'notes', REPEATS: 'notes' },
+    keys: { 'SLIDE-INS': 'sound', 'TOP NOTE': 'sound', ENDINGS: 'sound' }
   },
   NOTE_CHIP = ['bass', 'keys', 'lead', 'hstr'];
 function kchip(kind, cap, val, fn, on) {
@@ -1904,6 +1949,42 @@ function kchip(kind, cap, val, fn, on) {
 }
 /* v1.737 FOLLOW chip: AS WRITTEN (the old sound) then OFF/HOME/SCALE/SNAP/CHORD, one tap each,
    Sgt. Groove says what changed so you hear the difference while it plays */
+/* v1.851 plain words for what the line does over the chord changes (Wim's tweak review: RESHAPE, SNAP, SCALE) */
+const FOLLOW_PLAIN = {
+  off: 'ONE CHORD',
+  home: 'KEY ONLY',
+  scale: 'EACH SCALE',
+  snap: 'LANDS ON CHORD',
+  chord: 'CHORD TONES',
+  reshape: 'FIXES CLASHES'
+};
+/* v1.851 knob names a beginner can guess (display only: lanes, defaults and saves keep the old name) */
+const KNAME = { WOW: 'WAH', LAYER: 'THICK', VARY: 'CHANGES', EVOLVE: 'DRIFT', CHOP: 'STUTTER', REGISTER: 'SPREAD' };
+/* v1.851 a knob at its card's own setting said 'as made' (Wim's tweak review: it tells you nothing). It now names
+   what you get either way: 'calm ◂ ▸ busy' — the words the knob itself uses a turn down and a turn up. */
+function knobText(K, v) {
+  let t = '';
+  try {
+    t = K.show(v);
+  } catch (e) {
+    return '';
+  }
+  if (t !== 'as made') return t;
+  const near = dir => {
+    for (let x = v + dir * 0.05; x >= -0.001 && x <= 1.001; x += dir * 0.05) {
+      try {
+        const w = K.show(clamp(x, 0, 1));
+        if (w !== t) return w;
+      } catch (e) {
+        return '';
+      }
+    }
+    return '';
+  };
+  const lo = near(-1).replace(/^a bit /, ''),
+    hi = near(1).replace(/^a bit /, '');
+  return lo && hi ? lo + ' ◂ ▸ ' + hi : lo ? '◂ ' + lo : hi ? hi + ' ▸' : t;
+}
 function followChip(p, who) {
   const cur = () => Math.max(0, FOLLOW_MODES.indexOf(followMode(p))),
     /* the chip shows whose choice the mode is (Wim's tweak review): a mode the
@@ -1912,10 +1993,11 @@ function followChip(p, who) {
     fromCard = () => !!followMode(p) && !followModeSet(p),
     label = () =>
       /* v1.833 no '· CARD' suffix (it pushed the word off a small phone): plain = the card's way, gold = yours */
-      (FOLLOW_MODES[cur()] ? FOLLOW_N[FOLLOW_MODES[cur()]] : 'AS MADE') + (fromCard() ? '' : ''),
+      (FOLLOW_MODES[cur()] ? FOLLOW_PLAIN[FOLLOW_MODES[cur()]] || FOLLOW_N[FOLLOW_MODES[cur()]] : 'AS MADE') +
+      (fromCard() ? '' : ''),
     b = kchip(
       'cyc',
-      'FOLLOW',
+      'OVER CHORDS',
       label(),
       () => {
         const n = (cur() + 1) % FOLLOW_MODES.length,

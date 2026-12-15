@@ -1274,6 +1274,11 @@ function applyCard(c) {
         (c.title ? c.title.charAt(0) + c.title.slice(1).toLowerCase() + '. ' : '') + bandOk(c.p)
     );
   }
+  /* v1.851 remember the card's own settings: gold on the tweak page = changed from these (dealtSnap, 46d-tweak.js) */
+  if (typeof dealtSnap === 'function' && PL.includes(c.p)) {
+    S.dealt = S.dealt || {};
+    S.dealt[c.p] = dealtSnap(c.p);
+  }
   S.walk.cur[c.p] = c;
   dirty();
   refreshWalk();

@@ -10524,6 +10524,7 @@ body:has(.kppic) #toast { top: 64px; bottom: auto; }
     min-height: 34px;
   }
 }
+<<<<<<< Updated upstream
 
 /* v1.851 the third colour: a colour note that rubs (a half step above a chord note) */
 .kpkey.col.rub b { color: #ec8a5f; }
@@ -10532,3 +10533,27 @@ body:has(.kppic) #toast { top: 64px; bottom: auto; }
 .kpkey.live b, .kpkey.live small { color: #ffd9cc; }
 .kpslim .kpkey { white-space: nowrap; overflow: hidden; padding-left: 4px; padding-right: 4px; gap: 5px; }
 .kpslim .kpkey small { font-size: 10px; letter-spacing: 0; }
+=======
+/* v1.851 the invisible chip row that keeps the PLAY / SHAPE / MIX tabs in place */
+#wknobs .kpgrow .kfill {
+  visibility: hidden;
+}
+/* v1.851 a page with three knobs spreads them over the width; six knobs sit in two rows of three */
+#wknobs .kgrid:has(> .knob:nth-child(3):last-child),
+#wknobs .kgrid:has(> .knob:nth-child(6):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* v1.851 the card's own name on its tweak page is readable, not tiny grey print */
+#wknobs .kt > small:first-child {
+  font-size: var(--t-s, 13px);
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+/* v1.851 the 'calm ◂ ▸ busy' line under a knob at its card's setting stays on one line */
+#wknobs .knob small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+>>>>>>> Stashed changes

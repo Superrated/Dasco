@@ -5,6 +5,35 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.852 — Claude: tweak pages cleanup (Wim's tweak review: "1 address, 2 fix, 3 and 4 yes, 5 small changes per screen") → Muse
+
+**Shipped:**
+1. **Gold = changed by you, against the card AS DEALT.** `applyCard` stores `S.dealt[p] = dealtSnap(p)` (length, repeats,
+   octave, flourish, chord colour, top note, endings, slide-ins, hook doubling, call & answer); chips and
+   `partTweaked` compare to it (`dealtOf`). A fresh card shows no gold and no "you have tweaks" line. `S.dealt` is
+   not saved: after a reload the old neutral-default rule is the fallback.
+2. **Tabs never move.** Every page's chip area is as tall as the fullest page's (invisible `.kfill` buttons), so
+   PLAY / SHAPE / MIX sit at the same height on all three pages (checked on all 7 parts at 390×844).
+3. **Plain chip words:** ↔ LENGTH (SHORT / NORMAL / LONG / HELD), CALL & ANSWER, REPEATS WHOLE LINE, TAKES TURNS
+   (was HOOK GAPS), HOOK EVERY, CHORDS (was CHANGE), TOP NOTE (SMOOTH / SAME SHAPE / ARCHES / RISES / FALLS / WAVES,
+   was VOICING), DOUBLES HOOK YES/NO, OVER CHORDS (ONE CHORD / KEY ONLY / EACH SCALE / LANDS ON CHORD / CHORD TONES /
+   FIXES CLASHES, was FOLLOW OFF/HOME/SCALE/SNAP/CHORD/RESHAPE). `TAB_CHIPS`, SGT_HINTS and the Sgt chords line updated.
+   Knob names (display only, `KNAME`; lanes/defaults keep the old key): WOW→WAH, LAYER→THICK, VARY→CHANGES,
+   EVOLVE→DRIFT, CHOP→STUTTER, REGISTER→SPREAD.
+4. **No more "as made" under a knob** (`knobText`): at its card's setting a knob names both directions with its own
+   words, e.g. "calm ◂ ▸ busy", "thin ◂ ▸ heavy", "down ◂ ▸ up". LEVEL's word now follows the dial.
+5. **Small layout fixes:** 3-knob pages spread across 3 columns, 6-knob pages in 2 rows of 3, the card's name in the
+   tweak header is readable (white, t-s size).
+
+**Left for Muse / ideas not done:**
+- SOUND ▾ (pick the instrument) beside the SHAPE tab (shape it) is still easy to confuse — a naming call for Wim.
+- The chords PLAY page is still the busiest (6 chips + 4 chord buttons + 4 knobs).
+- Pages without chips now carry an empty band above the knobs (the price of steady tabs).
+- `S.dealt` could be saved with the groove so gold survives a reload.
+
+Tests: sgt_hints_point_at_real_buttons tweak_finetunes tweak_pages_coherence tweak_page_honesty_batch phone_layout
+kit_sound_screen editor_keypad_v2 — 7/7 (tweak_page_honesty_batch passes again). UI only, no sound change, no TODAY item.
+
 ## v1.849 — Claude: plain-words cards, no twin cards, chord pictures in their own sound (Wim: "address 2 3 4" after the app review)
 
 - **Plain words on the cards** (`cardFeel`, `cardSub` in 46a-cards.js; `PLAIN_OFF` = old line). Bass, chord and

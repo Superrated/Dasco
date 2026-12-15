@@ -10133,12 +10133,33 @@ gap: 3px;
 min-height: 34px;
 }
 }
+<<<<<<< Updated upstream
 .kpkey.col.rub b { color: #ec8a5f; }
 .kpkey.col.rub { border-color: rgba(236, 138, 95, .65); background: rgba(236, 138, 95, .1); }
 .kpkey.live { background: #5a2324; border-color: #e4572e; }
 .kpkey.live b, .kpkey.live small { color: #ffd9cc; }
 .kpslim .kpkey { white-space: nowrap; overflow: hidden; padding-left: 4px; padding-right: 4px; gap: 5px; }
 .kpslim .kpkey small { font-size: 10px; letter-spacing: 0; }
+=======
+#wknobs .kpgrow .kfill {
+visibility: hidden;
+}
+#wknobs .kgrid:has(> .knob:nth-child(3):last-child),
+#wknobs .kgrid:has(> .knob:nth-child(6):last-child) {
+grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#wknobs .kt > small:first-child {
+font-size: var(--t-s, 13px);
+color: var(--ink);
+letter-spacing: 0.04em;
+}
+#wknobs .knob small {
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+max-width: 100%;
+}
+>>>>>>> Stashed changes
 
 </style>
 </head>
@@ -11529,7 +11550,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.851';
+const VERSION = '1.852';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -38115,6 +38136,10 @@ theoryBite(c.p) ||
 (c.title ? c.title.charAt(0) + c.title.slice(1).toLowerCase() + '. ' : '') + bandOk(c.p)
 );
 }
+if (typeof dealtSnap === 'function' && PL.includes(c.p)) {
+S.dealt = S.dealt || {};
+S.dealt[c.p] = dealtSnap(c.p);
+}
 S.walk.cur[c.p] = c;
 dirty();
 refreshWalk();
@@ -38462,7 +38487,7 @@ bass: [
 ],
 keys: [
 'Chords on the bench. CHOP cuts them into stabs, VOICE spreads them out.',
-'Tap a chord name to swap it. CHORDS CHANGE sets how fast they move.',
+'Tap a chord name to swap it. The CHORDS chip sets how often they change.',
 "Shape the chords. Keep them out of the bass and the guitar's way."
 ],
 chank: [
@@ -40399,7 +40424,7 @@ v => {
 setKn(p, 'db', v < 0.02 ? -60 : Math.round(-24 + v * 30));
 if (ctx) applySounds();
 },
-() => kDb(kn(p, 'db', 0))
+v => kDb(v < 0.02 ? -60 : Math.round(-24 + v * 30))
 );
 K.push({
 l: 'MORPH',
@@ -40607,9 +40632,9 @@ if (['notes', 'sound', 'mix', 'move'].some(pg => pageHasDiff(p, pg, defs))) retu
 const sp = (S.players[p] && S.players[p].spec) || {};
 return (
 !!followModeSet(p) ||
-kn(p, 'loop', 32) !== 32 ||
-kn(p, 'len', 1) !== 1 ||
-kn(p, 'oct', 0) !== 0 ||
+kn(p, 'loop', 32) !== dealtOf(p, 'loop', 32) ||
+kn(p, 'len', 1) !== dealtOf(p, 'len', 1) ||
+kn(p, 'oct', 0) !== dealtOf(p, 'oct', 0) ||
 !!sp.fitAmt ||
 !!((S.players[p] || {}).mor)
 );
@@ -40746,7 +40771,7 @@ cur(),
 const nx = F[(F.indexOf(cur()) + 1) % 3],
 P = S.players[p];
 P.spec = { ...(P.spec || {}), runs: nx === 'ON' ? 1 : nx === 'OFF' ? -1 : 0 };
-kset(fb, nx, nx !== 'AUTO');
+kset(fb, nx, (P.spec.runs || 0) !== dealtOf(p, 'runs', 0));
 sgtSay(
 nx === 'ON'
 ? 'Little runs and fills at the end of most phrases.'
@@ -40756,31 +40781,30 @@ nx === 'ON'
 );
 saveSoon();
 },
-cur() !== 'AUTO'
+((S.players[p].spec || {}).runs || 0) !== dealtOf(p, 'runs', 0)
 );
 tools.append(fb);
 }
 if (['bass', 'keys', 'lead', 'hstr'].includes(p)) {
 const LV = [
 ['SHORT', 0.5],
-['AS MADE', 1],
+['NORMAL', 1],
 ['LONG', 1.6],
 ['HELD', 2.5]
 ],
-ix = () => {
-const v = kn(p, 'len', 1);
+ix = (v = kn(p, 'len', 1)) => {
 let b = 1;
 LV.forEach(([, x], i) => Math.abs(x - v) < Math.abs(LV[b][1] - v) && (b = i));
 return b;
 };
 const lb2 = kchip(
 'cyc',
-'↔ NOTES',
+'↔ LENGTH',
 LV[ix()][0],
 () => {
 const n = (ix() + 1) % LV.length;
 setKn(p, 'len', LV[n][1]);
-kset(lb2, LV[n][0], n !== 1);
+kset(lb2, LV[n][0], n !== ix(dealtOf(p, 'len', 1)));
 sgtSay(
 [
 'Short and tight.',
@@ -40791,25 +40815,25 @@ sgtSay(
 );
 saveSoon();
 },
-ix() !== 1
+ix() !== ix(dealtOf(p, 'len', 1))
 );
 tools.append(lb2);
 }
 if (p === 'lead' && hookKind() !== 'arp') {
 const ab = kchip(
 'cyc',
-'ANSWER',
+'CALL & ANSWER',
 S.hookAns ? 'ON' : 'OFF',
 () => {
 S.hookAns = !S.hookAns;
 dropCache('lead');
 regenKeep('lead');
-kset(ab, S.hookAns ? 'ON' : 'OFF', S.hookAns);
+kset(ab, S.hookAns ? 'ON' : 'OFF', !!S.hookAns !== dealtOf('lead', 'ans', false));
 sgtSay(S.hookAns ? 'Bar 2 asks, bar 4 answers.' : 'The hook plays as written.');
 saveSoon();
 drawRoll();
 },
-S.hookAns
+!!S.hookAns !== dealtOf('lead', 'ans', false)
 );
 tools.append(ab);
 }
@@ -40826,7 +40850,7 @@ pushHist('lead');
 const nx = OV[(OV.indexOf(kn('lead', 'oct', 0)) + 1) % OV.length];
 setKn('lead', 'oct', nx);
 dropCache('lead');
-kset(ob, ON[nx], nx !== 0);
+kset(ob, ON[nx], nx !== dealtOf('lead', 'oct', 0));
 sgtSay(
 nx === 1
 ? 'The hook, an octave up — brighter and lighter.'
@@ -40837,13 +40861,13 @@ nx === 1
 saveSoon();
 drawRoll();
 },
-kn('lead', 'oct', 0) !== 0
+kn('lead', 'oct', 0) !== dealtOf('lead', 'oct', 0)
 );
 tools.append(ob);
 }
 if (p === 'bass' || p === 'lead') {
 const LN = [32, 33, 16, 8, 4],
-NM = { 32: 'ALL BARS', 33: '2 BARS', 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' };
+NM = { 32: 'WHOLE LINE', 33: '2 BARS', 16: '1 BAR', 8: '½ BAR', 4: '1 BEAT' };
 const lb = kchip(
 'cyc',
 'REPEATS',
@@ -40854,7 +40878,7 @@ const cur = kn(p, 'loop', 32),
 nx = LN[(LN.indexOf(cur) + 1) % LN.length];
 setKn(p, 'loop', nx);
 dropCache(p);
-kset(lb, NM[nx], nx !== 32);
+kset(lb, NM[nx], nx !== dealtOf(p, 'loop', 32));
 sgtSay(
 nx === 32
 ? 'Full line again.'
@@ -40866,14 +40890,14 @@ nx === 32
 );
 saveSoon();
 },
-kn(p, 'loop', 32) !== 32
+kn(p, 'loop', 32) !== dealtOf(p, 'loop', 32)
 );
 tools.append(lb);
 }
 if (p === 'keys') {
 const RT = ['EVERY BAR', 'SPLIT BAR 4', 'SPLIT 2 + 4', 'SPLIT ALL', 'EVERY 2 BARS'],
 cur = () => (S.chordRate === 2 ? 4 : S.split || 0);
-const sb = kchip('cyc', 'CHANGE', RT[cur()], () => {
+const sb = kchip('cyc', 'CHORDS', RT[cur()], () => {
 const n = (cur() + 1) % RT.length;
 if (n === 4) {
 S.chordRate = 2;
@@ -40905,7 +40929,7 @@ const n = (cur() + 1) % COLOURS.length,
 P = S.players.keys;
 P.spec = P.spec || {};
 P.spec.col = COLOURS[n];
-kset(cc, COLOUR_N[COLOURS[n]], n > 0);
+kset(cc, COLOUR_N[COLOURS[n]], COLOURS[n] !== dealtOf('keys', 'col', COLOURS[0]));
 sgtSay(
 {
 nine: 'Colour: soft 9ths everywhere. The deep-house blanket.',
@@ -40922,7 +40946,7 @@ dropCache('keys');
 saveSoon();
 drawRoll();
 },
-cur() > 0
+COLOURS[cur()] !== dealtOf('keys', 'col', COLOURS[0])
 );
 tools.append(cc);
 }
@@ -40956,18 +40980,18 @@ S.passing !== cardPass()
 tools.append(ps);
 }
 {
-const SH = ['VOICED', 'PARALLEL', 'TOP: ARCH', 'TOP: RISE', 'TOP: FALL', 'TOP: WAVE'],
+const SH = ['SMOOTH', 'SAME SHAPE', 'ARCHES', 'RISES', 'FALLS', 'WAVES'],
 TK = [null, null, 'arch', 'rise', 'fall', 'wave'],
 cur = () => (S.parallel ? 1 : S.keysTop ? Math.max(2, TK.indexOf(S.keysTop)) : 0);
 const pv = kchip(
 'cyc',
-'VOICING',
+'TOP NOTE',
 SH[cur()],
 () => {
 const n = (cur() + 1) % SH.length;
 S.parallel = n === 1;
 S.keysTop = TK[n];
-kset(pv, SH[n], n > 0);
+kset(pv, SH[n], (S.parallel ? 'par' : S.keysTop || '') !== dealtOf('keys', 'voicing', ''));
 sgtSay(
 n === 1
 ? rnd([
@@ -40984,7 +41008,7 @@ n === 1
 saveSoon();
 drawRoll();
 },
-cur() > 0
+(S.parallel ? 'par' : S.keysTop || '') !== dealtOf('keys', 'voicing', '')
 );
 tools.append(pv);
 }
@@ -40999,7 +41023,7 @@ LV[cur()],
 () => {
 const n = (cur() + 1) % LV.length;
 S.keysLift = LK[n];
-kset(lb, LV[n], n > 0);
+kset(lb, LV[n], (S.keysLift || '') !== dealtOf('keys', 'lift', ''));
 sgtSay(
 n === 1
 ? 'Every fourth bar the chords jump up an octave. A little lift.'
@@ -41011,7 +41035,7 @@ n === 1
 );
 saveSoon();
 },
-cur() > 0
+(S.keysLift || '') !== dealtOf('keys', 'lift', '')
 );
 tools.append(lb);
 }
@@ -41041,7 +41065,7 @@ has && !fo
 (() => {
 const ab = kchip(
 'cyc',
-'HOOK GAPS',
+'TAKES TURNS',
 S.bassAnswer ? 'ON' : 'OFF',
 () => {
 S.bassAnswer = !S.bassAnswer;
@@ -41132,11 +41156,11 @@ strStyleSheet();
 );
 const dh = kchip(
 'cyc',
-'DOUBLES',
-S.strDbl ? 'THE HOOK' : 'NO',
+'DOUBLES HOOK',
+S.strDbl ? 'YES' : 'NO',
 () => {
 S.strDbl = !S.strDbl;
-kset(dh, S.strDbl ? 'THE HOOK' : 'NO', S.strDbl);
+kset(dh, S.strDbl ? 'YES' : 'NO', S.strDbl);
 sgtSay(
 S.strDbl
 ? rnd([
@@ -41208,7 +41232,7 @@ db = kchip(
 DN[S.leadDbl || 0],
 () => {
 S.leadDbl = DB[(DB.indexOf(S.leadDbl || 0) + 1) % DB.length];
-kset(db, DN[S.leadDbl], !!S.leadDbl);
+kset(db, DN[S.leadDbl], (S.leadDbl || 0) !== dealtOf('lead', 'dbl', 0));
 sgtSay(
 S.leadDbl === -12
 ? 'Low octave. On piano hooks the left hand plays the root.'
@@ -41222,10 +41246,10 @@ S.leadDbl === -12
 );
 saveSoon();
 },
-!!S.leadDbl
+(S.leadDbl || 0) !== dealtOf('lead', 'dbl', 0)
 );
 tools.append(db);
-const eb = kchip('cyc', 'EVERY', (S.hookEvery || 4) + ' BARS', () => {
+const eb = kchip('cyc', 'HOOK EVERY', (S.hookEvery || 4) + ' BARS', () => {
 const e = S.hookEvery || 4;
 S.hookEvery = e === 2 ? 4 : e === 4 ? 8 : 2;
 kset(eb, S.hookEvery + ' BARS');
@@ -41469,9 +41493,20 @@ const defs = KPAGED(p) ? knobDefs(p) : {},
 curPage = (S.kPg || {})[p] || 'notes',
 pageDefs = defs[curPage] || {};
 const here = pgChips.filter(c => c.pg === curPage);
-if (here.length) {
-const r = el('div', 'kchips ktools kpgrow kc' + Math.min(3, here.length));
+if (pgChips.length) {
+const cnt = {};
+pgChips.forEach(c => (cnt[c.pg] = (cnt[c.pg] || 0) + 1));
+const rowsOf = n => (n ? Math.ceil(n / Math.min(3, n)) : 0),
+maxRows = Math.max(...Object.values(cnt).map(rowsOf)),
+cols = here.length ? Math.min(3, here.length) : 1,
+r = el('div', 'kchips ktools kpgrow kc' + cols);
 here.forEach(c => r.append(c.el));
+for (let n = here.length; Math.ceil(n / cols) < maxRows || n === 0; n++) {
+const f = el('button', 'kevery kcyc kfill', ' ');
+f.tabIndex = -1;
+r.append(f);
+if (n === 0 && maxRows <= 1) break;
+}
 box.append(r);
 }
 let KL = knobsFor(p);
@@ -41497,7 +41532,7 @@ let v = clamp(K.get(), 0, 1);
 const def = pageDefs[K.l];
 const show = () => {
 dial.style.setProperty('--v', v);
-val.textContent = K.show(v);
+val.textContent = knobText(K, v);
 dot.style.display = def != null && Math.abs(v - def) > 0.01 ? '' : 'none';
 const tb = tabBtns[curPage];
 if (tb) tb.querySelector('.tdot').style.display = pageHasDiff(p, curPage, defs) ? '' : 'none';
@@ -41548,7 +41583,7 @@ sgtSay(t);
 dial.addEventListener('pointerup', up);
 dial.addEventListener('pointercancel', up);
 dot.style.display = 'none';
-w.append(dial, el('b', '', K.l), val, dot);
+w.append(dial, el('b', '', KNAME[K.l] || K.l), val, dot);
 show();
 grid.append(w);
 });
@@ -41561,14 +41596,42 @@ S.__dotTold = 1;
 toast('A gold dot means you changed it from the card. Double-tap a knob to put it back.');
 }
 }
+function dealtSnap(p) {
+const sp = (S.players[p] && S.players[p].spec) || {};
+return {
+len: kn(p, 'len', 1),
+loop: kn(p, 'loop', 32),
+oct: kn(p, 'oct', 0),
+runs: sp.runs || 0,
+col: p === 'keys' ? chordColour() : null,
+voicing: p === 'keys' ? (S.parallel ? 'par' : S.keysTop || '') : null,
+lift: p === 'keys' ? S.keysLift || '' : null,
+pass: p === 'keys' ? !!S.passing : null,
+dbl: p === 'lead' ? S.leadDbl || 0 : null,
+ans: p === 'lead' ? !!S.hookAns : null
+};
+}
+const dealtOf = (p, k, d) => {
+const x = S.dealt && S.dealt[p];
+return x && x[k] != null ? x[k] : d;
+};
 function cardPass() {
+if (S.dealt && S.dealt.keys) return !!S.dealt.keys.pass;
 const P = S.players && S.players.keys;
 return !!(P && P.f && P.f.pass);
 }
 const TAB_CHIPS = {
-lead: { ANSWER: 'notes', REPEATS: 'notes', EVERY: 'notes', OCTAVE: 'sound', ARP: 'sound', DOUBLED: 'sound', BRASS: 'sound' },
-bass: { 'HOOK GAPS': 'notes', REPEATS: 'notes' },
-keys: { 'SLIDE-INS': 'sound', VOICING: 'sound', ENDINGS: 'sound' }
+lead: {
+'CALL & ANSWER': 'notes',
+REPEATS: 'notes',
+'HOOK EVERY': 'notes',
+OCTAVE: 'sound',
+ARP: 'sound',
+DOUBLED: 'sound',
+BRASS: 'sound'
+},
+bass: { 'TAKES TURNS': 'notes', REPEATS: 'notes' },
+keys: { 'SLIDE-INS': 'sound', 'TOP NOTE': 'sound', ENDINGS: 'sound' }
 },
 NOTE_CHIP = ['bass', 'keys', 'lead', 'hstr'];
 function kchip(kind, cap, val, fn, on) {
@@ -41579,14 +41642,47 @@ else b.append(el('small', '', cap), el('b', '', val));
 b.addEventListener('click', fn);
 return b;
 }
+const FOLLOW_PLAIN = {
+off: 'ONE CHORD',
+home: 'KEY ONLY',
+scale: 'EACH SCALE',
+snap: 'LANDS ON CHORD',
+chord: 'CHORD TONES',
+reshape: 'FIXES CLASHES'
+};
+const KNAME = { WOW: 'WAH', LAYER: 'THICK', VARY: 'CHANGES', EVOLVE: 'DRIFT', CHOP: 'STUTTER', REGISTER: 'SPREAD' };
+function knobText(K, v) {
+let t = '';
+try {
+t = K.show(v);
+} catch (e) {
+return '';
+}
+if (t !== 'as made') return t;
+const near = dir => {
+for (let x = v + dir * 0.05; x >= -0.001 && x <= 1.001; x += dir * 0.05) {
+try {
+const w = K.show(clamp(x, 0, 1));
+if (w !== t) return w;
+} catch (e) {
+return '';
+}
+}
+return '';
+};
+const lo = near(-1).replace(/^a bit /, ''),
+hi = near(1).replace(/^a bit /, '');
+return lo && hi ? lo + ' ◂ ▸ ' + hi : lo ? '◂ ' + lo : hi ? hi + ' ▸' : t;
+}
 function followChip(p, who) {
 const cur = () => Math.max(0, FOLLOW_MODES.indexOf(followMode(p))),
 fromCard = () => !!followMode(p) && !followModeSet(p),
 label = () =>
-(FOLLOW_MODES[cur()] ? FOLLOW_N[FOLLOW_MODES[cur()]] : 'AS MADE') + (fromCard() ? '' : ''),
+(FOLLOW_MODES[cur()] ? FOLLOW_PLAIN[FOLLOW_MODES[cur()]] || FOLLOW_N[FOLLOW_MODES[cur()]] : 'AS MADE') +
+(fromCard() ? '' : ''),
 b = kchip(
 'cyc',
-'FOLLOW',
+'OVER CHORDS',
 label(),
 () => {
 const n = (cur() + 1) % FOLLOW_MODES.length,
@@ -43609,7 +43705,7 @@ bass: [
 ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
 ['FOLLOWS', 'FOLLOWS: the bass follows the chords, or holds the root. Hypnotic.'],
 ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
-['↔ NOTES', '↔ NOTES: from short and tight to held.'],
+['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
 ['MINE', 'MINE has every bass line, and you can write your own.'],
 ['SOLO', 'SOLO the bass to hear what it really plays.'],
 ['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same line.'],
@@ -43619,9 +43715,9 @@ bass: [
 ],
 keys: [
 ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass stays on one note under every chord. Hypnotic.'],
-['↔ NOTES', '↔ NOTES: longer chords, all the way to held.'],
+['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
 ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
-['CHANGE', 'CHANGE: a chord every bar, or slower and deeper.'],
+['CHORDS', 'CHORDS: a chord every bar, or slower and deeper.'],
 ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
 ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
 ['SHAPE', 'SHAPE: attack, slide-ins, voicing and how each phrase ends.'],
@@ -43645,21 +43741,21 @@ perc: [
 lead: [
 ['LOOP', 'LOOP: 4 bars to build fast, 8 bars for the phrase to breathe.'],
 ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes on the hook.'],
-['↔ NOTES', '↔ NOTES: one tap for longer hook notes.'],
+['↔ LENGTH', '↔ LENGTH: one tap for longer hook notes.'],
 ['MINE', 'MINE: every hook in the library, or write your own.'],
 ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
 ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
 ['SHAPE', 'SHAPE: octave, arp and doubling. PLAY has answer, repeats and how often it plays.'],
-['FOLLOW', 'FOLLOW: how the hook travels over the chords. Try SNAP.'],
+['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD.'],
 ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
 ],
 hstr: [
 ['✨ FLOURISH', '✨ FLOURISH: a string run or a harp sweep into the next chord.'],
-['↔ NOTES', '↔ NOTES: longer string notes.'],
+['↔ LENGTH', '↔ LENGTH: longer string notes.'],
 ['MINE', 'MINE has every string part.'],
 ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
-['DOUBLES', 'DOUBLES: the strings double the hook, or play their own line.'],
-['FOLLOW', 'FOLLOW: how the string line travels over the chords.'],
+['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or play their own line.'],
+['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords.'],
 ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.']
 ],
 vox: [
@@ -43696,9 +43792,9 @@ drums: [
 ],
 keys: [
 ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass holds one root under every chord. A pedal point, correctly used.'],
-['↔ NOTES', '↔ NOTES: longer chords, up to a full hold. Mind the voicing.'],
+['↔ LENGTH', '↔ LENGTH: longer chords, up to a full hold. Mind the voicing.'],
 ['CHORDS MUTE', 'CHORDS MUTE: silent chords. The harmony still guides bass and hook — inaudibly, but correctly.'],
-['CHANGE', 'CHANGE: a chord per bar, or slower. Harmony needs time to speak.'],
+['CHORDS', 'CHORDS: a chord per bar, or slower. Harmony needs time to speak.'],
 ['COLOUR', 'COLOUR: ninths, triads, six-nines, for the whole band at once. A ninth, if you please.'],
 ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
 ['SHAPE', 'SHAPE: slide-ins, voicing, endings. The details harmony deserves.'],
@@ -43722,21 +43818,21 @@ perc: [
 lead: [
 ['LOOP', 'LOOP: 4 bars to build fast, 8 for the phrase to breathe. Singers need air, honey.'],
 ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes. A little sparkle never hurt a hook.'],
-['↔ NOTES', '↔ NOTES: longer hook notes. Hold them like you mean them.'],
+['↔ LENGTH', '↔ LENGTH: longer hook notes. Hold them like you mean them.'],
 ['MINE', 'MINE: every hook in the library. Or write your own — I dare you.'],
 ['♪ NEW NOTES', '♪ NEW NOTES: same rhythm, new melody. A fresh dress on the same dancer.'],
 ['🎤 HUM IT', '🎤 HUM IT: hum four bars and they become the hook. Go on, I am listening.'],
 ['SHAPE', 'SHAPE: octave, arp, doubling. PLAY decides how often I get the spotlight.'],
-['FOLLOW', 'FOLLOW: how the hook travels over the chords. Try SNAP — land every note like a star.'],
+['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD — like a star.'],
 ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.']
 ],
 hstr: [
 ['✨ FLOURISH', '✨ FLOURISH: a string run, a harp sweep into the next chord. A breath, rising.'],
-['↔ NOTES', '↔ NOTES: longer string notes. A held note is a held breath.'],
+['↔ LENGTH', '↔ LENGTH: longer string notes. A held note is a held breath.'],
 ['MINE', 'MINE has every string part. Each one a different weather.'],
 ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line. Choose how the air moves.'],
-['DOUBLES', 'DOUBLES: the strings double the hook, or sing their own line beside it.'],
-['FOLLOW', 'FOLLOW: how the string line travels over the chords. Gently, always.'],
+['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or sing their own line beside it.'],
+['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords. Gently, always.'],
 ['SOUND ▾', 'SOUND ▾: lush, glassy, soft. The colour of the light in the room.']
 ],
 vox: [

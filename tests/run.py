@@ -2282,10 +2282,10 @@ async def tweak_page_honesty_batch(b, url):
       /* FOLLOW chip: the riff's HOME is the card's (plain — v1.833 without the '· CARD' suffix that
          ran off small phones); a set mode is gold */
       drawKnobs('lead');
-      const chip=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('FOLLOW'));
+      const chip=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('OVER CHORDS'));
       o.chipCard=!!chip&&!chip.classList.contains('on')&&!!followMode('lead')&&!followModeSet('lead');
       S.follow={lead:'snap'};drawKnobs('lead');
-      const chip2=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('FOLLOW'));
+      const chip2=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('OVER CHORDS'));
       o.chipMine=!!chip2&&chip2.classList.contains('on')&&!chip2.textContent.includes('· CARD');
       delete S.follow.lead;drawKnobs('lead');
       /* no TWEAK THIS on a part page; the settings page keeps its title */

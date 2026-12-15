@@ -88,7 +88,7 @@ const TWEAK_L = {
   ],
   keys: [
     'Chords on the bench. CHOP cuts them into stabs, VOICE spreads them out.',
-    'Tap a chord name to swap it. CHORDS CHANGE sets how fast they move.',
+    'Tap a chord name to swap it. The CHORDS chip sets how often they change.',
     "Shape the chords. Keep them out of the bass and the guitar's way."
   ],
   chank: [
