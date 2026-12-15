@@ -219,12 +219,15 @@ setInterval(() => {
    song's own. In LIGHT (ecoFx) the scene is a still. */
 const STAGE_LAYOUT = [
   /* part, centre-x %, baseline %, height %, beats per 6-frame loop, bob beats, bob phase, sway */
-  ['keys', 13.5, 66, 52, 8, 2, 0.0, false],
+  /* placed so every member's instrument stays visible: the front row must
+     not cover the back row's props (Rhodes' keyboard hid behind Sergeant's
+     head, Lola's mic behind Odette's neck — Wim, 2026-12-15) */
+  ['keys', 10, 63, 54, 8, 2, 0.0, false],
   ['drums', 42, 64, 58, 3, 1, 0.0, false],
-  ['perc', 27, 84, 55, 4, 1, 0.25, false],
-  ['bass', 15.5, 97, 62, 6, 1, 0.5, false],
+  ['perc', 29, 84, 55, 4, 1, 0.25, false],
+  ['bass', 23, 97, 59, 6, 1, 0.5, false],
   ['chank', 47, 97, 60, 6, 1, 0.0, false],
-  ['lead', 68, 97, 64, 8, 2, 0.5, true],
+  ['lead', 64, 97, 64, 8, 2, 0.5, true],
   ['hstr', 86, 97, 58, 12, 2, 0.0, true],
 ];
 const STAGE_ORDER = ['drums', 'bass', 'chank', 'perc', 'keys', 'hstr', 'lead'];
