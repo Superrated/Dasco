@@ -271,6 +271,62 @@ function tnResetAB() {
    lines items per stepped line; levels items are not cached (their song build
    must re-run per side) and rely on the canonicalisation below. */
 const TN_CACHE = {};
+/* v1.858 STABLE TODAY GROOVES (Wim: "start there" — stop chasing gremlins): TN_CACHE used to live for one
+   session only, so the same item could deal a different groove every time the app opened (the dealer reads
+   state outside S) and a rating could compare grooves the item was never built for. The cache is now kept in
+   localStorage too (dd_today_snap), keyed by the item's id, seed, pack and kind plus the side/line key, so an
+   item plays the same groove on every visit until its definition changes. Oldest entries go first when the
+   phone's storage is full. tnSnapClear() forgets them all. */
+const TN_STORE = 'dd_today_snap';
+const tnSnapKey = (x, k) => k + '#' + [x.seed, x.pack, x.kind].join('/');
+function tnSnapGet(x, k) {
+  if (TN_CACHE[k]) return TN_CACHE[k];
+  try {
+    const L = JSON.parse(localStorage.getItem(TN_STORE) || '{}'),
+      e = L[tnSnapKey(x, k)];
+    if (e && e.s) {
+      TN_CACHE[k] = e.s;
+      return e.s;
+    }
+  } catch (e) {
+    quiet(e);
+  }
+  return undefined;
+}
+function tnSnapPut(x, k, s) {
+  TN_CACHE[k] = s;
+  let L = {};
+  try {
+    L = JSON.parse(localStorage.getItem(TN_STORE) || '{}');
+  } catch (e) {
+    quiet(e);
+  }
+  L[tnSnapKey(x, k)] = { s, t: Date.now() };
+  for (let tries = 0; tries < 200; tries++) {
+    try {
+      localStorage.setItem(TN_STORE, JSON.stringify(L));
+      return;
+    } catch (e) {
+      /* storage full: drop the oldest other entry and try again */
+      const old = Object.keys(L)
+        .filter(q => q !== tnSnapKey(x, k))
+        .sort((a, b) => L[a].t - L[b].t)[0];
+      if (!old) {
+        quiet(e);
+        return;
+      }
+      delete L[old];
+    }
+  }
+}
+function tnSnapClear() {
+  for (const k of Object.keys(TN_CACHE)) delete TN_CACHE[k];
+  try {
+    localStorage.removeItem(TN_STORE);
+  } catch (e) {
+    quiet(e);
+  }
+}
 /* pin the groove's bass to a lines group's card k, through the same spec the dealer writes */
 function tdPin(x, k) {
   const [st, li] = x.cards[k],
@@ -508,7 +564,7 @@ function tnSetup(x) {
     x.kind !== 'siblings' &&
     x.kind !== 'artic' &&
     x.kind !== 'subchord' &&
-    TN_CACHE[cacheKey];
+    tnSnapGet(x, cacheKey);
   if (cached) {
     /* this item was already dealt this session: put that exact groove back */
     grooveApply({ s: cached, name: '' });
@@ -805,7 +861,7 @@ function tnSetup(x) {
   if (!cached && TN_TRANS[x.kind] && TN && TN.side) {
     const B = snapshot(),
       sd = TN.side;
-    let A = TN_CACHE[x.id + '|0'];
+    let A = tnSnapGet(x, x.id + '|0');
     if (!A) {
       TN.side = 0;
       try {
@@ -813,7 +869,7 @@ function tnSetup(x) {
       } finally {
         TN.side = sd;
       }
-      A = TN_CACHE[x.id + '|0'];
+      A = tnSnapGet(x, x.id + '|0');
       tnResetAB();
       tnDealFlags(x, sd);
     }
@@ -835,7 +891,7 @@ function tnSetup(x) {
     x.kind !== 'subchord'
   ) {
     try {
-      TN_CACHE[cacheKey] = snapshot();
+      tnSnapPut(x, cacheKey, snapshot());
     } catch (e) {
       quiet(e);
     }
@@ -868,7 +924,8 @@ function tnSetup(x) {
   /* wrongness-fixes: the judged part forward on the bed it was hunted on */
   if (x.kind === 'basschk') revKeepOnly(['drums', 'bass', 'keys']); /* the bass approaches against drums and chords */
   if (x.kind === 'strsnap') revKeepOnly(['drums', 'bass', 'hstr']); /* the strings line over a drums+bass bed */
-  if (x.kind === 'hooktrue') revKeepOnly(['drums', 'bass', 'keys', 'lead']); /* the hook against the chords it was scored over */
+  if (x.kind === 'hooktrue')
+    revKeepOnly(['drums', 'bass', 'keys', 'lead']); /* the hook against the chords it was scored over */
   if (x.kind === 'fit' || x.kind === 'grown' || x.kind === 'grownfit')
     revKeepOnly(['drums', 'bass', 'lead']); /* the hook judged against its bass: drums + bass + hook only */
   if (x.bed) revKeepOnly(x.bed); /* an item may name its own isolated bed (the cf2 re-asks, cabasa-b) */
@@ -1314,7 +1371,17 @@ function tdDraw() {
         el(
           'p',
           'tnbatch',
-          'BATCH ' + (bn + 1) + ' · ' + (bk + 1) + ' of ' + bItems.length + ' · ' + bRated + ' of ' + bItems.length + ' rated'
+          'BATCH ' +
+            (bn + 1) +
+            ' · ' +
+            (bk + 1) +
+            ' of ' +
+            bItems.length +
+            ' · ' +
+            bRated +
+            ' of ' +
+            bItems.length +
+            ' rated'
         )
       );
     b.append(

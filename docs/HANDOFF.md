@@ -5,6 +5,22 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.858 — Claude: TODAY items keep their groove across sessions (Wim, 2026-12-15: "stable ground")
+
+Lane split agreed with Wim: Muse fixes the note faults (chord colours, passing chord, editor copy…); Claude builds
+stable ground (TODAY stability, then repeatable dealing) and stays out of the dealer/voices/editor files Muse is in.
+- `TN_CACHE` (48b-tonight.js) is now backed by localStorage `dd_today_snap`, keyed by item id + seed + pack + kind
+  + side/line key: an item plays the SAME groove on every visit and after a reload, instead of re-dealing each
+  session (the dealer reads state outside S, so a pinned seed did not pin the groove; ratings could compare
+  grooves an item was never built for). Oldest entries are evicted when storage is full; `tnSnapClear()` forgets all.
+- Grooves cached before v1.858 were session-only, so each item deals once more on its first visit after this
+  update and is then fixed. Ratings untouched.
+- New test `today_grooves_survive_a_reload` (scrambles the dealer after a reload; without the store 1 of 3 items
+  re-deals differently). today_listening_sheet / blind_pick / ratings_migration / batches_of_six pass.
+- No TODAY item: no dealt or generated sound changes.
+- Scorecard is now LIGHT by default (notes planned without audio, low priority, ~40 s for 20 grooves; noise ≤ 0.2
+  points) so it runs beside other work; see docs/note-faults-2026-12-15.md.
+
 ## For Muse — Claude: note-fault hunt on v1.857 (Wim, 2026-12-15; no code change, no publish)
 
 Wim: "why do different parts sound wrong with each other, note-wise?" Full findings, numbers and fix directions:

@@ -126,16 +126,22 @@ Scripts are in `tools/note-faults/` (headless Chrome at `/usr/bin/google-chrome`
 | `no_strong_beat_clashes` | flaky | unseeded deals; failed 1 of 4 runs |
 | `hum_cleanup_repairs_tracker_mistakes`, `sample_it_cuts_and_chops` | unclear | not investigated; HUM/SAMPLE IT, not note faults |
 
-## Scorecard (before/after for the fixes)
-`tools/note-faults/scorecard.py`: 20 frozen saved grooves (`fixtures/grooves.json`) + 4 songs, scored per part
-(out-of-key %, chord tone on beat %, rub %, clash %). Baseline `baseline-v1.857.json`. Run-to-run noise ≤ 0.5
-points, so a change of 1 point or more is real. After each fix: `python3 build.py && python3
-tools/note-faults/scorecard.py run new.json --songs && python3 tools/note-faults/scorecard.py compare
-tools/note-faults/baseline-v1.857.json new.json`.
+## Scorecard (before/after for the fixes): light, runs beside other work
+`tools/note-faults/scorecard.py`: 20 frozen saved grooves (`fixtures/grooves.json`), planned note-for-note without
+rendering audio, at low CPU priority on one core: **about 40 seconds**. Scored per part: out-of-key %, chord tone on
+beat %, rub %, clash %. Run-to-run noise ≤ 0.2 points, so a change of 1 point or more is real.
 
-v1.857 baseline, 20 grooves: out-of-key bass 7.8 · keys 4.4 · guitar 3.1 · hook 5.3 · strings 3.3; chord tone on
-beat 95.5 / 78.6 / 78.7 / 80.9 / 88.5; clash 7.3 / 8.1 / 6.7 / 13.8 / 8.6. (These saved grooves differ from the
-first 20-deal sample, so absolute numbers differ from finding 1; compare runs only with each other.)
+    python3 build.py
+    python3 tools/note-faults/scorecard.py run new.json
+    python3 tools/note-faults/scorecard.py compare tools/note-faults/baseline-v1.857.json new.json
+
+Heavy option, run alone: `--songs` adds 4 full songs rendered offline (~1 min each at full CPU); compare those
+against `baseline-v1.857-songs.json`.
+Editor copy fix: `python3 tools/note-faults/editor_copy_all.py out.json bass lead hstr` (also low priority); done when
+it reports 0 cards changed by copy.
+
+v1.857 light baseline, 20 grooves: out-of-key bass 8.2 · keys 4.9 · guitar 3.6 · hook 5.8 · strings 3.2; chord tone
+on beat 95.1 / 79.5 / 78.4 / 80.7 / 88.4; clash 7.2 / 9.4 / 7.0 / 14.2 / 10.4.
 
 ## What is healthy
 - Bass: 98% chord tones on beats; never a half step above a chord tone on a beat.

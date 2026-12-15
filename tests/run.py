@@ -3024,6 +3024,35 @@ async def today_ratings_migration(b, url):
 
 
 @test
+async def today_grooves_survive_a_reload(b, url):
+    """v1.858 STABLE TODAY GROOVES: an item's dealt groove is kept in localStorage (dd_today_snap), so the same item
+    plays the same groove after other deals AND after the app is reloaded — before, TN_CACHE lived for one session
+    and the dealer's hidden state could hand the item a different groove each time the app opened. Side B of a
+    merge item reuses side A's stored groove. tnSnapClear() forgets them."""
+    js_take = '''async(id)=>{ensureAudio();todaySheet();await new Promise(r=>setTimeout(r,150));
+      const x=TODAY.find(i=>i.id===id);TN.side=0;tnSetup(x);
+      const sig=()=>JSON.stringify({slots:S.slots,key:S.key,scale:S.scale,p:PL.map(p=>[S.players[p].pat,S.players[p].spec])});
+      const a=sig();closeSheet();return {a,stored:!!localStorage.getItem('dd_today_snap')}}'''
+    pg = await page(b, url)
+    ids = await pg.evaluate("()=>TODAY.filter(x=>!x.off&&x.seed!=null&&!['levels','fills21','siblings','artic','subchord'].includes(x.kind)).slice(0,3).map(x=>x.id)")
+    first = {}
+    for i in ids:
+        first[i] = await pg.evaluate(js_take, i)
+    # scramble the dealer's hidden state, then reload the app without clearing storage
+    await pg.reload(); await pg.wait_for_timeout(700)
+    await pg.evaluate("()=>{ensureAudio();let sd=5;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let k=0;k<6;k++)for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[k%4]);stop()}")
+    again = {}
+    for i in ids:
+        again[i] = await pg.evaluate(js_take, i)
+    check(len(ids) == 3 and all(first[i]['stored'] for i in ids), f"items stored: {ids}")
+    same = [i for i in ids if first[i]['a'] == again[i]['a']]
+    check(same == ids, f"same groove after a reload: {same} of {ids}")
+    cleared = await pg.evaluate("()=>{tnSnapClear();return localStorage.getItem('dd_today_snap')===null&&Object.keys(TN_CACHE).length===0}")
+    check(cleared, 'tnSnapClear forgets every stored groove')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def today_batches_of_six(b, url):
     """v1.857 TODAY batches of 6 (Wim): the sheet walks the queue in labelled batches of six —
     batch 1 is the listening programme's set 1 (cabasa-b, cf2-bass-ends-b, wgate-philly-b,

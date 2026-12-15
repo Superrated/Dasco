@@ -14,8 +14,10 @@ MY GROOVES. Every pitched note is captured at MT with the chord sounding (S.ciNo
   chord-tone beat % notes on a beat (step % 4 == 0) that are tones of the sounding chord
   rub %             not a chord tone, a half step above one (the classic wrong-note sound)
   clash %           overlaps another part's note a semitone (or a minor 9th) away by >= 60 ms
-Baseline: baseline-v1.857.json (20 grooves + 4 songs). Noise: two runs of the same build differ by at most
-0.5 points on any summary number (async audio-graph draws), so read a change of 1 point or more as real.
+LIGHT by default: grooves are planned note-for-note (schedStep, no audio render), about 1 minute for all 20 on one
+core at low priority. --songs adds 4 full songs rendered offline (heavy: ~1 min each at full CPU; run it alone).
+Baseline: baseline-v1.857.json (light grooves) and baseline-v1.857-songs.json (rendered, both groove and song blocks). Noise: two runs of the same build differ by at most
+0.2 points (light) / 0.5 points (--songs) on any summary number, so read a change of 1 point or more as real.
 SC_N=6 limits the run to the first 6 grooves for a quick check.
 Needs: playwright; Chrome at CHROME (env) or Playwright's own Chromium.
 """
@@ -32,7 +34,7 @@ FREEZE_JS = '''(seed)=>{let sd=seed;Math.random=()=>(sd=(sd*16807)%2147483647)/2
   for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[Math.floor(Math.random()*3)]||dealFit(q)[0]);stop();
   return {seed,version:VERSION,snap:JSON.parse(JSON.stringify(snapshot()))}}'''
 
-RUN_JS = '''async(a)=>{let sd=4242;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;ensureAudio();
+RUN_JS = '''async(a)=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;ensureAudio();
   /* warm-up deal: on a fresh page grooveApply alone leaves the players unprimed and exportFast captures nothing */
   for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);stop();
   grooveApply({s:JSON.parse(JSON.stringify(a.snap)),name:'scorecard'});stop();
@@ -40,7 +42,12 @@ RUN_JS = '''async(a)=>{let sd=4242;Math.random=()=>(sd=(sd*16807)%2147483647)/21
   const cap=[],keep=MT;
   MT=(p,t,m,len,vel)=>{if(p!=='drums'&&p!=='perc'){const ci=S.ciNow,ct=CH[ci]?chordNotes(ci,0,true).map(x=>((x%12)+12)%12):[];
     for(const x of (Array.isArray(m)?m:[m]))if(isFinite(x))cap.push([p,t,t+Math.max(.05,len||.2),Math.round(x),ct])}return keep(p,t,m,len,vel)};
-  let err=null;try{await exportFast(a.song?'song':'devloop')}catch(e){err=String(e)}finally{MT=keep}
+  let err=null;try{
+    if(a.song)await exportFast('song');
+    else{/* LIGHT: plan 8 bars note-for-note without rendering audio (seconds, one core, low priority) */
+      PL.forEach(q=>dropCache(q));stop();const sdv=sd();await ctx.suspend();start();
+      for(let s=0;s<128;s++){schedStep(S.nextT);S.nextT+=sdv}stop();await ctx.resume()}
+  }catch(e){err=String(e)}finally{MT=keep}
   const t0=cap.length?Math.min(...cap.map(c=>c[1])):0,d=60/S.bpm/4;
   return {err,version:VERSION,scale:SCALE.map(q=>(q+S.key)%12),notes:cap.map(c=>[c[0],c[1]-t0,c[2]-t0,c[3],c[4],Math.round((c[1]-t0)/d)])}}'''
 
@@ -57,7 +64,12 @@ def serve():
 async def browser(pw):
     exe = os.environ.get('CHROME') or ('/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None)
     kw = {'executable_path': exe} if exe else {}
-    return await pw.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required'], **kw)
+    try:
+        os.nice(10)  # stay out of the way of whatever else runs on this machine
+    except Exception:
+        pass
+    return await pw.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--disable-gpu',
+                                          '--renderer-process-limit=1'], **kw)
 
 
 async def freeze():

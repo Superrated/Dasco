@@ -38,8 +38,12 @@ async def main():
     threading.Thread(target=srv.serve_forever, daemon=True).start(); url = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
     exe = os.environ.get('CHROME') or ('/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None)
     res = {}
+    try:
+        os.nice(10)  # low priority: runs beside other work
+    except Exception:
+        pass
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required'], **({'executable_path': exe} if exe else {}))
+        b = await pw.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--disable-gpu', '--renderer-process-limit=1'], **({'executable_path': exe} if exe else {}))
         for p in parts:
             pg = await b.new_page(); await pg.goto(url); await pg.wait_for_timeout(900)
             r = await pg.evaluate(JS.replace('a_max', os.environ.get('MAXC', '40')), p); res[p] = r
