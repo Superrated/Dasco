@@ -5,6 +5,75 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.843 — wrongness fixes (Wim: "Definitely publish the wrong notes fix asap")
+
+The listening session's audio-vs-notes hunt found four faults note checkers
+cannot see, each ear-verified round by round with Wim (both wrong → less
+wrong → better → a lot better → better). The fixed behaviour is the default;
+the old behaviour stays reachable behind flags until the TODAY items are
+rated.
+
+- **synclead DELETED from dealing** (Wim's decision, first): removed from
+  LEAD_SKIP's dealers, SOUNDS.lead (picker/editor), HOOK_SND / WORLDS /
+  PACK_POOL pools and the PERF profile. The patch data stays in HOOK2, so a
+  groove saved with synclead still loads and plays the real sound — it is
+  simply never dealt or offered again. The perf-line TODAY item is retired
+  (its subject no longer exists).
+- **Ghost bass pitch**: a ghost note now silences the previous note's
+  still-ringing sub at its own start — ghosts were HEARD at the previous
+  note's pitch (written 35 sounded ≈42 on the hunt's deal).
+- **BASSCHK_OLD — bass chord check**: bass approach/figure tones now get
+  bassChkTone against the sounding chord, like every other part (a held Eb
+  sat over Em9; flat-5/flat-9 approaches rubbed unchecked).
+- **STRGLIDE_OLD — strings start on pitch**: StrVoice glided into every
+  note from the previous pitch (60 ms, up to 3.1 st off); miCfg now posts
+  hsSnap and the worklet starts each strings note on its own pitch.
+- **HOOKTRUE_OLD — hook played as scored**: PLAY.lead plays hookPitchOf's
+  pitch, marked tp — no play-time re-derivation and no chordFix "repair" of
+  scored notes (stay-arch's written Ab played as A). On the v1.843 base the
+  flag's old side is the shipped hookCPitch path (pitch-identical to the
+  v1.832 path for every note without a keypad bt).
+- **Mute is presence, not a switch**: part resolution (deal-time and
+  play-time strLift, the keys register cap, the guitar's rub check, the
+  verse-line gate) reads the written part, never another part's mute —
+  muting the strings used to rewrite a bass figure.
+
+TODAY: +3 WRONGNESS items (basschk-approaches, strsnap-start,
+hooktrue-arch — playback-time A/Bs on the deals that exposed the faults);
+queue 72 items / 60 ratable. Saved grooves replay as before except where a
+fix above is the new default (deleted synclead still plays from saves).
+
+Tests on the v1.843 tree: the covering set passes (today_listening_sheet,
+today_ratings_migration, today_blind_pick, hook_stay_riff_default,
+hook_reshape_and_breathing,
+hook_scale_notes_become_keys, libraries_have_their_sizes, data_integrity,
+song_save_keeps_everything, strings_styles_and_old_grooves,
+saved_groove_bass_follows_chords, bass_pedal_bars,
+bass_register_matches_the_records, strings_one_held_note,
+strings_classic_moves, loop8_strings_answer, arranger_* ×3).
+hook_stay_riff_default's baked-vs-old-follow expectation updated 42 → 5
+differing notes with the reason in the test (HOOKTRUE: both sides now play
+the scored pitch; baked == explicit HOME is still exact). Pre-existing
+failures on pristine v1.842, unchanged by this batch:
+today_ab_changes_only_the_judged_part (str-deal sides identical) and
+today_ab_v1825_stay_batch (breathe-sunset deals no breathing card).
+
+Publish addendum (2026-12-15): before publishing, the fix stack was rendered
+against Wim's stellar Philly groove (the prog-philly-sus B deal he rated
+"stellar") as a proof pair — pristine v1.842 vs the fixed build. Everything
+was note-identical except the lead: HOOKTRUE's register component lifts the
+riff notes +12 (the dealer scored GOSPEL FILL with the lift; the old player
+never applied it, so the stellar groove had been playing an octave below
+the scored pitch). Wim judged the blind pair (2026-12-15): **"A is a bit
+cleaner" — A = the FIXED stack.** HOOKTRUE therefore ships at its built
+default (played as scored), confirmed by ear on a groove he loves, not just
+on the arch exhibit. Final tree re-verified at publish: the six wrongness_*
+covering tests + TODAY queue expectations pass; the basschk scope shipped
+is the verified one (8 of 9 measured substitutions; the ninth, step 62, is
+the synergy band hit — a whole-band anticipation device, deliberately
+exempt and documented in 50-sequencer.js). NOT tested: live phone playback
+of v1.843, and GitHub Pages freshness after the push.
+
 ## v1.842 — Knipoog: screen review fixes, the rest of Claude's five (Wim: "4 first")
 
 Completes the "Left for Muse" list in the v1.841 entry below — the
