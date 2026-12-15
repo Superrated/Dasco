@@ -461,6 +461,12 @@ function previewPat(c) {
   if (fromBass(c) && c.p === 'lead') return bassCardPat(hookOf(c.f));
   const P = S.players[c.p],
     keep = { spec: P.spec, rs: P.rs, dens: P.dens, bs: S.bassStyle, hk: S.hookKind };
+  /* v1.847 a chord card is drawn (and scored by the dealer) with its OWN sound: the keys generator picks pads vs
+     stab rhythms by the sound, and it used to read the sound playing now, so a pad card looked like the stab card
+     next to it. KPREV_OLD keeps the old picture. */
+  const kSnd = S.keysSound,
+    kSwap = c.p === 'keys' && !KPREV_OLD && c.snd;
+  if (kSwap) S.keysSound = c.snd;
   P.spec = c.f;
   P.dens = c.dens;
   if (c.p === 'bass') S.bassStyle = c.f.style;
@@ -481,6 +487,7 @@ function previewPat(c) {
     if (kk) S.kn.lead = kk;
     else delete S.kn.lead;
   }
+  if (kSwap) S.keysSound = kSnd;
   P.spec = keep.spec;
   P.rs = keep.rs;
   P.dens = keep.dens;
@@ -1368,6 +1375,75 @@ function dealScore(c) {
   if (busyClash(c, pv)) c._clash = 1;
   return c;
 }
+let DEALSAME_OLD = false,
+  KPREV_OLD = false;
+/* the rhythm a card plays, as a string of onset steps over its first two bars */
+function dealSig(c) {
+  try {
+    delete c._pv;
+    delete c._feel;
+    /* chord cards: the chords and how they feel in plain words, so two cards never read the same */
+    if (c.p === 'keys' && c.f && Array.isArray(c.f.chords) && typeof cardFeel === 'function')
+      return c.f.chords.join('.') + '|' + (c.f.rate || 1) + '|' + cardFeel(c);
+    const pv = previewPat(c) || [];
+    /* chord cards: the rhythm AND the chords (other chords on the same rhythm are a real choice) */
+    return (
+      [...onsets(pv.slice(0, 32), e => Object.keys(e).some(k => e[k]))].sort((x, y) => x - y).join(',') +
+      (c.p === 'keys' && c.f && Array.isArray(c.f.chords) ? '|' + c.f.chords.join('.') + '|' + (c.f.rate || 1) : '')
+    );
+  } catch (e) {
+    return String(Math.random());
+  }
+}
+function dealNoTwins(p, out, C, setSnd) {
+  const live = c => c && !c.mine && !c.mem && !c.none,
+    sigs = [];
+  out.forEach((c, i) => {
+    if (!live(c)) return;
+    let sg = dealSig(c);
+    if (sigs.includes(sg)) {
+      if (p === 'keys' && c.f && Array.isArray(c.f.chords)) {
+        const heldUsed = out.map(o => o && o.f && o.f.heldN).filter(Boolean);
+        for (let t = 0; t < 10 && sigs.includes(sg); t++) {
+          const h = KEYS_HELD.filter(x => !heldUsed.includes(x.n)),
+            useHeld = !SUSTAIN.has(c.snd) && h.length && t % 2 === 1;
+          if (useHeld) {
+            const x = rnd(h);
+            c.f.own = x.own;
+            c.f.ownLen = x.len;
+            c.f.heldN = x.n;
+          } else {
+            delete c.f.own;
+            delete c.f.ownLen;
+            delete c.f.heldN;
+            const l = keysDealL(c.snd);
+            if (l != null) c.f.l = l;
+          }
+          /* a pad holds whole bars whatever its rhythm: a pad twin becomes a stab sound */
+          if (SUSTAIN.has(c.snd)) {
+            const used = new Set(out.map(o => o && o.snd)),
+              st = SOUNDS.keys.map(x => x[0]).filter(x => !SUSTAIN.has(x) && !used.has(x) && !dealDemoted({ p, snd: x }));
+            if (st.length && setSnd) setSnd(c, rnd(st));
+          }
+          if (c.f.kn && c.f.kn.push && !keysPushable(c.snd, c.f.l)) delete c.f.kn.push;
+          sg = dealSig(c);
+        }
+      } else {
+        const titles = new Set(out.map(o => o && o.title)),
+          snds = new Set(out.filter(o => o && o !== c).map(o => o.snd)),
+          cands = C.filter(
+            x => x && !out.includes(x) && !titles.has(x.title) && !snds.has(x.snd) && !sigs.includes(dealSig(x))
+          ),
+          rep = dealInsert(cands, c);
+        if (rep) {
+          out[i] = rep;
+          sg = dealSig(rep);
+        }
+      }
+    }
+    sigs.push(sg);
+  });
+}
 const dealDemoted = c => ((DEAL_CUR[c.p] || {})[c.snd] || 0) <= -0.3;
 function dealInsert(cands, replaced) {
   const floor = ((replaced && replaced._score) ?? 0) - 0.6;
@@ -1718,6 +1794,11 @@ function dealFit(p) {
     if (p === 'perc') percSync(c);
     snds.add(c.snd);
   });
+  /* v1.847 NO TWINS (Wim's app review: "KEEP · RHODES and KEEP · WURLI, same chords, only the sound differs"):
+     two cards in one deal never play the same rhythm. A chord card that copies another's rhythm gets a rhythm of its
+     own; any other part swaps the copy for the best unused candidate that plays something else. DEALSAME_OLD keeps
+     the old deal. A share across deals, so it cannot be judged as one A/B groove in TODAY. */
+  if (!DEALSAME_OLD && p !== 'drums') dealNoTwins(p, out, C, setCardSnd);
   /* Honesty II: quota repair runs last, after every insertion and reassignment */
   dealQuotaFix(p, out, C);
   /* Honesty II: no two cards in a deal share a title (perc dealt two ANSWER HITS);

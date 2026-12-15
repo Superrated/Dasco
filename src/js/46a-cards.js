@@ -13,7 +13,72 @@ const chShort = i => {
     m = /^[A-G][#♯b♭]?(m(?!aj))?/.exec(n);
   return m ? m[0] : n;
 };
+/* v1.847 PLAIN WORDS (Wim's app review: "FINGER P-BASS · legato · ✨ flourish" means little to a beginner).
+   Bass, chord and guitar cards say how they FEEL, measured from the card's own pattern: how much room it leaves,
+   short or long notes, on or off the beat. The sound's name stays; the technical tags go. PLAIN_OFF = the old line. */
+let PLAIN_OFF = false;
+function cardFeel(c) {
+  if (c._feel != null) return c._feel;
+  let pv = [];
+  try {
+    pv = previewPat(c) || [];
+  } catch (e) {
+    quiet(e);
+  }
+  const ev = [];
+  pv.forEach((e, s) => {
+    if (e && Object.keys(e).some(k => e[k])) ev.push([s, e]);
+  });
+  if (!ev.length) return (c._feel = '');
+  const bars = Math.max(1, pv.length / 16),
+    perBar = ev.length / bars,
+    lens = ev.map(([, e]) => +(e.len || e.ring || 1)),
+    avg = lens.reduce((a, x) => a + x, 0) / lens.length,
+    off = ev.filter(([s]) => s % 4 !== 0).length / ev.length,
+    room = perBar <= 2.5 ? 'lots of space' : perBar <= 5 ? 'steady' : perBar <= 8 ? 'busy' : 'very busy',
+    second =
+      avg >= 4 ? 'long notes' : off >= 0.7 ? 'offbeat' : off >= 0.35 && perBar >= 4 ? 'bouncy' : avg <= 1.3 ? 'short notes' : off < 0.2 ? 'on the beat' : '';
+  /* the bass: what its notes DO says more than the rhythm (almost every bass is busy and bouncy) */
+  if (c.p === 'bass') {
+    const tn = ev.map(([, e]) => String(e.tone ?? '')),
+      kinds = new Set(tn),
+      oct = tn.filter(t => t === 'o').length / tn.length,
+      bw =
+        kinds.size <= 1 || (kinds.size === 2 && oct > 0 && oct < 0.6 && [...kinds].every(t => t === '0' || t === 'o'))
+          ? oct > 0.2
+            ? 'one note, jumping octaves'
+            : 'one note'
+          : oct >= 0.3
+            ? 'octave jumps'
+            : off >= 0.7
+              ? 'offbeat'
+              : avg >= 3
+                ? 'long notes'
+                : kinds.size >= 4
+                  ? 'walks around'
+                  : 'root and fifth';
+    return (c._feel = [perBar <= 3 ? 'lots of space' : perBar <= 5.5 ? 'steady' : perBar <= 8.5 ? 'busy' : 'very busy', bw].join(', '));
+  }
+  return (c._feel = [room, second].filter(Boolean).join(', '));
+}
+const cardSndName = c => ((SOUNDS[c.p] || []).find(x => x[0] === c.snd) || [0, ''])[1];
 function cardSub(c) {
+  if (!PLAIN_OFF && ['bass', 'keys', 'chank'].includes(c.p) && c.f && !c.mine && !c.mem && !fromBass(c)) {
+    const nm = cardSndName(c),
+      fl = c.f.runs ? ' ✨' : '',
+      feel = cardFeel(c);
+    if (c.p === 'keys' && Array.isArray(c.f.chords))
+      return [
+        (new Set(c.f.chords).size === 1
+          ? chShort(c.f.chords[0]) + ' all the way'
+          : c.f.chords.map(chShort).join(' · ') + (c.f.rate === 2 ? ' (2 bars each)' : '')),
+        (c.keepChords ? 'keeps your bass · ' : '') + feel + fl,
+        nm
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    if (nm && feel) return nm + ' · ' + feel + fl;
+  }
   if (c.p === 'keys' && c.f && Array.isArray(c.f.chords)) {
     const rest = String(c.sub || '')
       .split(' · ')

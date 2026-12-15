@@ -209,7 +209,8 @@ function songTilesBuild() {
     const P = tilePlanAt(r.k, r.at);
     let say = '';
     /* v1.747 the tile's variation level leads the line, when the block has one (breaks and outros have none) */
-    if (P && P.length && P[0].lvl) say = 'level ' + P[0].lvl;
+    /* v1.847 plain words instead of 'level A..D' (Wim's app review: the card text was technical) */
+    if (P && P.length && P[0].lvl) say = { A: 'soft', B: 'warmer', C: 'stronger', D: 'full power' }[P[0].lvl] || '';
     if (P && P.length) {
       const hk = P.filter(x => x.hook).length,
         st = P.filter(x => x.strings).length,

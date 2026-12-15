@@ -5,6 +5,27 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.849 — Claude: plain-words cards, no twin cards, chord pictures in their own sound (Wim: "address 2 3 4" after the app review)
+
+- **Plain words on the cards** (`cardFeel`, `cardSub` in 46a-cards.js; `PLAIN_OFF` = old line). Bass, chord and
+  guitar cards say how they feel, measured from the card's own pattern: room (lots of space / steady / busy / very
+  busy) + one more word (offbeat, bouncy, long notes, short notes; the bass says what its notes do: one note,
+  octave jumps, walks around, root and fifth). Sound name stays; tags like legato / triads / slide-ins / 6/9 are gone
+  from the card face. One-chord cards read "Cm all the way". KEEP cards say "keeps your bass".
+- **Song tiles**: "level A/B/C/D" → soft / warmer / stronger / full power (34-songstrip.js).
+- **No twin cards in a deal** (`dealNoTwins`, `dealSig` in 47-groove.js; `DEALSAME_OLD`). Two cards never play the
+  same rhythm; chord cards never have the same chords AND the same plain-words feel. A chord twin re-rolls its rhythm
+  (a pad twin turns into a stab sound); other parts swap in the best unused candidate with another rhythm and sound.
+  Runs before the quota repair. 30 seeded deals × 6 parts: twins 31 → 0 (keys 15 → 0, perc 18 → 0, strings 7 → 0).
+- **Bug fixed: chord pictures used the sound playing now** (`previewPat`, `KPREV_OLD`): `GEN.keys` reads
+  `keysKind()`, so a pad card was drawn and SCORED by the dealer as a stab card (or the reverse). Cards now preview
+  with their own sound, so held and stab cards look different and the fit score is right.
+- No TODAY item: a twin rule is a share across deals, not one groove's sound (CLAUDE.md exception).
+- Already failing on v1.846 before this (not from this batch): `followup_rules` (session bed progression
+  [0,0,0,0], a pinned-seed bed) and `tweak_page_honesty_batch` (roll mv marks).
+- **Wim's review note:** the "SONG opens empty" weak point was a test mistake on my side (wrong mode in the
+  screenshot script); the real SONG screen is full.
+
 ## v1.848 — Claude: the pattern and the progression together (Wim, 2026-12-15: "how to address that the pattern and the progression are interrelated?" → options 1 and 3)
 
 - **Written over (1).** Every note typed on the bass, hook or strings keypad remembers the chord its bar played
