@@ -111,11 +111,10 @@ leave the 20 frozen grooves NOTE-IDENTICAL (scorecard run before/after) and `--c
 9. **Known small reds, marked `@skip('KNOWN …')` in tests/run.py with the reason** (show as "skip", not red): VARY
    does nothing on ONE NOTE STAB; strings/chord cards lack dealer tags; HUM cleanup and SAMPLE IT outputs changed
    (not investigated); two hook thresholds on unrepeatable deals (re-pin after the repeatable-deals merge).
-10. **Stop committing the built app (step 2 of 2).** `.github/workflows/pages.yml` now builds and publishes Pages on
-   every push (first run green, 34 s). **Wim, once:** GitHub → Superrated/Dasco → Settings → Pages → Source: "GitHub
-   Actions". After that, a chat removes the built files from git (`git rm --cached index.html sw.js dist/index.html
-   dist/sw.js dist/mi-worklet.js`, add them to `.gitignore`), so publishes stop being 3-part 6 MB commits. The
-   claude.ai artifact still publishes the locally built `dist/index.html` (build.py), unchanged.
+10. **Built files are out of git — DONE (2026-12-15).** Pages source is "GitHub Actions" (Wim set it); the workflow
+   builds from source on every push. `index.html`, `sw.js`, `dist/index.html`, `dist/sw.js`, `dist/mi-worklet.js` were
+   removed from git and added to `.gitignore` — never commit them again. The claude.ai artifact still publishes the
+   locally built `dist/index.html` (build.py), unchanged.
 11. Not measured yet: kick/snare timing, does harder = brighter per patch, how often every part plays at once.
 
 **Tests:** `python3 tests/run.py --changed` + `--core` before a push (CLAUDE.md). Suite 125/142 at v1.859; the reds
