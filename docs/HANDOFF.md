@@ -64,6 +64,76 @@ passing-chord fixes are in, blind A/B on the phone (TODAY items, flags `COLOUR_O
 4. A control pair (identical sides) to check the ear's noise floor.
 If the scorecard improves but Wim hears no difference, trust the ear and re-check what the metric counts.
 
+## v1.859 — Muse: the fault-hunt fix batch (carries v1.858 to the public artifact)
+
+One grouped publish of the 2026-12-15 fault hunt + Claude's note-faults findings
+(full account: the hunt reports and `docs/note-faults-2026-12-15.md`). Wim's
+rulings from the ear proofs: pedal rule ships, seam cut ships, bleed ships,
+ensemble width does NOT change ("both ok"). Claude's v1.858 (below) was on
+main but never reached the public artifact; this publish carries it.
+
+- **Bleed, both halves** — `stop()` posts the worklet panic, and the panic
+  branch now also offs the ps pool (the strings' posted voices; panic alone
+  measured insufficient on the bench). No flag: stop behaviour, not dealt sound.
+- **Strings pedal guard** (`PEDAL_OLD`, TODAY `str-pedal-guard`): a new long
+  strings note no longer starts a semitone away from a still-ringing long one.
+  Fixtures: pedal overlap 80.7 → 0 steps (xform-hook), 3446.7 → 0 (sweep-66).
+- **Seam ring cut** (`SEAM_OLD`, TODAY `str-seam-cut`): at the phrase seam
+  (step 48 of each 4-bar window, the judged pair's seam) a held strings note
+  that the follow machinery would re-voice a semitone away is cut to end at
+  the seam. Fixture: arp-paris seam rings 4 → 0.
+- **`mayAlter(note)`** — one shared guard (`fix`/`anch`): song-mode siblings,
+  articulation marks and the arranger no longer move user-written notes
+  (Claude measured 40.6% of written bass / 43.8% of written lead moved).
+- **Five mute doors closed** — fitPass, the patFor cache key (transitively),
+  pocketBar, synAnswer, balance/fitScoreIn/busyClash no longer read mute
+  switches, so muting a part cannot change other parts' notes. **Not
+  conclusively verified**: the covering test (`wrongness_mute_isolation`)
+  flips between runs on dealer variance (see suite note below) — the doors
+  are in, the proof waits on repeatable deals.
+- **dealInsert fallback** — a detected twin never silently stays (logged
+  loudly if every candidate clashes). **ONE LOOK write-out** — the editor
+  copy counts bars from its own events; bars 2+4 no longer write out empty.
+- **Sheet exhibits retired** — percw-italo and breathe-sunset (sheet faults:
+  sides note-identical / not the same hook; data, flags and ratings stay).
+- **Chord colours** (`COLOUR_OLD`, TODAY `chord-colours-inkey`): colours are
+  built from the chord's own 3rd/7th and snapped into the scale (Claude's
+  finding 1: keys 10.2% / guitar 8.1% of notes out of key). Scorecard over
+  his 20 frozen grooves: keys out-of-key 4.9% → 2.4%, keys rub 2.4% → 1.1%;
+  the remainder is non-colour sources, not the recipes.
+- **Passing chord** (`KPASS_OLD`, TODAY `keys-passing-chord`): the keys-only
+  passing chord (v1.182) no longer sounds by default; Wim has not ruled —
+  the TODAY item is the verdict. **Editor copy (A3)**: START FROM WHAT I
+  HAVE now carries every pitch-relevant field (markers, written approaches,
+  baked generated approaches, pedal/guard pitches re-spelled as anchors) and
+  no longer re-spells scale copies at either conversion site; the acceptance
+  test (`hunt_fix_editor_copy_identity`, played notes identical after an
+  unedited copy) passes standalone. Residues, named in the test: pedal/turn
+  bars re-pitch inside their zone only; one TIGHT FUNK 5 tone has no anchored
+  form anywhere in the library and is dropped, never replaced wrong;
+  generative patterns (GROWN, arp/motif, strings cm/FALLS/TRILL) copy from
+  the card by design and are reported, not gated; held-line strings
+  (OCTAVE ANSWER, SEESAW, HIGH HELD NOTE, GLIDING PAD) and BORROWED's beat-8
+  losses in the sweep stay open.
+- **Sub-bass slide** — glide 0.03 → 0.008 and the slide octave is chosen by
+  closeness to the ringing sub (no opposite-way glides across note 50).
+- **TODAY queue: 79 items, 62 ratable** (+ chord-colours-inkey,
+  keys-passing-chord; − the two retired exhibits).
+- **Tier B, report-only**: a joint capture over all parts' sounding pitches
+  (the census's missing point) counts **30 held cross-part semitone contacts**
+  in the fixed build — chank×keys 11, chank×lead 8, strings×keys 5,
+  chank×strings 4, strings×lead 2, bass in none. Enforcement is a later
+  decision on this data; nothing in this batch acts on it.
+- Suite: **125/142**. The 17 reds are the known baseline (Claude's v1.857
+  list + the protocol lane's seven) plus flakes with a named root cause:
+  `corpus_fix_batch` and `wrongness_mute_isolation` flip on unseeded dealer
+  variance (the pending `claude/repeatable-deals` merge addresses it), and
+  `hunt_fix_editor_copy_identity` flaked once under full-suite load and
+  passes standalone. Two tests that had pinned the faults themselves
+  (`palette_follow_colour`, `hook_scale_notes_become_keys`) were re-pinned
+  with the reasons recorded in the tests.
+- Not tested: live phone; the colour/passing TODAY sides on the phone.
+
 ## v1.858 — Claude: TODAY items keep their groove across sessions (Wim, 2026-12-15: "stable ground")
 
 Lane split agreed with Wim: Muse fixes the note faults (chord colours, passing chord, editor copy…); Claude builds

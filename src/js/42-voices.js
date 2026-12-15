@@ -72,10 +72,21 @@ const BASSM = {
 /* sub layer: a clean sine under the bass (an octave down when the note is high), gliding with slides */
 function subNote(t, m, len, o) {
   if (!M.bassSub || o.ghost || bassTone() === 'sub') return null;
-  const f = mtof(m < 50 ? m : m - 12),
-    v = (o.v ?? 1) * 0.2 * (S.pack === 'rink' ? 2.2 : 1); /* v1.511 rink measured 1% sub: its kit/bass combo has almost no sub content, so the sub sine carries it */
+  let f = mtof(m < 50 ? m : m - 12);
+  const v = (o.v ?? 1) * 0.2 * (S.pack === 'rink' ? 2.2 : 1); /* v1.511 rink measured 1% sub: its kit/bass combo has almost no sub content, so the sub sine carries it */
   if (o.slide && M.subO && M.subEnd > t) {
-    M.subO.frequency.setTargetAtTime(f, t, 0.03);
+    /* CLAUDE NOTE-FAULTS #6: on a slide the sub follows the bass, not the raw
+       note number. Near the 50 border the octave is the one nearer the sub
+       that is still ringing (a slide up across 50 used to glide the sub DOWN
+       an octave), and the glide constant matches the worklet bass, whose
+       per-sample approach settles in roughly 20-30 ms — the old 0.03 constant
+       needs about 90 ms to arrive, flat for most of a 16th. */
+    const cur = M.subO.frequency.value;
+    if (cur > 0) {
+      const alt = mtof(m < 50 ? m - 12 : m);
+      if (Math.abs(Math.log(alt / cur)) < Math.abs(Math.log(f / cur))) f = alt;
+    }
+    M.subO.frequency.setTargetAtTime(f, t, 0.008);
     if (len != null) {
       M.subG.gain.setTargetAtTime(0, t + len, 0.03);
       M.subEnd = t + len + 0.2;
@@ -1372,11 +1383,23 @@ function hsPitchRaw(e, ci, nci) {
   return out;
 }
 let HS_RAW = false; /* v1.829 a written chromatic note (creep, run-up) or the doubled bass plays exactly as written */
+let hsRing = []; /* FAULT HUNT 2026-12-15: [end, midi, len] of the strings notes posted so far, for the pedal-vs-pedal rule below */
 function hsNote(t, m, len, slide, vel) {
   /* v1.737 FOLLOW OFF/HOME means it: no chord-fix pulling the line back onto the chord */
   m =
     (HS_RAW || ['off', 'home'].includes(followMode('hstr')) ? m : chordFix(m, S.ciNow)) + 12 * kn('hstr', 'oct', 0); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
   len = (len || 0.4) * kn('hstr', 'len', 1) * bloomLen(t, 1);
+  /* FAULT HUNT 2026-12-15 — PEDAL VS PEDAL (ear-proof pair 1, Wim: corrected is
+     better): the phrase pedal stacker never checked a new long note against a
+     still-ringing one, so G5 could start under a held Ab5 and grind for ~3.7 bars.
+     A new long note (>= 8 steps) now does not start while a ringing long note sits
+     a semitone away. PEDAL_OLD restores the unchecked stacking. */
+  if (!PEDAL_OLD) {
+    const LONG = 8 * (60 / S.bpm / 4);
+    hsRing = hsRing.filter(p => p[0] > t - 0.001);
+    if (len >= LONG && hsRing.some(p => p[0] > t + 0.01 && Math.abs(p[1] - m) === 1 && p[2] >= LONG)) return;
+    hsRing.push([t + len, m, len]);
+  }
   MT('hstr', t, m, len, 0.8 * (vel ?? 1));
   if (NOTE_ONLY) return;
   m = drift(m, t);

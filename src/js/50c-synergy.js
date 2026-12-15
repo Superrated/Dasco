@@ -75,7 +75,7 @@ function busyClash(c, pat) {
     mine = odd(onsets(pat));
   if (per(mine) < 3) return false;
   return SYN_RHY.some(q => {
-    if (q === c.p || !reached(q) || !S.players[q] || S.players[q].mute || !S.players[q].pat) return false;
+    if (q === c.p || !reached(q) || !S.players[q] || !S.players[q].pat) return false; /* FAULT HUNT 2026-12-15 (mute door 5b): a muted part still counts as busy — muting must not change what gets dealt */
     const o = odd(onsets(S.players[q].pat));
     if (o.length / Math.max(1, S.players[q].pat.length / 16) < 3) return false;
     const L = S.players[q].pat.length,
@@ -132,7 +132,7 @@ const SEC_E = { 0: 0.45, 1: 0.5, 2: 0.6, 3: 0.66, 4: 0.82, 5: 0.35, 6: 1, 7: 0.5
   HOOK_RECENT = [];
 function pocketBar(x) {
   const P = { hook: Array(16).fill(0), acc: Array(16).fill(0) };
-  let hk = x.on('lead') && !(S.players.lead && S.players.lead.mute);
+  let hk = x.on('lead', 1); /* FAULT HUNT 2026-12-15 (mute door 3 of 5): musical presence, not the mute switch — muting the hook must not change how keys/chank thin out */
   if (hk && !x.track) {
     const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
     if (ev > 2 && x.bar % ev >= 2 && !hook4()) hk = false;
@@ -141,7 +141,7 @@ function pocketBar(x) {
   const shH = hk ? (hookOf(S.players.lead && S.players.lead.spec) || {}).shadow : null;
   if (hk && (shH || S.hookDbl)) {
     const k = shH || 1,
-      Bp = x.on('bass') ? x.pat('bass') : null,
+      Bp = x.on('bass', 1) ? x.pat('bass') : null, /* musical presence, not the mute switch (mute door 3) */
       bon = s => {
         const e = Bp && Bp.length ? Bp[(x.s + s) % Bp.length] : null;
         return e && Object.keys(e).length && !e.ghost ? e : null;
@@ -291,7 +291,7 @@ function synAnswer(x) {
   for (let s = x.bs; s < 16 && !P.hook[s]; s++) gap++;
   if (gap < 6 || (S.ansBar != null && x.bar === S.ansBar) || voxSinging(x.t))
     return; /* v1.458 every gap of 1.5 beats or more, once a bar (was once in 4 bars) */
-  const who = x.on('hstr') && !S.players.hstr.mute ? 'hstr' : x.on('chank') && !S.players.chank.mute ? 'chank' : null;
+  const who = x.on('hstr', 1) ? 'hstr' : x.on('chank', 1) ? 'chank' : null; /* FAULT HUNT 2026-12-15 (mute door 4 of 5): the answering part is picked by musical presence — muting the strings must not hand the answer to the guitar */
   if (!who) return;
   const H = HOOK_RECENT.filter(h => h[0] < x.t && h[0] > x.t - 8 * x.d).slice(-3);
   if (H.length < 2) return;
@@ -366,7 +366,11 @@ function fitPass(p, pat) {
   if (!SYN('lock') || (p !== 'keys' && p !== 'bass') || !pat || !pat.length) return pat;
   const P = S.players[p];
   if (P && P.spec && P.spec.own) return pat;
-  const D = S.players.drums && !S.players.drums.mute ? S.players.drums.pat : null,
+  /* FAULT HUNT 2026-12-15 (mute door 1 of 5): the fit reads the drums PATTERN,
+     never the drums mute switch — muting the drums must not un-fit the keys/bass
+     (the patFor cache key never carried the mute either, so a muted render could
+     also serve a fitted pattern from cache, or the other way round) */
+  const D = S.players.drums ? S.players.drums.pat : null,
     dr = s => (D && D.length ? D[s % D.length] || {} : {});
   if (p === 'keys') {
     if (SUSTAIN.has(keysKind())) return pat;

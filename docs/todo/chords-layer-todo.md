@@ -1,5 +1,7 @@
 # Chords layer to-do
 
+- [x] v1.859: chord colours rebuilt from the chord's own 3rd/7th, snapped into scale (COLOUR_OLD, TODAY chord-colours-inkey); keys-only passing chord retired by default (KPASS_OLD, TODAY keys-passing-chord — Wim's ear rules).
+
 ## Clash / duplication
 - [x] Unify VOICE slider, VOICING chip, TOP line, editor VOICING into one concept/place (v1.689 REGISTER vs VOICING)
 - [x] RHYTHM cards vs editor figures: one system (names aligned v1.692)

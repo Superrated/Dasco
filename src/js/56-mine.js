@@ -579,15 +579,50 @@ const MINE_W = {
         sp = S.players.lead.spec,
         /* v1.017 a hook you hummed (or made with NEW NOTES) is what you hear now: START FROM WHAT I HAVE copies that, not the card it came from */
         LP = S.players.lead,
-        made = from && LP.kept && LP.pat && LP.pat.some(e => e && (e.fix || e.c != null)),
+        /* CLAUDE NOTE-FAULTS #3: the copy used to come from the CARD (hookOf)
+           unless the groove was kept — but what plays is the pattern GEN built
+           from the card: hookShape's motif repeat, the ANSWER rewrite, the
+           rest bars, and for GROWN hooks the grown line held in the spec (the
+           lib card's own ev is a different, longer object: a GROWN deal
+           playing 27 notes copied as 135). The copy is now taken from the
+           PLAYED pattern whenever every event has a hook-ev form (c or i);
+           motif/acid/arp patterns (mo/ac/arp events) keep the old card path.
+           Every event field is carried back: sd, vl, bt, wc and the flag
+           letters (the old kept-only path dropped all but the accent, and
+           its range filter dropped chord notes above index 9). */
+        /* the copy source is P.base where it exists: the pattern GEN made,
+           before shapeIt ran the groove's BUSY/PUSH/VARY knobs over it. The
+           copy's own regen runs those same knobs again (same rs, same
+           settings), so starting from the shaped pattern would shape the
+           notes twice — VARY's bar-2 answer moved a copied note a second
+           time. P.pat is the fallback for kept grooves, whose base is gone. */
+        patSrc = LP.base && LP.base.some(e => e) ? LP.base : LP.pat,
+        patEv =
+          from && patSrc && patSrc.some(e => e) && patSrc.every(e => !e || e.c != null || e.i != null) ? patSrc : null,
+        made = !!patEv,
         F = made
           ? {
-              mode: LP.pat.some(e => e && e.c != null) ? 'chord' : 'scale',
-              ev: LP.pat
-                .map((e, i) => (e ? [i, e.c != null ? e.c : e.i - 3, e.len || 1, i % 4 === 0 ? 'ha' : 'h'] : null))
-                .filter(e => e && e[1] >= 0),
+              mode: patEv.some(e => e && e.c != null) ? 'chord' : 'scale',
+              ev: patEv
+                .map((e, i) => {
+                  if (!e) return null;
+                  const fl =
+                    (e.acc ? 'a' : '') +
+                    (e.slide ? 's' : '') +
+                    (e.anch ? 'k' : '') +
+                    (e.g ? 'g' : '') +
+                    (e.r ? 'r' : '') +
+                    (e.h ? 'h' : '');
+                  const x = [i, e.c != null ? e.c : e.i - 3, e.len || 1, fl];
+                  if (e.sd) x[4] = e.sd;
+                  if (e.vl != null) x[5] = e.vl;
+                  if (e.bt) x[6] = e.bt;
+                  if (e.wc != null) x[7] = e.wc;
+                  return x;
+                })
+                .filter(Boolean),
               snd: (sp && sp.hook != null && hookOf(sp) ? hookOf(sp).snd : null) || ['vapluck', 'vasquare', 'fmclav'],
-              echo: 0.2
+              echo: (S.kn && S.kn.lead && S.kn.lead.echo) ?? (hookOf(sp) ? (hookOf(sp).echo ?? 0.2) : 0.2)
             }
           : from && sp && sp.hook != null
             ? hookOf(sp)
@@ -598,18 +633,37 @@ const MINE_W = {
           r: 'MINE',
           d: 'written by you',
           mode: md,
-          ev: F
-            ? F.ev.filter(e => (md === 'chord' ? e[1] >= 0 && e[1] <= 9 : e[1] >= -3 && e[1] <= 14)).map(e => e.slice())
-            : [],
-          snd: F ? F.snd.slice() : ['vapluck', 'vasquare', 'fmclav'],
+          ev: made
+            ? F.ev.map(e => e.slice())
+            : F
+              ? F.ev.filter(e => (md === 'chord' ? e[1] >= 0 && e[1] <= 9 : e[1] >= -3 && e[1] <= 14)).map(e => e.slice())
+              : [],
+          snd: F ? (F.snd || ['vapluck', 'vasquare', 'fmclav']).slice() : ['vapluck', 'vasquare', 'fmclav'] /* a hook with no snd list of its own threw here and the copy sheet never opened (latent; the made branch above already defaults the same way) */,
           echo: F ? (F.echo ?? 0.2) : 0.2,
           own: 1
         };
+      /* the card-level marks GEN re-derives pattern fields from: AUTO ⚓, the
+         ONE NOTE pin, PIANO voicing, and the spec's stay/reshape (mineUse) */
+      const HC = from && sp && sp.hook != null ? hookOf(sp) : null;
+      if ((made && patEv.some(e => e && e.auto)) || (HC && HC.auto)) H.auto = 1;
+      if (made && patEv.some(e => e && e.pi)) H.r = 'PIANO';
+      if (HC && HC.osw) H.osw = 1;
+      if (HC && HC.nf) H.nf = 1; /* CLAUDE NOTE-FAULTS #3 cause 1: the no-follow mark is a card field too — dropping it let the band answer a hook that should be left alone */
+      if (sp && sp.stay) H.stay = 1;
+      if (sp && sp.reshape) H.reshape = 1;
+      if (sp && sp.runs) H.runs = sp.runs; /* FAULT HUNT 2026-12-15: the flourish gate lives on the spec (flRuns) — a copy that dropped it played the phrase ends plain (LATE CHOP SPARSE, FRENCH STAIRS) */
       if (H.mode === 'scale') {
-        /* v1.833 no scale-note writer any more: the notes you hear, typed on keys and pinned */
+        /* v1.833 no scale-note writer any more: the notes you hear, typed on keys and pinned.
+           CLAUDE NOTE-FAULTS #3: the heard pitches now come from the played
+           pattern itself (hookPitchOf per event), not the display roll. */
         let heard = null;
         try {
-          if (F && F === hookOf(sp)) {
+          if (made) {
+            heard = {};
+            patEv.forEach((e, s) => {
+              if (e) heard[s] = hookPitchOf(e, hookCi(s >> 4), s) - 12 * kn('lead', 'oct', 0);
+            });
+          } else if (F && F === hookOf(sp)) {
             heard = {};
             rollNotes('lead').forEach(
               q => (heard[q.s] = q.m - 12 * kn('lead', 'oct', 0))
@@ -618,8 +672,25 @@ const MINE_W = {
         } catch (x) {
           heard = null;
         }
-        mineScaleToKeys(H, heard);
+        /* FAULT HUNT 2026-12-15 (CLAUDE NOTE-FAULTS #3, cause 2): the v1.833
+           conversion re-spelled every scale note as a home-chord keypad pin
+           (wc + anch + the 'h' flag), so the copy kept the home chord's
+           pitches instead of following the chords — GROWN changed 70 of 72
+           notes from that alone. A copy now keeps the pattern's own form:
+           scale notes stay scale notes (the scale writer, MINE_WS, still
+           edits them), chord notes stay chord notes. mineScaleToKeys remains
+           for hooks the user starts on the keypad (mineStartShape). */
+        void heard;
       }
+      /* FAULT HUNT 2026-12-15 (CLAUDE NOTE-FAULTS #3, cause 2 — the second
+         site): a START FROM copy is stamped so the write sheet's v1.833
+         keypad conversion (mineWrite, below) leaves its form alone; that
+         conversion is for hooks the user authored in the retired scale
+         writer, not for a faithful copy of a card — left unstamped, a
+         scale-mode copy (MOTIF FOUR) was re-spelled into home-chord pins
+         the moment its own sheet opened, and every note tripled into the
+         pin voicings */
+      if (from === true) H.copy = 1;
       HOOK_LIB.push(H);
       return H;
     },
@@ -696,15 +767,164 @@ const MINE_W = {
             if (e && s < 64) {
               const k = e.ap != null ? BLEAD : BLAD.indexOf(e.tone);
               if (k >= 0) {
-                const a = [s, k, Math.max(1, Math.min(16, e.len || 1))];
-                /* the card's ghosts, accents, pops and slides come along */ if (k !== BLEAD) {
-                  a[5] = e.ghost ? 0 : e.pop ? 4 : e.acc ? 3 : 2;
+                const a = [s, k, Math.max(1, Math.min(64, Math.round(e.len || 1)))];
+                /* the card's ghosts, accents, pops and slides come along.
+                   CLAUDE NOTE-FAULTS #3: so do the marks the old copy dropped —
+                   the anchor (a[7]), the chord it was written over (a[8]), the
+                   next-chord landing (a[9], written out as the 'n' flag) and the
+                   octave-down mark (a[10], 'd') — each one moves the pitch when
+                   it is lost. A plain note under v 0.67 rides as the soft class
+                   so a written 'q'/5 velocity survives instead of jumping to
+                   the default 0.78. Lengths are no longer clamped at 16: the
+                   dealt held-note tail rings past it. */
+                if (k !== BLEAD) {
+                  a[5] = e.ghost ? 0 : e.pop ? 4 : e.acc ? 3 : e.v != null && e.v < 0.67 ? 1 : 2;
                   if (e.slide) a[6] = 1;
+                  if (e.anch) a[7] = 1;
+                  if (e.wc != null) a[8] = e.wc;
+                  if (e.nx) a[9] = 1;
+                  if (e.dn) a[10] = 1;
+                } else {
+                  /* a written approach keeps its own target tone and
+                     direction (a[3]/a[4], written out by line() as the
+                     < / ^ run) — the old copy re-aimed every approach at
+                     the next note, a half step below (CLAUDE NOTE-FAULTS
+                     #3 cause 1: ap "0" came back as ap "l") */
+                  a[3] = e.ap;
+                  a[4] = e.dir != null ? e.dir : -1;
                 }
+                O.ev.push(a);
+              } else if (e.ap == null && e.tone != null && !e.ln && e.lnTo == null && !e.auto) {
+                /* FAULT HUNT 2026-12-15 (CLAUDE NOTE-FAULTS #3, residual):
+                   a tone the writer's ladder has no letter for — 'm' (the
+                   minor third over the chord) and 'd' (the tritone) — was
+                   dropped silently: TIGHT FUNK's slide-in notes vanished
+                   from the copy (8 played notes lost, 0 added). The event
+                   rides in on a placeholder tone, marked at a[11]; the
+                   bake below must re-spell it as an anchored note with
+                   exactly the dealt pitch, and an entry it cannot re-spell
+                   is removed again — never written as the placeholder. */
+                const a = [s, 1, Math.max(1, Math.min(64, Math.round(e.len || 1)))];
+                a[5] = e.ghost ? 0 : e.pop ? 4 : e.acc ? 3 : e.v != null && e.v < 0.67 ? 1 : 2;
+                if (e.slide) a[6] = 1;
+                if (e.anch) a[7] = 1;
+                if (e.wc != null) a[8] = e.wc;
+                if (e.nx) a[9] = 1;
+                if (e.dn) a[10] = 1;
+                a[11] = 1;
                 O.ev.push(a);
               }
             }
           });
+        if (pat) {
+          /* FAULT HUNT 2026-12-15 (CLAUDE NOTE-FAULTS #3): bake the two
+             play-time behaviours a written line cannot express, so the copy
+             sounds like the line you hear. (1) The generated step-14
+             approach (bassApproach, which never passes through the pattern)
+             becomes a written approach with its own target and direction —
+             the takeover decision is replayed through bassApproachTakes
+             itself. (2) A tone note whose dealt pitch the plain copy would
+             move — pedal bars resolving at home, the on-beat 2/6 move, the
+             strong-beat guard, slash bass (all skipped for a written line)
+             — is re-spelled as an anchored note over the chord it sounded
+             on, when a ladder tone over that chord gives the dealt pitch
+             exactly (checked through bassPitchAt itself, both ways). */
+          const P = S.players.bass,
+            spB = P.spec;
+          for (let bar = 0; bar < 4; bar++) {
+            const s = bar * 16 + 14,
+              x = { bs: 14, s, bar, ci: slotAt(bar), nci: slotAt(bar + 1), pat: () => pat, track: false, b: null, shadowOnly: false };
+            if (typeof bassApproachTakes === 'function' && bassApproachTakes(x, pat[s])) {
+              const salt = (P.rs || 1) * 31 + (bar % 4) * 7,
+                ap = chordApproaches(bassNciEff(x))[0],
+                /* the generated approach posts at the 0.9 gate; a written
+                   note posts at the pattern path's 0.86 gate — 1.05 steps
+                   written lands on the same played length */
+                a = [s, BLEAD, 1.05];
+              a[3] = '0';
+              a[4] = ap ? ap.semi[hash01(salt + 3) < 0.6 ? 0 : 1] : hash01(salt + 3) < 0.6 ? -1 : 1;
+              const ix = O.ev.findIndex(q => q[0] === s);
+              if (ix >= 0) O.ev[ix] = a;
+              else O.ev.push(a);
+            }
+          }
+          try {
+            O.ev.forEach(a => {
+              const e = pat[a[0]];
+              /* FAULT HUNT 2026-12-15: AUTO ⚓ events (e.auto) are baked like
+                 the other play-time transforms — bassPitchAt's dealt call
+                 takes the autoPin branch itself, so a note autoPin moved
+                 (STRUT GROOVE's single +1 shifts) is re-spelled to the
+                 pitch it was heard at; the old skip left it plain */
+              if (!e || a[1] === BLEAD || e.tone == null || e.ap != null || e.ln || e.lnTo != null) return;
+              const s = a[0],
+                bar = (s / 16) | 0,
+                bs = s % 16,
+                xCi = slotAt(bar),
+                xNci = slotAt(bar + 1),
+                fol = typeof bassFollows === 'function' && bassFollows() && !VB,
+                ci = fol ? bassCiEff({ bar, ci: xCi }) : S.slots[0],
+                nci = fol ? bassNciEff({ bar, nci: xNci }) : S.slots[0],
+                dealt = bassPitchAt(e, bs, ci, nci, bassPedalBar(bar) ? null : xCi, xNci),
+                sim = {
+                  tone: BLAD[a[1]],
+                  len: a[2],
+                  anch: a[7] || 0,
+                  wc: a[8],
+                  nx: a[9] || 0,
+                  dn: a[10] || 0,
+                  ghost: a[5] === 0,
+                  acc: a[5] === 3,
+                  pop: a[5] === 4,
+                  slide: a[6] || 0
+                };
+              P.spec = { ...spB, ownN: O.n };
+              const ci2 = fol ? bassCiEff({ bar, ci: xCi }) : S.slots[0],
+                nci2 = fol ? bassNciEff({ bar, nci: xNci }) : S.slots[0];
+              let baked = null;
+              try {
+                /* a[11] marks a placeholder for a tone outside the ladder
+                   ('m'/'d'): its plain sim is meaningless, so the anchor
+                   search always runs for it — and over every chord in the
+                   library, not just the bar's context: a minor third over
+                   a major chord is no ladder tone of any nearby chord,
+                   but it is a root or a third somewhere in CH, and the
+                   anchor only has to reproduce the dealt pitch */
+                if (a[11] || bassPitchAt(sim, bs, ci2, nci2, xCi, xNci) !== dealt)
+                  /* the anchor chord is a free choice — the dealt chord
+                     first (a pedal bar's home root is not a ladder tone
+                     over the bar's own chord), then the copy's chord, the
+                     next chord, the bar's own chord and home */
+                  for (const wcA of a[11] ? [...new Set([ci, ci2, nci, xCi, S.slots[0], ...CH.keys()])] : [ci, ci2, nci, xCi, S.slots[0]]) {
+                    if (baked) break;
+                    if (wcA == null || !CH[wcA]) continue;
+                    for (const t of BLAD) {
+                      if (t === '>') continue;
+                      if (bassPitchAt({ tone: t, anch: 1, wc: wcA, len: a[2], dn: a[10] || 0 }, bs, ci2, nci2, xCi, xNci) === dealt) {
+                        baked = [t, wcA];
+                        break;
+                      }
+                    }
+                  }
+              } finally {
+                P.spec = spB;
+              }
+              if (baked) {
+                a[1] = BLAD.indexOf(baked[0]);
+                a[7] = 1;
+                a[8] = baked[1];
+                delete a[11];
+              }
+            });
+          } catch (x) {
+            quiet(x);
+          }
+          /* an un-respelled placeholder (a[11] still set) is dropped, as
+             the old copy dropped it — never written out as the root it
+             rode in on */
+          for (let i = O.ev.length - 1; i >= 0; i--) if (O.ev[i][11]) O.ev.splice(i, 1);
+          O.ev.sort((a, c) => a[0] - c[0]);
+        }
       }
       MINE2.bass.push(O);
       return O;
@@ -731,15 +951,27 @@ const MINE_W = {
         ev
           .map(q => {
             const [s, k, l] = q;
-            const t = k === BLEAD ? '<' + (next(s) ? BLAD[next(s)[1]] : '0') : BLAD[k];
+            /* an approach with a stored target/direction (q[3]/q[4], from a
+               card's written approach or the baked generated one) writes
+               exactly that; older entries keep the aim-at-the-next-note form */
+            const t =
+              k === BLEAD
+                ? q[4] != null
+                  ? (q[4] < 0 ? '<'.repeat(-q[4]) : '^'.repeat(q[4])) + (q[3] || '0')
+                  : '<' + (next(s) ? BLAD[next(s)[1]] : '0')
+                : BLAD[k];
             const vl = q[5],
               fl =
                 (vl == null ? (s % 16 === 0 && k !== BLEAD ? 'A' : '') : ['g', '5', '', 'A', 'p'][vl]) +
                 (q[6] && k !== BLEAD ? '/' : '') +
                 (q[7] && k !== BLEAD ? 'a' : ''); /* ANCHOR: the pinned note holds its home pitch */
-            /* v1.848 the chord it was written over rides as a fifth token (c<index>), after a '_' when no flags */
-            const wc = k !== BLEAD && q[8] != null ? ' c' + q[8] : '';
-            return s + ' ' + t + ' ' + l + (fl || wc ? ' ' + (fl || '_') : '') + wc;
+            /* v1.848 the chord it was written over rides as a fifth token (c<index>), after a '_' when no flags.
+               CLAUDE NOTE-FAULTS #3: the next-chord landing (q[9]) and the octave-down mark (q[10]) ride in
+               the flag token as 'n'/'d', the letters parseBass already reads */
+            const wc = k !== BLEAD && q[8] != null ? ' c' + q[8] : '',
+              nx = k !== BLEAD && q[9] ? 'n' : '',
+              dn = k !== BLEAD && q[10] ? 'd' : '';
+            return s + ' ' + t + ' ' + l + (fl || wc || nx || dn ? ' ' + (fl || '_') + nx + dn : '') + wc;
           })
           .join(',') || '0 0 1'
       );
@@ -1038,21 +1270,99 @@ Object.assign(MINE_W, {
       if (from) {
         const pat = regenPat('hstr');
         let conv = 0;
+        /* CLAUDE NOTE-FAULTS #3: a line note outside the writer's 15-step
+           ladder (dealt string lines range wider than i 2..16) keeps its
+           exact pitch as a pinned keypad note over the chord it sounds on —
+           the same bt/wc/⚓ form the strings keypad itself writes (v1.843) —
+           instead of being clamped onto the ladder's top or bottom note. */
+        const pinEv = (a, e, s) => {
+          try {
+            const ci = slotAt(s >> 4),
+              /* an ostinato note is priced by the sequencer as chordTone(step
+                 chord, degree) + 12 — hsPitch has no ost branch and priced
+                 these as scale notes, so the pin never matched and degree 3+
+                 ostinato notes fell back to the writer's clamped form (SLOW
+                 OSTINATO's 4s became 2s). The step chord is the split chord
+                 in a split bar's second half, as setCi deals it. */
+              m =
+                e.t === 'ost'
+                  ? chordTone(
+                      s % 16 >= 8 && typeof splitBar === 'function' && S.chordRate !== 2 && splitBar((s >> 4) % 4)
+                        ? slotAt((s >> 4) + 1)
+                        : ci,
+                      e.c || 0
+                    ) + 12
+                  : hsPitch(e, ci, slotAt((s >> 4) + 1));
+            /* the pin's chord is a free choice, as in the bass bake: the
+               bar's own chord first, then the next, home, and every other
+               chord in the library — a high ostinato degree (OSTINATO's
+               c 4 at pitch 91) is no key over its own chord but is a key
+               over a higher-rooted one (FAULT HUNT 2026-12-15) */
+            const wcs = [...new Set([ci, slotAt((s >> 4) + 1), S.slots[0], ...CH.keys()])];
+            for (const wcA of wcs) {
+              if (wcA == null || !CH[wcA]) continue;
+              for (let k = 0; k <= HK_MAX; k++)
+                if (hookBtPitch(hkBt(k), wcA, 76) === m) {
+                  a[7] = hkBt(k);
+                  a[8] = 1;
+                  a[9] = wcA;
+                  return a;
+                }
+            }
+          } catch (x) {
+            quiet(x);
+          }
+          return a;
+        };
         if (pat)
           pat.forEach((e, s) => {
             if (!e || s >= 64 || e.t === 'fall') return;
-            const cl = (x, a, b) => Math.max(a, Math.min(b, x));
-            if ((e.t === 'line' || e.t === 'run') && e.i != null)
-              O.ev.push([s, cl(e.i - 2, 0, 14), cl(e.len || (e.t === 'run' ? 1 : 2), 1, 16)]);
-            else {
+            const cl = (x, a, b) => Math.max(a, Math.min(b, x)),
+              /* lengths are no longer clamped at 16 (held lines and swells
+                 ring past it) or rounded (an ostinato's 1.75-step note played
+                 2 steps long in the copy); velocity layers ride at index 5 */
+              len = cl(e.len || (e.t === 'run' ? 1 : 2), 1, 64);
+            if (e.bt) {
+              const a = [s, e.i != null ? cl(e.i - 2, 0, 14) : 9, len];
+              if (e.vl != null) a[5] = e.vl;
+              a[7] = e.bt;
+              if (e.anch) a[8] = 1;
+              if (e.wc != null) a[9] = e.wc;
+              O.ev.push(a);
+            } else if ((e.t === 'line' || e.t === 'run') && e.i != null) {
+              const a = [s, cl(e.i - 2, 0, 14), len];
+              if (e.vl != null) a[5] = e.vl;
+              if (e.t === 'run') a[6] = 6; /* a run stays a run (it used to flatten into a line note) */
+              if (e.i - 2 < 0 || e.i - 2 > 14) pinEv(a, e, s);
+              O.ev.push(a);
+            } else if (e.t === 'ost' && e.c != null && e.c > 2) {
+              /* FAULT HUNT 2026-12-15 (CLAUDE NOTE-FAULTS #3, residual): the
+                 writer's ostinato only speaks chord degrees 0..2 (the
+                 pattern builder clamps c = i - 7 to 0..2), so a dealt
+                 ostinato on degree 3+ (PIZZICATO PATTERN's c 4) came back
+                 clamped to degree 2 — every such note a fourth/fifth low.
+                 Those notes ride as pinned keypad notes with exactly the
+                 dealt pitch (the pinEv device above); if no pin matches,
+                 the entry falls back to the clamped ostinato form. */
+              const a = [s, 9, len];
+              if (e.vl != null) a[5] = e.vl;
+              pinEv(a, e, s);
+              if (a[7] == null) {
+                a[1] = cl(7 + e.c, 0, 14);
+                a[6] = 5;
+              }
+              O.ev.push(a);
+            } else {
               /* chord moves keep their kind */ const a = [
                   s,
                   e.t === 'ost' && e.c != null ? cl(7 + e.c, 0, 14) : 9,
-                  cl(Math.round(e.len || 1), 1, 16)
+                  cl(e.len || 1, 1, 64)
                 ],
                 kd = { stab: 1, hit: 1, drip: 1, swell: 2, trem: 3 }[e.t];
-              if (kd) a[6] = kd;
+              if (e.t === 'ost') a[6] = 5; /* an ostinato stays an ostinato (it used to flatten into a line note) */
+              else if (kd) a[6] = kd;
               else conv++;
+              if (e.vl != null) a[5] = e.vl;
               O.ev.push(a);
             }
           });
@@ -1066,6 +1376,17 @@ Object.assign(MINE_W, {
           });
         O.ev.sort((a, c) => a[0] - c[0]);
         if (conv) MINE_MSG = 'Copied. The ostinato chords became single notes: move them where you like.';
+        /* FAULT HUNT 2026-12-15 (CLAUDE NOTE-FAULTS #3): the copy keeps the
+           groove's pad stretch (ownPad, read by strPadMul) and the spec's
+           flourish gate (runs, read by flRuns) — both used to drop at the
+           editor door, so copied lines played short and phrase ends plain. */
+        const sp0 = S.players.hstr && S.players.hstr.spec;
+        if (sp0 && sp0.runs) O.runs = sp0.runs;
+        if (sp0 && sp0.ownPad != null) O.padMul = sp0.ownPad;
+        else if (typeof strPadMul === 'function') {
+          const pm = strPadMul();
+          if (pm !== 1) O.padMul = pm;
+        }
       }
       MINE2.hstr.push(O);
       return O;
@@ -1132,7 +1453,15 @@ function mineSpec(p, O) {
         .filter(e => e[2] > 1)
         .map(e => [e[0], e[2]])
     };
-  if (p === 'hstr') return { ownEv: evLoop(O.ev, O.bars).map(e => e.slice()), ownV: 2, ownN: O.n, ownAuto: O.auto ? 1 : 0 };
+  if (p === 'hstr')
+    return {
+      ownEv: evLoop(O.ev, O.bars).map(e => e.slice()),
+      ownV: 2,
+      ownN: O.n,
+      ownAuto: O.auto ? 1 : 0,
+      ...(O.padMul != null ? { ownPad: O.padMul } : {}),
+      ...(O.runs ? { runs: O.runs } : {})
+    };
   return { ...(P.spec || {}), own: W.line(O), ownN: O.n };
 }
 function mineApply(p, O) {
@@ -1155,7 +1484,7 @@ function mineUse(H) {
   S.hookTop = false;
   S.hookOne = !!H.osw;
   S.leadDbl = H.dbl || 0;
-  P.spec = { kind: 'riff', hook: i, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0 };
+  P.spec = { kind: 'riff', hook: i, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0, ...(H.runs ? { runs: H.runs } : {}) };
   P.mute = false;
   P.mor = null;
   P.kept = false;
@@ -1461,7 +1790,24 @@ function mineCopyBars(p, X) {
   if (!X || X.bars) return;
   try {
     const pat = regenPat(p);
-    if (pat && pat.length < 64 && pat.length % 16 === 0) X.bars = pat.length / 16;
+    if (pat && pat.length < 64 && pat.length % 16 === 0) {
+      let bars = pat.length / 16;
+      /* FAULT HUNT 2026-12-15 (the protocol lane's ONE LOOK find, seed 76415890):
+         the bars count came from the dealt PATTERN's length, but the copy writes
+         out the CARD's event list. ONE LOOK's pattern tiles its one-bar motif
+         over two bars (32 steps) while the card's ev spans one bar, so the
+         write-out tiled the motif at bars 1+3 and bars 2+4 came out empty. The
+         copy's own event span is the truth: never claim more bars than the
+         events span. */
+      let maxS = -1;
+      const see = e => {
+        if (e && e[0] > maxS) maxS = e[0];
+      };
+      (X.ev || []).forEach(see);
+      if (X.rows) for (const k in X.rows) (X.rows[k] || []).forEach(see);
+      if (maxS >= 0) bars = Math.min(bars, Math.floor(maxS / 16) + 1);
+      X.bars = bars;
+    }
   } catch (x) {
     quiet(x);
   }
@@ -1500,8 +1846,10 @@ function mineWrite(b, p) {
     return;
   }
   const O = S.mineNew ? null : W0.get();
-  if (p === 'lead' && O && O.mode === 'scale') {
-    /* v1.833 an older scale-note hook opens on the keypad: same notes, pinned */
+  if (p === 'lead' && O && O.mode === 'scale' && !O.copy) {
+    /* v1.833 an older scale-note hook opens on the keypad: same notes, pinned.
+       A START FROM copy (O.copy) is exempt: it must keep the card's own form
+       (CLAUDE NOTE-FAULTS #3) — the scale writer still edits it via mineW */
     mineScaleToKeys(O);
     try {
       W0.store();

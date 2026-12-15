@@ -1,5 +1,7 @@
 # Hook layer to-do
 
+- [x] v1.859: mayAlter guard — siblings/artic/arranger no longer move written notes; editor copy carries pi/nf marks and no longer re-spells scale copies (both conversion sites).
+
 ## Phase 1 badly located
 - [x] Shadow octave visible/plain label (BASS SHADOW cards)
 - [x] Echo/octave consistent editor/tweak

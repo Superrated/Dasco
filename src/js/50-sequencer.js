@@ -106,6 +106,18 @@ function handReset() {
 function stop() {
   S.playing = false;
   S.walkIn = null;
+  /* FAULT HUNT 2026-12-15 (bleed): notes already posted to the worklet are one-shot
+     events — without a panic they play out in full after any stop or switch, so a
+     long strings voice bled seconds into the next groove/item. hushThen has always
+     panicked on the song path; the plain stop path never did. The worklet's panic
+     branch now also offs the ps pool (the strings' voices) — both halves are
+     needed; panic alone was measured insufficient (ear-proof pair 3). */
+  if (MI)
+    try {
+      MI.port.postMessage({ t: 0, ev: 'panic' });
+    } catch (e) {
+      quiet(e);
+    }
   fadeReset();
   VB = null;
   handReset();
@@ -729,6 +741,19 @@ function oneNoteSweep(x) {
    card identity + visit, so a song re-renders identically. Parts whose events
    carry no safe degree field are skipped per event, never faked. */
 const SIB_PARTS = ['bass', 'lead', 'keys', 'chank', 'hstr'];
+/* FAULT HUNT 2026-12-15 — mayAlter: the one shared answer to "may a transform
+   move this note?" User-written notes are untouchable: fix (written in the
+   editor, hummed or rolled in), anch (the editor's anchor pin), lock. Claude's
+   measurement on v1.857: song-mode siblings moved 40.6% of written bass notes
+   and 43.8% of written lead notes over repeat visits, because sibEvent only
+   skipped anch/ap/ghost. Every SHAPE-stage transform consults mayAlter per
+   event (and mayAlterPat for a part whose whole pattern is the player's own:
+   a locked part, or a MINE pattern — spec.ownN — outside the writer). */
+const mayAlter = e => !(e && (e.fix || e.anch || e.lock));
+const mayAlterPat = p => {
+  const P = S.players[p];
+  return !(P && (P.lock || (typeof mineOwnSpecAny === 'function' && mineOwnSpecAny(p))));
+};
 const SIB_CACHE = new WeakMap();
 function sibSeed(p, visit) {
   const P = S.players[p],
@@ -743,7 +768,7 @@ function sibSeed(p, visit) {
 }
 function sibEvent(p, e, s, r) {
   if (!e || typeof e !== 'object' || Array.isArray(e)) return null;
-  if (e.anch || e.ap != null || e.ghost) return null; /* anchored and approach notes are the card's identity */
+  if (!mayAlter(e) || e.ap != null || e.ghost) return null; /* anchored, written and approach notes are the card's identity — mayAlter is the shared written-note rule (fault hunt 2026-12-15) */
   if (s % 16 === 0) return null; /* a bar's first note never moves */
   if (r() >= 0.38) return null;
   const d = r() < 0.5 ? -1 : 1;
@@ -816,6 +841,7 @@ function articPat(p, pat, b, bar) {
     for (let s = s0; s < s1; s++) {
       const e = pat[s];
       if (!e || typeof e !== 'object') continue;
+      if (!mayAlter(e)) continue; /* written notes keep their length and accent */
       cp();
       const n = { ...e, len: Math.min(e.len || 1, cap) };
       if (e.ring != null) n.ring = Math.min(e.ring, cap); /* a RING stroke's sustain is its ring field, not len */
@@ -828,6 +854,7 @@ function articPat(p, pat, b, bar) {
     for (let s = s0; s < s1; s++) {
       const e = pat[s];
       if (!e || typeof e !== 'object') continue;
+      if (!mayAlter(e)) continue; /* written notes are never cut away */
       const sb = s - s0;
       if (sb >= 4) {
         cp();
@@ -840,7 +867,7 @@ function articPat(p, pat, b, bar) {
   } else if (kind === 'hold') {
     let first = -1;
     for (let s = s0; s < s1; s++)
-      if (pat[s]) {
+      if (pat[s] && mayAlter(pat[s])) {
         first = s;
         break;
       }
@@ -848,6 +875,7 @@ function articPat(p, pat, b, bar) {
     for (let s = s0; s < s1; s++) {
       const e = pat[s];
       if (!e || typeof e !== 'object') continue;
+      if (!mayAlter(e)) continue; /* written notes are neither held over nor removed */
       cp();
       out[s] = s === first ? { ...e, len: Math.max(e.len || 1, 16 - (s - s0)) } : null;
     }
@@ -857,6 +885,7 @@ function articPat(p, pat, b, bar) {
 /* one entry for both transforms, called by x.pat on the track path only */
 function arrPat(p, pat, x) {
   if (!x.track || !x.b || !SIB_PARTS.includes(p)) return pat;
+  if (!mayAlterPat(p)) return pat; /* the player's own pattern is never reshaped (fault hunt 2026-12-15) */
   let out = pat;
   if (!SIB_OLD && (x.b.visit || 0) >= 1) out = sibPat(p, out, x.b.visit);
   if (!ARTIC_OLD && x.b.artic) out = articPat(p, out, x.b, x.bar);
@@ -929,8 +958,12 @@ function setCi(x) {
     CH[14].t = nc.t;
     CH[14].v = nc.v;
     CH[14].n = nc.n;
-    /* v1.182 only the chords slide in (Wim heard weird, clashing notes): bass, hook and guitar stay on the chord that sounds */
-    x.kci = 14;
+    /* v1.182 only the chords slide in (Wim heard weird, clashing notes): bass, hook and guitar stay on the chord that sounds.
+       CLAUDE NOTE-FAULTS #2: that leaves the keys alone on a chord a semitone
+       from the next one while the whole band stays behind, so the passing
+       chord no longer sounds by default. KPASS_OLD restores it for the TODAY
+       A/B; Wim's ear decides whether it ever comes back. */
+    if (typeof KPASS_OLD !== 'undefined' && KPASS_OLD) x.kci = 14;
   }
   /* v1.737 which slot sounds (for slash bass); turnaround/passing chords belong to no slot */
   x.slot = x.ci === slotAt(x.bar) || (splitBar(x.bar % 4) && x.bs >= 8) ? slotIx(x.bar, x.bs) : null;
@@ -2395,7 +2428,12 @@ const PLAY = {
     const chg = strFollow(x, t, d);
     if (S.abs === STRF.skipAt && e && e.t === 'swell') return;
     strSwellEarly(x, t, d);
-    if (e) playStr(e.t === 'cm' ? { ...e, strong: e.strong || chg } : e, t, d, strCiFor(x, e), x.nci);
+    if (e) {
+      /* FAULT HUNT 2026-12-15: the seam cut in playStr needs the phrase pattern,
+         this step, and the chord of the window's bar 4 (local step 48) */
+      const bar48 = x.bar - Math.floor(x.s / 16) + 3;
+      playStr(e.t === 'cm' ? { ...e, strong: e.strong || chg } : e, t, d, strCiFor(x, e), x.nci, x.pat('hstr'), x.s, slotAt(bar48), slotAt(bar48 + 1));
+    }
   }
 };
 
@@ -2410,7 +2448,12 @@ const STR_PAD_W = { french: 3.2, boogie: 2.8, italo: 2.1 };
 const strPadMul = () => {
   if (STR_PAD_OFF) return 1;
   const sp = S.players.hstr && S.players.hstr.spec;
-  if (sp && (sp.ownEv || sp.own)) return 1; /* a line you wrote keeps its lengths */
+  if (sp && (sp.ownEv || sp.own))
+    /* a line you wrote keeps its lengths — but a line COPIED from a card
+       (START FROM WHAT I HAVE) was heard at this groove's stretch, so the
+       copy carries it as ownPad (CLAUDE NOTE-FAULTS #3: without it the copy
+       played the pad worlds' long lines at their written lengths) */
+    return sp.ownPad != null ? sp.ownPad : 1;
   const w = typeof worldId === 'function' ? worldId() : null;
   return (w && STR_PAD_W[w]) || 1;
 };
@@ -2515,7 +2558,7 @@ function strVoiceChain(ci) {
   return strSpread(strVoiceLead(strLane(strNotes(ci, w))), ci);
 }
 const strChain = (ci, t) => secVoice('hstr', t, rubGuard('hstr', t, strVoiceChain(ci), ci));
-function playStr(e, t, d, ci, nci) {
+function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
   const SEC = strSec();
   const w = kn('hstr', 'width', 0.3),
     mo = kn('hstr', 'motion', 0.3),
@@ -2637,6 +2680,38 @@ function playStr(e, t, d, ci, nci) {
       SEC *
       strPadMul()) /* v1.778 pads ring their record lengths in the pad worlds */,
       (v = e.vl != null ? VEL_GAIN[e.vl] : undefined));
+    /* FAULT HUNT 2026-12-15 — SEAM RING CUT (ear-proof pair 2, Wim: corrected is
+       better): a long-gate line note ringing across the phrase seam (local step
+       48, the join into bar 4 of the window) is cut at the seam when a semitone
+       neighbour starts there. The neighbour is usually not a pattern event:
+       it is the follow machinery's re-voice of this very note (strFollow posts
+       the held note led to the new chord, while the original voice rings on —
+       the soar C#6 held over the seam, re-voiced to C6 at bar 4, both sounding
+       together for a dozen steps). So the check predicts the re-voice with
+       strLeadTo on the seam chord, and also covers a written line note starting
+       the bar a semitone away. SEAM_OLD restores the ring. The AUTO-anchor
+       branch resolves its own chord joins and keeps its machinery. */
+    if (!SEAM_OLD && !e.auto && pat && st != null && st < 48) {
+      const mul = kn('hstr', 'len', 1) * bloomLen(t, 1);
+      if (st + (L * mul) / d > 48) {
+        let cut = false;
+        if (typeof strfOn === 'function' && strfOn() && st + (L * 0.9 * Math.min(1, kn('hstr', 'len', 1))) / d > 48) {
+          const nv = strLeadTo([m], ciS)[0];
+          if (nv != null && nv !== m && Math.abs(nv - m) === 1) cut = true;
+        }
+        if (!cut)
+          for (let s2 = 48; s2 < 64; s2++) {
+            const e2 = pat[s2];
+            if (e2 && e2.t === 'line') {
+              let m2 = hsPitch(e2, ciS, nciS) + (e2.cr || 0) + (w > 0.66 ? 12 : 0);
+              if (hm != null && Math.abs(m2 - hm) < 7 && m2 + 12 <= 93) m2 += 12;
+              cut = Math.abs(m2 - m) === 1;
+              break;
+            }
+          }
+        if (cut) L = ((48 - st) * d) / mul;
+      }
+    }
     if (e.tr) {
       /* v1.829 TRILL: the note and the scale note above, every 16th, one bow */
       const up = scStep(m, 1),

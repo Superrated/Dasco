@@ -1,4 +1,6 @@
 # Song mode UX
+
+- [x] v1.859: mayAlter(note) shared guard wired into sibEvent / articPat / arrPat — song-mode transforms never move fix/anch-marked (user-written) notes.
 - [x] B groove LIFT UI cycle (v1.706)
 - [x] Part toggles UI B PARTS cycle (v1.708)
 - [x] Roll B variations (v1.707 ROLL B)

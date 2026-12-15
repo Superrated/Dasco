@@ -1,4 +1,6 @@
 # Mix layer
+
+- [x] v1.859: bleed fixed both halves (stop() panics the worklet, panic offs the ps pool); five mute doors closed — muting no longer changes other parts' notes (test proof waits on repeatable deals, see HANDOFF).
 - [x] Drop presets (v1.703)
 - [x] Six master sliders (song MASTER tab, presets dropped)
 - [x] Verify browser PASS presets gone reset

@@ -151,7 +151,11 @@ const TN_SIDE = {
   gring: v => (v ? 'RINGS SUSTAIN' : 'RINGS CUT SHORT'),
   basschk: v => (v ? 'APPROACHES CHECKED' : 'APPROACHES FREE'),
   strsnap: v => (v ? 'STARTS ON PITCH' : 'GLIDES IN'),
-  hooktrue: v => (v ? 'PLAYED AS SCORED' : 'PLAYED AS REPAIRED')
+  hooktrue: v => (v ? 'PLAYED AS SCORED' : 'PLAYED AS REPAIRED'),
+  pedalguard: v => (v ? 'PEDALS CHECKED' : 'AS SHIPPED'),
+  seamcut: v => (v ? 'SEAM CUT' : 'AS SHIPPED'),
+  colour: v => (v ? 'IN KEY' : 'OLD COLOURS'),
+  kpass: v => (v ? 'NO PASSING' : 'KEYS SLIDE IN')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -243,6 +247,10 @@ function tnResetAB() {
   SIB_OLD = false; /* ARRANGER: the shipped default is sibling repeats */
   ARTIC_OLD = false; /* ARRANGER: the shipped default is the band articulation marks */
   SUBCH_OLD = false; /* ARRANGER: the shipped default is the final-hook substitute chord */
+  PEDAL_OLD = false; /* FAULT HUNT: the shipped default is the pedal-vs-pedal rule */
+  SEAM_OLD = false; /* FAULT HUNT: the shipped default is the seam ring cut */
+  COLOUR_OLD = false; /* CLAUDE NOTE-FAULTS #1: the shipped default is scale-true chord colours */
+  KPASS_OLD = false; /* CLAUDE NOTE-FAULTS #2: the shipped default is no keys-only passing chord */
   KEYS_GATE_OLD = false; /* BATCH 4: the shipped default is the varied keys gate */
   GTR_REG_OLD = false; /* BATCH 4: the shipped default is the lower chank band */
   GTR_RING_OLD = false; /* BATCH 4: the shipped default is the ringing RING family */
@@ -371,6 +379,7 @@ function tnDealFlags(x, sd) {
   if (x.kind === 'shadow') SHADOW_OLD = !x.sides[sd]; /* GEN.lead reads it during the deal: materialise or not */
   if (x.kind === 'progdeal') PROG_OLD = !x.sides[sd];
   if (x.kind === 'progfit') PROGFIT_OFF = !x.sides[sd];
+  if (x.kind === 'colour') COLOUR_OLD = !x.sides[sd];
 }
 const TN_TRANS = {
     wgate: ['bass'],
@@ -387,7 +396,8 @@ const TN_TRANS = {
     breathe: ['lead'],
     styledeal: ['key'],
     progdeal: ['prog'],
-    progfit: ['prog']
+    progfit: ['prog'],
+    colour: ['keys', 'chank']
   },
   TN_PART_KEYS = {
     bass: ['bassStyle', 'bassTone', 'bassMode', 'bassV', 'slotBass'],
@@ -395,6 +405,7 @@ const TN_TRANS = {
     perc: ['percSnd'],
     hstr: ['strSnd', 'strV', 'strDbl', 'hsOct'],
     chank: ['gtrSnd', 'gtrDbl', 'wah'],
+    keys: ['keysSound', 'keysTop', 'keysLift', 'parallel', 'passing', 'slotBass'],
     lead: ['hookKind', 'hookTone', 'hookEvery', 'leadDbl', 'hookAns', 'hookTop', 'hookOne', 'hookDbl'],
     key: ['key', 'scale'],
     /* v1.828 the progression A/B: only the chords move between the sides */
@@ -508,6 +519,23 @@ function tnSetup(x) {
   if (x.kind === 'turn')
     /* v1.807 TURN SEAM FIX: playback-time A/B — PLAY.lead reads TURN_OLD per note */
     TURN_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'pedalguard')
+    /* FAULT HUNT 2026-12-15: playback-time A/B — hsNote reads PEDAL_OLD per note.
+       SEAM_OLD is pinned on for this item: one variable per item (the seam cut
+       has its own item, and it would shorten the very pedals being judged) */
+    (PEDAL_OLD = !x.sides[TN && TN.side ? TN.side : 0]), (SEAM_OLD = true);
+  if (x.kind === 'seamcut')
+    /* FAULT HUNT 2026-12-15: playback-time A/B — playStr reads SEAM_OLD per note.
+       PEDAL_OLD is pinned on for this item: with the pedal rule live it drops
+       the incoming seam note itself, so the ring could never form on either
+       side and there would be nothing to judge */
+    (SEAM_OLD = !x.sides[TN && TN.side ? TN.side : 0]), (PEDAL_OLD = true);
+  if (x.kind === 'kpass')
+    /* CLAUDE NOTE-FAULTS #2: playback-time A/B — setCi reads KPASS_OLD per
+       step; the item forces S.passing after the deal (below), so the only
+       difference between the sides is whether the keys alone slide into the
+       passing chord. Wim has not ruled on this one: the ear decides. */
+    KPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   /* v1.827 the v1.825 stay / reshape / pedal behaviours: playback-time A/Bs, the flag is read per note */
   if (x.kind === 'stay') STAY_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'reshape') RESHAPE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
@@ -551,7 +579,8 @@ function tnSetup(x) {
       'cworlds',
       'styledeal',
       'progdeal',
-      'progfit'
+      'progfit',
+      'colour'
     ].includes(x.kind)
       ? TN && TN.side
         ? TN.side
@@ -642,10 +671,12 @@ function tnSetup(x) {
     } finally {
       [bandTip, sgtHint, theoryBite] = _tips;
     }
-    if (x.kind === 'arp') {
+    if (x.kind === 'arp' || x.kind === 'seamcut') {
       /* the question is the arp itself: the dealt hook becomes the algorithmic arp with every
          arp knob cleared, so what plays is pure defaults — the world's recipe on one side,
-         the pre-rebuild climb (ARP_OLD) on the other */
+         the pre-rebuild climb (ARP_OLD) on the other. seamcut reuses this exact deal
+         (the arp-paris groove of ear-proof pair 2) but A/Bs SEAM_OLD, never ARP_OLD:
+         tnDealFlags only fires its arp line for kind 'arp'. */
       S.hookKind = 'arp';
       const LP = S.players.lead;
       LP.spec = { ...(LP.spec || {}), kind: 'arp' };
@@ -839,13 +870,22 @@ function tnSetup(x) {
          stack, and with the merge gone no seed can differ. The retired pend items keep
          their authored seeds. (lastVal above went with them; it had no other caller.) */
     }
-    if (x.kind === 'xform')
+    if (x.kind === 'xform' || x.kind === 'pedalguard')
       /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
-         so the vocabulary is actually heard inside the preview loop */
+         so the vocabulary is actually heard inside the preview loop. pedalguard reuses
+         this exact deal (the xform-hook groove of ear-proof pair 1) but A/Bs PEDAL_OLD,
+         never XFORM_OFF: tnDealFlags only fires its xform line for kind 'xform'. */
       ['lead', 'hstr', 'bass', 'chank'].forEach(q => {
         const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
         S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
       });
+    if (x.kind === 'kpass')
+      /* the passing chord only exists when the groove deals one (~30% of stab
+         keys cards), so the item forces the true passing kind on its dealt
+         groove: both sides carry it, KPASS_OLD alone decides whether the keys
+         play it. Playback-only state (setCi reads S.passing per step), set
+         after the deal so the deal itself is the item's canonical one. */
+      S.passing = 'b';
     if (x.kind === 'lines') {
       /* the judged part IS the bass: pin the group's card, drums + bass only.
          A polite item (italo-bite) judges against the pre-bite line instead of the
@@ -1017,7 +1057,8 @@ function tnApply(x, side) {
     x.kind === 'cperc' ||
     x.kind === 'cworlds' ||
     x.kind === 'styledeal' ||
-    x.kind === 'progdeal'
+    x.kind === 'progdeal' ||
+    x.kind === 'colour'
   ) {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
@@ -1079,6 +1120,22 @@ function tnApply(x, side) {
     /* v1.827: bassPedalBar reads PEDAL_OFF per bar */
     PEDAL_OFF = !v;
     dropCache('bass');
+  } else if (x.kind === 'pedalguard') {
+    /* FAULT HUNT 2026-12-15: hsNote reads PEDAL_OLD per note, so the side
+       switches live on the playing groove — the patterns are identical, only
+       the strings pedal stacking differs. SEAM_OLD pinned on (see tnSetup) */
+    PEDAL_OLD = !v;
+    SEAM_OLD = true;
+  } else if (x.kind === 'seamcut') {
+    /* FAULT HUNT 2026-12-15: playStr reads SEAM_OLD per note, so the side
+       switches live on the playing groove. PEDAL_OLD pinned on (see tnSetup) */
+    SEAM_OLD = !v;
+    PEDAL_OLD = true;
+  } else if (x.kind === 'kpass') {
+    /* CLAUDE NOTE-FAULTS #2: setCi reads KPASS_OLD per step, so the side
+       switches live on the playing groove — the patterns are identical, only
+       the keys' last-beat chord differs (theirs alone, or the band's) */
+    KPASS_OLD = !v;
   } else if (x.kind === 'siblings' || x.kind === 'artic' || x.kind === 'subchord') {
     /* ARRANGER BATCH: arrPat / setCi read the flags per note, so the side
        switches live on the playing song */

@@ -1,5 +1,7 @@
 # Strings editor plan
 
+- [x] v1.859 fault-hunt batch: pedal guard (PEDAL_OLD, TODAY str-pedal-guard) and seam ring cut (SEAM_OLD, TODAY str-seam-cut) shipped; ensemble width unchanged per Wim's ruling. Held-line copy residue (OCTAVE ANSWER / SEESAW / HIGH HELD NOTE / GLIDING PAD, BORROWED beat-8) still open.
+
 ## Phase 1 badly located
 - [x] Swell/bow visible (SWELL figure/kind)
 - [x] Register plain (LOW/HIGH ladder)

@@ -714,7 +714,7 @@ if (e.id != null) { const arr = v2 ? [v, v2] : [v]; if (vt) arr.push(vt); this.i
 else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
 else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
 else if (ev === 'leadOff') { const v = this.ids[e.id]; if (v) { (Array.isArray(v) ? v : [v]).forEach(x => x.off()); delete this.ids[e.id]; } }
-else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.hv.forEach(v => v.off()); this.dxv.forEach(v => v.off()); this.str.forEach(v => v.off()); this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
+else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.hv.forEach(v => v.off()); this.dxv.forEach(v => v.off()); this.str.forEach(v => v.off()); this.ps.forEach(v => v.off()); this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
 }
 ensLim() { return this.lpPark ? 750 : 6000; }  
 idle() { if (this.bassOffAt) return false; if (this.pb.env.stage) return false; for (const v of this.pk) if (v.env.stage) return false;   for (const v of this.ps) if (v.env.stage) return false; if (this.ens2Idle < this.ensLim()) return false; const b = this.bass; if (b.env.stage) return false; if ((b.tone === 'steel' || b.tone === 'muted') && Math.abs(b.sv.s.o0) >= 1e-5) return false;

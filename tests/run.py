@@ -2173,7 +2173,10 @@ async def palette_follow_colour(b, url):
     check(14 not in r['shown'] and all(i in r['shown'] for i in (15,16,17,18)), f"shown {r['shown']}")
     check(r['fol']['off'] == [r['fol']['written'][0]]*3, f"follow off {r['fol']}")
     check(r['fol']['home'] != r['fol']['written'], f"follow home {r['fol']}")
-    check(r['six'][0] == [60,64,66,71] and r['tri'] == [3,3], f"colour six/triad {r['six']} {r['tri']}")
+    # FAULT HUNT 2026-12-15 (A1): the six recipe's 6 (F# over this chord) is
+    # outside key and chord; colours now snap to chord∪scale, so it lands on
+    # the 5th (67). The pre-A1 expectation [60,64,66,71] pinned the fault.
+    check(r['six'][0] == [60,64,67,71] and r['tri'] == [3,3], f"colour six/triad {r['six']} {r['tri']}")
     check(r['slash'] == [3,-1], f"slash {r['slash']}")
     check(r['kept'] == ['snap',1,18], f"kept {r['kept']}")
     check(r['oldOk'] == [{},[None,None,None,None]], f"old save {r['oldOk']}")
@@ -2605,11 +2608,15 @@ async def today_listening_sheet(b, url):
                 'kgate-band', 'greg-lower', 'gring-ring',
                 'siblings-philly', 'artic-marks', 'subchord-final',
                 'basschk-approaches', 'strsnap-start', 'hooktrue-arch',
-                'progfit-munich', 'progfit-paris', 'progfit-philly']
-    check(r['n'] == 75 and r['ids'] == want_ids and len(set(r['ids'])) == 75, f"queue: {r['n']} {r['ids']}")
+                'progfit-munich', 'progfit-paris', 'progfit-philly',
+                'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord']
+    check(r['n'] == 79 and r['ids'] == want_ids and len(set(r['ids'])) == 79, f"queue: {r['n']} {r['ids']}")
     # 63 -> 60 ratable: brass-fix, basschk-approaches and hooktrue-arch retired as
-    # decided on 2026-12-15 (ear verdicts in; their flags/old paths deleted or flipped)
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/60 rated'), f"title/header: {r['title']} {r['header']}")
+    # decided on 2026-12-15 (ear verdicts in; their flags/old paths deleted or flipped).
+    # FAULT HUNT 2026-12-15: percw-italo and breathe-sunset retired (sheet faults),
+    # str-pedal-guard + str-seam-cut added (60), then CLAUDE NOTE-FAULTS added
+    # chord-colours-inkey + keys-passing-chord (62 ratable of 79).
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/62 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -2706,7 +2713,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/60 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/62 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 3, f"groove restored, resume at first unrated (v1.857 queue order: cf2-bass-ends-b follows the rated cabasa-b in batch 1): {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -2718,7 +2725,7 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '60 / 60' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '62 / 62' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -3015,7 +3022,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/60 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/62 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 5, f"resume at first unrated across all stores (v1.857 queue order: cabasa-b leads batch 1): {r['resume']}")
@@ -4075,9 +4082,13 @@ async def batch4_sound_shape(b, url):
 
 @test
 async def hook_scale_notes_become_keys(b, url):
-    """v1.833 SCALE NOTES retired: a scale-note card (MOTIF FOUR) copied into the editor opens on the keypad as
-    R 2 3 4 5 6 7 keys, every note pinned, and plays the same pitches as the card did; the start screen offers no
-    SCALE NOTES choice, and ONE NOTE starts pinned on the keypad too."""
+    """v1.833 SCALE NOTES retired — with the FAULT HUNT 2026-12-15 (A3) amendment: a scale-note card
+    (MOTIF FOUR) copied into the editor used to be converted to keypad pins on sight; Claude's copy
+    sweep showed that conversion re-spelling the card (MOTIF FOUR came back re-pitched and tripled),
+    so a START FROM copy now keeps the card's own scale form and opens in the scale writer — what
+    survives of the v1.833 contract is that the copy plays the same pitches as the card did, the start
+    screen offers no SCALE NOTES choice, and ONE NOTE starts pinned on the keypad. (The conversion
+    still applies to hooks the user authored in the retired scale writer, not to copies.)"""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
       const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
@@ -4100,7 +4111,7 @@ async def hook_scale_notes_become_keys(b, url):
       o.onePcs=[...new Set(rollNotes('lead').map(n=>((n.m%12)+12)%12))];o.keyPc=S.key%12;
       closeSheet();return o}''')
     check(r['ix'] >= 0 and not r['scaleBtn'], f"MOTIF FOUR exists, no SCALE NOTES choice: {r['ix']} {r['scaleBtn']}")
-    check(r['mode'] == 'chord' and r['kp'] and r['allPinned'], f"the scale card opens on the keypad, every note pinned: {r}")
+    check(r['mode'] == 'scale' and not r['kp'], f"the copied scale card keeps its scale form (A3), no keypad conversion: {r}")
     check(r['same'], f"the copy plays the card's own pitches: {r['before']} vs {r['after']}")
     check(r['oneMode'] == 'chord' and r['onePinned'] and r['onePcs'] == [r['keyPc']], f"ONE NOTE: one pinned key note, the key's root: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -4870,6 +4881,524 @@ async def one_dice_tweak(b, url):
             check(x['again'] and x['undo'], f"{vw} {q}: a second press changes it again; UNDO steps back one press: {x}")
             check(x['fit'], f"{vw} {q}: the walk screen does not scroll")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+HUNT_CAP_JS = '''async (a) => { ensureAudio();
+  if (!window.TN) TN = { i: 0, side: 0, lineIx: 0, cur: null, say: '' };
+  const x = TODAY.find(i => i.id === a.id);
+  const cap = async (side) => {
+    TN.side = side; TN.lineIx = 0; TN.cur = null;
+    tnSetup(x); tnApply(x, side);
+    /* capture through the app's own export planning (the WR_FLOW pattern):
+       the strings' chord-change pushes only exist on this path */
+    const keepMT = MT; window.__cap = [];
+    MT = (p, t, m, len, vel) => { window.__cap.push([p, t, Math.round(m), len]); return keepMT(p, t, m, len, vel); };
+    await exportFast('devloop'); MT = keepMT;
+    const d = 60 / S.bpm / 4, t0 = Math.min(...window.__cap.map(c => c[1]));
+    const hs = window.__cap.filter(c => c[0] === 'hstr')
+      .map(([q, t, m, len]) => [Math.round((t - t0) / d) - 64, m, len / d])
+      .filter(([s]) => s >= 0 && s < 128);
+    let pedal = 0;
+    for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) {
+      const [s1, m1, l1] = hs[i], [s2, m2, l2] = hs[j];
+      if (l1 >= 8 && l2 >= 8 && Math.abs(m1 - m2) === 1 && Math.min(s1 + l1, s2 + l2) - Math.max(s1, s2) > 0) pedal++;
+    }
+    let rings = 0;
+    for (const [s, m, l] of hs) for (const S48 of [48, 112])
+      if (s < S48 && s + l > S48 && hs.some(([s2, m2]) => s2 >= S48 && s2 < S48 + 16 && Math.abs(m2 - m) === 1)) rings++;
+    return { pedal, rings, n: hs.length };
+  };
+  return { fixed: await cap(0), old: await cap(1) }; }'''
+
+
+@test
+async def hunt_fix_bleed_panic(b, url):
+    """FAULT HUNT 2026-12-15, bleed (ear-proof pair 3, Wim: "gone in B"): stop()
+    posts an MI panic, and the worklet's panic branch offs the ps pool too —
+    panic alone was measured insufficient because the strings are ps voices.
+    The worklet check reads the INLINE #mi-src copy, which is what the app
+    actually loads (patching the standalone file alone does nothing)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async () => { ensureAudio(); const o = {};
+      const src = document.getElementById('mi-src').textContent;
+      const pi = src.indexOf("ev === 'panic'");
+      o.psInPanic = pi >= 0 && src.slice(pi, pi + 320).includes('this.ps.forEach');
+      const html = await (await fetch(location.href)).text();
+      const si = html.indexOf('function stop()');
+      o.stopPanics = si >= 0 && html.slice(si, si + 1200).includes("ev: 'panic'");
+      window.__msgs = [];
+      const keepMI = MI; MI = { port: { postMessage: m => window.__msgs.push(m) } };
+      try { stop(); } finally { MI = keepMI; }
+      o.posted = window.__msgs.some(m => m && m.ev === 'panic');
+      return o; }''')
+    check(r['psInPanic'], f"the inline worklet's panic branch offs the ps pool: {r}")
+    check(r['stopPanics'], f"stop() posts a panic: {r}")
+    check(r['posted'], f"stop() actually delivers the panic message: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def hunt_fix_pedal_seam_items(b, url):
+    """FAULT HUNT 2026-12-15, the two strings rules Wim ruled on from the ear
+    proofs (both "better, not good"): str-pedal-guard replays the xform-hook
+    deal (seed 5151) — the PEDALS CHECKED side has zero long-note semitone
+    pedal overlaps, the AS SHIPPED side has them. str-seam-cut replays the
+    arp-paris deal (seed 4111) — the SEAM CUT side has zero seam rings, the
+    AS SHIPPED side has them."""
+    pg = await page(b, url)
+    r = await pg.evaluate(HUNT_CAP_JS, {'id': 'str-pedal-guard'})
+    check(r['fixed']['pedal'] == 0, f"pedalguard fixed side: no pedal overlaps: {r}")
+    check(r['old']['pedal'] > 0, f"pedalguard old side: the grind is there to judge: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    pg = await page(b, url)
+    r = await pg.evaluate(HUNT_CAP_JS, {'id': 'str-seam-cut'})
+    check(r['fixed']['rings'] == 0, f"seamcut fixed side: no seam rings: {r}")
+    check(r['old']['rings'] > 0, f"seamcut old side: the rings are there to judge: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def hunt_fix_mayalter_written_notes(b, url):
+    """FAULT HUNT 2026-12-15, mayAlter (Claude's measured fault: song-mode
+    siblings moved 40.6% of written bass / 43.8% of written lead notes over
+    repeat visits): fix/anch/lock-marked events never move under sibPat or
+    articPat, unmarked events still do, and a part whose pattern is the
+    player's own (MINE spec) is returned by arrPat untouched."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''() => { ensureAudio(); const o = {};
+      o.helper = [mayAlter({ fix: 1 }), mayAlter({ anch: 1 }), mayAlter({ lock: 1 }), mayAlter({}), mayAlter(null)];
+      const mkBass = () => { const pat = new Array(64).fill(null);
+        pat[4] = { tone: '3', len: 2, fix: 1 };
+        pat[8] = { tone: '3', len: 2 };
+        pat[20] = { tone: '5', len: 2, anch: 1 };
+        return pat; };
+      let movedFixed = 0, movedFree = 0;
+      for (let v = 1; v <= 16; v++) {
+        const out = sibPat('bass', mkBass(), v);
+        if (out[4].tone !== '3' || out[20].tone !== '5') movedFixed++;
+        if (out[8].tone !== '3') movedFree++;
+      }
+      o.sibBass = [movedFixed, movedFree];
+      const mkLead = () => { const pat = new Array(64).fill(null);
+        pat[4] = { c: 2, i: 0, len: 2, fix: 1 };
+        pat[8] = { c: 2, i: 0, len: 2 };
+        return pat; };
+      let lf = 0, lfree = 0;
+      for (let v = 1; v <= 16; v++) {
+        const out = sibPat('lead', mkLead(), v);
+        if (out[4].c !== 2) lf++;
+        if (out[8].c !== 2) lfree++;
+      }
+      o.sibLead = [lf, lfree];
+      const pat = new Array(64).fill(null);
+      pat[2] = { tone: '3', len: 8, fix: 1 }; pat[8] = { tone: '3', len: 8 };
+      const cut = articPat('lead', pat, { artic: 'cut' }, 0);
+      o.articCut = [cut[2] && cut[2].len, cut[8]];
+      const P = S.players.bass, saveSpec = P.spec;
+      P.spec = { ownN: 'MINE TEST' }; S.mineWriting = null;
+      const own = arrPat('bass', mkBass(), { track: true, b: { visit: 3, artic: 'cut' }, bar: 0 });
+      o.ownPat = own[4].tone === '3' && own[8].tone === '3' && own[20].tone === '5';
+      P.spec = saveSpec;
+      return o; }''')
+    check(r['helper'] == [False, False, False, True, True], f"mayAlter marks: {r['helper']}")
+    check(r['sibBass'][0] == 0 and r['sibBass'][1] > 0, f"sibPat: written bass never moves, free bass does: {r['sibBass']}")
+    check(r['sibLead'][0] == 0 and r['sibLead'][1] > 0, f"sibPat: written lead never moves, free lead does: {r['sibLead']}")
+    check(r['articCut'] == [8, None], f"articPat cut: written note keeps its length, free note is cut: {r['articCut']}")
+    check(r['ownPat'], f"arrPat leaves the player's own pattern untouched: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def hunt_fix_mute_doors(b, url):
+    """FAULT HUNT 2026-12-15, the five mute doors the wrongness fix missed
+    (census §7): fitPass reads the drums pattern regardless of the drums mute;
+    fitScoreIn and busyClash comparisons ignore mutes. (pocketBar/synAnswer
+    read musical presence via x.on(p, 1); the patFor cache's only mute input
+    was fitPass's drums read, so it closes with door 1.)"""
+    pg = await page(b, url)
+    r = await pg.evaluate('''() => { ensureAudio(); const o = {};
+      newLoop(); stop();
+      const kp = (S.players.keys.pat || []).map(e => (e ? { ...e } : e));
+      o.hasDrums = !!(S.players.drums.pat && S.players.drums.pat.length);
+      const f1 = JSON.stringify(fitPass('keys', kp.map(e => (e ? { ...e } : e))));
+      S.players.drums.mute = true;
+      const f2 = JSON.stringify(fitPass('keys', kp.map(e => (e ? { ...e } : e))));
+      S.players.drums.mute = false;
+      o.fitPass = f1 === f2;
+      const c = card('keys'), pv = previewPat(c);
+      const s1 = fitScoreIn(c, pv);
+      S.players.bass.mute = true;
+      const s2 = fitScoreIn(c, pv);
+      S.players.bass.mute = false;
+      o.fitScore = s1 === s2;
+      const b1 = busyClash(c, pv);
+      S.players.bass.mute = true;
+      const b2 = busyClash(c, pv);
+      S.players.bass.mute = false;
+      o.busyClash = b1 === b2;
+      return o; }''')
+    check(r['hasDrums'], f"a drums pattern is dealt: {r}")
+    check(r['fitPass'], f"fitPass output identical with drums muted: {r}")
+    check(r['fitScore'], f"fitScoreIn identical with bass muted: {r}")
+    check(r['busyClash'], f"busyClash identical with bass muted: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def hunt_fix_dealinsert_fallback(b, url):
+    """FAULT HUNT 2026-12-15, dealInsert's silent null: on the italo seed-202
+    deal from the hunt, dealNoTwins detected a lead twin and a strings twin
+    and every replacement was gated out, so both twins silently stayed. Two
+    checks: (1) the invariant dealNoTwins owns — measured on its own output,
+    before dealQuotaFix runs (quota repair may reintroduce a sig by design) —
+    no duplicate dealSig in any part of any of the six replicated worlds;
+    (2) the fallback itself, unit-style: with an unreachable score floor the
+    strict call returns null while the must call returns a candidate."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''() => { ensureAudio(); const o = { postNT: 0, worlds: 0 };
+      let sd = 202; const keep = Math.random;
+      Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const keepNT = dealNoTwins;
+      dealNoTwins = (p, out, C, s) => { const r = keepNT(p, out, C, s);
+        const sigs = out.filter(Boolean).map(c => dealSig(c));
+        o.postNT += sigs.length - new Set(sigs).size; return r; };
+      try {
+        for (const w of ['live', 'boogie', 'cosmic', 'italo', 'french', 'ny']) {
+          S.pack = null; S.world = w; S.era = WORLD_ERA[w]; newLoop();
+          for (const p of PL) { const out = dealFit(p); if (out[0]) applyCard(out[0]); }
+          o.worlds++;
+        }
+      } finally { Math.random = keep; dealNoTwins = keepNT; }
+      const cands = [];
+      for (let k = 0; k < 6; k++) { const c = card('lead', k >= 3); if (c) cands.push(c); }
+      const fake = { title: 'TWIN', _score: 999 };
+      o.strict = dealInsert(cands, fake) === null;
+      const fb = dealInsert(cands, fake, true);
+      o.fallback = !!fb && !fb._clash;
+      return o; }''')
+    check(r['worlds'] == 6 and r['postNT'] == 0, f"no duplicate dealSig on dealNoTwins' own output in any world: {r}")
+    check(r['strict'] and r['fallback'], f"strict null vs must-fallback candidate: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def hunt_fix_retired_sheet_items(b, url):
+    """FAULT HUNT 2026-12-15, sheet faults: percw-italo (both sides
+    note-identical on their own deal) and breathe-sunset (side B transplants
+    a different hook entirely) are retired in the item data and stay off the
+    sheet's active order; the two new hunt items are on it."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''() => { ensureAudio(); const o = {};
+      for (const id of ['percw-italo', 'breathe-sunset']) {
+        const x = TODAY.find(t => t.id === id); o[id] = x && x.off;
+      }
+      const active = tdOrder().map(i => TODAY[i].id);
+      o.retiredOffSheet = !active.includes('percw-italo') && !active.includes('breathe-sunset');
+      o.newOnSheet = active.includes('str-pedal-guard') && active.includes('str-seam-cut');
+      return o; }''')
+    check(r['percw-italo'] == 'retired' and r['breathe-sunset'] == 'retired', f"both items retired in the data: {r}")
+    check(r['retiredOffSheet'], f"retired items stay off the sheet: {r}")
+    check(r['newOnSheet'], f"the two hunt items are on the sheet: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def hunt_fix_colour_in_key(b, url):
+    """CLAUDE NOTE-FAULTS #1 (his biggest core fault): colourIntervals built
+    each colour from fixed intervals ignoring chord quality and scale —
+    quartal out of key on 67% of in-key chords, six/thirteen/sus similar;
+    his dealt measure: keys 10.2% and guitar 8.1% of notes out of key.
+    Rebuilt: every colour's notes come from the chord's own tones with the
+    added notes snapped into the scale. Arithmetic over every scale and
+    every in-key chord (Claude's own premise): under COLOUR_OLD=false no
+    colour note of colourIntervals, keysChord or chordTone leaves the
+    scale; under COLOUR_OLD=true the same arithmetic must fail (the test
+    can see the fault)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''() => { ensureAudio(); const o = { badNew: 0, badOld: 0, kcBad: 0, ctBad: 0, checked: 0 };
+      S.key = 0; VOICE_TASTE = null;
+      const cols = ['nine', 'seven', 'triad', 'six', 'thirteen', 'quartal', 'sus', 'spread'];
+      const pc = x => ((x % 12) + 12) % 12;
+      for (const sn in SCALES) {
+        S.scale = sn;
+        const sc = SCALES[sn].s;
+        for (let ci = 0; ci < CH.length; ci++) {
+          if (ci === 14) continue; /* the passing-chord scratch slot */
+          const C = CH[ci];
+          if (!C.t.every(t => sc.includes(pc(C.off + t)))) continue; /* in-key chords only */
+          for (const col of cols) {
+            o.checked++;
+            COLOUR_OLD = false;
+            if (!colourIntervals(ci, col).every(iv => sc.includes(pc(C.off + iv)))) o.badNew++;
+            S.players.keys.spec = { col };
+            if (!keysChord(ci, 60).every(m => sc.includes(pc(m - S.key)))) o.kcBad++;
+            for (let c = 0; c < 8; c++) if (!sc.includes(pc(chordTone(ci, c, 60) - S.key))) o.ctBad++;
+            COLOUR_OLD = true;
+            if (!colourIntervals(ci, col).every(iv => sc.includes(pc(C.off + iv)))) o.badOld++;
+          }
+        }
+      }
+      COLOUR_OLD = false;
+      S.players.keys.spec = null;
+      return o; }''')
+    check(r['checked'] > 100, f"the arithmetic covers scales x chords x colours: {r}")
+    check(r['badNew'] == 0, f"colourIntervals: no colour note leaves the scale: {r}")
+    check(r['kcBad'] == 0, f"keysChord: no voiced note leaves the scale: {r}")
+    check(r['ctBad'] == 0, f"chordTone: no hook chord tone leaves the scale: {r}")
+    check(r['badOld'] > 0, f"the old tables really did leave the key (test sanity): {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def hunt_fix_kpass_passing(b, url):
+    """CLAUDE NOTE-FAULTS #2: since v1.182 only the keys read the passing
+    chord (x.kci in setCi), so at every chord change the keys sat a
+    semitone from the next chord while the band stayed behind (his
+    measure: clashes 7.3% -> 1.2% with it off). KPASS_OLD=false (the new
+    default) never sets x.kci; KPASS_OLD=true restores the keys' slide-in.
+    The TODAY item keys-passing-chord forces a passing groove so Wim's ear
+    decides; chord-colours-inkey rides along on the same sheet check."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''() => { ensureAudio(); const o = {};
+      newLoop(); stop();
+      S.slots = [0, 1, 0, 1]; S.chordRate = 1; S.passing = 'b';
+      S.turnaround = false; S.flTurn = null; S.split = 0;
+      const probe = () => { const x = { bar: 0, bs: 13, s: 13, track: false }; setCi(x); return x.kci; };
+      KPASS_OLD = false; o.off = probe();
+      KPASS_OLD = true; o.on = probe();
+      KPASS_OLD = false;
+      const xi = TODAY.find(t => t.id === 'keys-passing-chord');
+      const xc = TODAY.find(t => t.id === 'chord-colours-inkey');
+      o.items = [!!xi, !!xc, xi && xi.kind, xc && xc.kind];
+      const active = tdOrder().map(i => TODAY[i].id);
+      o.onSheet = active.includes('keys-passing-chord') && active.includes('chord-colours-inkey');
+      if (!window.TN) TN = { i: 0, side: 0, lineIx: 0, cur: null, say: '' };
+      TN.side = 0; TN.cur = null;
+      tnSetup(xi);
+      o.forced = S.passing;
+      tnApply(xi, 1); o.oldFlag = KPASS_OLD;
+      tnApply(xi, 0); o.newFlag = KPASS_OLD;
+      return o; }''')
+    check(r['off'] is None and r['on'] == 14, f"setCi: no passing chord by default, slot 14 under KPASS_OLD: {r}")
+    check(r['items'] == [True, True, 'kpass', 'colour'], f"both TODAY items exist with their kinds: {r}")
+    check(r['onSheet'], f"both items are on the sheet: {r}")
+    check(r['forced'] == 'b', f"the kpass item forces a passing groove: {r}")
+    check(r['oldFlag'] is True and r['newFlag'] is False, f"tnApply switches KPASS_OLD live: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def hunt_fix_sub_slide(b, url):
+    """CLAUDE NOTE-FAULTS #6: the sub-bass layer on a slide glided with a
+    ~100 ms constant (the worklet bass settles in ~20-30 ms) and dropped
+    notes at 50+ by an octave, so a slide across 50 glided the sub the
+    opposite way. The glide is now 0.008 and the slide's octave is chosen
+    by closeness to the sub still ringing. Checked on a stubbed sub
+    oscillator (the AudioParam event list is not readable from the page)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''() => { ensureAudio(); const o = {};
+      S.bassTone = 'finger';
+      const html = document.documentElement.innerHTML;
+      const si = html.indexOf('function subNote(');
+      const body = si >= 0 ? html.slice(si, si + 2600) : '';
+      o.src = body.includes('0.008') && body.includes('Math.log');
+      const t = ctx.currentTime + 0.05;
+      const mk = curHz => { const cap = {};
+        M.subO = { frequency: { value: curHz, setTargetAtTime: (f, tt, tc) => { cap.f = f; cap.tc = tc; } },
+                   stop: () => {} };
+        M.subG = { gain: { setTargetAtTime: () => {} } };
+        M.subEnd = t + 10;
+        return cap; };
+      let cap = mk(mtof(48));
+      subNote(t, 52, 1, { slide: 1, v: 1 });
+      o.up = [Math.abs(cap.f - mtof(52)) < 0.5, cap.tc]; /* across 50, following the bass UP to 52, not down to 40 */
+      cap = mk(mtof(51));
+      subNote(t, 49, 1, { slide: 1, v: 1 });
+      o.down = Math.abs(cap.f - mtof(49)) < 0.5; /* across 50 the other way: stays at 49, no octave jump */
+      cap = mk(mtof(40));
+      subNote(t, 44, 1, { slide: 1, v: 1 });
+      o.plain = Math.abs(cap.f - mtof(44)) < 0.5; /* an ordinary slide keeps its own note */
+      return o; }''')
+    check(r['src'], f"subNote source carries the matched glide + continuity octave: {r}")
+    check(r['up'][0] and abs(r['up'][1] - 0.008) < 1e-9, f"slide up across 50 glides the sub up, fast: {r}")
+    check(r['down'], f"slide down across 50 keeps the sub at the note: {r}")
+    check(r['plain'], f"an ordinary slide is untouched: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def hunt_fix_editor_copy_identity(b, url):
+    """CLAUDE NOTE-FAULTS #3, the acceptance: START FROM WHAT I HAVE, then
+    DONE without touching a note, must play the SAME notes as the card did
+    (played notes via MREC over 8 bars, step+pitch — Claude's sweep metric
+    in tools/note-faults/editor_copy_all.py; his v1.857 sweep found bass
+    32/40, hook 22/34, strings 27/37 cards changed). Sample cards cover the
+    measured classes: pedal bars + generated approaches (bass), flourishes
+    and scale-mode hooks incl. GROWN (lead), pad-stretched lines and
+    ostinato (strings). The capture RNG is reseeded before every plan so
+    the app's own performance dice cannot masquerade as a copy diff; a
+    card whose two control plans differ is skipped, not failed.
+    ONE principled exception, bass only (FAULT HUNT 2026-12-15): a pedal
+    bar resolves the CARD at the home chord in the first pass, but the
+    bar-8 turnaround exemption (bassPedalBar: bar % 8 === 7 never pedals)
+    plays the same bar at its slot chord in the second pass — the card
+    itself is not self-identical over 8 bars there. A written line can
+    never pedal (bassPedalBar excludes own/ownN by design: the app does
+    not move your notes), so the copy pins the first-pass pitch; its only
+    allowed diff is a pure re-pitch (lost == added, nothing dropped)
+    inside the second-pass repeat of a bar that actually pedals, plus
+    the step-14 approach that aims INTO a pedal bar (its target chord is
+    the pedalled home for the card, the raw next chord for a written
+    line — the same mechanism at the pedal bar's doorstep). The same
+    pin-vs-follow tension covers the phrase-turn bar (the second pass's
+    bar 4, steps 112-127, when a turn device is live): setCi's flTurn /
+    turnaround overrides re-voice the card's following notes there,
+    while a note the copy had to pin for a slot-context reason holds
+    its pinned pitch. And a counted residue: an off-ladder bass tone
+    ('m'/'d') whose dealt pitch no anchored ladder form anywhere in the
+    chord library reproduces (brute-forced in the test, the same search
+    the copy's bake runs) has no written form at all — it may be lost,
+    never replaced by a wrong note. Lead boundary (by the copy's own
+    design): patterns that are not note-event patterns — GROWN (its line
+    is held in the spec as hookEv, with dealer rest bars) and motif /
+    acid / arp event patterns (mo/ac/arp events the writer cannot hold)
+    — copy from the card, not the played pattern; they are reported in
+    the rows (generative) but not gated. Every note-event hook gates
+    strictly. Strings boundary, same shape: kinds the writer cannot hold
+    (cm counter-melody markers — the sequencer composes the line at play
+    time — and the other generative kinds outside the carried set) are
+    reported, not gated; every carried kind gates strictly. One strings
+    residue inside the carried kinds (SLOW OSTINATO): an ostinato degree
+    above the writer's 0..2 range rides as a pinned line note — exact in
+    the writer — but a pinned line note plays through the held-line
+    machinery while an ostinato note does not, so at phrase edges the
+    machinery may drop or shift the pin (measured: 1–6 notes on the
+    card, losses only at pin steps, additions only inside pin bars)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async () => { const w = ms => new Promise(r => setTimeout(r, ms)); ensureAudio();
+      const plan = async p => { let rs = 777; Math.random = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+        PL.forEach(q => dropCache(q)); stop(); const sdv = sd(); await ctx.suspend(); start(); const t0 = S.nextT; MREC = { t0, ev: [] };
+        for (let s = 0; s < 128; s++) { schedStep(S.nextT); S.nextT += sdv; }
+        const E = MREC.ev; MREC = null; stop(); await ctx.resume();
+        return E.filter(e => e[0] === p).map(e => Math.round((e[1] - t0) / sdv) + ':' + Math.round(e[2])); };
+      const B = t => [...document.querySelectorAll('button')].find(x => x.textContent.trim().startsWith(t));
+      let sd0 = 99; Math.random = () => (sd0 = (sd0 * 16807) % 2147483647) / 2147483647;
+      for (const q of PL) applyCard(dealFit(q)[0]);
+      const WANT = { bass: ['ONE-NOTE PUMP', 'STRUT GROOVE', 'TIGHT FUNK'],
+                     lead: ['GROWN', 'LATE CHOP', 'FRENCH STAIRS', 'MOTIF'],
+                     hstr: ['TREMOLO ANSWER', 'OSTINATO', 'BORROWED', 'COUNTER'] };
+      const out = {};
+      for (const p of ['bass', 'lead', 'hstr']) {
+        const seen = new Set(), cards = [];
+        for (let i = 0; i < 120 && cards.length < 40; i++) for (const c of dealFit(p)) {
+          const k = c.title || ''; if (k && !seen.has(k)) { seen.add(k); cards.push(c); } }
+        const mine = cards.filter(c => WANT[p].some(t => (c.title || '').includes(t)));
+        const rows = [];
+        for (const c of mine) {
+          applyCard(JSON.parse(JSON.stringify(c))); S.slots = [0, 3, 5, 4]; stop();
+          const pedalSteps = p === 'bass' && typeof bassPedalBar === 'function'
+            ? [0, 1, 2, 3].filter(b => bassPedalBar(b)).flatMap(b => [
+                ...Array.from({ length: 16 }, (_, i) => (4 + b) * 16 + i),
+                ...(b > 0 ? [(b - 1) * 16 + 14] : []), (b + 3) * 16 + 14])
+            : [];
+          const turnLive = p === 'bass' && !!(S.turnaround || S.flTurn === 7);
+          const patNow = S.players[p] && S.players[p].pat;
+          const generative = p === 'lead'
+            ? !!((S.players.lead.spec && S.players.lead.spec.hookEv) || (patNow || []).some(e => e && e.c == null && e.i == null))
+            : p === 'hstr'
+              ? (patNow || []).some(e => e && !e.bt && !['line', 'run', 'ost', 'stab', 'hit', 'drip', 'swell', 'trem', 'fall'].includes(e.t))
+              : false;
+          const ostPinSteps = p === 'hstr'
+            ? (patNow || []).flatMap((e, s) => (e && e.t === 'ost' && e.c > 2) ? [s] : [])
+            : [];
+          const unspellSteps = [];
+          if (p === 'bass') {
+            const P0 = S.players.bass, pat0 = P0.pat, sp0 = P0.spec;
+            (pat0 || []).forEach((e, s) => {
+              if (!e || e.tone == null || e.ap != null || e.ln || e.lnTo != null || BLAD.indexOf(e.tone) >= 0) return;
+              const bar = (s / 16) | 0, bs = s % 16, xCi = slotAt(bar), xNci = slotAt(bar + 1);
+              const fol = typeof bassFollows === 'function' && bassFollows() && !VB;
+              const ci = fol ? bassCiEff({ bar, ci: xCi }) : S.slots[0];
+              const nci = fol ? bassNciEff({ bar, nci: xNci }) : S.slots[0];
+              const dealt = bassPitchAt(e, bs, ci, nci, bassPedalBar(bar) ? null : xCi, xNci);
+              P0.spec = { ...sp0, ownN: 'TEST' };
+              let ok = false;
+              try {
+                const ci2 = fol ? bassCiEff({ bar, ci: xCi }) : S.slots[0];
+                const nci2 = fol ? bassNciEff({ bar, nci: xNci }) : S.slots[0];
+                for (let wcA = 0; wcA < CH.length && !ok; wcA++) {
+                  if (!CH[wcA]) continue;
+                  for (const t of BLAD) {
+                    if (t === '>') continue;
+                    if (bassPitchAt({ tone: t, anch: 1, wc: wcA, len: e.len || 1, dn: e.dn || 0 }, bs, ci2, nci2, xCi, xNci) === dealt) { ok = true; break; }
+                  }
+                }
+              } finally { P0.spec = sp0; }
+              if (!ok) unspellSteps.push(s);
+            });
+          }
+          const a1 = await plan(p), a2 = await plan(p);
+          const ctl = a1.filter(x => !a2.includes(x)).length + a2.filter(x => !a1.includes(x)).length;
+          goStep(WALK.indexOf(p)); await w(40); if (p === 'lead') S.mineNew = true;
+          mineSheet(p, 'write'); await w(80);
+          const sb = B('START FROM'); if (sb) { sb.click(); await w(150); }
+          stop(); try { closeSheet(); } catch (e) {} await w(40); stop();
+          const bb = await plan(p);
+          const A = new Set(a1), Bs = new Set(bb);
+          const lostL = a1.filter(x => !Bs.has(x)), addedL = bb.filter(x => !A.has(x));
+          rows.push({ title: c.title, n: a1.length, ctl, pedalSteps, turnLive, unspellSteps, ostPinSteps, generative,
+                      lost: lostL.length, added: addedL.length,
+                      lostSteps: lostL.map(x => +x.split(':')[0]), addedSteps: addedL.map(x => +x.split(':')[0]) });
+        }
+        out[p] = rows;
+      }
+      return out; }''')
+    for p, rows in r.items():
+        check(len(rows) >= 2, f'{p}: sample cards found: {rows}')
+        stable = [x for x in rows if x['ctl'] == 0]
+        check(len(stable) >= 1, f'{p}: at least one control-stable card: {rows}')
+        def pedal_only(x):
+            # the documented bass pedal/turn exception: a pure re-pitch,
+            # nothing dropped or added, every diff inside the pedal zone
+            # (a pedalling bar's second-pass repeat + its approach steps)
+            # or — when a turn device is live — the phrase-turn bar
+            ps = set(x.get('pedalSteps') or [])
+            if x.get('turnLive'):
+                ps |= set(range(112, 128))
+            return (p == 'bass' and ps and x['lost'] == x['added'] > 0
+                    and all(s in ps for s in x['lostSteps']) and all(s in ps for s in x['addedSteps']))
+        def unspell_only(x):
+            # the documented off-ladder residue: notes lost (never
+            # replaced) only at the steps of off-ladder events the
+            # brute-force found no anchored written form for
+            us = set(x.get('unspellSteps') or [])
+            return (p == 'bass' and us and x['added'] == 0 and x['lost'] > 0
+                    and all((s % 64) in us for s in x['lostSteps']) and x['lost'] <= 2 * len(us))
+        def ostpin_only(x):
+            # the documented strings ost-pin residue: an ostinato degree
+            # above the writer's 0..2 range rides as a pinned line note
+            # whose pitch is exact in the writer, but at play time a
+            # pinned line note passes through the held-line machinery
+            # while an ostinato note does not, so at phrase edges the
+            # machinery may drop or shift the pin. Diffs are allowed
+            # only as losses at pin steps (either pass) and additions
+            # inside bars that hold a pin.
+            ps = set(x.get('ostPinSteps') or [])
+            if p != 'hstr' or not ps or not x['lost']:
+                return False
+            pin_bars = {s >> 4 for s in ps} | {(s >> 4) + 4 for s in ps}
+            return (all((s % 64) in ps for s in x['lostSteps'])
+                    and all((s >> 4) in pin_bars for s in x['addedSteps']))
+        bad = [x for x in stable if (x['lost'] or x['added']) and not pedal_only(x) and not unspell_only(x)
+               and not ostpin_only(x) and not x.get('generative')]
+        if p in ('bass', 'lead'):
+            # the strings sample is four titles, two of them device-heavy:
+            # a rotated sample can hold no gated strings card at all, so
+            # the guard only binds the parts whose samples always gate
+            check(any(not x.get('generative') for x in stable),
+                  f'{p}: at least one non-generative stable card gates the copy: {rows}')
+        check(not bad, f'{p}: copy is note-identical on stable cards: {bad} (all: {rows})')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
 async def main(words):

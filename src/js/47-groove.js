@@ -881,7 +881,7 @@ function fitScoreIn(c, pat) {
     per = P => (P && P.length ? [...onsets(P)].length / Math.max(1, P.length / 16) : 0),
     mine = per(pat),
     parts = ['bass', 'keys', 'chank', 'perc', 'lead'].filter(
-      p => p !== c.p && reached(p) && pl[p] && pl[p].pat && !pl[p].mute
+      p => p !== c.p && reached(p) && pl[p] && pl[p].pat /* FAULT HUNT 2026-12-15 (mute door 5a): no mute term — the fit comparison must not change when a part is muted */
     ),
     band = parts.length ? parts.reduce((a, p) => a + per(pl[p].pat), 0) / parts.length : 5;
   let x = 0;
@@ -895,7 +895,7 @@ function fitScoreIn(c, pat) {
      Over budget, busy cards lose; a thin band deals livelier ones. The hook is protected: it is never the part
      asked to thin out, the others make room for it. */
   const pitched = ['bass', 'keys', 'chank', 'lead', 'hstr'].filter(
-      q => q !== c.p && reached(q) && pl[q] && pl[q].pat && !pl[q].mute
+      q => q !== c.p && reached(q) && pl[q] && pl[q].pat /* mute door 5a: no mute term */
     ),
     bandTotal = pitched.reduce((a, q) => a + per(pl[q].pat), 0),
     total = bandTotal + mine;
@@ -1435,7 +1435,7 @@ function dealNoTwins(p, out, C, setSnd) {
           cands = C.filter(
             x => x && !out.includes(x) && !titles.has(x.title) && !snds.has(x.snd) && !sigs.includes(dealSig(x))
           ),
-          rep = dealInsert(cands, c);
+          rep = dealInsert(cands, c, true); /* must: a detected twin never stays silently (fault hunt 2026-12-15) */
         if (rep) {
           out[i] = rep;
           sg = dealSig(rep);
@@ -1446,14 +1446,35 @@ function dealNoTwins(p, out, C, setSnd) {
   });
 }
 const dealDemoted = c => ((DEAL_CUR[c.p] || {})[c.snd] || 0) <= -0.3;
-function dealInsert(cands, replaced) {
-  const floor = ((replaced && replaced._score) ?? 0) - 0.6;
-  let best = null;
-  for (const c of cands) {
-    if (!c || dealDemoted(c)) continue;
-    dealScore(c);
-    if (c._clash || c._score < floor) continue;
-    if (!best || c._score > best._score) best = c;
+function dealInsert(cands, replaced, must) {
+  const floor0 = ((replaced && replaced._score) ?? 0) - 0.6;
+  const pick = (floor, demoted) => {
+    let best = null;
+    for (const c of cands) {
+      if (!c || (!demoted && dealDemoted(c))) continue;
+      dealScore(c);
+      if (c._clash || c._score < floor) continue;
+      if (!best || c._score > best._score) best = c;
+    }
+    return best;
+  };
+  let best = pick(floor0, false);
+  if (!best && must) {
+    /* FAULT HUNT 2026-12-15: dealNoTwins detected a twin and every replacement
+       was gated out (score floor / demote / clash), so the twin silently stayed
+       (italo seed-202: a lead twin and a strings twin in one deal). A detected
+       twin must never stay silently: relax the score floor stepwise, then the
+       demote gate (a taste ranking, never a clash), and say so in the console.
+       Deterministic: same candidates, same order, no draws. Callers that pass
+       no `must` (dealFit's insertions) keep the strict behaviour — there, no
+       insertion is a legitimate answer. */
+    for (const f of [floor0 - 0.6, floor0 - 1.4, -Infinity]) {
+      best = pick(f, false);
+      if (best) break;
+    }
+    if (!best) best = pick(-Infinity, true);
+    if (best) console.warn('[dealNoTwins] twin replaced via fallback:', replaced && replaced.title, '->', best.title);
+    else console.warn('[dealNoTwins] twin stays: every candidate clashes:', replaced && replaced.title);
   }
   return best;
 }
@@ -2190,6 +2211,23 @@ let FILLACC_OLD = false;
 let SIB_OLD = false;
 let ARTIC_OLD = false;
 let SUBCH_OLD = false;
+/* FAULT HUNT 2026-12-15 A/B flags (never set outside the TONIGHT sheet):
+   PEDAL_OLD = true: strings pedals stack unchecked again (a new long note may
+   start under a ringing semitone neighbour); false: the pedal-vs-pedal rule in
+   hsNote drops it. SEAM_OLD = true: long-gate strings notes ring across the
+   phrase seam unchecked; false: playStr cuts a note at the seam when the next
+   bar's first strings note sits a semitone away. */
+let PEDAL_OLD = false;
+let SEAM_OLD = false;
+/* CLAUDE NOTE-FAULTS 2026-12-15 A/B flags (never set outside the TONIGHT sheet):
+   COLOUR_OLD = true: chord colours are again built from the fixed interval
+   tables that ignore chord quality and scale; false: added colour notes are
+   built from the chord's own tones and snapped into the scale. KPASS_OLD =
+   true: the keys alone slide into the passing chord before a change (the
+   v1.182 behaviour); false: no part plays the passing chord, so the keys stay
+   on the chord the whole band sounds. */
+let COLOUR_OLD = false;
+let KPASS_OLD = false;
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
 /* v1.751 ENGINE CONFLICTS 1: the FEEL page was dead whenever a drummer was set, which is the

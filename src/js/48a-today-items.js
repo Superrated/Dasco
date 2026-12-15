@@ -319,6 +319,9 @@ const TODAY = [
      is a deal-time A/B on one flag (PERCW_OFF / STRW_OFF); the judged part plays isolated
      over a minimal bed (drums+perc / drums+bass+strings), per the REVIEW rule. */
   {
+    /* RETIRED 2026-12-15 (fault hunt): SHEET FAULT — on its own deal the two sides are
+       note-identical (patHash equal, the judged perc part 80/80 events identical), so
+       the item can never be judged. Kept in the data; the sheet skips retired items. */
     id: 'percw-italo',
     g: 'PERC',
     t: 'PERC DEALING · CORPUS WEIGHTS',
@@ -326,7 +329,8 @@ const TODAY = [
     kind: 'percw',
     sides: [true, false],
     seed: 4213,
-    pack: 'italo'
+    pack: 'italo',
+    off: 'retired'
   },
   {
     id: 'strw-philly',
@@ -809,6 +813,10 @@ const TODAY = [
     pack: 'munich'
   },
   {
+    /* RETIRED 2026-12-15 (fault hunt): SHEET FAULT — side B transplants an arp card
+       (35 events, no hook) against side A's GOSPEL ROLLS riff (96 events): not the
+       same hook un-breathed, so the item can never be judged as dealt. Kept in the
+       data; the sheet skips retired items. */
     id: 'breathe-sunset',
     g: 'HOOK',
     t: 'BREATHING HOOK · SUNSET',
@@ -816,7 +824,8 @@ const TODAY = [
     kind: 'breathe',
     sides: [true, false],
     seed: 7101,
-    pack: 'sunset'
+    pack: 'sunset',
+    off: 'retired'
   },
   {
     id: 'breathe-paris',
@@ -1022,5 +1031,63 @@ const TODAY = [
     seed: 4965,
     pack: 'philly',
     ownBass: '0 0 3,6 5 1,8 b 2,12 o 2,16 0 3,22 4 1,24 3 2,28 2 2'
+  },
+  /* FAULT HUNT 2026-12-15: two playback-time A/Bs for the strings faults the hunt
+     proved and Wim ruled on from the ear-proof pairs (both "better, not good" —
+     these items are the in-app re-check of the shipped rules). pedalguard replays
+     the xform-hook deal; seamcut replays the arp-paris deal. */
+  {
+    id: 'str-pedal-guard',
+    g: 'STRINGS',
+    t: 'STRINGS PEDALS · CHECKED',
+    q: 'Same groove both sides. On one side a new long strings note no longer starts while a ringing long note sits a semitone away — the slow grind under the hook is gone. Hear it in the strings bed, bars 4 to 8.',
+    kind: 'pedalguard',
+    sides: [true, false],
+    seed: 5151,
+    pack: 'italo',
+    xf: 'lead'
+  },
+  {
+    id: 'str-seam-cut',
+    g: 'STRINGS',
+    t: 'STRINGS · SEAM CUT',
+    q: 'Same groove both sides. On one side a long strings note is cut at the bar-4 seam when the next bar starts a semitone away, instead of ringing into it. Hear it at the bar 4 and bar 8 joins, under the arp.',
+    kind: 'seamcut',
+    sides: [true, false],
+    seed: 4111,
+    pack: 'paris'
+  },
+  /* CLAUDE NOTE-FAULTS 2026-12-15 #1 (his biggest core fault): the chord
+     colours were built from fixed intervals that ignore the chord and the
+     scale — quartal put a flat 3rd and flat 7th on major chords, six and
+     thirteen always added a major 6th/9th — so the keys and guitar played
+     notes outside the key (his measure: keys 10.2%, guitar 8.1% of notes).
+     One side builds each colour from the chord's own notes, added notes
+     snapped into the scale; the other plays the colours as shipped. */
+  {
+    id: 'chord-colours-inkey',
+    g: 'CHORDS',
+    t: 'CHORD COLOURS · IN KEY',
+    q: 'The keys and guitar chord colours: one side builds them from each chord’s own notes, kept in key; the other uses the old fixed recipes, which could put notes outside the key. Which side sits in the song?',
+    kind: 'colour',
+    sides: [true, false],
+    seed: 4113,
+    pack: 'philly'
+  },
+  /* CLAUDE NOTE-FAULTS 2026-12-15 #2: since v1.182 only the keys slide into
+     the passing chord in the last beat before a chord change — the bass,
+     hook and guitar stay on the old chord, so the keys clash with the whole
+     band at every change (his measure: clashes 7.3% → 1.2% with it off).
+     Wim has NOT ruled on this one: one side retires the passing chord (the
+     keys stay on the band's chord), the other keeps the keys' slide-in. */
+  {
+    id: 'keys-passing-chord',
+    g: 'CHORDS',
+    t: 'KEYS · THE PASSING CHORD',
+    q: 'Just before each chord change, the keys alone used to slide into a chord a half step below the next one. One side keeps that slide; the other changes chord with the band. Which side sounds together?',
+    kind: 'kpass',
+    sides: [true, false],
+    seed: 4111,
+    pack: 'paris'
   }
 ];

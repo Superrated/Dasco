@@ -1,5 +1,7 @@
 # Bass layer to-do (to 9/10)
 
+- [x] v1.859: editor copy keeps written approaches' own tone/direction and bakes generated step-14 approaches; sub-bass slide glide 0.03 -> 0.008 with closeness-chosen octave.
+
 ## Phase 1 inconsistent / weirdly placed
 - [x] FOLLOWS / ANSWERS HOOK plain labels (v1.693)
 - [x] PUMP meaning clear (DUCK UNDER KICK v1.694)
