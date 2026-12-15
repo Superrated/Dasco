@@ -11517,7 +11517,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.844';
+const VERSION = '1.845';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -48907,6 +48907,7 @@ MINE_PRE = mineSnap(p);
 MINE_MSG = '';
 const wasOwn = mineOwnSpecAny(p);
 const X = W.make(true);
+mineCopyBars(p, X);  
 S.mineNew = false;
 W.store();
 W.apply(X);
@@ -59965,6 +59966,15 @@ return x;
 H.mode = 'chord';
 return H;
 }
+function mineCopyBars(p, X) {
+if (!X || X.bars) return;
+try {
+const pat = regenPat(p);
+if (pat && pat.length < 64 && pat.length % 16 === 0) X.bars = pat.length / 16;
+} catch (x) {
+quiet(x);
+}
+}
 const mineW = (p, O) => (p === 'lead' && O && O.mode && O.mode !== 'chord' ? MINE_WS : MINE_W[p]);
 function mineStartShape(X, kind) {
 const ev = [];
@@ -60019,6 +60029,7 @@ MINE_PRE = mineSnap(p);
 MINE_MSG = '';
 const wasOwn = mineOwnSpecAny(p);
 const X = W.make(from);
+if (from === true) mineCopyBars(p, X);
 if (from === 'top' || from === 'one') mineStartShape(X, from);
 S.mineNew = false;
 W.store();
@@ -61306,6 +61317,20 @@ g.stroke();
 g.globalAlpha = 1;
 }
 let KP_STACK = { p: null, t: 0, s: -1, lanes: [] };  
+function kpWriteOut(O, W) {
+if (!O || !O.bars || O.bars >= 4) return;
+const out = a => evLoop(a || [], O.bars)
+.filter(e => e[0] < 64)
+.map(e => e.slice());
+if (O.ev && O.ev.length) O.ev = out(O.ev);
+if (O.rows) Object.keys(O.rows).forEach(k => (O.rows[k] = out(O.rows[k])));
+delete O.bars;
+try {
+W.store();
+} catch (x) {
+quiet(x);
+}
+}
 function kpPicH(base) {
 const h = window.innerHeight || 800;
 return h >= 800 ? base : Math.max(h >= 630 ? 72 : 56, base - (800 - h));
@@ -61385,6 +61410,7 @@ S.kpP = p;
 return S.kp;
 }
 function keypadWrite(b, p, O, W) {
+kpWriteOut(O, W);
 const K = kpCur(p),
 bass = p === 'bass',
 hstr = p === 'hstr';
@@ -62097,6 +62123,7 @@ kpHint(p);
 kpLight();
 }
 function drumKeypadWrite(b, p, O, W) {
+kpWriteOut(O, W);
 const K = kpCur(p),
 lanes = W.rows.map(x => x[0]),
 lname = Object.fromEntries(W.rows);
@@ -62485,6 +62512,7 @@ requestAnimationFrame(drawPic);
 drawRead();
 }
 function strokeKeypadWrite(b, p, O, W) {
+kpWriteOut(O, W);
 const K = kpCur(p),
 lanes = GL.map((g, i) => [i, GLN[g]]);
 if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
@@ -62906,11 +62934,7 @@ const CHORD_VEL = [
 function chordKeypadWrite(b, p, O, W) {
 const K = kpCur(p);
 O.ev = O.ev || [];
-if (O.bars && O.bars < 4) {
-O.ev = evLoop(O.ev, O.bars).map(e => e.slice());
-delete O.bars;
-W.store();
-}
+kpWriteOut(O, W);  
 if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
 const U = MINE_UNDO.st,
 snap = () => {

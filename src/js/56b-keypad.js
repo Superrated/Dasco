@@ -180,6 +180,24 @@ function kpLanes(g, w, h, top, names, hits) {
   g.globalAlpha = 1;
 }
 let KP_STACK = { p: null, t: 0, s: -1, lanes: [] }; /* v1.835 the drum keypad's last hit, for two sounds at once */
+/* v1.845 SHORT PATTERNS WRITTEN OUT (Wim: "that needs addressing first"): a 1-, 2- or 3-bar pattern (O.bars) repeats
+   when it plays, but the keypads drew and typed only the bars it really holds — bars 3 and 4 sat empty in the picture
+   and a note typed there was dropped by the loop. Every keypad now opens such a pattern written out over all four
+   bars: the same notes in the same places, so it sounds the same, and every bar shows and can be typed. */
+function kpWriteOut(O, W) {
+  if (!O || !O.bars || O.bars >= 4) return;
+  const out = a => evLoop(a || [], O.bars)
+    .filter(e => e[0] < 64)
+    .map(e => e.slice());
+  if (O.ev && O.ev.length) O.ev = out(O.ev);
+  if (O.rows) Object.keys(O.rows).forEach(k => (O.rows[k] = out(O.rows[k])));
+  delete O.bars;
+  try {
+    W.store();
+  } catch (x) {
+    quiet(x);
+  }
+}
 function kpPicH(base) {
   const h = window.innerHeight || 800;
   /* v1.843 short phones (Wim's re-rate: the notes became dots): never below 72px from 630px up — every keypad
@@ -279,6 +297,7 @@ function kpCur(p) {
   return S.kp;
 }
 function keypadWrite(b, p, O, W) {
+  kpWriteOut(O, W);
   const K = kpCur(p),
     bass = p === 'bass',
     hstr = p === 'hstr';
@@ -1024,6 +1043,7 @@ function keypadWrite(b, p, O, W) {
    raise it, once more to erase it. The picture is the lane grid —
    a hit's brightness IS its loudness. */
 function drumKeypadWrite(b, p, O, W) {
+  kpWriteOut(O, W);
   const K = kpCur(p),
     lanes = W.rows.map(x => x[0]),
     lname = Object.fromEntries(W.rows);
@@ -1425,6 +1445,7 @@ function drumKeypadWrite(b, p, O, W) {
    The picture is a five-lane grid, one lane per stroke, like the
    drums; the POP note choice stays in the full grid for now. */
 function strokeKeypadWrite(b, p, O, W) {
+  kpWriteOut(O, W);
   const K = kpCur(p),
     lanes = GL.map((g, i) => [i, GLN[g]]);
   if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
@@ -1861,13 +1882,7 @@ const CHORD_VEL = [
 function chordKeypadWrite(b, p, O, W) {
   const K = kpCur(p);
   O.ev = O.ev || [];
-  if (O.bars && O.bars < 4) {
-    /* a 1- or 2-bar rhythm opens written out over all four bars (it sounds the same), so the picture shows
-       what plays and every bar can be typed */
-    O.ev = evLoop(O.ev, O.bars).map(e => e.slice());
-    delete O.bars;
-    W.store();
-  }
+  kpWriteOut(O, W); /* a 1- or 2-bar rhythm opens written out over all four bars (it sounds the same) */
   if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
   const U = MINE_UNDO.st,
     snap = () => {

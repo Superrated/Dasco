@@ -1443,6 +1443,18 @@ function mineScaleToKeys(H, heard) {
   H.mode = 'chord';
   return H;
 }
+/* v1.845 a copy of a 2-bar card repeats like the card: the drum, perc, guitar and hook copies kept only the bars the
+   card holds (32 of 64 steps for most perc cards and some drum cards), so bars 3 and 4 came out silent. The copy now
+   carries the card's length (O.bars); the keypad then writes it out over four bars. */
+function mineCopyBars(p, X) {
+  if (!X || X.bars) return;
+  try {
+    const pat = regenPat(p);
+    if (pat && pat.length < 64 && pat.length % 16 === 0) X.bars = pat.length / 16;
+  } catch (x) {
+    quiet(x);
+  }
+}
 const mineW = (p, O) => (p === 'lead' && O && O.mode && O.mode !== 'chord' ? MINE_WS : MINE_W[p]);
 /* v1.0 the writer, the same on every layer: tap an empty square = a note; tap a note = it is selected (the rows below change it); tap it again = gone.
    Drums and percussion have a lane per sound; UNDO, CLEAR, COPY, PASTE and TO ALL always work on the whole bar (all lanes). */
@@ -1502,6 +1514,7 @@ function mineWrite(b, p) {
       MINE_MSG = '';
       const wasOwn = mineOwnSpecAny(p);
       const X = W.make(from);
+      if (from === true) mineCopyBars(p, X);
       if (from === 'top' || from === 'one') mineStartShape(X, from);
       S.mineNew = false;
       W.store();

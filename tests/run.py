@@ -4341,6 +4341,37 @@ async def editor_rerate_fixes(b, url):
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
+async def short_patterns_written_out(b, url):
+    """v1.845 a 2-bar card copied into the editor repeats like the card (drums, perc, chords, hook): the copy plays
+    a note on every step the card plays over all four bars (bars 3-4 used to come out silent), and the keypad opens it
+    written out — no O.bars left, bars 3-4 hold the same notes as bars 1-2, so every bar shows and can be typed."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
+      for(const q of ['drums','perc','keys','lead']){
+        let P=null;
+        for(let i=0;i<60;i++){applyCard(deal(q)[0]);stop();P=regenPat(q);if(P&&P.length===32&&P.some(Boolean))break;P=null}
+        if(!P){o[q]='no 2-bar card';continue}
+        const before=new Set();for(let s=0;s<64;s++)if(P[s%32])before.add(s);
+        S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START FROM WHAT I HAVE').click();await w(250);stop();
+        const O=MINE_W[q].get();
+        const ev=(O.ev&&O.ev.length)?O.ev:Object.values(O.rows||{}).flat();
+        const half=a=>JSON.stringify([...new Set(a.filter(e=>e[0]<32).map(e=>e[0]))].sort((x,y)=>x-y));
+        const late=JSON.stringify([...new Set(ev.filter(e=>e[0]>=32).map(e=>e[0]-32))].sort((x,y)=>x-y));
+        const A=S.players[q].pat||[];const after=new Set();for(let s=0;s<64;s++)if(A[s%A.length])after.add(s);
+        o[q]={bars:O.bars||null,bars34:late===half(ev),plays:[...before].every(s=>after.has(s)),len:A.length,kp:!!document.querySelector('.kppic')};
+        closeSheet();await w(60)}
+      return o}''')
+    for q, v in r.items():
+        if isinstance(v, str):
+            continue
+        check(v['bars'] is None and v['bars34'] and v['kp'], f"{q}: the copy opens written out over four bars: {v}")
+        check(v['plays'], f"{q}: the copy plays every step the 2-bar card played, bars 3-4 too: {v}")
+    check(sum(1 for v in r.values() if not isinstance(v, str)) >= 3, f"enough 2-bar cards found: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
 async def main(words):
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)
     srv, url = serve()

@@ -5,6 +5,17 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.845 — Claude: short patterns written out in every editor (Wim, 2026-12-15: "that needs addressing first")
+
+- `kpWriteOut(O, W)` (56b-keypad.js) runs when any keypad opens (melodic, drum/perc, guitar, chords): a pattern with
+  `O.bars` < 4 is written out over all four bars (`evLoop`) and `O.bars` dropped — same notes, same sound, but bars
+  3-4 now show in the picture and can be typed (before, a note typed there was dropped by the loop).
+- **Bug fixed:** START FROM WHAT I HAVE (and ✎ EDIT in the roll) on a 2-bar card kept only bars 1-2 for drums, perc
+  and hook (most perc cards and some drum/hook cards are 32 steps), so the copy's bars 3-4 played silent.
+  `mineCopyBars(p, X)` gives the copy the card's length; the keypad then writes it out. Chords had this fixed in
+  v1.840. Older own patterns saved before this keep their (silent) bars 3-4 — nothing can tell them apart.
+- No dealt sound change; no TODAY item. Test: new short_patterns_written_out; editor tests pass.
+
 ## v1.844 — Claude: pattern editors, the five fixes from the re-rate (Wim, 2026-12-15: "All five")
 
 Re-rate at v1.842 (390×844 + 360×640): bass 8 · hook 8 · drums/perc 7.5 · chords 7 · guitar 6.5 · strings 6. Fixed:

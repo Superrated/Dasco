@@ -699,6 +699,7 @@ function humSheet(part, o) {
       MINE_MSG = '';
       const wasOwn = mineOwnSpecAny(p);
       const X = W.make(true);
+      mineCopyBars(p, X); /* v1.845 a 2-bar card's copy repeats like the card */
       S.mineNew = false;
       W.store();
       W.apply(X);

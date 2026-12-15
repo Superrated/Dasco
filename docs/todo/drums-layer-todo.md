@@ -28,3 +28,4 @@
 ## Editor (v1.837, Wim 2026-12-14: pattern editor graphics)
 - [x] Picture pass on every keypad: counted grid (16ths/beats/bars), the typed step lit as a gold column; drum, perc and guitar pictures are coloured lanes with names (colour swatches on short phones), hits as cells (accent full, plain smaller, ghost outline); the sound keys wear their lane colour.
 - [x] Two sounds at once: a different sound tapped within 0.4 s lands on the same step (kick + hat); the same sound again types the next step.
+- [x] v1.845 a copied 2-bar beat repeats over four bars (bars 3-4 were silent); every keypad opens short patterns written out.
