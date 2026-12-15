@@ -1155,12 +1155,21 @@ function schedStep(t) {
        mode and the display copies in rollNotes keep the dealt patterns) */
     return track ? arrPat(p, L, x) : L;
   };
-  x.f = feelT;
   /* swing: every second 16th lands late by a fixed amount (50% = straight, 58% = deep house shuffle) */
   x.sw = x.s % 2 === 1 ? (2 * swing() - 1) * d : 0;
   const hu = human();
-  x.jit = () => (Math.random() * 2 - 1) * (0.0012 + hu * 0.009);
-  x.hv = () => 1 - (0.06 + hu * 0.25) * Math.random();
+  /* v1.860 BAND FEEL (Wim: "not a bad GM MIDI player"; Claude measured the shipped feel as too small to hear):
+     the pitched parts had NO per-note looseness (only the drummer's fixed push/lay-back), drums ±3.5 ms, and the
+     loudness wobble only ever went softer. Now every pitched note wanders a few ms (disco ≈ ±5 ms), drums/perc
+     ≈ ±8 ms, and the loudness wobble goes both ways. The kick never moves (it reads no feel). FEEL_OLD = before. */
+  /* its own dice (feelRnd): a per-note draw from Math.random would shift every later deal's random stream */
+  x.f = FEEL_OLD ? feelT : k => feelT(k) + (feelRnd() * 2 - 1) * (0.002 + hu * 0.012);
+  x.jit = FEEL_OLD
+    ? () => (Math.random() * 2 - 1) * (0.0012 + hu * 0.009)
+    : () => (Math.random() * 2 - 1) * (0.003 + hu * 0.02);
+  x.hv = FEEL_OLD
+    ? () => 1 - (0.06 + hu * 0.25) * Math.random()
+    : () => 1 + (0.05 + hu * 0.2) * (Math.random() * 2 - 1);
   /* v1.452 SYNERGY 2: the bar's energy and pocket map, then the band hit's place */
   try {
     if (x.bs === 0) synBar(x);

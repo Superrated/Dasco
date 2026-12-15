@@ -31,3 +31,5 @@
 - [x] v1.845 a copied 2-bar beat repeats over four bars (bars 3-4 were silent); every keypad opens short patterns written out.
 
 - v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.
+
+- v1.860 (Claude): looser band feel behind FEEL_OLD, TODAY `band-feel-looser` waiting for Wim's ear. Open: disco hats sit ~10 ms late after the ×3 pocket (push them ahead?), hook velocity floor 0.74.

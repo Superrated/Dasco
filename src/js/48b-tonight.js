@@ -155,7 +155,8 @@ const TN_SIDE = {
   pedalguard: v => (v ? 'PEDALS CHECKED' : 'AS SHIPPED'),
   seamcut: v => (v ? 'SEAM CUT' : 'AS SHIPPED'),
   colour: v => (v ? 'IN KEY' : 'OLD COLOURS'),
-  kpass: v => (v ? 'NO PASSING' : 'KEYS SLIDE IN')
+  kpass: v => (v ? 'NO PASSING' : 'KEYS SLIDE IN'),
+  feel: v => (v ? 'LOOSER BAND' : 'TIGHT (OLD)')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -251,6 +252,7 @@ function tnResetAB() {
   SEAM_OLD = false; /* FAULT HUNT: the shipped default is the seam ring cut */
   COLOUR_OLD = false; /* CLAUDE NOTE-FAULTS #1: the shipped default is scale-true chord colours */
   KPASS_OLD = false; /* CLAUDE NOTE-FAULTS #2: the shipped default is no keys-only passing chord */
+  FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
   KEYS_GATE_OLD = false; /* BATCH 4: the shipped default is the varied keys gate */
   GTR_REG_OLD = false; /* BATCH 4: the shipped default is the lower chank band */
   GTR_RING_OLD = false; /* BATCH 4: the shipped default is the ringing RING family */
@@ -536,6 +538,9 @@ function tnSetup(x) {
        difference between the sides is whether the keys alone slide into the
        passing chord. Wim has not ruled on this one: the ear decides. */
     KPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'feel')
+    /* v1.860 BAND FEEL: playback-time A/B — the step reads FEEL_OLD for every note's timing and loudness */
+    FEEL_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   /* v1.827 the v1.825 stay / reshape / pedal behaviours: playback-time A/Bs, the flag is read per note */
   if (x.kind === 'stay') STAY_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'reshape') RESHAPE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
@@ -1136,6 +1141,9 @@ function tnApply(x, side) {
        switches live on the playing groove — the patterns are identical, only
        the keys' last-beat chord differs (theirs alone, or the band's) */
     KPASS_OLD = !v;
+  } else if (x.kind === 'feel') {
+    /* v1.860 BAND FEEL: read per step, so the side switches live on the playing groove */
+    FEEL_OLD = !v;
   } else if (x.kind === 'siblings' || x.kind === 'artic' || x.kind === 'subchord') {
     /* ARRANGER BATCH: arrPat / setCi read the flags per note, so the side
        switches live on the playing song */

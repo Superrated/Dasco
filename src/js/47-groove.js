@@ -2228,6 +2228,10 @@ let SEAM_OLD = false;
    on the chord the whole band sounds. */
 let COLOUR_OLD = false;
 let KPASS_OLD = false;
+let _feelSeed = 917;
+/* v1.860 BAND FEEL: the pitched parts' looseness has its own dice, so playing never shifts the dealer's Math.random stream */
+const feelRnd = () => (_feelSeed = (_feelSeed * 16807) % 2147483647) / 2147483647;
+let FEEL_OLD = false; /* v1.860 BAND FEEL: true = the pre-v1.860 feel (tiny looseness, ×1.5 pocket, softer-only wobble) */
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
 /* v1.751 ENGINE CONFLICTS 1: the FEEL page was dead whenever a drummer was set, which is the
@@ -2267,7 +2271,8 @@ const feelMs = k => {
   const D = drummer();
   if (!D) return 0;
   /* v1.458 Wim: the synergy was too subtle: each drummer's push and lay-back is 1.5x stronger, so the four sound clearly apart */
-  return 1.5 * (D.feel[k] || 0) + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
+  /* v1.860 BAND FEEL: the pocket doubles again (3–6 ms was below what the ear hears as feel); FEEL_OLD = ×1.5 */
+  return (FEEL_OLD ? 1.5 : 3) * (D.feel[k] || 0) + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
 };
 const feelT = k => feelMs(k) / 1000;
 /* v0.174: a little looseness by default (genre doc: a dead-steady kick, everything else slightly loose); the kick never moves.

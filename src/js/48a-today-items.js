@@ -1089,5 +1089,15 @@ const TODAY = [
     sides: [true, false],
     seed: 4111,
     pack: 'paris'
+  },
+  {
+    id: 'band-feel-looser',
+    g: 'FEEL',
+    t: 'THE BAND · LOOSER FEEL',
+    q: 'Same notes. One side is the old, machine-tight feel; the other lets each player drift a few ms and play some notes louder. Which sounds more like a band?',
+    kind: 'feel',
+    sides: [true, false],
+    seed: 4127,
+    pack: 'paris'
   }
 ];

@@ -56,10 +56,12 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 (SEAM_OLD). Rated items let their old path and flag be deleted — the cheapest code reduction there is.
 
 **Open, in priority order:**
-1. **Feel too small to hear** (Claude 13:50, measured): drummer looseness ±3.5 ms (sd ≈ 2 ms, effectively
-   quantised), push/lay-back 3–6 ms, `x.hv` only ever softer, hook velocity never below 0.74, hats lean late.
-   Direction: ~±8–10 ms looseness (kick stays steady), 10–15 ms pocket, hats slightly ahead, wider hook velocity,
-   longer HUMAN knob reach — as a TODAY A/B. Tool: `tools/note-faults/feel.py`.
+1. **Feel — v1.860 shipped the looser band behind `FEEL_OLD` (TODAY `band-feel-looser`, Wim's ear decides).** Pitched
+   parts had NO per-note looseness; now `x.f(part)` adds ±(2 + human×12) ms from its own dice (`feelRnd`, so playing
+   never shifts the dealer's Math.random stream); drums/perc `x.jit` ±(3 + human×20) ms; pocket ×3 (was ×1.5);
+   `x.hv` both ways ±(5 + human×20)%. Kick never moves. Measured (feel.py): hats sd 3.7 → 8.0 ms, perc 2.1 → 5.6,
+   bass 2.0 → 4.4, guitar 7.2 → 10.7. Still open: disco hats now sit ~10 ms LATE (the profile's own sign, doubled —
+   disco usually pushes hats ahead: ear call), hook velocity never below 0.74, HUMAN knob reach.
 2. **Cross-part contacts left after v1.859** (Muse's report-only joint capture): 30 held semitone contacts — chank×keys
    11, chank×lead 8, strings×keys 5, chank×strings 4, strings×lead 2, bass 0. Enforcement not decided.
 3. **Editor copy residues** (v1.859 A3): pedal/turn bars re-pitch inside their zone; generative cards (GROWN,
