@@ -5,7 +5,7 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
-## v1.852 — Claude: tweak pages cleanup (Wim's tweak review: "1 address, 2 fix, 3 and 4 yes, 5 small changes per screen") → Muse
+## v1.852–v1.853 — Claude: tweak pages cleanup (Wim's tweak review: "1 address, 2 fix, 3 and 4 yes, 5 small changes per screen") → Muse
 
 **Shipped:**
 1. **Gold = changed by you, against the card AS DEALT.** `applyCard` stores `S.dealt[p] = dealtSnap(p)` (length, repeats,
@@ -30,6 +30,8 @@ re-proposes something already decided.
 - The chords PLAY page is still the busiest (6 chips + 4 chord buttons + 4 knobs).
 - Pages without chips now carry an empty band above the knobs (the price of steady tabs).
 - `S.dealt` could be saved with the groove so gold survives a reload.
+
+v1.852 went out with merge-conflict markers in style.css (a pull mid-wrap-up); v1.853 removes them (both sides kept, the keypad rub/live colours and these rules).
 
 Tests: sgt_hints_point_at_real_buttons tweak_finetunes tweak_pages_coherence tweak_page_honesty_batch phone_layout
 kit_sound_screen editor_keypad_v2 — 7/7 (tweak_page_honesty_batch passes again). UI only, no sound change, no TODAY item.
