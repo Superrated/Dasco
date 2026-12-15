@@ -399,8 +399,42 @@ function revNeutral() {
     P.dens = DEFDENS[p];
   });
 }
+let DEAL_INHERIT_OLD = false;
 function revDeal(seed, pk, human) {
   revNeutral();
+  /* v1.860 REPEATABLE DEALS (Claude): a seeded deal used to inherit who/what came before — the previous groove's
+     key and scale (vibePick weighs the progression in S.scale; dealKeys offers the current key/scale first), the
+     recently-shown cards (S.dealSeen), the player's own picks and stars (pickPersonal), the keys sound families dealt
+     lately (keysFamLast), the guitar's last shape (gtrLast) and the parts not dealt yet (early parts were scored for
+     fit against the previous / random startup groove). So the same seed dealt different grooves. The deal now
+     starts from one fixed key and scale with every part empty and those memories neutral, and puts them back
+     after; the seeded draws are unchanged. DEAL_INHERIT_OLD restores the inheriting deal. */
+  const seen0 = S.dealSeen,
+    pers0 = pickPersonal,
+    fam0 = keysFamLast;
+  if (!DEAL_INHERIT_OLD) {
+    S.key = 0;
+    S.scale = 'aeolian';
+    try {
+      applyScale();
+    } catch (e) {
+      quiet(e);
+    }
+    S.dealSeen = {};
+    pickPersonal = () => 0;
+    keysFamLast = [];
+    REV_PARTS.forEach(q => {
+      const P = S.players[q];
+      if (P) P.pat = new Array(64).fill(null);
+      try {
+        dropCache(q);
+      } catch (e) {
+        quiet(e);
+      }
+    });
+    if (typeof SOUNDING !== 'undefined') SOUNDING.length = 0;
+    gtrLast = null;
+  }
   const r0 = Math.random;
   let s = 1000 + (seed % 100000) * 7919;
   Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -429,6 +463,11 @@ function revDeal(seed, pk, human) {
     S.walk.step = WALK.length - 1;
   } finally {
     Math.random = r0;
+    if (!DEAL_INHERIT_OLD) {
+      S.dealSeen = seen0;
+      pickPersonal = pers0;
+      keysFamLast = fam0;
+    }
   }
 }
 /* the whole pack as a short song: every section once, the PEAK twice (RATE ALL's review song) */
