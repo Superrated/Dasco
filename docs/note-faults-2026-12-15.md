@@ -52,6 +52,16 @@ Scripts are in `tools/note-faults/` (headless Chrome at `/usr/bin/google-chrome`
   | strings | 27 of 37 | 24.5% | COUNTER MELODY 16/17, GLIDING PAD 8/10, TRILL 160/208 |
   | keys | 19 of 19 | 45.2% | MIDNIGHT DRIVE 66/80, CHURCH STEPS 62/81 (22 of 41 keys cards also vary without the editor) |
   | guitar | 16 of 29 | 8.3% | GALLOP 52/222, ON THE AND 48/161 |
+  **Why** (`editor_copy_why.py`: card events vs copied events, plus the original events with only `fix:true` added):
+  1. The copy drops card markers: bass `dn:1` (octave down → the copy jumps up an octave, STRUT GROOVE 15),
+     `slide`, hook `pi`/`nf`; approach `ap:"0"` becomes `ap:"l"`; soft notes v 0.5 become 0.78.
+  2. The copy re-spells hook notes: every note gains `wc` (written-over chord, so it keeps the pitch of the chord it
+     was copied on instead of following) and `h:1`; GROWN changes 70 of 72 notes from this alone (fix flag alone: 0).
+     FRENCH STAIRS is written with different degrees (c 5 → 7).
+  3. `fix:true` notes skip dealer adjustments (octave placement 50-sequencer.js:2369, CF2 2756, etc.): the original
+     events with only `fix:true` added change FUNKY MELODY 28/36, OFFBEAT HOUSE 4 7/50, DUB HOLD 7 6/52.
+  Fix direction: the copy keeps every card field and adds no pitch-changing field; a copied card plays through the
+  card path until the user edits a note (e.g. mark copied notes `fromCard` instead of `fix`).
   MOTIF FOUR is the card `hook_scale_notes_become_keys` claims plays the same pitches: it compares pitch classes via
   rollNotes, not the planned notes. A fix is proven when this sweep reports 0 changed cards.
 - The existing editor tests pass because each checks one card, pitch class only, via `rollNotes`, not the played sound.
