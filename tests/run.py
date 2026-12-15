@@ -4510,7 +4510,7 @@ async def play_in_colours_length(b, url):
           const tapKey=t=>{const k=key(t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));};
           const slim=t=>[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.textContent.includes(t));
           for(const q of ['drums','bass','keys','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
-          const maj=CH.findIndex((c,i)=>i!==14&&c.t[1]===4&&c.t[2]===7);S.slots=[0,maj,0,maj];S.chordRate=1;
+          S.scale='aeolian';applyScale();/* a major chord whose scale 4 is a plain 4th (over some, the scale's 4 is a #11 that does not rub) */const maj=CH.findIndex((c,i)=>{if(i===14||c.t[1]!==4||c.t[2]!==7)return false;try{return bassOff('4',i)===5}catch(e){return false}});S.slots=[0,maj,0,maj];S.chordRate=1;
           const realStep=mineLiveStep;
           for(const q of ['bass','lead','hstr']){
             S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
