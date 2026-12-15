@@ -1,0 +1,40 @@
+# Builds the app on every push to main and publishes it to GitHub Pages, so nobody has to commit the built
+# 3 MB index.html / dist files. Active once the repo's Settings > Pages > Source is set to "GitHub Actions";
+# until then Pages keeps serving the committed root index.html and this workflow's deploy step is simply unused.
+name: build and publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 build.py
+      - name: site folder = what Pages served before (the whole repo but git internals), freshly built
+        run: |
+          rsync -a --exclude .git --exclude .github --exclude _site ./ _site/
+          ls _site | head -40
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
