@@ -3481,8 +3481,24 @@ async def stage_scene(b, url):
       ov.hidden = true;
       if (typeof drawReveal === 'function') drawReveal();
       out.pausedWhenClosed = fst ? fst.classList.contains('paused') : false;
+      /* every step of a member's frame loop must land on a WHOLE frame:
+         background-position 0/20/40/60/80/100% for a 600% strip. The old
+         steps(6) over 0->100% sat at 16.7% increments and spliced poses. */
+      out.frameStops = [];
+      const f0 = wst.querySelector('.stmf');
+      const a0 = f0.getAnimations()[0];
+      const dur = a0.effect.getTiming().duration;
+      a0.pause();
+      for (let i = 0; i < 6; i++) {
+        a0.currentTime = dur * (i + 0.5) / 6;
+        await w(50);
+        out.frameStops.push(parseFloat(getComputedStyle(f0).backgroundPositionX));
+      }
+      a0.play();
       return out;
     }''')
+    wholes = [0, 20, 40, 60, 80, 100]
+    assert all(min(abs(s - w) for w in wholes) < 0.6 for s in r['frameStops']), r['frameStops']
     assert r['oldVideoBits'] == 0, r
     assert r['welcomeStage'] and r['welcomeMembers'] == 7, r
     assert r['plateOk'], r

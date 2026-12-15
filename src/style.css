@@ -10165,9 +10165,19 @@ header #bMenu {
   background-size: 600% 100%;
   image-rendering: pixelated;
 }
+/* frame k of a 600%-wide strip sits at background-position 20k% (the % aligns
+   image and window at that fraction, so the travel is 5 frame-widths, not 6).
+   The old from->to with steps(6) landed on 0/16.7/33.3/50/66.7/83.3% — every
+   step after the first spliced two poses. Explicit stops + step-end hold each
+   whole frame for exactly 1/6 of the loop. */
 @keyframes stmframes {
-  from { background-position: 0% 0; }
-  to { background-position: 100% 0; }
+  0% { background-position: 0% 0; }
+  16.667% { background-position: 20% 0; }
+  33.333% { background-position: 40% 0; }
+  50% { background-position: 60% 0; }
+  66.667% { background-position: 80% 0; }
+  83.333% { background-position: 100% 0; }
+  100% { background-position: 100% 0; }
 }
 @keyframes stagebob {
   0%, 100% { transform: translateY(0); }

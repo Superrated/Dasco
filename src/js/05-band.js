@@ -249,7 +249,7 @@ function buildStage(mode) {
     m.style.animationDelay = (-phase * beat).toFixed(3) + 's';
     const f = el('div', 'stmf');
     f.style.backgroundImage = 'url(' + document.getElementById('stagesrc-' + p).src + ')';
-    f.style.animation = 'stmframes ' + (fBeats * beat).toFixed(3) + 's steps(6) infinite';
+    f.style.animation = 'stmframes ' + (fBeats * beat).toFixed(3) + 's step-end infinite';
     f.style.animationDelay = (-STAGE_FPHASE[p] * fBeats * beat).toFixed(3) + 's';
     m.append(f);
     stage.append(m);
