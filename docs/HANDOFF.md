@@ -5,6 +5,23 @@ something changes, do not append diaries. Batch reports go in commit messages an
 up to 2026-12-15 15:30 (v1.859) is in `docs/handoff-archive/HANDOFF-until-2026-12-15.md` (read only when you need
 the details of an older decision; grep it, don't read it whole).
 
+## PRIORITY 1 — the wrong notes (Wim 15:34: "audio fix has total priority … the wrong notes thing")
+
+Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v1.857, + bass-then-chord-card check):
+- **Out-of-key is mostly fixed** by Muse's colour fix: keys 4.9 → 2.4%, hook 5.8 → 3.7%, strings 3.2 → 2.3%; chord
+  cards picked after a bass now 0–2% out of key (were 12–28%). Outliers: CLAV STRUT 15%, BOOGIE THIRTEEN 6%.
+- **Clashes are NOT fixed** (notes overlapping another part a semitone / minor 9th apart for ≥ 60 ms): hook 14.0%,
+  strings 10.0%, keys 8.3%, bass 7.6%, guitar 6.2% — within ~1 point of v1.857. Even in-key chord cards give
+  bass×keys semitone hits up to 8 per 8 bars (MEMORY STAB 8, KEEP · DIRTY CLAV 6, MAJOR SHUTTLE 5).
+- **So what Wim still hears is two IN-KEY notes a half step apart in different parts at the same moment** (e.g.
+  bass E vs keys F in C). Cause, named in the census: no point in the pipeline compares all parts' sounding pitches;
+  every check is one part vs the chord. Muse's report-only joint capture already counts them (30 held contacts:
+  chank×keys 11, chank×lead 8, strings×keys 5, chank×strings 4, strings×lead 2).
+- **Next step (proposed):** turn that joint capture into a guard at note-out for the DEALT parts (never user-written
+  notes, `mayAlter`): when a new note would land a semitone from a note another part is holding, move it to the
+  nearest chord tone (or drop it if it is a passing note). Priority order by measured share: hook, strings, keys.
+  TODAY A/B with a flag; done when the scorecard's clash % drops clearly (≥ 3 points on hook/strings) and Wim hears it.
+
 ## Now (2026-12-15, v1.859 on main and on the public artifact)
 
 **Waiting for Wim's ear (TODAY, 62 ratable items):** `chord-colours-inkey` (COLOUR_OLD), `keys-passing-chord`
