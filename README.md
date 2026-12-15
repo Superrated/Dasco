@@ -35,7 +35,7 @@ Sound engines include ports of Mutable Instruments Plaits (MIT licence, Emilie G
 
 ## Install on your phone
 
-Phone app: https://superrated.github.io/Dasco/ (GitHub Pages, from `main`, root folder).
+Phone app: https://superrated.github.io/Dasco/ (GitHub Pages, from `main`, root folder). From 2026-12-15 a GitHub Action (`.github/workflows/pages.yml`) also builds and publishes it on every push; once Pages' source is set to "GitHub Actions" the built files no longer need committing (see HANDOFF).
 
 - **iPhone (Safari):** open the link, tap Share, then *Add to Home Screen*.
 - **Android (Chrome):** open the link, tap the menu (three dots), then *Install app*.
