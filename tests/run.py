@@ -2953,6 +2953,61 @@ async def today_grooves_survive_a_reload(b, url):
 
 
 @test
+async def today_snap_guard(b, url):
+    """v1.864 SNAP GUARD: a stored TODAY groove is only trusted from the current epoch and only if it
+    restores audible. A v1.859 str-pedal-guard snap (written before the stamp existed) restored
+    running-but-silent under v1.863 — the store trusted any matching key forever, unlike dd_review,
+    which purges cross-version entries. Now: a fresh setup stores its groove stamped with SNAP_EPOCH;
+    a same-epoch entry restores the exact groove; a legacy (unstamped) entry is evicted on sight and
+    the item deals fresh and plays; a same-epoch entry that restores empty is evicted at setup and
+    re-dealt. Ratings (dd_today) are a separate store and are not touched."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();todaySheet();await w(150);
+      const x=TODAY.find(i=>i.id==='str-pedal-guard');
+      const sig=()=>JSON.stringify({slots:S.slots,key:S.key,scale:S.scale,p:PL.map(p=>[S.players[p].pat,S.players[p].spec])});
+      const store=()=>JSON.parse(localStorage.getItem('dd_today_snap')||'{}');
+      const k1=Object.keys(store()).find(k=>k.startsWith(x.id))||tnSnapKey(x,x.id+'|');
+      const wipe=()=>{for(const k of Object.keys(TN_CACHE))delete TN_CACHE[k]};
+      const o={};
+      TN.side=0;tnSetup(x);
+      o.k1=Object.keys(store()).find(k=>k.startsWith(x.id));
+      o.stamped=!!(o.k1&&store()[o.k1]&&store()[o.k1].v===SNAP_EPOCH);
+      o.s1=JSON.stringify(store()[o.k1].s);
+      o.sig1=sig();o.aud1=tnSnapAudible();
+      /* (b) same epoch: scramble the dealer's hidden state, drop the session cache — the stored groove returns exact */
+      let sd=5;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;
+      for(let k=0;k<6;k++)for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[k%4]);
+      stop();wipe();TN.side=0;tnSetup(x);
+      o.sameGroove=sig()===o.sig1;
+      o.entryKept=JSON.stringify(store()[o.k1].s)===o.s1&&store()[o.k1].v===SNAP_EPOCH;
+      /* (a) legacy entry, as v1.859 wrote it (no v): never restored, evicted, item deals fresh and plays */
+      const L=store();delete L[o.k1].v;localStorage.setItem('dd_today_snap',JSON.stringify(L));wipe();
+      o.getLegacy=tnSnapGet(x,x.id+'|')===undefined;
+      o.keyGone=!(o.k1 in store());
+      TN.side=0;tnSetup(x);
+      o.audA=tnSnapAudible();o.restamped=!!(store()[o.k1]&&store()[o.k1].v===SNAP_EPOCH);
+      tnPlay(x,0);await w(1400);
+      o.playing=!!S.playing&&REV.playing===x.id;
+      const v1=S.vstep;await w(600);o.steps=S.vstep-v1;
+      stop();
+      /* (c) same epoch but the stored groove restores empty: evicted at setup, dealt fresh */
+      const P=store();const empty=JSON.parse(JSON.stringify(P[o.k1].s));
+      for(const p of PL){if(empty.players&&empty.players[p]){empty.players[p].pat=[];empty.players[p].spec=null}}
+      P[o.k1]={s:empty,t:Date.now(),v:SNAP_EPOCH};localStorage.setItem('dd_today_snap',JSON.stringify(P));wipe();
+      TN.side=0;tnSetup(x);
+      o.audC=tnSnapAudible();
+      o.redealt=!!(store()[o.k1]&&JSON.stringify(store()[o.k1].s)!==JSON.stringify(empty));
+      closeSheet();return o}''')
+    check(r['stamped'] and r['aud1'], f"fresh setup stores an epoch-stamped, audible groove: {r}")
+    check(r['sameGroove'] and r['entryKept'], f"same-epoch entry restores the exact groove: {r}")
+    check(r['getLegacy'] and r['keyGone'], f"legacy entry is never restored and is evicted: {r}")
+    check(r['audA'] and r['restamped'], f"after eviction the item deals fresh and re-stores stamped: {r}")
+    check(r['playing'] and r['steps'] > 0, f"the re-dealt item actually plays (steps advancing): {r}")
+    check(r['audC'] and r['redealt'], f"an empty-restoring entry is evicted and re-dealt: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def today_queue_reset(b, url):
     """v1.861 FULL RESET (Wim 2026-12-15): the TODAY sheet shows only the items that judge the current, unrated
     changes; every older item is off ('reset'), still defined, its stored ratings untouched."""

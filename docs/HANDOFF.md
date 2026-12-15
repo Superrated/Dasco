@@ -49,7 +49,19 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
-## Now (2026-12-15, v1.863 on main and on the public artifact)
+## Now (2026-12-15, v1.864 on main and on the public artifact)
+
+**v1.864 — TODAY SNAP GUARD (Knipoog; Wim: "build the guard and publish now").** Wim's phone: `str-pedal-guard`
+ran but stayed silent — its groove had been frozen into `dd_today_snap` under v1.859 and the store trusted any
+matching key forever (no version gate; `dd_review` purges cross-version entries, the snap store never did).
+The guard, in `48b-tonight.js`: stored grooves now carry an epoch stamp (`SNAP_EPOCH` = 1, bumped only when
+playback/restore semantics change); `tnSnapGet` evicts and never restores an unstamped or wrong-epoch entry
+(per-key `tnSnapEvict` — `tnSnapClear` stays all-or-nothing); and `tnSetup` validates a restored groove with
+`tnSnapAudible()` (every preview part has a spec and notes), evicting and re-dealing one that restores empty.
+Ratings (`dd_today`) and saved grooves (crate) untouched; same-epoch grooves restore exactly as before.
+Covering test `today_snap_guard`. Gates: `--core` 22/22, `today_queue_reset` + `today_listening_sheet` green,
+scorecard vs a pristine v1.863 run inside run-to-run noise (the change governs stored-snap trust only, it
+deals no notes). Not tested: Wim's actual legacy snap — his next open of the item is the proof.
 
 **v1.863 — the two cleanups + DIRTY CLAV tone (Knipoog).** The 42-flag deletion and the DEV menu cleanup below
 shipped together, plus the `kfmclav` worklet filter `cut` 7 → 5 (DIRTY CLAV darker; measured centroid

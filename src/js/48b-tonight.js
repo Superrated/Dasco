@@ -203,13 +203,38 @@ const TN_CACHE = {};
    item plays the same groove on every visit until its definition changes. Oldest entries go first when the
    phone's storage is full. tnSnapClear() forgets them all. */
 const TN_STORE = 'dd_today_snap';
+/* v1.864 SNAP GUARD: stored grooves carry an epoch stamp and are only trusted from the current
+   epoch. The store had no version gate, so a groove frozen by an old build was restored forever —
+   a v1.859 str-pedal-guard snap came back running-but-silent under v1.863 (the ▶ lit, the setup
+   ran, nothing sounded) while fresh deals of the same item played. dd_review already purges
+   cross-version entries on sight; dd_today_snap now does the same by epoch. Bump SNAP_EPOCH only
+   when playback/restore semantics change, so an item's groove still survives ordinary updates. */
+const SNAP_EPOCH = 1;
 const tnSnapKey = (x, k) => k + '#' + [x.seed, x.pack, x.kind].join('/');
+function tnSnapEvict(x, k) {
+  /* forget ONE stored groove (tnSnapClear is all-or-nothing): this item deals fresh next setup */
+  delete TN_CACHE[k];
+  try {
+    const L = JSON.parse(localStorage.getItem(TN_STORE) || '{}');
+    if (L[tnSnapKey(x, k)]) {
+      delete L[tnSnapKey(x, k)];
+      localStorage.setItem(TN_STORE, JSON.stringify(L));
+    }
+  } catch (e) {
+    quiet(e);
+  }
+}
 function tnSnapGet(x, k) {
   if (TN_CACHE[k]) return TN_CACHE[k];
   try {
     const L = JSON.parse(localStorage.getItem(TN_STORE) || '{}'),
       e = L[tnSnapKey(x, k)];
     if (e && e.s) {
+      if (e.v !== SNAP_EPOCH) {
+        /* a groove frozen by another epoch (or before the stamp existed): never restore it */
+        tnSnapEvict(x, k);
+        return undefined;
+      }
       TN_CACHE[k] = e.s;
       return e.s;
     }
@@ -226,7 +251,7 @@ function tnSnapPut(x, k, s) {
   } catch (e) {
     quiet(e);
   }
-  L[tnSnapKey(x, k)] = { s, t: Date.now() };
+  L[tnSnapKey(x, k)] = { s, t: Date.now(), v: SNAP_EPOCH };
   for (let tries = 0; tries < 200; tries++) {
     try {
       localStorage.setItem(TN_STORE, JSON.stringify(L));
@@ -251,6 +276,17 @@ function tnSnapClear() {
   } catch (e) {
     quiet(e);
   }
+}
+/* v1.864 SNAP GUARD (validate-on-restore): a restored groove is trusted only if it can sound —
+   every part the preview plays carries a spec and a pattern with notes in it. A same-epoch entry
+   that restores empty (a corrupt or half-written store) is evicted by tnSetup and dealt fresh
+   instead of previewing silence. Reads the state grooveApply just put back, so it runs after it. */
+function tnSnapAudible() {
+  for (const p of REV_PARTS) {
+    const P = S.players[p];
+    if (!P || !P.spec || !(P.pat || []).some(Boolean)) return false;
+  }
+  return true;
 }
 /* pin the groove's bass to a lines group's card k, through the same spec the dealer writes */
 function tdPin(x, k) {
@@ -456,7 +492,7 @@ function tnSetup(x) {
         : 0
       : '') +
     (x.kind === 'lines' ? '|' + (TN && TN.lineIx ? TN.lineIx : 0) : '');
-  const cached =
+  let cached =
     x.kind !== 'levels' &&
     x.kind !== 'fills21' &&
     x.kind !== 'siblings' &&
@@ -466,7 +502,14 @@ function tnSetup(x) {
   if (cached) {
     /* this item was already dealt this session: put that exact groove back */
     grooveApply({ s: cached, name: '' });
-  } else {
+    if (!tnSnapAudible()) {
+      /* v1.864 SNAP GUARD: the stored groove restored to silence — forget it and deal
+         fresh below instead of previewing a running-but-silent groove */
+      tnSnapEvict(x, cacheKey);
+      cached = undefined;
+    }
+  }
+  if (!cached) {
     const _tips = [bandTip, sgtHint, theoryBite];
     bandTip = sgtHint = theoryBite = () => '';
     try {
