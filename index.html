@@ -9872,6 +9872,7 @@ height: 30px;
 .kpnav { min-width: 52px; min-height: 34px; font-size: 20px; }
 .kpjobs { margin: 4px 0; }
 .kpkeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+#sheet .box .kpkeys:not(.kpdrum) .kpkey { min-height: 84px; }
 .kpkey { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 64px; border-radius: 12px; background: var(--panel, #33222b); border: 1px solid var(--line, #4a3540); color: var(--ink, #f3e6d0); cursor: pointer; }
 .kpkey b { font-size: 23px; line-height: 1; }
 .kpkey small { font-size: 11px; opacity: .72; letter-spacing: .06em; }
@@ -9880,7 +9881,7 @@ height: 30px;
 .kpkey.col b { color: var(--violet, #a297e0); }
 .kpkey.col { border-color: rgba(162, 151, 224, .6); background: rgba(162, 151, 224, .1); }
 .kpkey.dup { opacity: .38; }
-body:has(.kppic) #toast { top: 64px; bottom: auto; }
+body:has(.kppic) #toast { top: 181px; bottom: auto; }
 .kpdrum .kpkey { box-shadow: inset 0 -4px 0 var(--lane, transparent); }
 #sheet .box .kpchord .kpkey { min-height: 140px; }
 #sheet .box .kpchord .kpkey b { font-size: 26px; }
@@ -9930,6 +9931,9 @@ min-height: 34px;
 #sheet .box .kpkey,
 #sheet .box .kpdrum .kpkey {
 min-height: 44px;
+}
+#sheet .box .kpkeys:not(.kpdrum) .kpkey {
+min-height: 64px;
 }
 #sheet .box .kpkey b {
 font-size: 20px;
@@ -11565,7 +11569,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.855';
+const VERSION = '1.856';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -12022,7 +12026,6 @@ RESHAPE_OFF = false,
 PEDAL_OFF = false,
 BREATH_OFF = false;
 let BASSCHK_OLD = false,
-HOOKTRUE_OLD = false,
 STRGLIDE_OLD = false;
 const hookStayCard = () => {
 if (STAY_OFF) return false;
@@ -30078,7 +30081,7 @@ return { a: accM, off: prof === 'brass' && accM > 0 ? 0 : baseOff, prof };
 function leadNote(t, m, len, slide, op) {
 op = op || {};
 if (!op.orn && voxSinging(t)) return;
-if (followMode('lead') !== 'off' && !(op.tp && !HOOKTRUE_OLD)) m = chordFix(m, S.ciNow);
+if (followMode('lead') !== 'off' && !op.tp) m = chordFix(m, S.ciNow);
 if (!op.orn && flOrnament(t, m, len, slide, op)) return;
 if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;
 if (len != null) len *= bloomLen(t, 0.6);
@@ -34993,52 +34996,19 @@ hkSet('m1organ', { cut: 2600, res: 0.2, fe: 1, fd: 0.2, fs: 0.4, a: 0.004, d: 0.
 hkSet('garageorgan', { cut: 1800, res: 0.35, fe: 1.6, fd: 0.25, fs: 0.35, a: 0.004, d: 0.3, s: 0.45, r: 0.2, cho: 0.3, pl: 0.35, vel: 0.95 });
 hkSet('samplerpoly', { cut: 3000, res: 0.25, fe: 1.5, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.4, r: 0.35, cho: 0.5, pl: 0.45, vel: 0.85 });
 const BRASS_FIX = {
-hornens: { cut: 1500, kt: 0.6, drv: 0.3, fe: 2.6, fa: 0.03, fd: 0.35, fs: 0.38, a: 0.025, d: 0.3, s: 0.72, r: 0.22, vel: 0.92 },
+hornens: { cut: 1500, kt: 0.6, drv: 0.3, fe: 2.6, fa: 0.03, fd: 0.35, fs: 0.38, a: 0.025, d: 0.3, s: 0.72, r: 0.22, vel: 0.8 },
 obbrass: { cut: 1650, drv: 0.38, fe: 2.8, fd: 0.38, fs: 0.34, d: 0.35, s: 0.72, drift: 0.6 },
 softhorns: { cut: 1750, drv: 0.38, fe: 2, fd: 0.35, fs: 0.38, d: 0.35, s: 0.66 },
 p5brass: { cut: 1750, fe: 2.8, fd: 0.38, fs: 0.28, d: 0.38, s: 0.7 },
 warmbrass: { cut: 1350, fe: 2.2, fd: 0.5, fs: 0.4, d: 0.45, s: 0.74 }
 };
 const BRASS_FIX_L = { hornens: { 1: { g: 0.26 } }, obbrass: { 1: { g: 0.27 } }, p5brass: { 1: { g: 0.17 } }, warmbrass: { 0: { g: 0.72 } } };
-let BRASS_OLD = false;
-let BRASS_PRE = null,
-BRASS_IS_OLD = true;  
-function brassSnap() {
-BRASS_PRE = {};
 for (const id in BRASS_FIX) {
 const p = HOOK2[id];
 if (!p) continue;
-const s = { keys: {}, layers: {} };
-for (const k in BRASS_FIX[id]) s.keys[k] = p[k];
-for (const li in BRASS_FIX_L[id] || {}) s.layers[li] = { g: (p.L[+li] || {}).g };
-BRASS_PRE[id] = s;
-}
-}
-function brassApply(old, fx) {
-if (!BRASS_PRE) brassSnap();
-if (old === BRASS_IS_OLD) return;
-BRASS_IS_OLD = old;
-for (const id in BRASS_FIX) {
-const p = HOOK2[id],
-s = BRASS_PRE[id];
-if (!p || !s) continue;
-if (old) {
-for (const k in BRASS_FIX[id]) {
-if (s.keys[k] === undefined) delete p[k];
-else p[k] = s.keys[k];
-}
-for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) p.L[+li].g = s.layers[li].g;
-} else {
 Object.assign(p, BRASS_FIX[id]);
 for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) Object.assign(p.L[+li], BRASS_FIX_L[id][li]);
 }
-}
-if (fx === false) return;  
-if (typeof miCfg === 'function') miCfg();
-if (typeof dropCache === 'function') dropCache('lead');
-}
-brassSnap();
-brassApply(false, false);
 Object.values(HOOK2).forEach(P => {
 if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
 });
@@ -37100,6 +37070,7 @@ return (c._feel = [perBar <= 3 ? 'lots of space' : perBar <= 5.5 ? 'steady' : pe
 return (c._feel = [room, second].filter(Boolean).join(', '));
 }
 const cardSndName = c => ((SOUNDS[c.p] || []).find(x => x[0] === c.snd) || [0, ''])[1];
+const dispName = t => (t || '').replace(/ [1-9][0-9]?$/, '');
 function cardSub(c) {
 if (!PLAIN_OFF && ['bass', 'keys', 'chank'].includes(c.p) && c.f && !c.mine && !c.mem && !fromBass(c)) {
 const nm = cardSndName(c),
@@ -38148,7 +38119,7 @@ bandTip(c.p) ||
 : '') ||
 sgtHint(c.p) ||
 theoryBite(c.p) ||
-(c.title ? c.title.charAt(0) + c.title.slice(1).toLowerCase() + '. ' : '') + bandOk(c.p)
+(c.title ? dispName(c.title).charAt(0) + dispName(c.title).slice(1).toLowerCase() + '. ' : '') + bandOk(c.p)
 );
 }
 if (typeof dealtSnap === 'function' && PL.includes(c.p)) {
@@ -39145,6 +39116,11 @@ vocalPackAsk()
 } else {
 if (!S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
 if (p === 'key' && !S.walk.cards.key.some(c => c.own)) S.walk.cards.key.push(ownKeyCard());
+const dispTitles = S.walk.cards[p].map(c => dispName(c.title)),
+faceTitle = c => {
+const d = dispName(c.title);
+return dispTitles.filter(t => t === d).length > 1 ? c.title : d;
+};
 const off = PL.includes(p) && S.players[p] && S.players[p].mute;
 S.walk.cards[p].forEach(c => {
 const cur = S.walk.cur[p],
@@ -39164,7 +39140,7 @@ b.title = 'Made from your bassline';
 b.append(bassBadge());
 }
 b.append(
-el('b', '', (c.fav ? '★ ' : '') + c.title),
+el('b', '', (c.fav ? '★ ' : '') + faceTitle(c)),
 el(
 'small',
 '',
@@ -40674,7 +40650,7 @@ S.kPg = save;
 }
 function headSoundLine(p, cur) {
 const sn = sndName(p),
-tt = cur ? cur.title : '';
+tt = cur ? dispName(cur.title) : '';  
 if (tt && sn && tt.split(' · ').includes(sn)) return tt;
 return (tt ? tt + ' · ' : '') + sn;
 }
@@ -41400,11 +41376,11 @@ inp.type = 'range';
 inp.min = 0;
 inp.max = 100;
 inp.value = Math.round((P.mor ? P.mor.m : 0) * 100);
-const tb = el('button', '', P.mor ? '→ ' + P.mor.title + ' ▸' : '→ NEXT CARD ▸');
+const tb = el('button', '', P.mor ? '→ ' + dispName(P.mor.title) + ' ▸' : '→ NEXT CARD ▸');
 tb.addEventListener('click', () => {
 const c = morphTarget(p, true);
 if (c) {
-tb.textContent = '→ ' + c.title + ' ▸';
+tb.textContent = '→ ' + dispName(c.title) + ' ▸';
 setMorph(p, inp.value / 100);
 }
 });
@@ -41413,7 +41389,7 @@ inp.addEventListener('input', () => {
 ensureAudio();
 if (!P.mor) {
 const c = morphTarget(p);
-if (c) tb.textContent = '→ ' + c.title + ' ▸';
+if (c) tb.textContent = '→ ' + dispName(c.title) + ' ▸';
 }
 const v = inp.value / 100;
 setMorph(p, v);
@@ -42023,7 +41999,7 @@ drawRoll();
 } catch (e) {
 quiet(e);
 }
-sgtSay('Another like this: ' + c.title.charAt(0) + c.title.slice(1).toLowerCase() + '. UNDO goes back.');
+sgtSay('Another like this: ' + dispName(c.title).charAt(0) + dispName(c.title).slice(1).toLowerCase() + '. UNDO goes back.');
 return c;
 }
 restorePart(p, snap0);  
@@ -45556,7 +45532,8 @@ if (busyClash(c, pv)) c._clash = 1;
 return c;
 }
 let DEALSAME_OLD = false,
-KPREV_OLD = false;
+KPREV_OLD = false,
+KEEP2_OLD = false;  
 function dealSig(c) {
 try {
 delete c._pv;
@@ -45782,7 +45759,7 @@ S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
 if (p === 'keys' && S.walk.cur.bass)
 out
 .filter(c => c.f && Array.isArray(c.f.chords) && !c.mem && !c.mine)
-.slice(0, 2)
+.slice(0, KEEP2_OLD ? 2 : 1)
 .forEach(c => {
 c.f.chords = S.slots.slice();
 c.f.rate = S.chordRate || 1;
@@ -49736,6 +49713,7 @@ pack: 'philly'
 },
 {
 id: 'brass-fix',
+off: 'retired',
 g: 'SOUND FIX',
 t: 'BRASS · HORN ENSEMBLE',
 q: 'The horn patch that kept ruining grooves, opened up and shaped — brass with bite, or was the old honk better?',
@@ -50246,6 +50224,7 @@ pack: 'rink'
 },
 {
 id: 'basschk-approaches',
+off: 'retired',
 g: 'WRONGNESS',
 t: 'BASS APPROACHES · CHORD CHECK',
 q: 'The bass line from the hunt: its approach and figure tones were never chord-checked — a held Eb sat over Em9, flat-5 and flat-9 approaches rubbed the sounding chord. One side checks them like every other part; the other plays them as shipped. Which sits right?',
@@ -50268,6 +50247,7 @@ hookIdx: 21
 },
 {
 id: 'hooktrue-arch',
+off: 'retired',
 g: 'WRONGNESS',
 t: 'HOOK · PLAYED AS SCORED',
 q: 'The ARCH MOTIF hook: the dealer scored its stayed Ab, but playback used to "repair" it to A against the chord — the played hook was not the scored hook. One side plays the hook exactly as scored; the other repairs it as shipped. Which is the hook?',
@@ -50476,8 +50456,6 @@ GTRW_OFF = false;
 STR_PAD_OFF = false;
 APPR_RATE_OLD = false;
 STYLEDEAL_OFF = false;
-BRASS_OLD = false;
-brassApply(false);
 APPR_OFF = false;
 SHADOW_OLD = false;
 HOLD_OLD = false;  
@@ -50492,7 +50470,6 @@ KEYS_GATE_OLD = false;
 GTR_REG_OLD = false;  
 GTR_RING_OLD = false;  
 BASSCHK_OLD = false;  
-HOOKTRUE_OLD = false;  
 STRGLIDE_OLD = false;  
 if (typeof miCfg === 'function') miCfg();  
 FILLACC_OLD = false;
@@ -50649,8 +50626,7 @@ if (x.kind === 'subchord') SUBCH_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'kgate') KEYS_GATE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'greg') GTR_REG_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'gring') GTR_RING_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-if (x.kind === 'basschk') BASSCHK_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-if (x.kind === 'hooktrue') HOOKTRUE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+if (x.kind === 'basschk') BASSCHK_OLD = !!x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'strsnap') STRGLIDE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
 if (x.kind === 'lines') APPR_OFF = true;  
 const cacheKey =
@@ -51067,9 +51043,6 @@ XFORM_OFF = !v;
 PROG_TASTE = v === 'stay' ? [0, 0, 0, 0] : v === 'rot' ? [0, 2, 5, 0] : [0, 2, 0, 2];
 } else if (x.kind === 'voice') {
 VOICE_TASTE = v === 'rich' ? null : v === 'plain' ? 'triad' : v;
-} else if (x.kind === 'brass') {
-BRASS_OLD = !v;
-brassApply(BRASS_OLD);
 } else if (x.kind === 'pend') {
 if (x.loop8) S.loop8 = true;
 dropCache('lead');
@@ -51103,11 +51076,8 @@ GTR_REG_OLD = !v;
 GTR_RING_OLD = !v;
 regen('chank');
 } else if (x.kind === 'basschk') {
-BASSCHK_OLD = !v;
+BASSCHK_OLD = !!v;
 dropCache('bass');
-} else if (x.kind === 'hooktrue') {
-HOOKTRUE_OLD = !v;
-dropCache('lead');
 } else if (x.kind === 'strsnap') {
 STRGLIDE_OLD = !v;
 if (typeof miCfg === 'function') miCfg();
@@ -56156,7 +56126,7 @@ const salt = ((S.players.bass && S.players.bass.rs) || 1) * 31 + (x.bar % 4) * 7
 const ap = chordApproaches(bassNciEff(x))[0],
 apOff = ap ? ap.semi[hash01(salt + 3) < 0.6 ? 0 : 1] : hash01(salt + 3) < 0.6 ? -1 : 1;
 let am = bassRoot(bassNciEff(x)) + apOff + 12 * kn('bass', 'oct', 0);
-if (!BASSCHK_OLD) am = bassChkTone(am, bassCiEff(x), 1, true, x.bs);
+if (BASSCHK_OLD) am = bassChkTone(am, bassCiEff(x), 1, true, x.bs);
 bassNote(x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0), am, x.d * 0.9 * kn('bass', 'len', 1), { len: 1, tone: '0', v: 0.7 });
 return true;
 }
@@ -56878,20 +56848,14 @@ else if (e.mo != null) {
 const m = snap(pcNear((S.key + CH[ci].off) % 12, 60) + e.mo);
 LN(t, m, e.len * d * 0.85, e.slide, { kind: hookTone() });
 } else if (e.c != null) {
-let m0 = HOOKTRUE_OLD
-? hookCPitch(e, e.anch ? wcOf(e) : ci) +
-(e.nf ? 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12)) : 0)
-: hookPitchOf(e, ci, x.s),
+let m0 = hookPitchOf(e, ci, x.s),
 o = {
 kind: hookTone(),
 vel: e.vl != null ? VEL_GAIN[e.vl] : e.acc ? 1.15 : hookAcc(x, e.len),
-var: hookVar(x)
+var: hookVar(x),
+tp: 1
 };
-if (!HOOKTRUE_OLD) o.tp = 1;
-if (e.nf) {
-o.nf = 1;
-if (HOOKTRUE_OLD) while (m0 > 84) m0 -= 12;
-}
+if (e.nf) o.nf = 1;
 if (e.g) LN(t - 0.045, scStep(m0, -1), 0.04, 0, { ...o, vel: 0.7 });
 if ((e.h || e.r) && e.pi) {
 const C = inv => [0, 1, 2].map(k => chordTone(ci, e.c + inv + k, 57));
@@ -57283,7 +57247,7 @@ const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12),
 pc = ((m % 12) + 12) % 12;
 if (!ct.includes(pc) && ct.includes((pc + 11) % 12)) m -= 1;
 }
-if (!BASSCHK_OLD && !e.fix && !e.anch && e.ln == null && e.lnTo == null && !(S.players.bass.spec && S.players.bass.spec.ownN))
+if (BASSCHK_OLD && !e.fix && !e.anch && e.ln == null && e.lnTo == null && !(S.players.bass.spec && S.players.bass.spec.ownN))
 m = bassChkTone(m, ci, e.len || 1, e.ap != null, bs);
 return m;
 }
@@ -62128,7 +62092,7 @@ advance();
 return e;
 };
 const pic = el('canvas', 'kppic');
-const picH = () => Math.max(56, kpPicH(150) - (ghostEv ? 46 : 0));
+const picH = () => Math.max(56, kpPicH(190));
 pic.style.height = picH() + 'px';
 const drawPic = () => {
 const dpr = window.devicePixelRatio || 1,
@@ -62920,16 +62884,15 @@ toast(f > 0 ? 'Wilder — longer and louder.' : 'Calmer — shorter and softer.'
 );
 });
 };
-const foot = row(
-btn('↩ UNDO', () => {
+const undoBtn = btn('↩ UNDO', () => {
 const j = U.pop();
 if (j == null) return toast('Nothing to undo.');
 O.ev = JSON.parse(j);
 re();
 redraw();
 }),
-...(p === 'bass' || p === 'lead' ? [btn('🎤 HUM IT', () => humSheet(p))] : []),
-btn('✨ MAGIC', () => {
+humBtn = p === 'bass' || p === 'lead' ? btn('🎤 HUM IT', () => humSheet(p)) : null,
+magicBtn = btn('✨ MAGIC', () => {
 if (!O.ev || !O.ev.length) return toast('Write a few notes first.');
 snap();
 O.ev = O.ev.map(e => {
@@ -62941,11 +62904,19 @@ return cc;
 re();
 redraw();
 toast('✨ Magic variation applied. UNDO goes back.');
-}),
-btn('⋯', () => {
+});
+const toolsSheet = () => {
 sheet(b2 => {
 b2.append(
-el('h2', '', 'KEYPAD · MORE'),
+el('h2', '', 'KEYPAD · TOOLS'),
+el('p', '', 'The sound, the jobs for the bar you are on, and the extras. The keys stay on the keypad.'),
+sndRow,
+...(ghostRow ? [ghostRow] : []),
+jobs,
+tools,
+row(btn('🎁 BORROW A RHYTHM', borrowSheet), btn('👆 TAP IT IN', tapSheet)),
+row(btn('🎚 MOOD', moodSheet)),
+row(undoBtn, ...(humBtn ? [humBtn] : []), magicBtn),
 el('p', '', 'The full grid writer stays here for seeing every note at once.'),
 row(
 btn('▦ FULL GRID', () => {
@@ -62969,16 +62940,16 @@ mineSheet(p, 'write');
 toast('All bars cleared.');
 })
 ),
-row(btn('🎁 BORROW A RHYTHM', borrowSheet), btn('👆 TAP IT IN', tapSheet)),
-row(btn('🎚 MOOD', moodSheet)),
 row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
 );
 });
-}),
+};
+const foot = row(
+btn(ghostEv ? '🧰 TOOLS · 👻' : '🧰 TOOLS', toolsSheet),
 btn('DONE', () => kpDone(p, O), 'gold')
 );
 foot.classList.add('minefoot');
-b.append(pic, read, sndRow, ...(ghostRow ? [ghostRow] : []), jobs, tools, keys, slimRow, acts, foot);
+b.append(pic, read, keys, slimRow, acts, foot);
 requestAnimationFrame(drawPic);
 kpHint(p);  
 kpLight();
