@@ -4372,6 +4372,51 @@ async def short_patterns_written_out(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
+async def auto_pin(b, url):
+    """v1.846 AUTO ⚓: the rule (a chord note stays; a note a half step above a chord note stays between the beats and
+    resolves down on a beat; another note of the key stays; a note outside key and chord moves to the nearest that
+    fits), and the switch on the bass, hook and strings keypads — on, the written notes play from the home chord
+    through the rule (a ⚓ pinned note is left alone); off, they follow the chords as before; it fits both phones."""
+    for vw, vh in ((390, 844), (360, 640)):
+        pg = await page(b, url)
+        await pg.set_viewport_size({'width': vw, 'height': vh})
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+          const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
+          const tapKey=t=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));};
+          /* the rule, in C over a C major chord (CH index of a plain major chord on the key root) */
+          S.key=0;const maj=CH.findIndex(c=>c.off===0&&c.t[1]===4&&c.t[2]===7);o.maj=maj;
+          o.rule=[autoPin(64,maj,true),autoPin(65,maj,true),autoPin(65,maj,false),autoPin(62,maj,true),autoPin(66,maj,true)];
+          for(const q of ['drums','bass','keys','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
+          const home=homeCiIn(S.slots),other=S.slots.find(c=>c!==home);o.other=other;
+          for(const q of ['bass','lead','hstr']){
+            S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
+            tapKey('R');await w(30);tapKey('2');await w(30);tapKey('3');await w(30);tapKey('5');await w(60);
+            const a=B('AUTO ⚓');o[q+'Btn']=!!a;a.click();await w(150);
+            const O=MINE_W[q].get(),pat=S.players[q].pat.filter(Boolean);
+            o[q+'Auto']=[O.auto||0,pat.filter(e=>e.auto).length,pat.length];
+            o[q+'On']=B('AUTO ⚓').textContent;
+            const bx=document.querySelector('#box');o[q+'Fit']=bx.scrollHeight<=bx.clientHeight+2;
+            if(other!=null){const P=S.players[q].pat;const ok=[];
+              for(let s=0;s<4;s++){const e=P[s];if(!e)continue;
+                if(q==='lead')ok.push(hookPitchOf(e,other,s)===autoPin(hookPitchRaw(e,home,s),other,s%4===0));
+                else if(q==='hstr')ok.push(hsPitch(e,other,other)===autoPin(hookBtPitch(e.bt,home,76),other,s%4===0));
+                else ok.push(bassPitchAt(e,s,other,other,0,0)===autoPin(bassRoot(home)+bassOff(e.tone,home)+((e.tone==='2'||e.tone==='6')?snap(bassRoot(home)+bassOff(e.tone,home))-(bassRoot(home)+bassOff(e.tone,home)):0),other,s%4===0));}
+              o[q+'Rule']=ok}
+            B('AUTO ⚓').click();await w(120);o[q+'Off']=[MINE_W[q].get().auto||0,S.players[q].pat.filter(e=>e&&e.auto).length];
+            closeSheet();await w(60)}
+          return o}''')
+        check(r['maj'] >= 0 and r['rule'] == [64, 64, 65, 62, 67], f"{vw}: the rule — chord note stays, rub resolves on the beat/stays between, key note stays, outside moves: {r['rule']}")
+        for q in ('bass', 'lead', 'hstr'):
+            a = r[q + 'Auto']
+            check(r[q + 'Btn'] and a[0] == 1 and a[1] == a[2] and a[2] >= 4 and r[q + 'On'] == 'AUTO ⚓ ON', f"{vw} {q}: AUTO ⚓ marks every note: {a} {r[q + 'On']}")
+            check(r[q + 'Off'] == [0, 0], f"{vw} {q}: AUTO off follows the chords again: {r[q + 'Off']}")
+            check(r[q + 'Fit'], f"{vw} {q}: the keypad still fits")
+            if r['other'] is not None:
+                check(all(r[q + 'Rule']) and r[q + 'Rule'], f"{vw} {q}: playback uses the rule from the home chord: {r[q + 'Rule']}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
 async def main(words):
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)
     srv, url = serve()

@@ -5,6 +5,19 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.846 — Claude: AUTO ⚓ in the bass, hook and strings editors (Wim, 2026-12-15: "is there a way to auto pin notes? … in a musically meaningful way … build it")
+
+- A gold **AUTO ⚓** switch in the sound row of the bass, hook and strings keypads (`O.auto`; spec `ownAuto`). On: the
+  written notes are played from the HOME chord's pitch and judged against each new chord by `autoPin(m, ci, strong)`
+  (50-sequencer.js): a chord note stays; a note a half step above a chord note stays between the beats (passing
+  tension) but resolves down a half step on a beat; any other note of the key stays (colour); a note outside key and
+  chord moves to the nearest chord note (or key note that is not an on-beat rub). Off: notes follow the chords as before.
+- Held notes (hook, strings) that cross into a chord where they would rub are split at the bar line and resolve
+  (`autoHeld`). Bass held notes are not split (yet). A note pinned with ⚓ is left alone either way.
+- Picture: with AUTO on, unpinned notes that stay get a thin gold ring, moved notes a small gold arrow.
+- Sound: only own patterns with AUTO switched on change; dealt cards untouched — no TODAY item (nothing dealt to A/B).
+- Test `auto_pin` (both phones).
+
 ## v1.845 — Claude: short patterns written out in every editor (Wim, 2026-12-15: "that needs addressing first")
 
 - `kpWriteOut(O, W)` (56b-keypad.js) runs when any keypad opens (melodic, drum/perc, guitar, chords): a pattern with

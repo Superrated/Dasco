@@ -47,3 +47,5 @@ Measured: main 4-bar bassline of 269 admitted corpus records vs all 114 bass car
 - Never-dealt bass cards: 28 of 114 in 1,100 test deals (review sheet, Cards tab).
 
 - [x] v1.827 (Claude): TODAY A/B items for the v1.825 bass pedal bars (pedal-philly, pedal-munich, PEDAL_OFF) — waiting for Wim's ratings.
+
+- v1.846 AUTO ⚓ done for own bass lines; open: split long held bass notes at a chord change like hook/strings do.

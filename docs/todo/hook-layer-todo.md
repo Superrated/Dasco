@@ -63,3 +63,5 @@
 - [x] v1.834 On a keypad the toast sits at the top over the part faces, clear of the keys.
 
 - [x] v1.844 keypad pictures: 72px on short phones (630px and up), tighter margins; Sgt. Groove explains → and ⚓ once (KP_HINTS in 46i-hints.js — his layer hints skip the editor sheet).
+
+- v1.846 AUTO ⚓ done (own hook, chord mode): keep/resolve/move rule + held-note resolution.

@@ -9879,6 +9879,7 @@ body:has(.kppic) #toast { top: 64px; bottom: auto; }
 .kpdrum .kpkey { box-shadow: inset 0 -4px 0 var(--lane, transparent); }
 #sheet .box .kpchord .kpkey { min-height: 140px; }
 #sheet .box .kpchord .kpkey b { font-size: 26px; }
+#sheet .box .kpsnd .kpauto { flex: 0 0 auto; padding: 0 10px; font-size: 12px; white-space: nowrap; }
 #sheet .box .kpstroke .kpkey { min-height: 88px; }
 @media (max-height: 760px) {
 #sheet .box .kpstroke .kpkey { min-height: 64px; }
@@ -11517,7 +11518,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.845';
+const VERSION = '1.846';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -18344,6 +18345,7 @@ const line =
 sp && sp.own ? sp.own : old3 || (sp && sp.line != null ? lib[sp.line % lib.length] : lib[bassLinePick(st, r)]);
 const ceil = !BASS_OLD3 && !(sp && sp.own) && (st === 'italo' || st === 'bounce') ? (d > 0.75 ? 11 : 9) : 0;
 const p = parseBass(line, d, ceil);
+if (sp && sp.own && sp.ownAuto) p.forEach(e => e && !e.anch && (e.auto = 1));  
 if (!BASS_OLD3 && !(sp && sp.own))
 for (let s = 0; s < p.length; s++) {
 const e = p[s];
@@ -18562,6 +18564,7 @@ if (H.nf) e.nf = 1;
 if (H.osw) e.fix = 1;
 if (fl && fl.includes('r')) e.r = 1;
 if (fl && fl.includes('k')) e.anch = 1;
+if (H.auto && H.mode === 'chord' && !e.anch) e.auto = 1;  
 if (fl && fl.includes('g')) e.g = 1;
 if (fl && fl.includes('s')) e.slide = 1;
 if (fl && fl.includes('a')) e.acc = 1;
@@ -18616,6 +18619,11 @@ q[st] = { t: 'line', i: off + i, len };
 if (vl != null) q[st].vl = vl;
 if (bt) q[st].bt = bt;  
 if (bt && pin) q[st].anch = 1;  
+else if (bt && so.ownAuto) {
+q[st].auto = 1;  
+q[st].sib = st % 16;
+if (st % 4 === 0) q[st].strong = 1;
+}
 }
 });
 return q;
@@ -30192,13 +30200,14 @@ return h;
 }
 function hsPitch(e, ci, nci) {
 const mode = followMode('hstr');
-if (!mode) return hsPitchRaw(e, ci, nci);
+if (!mode || e.auto) return hsPitchRaw(e, ci, nci);  
 if (mode === 'off') return hsPitchRaw(e, S.slots[0], S.slots[0]);
 if (mode === 'home')
 return e.bt ? hsPitchRaw(e, S.slots[0], S.slots[0]) : pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7);
 return followPitch('hstr', hsPitchRaw(e, ci, nci), ci);
 }
 function hsPitchRaw(e, ci, nci) {
+if (e.bt && e.auto && !e.anch) return autoPin(hookBtPitch(e.bt, homeCiIn(S.slots), 76), ci, !!e.strong);  
 if (e.bt) return hookBtPitch(e.bt, e.anch ? homeCiIn(S.slots) : ci, 76);
 const m = pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7),
 pc = x => ((x % 12) + 12) % 12,
@@ -56391,7 +56400,15 @@ LN(t + (e.r ? k * 0.028 : 0), scStep(chordTone(ci, e.c + k, 50), k ? 0 : e.sd), 
 vel: o.vel * (k ? 0.85 : 1)
 })
 );
-} else LN(t, m0, e.len * d * hookArt(e.len) * (e.vl === 0 ? 0.35 : 1), e.slide, o);
+} else {
+const L = e.len * d * hookArt(e.len) * (e.vl === 0 ? 0.35 : 1),
+left = 16 - (x.s % 16),
+held = e.auto && e.len > left && x.nci != null && x.nci !== ci ? autoHeld(m0, x.nci) : null;
+if (held != null) {
+LN(t, m0, left * d * 0.98, e.slide, o);
+LN(t + left * d, held, Math.max(d * 0.5, L - left * d), 1, { ...o, vel: o.vel * 0.85 });
+} else LN(t, m0, L, e.slide, o);
+}
 } else {
 let m = leadPitch(e) - (e.i != null ? 12 : 0);
 if (!e.fix && (bs % 4 === 0 || (e.len || 1) >= 3)) {
@@ -56636,7 +56653,16 @@ return;
 }
 HS_RAW = !!e.cr;
 try {
-if (strMoves(t, m, L, v, ci, d)) return;
+if (e.auto && e.sib != null && e.sib + (e.len || 1) > 16 && nci != null && nci !== ci) {
+const held = autoHeld(m, nci),
+left = (16 - e.sib) * d;
+if (held != null) {
+hsNote(t, m, left * 0.98, e.slide, v);
+hsNote(t + left, held, Math.max(d, L - left), 1, v * 0.9);
+} else hsNote(t, m, L, e.slide, v);
+return;
+}
+if (!e.auto && strMoves(t, m, L, v, ci, d)) return;
 hsNote(t, m, L, e.slide, v);
 strHeldLine(t, [m], L, [v]);
 } finally {
@@ -56680,6 +56706,12 @@ return '';
 }
 function bassPitchAt(e, bs, ci, nci, slot, nslot) {
 let m;
+if (e.auto && !e.anch && e.tone != null && e.ap == null && !e.ln && e.lnTo == null) {
+const hc = homeCiIn(S.slots);
+let m0 = bassDn(e, bassRoot(hc) + bassOff(e.tone, hc));
+if (e.tone === '2' || e.tone === '6') m0 = snap(m0);
+return autoPin(m0, ci, bs % 4 === 0);
+}
 const push = !e.anch && (e.nx || (bs === 15 && (e.tone === '0' || e.tone === 'o' || e.tone === 'l'))),
 cc = e.anch ? homeCiIn(S.slots) : push ? nci : ci;
 const shp = e.anch ? homeCiIn(S.slots) : SEQ_BASS.includes(bassStyle()) ? S.slots[0] : cc;
@@ -57287,8 +57319,27 @@ HS_CACHE.src = A;
 HS_CACHE.out = out;
 return out;
 }
+function autoPin(m0, ci, strong) {
+if (ci == null || !CH[ci] || !isFinite(m0)) return m0;
+const pc = x => ((x % 12) + 12) % 12,
+rp = (S.key + CH[ci].off) % 12,
+ct = CH[ci].t.map(t => (rp + t) % 12),
+ks = SCALE.map(q => (S.key + q) % 12),
+p = pc(m0);
+if (ct.includes(p)) return m0;
+if (ct.includes((p + 11) % 12)) return strong ? m0 - 1 : m0;
+if (ks.includes(p)) return m0;
+const a = nearestPc(m0, ct), kk = ks.filter(q => !(strong && ct.includes((q + 11) % 12))), b = kk.length ? nearestPc(m0, kk) : a;
+return Math.abs(a - m0) <= Math.abs(b - m0) ? a : b;
+}
+function autoHeld(m, nci) {
+if (nci == null || !CH[nci]) return null;
+const r = autoPin(m, nci, true);
+return r !== m ? r : null;
+}
 function hookPitchOf(e, ci, s) {
 if (e.anch) return hookPitchRaw(e, homeCiIn(S.slots), s);  
+if (e.auto) return autoPin(hookPitchRaw(e, homeCiIn(S.slots), s), ci, s % 4 === 0);  
 const m = hookPitchRaw(e, ci, s);
 if (!followMode('lead')) return m;
 return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));
@@ -59628,7 +59679,12 @@ return null;
 function mineSpec(p, O) {
 const P = S.players[p],
 W = MINE_W[p];
-if (p === 'bass') return { ...(P.spec || {}), style: bassStyle(), own: W.line(O), ownN: O.n };
+if (p === 'bass') {
+const sp = { ...(P.spec || {}), style: bassStyle(), own: W.line(O), ownN: O.n };
+if (O.auto) sp.ownAuto = 1;  
+else delete sp.ownAuto;
+return sp;
+}
 if (W.tpl) return { ownT: W.tpl(O), ownN: O.n };
 if (p === 'chank') {
 const sp = {
@@ -59655,7 +59711,7 @@ ownLen: evLoop(O.ev, O.bars)
 .filter(e => e[2] > 1)
 .map(e => [e[0], e[2]])
 };
-if (p === 'hstr') return { ownEv: evLoop(O.ev, O.bars).map(e => e.slice()), ownV: 2, ownN: O.n };
+if (p === 'hstr') return { ownEv: evLoop(O.ev, O.bars).map(e => e.slice()), ownV: 2, ownN: O.n, ownAuto: O.auto ? 1 : 0 };
 return { ...(P.spec || {}), own: W.line(O), ownN: O.n };
 }
 function mineApply(p, O) {
@@ -61548,6 +61604,46 @@ g.stroke();
 });
 });
 g.globalAlpha = 1;
+if (O.auto) {
+const hc = homeCiIn(S.slots),
+mainNotes = (sets.find(st => st.main) || { ns: [] }).ns;
+O.ev.forEach(e => {
+if (bass ? e[7] : hstr ? e[8] : (e[3] || '').includes('k')) return;
+const n = mainNotes.find(q => q.s === e[0]);
+if (!n) return;
+let m0 = null;
+try {
+if (bass) {
+m0 = bassRoot(hc) + bassOff(BLAD[e[1]], hc);
+if (BLAD[e[1]] === '2' || BLAD[e[1]] === '6') m0 = snap(m0);
+} else if (hstr) m0 = e[7] ? hookBtPitch(e[7], hc, 76) : null;
+else m0 = hookPitchRaw({ c: e[1], sd: e[4], bt: e[6] }, hc, e[0]);
+} catch (x) {
+m0 = null;
+}
+if (m0 == null) return;
+const ce = mineCi(p, Math.floor(e[0] / 16)),
+r = autoPin(m0, ce, e[0] % 4 === 0),
+x = X(e[0]) + 0.75,
+y = Y(n.m),
+nw = Math.max(3, X(n.len || 1) - 1.5);
+g.globalAlpha = 1;
+g.strokeStyle = g.fillStyle = '#e9b949';
+if (r === m0) {
+g.lineWidth = 1;
+g.beginPath();
+g.roundRect(x - 1, y - 5.5, nw + 2, 11, 4);
+g.stroke();
+} else {
+const up = r > m0;
+g.beginPath();
+g.moveTo(x + nw / 2 - 3, up ? y - 6 : y + 6);
+g.lineTo(x + nw / 2 + 3, up ? y - 6 : y + 6);
+g.lineTo(x + nw / 2, up ? y - 10 : y + 10);
+g.fill();
+}
+});
+}
 if (ghostEv) {
 g.strokeStyle = 'rgba(233,185,73,.9)';
 g.lineWidth = 1.4;
@@ -61641,6 +61737,20 @@ sb2 = btn('›', () => sndStep(1));
 sb1.classList.add('kpnav');
 sb2.classList.add('kpnav');
 sndRow.append(sb1, sndLab, sb2);
+const autoBtn = btn(O.auto ? 'AUTO ⚓ ON' : 'AUTO ⚓', () => {
+snap();
+O.auto = O.auto ? 0 : 1;
+re();
+toast(
+O.auto
+? 'AUTO ⚓ on — your notes stay over the chord changes; only a note that would clash moves.'
+: 'AUTO ⚓ off — the notes follow the chords again.'
+);
+redraw();
+});
+autoBtn.classList.add('kpauto');
+if (O.auto) autoBtn.classList.add('gold');
+sndRow.append(autoBtn);
 const getBar = k =>
 O.ev
 .filter(x => Math.floor(x[0] / 16) === k)

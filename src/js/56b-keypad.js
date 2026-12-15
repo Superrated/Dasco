@@ -442,6 +442,48 @@ function keypadWrite(b, p, O, W) {
       });
     });
     g.globalAlpha = 1;
+    if (O.auto) {
+      /* v1.846 AUTO ⚓ in the picture: a note that keeps its written pitch wears a thin gold ring; a note the rule had
+         to move shows a small gold arrow (which way it went) */
+      const hc = homeCiIn(S.slots),
+        mainNotes = (sets.find(st => st.main) || { ns: [] }).ns;
+      O.ev.forEach(e => {
+        if (bass ? e[7] : hstr ? e[8] : (e[3] || '').includes('k')) return;
+        const n = mainNotes.find(q => q.s === e[0]);
+        if (!n) return;
+        let m0 = null;
+        try {
+          if (bass) {
+            m0 = bassRoot(hc) + bassOff(BLAD[e[1]], hc);
+            if (BLAD[e[1]] === '2' || BLAD[e[1]] === '6') m0 = snap(m0);
+          } else if (hstr) m0 = e[7] ? hookBtPitch(e[7], hc, 76) : null;
+          else m0 = hookPitchRaw({ c: e[1], sd: e[4], bt: e[6] }, hc, e[0]);
+        } catch (x) {
+          m0 = null;
+        }
+        if (m0 == null) return;
+        const ce = mineCi(p, Math.floor(e[0] / 16)),
+          r = autoPin(m0, ce, e[0] % 4 === 0),
+          x = X(e[0]) + 0.75,
+          y = Y(n.m),
+          nw = Math.max(3, X(n.len || 1) - 1.5);
+        g.globalAlpha = 1;
+        g.strokeStyle = g.fillStyle = '#e9b949';
+        if (r === m0) {
+          g.lineWidth = 1;
+          g.beginPath();
+          g.roundRect(x - 1, y - 5.5, nw + 2, 11, 4);
+          g.stroke();
+        } else {
+          const up = r > m0;
+          g.beginPath();
+          g.moveTo(x + nw / 2 - 3, up ? y - 6 : y + 6);
+          g.lineTo(x + nw / 2 + 3, up ? y - 6 : y + 6);
+          g.lineTo(x + nw / 2, up ? y - 10 : y + 10);
+          g.fill();
+        }
+      });
+    }
     if (ghostEv) {
       /* the Sergeant's suggestion for this empty bar: outlined, unkept */
       g.strokeStyle = 'rgba(233,185,73,.9)';
@@ -538,6 +580,23 @@ function keypadWrite(b, p, O, W) {
   sb1.classList.add('kpnav');
   sb2.classList.add('kpnav');
   sndRow.append(sb1, sndLab, sb2);
+  /* v1.846 AUTO ⚓ — the whole part keeps its notes over the chord changes and moves only what would sound wrong
+     (autoPin in 50-sequencer.js); gold when on. In the picture a note that stays wears a thin gold ring, a note the
+     rule moved a small arrow. ⚓ PIN still pins one note by hand. */
+  const autoBtn = btn(O.auto ? 'AUTO ⚓ ON' : 'AUTO ⚓', () => {
+    snap();
+    O.auto = O.auto ? 0 : 1;
+    re();
+    toast(
+      O.auto
+        ? 'AUTO ⚓ on — your notes stay over the chord changes; only a note that would clash moves.'
+        : 'AUTO ⚓ off — the notes follow the chords again.'
+    );
+    redraw();
+  });
+  autoBtn.classList.add('kpauto');
+  if (O.auto) autoBtn.classList.add('gold');
+  sndRow.append(autoBtn);
   /* ---- bar jobs + tools ---- */
   const getBar = k =>
       O.ev

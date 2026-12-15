@@ -2358,7 +2358,16 @@ const PLAY = {
             vel: o.vel * (k ? 0.85 : 1)
           })
         );
-      } else LN(t, m0, e.len * d * hookArt(e.len) * (e.vl === 0 ? 0.35 : 1), e.slide, o);
+      } else {
+        const L = e.len * d * hookArt(e.len) * (e.vl === 0 ? 0.35 : 1),
+          left = 16 - (x.s % 16),
+          /* v1.846 AUTO ⚓ held note: rings into a chord where it would rub — the rest of it resolves down */
+          held = e.auto && e.len > left && x.nci != null && x.nci !== ci ? autoHeld(m0, x.nci) : null;
+        if (held != null) {
+          LN(t, m0, left * d * 0.98, e.slide, o);
+          LN(t + left * d, held, Math.max(d * 0.5, L - left * d), 1, { ...o, vel: o.vel * 0.85 });
+        } else LN(t, m0, L, e.slide, o);
+      }
     } else {
       let m = leadPitch(e) - (e.i != null ? 12 : 0);
       /* v0.177: written hooks sit an octave lower */ if (!e.fix && (bs % 4 === 0 || (e.len || 1) >= 3)) {
@@ -2641,7 +2650,17 @@ function playStr(e, t, d, ci, nci) {
     }
     HS_RAW = !!e.cr;
     try {
-      if (strMoves(t, m, L, v, ci, d)) return;
+      if (e.auto && e.sib != null && e.sib + (e.len || 1) > 16 && nci != null && nci !== ci) {
+        /* v1.846 AUTO ⚓ held string note: rings on into the next chord, or resolves down where it would rub */
+        const held = autoHeld(m, nci),
+          left = (16 - e.sib) * d;
+        if (held != null) {
+          hsNote(t, m, left * 0.98, e.slide, v);
+          hsNote(t + left, held, Math.max(d, L - left), 1, v * 0.9);
+        } else hsNote(t, m, L, e.slide, v);
+        return;
+      }
+      if (!e.auto && strMoves(t, m, L, v, ci, d)) return;
       hsNote(t, m, L, e.slide, v);
       strHeldLine(t, [m], L, [v]);
     } finally {
@@ -2701,6 +2720,13 @@ function hookRole() {
 function bassPitchAt(e, bs, ci, nci, slot, nslot) {
   let m;
   /* a pushed note (flag n, or a root on the last 16th of the bar) already belongs to the next chord */
+  if (e.auto && !e.anch && e.tone != null && e.ap == null && !e.ln && e.lnTo == null) {
+    /* v1.846 AUTO ⚓ — the line as written over the home chord, only what would sound wrong moves */
+    const hc = homeCiIn(S.slots);
+    let m0 = bassDn(e, bassRoot(hc) + bassOff(e.tone, hc));
+    if (e.tone === '2' || e.tone === '6') m0 = snap(m0);
+    return autoPin(m0, ci, bs % 4 === 0);
+  }
   const push = !e.anch && (e.nx || (bs === 15 && (e.tone === '0' || e.tone === 'o' || e.tone === 'l'))),
     cc = e.anch ? homeCiIn(S.slots) : push ? nci : ci;
   /* sequencer styles keep one fixed shape and move it with the chord root, like the classic Munich sequencer */
@@ -3412,8 +3438,38 @@ function hookSimple() {
 }
 /* the pitch of one hook note, the way the hook's own player works it out (without its per-note touches).
    v1.737 FOLLOW wraps it, so the dealer (dealNotes) scores the hook as it will actually sound. */
+/* v1.846 AUTO ⚓ (Wim, 2026-12-15: "auto pin notes … in a musically meaningful way"). A part written with AUTO ⚓ on
+   keeps every note where it was written over the home chord, the way a player keeps a riff, and moves only what
+   would sound wrong over the chord that plays now:
+   - a note of the new chord stays;
+   - a note a half step ABOVE a chord note (the rub — a 4 over a major 3rd, a ♭6 over a 5th) stays between the beats,
+     where it is a passing tension, and on a beat resolves down that half step onto the chord note;
+   - another note of the key (a soft colour: 2, 6, 9…) stays;
+   - a note outside the key and the chord moves to the nearest note that is in either.
+   A ⚓ pinned note is never touched; a note with AUTO off follows the chord as before. */
+function autoPin(m0, ci, strong) {
+  if (ci == null || !CH[ci] || !isFinite(m0)) return m0;
+  const pc = x => ((x % 12) + 12) % 12,
+    rp = (S.key + CH[ci].off) % 12,
+    ct = CH[ci].t.map(t => (rp + t) % 12),
+    ks = SCALE.map(q => (S.key + q) % 12),
+    p = pc(m0);
+  if (ct.includes(p)) return m0;
+  if (ct.includes((p + 11) % 12)) return strong ? m0 - 1 : m0;
+  if (ks.includes(p)) return m0;
+  const a = nearestPc(m0, ct), kk = ks.filter(q => !(strong && ct.includes((q + 11) % 12))), b = kk.length ? nearestPc(m0, kk) : a;
+  return Math.abs(a - m0) <= Math.abs(b - m0) ? a : b;
+}
+/* a held AUTO note that rings into the next chord: the part of it after the change, if it would rub there, resolves
+   down the half step (a suspension resolving) — returns null when it can simply ring on */
+function autoHeld(m, nci) {
+  if (nci == null || !CH[nci]) return null;
+  const r = autoPin(m, nci, true);
+  return r !== m ? r : null;
+}
 function hookPitchOf(e, ci, s) {
   if (e.anch) return hookPitchRaw(e, homeCiIn(S.slots), s); /* ANCHOR: the pinned note holds its home pitch */
+  if (e.auto) return autoPin(hookPitchRaw(e, homeCiIn(S.slots), s), ci, s % 4 === 0); /* v1.846 AUTO ⚓ */
   const m = hookPitchRaw(e, ci, s);
   if (!followMode('lead')) return m;
   return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));

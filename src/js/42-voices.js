@@ -1305,7 +1305,7 @@ function leadNote(t, m, len, slide, op) {
 function hsPitch(e, ci, nci) {
   /* v1.737 FOLLOW for the string line: default is the written line below, unchanged */
   const mode = followMode('hstr');
-  if (!mode) return hsPitchRaw(e, ci, nci);
+  if (!mode || e.auto) return hsPitchRaw(e, ci, nci); /* v1.846 an AUTO ⚓ note already decided where it goes */
   if (mode === 'off') return hsPitchRaw(e, S.slots[0], S.slots[0]);
   if (mode === 'home')
     return e.bt ? hsPitchRaw(e, S.slots[0], S.slots[0]) : pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7);
@@ -1314,6 +1314,7 @@ function hsPitch(e, ci, nci) {
 function hsPitchRaw(e, ci, nci) {
   /* v1.843 STRINGS ON THE BASS'S KEYS: a note typed on the keypad names its key (bt: R 2 3 4 5 6 7 from the chord, as
      on the bass and the hook); ⚓ pinned (anch) it reads the home chord and stays while the chords move */
+  if (e.bt && e.auto && !e.anch) return autoPin(hookBtPitch(e.bt, homeCiIn(S.slots), 76), ci, !!e.strong); /* v1.846 AUTO ⚓ */
   if (e.bt) return hookBtPitch(e.bt, e.anch ? homeCiIn(S.slots) : ci, 76);
   const m = pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7),
     pc = x => ((x % 12) + 12) % 12,

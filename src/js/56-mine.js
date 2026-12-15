@@ -1094,7 +1094,12 @@ function regenPat(p) {
 function mineSpec(p, O) {
   const P = S.players[p],
     W = MINE_W[p];
-  if (p === 'bass') return { ...(P.spec || {}), style: bassStyle(), own: W.line(O), ownN: O.n };
+  if (p === 'bass') {
+    const sp = { ...(P.spec || {}), style: bassStyle(), own: W.line(O), ownN: O.n };
+    if (O.auto) sp.ownAuto = 1; /* v1.846 AUTO ⚓ */
+    else delete sp.ownAuto;
+    return sp;
+  }
   if (W.tpl) return { ownT: W.tpl(O), ownN: O.n };
   if (p === 'chank') {
     const sp = {
@@ -1121,7 +1126,7 @@ function mineSpec(p, O) {
         .filter(e => e[2] > 1)
         .map(e => [e[0], e[2]])
     };
-  if (p === 'hstr') return { ownEv: evLoop(O.ev, O.bars).map(e => e.slice()), ownV: 2, ownN: O.n };
+  if (p === 'hstr') return { ownEv: evLoop(O.ev, O.bars).map(e => e.slice()), ownV: 2, ownN: O.n, ownAuto: O.auto ? 1 : 0 };
   return { ...(P.spec || {}), own: W.line(O), ownN: O.n };
 }
 function mineApply(p, O) {

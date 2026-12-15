@@ -213,6 +213,7 @@ const GEN = {
        TODAY OLD side (pre-batch behaviour) plays without it */
     const ceil = !BASS_OLD3 && !(sp && sp.own) && (st === 'italo' || st === 'bounce') ? (d > 0.75 ? 11 : 9) : 0;
     /* v0.216: sp.own = a line you wrote */ const p = parseBass(line, d, ceil);
+    if (sp && sp.own && sp.ownAuto) p.forEach(e => e && !e.anch && (e.auto = 1)); /* v1.846 AUTO ⚓ */
     /* v1.778 CORPUS FIX: the held-note tail. The records hold 1-33% of bass notes for a beat
        or more; the app's median length matched but the tail was ~0% — the written lens are
        short and nothing ever rang into a gap. A dealt line's root/fifth tones now ring into
@@ -466,6 +467,7 @@ const GEN = {
         if (H.osw) e.fix = 1;
         if (fl && fl.includes('r')) e.r = 1;
         if (fl && fl.includes('k')) e.anch = 1;
+        if (H.auto && H.mode === 'chord' && !e.anch) e.auto = 1; /* v1.846 AUTO ⚓ */
         if (fl && fl.includes('g')) e.g = 1;
         if (fl && fl.includes('s')) e.slide = 1;
         if (fl && fl.includes('a')) e.acc = 1;
@@ -520,6 +522,11 @@ const GEN = {
             if (vl != null) q[st].vl = vl;
             if (bt) q[st].bt = bt; /* v1.843 the keypad's R 2 3 4 5 6 7 key, read from the chord */
             if (bt && pin) q[st].anch = 1; /* ⚓ pinned on the home chord */
+            else if (bt && so.ownAuto) {
+              q[st].auto = 1; /* v1.846 AUTO ⚓ */
+              q[st].sib = st % 16;
+              if (st % 4 === 0) q[st].strong = 1;
+            }
           }
         });
         return q;
