@@ -4558,6 +4558,44 @@ async def play_in_colours_length(b, url):
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
+async def one_dice_tweak(b, url):
+    """v1.854 ONE DICE on the tweak page (Wim: "only one dice button in total"): every band part's tools row has one
+    🎲 ANOTHER and no ↻ RE-ROLL / LIKE THIS; a press always changes the pattern — a new take or a sibling card of the
+    same family (the bass keeps its style) — while the sound, the knobs and the progression stay; a second press finds
+    yet another; the walk screen's UNDO takes one press back; nothing scrolls on either phone."""
+    for vw, vh in ((390, 844), (360, 640)):
+        pg = await page(b, url)
+        await pg.set_viewport_size({'width': vw, 'height': vh})
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+          for(const q of PL)try{S.walk.step=WALK.indexOf(q);applyCard(dealFit(q)[0])}catch(e){};stop();
+          const dice=()=>[...document.querySelectorAll('#wknobs .ktools button')].filter(x=>/🎲|↻|LIKE THIS/.test(x.textContent));
+          for(const q of PL){
+            goStep(WALK.indexOf(q));S.wTweak=true;refreshWalk();await w(200);stop();
+            const D=dice();
+            setKn(q,'probe',0.37);
+            const P=S.players[q],pat0=JSON.stringify(P.pat),snd0=sndId(q),sl0=S.slots.join(),st0=P.spec&&P.spec.style;
+            const x={n:D.length,label:D[0]&&D[0].textContent.trim()};
+            if(D.length!==1){o[q]=x;continue}
+            D[0].click();await w(150);stop();
+            const pat1=JSON.stringify(P.pat);
+            Object.assign(x,{changed:pat1!==pat0,snd:sndId(q)===snd0,kn:kn(q,'probe',0)===0.37,slots:S.slots.join()===sl0,style:q!=='bass'||P.spec.style===st0});
+            dice()[0].click();await w(150);stop();x.again=JSON.stringify(P.pat)!==pat1;
+            document.querySelector('#wundo').click();await w(100);stop();x.undo=JSON.stringify(P.pat)===pat1;
+            x.fit=document.scrollingElement.scrollHeight<=innerHeight+1;
+            o[q]=x}
+          return o}''')
+        for q, x in r.items():
+            check(x['n'] == 1 and x['label'] == '🎲 ANOTHER', f"{vw} {q}: exactly one dice button: {x}")
+            if x['n'] != 1:
+                continue
+            check(x['changed'], f"{vw} {q}: a press always changes the pattern: {x}")
+            check(x['snd'] and x['kn'] and x['slots'] and x['style'], f"{vw} {q}: sound, knobs, chords (and the bass style) stay: {x}")
+            check(x['again'] and x['undo'], f"{vw} {q}: a second press changes it again; UNDO steps back one press: {x}")
+            check(x['fit'], f"{vw} {q}: the walk screen does not scroll")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
 async def main(words):
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)
     srv, url = serve()

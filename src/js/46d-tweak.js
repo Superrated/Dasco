@@ -954,29 +954,20 @@ function drawKnobs(p) {
   const tools = chips,
     band = PL.includes(p);
   if (band) tools.classList.add('ktools');
-  if (ROLL_EDIT.has(p) || (p === 'hstr' && STR_TAKES.has(strStyleNow()))) {
+  /* v1.854 ONE DICE (Wim, 2026-12-15: "only one dice button in total"): 🎲 ANOTHER replaces ↻ RE-ROLL and
+     🎲 LIKE THIS. A press gives either a new take of this card or a sibling card of the same kind (likeThis) — the
+     dice decides — and always a real change; your own pattern only gets new takes. */
+  const ownHere = S.walk.cur[p] && (S.walk.cur[p].mine || S.walk.cur[p].sub === 'yours'),
+    takesHere = ROLL_EDIT.has(p) || (p === 'hstr' && STR_TAKES.has(strStyleNow()));
+  if (band && (takesHere || (S.walk.cur[p] && !ownHere)))
     tools.append(
-      kchip('act', '', '↻ RE-ROLL', () => {
+      kchip('act', '', '🎲 ANOTHER', () => {
         ensureAudio();
-        /* a re-roll that changes nothing should say so — silence reads as a
-           broken button (the same lesson as FOLLOW on a vamp) */
-        const before = JSON.stringify((S.players[p] && S.players[p].pat) || null);
-        if (p === 'hstr') {
-          const P = S.players.hstr;
-          pushHist('hstr');
-          P.rs = rint();
-          P.mor = null;
-          dropCache('hstr');
-          regenKeep('hstr');
-          saveSoon();
-          drawRoll();
-        } else reRoll(p);
-        if (JSON.stringify((S.players[p] && S.players[p].pat) || null) === before)
-          sgtSay('Same take — this card has one shape.');
-        else sgtTip('reroll', p);
+        anotherOne(p);
+        if (!S.playing) start();
+        drawKnobs(p);
       })
     );
-  }
   /* v1.833 KIT SOUND ▸ moved into the SOUND ▾ list (one sound button per panel) */
   if (
     p === 'lead' &&
@@ -2225,4 +2216,160 @@ function preview(c) {
     r.append(i);
   }
   return r;
+}
+
+/* v1.854 🎲 LIKE THIS — another card like the one on this part, the way Captain Melody makes "more like this":
+   same family (the bass's style, the hook's kind and role, the strings' role), about as busy (notes per bar), and it
+   must still fit the band (fitScore). What you set stays yours: the sound, every knob, the chords (a chord card
+   keeps the progression and changes its rhythm), the drummer. One step of UNDO on the roll takes it back.
+   A card shown in the last few presses is skipped, so pressing again keeps finding new ones. */
+function likeFam(p, c) {
+  try {
+    if (p === 'bass') return (c.f && c.f.style) || '';
+    if (p === 'lead') {
+      const H = c.f && c.f.hook != null ? hookOf(c.f) : null;
+      return ((c.f && c.f.kind) || '') + '|' + ((H && H.r) || '');
+    }
+    if (p === 'hstr') return strRole(c) || '';
+  } catch (e) {
+    quiet(e);
+  }
+  return '';
+}
+const likeDens = pat => (pat && pat.length ? pat.filter(Boolean).length / Math.max(1, pat.length / 16) : 0);
+function likeCands(p, n) {
+  const P = S.players[p],
+    cur = S.walk.cur[p] || { p, f: P.spec || {} },
+    curSig = JSON.stringify(P.pat || []),
+    d0 = likeDens(P.pat),
+    f0 = likeFam(p, { p, f: P.spec || {}, title: cur.title, sub: cur.sub }),
+    seen = ((S.likeSeen = S.likeSeen || {})[p] = S.likeSeen[p] || []),
+    out = [];
+  for (let k = 0; k < (n || 36); k++) {
+    let c;
+    try {
+      c = card(p, k >= 24);
+    } catch (e) {
+      continue;
+    }
+    if (!c || c.mine || c.mem || !c.f) continue;
+    if (p === 'keys') {
+      c.f.chords = S.slots.slice();
+      c.f.rate = S.chordRate || 1;
+      c.f.slash = (S.slotBass || [null, null, null, null]).slice();
+    }
+    let pv;
+    try {
+      pv = previewPat(c);
+    } catch (e) {
+      continue;
+    }
+    const sig = JSON.stringify(pv || []);
+    if (sig === curSig || seen.includes(sig) || (cur.title && c.title === cur.title)) continue;
+    const same = f0 && likeFam(p, c) === f0 ? 1 : 0,
+      dd = Math.abs(likeDens(pv) - d0) / Math.max(1, d0);
+    let fit = 0;
+    try {
+      fit = fitScore(c, pv);
+    } catch (e) {
+      quiet(e);
+    }
+    c._like = same - dd + 0.5 * fit + Math.random() * 0.1;
+    c._same = same;
+    c._sig = sig;
+    out.push(c);
+  }
+  /* the family is a rule, not a preference, whenever the deal has a card of it */
+  const fam = out.filter(c => c._same);
+  return (fam.length ? fam : out).sort((a, b) => b._like - a._like);
+}
+function likeThis(p) {
+  const P = S.players[p];
+  if (!P) return null;
+  const before = JSON.stringify(P.pat || []),
+    seen = ((S.likeSeen = S.likeSeen || {})[p] = S.likeSeen[p] || []),
+    keep = {
+      kn: JSON.parse(JSON.stringify((S.kn && S.kn[p]) || {})),
+      dealt: S.dealt && S.dealt[p],
+      drummer: S.drummer,
+      swing: S.swing
+    },
+    snap0 = snapPart(p),
+    cands = likeCands(p).slice(0, 8);
+  pushHist(p);
+  for (const c of cands) {
+    try {
+      c.snd = sndId(p); /* the sound you have stays */
+    } catch (e) {
+      quiet(e);
+    }
+    if (p === 'drums') c.drummer = S.drummer;
+    const tips = [bandTip, sgtHint, theoryBite];
+    bandTip = sgtHint = theoryBite = () => '';
+    try {
+      applyCard(c);
+    } finally {
+      [bandTip, sgtHint, theoryBite] = tips;
+    }
+    S.kn = S.kn || {};
+    S.kn[p] = JSON.parse(JSON.stringify(keep.kn)); /* your knobs, not the new card's */
+    if (keep.dealt) (S.dealt = S.dealt || {})[p] = keep.dealt; /* gold still means "changed from the card you dealt" */
+    if (p === 'drums') {
+      S.drummer = keep.drummer;
+      S.swing = keep.swing;
+    }
+    dropCache(p);
+    regen(p);
+    const now = JSON.stringify(P.pat || []);
+    if (now !== before && !seen.includes(now)) {
+      S.likeSeen[p] = [before, now, ...seen].slice(0, 10);
+      dirty();
+      saveSoon();
+      try {
+        drawRoll();
+      } catch (e) {
+        quiet(e);
+      }
+      sgtSay('Another like this: ' + c.title.charAt(0) + c.title.slice(1).toLowerCase() + '. UNDO goes back.');
+      return c;
+    }
+    restorePart(p, snap0); /* it sounded the same: try the next */
+  }
+  if (S.hist[p] && S.hist[p].length) S.hist[p].pop();
+  restorePart(p, snap0);
+  return null;
+}
+/* v1.854 the one dice on the tweak page: a new take of this card, or a sibling card (likeThis) — whichever the dice
+   picks first, the other if that one changes nothing. A take that changes nothing leaves no UNDO step behind. */
+function anotherOne(p) {
+  const P = S.players[p];
+  if (!P) return;
+  const cur = S.walk.cur[p],
+    own = cur && (cur.mine || cur.sub === 'yours'),
+    takes = ROLL_EDIT.has(p) || (p === 'hstr' && STR_TAKES.has(strStyleNow())),
+    sig = () => JSON.stringify(P.pat || null);
+  const newTake = () => {
+    const before = sig(),
+      h0 = (S.hist[p] || []).length;
+    if (p === 'hstr') {
+      pushHist('hstr');
+      P.rs = rint();
+      P.mor = null;
+      dropCache('hstr');
+      regenKeep('hstr');
+      saveSoon();
+      drawRoll();
+    } else reRoll(p);
+    if (sig() !== before) {
+      sgtTip('reroll', p);
+      return true;
+    }
+    if ((S.hist[p] || []).length > h0) S.hist[p].pop();
+    return false;
+  };
+  const sibling = () => !own && !!likeThis(p);
+  const first = takes && (own || Math.random() < 0.5) ? newTake : sibling,
+    second = first === newTake ? sibling : takes ? newTake : () => false;
+  if (first() || second()) return;
+  sgtSay(own ? 'Same take — this pattern has one shape.' : 'Nothing else like this right now.');
 }

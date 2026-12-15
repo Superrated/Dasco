@@ -11547,7 +11547,7 @@ if (typeof exports === 'object' && typeof module === 'object') {
 })();
 'use strict';
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.853';
+const VERSION = '1.854';
 const QUIET_SEEN = new Set();
 function quiet(e) {
 try {
@@ -38475,7 +38475,7 @@ const TWEAK_L = {
 drums: [
 'Drum shop is open, recruit. Turn a knob and you hear it right away.',
 'Shape the beat. BUSY adds ghost notes, HATS sets the hi-hats.',
-'Your beat, your rules. RE-ROLL if you want another take.'
+'Your beat, your rules. 🎲 ANOTHER if you want another take.'
 ],
 bass: [
 'Bass shop. BUSY for more notes, SLIDE on the SOUND page for that rubber feel.',
@@ -40710,27 +40710,17 @@ sm.addEventListener('click', creditSheet);
 const tools = chips,
 band = PL.includes(p);
 if (band) tools.classList.add('ktools');
-if (ROLL_EDIT.has(p) || (p === 'hstr' && STR_TAKES.has(strStyleNow()))) {
+const ownHere = S.walk.cur[p] && (S.walk.cur[p].mine || S.walk.cur[p].sub === 'yours'),
+takesHere = ROLL_EDIT.has(p) || (p === 'hstr' && STR_TAKES.has(strStyleNow()));
+if (band && (takesHere || (S.walk.cur[p] && !ownHere)))
 tools.append(
-kchip('act', '', '↻ RE-ROLL', () => {
+kchip('act', '', '🎲 ANOTHER', () => {
 ensureAudio();
-const before = JSON.stringify((S.players[p] && S.players[p].pat) || null);
-if (p === 'hstr') {
-const P = S.players.hstr;
-pushHist('hstr');
-P.rs = rint();
-P.mor = null;
-dropCache('hstr');
-regenKeep('hstr');
-saveSoon();
-drawRoll();
-} else reRoll(p);
-if (JSON.stringify((S.players[p] && S.players[p].pat) || null) === before)
-sgtSay('Same take — this card has one shape.');
-else sgtTip('reroll', p);
+anotherOne(p);
+if (!S.playing) start();
+drawKnobs(p);
 })
 );
-}
 if (
 p === 'lead' &&
 !(typeof hookOf === 'function' && hookOf(S.players.lead && S.players.lead.f) && hookOf(S.players.lead.f).shadow)
@@ -41899,6 +41889,153 @@ i.style.opacity = v ? 1 : 0.15;
 r.append(i);
 }
 return r;
+}
+function likeFam(p, c) {
+try {
+if (p === 'bass') return (c.f && c.f.style) || '';
+if (p === 'lead') {
+const H = c.f && c.f.hook != null ? hookOf(c.f) : null;
+return ((c.f && c.f.kind) || '') + '|' + ((H && H.r) || '');
+}
+if (p === 'hstr') return strRole(c) || '';
+} catch (e) {
+quiet(e);
+}
+return '';
+}
+const likeDens = pat => (pat && pat.length ? pat.filter(Boolean).length / Math.max(1, pat.length / 16) : 0);
+function likeCands(p, n) {
+const P = S.players[p],
+cur = S.walk.cur[p] || { p, f: P.spec || {} },
+curSig = JSON.stringify(P.pat || []),
+d0 = likeDens(P.pat),
+f0 = likeFam(p, { p, f: P.spec || {}, title: cur.title, sub: cur.sub }),
+seen = ((S.likeSeen = S.likeSeen || {})[p] = S.likeSeen[p] || []),
+out = [];
+for (let k = 0; k < (n || 36); k++) {
+let c;
+try {
+c = card(p, k >= 24);
+} catch (e) {
+continue;
+}
+if (!c || c.mine || c.mem || !c.f) continue;
+if (p === 'keys') {
+c.f.chords = S.slots.slice();
+c.f.rate = S.chordRate || 1;
+c.f.slash = (S.slotBass || [null, null, null, null]).slice();
+}
+let pv;
+try {
+pv = previewPat(c);
+} catch (e) {
+continue;
+}
+const sig = JSON.stringify(pv || []);
+if (sig === curSig || seen.includes(sig) || (cur.title && c.title === cur.title)) continue;
+const same = f0 && likeFam(p, c) === f0 ? 1 : 0,
+dd = Math.abs(likeDens(pv) - d0) / Math.max(1, d0);
+let fit = 0;
+try {
+fit = fitScore(c, pv);
+} catch (e) {
+quiet(e);
+}
+c._like = same - dd + 0.5 * fit + Math.random() * 0.1;
+c._same = same;
+c._sig = sig;
+out.push(c);
+}
+const fam = out.filter(c => c._same);
+return (fam.length ? fam : out).sort((a, b) => b._like - a._like);
+}
+function likeThis(p) {
+const P = S.players[p];
+if (!P) return null;
+const before = JSON.stringify(P.pat || []),
+seen = ((S.likeSeen = S.likeSeen || {})[p] = S.likeSeen[p] || []),
+keep = {
+kn: JSON.parse(JSON.stringify((S.kn && S.kn[p]) || {})),
+dealt: S.dealt && S.dealt[p],
+drummer: S.drummer,
+swing: S.swing
+},
+snap0 = snapPart(p),
+cands = likeCands(p).slice(0, 8);
+pushHist(p);
+for (const c of cands) {
+try {
+c.snd = sndId(p);  
+} catch (e) {
+quiet(e);
+}
+if (p === 'drums') c.drummer = S.drummer;
+const tips = [bandTip, sgtHint, theoryBite];
+bandTip = sgtHint = theoryBite = () => '';
+try {
+applyCard(c);
+} finally {
+[bandTip, sgtHint, theoryBite] = tips;
+}
+S.kn = S.kn || {};
+S.kn[p] = JSON.parse(JSON.stringify(keep.kn));  
+if (keep.dealt) (S.dealt = S.dealt || {})[p] = keep.dealt;  
+if (p === 'drums') {
+S.drummer = keep.drummer;
+S.swing = keep.swing;
+}
+dropCache(p);
+regen(p);
+const now = JSON.stringify(P.pat || []);
+if (now !== before && !seen.includes(now)) {
+S.likeSeen[p] = [before, now, ...seen].slice(0, 10);
+dirty();
+saveSoon();
+try {
+drawRoll();
+} catch (e) {
+quiet(e);
+}
+sgtSay('Another like this: ' + c.title.charAt(0) + c.title.slice(1).toLowerCase() + '. UNDO goes back.');
+return c;
+}
+restorePart(p, snap0);  
+}
+if (S.hist[p] && S.hist[p].length) S.hist[p].pop();
+restorePart(p, snap0);
+return null;
+}
+function anotherOne(p) {
+const P = S.players[p];
+if (!P) return;
+const cur = S.walk.cur[p],
+own = cur && (cur.mine || cur.sub === 'yours'),
+takes = ROLL_EDIT.has(p) || (p === 'hstr' && STR_TAKES.has(strStyleNow())),
+sig = () => JSON.stringify(P.pat || null);
+const newTake = () => {
+const before = sig(),
+h0 = (S.hist[p] || []).length;
+if (p === 'hstr') {
+pushHist('hstr');
+P.rs = rint();
+P.mor = null;
+dropCache('hstr');
+regenKeep('hstr');
+saveSoon();
+drawRoll();
+} else reRoll(p);
+if (sig() !== before) {
+sgtTip('reroll', p);
+return true;
+}
+if ((S.hist[p] || []).length > h0) S.hist[p].pop();
+return false;
+};
+const sibling = () => !own && !!likeThis(p);
+const first = takes && (own || Math.random() < 0.5) ? newTake : sibling,
+second = first === newTake ? sibling : takes ? newTake : () => false;
+if (first() || second()) return;
+sgtSay(own ? 'Same take — this pattern has one shape.' : 'Nothing else like this right now.');
 }
 
 const VEL = [0, 0.45, 0.7, 1];
@@ -43693,7 +43830,7 @@ drums: [
 ['SOLO', 'SOLO plays the drums alone, so you hear every hit.'],
 ['MINE', 'MINE has every beat in the library, and room for your own.'],
 ['TAP A RHYTHM', 'Got a beat in your head? TAP A RHYTHM.'],
-['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same beat.'],
+['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
 ['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays. SHAPE THE KIT in there: every drum its own tone, snap and decay.'],
 ['✏ WRITE', '✏ WRITE lets you set every hit yourself.'],
 ['UNDO', 'UNDO takes back your last change.']
@@ -43705,7 +43842,7 @@ bass: [
 ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
 ['MINE', 'MINE has every bass line, and you can write your own.'],
 ['SOLO', 'SOLO the bass to hear what it really plays.'],
-['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same line.'],
+['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
 ['SOUND ▾', 'SOUND ▾ picks the bass: fingers, pick, synth, organ.'],
 ['PLAY', 'PLAY has the BUSY, PUSH and note-length knobs.'],
 ['MIX', 'MIX: level, filter and grit for the bass.']
@@ -43732,7 +43869,7 @@ chank: [
 perc: [
 ['SOLO', 'SOLO the percussion to hear the little parts.'],
 ['MINE', 'MINE has every percussion part.'],
-['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same part.'],
+['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
 ['SOUND ▾', 'SOUND ▾ swaps the instruments: congas, bongos, claves.']
 ],
 lead: [
@@ -43747,6 +43884,7 @@ lead: [
 ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
 ],
 hstr: [
+['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
 ['✨ FLOURISH', '✨ FLOURISH: a string run or a harp sweep into the next chord.'],
 ['↔ LENGTH', '↔ LENGTH: longer string notes.'],
 ['MINE', 'MINE has every string part.'],
@@ -43782,7 +43920,7 @@ drums: [
 ['SOLO', 'SOLO. Drums alone. Every hit, counted.'],
 ['MINE', 'MINE. Every beat we have. And yours.'],
 ['TAP A RHYTHM', 'TAP A RHYTHM. Tap it. I will count it straight.'],
-['↻ RE-ROLL', '↻ RE-ROLL. Same beat, new take. One, two...'],
+['🎲 ANOTHER', '🎲 ANOTHER. Another beat like this one. One, two...'],
 ['SOUND ▾', 'SOUND ▾. New kit. Same count.'],
 ['✏ WRITE', '✏ WRITE. Set every hit yourself. Sixteen steps. Go.'],
 ['UNDO', 'UNDO. Last change, gone. Back one.']
@@ -43809,7 +43947,7 @@ chank: [
 perc: [
 ['SOLO', 'SOLO the percussion. Hear the little parts. No rush.'],
 ['MINE', 'MINE has every percussion part. They are all fine, man.'],
-['↻ RE-ROLL', '↻ RE-ROLL. A new take of the same part. It will be fine.'],
+['🎲 ANOTHER', '🎲 ANOTHER. Something like this, but new. It will be fine.'],
 ['SOUND ▾', 'SOUND ▾: congas, bongos, claves. Swap them. Still fine.']
 ],
 lead: [
@@ -72342,7 +72480,7 @@ const HELP = [
 [
 'TWEAK A PART',
 'Buttons on top, knobs below.',
-'↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name on top, the value below, gold means on. ↔ NOTES makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase, FOLLOW sets how the hook moves with the chords. SOUND ▾ picks the instrument. MINE › WRITE changes the notes on a keypad, one bar at a time. UNDO takes a step back.'
+'🎲 ANOTHER rolls the dice: a new take of the pattern, or a card like it — your sound and knobs stay. The other buttons are settings: the name on top, the value below, gold means on. ↔ NOTES makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase, FOLLOW sets how the hook moves with the chords. SOUND ▾ picks the instrument. MINE › WRITE changes the notes on a keypad, one bar at a time. UNDO takes a step back.'
 ],
 [
 'VOCALS',

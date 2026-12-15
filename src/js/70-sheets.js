@@ -2497,7 +2497,7 @@ const HELP = [
   [
     'TWEAK A PART',
     'Buttons on top, knobs below.',
-    '↻ RE-ROLL gives a new take of the same pattern. The other buttons are settings: the name on top, the value below, gold means on. ↔ NOTES makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase, FOLLOW sets how the hook moves with the chords. SOUND ▾ picks the instrument. MINE › WRITE changes the notes on a keypad, one bar at a time. UNDO takes a step back.'
+    '🎲 ANOTHER rolls the dice: a new take of the pattern, or a card like it — your sound and knobs stay. The other buttons are settings: the name on top, the value below, gold means on. ↔ NOTES makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase, FOLLOW sets how the hook moves with the chords. SOUND ▾ picks the instrument. MINE › WRITE changes the notes on a keypad, one bar at a time. UNDO takes a step back.'
   ],
   [
     'VOCALS',

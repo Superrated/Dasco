@@ -5,6 +5,26 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.854 — Claude: ONE DICE on the tweak page (Wim, 2026-12-15: "more like this — isn't that for the tweak card page?" → yes; then "only one dice button in total")
+
+- **🎲 ANOTHER** replaces ↻ RE-ROLL (and the short-lived 🎲 LIKE THIS) on every band part's tools row — the only
+  dice there. A press gives a new take of this card (reRoll) or a SIBLING card (`likeThis`) — the dice picks which
+  first, the other if that changes nothing — and always a real change. Your own (MINE/yours) pattern only gets takes.
+- Sibling = same family (bass style, hook kind+role, strings role — a hard rule when the deal has one), about as busy,
+  still fitting the band (fitScore); keeps the sound, every knob, the progression (chord cards keep S.slots), the
+  drummer and `S.dealt` (gold = changed from the card you dealt). Tries up to 8 candidates until the pattern really
+  changes and was not heard in the last presses (`S.likeSeen`). One press = one UNDO step (walk screen UNDO, A/B).
+  Code: `anotherOne`, `likeThis`, `likeCands`, `likeFam` (46d-tweak.js). ♪ NEW NOTES on the hook stays (not a dice).
+- Hints: SGT_HINTS / BAND_HINTS RE-ROLL lines became 🎲 ANOTHER; help text (70-sheets) and a Sgt line updated.
+- Tools rows did NOT grow (same count as before). Test `one_dice_tweak` (all 7 parts, both phones).
+- No dealt sound change (a user action) — no TODAY item.
+- Flaky, pre-existing (pass on rerun): `tweak_page_honesty_batch` ("roll mv marks"), `short_patterns_written_out` (lead),
+  `today_ab_changes_only_the_judged_part` fails steadily on `str-deal` on main.
+- Next (Wim's queue): make Sgt's suggested bar in the editor answer in your style (step/leap, density, favourite
+  notes) instead of mirroring the bar before — the editor half of Captain Melody's "more like this". Then maybe
+  STEP/LEAP + DENSITY for MAGIC, FIRST NOTE. Never started from earlier: social snippet spec + proof render, chank
+  register measurement, bass cards vs records comparison, a survey of other layers for 8-bar patterns.
+
 ## v1.852–v1.853 — Claude: tweak pages cleanup (Wim's tweak review: "1 address, 2 fix, 3 and 4 yes, 5 small changes per screen") → Muse
 
 **Shipped:**

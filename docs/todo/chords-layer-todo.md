@@ -30,3 +30,5 @@
 - [x] v1.844 short stabs draw at least 7px wide; voicing says plain words (SMOOTH, SLIDING, TOP ARCHES/RISES/FALLS/WAVES) and each tap explains itself.
 
 - v1.848 chord cards scored under their own chords + progFit against the bass/hook/strings on the groove (PROGFIT_OFF A/B, TODAY progfit-*). Open: the two KEEP cards still always keep the bass chords.
+
+- v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.

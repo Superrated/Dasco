@@ -17,7 +17,7 @@ const SGT_HINTS = {
     ['SOLO', 'SOLO plays the drums alone, so you hear every hit.'],
     ['MINE', 'MINE has every beat in the library, and room for your own.'],
     ['TAP A RHYTHM', 'Got a beat in your head? TAP A RHYTHM.'],
-    ['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same beat.'],
+    ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays. SHAPE THE KIT in there: every drum its own tone, snap and decay.'],
     ['✏ WRITE', '✏ WRITE lets you set every hit yourself.'],
     ['UNDO', 'UNDO takes back your last change.']
@@ -29,7 +29,7 @@ const SGT_HINTS = {
     ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
     ['MINE', 'MINE has every bass line, and you can write your own.'],
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
-    ['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same line.'],
+    ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ picks the bass: fingers, pick, synth, organ.'],
     ['PLAY', 'PLAY has the BUSY, PUSH and note-length knobs.'],
     ['MIX', 'MIX: level, filter and grit for the bass.']
@@ -56,7 +56,7 @@ const SGT_HINTS = {
   perc: [
     ['SOLO', 'SOLO the percussion to hear the little parts.'],
     ['MINE', 'MINE has every percussion part.'],
-    ['↻ RE-ROLL', '↻ RE-ROLL plays a new take of the same part.'],
+    ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instruments: congas, bongos, claves.']
   ],
   lead: [
@@ -72,6 +72,7 @@ const SGT_HINTS = {
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
   ],
   hstr: [
+    ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['✨ FLOURISH', '✨ FLOURISH: a string run or a harp sweep into the next chord.'],
     ['↔ LENGTH', '↔ LENGTH: longer string notes.'],
     ['MINE', 'MINE has every string part.'],
@@ -115,7 +116,7 @@ const BAND_HINTS = {
     ['SOLO', 'SOLO. Drums alone. Every hit, counted.'],
     ['MINE', 'MINE. Every beat we have. And yours.'],
     ['TAP A RHYTHM', 'TAP A RHYTHM. Tap it. I will count it straight.'],
-    ['↻ RE-ROLL', '↻ RE-ROLL. Same beat, new take. One, two...'],
+    ['🎲 ANOTHER', '🎲 ANOTHER. Another beat like this one. One, two...'],
     ['SOUND ▾', 'SOUND ▾. New kit. Same count.'],
     ['✏ WRITE', '✏ WRITE. Set every hit yourself. Sixteen steps. Go.'],
     ['UNDO', 'UNDO. Last change, gone. Back one.']
@@ -142,7 +143,7 @@ const BAND_HINTS = {
   perc: [
     ['SOLO', 'SOLO the percussion. Hear the little parts. No rush.'],
     ['MINE', 'MINE has every percussion part. They are all fine, man.'],
-    ['↻ RE-ROLL', '↻ RE-ROLL. A new take of the same part. It will be fine.'],
+    ['🎲 ANOTHER', '🎲 ANOTHER. Something like this, but new. It will be fine.'],
     ['SOUND ▾', 'SOUND ▾: congas, bongos, claves. Swap them. Still fine.']
   ],
   lead: [

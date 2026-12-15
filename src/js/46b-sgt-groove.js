@@ -79,7 +79,7 @@ const TWEAK_L = {
   drums: [
     'Drum shop is open, recruit. Turn a knob and you hear it right away.',
     'Shape the beat. BUSY adds ghost notes, HATS sets the hi-hats.',
-    'Your beat, your rules. RE-ROLL if you want another take.'
+    'Your beat, your rules. 🎲 ANOTHER if you want another take.'
   ],
   bass: [
     'Bass shop. BUSY for more notes, SLIDE on the SOUND page for that rubber feel.',

@@ -16,3 +16,5 @@
 
 ## Editor (v1.844)
 - [x] POP NOTE key in the guitar keypad's empty sixth slot: TOP / R 3 5 7 R↑ 3↑, retunes the POP just typed and every POP after; keys fill the tall phone.
+
+- v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.

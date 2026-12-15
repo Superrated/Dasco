@@ -53,3 +53,5 @@ Measured: main 4-bar bassline of 269 admitted corpus records vs all 114 bass car
 - v1.848 written-over chord on every typed note (⚓/AUTO keep what you heard); chord cards ranked against your own line (progFit).
 
 - v1.851 ● PLAY IN on the keypad (playhead step, held length, keys follow the bar's chord); orange = rub colour; tension strip; long-press drag length. Open: Captain Melody ideas (MORE LIKE THIS, step/leap + density for MAGIC, FIRST NOTE).
+
+- v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.
