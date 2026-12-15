@@ -5,6 +5,26 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## 2026-12-15 06:00 — Claude: whole-app review at v1.854 (for Muse; no code change)
+
+Looked at v1.854 on 390x844 (start, every layer's cards, mixer, bass tweak page, hook editor); no page errors. Not an
+ear review — sound is judged by Wim's TODAY ratings. Overall ~8/10.
+Scores: look & identity 8.5 · beginner card walk 8.5 · musical smarts (fit dealing, chord-aware editors, AUTO ⚓) 8.5 ·
+pattern editors 8 · tweak page 7 · phone fit 8 (360x640 keys roll only ~42px) · code health 6.
+Proposed next, in order (Wim has not chosen yet):
+1. **Calm the editor.** The hook editor shows ~30 controls on one screen (tools rows, 11 keys, slim row, edit keys,
+   footer). Keys + ● PLAY IN up front; SAME/ANSWER/FILL/DICE/MIRROR/FLIP and the sound row behind one tap.
+2. **Chord cards: one KEEP card, not two.** After the bass, two of four chord cards are always the same progression
+   with a different sound (KEEP · M1 PIANO / KEEP · M1 ORGAN, v1.460 rule in dealFit) — a wasted slot.
+3. **Card names without database numbers.** "STRUT GROOVE 7", "OCTAVE DISCO 6", "AFTER THE KICK 15": the numbers say
+   nothing; name the feel instead (no artist/track names).
+4. **Glitch:** opening the hook editor, the toast "Your copy — the card itself is untouched." sits over the face row.
+5. **Parallel-chat hygiene.** Today: a version clash about every hour, conflict markers pushed (fixed v1.853), one
+   test failing steadily (`today_ab_changes_only_the_judged_part` on `str-deal`) and two flaky ones
+   (`short_patterns_written_out` lead, `tweak_page_honesty_batch`). Suggest a pre-push check (build + a short smoke
+   test list) and seeding the random deals in those tests.
+6. **TODAY backlog:** 75 items (63 ratable) wait for Wim's ears; each rating lets a flag and an old path go.
+
 ## v1.854 — Claude: ONE DICE on the tweak page (Wim, 2026-12-15: "more like this — isn't that for the tweak card page?" → yes; then "only one dice button in total")
 
 - **🎲 ANOTHER** replaces ↻ RE-ROLL (and the short-lived 🎲 LIKE THIS) on every band part's tools row — the only
