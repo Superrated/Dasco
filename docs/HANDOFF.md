@@ -5,6 +5,46 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.857 — Muse: TODAY sheet in batches of 6 (Wim, 2026-12-15)
+
+Wim asked for the TODAY sheet "clearly labeled as 6 items per batch" (05:57)
+and again at 07:36 ("That doesnt work. Batch of 6") — the labelling did not
+ride v1.856, so this is the priority publish. Sheet-only change
+(48b-tonight.js + one CSS block); no item definitions, sides, seeds or rating
+storage touched.
+
+- **Batches of 6** — the sheet walks the queue in consecutive batches of six
+  (`tdOrder()`): a gold header in the sheet's own style reads
+  "BATCH 1 · 1 of 6 · 0 of 6 rated" (the item's place in the batch + the
+  batch's rated count); the totals line below keeps its shape (queue
+  position / 60 · rated · group). 60 active items = exactly 10 batches.
+- **Batch 1 = the listening programme's set 1** — cabasa-b, cf2-bass-ends-b,
+  wgate-philly-b, ff-cosmic-b, italo-bite, dub-growl, in that order.
+  Queue-order finding: they did NOT already lead — in raw array order they
+  sat at active positions 5, 3, 1, 4, 17, 18. The lead is a sheet-side
+  ordering list (TD_SET1); no item data renumbered or rewritten, and the
+  rest of the queue follows in its existing order.
+- **Navigation stays inside the batch** — SKIP / BACK / star auto-advance
+  clamp to the current batch; at a batch end the sheet says how much is
+  left to rate. When a batch is fully rated a gold NEXT BATCH ▸ hop appears
+  (PREV BATCH walks back any time); rated items stay in their batch showing
+  their stars. Reopening resumes at the first unrated item in queue order.
+- Blind A/B, star rating, COPY RESULTS text and totals, dev-mode gating:
+  untouched.
+
+Tests: today_listening_sheet (advance/resume assertions updated to the new
+queue order — the cabasa star now advances to cf2-bass-ends-b),
+today_blind_pick, today_ratings_migration (resume expectation updated:
+cabasa-b leads), today_batches_of_six (NEW: batch-1 composition, header
+text, in-batch clamp, NEXT/PREV BATCH hops) — all pass.
+today_ab_changes_only_the_judged_part (percw-italo) and
+today_ab_v1825_stay_batch (breathe-sunset) fail as they do on pristine main —
+pre-existing, unseeded, in deal code this batch does not touch.
+Screenshots: batch 1 open / one rated / last item / batch complete with
+NEXT BATCH / batch 2 at 390×844, batch 1 at 360×640 — sheet fits, no scroll.
+Conflict-marker grep over the whole shipped tree: clean.
+Not tested: live phone, Pages freshness.
+
 ## v1.856 — Muse: Wim's chosen five, items 1–4 + the ear-decided riders
 
 Built on branch work/calm-hook-batch (base v1.854), rebased onto v1.855 — clean

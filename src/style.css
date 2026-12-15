@@ -6337,6 +6337,19 @@ header #bMenu {
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
+/* v1.857 TODAY batches of 6: the batch header + the batch hop row */
+#box.tnbox .tnbatch {
+  margin: 0;
+  font-weight: 800;
+  font-size: var(--t-m);
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+#box.tnbox .tnbnav button {
+  flex: 1;
+  min-height: 44px;
+  font-weight: 800;
+}
 
 /* v1.485 the way into a song: 4 pack cards, then the big moments */
 .ssv .sssay {

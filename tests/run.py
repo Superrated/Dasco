@@ -2496,7 +2496,9 @@ async def today_listening_sheet(b, url):
     world chank/bass shapes, strings pads, bass approaches — three deal-time, two live,
     judged parts isolated on minimal beds), plus the style-deal item (the style card deals the key and scale, behind STYLEDEAL_OFF), plus the phrase-end merge audition x4 (items retired in v1.813; the merge itself deleted in v1.821 — both sides are the shipped stack) (the v1.783 patch-fix auditions x9 left the queue in v1.786: decided by ear, values baked into the patches), items are identical on a second setup
     (canonicalised deal + session snapshot), a star saves + advances + auto-plays, resume lands
-    on the first unrated, COPY text is headed TODAY, leaving puts the groove back and restores
+    on the first unrated (v1.857: in the sheet's batch-of-6 queue order — the set-1 items lead,
+    so the cabasa star advance and the resume both land on cf2-bass-ends-b, TODAY index 3;
+    the batch structure itself is guarded by today_batches_of_six), COPY text is headed TODAY, leaving puts the groove back and restores
     dealSeen, fits 390+360."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.setItem('dd_today_blind','0');
@@ -2563,7 +2565,7 @@ async def today_listening_sheet(b, url):
       o.side=TN.side;o.liveOld=CB_BODY_OLD;const cm=document.querySelector('.revcm');cm.value='cabasa checked';
       cm.dispatchEvent(new Event('input'));
       [...document.querySelectorAll('.revstars button')][3].click();await w(900);
-      o.advanced=TN.i===7&&S.playing;o.saved=tdLoad()['cabasa-b'];
+      o.advanced=TN.i===3&&S.playing;o.saved=tdLoad()['cabasa-b'];
       /* a levels item really plays its song section, with levels off on side 2 */
       TN.i=0;TN.cur=null;tdDraw();await w(80);tnPlay(TODAY[0],1);await w(900);
       o.levelPlay=S.playing&&S.mode==='track'&&REV.playing==='levels-peak-b'&&LVL_OFF;
@@ -2705,7 +2707,7 @@ async def today_listening_sheet(b, url):
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
     check(r['text'].split('\n')[0].endswith('— 2/60 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
-    check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
+    check(r['restored'] and r['resume'] == 3, f"groove restored, resume at first unrated (v1.857 queue order: cf2-bass-ends-b follows the rated cabasa-b in batch 1): {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -3016,9 +3018,46 @@ async def today_ratings_migration(b, url):
     check(r['text'].split('\n')[0].endswith('— 1/60 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
-    check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
+    check(r['resume'] == 5, f"resume at first unrated across all stores (v1.857 queue order: cabasa-b leads batch 1): {r['resume']}")
     check('1 rated' in r['cover'], f"cover counts migrated ratings: {r['cover']}")
     check(not pg.errs, f'page errors: {pg.errs[:2]}')
+
+
+@test
+async def today_batches_of_six(b, url):
+    """v1.857 TODAY batches of 6 (Wim): the sheet walks the queue in labelled batches of six —
+    batch 1 is the listening programme's set 1 (cabasa-b, cf2-bass-ends-b, wgate-philly-b,
+    ff-cosmic-b, italo-bite, dub-growl) in that order, the header reads BATCH n with the item's
+    place in the batch and the batch's rated count, SKIP stays inside the batch and says why
+    at its end, a fully rated batch offers NEXT BATCH ▸, and PREV BATCH walks back."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today');
+      const o={order:tdOrder().map(i=>TODAY[i].id),nOn:TODAY.filter(tdOn).length};
+      o.sizes=[];for(let k=0;k<o.order.length;k+=6)o.sizes.push(Math.min(6,o.order.length-k));
+      todaySheet();await w(150);
+      o.first=TODAY[TN.i].id;o.hdr1=document.querySelector('.tnbatch')?.textContent||'';
+      o.walk=[TODAY[TN.i].id];
+      for(let k=0;k<7;k++){[...document.querySelectorAll('.revnav button')].find(x=>x.textContent.includes('SKIP')).click();await w(300);o.walk.push(TODAY[TN.i].id)}
+      o.endSay=document.querySelector('.revsay')?.textContent||'';
+      o.noHop1=!document.querySelector('.tnbnav');
+      const R={};for(const id of o.order.slice(0,6))R[id]={st:4};localStorage.setItem('dd_today',JSON.stringify(R));
+      closeSheet();await w(80);todaySheet();await w(150);
+      o.at2=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||'';
+      const prev=[...document.querySelectorAll('.tnbnav button')].find(x=>x.textContent.includes('PREV BATCH'));
+      o.prevShown=!!prev; if(prev){prev.click();await w(350)}
+      o.back1=TODAY[TN.i].id;o.hdrBack=document.querySelector('.tnbatch')?.textContent||'';
+      const next=[...document.querySelectorAll('.tnbnav button')].find(x=>x.textContent.includes('NEXT BATCH'));
+      o.nextShown=!!next; if(next){next.click();await w(350)}
+      o.fwd2=TODAY[TN.i].id;closeSheet();return o}''')
+    check(r['order'][:6] == ['cabasa-b', 'cf2-bass-ends-b', 'wgate-philly-b', 'ff-cosmic-b', 'italo-bite', 'dub-growl'], f"batch 1 is set 1, in order: {r['order'][:6]}")
+    check(len(r['order']) == r['nOn'] and all(s == 6 for s in r['sizes'][:-1]) and 1 <= r['sizes'][-1] <= 6, f"the whole active queue is walked in batches of 6: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['first'] == 'cabasa-b' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
+    check(r['walk'] == ['cabasa-b', 'cf2-bass-ends-b', 'wgate-philly-b', 'ff-cosmic-b', 'italo-bite', 'dub-growl', 'dub-growl', 'dub-growl'], f"SKIP walks batch 1 and stops at its end: {r['walk']}")
+    check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered early: {r['endSay']}")
+    check(r['at2'] == 'cf2-follow-off-b' and r['hdr2'] == 'BATCH 2 · 1 of 6 · 0 of 6 rated', f"with batch 1 rated, reopening resumes at batch 2: {r['at2']} / {r['hdr2']}")
+    check(r['prevShown'] and r['back1'] == 'cabasa-b' and r['hdrBack'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated', f"PREV BATCH walks back to the finished batch 1: {r['back1']} / {r['hdrBack']}")
+    check(r['nextShown'] and r['fwd2'] == 'cf2-follow-off-b', f"a finished batch offers NEXT BATCH and it hops on: {r['fwd2']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
 @test

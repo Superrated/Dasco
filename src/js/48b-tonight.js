@@ -31,7 +31,10 @@
    scaffolding was deleted from the engine; the inconclusive ones were
    rewritten with isolated beds / the fixed brass / plain words, and the
    cabasa, italo-line and dub-growl fixes got their own items. Ratings for
-   removed ids stay in dd_today untouched. */
+   removed ids stay in dd_today untouched.
+   v1.857: the sheet walks the queue in labelled batches of 6 (tdOrder /
+   TD_SET1 below) — navigation stays inside a batch, a finished batch opens
+   the next with NEXT BATCH ▸. */
 const TN_KEY = 'dd_tonight'; /* legacy store, migrated into dd_today on load */
 const TN3_KEY = 'dd_tonight3'; /* legacy store, migrated into dd_today on load */
 const TD_KEY = 'dd_today';
@@ -1172,6 +1175,20 @@ function tnPlay(x, side) {
    same arp: the munich recipe is the old climb). Parked: grown-line-2, grown-arp-2,
    fit-grown (Wim: the grown hooks still have to be developed). */
 const tdOn = x => !x.off;
+/* v1.857 BATCHES OF 6 (Wim, 2026-12-15: the batches must be "clearly labeled as
+   6 items per batch" — the sheet showed one long queue, and the set he was sent
+   to hear was scattered through it). The sheet now walks the queue in batches
+   of six: TD_SET1 (the listening programme's set 1, verified judgeable in-app)
+   leads, every other active item follows in queue order. tdOrder() is that walk
+   as TODAY indexes — item data, ids, sides and ratings are untouched, and TN.i
+   stays a TODAY index; only the sheet's order, grouping and labels change. */
+const TD_SET1 = ['cabasa-b', 'cf2-bass-ends-b', 'wgate-philly-b', 'ff-cosmic-b', 'italo-bite', 'dub-growl'];
+const TD_BATCH = 6;
+function tdOrder() {
+  const on = TODAY.map((x, i) => (tdOn(x) ? i : -1)).filter(i => i >= 0),
+    lead = TD_SET1.map(id => TODAY.findIndex(x => x.id === id)).filter(i => i >= 0 && tdOn(TODAY[i]));
+  return lead.concat(on.filter(i => !lead.includes(i)));
+}
 const tdBlind = () => {
   try {
     return localStorage.getItem('dd_today_blind') !== '0';
@@ -1210,9 +1227,9 @@ function tdText() {
 function todaySheet() {
   ensureAudio();
   const R = tdLoad(),
-    first = TODAY.findIndex(x => tdOn(x) && !(R[x.id] && R[x.id].st)),
-    firstOn = TODAY.findIndex(tdOn);
-  TN = { i: first < 0 ? firstOn : first, side: 0, lineIx: 0, cur: null, say: '' };
+    ord = tdOrder(),
+    first = ord.find(i => !(R[TODAY[i].id] && R[TODAY[i].id].st));
+  TN = { i: first != null ? first : ord.length ? ord[0] : 0, side: 0, lineIx: 0, cur: null, say: '' };
   REV = { open: true, take: revTake(), item: null, ab: null, today: true };
   if (S.playing) revFadeStop();
   tdDraw();
@@ -1225,7 +1242,18 @@ function tdDraw() {
       r = R[x.id] || {},
       done = TODAY.filter(y => tdOn(y) && R[y.id] && R[y.id].st).length,
       nOn = TODAY.filter(tdOn).length,
-      pos = TODAY.slice(0, TN.i + 1).filter(tdOn).length,
+      /* v1.857: pos is the item's place in the walked queue (tdOrder), so the
+         counter and the batch header agree; an off-queue item drawn directly
+         (tests do, the sheet never does) keeps the old slice count */
+      ord = tdOrder(),
+      oi = ord.indexOf(TN.i),
+      pos = oi >= 0 ? oi + 1 : TODAY.slice(0, TN.i + 1).filter(tdOn).length,
+      bn = oi >= 0 ? Math.floor(oi / TD_BATCH) : 0,
+      bk = oi >= 0 ? oi % TD_BATCH : 0,
+      bItems = ord.slice(bn * TD_BATCH, bn * TD_BATCH + TD_BATCH),
+      bRated = bItems.filter(i => R[TODAY[i].id] && R[TODAY[i].id].st).length,
+      bDone = bItems.length > 0 && bRated === bItems.length,
+      nBatch = Math.ceil(ord.length / TD_BATCH),
       playing = S.playing && REV.playing === x.id,
       lineName =
         x.kind === 'lines' ? BASS_NAMES[x.cards[TN.lineIx || 0][0]] + ' ' + (x.cards[TN.lineIx || 0][1] + 1) : '',
@@ -1234,30 +1262,62 @@ function tdDraw() {
         R2[x.id] = { ...(R2[x.id] || {}), ...o, v: VERSION, t: Date.now() };
         tdSave(R2);
       },
+      /* v1.857: navigation walks tdOrder and stays inside the current batch —
+         the next batch opens from the NEXT BATCH hop below, once this batch is
+         fully rated (PREV BATCH walks back the same way) */
       go = (d, play) => {
-        let n = TN.i + d;
-        while (n >= 0 && n < TODAY.length && !tdOn(TODAY[n])) n += d; /* v1.813 skip retired/parked */
-        if (n < 0) return;
-        if (n >= TODAY.length) {
-          for (let k = TODAY.length - 1; k >= 0; k--)
-            if (tdOn(TODAY[k])) {
-              TN.i = k;
-              break;
-            }
-          TN.say = 'That was the last one. COPY RESULTS and paste it to me.';
+        const p = ord.indexOf(TN.i);
+        if (p < 0) return;
+        const lo = Math.floor(p / TD_BATCH) * TD_BATCH,
+          hi = Math.min(lo + TD_BATCH, ord.length),
+          t = p + d;
+        if (t < lo || t >= hi) {
+          if (d < 0) return;
+          const R2 = tdLoad(),
+            left = ord.slice(lo, hi).filter(i => !(R2[TODAY[i].id] && R2[TODAY[i].id].st)).length;
+          TN.say = !left
+            ? t >= ord.length
+              ? 'That was the last one. COPY RESULTS and paste it to me.'
+              : 'Batch ' + (bn + 1) + ' done — NEXT BATCH ▸ takes you on.'
+            : 'Batch ' +
+              (bn + 1) +
+              ': ' +
+              left +
+              ' of ' +
+              (hi - lo) +
+              ' still to rate — the next batch opens when this one is done.';
           return revFadeStop(tdDraw);
         }
-        TN.i = n;
+        TN.i = ord[t];
         TN.side = 0;
         TN.lineIx = 0;
         TN.cur = null;
         if (play) {
-          tnPlay(TODAY[n], 0);
+          tnPlay(TODAY[TN.i], 0);
           setTimeout(tdDraw, 200);
         } else revFadeStop(tdDraw);
+      },
+      jump = d => {
+        const t = (bn + d) * TD_BATCH;
+        if (t < 0 || t >= ord.length) return;
+        TN.i = ord[t];
+        TN.side = 0;
+        TN.lineIx = 0;
+        TN.cur = null;
+        TN.say = '';
+        tnPlay(TODAY[TN.i], 0);
+        setTimeout(tdDraw, 200);
       };
+    b.append(el('h2', '', '🌙 TODAY'));
+    if (oi >= 0)
+      b.append(
+        el(
+          'p',
+          'tnbatch',
+          'BATCH ' + (bn + 1) + ' · ' + (bk + 1) + ' of ' + bItems.length + ' · ' + bRated + ' of ' + bItems.length + ' rated'
+        )
+      );
     b.append(
-      el('h2', '', '🌙 TODAY'),
       el('p', 'revcov', pos + ' / ' + nOn + ' · ' + done + ' rated · TODAY · ' + x.g),
       el('p', 'tnq', x.q),
       el(
@@ -1364,8 +1424,16 @@ function tdDraw() {
       btn('DONE', closeSheet)
     );
     nav.classList.add('revnav');
+    b.append(nav);
+    /* v1.857: the batch hop — back a batch any time, on a batch only once it is
+       fully rated, so a batch is finished as a set before the next one opens */
+    if (oi >= 0 && (bn > 0 || (bDone && bn < nBatch - 1))) {
+      const bnav = el('div', 'frow tnbnav');
+      if (bn > 0) bnav.append(btn('◀ PREV BATCH', () => jump(-1)));
+      if (bDone && bn < nBatch - 1) bnav.append(btn('NEXT BATCH ▸', () => jump(1), 'gold'));
+      b.append(bnav);
+    }
     b.append(
-      nav,
       el(
         'p',
         'revsay',
