@@ -58,6 +58,18 @@ kept (dd_today); for those the shipped default stands (Wim's call), so their old
 Tests that exercise the sheet machinery restore the old queue with one line; `today_queue_reset` guards the 5.
 New items: append them to TODAY and to `TODAY_KEEP`.
 
+**Old paths that can go now (Claude, 16:45, checked):** after the TODAY reset, 42 of the 47 flags `tnResetAB()`
+resets are only ever switched by reset items (outside TODAY they appear only as declarations/comments), so in normal
+use they are always off and their old branches are dead code: CF2_OLD, STR_OLD (15 mentions each), ARTIC_OLD,
+SHADOW_OLD, BASSCHK_OLD, PERF_OLD, ARP_OLD, SIB_OLD, STR_PAD_OFF, GTR_REG_OLD, PROG_OLD, XFORM_OFF, BREATH_OFF,
+PROG_TASTE, STR8_OLD, STRGLIDE_OLD, SUBCH_OLD, TURN_OLD, WGATE_OFF, BASSPROG_OLD, BCLOSE_OFF, CB_BODY_OLD,
+FILLACC_OLD, GTRW_OFF, GTR_RING_OLD, HOLD_OLD, KEYS_GATE_OLD, LVL_OFF, PEDAL_OFF, PERCW_OFF, PROGFIT_OFF,
+PTHIN_OFF, RESHAPE_OFF, STAY_OFF, STRW_OFF, STYLEDEAL_OFF, VOICE_TASTE, APPR_OFF, APPR_RATE_OLD, DRUMW_OFF,
+REST_OFF, SOLENS_OLD (~186 engine mentions, ~183 test mentions) — plus the tnSetup/tnApply branches for the reset
+kinds and `TN3_OLD`. KEEP: COLOUR_OLD, KPASS_OLD, PEDAL_OLD, SEAM_OLD, FEEL_OLD (the 5 live items). How: small
+batches by file; delete the flag's true-branch, the flag, and the tests that only compare old vs new; each batch must
+leave the 20 frozen grooves NOTE-IDENTICAL (scorecard run before/after) and `--core` green.
+
 **Open, in priority order:**
 1. **Feel — v1.860 shipped the looser band behind `FEEL_OLD` (TODAY `band-feel-looser`, Wim's ear decides).** Pitched
    parts had NO per-note looseness; now `x.f(part)` adds ±(2 + human×12) ms from its own dice (`feelRnd`, so playing
