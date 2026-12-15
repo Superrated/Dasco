@@ -91,7 +91,7 @@ a note. *User* = machinery that exists to serve/protect user notes.
 | Mechanism | File · function | User notes | Keeper flag |
 |---|---|---|---|
 | Chord context: `setCi(x)` — split bars, band turnaround (`S.flTurn`), the CH[14] passing-chord scratch slot, VERSE B leans, substitute chord. Decides which chord every resolver below sees | 50-sequencer.js | No | — |
-| The band colour: `chordColour()`/`colourIntervals()`/`keysChord(ci)` — the keys card's colour defines every part's chord-tone set; added colour notes are built from the chord's own tones and snapped into the scale (`colourSnap`) | 00-core.js | No | `COLOUR_OLD` |
+| The band colour: `chordColour()`/`colourIntervals()`/`keysChord(ci)` — the keys card's colour defines every part's chord-tone set; added colour notes are built from the chord's own tones and snapped into the scale (`colourSnap`) | 00-core.js | No | — (flag deleted v1.865) |
 | Hook stays in key: `hookReshape(e, ci, s)` (v1.862) — a written hook note stays when in key or a chord tone, unless a held/on-beat avoid note; no-follow hooks reshape too; arp/stab keep following; explicit FOLLOW/STAY wins | 50-sequencer.js | Guarded (written pitch is the base) | `HOOKFIX_OLD` |
 | FOLLOW: `followMode(p)`/`followPitch(p, m, ci, m0)` — off/home/scale/snap/chord/reshape per part; STAY cards force home, RESHAPE cards force reshape | 00-core.js, 50-sequencer.js | Guarded | — (player setting; A/B flags deleted v1.863) |
 | AUTO ⚓ family: `autoPin`/`autoW`/`wcOf`/`autoHeld` — editor notes remember their written-at chord; ⚓ keeps the pitch, AUTO keeps it unless a held/on-beat avoid note or outside key+chord; held AUTO notes split at chord changes | 50-sequencer.js, 00-core.js | User | — |
@@ -102,13 +102,13 @@ a note. *User* = machinery that exists to serve/protect user notes.
 | Playback rub repair: `chordFix(m, ci)` — a scale note a semitone from an outside-scale chord tone becomes that chord note; applied in `leadNote`, `hsNote`, to synergy answers | 00-core.js | Guarded (tp notes and FOLLOW-off skip) | — |
 | LN stack rub rules (PLAY.lead): strong-beat rub drop; not-the-same-note-as-bass (reads the bass via mus form); held-note segmentation `ciSegs` with re-voice only when `rubsOn` | 50-sequencer.js | Guarded (tp/shadow/off/home exemptions per rule) | — (rescue flag deleted v1.863) |
 | Strings line resolution: `hsPitch`/`hsPitchRaw` — pedal keeps its pitch unless a half step from a chord tone; line notes land on the nearest chord tone only to avoid a rub; `e.lean` rubs on purpose, then resolves | 42-voices.js | Guarded | — |
-| Strings pedal-vs-pedal guard (v1.859): in `hsNote`, a new long strings note does not start while a ringing long note sits a semitone away | 42-voices.js | No | `PEDAL_OLD` |
+| Strings pedal-vs-pedal guard (v1.859): in `hsNote`, a new long strings note does not start while a ringing long note sits a semitone away | 42-voices.js | No | — (flag deleted v1.865) |
 | Strings chord chain guards (run last, on final pitches): `strNotes` keys filter (a strings note a semitone from an unshared keys note is dropped if ≥2 remain), `strSpread` internal-semitone guard, `rubGuard`, `secVoice` | 50-sequencer.js | No | — |
-| Strings seam cut (v1.859): in `playStr`, a long-gate strings note is cut at the phrase seam when the next bar starts a semitone away | 50-sequencer.js | Guarded (AUTO ⚓ exempt) | `SEAM_OLD` |
+| Strings seam cut (v1.859): in `playStr`, a long-gate strings note is cut at the phrase seam when the next bar starts a semitone away | 50-sequencer.js | Guarded (AUTO ⚓ exempt) | — (flag deleted v1.865) |
 | Strings follow: `strFollow`/`strLeadTo` — held strings voices glide to the new chord at a change; `strCiFor` pushes (hit/stab within 2 steps plays the new chord); `strSwellEarly` | 50d-str-follow.js | No | `S.strFollowOff` (dev switch) |
 | Keys voicing construction: `keysChord(ci)` → `voiceNotes` → `pedalTop` (a pedal top a semitone from a chord tone moves to the nearest chord tone) — chord tones by construction | 50-sequencer.js, 00-core.js | No | — |
 | Guitar voicing: `gtrVoicing(ci)`; line notes via `chordTone` (follow) or `gtrHoldFix` (home) | 50-sequencer.js, 42-voices.js | No | — (register flag deleted v1.863) |
-| Passing chord gate: `x.kci = 14` is set only under the flag — shipped off, so no part plays the passing chord and the keys stay on the band's chord | 50-sequencer.js `setCi` | No | `KPASS_OLD` |
+| Passing chord gate: `x.kci` is never set — no part plays the passing chord and the keys stay on the band's chord (the v1.182 keys-only slide-in was retired by the fix; its A/B flag was deleted in v1.865) | 50-sequencer.js `setCi` | No | — (flag deleted v1.865) |
 
 ## VOICE — octave/register, and sounding pitch in the engine
 

@@ -174,10 +174,6 @@ function tnResetAB() {
      cabasa-b item's B side was up: drop it, so the app never keeps that voice */
   for (const k in PKITS) if (k.startsWith('cabasa|')) delete PKITS[k];
   tnLight(null);
-  PEDAL_OLD = false; /* FAULT HUNT: the shipped default is the pedal-vs-pedal rule */
-  SEAM_OLD = false; /* FAULT HUNT: the shipped default is the seam ring cut */
-  COLOUR_OLD = false; /* CLAUDE NOTE-FAULTS #1: the shipped default is scale-true chord colours */
-  KPASS_OLD = false; /* CLAUDE NOTE-FAULTS #2: the shipped default is no keys-only passing chord */
   FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
   HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
   if (typeof miCfg === 'function') miCfg(); /* re-post the strings-snap state with the reset */
@@ -313,9 +309,6 @@ function tdLine(x, k) {
    seeded stream, so side B differed in far more than the flag (other cards, sounds and
    notes). Now side B is side A's groove with ONLY the judged part(s) taken from B's own
    deal: what changes is exactly what the flag changes in that part. */
-function tnDealFlags(x, sd) {
-  if (x.kind === 'colour') COLOUR_OLD = !x.sides[sd];
-}
 const TN_TRANS = {
     wgate: ['bass'],
     bclose: ['bass'],
@@ -431,30 +424,11 @@ function tnSetup(x) {
   });
   S.seed.fill(false);
   DEFSEED.forEach(s => (S.seed[s] = true));
-  /* deal-time A/Bs: the flag must be set before the deal reads it */
-  tnDealFlags(x, TN && TN.side ? TN.side : 0);
   if (x.kind === 'pend') {
     /* v1.821: the phrase-end merge is deleted, so both sides play the shipped stack;
        the item's ANSWER chip state still goes in before the deal reads it */
     S.hookAns = !!x.chip;
   }
-  if (x.kind === 'pedalguard')
-    /* FAULT HUNT 2026-12-15: playback-time A/B — hsNote reads PEDAL_OLD per note.
-       SEAM_OLD is pinned on for this item: one variable per item (the seam cut
-       has its own item, and it would shorten the very pedals being judged) */
-    (PEDAL_OLD = !x.sides[TN && TN.side ? TN.side : 0]), (SEAM_OLD = true);
-  if (x.kind === 'seamcut')
-    /* FAULT HUNT 2026-12-15: playback-time A/B — playStr reads SEAM_OLD per note.
-       PEDAL_OLD is pinned on for this item: with the pedal rule live it drops
-       the incoming seam note itself, so the ring could never form on either
-       side and there would be nothing to judge */
-    (SEAM_OLD = !x.sides[TN && TN.side ? TN.side : 0]), (PEDAL_OLD = true);
-  if (x.kind === 'kpass')
-    /* CLAUDE NOTE-FAULTS #2: playback-time A/B — setCi reads KPASS_OLD per
-       step; the item forces S.passing after the deal (below), so the only
-       difference between the sides is whether the keys alone slide into the
-       passing chord. Wim has not ruled on this one: the ear decides. */
-    KPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'hookfix')
     /* v1.862 HOOK IN KEY: playback-time A/B — hookPitchOf reads HOOKFIX_OLD per note */
     HOOKFIX_OLD = !x.sides[TN && TN.side ? TN.side : 0];
@@ -586,8 +560,7 @@ function tnSetup(x) {
     if (x.kind === 'arp' || x.kind === 'seamcut') {
       /* the question is the arp itself: the dealt hook becomes the algorithmic arp with every
          arp knob cleared, so what plays is pure defaults — the world's recipe. seamcut
-         reuses this exact deal (the arp-paris groove of ear-proof pair 2) but A/Bs
-         SEAM_OLD. */
+         reuses this exact deal (the arp-paris groove of ear-proof pair 2). */
       S.hookKind = 'arp';
       const LP = S.players.lead;
       LP.spec = { ...(LP.spec || {}), kind: 'arp' };
@@ -772,18 +745,11 @@ function tnSetup(x) {
     if (x.kind === 'xform' || x.kind === 'pedalguard')
       /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
          so the vocabulary is actually heard inside the preview loop. pedalguard reuses
-         this exact deal (the xform-hook groove of ear-proof pair 1) but A/Bs PEDAL_OLD only. */
+         this exact deal (the xform-hook groove of ear-proof pair 1). */
       ['lead', 'hstr', 'bass', 'chank'].forEach(q => {
         const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
         S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
       });
-    if (x.kind === 'kpass')
-      /* the passing chord only exists when the groove deals one (~30% of stab
-         keys cards), so the item forces the true passing kind on its dealt
-         groove: both sides carry it, KPASS_OLD alone decides whether the keys
-         play it. Playback-only state (setCi reads S.passing per step), set
-         after the deal so the deal itself is the item's canonical one. */
-      S.passing = 'b';
     if (x.kind === 'lines') {
       /* the judged part IS the bass: pin the group's card, drums + bass only. */
       tdPin(x, TN && TN.lineIx ? TN.lineIx : 0);
@@ -805,7 +771,6 @@ function tnSetup(x) {
       }
       A = tnSnapGet(x, x.id + '|0');
       tnResetAB();
-      tnDealFlags(x, sd);
     }
     if (A) grooveApply({ s: tnMerge(A, B, TN_TRANS[x.kind]), name: '' });
   }
@@ -968,22 +933,6 @@ function tnApply(x, side) {
     dropCache('lead');
   } else if (x.kind === 'pedal') {
     dropCache('bass');
-  } else if (x.kind === 'pedalguard') {
-    /* FAULT HUNT 2026-12-15: hsNote reads PEDAL_OLD per note, so the side
-       switches live on the playing groove — the patterns are identical, only
-       the strings pedal stacking differs. SEAM_OLD pinned on (see tnSetup) */
-    PEDAL_OLD = !v;
-    SEAM_OLD = true;
-  } else if (x.kind === 'seamcut') {
-    /* FAULT HUNT 2026-12-15: playStr reads SEAM_OLD per note, so the side
-       switches live on the playing groove. PEDAL_OLD pinned on (see tnSetup) */
-    SEAM_OLD = !v;
-    PEDAL_OLD = true;
-  } else if (x.kind === 'kpass') {
-    /* CLAUDE NOTE-FAULTS #2: setCi reads KPASS_OLD per step, so the side
-       switches live on the playing groove — the patterns are identical, only
-       the keys' last-beat chord differs (theirs alone, or the band's) */
-    KPASS_OLD = !v;
   } else if (x.kind === 'hookfix') {
     HOOKFIX_OLD = !v;
   } else if (x.kind === 'feel') {

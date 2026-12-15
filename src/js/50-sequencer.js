@@ -958,11 +958,10 @@ function setCi(x) {
     CH[14].v = nc.v;
     CH[14].n = nc.n;
     /* v1.182 only the chords slide in (Wim heard weird, clashing notes): bass, hook and guitar stay on the chord that sounds.
-       CLAUDE NOTE-FAULTS #2: that leaves the keys alone on a chord a semitone
-       from the next one while the whole band stays behind, so the passing
-       chord no longer sounds by default. KPASS_OLD restores it for the TODAY
-       A/B; Wim's ear decides whether it ever comes back. */
-    if (typeof KPASS_OLD !== 'undefined' && KPASS_OLD) x.kci = 14;
+       CLAUDE NOTE-FAULTS #2: that left the keys alone on a chord a semitone
+       from the next one while the whole band stayed behind, so the passing
+       chord no longer sounds: x.kci is never set (Wim rated NO PASSING,
+       strong, 2026-12-15; the A/B flag was deleted in v1.865). */
   }
   /* v1.737 which slot sounds (for slash bass); turnaround/passing chords belong to no slot */
   x.slot = x.ci === slotAt(x.bar) || (splitBar(x.bar % 4) && x.bs >= 8) ? slotIx(x.bar, x.bs) : null;
@@ -2667,9 +2666,9 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
        the soar C#6 held over the seam, re-voiced to C6 at bar 4, both sounding
        together for a dozen steps). So the check predicts the re-voice with
        strLeadTo on the seam chord, and also covers a written line note starting
-       the bar a semitone away. SEAM_OLD restores the ring. The AUTO-anchor
+       the bar a semitone away. The AUTO-anchor
        branch resolves its own chord joins and keeps its machinery. */
-    if (!SEAM_OLD && !e.auto && pat && st != null && st < 48) {
+    if (!e.auto && pat && st != null && st < 48) {
       const mul = kn('hstr', 'len', 1) * bloomLen(t, 1);
       if (st + (L * mul) / d > 48) {
         let cut = false;

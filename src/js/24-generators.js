@@ -892,33 +892,22 @@ function chordTone(ci, c, base) {
   /* v1.737 the hook's chord tones wear the band colour: triads land on 1-3-5-9, six on 1-3-6-9 */
   const col = typeof chordColour === 'function' ? chordColour() : 'nine',
     C = CH[ci],
-    /* CLAUDE NOTE-FAULTS #1: this table duplicated colourIntervals' fixed
-       intervals for the hook's chord-tone index, so a hook note aimed at the
-       colour's 6th/9th/13th landed out of key exactly like the keys did. The
-       rebuilt table snaps the same added notes the same way (colourSnap);
-       COLOUR_OLD restores the fixed tables here too. */
-    oldC = typeof COLOUR_OLD !== 'undefined' && COLOUR_OLD,
+    /* CLAUDE NOTE-FAULTS #1: this table once duplicated colourIntervals'
+       fixed intervals for the hook's chord-tone index, so a hook note aimed
+       at the colour's 6th/9th/13th landed out of key exactly like the keys
+       did. The rebuilt table snaps the same added notes the same way
+       (colourSnap). */
     t =
       col === 'triad'
-        ? oldC
-          ? [0, C.t[1], C.t[2], 14]
-          : [0, C.t[1], C.t[2], colourSnap(ci, 14)]
+        ? [0, C.t[1], C.t[2], colourSnap(ci, 14)]
         : col === 'six'
-          ? oldC
-            ? [0, C.t[1] === 5 ? 5 : C.t[1], 9, 14]
-            : [0, C.t[1] === 5 ? 5 : C.t[1], colourSnap(ci, 9), colourSnap(ci, 14)]
+          ? [0, C.t[1] === 5 ? 5 : C.t[1], colourSnap(ci, 9), colourSnap(ci, 14)]
           : col === 'thirteen'
-            ? oldC
-              ? [0, C.t[1], C.t[3], C.t[1] === 3 ? 17 : 21]
-              : [0, C.t[1], C.t[3], C.t[1] === 3 ? colourSnap(ci, 17) : colourSnap(ci, 21)]
+            ? [0, C.t[1], C.t[3], C.t[1] === 3 ? colourSnap(ci, 17) : colourSnap(ci, 21)]
             : col === 'sus'
-              ? oldC
-                ? [0, C.t[1] === 3 ? 2 : 5, 7, C.t[3]]
-                : [0, colourSnap(ci, C.t[1] === 3 ? 2 : 5), C.t[2], C.t[3]]
+              ? [0, colourSnap(ci, C.t[1] === 3 ? 2 : 5), C.t[2], C.t[3]]
               : col === 'quartal'
-                ? oldC
-                  ? [0, 5, 10, 12 + (C.t[1] === 5 ? 4 : C.t[1])]
-                  : [0, colourSnap(ci, 5), C.t[3], 12 + C.t[1]]
+                ? [0, colourSnap(ci, 5), C.t[3], 12 + C.t[1]]
                 : C.t,
     root = pcNear((S.key + CH[ci].off) % 12, base || 62);
   return root + t[((c % 4) + 4) % 4] + 12 * Math.floor(c / 4);

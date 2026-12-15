@@ -1,5 +1,6 @@
 # Chords layer to-do
 
+- [x] v1.865: Wim rated both items (colours IN KEY slight, passing NO PASSING strong, 2026-12-15) — the COLOUR_OLD and KPASS_OLD old paths are deleted; the shipped behaviour is the only path. Both TODAY items stay on the sheet.
 - [x] v1.859: chord colours rebuilt from the chord's own 3rd/7th, snapped into scale (COLOUR_OLD, TODAY chord-colours-inkey); keys-only passing chord retired by default (KPASS_OLD, TODAY keys-passing-chord — Wim's ear rules).
 
 ## Clash / duplication

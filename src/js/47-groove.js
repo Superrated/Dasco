@@ -2175,23 +2175,11 @@ const DRUMMERS = {
    (HIT at PEAK bars 4/8, CUT at BREAK bar 1, HOLD at OUTRO bar 1) reshape the
    marked bars; in the final HOOK block's last cycle the 4th chord is swapped
    for a chord already in the song's progression. */
-/* FAULT HUNT 2026-12-15 A/B flags (never set outside the TONIGHT sheet):
-   PEDAL_OLD = true: strings pedals stack unchecked again (a new long note may
-   start under a ringing semitone neighbour); false: the pedal-vs-pedal rule in
-   hsNote drops it. SEAM_OLD = true: long-gate strings notes ring across the
-   phrase seam unchecked; false: playStr cuts a note at the seam when the next
-   bar's first strings note sits a semitone away. */
-let PEDAL_OLD = false;
-let SEAM_OLD = false;
-/* CLAUDE NOTE-FAULTS 2026-12-15 A/B flags (never set outside the TONIGHT sheet):
-   COLOUR_OLD = true: chord colours are again built from the fixed interval
-   tables that ignore chord quality and scale; false: added colour notes are
-   built from the chord's own tones and snapped into the scale. KPASS_OLD =
-   true: the keys alone slide into the passing chord before a change (the
-   v1.182 behaviour); false: no part plays the passing chord, so the keys stay
-   on the chord the whole band sounds. */
-let COLOUR_OLD = false;
-let KPASS_OLD = false;
+/* v1.865: the four FAULT HUNT / CLAUDE NOTE-FAULTS A/B flags that lived here
+   (strings pedal guard, strings seam cut, chord colours, keys passing chord)
+   are deleted — Wim rated all four TODAY items (pedal guard and seam cut
+   "same", colours IN KEY slight, passing NO PASSING strong), so the shipped
+   behaviour of each is now the only path. */
 let _feelSeed = 917;
 /* v1.860 BAND FEEL: the pitched parts' looseness has its own dice, so playing never shifts the dealer's Math.random stream */
 const feelRnd = () => (_feelSeed = (_feelSeed * 16807) % 2147483647) / 2147483647;

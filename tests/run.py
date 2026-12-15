@@ -4970,13 +4970,13 @@ async def hunt_fix_colour_in_key(b, url):
     quartal out of key on 67% of in-key chords, six/thirteen/sus similar;
     his dealt measure: keys 10.2% and guitar 8.1% of notes out of key.
     Rebuilt: every colour's notes come from the chord's own tones with the
-    added notes snapped into the scale. Arithmetic over every scale and
-    every in-key chord (Claude's own premise): under COLOUR_OLD=false no
-    colour note of colourIntervals, keysChord or chordTone leaves the
-    scale; under COLOUR_OLD=true the same arithmetic must fail (the test
-    can see the fault)."""
+    added notes snapped into the scale. Wim rated chord-colours-inkey
+    IN KEY (slight, 2026-12-15) and the fixed-table A/B path was deleted
+    in v1.865. Arithmetic over every scale and every in-key chord
+    (Claude's own premise): no colour note of colourIntervals, keysChord
+    or chordTone leaves the scale."""
     pg = await page(b, url)
-    r = await pg.evaluate('''() => { ensureAudio(); const o = { badNew: 0, badOld: 0, kcBad: 0, ctBad: 0, checked: 0 };
+    r = await pg.evaluate('''() => { ensureAudio(); const o = { badNew: 0, kcBad: 0, ctBad: 0, checked: 0 };
       S.key = 0;
       const cols = ['nine', 'seven', 'triad', 'six', 'thirteen', 'quartal', 'sus', 'spread'];
       const pc = x => ((x % 12) + 12) % 12;
@@ -4989,24 +4989,19 @@ async def hunt_fix_colour_in_key(b, url):
           if (!C.t.every(t => sc.includes(pc(C.off + t)))) continue; /* in-key chords only */
           for (const col of cols) {
             o.checked++;
-            COLOUR_OLD = false;
             if (!colourIntervals(ci, col).every(iv => sc.includes(pc(C.off + iv)))) o.badNew++;
             S.players.keys.spec = { col };
             if (!keysChord(ci, 60).every(m => sc.includes(pc(m - S.key)))) o.kcBad++;
             for (let c = 0; c < 8; c++) if (!sc.includes(pc(chordTone(ci, c, 60) - S.key))) o.ctBad++;
-            COLOUR_OLD = true;
-            if (!colourIntervals(ci, col).every(iv => sc.includes(pc(C.off + iv)))) o.badOld++;
           }
         }
       }
-      COLOUR_OLD = false;
       S.players.keys.spec = null;
       return o; }''')
     check(r['checked'] > 100, f"the arithmetic covers scales x chords x colours: {r}")
     check(r['badNew'] == 0, f"colourIntervals: no colour note leaves the scale: {r}")
     check(r['kcBad'] == 0, f"keysChord: no voiced note leaves the scale: {r}")
     check(r['ctBad'] == 0, f"chordTone: no hook chord tone leaves the scale: {r}")
-    check(r['badOld'] > 0, f"the old tables really did leave the key (test sanity): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -5015,36 +5010,28 @@ async def hunt_fix_kpass_passing(b, url):
     """CLAUDE NOTE-FAULTS #2: since v1.182 only the keys read the passing
     chord (x.kci in setCi), so at every chord change the keys sat a
     semitone from the next chord while the band stayed behind (his
-    measure: clashes 7.3% -> 1.2% with it off). KPASS_OLD=false (the new
-    default) never sets x.kci; KPASS_OLD=true restores the keys' slide-in.
-    The TODAY item keys-passing-chord forces a passing groove so Wim's ear
-    decides; chord-colours-inkey rides along on the same sheet check."""
+    measure: clashes 7.3% -> 1.2% with it off). The fix retired the keys'
+    slide-in; Wim rated keys-passing-chord NO PASSING (strong, 2026-12-15)
+    and the A/B flag was deleted in v1.865, so setCi never sets x.kci —
+    even on a groove whose passing is switched on, the keys stay on the
+    band's chord. Both TODAY items stay on the sheet (both sides now play
+    the shipped path); chord-colours-inkey rides along on the same check."""
     pg = await page(b, url)
     r = await pg.evaluate('''() => { ensureAudio(); const o = {};
       newLoop(); stop();
       S.slots = [0, 1, 0, 1]; S.chordRate = 1; S.passing = 'b';
       S.turnaround = false; S.flTurn = null; S.split = 0;
       const probe = () => { const x = { bar: 0, bs: 13, s: 13, track: false }; setCi(x); return x.kci; };
-      KPASS_OLD = false; o.off = probe();
-      KPASS_OLD = true; o.on = probe();
-      KPASS_OLD = false;
+      o.off = probe();
       const xi = TODAY.find(t => t.id === 'keys-passing-chord');
       const xc = TODAY.find(t => t.id === 'chord-colours-inkey');
       o.items = [!!xi, !!xc, xi && xi.kind, xc && xc.kind];
       const active = tdOrder().map(i => TODAY[i].id);
       o.onSheet = active.includes('keys-passing-chord') && active.includes('chord-colours-inkey');
-      if (!window.TN) TN = { i: 0, side: 0, lineIx: 0, cur: null, say: '' };
-      TN.side = 0; TN.cur = null;
-      tnSetup(xi);
-      o.forced = S.passing;
-      tnApply(xi, 1); o.oldFlag = KPASS_OLD;
-      tnApply(xi, 0); o.newFlag = KPASS_OLD;
       return o; }''')
-    check(r['off'] is None and r['on'] == 14, f"setCi: no passing chord by default, slot 14 under KPASS_OLD: {r}")
+    check(r['off'] is None, f"setCi: the keys never take the passing chord: {r}")
     check(r['items'] == [True, True, 'kpass', 'colour'], f"both TODAY items exist with their kinds: {r}")
     check(r['onSheet'], f"both items are on the sheet: {r}")
-    check(r['forced'] == 'b', f"the kpass item forces a passing groove: {r}")
-    check(r['oldFlag'] is True and r['newFlag'] is False, f"tnApply switches KPASS_OLD live: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

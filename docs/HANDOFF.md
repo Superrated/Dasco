@@ -46,7 +46,7 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
    order, checks last. Do it one stage at a time: DEAL/SHAPE/VOICE/FEEL refactors must keep the 20 frozen grooves
    NOTE-IDENTICAL (scorecard fixtures, editor-copy sweep, `--core`); only FIT may change sound (TODAY A/B). Delete old
    paths as Wim rates TODAY items. Several sessions; pay-off: one known spot per fix, fewer gremlins.
-   **Stage merge — STARTED (Wim 2026-12-15 22:50, Tier 3; branch `work/stage-feel`, not yet on main):** the
+   **Stage merge — STARTED (Wim 2026-12-15 22:50, Tier 3; stage 1 shipped on main in v1.865):** the
    mechanism registry is written (`docs/mechanism-registry.md` — the v1.857 census re-verified against v1.863:
    DEAL 15, SHAPE 25, FIT 19, VOICE 13, FEEL 14 mechanisms + cross-cutting/sheet-only). **Stage 1 = FEEL is
    merged as proof of method:** the per-step feel context that `schedStep` built inline (swing `x.sw`, pocket +
@@ -65,7 +65,24 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
-## Now (2026-12-15, v1.864 on main and on the public artifact)
+## Now (2026-12-16, v1.865 on main and on the public artifact)
+
+**v1.865 — Tier 3 stage 1 lands + the four rated old paths deleted (Knipoog).** The `work/stage-feel` branch
+(registry + FEEL stage merge) is on main. On top of it, the four A/B flags whose TODAY items Wim rated on
+2026-12-15 are deleted outright, exactly the v1.863 discipline (flag, engine branches, tnSetup/tnApply
+branches, test mentions → 0): COLOUR_OLD (colours IN KEY, slight), KPASS_OLD (passing NO PASSING, strong),
+PEDAL_OLD and SEAM_OLD (both "same" — the shipped pedal guard / seam cut stand as the only path). The four
+TODAY items stay on the sheet; both sides now play the shipped path. Keepers untouched: FEEL_OLD, HOOKFIX_OLD.
+**The FEEL default flip did NOT ship:** Wim picked TIGHT (slight) in the round, then flagged it as
+under-listened (2026-12-15 23:26 — "I would need more listening sessions for that"), so it was pulled from
+this version; the shipped default stays the looser band, FEEL_OLD semantics exactly as before, until more
+listening sessions settle it. Gates: build clean; a deterministic sweep of the pure functions the deletions
+touch (colourIntervals/keysChord/chordTone over every scale × chord × colour + a setCi probe grid — 10,772
+outputs) is bit-identical base vs v1.865; frozen-groove captures differ from base inside the base-vs-base
+noise envelope measured the same night (pitch-multiset diff 89–92 vs 107 base-vs-base; worst groove the
+pool's 8441); feel.py profiles match base on BOTH FEEL_OLD settings (no timing difference anywhere);
+`--core` 22/22 + `today_queue_reset` + `today_snap_guard` + `today_listening_sheet` + the two rewritten
+hunt tests green (27/27). Not tested: live phone.
 
 **v1.864 — TODAY SNAP GUARD (Knipoog; Wim: "build the guard and publish now").** Wim's phone: `str-pedal-guard`
 ran but stayed silent — its groove had been frozen into `dd_today_snap` under v1.859 and the store trusted any
@@ -132,7 +149,11 @@ became shipped-side absolutes re-grounded on measured values (strings pad median
 levels, rest-bar share) — the paired comparisons died with the old paths, by design.
 
 **Open, in priority order:**
-1. **Feel — v1.860 shipped the looser band behind `FEEL_OLD` (TODAY `band-feel-looser`, Wim's ear decides).** Pitched
+1. **Feel — v1.860 shipped the looser band behind `FEEL_OLD` (TODAY `band-feel-looser`). Wim picked TIGHT
+   (OLD) (slight) in the 2026-12-15 round, then flagged the pick as under-listened (23:26: "I would need
+   more listening sessions for that") — the default flip is DEFERRED until more listening sessions settle
+   it; the shipped default stays the looser band and `FEEL_OLD` is untouched (the flip was pulled from
+   v1.865 for exactly this reason).** Pitched
    parts had NO per-note looseness; now `x.f(part)` adds ±(2 + human×12) ms from its own dice (`feelRnd`, so playing
    never shifts the dealer's Math.random stream); drums/perc `x.jit` ±(3 + human×20) ms; pocket ×3 (was ×1.5);
    `x.hv` both ways ±(5 + human×20)%. Kick never moves. Measured (feel.py): hats sd 3.7 → 8.0 ms, perc 2.1 → 5.6,

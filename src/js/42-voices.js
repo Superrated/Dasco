@@ -1392,13 +1392,11 @@ function hsNote(t, m, len, slide, vel) {
      better): the phrase pedal stacker never checked a new long note against a
      still-ringing one, so G5 could start under a held Ab5 and grind for ~3.7 bars.
      A new long note (>= 8 steps) now does not start while a ringing long note sits
-     a semitone away. PEDAL_OLD restores the unchecked stacking. */
-  if (!PEDAL_OLD) {
-    const LONG = 8 * (60 / S.bpm / 4);
-    hsRing = hsRing.filter(p => p[0] > t - 0.001);
-    if (len >= LONG && hsRing.some(p => p[0] > t + 0.01 && Math.abs(p[1] - m) === 1 && p[2] >= LONG)) return;
-    hsRing.push([t + len, m, len]);
-  }
+     a semitone away. */
+  const LONG = 8 * (60 / S.bpm / 4);
+  hsRing = hsRing.filter(p => p[0] > t - 0.001);
+  if (len >= LONG && hsRing.some(p => p[0] > t + 0.01 && Math.abs(p[1] - m) === 1 && p[2] >= LONG)) return;
+  hsRing.push([t + len, m, len]);
   MT('hstr', t, m, len, 0.8 * (vel ?? 1));
   if (NOTE_ONLY) return;
   m = drift(m, t);

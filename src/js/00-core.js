@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.864';
+const VERSION = '1.865';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -469,16 +469,6 @@ function colourIntervals(ci, col) {
   const C = CH[ci],
     t = C.t;
   col = col || chordColour();
-  if (typeof COLOUR_OLD !== 'undefined' && COLOUR_OLD) {
-    if (col === 'seven' || col === 'spread') return t;
-    if (col === 'sus2') return [2, t[2], t[3], 12];
-    if (col === 'triad') return t.slice(0, 3);
-    if (col === 'six') return [t[1] === 5 ? 5 : t[1], t[2], 9, 14];
-    if (col === 'thirteen') return [t[1], t[3], 14, t[1] === 3 ? 17 : 21];
-    if (col === 'sus') return [t[1] === 3 ? 2 : 5, 7, t[3], 12];
-    if (col === 'quartal') return [5, 10, 15, 20];
-    return C.v;
-  }
   if (col === 'seven' || col === 'spread') return t;
   if (col === 'sus2') return [2, t[2], t[3], 12];
   if (col === 'triad') return t.slice(0, 3);
@@ -512,7 +502,6 @@ function keysChord(ci, base) {
     up = (t, b) => b + ((((rp + t - b) % 12) + 12) % 12);
   if (col === 'quartal') {
     const r = up(0, base - 3);
-    if (typeof COLOUR_OLD !== 'undefined' && COLOUR_OLD) return [r, r + 5, r + 10, r + 12 + C.t[1]];
     const Q = colourIntervals(ci, col);
     return [r, r + Q[0], r + Q[1], r + Q[2]];
   }
@@ -520,7 +509,7 @@ function keysChord(ci, base) {
     const r = up(0, base - 7);
     return [
       r,
-      r + (typeof COLOUR_OLD !== 'undefined' && COLOUR_OLD ? 7 : C.t[2]),
+      r + C.t[2],
       r + 12 + C.t[1],
       r + 12 + C.t[3]
     ];
@@ -531,9 +520,7 @@ function keysChord(ci, base) {
       : col === 'sus2'
         ? [0, 2, C.t[2], C.t[3]] /* TODAY taste only: the 2nd replaces the 3rd on every chord */
         : col === 'sus'
-          ? typeof COLOUR_OLD !== 'undefined' && COLOUR_OLD
-            ? [0, C.t[1] === 3 ? 2 : 5, 7, C.t[3]]
-            : [0, colourSnap(ci, C.t[1] === 3 ? 2 : 5), C.t[2], C.t[3]]
+          ? [0, colourSnap(ci, C.t[1] === 3 ? 2 : 5), C.t[2], C.t[3]]
           : col === 'six' || col === 'thirteen'
             ? colourIntervals(ci, col)
             : C.t;
