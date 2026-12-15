@@ -1,0 +1,93 @@
+# Note faults: why parts sound wrong against each other (Claude, 2026-12-15, v1.857)
+
+For Muse. Assessment and measurement only: no app code changed, nothing published, no version bump.
+Question from Wim: why do different parts sound wrong with each other, note-wise? Find simple faults first.
+Scripts are in `tools/note-faults/` (headless Chrome at `/usr/bin/google-chrome`, built `dist/`, one port each).
+
+## Ranked findings (main app unless marked)
+
+### 1. Chord colours take the keys and guitar out of the key. The biggest core fault
+- `colourIntervals(ci, col)` (`src/js/00-core.js:457`) builds each colour from **fixed intervals** that ignore the
+  chord's quality and the scale. `keysChord` uses it, and since v1.737 `gtrFrag` (`42-voices.js:256`) does too.
+  - `quartal` = `[5,10,15,20]` (4, ♭7, ♭3, ♭6) on any chord. On a major chord: ♭3 against 3, ♭7 against maj7.
+  - `six` always adds a major 6 (9); `thirteen` and `six` a major 9 (14). Out of key in aeolian (♭6) and phrygian (♭2).
+  - `sus` gives a half-step rub against a chord tone on most chords.
+- Arithmetic over every in-key chord in every SCALES mode (`col.py`), the share of chords where the colour adds an
+  out-of-key note / a note a half step above a chord tone:
+  seven, spread, triad 0% / 0% · nine 12% / 2% · thirteen 35% / 2% · six 45% / 2% · sus 37% / 57% · sus2 30% / 0% ·
+  quartal 67% / 90%.
+- Dealt keys colours (300 deals): thirteen 86, six 62, sus 54, nine 52, triad 33, seven 13. So about 85% of dealt
+  keys cards get a colour that can leave the key.
+- 20 dealt grooves (`core.py`), each note against the chord sounding: keys 10.2% and guitar 8.1% of notes are out of
+  key, almost none of them chord tones; 13 of 20 grooves affected. Strings 0.7%, hook 3.2%, bass 5.4% (bass 1.0% on beats).
+- Example (`chk.py`): A harmonic minor, colour quartal, chord Am(maj7) A C E G♯: keys play A D G C (G natural against
+  G♯), guitar C D F. In an E-major groove the chord table said Emaj7, keys played E7, guitar an Em shape.
+- This explains why "chank + keys lead the cross-rubs" in every sweep.
+- Fix direction: build each colour from the chord's own 3rd and 7th (`CH[ci].t`), and snap any added note into
+  SCALE, falling back to a chord tone. `seven`/`spread`/`triad` already do this and are 100% clean. Needs a TODAY A/B
+  (flag e.g. `COLOUR_OLD`).
+
+### 2. The passing chord moves only the keys
+- `setCi` (`50-sequencer.js:925`): from step 12 (or 14 for 'e'/'u'), only the keys read `x.kci`, a chord a half step
+  from the next one. Since v1.182 bass, hook and guitar stay on the current chord, so the keys clash with the whole
+  band on every chord change.
+- Dealt on about 30% of stab keys cards (`46a-cards.js:968`).
+- Same saved song, passing as dealt vs off (`pass.py`): 7.3% → 1.2% semitone clashes (song A), 14.6% → 11.9%
+  (song B), 1.9% → 2.0% (song C). Keys out-of-key share is 18.6% with passing on vs 4.3% off.
+- Fix direction: retire it, or move the whole band (the original design).
+
+### 3. The pattern editors change what a card plays (START FROM WHAT I HAVE)
+- `edcopy.py`: deal a card, render its played notes, copy it into the editor with START FROM WHAT I HAVE, render again.
+  - Bass: 5 of 6 cards changed (EVOLVING 1 lost 12 of 37 notes; OCTAVE DISCO 12 8 of 53).
+  - Hook: 4 of 6 changed. GROWN 27 → 135 notes; SHADOW GLOW 50 → 98; FUNKY MELODY 43 of 58; OPEN WINDOW 27 of 48.
+  - Strings: 3 of 3 changed (HIGH HELD NOTE 17 of 45; PEDAL + PICKUPS 25 of 74; TREMOLO ANSWER 13 of 104).
+  - Keys and guitar: not reached (the run was stopped).
+- Control (`edctrl.py`, the same restore and render without the editor): 0 notes changed on 4 of 4 cards.
+- The existing editor tests pass because each checks one card, pitch class only, via `rollNotes`, not the played sound.
+- Suspects: the v1.833 scale-notes-to-keys conversion (`mineScaleToKeys`), v1.845 write-out, v1.846 AUTO ⚓ and v1.848
+  written-over on copied notes.
+
+### 4. Song-mode repeats move user-written notes
+- `sibEvent` (`50-sequencer.js:744`) skips `anch`/`ap`/`ghost` but not `fix`/`lock`, which the rest of the engine
+  uses to mark notes the user wrote.
+- `sib.py`: over 8 repeat visits, about 41% of fix/lock bass notes and 44% of fix lead notes moved one step; anchored notes 0%.
+- Fix direction: one shared `mayAlter(e)` check used by every transform.
+
+### 5. ⚓ pinned notes are never checked against later chords (by design, unguarded)
+- `hookPitchOf`: `if (e.anch) return autoW(...)`. A pinned note keeps its pitch over every chord, with no rub check.
+  AUTO ⚓ (`autoPin`) does resolve rubs.
+- Since v1.833 every scale-note hook opened in the editor (MOTIF FOUR, ONE NOTE, older hooks) becomes all-pinned.
+- Not yet measured: how often pinned notes actually clash.
+
+### 6. The sub-bass layer on slides (voices)
+- `subNote` (`42-voices.js:73`): on a slide the sub sine glides with `setTargetAtTime(f, t, 0.03)`, about 100 ms to
+  arrive, while the worklet bass arrives in about 30 ms. On 16th notes the sub is flat for most of the note
+  (measured 2 semitones low at 20 ms, 0.5 at 60 ms).
+- The sub drops notes at 50 and above by an octave (`m < 50 ? m : m - 12`), so a slide across 50 makes the sub glide
+  the opposite way to the bass.
+- Otherwise note-to-pitch is correct: 113 bass and 33 hook notes on pitch across 4 grooves (`pitch.py` + `pan.py`).
+
+### 7. Dev and listening tools only
+- `turn_seam_item` fails (reproducible): its bed lands on a bar where the bar-8 turn does not fire (`flBar` is
+  `hash01(bar)`-seeded and fires on 62–72% of 8-bar ends), so OLD vs FIXED are identical. Check whether the TODAY
+  item `turn-seam` plays identical sides; if so its rating is noise.
+- Full suite on v1.857 with system Chrome: 111 of 131 passed. Failing: `turn_seam_item`, `hook_stay_riff_default`,
+  `followup_rules` (bed progression `[5,7,0,0]`), `today_ab_changes_only_the_judged_part`,
+  `today_ab_v1825_stay_batch`, `perf_layer_accents`, `no_strong_beat_clashes` (flaky: 1 of 4 runs), and the UI,
+  hum and editor tests `magic_button_varies_written_notes` and `editor_hum_scope_and_grid_fill` (MAGIC and HUM IT
+  moved behind 🧰 TOOLS in v1.856; probably stale), `hum_cleanup_repairs_tracker_mistakes`,
+  `toast_clears_the_face_row`, `sample_it_cuts_and_chops`, `hook_dials_reach_every_hook`, `house_bounce_dodges_kick`,
+  `hook_space_fit_grown`, `card_tags_are_explicit`, `batch4_sound_shape`. Confirm on a machine with Playwright's
+  own Chromium.
+
+## What is healthy
+- Bass: 98% chord tones on beats; never a half step above a chord tone on a beat.
+- Hook: 87% and strings: 89% chord tones on beats. Progressions in key (45 of 57 chords fully in key; the rest are
+  borrowed or harmonic-minor chords by design).
+- Section seams: no clash concentration (4 full songs, first and last bar of each section 3.4% vs middle 4.8%).
+- Saved grooves replay identically. Dealing does not: the same seed gives different grooves (`det3.py`), so measure
+  fixes on saved grooves, not re-dealt seeds.
+
+## Suggested order for the fix batch
+1 (chord colours) → 2 (passing chord) → 3 (editor copy) → 4 (`mayAlter`) → 6 (sub slide) → 5 (pin guard, measure first).
+1 and 2 change dealt sound, so they need TODAY A/B items per CLAUDE.md.

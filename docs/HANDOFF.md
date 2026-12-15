@@ -5,6 +5,23 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## For Muse — Claude: note-fault hunt on v1.857 (Wim, 2026-12-15; no code change, no publish)
+
+Wim: "why do different parts sound wrong with each other, note-wise?" Full findings, numbers and fix directions:
+`docs/note-faults-2026-12-15.md`; scripts in `tools/note-faults/`. In order of impact:
+1. **Chord colours** (`colourIntervals`, used by keys and, since v1.737, guitar) use fixed intervals that ignore chord
+   quality and scale. quartal/six/thirteen/sus put notes outside the key or a half step against the chord. Keys 10%
+   and guitar 8% of notes out of key in 13 of 20 dealt grooves; only seven/spread/triad are clean.
+2. **Passing chord moves only the keys** (`x.kci`): the keys clash with the band on every chord change.
+   Measured 7.3% → 1.2% clashes with it off in one song.
+3. **Editor START FROM WHAT I HAVE changes the card's sound**: bass 5 of 6, hook 4 of 6 (GROWN 27 → 135 notes),
+   strings 3 of 3. The control without the editor changed nothing.
+4. **Song-mode siblings move user-written notes** (`sibEvent` ignores `fix`/`lock`).
+5. **⚓ pinned notes are never checked** against later chords; scale-note hooks become all-pinned since v1.833.
+6. **Sub-bass on slides** lags about 100 ms and can glide opposite to the bass across note 50.
+Dev only: `turn_seam_item` never exercises the turn (no turn on its bed's bar), so check the `turn-seam` TODAY item.
+Full suite 111 of 131 on system Chrome; failing list in the findings doc.
+
 ## v1.857 — Muse: TODAY sheet in batches of 6 (Wim, 2026-12-15)
 
 Wim asked for the TODAY sheet "clearly labeled as 6 items per batch" (05:57)
