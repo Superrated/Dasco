@@ -26,18 +26,26 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 - Not every semitone overlap is wrong: a short passing note against a chord is often musical. The offenders are
   long/held overlaps, especially on the beat — weigh the guard and the metric that way.
 
-**The plan — two layers (Wim 15:39: yes):**
-1. **Safety net, first (hours):** a guard at note-out for DEALT notes only (never user-written, `mayAlter`): when a
-   new held note (≥ 1 step, or on a beat) would sound a semitone / minor 9th from a note another part is holding,
-   move it to the nearest tone of the sounding chord that clashes with nothing held (or drop it if it is a
-   passing/approach note). Order by measured share: hook, strings, keys, guitar. Flag + TODAY A/B per CLAUDE.md.
-2. **Root fix, next (the real one):** parts written TOGETHER. (a) A shared per-step map of the pitches already
-   placed (the joint capture, built at deal/generate time, not at playback); each generator and the follow/approach
-   machinery avoid a semitone against notes held in it (register/role split like an arranger: bass the root, keys
-   the 3rd/7th/colour, hook on top, strings avoid the hook's notes). (b) `dealFit`/`fitScore` count cross-part
-   clashes, not only part-vs-chord, so clashing cards are not offered. (c) Chord changes land together: anticipations
-   and holds over a change are checked against the parts already on the new chord. When this works, the guard in
-   step 1 should rarely fire — count how often it fires as the progress measure.
+**The plan (Wim 15:41–15:44: yes) — in this order:**
+1. **Three rules at the source (FIRST, one TODAY A/B with a flag).** Musically standard arranging rules; cheap;
+   prevent most clashes where notes are chosen.
+   - **Shared chord spelling:** every part reads the SAME tone set per step, colour included (keys go sus → the 3rd
+     is off for every part that step); in voicings the 7th sits above the root, never a semitone against it.
+   - **Avoid notes only in passing:** a note a semitone above a spelled chord tone may sound only short and between
+     beats, never held or on the beat. This is AUTO ⚓'s existing rule for user notes (`autoPin`), applied to DEALT
+     notes. Short passing notes stay (the spice); held rubs go.
+   - **A held note over a chord change must belong to both chords**, else it ends or moves at the change (Muse's
+     strings seam cut, made general for every part).
+   Put each rule in ONE central place every part's notes pass through — not sprinkled over the existing spots.
+   Caveat for the ear: may sound tamer (held tension notes go); the A/B decides.
+2. **Safety net only for leftovers:** the note-out guard (dealt notes only, `mayAlter`), counting how often it fires.
+3. **Merge the ~70 note-changing mechanisms into 5 stages** (after Wim has heard step 1): DEAL (which notes a card
+   plays) → SHAPE (fills, turns, siblings, articulation, approaches) → FIT (the three rules; replaces the separate
+   guards: wrongness fixes, BASSCHK, CF2, colour snap, pedal guard, seam cut… all special cases of them) → VOICE
+   (octave/register) → FEEL (swing, push/lay-back, accents). Each stage = one function all parts pass through, fixed
+   order, checks last. Do it one stage at a time: DEAL/SHAPE/VOICE/FEEL refactors must keep the 20 frozen grooves
+   NOTE-IDENTICAL (scorecard fixtures, editor-copy sweep, `--core`); only FIT may change sound (TODAY A/B). Delete old
+   paths as Wim rates TODAY items. Several sessions; pay-off: one known spot per fix, fewer gremlins.
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
