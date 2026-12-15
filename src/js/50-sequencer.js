@@ -1461,9 +1461,11 @@ function bassApproach(x, occ) {
   /* wrongness-fixes: the generated approach aims at the NEXT chord, but it sounds
      against the CURRENT one — the hunt's step-14 approaches (Bb over Em9) never
      passed through bassPitchAt, so the chord check is applied here too, against the
-     sounding chord, unless BASSCHK_OLD restores the unchecked v1.832 approach. */
+     sounding chord, when BASSCHK_OLD restores the checked v1.843–v1.855 behaviour.
+     The shipped default is the free approach (Wim's ear, 2026-12-15: the check lost
+     both exhibits — with the true faults fixed, the colour tones read as colour). */
   let am = bassRoot(bassNciEff(x)) + apOff + 12 * kn('bass', 'oct', 0);
-  if (!BASSCHK_OLD) am = bassChkTone(am, bassCiEff(x), 1, true, x.bs);
+  if (BASSCHK_OLD) am = bassChkTone(am, bassCiEff(x), 1, true, x.bs);
   bassNote(x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0), am, x.d * 0.9 * kn('bass', 'len', 1), { len: 1, tone: '0', v: 0.7 });
   return true;
 }
@@ -2303,26 +2305,20 @@ const PLAY = {
          notes) — the played hook was not the scored hook. Now the e.c pitch IS
          hookPitchOf's, marked tp so LN and leadNote leave it alone (no pentaSnap, no
          second follow pass — hookPitchOf already followed — no register floor, no rub
-         drop, no bass-doubling move, no chordFix). HOOKTRUE_OLD (TODAY hooktrue-arch)
-         restores the shipped path below (hookCPitch + the nf lift — pitch-identical to
-         the v1.832 path for every note that carries no keypad bt). NOTE for the queued
-         reshape-into-playback build: hookPitchOf is where follow/reshape already
-         resolve — wiring reshape into playback belongs inside hookPitchOf/hookPitchRaw,
-         not in a second transform here. */
-      let m0 = HOOKTRUE_OLD
-          ? hookCPitch(e, e.anch ? wcOf(e) : ci) +
-            (e.nf ? 12 * Math.max(0, Math.ceil((55 - chordTone(ci, 0, 50)) / 12)) : 0)
-          : hookPitchOf(e, ci, x.s),
+         drop, no bass-doubling move, no chordFix). The old re-derived path rode behind
+         HOOKTRUE_OLD until Wim confirmed the scored side on both exhibits (stellar
+         proof + hooktrue-arch, 2026-12-15); the flag and the old path are deleted.
+         NOTE for the queued reshape-into-playback build: hookPitchOf is where
+         follow/reshape already resolve — wiring reshape into playback belongs inside
+         hookPitchOf/hookPitchRaw, not in a second transform here. */
+      let m0 = hookPitchOf(e, ci, x.s),
         o = {
           kind: hookTone(),
           vel: e.vl != null ? VEL_GAIN[e.vl] : e.acc ? 1.15 : hookAcc(x, e.len),
-          var: hookVar(x)
+          var: hookVar(x),
+          tp: 1
         };
-      if (!HOOKTRUE_OLD) o.tp = 1;
-      if (e.nf) {
-        o.nf = 1;
-        if (HOOKTRUE_OLD) while (m0 > 84) m0 -= 12;
-      }
+      if (e.nf) o.nf = 1;
       /* v0.195 piano licks: g = a grace note sliding in from a scale step below; h = a full chord; r = the chord rolled bottom to top */
       if (e.g) LN(t - 0.045, scStep(m0, -1), 0.04, 0, { ...o, vel: 0.7 });
       /* v1.0 piano chords: spread like a house pianist (the bottom note an octave apart, the top two close), the inversion that moves least from the last chord,
@@ -2783,10 +2779,12 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
     if (!ct.includes(pc) && ct.includes((pc + 11) % 12)) m -= 1;
   }
   /* wrongness-fixes (Wim 2026-12-14): the bass's approach/figure tones get the chord
-     check every other part already gets (bassChkTone below; BASSCHK_OLD restores the
-     unchecked v1.832 behaviour). Exempt, as everywhere in this function: fixed notes,
+     check every other part already gets (bassChkTone below) — but only behind
+     BASSCHK_OLD since 2026-12-15: Wim's ear rejected the check in both exhibits, so
+     the shipped default plays the approaches free and the flag restores the checked
+     v1.843–v1.855 behaviour. Exempt, as everywhere in this function: fixed notes,
      anchors, own-written lines, and the ln/lnTo devices (the leading-note class itself). */
-  if (!BASSCHK_OLD && !e.fix && !e.anch && e.ln == null && e.lnTo == null && !(S.players.bass.spec && S.players.bass.spec.ownN))
+  if (BASSCHK_OLD && !e.fix && !e.anch && e.ln == null && e.lnTo == null && !(S.players.bass.spec && S.players.bass.spec.ownN))
     m = bassChkTone(m, ci, e.len || 1, e.ap != null, bs);
   return m;
 }

@@ -62,6 +62,13 @@ function cardFeel(c) {
   return (c._feel = [room, second].filter(Boolean).join(', '));
 }
 const cardSndName = c => ((SOUNDS[c.p] || []).find(x => x[0] === c.snd) || [0, ''])[1];
+/* v1.855 CARD NAMES WITHOUT DATABASE NUMBERS (Wim's chosen five): a trailing sibling index
+   (STRUT GROOVE 7, OCTAVE DISCO 6, VOCAL HOOK 2) says nothing to the player — where a name is
+   SHOWN, the number goes. Display only: c.title itself keeps the number, so picks counting,
+   dealSeen and the dealt-card-wins name lookups all key on the full title exactly as before,
+   and no library entry is renamed or renumbered. Numbers that ARE the name survive: the strip
+   takes one or two digits only, so PARIS 909 BEAT, TR-808 and PEDAL 16THS are untouched. */
+const dispName = t => (t || '').replace(/ [1-9][0-9]?$/, '');
 function cardSub(c) {
   if (!PLAIN_OFF && ['bass', 'keys', 'chank'].includes(c.p) && c.f && !c.mine && !c.mem && !fromBass(c)) {
     const nm = cardSndName(c),
@@ -1271,7 +1278,7 @@ function applyCard(c) {
           : '') ||
         sgtHint(c.p) ||
         theoryBite(c.p) ||
-        (c.title ? c.title.charAt(0) + c.title.slice(1).toLowerCase() + '. ' : '') + bandOk(c.p)
+        (c.title ? dispName(c.title).charAt(0) + dispName(c.title).slice(1).toLowerCase() + '. ' : '') + bandOk(c.p)
     );
   }
   /* v1.851 remember the card's own settings: gold on the tweak page = changed from these (dealtSnap, 46d-tweak.js) */

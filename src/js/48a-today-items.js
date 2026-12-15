@@ -22,7 +22,8 @@
    line on both sides and switches only the bass sound, x.tones),
    percw / strw (corpus-weighted pattern tables, deal-time flags),
    brass (the retuned brass values vs the pre-fix values behind BRASS_OLD,
-   live, on a drums+bass+lead bed with the judged horn patch forced),
+   live, on a drums+bass+lead bed with the judged horn patch forced —
+   decided 2026-12-15: values baked, flag deleted, item retired),
    shadow (a bass-shadow hook forced on the dealt groove: materialised into a
    pattern through SHAPE vs the old live derivation behind SHADOW_OLD, on a
    drums+bass+lead bed), fills21 (a song section dealt with the merged
@@ -340,9 +341,13 @@ const TODAY = [
   /* the brass fix (v1.763): the VA brass family (hornens above all) kept ruining these items' grooves,
      so the retuned values ship as the default and the pre-fix values stay reachable behind BRASS_OLD.
      The item was lost in the v1.763 three-lane interleave (the TODAY unification overwrote the queue
-     without it) and is re-appended verbatim here — append-only, so no rating moves. */
+     without it) and is re-appended verbatim here — append-only, so no rating moves.
+     RETIRED 2026-12-15: Wim confirmed the retune (A = FIXED) and asked for the hornens
+     level down (vel 0.92 -> 0.80); the values are baked into the patches and BRASS_OLD
+     is deleted. The item stays defined so its ratings and history keep their meaning. */
   {
     id: 'brass-fix',
+    off: 'retired',
     g: 'SOUND FIX',
     t: 'BRASS · HORN ENSEMBLE',
     q: 'The horn patch that kept ruining grooves, opened up and shaped — brass with bite, or was the old honk better?',
@@ -941,9 +946,14 @@ const TODAY = [
   },
   /* wrongness-fixes batch (Wim 2026-12-14 21:25): the listening session's audio-vs-notes hunt
      found three play-time faults note checkers cannot see. Each item A/Bs the fix against the
-     shipped v1.832 behaviour on the deal that exposed it. */
+     shipped v1.832 behaviour on the deal that exposed it.
+     DECIDED 2026-12-15: basschk's check LOST both exhibits (thin bed slight, full mix
+     plain) — the default flipped to FREE approaches, BASSCHK_OLD now restores the check,
+     and the item is retired. hooktrue was CONFIRMED on both exhibits — the old re-voicing
+     path is deleted and the item is retired. strsnap stays live (snap holds). */
   {
     id: 'basschk-approaches',
+    off: 'retired',
     g: 'WRONGNESS',
     t: 'BASS APPROACHES · CHORD CHECK',
     q: 'The bass line from the hunt: its approach and figure tones were never chord-checked — a held Eb sat over Em9, flat-5 and flat-9 approaches rubbed the sounding chord. One side checks them like every other part; the other plays them as shipped. Which sits right?',
@@ -966,6 +976,7 @@ const TODAY = [
   },
   {
     id: 'hooktrue-arch',
+    off: 'retired',
     g: 'WRONGNESS',
     t: 'HOOK · PLAYED AS SCORED',
     q: 'The ARCH MOTIF hook: the dealer scored its stayed Ab, but playback used to "repair" it to A against the chord — the played hook was not the scored hook. One side plays the hook exactly as scored; the other repairs it as shipped. Which is the hook?',

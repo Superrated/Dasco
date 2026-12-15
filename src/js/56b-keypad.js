@@ -435,9 +435,11 @@ function keypadWrite(b, p, O, W) {
   };
   /* ---- the picture: view only, tap a bar to jump ---- */
   const pic = el('canvas', 'kppic');
-  /* v1.851 the Sergeant's suggestion row (an empty bar after a written one) takes its room from the picture, so the
-     keypad never scrolls — it pushed the tall-phone bass keypad 27px past the screen */
-  const picH = () => Math.max(56, kpPicH(150) - (ghostEv ? 46 : 0));
+  /* v1.851 the Sergeant's suggestion row took its room from the picture, so the keypad never scrolled.
+     v1.855 CALM KEYPAD: the suggestion row lives in the TOOLS sheet now and takes no room here; the
+     rows the calming freed (sound, jobs, tools) go to the picture instead — kpPicH still shrinks
+     it on short phones, so the keypad fits there exactly as before. */
+  const picH = () => Math.max(56, kpPicH(190));
   pic.style.height = picH() + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
@@ -1264,17 +1266,22 @@ function keypadWrite(b, p, O, W) {
       );
     });
   };
-  /* ---- footer: UNDO · HUM · MAGIC · ⋯ · DONE ---- */
-  const foot = row(
-    btn('↩ UNDO', () => {
+  /* ---- footer: TOOLS · DONE (v1.855 CALM KEYPAD, Wim's chosen five) ----
+     The keypad front used to show ~30 controls at once. Now the front keeps what you touch while
+     writing a line — the degree keys, ⚓ PIN, ● PLAY IN, the step acts and DONE — and everything
+     else lives ONE tap away in the TOOLS sheet: the sound row, the Sergeant's ghost KEEP, the bar
+     jobs, DICE/MIRROR/FLIP, BORROW A RHYTHM, TAP IT IN, MOOD, UNDO, HUM IT, MAGIC, the full grid
+     and the clears. Nothing was removed: the old ⋯ menu folds into this same sheet, so every tool
+     is in exactly one place. A job tapped in the sheet applies and lands back on the keypad. */
+  const undoBtn = btn('↩ UNDO', () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
       O.ev = JSON.parse(j);
       re();
       redraw();
     }),
-    ...(p === 'bass' || p === 'lead' ? [btn('🎤 HUM IT', () => humSheet(p))] : []),
-    btn('✨ MAGIC', () => {
+    humBtn = p === 'bass' || p === 'lead' ? btn('🎤 HUM IT', () => humSheet(p)) : null,
+    magicBtn = btn('✨ MAGIC', () => {
       if (!O.ev || !O.ev.length) return toast('Write a few notes first.');
       snap();
       O.ev = O.ev.map(e => {
@@ -1286,45 +1293,54 @@ function keypadWrite(b, p, O, W) {
       re();
       redraw();
       toast('✨ Magic variation applied. UNDO goes back.');
-    }),
-    btn('⋯', () => {
-      sheet(b2 => {
-        b2.append(
-          el('h2', '', 'KEYPAD · MORE'),
-          el('p', '', 'The full grid writer stays here for seeing every note at once.'),
-          row(
-            btn('▦ FULL GRID', () => {
-              S.kpGrid = 1;
-              mineSheet(p, 'write');
-            })
-          ),
-          row(
-            btn('CLEAR THIS BAR', () => {
-              snap();
-              putBar(K.bar, []);
-              re();
-              mineSheet(p, 'write');
-              toast('Bar ' + (K.bar + 1) + ' cleared.');
-            }),
-            btn('CLEAR ALL BARS', () => {
-              snap();
-              O.ev = [];
-              re();
-              mineSheet(p, 'write');
-              toast('All bars cleared.');
-            })
-          ),
-          row(btn('🎁 BORROW A RHYTHM', borrowSheet), btn('👆 TAP IT IN', tapSheet)),
-          row(btn('🎚 MOOD', moodSheet)),
-          row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
-        );
-      });
-    }),
+    });
+  const toolsSheet = () => {
+    sheet(b2 => {
+      b2.append(
+        el('h2', '', 'KEYPAD · TOOLS'),
+        el('p', '', 'The sound, the jobs for the bar you are on, and the extras. The keys stay on the keypad.'),
+        sndRow,
+        ...(ghostRow ? [ghostRow] : []),
+        jobs,
+        tools,
+        row(btn('🎁 BORROW A RHYTHM', borrowSheet), btn('👆 TAP IT IN', tapSheet)),
+        row(btn('🎚 MOOD', moodSheet)),
+        row(undoBtn, ...(humBtn ? [humBtn] : []), magicBtn),
+        el('p', '', 'The full grid writer stays here for seeing every note at once.'),
+        row(
+          btn('▦ FULL GRID', () => {
+            S.kpGrid = 1;
+            mineSheet(p, 'write');
+          })
+        ),
+        row(
+          btn('CLEAR THIS BAR', () => {
+            snap();
+            putBar(K.bar, []);
+            re();
+            mineSheet(p, 'write');
+            toast('Bar ' + (K.bar + 1) + ' cleared.');
+          }),
+          btn('CLEAR ALL BARS', () => {
+            snap();
+            O.ev = [];
+            re();
+            mineSheet(p, 'write');
+            toast('All bars cleared.');
+          })
+        ),
+        row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+      );
+    });
+  };
+  /* a waiting ghost suggestion says so on the button, so moving it behind the tap hides nothing */
+  const foot = row(
+    btn(ghostEv ? '🧰 TOOLS · 👻' : '🧰 TOOLS', toolsSheet),
     btn('DONE', () => kpDone(p, O), 'gold')
   );
   foot.classList.add('minefoot');
   /* ---- assemble ---- */
-  b.append(pic, read, sndRow, ...(ghostRow ? [ghostRow] : []), jobs, tools, keys, slimRow, acts, foot);
+  b.append(pic, read, keys, slimRow, acts, foot);
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
   kpLight();

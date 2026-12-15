@@ -1376,7 +1376,8 @@ function dealScore(c) {
   return c;
 }
 let DEALSAME_OLD = false,
-  KPREV_OLD = false;
+  KPREV_OLD = false,
+  KEEP2_OLD = false; /* v1.855 the two-keeper chord deal, kept reachable like DEALSAME_OLD */
 /* the rhythm a card plays, as a string of onset steps over its first two bars */
 function dealSig(c) {
   try {
@@ -1623,12 +1624,14 @@ function dealFit(p) {
     }
   }
   S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
-  /* v1.460 THE BASS LEADS THE CHORDS: the bass already moves through a progression, so two of the four chord cards keep it (they choose the
-     chords' colour and rhythm), the other two offer a new progression (the bass follows whichever you pick) */
+  /* v1.460 THE BASS LEADS THE CHORDS: the bass already moves through a progression, so one of the four chord cards keeps it (it chooses the
+     chords' colour and rhythm), the others offer a new progression (the bass follows whichever you pick).
+     v1.855 ONE KEEPER (Wim's chosen five): it was two until now — the same progression twice, only the sound
+     different (KEEP · M1 PIANO / KEEP · M1 ORGAN), a wasted slot in every chord deal. */
   if (p === 'keys' && S.walk.cur.bass)
     out
       .filter(c => c.f && Array.isArray(c.f.chords) && !c.mem && !c.mine)
-      .slice(0, 2)
+      .slice(0, KEEP2_OLD ? 2 : 1)
       .forEach(c => {
         c.f.chords = S.slots.slice();
         c.f.rate = S.chordRate || 1;

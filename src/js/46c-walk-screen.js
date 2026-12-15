@@ -598,6 +598,13 @@ function refreshWalkNow() {
     } else {
       if (!S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
       if (p === 'key' && !S.walk.cards.key.some(c => c.own)) S.walk.cards.key.push(ownKeyCard());
+      /* v1.855 card faces read dispName (no database numbers) — unless two cards in THIS deal
+         would read the same without their numbers; telling the deal apart wins, they keep them */
+      const dispTitles = S.walk.cards[p].map(c => dispName(c.title)),
+        faceTitle = c => {
+          const d = dispName(c.title);
+          return dispTitles.filter(t => t === d).length > 1 ? c.title : d;
+        };
       const off = PL.includes(p) && S.players[p] && S.players[p].mute;
       S.walk.cards[p].forEach(c => {
         const cur = S.walk.cur[p],
@@ -619,7 +626,7 @@ function refreshWalkNow() {
           b.append(bassBadge());
         }
         b.append(
-          el('b', '', (c.fav ? '★ ' : '') + c.title),
+          el('b', '', (c.fav ? '★ ' : '') + faceTitle(c)),
           el(
             'small',
             '',

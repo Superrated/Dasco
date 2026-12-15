@@ -1101,8 +1101,9 @@ function leadNote(t, m, len, slide, op) {
      deliberate FOLLOW OFF — the user's "never touch the pitch" — skips it.
      wrongness-fixes: a tp note (the dealer's scored pitch, via hookPitchOf) also
      skips it — repairing a scored pitch is exactly the re-voicing the hunt caught
-     (stay-arch's Ab played as A). HOOKTRUE_OLD restores the repair. */
-  if (followMode('lead') !== 'off' && !(op.tp && !HOOKTRUE_OLD)) m = chordFix(m, S.ciNow);
+     (stay-arch's Ab played as A). The repair path for scored pitches was deleted
+     with HOOKTRUE_OLD's retirement (Wim's verdicts, 2026-12-15). */
+  if (followMode('lead') !== 'off' && !op.tp) m = chordFix(m, S.ciNow);
   /* v1.194 grace notes and turns on a FLOURISH hook (50b-flourish.js) */
   if (!op.orn && flOrnament(t, m, len, slide, op)) return;
   if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;

@@ -9,8 +9,8 @@
    the Impro-Visor batch's flourish vocabulary, the strings batch's written
    conversational lines + world-weighted dealing, the chords-taste items
    (stay vs oscillate, plain vs rich, sus2, the italo
-   rotation), the brass fix (the retuned VA brass values vs the pre-fix
-   values behind BRASS_OLD, on a drums+bass+lead bed), the phrase-end merge
+   rotation), the brass fix (the retuned VA brass values, confirmed by ear
+   2026-12-15 and baked into the patches — the item is retired), the phrase-end merge
    audition (one phraseEnd owner vs the shipped five-writer stack, behind
    PEND_OLD) and the TONIGHT 3 bassline groups (old line vs new line on a
    drums+bass-only bed, with their line stepper — properties of those items,
@@ -230,8 +230,6 @@ function tnResetAB() {
   STR_PAD_OFF = false;
   APPR_RATE_OLD = false;
   STYLEDEAL_OFF = false;
-  BRASS_OLD = false;
-  brassApply(false);
   APPR_OFF = false;
   SHADOW_OLD = false;
   HOLD_OLD = false; /* v1.797: the shipped default is the held-note rescue */
@@ -245,8 +243,7 @@ function tnResetAB() {
   KEYS_GATE_OLD = false; /* BATCH 4: the shipped default is the varied keys gate */
   GTR_REG_OLD = false; /* BATCH 4: the shipped default is the lower chank band */
   GTR_RING_OLD = false; /* BATCH 4: the shipped default is the ringing RING family */
-  BASSCHK_OLD = false; /* wrongness-fixes: the shipped default is the bass chord check */
-  HOOKTRUE_OLD = false; /* wrongness-fixes: the shipped default is the hook played as scored */
+  BASSCHK_OLD = false; /* 2026-12-15 flip: the shipped default is FREE bass approaches; the flag restores the v1.843–v1.855 chord check */
   STRGLIDE_OLD = false; /* wrongness-fixes: the shipped default is the strings snap */
   if (typeof miCfg === 'function') miCfg(); /* re-post the strings-snap state with the reset */
   FILLACC_OLD = false;
@@ -470,10 +467,10 @@ function tnSetup(x) {
   if (x.kind === 'greg') GTR_REG_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'gring') GTR_RING_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   /* wrongness-fixes: playback-time A/Bs — the flags are read per note at play time
-     (bassPitchAt / the lead's scored-pitch path / the worklet cfg), so they are set
-     before the deal here and switched live in tnApply */
-  if (x.kind === 'basschk') BASSCHK_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'hooktrue') HOOKTRUE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+     (bassPitchAt / the worklet cfg), so they are set before the deal here and
+     switched live in tnApply. basschk's polarity flipped at its 2026-12-15
+     retirement: the item's CHECKED side (sides[0] = true) is now the flag's ON. */
+  if (x.kind === 'basschk') BASSCHK_OLD = !!x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'strsnap') STRGLIDE_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'lines') APPR_OFF = true; /* the written line is judged here; generated approaches stay off */
   const cacheKey =
@@ -675,9 +672,9 @@ function tnSetup(x) {
     if (x.kind === 'hooktrue' && x.hookN) {
       /* wrongness-fixes: the judged thing is the stay-arch deal itself (same seed) —
          ARCH MOTIF pinned exactly as the stay kind pins it (stay: 1, so the dealer
-         scores the hook in the home key via hookPitchOf); HOOKTRUE_OLD, set in
-         tnPrepAB, is the only difference between the sides. Without this pin the
-         item silently dealt a seeded hook and exhibited nothing. */
+         scores the hook in the home key via hookPitchOf). Without this pin the
+         item silently dealt a seeded hook and exhibited nothing. The item is
+         retired (decided 2026-12-15); the pin stays so its deal still sets up. */
       const hi = HOOK_LIB.findIndex(h => h.n === x.hookN && !h.del);
       if (hi >= 0) {
         const H = HOOK_LIB[hi];
@@ -995,10 +992,6 @@ function tnApply(x, side) {
        but the colour is 'triad' — chordColour/colourIntervals only know colour names, and
        an unknown colour falls through to the rich v voicing everywhere but keysChord. */
     VOICE_TASTE = v === 'rich' ? null : v === 'plain' ? 'triad' : v;
-  } else if (x.kind === 'brass') {
-    /* brassApply swaps the patch values in place and re-sends them (miCfg), so the side switches live */
-    BRASS_OLD = !v;
-    brassApply(BRASS_OLD);
   } else if (x.kind === 'pend') {
     /* v1.821: the merge is deleted — both sides are the shipped stack. The rebuild
        stays (dropCache + regenKeep, the ANSWER toggle's own move) so the retired
@@ -1052,15 +1045,12 @@ function tnApply(x, side) {
     GTR_RING_OLD = !v;
     regen('chank');
   } else if (x.kind === 'basschk') {
-    /* wrongness-fixes: bassPitchAt reads BASSCHK_OLD per note at play time; the bass
-       cache is dropped so no pre-checked roll/display state survives the switch */
-    BASSCHK_OLD = !v;
+    /* 2026-12-15 flip: bassPitchAt reads BASSCHK_OLD per note at play time, and the
+       flag now restores the CHECK (the v1.843–v1.855 default) — so the item's
+       CHECKED side (v = true) sets it, the FREE side clears it. The bass cache is
+       dropped so no pre-checked roll/display state survives the switch */
+    BASSCHK_OLD = !!v;
     dropCache('bass');
-  } else if (x.kind === 'hooktrue') {
-    /* wrongness-fixes: PLAY.lead reads HOOKTRUE_OLD per note; the lead cache is dropped
-       so nothing resolved the old way survives */
-    HOOKTRUE_OLD = !v;
-    dropCache('lead');
   } else if (x.kind === 'strsnap') {
     /* wrongness-fixes: miCfg posts hsSnap from STRGLIDE_OLD to the worklet, the way the
        solens side switch re-posts — the strings voice switches live */

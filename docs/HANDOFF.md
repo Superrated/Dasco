@@ -5,6 +5,58 @@ carries the state. Several assistants (Claude included) work this repo in
 parallel lanes — this brief exists so nobody does the same work twice or
 re-proposes something already decided.
 
+## v1.856 — Muse: Wim's chosen five, items 1–4 + the ear-decided riders
+
+Built on branch work/calm-hook-batch (base v1.854), rebased onto v1.855 — clean
+rebase, no conflicts; ANOTHER, PATTERN, RATE, the dealt snapshot and all four
+items verified present in the merged source before building.
+
+**Items 1–4 (from Claude's 2026-12-15 06:00 whole-app review; Wim chose all five):**
+1. **Calm hook editor** — the keypad front went from **31 controls to 19 up front**
+   (picture, readout, 8 degree keys, slim row incl. ⚓ PIN + ● PLAY IN, the 4 step
+   acts, TOOLS, DONE) with **19 behind one TOOLS tap** (KEYPAD · TOOLS sheet: sound
+   row, ghost KEEP, SAME/ANSWER/FILL, DICE/MIRROR/FLIP, BORROW A RHYTHM, TAP IT IN,
+   MOOD, UNDO, HUM IT, MAGIC, FULL GRID, CLEAR). Nothing removed; the old ⋯ menu
+   folds into the same sheet, so every tool lives in exactly one place. A waiting
+   ghost suggestion marks the button "🧰 TOOLS · 👻". Freed height went to the
+   picture (150→190) and taller degree keys. Bass/strings share `keypadWrite` and
+   are calmed identically; guitar/drums/chords keep their own writers (untouched).
+2. **One KEEP card in the chord deal** — the dealFit v1.460 rule capped at one
+   keeper (`KEEP2_OLD` restores two). Seeded (mulberry32 987654321, 300 chord
+   deals): **2 keepers in 300/300 → exactly 1 in 300/300, deal size still 4**.
+   A deal-share rule, not one groove's sound — no TODAY item (no-twins precedent).
+3. **Card names without numbers** — display-only `dispName()`: strips one trailing
+   sibling index (STRUT GROOVE 7 → STRUT GROOVE); numbers that ARE the name survive
+   (PARIS 909 BEAT, TR-808); `c.title` untouched (picks/dealing key on it as before).
+   Collision-aware: two same-named cards in one deal both keep their numbers.
+   Deliberately NOT stripped: MINE library rows / MY CARDS and REVIEW (flagged for Wim).
+4. **Toast off the face row** — in keypad editors the toast re-anchors to top:181px
+   (was 64–96, directly over the faces at y≈80); clear of faces and tabs at
+   390×844 and 360×640; taps pass through it.
+
+**The riders (Wim's ear verdicts, listening session 2026-12-15):**
+- **basschk default flips to FREE** — the chord check LOST both exhibits (thin bed
+  slight, full mix plain). `BASSCHK_OLD` polarity flipped: it now restores the
+  checked v1.843–v1.855 way. TODAY item basschk-approaches retired as decided.
+- **HOOKTRUE_OLD deleted** — hooktrue CONFIRMED on both exhibits (stellar pair +
+  hooktrue-arch): hooks play as scored; the old re-voicing path is gone and the
+  item is retired. Saved grooves already played as scored by default — no saved
+  sound changes (covered by song_save_keeps_everything).
+- **BRASS_OLD deleted** — the retune confirmed ("A = FIXED"); values baked into
+  the patches, brass-fix retired.
+- **hornens level down** — Wim's rider on the brass verdict: vel 0.92 → 0.80.
+  His direct instruction, not a new audition — no TODAY item.
+
+Tests: calm set (calm_hook_editor, toast_clears_the_face_row, one_keeper_chord_deal,
+card_names_without_numbers, editor_keypad_v2, keypad_sus_fifth_and_toast,
+phone_layout, sgt_hints_point_at_real_buttons, tweak_pages_coherence,
+play_in_colours_length, honesty_batch, honesty2_deals, tweak_page_honesty_batch,
+chord_keypad, short_patterns_written_out) + rider-adjacent (today counts/migration,
+wrongness_basschk_substitutions, wrongness_hooktrue_arch, song_save_keeps_everything)
+— see the publish report for the run; pre-existing failures named there, not fixed.
+Conflict-marker grep over the whole shipped tree: clean.
+Not tested: live phone, Pages freshness.
+
 ## v1.855 — Muse: tweak follow-up (closes the "Left for Muse" list in the v1.852–53 entry)
 
 Built on branch work/tweak-followup, rebased onto v1.854 (Claude's 🎲 ANOTHER) — clean

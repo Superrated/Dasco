@@ -896,7 +896,7 @@ function pageHasDiff(p, pg, defs) {
    STAB'), where saying it twice read as a bug */
 function headSoundLine(p, cur) {
   const sn = sndName(p),
-    tt = cur ? cur.title : '';
+    tt = cur ? dispName(cur.title) : ''; /* v1.855 the header reads the name without its database number */
   if (tt && sn && tt.split(' · ').includes(sn)) return tt;
   return (tt ? tt + ' · ' : '') + sn;
 }
@@ -1661,11 +1661,11 @@ function drawKnobs(p) {
     inp.min = 0;
     inp.max = 100;
     inp.value = Math.round((P.mor ? P.mor.m : 0) * 100);
-    const tb = el('button', '', P.mor ? '→ ' + P.mor.title + ' ▸' : '→ NEXT CARD ▸');
+    const tb = el('button', '', P.mor ? '→ ' + dispName(P.mor.title) + ' ▸' : '→ NEXT CARD ▸');
     tb.addEventListener('click', () => {
       const c = morphTarget(p, true);
       if (c) {
-        tb.textContent = '→ ' + c.title + ' ▸';
+        tb.textContent = '→ ' + dispName(c.title) + ' ▸';
         setMorph(p, inp.value / 100);
       }
     });
@@ -1674,7 +1674,7 @@ function drawKnobs(p) {
       ensureAudio();
       if (!P.mor) {
         const c = morphTarget(p);
-        if (c) tb.textContent = '→ ' + c.title + ' ▸';
+        if (c) tb.textContent = '→ ' + dispName(c.title) + ' ▸';
       }
       const v = inp.value / 100;
       setMorph(p, v);
@@ -2347,7 +2347,7 @@ function likeThis(p) {
       } catch (e) {
         quiet(e);
       }
-      sgtSay('Another like this: ' + c.title.charAt(0) + c.title.slice(1).toLowerCase() + '. UNDO goes back.');
+      sgtSay('Another like this: ' + dispName(c.title).charAt(0) + dispName(c.title).slice(1).toLowerCase() + '. UNDO goes back.');
       return c;
     }
     restorePart(p, snap0); /* it sounded the same: try the next */

@@ -2484,9 +2484,12 @@ async def today_listening_sheet(b, url):
     bassline groups x3 — moog+house kept, italo bite, dub growl — corpus weights x2, brass
     fix, shadow materialisation x2, fill accounting x1, solina ensemble x1. Every side sets
     up and applies, each A/B flag flips and resets, the plain side really sounds triads and
-    sus2 drops the 3rd, the brass A/B really swaps the patch values while the note plan stays
-    identical, the bassline items pin their cards on a drums+bass-only bed with a working
-    stepper, the dub-growl sides pin the bass sound (sub vs vabass) on the same line, the
+    sus2 drops the 3rd, the bassline items pin their cards on a drums+bass-only bed with a working
+    stepper, the dub-growl sides pin the bass sound (sub vs vabass) on the same line,
+    (2026-12-15 retirements: brass-fix is decided — the retune is baked, hornens vel
+    0.80, BRASS_OLD deleted — so instead of a value swap this test asserts the baked
+    values and the flag's absence; basschk-approaches and hooktrue-arch are likewise
+    retired and the ratable count drops 63 -> 60), the
     v1.770 FIT/GROWN second takes x4 (written vs FIT GENTLE, written vs grown line, grown
     line vs grown arp, grown raw vs grown+FIT — the fit/grown pats built per setup in
     TN_HF, on a drums+bass+hook bed), v1.778 corpus-fix x5 (hook rest bars, perc density,
@@ -2500,7 +2503,7 @@ async def today_listening_sheet(b, url):
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,brass:BRASS_OLD,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD,rest:REST_OFF,pthin:PTHIN_OFF,gtrw:GTRW_OFF,spad:STR_PAD_OFF,apprr:APPR_RATE_OLD,sd:STYLEDEAL_OFF,hold:HOLD_OLD,perf:PERF_OLD,turn:TURN_OLD,stay:STAY_OFF,resh:RESHAPE_OFF,ped:PEDAL_OFF,br:BREATH_OFF,kgate:KEYS_GATE_OLD,greg:GTR_REG_OLD,gring:GTR_RING_OLD});
+      const flags=()=>({lvl:LVL_OFF,wgate:WGATE_OFF,appr:APPR_OFF,cf2:CF2_OLD,drumw:DRUMW_OFF,cbBody:CB_BODY_OLD,arp:ARP_OLD,xf:XFORM_OFF,str:STR_OLD,prog:PROG_TASTE,voice:VOICE_TASTE,old3:BASS_OLD3,pw:PERCW_OFF,sw:STRW_OFF,shd:SHADOW_OLD,facc:FILLACC_OLD,solens:SOLENS_OLD,rest:REST_OFF,pthin:PTHIN_OFF,gtrw:GTRW_OFF,spad:STR_PAD_OFF,apprr:APPR_RATE_OLD,sd:STYLEDEAL_OFF,hold:HOLD_OLD,perf:PERF_OLD,turn:TURN_OLD,stay:STAY_OFF,resh:RESHAPE_OFF,ped:PEDAL_OFF,br:BREATH_OFF,kgate:KEYS_GATE_OLD,greg:GTR_REG_OLD,gring:GTR_RING_OLD});
       S.dealSeen={zz:1};
       todaySheet();await w(150);
       const o={n:TODAY.length,ids:TODAY.map(x=>x.id),title:document.querySelector('.tnbox h2').textContent,
@@ -2533,10 +2536,9 @@ async def today_listening_sheet(b, url):
           sdScale:x.kind==='styledeal'?S.scale:undefined,sdKey:x.kind==='styledeal'?S.key:undefined,
           bed:PL.map(q=>S.players[q].mute)}
         tnResetAB();o.audit[x.id+':reset']=flags();TN.cur=null}}
-      /* brass: one setup, the sides swap patch values only — the dealt pattern must not move */
-      TN.side=0;TN.lineIx=0;TN.cur=null;const bx=TODAY.find(y=>y.id==='brass-fix');tnSetup(bx);tnApply(bx,0);
-      o.brassPat=[JSON.stringify(S.players.lead.pat)];tnApply(bx,1);o.brassPat.push(JSON.stringify(S.players.lead.pat));
-      tnApply(bx,0);o.brassPat.push(JSON.stringify(S.players.lead.pat));tnResetAB();TN.cur=null;
+      /* brass (item retired 2026-12-15, retune confirmed by ear): no sides swap any
+         more — the retuned values are baked into the patches and the toggle is gone */
+      o.brassBaked={cut:HOOK2.hornens.cut,vel:HOOK2.hornens.vel,flag:typeof BRASS_OLD,apply:typeof brassApply};
       /* stability: setup, pollute the session with another deal, setup again = identical groove */
       o.stable={};
       for(const id of ['chords-stay','t3-moog-house','italo-bite','fit-gentle-2','grown-line-2','grown-arp-2','fit-grown']){const x=TODAY.find(y=>y.id===id);
@@ -2603,7 +2605,9 @@ async def today_listening_sheet(b, url):
                 'basschk-approaches', 'strsnap-start', 'hooktrue-arch',
                 'progfit-munich', 'progfit-paris', 'progfit-philly']
     check(r['n'] == 75 and r['ids'] == want_ids and len(set(r['ids'])) == 75, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/63 rated'), f"title/header: {r['title']} {r['header']}")
+    # 63 -> 60 ratable: brass-fix, basschk-approaches and hooktrue-arch retired as
+    # decided on 2026-12-15 (ear verdicts in; their flags/old paths deleted or flipped)
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/60 rated'), f"title/header: {r['title']} {r['header']}")
     check(r['old3'] == {'cards': 11, 'match': 11, 'differ': 11}, f"old strings vs history + library: {r['old3']}")
     check(r['politeVsLib'] and 'TN3_POLITE' not in r['polite'] and r['polite'].count('A') > 10, f"polite line kept verbatim, differs from the bitten library line: {r['polite'][:60]}")
     a = r['audit']
@@ -2644,11 +2648,11 @@ async def today_listening_sheet(b, url):
     check(a['dub-growl:0']['old3'] is False and a['dub-growl:1']['old3'] is False, f"dub-growl plays the shipped line both sides: {a}")
     check(a['dub-growl:0']['bassTone'] == 'sub' and a['dub-growl:1']['bassTone'] == 'vabass', f"dub-growl sides pin the bass sound: {a['dub-growl:0']['bassTone']} {a['dub-growl:1']['bassTone']}")
     check(a['t3-moog-house:0']['bassSpec'] == ['moog', 0] and a['italo-bite:0']['bassSpec'] == ['italo', 0] and a['dub-growl:0']['bassSpec'] == ['dub', 4], f"lines pins land: {a}")
-    check(a['brass-fix:0']['brass'] is False and a['brass-fix:1']['brass'] is True, f"brass flag: {a}")
+    check(r['brassBaked'] == {'cut': 1500, 'vel': 0.8, 'flag': 'undefined', 'apply': 'undefined'}, f"brass baked (retune + hornens level rider, toggle deleted): {r['brassBaked']}")
     check(a['styledeal-live:0']['sd'] is False and a['styledeal-live:1']['sd'] is True, f"styledeal flag: {a}")
     check(a['styledeal-live:0']['sdScale'] in ('ionian', 'mixolydian'), f"styledeal ON side deals a live scale: {a['styledeal-live:0']}")
     check(a['styledeal-live:1']['sdScale'] == 'aeolian' and a['styledeal-live:1']['sdKey'] == 9, f"styledeal OFF side is the old A minor start: {a['styledeal-live:1']}")
-    check(a['brass-fix:0']['brassCut'] == 1500 and abs(a['brass-fix:1']['brassCut'] - 1012.5) < 0.01, f"brass values swap: {a['brass-fix:0']} {a['brass-fix:1']}")
+    check(a['brass-fix:0']['brassCut'] == 1500 and a['brass-fix:1']['brassCut'] == 1500, f"brass values baked, no swap on either side: {a['brass-fix:0']} {a['brass-fix:1']}")
     check(a['shadow-dbl:0']['shd'] is False and a['shadow-dbl:1']['shd'] is True, f"shadow materialisation flag (dbl): {a}")
     check(a['shadow-glow:0']['shd'] is False and a['shadow-glow:1']['shd'] is True, f"shadow materialisation flag (glow): {a}")
     check(a['fills-one-roll:0']['facc'] is False and a['fills-one-roll:1']['facc'] is True, f"fill accounting flag: {a}")
@@ -2664,7 +2668,8 @@ async def today_listening_sheet(b, url):
     check(r['hf']['grown-arp-2']['differ'], 'grown arp differs from the grown line')
     check(r['hf']['fit-gentle-2']['differ'], 'FIT GENTLE audibly touches the judged hook (the tnSetup re-deal guard found a written hook it moves, not the spec seed\'s shadow hook)')
     check(r['hf']['fit-grown']['differ'], 'FIT GENTLE audibly touches the grown line (the tnSetup re-deal guard found a groove whose grown line it moves)')
-    check(r['brassPat'][0] == r['brassPat'][1] == r['brassPat'][2] and len(r['brassPat'][0]) > 10, f"brass note plan identical across side switches (values only): {[len(x) for x in r['brassPat']]}")
+    # (the brassPat side-switch identity check left with the BRASS_OLD retirement:
+    # there are no sides left to switch — the baked values are asserted above)
     check(a['cf-perc:0']['pthin'] is False and a['cf-perc:1']['pthin'] is True, f"perc thinning flag: {a}")
     check(a['cf-worlds:0']['wgate'] is False and a['cf-worlds:0']['gtrw'] is False and a['cf-worlds:1']['wgate'] is True and a['cf-worlds:1']['gtrw'] is True, f"world shapes flags: {a}")
     check(a['cf-strings:0']['spad'] is False and a['cf-strings:1']['spad'] is True, f"strings pad flag: {a}")
@@ -2699,7 +2704,7 @@ async def today_listening_sheet(b, url):
     check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
     check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
     check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/63 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 2/60 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated: {r['restored']} {r['resume']}")
     check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
@@ -2711,7 +2716,7 @@ async def today_listening_sheet(b, url):
       TN.i=TODAY.length-1;TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));
       o.fitLast=bx.scrollHeight<=bx.clientHeight+1;o.cover=document.querySelector('.revcov').textContent;
       closeSheet();return o}''')
-    check(r2['fitLast'] and '63 / 63' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
+    check(r2['fitLast'] and '60 / 60' in r2['cover'] and 'TODAY' in r2['cover'], f"last item fits 360x640: {r2}")
     check(r2['fit'] and r2['page'], f"fits 360x640: {r2}")
     check(not pg.errs and not pg2.errs, f'page errors: {pg.errs[:2]} {pg2.errs[:2]}')
 
@@ -3008,7 +3013,7 @@ async def today_ratings_migration(b, url):
     check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/63 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/60 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores: {r['resume']}")
@@ -3580,7 +3585,9 @@ async def editor_keypad_v2(b, url):
     """EDITOR V2 (Wim, 2026-12-14): the keypad is the bass + chord-hook writer.
     Typing writes ladder events at the cursor (HOLD extends, REST skips), the
     chord lights the keys, ANSWER starts where the question ended and lands
-    on the root, and the full grid stays reachable from the keypad's menu."""
+    on the root, and the full grid stays reachable from the keypad's menu.
+    v1.855: the menu is the TOOLS sheet (the calm keypad) — ANSWER and FULL
+    GRID are reached through it, and the front itself carries no tool rows."""
     pg = await page(b, url)
     r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
       const tapKey=word=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
@@ -3589,16 +3596,18 @@ async def editor_keypad_v2(b, url):
       MINE2.bass=MINE2.bass.filter(o=>!/^MY BASS/.test(o.n));
       S.mineNew=true;mineSheet('bass','write');await w(80);B('START EMPTY').click();await w(150);stop();
       out.kp=!!document.querySelector('.kpkeys');out.pic=!!document.querySelector('.kppic');
+      out.calmFront=![...document.querySelectorAll('#box button')].some(x=>['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','↩ UNDO','✨ MAGIC','⋯'].includes(x.textContent.trim()))
+        &&!!B('🧰 TOOLS')&&!!B('DONE');
       out.ctR=document.querySelector('.kpkeys .kpkey').classList.contains('ct');
       tapKey('R');tapKey('5');tapKey('3');tapKey('R');await w(60);
       [...document.querySelectorAll('.kpact')].find(x=>x.textContent.includes('HOLD')).click();
       [...document.querySelectorAll('.kpact')].find(x=>x.textContent.includes('REST')).click();
       tapKey('7');await w(80);
       out.bassEv=MINE_W.bass.get().ev.map(e=>e.slice(0,3));
-      S.kp.bar=1;S.kp.pos=0;mineSheet('bass','write');await w(80);B('ANSWER').click();await w(100);
+      S.kp.bar=1;S.kp.pos=0;mineSheet('bass','write');await w(80);B('🧰 TOOLS').click();await w(80);B('ANSWER').click();await w(100);
       const ev2=MINE_W.bass.get().ev.filter(e=>e[0]>=16);
       out.answer={first:ev2[0]&&ev2[0][1],last:ev2[ev2.length-1]&&ev2[ev2.length-1][1]};
-      B('⋯').click();await w(80);B('FULL GRID').click();await w(100);
+      B('🧰 TOOLS').click();await w(80);B('FULL GRID').click();await w(100);
       out.gridBack=!!document.querySelector('.mtile');S.kpGrid=0;closeSheet();await w(60);
       for(let i=HOOK_LIB.length-1;i>=0;i--)if(HOOK_LIB[i].own)HOOK_LIB.splice(i,1);
       S.mineNew=true;mineSheet('lead','write');await w(80);B('START EMPTY').click();await w(150);stop();
@@ -3640,14 +3649,18 @@ async def editor_keypad_v2(b, url):
       S.mineNew=true;mineSheet('chank','write');await w(80);B('START EMPTY').click();await w(150);stop();
       const pk=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent==='POP');if(pk)pk.click();await w(60);
       out.chankEv=MINE_W.chank.get().ev.map(e=>e.slice(0,3));closeSheet();await w(60);
-      /* B3: the ghost — bar 2 empty after a written bar 1 offers the Sergeant's answer */
+      /* B3: the ghost — bar 2 empty after a written bar 1 offers the Sergeant's answer.
+         v1.855: the KEEP row lives in the TOOLS sheet; the TOOLS button wears a 👻 while one waits */
       const OG=MINE_W.bass.get();OG.ev=OG.ev.filter(e=>e[0]<16);MINE_W.bass.store();MINE_W.bass.apply(OG);
       mineSheet('bass','write');await w(80);S.kp.bar=1;S.kp.pos=0;mineSheet('bass','write');await w(80);
+      out.ghostTools=((B('🧰 TOOLS')||{}).textContent||'').includes('👻');
+      B('🧰 TOOLS').click();await w(80);
       out.ghost=[...document.querySelectorAll('#box button')].some(x=>x.textContent.includes('SERGEANT HEARS'));
       const gb=[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('SERGEANT HEARS'));if(gb)gb.click();await w(80);
       out.ghostKept=MINE_W.bass.get().ev.filter(e=>e[0]>=16).length;
       closeSheet();return out;}""")
     check(r['kp'] and r['pic'], 'bass writer opens as the keypad with its picture')
+    check(r['calmFront'], 'v1.855 calm keypad: no tool rows on the front, TOOLS + DONE are there')
     check(r['ctR'], 'the root key lights as a chord tone over the first chord')
     check(r['bassEv'] == [[0, 1, 1], [1, 5, 1], [2, 3, 1], [3, 1, 2], [6, 7, 1]], f"typed bass bar (HOLD extended step 3, REST skipped 5): {r['bassEv']}")
     check(r['answer'] == {'first': 7, 'last': 1}, f"ANSWER starts on the question's last note and lands on the root: {r['answer']}")
@@ -3669,6 +3682,139 @@ async def editor_keypad_v2(b, url):
     check(r['hstrEv'] == [[0, 5, 2]], f"hstr keypad types the root at ladder 5, length 2: {r['hstrEv']}")
     check(r['chankEv'] == [[0, 2, 1]], f"chank keypad types a POP stroke: {r['chankEv']}")
     check(r['ghost'] and r['ghostKept'] >= 1, f"the Sergeant's ghost is offered on the empty bar and KEEP writes it: {r['ghost']}/{r['ghostKept']}")
+    check(r['ghostTools'], 'v1.855: the TOOLS button wears a 👻 while a ghost suggestion waits')
+    await pg.close()
+
+
+@test
+async def calm_hook_editor(b, url):
+    """v1.855 CALM HOOK EDITOR (Wim's chosen five, item 1): the hook keypad front carries the
+    degree keys, ⚓ PIN, ● PLAY IN, the step acts, TOOLS and DONE — the sound row, the bar jobs,
+    DICE/MIRROR/FLIP, BORROW A RHYTHM, TAP IT IN, MOOD, UNDO, HUM IT, MAGIC, the full grid and
+    the clears live in the TOOLS sheet, one tap away, and a job tapped there lands back on the
+    keypad. Nothing scrolls on either phone."""
+    for vw, vh in ((390, 844), (360, 640)):
+        pg = await page(b, url, w=vw, h=vh)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};
+          const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));
+          ensureAudio();
+          for(const q of ['drums','bass','keys','chank','perc','hstr'])applyCard(dealFit(q)[0]);
+          for(let i=0;i<10;i++){applyCard(dealFit('lead')[0]);if(hookKind()!=='arp')break;}
+          S.mineNew=true;mineSheet('lead','write');await w(80);B('START EMPTY').click();await w(150);stop();
+          const front=[...document.querySelectorAll('#box button')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
+          o.frontTools=front.filter(t=>['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','⋯','AUTO ⚓'].includes(t));
+          o.hasKeys=!!document.querySelector('.kpkeys');o.hasPlayIn=front.some(t=>t.includes('PLAY IN'));
+          o.hasTools=front.some(t=>t.includes('TOOLS'));o.hasDone=front.includes('DONE');
+          o.hasActs=['⌫ BACK','— REST','▸ HOLD'].every(t=>front.includes(t));
+          const box=document.querySelector('#box');o.fitFront=box.scrollHeight<=box.clientHeight+1;
+          B('🧰 TOOLS').click();await w(150);
+          const sheet=[...document.querySelectorAll('#box button')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
+          o.sheetNeed=['‹','›','AUTO ⚓','SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','▦ FULL GRID','CLEAR THIS BAR','CLEAR ALL BARS','BACK TO THE KEYPAD'];
+          o.sheetMissing=o.sheetNeed.filter(t=>!sheet.includes(t));
+          o.fitSheet=box.scrollHeight<=box.clientHeight+1;
+          /* a job from the sheet applies and lands back on the keypad */
+          B('DICE').click();await w(150);
+          o.backOnKeypad=!!document.querySelector('.kpkeys');
+          o.diced=(MINE_W.lead.get().ev||[]).length;
+          return o}''')
+        check(r['hasKeys'] and r['hasPlayIn'] and r['hasTools'] and r['hasDone'] and r['hasActs'], f"{vw}: keys, PLAY IN, TOOLS, DONE and the step acts are up front: {r}")
+        check(r['frontTools'] == [], f"{vw}: no tool buttons on the keypad front: {r['frontTools']}")
+        check(r['sheetMissing'] == [], f"{vw}: the TOOLS sheet holds every tool: missing {r['sheetMissing']}")
+        check(r['fitFront'] and r['fitSheet'], f"{vw}: keypad and TOOLS sheet fit without scrolling")
+        check(r['backOnKeypad'] and r['diced'] >= 1, f"{vw}: DICE from the sheet writes the bar and returns to the keypad: {r['diced']}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
+
+
+@test
+async def toast_clears_the_face_row(b, url):
+    """v1.855 (Wim's chosen five, item 4): opening the hook editor fires the copy toast — it used
+    to sit at top:64px, right over the writer's face jump row, hiding the faces. The keypad toast
+    now sits under the header rows: its rect must not touch .minejump or .minetabs, for the short
+    copy toast and for the long Sgt keypad hint alike."""
+    for vw, vh in ((390, 844), (360, 640)):
+        pg = await page(b, url, w=vw, h=vh)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};
+          ensureAudio();
+          for(const q of ['drums','bass','keys','chank','perc','hstr'])applyCard(dealFit(q)[0]);
+          for(let i=0;i<10;i++){applyCard(dealFit('lead')[0]);if(hookKind()!=='arp')break;}
+          mineOpen('lead');await w(300);
+          const R=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();
+            return {top:r.top,bottom:r.bottom}};
+          const hit=(a,b)=>a&&b&&a.top<b.bottom&&b.top<a.bottom;
+          o.kp=!!document.querySelector('.kppic');
+          /* fire the copy toast's exact text and measure in the same tick: its 2.4s lifetime is
+             not the thing under test, and headless audio start can starve the sampling waits */
+          toast('Your copy — the card itself is untouched.');
+          o.copy={toast:R('#toast'),jump:R('.minejump'),tabs:R('.minetabs'),shown:document.querySelector('#toast').classList.contains('show')};
+          o.copyOverlap=hit(o.copy.toast,o.copy.jump)||hit(o.copy.toast,o.copy.tabs);
+          kpHint('lead',true);await w(120);
+          o.hint={toast:R('#toast'),jump:R('.minejump'),tabs:R('.minetabs')};
+          o.hintOverlap=hit(o.hint.toast,o.hint.jump)||hit(o.hint.toast,o.hint.tabs);
+          o.hintText=document.querySelector('#toast').textContent;
+          return o}''')
+        check(r['kp'] and r['copy']['shown'], f"{vw}: the hook keypad is open and the copy toast is showing: {r['copy']}")
+        check(not r['copyOverlap'], f"{vw}: the copy toast clears the face row and the tabs: {r['copy']}")
+        check(not r['hintOverlap'] and 'Sgt. Groove' in r['hintText'], f"{vw}: the Sgt hint toast clears the face row too: {r['hint']}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
+
+
+@test
+async def one_keeper_chord_deal(b, url):
+    """v1.855 ONE KEEPER (Wim's chosen five, item 2): the chord deal used to mark TWO of its four
+    cards as keepers of the bass's progression (v1.460) — the same chords twice, only the sound
+    different. Seeded: exactly one keeper in every deal, the deal still deals four cards, and
+    KEEP2_OLD brings the old two back. A share across deals, not one groove's sound (the
+    no-twins precedent): no TODAY item."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{let a=987654321;
+      const srnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+        t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+      const real=Math.random;Math.random=srnd;const o={deals:0,max:0,min:9,sizes:new Set(),oldMax:0};
+      ensureAudio();
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+      for(let i=0;i<300;i++){const out=dealFit('keys'),k=out.filter(c=>c.keepChords).length;
+        o.deals++;o.max=Math.max(o.max,k);o.min=Math.min(o.min,k);o.sizes.add(out.length);}
+      KEEP2_OLD=true;
+      for(let i=0;i<60;i++){const out=dealFit('keys');o.oldMax=Math.max(o.oldMax,out.filter(c=>c.keepChords).length);}
+      KEEP2_OLD=false;Math.random=real;o.sizes=[...o.sizes];return o}''')
+    check(r['deals'] == 300 and r['max'] == 1 and r['min'] == 1, f"exactly one keeper in every chord deal: {r}")
+    check(r['sizes'] == [4], f"the chord deal still deals four cards: {r['sizes']}")
+    check(r['oldMax'] == 2, f"KEEP2_OLD restores the two-keeper deal: {r['oldMax']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    await pg.close()
+
+
+@test
+async def card_names_without_numbers(b, url):
+    """v1.855 (Wim's chosen five, item 3): card faces read their names without the database
+    number (STRUT GROOVE 7 -> STRUT GROOVE) — display only: c.title keeps the number (picks
+    and the dealer key on it), names whose number IS the name keep it (PARIS 909 BEAT, PEDAL
+    16THS), and if two cards in one deal would read the same after the strip, both keep their
+    numbers so the deal can still be told apart."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};
+      o.disp={strut:dispName('STRUT GROOVE 7'),vocal:dispName('VOCAL HOOK 2'),paris:dispName('PARIS 909 BEAT'),
+        pedal:dispName('PEDAL 16THS'),keep:dispName('KEEP · M1 PIANO'),disco:dispName('OCTAVE DISCO 6')};
+      ensureAudio();
+      for(const q of ['drums','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+      let numbered=0,stripped=0,bad=[];
+      for(let i=0;i<40;i++){
+        S.walk.cards.bass=dealFit('bass');goStep(WALK.indexOf('bass'));refreshWalk();await w(30);
+        const faces=[...document.querySelectorAll('#wcards .wcard > b')].map(x=>x.textContent.replace(/^★ /,''));
+        const cs=S.walk.cards.bass,ds=cs.map(c=>dispName(c.title));
+        cs.forEach((c,j)=>{const d=ds[j],coll=ds.filter(t=>t===d).length>1,want=coll?c.title:d;
+          if(/ [1-9][0-9]?$/.test(c.title))numbered++;
+          if(faces[j]===d&&faces[j]!==c.title)stripped++;
+          if(faces[j]!==want)bad.push(c.title+' -> '+faces[j]+' (want '+want+')');});
+      }
+      o.numbered=numbered;o.stripped=stripped;o.bad=bad.slice(0,4);
+      return o}''')
+    check(r['disp'] == {'strut': 'STRUT GROOVE', 'vocal': 'VOCAL HOOK', 'paris': 'PARIS 909 BEAT', 'pedal': 'PEDAL 16THS', 'keep': 'KEEP · M1 PIANO', 'disco': 'OCTAVE DISCO'}, f"dispName strips sibling indexes only: {r['disp']}")
+    check(r['numbered'] > 20 and r['stripped'] > 20, f"numbered bass cards were dealt and their faces stripped: {r['numbered']}/{r['stripped']}")
+    check(r['bad'] == [], f"every bass face reads its dispName (or its full title on a collision): {r['bad']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
     await pg.close()
 
 
@@ -4238,16 +4384,20 @@ async def wrongness_basschk_substitutions(b, url):
     Eb->E x2), the clean control deals keep every bass pitch, and the flag is wired
     through tnApply/tnResetAB. Step 62 stays 40 on both sides on purpose: that note
     is the synergy band hit — the whole band anticipates the next chord together —
-    and the control deals carry the same device unchanged."""
+    and the control deals carry the same device unchanged.
+    2026-12-15 FLIP: Wim's ear rejected the check in both exhibits (thin bed slight,
+    full mix plain), so the default is now FREE (BASSCHK_OLD = false) and the flag
+    restores the check — the two 'set' strings below swapped sides vs the v1.843
+    test, and the wiring expectation inverted with them."""
     want = {(6, 51, 52), (14, 46, 47), (30, 39, 40), (38, 51, 52),
             (70, 51, 52), (78, 46, 47), (94, 39, 40), (102, 51, 52)}
     pg = await page(b, url)
     old = (await pg.evaluate(WR_FLOW_JS, {'id': 'perf-line', 'side': 1, 'parts': ['bass'],
-                                          'perf': True, 'set': 'BASSCHK_OLD = true;'}))['bass']
+                                          'perf': True, 'set': 'BASSCHK_OLD = false;'}))['bass']
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
     pg = await page(b, url)
     new = (await pg.evaluate(WR_FLOW_JS, {'id': 'perf-line', 'side': 1, 'parts': ['bass'],
-                                          'perf': True, 'set': 'BASSCHK_OLD = false;'}))['bass']
+                                          'perf': True, 'set': 'BASSCHK_OLD = true;'}))['bass']
     check(len(old) == len(new) == 48, f"bass event counts old/new: {len(old)}/{len(new)}")
     got = {(o[0], o[1], n[1]) for o, n in zip(old, new) if o != n}
     check(got == want, f"basschk substitutions: {sorted(got)}")
@@ -4255,10 +4405,10 @@ async def wrongness_basschk_substitutions(b, url):
     for deal, side in (('prog-philly-sus', 1), ('prog-garage-vamp', 0)):
         pg = await page(b, url)
         a = (await pg.evaluate(WR_FLOW_JS, {'id': deal, 'side': side, 'parts': ['bass'],
-                                            'set': 'BASSCHK_OLD = true;'}))['bass']
+                                            'set': 'BASSCHK_OLD = false;'}))['bass']
         pg = await page(b, url)
         c = (await pg.evaluate(WR_FLOW_JS, {'id': deal, 'side': side, 'parts': ['bass'],
-                                            'set': 'BASSCHK_OLD = false;'}))['bass']
+                                            'set': 'BASSCHK_OLD = true;'}))['bass']
         check([m for _, m in a] == [m for _, m in c] and len(a) == len(c),
               f"control {deal} keeps every bass pitch with the check on ({len(a)} events)")
     pg = await page(b, url)
@@ -4266,8 +4416,8 @@ async def wrongness_basschk_substitutions(b, url):
       const x=TODAY.find(i=>i.id==='basschk-approaches');TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);
       tnApply(x,0);const f0=BASSCHK_OLD;tnApply(x,1);const f1=BASSCHK_OLD;tnResetAB();
       return {f0,f1,fr:BASSCHK_OLD}}''')
-    check(r['f0'] is False and r['f1'] is True and r['fr'] is False,
-          f"basschk flag wiring (checked side 0, old side 1, reset off): {r}")
+    check(r['f0'] is True and r['f1'] is False and r['fr'] is False,
+          f"basschk flag wiring (checked side 0 sets the flag, free side 1 clears it, reset = free default): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -4317,43 +4467,42 @@ async def wrongness_mute_isolation(b, url):
 
 @test
 async def wrongness_hooktrue_arch(b, url):
-    """Item 5: the hooktrue item pins ARCH MOTIF (the stay-arch deal itself), and with
-    HOOKTRUE_OLD off the lead plays the scored pitches: the written Ab comes back at
-    the six measured steps (old side A, pitch class 9 -> scored Ab, pitch class 8)
-    and the scored C# at two more (old D, pitch class 2 -> 1) — the eight pitch-class
-    repairs the hunt counted on this deal; every other note keeps its pitch class
-    (the scored register sits an octave above the old re-derived path on this deal).
-    Flag wiring via tnApply/tnResetAB."""
+    """Item 5, RETIRED 2026-12-15: Wim confirmed the scored side on both exhibits
+    (stellar proof "a bit cleaner", hooktrue-arch "A is better"), so HOOKTRUE_OLD
+    and the old re-derived playback path are deleted and hooks play as scored by
+    construction. This test is the retirement proof: the lead on the item's own
+    deal (ARCH MOTIF pinned, the stay-arch deal) plays EXACTLY the golden note set
+    captured from the pre-retirement tree's shipped default (HOOKTRUE_OLD = false)
+    — the written Ab at the six measured steps (pitch class 8, where the old path
+    played A, class 9) and the scored C# at two more (class 1, old D class 2), in
+    the scored register. A saved groove replays through this same PLAY.lead path,
+    so its hook notes are these scored pitches — identical to before the retirement.
+    The flag identifier itself must be gone."""
+    golden = [[0, 66], [2, 70], [4, 75], [10, 75], [12, 78], [16, 75], [20, 71],
+              [22, 68], [26, 63], [28, 61], [32, 59], [34, 61], [36, 68], [42, 68],
+              [44, 71], [48, 77], [52, 73], [54, 70], [56, 65], [58, 61], [62, 63],
+              [62, 68], [63, 65], [64, 66], [66, 70], [68, 75], [74, 75], [76, 78],
+              [80, 75], [84, 71], [86, 68], [90, 63], [92, 61], [96, 59], [98, 61],
+              [100, 68], [106, 68], [108, 71], [112, 77], [116, 73], [118, 70],
+              [120, 65], [122, 61]]
     pg = await page(b, url)
-    old = await pg.evaluate(WR_FLOW_JS, {'id': 'hooktrue-arch', 'side': 0, 'parts': ['lead'],
-                                         'set': 'HOOKTRUE_OLD = true;'})
-    check(old['__hookN'] == 'ARCH MOTIF', f"item pins ARCH MOTIF: {old['__hookN']}")
+    new = await pg.evaluate(WR_FLOW_JS, {'id': 'hooktrue-arch', 'side': 0, 'parts': ['lead']})
+    check(new['__hookN'] == 'ARCH MOTIF', f"item pins ARCH MOTIF: {new['__hookN']}")
+    check(new['lead'] == golden, f"played hook == the pre-retirement scored golden: {new['lead']}")
+    by_step = {}
+    for s, m in new['lead']:
+        by_step.setdefault(s, []).append(m % 12)
+    for s in (22, 36, 42, 86, 100, 106):
+        check(8 in by_step.get(s, []), f"step {s} carries the scored Ab (pc 8): {by_step.get(s)}")
+    for s in (34, 98):
+        check(1 in by_step.get(s, []), f"step {s} carries the scored C# (pc 1): {by_step.get(s)}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
     pg = await page(b, url)
-    new = (await pg.evaluate(WR_FLOW_JS, {'id': 'hooktrue-arch', 'side': 0, 'parts': ['lead'],
-                                          'set': 'HOOKTRUE_OLD = false;'}))['lead']
-    old = old['lead']
-    check(len(old) == len(new) and len(old) >= 40, f"lead event counts old/new: {len(old)}/{len(new)}")
-    check([s for s, _ in old] == [s for s, _ in new], "lead steps identical on both sides")
-    ab = {22: (9, 8), 36: (9, 8), 42: (9, 8), 86: (9, 8), 100: (9, 8), 106: (9, 8),
-          34: (2, 1), 98: (2, 1)}
-    bad = []
-    seen = set()
-    for (s, om), (_, nm) in zip(old, new):
-        if om % 12 != nm % 12:
-            if s in ab and (om % 12, nm % 12) == ab[s]:
-                seen.add(s)
-            else:
-                bad.append((s, om, nm))
-    check(not bad, f"pitch-class changes only at the measured repair steps: {bad}")
-    check(seen == set(ab), f"all eight repair steps restored (six Ab, two C#): {sorted(seen)}")
-    pg = await page(b, url)
-    r = await pg.evaluate('''()=>{ensureAudio();if(!window.TN)TN={i:0,side:0,lineIx:0,cur:null,say:''};
-      const x=TODAY.find(i=>i.id==='hooktrue-arch');TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);
-      tnApply(x,0);const f0=HOOKTRUE_OLD;tnApply(x,1);const f1=HOOKTRUE_OLD;tnResetAB();
-      return {f0,f1,fr:HOOKTRUE_OLD}}''')
-    check(r['f0'] is False and r['f1'] is True and r['fr'] is False,
-          f"hooktrue flag wiring (scored side 0, repaired side 1, reset off): {r}")
+    r = await pg.evaluate('''()=>{ensureAudio();
+      const x=TODAY.find(i=>i.id==='hooktrue-arch');
+      return {off:x&&x.off,flag:typeof HOOKTRUE_OLD}}''')
+    check(r['off'] == 'retired' and r['flag'] == 'undefined',
+          f"item retired, flag deleted: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
