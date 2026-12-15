@@ -1,2 +1,8 @@
 __pycache__/
 .DS_Store
+# Built by build.py, locally and by the Pages workflow — never commit these; Pages builds from source.
+/index.html
+/sw.js
+/dist/index.html
+/dist/sw.js
+/dist/mi-worklet.js
