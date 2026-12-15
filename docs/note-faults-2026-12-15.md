@@ -80,6 +80,42 @@ Scripts are in `tools/note-faults/` (headless Chrome at `/usr/bin/google-chrome`
   `hook_space_fit_grown`, `card_tags_are_explicit`, `batch4_sound_shape`. Confirm on a machine with Playwright's
   own Chromium.
 
+### 8. Pinned TODAY/test beds no longer reproduce (listening tools)
+- `TN_CACHE` (`48b-tonight.js:273`) keeps an item's dealt groove for ONE session, in memory only; its own comment says
+  the deal reads state outside `S`. So each app session can deal an item differently, despite its pinned seed.
+- The same drift explains a cluster of test failures: `followup_rules` (bench bed `[5,7,0,0]`, expected
+  `[0,5,0,7]`), `perf_layer_accents` and `turn_seam_item` (same bench bed), `batch4_sound_shape` (pinned kgate item),
+  `today_ab_changes_only_the_judged_part`, `today_ab_v1825_stay_batch`.
+- Consequence: some TODAY A/Bs may compare grooves other than the ones they were built for, and a rating can be
+  noise (turn-seam). Fix direction: persist the item snapshot (localStorage, keyed by item id + version), or make
+  dealing depend only on the seed.
+
+## Failing-test triage (v1.857, 20 of 131; system Chrome)
+| Test | Verdict | Why |
+|---|---|---|
+| `magic_button_varies_written_notes`, `editor_hum_scope_and_grid_fill`, `auto_pin` | stale | v1.856 calm hook editor moved MAGIC, HUM IT and the AUTO ⚓ sound row behind 🧰 TOOLS; tests still look on the front |
+| `toast_clears_the_face_row` | probably stale | first check fails (keypad not open in the test's flow) after the v1.856 rework; the toast position itself is untested |
+| `house_bounce_dodges_kick` | stale | library has 10 bounce lines, test expects 8; on-kick share 8/301 = 2.7% is within its 5% |
+| `followup_rules`, `perf_layer_accents`, `turn_seam_item`, `batch4_sound_shape`, `today_ab_changes_only_the_judged_part`, `today_ab_v1825_stay_batch` | real (tool) | finding 8: pinned beds and items no longer reproduce |
+| `wrongness_mute_isolation` | real | muting the strings changes the keys' pitches (a mute-coupled read the wrongness fix missed) |
+| `editor_rerate_fixes` | real, minor | strings keypad showed keys `R 2 4 4 5 6 7`: two 4s and no 3 on the dealt chord (sus-4 relabel); confusing even if intended |
+| `card_tags_are_explicit` | probably real | strings and chord ("vibe") library cards lack explicit dealer tags (`strTags`, `vibeTags` false) |
+| `hook_dials_reach_every_hook` | real, minor | VARY changes nothing on ONE NOTE STAB |
+| `hook_stay_riff_default`, `hook_space_fit_grown` | borderline | 4 vs ≥5 diffs; GROWN in 19 vs ≥20 of 25 deals: thresholds on unrepeatable deals |
+| `no_strong_beat_clashes` | flaky | unseeded deals; failed 1 of 4 runs |
+| `hum_cleanup_repairs_tracker_mistakes`, `sample_it_cuts_and_chops` | unclear | not investigated; HUM/SAMPLE IT, not note faults |
+
+## Scorecard (before/after for the fixes)
+`tools/note-faults/scorecard.py`: 20 frozen saved grooves (`fixtures/grooves.json`) + 4 songs, scored per part
+(out-of-key %, chord tone on beat %, rub %, clash %). Baseline `baseline-v1.857.json`. Run-to-run noise ≤ 0.5
+points, so a change of 1 point or more is real. After each fix: `python3 build.py && python3
+tools/note-faults/scorecard.py run new.json --songs && python3 tools/note-faults/scorecard.py compare
+tools/note-faults/baseline-v1.857.json new.json`.
+
+v1.857 baseline, 20 grooves: out-of-key bass 7.8 · keys 4.4 · guitar 3.1 · hook 5.3 · strings 3.3; chord tone on
+beat 95.5 / 78.6 / 78.7 / 80.9 / 88.5; clash 7.3 / 8.1 / 6.7 / 13.8 / 8.6. (These saved grooves differ from the
+first 20-deal sample, so absolute numbers differ from finding 1; compare runs only with each other.)
+
 ## What is healthy
 - Bass: 98% chord tones on beats; never a half step above a chord tone on a beat.
 - Hook: 87% and strings: 89% chord tones on beats. Progressions in key (45 of 57 chords fully in key; the rest are
