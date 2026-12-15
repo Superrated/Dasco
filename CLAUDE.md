@@ -3,7 +3,7 @@
 - Read README.md first: build, tests, publishing and the file map are there.
 - Several chats push to main in parallel: always pull and rebase before you start and before you push; a version clash takes the next number.
 - Every publish bumps the version by .001 (`python3 build.py --bump`).
-- Tests: before a push run `python3 tests/run.py --changed` (only the tests that use the functions you changed since origin/main, plus a start-up check) and `python3 tests/run.py --core` (22 tests that guard what users touch, ~2 min). Add `<names>` for anything else you know you touched. Never the full suite.
+- Tests: before a push run `sh tools/quickcheck.sh` (or `fast` to skip the scorecard) — it runs `python3 tests/run.py --changed` (only the tests that use the functions you changed since origin/main, plus a start-up check) and `python3 tests/run.py --core` (22 tests that guard what users touch, ~2 min). Add `<names>` for anything else you know you touched. Never the full suite.
 - No scrolling anywhere in the app; every screen fits the phone. No artist or track names in the app.
 - **Sgt. Groove's hints:** when you add, rename or remove a button on a layer, update `SGT_HINTS` in `src/js/46i-hints.js` in the same change, and run `python3 tests/run.py sgt_hints`.
 - **TODAY is the one listening sheet:** every listening test lives in the single TODAY queue (`src/js/48b-tonight.js`, MENU › DEV › 🌙 TODAY) — there are no separate TONIGHT/TONIGHT TWO/TONIGHT 3 sheets anymore. The bassline items (the v1.754 rewritten BASS_LIB cards as old-line vs new-line items, group `BASSLINES`, kind `lines`) are items in that queue like any other: the pre-batch strings live in `TN3_OLD` in `48b-tonight.js`, behind the `BASS_OLD3` flag, reset by `tnResetAB()`; their drums+bass-only bed and line stepper are properties of those items. Ratings live in localStorage `dd_today` (v1.816: BLIND by default — sides show as A/B in a fixed per-item order, the pick A++/A+/SAME/B+/B++ is saved as `pick` = the REAL side name, `how`, `st` 5/4/3; 👁 switches to named sides and stars, kept in `dd_today_blind`); the old `dd_tonight`/`dd_tonight3` stores are migrated into it on load (`tdLoad`) and left in place as a backup.
@@ -11,7 +11,7 @@
 
 ## Project knowledge
 
-- `docs/HANDOFF.md` — the state of the app: what the last batches shipped, what is in flight, what is parked or decided. Read it before starting work; it exists so parallel chats do not do the same work twice.
+- `docs/HANDOFF.md` — the state of the app NOW: open items, what waits for Wim's ear, lanes, parked/decided, standing rules. Read it before starting work. Keep it short (under ~15 KB): replace lines, don't append diaries; batch reports go in commit messages and `docs/todo/`. Older history: `docs/handoff-archive/` (grep, don't read whole).
 - `docs/engine-map.md` — the synth engine's signal flow: worklet voices → page voices → channel strips → buses → FX core → master chain.
 - `docs/patch-audit.md` — the 2026-12-13 audit of every sound patch: fixed-phrase renders, ranked defect tables per family.
 - `docs/patch-assessment.md` — every patch judged criterion-by-criterion against the patch rubric; where it disagrees with the audit, the assessment wins.
