@@ -42,6 +42,25 @@ first_start_and_autosave — all pass on the rebased tree. Conflict-marker grep 
 whole shipped tree: clean. UI/state only, no sound change, no TODAY item.
 Not tested: live phone, Pages freshness.
 
+## 2026-12-15 06:17 — DECIDED by Wim, for Muse to build: 4-bar editing, 8-bar results (Claude; spec only, nothing built)
+
+Context: Wim wants 8-bar phrases without 8-bar editing (phone). Ruled OUT again: a different progression in bars 5–8
+(corpus: records keep the harmony — 2-chord shuttle 38%, vamp 21%, 4-in-4 the main unit in 5% of songs; 8-bar units
+8.9%, mostly 2-bar holds = chordRate 2, already there; Faraldo 2017: "8-bar = a 4-bar pattern plus a small end
+variation"). Also NOT chosen: "which round" per note (BOTH / 1ST / 2ND).
+Wim chose two, with his rule: **ease of use over total control, and it must be obvious what it does.**
+1. **Automatic second half for every layer (LOOP 8 on).** Bars 5–8 repeat bars 1–4 with a small build — a little
+   busier in bars 7–8 (strings corpus: ~2.9 notes/bar in bars 1–2 → ~3.9 in 7–8; bar 5 keeps bar 1's rhythm ~half
+   the time) — and the automatic bar-8 ending. Today only the hook (phrase8Pat: drop/thin bar 6, land the last
+   note), the strings (str8Answer) and the bass ending (decided v1.769) do anything; drums, perc, chords, guitar
+   should join. Deal/generated-sound change → flag + TODAY items (CLAUDE.md).
+2. **A quick END for bar 8 — pick, don't write.** In the editor (and/or the tweak page), one obvious control with a
+   few ready-made endings that replace bar 8 only, e.g. **AUTO · FILL · PICKUP · STOP · TURNAROUND** (names to
+   test with Wim; each should show its effect in the picture, like the song tile pictures). One tap, hear it at the
+   end of the next 8 bars. Writing a custom bar 8 is NOT wanted now (control < speed).
+Open questions for Muse to settle with Wim: where END lives (editor bar strip vs tweak page vs both); whether END is
+per part or one band-wide ending; mockup first (Wim's usual).
+
 ## 2026-12-15 06:00 — Claude: whole-app review at v1.854 (for Muse; no code change)
 
 Looked at v1.854 on 390x844 (start, every layer's cards, mixer, bass tweak page, hook editor); no page errors. Not an
