@@ -1213,6 +1213,60 @@ async def booth_comp_assigns_and_keeps(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def keyfix_applies_every_plan_shift(b, url):
+    """KEY FIX TIMED: voxSSGet's pitch plan is per-note, but ssRender's queued (non-timed)
+    schedule drops every entry but the last — the vendor behaviour the v1.830 note in
+    49g-stretch.js documents — so a whole take used to be shifted by its final correction
+    alone. The plan now schedules timed (the CHOIR route); KEYFIX_OLD restores the queued
+    schedule. A synthesized voice-like line with four different baked-in faults
+    (-45 / 0 / +25 / +40 cents, so the plan holds four different corrections) is rendered
+    through the real path (voxSSGet, hard TUNE) and read back with the booth's pitch
+    tracker, which reads the source's faults back exactly: after the fix every note lands
+    on its own correction; under KEYFIX_OLD every note is dragged by the plan's last
+    entry instead. (On the pre-fix code there is no flag and the 'after' render is the
+    queued one, so the after-checks fail there.)"""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();if(typeof latWatch!=='undefined')latWatch.off=true;
+      S.key=0;SCALE.splice(0,SCALE.length,0,2,4,5,7,9,11);
+      const sr=ctx.sampleRate,o={};
+      const f0=m=>440*Math.pow(2,(m-69)/12), cents=c=>Math.pow(2,c/1200);
+      const notes=[{midi:57,err:-45},{midi:60,err:0},{midi:64,err:25},{midi:55,err:40}];
+      const formant=f=>0.25+Math.exp(-Math.pow((f-730)/130,2))+0.7*Math.exp(-Math.pow((f-1090)/170,2));
+      const N=Math.round(8*sr),data=new Float32Array(N);
+      let seed=424242;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x40000000-1};
+      notes.forEach((nt,k)=>{let ph=0;const i0=Math.round(k*2*sr),i1=Math.round((k+1)*2*sr);
+        for(let i=i0;i<i1;i++){const t=(i-i0)/sr,lt=i/sr;const vib=10*Math.sin(2*Math.PI*5.5*lt);
+          const f=f0(nt.midi)*cents(nt.err+vib);ph+=2*Math.PI*f/sr;
+          const env=Math.min(1,t/0.03,(2-t)/0.06);let v=0;
+          for(let h=1;h<=10;h++){const fk=f*h;if(fk>sr*0.45)break;v+=Math.sin(ph*h)*(formant(fk)/h)}
+          data[i]=env*(v*0.24+rnd()*0.012)}});
+      const buf=ctx.createBuffer(1,N,sr);buf.getChannelData(0).set(data);
+      const medErr=b=>{const tr=new BoothPitchTracker(),pts=[];
+        const W=2048,H=1600,ch=b.getChannelData(0);
+        for(let s=0;s+W<=ch.length;s+=H){
+          const r=boothPitchWindow(ch.subarray(s,s+W),sr);
+          if(r){const v=tr.push(r.midi,(s+W/2)/sr);if(v)pts.push({x:(s+W/2)/sr,midi:v.midi})}}
+        return notes.map((nt,k)=>{
+          const vs=pts.filter(p=>p.x>=k*2+0.6&&p.x<=k*2+1.4).map(p=>p.midi).sort((a,b2)=>a-b2);
+          return vs.length?Math.round((vs[Math.floor(vs.length/2)]-nt.midi)*100):null})};
+      o.raw=medErr(buf);
+      const plan=voxSSPlan(buf,false);o.planLast=plan[plan.length-1][1];o.planN=plan.length;
+      const render=async old=>{try{KEYFIX_OLD=old}catch(e){}const v={buf};voxSSGet(v,false);
+        const t0=Date.now();
+        while(Date.now()-t0<150000){if(v.ssT&&v.ssT.b)return v.ssT.b;await new Promise(r=>setTimeout(r,250))}
+        throw new Error('render timeout')};
+      o.after=medErr(await render(false));
+      o.before=medErr(await render(true));
+      try{KEYFIX_OLD=false}catch(e){}
+      return o}''')
+    baked = [-45, 0, 25, 40]
+    check(all(abs(a - b) <= 6 for a, b in zip(r['raw'], baked)), f"the tracker reads the baked faults back: {r['raw']}")
+    check(r['planN'] >= 10 and abs(r['planLast'] + 0.34) <= 0.12, f"the plan holds many entries and ends on the sharp note's correction: n={r['planN']}, last={r['planLast']}")
+    check(all(abs(e) <= 12 for e in r['after']), f"after the fix every note lands on its own correction: {r['after']}")
+    check(r['before'][0] <= -60 and r['before'][1] <= -20, f"KEYFIX_OLD drags every note by the last entry instead (the fault, visible): {r['before']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def booth_comp_screen_fits(b, url):
     """BOOTH SLICE 2, the comp screen on real phone sizes: full height, no scroll, and the text diet held
     (SPEC §4.0: the comp screen stays at or under 86 words with three takes on it). Takes are fabricated
