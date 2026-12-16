@@ -132,6 +132,22 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
+## Now (2026-12-16, v1.867 on main and on the public artifact)
+
+**v1.867 — Tier 3 complete: stages 2–5 land (Knipoog).** The stacked stage branches merge in one version:
+DEAL (`dealPass` — the dealer is one pass with eight documented steps; an 882-deal seeded sweep was
+bit-identical to the untouched build), SHAPE (one pass per timing domain; 14 of 25 rows mapped, the rest
+documented as interleaved inside the play path), VOICE (register rows mapped to named entries, sounding-pitch
+rows documented as already-single funnels, worklet untouched), and FIT **report-only** (Wim 2026-12-16:
+"Fit report only") — a joint pass over the final posted notes of all parts that classifies every cross-part
+semitone contact as spelled-legal / passing / offender and **cannot move a note** (pure reader; the test
+`fit_report_only_never_moves_a_note` proves deep-equality across a run; normal playback never switches the
+tap on). FIT at scale (300 seeded grooves, 89,359 notes): median groove has zero offender events; held
+contacts split 58% legal / 26% passing / 16% offender; the residue is one recurring situation — a held,
+unspelled note at a phrase ending (chank×keys 42% of events; bass 5 events in 300 grooves). Enforcement
+remains undecided — Wim's ear call on the exhibit shortlist (dasco-stage-fit/SCALE-ASSESSMENT.md). Registry
+and HANDOFF item 3 record the stages; none of the five stages changed the sound (FEEL shipped in v1.865).
+
 ## Now (2026-12-16, v1.866 on main and on the public artifact)
 
 **v1.866 — the editor family release (Knipoog, Wim's rulings 2026-12-15/16).** The drum/perc WRITE PATTERN
