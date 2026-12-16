@@ -789,13 +789,14 @@ function auExpand(v) {
 function smpDB() {
   return new Promise((res, rej) => {
     try {
-      const r = indexedDB.open('discodasco', 3);
+      const r = indexedDB.open('discodasco', 4);
       r.onupgradeneeded = () => {
         const d = r.result;
         if (!d.objectStoreNames.contains('smp')) d.createObjectStore('smp');
         if (!d.objectStoreNames.contains('crate')) d.createObjectStore('crate');
         /* v1.0: the loop and vocals that belong to a saved groove */ if (!d.objectStoreNames.contains('audio'))
           d.createObjectStore('audio');
+        /* the booth's takes (44h) */ if (!d.objectStoreNames.contains('takes')) d.createObjectStore('takes');
       };
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);

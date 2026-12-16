@@ -29,6 +29,14 @@ function closeSheet() {
     } catch (e) {
       quiet(e);
     }
+  /* the booth: leaving its sheet ends the session (mic closed, gains restored) */ if (
+    typeof boothClosed === 'function'
+  )
+    try {
+      boothClosed();
+    } catch (e) {
+      quiet(e);
+    }
   refresh();
 }
 $('#sheet').addEventListener('click', e => {

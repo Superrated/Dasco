@@ -1237,6 +1237,13 @@ async function exportVoxPack() {
   R.taps.forEach(([n, t]) => (byName[n] = t));
   const files = [],
     backing = byName.mix.file(P + '-BACKING.wav');
+  /* the booth's REFERENCE take leads the package (Wim, 2026-12-16): the performance the
+     singer learns the song from — its WAV first, then guide, stems and takes as before */
+  const refPad = S.vox.findIndex(v => v.ref && v.buf);
+  if (refPad >= 0) {
+    const v = S.vox[refPad];
+    files.push(fileOf(P + '-REFERENCE.wav', wavMono(toI16(v.buf.getChannelData(0)), v.buf.sampleRate)));
+  }
   files.push(backing);
   if (byName.hook) files.push(byName.hook.file(P + '-GUIDE-hook.wav'));
   R.taps.forEach(([n, t]) => {
@@ -1280,7 +1287,13 @@ async function exportVoxPack() {
     bars +
     ' bars · WAV 48 kHz / 24-bit (your own takes keep the rate they were recorded at)\n\n' +
     'WHAT THIS IS\n' +
-    'A groove packed to be sung by a real voice. Two ways to use it:\n\n' +
+    'A groove packed to be sung by a real voice. Two ways to use it:\n' +
+    (refPad >= 0
+      ? '\n' +
+        P +
+        '-REFERENCE.wav is THE REFERENCE take — the booth take the song was kept by. Learn the melody, the phrasing and the pocket from it; the GUIDE below is only the card it was sung against.\n'
+      : '') +
+    '\n' +
     'LANE 1 — SEND IT TO A SINGER\n' +
     'Import ' +
     P +

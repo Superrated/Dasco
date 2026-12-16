@@ -257,6 +257,21 @@ Publish gates re-run on the merged tree: build clean, `--core` 22/22, covering t
 updated TODAY tests green, scorecard re-run (strings 2.3 → 1.7, bass byte-identical; changed
 grooves = the 7 attributed plus members of the documented same-build noise set only).
 
+## Held branch (not published): work/booth-slice1 — THE BOOTH slice 1
+
+The vocal booth (design `~/workspace/dasco-booth-design/SPEC.md`, Wim's go 2026-12-16) is built on
+`work/booth-slice1`, awaiting Wim's publish word: cleaned VOCALS entry (🎙 THE BOOTH hero absorbs
+SING; wizard off the first screen; hint lines gone), THE GATE (headphones required — bleed check and
+latency calibration are one probe measurement; mic picker with the BT-mic call-quality trap; route
+fingerprint re-runs it; all thresholds in `BOOTH_CFG`), the persistent session mic (one stream, no
+per-take engine reset — the slice's one engine change), rolling takes with count-ins, beat-marked
+teleprompter + breath marks, live waveform + realtime pitch line over the guide's ghost, pocket
+strip, Lola's measured verdicts, directed takes, guide fader, gate range check, FREE PASS. Takes
+live in the IDB `takes` store (smpDB v4); **KEEP AS REFERENCE** designates the kept take THE
+REFERENCE (Wim's target: a take usable as the reference a singer learns from) and the vocal package
+leads with it. No dealt/generated sound changes — the frozen-groove scorecard is the proof, no
+TODAY item. Still owed: Wim's real-phone gate measurement (§10.1), then slices 2–4 (comp + X-ray +
+tune-the-keeper / punch-in / stack + harmonies + unison).
 
 ## Now (2026-12-16, v1.871 on main and on the public artifact)
 
