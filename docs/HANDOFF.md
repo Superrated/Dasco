@@ -132,6 +132,20 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
+## Now (2026-12-16, v1.868 on main and on the public artifact)
+
+**v1.868 — the retired past is deleted (Knipoog, under Wim's compatibility suspension).** −2,268 lines:
+the retired TODAY queue (48a 1,129 → 109 lines — only the 6 live items remain, with TODAY_KEEP as the guard
+for future items; 48b halved as the retired kinds' tnSetup/tnApply branches went with them), the dead half
+of 46e-editors-finish.js (editSheet + the EDIT table — unreachable since every part has a MINE writer; the
+live tapSheet/finish/drawReveal below them stay), the dead editSheet fallback in the walk screen, and the
+tests that pinned deleted behaviour (3 deleted, 11 re-scoped to the live reality). Stored ratings for the
+deleted item ids remain in dd_today, harmless and never shown. Deliberately NOT deleted: 47b-hookfit.js —
+orphaned by this change but load-bearing for saved grooves carrying a fit amount; its deletion is a
+separate call. Merge note: the one conflict (48b re-deal loops for retired kinds str8/solens/fit/grownfit/
+voice/progfit) resolved by taking the deletion — those loops served only retired items. Gates on the
+publish tree below.
+
 ## Now (2026-12-16, v1.867 on main and on the public artifact)
 
 **v1.867 — Tier 3 complete: stages 2–5 land (Knipoog).** The stacked stage branches merge in one version:
