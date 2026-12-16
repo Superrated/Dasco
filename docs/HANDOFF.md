@@ -132,6 +132,19 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
+## Now (2026-12-16, v1.876 on main and on the public artifact)
+
+**v1.876 — vocal package copy pass (Knipoog).** Phase 6's closing build item: the vocal package
+sheet and its README (all in `src/js/58-backup.js`) no longer offer the closed AI-vocal lane.
+"by a singer, or by a singing program" → "**by a singer, or by you**"; "your voice converted" →
+"**your voice, exactly as you recorded it**"; the lanes are renamed LANE 1 — SEND IT TO A SINGER
+and LANE 2 — YOUR OWN VOICE. The functional package instructions are byte-identical; only the
+framing changed. A covering test pins the package output against the full closed-lane phrase
+list (singing program / ACE STUDIO / SYNTHESIZER V / Audimee / AI SINGER / voice-conversion /
+CONVERT YOUR OWN TAKE), and a grep over source + data returns zero hits. Gates: build clean;
+`--core` 22/22.
+
+
 ## Now (2026-12-16, v1.875 on main and on the public artifact)
 
 **v1.875 — RATE GROOVES in the DEV menu (Knipoog; Wim's request 2026-12-16).** MENU › DEV gains
