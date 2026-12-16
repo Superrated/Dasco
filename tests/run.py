@@ -4079,6 +4079,132 @@ async def ceiling_shifts_the_whole_line_not_the_top_notes(b, url):
 
 
 @test
+async def keys_resolution_pass_verdicts(b, url):
+    """SIMPLIFICATION STEP 2 — THE KEYS MIGRATE (50g-keypass.js). The resolution
+    pass re-judges every keys tone at every step it sounds, against the chord
+    track (50f): a tone spelled/colour at its attack that turns illegal
+    mid-life is re-voiced at the change (M2 spelled / M3 colour) or its
+    continuation drops when no clean landing exists; an anticipation tone
+    (voiced on the next chord: the pushes, the band hit) drops only when it
+    is illegal under the still-sounding chord AND held against a semitone
+    neighbour (M1); a tone illegal at its attack is observed, never acted
+    on (attack law stays with the funnel guards). KEYPASS_OLD switches the
+    pass off; mayAlter / mayAlterPat gate it absolutely.
+    Unit constructions on a known state first (C aeolian, slots [0,9,0,9]:
+    bar 1 chord 0, bar 2 chord 9 — a change that actually convicts: under
+    the whole-grammar colour law, most chord pairs' legal sets cover each
+    other's spelled tones; chord 9's does not — its legal set is just
+    {0,3,5,8,10}, leaving chord 0's 2 and 7 illegal), then a dealt pool: every logged action
+    carries an M1/M2/M3 class, the OFF captures carry the fault (tones
+    legal at attack, illegal later), the ON captures carry none."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
+      const o={};
+      const pcOf=m=>((m%12)+12)%12;
+      /* ---------- unit constructions on a known state ---------- */
+      S.key=0;S.scale='aeolian';applyScale();S.mode='walk';S.plan=null;
+      S.slots=[0,9,0,9];S.chordRate=1;S.turnaround=false;S.passing=null;S.flTurn=null;
+      S.players.keys.spec={col:'nine'};
+      const trk=buildChordTrack();
+      const sndKeep=SOUNDING.slice(); SOUNDING.length=0;
+      const D=0.125, T=100;
+      let m2=null;
+      for(let m=55;m<=76&&!m2;m++){const pc=pcOf(m);
+        if(trk[0].spelled.includes(pc)&&!trk[16].spelled.includes(pc)&&!trk[16].colour.includes(pc))m2=m;}
+      o.m2tone=m2;
+      KEYPASS_OLD=false; KPASSCTX={v:0,t:T,d:D};
+      const segM2=keysPassSegs(T,[m2],20*D,{});
+      o.m2=segM2&&segM2.map(s=>({off:s.off,notes:s.notes,len:+s.len.toFixed(3)}));
+      o.m2landingInChord=segM2? (trk[16].spelled.includes(pcOf(segM2[1].notes[0]))||trk[16].colour.includes(pcOf(segM2[1].notes[0]))) : false;
+      KEYPASS_OLD=true; o.m2flagOff=keysPassSegs(T,[m2],20*D,{}); KEYPASS_OLD=false;
+      S.players.keys.lock=true; o.m2locked=keysPassSegs(T,[m2],20*D,{}); S.players.keys.lock=false;
+      o.m2fixed=keysPassSegs(T,[m2],20*D,{fix:true});
+      /* M1: a next-chord tone attacked at step 14 (the seam is step 16),
+         illegal under the sounding chord: it stays as dealt with no
+         neighbour, and drops whole against a held semitone neighbour */
+      let m1=null;
+      for(let m=55;m<=76&&!m1;m++){const pc=pcOf(m);
+        if(trk[16].spelled.includes(pc)&&!trk[0].spelled.includes(pc)&&!trk[0].colour.includes(pc))m1=m;}
+      o.m1tone=m1;
+      KPASSCTX={v:14,t:T,d:D};
+      o.m1noNb=keysPassSegs(T,[m1],4*D,{ci:9});
+      SOUNDING.push(['hstr',T-0.05,T+4*D,m1+1]);
+      const segM1=keysPassSegs(T,[m1],4*D,{ci:9});
+      o.m1drop=Array.isArray(segM1)?segM1.length:'not-array';
+      SOUNDING.length=0; SOUNDING.push(...sndKeep);
+      KPASSCTX=null;
+      /* M3: a tone COLOUR at its attack (chord 2's colour pcs) that turns
+         illegal on chord 9 moves the same way — movement, never deletion
+         of the colour idea — and logs class M3 */
+      S.slots=[2,9,2,9];
+      const trk3=buildChordTrack();
+      let m3=null;
+      for(let m=55;m<=76&&!m3;m++){const pc=pcOf(m);
+        if(trk3[0].colour.includes(pc)&&!trk3[16].spelled.includes(pc)&&!trk3[16].colour.includes(pc))m3=m;}
+      o.m3tone=m3;
+      window.__kpassLog=[];
+      KPASSCTX={v:0,t:T,d:D};
+      const segM3=m3!=null?keysPassSegs(T,[m3],20*D,{}):null;
+      o.m3segs=segM3?segM3.length:null;
+      o.m3cls=(window.__kpassLog||[]).filter(e=>e.kind==='move').map(e=>e.cls);
+      window.__kpassLog=null; KPASSCTX=null;
+      S.slots=[0,9,0,9]; buildChordTrack();
+      /* ---------- dealt pool: log discipline + the invariant ---------- */
+      const viol=(ev,trk,ventry)=>{let n=0;
+        const verd=(step,m)=>{const e=trk[((step%128)+128)%128],pc=pcOf(m);
+          if(e.spelled.includes(pc))return 'spelled';
+          if(e.colour.includes(pc))return 'colour';
+          if(((step%128)+128)%128>=120&&(ventry.spelled.includes(pc)||ventry.colour.includes(pc)))return 'window';
+          return 'illegal';};
+        for(const [part,s,m,l] of ev){if(part!=='keys'||l<=1||s%128>=120)continue;
+          if(!['spelled','colour'].includes(verd(s,m)))continue;
+          const last=Math.ceil(s+l)-1;
+          for(let A=s+1;A<=last;A++)if(verd(A,m)==='illegal'){n++;break;}}
+        return n;};
+      const P=16, pool={actions:0, classes:{}, offViol:0, onViol:0, attackIllegal:0, badCls:0};
+      for(let dI=0;dI<P;dI++){
+        S.dealSeen={}; revDeal(4000+dI*733, PACKS[dI%PACKS.length]);
+        const snap=JSON.parse(JSON.stringify(S));
+        const cap=async(old,log)=>{let trk2=null,ventry=null;
+          window.__kpassLog=log?[]:null; KEYPASS_OLD=old;
+          const N=await revPlanNotes(()=>{grooveApply({s:JSON.parse(JSON.stringify(snap)),name:'snap'});stop();
+            trk2=buildChordTrack().map(e=>({ci:e.ci,spelled:e.spelled,colour:e.colour}));ventry=chtrackEntry(10);},8);
+          const lg=window.__kpassLog; window.__kpassLog=null; KEYPASS_OLD=false;
+          if(!N)return null;
+          return {ev:N.ev.map(e=>[e[0],Math.round((e[1]-N.t0)/N.d),e[2],+(e[3]/N.d).toFixed(2)]),trk:trk2,ventry,log:lg||[]};};
+        const off=await cap(true,false), on=await cap(false,true);
+        if(!off||!on)continue;
+        pool.offViol+=viol(off.ev,off.trk,off.ventry);
+        pool.onViol+=viol(on.ev,on.trk,on.ventry);
+        for(const e of on.log){
+          if(e.kind==='move'||e.kind==='drop'){pool.actions++;
+            if(['M1','M2','M3'].includes(e.cls))pool.classes[e.cls]=(pool.classes[e.cls]||0)+1;
+            else pool.badCls++;}
+          else if(e.kind==='attack-illegal')pool.attackIllegal++;
+          else pool.badCls++;}
+      }
+      o.pool=pool;
+      return o}''')
+    check(r['m2tone'] is not None and r['m2'] and len(r['m2']) == 2 and r['m2'][0]['notes'] == [r['m2tone']]
+          and abs(r['m2'][0]['len'] - 2.0) < 0.01 and r['m2'][1]['off'] == 16 and r['m2landingInChord'],
+          f"M2: a tone spelled on chord 0 and illegal on chord 9 is re-voiced exactly at the change (step 16) onto a tone of the new chord: {r['m2']}")
+    check(r['m2flagOff'] is None, f"KEYPASS_OLD switches the pass off entirely: {r['m2flagOff']}")
+    check(r['m2locked'] is None and r['m2fixed'] is None,
+          f"mayAlter is absolute: a locked keys part and a written (fix) event are never touched: locked {r['m2locked']} fixed {r['m2fixed']}")
+    check(r['m1tone'] is not None and r['m1noNb'] is None and r['m1drop'] == 0,
+          f"M1: a next-chord tone at the seam stays as dealt with no neighbour, and drops whole against a held semitone neighbour: noNb {r['m1noNb']} drop {r['m1drop']}")
+    check(r['m3tone'] is not None and r['m3segs'] == 2 and r['m3cls'] == ['M3'],
+          f"M3: a held colour tone that turns illegal moves (never drops) and logs class M3: tone {r['m3tone']} segs {r['m3segs']} cls {r['m3cls']}")
+    p = r['pool']
+    check(p['badCls'] == 0, f"every logged action carries an M1/M2/M3 class (attack-illegal observations aside): {p}")
+    check(p['actions'] >= 2, f"the pass acts on dealt grooves (moves + drops across the pool): {p}")
+    check(p['offViol'] + p['classes'].get('M1', 0) >= 1,
+          f"the before-state carries the fault (hold-through violations and/or M1 seam drops the pass had to make): {p}")
+    check(p['onViol'] == 0, f"the after-state carries none: {p}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def today_batches_of_six(b, url):
     """v1.857 TODAY batches of 6 (Wim): the sheet walks the queue in labelled batches of six —
     the header reads BATCH n with the item's place in the batch and the batch's rated count,
