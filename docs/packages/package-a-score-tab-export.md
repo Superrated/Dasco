@@ -4,22 +4,57 @@ Extends Claude's existing score-export queue item with this
 morning's evidence and Wim's asks. Build package; stops before
 pushing (see `INDEX.md` for the publisher discipline).
 
+## Status — CLOSED 2026-12-16 (v1.870 base)
+
+All three work items are settled; nothing in this package is
+still owed:
+
+1. **PDF notation: DECIDED AGAINST by Wim (2026-12-16: "Nah just
+   use the MusicXML, no PDF notation").** The lead sheet stays
+   MusicXML-only — that is a decision, not an omission. The
+   engraving-route question below (Verovio vs hand-rolled staff
+   renderer vs MusicXML-only) is closed by his word; the size
+   evidence (a Verovio-class engine ≈ +7 MB in an offline app
+   whose whole pitch is ~4 MB) stands as the supporting reason.
+   The MusicXML lead sheet (hook + bass staves, chord symbols,
+   section marks, tempo, key) ships in every pack that holds a
+   hook or a bass line, and its content is pinned at pitch level
+   by the `export_lead_sheet` test.
+2. **The per-instrument assessment is written** — see "The
+   per-instrument assessment (2026-12-16)" below. It records
+   what each part actually gets in the pack today (score / TAB /
+   MIDI / stem / neither) and why; the export already matches
+   it, so no code changed. The real gaps it names (a full parts
+   score; lyrics on the lead sheet) are listed there as gaps,
+   deliberately not built.
+3. **The chank register question is SETTLED.** It was measured
+   against the reference corpus (Dasco's chank chord hits at
+   median MIDI 68 vs the records' comping guitar at 63 — a
+   5-semitone gap in every well-sampled world) and the voicing
+   band moved down 5 semitones in `gtrFrag` (42-voices.js,
+   Package D batch 4, register half only: top-note window
+   66–75 → 61–70, centre 71 → 66; chord sizes unchanged). Wim
+   heard it and kept it; shipped v1.832. The TABs print the
+   pitches the part now plays, so the lower register is what a
+   guitarist reads. The "measure and recommend" work item below
+   is superseded by this — do not re-open it.
+
 ## Outcome
 
 The export pack's printed-music story is complete and a guitarist
 can read it without complaint:
 
-1. A **PDF lead sheet** in the pack (today only MusicXML ships —
-   users must open it in MuseScore/Dorico/etc. to see notation).
-2. An honest **per-instrument PDF assessment**: which parts get a
+1. ~~A **PDF lead sheet** in the pack~~ — closed by Wim's
+   decision above: the MusicXML lead sheet is the pack's
+   notation document.
+2. An honest **per-instrument assessment**: which parts get a
    score, which get TAB, which get neither — Wim's own caveat,
    from the editor lane 2026-12-14: "maybe PDF export is hard
    since you need different things for different instruments."
    He is right; the package answers it per part instead of
-   pretending one document serves everyone.
-3. The **chank register question answered with evidence and a
-   recommendation**: is the guitar part's written register itself
-   right, or is the part written too high?
+   pretending one document serves everyone. Written below.
+3. The **chank register question answered with evidence** —
+   measured, moved down 5 semitones, ear-kept (see Status).
 
 ## What already ships (v1.820, a213c24)
 
@@ -174,6 +209,10 @@ percentages will vary by groove.
 
 ## The register question (answer with evidence + a recommendation)
 
+**SETTLED — see Status (2026-12-16): measured, moved down 5
+semitones, ear-kept, shipped v1.832. What follows is the
+original brief, kept as the record of the question.**
+
 The remaining height is the part itself: chank voicings written at
 MIDI 61–80, median ~E5 — above where funk guitar boxes usually
 live. Claude's work:
@@ -198,23 +237,42 @@ live. Claude's work:
   it in HANDOFF — the reference corpus is not in the repo;
   Knipoog supplies the numbers rather than Claude guessing them.
 
-## The PDF lead sheet + per-instrument assessment
+## The per-instrument assessment (2026-12-16)
 
-- Decide the engraving route with the size **measured**: (a)
-  Verovio in-app (~7 MB — state the real number for the build
-  you'd ship), (b) a staff renderer on the existing hand-rolled
-  PDF pattern from `58b-tabs.js` (zero added weight, real work),
-  (c) MusicXML-only, closing Wim's ask with the reason. Recommend
-  one; Wim's word settles it if the size trade is material.
-- Per-instrument table, honestly: lead sheet (hook + chords +
-  bass) is what funk/disco musicians actually read; TAB serves
-  guitar + bass; a full parts score is the roadmap's "second, if
-  the lead sheet proves out"; drums/keys need notation or nothing
-  — say which, and don't generate documents nobody reads.
-- The lead sheet's content already exists in `58c-score.js`
-  (hook staff, bass staff, chord symbols, rehearsal marks, tempo,
-  key). The PDF renders **that** — same notes, same stats honesty
-  (snapped/cut/dropped counted, never silent).
+The engraving-route question is closed by Wim's decision (see
+Status): no PDF notation; the MusicXML lead sheet is the pack's
+notation document. What follows is the per-instrument table the
+package owed — what each part gets in the DAW pack today, and
+why that is the right document for the person who receives it.
+Verified against the code: the pack (`exportPack`, 58-backup.js)
+carries the mix, one stem WAV per played layer, one MIDI track
+per part plus a chord-guide track (`MIDI_PARTS`, 70-sheets.js),
+`tabs.pdf`/`tabs.txt` (58b-tabs.js) and
+`<name>-leadsheet.musicxml` (58c-score.js).
+
+| Part | Score | TAB | MIDI | Stem | Why |
+|---|---|---|---|---|---|
+| Hook (lead) | **Yes** — lead sheet, top staff | — | Yes (`hook`) | Yes | The melody is the one part every reader needs as notation: a singer, a horn player, a bandleader all work from this staff. It is also the vocal's melody guide (the vocal package sends the same line as audio). |
+| Bass | **Yes** — lead sheet, bass staff | **Yes** | Yes | Yes | Bassists read both. The staff gives the line as music (and sits under the hook the way a funk lead sheet is laid out); the TAB gives position on the neck. |
+| Guitar (chank) | — (chord symbols ride on the lead sheet) | **Yes** | Yes (`guitar`) | Yes | Chank is muted 16th chops: engraved, it is a page of x-noteheads that tells a guitarist less than the TAB plus the chord symbols do. A guitarist re-voices synth voicings for the neck anyway — the TAB does exactly that work and counts every revoice, never silently. |
+| Keys | — | — | Yes (`chords`) | Yes | Keys parts are voicings, stabs and pads. The exact notes are in the MIDI; the harmony is named by the lead sheet's chord symbols and the MIDI's chord-guide track. A grand staff would re-print the MIDI, not add anything a keyboard player acts on. |
+| Strings | — | — | Yes (`strings`) | Yes | Sustained lines and figures. A real string section would be re-arranged from the MIDI by an arranger, not sight-read off a synth part; a strings staff belongs to a full parts score (gap 1 below). |
+| Drums | — | — | Yes (GM, ch 9) | Yes | Drum notation is a specialist grid nobody in this workflow reads. Producers and drummers work from the stem and the MIDI grid. |
+| Percussion | — | — | Yes (GM, ch 9) | Yes | Same as drums, more so: aux percussion is cued from the audio and the grid, never from a printed part. |
+| Vocal | — | — | — (the hook's MIDI, via the vocal package) | — (guide WAV, via the vocal package) | The vocal is not a generated part; it is a human performance still to come. Its document is the 📦 VOCAL PACKAGE: the hook stem as the guide to sing against, LYRICS.txt, the hook MIDI — and the singer reads the melody itself off the lead sheet's top staff. The player's own recorded takes travel as WAV in the backup/SHARE zips, not as notation. |
+
+**Gaps — named, deliberately not built:**
+
+1. **A full parts score** (keys grand staff, strings staff) —
+   the roadmap's "second, if the lead sheet proves out". The
+   lead sheet + per-part MIDI covers every working case in the
+   table; a full score is a new document class, not a fix.
+2. **Lyrics on the lead sheet** — the MusicXML carries no lyric
+   line. The words live on the vocal pads and in the vocal
+   package's LYRICS.txt, so a singer working from the DAW pack
+   alone gets the melody without the words. (The hook's saved
+   lyric lines are not part of the export render's recorded
+   data, so this is a real build, not a switch.)
 
 ## Guardrails
 
@@ -239,16 +297,19 @@ live. Claude's work:
    bass median 11, Philly guitar median 9, revoiced groups above
    12 at 0, Modern guitar byte-identical, `export_tabs` green).
    Listed here only so the package's TAB story reads complete.
-2. A real Dasco song's export pack contains a printable **PDF
-   lead sheet** (hook + chord symbols + bass) produced by the
-   chosen route, with the route's size cost stated in the report;
-   the MusicXML still ships alongside.
-3. The per-instrument PDF table (score / TAB / neither per part)
-   written into the report that closes this package.
-4. The register memo: shipped-library register distribution, the
-   recommendation (leave / revoice / middle), and its cost either
-   way — Wim decides; nothing in the part's pitches changes under
-   this package without his word.
+2. ~~A real Dasco song's export pack contains a printable **PDF
+   lead sheet**~~ — **closed by Wim's decision (2026-12-16): no
+   PDF notation.** The pack's lead sheet is the MusicXML (hook +
+   bass staves, chord symbols, section marks), content-pinned by
+   `export_lead_sheet` down to the exact onset pitches.
+3. The per-instrument table (score / TAB / MIDI / neither per
+   part) — **done**: "The per-instrument assessment
+   (2026-12-16)" above.
+4. ~~The register memo~~ — **settled before this package
+   closed**: measured against the corpus (median 68 vs the
+   records' 63), the voicing band moved down 5 semitones,
+   ear-kept by Wim, shipped v1.832 (see Status). Nothing in the
+   part's pitches changed under this package.
 5. Human gate (the editor lane's, not this package's): the
    regenerated Philly PDF (v7) goes to the guitarist friend; his
    reading it without the fret complaint closes the TAB question.

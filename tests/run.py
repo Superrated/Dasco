@@ -1175,7 +1175,9 @@ async def export_lead_sheet(b, url):
     <prefix>-leadsheet.musicxml — a valid MusicXML score with the hook and bass staves, the
     sequencer's chord symbols (root + kind), the tempo, the key signature, loop repeat signs
     (song packs: section names as rehearsal marks instead), notes on the 16th grid with ties
-    across bar lines, every recorded note counted; no hook and no bass, no lead sheet."""
+    across bar lines, every recorded note counted; no hook and no bass, no lead sheet.
+    Package A closure (2026-12-16) pins the content at pitch level too: the onset pitches on
+    each staff must be exactly the fixture's recorded notes (tie continuations are not onsets)."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);stop();await w(1200);
       S.bpm=120;S.key=9;S.scale='aeolian';S.loopName='Score Test';
@@ -1195,7 +1197,9 @@ async def export_lead_sheet(b, url):
         o.harm=[...d.querySelectorAll('harmony')].map(h=>h.querySelector('root-step').textContent+(h.querySelector('root-alter')?.textContent||'')+':'+h.querySelector('kind').textContent+':'+h.querySelector('kind').getAttribute('text'));
         o.fifths=d.querySelector('key fifths').textContent;o.tempo=d.querySelector('sound').getAttribute('tempo');
         o.repeat=d.querySelectorAll('repeat').length;o.ties=d.querySelectorAll('tie[type="start"]').length;
-        o.bad=[...d.querySelectorAll('part')].map(p=>[...p.querySelectorAll('measure')].map(m=>{let t=0;for(const n of m.querySelectorAll('note')){if(n.querySelector('chord'))continue;t+=+n.querySelector('duration').textContent}return t}).filter(t=>t!==16).length);}
+        o.bad=[...d.querySelectorAll('part')].map(p=>[...p.querySelectorAll('measure')].map(m=>{let t=0;for(const n of m.querySelectorAll('note')){if(n.querySelector('chord'))continue;t+=+n.querySelector('duration').textContent}return t}).filter(t=>t!==16).length);
+        const STEPN={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+        o.onsets=[...d.querySelectorAll('part')].map(p=>[...p.querySelectorAll('note')].filter(n=>n.querySelector('pitch')&&!n.querySelector('tie[type="stop"]')).map(n=>{const q=n.querySelector('pitch');return (+q.querySelector('octave').textContent+1)*12+STEPN[q.querySelector('step').textContent]+ +(q.querySelector('alter')?.textContent||0)}));}
       o.info=new TextDecoder().decode(z['info.txt']);o.readme=new TextDecoder().decode(z['README.txt']);
       MREC={ev,marks:[[0,'INTRO'],[8,'HOOK']],chords:[[0,0,[],'Am7']]};
       window.exportDone=zip=>{o.song={zip}};
@@ -1210,6 +1214,7 @@ async def export_lead_sheet(b, url):
     check(r['name'] and not r['err'], f"lead sheet in the pack and valid XML: {r['ents']}")
     check(r['parts'] == ['Hook', 'Bass'] and r['measures'] == 8, f"two staves, 8 bars: {r['parts']} {r['measures']}")
     check(r['bad'] == [0, 0], f"every bar adds up to 4/4 on both staves: {r['bad']}")
+    check(r['onsets'] == [[69, 72, 76, 74], [33, 45, 38]], f"the fixture's exact pitches on the staves (chord pair, the snapped E5 tied over the bar line, bass A1/A2/D2): {r['onsets']}")
     check(r['harm'] == ['A:minor-seventh:m7', 'F:major-seventh:maj7', 'G:major:'], f"chord symbols, repeats folded: {r['harm']}")
     check(r['fifths'] == '0' and r['tempo'] == '120', f"A minor = no sharps/flats, tempo 120: {r['fifths']} {r['tempo']}")
     check(r['repeat'] == 4 and r['ties'] >= 1, f"loop repeat signs (2 per staff) and a tie across the bar line: {r['repeat']} ties {r['ties']}")
