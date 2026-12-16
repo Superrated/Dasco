@@ -132,6 +132,22 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
+## Now (2026-12-16, v1.874 on main and on the public artifact)
+
+**v1.874 — band faces re-cut by the honest pipeline (Knipoog).** Assets only (`src/shell.html` data
+URIs): all seven members' 32x32 faces and six-frame stage strips replaced with cuts from the
+approved v2 sheets themselves — real alpha, zero matte fringe (pixel-audited: 0 sticker-sliver
+suspects across all seven; the peel is guarded so pale anatomy — the Sergeant's white ears,
+Odette's plumage — survives), resampled at display sizes, no palette quantising, no redraw. The
+shipped faces they replace came from a wrong profile-strip generation (Rhodes) and, for Lola, a
+different design entirely. The pixel-art route stays closed (Wim, 2026-12-16). Rollout record +
+side-by-side: workspace `dasco-band-pixelart/rollout/`. Gates: build clean; `--core` 22/22;
+`band_batch_b` + `layer_browsing_faces` + `toast_clears_the_face_row` green (the toast test
+flaked once in the trio run on the merged tree — toast-geometry timing — and passed standalone
+on re-run; documented flake class). Stage animation and the sunburst background are unchanged
+and still open design items.
+
+
 ## Now (2026-12-16, v1.873 on main and on the public artifact)
 
 **v1.873 — PERF Stage 2: the kit leaves the load path (Knipoog).** Built on Wim's word ("Stage 2 go — kit off the load path + variant pack"), published second in the eight-branch train. Four items, all measured in Stage 1 (`STAGE1.md` in the workspace perf-diagnosis folder):
