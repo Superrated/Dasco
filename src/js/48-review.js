@@ -400,6 +400,15 @@ async function revPlanNotes(prep, bars) {
   OFFCTX = new OfflineAudioContext(2, 48000 * 40, 48000);
   try {
     prep();
+    /* SIMPLIFICATION STEP 1: the plan is final once prep() has dealt it — the
+       groove computes its chord track here, from the same state the steps
+       below are about to play (50f-chordtrack.js). Pure addition: nothing
+       reads the track yet, no note changes. */
+    try {
+      buildChordTrack();
+    } catch (e) {
+      quiet(e);
+    }
     ensureAudio();
     await w(60);
     MREC = { t0: 0, ev: [] };

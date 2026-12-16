@@ -3949,6 +3949,81 @@ async def chank_chord_guard_moves_only_unspelled_neighbours(b, url):
 
 
 @test
+async def chord_track_and_legal_verdicts(b, url):
+    """SIMPLIFICATION STEP 1 — THE SHARED CORE (50f-chordtrack.js). The groove
+    carries a step->chord track built by replaying setCi (the sequencer's own
+    chord resolution) over the 128-step loop, and legal(step, pitch) is the one
+    legality function: spelled = the chord's t+v tones, colour = the tones
+    the app's colour grammar (colourIntervals, all branches) can add for
+    that chord type beyond them, passing = a short note resolving onto a
+    spelled/colour tone within a tone, illegal otherwise.
+    Unit verdicts on a known state (C aeolian, chord 0 = m9 t 0,3,7,10 /
+    v 3,7,10,14), then the track proof on dealt grooves: the track's chord at
+    every step must equal the chord the capture actually sounded (S.ciNow per
+    schedStep, the census pattern), with any mismatch confined to the flourish
+    turn window (S.flTurn is chosen during playback, so a finalisation-time
+    track cannot know that one bar's second half in advance)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
+      const o={};
+      /* known state: C aeolian, slots [0,5,0,5], one chord a bar */
+      S.key=0;S.scale='aeolian';applyScale();S.mode='walk';S.plan=null;
+      S.slots=[0,5,0,5];S.chordRate=1;S.turnaround=false;S.passing=null;S.flTurn=null;
+      S.players.keys.spec={col:'nine'};
+      const trk=buildChordTrack();
+      o.len=trk.length; o.ci0=trk[0].ci; o.ciBar2=trk[16].ci; o.ciBar3=trk[32].ci;
+      o.spelled0=trk[0].spelled; o.colour0=trk[0].colour;
+      o.v={ root: legal(0,60), third: legal(0,63), nine: legal(0,74),
+            flat6short: legal(0,68,8), flat6pass: legal(0,68,1,67),
+            flat6far: legal(0,68,1,60), eleven: legal(0,65,8) };
+      /* the colour grammar is per chord TYPE, not per dealt colour (the
+         keys-fault finding): the 11th over chord 0 in aeolian is a tone the
+         'thirteen'/'quartal' branches of colourIntervals add for that chord,
+         so it is 'colour' even while the dealt colour is 'nine' */
+      o.colour0set=trk[0].colour;
+      S.players.keys.spec={col:'thirteen'};
+      o.colour13=legal(0,65,8);
+      S.players.keys.spec={col:'nine'};
+      /* the cache invalidates on the state it was derived from */
+      const before=chordTrack()[0].spelled.join(',');
+      S.slots=[1,5,0,5]; const after=chordTrack()[0];
+      o.cache={sameCi: after.ci===1, changed: after.spelled.join(',')!==before};
+      S.slots=[0,5,0,5]; chordTrack();
+      /* track proof on dealt grooves (the census capture pattern) */
+      o.proof=[];
+      for(let d=0;d<6;d++){S.dealSeen={};revDeal(2000+d*331,PACKS[d%PACKS.length]);
+        let track=null; const steps=[]; const flw=[];
+        const base=window.schedStep;
+        window.schedStep=function(t){const r=base.call(this,t);
+          steps.push(S.ciNow==null?null:S.ciNow);
+          flw.push(S.flTurn!=null&&S.flTurn===Math.floor((steps.length-1)/16)&&((steps.length-1)%16)>=8);
+          return r};
+        const N=await revPlanNotes(()=>{track=buildChordTrack().map(e=>e.ci)},8);
+        window.schedStep=base;
+        if(!N||!track){o.proof.push({err:'no capture'});continue}
+        let match=0; const bad=[];
+        for(let k=0;k<128;k++){if(track[k]===steps[k])match++;
+          else if(!flw[k])bad.push(k)}
+        o.proof.push({match,bad});}
+      return o}''')
+    check(r['len'] == 128 and r['ci0'] == 0 and r['ciBar2'] == 5 and r['ciBar3'] == 0,
+          f"the track covers the loop and follows the slots bar by bar: {r}")
+    check(r['spelled0'] == [0, 2, 3, 7, 10], f"chord 0 in C aeolian spells root, 9th, minor 3rd, 5th, flat 7th: {r['spelled0']}")
+    v = r['v']
+    check(v['root'] == 'spelled' and v['third'] == 'spelled' and v['nine'] == 'spelled',
+          f"the chord's own tones (root, 3rd, the v set's 9th) are spelled: {v}")
+    check(v['flat6short'] == 'illegal', f"the convicted shape — an unspelled note held (8 steps) — is illegal: {v}")
+    check(v['flat6pass'] == 'passing', f"the same pitch class short and resolving a semitone onto a spelled tone is passing: {v}")
+    check(v['flat6far'] == 'illegal', f"short but landing far from any legal tone is not passing: {v}")
+    check(v['eleven'] == 'colour' and r['colour13'] == 'colour' and 5 in r['colour0set'],
+          f"the 11th is a recognised colour for the chord type under any dealt colour — the grammar is per chord type (keys-fault M3): eleven {v['eleven']} thirteen {r['colour13']} colour set {r['colour0set']}")
+    check(r['cache']['sameCi'] and r['cache']['changed'], f"a slot change rebuilds the track (no stale reads): {r['cache']}")
+    check(all(p.get('match', 0) >= 120 and not p.get('bad') for p in r['proof']),
+          f"on dealt grooves the track's chord equals the sounded chord at every step outside the flourish turn window: {r['proof']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def ceiling_shifts_the_whole_line_not_the_top_notes(b, url):
     """BASICS FIX 3 — CONTOUR-PRESERVING CEILING (basics audit Check B: the voice
     ceiling folded only the notes above 84 down an octave, sawing a high hook
