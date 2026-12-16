@@ -4,6 +4,10 @@
 Builds the app, serves it locally and runs headless Chromium checks:
   python3 tests/run.py            run every test
   python3 tests/run.py packs roll run only the tests whose names contain these words
+  python3 tests/run.py --list     print every test name, one per line, and exit (no build, no run)
+  python3 tests/run.py --shard=i/N  run only slice i of N of the picked tests, by position in the
+                                  suite's own order — the N slices are disjoint and together cover
+                                  the picked set exactly (CI runs the full suite as N parallel jobs)
 
 Needs: pip install playwright && python3 -m playwright install chromium
 Each test fails on a page error, so a test also catches crashes anywhere it walks through.
@@ -5770,6 +5774,18 @@ def changed_names(base='origin/main'):
 
 
 async def main(words):
+    if '--list' in words:
+        for t in TESTS: print(t.__name__)
+        return 0
+    shard = None
+    rest = []
+    for w in words:
+        if w.startswith('--shard='):
+            i, n = w[len('--shard='):].split('/')
+            shard = (int(i), int(n))
+        else:
+            rest.append(w)
+    words = rest
     subprocess.run([sys.executable, os.path.join(ROOT, 'build.py')], check=True, stdout=subprocess.DEVNULL)
     if '--core' in words:
         words = [w for w in words if w != '--core'] + CORE
@@ -5790,6 +5806,11 @@ async def main(words):
               + ', '.join(sorted(names))[:400])
     else:
         picked = [t for t in TESTS if not words or any(w in t.__name__ for w in words)]
+    if shard:
+        i, n = shard
+        total = len(picked)
+        picked = [t for j, t in enumerate(picked) if j % n == i]
+        print(f'shard {i}/{n}: {len(picked)} of {total} picked tests')
     srv, url = serve()
     failed = 0
     async with async_playwright() as p:

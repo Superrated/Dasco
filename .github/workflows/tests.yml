@@ -1,8 +1,15 @@
 # The push gate (speed rule 1, Wim 2026-12-15): the 22 core tests run in CI on every push and must stay
 # green — a red here fails the job. The note scorecard also runs on every push but REPORT ONLY: its
 # numbers land in the job summary for a human to judge, and never fail the job (Wim's metric rule:
-# metrics are judgement, not gates). The full suite is too slow and too timing-sensitive to gate pushes;
-# it runs nightly instead (tests-nightly.yml).
+# metrics are judgement, not gates).
+#
+# The FULL suite also runs on every push (Wim 2026-12-16, speed measure 1: local full runs on the
+# 1.5-CPU VM take many minutes and timing-marginal tests flip under load, so the suite moves to
+# GitHub's faster runners) — sharded 4 ways as parallel matrix jobs via tests/run.py --shard=i/4
+# (disjoint slices of the suite's own order; together they cover all tests exactly once). For now the
+# shard jobs are REPORT ONLY (continue-on-error): the core job stays the one hard gate until the full
+# suite proves fast and stable here — a flaky hard gate trains everyone to ignore red. Promoting it
+# is deleting the continue-on-error line. tests-nightly.yml stays as the unsharded backstop.
 name: tests
 on:
   push:
@@ -32,3 +39,39 @@ jobs:
             { echo 'scorecard run failed; its log:'; cat scorecard-run.log; } > scorecard.txt
           fi
           { echo '## Scorecard vs baseline-v1.857'; echo '```'; cat scorecard.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+  full:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      DASCO_TEST_TIMEOUT: '600'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright + Chromium
+        run: |
+          pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Full suite shard ${{ matrix.shard }}/4 (report only)
+        shell: bash
+        run: |
+          python3 tests/run.py --shard=${{ matrix.shard }}/4 2>&1 | tee shard-${{ matrix.shard }}.log
+      - name: Shard summary
+        if: always()
+        run: |
+          { echo '## Full suite shard ${{ matrix.shard }}/4 (report only)'; echo '```'
+            grep -E '^(shard|  FAIL|  TIMEOUT|[0-9]+/[0-9]+ passed)' shard-${{ matrix.shard }}.log || true
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Shard log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-suite-shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.log
+          retention-days: 14
