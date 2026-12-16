@@ -436,9 +436,24 @@ the files (manifest counts KITX 14 / DBAL 16 / DRUM_UP 16 / LYRIC_BANK 300 — t
 region's line count — plus the SOUNDS kit cross-check) and copies them to dist/data/; the SW precaches
 both. Provenance: `tools/extract-phase1.mjs` (reproduces the data files byte-for-byte from 53d2e33).
 Gates: round-trip deep-equal (new test `data_files_roundtrip`), all 17 kit renders hash-identical
-before/after, frozen scorecard within the same-build envelope, `--core` 22/22. Phase 0 still owes the
-FULL barrier (the derivations DRUM_ALL/PACK_BY/BASS_N0/tag-attach still run at parse time in original
-order — safe only while their families are in code) — see DESIGN.md §5.3/§7.
+before/after, frozen scorecard within the same-build envelope, `--core` 22/22. The barrier debt that
+paragraph owed (the derivations DRUM_ALL/PACK_BY/tag-attach running at parse time) is paid by phase 2
+below; BASS_N0 was retired by the deck collapse before it could be owed.
+
+**Cards-out-of-code phase 2 — BUILT, HELD on `work/cards-phase2` (Knipoog, no version bump).**
+Step 1: the derivations moved behind the barrier — `deriveDrumAll()` / `derivePackBy()` /
+`attachHookTags()` run inside `loadData()` (05-data.js), the same statements in the same order.
+Step 2: the pattern libraries of 22-pattern-libraries.js (PERC_T/VAR/MAIN/G/FIT, BASS_LIB, GTR_LIB,
+GTR_LINES, KEYS_LIB/HELD/NEW — the load-time pushes, the BASS_ADD merge, the BASS_ANSWER rewrite,
+the BASS_CLOSE appends and the sound aliases all baked in) live in `data/patterns.json`, fetched by
+05-data.js and assigned by `loadPatterns()`; build.py validates the manifest counts, the SW
+precaches the file. Provenance: `tools/extract-phase2.mjs` (its output hash-matches the pre-extraction
+app's in-memory tables, order-true and canonical, all 11 tables). Shared references become equal
+copies in the data (KEYS sound aliases, PERC_VAR[0]=PERC_T) — nothing in the engine mutates them.
+Gates: capture census identical (seeded deals + exhaustive keys rhythms + structure hashes; the one
+explained non-difference is hook-card key order, tags/stay swapped on 41 cards, content identical),
+frozen scorecard within the measured same-build envelope, phase-1 render hashes identical,
+`--core` 22/22. Next per DESIGN §5: phase 3 (strings).
 
 **v1.865 — Tier 3 stage 1 lands + the four rated old paths deleted (Knipoog).** The `work/stage-feel` branch
 (registry + FEEL stage merge) is on main. On top of it, the four A/B flags whose TODAY items Wim rated on
