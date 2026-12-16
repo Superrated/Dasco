@@ -225,16 +225,11 @@ function mineSheet(p, tab) {
     const T = [['lib', '📂 LOAD CARD']];
     if (can || own.length) T.push(['own', '⭐ MY CARDS' + (own.length ? ' · ' + own.length : '')]);
     if (can) T.push(['write', '✏ WRITE PATTERN']);
-    const seg = el('div', 'seg minetabs');
-    T.forEach(([k, l]) => {
-      const x = btn(l, () => {
-        S.mineNew = false;
-        S.mineArp = false;
-        S.mineDelAsk = null;
-        mineSheet(p, k);
-      });
-      if (k === tab) x.classList.add('on');
-      seg.append(x);
+    const seg = pickRow('seg minetabs', T, tab, k => {
+      S.mineNew = false;
+      S.mineArp = false;
+      S.mineDelAsk = null;
+      mineSheet(p, k);
     });
     b.append(el('h2', '', (can ? 'MINE · ' : 'MORE · ') + (WLABEL[p] || p).toUpperCase()));
     /* part jump (layer browsing C, Wim 2026-12-14): the writer is where
@@ -307,21 +302,21 @@ function mineLib(b, p) {
     G = [...new Set(pool.map(grp))].filter(g => g != null);
   if (G.length > 1) {
     const g = G.includes(S.mineRole) ? S.mineRole : G[0],
-      rs = el('div', 'mineroles');
-    G.forEach(r => {
-      const x = btn(
-        p === 'bass'
-          ? r.replace(' THE KICK', '').replace(/ (GROOVE|FUNK|OCTAVES|DISCO|PUMP|SEQUENCE|HOUSE|HOLD)$/, '')
-          : r,
-        () => {
+      rs = pickRow(
+        'mineroles',
+        G.map(r => [
+          r,
+          p === 'bass'
+            ? r.replace(' THE KICK', '').replace(/ (GROOVE|FUNK|OCTAVES|DISCO|PUMP|SEQUENCE|HOUSE|HOLD)$/, '')
+            : r
+        ]),
+        g,
+        r => {
           S.mineRole = r;
           S.minePg = 0;
           mineSheet(p, 'lib');
         }
       );
-      if (r === g) x.classList.add('on');
-      rs.append(x);
-    });
     b.append(rs);
     pool = pool.filter(x => grp(x) === g);
   }
@@ -363,13 +358,8 @@ function mineLib(b, p) {
   b.append(list);
   b.append(el('p', 'minehint', 'Tap one: it plays and it is yours. ↩ UNDO: back to what you had.'));
   const r = row(
-    btn('◀', () => {
-      S.minePg = Math.max(0, pg - 1);
-      mineSheet(p, 'lib');
-    }),
-    el('span', 'minepg', pg + 1 + ' / ' + pages),
-    btn('▶', () => {
-      S.minePg = Math.min(pages - 1, pg + 1);
+    ...pagerBtns(pg, pages, n => {
+      S.minePg = n;
       mineSheet(p, 'lib');
     }),
     mineUndoBtn(p, 'lib'),
@@ -484,17 +474,10 @@ function mineMy(b, p) {
   }
   const f = row(
     ...(pages > 1
-      ? [
-          btn('◀', () => {
-            S.mineOwnPg = Math.max(0, pg - 1);
-            mineSheet(p, 'own');
-          }),
-          el('span', 'minepg', pg + 1 + ' / ' + pages),
-          btn('▶', () => {
-            S.mineOwnPg = Math.min(pages - 1, pg + 1);
-            mineSheet(p, 'own');
-          })
-        ]
+      ? pagerBtns(pg, pages, n => {
+          S.mineOwnPg = n;
+          mineSheet(p, 'own');
+        })
       : []),
     ...(can
       ? [

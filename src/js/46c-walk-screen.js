@@ -899,28 +899,24 @@ function sndSheet(p, all, back) {
   sheet(b => {
     b.classList.add('sndbox');
     b.append(el('h2', '', 'SOUND · ' + (WLABEL[p] || p).toUpperCase()));
-    const g = el('div', 'sndgrid');
     const L = SOUNDS[p];
-    L.forEach(([id, n]) => {
-      const x = btn(n, () => {
-        ensureAudio();
-        pushHist(p);
-        setSnd(p, id);
-        if (ctx) applySounds();
-        if (!S.playing) start();
-        saveSoon();
-        $('#wknobs').dataset.k = '';
-        sgtSay(
-          rnd([
-            n + ' it is.',
-            n + '. Listen to it with the band, not alone.',
-            sgtDJ() ? 'Ah, ' + n + '. Lovely.' : n + '. Good choice, recruit.'
-          ])
-        );
-        sndSheet(p, all);
-      });
-      if (id === sndId(p)) x.classList.add('on');
-      g.append(x);
+    const g = pickRow('sndgrid', L, sndId(p), id => {
+      const n = L.find(q => q[0] === id)[1];
+      ensureAudio();
+      pushHist(p);
+      setSnd(p, id);
+      if (ctx) applySounds();
+      if (!S.playing) start();
+      saveSoon();
+      $('#wknobs').dataset.k = '';
+      sgtSay(
+        rnd([
+          n + ' it is.',
+          n + '. Listen to it with the band, not alone.',
+          sgtDJ() ? 'Ah, ' + n + '. Lovely.' : n + '. Good choice, recruit.'
+        ])
+      );
+      sndSheet(p, all);
     });
     /* hear it alone: Sgt. Groove says "with the band, not alone" — but
        isolating a sound is how you tell sounds apart (Wim caught the arp
@@ -1270,12 +1266,12 @@ function keyOwnSheet(c) {
       keyOwnSheet(c);
     };
     b.append(el('h2', '', 'MY OWN KEY'), el('p', 'minehint', 'Tap a note, then a scale. You hear it right away.'));
-    const ng = el('div', 'konotes');
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].forEach(k => {
-      const x = btn(nnFor(k, k, c.scale), () => set(k, c.scale));
-      if (k === c.key) x.classList.add('on');
-      ng.append(x);
-    });
+    const ng = pickRow(
+      'konotes',
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(k => [k, nnFor(k, k, c.scale)]),
+      c.key,
+      k => set(k, c.scale)
+    );
     b.append(ng);
     const sg = el('div', 'koscales');
     Object.entries(SCALES).forEach(([id, o]) => {

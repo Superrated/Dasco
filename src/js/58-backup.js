@@ -902,15 +902,18 @@ function exportAllAsk() {
     b8 = (8 * 4 * 60) / S.bpm,
     mb = Math.max(1, Math.round((L * 48000 * 6) / 1048576));
   let songStems = false;
-  const stSeg = el('div', 'seg');
-  ['STEMS OFF', 'STEMS ON'].forEach((t, i) => {
-    const x = btn(t, () => {
-      songStems = i === 1;
-      [...stSeg.children].forEach((c, j) => c.classList.toggle('on', (j === 1) === songStems));
-    });
-    x.classList.toggle('on', (i === 1) === songStems);
-    stSeg.append(x);
-  });
+  const stSeg = pickRow(
+    'seg',
+    [
+      [false, 'STEMS OFF'],
+      [true, 'STEMS ON']
+    ],
+    () => songStems,
+    k => {
+      songStems = k;
+    },
+    { live: true }
+  );
   sheet(b => {
     b.classList.add('smallbox');
     b.append(

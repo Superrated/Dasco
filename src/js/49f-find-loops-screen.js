@@ -282,9 +282,11 @@ function smpRoleSheet(after) {
       el('h2', '', 'WHAT THE LOOP REPLACES'),
       el('p', '', 'The loop takes the place of a part of your band, or plays on top of everything.')
     );
-    const L = el('div', 'rolegrid');
-    SMP_MIX.forEach(([k, n]) => {
-      const x = btn(k === 'full' ? 'ON TOP (NOTHING)' : n.toUpperCase(), () => {
+    const L = pickRow(
+      'rolegrid',
+      SMP_MIX.map(([k, n]) => [k, k === 'full' ? 'ON TOP (NOTHING)' : n.toUpperCase()]),
+      smpMix(),
+      k => {
         smpMixSet(k);
         try {
           smpApply();
@@ -294,10 +296,8 @@ function smpRoleSheet(after) {
         saveSoon();
         closeSheet();
         after && after();
-      });
-      if (smpMix() === k) x.classList.add('on');
-      L.append(x);
-    });
+      }
+    );
     b.append(L, row(btn('CLOSE', closeSheet)));
   });
 }

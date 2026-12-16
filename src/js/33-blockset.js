@@ -1131,16 +1131,20 @@ function tileEditor(box) {
       ])
     ],
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
-    tabs = el('div', 'bstabs bsdoors');
-  DOORS.forEach(([id, l, gs]) => {
-    const x = btn(l, () => {
-      S.tileTab = gs[0];
-      tileEditor(box);
-    });
-    if (id === D[0]) x.classList.add('on');
-    if (gs.some(chg)) x.classList.add('has');
-    tabs.append(x);
-  });
+    tabs = pickRow(
+      'bstabs bsdoors',
+      DOORS.map(([id, l]) => [id, l]),
+      D[0],
+      id => {
+        S.tileTab = DOORS.find(d => d[0] === id)[2][0];
+        tileEditor(box);
+      },
+      {
+        each: (x, id) => {
+          if (DOORS.find(d => d[0] === id)[2].some(chg)) x.classList.add('has');
+        }
+      }
+    );
   box.append(tabs);
   /* v1.628 hints. v1.818 one short line, and none where the page has its own heading (PARTS, PACK MOVES, SOLO) */
   const hint = {
@@ -1151,18 +1155,21 @@ function tileEditor(box) {
   }[D[0]];
   if (hint) box.append(el('p', 'minehint', hint));
   if (D[2].length > 1) {
-    const sub = el('div', 'bstabs bssub');
-    sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
-    D[2].forEach(id => {
-      const G = BS_GROUPS.find(x => x[0] === id);
-      const x = btn({ main: 'PARTS', moves: 'PACK MOVES' }[id] || G[1], () => {
+    const sub = pickRow(
+      'bstabs bssub',
+      D[2].map(id => [id, { main: 'PARTS', moves: 'PACK MOVES' }[id] || BS_GROUPS.find(x => x[0] === id)[1]]),
+      g,
+      id => {
         S.tileTab = id;
         tileEditor(box);
-      });
-      if (id === g) x.classList.add('on');
-      if (chg(id)) x.classList.add('has');
-      sub.append(x);
-    });
+      },
+      {
+        each: (x, id) => {
+          if (chg(id)) x.classList.add('has');
+        }
+      }
+    );
+    sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
     box.append(sub);
   }
   if (g === 'main') {

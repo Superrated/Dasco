@@ -445,20 +445,19 @@ function smpTop(p) {
   return R;
 }
 function smpTabs(p) {
-  const t = el('div', 'seg smptabs');
-  [
-    ['sound', 'SOUND'],
-    ['groove', 'RHYTHM'],
-    ['tools', 'TOOLS']
-  ].forEach(([k, l]) => {
-    const b = btn(l, () => {
+  return pickRow(
+    'seg smptabs',
+    [
+      ['sound', 'SOUND'],
+      ['groove', 'RHYTHM'],
+      ['tools', 'TOOLS']
+    ],
+    S.smpPage || 'sound',
+    k => {
       S.smpPage = k;
       drawKnobs(p);
-    });
-    if ((S.smpPage || 'sound') === k) b.classList.add('on');
-    t.append(b);
-  });
-  return t;
+    }
+  );
 }
 function smpTools(p) {
   const g = el('div', 'smptools'),
