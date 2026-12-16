@@ -132,6 +132,27 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
+## Now (2026-12-16, v1.871 on main and on the public artifact)
+
+**v1.871 — bass deck collapse + Package A remainder; roadmap Phase 0 CLOSES (Knipoog).** Two held
+branches merged in order: (1) `work/bass-deck` — one explicit per-line deck table (`BASS_DECK`:
+M/R/S per style, generated once by `tools/bass-deck-gen.py`) replaces `BASS_TIER` / `BASS_N0` /
+`BASS_N1` as deck logic; `bassLinePick` and `bassDealLine` now read the same pools, and the tier
+numbers survive only as the explicit `BASS_STYLE_W` style-vote weights `wst()` always used them as.
+Deal path proven bit-identical (class enumeration over all 124 lines, 80 seeded deals per style
+identical, scorecard bass row byte-identical); the pick path changes exactly as Wim decided: the 14
+v1.0 ADD lines unreachable→main deck, the 10 CLOSE lines rest→main, and all 20 retired `BASS_SKIP`
+lines pickable→never (the pack generator can no longer resurrect retired bass lines). New test
+`bass_deck_one_definition`. (2) `work/package-a` — the per-instrument assessment is written into
+`docs/packages/package-a-score-tab-export.md` and verified against the real export (the export
+already matched it on every part, so no app code changed); PDF notation is DECIDED AGAINST by Wim
+(the MusicXML lead sheet is the notation export), recorded as a decision in the package doc, the
+packages INDEX and the song-mode todo; `export_lead_sheet` strengthened to pin the lead sheet at
+pitch level. **Package A was roadmap Phase 0's last holdout — Phase 0 is closed.** The tests/run.py
+union was verified by hand (CI `--list`/`--shard`, `bass_deck_one_definition`, the strengthened
+export tests all present). Two gaps stay listed in the package doc as future builds, not Phase 0
+blockers: a full parts score (keys/strings staves) and lyrics printed on the lead sheet.
+
 ## Now (2026-12-16, v1.870 on main and on the public artifact)
 
 **v1.870 — LUFS meter fix + cards-out-of-code phase 1 lands (Knipoog).** Two held branches merged in
