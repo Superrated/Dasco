@@ -562,6 +562,7 @@ function keypadWrite(b, p, O, W) {
     }
     const written = new Set(O.ev.map(e => e[0])),
       anchMarks = [] /* the steps the pin head is painted on — read by the tests (pic._anch) */,
+      markTags = [] /* v1.880 the steps wearing a CREEP / RUN-UP tag — read by the tests (pic._marks) */,
       anchored = new Set(O.ev.filter(e => (bass ? e[7] : hstr ? e[8] : (e[3] || '').includes('k'))).map(e => e[0])),
       colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0])) /* v1.833 colour notes stand out */,
       rub = new Set(O.ev.filter(e => kpTen(p, e) === 2).map(e => e[0])); /* v1.851 a rub in orange */
@@ -593,6 +594,17 @@ function keypadWrite(b, p, O, W) {
           g.arc(X(n.s) + 0.75, Y(n.m) - 4.5, 1.3, 0, 7);
           g.fill();
           anchMarks.push(n.s);
+        }
+        if (st.main && hstr) {
+          /* v1.880 a marked note wears its mark under it: CRP for the creep, RUN for the run-up */
+          const ev0 = O.ev.find(e => e[0] === n.s);
+          if (ev0 && typeof ev0[3] === 'string' && (ev0[3].includes('c') || ev0[3].includes('u'))) {
+            g.globalAlpha = 1;
+            g.fillStyle = '#f3e6d0';
+            g.font = '700 6px sans-serif';
+            g.fillText(ev0[3].includes('c') ? 'CRP' : 'RUN', X(n.s) + 0.75, Y(n.m) + 11);
+            markTags.push(n.s);
+          }
         }
       });
     });
@@ -677,6 +689,7 @@ function keypadWrite(b, p, O, W) {
       g.globalAlpha = 1;
       pic._hit = picHit; /* read by the tests */
       pic._anch = anchMarks; /* the steps that wear the pin head — read by the tests */
+      pic._marks = markTags; /* v1.880 the steps that wear a CREEP / RUN-UP tag — read by the tests */
     }
     const cx = X(abs());
     g.strokeStyle = S.kpLive === p ? '#e4572e' : '#e9b949';
@@ -806,7 +819,9 @@ function keypadWrite(b, p, O, W) {
       ' — ' +
       mode +
       /* v1.866 the readout names an anchored note under the cursor — its state is never a guess */
-      (ce && kpAnch(p, ce) ? ' — ⚓ ANCHORED — HOLDS ITS PITCH' : '');
+      (ce && kpAnch(p, ce) ? ' — ⚓ ANCHORED — HOLDS ITS PITCH' : '') +
+      /* v1.880 the readout names a note's articulation marks too */
+      (ce && hstr && typeof ce[3] === 'string' ? (ce[3].includes('c') ? ' — CREEP' : '') + (ce[3].includes('u') ? ' — RUN-UP' : '') : '');
     drawPic();
   };
   /* ---- sound picker ----
@@ -1132,6 +1147,35 @@ function keypadWrite(b, p, O, W) {
       redraw();
     });
     slimRow.append(pinBtn);
+  }
+  if (hstr) {
+    /* v1.880 CREEP / RUN-UP — articulation marks on the note under the cursor (strings only):
+       CREEP lifts the note's own last stretch a half step and comes home; RUN-UP climbs four
+       half steps into the note, counted back from the pitch it lands on. They ride at ev[3]
+       as flag letters ('c' / 'u'), like the hook's flags. No numbers anywhere: the mark is
+       the whole setting. */
+    const mkTog = (lab, sub, flag, onMsg, offMsg) => {
+      const here = at(abs()),
+        on = here && typeof here[3] === 'string' && here[3].includes(flag),
+        b = el('button', 'kpkey slim' + (on ? ' ct' : ''));
+      b.append(el('b', '', lab), el('small', '', on ? 'ON' : sub));
+      b.addEventListener('click', () => {
+        const e = at(abs());
+        if (!e) return toast('Put the cursor on a note first — the mark sits on a note.');
+        snap();
+        const f = typeof e[3] === 'string' ? e[3] : '';
+        e[3] = f.includes(flag) ? f.replace(flag, '') : f + flag;
+        if (!e[3]) delete e[3];
+        re();
+        toast(e[3] && e[3].includes(flag) ? onMsg : offMsg);
+        redraw();
+      });
+      return b;
+    };
+    slimRow.append(
+      mkTog('CREEP', 'MARK', 'c', 'CREEP on — the note’s last stretch lifts a half step, then comes home.', 'Creep off.'),
+      mkTog('RUN-UP', 'MARK', 'u', 'RUN-UP on — four half steps climb into this note.', 'Run-up off.')
+    );
   }
   {
     /* v1.851 ● PLAY IN (back, on the keypad itself): the groove plays and the keys write where the playhead is —

@@ -495,7 +495,7 @@ const GEN = {
       if (so && so.ownEv) {
         /* v0.228: a string line you wrote */ const q = Array(64).fill(null);
         const off = so.ownV === 2 ? 2 : 7;
-        so.ownEv.forEach(([st, i, len, , , vl, kd, bt, pin, wc]) => {
+        so.ownEv.forEach(([st, i, len, mk, , vl, kd, bt, pin, wc]) => {
           if (st >= 64) return;
           /* v1.0 kd: 1 stab, 2 swell, 3 tremolo, 4 fall (chord moves, the chord decides the notes) */ const g =
             vl != null ? Math.min(1, VEL_GAIN[vl] / 0.9) : null;
@@ -507,6 +507,11 @@ const GEN = {
           else if (kd === 6) q[st] = { t: 'run', i: off + i, len: Math.max(1, len) };
           else {
             q[st] = { t: 'line', i: off + i, len };
+            /* v1.880 the keypad's articulation marks ride at ev[3] as flag letters, like the hook's */
+            if (typeof mk === 'string') {
+              if (mk.includes('c')) q[st].creep = 1;
+              if (mk.includes('u')) q[st].runup = 1;
+            }
             if (vl != null) q[st].vl = vl;
             if (bt) q[st].bt = bt; /* v1.843 the keypad's R 2 3 4 5 6 7 key, read from the chord */
             if (bt && wc != null) q[st].wc = wc; /* v1.848 the chord it was written over */
@@ -1875,9 +1880,11 @@ function gtrFromBass(kind) {
 }
 /* v1.829 EIGHT CLASSIC STRING MOVES (Wim, 2026-12-14: "all of them"). Each card is one move, written over the 4-bar loop.
    ped notes are pedals (they stay through the chord changes, see hsPitchRaw); tr = a trill on that note; lean = the scale
-   note above where the note lands (a suspension that resolves); cr = semitones added after the chord has been read, played
-   as written (creep, chromatic run-up); 'arp' = the k-th note of the sounding chord; 'uni' = the bass note now, two
-   octaves up. */
+   note above where the note lands (a suspension that resolves); creep / runup are ARTICULATION MARKS on a note
+   (v1.880, replacing the old cr semitone offsets): the creep's last stretch lifts a half step off the pitch the
+   note itself plays, and a run-up climbs four half steps into the marked note, counted back from the pitch it
+   lands on — both figures are computed from the played pitch at play time, never resolved on their own;
+   'arp' = the k-th note of the sounding chord; 'uni' = the bass note now, two octaves up. */
 function strClassic(st, r) {
   const p = Array(64).fill(null),
     P = (s, o) => (p[s] = { t: 'line', len: 16, ...o });
@@ -1901,15 +1908,15 @@ function strClassic(st, r) {
     for (let s = 0, n = 0; s < 64; s += k, n++)
       P(s, n % 2 ? { i: 11, lean: 1, len: k, pk: 1, slide: 1 } : { i: 11, len: k, pk: 1, ped: 1, slide: n ? 1 : 0 }); /* the upper note is the scale step above, even where it rubs */
   } else if (st === 'creep') {
-    /* CREEP: one held note, up a half step at the end of the loop (or for one bar in the middle, then home) */
+    /* CREEP: one held note carrying the CREEP mark — its last bar lifts a half step off its own
+       played pitch (in the middle of the loop, then a plain bar home; or in the last bar, and
+       home is the loop turning). The mark replaces the old separate cr notes (v1.880). */
     const i = r() < 0.3 ? 7 : 11;
     if (r() < 0.4) {
-      P(0, { i, len: 32, pk: 1, ped: 1 });
-      P(32, { i, len: 16, pk: 1, ped: 1, cr: 1, slide: 1 });
+      P(0, { i, len: 48, pk: 1, ped: 1, creep: 1 });
       P(48, { i, len: 16, pk: 1, ped: 1, slide: 1 });
     } else {
-      P(0, { i, len: 48, pk: 1, ped: 1 });
-      P(48, { i, len: 16, pk: 1, ped: 1, cr: 1, slide: 1 });
+      P(0, { i, len: 64, pk: 1, ped: 1, creep: 1 });
     }
   } else if (st === 'strarp') {
     /* STRING ARPEGGIO: the chord broken into steady 8ths, up and back down */
@@ -1924,11 +1931,14 @@ function strClassic(st, r) {
     P(0, { i, len: 48, pk: 1, ped: 1 });
     P(48, { i: i + 7, len: 16, pk: 1, ped: 1 });
   } else if (st === 'chromup') {
-    /* CHROMATIC RUN-UP: a held note, then four half steps climbing into the one */
+    /* CHROMATIC RUN-UP: a held note, and the step-0 note carries the RUN-UP mark — the four
+       half steps climb into it at the loop turn, counted back from the pitch it lands on
+       (generated at play time by strRunup, v1.880). The CARD is retired from dealing
+       (STR_SKIP — the corpus found the gesture at ~zero rate at phrase starts); the style
+       stays here for the STYLE knob, where picking it is the player's own choice. */
     const i = r() < 0.3 ? 7 : 11;
-    P(0, { i, len: 32, pk: 1, ped: 1 });
+    P(0, { i, len: 32, pk: 1, ped: 1, runup: 1 });
     P(32, { i, len: 28, pk: 1, ped: 1 });
-    for (let k = 0; k < 4; k++) P(60 + k, { i, len: 1, pk: 1, ped: 1, cr: k - 4 });
   }
   return p;
 }

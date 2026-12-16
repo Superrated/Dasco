@@ -1431,12 +1431,14 @@ function hsPitchRaw(e, ci, nci) {
   if (e.nine && rub(out)) out = land(ci); /* v1.504 the ninth that rubs (either side) lands on the chord instead */
   return out;
 }
-let HS_RAW = false; /* v1.829 a written chromatic note (creep, run-up) or the doubled bass plays exactly as written */
 let hsRing = []; /* FAULT HUNT 2026-12-15: [end, midi, len] of the strings notes posted so far, for the pedal-vs-pedal rule below */
-function hsNote(t, m, len, slide, vel) {
+/* v1.880 hsNote's raw argument: a note that plays exactly as written carries its OWN chordFix exemption
+   (the doubled bass, a CREEP mark's lift, a RUN-UP mark's climb — figures computed from a played pitch).
+   It replaces the v1.829 HS_RAW global, whose flag window exempted whatever was posted inside it. */
+function hsNote(t, m, len, slide, vel, raw) {
   /* v1.737 FOLLOW OFF/HOME means it: no chord-fix pulling the line back onto the chord */
   m =
-    (HS_RAW || ['off', 'home'].includes(followMode('hstr')) ? m : chordFix(m, S.ciNow)) + voiceOct('hstr'); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
+    (raw || ['off', 'home'].includes(followMode('hstr')) ? m : chordFix(m, S.ciNow)) + voiceOct('hstr'); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
   len = (len || 0.4) * kn('hstr', 'len', 1) * bloomLen(t, 1);
   /* FAULT HUNT 2026-12-15 — PEDAL VS PEDAL (ear-proof pair 1, Wim: corrected is
      better): the phrase pedal stacker never checked a new long note against a
