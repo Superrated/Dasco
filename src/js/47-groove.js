@@ -1495,6 +1495,39 @@ function dealInsert(cands, replaced, must) {
    preserved. The step bodies are the pre-merge dealer statements
    verbatim and in the same order, so the random-draw sequence through a
    deal is unchanged: for the same random stream the deal is identical. */
+/* SUSTAIN MATCH (basics audit Check C, 2026-12-16): the strings patches split
+   by what a LINE note does after the bow — the audit's table, from the patch
+   sources (44f STRP, the hs voice, the Plaits strings): sustaining voices
+   honour the written length; the decaying ones ignore it and die on their own
+   envelope (seconds: pizz .45, spicc .37, marimba 1.1, celesta 1.4, harp 2.2,
+   glass 2.5). A card is sustained-class by its written length profile: at
+   least half of its line/swell/ost steps are notes of 8+ steps (the audit's
+   classifier, ported 1:1). */
+const STR_SUSTAINING = ['solina', 'philly', 'obx', 'juno', 'polysix', 'violins', 'orch', 'pstr', 'pstrhi', 'pbrsec', 'pfmstr'],
+  STR_DECAYING = ['pizz', 'spicc', 'marimba', 'celesta', 'harp', 'glass'];
+function strCardClass(pat) {
+  if (!pat || !pat.length) return 'no-line';
+  let held = 0,
+    long = 0,
+    maxLen = 0,
+    cm = 0;
+  for (const e of pat) {
+    if (!e) continue;
+    if (e.t === 'cm') cm++;
+    if (e.t === 'line' || e.t === 'swell' || e.t === 'ost') {
+      const l = e.len || 0;
+      held += l;
+      if (l > maxLen) maxLen = l;
+      if (l >= 8) long += l;
+    }
+  }
+  if (cm) return 'countermelody';
+  if (!held) return 'no-line';
+  const share = long / held;
+  if (share >= 0.5) return 'sustained';
+  if (share <= 0.1 && maxLen <= 6) return 'articulated';
+  return 'mixed';
+}
 function dealPass(p) {
   const C = [],
     seen = (S.dealSeen = S.dealSeen || {})[p] || [];
@@ -1949,12 +1982,45 @@ function dealPass(p) {
       out.splice(0, out.length - 1, ...head);
     }
   };
+  /* (6b) SUSTAIN MATCH: a sustained-class strings card never leaves the deal
+     on a decaying sound — its long lines would die under the bow a fraction of
+     a second in (Check C: 33% of sustained deals, worst in cosmic/rink/munich/
+     italo). Runs after every sound assignment above (signature, twins, quota),
+     before the names are written from the sounds. The rule is the DEALER's
+     only: it runs here, inside dealPass, on the sounds the dealer itself
+     assigned. A sound the player picks afterwards on the STYLE knob goes
+     through setSnd and is never re-checked — the player's choice wins.
+     The mirror case (articulated card, washy sound) was measured but not
+     convicted, so it is not policed; a swap donor is the only place it is
+     touched, and only to keep the deal's sounds distinct. */
+  const stepSustain = () => {
+    if (SNDMATCH_OLD || p !== 'hstr') return;
+    for (const c of out) {
+      if (!c || c.mine || c.mem || !STR_DECAYING.includes(c.snd)) continue;
+      if (strCardClass(previewPat(c)) !== 'sustained') continue;
+      const others = new Set(out.filter(o => o !== c).map(o => o.snd)),
+        free = STR_SUSTAINING.filter(x => !others.has(x) && !sndSkipped(p, x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
+      if (free.length) {
+        setCardSnd(c, rnd(free));
+        continue;
+      }
+      /* every sustaining sound is already dealt: swap with a card that is not
+         sustained-class, so the distinct-sounds rule survives */
+      const donor = out.find(o => o !== c && !o.mine && !o.mem && STR_SUSTAINING.includes(o.snd) && strCardClass(previewPat(o)) !== 'sustained');
+      if (donor) {
+        const dSnd = donor.snd;
+        setCardSnd(donor, c.snd);
+        setCardSnd(c, dSnd);
+      }
+    }
+  };
   stepCandidates();
   stepSelect();
   stepInsert();
   stepGuarantee();
   stepSounds();
   stepNoTwins();
+  stepSustain();
   stepNames();
   stepRank();
   return out;
@@ -2253,6 +2319,7 @@ let VOXCUT_OLD = false; /* PATCH CUTOFF FIX 1 (2026-12-16): true = voxsynth/talk
 let DXSTR_OLD = false; /* PATCH CUTOFF FIX 2: true = the FM strings on v1.328's 11 kHz bus (lp 5.5) instead of the strings' own 4.8 kHz ceiling */
 let DWELL_OLD = false; /* PATCH CUTOFF FIX 3: true = breathlead/glowkeys with the raw v1.325 opening (the attack peak that never leaves) */
 let HPIANO_OLD = false; /* PATCH CUTOFF FIX 4: true = housepiano's fixed, envelope-less 9 kHz filter instead of the M1-style decaying one */
+let SNDMATCH_OLD = false; /* SUSTAIN MATCH (basics audit Check C, 2026-12-16): true = the pre-fix dealer, which could deal a decaying strings sound (harp, spiccato…) on a card written as long held lines, so the line died a fraction of a second after each bow. The shipped default reassigns the sound at deal time (stepSustain in dealPass). */
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
 /* v1.751 ENGINE CONFLICTS 1: the FEEL page was dead whenever a drummer was set, which is the

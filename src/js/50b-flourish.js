@@ -426,7 +426,7 @@ const XFORM = [
     name: 'scratch', type: 'embellishment', part: 'chank', old: 2, w: 1, guard: null,
     play(p, x) {
       /* scratch run: muted 16ths, the and-of-4 accented */
-      chankHit(x.t + (x.sw || 0), gtrVoicing(x.ci), 'm', (x.bs - flFrom(p)) % 2 === 1, x.bs === 14 ? 1 : 0.7);
+      chankHit(x.t + (x.sw || 0), mayAlterPat('chank') ? gtrVoicing(x.ci).map(m => gtrGuard(m, x.ci)) : gtrVoicing(x.ci), 'm', (x.bs - flFrom(p)) % 2 === 1, x.bs === 14 ? 1 : 0.7); /* CHANK CHORD GUARD */
     }
   },
   {

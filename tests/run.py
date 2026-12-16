@@ -3407,9 +3407,10 @@ async def today_listening_sheet(b, url):
       return o}''')
     want_ids = ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord',
                 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper',
-                'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays']
-    check(r['n'] == 12 and r['ids'] == want_ids and len(set(r['ids'])) == 12, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/12 rated'), f"title/header: {r['title']} {r['header']}")
+                'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays',
+                'str-sustain-match', 'hook-ceiling-line']
+    check(r['n'] == 14 and r['ids'] == want_ids and len(set(r['ids'])) == 14, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/14 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     check(r['brassBaked'] == {'cut': 1500, 'vel': 0.8, 'flag': 'undefined', 'apply': 'undefined'}, f"brass baked (retune + hornens level rider, toggle deleted): {r['brassBaked']}")
@@ -3420,7 +3421,7 @@ async def today_listening_sheet(b, url):
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'AS SHIPPED', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/12 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/14 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (str-seam-cut follows the rated str-pedal-guard): {r['restored']} {r['resume']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -3624,7 +3625,7 @@ async def today_ratings_migration(b, url):
     check(L['str-pedal-guard']['st'] == 3 and L['str-pedal-guard']['c'] == 'today wins', f"dd_today rating kept: {L.get('str-pedal-guard')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/12 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/14 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores (str-pedal-guard rated, str-seam-cut is next): {r['resume']}")
@@ -3724,8 +3725,8 @@ async def today_queue_reset(b, url):
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays'], f"live queue: {r['on']}")
-    check(r['reset'] == 0 and r['all'] == 12, f"the retired definitions are deleted, not just off: {r}")
+    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line'], f"live queue: {r['on']}")
+    check(r['reset'] == 0 and r['all'] == 14, f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -3773,6 +3774,186 @@ async def patch_cutoff_flags_flip_the_four_fixes(b, url):
 
 
 @test
+async def sustain_match_deals_sustaining_sounds(b, url):
+    """BASICS FIX 1 — SUSTAIN-CLASS MATCHING (basics audit Check C FAULT: 33% of
+    sustained-card strings deals, 50/152, were paired with a decaying patch — pizz,
+    spicc, marimba, celesta, harp, glass — so held writing died in the first second).
+    With the fix, every dealt strings card the audit's classifier calls sustained
+    carries a sustaining sound; SNDMATCH_OLD restores the shipped dealing and the
+    mismatches come back (the manipulation check). The TODAY item str-sustain-match
+    pins ONE HELD NOTE x harp: the old side deals the harp, the new side a sound
+    that holds. Mirror direction (articulated x washy) is not policed."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const w=ms=>new Promise(r=>setTimeout(r,ms));
+      todaySheet();await w(120);
+      const run=(flag)=>{SNDMATCH_OLD=flag;const out={dealt:0,sus:0,bad:0,artDec:0};
+        for(let d=0;d<60;d++){for(const q of ['drums','bass','keys','lead'])applyCard(dealPass(q)[0]);
+          const cs=dealPass('hstr');for(const c of cs){out.dealt++;
+            const cls=strCardClass(previewPat(c));
+            if(cls==='sustained'){out.sus++;if(STR_DECAYING.includes(c.snd))out.bad++;}
+            if(cls==='articulated'&&STR_DECAYING.includes(c.snd))out.artDec++;}}
+        return out};
+      const fixed=run(false), old=run(true); SNDMATCH_OLD=false;
+      /* the TODAY item end to end: side A deals with the fix; side B is side A's
+         groove with only the strings part transplanted from the old-flag deal */
+      const it=TODAY.find(x=>x.id==='str-sustain-match');
+      TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(it);
+      const a={style:(S.players.hstr.spec||{}).style,snd:sndId('hstr')};
+      TN.side=1;TN.cur=null;tnSetup(it);
+      const b2={style:(S.players.hstr.spec||{}).style,snd:sndId('hstr')};
+      tnResetAB();TN.cur=null;closeSheet();
+      return {fixed,old,a,b:b2,sndmatchOld:SNDMATCH_OLD}}''')
+    check(r['fixed']['sus'] > 10 and r['fixed']['bad'] == 0, f"with the fix, no sustained strings card is dealt a decaying sound: {r['fixed']}")
+    check(r['old']['bad'] > 0, f"SNDMATCH_OLD brings the mismatches back (manipulation check): {r['old']}")
+    check(r['a']['style'] == 'onenote' and r['a']['snd'] not in ('pizz', 'spicc', 'marimba', 'celesta', 'harp', 'glass'), f"item side A: ONE HELD NOTE on a sustaining sound: {r['a']}")
+    check(r['b']['style'] == 'onenote' and r['b']['snd'] == 'harp', f"item side B: the same card as dealt — harp: {r['b']}")
+    check(r['sndmatchOld'] == False, f"tnResetAB restores the shipped flag: {r['sndmatchOld']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def chank_chord_guard_moves_only_unspelled_neighbours(b, url):
+    """BASICS FIX 2 — CHANK CHORD GUARD (basics audit Check A fault #1: chank x keys
+    was the widest offender pair, 153 — guitar notes the sounding chord does not
+    spell). gtrGuard is the chordFix-class re-check: a note the chord spells stays;
+    a spelled-legal colour tone stays; a note neither spells nor colours moves one
+    semitone onto a spelled tone when one is adjacent, and otherwise stays (the
+    guard never reaches further). GTRGUARD_OLD disables it. On dealt grooves, the
+    plan's chank single-note (ln) steps all satisfy the same invariant with the fix
+    on, and violations exist with the flag on (manipulation check)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
+      const o={};
+      /* unit cases on chord 0 (m9: t 0,3,7,10 / v 3,7,10,14) in C (key 0) */
+      S.key=0;S.scale='aeolian';applyScale();S.players.keys.spec={col:'nine'};
+      o.cases={
+        root: gtrGuard(60,0)===60,        /* C: the root, spelled */
+        third: gtrGuard(63,0)===63,       /* Eb: the minor 3rd, spelled */
+        colour: gtrGuard(62,0)===62,      /* D: the 9th — colourIntervals spells it for 'nine' */
+        flat6: gtrGuard(68,0),            /* Ab: pc 8, unspelled, not colour; neighbours G(7=tone) A(9=none) -> 67 */
+        sharp4: gtrGuard(66,0),           /* F#: pc 6, unspelled; neighbours F(5) G(7=tone) -> 67 or 65? F is not spelled -> 67 */
+      };
+      GTRGUARD_OLD=true; o.oldFlat6=gtrGuard(68,0); GTRGUARD_OLD=false;
+      /* dealt-groove invariant over the plan's chank ln steps */
+      const spelledOrOk=(m,ci)=>{const C=CH[ci];if(!C)return true;const rp=S.key+C.off;const pc=((m-rp)%12+12)%12;
+        if(C.t.includes(pc)||C.v.includes(pc))return true;
+        const legal=new Set([...C.t,...colourIntervals(ci)]);if(legal.has(pc))return true;
+        return !C.t.some(t=>Math.abs(t-pc)===1||Math.abs(t-pc)===11)};
+      const scan=async(flag)=>{GTRGUARD_OLD=flag;let ln=0,bad=0;
+        for(let d=0;d<120&&ln<25;d++){S.dealSeen={};revDeal(1000+d*137,PACKS[d%PACKS.length]);
+          const pat=JSON.parse(JSON.stringify(S.players.chank.pat||[]));
+          const cis=[];const base=window.schedStep;
+          window.schedStep=function(t){const r=base.call(this,t);cis.push(S.ciNow);return r};
+          const N=await revPlanNotes(()=>{},8);window.schedStep=base;
+          if(!N)continue;
+          const seen=new Set();
+          for(const e of N.ev)if(e[0]==='chank'){const s=Math.round((e[1]-N.t0)/N.d);
+            if(s<0||s>=128)continue;
+            /* an ln note: the pattern carries an ln event at this step (plan timing
+               quantises to the neighbouring step on some grooves) */
+            let evStep=-1;
+            for(const ds of [0,-1,1]){const pe=pat[(s+ds)%64];if(pe&&pe.ln!=null){evStep=s+ds;break}}
+            if(evStep>=0&&!seen.has(evStep)){seen.add(evStep);ln++;
+              const ci=cis[evStep];if(ci!=null&&!spelledOrOk(e[2],ci))bad++;}}}
+        GTRGUARD_OLD=false;return {ln,bad}};
+      o.fixed=await scan(false);
+      /* forced figure (the manipulation check). The convicted ln shape is the
+         HOLD path: the figure is pitched from the first chord (chordTone +
+         gtrHoldFix) while the band has moved to another chord. Build the exact
+         state it will play in (first chord 0, sounding chord 5, colour 'nine'),
+         find where chord 5 sounds at an ordinary step, find an ln index the
+         guard moves there, and hear the plan obey the flag. */
+      for(const q of PL)applyCard(dealPass(q)[0]);
+      S.gtrFollow=false;S.gtrDbl=false;S.mineWriting=null;
+      S.players.keys.spec={...(S.players.keys.spec||{}),col:'nine'};
+      S.chordRate=2;S.slots=[0,5,0,5];applyScale();
+      const cis0=[];{const base=window.schedStep;
+        window.schedStep=function(t){const r=base.call(this,t);cis0.push(S.ciNow);return r};
+        await revPlanNotes(()=>{},8);window.schedStep=base;}
+      const stepB=cis0.findIndex((c,k)=>c===5&&k%16<12);
+      let combo=null;
+      if(stepB>=0)for(let ln=0;ln<14;ln++){
+        const m=gtrHoldFix(chordTone(0,ln,52),5);
+        if(gtrGuard(m,5)!==m){combo={ln,m,moved:gtrGuard(m,5),step:stepB};break}}
+      o.combo=combo;
+      if(combo){
+        S.kn=S.kn||{};S.kn.chank={...(S.kn.chank||{}),ring:1};
+        const pat=new Array(64).fill(null);pat[combo.step%64]={ln:combo.ln,v:0.9,len:0.5};
+        S.players.chank.pat=pat;
+        const pitchAt=async(flag)=>{GTRGUARD_OLD=flag;
+          const N=await revPlanNotes(()=>{},8);GTRGUARD_OLD=false;
+          if(!N)return null;
+          for(const e of N.ev)if(e[0]==='chank'&&Math.abs((e[1]-N.t0)/N.d-combo.step)<0.6)return e[2];
+          return null};
+        o.forcedOld=await pitchAt(true);
+        o.forcedFix=await pitchAt(false);
+      }
+      return o}''')
+    c = r['cases']
+    check(c['root'] and c['third'] and c['colour'], f"spelled and legal-colour notes never move: {c}")
+    check(c['flat6'] == 67 and c['sharp4'] == 67, f"an unspelled note with a spelled semitone neighbour moves onto it: {c}")
+    check(r['oldFlat6'] == 68, f"GTRGUARD_OLD disables the guard (manipulation check): {r['oldFlat6']}")
+    check(r['fixed']['ln'] >= 15 and r['fixed']['bad'] == 0, f"dealt ln steps satisfy the invariant with the fix: {r['fixed']}")
+    check(r['combo'] and r['forcedOld'] == r['combo']['m'] and r['forcedFix'] == r['combo']['moved'], f"the forced ln figure sounds unguarded with GTRGUARD_OLD and guarded without it (manipulation check): combo {r['combo']} old {r.get('forcedOld')} fix {r.get('forcedFix')}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def ceiling_shifts_the_whole_line_not_the_top_notes(b, url):
+    """BASICS FIX 3 — CONTOUR-PRESERVING CEILING (basics audit Check B: the voice
+    ceiling folded only the notes above 84 down an octave, sawing a high hook
+    line's contour — FUNKY MELODY had 16/38 notes folded). With the fix, a line
+    whose plan would cross 84 shifts down a whole octave as one line; a line
+    that never crosses is note-identical. FOLD_OLD restores the folding
+    (manipulation check). Proven on the SOUNDED pitches (the voiceLeading posts)
+    of the pinned FUNKY MELODY deal: fixed vs old posts differ only by 0 or -12,
+    with both values present — the 0s are the notes the old code folded and the
+    new code leaves at the same sounded pitch, the -12s are the notes that used
+    to stay up. A non-crossing line's posts are identical flag on or off."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const w=ms=>new Promise(r=>setTimeout(r,ms));
+      todaySheet();await w(120);
+      const item=TODAY.find(x=>x.id==='hook-ceiling-line');
+      const posts=async(flag)=>{FOLD_OLD=flag;const arr=[];const keep=voiceLeadRegister;let tick=0;
+        voiceLeadRegister=(m,hk)=>{const r=keep(m,hk);arr.push([tick++,r]);return r};
+        await revPlanNotes(()=>{},8);voiceLeadRegister=keep;
+        return arr.sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
+      TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(item);
+      const o={title:(S.players.lead.spec||{}).hookN,shift:leadLineShift(S.players.lead.spec.hook)};
+      o.fixed=await posts(false); o.old=await posts(true); FOLD_OLD=false;
+      /* a line that never crosses: deal hooks until one has no line shift, compare posts */
+      o.low=null;
+      for(let d=0;d<40&&!o.low;d++){for(const q of PL)applyCard(dealPass(q)[0]);
+        const hk=S.players.lead.spec&&S.players.lead.spec.hook;
+        if(hk==null||leadLineShift(hk)!==0)continue;
+        const a=await posts(false),bb=await posts(true);FOLD_OLD=false;
+        if(a.length>4)o.low={same:JSON.stringify(a)===JSON.stringify(bb),n:a.length};}
+      tnResetAB();TN.cur=null;closeSheet();
+      return o}''')
+    check(r['title'] == 'FUNKY MELODY' and r['shift'] == -12, f"the pinned line crosses the ceiling and the whole-line shift is armed: {r['title']} shift {r['shift']}")
+    a, b = sorted(r['fixed']), sorted(r['old'])
+    check(len(a) > 20 and abs(len(a) - len(b)) <= max(2, len(b) // 10), f"comparable sounded notes on both sides: {len(a)} vs {len(b)}")
+    # greedy pitch matching: every fixed post must pair with an old post equal to
+    # it (a note the old code folded, now sounding at the same pitch) or 12 above
+    # it (a note that used to stay up, now shifted with the whole line)
+    used = [False] * len(b)
+    kinds = {'same': 0, 'down': 0, 'unmatched': 0}
+    for x in a:
+        hit = -1
+        for want, kind in ((x, 'same'), (x + 12, 'down')):
+            for j, y in enumerate(b):
+                if not used[j] and y == want:
+                    hit = j; kinds[kind] += 1; break
+            if hit >= 0: break
+        if hit >= 0: used[hit] = True
+        else: kinds['unmatched'] += 1
+    check(kinds['unmatched'] <= max(2, len(a) // 10) and kinds['same'] > 0 and kinds['down'] > 0, f"folding replaced by a uniform shift (0 and -12 pairings both present): {kinds}")
+    check(max(a) <= 84, f"no sounded note above the ceiling with the fix: max {max(a)}")
+    check(r['low'] and r['low']['same'], f"a line that never crosses is note-identical flag on or off: {r['low']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def today_batches_of_six(b, url):
     """v1.857 TODAY batches of 6 (Wim): the sheet walks the queue in labelled batches of six —
     the header reads BATCH n with the item's place in the batch and the batch's rated count,
@@ -3781,7 +3962,8 @@ async def today_batches_of_six(b, url):
     (2026-12-16) the queue is the live items in queue order — batch 1 is the first six,
     batch 2 the str-turn-landing and str-vib-taper items plus the four patch-cutoff
     items — so the walk covers batch 1 without a hop, and a fully rated batch 1
-    offers the hop to batch 2."""
+    offers the hop to batch 2. The basics-fix batch appends str-sustain-match and
+    hook-ceiling-line as a third batch of 2."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today');
       const o={order:tdOrder().map(i=>TODAY[i].id),nOn:TODAY.filter(tdOn).length};
@@ -3805,8 +3987,8 @@ async def today_batches_of_six(b, url):
       o.hop=!!hopBtn;
       if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays'], f"the queue is the live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6], f"the active queue is a batch of 6 plus a batch of 6: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6, 2], f"the active queue is batches of 6, 6 and 2: {len(r['order'])} items, sizes {r['sizes']}")
     check(r['first'] == 'str-pedal-guard' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
     check(r['walk'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'hook-stays-in-key', 'hook-stays-in-key'], f"SKIP walks the batch and stops at its end: {r['walk']}")
     check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")
@@ -5440,7 +5622,7 @@ async def batch4_sound_shape(b, url):
       x=item('gring-ring');TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);
       const rNew=S.players.chank.pat,rings=rNew.filter(e=>e&&e.ring);
       o.gring={g:S.players.chank.spec.g,nRing:rings.length,maxRing:rings.length?Math.max(...rings.map(e=>e.ring)):0};
-      tnResetAB();TN.cur=null;
+      tnResetAB();TN.cur=null;closeSheet();
       return o}''')
     f = r['frag']
     check(f['n'] > 200 and f['newIn'] > 0.95, f"gtrFrag tops live in the shipped band (61-70; the retired band was 66-75): {f}")
