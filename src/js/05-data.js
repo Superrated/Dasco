@@ -1,4 +1,4 @@
-/* ---------- DATA LOADER (cards-out-of-code, phase 1: kits + lyrics) ----------
+/* ---------- DATA LOADER (cards-out-of-code, phase 1: kits + lyrics; phase 2: patterns + the derivations) ----------
    Wim's direction (2026-12-15): cards live outside the code. The libraries
    that used to be literals in the JS now live in data/*.json at the repo
    root, are copied to dist/data/ by build.py, precached by the service
@@ -13,7 +13,7 @@ let KITX = null,
   DBAL = null,
   DRUM_UP = null,
   LYRIC_BANK = null;
-const DATA_FILES = { kits: 'data/kits.json', lyrics: 'data/lyrics.json' };
+const DATA_FILES = { kits: 'data/kits.json', lyrics: 'data/lyrics.json', patterns: 'data/patterns.json' };
 let DATA_READY = null;
 function loadData() {
   if (DATA_READY) return DATA_READY;
@@ -35,6 +35,32 @@ function loadData() {
     if (!KITX || !DBAL || !DRUM_UP || !Array.isArray(LYRIC_BANK)) throw new Error('a data file is missing its tables');
     if (!Object.keys(KITX).length || !Object.keys(DBAL).length || !Object.keys(DRUM_UP).length || !LYRIC_BANK.length)
       throw new Error('a data file arrived empty');
+    /* phase 2: the pattern libraries (22-pattern-libraries.js) land the same way */
+    loadPatterns(got.patterns);
+    if (
+      !PERC_T ||
+      !Array.isArray(PERC_VAR) ||
+      !PERC_VAR.length ||
+      !BASS_LIB ||
+      !Object.keys(BASS_LIB).length ||
+      !Array.isArray(GTR_LIB) ||
+      !GTR_LIB.length ||
+      !KEYS_LIB ||
+      !Object.keys(KEYS_LIB).length ||
+      !KEYS_NEW ||
+      !Array.isArray(KEYS_HELD)
+    )
+      throw new Error('the pattern data is missing its tables');
+    /* DERIVATIONS (cards-out-of-code phase 2, step 1): the indexes and merged
+       fields the engine reads are built HERE, after the data has landed —
+       never at script load. Each derivation is the same statements the app
+       used to run while its file loaded, moved behind this barrier so the
+       libraries they derive from can become data files in later phases
+       without anything downstream changing. */
+    deriveDrumAll();
+    derivePackBy();
+    attachHookTags();
+    if (!DRUM_ALL || !DRUM_ALL.length || !PACK_BY || !Object.keys(PACK_BY).length) throw new Error('a derivation did not run');
     return got;
   })();
   return DATA_READY;

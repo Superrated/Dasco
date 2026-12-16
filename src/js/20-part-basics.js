@@ -266,8 +266,12 @@ const DRUM_T = {
     }
   ]
 };
-/* every beat in one list, for Sgt. Groove's cards: index -> template (with its era) */
-const DRUM_ALL = Object.entries(DRUM_T).flatMap(([era, L]) => L.map(T => ({ ...T, era })));
+/* every beat in one list, for Sgt. Groove's cards: index -> template (with its era).
+   DERIVATION (cards-out-of-code phase 2, step 1): the flatten and both append passes
+   that build this list now run in deriveDrumAll() below, which 05-data.js calls once
+   the data files have landed — the same statements in the same order, so the list
+   (and every saved index into it) is unchanged. */
+let DRUM_ALL = null;
 /* v0.148: 10 more beats. Added after the first 22 so saved songs keep pointing at the same beat. */
 const DRUM_X = {
   disco: [
@@ -429,61 +433,64 @@ DRUM_X.house.push(
     sw: 0.57
   }
 );
-Object.entries(DRUM_X).forEach(([era, L]) =>
-  L.forEach(T => {
+function deriveDrumAll() {
+  DRUM_ALL = Object.entries(DRUM_T).flatMap(([era, L]) => L.map(T => ({ ...T, era })));
+  Object.entries(DRUM_X).forEach(([era, L]) =>
+    L.forEach(T => {
+      DRUM_T[era].push(T);
+      DRUM_ALL.push({ ...T, era });
+    })
+  );
+  /* v1.759 EXTRACT-ALL lane 3 (271-file corpus): the disco deck was 13 four-on-the-floor beats and nothing
+     else, while the classic/philly records are bimodal — the typical file never plays four-on-the-floor at
+     all, and its second kick mask is beats 1&3 with a step-10 push (philly) or a step-6 push (sunset). The
+     house worlds are four-floor worlds, but garage still owns one syncopated mask. These three go on after
+     the DRUM_X pass, straight onto DRUM_T and DRUM_ALL together, so they take the last indices (38-40)
+     and no saved groove's beat number moves; the per-world weights in 46a-cards.js (DRUM_FF_W) decide
+     how often each kind is dealt in each world. */
+  [
+    [
+      'disco',
+      {
+        n: 'PHILLY ONE-THREE',
+        k: '9.......9.6.....9.......9.......',
+        ch: '7.5.7.5.7.5.7.5.',
+        oh: '..8...8...8...8.',
+        sn: '....9.......9...',
+        cp: '....5.......5...',
+        gh: '..........3...............3...............3...............3...',
+        sw: 0.54
+      }
+    ],
+    [
+      'disco',
+      {
+        n: 'SUNSET ONE-THREE',
+        k: '9.....6.9.......9.....6.9.......',
+        ch: '6.5.6.5.6.5.6.5.',
+        rim: '..4...4...4...4.',
+        oh: '..............7.',
+        sn: '....8.......8...',
+        sw: 0.53
+      }
+    ],
+    [
+      'house',
+      {
+        n: 'GARAGE SYNC',
+        k: '9.......9.......9.......9...6...',
+        ch: '7...7...7...7...',
+        oh: '..9...9...9...9.',
+        cp: '....9.......9...',
+        sn: '....6.......6...',
+        sw: 0.6
+      }
+    ]
+  ].forEach(([era, T]) => {
     DRUM_T[era].push(T);
     DRUM_ALL.push({ ...T, era });
-  })
-);
-/* v1.759 EXTRACT-ALL lane 3 (271-file corpus): the disco deck was 13 four-on-the-floor beats and nothing
-   else, while the classic/philly records are bimodal — the typical file never plays four-on-the-floor at
-   all, and its second kick mask is beats 1&3 with a step-10 push (philly) or a step-6 push (sunset). The
-   house worlds are four-floor worlds, but garage still owns one syncopated mask. These three go on after
-   the DRUM_X pass, straight onto DRUM_T and DRUM_ALL together, so they take the last indices (38-40)
-   and no saved groove's beat number moves; the per-world weights in 46a-cards.js (DRUM_FF_W) decide
-   how often each kind is dealt in each world. */
-[
-  [
-    'disco',
-    {
-      n: 'PHILLY ONE-THREE',
-      k: '9.......9.6.....9.......9.......',
-      ch: '7.5.7.5.7.5.7.5.',
-      oh: '..8...8...8...8.',
-      sn: '....9.......9...',
-      cp: '....5.......5...',
-      gh: '..........3...............3...............3...............3...',
-      sw: 0.54
-    }
-  ],
-  [
-    'disco',
-    {
-      n: 'SUNSET ONE-THREE',
-      k: '9.....6.9.......9.....6.9.......',
-      ch: '6.5.6.5.6.5.6.5.',
-      rim: '..4...4...4...4.',
-      oh: '..............7.',
-      sn: '....8.......8...',
-      sw: 0.53
-    }
-  ],
-  [
-    'house',
-    {
-      n: 'GARAGE SYNC',
-      k: '9.......9.......9.......9...6...',
-      ch: '7...7...7...7...',
-      oh: '..9...9...9...9.',
-      cp: '....9.......9...',
-      sn: '....6.......6...',
-      sw: 0.6
-    }
-  ]
-].forEach(([era, T]) => {
-  DRUM_T[era].push(T);
-  DRUM_ALL.push({ ...T, era });
-});
+  });
+}
 const MOTIFS = [
   [0, 12],
   [7, 10, 12],
