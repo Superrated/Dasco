@@ -559,8 +559,6 @@ function* renderKitSteps(name) {
   return B;
 }
 const KITS = {};
-DBAL.P808 = { snare: 1.7, oh: 1.25, ch: 0.8 };
-DBAL.PDISCO = { snare: 1.3, oh: 1.25, ch: 0.8 };
 /* v1.769: kit and perc renders run on their own random stream, seeded by the kit
    id. They used to draw from Math.random, so the same kit rendered differently
    every time — and any render that happened while a seeded deal (REVIEW / TODAY /

@@ -1,0 +1,41 @@
+/* ---------- DATA LOADER (cards-out-of-code, phase 1: kits + lyrics) ----------
+   Wim's direction (2026-12-15): cards live outside the code. The libraries
+   that used to be literals in the JS now live in data/*.json at the repo
+   root, are copied to dist/data/ by build.py, precached by the service
+   worker, and fetched here BEFORE anything runs: the boot sequence in
+   80-main.js sits behind DATA_READY, so no code ever reads a library that
+   has not landed. A missing or malformed file halts the boot with a plain
+   message — the app never deals from an empty library.
+   Design: ~/workspace/dasco-cards-data/DESIGN.md §5. Later phases add their
+   family to DATA_FILES and their tables to the declarations below.
+   Provenance of the data files: tools/extract-phase1.mjs. */
+let KITX = null,
+  DBAL = null,
+  DRUM_UP = null,
+  LYRIC_BANK = null;
+const DATA_FILES = { kits: 'data/kits.json', lyrics: 'data/lyrics.json' };
+let DATA_READY = null;
+function loadData() {
+  if (DATA_READY) return DATA_READY;
+  DATA_READY = (async () => {
+    const got = {};
+    await Promise.all(
+      Object.entries(DATA_FILES).map(async ([fam, url]) => {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error('data/' + fam + ' failed to load (' + r.status + ')');
+        got[fam] = await r.json();
+      })
+    );
+    /* the tables land as the globals the engine already reads */
+    KITX = got.kits.KITX;
+    DBAL = got.kits.DBAL;
+    DRUM_UP = got.kits.DRUM_UP;
+    LYRIC_BANK = got.lyrics.LYRIC_BANK;
+    /* sanity: an empty or partial library must never reach the dealer */
+    if (!KITX || !DBAL || !DRUM_UP || !Array.isArray(LYRIC_BANK)) throw new Error('a data file is missing its tables');
+    if (!Object.keys(KITX).length || !Object.keys(DBAL).length || !Object.keys(DRUM_UP).length || !LYRIC_BANK.length)
+      throw new Error('a data file arrived empty');
+    return got;
+  })();
+  return DATA_READY;
+}

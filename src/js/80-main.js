@@ -241,55 +241,59 @@ function wire() {
   document.addEventListener('contextmenu', e => e.preventDefault());
 }
 
-const LOADED = load();
-if (!LOADED) {
-  initState();
-  S.mode = 'walk';
-  S.walk = { step: 0, cards: {}, cur: {} };
-  S.chordsSet = false;
-}
-applyScale();
-refreshB();
-if (S.hookKind && !HOOK_KINDS.includes(S.hookKind)) S.hookKind = null;
-S.mode = 'walk';
-buildUI();
-wire();
-/* v1.0: the app always opens on a blank groove. The last one is parked: MENU → BRING BACK returns it */
-{
-  const had = Object.keys((S.walk && S.walk.cur) || {}).some(k => k !== 'bpm' && k !== 'key');
-  if (LOADED) {
-    try {
-      localStorage.setItem(
-        'dd_prev',
-        JSON.stringify({ name: S.loopName || '', s: snapshot(), smpOn: !!(S.smp && S.smp.on), at: Date.now() })
-      );
-    } catch (e) {
-      quiet(e);
-    }
-    if (had) setTimeout(() => toast('Fresh groove! Your last one: ☰ MENU → ↶ BRING BACK'), 1200);
+/* ---------- BOOT (behind the data barrier, cards-out-of-code phase 1): everything in bootApp reads
+   libraries, so it runs only after loadData() has landed them — see the call at the end of this file ---------- */
+function bootApp() {
+  const LOADED = load();
+  if (!LOADED) {
+    initState();
+    S.mode = 'walk';
+    S.walk = { step: 0, cards: {}, cur: {} };
+    S.chordsSet = false;
   }
-  newLoop(true);
-}
-goStep(0);
-refresh();
-sizeCanvases();
-startScreen();
-requestAnimationFrame(loop);
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeCanvases);
-dlP = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
-/* installable app: register the offline cache when served from a real website (GitHub Pages). Inside a Claude artifact this quietly does nothing. */
-try {
-  if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.hostname))
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-} catch (e) {
-  quiet(e);
-}
-/* STORAGE: ask the browser to keep Dasco's loops and vocals (IndexedDB) instead of
-   clearing them when the phone runs low on space. Granted silently for an installed app. */
-try {
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-} catch (e) {
-  quiet(e);
+  applyScale();
+  refreshB();
+  if (S.hookKind && !HOOK_KINDS.includes(S.hookKind)) S.hookKind = null;
+  S.mode = 'walk';
+  buildUI();
+  wire();
+  /* v1.0: the app always opens on a blank groove. The last one is parked: MENU → BRING BACK returns it */
+  {
+    const had = Object.keys((S.walk && S.walk.cur) || {}).some(k => k !== 'bpm' && k !== 'key');
+    if (LOADED) {
+      try {
+        localStorage.setItem(
+          'dd_prev',
+          JSON.stringify({ name: S.loopName || '', s: snapshot(), smpOn: !!(S.smp && S.smp.on), at: Date.now() })
+        );
+      } catch (e) {
+        quiet(e);
+      }
+      if (had) setTimeout(() => toast('Fresh groove! Your last one: ☰ MENU → ↶ BRING BACK'), 1200);
+    }
+    newLoop(true);
+  }
+  goStep(0);
+  refresh();
+  sizeCanvases();
+  startScreen();
+  requestAnimationFrame(loop);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeCanvases);
+  dlP = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
+  /* installable app: register the offline cache when served from a real website (GitHub Pages). Inside a Claude artifact this quietly does nothing. */
+  try {
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.hostname))
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) {
+    quiet(e);
+  }
+  /* STORAGE: ask the browser to keep Dasco's loops and vocals (IndexedDB) instead of
+     clearing them when the phone runs low on space. Granted silently for an installed app. */
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  } catch (e) {
+    quiet(e);
+  }
 }
 
 /* ---------- INSTALL as a phone app (like Gliss) ----------
@@ -477,3 +481,13 @@ setTimeout(() => {
 setTimeout(() => {
   if (!window.TOUR_ON) installOffer();
 }, 1500);
+
+/* ---------- BOOT BARRIER (cards-out-of-code phase 1): the boot runs only
+   once the data files have landed; a failed load halts with a plain message
+   instead of dealing from an empty library ---------- */
+loadData()
+  .then(bootApp)
+  .catch(err => {
+    document.body.innerHTML = '<div class="loadhalt">Disco Dasco could not load its card library.<br>Check your connection and reload.</div>';
+    throw err;
+  });
