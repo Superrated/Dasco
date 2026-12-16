@@ -7,7 +7,8 @@
    (the keys passing chord, retired by default), feel (the looser band feel,
    a playback-time A/B on FEEL_OLD), hookfix (the hook stays in key, a
    playback-time A/B on HOOKFIX_OLD), strturn (the strings keep their written
-   notes at the band turnaround, a playback-time A/B on STRTURN_OLD).
+   notes at the band turnaround, a playback-time A/B on STRTURN_OLD), vibtap
+   (the strings vibrato taper, a playback-time A/B on VIBTAP_OLD via miCfg).
    seed+pack deal the same groove every visit. */
 const TODAY = [
   /* FAULT HUNT 2026-12-15: two playback-time A/Bs for the strings faults the hunt
@@ -106,6 +107,27 @@ const TODAY = [
     seed: 5151,
     pack: 'italo',
     xf: 'lead'
+  },
+  /* STRINGS VIBRATO TAPER (ear-ratified 2026-12-16 on the item2b bench pair —
+     "B is good" — and shipped behind VIBTAP_OLD): the strings vibrato depth
+     tapers as the pitch climbs, full depth to MIDI 80 and half at MIDI 89, so
+     the highest held notes stop swimming. This item is the in-app re-check of
+     the shipped default. The bench specimen itself was a constructed groove
+     no seed deals, so the item replays the closest dealer-realistic deal —
+     italo 5151, the same deal as str-pedal-guard / str-turn-landing, xf
+     forcing and all: its bar-4 strings note is a held F6 (MIDI 89), exactly
+     where the taper bites hardest. A playback-time A/B on VIBTAP_OLD (the
+     flag rides the miCfg post into the worklet). */
+  {
+    id: 'str-vib-taper',
+    g: 'STRINGS',
+    t: 'STRINGS · VIBRATO TAPER',
+    q: 'Same groove. The strings’ top note is a long held F6 from bar 4. On one side its vibrato is tapered — the wobble narrows as the pitch climbs, half depth at the top. On the other, the vibrato runs full depth at every pitch. Hear it in the held strings note.',
+    kind: 'vibtap',
+    sides: [true, false],
+    seed: 5151,
+    pack: 'italo',
+    xf: 'lead'
   }
 ];
 
@@ -122,7 +144,8 @@ const TODAY_KEEP = [
   'keys-passing-chord',
   'band-feel-looser',
   'hook-stays-in-key',
-  'str-turn-landing'
+  'str-turn-landing',
+  'str-vib-taper'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

@@ -69,7 +69,8 @@ const TN_SIDE = {
   kpass: v => (v ? 'NO PASSING' : 'KEYS SLIDE IN'),
   feel: v => (v ? 'LOOSER BAND' : 'TIGHT (OLD)'),
   hookfix: v => (v ? 'HOOK IN KEY' : 'HOOK (OLD)'),
-  strturn: v => (v ? 'NOTES KEPT' : 'AS SHIPPED')
+  strturn: v => (v ? 'NOTES KEPT' : 'AS SHIPPED'),
+  vibtap: v => (v ? 'VIBRATO TAPERED' : 'AS SHIPPED')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -85,7 +86,8 @@ function tnResetAB() {
   FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
   HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
   STRTURN_OLD = false; /* TURN SEAM FIX 2: the shipped default keeps the strings' written notes at the turn */
-  if (typeof miCfg === 'function') miCfg(); /* re-post the strings-snap state with the reset */
+  VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER: the shipped default tapers the strings vibrato at the top */
+  if (typeof miCfg === 'function') miCfg(); /* re-post the worklet state (strings snap, vibrato taper) with the reset */
   if (TN_SEEN) {
     S.dealSeen = TN_SEEN;
     TN_SEEN = null;
@@ -298,6 +300,11 @@ function tnSetup(x) {
   if (x.kind === 'strturn')
     /* TURN SEAM FIX 2: playback-time A/B — PLAY.hstr and strChordAhead read STRTURN_OLD per step */
     STRTURN_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'vibtap') {
+    /* STRINGS VIBRATO TAPER: playback-time A/B — the flag rides miCfg into the worklet, which reads VIBTAP_ON at every strings note-on */
+    VIBTAP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+    if (typeof miCfg === 'function') miCfg();
+  }
   const cacheKey = x.id + '|' + (x.kind === 'colour' ? (TN && TN.side ? TN.side : 0) : '');
   let cached = tnSnapGet(x, cacheKey);
   if (cached) {
@@ -332,11 +339,11 @@ function tnSetup(x) {
       if (S.kn && S.kn.lead) for (const k of ARP_KEYS.concat(['arpShape', 'arpRate', 'arpRange'])) delete S.kn.lead[k];
       regen('lead');
     }
-    if (x.kind === 'pedalguard' || x.kind === 'strturn')
+    if (x.kind === 'pedalguard' || x.kind === 'strturn' || x.kind === 'vibtap')
       /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
          so the vocabulary is actually heard inside the preview loop (the deal of
-         ear-proof pair 1). strturn replays that same diagnosed deal (italo 5151),
-         so it takes the same forcing. */
+         ear-proof pair 1). strturn and vibtap replay that same diagnosed deal (italo 5151),
+         so they take the same forcing. */
       ['lead', 'hstr', 'bass', 'chank'].forEach(q => {
         const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
         S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
@@ -395,6 +402,10 @@ function tnApply(x, side) {
   } else if (x.kind === 'strturn') {
     /* TURN SEAM FIX 2: read per step by PLAY.hstr, so the side switches live on the playing groove */
     STRTURN_OLD = !v;
+  } else if (x.kind === 'vibtap') {
+    /* STRINGS VIBRATO TAPER: re-post the cfg so the side switches live on the playing groove */
+    VIBTAP_OLD = !v;
+    if (typeof miCfg === 'function') miCfg();
   }
   dirty();
 }

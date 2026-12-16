@@ -2247,6 +2247,7 @@ const feelRnd = () => (_feelSeed = (_feelSeed * 16807) % 2147483647) / 214748364
 let HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: true = the pre-v1.862 reshape/follow of the hook */
 let FEEL_OLD = false; /* v1.860 BAND FEEL: true = the pre-v1.860 feel (tiny looseness, ×1.5 pocket, softer-only wobble) */
 let STRTURN_OLD = false; /* TURN SEAM FIX 2: true = the pre-fix strings at the band turnaround (the written line judged by the turn chord) */
+let VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER (ear-ratified 2026-12-16): true = the pre-taper strings vibrato, full depth at every pitch; the shipped default tapers the depth above MIDI 80 (half at MIDI 89) — the flag rides miCfg into the worklet */
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
 /* v1.751 ENGINE CONFLICTS 1: the FEEL page was dead whenever a drummer was set, which is the

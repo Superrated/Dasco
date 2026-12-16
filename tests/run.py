@@ -3112,9 +3112,9 @@ async def today_listening_sheet(b, url):
       todaySheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
     want_ids = ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord',
-                'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing']
-    check(r['n'] == 7 and r['ids'] == want_ids and len(set(r['ids'])) == 7, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/7 rated'), f"title/header: {r['title']} {r['header']}")
+                'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper']
+    check(r['n'] == 8 and r['ids'] == want_ids and len(set(r['ids'])) == 8, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/8 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     check(r['brassBaked'] == {'cut': 1500, 'vel': 0.8, 'flag': 'undefined', 'apply': 'undefined'}, f"brass baked (retune + hornens level rider, toggle deleted): {r['brassBaked']}")
@@ -3125,7 +3125,7 @@ async def today_listening_sheet(b, url):
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'AS SHIPPED', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/7 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/8 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (str-seam-cut follows the rated str-pedal-guard): {r['restored']} {r['resume']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -3329,7 +3329,7 @@ async def today_ratings_migration(b, url):
     check(L['str-pedal-guard']['st'] == 3 and L['str-pedal-guard']['c'] == 'today wins', f"dd_today rating kept: {L.get('str-pedal-guard')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/7 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/8 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores (str-pedal-guard rated, str-seam-cut is next): {r['resume']}")
@@ -3429,8 +3429,8 @@ async def today_queue_reset(b, url):
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing'], f"live queue: {r['on']}")
-    check(r['reset'] == 0 and r['all'] == 7, f"the retired definitions are deleted, not just off: {r}")
+    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper'], f"live queue: {r['on']}")
+    check(r['reset'] == 0 and r['all'] == 8, f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -3441,8 +3441,8 @@ async def today_batches_of_six(b, url):
     SKIP stays inside the batch and says why at its end, a fully rated batch offers
     NEXT BATCH ▸, and PREV BATCH walks back. Since the retired queue was deleted
     (2026-12-16) the queue is the live items in queue order — batch 1 is the first six,
-    batch 2 the str-turn-landing item on its own — so the walk covers batch 1 without a
-    hop, and a fully rated batch 1 offers the hop to batch 2."""
+    batch 2 the str-turn-landing and str-vib-taper items — so the walk covers batch 1
+    without a hop, and a fully rated batch 1 offers the hop to batch 2."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today');
       const o={order:tdOrder().map(i=>TODAY[i].id),nOn:TODAY.filter(tdOn).length};
@@ -3466,13 +3466,13 @@ async def today_batches_of_six(b, url):
       o.hop=!!hopBtn;
       if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing'], f"the queue is the live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 1], f"the active queue is a batch of 6 plus a batch of 1: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 2], f"the active queue is a batch of 6 plus a batch of 2: {len(r['order'])} items, sizes {r['sizes']}")
     check(r['first'] == 'str-pedal-guard' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
     check(r['walk'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'hook-stays-in-key', 'hook-stays-in-key'], f"SKIP walks the batch and stops at its end: {r['walk']}")
     check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")
     check(r['atFull'] == 'str-pedal-guard' and r['hdrFull'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated', f"fully rated, batch 1 reopens at its head with the full count: {r['atFull']} / {r['hdrFull']}")
-    check(r['hop'] and r['hopTo'] == 'str-turn-landing' and r['hdr2'] == 'BATCH 2 · 1 of 1 · 1 of 1 rated', f"batch 1 done offers the hop, and batch 2 is the turn item on its own: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
+    check(r['hop'] and r['hopTo'] == 'str-turn-landing' and r['hdr2'] == 'BATCH 2 · 1 of 2 · 2 of 2 rated', f"batch 1 done offers the hop, and batch 2 opens on the turn item: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -5446,6 +5446,35 @@ async def wrongness_strsnap_cfg(b, url):
       return o}''')
     check(r['port'], f"MI port present: {r}")
     check(r['snap'] is True, f"hsSnap is posted true (strings start on pitch): {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def strings_vib_taper_cfg(b, url):
+    """STRINGS VIBRATO TAPER (ear-ratified 2026-12-16 on the item2b bench pair):
+    miCfg posts vibTap to the worklet — on at the shipped default, off with
+    VIBTAP_OLD, back on after tnResetAB — and the inline worklet carries the
+    taper law (1 to MIDI 80, 0.5 at 89) at the three strings vibrato-depth
+    assignments of the hs handler (hs, hsx, hs2) and nowhere else."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const w=ms=>new Promise(r=>setTimeout(r,ms));
+      for(let i=0;i<80&&!(typeof MI!=='undefined'&&MI&&MI.port);i++)await w(100);
+      const o={port:!!(typeof MI!=='undefined'&&MI&&MI.port)};if(!o.port)return o;
+      const caps=[];const keep=MI.port.postMessage.bind(MI.port);
+      MI.port.postMessage=m=>{try{caps.push(JSON.parse(JSON.stringify(m)))}catch(e){}return keep(m)};
+      const last=()=>{for(let i=caps.length-1;i>=0;i--)if(caps[i]&&'vibTap'in caps[i])return caps[i].vibTap;return null};
+      miCfg();o.def=last();
+      VIBTAP_OLD=true;miCfg();o.old=last();
+      tnResetAB();o.reset=last();o.flag=VIBTAP_OLD;
+      MI.port.postMessage=keep;
+      const t=document.getElementById('mi-src').textContent;
+      o.law=t.includes('const VIBTAP = m => m <= 80 ? 1 : m >= 89 ? 0.5 : 1 - 0.5 * (m - 80) / 9');
+      o.sites=(t.match(/VIBTAP_ON \\? VIBTAP\\(e\\.m\\)/g)||[]).length;
+      o.hs2=t.includes('0.18 * (VIBTAP_ON ? VIBTAP(e.m + 12) : 1)');
+      return o}''')
+    check(r['port'], f"MI port present: {r}")
+    check(r['def'] is True and r['old'] is False, f"vibTap follows VIBTAP_OLD (default on, old off): {r}")
+    check(r['reset'] is True and r['flag'] is False, f"tnResetAB restores the shipped default: {r}")
+    check(r['law'] and r['sites'] == 2 and r['hs2'], f"the taper law sits at the hs/hsx/hs2 depth assignments: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
