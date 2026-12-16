@@ -3,7 +3,7 @@
    The chords stop fighting the drums: softer where the snare or the kick hits, a too-busy stab pattern loses its last-16th stabs.
    Room for the melody: while the hook or a vocal sings, guitar and chords thin out (fewer 16ths, shorter stabs) and duck (yieldBar).
    Sections move together: the whole band follows the section's dynamics (synGain, below), every step into the HOOK or the PEAK holds its breath.
-   Only cards that fit are dealt: a busy card on the same 16ths as another busy part is never dealt (busyClash in dealFit). */
+   Only cards that fit are dealt: a busy card on the same 16ths as another busy part is never dealt (busyClash in dealPass). */
 /* v1.455 the A/B switch: S.synOff plays the band without the synergy (the LISTEN TEST flips it).
    v1.456 in groups, so the test can tell which part helps: true = all off, or { lock, room, hits, energy, voice } = just those off.
    lock: the drummer leads (bass on the kick, guitar on the hats, the fitted patterns). room: space for the hook and the fills.
@@ -257,7 +257,7 @@ function bandHit(x) {
       if (pb % 8 === 7) crash(t, 0.55);
     }
     if (on.includes('bass') && aud('bass'))
-      bassNote(t + x.f('bass') * 0.35, bassRoot(ci) + 12 * kn('bass', 'oct', 0), x.d * 1.8, {
+      bassNote(t + x.f('bass') * 0.35, bassRoot(ci) + voiceOct('bass'), x.d * 1.8, {
         len: 2,
         tone: '0',
         v: 1

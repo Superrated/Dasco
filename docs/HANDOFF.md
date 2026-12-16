@@ -61,7 +61,74 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
    diffs only on pool groove 8441; a pristine-vs-pristine v1.864 control shows the same class; `--core` 22/22 and
    `today_queue_reset` green; `today_listening_sheet` passed on the pre-rebase tree and is flipping under load on
    this VM on BOTH trees — pristine v1.864 fails it at the same real-time sub-checks, so the flip is the known
-   load sensitivity, not the refactor). The remaining stages (DEAL/SHAPE/FIT/VOICE) are unstarted.
+   load sensitivity, not the refactor). **Stage 2 = DEAL is merged on `work/stage-deal` (2026-12-16,
+   held for publish):** the dealer is now ONE pass, `dealPass(p)` in 47-groove.js, with a fixed internal
+   order — (1) candidates, (2) selection, (3) insertions, (4) guarantees, (5) sounds, (6) no-twins,
+   (7) names, (8) re-score + best-first rank. The step bodies are the pre-merge statements verbatim, so
+   the draw sequence through a deal is unchanged; generation (GEN/hookShape/hookAnswer/grown/shadow/
+   from-bass) feeds step 1 through `card()` + `previewPat`, and `patFor`/`makeB` still assemble the
+   chosen card at apply time (`regen`) — those funnels were already single, so nothing there moved.
+   `dealFit` is renamed everywhere (src, tests, tools — zero mentions left). Gates on the branch: build
+   clean; a deterministic deal sweep built for this stage (Math.random replaced by a seeded PRNG over a
+   frozen fixture groove's state — the scorecard's recipe; 42 scenarios × 21 deals across all worlds,
+   every dealt card's spec, scores and preview pattern serialised) is **bit-identical base vs branch**,
+   and identical base vs base, so the instrument is sound; `--core` 22/22; the frozen-groove scorecard
+   vs a same-day base run differs only on the hook row (+0.3 out-of-key / −0.3 chord-tone / +0.1 clash —
+   the same spread the hook row shows between two runs of unmodified code, and frozen playback never
+   deals). No mechanism resisted consolidation. **Stage 3 = SHAPE is merged on `work/stage-shape`
+   (2026-12-16, stacked on DEAL, held for publish):** one named pass per timing domain — regen
+   (`shapeRegenPass`: dials → balance → dirty → shadow remat, callers keep their historical subsets;
+   bar-4 writers through `shapeBar4Pass`), pattern fetch/block (`shapePatPass` behind `x.pat`:
+   VERSE B/patFor → half-shift or LOOP 8 → `arrPat` siblings → articulation), per step
+   (`shapeStepSetup`: synergy → flourish slot; `shapeStepPlay`: PLAY_ORDER/flourish dispatch → band
+   hit + synergy answer → verse line → break → solo; two calls because rest/song-end/HIT-crash post
+   between them). Step bodies verbatim, draw order unchanged. **Resisted, documented in the
+   registry:** the 9 per-part SHAPE rows inside `PLAY[p]` (bass approach/figures, keys PUSH/LIFT,
+   chank FILLS/GHOSTS, strings behaviours/counter, drum/perc additions, LN-stack items, `hkdNote`)
+   — interleaved note-by-note with FIT/VOICE/FEEL and cross-part reads, extraction would reorder
+   draws/posted notes; revisit when FIT reorders that stack. Substitute chord (inside `setCi`) and
+   section levels (plan-time data) likewise stay. Gates: build clean; deterministic played-note
+   capture (6 frozen grooves × groove/LOOP 8/stamped-plan song/regen serialisation, 29,449 notes,
+   all mapped mechanisms firing except `hkdNote`): regen patterns bit-identical, 19/24 scenarios
+   note-identical, rest inside the same-night base-vs-base envelope (pitch sym-diff 35 vs 48);
+   `--core` 22/22; arranger/loop8/reshape/approach/TODAY subset 8/8; scorecard vs same-session
+   base within base-vs-base spread. **Stage 4 = VOICE is merged on `work/stage-voice`
+   (2026-12-16, stacked on SHAPE, held for publish):** register-at-posting consolidated behind
+   named entries at their historical points — `voiceOct(p)` (the one OCTAVE-chip reader for
+   playback + deal preview), `voiceFloor`/`voiceCeil` (+ `voiceLeadFloor`/`voiceBassFloor`),
+   `voiceLeadRegister` (LEAD_OCT + C6 ceiling), `voiceStrLineLane` (both playStr sites, one
+   definition), `voiceAdded` (HARMONY → strDbl, LN tail); the strings chord chain
+   (`strVoiceChain`: strNotes → strLane → strVoiceLead → strSpread → FIT guards), `keysFloor`
+   and `strOct`/`strTop` were already single funnels. Sounding pitch (drift, perfNote voice
+   side, partner/layer + WIDTH doubling, hsSnap, glides/falls, worklet detune/wander) is
+   documented as single funnels in the 42-voices VOICE header + registry; the worklet is
+   untouched. Two register rules the registry had missed are now listed (bass E1 floor, keys
+   C5 ceiling). **Resisted, documented in the registry:** LN-stack order (floor position —
+   FIT's reorder), keysNote C5 ceiling (interleaved with FIT guards), strGlidePad lane bypass,
+   editor/audition OCTAVE reads, worklet internals. Gates: build clean; deterministic capture
+   extended from SHAPE (42 scenarios, 42,592 MT notes + 8,137 worklet posts incl. final lead
+   register/dbl/oct flags; voice-oct/voice-dbl/voice-probe scenarios fire the chips, WIDTH,
+   strDbl, LEAD_OCT, strOct): regen bit-identical, branch inside base-vs-base envelope (pitch
+   sym-diff 6 vs 17, post sym-diff 20 vs 165); `--core` 22/22; register/strings/TODAY subset
+   8/8; scorecard within base-vs-base spread. **Stage 5 = FIT is built on `work/stage-fit`
+   (2026-12-16, stacked on VOICE, held for publish) — REPORT-ONLY, on Wim's word
+   (2026-12-16 02:51: "Fit report only"):** the joint pass the pipeline never had,
+   `src/js/50e-fit-report.js` — `fitTap` taps the MT posting stream while switched on
+   (copies numbers out, restores MT untouched; normal playback never switches it on)
+   and the pure `fitJointPass` classifies every cross-part semitone contact by the
+   three-rules doctrine (spelled-legal / offender / passing — not the raw clash
+   metric). It has no write path: it cannot move a note, by construction, and the
+   covering test proves it over deep-frozen input and a real plan. The 19 registry
+   FIT rows stay in place as the stage's distributed form; the pass adjudicates over
+   their output. Frozen-20 run (scorecard FIT section, report-only): 56 held contacts
+   (overlap ≥ 1 step, the Tier B yardstick) — legal 32, passing 21, **offender 3, all
+   one event** (groove 9227, bar 4 seam, chank E4 × keys F4 across the chord change);
+   17 brief offender grazes (< 1 step), two systematic figures (8572, 8703); bass 12
+   contacts, all legal; user-written notes in the fixtures: 0 (flag = `spec.ownN`).
+   Gates: deterministic VOICE capture base vs branch bit-identical 42/42 scenarios;
+   scorecard within same-build spread; `--core` 22/22. **Tier 3 is complete: all five
+   stages built, none changed the sound. FIT enforcement is NOT decided — it is
+   Wim's ear call on this offender list (one seam event + the brief figures).**
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
@@ -85,6 +152,14 @@ never offered) — the name-screen half of `work/drum-cursor` only; its editShee
 before each test and caps each at a timeout (DASCO_TEST_TIMEOUT, default 180s) — the local "hang" was a
 slow suite meeting a silent runner; the full suite completes locally at 133/143 with named, attributed
 failures. Dealt sound untouched by the editor work (editor-function diff only).
+
+**Tier 3 stages 2–5 (DEAL, SHAPE, VOICE, FIT) are built on `work/stage-deal` → `work/stage-shape` →
+`work/stage-voice` → `work/stage-fit` (stacked), held for the next publish train** — the dealer is one pass,
+`dealPass(p)`; SHAPE is one pass per timing domain; VOICE is named register entries + documented
+sounding-pitch funnels; FIT is the report-only joint pass (detail in item 3 above and
+`docs/mechanism-registry.md`). **Tier 3 complete — no stage changed the sound; FIT enforcement
+is undecided, pending Wim's ear on the offender list.** No version bump, nothing published from
+any of these branches.
 
 **v1.865 — Tier 3 stage 1 lands + the four rated old paths deleted (Knipoog).** The `work/stage-feel` branch
 (registry + FEEL stage merge) is on main. On top of it, the four A/B flags whose TODAY items Wim rated on

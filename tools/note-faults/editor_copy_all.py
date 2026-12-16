@@ -12,8 +12,8 @@ JS = r'''async(p)=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
    return E.filter(e=>e[0]===p).map(e=>[Math.round((e[1]-t0)/sdv),Math.round(e[2])])};
  const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
  let sd0=99;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
- for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);S.slots=[0,3,5,4];
- const seen=new Set(),cards=[];for(let i=0;i<120&&cards.length<a_max;i++){for(const c of dealFit(p)){const k=c.title||JSON.stringify(c.f).slice(0,80);if(!seen.has(k)){seen.add(k);cards.push(c)}}}
+ for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);S.slots=[0,3,5,4];
+ const seen=new Set(),cards=[];for(let i=0;i<120&&cards.length<a_max;i++){for(const c of dealPass(p)){const k=c.title||JSON.stringify(c.f).slice(0,80);if(!seen.has(k)){seen.add(k);cards.push(c)}}}
  const out=[];
  for(const c of cards){let r={title:c.title||'?'};
   try{applyCard(JSON.parse(JSON.stringify(c)));S.slots=[0,3,5,4];stop();

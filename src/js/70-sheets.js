@@ -796,7 +796,7 @@ function perfGroove(seed, pk) {
     S.key = Math.floor(Math.random() * 12);
     const kc = dealKeys();
     pickKey(kc[Math.floor(Math.random() * Math.min(3, kc.length))], true);
-    REV_PARTS.forEach(q => applyCard(dealFit(q)[0]));
+    REV_PARTS.forEach(q => applyCard(dealPass(q)[0]));
     S.walk.step = WALK.length - 1;
   } finally {
     Math.random = r0;
@@ -813,7 +813,7 @@ function perfLoads(seed) {
     const L = {},
       cur = S.walk.cur || {};
     REV_PARTS.forEach(p => {
-      const a = dealFit(p),
+      const a = dealPass(p),
         c0 = cur[p];
       L[p] = a.find(c => !c0 || c.title !== c0.title || c.snd !== c0.snd) || a[0];
     });

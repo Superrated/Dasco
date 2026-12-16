@@ -89,6 +89,15 @@ const pendMark = (P, pat) => {
     }
   P.pend = ls >= 0 ? { s: ls, l: pat[ls].len || 1 } : null;
 };
+/* SHAPE stage, build domain: the bar-4 writers' one entry. PHRASE[p]
+   rewrites bar 4 of the assembled 64-step pattern (drum fill figures,
+   perc hi/lo hits, bass approach stamp, chank down-strokes, keys stab,
+   lead VARY lift). patFor is the funnel for dealt patterns (seeded by
+   the card, skipped for noPhrase parts); vbBass (50-sequencer.js) routes
+   its vamp line through the same entry with its own seed. */
+function shapeBar4Pass(p, out, r) {
+  PHRASE[p](out, r);
+}
 function patFor(p, which) {
   const P = S.players[p];
   let src = which === 'B' && P.patB ? P.patB : P.pat;
@@ -134,7 +143,7 @@ function patFor(p, which) {
     out[48 + s] = base[16 + s];
   }
   if (PHRASE[p] && !P.noPhrase) {
-    PHRASE[p](out, rng((P.rs || 1) + 911));
+    shapeBar4Pass(p, out, rng((P.rs || 1) + 911));
   }
   if (p === 'lead') pendMark(P, out);
   const fo = fitPass(p, out);
@@ -580,7 +589,7 @@ function dealNotes(p, pat, cand) {
           else m = bassRoot(cc) + (e.off || 0);
           if (!e.anch && (e.tone === '0' || e.tone === 'o'))
             m += slashDelta(cc, slotIx(Math.floor(s / 16) + (push ? 1 : 0), s % 16));
-          n = [m + 12 * kn('bass', 'oct', 0)];
+          n = [m + voiceOct('bass')];
         }
       } catch (err) {
         n = [];
@@ -1456,7 +1465,7 @@ function dealInsert(cands, replaced, must) {
        twin must never stay silently: relax the score floor stepwise, then the
        demote gate (a taste ranking, never a clash), and say so in the console.
        Deterministic: same candidates, same order, no draws. Callers that pass
-       no `must` (dealFit's insertions) keep the strict behaviour — there, no
+       no `must` (dealPass's insertions) keep the strict behaviour — there, no
        insertion is a legitimate answer. */
     for (const f of [floor0 - 0.6, floor0 - 1.4, -Infinity]) {
       best = pick(f, false);
@@ -1468,279 +1477,28 @@ function dealInsert(cands, replaced, must) {
   }
   return best;
 }
-function dealFit(p) {
+/* DEAL stage pass (Tier 3 stage 2): the whole dealer for one part in ONE
+   pass, with a fixed internal order — (1) candidates, (2) selection,
+   (3) insertions, (4) guarantees, (5) sounds, (6) no-twins, (7) names,
+   (8) re-score + best-first rank. Every dealt card in the app comes
+   through here (the walk, the cards screen, REVIEW, TODAY). The stage's
+   generation funnel feeds step 1: card() (46a-cards.js) mints the specs
+   and previewPat materialises their patterns via GEN (24-generators.js)
+   — hookShape/hookAnswer, the grown hooks, shadowMat and gtrFromBass all
+   run inside that funnel, and patFor/makeB assemble the chosen card when
+   it is applied (regen). The stage's helpers and data stay where they
+   were (fitScore family, dealScore, dealInsert, dealNoTwins here;
+   dealQuotaOk/dealQuotaFix and grownCard in 47b-hookfit.js; busyClash in
+   50c-synergy.js), exactly as FEEL's data stayed in this file. Keeper
+   flags branch inside the steps that own them (HOOKCORP_OLD in step 4,
+   KEEP2_OLD in step 4, DEALSAME_OLD in step 6), both behaviours
+   preserved. The step bodies are the pre-merge dealer statements
+   verbatim and in the same order, so the random-draw sequence through a
+   deal is unchanged: for the same random stream the deal is identical. */
+function dealPass(p) {
   const C = [],
     seen = (S.dealSeen = S.dealSeen || {})[p] || [];
-  for (let k = 0; k < 22; k++) {
-    const c = card(p, k >= 10);
-    const pv = previewPat(c);
-    c._fit = fitScore(c, pv);
-    c._pers = pickPersonal(c);
-    c._score = c._fit + Math.random() * 0.25 + pickBonus(c);
-    /* v1.441 SYNERGY: only cards that fit are dealt (a busy card on another busy part's 16ths goes to the back, never shown if there are enough) */
-    if (busyClash(c, pv)) c._clash = 1;
-    C.push(c);
-  }
-  const fit = C.filter(c => !c._clash);
-  if (fit.length >= 4) C.splice(0, C.length, ...fit);
-  /* v1.719 a favourite only gets its nudge when it fits about as well as the best card here: taste picks between good cards, it never
-     pulls a clashing one to the front */
-  const bestFit = Math.max(...C.map(c => c._fit));
-  C.forEach(c => (c._score += c._pers > 0 && c._fit < bestFit - 0.3 ? 0 : c._pers));
-  C.sort((a, b) => b._score - a._score);
-  const out = [],
-    used = new Set(),
-    usedTitle = new Set() /* v1.585 no two SAME CHORDS cards */,
-    key = c =>
-      c.p === 'bass'
-        ? c.f.style
-        : c.p === 'lead'
-          ? (c.f.hook ?? c.title)
-          : c.p === 'hstr'
-            ? strRole(c) /* v1.475 four string cards, four different roles */
-            : c.p === 'perc'
-              ? c.title + c.sub
-              : c.title;
-  for (const pass of [0, 1, 2])
-    for (const c of C) {
-      if (out.length >= 3) break;
-      /* v0.215: 3 best + 1 wild = 4 cards, then NONE and MINE. Batch 2 quotas
-         (hook roles, perc families) hold in the first passes, then relax. */ if (
-        used.has(key(c)) ||
-        usedTitle.has(c.title) ||
-        (!pass && seen.includes(c.title)) ||
-        (pass < 2 && !dealQuotaOk(p, out, c))
-      )
-        continue;
-      used.add(key(c));
-      usedTitle.add(c.title);
-      out.push(c);
-    }
-  const wild =
-    C.slice(8).find(c => !used.has(key(c)) && !seen.includes(c.title) && dealQuotaOk(p, out, c)) ||
-    C.slice(8).find(c => !used.has(key(c)) && dealQuotaOk(p, out, c)) ||
-    C.slice(8).find(c => !used.has(key(c)) && !seen.includes(c.title)) ||
-    C.slice(8).find(c => !used.has(key(c))) ||
-    C.at(-1);
-  out.push(wild);
-  dealQuotaFix(p, out, C);
-  if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) {
-    const mc = dealInsert(
-      Array.from({ length: 8 }, () => memCard()),
-      out[out.length - 1]
-    );
-    if (mc) out[out.length - 1] = mc;
-  }
-  /* v1.102 the newest hook cards (CHORD TOP, the ONE NOTE cards, BASS SHADOW) were about 1 card in 50; now about 1 deal in 4 holds one (they also come up on their own) */
-  if (p === 'lead' && !out.some(c => hasTag(c, 'hook-fresh')) && Math.random() < 0.1) {
-    const fresh = [];
-    for (let t = 0; t < 400 && fresh.length < 6; t++) {
-      const c = card('lead', false);
-      if (hasTag(c, 'hook-fresh') && !out.some(o => o.title === c.title)) fresh.push(c);
-    }
-    const fc = dealInsert(fresh, out[out.length - 1]);
-    if (fc) out[out.length - 1] = fc;
-  }
-  /* v1.424 every hook deal holds one card made from the bassline that fits the bass (it takes the third best card's place, the wild card stays) */
-  const bg = p === 'lead' ? bassGroup() : null;
-  if (bg && out.length >= 3) {
-    const bc = dealInsert(
-      Array.from({ length: 8 }, () =>
-        bassCard(
-          bg,
-          out.map(c => c.snd)
-        )
-      ),
-      out[2]
-    );
-    /* v1.478 Wim: a bit less (100 grooves: the dealt hooks were sparser and less melodic than the library's): one in about 7 deals in 10,
-       a second one in about 3 in 10 (was always one, and a second 2 in 3) */
-    const useBc = bc && Math.random() < 0.7;
-    if (useBc) out[2] = bc;
-    /* v1.463 Wim: deal them more often: two of the four hook cards are made from the bassline (two different ones) about 2 deals in 3 */
-    if (useBc && Math.random() < 0.3) {
-      const b2 = dealInsert(
-        Array.from({ length: 8 }, () =>
-          bassCard(
-            bg,
-            out.map(c => c.snd)
-          )
-        ).filter(c => c && c.title !== bc.title),
-        out[1]
-      );
-      if (b2) out[1] = b2;
-    }
-  }
-  /* GROWN: one card grown from this bassline in every hook deal with a bass to grow
-     from. It must clear the same insertion floor as every inserted card.
-     Honesty II: GROWN used to eat the wild slot in every deal (wild kept 0/100).
-     Now it alternates: half the deals it takes the wild slot, half it takes the
-     third card's place and the true wild card (surprise outside the ranking) stays. */
-  if (p === 'lead' && bg && out.length >= 4) {
-    const gSlot = Math.random() < 0.5 ? 3 : 2;
-    const gc = dealInsert(
-      Array.from({ length: 6 }, () => grownCard(out.map(c => c.snd))),
-      out[gSlot]
-    );
-    if (gc) out[gSlot] = gc;
-  }
-  dealQuotaFix(p, out, C);
-  /* v1.462 MADE FROM THE BASSLINE, for guitar and strings too: every deal holds one card that plays off your bass (in the third card's place).
-     Guitar: DOUBLES THE BASS (the bassline as single notes, two octaves up, the classic disco unison) or BASS CHOPS (muted strokes on the bass's
-     rhythm, a ring on the one). Strings: HOLDS THE BASS (the bass's notes on the beat, held until its next note on a beat, two octaves up) */
-  /* Wim: not for the guitar (the strings only; gtrFromBass stays for later) */
-  if (
-    p === 'hstr' &&
-    bassGroup() &&
-    out.length >= 3 &&
-    Math.random() < 0.5 /* v1.477 in about half the deals (it was in all of them) */
-  ) {
-    const kind = 'hold',
-      used = out.map(c => c.snd),
-      L = SOUNDS[p].map(x => x[0]).filter(x => !used.includes(x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
-      W = worldNow(),
-      wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
-      snd = rnd(wl.length ? wl : L.length ? L : SOUNDS[p].map(x => x[0]));
-    const hold = {
-      p,
-      rs: rint(),
-      dens: 0.6,
-      snd,
-      f: { fromBass: kind },
-      title: { double: 'DOUBLES THE BASS', chops: 'BASS CHOPS', hold: 'HOLDS THE BASS' }[kind],
-      tags: [] /* v1.751 ENGINE CONFLICTS 10: no str-counter tag — pickBonus charged it -0.8 (v1.762: -0.25), so the deliberate HOLDS THE BASS insertion kept failing its own insertion floor and silently not happening */,
-      sub:
-        {
-          double: 'your bassline up high, note for note',
-          chops: 'muted strokes on the bass rhythm',
-          hold: 'long notes on the bass notes'
-        }[kind] +
-        ' · ' +
-        (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
-    };
-    if (dealInsert([hold], out[2])) out[2] = hold;
-  }
-  /* v1.475 COUNTER MELODY scores low on the fit (its picture is a few long notes), so about one string deal in three holds it in the line's place.
-     v1.762 kept, and it goes through dealInsert like every insertion: with the str-counter charge cut to -0.25 it now clears the floor on merit instead of fighting its own tag */
-  if (p === 'hstr' && !out.some(c => c.f && c.f.style === 'countermel') && Math.random() < 0.33) {
-    const k = out.findIndex(c => strRole(c) === 'line' && !c.mem && !c.mine);
-    if (k >= 0) {
-      const counters = [];
-      for (let t = 0; t < 300 && counters.length < 6; t++) {
-        const c = card('hstr', false);
-        if (c.f && c.f.style === 'countermel') counters.push(c);
-      }
-      const cc = dealInsert(counters, out[k]);
-      if (cc) out[k] = cc;
-    }
-  }
-  S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
-  /* v1.460 THE BASS LEADS THE CHORDS: the bass already moves through a progression, so one of the four chord cards keeps it (it chooses the
-     chords' colour and rhythm), the others offer a new progression (the bass follows whichever you pick).
-     v1.855 ONE KEEPER (Wim's chosen five): it was two until now — the same progression twice, only the sound
-     different (KEEP · M1 PIANO / KEEP · M1 ORGAN), a wasted slot in every chord deal. */
-  if (p === 'keys' && S.walk.cur.bass)
-    out
-      .filter(c => c.f && Array.isArray(c.f.chords) && !c.mem && !c.mine)
-      .slice(0, KEEP2_OLD ? 2 : 1)
-      .forEach(c => {
-        c.f.chords = S.slots.slice();
-        c.f.rate = S.chordRate || 1;
-        c.keepChords = 1; /* named below, once sounds settle: KEEP · <sound>, never two SAME CHORDS */
-        c.sub = 'keeps the bass chords · ' + c.sub.split(' · ').slice(1).join(' · ');
-      });
-  /* v1.477 OFF-BEAT COMPING (100 grooves test: the chords hit on the beat in 9 of 11): every chord deal holds at least two stab cards that comp
-     mostly off the beat. A card below that gets an off-beat rhythm of its own sound; pads and held chords keep theirs */
-  if (p === 'keys') {
-    const isOff = c => c.f && c.f.l != null && keysOffFrac(c.snd, c.f.l) >= 0.55,
-      canStab = c => c.f && c.f.chords && !c.mine && !c.mem && !c.f.heldN && !SUSTAIN.has(c.snd);
-    let need = 2 - out.filter(isOff).length;
-    for (const c of out) {
-      if (need <= 0) break;
-      if (isOff(c) || !canStab(c)) continue;
-      const l = keysDealOff(c.snd);
-      if (l == null) continue;
-      c.f.l = l;
-      if (c.f.kn && c.f.kn.push && !keysPushable(c.snd, l)) delete c.f.kn.push;
-      delete c._pv;
-      need--;
-    }
-  }
-  /* v1.187 BOLD CHORDS: every chord deal holds one card with a striking colour (quartal, spread, a pedal note or slide-ins) */
-  if (
-    p === 'keys' &&
-    !out.some(c => c.f && (['quartal', 'spread'].includes(c.f.col) || c.f.pedal != null || c.f.pass))
-  ) {
-    const c = out.find(c => c.f && !c.mem && c.f.chords);
-    if (c) {
-      c.f.col = rnd(['quartal', 'spread']);
-      c.sub = c.sub + ' · ' + c.f.col;
-    }
-  }
-  /* v1.194 RUNS: about one card in three (bass, hook, chords, guitar, strings) plays a little run or flourish at the end of its phrases */
-  if (['bass', 'lead', 'chank', 'hstr'].includes(p))
-    out.forEach(c => {
-      if (c.f && !c.mem && !c.mine && !fromBass(c) && Math.random() < 0.3) {
-        c.f.runs = 1;
-        c.sub += ' · ✨ flourish';
-      }
-    });
-  /* Batch 2 HOOK SPACE: presence guarantee is 2+ onsets/bar (was 4+; records sit
-     near 2.26 with rest bars), and dealt written hooks may carry a rest bar
-     (bar 2 or 4 empty, a deal-time variant in the spec — library untouched). */
-  if (p === 'lead' && out.length >= 4) {
-    const perBar = c => {
-      const pv = previewPat(c);
-      return pv && pv.length ? onsets(pv).size / (pv.length / 16) : 0;
-    };
-    /* v1.751 ENGINE CONFLICTS 5: rest bars are stamped FIRST and presence is measured after,
-       on the pattern as it will play — the rest assignment used to run after the presence
-       insertion and could empty a bar of the very card inserted for presence. Presence is
-       the last repair in this block, and dealQuotaFix below is presence-aware, so nothing
-       after this point can undo it. */
-    for (const c of out) {
-      if (!HOOKCORP_OLD) break; /* v1.787: no stamped rest bars — written hooks play as written */
-      if (!c.f || c.mine || c.mem || c.f.grown || fromBass(c) || c.f.kind === 'arp') continue;
-      if (perBar(c) < 3) continue;
-      {
-        /* v1.778 CORPUS FIX: hook rest bars were the single biggest gap in the app — 3-18%
-           of bars against the records' 32-78% in EVERY world (the pre-v1.778 stamp rested one bar
-           on a third of cards = ~8%). The stamp now rests one to three bars (never bar 1:
-           a loop starts with its hook) with per-world chances whose expectation is the
-           world's record share of rest bars (REST_P below). The presence repair after
-           this loop still measures the pattern as it will play, rests included. */
-        const P = REST_P[typeof worldId === 'function' ? worldId() : null] || REST_P.live,
-          bars = [];
-        const order = Math.random() < 0.5 ? [1, 2, 3] : [2, 1, 3];
-        if (Math.random() < P[0]) bars.push(order[0]);
-        if (Math.random() < P[1]) bars.push(order[1]);
-        if (bars.length === 2 && Math.random() < 0.3) bars[1] = 3; /* sometimes the turnaround bar rests instead */
-        if (Math.random() < P[2] && bars.length >= 2 && !bars.includes(3)) bars.push(3);
-        if (!bars.length) continue;
-        c.f = { ...c.f, restBars: bars };
-      }
-      if (!c.sub.includes('rest bar')) c.sub += ' · rest bar';
-      delete c._pv;
-      delete c._dens;
-    }
-    const PRES = HOOKCORP_OLD ? 2 : 4; /* v1.787: the presence floor is 4+ onsets/bar again */
-    if (!out.some(c => !c.mine && !c.mem && perBar(c) >= PRES)) {
-      const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && !c._clash && perBar(c) >= PRES);
-      if (cand) out[out.length - 1] = cand;
-    }
-    dealQuotaFix(p, out, C);
-  }
-  /* v1.497 (5) AN ANSWER FOR BARS 5-8: bars 5-8 differed from 1-4 by only 0.17 in the test. One dealt hook or
-     string card always carries the flourish (the bar-8 answer), so the loop ends written, not just looped. */
-  if ((p === 'lead' || p === 'hstr') && out.length && !out.some(c => c.f && c.f.runs)) {
-    const c = out.find(c => c.f && !c.mem && !c.mine && !fromBass(c));
-    if (c) {
-      c.f.runs = 1;
-      if (!c.sub.includes('flourish')) c.sub += ' · ✨ flourish';
-    }
-  }
-  /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...)
-     v1.744: with a pack picked it is the pack's signature (first in its pool), so twins don't share it */
+  let out = null;
   /* Honesty II: whenever a dealt card's sound is reassigned, its words follow.
      The sub used to keep naming the old sound (perc titles lied outright). */
   const setCardSnd = (c, ns) => {
@@ -1753,149 +1511,452 @@ function dealFit(p) {
     else if (p === 'drums') c.sub = 'on a ' + nm;
     else if (c.sub && c.sub.includes(oldNm)) c.sub = c.sub.split(oldNm).join(nm);
   };
-  try {
-    const W = worldNow(),
-      /* a skipped sound is never a signature: the first one in the list that may be dealt */
-      sig = ((typeof packPool === 'function' && packPool(p)) || (W && W[p]) || []).find(x => !sndSkipped(p, x));
-    if (sig && p !== 'keys' && !out.some(c => c.snd === sig) && SOUNDS[p].some(x => x[0] === sig)) {
-      const c = out[1] || out[0];
-      /* a perc signature only lands if the pattern is written for that instrument */
-      if (p !== 'perc' || !c.f || !PERC_FIT[c.f.pv] || PERC_FIT[c.f.pv].includes(sig)) setCardSnd(c, sig);
+
+  /* (1) CANDIDATES: 22 cards minted, previewed and scored; a busy-clashing card is vetoed, and if enough cards fit, only the fit ones stay in the pool */
+  const stepCandidates = () => {
+    for (let k = 0; k < 22; k++) {
+      const c = card(p, k >= 10);
+      const pv = previewPat(c);
+      c._fit = fitScore(c, pv);
+      c._pers = pickPersonal(c);
+      c._score = c._fit + Math.random() * 0.25 + pickBonus(c);
+      /* v1.441 SYNERGY: only cards that fit are dealt (a busy card on another busy part's 16ths goes to the back, never shown if there are enough) */
+      if (busyClash(c, pv)) c._clash = 1;
+      C.push(c);
     }
-  } catch (e) {
-    quiet(e);
-  }
-  /* five cards (v0.183), five different sounds. Honesty II: a replacement must
-     avoid every other card's sound, not just the ones already walked past —
-     the old sequential set let a replacement collide with a later card
-     (two FM FUNK PLUCK hooks in one deal). */
-  const snds = new Set();
-  out.forEach(c => {
-    const others = new Set(out.filter(o => o !== c).map(o => o.snd));
-    /* v1.102: the warm basses lead, but the other basses (SEQUENCER, WOBBLE, ITALO SAW, DX, ORGAN, JUNO, SLAP) get dealt too, about 1 card in 4;
-       HOUSE BOUNCE keeps its own short house bass */
-    /* v1.744 a pack-pool bass (munich seq, jack sub...) is identity, not a cold bass to warm up */
+    const fit = C.filter(c => !c._clash);
+    if (fit.length >= 4) C.splice(0, C.length, ...fit);
+  };
+  /* (2) SELECT: a favourite is only nudged when it fits nearly as well as the best; three cards by rank (quotas and the no-repeat memory hold in the early passes), then the wild card */
+  const stepSelect = () => {
+    /* v1.719 a favourite only gets its nudge when it fits about as well as the best card here: taste picks between good cards, it never
+       pulls a clashing one to the front */
+    const bestFit = Math.max(...C.map(c => c._fit));
+    C.forEach(c => (c._score += c._pers > 0 && c._fit < bestFit - 0.3 ? 0 : c._pers));
+    C.sort((a, b) => b._score - a._score);
+    out = [];
+    const used = new Set(),
+      usedTitle = new Set() /* v1.585 no two SAME CHORDS cards */,
+      key = c =>
+        c.p === 'bass'
+          ? c.f.style
+          : c.p === 'lead'
+            ? (c.f.hook ?? c.title)
+            : c.p === 'hstr'
+              ? strRole(c) /* v1.475 four string cards, four different roles */
+              : c.p === 'perc'
+                ? c.title + c.sub
+                : c.title;
+    for (const pass of [0, 1, 2])
+      for (const c of C) {
+        if (out.length >= 3) break;
+        /* v0.215: 3 best + 1 wild = 4 cards, then NONE and MINE. Batch 2 quotas
+           (hook roles, perc families) hold in the first passes, then relax. */ if (
+          used.has(key(c)) ||
+          usedTitle.has(c.title) ||
+          (!pass && seen.includes(c.title)) ||
+          (pass < 2 && !dealQuotaOk(p, out, c))
+        )
+          continue;
+        used.add(key(c));
+        usedTitle.add(c.title);
+        out.push(c);
+      }
+    const wild =
+      C.slice(8).find(c => !used.has(key(c)) && !seen.includes(c.title) && dealQuotaOk(p, out, c)) ||
+      C.slice(8).find(c => !used.has(key(c)) && dealQuotaOk(p, out, c)) ||
+      C.slice(8).find(c => !used.has(key(c)) && !seen.includes(c.title)) ||
+      C.slice(8).find(c => !used.has(key(c))) ||
+      C.at(-1);
+    out.push(wild);
+  };
+  /* (3) INSERTIONS: quota repair, then the dealt-in cards — the memory chord card, a hook-fresh card, the bass-made hooks, a GROWN hook, HOLDS THE BASS, the counter-melody — each through dealInsert's scored floor; the no-repeat memory is updated here, before the guarantees read the deal as dealt */
+  const stepInsert = () => {
+    dealQuotaFix(p, out, C);
+    if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) {
+      const mc = dealInsert(
+        Array.from({ length: 8 }, () => memCard()),
+        out[out.length - 1]
+      );
+      if (mc) out[out.length - 1] = mc;
+    }
+    /* v1.102 the newest hook cards (CHORD TOP, the ONE NOTE cards, BASS SHADOW) were about 1 card in 50; now about 1 deal in 4 holds one (they also come up on their own) */
+    if (p === 'lead' && !out.some(c => hasTag(c, 'hook-fresh')) && Math.random() < 0.1) {
+      const fresh = [];
+      for (let t = 0; t < 400 && fresh.length < 6; t++) {
+        const c = card('lead', false);
+        if (hasTag(c, 'hook-fresh') && !out.some(o => o.title === c.title)) fresh.push(c);
+      }
+      const fc = dealInsert(fresh, out[out.length - 1]);
+      if (fc) out[out.length - 1] = fc;
+    }
+    /* v1.424 every hook deal holds one card made from the bassline that fits the bass (it takes the third best card's place, the wild card stays) */
+    const bg = p === 'lead' ? bassGroup() : null;
+    if (bg && out.length >= 3) {
+      const bc = dealInsert(
+        Array.from({ length: 8 }, () =>
+          bassCard(
+            bg,
+            out.map(c => c.snd)
+          )
+        ),
+        out[2]
+      );
+      /* v1.478 Wim: a bit less (100 grooves: the dealt hooks were sparser and less melodic than the library's): one in about 7 deals in 10,
+         a second one in about 3 in 10 (was always one, and a second 2 in 3) */
+      const useBc = bc && Math.random() < 0.7;
+      if (useBc) out[2] = bc;
+      /* v1.463 Wim: deal them more often: two of the four hook cards are made from the bassline (two different ones) about 2 deals in 3 */
+      if (useBc && Math.random() < 0.3) {
+        const b2 = dealInsert(
+          Array.from({ length: 8 }, () =>
+            bassCard(
+              bg,
+              out.map(c => c.snd)
+            )
+          ).filter(c => c && c.title !== bc.title),
+          out[1]
+        );
+        if (b2) out[1] = b2;
+      }
+    }
+    /* GROWN: one card grown from this bassline in every hook deal with a bass to grow
+       from. It must clear the same insertion floor as every inserted card.
+       Honesty II: GROWN used to eat the wild slot in every deal (wild kept 0/100).
+       Now it alternates: half the deals it takes the wild slot, half it takes the
+       third card's place and the true wild card (surprise outside the ranking) stays. */
+    if (p === 'lead' && bg && out.length >= 4) {
+      const gSlot = Math.random() < 0.5 ? 3 : 2;
+      const gc = dealInsert(
+        Array.from({ length: 6 }, () => grownCard(out.map(c => c.snd))),
+        out[gSlot]
+      );
+      if (gc) out[gSlot] = gc;
+    }
+    dealQuotaFix(p, out, C);
+    /* v1.462 MADE FROM THE BASSLINE, for guitar and strings too: every deal holds one card that plays off your bass (in the third card's place).
+       Guitar: DOUBLES THE BASS (the bassline as single notes, two octaves up, the classic disco unison) or BASS CHOPS (muted strokes on the bass's
+       rhythm, a ring on the one). Strings: HOLDS THE BASS (the bass's notes on the beat, held until its next note on a beat, two octaves up) */
+    /* Wim: not for the guitar (the strings only; gtrFromBass stays for later) */
     if (
-      p === 'bass' &&
-      !WARM_BASS.includes(c.snd) &&
-      !(typeof packPool === 'function' && (packPool('bass') || []).includes(c.snd)) &&
-      c.f.style !== 'bounce' &&
-      Math.random() < 0.55
+      p === 'hstr' &&
+      bassGroup() &&
+      out.length >= 3 &&
+      Math.random() < 0.5 /* v1.477 in about half the deals (it was in all of them) */
     ) {
-      const warm = WARM_BASS.filter(x => !others.has(x));
-      if (warm.length) setCardSnd(c, rnd(warm));
+      const kind = 'hold',
+        used = out.map(c => c.snd),
+        L = SOUNDS[p].map(x => x[0]).filter(x => !used.includes(x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
+        W = worldNow(),
+        wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
+        snd = rnd(wl.length ? wl : L.length ? L : SOUNDS[p].map(x => x[0]));
+      const hold = {
+        p,
+        rs: rint(),
+        dens: 0.6,
+        snd,
+        f: { fromBass: kind },
+        title: { double: 'DOUBLES THE BASS', chops: 'BASS CHOPS', hold: 'HOLDS THE BASS' }[kind],
+        tags: [] /* v1.751 ENGINE CONFLICTS 10: no str-counter tag — pickBonus charged it -0.8 (v1.762: -0.25), so the deliberate HOLDS THE BASS insertion kept failing its own insertion floor and silently not happening */,
+        sub:
+          {
+            double: 'your bassline up high, note for note',
+            chops: 'muted strokes on the bass rhythm',
+            hold: 'long notes on the bass notes'
+          }[kind] +
+          ' · ' +
+          (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
+      };
+      if (dealInsert([hold], out[2])) out[2] = hold;
     }
-    if (snds.has(c.snd)) {
-      let pool =
-        p === 'perc' && c.f && PERC_FIT[c.f.pv]
-          ? PERC_FIT[c.f.pv].slice() /* perc stays in the family its pattern is written for */
-          : p === 'bass' && c.f.style !== 'bounce'
-            ? WARM_BASS.slice()
-            : p === 'bass'
-              ? ['organ', 'fm', 'juno', 'plfm']
-              : SOUNDS[p].map(x => x[0]);
-      const poolFree = typeof packPool === 'function' ? (packPool(p) || []).filter(x => pool.includes(x)) : [];
-      if (poolFree.length && Math.random() < 0.85) pool = poolFree;
-      const free = pool.filter(x => !others.has(x) && !sndSkipped(p, x));
-      /* a replacement sound is not a back door for a demoted one */
-      const okFree = free.filter(x => ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
-      if (free.length) setCardSnd(c, rnd(okFree.length ? okFree : free));
-    }
-    if (p === 'perc') percSync(c);
-    snds.add(c.snd);
-  });
-  /* v1.847 NO TWINS (Wim's app review: "KEEP · RHODES and KEEP · WURLI, same chords, only the sound differs"):
-     two cards in one deal never play the same rhythm. A chord card that copies another's rhythm gets a rhythm of its
-     own; any other part swaps the copy for the best unused candidate that plays something else. DEALSAME_OLD keeps
-     the old deal. A share across deals, so it cannot be judged as one A/B groove in TODAY. */
-  if (!DEALSAME_OLD && p !== 'drums') dealNoTwins(p, out, C, setCardSnd);
-  /* Honesty II: quota repair runs last, after every insertion and reassignment */
-  dealQuotaFix(p, out, C);
-  /* Honesty II: no two cards in a deal share a title (perc dealt two ANSWER HITS);
-     the second one is named by the sound that tells it apart */
-  {
-    const seenT = new Set();
-    out.forEach(c => {
-      if (seenT.has(c.title)) {
-        /* v1.826 perc: name it by the instrument its sub says plays (the kit name could
-           say TIMBALES on a cowbell pattern — honesty2_deals' perc title rule) */
-        const nm =
-          p === 'perc' && c.sub
-            ? c.sub.split(' · ')[0].split(' + ')[0].toUpperCase()
-            : (SOUNDS[p].find(x => x[0] === c.snd) || [0, c.snd])[1];
-        c.title = c.title + ' · ' + nm;
-        if (seenT.has(c.title)) c.title += ' 2';
+    /* v1.475 COUNTER MELODY scores low on the fit (its picture is a few long notes), so about one string deal in three holds it in the line's place.
+       v1.762 kept, and it goes through dealInsert like every insertion: with the str-counter charge cut to -0.25 it now clears the floor on merit instead of fighting its own tag */
+    if (p === 'hstr' && !out.some(c => c.f && c.f.style === 'countermel') && Math.random() < 0.33) {
+      const k = out.findIndex(c => strRole(c) === 'line' && !c.mem && !c.mine);
+      if (k >= 0) {
+        const counters = [];
+        for (let t = 0; t < 300 && counters.length < 6; t++) {
+          const c = card('hstr', false);
+          if (c.f && c.f.style === 'countermel') counters.push(c);
+        }
+        const cc = dealInsert(counters, out[k]);
+        if (cc) out[k] = cc;
       }
-      seenT.add(c.title);
-    });
-  }
-  /* keeper chord cards are named by what differs between them (their sound, then their figure), so a deal
-     never shows two cards with the same title (the v1.585 dedupe used to be undone by the SAME CHORDS rename) */
-  if (p === 'keys') {
-    const taken = new Set(out.filter(c => !c.keepChords).map(c => c.title));
-    out
-      .filter(c => c.keepChords)
-      .forEach(c => {
-        const nm = (SOUNDS.keys.find(x => x[0] === c.snd) || [0, c.snd])[1];
-        c.title = 'KEEP · ' + nm;
-        if (taken.has(c.title))
-          c.title += ' · ' + ((c.f.tags || '').split(' · ')[0] || c.f.col || 'stabs').toUpperCase();
-        if (taken.has(c.title)) c.title += ' 2';
-        taken.add(c.title);
+    }
+    S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
+  };
+  /* (4) GUARANTEES: what every deal of this part must hold — the KEEP chord cap, off-beat comping, a bold chord colour, the flourish stamps, the hook rest bars + presence floor, the bars 5-8 answer */
+  const stepGuarantee = () => {
+    /* v1.460 THE BASS LEADS THE CHORDS: the bass already moves through a progression, so one of the four chord cards keeps it (it chooses the
+       chords' colour and rhythm), the others offer a new progression (the bass follows whichever you pick).
+       v1.855 ONE KEEPER (Wim's chosen five): it was two until now — the same progression twice, only the sound
+       different (KEEP · M1 PIANO / KEEP · M1 ORGAN), a wasted slot in every chord deal. */
+    if (p === 'keys' && S.walk.cur.bass)
+      out
+        .filter(c => c.f && Array.isArray(c.f.chords) && !c.mem && !c.mine)
+        .slice(0, KEEP2_OLD ? 2 : 1)
+        .forEach(c => {
+          c.f.chords = S.slots.slice();
+          c.f.rate = S.chordRate || 1;
+          c.keepChords = 1; /* named below, once sounds settle: KEEP · <sound>, never two SAME CHORDS */
+          c.sub = 'keeps the bass chords · ' + c.sub.split(' · ').slice(1).join(' · ');
+        });
+    /* v1.477 OFF-BEAT COMPING (100 grooves test: the chords hit on the beat in 9 of 11): every chord deal holds at least two stab cards that comp
+       mostly off the beat. A card below that gets an off-beat rhythm of its own sound; pads and held chords keep theirs */
+    if (p === 'keys') {
+      const isOff = c => c.f && c.f.l != null && keysOffFrac(c.snd, c.f.l) >= 0.55,
+        canStab = c => c.f && c.f.chords && !c.mine && !c.mem && !c.f.heldN && !SUSTAIN.has(c.snd);
+      let need = 2 - out.filter(isOff).length;
+      for (const c of out) {
+        if (need <= 0) break;
+        if (isOff(c) || !canStab(c)) continue;
+        const l = keysDealOff(c.snd);
+        if (l == null) continue;
+        c.f.l = l;
+        if (c.f.kn && c.f.kn.push && !keysPushable(c.snd, l)) delete c.f.kn.push;
+        delete c._pv;
+        need--;
+      }
+    }
+    /* v1.187 BOLD CHORDS: every chord deal holds one card with a striking colour (quartal, spread, a pedal note or slide-ins) */
+    if (
+      p === 'keys' &&
+      !out.some(c => c.f && (['quartal', 'spread'].includes(c.f.col) || c.f.pedal != null || c.f.pass))
+    ) {
+      const c = out.find(c => c.f && !c.mem && c.f.chords);
+      if (c) {
+        c.f.col = rnd(['quartal', 'spread']);
+        c.sub = c.sub + ' · ' + c.f.col;
+      }
+    }
+    /* v1.194 RUNS: about one card in three (bass, hook, chords, guitar, strings) plays a little run or flourish at the end of its phrases */
+    if (['bass', 'lead', 'chank', 'hstr'].includes(p))
+      out.forEach(c => {
+        if (c.f && !c.mem && !c.mine && !fromBass(c) && Math.random() < 0.3) {
+          c.f.runs = 1;
+          c.sub += ' · ✨ flourish';
+        }
       });
-  }
-  out.forEach(c => (c.fav = ((picksGet()[c.p] || {})[c.title] || 0) >= 2)); /* v1.719 ★ = kept at least twice */
-  /* v1.207 the dealt kits are built ahead, so tapping a card plays at once */
-  if (p === 'drums' || p === 'perc') out.forEach(c => kitWarm(p === 'drums' ? 'd' : 'p', c.snd));
-  /* v1.102 every beat card says its feel: STRAIGHT, LIGHT SWING, SHUFFLE, KICK SKIPS, BROKEN or HALF-TIME */
-  if (p === 'drums')
-    out.forEach(c => {
-      try {
-        const f = drumFeel(c, previewPat(c));
-        if (f && !c.sub.includes(f)) c.sub += ' · ' + f;
-      } catch (e) {
-        quiet(e);
+    /* Batch 2 HOOK SPACE: presence guarantee is 2+ onsets/bar (was 4+; records sit
+       near 2.26 with rest bars), and dealt written hooks may carry a rest bar
+       (bar 2 or 4 empty, a deal-time variant in the spec — library untouched). */
+    if (p === 'lead' && out.length >= 4) {
+      const perBar = c => {
+        const pv = previewPat(c);
+        return pv && pv.length ? onsets(pv).size / (pv.length / 16) : 0;
+      };
+      /* v1.751 ENGINE CONFLICTS 5: rest bars are stamped FIRST and presence is measured after,
+         on the pattern as it will play — the rest assignment used to run after the presence
+         insertion and could empty a bar of the very card inserted for presence. Presence is
+         the last repair in this block, and dealQuotaFix below is presence-aware, so nothing
+         after this point can undo it. */
+      for (const c of out) {
+        if (!HOOKCORP_OLD) break; /* v1.787: no stamped rest bars — written hooks play as written */
+        if (!c.f || c.mine || c.mem || c.f.grown || fromBass(c) || c.f.kind === 'arp') continue;
+        if (perBar(c) < 3) continue;
+        {
+          /* v1.778 CORPUS FIX: hook rest bars were the single biggest gap in the app — 3-18%
+             of bars against the records' 32-78% in EVERY world (the pre-v1.778 stamp rested one bar
+             on a third of cards = ~8%). The stamp now rests one to three bars (never bar 1:
+             a loop starts with its hook) with per-world chances whose expectation is the
+             world's record share of rest bars (REST_P below). The presence repair after
+             this loop still measures the pattern as it will play, rests included. */
+          const P = REST_P[typeof worldId === 'function' ? worldId() : null] || REST_P.live,
+            bars = [];
+          const order = Math.random() < 0.5 ? [1, 2, 3] : [2, 1, 3];
+          if (Math.random() < P[0]) bars.push(order[0]);
+          if (Math.random() < P[1]) bars.push(order[1]);
+          if (bars.length === 2 && Math.random() < 0.3) bars[1] = 3; /* sometimes the turnaround bar rests instead */
+          if (Math.random() < P[2] && bars.length >= 2 && !bars.includes(3)) bars.push(3);
+          if (!bars.length) continue;
+          c.f = { ...c.f, restBars: bars };
+        }
+        if (!c.sub.includes('rest bar')) c.sub += ' · rest bar';
+        delete c._pv;
+        delete c._dens;
       }
+      const PRES = HOOKCORP_OLD ? 2 : 4; /* v1.787: the presence floor is 4+ onsets/bar again */
+      if (!out.some(c => !c.mine && !c.mem && perBar(c) >= PRES)) {
+        const cand = C.find(c => !out.includes(c) && !c.mine && !c.mem && !c._clash && perBar(c) >= PRES);
+        if (cand) out[out.length - 1] = cand;
+      }
+      dealQuotaFix(p, out, C);
+    }
+    /* v1.497 (5) AN ANSWER FOR BARS 5-8: bars 5-8 differed from 1-4 by only 0.17 in the test. One dealt hook or
+       string card always carries the flourish (the bar-8 answer), so the loop ends written, not just looped. */
+    if ((p === 'lead' || p === 'hstr') && out.length && !out.some(c => c.f && c.f.runs)) {
+      const c = out.find(c => c.f && !c.mem && !c.mine && !fromBass(c));
+      if (c) {
+        c.f.runs = 1;
+        if (!c.sub.includes('flourish')) c.sub += ' · ✨ flourish';
+      }
+    }
+  };
+  /* (5) SOUNDS: the world signature lands on one card, then five cards, five different sounds (a cold bass is warmed, a duplicate sound is re-dealt from its pool) */
+  const stepSounds = () => {
+    /* v1.187 WORLD SIGNATURE: one card per deal plays the world's own sound (the first in its list: the wah for PHILLY, the filter loop for FRENCH TOUCH...)
+       v1.744: with a pack picked it is the pack's signature (first in its pool), so twins don't share it */
+    try {
+      const W = worldNow(),
+        /* a skipped sound is never a signature: the first one in the list that may be dealt */
+        sig = ((typeof packPool === 'function' && packPool(p)) || (W && W[p]) || []).find(x => !sndSkipped(p, x));
+      if (sig && p !== 'keys' && !out.some(c => c.snd === sig) && SOUNDS[p].some(x => x[0] === sig)) {
+        const c = out[1] || out[0];
+        /* a perc signature only lands if the pattern is written for that instrument */
+        if (p !== 'perc' || !c.f || !PERC_FIT[c.f.pv] || PERC_FIT[c.f.pv].includes(sig)) setCardSnd(c, sig);
+      }
+    } catch (e) {
+      quiet(e);
+    }
+    /* five cards (v0.183), five different sounds. Honesty II: a replacement must
+       avoid every other card's sound, not just the ones already walked past —
+       the old sequential set let a replacement collide with a later card
+       (two FM FUNK PLUCK hooks in one deal). */
+    const snds = new Set();
+    out.forEach(c => {
+      const others = new Set(out.filter(o => o !== c).map(o => o.snd));
+      /* v1.102: the warm basses lead, but the other basses (SEQUENCER, WOBBLE, ITALO SAW, DX, ORGAN, JUNO, SLAP) get dealt too, about 1 card in 4;
+         HOUSE BOUNCE keeps its own short house bass */
+      /* v1.744 a pack-pool bass (munich seq, jack sub...) is identity, not a cold bass to warm up */
+      if (
+        p === 'bass' &&
+        !WARM_BASS.includes(c.snd) &&
+        !(typeof packPool === 'function' && (packPool('bass') || []).includes(c.snd)) &&
+        c.f.style !== 'bounce' &&
+        Math.random() < 0.55
+      ) {
+        const warm = WARM_BASS.filter(x => !others.has(x));
+        if (warm.length) setCardSnd(c, rnd(warm));
+      }
+      if (snds.has(c.snd)) {
+        let pool =
+          p === 'perc' && c.f && PERC_FIT[c.f.pv]
+            ? PERC_FIT[c.f.pv].slice() /* perc stays in the family its pattern is written for */
+            : p === 'bass' && c.f.style !== 'bounce'
+              ? WARM_BASS.slice()
+              : p === 'bass'
+                ? ['organ', 'fm', 'juno', 'plfm']
+                : SOUNDS[p].map(x => x[0]);
+        const poolFree = typeof packPool === 'function' ? (packPool(p) || []).filter(x => pool.includes(x)) : [];
+        if (poolFree.length && Math.random() < 0.85) pool = poolFree;
+        const free = pool.filter(x => !others.has(x) && !sndSkipped(p, x));
+        /* a replacement sound is not a back door for a demoted one */
+        const okFree = free.filter(x => ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
+        if (free.length) setCardSnd(c, rnd(okFree.length ? okFree : free));
+      }
+      if (p === 'perc') percSync(c);
+      snds.add(c.snd);
     });
-  /* v1.460 THE FOUR DRUMMERS ARE THE DRUM CARDS: each drum card is played by its own drummer, matched to the pattern (the busiest, with the
-     most ghost notes, goes to BOOGIE, the straightest to ITALO); the drummer of the Sound World comes first */
-  if (p === 'drums' && out.length) {
-    const busy = c => {
-        const P = previewPat(c) || [];
-        return P.filter(e => e && (e.ch || e.oh || e.gh || e.sn)).length + 2 * P.filter(e => e && e.gh).length;
-      },
-      order = [...out].sort((a, b) => busy(b) - busy(a)),
-      ids = ['boogie', 'disco', 'house', 'italo'];
-    order.forEach((c, k) => {
-      if (c.mine || c.mem) return;
-      c.drummer = ids[Math.min(k, ids.length - 1)];
-      c.sub = DRUMMERS[c.drummer].n + ' · ' + c.sub;
-    });
-    const wd = worldDrummer();
-    const wi = out.findIndex(c => c.drummer === wd);
-    if (wi > 0) out.unshift(out.splice(wi, 1)[0]);
-  }
-  /* v1.757 CONFLICTS 18: the dealer scored every card, then mutated some of them —
-     KEEP-chords overwrote c.f.chords, off-beat comping overwrote c.f.l, BOLD CHORDS
-     overwrote c.f.col, rest bars replaced c.f — and ranked by the pre-mutation scores.
-     BOLD changes the pitch set after the rub score, off-beat changes the rhythm after
-     the stab score. Re-score every dealt card now, on the card as it will actually
-     play, before the best-first ranking reads _score. */
-  for (const c of out) if (c && !c.mine && !c.mem) dealScore(c);
-  /* v1.503 BEST CARD FIRST: the fit cards are dealt best-first (the wild card stays last), so the first card a
-     beginner taps is the safest coherent choice, not an arbitrary one */
-  if (out.length > 2) {
-    /* v1.517 dealing discipline (50-loop render): ARP hooks dealt first at 10.8 notes/bar, HOLDS THE BASS in the
-       worst grooves. ARP is demoted below melodic hooks for first place; unscored cards stay behind. */
-    const rank = c =>
-      (c._score ?? -999) /* v1.525 unscored truly last: scored cards can go below -1 */ -
-      (c.p === 'lead' && c.f && hookOf(c.f) && hookOf(c.f).r === 'ARP' ? 0.6 : 0) -
-      /* v1.523 HIGH WHISTLE took 22% of first cards: sparse high calls score well on every term.
-         A title dealt in the last deal cannot deal first again. */
-      (((S.dealSeen && S.dealSeen[p]) || []).includes(c.title) ? 0.5 : 0);
-    const head = out.slice(0, -1).sort((a, b) => rank(b) - rank(a));
-    out.splice(0, out.length - 1, ...head);
-  }
+  };
+  /* (6) NO TWINS: two cards in one deal never play the same rhythm; quota repair runs again after the swap */
+  const stepNoTwins = () => {
+    /* v1.847 NO TWINS (Wim's app review: "KEEP · RHODES and KEEP · WURLI, same chords, only the sound differs"):
+       two cards in one deal never play the same rhythm. A chord card that copies another's rhythm gets a rhythm of its
+       own; any other part swaps the copy for the best unused candidate that plays something else. DEALSAME_OLD keeps
+       the old deal. A share across deals, so it cannot be judged as one A/B groove in TODAY. */
+    if (!DEALSAME_OLD && p !== 'drums') dealNoTwins(p, out, C, setCardSnd);
+    /* Honesty II: quota repair runs last, after every insertion and reassignment */
+    dealQuotaFix(p, out, C);
+  };
+  /* (7) NAMES: no two cards share a title, keepers are named by their sound, stars are marked, the dealt kits are warmed, the drum cards get their feel words and their drummers */
+  const stepNames = () => {
+    /* Honesty II: no two cards in a deal share a title (perc dealt two ANSWER HITS);
+       the second one is named by the sound that tells it apart */
+    {
+      const seenT = new Set();
+      out.forEach(c => {
+        if (seenT.has(c.title)) {
+          /* v1.826 perc: name it by the instrument its sub says plays (the kit name could
+             say TIMBALES on a cowbell pattern — honesty2_deals' perc title rule) */
+          const nm =
+            p === 'perc' && c.sub
+              ? c.sub.split(' · ')[0].split(' + ')[0].toUpperCase()
+              : (SOUNDS[p].find(x => x[0] === c.snd) || [0, c.snd])[1];
+          c.title = c.title + ' · ' + nm;
+          if (seenT.has(c.title)) c.title += ' 2';
+        }
+        seenT.add(c.title);
+      });
+    }
+    /* keeper chord cards are named by what differs between them (their sound, then their figure), so a deal
+       never shows two cards with the same title (the v1.585 dedupe used to be undone by the SAME CHORDS rename) */
+    if (p === 'keys') {
+      const taken = new Set(out.filter(c => !c.keepChords).map(c => c.title));
+      out
+        .filter(c => c.keepChords)
+        .forEach(c => {
+          const nm = (SOUNDS.keys.find(x => x[0] === c.snd) || [0, c.snd])[1];
+          c.title = 'KEEP · ' + nm;
+          if (taken.has(c.title))
+            c.title += ' · ' + ((c.f.tags || '').split(' · ')[0] || c.f.col || 'stabs').toUpperCase();
+          if (taken.has(c.title)) c.title += ' 2';
+          taken.add(c.title);
+        });
+    }
+    out.forEach(c => (c.fav = ((picksGet()[c.p] || {})[c.title] || 0) >= 2)); /* v1.719 ★ = kept at least twice */
+    /* v1.207 the dealt kits are built ahead, so tapping a card plays at once */
+    if (p === 'drums' || p === 'perc') out.forEach(c => kitWarm(p === 'drums' ? 'd' : 'p', c.snd));
+    /* v1.102 every beat card says its feel: STRAIGHT, LIGHT SWING, SHUFFLE, KICK SKIPS, BROKEN or HALF-TIME */
+    if (p === 'drums')
+      out.forEach(c => {
+        try {
+          const f = drumFeel(c, previewPat(c));
+          if (f && !c.sub.includes(f)) c.sub += ' · ' + f;
+        } catch (e) {
+          quiet(e);
+        }
+      });
+    /* v1.460 THE FOUR DRUMMERS ARE THE DRUM CARDS: each drum card is played by its own drummer, matched to the pattern (the busiest, with the
+       most ghost notes, goes to BOOGIE, the straightest to ITALO); the drummer of the Sound World comes first */
+    if (p === 'drums' && out.length) {
+      const busy = c => {
+          const P = previewPat(c) || [];
+          return P.filter(e => e && (e.ch || e.oh || e.gh || e.sn)).length + 2 * P.filter(e => e && e.gh).length;
+        },
+        order = [...out].sort((a, b) => busy(b) - busy(a)),
+        ids = ['boogie', 'disco', 'house', 'italo'];
+      order.forEach((c, k) => {
+        if (c.mine || c.mem) return;
+        c.drummer = ids[Math.min(k, ids.length - 1)];
+        c.sub = DRUMMERS[c.drummer].n + ' · ' + c.sub;
+      });
+      const wd = worldDrummer();
+      const wi = out.findIndex(c => c.drummer === wd);
+      if (wi > 0) out.unshift(out.splice(wi, 1)[0]);
+    }
+  };
+  /* (8) RANK: every dealt card is re-scored on the card as it will actually play (the guarantees mutated some), then the deal is ranked best-first, the wild card last */
+  const stepRank = () => {
+    /* v1.757 CONFLICTS 18: the dealer scored every card, then mutated some of them —
+       KEEP-chords overwrote c.f.chords, off-beat comping overwrote c.f.l, BOLD CHORDS
+       overwrote c.f.col, rest bars replaced c.f — and ranked by the pre-mutation scores.
+       BOLD changes the pitch set after the rub score, off-beat changes the rhythm after
+       the stab score. Re-score every dealt card now, on the card as it will actually
+       play, before the best-first ranking reads _score. */
+    for (const c of out) if (c && !c.mine && !c.mem) dealScore(c);
+    /* v1.503 BEST CARD FIRST: the fit cards are dealt best-first (the wild card stays last), so the first card a
+       beginner taps is the safest coherent choice, not an arbitrary one */
+    if (out.length > 2) {
+      /* v1.517 dealing discipline (50-loop render): ARP hooks dealt first at 10.8 notes/bar, HOLDS THE BASS in the
+         worst grooves. ARP is demoted below melodic hooks for first place; unscored cards stay behind. */
+      const rank = c =>
+        (c._score ?? -999) /* v1.525 unscored truly last: scored cards can go below -1 */ -
+        (c.p === 'lead' && c.f && hookOf(c.f) && hookOf(c.f).r === 'ARP' ? 0.6 : 0) -
+        /* v1.523 HIGH WHISTLE took 22% of first cards: sparse high calls score well on every term.
+           A title dealt in the last deal cannot deal first again. */
+        (((S.dealSeen && S.dealSeen[p]) || []).includes(c.title) ? 0.5 : 0);
+      const head = out.slice(0, -1).sort((a, b) => rank(b) - rank(a));
+      out.splice(0, out.length - 1, ...head);
+    }
+  };
+  stepCandidates();
+  stepSelect();
+  stepInsert();
+  stepGuarantee();
+  stepSounds();
+  stepNoTwins();
+  stepNames();
+  stepRank();
   return out;
 }
 

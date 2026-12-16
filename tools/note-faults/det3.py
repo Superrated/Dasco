@@ -6,7 +6,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
 srv=socketserver.TCPServer(('127.0.0.1',8783),functools.partial(Q,directory=D)); threading.Thread(target=srv.serve_forever,daemon=True).start()
 JS='''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
  const seed=n=>{let s=n;Math.random=()=>(s=(s*16807)%2147483647)/2147483647};
- const setup=()=>{seed(42);for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);S.slots=[0,3,5,4];stop()};
+ const setup=()=>{seed(42);for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);S.slots=[0,3,5,4];stop()};
  const grab=async()=>{const cap=[];const keep=MT;MT=(p,t,m,len,vel)=>{if(p!=='drums'&&p!=='perc')cap.push([p,Math.round(t*1000),JSON.stringify(m)]);return keep(p,t,m,len,vel)};
    try{await exportFast('devloop')}finally{MT=keep}
    const t0=Math.min(...cap.map(c=>c[1]));return cap.map(c=>[c[0],c[1]-t0,c[2]])};

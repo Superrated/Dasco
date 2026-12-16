@@ -6,7 +6,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
 socketserver.TCPServer.allow_reuse_address=True
 srv=socketserver.TCPServer(('127.0.0.1',8796),functools.partial(Q,directory=D)); threading.Thread(target=srv.serve_forever,daemon=True).start()
 JS='''(seed)=>{let sd=seed;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;ensureAudio();
- for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);stop();
+ for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
  const nm='C C# D Eb E F F# G Ab A Bb B'.split(' '),N=a=>a.map(m=>nm[((m%12)+12)%12]);
  return {key:nm[S.key],scale:S.scale,colour:chordColour(),gtrFollow:gtrFollows(),gtrShape:S.gtrShape||null,
   slots:S.slots.map(ci=>({ci,name:CH[ci].n,root:nm[(S.key+CH[ci].off)%12],t:CH[ci].t,v:CH[ci].v,full:N(chordNotes(ci,48,true)),keys:N(keysChord(ci,55)),gtr:N(gtrVoicing(ci))}))}}'''

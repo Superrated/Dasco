@@ -280,7 +280,7 @@ const dealFor0 = p =>
         : p === 'pack'
           ? dealPacks()
           : SOUNDS[p]
-            ? dealFit(p)
+            ? dealPass(p)
             : [];
 /* v0.212: your saved loops are hook cards too. Sometimes one is dealt among the hooks; picking it loads the loop in place of the hook */
 let LOOP_LIST = [];

@@ -129,10 +129,8 @@ function bassNote(t, m, len, o) {
   m = chordFix(m, S.ciNow);
   if (M.bassBite) M.bassBite.gain.setTargetAtTime(biteFor(), t, 0.02);
   o = o || {};
-  /* v1.003: nothing under E1 (41 Hz): below it phones and most speakers play nothing, it only eats loudness */ while (
-    m < 28
-  )
-    m += 12;
+  /* v1.003: nothing under E1 (41 Hz): below it phones and most speakers play nothing, it only eats loudness */
+  m = voiceBassFloor(m);
   if (window.NLOG) NLOG.push(['bass', m, S.ciNow, S.bsNow]);
   MT('bass', t, m, len || 0.2, o.v ?? 1);
   if (NOTE_ONLY) return { stop() {} };
@@ -662,7 +660,7 @@ function keysNote(t, notes, len, o) {
   if (Array.isArray(notes) && notes.length > 1) {
     const str = o && (o.forceStr || o.swell);
     if (!str && !(o && o.noCap)) notes = underHook(notes);
-    /* v1.177 REGISTER: with the guitar playing, the chords stay at or below C5, under the guitar's chords */
+    /* v1.177 REGISTER (VOICE, resisted extraction: interleaved with underHook/secVoice FIT guards in this funnel): with the guitar playing, the chords stay at or below C5, under the guitar's chords */
     if (!str && S.players.chank && (S.players.chank.pat || []).some(Boolean)) {
       notes = [...new Set(notes.map(m => (m > 72 ? m - 12 : m)))].sort((a, b) => a - b);
     }
@@ -1009,6 +1007,59 @@ function housePianoBuild(t, m, len, out) {
     } else g.connect(out);
   });
 }
+/* ---------- Tier 3 stage 4: VOICE (octave/register at posting, sounding pitch) ----------
+   VOICE has two domains and consolidates differently in each:
+   (a) REGISTER AT POSTING — one named entry per mechanism, called at the exact
+       point the inline code used to run (step bodies verbatim, draw order
+       unchanged): voiceOct (the OCTAVE chip, every playback/deal-preview read),
+       voiceFloor/voiceCeil (bass E1 floor in bassNote, lead floor in the LN
+       stack, CHORD TOP / TOGETHER / guitar-double floors, UNISON RIFF clamp),
+       voiceLeadRegister (per-patch LEAD_OCT drop + the C6 ceiling, in leadNote),
+       voiceStrLineLane (strings line out of the hook's register, both playStr
+       sites), keysFloor (keys voicing above the bass), the strings chord chain
+       strVoiceChain/strChain (50-sequencer.js: strNotes -> strLane ->
+       strVoiceLead -> strSpread -> FIT guards), strOct/strTop (strings line
+       register), voiceAdded (HARMONY + strDbl, LN tail in 50-sequencer.js).
+   (b) SOUNDING PITCH — already single funnels, documented here, not restructured:
+       leadNote (drift, perfNote, LEAD_PARTNER/LEAD_LAYER doubling), hsNote
+       (OCTAVE chip, drift, WIDTH +12 double), bassNote (floor, drift x0.5),
+       keysNote (keys C5 ceiling under the guitar, drift x0.8), pullDown falls,
+       miCfg's hsSnap flag -> worklet StrVoice.on (start on pitch), and inside
+       mi-worklet.js the ensemble detune/intonation wander, perf twin/vibrato/
+       scoop, and the chosen glides (slide flags from the bass/hook GLIDE knobs,
+       strMv 0.025-0.09 s). The worklet is deliberately untouched by this stage:
+       its sounding-pitch code has one application point per voice class, and
+       moving it could not be proven note-identical from the page.
+   Resisted, with reasons in docs/mechanism-registry.md: the LN-stack order
+   (floor between followPitch and the FIT rub rules), keysNote's C5 ceiling
+   (interleaved with underHook/secVoice), strGlidePad's lane bypass, and the
+   editor/audition OCTAVE reads (46g/55/56 — not playback posting). */
+function voiceOct(p) {
+  return 12 * kn(p, 'oct', 0);
+}
+function voiceFloor(m, lo) {
+  while (m < lo) m += 12;
+  return m;
+}
+function voiceCeil(m, hi) {
+  while (m > hi) m -= 12;
+  return m;
+}
+function voiceLeadFloor(m) {
+  return voiceFloor(m, 60);
+}
+function voiceBassFloor(m) {
+  return voiceFloor(m, 28);
+}
+function voiceLeadRegister(m, hk) {
+  if (LEAD_OCT[hk]) m += LEAD_OCT[hk];
+  return voiceCeil(m, 84); /* v1.183 nothing above C6: the shrill high tunes sounded cheesy */
+}
+/* v1.504 LANE: a string line in the hook's register moves up an octave, so strings
+   and hook do not rub note against note (strings-vs-hook 4.7% in the 50-groove test) */
+function voiceStrLineLane(m, hm) {
+  return hm != null && Math.abs(m - hm) < 7 && m + 12 <= 93 ? m + 12 : m;
+}
 /* v1.168 per-sound register and layer partner (see leadNote) */
 const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
   LEAD_LAYER = {
@@ -1137,9 +1188,8 @@ function leadNote(t, m, len, slide, op) {
   }
   if (!slide) attOn('lead', t);
   const hk = hkMap(op.kind || hookTone());
-  /* v1.168 REGISTER: some sounds sat too high (thin, far away). They play an octave lower, and nothing goes above E6 */
-  if (LEAD_OCT[hk]) m += LEAD_OCT[hk];
-  while (m > 84) m -= 12; /* v1.183 nothing above C6: the shrill high tunes sounded cheesy */
+  /* v1.168 REGISTER: some sounds sat too high (thin, far away). They play an octave lower, and nothing goes above C6 (VOICE: voiceLeadRegister) */
+  m = voiceLeadRegister(m, hk);
   m = drift(m, t);
   /* v1.807 PERFORMANCE LAYER: this note's accent + human-timing offset, read
      off the line (perfNote). Null on unlisted patches. */
@@ -1386,7 +1436,7 @@ let hsRing = []; /* FAULT HUNT 2026-12-15: [end, midi, len] of the strings notes
 function hsNote(t, m, len, slide, vel) {
   /* v1.737 FOLLOW OFF/HOME means it: no chord-fix pulling the line back onto the chord */
   m =
-    (HS_RAW || ['off', 'home'].includes(followMode('hstr')) ? m : chordFix(m, S.ciNow)) + 12 * kn('hstr', 'oct', 0); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
+    (HS_RAW || ['off', 'home'].includes(followMode('hstr')) ? m : chordFix(m, S.ciNow)) + voiceOct('hstr'); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
   len = (len || 0.4) * kn('hstr', 'len', 1) * bloomLen(t, 1);
   /* FAULT HUNT 2026-12-15 — PEDAL VS PEDAL (ear-proof pair 1, Wim: corrected is
      better): the phrase pedal stacker never checked a new long note against a

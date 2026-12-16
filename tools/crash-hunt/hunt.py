@@ -25,7 +25,7 @@ SETUP = """(seed)=>{let s=seed*7919%2147483647||1;Math.random=()=>(s=(s*16807)%2
 
 START = """async(kind)=>{ensureAudio();const w=ms=>new Promise(r=>setTimeout(r,ms));
   if(kind==='blank')return 'blank';
-  for(const p of ['drums','bass','keys','chank','perc','lead','hstr'])if(Math.random()<0.85)applyCard(dealFit(p)[Math.floor(Math.random()*4)]||dealFit(p)[0]);
+  for(const p of ['drums','bass','keys','chank','perc','lead','hstr'])if(Math.random()<0.85)applyCard(dealPass(p)[Math.floor(Math.random()*4)]||dealPass(p)[0]);
   const i=Math.floor(Math.random()*WALK.length);goStep(i);await w(60);return 'step '+WALK[i];}"""
 
 # one tap: choose among the things really on top on screen; returns its label

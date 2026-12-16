@@ -160,7 +160,9 @@ function strSwellEarly(x, t, d) {
 }
 
 /* ---------- v1.475 four new string cards (the cards before stay as they are) ---------- */
-/* GLIDING PAD: a held chord the whole time; on a change the voices that move go one at a time, an 8th apart, gliding */
+/* GLIDING PAD: a held chord the whole time; on a change the voices that move go one at a time, an 8th apart, gliding.
+   VOICE note (stage 4, resisted): the pad voices via strNotes -> strVoiceLeadPad -> strSpread, bypassing
+   strLane/strVoiceLead — routing it through strVoiceChain would change its register, so it stays. */
 function strGlidePad(t, d, ci) {
   const P = STRF.pad,
     len = 16 * d * 1.04 + 0.05,

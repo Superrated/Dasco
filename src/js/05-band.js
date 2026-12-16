@@ -172,7 +172,7 @@ function bandYay(p) {
     }
   }, 1400);
 }
-/* ROUGH DEAL: a card the user picked while it carried dealFit's _clash flag
+/* ROUGH DEAL: a card the user picked while it carried dealPass's _clash flag
    (busyClash: a density clash, the dealer's own veto — only reachable when a
    part had fewer than 4 clean candidates). The owner's face shakes. This is
    a density signal, never a pitch-clash claim. */

@@ -15,11 +15,11 @@ let walkInDone = false;
 function bandWalkIn() {
   if (walkInDone || S.mode !== 'walk') return;
   walkInDone = true;
-  /* a fresh app: a groove dealt to your taste (dealFit leans on the cards you picked before) */
+  /* a fresh app: a groove dealt to your taste (dealPass leans on the cards you picked before) */
   if (!S.walk.cur.drums)
     ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'].forEach(p => {
       try {
-        if (!S.walk.cur[p]) applyCard(dealFit(p)[0]);
+        if (!S.walk.cur[p]) applyCard(dealPass(p)[0]);
       } catch (e) {
         quiet(e);
       }
@@ -256,7 +256,7 @@ function humBand() {
   try {
     ['drums', 'perc', 'keys', 'chank', 'lead', 'hstr'].forEach(p => {
       try {
-        if (!S.walk.cur[p]) applyCard(dealFit(p)[0]);
+        if (!S.walk.cur[p]) applyCard(dealPass(p)[0]);
       } catch (e) {
         quiet(e);
       }
