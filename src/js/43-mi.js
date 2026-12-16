@@ -156,6 +156,8 @@ function miCfg() {
         ev: 'cfg',
         /* wrongness-fixes: the strings voice starts on pitch (hsSnap) — VOICE sounding-pitch funnel: this flag is the page's single application point; StrVoice.on in mi-worklet.js consumes it */
         hsSnap: true,
+        /* STRINGS VIBRATO TAPER: VIBTAP_OLD is the page's single application point; the worklet's VIBTAP_ON consumes it at every strings note-on */
+        vibTap: !VIBTAP_OLD,
         bpm: S.bpm,
         lead: ERA[S.era].lead,
         hkP: HOOK2,
