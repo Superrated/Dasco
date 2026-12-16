@@ -110,17 +110,37 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
    register/dbl/oct flags; voice-oct/voice-dbl/voice-probe scenarios fire the chips, WIDTH,
    strDbl, LEAD_OCT, strOct): regen bit-identical, branch inside base-vs-base envelope (pitch
    sym-diff 6 vs 17, post sym-diff 20 vs 165); `--core` 22/22; register/strings/TODAY subset
-   8/8; scorecard within base-vs-base spread. Remaining stage: FIT last, pending Wim's ear.
+   8/8; scorecard within base-vs-base spread. **Stage 5 = FIT is built on `work/stage-fit`
+   (2026-12-16, stacked on VOICE, held for publish) — REPORT-ONLY, on Wim's word
+   (2026-12-16 02:51: "Fit report only"):** the joint pass the pipeline never had,
+   `src/js/50e-fit-report.js` — `fitTap` taps the MT posting stream while switched on
+   (copies numbers out, restores MT untouched; normal playback never switches it on)
+   and the pure `fitJointPass` classifies every cross-part semitone contact by the
+   three-rules doctrine (spelled-legal / offender / passing — not the raw clash
+   metric). It has no write path: it cannot move a note, by construction, and the
+   covering test proves it over deep-frozen input and a real plan. The 19 registry
+   FIT rows stay in place as the stage's distributed form; the pass adjudicates over
+   their output. Frozen-20 run (scorecard FIT section, report-only): 56 held contacts
+   (overlap ≥ 1 step, the Tier B yardstick) — legal 32, passing 21, **offender 3, all
+   one event** (groove 9227, bar 4 seam, chank E4 × keys F4 across the chord change);
+   17 brief offender grazes (< 1 step), two systematic figures (8572, 8703); bass 12
+   contacts, all legal; user-written notes in the fixtures: 0 (flag = `spec.ownN`).
+   Gates: deterministic VOICE capture base vs branch bit-identical 42/42 scenarios;
+   scorecard within same-build spread; `--core` 22/22. **Tier 3 is complete: all five
+   stages built, none changed the sound. FIT enforcement is NOT decided — it is
+   Wim's ear call on this offender list (one seam event + the brief figures).**
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
 ## Now (2026-12-16, v1.865 on main and on the public artifact)
 
-**Tier 3 stages 2–4 (DEAL, SHAPE, VOICE) are built on `work/stage-deal` → `work/stage-shape` →
-`work/stage-voice` (stacked), held for the next publish train** — the dealer is one pass,
+**Tier 3 stages 2–5 (DEAL, SHAPE, VOICE, FIT) are built on `work/stage-deal` → `work/stage-shape` →
+`work/stage-voice` → `work/stage-fit` (stacked), held for the next publish train** — the dealer is one pass,
 `dealPass(p)`; SHAPE is one pass per timing domain; VOICE is named register entries + documented
-sounding-pitch funnels (detail in item 3 above and `docs/mechanism-registry.md`). FIT remains,
-last, pending Wim's ear. No version bump, nothing published from any of these branches.
+sounding-pitch funnels; FIT is the report-only joint pass (detail in item 3 above and
+`docs/mechanism-registry.md`). **Tier 3 complete — no stage changed the sound; FIT enforcement
+is undecided, pending Wim's ear on the offender list.** No version bump, nothing published from
+any of these branches.
 
 **v1.865 — Tier 3 stage 1 lands + the four rated old paths deleted (Knipoog).** The `work/stage-feel` branch
 (registry + FEEL stage merge) is on main. On top of it, the four A/B flags whose TODAY items Wim rated on

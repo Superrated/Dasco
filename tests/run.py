@@ -1588,6 +1588,45 @@ async def parts_fit_together(b, url):
     check(r['rub'] == 0 and r['str'] > 0, f"rub guard {r['rubCase']}, string notes logged {r['str']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+@test
+async def fit_report_only_never_moves_a_note(b, url):
+    """Tier 3 stage 5 (FIT, report-only): fitJointPass classifies cross-part semitone contacts by the
+    three-rules doctrine (spelled-legal / offender / passing) and can never move a note — it is a pure
+    function of plain data, and fitTap only reads the MT posting stream while switched on."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{const spell=[];for(let k=0;k<32;k++)spell.push([0,4,7,11]); /* C E G B */
+      const mk=(p,m,s,e,u)=>({p,m,s,e,u:!!u});
+      const legal=fitJointPass([mk('bass',47,0,8),mk('lead',48,2,10)],spell,[]);
+      const off=fitJointPass([mk('hstr',66,0,16),mk('keys',65,4,12)],spell,[]);
+      const pas=fitJointPass([mk('lead',66,5,6.5),mk('keys',65,4,5.5)],spell,[]);
+      const frozen=Object.freeze([Object.freeze(mk('bass',47,0,8,true)),Object.freeze(mk('lead',48,2,10))]);
+      const before=JSON.stringify(frozen),rf=fitJointPass(frozen,spell,[]),after=JSON.stringify(frozen);
+      return {legal:[legal.contacts,legal.legal,legal.offender],off:[off.contacts,off.offender,off.offenderHard],
+        pas:[pas.contacts,pas.passing],frozenSame:before===after,userNotes:rf.userNotes,
+        offShape:off.offenders.length===1&&off.offenders[0].pair==='hstr×keys'&&off.offenders[0].bar===1&&'user' in off.offenders[0]&&'dur' in off.offenders[0]}}''')
+    check(r['legal'] == [1, 1, 0], f"both-spelled semitone pair is legal: {r['legal']}")
+    check(r['off'] == [1, 1, 1], f"held unspelled pair is a hard offender: {r['off']}")
+    check(r['pas'] == [1, 1], f"short unspelled touch is passing: {r['pas']}")
+    check(r['frozenSame'] and r['userNotes'] == 1 and r['offShape'], f"pure over frozen input, user flag kept: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    r = await pg.evaluate('''async()=>{let sd0=777;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
+      PL.forEach(q=>dropCache(q));stop();const sdv=sd();await ctx.suspend();start();
+      const mt0=MT;fitTap.begin();const wrapped=MT!==mt0;const cis=[];
+      for(let s=0;s<64;s++){schedStep(S.nextT);cis.push(S.ciNow);S.nextT+=sdv}
+      fitTap.end();stop();await ctx.resume();
+      const ser=()=>JSON.stringify({snap:snapshot(),pats:Object.fromEntries(PL.map(p=>[p,{pat:S.players[p].pat,patB:S.players[p].patB,base:S.players[p].base,spec:S.players[p].spec}]))});
+      const before=ser(),rep=fitTap.report(cis),rep2=fitTap.report(cis),after=ser();
+      return {wrapped,restored:MT===mt0,same:before===after,stable:JSON.stringify(rep)===JSON.stringify(rep2),
+        notes:rep.notes,sum:rep.legal+rep.offender+rep.passing,contacts:rep.contacts,tb:rep.tierB.contacts,
+        offN:rep.offenders.length,offCount:rep.offender}}''')
+    check(r['wrapped'] and r['restored'], f"fitTap wraps MT only while on: {r}")
+    check(r['same'], 'fitTap.report changed the groove or a pattern')
+    check(r['stable'] and r['notes'] > 100, f"report is repeatable over a real plan: {r}")
+    check(r['sum'] == r['contacts'] and r['tb'] <= r['contacts'] and r['offN'] == r['offCount'],
+          f"classification adds up: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 @skip('KNOWN (2026-12-15): threshold on unrepeatable deals (GROWN in 19 vs >=20 of 25) - re-pin after the repeatable-deals merge')
 async def hook_space_fit_grown(b, url):
     """Batch 2 + FIT + GROWN: hook deals hold a MELODY/LINE and a GROWN card, at most

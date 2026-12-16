@@ -52,6 +52,43 @@ RUN_JS = '''async(a)=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/21
   return {err,version:VERSION,scale:SCALE.map(q=>(q+S.key)%12),notes:cap.map(c=>[c[0],c[1]-t0,c[2]-t0,c[3],c[4],Math.round((c[1]-t0)/d)])}}'''
 
 
+"""FIT (Tier 3 stage 5, report-only): a second, separate planning pass per groove with the
+app's own joint pass (src/js/50e-fit-report.js) tapped onto MT. It classifies every cross-part
+semitone contact by the three-rules doctrine (spelled-legal / offender / passing) instead of
+the raw clash metric above. RUN_JS is untouched, so the ruler's numbers cannot move; a build
+without fitTap (older base) simply skips the section."""
+FIT_JS = '''async(a)=>{if(typeof fitTap==='undefined')return null;let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;ensureAudio();
+  for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
+  grooveApply({s:JSON.parse(JSON.stringify(a.snap)),name:'fitcard'});stop();
+  PL.forEach(q=>dropCache(q));stop();const sdv=sd();await ctx.suspend();start();
+  fitTap.begin();const cis=[];
+  for(let s=0;s<128;s++){schedStep(S.nextT);cis.push(S.ciNow);S.nextT+=sdv}
+  fitTap.end();stop();await ctx.resume();
+  return fitTap.report(cis)}'''
+
+
+def fit_add(tot, rep):
+    for k in ('notes', 'contacts', 'legal', 'offender', 'offenderHard', 'passing', 'brief', 'userNotes', 'userOffenders'):
+        tot[k] = tot.get(k, 0) + rep.get(k, 0)
+    for k, v in rep['tierB'].items(): tot['tierB'][k] = tot['tierB'].get(k, 0) + v
+    for pk, pv in rep['byPair'].items():
+        bp = tot['byPair'].setdefault(pk, dict(contacts=0, legal=0, offender=0, passing=0))
+        for k, v in pv.items(): bp[k] += v
+
+
+def fit_table(fit):
+    if not fit: return
+    t = fit['totals']
+    print('\nFIT (report-only, three-rules doctrine) over %d grooves' % len(fit['grooves']))
+    print('  contacts %d (overlap >= 1 step: %d) | legal %d | offender %d (hard %d) | passing %d | brief %d'
+          % (t['contacts'], t['tierB']['contacts'], t['legal'], t['offender'], t['offenderHard'], t['passing'], t['brief']))
+    print('  Tier B-comparable (overlap >= 1 step): legal %d | offender %d | passing %d'
+          % (t['tierB']['legal'], t['tierB']['offender'], t['tierB']['passing']))
+    for pk, pv in sorted(t['byPair'].items(), key=lambda kv: -kv[1]['contacts']):
+        print('  %-14s contacts %3d | legal %3d | offender %3d | passing %3d' % (pk, pv['contacts'], pv['legal'], pv['offender'], pv['passing']))
+    if t.get('userNotes'): print('  user-written notes %d, in offender contacts %d' % (t['userNotes'], t['userOffenders']))
+
+
 def serve():
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -129,6 +166,14 @@ async def run(outp, songs):
             per = score(r['notes'], r['scale'])
             res[kind].append({'seed': g['seed'], 'err': r['err'], 'per': per, 'version': r['version']})
             print(kind[:-1], g['seed'], 'notes', len(r['notes']), r['err'] or '', flush=True)
+        fit = {'grooves': [], 'totals': {'tierB': {}, 'byPair': {}}}
+        for g in fx[:int(os.environ.get('SC_N', len(fx)))]:
+            await pg.goto(url); await pg.wait_for_timeout(900)
+            rep = await pg.evaluate(FIT_JS, {'snap': g['snap']})
+            if rep is None: fit = None; break
+            fit['grooves'].append({'seed': g['seed'], 'report': rep}); fit_add(fit['totals'], rep)
+            print('fit', g['seed'], 'contacts', rep['contacts'], 'offender', rep['offender'], flush=True)
+        res['fit'] = fit
         res['page_errors'] = errs[:5]; await b.close()
     res['version'] = res['grooves'][0]['version'] if res['grooves'] else '?'
     res['summary'] = {}
@@ -137,7 +182,7 @@ async def run(outp, songs):
         for x in res[kind]: add(tot, x['per'])
         res['summary'][kind] = {p: pct(r) for p, r in tot.items()}
         res['summary'][kind + '_affected'] = sum(1 for x in res[kind] if any(r['out'] for r in x['per'].values()))
-    json.dump(res, open(outp, 'w')); table(res)
+    json.dump(res, open(outp, 'w')); table(res); fit_table(res.get('fit'))
 
 
 def table(res, base=None):
@@ -156,5 +201,7 @@ if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'freeze': asyncio.run(freeze())
     elif cmd == 'run': asyncio.run(run(sys.argv[2], '--songs' in sys.argv))
-    elif cmd == 'compare': table(json.load(open(sys.argv[3])), json.load(open(sys.argv[2])))
+    elif cmd == 'compare':
+        a, b = json.load(open(sys.argv[3])), json.load(open(sys.argv[2])); table(a, b)
+        fit_table(b.get('fit')); fit_table(a.get('fit'))
     else: print(__doc__)

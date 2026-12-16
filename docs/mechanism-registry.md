@@ -24,7 +24,10 @@ only FIT may change sound, and only behind a TODAY A/B. One stage at a time.
 **Merge order:** FEEL first (`work/stage-feel`, shipped in v1.865 — proof
 of method), DEAL second (`work/stage-deal`, built 2026-12-16, held for
 publish), SHAPE third (`work/stage-shape`, built 2026-12-16 on top of
-DEAL, held), VOICE next, FIT last pending Wim's ear.
+DEAL, held), VOICE fourth (`work/stage-voice`, built 2026-12-16, held),
+FIT last (`work/stage-fit`, built 2026-12-16 on top of VOICE, held) —
+report-only on Wim's word, so all five stages are now built and no stage
+changed the sound; FIT enforcement is a separate, undecided ear call.
 
 **User-notes column:** *No* = never sees a user-written pattern (deal-time /
 card-only; a MINE spec bypasses generation via `mineOwnSpec`). *Guarded* =
@@ -163,6 +166,49 @@ scorecard vs same-session base within its base-vs-base spread (hook
 | (PLAY-internal, resisted) Derived-hook bar-4 lift: `hkdNote` (bar % 4 == 3, steps ≥ 8 step up to the next chord tone) | 50-sequencer.js | No | — |
 
 ## FIT — the shared spelling and the rub rules
+
+**The stage realisation (stage 5, built 2026-12-16 on `work/stage-fit`,
+stacked on VOICE, held for publish): REPORT-ONLY, on Wim's word
+(2026-12-16 02:51: "Fit report only").** The 19 rows below stay exactly
+where they are — they are FIT's distributed form, per-part rules inside
+each part's own resolution — and this stage adds the one thing the
+pipeline never had (the census's structural finding): a JOINT pass over
+all parts together, `src/js/50e-fit-report.js`. `fitTap` taps the MT
+posting stream while explicitly switched on (the Tier B capture point —
+the posted pitch is the final pitch, after DEAL/SHAPE, the rows below
+and VOICE; FEEL's millisecond timing never enters, the classification is
+on the step grid), copies numbers out of each post, and restores MT
+untouched; `fitJointPass(notes, spell, cis)` is a pure classifier of
+plain data with no write path back — it cannot move, nudge or drop a
+note, by construction. It classifies every cross-part semitone contact
+(|Δm| = 1, the Tier B definition) by the three-rules doctrine, NOT the
+raw clash metric: LEGAL = both pitches spelled by the sounding chord at
+every overlap step (spelled set = CH tones ∪ colourIntervals, the
+`spellFor` recipe); OFFENDER = an unspelled pitch in a contact involving
+a held note (sustains ≥ a beat, or sounds across a chord change), with
+`offenderHard` for the strictest reading (the unspelled note is itself
+the held one); PASSING = the rest. User-written notes are counted and
+flagged (the `spec.ownN` MINE test — `spec.own` alone is not the test:
+keys library rhythms carry an `own` string field). Wired into the
+scorecard as a report-only FIT section (RUN_JS untouched); no TODAY/dev
+surface. **Frozen-20 run:** 56 held contacts (overlap ≥ 1 step, the Tier
+B yardstick — Tier B counted 30 unfiltered over its nine fixtures):
+**legal 32, passing 21, offender 3** — all 3 offenders one event, groove
+9227 bar 4 steps 62–64.5, chank E4 × keys F4 ringing across the seam
+chord change, both sides unspelled and held. 17 further offender-class
+contacts are brief grazes (< 1 step), two of them systematic figures
+(8572 chank×keys at step 5.9 of even bars; 8703 strings×hook at ~7.2 of
+odd bars). Bass: 12 contacts, all legal. Enforcement remains undecided —
+it is Wim's ear call on this list, exactly as the stage was specced.
+**Gates:** deterministic VOICE capture (42 scenarios, MT notes +
+worklet posts) base vs branch **bit-identical 42/42** (base vs base
+also 42/42 same session); scorecard vs stage-voice base within the
+same-build run spread (hook chord-tone 81.3 vs 80.5, inside the
+78.9–81.3 spread of two runs of this build); `--core` 22/22; the
+covering test `fit_report_only_never_moves_a_note` proves the doctrine
+classes on synthetic pairs, runs the pass over frozen (deep-frozen)
+input unchanged, and deep-compares patterns + snapshot across
+`fitTap.report()` on a real plan. Full run: `~/workspace/dasco-stage-fit/REPORT.md`.
 
 | Mechanism | File · function | User notes | Keeper flag |
 |---|---|---|---|
