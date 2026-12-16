@@ -1,4 +1,4 @@
-/* ---------- DATA LOADER (cards-out-of-code, phase 1: kits + lyrics; phase 2: patterns + the derivations) ----------
+/* ---------- DATA LOADER (cards-out-of-code, phase 1: kits + lyrics; phase 2: patterns + the derivations; phase 3: strings) ----------
    Wim's direction (2026-12-15): cards live outside the code. The libraries
    that used to be literals in the JS now live in data/*.json at the repo
    root, are copied to dist/data/ by build.py, precached by the service
@@ -8,12 +8,18 @@
    message — the app never deals from an empty library.
    Design: ~/workspace/dasco-cards-data/DESIGN.md §5. Later phases add their
    family to DATA_FILES and their tables to the declarations below.
-   Provenance of the data files: tools/extract-phase1.mjs. */
+   Provenance of the data files: tools/extract-phase1.mjs (phase 2:
+   tools/extract-phase2.mjs; phase 3: tools/extract-phase3.mjs). */
 let KITX = null,
   DBAL = null,
   DRUM_UP = null,
   LYRIC_BANK = null;
-const DATA_FILES = { kits: 'data/kits.json', lyrics: 'data/lyrics.json', patterns: 'data/patterns.json' };
+const DATA_FILES = {
+  kits: 'data/kits.json',
+  lyrics: 'data/lyrics.json',
+  patterns: 'data/patterns.json',
+  strings: 'data/strings.json'
+};
 let DATA_READY = null;
 function loadData() {
   if (DATA_READY) return DATA_READY;
@@ -51,6 +57,23 @@ function loadData() {
       !Array.isArray(KEYS_HELD)
     )
       throw new Error('the pattern data is missing its tables');
+    /* phase 3: the strings tables (23-string-moves.js) land the same way */
+    loadStrings(got.strings);
+    if (
+      !Array.isArray(STR_CONV) ||
+      !STR_CONV.length ||
+      !STR_WRITTEN ||
+      !Object.keys(STR_WRITTEN).length ||
+      !STR_OST ||
+      !Object.keys(STR_OST).length ||
+      !STR_TAIL ||
+      !Object.keys(STR_TAIL).length
+    )
+      throw new Error('the strings data is missing its tables');
+    /* phase 3 derivation: STR_TAKES (46c) spreads STR_CONV — built here,
+       behind the barrier, like the phase-2 derivations below */
+    deriveStrTakes();
+    if (!STR_TAKES || !STR_TAKES.size) throw new Error('a derivation did not run');
     /* DERIVATIONS (cards-out-of-code phase 2, step 1): the indexes and merged
        fields the engine reads are built HERE, after the data has landed —
        never at script load. Each derivation is the same statements the app

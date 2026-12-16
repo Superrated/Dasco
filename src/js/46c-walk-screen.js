@@ -1015,18 +1015,25 @@ const STR_GROUPS = [
     ]
   ]
 ];
-const STR_TAKES = new Set([
-  'line',
-  'held',
-  'answer',
-  'counter',
-  'climb',
-  'descend',
-  'ost',
-  'fastost',
-  'slowost',
-  ...STR_CONV
-]);
+/* cards-out-of-code phase 3: STR_TAKES spreads STR_CONV, which is data
+   now — the set is built by deriveStrTakes() inside loadData(), behind
+   the boot barrier (the phase-2 step-1 pattern). Its readers are
+   tweak-screen functions, all post-boot. */
+let STR_TAKES = null;
+function deriveStrTakes() {
+  STR_TAKES = new Set([
+    'line',
+    'held',
+    'answer',
+    'counter',
+    'climb',
+    'descend',
+    'ost',
+    'fastost',
+    'slowost',
+    ...STR_CONV
+  ]);
+}
 function strStyleNow() {
   const P = S.players.hstr;
   if (!P || !P.spec || P.spec.ownEv) return null;
