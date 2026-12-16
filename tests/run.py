@@ -4083,12 +4083,162 @@ async def drum_editor_transport_and_jump(b, url):
 
 
 @test
+async def pitched_keypad_topbar_and_sound_list(b, url):
+    """v1.866 KEYPAD FAMILY PORT (Wim's elevation plan, 2026-12-16 03:37 — "the family
+    catches up"): the drum writer's two proven fixes come to the pitched keypads.
+    (1) TOP BAR STAYS: the bass, hook, strings and guitar writers open UNDER the
+    app's top bar, like the drum writer — no writer-local transport; the header's
+    PLAY/STOP runs the groove while you write, edits heard live, at 412x891 and
+    360x640, nothing scrolling. (2) SOUND LIST, NOT BLIND STEPPER: the ‹ › sound
+    stepper is out; the sound name is a button (in TOOLS for the melodic keypad,
+    on the front for the guitar) opening the named list — every sound named, the
+    current one lit, picking applies live and lands back on the keypad. The lit
+    sound is the EFFECTIVE one (sndId): with nothing picked yet (the raw field
+    unset — the old steppers' bug, they stepped from the raw field while the
+    label showed the era default), the list lights the era's own sound."""
+    for vw, vh in ((412, 891), (360, 640)):
+        pg = await page(b, url, w=vw, h=vh)
+        r = await pg.evaluate('''async () => {
+          const w = ms => new Promise(r => setTimeout(r, ms)),
+            B = t => [...document.querySelectorAll('#box button')].find(x => x.textContent.trim().startsWith(t)),
+            out = {};
+          ensureAudio(); stop();
+          const meas = () => {
+            const bx = document.querySelector('#box'),
+              hd = document.querySelector('header').getBoundingClientRect(),
+              bp = document.querySelector('#bPlay'), bpr = bp.getBoundingClientRect(),
+              hit = document.elementFromPoint(bpr.left + bpr.width / 2, bpr.top + bpr.height / 2);
+            return { under: bx.getBoundingClientRect().top >= hd.bottom - 1,
+              playHit: hit === bp || bp.contains(hit),
+              noScroll: bx.scrollHeight <= bx.clientHeight + 2 };
+          };
+          const openWriter = async p => {
+            S.mineNew = true; mineSheet(p, 'write'); await w(100);
+            const s = B('START EMPTY'); if (s) { s.click(); await w(180); }
+            stop(); await w(60);
+          };
+          /* ---- bass (melodic keypad; its sound control lives in TOOLS) ---- */
+          S.bassTone = null; /* nothing picked: the effective sound is the era default */
+          await openWriter('bass');
+          out.bass = meas();
+          B('🧰 TOOLS').click(); await w(140);
+          const bb = document.querySelector('.kppsnd .kpsndname');
+          out.bassBtn = bb ? bb.textContent.trim() : null;
+          out.bassEff = sndName('bass');
+          out.bassSteppers = document.querySelectorAll('.kppsnd .kpnav').length;
+          bb.click(); await w(140);
+          const bl = [...document.querySelectorAll('.kpsndlist button')];
+          out.bassList = { n: bl.length, total: SOUNDS.bass.length,
+            lit: bl.filter(x => x.classList.contains('on')).map(x => x.textContent.trim()),
+            listUnder: document.querySelector('#sheet').classList.contains('topbar') };
+          bl.find(x => x.textContent.trim() === 'SLAP').click(); await w(140);
+          out.bassPicked = { tone: S.bassTone, back: !!document.querySelector('.kpkeys') };
+          closeSheet(); await w(60);
+          /* ---- strings (same keypad, its own sound list) ---- */
+          S.strSnd = null;
+          await openWriter('hstr');
+          out.hstr = meas();
+          B('🧰 TOOLS').click(); await w(140);
+          const hb = document.querySelector('.kppsnd .kpsndname');
+          out.hstrBtn = hb ? hb.textContent.trim() : null;
+          out.hstrEff = sndName('hstr');
+          hb.click(); await w(140);
+          const hl = [...document.querySelectorAll('.kpsndlist button')];
+          out.hstrList = { n: hl.length, total: SOUNDS.hstr.length,
+            lit: hl.filter(x => x.classList.contains('on')).map(x => x.textContent.trim()) };
+          B('◂ BACK TO THE KEYPAD').click(); await w(120);
+          out.hstrBack = !!document.querySelector('.kpkeys');
+          closeSheet(); await w(60);
+          /* ---- guitar (stroke keypad; the sound button is on its front) ---- */
+          S.gtrSnd = null;
+          await openWriter('chank');
+          out.chank = meas();
+          const cb = document.querySelector('.kppsnd .kpsndname');
+          out.chankBtn = cb ? cb.textContent.trim() : null;
+          out.chankSteppers = document.querySelectorAll('.kppsnd .kpnav').length;
+          cb.click(); await w(140);
+          const cl = [...document.querySelectorAll('.kpsndlist button')];
+          out.chankList = { n: cl.length, total: SOUNDS.chank.length,
+            lit: cl.filter(x => x.classList.contains('on')).map(x => x.textContent.trim()),
+            eff: sndName('chank') };
+          cl.find(x => x.textContent.trim() === 'WAH').click(); await w(140);
+          out.chankPicked = { snd: S.gtrSnd, back: !!document.querySelector('.kpstroke') };
+          closeSheet();
+          return out;
+        }''')
+        for p in ('bass', 'hstr', 'chank'):
+            check(r[p]['under'] and r[p]['playHit'] and r[p]['noScroll'], f"{vw}x{vh}: the {p} writer opens under the top bar, PLAY tappable, no scroll: {r[p]}")
+        check(r['bassBtn'] == r['bassEff'] + ' ▾' and r['bassSteppers'] == 0, f"{vw}x{vh}: the bass sound button names the effective sound, no steppers: {r['bassBtn']}")
+        check(r['bassList']['n'] == r['bassList']['total'] and r['bassList']['lit'] == [r['bassEff']] and r['bassList']['listUnder'], f"{vw}x{vh}: the bass list names every sound, the effective one lit, under the top bar too: {r['bassList']}")
+        check(r['bassPicked'] == {'tone': 'slap', 'back': True}, f"{vw}x{vh}: picking SLAP applies it and returns to the keypad: {r['bassPicked']}")
+        check(r['hstrBtn'] == r['hstrEff'] + ' ▾', f"{vw}x{vh}: the strings sound button names the effective sound: {r['hstrBtn']}")
+        check(r['hstrList']['n'] == r['hstrList']['total'] and r['hstrList']['lit'] == [r['hstrEff']], f"{vw}x{vh}: the strings list names every sound, the effective one lit: {r['hstrList']}")
+        check(r['hstrBack'], f"{vw}x{vh}: BACK TO THE KEYPAD returns from the strings sound list")
+        check(r['chankBtn'] == r['chankList']['eff'] + ' ▾' and r['chankSteppers'] == 0, f"{vw}x{vh}: the guitar sound button names the effective sound, no steppers: {r['chankBtn']}")
+        check(r['chankList']['n'] == r['chankList']['total'] and r['chankList']['lit'] == [r['chankList']['eff']], f"{vw}x{vh}: the guitar list names every sound, the effective one lit: {r['chankList']}")
+        check(r['chankPicked'] == {'snd': 'wah', 'back': True}, f"{vw}x{vh}: picking WAH applies it and returns to the keypad: {r['chankPicked']}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
+    # play from the top bar itself with the bass writer open; an edit lands live; stop; the writer survives
+    pg = await page(b, url, w=412, h=891)
+    await pg.evaluate('''async () => {
+      const w = ms => new Promise(r => setTimeout(r, ms)),
+        B = t => [...document.querySelectorAll('#box button')].find(x => x.textContent.trim().startsWith(t));
+      ensureAudio(); stop();
+      MINE2.bass = (MINE2.bass || []).filter(o => !/^MY BASS/.test(o.n));
+      S.mineNew = true; mineSheet('bass', 'write'); await w(100);
+      B('START EMPTY').click(); await w(180); stop();
+    }''')
+    await pg.click('#bPlay')
+    await pg.wait_for_timeout(350)
+    r2 = await pg.evaluate('''async () => {
+      const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      out.playing = S.playing === true && document.querySelector('#bPlay').textContent.includes('STOP');
+      const k = [...document.querySelectorAll('.kpkeys .kpkey')].find(x => x.querySelector('b') && x.querySelector('b').textContent === 'R');
+      k.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      k.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+      await w(80);
+      out.editLands = (MINE_W.bass.get().ev || []).length >= 1 && S.playing === true;
+      /* changing the sound from the list while the groove plays: applied, still playing */
+      [...document.querySelectorAll('#box button')].find(x => x.textContent.includes('🧰 TOOLS')).click(); await w(140);
+      document.querySelector('.kppsnd .kpsndname').click(); await w(140);
+      [...document.querySelectorAll('.kpsndlist button')].find(x => x.textContent.trim() === 'MOOG').click(); await w(150);
+      out.sndLive = { tone: S.bassTone, playing: S.playing === true, back: !!document.querySelector('.kpkeys') };
+      return out;
+    }''')
+    check(r2['playing'], "the top bar's PLAY starts the groove with the bass writer open")
+    check(r2['editLands'], 'a typed note lands while the groove plays from the top bar')
+    check(r2['sndLive'] == {'tone': 'moog', 'playing': True, 'back': True}, f"a sound picked mid-play applies and playback continues: {r2['sndLive']}")
+    await pg.click('#bPlay')
+    await pg.wait_for_timeout(500)
+    r3 = await pg.evaluate('''async () => {
+      const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      out.stopped = S.playing === false && document.querySelector('#bPlay').textContent.includes('PLAY');
+      const k = [...document.querySelectorAll('.kpkeys .kpkey')].find(x => x.querySelector('b') && x.querySelector('b').textContent === '5');
+      k.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      k.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+      await w(80);
+      out.writerAlive = (MINE_W.bass.get().ev || []).length >= 2;
+      closeSheet();
+      return out;
+    }''')
+    check(r3['stopped'], "the top bar's STOP stops the groove with the bass writer open")
+    check(r3['writerAlive'], 'the bass writer still writes after the stop/reset')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    await pg.close()
+
+
+@test
 async def calm_hook_editor(b, url):
     """v1.855 CALM HOOK EDITOR (Wim's chosen five, item 1): the hook keypad front carries the
     degree keys, ⚓ PIN, ● PLAY IN, the step acts, TOOLS and DONE — the sound row, the bar jobs,
     DICE/MIRROR/FLIP, BORROW A RHYTHM, TAP IT IN, MOOD, UNDO, HUM IT, MAGIC, the full grid and
     the clears live in the TOOLS sheet, one tap away, and a job tapped there lands back on the
-    keypad. Nothing scrolls on either phone."""
+    keypad. Nothing scrolls on either phone.
+    v1.866 (keypad family port): the TOOLS sheet's sound control is no longer the blind
+    ‹ › stepper this test used to require — it is the drum writer's name button opening
+    the named sound list, so '‹'/'›' leave the sheet's must-hold list and the button
+    (naming the effective sound) is required instead."""
     for vw, vh in ((390, 844), (360, 640)):
         pg = await page(b, url, w=vw, h=vh)
         r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};
@@ -4105,8 +4255,11 @@ async def calm_hook_editor(b, url):
           const box=document.querySelector('#box');o.fitFront=box.scrollHeight<=box.clientHeight+1;
           B('🧰 TOOLS').click();await w(150);
           const sheet=[...document.querySelectorAll('#box button')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
-          o.sheetNeed=['‹','›','AUTO ⚓','SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','▦ FULL GRID','CLEAR THIS BAR','CLEAR ALL BARS','BACK TO THE KEYPAD'];
+          o.sheetNeed=['AUTO ⚓','SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','▦ FULL GRID','CLEAR THIS BAR','CLEAR ALL BARS','BACK TO THE KEYPAD'];
           o.sheetMissing=o.sheetNeed.filter(t=>!sheet.includes(t));
+          const sb=document.querySelector('.kppsnd .kpsndname');
+          o.sndBtn=sb?sb.textContent.trim():null;o.sndCur=sndName('lead');
+          o.sndSteppers=document.querySelectorAll('.kppsnd .kpnav').length;
           o.fitSheet=box.scrollHeight<=box.clientHeight+1;
           /* a job from the sheet applies and lands back on the keypad */
           B('DICE').click();await w(150);
@@ -4116,6 +4269,7 @@ async def calm_hook_editor(b, url):
         check(r['hasKeys'] and r['hasPlayIn'] and r['hasTools'] and r['hasDone'] and r['hasActs'], f"{vw}: keys, PLAY IN, TOOLS, DONE and the step acts are up front: {r}")
         check(r['frontTools'] == [], f"{vw}: no tool buttons on the keypad front: {r['frontTools']}")
         check(r['sheetMissing'] == [], f"{vw}: the TOOLS sheet holds every tool: missing {r['sheetMissing']}")
+        check(r['sndBtn'] == r['sndCur'] + ' ▾' and r['sndSteppers'] == 0, f"{vw}: the TOOLS sound control is the name button (effective sound), no blind steppers: {r['sndBtn']}")
         check(r['fitFront'] and r['fitSheet'], f"{vw}: keypad and TOOLS sheet fit without scrolling")
         check(r['backOnKeypad'] and r['diced'] >= 1, f"{vw}: DICE from the sheet writes the bar and returns to the keypad: {r['diced']}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')

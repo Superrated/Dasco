@@ -230,11 +230,13 @@ function kpPicH(base) {
      still fits there with room to spare; only a smaller screen drops to the old 56px */
   return h >= 800 ? base : Math.max(h >= 630 ? 72 : 56, base - (800 - h));
 }
-/* v1.866 (Wim: "maybe the app's top bar should stay instead") — the drum/perc
-   writer opens UNDER the app's own header: the sheet is pushed down by the
+/* v1.866 (Wim: "maybe the app's top bar should stay instead") — the keypad
+   writers open UNDER the app's own header: the sheet is pushed down by the
    header's measured height, so the app's PLAY/STOP stays visible and tappable
    while writing — one transport for the whole app, always in the same place.
-   sheet() clears the push again for every other sheet. */
+   sheet() clears the push again for every other sheet. First the drum/perc
+   writer; the keypad family port brought the pitched writers (and every
+   writer's sound picker) under the bar too. */
 function kpSheetUnderTopBar() {
   const sh = $('#sheet'),
     hd = document.querySelector('header');
@@ -377,6 +379,11 @@ if (typeof document !== 'undefined') {
 function keypadWrite(b, p, O, W) {
   kpWriteOut(O, W);
   kpStampWc(p, O);
+  /* v1.866 (the keypad family port, Wim's elevation plan): the pitched writers
+     open UNDER the app's top bar too, like the drum writer — the header's own
+     PLAY/STOP runs the groove while you write, and every edit re-applies the
+     pattern, so changes are heard live. One transport for the whole app. */
+  kpSheetUnderTopBar();
   const K = kpCur(p),
     bass = p === 'bass',
     hstr = p === 'hstr';
@@ -745,29 +752,50 @@ function keypadWrite(b, p, O, W) {
       mode;
     drawPic();
   };
-  /* ---- sound picker ---- */
-  const sndRow = el('div', 'kpsnd'),
-    sndLab = el('b', '', '');
-  const sndStep = d => {
-    const L = SOUNDS[p] || [],
-      id = p === 'bass' ? S.bassTone : p === 'hstr' ? S.strSnd : S.hookTone,
-      i = Math.max(
-        0,
-        L.findIndex(x => x[0] === id)
-      ),
-      n = L[(i + d + L.length) % L.length];
-    if (n) {
-      setSnd(p, n[0]);
-      sndLab.textContent = sndName(p);
-      saveSoon();
-    }
+  /* ---- sound picker ----
+     v1.866 (the keypad family port): the drum writer's list, not the blind
+     stepper. The old ‹ › control here had the drum lane's raw-field bug in
+     its own form: it stepped from S.bassTone / S.strSnd / S.hookTone — the
+     RAW fields, unset until the player picks a sound — while the label
+     showed sndName (the EFFECTIVE sound, era default included). Nothing
+     picked yet: the label said the era's sound, a tap on › landed on the
+     list's second entry. The name is a BUTTON now: it names the effective
+     sound (sndId) and opens the whole list, every option named, the
+     current one lit; picking one applies it (live, if the groove is
+     playing from the top bar) and lands back on the keypad. */
+  const sndRow = el('div', 'kpsnd kppsnd'),
+    sndBtn = btn('', () => sndSheet());
+  sndBtn.classList.add('kpsndname');
+  const sndDraw = () => (sndBtn.textContent = sndName(p) + ' ▾');
+  const sndSheet = () => {
+    sheet(b2 => {
+      kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
+      const L = SOUNDS[p] || [],
+        cur = sndId(p),
+        list = el('div', 'kpsndlist');
+      L.forEach(([id, name]) => {
+        const x = btn(name, () => {
+          setSnd(p, id);
+          saveSoon();
+          mineSheet(p, 'write');
+        });
+        if (id === cur) x.classList.add('on');
+        list.append(x);
+      });
+      b2.append(
+        el('h2', '', (WLABEL[p] || p).toUpperCase() + ' SOUND'),
+        el(
+          'p',
+          '',
+          'Every sound there is, named. Tap one and it plays in your groove — the notes stay, only the sound changes.'
+        ),
+        list,
+        row(btn('◂ BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+      );
+    });
   };
-  sndLab.textContent = sndName(p);
-  const sb1 = btn('‹', () => sndStep(-1)),
-    sb2 = btn('›', () => sndStep(1));
-  sb1.classList.add('kpnav');
-  sb2.classList.add('kpnav');
-  sndRow.append(sb1, sndLab, sb2);
+  sndDraw();
+  sndRow.append(sndBtn);
   /* v1.846 AUTO ⚓ — the whole part keeps its notes over the chord changes and moves only what would sound wrong
      (autoPin in 50-sequencer.js); gold when on. In the picture a note that stays wears a thin gold ring, a note the
      rule moved a small arrow. ⚓ PIN still pins one note by hand. */
@@ -2071,6 +2099,10 @@ function drumKeypadWrite(b, p, O, W) {
    drums; the POP note choice stays in the full grid for now. */
 function strokeKeypadWrite(b, p, O, W) {
   kpWriteOut(O, W);
+  /* v1.866 (the keypad family port): the guitar writer opens UNDER the app's
+     top bar too, like the drum writer — the header's PLAY/STOP runs the
+     groove while you write, edits heard live. One transport for the app. */
+  kpSheetUnderTopBar();
   const K = kpCur(p),
     lanes = GL.map((g, i) => [i, GLN[g]]);
   if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
@@ -2176,27 +2208,47 @@ function strokeKeypadWrite(b, p, O, W) {
       ((K.pos % 4) + 1) +
       ' — TAP A STROKE';
   };
-  const sndRow = el('div', 'kpsnd'),
-    sndLab = el('b', '', '');
-  const sndStep = d => {
-    const L = SOUNDS[p] || [],
-      i = Math.max(
-        0,
-        L.findIndex(x => x[0] === S.gtrSnd)
-      ),
-      n = L[(i + d + L.length) % L.length];
-    if (n) {
-      setSnd(p, n[0]);
-      sndLab.textContent = sndName(p);
-      saveSoon();
-    }
+  /* ---- sound picker ----
+     v1.866 (the keypad family port): the drum writer's list, not the blind
+     stepper — same raw-field bug as the melodic keypad's: the stepper read
+     S.gtrSnd (unset until a pick) while the label showed the effective
+     sound (gtrKind, STRAT until picked). The name is a BUTTON now: it
+     names the effective sound (sndId) and opens the whole list, every
+     option named, the current one lit; picking applies it live and lands
+     back on the keypad. */
+  const sndRow = el('div', 'kpsnd kppsnd'),
+    sndBtn = btn('', () => sndSheet());
+  sndBtn.classList.add('kpsndname');
+  const sndDraw = () => (sndBtn.textContent = sndName(p) + ' ▾');
+  const sndSheet = () => {
+    sheet(b2 => {
+      kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
+      const L = SOUNDS[p] || [],
+        cur = sndId(p),
+        list = el('div', 'kpsndlist');
+      L.forEach(([id, name]) => {
+        const x = btn(name, () => {
+          setSnd(p, id);
+          saveSoon();
+          mineSheet(p, 'write');
+        });
+        if (id === cur) x.classList.add('on');
+        list.append(x);
+      });
+      b2.append(
+        el('h2', '', (WLABEL[p] || p).toUpperCase() + ' SOUND'),
+        el(
+          'p',
+          '',
+          'Every sound there is, named. Tap one and it plays in your groove — the notes stay, only the sound changes.'
+        ),
+        list,
+        row(btn('◂ BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+      );
+    });
   };
-  sndLab.textContent = sndName(p);
-  const cb1 = btn('‹', () => sndStep(-1)),
-    cb2 = btn('›', () => sndStep(1));
-  cb1.classList.add('kpnav');
-  cb2.classList.add('kpnav');
-  sndRow.append(cb1, sndLab, cb2);
+  sndDraw();
+  sndRow.append(sndBtn);
   const getBar = k =>
       O.ev
         .filter(x => Math.floor(x[0] / 16) === k)

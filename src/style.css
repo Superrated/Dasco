@@ -10246,7 +10246,10 @@ button.nowrap {
    In the sheet the buttons slim down (the sheet-wide 56px rule would eat the row).
    Scoped to the drum/perc writer's row (.kpdsnd): the pitched writers share .kpsnd/.kpnav
    for their own steppers and keep their geometry. */
+/* v1.866 (the keypad family port): the pitched writers' blind steppers are gone too —
+   their sound name is the same button, in their own row (.kppsnd), same slimming. */
 #sheet .box .kpdsnd .kpsndname { min-height: 40px; padding: 0 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; }
+#sheet .box .kppsnd .kpsndname { min-height: 40px; padding: 0 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; }
 /* v1.866 (elevation) the writer's SOLO chip, beside the kit button: same height,
    its state carried by the shared gold button.on; the kit sheet's HEAR button
    keeps the sheet's plain button shape. */
@@ -10267,7 +10270,7 @@ button.nowrap {
 .kpevery { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
 .kpeverylab { font-size: 12px; font-weight: 700; letter-spacing: .08em; opacity: .75; padding: 0 2px; }
 #sheet .box .kpevchip { flex: 1; min-height: 36px; font-size: 15px; font-weight: 700; }
-/* v1.866 a sheet in .topbar mode (the drum/perc writer and its kit picker) starts under
+/* v1.866 a sheet in .topbar mode (the keypad writers and their sound pickers) starts under
    the app's header: the box gives up its full-viewport height (the 100dvh min/max above)
    and sizes to its content inside the shortened sheet, rounded top corners back on. */
 #sheet.topbar .box { min-height: 0; max-height: 100%; border-radius: 12px 12px 0 0; }
@@ -10296,10 +10299,12 @@ button.nowrap {
    phone, ~150px on a short one), over the picture's top edge: measured clear of .minejump and
    .minetabs at 390x844 and 360x640, and the toast is pointer-events:none, so bar taps still land. */
 body:has(.kppic) #toast { top: 181px; bottom: auto; }
-/* v1.866 the drum/perc writer's toast rides a header lower: its sheet starts under the
+/* v1.866 a keypad writer's toast rides a header lower: its sheet starts under the
    app's top bar, so the same seat over the picture's top edge sits ~69px further down.
-   Drums/perc only — the other keypads keep the full-height sheet and the seat above. */
-body:has(.kpdrum) #toast { top: 249px; }
+   First drums/perc only; the keypad family port put the pitched writers under the
+   bar too, so the rule keys on the state, not the part: a topbar sheet with a
+   keypad picture in it. The sound pickers (no picture) keep the default seat. */
+body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 /* v1.835 drum, perc and guitar keys wear their lane's colour from the picture: a coloured bar along the bottom */
 .kpdrum .kpkey { box-shadow: inset 0 -4px 0 var(--lane, transparent); }
 /* v1.837 the chord keypad has one row of three loudness keys: tall keys, so the writer fills the phone like the others */
@@ -10353,6 +10358,9 @@ body:has(.kpdrum) #toast { top: 249px; }
     min-height: 36px;
   }
   #sheet .box .kpdsnd .kpsndname {
+    min-height: 32px;
+  }
+  #sheet .box .kppsnd .kpsndname {
     min-height: 32px;
   }
   #sheet .box .kpdsnd .kpsolo {
