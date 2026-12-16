@@ -6,8 +6,9 @@
    chord colours built in key — a deal-time A/B merged by TN_TRANS), kpass
    (the keys passing chord, retired by default), feel (the looser band feel,
    a playback-time A/B on FEEL_OLD), hookfix (the hook stays in key, a
-   playback-time A/B on HOOKFIX_OLD). seed+pack deal the same groove every
-   visit. */
+   playback-time A/B on HOOKFIX_OLD), strturn (the strings keep their written
+   notes at the band turnaround, a playback-time A/B on STRTURN_OLD).
+   seed+pack deal the same groove every visit. */
 const TODAY = [
   /* FAULT HUNT 2026-12-15: two playback-time A/Bs for the strings faults the hunt
      proved and Wim ruled on from the ear-proof pairs (both "better, not good" —
@@ -86,6 +87,25 @@ const TODAY = [
     sides: [true, false],
     seed: 4133,
     pack: 'paris'
+  },
+  /* TURN SEAM FIX 2 (fault hunt 2026-12-16): the band turnaround turns bass and
+     chords to the dominant for the second half of an end bar; the strings'
+     written line was judged against that turn chord too, so a written note
+     could land a semitone off, outside the key, and a held note jumped a
+     semitone mid-note at the seam. This replays the diagnosed specimen deal
+     (italo 5151 — the same deal as str-pedal-guard, xf forcing and all): one
+     side keeps the strings on the chord their line was written for, the other
+     is the pre-fix reading. A playback-time A/B on STRTURN_OLD. */
+  {
+    id: 'str-turn-landing',
+    g: 'STRINGS',
+    t: 'STRINGS · THE TURN KEEPS ITS NOTES',
+    q: 'Same groove. At the end of bar 4 the band turns to the dominant. On one side the strings are judged against that turn chord and the top note lands a semitone off, outside the key. On the other, they keep their own chord.',
+    kind: 'strturn',
+    sides: [true, false],
+    seed: 5151,
+    pack: 'italo',
+    xf: 'lead'
   }
 ];
 
@@ -101,7 +121,8 @@ const TODAY_KEEP = [
   'chord-colours-inkey',
   'keys-passing-chord',
   'band-feel-looser',
-  'hook-stays-in-key'
+  'hook-stays-in-key',
+  'str-turn-landing'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

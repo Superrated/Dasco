@@ -1,5 +1,6 @@
 # Strings editor plan
 
+- [ ] HELD on branch work/strings-turn-fix (base v1.871, not published): TURN SEAM FIX 2 — the strings keep their written notes at the band turnaround (PLAY.hstr plays the flTurn window under the slot chord, the lead's v1.807 exemption mirrored; strChordAhead likewise; STRTURN_OLD + TODAY item str-turn-landing await Wim's ear ratification). Publish = merge the branch, then Wim rates the item.
 - [x] v1.865: Wim rated both strings items "same" (2026-12-15) — the PEDAL_OLD and SEAM_OLD old paths are deleted; the pedal guard and seam cut are the only path. Both TODAY items stay on the sheet. (His rating comment stands as a Phase 1 patch note: the high held strings note sounds bad on both sides.)
 - [x] v1.864 SNAP GUARD: str-pedal-guard's v1.859-frozen groove restored running-but-silent on Wim's phone — dd_today_snap now epoch-stamps stored grooves (SNAP_EPOCH), evicts legacy/empty restores per key and re-deals (48b-tonight.js; test today_snap_guard). The item itself is unchanged; Wim rated it on v1.864 (see the v1.865 line above).
 - [x] v1.859 fault-hunt batch: pedal guard (PEDAL_OLD, TODAY str-pedal-guard) and seam ring cut (SEAM_OLD, TODAY str-seam-cut) shipped; ensemble width unchanged per Wim's ruling. Held-line copy residue (OCTAVE ANSWER / SEESAW / HIGH HELD NOTE / GLIDING PAD, BORROWED beat-8) still open.

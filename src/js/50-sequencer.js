@@ -2466,6 +2466,35 @@ const PLAY = {
     }
   },
   hstr(x) {
+    /* TURN SEAM FIX 2 (fault hunt 2026-12-16; diagnosis: dasco-ear-prep/DIAGNOSIS.md):
+       the v1.807 fix in lead() above exempts the HOOK from the band turnaround's
+       chord — flBar deals the turn (S.flTurn) and setCi turns the step chord to
+       the V (chord 10) from bs 8 of the turn bar, for bass and chords to turn
+       over. The strings read that same step chord in three places, and all three
+       moved WRITTEN notes: hsPitchRaw's land() resolved a written line note
+       against the turn chord (the diagnosed specimen's written F6 in F dorian
+       came out E6 — out of key — and bloomLen rang it across the seam), hsNote's
+       chordFix reads S.ciNow and would move it the same way, and strFollow read
+       the turn as a chord change and re-posted held notes mid-note at both edges
+       of the window (the Eb6–E6–Eb6 semitone lurch). So in the turn window the
+       strings play under the bar's own slot chord — in their step context and in
+       S.ciNow alike — the hook's exemption mirrored exactly. Bass and chords
+       still turn; strFollow at genuine chord changes is untouched. STRTURN_OLD
+       (the TODAY str-turn-landing item) restores the pre-fix reading. */
+    if (!STRTURN_OLD && S.flTurn === x.bar && x.bs >= 8 && !S.turnaround) {
+      const keepCi = S.ciNow,
+        sx = Object.create(x);
+      sx.ci = slotAt(x.bar);
+      S.ciNow = sx.ci;
+      try {
+        return this._hstrBody(sx);
+      } finally {
+        S.ciNow = keepCi;
+      }
+    }
+    return this._hstrBody(x);
+  },
+  _hstrBody(x) {
     if (S.strDbl || (x.b && x.b.strDbl)) return;
     const { d, ci, b } = x,
       t = x.t + x.sw;

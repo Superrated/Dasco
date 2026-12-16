@@ -35,7 +35,14 @@ function strChordAhead(x, k) {
     if (keep) CH[14] = keep;
     [S.ciNow, S.bsNow] = keepNow;
   }
-  return y.ci === 14 ? null : y.ci;
+  if (y.ci === 14) return null;
+  /* TURN SEAM FIX 2: a probe landing inside the band turnaround's window reads
+     as the bar's own slot chord for the strings — setCi turned that step to the
+     V (chord 10) for bass and chords, and the strings keep their written chord
+     there (the same exemption PLAY.hstr applies to the current step), so a stab
+     never pushes onto the turn chord and a swell never jumps early for it. */
+  if (!STRTURN_OLD && S.flTurn === y.bar && y.bs >= 8 && !S.turnaround) return slotAt(y.bar);
+  return y.ci;
 }
 /* the notes of a chord nearest to each note, each voice on its own note where it can (voice leading) */
 function strLeadTo(notes, ci) {
