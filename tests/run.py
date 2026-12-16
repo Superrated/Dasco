@@ -5851,6 +5851,27 @@ async def hunt_fix_editor_copy_identity(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
+async def name_sheet_shows_the_groove(b, url):
+    """v1.866 NAME YOUR …: the sheet shows what is being named (the card's note count, the
+    groove's world, tempo and key) and offers name ideas drawn from this groove; a tap on an
+    idea fills the field, and a name that is taken or already the card's own is never offered."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      const O={n:'MY BEAT 9',rows:{k:[[0,2,1],[4,2,1]],sn:[[4,1,1]]}};
+      mineNameSheet('drums',O);await w(120);
+      const box=document.querySelector('#box');
+      const chips=[...box.querySelectorAll('.namechips button')].map(x=>x.textContent);
+      const inp=box.querySelector('input.sname');
+      let filled='';if(chips.length){box.querySelector('.namechips button').click();filled=inp.value}
+      return {sum:box.querySelector('.namesum')?box.querySelector('.namesum').textContent:'',chips,filled,
+        ownOffered:chips.includes('MY BEAT 9')}}''')
+    check('3 NOTES' in r['sum'] and 'BPM' in r['sum'], f"summary shows the card and the groove: {r['sum']}")
+    check(len(r['chips']) >= 2 and r['filled'] == r['chips'][0], f"ideas offered, a tap fills the field: {r}")
+    check(not r['ownOffered'], f"the card's own name is not offered as an idea: {r['chips']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
 # --core: the fast set that guards what a user touches (start, walk, saving, layout, export, level, editor copy,
 # TODAY, dealing). ~2 minutes instead of ~15 for all. Run it before every push; add named tests for what you changed.
 CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload', 'every_setting_is_saved_or_session',

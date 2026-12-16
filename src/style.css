@@ -2432,6 +2432,50 @@ input.sname {
   padding: 10px;
   font: inherit;
 }
+.namesum {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  padding: 10px 12px;
+  margin: 10px 0 2px;
+}
+.namesum b {
+  font-size: var(--t-m);
+  letter-spacing: 0.04em;
+}
+.namesum small {
+  font-size: var(--t-s);
+  color: var(--dim);
+}
+.namesuglab {
+  font-size: var(--t-xs);
+  color: var(--dim);
+  letter-spacing: 0.1em;
+  margin: 12px 0 0;
+}
+.namechips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+.namechips button {
+  flex: 0 1 auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: var(--t-s);
+  letter-spacing: 0.04em;
+}
+/* same sheet-wide min-height trap as the step grid: chips stay chip-sized */
+#sheet .box .namechips button {
+  min-height: 36px;
+}
 #roll {
   touch-action: none;
 }

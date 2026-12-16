@@ -2995,6 +2995,51 @@ function mineNameSheet(p, O, back) {
     inp.maxLength = 28;
     inp.value = O.__sug || O.n;
     const ask = el('div', '');
+    /* v1.866: the sheet shows what is being named — this card (its size), and the groove it
+       plays in (world, tempo, key, the cards dealt around it) — plus name ideas drawn from
+       that groove, in the app's naming voice; a tap fills the field. Taken names are never
+       offered: a chip must save, not fail. */
+    const st = typeof styleNow === 'function' ? styleNow() : null,
+      scN = (SCALES[S.scale] || SCALES.aeolian).n,
+      sum = el('div', 'namesum'),
+      dealt = ['drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr']
+        .map(q => (S.walk && S.walk.cur && S.walk.cur[q] && S.walk.cur[q].title) || '')
+        .filter(Boolean);
+    sum.append(
+      el('b', '', 'YOUR ' + W.word + ' · ' + mineNotes(O) + (mineNotes(O) === 1 ? ' NOTE' : ' NOTES')),
+      el(
+        'small',
+        '',
+        'plays in: ' +
+          [(st ? st.n : (S.world || '').toUpperCase()), S.bpm + ' BPM', nn(S.key) + ' ' + scN]
+            .filter(Boolean)
+            .join(' · ')
+      ),
+      ...(dealt.length ? [el('small', '', dealt.join(' · '))] : [])
+    );
+    const taken = mineOwn(p)
+        .filter(q => q !== O && !q.del)
+        .map(q => q.n),
+      sug = [],
+      addSug = n => {
+        n = (n || '').trim().toUpperCase();
+        if (n && n.length <= 28 && n !== (O.n || '').toUpperCase() && !taken.includes(n) && !sug.includes(n))
+          sug.push(n);
+      };
+    addSug(O.__sug || (typeof kpAutoName === 'function' ? kpAutoName(p, O) : ''));
+    if (st) addSug(st.n.split(' ')[0] + ' ' + W.word);
+    addSug(nn(S.key) + ' ' + scN + ' ' + W.word);
+    const hookT = (S.walk && S.walk.cur && S.walk.cur.lead && S.walk.cur.lead.title) || '';
+    if (hookT) addSug(hookT.split(' ')[0] + ' ' + W.word);
+    const chips = el('div', 'namechips');
+    sug.slice(0, 4).forEach(n =>
+      chips.append(
+        btn(n, () => {
+          inp.value = n;
+          inp.focus();
+        })
+      )
+    );
     b.append(
       el('h2', '', 'NAME YOUR ' + W.word),
       el(
@@ -3004,7 +3049,9 @@ function mineNameSheet(p, O, back) {
           ? 'Dasco named it from how it plays. Keep it, or type your own — this name shows on the card, under MINE → MY OWN and in the LIBRARY.'
           : 'This name shows on the card, under MINE → MY OWN and in the LIBRARY.'
       ),
+      sum,
       inp,
+      ...(sug.length ? [el('p', 'namesuglab', 'NAME IDEAS FROM THIS GROOVE:'), chips] : []),
       ask,
       row(
         btn('BACK', () => mineSheet(p, back || 'write')),
