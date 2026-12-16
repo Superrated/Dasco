@@ -1842,6 +1842,38 @@ async def lufs_readout_measures_known_signals(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def lufs_meter_survives_engine_rebuilds(b, url):
+    """LUFS/VU meter (60-ui lufsTap): the tap connects to M.out once and caches the processor, but every
+    stop (stopAndReset -> resetAudio) and every engine rebuild closes the context, wipes M and builds a
+    fresh graph with a new M.out — the cached tap stayed wired to a dead node in a closed context and
+    the meter never read again. The tap must follow the graph: after each of several rebuilds the meter
+    reads live signal again, both when the MASTER sheet is rebuilt (mstMeterRow -> lufsTap) and while
+    the meter stays open across a rebuild (its own draw loop re-checks the tap)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};
+      ensureAudio();
+      let src=null;
+      const feed=()=>{src=ctx.createOscillator();const g=ctx.createGain();g.gain.value=0.25;src.connect(g);g.connect(M.out);src.start()};
+      const unfeed=()=>{try{src&&src.stop()}catch(e){} src=null};
+      const live=async()=>{MSTL.vu=null;S.playing=true;feed();await w(700);unfeed();return !!(MSTL.vu&&MSTL.vu.rl>0.02)};
+      lufsTap();o.tap0=!!MSTL.proc;o.live0=await live();
+      o.rebuilds=[];
+      for(let i=0;i<3;i++){const old=MSTL.proc;S.playing=false;resetAudio(true,true);lufsTap();
+        o.rebuilds.push({fresh:!!MSTL.proc&&MSTL.proc!==old,wired:MSTL.out===M.out,live:await live()})}
+      /* the meter left open across a rebuild: the draw loop must re-tap by itself */
+      const row=mstMeterRow();document.body.append(row);
+      o.openLive0=await live();const oldP=MSTL.proc;S.playing=false;resetAudio(true,true);
+      let healed=false;for(let i=0;i<14&&!healed;i++){await w(300);healed=!!MSTL.proc&&MSTL.proc!==oldP&&MSTL.out===M.out}
+      o.healed=healed;o.openLive1=healed&&await live();
+      row.remove();S.playing=false;return o}''')
+    check(r['tap0'] and r['live0'], f"meter taps and reads on the first engine: {r}")
+    check(all(x['fresh'] and x['wired'] and x['live'] for x in r['rebuilds']),
+          f"meter re-taps the new graph and reads after every rebuild: {r['rebuilds']}")
+    check(r['openLive0'] and r['healed'] and r['openLive1'],
+          f"meter left open across a rebuild heals itself: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def no_strong_beat_clashes(b, url):
     """Random songs: no note on a strong beat a semitone against the chord."""
     pg = await page(b, url)
