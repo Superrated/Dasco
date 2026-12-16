@@ -4,6 +4,8 @@ function sheet(build) {
   const b = $('#box');
   b.className = 'box'; /* one sheet, one look: the last sheet's classes never leak into this one */
   b.textContent = '';
+  $('#sheet').style.top = ''; /* v1.866 the keypad writers' under-the-top-bar push (kpSheetUnderTopBar) is reset for every other sheet */
+  $('#sheet').classList.remove('topbar');
   build(b);
   $('#sheet').hidden = false;
 }

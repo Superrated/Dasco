@@ -203,6 +203,9 @@ function kpLanes(g, w, h, top, names, hits) {
   g.globalAlpha = 1;
 }
 let KP_STACK = { p: null, t: 0, s: -1, lanes: [] }; /* v1.835 the drum keypad's last hit, for two sounds at once */
+let KP_PLACE = null; /* v1.866 (elevation): the drum writer's last PLACEMENT action — {p, o, s, lanes} — so ⌫ BACK removes only the stack that action placed, never older hits sharing the step */
+let KP_REDO = { o: null, st: [] }; /* v1.866 (elevation): the drum writer's redo stack, twin of MINE_UNDO, keyed to the same card */
+let KP_COPYBAR = null; /* v1.866 (elevation): the ⋯ menu's copied bar — {lane: [[stepInBar, level, 1], ...]} */
 /* v1.845 SHORT PATTERNS WRITTEN OUT (Wim: "that needs addressing first"): a 1-, 2- or 3-bar pattern (O.bars) repeats
    when it plays, but the keypads drew and typed only the bars it really holds — bars 3 and 4 sat empty in the picture
    and a note typed there was dropped by the loop. Every keypad now opens such a pattern written out over all four
@@ -226,6 +229,23 @@ function kpPicH(base) {
   /* v1.843 short phones (Wim's re-rate: the notes became dots): never below 72px from 630px up — every keypad
      still fits there with room to spare; only a smaller screen drops to the old 56px */
   return h >= 800 ? base : Math.max(h >= 630 ? 72 : 56, base - (800 - h));
+}
+/* v1.866 (Wim: "maybe the app's top bar should stay instead") — the keypad
+   writers open UNDER the app's own header: the sheet is pushed down by the
+   header's measured height, so the app's PLAY/STOP stays visible and tappable
+   while writing — one transport for the whole app, always in the same place.
+   sheet() clears the push again for every other sheet. First the drum/perc
+   writer; the keypad family port brought the pitched writers (and every
+   writer's sound picker) under the bar too. */
+function kpSheetUnderTopBar() {
+  const sh = $('#sheet'),
+    hd = document.querySelector('header');
+  if (!sh || !hd) return;
+  const bot = Math.ceil(hd.getBoundingClientRect().bottom);
+  if (bot > 0 && bot < 240) {
+    sh.style.top = bot + 'px';
+    sh.classList.add('topbar'); /* the class relaxes the box's full-viewport height (see style.css) */
+  }
 }
 function kpAutoName(p, O) {
   try {
@@ -359,6 +379,11 @@ if (typeof document !== 'undefined') {
 function keypadWrite(b, p, O, W) {
   kpWriteOut(O, W);
   kpStampWc(p, O);
+  /* v1.866 (the keypad family port, Wim's elevation plan): the pitched writers
+     open UNDER the app's top bar too, like the drum writer — the header's own
+     PLAY/STOP runs the groove while you write, and every edit re-applies the
+     pattern, so changes are heard live. One transport for the whole app. */
+  kpSheetUnderTopBar();
   const K = kpCur(p),
     bass = p === 'bass',
     hstr = p === 'hstr';
@@ -497,6 +522,7 @@ function keypadWrite(b, p, O, W) {
       }
     }
     const written = new Set(O.ev.map(e => e[0])),
+      anchMarks = [] /* the steps the pin head is painted on — read by the tests (pic._anch) */,
       anchored = new Set(O.ev.filter(e => (bass ? e[7] : hstr ? e[8] : (e[3] || '').includes('k'))).map(e => e[0])),
       colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0])) /* v1.833 colour notes stand out */,
       rub = new Set(O.ev.filter(e => kpTen(p, e) === 2).map(e => e[0])); /* v1.851 a rub in orange */
@@ -515,6 +541,19 @@ function keypadWrite(b, p, O, W) {
           g.beginPath();
           g.roundRect(X(n.s) - 0.5, Y(n.m) - 6.5, nw + 2.5, 13, 4);
           g.stroke();
+          /* v1.866 (Wim 2026-12-16: "make sure there is a way to view anchored notes clearly"): the pin head —
+             a filled gold disc with a dark hole on the note's top-left corner. The outline alone read as
+             AUTO's thin ring (same gold, same device, 1px against 1.6px); the disc is unmistakably a pin
+             and stays legible at the smallest picture heights. */
+          g.fillStyle = '#e9b949';
+          g.beginPath();
+          g.arc(X(n.s) + 0.75, Y(n.m) - 4.5, 3.4, 0, 7);
+          g.fill();
+          g.fillStyle = '#241a08';
+          g.beginPath();
+          g.arc(X(n.s) + 0.75, Y(n.m) - 4.5, 1.3, 0, 7);
+          g.fill();
+          anchMarks.push(n.s);
         }
       });
     });
@@ -598,6 +637,7 @@ function keypadWrite(b, p, O, W) {
       });
       g.globalAlpha = 1;
       pic._hit = picHit; /* read by the tests */
+      pic._anch = anchMarks; /* the steps that wear the pin head — read by the tests */
     }
     const cx = X(abs());
     g.strokeStyle = S.kpLive === p ? '#e4572e' : '#e9b949';
@@ -712,6 +752,7 @@ function keypadWrite(b, p, O, W) {
     } catch (x) {
       quiet(x);
     }
+    const ce = at(abs());
     read.textContent =
       'BAR ' +
       (K.bar + 1) +
@@ -724,32 +765,55 @@ function keypadWrite(b, p, O, W) {
       ' — ' +
       ch +
       ' — ' +
-      mode;
+      mode +
+      /* v1.866 the readout names an anchored note under the cursor — its state is never a guess */
+      (ce && kpAnch(p, ce) ? ' — ⚓ ANCHORED — HOLDS ITS PITCH' : '');
     drawPic();
   };
-  /* ---- sound picker ---- */
-  const sndRow = el('div', 'kpsnd'),
-    sndLab = el('b', '', '');
-  const sndStep = d => {
-    const L = SOUNDS[p] || [],
-      id = p === 'bass' ? S.bassTone : p === 'hstr' ? S.strSnd : S.hookTone,
-      i = Math.max(
-        0,
-        L.findIndex(x => x[0] === id)
-      ),
-      n = L[(i + d + L.length) % L.length];
-    if (n) {
-      setSnd(p, n[0]);
-      sndLab.textContent = sndName(p);
-      saveSoon();
-    }
+  /* ---- sound picker ----
+     v1.866 (the keypad family port): the drum writer's list, not the blind
+     stepper. The old ‹ › control here had the drum lane's raw-field bug in
+     its own form: it stepped from S.bassTone / S.strSnd / S.hookTone — the
+     RAW fields, unset until the player picks a sound — while the label
+     showed sndName (the EFFECTIVE sound, era default included). Nothing
+     picked yet: the label said the era's sound, a tap on › landed on the
+     list's second entry. The name is a BUTTON now: it names the effective
+     sound (sndId) and opens the whole list, every option named, the
+     current one lit; picking one applies it (live, if the groove is
+     playing from the top bar) and lands back on the keypad. */
+  const sndRow = el('div', 'kpsnd kppsnd'),
+    sndBtn = btn('', () => sndSheet());
+  sndBtn.classList.add('kpsndname');
+  const sndDraw = () => (sndBtn.textContent = sndName(p) + ' ▾');
+  const sndSheet = () => {
+    sheet(b2 => {
+      kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
+      const L = SOUNDS[p] || [],
+        cur = sndId(p),
+        list = el('div', 'kpsndlist');
+      L.forEach(([id, name]) => {
+        const x = btn(name, () => {
+          setSnd(p, id);
+          saveSoon();
+          mineSheet(p, 'write');
+        });
+        if (id === cur) x.classList.add('on');
+        list.append(x);
+      });
+      b2.append(
+        el('h2', '', (WLABEL[p] || p).toUpperCase() + ' SOUND'),
+        el(
+          'p',
+          '',
+          'Every sound there is, named. Tap one and it plays in your groove — the notes stay, only the sound changes.'
+        ),
+        list,
+        row(btn('◂ BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+      );
+    });
   };
-  sndLab.textContent = sndName(p);
-  const sb1 = btn('‹', () => sndStep(-1)),
-    sb2 = btn('›', () => sndStep(1));
-  sb1.classList.add('kpnav');
-  sb2.classList.add('kpnav');
-  sndRow.append(sb1, sndLab, sb2);
+  sndDraw();
+  sndRow.append(sndBtn);
   /* v1.846 AUTO ⚓ — the whole part keeps its notes over the chord changes and moves only what would sound wrong
      (autoPin in 50-sequencer.js); gold when on. In the picture a note that stays wears a thin gold ring, a note the
      rule moved a small arrow. ⚓ PIN still pins one note by hand. */
@@ -1347,10 +1411,17 @@ function keypadWrite(b, p, O, W) {
 }
 
 /* ================= THE DRUM KEYPAD (drums + perc) =================
-   Same typer, sound keys instead of degree keys: one key per lane,
-   tap = a mid hit, hold = an accent, tap an existing hit again to
-   raise it, once more to erase it. The picture is the lane grid —
-   a hit's brightness IS its loudness. */
+   Same typer, sound keys instead of degree keys: one key per lane.
+   The press cycle (Wim, 2026-12-15): the FIRST tap on an empty step
+   places the hit WITH ACCENT — the disco default — further taps walk
+   it down through the levels (mid, soft) and then off; the accent
+   toggles on and off along the way. Hold = an accent straight away.
+   The picture is the lane grid — a hit's brightness IS its loudness.
+   The writer opens under the app's top bar (v1.866), so the app's own
+   PLAY/STOP runs the groove while you write; the playhead walks the
+   picture while it plays. Tapping the picture jumps the cursor to
+   that step and ‹ › walk it step by step across the bars (navigation
+   only, they never write). */
 function drumKeypadWrite(b, p, O, W) {
   kpWriteOut(O, W);
   const K = kpCur(p),
@@ -1359,11 +1430,16 @@ function drumKeypadWrite(b, p, O, W) {
   O.rows = O.rows || {};
   lanes.forEach(l => (O.rows[l] = O.rows[l] || []));
   if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
+  if (KP_REDO.o !== O) KP_REDO = { o: O, st: [] };
   const U = MINE_UNDO.st,
+    R = KP_REDO.st,
     snap = () => {
       U.push(JSON.stringify(O.rows));
       if (U.length > 40) U.shift();
+      R.length = 0; /* v1.866 (elevation): any fresh edit empties the redo stack */
+      KP_PLACE = null; /* ...and ends the last placement action (hit() re-marks after its own snap, below) */
     },
+    forgetPlace = () => (KP_PLACE = null), /* any edit that is not a pad placement ends the last placement action */
     re = () => {
       W.store();
       W.apply(O);
@@ -1381,6 +1457,14 @@ function drumKeypadWrite(b, p, O, W) {
     drawPic();
     drawRead();
   };
+  /* v1.866 (assessment fix 1): navigation disarms the two-sounds-at-once stack
+     window — a picture tap, a ‹ › walk, NEXT or BACK between hits means the
+     next pad tap types where the cursor STANDS, never back on the last hit's
+     step. Stacking stays for true near-simultaneous pad taps only. */
+  const disarmStack = () => {
+    KP_STACK = { p: null, t: 0, s: -1, lanes: [] };
+  };
+  let drawEveryLab = () => {}; /* the EVERY row's lane label — the real one is wired where the row is built */
   const hit = (lane, loud) => {
     /* v1.835 TWO SOUNDS AT ONCE (Wim's editor review: drums are stacked, the typer was one sound per step):
        a different sound tapped within 0.4 s of the last lands on the SAME step — kick + hat, snare + clap —
@@ -1389,35 +1473,84 @@ function drumKeypadWrite(b, p, O, W) {
       stack = KP_STACK.p === p && now - KP_STACK.t < 400 && KP_STACK.s >= 0 && !KP_STACK.lanes.includes(lane),
       s = stack ? KP_STACK.s : abs();
     KP_STACK = stack ? { ...KP_STACK, t: now, lanes: [...KP_STACK.lanes, lane] } : { p, t: now, s, lanes: [lane] };
-    S.mineRow = lane;
+    S.mineRow = lane; /* the app's own "row being worked on" — the EVERY stamp reads it, so it survives this writer's redraws */
+    drawEveryLab(); /* the EVERY row names this lane from now on */
     const rowArr = O.rows[lane],
-      old = rowArr.find(e => e[0] === s);
+      old = rowArr.find(e => e[0] === s),
+      had = !!old, /* a tap that finds a hit here CYCLES it — see the cursor rule at the end */
+      prevPlace = KP_PLACE; /* snap() ends the last placement action; a stacking tap carries its own stack's mark over the snap */
     snap();
+    /* the press cycle (Wim, 2026-12-15 23:36): first press = ACCENT, then onward
+       through the levels — mid, soft — then off. placed = the level the step
+       ends on (null = erased), and the preview plays exactly that level. */
+    let placed = null;
     if (old && !loud) {
-      if (old[1] >= 2) O.rows[lane] = rowArr.filter(e => e !== old);
-      else old[1] = 2;
+      if (old[1] >= 2) {
+        old[1] = 1;
+        placed = 1;
+      } else if (old[1] === 1) {
+        old[1] = 0;
+        placed = 0;
+      } else O.rows[lane] = rowArr.filter(e => e !== old);
     } else {
       O.rows[lane] = rowArr.filter(e => e[0] !== s);
-      O.rows[lane].push([s, loud ? 2 : old ? 2 : 1, 1]);
+      O.rows[lane].push([s, 2, 1]);
       O.rows[lane].sort((x, y) => x[0] - y[0]);
+      placed = 2;
     }
+    /* v1.866 (elevation): remember what this tap PLACED — a fresh hit, or a
+       hold that re-placed one — as the last placement action, merging the
+       lanes of one stack. A tap that only cycled a level (or removed a hit)
+       ends the action. ⌫ BACK removes exactly this stack, nothing older. */
+    if (placed != null && (!had || loud)) {
+      if (stack && prevPlace && prevPlace.o === O && prevPlace.s === s) {
+        KP_PLACE = prevPlace;
+        if (!KP_PLACE.lanes.includes(lane)) KP_PLACE.lanes.push(lane);
+      } else KP_PLACE = { p, o: O, s, lanes: [lane] };
+    } else forgetPlace();
     re();
-    if (ctx)
+    if (ctx && placed != null)
       try {
-        W.play([s, loud ? 2 : 1], 0);
+        W.play([s, placed], 0);
       } catch (x) {
         quiet(x);
       }
-    if (stack) drawPic();
+    /* v1.866 (assessment fix 2): the cursor advances only when a tap PLACES a
+       new hit. A tap that cycles an existing hit (the level walk, or the tap
+       that removes it) leaves the cursor standing, so repeated taps on the
+       same pad walk that hit's level down — what hands expect. */
+    if (stack || had) drawPic();
     else advance();
   };
   /* ---- picture: the lane grid, brightness = loudness ---- */
+  /* v1.865 the picture takes the tall phone's leftover height (Wim's editor
+     review: a quarter of his screen sat empty under DONE) — kpPicH still
+     shrinks it on short phones, the growth only happens above 850px.
+     v1.866 the sheet now starts under the app's top bar (~69px), which the
+     removed transport row and the slimmer kit row mostly fund; the picture
+     gives back the rest, a few px per band, so nothing scrolls. The EVERY
+     row (00:34) is funded the same way: the picture gives back ~40px per
+     band, and on short phones the drum writer's own rows each give a few
+     px in the max-height:760px block (scoped by :has(.kpdrum)). */
+  const picH = () => {
+    const ih = window.innerHeight || 800,
+      /* v1.866 (assessment fix 6): the grid never drops below ~12px a lane.
+         The canvas spends 18px on the bar heads and 3px at the foot, so the
+         floor is 21 + 12 a lane. Funded by the MIRROR row merging into the
+         jobs row (one row fewer at every height) plus a few px from this
+         writer's own rows in the short-phone CSS block. */
+      floor = 21 + lanes.length * 12;
+    if (ih <= 760) return Math.max(floor, kpPicH(176) - 55);
+    if (ih < 850) return Math.max(floor, kpPicH(176) - 72);
+    return Math.min(214, kpPicH(176) + Math.max(0, ih - 850) * 0.35) - 40;
+  };
+  let playStep = -1; /* the playhead's step while the groove plays, -1 = not playing */
   const pic = el('canvas', 'kppic');
-  pic.style.height = kpPicH(176) + 'px';
+  pic.style.height = picH() + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
       w = pic.clientWidth || 358,
-      h = kpPicH(176);
+      h = picH();
     if (pic.width !== w * dpr) {
       pic.width = w * dpr;
       pic.height = h * dpr;
@@ -1439,6 +1572,13 @@ function drumKeypadWrite(b, p, O, W) {
         quiet(x);
       }
     }
+    /* v1.866 (elevation): beat shading — beats 2 and 4 of every bar sit on a
+       slightly lighter ground, so the 16 steps read as four groups of four
+       at a glance, even at the small-phone floor where a step is ~5px wide.
+       Drawn here, under the grid, in this writer only (kpGrid is shared). */
+    g.fillStyle = 'rgba(243,230,208,.05)';
+    for (let k = 0; k < 4; k++)
+      for (const bo of [4, 12]) g.fillRect(X(k * 16 + bo), top, (w - KP_GX) / 16, h - top - 3);
     kpGrid(g, KP_GX, w, top, h - 3, abs());
     kpLanes(
       g,
@@ -1448,17 +1588,37 @@ function drumKeypadWrite(b, p, O, W) {
       W.rows.map(x => x[1]),
       lanes.flatMap((l, li) => (O.rows[l] || []).map(e => [e[0], li, e[1] || 0]))
     );
+    /* the playhead: a cream column under the step that is sounding now */
+    if (playStep >= 0) {
+      g.fillStyle = 'rgba(243,230,208,.14)';
+      g.fillRect(X(playStep), top, (w - KP_GX) / 64, h - top - 3);
+      g.fillStyle = 'rgba(243,230,208,.85)';
+      g.fillRect(X(playStep), top, 1.6, h - top - 3);
+    }
     g.strokeStyle = '#e9b949';
     g.lineWidth = 1.6;
     g.strokeRect(X(K.bar * 16) + 0.8, top - 1, (w - KP_GX) / 4 - 1.6, h - top - 2);
   };
+  /* v1.865 tap the picture to JUMP the cursor to that step (Wim: "you cannot
+     get left and right on the grid" — the tap used to change only the bar and
+     reset the step to 0). The picture stays view-only: a tap never writes,
+     raises or erases a hit, it only moves where the keys will type. */
   pic.addEventListener('click', ev => {
+    disarmStack(); /* a picture tap is navigation: the next pad tap types HERE, not on the last hit's step */
     const r = pic.getBoundingClientRect(),
-      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 4)));
-    if (k !== K.bar) {
-      K.bar = k;
-      K.pos = 0;
-      redraw();
+      s = Math.max(
+        0,
+        Math.min(63, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 64))
+      ),
+      bar = Math.floor(s / 16);
+    if (bar === K.bar && s % 16 === K.pos) return;
+    const barChanged = bar !== K.bar;
+    K.bar = bar;
+    K.pos = s % 16;
+    if (barChanged) redraw();
+    else {
+      drawPic();
+      drawRead();
     }
   });
   const read = el('p', 'minehint kpread');
@@ -1472,31 +1632,143 @@ function drumKeypadWrite(b, p, O, W) {
       (Math.floor(K.pos / 4) + 1) +
       '.' +
       ((K.pos % 4) + 1) +
-      ' — TWO SOUNDS AT ONCE = ONE STEP · HOLD = ACCENT';
+      ' — TAP PICTURE = JUMP · TAP = ACCENT, THEN SOFTER, THEN OFF · 2 AT ONCE = 1 STEP';
   };
-  /* ---- sound (kit) picker ---- */
-  const sndRow = el('div', 'kpsnd'),
-    sndLab = el('b', '', '');
-  const sndStep = d => {
-    const L = SOUNDS[p] || [],
-      id = p === 'drums' ? S.kit : S.percSnd,
-      i = Math.max(
-        0,
-        L.findIndex(x => x[0] === id)
-      ),
-      n = L[(i + d + L.length) % L.length];
-    if (n) {
-      setSnd(p, n[0]);
-      sndLab.textContent = sndName(p);
-      saveSoon();
+  /* ---- the top bar stays + cursor walk (v1.865, Wim's editor review:
+     "No play pause button" — you wrote drums deaf; and "you cannot get
+     left and right on the grid". v1.866, Wim again: "maybe the app's top
+     bar should stay instead" — so there is no PLAY button in here at
+     all: the writer opens under the app's own header (kpSheetUnderTopBar)
+     and its PLAY/STOP runs the groove while you write; every edit
+     re-applies the pattern, so changes are heard live. One transport
+     for the whole app, always in the same place. The ‹ › walk the
+     cursor one step at a time across steps AND bars and never write
+     anything — walking is not editing; the pads edit where the cursor
+     stands. (⌫ BACK stays a backspace: back one step, and take out only
+     the stack your last placement put there — older hits on that step
+     survive; see the acts row.) The tick below walks the playhead
+     through the picture while the groove plays. */
+  kpSheetUnderTopBar();
+  const walk = d => {
+    disarmStack();
+    const s = abs() + d;
+    if (s < 0) return toast('First step — there is nothing before it.');
+    if (s > 63) return toast('Last step — the pattern loops from here.');
+    const barChanged = Math.floor(s / 16) !== K.bar;
+    K.bar = Math.floor(s / 16);
+    K.pos = s % 16;
+    if (barChanged) redraw();
+    else {
+      drawPic();
+      drawRead();
     }
   };
-  sndLab.textContent = sndName(p);
-  const db1 = btn('‹', () => sndStep(-1)),
-    db2 = btn('›', () => sndStep(1));
-  db1.classList.add('kpnav');
-  db2.classList.add('kpnav');
-  sndRow.append(db1, sndLab, db2);
+  const walkL = btn('‹', () => walk(-1)),
+    walkR = btn('›', () => walk(1));
+  walkL.classList.add('kpwalk');
+  walkR.classList.add('kpwalk');
+  /* the walk buttons flank the readout that names the cursor's step */
+  const nav = el('div', 'kpnavrow');
+  nav.append(walkL, read, walkR);
+  {
+    let lastPlay = -2;
+    const tick = () => {
+      if (!document.body.contains(pic)) return;
+      const st = S.playing ? mineLiveStep() : null,
+        ps = st == null ? -1 : st;
+      if (ps !== lastPlay) {
+        lastPlay = ps;
+        playStep = ps;
+        drawPic();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  /* ---- sound (kit) picker ----
+     v1.866 (Wim: "the drum kit changer with left and right buttons is
+     confusing"): the old control was a blind stepper — two arrows cycling
+     a list you could not see (17 kits, 15 perc sets). The name is a BUTTON
+     now: it says the kit you are on and opens the whole list, every option
+     named, the current one lit; picking one applies it (live, if the
+     groove is playing from the top bar) and lands back on the keypad.
+     v1.866, Wim again (2026-12-16 00:31): "extra arrows out" — the ‹ ›
+     steppers that stayed as a secondary way through the list are gone
+     too; the list button is the ONLY kit control. (The ‹ › flanking the
+     readout above are the cursor walk — different arrows, his cursor
+     spec, they stay.) */
+  const sndRow = el('div', 'kpsnd kpdsnd'),
+    sndBtn = btn('', () => kitSheet());
+  sndBtn.classList.add('kpsndname');
+  const sndDraw = () => (sndBtn.textContent = sndName(p) + ' ▾');
+  const kitSheet = () => {
+    sheet(b2 => {
+      kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
+      const L = SOUNDS[p] || [],
+        cur = sndId(p),
+        list = el('div', 'kpsndlist');
+      L.forEach(([id, name]) => {
+        const x = btn(name, () => {
+          setSnd(p, id);
+          saveSoon();
+          mineSheet(p, 'write');
+        });
+        if (id === cur) x.classList.add('on');
+        list.append(x);
+      });
+      /* v1.866 (elevation) AUDITION, honestly scoped: every drum voice reads
+         its buffers from the CURRENT kit at call time (kit() in 41-drums.js)
+         — there is no per-call kit, so a kit cannot be played before it is
+         picked without faking the voice chains. What CAN be heard here is
+         the armed lane in the kit you are on, through the writer's own
+         preview path (W.play), writing nothing. The sheet says so. */
+      const hearBtn = btn('▶ HEAR ' + lname[armedLane()], () => {
+        if (!ctx) return toast('Press PLAY up top first — then this speaks.');
+        S.mineRow = armedLane();
+        try {
+          W.play([abs(), 2], 0);
+        } catch (x) {
+          quiet(x);
+        }
+      });
+      hearBtn.classList.add('kphear');
+      b2.append(
+        el('h2', '', p === 'drums' ? 'DRUM KIT' : 'PERCUSSION KIT'),
+        el(
+          'p',
+          '',
+          'Every ' +
+            (p === 'drums' ? 'kit' : 'sound set') +
+            ' there is, named. Tap one and it plays in your groove — the beat stays, only the sound changes. ' +
+            'A kit cannot be tried before it is on; ▶ HEAR plays your ' +
+            lname[armedLane()] +
+            ' in the kit you are on now.'
+        ),
+        list,
+        row(hearBtn),
+        row(btn('◂ BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+      );
+    });
+  };
+  sndDraw();
+  /* v1.866 (elevation) SOLO in the writer: the walk screen's own solo
+     (walkSolo — it saves the band's mutes and restores them on release),
+     one tap away while you write, so the part can be heard alone, or the
+     band without it a tap later, without leaving the writer. Like the
+     walk screen, soloing starts the groove if it is stopped; and DONE
+     releases a solo on this part — leave the step, the band comes back. */
+  const soloBtn = btn('', () => {
+    walkSolo(S.walkSolo === p ? null : p);
+    if (S.walkSolo === p && !S.playing) start();
+    drawSolo();
+  });
+  soloBtn.classList.add('kpsolo');
+  const drawSolo = () => {
+    soloBtn.textContent = S.walkSolo === p ? 'SOLO ON' : 'SOLO';
+    soloBtn.classList.toggle('on', S.walkSolo === p);
+  };
+  drawSolo();
+  sndRow.append(sndBtn, soloBtn);
   /* ---- bar jobs over all lanes ---- */
   const getBar = k => {
       const o = {};
@@ -1534,29 +1806,47 @@ function drumKeypadWrite(b, p, O, W) {
       re();
       redraw();
     }),
-    btn('VARY', () => {
-      if (K.bar === 0) return toast('Write bar 1 first — this works from the bar before.');
-      const src = getBar(K.bar - 1);
+    btn('VARY ALL', () => {
+      /* v1.866 ONE CHANCE CONTROL (Wim, 2026-12-16 00:31: "magic: dice and
+         vary: combine into one thing"). This writer had THREE randomisers:
+         DICE dealt a fresh bar from a template, the old VARY copied the bar
+         before into this one with its off-beat hits shifted, and MAGIC
+         nudged a quarter of the levels across the whole pattern. DICE and
+         MAGIC are gone from this writer; VARY is the one chance control —
+         ONE variation pass over the whole written pattern, in place: the
+         kick and snare steps never move (the skeleton), an off-beat hit in
+         any other lane may slip a step either way, and any hit's level may
+         breathe a step up or down. Varied, never replaced — press again to
+         vary it further, UNDO goes back. (A fresh pattern is one deal away
+         on the layer screen; that is where DICE's job lives now.)
+         The button says VARY ALL (assessment fix 3): SAME and FILL beside
+         it work on the current bar — this one rewrites all four, and the
+         name carries the scope on its face. */
+      if (!lanes.some(l => (O.rows[l] || []).length)) return toast('Write a few hits first.');
       snap();
       lanes.forEach(l => {
-        if (l === 'k' || l === 'sn') return;
-        src[l] = src[l]
-          .map(x => {
-            const c = x.slice();
-            if (c[0] % 4 === 2) c[0] += Math.random() < 0.5 ? -1 : 1;
+        const keep = l === 'k' || l === 'sn'; /* the skeleton: these steps never move */
+        O.rows[l] = (O.rows[l] || [])
+          .map(e => {
+            const c = e.slice();
+            if (!keep && c[0] % 4 === 2) c[0] += Math.random() < 0.5 ? -1 : 1;
             if (Math.random() < 0.25) c[1] = Math.max(0, Math.min(2, c[1] + (Math.random() < 0.5 ? -1 : 1)));
             return c;
           })
+          .sort((x, y) => x[0] - y[0])
           .filter((c, i, a) => a.findIndex(q => q[0] === c[0]) === i);
       });
-      putBar(K.bar, src);
       re();
       redraw();
+      toast('Varied all four bars — VARY ALL again to vary it more. UNDO goes back.');
     }),
     btn('FILL', () => {
       snap();
       const cl = getBar(K.bar),
-        sn = lanes.includes('sn') ? 'sn' : lanes[0];
+        sn = lanes.includes('sn') ? 'sn' : lanes[0],
+        /* v1.866 (assessment fix 5): FILL replaces the fill lane's last beat —
+           say so when it overwrites hits that were already there. */
+        dropped = cl[sn].some(x => x[0] >= 12);
       cl[sn] = cl[sn]
         .filter(x => x[0] < 12)
         .concat([
@@ -1568,35 +1858,15 @@ function drumKeypadWrite(b, p, O, W) {
       putBar(K.bar, cl);
       re();
       redraw();
-    })
-  );
-  jobs.classList.add('kpjobs');
-  const tools = row(
-    btn('🎲 DICE', () => {
-      snap();
-      const cl = {};
-      lanes.forEach(l => (cl[l] = []));
-      const put = (l, s, v) => {
-        if (cl[l]) cl[l].push([s, v, 1]);
-      };
-      if (p === 'drums') {
-        for (let s = 0; s < 16; s += 4) put('k', s, 2);
-        put('sn', 4, 2);
-        put('sn', 12, 2);
-        for (let s = 0; s < 16; s += 2)
-          if (Math.random() < 0.85) put(Math.random() < 0.12 ? 'oh' : 'ch', s, s % 4 === 0 ? 1 : 0);
-        if (Math.random() < 0.5) put('cp', 12, 1);
-        if (Math.random() < 0.4) put('rim', 14, 0);
-      } else {
-        for (let s = 0; s < 16; s++) if (Math.random() < 0.7) put('sh', s, s % 4 === 0 ? 1 : 0);
-        for (let s = 0; s < 16; s += 4) if (Math.random() < 0.7) put(Math.random() < 0.5 ? 'hi' : 'lo', s, 1);
-        if (Math.random() < 0.5) put('tb', 8, 1);
-        if (Math.random() < 0.35) put('cb', 14, 2);
-      }
-      putBar(K.bar, cl);
-      re();
-      redraw();
+      toast(
+        dropped
+          ? 'Fill written in bar ' + (K.bar + 1) + ' — it replaced the hits on the last beat. UNDO goes back.'
+          : 'Fill written in bar ' + (K.bar + 1) + '. UNDO goes back.'
+      );
     }),
+    /* v1.866 (assessment fix 6): MIRROR shares the jobs row now — it used to
+       own a full-width row of its own, and that row's height is the picture
+       floor's funding on short phones. */
     btn('⇆ MIRROR', () => {
       const cur = getBar(K.bar);
       if (!lanes.some(l => cur[l].length)) return toast('This bar is empty.');
@@ -1614,7 +1884,7 @@ function drumKeypadWrite(b, p, O, W) {
       redraw();
     })
   );
-  tools.classList.add('kpjobs');
+  jobs.classList.add('kpjobs');
   /* ---- the sound keys ---- */
   const keys = el('div', 'kpkeys kpdrum');
   lanes.forEach((l, li) => {
@@ -1643,6 +1913,52 @@ function drumKeypadWrite(b, p, O, W) {
     });
     keys.append(k);
   });
+  /* ---- EVERY: stamp the last-tapped voice on a grid (v1.866, Wim
+     2026-12-16 00:34: "a way to easily add a every 1 2 4 8 patterns";
+     00:35: "Just to get a quick pattern going" — a STARTER, not a layer).
+     One tap SETS that voice's row to a hit every N steps across all four
+     bars, on the cursor's phase (see fixes 4+5 below): an accent on the
+     beat steps (1, 5, 9, … of each bar), a mid hit elsewhere — the level
+     comes from the grid alone, so the chip tells you exactly what you
+     will get. The stamp writes
+     ORDINARY hits, indistinguishable from tapped ones: the press cycle,
+     CLEAR STEP and UNDO treat them exactly like hand-placed hits. One
+     snapshot covers the whole stamp, so one UNDO takes it all back. */
+  /* v1.866 (assessment fixes 4+5): the row NAMES its lane — "EVERY · HAT",
+     the last pad tapped, read by the same armedLane() the stamp uses and
+     updated live by hit() — and the stamp takes its PHASE from the cursor:
+     it stamps the steps congruent to the cursor step modulo N across all
+     four bars, so cursor on the first offbeat + EVERY 2 stamps the offbeat
+     grid (the toast states the rule). The level rule is unchanged — accent
+     where a step is a beat step, mid elsewhere — and the grid alone decides:
+     an offbeat phase never lands on a beat step, so an offbeat stamp comes
+     out all mid; a phase on a beat step (4 with EVERY 8) comes out all
+     accents. */
+  const armedLane = () => (lanes.includes(S.mineRow) ? S.mineRow : lanes[0]),
+    everyLab = el('span', 'kpeverylab', '');
+  drawEveryLab = () => (everyLab.textContent = 'EVERY · ' + lname[armedLane()]);
+  drawEveryLab();
+  const everyRow = el('div', 'kpevery');
+  everyRow.append(everyLab);
+  [1, 2, 4, 8].forEach(n => {
+    const c = btn('' + n, () => {
+      const l = armedLane(); /* the last-tapped voice (hit() keeps S.mineRow); none yet → the first lane */
+      snap();
+      const ph = abs() % n,
+        cl = [];
+      for (let s = ph; s < 64; s += n) cl.push([s, s % 4 === 0 ? 2 : 1, 1]);
+      O.rows[l] = cl;
+      re();
+      redraw();
+      toast(
+        n === 1
+          ? lname[l] + ' stamped on every step. UNDO goes back.'
+          : lname[l] + ' stamped every ' + n + ' steps from step ' + (K.pos + 1) + '. UNDO goes back.'
+      );
+    });
+    c.classList.add('kpevchip');
+    everyRow.append(c);
+  });
   const acts = el('div', 'kpacts');
   const mkAct = (label, fn) => {
     const k = el('button', 'kpact', label);
@@ -1651,31 +1967,57 @@ function drumKeypadWrite(b, p, O, W) {
   };
   acts.append(
     mkAct('⌫ BACK', () => {
-      if (K.pos === 0 && K.bar === 0) return;
+      disarmStack();
+      if (K.pos === 0 && K.bar === 0) return toast('First step — there is nothing before it.');
       if (K.pos > 0) K.pos--;
       else {
         K.bar--;
         K.pos = 15;
       }
+      /* v1.866 (elevation) BACK SCOPE: the backspace takes out only the
+         stack your last placement action put on the step it lands on —
+         hits that were already there, or came from jobs and stamps,
+         survive. With no placement waiting on that step, BACK just
+         steps back. */
       const s = abs();
-      if (lanes.some(l => (O.rows[l] || []).some(e => e[0] === s))) {
-        snap();
-        lanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
-        re();
+      if (KP_PLACE && KP_PLACE.o === O && KP_PLACE.s === s) {
+        const hitLanes = KP_PLACE.lanes.filter(l => (O.rows[l] || []).some(e => e[0] === s));
+        if (hitLanes.length) {
+          snap();
+          hitLanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
+          re();
+        }
+        KP_PLACE = null;
       }
       redraw();
     }),
-    mkAct('— REST', () => advance()),
-    mkAct('✕ STEP', () => {
+    /* v1.866 (Wim, 2026-12-16 00:34): REST is out of this writer — a rest is
+       not a thing you write on a drum grid (it stays on the pitched keypads,
+       where a written rest is real); and ✕ STEP is renamed in plain words:
+       CLEAR STEP wipes every voice on the cursor step, the cursor stays. */
+    mkAct('CLEAR STEP', () => {
       const s = abs();
       if (lanes.some(l => (O.rows[l] || []).some(e => e[0] === s))) {
         snap();
         lanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
         re();
         drawPic();
-      }
+      } else toast('Nothing on this step to clear.');
+    }),
+    /* v1.866 (elevation) CLEAR LANE: CLEAR STEP's scope sibling — the armed
+       lane (the EVERY row's lane), all four bars, under one snapshot. */
+    mkAct('CLEAR LANE', () => {
+      const l = armedLane();
+      if (!(O.rows[l] || []).length) return toast('The ' + lname[l] + ' lane is already empty.');
+      snap();
+      O.rows[l] = [];
+      re();
+      drawPic();
+      toast(lname[l] + ' lane cleared. UNDO goes back.');
     }),
     mkAct('NEXT ⏭', () => {
+      disarmStack();
+      if (K.bar === 3 && K.pos === 15) return toast('Last step — the pattern loops from here.');
       K.pos = Math.floor(K.pos / 4) * 4 + 4;
       if (K.pos >= 16) {
         if (K.bar < 3) {
@@ -1690,25 +2032,24 @@ function drumKeypadWrite(b, p, O, W) {
     btn('↩ UNDO', () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
+      R.push(JSON.stringify(O.rows)); /* v1.866 (elevation): the state stepped away from becomes REDO's */
+      forgetPlace();
       O.rows = JSON.parse(j);
       re();
       redraw();
     }),
-    btn('✨ MAGIC', () => {
-      if (!lanes.some(l => (O.rows[l] || []).length)) return toast('Write a few hits first.');
-      snap();
-      lanes.forEach(
-        l =>
-          (O.rows[l] = O.rows[l].map(e => {
-            if (Math.random() >= 0.25) return e;
-            const c = e.slice();
-            c[1] = Math.max(0, Math.min(2, e[1] + (Math.random() < 0.5 ? -1 : 1)));
-            return c;
-          }))
-      );
+    /* v1.866 (elevation) REDO: UNDO's twin — one UNDO too many after a big
+       stamp is no longer the end of it. Any fresh edit (snap) empties the
+       redo stack, so REDO only ever replays what UNDO just stepped over. */
+    btn('↪ REDO', () => {
+      const j = R.pop();
+      if (j == null) return toast('Nothing to redo.');
+      U.push(JSON.stringify(O.rows));
+      if (U.length > 40) U.shift();
+      forgetPlace();
+      O.rows = JSON.parse(j);
       re();
       redraw();
-      toast('✨ Magic variation applied. UNDO goes back.');
     }),
     btn('⋯', () => {
       sheet(b2 => {
@@ -1719,6 +2060,24 @@ function drumKeypadWrite(b, p, O, W) {
             btn('▦ FULL GRID', () => {
               S.kpGrid = 1;
               mineSheet(p, 'write');
+            })
+          ),
+          /* v1.866 (elevation) COPY / PASTE BAR: SAME only reaches the bar
+             before; this carries any bar to any bar — copy here, walk to
+             the bar you want, paste from this same menu. */
+          row(
+            btn('⧉ COPY THIS BAR', () => {
+              KP_COPYBAR = JSON.parse(JSON.stringify(getBar(K.bar)));
+              mineSheet(p, 'write');
+              toast('Bar ' + (K.bar + 1) + ' copied — go to the bar you want, then PASTE BAR from ⋯.');
+            }),
+            btn('PASTE BAR', () => {
+              if (!KP_COPYBAR) return toast('Copy a bar first.');
+              snap();
+              putBar(K.bar, JSON.parse(JSON.stringify(KP_COPYBAR)));
+              re();
+              mineSheet(p, 'write');
+              toast('Pasted into bar ' + (K.bar + 1) + '. UNDO goes back.');
             })
           ),
           row(
@@ -1741,10 +2100,13 @@ function drumKeypadWrite(b, p, O, W) {
         );
       });
     }),
-    btn('DONE', () => kpDone(p, O), 'gold')
+    btn('DONE', () => {
+      if (S.walkSolo === p) walkSolo(null); /* v1.866 (elevation): leave the writer, the band comes back — the walk screen's rule */
+      kpDone(p, O);
+    }, 'gold')
   );
   foot.classList.add('minefoot');
-  b.append(pic, read, sndRow, jobs, tools, keys, acts, foot);
+  b.append(pic, nav, sndRow, jobs, keys, everyRow, acts, foot);
   requestAnimationFrame(drawPic);
   drawRead();
 }
@@ -1755,6 +2117,10 @@ function drumKeypadWrite(b, p, O, W) {
    drums; the POP note choice stays in the full grid for now. */
 function strokeKeypadWrite(b, p, O, W) {
   kpWriteOut(O, W);
+  /* v1.866 (the keypad family port): the guitar writer opens UNDER the app's
+     top bar too, like the drum writer — the header's PLAY/STOP runs the
+     groove while you write, edits heard live. One transport for the app. */
+  kpSheetUnderTopBar();
   const K = kpCur(p),
     lanes = GL.map((g, i) => [i, GLN[g]]);
   if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
@@ -1860,27 +2226,47 @@ function strokeKeypadWrite(b, p, O, W) {
       ((K.pos % 4) + 1) +
       ' — TAP A STROKE';
   };
-  const sndRow = el('div', 'kpsnd'),
-    sndLab = el('b', '', '');
-  const sndStep = d => {
-    const L = SOUNDS[p] || [],
-      i = Math.max(
-        0,
-        L.findIndex(x => x[0] === S.gtrSnd)
-      ),
-      n = L[(i + d + L.length) % L.length];
-    if (n) {
-      setSnd(p, n[0]);
-      sndLab.textContent = sndName(p);
-      saveSoon();
-    }
+  /* ---- sound picker ----
+     v1.866 (the keypad family port): the drum writer's list, not the blind
+     stepper — same raw-field bug as the melodic keypad's: the stepper read
+     S.gtrSnd (unset until a pick) while the label showed the effective
+     sound (gtrKind, STRAT until picked). The name is a BUTTON now: it
+     names the effective sound (sndId) and opens the whole list, every
+     option named, the current one lit; picking applies it live and lands
+     back on the keypad. */
+  const sndRow = el('div', 'kpsnd kppsnd'),
+    sndBtn = btn('', () => sndSheet());
+  sndBtn.classList.add('kpsndname');
+  const sndDraw = () => (sndBtn.textContent = sndName(p) + ' ▾');
+  const sndSheet = () => {
+    sheet(b2 => {
+      kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
+      const L = SOUNDS[p] || [],
+        cur = sndId(p),
+        list = el('div', 'kpsndlist');
+      L.forEach(([id, name]) => {
+        const x = btn(name, () => {
+          setSnd(p, id);
+          saveSoon();
+          mineSheet(p, 'write');
+        });
+        if (id === cur) x.classList.add('on');
+        list.append(x);
+      });
+      b2.append(
+        el('h2', '', (WLABEL[p] || p).toUpperCase() + ' SOUND'),
+        el(
+          'p',
+          '',
+          'Every sound there is, named. Tap one and it plays in your groove — the notes stay, only the sound changes.'
+        ),
+        list,
+        row(btn('◂ BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+      );
+    });
   };
-  sndLab.textContent = sndName(p);
-  const cb1 = btn('‹', () => sndStep(-1)),
-    cb2 = btn('›', () => sndStep(1));
-  cb1.classList.add('kpnav');
-  cb2.classList.add('kpnav');
-  sndRow.append(cb1, sndLab, cb2);
+  sndDraw();
+  sndRow.append(sndBtn);
   const getBar = k =>
       O.ev
         .filter(x => Math.floor(x[0] / 16) === k)

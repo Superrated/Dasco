@@ -10242,6 +10242,39 @@ button.nowrap {
 .kpread { text-align: center; margin: 6px 0 2px; }
 .kpsnd { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0; }
 .kpsnd b { font-size: 16px; letter-spacing: .04em; }
+/* v1.866 the kit name is a button: it names the kit you are on and opens the full list.
+   In the sheet the buttons slim down (the sheet-wide 56px rule would eat the row).
+   Scoped to the drum/perc writer's row (.kpdsnd): the pitched writers share .kpsnd/.kpnav
+   for their own steppers and keep their geometry. */
+/* v1.866 (the keypad family port): the pitched writers' blind steppers are gone too —
+   their sound name is the same button, in their own row (.kppsnd), same slimming. */
+#sheet .box .kpdsnd .kpsndname { min-height: 40px; padding: 0 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; }
+#sheet .box .kppsnd .kpsndname { min-height: 40px; padding: 0 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; }
+/* v1.866 (elevation) the writer's SOLO chip, beside the kit button: same height,
+   its state carried by the shared gold button.on; the kit sheet's HEAR button
+   keeps the sheet's plain button shape. */
+#sheet .box .kpdsnd .kpsolo { min-height: 40px; padding: 0 14px; font-size: 13px; font-weight: 700; letter-spacing: .05em; }
+/* v1.866 the kit list sheet: every option named in a two-column grid, the current one lit (.on) */
+.kpsndlist { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#sheet .box .kpsndlist button { min-height: 44px; font-size: 14px; letter-spacing: .03em; padding: 0 6px; }
+/* v1.866 the drum/perc writer's cursor row: ‹ › walk the cursor, flanking the readout.
+   (The v1.865 transport row is gone — the app's top bar stays over the writer instead.) */
+.kpnavrow { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+.kpnavrow .kpread { flex: 1; margin: 0; }
+/* the readout shares its row with the walk buttons, so it sets smaller than a sheet <p> */
+#sheet .box .kpnavrow .kpread { font-size: 11px; line-height: 1.35; }
+#sheet .box .kpnavrow .kpwalk { min-width: 52px; min-height: 40px; font-size: 20px; padding-top: 6px; padding-bottom: 6px; }
+/* v1.866 the EVERY row (drum/perc writer): a small label + the 1·2·4·8 stamp chips.
+   Compact by design — its height is funded by the same batch's removals (REST out of
+   the action row, DICE/MAGIC merged into VARY) and by the picture's tall-screen growth. */
+.kpevery { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+.kpeverylab { font-size: 12px; font-weight: 700; letter-spacing: .08em; opacity: .75; padding: 0 2px; }
+#sheet .box .kpevchip { flex: 1; min-height: 36px; font-size: 15px; font-weight: 700; }
+/* v1.866 a sheet in .topbar mode (the keypad writers and their sound pickers) starts under
+   the app's header: the box gives up its full-viewport height (the 100dvh min/max above)
+   and sizes to its content inside the shortened sheet, rounded top corners back on. */
+#sheet.topbar .box { min-height: 0; max-height: 100%; border-radius: 12px 12px 0 0; }
+
 .kpnav { min-width: 52px; min-height: 34px; font-size: 20px; }
 .kpjobs { margin: 4px 0; }
 .kpkeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
@@ -10266,6 +10299,12 @@ button.nowrap {
    phone, ~150px on a short one), over the picture's top edge: measured clear of .minejump and
    .minetabs at 390x844 and 360x640, and the toast is pointer-events:none, so bar taps still land. */
 body:has(.kppic) #toast { top: 181px; bottom: auto; }
+/* v1.866 a keypad writer's toast rides a header lower: its sheet starts under the
+   app's top bar, so the same seat over the picture's top edge sits ~69px further down.
+   First drums/perc only; the keypad family port put the pitched writers under the
+   bar too, so the rule keys on the state, not the part: a topbar sheet with a
+   keypad picture in it. The sound pickers (no picture) keep the default seat. */
+body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 /* v1.835 drum, perc and guitar keys wear their lane's colour from the picture: a coloured bar along the bottom */
 .kpdrum .kpkey { box-shadow: inset 0 -4px 0 var(--lane, transparent); }
 /* v1.837 the chord keypad has one row of three loudness keys: tall keys, so the writer fills the phone like the others */
@@ -10312,6 +10351,21 @@ body:has(.kppic) #toast { top: 181px; bottom: auto; }
   #sheet .box .kpsnd {
     margin: 2px 0;
   }
+  #sheet .box .kpnavrow {
+    margin: 2px 0;
+  }
+  #sheet .box .kpnavrow .kpwalk {
+    min-height: 36px;
+  }
+  #sheet .box .kpdsnd .kpsndname {
+    min-height: 32px;
+  }
+  #sheet .box .kppsnd .kpsndname {
+    min-height: 32px;
+  }
+  #sheet .box .kpdsnd .kpsolo {
+    min-height: 32px;
+  }
   #sheet .box .kpnav {
     min-height: 36px;
   }
@@ -10321,9 +10375,50 @@ body:has(.kppic) #toast { top: 181px; bottom: auto; }
   #sheet .box .kpjobs button {
     min-height: 34px;
   }
+  #sheet .box .kpevery {
+    margin: 2px 0;
+  }
+  #sheet .box .kpevchip {
+    min-height: 30px;
+  }
   #sheet .box .kpkey,
   #sheet .box .kpdrum .kpkey {
     min-height: 44px;
+  }
+  /* v1.866 the drum/perc pads give 4px back on short phones: their sheet now starts under the top bar.
+     The assessment batch takes 4px more (34→30): with the merged MIRROR row it funds the
+     picture's ~12px-a-lane floor at 640px tall. */
+  #sheet .box .kpdrum .kpkey {
+    min-height: 30px;
+  }
+  /* v1.866 the EVERY row's height on short phones comes out of the drum writer's own
+     rows, a few px each — :has(.kpdrum) scopes it so the pitched writers keep theirs.
+     The assessment batch takes a few px more the same way: together with the merged
+     MIRROR row it funds the picture's ~12px-a-lane floor (see picH in 56b). */
+  #sheet .box:has(.kpdrum) .kpjobs {
+    margin: 0;
+  }
+  #sheet .box:has(.kpdrum) .kpjobs button {
+    min-height: 30px;
+  }
+  #sheet .box:has(.kpdrum) .kpevery {
+    margin: 0;
+  }
+  #sheet .box:has(.kpdrum) .kpnavrow .kpwalk {
+    min-height: 30px;
+  }
+  #sheet .box:has(.kpdrum) .kpevchip {
+    min-height: 28px;
+  }
+  #sheet .box:has(.kpdrum) .kpact {
+    min-height: 30px;
+  }
+  #sheet .box:has(.kpdrum) .minefoot {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  #sheet .box:has(.kpdrum) .minefoot button {
+    min-height: 30px;
   }
   /* v1.855 on a short phone the calmed keypad's keys still grow a little (84px would not fit) */
   #sheet .box .kpkeys:not(.kpdrum) .kpkey {
