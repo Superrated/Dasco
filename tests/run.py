@@ -836,13 +836,16 @@ async def vocal_wizard_builds_an_arrangement(b, url):
 
 @test
 async def vocal_package_builds(b, url):
-    """v1.777 VOCAL PACKAGE (the AI-vocals handoff): one zip out of the groove render — BACKING (the mix), GUIDE-hook
+    """v1.777 VOCAL PACKAGE (the send-it-to-a-singer handoff): one zip out of the groove render — BACKING (the mix), GUIDE-hook
     (the hook stem), every stem, the groove MIDI, LYRICS.txt carrying the line saved on the pad, the pad's own take
-    as a plain WAV, and a README with the two lanes and the return spec."""
+    as a plain WAV, and a README with the two human lanes and the return spec. The copy sells the human path only:
+    no singing program, no voice conversion, none of the closed AI lanes (Wim, 2026-12-14) in the sheet, the
+    README or the LYRICS."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);stop();await w(800);
       const o={};window.exportDone=(zip,name,mix,lv,mixName)=>{o.pack={zip,name}};
+      vocalPackAsk();await w(60);o.sheet=(document.querySelector('#box')||document.querySelector('#sheet')).textContent;closeSheet();
       const buf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.sin(i*0.05)*0.4;
       S.vox[0].buf=buf;S.vox[0].name='LEAD';S.vox[0].line='Tonight we dance, tonight we shine';
       await exportVoxPack();
@@ -856,7 +859,11 @@ async def vocal_package_builds(b, url):
     check(any(e.startswith('stems/') for e in r['ents']) and any(e.endswith('.mid') for e in r['ents']), f"stems + MIDI in the pack: {r['ents']}")
     check('takes/TAKE-1-LEAD.wav' in r['ents'], f"the pad take as plain WAV: {r['ents']}")
     check('Tonight we dance, tonight we shine' in r['lyr'] and 'BPM' in r['lyr'], f"LYRICS.txt carries the saved line: {r['lyr'][:200]}")
-    check('ACE STUDIO' in r['readme'] and 'VOCALS step' in r['readme'] and 'DRY WAV' in r['readme'], f"README: lanes, return spec, way back in: {r['readme'][:200]}")
+    check('LANE 1 — SEND IT TO A SINGER' in r['readme'] and 'LANE 2 — YOUR OWN VOICE' in r['readme'] and 'VOCALS step' in r['readme'] and 'DRY WAV' in r['readme'], f"README: human lanes, return spec, way back in: {r['readme'][:200]}")
+    check('by a singer, or by you' in r['sheet'] and 'exactly as you recorded it' in r['sheet'], f"the sheet sells the human path: {r['sheet'][:200]}")
+    banned = ['singing program', 'ACE STUDIO', 'SYNTHESIZER V', 'Audimee', 'AI SINGER', 'voice-conversion', 'voice conversion', 'CONVERT YOUR OWN TAKE', 'or something']
+    dirty = [w for w in banned if w in r['readme'] or w in r['lyr'] or w in r['sheet']]
+    check(not dirty, f'no closed-lane copy in the sheet, the README or the LYRICS: {dirty}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
