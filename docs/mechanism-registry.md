@@ -188,28 +188,92 @@ scorecard vs same-session base within its base-vs-base spread (hook
 
 ## VOICE — octave/register, and sounding pitch in the engine
 
+**The stage entries, by domain** (VOICE acts in two places, so it
+consolidates as named entries per mechanism in the first and documented
+funnels in the second — step bodies verbatim, at their historical points,
+draw order unchanged):
+
+- **Register at posting** (42-voices.js header + entries): `voiceOct(p)`
+  is the one reader of the OCTAVE chip for every playback and
+  deal-preview site; `voiceFloor`/`voiceCeil` (with `voiceLeadFloor`,
+  `voiceBassFloor`) carry every register floor/ceiling;
+  `voiceLeadRegister(m, hk)` is the per-patch drop + C6 ceiling inside
+  `leadNote`; `voiceStrLineLane(m, hm)` is the strings-line lane at both
+  `playStr` sites (the note and the seam-cut prediction — one definition
+  now, they cannot drift apart); `voiceAdded(x, t, mm, …)`
+  (50-sequencer.js) posts HARMONY then the strings double from the LN
+  tail, reading the final registered pitch. The strings chord register
+  was already one funnel since v1.751 — `strVoiceChain`/`strChain`:
+  `strNotes` (OCTAVE chip, WIDTH spread, keys filter) → `strLane` →
+  `strVoiceLead` → `strSpread` → FIT guards last — documented, not
+  moved. `keysFloor`, `strOct`/`strTop` likewise already single entries.
+- **Sounding pitch** — already single funnels, documented in the
+  42-voices.js VOICE header, not restructured: `leadNote` (drift,
+  `perfNote`, partner/layer doubling), `hsNote` (OCTAVE chip, drift,
+  WIDTH double), `bassNote` (floor, drift ×0.5), `keysNote` (C5 ceiling,
+  drift ×0.8), `pullDown`, `miCfg`'s `hsSnap` flag → worklet
+  `StrVoice.on`, and inside mi-worklet.js the ensemble detune/intonation
+  wander, the perf twin/vibrato/scoop, and the chosen glides. The
+  worklet is deliberately untouched: one application point per voice
+  class, and moving audio-thread code could not be proven
+  note-identical from the page.
+
+**Resisted, with reasons:** the LN-stack order itself (the register
+floor sits between `followPitch` and the FIT rub rules — reordering the
+stack is FIT's job, pending Wim's ear; the floor is extracted, its
+position is not); `keysNote`'s C5 ceiling (interleaved with
+`underHook`/`secVoice` FIT guards inside that funnel); `strGlidePad`'s
+voicing bypass (`strNotes` → `strVoiceLeadPad` → `strSpread`, no
+`strLane` — routing it through `strVoiceChain` would change its
+register); the editor/audition OCTAVE reads (46g-roll-feel, 55-strip,
+56-mine — not playback posting); worklet internals (above).
+
+**Gate evidence (2026-12-16):** deterministic capture extended from the
+SHAPE stage (seeded PRNG + carried-state reset, 6 frozen grooves ×
+groove-16 / LOOP 8 / stamped-plan song-64 / regen serialisation /
+voice-oct chips+WIDTH / voice-dbl strDbl+leadDbl+LEAD_OCT patch /
+direct voice-probe; 42 scenarios, 42,592 MT notes + 8,137 worklet
+posts, so the final registered lead pitch, partner dbl, hs WIDTH flag
+and strMv/pull posts are compared, not just MT): regen patterns
+bit-identical, branch inside the same-night base-vs-base envelope on
+every projection (pitch-multiset sym-diff 6 vs 17 base-vs-base, post
+sym-diff 20 vs 165; draws identical except the song scenarios that
+flip base-vs-base too). Firing: `voiceOct` 13,261 calls, `voiceAdded`
+2,122, `voiceLeadRegister` 2,598, `voiceLeadFloor` 273,
+`voiceStrLineLane` 266, `strLane` changed its input 1,272×,
+`keysFloor` 952×, `strVoiceLead` 749×, `strOct`/`strTop` via probe,
+`perfNote` non-null 1,694×, `pullDown` 41×. Not isolated by the
+fixtures: HARMONY (stamped into the song plan; the branch lives in
+`voiceAdded` verbatim and strDbl firing is evidenced, the harm branch
+itself is not separately counted). `--core` 22/22; register/strings/
+TODAY subset 8/8; frozen scorecard vs same-session base within its
+base-vs-base spread (hook rub −0.1 / clash −0.1 vs hook out-of-key
++0.3 / chord-tone +1.2 base-vs-base, all other rows ≤0.1).
+
 Register at posting:
 
 | Mechanism | File · function | User notes | Keeper flag |
 |---|---|---|---|
-| Lead register floor: pitch < 60 → +12 (in the LN stack) | 50-sequencer.js | Guarded (tp/derived/FOLLOW-off exemptions) | — |
-| OCTAVE chip: `12 * kn(p, 'oct', 0)` in PLAY.bass, `hkdNote`, `hsNote` | 50-sequencer.js, 42-voices.js | No | — (player chip) |
-| Per-patch octave: `LEAD_OCT` drops in `leadNote`; nothing posts above 84 | 42-voices.js | No | — |
-| Keys floor: `keysFloor` — voicing notes under the bass's top go +12 (floor A3–C4) | 50-sequencer.js | No | — |
-| Strings register lane: `strLane` — notes below the lane edge go +12 when the guitar is present; `strVoiceLead` voice-leads inside the lane | 50-sequencer.js | No | — (pad flag deleted v1.863) |
-| Strings line lane: +12 when within 7 st of the hook's register; WIDTH > 0.66 posts +12 | 50-sequencer.js | No | — |
-| Added voices: HARMONY third-above (peak `hookDev='harm'`), `strDbl` hook note +12 into the strings, UNISON RIFF (`BASS_NOW` + 24, `HS_RAW`) | 50-sequencer.js | No | — |
+| Lead register floor (`voiceLeadFloor`, floor 60, in the LN stack at its historical point) | 50-sequencer.js, 42-voices.js | Guarded (tp/nf/shd and FOLLOW off/home exemptions) | — |
+| OCTAVE chip (`voiceOct(p)` — the one playback reader: PLAY.bass figures + approach + guitar double, LN `lo` + CHORD TOP + TOGETHER + derived-hook return, `strNotes`/`strOct`/`hsNote`/`strSwellNotes`, flourish/synergy bass, deal-preview bass pitch; editor/audition reads resisted, see stage block) | 42-voices.js; callers in 50/50b/50c/47/45 | No | — (player chip) |
+| Per-patch octave + ceiling (`voiceLeadRegister`: `LEAD_OCT` drop, nothing posts above 84) | 42-voices.js `leadNote` | No | — |
+| Bass floor (`voiceBassFloor`, nothing under E1/28 — found unlisted in this stage) | 42-voices.js `bassNote` | No | — |
+| Keys floor: `keysFloor` — voicing notes under the bass's top go +12 (floor A3–C4); callers PLAY.keys + band hit | 50-sequencer.js, 50c-synergy.js | No | — |
+| Keys ceiling (found unlisted; RESISTED extraction — inside the `keysNote` funnel with FIT guards): with the guitar playing, keys notes above C5 (72) go −12 | 42-voices.js `keysNote` | No | — |
+| Strings register lane (inside `strVoiceChain`): `strLane` — notes below the lane edge (74) go +12 when the guitar is present; `strVoiceLead` voice-leads inside the lane | 50-sequencer.js, 50d-str-follow.js | No | — (pad flag deleted v1.863) |
+| Strings line lane (`voiceStrLineLane`: +12 when within 7 st of the hook's register, cap 93) + WIDTH > 0.66 posts the line +12 in `playStr`; `strOct` adds the fifth under at WIDTH > 0.66 | 50-sequencer.js, 42-voices.js | No | — |
+| Added voices (`voiceAdded`, LN tail, fixed order): HARMONY third-above (peak `hookDev='harm'`), `strDbl` hook note +12 into the strings; UNISON RIFF (`BASS_NOW` + 24 clamped 55–79 via `voiceFloor`/`voiceCeil`, `HS_RAW`) in `playStr` | 50-sequencer.js | No | — |
 
-Sounding pitch (the plan never changes; what the ear gets can):
+Sounding pitch (the plan never changes; what the ear gets can) — documented funnels, not moved:
 
 | Mechanism | File · function | User notes | Keeper flag |
 |---|---|---|---|
-| Strings start-on-pitch: `hsSnap` posted to the worklet — no more glide-up from the previous pitch | 43-mi.js, mi-worklet.js | No | — (glide flag deleted v1.863, snap unconditional) |
+| Strings start-on-pitch: `hsSnap` posted by `miCfg` (the page's single application point) to the worklet — no glide-up from the previous pitch | 43-mi.js, mi-worklet.js `StrVoice.on` | No | — (glide flag deleted v1.863, snap unconditional) |
 | Strings ensemble detune + StrVoice intonation wander (measured −16¢…+13¢ smear on a held drone — by design) | mi-worklet.js | No | — |
-| Vintage drift: `drift(m, t)` — up to ~±10¢ slow wander on lead and strings | 45-sounds.js | No | `S.vint` setting |
-| Performance voice side: `perfNote` — growing vibrato, attack scoop, detuned section twin on full/brass profiles | 42-voices.js | No | — (flag deleted v1.863, unconditional) |
-| Voice doubling: `leadNote`'s partner (LEAD_PARTNER/LEAD_LAYER), `hsNote` WIDTH double at +12 | 42-voices.js | No | LAYER/WIDTH knobs |
-| Chosen glides and falls: bass SLIDE and hook GLIDE knobs, `pullDown` falls, `strMv` glide rendering (0.025–0.09 s) | mi-worklet.js, 42-voices.js | No | — (player knobs) |
+| Vintage drift: `drift(m, t, k)` — up to ~±10¢ slow wander, applied in the posting funnels (bass ×0.5, keys/strings-chord ×0.8, lead + strings line ×1) | 45-sounds.js; callers 42-voices.js | No | `S.vint` setting |
+| Performance voice side: `perfNote` decides accent/timing on the page; the growing vibrato, attack scoop and detuned section twin render in the worklet from `post.perf` (full/brass profiles) | 42-voices.js, mi-worklet.js | No | — (flag deleted v1.863, unconditional) |
+| Voice doubling: `leadNote`'s partner (LEAD_PARTNER/LEAD_LAYER, `dbl`/`pk` on the post), `hsNote` WIDTH double at +12 (WIDTH > 0.33, `oct` flag on the hs post / second line voice) | 42-voices.js | No | LAYER/WIDTH knobs |
+| Chosen glides and falls: bass/hook GLIDE knobs set the slide flags the worklet glides on, `pullDown` falls, `strMv` glide rendering (0.025–0.09 s) | mi-worklet.js, 42-voices.js, 50d-str-follow.js | No | — (player knobs) |
 
 ## FEEL — swing, push/lay-back, accents (timing, velocity, length)
 

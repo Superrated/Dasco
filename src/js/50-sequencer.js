@@ -1331,7 +1331,7 @@ function schedStep(t) {
       kick(x.t, 1, 1);
       try {
         keysNote(x.t, chordNotes(x.ci, 55), 12 * x.d, { vel: 0.1 });
-        bassNote(x.t + x.f('bass'), bassRoot(x.ci) + 12 * kn('bass', 'oct', 0), 12 * x.d, { len: 2, tone: '0' });
+        bassNote(x.t + x.f('bass'), bassRoot(x.ci) + voiceOct('bass'), 12 * x.d, { len: 2, tone: '0' });
       } catch (e) {
         quiet(e);
       }
@@ -1569,11 +1569,35 @@ function bassApproach(x, occ) {
      against the CURRENT one. The approach is FREE (Wim's ear, 2026-12-15: the chord
      check lost both exhibits — with the true faults fixed, the colour tones read as
      colour), so no check is applied here. */
-  let am = bassRoot(bassNciEff(x)) + apOff + 12 * kn('bass', 'oct', 0);
+  let am = bassRoot(bassNciEff(x)) + apOff + voiceOct('bass');
   bassNote(x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0), am, x.d * 0.9 * kn('bass', 'len', 1), { len: 1, tone: '0', v: 0.7 });
   return true;
 }
 
+/* VOICE added voices (Tier 3 stage 4): the two voices the LN stack adds on top of
+   a posted hook note, in their historical order — HARMONY first, then the strings
+   double. Called from the LN tail with the final mm, so both read the registered
+   pitch exactly as the inline code did. */
+function voiceAdded(x, t, mm, len, ll, sl, o) {
+  /* HARMONY: in the last PEAK the long hook notes get a quiet second voice a third above, from the scale */ if (
+    x.b &&
+    x.b.hookDev === 'harm' &&
+    len >= x.d * 1.65 &&
+    !(o && (o.kind === 'arp' || o.kind === 'acid' || o.nodbl || o.chord))
+  )
+    leadNote(t + x.f('lead') + x.sw + 0.008, scStep(Math.round(mm), 2), len * ll, 0, {
+      ...(o || {}),
+      vel: ((o && o.vel) || 1) * 0.5
+    });
+  /* v1.1 A9 the strings play the hook's notes an octave up */ if (
+    (S.strDbl || (x.b && x.b.strDbl)) &&
+    x.on &&
+    x.on('hstr') &&
+    (!x.b || x.b.strings || x.b.hook) &&
+    !(o && o.nodbl)
+  )
+    hsNote(t + x.f('lead') + x.sw, mm + 12, len * ll * 0.95, sl);
+}
 const PLAY = {
   drums(x) {
     if (smpOn()) {
@@ -1757,7 +1781,7 @@ const PLAY = {
       if (x.s % 2 === 0 && x.bs <= 12)
         bassNote(
           x.t + x.f('bass') * 0.35,
-          bassRoot(ci) + 12 * kn('bass', 'oct', 0) + (x.bs % 4 === 2 ? 12 : 0),
+          bassRoot(ci) + voiceOct('bass') + (x.bs % 4 === 2 ? 12 : 0),
           x.d * 1.5 * kn('bass', 'len', 1),
           { len: 2, tone: x.bs % 4 === 2 ? 'o' : '0', v: 0.72 + (0.28 * x.bs) / 12 }
         );
@@ -1770,7 +1794,7 @@ const PLAY = {
           x.t + x.f('bass'),
           /* v1.757 the turnaround walk climbs the next chord's own scale (chordStepOff,
              generated from CH) instead of the key scale: same steps, the chord's own colour */
-          bassRoot(x.nci) + chordStepOff(x.nci, k - 3) + 12 * kn('bass', 'oct', 0),
+          bassRoot(x.nci) + chordStepOff(x.nci, k - 3) + voiceOct('bass'),
           x.d * 1.6 * kn('bass', 'len', 1),
           { len: 2, tone: '0' }
         );
@@ -1801,7 +1825,7 @@ const PLAY = {
         if (used < 2)
           bassNote(
             x.t + x.f('bass') + (x.s % 2 ? x.sw : 0),
-            bassRoot(ci) + 12 * kn('bass', 'oct', 0) + (used ? 12 : 0),
+            bassRoot(ci) + voiceOct('bass') + (used ? 12 : 0),
             x.d * 0.9 * kn('bass', 'len', 1),
             { len: 1, tone: used ? 'o' : '0', v: 0.75 }
           );
@@ -1842,7 +1866,7 @@ const PLAY = {
     } else if (M.bassMove && x.s === 0) M.bassMove.frequency.setTargetAtTime(20000, x.t, 0.05);
     const gl = Math.pow(kn('bass', 'glide', 0), 1.3) * 0.9 > ((x.s * 37) % 100) / 100;
     /* v1.0 SLIDE: a gentle curve, half way = about 1 note in 5 */ {
-      const bm = m + 12 * kn('bass', 'oct', 0) + ((x.b && x.b.bassOct) || 0);
+      const bm = m + voiceOct('bass') + ((x.b && x.b.bassOct) || 0);
       S.bassHi = Math.max(bm, (S.bassHi || bm) - 0.25);
     }
     /* v1.109 LEAVE A GAP FOR THE HOOK (research doc, bass rules): a bass note between the kicks that lands on a hook note plays softer;
@@ -1864,7 +1888,7 @@ const PLAY = {
     if (!x.shadowOnly)
       bassNote(
         onK ? x.t + x.f('bass') * 0.35 + x.sw : x.t + x.f('bass') + x.jit() * 0.4 + x.sw + (e.dt || 0) * x.d,
-        m + 12 * kn('bass', 'oct', 0) + ((x.b && x.b.bassOct) || 0),
+        m + voiceOct('bass') + ((x.b && x.b.bassOct) || 0),
         e.len * x.d * 0.86 * kn('bass', 'len', 1),
         eb
       );
@@ -1878,8 +1902,8 @@ const PLAY = {
       BASS_HIST.delete(S.abs - 64);
     }
     if (S.gtrDbl && !e.ghost && !x.shadowOnly && x.on && x.on('chank')) {
-      let gm = m + 12 * kn('bass', 'oct', 0);
-      while (gm < 52) gm += 12;
+      let gm = m + voiceOct('bass');
+      gm = voiceFloor(gm, 52); /* VOICE: guitar-double floor */
       chankHit(
         x.t + x.f('chank') + x.sw + (e.dt || 0) * x.d,
         [gm],
@@ -2118,7 +2142,7 @@ const PLAY = {
       if (!e) return;
       const V = S.kvLast && S.kvLast.ci === x.ci ? S.kvLast.n : vlead(chordNotes(x.ci, 55));
       let m = Math.max(...V);
-      while (m < 67) m += 12;
+      m = voiceFloor(m, 67); /* VOICE: CHORD TOP line floor */
       /* v1.120: only when the top line moves (and on the bar's first hit): every chord hit made it a busy repeat, not a melody */
       const first = !x
         .pat('lead')
@@ -2128,7 +2152,7 @@ const PLAY = {
       S.ctTop = m;
       leadNote(
         x.t + x.sw + x.f('lead'),
-        m + 12 * kn('lead', 'oct', 0),
+        m + voiceOct('lead'),
         Math.min((e.len || 1) * x.d * 0.9, x.d * 3),
         0,
         {
@@ -2142,9 +2166,9 @@ const PLAY = {
       const k = togIx(x);
       if (k >= 0) {
         let r = bassRoot(x.nci);
-        while (r < 64) r += 12;
+        r = voiceFloor(r, 64); /* VOICE: TOGETHER walk floor */
         /* v1.757 walks with the bass: the next chord's own scale steps (chordStepOff) */
-        leadNote(x.t + x.f('lead'), r + chordStepOff(x.nci, k - 3) + 12 * kn('lead', 'oct', 0), x.d * 1.6, 0, {
+        leadNote(x.t + x.f('lead'), r + chordStepOff(x.nci, k - 3) + voiceOct('lead'), x.d * 1.6, 0, {
           kind: hookTone()
         });
       }
@@ -2171,7 +2195,7 @@ const PLAY = {
         E = x.pat('lead').filter((q, i) => q && i % 2 === 0).length;
       if (E >= 3 && E * 2 >= A) return;
     }
-    const lo = 12 * kn('lead', 'oct', 0),
+    const lo = voiceOct('lead'),
       ll = kn('lead', 'len', 1),
       lg = kn('lead', 'glide', HOOK_GLIDE[hookRole()] || 0) > ((x.s * 53) % 100) / 100,
       LN = (t, m, len, sl, o) => {
@@ -2207,7 +2231,7 @@ const PLAY = {
           !fwBy &&
           !tp
         )
-          while (mm < 60) mm += 12;
+          mm = voiceLeadFloor(mm); /* VOICE register floor, at its historical point in the LN stack */
         /* v1.115 ANSWER VARIATION: the last note of every 4th bar moves to the next chord tone, down in bar 4 and up in bar 8,
            so the loop answers itself a little differently (repeat the rhythm, change one note) */
         if (o && o.var && !['off', 'home'].includes(followMode('lead'))) {
@@ -2297,24 +2321,7 @@ const PLAY = {
             )
           );
         } else leadNote(t + x.f('lead') + x.sw, mm, len * ll, sl || (lg && !(o && o.nodbl)), o);
-        /* HARMONY: in the last PEAK the long hook notes get a quiet second voice a third above, from the scale */ if (
-          x.b &&
-          x.b.hookDev === 'harm' &&
-          len >= x.d * 1.65 &&
-          !(o && (o.kind === 'arp' || o.kind === 'acid' || o.nodbl || o.chord))
-        )
-          leadNote(t + x.f('lead') + x.sw + 0.008, scStep(Math.round(mm), 2), len * ll, 0, {
-            ...(o || {}),
-            vel: ((o && o.vel) || 1) * 0.5
-          });
-        /* v1.1 A9 the strings play the hook's notes an octave up; brass hooks fall away at the end */ if (
-          (S.strDbl || (x.b && x.b.strDbl)) &&
-          x.on &&
-          x.on('hstr') &&
-          (!x.b || x.b.strings || x.b.hook) &&
-          !(o && o.nodbl)
-        )
-          hsNote(t + x.f('lead') + x.sw, mm + 12, len * ll * 0.95, sl);
+        voiceAdded(x, t, mm, len, ll, sl, o); /* VOICE added voices, at their historical point after the lead post */
         if (S.brassFall && /brass/.test(hookTone())) brassFall(t + x.f('lead') + x.sw + len * ll * 0.85, mm, M.lead);
       };
     const { t, d, bs, ci } = x;
@@ -2502,7 +2509,7 @@ function strNotes(ci, w) {
     .slice(1)
     .sort((a, b) => a - b);
   {
-    const o = 12 * kn('hstr', 'oct', 0);
+    const o = voiceOct('hstr');
     if (o) n = n.map(m => m + o);
   }
   if (w > 0.33 && n.length > 2) {
@@ -2567,7 +2574,7 @@ const strSec = () =>
    strTop picks the line's note: a note of the chord nearest the last one (the line moves as little as it can, like a section player),
    or with mv the next chord note up (+1) or down (-1) for a moving line */
 function strOct(ci, keep) {
-  const m = strTop(ci, 0, 56, 70) + 12 * kn('hstr', 'oct', 0) /* v1.483 */,
+  const m = strTop(ci, 0, 56, 70) + voiceOct('hstr') /* v1.483 */,
     w = kn('hstr', 'width', 0.3);
   return w > 0.66 ? [m - 5, m, m + 12] : [m, m + 12];
 }
@@ -2585,7 +2592,8 @@ function strTop(ci, mv, lo, hi) {
   S.strTopM = pick;
   return pick;
 }
-/* v1.751 ENGINE CONFLICTS 4: ONE string voicing, in one order, for every entry point.
+/* VOICE strings chord register (Tier 3 stage 4: already one funnel, documented not moved).
+   v1.751 ENGINE CONFLICTS 4: ONE string voicing, in one order, for every entry point.
    The register lane runs FIRST (it used to shift the finished voicing up an octave
    wholesale, voiding the voice leading whenever the guitar was on), voice leading works
    inside the lane, then the spread — and in strChain the guards run LAST, on the final
@@ -2693,9 +2701,7 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
     /* v1.829 UNISON RIFF: the bass note that just started (bass plays before strings each step), two octaves up */
     const B = BASS_NOW;
     if (B && B.abs === S.abs) {
-      let n = B.m + 24;
-      while (n < 55) n += 12;
-      while (n > 79) n -= 12;
+      const n = voiceCeil(voiceFloor(B.m + 24, 55), 79); /* VOICE: UNISON RIFF clamp */
       HS_RAW = true;
       try {
         hsNote(t, n, Math.max(1, B.len) * d * 0.88, 0);
@@ -2705,10 +2711,8 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
     }
   } else if (e.t === 'line') {
     let m = hsPitch(e, ci, nci) + (e.cr || 0) + (w > 0.66 ? 12 : 0);
-    /* v1.504 LANE: a string line in the hook's register moves up an octave, so strings and hook do not rub
-       note against note (strings-vs-hook 4.7% in the 50-groove test) */
     const hm = typeof hookMid === 'function' ? hookMid() : null;
-    if (hm != null && Math.abs(m - hm) < 7 && m + 12 <= 93) m += 12;
+    m = voiceStrLineLane(m, hm);
     ((L =
       e.len *
       d *
@@ -2741,7 +2745,7 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
             const e2 = pat[s2];
             if (e2 && e2.t === 'line') {
               let m2 = hsPitch(e2, ciS, nciS) + (e2.cr || 0) + (w > 0.66 ? 12 : 0);
-              if (hm != null && Math.abs(m2 - hm) < 7 && m2 + 12 <= 93) m2 += 12;
+              m2 = voiceStrLineLane(m2, hm);
               cut = Math.abs(m2 - m) === 1;
               break;
             }
@@ -3014,7 +3018,7 @@ function bassDerived(x) {
         while (m + 12 <= min + 14 && Math.abs(m + 12 - L) < Math.abs(m - L)) m += 12;
         while (m - 12 >= min - 5 && Math.abs(m - 12 - L) < Math.abs(m - L)) m -= 12;
       }
-      return m + 12 * kn('lead', 'oct', 0) + (x.b && x.b.hookOct ? 12 : 0);
+      return m + voiceOct('lead') + (x.b && x.b.hookOct ? 12 : 0);
     },
     t = x.t + x.f('lead'),
     L = kn('lead', 'len', 1),
@@ -3481,7 +3485,7 @@ function busy16(x) {
   x._b16k = k;
   return (x._b16 = g >= 9 || sh >= 9);
 }
-/* v0.173 groove: the keys stay above the bass. Notes under the bass's top note go up an octave (floor A3 to C4). */
+/* VOICE keys floor. v0.173 groove: the keys stay above the bass. Notes under the bass's top note go up an octave (floor A3 to C4). */
 function keysFloor(n) {
   const fl = Math.max(57, Math.min(60, (S.bassHi || 52) + 1));
   const o = n.map(m => (m < fl ? m + 12 : m)).sort((a, b) => a - b);

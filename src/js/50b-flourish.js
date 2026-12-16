@@ -349,7 +349,7 @@ const XFORM = [
       const i = x.bs - flFrom(p);
       if (i % 2) return;
       const t = x.t + (x.sw || 0), d = x.d, span = 16 - flFrom(p), j = i / 2,
-        R = bassRoot(x.ci), N = bassRoot(x.nci), o = 12 * kn('bass', 'oct', 0),
+        R = bassRoot(x.ci), N = bassRoot(x.nci), o = voiceOct('bass'),
         m = j === 0 ? R : scStepC(N, j - span / 2, x.ci);
       bassNote(t + x.f('bass'), m + o, d * 1.6, { len: 2, v: 1 });
     }
@@ -360,7 +360,7 @@ const XFORM = [
       const i = x.bs - flFrom(p);
       if (i % 2) return;
       const t = x.t + (x.sw || 0), d = x.d, j = i / 2,
-        R = bassRoot(x.ci), o = 12 * kn('bass', 'oct', 0);
+        R = bassRoot(x.ci), o = voiceOct('bass');
       bassNote(t + x.f('bass'), (j % 2 ? R + 12 : R) + o, d * 1.6, { len: 2, v: 1 });
     }
   },
@@ -369,7 +369,7 @@ const XFORM = [
     play(p, x) {
       /* chromatic approach: the root, then three 16ths climbing a half step at a time into the next root */
       const t = x.t + (x.sw || 0), d = x.d, bs = x.bs,
-        R = bassRoot(x.ci), N = bassRoot(x.nci), o = 12 * kn('bass', 'oct', 0);
+        R = bassRoot(x.ci), N = bassRoot(x.nci), o = voiceOct('bass');
       if (bs === flFrom(p)) bassNote(t + x.f('bass'), R + o, d * 1.6, { len: 2, v: 1 });
       else if (bs >= 13) bassNote(t + x.f('bass'), N - (16 - bs) + o, d * 0.9, { len: 1, v: 0.95 });
     }
@@ -381,7 +381,7 @@ const XFORM = [
       const i = x.bs - flFrom(p);
       if (i % 2) return;
       const t = x.t + (x.sw || 0), d = x.d, span = 16 - flFrom(p), j = i / 2, steps = span / 2,
-        R = bassRoot(x.ci), N = bassRoot(x.nci), o = 12 * kn('bass', 'oct', 0);
+        R = bassRoot(x.ci), N = bassRoot(x.nci), o = voiceOct('bass');
       bassNote(t + x.f('bass'), (j === 0 ? R + 12 : scStepC(N, steps - j, x.ci)) + o, d * 1.6, { len: 2, v: 1 });
     }
   },
@@ -393,7 +393,7 @@ const XFORM = [
       /* the anchor root, then around the next root from the generated approach list:
          the scale step above, the chromatic note below, the root itself a step early */
       const t = x.t + (x.sw || 0), d = x.d, bs = x.bs,
-        R = bassRoot(x.ci), N = bassRoot(x.nci), o = 12 * kn('bass', 'oct', 0),
+        R = bassRoot(x.ci), N = bassRoot(x.nci), o = voiceOct('bass'),
         A = chordApproaches(x.nci)[0];
       if (!A) return;
       if (bs === flFrom(p)) bassNote(t + x.f('bass'), R + o, d * 1.6, { len: 2, v: 1 });

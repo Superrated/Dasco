@@ -307,7 +307,7 @@ const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
 /* swell chords sit a little higher than before (less low-mid mud) */
 const strSwellNotes = ci => strSpread(strSwellRaw(ci), ci); /* v1.721 no half steps inside the swell */
 const strSwellRaw = ci => {
-  const n = chordNotes(ci, 64).map(m => m + 12 * kn('hstr', 'oct', 0));
+  const n = chordNotes(ci, 64).map(m => m + voiceOct('hstr'));
   const rootPc = (S.key + CH[ci].off) % 12;
   const g = chordNotes(ci, 64),
     tri = new Set(CH[ci].t.slice(0, 3).map(x => (S.key + CH[ci].off + x) % 12)),
@@ -1437,6 +1437,8 @@ const panTo = (v, dest) => {
 };
 
 /* ---------- VINTAGE: the imperfections that make synths sound like a record ----------
+   VOICE sounding pitch: drift() is the single vintage-drift entry, applied in the
+   posting funnels (bassNote x0.5, keysNote x0.8, leadNote/hsNote x1).
    drift(): every note slightly off, slowly wandering like old oscillators (bass drifts less than the rest).
    vinyl(): crackle, surface noise and rumble under everything. Amount: S.vint (settings, 0..1). */
 const vint = () => S.vint ?? 0.35;

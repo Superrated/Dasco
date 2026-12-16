@@ -589,7 +589,7 @@ function dealNotes(p, pat, cand) {
           else m = bassRoot(cc) + (e.off || 0);
           if (!e.anch && (e.tone === '0' || e.tone === 'o'))
             m += slashDelta(cc, slotIx(Math.floor(s / 16) + (push ? 1 : 0), s % 16));
-          n = [m + 12 * kn('bass', 'oct', 0)];
+          n = [m + voiceOct('bass')];
         }
       } catch (err) {
         n = [];

@@ -154,7 +154,7 @@ function miCfg() {
     Object.assign(
       {
         ev: 'cfg',
-        /* wrongness-fixes: the strings voice starts on pitch (hsSnap) */
+        /* wrongness-fixes: the strings voice starts on pitch (hsSnap) — VOICE sounding-pitch funnel: this flag is the page's single application point; StrVoice.on in mi-worklet.js consumes it */
         hsSnap: true,
         bpm: S.bpm,
         lead: ERA[S.era].lead,

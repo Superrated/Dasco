@@ -257,7 +257,7 @@ function bandHit(x) {
       if (pb % 8 === 7) crash(t, 0.55);
     }
     if (on.includes('bass') && aud('bass'))
-      bassNote(t + x.f('bass') * 0.35, bassRoot(ci) + 12 * kn('bass', 'oct', 0), x.d * 1.8, {
+      bassNote(t + x.f('bass') * 0.35, bassRoot(ci) + voiceOct('bass'), x.d * 1.8, {
         len: 2,
         tone: '0',
         v: 1

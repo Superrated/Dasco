@@ -92,16 +92,35 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
    all mapped mechanisms firing except `hkdNote`): regen patterns bit-identical, 19/24 scenarios
    note-identical, rest inside the same-night base-vs-base envelope (pitch sym-diff 35 vs 48);
    `--core` 22/22; arranger/loop8/reshape/approach/TODAY subset 8/8; scorecard vs same-session
-   base within base-vs-base spread. Remaining stages: VOICE next, FIT last pending Wim's ear.
+   base within base-vs-base spread. **Stage 4 = VOICE is merged on `work/stage-voice`
+   (2026-12-16, stacked on SHAPE, held for publish):** register-at-posting consolidated behind
+   named entries at their historical points — `voiceOct(p)` (the one OCTAVE-chip reader for
+   playback + deal preview), `voiceFloor`/`voiceCeil` (+ `voiceLeadFloor`/`voiceBassFloor`),
+   `voiceLeadRegister` (LEAD_OCT + C6 ceiling), `voiceStrLineLane` (both playStr sites, one
+   definition), `voiceAdded` (HARMONY → strDbl, LN tail); the strings chord chain
+   (`strVoiceChain`: strNotes → strLane → strVoiceLead → strSpread → FIT guards), `keysFloor`
+   and `strOct`/`strTop` were already single funnels. Sounding pitch (drift, perfNote voice
+   side, partner/layer + WIDTH doubling, hsSnap, glides/falls, worklet detune/wander) is
+   documented as single funnels in the 42-voices VOICE header + registry; the worklet is
+   untouched. Two register rules the registry had missed are now listed (bass E1 floor, keys
+   C5 ceiling). **Resisted, documented in the registry:** LN-stack order (floor position —
+   FIT's reorder), keysNote C5 ceiling (interleaved with FIT guards), strGlidePad lane bypass,
+   editor/audition OCTAVE reads, worklet internals. Gates: build clean; deterministic capture
+   extended from SHAPE (42 scenarios, 42,592 MT notes + 8,137 worklet posts incl. final lead
+   register/dbl/oct flags; voice-oct/voice-dbl/voice-probe scenarios fire the chips, WIDTH,
+   strDbl, LEAD_OCT, strOct): regen bit-identical, branch inside base-vs-base envelope (pitch
+   sym-diff 6 vs 17, post sym-diff 20 vs 165); `--core` 22/22; register/strings/TODAY subset
+   8/8; scorecard within base-vs-base spread. Remaining stage: FIT last, pending Wim's ear.
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
 ## Now (2026-12-16, v1.865 on main and on the public artifact)
 
-**Tier 3 stages 2–3 (DEAL, SHAPE) are built on `work/stage-deal` → `work/stage-shape` (stacked),
-held for the next publish train** — the dealer is one pass, `dealPass(p)`; SHAPE is one pass per
-timing domain (detail in item 3 above and `docs/mechanism-registry.md`). No version bump, nothing
-published from either branch.
+**Tier 3 stages 2–4 (DEAL, SHAPE, VOICE) are built on `work/stage-deal` → `work/stage-shape` →
+`work/stage-voice` (stacked), held for the next publish train** — the dealer is one pass,
+`dealPass(p)`; SHAPE is one pass per timing domain; VOICE is named register entries + documented
+sounding-pitch funnels (detail in item 3 above and `docs/mechanism-registry.md`). FIT remains,
+last, pending Wim's ear. No version bump, nothing published from any of these branches.
 
 **v1.865 — Tier 3 stage 1 lands + the four rated old paths deleted (Knipoog).** The `work/stage-feel` branch
 (registry + FEEL stage merge) is on main. On top of it, the four A/B flags whose TODAY items Wim rated on
