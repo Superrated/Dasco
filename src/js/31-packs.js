@@ -91,7 +91,13 @@ const PACK_ALIAS = {
   tape: 'paris',
   radio: 'modern'
 };
-const PACK_BY = Object.fromEntries(PACKS.map(p => [p.id, p]));
+/* the id -> pack index. DERIVATION (cards-out-of-code phase 2, step 1): built by
+   derivePackBy(), which 05-data.js calls once the data files have landed — the
+   same expression, so the index is unchanged. */
+let PACK_BY = null;
+function derivePackBy() {
+  PACK_BY = Object.fromEntries(PACKS.map(p => [p.id, p]));
+}
 const curPack = () => (S.pack && (PACK_BY[S.pack] || PACK_BY[PACK_ALIAS[S.pack]])) || null;
 /* the parts a block plays under the current pack (the pack can re-cast INTRO, RIDE, OUTRO and the BREAK) */
 function packParts(k) {
