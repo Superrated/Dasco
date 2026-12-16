@@ -6,13 +6,13 @@ class Q(http.server.SimpleHTTPRequestHandler):
 srv=socketserver.TCPServer(('127.0.0.1',8786),functools.partial(Q,directory=D)); threading.Thread(target=srv.serve_forever,daemon=True).start()
 JS='''async(sd0)=>{const w=ms=>new Promise(r=>setTimeout(r,ms));let sdd=sd0;Math.random=()=>(sdd=(sdd*16807)%2147483647)/2147483647;ensureAudio();
  const seed=n=>{let s=n;Math.random=()=>(s=(s*16807)%2147483647)/2147483647};
- const setup=()=>{seed(42);for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);S.slots=[0,3,5,4];stop()};
+ const setup=()=>{seed(42);for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);S.slots=[0,3,5,4];stop()};
  const grab=async()=>{const cap=[];const keep=MT;MT=(p,t,m,len,vel)=>{if(p!=='drums'&&p!=='perc')cap.push([p,Math.round(t*1000),JSON.stringify(m)]);return keep(p,t,m,len,vel)};
    try{await exportFast('devloop')}finally{MT=keep}
    const t0=Math.min(...cap.map(c=>c[1]));return cap.map(c=>[c[0],c[1]-t0,c[2]])};
  const cmp=(a,b)=>{const o={};for(const p of ['bass','keys','chank','lead','hstr']){const x=a.filter(c=>c[0]===p).map(c=>c[2]+'@'+Math.round(c[1]/10)),y=b.filter(c=>c[0]===p).map(c=>c[2]+'@'+Math.round(c[1]/10));
    const sy=new Set(y);o[p]={a:x.length,b:y.length,onlyA:x.filter(z=>!sy.has(z)).length}}return o};
- for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[Math.floor(Math.random()*3)]||dealFit(q)[0]);
+ for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[Math.floor(Math.random()*3)]||dealPass(q)[0]);
  S.mode='track';buildBlocks();enterTrack();const snap=JSON.stringify(snapshot());const pass0=S.passing;const keysCard=(S.players.keys.spec||{}).title||'';
  const run=async(pv)=>{grooveApply({s:JSON.parse(snap),name:'x'});S.mode='track';buildBlocks();enterTrack();S.passing=pv;
   const cap=[];const keep=MT;MT=(p,t,m,len,vel)=>{if(p!=='drums'&&p!=='perc'){for(const x of (Array.isArray(m)?m:[m]))cap.push([p,t,t+Math.max(.05,len||.2),Math.round(x),S.blk,S.pbar,S.songPos||0])}return keep(p,t,m,len,vel)};

@@ -8,7 +8,7 @@ srv=socketserver.TCPServer(('127.0.0.1',8779),h); threading.Thread(target=srv.se
 JS='''()=>{ensureAudio();let sd=5;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;
  const res={};
  for(const seed of [1,2,3,4,5,6]){sd=seed*1000+7;
-  for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+  for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
   S.slots=[0,3,5,4];S.turnaround=false;
   const turns=[];for(let k=0;k<50;k++){const bar=7+8*k;flBar({bar,track:false,b:null,on:()=>true});turns.push(S.flTurn===bar?1:0)}
   res[seed]={rate:turns.reduce((a,b)=>a+b,0)/50,first8:turns.slice(0,8).join('')}}

@@ -6,13 +6,13 @@ class Q(http.server.SimpleHTTPRequestHandler):
 socketserver.TCPServer.allow_reuse_address=True
 srv=socketserver.TCPServer(('127.0.0.1',8801),functools.partial(Q,directory=D)); threading.Thread(target=srv.serve_forever,daemon=True).start()
 JS=r'''async(p)=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();let sd0=99;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
- for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);S.slots=[0,3,5,4];
+ for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);S.slots=[0,3,5,4];
  const plan=async()=>{PL.forEach(q=>dropCache(q));stop();const sdv=sd();await ctx.suspend();start();const t0=S.nextT;MREC={t0,ev:[]};
    for(let s=0;s<128;s++){schedStep(S.nextT);S.nextT+=sdv}const E=MREC.ev;MREC=null;stop();await ctx.resume();return E.filter(e=>e[0]===p).map(e=>[Math.round((e[1]-t0)/sdv),Math.round(e[2])])};
  const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
  const strip=e=>e&&typeof e==='object'?Object.fromEntries(Object.entries(e).filter(([k])=>!['fix','lock','wc','auto','own'].includes(k))):e;
  const res=[];
- for(let i=0;i<6;i++){const c=dealFit(p)[i%4];applyCard(JSON.parse(JSON.stringify(c)));S.slots=[0,3,5,4];stop();
+ for(let i=0;i<6;i++){const c=dealPass(p)[i%4];applyCard(JSON.parse(JSON.stringify(c)));S.slots=[0,3,5,4];stop();
   const pat0=JSON.parse(JSON.stringify(S.players[p].pat)),a=await plan();
   goStep(WALK.indexOf(p));await w(40);if(p==='lead')S.mineNew=true;mineSheet(p,'write');await w(80);const sb=B('START FROM');if(sb){sb.click();await w(150)}stop();try{closeSheet()}catch(e){}await w(40);stop();
   const pat1=JSON.parse(JSON.stringify(S.players[p].pat)),b=await plan();

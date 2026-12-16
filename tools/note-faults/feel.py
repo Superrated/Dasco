@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'grooves.json')
 JS = r'''async(snap)=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;ensureAudio();
- for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);stop();
+ for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
  grooveApply({s:snap,name:'feel'});stop();
  const cap=[],keep=MT;let cur=0,t0=0,d=0;
  MT=(p,t,m,len,vel)=>{for(const x of (Array.isArray(m)?m:[m]))cap.push([p,cur,+(t-(t0+cur*d)).toFixed(4),vel==null?null:+(+vel).toFixed(3),len==null?null:+(+len).toFixed(3),typeof x==='number'?Math.round(x):String(x)]);return keep(p,t,m,len,vel)};

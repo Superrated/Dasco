@@ -61,11 +61,29 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
    diffs only on pool groove 8441; a pristine-vs-pristine v1.864 control shows the same class; `--core` 22/22 and
    `today_queue_reset` green; `today_listening_sheet` passed on the pre-rebase tree and is flipping under load on
    this VM on BOTH trees — pristine v1.864 fails it at the same real-time sub-checks, so the flip is the known
-   load sensitivity, not the refactor). The remaining stages (DEAL/SHAPE/FIT/VOICE) are unstarted.
+   load sensitivity, not the refactor). **Stage 2 = DEAL is merged on `work/stage-deal` (2026-12-16,
+   held for publish):** the dealer is now ONE pass, `dealPass(p)` in 47-groove.js, with a fixed internal
+   order — (1) candidates, (2) selection, (3) insertions, (4) guarantees, (5) sounds, (6) no-twins,
+   (7) names, (8) re-score + best-first rank. The step bodies are the pre-merge statements verbatim, so
+   the draw sequence through a deal is unchanged; generation (GEN/hookShape/hookAnswer/grown/shadow/
+   from-bass) feeds step 1 through `card()` + `previewPat`, and `patFor`/`makeB` still assemble the
+   chosen card at apply time (`regen`) — those funnels were already single, so nothing there moved.
+   `dealFit` is renamed everywhere (src, tests, tools — zero mentions left). Gates on the branch: build
+   clean; a deterministic deal sweep built for this stage (Math.random replaced by a seeded PRNG over a
+   frozen fixture groove's state — the scorecard's recipe; 42 scenarios × 21 deals across all worlds,
+   every dealt card's spec, scores and preview pattern serialised) is **bit-identical base vs branch**,
+   and identical base vs base, so the instrument is sound; `--core` 22/22; the frozen-groove scorecard
+   vs a same-day base run differs only on the hook row (+0.3 out-of-key / −0.3 chord-tone / +0.1 clash —
+   the same spread the hook row shows between two runs of unmodified code, and frozen playback never
+   deals). No mechanism resisted consolidation. The remaining stages (SHAPE/FIT/VOICE) are unstarted.
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
 ## Now (2026-12-16, v1.865 on main and on the public artifact)
+
+**Tier 3 stage 2 (DEAL) is built on `work/stage-deal`, held for the next publish train** — the dealer
+is one pass, `dealPass(p)` (detail in item 3 above and `docs/mechanism-registry.md`). No version bump,
+nothing published from the branch.
 
 **v1.865 — Tier 3 stage 1 lands + the four rated old paths deleted (Knipoog).** The `work/stage-feel` branch
 (registry + FEEL stage merge) is on main. On top of it, the four A/B flags whose TODAY items Wim rated on

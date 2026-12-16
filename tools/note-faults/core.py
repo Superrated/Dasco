@@ -5,7 +5,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 srv=socketserver.TCPServer(('127.0.0.1',8792),functools.partial(Q,directory=D)); threading.Thread(target=srv.serve_forever,daemon=True).start()
 JS='''async(seed)=>{let sd=seed;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;ensureAudio();
- for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);stop();
+ for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
  const cap=[];const keep=MT;MT=(p,t,m,len,vel)=>{if(p!=='drums'&&p!=='perc'){const ci=S.ciNow;const ct=chordNotes(ci,0,true).map(x=>((x%12)+12)%12);
    for(const x of (Array.isArray(m)?m:[m]))cap.push([p,t,Math.round(x),ci,ct,(len||0)])}return keep(p,t,m,len,vel)};
  try{await exportFast('devloop')}finally{MT=keep}

@@ -252,7 +252,7 @@ function revDeal(seed, pk, human) {
        against the full combination, so early commits can be revised. Deal-time only. */
     REV_PARTS.forEach(q => { /* v1.592 revert second pass: broke review/render */
       S.walk.step = WALK.indexOf(q);
-      const D = dealFit(q);
+      const D = dealPass(q);
       applyCard(D[0]); /* v1.505 the test deal picks the FIRST card, like a beginner: since v1.503 that is the best coherent choice, so the render measures the experience people actually get (human kept for callers) */
     });
     S.walk.step = WALK.length - 1;

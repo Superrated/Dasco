@@ -42,7 +42,7 @@ function dealQuotaOk(p, out, c) {
 /* Honesty II: the melody guarantee is hard, and the caps survive insertions.
    MELODY/LINE is the guarantee; PIANO/CHOP are melodic choices too (a piano hook
    sings, a chop answers), so they satisfy it only when no MELODY/LINE can be had.
-   Runs last in dealFit, after bass-made/GROWN/fresh insertions, and also repairs
+   Runs last in dealPass, after bass-made/GROWN/fresh insertions, and also repairs
    ARP>1 / STAB+CALL>2 that an insertion may have created. */
 function dealQuotaFix(p, out, C) {
   if (p !== 'lead' || out.length < 4) return;
@@ -123,7 +123,7 @@ function dealQuotaFix(p, out, C) {
     const cand = findCand(isMel);
     if (cand) swapIn(cand, isMelEq);
   }
-  /* v1.751 presence repair runs LAST (it used to run in dealFit, before two more quota
+  /* v1.751 presence repair runs LAST (it used to run in dealPass, before two more quota
      calls and the rest-bar stamping, either of which could undo it) */
   if (!out.some(presOf)) {
     const cand = findCand(c => presOf(c));

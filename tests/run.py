@@ -321,7 +321,7 @@ async def dealt_snapshot_travels_with_the_groove(b, url):
     other: a save taken with S.dealt deleted is byte-for-byte the save taken with it present, minus dealt."""
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{ensureAudio();const o={};
-      applyCard(dealFit('keys')[0]);applyCard(dealFit('bass')[0]);
+      applyCard(dealPass('keys')[0]);applyCard(dealPass('bass')[0]);
       o.dealtKeys=JSON.parse(JSON.stringify(S.dealt.keys));
       o.cleanKeys=partTweaked('keys');
       const dLen=S.dealt.keys.len==null?1:S.dealt.keys.len, other=dLen===2?3:2;
@@ -357,7 +357,7 @@ async def chipless_pages_carry_the_feel_line(b, url):
     height and the tabs their place — a chipped page and a chipless page measure the same."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
-      applyCard(dealFit('keys')[0]);goStep(WALK.indexOf('keys'));S.wTweak=true;refreshWalk();await w(200);
+      applyCard(dealPass('keys')[0]);goStep(WALK.indexOf('keys'));S.wTweak=true;refreshWalk();await w(200);
       const meas=pg=>{S.kPg={keys:pg};drawKnobs('keys');const band=document.querySelector('#wknobs .kpgrow'),
         tabs=document.querySelector('#wknobs .ktabs'),feel=document.querySelector('#wknobs .kfeel');
         return {tabY:Math.round(tabs.getBoundingClientRect().top),bandH:band?Math.round(band.getBoundingClientRect().height):0,
@@ -569,7 +569,7 @@ async def kit_sound_screen(b, url):
     snare, 14 dials, no tune knob for the kick (it is tuned to the key) — reached from the KIT SOUND chip on the drums tweak
     page; the dials write the tone_/snap_/dec_ knobs the drum engine reads at hit time; the screen fits the phone."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealFit('drums')[0]);goStep(WALK.indexOf('drums'));
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealPass('drums')[0]);goStep(WALK.indexOf('drums'));
       S.wTweak=true;refreshWalk();await w(250);const o={chip:![...document.querySelectorAll('#wknobs button')].find(x=>x.textContent.includes('KIT SOUND'))};
       /* v1.833 KIT SOUND lives in the SOUND ▾ list now: SHAPE THE KIT ▸ */sndSheet('drums');await w(200);[...document.querySelectorAll('#sheet button')].find(x=>x.textContent.includes('SHAPE THE KIT')).click();await w(250);
       o.rows=document.querySelectorAll('#sheet .ksrow').length;o.dials=document.querySelectorAll('#sheet .dial.ksd').length;
@@ -619,7 +619,7 @@ async def tweak_finetunes(b, url):
       S.kPg={perc:'sound'};drawKnobs('perc');await w(120);
       drag(knobEl('PITCH').querySelector('.dial'),-45);await w(60);
       o.pt=kn('perc','ptune',0.5);
-      applyCard(dealFit('drums')[0]);goStep(WALK.indexOf('drums'));S.wTweak=true;refreshWalk();await w(250);
+      applyCard(dealPass('drums')[0]);goStep(WALK.indexOf('drums'));S.wTweak=true;refreshWalk();await w(250);
       /* v1.833 KIT SOUND lives in the SOUND ▾ list now: SHAPE THE KIT ▸ */sndSheet('drums');await w(200);[...document.querySelectorAll('#sheet button')].find(x=>x.textContent.includes('SHAPE THE KIT')).click();await w(250);
       const kd=document.querySelector('.ksrow .ksslot .dial'),ks=kd.closest('.ksslot');
       drag(kd,-70);await w(60);
@@ -642,7 +642,7 @@ async def tweak_pages_coherence(b, url):
     sndKnobs since v1.136 but no tab ever showed them (the PUNCH/ROOM disease) — and the drums MIX page calls the shared
     plate send PLATE, because ROOM (the kit's own room) already sits next to it; every other part keeps SPACE."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealFit('perc')[0]);applyCard(dealFit('drums')[0]);
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealPass('perc')[0]);applyCard(dealPass('drums')[0]);
       goStep(WALK.indexOf('perc'));S.wTweak=true;refreshWalk();await w(200);
       const o={tabs:[...document.querySelectorAll('.ktabs button')].map(x=>x.textContent)};
       S.kPg={perc:'sound'};drawKnobs('perc');await w(120);
@@ -667,8 +667,8 @@ async def navigation_fixes(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};goStep(0);await w(300);o.a0=$('#wsr').hidden===false&&$('#wsl').hidden;
       goStep(WALK.length-1);await w(600);o.a1=$('#wsl').hidden===false;
-      for(const q of ['drums','bass'])applyCard(dealFit(q)[0]);S.chordsSet=false;goStep(WALK.indexOf('bass'));await w(80);o.f0=$('#wfollow').hidden;goStep(WALK.indexOf('keys'));await w(80);o.fk=!$('#wfollow').hidden;
-      applyCard(dealFit('keys')[0]);S.chordsSet=true;goStep(WALK.indexOf('bass'));await w(80);o.f1=!$('#wfollow').hidden;
+      for(const q of ['drums','bass'])applyCard(dealPass(q)[0]);S.chordsSet=false;goStep(WALK.indexOf('bass'));await w(80);o.f0=$('#wfollow').hidden;goStep(WALK.indexOf('keys'));await w(80);o.fk=!$('#wfollow').hidden;
+      applyCard(dealPass('keys')[0]);S.chordsSet=true;goStep(WALK.indexOf('bass'));await w(80);o.f1=!$('#wfollow').hidden;
       S.pack=null;S.mode='walk';enterTrack();await w(100);o.p=S.songView;S.mode='walk';setPack('paris');S.songView='mix';enterTrack();await w(150);o.arr=S.songView;
       o.leg=document.querySelectorAll('#blkPanel .tilelegend i').length;S.mode='walk';return o}''')
     check(r['a0'] and r['a1'], f"step row arrows: {r}")
@@ -681,7 +681,7 @@ async def one_mixer(b, url):
     """v1.490 PHASE 5: FULL ends with a MIX step (SIMPLE keeps ten and leaves it when switched); the one mixer has a row per part with its
     level in dB, S and M; a name opens that part's knobs with values; RESET asks twice and brings every level to 0 dB; it fits the phone."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const qa=s=>[...document.querySelectorAll(s)];ensureAudio();for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const qa=s=>[...document.querySelectorAll(s)];ensureAudio();for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
       const o={last:WALK[WALK.length-1]};goStep(WALK.indexOf('mix'));await w(150);o.rows=qa('#wcards .mxrow').length;o.fin=$('#wnext').textContent.startsWith('FINISH');
       const lv=document.querySelector('#wcards .mxrow input');lv.value=-6;lv.dispatchEvent(new Event('input'));o.val=document.querySelector('#wcards .mxval').textContent==='-6 dB'&&kn('drums','db',0)===-6;
       qa('#wcards .mxname')[2].click();await w(100);o.knobs=qa('#wcards .mxdetail small').map(x=>x.textContent.replace(/ \d+%/,'')).join(',');o.fit=document.scrollingElement.scrollHeight<=innerHeight+1;
@@ -697,7 +697,7 @@ async def song_file_cut_like_a_record(b, url):
     """v1.492 PHASE 6: a whole song from the phone (over 24 s) is cut like a dug record: its tempo found, the cut past a quiet intro, 3 cuts,
     ✂ ADJUST and 📂 OTHER FILE (no stash); in SIMPLE the sample has SOUND and TOOLS with FILTER, SWEEP and VINYL; FULL keeps RHYTHM and all knobs."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const q of ['drums','bass','keys','lead'])applyCard(dealPass(q)[0]);
       const sr=44100,au=ctx.createBuffer(2,sr*60,sr),bp=112;for(let c=0;c<2;c++){const d=au.getChannelData(c);for(let i=0;i<d.length;i++){const t=i/sr,ph=(t*bp/60)%1;d[i]=t<20?0.05*Math.sin(2*Math.PI*330*t):0.6*Math.sin(2*Math.PI*55*ph/(bp/60))*Math.exp(-ph*10)+0.15*Math.sin(2*Math.PI*110*t)}}
       goStep(WALK.indexOf('sample'));const D=await smpSongFile(au,'my song.mp3');await w(300);const o={bpm:D.bpm,st:D.st/sr,picking:!!S.smpPicking};
       S.smpPicking=false;S.smpSolo=false;drawKnobs('sample');await w(100);o.top=[...document.querySelectorAll('#wknobs .digrow2 button')].map(x=>x.textContent).join('|');
@@ -713,7 +713,7 @@ async def dig_a_vocal(b, url):
     """v1.489 💿 DIG A VOCAL: one tap digs the A CAPPELLAS crate (faked here: no internet in the tests), cuts the 2 bars that sound most like
     a voice (not the silence around it), puts them on the next free vocal pad with the credit and plays; the step still fits the phone."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);let gi=null;
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const q of ['drums','bass','keys','lead'])applyCard(dealPass(q)[0]);let gi=null;
       window.digFetch=async g=>{gi=g;const sr=44100,b=ctx.createBuffer(2,sr*12,sr);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const t=i/sr;d[i]=(t>5&&t<9.5&&Math.sin(t*14)>-0.3)?0.4*Math.sin(2*Math.PI*(220+6*Math.sin(t*30))*t)*(1+0.5*Math.sin(2*Math.PI*1100*t)):0.002*Math.sin(t*999)}}
         return {buf:b,title:'Test',bpm:S.bpm,credit:{artist:'Tester',title:'Test',license:'cc-by',url:'x'}}};
       goStep(WALK.indexOf('vox'));await w(100);document.querySelector('#wcards .wvdig').click();await w(500);
@@ -811,7 +811,7 @@ async def honesty_batch(b, url):
     does not claim saved, and saving a pattern lands on its piano roll."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const q=s=>document.querySelector(s);ensureAudio();const o={};
-      for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(dealFit(p)[0]);
+      for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(dealPass(p)[0]);
       const patB=()=>JSON.stringify(PL.map(p=>S.players[p].patB));
       const lifts=[];for(const l of [0,.25,.5,.75,1]){S.bLift=l;S.bSeed=0;refreshB();lifts.push(patB())}
       o.liftDistinct=new Set(lifts).size;o.lift0=lifts[0]===JSON.stringify(PL.map(p=>S.players[p].pat));
@@ -821,8 +821,8 @@ async def honesty_batch(b, url):
       const snap=snapshot();o.snapB=snap.bLift===.5&&snap.bSeed===3&&snap.bPartMode==='DRUMS';
       flagsClear();grooveApply({name:'Honesty B',s:snap});
       o.restoredB=S.bLift===.5&&S.bSeed===3&&S.bPartMode==='DRUMS'&&S.bParts&&S.bParts.drums===true&&S.bParts.bass===false;
-      o.dup=0;for(let i=0;i<80;i++){const t=dealFit('keys').map(c=>c.title);if(new Set(t).size!==t.length)o.dup++}
-      o.unscored=0;for(const p of ['lead','hstr','keys'])for(let i=0;i<40;i++)for(const c of dealFit(p))if(c._score==null)o.unscored++;
+      o.dup=0;for(let i=0;i<80;i++){const t=dealPass('keys').map(c=>c.title);if(new Set(t).size!==t.length)o.dup++}
+      o.unscored=0;for(const p of ['lead','hstr','keys'])for(let i=0;i<40;i++)for(const c of dealPass(p))if(c._score==null)o.unscored++;
       const realSave=grooveAudioSave;grooveAudioSave=async()=>false;
       AUTO.on=true;AUTO.au=0;S.loopName='Honesty Audio';S.vox[0].buf={};
       autoSaveNow();await w(400);
@@ -848,7 +848,7 @@ async def song_starts_with_packs_and_moments(b, url):
     is DELETED, not wired — SONG_MV / songSet / songMvHear / songMvOwn must not exist, and the PK_KN dials stay internal at
     their pack defaults (pkKn reads the pack's own value, nothing saved per groove)."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const q of ['drums','bass','keys','chank','lead'])applyCard(dealFit(q)[0]);S.mode='track';buildBlocks();
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const q of ['drums','bass','keys','chank','lead'])applyCard(dealPass(q)[0]);S.mode='track';buildBlocks();
       enterTrack();songStartSheet(1);await w(200);const box=$('#songView');const pg=document.scrollingElement;const o={cards:box.querySelectorAll('.sscard').length,fit1:box.scrollHeight<=box.clientHeight+1&&pg.scrollHeight<=innerHeight+1};
       box.querySelectorAll('.sscard')[0].click();await w(300);stop();songStartSheet(2);await w(200);const b2=$('#songView');o.lengths=b2.querySelectorAll('.sslength').length;o.fit2=b2.scrollHeight<=b2.clientHeight+1&&pg.scrollHeight<=innerHeight+1;
       o.gone=typeof SONG_MV==='undefined'&&typeof songSet==='undefined'&&typeof songMvHear==='undefined'&&typeof songMvOwn==='undefined';
@@ -887,7 +887,7 @@ async def blocks_keep_one_groove(b, url):
     every block of the song and every repeat keeps one groove through its 8 bars unless the block itself is built that way."""
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{let sq=7;Math.random=()=>(sq=(sq*16807)%2147483647)/2147483647;ensureAudio();let n=0;const bad=[];
-      for(const pk of PACKS){newLoop();for(const q of ['drums','bass','keys','chank','lead'])applyCard(dealFit(q)[0]);S.pack=pk.id;S.mode='track';buildBlocks();const F=songOrder(),vis={};
+      for(const pk of PACKS){newLoop();for(const q of ['drums','bass','keys','chank','lead'])applyCard(dealPass(q)[0]);S.pack=pk.id;S.mode='track';buildBlocks();const F=songOrder(),vis={};
         F.forEach(k=>{vis[k]=(vis[k]||0)+1;const P=blockPlan(k,vis[k]-1),R=blockPlanRaw(k);n++;if(P[3].groove!==P[4].groove&&R[3].groove===R[4].groove)bad.push(pk.id+' '+BLOCKS[k].id+' visit '+vis[k])})}
       S.mode='walk';return {n,bad}}''')
     check(r['n'] > 100 and not r['bad'], f"blocks that switch groove halfway: {r}")
@@ -901,8 +901,8 @@ async def hook_dials_reach_every_hook(b, url):
     r = await pg.evaluate('''()=>{let sq=3;Math.random=()=>(sq=(sq*16807)%2147483647)/2147483647;ensureAudio();const out={};let tries=0;
       const run=v=>{for(const k of ['busy','push','vary'])delete (S.kn.lead||{})[k];if(v)setKn('lead',v[0],v[1]);reshape('lead');let s2=5;const R=Math.random;Math.random=()=>(s2=(s2*16807)%2147483647)/2147483647;stop();MREC={t0:0,ev:[]};start();const t0=S.nextT,d=sd();for(let k=0;k<128;k++){schedStep(S.nextT);S.nextT+=sd()}const e=MREC.ev.filter(x=>x[0]==='lead').map(x=>Math.round((x[1]-t0)/d*10)/10+':'+x[2]);MREC=null;stop();Math.random=R;return e};
       const dif=(a,b)=>{const A=new Set(a);return b.filter(x=>!A.has(x)).length+Math.abs(a.length-b.length)};
-      while((!out.lib||!out.bass)&&tries++<200){newLoop();const ST=dealStyles();pickStyle(ST[tries%ST.length]);if(S.playing)stop();for(const q of ['drums','bass','keys'])applyCard(dealFit(q)[0]);
-        for(const c of dealFit('lead')){const k=fromBass(c)?'bass':c.f&&c.f.kind!=='arp'?'lib':null;if(!k||out[k])continue;applyCard(c);const a=run();if(a.length<4)continue;
+      while((!out.lib||!out.bass)&&tries++<200){newLoop();const ST=dealStyles();pickStyle(ST[tries%ST.length]);if(S.playing)stop();for(const q of ['drums','bass','keys'])applyCard(dealPass(q)[0]);
+        for(const c of dealPass('lead')){const k=fromBass(c)?'bass':c.f&&c.f.kind!=='arp'?'lib':null;if(!k||out[k])continue;applyCard(c);const a=run();if(a.length<4)continue;
           out[k]={n:a.length,same:dif(a,run()),busy:dif(a,run(['busy',1])),push:dif(a,run(['push',1])),vary:dif(a,run(['vary',0.9])),title:c.title};
           if(k==='lib'){setKn('lead','busy',1);reshape('lead');out.lib.late=(S.players.lead.pat||[]).slice(32).filter(Boolean).length}}}
       return out}''')
@@ -1347,7 +1347,7 @@ async def corpus_fix_batch(b, url):
       o.jItaloDeckOn=pickJumps('italo','italo');
       o.jPhillyOn=pickJumps('philly','chic');
       const restShare=()=>{revDeal(777,PACK_BY.philly);LCG(3131);S.dealSeen={};S.pack='philly';let hit=0,bars=0,n=0;
-        for(let i=0;i<120;i++){const out=dealFit('lead');if(!out||!out.length)continue;n++;let b=0;
+        for(let i=0;i<120;i++){const out=dealPass('lead');if(!out||!out.length)continue;n++;let b=0;
           for(const c of out)if(c.f)b+=(c.f.restBars?c.f.restBars.length:0)+(c.f.restBar!=null?1:0);
           if(b)hit++;bars+=b}
         S.pack=null;return{share:n?+(hit/n).toFixed(2):0,bars:n?+(bars/n).toFixed(2):0}};
@@ -1458,7 +1458,7 @@ async def layer_browsing_faces(b, url):
     row jumps part to part in one tap, keeping the tab."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
-      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
       S.mode='walk';refresh();await w(120);
       const strip=[...document.querySelectorAll('#wsteps button')];
       const o={n:strip.length,imgs:strip.filter(x=>x.querySelector('img')).length,
@@ -1485,7 +1485,7 @@ async def layer_sheet(b, url):
     the current layer's tile is gold; DONE closes without moving; the sheet fits a short phone without scrolling."""
     pg = await page(b, url)
     r = await pg.evaluate("""async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const out={};
-      applyCard(dealFit('drums')[0]);goStep(WALK.indexOf('bass'));await W(200);
+      applyCard(dealPass('drums')[0]);goStep(WALK.indexOf('bass'));await W(200);
       document.querySelector('#wband').click();await W(250);
       out.tiles=document.querySelectorAll('#sheet .ltile').length;
       out.open=!document.querySelector('#sheet').hidden;
@@ -1542,7 +1542,7 @@ async def band_batch_b(b, url):
       S._yay=null;PICK_PEND={bass:{p:'bass',title:'TESTCARD',snd:'x'}};S.walk.cur.bass={title:'TESTCARD'};pickCommit();
       out.noSecondYay=!S._yay;
       /* truthful faces: a sounding step lights its face; LIGHT never does (engSet pins the full engine: headless hw reads as a weak device) */
-      goStep(WALK.indexOf('drums'));await W(150);const dc=dealFit('drums')[0];applyCard(dc);S.playing=true;S.engSet=true;S.lite=false;
+      goStep(WALK.indexOf('drums'));await W(150);const dc=dealPass('drums')[0];applyCard(dc);S.playing=true;S.engSet=true;S.lite=false;
       const s0=(S.players.drums.pat||[]).findIndex(e=>e&&(typeof e!=='object'||Object.keys(e).length));bandStep({s:Math.max(0,s0)});
       out.liveFace=document.querySelector('#wfacebox').classList.contains('live');
       S.lite=true;S.engSet=true;bandFaces(performance.now());out.liteStill=!document.querySelector('#wfacebox').classList.contains('live');
@@ -1553,7 +1553,7 @@ async def band_batch_b(b, url):
       /* SING sheet: Lola beside the mic */
       singSheet(false);await W(150);out.lola=!!document.querySelector('.singface')&&!!document.querySelector('.singtop');closeSheet();
       /* song panel: the selected tile's players as faces (pick the fullest tile — an intro honestly has two) */
-      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
       setPack('paris');S.form='classic';enterTrack();await W(200);
       const runs=songRuns();let best=runs[0],bn=-1;runs.forEach(r=>{const n=tileParts(r.k).length;if(n>bn){bn=n;best=r}});
       S.selAt=best.at;blkPanel();await W(60);out.tileFaces=document.querySelectorAll('.bsface').length>=5;S.mode='walk';refresh();
@@ -1596,22 +1596,22 @@ async def hook_space_fit_grown(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{let sd0=4242;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
       ensureAudio();const o={mel:0,grown:0,arpBad:0,stabBad:0,percBad:0,deals:0,rest:0};
-      for(const q of ['drums','bass','keys','chank','perc'])applyCard(dealFit(q)[0]);
+      for(const q of ['drums','bass','keys','chank','perc'])applyCard(dealPass(q)[0]);
       HOOKCORP_OLD=true; /* v1.787: the batch-2 rest-bar stamp is the old corpus rule, checked behind its flag */
-      for(let g=0;g<25;g++){const cs=dealFit('lead');o.deals++;
+      for(let g=0;g<25;g++){const cs=dealPass('lead');o.deals++;
         const roles=cs.map(dealHookRole);
         if(roles.some(x=>x==='MELODY'||x==='LINE'))o.mel++;
         if(cs.some(c=>c.title==='GROWN'))o.grown++;
         if(roles.filter(x=>x==='ARP').length>1)o.arpBad++;
         if(roles.filter(x=>x==='STAB'||x==='CALL').length>2)o.stabBad++;
         if(cs.some(c=>c.f&&c.f.restBars))o.rest++;
-        const pc=dealFit('perc'),fams=pc.map(percFamily);
+        const pc=dealPass('perc'),fams=pc.map(percFamily);
         if(fams.some(f=>fams.filter(x=>x===f).length>2))o.percBad++}
-      HOOKCORP_OLD=false;o.restNow=0;for(let g=0;g<15;g++){if(dealFit('lead').some(c=>c.f&&(c.f.restBars||c.f.restBar!=null)))o.restNow++}
+      HOOKCORP_OLD=false;o.restNow=0;for(let g=0;g<15;g++){if(dealPass('lead').some(c=>c.f&&(c.f.restBars||c.f.restBar!=null)))o.restNow++}
       goStep(WALK.indexOf('drums'));await new Promise(r=>setTimeout(r,150));
       o.labels=[...document.querySelectorAll('.wlab')].map(x=>x.textContent);
       goStep(WALK.indexOf('lead'));await new Promise(r=>setTimeout(r,150));
-      let cs=S.walk.cards.lead,g=cs.find(c=>c.f&&c.f.grown);for(let k=0;!g&&k<10;k++){cs=dealFit('lead');g=cs.find(c=>c.f&&c.f.grown)}g=g||cs[0];
+      let cs=S.walk.cards.lead,g=cs.find(c=>c.f&&c.f.grown);for(let k=0;!g&&k<10;k++){cs=dealPass('lead');g=cs.find(c=>c.f&&c.f.grown)}g=g||cs[0];
       applyCard(g);stop();const ev0=JSON.stringify(g.f.hookEv||null);
       if(g.f.grown){S.qCard=null;S.walk.cur.lead=g;const f0=g.f.grownFlav||0;grownRegrow(g);stop();o.regrown=JSON.stringify(g.f.hookEv)!==ev0;o.kept=!!S.players.lead.kept;o.flavCycled=(g.f.grownFlav||0)===(f0+1)%3;o.arpEv=grownEv(Math.random,1).length;o.arpFull=typeof arpFullWorld()==='boolean';o.magnet=typeof magnetScore==='function'&&typeof ladderSpread==='function'}
       o.fitBtnGone=!document.querySelector('#wfit')&&typeof fitToBassPat==='function';
@@ -1638,9 +1638,9 @@ async def honesty2_deals(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{let sd0=777;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
       ensureAudio();const o={mel:0,melEq:0,arpBad:0,stabBad:0,grown:0,wild:0,dupSnd:0,percBad:0,deals:200};
-      for(const q of ['drums','bass','keys','chank','perc'])applyCard(dealFit(q)[0]);
+      for(const q of ['drums','bass','keys','chank','perc'])applyCard(dealPass(q)[0]);
       const inst=['CABASA','TAMBOURINE','CONGA','BONGO','COWBELL','CLAVE','SHAKER','TIMBALE','AGOGO','SYNDRUM'];
-      for(let g=0;g<o.deals;g++){const cs=dealFit('lead'),roles=cs.map(dealHookRole);
+      for(let g=0;g<o.deals;g++){const cs=dealPass('lead'),roles=cs.map(dealHookRole);
         if(roles.some(x=>x==='MELODY'||x==='LINE'))o.mel++;
         if(roles.some(x=>['MELODY','LINE','PIANO','CHOP'].includes(x)))o.melEq++;
         if(roles.filter(x=>x==='ARP').length>1)o.arpBad++;
@@ -1650,7 +1650,7 @@ async def honesty2_deals(b, url):
         if(last&&!(last.f&&last.f.grown)&&!fromBass(last)&&!last.mem)o.wild++;
         const snds=cs.map(c=>c.snd);
         if(new Set(snds).size<snds.length)o.dupSnd++;
-        for(const c of dealFit('perc'))for(const w of inst)
+        for(const c of dealPass('perc'))for(const w of inst)
           if(c.title.includes(w)&&!(c.sub||'').toUpperCase().includes(w.slice(0,5)))o.percBad++}
       return o}''')
     check(r['melEq'] == r['deals'], f"melody guarantee hard: {r}")
@@ -2047,7 +2047,7 @@ async def song_master_finish(b, url):
     LENGTH has no duplicate button; edit-tile NEXT walks every door, DONE is gold."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};ensureAudio();
-      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
       setPack('paris');enterTrack();S.songView='mst';songTabsUI();refresh();await w(200);
       o.sliders=[...document.querySelectorAll('.mstcell input')].map(i=>i.dataset.mst).filter(Boolean).join(',');
       o.presets=typeof MST_PRE;
@@ -2161,7 +2161,7 @@ async def hook_stay_riff_default(b, url):
       let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
       const clone=x=>JSON.parse(JSON.stringify(x));
       S.slots=[0,18,12,3];S.bpm=120;pin(424242);
-      const bed=[clone(dealFit('drums')[0]),clone(dealFit('bass')[0]),clone(dealFit('keys')[0])];
+      const bed=[clone(dealPass('drums')[0]),clone(dealPass('bass')[0]),clone(dealPass('keys')[0])];
       const wi=idx('WAH RIFF'),WH=HOOK_LIB[wi];
       const render=async(st,follow)=>{for(const c of bed)applyCard(clone(c));
         const f={kind:'riff',hook:wi,hookN:WH.n,kn:{echo:WH.echo??.2}};if(st!==undefined)f.stay=st;
@@ -2228,7 +2228,7 @@ async def bass_pedal_bars(b, url):
       out.rubCi=rubCi;
       if(rubCi>=0){S.slots=[PROG[0],PROG[1],PROG[2],rubCi];setBass({style:'octave',line:0,pedal:1,kn:{}});out.rubBar=bassPedalBar(3);}
       S.slots=PROG.slice();S.bpm=120;pin(424242);
-      const bed=[clone(dealFit('drums')[0]),clone(dealFit('keys')[0])];
+      const bed=[clone(dealPass('drums')[0]),clone(dealPass('keys')[0])];
       let oct=null;for(let k=0;k<300&&!oct;k++){const c=card('bass',true);if(c&&c.f&&c.f.style==='octave')oct=c;}
       const render=async(pedal,slots)=>{pin(777);for(const c of bed)applyCard(clone(c));
         const bc=clone(oct);bc.f.pedal=pedal;applyCard(bc);
@@ -2363,7 +2363,7 @@ async def hook_reshape_and_breathing(b, url):
         let rest=0;for(let b=0;b<4;b++){const s=b*16,e=s+16;if(!H.ev.some(ev=>ev[0]<e&&ev[0]+(ev[2]||1)>s))rest++;}
         return [n,H.r,H.reshape,rest/4,hookDealOk(i)];});
       let bad=0,seen=0;
-      for(let k=0;k<200;k++){const c=dealFit('lead')[0];if(!c||!c.f||c.f.hook==null)continue;
+      for(let k=0;k<200;k++){const c=dealPass('lead')[0];if(!c||!c.f||c.f.hook==null)continue;
         const H=HOOK_LIB[c.f.hook];seen++;
         if(!!c.f.reshape!==(H&&H.reshape===1))bad++;}
       o.bake={seen,bad};
@@ -2388,7 +2388,7 @@ async def hook_reshape_and_breathing(b, url):
       let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
       const clone=x=>JSON.parse(JSON.stringify(x));
       pin(424242);
-      const bed=[clone(dealFit('drums')[0]),clone(dealFit('bass')[0]),clone(dealFit('keys')[0])];
+      const bed=[clone(dealPass('drums')[0]),clone(dealPass('bass')[0]),clone(dealPass('keys')[0])];
       const render=async(reshape,follow)=>{pin(777);for(const c of bed)applyCard(clone(c));
         const f={kind:'riff',hook:mi,hookN:MH.n,kn:{echo:MH.echo??.2}};if(reshape!==undefined)f.reshape=reshape;
         applyCard({p:'lead',rs:1234567,dens:.45,snd:(MH.snd||[])[0]||'minilead',f,title:MH.n,tags:MH.tags||[],sub:''});
@@ -2449,7 +2449,7 @@ async def today_listening_sheet(b, url):
     await pg.evaluate("()=>{try{TODAY.forEach(x=>{if(x.off==='reset')delete x.off})}catch(e){}}")  # v1.861: test the sheet machinery on the pre-reset queue
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.setItem('dd_today_blind','0');
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
-      for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[0]);stop();
+      for(const q of ['drums','bass','keys','lead'])applyCard(dealPass(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
       const flags=()=>({});
       S.dealSeen={zz:1};
@@ -2653,8 +2653,8 @@ async def followup_rules(b, url):
       S.key=0;S.scale='aeolian';applyScale();S.slots=[0,8,3,10].map(ciOf);S.bpm=112;
       pin(424242);
       const clone=x=>JSON.parse(JSON.stringify(x));
-      const drums=clone(dealFit('drums')[0]), keys=clone(dealFit('keys')[0]);
-      let bass=null; for(let k=0;k<400&&!bass;k++){pin(100000+k*131);const cs=dealFit('bass');bass=cs.find(c=>c.f&&c.f.style==='chic'&&c.f.line===8)||null;}
+      const drums=clone(dealPass('drums')[0]), keys=clone(dealPass('keys')[0]);
+      let bass=null; for(let k=0;k<400&&!bass;k++){pin(100000+k*131);const cs=dealPass('bass');bass=cs.find(c=>c.f&&c.f.style==='chic'&&c.f.line===8)||null;}
       applyCard(drums); applyCard(clone(bass)); applyCard(keys);
       const H=HOOK_LIB[39];
       applyCard({p:'lead',rs:1234567,dens:0.45,snd:(H.snd||[])[0],f:{kind:'riff',hook:39,hookN:H.n,kn:{echo:H.echo??0.2}},title:H.n,tags:H.tags||[],sub:''});
@@ -2693,8 +2693,8 @@ async def perf_layer_accents(b, url):
       S.key=0;S.scale='aeolian';applyScale();S.slots=[0,8,3,10].map(ciOf);S.bpm=112;
       pin(424242);
       const clone=x=>JSON.parse(JSON.stringify(x));
-      const drums=clone(dealFit('drums')[0]), keys=clone(dealFit('keys')[0]);
-      let bass=null; for(let k=0;k<400&&!bass;k++){pin(100000+k*131);const cs=dealFit('bass');bass=cs.find(c=>c.f&&c.f.style==='chic'&&c.f.line===8)||null;}
+      const drums=clone(dealPass('drums')[0]), keys=clone(dealPass('keys')[0]);
+      let bass=null; for(let k=0;k<400&&!bass;k++){pin(100000+k*131);const cs=dealPass('bass');bass=cs.find(c=>c.f&&c.f.style==='chic'&&c.f.line===8)||null;}
       const H=HOOK_LIB[21];
       const run=async snd=>{ applyCard(clone(drums)); applyCard(clone(bass)); applyCard(clone(keys));
         applyCard({p:'lead',rs:1234567,dens:0.45,snd,f:{kind:'riff',hook:21,hookN:H.n,kn:{echo:H.echo??0.2}},title:H.n,tags:H.tags||[],sub:''});
@@ -2778,7 +2778,7 @@ async def skipped_sounds_never_dealt(b, url):
     under its own name or an old one."""
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{ensureAudio();let sd=99;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;const bad={};let n=0;
-      const deals=how=>{for(let i=0;i<40;i++)for(const c of dealFit('lead')){if(c.mine||c.mem)continue;n++;if(LEAD_SKIP.includes(hkMap(c.snd)))bad[how+' '+c.snd]=1}};
+      const deals=how=>{for(let i=0;i<40;i++)for(const c of dealPass('lead')){if(c.mine||c.mem)continue;n++;if(LEAD_SKIP.includes(hkMap(c.snd)))bad[how+' '+c.snd]=1}};
       for(const w of Object.keys(WORLDS)){S.pack=null;S.world=w;S.era=WORLD_ERA[w];deals(w)}
       for(const p of Object.keys(PACK_WORLD)){S.pack=p;deals(p)}
       return {n,bad:Object.keys(bad)}}''')
@@ -2818,7 +2818,7 @@ async def magic_button_varies_written_notes(b, url):
     """MINE > WRITE > MAGIC on every writer: no error (it threw `commit is not defined`), the note values stay in range."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{let sd=5;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
-      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);const out={};
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);const out={};
       for(const p of ['drums','bass','chank','perc','lead','hstr']){goStep(WALK.indexOf(p));await w(80);mineSheet(p,'write');await w(80);
         const start=[...document.querySelectorAll('button')].find(x=>/START FROM WHAT I HAVE/.test(x.textContent));if(start){start.click();await w(80)}
         let taps=0;for(let i=0;i<12;i++){const m=[...document.querySelectorAll('button')].find(x=>x.textContent==='✨ MAGIC');if(!m)break;m.click();taps++;await w(30)}
@@ -2940,7 +2940,7 @@ async def today_grooves_survive_a_reload(b, url):
         first[i] = await pg.evaluate(js_take, i)
     # scramble the dealer's hidden state, then reload the app without clearing storage
     await pg.reload(); await pg.wait_for_timeout(700)
-    await pg.evaluate("()=>{ensureAudio();let sd=5;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let k=0;k<6;k++)for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[k%4]);stop()}")
+    await pg.evaluate("()=>{ensureAudio();let sd=5;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let k=0;k<6;k++)for(const q of ['drums','bass','keys','lead'])applyCard(dealPass(q)[k%4]);stop()}")
     again = {}
     for i in ids:
         again[i] = await pg.evaluate(js_take, i)
@@ -2976,7 +2976,7 @@ async def today_snap_guard(b, url):
       o.sig1=sig();o.aud1=tnSnapAudible();
       /* (b) same epoch: scramble the dealer's hidden state, drop the session cache — the stored groove returns exact */
       let sd=5;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;
-      for(let k=0;k<6;k++)for(const q of ['drums','bass','keys','lead'])applyCard(dealFit(q)[k%4]);
+      for(let k=0;k<6;k++)for(const q of ['drums','bass','keys','lead'])applyCard(dealPass(q)[k%4]);
       stop();wipe();TN.side=0;tnSetup(x);
       o.sameGroove=sig()===o.sig1;
       o.entryKept=JSON.stringify(store()[o.k1].s)===o.s1&&store()[o.k1].v===SNAP_EPOCH;
@@ -3283,9 +3283,9 @@ async def engine_conflicts_fixed(b, url):
     check(r['mstFmt'] == ['-2.0 dB', '-5.0 dB'], f"master centre readouts: {r['mstFmt']}")
     check(r['liftDiff'] > 0 and r['liftFull'] == [True, True], f"B LIFT keys graded: {r}")
     r2 = await pg.evaluate('''()=>{const o={pres:0,deals:0};ensureAudio();newLoop();
-      for(const q of ['drums','bass'])applyCard(dealFit(q)[0]);
+      for(const q of ['drums','bass'])applyCard(dealPass(q)[0]);
       const perBar=c=>{const pv=previewPat(c);return pv&&pv.length?onsets(pv).size/(pv.length/16):0};
-      for(let i=0;i<100;i++){const out=dealFit('lead');o.deals++;if(out.some(c=>!c.mine&&!c.mem&&perBar(c)>=2))o.pres++}
+      for(let i=0;i<100;i++){const out=dealPass('lead');o.deals++;if(out.some(c=>!c.mine&&!c.mem&&perBar(c)>=2))o.pres++}
       /* GROWN density: line flavour near the records, arp flavour capped */
       const line=[],arp=[];for(let i=0;i<80;i++){const g=grownCard([]),n=g.f.hookEv.filter(e=>e&&e[0]!=null).length;
         if(g.f.grownFlav===0)line.push(n);else arp.push(n)}
@@ -3299,8 +3299,8 @@ async def engine_conflicts_fixed(b, url):
         else ev.forEach(e=>{arpMin=Math.min(arpMin,pit(e))})}
       o.peakAcc=peakAcc;o.arpMin=arpMin;o.rinkEnd=PACKS.find(p=>p.id==='rink').end;
       /* FIT GENTLE keeps the written line */
-      applyCard(dealFit('keys')[0]);let kept=0,tot=0;
-      for(let i=0;i<12;i++){applyCard(dealFit('lead')[0]);const pat=S.players.lead.pat;
+      applyCard(dealPass('keys')[0]);let kept=0,tot=0;
+      for(let i=0;i<12;i++){applyCard(dealPass('lead')[0]);const pat=S.players.lead.pat;
         const fit=fitToBassPat(pat,1);if(!fit)continue;
         for(let s=0;s<64;s++){const a=pat[s],c=fit[s];if(a){tot++;if(c&&c[0]===a[0])kept++}}}
       o.fitKeep=tot?kept/tot:1;return o}''')
@@ -3321,7 +3321,7 @@ async def engine_conflicts2_fixed(b, url):
     FOLLOW OFF is a true bypass (no pentaSnap, no register floor); vlead no longer picks an
     inversion under SHAPE's rotation; fitPass no longer trims stabs; the shadow-hook PUSH
     cannot recreate bass doubling; plan levels are stamped, not recomputed; the vamp bass
-    runs through fitPass; lvlPlan keeps a perc ledger; dealFit re-scores after mutation;
+    runs through fitPass; lvlPlan keeps a perc ledger; dealPass re-scores after mutation;
     a tile's filter survives the build layer; cross-part tags are filtered in cardTags."""
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{const o={};ensureAudio();newLoop();
@@ -3366,11 +3366,11 @@ async def engine_conflicts2_fixed(b, url):
       o.ledger=P1.filter(bb=>bb.mute&&bb.mute.perc).length;
       const P2=Array.from({length:8},(_,i)=>mk(true,i));lvlPlan(P2,0,0);
       o.ledgerBase=P2.filter(bb=>bb.mute&&bb.mute.perc).length;
-      /* 18: dealFit re-scores after mutation (same seeded deals, count dealScore calls) */
+      /* 18: dealPass re-scores after mutation (same seeded deals, count dealScore calls) */
       const origDS=dealScore;let calls=0;dealScore=c=>{calls++;return origDS(c)};
       const seedRnd=()=>{let s=4242;Math.random=()=>(s=(s*1103515245+12345)%2147483648)/2147483648};
       const r0=Math.random;
-      seedRnd();calls=0;const dout=dealFit('keys');const newCalls=calls;
+      seedRnd();calls=0;const dout=dealPass('keys');const newCalls=calls;
       Math.random=r0;dealScore=origDS;
       o.rescoreDelta=newCalls;o.rescoreOut=dout.filter(c=>!c.mine&&!c.mem).length;
       /* 21: a tile-set sweep survives packOpen; an untiled bar still closes */
@@ -3395,7 +3395,7 @@ async def engine_conflicts2_fixed(b, url):
     check(r['lvlStamp'] is not None and r['curLvl'] == r['lvlStamp'], f"plan level stamp vs playback: {r['lvlStamp']} {r['curLvl']}")
     check(r['vampNew'] == 0.6, f"vamp bass fit: new {r['vampNew']}")
     check(r['ledger'] == 0 and r['ledgerBase'] > 0, f"perc ledger: {r['ledger']} vs base {r['ledgerBase']}")
-    check(r['rescoreDelta'] >= r['rescoreOut'], f"dealFit re-score: +{r['rescoreDelta']} calls for {r['rescoreOut']} cards")
+    check(r['rescoreDelta'] >= r['rescoreOut'], f"dealPass re-score: +{r['rescoreDelta']} calls for {r['rescoreOut']} cards")
     check(r['sweepTile'] == 1 and r['sweepPlain'] < 1, f"tile sweep vs build layer: {r['sweepTile']} {r['sweepPlain']}")
     check(r['lastBuild'] == 'undefined', f"S.lastBuild still written: {r['lastBuild']}")
     check(r['tagsBass'] == ['bass-melodic', 'house-bass'], f"bass card tags: {r['tagsBass']}")
@@ -3452,7 +3452,7 @@ async def held_items_15_21_22(b, url):
         for(let b=0;b<4;b++){P[b*16]={k:1};P[b*16+8]={k:1};P[b*16+4]={sn:1};P[b*16+12]={sn:1,cp:1}}
         return P};
       for(const shk of kinds){
-        newLoop();S.kn={};for(const q of ['drums','bass','keys','chank'])applyCard(dealFit(q)[0]);
+        newLoop();S.kn={};for(const q of ['drums','bass','keys','chank'])applyCard(dealPass(q)[0]);
         S.key=0;S.scale='aeolian';applyScale();S.slots=[0,2,0,2];S.chordRate=1;S.slotBass=[null,null,null,null];
         const BP=S.players.bass;BP.spec={style:'finger',line:1,kn:{}};BP.rs=1234;BP.pat=synthBass();BP.base=synthBass();BP.patB=null;dropCache('bass');
         const DP=S.players.drums;DP.pat=synthDrums();dropCache('drums');
@@ -3474,11 +3474,11 @@ async def held_items_15_21_22(b, url):
       }
       /* the shadow follows its bass: a different bass card re-materialises the hook */
       const before=(S.players.lead.base||[]).filter(Boolean).map(e=>e.m).join(',');
-      const basses=dealFit('bass');applyCard(basses[basses.length-1]);
+      const basses=dealPass('bass');applyCard(basses[basses.length-1]);
       out.remat=before!==(S.players.lead.base||[]).filter(Boolean).map(e=>e.m).join(',');
       /* 21: the merged fill accounting on the deal set */
       const fillCount=()=>{const per={};let stamps=0;
-        newLoop();for(const q of ['drums','bass','keys','chank','lead'])applyCard(dealFit(q)[0]);
+        newLoop();for(const q of ['drums','bass','keys','chank','lead'])applyCard(dealPass(q)[0]);
         S.mode='track';S.auto=true;S.songPos=0;S.visits={};
         for(const pk of PACKS){S.pack=pk.id;for(let k=0;k<BLOCKS.length;k++)for(let v=0;v<3;v++){
           const P=blockPlan(k,v),lv=(P[0]&&P[0].lvl)||'none';
@@ -3689,8 +3689,8 @@ async def calm_hook_editor(b, url):
         r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};
           const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));
           ensureAudio();
-          for(const q of ['drums','bass','keys','chank','perc','hstr'])applyCard(dealFit(q)[0]);
-          for(let i=0;i<10;i++){applyCard(dealFit('lead')[0]);if(hookKind()!=='arp')break;}
+          for(const q of ['drums','bass','keys','chank','perc','hstr'])applyCard(dealPass(q)[0]);
+          for(let i=0;i<10;i++){applyCard(dealPass('lead')[0]);if(hookKind()!=='arp')break;}
           S.mineNew=true;mineSheet('lead','write');await w(80);B('START EMPTY').click();await w(150);stop();
           const front=[...document.querySelectorAll('#box button')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
           o.frontTools=front.filter(t=>['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','⋯','AUTO ⚓'].includes(t));
@@ -3727,8 +3727,8 @@ async def toast_clears_the_face_row(b, url):
         pg = await page(b, url, w=vw, h=vh)
         r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};
           ensureAudio();
-          for(const q of ['drums','bass','keys','chank','perc','hstr'])applyCard(dealFit(q)[0]);
-          for(let i=0;i<10;i++){applyCard(dealFit('lead')[0]);if(hookKind()!=='arp')break;}
+          for(const q of ['drums','bass','keys','chank','perc','hstr'])applyCard(dealPass(q)[0]);
+          for(let i=0;i<10;i++){applyCard(dealPass('lead')[0]);if(hookKind()!=='arp')break;}
           mineOpen('lead');await w(300);
           const R=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();
             return {top:r.top,bottom:r.bottom}};
@@ -3764,11 +3764,11 @@ async def one_keeper_chord_deal(b, url):
         t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
       const real=Math.random;Math.random=srnd;const o={deals:0,max:0,min:9,sizes:new Set(),oldMax:0};
       ensureAudio();
-      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
-      for(let i=0;i<300;i++){const out=dealFit('keys'),k=out.filter(c=>c.keepChords).length;
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
+      for(let i=0;i<300;i++){const out=dealPass('keys'),k=out.filter(c=>c.keepChords).length;
         o.deals++;o.max=Math.max(o.max,k);o.min=Math.min(o.min,k);o.sizes.add(out.length);}
       KEEP2_OLD=true;
-      for(let i=0;i<60;i++){const out=dealFit('keys');o.oldMax=Math.max(o.oldMax,out.filter(c=>c.keepChords).length);}
+      for(let i=0;i<60;i++){const out=dealPass('keys');o.oldMax=Math.max(o.oldMax,out.filter(c=>c.keepChords).length);}
       KEEP2_OLD=false;Math.random=real;o.sizes=[...o.sizes];return o}''')
     check(r['deals'] == 300 and r['max'] == 1 and r['min'] == 1, f"exactly one keeper in every chord deal: {r}")
     check(r['sizes'] == [4], f"the chord deal still deals four cards: {r['sizes']}")
@@ -3789,10 +3789,10 @@ async def card_names_without_numbers(b, url):
       o.disp={strut:dispName('STRUT GROOVE 7'),vocal:dispName('VOCAL HOOK 2'),paris:dispName('PARIS 909 BEAT'),
         pedal:dispName('PEDAL 16THS'),keep:dispName('KEEP · M1 PIANO'),disco:dispName('OCTAVE DISCO 6')};
       ensureAudio();
-      for(const q of ['drums','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
+      for(const q of ['drums','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
       let numbered=0,stripped=0,bad=[];
       for(let i=0;i<40;i++){
-        S.walk.cards.bass=dealFit('bass');goStep(WALK.indexOf('bass'));refreshWalk();await w(30);
+        S.walk.cards.bass=dealPass('bass');goStep(WALK.indexOf('bass'));refreshWalk();await w(30);
         const faces=[...document.querySelectorAll('#wcards .wcard > b')].map(x=>x.textContent.replace(/^★ /,''));
         const cs=S.walk.cards.bass,ds=cs.map(c=>dispName(c.title));
         cs.forEach((c,j)=>{const d=ds[j],coll=ds.filter(t=>t===d).length>1,want=coll?c.title:d;
@@ -4048,7 +4048,7 @@ async def arranger_sibling_repeats(b, url):
     share of the other pitched notes moved one degree."""
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{let s0=7;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();newLoop();
-      for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealFit(q)[0];if(c)applyCard(c)}
+      for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealPass(q)[0];if(c)applyCard(c)}
       const PITCH=['bass','lead','keys','chank','hstr'],o={parts:{}};
       const DEG={bass:'tone',lead:null,keys:'inv',chank:'ln',hstr:'i'};
       for(const p of PITCH){const pat=patFor(p,'A'),sib=sibPat(p,pat,1),sib2=sibPat(p,pat,1);
@@ -4093,7 +4093,7 @@ async def arranger_articulation_marks(b, url):
     Unmarked bars are the dealt patterns themselves."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{let s0=9;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();newLoop();
-      for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealFit(q)[0];if(c)applyCard(c)}
+      for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealPass(q)[0];if(c)applyCard(c)}
       for(const q of Object.keys(S.players)){const sp=S.players[q].spec;if(sp&&sp.runs){S.players[q].spec={...sp,runs:-1};dropCache(q)}}
       const o={stamps:{peak:[blockPlan(6,0)[3].artic,blockPlan(6,0)[7].artic],brk:blockPlan(5,0)[0].artic,
         out:blockPlan(7,0)[0].artic,verse:blockPlan(2,0).filter(b=>b.artic).length}};
@@ -4158,7 +4158,7 @@ async def arranger_substitute_chord(b, url):
       let sq=cfg.pin;Math.random=()=>(sq=(sq*16807)%2147483647)/2147483647;
       ensureAudio();await new Promise(r=>setTimeout(r,400));try{kitWarmGroove()}catch(e){quiet(e)}
       newLoop();S.pack=cfg.pack;
-      for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealFit(q)[0];if(c)applyCard(c)}
+      for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealPass(q)[0];if(c)applyCard(c)}
       for(const q of Object.keys(S.players)){const sp=S.players[q].spec;if(sp&&sp.runs){S.players[q].spec={...sp,runs:-1};dropCache(q)}}
       S.mode='track';S.auto=true;buildBlocks();
       const F=songOrder();MREC={t0:0,ev:[],chords:[],marks:[]};
@@ -4623,7 +4623,7 @@ async def written_over_and_progfit(b, url):
         S.walk.step=WALK.indexOf('keys');
         const fitOf=ch=>{const k=S.slots;S.slots=ch.slice();try{return progFit()}finally{S.slots=k}};
         for(let sd=1;sd<=3;sd++){let s=sd*7919+li*13+pk;Math.random=()=>(s=(s*1103515245+12345)%2147483648)/2147483648;
-          S.dealSeen={};const D=dealFit('keys');
+          S.dealSeen={};const D=dealPass('keys');
           res.nw.push(D.slice(0,3).reduce((a,c)=>a+fitOf(c.f.chords),0)/3);res.dNew.push(new Set(D[0].f.chords).size)}}}
       finally{Math.random=r0}
       const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
@@ -4716,7 +4716,7 @@ async def one_dice_tweak(b, url):
         pg = await page(b, url)
         await pg.set_viewport_size({'width': vw, 'height': vh})
         r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
-          for(const q of PL)try{S.walk.step=WALK.indexOf(q);applyCard(dealFit(q)[0])}catch(e){};stop();
+          for(const q of PL)try{S.walk.step=WALK.indexOf(q);applyCard(dealPass(q)[0])}catch(e){};stop();
           const dice=()=>[...document.querySelectorAll('#wknobs .ktools button')].filter(x=>/🎲|↻|LIKE THIS/.test(x.textContent));
           for(const q of PL){
             goStep(WALK.indexOf(q));S.wTweak=true;refreshWalk();await w(200);stop();
@@ -4926,7 +4926,7 @@ async def hunt_fix_dealinsert_fallback(b, url):
       try {
         for (const w of ['live', 'boogie', 'cosmic', 'italo', 'french', 'ny']) {
           S.pack = null; S.world = w; S.era = WORLD_ERA[w]; newLoop();
-          for (const p of PL) { const out = dealFit(p); if (out[0]) applyCard(out[0]); }
+          for (const p of PL) { const out = dealPass(p); if (out[0]) applyCard(out[0]); }
           o.worlds++;
         }
       } finally { Math.random = keep; dealNoTwins = keepNT; }
@@ -5131,14 +5131,14 @@ async def hunt_fix_editor_copy_identity(b, url):
         return E.filter(e => e[0] === p).map(e => Math.round((e[1] - t0) / sdv) + ':' + Math.round(e[2])); };
       const B = t => [...document.querySelectorAll('button')].find(x => x.textContent.trim().startsWith(t));
       let sd0 = 99; Math.random = () => (sd0 = (sd0 * 16807) % 2147483647) / 2147483647;
-      for (const q of PL) applyCard(dealFit(q)[0]);
+      for (const q of PL) applyCard(dealPass(q)[0]);
       const WANT = { bass: ['ONE-NOTE PUMP', 'STRUT GROOVE', 'TIGHT FUNK'],
                      lead: ['GROWN', 'LATE CHOP', 'FRENCH STAIRS', 'MOTIF'],
                      hstr: ['TREMOLO ANSWER', 'OSTINATO', 'BORROWED', 'COUNTER'] };
       const out = {};
       for (const p of ['bass', 'lead', 'hstr']) {
         const seen = new Set(), cards = [];
-        for (let i = 0; i < 120 && cards.length < 40; i++) for (const c of dealFit(p)) {
+        for (let i = 0; i < 120 && cards.length < 40; i++) for (const c of dealPass(p)) {
           const k = c.title || ''; if (k && !seen.has(k)) { seen.add(k); cards.push(c); } }
         const mine = cards.filter(c => WANT[p].some(t => (c.title || '').includes(t)));
         const rows = [];

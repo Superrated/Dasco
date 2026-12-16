@@ -561,7 +561,7 @@ function cardTag(c) {
   return per >= T[0] ? 'BUSY' : per <= T[1] ? 'SPARSE' : 'STEADY';
 }
 /* Honesty II: a perc card's title and sub must name the instrument you will hear.
-   Sound reassignment after naming (signature/dedupe in dealFit) used to leave
+   Sound reassignment after naming (signature/dedupe in dealPass) used to leave
    "CABASA 16THS" playing tambourine. percSync re-derives both from the actual
    sound; call it after any snd change on a perc card. */
 function percMainWord(c) {
@@ -1352,7 +1352,7 @@ function pickCard(c) {
     applyCard(c);
     start();
   }
-  /* BAND B rough deal: this picked card carried dealFit's density-clash flag */
+  /* BAND B rough deal: this picked card carried dealPass's density-clash flag */
   if (c._clash && typeof bandShake === 'function') bandShake();
   refreshWalk();
 }
@@ -1501,7 +1501,7 @@ function pickStyle(c) {
   try {
     if (!S.walk.cur.drums || S.walk.cur.drums._auto)
       try {
-        const D = dealFit('drums'),
+        const D = dealPass('drums'),
           wd = worldDrummer(),
           c = D.find(c => !c.mine && c.drummer === wd) || D.find(c => !c.mine) || D[0];
         c._auto = true;

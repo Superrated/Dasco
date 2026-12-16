@@ -186,7 +186,7 @@ function tnResetAB() {
 /* one dealt groove per item per session, kept: the dealer reads incumbent groove
    state in more places than any reset list can enumerate (measured: even a full
    clone/restore of S still dealt one item differently — a close call deep in
-   dealFit flips on state outside S), so the first setup of an item deals it once
+   dealPass flips on state outside S), so the first setup of an item deals it once
    and every later setup in the session puts that exact groove back from the
    snapshot. Deal-time-flag kinds (wgate/ffloor/arp) cache per side,
    lines items per stepped line; levels items are not cached (their song build
@@ -355,7 +355,7 @@ function tnSetup(x) {
   tnResetAB();
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
-     here: dealFit reads S.dealSeen (grows with every deal in the session); fitScore's band
+     here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
      terms read the incumbent groove's patterns for the parts REV_PARTS deals after perc;
      applyCard ends in a Sgt tip whose chain (bandTip/sgtHint/theoryBite) draws a different
      number of randoms per card depending on hint state, bending the seeded sequence; and
@@ -547,7 +547,7 @@ function tnSetup(x) {
           }
           S.walk.step = WALK.indexOf('keys');
           S.dealSeen = {};
-          const c = dealFit('keys').find(q => !q.keepChords && !q.mem && !q.mine && q.f && Array.isArray(q.f.chords));
+          const c = dealPass('keys').find(q => !q.keepChords && !q.mem && !q.mine && q.f && Array.isArray(q.f.chords));
           if (c) applyCard(c);
         } finally {
           Math.random = r0;

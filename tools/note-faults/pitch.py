@@ -6,7 +6,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
 socketserver.TCPServer.allow_reuse_address=True
 srv=socketserver.TCPServer(('127.0.0.1',8795),functools.partial(Q,directory=D)); threading.Thread(target=srv.serve_forever,daemon=True).start()
 JS='''async(seed)=>{let sd=seed;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;ensureAudio();
- for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);stop();
+ for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
  const notes=[];const keep=MT;MT=(p,t,m,len,vel)=>{if(p!=='drums'&&p!=='perc'){for(const x of (Array.isArray(m)?m:[m]))notes.push([p,t,x,len||0,S.ciNow])}return keep(p,t,m,len,vel)};
  const stems=await new Promise(async res=>{window.exportPack=async(taps,t0,len,kind)=>{const o={t0,len};for(const [n,tp] of taps){const f=tp.file(n),ab=await f.blob.arrayBuffer(),u=new Uint8Array(ab),dv=new DataView(ab);
    let off=12,doff=0,dlen=0,sr=48000,ch=2,bits=24;while(off<u.length-8){const id=String.fromCharCode(u[off],u[off+1],u[off+2],u[off+3]),sz=dv.getUint32(off+4,true);

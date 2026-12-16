@@ -31,12 +31,12 @@ NAMES = {'bass': 'bass', 'keys': 'keys', 'chank': 'guitar', 'lead': 'hook', 'hst
 N_GROOVES, SONGS = 20, 4
 
 FREEZE_JS = '''(seed)=>{let sd=seed;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;ensureAudio();
-  for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[Math.floor(Math.random()*3)]||dealFit(q)[0]);stop();
+  for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[Math.floor(Math.random()*3)]||dealPass(q)[0]);stop();
   return {seed,version:VERSION,snap:JSON.parse(JSON.stringify(snapshot()))}}'''
 
 RUN_JS = '''async(a)=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;ensureAudio();
   /* warm-up deal: on a fresh page grooveApply alone leaves the players unprimed and exportFast captures nothing */
-  for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);stop();
+  for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
   grooveApply({s:JSON.parse(JSON.stringify(a.snap)),name:'scorecard'});stop();
   if(a.song){S.mode='track';buildBlocks();enterTrack()}
   const cap=[],keep=MT;

@@ -5,8 +5,8 @@ class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
 srv=socketserver.TCPServer(('127.0.0.1',8790),functools.partial(Q,directory=D)); threading.Thread(target=srv.serve_forever,daemon=True).start()
 JS='''async(a)=>{const p=a.p,ci=a.ci;const w=ms=>new Promise(r=>setTimeout(r,ms));let sd=777+ci*31;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;ensureAudio();
- for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealFit(q)[0]);
- const cards=dealFit(p);const c=cards[ci%cards.length];applyCard(c);S.slots=[0,3,5,4];stop();
+ for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
+ const cards=dealPass(p);const c=cards[ci%cards.length];applyCard(c);S.slots=[0,3,5,4];stop();
  const title=(S.players[p].spec&&(S.players[p].spec.title||S.players[p].spec.hookN))||c.title||'';
  const grab=async()=>{const cap=[];const keep=MT;MT=(q,t,m,len,vel)=>{if(q===p){for(const x of (Array.isArray(m)?m:[m]))cap.push([t,Math.round(x),+(len||0).toFixed(2)])}return keep(q,t,m,len,vel)};
    try{await exportFast('devloop')}finally{MT=keep}const t0=Math.min(...cap.map(x=>x[0]));const d=60/S.bpm/4;return cap.map(x=>[Math.round((x[0]-t0)/d),x[1],x[2]])};

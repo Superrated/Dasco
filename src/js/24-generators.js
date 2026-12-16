@@ -218,7 +218,7 @@ const GEN = {
     return p;
   },
   chank(seed, d, r) {
-    /* v1.462 made from the bassline (see dealFit) */
+    /* v1.462 made from the bassline (see dealPass) */
     {
       const fb = spec('chank') && spec('chank').fromBass;
       if (fb) return gtrFromBass(fb);

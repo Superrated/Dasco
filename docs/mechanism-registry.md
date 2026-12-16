@@ -21,8 +21,9 @@ frozen grooves **note-identical** (scorecard fixtures + the LIGHT capture,
 diffs only inside the documented pristine noise pool) and `--core` green;
 only FIT may change sound, and only behind a TODAY A/B. One stage at a time.
 
-**Merge order:** FEEL first (this branch, `work/stage-feel` — proof of
-method), then the rest in plan order as Wim/Claude schedule them.
+**Merge order:** FEEL first (`work/stage-feel`, shipped in v1.865 — proof
+of method), DEAL second (`work/stage-deal`, built 2026-12-16, held for
+publish), then the rest in plan order as Wim/Claude schedule them.
 
 **User-notes column:** *No* = never sees a user-written pattern (deal-time /
 card-only; a MINE spec bypasses generation via `mineOwnSpec`). *Guarded* =
@@ -38,15 +39,40 @@ a note. *User* = machinery that exists to serve/protect user notes.
 
 ## DEAL — which notes a card plays
 
+**The stage pass: `dealPass(p)`** (47-groove.js) — the whole dealer for
+one part in ONE pass, fixed internal order: (1) **candidates** — 22 cards
+minted by `card()`, previewed, fit-scored, busy-vetoed; (2) **selection**
+— rank, quota-gated passes, the wild card; (3) **insertions** — the
+memory card, hook-fresh, bass-made hooks, GROWN, HOLDS THE BASS and the
+counter-melody, each through `dealInsert`'s floor, then the no-repeat
+memory updates; (4) **guarantees** — the KEEP cap, off-beat comping, bold
+colour, flourish stamps, rest bars + presence floor, the bars 5–8 answer;
+(5) **sounds** — the world signature, five different sounds; (6)
+**no-twins**; (7) **names** — titles, keeper names, stars, kit warm-up,
+feel words, drummers; (8) **re-score + best-first rank**. Generation
+(GEN / hookShape / hookAnswer / grown / shadow / from-bass) feeds step 1
+through `card()` + `previewPat`; `patFor`/`makeB` assemble the chosen
+card when it is applied (`regen`). The step bodies are the pre-merge
+dealer statements verbatim and in order, so the random-draw sequence
+through a deal is unchanged — proven by a deterministic deal sweep
+(seeded PRNG over a frozen fixture groove's state: 42 scenarios, 882
+part-deals, every dealt card's spec, scores and preview pattern
+bit-identical against v1.865; the base build against itself is likewise
+identical, so the sweep itself is sound). `--core` 22/22; the frozen
+scorecard vs the same-day base run differs only on the hook row
+(+0.3 out-of-key / −0.3 chord-tone / +0.1 clash — the same spread the
+hook row shows between two runs of unmodified code; frozen playback
+never deals, so no dealt note can have moved).
+
 | Mechanism | File · function | User notes | Keeper flag |
 |---|---|---|---|
-| Dealer ranking: `dealFit` + `fitScore`/`fitScoreIn`/`fitScore0` + `pickBonus`/`pickPersonal`/`DEAL_CUR`; `busyClash` vetoes a card whose odd-16th onsets collide with a busy part's | 47-groove.js; 50c-synergy.js | No | — |
-| Presence/density terms + dealt rest-bar stamp + presence floor (all inside the dealer) | 47-groove.js | No | `HOOKCORP_OLD` (no TODAY item, by design) |
-| Deal quotas: `dealQuotaOk`/`dealQuotaFix` (max 1 ARP, max 2 STAB+CALL, MELODY/LINE guaranteed, presence repair) | 47b-hookfit.js | No | — |
-| No-twin rule: `dealNoTwins`/`dealSig`/`dealInsert` — since v1.859 a detected twin *must* be replaced: `dealInsert(cands, c, must)` relaxes its floor stepwise instead of silently keeping the twin | 47-groove.js | No | `DEALSAME_OLD` |
-| KEEP cap: one KEEP card per chord deal | 47-groove.js | No | `KEEP2_OLD` |
-| Dealer insertions: memory chord card, hook-fresh card, bass-made hook (`bassCard`) — all through `dealInsert`'s scored floor | 47-groove.js | No | — |
-| Card generation `GEN[p]` (incl. the ARP algorithm and `bassCardPat`) | 24-generators.js + data files | No | — |
+| Dealer ranking (dealPass steps 1–2, re-score at 8): `fitScore`/`fitScoreIn`/`fitScore0` + `pickBonus`/`pickPersonal`/`DEAL_CUR`; `busyClash` vetoes a card whose odd-16th onsets collide with a busy part's | 47-groove.js; 50c-synergy.js | No | — |
+| Presence/density terms (step 1 scoring, step 4 floor) + dealt rest-bar stamp (step 4) + presence floor (all inside the dealer) | 47-groove.js | No | `HOOKCORP_OLD` (no TODAY item, by design) |
+| Deal quotas: `dealQuotaOk` (step 2) / `dealQuotaFix` (steps 3, 4, 6) (max 1 ARP, max 2 STAB+CALL, MELODY/LINE guaranteed, presence repair) | 47b-hookfit.js | No | — |
+| No-twin rule (step 6): `dealNoTwins`/`dealSig`/`dealInsert` — since v1.859 a detected twin *must* be replaced: `dealInsert(cands, c, must)` relaxes its floor stepwise instead of silently keeping the twin | 47-groove.js | No | `DEALSAME_OLD` |
+| KEEP cap (step 4): one KEEP card per chord deal | 47-groove.js | No | `KEEP2_OLD` |
+| Dealer insertions (step 3): memory chord card, hook-fresh card, bass-made hook (`bassCard`), GROWN card, HOLDS THE BASS, counter-melody — all through `dealInsert`'s scored floor | 47-groove.js | No | — |
+| Card generation `GEN[p]` (incl. the ARP algorithm and `bassCardPat`) — feeds dealPass step 1 via `previewPat`, assembles the chosen card in `regen` | 24-generators.js + data files | No | — |
 | `hookShape(H)` — motif ×3 + the card's own ending | 24-generators.js | No | — |
 | `hookAnswer(ev, H)` — the ANSWER chip copies bars 1–2 to 3–4, moves the question/answer notes | 24-generators.js | No | — |
 | GROWN hooks: `grownEv`/`grownArpEv` generated from the bassline | 47b-hookfit.js | No | — |
