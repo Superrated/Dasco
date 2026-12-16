@@ -2,7 +2,7 @@
    The last card pick of the walk. A pack is one coherent song recipe for one style: every transition of the same kind
    sounds the same all song long, and the biggest version is kept for the way into the PEAK.
    - era, pump, swing: the style's sounds and feel (only used where you have not chosen your own). Tempo is yours: a pack pick
-     only nudges it a tad (max 4 BPM) toward the pack's range, and never if you set it by hand (bpmSet)
+     only nudges it a tad (max 4 BPM) toward the pack's range, and never if you set it by hand (bpmSet) or a vocal is kept
    - fill:  [block-end fill, mid-block fill]      fillRate: how many of the planned fills actually play
    - build: [the normal build-up, the big one into the PEAK]     drop: [normal landing, the big landing]
    - down:  [into the BREAK, into the OUTRO]      mid: the one way the beat breathes inside a repeated block
@@ -1256,7 +1256,7 @@ function packPrev(c) {
 const PACK_ERA = Object.fromEntries(PACKS.map(p => [p.id, p.era]));
 /* each pack's home tempo range (Wim: a tad is ok): corpus dance median 116 [108-124], filter house 120-131,
    classic live pace ~116, cosmic slow, warehouse peak-time. A user pack pick nudges at most 4 BPM toward the
-   range, never all the way, and never a tempo set by hand (bpmSet). Toward-range + capped cannot ratchet:
+   range, never all the way, and never a tempo set by hand (bpmSet) or under a kept vocal (packTempoLocked). Toward-range + capped cannot ratchet:
    switching A-B-A settles inside the overlap instead of drifting. */
 const PACK_TEMPO = {
   paris: [122, 126],
@@ -1271,11 +1271,20 @@ const PACK_TEMPO = {
   sunset: [114, 120],
   plateau: [118, 124]
 };
-function packTempoNudge(id) {
+/* the tempo a pack pick would nudge to, without moving (0 = no nudge: no range for the pack,
+   a tempo set by hand, or already inside the range) */
+function packTempoTarget(id) {
   const r = PACK_TEMPO[id];
   if (!r || S.bpmSet || !S.bpm) return 0;
   const to = S.bpm < r[0] ? Math.min(r[0], S.bpm + 4) : S.bpm > r[1] ? Math.max(r[1], S.bpm - 4) : S.bpm;
-  if (to === S.bpm) return 0;
+  return to === S.bpm ? 0 : to;
+}
+/* a kept vocal locks the tempo (44h-booth's boothTempoLocked): its bars were sung at this
+   tempo and drift against the loop's at any other — the nudge must not fire under it */
+const packTempoLocked = () => typeof boothTempoLocked === 'function' && boothTempoLocked();
+function packTempoNudge(id) {
+  const to = packTempoTarget(id);
+  if (!to || packTempoLocked()) return 0;
   const from = S.bpm;
   S.bpm = to;
   try {
@@ -1293,6 +1302,8 @@ function setPack(id, user) {
   if (PACK_PUMP[id] != null && !S.pumpSet) S.pump = PACK_PUMP[id];
   if (PACK_BY[id] && !S.swingSet) S.swing = PACK_BY[id].swing; /* v1.731 pack swing wins over the drum card */
   if (user && packTempoNudge(id)) toast(PACK_BY[id].n + ': tempo nudged to ' + S.bpm + ' BPM');
+  /* the nudge was refused for a kept vocal: say so in the same slot, never stay silent about a lock */
+  else if (user && packTempoTarget(id) && packTempoLocked()) toast(PACK_BY[id].n + ': tempo stays — vocal is kept');
   S.era = PACK_ERA[id] || 'disco';
   for (const k in _poCache) delete _poCache[k];
   if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));

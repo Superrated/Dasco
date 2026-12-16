@@ -451,6 +451,56 @@ async def packs_song_maps_and_strip(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def pack_tempo_nudge_yields_to_a_kept_vocal(b, url):
+    """A pack pick nudges the tempo a tad toward the pack's range — but never under a kept vocal
+    (Wim, 2026-12-16): a REFERENCE on its pad or a comp designated the reference locks the tempo,
+    the pack still applies in every other respect, and the lock is announced in the nudge's own
+    toast slot. No vocal kept (or a ref flag without audio, or another groove's comp): the nudge
+    behaves byte-identically to before. A hand-set tempo stays untouched and silent."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={},T=()=>document.querySelector('#toast').textContent;
+      const reset=()=>{S.bpm=100;S.bpmSet=false;S.pumpSet=false;S.swingSet=false;S.swing=0.5;S.pump=0;
+        S.vox.forEach(v=>{v.buf=null;delete v.ref;v.name='';});S.boothComp=null;document.querySelector('#toast').textContent='';};
+      /* 1: no vocal kept — the nudge applies as shipped, toast and all */
+      reset();setPack('paris',true);
+      o.free={bpm:S.bpm,toast:T(),pack:S.pack,swing:S.swing,pump:S.pump};
+      /* 2: a REFERENCE on the pad — refused, announced, the pack still applies; the guard sits in the nudge itself */
+      reset();const b=ctx.createBuffer(1,4410,44100);S.vox[0].buf=b;S.vox[0].ref=true;S.vox[0].name='REFERENCE TAKE 1';
+      o.refLocked=typeof boothTempoLocked==='function'&&boothTempoLocked();o.refDirect=packTempoNudge('paris');o.refDirectBpm=S.bpm;
+      setPack('paris',true);
+      o.ref={bpm:S.bpm,toast:T(),pack:S.pack,swing:S.swing,pump:S.pump,era:S.era};
+      /* 3: a comp designated the reference on this groove's snapshot — same refusal (state settled first, so the gid is this groove's) */
+      reset();S.pack='paris';S.pump=PACK_PUMP.paris;S.swing=PACK_BY.paris.swing;
+      S.boothComp={gid:boothGid(),slot:'lead',map:['x'],off:{},ref:true,at:0};
+      o.compLocked=typeof boothTempoLocked==='function'&&boothTempoLocked();
+      setPack('paris',true);
+      o.comp={bpm:S.bpm,toast:T(),pack:S.pack};
+      /* 4: a hand-set tempo — untouched, and no lock toast on top of the hand rule */
+      reset();S.bpmSet=true;S.vox[0].buf=b;S.vox[0].ref=true;
+      setPack('paris',true);
+      o.hand={bpm:S.bpm,toast:T()};
+      /* 5: a ref flag with no audio under it (binned/replaced) locks nothing */
+      reset();S.vox[0].ref=true;
+      setPack('paris',true);
+      o.binned={bpm:S.bpm,toast:T()};
+      /* 6: a comp bound to another groove locks nothing here */
+      reset();S.boothComp={gid:'h:other',slot:'lead',map:['x'],off:{},ref:true,at:0};
+      setPack('paris',true);
+      o.stale={bpm:S.bpm,toast:T()};
+      return o}''')
+    check(r['free']['bpm'] == 104 and r['free']['toast'] == 'PARIS FILTER: tempo nudged to 104 BPM', f"no vocal: the nudge applies as shipped: {r['free']}")
+    check(r['free']['swing'] == 0.59 and r['free']['pump'] == 0.5, f"no vocal: pack feel applies: {r['free']}")
+    check(r['refLocked'] and r['refDirect'] == 0 and r['refDirectBpm'] == 100, f"the nudge itself refuses under a reference: {r}")
+    check(r['ref']['bpm'] == 100 and r['ref']['toast'] == 'PARIS FILTER: tempo stays — vocal is kept', f"reference kept: tempo stays, lock announced: {r['ref']}")
+    check(r['ref']['pack'] == 'paris' and r['ref']['swing'] == 0.59 and r['ref']['pump'] == 0.5 and r['ref']['era'] == 'house', f"reference kept: the pack still applies in every other respect: {r['ref']}")
+    check(r['compLocked'] and r['comp']['bpm'] == 100 and r['comp']['toast'] == 'PARIS FILTER: tempo stays — vocal is kept', f"comp kept: tempo stays, lock announced: {r['comp']}")
+    check(r['hand']['bpm'] == 100 and r['hand']['toast'] == '', f"hand-set tempo: untouched and silent: {r['hand']}")
+    check(r['binned']['bpm'] == 104 and r['binned']['toast'] == 'PARIS FILTER: tempo nudged to 104 BPM', f"a ref flag without audio locks nothing: {r['binned']}")
+    check(r['stale']['bpm'] == 104 and r['stale']['toast'] == 'PARIS FILTER: tempo nudged to 104 BPM', f"another groove's comp locks nothing: {r['stale']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def variation_levels_assign_and_escalate(b, url):
     """Variation levels: role gives the level (verse A=A, verse B=B, hook=C, peak=D), break/outro have none,
     a repeat visit escalates a verse or the hook one step, and the level levers are monotonic A<B<C<D."""

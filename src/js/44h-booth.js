@@ -736,6 +736,17 @@ const boothGid = () => {
     return 'h:session';
   }
 };
+/* a kept vocal locks the song's tempo (Wim, 2026-12-16): the REFERENCE on its pad
+   (58-backup's own test for the vocal package) or a comp designated the reference on
+   this groove's snapshot (boothCompLoad's gid rule). The take was sung at this tempo
+   and cannot follow a new one, so an automatic tempo move must never fire under it —
+   31-packs' packTempoNudge asks here. A binned or replaced reference locks nothing:
+   the pad check needs the audio itself, the comp check needs this groove's own map. */
+function boothTempoLocked() {
+  if (S.vox && S.vox.some(v => v && v.ref && v.buf)) return true;
+  const c = S.boothComp;
+  return !!(c && c.ref && c.gid === boothGid());
+}
 async function boothTakePut(rec, buf) {
   try {
     const db = await smpDB(),
