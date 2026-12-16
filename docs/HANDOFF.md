@@ -132,6 +132,24 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
+## Now (2026-12-16, v1.875 on main and on the public artifact)
+
+**v1.875 — RATE GROOVES in the DEV menu (Knipoog; Wim's request 2026-12-16).** MENU › DEV gains
+⭐ RATE GROOVES: deals a random groove and plays it — packs rotate round-robin through all 11 for
+even world coverage — and Wim rates it 1–5 stars, flags any of the seven parts with reasons
+(WRONG NOTES / RUBS / NO CONNECTION / TOO BUSY / BORING) plus a free comment. NEXT stores even an
+untouched "heard, nothing to say" record, so the log has the denominator pattern mining needs.
+Every record stores provenance (timestamp, app version, seed, pack), the deal (world, BPM, key,
+scale, progression, swing), each part's dealt card + sound, and the **full groove snapshot** — a
+seed alone is not a replay key (the dealer has anti-repeat memory); the snapshot is the exact
+replay path. 📋 COPY LOG exports the whole log as JSON to paste to Knipoog. New file
+`src/js/48c-groove-rating.js`; the DEV entry is not a layer screen, so no SGT_HINTS obligation
+(the hints test was run anyway and is green). Gates: build clean; `--core` 22/22; new test
+`groove_rating_random_deals_store_and_export` green; screens verified at 390 and 360 wide by the
+build lane. Purpose: Wim points at what is not good, and the log turns individual flags into
+larger patterns.
+
+
 ## Now (2026-12-16, v1.874 on main and on the public artifact)
 
 **v1.874 — band faces re-cut by the honest pipeline (Knipoog).** Assets only (`src/shell.html` data
