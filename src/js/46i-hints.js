@@ -82,11 +82,10 @@ const SGT_HINTS = {
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.']
   ],
   vox: [
-    ['🎙 SING', '🎙 SING: 4 3 2 1, sing up to 4 bars. I cut it to fit and it plays in the groove.'],
+    ['🎙 THE BOOTH', '🎙 THE BOOTH: Lola\u2019s takes session. Headphones on, the groove loops, you sing take after take — she times every one and keeps the best. The keeper becomes the reference.'],
     ['📂 FILE', '📂 FILE: a vocal from your phone or your library instead of singing.'],
     ['💿 DIG', '💿 DIG: a free a cappella from the crate, cut to a phrase that plays in your groove.'],
     ['✍ WORDS', '✍ WORDS: a lyric line that fits your hook and your world. Tap again for another.'],
-    ['🪄 VOCAL WIZARD', '🪄 VOCAL WIZARD: I walk you through 2-4 recordings — a lead, an answer, a chant and a spoken bit — that play together as one whole.'],
     ['📦 VOCAL PACKAGE', '📦 VOCAL PACKAGE: one zip that sends the hook out to be sung — backing, the melody guide, the MIDI, the words and your takes. What comes back loads onto a pad.'],
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
   ],
@@ -168,11 +167,10 @@ const BAND_HINTS = {
     ['SOUND ▾', 'SOUND ▾: lush, glassy, soft. The colour of the light in the room.']
   ],
   vox: [
-    ['🎙 SING', '🎙 SING: 4 3 2 1, sing up to 4 bars. I cut it to fit and it plays in the groove. Your voice, centre stage.'],
+    ['🎙 THE BOOTH', '🎙 THE BOOTH: my takes session, darling. Headphones on, the groove loops, take after take — I time every one, and the keeper becomes the reference.'],
     ['📂 FILE', '📂 FILE: a vocal from your phone or your library. Bring me a voice, I will place it.'],
     ['💿 DIG', '💿 DIG: a free a cappella from the crate, cut to a phrase that sings in your groove.'],
     ['✍ WORDS', '✍ WORDS: a lyric line that fits your hook and your world. Tap again — I have more.'],
-    ['🪄 VOCAL WIZARD', '🪄 VOCAL WIZARD: I walk you through 2-4 recordings — a lead, an answer, a chant and a spoken bit — that play together as one whole. Trust me, darling.'],
     ['📦 VOCAL PACKAGE', '📦 VOCAL PACKAGE: one zip that sends the hook out to be sung — backing, the melody guide, the MIDI, the words and your takes. What comes back loads onto a pad.'],
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them. I will wait in the wings.']
   ],
@@ -263,7 +261,7 @@ const BAND_GREET = {
     ok: ['Like silk over water.', 'Graceful. It floats.', 'A quiet shimmer. Yes.']
   },
   vox: {
-    hi: 'Your voice, darling. Tap SING, wait for the count — 4, 3, 2, 1 — and give me four bars.',
+    hi: 'Your voice, darling. Tap THE BOOTH, headphones on — the groove loops and we take it till it\u2019s right.',
     ok: ['Beautiful take, darling.']
   },
   sample: {

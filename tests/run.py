@@ -859,6 +859,203 @@ async def vocal_package_builds(b, url):
     check('ACE STUDIO' in r['readme'] and 'VOCALS step' in r['readme'] and 'DRY WAV' in r['readme'], f"README: lanes, return spec, way back in: {r['readme'][:200]}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+BOOTH_MIC = r'''
+window.__boothMic=(mode)=>{
+  const dest=ctx.createMediaStreamDestination();
+  const g=ctx.createGain();g.gain.value=1;g.connect(dest);
+  window.__boothBus=g;
+  if(mode==='tone'){
+    const o=ctx.createOscillator();o.frequency.value=220;const og=ctx.createGain();og.gain.value=0;
+    o.connect(og);og.connect(g);o.start();
+    window.__boothOg=og;
+    window.__boothIv=setInterval(()=>{og.gain.setTargetAtTime(Math.random()<0.6?0.25:0.0,ctx.currentTime,0.01)},90);
+  }
+  const tracks=[{deviceId:'fakemic',kind:'audioinput',label:'USB Mic'}];
+  navigator.mediaDevices.getUserMedia=async()=>dest.stream;
+  navigator.mediaDevices.enumerateDevices=async()=>tracks;
+  return dest.stream;
+};'''
+
+@test
+async def booth_gate_passes_and_remembers(b, url):
+    """THE BOOTH slice 1: the VOCALS step is the cleaned surface (booth hero, FILE/DIG pair, no wizard, no hint lines);
+    a silent room passes the gate (bleed + lag from one probe), the pass is remembered per route, re-entry skips
+    the gate into rolling, and closing restores the output and stops the session mic."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      ''' + BOOTH_MIC + '''
+      __boothMic('silent');
+      localStorage.removeItem('dd_boothgate');BOOTH.gate=null;
+      goStep(WALK.indexOf('vox'));refreshWalk();await w(150);
+      const cards=[...document.querySelectorAll('#wcards .wcard')].map(c=>c.querySelector('b').textContent);
+      const o={cards,hints:document.querySelectorAll('#wcards .whint').length};
+      [...document.querySelectorAll('#wcards .wcard')].find(c=>c.textContent.includes('THE BOOTH')).click();
+      await w(500);
+      o.gateWords=document.querySelector('#box').textContent.trim().split(/\\s+/).length;
+      o.micRow=document.querySelector('#box').textContent.includes('USB MIC');
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('RUN THE CHECK')).click();
+      for(let i=0;i<100&&BOOTH.gateState!=='pass';i++)await w(200);
+      o.state=BOOTH.gateState;
+      const bt=document.querySelector('#box').textContent;
+      o.tiles=bt.includes('BLEED')&&bt.includes('LAG');
+      o.stored=JSON.parse(localStorage.getItem('dd_boothgate')||'null');
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('ROLL THE BOOTH')).click();
+      await w(600);
+      o.rolling=BOOTH.view==='roll'&&!!BOOTH.ses&&S.playing&&!!boothMic.stream;
+      o.ducked=M.out.gain.value<0.9;
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('DONE')).click();
+      await w(200);
+      o.done=document.querySelector('#box').textContent.includes('No takes yet');
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.trim()==='CLOSE').click();
+      await w(300);
+      o.closed=!BOOTH.open&&!boothMic.stream&&Math.abs(M.out.gain.value-1)<0.35;
+      return o}''')
+    check(r['cards'][0].startswith('🎙 THE BOOTH') and not any('WIZARD' in c for c in r['cards']), f"the booth hero leads, the wizard left the first screen: {r['cards']}")
+    check(r['hints'] == 0, f"no hint third-lines on the vocals cards: {r['hints']}")
+    check(r['gateWords'] <= 28, f"the gate stays on its word diet: {r['gateWords']}")
+    check(r['micRow'], 'the mic picker names the chosen mic')
+    check(r['state'] == 'pass' and r['tiles'], f"a quiet room passes with both tiles: {r}")
+    check(r['stored'] and r['stored']['fp'] and r['stored']['L'] >= 0, f"the pass is remembered with its latency: {r['stored']}")
+    check(r['rolling'] and r['ducked'], 'rolling starts over the playing groove, band ducked, session mic live')
+    check(r['done'], 'DONE with no takes says so')
+    check(r['closed'], 'closing stops the mic and restores the output')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def booth_gate_bleed_fails_and_bt_steers(b, url):
+    """THE GATE's failure paths: the probe clicks coming back loud fail the gate (no ROLL offered, no pass stored);
+    a narrowband read-back rate fails honestly; a Bluetooth headset mic is listed but never a record source -
+    tapping it steers the pick to a real mic and kills the pass."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      ''' + BOOTH_MIC + '''
+      __boothMic('silent');
+      const ob=window.voxBeep;
+      window.voxBeep=(t,f,len,g,type)=>{ob(t,f,len,g,type);
+        if(f===1600&&g>=0.2){const o=ctx.createOscillator();o.frequency.value=900;const og=ctx.createGain();og.gain.value=0;
+          o.connect(og);og.connect(window.__boothBus);o.start(t+0.15);
+          og.gain.setValueAtTime(0.5,t+0.15);og.gain.setValueAtTime(0.5,t+0.19);og.gain.setValueAtTime(0,t+0.2);o.stop(t+0.22);}};
+      localStorage.removeItem('dd_boothgate');BOOTH.gate=null;
+      boothOpen();await w(500);
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('RUN THE CHECK')).click();
+      for(let i=0;i<100&&BOOTH.gateState!=='fail';i++)await w(200);
+      const o={state:BOOTH.gateState,gateStored:!!BOOTH.gate,
+        line:document.querySelector('#box').textContent.includes('IN THE MIC'),
+        rollOffered:document.querySelector('#box').textContent.includes('ROLL THE BOOTH')};
+      boothMic.rateHz=8000;await boothRunCheck();o.narrow=BOOTH.gateState;
+      boothMic.rateHz=0;
+      const devs=[{deviceId:'fakemic',kind:'audioinput',label:'USB Mic'},{deviceId:'btmic',kind:'audioinput',label:'AirPods Bluetooth'}];
+      navigator.mediaDevices.enumerateDevices=async()=>devs;BOOTH.devices=devs;
+      boothMicSheet();await w(100);
+      const rows=[...document.querySelectorAll('#box .booth-microw')];
+      o.btRow=rows.some(x=>x.textContent.includes('PHONE-CALL QUALITY'));
+      rows.find(x=>x.textContent.includes('BLUETOOTH')).click();await w(200);
+      o.steered=BOOTH.micId==='fakemic'&&BOOTH.gateState==='idle';
+      o.steerLine=document.querySelector('#box').textContent.includes('call quality');
+      return o}''')
+    check(r['state'] == 'fail' and r['line'] and not r['rollOffered'], f"the returning probe fails the gate, no way to roll: {r}")
+    check(not r['gateStored'], 'a failed check stores no pass')
+    check(r['narrow'] == 'narrow', f"a phone-call-rate mic fails the gate honestly: {r['narrow']}")
+    check(r['btRow'] and r['steered'] and r['steerLine'], f"the BT mic is labelled call-quality and steers the pick to the phone mic: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def booth_rolling_takes_and_reference(b, url):
+    """ROLLING: passes over the looping groove are cut from the one session mic and saved as takes (verdict, peaks,
+    direction fields on the record); a dead pass is not saved and re-rolls; I'M DONE lists the takes and KEEP AS
+    REFERENCE lands the cleaned take on the pad, named and flagged as the reference."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      ''' + BOOTH_MIC + '''
+      __boothMic('tone');
+      S.bpm=150;
+      await boothMicOpen(null);
+      BOOTH.gate={fp:boothFp(),L:120,est:false,bleedDb:0,at:Date.now()};boothStoreGate();
+      boothOpen();
+      for(let i=0;i<50&&!BOOTH.ses;i++)await w(200);
+      const o={ses:!!BOOTH.ses};
+      if(!o.ses)return o;
+      o.pad=BOOTH.ses.pad;o.muted=window.boothMutePad===BOOTH.ses.pad;
+      for(let i=0;i<150&&!(BOOTH.ses&&BOOTH.ses.takes.length>=1);i++)await w(200);
+      o.takes=BOOTH.ses?BOOTH.ses.takes.length:0;
+      const t0=BOOTH.ses.takes[0];
+      o.rec=t0?{v:!!t0.verdict,peaks:t0.peaks.length,hasDir:'dir' in t0,slot:t0.slot,bars:t0.bars}:null;
+      clearInterval(window.__boothIv);window.__boothOg.gain.value=0;
+      let deadObj=null;
+      for(let i=0;i<150;i++){const v=BOOTH.ses&&BOOTH.ses.verdict;if(v&&v.code==='dead'){deadObj=v;break}await w(200)}
+      o.dead=!!deadObj;
+      const atDead=BOOTH.ses.takes.length;
+      for(let i=0;i<150&&BOOTH.ses&&BOOTH.ses.verdict===deadObj;i++)await w(200);
+      o.deadNotSaved=BOOTH.ses.takes.length===atDead;
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('DONE')).click();
+      await w(300);
+      o.rows=document.querySelectorAll('#box .booth-trow').length;
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('KEEP AS REFERENCE')).click();
+      for(let i=0;i<50&&!(S.vox[o.pad]&&S.vox[o.pad].buf);i++)await w(200);
+      const v=S.vox[o.pad];
+      o.kept={buf:!!v.buf,name:v.name,ref:!!v.ref};
+      o.metas=(await boothTakeMeta(BOOTH.gid,'lead')).length;
+      o.closed=!BOOTH.open;
+      return o}''')
+    check(r['ses'] and r['muted'], f"the session runs with its pad silenced in the loop: {r}")
+    check(r['takes'] >= 1 and r['rec'] and r['rec']['v'] and r['rec']['peaks'] == 480 and r['rec']['hasDir'] and r['rec']['slot'] == 'lead', f"a pass became a take with verdict, peaks and the full record: {r}")
+    check(r['dead'] and r['deadNotSaved'], 'a silent pass is a dead take: Lola says again, nothing is saved')
+    check(r['rows'] >= 1, f"the takes are listed on the DONE screen: {r['rows']}")
+    check(r['kept']['buf'] and r['kept']['name'].startswith('REFERENCE') and r['kept']['ref'], f"KEEP lands the reference on the pad: {r['kept']}")
+    check(r['metas'] >= 1 and r['closed'], f"takes persist in the store and the booth closed: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def booth_verdicts_pitch_and_marks(b, url):
+    """The booth's measured core, on synthetic signals: pocket statistics and Lola's verdict cases (pocket, drag,
+    rush, calibration blame, clipping, a missed line), the probe analyser (a pattern at one lag, silence = no
+    pattern), the pitch window on a true tone and on noise (no trace), tracker octave discipline, and the
+    beat-mark fitting of a lyric line (gold beats, orange claps, breaths only where a gap fits)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const o={};
+      const st=boothPocketStats([0.28,0.53,0.78,1.03,1.28,1.53],0.5,0.03,2);
+      o.pocket={n:st.n,med:Math.round(st.medMs),p:st.pocket};
+      const J=(m,opts)=>boothJudge(m,opts||{}).code;
+      const base={n:2,peakDb:-6,voicedBars:[true,true,true,true],barsWithLine:[true,true,true,true]};
+      o.jPocket=J({...base,stats:boothPocketStats([0.28,0.53,0.78,1.03],0.5,0.03,2),medMs:0});
+      o.jDrag=J({...base,stats:boothPocketStats([0.34,0.59,0.84,1.09],0.5,0.03,2),medMs:60});
+      o.jRush=J({...base,stats:boothPocketStats([0.22,0.47,0.72,0.97],0.5,0.03,2),medMs:-60});
+      o.jCalib=J({...base,stats:boothPocketStats([0.34,0.59,0.84,1.09],0.5,0.03,2),medMs:60},{calib:true});
+      o.jClip=J({...base,peakDb:-0.2,stats:st,medMs:10});
+      o.jMissed=J({...base,voicedBars:[true,false,true,true],stats:st,medMs:10});
+      const sr=8000,x=new Float32Array(sr*2);
+      for(const ct of [1.0,1.5])for(let i=0;i<sr*0.03;i++)x[Math.floor((ct+0.15)*sr)+i]=Math.sin(i*0.7)*0.5;
+      const pr=boothProbeAnalyse(x,sr,0,[1.0,1.5]);
+      o.probe={found:pr.found,lag:pr.lagMs};
+      o.probeSilent=boothProbeAnalyse(new Float32Array(sr),sr,0,[1.0]).found;
+      const tb=ctx.createBuffer(1,2048,44100),td=tb.getChannelData(0);
+      for(let i=0;i<2048;i++)td[i]=Math.sin(2*Math.PI*220*i/44100)*0.3;
+      const pw=boothPitchWindow(td,44100);
+      o.tone=pw?Math.round(pw.midi):null;
+      const nb=new Float32Array(2048);for(let i=0;i<2048;i++)nb[i]=Math.random()*2-1;
+      o.noise=boothPitchWindow(nb,44100);
+      const tr=new BoothPitchTracker();let v=null;
+      for(let i=0;i<6;i++)v=tr.push(57,i*0.05);
+      for(let i=0;i<3;i++)v=tr.push(69,0.3+i*0.05);
+      o.oct=Math.round(v.midi);
+      o.fade=tr.push(null,2.0);
+      o.syl={away:boothSyllables('away'),tonight:boothSyllables('tonight'),dance:boothSyllables('dance')};
+      const fit=boothFitLine('dance the night away',[0,4,8,12],0.125);
+      o.fit={kinds:fit.flat.map(f=>f.kind),steps:fit.flat.map(f=>f.step),breaths:fit.flat.map(f=>f.breath)};
+      return o}''')
+    check(r['pocket']['n'] == 6 and abs(r['pocket']['med'] - 0) <= 12 and r['pocket']['p'] == 1, f"on-grid onsets: full pocket, no offset: {r['pocket']}")
+    check(r['jPocket'] == 'pocket' and r['jDrag'] == 'drag' and r['jRush'] == 'rush', f"timing verdicts from the numbers: {r}")
+    check(r['jCalib'] == 'calib' and r['jClip'] == 'clip' and r['jMissed'] == 'missed', f"the fault verdicts outrank timing, calibration takes the blame: {r}")
+    check(r['probe']['found'] and abs(r['probe']['lag'] - 150) <= 20, f"the probe return is found at its lag: {r['probe']}")
+    check(r['probeSilent'] is False, 'silence holds no pattern: the gate falls back, never invents a lag')
+    check(r['tone'] == 57, f"a 220 Hz tone reads as A3: {r['tone']}")
+    check(r['noise'] is None, 'noise earns no pitch trace')
+    check(r['oct'] == 57 and r['fade'] is None, f"an octave jump is folded back, silence fades the line: {r}")
+    check(r['syl']['away'] == ['a', 'way'] and r['syl']['tonight'] == ['to', 'night'] and r['syl']['dance'] == ['dance'], f"syllables split for the marks: {r['syl']}")
+    check(r['fit']['kinds'][:4] == ['beat', 'clap', 'beat', 'clap'] and r['fit']['steps'][:4] == [0, 4, 8, 12], f"syllables land on the onsets, beats gold and claps orange: {r['fit']}")
+    check(r['fit']['breaths'][:3] == [True, True, True], f"breaths only where the gap fits one: {r['fit']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 @test
 async def first_start_and_autosave(b, url):
     """v1.487 PHASE 3: the welcome fits the phone (one FULL interface, no fake I'M NEW / I PRODUCE choice); from the first pick the groove keeps

@@ -5274,8 +5274,244 @@ header #bMenu {
   color: var(--ink);
   margin: 0.4em 0;
 }
-/* v1.476 the vocals step: USE A FILE under the big SING; once you have vocals, they are cards with SING ANOTHER and WHERE THEY PLAY */
-.wcard.wvfile,
+/* ---------- THE BOOTH (44h): full-height session sheets, no scroll ---------- */
+#sheet .box:has(.booth-wrap) {
+  max-height: 100dvh;
+  height: 100dvh;
+  border-radius: 0;
+}
+.booth-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+.booth-wrap .singface {
+  align-self: center;
+}
+.booth-bubble {
+  text-align: center;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.25;
+  margin: 0;
+  min-height: 1.25em;
+}
+.booth-grow {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+.booth-vchip {
+  border: 1.5px solid var(--gold);
+  border-radius: var(--r-m);
+  color: var(--gold);
+  font-family: var(--display);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  padding: 14px 8px;
+}
+.booth-microw-btn {
+  width: 100%;
+}
+.booth-microw {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  width: 100%;
+}
+.booth-microw.off {
+  border-style: dashed;
+  opacity: 0.55;
+}
+.booth-microw.pick {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.booth-microw small {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.booth-hint {
+  color: var(--dim);
+  text-align: center;
+}
+.booth-takerow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.booth-ball {
+  flex: none;
+}
+.booth-take {
+  font-family: var(--display);
+  font-size: 34px;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+  min-width: 3.2em;
+}
+.booth-take.counting {
+  font-size: 44px;
+}
+.booth-dots {
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+}
+.booth-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(243, 230, 208, 0.18);
+}
+.booth-dots i.on {
+  background: var(--gold);
+}
+.booth-chip {
+  color: var(--orange);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  min-height: 1em;
+}
+.booth-lyric {
+  font-size: 30px;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--ink);
+  margin: 0;
+  min-height: 2.7em;
+}
+.booth-lyric.free {
+  color: var(--dim);
+  letter-spacing: 0.2em;
+}
+.booth-next {
+  text-align: center;
+  color: var(--dim);
+  font-size: 15px;
+  margin: 0;
+  min-height: 1.2em;
+}
+/* beat-marked lyrics (SPEC §11.2): gold underline = lands on a beat, orange = a clap (beats 2 and 4) */
+.bm-b {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+.bm-c {
+  text-decoration: underline;
+  text-decoration-color: var(--orange);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+.bm-br {
+  color: var(--dim);
+  font-size: 0.55em;
+  vertical-align: super;
+}
+.booth-wave {
+  width: 100%;
+  height: auto;
+  flex: none;
+  border-radius: var(--r-m);
+}
+.booth-strip {
+  max-height: 120px;
+}
+.booth-pocket {
+  width: 100%;
+  height: auto;
+  flex: none;
+}
+.booth-meter {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(243, 230, 208, 0.12);
+  overflow: hidden;
+  flex: none;
+}
+.booth-mfill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--gold);
+}
+.booth-verdict {
+  text-align: center;
+  font-family: var(--display);
+  font-size: 19px;
+  letter-spacing: 0.05em;
+  color: var(--gold);
+  margin: 0;
+  min-height: 1.2em;
+}
+.booth-takes {
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.booth-trow {
+  position: relative;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-m);
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.booth-trow.sel {
+  border-color: var(--gold);
+}
+.booth-trow-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.booth-tn {
+  font-family: var(--display);
+  font-size: 18px;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+.booth-ttag {
+  color: var(--gold);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-align: right;
+}
+.booth-twave {
+  width: 100%;
+  height: 44px;
+  display: block;
+}
+.booth-star {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  background: none;
+  border: none;
+  color: var(--gold);
+  font-size: 20px;
+  padding: 4px;
+}
+.booth-linein {
+  width: 100%;
+  font-size: 20px;
+  padding: 12px;
+  border-radius: var(--r-m);
+  border: 1.5px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+/* the vocals step: THE BOOTH hero over FILE · DIG / WORDS · PACKAGE pairs, SKIP full width last;
+   once you have vocals, they are cards with the booth and WHERE THEY PLAY */
 .wcard.wvskip {
   grid-column: 1 / -1;
 }
@@ -5864,8 +6100,6 @@ header button {
   min-height: 64px !important;
 }
 #wcards .wcard.wsing,
-#wcards .wcard.wvfile,
-#wcards .wcard.wvdig,
 #wcards .wcard.wvskip {
   grid-column: 1 / -1 !important;
   width: 100% !important;

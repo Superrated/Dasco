@@ -486,30 +486,13 @@ function refreshWalkNow() {
           return x;
         };
       if (!got.length) {
-        card(
-          'wsing',
-          '🎙 SING',
-          '4 3 2 1, then sing up to 4 bars · it loops in your groove',
-          () => singSheet(),
-          null,
-          'count-in → sing → it loops in the groove, cleaned up for you'
+        /* the booth is the way in now (SPEC §2): SING absorbed into it, the wizard leaves
+           this screen (still reachable from WORDS), the hint third-lines are gone */
+        card('wsing', '🎙 THE BOOTH', 'take after take over your groove, till it\u2019s right · headphones on', () =>
+          boothOpen()
         );
-        card(
-          'wvfile',
-          '📂 FILE',
-          'a vocal from your phone or your library',
-          () => voxSheet(Math.max(0, free), 'get'),
-          null,
-          'trimmed to whole bars and tuned to your key'
-        );
-        card(
-          'wvdig',
-          VOXDIG ? '💿 DIGGING…' : '💿 DIG',
-          'a free a cappella, cut to a phrase',
-          () => voxDig(),
-          null,
-          'a random record, the singer always credited'
-        );
+        card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'));
+        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG', 'a free a cappella, cut to a phrase', () => voxDig());
         card(
           'wvwords',
           '✍ WORDS',
@@ -526,23 +509,11 @@ function refreshWalkNow() {
                 ' syllables. Tap WORDS again for another.'
             );
             refreshWalk();
-          },
-          null,
-          lyricNow
-            ? 'tap again for another · ' + lyricNow.s + ' syllables · ' + lyricNow.c
-            : 'fitted to your hook and your world'
+          }
         );
-        (card(
-          'wvwiz',
-          '🪄 VOCAL WIZARD',
-          'guided recordings: a lead, an answer, a chant, a spoken bit',
-          () => wizStart(),
-          null,
-          'I walk you through it, one part at a time — together they are one whole'
-        ),
-          card('wvpack', '📦 VOCAL PACKAGE', 'send the hook out to be sung: backing, guide, MIDI, lyrics', () =>
-            vocalPackAsk()
-          ));
+        card('wvpack', '📦 VOCAL PACKAGE', 'send the hook out to be sung: backing, guide, MIDI, lyrics', () =>
+          vocalPackAsk()
+        );
         /* v1.487 PHASE 4: a clear way past this step, no microphone asked */
         card('wvskip', 'NO VOCALS · SKIP ▸', 'the groove is complete without them', () =>
           goStep(Math.min(WALK.length - 1, S.walk.step + 1))
@@ -571,9 +542,11 @@ function refreshWalkNow() {
         });
         card(
           'wvsing',
-          free >= 0 ? '🎙 SING ANOTHER' : '🎙 SING AGAIN',
-          free >= 0 ? 'a second line, an answer, a shout' : 'all four used: replaces VOCAL ' + (singPad() + 1),
-          () => singSheet()
+          '🎙 THE BOOTH',
+          free >= 0
+            ? 'take after take over your groove · headphones on'
+            : 'all four used: the booth sings onto VOCAL ' + (singPad() + 1),
+          () => boothOpen()
         );
         card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG', 'a free a cappella, cut to a phrase', () => voxDig());
         card('wvwhere', '📍 WHERE THEY PLAY', 'the song sections each vocal sings in', () => voxPlanSheet());
@@ -590,10 +563,9 @@ function refreshWalkNow() {
           );
           refreshWalk();
         });
-        (card('wvwiz', '🪄 VOCAL WIZARD', 'guided recordings that become one vocal arrangement', () => wizStart()),
-          card('wvpack', '📦 VOCAL PACKAGE', 'send the hook out to be sung: backing, guide, MIDI, lyrics', () =>
-            vocalPackAsk()
-          ));
+        card('wvpack', '📦 VOCAL PACKAGE', 'send the hook out to be sung: backing, guide, MIDI, lyrics', () =>
+          vocalPackAsk()
+        );
       }
     } else {
       if (!S.walk.cards[p]) S.walk.cards[p] = dealFor(p);

@@ -132,6 +132,22 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
+## Held branch (not published): work/booth-slice1 — THE BOOTH slice 1
+
+The vocal booth (design `~/workspace/dasco-booth-design/SPEC.md`, Wim's go 2026-12-16) is built on
+`work/booth-slice1`, awaiting Wim's publish word: cleaned VOCALS entry (🎙 THE BOOTH hero absorbs
+SING; wizard off the first screen; hint lines gone), THE GATE (headphones required — bleed check and
+latency calibration are one probe measurement; mic picker with the BT-mic call-quality trap; route
+fingerprint re-runs it; all thresholds in `BOOTH_CFG`), the persistent session mic (one stream, no
+per-take engine reset — the slice's one engine change), rolling takes with count-ins, beat-marked
+teleprompter + breath marks, live waveform + realtime pitch line over the guide's ghost, pocket
+strip, Lola's measured verdicts, directed takes, guide fader, gate range check, FREE PASS. Takes
+live in the IDB `takes` store (smpDB v4); **KEEP AS REFERENCE** designates the kept take THE
+REFERENCE (Wim's target: a take usable as the reference a singer learns from) and the vocal package
+leads with it. No dealt/generated sound changes — the frozen-groove scorecard is the proof, no
+TODAY item. Still owed: Wim's real-phone gate measurement (§10.1), then slices 2–4 (comp + X-ray +
+tune-the-keeper / punch-in / stack + harmonies + unison).
+
 ## Now (2026-12-16, v1.871 on main and on the public artifact)
 
 **v1.871 — bass deck collapse + Package A remainder; roadmap Phase 0 CLOSES (Knipoog).** Two held
