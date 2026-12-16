@@ -319,6 +319,34 @@ function gtrHoldFix(m, ci) {
     pc = x => ((x % 12) + 12) % 12;
   return !ct.includes(pc(m)) && ct.includes(pc(m - 1)) ? m - 1 : !ct.includes(pc(m)) && ct.includes(pc(m + 1)) ? m + 1 : m; /* v1.504 both sides */
 }
+/* CHANK CHORD GUARD (basics audit Check A fault #1, 2026-12-16): the guitar's
+   figures are pitched from the FOLLOW chord (or the bar-start chord, under
+   HOLD), but the band can sit on a different chord when the figure sounds —
+   and nothing re-checked the note against the chord that is actually
+   sounding, so a dealt chank note could rub a semitone against the keys'
+   held chord for whole bars (153 chank×keys offenders in the audit census).
+   The guard is the chordFix discipline for the guitar: a note the sounding
+   chord spells (t∪v) stays; a spelled-legal colour (t ∪ colourIntervals —
+   the same set chordFix keeps) stays; anything else with a spelled tone a
+   semitone away steps onto it, never further. It is applied where dealt
+   figures are voiced (the gtrVoicing funnels + the ln branch in PLAY.chank),
+   always behind mayAlter/mayAlterPat, so user notes are never rewritten;
+   rhythm, density and the muted chopping itself are untouched. */
+let GTRGUARD_OLD = false;
+function gtrGuard(m, ci) {
+  if (GTRGUARD_OLD) return m;
+  const c = CH[ci];
+  if (!c) return m;
+  const rp = (S.key + c.off) % 12,
+    pc = ((m % 12) + 12) % 12,
+    tones = new Set([...c.t, ...c.v].map(t => (rp + t) % 12));
+  if (tones.has(pc)) return m;
+  const iv = ((pc - rp) % 12 + 12) % 12;
+  if (colourIntervals(ci).map(x => ((x % 12) + 12) % 12).includes(iv)) return m; /* spelled-legal colour: chordFix's keep — the app's own colour table for this chord */
+  if (tones.has(((pc + 11) % 12))) return m - 1;
+  if (tones.has((pc + 1) % 12)) return m + 1;
+  return m;
+}
 function gtrVoicing(ci, sus) {
   const gv = S.gtrShape && S.gtrShape !== 'auto' && S.gtrShape !== 'hold' ? S.gtrShape : null,
     v = gv === 'oct' ? 'oct' : gv ? null : gtrP().voicing;
@@ -1051,8 +1079,42 @@ function voiceLeadFloor(m) {
 function voiceBassFloor(m) {
   return voiceFloor(m, 28);
 }
+/* CONTOUR CEILING (basics audit Check B, 2026-12-16): voiceCeil folds only the
+   notes above C6 down an octave, so a high hook line gets its top sawed off
+   mid-phrase while the rest of the phrase stays up (FUNKY MELODY: 16 of its
+   38 notes folded in the audit census). When the line's plan crosses the
+   ceiling at all, the whole line plays one octave lower instead and keeps its
+   shape; lines that never cross are note-identical. The shift is computed
+   from the same plan the player sounds (hookPitchOf over the groove's own
+   progression, LEAD_OCT applied — the per-sound octave drop is a separate
+   mechanism and stays), memoised on the line's fingerprint. */
+let FOLD_OLD = false;
+const _ceilMemo = { k: null, v: 0 };
+function leadLineShift(hk) {
+  if (FOLD_OLD) return 0;
+  const lp = S.players.lead;
+  if (!lp || !lp.pat || !lp.pat.length) return 0;
+  let fp = S.key * 1000 + (S.scale === 'ionian' ? 1 : 2) + (S.chordRate || 0) * 10 + (LEAD_OCT[hk] || 0);
+  for (let b = 0; b < 4; b++) fp = fp * 31 + (S.slots[b * (S.chordRate || 1)] || 0);
+  for (const e of lp.pat) fp = fp * 31 + ((e && e.c != null ? e.c : 0) * 3 + (e && e.i != null ? e.i : 0) + (e && e.mo ? 500 : 0) + (e && e.m ? 900 : 0) + (e && e.bt ? 1300 : 0));
+  if (_ceilMemo.k === fp) return _ceilMemo.v;
+  let mx = -1;
+  for (let bar = 0; bar < 4; bar++) {
+    const ci = hookCi(bar);
+    for (let s = 0; s < 16; s++) {
+      const e = lp.pat[bar * 16 + s];
+      if (!e || (e.c == null && e.i == null) || e.m || e.bt) continue;
+      const p = hookPitchOf(e, ci, s) + (LEAD_OCT[hk] || 0);
+      if (p > mx) mx = p;
+    }
+  }
+  _ceilMemo.k = fp;
+  _ceilMemo.v = mx > 84 ? -12 : 0;
+  return _ceilMemo.v;
+}
 function voiceLeadRegister(m, hk) {
   if (LEAD_OCT[hk]) m += LEAD_OCT[hk];
+  if (!FOLD_OLD) m += leadLineShift(hk); /* CONTOUR CEILING: the whole line moves, not just its top notes */
   return voiceCeil(m, 84); /* v1.183 nothing above C6: the shrill high tunes sounded cheesy */
 }
 /* v1.504 LANE: a string line in the hook's register moves up an octave, so strings

@@ -1958,7 +1958,7 @@ const PLAY = {
         fe = fv < 0.2 ? 0 : fv < 0.6 ? 8 : 4;
       if (fe && x.bs >= 12 && x.bar % fe === fe - 1 && S.mineWriting !== 'chank') {
         const ci = x.ci,
-          v = gtrVoicing(ci),
+          v = mayAlterPat('chank') ? gtrVoicing(ci).map(m => gtrGuard(m, ci)) : gtrVoicing(ci) /* CHANK CHORD GUARD */,
           t = x.t + x.f('chank') + x.sw,
           h = x.hv();
         if (x.bs < 14) {
@@ -1989,14 +1989,14 @@ const PLAY = {
           100 <
           GW.ghost * (0.6 + 1.2 * human())
       )
-        chankHit(x.t + x.f('chank') + x.sw + x.jit() * 0.6, gtrVoicing(x.ci), 'g', x.s % 2, 0.2 + 0.14 * Math.random());
+        chankHit(x.t + x.f('chank') + x.sw + x.jit() * 0.6, mayAlterPat('chank') ? gtrVoicing(x.ci).map(m => gtrGuard(m, x.ci)) : gtrVoicing(x.ci), 'g', x.s % 2, 0.2 + 0.14 * Math.random()); /* CHANK CHORD GUARD */
       return;
     }
     if (e.ln != null) {
       const cl = x.turn && x.bs >= 14 ? x.nci : x.ci;
       chankHit(
         x.t + x.f('chank') + x.sw + x.jit() * 0.4,
-        [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)],
+        mayAlter(e) ? [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)].map(m => gtrGuard(m, cl)) : [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)] /* CHANK CHORD GUARD: a dealt line/pedal note is re-checked against the chord that actually sounds (cl); mayAlter keeps user notes untouched */,
         'l',
         e.up,
         (e.v || 1) *
@@ -2027,7 +2027,8 @@ const PLAY = {
       return;
     if (SYN('lock') && x.on('drums')) vg *= hat ? (dh.oh ? 1.1 : 0.9 + 0.2 * Math.min(1, hat)) : 0.86;
     const tg = x.t + (hat ? x.f('hat') : x.f('chank')) + x.sw + x.jit() * (hat ? 0.25 : 0.5),
-      gv = gtrVoicing(ci, sus);
+      gv0 = gtrVoicing(ci, sus),
+      gv = mayAlterPat('chank') ? gv0.map(m => gtrGuard(m, ci)) : gv0; /* CHANK CHORD GUARD: strokes are pitched from the follow chord; the sounding chord (ci, incl. the turn window) is the law */
     if (
       (k === 'R' || k === 'r') &&
       x.on('keys', 1) /* wrongness-fixes: the keys' musical presence, not their mute switch */ &&

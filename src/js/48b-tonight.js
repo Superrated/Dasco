@@ -78,7 +78,9 @@ const TN_SIDE = {
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
   dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
-  hpiano: v => (v ? 'BRIGHTNESS DECAYS' : 'AS SHIPPED (FIXED)')
+  hpiano: v => (v ? 'BRIGHTNESS DECAYS' : 'AS SHIPPED (FIXED)'),
+  sndmatch: v => (v ? 'SOUND THAT HOLDS' : 'AS DEALT'),
+  ceilfold: v => (v ? 'WHOLE LINE DOWN' : 'AS SHIPPED')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -100,6 +102,8 @@ function tnResetAB() {
   DWELL_OLD = false;
   HPIANO_OLD = false;
   patchCutSync(); /* land the reset on HOOK2/LPMUL and re-post the patch table */
+  SNDMATCH_OLD = false; /* BASICS FIX 1: sustain matching is the shipped dealing */
+  FOLD_OLD = false; /* BASICS FIX 3: the whole-line ceiling shift is the shipped behaviour */
   if (typeof miCfg === 'function') miCfg(); /* re-post the worklet state (strings snap, vibrato taper) with the reset */
   if (TN_SEEN) {
     S.dealSeen = TN_SEEN;
@@ -213,11 +217,13 @@ function tnSnapAudible() {
    notes). Now side B is side A's groove with ONLY the judged part(s) taken from B's own
    deal: what changes is exactly what the flag changes in that part. */
 const TN_TRANS = {
-    colour: ['keys', 'chank']
+    colour: ['keys', 'chank'],
+    sndmatch: ['hstr'] /* BASICS FIX 1: the deal's strings part alone carries the matched sound */
   },
   TN_PART_KEYS = {
     keys: ['keysSound', 'keysTop', 'keysLift', 'parallel', 'passing', 'slotBass'],
-    chank: ['gtrSnd', 'gtrDbl', 'wah']
+    chank: ['gtrSnd', 'gtrDbl', 'wah'],
+    hstr: ['strSnd']
   };
 function tnMerge(A, B, parts) {
   const o = JSON.parse(JSON.stringify(A));
@@ -327,7 +333,11 @@ function tnSetup(x) {
     if (x.kind === 'hpiano') HPIANO_OLD = !x.sides[TN && TN.side ? TN.side : 0];
     patchCutSync();
   }
-  const cacheKey = x.id + '|' + (x.kind === 'colour' ? (TN && TN.side ? TN.side : 0) : '');
+  /* BASICS FIX 1: deal-time A/B — the flag is set BEFORE the deal, like the colour items */
+  if (x.kind === 'sndmatch') SNDMATCH_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  /* BASICS FIX 3: playback-time A/B — leadLineShift reads FOLD_OLD as the line plays */
+  if (x.kind === 'ceilfold') FOLD_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' ? (TN && TN.side ? TN.side : 0) : '');
   let cached = tnSnapGet(x, cacheKey);
   if (cached) {
     /* this item was already dealt this session: put that exact groove back */
@@ -418,10 +428,13 @@ function tnApply(x, side) {
   const cur = TN.cur;
   if (!cur || cur.id !== x.id) tnSetup(x);
   const v = x.sides[side];
-  if (x.kind === 'colour') {
+  if (x.kind === 'colour' || x.kind === 'sndmatch') {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
+  } else if (x.kind === 'ceilfold') {
+    /* BASICS FIX 3: a live flag flip — the line's shift is computed as it plays */
+    FOLD_OLD = !v;
   } else if (x.kind === 'hookfix') {
     HOOKFIX_OLD = !v;
   } else if (x.kind === 'feel') {

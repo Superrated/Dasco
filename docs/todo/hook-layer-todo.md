@@ -1,5 +1,7 @@
 # Hook layer to-do
 
+- [ ] HELD on branch work/basics-fixes (base v1.885, not published): CONTOUR CEILING — a hook line that would cross C6 plays a whole octave lower as one line (`leadLineShift`, `FOLD_OLD` restores the per-note folding); lines that never cross are note-identical. TODAY item hook-ceiling-line (FUNKY MELODY, paris/2341) is Wim's taste call. Publish = merge the branch, then Wim rates the item.
+- [ ] Check D's reshape conviction (STRING RUN offenders) is DISPROVEN on re-measurement (first-capture artifact inside the flourish window; hookReshape moved zero notes in the traced plan; pool A/B shows no reshape-hurts signal) — no fix built on work/basics-fixes. Re-run Check D with the window set aside and capture-order rotation before convicting reshape again.
 - [x] v1.862 HOOK IN KEY (`HOOKFIX_OLD`): reshape judged against key ∪ chord tones (was a key-blind chord scale → half-step nudges, out-of-key moves); no-follow hooks reshape instead of transposing; arp/stab still follow. Waits for Wim's ear: TODAY `hook-stays-in-key`.
 - [x] v1.859: mayAlter guard — siblings/artic/arranger no longer move written notes; editor copy carries pi/nf marks and no longer re-spells scale copies (both conversion sites).
 

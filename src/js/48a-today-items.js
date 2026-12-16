@@ -11,7 +11,9 @@
    (the strings vibrato taper, a playback-time A/B on VIBTAP_OLD via miCfg), and
    the four patch-cutoff items voxcut / dxstr / dwell / hpiano (playback-time
    A/Bs on VOXCUT_OLD / DXSTR_OLD / DWELL_OLD / HPIANO_OLD via patchCutSync in
-   45-sounds.js). An item may carry tone: the hook sound its setup pins
+   45-sounds.js), sndmatch (sustain matching at deal time — a deal-time A/B on
+   SNDMATCH_OLD merged by TN_TRANS) and ceilfold (the contour ceiling, a
+   playback-time A/B on FOLD_OLD). An item may carry tone: the hook sound its setup pins
    (S.hookTone), so the judged patch is the one playing on both sides.
    seed+pack deal the same groove every visit. */
 const TODAY = [
@@ -194,6 +196,38 @@ const TODAY = [
     seed: 4444,
     pack: 'modern',
     tone: 'housepiano'
+  },
+  /* BASICS AUDIT Check C (2026-12-16): a third of sustained strings cards were
+     dealt a decaying sound, so their long lines died under the bow (worst:
+     ONE HELD NOTE on the harp — gone in about two seconds of an eight-bar
+     hold). The dealer now matches the sound's class to the card's at deal
+     time. A deal-time A/B on SNDMATCH_OLD, merged by TN_TRANS (only the
+     strings part changes). This deal is the audit's named conviction: ONE
+     HELD NOTE on the harp. */
+  {
+    id: 'str-sustain-match',
+    g: 'STRINGS',
+    t: 'STRINGS · A HELD NOTE GETS A SOUND THAT HOLDS',
+    q: 'Same groove both sides, and the strings play ONE HELD NOTE. On one side the dealer gives the card a sound that holds for the whole note. On the other it deals the harp, which dies away in a couple of seconds — the note is written long but you only hear its start. Hear it in the strings bed, all the way through.',
+    kind: 'sndmatch',
+    sides: [true, false],
+    seed: 7228,
+    pack: 'modern'
+  },
+  /* BASICS AUDIT Check B (2026-12-16): a hook line that crossed the C6 ceiling
+     had only its top notes folded down an octave, sawing the line's shape in
+     half (FUNKY MELODY: 16 of 38 notes folded mid-phrase). The whole line now
+     plays an octave lower instead, keeping its shape. A playback-time A/B on
+     FOLD_OLD. This deal plays FUNKY MELODY, the audit's named folding case. */
+  {
+    id: 'hook-ceiling-line',
+    g: 'HOOK',
+    t: 'HOOK · THE WHOLE LINE MOVES, NOT JUST THE TOP NOTES',
+    q: 'Same groove both sides, the hook plays FUNKY MELODY. The line climbs above the band’s top note. On one side only the notes above that line drop an octave, so the melody zig-zags. On the other the whole line plays an octave lower and keeps its shape. Hear it in the hook, where the line climbs highest.',
+    kind: 'ceilfold',
+    sides: [true, false],
+    seed: 2341,
+    pack: 'paris'
   }
 ];
 
@@ -215,7 +249,9 @@ const TODAY_KEEP = [
   'vox-filter-family',
   'dx-strings-ceiling',
   'hook-peak-settles',
-  'house-piano-decays'
+  'house-piano-decays',
+  'str-sustain-match',
+  'hook-ceiling-line'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

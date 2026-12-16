@@ -271,7 +271,7 @@ function bandHit(x) {
       });
       S.pushed = x.bar + 1;
     }
-    if (on.includes('chank') && aud('chank')) chankHit(t + x.f('chank'), gtrVoicing(ci), 'R', 0, 1);
+    if (on.includes('chank') && aud('chank')) chankHit(t + x.f('chank'), mayAlterPat('chank') ? gtrVoicing(ci).map(m => gtrGuard(m, ci)) : gtrVoicing(ci), 'R', 0, 1); /* CHANK CHORD GUARD */
     if (on.includes('hstr') && aud('hstr')) stringStab(t, ci, null, 0.6);
   } catch (e) {
     quiet(e);
