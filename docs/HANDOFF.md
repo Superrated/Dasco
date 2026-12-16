@@ -132,6 +132,19 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
+## Now (2026-12-16, v1.869 on main and on the public artifact)
+
+**v1.869 — CSS cleanup (Knipoog).** `src/style.css` 10,598 → 9,255 lines on the branch (−1,343, −12.7%):
+141 provably dead rules (680 lines — the old vocal-pad screen, superseded mix/master iterations, the
+pre-walk seed era), 127 fully-shadowed rules (485 lines — every declaration overridden later; deleting
+them changes no computed style), the gold selected-state unified to one canonical rule per live variant
+(the ~30 re-implementations grouped), and redundant @media wrappers folded. The proof on the branch was
+a computed-style probe (35 app states × 2 viewports, every element × every declared property — identical)
+plus pixel-compared screenshots. Merged onto v1.868 it lands as exactly the cleanup file + the 139 lines
+of v1.866 editor CSS, nothing else. The census's two errors are recorded in dasco-css-audit (one
+"shadowed" rule was an !important that actually wins — kept; the duplicate-block figure was an upper
+bound across media contexts). No live rule values changed.
+
 ## Now (2026-12-16, v1.868 on main and on the public artifact)
 
 **v1.868 — the retired past is deleted (Knipoog, under Wim's compatibility suspension).** −2,268 lines:
