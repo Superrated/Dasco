@@ -40,7 +40,11 @@
    definitions and the tnSetup/tnApply machinery that existed only for their
    kinds are gone. What remains is the six live items (pedalguard, seamcut,
    colour, kpass, feel, hookfix) and the generic sheet machinery. Ratings
-   for deleted ids stay in dd_today, untouched and never shown. */
+   for deleted ids stay in dd_today, untouched and never shown.
+   2026-12-16 (later): strturn joined the queue, then the four PATCH CUTOFF
+   items (voxcut, dxstr, dwell, hpiano) — playback-time A/Bs on their *_OLD
+   flags, landed by patchCutSync (45-sounds.js); their setups pin the judged
+   hook sound (x.tone in 48a), a property of those items. */
 const TN_KEY = 'dd_tonight'; /* legacy store, migrated into dd_today on load */
 const TN3_KEY = 'dd_tonight3'; /* legacy store, migrated into dd_today on load */
 const TD_KEY = 'dd_today';
@@ -70,7 +74,11 @@ const TN_SIDE = {
   feel: v => (v ? 'LOOSER BAND' : 'TIGHT (OLD)'),
   hookfix: v => (v ? 'HOOK IN KEY' : 'HOOK (OLD)'),
   strturn: v => (v ? 'NOTES KEPT' : 'AS SHIPPED'),
-  vibtap: v => (v ? 'VIBRATO TAPERED' : 'AS SHIPPED')
+  vibtap: v => (v ? 'VIBRATO TAPERED' : 'AS SHIPPED'),
+  voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
+  dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
+  dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
+  hpiano: v => (v ? 'BRIGHTNESS DECAYS' : 'AS SHIPPED (FIXED)')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -87,6 +95,11 @@ function tnResetAB() {
   HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
   STRTURN_OLD = false; /* TURN SEAM FIX 2: the shipped default keeps the strings' written notes at the turn */
   VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER: the shipped default tapers the strings vibrato at the top */
+  VOXCUT_OLD = false; /* PATCH CUTOFF FIXES (2026-12-16): the shipped default is the fixed patches */
+  DXSTR_OLD = false;
+  DWELL_OLD = false;
+  HPIANO_OLD = false;
+  patchCutSync(); /* land the reset on HOOK2/LPMUL and re-post the patch table */
   if (typeof miCfg === 'function') miCfg(); /* re-post the worklet state (strings snap, vibrato taper) with the reset */
   if (TN_SEEN) {
     S.dealSeen = TN_SEEN;
@@ -305,6 +318,15 @@ function tnSetup(x) {
     VIBTAP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
     if (typeof miCfg === 'function') miCfg();
   }
+  if (x.kind === 'voxcut' || x.kind === 'dxstr' || x.kind === 'dwell' || x.kind === 'hpiano') {
+    /* PATCH CUTOFF FIXES: playback-time A/B — the side's flag goes on, then patchCutSync lands
+       it on the patch table and the lead bus before anything plays */
+    if (x.kind === 'voxcut') VOXCUT_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+    if (x.kind === 'dxstr') DXSTR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+    if (x.kind === 'dwell') DWELL_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+    if (x.kind === 'hpiano') HPIANO_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+    patchCutSync();
+  }
   const cacheKey = x.id + '|' + (x.kind === 'colour' ? (TN && TN.side ? TN.side : 0) : '');
   let cached = tnSnapGet(x, cacheKey);
   if (cached) {
@@ -367,6 +389,12 @@ function tnSetup(x) {
     }
     if (A) grooveApply({ s: tnMerge(A, B, TN_TRANS[x.kind]), name: '' });
   }
+  if (x.tone)
+    /* an item may pin the hook sound it judges (the PATCH CUTOFF items): the dealt groove's
+       notes stay exactly as dealt — only the sound is set to the named patch, on both sides,
+       so the flag is the only difference the ear is asked about. Set after the deal/cache/
+       merge on every setup, so a cached groove pins the same way. */
+    S.hookTone = x.tone;
   S.mode = 'walk';
   S.loop8 = false;
   S.follow = {};
@@ -406,6 +434,14 @@ function tnApply(x, side) {
     /* STRINGS VIBRATO TAPER: re-post the cfg so the side switches live on the playing groove */
     VIBTAP_OLD = !v;
     if (typeof miCfg === 'function') miCfg();
+  } else if (x.kind === 'voxcut' || x.kind === 'dxstr' || x.kind === 'dwell' || x.kind === 'hpiano') {
+    /* PATCH CUTOFF FIXES: patchCutSync re-posts the patch table and re-sets the lead bus, so
+       the side switches live on the playing groove like the other playback-time kinds */
+    if (x.kind === 'voxcut') VOXCUT_OLD = !v;
+    if (x.kind === 'dxstr') DXSTR_OLD = !v;
+    if (x.kind === 'dwell') DWELL_OLD = !v;
+    if (x.kind === 'hpiano') HPIANO_OLD = !v;
+    patchCutSync();
   }
   dirty();
 }

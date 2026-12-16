@@ -139,6 +139,94 @@ const hkMap = id => HOOK_DROPPED[id] || (HOOK2[id] ? id : HOOK_DROPPED[HOOK_MAP[
 Object.keys(HOOK2).forEach(k => {
   LPMUL.lead[k] = Math.min(5.5, HOOK2[k].lp * 1.4);
 });
+/* ---------- PATCH CUTOFF FIXES (2026-12-16) ----------
+   Wim's feeling ("the synths have a too high filter cutoff preset") was checked three ways —
+   THEORY / COMPARE / PEAKS (workspace dasco-cutoff-check): the system is honest, five patches
+   deviate from the real devices they imitate, and one mechanism (the v1.325 opening, left
+   unclosed on two held-note patches) holds attack peaks open far too long. Wim approved the
+   four fixes below ("Ok do the proposed patch fixes", 2026-12-16). Each fix sits behind its
+   own *_OLD flag (declared with the other TODAY flags in 47-groove.js) so TODAY can A/B it by
+   ear; a flag flip lands through patchCutSync(), which rewrites the values below, re-posts the
+   patch table to the worklet (miCfg) and re-sets the lead bus. Nothing else moves: the v1.325
+   pass and its other 22 carriers keep their values, and the brass/stab attack peaks — the era's
+   own signature, to the hardware's own ceiling — are untouched. */
+const PATCHCUT_NEW = {
+    /* 1) VOX + TALKBOX INTO THE FAMILY (VOXCUT_OLD): the real voice machines are formant-bound —
+       a VP-330's analysis bands end at 7 kHz, a talkbox driver is rated to 8 kHz and what the
+       mouth radiates lives under ~3.5 kHz. These two sustained at 18.4 / 14.9 kHz at C4: a filter
+       that never closes. cut is set so the SUSTAIN lands in family at C4 (fe/fs untouched):
+       voxsynth 4500 / 2^(1.2*0.5) = 2970, talkbox 5000 / 2^(1.4*0.4) = 3392. */
+    voxsynth: { cut: 2970 },
+    talkbox: { cut: 3392 },
+    /* 2) FM STRINGS AT THE STRINGS' OWN CEILING (DXSTR_OLD): no voice filter by design (the DX7
+       has none either), so the bus is the patch's only filter. v1.328 raised lp to 5.5 — a bus of
+       11 kHz, 2.3x the strings part's own twice-lowered 4.8 kHz cap, where the real string
+       machines live under ~4-6 kHz. lp 1.7 -> LPMUL 2.38 -> bus 4760 Hz, these two patches only. */
+    dxstrings: { lp: 1.7 },
+    dxfullstr: { lp: 1.7 },
+    /* 3) THE DWELLERS SETTLE (DWELL_OLD): breathlead and glowkeys are the two patches whose attack
+       peak never leaves — 315 / 196 ms above 9 kHz per note at C5, duty ~1 at stab rates — because
+       both still carry the raw v1.325 opening (cut x1.35, fe +0.4) in held-note roles. The fix
+       lands the HALVED opening as the pass output for these two patches only (x1.35 -> x1.175,
+       +0.4 -> +0.2, computed from the raw table): breathlead cut 3000x1.175, fe 0.6+0.2; glowkeys
+       cut 4000x1.175, fe 0.5+0.2. Predicted (PEAKS remedy A): the dwell above 9 kHz at C5 falls
+       to ~0 / ~17 ms, C6 peaks drop ~1.5-3 kHz, sustains keep their shape (fs untouched). The
+       pass itself and its other 22 carriers are NOT edited — this decision and its date are
+       recorded here, as the values are produced by that pass at load time. */
+    breathlead: { cut: 3525, fe: 0.8 },
+    glowkeys: { cut: 4700, fe: 0.7 },
+    /* 4) HOUSE PIANO GETS ITS ENVELOPE (HPIANO_OLD): the M1's Piano 16' acquits the brightness
+       (VDF ~60/99, genuinely bright when hit) and convicts the fixity — the real cutoff is driven
+       by a filter envelope and velocity, and this was the only hook patch whose filter never
+       moved at all (fe 0). Now cut 2250 with fe 2 / fs 0.5: the attack peak lands exactly where
+       the fixed filter sat (2250 x 2^2 = 9000 at C4, 11876 at C6) and settles to half of it in Hz
+       (4500 at C4), with fd 0.5 so the brightness decays with the note, a little ahead of the
+       patch's own 1 s amp decay — a piano's brightness leaves first. Nothing else about the
+       patch changes: level, layers and the hollow notch stay as they were. */
+    housepiano: { cut: 2250, fe: 2, fs: 0.5, fd: 0.5 }
+  },
+  PATCHCUT_OLD = {
+    /* the values the load-time passes above produce on v1.879, kept so each *_OLD flag restores
+       its fix exactly — the TODAY B side, and the control for the scorecard proof */
+    voxsynth: { cut: 12150 },
+    talkbox: { cut: 10125 },
+    dxstrings: { lp: 5.5 },
+    dxfullstr: { lp: 5.5 },
+    breathlead: { cut: 4050, fe: 1 },
+    glowkeys: { cut: 5400, fe: 0.9 },
+    housepiano: { cut: 9000, fe: 0, fs: 0, fd: 0.22 }
+  };
+function patchCutApply(voxOld, dxOld, dwellOld, hpOld) {
+  const T = [
+    [voxOld, ['voxsynth', 'talkbox']],
+    [dxOld, ['dxstrings', 'dxfullstr']],
+    [dwellOld, ['breathlead', 'glowkeys']],
+    [hpOld, ['housepiano']]
+  ];
+  for (const [old, ids] of T)
+    for (const id of ids) {
+      const P = HOOK2[id];
+      if (!P) continue;
+      Object.assign(P, (old ? PATCHCUT_OLD : PATCHCUT_NEW)[id]);
+      LPMUL.lead[id] = Math.min(5.5, P.lp * 1.4);
+    }
+}
+/* TODAY flips a flag, then calls this: the worklet gets the patch table again (miCfg posts hkP)
+   and the lead bus is re-set for the sound playing now (fix 2 IS the bus) */
+function patchCutSync() {
+  patchCutApply(VOXCUT_OLD, DXSTR_OLD, DWELL_OLD, HPIANO_OLD);
+  try {
+    miCfg();
+  } catch (e) {
+    quiet(e);
+  }
+  try {
+    if (ctx) setLPF('lead');
+  } catch (e) {
+    quiet(e);
+  }
+}
+patchCutApply(false, false, false, false); /* the shipped default: the fixes on (the flags start false) */
 /* chorus, plate and LAYER for the hook sound playing now */
 function hookFx() {
   const P = HOOK2[hookTone()];
