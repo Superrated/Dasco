@@ -15,11 +15,12 @@ const BASS_STYLES = ['chic', 'funk', 'octave', 'italo', 'one', 'moog', 'offbeat'
    after an ear round; the melodic styles (chic, funk, evolve) never pedal,
    their lines are written against each chord. */
 const BASS_PEDAL = { octave: 1, italo: 1, one: 1, offbeat: 1, pulse: 1 };
-/* pick a line: the first BASS_TIER lines of a style (KEEPs + research lines) 4 times out of 5 */
+/* pick a line: the style's main deck (BASS_DECK) 4 times out of 5, the rest pool otherwise —
+   the same decks the card dealer uses (bassDealLine); skipped lines are never picked */
 function bassLinePick(st, rf) {
-  const n = (typeof BASS_N0 !== 'undefined' && BASS_N0[st]) || (BASS_LIB[st] || BASS_LIB.chic).length,
-    t = BASS_TIER[st] || n;
-  return rf() < 0.8 || t >= n ? Math.floor(rf() * t) : t + Math.floor(rf() * (n - t));
+  const { main, ok } = bassPools(st),
+    P = rf() < 0.8 && main.length ? main : ok;
+  return P[Math.floor(rf() * P.length)];
 }
 const HOOK_KINDS = ['riff', 'arp', 'acid'];
 /* v1.0: SYNC BASS made way for WOBBLE BASS; grooves saved with it get the new one */ const bassTone = () => {
