@@ -196,14 +196,16 @@ function singSheet(again) {
     const takes = (bufs, pick, best, nm) => {
       rowTk.textContent = '';
       if (bufs.length < 2) return;
-      bufs.forEach((tb, j) => {
-        const x = btn('TAKE ' + (j + 1) + (j === best ? ' ★' : ''), () => {
-          singPut(i, tb, nm, true);
-          takes(bufs, j, best, nm);
-        });
-        if (j === pick) x.classList.add('on');
-        rowTk.append(x);
-      });
+      rowTk.append(
+        ...pickBtns(
+          bufs.map((tb, j) => [j, 'TAKE ' + (j + 1) + (j === best ? ' ★' : '')]),
+          pick,
+          j => {
+            singPut(i, bufs[j], nm, true);
+            takes(bufs, j, best, nm);
+          }
+        )
+      );
     };
     const rec = async () => {
       if (voxRun) return;

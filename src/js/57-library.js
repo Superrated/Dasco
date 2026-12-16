@@ -10,13 +10,7 @@ const LIB_TABS = [
   ['cards', 'PATTERNS']
 ];
 function libTabs(on, after) {
-  const s = el('div', 'seg libtabs');
-  LIB_TABS.forEach(([k, l]) => {
-    const x = btn(l, () => libSheet(k, after));
-    if (k === on) x.classList.add('on');
-    s.append(x);
-  });
-  return s;
+  return pickRow('seg libtabs', LIB_TABS, on, k => libSheet(k, after));
 }
 function libSheet(tab, after) {
   tab = tab === 'songs' ? 'grooves' : tab || 'grooves';
@@ -723,17 +717,10 @@ async function libDraw(tab, after) {
     } else if (G) b.append(row(btn('LOOPS, VOCALS, PATTERNS ▸', () => libSheet('loops', after))));
     const nav =
       pages > 1
-        ? [
-            btn('◀', () => {
-              S.libPg = Math.max(0, pg - 1);
-              re();
-            }),
-            el('span', 'minepg', pg + 1 + ' / ' + pages),
-            btn('▶', () => {
-              S.libPg = Math.min(pages - 1, pg + 1);
-              re();
-            })
-          ]
+        ? pagerBtns(pg, pages, n => {
+            S.libPg = n;
+            re();
+          })
         : [];
     if (!G && !after)
       nav.push(
@@ -1004,12 +991,7 @@ async function voxLibPick(i, pg) {
     });
     b.append(
       list,
-      row(
-        btn('◀', () => voxLibPick(i, Math.max(0, pg - 1))),
-        el('span', 'minepg', pg + 1 + ' / ' + pages),
-        btn('▶', () => voxLibPick(i, Math.min(pages - 1, pg + 1))),
-        btn('BACK', () => voxSheet(i, 'get'), 'gold')
-      )
+      row(...pagerBtns(pg, pages, n => voxLibPick(i, n)), btn('BACK', () => voxSheet(i, 'get'), 'gold'))
     );
   });
 }
@@ -1192,19 +1174,22 @@ function voxPlanApply(i, id) {
 function voxPlans(i) {
   sheet(b => {
     b.append(el('h2', '', 'VOCAL PLAN'), el('p', '', 'One tap puts your line in the right places of the song.'));
-    const g = el('div', 'vstyles');
-    VOX_PLANS.forEach(([id, n, d]) => {
-      const x = btn(n, () => {
-        const k = voxPlanApply(i, id);
+    const g = pickRow(
+      'vstyles',
+      VOX_PLANS.map(([id, n]) => [id, n]),
+      S.vox[i].planId,
+      id => {
+        const P = VOX_PLANS.find(q => q[0] === id),
+          n = P[1],
+          d = P[2],
+          k = voxPlanApply(i, id);
         saveSoon();
         refresh();
         closeSheet();
-        toast(n + ': ' + d + (k < VOX_PLANS.find(q => q[0] === id)[3].length ? ' (some slots were taken)' : ''));
+        toast(n + ': ' + d + (k < P[3].length ? ' (some slots were taken)' : ''));
         if (typeof sgtSay === 'function') sgtSay('Plan set. Hear it in SONG mode.');
-      });
-      if (S.vox[i].planId === id) x.classList.add('on');
-      g.append(x);
-    });
+      }
+    );
     b.append(
       g,
       row(

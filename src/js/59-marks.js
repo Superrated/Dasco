@@ -161,32 +161,26 @@ function markSheet(snap) {
   sheet(b => {
     b.classList.add('markbox');
     b.append(el('h2', '', 'MARK WHAT YOU HEAR'), el('p', 'minehint', '1. Which part?'));
-    const g = el('div', 'markgrid');
-    MARK_PARTS.forEach(([p, l]) => {
-      const x = btn(l, () => {
-        markP = p;
-        markSheet(snap);
-      });
-      if (p === markP) x.classList.add('on');
+    const g = pickRow('markgrid', MARK_PARTS, markP, p => {
+      markP = p;
+      markSheet(snap);
+    }, { each: (x, p) => {
       if (snap.parts[p] && snap.parts[p].off) x.classList.add('dim');
-      g.append(x);
-    });
+    } });
     b.append(g);
     const s = snap.parts[markP];
     b.append(el('p', 'markinfo', s ? (s.pat ? s.pat + ' · ' : '') + (s.snd || '') : 'everything together'));
     b.append(el('p', 'minehint', '2. What about it?'));
-    const w = el('div', 'markgrid');
-    MARK_WHAT.forEach(([k, l]) => {
-      const x = btn(
-        l,
-        () => {
-          markAdd(snap, markP, k);
-          closeSheet();
-        },
-        k === 'great' ? 'gold' : ''
-      );
-      w.append(x);
-    });
+    const w = pickRow(
+      'markgrid',
+      MARK_WHAT,
+      null,
+      k => {
+        markAdd(snap, markP, k);
+        closeSheet();
+      },
+      { cls: k => (k === 'great' ? 'gold' : '') }
+    );
     b.append(w);
     const n = markList().length;
     b.append(

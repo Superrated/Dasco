@@ -318,6 +318,45 @@ function kpDone(p, O) {
     mineNameSheet(p, O);
   }
 }
+/* ---------- the writers' ⋯ menu, shared (dup pass): every writer's menu is
+   the same skeleton — the FULL GRID row, any writer-only rows, the two clear
+   rows and the way back. Only the clear bodies differ per writer (a pitched
+   bar is a note list, a drum bar a lane map), so they arrive as callbacks.
+   bar() reads the cursor's bar at tap time, for the toast. ---------- */
+function kpGridRow(p, extra) {
+  return row(
+    btn('▦ FULL GRID', () => {
+      S.kpGrid = 1;
+      mineSheet(p, 'write');
+    }),
+    ...(extra || [])
+  );
+}
+function kpClearRows(p, bar, clearBar, clearAll) {
+  return [
+    row(
+      btn('CLEAR THIS BAR', () => {
+        clearBar();
+        toast('Bar ' + (bar() + 1) + ' cleared.');
+      }),
+      btn('CLEAR ALL BARS', () => {
+        clearAll();
+        toast('All bars cleared.');
+      })
+    ),
+    row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+  ];
+}
+function kpMoreSheet(p, say, bar, clearBar, clearAll, mid) {
+  sheet(b2 => {
+    b2.append(
+      el('h2', '', 'KEYPAD · MORE'),
+      el('p', '', say),
+      ...(mid || []),
+      ...kpClearRows(p, bar, clearBar, clearAll)
+    );
+  });
+}
 /* ================= PATTERN EDITOR V2 — THE KEYPAD =================
    Wim + Claude's design (2026-12-14), built by Knipoog the same day:
    MINE opens into a note typer, not a grid. The picture on top is VIEW
@@ -789,17 +828,11 @@ function keypadWrite(b, p, O, W) {
     sheet(b2 => {
       kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
       const L = SOUNDS[p] || [],
-        cur = sndId(p),
-        list = el('div', 'kpsndlist');
-      L.forEach(([id, name]) => {
-        const x = btn(name, () => {
+        list = pickRow('kpsndlist', L, sndId(p), id => {
           setSnd(p, id);
           saveSoon();
           mineSheet(p, 'write');
         });
-        if (id === cur) x.classList.add('on');
-        list.append(x);
-      });
       b2.append(
         el('h2', '', (WLABEL[p] || p).toUpperCase() + ' SOUND'),
         el(
@@ -1377,23 +1410,22 @@ function keypadWrite(b, p, O, W) {
             mineSheet(p, 'write');
           })
         ),
-        row(
-          btn('CLEAR THIS BAR', () => {
+        ...kpClearRows(
+          p,
+          () => K.bar,
+          () => {
             snap();
             putBar(K.bar, []);
             re();
             mineSheet(p, 'write');
-            toast('Bar ' + (K.bar + 1) + ' cleared.');
-          }),
-          btn('CLEAR ALL BARS', () => {
+          },
+          () => {
             snap();
             O.ev = [];
             re();
             mineSheet(p, 'write');
-            toast('All bars cleared.');
-          })
-        ),
-        row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
+          }
+        )
       );
     });
   };
@@ -1705,17 +1737,11 @@ function drumKeypadWrite(b, p, O, W) {
     sheet(b2 => {
       kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
       const L = SOUNDS[p] || [],
-        cur = sndId(p),
-        list = el('div', 'kpsndlist');
-      L.forEach(([id, name]) => {
-        const x = btn(name, () => {
+        list = pickRow('kpsndlist', L, sndId(p), id => {
           setSnd(p, id);
           saveSoon();
           mineSheet(p, 'write');
         });
-        if (id === cur) x.classList.add('on');
-        list.append(x);
-      });
       /* v1.866 (elevation) AUDITION, honestly scoped: every drum voice reads
          its buffers from the CURRENT kit at call time (kit() in 41-drums.js)
          — there is no per-call kit, so a kit cannot be played before it is
@@ -2051,17 +2077,25 @@ function drumKeypadWrite(b, p, O, W) {
       re();
       redraw();
     }),
-    btn('⋯', () => {
-      sheet(b2 => {
-        b2.append(
-          el('h2', '', 'KEYPAD · MORE'),
-          el('p', '', 'The all-lanes grid stays here for seeing every hit at once.'),
-          row(
-            btn('▦ FULL GRID', () => {
-              S.kpGrid = 1;
-              mineSheet(p, 'write');
-            })
-          ),
+    btn('⋯', () =>
+      kpMoreSheet(
+        p,
+        'The all-lanes grid stays here for seeing every hit at once.',
+        () => K.bar,
+        () => {
+          snap();
+          putBar(K.bar, {});
+          re();
+          mineSheet(p, 'write');
+        },
+        () => {
+          snap();
+          lanes.forEach(l => (O.rows[l] = []));
+          re();
+          mineSheet(p, 'write');
+        },
+        [
+          kpGridRow(p),
           /* v1.866 (elevation) COPY / PASTE BAR: SAME only reaches the bar
              before; this carries any bar to any bar — copy here, walk to
              the bar you want, paste from this same menu. */
@@ -2079,27 +2113,10 @@ function drumKeypadWrite(b, p, O, W) {
               mineSheet(p, 'write');
               toast('Pasted into bar ' + (K.bar + 1) + '. UNDO goes back.');
             })
-          ),
-          row(
-            btn('CLEAR THIS BAR', () => {
-              snap();
-              putBar(K.bar, {});
-              re();
-              mineSheet(p, 'write');
-              toast('Bar ' + (K.bar + 1) + ' cleared.');
-            }),
-            btn('CLEAR ALL BARS', () => {
-              snap();
-              lanes.forEach(l => (O.rows[l] = []));
-              re();
-              mineSheet(p, 'write');
-              toast('All bars cleared.');
-            })
-          ),
-          row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
-        );
-      });
-    }),
+          )
+        ]
+      )
+    ),
     btn('DONE', () => {
       if (S.walkSolo === p) walkSolo(null); /* v1.866 (elevation): leave the writer, the band comes back — the walk screen's rule */
       kpDone(p, O);
@@ -2242,17 +2259,11 @@ function strokeKeypadWrite(b, p, O, W) {
     sheet(b2 => {
       kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
       const L = SOUNDS[p] || [],
-        cur = sndId(p),
-        list = el('div', 'kpsndlist');
-      L.forEach(([id, name]) => {
-        const x = btn(name, () => {
+        list = pickRow('kpsndlist', L, sndId(p), id => {
           setSnd(p, id);
           saveSoon();
           mineSheet(p, 'write');
         });
-        if (id === cur) x.classList.add('on');
-        list.append(x);
-      });
       b2.append(
         el('h2', '', (WLABEL[p] || p).toUpperCase() + ' SOUND'),
         el(
@@ -2451,37 +2462,26 @@ function strokeKeypadWrite(b, p, O, W) {
       redraw();
       toast('✨ Magic variation applied. UNDO goes back.');
     }),
-    btn('⋯', () => {
-      sheet(b2 => {
-        b2.append(
-          el('h2', '', 'KEYPAD · MORE'),
-          el('p', '', 'The full grid stays here — it is also where a POP stroke picks its note.'),
-          row(
-            btn('▦ FULL GRID', () => {
-              S.kpGrid = 1;
-              mineSheet(p, 'write');
-            })
-          ),
-          row(
-            btn('CLEAR THIS BAR', () => {
-              snap();
-              putBar(K.bar, []);
-              re();
-              mineSheet(p, 'write');
-              toast('Bar ' + (K.bar + 1) + ' cleared.');
-            }),
-            btn('CLEAR ALL BARS', () => {
-              snap();
-              O.ev = [];
-              re();
-              mineSheet(p, 'write');
-              toast('All bars cleared.');
-            })
-          ),
-          row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
-        );
-      });
-    }),
+    btn('⋯', () =>
+      kpMoreSheet(
+        p,
+        'The full grid stays here — it is also where a POP stroke picks its note.',
+        () => K.bar,
+        () => {
+          snap();
+          putBar(K.bar, []);
+          re();
+          mineSheet(p, 'write');
+        },
+        () => {
+          snap();
+          O.ev = [];
+          re();
+          mineSheet(p, 'write');
+        },
+        [kpGridRow(p)]
+      )
+    ),
     btn('DONE', () => kpDone(p, O), 'gold')
   );
   foot.classList.add('minefoot');
@@ -2939,43 +2939,35 @@ function chordKeypadWrite(b, p, O, W) {
       redraw();
       toast('✨ Magic variation applied. UNDO goes back.');
     }),
-    btn('⋯', () => {
-      sheet(b2 => {
-        b2.append(
-          el('h2', '', 'KEYPAD · MORE'),
-          el('p', '', 'The full grid and the LIVE pads stay here.'),
-          row(
-            btn('▦ FULL GRID', () => {
-              S.kpGrid = 1;
-              mineSheet(p, 'write');
-            }),
+    btn('⋯', () =>
+      kpMoreSheet(
+        p,
+        'The full grid and the LIVE pads stay here.',
+        () => K.bar,
+        () => {
+          snap();
+          putBar(K.bar, []);
+          re();
+          mineSheet(p, 'write');
+        },
+        () => {
+          snap();
+          O.ev = [];
+          re();
+          mineSheet(p, 'write');
+        },
+        [
+          kpGridRow(p, [
             btn('🎹 LIVE PADS', () => {
               S.kpGrid = 1;
               S.mineLive = true;
               ensureAudio();
               mineSheet(p, 'write');
             })
-          ),
-          row(
-            btn('CLEAR THIS BAR', () => {
-              snap();
-              putBar(K.bar, []);
-              re();
-              mineSheet(p, 'write');
-              toast('Bar ' + (K.bar + 1) + ' cleared.');
-            }),
-            btn('CLEAR ALL BARS', () => {
-              snap();
-              O.ev = [];
-              re();
-              mineSheet(p, 'write');
-              toast('All bars cleared.');
-            })
-          ),
-          row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
-        );
-      });
-    }),
+          ])
+        ]
+      )
+    ),
     btn('DONE', () => kpDone(p, O), 'gold')
   );
   foot.classList.add('minefoot');

@@ -582,16 +582,18 @@ function humSheet(part, o) {
             : a,
         0
       );
-      takes.forEach((t, i) => {
-        const x = btn('TAKE ' + (i + 1) + (i === best ? ' ★' : ''), () => {
-          pick = i;
-          put(t);
-          showTakes();
-          st.textContent = 'Take ' + (i + 1) + ' is playing.';
-        });
-        if (i === pick) x.classList.add('on');
-        tk.append(x);
-      });
+      tk.append(
+        ...pickBtns(
+          takes.map((t, i) => [i, 'TAKE ' + (i + 1) + (i === best ? ' ★' : '')]),
+          pick,
+          i => {
+            pick = i;
+            put(takes[i]);
+            showTakes();
+            st.textContent = 'Take ' + (i + 1) + ' is playing.';
+          }
+        )
+      );
     };
     const rb = btn(
       '🎤 HUM',
@@ -746,25 +748,27 @@ function humSheet(part, o) {
     const mixRow = el('div', 'frow humtakes'),
       mixDraw = () => {
         mixRow.textContent = '';
-        [
-          ['hum', '🎤 MY HUM'],
-          ['mix', '⚖ MIX'],
-          ['card', '🃏 CARD']
-        ].forEach(([k, l]) => {
-          const x = btn(l, () => {
-            mix = k;
-            mixDraw();
-            if (pick >= 0) put(takes[pick]);
-            st.textContent =
-              k === 'hum'
-                ? 'Your notes and your rhythm, as you hummed them.'
-                : k === 'mix'
-                  ? 'Your notes, with the groove of the bass card closest to your hum.'
-                  : 'The bass card closest to your hum, as the band plays it.';
-          });
-          if (k === mix) x.classList.add('on');
-          mixRow.append(x);
-        });
+        mixRow.append(
+          ...pickBtns(
+            [
+              ['hum', '🎤 MY HUM'],
+              ['mix', '⚖ MIX'],
+              ['card', '🃏 CARD']
+            ],
+            mix,
+            k => {
+              mix = k;
+              mixDraw();
+              if (pick >= 0) put(takes[pick]);
+              st.textContent =
+                k === 'hum'
+                  ? 'Your notes and your rhythm, as you hummed them.'
+                  : k === 'mix'
+                    ? 'Your notes, with the groove of the bass card closest to your hum.'
+                    : 'The bass card closest to your hum, as the band plays it.';
+            }
+          )
+        );
       };
     mixRow.hidden = true;
     mixDraw();

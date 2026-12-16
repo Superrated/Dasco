@@ -48,6 +48,48 @@ function lab(t) {
   const l = el('label', '', t);
   return l;
 }
+/* ---------- the sheet kit (dup pass): the pick-one row/grid and the pager
+   kernel the sheets used to hand-roll per screen, built once here ----------
+   pickBtns(items, cur, pick, opts): one button per [key, label]; the button
+   whose key equals cur carries 'on'. cur may be a value or a function
+   returning it. opts: live — after a pick, re-mark 'on' from cur() (the
+   in-place segs whose sheet does not rebuild); disabled — (key) => bool;
+   cls — (key) => button class; each — (btn, key) finishing hook.
+   pickRow(cls, ...) wraps the buttons in a div of that class.
+   pagerBtns(pg, pages, go): the ◀ n / N ▶ kernel of the paged lists. */
+function pickBtns(items, cur, pick, opts) {
+  const o = opts || {},
+    curV = () => (typeof cur === 'function' ? cur() : cur),
+    out = [];
+  items.forEach(([k, l]) => {
+    const x = btn(
+      l,
+      () => {
+        pick(k, x);
+        if (o.live)
+          out.forEach((c, j) => c.classList.toggle('on', items[j][0] === curV()));
+      },
+      o.cls ? o.cls(k) : ''
+    );
+    x.classList.toggle('on', k === curV());
+    if (o.disabled && o.disabled(k)) x.disabled = true;
+    if (o.each) o.each(x, k);
+    out.push(x);
+  });
+  return out;
+}
+function pickRow(cls, items, cur, pick, opts) {
+  const r = el('div', cls);
+  r.append(...pickBtns(items, cur, pick, opts));
+  return r;
+}
+function pagerBtns(pg, pages, go) {
+  return [
+    btn('◀', () => go(Math.max(0, pg - 1))),
+    el('span', 'minepg', pg + 1 + ' / ' + pages),
+    btn('▶', () => go(Math.min(pages - 1, pg + 1)))
+  ];
+}
 function setSheet() {
   sheet(b => {
     b.classList.add('setbox');
@@ -78,25 +120,27 @@ function setSheet() {
     const ll = lab('SWING');
     ll.htmlFor = 'swingR';
     swu();
-    const eng = el('div', 'seg');
     /* v1.312 engines (40-audio.js ecoFx): RICH and LIGHT (every voice, lighter effects). Exports always render with the full engine.
        v1.427 LIGHTEST (no Mutable Instruments voices) is gone: it changed the sound a lot for little; a phone that had it plays LIGHT */
     const engNow = () => (ecoFx() ? 'LIGHT' : 'RICH');
-    ['RICH', 'LIGHT'].forEach(t => {
-      const x = btn(t, () => {
+    const eng = pickRow(
+      'seg',
+      [
+        ['RICH', 'RICH'],
+        ['LIGHT', 'LIGHT']
+      ],
+      engNow,
+      t => {
         const was = engNow();
         SHED = 0; /* your own choice beats the automatic one */
         S.engSet = true;
         S.lite = t === 'LIGHT';
         S.light = false;
-        [...eng.children].forEach(c => c.classList.toggle('on', c.textContent === engNow()));
         saveSoon();
         if (was !== t && ctx) resetAudio(true);
-      });
-      x.style.minHeight = '42px';
-      x.classList.toggle('on', engNow() === t);
-      eng.append(x);
-    });
+      },
+      { live: true, each: x => (x.style.minHeight = '42px') }
+    );
     /* BAND ENDING: how the whole band ends a phrase every 8th bar (it used to hide under the chords) */
     const BV = ['NONE', 'TURNAROUND', 'TOGETHER'],
       beCur = () => (S.togEnd || S.keysLift === 'tog' ? 2 : S.turnaround ? 1 : 0),
@@ -1593,20 +1637,22 @@ async function perfSheet() {
 /* v1.427 RESPONSE in SETTINGS > PHONE AUDIO: AUTO, FAST or SAFE (the audio buffer, 40-audio.js latPick). Kept per phone in localStorage */
 const latNow = () => (LAT_HINT === 'interactive' ? 'FAST' : 'SAFE') + ' (' + LAT_WHY + ')';
 function latSeg() {
-  const s = el('div', 'seg'),
-    cur = () => {
-      try {
-        return localStorage.getItem('dd_latpref') || 'auto';
-      } catch (e) {
-        return 'auto';
-      }
-    };
-  [
-    ['auto', 'AUTO'],
-    ['fast', 'FAST'],
-    ['safe', 'SAFE']
-  ].forEach(([k, n]) => {
-    const x = btn(n, () => {
+  const cur = () => {
+    try {
+      return localStorage.getItem('dd_latpref') || 'auto';
+    } catch (e) {
+      return 'auto';
+    }
+  };
+  return pickRow(
+    'seg',
+    [
+      ['auto', 'AUTO'],
+      ['fast', 'FAST'],
+      ['safe', 'SAFE']
+    ],
+    cur,
+    k => {
       try {
         localStorage.setItem('dd_latpref', k);
         if (k === 'auto') localStorage.removeItem('dd_latfb'); /* AUTO again: one more try on the fast buffer */
@@ -1615,15 +1661,11 @@ function latSeg() {
       }
       const was = LAT_HINT;
       [LAT_HINT, LAT_WHY] = latPick();
-      [...s.children].forEach(c => c.classList.toggle('on', c === x));
       if (was !== LAT_HINT && ctx) resetAudio(true);
       sgtSay('Response: ' + latNow() + '.');
-    });
-    x.style.minHeight = '42px';
-    x.classList.toggle('on', cur() === k);
-    s.append(x);
-  });
-  return s;
+    },
+    { live: true, each: x => (x.style.minHeight = '42px') }
+  );
 }
 /* ---------- v1.176 the four fattening tricks' values (dd_mixlab in this browser). Tuned on the MIX page now;
    the dev MIX LAB sheet that used to tune them here was deleted in the 2026-12-15 dev cleanup ---------- */
@@ -1663,12 +1705,12 @@ function mixLabApply() {
 function voxTipsSheet(i, pg) {
   pg = pg || 0;
   sheet(b => {
-    const tabs = el('div', 'seg');
-    VOX_TIPS_PAGES.forEach(([l], k) => {
-      const x = btn(l, () => voxTipsSheet(i, k));
-      if (k === pg) x.classList.add('on');
-      tabs.append(x);
-    });
+    const tabs = pickRow(
+      'seg',
+      VOX_TIPS_PAGES.map(([l], k) => [k, l]),
+      pg,
+      k => voxTipsSheet(i, k)
+    );
     const ul = el('div', 'vtips');
     ul.style.cssText = 'display:flex;flex-direction:column;gap:9px;margin:10px 2px;line-height:1.35';
     VOX_TIPS_PAGES[pg][1].forEach(t => ul.append(el('p', '', (/^\d|^ /.test(t) ? '' : '• ') + t)));
@@ -1714,18 +1756,18 @@ function voxSheet(i, tab) {
       play = () => {
         if (v.buf) voxPreview(i);
       };
-    const tabs = el('div', 'seg ktabs vtabs');
-    [
-      /* v1.476 plain words: the take itself, how it sounds, where it plays in the song */
-      ['get', 'TAKE'],
-      ['style', 'SOUND'],
-      ['when', 'IN THE SONG']
-    ].forEach(([k, l]) => {
-      const x = btn(l, () => go(k));
-      if (T === k) x.classList.add('on');
-      if (k !== 'get' && !v.buf) x.disabled = true;
-      tabs.append(x);
-    });
+    const tabs = pickRow(
+      'seg ktabs vtabs',
+      [
+        /* v1.476 plain words: the take itself, how it sounds, where it plays in the song */
+        ['get', 'TAKE'],
+        ['style', 'SOUND'],
+        ['when', 'IN THE SONG']
+      ],
+      T,
+      k => go(k),
+      { disabled: k => k !== 'get' && !v.buf }
+    );
     b.append(el('h2', '', 'VOCAL ' + (i + 1) + (v.name ? ' · ' + v.name.toUpperCase().slice(0, 16) : '')), tabs);
     if (T === 'get') {
       const st = el(
@@ -1904,14 +1946,14 @@ function voxSheet(i, tab) {
       const tk =
         VOX_TAKES && VOX_TAKES.i === i && v.name === VOX_TAKES.name
           ? row(
-              ...VOX_TAKES.bufs.map((tb, j) => {
-                const x = btn('TAKE ' + (j + 1) + (j === VOX_TAKES.best ? ' ★' : ''), () => {
+              ...pickBtns(
+                VOX_TAKES.bufs.map((tb, j) => [j, 'TAKE ' + (j + 1) + (j === VOX_TAKES.best ? ' ★' : '')]),
+                VOX_TAKES.pick,
+                j => {
                   VOX_TAKES.pick = j;
-                  got(tb, VOX_TAKES.name, true, true);
-                });
-                if (j === VOX_TAKES.pick) x.classList.add('on');
-                return x;
-              })
+                  got(VOX_TAKES.bufs[j], VOX_TAKES.name, true, true);
+                }
+              )
             )
           : null;
       b.append(
@@ -1951,47 +1993,46 @@ function voxSheet(i, tab) {
       /* v1.140 STYLE is 8 big sound cards, one tap each. FINE TUNE holds only TUNING, PITCH, TIMING, ECHO, SPACE and the start and end (TRIM) */
       const fine = !!S.voxMore;
       if (!fine) {
-        const g = el('div', 'vstyles');
-        VOX_CARDS.forEach(k => {
-          const l = VOX_STY.find(x => x[0] === k)[1],
-            x = btn(l, () => {
-              voxStyApply(v, k);
-              saveSoon();
-              if (k === 'diva' || k === 'harmony') voxSSMode(v, k === 'diva' ? 'diva' : 'harm');
-              if (k === 'harmony' || k === 'chops' || k === 'tuned') voxSSGet(v);
-              if (k === 'choir') heavyRun(() => choirWarm(v));
-              sgtSay(VOX_CARD_TIPS[k]);
-              setTimeout(() => voxGuideSay('styled'), 4000);
-              voxSheet(i, 'style');
-              play();
-            });
-          if (v.sty === k || (!v.sty && k === 'clean')) x.classList.add('on');
-          g.append(x);
-        });
+        const g = pickRow(
+          'vstyles',
+          VOX_CARDS.map(k => [k, VOX_STY.find(x => x[0] === k)[1]]),
+          v.sty || 'clean',
+          k => {
+            voxStyApply(v, k);
+            saveSoon();
+            if (k === 'diva' || k === 'harmony') voxSSMode(v, k === 'diva' ? 'diva' : 'harm');
+            if (k === 'harmony' || k === 'chops' || k === 'tuned') voxSSGet(v);
+            if (k === 'choir') heavyRun(() => choirWarm(v));
+            sgtSay(VOX_CARD_TIPS[k]);
+            setTimeout(() => voxGuideSay('styled'), 4000);
+            voxSheet(i, 'style');
+            play();
+          }
+        );
         b.append(g, row(btn('FINE TUNE ▸', () => ((S.voxMore = true), voxSheet(i, 'style')))));
       } else {
         const tunable = !v.fx || ['none', 'tune', 'hook'].includes(v.fx),
           cur = v.fx === 'hook' ? 'hook' : v.fx === 'tune' ? 'auto' : v.fix ? 'fix' : 'off',
-          tg = el('div', 'seg');
-        [
-          ['off', 'OFF'],
-          ['fix', 'GENTLE'],
-          ['auto', 'HARD'],
-          ['hook', 'TO HOOK']
-        ].forEach(([k, l]) => {
-          const x = btn(l, () => {
-            v.fix = k === 'fix';
-            v.fx = k === 'auto' ? 'tune' : k === 'hook' ? 'hook' : 'none';
-            if (k === 'hook') voxSSMode(v, 'hook');
-            sgtSay(VOX_TUNE_TIPS[k]);
-            saveSoon();
-            voxSheet(i, 'style');
-            play();
-          });
-          if (cur === k) x.classList.add('on');
-          if (!tunable) x.disabled = true;
-          tg.append(x);
-        });
+          tg = pickRow(
+            'seg',
+            [
+              ['off', 'OFF'],
+              ['fix', 'GENTLE'],
+              ['auto', 'HARD'],
+              ['hook', 'TO HOOK']
+            ],
+            cur,
+            k => {
+              v.fix = k === 'fix';
+              v.fx = k === 'auto' ? 'tune' : k === 'hook' ? 'hook' : 'none';
+              if (k === 'hook') voxSSMode(v, 'hook');
+              sgtSay(VOX_TUNE_TIPS[k]);
+              saveSoon();
+              voxSheet(i, 'style');
+              play();
+            },
+            { disabled: () => !tunable }
+          );
         const sw = (f, l) => {
           const x = btn(l, () => {
             v[f] = !v[f];
@@ -2038,25 +2079,22 @@ function voxSheet(i, tab) {
     } else {
       const cur = voxRole(i),
         auto = !(S.voxManual && S.voxManual[i]),
-        g = el('div', 'vstyles');
-      const ab = btn('AUTO', () => {
-        if (S.voxManual) S.voxManual[i] = false;
-        saveSoon();
-        voxSheet(i, 'when');
-      });
-      if (auto) ab.classList.add('on');
-      g.append(ab);
-      VOX_ROLES.forEach(([k, l]) => {
-        const x = btn(l, () => {
-          S.voxPlan = S.voxPlan || S.vox.map((_, j) => voxRole(j));
-          S.voxPlan[i] = k;
-          (S.voxManual = S.voxManual || [])[i] = true;
-          saveSoon();
-          voxSheet(i, 'when');
-        });
-        if (!auto && cur === k) x.classList.add('on');
-        g.append(x);
-      });
+        g = pickRow(
+          'vstyles',
+          [['auto', 'AUTO'], ...VOX_ROLES.map(([k, l]) => [k, l])],
+          auto ? 'auto' : cur,
+          k => {
+            if (k === 'auto') {
+              if (S.voxManual) S.voxManual[i] = false;
+            } else {
+              S.voxPlan = S.voxPlan || S.vox.map((_, j) => voxRole(j));
+              S.voxPlan[i] = k;
+              (S.voxManual = S.voxManual || [])[i] = true;
+            }
+            saveSoon();
+            voxSheet(i, 'when');
+          }
+        );
       const R = VOX_ROLES.find(r => r[0] === cur) || VOX_ROLES[0];
       b.append(g, el('p', 'vlab', (auto ? 'AUTO picks ' + R[1] + ': ' : R[1] + ': ') + R[2] + '.'));
     }
