@@ -132,6 +132,10 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
+## Now (2026-12-16, v1.880 on main and on the public artifact)
+
+**v1.880 — cards-out-of-code phase 2 lands (Knipoog; first of the six-branch train).** The pattern libraries of `22-pattern-libraries.js` (PERC_T/VAR/MAIN/G/FIT, BASS_LIB, GTR_LIB, GTR_LINES, KEYS_LIB/HELD/NEW — load-time pushes, the BASS_ADD merge, the BASS_ANSWER rewrite, the BASS_CLOSE appends and the sound aliases all baked in) now live in `data/patterns.json` (53 KB), fetched behind the boot barrier and assigned by `loadPatterns()`; `22-pattern-libraries.js` drops 1,263 → 523 lines. Step 1 paid phase 1's barrier debt: `deriveDrumAll()` / `derivePackBy()` / `attachHookTags()` run inside `loadData()` in the original order (BASS_N0 was retired by the deck collapse before it could be owed). Provenance: `tools/extract-phase2.mjs`, whose output hash-matches the pre-extraction app's in-memory tables on all 11 tables, order-true and canonical. Shared references become equal copies in the data (KEYS sound aliases, PERC_VAR[0]=PERC_T) — nothing in the engine mutates them. Publish gates re-run on the merged tree: build clean; scorecard vs a same-session pristine v1.879 run — every part +0.0 except the hook row (−0.3 out-of-key / −1.0 chord-tone) and guitar chord-tone −0.1, inside the harness's demonstrated same-build wobble (identical-value runs differ by the same amounts; FIT contacts 130 vs 133 between the two runs); `--core` 21/22 with `recorder_wav_and_midi` failing on its real-time capture length (65,580 bytes < the 100,000 floor) — the same test fails on the PRISTINE v1.879 tree in this environment (81,964 bytes), i.e. the documented load-sensitivity class, not the merge (the branch lane's own gate runs read 22/22). Next per DESIGN §5: phase 3 (strings).
+
 ## Now (2026-12-16, v1.879 on main and on the public artifact)
 
 **v1.879 — THE BOOTH, slice 2: comp + take X-ray + tune-the-keeper (flag off) (Knipoog).** The DONE sheet of the booth (slice 1, v1.878) is now the COMP screen (§5.2) — a per-bar map over the takes (tap a bar to arm it, tap a take
@@ -440,7 +444,7 @@ before/after, frozen scorecard within the same-build envelope, `--core` 22/22. T
 paragraph owed (the derivations DRUM_ALL/PACK_BY/tag-attach running at parse time) is paid by phase 2
 below; BASS_N0 was retired by the deck collapse before it could be owed.
 
-**Cards-out-of-code phase 2 — BUILT, HELD on `work/cards-phase2` (Knipoog, no version bump).**
+**Cards-out-of-code phase 2 — PUBLISHED as v1.880 (see the v1.880 Now entry).**
 Step 1: the derivations moved behind the barrier — `deriveDrumAll()` / `derivePackBy()` /
 `attachHookTags()` run inside `loadData()` (05-data.js), the same statements in the same order.
 Step 2: the pattern libraries of 22-pattern-libraries.js (PERC_T/VAR/MAIN/G/FIT, BASS_LIB, GTR_LIB,
