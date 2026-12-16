@@ -3699,7 +3699,14 @@ async def drum_editor_transport_and_jump(b, url):
     navigation disarms the 400 ms stack window; a tap that cycles an existing
     hit does not advance the cursor; VARY is labelled VARY ALL (its scope);
     FILL toasts, saying when it replaced hits; MIRROR shares the jobs row so
-    the picture keeps ~12px a lane on short phones."""
+    the picture keeps ~12px a lane on short phones.
+    v1.866 (elevation, Wim 2026-12-16 03:37): CLEAR LANE wipes the armed lane;
+    a SOLO chip toggles the walk-solo from inside the writer (DONE releases
+    it); COPY THIS BAR / PASTE BAR in the ⋯ menu; REDO twins UNDO and any
+    fresh edit empties it; ⌫ BACK removes only the stack the last placement
+    put down; the kit sheet's ▶ HEAR plays the armed lane in the CURRENT kit
+    (a kit cannot be previewed before it is on — the voices read the current
+    kit at call time) and says so; beats 2 and 4 are shaded in the picture."""
     pg = await page(b, url)
     r = await pg.evaluate('''async () => {
       const w = ms => new Promise(r => setTimeout(r, ms)),
@@ -3853,9 +3860,11 @@ async def drum_editor_transport_and_jump(b, url):
       MINE2.drums = (MINE2.drums || []).filter(o => !/^MY BEAT/.test(o.n));
       S.mineNew = true; mineSheet('drums', 'write'); await w(80);
       B('START EMPTY').click(); await w(150); stop();
-      /* v1.866 (Wim 00:31): the kit row is the list button alone — the steppers are out */
+      /* v1.866 (Wim 00:31): the kit row is the list button alone — the steppers are out.
+         (Elevation: the row also carries the SOLO chip now — still exactly one kit button.) */
       out.kitSteppers = document.querySelectorAll('.kpdsnd .kpnav').length;
-      out.kitBtns = document.querySelectorAll('.kpdsnd button').length;
+      out.kitBtns = document.querySelectorAll('.kpdsnd .kpsndname').length;
+      out.soloChip = !!document.querySelector('.kpdsnd .kpsolo');
       /* v1.866 (Wim 00:31): ONE chance control — VARY; DICE and MAGIC are gone from this writer */
       out.dice = allBtns().some(t => t.includes('DICE'));
       out.magic = allBtns().some(t => t.includes('MAGIC'));
@@ -3899,9 +3908,9 @@ async def drum_editor_transport_and_jump(b, url):
       stop(); closeSheet();
       return out;
     }''')
-    check(r4['kitSteppers'] == 0 and r4['kitBtns'] == 1, f"the kit row is the list button alone, no steppers: {r4['kitSteppers']}/{r4['kitBtns']}")
+    check(r4['kitSteppers'] == 0 and r4['kitBtns'] == 1 and r4['soloChip'], f"the kit row is the list button alone, no steppers (plus the SOLO chip): {r4['kitSteppers']}/{r4['kitBtns']}")
     check(not r4['dice'] and not r4['magic'] and r4['vary'] == 1, f"one chance control (VARY ALL), no DICE or MAGIC in the drum writer: dice={r4['dice']} magic={r4['magic']} vary={r4['vary']}")
-    check(r4['acts'] == ['⌫ BACK', 'CLEAR STEP', 'NEXT ⏭'], f"the action row reads BACK · CLEAR STEP · NEXT: {r4['acts']}")
+    check(r4['acts'] == ['⌫ BACK', 'CLEAR STEP', 'CLEAR LANE', 'NEXT ⏭'], f"the action row reads BACK · CLEAR STEP · CLEAR LANE · NEXT: {r4['acts']}")
     check(r4['every8'] == list(range(0, 64, 8)), f"EVERY 8 with no pad pressed stamps the kick at steps 0,8,…56: {r4['every8']}")
     check(r4['undo8'] == 0, f"one UNDO takes the whole stamp back: {r4['undo8']}")
     check(r4['every4'] == [[s, 2] for s in range(0, 64, 4)], f"EVERY 4 on the tapped kick stamps steps 0,4,…60, all accents: {r4['every4']}")
@@ -3971,6 +3980,105 @@ async def drum_editor_transport_and_jump(b, url):
     check('Fill written in bar 1' in r5['fillToast'] and 'replaced' in r5['fillToast'], f"FILL toasts and admits the overwrite: {r5['fillToast']}")
     check(r5['fillBar'] == [12, 13, 14, 15], f"the fill itself landed on the last beat: {r5['fillBar']}")
     check('Fill written in bar 3' in r5['fillPlainToast'] and 'replaced' not in r5['fillPlainToast'], f"FILL on an empty last beat toasts plainly: {r5['fillPlainToast']}")
+    r6 = await pg.evaluate('''async () => {
+      const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      const B = t => [...document.querySelectorAll('#box button')].find(x => x.textContent.trim().startsWith(t)),
+        Bx = t => [...document.querySelectorAll('#box button')].find(x => x.textContent.trim() === t),
+        D = () => MINE_W.drums.get(),
+        tapLane = window.__tapLane,
+        tapPicStep = s => {
+          const c = document.querySelector('.kppic'), r = c.getBoundingClientRect();
+          const x = r.left + KP_GX + ((s + 0.5) / 64) * (r.width - KP_GX);
+          c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: r.top + r.height / 2 }));
+        },
+        chip = n => [...document.querySelectorAll('.kpevchip')].find(x => x.textContent.trim() === '' + n),
+        act = t => [...document.querySelectorAll('.kpact')].find(x => x.textContent.trim() === t),
+        toastTxt = () => document.querySelector('#toast').textContent,
+        fresh = async () => {
+          MINE2.drums = (MINE2.drums || []).filter(o => !/^MY BEAT/.test(o.n));
+          S.mineNew = true; mineSheet('drums', 'write'); await w(80);
+          B('START EMPTY').click(); await w(150); stop();
+        };
+      /* CLEAR LANE wipes only the armed lane; UNDO brings it back; an empty lane says so */
+      await fresh();
+      tapPicStep(0); await w(50); tapLane('KICK'); await w(50);
+      tapPicStep(4); await w(50); tapLane('HAT'); await w(50);
+      act('CLEAR LANE').click(); await w(60);
+      out.clearLane = { ch: (D().rows.ch || []).length, k: (D().rows.k || []).length, toast: toastTxt() };
+      B('↩ UNDO').click(); await w(60);
+      out.clearLaneUndo = (D().rows.ch || []).length;
+      act('CLEAR LANE').click(); await w(60); /* hat is back and armed — clear it again */
+      act('CLEAR LANE').click(); await w(60);
+      out.clearLaneEmpty = toastTxt();
+      /* COPY THIS BAR / PASTE BAR: bar 1's pattern lands in bar 4, bars 2–3 untouched */
+      await fresh();
+      tapPicStep(0); await w(50); tapLane('KICK'); await w(50);
+      tapPicStep(4); await w(50); tapLane('SNARE'); await w(50);
+      Bx('⋯').click(); await w(100);
+      B('⧉ COPY THIS BAR').click(); await w(100);
+      tapPicStep(48); await w(50);
+      Bx('⋯').click(); await w(100);
+      B('PASTE BAR').click(); await w(100);
+      const barOf = (l, k) => (D().rows[l] || []).filter(e => Math.floor(e[0] / 16) === k).map(e => e[0] - k * 16);
+      out.copyPaste = { k4: barOf('k', 3), sn4: barOf('sn', 3), k2: barOf('k', 1), sn3: barOf('sn', 2), toast: toastTxt() };
+      /* REDO: an undone stamp comes back; a fresh edit empties the redo stack */
+      await fresh();
+      S.mineRow = null; /* the stamp arms the first lane (kick), not a leftover */
+      tapPicStep(0); await w(50);
+      chip(8).click(); await w(60);
+      B('↩ UNDO').click(); await w(60);
+      out.redoBefore = (D().rows.k || []).length;
+      B('↪ REDO').click(); await w(60);
+      out.redoAfter = (D().rows.k || []).map(e => e[0]);
+      tapLane('KICK'); await w(50); /* a fresh edit (this tap cycles the stamped hit at the cursor) */
+      B('↪ REDO').click(); await w(60);
+      out.redoCleared = toastTxt();
+      /* ⌫ BACK scope: an old HAT sits on step 8; a fresh KICK+SNARE stack lands on it;
+         BACK removes only the new stack — the old hat survives */
+      await fresh();
+      tapPicStep(8); await w(50); tapLane('HAT'); await w(50);
+      await w(500); /* the stack window lapses: the next taps are a new action */
+      tapPicStep(8); await w(50); tapLane('KICK'); await w(50); tapLane('SNARE'); await w(50);
+      act('⌫ BACK').click(); await w(60);
+      out.backScope = { k: (D().rows.k || []).length, sn: (D().rows.sn || []).length,
+        ch8: (D().rows.ch || []).some(e => e[0] === 8), pos: S.kp.pos };
+      /* the kit sheet's HEAR button: plays the armed lane in the CURRENT kit, switches nothing */
+      tapLane('HAT'); await w(50); /* arm the hat (this tap cycles the surviving hit — the lane is what matters) */
+      let played = 0;
+      const Wd = MINE_W.drums, origPlay = Wd.play;
+      Wd.play = e => { played++; return origPlay(e); };
+      const kitBefore = sndId('drums');
+      document.querySelector('.kpsndname').click(); await w(120);
+      const hearBtn = [...document.querySelectorAll('#box button')].find(x => x.textContent.trim().startsWith('▶ HEAR'));
+      out.hear = { label: hearBtn ? hearBtn.textContent.trim() : null,
+        honest: document.querySelector('#box').textContent.includes('cannot be tried before it is on') };
+      hearBtn.click(); await w(80);
+      Wd.play = origPlay;
+      out.hearPlayed = { n: played, kit: sndId('drums'), kitWas: kitBefore, stillSheet: !!document.querySelector('.kpsndlist') };
+      B('◂ BACK TO THE KEYPAD').click(); await w(100);
+      /* SOLO chip: the walk-solo from inside the writer; DONE releases it */
+      const soloBtn = document.querySelector('.kpsolo');
+      out.soloStart = { label: soloBtn.textContent.trim(), walk: S.walkSolo || null };
+      soloBtn.click(); await w(80);
+      out.soloOn = { label: soloBtn.textContent.trim(), walk: S.walkSolo,
+        bassMuted: S.players.bass.mute === true, drumsMuted: S.players.drums.mute === true };
+      stop();
+      B('DONE').click(); await w(100);
+      out.soloDone = { walk: S.walkSolo || null, bassMuted: S.players.bass.mute === true };
+      return out;
+    }''')
+    check(r6['clearLane']['ch'] == 0 and r6['clearLane']['k'] == 1 and 'HAT lane cleared' in r6['clearLane']['toast'], f"CLEAR LANE wipes only the armed (hat) lane: {r6['clearLane']}")
+    check(r6['clearLaneUndo'] == 1, f"one UNDO restores the cleared lane: {r6['clearLaneUndo']}")
+    check('already empty' in r6['clearLaneEmpty'], f"CLEAR LANE on an empty lane says so: {r6['clearLaneEmpty']}")
+    check(r6['copyPaste']['k4'] == [0] and r6['copyPaste']['sn4'] == [4] and r6['copyPaste']['k2'] == [] and r6['copyPaste']['sn3'] == [] and 'Pasted into bar 4' in r6['copyPaste']['toast'], f"COPY bar 1 → PASTE into bar 4, bars 2–3 untouched: {r6['copyPaste']}")
+    check(r6['redoBefore'] == 0 and r6['redoAfter'] == list(range(0, 64, 8)), f"REDO restores the undone stamp: {r6['redoBefore']} → {r6['redoAfter']}")
+    check('Nothing to redo' in r6['redoCleared'], f"a fresh edit empties the redo stack: {r6['redoCleared']}")
+    check(r6['backScope'] == {'k': 0, 'sn': 0, 'ch8': True, 'pos': 8}, f"BACK removes only the freshly stacked kick+snare; the older hat on the step survives: {r6['backScope']}")
+    check(r6['hear']['label'] == '▶ HEAR HAT' and r6['hear']['honest'], f"the kit sheet offers ▶ HEAR <armed lane> and says a kit cannot be tried first: {r6['hear']}")
+    check(r6['hearPlayed']['n'] == 1 and r6['hearPlayed']['kit'] == r6['hearPlayed']['kitWas'] and r6['hearPlayed']['stillSheet'], f"HEAR plays the lane once, in the current kit, switching nothing: {r6['hearPlayed']}")
+    check(r6['soloStart'] == {'label': 'SOLO', 'walk': None}, f"the SOLO chip starts off: {r6['soloStart']}")
+    check(r6['soloOn'] == {'label': 'SOLO ON', 'walk': 'drums', 'bassMuted': True, 'drumsMuted': False}, f"the SOLO chip solos the drums (band muted, drums open): {r6['soloOn']}")
+    check(r6['soloDone'] == {'walk': None, 'bassMuted': False}, f"DONE releases the solo and the band's mutes come back: {r6['soloDone']}")
     await pg.close()
 
 

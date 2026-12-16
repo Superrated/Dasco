@@ -10247,6 +10247,10 @@ button.nowrap {
    Scoped to the drum/perc writer's row (.kpdsnd): the pitched writers share .kpsnd/.kpnav
    for their own steppers and keep their geometry. */
 #sheet .box .kpdsnd .kpsndname { min-height: 40px; padding: 0 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; }
+/* v1.866 (elevation) the writer's SOLO chip, beside the kit button: same height,
+   its state carried by the shared gold button.on; the kit sheet's HEAR button
+   keeps the sheet's plain button shape. */
+#sheet .box .kpdsnd .kpsolo { min-height: 40px; padding: 0 14px; font-size: 13px; font-weight: 700; letter-spacing: .05em; }
 /* v1.866 the kit list sheet: every option named in a two-column grid, the current one lit (.on) */
 .kpsndlist { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #sheet .box .kpsndlist button { min-height: 44px; font-size: 14px; letter-spacing: .03em; padding: 0 6px; }
@@ -10349,6 +10353,9 @@ body:has(.kpdrum) #toast { top: 249px; }
     min-height: 36px;
   }
   #sheet .box .kpdsnd .kpsndname {
+    min-height: 32px;
+  }
+  #sheet .box .kpdsnd .kpsolo {
     min-height: 32px;
   }
   #sheet .box .kpnav {

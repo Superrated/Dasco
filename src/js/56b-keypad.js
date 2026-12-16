@@ -203,6 +203,9 @@ function kpLanes(g, w, h, top, names, hits) {
   g.globalAlpha = 1;
 }
 let KP_STACK = { p: null, t: 0, s: -1, lanes: [] }; /* v1.835 the drum keypad's last hit, for two sounds at once */
+let KP_PLACE = null; /* v1.866 (elevation): the drum writer's last PLACEMENT action — {p, o, s, lanes} — so ⌫ BACK removes only the stack that action placed, never older hits sharing the step */
+let KP_REDO = { o: null, st: [] }; /* v1.866 (elevation): the drum writer's redo stack, twin of MINE_UNDO, keyed to the same card */
+let KP_COPYBAR = null; /* v1.866 (elevation): the ⋯ menu's copied bar — {lane: [[stepInBar, level, 1], ...]} */
 /* v1.845 SHORT PATTERNS WRITTEN OUT (Wim: "that needs addressing first"): a 1-, 2- or 3-bar pattern (O.bars) repeats
    when it plays, but the keypads drew and typed only the bars it really holds — bars 3 and 4 sat empty in the picture
    and a note typed there was dropped by the loop. Every keypad now opens such a pattern written out over all four
@@ -1381,11 +1384,16 @@ function drumKeypadWrite(b, p, O, W) {
   O.rows = O.rows || {};
   lanes.forEach(l => (O.rows[l] = O.rows[l] || []));
   if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
+  if (KP_REDO.o !== O) KP_REDO = { o: O, st: [] };
   const U = MINE_UNDO.st,
+    R = KP_REDO.st,
     snap = () => {
       U.push(JSON.stringify(O.rows));
       if (U.length > 40) U.shift();
+      R.length = 0; /* v1.866 (elevation): any fresh edit empties the redo stack */
+      KP_PLACE = null; /* ...and ends the last placement action (hit() re-marks after its own snap, below) */
     },
+    forgetPlace = () => (KP_PLACE = null), /* any edit that is not a pad placement ends the last placement action */
     re = () => {
       W.store();
       W.apply(O);
@@ -1423,7 +1431,8 @@ function drumKeypadWrite(b, p, O, W) {
     drawEveryLab(); /* the EVERY row names this lane from now on */
     const rowArr = O.rows[lane],
       old = rowArr.find(e => e[0] === s),
-      had = !!old; /* a tap that finds a hit here CYCLES it — see the cursor rule at the end */
+      had = !!old, /* a tap that finds a hit here CYCLES it — see the cursor rule at the end */
+      prevPlace = KP_PLACE; /* snap() ends the last placement action; a stacking tap carries its own stack's mark over the snap */
     snap();
     /* the press cycle (Wim, 2026-12-15 23:36): first press = ACCENT, then onward
        through the levels — mid, soft — then off. placed = the level the step
@@ -1443,6 +1452,16 @@ function drumKeypadWrite(b, p, O, W) {
       O.rows[lane].sort((x, y) => x[0] - y[0]);
       placed = 2;
     }
+    /* v1.866 (elevation): remember what this tap PLACED — a fresh hit, or a
+       hold that re-placed one — as the last placement action, merging the
+       lanes of one stack. A tap that only cycled a level (or removed a hit)
+       ends the action. ⌫ BACK removes exactly this stack, nothing older. */
+    if (placed != null && (!had || loud)) {
+      if (stack && prevPlace && prevPlace.o === O && prevPlace.s === s) {
+        KP_PLACE = prevPlace;
+        if (!KP_PLACE.lanes.includes(lane)) KP_PLACE.lanes.push(lane);
+      } else KP_PLACE = { p, o: O, s, lanes: [lane] };
+    } else forgetPlace();
     re();
     if (ctx && placed != null)
       try {
@@ -1507,6 +1526,13 @@ function drumKeypadWrite(b, p, O, W) {
         quiet(x);
       }
     }
+    /* v1.866 (elevation): beat shading — beats 2 and 4 of every bar sit on a
+       slightly lighter ground, so the 16 steps read as four groups of four
+       at a glance, even at the small-phone floor where a step is ~5px wide.
+       Drawn here, under the grid, in this writer only (kpGrid is shared). */
+    g.fillStyle = 'rgba(243,230,208,.05)';
+    for (let k = 0; k < 4; k++)
+      for (const bo of [4, 12]) g.fillRect(X(k * 16 + bo), top, (w - KP_GX) / 16, h - top - 3);
     kpGrid(g, KP_GX, w, top, h - 3, abs());
     kpLanes(
       g,
@@ -1572,8 +1598,9 @@ function drumKeypadWrite(b, p, O, W) {
      for the whole app, always in the same place. The ‹ › walk the
      cursor one step at a time across steps AND bars and never write
      anything — walking is not editing; the pads edit where the cursor
-     stands. (⌫ BACK stays the backspace it is labelled as: back one
-     step and clear what is there.) The tick below walks the playhead
+     stands. (⌫ BACK stays a backspace: back one step, and take out only
+     the stack your last placement put there — older hits on that step
+     survive; see the acts row.) The tick below walks the playhead
      through the picture while the groove plays. */
   kpSheetUnderTopBar();
   const walk = d => {
@@ -1643,6 +1670,22 @@ function drumKeypadWrite(b, p, O, W) {
         if (id === cur) x.classList.add('on');
         list.append(x);
       });
+      /* v1.866 (elevation) AUDITION, honestly scoped: every drum voice reads
+         its buffers from the CURRENT kit at call time (kit() in 41-drums.js)
+         — there is no per-call kit, so a kit cannot be played before it is
+         picked without faking the voice chains. What CAN be heard here is
+         the armed lane in the kit you are on, through the writer's own
+         preview path (W.play), writing nothing. The sheet says so. */
+      const hearBtn = btn('▶ HEAR ' + lname[armedLane()], () => {
+        if (!ctx) return toast('Press PLAY up top first — then this speaks.');
+        S.mineRow = armedLane();
+        try {
+          W.play([abs(), 2], 0);
+        } catch (x) {
+          quiet(x);
+        }
+      });
+      hearBtn.classList.add('kphear');
       b2.append(
         el('h2', '', p === 'drums' ? 'DRUM KIT' : 'PERCUSSION KIT'),
         el(
@@ -1650,15 +1693,36 @@ function drumKeypadWrite(b, p, O, W) {
           '',
           'Every ' +
             (p === 'drums' ? 'kit' : 'sound set') +
-            ' there is, named. Tap one and it plays in your groove — the beat stays, only the sound changes.'
+            ' there is, named. Tap one and it plays in your groove — the beat stays, only the sound changes. ' +
+            'A kit cannot be tried before it is on; ▶ HEAR plays your ' +
+            lname[armedLane()] +
+            ' in the kit you are on now.'
         ),
         list,
+        row(hearBtn),
         row(btn('◂ BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
       );
     });
   };
   sndDraw();
-  sndRow.append(sndBtn);
+  /* v1.866 (elevation) SOLO in the writer: the walk screen's own solo
+     (walkSolo — it saves the band's mutes and restores them on release),
+     one tap away while you write, so the part can be heard alone, or the
+     band without it a tap later, without leaving the writer. Like the
+     walk screen, soloing starts the groove if it is stopped; and DONE
+     releases a solo on this part — leave the step, the band comes back. */
+  const soloBtn = btn('', () => {
+    walkSolo(S.walkSolo === p ? null : p);
+    if (S.walkSolo === p && !S.playing) start();
+    drawSolo();
+  });
+  soloBtn.classList.add('kpsolo');
+  const drawSolo = () => {
+    soloBtn.textContent = S.walkSolo === p ? 'SOLO ON' : 'SOLO';
+    soloBtn.classList.toggle('on', S.walkSolo === p);
+  };
+  drawSolo();
+  sndRow.append(sndBtn, soloBtn);
   /* ---- bar jobs over all lanes ---- */
   const getBar = k => {
       const o = {};
@@ -1864,11 +1928,20 @@ function drumKeypadWrite(b, p, O, W) {
         K.bar--;
         K.pos = 15;
       }
+      /* v1.866 (elevation) BACK SCOPE: the backspace takes out only the
+         stack your last placement action put on the step it lands on —
+         hits that were already there, or came from jobs and stamps,
+         survive. With no placement waiting on that step, BACK just
+         steps back. */
       const s = abs();
-      if (lanes.some(l => (O.rows[l] || []).some(e => e[0] === s))) {
-        snap();
-        lanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
-        re();
+      if (KP_PLACE && KP_PLACE.o === O && KP_PLACE.s === s) {
+        const hitLanes = KP_PLACE.lanes.filter(l => (O.rows[l] || []).some(e => e[0] === s));
+        if (hitLanes.length) {
+          snap();
+          hitLanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
+          re();
+        }
+        KP_PLACE = null;
       }
       redraw();
     }),
@@ -1884,6 +1957,17 @@ function drumKeypadWrite(b, p, O, W) {
         re();
         drawPic();
       } else toast('Nothing on this step to clear.');
+    }),
+    /* v1.866 (elevation) CLEAR LANE: CLEAR STEP's scope sibling — the armed
+       lane (the EVERY row's lane), all four bars, under one snapshot. */
+    mkAct('CLEAR LANE', () => {
+      const l = armedLane();
+      if (!(O.rows[l] || []).length) return toast('The ' + lname[l] + ' lane is already empty.');
+      snap();
+      O.rows[l] = [];
+      re();
+      drawPic();
+      toast(lname[l] + ' lane cleared. UNDO goes back.');
     }),
     mkAct('NEXT ⏭', () => {
       disarmStack();
@@ -1902,6 +1986,21 @@ function drumKeypadWrite(b, p, O, W) {
     btn('↩ UNDO', () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
+      R.push(JSON.stringify(O.rows)); /* v1.866 (elevation): the state stepped away from becomes REDO's */
+      forgetPlace();
+      O.rows = JSON.parse(j);
+      re();
+      redraw();
+    }),
+    /* v1.866 (elevation) REDO: UNDO's twin — one UNDO too many after a big
+       stamp is no longer the end of it. Any fresh edit (snap) empties the
+       redo stack, so REDO only ever replays what UNDO just stepped over. */
+    btn('↪ REDO', () => {
+      const j = R.pop();
+      if (j == null) return toast('Nothing to redo.');
+      U.push(JSON.stringify(O.rows));
+      if (U.length > 40) U.shift();
+      forgetPlace();
       O.rows = JSON.parse(j);
       re();
       redraw();
@@ -1915,6 +2014,24 @@ function drumKeypadWrite(b, p, O, W) {
             btn('▦ FULL GRID', () => {
               S.kpGrid = 1;
               mineSheet(p, 'write');
+            })
+          ),
+          /* v1.866 (elevation) COPY / PASTE BAR: SAME only reaches the bar
+             before; this carries any bar to any bar — copy here, walk to
+             the bar you want, paste from this same menu. */
+          row(
+            btn('⧉ COPY THIS BAR', () => {
+              KP_COPYBAR = JSON.parse(JSON.stringify(getBar(K.bar)));
+              mineSheet(p, 'write');
+              toast('Bar ' + (K.bar + 1) + ' copied — go to the bar you want, then PASTE BAR from ⋯.');
+            }),
+            btn('PASTE BAR', () => {
+              if (!KP_COPYBAR) return toast('Copy a bar first.');
+              snap();
+              putBar(K.bar, JSON.parse(JSON.stringify(KP_COPYBAR)));
+              re();
+              mineSheet(p, 'write');
+              toast('Pasted into bar ' + (K.bar + 1) + '. UNDO goes back.');
             })
           ),
           row(
@@ -1937,7 +2054,10 @@ function drumKeypadWrite(b, p, O, W) {
         );
       });
     }),
-    btn('DONE', () => kpDone(p, O), 'gold')
+    btn('DONE', () => {
+      if (S.walkSolo === p) walkSolo(null); /* v1.866 (elevation): leave the writer, the band comes back — the walk screen's rule */
+      kpDone(p, O);
+    }, 'gold')
   );
   foot.classList.add('minefoot');
   b.append(pic, nav, sndRow, jobs, keys, everyRow, acts, foot);
