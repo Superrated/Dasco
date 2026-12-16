@@ -670,6 +670,91 @@ function kit() {
   kitLast = { K: KITS[id], ctx };
   return KITS[id];
 }
+/* PERF STAGE 2 (S1 + S4): a kit is never rendered synchronously on the load path. Stage 1 measured the
+   kit render at ~96% of a cache-miss load block (the whole GROOVE tap on a phone), so grooveApply and the
+   other groove loads call kitLoad() instead of kit(): the incoming groove's drum kit AND percussion set
+   render in 10 ms slices (the kitSlices discipline, but at load priority — straight away, not via the
+   idle warm queue), and start() waits at the kit gate (kitGateBlock, in 50-sequencer.js) until both are
+   in, so the groove's first bars play its own kits, never the previous groove's. The render itself is
+   untouched — same jobs, same seeded steps, same buffers; only WHEN it runs changes. A render that fails
+   or is orphaned by an engine rebuild marks its id failed, and the gate lets start() through to the old
+   in-step fallback rather than wait forever. Offline renders (exports, the scorecard's renders) must be
+   exact, so there kitLoad() is kit(), as before. */
+const kitLoadState = { running: {}, failed: {} };
+let kitGateArm = null; /* the ctx a load armed the start gate for; stop() clears it */
+function kitLoadRender(kind, n, key) {
+  if (!n) return;
+  const store = kind === 'p' ? PKITS : KITS,
+    id = n + '|' + key,
+    jid = kind + id;
+  if (store[id] || kitLoadState.running[jid]) return;
+  kitLoadState.running[jid] = true;
+  delete kitLoadState.failed[jid];
+  /* the slices start on the next tick, not inside the load: kitSlices runs its first slice at once,
+     and one generator step is a whole voice's synthesis — indivisible, up to ~30 ms on a heavy voice —
+     so two first slices back to back could still block the tap for 50 ms+. The gate holds the start
+     until both kits land, so nothing is lost by starting a tick later */
+  setTimeout(() => {
+    if (store[id]) {
+      delete kitLoadState.running[jid];
+      return void kitGateKick();
+    }
+    kitSlices(
+      n,
+      key,
+      () => {
+        delete kitLoadState.running[jid];
+        if (!store[id]) kitLoadState.failed[jid] = true;
+        kitGateKick();
+      },
+      10,
+      kind
+    );
+  }, 0);
+}
+function kitGateReady() {
+  const d = kitName() + '|' + S.key,
+    p = percKind() + '|' + S.key;
+  return !!((KITS[d] || kitLoadState.failed['d' + d]) && (PKITS[p] || kitLoadState.failed['p' + p]));
+}
+/* true while a start() must wait for the load's kits; a gate that finds its kits in disarms itself */
+function kitGateBlock() {
+  if (!kitGateArm || kitGateArm !== ctx || OFFCTX) return false;
+  if (kitGateReady()) {
+    kitGateArm = null;
+    return false;
+  }
+  return true;
+}
+/* a sliced load render finished: if the gate was armed and both kits are in, start the band */
+function kitGateKick() {
+  if (!kitGateArm || kitGateArm !== ctx || OFFCTX || S.playing) return;
+  if (!kitGateReady()) return;
+  kitGateArm = null;
+  start();
+}
+function kitLoad() {
+  if (!ctx) return null;
+  if (OFFCTX) return kit();
+  kitLoadRender('d', kitName(), S.key);
+  kitLoadRender('p', percKind(), S.key);
+  const K = KITS[kitName() + '|' + S.key];
+  if (K) {
+    kitLast = { K, ctx };
+    return K;
+  }
+  if (!kitGateReady()) kitGateArm = ctx;
+  return kitLast && kitLast.ctx === ctx ? kitLast.K : null;
+}
+/* the kits a saved groove will need, read off its snapshot: the library warms them on pointer-down,
+   so by the time the tap lands the load above is usually a cache hit (the jobs are resumable — a
+   half-warmed kit is finished by the load's own slices, never restarted) */
+function kitWarmSnapshot(st) {
+  if (!st || !ctx) return;
+  const key = st.key == null ? S.key : st.key;
+  kitWarm('d', st.kit || (ERA[st.era] && ERA[st.era].kit), key);
+  kitWarm('p', (st.percSnd === 'guiro' ? 'cabasa' : st.percSnd) || { disco: 'congas', space: '808', house: '727' }[st.era], key);
+}
 /* v1.207 KIT WARM-UP: a drum kit or percussion set is built (50-150 ms) the first time it plays, right in the middle of the beat.
    Now the kits on the cards you are dealt, and the ones in your groove, are built ahead, one at a time, when the phone is idle */
 const KIT_Q = [];
@@ -889,17 +974,22 @@ function hit(name, t, vel, pan, bus, room) {
     live = S.playing && !OFFCTX,
     dK = () => {
       const n = kitName();
-      if (live && !ready('d', n) && hit.lastD) {
+      if (live && !ready('d', n)) {
+        /* PERF STAGE 2 (S4): a kit still rendering in slices never blocks a scheduler step (kitBy's
+           synchronous fallback would finish the render right here, a 50-100 ms freeze). The last kit
+           plays on; with no last kit yet the hit is skipped — the start gate makes that a
+           first-steps-only case, and one dropped hit beats a frozen step */
         kitWarm('d', n);
-        return hit.lastD;
+        return hit.lastD || {};
       }
       return (hit.lastD = kit());
     },
     pK = () => {
       const n = percKind();
-      if (live && !ready('p', n) && hit.lastP) {
+      if (live && !ready('p', n)) {
+        /* PERF STAGE 2 (S4): as dK — the percussion set is the same class of render as the drum kit */
         kitWarm('p', n);
-        return hit.lastP;
+        return hit.lastP || {};
       }
       return (hit.lastP = percKit());
     },
@@ -1017,8 +1107,13 @@ function hat(t, open, vel) {
     }
     M.oh = null;
   }
-  const mk = morphKit('drums');
-  if (mk) {
+  const mk = morphKit('drums'),
+    /* PERF STAGE 2 (S4): as in hit(), a morph kit that is still rendering never blocks the step —
+       the morph layer of this hat is skipped and the kit warms in the background. Offline renders
+       (not live) keep the synchronous kitBy, so an export stays exact */
+    mkReady = !mk || !S.playing || OFFCTX || !!KITS[mk.snd + '|' + S.key];
+  if (mk && !mkReady) kitWarm('d', mk.snd);
+  if (mk && mkReady) {
     const s2 = ctx.createBufferSource();
     s2.buffer = kitBy(mk.snd)[open ? 'oh' : 'ch'];
     const g2 = G(vel * 0.8 * mk.m);

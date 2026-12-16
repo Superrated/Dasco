@@ -685,7 +685,7 @@ function bringBack() {
   refreshB();
   setTempoNodes();
   applySounds();
-  if (ctx) kit();
+  if (ctx) kitLoad(); /* PERF STAGE 2: as grooveApply */
   S.plan = null;
   enterTrack();
   saveSoon();

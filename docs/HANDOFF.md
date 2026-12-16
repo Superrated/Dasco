@@ -153,6 +153,39 @@ union was verified by hand (CI `--list`/`--shard`, `bass_deck_one_definition`, t
 export tests all present). Two gaps stay listed in the package doc as future builds, not Phase 0
 blockers: a full parts score (keys/strings staves) and lyrics printed on the lead sheet.
 
+## Held branch (2026-12-16): `work/perf-stage2` — PERF Stage 2, not published
+
+Built on Wim's word ("Stage 2 go — kit off the load path + variant pack"), on top of v1.871 + the CI
+hardening. Four items, all measured in Stage 1 (`STAGE1.md` in the workspace perf-diagnosis folder):
+(1) **S1** — a kit is never rendered synchronously on the load path: `kitLoad()` (41-drums.js) replaces
+`kit()` in grooveApply/grooveUntuck/the new-groove reset/the sample restore; the incoming groove's drum
+kit and percussion set render in 10 ms slices starting on the next tick, and `start()` waits at the kit
+gate (`kitGateBlock`) until both are in — the band never starts on the previous groove's kit, and a
+failed/orphaned render marks itself failed so the gate falls back to the old in-step behaviour instead
+of waiting forever. Offline renders keep the exact synchronous `kit()`. Library rows warm the target
+groove's kits on pointer-down (`kitWarmSnapshot`), so a real tap is usually a cache hit. Bench (same
+harness as Stage 1): cache-miss load block 92.7 ms → 1.4 ms median; the render still takes its ~120 ms,
+in slices, before the first bar. (2) **S4** — the scheduler step never finishes a kit render either:
+`hit()`'s kit getters, `hat()`'s morph layer and `partyHit()` skip the hit/layer and warm the kit when
+it is still rendering live (offline keeps the synchronous path, so exports stay exact). (3) **S2** —
+`stop()`'s refresh is deferred to the end of the moment (`refreshLater()`, 60-ui.js): a `start()` in
+the same moment supersedes it, so stop → apply → start rebuilds the screen once instead of twice;
+final DOM/state proven identical by the walk-state probe (154 elements; only the stage sprites'
+animation-phase transforms differ). (4) **Variant pack** — Stage 1's 28 subgraph surgeries live in
+`PERF_CUTS` (70-sheets.js), applied by one hook at the end of `ensureAudio()`'s build, only when
+`PERF_OFF.cut` is set (PERF renders only; a cut that fails to apply fails its row via `PERF_CUT_ERR`
+rather than print a number). The PERF sheet gains a "what each wire costs" section (28 rows) and its
+prose count is computed from the render list. New test `kit_load_never_blocks_the_tap` (not in CORE):
+the load step makes zero `kitNow` calls and returns in <40 ms on a cache miss, the gate holds the
+start, the band lands on the new kit, and sliced ≡ synchronous kit buffers (hash-identical, drums
+606 + perc bongos). Gates: --core 22/22; scorecard gated rows identical within ±0.1 (FIT report-only
+counts wobble as they do between any two runs); PERF headline rows with the pack installed match the
+pristine tree within the runs' own wobble; the existing PERF test's render-count assertion moved
+17 → 45 with the pack (its live-phase timing assertions flake under VM contention on the pristine
+tree too — freeze/margin failures there are the documented timing class, not this branch). **Next step is Wim's A56 PERF sheet on the published build:
+the GROOVE line should fall to single digits/low tens, and the new wire rows settle the Stage 3 table
+at phone fidelity.** S3/S6 stayed dead (Stage 1 measured refreshB ≈ 0 and the state copy ≈ 0.5 ms).
+
 ## Now (2026-12-16, v1.870 on main and on the public artifact)
 
 **v1.870 — LUFS meter fix + cards-out-of-code phase 1 lands (Knipoog).** Two held branches merged in

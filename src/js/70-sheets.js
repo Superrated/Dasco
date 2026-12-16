@@ -1092,6 +1092,149 @@ async function perfLatency(G, O) {
   }
   return out;
 }
+/* PERF STAGE 2 variant pack: the Stage 1 surgery definitions, landed in the app. Each entry rewires ONE
+   subgraph out of the graph ensureAudio just built (the fxGate disconnect principle); the hook at the end
+   of the build (40-audio.js) applies the one named by PERF_OFF.cut, which only perfRender sets. Stage 1
+   proved all 25 runnable on RICH (zero errors over ~250 renders); on the bench several rows were below
+   resolution, which is exactly what this pack is for — one sheet on a real phone prices them all. */
+const PERF_CUTS = (() => {
+  const spine = p => () => {
+    M.post[p].disconnect();
+    if (p === 'drums') {
+      M.drums.connect(M.cut);
+      M.drums.connect(M.drumParIn);
+    } else if (p === 'perc') M.perc.connect(M.cut);
+    else if (M.pPump && M.pPump[p]) M[p].connect(M.pPump[p]);
+    else M[p].connect(M.pump);
+  };
+  return {
+    room0: () => {
+      M.room.buffer = null;
+    },
+    verb0: () => {
+      M.verb.buffer = null;
+    },
+    masterAll: () => {
+      M.master.disconnect();
+      M.comp.disconnect();
+      M.master.connect(M.fade);
+    },
+    glueIn: () => {
+      M.master.disconnect();
+      M.glue.disconnect();
+      M.master.connect(M.wow);
+    },
+    tape: () => {
+      M.glue.disconnect();
+      M.tapeLP.disconnect();
+      M.glue.connect(M.mBass);
+    },
+    lowshelf: () => {
+      M.mBass.disconnect();
+      M.mSub.disconnect();
+      M.tapeLP.connect(M.mLoMid);
+    },
+    midshelf: () => {
+      M.mSub.disconnect();
+      M.mPres.disconnect();
+      M.mSub.connect(M.msOut, 0, 0);
+      M.mSub.connect(M.msOut, 0, 1);
+    },
+    msnet: () => {
+      M.mPres.disconnect();
+      M.msOut.disconnect();
+      M.mPres.connect(M.air);
+    },
+    air: () => {
+      M.air.disconnect();
+      M.msOut.connect(M.peakGain);
+    },
+    limiter: () => {
+      M.peakGain.disconnect();
+      M.comp.disconnect();
+      M.peakGain.connect(M.fade);
+    },
+    vox: () => {
+      M.vox.disconnect();
+      M.vox.connect(M.musicBus);
+    },
+    drumpar: () => {
+      M.post.drums.disconnect(M.drumParIn);
+    },
+    ny: () => {
+      M.nyWet.disconnect();
+    },
+    warmth: () => {
+      M.warmWet.disconnect();
+    },
+    roomer: () => {
+      M.roomWet.disconnect();
+    },
+    echo: () => {
+      M.echoOut.disconnect();
+    },
+    fxmod: () => {
+      M.fxIn.disconnect();
+      M.phSum.disconnect();
+      M.fxIn.connect(M.fxOut);
+    },
+    gtramp: () => {
+      M.chankIn.disconnect(M.gComp);
+      M.gPost.disconnect();
+      M.chankIn.connect(M.chank);
+    },
+    keysens: () => {
+      M.ensIn.disconnect();
+      M.ensOut.disconnect();
+      M.ensIn.connect(M.keys);
+    },
+    basspre: () => {
+      M.bassIn.disconnect();
+      M.bassSh.disconnect();
+      M.bassIn.connect(M.bass);
+    },
+    kickpre: () => {
+      M.kickOut.disconnect();
+    },
+    spine_drums: spine('drums'),
+    spine_perc: spine('perc'),
+    spine_bass: spine('bass'),
+    spine_keys: spine('keys'),
+    spine_chank: spine('chank'),
+    spine_lead: spine('lead'),
+    spine_hstr: spine('hstr')
+  };
+})();
+const PERF_CUT_LABELS = {
+  room0: 'room reverb',
+  verb0: 'space reverb',
+  masterAll: 'master chain',
+  glueIn: 'glue comp',
+  tape: 'tape stage',
+  lowshelf: 'low shelf',
+  midshelf: 'mid shelf',
+  msnet: 'mid/side net',
+  air: 'air shelf',
+  limiter: 'limiter',
+  vox: 'vocal chain',
+  drumpar: 'drum parallel',
+  ny: 'NY comp',
+  warmth: 'warmth',
+  roomer: 'room early refs',
+  echo: 'echo loop',
+  fxmod: 'FX modulators',
+  gtramp: 'guitar amp',
+  keysens: 'keys ensemble',
+  basspre: 'bass pre-chain',
+  kickpre: 'kick pre-chain',
+  spine_drums: 'drums spine',
+  spine_perc: 'perc spine',
+  spine_bass: 'bass spine',
+  spine_keys: 'keys spine',
+  spine_chank: 'guitar spine',
+  spine_lead: 'hook spine',
+  spine_hstr: 'strings spine'
+};
 /* one offline render of G (bars long) on an engine. o.mute: parts left out, o.noVerb: no reverbs.
    Returns { len (s of music), wall, plan (ms in schedStep), parts {p: ms in PLAY[p]}, ok } */
 async function perfRender(G, eng, o, bars) {
@@ -1123,13 +1266,14 @@ async function perfRender(G, eng, o, bars) {
     keepStep = window.schedStep,
     keepRnd = Math.random,
     keepPlay = {};
-  PERF_OFF = { live: true, noVerb: !!o.noVerb };
+  PERF_OFF = { live: true, noVerb: !!o.noVerb, cut: o.cut || null };
   PERF_LEV =
     o.lev || null; /* v1.748 the LIGHT lever variants: forwarded into the worklet by miCfg before the engine is built */
   OFFBUSY = true;
   try {
     OFFCTX = new OfflineAudioContext(2, Math.ceil((R.len + 0.3) * sr), sr);
     ensureAudio();
+    if (PERF_CUT_ERR) throw new Error('cut failed: ' + PERF_CUT_ERR); /* a cut that did not apply must not print a number */
     if (!S.light && !(await waitFor(() => MI, 5000))) throw new Error('engine not ready');
     if (S.light) {
       const src = document.getElementById('mi-src').textContent;
@@ -1216,22 +1360,28 @@ async function perfRender(G, eng, o, bars) {
    the faster of the two counts, the gap between them is the wobble. base: nothing plays and no reverbs (the engine's own cost);
    base-mi: the same on LIGHTEST (no Mutable Instruments engine), so base minus base-mi is what that engine costs while it plays nothing.
    Returns { label: result with .runs (wall ms of both rounds) } */
+/* the render list, shared with the PERF sheet's prose so the count it promises is the count it runs */
+function perfRenderList() {
+  const all = Object.keys(PERF_NAMES);
+  return [
+    ['RICH', 'RICH', {}],
+    ['LIGHT', 'LIGHT', {}],
+    /* v1.748 the LIGHT prototype levers, one at a time and all together (same groove, same seeded notes as LIGHT) */
+    ['L-PARK', 'LIGHT', { lev: { park: true } }],
+    ['L-STR', 'LIGHT', { lev: { str: true } }],
+    ['L-HK', 'LIGHT', { lev: { hk: true } }],
+    ['L-ALL', 'LIGHT', { lev: { park: true, str: true, hk: true } }],
+    ['PEAK', 'RICH', { blk: 6 }],
+    ...all.map(p => ['-' + p, 'RICH', { mute: [p] }]),
+    ['-verb', 'RICH', { noVerb: true }],
+    ['base', 'RICH', { mute: all, noVerb: true }],
+    ['base-mi', 'LIGHTEST', { mute: all, noVerb: true }],
+    /* PERF STAGE 2 variant pack: every wire of the RICH graph cut out one at a time (PERF_CUTS above) */
+    ...Object.keys(PERF_CUTS).map(k => ['cut:' + k, 'RICH', { cut: k }])
+  ];
+}
 async function perfRenders(G, O) {
-  const all = Object.keys(PERF_NAMES),
-    list = [
-      ['RICH', 'RICH', {}],
-      ['LIGHT', 'LIGHT', {}],
-      /* v1.748 the LIGHT prototype levers, one at a time and all together (same groove, same seeded notes as LIGHT) */
-      ['L-PARK', 'LIGHT', { lev: { park: true } }],
-      ['L-STR', 'LIGHT', { lev: { str: true } }],
-      ['L-HK', 'LIGHT', { lev: { hk: true } }],
-      ['L-ALL', 'LIGHT', { lev: { park: true, str: true, hk: true } }],
-      ['PEAK', 'RICH', { blk: 6 }],
-      ...all.map(p => ['-' + p, 'RICH', { mute: [p] }]),
-      ['-verb', 'RICH', { noVerb: true }],
-      ['base', 'RICH', { mute: all, noVerb: true }],
-      ['base-mi', 'LIGHTEST', { mute: all, noVerb: true }]
-    ],
+  const list = perfRenderList(),
     order = [...list, ...list.slice().reverse()],
     out = {};
   /* warm-up, not counted: the first render builds the drum kits and the sound caches */
@@ -1318,7 +1468,16 @@ function perfCostRows(C) {
         return x && L0 && [lab, x.audio, x.main, (x.audio + x.main) / (L0.audio + L0.main) - 1];
       })
       .filter(Boolean);
-  return [rows, parts, lev];
+  /* PERF STAGE 2 variant pack rows: [label, audio saved by the cut, 0] — what each wire of the RICH
+     graph costs under load, Stage 1's table at phone fidelity. A cut below zero is the wobble, not a gain */
+  const cuts = Object.keys(PERF_CUTS)
+    .map(k => {
+      const x = c('cut:' + k);
+      return x && [PERF_CUT_LABELS[k] || k, Math.max(0, rich.audio - x.audio), 0];
+    })
+    .filter(Boolean);
+  cuts.sort((a, b2) => b2[1] - a[1]);
+  return [rows, parts, lev, cuts];
 }
 /* how much the two rounds of the same render differed, on average (share) */
 function perfNoise(C) {
@@ -1433,7 +1592,7 @@ function perfText(res) {
         ')'
     ];
   if (res.cost) {
-    const [eng, parts, lev] = perfCostRows(res.cost),
+    const [eng, parts, lev, cuts] = perfCostRows(res.cost),
       nz = perfNoise(res.cost),
       pcL = x => (x == null ? '' : ' (' + (x >= 0 ? '+' : '') + n(x * 100) + '% vs LIGHT)');
     out.push(
@@ -1444,6 +1603,10 @@ function perfText(res) {
     (lev || []).forEach(([k, a, m, d]) => out.push('  ' + k + ': ' + f(a) + ' + ' + f(m) + ' = ' + f(a + m) + pcL(d)));
     out.push('  on RICH, what each part costs (saved by leaving it out):');
     (parts || []).forEach(([k, a, m]) => out.push('    ' + k + ': ' + f(a) + ' + ' + f(m) + ' = ' + f(a + m)));
+    if (cuts && cuts.length) {
+      out.push('  on RICH, what each wire costs (saved by cutting it out):');
+      cuts.forEach(([k, a, m]) => out.push('    ' + k + ': ' + f(a) + ' + ' + f(m) + ' = ' + f(a + m)));
+    }
     Object.entries(res.cost).forEach(([k, r]) => {
       if (r.err) out.push('  render ' + k + ' failed: ' + r.err);
     });
@@ -1500,7 +1663,7 @@ function perfTable(res) {
     f = x => (x == null ? '–' : String(Math.round(x))),
     add = (a, cls) => a.forEach(x => t.append(el('span', cls || '', x)));
   add(['ms per s', 'audio', 'main', 'total'], 'h');
-  const [eng, parts, lev] = perfCostRows(res.cost || {});
+  const [eng, parts, lev, cuts] = perfCostRows(res.cost || {});
   (eng || []).forEach(([k, a, m, d]) => {
     t.append(el('span', 'k', k));
     add([f(a), f(m), f(a + m) + (d == null ? '' : ' (' + (d >= 0 ? '+' : '') + Math.round(d * 100) + '%)')]);
@@ -1514,6 +1677,13 @@ function perfTable(res) {
     t.append(el('span', 'k', k));
     add([f(a), f(m), f(a + m)]);
   });
+  if (cuts && cuts.length) {
+    add(['RICH wires', '', '', ''], 'h');
+    cuts.forEach(([k, a, m]) => {
+      t.append(el('span', 'k', k));
+      add([f(a), f(m), f(a + m)]);
+    });
+  }
   return t;
 }
 async function perfSheet() {
@@ -1527,7 +1697,9 @@ async function perfSheet() {
       el(
         'p',
         '',
-        "About 6 minutes. First a minute of playing (stutters and latency), then silence while the groove is rendered 36 times to time every engine and part, plus the four LIGHT lever variants (v1.748 prototype). Keep the screen on, don't touch it."
+        'About 10 minutes. First a minute of playing (stutters and latency), then silence while the groove is rendered ' +
+          (perfRenderList().length * 2 + 2) +
+          " times to time every engine and part, the four LIGHT lever variants (v1.748 prototype), and every wire of the RICH graph one at a time (Stage 2 variant pack). Keep the screen on, don't touch it."
       ),
       out,
       row(

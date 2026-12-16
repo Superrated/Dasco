@@ -255,7 +255,7 @@ function grooveApply(x) {
   refreshB();
   setTempoNodes();
   applySounds();
-  if (ctx) kit();
+  if (ctx) kitLoad(); /* PERF STAGE 2: the kits render in slices, never in one block on the load path */
   S.plan = null;
   S.selAt = null;
   S.selBlk = null;
@@ -312,7 +312,7 @@ function grooveUntuck() {
   refreshB();
   setTempoNodes();
   applySounds();
-  if (ctx) kit();
+  if (ctx) kitLoad(); /* PERF STAGE 2: as grooveApply */
   S.plan = null;
   S.selAt = null;
   try {
@@ -358,7 +358,7 @@ function grooveOpen(x) {
     }
     LIB_UNDO = { smp: T.smp, on: T.on, vox: T.vox };
   }
-  if (S.playing) stop();
+  if (S.playing || kitGateArm) stop(); /* a preview still waiting on the kit gate counts as playing here: opening the groove must not let the deferred start fire underneath */
   S.mode = 'walk';
   closeSheet();
   enterTrack();
@@ -665,6 +665,9 @@ async function libDraw(tab, after) {
           el('b', '', (on && G ? '▶ ' : '') + (it.fav ? '★ ' : '') + it.name),
           el('small', '', on ? (G ? 'tap again to open' : 'tap again to use it') : it.info || '')
         );
+        /* PERF STAGE 2 (S1): a finger on a groove starts its kits warming, so the tap that follows
+           usually loads from cache instead of waiting at the kit gate */
+        if (it.groove) u.addEventListener('pointerdown', () => kitWarmSnapshot(it.groove.s));
         u.addEventListener('click', async () => {
           ensureAudio();
           if (G) {

@@ -204,7 +204,7 @@ function newLoop(startup) {
     applyScale();
     setTempoNodes();
     applySounds();
-    if (ctx) kit();
+    if (ctx) kitLoad(); /* PERF STAGE 2: as grooveApply */
   } catch (e) {
     quiet(e);
   }

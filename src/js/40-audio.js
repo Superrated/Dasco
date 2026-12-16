@@ -65,6 +65,12 @@ let OFFCTX = null;
 /* v1.424 PERF TEST: PERF_OFF.live renders offline with the live engine's settings (LIGHT, the phone's shorter reverbs) instead of the
    full export engine; PERF_OFF.noVerb leaves the reverbs empty, to time what they cost */
 let PERF_OFF = null;
+/* PERF STAGE 2 variant pack: PERF_OFF.cut names one subgraph (PERF_CUTS, 70-sheets.js) to rewire out of
+   the graph at the end of the build below, so one PERF sheet can price every wire at phone fidelity.
+   If a cut fails to apply, the hook records it here and perfRender fails that row rather than print a
+   number for a graph that was never cut. PERF_OFF is only ever set by perfRender, so in normal playing
+   the hook costs one null check per engine build and never runs */
+let PERF_CUT_ERR = null;
 /* v1.748 PERF PROTOTYPE levers (PERF TEST only, never in normal playing): { park (L1 idle parking), str (L2 strings trim), hk (L3 hook light) }.
    perfRender sets it from its options before the engine is built; miCfg forwards it into the worklet as lpPark/lpStr/lpHk */
 let PERF_LEV = null;
@@ -1131,6 +1137,15 @@ function ensureAudio() {
     applyMaster();
   } catch (e) {
     quiet(e);
+  }
+  /* PERF STAGE 2 variant pack: the bypass hook — one subgraph rewired out of the graph just built */
+  PERF_CUT_ERR = null;
+  if (PERF_OFF && PERF_OFF.cut && typeof PERF_CUTS !== 'undefined' && PERF_CUTS[PERF_OFF.cut]) {
+    try {
+      PERF_CUTS[PERF_OFF.cut]();
+    } catch (e) {
+      PERF_CUT_ERR = PERF_OFF.cut + ': ' + e;
+    }
   }
 }
 /* v1.1 PHASED HATS: the drums and percussion above 5 kHz through a 4-stage phaser that sweeps once per bar, added on top */
