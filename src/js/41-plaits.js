@@ -250,80 +250,8 @@ function plaitsKit(K, pl, sr, kf) {
 /* ---------- v0.189 DRUM UPGRADE: snares, claps and hats on every kit (kicks stay as they are) ----------
    Snares and hats come from the Plaits models above, tuned per kit. The clap is a new model: four uneven noise bursts
    through two resonances (body and crack), a decaying tail and two early room reflections, like the 808/909 clap circuit. */
-const DRUM_UP = {
-  808: {
-    s: { hz: 185, tone: 0.4, decay: 0.45, snappy: 0.55 },
-    h: { hz: 400, tone: 0.72, chd: 0.26, ohd: 0.62, noise: 0.12 },
-    c: [1050, 0.16]
-  },
-  909: {
-    s: { hz: 215, tone: 0.85, decay: 0.5, snappy: 0.75 },
-    h: { hz: 520, tone: 0.9, chd: 0.2, ohd: 0.58, noise: 0.55 },
-    c: [1150, 0.2]
-  },
-  707: {
-    s: { hz: 225, tone: 0.7, decay: 0.42, snappy: 0.65 },
-    h: { hz: 500, tone: 0.85, chd: 0.18, ohd: 0.55, noise: 0.45 },
-    c: [1200, 0.18]
-  },
-  606: {
-    s: { hz: 240, tone: 0.3, decay: 0.3, snappy: 0.65 },
-    h: { hz: 430, tone: 0.8, chd: 0.16, ohd: 0.5, noise: 0.2 },
-    c: [1250, 0.12]
-  },
-  CR78: {
-    s: { hz: 310, tone: 0.15, decay: 0.22, snappy: 0.45 },
-    h: { hz: 450, tone: 0.88, chd: 0.12, ohd: 0.42, noise: 0.25 },
-    c: [1350, 0.08]
-  },
-  LINN: {
-    s: { hz: 200, tone: 0.8, decay: 0.55, snappy: 0.55 },
-    h: { hz: 480, tone: 0.75, chd: 0.22, ohd: 0.55, noise: 0.6 },
-    c: [1100, 0.18]
-  },
-  DMX: {
-    s: { hz: 185, tone: 0.75, decay: 0.55, snappy: 0.6 },
-    h: { hz: 460, tone: 0.72, chd: 0.22, ohd: 0.55, noise: 0.6 },
-    c: [1000, 0.2]
-  },
-  LIVE: {
-    s: { hz: 195, tone: 0.97, decay: 0.55, snappy: 0.72 },
-    h: { hz: 420, tone: 0.7, chd: 0.24, ohd: 0.6, noise: 0.8 },
-    c: [1100, 0.16]
-  },
-  ROOM: {
-    s: { hz: 195, tone: 0.97, decay: 0.6, snappy: 0.7 },
-    h: { hz: 420, tone: 0.7, chd: 0.26, ohd: 0.62, noise: 0.8 },
-    c: [1100, 0.2]
-  },
-  SP12: {
-    s: { hz: 205, tone: 0.75, decay: 0.5, snappy: 0.58 },
-    h: { hz: 470, tone: 0.75, chd: 0.2, ohd: 0.55, noise: 0.55 },
-    c: [1150, 0.16]
-  },
-  NUDISCO: {
-    s: { hz: 205, tone: 0.65, decay: 0.48, snappy: 0.72 },
-    h: { hz: 500, tone: 0.85, chd: 0.2, ohd: 0.55, noise: 0.35 },
-    c: [1300, 0.2]
-  },
-  FRENCH: {
-    s: { hz: 190, tone: 0.7, decay: 0.55, snappy: 0.62 },
-    h: { hz: 460, tone: 0.75, chd: 0.22, ohd: 0.6, noise: 0.5 },
-    c: [1000, 0.24]
-  },
-  LOFI: {
-    s: { hz: 210, tone: 0.6, decay: 0.45, snappy: 0.55 },
-    h: { hz: 440, tone: 0.7, chd: 0.2, ohd: 0.5, noise: 0.6 },
-    c: [1100, 0.17]
-  },
-  MINIMAL: {
-    s: { hz: 300, tone: 0.25, decay: 0.22, snappy: 0.45 },
-    h: { hz: 520, tone: 0.9, chd: 0.12, ohd: 0.4, noise: 0.2 },
-    c: [1600, 0.07]
-  },
-  P808: { c: [1050, 0.16] },
-  PDISCO: { c: [1150, 0.2] }
-};
+/* DRUM_UP (the per-kit snare/hat/clap upgrades) moved out of the code (cards-out-of-code
+   phase 1, 2026-12-16): it lives in data/kits.json, loaded by src/js/05-data.js before boot. */
 function clapModel(sr, f, tail) {
   const N = s => Math.floor(sr * s),
     len = N(0.04 + tail * 4),

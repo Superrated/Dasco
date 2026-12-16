@@ -113,6 +113,25 @@ if '--bump' in sys.argv:
 # the fonts travel inside the page (src/fonts/*.woff2, SIL Open Font License), so it looks the same offline and inside Claude
 FONTS=[('Barlow Condensed',500,'barlow-condensed-latin-500-normal.woff2'),('Barlow Condensed',600,'barlow-condensed-latin-600-normal.woff2'),('Barlow Condensed',700,'barlow-condensed-latin-700-normal.woff2'),('Shrikhand',400,'shrikhand-latin-400-normal.woff2')]
 fontcss=''.join("@font-face{font-family:'%s';font-style:normal;font-weight:%d;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}\n"%(f,wt,base64.b64encode(open(os.path.join(here,'src','fonts',fn),'rb').read()).decode()) for f,wt,fn in FONTS)
+# -- card data (cards-out-of-code, phase 1): the libraries in data/*.json are the source of truth.
+# Validate them (parse, entry counts vs the manifest, kit cross-references) and copy them to
+# dist/data/ — a broken data file fails the build here, never a user's first run.
+import json,shutil
+DATA_MANIFEST={'kits':{'KITX':14,'DBAL':16,'DRUM_UP':16},'lyrics':{'LYRIC_BANK':300}}
+DATA={}
+for fam,tables in DATA_MANIFEST.items():
+  try: DATA[fam]=json.loads(rd('data',fam+'.json'))
+  except Exception as e: sys.exit('build: data/%s.json does not parse: %s'%(fam,e))
+  for tab,n in tables.items():
+    got=DATA[fam].get(tab)
+    if got is None: sys.exit('build: data/%s.json is missing %s'%(fam,tab))
+    if len(got)!=n: sys.exit('build: data/%s.json %s has %d entries, manifest says %d'%(fam,tab,len(got),n))
+snd=re.search(r"drums:\s*\[(.*?)\]\s*,\s*perc:",rd('src','js','44f-patch-data.js'),re.S).group(1)
+kitnames=set(DATA['kits']['KITX'])|set(DATA['kits']['DBAL'])|set(DATA['kits']['DRUM_UP'])
+for name in re.findall(r"\[\s*'([^']+)'",snd):
+  if name not in kitnames: sys.exit('build: SOUNDS offers drum kit %s but no kit table has it'%name)
+os.makedirs(os.path.join(here,'dist','data'),exist_ok=True)
+for fam in DATA_MANIFEST: shutil.copyfile(os.path.join(here,'data',fam+'.json'),os.path.join(here,'dist','data',fam+'.json'))
 w=strip_js(rd('mi-worklet.js').replace('__SVF_SHIFT__',rd('svf_shift.txt').strip()))
 # third-party code (src/vendor, each file keeps its own licence header) goes first, untouched
 js=''.join('/* ===== vendor/'+os.path.basename(f)+' ===== */\n'+open(f).read() for f in sorted(glob.glob(os.path.join(here,'src','vendor','*.js'))))

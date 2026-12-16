@@ -219,6 +219,18 @@ batch-4 tests keep their grooves via inline deal vehicles in `tests/run.py` (WR_
 with the perf/hooktrue hook pins applied there. `today_queue_reset` now asserts the definitions are
 gone, not merely off.
 
+**Cards-out-of-code phase 1 — HELD on `work/cards-phase1` (Knipoog, not published, no version bump).**
+The drum-kit tables (KITX/DBAL/DRUM_UP) and the lyric bank live in `data/kits.json` / `data/lyrics.json`
+now (design: dasco-cards-data/DESIGN.md), loaded by `src/js/05-data.js` behind a boot barrier
+(`loadData().then(bootApp)` in 80-main.js; a failed load halts with a plain message). build.py validates
+the files (manifest counts KITX 14 / DBAL 16 / DRUM_UP 16 / LYRIC_BANK 300 — the design's "303" was the
+region's line count — plus the SOUNDS kit cross-check) and copies them to dist/data/; the SW precaches
+both. Provenance: `tools/extract-phase1.mjs` (reproduces the data files byte-for-byte from 53d2e33).
+Gates: round-trip deep-equal (new test `data_files_roundtrip`), all 17 kit renders hash-identical
+before/after, frozen scorecard within the same-build envelope, `--core` 22/22. Phase 0 still owes the
+FULL barrier (the derivations DRUM_ALL/PACK_BY/BASS_N0/tag-attach still run at parse time in original
+order — safe only while their families are in code) — see DESIGN.md §5.3/§7.
+
 **v1.865 — Tier 3 stage 1 lands + the four rated old paths deleted (Knipoog).** The `work/stage-feel` branch
 (registry + FEEL stage merge) is on main. On top of it, the four A/B flags whose TODAY items Wim rated on
 2026-12-15 are deleted outright, exactly the v1.863 discipline (flag, engine branches, tnSetup/tnApply

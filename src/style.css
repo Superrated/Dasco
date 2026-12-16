@@ -9392,3 +9392,5 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
   text-overflow: ellipsis;
   max-width: 100%;
 }
+/* cards-out-of-code: the boot halt shown when a data file fails to load */
+.loadhalt{padding:2em;font-family:sans-serif;color:var(--paper,#f3e9d2);line-height:1.5}

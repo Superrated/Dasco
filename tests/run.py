@@ -569,6 +569,37 @@ async def mine_one_way_on_every_layer(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def data_files_roundtrip(b, url):
+    """Cards-out-of-code phase 1 (2026-12-16): the kit tables and the lyric bank live in data/*.json.
+    The structures the engine holds after the boot barrier must be DEEP-EQUAL to the data files
+    (canonical form, key order aside), with the manifest counts, and a seeded lyric deal must
+    walk the loaded bank."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async () => {
+      const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' :
+        (v && typeof v === 'object') ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' :
+        JSON.stringify(v);
+      const kits = await (await fetch('data/kits.json')).json();
+      const lyrics = await (await fetch('data/lyrics.json')).json();
+      let sd = 99; const keep = Math.random;
+      Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      const picks = []; for (let i = 0; i < 6; i++) picks.push(dealLyric().p);
+      Math.random = keep;
+      return {
+        ready: !!DATA_READY,
+        kitsEq: canon({KITX, DBAL, DRUM_UP}) === canon(kits),
+        lyricsEq: canon(LYRIC_BANK) === canon(lyrics.LYRIC_BANK),
+        counts: [Object.keys(KITX).length, Object.keys(DBAL).length, Object.keys(DRUM_UP).length, LYRIC_BANK.length],
+        picks
+      }; }''')
+    check(r['ready'], 'DATA_READY never resolved')
+    check(r['kitsEq'], 'in-memory kit tables differ from data/kits.json')
+    check(r['lyricsEq'], 'in-memory lyric bank differs from data/lyrics.json')
+    check(r['counts'] == [14, 16, 16, 300], f"data counts {r['counts']}")
+    check(len(set(r['picks'])) >= 4 and all(p for p in r['picks']), f"seeded lyric picks: {r['picks']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def kit_sound_screen(b, url):
     """KIT SOUND (Wim, 2026-12-13): a drums-only screen with one row per drum — TONE+DECAY for every drum, SNAP for kick and
     snare, 14 dials, no tune knob for the kick (it is tuned to the key) — reached from the KIT SOUND chip on the drums tweak

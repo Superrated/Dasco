@@ -6,3 +6,4 @@ __pycache__/
 /dist/index.html
 /dist/sw.js
 /dist/mi-worklet.js
+/dist/data/
