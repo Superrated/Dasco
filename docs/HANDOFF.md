@@ -65,7 +65,26 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
-## Now (2026-12-16, v1.865 on main and on the public artifact)
+## Now (2026-12-16, v1.866 on main and on the public artifact)
+
+**v1.866 — the editor family release (Knipoog, Wim's rulings 2026-12-15/16).** The drum/perc WRITE PATTERN
+writer is rebuilt: the sheet opens under the app's top bar (its PLAY/STOP drives the groove while writing),
+tap-the-picture cursor jump + ‹ › one-step walk (never writes), accent-first pad cycle (accent → mid → soft →
+off), the kit name opens a full named kit list (the blind ‹ › stepper and its raw-field bug are gone), SAME ·
+VARY ALL · FILL · MIRROR per the merge ruling (DICE/MAGIC folded into one whole-pattern VARY ALL), CLEAR STEP
+and CLEAR LANE in plain words, REST removed from this writer, EVERY 1·2·4·8 stamps the armed lane from the
+cursor's phase with ordinary editable hits, REDO beside the 40-deep UNDO, a SOLO chip (DONE releases it),
+COPY/PASTE BAR in the ⋯ menu, BACK removes only the last placement's stack, beats 2+4 shaded in the picture
+with a 12px/lane floor on short phones. The pitched writers (bass/hook/strings/guitar) get the same top-bar
+treatment and the named sound list (their raw-field stepper bug fixed the same way). Anchored notes in the
+melody writers now carry a gold pin head in the picture and the readout names them ("⚓ ANCHORED — HOLDS ITS
+PITCH"); `anchor_marks_match_the_engine` proves marker ⇔ engine anchor both ways. NAME YOUR BEAT is rebuilt
+(summary card: what is being named + the groove it plays in; name-idea chips from the groove; taken names
+never offered) — the name-screen half of `work/drum-cursor` only; its editSheet cursor half does NOT ship
+(editSheet is unreachable; all parts route to the MINE writers). The test runner now prints `run <name>`
+before each test and caps each at a timeout (DASCO_TEST_TIMEOUT, default 180s) — the local "hang" was a
+slow suite meeting a silent runner; the full suite completes locally at 133/143 with named, attributed
+failures. Dealt sound untouched by the editor work (editor-function diff only).
 
 **v1.865 — Tier 3 stage 1 lands + the four rated old paths deleted (Knipoog).** The `work/stage-feel` branch
 (registry + FEEL stage merge) is on main. On top of it, the four A/B flags whose TODAY items Wim rated on
