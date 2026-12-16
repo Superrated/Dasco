@@ -1170,9 +1170,9 @@ async function exportPack(taps, t0, len, kind) {
   const mx = taps[0][1];
   exportDone(zip, name, files[0], mx.nn ? { pk: mx.pk, rms: Math.sqrt(mx.sq / mx.nn) } : null, P + '-mix.wav');
 }
-/* ---------- v1.777 VOCAL PACKAGE: the AI-vocals handoff, built on the same render as the DAW pack ----------
-   One zip that sends the hook out to be sung — by a singer or a singing program (the ACE lane: MIDI + lyrics in,
-   a dry vocal back) or by converting the player's own take (the takes/ lane). Contents: the backing (the groove
+/* ---------- v1.777 VOCAL PACKAGE: the send-it-to-a-singer handoff, built on the same render as the DAW pack ----------
+   One zip that sends the hook out to be sung — by a singer (MIDI + lyrics in, a dry vocal back), with the
+   player's own takes riding along (the takes/ lane). Contents: the backing (the groove
    mix), the hook stem as the melody guide, every stem, the groove MIDI (HOOK track = the melody, chord guide
    included), LYRICS.txt with the line saved on each pad, the pad takes as plain WAV, and a README that says what
    to send back and how it lands on a pad again. Fast render only: the real-time path packs DAW zips, not this. */
@@ -1182,12 +1182,12 @@ function vocalPackAsk() {
     b.classList.add('smallbox');
     b.append(
       el('h2', '', '📦 VOCAL PACKAGE'),
-      el('p', '', 'One zip to send the hook out to be sung — by a singer, or by a singing program:'),
+      el('p', '', 'One zip to send the hook out to be sung — by a singer, or by you:'),
       el('p', '', '· BACKING.wav — the whole groove to sing over'),
       el('p', '', '· GUIDE-hook.wav — the hook melody on its own, to copy'),
       el('p', '', '· the groove as MIDI — the HOOK track is the melody, chords included'),
       el('p', '', '· LYRICS.txt — the line on each pad, part by part'),
-      el('p', '', '· your own takes as WAV, if you want your voice converted instead'),
+      el('p', '', '· your own takes as WAV — your voice, exactly as you recorded it'),
       el('p', 'minehint', 'It renders the groove (8 bars) and packs the stems too: about ' + mb + ' MB.'),
       btn(
         '⬇ MAKE THE PACKAGE',
@@ -1277,17 +1277,17 @@ async function exportVoxPack() {
     bars +
     ' bars · WAV 48 kHz / 24-bit (your own takes keep the rate they were recorded at)\n\n' +
     'WHAT THIS IS\n' +
-    'A groove packed to be sung by someone — or something — else. Two ways to use it:\n\n' +
-    'LANE 1 — A SINGER, OR A SINGING PROGRAM (ACE STUDIO, SYNTHESIZER V…)\n' +
+    'A groove packed to be sung by a real voice. Two ways to use it:\n\n' +
+    'LANE 1 — SEND IT TO A SINGER\n' +
     'Import ' +
     P +
     '.mid: the HOOK track is the melody; the other tracks are the band, and the chord guide shows the harmony.\n' +
     'The words are in LYRICS.txt, one part per pad (LEAD / ANSWER / CHANT / SPOKEN).\n' +
     'GUIDE-hook.wav is the melody as audio, to learn it by ear. BACKING.wav is the groove to sing over.\n' +
-    'Sing — or render — each part on its own track.\n\n' +
-    'LANE 2 — CONVERT YOUR OWN TAKE\n' +
-    'takes/ holds your recorded takes as plain WAV. Upload the one you want to a voice-conversion tool and convert it.\n' +
-    'A take is exactly as you recorded it, pitch and all: conversion keeps your pitch, so if the pitch is far off, Lane 1 gives the cleaner result.\n\n' +
+    'Sing each part on its own track.\n\n' +
+    'LANE 2 — YOUR OWN VOICE\n' +
+    'takes/ holds your recorded takes as plain WAV, exactly as you sang them — ready for your DAW, or to send along so a singer hears how you sang it.\n' +
+    'A take is exactly as you recorded it, pitch and all: nothing is tuned or fixed, so if the pitch is far off, Lane 1 gives the cleaner result.\n\n' +
     'WHAT TO SEND BACK\n' +
     'One DRY WAV per part (no reverb, no echo), the full length of the backing, starting exactly at bar 1 — the same start as BACKING.wav.\n' +
     '48 kHz / 24-bit if you can; a clean 44.1 kHz file works too.\n\n' +
