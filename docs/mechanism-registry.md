@@ -23,7 +23,8 @@ only FIT may change sound, and only behind a TODAY A/B. One stage at a time.
 
 **Merge order:** FEEL first (`work/stage-feel`, shipped in v1.865 — proof
 of method), DEAL second (`work/stage-deal`, built 2026-12-16, held for
-publish), then the rest in plan order as Wim/Claude schedule them.
+publish), SHAPE third (`work/stage-shape`, built 2026-12-16 on top of
+DEAL, held), VOICE next, FIT last pending Wim's ear.
 
 **User-notes column:** *No* = never sees a user-written pattern (deal-time /
 card-only; a MINE spec bypasses generation via `mineOwnSpec`). *Guarded* =
@@ -84,33 +85,82 @@ never deals, so no dealt note can have moved).
 
 ## SHAPE — fills, turns, siblings, articulation, approaches
 
+**The stage passes, by timing domain** (SHAPE acts at three moments, so
+it consolidates as one named pass per domain, step bodies verbatim and
+in the pre-merge order — the draw sequence is unchanged):
+
+- **Regen/build:** `shapeRegenPass(p, o)` (24-generators.js) — (1) card
+  dials `SHAPE[p]` ('fresh' via `shapeIt`, from kept base via
+  `reshape`), (2) `balance()`, (3) `dirty()`, (4) shadow-hook remat;
+  each caller keeps its historical subset (`regenAll` stays a dials loop
+  + one band-wide `balance()` — per-part would change the outcome).
+  Bar-4 writers enter through `shapeBar4Pass(p, out, r)` (47-groove.js;
+  `patFor` for dealt patterns, `vbBass` for the vamp line).
+- **Pattern fetch / block visit:** `shapePatPass(p, x)` (50-sequencer.js,
+  behind `x.pat`) — (1) VERSE B bass swap or `patFor`, (2) pack
+  half-shift + refit (track) or LOOP 8 second half `phrase8Pat`/
+  `str8Answer` (off track), (3) `arrPat`, the block pass: siblings
+  (2nd+ visit) then articulation, `mayAlterPat`/`mayAlter` gated.
+- **Per step:** `shapeStepSetup(x)` — synergy bar/step (section levels,
+  pocket/room, band-hit place), pad erase (not SHAPE, kept in place),
+  flourish slot `flBar`; then `shapeStepPlay(x, rest)` — parts in
+  PLAY_ORDER (own PLAY or `flOwns`/`flPlay`), band hit + synergy
+  answer, verse line, break melody, solo. Two calls because
+  schedStep's rest/song-end/HIT-crash machinery posts its own notes
+  between them.
+
+**Resisted, with reasons:** the per-part SHAPE inside `PLAY[p]` (bass
+approach + PLAY.bass figures, keys PUSH/LIFT, chank FILLS/GHOSTS,
+strings behaviours + counter-melody, drum/perc additions, lead
+LN-stack items, `hkdNote` — 9 rows below) is interleaved note-by-note
+with FIT resolution, VOICE register and FEEL posting, and later parts
+read what earlier parts played; extracting it would reorder draws and
+posted notes, so it stays dispatched by `shapeStepPlay` step 1 until
+FIT reorders that stack. The substitute chord acts inside `setCi`
+(chord context is decided before pattern fetch) and section levels are
+plan-time data (`lvlPlan`/`lvlOf`, applied via `synBar`/`x.on`) — both
+documented at `arrPat`, not moved.
+
+**Gate evidence (2026-12-16):** deterministic played-note capture
+(seeded PRNG + carried-state reset, 6 frozen grooves × groove-16-bars /
+LOOP 8 / stamped-plan song-64-bars / regen-reshape-nudge serialisation;
+29,449 notes; flourish, band hit, siblings, articulation, phrase8,
+VERSE B, verse line, solo, counter-melody all firing): regen patterns
+bit-identical, 19/24 scenarios note-identical at quarter-step
+projection, the rest inside the base-vs-base envelope measured the
+same night (pitch-multiset sym-diff 35 vs 48 base-vs-base; the pool is
+FEEL jitter boundary flips + ≤2 probabilistic notes per song).
+`--core` 22/22; arranger/loop8/reshape/approach/TODAY subset 8/8;
+scorecard vs same-session base within its base-vs-base spread (hook
++0.4 out-of-key / −0.8 chord-tone vs +0.3 / −1.3 base-vs-base).
+
 | Mechanism | File · function | User notes | Keeper flag |
 |---|---|---|---|
-| Card dials: `SHAPE[p]` via `shapeIt`/`reshape` — BUSY/PUSH/VARY, keys CHOP/VOICE, bass WALK/MOVE rewrite the pattern at (re)generation | 24-generators.js | No (MINE writer open = plays as written) | — |
-| Bar-4 writers: `PHRASE[p]` — drum fill figures, perc hi/lo hits (skip guitar rings), bass approach stamp, chank down-strokes, keys stab, lead VARY lift | 47-groove.js | No | — |
-| `balance()` — cross-part pattern hygiene at regen (perc vs guitar rings, shaker thinning, busy-band thinning) | 24-generators.js | No | — |
-| LOOP 8 second half: `phrase8Pat` (walk mode, bars 5–8: lead bar-6 removal/MAGNET thinning, bar-8 landing; bass bar-8 approaches) | 47b-hookfit.js | Guarded | — (flag deleted v1.863) |
-| Strings LOOP 8 answer: `str8Answer` (bars 6–8 scale-step moves, pickups added, bar-8 landing) | 47b-hookfit.js | Guarded | — (flag deleted v1.863) |
-| Arranger siblings: `sibPat`/`sibEvent` — on a block's 2nd+ visit ~38% of eligible notes move one degree | 50-sequencer.js `arrPat` | Guarded (mayAlter per event) | — (flag deleted v1.863) |
-| Arranger articulation: `articPat` — HIT caps lengths/raises velocity, CUT nulls pitched events, HOLD extends the first event to the bar end | 50-sequencer.js `arrPat` | Guarded (mayAlter per event) | — (flag deleted v1.863) |
-| Arranger substitute chord: `subChordActive` — final hook block, last cycle, slot 3 → home chord (acts inside `setCi`) | 50-sequencer.js | No | — (flag deleted v1.863) |
-| Flourish slot: `flBar`/`flOwns`/`flPlay` — at bars 4/8 one part's own notes are suppressed on the steps the flourish emits on | 50b-flourish.js | Guarded | — |
-| Flourish transforms: the `XFORM` table (pickups, grace, leap, enclosure, chromatic passing, triplet, gliss, slide…) | 50b-flourish.js | Guarded | — (vocabulary restriction flag deleted v1.863) |
-| Band hit: `synStep`/`bandHit` + `x.hitRest` — bar 4 of 8, the band anticipates the next chord together, pitched parts rest around it | 50c-synergy.js | No | `SYN('hits')` gate |
-| Synergy answer: `synAnswer` — strings/guitar answer a 6+ step hook gap with the hook's last notes (answering part chosen by musical presence — mute door 4) | 50c-synergy.js | No | `SYN('hits')` gate |
-| Pocket map + room rules: `pocketBar`/`synMelody` — while the hook/vocal sings, keys/chank in-between 16ths are removed, stab lengths ×0.7, perc thins (hook read via mus form — mute door 3) | 50c-synergy.js | No | `SYN('room')`/`SYN('energy')` |
-| Section levels: `lvlOf`/`lvlPlan` — a block's role sets fill policy and perc density per bar (its velocity arm `lvlVel` is FEEL) | 50c-synergy.js, 30-blocks.js | No | — (flag deleted v1.863) |
-| VERSE B: `vbBass` pattern swap + `vbPair` chord-pair lean | 50-sequencer.js | No | — |
-| Solo & break lines: `soloStep` (random-walk soloist, own `rubsOn` repair), `breakMel` (pack transforms of the hook) | 50-sequencer.js | No | — |
-| Bass approach insertion: `bassApproach`/`bassApproachTakes` — step-14 approach into the next root, rate 0.68, seeded; shipped **unchecked** (Wim's FREE ruling) | 50-sequencer.js | Guarded (never on own-written lines) | — (rate/off flags deleted v1.863) |
-| Bass figures in PLAY.bass: synergy BUILD replacement, TOGETHER ending walk, THE LOCK gap fills, BASS ANSWER removals, ghost-vs-snare drop | 50-sequencer.js | Mixed (LOCK/ANSWER read the hook; ghost reads drums) | — |
-| Keys PUSH (next chord stabbed early at steps 14/15) + LIFT bar figures (rest/hit/up) | 50-sequencer.js | No | — |
-| Chank FILLS replacement (last beat of every 4th/8th bar), GHOSTS addition, ring→mute conversion (reads the keys pattern) | 50-sequencer.js | No | — |
-| Strings event behaviours: hit/stab/trem removal vs hook/vocal, trill note additions, `strMoves` gesture replacement of held line notes | 50-sequencer.js | No | — |
-| Strings counter-melody: `strCounter` — live line that moves while the hook rests, steps against the hook's last move | 50d-str-follow.js | No | — |
-| Drum/perc additions: `tomFill`/`snFill`/`miniFill`, GHOSTS knob ghosts (unseeded `Math.random`), OPEN HATS, `tamb16`, pack section moves, TOGETHER ending, fill crashes | 50-sequencer.js | No | — |
-| Lead arrangement items in the LN stack: ANSWER VARIATION (`hookVar`), GAP HOOKS (`hookDodge` vs keys), SKETCH removal, `hookEvery`/`hook4` whole-bar gates, grace note `e.g` | 50-sequencer.js | Guarded (written/anchored exemptions) | — |
-| Derived-hook bar-4 lift: `hkdNote` (bar % 4 == 3, steps ≥ 8 step up to the next chord tone) | 50-sequencer.js | No | — |
+| Card dials (shapeRegenPass step 1): `SHAPE[p]` via `shapeIt`/`reshape` — BUSY/PUSH/VARY, keys CHOP/VOICE, bass WALK/MOVE rewrite the pattern at (re)generation | 24-generators.js | No (MINE writer open = plays as written) | — |
+| Bar-4 writers (shapeBar4Pass): `PHRASE[p]` — drum fill figures, perc hi/lo hits (skip guitar rings), bass approach stamp, chank down-strokes, keys stab, lead VARY lift | 47-groove.js | No | — |
+| `balance()` (shapeRegenPass step 2) — cross-part pattern hygiene at regen (perc vs guitar rings, shaker thinning, busy-band thinning) | 24-generators.js | No | — |
+| LOOP 8 second half (shapePatPass step 2): `phrase8Pat` (walk mode, bars 5–8: lead bar-6 removal/MAGNET thinning, bar-8 landing; bass bar-8 approaches) | 47b-hookfit.js | Guarded | — (flag deleted v1.863) |
+| Strings LOOP 8 answer (inside phrase8Pat): `str8Answer` (bars 6–8 scale-step moves, pickups added, bar-8 landing) | 47b-hookfit.js | Guarded | — (flag deleted v1.863) |
+| Arranger siblings (arrPat step 1): `sibPat`/`sibEvent` — on a block's 2nd+ visit ~38% of eligible notes move one degree | 50-sequencer.js `arrPat` | Guarded (mayAlter per event) | — (flag deleted v1.863) |
+| Arranger articulation (arrPat step 2): `articPat` — HIT caps lengths/raises velocity, CUT nulls pitched events, HOLD extends the first event to the bar end | 50-sequencer.js `arrPat` | Guarded (mayAlter per event) | — (flag deleted v1.863) |
+| Arranger substitute chord (RESISTED — acts inside `setCi`, see stage block): `subChordActive` — final hook block, last cycle, slot 3 → home chord | 50-sequencer.js | No | — (flag deleted v1.863) |
+| Flourish slot (shapeStepSetup step 3 + shapeStepPlay step 1): `flBar`/`flOwns`/`flPlay` — at bars 4/8 one part's own notes are suppressed on the steps the flourish emits on | 50b-flourish.js | Guarded | — |
+| Flourish transforms (via flPlay): the `XFORM` table (pickups, grace, leap, enclosure, chromatic passing, triplet, gliss, slide…) | 50b-flourish.js | Guarded | — (vocabulary restriction flag deleted v1.863) |
+| Band hit (shapeStepSetup step 1 places it, shapeStepPlay step 2 plays it): `synStep`/`bandHit` + `x.hitRest` — bar 4 of 8, the band anticipates the next chord together, pitched parts rest around it | 50c-synergy.js | No | `SYN('hits')` gate |
+| Synergy answer (shapeStepPlay step 2): `synAnswer` — strings/guitar answer a 6+ step hook gap with the hook's last notes (answering part chosen by musical presence — mute door 4) | 50c-synergy.js | No | `SYN('hits')` gate |
+| Pocket map + room rules (shapeStepSetup step 1, via synBar): `pocketBar`/`synMelody` — while the hook/vocal sings, keys/chank in-between 16ths are removed, stab lengths ×0.7, perc thins (hook read via mus form — mute door 3) | 50c-synergy.js | No | `SYN('room')`/`SYN('energy')` |
+| Section levels (RESISTED — plan-time data, applied via synBar/x.on): `lvlOf`/`lvlPlan` — a block's role sets fill policy and perc density per bar (its velocity arm `lvlVel` is FEEL) | 50c-synergy.js, 30-blocks.js | No | — (flag deleted v1.863) |
+| VERSE B: `vbBass` pattern swap (shapePatPass step 1) + `vbPair` chord-pair lean (in setCi/barStart, resisted with the substitute chord) | 50-sequencer.js | No | — |
+| Solo & break lines (shapeStepPlay steps 5/4): `soloStep` (random-walk soloist, own `rubsOn` repair), `breakMel` (pack transforms of the hook) | 50-sequencer.js | No | — |
+| (PLAY-internal, resisted) Bass approach insertion: `bassApproach`/`bassApproachTakes` — step-14 approach into the next root, rate 0.68, seeded; shipped **unchecked** (Wim's FREE ruling) | 50-sequencer.js | Guarded (never on own-written lines) | — (rate/off flags deleted v1.863) |
+| (PLAY-internal, resisted) Bass figures in PLAY.bass: synergy BUILD replacement, TOGETHER ending walk, THE LOCK gap fills, BASS ANSWER removals, ghost-vs-snare drop | 50-sequencer.js | Mixed (LOCK/ANSWER read the hook; ghost reads drums) | — |
+| (PLAY-internal, resisted) Keys PUSH (next chord stabbed early at steps 14/15) + LIFT bar figures (rest/hit/up) | 50-sequencer.js | No | — |
+| (PLAY-internal, resisted) Chank FILLS replacement (last beat of every 4th/8th bar), GHOSTS addition, ring→mute conversion (reads the keys pattern) | 50-sequencer.js | No | — |
+| (PLAY-internal, resisted) Strings event behaviours: hit/stab/trem removal vs hook/vocal, trill note additions, `strMoves` gesture replacement of held line notes | 50-sequencer.js | No | — |
+| (PLAY-internal, resisted) Strings counter-melody: `strCounter` — live line that moves while the hook rests, steps against the hook's last move | 50d-str-follow.js | No | — |
+| (PLAY-internal, resisted) Drum/perc additions: `tomFill`/`snFill`/`miniFill`, GHOSTS knob ghosts (unseeded `Math.random`), OPEN HATS, `tamb16`, pack section moves, TOGETHER ending, fill crashes | 50-sequencer.js | No | — |
+| (PLAY-internal, resisted) Lead arrangement items in the LN stack: ANSWER VARIATION (`hookVar`), GAP HOOKS (`hookDodge` vs keys), SKETCH removal, `hookEvery`/`hook4` whole-bar gates, grace note `e.g` | 50-sequencer.js | Guarded (written/anchored exemptions) | — |
+| (PLAY-internal, resisted) Derived-hook bar-4 lift: `hkdNote` (bar % 4 == 3, steps ≥ 8 step up to the next chord tone) | 50-sequencer.js | No | — |
 
 ## FIT — the shared spelling and the rub rules
 

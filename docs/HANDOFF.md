@@ -75,15 +75,33 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
    and identical base vs base, so the instrument is sound; `--core` 22/22; the frozen-groove scorecard
    vs a same-day base run differs only on the hook row (+0.3 out-of-key / −0.3 chord-tone / +0.1 clash —
    the same spread the hook row shows between two runs of unmodified code, and frozen playback never
-   deals). No mechanism resisted consolidation. The remaining stages (SHAPE/FIT/VOICE) are unstarted.
+   deals). No mechanism resisted consolidation. **Stage 3 = SHAPE is merged on `work/stage-shape`
+   (2026-12-16, stacked on DEAL, held for publish):** one named pass per timing domain — regen
+   (`shapeRegenPass`: dials → balance → dirty → shadow remat, callers keep their historical subsets;
+   bar-4 writers through `shapeBar4Pass`), pattern fetch/block (`shapePatPass` behind `x.pat`:
+   VERSE B/patFor → half-shift or LOOP 8 → `arrPat` siblings → articulation), per step
+   (`shapeStepSetup`: synergy → flourish slot; `shapeStepPlay`: PLAY_ORDER/flourish dispatch → band
+   hit + synergy answer → verse line → break → solo; two calls because rest/song-end/HIT-crash post
+   between them). Step bodies verbatim, draw order unchanged. **Resisted, documented in the
+   registry:** the 9 per-part SHAPE rows inside `PLAY[p]` (bass approach/figures, keys PUSH/LIFT,
+   chank FILLS/GHOSTS, strings behaviours/counter, drum/perc additions, LN-stack items, `hkdNote`)
+   — interleaved note-by-note with FIT/VOICE/FEEL and cross-part reads, extraction would reorder
+   draws/posted notes; revisit when FIT reorders that stack. Substitute chord (inside `setCi`) and
+   section levels (plan-time data) likewise stay. Gates: build clean; deterministic played-note
+   capture (6 frozen grooves × groove/LOOP 8/stamped-plan song/regen serialisation, 29,449 notes,
+   all mapped mechanisms firing except `hkdNote`): regen patterns bit-identical, 19/24 scenarios
+   note-identical, rest inside the same-night base-vs-base envelope (pitch sym-diff 35 vs 48);
+   `--core` 22/22; arranger/loop8/reshape/approach/TODAY subset 8/8; scorecard vs same-session
+   base within base-vs-base spread. Remaining stages: VOICE next, FIT last pending Wim's ear.
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
 ## Now (2026-12-16, v1.865 on main and on the public artifact)
 
-**Tier 3 stage 2 (DEAL) is built on `work/stage-deal`, held for the next publish train** — the dealer
-is one pass, `dealPass(p)` (detail in item 3 above and `docs/mechanism-registry.md`). No version bump,
-nothing published from the branch.
+**Tier 3 stages 2–3 (DEAL, SHAPE) are built on `work/stage-deal` → `work/stage-shape` (stacked),
+held for the next publish train** — the dealer is one pass, `dealPass(p)`; SHAPE is one pass per
+timing domain (detail in item 3 above and `docs/mechanism-registry.md`). No version bump, nothing
+published from either branch.
 
 **v1.865 — Tier 3 stage 1 lands + the four rated old paths deleted (Knipoog).** The `work/stage-feel` branch
 (registry + FEEL stage merge) is on main. On top of it, the four A/B flags whose TODAY items Wim rated on

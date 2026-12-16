@@ -1471,9 +1471,7 @@ function regen(p) {
   if (P.kept) return;
   P.pat = GEN[p](S.seed, P.dens, rng(P.rs));
   P.patB = makeB(p);
-  shapeIt(p);
-  balance(p);
-  if (p === 'bass') shadowRemat(); /* v1.762+ CONFLICTS 15: a shadow hook follows its bass */
+  shapeRegenPass(p, { dials: 'fresh', balance: 1, shadow: 1 });
 }
 function regenAll(force) {
   PL.forEach(p => {
@@ -1520,22 +1518,52 @@ function mineWritingEnd() {
     quiet(e);
   }
 }
-function shapeIt(p) {
+/* ---------- SHAPE STAGE PASS, regen domain (Tier 3 stage 3: SHAPE) ----------
+   The pattern-build transforms for one part, in ONE pass with a fixed
+   order: (1) the card dials — SHAPE[p] rewrites the card's line (BUSY/
+   PUSH/VARY, keys CHOP/VOICE, bass WALK/MOVE) into pat/patB, either
+   'fresh' (the just-generated pattern becomes the base first: shapeIt)
+   or from the kept 'base' (a knob turned: reshape); (2) balance(), the
+   cross-part pattern hygiene; (3) dirty(); (4) the shadow-hook
+   rematerialisation when the bass moved. Each caller keeps exactly the
+   subset it ran before the merge, in this order: regen = dials +
+   balance + shadow (balance runs even when the dials no-op on a part
+   being written — that asymmetry is historical and kept), reshape =
+   dials-from-base + balance + dirty + shadow behind its guard, nudge =
+   dials only. regenAll stays a loop of dials with ONE balance() for the
+   whole band afterwards: balance reads the other parts, so folding it
+   per part would change the outcome. The bar-4 PHRASE writers and the
+   LOOP 8 second half are the build domain's other two funnels
+   (shapeBar4Pass in 47-groove.js, phrase8Pat via shapePatPass in
+   50-sequencer.js). Step bodies are the pre-merge statements verbatim. */
+function shapeRegenPass(p, o) {
   const P = S.players[p];
-  if (!SHAPE[p] || P.kept || mineOwnSpec(p)) return;
-  P.base = P.pat;
-  P.baseB = P.patB;
-  P.pat = SHAPE[p](P.base, 0);
-  P.patB = SHAPE[p](P.baseB, 1);
+  /* (1) card dials */
+  if (o.dials === 'fresh') {
+    if (SHAPE[p] && !P.kept && !mineOwnSpec(p)) {
+      P.base = P.pat;
+      P.baseB = P.patB;
+      P.pat = SHAPE[p](P.base, 0);
+      P.patB = SHAPE[p](P.baseB, 1);
+    }
+  } else if (o.dials === 'base') {
+    P.pat = SHAPE[p](P.base, 0);
+    P.patB = SHAPE[p](P.baseB || P.base, 1);
+  }
+  /* (2) cross-part hygiene */
+  if (o.balance) balance(p);
+  /* (3) */
+  if (o.dirty) dirty();
+  /* (4) v1.762+ CONFLICTS 15: a shadow hook follows its bass */
+  if (o.shadow && p === 'bass') shadowRemat();
+}
+function shapeIt(p) {
+  shapeRegenPass(p, { dials: 'fresh' });
 }
 function reshape(p) {
   const P = S.players[p];
   if (!SHAPE[p] || P.kept || !P.base || mineOwnSpec(p)) return;
-  P.pat = SHAPE[p](P.base, 0);
-  P.patB = SHAPE[p](P.baseB || P.base, 1);
-  balance(p);
-  dirty();
-  if (p === 'bass') shadowRemat(); /* v1.762+ CONFLICTS 15: a shadow hook follows its bass */
+  shapeRegenPass(p, { dials: 'base', balance: 1, dirty: 1, shadow: 1 });
 }
 const relen = (o, max) => {
   const N = o.length;

@@ -706,7 +706,7 @@ function vbBass() {
        now, cached per drum pattern like patFor. */
     {
       const o = out.slice();
-      PHRASE.bass(o, rng(991));
+      shapeBar4Pass('bass', o, rng(991));
       out = fitPass('bass', o);
     }
     C[id] = { dr, out };
@@ -881,7 +881,17 @@ function articPat(p, pat, b, bar) {
   }
   return out || pat;
 }
-/* one entry for both transforms, called by x.pat on the track path only */
+/* SHAPE STAGE PASS, block domain (Tier 3 stage 3: SHAPE): one entry for
+   both block-visit transforms, called by shapePatPass on the track path
+   only, fixed order: (1) siblings on a block's 2nd+ visit, (2) the
+   articulation mark. mayAlterPat gates the whole pass (the player's own
+   pattern is never reshaped) and mayAlter gates each event inside both
+   steps. The third arranger mechanism, the substitute chord, RESISTS
+   this pass: it acts inside setCi, where the bar's chord context is
+   decided before any pattern is fetched — moving it here would change
+   which chord the split/turnaround overrides see. Section levels
+   (lvlPlan at block build, lvlOf read in synBar) likewise stay plan-time
+   data; their fill/density policy applies through synBar and x.on. */
 function arrPat(p, pat, x) {
   if (!x.track || !x.b || !SIB_PARTS.includes(p)) return pat;
   if (!mayAlterPat(p)) return pat; /* the player's own pattern is never reshaped (fault hunt 2026-12-15) */
@@ -1025,6 +1035,130 @@ function feelPass(x, d) {
   x.hv = FEEL_OLD
     ? () => 1 - (0.06 + hu * 0.25) * Math.random()
     : () => 1 + (0.05 + hu * 0.2) * (Math.random() * 2 - 1);
+}
+/* ---------- SHAPE STAGE PASSES, per-step domain (Tier 3 stage 3: SHAPE) ----------
+   The playback-time transforms enter through three named passes with a
+   fixed order inside schedStep. The step bodies are the pre-merge
+   statements verbatim and in the same order, so the random-draw sequence
+   through a step is unchanged.
+
+   shapePatPass(p, x) — pattern fetch, called through x.pat whenever a
+   part (or a cross-part read) asks for its pattern: (1) VERSE B bass
+   swap or patFor (which applies the bar-4 PHRASE writers through
+   shapeBar4Pass), (2) pack half-shift + refit on the track path, or the
+   LOOP 8 second half (phrase8Pat/str8Answer) off it, (3) the block
+   pass arrPat (siblings, articulation) on the track path.
+
+   shapeStepSetup(x) — before the parts play: (1) synergy bar/step
+   (section levels, pocket map + room rules, the band hit's place),
+   (2) pad erase (not SHAPE; kept in place between the two because that
+   is where it ran), (3) the flourish slot for the bar (flBar/XFORM
+   choice at bars 4/8).
+
+   shapeStepPlay(x, rest) — the parts and the band additions: (1) each
+   part in PLAY_ORDER, its own PLAY or the flourish that owns it
+   (flOwns/flPlay), (2) band hit + synergy answer, (3) verse line,
+   (4) break melody, (5) solo line.
+
+   Setup and play are two calls, not one, because schedStep's rest /
+   song-end / HIT-crash machinery sits between them and posts notes of
+   its own: folding across it would reorder posted notes. What RESISTS
+   consolidation here is the per-part SHAPE inside PLAY[p] itself —
+   bass approach + PLAY.bass figures, keys PUSH/LIFT, chank FILLS/
+   GHOSTS, strings behaviours + counter-melody, drum/perc additions,
+   the lead LN-stack arrangement items, hkdNote: each is interleaved
+   note-by-note with FIT resolution, VOICE register and FEEL posting,
+   and later parts read what earlier parts actually played
+   (PLAY_ORDER). Extracting them would reorder draws and posted notes;
+   they stay, dispatched by shapeStepPlay step 1, and are revisited
+   when FIT (pending Wim's ear) reorders that stack. */
+function shapePatPass(p, x) {
+  const track = x.track,
+    b = x.b;
+  let L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
+  if (track && b && b.halfShift === p) {
+    const H = halfShifted(L);
+    /* v1.757 CONFLICTS 16: the shift used to be applied AFTER patFor, so the drum-fit
+       velocities (fitPass's fv, computed against the drum hits) sat 2 steps away from
+       the hits they were fitted to. Refit the shifted pattern so fv lands on its own
+       steps. */
+    L = p !== 'keys' && p !== 'bass' ? H : fitPass(p, H);
+  } else if (!track) L = phrase8Pat(p, L, x.bar);
+  /* ARRANGER BATCH: sibling + articulation transforms on the track path (walk
+     mode and the display copies in rollNotes keep the dealt patterns) */
+  return track ? arrPat(p, L, x) : L;
+}
+function shapeStepSetup(x) {
+  /* v1.452 SYNERGY 2: the bar's energy and pocket map, then the band hit's place */
+  try {
+    if (x.bs === 0) synBar(x);
+    synStep(x);
+  } catch (e) {
+    quiet(e);
+  }
+  if (S.padErase) padEraseStep(x);
+  /* v1.194 runs and embellishments at phrase ends (50b-flourish.js) */
+  if (x.bs === 0)
+    try {
+      flBar(x);
+    } catch (e) {
+      quiet(e);
+      S.flNow = null;
+    }
+}
+function shapeStepPlay(x, rest) {
+  const track = x.track,
+    b = x.b;
+  /* v1.003: the hook and the strings are planned before guitar and chords, so those can step around what the others play on the same 16th */
+  if (!rest)
+    for (const p of PLAY_ORDER)
+      if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) {
+        if (b && x.bs === 0 && S.flyIn && S.flyIn.includes(p)) {
+          const t0 = x.t;
+          x.t = Math.max(t0 - x.d, ctx.currentTime + 0.003);
+          try {
+            PLAY[p](x);
+          } finally {
+            x.t = t0;
+          }
+        } else if (flOwns(p, x))
+          try {
+            flPlay(p, x);
+          } catch (e) {
+            quiet(e);
+          }
+        else PLAY[p](x);
+      }
+  if (!rest)
+    try {
+      if (x.hitNow) bandHit(x);
+      synAnswer(x);
+    } catch (e) {
+      quiet(e);
+    }
+  /* v1.430 VERSE LINE: in the verses, while the hook waits, the strings play a simple line made from it (hookSimple) */
+  if (!rest && track && b && b.verseLine && !b.hook && !b.strings)
+    try {
+      verseLine(x);
+    } catch (e) {
+      quiet(e);
+    }
+
+  try {
+    breakMel(x);
+  } catch (e) {
+    quiet(e);
+  }
+  try {
+    if (x.track && x.b && x.b.soloLead) {
+      const [snd, lay] = x.b.soloLead,
+        L = S.players[lay],
+        here = L && !L.mute && !!L.spec;
+      soloStep(x, here ? snd : hookTone() || 'minilead');
+    }
+  } catch (e) {
+    quiet(e);
+  }
 }
 function schedStep(t) {
   const d = sd(),
@@ -1173,38 +1307,12 @@ function schedStep(t) {
     if (p === 'bass') return b.parts.includes(p) && !b.bassOut;
     return b.parts.includes(p);
   };
-  x.pat = p => {
-    let L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
-    if (track && b && b.halfShift === p) {
-      const H = halfShifted(L);
-      /* v1.757 CONFLICTS 16: the shift used to be applied AFTER patFor, so the drum-fit
-         velocities (fitPass's fv, computed against the drum hits) sat 2 steps away from
-         the hits they were fitted to. Refit the shifted pattern so fv lands on its own
-         steps. */
-      L = p !== 'keys' && p !== 'bass' ? H : fitPass(p, H);
-    } else if (!track) L = phrase8Pat(p, L, x.bar);
-    /* ARRANGER BATCH: sibling + articulation transforms on the track path (walk
-       mode and the display copies in rollNotes keep the dealt patterns) */
-    return track ? arrPat(p, L, x) : L;
-  };
+  /* SHAPE pattern-fetch pass (shapePatPass, above schedStep) */
+  x.pat = p => shapePatPass(p, x);
   /* FEEL stage pass: builds x.sw / x.f / x.jit / x.hv for this step (feelPass, above schedStep) */
   feelPass(x, d);
-  /* v1.452 SYNERGY 2: the bar's energy and pocket map, then the band hit's place */
-  try {
-    if (x.bs === 0) synBar(x);
-    synStep(x);
-  } catch (e) {
-    quiet(e);
-  }
-  if (S.padErase) padEraseStep(x);
-  /* v1.194 runs and embellishments at phrase ends (50b-flourish.js) */
-  if (x.bs === 0)
-    try {
-      flBar(x);
-    } catch (e) {
-      quiet(e);
-      S.flNow = null;
-    }
+  /* SHAPE per-step setup pass: synergy, then the flourish slot */
+  shapeStepSetup(x);
   /* v1.216 the breath before a drop: the last 8th of the bar is silent (the parts rest; the clock still moves on, see advance below) */
   let rest = !!(track && b && b.dropGap && x.bs >= 14);
   /* v1.215 THE END: the last bar of a song (AUTO, the last block) is one final hit on the one (crash, kick, the chord held, the bass root),
@@ -1240,56 +1348,8 @@ function schedStep(t) {
       quiet(e);
     }
   }
-  /* v1.003: the hook and the strings are planned before guitar and chords, so those can step around what the others play on the same 16th */
-  if (!rest)
-    for (const p of PLAY_ORDER)
-      if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) {
-        if (b && x.bs === 0 && S.flyIn && S.flyIn.includes(p)) {
-          const t0 = x.t;
-          x.t = Math.max(t0 - x.d, ctx.currentTime + 0.003);
-          try {
-            PLAY[p](x);
-          } finally {
-            x.t = t0;
-          }
-        } else if (flOwns(p, x))
-          try {
-            flPlay(p, x);
-          } catch (e) {
-            quiet(e);
-          }
-        else PLAY[p](x);
-      }
-  if (!rest)
-    try {
-      if (x.hitNow) bandHit(x);
-      synAnswer(x);
-    } catch (e) {
-      quiet(e);
-    }
-  /* v1.430 VERSE LINE: in the verses, while the hook waits, the strings play a simple line made from it (hookSimple) */
-  if (!rest && track && b && b.verseLine && !b.hook && !b.strings)
-    try {
-      verseLine(x);
-    } catch (e) {
-      quiet(e);
-    }
-
-  try {
-    breakMel(x);
-  } catch (e) {
-    quiet(e);
-  }
-  try {
-    if (x.track && x.b && x.b.soloLead) {
-      const [snd, lay] = x.b.soloLead,
-        L = S.players[lay],
-        here = L && !L.mute && !!L.spec;
-      soloStep(x, here ? snd : hookTone() || 'minilead');
-    }
-  } catch (e) {
-    quiet(e);
-  }
+  /* SHAPE per-step play pass: parts/flourish dispatch, band additions */
+  shapeStepPlay(x, rest);
   if (b && b.dub && x.bs === 12) dubThrow(t, x.ci);
   if (!track && S.vstep % 16 === 0) {
     const tn = t + 16 * x.d;

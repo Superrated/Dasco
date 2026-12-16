@@ -89,6 +89,15 @@ const pendMark = (P, pat) => {
     }
   P.pend = ls >= 0 ? { s: ls, l: pat[ls].len || 1 } : null;
 };
+/* SHAPE stage, build domain: the bar-4 writers' one entry. PHRASE[p]
+   rewrites bar 4 of the assembled 64-step pattern (drum fill figures,
+   perc hi/lo hits, bass approach stamp, chank down-strokes, keys stab,
+   lead VARY lift). patFor is the funnel for dealt patterns (seeded by
+   the card, skipped for noPhrase parts); vbBass (50-sequencer.js) routes
+   its vamp line through the same entry with its own seed. */
+function shapeBar4Pass(p, out, r) {
+  PHRASE[p](out, r);
+}
 function patFor(p, which) {
   const P = S.players[p];
   let src = which === 'B' && P.patB ? P.patB : P.pat;
@@ -134,7 +143,7 @@ function patFor(p, which) {
     out[48 + s] = base[16 + s];
   }
   if (PHRASE[p] && !P.noPhrase) {
-    PHRASE[p](out, rng((P.rs || 1) + 911));
+    shapeBar4Pass(p, out, rng((P.rs || 1) + 911));
   }
   if (p === 'lead') pendMark(P, out);
   const fo = fitPass(p, out);
