@@ -3065,8 +3065,10 @@ async def today_listening_sheet(b, url):
     (2026-12-16) the queue is the live items: the two fault-hunt strings rules
     (pedalguard, seamcut), the in-key chord colours (a deal-time A/B merged over side A),
     the retired keys passing chord, the looser band feel, the hook stays in key and the
-    strings turn landing (the playback-time A/Bs on FEEL_OLD / HOOKFIX_OLD / STRTURN_OLD).
-    Every item, every side: setup +
+    strings turn landing (the playback-time A/Bs on FEEL_OLD / HOOKFIX_OLD / STRTURN_OLD)
+    and the four patch-cutoff fixes (voxcut / dxstr / dwell / hpiano — playback-time A/Bs
+    on VOXCUT_OLD / DXSTR_OLD / DWELL_OLD / HPIANO_OLD via patchCutSync, each pinning its
+    judged hook sound). Every item, every side: setup +
     apply without errors, the full band plays on every item (no live item names an
     isolated bed), the brass retune stays baked with its toggle gone, items are identical
     on a second setup (canonicalised deal + session snapshot), a star saves + advances +
@@ -3112,9 +3114,10 @@ async def today_listening_sheet(b, url):
       todaySheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
     want_ids = ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord',
-                'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing']
-    check(r['n'] == 7 and r['ids'] == want_ids and len(set(r['ids'])) == 7, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/7 rated'), f"title/header: {r['title']} {r['header']}")
+                'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing',
+                'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays']
+    check(r['n'] == 11 and r['ids'] == want_ids and len(set(r['ids'])) == 11, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/11 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     check(r['brassBaked'] == {'cut': 1500, 'vel': 0.8, 'flag': 'undefined', 'apply': 'undefined'}, f"brass baked (retune + hornens level rider, toggle deleted): {r['brassBaked']}")
@@ -3125,7 +3128,7 @@ async def today_listening_sheet(b, url):
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'AS SHIPPED', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/7 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/11 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (str-seam-cut follows the rated str-pedal-guard): {r['restored']} {r['resume']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -3329,7 +3332,7 @@ async def today_ratings_migration(b, url):
     check(L['str-pedal-guard']['st'] == 3 and L['str-pedal-guard']['c'] == 'today wins', f"dd_today rating kept: {L.get('str-pedal-guard')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/7 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/11 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores (str-pedal-guard rated, str-seam-cut is next): {r['resume']}")
@@ -3429,8 +3432,51 @@ async def today_queue_reset(b, url):
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing'], f"live queue: {r['on']}")
-    check(r['reset'] == 0 and r['all'] == 7, f"the retired definitions are deleted, not just off: {r}")
+    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays'], f"live queue: {r['on']}")
+    check(r['reset'] == 0 and r['all'] == 11, f"the retired definitions are deleted, not just off: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def patch_cutoff_flags_flip_the_four_fixes(b, url):
+    """PATCH CUTOFF FIXES (2026-12-16, held for Wim's ear): the shipped patch values are the
+    fixed ones; each *_OLD flag restores exactly its own fix's v1.879 values through
+    patchCutSync (the other three fixes stay landed), tnResetAB lands the fixed values
+    again, and a TODAY item's setup pins its judged sound and flips its flag per side."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();
+      const snap=()=>({vox:HOOK2.voxsynth.cut,talk:HOOK2.talkbox.cut,dxlp:HOOK2.dxstrings.lp,dxflp:HOOK2.dxfullstr.lp,
+        dxbus:Math.round(2000*LPMUL.lead.dxstrings),br:HOOK2.breathlead.cut,brfe:HOOK2.breathlead.fe,
+        gl:HOOK2.glowkeys.cut,glfe:HOOK2.glowkeys.fe,hp:HOOK2.housepiano.cut,hpfe:HOOK2.housepiano.fe||0,
+        hpfs:HOOK2.housepiano.fs,hpfd:HOOK2.housepiano.fd});
+      const o={shipped:snap()};
+      VOXCUT_OLD=true;patchCutSync();o.voxOld=snap();
+      VOXCUT_OLD=false;DXSTR_OLD=true;patchCutSync();o.dxOld=snap();
+      DXSTR_OLD=false;DWELL_OLD=true;patchCutSync();o.dwellOld=snap();
+      DWELL_OLD=false;HPIANO_OLD=true;patchCutSync();o.hpOld=snap();
+      tnResetAB();o.reset=snap();
+      /* one item end to end: the dwell item pins BREATH LEAD and flips DWELL_OLD per side */
+      const x=TODAY.find(y=>y.id==='hook-peak-settles');
+      TN={i:TODAY.indexOf(x),side:0,lineIx:0,cur:null,say:''};
+      tnSetup(x);tnApply(x,0);o.sideA={tone:S.hookTone,dwell:DWELL_OLD,cut:HOOK2.breathlead.cut};
+      tnApply(x,1);o.sideB={tone:S.hookTone,dwell:DWELL_OLD,cut:HOOK2.breathlead.cut};
+      tnResetAB();TN=null;
+      return o}''')
+    s = r['shipped']
+    check(s['vox'] == 2970 and s['talk'] == 3392 and s['dxlp'] == 1.7 and s['dxflp'] == 1.7 and s['dxbus'] == 4760
+          and s['br'] == 3525 and s['brfe'] == 0.8 and s['gl'] == 4700 and s['glfe'] == 0.7
+          and s['hp'] == 2250 and s['hpfe'] == 2 and s['hpfs'] == 0.5 and s['hpfd'] == 0.5, f"shipped = the fixed values: {s}")
+    v = r['voxOld']
+    check(v['vox'] == 12150 and v['talk'] == 10125 and v['dxlp'] == 1.7 and v['br'] == 3525 and v['hp'] == 2250, f"VOXCUT_OLD restores vox+talkbox only: {v}")
+    d = r['dxOld']
+    check(d['dxlp'] == 5.5 and d['dxflp'] == 5.5 and d['dxbus'] == 11000 and d['vox'] == 2970 and d['br'] == 3525, f"DXSTR_OLD restores the 11 kHz bus only: {d}")
+    dw = r['dwellOld']
+    check(dw['br'] == 4050 and dw['brfe'] == 1 and dw['gl'] == 5400 and dw['glfe'] == 0.9 and dw['vox'] == 2970 and dw['hp'] == 2250, f"DWELL_OLD restores the raw v1.325 pair only: {dw}")
+    hp = r['hpOld']
+    check(hp['hp'] == 9000 and hp['hpfe'] == 0 and hp['hpfs'] == 0 and hp['hpfd'] == 0.22 and hp['vox'] == 2970 and hp['br'] == 3525, f"HPIANO_OLD restores the fixed filter only: {hp}")
+    check(r['reset'] == s, f"tnResetAB lands the shipped values again: {r['reset']}")
+    check(r['sideA'] == {'tone': 'breathlead', 'dwell': False, 'cut': 3525}, f"side A: pinned sound, fixed values: {r['sideA']}")
+    check(r['sideB'] == {'tone': 'breathlead', 'dwell': True, 'cut': 4050}, f"side B: same sound, old values: {r['sideB']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -3441,8 +3487,8 @@ async def today_batches_of_six(b, url):
     SKIP stays inside the batch and says why at its end, a fully rated batch offers
     NEXT BATCH ▸, and PREV BATCH walks back. Since the retired queue was deleted
     (2026-12-16) the queue is the live items in queue order — batch 1 is the first six,
-    batch 2 the str-turn-landing item on its own — so the walk covers batch 1 without a
-    hop, and a fully rated batch 1 offers the hop to batch 2."""
+    batch 2 the str-turn-landing item plus the four patch-cutoff items — so the walk
+    covers batch 1 without a hop, and a fully rated batch 1 offers the hop to batch 2."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today');
       const o={order:tdOrder().map(i=>TODAY[i].id),nOn:TODAY.filter(tdOn).length};
@@ -3466,13 +3512,13 @@ async def today_batches_of_six(b, url):
       o.hop=!!hopBtn;
       if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing'], f"the queue is the live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 1], f"the active queue is a batch of 6 plus a batch of 1: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 5], f"the active queue is a batch of 6 plus a batch of 5: {len(r['order'])} items, sizes {r['sizes']}")
     check(r['first'] == 'str-pedal-guard' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
     check(r['walk'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'hook-stays-in-key', 'hook-stays-in-key'], f"SKIP walks the batch and stops at its end: {r['walk']}")
     check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")
     check(r['atFull'] == 'str-pedal-guard' and r['hdrFull'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated', f"fully rated, batch 1 reopens at its head with the full count: {r['atFull']} / {r['hdrFull']}")
-    check(r['hop'] and r['hopTo'] == 'str-turn-landing' and r['hdr2'] == 'BATCH 2 · 1 of 1 · 1 of 1 rated', f"batch 1 done offers the hop, and batch 2 is the turn item on its own: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
+    check(r['hop'] and r['hopTo'] == 'str-turn-landing' and r['hdr2'] == 'BATCH 2 · 1 of 5 · 5 of 5 rated', f"batch 1 done offers the hop, and batch 2 opens on the turn item with its five rated: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

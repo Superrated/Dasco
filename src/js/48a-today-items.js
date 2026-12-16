@@ -7,7 +7,11 @@
    (the keys passing chord, retired by default), feel (the looser band feel,
    a playback-time A/B on FEEL_OLD), hookfix (the hook stays in key, a
    playback-time A/B on HOOKFIX_OLD), strturn (the strings keep their written
-   notes at the band turnaround, a playback-time A/B on STRTURN_OLD).
+   notes at the band turnaround, a playback-time A/B on STRTURN_OLD), and the
+   four patch-cutoff items voxcut / dxstr / dwell / hpiano (playback-time A/Bs
+   on VOXCUT_OLD / DXSTR_OLD / DWELL_OLD / HPIANO_OLD via patchCutSync in
+   45-sounds.js). An item may carry tone: the hook sound its setup pins
+   (S.hookTone), so the judged patch is the one playing on both sides.
    seed+pack deal the same groove every visit. */
 const TODAY = [
   /* FAULT HUNT 2026-12-15: two playback-time A/Bs for the strings faults the hunt
@@ -106,6 +110,68 @@ const TODAY = [
     seed: 5151,
     pack: 'italo',
     xf: 'lead'
+  },
+  /* PATCH CUTOFF FIXES (2026-12-16, held for Wim's ear): the theory/COMPARE/PEAKS check of
+     "the synths have a too high filter cutoff preset" convicted five patches, not the system.
+     Each item pins its judged sound (tone) so both sides play the same notes on the patch the
+     question names; the flag is the only difference. Fix 1: voxsynth's filter never closed —
+     it sustained at 18.4 kHz at C4, where every real voice machine is formant-bound (a VP-330's
+     bands end at 7 kHz). cut now lands the sustain at ~4.5 kHz at C4; talkbox gets the same
+     shape (~5 kHz, from 14.9 kHz). A playback-time A/B on VOXCUT_OLD. */
+  {
+    id: 'vox-filter-family',
+    g: 'HOOK',
+    t: 'VOX SYNTH · FILTER IN FAMILY',
+    q: 'Same groove, the hook on VOX SYNTH both sides. On one side its filter never closes — the buzz sits wide open for the whole note. On the other it settles into the voice’s own band, like a real vocoder. Which sounds like a voice?',
+    kind: 'voxcut',
+    sides: [true, false],
+    seed: 4141,
+    pack: 'philly',
+    tone: 'voxsynth'
+  },
+  /* Fix 2: the FM strings have no voice filter (the DX7 has none either), so their bus is the
+     patch — and v1.328 set it to 11 kHz, 2.3x the strings part's own 4.8 kHz cap. lp 1.7 puts
+     the heard ceiling at ~4.8 kHz, the strings' own ceiling. A playback-time A/B on DXSTR_OLD. */
+  {
+    id: 'dx-strings-ceiling',
+    g: 'HOOK',
+    t: 'FM STRINGS · THE STRINGS’ CEILING',
+    q: 'Same groove, the hook on FM STRINGS both sides. On one side its top end runs free to 11 kHz — over twice the ceiling of the app’s own strings. On the other it stops at the strings’ own 4.8 kHz. Which sounds like strings?',
+    kind: 'dxstr',
+    sides: [true, false],
+    seed: 4242,
+    pack: 'paris',
+    tone: 'dxstrings'
+  },
+  /* Fix 3: breathlead and glowkeys still carry the raw v1.325 opening in held-note roles, so
+     their attack peak never leaves (315 / 196 ms above 9 kHz per note). The halved opening
+     (x1.175 / +0.2 instead of x1.35 / +0.4) lands on these two patches only. This item pins
+     BREATH LEAD, the longer dweller. A playback-time A/B on DWELL_OLD. */
+  {
+    id: 'hook-peak-settles',
+    g: 'HOOK',
+    t: 'BREATH LEAD · THE PEAK SETTLES',
+    q: 'Same groove, the hook on BREATH LEAD both sides. On one side the bright attack peak never leaves — the filter stays up there for the whole held note. On the other the peak flashes and settles, like a real stab. Hear it on the long notes. Which breathes?',
+    kind: 'dwell',
+    sides: [true, false],
+    seed: 4343,
+    pack: 'italo',
+    tone: 'breathlead'
+  },
+  /* Fix 4: housepiano was the only hook patch whose filter never moves — a fixed 9 kHz at
+     every moment of every note. The real M1 Piano 16' is that bright, but its cutoff is
+     envelope- and velocity-driven. The fix keeps the peak exactly where the fixed filter sat
+     and lets it decay to half with the note. A playback-time A/B on HPIANO_OLD. */
+  {
+    id: 'house-piano-decays',
+    g: 'HOOK',
+    t: 'HOUSE PIANO · BRIGHTNESS DECAYS',
+    q: 'Same groove, the hook on HOUSE PIANO both sides. On one side the brightness is fixed — as open on a soft note as on a stab, and it never moves. On the other it bites on the attack and decays with the note, like the real M1 piano. Which sounds played?',
+    kind: 'hpiano',
+    sides: [true, false],
+    seed: 4444,
+    pack: 'modern',
+    tone: 'housepiano'
   }
 ];
 
@@ -122,7 +188,11 @@ const TODAY_KEEP = [
   'keys-passing-chord',
   'band-feel-looser',
   'hook-stays-in-key',
-  'str-turn-landing'
+  'str-turn-landing',
+  'vox-filter-family',
+  'dx-strings-ceiling',
+  'hook-peak-settles',
+  'house-piano-decays'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

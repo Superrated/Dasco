@@ -2247,6 +2247,10 @@ const feelRnd = () => (_feelSeed = (_feelSeed * 16807) % 2147483647) / 214748364
 let HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: true = the pre-v1.862 reshape/follow of the hook */
 let FEEL_OLD = false; /* v1.860 BAND FEEL: true = the pre-v1.860 feel (tiny looseness, ×1.5 pocket, softer-only wobble) */
 let STRTURN_OLD = false; /* TURN SEAM FIX 2: true = the pre-fix strings at the band turnaround (the written line judged by the turn chord) */
+let VOXCUT_OLD = false; /* PATCH CUTOFF FIX 1 (2026-12-16): true = voxsynth/talkbox with their v1.879 never-closing filters (sustains 18.4 / 14.9 kHz at C4) */
+let DXSTR_OLD = false; /* PATCH CUTOFF FIX 2: true = the FM strings on v1.328's 11 kHz bus (lp 5.5) instead of the strings' own 4.8 kHz ceiling */
+let DWELL_OLD = false; /* PATCH CUTOFF FIX 3: true = breathlead/glowkeys with the raw v1.325 opening (the attack peak that never leaves) */
+let HPIANO_OLD = false; /* PATCH CUTOFF FIX 4: true = housepiano's fixed, envelope-less 9 kHz filter instead of the M1-style decaying one */
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
 /* v1.751 ENGINE CONFLICTS 1: the FEEL page was dead whenever a drummer was set, which is the
