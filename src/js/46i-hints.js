@@ -326,6 +326,8 @@ const KP_HINTS = {
   ],
   hstr: [
     ['⚓', 'Sgt. Groove: ⚓ PIN keeps a string note still while the chords move — the held-note trick.'],
+    ['CREEP', 'Sgt. Groove: CREEP marks a note — its last stretch lifts a half step, then the line comes home. Tap it with the cursor on a note.'],
+    ['RUN-UP', 'Sgt. Groove: RUN-UP marks a note — four half steps climb into it, counted back from the pitch it lands on.'],
     ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.']
   ],
   chank: [['POP NOTE', 'Sgt. Groove: POP NOTE picks which chord note a POP plays. Tap it right after a POP.']]

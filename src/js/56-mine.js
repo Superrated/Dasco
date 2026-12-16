@@ -1315,6 +1315,8 @@ Object.assign(MINE_W, {
             } else if ((e.t === 'line' || e.t === 'run') && e.i != null) {
               const a = [s, cl(e.i - 2, 0, 14), len];
               if (e.vl != null) a[5] = e.vl;
+              /* v1.880 articulation marks copy as flag letters at ev[3], so a copied creep keeps its lift */
+              if (e.t === 'line' && (e.creep || e.runup)) a[3] = (e.creep ? 'c' : '') + (e.runup ? 'u' : '');
               if (e.t === 'run') a[6] = 6; /* a run stays a run (it used to flatten into a line note) */
               if (e.i - 2 < 0 || e.i - 2 > 14) pinEv(a, e, s);
               O.ev.push(a);

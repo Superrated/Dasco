@@ -1605,6 +1605,36 @@ function voiceAdded(x, t, mm, len, ll, sl, o) {
   )
     hsNote(t + x.f('lead') + x.sw, mm + 12, len * ll * 0.95, sl);
 }
+/* v1.880 RUN-UP MARK: a line note carrying the mark is climbed into — four half steps in the
+   four steps before it (at the loop turn for a step-0 note), counted BACK from the pitch the
+   marked note will actually play. The landing pitch is resolved here exactly as playStr's line
+   branch will resolve it at the target step — hsPitch against that step's own chord (read ahead
+   with strChordAhead, which restores the chord state it borrows), the width octave lift, the
+   hook lane — so the arrival is exact even when a chord change moves the landing note. The
+   climb notes carry their own raw exemption. Called every step from PLAY.hstr's body; it only
+   speaks in the four steps before a marked note. */
+function strRunup(x, t, d) {
+  const P = x.pat('hstr');
+  if (!P || !P.length) return;
+  for (let back = 1; back <= 4; back++) {
+    const e0 = P[(x.s + back) % 64];
+    if (!e0 || e0.t !== 'line' || !e0.runup) continue;
+    const y = {
+        bar: x.bar + (x.bs + back >= 16 ? 1 : 0),
+        bs: (x.bs + back) % 16,
+        track: x.track,
+        b: x.b
+      },
+      ciL = strChordAhead(y, 0),
+      ciN = strChordAhead(y, 16);
+    if (ciL == null) continue;
+    let m = hsPitch(e0, ciL, ciN == null ? ciL : ciN) + (kn('hstr', 'width', 0.3) > 0.66 ? 12 : 0);
+    m = voiceStrLineLane(m, typeof hookMid === 'function' ? hookMid() : null);
+    const L = d * 0.95 * strSec() * strPadMul();
+    hsNote(t, m - back, L, 0, undefined, 1);
+    strHeldLine(t, [m - back], L, [undefined]);
+  }
+}
 const PLAY = {
   drums(x) {
     if (smpOn()) {
@@ -2510,6 +2540,7 @@ const PLAY = {
     S.strLift = x.on('chank', 1); /* wrongness-fixes: the lift follows the guitar's written part, not its mute switch */
     /* v1.475 the strings move with the chords (50d-str-follow.js): held notes follow the change, pushes land on the new chord, swells start early */
     const chg = strFollow(x, t, d);
+    strRunup(x, t, d); /* v1.880 RUN-UP marks: the climb into a marked note, generated from its landing pitch */
     if (S.abs === STRF.skipAt && e && e.t === 'swell') return;
     strSwellEarly(x, t, d);
     if (e) {
@@ -2738,15 +2769,10 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
     const B = BASS_NOW;
     if (B && B.abs === S.abs) {
       const n = voiceCeil(voiceFloor(B.m + 24, 55), 79); /* VOICE: UNISON RIFF clamp */
-      HS_RAW = true;
-      try {
-        hsNote(t, n, Math.max(1, B.len) * d * 0.88, 0);
-      } finally {
-        HS_RAW = false;
-      }
+      hsNote(t, n, Math.max(1, B.len) * d * 0.88, 0, undefined, 1); /* the doubled bass plays exactly as written (its own raw exemption) */
     }
   } else if (e.t === 'line') {
-    let m = hsPitch(e, ci, nci) + (e.cr || 0) + (w > 0.66 ? 12 : 0);
+    let m = hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0);
     const hm = typeof hookMid === 'function' ? hookMid() : null;
     m = voiceStrLineLane(m, hm);
     ((L =
@@ -2767,8 +2793,10 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
        together for a dozen steps). So the check predicts the re-voice with
        strLeadTo on the seam chord, and also covers a written line note starting
        the bar a semitone away. The AUTO-anchor
-       branch resolves its own chord joins and keeps its machinery. */
-    if (!e.auto && pat && st != null && st < 48) {
+       branch resolves its own chord joins and keeps its machinery. A CREEP-marked
+       note is exempt for the same reason: its semitone at the seam is the written
+       lift itself, not a follow grind (v1.880). */
+    if (!e.auto && !e.creep && pat && st != null && st < 48) {
       const mul = kn('hstr', 'len', 1) * bloomLen(t, 1);
       if (st + (L * mul) / d > 48) {
         let cut = false;
@@ -2780,7 +2808,7 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
           for (let s2 = 48; s2 < 64; s2++) {
             const e2 = pat[s2];
             if (e2 && e2.t === 'line') {
-              let m2 = hsPitch(e2, ciS, nciS) + (e2.cr || 0) + (w > 0.66 ? 12 : 0);
+              let m2 = hsPitch(e2, ciS, nciS) + (w > 0.66 ? 12 : 0);
               m2 = voiceStrLineLane(m2, hm);
               cut = Math.abs(m2 - m) === 1;
               break;
@@ -2796,24 +2824,42 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       for (let j = 0; j < k; j++) hsNote(t + j * d, j % 2 ? up : m, d * 1.02, j ? 1 : 0, v);
       return;
     }
-    HS_RAW = !!e.cr;
-    try {
-      if (e.auto && e.sib != null && e.sib + (e.len || 1) > 16 && nci != null && nci !== ci) {
-        /* v1.846 AUTO ⚓ held string note: rings on into the next chord, or resolves down where it would rub */
-        const held = autoHeld(m, nci),
-          left = (16 - e.sib) * d;
-        if (held != null) {
-          hsNote(t, m, left * 0.98, e.slide, v);
-          hsNote(t + left, held, Math.max(d, L - left), 1, v * 0.9);
-        } else hsNote(t, m, L, e.slide, v);
-        return;
-      }
-      if (!e.auto && strMoves(t, m, L, v, ci, d)) return;
-      hsNote(t, m, L, e.slide, v);
-      strHeldLine(t, [m], L, [v]);
-    } finally {
-      HS_RAW = false;
+    if (e.auto && e.sib != null && e.sib + (e.len || 1) > 16 && nci != null && nci !== ci) {
+      /* v1.846 AUTO ⚓ held string note: rings on into the next chord, or resolves down where it would rub */
+      const held = autoHeld(m, nci),
+        left = (16 - e.sib) * d;
+      if (held != null) {
+        hsNote(t, m, left * 0.98, e.slide, v);
+        hsNote(t + left, held, Math.max(d, L - left), 1, v * 0.9);
+      } else hsNote(t, m, L, e.slide, v);
+      return;
     }
+    if (!e.auto && strMoves(t, m, L, v, ci, d)) return;
+    if (e.creep && !e.auto) {
+      /* v1.880 CREEP MARK: the note's own last stretch — the final bar of it, or half of a
+         shorter note — lifts a half step off the pitch the note actually plays (m, this
+         resolution), sliding in, and the line comes home on whatever plays next. The lift
+         carries its own raw exemption: chordFix must not pull a written semitone back.
+         On an AUTO ⚓ note the branch above owns the chord joins and the mark stays dormant.
+         The segment LENGTHS are shares of L (the length formula is linear in e.len, so they
+         equal the old separate events' lengths), but the lift STARTS on its written step —
+         scheduler time, t + bodySteps·d — exactly where the old lift event was dealt; the
+         gated sounding length is not a step grid. */
+      const liftSteps = Math.min(16, Math.floor((e.len || 1) / 2)),
+        bodyF = liftSteps > 0 ? 1 - liftSteps / (e.len || 1) : 1,
+        Lb = L * bodyF,
+        Ll = L - Lb,
+        liftT = t + ((e.len || 1) - liftSteps) * d;
+      hsNote(t, m, Lb, e.slide, v);
+      strHeldLine(t, [m], Lb, [v]);
+      if (Ll > 0) {
+        hsNote(liftT, m + 1, Ll, 1, v, 1);
+        strHeldLine(liftT, [m + 1], Ll, [v]);
+      }
+      return;
+    }
+    hsNote(t, m, L, e.slide, v);
+    strHeldLine(t, [m], L, [v]);
   }
 }
 /* v1.483 MOTION moves the held notes of a string line (Wim: refine the dials; MOTION only changed the shake). Up to a third: still, as made.

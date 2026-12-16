@@ -560,7 +560,7 @@ function dealNotes(p, pat, cand) {
           const lift = S.strLift;
           S.strLift = !!(S.players.chank && S.players.chank.pat); /* wrongness-fixes: no mute in the lift (see PLAY.hstr) */
           try {
-            if (e.t === 'line') n = [hsPitch(e, ci, ci) + (e.cr || 0)];
+            if (e.t === 'line') n = [hsPitch(e, ci, ci)]; /* v1.880 written pitch only — marks are played figures, not exported pitches */
             else if (e.t === 'arp') {
               const cn = chordNotes(ci, 64);
               n = [cn[e.k % cn.length] + 12 * Math.floor(e.k / cn.length)];
