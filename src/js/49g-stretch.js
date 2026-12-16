@@ -17,7 +17,8 @@ function ssRender(chans, sr, ratio, plan, formant, timed) {
     const P = plan && plan.length ? plan : [[0, 0]];
     await node.schedule({ output: 0, input: 0, rate: 1 / ratio, semitones: P[0][1], formantCompensation: !!formant, active: true });
     /* v1.830 queued entries do not survive: the vendor drops the earlier ones, so only the last shift is heard. A `timed` caller
-       (CHOIR) pauses the render at each change instead. KEY FIX, TUNE, HARMONY and DIVA sound as they did. */
+       pauses the render at each change instead: CHOIR, the booth's tune, and KEY FIX / TUNE (KEYFIX_OLD restores their queued
+       behaviour). HARMONY and DIVA (voxSSMode) still queue, as they did. */
     if (timed) {
       let at = 0;
       for (let i = 1; i < P.length; i++) {
@@ -128,7 +129,9 @@ function voxSSGet(v, soft) {
   if (v[ck] && v[ck]._src === buf) return v[ck].b || null;
   const e = { _src: buf, b: null };
   v[ck] = e;
-  ssRender([buf.getChannelData(0)], buf.sampleRate, 1, voxSSPlan(buf, soft), true)
+  /* KEY FIX TIMED: the plan is per-note, so it must schedule timed (the CHOIR route) — queued, the vendor drops every
+     entry but the last and the whole take is shifted by that one correction. KEYFIX_OLD restores the queued schedule. */
+  ssRender([buf.getChannelData(0)], buf.sampleRate, 1, voxSSPlan(buf, soft), true, !KEYFIX_OLD)
     .then(b => {
       if (v[ck] === e) e.b = b;
     })
