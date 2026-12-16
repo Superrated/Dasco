@@ -3693,7 +3693,13 @@ async def drum_editor_transport_and_jump(b, url):
     v1.866 (Wim 00:34/00:35): REST is out of the action row, ✕ STEP is renamed
     CLEAR STEP, and the EVERY row (1·2·4·8) stamps the last-tapped voice across
     all four bars as ordinary hits — a starter, editable like tapped hits,
-    covered by one UNDO."""
+    covered by one UNDO.
+    v1.866 (assessment fixes, Wim 2026-12-16 03:21): the stamp takes its phase
+    from the cursor (offbeat grids stampable) and the row names its lane;
+    navigation disarms the 400 ms stack window; a tap that cycles an existing
+    hit does not advance the cursor; VARY is labelled VARY ALL (its scope);
+    FILL toasts, saying when it replaced hits; MIRROR shares the jobs row so
+    the picture keeps ~12px a lane on short phones."""
     pg = await page(b, url)
     r = await pg.evaluate('''async () => {
       const w = ms => new Promise(r => setTimeout(r, ms)),
@@ -3853,11 +3859,13 @@ async def drum_editor_transport_and_jump(b, url):
       /* v1.866 (Wim 00:31): ONE chance control — VARY; DICE and MAGIC are gone from this writer */
       out.dice = allBtns().some(t => t.includes('DICE'));
       out.magic = allBtns().some(t => t.includes('MAGIC'));
-      out.vary = allBtns().filter(t => t === 'VARY').length;
+      out.vary = allBtns().filter(t => t === 'VARY ALL').length;
       /* v1.866 (Wim 00:34): the action row is BACK · CLEAR STEP · NEXT — REST out, ✕ STEP renamed */
       out.acts = [...document.querySelectorAll('.kpact')].map(x => x.textContent.trim());
-      /* EVERY before any pad press stamps the first lane (kick), every 8; one UNDO takes it back */
+      /* EVERY before any pad press stamps the first lane (kick), every 8; one UNDO takes it back.
+         The stamp takes the cursor's phase — aim at step 1 (index 0) for the on-beat grid. */
       S.mineRow = null;
+      tapPicStep(0); await w(50);
       chip(8).click(); await w(60);
       out.every8 = (D().rows.k || []).map(e => e[0]);
       undo(); await w(60);
@@ -3865,6 +3873,7 @@ async def drum_editor_transport_and_jump(b, url):
       /* tap KICK, then EVERY 4 stamps the tapped voice: every 4th step, all accents (beat steps) */
       S.kp.bar = 0; S.kp.pos = 0; mineSheet('drums', 'write'); await w(70);
       tapLane('KICK'); await w(50);
+      tapPicStep(0); await w(50); /* the tap advanced the cursor to step 2 — aim back to step 1 for the on-beat phase */
       chip(4).click(); await w(60);
       out.every4 = (D().rows.k || []).map(e => [e[0], e[1]]);
       /* Wim 00:35: the stamp is a starter — a stamped hit cycles and removes like a tapped one */
@@ -3885,13 +3894,13 @@ async def drum_editor_transport_and_jump(b, url):
       out.clearStep = { kAt8: (D().rows.k || []).some(e => e[0] === 8), sn: (D().rows.sn || []).length, pos: S.kp.pos };
       /* the merged VARY varies in place: the kick steps (the skeleton) do not move */
       const kBefore = (D().rows.k || []).map(e => e[0]).join(',');
-      B('VARY').click(); await w(60);
+      B('VARY ALL').click(); await w(60);
       out.varyKeepsKick = (D().rows.k || []).map(e => e[0]).join(',') === kBefore;
       stop(); closeSheet();
       return out;
     }''')
     check(r4['kitSteppers'] == 0 and r4['kitBtns'] == 1, f"the kit row is the list button alone, no steppers: {r4['kitSteppers']}/{r4['kitBtns']}")
-    check(not r4['dice'] and not r4['magic'] and r4['vary'] == 1, f"one chance control (VARY), no DICE or MAGIC in the drum writer: dice={r4['dice']} magic={r4['magic']} vary={r4['vary']}")
+    check(not r4['dice'] and not r4['magic'] and r4['vary'] == 1, f"one chance control (VARY ALL), no DICE or MAGIC in the drum writer: dice={r4['dice']} magic={r4['magic']} vary={r4['vary']}")
     check(r4['acts'] == ['⌫ BACK', 'CLEAR STEP', 'NEXT ⏭'], f"the action row reads BACK · CLEAR STEP · NEXT: {r4['acts']}")
     check(r4['every8'] == list(range(0, 64, 8)), f"EVERY 8 with no pad pressed stamps the kick at steps 0,8,…56: {r4['every8']}")
     check(r4['undo8'] == 0, f"one UNDO takes the whole stamp back: {r4['undo8']}")
@@ -3899,6 +3908,69 @@ async def drum_editor_transport_and_jump(b, url):
     check(r4['stampCycle'] == [1, 0, -1], f"a stamped accent cycles mid → soft → off like a hand-placed hit: {r4['stampCycle']}")
     check(r4['clearStep'] == {'kAt8': False, 'sn': 0, 'pos': 8}, f"CLEAR STEP wipes both voices on step 8 and the cursor stays: {r4['clearStep']}")
     check(r4['varyKeepsKick'], 'the merged VARY leaves the kick steps where they were')
+    r5 = await pg.evaluate('''async () => {
+      const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+      const B = t => [...document.querySelectorAll('#box button')].find(x => x.textContent.trim().startsWith(t)),
+        D = () => MINE_W.drums.get(),
+        tapLane = window.__tapLane,
+        tapPicStep = s => {
+          const c = document.querySelector('.kppic'), r = c.getBoundingClientRect();
+          const x = r.left + KP_GX + ((s + 0.5) / 64) * (r.width - KP_GX);
+          c.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: r.top + r.height / 2 }));
+        },
+        chip = n => [...document.querySelectorAll('.kpevchip')].find(x => x.textContent.trim() === '' + n),
+        toastTxt = () => document.querySelector('#toast').textContent;
+      stop();
+      MINE2.drums = (MINE2.drums || []).filter(o => !/^MY BEAT/.test(o.n));
+      S.mineNew = true; mineSheet('drums', 'write'); await w(80);
+      B('START EMPTY').click(); await w(150); stop();
+      /* the EVERY row names its lane: the first lane before any pad is tapped */
+      S.mineRow = null; mineSheet('drums', 'write'); await w(70);
+      out.labFirst = document.querySelector('.kpeverylab').textContent;
+      /* navigation disarms the stack window: KICK at step 1, jump to step 21, SNARE lands THERE */
+      tapPicStep(0); await w(50);
+      tapLane('KICK'); await w(50);
+      tapPicStep(20); await w(50);
+      tapLane('SNARE'); await w(50);
+      out.disarm = { k: (D().rows.k || []).map(e => e[0]), sn: (D().rows.sn || []).map(e => e[0]) };
+      /* stacking still works for true near-simultaneous taps: HAT right after, no navigation between */
+      tapLane('HAT'); await w(50);
+      out.stackStill = (D().rows.ch || []).map(e => e[0]);
+      out.labHat = document.querySelector('.kpeverylab').textContent;
+      /* a tap that cycles an existing hit does not advance the cursor */
+      tapPicStep(10); await w(50);
+      tapLane('HAT'); await w(50);
+      tapPicStep(10); await w(50);
+      tapLane('HAT'); await w(50);
+      const e10 = (D().rows.ch || []).find(x => x[0] === 10);
+      out.cycleStay = { pos: S.kp.pos, bar: S.kp.bar, lvl: e10 ? e10[1] : -1 };
+      /* EVERY 2 from the first offbeat stamps the odd grid, all mid; the toast states the rule */
+      tapPicStep(1); await w(50);
+      chip(2).click(); await w(60);
+      out.offbeat = (D().rows.ch || []).map(e => [e[0], e[1]]);
+      out.offbeatToast = toastTxt();
+      /* FILL toasts — and says so when it replaced hits on the last beat */
+      tapPicStep(13); await w(50);
+      tapLane('SNARE'); await w(50);
+      B('FILL').click(); await w(60);
+      out.fillToast = toastTxt();
+      out.fillBar = (D().rows.sn || []).filter(e => e[0] < 16).map(e => e[0]);
+      tapPicStep(32); await w(50);
+      B('FILL').click(); await w(60);
+      out.fillPlainToast = toastTxt();
+      stop(); closeSheet();
+      return out;
+    }''')
+    check(r5['labFirst'] == 'EVERY · KICK', f"the EVERY row names the first lane before any tap: {r5['labFirst']}")
+    check(r5['disarm'] == {'k': [0], 'sn': [20]}, f"a picture tap disarms stacking — the snare lands on the jumped-to step 21, not back on the kick's step: {r5['disarm']}")
+    check(r5['stackStill'] == [20], f"stacking still works for near-simultaneous taps (hat onto the snare's step): {r5['stackStill']}")
+    check(r5['labHat'] == 'EVERY · HAT', f"the EVERY row names the last-tapped lane: {r5['labHat']}")
+    check(r5['cycleStay'] == {'pos': 10, 'bar': 0, 'lvl': 1}, f"a cycle tap walks the level down and the cursor stays: {r5['cycleStay']}")
+    check(r5['offbeat'] == [[s, 1] for s in range(1, 64, 2)], f"EVERY 2 from the first offbeat stamps the odd grid, all mid: {r5['offbeat'][:4]}…")
+    check('HAT stamped every 2 steps from step 2' in r5['offbeatToast'], f"the stamp toast states the phase rule: {r5['offbeatToast']}")
+    check('Fill written in bar 1' in r5['fillToast'] and 'replaced' in r5['fillToast'], f"FILL toasts and admits the overwrite: {r5['fillToast']}")
+    check(r5['fillBar'] == [12, 13, 14, 15], f"the fill itself landed on the last beat: {r5['fillBar']}")
+    check('Fill written in bar 3' in r5['fillPlainToast'] and 'replaced' not in r5['fillPlainToast'], f"FILL on an empty last beat toasts plainly: {r5['fillPlainToast']}")
     await pg.close()
 
 

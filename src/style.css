@@ -10370,23 +10370,40 @@ body:has(.kpdrum) #toast { top: 249px; }
   #sheet .box .kpdrum .kpkey {
     min-height: 44px;
   }
-  /* v1.866 the drum/perc pads give 4px back on short phones: their sheet now starts under the top bar */
+  /* v1.866 the drum/perc pads give 4px back on short phones: their sheet now starts under the top bar.
+     The assessment batch takes 4px more (34→30): with the merged MIRROR row it funds the
+     picture's ~12px-a-lane floor at 640px tall. */
   #sheet .box .kpdrum .kpkey {
-    min-height: 34px;
+    min-height: 30px;
   }
   /* v1.866 the EVERY row's height on short phones comes out of the drum writer's own
-     rows, a few px each — :has(.kpdrum) scopes it so the pitched writers keep theirs */
+     rows, a few px each — :has(.kpdrum) scopes it so the pitched writers keep theirs.
+     The assessment batch takes a few px more the same way: together with the merged
+     MIRROR row it funds the picture's ~12px-a-lane floor (see picH in 56b). */
+  #sheet .box:has(.kpdrum) .kpjobs {
+    margin: 0;
+  }
   #sheet .box:has(.kpdrum) .kpjobs button {
     min-height: 30px;
   }
+  #sheet .box:has(.kpdrum) .kpevery {
+    margin: 0;
+  }
   #sheet .box:has(.kpdrum) .kpnavrow .kpwalk {
-    min-height: 32px;
+    min-height: 30px;
+  }
+  #sheet .box:has(.kpdrum) .kpevchip {
+    min-height: 28px;
   }
   #sheet .box:has(.kpdrum) .kpact {
-    min-height: 34px;
+    min-height: 30px;
+  }
+  #sheet .box:has(.kpdrum) .minefoot {
+    padding-top: 4px;
+    padding-bottom: 4px;
   }
   #sheet .box:has(.kpdrum) .minefoot button {
-    min-height: 34px;
+    min-height: 30px;
   }
   /* v1.855 on a short phone the calmed keypad's keys still grow a little (84px would not fit) */
   #sheet .box .kpkeys:not(.kpdrum) .kpkey {
