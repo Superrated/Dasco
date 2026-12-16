@@ -5437,6 +5437,7 @@ header #bMenu {
 }
 #box.revbox .revchips button.on,
 #box.revbox .frow button.on,
+#box.revbox .grateparts button.on,
 #box.revbox .revstars button.on {
   background: var(--gold, var(--gold));
   color: #1a1410;
@@ -5474,6 +5475,17 @@ header #bMenu {
   min-height: 64px;
   font-size: var(--t-xl);
   font-weight: 800;
+}
+/* RATE GROOVES (dev): the seven parts as big toggles, four over three */
+#box.revbox .grateparts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#box.revbox .grateparts button {
+  flex: 1 1 22%;
+  min-height: 46px;
+  font-weight: 700;
 }
 /* TONIGHT: the one plain question, big */
 #box.tnbox .tnq {

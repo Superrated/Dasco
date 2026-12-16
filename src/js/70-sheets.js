@@ -2565,7 +2565,7 @@ function devAbout() {
       } catch (e) {
         quiet(e);
       }
-      toast(isDev() ? 'Dev mode on: TODAY, PERF TEST and the ⚑ mark button' : 'Dev mode off');
+      toast(isDev() ? 'Dev mode on: TODAY, PERF TEST, RATE GROOVES and the ⚑ mark button' : 'Dev mode off');
       try {
         markBtn();
       } catch (e) {
@@ -2663,7 +2663,12 @@ function menuSheet() {
         ) /* every listening test in one queue: the new things left to hear + the rewritten basslines. Wim 2026-12-15:
              TODAY is the one listening review, used exclusively — REVIEW, LISTEN TEST, MIX LAB, COMPARE and the render
              sheets (50 LOOPS / PACK SONGS / 10 WAV / HOOK SNDS) were deleted from the menu and the code */,
-        btn('PERF TEST', () => perfSheet())
+        btn('PERF TEST', () => perfSheet()),
+        btn('🎲 RATE GROOVES', () =>
+          grateSheet()
+        ) /* v1.871+ (Wim 2026-12-16): random-groove rating for fault hunting — a fresh deal every
+             NEXT, stars + per-part flags + comment, every verdict stored with the full groove
+             snapshot and the dealt cards, the log copied out as JSON for pattern mining (48c) */
       );
     b.append(
       el('h2', '', 'MENU'),

@@ -3082,6 +3082,86 @@ async def today_batches_of_six(b, url):
 
 
 @test
+async def groove_rating_random_deals_store_and_export(b, url):
+    """RATE GROOVES (dev, re-added 2026-12-16): the DEV menu carries it behind the dev flag;
+    opening deals a fresh seeded groove (all seven parts hold a dealt card) and plays it;
+    stars + per-part flags + a quick reason + a comment are stored by NEXT as one record
+    WITH the full groove snapshot and the dealt card identity per part (title + spec +
+    sound), the pack rotates so the next groove is another pack's, an untouched NEXT still
+    stores a heard-nothing-to-say record, the stored snapshot replays the rated groove
+    exactly (the same card spec back on every part — the seed alone cannot, the dealer
+    has an anti-repeat memory), COPY LOG's text is the log as JSON, and closing the
+    sheet puts Wim's own groove back. Fits 390x844 and 360x640."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      localStorage.setItem('dd_dev','1');localStorage.removeItem('dd_grate');
+      for(const q of ['drums','bass','keys','lead'])applyCard(dealPass(q)[0]);stop();
+      const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
+      const o={};
+      menuSheet();await w(120);
+      o.menu=[...document.querySelectorAll('#box button')].map(x=>x.textContent).filter(t=>t.includes('RATE GROOVES')).length;
+      grateSheet();await w(600);
+      o.open=!!(GR&&GR.cur&&REV&&REV.open);o.playing=S.playing&&REV.playing==='grate';
+      o.title=document.querySelector('.revbox h2').textContent;
+      o.cov0=document.querySelector('.revcov').textContent;
+      o.cards1=REV_PARTS.map(p=>S.walk.cur[p]&&S.walk.cur[p].title);
+      o.seed1=GR.cur.info.seed;o.pack1=GR.cur.info.pack;o.world1=GR.cur.info.world;
+      o.fit390=document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1;
+      /* rate groove 1: 4 stars, HOOK + BASS flagged, reason RUBS, a comment */
+      [...document.querySelectorAll('.revstars button')][3].click();
+      const partBtn=t=>[...document.querySelectorAll('.grateparts button')].find(x=>x.textContent===t);
+      partBtn('HOOK').click();partBtn('BASS').click();
+      [...document.querySelectorAll('.revchips button')].find(x=>x.textContent==='RUBS').click();
+      const cm=document.querySelector('.revcm');cm.value='hook fights the bass';cm.dispatchEvent(new Event('input'));
+      [...document.querySelectorAll('.revnav button')].find(x=>x.textContent.includes('NEXT')).click();await w(600);
+      o.cov1=document.querySelector('.revcov').textContent;
+      o.pack2=GR.cur.info.pack;o.playing2=S.playing;
+      const L1=grateLoad().list;o.rec1=L1[0];
+      /* groove 2: NEXT untouched — heard, nothing to say is still a record */
+      [...document.querySelectorAll('.revnav button')].find(x=>x.textContent.includes('NEXT')).click();await w(600);
+      const L2=grateLoad().list;o.n=L2.length;o.rec2=L2[1];
+      o.cov2=document.querySelector('.revcov').textContent;
+      /* the export text is the whole log as JSON */
+      o.log=JSON.parse(grateLogText());
+      /* a stored rating replays exactly from its snapshot: every part gets its dealt spec back */
+      grooveApply({s:o.rec1.snap,name:''});
+      o.replay={specs:REV_PARTS.map(p=>JSON.stringify(S.players[p].spec)===JSON.stringify(o.rec1.cards[p].spec)),
+        facts:S.bpm===o.rec1.bpm&&S.key===o.rec1.keyIx&&S.pack===o.rec1.pack};
+      closeSheet();await w(250);
+      o.restored=ident()===before&&!S.playing;
+      return o}''')
+    check(r['menu'] == 1, f"DEV menu carries RATE GROOVES exactly once: {r['menu']}")
+    check(r['open'] and r['playing'], f"opening deals and plays: open={r['open']} playing={r['playing']}")
+    check(r['title'] == '🎲 RATE GROOVES' and r['cov0'].startswith('0 RATED SO FAR'), f"title/count: {r['title']} / {r['cov0']}")
+    check(all(r['cards1']) and len(r['cards1']) == 7, f"all seven parts hold a dealt card: {r['cards1']}")
+    check(r['world1'], f"the groove has a world: {r['world1']}")
+    rec = r['rec1']
+    check(rec['stars'] == 4, f"stars stored: {rec['stars']}")
+    check(sorted(rec['flags'].keys()) == ['bass', 'lead'] and all(rec['flags'][p] == ['RUBS'] for p in rec['flags']), f"flags+reason stored per part: {rec['flags']}")
+    check(rec['comment'] == 'hook fights the bass', f"comment stored: {rec['comment']}")
+    check(rec['seed'] == r['seed1'] and rec['pack'] == r['pack1'] and rec['world'] == r['world1'], f"record carries its deal: {rec['seed']} {rec['pack']} {rec['world']}")
+    check(all(rec['cards'][p]['title'] and isinstance(rec['cards'][p]['spec'], dict) for p in rec['cards']) and len(rec['cards']) == 7, f"card identity per part (title+spec): {list(rec['cards'])}")
+    check(isinstance(rec['snap'], dict) and 'players' in rec['snap'], 'record carries the full groove snapshot')
+    check(rec['bpm'] and rec['key'] and rec['slots'], f"record carries tempo/key/progression: {rec['bpm']} {rec['key']} {rec['slots']}")
+    check(r['pack2'] != r['pack1'] and r['playing2'], f"the pack rotates and the next groove plays: {r['pack1']} -> {r['pack2']}")
+    check(r['n'] == 2 and r['rec2']['stars'] == 0 and r['rec2']['flags'] == {}, f"an untouched NEXT still stores the denominator record: n={r['n']} rec2={r['rec2']['stars']} {r['rec2']['flags']}")
+    check(r['cov1'].startswith('1 RATED SO FAR') and r['cov2'].startswith('2 RATED SO FAR'), f"the count on screen tracks the log: {r['cov1']} / {r['cov2']}")
+    check(len(r['log']['ratings']) == 2 and r['log']['ratings'][0]['stars'] == 4, f"export text is the log as JSON: {len(r['log']['ratings'])} ratings")
+    rp = r['replay']
+    check(all(rp['specs']) and rp['facts'], f"the stored snapshot replays the rated groove exactly (spec per part + tempo/key/pack): {rp}")
+    check(r['restored'], 'closing the sheet puts the groove back, stopped')
+    check(r['fit390'], 'fits 390x844')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    pg2 = await page(b, url, 360, 640)
+    r2 = await pg2.evaluate('''async()=>{ensureAudio();localStorage.setItem('dd_dev','1');grateSheet();
+      await new Promise(r=>setTimeout(r,600));const bx=document.querySelector('#box');
+      const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
+      closeSheet();return o}''')
+    check(r2['fit'] and r2['page'], f"fits 360x640 without scrolling: {r2}")
+    check(not pg2.errs, f'page errors (360): {pg2.errs[:3]}')
+
+
+@test
 async def cabasa_shaker_has_body(b, url):
     """v1.769 CABASA: Wim's first cabasa TODAY listen heard no difference (1 star) — the
     routing already played the bell hits on the shaker voice, but that voice was all high
