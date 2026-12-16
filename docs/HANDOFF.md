@@ -132,6 +132,21 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
+## Now (2026-12-16, v1.870 on main and on the public artifact)
+
+**v1.870 — LUFS meter fix + cards-out-of-code phase 1 lands (Knipoog).** Two held branches merged in
+order: (1) `work/lufs-fix` — `lufsTap()` in 60-ui.js cached its ScriptProcessor on the first `M.out`
+forever, so every engine rebuild (which closes the context and builds a fresh graph) left the LUFS/VU
+meter wired to a dead node; it now re-taps when the (ctx, M.out) pair moves, resets the loudness
+integral for the new engine, and a MASTER page left open heals itself within ~half a second (new test
+`lufs_meter_survives_engine_rebuilds`: fails on the old code, passes across 3 rebuilds). (2)
+`work/cards-phase1` — drum-kit tables (KITX 14 / DBAL 16 / DRUM_UP 16) and the lyric bank (300 entries)
+moved out of the JS into `data/kits.json` / `data/lyrics.json`, loaded behind the boot barrier with
+build-time validation (detail in the phase-1 note below). Merges were clean; the tests/run.py union was
+verified by hand (runner timeout, fit test, both new tests present; the three retired tests stay
+deleted). Phase 0 still owes the full barrier before later families move (DRUM_ALL / PACK_BY / BASS_N0 /
+hook tag attach still derive at parse time — safe only while their families remain in code).
+
 ## Now (2026-12-16, v1.869 on main and on the public artifact)
 
 **v1.869 — CSS cleanup (Knipoog).** `src/style.css` 10,598 → 9,255 lines on the branch (−1,343, −12.7%):
@@ -219,7 +234,7 @@ batch-4 tests keep their grooves via inline deal vehicles in `tests/run.py` (WR_
 with the perf/hooktrue hook pins applied there. `today_queue_reset` now asserts the definitions are
 gone, not merely off.
 
-**Cards-out-of-code phase 1 — HELD on `work/cards-phase1` (Knipoog, not published, no version bump).**
+**Cards-out-of-code phase 1 — PUBLISHED in v1.870 (built on `work/cards-phase1`, Knipoog).**
 The drum-kit tables (KITX/DBAL/DRUM_UP) and the lyric bank live in `data/kits.json` / `data/lyrics.json`
 now (design: dasco-cards-data/DESIGN.md), loaded by `src/js/05-data.js` behind a boot barrier
 (`loadData().then(bootApp)` in 80-main.js; a failed load halts with a plain message). build.py validates
@@ -338,7 +353,7 @@ levels, rest-bar share) — the paired comparisons died with the old paths, by d
    re-pin pass before merging; not urgent now that TODAY items persist their groove (v1.858).
 5. **DECIDED, not built — 4-bar editing, 8-bar results** (Wim 06:17): spec in the archive, section
    "2026-12-15 06:17 — DECIDED by Wim".
-6. **Known bug — LUFS/VU meter dies after any engine rebuild** (`lufsTap()` in 60-ui.js; owner Knipoog).
+6. **FIXED in v1.870 — LUFS/VU meter died after any engine rebuild** (`lufsTap()` re-taps the new graph; see the v1.870 Now entry).
 7. **Specced, not built:** CALIBRATE (first-start calibration), Package B social snippet export — see archive
    "In flight / next up".
 8. **ON HOLD (Wim 15:34: "audio fix has total priority") — design call for Wim:** since the v1.855/56 calm keypad, the bass/hook/strings editors no longer reach the bottom
