@@ -1504,17 +1504,34 @@ async def sgt_hints_point_at_real_buttons(b, url):
     the same hint never comes twice, and a tapped button gets no hint. When this fails, a button was renamed or removed: update SGT_HINTS in 46i-hints.js"""
     pg = await page(b, url)
     # v1.208 seeded: which card is dealt first decided whether some buttons (RHYTHM ▾) were there, so the test failed now and then
-    r = await pg.evaluate('''async()=>{let sd0=777;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();hintsAgain();const W=ms=>new Promise(r=>setTimeout(r,ms));const miss=[],labs={};
+    r = await pg.evaluate('''async()=>{let sd0=777;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();hintsAgain();const W=ms=>new Promise(r=>setTimeout(r,ms));const miss=[],labs={},pickErr=[];
       const vis=()=>[...document.querySelectorAll('button')].filter(x=>!x.closest('#sheet')&&x.getBoundingClientRect().width>0).map(hintText);
-      for(const p of Object.keys(SGT_HINTS)){goStep(WALK.indexOf(p));await W(120);let L=vis();const cs=S.walk.cards[p];
-        if(cs&&cs[0]&&cs[0].p===p){try{pickCard(cs[0]);await W(80);stop();pickCard(cs[0]);await W(120);L=L.concat(vis());stop()}catch(e){}}
+      /* CI hardening 2026-12-16: the old fixed 80/120 ms waits around the picks raced the render on slow
+         runners — a slow draw surfaced as "missing buttons", and the try/catch swallowed a failed pick
+         into that same assertion. Now the waits poll for the rendered view (2 s ceiling) and a pick that
+         throws is reported as a failed pick (pickErr), never as missing buttons. The checks are unchanged.
+         The tap goes through the app's own dispatch (46c-walk-screen): a style card is tapped via
+         pickStyle — pickCard on a style card throws in applyCard ('style' has no player), which is
+         exactly what the old try/catch was hiding on every single run. */
+      const waitFor=async(fn,ms=2000)=>{const t0=Date.now();while(!fn()){if(Date.now()-t0>=ms)return false;await W(25)}return true};
+      const stepReady=()=>{const c=document.querySelector('#wcards'),k=document.querySelector('#wknobs');return !!((c&&!c.hidden&&c.children.length)||(k&&!k.hidden&&k.children.length))};
+      const pickedReady=()=>{const c=document.querySelector('#wcards'),k=document.querySelector('#wknobs');return !!((k&&!k.hidden&&k.querySelector('button'))||(c&&!c.hidden&&c.querySelector('button')))};
+      const tap=c=>c.p==='style'?pickStyle(c):pickCard(c);
+      const picks=async p=>{let L=vis();const cs=S.walk.cards[p];
+        if(cs&&cs[0]&&cs[0].p===p){
+          try{tap(cs[0])}catch(e){pickErr.push(p+' first pick: '+(e&&e.message||e))}
+          await waitFor(stepReady);stop();
+          try{tap(cs[0])}catch(e){pickErr.push(p+' second pick: '+(e&&e.message||e))}
+          await waitFor(pickedReady);L=L.concat(vis());stop()}
+        return L};
+      for(const p of Object.keys(SGT_HINTS)){goStep(WALK.indexOf(p));await waitFor(stepReady);const L=await picks(p);
         SGT_HINTS[p].forEach(([lab])=>{if(!L.some(t=>t.startsWith(lab.toUpperCase())))miss.push(p+': '+lab)})}
-      for(const p of Object.keys(BAND_HINTS)){goStep(WALK.indexOf(p));await W(120);let L=vis();const cs=S.walk.cards[p];
-        if(cs&&cs[0]&&cs[0].p===p){try{pickCard(cs[0]);await W(80);stop();pickCard(cs[0]);await W(120);L=L.concat(vis());stop()}catch(e){}}
+      for(const p of Object.keys(BAND_HINTS)){goStep(WALK.indexOf(p));await waitFor(stepReady);const L=await picks(p);
         BAND_HINTS[p].forEach(([lab])=>{if(!L.some(t=>t.startsWith(lab.toUpperCase())))miss.push('BAND '+p+': '+lab)})}
       goStep(WALK.indexOf('bass'));await W(120);S.hintVisit=null;const h1=sgtHint('bass',1);await W(120);const glow=!!document.querySelector('.hintglow');
       S.hintVisit=null;const h2=sgtHint('bass',1);const B=hintBtn('SOLO');if(B)B.click();stop();S.hintVisit=null;hintPut(HINT_SEEN,{});const after=[];for(let i=0;i<8;i++){S.hintVisit=null;after.push(sgtHint('bass',1))}
-      return {miss,h1,h2,glow,soloAgain:after.some(x=>x.startsWith('SOLO'))}}''')
+      return {miss,pickErr,h1,h2,glow,soloAgain:after.some(x=>x.startsWith('SOLO'))}}''')
+    check(not r['pickErr'], f"a pick threw instead of picking (a failed pick, not missing buttons): {r['pickErr']}")
     check(not r['miss'], f"hints that name a missing button: {r['miss']}")
     check(r['h1'] and r['h2'] and r['h1'] != r['h2'] and r['glow'], f"hint, glow, no repeat: {r}")
     check(not r['soloAgain'], f"a tapped button still got a hint: {r}")
@@ -2949,7 +2966,13 @@ async def today_batches_of_six(b, url):
       todaySheet();await w(150);
       o.first=TODAY[TN.i].id;o.hdr1=document.querySelector('.tnbatch')?.textContent||'';
       o.walk=[TODAY[TN.i].id];
-      for(let k=0;k<7;k++){[...document.querySelectorAll('.revnav button')].find(x=>x.textContent.includes('SKIP')).click();await w(300);o.walk.push(TODAY[TN.i].id)}
+      /* CI hardening 2026-12-16: the flat 300 ms after each SKIP raced the sheet's redraw on slow
+         runners. Poll instead (2 s ceiling): the walk has advanced when the queue index actually
+         changes — or, at the batch end where the index stays put, when the end explanation
+         ('still to rate') is on screen. The recorded walk and its checks are unchanged. */
+      const waitWalk=async before=>{const t0=Date.now();while(TN.i===before&&Date.now()-t0<2000){if((document.querySelector('.revsay')?.textContent||'').includes('still to rate'))break;await w(25)}};
+      for(let k=0;k<7;k++){const before=TN.i;[...document.querySelectorAll('.revnav button')].find(x=>x.textContent.includes('SKIP')).click();await waitWalk(before);o.walk.push(TODAY[TN.i].id)}
+      {const t0=Date.now();while(!(document.querySelector('.revsay')?.textContent||'').includes('still to rate')&&Date.now()-t0<2000)await w(25)}
       o.endSay=document.querySelector('.revsay')?.textContent||'';
       o.noHop1=!document.querySelector('.tnbnav');
       const R={};for(const id of o.order)R[id]={st:4};localStorage.setItem('dd_today',JSON.stringify(R));

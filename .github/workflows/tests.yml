@@ -10,6 +10,13 @@
 # shard jobs are REPORT ONLY (continue-on-error): the core job stays the one hard gate until the full
 # suite proves fast and stable here — a flaky hard gate trains everyone to ignore red. Promoting it
 # is deleting the continue-on-error line. tests-nightly.yml stays as the unsharded backstop.
+#
+# CI hardening (2026-12-16, after the v1.870/v1.871 core reds could not be named — job logs are
+# auth-walled from the dev VM): the core job now tees its output to a log, uploads it as an
+# artifact and greps its FAIL/TIMEOUT lines into the step summary, exactly like the shard jobs,
+# so a future core red names its test without log access. The core job also runs with
+# DASCO_TEST_TIMEOUT=600 like the shards, and Playwright is pinned (1.66.0, the local venv's
+# version) everywhere it is installed, so CI's browser cannot drift silently.
 name: tests
 on:
   push:
@@ -17,6 +24,8 @@ on:
 jobs:
   core:
     runs-on: ubuntu-latest
+    env:
+      DASCO_TEST_TIMEOUT: '600'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,10 +33,25 @@ jobs:
           python-version: '3.12'
       - name: Install Playwright + Chromium
         run: |
-          pip install playwright
+          pip install playwright==1.66.0
           python3 -m playwright install --with-deps chromium
       - name: Core tests (gate — must stay 22/22)
-        run: python3 tests/run.py --core
+        shell: bash
+        run: |
+          python3 tests/run.py --core 2>&1 | tee core.log
+      - name: Core summary
+        if: always()
+        run: |
+          { echo '## Core tests (gate)'; echo '```'
+            grep -E '^(  FAIL|  TIMEOUT|[0-9]+/[0-9]+ passed)' core.log || true
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Core log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-tests-log
+          path: core.log
+          retention-days: 14
       - name: Scorecard vs baseline (report only — metrics are judgement, not gates)
         if: always()
         run: |
@@ -56,7 +80,7 @@ jobs:
           python-version: '3.12'
       - name: Install Playwright + Chromium
         run: |
-          pip install playwright
+          pip install playwright==1.66.0
           python3 -m playwright install --with-deps chromium
       - name: Full suite shard ${{ matrix.shard }}/4 (report only)
         shell: bash
