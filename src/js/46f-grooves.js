@@ -53,7 +53,7 @@ const SONG_KEYS = [
   'smpPadPat',
   'pumpSet',
   'swingSet', /* v1.731 manual swing survives saving */
-  'bpmSet', /* manual tempo survives saving: a pack pick never nudges it */
+  'bpmSet', /* manual tempo survives saving: a hand-set tempo is never re-dealt */
   'packMoves',
   'pkKn',
   'chordRate',

@@ -242,7 +242,7 @@ function grooveApply(x) {
      groove's snapshot must not linger, or its gold would be measured against the wrong card */
   if (st.dealt == null) delete S.dealt;
   if (st.boothComp == null) delete S.boothComp; /* same rule for the booth's comp map: a groove without one must not inherit the last groove's */
-  if (st.bpmSet == null) S.bpmSet = true; /* an older groove's tempo is its own: a pack pick never nudges it */
+  if (st.bpmSet == null) S.bpmSet = true; /* an older groove's tempo is its own: it loads as a hand-set tempo, never re-dealt */
   /* v1.005: grooves saved before chordsSet existed had their chords picked (a groove is saved from the walk) */ S.chordsSet =
     st.chordsSet !== false;
   S.loopName = x.name;

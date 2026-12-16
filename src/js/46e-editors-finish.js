@@ -136,6 +136,12 @@ function drawReveal(now) {
   if (st) st.classList.toggle('paused', !!ov.hidden);
 }
 function newLoop(startup) {
+  /* the world deal's inputs, captured before the reset below wipes them: the pack in force
+     (at a new groove, the world being left; at startup, the parked state's pack if one was in
+     force) and whether the tempo on the way in was set by hand — and if so, which tempo */
+  const dealPack = S.pack,
+    dealHand = !!S.bpmSet,
+    dealBpm = S.bpm;
   const keepEra = S.era;
   flagsClear();
   if (typeof smpForget === 'function') smpForget(startup);
@@ -180,7 +186,18 @@ function newLoop(startup) {
     for (const [sc, w] of W) { t -= w; if (t < 0) { S.scale = sc; break; } }
     S.key = Math.random() < 0.75 ? rnd([4, 5, 7, 9, 9, 2]) : rnd([0, 1, 3, 6, 8, 10, 11]);
   }
-  S.bpm = 118;
+  /* the world deals the tempo (Wim, 2026-12-16): a fresh deal draws its bpm from the home
+     range of the pack in force (packDealBpm, 31-packs) — the tempo the deleted pack-pick
+     nudge used to push toward, dealt instead of nudged. A tempo set by hand is the player's:
+     it carries into the new groove, still marked theirs. BPMWORLD_OLD deals the flat 118 of
+     before; a first-ever deal (no pack in force) deals the flat 118 too. A loaded groove
+     never passes through here — grooveApply applies its snapshot's own tempo directly — so
+     no draw can ever retune a saved groove or a vocal kept with it. */
+  if (dealHand && dealBpm) {
+    S.bpm = dealBpm;
+    S.bpmSet = true;
+  } else if (!BPMWORLD_OLD) S.bpm = packDealBpm(dealPack) || 118;
+  else S.bpm = 118;
   S.hist = {};
   S.voxPlan = null;
   S.vox.forEach(v => {

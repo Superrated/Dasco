@@ -66,7 +66,7 @@ function songStartDraw(b, step) {
         if (S.pack !== id) {
           hearMovesStop();
           if (S.playing) stop();
-          setPack(id, true); /* a tap on a pack: tempo may nudge a tad */
+          setPack(id, true); /* a tap on a pack: pump, swing and era — never the tempo */
           S.selAt = null;
         }
         saveSoon();
