@@ -282,19 +282,6 @@ const BASS_LIB = {
     '0 0 4 A,4 x,6 o 2 /,8 5 4 /,12 b 2,14 x,15 0 1 q,16 0 4 A,20 x,22 o 2 /,24 3 4 /,28 4 2,30 x,31 0 1 q,32 0 4 A,36 x,38 o 2 /,40 5 4 /,44 b 2,46 x,47 0 1 q,48 0 4 A,52 x,54 o 2 /,56 5 2,58 b 2 /,60 o 2,62 <0 2'
   ]
 };
-const BASS_TIER = {
-  chic: 9,
-  funk: 10,
-  octave: 10,
-  italo: 6,
-  one: 8,
-  moog: 6,
-  offbeat: 4,
-  dub: 7,
-  evolve: 4,
-  after: 11,
-  bounce: 8
-};
 /* guitar: R rings, r rings on the top 3 strings only (partial chord), m palm-muted chop, d dead-string scratch, n single-note muted pop. Odd 16ths are upstrokes. */
 /* v0.175: every guitar card is a written 4-bar phrase (bars 1-3 groove, bar 2 answers, bar 4 turns around), with rests so the other parts get room */
 /* v1.0 FUNK PASS: five near-copies (PUSHED RING, CHICKEN SCRATCH, SIXTEENTH SCRATCH, FUNK SCRATCH, HALF-CHORD SKANK) made way for patterns with their own idea:
@@ -635,8 +622,7 @@ KEYS_LIB.organ = KEYS_LIB.piano;
    and the new patterns are added at the end. ---------- */
 /* BASS: new lines for the styles that were look-alikes or wall-to-wall. OCTAVE DISCO gets four rhythms of its own, ITALO three with air in them,
    MOOG two syncopated sequences, OFFBEAT HOUSE a pushed one and a long-note one */
-const BASS_N0 = {},
-  BASS_ADD = {
+const BASS_ADD = {
     octave: [
       '0 0 2 A,3 o 1,6 o 1,8 0 2 A,11 o 1,14 o 1,16 0 2 A,19 o 1,22 o 1,24 5 2 A,27 o 1,30 5 1,32 0 2 A,35 o 1,38 o 1,40 0 2 A,43 o 1,46 o 1,48 0 2 A,51 o 1,54 o 1,56 0 1 A,58 o 1,59 5 1,60 b 1,62 5 1,63 <0 1',
       '0 0 3 A,6 o 1 p,10 o 2,14 o 1 p,16 0 3 A,22 o 1 p,26 5 2,29 o 1 p,32 0 3 A,38 o 1 p,42 o 2,46 o 1 p,48 0 3 A,54 o 1 p,56 0 2 A,58 o 1,60 b 1,61 5 1,62 4 1,63 <0 1',
@@ -657,10 +643,7 @@ const BASS_N0 = {},
       '2 0 3 A,10 o 2 A,14 0 1,18 0 3 A,26 5 2 A,29 x,30 o 1,34 0 3 A,42 o 2 A,46 0 1,50 0 3 A,58 5 2 A,61 x,62 b 1,63 <0 1'
     ]
   };
-Object.keys(BASS_ADD).forEach(st => {
-  BASS_N0[st] = BASS_LIB[st].length;
-  BASS_LIB[st].push(...BASS_ADD[st]);
-});
+Object.keys(BASS_ADD).forEach(st => BASS_LIB[st].push(...BASS_ADD[st]));
 /* v1.109 A ONE-NOTE ANSWER (research doc: a 2-bar question and answer, change one or two notes): these dealt pulse lines played bar 2 as a copy of bar 1.
    Now the last note of bar 2 moves to the fifth (a leading note); the pulse stays. Found with the groove score (tools/groove_score) */
 
@@ -710,8 +693,7 @@ Object.entries(BASS_ANSWER).forEach(([st, L]) =>
    beat 1 and reach DOWN for the fifth and seventh (flag d, an octave lower) instead of up, octaves only as an
    accent. Three strut, three funk (one a busy 16th line, ~11 notes a bar, for the busy end the records have and
    the deck lacked), two after-the-kick, two house bounce. Appended (old numbers unchanged). */
-const BASS_N1 = {},
-  BASS_CLOSE = {
+const BASS_CLOSE = {
     chic: [
       '0 0 2 A,3 0 1,6 5 1 d,8 0 2,11 b 1 d,14 0 1,16 0 2 A,19 0 1,22 5 1 d,24 3 2,27 5 1,30 <0 1,32 0 2 A,35 0 1,38 5 1 d,40 0 2,43 b 1 d,46 0 1,48 0 2 A,51 0 1,54 5 1 d,56 b 2 d,59 5 1 d,62 <0 1',
       '0 0 3 A,4 0 1,7 5 1 d,10 0 1,12 b 2 d,15 0 1 An,18 0 1,20 5 1 d,23 0 1,26 3 1,28 5 1,31 0 1 An,34 0 1,36 5 1 d,39 0 1,42 b 1 d,44 0 2,47 0 1 An,50 0 1,52 5 1 d,55 0 1,58 3 1,60 5 1,62 <0 1',
@@ -731,10 +713,7 @@ const BASS_N1 = {},
       '1 0 1,2 0 2 A,5 5 1 d,6 0 2 A,9 0 1,10 b 1 Ad,13 0 1,14 0 2 A,17 0 1,18 0 2 A,21 3 1,22 5 2 A,25 0 1,26 b 1 Ad,29 5 1 d,30 0 1 A,33 0 1,34 0 2 A,37 5 1 d,38 0 2 A,41 0 1,42 b 1 Ad,45 0 1,46 0 2 A,49 0 1,50 3 2 A,53 5 1,54 3 1 A,57 0 1,58 b 1 Ad,61 0 1,62 <0 1 q'
     ]
   };
-Object.keys(BASS_CLOSE).forEach(st => {
-  BASS_N1[st] = BASS_LIB[st].length;
-  BASS_LIB[st].push(...BASS_CLOSE[st]);
-});
+Object.keys(BASS_CLOSE).forEach(st => BASS_LIB[st].push(...BASS_CLOSE[st]));
 /* not dealt any more (0-based): same rhythm as a sibling, 16 notes in every bar, or three notes and every bar the same */
 const BASS_SKIP = {
   octave: [1, 2, 3, 6, 7, 8, 9],
@@ -744,9 +723,56 @@ const BASS_SKIP = {
   after: [2, 5],
   one: [6]
 };
+/* THE BASS DECKS (deck collapse, Wim's yes 2026-12-16): ONE deck definition for every path that picks a
+   bass line. The card dealer (bassDealLine) and the song generator (bassLinePick) used to read three
+   load-order markers (BASS_TIER / BASS_N0 / BASS_N1) and disagreed: the generator's pool stopped at the
+   pre-append library edge, so the v1.0 BASS_ADD lines and the v1.812 CLOSE lines were main-deck for the
+   dealer but unreachable or rest-only for the generator — and the generator never honoured BASS_SKIP, so
+   retired lines could surface in generated songs. Now the deck is data: one character per line of the
+   style's library — M = main deck (the 4-in-5 pool), R = rest pool (the 1-in-5 pool only), S = skipped
+   (BASS_SKIP; never picked anywhere). Generated once from the old markers under the dealer's semantics
+   by tools/bass-deck-gen.py and checked in; the dealer's classes are unchanged by construction, the
+   generator now deals the same decks. If you append a line to a library, extend its string here in the
+   same commit — bass_deck_one_definition and libraries_have_their_sizes guard the lengths. */
+const BASS_DECK = {
+  chic: 'MMMMMMMMMRRRMMM',
+  funk: 'MMMMMMMMMMRRRMMM',
+  octave: 'MSSSMMSSSSMMMM',
+  italo: 'MSSSMMMMM',
+  one: 'MMMMMMSM',
+  moog: 'MSSMSSMM',
+  offbeat: 'SMMMRSRSMMMMM',
+  dub: 'MMMMMMM',
+  evolve: 'MMMMRRRR',
+  after: 'MMSMMSMMMMMRRRMM',
+  bounce: 'MMMMMMMMMM'
+};
+/* the two pools of each style, split once from BASS_DECK */
+const BASS_POOLS = {};
+for (const st in BASS_DECK) {
+  const main = [],
+    ok = [];
+  [...BASS_DECK[st]].forEach((c, i) => {
+    if (c === 'S') return;
+    ok.push(i);
+    if (c === 'M') main.push(i);
+  });
+  BASS_POOLS[st] = { main, ok };
+}
+/* an unknown style picks from its whole library, as it did before the collapse */
+const bassPools = st => {
+  if (BASS_POOLS[st]) return BASS_POOLS[st];
+  const all = (BASS_LIB[st] || BASS_LIB.chic).map((_, i) => i);
+  return { main: all, ok: all };
+};
+/* each style's base weight in the world style vote (wst in 46a-cards.js), which BASS_WORLD multiplies
+   per world. These numbers were BASS_TIER's second life — the tier count doubled as the vote weight —
+   so they stay as their own table, unchanged (bass_deck_one_definition pins them): weights, not decks. */
+const BASS_STYLE_W = { chic: 9, funk: 10, octave: 10, italo: 6, one: 8, moog: 6, offbeat: 4, dub: 7, evolve: 4, after: 11, bounce: 8 };
 /* v1.754 bass batch: the world votes on the bass style (used by wst in 46a-cards.js). On the records, octave
-   bounce, density and colour are world traits — italo bounces, the live worlds stay low — but BASS_TIER alone
-   dealt every style everywhere. These multipliers bend the tier weights per sound world; a bias, never a ban */
+   bounce, density and colour are world traits — italo bounces, the live worlds stay low — but the base
+   weights alone dealt every style everywhere. These multipliers bend the style weights per sound world;
+   a bias, never a ban */
 const BASS_WORLD = {
   live: {
     chic: 2,
@@ -900,12 +926,9 @@ function bassLineDens(st, i) {
   return BASS_DENS_C[K];
 }
 function bassDealLine(st) {
-  const lib = BASS_LIB[st] || BASS_LIB.chic,
-    skip = BASS_SKIP[st] || [],
-    t = BASS_TIER[st] || lib.length,
-    n0 = BASS_N0[st] || lib.length,
-    ok = lib.map((_, i) => i).filter(i => !skip.includes(i)),
-    main = ok.filter(i => i < t || i >= n0 || (BASS_N1[st] != null && i >= BASS_N1[st])) /* v1.812 the close lines are main-deck */,
+  /* the decks come from BASS_DECK (the v1.812 close lines are main-deck there) — one definition,
+     shared with the song generator's bassLinePick */
+  const { main, ok } = bassPools(st),
     P = Math.random() < 0.8 && main.length ? main : ok;
   /* v1.754 weighted pick: the excess-bounce lines of a deck come up less (weight falls with the square of the excess) */
   const T =
