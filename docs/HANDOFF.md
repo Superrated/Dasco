@@ -132,6 +132,19 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
+## Now (2026-12-16, v1.877 on main and on the public artifact)
+
+**v1.877 — duplication pass: 28 call sites unified onto five shared primitives (Knipoog).** The
+census forecast of ~3,000 removable duplicated lines did not survive recounting on the newer
+tree — much of the scaffolding was already shared. What was real: pick rows/buttons, pagers and
+the keypad menu skeleton existed in near-identical copies across 12 files; they now share five
+primitives. Source lines are a wash (+3); the built bundle drops 2,268 bytes. Named resisters
+were left alone where their behaviour genuinely differs. The build lane verified computed
+styles identical across 42 states at both phone sizes; publish gates re-run here: build clean,
+`--core` 22/22 (phone_layout and the screen tests exercise the unified primitives). No sound
+path touched.
+
+
 ## Now (2026-12-16, v1.876 on main and on the public artifact)
 
 **v1.876 — vocal package copy pass (Knipoog).** Phase 6's closing build item: the vocal package
