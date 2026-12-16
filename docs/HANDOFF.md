@@ -132,6 +132,23 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 **Done when:** scorecard clash % clearly down (≥ 3 points on hook and strings, held overlaps on beats near 0),
 `--core` green, and Wim's ear: pick any bass, try all chord cards and hooks — nothing sounds wrong.
 
+## Now (2026-12-16, v1.878 on main and on the public artifact)
+
+**v1.878 — THE BOOTH, slice 1 (Knipoog).** The vocal booth (design `~/workspace/dasco-booth-design/SPEC.md`, Wim's go 2026-12-16), published seventh in the eight-branch train: cleaned VOCALS entry (🎙 THE BOOTH hero absorbs
+SING; wizard off the first screen; hint lines gone), THE GATE (headphones required — bleed check and
+latency calibration are one probe measurement; mic picker with the BT-mic call-quality trap; route
+fingerprint re-runs it; all thresholds in `BOOTH_CFG`), the persistent session mic (one stream, no
+per-take engine reset — the slice's one engine change), rolling takes with count-ins, beat-marked
+teleprompter + breath marks, live waveform + realtime pitch line over the guide's ghost, pocket
+strip, Lola's measured verdicts, directed takes, guide fader, gate range check, FREE PASS. Takes
+live in the IDB `takes` store (smpDB v4); **KEEP AS REFERENCE** designates the kept take THE
+REFERENCE (Wim's target: a take usable as the reference a singer learns from) and the vocal package
+leads with it. No dealt/generated sound changes — the frozen-groove scorecard is the proof, no
+TODAY item. Still owed: Wim's real-phone gate measurement (§10.1), then slices 2–4 (comp + X-ray +
+tune-the-keeper / punch-in / stack + harmonies + unison).
+
+Merge note: one conflict, in `58-backup.js` — this branch's package README paragraph (the package leads with the REFERENCE take) met v1.876's copy pass on the same lines. Resolved as the union of the two settled decisions: v1.876's wording stands, the reference paragraph is inserted under it, and the branch's stale "singing program" lane line is gone — proven by `vocal_package_builds` (pins both the reference lead and the closed-lane phrase ban) plus a zero-hit grep over src + data. Publish gates re-run on the merged tree: build clean, `--core` 22/22, the four booth tests green, scorecard unchanged (every part +0.0 except the hook row's documented run wobble). **Still owed: Wim's real-phone gate measurement (spec §10.1)** — the gate's probe thresholds (`BOOTH_CFG`) get their tuning pass from his wired/Bluetooth/in-ear routes.
+
 ## Now (2026-12-16, v1.877 on main and on the public artifact)
 
 **v1.877 — duplication pass: 28 call sites unified onto five shared primitives (Knipoog).** The
@@ -256,22 +273,6 @@ measured same-build noise set, every one strings-rooted — full attribution in
 Publish gates re-run on the merged tree: build clean, `--core` 22/22, covering test + the three
 updated TODAY tests green, scorecard re-run (strings 2.3 → 1.7, bass byte-identical; changed
 grooves = the 7 attributed plus members of the documented same-build noise set only).
-
-## Held branch (not published): work/booth-slice1 — THE BOOTH slice 1
-
-The vocal booth (design `~/workspace/dasco-booth-design/SPEC.md`, Wim's go 2026-12-16) is built on
-`work/booth-slice1`, awaiting Wim's publish word: cleaned VOCALS entry (🎙 THE BOOTH hero absorbs
-SING; wizard off the first screen; hint lines gone), THE GATE (headphones required — bleed check and
-latency calibration are one probe measurement; mic picker with the BT-mic call-quality trap; route
-fingerprint re-runs it; all thresholds in `BOOTH_CFG`), the persistent session mic (one stream, no
-per-take engine reset — the slice's one engine change), rolling takes with count-ins, beat-marked
-teleprompter + breath marks, live waveform + realtime pitch line over the guide's ghost, pocket
-strip, Lola's measured verdicts, directed takes, guide fader, gate range check, FREE PASS. Takes
-live in the IDB `takes` store (smpDB v4); **KEEP AS REFERENCE** designates the kept take THE
-REFERENCE (Wim's target: a take usable as the reference a singer learns from) and the vocal package
-leads with it. No dealt/generated sound changes — the frozen-groove scorecard is the proof, no
-TODAY item. Still owed: Wim's real-phone gate measurement (§10.1), then slices 2–4 (comp + X-ray +
-tune-the-keeper / punch-in / stack + harmonies + unison).
 
 ## Now (2026-12-16, v1.871 on main and on the public artifact)
 
