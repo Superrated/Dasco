@@ -68,7 +68,8 @@ const TN_SIDE = {
   colour: v => (v ? 'IN KEY' : 'OLD COLOURS'),
   kpass: v => (v ? 'NO PASSING' : 'KEYS SLIDE IN'),
   feel: v => (v ? 'LOOSER BAND' : 'TIGHT (OLD)'),
-  hookfix: v => (v ? 'HOOK IN KEY' : 'HOOK (OLD)')
+  hookfix: v => (v ? 'HOOK IN KEY' : 'HOOK (OLD)'),
+  strturn: v => (v ? 'NOTES KEPT' : 'AS SHIPPED')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -83,6 +84,7 @@ let TN_SEEN = null;
 function tnResetAB() {
   FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
   HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
+  STRTURN_OLD = false; /* TURN SEAM FIX 2: the shipped default keeps the strings' written notes at the turn */
   if (typeof miCfg === 'function') miCfg(); /* re-post the strings-snap state with the reset */
   if (TN_SEEN) {
     S.dealSeen = TN_SEEN;
@@ -293,6 +295,9 @@ function tnSetup(x) {
   if (x.kind === 'feel')
     /* v1.860 BAND FEEL: playback-time A/B — the step reads FEEL_OLD for every note's timing and loudness */
     FEEL_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'strturn')
+    /* TURN SEAM FIX 2: playback-time A/B — PLAY.hstr and strChordAhead read STRTURN_OLD per step */
+    STRTURN_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   const cacheKey = x.id + '|' + (x.kind === 'colour' ? (TN && TN.side ? TN.side : 0) : '');
   let cached = tnSnapGet(x, cacheKey);
   if (cached) {
@@ -327,10 +332,11 @@ function tnSetup(x) {
       if (S.kn && S.kn.lead) for (const k of ARP_KEYS.concat(['arpShape', 'arpRate', 'arpRange'])) delete S.kn.lead[k];
       regen('lead');
     }
-    if (x.kind === 'pedalguard')
+    if (x.kind === 'pedalguard' || x.kind === 'strturn')
       /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
          so the vocabulary is actually heard inside the preview loop (the deal of
-         ear-proof pair 1). */
+         ear-proof pair 1). strturn replays that same diagnosed deal (italo 5151),
+         so it takes the same forcing. */
       ['lead', 'hstr', 'bass', 'chank'].forEach(q => {
         const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
         S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
@@ -386,6 +392,9 @@ function tnApply(x, side) {
   } else if (x.kind === 'feel') {
     /* v1.860 BAND FEEL: read per step, so the side switches live on the playing groove */
     FEEL_OLD = !v;
+  } else if (x.kind === 'strturn') {
+    /* TURN SEAM FIX 2: read per step by PLAY.hstr, so the side switches live on the playing groove */
+    STRTURN_OLD = !v;
   }
   dirty();
 }

@@ -1713,6 +1713,52 @@ async def fit_report_only_never_moves_a_note(b, url):
           f"classification adds up: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+@test
+async def strings_turn_keeps_written_notes(b, url):
+    """TURN SEAM FIX 2 (fault hunt 2026-12-16): at the band turnaround (flBar deals
+    S.flTurn; setCi turns the step chord to the V, chord 10, from bs 8 of the bar —
+    for bass and chords, by design) the strings' written line used to be judged
+    against the turn chord. The diagnosed specimen (italo seed 5151, the
+    str-turn-landing TODAY deal) wrote F6 at step 56 and played E6, out of key,
+    with strFollow re-posting the held note at the bar-5 seam. The strings now
+    keep the bar's own slot chord in the window — the hook's v1.807 exemption
+    mirrored in PLAY.hstr — while the sequencer's own context still turns
+    (cis[56] == 10: bass and chords still turn). STRTURN_OLD restores the
+    pre-fix reading, and this test demands the fault back under it."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();
+      TN = { i: 0, side: 0, lineIx: 0, cur: null, say: '' };
+      const item = TODAY.find(y => y.id === 'str-turn-landing');
+      TN.side = 0; TN.lineIx = 0; TN.cur = null;
+      tnSetup(item); tnApply(item, 0);
+      /* the turn is the dealer's draw; the fault needs a dealt turn, so the test
+         deals it at every phrase-end bar and exercises the real player */
+      const flBar0 = flBar;
+      flBar = x => { flBar0(x); if (x.bar % 4 === 3) S.flTurn = x.bar; };
+      const plan = async () => {
+        PL.forEach(p => dropCache(p)); stop();
+        const sdv = sd(); await ctx.suspend(); start();
+        const t0 = S.nextT; MREC = { t0, ev: [] };
+        const cis = [];
+        for (let s = 0; s < 80; s++) { schedStep(S.nextT); cis.push(S.ciNow); S.nextT += sdv; }
+        const E = MREC.ev; MREC = null; stop(); await ctx.resume();
+        return { posts: E.filter(e => e[0] === 'hstr').map(e => [Math.round((e[1] - t0) / sdv * 100) / 100, e[2]]), cis };
+      };
+      const fixed = await plan();
+      STRTURN_OLD = true; const old = await plan();
+      STRTURN_OLD = false; flBar = flBar0; tnResetAB(); TN.cur = null;
+      const has = (E, s, m) => E.some(([st, mm]) => Math.abs(st - s) < 0.4 && mm === m);
+      const anyM = (E, a, b2, m) => E.some(([st, mm]) => st >= a && st < b2 && mm === m);
+      return { fixedF6: has(fixed.posts, 56, 89), fixedE6: anyM(fixed.posts, 48, 80, 88),
+        fixedLurch: has(fixed.posts, 64, 87),
+        oldE6: has(old.posts, 56, 88), oldLurch: has(old.posts, 64, 87),
+        ci56: fixed.cis[56], ci52: fixed.cis[52] };}''')
+    check(r['fixedF6'] and not r['fixedE6'], f"the written F6 sounds at the turn and no E6 appears: {r}")
+    check(not r['fixedLurch'], f"no mid-note re-post at the bar-5 seam: {r}")
+    check(r['oldE6'] and r['oldLurch'], f"STRTURN_OLD brings the fault back (the test can see it): {r}")
+    check(r['ci56'] == 10 and r['ci52'] == 0, f"the band still turns (context 10 in the window); the strings alone are exempt: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 @skip('KNOWN (2026-12-15): threshold on unrepeatable deals (GROWN in 19 vs >=20 of 25) - re-pin after the repeatable-deals merge')
 async def hook_space_fit_grown(b, url):
     """Batch 2 + FIT + GROWN: hook deals hold a MELODY/LINE and a GROWN card, at most
@@ -2579,10 +2625,11 @@ async def hook_reshape_and_breathing(b, url):
 @test
 async def today_listening_sheet(b, url):
     """TODAY (dev): every listening test in one sheet — since the retired queue was deleted
-    (2026-12-16) the queue is the six live items: the two fault-hunt strings rules
+    (2026-12-16) the queue is the live items: the two fault-hunt strings rules
     (pedalguard, seamcut), the in-key chord colours (a deal-time A/B merged over side A),
-    the retired keys passing chord, the looser band feel and the hook stays in key (the
-    last two playback-time A/Bs on FEEL_OLD / HOOKFIX_OLD). Every item, every side: setup +
+    the retired keys passing chord, the looser band feel, the hook stays in key and the
+    strings turn landing (the playback-time A/Bs on FEEL_OLD / HOOKFIX_OLD / STRTURN_OLD).
+    Every item, every side: setup +
     apply without errors, the full band plays on every item (no live item names an
     isolated bed), the brass retune stays baked with its toggle gone, items are identical
     on a second setup (canonicalised deal + session snapshot), a star saves + advances +
@@ -2628,9 +2675,9 @@ async def today_listening_sheet(b, url):
       todaySheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
     want_ids = ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord',
-                'band-feel-looser', 'hook-stays-in-key']
-    check(r['n'] == 6 and r['ids'] == want_ids and len(set(r['ids'])) == 6, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/6 rated'), f"title/header: {r['title']} {r['header']}")
+                'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing']
+    check(r['n'] == 7 and r['ids'] == want_ids and len(set(r['ids'])) == 7, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/7 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     check(r['brassBaked'] == {'cut': 1500, 'vel': 0.8, 'flag': 'undefined', 'apply': 'undefined'}, f"brass baked (retune + hornens level rider, toggle deleted): {r['brassBaked']}")
@@ -2641,7 +2688,7 @@ async def today_listening_sheet(b, url):
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'AS SHIPPED', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/6 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/7 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (str-seam-cut follows the rated str-pedal-guard): {r['restored']} {r['resume']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -2822,7 +2869,7 @@ async def today_ratings_migration(b, url):
     ratings for ids no longer in the queue (drums-disco and t3-italo both left the queue
     in v1.769, their verdicts applied) stay stored but are never shown or copied,
     and resume lands on the first item unrated across all three stores. (2026-12-16: the
-    shown rating rides on a live item, str-pedal-guard — the queue holds only the six now.)"""
+    shown rating rides on a live item, str-pedal-guard — the queue holds only the live items now.)"""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       localStorage.setItem('dd_tonight',JSON.stringify({'drums-disco':{st:4,c:'first new',side:'CALIBRATED'},
@@ -2845,7 +2892,7 @@ async def today_ratings_migration(b, url):
     check(L['str-pedal-guard']['st'] == 3 and L['str-pedal-guard']['c'] == 'today wins', f"dd_today rating kept: {L.get('str-pedal-guard')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/6 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/7 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores (str-pedal-guard rated, str-seam-cut is next): {r['resume']}")
@@ -2941,12 +2988,12 @@ async def today_snap_guard(b, url):
 async def today_queue_reset(b, url):
     """v1.861 FULL RESET (Wim 2026-12-15): the TODAY sheet shows only the items that judge the current,
     unrated changes. 2026-12-16: the retired definitions were deleted outright under the compatibility
-    suspension — the queue IS the six live items now, and stored ratings for deleted ids stay in
+    suspension — the queue IS the live items now, and stored ratings for deleted ids stay in
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'], f"live queue: {r['on']}")
-    check(r['reset'] == 0 and r['all'] == 6, f"the retired definitions are deleted, not just off: {r}")
+    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing'], f"live queue: {r['on']}")
+    check(r['reset'] == 0 and r['all'] == 7, f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -2956,9 +3003,9 @@ async def today_batches_of_six(b, url):
     the header reads BATCH n with the item's place in the batch and the batch's rated count,
     SKIP stays inside the batch and says why at its end, a fully rated batch offers
     NEXT BATCH ▸, and PREV BATCH walks back. Since the retired queue was deleted
-    (2026-12-16) the queue IS one batch — the six live items in queue order — so the walk
-    covers exactly one batch, no hop is ever offered, and a fully rated batch reopens on
-    its first item with the full count in its header."""
+    (2026-12-16) the queue is the live items in queue order — batch 1 is the first six,
+    batch 2 the str-turn-landing item on its own — so the walk covers batch 1 without a
+    hop, and a fully rated batch 1 offers the hop to batch 2."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today');
       const o={order:tdOrder().map(i=>TODAY[i].id),nOn:TODAY.filter(tdOn).length};
@@ -2978,14 +3025,17 @@ async def today_batches_of_six(b, url):
       const R={};for(const id of o.order)R[id]={st:4};localStorage.setItem('dd_today',JSON.stringify(R));
       closeSheet();await w(80);todaySheet();await w(150);
       o.atFull=TODAY[TN.i].id;o.hdrFull=document.querySelector('.tnbatch')?.textContent||'';
-      o.noHop2=!document.querySelector('.tnbnav');
+      const hopBtn=[...document.querySelectorAll('.tnbnav button')].find(x=>x.textContent.includes('NEXT BATCH'));
+      o.hop=!!hopBtn;
+      if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'], f"the queue is the six live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [6], f"the whole active queue is one batch of 6: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 1], f"the active queue is a batch of 6 plus a batch of 1: {len(r['order'])} items, sizes {r['sizes']}")
     check(r['first'] == 'str-pedal-guard' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
     check(r['walk'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'hook-stays-in-key', 'hook-stays-in-key'], f"SKIP walks the batch and stops at its end: {r['walk']}")
-    check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered: {r['endSay']}")
-    check(r['atFull'] == 'str-pedal-guard' and r['hdrFull'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated' and r['noHop2'], f"fully rated, the batch reopens at its head with the full count and still no hop: {r['atFull']} / {r['hdrFull']}")
+    check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")
+    check(r['atFull'] == 'str-pedal-guard' and r['hdrFull'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated', f"fully rated, batch 1 reopens at its head with the full count: {r['atFull']} / {r['hdrFull']}")
+    check(r['hop'] and r['hopTo'] == 'str-turn-landing' and r['hdr2'] == 'BATCH 2 · 1 of 1 · 1 of 1 rated', f"batch 1 done offers the hop, and batch 2 is the turn item on its own: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

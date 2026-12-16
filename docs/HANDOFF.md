@@ -153,6 +153,35 @@ union was verified by hand (CI `--list`/`--shard`, `bass_deck_one_definition`, t
 export tests all present). Two gaps stay listed in the package doc as future builds, not Phase 0
 blockers: a full parts score (keys/strings staves) and lyrics printed on the lead sheet.
 
+## Held (2026-12-16, branch work/strings-turn-fix, base v1.871/176e6c6 — NOT published)
+
+**TURN SEAM FIX 2 — the strings keep their written notes at the band turnaround (Knipoog).**
+The diagnosed fault (workspace record: `dasco-ear-prep/DIAGNOSIS.md`): at end bars, flBar's
+flourish turn makes setCi force the step chord to the dominant (ci=10) from bs 8; the lead
+exempted itself (v1.807) but the strings line did not, so land()/chordFix resolved written
+strings notes against the turn chord (the specimen's written F6 came out E6, out of key,
+ringing across the seam) and strFollow re-posted held notes mid-note at both window edges
+(the E♭6→E6→E♭6 lurch). The fix is at the context, mirroring the lead exactly: PLAY.hstr
+splits into a wrapper + `_hstrBody`; in the turn window the strings play under the bar's own
+slot chord (shadow context + `S.ciNow`, restored in a finally), and `strChordAhead` reads a
+probe landing inside the window as the slot chord too, so a stab never pushes onto the turn
+chord and a swell never jumps early for it. Behind `STRTURN_OLD` (47-groove.js) with a TODAY
+item `str-turn-landing` (the diagnosed italo 5151 deal, pedalguard forcing and all) for Wim's
+ear ratification. Class audit: bass turns BY DESIGN (degree-based against the sounding chord,
+v1.465 "bass and chords together"); keys turns BY DESIGN (keys IS the chords — its pattern
+events are generated from the sounding chord, no written line); chank has no identical
+mechanism (strokes are generated from the chord; its written line notes resolve through the
+deliberate FOLLOW/HOLDS-ONE-CHORD design); hook already exempt (v1.807). strFollow at
+genuine chord changes is untouched. Gates: specimen trace written == played (F6 posts once,
+15.96 steps, ciNow 0 under a dealt turn, zero E6 records, no re-posts); 99-deal census —
+turn-attributable out-of-key landings 0 (the 3 residual out-of-key landings in turn zones
+are land()'s designed moves at the home chord, identical with no turn dealt); cr bases ride
+the same hsPitch call (0 cr entries sat in turn zones across 539 dealt grooves; a constructed
+chromup base moved 77→76 pre-fix and is protected post-fix); scorecard against a pristine
+176e6c6 run (strings out-of-key 2.3 → 1.7; exactly 7 frozen grooves change beyond the
+measured same-build noise set, every one strings-rooted — full attribution in
+`dasco-ear-prep/fix/REPORT.md`); new test `strings_turn_keeps_written_notes`; `--core` 22/22.
+
 ## Now (2026-12-16, v1.870 on main and on the public artifact)
 
 **v1.870 — LUFS meter fix + cards-out-of-code phase 1 lands (Knipoog).** Two held branches merged in
