@@ -1,4 +1,4 @@
-/* ---------- THE BOOTH (slices 1–2): a hip-hop takes session for the vocal layer ----------
+/* ---------- THE BOOTH (slices 1–3): a hip-hop takes session for the vocal layer ----------
    Design: ~/workspace/dasco-booth-design/SPEC.md. The groove loops, Lola runs the desk, the singer
    spars with their own takes: a measured GATE first (headphones required — the bleed check and the
    latency calibration are ONE measurement: the probe clicks' return time is the loop latency that
@@ -16,7 +16,16 @@
    audition in the groove, KEEP rendering the map into the pad (a uniform map keeps slice 1's
    single-take KEEP exactly) — the TAKE X-RAY (each take's stored pitch trace, drawn against the
    guide's ghost on its comp row), and TUNE THE KEEPER behind BOOTH_TUNE (off until Wim's ear
-   passes the resynthesis proof; the raw take is never altered either way). */
+   passes the resynthesis proof; the raw take is never altered either way).
+   Slice 3 adds PUNCH-IN (§4.3: arm a bar — or a line — on the rolling screen or the comp map;
+   the pass rolls whole and only the armed bars land, one punch take per bar with its verdict
+   scoped to that bar, written straight into the comp map; reassigning the bar back is the
+   undo) and the PROGRESSION-CHANGE FIT REPORT (a take is bound to the chords it was sung
+   against; when they move, the comp screen measures the serving takes' stored traces against
+   the chords that sound now and flags the bars that rub — the remedy offered is a punch
+   re-take of exactly those bars, never a re-harmonisation). It also hardens the session mic
+   against engine rebuilds: resetAudio re-attaches the capture graph to the new context
+   (boothMicReattach), so the stall watchdog can no longer deafen a live session. */
 
 /* every gate/session threshold lives HERE, in one place, so the first real-phone measurement round
    (SPEC §10.1: probe return rates on wired buds, BT buds, in-ears) tunes numbers, not code */
@@ -533,6 +542,7 @@ const boothMic = {
   stream: null,
   src: null,
   sp: null,
+  cx: null, // the context the capture graph hangs off — a rebuild replaces it (boothMicReattach)
   parts: [], // [{at: absolute sample index of part[0], d: Float32Array}]
   base: 0, // absolute sample index of the first kept sample
   n: 0, // absolute sample index one past the last captured sample
@@ -542,6 +552,42 @@ const boothMic = {
   rateHz: 0, // the mic track's own reported rate (§3.6: read back, never trusted blind)
   deviceId: ''
 };
+/* one captured chunk off the session mic: appended to the stream's sample timeline, the
+   level/clip meters fed, the pitch tracker's side tap notified (it pulls its own copies) */
+function boothMicChunk(e) {
+  const a = new Float32Array(e.inputBuffer.getChannelData(0));
+  if (boothMic.t0 == null) boothMic.t0 = ctx.currentTime - a.length / ctx.sampleRate;
+  boothMic.parts.push({ at: boothMic.n, d: a });
+  boothMic.n += a.length;
+  let pk = 0;
+  for (let i = 0; i < a.length; i++) {
+    const v = Math.abs(a[i]);
+    if (v > pk) pk = v;
+  }
+  boothMic.level = pk;
+  if (pk > 0.97) boothMic.clip = true;
+  if (BOOTH.ses) boothSesChunk(a);
+}
+function boothMicReadRate() {
+  try {
+    const st = boothMic.stream.getAudioTracks()[0].getSettings();
+    boothMic.rateHz = st.sampleRate || 0;
+  } catch (e) {
+    quiet(e);
+    boothMic.rateHz = 0;
+  }
+}
+/* build the capture graph (source -> processor -> muted sink) on the CURRENT context */
+function boothMicAttach() {
+  const src = ctx.createMediaStreamSource(boothMic.stream),
+    sp = ctx.createScriptProcessor(4096, 1, 1),
+    mute = G(0);
+  boothMic.src = src;
+  boothMic.sp = sp;
+  boothMic.cx = ctx;
+  sp.onaudioprocess = boothMicChunk;
+  src.connect(sp).connect(mute).connect(ctx.destination);
+}
 async function boothMicOpen(deviceId) {
   if (boothMic.stream) {
     if (boothMic.deviceId === (deviceId || '')) return boothMic;
@@ -559,12 +605,7 @@ async function boothMicOpen(deviceId) {
     iosSession('playback');
     throw e;
   }
-  const src = ctx.createMediaStreamSource(stream),
-    sp = ctx.createScriptProcessor(4096, 1, 1),
-    mute = G(0);
   boothMic.stream = stream;
-  boothMic.src = src;
-  boothMic.sp = sp;
   boothMic.parts = [];
   boothMic.base = 0;
   boothMic.n = 0;
@@ -572,34 +613,41 @@ async function boothMicOpen(deviceId) {
   boothMic.level = 0;
   boothMic.clip = false;
   boothMic.deviceId = deviceId || '';
-  try {
-    const st = stream.getAudioTracks()[0].getSettings();
-    boothMic.rateHz = st.sampleRate || 0;
-  } catch (e) {
-    quiet(e);
-    boothMic.rateHz = 0;
-  }
-  sp.onaudioprocess = e => {
-    const a = new Float32Array(e.inputBuffer.getChannelData(0));
-    if (boothMic.t0 == null) boothMic.t0 = ctx.currentTime - a.length / ctx.sampleRate;
-    boothMic.parts.push({ at: boothMic.n, d: a });
-    boothMic.n += a.length;
-    let pk = 0;
-    for (let i = 0; i < a.length; i++) {
-      const v = Math.abs(a[i]);
-      if (v > pk) pk = v;
-    }
-    boothMic.level = pk;
-    if (pk > 0.97) boothMic.clip = true;
-    if (BOOTH.ses) boothSesChunk(a);
-  };
-  src.connect(sp).connect(mute).connect(ctx.destination);
+  boothMicReadRate();
+  boothMicAttach();
   const tr = stream.getAudioTracks()[0];
   if (tr)
     tr.addEventListener('ended', () => {
       if (BOOTH.ses) BOOTH.routeDirty = true;
     });
   return boothMic;
+}
+/* THE WATCHDOG PATCH (slice 3): an engine rebuild — the stall watchdog's reset, a stop, a
+   quality or latency change, everything funnels through resetAudio — CLOSES the context this
+   mic's graph hangs off. The stream itself survives (it is the phone's, not the engine's),
+   but the ScriptProcessor on the dead context never fires again: without this, every later
+   pass reads silence while Lola says "didn't hear you". The graph is rebuilt on the new
+   context from the same stream; the capture timeline restarts with the new clock — samples
+   from the dead engine's clock could never be aligned anyway (the groove they were sung
+   against restarted too), so the pass in flight is lost and the session is not.
+   Called from resetAudio (40-audio.js); harmless to call whenever the context has moved on. */
+function boothMicReattach() {
+  if (!boothMic.stream || boothMic.cx === ctx) return false;
+  try {
+    if (boothMic.sp) boothMic.sp.disconnect();
+    if (boothMic.src) boothMic.src.disconnect();
+  } catch (e) {
+    quiet(e);
+  }
+  boothMic.parts = [];
+  boothMic.base = 0;
+  boothMic.n = 0;
+  boothMic.t0 = null;
+  boothMic.level = 0;
+  boothMic.clip = false;
+  boothMicReadRate();
+  boothMicAttach();
+  return true;
 }
 function boothMicClose() {
   if (!boothMic.stream) return;
@@ -613,6 +661,7 @@ function boothMicClose() {
   boothMic.stream = null;
   boothMic.src = null;
   boothMic.sp = null;
+  boothMic.cx = null;
   boothMic.parts = [];
   boothMic.base = 0;
   boothMic.n = 0;
@@ -1240,6 +1289,10 @@ async function boothRollOpen() {
     takes: [],
     loopBars: S.loop8 ? 8 : 4,
     beat: 60 / S.bpm,
+    cx: ctx, // the engine this session's pass times are scheduled on (a rebuild moves it)
+    punchArm: null, // bar (or [bar, bar] for a line) armed for the next pass's punch-in
+    punchBars: null, // the bars the in-flight pass is punching (derived at schedule time)
+    punchPick: false, // the rolling screen is waiting for a bar tap to arm
     state: 'count',
     firstPass: true,
     lastBarDone: true,
@@ -1297,6 +1350,10 @@ async function boothRollOpen() {
 }
 function boothSchedPass(first) {
   const ses = BOOTH.ses;
+  ses.cx = ctx; /* every schedule is on the current engine's clock by construction */
+  /* an armed punch rides this pass: the pass still rolls whole, only the armed bars land */
+  ses.punchBars =
+    ses.punchArm == null ? null : Array.isArray(ses.punchArm) ? [...ses.punchArm] : [ses.punchArm];
   if (first) {
     const step = sd(),
       stepsLoop = ses.loopBars * 16;
@@ -1375,11 +1432,44 @@ function boothMeasure(buf, ses) {
     barsWithLine: Array.from({ length: ses.loopBars }, (_, b) => !!ses.lines[Math.floor(b / 2)])
   };
 }
-/* Lola's suggested best: the best pocket among judged takes (she suggests, never decides) */
+/* a punch take's verdict is scoped to the bar it re-sang (§4.3): the pocket statistics of
+   the onsets inside that bar alone — the whole-loop statistics would grade singing the
+   punch never claimed. onsets are boothOnsets of the whole take buffer (buffer time);
+   a bar's span starts after the kept pre-roll. Pure: synthetic sets are tested. */
+function boothBarStats(onsets, bar, barDurSec, beatSec, loopDurSec) {
+  const pre = BOOTH_CFG.prerollMs / 1000,
+    a = pre + bar * barDurSec,
+    b = a + barDurSec;
+  return boothPocketStats(
+    (onsets || []).filter(t => t >= a && t < b),
+    beatSec,
+    pre,
+    loopDurSec
+  );
+}
+/* a bar's own peak (dBFS) inside a take buffer — the punch's clip/dead judgements read the
+   bar that was re-sung, not the loudest moment of the sing-along around it. Pure. */
+function boothSpanPeakDb(buf, bar, barDurSec) {
+  const d = buf.getChannelData(0),
+    sr = buf.sampleRate,
+    pre = Math.round((BOOTH_CFG.prerollMs / 1000) * sr),
+    barN = Math.round(barDurSec * sr),
+    a = pre + bar * barN,
+    b = Math.min(d.length, a + barN);
+  let pk = 0;
+  for (let i = a; i < b; i++) {
+    const v = Math.abs(d[i]);
+    if (v > pk) pk = v;
+  }
+  return 20 * Math.log10(pk || 1e-6);
+}
+/* Lola's suggested best: the best pocket among judged takes (she suggests, never decides).
+   A punch take is never the suggestion — its pocket is scoped to one bar, not the loop. */
 function boothBest(ses) {
   let bi = -1,
     bs = -1;
   ses.takes.forEach((t, i) => {
+    if (t.punchBar != null) return;
     if (!t.verdict || t.verdict.pocket == null) return;
     const sc = t.verdict.pocket * 1000 - Math.abs(t.verdict.medMs || 0);
     if (sc > bs) {
@@ -1421,6 +1511,70 @@ function boothFinishPass() {
         say: 'Take ' + n + ' is yours — free, unjudged.'
       };
     } else ses.verdict = { code: 'free', tag: '', say: '' };
+  } else if (ses.punchBars && ses.punchBars.length) {
+    /* PUNCH-IN (§4.3): the pass rolled whole — the singer heard the full loop and could
+       sing along — but only the armed bars LAND: one punch take per bar, its verdict
+       scoped to that bar alone, written straight into the comp map for its bar. The
+       take that served the bar before is never destroyed; reassigning the bar back on
+       the comp screen is the undo. A bar that comes back unvoiced lands nothing and
+       the arm stays up for the re-roll, like a dead take. */
+    const ons = boothOnsets(buf),
+      made = [];
+    let lastJd = null;
+    for (const bar of ses.punchBars) {
+      if (!meas.voicedBars[bar]) continue;
+      const pkDb = boothSpanPeakDb(buf, bar, ses.barDur);
+      if (pkDb < BOOTH_CFG.deadDb) continue;
+      const stats = boothBarStats(ons, bar, ses.barDur, ses.beat, ses.loopDur),
+        nB = ses.takes.filter(t => t.slot === 'lead').length + 1,
+        jd = boothJudge(
+          {
+            n: nB,
+            peakDb: pkDb,
+            voicedBars: Array.from({ length: ses.loopBars }, (_, i) => i === bar),
+            barsWithLine: Array.from({ length: ses.loopBars }, (_, i) =>
+              i === bar ? meas.barsWithLine[bar] : false
+            ),
+            stats,
+            medMs: stats.medMs
+          },
+          {}
+        );
+      jd.tag = jd.tag.replace(/^(TAKE \d+)/, '$1 · ✂ BAR ' + (bar + 1));
+      const pbm = stats.perBar[bar];
+      const rec = boothTakeRec(
+        ses,
+        nB,
+        buf,
+        peaks,
+        {
+          code: jd.code,
+          medMs: stats.medMs == null ? null : Math.round(stats.medMs),
+          pocket: Math.round(stats.pocket * 100) / 100,
+          voicedBars: meas.voicedBars,
+          peakDb: Math.round(pkDb * 10) / 10,
+          perBar: { [bar]: pbm && pbm.medMs != null ? Math.round(pbm.medMs) : null }
+        },
+        boothTraceReduce(ses.pitchPts, L / 1000, BOOTH_CFG.prerollMs / 1000, ses.loopDur)
+      );
+      rec.punchBar = bar;
+      ses.takes.push(rec);
+      boothTakePut(rec, buf);
+      made.push(rec);
+      lastJd = jd;
+      ses.lastPocket = stats;
+    }
+    if (made.length) {
+      if (!ses.comp) boothCompLoad(ses);
+      for (const rec of made) ses.comp.map[rec.punchBar] = rec.id;
+      boothCompSave(ses);
+      boothCapNote(ses);
+      ses.punchArm = null; /* the fix landed: the arm comes down */
+      ses.verdict = lastJd;
+    } else {
+      ses.lastPocket = null;
+      ses.verdict = { code: 'dead', tag: '', say: 'Didn\u2019t hear that bar, darling — again.' };
+    }
   } else if (dead) {
     ses.verdict = {
       code: 'dead',
@@ -1494,7 +1648,8 @@ function boothFinishPass() {
       boothGuideBtn();
     }
   }
-  ses.lastPocket = dead || ses.passFree ? null : meas.stats;
+  /* a punch pass set its own lastPocket above (the re-sung bar's onsets, nothing else) */
+  if (!(ses.punchBars && ses.punchBars.length)) ses.lastPocket = dead || ses.passFree ? null : meas.stats;
   boothMicDrop(ses.passStart - 0.25);
   if (BOOTH.routeDirty) {
     boothToGate('The setup changed, darling — check again.');
@@ -1585,7 +1740,11 @@ function boothRollSheet() {
       take = el('span', 'booth-take', 'TAKE 1'),
       dots = el('span', 'booth-dots'),
       chip = el('span', 'booth-chip');
-    for (let i = 0; i < ses.loopBars; i++) dots.append(el('i'));
+    for (let i = 0; i < ses.loopBars; i++) {
+      const d = el('i');
+      d.onclick = () => boothPunchDot(i); /* a bar tap while punch-picking arms that bar (§4.3) */
+      dots.append(d);
+    }
     BOOTH.el.ball = ball;
     BOOTH.el.take = take;
     BOOTH.el.dots = [...dots.children];
@@ -1596,6 +1755,7 @@ function boothRollSheet() {
       cv = el('canvas', 'booth-wave');
     cv.width = 760;
     cv.height = 300;
+    lyr.onclick = () => boothPunchLine(); /* a line tap while punch-picking arms both its bars */
     BOOTH.el.lyr = lyr;
     BOOTH.el.next = nxt;
     BOOTH.el.wave = cv;
@@ -1626,6 +1786,8 @@ function boothRollSheet() {
       });
     BOOTH.el.freeBtn = freeBtn;
     BOOTH.el.guideBtn = guideBtn;
+    const punchBtn = btn('', () => boothPunchTap());
+    BOOTH.el.punchBtn = punchBtn;
     wrap.append(
       lolaF,
       bub,
@@ -1644,18 +1806,64 @@ function boothRollSheet() {
         btn('✎ LINE', () => boothLineEdit())
       ),
       row(
-        btn('✂ PUNCH', () => {
-          if (BOOTH.el.bub) BOOTH.el.bub.textContent = 'Punch-in lands in the next slice, darling.';
-        }),
+        punchBtn,
         btn('■ I\u2019M DONE', () => boothDone(), 'gold')
       )
     );
     b.append(wrap);
     boothGuideBtn();
     boothFreeBtn();
+    boothPunchBtn();
     boothShowLine(0);
     boothVerdictShow();
   });
+}
+/* ================= punch-in (§4.3) =================
+   ✂ PUNCH arms the next pass: tap it, then tap a bar (the dots) or the lyric line (both
+   its bars). The pass rolls whole; only the armed bars land, as punch takes written into
+   the comp map (boothFinishPass). Tapping PUNCH with an arm up takes the arm down. */
+function boothPunchBtn() {
+  const ses = BOOTH.ses,
+    b = BOOTH.el.punchBtn;
+  if (!b || !ses) return;
+  b.textContent = ses.punchPick
+    ? '✂ TAP A BAR'
+    : ses.punchArm == null
+      ? '✂ PUNCH'
+      : Array.isArray(ses.punchArm)
+        ? '✂ LINE ARMED'
+        : '✂ BAR ' + (ses.punchArm + 1) + ' ARMED';
+  b.classList.toggle('gold', !!(ses.punchPick || ses.punchArm != null));
+  const dc = BOOTH.el.dots && BOOTH.el.dots[0] && BOOTH.el.dots[0].parentElement;
+  if (dc) dc.classList.toggle('picking', !!ses.punchPick);
+  if (BOOTH.el.lyr) BOOTH.el.lyr.classList.toggle('picking', !!ses.punchPick);
+}
+function boothPunchTap() {
+  const ses = BOOTH.ses;
+  if (!ses) return;
+  if (ses.punchArm != null) {
+    ses.punchArm = null;
+    ses.punchPick = false;
+  } else ses.punchPick = !ses.punchPick;
+  if (ses.punchPick && BOOTH.el.bub) BOOTH.el.bub.textContent = 'Tap a bar — or the line — darling.';
+  boothPunchBtn();
+}
+function boothPunchDot(i) {
+  const ses = BOOTH.ses;
+  if (!ses || !ses.punchPick) return;
+  ses.punchArm = i;
+  ses.punchPick = false;
+  boothPunchBtn();
+}
+function boothPunchLine() {
+  const ses = BOOTH.ses;
+  if (!ses || !ses.punchPick) return;
+  const win = Math.max(0, ses.winShown),
+    b0 = win * 2,
+    b1 = win * 2 + 1;
+  ses.punchArm = b1 < ses.loopBars ? [b0, b1] : b0;
+  ses.punchPick = false;
+  boothPunchBtn();
 }
 function boothGuideBtn() {
   const ses = BOOTH.ses;
@@ -1745,6 +1953,7 @@ function boothLineEdit() {
 function boothVerdictShow() {
   const ses = BOOTH.ses;
   if (!ses || !BOOTH.el.verd) return;
+  if (BOOTH.el.punchBtn) boothPunchBtn(); /* a landed punch drops the arm: the button must say so */
   const v = ses.verdict;
   BOOTH.el.verd.textContent = v ? v.tag : '';
   if (v && v.say && BOOTH.el.bub) BOOTH.el.bub.textContent = v.say;
@@ -1914,6 +2123,28 @@ function boothTick() {
   if (!BOOTH.open || BOOTH.view !== 'roll' || !ses) return;
   BOOTH.raf = requestAnimationFrame(boothTick);
   if (ses.state === 'done') return;
+  if (ses.cx !== ctx) {
+    /* the engine was rebuilt under the session (the watchdog's reset, a quality change):
+       the pass in flight was scheduled on the dead engine's clock and its audio belongs
+       to that clock too — abandon it and re-anchor on the new engine once the groove is
+       back (the watchdog restarts it a breath after its reset). The mic has already
+       re-attached itself (boothMicReattach, from resetAudio); the session must not sit
+       frozen on the old clock either, or the deafen-by-silence becomes a hang instead. */
+    if (!S.playing) return;
+    ses.cx = ctx;
+    if (ses.barLoopSet) {
+      S.barLoop = null;
+      ses.barLoopSet = false;
+    }
+    ses.verdict = {
+      code: 'hiccup',
+      tag: '',
+      say: 'The engine hiccuped, darling — that pass is gone. Again.'
+    };
+    boothSchedPass(true);
+    boothVerdictShow();
+    return;
+  }
   const now = ctx.currentTime;
   if (now >= ses.passEnd) {
     boothFinishPass();
@@ -1938,13 +2169,25 @@ function boothTick() {
       BOOTH.el.take.classList.remove('counting');
     }
     const bar = Math.min(ses.loopBars - 1, Math.floor((now - ses.passStart) / ses.barDur));
-    if (BOOTH.el.dots) BOOTH.el.dots.forEach((d, i) => d.classList.toggle('on', i <= bar));
+    if (BOOTH.el.dots)
+      BOOTH.el.dots.forEach((d, i) => {
+        d.classList.toggle('on', i <= bar);
+        /* the record-arm light: a bar this pass is punching wears the orange ring */
+        d.classList.toggle('punch', !!(ses.punchBars && ses.punchBars.includes(i)));
+      });
     const win = Math.min(ses.lines.length - 1, Math.floor((now - ses.passStart) / (2 * ses.barDur)));
     if (win !== ses.winShown) boothShowLine(win);
     boothPitchStep(now);
   }
   if (BOOTH.el.chip)
-    BOOTH.el.chip.textContent = ses.dir ? 'DIRECTED · ' + BOOTH_DIRS[ses.dir] : ses.passFree ? 'FREE PASS' : '';
+    BOOTH.el.chip.textContent =
+      ses.punchArm != null
+        ? '✂ ' + (Array.isArray(ses.punchArm) ? 'LINE' : 'BAR ' + (ses.punchArm + 1)) + ' ARMED'
+        : ses.dir
+          ? 'DIRECTED · ' + BOOTH_DIRS[ses.dir]
+          : ses.passFree
+            ? 'FREE PASS'
+            : '';
   boothDrawWave(now);
   if (BOOTH.el.mfill) BOOTH.el.mfill.style.width = Math.round(Math.min(1, boothMic.level) * 100) + '%';
   if (BOOTH.el.ball) {
@@ -1976,6 +2219,81 @@ function boothTagShort(t) {
   if (t.dir) s += ' · ' + BOOTH_DIRS[t.dir];
   return s;
 }
+/* ================= the progression-change fit report (slice 3) =================
+   A take is bound to the chords it was sung against (its `sung` record, slice 2). When the
+   progression or the key moves under a kept reference, nothing reaches into the recording
+   and re-harmonises it — the booth MEASURES the serving take's stored trace against the
+   chords that sound NOW and says, per bar, what still fits and what rubs (layer 2), and
+   the remedy it offers is a punch re-take of exactly the rubbing bars (layer 3, §4.3).
+   The rub rule is the app's own (the strings' landing rule): a sung pitch that is not a
+   chord tone and sits a semitone from one. A bar rubs when a rubbed pitch is SUSTAINED
+   (>= 3 trace columns) or fills a third of the bar's pitched columns — a passing rub is
+   singing, a held one is a clash. Too little pitched reading in a bar = no verdict for
+   that bar, never a guess. All three functions are pure over their inputs + S. */
+/* does this take's sung-against context differ from the progression/key in force now? */
+function boothSungDiffers(t) {
+  if (!t || !t.sung) return false;
+  if (t.sung.key !== S.key) return true;
+  const a = t.sung.slots || [],
+    b = S.slots || [];
+  if (a.length !== b.length) return a.length > 0 && b.length > 0;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return true;
+  return false;
+}
+/* one bar of one take, measured against chord ci as it sounds now: 'fit' | 'rub' | null */
+function boothFitBar(trace, takeBars, bar, ci) {
+  if (!trace || !trace.m || bar < 0 || bar >= takeBars) return null;
+  const tones = chordNotes(ci, 60, true).map(x => ((x % 12) + 12) % 12),
+    pc = x => ((x % 12) + 12) % 12,
+    per = 240 / takeBars,
+    c0 = Math.round(bar * per),
+    c1 = Math.round((bar + 1) * per);
+  let pitched = 0,
+    rub = 0,
+    run = 0,
+    worst = 0;
+  for (let i = c0; i < c1; i++) {
+    const v = trace.m[i];
+    if (v < 0 || (trace.c[i] || 0) < 40) {
+      run = 0;
+      continue;
+    }
+    pitched++;
+    const p = pc(Math.round(v / 10));
+    if (!tones.includes(p) && (tones.includes(pc(p - 1)) || tones.includes(pc(p + 1)))) {
+      rub++;
+      if (++run > worst) worst = run;
+    } else run = 0;
+  }
+  if (pitched < 3) return null;
+  return worst >= 3 || rub * 3 >= pitched ? 'rub' : 'fit';
+}
+/* the comp's fit strip data: per bar, the serving take measured against the bar's current
+   chord — but only where the take was sung against different chords (a take sung against
+   the current progression has nothing to report). Null when no bar has a reading. */
+function boothCompFit(ses) {
+  if (!ses || !ses.comp || !ses.comp.map.length) return null;
+  const out = [];
+  let any = false;
+  for (let b = 0; b < ses.loopBars; b++) {
+    const t = ses.takes.find(q => q.id === ses.comp.map[b]);
+    let v = null;
+    if (t && t.trace && boothSungDiffers(t)) {
+      let ci = null;
+      try {
+        ci = slotAt(b);
+      } catch (e) {
+        quiet(e);
+      }
+      if (ci == null && (S.slots || []).length) ci = S.slots[b % S.slots.length];
+      if (ci != null) v = boothFitBar(t.trace, t.bars || ses.loopBars, b, ci);
+    }
+    out.push(v);
+    if (v) any = true;
+  }
+  return any ? out : null;
+}
+
 /* ================= the comp (SPEC §5.2) =================
    The comp is a per-bar map over the session's takes: {gid, slot, map: [takeId per bar],
    off: {bar: ms}, ref, at}. It lives on the groove snapshot (SONG_KEYS 'boothComp') so it
@@ -1996,8 +2314,13 @@ function boothCompDefault(ses) {
 function boothCompLoad(ses) {
   const c = S.boothComp;
   if (c && c.gid === BOOTH.gid && Array.isArray(c.map) && c.map.length === ses.loopBars && ses.takes.length) {
-    const ok = new Set(ses.takes.map(t => t.id)),
-      map = c.map.map(id => (ok.has(id) ? id : null));
+    const byId = new Map(ses.takes.map(t => [t.id, t])),
+      /* a punch take may only ever sit in its own bar's slot (§5.2): a map that puts it
+         anywhere else is not honoured */
+      map = c.map.map((id, b) => {
+        const t = byId.get(id);
+        return t && (t.punchBar == null || t.punchBar === b) ? id : null;
+      });
     if (map.every(Boolean)) {
       ses.comp = { gid: c.gid, slot: 'lead', map, off: { ...(c.off || {}) }, ref: !!c.ref, at: c.at || 0 };
       return;
@@ -2208,6 +2531,11 @@ function boothDoneSheet() {
   sheet(b => {
     const ses = BOOTH.ses;
     if (!ses.comp) boothCompLoad(ses);
+    /* the fit report (slice 3): the serving takes measured against the chords in force
+       now — computed fresh on every render, so a remedy punch re-measures the moment
+       the singer comes back to this screen */
+    const fit = boothCompFit(ses),
+      anyRub = !!(fit && fit.some(v => v === 'rub'));
     const wrap = el('div', 'booth-wrap'),
       lolaF = typeof bandFaceEl === 'function' ? bandFaceEl('lead', 'singface') : el('span');
     wrap.append(
@@ -2215,11 +2543,30 @@ function boothDoneSheet() {
       el(
         'p',
         'booth-bubble',
-        ses.takes.length ? 'Pick the one a singer could learn from, darling.' : 'No takes yet — roll first.'
+        anyRub
+          ? 'The chords moved, darling — a bar rubs now. Punch it?'
+          : ses.takes.length
+            ? 'Pick the one a singer could learn from, darling.'
+            : 'No takes yet — roll first.'
       )
     );
     if (ses.takes.length) {
-      wrap.append(el('p', 'booth-hint', 'Tap a bar, then a take.'));
+      if (fit) {
+        /* the fit strip: one segment per bar, tinted by its verdict; a rubbing segment
+           is the remedy's door — tap it and the punch for exactly that bar is armed */
+        const strip = el('div', 'booth-fit');
+        fit.forEach((v, bar) => {
+          const seg = el('div', 'booth-fitseg' + (v ? ' ' + v : ''));
+          if (v) seg.textContent = 'BAR ' + (bar + 1) + ' · ' + (v === 'rub' ? 'RUBS' : 'FITS');
+          if (v === 'rub')
+            seg.onclick = () => {
+              ses.punchArm = bar;
+              boothRollAgain();
+            };
+          strip.append(seg);
+        });
+        wrap.append(strip);
+      } else wrap.append(el('p', 'booth-hint', 'Tap a bar, then a take.'));
       const grid = el('div', 'booth-comp');
       for (let bar = 0; bar < ses.loopBars; bar++) {
         const t = ses.takes.find(q => q.id === ses.comp.map[bar]),
@@ -2256,9 +2603,17 @@ function boothDoneSheet() {
             boothCompSave(ses);
             boothDoneSheet();
           };
-        /* EARLIER pulls the bar's sound forward (its source is read later), LATER pushes it back */
+        /* EARLIER pulls the bar's sound forward (its source is read later), LATER pushes it back;
+           PUNCH arms this bar for the next pass and rolls (§4.3) */
         wrap.append(
-          row(btn('\u25c2 EARLIER', () => nudge(5)), btn('LATER \u25b8', () => nudge(-5)))
+          row(
+            btn('\u25c2 EARLIER', () => nudge(5)),
+            btn('✂ PUNCH', () => {
+              ses.punchArm = nb;
+              boothRollAgain();
+            }),
+            btn('LATER \u25b8', () => nudge(-5))
+          )
         );
       }
     }
@@ -2274,6 +2629,11 @@ function boothDoneSheet() {
       cv.width = 360;
       cv.height = 44;
       const g = cv.getContext('2d');
+      if (t.punchBar != null) {
+        /* a punch take's own bar is tinted gold behind its waveform (§4.5) */
+        g.fillStyle = 'rgba(224,170,62,.20)';
+        g.fillRect(Math.floor((t.punchBar / ses.loopBars) * 360), 0, Math.ceil(360 / ses.loopBars), 44);
+      }
       g.fillStyle = '#f2e8d5';
       if (t.peaks)
         for (let x = 0; x < 360; x++) {
@@ -2320,6 +2680,11 @@ function boothDoneSheet() {
       r.append(star);
       r.onclick = () => {
         if (ses.armBar != null) {
+          if (t.punchBar != null && t.punchBar !== ses.armBar) {
+            /* a punch take serves only its own bar — anywhere else it would be a lie */
+            sgtSay('Take ' + t.n + ' only serves bar ' + (t.punchBar + 1) + ', darling.');
+            return;
+          }
           ses.comp.map[ses.armBar] = t.id;
           boothCompSave(ses);
           ses.armBar = ses.armBar + 1 < ses.loopBars ? ses.armBar + 1 : null;

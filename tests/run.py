@@ -892,6 +892,9 @@ async def booth_gate_passes_and_remembers(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       ''' + BOOTH_MIC + '''
       __boothMic('silent');
+      latWatch.off=true; /* slice 3: the watchdog has its own booth test now (booth_mic_survives_an_engine_rebuild,
+        with a mic that lives off the app context, like a real one); this bench's stalls would otherwise rebuild
+        the engine mid-gate and the gate flow is what is on trial here */
       localStorage.removeItem('dd_boothgate');BOOTH.gate=null;
       goStep(WALK.indexOf('vox'));refreshWalk();await w(150);
       const cards=[...document.querySelectorAll('#wcards .wcard')].map(c=>c.querySelector('b').textContent);
@@ -975,6 +978,9 @@ async def booth_rolling_takes_and_reference(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       ''' + BOOTH_MIC + '''
       __boothMic('tone');
+      latWatch.off=true; /* slice 3: this test's mic double lives on the app context, so a watchdog rebuild on a
+        loaded bench kills its sound source outright (a real mic survives — booth_mic_survives_an_engine_rebuild
+        proves the session does too); the takes/reference flow is what is on trial here, not the watchdog */
       S.bpm=150;
       await boothMicOpen(null);
       BOOTH.gate={fp:boothFp(),L:120,est:false,bleedDb:0,at:Date.now()};boothStoreGate();
@@ -1252,6 +1258,238 @@ async def booth_comp_screen_fits(b, url):
         check(r['words'] <= 86, f'{wpx}x{hpx}: the comp screen holds the text diet: {r["words"]} words')
         check(r['scroll'] <= 2, f'{wpx}x{hpx}: the comp screen fits the phone height, no scroll: overflow {r["scroll"]}px')
         check(r['rowsFit'], f'{wpx}x{hpx}: every take row is fully inside the list, reachable even with the nudge row up: {r}')
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def booth_mic_survives_an_engine_rebuild(b, url):
+    """BOOTH SLICE 3 (0) — THE WATCHDOG PATCH: the stall watchdog rebuilds the engine (resetAudio: the old
+    context closes, a new one is built), which used to orphan the session mic's capture graph — the stream
+    lived on but its ScriptProcessor hung off the dead context, so every later pass read silence while Lola
+    said 'didn't hear you'. Now resetAudio re-attaches the mic to the new context (boothMicReattach) and
+    the session re-anchors its pass on the new clock: a rebuild mid-session costs the pass in flight,
+    never the session. The mic stub lives on its OWN context, like a real mic — the app's context closing
+    must not touch it. The watchdog is NOT disarmed in this test: surviving it is the point."""
+    pg = await page(b, url)
+    r0 = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      const mc=new (window.AudioContext||window.webkitAudioContext)();
+      const dest=mc.createMediaStreamDestination();
+      const osc=mc.createOscillator();osc.frequency.value=220;
+      const og=mc.createGain();og.gain.value=0.25;
+      osc.connect(og);og.connect(dest);osc.start();
+      navigator.mediaDevices.getUserMedia=async()=>dest.stream;
+      navigator.mediaDevices.enumerateDevices=async()=>[{deviceId:'fakemic',kind:'audioinput',label:'USB Mic'}];
+      S.bpm=150;
+      await boothMicOpen(null);
+      BOOTH.gate={fp:boothFp(),L:120,est:false,bleedDb:0,at:Date.now()};boothStoreGate();
+      boothOpen();
+      for(let i=0;i<50&&!BOOTH.ses;i++)await w(200);
+      if(!BOOTH.ses)return {ses:false};
+      for(let i=0;i<50&&boothMic.n<4096;i++)await w(100);
+      const o={ses:true,flowing:boothMic.n>=4096};
+      const old=ctx;
+      resetAudio(true,true); /* the watchdog's exact move: rebuild the engine... */
+      o.newCtx=ctx!==old;
+      o.reattached=boothMic.cx===ctx&&!!boothMic.sp;
+      start(); /* ...then restart the music, as the watchdog does */
+      return o}''')
+    check(r0['ses'] and r0['flowing'], f"the session is rolling with capture flowing: {r0}")
+    check(r0['newCtx'] and r0['reattached'], f"the rebuild swapped the context and the mic re-attached to it: {r0}")
+    st = {}
+    ok = False
+    for _ in range(300):
+        st = await pg.evaluate("({cx:!!(BOOTH.ses&&BOOTH.ses.cx===ctx),n:boothMic.n,takes:BOOTH.ses?BOOTH.ses.takes.length:0,anchored:!!(BOOTH.ses&&Math.abs(BOOTH.ses.passStart-ctx.currentTime)<40)})")
+        if st['cx'] and st['n'] > 8192 and st['takes'] >= 1 and st['anchored']:
+            ok = True
+            break
+        await pg.wait_for_timeout(200)
+    check(ok, f'capture flows on the new graph, the session re-anchored on the new clock, a take landed after the rebuild: {st}')
+    r = await pg.evaluate('''()=>{const t=BOOTH.ses.takes[BOOTH.ses.takes.length-1],d=t.buf.getChannelData(0);let pk=0;
+      for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v}
+      return {peak:pk}}''')
+    check(r['peak'] > 0.05, f"the post-rebuild take holds the mic's tone, not silence: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def booth_punch_units(b, url):
+    """BOOTH SLICE 3, the pure machinery: a punch verdict is scoped to its bar (onsets outside the bar never
+    reach its statistics; the span peak is the bar's own), and the FIT REPORT measures a stored trace
+    against the chords that sound now — a bar of chord tones fits, a bar holding a semitone rub against
+    the chord is flagged, a passing one-column rub does not flag, and a bar with too little pitched
+    reading earns no verdict. The sung-against binding breaks on a moved slot or a moved key, only then."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const o={};
+      /* scoped bar statistics: tone bursts inside bar 2 only (bar = 4 beats of 0.25 s) */
+      const sr=ctx.sampleRate,barDur=1.0,beat=0.25,loopDur=4.0,
+        buf=ctx.createBuffer(1,Math.round(sr*(loopDur+0.03)),sr),d=buf.getChannelData(0);
+      const pre=Math.round(0.03*sr),barN=Math.round(barDur*sr);
+      for(let k=0;k<8;k++){const a=pre+barN+Math.round(k*0.25*sr);for(let i=0;i<sr*0.05;i++)d[a+i]=Math.sin(i*0.3)*0.5}
+      const ons=boothOnsets(buf);
+      const s1=boothBarStats(ons,1,barDur,beat,loopDur),s0=boothBarStats(ons,0,barDur,beat,loopDur);
+      o.bar1={n:s1.n,pocket:s1.pocket};o.bar0={n:s0.n};
+      o.pk1=Math.round(boothSpanPeakDb(buf,1,barDur));o.pk0=boothSpanPeakDb(buf,0,barDur)<-40;
+      /* the fit report on a constructed trace against chord 0 in key 0 */
+      S.key=0;S.slots=[0,2,0,2];
+      const tones=chordNotes(0,60,true),tpc=new Set(tones.map(x=>((x%12)+12)%12)),toneMidi=tones[0];
+      let rubMidi=null;
+      for(const cand of [toneMidi+1,toneMidi-1,toneMidi+13,toneMidi+11]){const p=((cand%12)+12)%12;
+        if(!tpc.has(p)&&(tpc.has(((p+11)%12)%12)||tpc.has(((p+1)%12)%12))){rubMidi=cand;break}}
+      o.rubMidi=rubMidi;
+      const mk=spec=>{const m=new Array(240).fill(-1),c=new Array(240).fill(0);
+        spec.forEach((v,b)=>{if(v==null)return;
+          if(v==='sparse'){for(let i=b*60+5;i<b*60+7;i++){m[i]=600;c[i]=90}return}
+          for(let i=b*60+5;i<b*60+55;i++){m[i]=v*10;c[i]=90}});
+        return{m,c}};
+      const tr=mk([toneMidi,rubMidi,'sparse',toneMidi]);
+      o.fit=[0,1,2,3].map(b=>boothFitBar(tr,4,b,0));
+      const tr2=mk([toneMidi,toneMidi,toneMidi,toneMidi]);tr2.m[65]=rubMidi*10;tr2.c[65]=90;
+      o.blip=boothFitBar(tr2,4,1,0);
+      const tk={sung:{slots:[0,2,0,2],key:0,bpm:120}};
+      o.same=!boothSungDiffers(tk);
+      S.slots=[0,2,0,3];o.slotMoved=boothSungDiffers(tk);
+      S.slots=[0,2,0,2];S.key=1;o.keyMoved=boothSungDiffers(tk);S.key=0;
+      return o}''')
+    check(r['bar1']['n'] >= 3 and r['bar1']['pocket'] == 1 and r['bar0']['n'] == 0, f"the bar's statistics hold only its own onsets: {r}")
+    check(r['pk1'] == -6 and r['pk0'], f"the span peak is the bar's own: {r}")
+    check(r['rubMidi'] is not None, 'a rubbing pitch exists against chord 0 (the constructed case is real)')
+    check(r['fit'] == ['fit', 'rub', None, 'fit'], f"fit / rub / no-reading / fit, bar by bar: {r['fit']}")
+    check(r['blip'] == 'fit', f"a passing one-column rub does not flag the bar: {r['blip']}")
+    check(r['same'] and r['slotMoved'] and r['keyMoved'], f"the binding breaks on a moved slot or key, and only then: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+BOOTH_FIT_FAB = r'''
+window.__boothFitFab=(ses,extra)=>{
+  S.key=0;
+  const tonesA=chordNotes(S.slots[0],60,true);
+  let moved=null,rubMidi=null;
+  for(let ci=0;ci<CH.length&&!moved;ci++){
+    if(ci===S.slots[1])continue;
+    const tn=chordNotes(ci,60,true),tpc=new Set(tn.map(x=>((x%12)+12)%12));
+    for(let cand=60;cand<72;cand++){const p=cand%12;
+      if(!tpc.has(p)&&(tpc.has((p+11)%12)||tpc.has((p+1)%12))){moved=ci;rubMidi=cand+60;break}}
+  }
+  if(moved==null)return null;
+  const oldSlots=[...S.slots];S.slots[1]=moved;
+  const tonesD=chordNotes(S.slots[3],60,true);
+  const m1=new Array(240).fill(-1),c1=new Array(240).fill(0);
+  for(let i=5;i<55;i++){m1[i]=tonesA[0]*10;c1[i]=90}          /* bar 1: a tone of the chord that did not move */
+  for(let i=65;i<115;i++){m1[i]=rubMidi*10;c1[i]=90}         /* bar 2: a held rub against the NEW chord */
+  for(let i=125;i<127;i++){m1[i]=600;c1[i]=90}               /* bar 3: too little reading to judge */
+  for(let i=185;i<235;i++){m1[i]=tonesD[0]*10;c1[i]=90}      /* bar 4: a tone of its chord */
+  const mkT=(n,trace)=>{const peaks=[];for(let i=0;i<480;i++)peaks.push(-0.4,0.4);
+    return {id:BOOTH.gid+':lead:'+n,grooveId:BOOTH.gid,slot:'lead',n,at:Date.now(),bars:4,punchBar:null,
+      latUsed:96,rateHz:48000,routeFp:'',dir:null,harm:null,tail:false,free:false,gOct:0,
+      sung:{slots:oldSlots,key:0,bpm:150},trace,tune:null,peaks,lines:ses.lines.map(l=>l.p),
+      verdict:{code:'pocket',medMs:0,pocket:1,voicedBars:[true,true,true,true],peakDb:-6,perBar:{0:0,1:0,2:0,3:0}},
+      star:false,ref:false,buf:null}};
+  const empty=()=>{const m=new Array(240).fill(-1),c=new Array(240).fill(0);return{m,c}};
+  const fab=mkT(1,{m:m1,c:c1}),takes=[fab];
+  for(let k=0;k<(extra||0);k++)takes.push(mkT(k+2,empty()));
+  ses.takes=takes;ses.sel=0;ses.bestIdx=0;
+  return {moved,fabId:fab.id};
+};'''
+
+@test
+async def booth_punch_and_fit_report(b, url):
+    """BOOTH SLICE 3 (1)+(2) end to end. THE FIT REPORT: a take sung against an older progression is measured
+    against the chords that sound now — the comp screen's strip flags the bar that rubs (a held semitone
+    against the new chord) and reads FITS on a bar that still fits; a bar with no pitched reading is not
+    flagged. THE REMEDY: tapping the rubbing segment arms a punch for exactly that bar and rolls; the punch
+    pass re-sings it, the punch take lands in the comp map for that bar (saved with the groove, verdict
+    scoped to the bar), and the strip re-measures and clears. The take the punch replaced is still there —
+    reassigning the bar back is the undo — and a punch take refuses any other bar."""
+    pg = await page(b, url)
+    r0 = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      ''' + BOOTH_MIC + BOOTH_FIT_FAB + '''
+      __boothMic('tone');
+      latWatch.off=true; /* the watchdog has its own test; here it would only add rebuild noise */
+      S.bpm=150;S.acct={name:'T'};enterTrack();stop();
+      await boothMicOpen(null);
+      BOOTH.gate={fp:boothFp(),L:120,est:false,bleedDb:0,at:Date.now()};boothStoreGate();
+      boothOpen();
+      for(let i=0;i<50&&!BOOTH.ses;i++)await w(200);
+      if(!BOOTH.ses)return {ses:false};
+      const ses=BOOTH.ses,o={ses:true};
+      const fab=__boothFitFab(ses,0);
+      o.moved=fab?fab.moved:null;
+      if(!fab)return o;
+      boothDone();await w(250);
+      const segs=[...document.querySelectorAll('.booth-fitseg')];
+      o.strip=segs.map(s=>({cls:s.className,rubs:s.textContent.includes('RUBS'),fits:s.textContent.includes('FITS')}));
+      o.bubble=document.querySelector('.booth-bubble').textContent;
+      segs[1].click();await w(250); /* the remedy: tap the rubbing bar — its punch is armed, the booth rolls */
+      o.armed=ses.punchArm;o.rolling=!!document.querySelector('.booth-lyric');
+      return o}''')
+    check(r0['ses'] and r0['moved'] is not None, f"the constructed progression change exists: {r0}")
+    check(len(r0['strip']) == 4 and r0['strip'][1]['rubs'] and 'rub' in r0['strip'][1]['cls'], f"the moved bar is flagged as rubbing: {r0['strip']}")
+    check(r0['strip'][0]['fits'] and not r0['strip'][2]['rubs'] and not r0['strip'][2]['fits'], f"a fitting bar reads FITS, an unread bar is not flagged: {r0['strip']}")
+    check('rubs' in r0['bubble'], f"Lola names it on the comp screen: {r0['bubble']}")
+    check(r0['armed'] == 1 and r0['rolling'], f"tapping the rubbing bar arms its punch and rolls: armed {r0['armed']}")
+    punch = None
+    for _ in range(300):
+        st = await pg.evaluate("(()=>{const ses=BOOTH.ses;if(!ses)return null;const p=ses.takes.find(t=>t.punchBar===1);return p?{id:p.id,map:ses.comp&&ses.comp.map[1],perBar:Object.keys(p.verdict.perBar||{}),saved:S.boothComp&&S.boothComp.map[1]}:null})()")
+        if st:
+            punch = st
+            break
+        await pg.wait_for_timeout(200)
+    check(punch and punch['map'] == punch['id'] and punch['saved'] == punch['id'], f"the punch take serves bar 2 in the comp and is saved with the groove: {punch}")
+    check(punch['perBar'] == ['1'], f"the punch verdict is scoped to the punched bar: {punch['perBar']}")
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const ses=BOOTH.ses,o={};
+      const fab=ses.takes.find(t=>t.n===1),punchT=ses.takes.find(t=>t.punchBar===1);
+      o.fabKept=!!fab; /* the replaced take is never destroyed: undo is a reassignment away */
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('DONE')).click();await w(250);
+      const segs=[...document.querySelectorAll('.booth-fitseg')];
+      o.stripAfter=segs.length?segs.map(s=>s.textContent.includes('RUBS')):null;
+      /* undo: arm bar 2, tap the original take — it serves the bar again */
+      document.querySelectorAll('.booth-cell')[1].click();await w(120);
+      let rows=[...document.querySelectorAll('.booth-trow')];
+      rows[ses.takes.indexOf(fab)].click();await w(120);
+      o.undone=ses.comp.map[1]===fab.id;
+      /* a punch take refuses any other bar: arm bar 3 (whatever the arm state, settle it), tap the punch take */
+      document.querySelectorAll('.booth-cell')[2].click();await w(120);
+      if(ses.armBar!==2){document.querySelectorAll('.booth-cell')[2].click();await w(120)}
+      rows=[...document.querySelectorAll('.booth-trow')];
+      rows[ses.takes.indexOf(punchT)].click();await w(120);
+      o.refused=ses.comp.map[2]!==punchT.id;
+      return o}''')
+    check(r['fabKept'] and r['undone'], f"the replaced take survives and reassigning the bar back undoes the punch: {r}")
+    check(r['stripAfter'] is None or not any(r['stripAfter']), f"the strip re-measures after the remedy: no bar rubs: {r['stripAfter']}")
+    check(r['refused'], 'a punch take serves only its own bar')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def booth_fit_strip_fits(b, url):
+    """BOOTH SLICE 3, the comp screen WITH the fit strip up, on real phone sizes: the strip (a rubbing bar
+    included) plus the armed-bar nudge row is the tallest state — full height, no scroll, every take row
+    reachable, and the text diet held (SPEC §4.0: at or under 86 words)."""
+    for (wpx, hpx) in [(412, 891), (360, 640)]:
+        pg = await page(b, url, wpx, hpx)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+          ''' + BOOTH_MIC + BOOTH_FIT_FAB + '''
+          __boothMic('tone');
+          latWatch.off=true;
+          S.bpm=150;S.acct={name:'T'};enterTrack();stop();
+          await boothMicOpen(null);
+          BOOTH.gate={fp:boothFp(),L:120,est:false,bleedDb:0,at:Date.now()};boothStoreGate();
+          boothOpen();
+          for(let i=0;i<50&&!BOOTH.ses;i++)await w(200);
+          const ses=BOOTH.ses,o={};
+          o.fab=!!__boothFitFab(ses,2);
+          boothDone();await w(250);
+          document.querySelectorAll('.booth-cell')[1].click();await w(120); /* armed: nudge row + strip, the tallest state */
+          const wrap=document.querySelector('.booth-wrap'),list=document.querySelector('.booth-takes');
+          o.words=wrap?wrap.textContent.trim().split(/\\s+/).filter(Boolean).length:0;
+          o.scroll=wrap?wrap.scrollHeight-wrap.clientHeight:999;
+          o.segs=document.querySelectorAll('.booth-fitseg').length;
+          o.rub=!!document.querySelector('.booth-fitseg.rub');
+          o.rows=document.querySelectorAll('.booth-trow').length;
+          const lb=list?list.getBoundingClientRect().bottom:0;
+          o.rowsFit=[...document.querySelectorAll('.booth-trow')].every(r2=>r2.getBoundingClientRect().bottom<=lb+1);
+          return o}''')
+        check(r['fab'] and r['segs'] == 4 and r['rub'], f'{wpx}x{hpx}: the fit strip renders with its rubbing bar: {r}')
+        check(r['rows'] == 3, f'{wpx}x{hpx}: all three takes render: {r}')
+        check(r['words'] <= 86, f'{wpx}x{hpx}: the comp screen with the strip holds the text diet: {r["words"]} words')
+        check(r['scroll'] <= 2, f'{wpx}x{hpx}: no scroll with the strip up: overflow {r["scroll"]}px')
+        check(r['rowsFit'], f'{wpx}x{hpx}: every take row is fully inside the list with the strip and nudge row up: {r}')
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

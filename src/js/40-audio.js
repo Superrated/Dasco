@@ -1563,6 +1563,10 @@ function resetAudio(keep, hush) {
     ksCache.clear();
   }
   ensureAudio();
+  /* the booth's session mic hangs off the context this reset just replaced: re-attach its
+     capture graph to the new one, or a live session records silence while Lola keeps
+     asking for a take (the lufsTap lesson, one layer down — see boothMicReattach) */
+  if (typeof boothMicReattach === 'function') boothMicReattach();
   if (was && !hush) setTimeout(start, 250);
   if (!hush) toast('Audio reset');
 }

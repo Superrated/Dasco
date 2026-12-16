@@ -5375,6 +5375,19 @@ header #bMenu {
 .booth-dots i.on {
   background: var(--gold);
 }
+/* punch-in (slice 3): while picking, the dots and the line invite the tap; a bar the
+   in-flight pass is punching wears the record-arm ring */
+.booth-dots.picking i,
+.booth-lyric.picking {
+  cursor: pointer;
+}
+.booth-dots.picking i {
+  box-shadow: 0 0 0 2px rgba(224, 170, 62, 0.5);
+}
+.booth-dots i.punch {
+  background: var(--orange);
+  box-shadow: 0 0 0 3px rgba(224, 120, 64, 0.35);
+}
 .booth-chip {
   color: var(--orange);
   font-size: 14px;
@@ -5529,6 +5542,33 @@ header #bMenu {
   border-color: var(--gold);
   background: rgba(224, 170, 62, 0.12);
 }
+/* the fit strip (slice 3): the kept reference measured against the chords that sound now —
+   one segment per bar; gold fits, orange rubs (and a rub segment is the punch door) */
+.booth-fit {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.booth-fitseg {
+  border-radius: var(--r-m);
+  padding: 5px 2px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  background: rgba(243, 230, 208, 0.05);
+  min-height: 1.1em;
+}
+.booth-fitseg.fit {
+  color: var(--gold);
+  background: rgba(224, 170, 62, 0.1);
+}
+.booth-fitseg.rub {
+  color: #ffb59a;
+  background: rgba(224, 120, 64, 0.22);
+  cursor: pointer;
+  font-weight: 700;
+}
 .booth-xray {
   width: 100%;
   height: 26px;
@@ -5544,6 +5584,10 @@ header #bMenu {
   }
   .booth-cell {
     padding: 5px 2px;
+  }
+  .booth-fitseg {
+    padding: 3px 2px;
+    font-size: 10px;
   }
   .booth-trow {
     padding: 5px 8px;
