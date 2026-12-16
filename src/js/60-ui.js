@@ -322,8 +322,25 @@ function drawFx() {
     } else l.style.height = v * 100 + '%';
   });
 }
+/* PERF STAGE 2 (S2): stop()'s refresh, deferred to the end of the moment — the refreshWalk coalescing
+   pattern (v1.193) one level up. Stage 1 measured stop → apply → start rebuilding the walk screen twice:
+   stop's refresh drew the old groove, then start's redrew the new one, all inside one tap. Now stop's
+   refresh waits for the end of the task; a refresh() that really runs in the same moment (start's)
+   supersedes it, so the sequence rebuilds once, with the final state. A stop with no start after it
+   refreshes in the same microtask turn, before the next paint — the final screen is identical either way. */
+let refreshLaterPending = false;
+function refreshLater() {
+  if (refreshLaterPending) return;
+  refreshLaterPending = true;
+  queueMicrotask(() => {
+    if (!refreshLaterPending) return;
+    refreshLaterPending = false;
+    refresh();
+  });
+}
 /* three modes (v0.165): BUILD (the walkthrough), PLAY (the track), SAVE (the library sheet). The old hook screen is gone. */
 function refresh() {
+  refreshLaterPending = false; /* a real refresh supersedes a deferred one */
   if (S.mode === 'hook') S.mode = 'walk';
   const walk = S.mode === 'walk',
     track = S.mode === 'track';

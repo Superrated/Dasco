@@ -35,6 +35,12 @@ function start() {
   if (typeof revBlocksStart === 'function' && revBlocksStart()) return;
   ensureAudio();
   if (S.playing) return;
+  /* PERF STAGE 2 (S1): a groove load renders its kits in slices (kitLoad, 41-drums.js); while they are
+     still rendering, start() waits here and kitGateKick() calls start() again when both kits are in —
+     the band never starts on the previous groove's kit, and the load tap never blocks on the render.
+     Only a load arms the gate: a start() that did not come from a load (the scorecard's stop → start,
+     a plain PLAY tap) keeps its old contract and is never held. */
+  if (kitGateBlock()) return;
   /* KEEP PITCH: stretch the loop before the first beat, not during it */ try {
     if (SMP && typeof smpPlayBuf === 'function') smpPlayBuf(false);
   } catch (e) {
@@ -105,6 +111,7 @@ function handReset() {
 }
 function stop() {
   S.playing = false;
+  kitGateArm = null; /* PERF STAGE 2: a stop cancels a start still waiting on the kit gate */
   S.walkIn = null;
   /* FAULT HUNT 2026-12-15 (bleed): notes already posted to the worklet are one-shot
      events — without a panic they play out in full after any stop or switch, so a
@@ -132,7 +139,7 @@ function stop() {
   if (ctx && M.cut) M.cut.gain.setTargetAtTime(1, ctx.currentTime, 0.01);
   if (ctx && M.sweepLP) M.sweepLP.frequency.setTargetAtTime(20000, ctx.currentTime, 0.05);
   if (ctx && M.sweepHP) M.sweepHP.frequency.setTargetAtTime(20, ctx.currentTime, 0.05);
-  refresh();
+  refreshLater(); /* PERF STAGE 2 (S2): deferred to the end of the moment — a start() in the same moment supersedes it with its own refresh, so stop → apply → start rebuilds the screen once */
   dirty();
 }
 const sweepHz = v => Math.min(20000, 260 * Math.pow(2, v * 6.3));

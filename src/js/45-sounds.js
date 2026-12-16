@@ -922,6 +922,12 @@ function* renderPerc(name) {
 /* v1.1 one hit from any percussion set, on the percussion bus (the party moves use it) */
 function partyHit(set, v, t, vel, pan) {
   if (!ctx || !M.perc) return;
+  /* PERF STAGE 2 (S4): a party move whose set is still rendering in slices skips the hit and warms
+     the set, rather than finishing the render synchronously inside the step (percKitBy's fallback) */
+  if (S.playing && !OFFCTX && !PKITS[set + '|' + S.key]) {
+    kitWarm('p', set);
+    return;
+  }
   try {
     const K = percKitBy(set),
       b = K[v];

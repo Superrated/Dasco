@@ -2115,7 +2115,7 @@ async def load_and_stutters_per_engine(b, url):
     """The PERF TEST (dev sheet in MENU). LIVE on RICH: a full groove (every part, dealt from a seed) starts cold and plays, then ten loads while it
     plays (a new card for every part, a new key, a new tempo, a whole other groove), seven cards tapped in a second and three song block changes:
     no stutters, no audio stalls, a planning margin above zero, no long screen freezes. COST: the groove is rendered offline twice per setup (RICH,
-    LIGHT, the four v1.748 LIGHT lever variants, the song PEAK, each part left out, no reverbs, idle): every render works, every cost is positive, and your engine and groove come back.
+    LIGHT, the four v1.748 LIGHT lever variants, the song PEAK, each part left out, no reverbs, idle, and the Stage 2 variant pack's 28 subgraph cuts): every render works, every cost is positive, and your engine and groove come back.
     A headless PC is far faster than a phone and its timings wobble: the numbers to read are printed, not checked."""
     pg = await page(b, url)
     before = await pg.evaluate('({e:S.engSet,l:S.lite,x:S.light,m:S.mode})')
@@ -2130,13 +2130,55 @@ async def load_and_stutters_per_engine(b, url):
     check(L['margin'] is None or L['margin'] > 40, f"live: planning margin only {L['margin']} ms")
     check(L['freeze']['v'] < 400 and r['steadyWorst'] < 250, f"live: the screen froze ({L['freeze']}, steady {r['steadyWorst']} ms)")
     check(not r['errs'], f"renders failed: {r['errs']}")
-    check(len(r['keys']) == 17 and all(n == 2 for n in r['runs']), f"renders: {r['keys']} runs {r['runs']}")
+    check(len(r['keys']) == 45 and all(n == 2 for n in r['runs']), f"renders: {r['keys']} runs {r['runs']}")  # 17 engine/part rows + the 28 Stage 2 variant-pack cuts
+    check(len(r['rows']) == 4 and len(r['rows'][3]) == 28, f"variant-pack rows {r['rows'][3] if len(r['rows']) > 3 else None}")
     check(r['rich'] and 0 < r['rich']['audio'] < 1000 and r['rich']['main'] > 0, f"RICH cost {r['rich']}")
     check(len(r['rows'][0]) == 3 and len(r['rows'][1]) == 10, f"cost table rows {r['rows']}")
     check(all(k in r['keys'] for k in ['L-PARK', 'L-STR', 'L-HK', 'L-ALL']) and len(r['rows'][2]) == 4 and all(x[1] + x[2] > 0 for x in r['rows'][2]), f"LIGHT lever rows {r['rows'][2] if len(r['rows']) > 2 else None}")
     check([x['hint'] for x in r['lat']] == ['playback', 'balanced', 'interactive'] and r['hint'] == 'playback', f"latency probe {r['lat']}, hint after {r['hint']}")
     check(r['after'] == before and not r['playing'], f"engine, mode or playing state not put back: {before} -> {r['after']}")
     check(not pg.errs, f'page errors {pg.errs[:3]}')
+
+
+@test
+async def kit_load_never_blocks_the_tap(b, url):
+    """PERF STAGE 2 (S1/S4): a groove load whose drum kit is not rendered yet must not render it inside
+    the tap. The stop -> apply -> start step returns at once (no synchronous kit render on the path),
+    the start waits at the kit gate while the kit renders in slices, and the band then starts on the
+    NEW groove's own kit. And the sliced render is the same render: a kit built in slices hashes
+    byte-identical to the same kit built in one synchronous run, drums and percussion alike."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+      perfEngineSet('RICH');resetAudio();
+      const G0=perfGroove(0,PACKS[0]),G1=perfGroove(1,PACKS[Math.min(5,PACKS.length-1)]);
+      grooveApply(G0);
+      const waitK=async(store,id)=>{const t0=performance.now();while(!store[id]&&performance.now()-t0<20000)await w(25);return !!store[id]};
+      const ok0=await waitK(KITS,kitName()+'|'+S.key)&&await waitK(PKITS,percKind()+'|'+S.key);
+      start();await w(300);const wasPlaying=S.playing;
+      const tid=(G1.s.kit||ERA[G1.s.era].kit)+'|'+G1.s.key;
+      delete KITS[tid];delete KIT_JOBS['d'+tid];
+      let nowCalls=0;const keepNow=kitNow;kitNow=(...a)=>{nowCalls++;return keepNow(...a)};
+      const t0=performance.now();stop();grooveApply(G1);start();const block=performance.now()-t0;
+      const heldAtReturn=!S.playing;kitNow=keepNow;
+      const t1=performance.now();while(!S.playing&&performance.now()-t1<8000)await w(25);
+      const tPlay=performance.now()-t0,landed=S.playing&&kitName()+'|'+S.key===tid&&!!KITS[tid];
+      stop();
+      const hashK=K=>{let h='';for(const v of Object.keys(K).sort()){const d=K[v].getChannelData(0);let x=2166136261;for(let i=0;i<d.length;i+=3){x^=(d[i]*32768)|0;x=Math.imul(x,16777619)}h+=v+':'+d.length+':'+(x>>>0).toString(16)+';'}return h};
+      S.key=7;
+      const dSync=hashK(kitNow('606'));delete KITS['606|7'];delete KIT_JOBS['d606|7'];
+      await new Promise(res=>kitSlices('606',7,res,6,'d'));const dSliced=hashK(KITS['606|7']);
+      const pSync=hashK(kitNow('bongos','p'));delete PKITS['bongos|7'];delete KIT_JOBS['pbongos|7'];
+      await new Promise(res=>kitSlices('bongos',7,res,6,'p'));const pSliced=hashK(PKITS['bongos|7']);
+      return {ok0,wasPlaying,block:+block.toFixed(1),nowCalls,heldAtReturn,tPlay:Math.round(tPlay),landed,tid,
+        drumsSame:dSync===dSliced,percSame:pSync===pSliced}}''')
+    check(r['ok0'] and r['wasPlaying'], f"setup did not reach a playing groove: {r}")
+    check(r['nowCalls'] == 0, f"the load step rendered a kit synchronously ({r['nowCalls']} kitNow calls): {r}")
+    check(r['block'] < 40, f"the load step blocked {r['block']} ms on a kit cache miss: {r}")
+    check(r['heldAtReturn'], f"the band started before its kit landed (wrong-kit risk): {r}")
+    check(r['tPlay'] > r['block'], f"the kit render did not outlast the tap (block {r['block']}, playing at {r['tPlay']}): {r}")
+    check(r['landed'], f"the groove never started on its own kit {r['tid']}: {r}")
+    check(r['drumsSame'] and r['percSame'], f"sliced render differs from the synchronous render: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
 @test
