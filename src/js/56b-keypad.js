@@ -522,6 +522,7 @@ function keypadWrite(b, p, O, W) {
       }
     }
     const written = new Set(O.ev.map(e => e[0])),
+      anchMarks = [] /* the steps the pin head is painted on — read by the tests (pic._anch) */,
       anchored = new Set(O.ev.filter(e => (bass ? e[7] : hstr ? e[8] : (e[3] || '').includes('k'))).map(e => e[0])),
       colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0])) /* v1.833 colour notes stand out */,
       rub = new Set(O.ev.filter(e => kpTen(p, e) === 2).map(e => e[0])); /* v1.851 a rub in orange */
@@ -540,6 +541,19 @@ function keypadWrite(b, p, O, W) {
           g.beginPath();
           g.roundRect(X(n.s) - 0.5, Y(n.m) - 6.5, nw + 2.5, 13, 4);
           g.stroke();
+          /* v1.866 (Wim 2026-12-16: "make sure there is a way to view anchored notes clearly"): the pin head —
+             a filled gold disc with a dark hole on the note's top-left corner. The outline alone read as
+             AUTO's thin ring (same gold, same device, 1px against 1.6px); the disc is unmistakably a pin
+             and stays legible at the smallest picture heights. */
+          g.fillStyle = '#e9b949';
+          g.beginPath();
+          g.arc(X(n.s) + 0.75, Y(n.m) - 4.5, 3.4, 0, 7);
+          g.fill();
+          g.fillStyle = '#241a08';
+          g.beginPath();
+          g.arc(X(n.s) + 0.75, Y(n.m) - 4.5, 1.3, 0, 7);
+          g.fill();
+          anchMarks.push(n.s);
         }
       });
     });
@@ -623,6 +637,7 @@ function keypadWrite(b, p, O, W) {
       });
       g.globalAlpha = 1;
       pic._hit = picHit; /* read by the tests */
+      pic._anch = anchMarks; /* the steps that wear the pin head — read by the tests */
     }
     const cx = X(abs());
     g.strokeStyle = S.kpLive === p ? '#e4572e' : '#e9b949';
@@ -737,6 +752,7 @@ function keypadWrite(b, p, O, W) {
     } catch (x) {
       quiet(x);
     }
+    const ce = at(abs());
     read.textContent =
       'BAR ' +
       (K.bar + 1) +
@@ -749,7 +765,9 @@ function keypadWrite(b, p, O, W) {
       ' — ' +
       ch +
       ' — ' +
-      mode;
+      mode +
+      /* v1.866 the readout names an anchored note under the cursor — its state is never a guess */
+      (ce && kpAnch(p, ce) ? ' — ⚓ ANCHORED — HOLDS ITS PITCH' : '');
     drawPic();
   };
   /* ---- sound picker ----

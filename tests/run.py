@@ -5145,6 +5145,49 @@ async def auto_pin(b, url):
 
 
 @test
+async def anchor_marks_match_the_engine(b, url):
+    """v1.866 (Wim 2026-12-16: "make sure there is a way to view anchored notes clearly"): on the bass, hook and
+    strings keypads an anchored note wears a gold pin head in the 4-bar picture and the readout names it under
+    the cursor. The display must tell the truth both ways: the steps the picture marks (pic._anch, plus gold
+    pixels at the pin head) are exactly the steps the engine treats as anchored (kpAnch over the writer's ev),
+    and the readout says ⚓ ANCHORED on an anchored note and not on a plain one."""
+    for vw, vh in ((412, 891), (360, 640)):
+        pg = await page(b, url)
+        await pg.set_viewport_size({'width': vw, 'height': vh})
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+          const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
+          const tapKey=t=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));};
+          for(const q of ['drums','bass','keys','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
+          for(const q of ['bass','lead','hstr']){
+            S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
+            tapKey('R');await w(30);tapKey('3');await w(30);tapKey('5');await w(30);tapKey('7');await w(60);
+            /* anchor the note on step 2 (the third typed note): cursor onto it, tap the pin */
+            S.kp.bar=0;S.kp.pos=2;
+            const pin=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent==='⚓');pin.click();await w(80);
+            const O=MINE_W[q].get(),cv=document.querySelector('.kppic');
+            o[q+'EvAnch']=O.ev.filter(e=>kpAnch(q,e)).map(e=>e[0]);
+            o[q+'PicAnch']=(cv._anch||[]).slice();
+            /* gold pixels at the pin head (top-left corner) of the anchored note vs a plain neighbour */
+            const dpr=cv.width/cv.clientWidth,d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
+            const goldAt=s=>{const h=(cv._hit||[]).find(n=>n.s===s);if(!h)return -1;const cx=(h.x0+0.75)*dpr,cy=(h.y-4.5)*dpr;let n=0;
+              for(let yy=Math.round(cy-3*dpr);yy<=cy+3*dpr;yy++)for(let xx=Math.round(cx-3*dpr);xx<=cx+3*dpr;xx++){const i=(yy*cv.width+xx)*4;if(d[i]>200&&d[i+1]>150&&d[i+2]<120)n++}return n};
+            o[q+'GoldAnch']=goldAt(2);o[q+'GoldPlain']=goldAt(1);
+            /* the readout names the anchored note under the cursor, and not a plain one */
+            S.kp.bar=0;S.kp.pos=2;mineSheet(q,'write');await w(80);o[q+'ReadAnch']=document.querySelector('.kpread').textContent;
+            S.kp.bar=0;S.kp.pos=1;mineSheet(q,'write');await w(80);o[q+'ReadPlain']=document.querySelector('.kpread').textContent;
+            closeSheet();await w(60)}
+          return o}''')
+        for q in ('bass', 'lead', 'hstr'):
+            check(r[q + 'EvAnch'] == [2], f"{vw} {q}: exactly the step-2 note is anchored in the pattern: {r[q + 'EvAnch']}")
+            check(r[q + 'PicAnch'] == r[q + 'EvAnch'], f"{vw} {q}: the picture marks exactly the anchored steps: pic {r[q + 'PicAnch']} vs ev {r[q + 'EvAnch']}")
+            check(r[q + 'GoldAnch'] >= 12, f"{vw} {q}: the pin head is painted gold on the anchored note: {r[q + 'GoldAnch']} px")
+            check(0 <= r[q + 'GoldPlain'] <= 2, f"{vw} {q}: no pin head on the plain neighbour: {r[q + 'GoldPlain']} px")
+            check('⚓ ANCHORED' in r[q + 'ReadAnch'] and 'HOLDS ITS PITCH' in r[q + 'ReadAnch'], f"{vw} {q}: readout names the anchored note: {r[q + 'ReadAnch']}")
+            check('ANCHORED' not in r[q + 'ReadPlain'], f"{vw} {q}: readout stays plain on a plain note: {r[q + 'ReadPlain']}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def written_over_and_progfit(b, url):
     """v1.848 the pattern and the progression together. (1) WRITTEN OVER: a note typed on the bass, hook or strings
     keypad remembers the chord its bar played (KP_WC); a ⚓ pinned note then sounds the key it was typed on read from
