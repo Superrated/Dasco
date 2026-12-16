@@ -134,6 +134,8 @@ Measured on v1.859 (Claude 15:40; `tools/note-faults/scorecard.py` vs baseline-v
 
 ## Now (2026-12-16, v1.878 on main and on the public artifact)
 
+## Held branches (not published): work/booth-slice1 + work/booth-slice2 — THE BOOTH slices 1–2
+
 **v1.878 — THE BOOTH, slice 1 (Knipoog).** The vocal booth (design `~/workspace/dasco-booth-design/SPEC.md`, Wim's go 2026-12-16), published seventh in the eight-branch train: cleaned VOCALS entry (🎙 THE BOOTH hero absorbs
 SING; wizard off the first screen; hint lines gone), THE GATE (headphones required — bleed check and
 latency calibration are one probe measurement; mic picker with the BT-mic call-quality trap; route
@@ -144,8 +146,35 @@ strip, Lola's measured verdicts, directed takes, guide fader, gate range check, 
 live in the IDB `takes` store (smpDB v4); **KEEP AS REFERENCE** designates the kept take THE
 REFERENCE (Wim's target: a take usable as the reference a singer learns from) and the vocal package
 leads with it. No dealt/generated sound changes — the frozen-groove scorecard is the proof, no
-TODAY item. Still owed: Wim's real-phone gate measurement (§10.1), then slices 2–4 (comp + X-ray +
-tune-the-keeper / punch-in / stack + harmonies + unison).
+TODAY item. Still owed: Wim's real-phone gate measurement (§10.1), then slices 3–4 (punch-in /
+stack + harmonies + unison).
+
+**Slice 2 is stacked on slice 1 as `work/booth-slice2`** (same publish word covers both): the DONE
+sheet is now the COMP screen (§5.2) — a per-bar map over the takes (tap a bar to arm it, tap a take
+to serve it and advance; the serving take's stored per-bar verdict medians are the cells' timing
+sub-lines), a ±25 ms nudge on the armed bar, HEAR THE COMP auditioning the render in the groove,
+and KEEP rendering the map onto the pad as REFERENCE COMP (a uniform map keeps slice 1's
+single-take KEEP exactly). The map rides the groove snapshot (`SONG_KEYS` `boothComp`) and is
+stripped from the `boothGid` hash, so comp edits never orphan takes; comped takes are protected
+from the §5.4 cap. The TAKE X-RAY is in: every take record now stores its pitch trace (240-column
+grid, the peaks' own grid) plus the guide octave and the progression/key/tempo it was sung against
+(the binding the queued progression-change handling builds on), and each comp row draws the frozen
+trace against the guide's ghost. TUNE THE KEEPER is built behind `BOOTH_TUNE = false`: a per-take
+amount, corrections planned from the stored trace toward the dealt guide, rendered through
+Signalsmith on the **timed** schedule — the bench proof
+(`~/workspace/dasco-booth-tune-proof/`) showed the non-timed schedule applies only a plan's last
+shift (the v1.830 vendor behaviour), so the timed CHOIR route is the one used; at 0 % the raw
+buffer is returned untouched and raw takes are never written back. The proof (synthesized
+voice-like line, faults read back exactly, residuals ≤ ±10 ¢ at 100 %) covers machinery and formant
+behaviour by measurement, **not** real-voice quality — the flag stays off until Wim's first real
+session passes it. Gates: 3 new tests (`booth_comp_units`, `booth_comp_assigns_and_keeps`,
+`booth_comp_screen_fits`) + the 4 slice-1 booth tests green, `--core` 22/22, scorecard within
+envelope, comp screen 54 words and scroll-free at 412×891 and 360×640. Two bench-found
+observations, neither fixed here: (1) the stall watchdog's engine rebuild orphans the session
+mic's capture graph (a struggling phone would deafen a live session — slice-1 machinery, needs
+its own patch); (2) the shipped KEY FIX/TUNE path schedules ssRender non-timed, so by the proof's
+measurement it applies only its plan's final shift — already a named item in the vocals todo
+(fix with `timed`, Wim's ear + a TODAY item).
 
 Merge note: one conflict, in `58-backup.js` — this branch's package README paragraph (the package leads with the REFERENCE take) met v1.876's copy pass on the same lines. Resolved as the union of the two settled decisions: v1.876's wording stands, the reference paragraph is inserted under it, and the branch's stale "singing program" lane line is gone — proven by `vocal_package_builds` (pins both the reference lead and the closed-lane phrase ban) plus a zero-hit grep over src + data. Publish gates re-run on the merged tree: build clean, `--core` 22/22, the four booth tests green, scorecard unchanged (every part +0.0 except the hook row's documented run wobble). **Still owed: Wim's real-phone gate measurement (spec §10.1)** — the gate's probe thresholds (`BOOTH_CFG`) get their tuning pass from his wired/Bluetooth/in-ear routes.
 

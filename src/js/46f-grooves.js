@@ -81,6 +81,7 @@ const SONG_KEYS = [
   'penta',
   'dense',
   'dealt' /* 2026-12-15 the card-as-dealt snapshot (dealtSnap, 46d-tweak.js): gold compares against it, so it travels with the groove — a groove saved before it existed loads without one and gold falls back to the neutral defaults, exactly as it did then */,
+  'boothComp' /* the booth's per-bar comp map for the lead vocal (44h-booth.js): it is part of the music, so it travels with the groove; the takes' audio itself lives in the IDB takes store, re-attached by id */,
   'leadDbl',
   'split',
   'vint',

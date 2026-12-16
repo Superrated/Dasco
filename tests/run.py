@@ -1064,6 +1064,197 @@ async def booth_verdicts_pitch_and_marks(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def booth_comp_units(b, url):
+    """BOOTH SLICE 2, the pure machinery: the X-RAY trace reduction (live points onto the peaks grid, aligned by
+    the gate lag and the pre-roll), the comp assembler (a uniform map over one take reproduces that take's loop
+    exactly — at a same-take join both sides read the same samples and the crossfade ramps sum to 1; a nudge
+    moves a bar's audio by exactly its offset), and TUNE THE KEEPER's plan (correction = (target − sung) ×
+    amount, clamped to ±4 st, held across unpitched gaps). Tune at 0% returns the take's own buffer object,
+    and a tuned render never touches the take's stored audio."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={};
+      /* trace reduction: two points inside one column average; confidence keeps the max */
+      const tr=boothTraceReduce([{x:1.0,midi:60,a:1},{x:1.005,midi:62,a:0.5}],0.1,0.03,8);
+      o.trace={m27:tr.m[27],c27:tr.c[27],m0:tr.m[0],cols:tr.m.length};
+      /* assemble: uniform map over one take == the take's loop, sample for sample */
+      const barN=100,preN=30,bars=4,data=new Float32Array(preN+barN*bars);
+      for(let i=0;i<data.length;i++)data[i]=Math.sin(i*0.37)*0.8;
+      const uni=boothCompAssemble([0,1,2,3].map(()=>({data,offN:0})),barN,preN,10);
+      let md=0;for(let i=0;i<barN*bars;i++)md=Math.max(md,Math.abs(uni[i]-data[preN+i]));
+      o.uniDiff=md;
+      /* assemble: a +5 offset on bar 3 pulls its spike 5 samples earlier */
+      const sp=new Float32Array(preN+barN*bars);sp[preN+2*barN+10]=1;
+      const off=boothCompAssemble([{data:new Float32Array(sp.length)},{data:new Float32Array(sp.length)},{data:sp,offN:5},{data:new Float32Array(sp.length)}],barN,preN,10);
+      o.spike={at:off[2*barN+5],was:off[2*barN+10]};
+      /* tune plan: a note sung 50 cents flat under its guide note */
+      const mk=(midi,conf)=>{const m=new Array(240).fill(-1),c=new Array(240).fill(0);
+        for(let i=10;i<30;i++){m[i]=midi;c[i]=conf}return{m,c}};
+      const guide=[{step:2,len:6,midi:60}];
+      const o1={amount:1,stepSec:0.125,prerollSec:0.03,colSec:0.033};
+      o.planFull=boothTunePlan(mk(595,90),guide,0,o1).map(p=>p[1]);
+      o.planHalf=boothTunePlan(mk(595,90),guide,0,{...o1,amount:0.5}).map(p=>p[1]);
+      o.planClamp=boothTunePlan(mk(540,90),guide,0,o1).map(p=>p[1]);
+      /* a second note on target after an unpitched gap: the first correction is held across the gap */
+      const two=mk(595,90);for(let i=61;i<81;i++){two.m[i]=600;two.c[i]=90}
+      o.planGap=boothTunePlan(two,[{step:2,len:6,midi:60},{step:16,len:6,midi:60}],0,o1);
+      /* tune render: 0% is the identical object; a real amount leaves the stored take alone.
+         the buffer is loop-length so the trace's columns land on the guide's steps */
+      const buf=ctx.createBuffer(1,Math.round(ctx.sampleRate*8.03),ctx.sampleRate),bd=buf.getChannelData(0);
+      for(let i=0;i<bd.length;i++)bd[i]=Math.sin(i*0.05)*0.4;
+      const tk={id:'h:unit:lead:99',grooveId:'h:unit',slot:'lead',n:99,trace:mk(595,90),gOct:0,tune:{amount:0},buf};
+      o.zeroSame=(await boothTuneRender(tk,buf))===buf;
+      tk.tune={amount:0.6};
+      const keep0=bd[12345];
+      await boothTakePut(tk,buf);
+      const hash=async()=>{const b2=await boothTakeBuf(tk.id);if(!b2)return null;const d=b2.getChannelData(0);let h=0;
+        for(let i=0;i<d.length;i+=7)h=(h*31+Math.round(d[i]*1e6))>>>0;return h+':'+d.length};
+      o.idbBefore=await hash();
+      BOOTH.ses={ghost:guide};
+      const tuned=await boothTuneRender(tk,buf);
+      o.idbAfter=await hash();
+      o.rawUntouched=bd[12345]===keep0&&tuned instanceof AudioBuffer;
+      BOOTH.ses=null;
+      return o}''')
+    check(r['trace']['m27'] == 610 and r['trace']['c27'] == 100 and r['trace']['m0'] == -1 and r['trace']['cols'] == 240, f"trace points land on the grid, averaged, with confidence: {r['trace']}")
+    check(r['uniDiff'] < 1e-4, f"a uniform comp assembles bit-identically to the take's loop: max diff {r['uniDiff']}")
+    check(r['spike']['at'] > 0.99 and abs(r['spike']['was']) < 1e-6, f"a nudge moves the bar's audio by exactly its offset: {r['spike']}")
+    check(max(r['planFull']) == 0.5 and abs(max(r['planHalf']) - 0.25) <= 0.02, f"the correction scales with the amount (0.02-step rounding, as voxSSPlan): {r['planFull']} / {r['planHalf']}")
+    check(max(r['planClamp']) == 4, f"the correction clamps at ±4 semitones: {r['planClamp']}")
+    gap = [p for p in r['planGap'] if 1.0 < p[0] < 2.0]
+    check(not gap and r['planGap'][-1][1] == 0, f"the correction holds across the unpitched gap, then releases: {r['planGap']}")
+    check(r['zeroSame'], 'tune at 0% returns the raw buffer itself — bit-identical by construction')
+    check(r['idbBefore'] and r['idbBefore'] == r['idbAfter'] and r['rawUntouched'], f"a tuned render never writes the take back: {r['idbBefore']} -> {r['idbAfter']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def booth_comp_assigns_and_keeps(b, url):
+    """BOOTH SLICE 2 end to end: two real rolled takes (the gate's tone stub) carry their X-RAY trace, per-bar
+    verdicts and the progression they were sung against; the DONE sheet is the comp screen — arm a bar, tap a
+    take to serve it, nudge the armed bar (clamped at ±25 ms), hear the comp in the groove, and KEEP THE COMP
+    puts REFERENCE COMP on the pad with the designation on the comp itself. The map rides the groove snapshot
+    through the real snapshot()/grooveApply path, the groove id never moves under a comp edit, and a source
+    take's stored audio is byte-identical after the keep."""
+    pg = await page(b, url)
+    r0 = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      ''' + BOOTH_MIC + '''
+      __boothMic('tone');
+      latWatch.off=true; /* the stall watchdog rebuilds the engine (new ctx) when this contended bench hiccups,
+        which orphans the session mic's capture graph — the booth is what is on trial here, not the watchdog */
+      S.bpm=150;S.acct={name:'T'};enterTrack();stop();
+      await boothMicOpen(null);
+      BOOTH.gate={fp:boothFp(),L:120,est:false,bleedDb:0,at:Date.now()};boothStoreGate();
+      boothOpen();
+      for(let i=0;i<50&&!BOOTH.ses;i++)await w(200);
+      return {ses:!!BOOTH.ses,view:BOOTH.view}}''')
+    check(r0['ses'] and r0['view'] == 'roll', f'a remembered gate opens the session: {r0}')
+    n_takes = 0
+    for _ in range(600):
+        n_takes = await pg.evaluate("BOOTH.ses?BOOTH.ses.takes.length:0")
+        if n_takes >= 2:
+            break
+        await pg.wait_for_timeout(200)
+    check(n_takes >= 2, f'two takes rolled in: {n_takes}')
+    await pg.evaluate("clearInterval(window.__boothIv);if(window.__boothOg)window.__boothOg.gain.value=0;")
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};const ses=BOOTH.ses;
+      const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));
+      o.takeFacts=ses.takes.map(t=>({trace:!!(t.trace&&t.trace.m.some(v=>v>=0)),perBar:!!(t.verdict&&t.verdict.perBar),
+        sung:!!(t.sung&&Array.isArray(t.sung.slots)&&'bpm'in t.sung),gOct:typeof t.gOct==='number'}));
+      o.gidBefore=boothGid();
+      const hash=async id=>{const b=await boothTakeBuf(id);if(!b)return null;const d=b.getChannelData(0);let h=0;
+        for(let i=0;i<d.length;i+=7)h=(h*31+Math.round(d[i]*1e6))>>>0;return h+':'+d.length};
+      o.srcHash=await hash(ses.takes[0].id);
+      B('■ I’M DONE').click();await w(250);
+      o.cells=document.querySelectorAll('.booth-cell').length;
+      o.xray=document.querySelectorAll('.booth-xray').length;
+      let xblank=true;
+      const xr=document.querySelector('.booth-xray');
+      if(xr){const d=xr.getContext('2d').getImageData(0,0,xr.width,xr.height).data;
+        for(let i=3;i<d.length;i+=4)if(d[i]>0){xblank=false;break}}
+      o.xrayBlank=xblank;
+      o.keepLabel=[...document.querySelectorAll('#box button')].map(x=>x.textContent.trim()).find(t=>t.includes('KEEP'))||'';
+      /* arm bar 2, serve it from the other take */
+      const defId=ses.comp.map[0],other=ses.takes.find(t=>t.id!==defId);
+      document.querySelectorAll('.booth-cell')[1].click();await w(120);
+      o.armed=ses.armBar;
+      const rows=[...document.querySelectorAll('.booth-trow')];
+      rows[ses.takes.indexOf(other)].click();await w(120);
+      o.map1=ses.comp.map[1]===other.id;o.armNext=ses.armBar;o.saved1=S.boothComp&&S.boothComp.map[1]===other.id;
+      /* nudge the newly armed bar 3 to the clamp */
+      for(let i=0;i<7;i++){B('◂ EARLIER').click();await w(60)}
+      o.off=ses.comp.off[2];o.savedOff=S.boothComp.off[2];
+      o.gidAfter=boothGid(); /* comp edits alone must never move the groove id (the map is stripped from its hash) */
+      document.querySelectorAll('.booth-cell')[2].click();await w(120);
+      /* the map survives the real snapshot path */
+      const snap=snapshot();o.snapHas=!!(snap.boothComp&&snap.boothComp.map);
+      S.boothComp=null;grooveApply({s:snap});await w(200);
+      o.restored=!!(S.boothComp&&S.boothComp.map[1]===other.id&&S.boothComp.off[2]===25);
+      B('▶ HEAR THE COMP').click();await w(300);
+      o.aud=!!(BOOTH.audSrc&&BOOTH.audSrc.buffer);
+      o.keepLabel2=[...document.querySelectorAll('#box button')].map(x=>x.textContent.trim()).find(t=>t.includes('KEEP'))||'';
+      B('✓ KEEP THE COMP').click();
+      for(let i=0;i<50&&!(S.vox[BOOTH.pad]&&S.vox[BOOTH.pad].name==='REFERENCE COMP');i++)await w(200);
+      o.pad=S.vox[BOOTH.pad]?{name:S.vox[BOOTH.pad].name,ref:!!S.vox[BOOTH.pad].ref}:null;
+      o.compRef=!!(S.boothComp&&S.boothComp.ref);
+      o.takeRefs=ses.takes.map(t=>t.ref);
+      o.srcHashAfter=await hash(ses.takes[0].id);
+      return o}''')
+    check(all(f['trace'] and f['perBar'] and f['sung'] and f['gOct'] for f in r['takeFacts']), f"rolled takes carry trace, per-bar verdicts, sung-against context and guide octave: {r['takeFacts']}")
+    check(r['cells'] == 4 and r['xray'] >= 1 and not r['xrayBlank'], f"the comp screen shows the bar map and a drawn X-RAY strip: cells {r['cells']}, xray {r['xray']}")
+    check('KEEP AS REFERENCE' in r['keepLabel'], f"a uniform map keeps slice 1's KEEP label: {r['keepLabel']}")
+    check(r['armed'] == 1 and r['map1'] and r['armNext'] == 2 and r['saved1'], f"tap bar, tap take: the bar is served and the arm advances, saved to the groove: {r}")
+    check(r['off'] == 25 and r['savedOff'] == 25, f"the nudge clamps at ±25 ms and persists: off {r['off']}")
+    check(r['snapHas'] and r['restored'], 'the comp map rides the groove snapshot and restores through grooveApply')
+    check(r['gidBefore'] == r['gidAfter'], f"comp edits never move the groove id: {r['gidBefore']} vs {r['gidAfter']}")
+    check(r['aud'], 'HEAR THE COMP starts the rendered comp in the groove')
+    check('KEEP THE COMP' in r['keepLabel2'], f"a mixed map offers KEEP THE COMP: {r['keepLabel2']}")
+    check(r['pad'] and r['pad']['name'] == 'REFERENCE COMP' and r['pad']['ref'], f"the comp lands on the pad as the reference: {r['pad']}")
+    check(r['compRef'] and not any(r['takeRefs']), f"the designation moves to the comp itself: compRef {r['compRef']}, takes {r['takeRefs']}")
+    check(r['srcHash'] and r['srcHash'] == r['srcHashAfter'], 'a source take\u2019s stored audio is untouched by the comp keep')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def booth_comp_screen_fits(b, url):
+    """BOOTH SLICE 2, the comp screen on real phone sizes: full height, no scroll, and the text diet held
+    (SPEC §4.0: the comp screen stays at or under 86 words with three takes on it). Takes are fabricated
+    with stored peaks, per-bar verdicts and X-RAY traces — the screen renders stored records, so no
+    rolling is needed to judge its shape."""
+    for (wpx, hpx) in [(412, 891), (360, 640)]:
+        pg = await page(b, url, wpx, hpx)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+          ''' + BOOTH_MIC + '''
+          __boothMic('tone');
+          S.acct={name:'T'};enterTrack();stop();
+          await boothMicOpen(null);
+          BOOTH.gate={fp:boothFp(),L:120,est:false,bleedDb:0,at:Date.now()};boothStoreGate();
+          boothOpen();
+          for(let i=0;i<50&&!BOOTH.ses;i++)await w(200);
+          const ses=BOOTH.ses,o={};
+          const mkT=(n,pb)=>{const peaks=[];for(let i=0;i<480;i++)peaks.push(-Math.abs(Math.sin(i*0.11+n)),Math.abs(Math.sin(i*0.11+n)));
+            const m=new Array(240).fill(-1),c=new Array(240).fill(0);
+            for(let i=20;i<200;i+=3){m[i]=570+Math.round(Math.sin(i*0.2)*20);c[i]=90}
+            return {id:BOOTH.gid+':lead:'+n,grooveId:BOOTH.gid,slot:'lead',n,at:Date.now(),bars:4,punchBar:null,
+              latUsed:96,rateHz:48000,routeFp:'',dir:null,harm:null,tail:false,free:false,gOct:0,
+              sung:{slots:[...S.slots],key:S.key,bpm:S.bpm},trace:{m,c},tune:null,peaks,
+              lines:ses.lines.map(l=>l.p),verdict:{code:'pocket',medMs:2,pocket:0.96,voicedBars:[true,true,true,true],peakDb:-6,perBar:pb},
+              star:false,ref:false,buf:null}};
+          ses.takes=[mkT(1,{0:4,1:32,2:-18,3:0}),mkT(2,{0:-6,1:12,2:8,3:22}),mkT(3,{0:0,1:-24,2:14,3:-4})];
+          boothDone();await w(250);
+          document.querySelectorAll('.booth-cell')[1].click();await w(120); /* armed: the nudge row is the tallest state */
+          const wrap=document.querySelector('.booth-wrap'),list=document.querySelector('.booth-takes');
+          o.words=wrap?wrap.textContent.trim().split(/\\s+/).filter(Boolean).length:0;
+          o.scroll=wrap?wrap.scrollHeight-wrap.clientHeight:999;
+          o.cells=document.querySelectorAll('.booth-cell').length;
+          o.rows=document.querySelectorAll('.booth-trow').length;
+          const lb=list?list.getBoundingClientRect().bottom:0;
+          o.rowsFit=[...document.querySelectorAll('.booth-trow')].every(r2=>r2.getBoundingClientRect().bottom<=lb+1);
+          return o}''')
+        check(r['cells'] == 4 and r['rows'] == 3, f'{wpx}x{hpx}: the bar map and all three takes render: {r}')
+        check(r['words'] <= 86, f'{wpx}x{hpx}: the comp screen holds the text diet: {r["words"]} words')
+        check(r['scroll'] <= 2, f'{wpx}x{hpx}: the comp screen fits the phone height, no scroll: overflow {r["scroll"]}px')
+        check(r['rowsFit'], f'{wpx}x{hpx}: every take row is fully inside the list, reachable even with the nudge row up: {r}')
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def first_start_and_autosave(b, url):
     """v1.487 PHASE 3: the welcome fits the phone (one FULL interface, no fake I'M NEW / I PRODUCE choice); from the first pick the groove keeps
     itself in MY GROOVES (💾 gets its check); naming it replaces the automatic name; NEW GROOVE is then one question; START OVER asks twice."""

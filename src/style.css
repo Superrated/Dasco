@@ -5491,6 +5491,90 @@ header #bMenu {
   height: 44px;
   display: block;
 }
+/* the comp screen (slice 2): the bar map, the X-RAY strip, the tune row */
+.booth-comp {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.booth-cell {
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-m);
+  padding: 8px 2px;
+  text-align: center;
+  cursor: pointer;
+}
+.booth-cell b {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--dim);
+  font-weight: 600;
+}
+.booth-cell .src {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 3px 0 2px;
+}
+.booth-cell .tm {
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.booth-cell .tm b,
+.booth-cell .tm.good {
+  color: var(--gold);
+}
+.booth-cell.pick {
+  border-color: var(--gold);
+  background: rgba(224, 170, 62, 0.12);
+}
+.booth-xray {
+  width: 100%;
+  height: 26px;
+  display: block;
+}
+/* short phones: the comp screen slimlines so every take row stays reachable (no scroll) */
+@media (max-height: 700px) {
+  .booth-wrap {
+    gap: 6px;
+  }
+  .booth-bubble {
+    font-size: 15px;
+  }
+  .booth-cell {
+    padding: 5px 2px;
+  }
+  .booth-trow {
+    padding: 5px 8px;
+  }
+  .booth-tn {
+    font-size: 15px;
+  }
+  .booth-twave {
+    height: 24px;
+  }
+  .booth-xray {
+    height: 14px;
+  }
+}
+.booth-tune {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.booth-tune-lab {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--dim);
+}
+.booth-tune-val {
+  color: var(--gold);
+  font-size: 14px;
+  min-width: 3em;
+  text-align: center;
+}
 .booth-star {
   position: absolute;
   right: 6px;
