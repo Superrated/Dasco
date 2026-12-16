@@ -520,7 +520,7 @@ function hookDealOk(i) {
   return true;
 }
 /* STRINGS: OFFBEAT FALLS and QUARTER HITS (the rhythm of DISCO OCTAVES and FALLS) are no longer dealt.
-   v1.880: CHROMATIC RUN-UP joins them — the corpus count (dasco-strings-corpus) found the chromatic
+   v1.881: CHROMATIC RUN-UP joins them — the corpus count (dasco-strings-corpus) found the chromatic
    stepped run at ~0 per 100 phrase starts in the records, so the dealer no longer deals it mid-groove;
    the RUN-UP lives on as a mark the player places (and the style stays on the STYLE knob). */
 const STR_SKIP = ['offfalls', 'quarter', 'chromup'];
