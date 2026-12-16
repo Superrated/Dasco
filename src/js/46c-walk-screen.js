@@ -205,14 +205,15 @@ function buildWalk() {
     if (S.walkSolo && !S.playing) start();
     refreshWalk();
   });
-  /* v1.0: one place to write notes: MINE → WRITE (grid + LIVE pads). Parts without a writer keep the old EDIT grid */
+  /* v1.0: one place to write notes: MINE → WRITE (grid + LIVE pads). Every part has a
+     writer (the old EDIT grid fallback was deleted 2026-12-16 — it had become unreachable) */
   $('#wedit').addEventListener('click', () => {
     const p = WALK[S.walk.step];
     ensureAudio();
     if (MINE_W[p]) {
       S.mineLive = false;
       mineSheet(p, 'write');
-    } else editSheet(p);
+    }
   });
   $('#wplayb').addEventListener('click', () => {
     ensureAudio();
@@ -733,7 +734,7 @@ function refreshWalkNow() {
   $('#wimp').hidden = true;
   $('#wab').hidden = true;
   $('#wundo').hidden = !T || p === 'feel' || p === 'sample';
-  $('#wedit').hidden = p === 'keys' || !(EDIT[p] || MINE_W[p]) || !T;
+  $('#wedit').hidden = p === 'keys' || !MINE_W[p] || !T;
   $('#wedit').classList.add('big');
   /* WRITE explains itself, the way FIT used to: the destination is the point */
   $('#wedit').innerHTML = '<b>✏ WRITE</b><small>open the note writer</small>';

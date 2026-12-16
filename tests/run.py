@@ -1261,9 +1261,8 @@ async def perc_strings_corpus_weights(b, url):
     (long-note share, colour share) scored against STR_PROF's measured style profiles over the
     hand score strBaseW — blended (0.65 perc / 0.6 strings) and normalised to redistribute, not
     inflate. ny has no STRINGS table (garage is low-confidence in that extraction) and
-    keeps the pre-batch strings pick exactly; the two queue
-    items (percw-italo, strw-philly) are stable across two setups per side (TODAY's
-    canonicalised deal + session cache restore the identical judged cards).
+    keeps the pre-batch strings pick exactly. (The percw/strw TODAY items that once rode
+    along here were deleted with the retired queue on 2026-12-16; the tables are the subject.)
     v1.778: PERC_WORLD gains the ny row the corpus fix measured (garage 9.6/bar over 16
     files, jack 7.4 — the lane-3 extraction was solid there), so ny perc is weighted too;
     the density harness below measures the dealt pattern as it plays (pick and the
@@ -1297,18 +1296,6 @@ async def perc_strings_corpus_weights(b, url):
         return{long:+(tl/tw).toFixed(3),col:+(tc/tw).toFixed(3)}};
       o.strFrenchOn=dealStr('french');
       o.strCosmicOn=dealStr('cosmic');
-      o.items=TODAY.filter(x=>x.kind==='percw'||x.kind==='strw').map(x=>x.id);
-      /* stability: TODAY canonicalises the deal and caches the groove per item+side
-         (tnSetup), so a repeated setup on the same side restores the identical judged
-         cards — the flag is the only difference between sides */
-      o.stable={};
-      for(const x of TODAY.filter(q=>q.kind==='percw'||q.kind==='strw')){
-        for(let k=0;k<2;k++){TN={side:k,lineIx:0,cur:null};tnSetup(x);
-          const a=JSON.stringify(S.players.perc.spec)+JSON.stringify(S.players.perc.pat)+JSON.stringify(S.players.hstr.spec)+JSON.stringify(S.players.hstr.pat);
-          TN={side:k,lineIx:0,cur:null};tnSetup(x);
-          const b2=JSON.stringify(S.players.perc.spec)+JSON.stringify(S.players.perc.pat)+JSON.stringify(S.players.hstr.spec)+JSON.stringify(S.players.hstr.pat);
-          o.stable[x.id+':'+k]=a===b2}}
-      tnResetAB();
       return o}''')
     check(r['percWorlds'] == ['boogie', 'cosmic', 'french', 'italo', 'live', 'ny'] and r['strWorlds'] == ['boogie', 'cosmic', 'french', 'italo', 'live'], f"perc table claims six worlds (ny added v1.778), strings five, ny strings fall back: {r['percWorlds']} {r['strWorlds']}")
     check(r['profCover'] and r['profCount'] == 62, f"STR_PROF covers every style with [long, col] in [0,1]: {r['profCount']}")
@@ -1322,7 +1309,6 @@ async def perc_strings_corpus_weights(b, url):
     check(3.5 < r['percNyOn'] < 5.5, f"ny perc deals at its corpus-weighted, thinned level (measured 4.5 in this harness's preview density; the pick target is PERC_WORLD's 8.2 before thinning): {r['percNyOn']}")
     check(r['strFrenchOn']['long'] > r['strCosmicOn']['long'] + 0.03, f"french strings deal longer-held than cosmic under the factor: {r['strCosmicOn']} -> {r['strFrenchOn']}")
     check(r['strCosmicOn']['col'] < 0.06, f"cosmic strings sit at their corpus colour share: {r['strCosmicOn']}")
-    check(r['items'] == ['percw-italo', 'strw-philly'] and all(r['stable'].values()) and len(r['stable']) == 4, f"queue items present and stable across two setups per side: {r['items']} {r['stable']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -2468,199 +2454,71 @@ async def hook_reshape_and_breathing(b, url):
 
 @test
 async def today_listening_sheet(b, url):
-    """TODAY (dev): every listening test in one sheet — the 45-item queue (v1.812: +3 bclose-* close-bass items): the 27 items left
-    after the verdicts batch (decided items retired: drummers, approaches, LOOP 8, fills,
-    four-floor x4, curation, quota, the rated bassline groups) plus the held-items and WARMER additions: levels peak
-    re-ask, wgate re-ask, cf2 re-asks x2 with isolated beds, four-floor cosmic in plain words,
-    cabasa with body on a drums+perc bed, arp x2, flourish x2, strings x3, chords taste x4,
-    bassline groups x3 — moog+house kept, italo bite, dub growl — corpus weights x2, brass
-    fix, shadow materialisation x2, fill accounting x1, solina ensemble x1. Every side sets
-    up and applies, each A/B flag flips and resets, the plain side really sounds triads and
-    sus2 drops the 3rd, the bassline items pin their cards on a drums+bass-only bed with a working
-    stepper, the dub-growl sides pin the bass sound (sub vs vabass) on the same line,
-    (2026-12-15 retirements: brass-fix is decided — the retune is baked, hornens vel
-    0.80, BRASS_OLD deleted — so instead of a value swap this test asserts the baked
-    values and the flag's absence; basschk-approaches and hooktrue-arch are likewise
-    retired and the ratable count drops 63 -> 60), the
-    v1.770 FIT/GROWN second takes x4 (written vs FIT GENTLE, written vs grown line, grown
-    line vs grown arp, grown raw vs grown+FIT — the fit/grown pats built per setup in
-    TN_HF, on a drums+bass+hook bed), v1.778 corpus-fix x5 (hook rest bars, perc density,
-    world chank/bass shapes, strings pads, bass approaches — three deal-time, two live,
-    judged parts isolated on minimal beds), plus the style-deal item (the style card deals the key and scale), plus the phrase-end merge audition x4 (items retired in v1.813; the merge itself deleted in v1.821 — both sides are the shipped stack) (the v1.783 patch-fix auditions x9 left the queue in v1.786: decided by ear, values baked into the patches), items are identical on a second setup
-    (canonicalised deal + session snapshot), a star saves + advances + auto-plays, resume lands
-    on the first unrated (v1.857: in the sheet's batch-of-6 queue order — the set-1 items lead,
-    so the cabasa star advance and the resume both land on cf2-bass-ends-b, TODAY index 3;
-    the batch structure itself is guarded by today_batches_of_six), COPY text is headed TODAY, leaving puts the groove back and restores
-    dealSeen, fits 390+360."""
+    """TODAY (dev): every listening test in one sheet — since the retired queue was deleted
+    (2026-12-16) the queue is the six live items: the two fault-hunt strings rules
+    (pedalguard, seamcut), the in-key chord colours (a deal-time A/B merged over side A),
+    the retired keys passing chord, the looser band feel and the hook stays in key (the
+    last two playback-time A/Bs on FEEL_OLD / HOOKFIX_OLD). Every item, every side: setup +
+    apply without errors, the full band plays on every item (no live item names an
+    isolated bed), the brass retune stays baked with its toggle gone, items are identical
+    on a second setup (canonicalised deal + session snapshot), a star saves + advances +
+    auto-plays, resume lands on the first unrated, COPY text is headed TODAY, leaving puts
+    the groove back and restores dealSeen, fits 390+360."""
     pg = await page(b, url)
-    await pg.evaluate("()=>{try{TODAY.forEach(x=>{if(x.off==='reset')delete x.off})}catch(e){}}")  # v1.861: test the sheet machinery on the pre-reset queue
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.setItem('dd_today_blind','0');
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealPass(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
-      const flags=()=>({});
       S.dealSeen={zz:1};
       todaySheet();await w(150);
       const o={n:TODAY.length,ids:TODAY.map(x=>x.id),title:document.querySelector('.tnbox h2').textContent,
-        header:tdText().split('\\n')[0],fit390:document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1,
-        q:document.querySelector('.tnq').textContent,cover:document.querySelector('.revcov').textContent};
+        header:tdText().split('\\n')[0],fit390:document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1};
       /* every item, every side: setup + apply without errors, the item's flag is the one set */
-      o.sides=[];o.audit={};o.bed={};
+      o.sides=[];o.audit={};
       for(const x of TODAY){for(let k=0;k<x.sides.length;k++){TN.side=k;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,k);
         o.sides.push(x.id+':'+tnSide(x,k)+':'+(S.players.lead.pat||[]).filter(Boolean).length+':'+(S.players.bass.pat||[]).filter(Boolean).length);
-        o.audit[x.id+':'+k]={...flags(),lvlOf:x.kind==='levels'?lvlOf(3,0):undefined,
-          percCb:x.kind==='cabasa'?(S.players.perc.pat||[]).filter(e=>e&&e.cb).length:undefined,percSnd:x.kind==='cabasa'?S.percSnd:undefined,
-          progSlots:x.kind==='prog'?[slotRaw(0),slotRaw(1),slotRaw(2),slotRaw(3)]:undefined,
-          voiceInts:x.kind==='voice'?colourIntervals(S.slots[0]).map(t=>((t%12)+12)%12):undefined,
-          chordT:x.kind==='voice'?CH[S.slots[0]].t.map(t=>((t%12)+12)%12):undefined,
-          bassSpec:x.kind==='lines'?[S.players.bass.spec.style,S.players.bass.spec.line]:undefined,
-          bassTone:x.kind==='lines'?S.bassTone:undefined,
-          bassGhosts:x.kind==='lines'?(S.players.bass.pat||[]).filter(e=>e&&e.ghost).length:undefined,
-          brassCut:x.kind==='brass'?HOOK2.hornens.cut:undefined,
-          sdScale:x.kind==='styledeal'?S.scale:undefined,sdKey:x.kind==='styledeal'?S.key:undefined,
-          bed:PL.map(q=>S.players[q].mute)}
-        tnResetAB();o.audit[x.id+':reset']=flags();TN.cur=null}}
+        o.audit[x.id+':'+k]={bed:PL.map(q=>S.players[q].mute)}
+        tnResetAB();TN.cur=null}}
       /* brass (item retired 2026-12-15, retune confirmed by ear): no sides swap any
          more — the retuned values are baked into the patches and the toggle is gone */
       o.brassBaked={cut:HOOK2.hornens.cut,vel:HOOK2.hornens.vel,flag:typeof BRASS_OLD,apply:typeof brassApply};
       /* stability: setup, pollute the session with another deal, setup again = identical groove */
       o.stable={};
-      for(const id of ['chords-stay','t3-moog-house','italo-bite','fit-gentle-2','grown-line-2','grown-arp-2','fit-grown']){const x=TODAY.find(y=>y.id===id);
-        TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);const a=ident();
+      for(const x of TODAY){TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);const a=ident();
         revDeal(777,PACK_BY.rink);tnResetAB();TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);
-        o.stable[id]=ident()===a;tnResetAB();TN.cur=null}
-      /* v1.770 hookfit: each new item's sides are the pats built at setup (TN_HF) —
-         capture both sides' lead pats and note counts on the canonical groove */
-      o.hf={};
-      for(const id of ['fit-gentle-2','grown-line-2','grown-arp-2','fit-grown']){const x=TODAY.find(y=>y.id===id);
-        TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);const a=JSON.stringify(S.players.lead.pat);
-        const na=(S.players.lead.pat||[]).filter(Boolean).length;
-        tnApply(x,1);const b2=JSON.stringify(S.players.lead.pat);
-        o.hf[id]={differ:a!==b2,na,nb:(S.players.lead.pat||[]).filter(Boolean).length,hfLeft:Object.keys(TN_HF).length};
-        tnResetAB();o.hf[id].hfAfterReset=Object.keys(TN_HF).length;TN.cur=null}
-      /* star flow on the cabasa item (index 5, a live kind): play SHAKER WITH BODY,
-         switch THIN SHAKER live, comment, star advances */
-      TN.i=5;TN.cur=null;tdDraw();await w(80);
+        o.stable[x.id]=ident()===a;tnResetAB();TN.cur=null}
+      /* star flow on the first item (a live kind): play PEDALS CHECKED, switch
+         AS SHIPPED live, comment, star advances */
+      TN.i=0;TN.cur=null;tdDraw();await w(80);
       [...document.querySelectorAll('.tnplay button')][0].click();await w(700);
-      o.playing=S.playing&&REV.playing==='cabasa-b';
+      o.playing=S.playing&&REV.playing==='str-pedal-guard';
       [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
-      o.side=TN.side;const cm=document.querySelector('.revcm');cm.value='cabasa checked';
+      o.side=TN.side;const cm=document.querySelector('.revcm');cm.value='pedal checked';
       cm.dispatchEvent(new Event('input'));
       [...document.querySelectorAll('.revstars button')][3].click();await w(900);
-      o.advanced=TN.i===3&&S.playing;o.saved=tdLoad()['cabasa-b'];
-      /* a levels item really plays its song section, with levels off on side 2 */
-      TN.i=0;TN.cur=null;tdDraw();await w(80);tnPlay(TODAY[0],1);await w(900);
-      o.levelPlay=S.playing&&S.mode==='track'&&REV.playing==='levels-peak-b';
-      /* bassline flow on italo-bite (index 18): play OLD (polite) LINE, switch NEW
-         (bitten) LINE live, star advances onto dub-growl, whose stepper pins line 2 */
-      TN.i=18;TN.lineIx=0;TN.cur=null;tdDraw();await w(80);
-      [...document.querySelectorAll('.tnplay button')][0].click();await w(700);
-      o.linePlaying=S.playing&&REV.playing==='italo-bite';
-      [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
-      o.lineSide=TN.side;o.lineLiveNew=S.playing;
-      o.lineGhosts=(S.players.bass.pat||[]).filter(e=>e&&e.ghost).length;
-      const cm2=document.querySelector('.revcm');cm2.value='bite checked';
-      cm2.dispatchEvent(new Event('input'));
-      [...document.querySelectorAll('.revstars button')][4].click();await w(900);
-      o.lineAdvanced=TN.i===19&&S.playing;o.lineSaved=tdLoad()['italo-bite'];
-      [...document.querySelectorAll('.tnlines button')][1].click();await w(300);
-      o.stepped=TN.lineIx===1&&S.players.bass.spec.style==='dub'&&S.players.bass.spec.line===5&&S.bassTone==='sub';
+      o.advanced=TN.i===1&&S.playing;o.saved=tdLoad()['str-pedal-guard'];
       o.text=tdText();
       closeSheet();await w(200);
       o.restored=ident()===before&&!S.playing;o.ident=[before,ident()];
-      o.flagsAfterClose=flags();o.seenKept=!!(S.dealSeen&&S.dealSeen.zz===1);
+      o.seenKept=!!(S.dealSeen&&S.dealSeen.zz===1);
       todaySheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
-    want_ids = ['levels-peak-b', 'wgate-philly-b', 'cf2-follow-off-b', 'cf2-bass-ends-b',
-                'ff-cosmic-b', 'cabasa-b', 'arp-munich', 'arp-paris', 'xform-hook', 'xform-band',
-                'str-violinrise', 'str-celloanswer', 'str-deal',
-                'chords-stay', 'chords-plain', 'chords-sus2', 'chords-italo-rotation',
-                't3-moog-house', 'italo-bite', 'dub-growl', 'percw-italo', 'strw-philly', 'brass-fix',
-                'shadow-dbl', 'shadow-glow', 'fills-one-roll', 'solens-solina',
-                'fit-gentle-2', 'grown-line-2', 'grown-arp-2', 'fit-grown',
-                'cf-perc', 'cf-worlds', 'cf-strings', 'cf-appr', 'styledeal-live',
-                'pend-answer', 'pend-long', 'pend-space', 'pend-bar8', 'hold-gospel', 'light-36k',
-                'perf-trumpet', 'perf-brass', 'perf-flute', 'perf-line', 'turn-seam',
-                'str8-answer', 'bclose-philly', 'bclose-rink', 'bclose-modern', 'light-32k',
-                'stay-arch', 'stay-gap', 'reshape-stairs', 'pedal-philly', 'pedal-munich', 'breathe-sunset', 'breathe-paris',
-                'prog-munich-shuttle', 'prog-garage-vamp', 'prog-garage-slow', 'prog-philly-sus',
-                'kgate-band', 'greg-lower', 'gring-ring',
-                'siblings-philly', 'artic-marks', 'subchord-final',
-                'basschk-approaches', 'strsnap-start', 'hooktrue-arch',
-                'progfit-munich', 'progfit-paris', 'progfit-philly',
-                'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser',
-                'hook-stays-in-key']
-    check(r['n'] == 81 and r['ids'] == want_ids and len(set(r['ids'])) == 81, f"queue: {r['n']} {r['ids']}")
-    # 63 -> 60 ratable: brass-fix, basschk-approaches and hooktrue-arch retired as
-    # decided on 2026-12-15 (ear verdicts in; their flags/old paths deleted or flipped).
-    # FAULT HUNT 2026-12-15: percw-italo and breathe-sunset retired (sheet faults),
-    # str-pedal-guard + str-seam-cut added (60), then CLAUDE NOTE-FAULTS added
-    # chord-colours-inkey + keys-passing-chord (62 ratable of 79).
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/64 rated'), f"title/header: {r['title']} {r['header']}")
+    want_ids = ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord',
+                'band-feel-looser', 'hook-stays-in-key']
+    check(r['n'] == 6 and r['ids'] == want_ids and len(set(r['ids'])) == 6, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/6 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
-    check(a['levels-peak-b:0']['lvlOf'] is not None and a['levels-peak-b:1']['lvlOf'] is not None, f"peak levels on both sides (levels A/B retired): {a}")
-
-    check(a['cabasa-b:0']['percSnd'] == 'cabasa' and a['cabasa-b:0']['percCb'] > 0, f"cabasa item plays bell hits under the cabasa sound: {a}")
-
-    check(a['chords-stay:0']['progSlots'] == a['chords-stay:1']['progSlots'] and a['chords-stay:0']['progSlots'] is not None, f"chords-stay sides play the groove's own progression: {a['chords-stay:0']['progSlots']} {a['chords-stay:1']['progSlots']}")
-    check(a['chords-italo-rotation:0']['progSlots'] == a['chords-italo-rotation:1']['progSlots'], f"italo-rotation sides play the groove's own progression: {a}")
-    check(a['chords-plain:0']['voiceInts'] == a['chords-plain:1']['voiceInts'], f"plain sides sound the card's own colour intervals: {a}")
-    check(a['chords-sus2:0']['voiceInts'] == a['chords-sus2:1']['voiceInts'], f"sus2 sides sound the card's own colour intervals: {a}")
-    bedmap = {p: i for i, p in enumerate(['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr'])}
-    def bed_is(row, keep):
-        return all(row['bed'][bedmap[p]] is (p not in keep) for p in bedmap)
-    for it in ('t3-moog-house', 'italo-bite', 'dub-growl'):
-        for k in (0, 1):
-            check(bed_is(a[it + ':' + str(k)], {'drums', 'bass'}), f"{it} bed is drums+bass only: {a[it + ':' + str(k)]}")
-    check(bed_is(a['cf2-follow-off-b:0'], {'drums', 'bass', 'lead'}), f"cf2 follow bed is hook+bass+drums: {a['cf2-follow-off-b:0']}")
-    check(bed_is(a['cf2-bass-ends-b:0'], {'drums', 'bass', 'perc'}), f"cf2 bass bed is drums+bass+perc: {a['cf2-bass-ends-b:0']}")
-    check(bed_is(a['cabasa-b:0'], {'drums', 'perc'}), f"cabasa bed is drums+perc: {a['cabasa-b:0']}")
-    check(a['italo-bite:0']['bassGhosts'] > 0 and a['italo-bite:1']['bassGhosts'] > 0, f"the bitten line's ghosts play on both sides: {a['italo-bite:0']['bassGhosts']} {a['italo-bite:1']['bassGhosts']}")
-    check(a['dub-growl:0']['bassTone'] == 'sub' and a['dub-growl:1']['bassTone'] == 'vabass', f"dub-growl sides pin the bass sound: {a['dub-growl:0']['bassTone']} {a['dub-growl:1']['bassTone']}")
-    check(a['t3-moog-house:0']['bassSpec'] == ['moog', 0] and a['italo-bite:0']['bassSpec'] == ['italo', 0] and a['dub-growl:0']['bassSpec'] == ['dub', 4], f"lines pins land: {a}")
+    check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     check(r['brassBaked'] == {'cut': 1500, 'vel': 0.8, 'flag': 'undefined', 'apply': 'undefined'}, f"brass baked (retune + hornens level rider, toggle deleted): {r['brassBaked']}")
-    check(a['styledeal-live:0']['sdScale'] in ('ionian', 'mixolydian') and a['styledeal-live:1']['sdScale'] in ('ionian', 'mixolydian'), f"styledeal sides deal a live scale: {a['styledeal-live:0']} {a['styledeal-live:1']}")
-    check(a['brass-fix:0']['brassCut'] == 1500 and a['brass-fix:1']['brassCut'] == 1500, f"brass values baked, no swap on either side: {a['brass-fix:0']} {a['brass-fix:1']}")
-    check(bed_is(a['solens-solina:0'], {'drums', 'bass', 'hstr'}), f"solens bed is drums+bass+strings only: {a['solens-solina:0']}")
-    check(bed_is(a['brass-fix:0'], {'drums', 'bass', 'lead'}), f"brass bed is drums+bass+lead only: {a['brass-fix:0']}")
-    for it in ('fit-gentle-2', 'grown-line-2', 'grown-arp-2', 'fit-grown'):
-        for k in (0, 1):
-            check(bed_is(a[it + ':' + str(k)], {'drums', 'bass', 'lead'}), f"{it} bed is drums+bass+hook only: {a[it + ':' + str(k)]}")
-        check(r['hf'][it]['na'] > 0 and r['hf'][it]['nb'] > 0, f"{it} both sides carry hook notes: {r['hf'][it]}")
-        check(r['hf'][it]['hfLeft'] > 0 and r['hf'][it]['hfAfterReset'] == 0, f"{it} fit/grown stash built at setup and cleared by tnResetAB: {r['hf'][it]}")
-    check(r['hf']['grown-line-2']['differ'], 'grown line differs from the written card')
-    check(r['hf']['grown-arp-2']['differ'], 'grown arp differs from the grown line')
-    check(r['hf']['fit-gentle-2']['differ'], 'FIT GENTLE audibly touches the judged hook (the tnSetup re-deal guard found a written hook it moves, not the spec seed\'s shadow hook)')
-    check(r['hf']['fit-grown']['differ'], 'FIT GENTLE audibly touches the grown line (the tnSetup re-deal guard found a groove whose grown line it moves)')
-    # (the brassPat side-switch identity check left with the BRASS_OLD retirement:
-    # there are no sides left to switch — the baked values are asserted above)
-
-    for it in ('pend-answer', 'pend-long', 'pend-space', 'pend-bar8'):
-        # v1.821: the merge these items auditioned is deleted; both sides run the
-        # shipped stack now, so there is no pend flag left to check — beds only.
-        for k in (0, 1):
-            check(bed_is(a[it + ':' + str(k)], {'drums', 'bass', 'lead'}), f"{it} bed is drums+bass+lead only: {a[it + ':' + str(k)]}")
-    check(bed_is(a['kgate-band:0'], {'drums', 'bass', 'keys'}), f"kgate bed is drums+bass+keys only: {a['kgate-band:0']}")
-    check(bed_is(a['greg-lower:0'], {'drums', 'bass', 'chank'}), f"greg bed is drums+bass+chank only: {a['greg-lower:0']}")
-    check(bed_is(a['gring-ring:0'], {'drums', 'bass', 'chank'}), f"gring bed is drums+bass+chank only: {a['gring-ring:0']}")
-    check(all(all(v in (False, None) for v in row.values()) for k, row in a.items() if k.endswith(':reset')), 'every item resets all A/B flags')
-    # the shadow items' OLD LIVE side has no lead pattern by design (the hook is derived
-    # live from the bass — its notes are proven in held_items_15_21_22), so it is exempt
-    bad = [s for s in r['sides'] if int(s.rsplit(':', 2)[1]) < 1 and not s.startswith('t3-') and ':OLD LIVE:' not in s]
+    bad = [s2 for s2 in r['sides'] if int(s2.rsplit(':', 2)[1]) < 1]
     check(not bad, f"sides with an empty hook: {bad}")
-    badb = [s for s in r['sides'] if s.split(':')[0] in ('t3-moog-house', 'italo-bite', 'dub-growl') and int(s.rsplit(':', 1)[1]) < 1]
-    check(not badb, f"bassline sides with an empty bass: {badb}")
+    badb = [s2 for s2 in r['sides'] if int(s2.rsplit(':', 1)[1]) < 1]
+    check(not badb, f"sides with an empty bass: {badb}")
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
-    check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'cabasa checked' and r['saved']['side'] == 'THIN SHAKER', f"star saves + advances: {r['saved']}")
-    check(r['levelPlay'], 'levels item plays its song section')
-    check(r['linePlaying'] and r['lineSide'] == 1 and r['lineLiveNew'], f"bassline play + live side switch: {r}")
-    check(r['lineGhosts'] > 0, 'bitten line plays its ghost 16ths live')
-    check(r['stepped'], 'dub-growl stepper pins the second dub line with the side tone')
-    check(r['lineAdvanced'] and r['lineSaved']['st'] == 5 and r['lineSaved']['c'] == 'bite checked' and r['lineSaved']['side'] == 'NEW LINE', f"bassline star saves + advances: {r['lineSaved']}")
-    check(r['text'].split('\n')[0].endswith('— 2/64 rated') and r['text'].startswith('TODAY v') and 'cabasa-b | 4★' in r['text'] and 'italo-bite | 5★' in r['text'] and 'bite checked' in r['text'], f"copy text: {r['text'][:120]}")
-    check(r['restored'] and r['resume'] == 3, f"groove restored, resume at first unrated (v1.857 queue order: cf2-bass-ends-b follows the rated cabasa-b in batch 1): {r['restored']} {r['resume']}")
-    check(not any(r['flagsAfterClose'].values()), f"A/B flags reset on leaving: {r['flagsAfterClose']}")
+    check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'AS SHIPPED', f"star saves + advances: {r['saved']}")
+    check(r['text'].split('\n')[0].endswith('— 1/6 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (str-seam-cut follows the rated str-pedal-guard): {r['restored']} {r['resume']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
     pg2 = await page(b, url, 360, 640)
@@ -2772,47 +2630,6 @@ async def perf_layer_accents(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
-@test
-async def turn_seam_item(b, url):
-    """v1.807 TURN SEAM FIX on its TODAY item's own setup: the item pins the
-    bench bed (C aeolian canonical, drums+bass+lead), and over the 8-bar pass
-    the bar-8 climax at step 120 plays 74 (the bar's own chord) — never 83
-    (the V-chord transplant the fix retired) — while the bass still turns."""
-    pg = await page(b, url)
-    snap = await pg.evaluate('''async()=>{ensureAudio();
-      localStorage.removeItem('dd_today'); todaySheet(); await new Promise(r=>setTimeout(r,150));
-      const x=TODAY.find(i=>i.id==='turn-seam'); tnSetup(x);
-      const s={slots:S.slots.slice(),key:S.key,scale:S.scale,bpm:S.bpm,pack:S.pack,
-        kn:JSON.parse(JSON.stringify(S.kn||{})),hookAns:!!S.hookAns,loop8:!!S.loop8,parts:{}};
-      for(const p of PL){const P=S.players[p];
-        s.parts[p]={pat:JSON.parse(JSON.stringify(P.pat||[])),spec:JSON.parse(JSON.stringify(P.spec||{})),dens:P.dens,snd:P.snd};}
-      return s;}''')
-    js = '''async(a)=>{const snap=a.snap; ensureAudio();
-      S.key=snap.key;S.scale=snap.scale;applyScale();S.bpm=snap.bpm;S.pack=snap.pack;
-      S.kn=JSON.parse(JSON.stringify(snap.kn||{}));
-      for(const p of PL){const sp=snap.parts[p]; if(!sp||!sp.spec||!Object.keys(sp.spec).length)continue;
-        try{applyCard({p,rs:1234567,dens:sp.dens!=null?sp.dens:0.5,snd:sp.snd,f:JSON.parse(JSON.stringify(sp.spec)),title:'',tags:[],sub:''});}catch(e){}
-        S.players[p].pat=JSON.parse(JSON.stringify(sp.pat)); dropCache(p);}
-      S.slots=snap.slots.slice(); S.hookAns=snap.hookAns; S.loop8=snap.loop8;
-      revKeepOnly(PL.slice()); stop();
-      const keepMT=MT; window.__cap=[];
-      MT=(p,t,m,len,vel)=>{if(p==='lead'||p==='bass')window.__cap.push([p,t,m]);return keepMT(p,t,m,len,vel);};
-      perfNote=()=>null; /* the note grid stays exact: no performance timing offsets */
-      await exportFast('devloop'); MT=keepMT;
-      const d=60/S.bpm/4, t0=Math.min(...window.__cap.map(c=>c[1]));
-      const pick=p=>window.__cap.filter(c=>c[0]===p).map(([q,t,m])=>[Math.round((t-t0)/d),m]);
-      return {lead:pick('lead'),bass:pick('bass'),slots:S.slots.map(ci=>CH[ci].off)};}'''
-    # the renders run on fresh pages: in the sheet's own page state exportFast
-    # captures nothing (the known sheet-state quirk) — the judge-pack transplant
-    pg2 = await page(b, url)
-    fix = await pg2.evaluate(js, {'snap': snap})
-    check(fix['slots'] == [0, 8, 3, 10], f"item bed pinned canonical: {fix['slots']}")
-    check([120, 74] in fix['lead'] and [120, 83] not in fix['lead'],
-          f"the bar-8 climax keeps the bar's own chord (74, never the 83 transplant): {[n for n in fix['lead'] if n[0] == 120]}")
-    check(any(s >= 112 for s, _ in fix['bass']), 'the bass still turns in the last bar')
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
-
-
 # v1.821: the phrase_end_single_owner test is retired with the code it covered — the
 # v1.782 phrase-end merge (phraseEnd/PEND_OLD) was deleted in the cleanup pass after
 # Wim's pend verdicts (v1.813 retired the items; the shipped stack stays). The stack's
@@ -2834,33 +2651,6 @@ async def skipped_sounds_never_dealt(b, url):
 
 
 @test
-async def today_ab_changes_only_the_judged_part(b, url):
-    """v1.813 (Wim: a rating compares one change): every deal-time TODAY item that is on the
-    queue plays side B as side A's groove with only the judged part(s) from B's own deal —
-    the other parts are identical — and the judged part really differs (no empty items)."""
-    pg = await page(b, url)
-    await pg.evaluate("()=>{try{TODAY.forEach(x=>{if(x.off==='reset')delete x.off})}catch(e){}}")  # v1.861: test the sheet machinery on the pre-reset queue
-    r = await pg.evaluate('''()=>{ensureAudio();const out={};const PLs=['drums','perc','bass','chank','keys','lead','hstr'];
-      for(const x of TODAY){if(!TN_TRANS[x.kind]||x.off)continue;
-        TN={i:TODAY.indexOf(x),side:0,lineIx:0,cur:null,say:''};REV={open:true,take:revTake(),item:null,ab:null,today:true};
-        for(const k in TN_CACHE)delete TN_CACHE[k];
-        TN.side=1;tnSetup(x);const B=snapshot();TN.side=0;tnSetup(x);const A=snapshot();tnResetAB();
-        const d=PLs.filter(p=>JSON.stringify(A.players[p].pat)!==JSON.stringify(B.players[p].pat));
-        out[x.id]={want:TN_TRANS[x.kind],d,key:A.key!==B.key||A.scale!==B.scale,prog:A.slots.join()+'/'+A.chordRate!==B.slots.join()+'/'+B.chordRate}}
-      return out}''')
-    for k, v in r.items():
-        want = set(v['want'])
-        if want == {'key'}:
-            check(v['key'] and not v['d'], f"{k}: only key/scale differ: {v}")
-        elif want == {'prog'}:
-            # v1.828: a progression item — every part's pattern identical, the progression differs
-            check(v['prog'] and not v['d'] and not v['key'], f"{k}: only the progression differs: {v}")
-        else:
-            check(v['d'] and set(v['d']) <= want, f"{k}: only the judged part differs, and it does: {v}")
-    check(len(r) >= 15, f"deal-time items covered: {len(r)}")
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
-
-@test
 async def magic_button_varies_written_notes(b, url):
     """MINE > WRITE > MAGIC on every writer: no error (it threw `commit is not defined`), the note values stay in range."""
     pg = await page(b, url)
@@ -2875,37 +2665,6 @@ async def magic_button_varies_written_notes(b, url):
     check(sum(1 for v in r.values() if v) >= 4, f"the MAGIC button was found: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
-
-@test
-async def today_ab_v1825_stay_batch(b, url):
-    """v1.827 (Wim: fix): the v1.825 stay/follow batch shipped without TODAY items. Each new item
-    really switches its one behaviour: stay/reshape change the hook's follow mode and its pitches,
-    pedal turns pedal bars on and off, breathe deals a breathing card on A and an old-deck card on B
-    (the B-side merge is covered by today_ab_changes_only_the_judged_part)."""
-    pg = await page(b, url)
-    await pg.evaluate("()=>{try{TODAY.forEach(x=>{if(x.off==='reset')delete x.off})}catch(e){}}")  # v1.861: test the sheet machinery on the pre-reset queue
-    r = await pg.evaluate('''()=>{ensureAudio();const out={};
-      for(const x of TODAY.filter(x=>['stay','reshape','pedal','breathe'].includes(x.kind))){
-        TN={i:TODAY.indexOf(x),side:0,lineIx:0,cur:null,say:''};REV={open:true,take:revTake(),item:null,ab:null,today:true};
-        for(const k in TN_CACHE)delete TN_CACHE[k];
-        const side=sd=>{TN.side=sd;tnSetup(x);tnApply(x,sd);const L=S.players.lead,o={mode:followMode('lead'),
-          pedal:[0,1,2,3,4,5,6,7].filter(b=>bassPedalBar(b)).length,breath:!!(hookOf(L.spec)||{}).breath,hook:(hookOf(L.spec)||{}).n};
-          o.pitches=JSON.stringify(S.slots.map(ci=>(L.pat||[]).map((e,s)=>e?hookPitchOf(e,ci,s%16):null)));return o};
-        const A=side(0),B=side(1);tnResetAB();
-        out[x.id]={kind:x.kind,A:{...A,pitches:undefined},B:{...B,pitches:undefined},samePitch:A.pitches===B.pitches}}
-      return out}''')
-    for k, v in r.items():
-        A, B = v['A'], v['B']
-        if v['kind'] == 'stay':
-            check(A['mode'] == 'home' and B['mode'] is None and not v['samePitch'], f"{k}: stays on A, follows on B: {v}")
-        if v['kind'] == 'reshape':
-            check(A['mode'] == 'reshape' and B['mode'] is None, f"{k}: reshapes on A, follows on B: {v}")
-        if v['kind'] == 'pedal':
-            check(A['pedal'] > 0 and B['pedal'] == 0, f"{k}: pedal bars on A only: {v}")
-        if v['kind'] == 'breathe':
-            check(A['breath'] and not B['breath'], f"{k}: breathing card on A only: {v}")
-    check(len(r) == 7, f"seven items: {list(r)}")
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
 async def today_blind_pick(b, url):
@@ -2938,14 +2697,14 @@ async def today_ratings_migration(b, url):
     entry wins over a legacy entry for the same id, the old stores are left untouched,
     ratings for ids no longer in the queue (drums-disco and t3-italo both left the queue
     in v1.769, their verdicts applied) stay stored but are never shown or copied,
-    and resume lands on the first item unrated across all three stores."""
+    and resume lands on the first item unrated across all three stores. (2026-12-16: the
+    shown rating rides on a live item, str-pedal-guard — the queue holds only the six now.)"""
     pg = await page(b, url)
-    await pg.evaluate("()=>{try{TODAY.forEach(x=>{if(x.off==='reset')delete x.off})}catch(e){}}")  # v1.861: test the sheet machinery on the pre-reset queue
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       localStorage.setItem('dd_tonight',JSON.stringify({'drums-disco':{st:4,c:'first new',side:'CALIBRATED'},
         'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'}}));
       localStorage.setItem('dd_tonight3',JSON.stringify({'t3-italo':{st:5,c:'lines checked',side:'NEW LINE'}}));
-      localStorage.setItem('dd_today',JSON.stringify({'chords-stay':{st:3,c:'today wins',side:'ONE CHORD'},
+      localStorage.setItem('dd_today',JSON.stringify({'str-pedal-guard':{st:3,c:'today wins',side:'PEDALS CHECKED'},
         'drums-disco':{st:2,c:'today version',side:'OLD POCKET'}}));
       todaySheet();await w(150);
       const o={resume:TN.i,load:tdLoad(),text:tdText(),
@@ -2959,13 +2718,13 @@ async def today_ratings_migration(b, url):
     L = r['load']
     check(L['drums-disco']['st'] == 2 and L['drums-disco']['c'] == 'today version', f"dd_today wins on conflict: {L.get('drums-disco')}")
     check(L['t3-italo']['st'] == 5 and L['t3-italo']['c'] == 'lines checked' and L['t3-italo']['side'] == 'NEW LINE', f"tonight3 rating migrated intact: {L.get('t3-italo')}")
-    check(L['chords-stay']['st'] == 3 and L['chords-stay']['c'] == 'today wins', f"dd_today rating kept: {L.get('chords-stay')}")
+    check(L['str-pedal-guard']['st'] == 3 and L['str-pedal-guard']['c'] == 'today wins', f"dd_today rating kept: {L.get('str-pedal-guard')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/64 rated') and 'chords-stay | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/6 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
-    check(r['resume'] == 5, f"resume at first unrated across all stores (v1.857 queue order: cabasa-b leads batch 1): {r['resume']}")
+    check(r['resume'] == 1, f"resume at first unrated across all stores (str-pedal-guard rated, str-seam-cut is next): {r['resume']}")
     check('1 rated' in r['cover'], f"cover counts migrated ratings: {r['cover']}")
     check(not pg.errs, f'page errors: {pg.errs[:2]}')
 
@@ -3056,24 +2815,27 @@ async def today_snap_guard(b, url):
 
 @test
 async def today_queue_reset(b, url):
-    """v1.861 FULL RESET (Wim 2026-12-15): the TODAY sheet shows only the items that judge the current, unrated
-    changes; every older item is off ('reset'), still defined, its stored ratings untouched."""
+    """v1.861 FULL RESET (Wim 2026-12-15): the TODAY sheet shows only the items that judge the current,
+    unrated changes. 2026-12-16: the retired definitions were deleted outright under the compatibility
+    suspension — the queue IS the six live items now, and stored ratings for deleted ids stay in
+    dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
     check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'], f"live queue: {r['on']}")
-    check(r['reset'] > 50 and r['all'] == 81, f"older items kept but off: {r}")
+    check(r['reset'] == 0 and r['all'] == 6, f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
 @test
 async def today_batches_of_six(b, url):
     """v1.857 TODAY batches of 6 (Wim): the sheet walks the queue in labelled batches of six —
-    batch 1 is the listening programme's set 1 (cabasa-b, cf2-bass-ends-b, wgate-philly-b,
-    ff-cosmic-b, italo-bite, dub-growl) in that order, the header reads BATCH n with the item's
-    place in the batch and the batch's rated count, SKIP stays inside the batch and says why
-    at its end, a fully rated batch offers NEXT BATCH ▸, and PREV BATCH walks back."""
+    the header reads BATCH n with the item's place in the batch and the batch's rated count,
+    SKIP stays inside the batch and says why at its end, a fully rated batch offers
+    NEXT BATCH ▸, and PREV BATCH walks back. Since the retired queue was deleted
+    (2026-12-16) the queue IS one batch — the six live items in queue order — so the walk
+    covers exactly one batch, no hop is ever offered, and a fully rated batch reopens on
+    its first item with the full count in its header."""
     pg = await page(b, url)
-    await pg.evaluate("()=>{try{TODAY.forEach(x=>{if(x.off==='reset')delete x.off})}catch(e){}}")  # v1.861: test the sheet machinery on the pre-reset queue
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today');
       const o={order:tdOrder().map(i=>TODAY[i].id),nOn:TODAY.filter(tdOn).length};
       o.sizes=[];for(let k=0;k<o.order.length;k+=6)o.sizes.push(Math.min(6,o.order.length-k));
@@ -3083,23 +2845,17 @@ async def today_batches_of_six(b, url):
       for(let k=0;k<7;k++){[...document.querySelectorAll('.revnav button')].find(x=>x.textContent.includes('SKIP')).click();await w(300);o.walk.push(TODAY[TN.i].id)}
       o.endSay=document.querySelector('.revsay')?.textContent||'';
       o.noHop1=!document.querySelector('.tnbnav');
-      const R={};for(const id of o.order.slice(0,6))R[id]={st:4};localStorage.setItem('dd_today',JSON.stringify(R));
+      const R={};for(const id of o.order)R[id]={st:4};localStorage.setItem('dd_today',JSON.stringify(R));
       closeSheet();await w(80);todaySheet();await w(150);
-      o.at2=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||'';
-      const prev=[...document.querySelectorAll('.tnbnav button')].find(x=>x.textContent.includes('PREV BATCH'));
-      o.prevShown=!!prev; if(prev){prev.click();await w(350)}
-      o.back1=TODAY[TN.i].id;o.hdrBack=document.querySelector('.tnbatch')?.textContent||'';
-      const next=[...document.querySelectorAll('.tnbnav button')].find(x=>x.textContent.includes('NEXT BATCH'));
-      o.nextShown=!!next; if(next){next.click();await w(350)}
-      o.fwd2=TODAY[TN.i].id;closeSheet();return o}''')
-    check(r['order'][:6] == ['cabasa-b', 'cf2-bass-ends-b', 'wgate-philly-b', 'ff-cosmic-b', 'italo-bite', 'dub-growl'], f"batch 1 is set 1, in order: {r['order'][:6]}")
-    check(len(r['order']) == r['nOn'] and all(s == 6 for s in r['sizes'][:-1]) and 1 <= r['sizes'][-1] <= 6, f"the whole active queue is walked in batches of 6: {len(r['order'])} items, sizes {r['sizes']}")
-    check(r['first'] == 'cabasa-b' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
-    check(r['walk'] == ['cabasa-b', 'cf2-bass-ends-b', 'wgate-philly-b', 'ff-cosmic-b', 'italo-bite', 'dub-growl', 'dub-growl', 'dub-growl'], f"SKIP walks batch 1 and stops at its end: {r['walk']}")
-    check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered early: {r['endSay']}")
-    check(r['at2'] == 'cf2-follow-off-b' and r['hdr2'] == 'BATCH 2 · 1 of 6 · 0 of 6 rated', f"with batch 1 rated, reopening resumes at batch 2: {r['at2']} / {r['hdr2']}")
-    check(r['prevShown'] and r['back1'] == 'cabasa-b' and r['hdrBack'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated', f"PREV BATCH walks back to the finished batch 1: {r['back1']} / {r['hdrBack']}")
-    check(r['nextShown'] and r['fwd2'] == 'cf2-follow-off-b', f"a finished batch offers NEXT BATCH and it hops on: {r['fwd2']}")
+      o.atFull=TODAY[TN.i].id;o.hdrFull=document.querySelector('.tnbatch')?.textContent||'';
+      o.noHop2=!document.querySelector('.tnbnav');
+      closeSheet();return o}''')
+    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'], f"the queue is the six live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6], f"the whole active queue is one batch of 6: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['first'] == 'str-pedal-guard' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
+    check(r['walk'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'hook-stays-in-key', 'hook-stays-in-key'], f"SKIP walks the batch and stops at its end: {r['walk']}")
+    check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered: {r['endSay']}")
+    check(r['atFull'] == 'str-pedal-guard' and r['hdrFull'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated' and r['noHop2'], f"fully rated, the batch reopens at its head with the full count and still no hop: {r['atFull']} / {r['hdrFull']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -3129,23 +2885,15 @@ async def cabasa_shaker_has_body(b, url):
 
 @test
 async def dub_growl_deal_is_canonical(b, url):
-    """v1.769 DUB HOLD GROWL: Wim heard the rewritten dub lines 'sometimes' render as a
-    smooth sine sub with no mid growl. One proven half of that: the kit and perc
-    renders drew from Math.random, so the same kit came out different on every
-    render — nothing downstream of a render could be visit-stable. Renders now run
-    on their own seeded stream (renderRng in 41-drums.js): this test renders the
-    same drum kit and the same perc kit twice with the caches cleared in between
-    and demands byte-identical samples (on pristine v1.765 both differ), and the
-    dub-growl item's dealt bass pattern — the part Wim judges — is identical with
-    cold and warm kit caches. (Whole-groove deals still carry older residual
-    state-dependence in other parts' sound picks; that is what TN_CACHE exists
-    for, and the item is snapshot-cached like every TODAY item.) The item's two
-    sides are the same shipped line on the sub-only tone ('sub') vs the growl
-    tone (vabass): in a bass-only render, the vabass side's later long holds
-    attack with mid-band energy, the sub side's holds stay near-pure sine. (The
-    first builder draft used the juno tone as the sub side; measured, juno
-    carries as much midrange as vabass at the early holds — the tone actually
-    named 'sub' is the honest sub-only side.)"""
+    """v1.769 DUB HOLD GROWL, the half that outlived the item: Wim heard the rewritten dub
+    lines 'sometimes' render as a smooth sine sub with no mid growl. One proven half of
+    that: the kit and perc renders drew from Math.random, so the same kit came out
+    different on every render — nothing downstream of a render could be visit-stable.
+    Renders now run on their own seeded stream (renderRng in 41-drums.js): this test
+    renders the same drum kit and the same perc kit twice with the caches cleared in
+    between and demands byte-identical samples (on pristine v1.765 both differ).
+    (The item half — the dub-growl deal and its sub/vabass sides — left with the item
+    when the retired TODAY queue was deleted on 2026-12-16.)"""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();
       const sig=b=>{const d=b.getChannelData?b.getChannelData(0):b;let s=0;
@@ -3154,33 +2902,8 @@ async def dub_growl_deal_is_canonical(b, url):
       const percSig=()=>{const K=percKitBy('cabasa');return Object.keys(K).sort().map(k=>k+':'+sig(K[k])).join('|')};
       const k1=kitSig(); delete KITS['P808|'+S.key]; const k2=kitSig();
       const p1=percSig(); delete PKITS['cabasa|'+S.key]; const p2=percSig();
-      TN={i:0,side:0,lineIx:0,cur:null,say:''};
-      const x=TODAY.find(y=>y.id==='dub-growl');
-      const deal=()=>{for(const k in TN_CACHE)delete TN_CACHE[k];TN.lineIx=0;TN.cur=null;tnSetup(x);
-        return JSON.stringify(S.players.bass.pat)};
-      const a=deal();
-      revDeal(777,PACK_BY.rink);tnResetAB();
-      for(const k in KITS)delete KITS[k];for(const k in PKITS)delete PKITS[k];
-      const b2=deal();
-      /* bass-only renders of both sides, mid-band (250-1500 Hz) share at the hold attacks */
-      const midAt=async side=>{TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,side);
-        PL.forEach(p=>{if(p!=='bass')S.players[p].mute=true});
-        const rr=await exportFast('devloop');const f=rr.taps[0][1].file('mix');
-        const buf=await ctx.decodeAudioData(await (await f.blob).arrayBuffer());
-        const d=buf.getChannelData(0),sr=buf.sampleRate,step=60/S.bpm/4;
-        const shareAt=st=>{const t0=st*step,seg=d.slice(Math.floor(t0*sr),Math.floor((t0+0.11)*sr));
-          const band=(lo,hi)=>{let e=0;for(let f=lo;f<hi;f+=20){const w=2*Math.PI*f/sr;let re=0,im=0;
-            for(let i=0;i<seg.length;i++){re+=seg[i]*Math.cos(w*i);im-=seg[i]*Math.sin(w*i)}e+=re*re+im*im}return e};
-          return band(250,1500)/(band(30,8000)||1)};
-        /* the line's later long holds (steps 32 and 48), averaged: the growl lives
-           in those attacks; a single window wobbles with the render's humanise */
-        return (shareAt(32)+shareAt(48))/2};
-      const growl=await midAt(1),sub=await midAt(0);
-      return {kit:k1===k2,perc:p1===p2,a,b:b2,growl,sub}}''')
+      return {kit:k1===k2,perc:p1===p2}}''')
     check(r['kit'] and r['perc'], 'kit and perc renders byte-identical across cache clears (renderRng)')
-    check(r['a'] == r['b'], 'dub-growl dealt bass pattern identical with cold kit caches')
-    check(r['growl'] > 0.4, f"vabass side attacks the later holds with growl (mid share, steps 32+48 avg): {r['growl']:.3f}")
-    check(r['sub'] < 0.3 and r['growl'] > 2 * r['sub'], f"sub side stays a smooth sine by comparison: {r['sub']:.3f} vs {r['growl']:.3f}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4541,10 +4264,12 @@ async def batch4_sound_shape(b, url):
     3b: gtrFrag's voicing band moves down 5 semitones (tops 66-75 -> 61-70, median top -5,
     chord sizes untouched — the size half of 3b was killed by the register measurement).
     3a: dealt keys stabs gain the missing 0.5-1 beat gate band — 2-3 step gates
-    on the pinned kgate-band item (paris 5011).
+    on the pinned kgate-band deal (paris 5011).
     3c: RING-family chank strokes sustain into their air — ring marks on
-    the pinned gring-ring item (paris 5009, OFFBEAT RING). greg (rink 5010) is
-    playback-time: the dealt pattern must not move at all."""
+    the pinned gring-ring deal (paris 5009, OFFBEAT RING). greg (rink 5010) is
+    playback-time: the dealt pattern must not move at all. (The deals were the
+    kgate-band/greg-lower/gring-ring TODAY items until the queue deletion of
+    2026-12-16; they are inline deal vehicles now.)"""
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{ensureAudio();const o={};
       if(!window.REV)REV={open:false};
@@ -4557,7 +4282,12 @@ async def batch4_sound_shape(b, url):
       o.frag={n:tops.length,newMed:med(tops),
         newIn:tops.filter(t=>t>=61&&t<=70).length/Math.max(1,tops.length),
         sizeMin:Math.min(...sizes),sizeMax:Math.max(...sizes)};
-      const item=id=>TODAY.find(x=>x.id===id);
+      /* the kgate/greg/gring TODAY items were deleted with the retired queue (2026-12-16);
+         their deals live here as vehicles — tnSetup on the same seed/pack/kind deals the
+         same groove the item dealt (the kinds never had pattern machinery of their own) */
+      const item=id=>({ 'kgate-band': { id: 'kgate-band', kind: 'kgate', seed: 5011, pack: 'paris', sides: [true, false] },
+        'greg-lower': { id: 'greg-lower', kind: 'greg', seed: 5010, pack: 'rink', sides: [true, false] },
+        'gring-ring': { id: 'gring-ring', kind: 'gring', seed: 5009, pack: 'paris', sides: [true, false] } })[id];
       const strip=(p,f)=>JSON.stringify(p.map(e=>{if(!e)return e;const c={...e};delete c[f];return c}));
       let x=item('kgate-band');TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);
       const kNew=S.players.keys.pat.map(e=>e?(e.len||1):0);
@@ -4885,9 +4615,29 @@ async def chord_keypad(b, url):
 # a devloop and return them as [keptStep, pitch] pairs inside the 8-bar loop window.
 WR_FLOW_JS = '''async (a) => { ensureAudio();
   if (!window.TN) TN = { i: 0, side: 0, lineIx: 0, cur: null, say: '' };
-  const x = TODAY.find(i => i.id === a.id);
+  /* perf-line and hooktrue-arch were TODAY items until the retired queue was deleted
+     (2026-12-16); their item data lives here as deal vehicles, and the hook pin their
+     kinds used to get inside tnSetup is applied after tnApply (same card, same route) */
+  const VEH = {
+    'perf-line': { id: 'perf-line', kind: 'perf', seed: 4754, pack: 'philly', snd: 'synclead', hookIdx: 21, sides: [true, false] },
+    'hooktrue-arch': { id: 'hooktrue-arch', kind: 'hooktrue', seed: 7111, pack: 'philly', hookN: 'ARCH MOTIF', sides: [true, false] }
+  };
+  const x = TODAY.find(i => i.id === a.id) || VEH[a.id];
   TN.side = a.side; TN.lineIx = 0; TN.cur = null;
   tnSetup(x); tnApply(x, a.side);
+  if (VEH[a.id]) {
+    const H = x.hookIdx != null ? HOOK_LIB[x.hookIdx] : HOOK_LIB.find(h => h.n === x.hookN && !h.del);
+    if (H) applyCard({ p: 'lead', rs: 12345, dens: 0.45,
+      snd: x.snd || (H.snd || [])[0] || SOUNDS.lead[0][0],
+      f: x.hookIdx != null
+        ? { kind: 'riff', hook: x.hookIdx, hookN: H.n, kn: { echo: H.echo ?? 0.2 } }
+        : { kind: 'riff', hook: HOOK_LIB.indexOf(H), hookN: H.n, stay: 1, reshape: 0, kn: { echo: H.echo ?? 0.2 } },
+      title: H.n, tags: H.tags || [], sub: '' });
+    /* hooktrue's setup also isolated its bed inside tnSetup (revKeepOnly drums+bass+
+       keys+lead): the export planner voices the hook against exactly that bed, so
+       the vehicle keeps the same isolation or the seam voicing changes */
+    if (a.id === 'hooktrue-arch') revKeepOnly(['drums', 'bass', 'keys', 'lead']);
+  }
   if (a.set) eval(a.set);
   for (const [p, mu] of Object.entries(a.mutes || {})) if (S.players[p]) S.players[p].mute = mu;
   const keepMT = MT; window.__cap = [];
@@ -4903,8 +4653,9 @@ WR_FLOW_JS = '''async (a) => { ensureAudio();
 @test
 async def wrongness_synclead_retired(b, url):
     """Item 0: synclead is out of every selection pool (dealer skip list, RIFF sounds,
-    SOUNDS.lead, world + pack lead pools, PERF_PROF) and its TODAY item is retired —
-    but the patch data stays, and a groove whose lead sound IS synclead still plays it."""
+    SOUNDS.lead, world + pack lead pools, PERF_PROF) and its TODAY item is deleted
+    (2026-12-16, with the retired queue) — but the patch data stays, and a groove whose
+    lead sound IS synclead still plays it (the perf-line deal vehicle in WR_FLOW_JS)."""
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{ensureAudio();const o={};
       o.skip=LEAD_SKIP.includes('synclead');
@@ -4915,12 +4666,12 @@ async def wrongness_synclead_retired(b, url):
       o.pools=leadsOf(WORLDS).includes('synclead')||leadsOf(PACK_POOL).includes('synclead');
       o.prof=Object.prototype.hasOwnProperty.call(PERF_PROF,'synclead');
       o.patch=!!(HOOK2.synclead&&HOOK2.synclead.L&&HOOK2.synclead.L.length>1);
-      const x=TODAY.find(i=>i.id==='perf-line');o.retired=x?x.off:null;
+      o.gone=!TODAY.find(i=>i.id==='perf-line');
       return o}''')
     check(r['skip'] and not r['riff'] and not r['sounds'] and not r['pools'] and not r['prof'],
           f"synclead out of every selection pool: {r}")
     check(r['patch'], f"synclead patch data kept for saved grooves: {r}")
-    check(r['retired'] == 'retired', f"perf-line TODAY item retired: {r}")
+    check(r['gone'], f"perf-line TODAY item deleted with the retired queue: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
     pg2 = await page(b, url)
     r2 = await pg2.evaluate(WR_FLOW_JS, {'id': 'perf-line', 'side': 1, 'parts': ['lead'], 'perf': True})
@@ -5031,7 +4782,9 @@ async def wrongness_hooktrue_arch(b, url):
     the steered dealer (the app's only dealer), so the item's groove — and the
     chords the hook resolves against — is the steered deal of its seed. A saved
     groove replays through this same PLAY.lead path, so its hook notes are these
-    scored pitches. The flag identifier itself must be gone."""
+    scored pitches. The flag identifier itself must be gone. Since 2026-12-16 the
+    item definition is deleted with the retired queue; its deal lives on as the
+    hooktrue-arch vehicle in WR_FLOW_JS (same seed, pack, pin and bed)."""
     golden = [[0, 66], [2, 70], [4, 73], [10, 73], [12, 78], [16, 75], [20, 71],
               [22, 66], [26, 63], [28, 58], [32, 61], [34, 65], [36, 68], [42, 68],
               [44, 73], [48, 82], [52, 78], [54, 73], [56, 70], [58, 66], [63, 70],
@@ -5047,9 +4800,9 @@ async def wrongness_hooktrue_arch(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{ensureAudio();
       const x=TODAY.find(i=>i.id==='hooktrue-arch');
-      return {off:x&&x.off,flag:typeof HOOKTRUE_OLD}}''')
-    check(r['off'] == 'retired' and r['flag'] == 'undefined',
-          f"item retired, flag deleted: {r}")
+      return {gone:!x,flag:typeof HOOKTRUE_OLD}}''')
+    check(r['gone'] and r['flag'] == 'undefined',
+          f"item deleted with the retired queue (2026-12-16), flag deleted: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -5451,19 +5204,20 @@ async def hunt_fix_bleed_panic(b, url):
 async def hunt_fix_pedal_seam_items(b, url):
     """FAULT HUNT 2026-12-15, the two strings rules Wim ruled on from the ear
     proofs (both "better, not good"): str-pedal-guard replays the xform-hook
-    deal (seed 5151) — the PEDALS CHECKED side has zero long-note semitone
-    pedal overlaps, the AS SHIPPED side has them. str-seam-cut replays the
-    arp-paris deal (seed 4111) — the SEAM CUT side has zero seam rings, the
-    AS SHIPPED side has them."""
+    deal (seed 5151) — no long-note semitone pedal overlaps. str-seam-cut
+    replays the arp-paris deal (seed 4111) — no seam rings. The old paths
+    (PEDAL_OLD / SEAM_OLD) were deleted in v1.865, so BOTH sides now play the
+    shipped path and both must be clean; the captures must also carry real
+    strings notes, so an empty capture cannot pass vacuously."""
     pg = await page(b, url)
     r = await pg.evaluate(HUNT_CAP_JS, {'id': 'str-pedal-guard'})
-    check(r['fixed']['pedal'] == 0, f"pedalguard fixed side: no pedal overlaps: {r}")
-    check(r['old']['pedal'] > 0, f"pedalguard old side: the grind is there to judge: {r}")
+    check(r['fixed']['n'] > 0 and r['old']['n'] > 0, f"pedalguard captures carry strings notes: {r}")
+    check(r['fixed']['pedal'] == 0 and r['old']['pedal'] == 0, f"pedalguard both sides: no pedal overlaps: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
     pg = await page(b, url)
     r = await pg.evaluate(HUNT_CAP_JS, {'id': 'str-seam-cut'})
-    check(r['fixed']['rings'] == 0, f"seamcut fixed side: no seam rings: {r}")
-    check(r['old']['rings'] > 0, f"seamcut old side: the rings are there to judge: {r}")
+    check(r['fixed']['n'] > 0 and r['old']['n'] > 0, f"seamcut captures carry strings notes: {r}")
+    check(r['fixed']['rings'] == 0 and r['old']['rings'] == 0, f"seamcut both sides: no seam rings: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -5593,22 +5347,18 @@ async def hunt_fix_dealinsert_fallback(b, url):
 
 @test
 async def hunt_fix_retired_sheet_items(b, url):
-    """FAULT HUNT 2026-12-15, sheet faults: percw-italo (both sides
-    note-identical on their own deal) and breathe-sunset (side B transplants
-    a different hook entirely) are retired in the item data and stay off the
-    sheet's active order; the two new hunt items are on it."""
+    """FAULT HUNT 2026-12-15, sheet faults: percw-italo (both sides note-identical on their
+    own deal) and breathe-sunset (side B transplants a different hook entirely) were retired
+    off the sheet; the two new hunt items went on it. 2026-12-16: the retired definitions are
+    deleted outright — the fault items no longer exist in TODAY at all, and the sheet's active
+    order is exactly the six live items."""
     pg = await page(b, url)
     r = await pg.evaluate('''() => { ensureAudio(); const o = {};
-      for (const id of ['percw-italo', 'breathe-sunset']) {
-        const x = TODAY.find(t => t.id === id); o[id] = x && x.off;
-      }
-      const active = tdOrder().map(i => TODAY[i].id);
-      o.retiredOffSheet = !active.includes('percw-italo') && !active.includes('breathe-sunset');
-      o.newOnSheet = active.includes('str-pedal-guard') && active.includes('str-seam-cut');
+      o.gone = ['percw-italo', 'breathe-sunset'].every(id => !TODAY.find(t => t.id === id));
+      o.active = tdOrder().map(i => TODAY[i].id);
       return o; }''')
-    check(r['percw-italo'] == 'retired' and r['breathe-sunset'] == 'retired', f"both items retired in the data: {r}")
-    check(r['retiredOffSheet'], f"retired items stay off the sheet: {r}")
-    check(r['newOnSheet'], f"the two hunt items are on the sheet: {r}")
+    check(r['gone'], f"both sheet-fault items are deleted from the queue: {r}")
+    check(r['active'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'], f"the sheet's active order is the six live items (the two hunt items among them): {r['active']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

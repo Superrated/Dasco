@@ -177,6 +177,21 @@ sounding-pitch funnels; FIT is the report-only joint pass (detail in item 3 abov
 is undecided, pending Wim's ear on the offender list.** No version bump, nothing published from
 any of these branches.
 
+**Retired TODAY queue DELETED (Knipoog, 2026-12-16; branch `work/retired-past`, not yet published).**
+Under the saved-groove compatibility suspension (Wim: "As you say"), the 75 retired item definitions in
+`48a-today-items.js` are deleted outright (1129 → 109 lines; only the 6 live items remain), together with
+the `48b-tonight.js` machinery that existed only for their kinds (~650 lines: TN_SIDE/TN_TRANS entries,
+tnSetup/tnApply/tnPlay kind branches, tnHookfitBuild/tnGrownPat/TN_HF, tdPin/tdLine, tnLight, TD_SET1)
+and `editSheet` + its EDIT table/VEL (`46e`, unreachable since every part gained a MINE writer; the dead
+fallback in `46c` went with it). Stored ratings for the deleted ids remain in `dd_today`, harmless —
+never shown, never copied. Tests: the ones pinning only deleted behaviour are deleted
+(`turn_seam_item`, `today_ab_v1825_stay_batch`, `today_ab_changes_only_the_judged_part` — the last
+because since v1.865 both colour sides play the shipped path, so there is no judged-part difference
+left to isolate); the sheet/ratings/batch tests are re-scoped onto the live 6; the wrongness and
+batch-4 tests keep their grooves via inline deal vehicles in `tests/run.py` (WR_FLOW_JS / batch4),
+with the perf/hooktrue hook pins applied there. `today_queue_reset` now asserts the definitions are
+gone, not merely off.
+
 **v1.865 — Tier 3 stage 1 lands + the four rated old paths deleted (Knipoog).** The `work/stage-feel` branch
 (registry + FEEL stage merge) is on main. On top of it, the four A/B flags whose TODAY items Wim rated on
 2026-12-15 are deleted outright, exactly the v1.863 discipline (flag, engine branches, tnSetup/tnApply
@@ -235,10 +250,10 @@ breathe A/B failures are pre-existing on main, identical before/after).
 
 **TODAY was fully reset (v1.861, Wim 16:13: "well out of date, needs a full reset").** The sheet shows only 6 items:
 `str-pedal-guard`, `str-seam-cut`, `chord-colours-inkey`, `keys-passing-chord`, `band-feel-looser`, `hook-stays-in-key`. Every older item
-is `off: 'reset'` via the `TODAY_KEEP` rule at the end of `48a-today-items.js` — still defined, stored ratings
-kept (dd_today); for those the shipped default stands (Wim's call), so their old paths/flags may now be deleted.
-Tests that exercise the sheet machinery restore the old queue with one line; `today_queue_reset` guards the 6.
-New items: append them to TODAY and to `TODAY_KEEP`.
+was `off: 'reset'` via the `TODAY_KEEP` rule at the end of `48a-today-items.js`; the shipped default stands
+for them (Wim's call). **Superseded 2026-12-16:** the retired definitions are now deleted outright (see the
+top entry) — the `TODAY_KEEP` rule remains as the guard for future items, stored ratings for deleted ids
+stay in dd_today, and `today_queue_reset` guards the 6. New items: append them to TODAY and to `TODAY_KEEP`.
 
 **Old paths DELETED (Knipoog, 2026-12-15 evening; shipped in v1.863):** all 42 flags from
 Claude's checked list below are gone, plus `TN3_OLD`/`BASS_OLD3`/`TN3_POLITE` and the tnSetup/tnApply branches for
