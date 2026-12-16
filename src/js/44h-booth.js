@@ -1,4 +1,4 @@
-/* ---------- THE BOOTH (slice 1): a hip-hop takes session for the vocal layer ----------
+/* ---------- THE BOOTH (slices 1–2): a hip-hop takes session for the vocal layer ----------
    Design: ~/workspace/dasco-booth-design/SPEC.md. The groove loops, Lola runs the desk, the singer
    spars with their own takes: a measured GATE first (headphones required — the bleed check and the
    latency calibration are ONE measurement: the probe clicks' return time is the loop latency that
@@ -11,7 +11,12 @@
    The session mic is the slice's one engine change: ONE getUserMedia stream for the whole session —
    it never stops the groove, never mutes the output and never resets the audio engine per take
    (the old micStart did all three). Passes are cut from the continuous stream on the ctx clock.
-   Slice 2+ (comp, punch-in, stack, tune-the-keeper, X-ray) build on the Take records stored here. */
+   Slice 2 adds the COMP (SPEC §5.2): the DONE sheet becomes the comp screen — a per-bar map over
+   the takes' waveforms, per-bar timing from each take's stored verdict, a ±25 ms nudge per bar,
+   audition in the groove, KEEP rendering the map into the pad (a uniform map keeps slice 1's
+   single-take KEEP exactly) — the TAKE X-RAY (each take's stored pitch trace, drawn against the
+   guide's ghost on its comp row), and TUNE THE KEEPER behind BOOTH_TUNE (off until Wim's ear
+   passes the resynthesis proof; the raw take is never altered either way). */
 
 /* every gate/session threshold lives HERE, in one place, so the first real-phone measurement round
    (SPEC §10.1: probe return rates on wired buds, BT buds, in-ears) tunes numbers, not code */
@@ -34,6 +39,14 @@ const BOOTH_CFG = {
   maxTakes: 24, // per slot per groove (SPEC §5.4); starred/reference takes are never auto-binned
   colMs: 10 // waveform column width
 };
+
+/* TUNE THE KEEPER (SPEC §12, idea 1) is built but OFF: tuning the singer's own take rides the
+   app's proven Signalsmith path (49g-stretch.js), yet the resynthesis only ships when Wim's ear
+   has passed it on a real voice — the bench proof (~/workspace/dasco-booth-tune-proof/) covers
+   the machinery and formant behaviour by measurement, not real-voice quality. While this is
+   false, no tune control renders and no KEEP path ever tunes; the plan/render functions stay
+   directly callable so tests can prove them (0% renders bit-identical, raw takes untouched). */
+const BOOTH_TUNE = false;
 
 /* ================= pure helpers (covered directly by tests) ================= */
 
@@ -270,6 +283,139 @@ function boothJudge(meas, opts) {
   if (meas.peakDb < BOOTH_CFG.shyDb)
     return { code: 'shy', tag: head + 'SHY', say: 'Sing out — that was shy. The groove can take it.' };
   return { code: 'steady', tag: head + 'STEADY · ' + hits + ' IN', say: 'Steady — ' + hits + ' hits in the pocket.' };
+}
+
+/* ================= slice 2 pure helpers (covered directly by tests) ================= */
+
+/* the TAKE X-RAY's stored trace (§12, idea 6): the pass's live pitch points reduced onto the
+   peaks' 240-column grid, aligned to the take buffer — a point at pass-time x sits at buffer
+   time x − lat + preroll (the buffer starts one pre-roll before the pass, less the gate's lag).
+   m holds midi×10 (−1 = no pitched reading), c a 0..100 confidence from the tracker's freshness. */
+function boothTraceReduce(pts, latSec, prerollSec, loopDurSec) {
+  const cols = 240,
+    span = loopDurSec + prerollSec,
+    m = new Array(cols).fill(-1),
+    c = new Array(cols).fill(0),
+    acc = new Array(cols).fill(0),
+    cnt = new Array(cols).fill(0);
+  for (const p of pts || []) {
+    const bt = p.x - (latSec || 0) + prerollSec;
+    if (bt < 0 || bt >= span) continue;
+    const col = Math.min(cols - 1, Math.floor((bt / span) * cols));
+    acc[col] += p.midi;
+    cnt[col]++;
+    const conf = Math.round((p.a == null ? 1 : p.a) * 100);
+    if (conf > c[col]) c[col] = conf;
+  }
+  for (let i = 0; i < cols; i++) if (cnt[i]) m[i] = Math.round((acc[i] / cnt[i]) * 10);
+  return { m, c };
+}
+/* segment a stored trace into sung notes: runs of pitched columns (confidence ≥ 40), unpitched
+   gaps of ≤ 2 columns bridged (a note held across a breath of noise is still one note). Each
+   note's pitch is its columns' median. Columns are trace-grid units; colSec turns them into
+   buffer seconds. */
+function boothTraceNotes(trace) {
+  if (!trace || !trace.m) return [];
+  const runs = [];
+  let cur = null;
+  const flush = () => {
+    if (cur && cur.vals.length) {
+      const s = [...cur.vals].sort((a, b) => a - b);
+      runs.push({ a: cur.a, b: cur.b, midi: s[Math.floor(s.length / 2)] / 10 });
+    }
+    cur = null;
+  };
+  for (let i = 0; i < trace.m.length; i++) {
+    const ok = trace.m[i] >= 0 && (trace.c[i] || 0) >= 40;
+    if (ok) {
+      if (!cur) cur = { a: i, b: i, vals: [], gap: 0 };
+      cur.b = i;
+      cur.vals.push(trace.m[i]);
+      cur.gap = 0;
+    } else if (cur) {
+      if (++cur.gap > 2) flush();
+    }
+  }
+  flush();
+  return runs;
+}
+/* TUNE THE KEEPER's plan (SPEC §12, idea 1): for each sung note, the correction toward the
+   dealt guide note it overlaps most — (target − sung) × amount, clamped to ±4 semitones,
+   rounded like voxSSPlan (0.02 steps, an entry when the value moves). The last correction is
+   held across unpitched gaps, exactly as voxSSPlan holds it: the stretcher never hears a
+   gap reset. Times are BUFFER seconds (ssRender's ratio is 1, so input time = output time);
+   a trace column's buffer time is its centre, its loop time is that less the pre-roll. */
+function boothTunePlan(trace, guide, gOct, o) {
+  const amount = Math.max(0, Math.min(1, (o && o.amount) || 0)),
+    stepSec = (o && o.stepSec) || 0.125,
+    prerollSec = (o && o.prerollSec) || 0,
+    colSec = (o && o.colSec) || 0.033,
+    notes = boothTraceNotes(trace),
+    plan = [];
+  let last = null;
+  const push = (t, semi, anchor) => {
+    const r = Math.round(semi * 50) / 50,
+      tt = Math.max(0, Math.round(t * 1000) / 1000);
+    /* voxSSPlan's rule — an entry when the value moves — plus an anchor entry at a note's end
+       when it only repeats the value: the stretcher then holds the correction flat across the
+       note instead of ramping toward the next note's during its tail */
+    if (last == null || Math.abs(r - last) >= 0.02 || (anchor && plan.length && tt > plan[plan.length - 1][0] + 0.001)) {
+      plan.push([tt, r]);
+      last = r;
+    }
+  };
+  push(0, 0);
+  for (const nt of notes) {
+    const lt0 = nt.a * colSec - prerollSec,
+      lt1 = (nt.b + 1) * colSec - prerollSec;
+    let target = null,
+      bestOv = 0;
+    for (const g of guide || []) {
+      const gs = g.step * stepSec,
+        ge = (g.step + Math.max(1, g.len || 1)) * stepSec,
+        ov = Math.min(lt1, ge) - Math.max(lt0, gs);
+      if (ov > bestOv) {
+        bestOv = ov;
+        target = g.midi + (gOct || 0);
+      }
+    }
+    if (target == null) continue;
+    const corr = Math.max(-4, Math.min(4, (target - nt.midi) * amount));
+    push(nt.a * colSec, corr);
+    push((nt.b + 1) * colSec, corr, true); /* hold the note's correction to its end, then let the next note move it */
+  }
+  return plan;
+}
+/* assemble the comp (§5.2): each bar's audio is read from its take at (preN + bar·barN + offN)
+   — the take is a full loop, so the loop region wraps and both neighbours' own audio exists at
+   every join, where a 10 ms raised-cosine crossfade straddles the boundary. A uniform map over
+   one take assembles bit-identically to that take's loop: at a same-take join both sides read
+   the same samples and the two ramps sum to 1. srcs: [{data, offN}] per bar, null = silence. */
+function boothCompAssemble(srcs, barN, preN, xf) {
+  const bars = srcs.length,
+    total = bars * barN,
+    loopN = total,
+    out = new Float32Array(total),
+    half = Math.floor(xf / 2);
+  const rd = (d, si) => {
+    if (si < 0) return 0;
+    if (si < d.length) return d[si];
+    const rel = si - preN; /* past the take's end: the take is a loop — wrap into its loop region */
+    return d[preN + (((rel % loopN) + loopN) % loopN)] || 0;
+  };
+  srcs.forEach((s, b) => {
+    if (!s || !s.data) return;
+    const base = preN + b * barN + (s.offN || 0);
+    for (let i = -half; i < barN + half; i++) {
+      const oi = b * barN + i;
+      if (oi < 0 || oi >= total) continue;
+      let g = 1;
+      if (b > 0 && i < half) g = 0.5 - 0.5 * Math.cos((Math.PI * (i + half)) / xf);
+      else if (b < bars - 1 && i >= barN - half) g = 0.5 + 0.5 * Math.cos((Math.PI * (i - (barN - half))) / xf);
+      out[oi] += rd(s.data, base + i) * g;
+    }
+  });
+  return out;
 }
 
 /* ================= the realtime pitch line =================
@@ -525,7 +671,11 @@ function boothPeaks(tA, tB, cols) {
 const boothGid = () => {
   if (S.loopName) return 'n:' + S.loopName;
   try {
-    const s = JSON.stringify(snapshot());
+    /* the comp map (slice 2) is stripped before hashing: it is derived FROM the takes, so
+       letting it into the id would make every comp edit orphan the takes it points at */
+    const snap = snapshot();
+    delete snap.boothComp;
+    const s = JSON.stringify(snap);
     let h = 2166136261 >>> 0;
     for (let i = 0; i < s.length; i++) {
       h ^= s.charCodeAt(i);
@@ -612,11 +762,13 @@ async function boothTakeDel(id) {
     quiet(e);
   }
 }
-/* the §5.4 cap: past maxTakes, the oldest unstarred, unreferenced take is binned — Lola says so */
+/* the §5.4 cap: past maxTakes, the oldest unstarred, unreferenced take is binned — Lola says so.
+   A take the comp map uses is referenced by definition (slice 2): binning it would hole the map */
 async function boothTakeCap(gid, slot, takes) {
   const mine = takes.filter(t => t.slot === slot);
   if (mine.length <= BOOTH_CFG.maxTakes) return null;
-  const victim = mine.filter(t => !t.star && !t.ref).sort((a, b) => a.n - b.n)[0];
+  const comped = new Set((S.boothComp && S.boothComp.map) || []);
+  const victim = mine.filter(t => !t.star && !t.ref && !comped.has(t.id)).sort((a, b) => a.n - b.n)[0];
   if (!victim) return null;
   await boothTakeDel(victim.id);
   takes.splice(takes.indexOf(victim), 1);
@@ -1287,13 +1439,25 @@ function boothFinishPass() {
     const jd = boothJudge({ ...meas, n }, { calib });
     ses.verdict = jd;
     ses.recheck = jd.code === 'calib';
-    const rec = boothTakeRec(ses, n, buf, peaks, {
-      code: jd.code,
-      medMs: meas.medMs == null ? null : Math.round(meas.medMs),
-      pocket: Math.round(meas.stats.pocket * 100) / 100,
-      voicedBars: meas.voicedBars,
-      peakDb: Math.round(meas.peakDb * 10) / 10
-    });
+    /* the verdict stores the per-bar medians (the comp screen's timing sub-lines read them) and
+       the pass leaves its X-RAY behind: the live pitch points, reduced onto the peaks' grid */
+    const perBar = {};
+    for (const b in meas.stats.perBar) perBar[b] = Math.round(meas.stats.perBar[b].medMs);
+    const rec = boothTakeRec(
+      ses,
+      n,
+      buf,
+      peaks,
+      {
+        code: jd.code,
+        medMs: meas.medMs == null ? null : Math.round(meas.medMs),
+        pocket: Math.round(meas.stats.pocket * 100) / 100,
+        voicedBars: meas.voicedBars,
+        peakDb: Math.round(meas.peakDb * 10) / 10,
+        perBar
+      },
+      boothTraceReduce(ses.pitchPts, L / 1000, BOOTH_CFG.prerollMs / 1000, ses.loopDur)
+    );
     ses.takes.push(rec);
     boothTakePut(rec, buf);
     boothCapNote(ses);
@@ -1341,7 +1505,7 @@ function boothFinishPass() {
   boothSchedPass(false);
   boothVerdictShow();
 }
-function boothTakeRec(ses, n, buf, peaks, verdict) {
+function boothTakeRec(ses, n, buf, peaks, verdict, trace) {
   return {
     id: BOOTH.gid + ':lead:' + n,
     grooveId: BOOTH.gid,
@@ -1357,6 +1521,18 @@ function boothTakeRec(ses, n, buf, peaks, verdict) {
     harm: null,
     tail: false,
     free: !!ses.passFree,
+    gOct: ses.gOct || 0 /* the guide octave this take was sung against (the X-RAY's and tune plan's frame) */,
+    sung: {
+      /* the musical context the take was sung against — progression, key, tempo. The queued
+         progression-change handling (Wim, 2026-12-16) binds a kept vocal to these chords: a
+         later progression edit measures the stored trace against the new chords and reports
+         per bar what fits and what rubs; nothing ever re-harmonises the recorded take */
+      slots: [...(S.slots || [])],
+      key: S.key,
+      bpm: S.bpm
+    },
+    trace: trace || null /* the TAKE X-RAY (§12 idea 6): {m: midi×10|−1, c: 0..100} on the 240-col grid */,
+    tune: null /* TUNE THE KEEPER metadata ({amount}) — the raw audio is never written back */,
     peaks,
     lines: ses.lines.map(l => l.p),
     verdict,
@@ -1800,6 +1976,217 @@ function boothTagShort(t) {
   if (t.dir) s += ' · ' + BOOTH_DIRS[t.dir];
   return s;
 }
+/* ================= the comp (SPEC §5.2) =================
+   The comp is a per-bar map over the session's takes: {gid, slot, map: [takeId per bar],
+   off: {bar: ms}, ref, at}. It lives on the groove snapshot (SONG_KEYS 'boothComp') so it
+   travels with the groove; the session works on a copy and writes through on every change.
+   boothGid strips it from the take-binding hash — the map is derived from the takes, so it
+   must never feed the id the takes are filed under. */
+function boothCompDefault(ses) {
+  const t = ses.takes[boothSel(ses)];
+  return {
+    gid: BOOTH.gid,
+    slot: 'lead',
+    map: ses.takes.length ? Array(ses.loopBars).fill(t ? t.id : null) : [],
+    off: {},
+    ref: false,
+    at: Date.now()
+  };
+}
+function boothCompLoad(ses) {
+  const c = S.boothComp;
+  if (c && c.gid === BOOTH.gid && Array.isArray(c.map) && c.map.length === ses.loopBars && ses.takes.length) {
+    const ok = new Set(ses.takes.map(t => t.id)),
+      map = c.map.map(id => (ok.has(id) ? id : null));
+    if (map.every(Boolean)) {
+      ses.comp = { gid: c.gid, slot: 'lead', map, off: { ...(c.off || {}) }, ref: !!c.ref, at: c.at || 0 };
+      return;
+    }
+  }
+  ses.comp = boothCompDefault(ses);
+}
+function boothCompSave(ses) {
+  if (!ses.comp) return;
+  ses.comp.at = Date.now();
+  S.boothComp = JSON.parse(JSON.stringify(ses.comp));
+  saveSoon();
+}
+/* uniform = one take serves every bar and no bar is nudged: KEEP then stays slice 1's
+   single-take path, bit for bit */
+function boothCompIsUniform(ses) {
+  const c = ses.comp;
+  if (!c || !c.map.length) return true;
+  if (!c.map.every(id => id && id === c.map[0])) return false;
+  return !Object.values(c.off || {}).some(v => v);
+}
+/* TUNE THE KEEPER's render (behind BOOTH_TUNE): the take's stored trace → a correction plan →
+   the app's proven Signalsmith path (ssRender with formant compensation). The render MUST be
+   the timed one (ssRender's sixth argument, the CHOIR route): queued non-timed entries do not
+   survive the vendor — only the plan's last shift is heard (49g-stretch.js, the v1.830 note;
+   the bench proof in ~/workspace/dasco-booth-tune-proof/ measured exactly that: a four-note
+   plan came back as one global shift). Amount 0 — or no trace, or a plan that never moves —
+   returns the take's own buffer untouched, and nothing here ever writes a take back: the
+   tuned buffer is a KEEP-time derivative only. */
+async function boothTuneRender(t, buf) {
+  const amt = (t.tune && t.tune.amount) || 0;
+  if (!amt || !t.trace || !buf) return buf;
+  if (t._tuneBuf && t._tuneAmt === amt && t._tuneSrc === buf) return t._tuneBuf;
+  const ses = BOOTH.ses,
+    plan = boothTunePlan(t.trace, ses ? ses.ghost : [], t.gOct || 0, {
+      amount: amt,
+      stepSec: sd(),
+      prerollSec: BOOTH_CFG.prerollMs / 1000,
+      colSec: buf.duration / 240
+    });
+  if (!plan.some(p => p[1])) return buf;
+  try {
+    const out = await ssRender([buf.getChannelData(0)], buf.sampleRate, 1, plan, true, true);
+    if (out && out !== buf) {
+      t._tuneBuf = out;
+      t._tuneAmt = amt;
+      t._tuneSrc = buf;
+      return out;
+    }
+  } catch (e) {
+    quiet(e);
+  }
+  return buf;
+}
+/* render the comp map to one loop buffer: per-bar segments out of the full-loop takes,
+   nudges applied, joins crossfaded (boothCompAssemble). Null when any source is gone. */
+async function boothCompRender(ses) {
+  const c = ses.comp;
+  if (!c) return null;
+  const sr = ctx.sampleRate,
+    barN = Math.round(ses.barDur * sr),
+    preN = Math.round((BOOTH_CFG.prerollMs / 1000) * sr),
+    xf = Math.max(2, Math.round(0.01 * sr)),
+    srcs = [];
+  for (let b = 0; b < ses.loopBars; b++) {
+    const t = ses.takes.find(q => q.id === c.map[b]);
+    if (!t) return null;
+    let buf = t.buf || (await boothTakeBuf(t.id));
+    if (!buf) return null;
+    t.buf = buf;
+    if (BOOTH_TUNE && t.tune && t.tune.amount > 0) buf = await boothTuneRender(t, buf);
+    srcs.push({ data: buf.getChannelData(0), offN: Math.round((((c.off || {})[b] || 0) / 1000) * sr) });
+  }
+  const out = ctx.createBuffer(1, barN * ses.loopBars, sr);
+  out.getChannelData(0).set(boothCompAssemble(srcs, barN, preN, xf));
+  return out;
+}
+/* HEAR THE COMP: the render, looped from the next loop boundary while the groove runs —
+   the session pad itself stays muted in the sequencer (boothMutePad), so nothing doubles */
+async function boothCompAudition() {
+  const ses = BOOTH.ses;
+  if (!ses || !ses.comp) return;
+  const buf = await boothCompRender(ses);
+  if (!buf) {
+    sgtSay('A take\u2019s audio is gone — the comp can\u2019t be built.');
+    return;
+  }
+  if (BOOTH.audSrc) {
+    try {
+      BOOTH.audSrc.stop();
+    } catch (e) {
+      quiet(e);
+    }
+    BOOTH.audSrc = null;
+  }
+  const s = ctx.createBufferSource();
+  s.buffer = buf;
+  s.loop = true;
+  s.connect(M.vox || ctx.destination);
+  let when = ctx.currentTime;
+  if (S.playing && S.nextT && sd() > 0) {
+    const per = ses.loopBars * 16,
+      nxt = (Math.floor((S.vstep || 0) / per) + 1) * per,
+      at = S.nextT + (nxt - (S.vstep || 0)) * sd();
+    if (at > when) when = at;
+  }
+  s.start(when);
+  BOOTH.audSrc = s;
+}
+/* the X-RAY strip on a take's comp row: the dealt guide's ghost (cream) and the take's frozen
+   trace (gold, fading with its confidence) on one pitch scale shared by both. Display only —
+   no numbers. A slice-1 take has no trace and draws no strip. */
+function boothDrawXray(cv, t, ses) {
+  if (!t.trace || !t.trace.m) return;
+  const g = cv.getContext('2d'),
+    W = cv.width,
+    H = cv.height,
+    gOct = t.gOct || 0;
+  let lo = Infinity,
+    hi = -Infinity;
+  for (const n of ses.ghost) {
+    lo = Math.min(lo, n.midi + gOct);
+    hi = Math.max(hi, n.midi + gOct);
+  }
+  for (const v of t.trace.m)
+    if (v >= 0) {
+      lo = Math.min(lo, v / 10);
+      hi = Math.max(hi, v / 10);
+    }
+  if (!(hi > lo)) return;
+  if (hi - lo < 8) {
+    const mid = (lo + hi) / 2;
+    lo = mid - 4;
+    hi = mid + 4;
+  }
+  const Y = m => H - 2 - ((m - lo) / (hi - lo)) * (H - 4),
+    steps = ses.loopBars * 16;
+  g.strokeStyle = 'rgba(242,232,213,.5)';
+  g.lineWidth = 1;
+  g.beginPath();
+  ses.ghost.forEach((n, i) => {
+    const x0 = (n.step / steps) * W,
+      x1 = ((n.step + Math.max(1, n.len || 1)) / steps) * W,
+      y = Y(n.midi + gOct);
+    if (i === 0) g.moveTo(x0, y);
+    else g.lineTo(x0, y);
+    g.lineTo(x1, y);
+  });
+  g.stroke();
+  g.lineWidth = 1.5;
+  let px = -1,
+    py = 0;
+  for (let ci = 0; ci < 240; ci++) {
+    const v = t.trace.m[ci];
+    if (v < 0) {
+      px = -1;
+      continue;
+    }
+    const x = ((ci + 0.5) / 240) * W,
+      y = Y(v / 10);
+    if (px >= 0) {
+      g.strokeStyle = 'rgba(224,170,62,' + Math.max(0.15, Math.min(1, (t.trace.c[ci] || 0) / 100)).toFixed(2) + ')';
+      g.beginPath();
+      g.moveTo(px, py);
+      g.lineTo(x, y);
+      g.stroke();
+    }
+    px = x;
+    py = y;
+  }
+}
+/* a comp cell's timing sub-line: the serving take's stored per-bar median, or — once the bar
+   is nudged — what is left of it (the nudge pulls a late bar earlier, an early bar later) */
+function boothCellTm(ses, b) {
+  const c = ses.comp,
+    t = ses.takes.find(q => q.id === c.map[b]),
+    pb = t && t.verdict && t.verdict.perBar,
+    med = pb && pb[b] != null ? pb[b] : null,
+    off = (c.off || {})[b] || 0;
+  if (off) {
+    if (med == null) return (off > 0 ? '\u2212' : '+') + Math.abs(off) + ' MS';
+    const eff = med - off;
+    if (Math.abs(eff) <= 2) return '\u25cf ON BEAT';
+    return Math.abs(eff) + (eff > 0 ? ' MS LATE' : ' MS EARLY');
+  }
+  if (med == null) return '\u2014';
+  if (Math.abs(med) <= 10) return '\u25cf ON BEAT';
+  return Math.abs(med) + (med > 0 ? ' MS LATE' : ' MS EARLY');
+}
 function boothDone() {
   const ses = BOOTH.ses;
   if (!ses) return;
@@ -1809,13 +2196,19 @@ function boothDone() {
     ses.barLoopSet = false;
   }
   cancelAnimationFrame(BOOTH.raf || 0);
+  boothCompLoad(ses);
+  ses.armBar = null;
   boothDoneSheet();
 }
+/* the DONE sheet is the COMP screen (§5.2): the bar map on top, the takes beneath on the
+   same bars. Tap a bar to arm it, tap a take to serve it (+ advance); the armed bar carries
+   the timing nudge. With no bar armed, a take tap is slice 1's select-and-hear. */
 function boothDoneSheet() {
   BOOTH.view = 'roll';
   sheet(b => {
-    const ses = BOOTH.ses,
-      wrap = el('div', 'booth-wrap'),
+    const ses = BOOTH.ses;
+    if (!ses.comp) boothCompLoad(ses);
+    const wrap = el('div', 'booth-wrap'),
       lolaF = typeof bandFaceEl === 'function' ? bandFaceEl('lead', 'singface') : el('span');
     wrap.append(
       lolaF,
@@ -1825,6 +2218,50 @@ function boothDoneSheet() {
         ses.takes.length ? 'Pick the one a singer could learn from, darling.' : 'No takes yet — roll first.'
       )
     );
+    if (ses.takes.length) {
+      wrap.append(el('p', 'booth-hint', 'Tap a bar, then a take.'));
+      const grid = el('div', 'booth-comp');
+      for (let bar = 0; bar < ses.loopBars; bar++) {
+        const t = ses.takes.find(q => q.id === ses.comp.map[bar]),
+          cell = el('div', 'booth-cell' + (ses.armBar === bar ? ' pick' : ''));
+        cell.append(
+          el('b', null, 'BAR ' + (bar + 1)),
+          el(
+            'div',
+            'src',
+            t
+              ? 'TAKE ' +
+                  t.n +
+                  (t === ses.takes[boothSel(ses)] ? ' \u2605' : '') +
+                  (t.punchBar === bar ? ' \u2702' : '')
+              : '\u2014'
+          ),
+          el('div', 'tm', boothCellTm(ses, bar))
+        );
+        cell.onclick = () => {
+          ses.armBar = ses.armBar === bar ? null : bar;
+          boothDoneSheet();
+        };
+        grid.append(cell);
+      }
+      wrap.append(grid);
+      if (ses.armBar != null) {
+        const nb = ses.armBar,
+          nudge = d => {
+            const c = ses.comp;
+            c.off = c.off || {};
+            const v = Math.max(-25, Math.min(25, (c.off[nb] || 0) + d));
+            if (v) c.off[nb] = v;
+            else delete c.off[nb];
+            boothCompSave(ses);
+            boothDoneSheet();
+          };
+        /* EARLIER pulls the bar's sound forward (its source is read later), LATER pushes it back */
+        wrap.append(
+          row(btn('\u25c2 EARLIER', () => nudge(5)), btn('LATER \u25b8', () => nudge(-5)))
+        );
+      }
+    }
     const list = el('div', 'booth-grow booth-takes');
     ses.takes.forEach((t, i) => {
       const r = el('div', 'booth-trow' + (i === boothSel(ses) ? ' sel' : '')),
@@ -1847,6 +2284,32 @@ function boothDoneSheet() {
             y1 = 22 - mn * 20;
           g.fillRect(x, y0, 1, Math.max(1, y1 - y0));
         }
+      r.append(top, cv);
+      if (t.trace) {
+        const xr = el('canvas', 'booth-xray');
+        xr.width = 360;
+        xr.height = 26;
+        r.append(xr);
+        boothDrawXray(xr, t, ses);
+      }
+      if (BOOTH_TUNE) {
+        const amt = Math.round(((t.tune && t.tune.amount) || 0) * 100),
+          tr = el('div', 'booth-tune'),
+          set = d => e => {
+            e.stopPropagation();
+            t.tune = { amount: Math.max(0, Math.min(100, amt + d)) / 100 };
+            t._tuneBuf = null;
+            boothTakeMetaPut(t);
+            boothDoneSheet();
+          };
+        tr.append(
+          el('span', 'booth-tune-lab', 'TUNE'),
+          btn('\u2212', set(-10)),
+          el('span', 'booth-tune-val', amt + '%'),
+          btn('+', set(10))
+        );
+        r.append(tr);
+      }
       const star = btn(t.star ? '★' : '☆', e => {
         e.stopPropagation();
         t.star = !t.star;
@@ -1854,11 +2317,18 @@ function boothDoneSheet() {
         boothDoneSheet();
       });
       star.classList.add('booth-star');
-      r.append(top, cv, star);
+      r.append(star);
       r.onclick = () => {
-        ses.sel = i;
-        boothDoneSheet();
-        boothAudition(t);
+        if (ses.armBar != null) {
+          ses.comp.map[ses.armBar] = t.id;
+          boothCompSave(ses);
+          ses.armBar = ses.armBar + 1 < ses.loopBars ? ses.armBar + 1 : null;
+          boothDoneSheet();
+        } else {
+          ses.sel = i;
+          boothDoneSheet();
+          boothAudition(t);
+        }
       };
       list.append(r);
     });
@@ -1866,19 +2336,27 @@ function boothDoneSheet() {
     if (ses.takes.length)
       wrap.append(
         row(
-          btn('✓ KEEP AS REFERENCE', () => boothKeep(), 'gold'),
-          btn('↻ ROLL MORE', () => boothRollAgain())
+          btn('\u25b6 HEAR THE COMP', () => boothCompAudition()),
+          btn(boothCompIsUniform(ses) ? '\u2713 KEEP AS REFERENCE' : '\u2713 KEEP THE COMP', () => boothKeep(), 'gold')
+        ),
+        row(
+          btn('\u21bb ROLL MORE', () => boothRollAgain()),
+          btn('CLOSE', () => {
+            boothClosed();
+            closeSheet();
+          })
         )
       );
-    else wrap.append(row(btn('↻ ROLL', () => boothRollAgain(), 'gold')));
-    wrap.append(
-      row(
-        btn('CLOSE', () => {
-          boothClosed();
-          closeSheet();
-        })
-      )
-    );
+    else
+      wrap.append(
+        row(btn('↻ ROLL', () => boothRollAgain(), 'gold')),
+        row(
+          btn('CLOSE', () => {
+            boothClosed();
+            closeSheet();
+          })
+        )
+      );
     b.append(wrap);
   });
 }
@@ -1914,37 +2392,93 @@ function boothRollAgain() {
   cancelAnimationFrame(BOOTH.raf || 0);
   BOOTH.raf = requestAnimationFrame(boothTick);
 }
-/* KEEP designates the take THE REFERENCE: cleaned up, onto the LEAD pad under that name,
-   so VOX_STY styles, VOX_PLANS and the vocal package work unchanged — and the package
-   leads with it (58-backup reads the pad's ref flag). */
+/* KEEP designates THE REFERENCE: cleaned up, onto the LEAD pad under that name, so VOX_STY
+   styles, VOX_PLANS and the vocal package work unchanged — and the package leads with it
+   (58-backup reads the pad's ref flag). A uniform comp map (one take, no nudges, no tune)
+   keeps slice 1's single-take path exactly; anything else renders the comp (§5.2) and the
+   designation moves to the comp itself — the pad still carries the flag either way. */
 async function boothKeep() {
-  const ses = BOOTH.ses,
-    t = ses.takes[boothSel(ses)];
-  if (!t) return;
-  const buf = t.buf || (await boothTakeBuf(t.id));
-  if (!buf) {
-    sgtSay('That take\u2019s audio is gone — pick another.');
+  const ses = BOOTH.ses;
+  if (!ses) return;
+  if (!ses.comp) boothCompLoad(ses);
+  const comp = ses.comp,
+    uniform = boothCompIsUniform(ses),
+    mapTake = uniform && comp.map.length ? ses.takes.find(q => q.id === comp.map[0]) : null,
+    tuned = !!(BOOTH_TUNE && mapTake && mapTake.tune && mapTake.tune.amount > 0);
+  if (uniform && !tuned) {
+    const t = mapTake || ses.takes[boothSel(ses)];
+    if (!t) return;
+    const buf = t.buf || (await boothTakeBuf(t.id));
+    if (!buf) {
+      sgtSay('That take\u2019s audio is gone — pick another.');
+      return;
+    }
+    let out = buf;
+    try {
+      out = (await studioVox(buf)).buf || buf;
+    } catch (e) {
+      quiet(e);
+    }
+    const prev = ses.takes.find(q => q.ref && q !== t);
+    if (prev) {
+      prev.ref = false;
+      boothTakeMetaPut(prev);
+    }
+    t.ref = true;
+    t.star = true;
+    boothTakePut(t, buf);
+    if (comp.ref) {
+      comp.ref = false;
+      boothCompSave(ses);
+    }
+    singPut(ses.pad, out, 'REFERENCE TAKE ' + t.n);
+    if (S.vox[ses.pad]) S.vox[ses.pad].ref = true;
+    boothClosed();
+    closeSheet();
+    sgtSay('That\u2019s the reference — a singer can learn the song from that take.');
     return;
   }
-  let out = buf;
+  const raw = await boothCompRender(ses);
+  if (!raw) {
+    sgtSay('A take\u2019s audio is gone — the comp can\u2019t be built.');
+    return;
+  }
+  let out = raw;
   try {
-    out = (await studioVox(buf)).buf || buf;
+    out = (await studioVox(raw)).buf || raw;
   } catch (e) {
     quiet(e);
   }
-  const prev = ses.takes.find(q => q.ref && q !== t);
-  if (prev) {
-    prev.ref = false;
-    boothTakeMetaPut(prev);
+  if (uniform) {
+    /* one take, tuned: still that take's reference, rendered through the tune */
+    const t = mapTake,
+      prev = ses.takes.find(q => q.ref && q !== t);
+    if (prev) {
+      prev.ref = false;
+      boothTakeMetaPut(prev);
+    }
+    t.ref = true;
+    t.star = true;
+    boothTakeMetaPut(t);
+    if (comp.ref) {
+      comp.ref = false;
+      boothCompSave(ses);
+    }
+    singPut(ses.pad, out, 'REFERENCE TAKE ' + t.n);
+  } else {
+    for (const q of ses.takes)
+      if (q.ref) {
+        q.ref = false;
+        boothTakeMetaPut(q);
+      }
+    comp.ref = true;
+    boothCompSave(ses);
+    singPut(ses.pad, out, 'REFERENCE COMP');
   }
-  t.ref = true;
-  t.star = true;
-  boothTakePut(t, buf);
-  singPut(ses.pad, out, 'REFERENCE TAKE ' + t.n);
   if (S.vox[ses.pad]) S.vox[ses.pad].ref = true;
   boothClosed();
   closeSheet();
-  sgtSay('That\u2019s the reference — a singer can learn the song from that take.');
+  sgtSay('That\u2019s the reference — a singer can learn the song from that.');
 }
 
 /* ================= entry + exit ================= */
