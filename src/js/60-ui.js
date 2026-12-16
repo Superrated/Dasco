@@ -804,7 +804,27 @@ function masterBoard() {
    value when it stops; pressing play again starts a fresh measurement. */
 let MSTL = { st: null, wasPlaying: false };
 function lufsTap() {
-  if (MSTL.proc || !ctx || !M.out || !ctx.createScriptProcessor) return;
+  if (!ctx || !M.out || !ctx.createScriptProcessor || OFFCTX) return;
+  /* the tap must sit on the CURRENT graph: an engine rebuild (every stop runs stopAndReset ->
+     resetAudio; quality and latency changes rebuild too) closes the context, wipes M and builds a
+     fresh M.out, so a tap cached from the old graph stays wired to a dead node in a closed context
+     and never hears another sample. Re-tap whenever the graph has moved under the meter. */
+  if (MSTL.proc && MSTL.ctx === ctx && MSTL.out === M.out) return;
+  if (MSTL.proc) {
+    try {
+      MSTL.out.disconnect(MSTL.proc);
+    } catch (e) {
+      quiet(e);
+    }
+    try {
+      MSTL.proc.disconnect();
+    } catch (e) {
+      quiet(e);
+    }
+    MSTL.proc.onaudioprocess = null;
+    MSTL.proc = null;
+    MSTL.st = null; /* a new engine starts a fresh measurement (its sample rate may differ too) */
+  }
   try {
     const proc = ctx.createScriptProcessor(4096, 2, 2),
       zero = ctx.createGain();
@@ -833,6 +853,8 @@ function lufsTap() {
     proc.connect(zero);
     zero.connect(ctx.destination);
     MSTL.proc = proc;
+    MSTL.ctx = ctx;
+    MSTL.out = M.out;
   } catch (e) {
     quiet(e);
   }
@@ -907,6 +929,7 @@ function mstMeterRow() {
     draw(bl, nl, pkl);
     draw(br, nr, pkr);
     if (++frames % 30) return;
+    lufsTap(); /* an engine rebuild while this page is open must not leave the meter dead */
     if (S.playing && !MSTL.wasPlaying) MSTL.st = null; /* a fresh play, a fresh measurement */
     MSTL.wasPlaying = !!S.playing;
     if (MSTL.st) {
