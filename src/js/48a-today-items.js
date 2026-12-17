@@ -434,12 +434,12 @@ const TODAY = [
      per-note looseness, while the strings sit on the grid). Wim: "I don't like the hook echo". The shipped side has
      all three: 3 dB down, on the grid, no ping-pong or tape echo unless the hook is a CALL or STAB. Judged on two
      other grooves (Wim asked not to hear #18 again), both with the disco drummer (hook 9 ms late before).
-     A playback-time A/B on HOOKDB_OLD / HOOKGRID_OLD / HOOKDRY_OLD (hookRoomSet). */
+     A playback-time A/B on HOOKDB_OLD / HOOKGRID_OLD (hookRoomSet). Dry hook removed 2026-12-17 (Wim: a bad idea). */
   {
     id: 'hook-room-melody',
     g: 'BAND',
-    t: 'BAND · HOOK QUIETER, ON THE BEAT, NO ECHO',
-    q: 'One side is the hook as it was: louder, a little behind the beat, with its echo. On the other it is 3 dB quieter, exactly on the beat and dry. Which sits better in the band?',
+    t: 'BAND · HOOK QUIETER, ON THE BEAT',
+    q: 'One side is the hook as it was: louder and a little behind the beat. On the other it is 3 dB quieter and exactly on the beat. Which sits better in the band?',
     kind: 'hookroom',
     sides: [true, false],
     grv: 'm238570'
@@ -447,8 +447,8 @@ const TODAY = [
   {
     id: 'hook-room-chop',
     g: 'BAND',
-    t: 'BAND · HOOK QUIETER, ON THE BEAT, NO ECHO (2)',
-    q: 'A second groove, same change: the hook as it was (louder, a little late, with echo) against 3 dB quieter, on the beat and dry. Which sits better?',
+    t: 'BAND · HOOK QUIETER, ON THE BEAT (2)',
+    q: 'A second groove, same change: the hook as it was (louder, a little late) against 3 dB quieter and on the beat. Which sits better?',
     kind: 'hookroom',
     sides: [true, false],
     grv: 'w10'

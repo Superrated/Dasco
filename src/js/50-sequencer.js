@@ -448,7 +448,7 @@ function barStart(t, x) {
   handBar(b, x.t, x);
   /* the last step of THE HOOK GROWS: an echo thrown on the hook every 4th bar */
   if (M.leadEcho) {
-    const base = hookDry() ? 0 : ERA[S.era].le * 0.5,
+    const base = ERA[S.era].le * 0.5,
       thr = b && b.hookDev === 'harm' && x.bar % 4 === 3;
     M.leadEcho.gain.setTargetAtTime(thr && base ? Math.max(0.35, base * 3.5) : base, x.t, 0.01);
   }
@@ -576,7 +576,7 @@ function barStart(t, x) {
       quiet(e);
     }
   /* v1.1 echo throw: the hook's last notes of the block fly off into the echo */
-  if (b.throwHook && M.lPP && !hookDry()) {
+  if (b.throwHook && M.lPP) {
     const g = M.lPP.gain,
       base = kn('lead', 'echo', 0.2) * 0.42;
     g.cancelScheduledValues(t);

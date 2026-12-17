@@ -1110,7 +1110,7 @@ function ensureAudio() {
     M.lppL = dl;
     M.lppR = dr;
   }
-  M.leadEcho = G(hookDry() ? 0 : ERA[S.era].le * 0.5);
+  M.leadEcho = G(ERA[S.era].le * 0.5);
   /* v1.168 the hook's echo is darkened before it repeats (300 Hz-2.6 kHz), like a tape echo on a record: the tail sits behind the hook, not on top of it */
   M.lead
     .connect(M.leadEcho)

@@ -32,8 +32,9 @@ Read first: CLAUDE.md, this file, `docs/plan-of-attack.md` (Stage 4 = the hook e
 ## On beta since this chat (v1.910)
 
 - **HOOK ROOM** (default ON): the hook 3 dB down (`HOOKDB_OLD`), on the grid (`HOOKGRID_OLD`: no pocket, no
-  looseness; its feelRnd draw is still made), dry unless its role is CALL or STAB (`HOOKDRY_OLD`: ping-pong, tape
-  echo and both throws; `hookDry()`, `hookEchoSet()`). `hookRoomSet(v)` for the A/B. TODAY `hook-room-melody`
+  looseness; its feelRnd draw is still made). `hookRoomSet(v)` for the A/B. **The dry hook is gone (v1.911, Wim:
+  "Hook doesn't play dry. That's just a bad idea")**: the hook keeps its ping-pong, tape echo and throws. Do not
+  re-propose a dry hook. TODAY `hook-room-melody`
   (m238570), `hook-room-chop` (w10).
 - **CARD ROOM** (default OFF, `STRROOM_OLD = true`): `src/js/47c-room.js`, see `docs/card-upgrade-stage1.md`
   "Correction". TODAY `str-room-under` (s7393), `str-room-above` (r21). A trade in the lab; Wim's ear decides.
