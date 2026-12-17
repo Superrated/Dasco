@@ -25,10 +25,11 @@ in `ev0` behind `HOOKPAT_OLD` / `hookPatSet`, two TODAY items on saved grooves, 
 sustain_match_deals_sustaining_sounds, ceiling_shifts_the_whole_line_not_the_top_notes, arranger_articulation_marks,
 all green on beta). Wim's open TODAY items that deal by seed would play other grooves.
 
-**Ask Wim before going on** (it decides the whole rewrite, not only batch 1):
-- (a) accept that seeded TODAY items re-deal with every card batch: re-pin the tests and move the affected items to
-  saved grooves (`grv`) first; or
-- (b) finish the rewrite of all cards on the branch and land it once, so the sheet re-deals one time only.
+**Wim decided (2026-12-17): land ONCE.** Rewrite every card on `work/hook-rewrite`, then one landing on beta, so
+the sheet re-deals a single time. Before landing: re-pin the tests, move the seeded TODAY items Wim still wants to
+rate onto saved grooves (`grv`), scorecard, bump. Next on the branch: the 31 remaining melodic cards (print them bar
+by bar, write one pitch per note in `rewrite.py`), then stabs and piano; arps after Wim has heard the rest.
+Parallel lanes opened the same evening: `docs/handoffs/chords.md`, `sound.md`, `checks.md`.
 
 Also learned:
 - Do NOT re-pitch cards by rule. Tried and thrown away: it flattened the cards' peaks and turned one-note chops
