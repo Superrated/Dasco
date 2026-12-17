@@ -227,6 +227,43 @@ function patchCutSync() {
   }
 }
 patchCutApply(false, false, false, false); /* the shipped default: the fixes on (the flags start false) */
+/* WIM'S HOOK RULE, the filter half (2026-12-16; the register half is in
+   42-voices.js, the design in 50h-hookpass.js): the hook patch's cutoff a
+   tad lower, at the same time as the register rule (re-cut 2026-12-17:
+   lines whose sounded peak crosses the gate deal an octave down). The tad is
+   ×0.7 of each HOOK2 patch's post-polish cut — set against the ear test's
+   judged steps (×0.5 on the warm frenchfilter, ×0.35 on glasskeys, whose
+   darkness was that pair's pick; 0.7 is the modest accompaniment to the
+   register move, and the ear pair judges it). The base is captured here,
+   after the polish pass and the patch-cut fixes above, so a flag flip
+   restores exactly. HOOKDOWN_OLD is declared in 50h-hookpass.js, which
+   loads after this file — the load-time call passes the literal shipped
+   default, exactly as patchCutApply does above. Known interaction: a
+   mid-session patchCutSync() flip rewrites the eight PATCHCUT patches'
+   cuts untadded; the next hookCutSync() (or a reload) re-applies the tad
+   — the two levers own different facts and the last sync wins. */
+const HOOKCUT_MUL = 0.7;
+const HOOKCUT_BASE = {};
+for (const id of Object.keys(HOOK2)) if (isFinite(HOOK2[id].cut)) HOOKCUT_BASE[id] = HOOK2[id].cut;
+function hookCutApply(old) {
+  for (const id of Object.keys(HOOKCUT_BASE)) HOOK2[id].cut = old ? HOOKCUT_BASE[id] : HOOKCUT_BASE[id] * HOOKCUT_MUL;
+}
+/* a flag flip lands through here: the worklet gets the patch table again
+   (miCfg posts hkP) and the lead bus is re-set for the sound playing now */
+function hookCutSync() {
+  hookCutApply(HOOKDOWN_OLD);
+  try {
+    miCfg();
+  } catch (e) {
+    quiet(e);
+  }
+  try {
+    if (ctx) setLPF('lead');
+  } catch (e) {
+    quiet(e);
+  }
+}
+hookCutApply(false); /* the shipped default: the rule on (HOOKDOWN_OLD starts false) */
 /* chorus, plate and LAYER for the hook sound playing now */
 function hookFx() {
   const P = HOOK2[hookTone()];

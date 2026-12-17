@@ -1185,6 +1185,7 @@ function schedStep(t) {
      run on this step's plan emissions — arm its context now that the step's
      chord is resolved; advance() clears it when the step is done */
   KPASSCTX = { v: S.vstep, t, d };
+  HPASSCTX = { v: S.vstep, t, d }; /* SIMPLIFICATION STEP 3: the hook resolution pass (50h-hookpass.js), armed and cleared with the keys pass's context */
   /* v1.750 an export remembers the chord that sounds at every bar line, so the MIDI gets a chord guide track
      and the info file can name the progression per section (the notes are frozen here, key lifts included) */
   if (MREC && x.bs === 0)
@@ -1376,6 +1377,7 @@ function schedStep(t) {
 }
 function advance(t, x, k) {
   KPASSCTX = null; /* SIMPLIFICATION STEP 2: the step is done — the keys pass disarms (every schedStep exit passes through here) */
+  HPASSCTX = null; /* SIMPLIFICATION STEP 3: the hook pass disarms with it */
   uiQ.push({ t, s: x.s, bar: x.bar, v: S.vstep, k, pbar: S.pbar, blk: S.blk });
   S.lastT = t;
   S.lastAbs = S.abs;
@@ -2440,7 +2442,8 @@ const PLAY = {
           kind: hookTone(),
           vel: e.vl != null ? VEL_GAIN[e.vl] : e.acc ? 1.15 : hookAcc(x, e.len),
           var: hookVar(x),
-          tp: 1
+          tp: 1,
+          ev: e /* SIMPLIFICATION STEP 3: the event itself rides along so the hook pass can honour its anch/auto/fix/lock gate (mayAlter, at the funnel) */
         };
       if (e.nf) o.nf = 1;
       /* v0.195 piano licks: g = a grace note sliding in from a scale step below; h = a full chord; r = the chord rolled bottom to top */
@@ -3700,7 +3703,12 @@ function hookPitchOf(e, ci, s) {
   if (e.anch) return autoW('lead', e, s); /* ANCHOR: the pinned note holds the pitch it was written at */
   if (e.auto) return autoPin(autoW('lead', e, s), ci, s % 4 === 0); /* v1.846 AUTO ⚓ */
   if (!HOOKFIX_OLD && !followModeSet('lead') && !hookStayCard() && e.c != null && !['arp', 'stab'].includes(hookKind()))
-    return hookReshape(e, ci, s);
+    /* SIMPLIFICATION STEP 3: hookReshape's judgement retired into the hook
+       resolution pass (50h-hookpass.js). Under the pass the scored pitch is
+       hookReshape's own base — the written pitch over the home chord — with
+       no judgement applied here; the pass judges it at emission against the
+       chord track. HOOKPASS_OLD restores hookReshape's judgement (v1.893). */
+    return HOOKPASS_OLD ? hookReshape(e, ci, s) : hookPitchRaw(e, S.slots[0], s);
   const m = hookPitchRaw(e, ci, s);
   if (!followMode('lead')) return m;
   return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));
