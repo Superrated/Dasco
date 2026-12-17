@@ -706,6 +706,21 @@ function keysNote(t, notes, len, o) {
       o = { ...o, a: strAtt(o.a ?? (o.swell ? 0.35 : 0.14)), reg: strReg(o.reg ?? 0.42) };
     }
   }
+  /* SIMPLIFICATION STEP 2: the resolution pass (50g-keypass.js) re-judges
+     every keys tone at every step it sounds and may re-voice this emission
+     into segments; null = emit exactly as dealt (always, when KEYPASS_OLD) */
+  const ksegs = keysPassSegs(t, notes, len, o);
+  if (!ksegs) {
+    keysVoice(t, notes, len, o);
+    return;
+  }
+  for (const sg of ksegs) keysVoice(t + sg.off * sd(), sg.notes, sg.len, o);
+}
+/* one keys emission, sounded: the note record (MT) and the voice rendering.
+   keysNote above owns the funnel (the attack guards, the length, the
+   resolution pass); this is the tail it always had, callable once per
+   pass segment. */
+function keysVoice(t, notes, len, o) {
   MT(
     o && (o.forceStr || o.swell) ? 'hstr' : 'keys',
     t,
