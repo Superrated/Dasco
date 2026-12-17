@@ -30,7 +30,8 @@ mechanism census in `docs/mechanism-registry.md`). One chord track + one legalit
 migrates onto a resolution pass, one part per step, old path behind a flag until judged:
 - step 1 shared core (v1.890, `50f-chordtrack.js`, pure addition) · step 2 keys (v1.891, `50g-keypass.js`,
   `KEYPASS_OLD`) · step 3 hook (v1.894, `50h-hookpass.js`, `HOOKPASS_OLD`; peak gate `HOOKDOWN_GATE` /
-  `HOOKDOWN_OLD`; `FOLD_OLD`) · **step 4 strings = next, owned by its own lane** · then bass, guitar.
+  `HOOKDOWN_OLD`; `FOLD_OLD`) · **step 4 strings = built on branch `work/strings-migration` (line pass + chord-voice pass,
+  `50i-strpass.js`, `STRPASS_OLD`; on `beta` for Wim's ear, not on main)** · then bass, guitar.
 - Stage merge (DEAL → SHAPE → FIT → VOICE → FEEL): FEEL merged (`feelPass`, 50-sequencer.js, `FEEL_OLD`).
 - Other recent code: world deals the tempo (v1.889) · strings tables in `data/strings.json` (v1.892, cards out
   of code phase 3) · RATE GROOVES 📋 COPY SMALL compact export (v1.895, `grateSmallText`, 48c-groove-rating.js).

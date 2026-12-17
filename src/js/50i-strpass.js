@@ -31,9 +31,9 @@
    parked). Emissions outside a scheduled step (previews) never see the pass (KPASSCTX is armed per step).
    STRPASS_OLD restores chordFix + strFollow re-posts: the v1.897 strings line, note for note.
 
-   NOT YET (named): the held chord voices (strHeld → keysNote with forceStr/swell, moved by strFollow's
-   strMv glides) are the next half of this step; their moves are not recorded in the note log yet (MT keeps
-   the struck pitches), which is why the lab's "strings held over a change" over-counts them.
+   PART 2 (below, "THE CHORD VOICES"): the held chord voices (strHeld → keysNote with forceStr/swell) ride the
+   same pass: judged per tone at every step they ring, the moves posted as strMv glides and written to the note
+   log (MT), strFollow skips the entries the pass planned. STRCH_OFF = part 1 only (the A/B for part 2).
    Deterministic: no dice are drawn here. */
 let STRPASS_OLD = false;
 let CREEPLIFT_LAND = false;
@@ -145,4 +145,237 @@ function strPassLine(t, m, lenSec, raw, fol) {
   SPASSLINE = { t, m: segs[0].m, ok: true, s: s0 };
   if (!acted) return [{ off: 0, m, len: lenSec }];
   return segs.map(sg => ({ off: sg.k0, m: sg.m, len: (sg.k1 - sg.k0) * d }));
+}
+
+/* ---------- PART 2: THE CHORD VOICES (held strings chords, 2026-12-17) ----------
+   The held string chords (pads, swells, bowed hits, tremolo: strHeld → keysNote with forceStr/swell) were moved
+   at changes by strFollow's strLeadTo — to the NEAREST CHORD NOTE of the new chord, judged by no law, and the
+   note log kept only the struck pitches. With the pass on, every tone of a held voicing is judged like a keys
+   tone (50g-keypass.js, the template) against the chord track at every step it rings:
+     - a tone that turns illegal at a change moves to the nearest legal tone of the sounding chord (down on a
+       tie), never onto a pitch the voicing already has, never onto a semitone neighbour another part holds;
+       no clean landing: the tone ends there. A tone that stays legal (a common tone, a colour the grammar
+       keeps) is NOT moved — the pass moves what is wrong, strLeadTo moved everything;
+     - the voicing's own chord (o.sci) not being the track's chord at the attack is an anticipation (a swell
+       started early, a push): left as dealt until the track reaches that chord, judged from there on;
+     - the moves are posted as strMv glides at their steps (the MI engine; GLIDING PAD keeps its one-voice-at-a-time
+       stagger, an 8th apart, smallest move first) and written to the note log, so the book says what rings;
+       engines without strMv (and the Node plan) emit one segment per interval, like the keys pass;
+     - strFollow skips the entries the pass planned (`planned`); a GLIDING PAD extension is judged per bar.
+   Passing chords are skipped (spassEntry) and the flourish turn window keeps the benefit of the doubt (spassVerdict),
+   as for the line. Gates: strfOn() (FOLLOW dev switch), followMode off/home, mayAlterPat('hstr'), L <= 1 step.
+   NAMED, not smoothed: no strings x hook seam test for chord tones (rubGuard owns the attack; the seam is the
+   line's); the stagger lets an illegal tone ring up to 2 x (voices - 1) steps after a change, as strFollow did. */
+let STRCH_OFF = false;
+let STRPLAN_LAST = null; /* the last chord emission the pass planned: {sid, finals} — strHeld reads it */
+/* the plan for one held chord emission (or, cont, one bar of a held pad's extension: the tones are already
+   sounding, so the first step is judged too). Returns null (emit as dealt) or
+   {L, s0, tones: [{segs: [{k0, k1, m}]}], finals: [pitch at the end of each tone's life]} */
+function strChordPlan(t, notes, lenSec, o, cont) {
+  if (STRPASS_OLD || STRCH_OFF || !KPASSCTX || !Array.isArray(notes) || !notes.length) return null;
+  if (!strfOn() || ['off', 'home'].includes(followMode('hstr')) || !mayAlterPat('hstr')) return null;
+  const ctx = KPASSCTX,
+    d = ctx.d;
+  if (!(d > 0) || !(lenSec > 0)) return null;
+  if (t < ctx.t - 0.05 || t > ctx.t + 17.5 * d) return null;
+  const aF = ctx.v + (t - ctx.t) / d,
+    s0 = Math.round(aF);
+  if (Math.abs(aF - s0) > 0.51) return null;
+  const L = lenSec / d;
+  if (!(L > 1)) return null;
+  const e0 = spassEntry(s0);
+  if (!e0 || e0.ci == null) return null;
+  const sci = o && o.sci != null ? o.sci : null,
+    anticip = !cont && sci != null && sci !== 14 && sci !== e0.ci,
+    stag = !!(o && o.sstag);
+  /* a gliding pad is judged per bar: its extension (the next bar's plan) takes the change that follows */
+  const lastA = Math.min(Math.ceil(s0 + L) - 1, stag ? s0 + 15 : 1e9);
+  const results = [];
+  let acted = false;
+  const pitchAt = (i, A) => {
+    const r = results[i];
+    if (!r) return notes[i];
+    const sg = r.segs.find(s2 => A - s0 >= s2.k0 && A - s0 < s2.k1);
+    return sg ? sg.m : null;
+  };
+  const takenAt = (self, A) => {
+    const set = new Set();
+    for (let j = 0; j < notes.length; j++) {
+      if (j === self) continue;
+      const p = pitchAt(j, A);
+      if (p != null) set.add(p);
+    }
+    return set;
+  };
+  const landing = (A, cur, self) => {
+    const e = spassEntry(A),
+      win = hpassWindow(A),
+      alt = win ? chtrackEntry(slotAt(Math.floor(A / 16))) : null,
+      taken = takenAt(self, A),
+      tA = t + (A - s0) * d;
+    for (let dist = 1; dist <= 6; dist++)
+      for (const q of [cur - dist, cur + dist]) {
+        if (taken.has(q) || hpassIn(e, q) === 'illegal') continue;
+        if (alt && hpassIn(alt, q) === 'illegal') continue;
+        if (spassNeighbourAt(tA, q, false) != null) continue;
+        return q;
+      }
+    return null;
+  };
+  const walk = (i, m0, fromK, first) => {
+    const segs = [];
+    let cur = m0,
+      segK = fromK,
+      moved = false;
+    for (let A = s0 + fromK + (first ? 0 : 1); A <= lastA; A++) {
+      if (spassVerdict(A, cur) !== 'illegal') continue;
+      const q = landing(A, cur, i);
+      /* zero-length when it moves at the very first step: the stagger needs it */
+      segs.push({ k0: segK, k1: A - s0, m: cur });
+      moved = true;
+      if (q == null) {
+        spassLog({ kind: 'drop', cls: 'chord', step: A, from: cur });
+        return { segs, acted: true };
+      }
+      spassLog({ kind: 'move', cls: 'chord', step: A, from: cur, to: q });
+      cur = q;
+      segK = A - s0;
+    }
+    segs.push({ k0: segK, k1: L, m: cur });
+    return { segs, acted: moved };
+  };
+  for (let i = 0; i < notes.length; i++) {
+    const m = notes[i];
+    if (!isFinite(m)) {
+      results.push({ segs: [{ k0: 0, k1: L, m }], acted: false });
+      continue;
+    }
+    if (anticip) {
+      let seamK = Infinity;
+      for (let A = s0 + 1; A <= lastA; A++)
+        if (spassEntry(A).ci === sci) {
+          seamK = A - s0;
+          break;
+        }
+      const vS = seamK < L ? spassVerdict(s0 + seamK, m) : 'illegal';
+      if (seamK === Infinity || seamK >= L || vS === 'illegal' || vS === 'window') {
+        results.push({ segs: [{ k0: 0, k1: L, m }], acted: false });
+        continue;
+      }
+      const rest = walk(i, m, seamK, false);
+      results.push({ segs: [{ k0: 0, k1: seamK, m }, ...rest.segs], acted: rest.acted });
+      acted = acted || rest.acted;
+      continue;
+    }
+    if (!cont && spassVerdict(s0, m) === 'illegal') {
+      /* attack-instant law is the funnel's (rubGuard / secVoice): observed, never acted on */
+      spassLog({ kind: 'attack-illegal', cls: 'chord', step: s0, from: m });
+      results.push({ segs: [{ k0: 0, k1: L, m }], acted: false });
+      continue;
+    }
+    const r = walk(i, m, 0, !!cont);
+    results.push(r);
+    acted = acted || r.acted;
+  }
+  if (!acted) return null;
+  if (stag) {
+    /* GLIDING PAD: the voices that move at one change go one after another, an 8th apart, the smallest move first */
+    const at = {};
+    results.forEach((r, i) =>
+      r.segs.forEach((sg, b) => {
+        if (!b || r.segs[b - 1].m === sg.m) return;
+        (at[sg.k0] = at[sg.k0] || []).push({ i, b, mv: Math.abs(sg.m - r.segs[b - 1].m) });
+      })
+    );
+    for (const K in at)
+      at[K]
+        .sort((a, b) => a.mv - b.mv || a.i - b.i)
+        .forEach((x, rank) => {
+          const sgs = results[x.i].segs,
+            sh = 2 * rank;
+          if (!sh || sgs[x.b].k1 - sgs[x.b].k0 <= sh + 1e-6) return;
+          sgs[x.b].k0 += sh;
+          sgs[x.b - 1].k1 += sh;
+        });
+  }
+  const finals = results.map(r => (r.segs.length ? r.segs[r.segs.length - 1].m : null));
+  return { L, s0, d, tones: results, finals };
+}
+/* the notes sounding in each interval of a plan (the union of every tone's boundaries) */
+function strChordIntervals(plan) {
+  const edges = new Set([0, plan.L]);
+  for (const r of plan.tones) for (const sg of r.segs) (edges.add(sg.k0), edges.add(sg.k1));
+  const es = [...edges].sort((a, b) => a - b),
+    out = [];
+  for (let j = 0; j + 1 < es.length; j++) {
+    const k0 = es[j],
+      k1 = es[j + 1];
+    if (k1 - k0 < 1e-6) continue;
+    const ns = [];
+    plan.tones.forEach(r => {
+      const sg = r.segs.find(s2 => k0 >= s2.k0 - 1e-9 && k0 < s2.k1 - 1e-9);
+      if (sg) ns.push(sg.m);
+    });
+    if (ns.length) out.push({ off: k0, notes: ns.sort((a, b) => a - b), len: (k1 - k0) * plan.d });
+  }
+  return out;
+}
+/* the strMv posts of a plan for the voice id (and its octave-up twin): where a tone changes pitch, and where
+   a tone ends. skipFirst: the pitch the voice already has at the start (a fresh emission) */
+function strChordMoves(plan, t, id, twin, g) {
+  const posts = [];
+  plan.tones.forEach((r, i) => {
+    r.segs.forEach((sg, b) => {
+      if (!b || sg.k1 - sg.k0 < 1e-6 || r.segs[b - 1].m === sg.m) return;
+      posts.push({ t: t + sg.k0 * plan.d, i, m: sg.m });
+    });
+    const end = r.segs.length ? r.segs[r.segs.length - 1].k1 : 0;
+    if (end < plan.L - 1e-6) posts.push({ t: t + end * plan.d, i, m: r.finals[i], len: 0.05, end: true });
+  });
+  if (NOTE_ONLY || !MI) return;
+  for (const p of posts) {
+    miPost({ t: p.t, ev: 'strMv', id, i: p.i, m: p.m, g: p.end ? 0.02 : g, len: p.len });
+    if (twin) miPost({ t: p.t, ev: 'strMv', id: id + 'h', i: p.i, m: p.m + 12, g: p.end ? 0.02 : g, len: p.len });
+  }
+}
+/* sound a planned held chord: the engine with strMv glides plays it as ONE voice and the moves are posted;
+   without (no sid / no MI) every interval is its own emission, like the keys pass. The note log (MT) always
+   gets the intervals — what rings, not just what was struck. */
+function strChordEmit(t, notes, lenSec, o, plan) {
+  const ivs = strChordIntervals(plan),
+    vel = o && o.vel ? Math.min(1, o.vel / 0.09) : 0.75;
+  if (MI && o.sid) {
+    keysVoice(t, notes, lenSec, { ...o, noMT: true });
+    const d = plan.d;
+    for (const iv of ivs) MT('hstr', t + iv.off * d, iv.notes, iv.len, vel);
+    strChordMoves(plan, t, o.sid, !!(o.swell && strP().pk && strP().sh), o.sstag ? 0.09 : 0.025);
+    STRPLAN_LAST = { sid: o.sid, finals: plan.finals.map((m, i) => (m == null ? notes[i] : m)) };
+    return;
+  }
+  for (const iv of ivs) keysVoice(t + iv.off * plan.d, iv.notes, iv.len, { ...o, sid: undefined });
+}
+/* the extension of a held GLIDING PAD for one more bar (strGlidePad): the pad is judged from this step on, its moves
+   posted on the voice that already rings, the moved pitches written to the note log. Returns true when it did. */
+function strChordExtend(t, P, len) {
+  const plan = strChordPlan(t, P.notes, len, { sci: null, sstag: true }, true);
+  if (!plan) return false;
+  const d = plan.d;
+  plan.tones.forEach((r, i) => {
+    const first = r.segs.find(sg => sg.k1 - sg.k0 > 1e-6);
+    if (!first) return;
+    if (MI && !NOTE_ONLY) miPost({ t, ev: 'strMv', id: P.id, i, m: first.m, g: 0.09, len: len + 0.05 });
+    r.segs.forEach((sg, b) => {
+      const prev = b ? r.segs[b - 1].m : P.notes[i];
+      if (sg.k1 - sg.k0 > 1e-6 && sg.m !== prev) MT('hstr', t + sg.k0 * d, sg.m, (sg.k1 - sg.k0) * d, 0.75);
+    });
+  });
+  strChordMoves(plan, t, P.id, false, 0.09);
+  P.notes = plan.finals.map((m, i) => (m == null ? P.notes[i] : m));
+  P.end = t + len;
+  const h = STRF.held.find(x => x.id === P.id);
+  if (h) {
+    h.end = P.end;
+    h.notes = P.notes.slice();
+  }
+  return true;
 }

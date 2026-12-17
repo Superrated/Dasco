@@ -135,6 +135,23 @@ const TODAY = [
     pack: 'italo',
     xf: 'lead'
   },
+  /* SIMPLIFICATION STEP 4 (strings migration, branch work/strings-migration, 2026-12-17): the strings resolution pass
+     (50i-strpass.js). One side is the shipped strings (chordFix on the line, strFollow moving every held chord voice
+     to the nearest chord note at each change); the other judges the pitch that SOUNDS at every step it rings against
+     the chord track — a held tone that turns wrong at a change moves exactly there, a legal colour tone stays, the
+     line and the hook no longer sit a semitone apart. A playback-time A/B on STRPASS_OLD, read at every strings
+     emission. SEED/PACK: filled in by the specimen search (tools/lab) — the deal where the pass acts most. */
+  {
+    id: 'str-resolution-pass',
+    g: 'STRINGS',
+    t: 'STRINGS · THE RIGHT NOTE AT EVERY CHANGE',
+    q: 'Same groove. On one side a held strings note can ring on over a chord change, or sit a semitone from the hook, until it ends. On the other, the strings are checked at every step they sound: a note that has gone wrong moves exactly on the change and settles on the new chord. Hear it in the held strings, at the chord changes.',
+    kind: 'strpass',
+    sides: [true, false],
+    seed: 5151,
+    pack: 'italo',
+    xf: 'lead'
+  },
   /* PATCH CUTOFF FIXES (2026-12-16, held for Wim's ear): the theory/COMPARE/PEAKS check of
      "the synths have a too high filter cutoff preset" convicted five patches, not the system.
      Each item pins its judged sound (tone) so both sides play the same notes on the patch the
@@ -246,6 +263,7 @@ const TODAY_KEEP = [
   'hook-stays-in-key',
   'str-turn-landing',
   'str-vib-taper',
+  'str-resolution-pass',
   'vox-filter-family',
   'dx-strings-ceiling',
   'hook-peak-settles',

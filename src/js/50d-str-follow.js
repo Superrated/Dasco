@@ -96,10 +96,16 @@ function strVoiceLead(n) {
 function strHeld(t, notes, len, o, stagger) {
   if (!MI || !strfOn()) return keysNote(t, notes, len, o);
   const id = 's' + ++STRF.id;
-  keysNote(t, notes, len, { ...o, sid: id });
+  STRPLAN_LAST = null;
+  keysNote(t, notes, len, { ...o, sid: id, sstag: !!stagger });
+  /* SIMPLIFICATION STEP 4 part 2: a chord the strings pass planned carries its moves in the plan (planned entries
+     are skipped by strFollow); its notes here are the pitches at the end of its life */
+  const pl = STRPLAN_LAST && STRPLAN_LAST.sid === id ? STRPLAN_LAST : null,
+    fin = pl ? pl.finals : notes;
   const end = t + len * (stagger ? 1 : 0.95);
-  STRF.held.push({ kind: 'mi', id, notes: notes.slice(), end, stagger });
-  if (o.swell && strP().pk && strP().sh) STRF.held.push({ kind: 'mi', id: id + 'h', notes: notes.map(m => m + 12), end, stagger });
+  STRF.held.push({ kind: 'mi', id, notes: fin.slice(), end, stagger, planned: !!pl });
+  if (o.swell && strP().pk && strP().sh)
+    STRF.held.push({ kind: 'mi', id: id + 'h', notes: fin.map(m => m + 12), end, stagger, planned: !!pl });
   return id;
 }
 /* a held note on the high line, remembered so it can follow the change */
@@ -128,6 +134,7 @@ function strFollow(x, t, d) {
   STRF.last = c;
   const P = STRF.pad;
   for (const h of STRF.held) {
+    if (h.planned) continue; /* the strings pass planned this chord's moves when it was struck (50i-strpass.js) */
     const nn = strLeadTo(h.notes, c);
     if (h.kind === 'mi') {
       if (h.stagger) {
@@ -179,6 +186,7 @@ function strGlidePad(t, d, ci) {
     SP = strP(),
     w = kn('hstr', 'width', 0.3);
   if (P && P.end > t && MI) {
+    if (strChordExtend(t, P, len)) return; /* the strings pass judged the extension bar (50i-strpass.js) */
     /* the pad is still held: keep it going for one more bar (the notes stay, the chord change already moved them) */
     P.notes.forEach((m, i) => miPost({ t, ev: 'strMv', id: P.id, i, m, g: 0.09, len: len + 0.05 }));
     P.end = t + len;
@@ -194,7 +202,7 @@ function strGlidePad(t, d, ci) {
     STRF.pad = null;
     return;
   }
-  const id = strHeld(t, n, len, { forceStr: 1, reg: SP.reg, a: 0.35, lv: strLv('sw') }, true);
+  const id = strHeld(t, n, len, { forceStr: 1, reg: SP.reg, a: 0.35, lv: strLv('sw'), sci: ci }, true);
   STRF.pad = { id, notes: n, end: t + len };
 }
 function strVoiceLeadPad(n, ci) {

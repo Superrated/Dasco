@@ -709,6 +709,14 @@ function keysNote(t, notes, len, o) {
   /* SIMPLIFICATION STEP 2: the resolution pass (50g-keypass.js) re-judges
      every keys tone at every step it sounds and may re-voice this emission
      into segments; null = emit exactly as dealt (always, when KEYPASS_OLD) */
+  /* SIMPLIFICATION STEP 4 part 2: a held strings chord rides the strings pass (50i-strpass.js, THE CHORD VOICES) */
+  if (o && (o.forceStr || o.swell)) {
+    const splan = strChordPlan(t, notes, len, o, false);
+    if (splan) {
+      strChordEmit(t, notes, len, o, splan);
+      return;
+    }
+  }
   const ksegs = keysPassSegs(t, notes, len, o);
   if (!ksegs) {
     keysVoice(t, notes, len, o);
@@ -721,13 +729,15 @@ function keysNote(t, notes, len, o) {
    resolution pass); this is the tail it always had, callable once per
    pass segment. */
 function keysVoice(t, notes, len, o) {
-  MT(
-    o && (o.forceStr || o.swell) ? 'hstr' : 'keys',
-    t,
-    notes,
-    len || 0.3,
-    o && o.vel ? Math.min(1, o.vel / 0.09) : 0.75
-  );
+  /* o.noMT: the strings chord pass writes the note log itself, per interval (50i-strpass.js strChordEmit) */
+  if (!(o && o.noMT))
+    MT(
+      o && (o.forceStr || o.swell) ? 'hstr' : 'keys',
+      t,
+      notes,
+      len || 0.3,
+      o && o.vel ? Math.min(1, o.vel / 0.09) : 0.75
+    );
   if (NOTE_ONLY) return;
   notes = notes.map(m => drift(m, t, 0.8));
   o = o || {};

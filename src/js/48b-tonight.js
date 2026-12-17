@@ -75,6 +75,7 @@ const TN_SIDE = {
   hookfix: v => (v ? 'HOOK IN KEY' : 'HOOK (OLD)'),
   strturn: v => (v ? 'NOTES KEPT' : 'AS SHIPPED'),
   vibtap: v => (v ? 'VIBRATO TAPERED' : 'AS SHIPPED'),
+  strpass: v => (v ? 'CHECKED AT EVERY STEP' : 'AS SHIPPED'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
   dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
@@ -97,6 +98,8 @@ function tnResetAB() {
   HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
   STRTURN_OLD = false; /* TURN SEAM FIX 2: the shipped default keeps the strings' written notes at the turn */
   VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER: the shipped default tapers the strings vibrato at the top */
+  STRPASS_OLD = false; /* STRINGS MIGRATION: the shipped default is the strings resolution pass (50i-strpass.js) */
+  STRCH_OFF = false;
   VOXCUT_OLD = false; /* PATCH CUTOFF FIXES (2026-12-16): the shipped default is the fixed patches */
   DXSTR_OLD = false;
   DWELL_OLD = false;
@@ -319,6 +322,9 @@ function tnSetup(x) {
   if (x.kind === 'strturn')
     /* TURN SEAM FIX 2: playback-time A/B — PLAY.hstr and strChordAhead read STRTURN_OLD per step */
     STRTURN_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'strpass')
+    /* STRINGS MIGRATION: playback-time A/B — strPassLine / strChordPlan read STRPASS_OLD at every strings emission */
+    STRPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'vibtap') {
     /* STRINGS VIBRATO TAPER: playback-time A/B — the flag rides miCfg into the worklet, which reads VIBTAP_ON at every strings note-on */
     VIBTAP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
@@ -371,7 +377,7 @@ function tnSetup(x) {
       if (S.kn && S.kn.lead) for (const k of ARP_KEYS.concat(['arpShape', 'arpRate', 'arpRange'])) delete S.kn.lead[k];
       regen('lead');
     }
-    if (x.kind === 'pedalguard' || x.kind === 'strturn' || x.kind === 'vibtap')
+    if (x.kind === 'pedalguard' || x.kind === 'strturn' || x.kind === 'vibtap' || x.kind === 'strpass')
       /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
          so the vocabulary is actually heard inside the preview loop (the deal of
          ear-proof pair 1). strturn and vibtap replay that same diagnosed deal (italo 5151),
@@ -443,6 +449,9 @@ function tnApply(x, side) {
   } else if (x.kind === 'strturn') {
     /* TURN SEAM FIX 2: read per step by PLAY.hstr, so the side switches live on the playing groove */
     STRTURN_OLD = !v;
+  } else if (x.kind === 'strpass') {
+    /* STRINGS MIGRATION: read at every strings emission, so the side switches live on the playing groove */
+    STRPASS_OLD = !v;
   } else if (x.kind === 'vibtap') {
     /* STRINGS VIBRATO TAPER: re-post the cfg so the side switches live on the playing groove */
     VIBTAP_OLD = !v;

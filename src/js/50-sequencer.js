@@ -2710,7 +2710,8 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
         stab: 1,
         reg: SP.reg,
         vel: 0.08 * (e.v || 1),
-        lv: HI
+        lv: HI,
+        sci: ci
       });
   } else if (e.t === 'trem') {
     /* v1.0 TREMOLO: the bow shakes on one held chord (notes run into each other with a soft start), instead of a row of separate stabs */
@@ -2724,7 +2725,8 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
         trem: 1,
         reg: SP.reg,
         vel: 0.05 * (e.v || 1),
-        lv: HI
+        lv: HI,
+        sci: ci
       }); /* v1.413 octaves */
   } else if (e.t === 'swell') {
     /* v1.0 SWELL: gets brighter as it gets louder; pizzicato, harp and glass play their own kind of swell */
@@ -2737,7 +2739,8 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
         swell: 1,
         reg: SP.reg,
         a: (SP.a || 0.14) * (0.6 + mo * 3),
-        lv: SW
+        lv: SW,
+        sci: ci
       });
   } else if (e.t === 'oct') {
     /* v1.413 OCTAVE LINE: one note and its octave, held; mv moves the line to the next chord note up or down */

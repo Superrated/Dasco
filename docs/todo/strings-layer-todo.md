@@ -74,9 +74,25 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
 - Lab (200 identical seeds, pass off vs on): 150/200 grooves note-identical; strings out-of-key 2.03 → 1.71 (grooves 41 → 36),
   held-over-change 5.49 → 4.96, close semitone rubs 1.39 → 1.33, tritones 2.73 → 2.66. Small, because most string notes are
   CHORD voices (strHeld → keysNote forceStr/swell, moved by strFollow's strMv glides) — not covered yet.
-- NEXT (same branch): (1) the chord-voice half: judge strHeld chords at emission (per-tone segments, the keys-pass shape),
-  post the moves as strMv glides at the changes, record them in MT (today the note log keeps struck pitches, so the lab
-  over-counts strings held over changes), strFollow skips pass-planned entries, GLIDING PAD extensions judged per bar;
-  (2) diff catalogue via `window.__spassLog`; (3) scorecard Chrome before/after on a same-session pristine tree;
-  (4) TODAY item (`STRPASS_OLD` A/B: a held-tone pair); covering tests (sounded-pitch, held-across-change, colour kept,
-  seam, mayAlter, flag-off identity, turn window); then publish to `beta` for Wim's ear.
+- PART 2 DONE on the branch (2026-12-17): the CHORD-VOICE half (`strChordPlan/Emit/Extend`, 50i-strpass.js, behind `STRPASS_OLD`;
+  `STRCH_OFF` = part 1 only). A held strings chord (strHeld → keysNote forceStr/swell) is judged per tone at every step it rings:
+  a tone that turns illegal at a change moves exactly there to the nearest legal tone (not onto a pitch the voicing has, not onto
+  a semitone neighbour another part holds; none clean → the tone ends); a tone that stays legal (common tone, grammar colour) is
+  NOT moved (strLeadTo moved every voice); the voicing's own chord `o.sci` ≠ the track chord at the attack = anticipation, left
+  as dealt until the track reaches that chord. Moves go out as strMv glides (GLIDING PAD keeps its stagger: one voice an 8th
+  apart, smallest move first; its extension bar is judged per bar), and every interval is written to the note log (MT), so the
+  lab/scorecard see what rings. strFollow skips `planned` entries. No-MI engines and Node emit one segment per interval.
+- Gates: flag-off identity (STRCH_OFF = part 1: 200/200 lab grooves note-identical; STRPASS_OLD = the v1.897 line); Chrome scorecard,
+  same session, 20 frozen grooves — part 2 vs part 1 alone: every strings/hook/keys/bass/guitar cell within ±0.1 (hook beat +1.9 is
+  the known 5-groove noise pool); whole pass vs pristine: strings clash 8.9 → 7.9, hook clash 13.5 → 12.1, FIT offenders 12 → 10
+  (hard 8 → 6), strings out-of-key 1.7 → 1.5. Lab 200 seeds, whole pass: 63 actions (39 line-attack moves, 18 line held re-voices,
+  6 chord-voice moves) in 26 grooves; strings notes differ in 53 grooves — the 27 without a logged action are chordFix retired on
+  the line (a legal note is no longer nudged), 18 grooves change a non-strings part through the guards that read SOUNDING.
+  Chord voices rarely turn illegal in a spelled voicing, so part 2 is small by design; the ruler there is the note log (what rings).
+- Tests: harness `strings_line_pass_*` (8) and `strings_chord_pass_*` (7): sounded pitch, passing stays, held across a change,
+  colour kept, strings×hook seam, anticipation, gliding stagger, note log, locked part, flag identities, turn window,
+  strFollow skip. TODAY item `str-resolution-pass` (STRPASS_OLD A/B, the italo 5151 specimen — NOT verified to differ audibly:
+  no specimen deal searched through tnSetup showed a pass action; judge it on RATE GROOVES grooves instead).
+- NAMED, not smoothed: (1) no strings×hook seam test for chord tones (rubGuard owns the attack); (2) the stagger lets an illegal
+  tone ring up to 2×(voices−1) steps after a change, as strFollow did; (3) Node plans the chord voices as re-struck intervals, the
+  MI engine glides them — same notes in the log, different bow; (4) not heard yet: Wim's ear gates the whole pass (beta first).
