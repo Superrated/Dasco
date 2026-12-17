@@ -436,6 +436,21 @@ const GROWN_G = {
   arpDropF: 0.18,
   arpDrop: 0.3
 };
+/* GROWN MELODIC (2026-12-17, Wim: the hooks grown from the bass belong to the hook rewrite; earlier: "more
+   melodic"). The line flavour's interval weights favoured the leap (a fifth 1.9, an octave 2, a fourth 1.6, a
+   semitone 0.5) and every 8th had to be a chord tone, so grown lines played step 12% / leap 47% (360 dealt
+   grooves) where the records' instrument leads step 43% and leap 15%. GROWN_G2 turns the weights round: steps
+   first, thirds next, leaps rare, and grownEv lets the notes between the landing notes walk through the key.
+   Measured on 400 grown lines per side (the generator's own notes): step 12% -> 49%, leap of a fourth or more
+   28% -> 14%, repeat 47% -> 24%. Same dice, same rhythm, same cadence rule. GROWN_OLD = true grows as before.
+   The arp flavours are untouched. */
+let GROWN_OLD = false;
+const GROWN_G2 = {
+  ...GROWN_G,
+  ivW: { 0: 0.9, 1: 1.9, 2: 2.1, 3: 1.2, 4: 1.1, 5: 0.5, 7: 0.6, 9: 0.2, 12: 0.5 },
+  leapP: 0.15,
+  leapW: 4.5
+};
 /* GROWN arp flavour: straight worlds get the record gesture (8ths, up-down,
    holes, rest bar); italo/cosmic/house get fuller 16th texture with
    converge/diverge spice. Flavour 2 is the down-up answer shape. */
@@ -497,6 +512,7 @@ function grownArpEv(r, flav) {
 }
 function grownEv(r, flav) {
   if (flav === 1 || flav === 2) return grownArpEv(r, flav);
+  const G = GROWN_OLD ? GROWN_G : GROWN_G2;
   const bass = (S.players.bass && S.players.bass.pat) || [],
     bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
     bassAt = {};
@@ -546,7 +562,7 @@ function grownEv(r, flav) {
      (records: lead 2.26/bar, 54% rest bars), so the line flavour now grows 3-4 note motifs,
      rests bar 2 more than half the time, and answers with 2: 8-12 notes over the 4 bars */
   const motif = pickSteps(0, r() < 0.5 ? 3 : 4),
-    plan = [motif, r() < GROWN_G.restP ? [] : pickSteps(1, r() < 0.5 ? 1 : 2), pickSteps(2, 0, motif), pickSteps(3, 2)];
+    plan = [motif, r() < G.restP ? [] : pickSteps(1, r() < 0.5 ? 1 : 2), pickSteps(2, 0, motif), pickSteps(3, 2)];
   if (r() < 0.35 && plan[2].length > 2) {
     const k = 1 + Math.floor(r() * (plan[2].length - 1));
     plan[2][k] = Math.min(47, plan[2][k] + (r() < 0.5 ? 1 : -1));
@@ -560,39 +576,43 @@ function grownEv(r, flav) {
       ci = hookCi(b),
       { root, chord, scale } = hookChordPcs(ci),
       strong = s % 4 === 0 || s % 4 === 2,
-      pool = strong ? chord : new Set([...chord, ...scale]),
-      last = i === steps.length - 1;
+      last = i === steps.length - 1,
+      /* GROWN MELODIC: only the notes a listener hangs on to must be chord tones: beat 1 and 3 and the last note.
+         Every other step may take a note of the key, but only as a step away from the note before it (passOk). */
+      land = GROWN_OLD ? strong : s % 8 === 0 || last || prev == null,
+      pool = land ? chord : new Set([...chord, ...scale]);
     let best = null,
       bs = -1e9;
-    const leapNow = prev != null && r() < GROWN_G.leapP;
+    const leapNow = prev != null && r() < G.leapP;
     for (let m = 62; m <= 88; m++) {
       if (!pool.has(((m % 12) + 12) % 12)) continue;
-      let sc = -Math.abs(m - target) * GROWN_G.distW + r() * GROWN_G.jitW;
+      let sc = -Math.abs(m - target) * G.distW + r() * G.jitW;
       const pc = ((m % 12) + 12) % 12;
       if (strong)
         sc += [root, (root + 7) % 12, (root + 3) % 12, (root + 4) % 12].includes(pc)
-          ? GROWN_G.ctW
+          ? G.ctW
           : pc === (root + 10) % 12
-            ? GROWN_G.colW
+            ? G.colW
             : 0;
-      if (hookRubAt(m, s, 2, others)) sc -= GROWN_G.rubW;
+      if (hookRubAt(m, s, 2, others)) sc -= G.rubW;
+      if (!GROWN_OLD && !land && !chord.has(pc) && (prev == null || Math.abs(m - prev) > 2)) continue; /* a note outside the chord only by step */
       if (prev != null) {
         const iv = Math.abs(m - prev);
-        sc += GROWN_G.ivW[iv] ?? (iv > GROWN_G.maxInt ? GROWN_G.wideW : 0);
-        if (leapNow && iv >= GROWN_G.leapLo && iv <= GROWN_G.maxInt)
-          sc += GROWN_G.leapW; /* spice: leap ~17% on records */
+        sc += G.ivW[iv] ?? (iv > G.maxInt ? G.wideW : 0);
+        if (leapNow && iv >= G.leapLo && iv <= G.maxInt)
+          sc += G.leapW; /* spice: leap ~17% on records */
         const bl = Object.keys(bassAt)
           .map(Number)
           .filter(x => x <= s)
           .slice(-2);
         if (bl.length === 2 && bassAt[bl[1]] !== bassAt[bl[0]] && m !== prev)
-          sc += (m - prev) * (bassAt[bl[1]] - bassAt[bl[0]]) < 0 ? GROWN_G.withBass : GROWN_G.agBass;
+          sc += (m - prev) * (bassAt[bl[1]] - bassAt[bl[0]]) < 0 ? G.withBass : G.agBass;
       }
       if (last) {
         sc += [root, (root + 7) % 12].includes(((m % 12) + 12) % 12)
-          ? GROWN_G.cadW
-          : GROWN_G.cadOffW; /* cadence root/5 */
-        if (prev != null && m < prev) sc += GROWN_G.cadDownW;
+          ? G.cadW
+          : G.cadOffW; /* cadence root/5 */
+        if (prev != null && m < prev) sc += G.cadDownW;
       }
       if (sc > bs) {
         bs = sc;
