@@ -43,7 +43,10 @@ Checked: Node harness 53/53; #18 hook notes on even 16ths at 0.00 step (were +0.
 
 Stages, one per chat. Each ends with a beta push and a short note to Wim.
 
-1. **Measure (no card changes).** In the groove lab (`tools/lab/`, Node fast lane):
+1. **Measure (no card changes).** 1a DONE (2026-12-17): `docs/card-upgrade-stage1.md`, `tools/lab/hookstr.py`.
+   30% of dealt grooves flagged, the #18 "shadow" is the main fault, it follows the HOOK card most; the measure
+   flags #18 and #1 (Wim: not coherent) and passes #10 (still good). Still to do in stage 1: the chance baseline,
+   corpus fit per card, the portability test. In the groove lab (`tools/lab/`, Node fast lane):
    - every hook card x every strings card, across scales and the dealer's progressions per world: same pitch in
      the same octave within an 8th but not together (the #18 fault), semitone/minor-9th rubs, register overlap;
    - each card's pattern against the corpus where the corpus is trustworthy: bass, chords, arrangement. NOT hook
