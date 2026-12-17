@@ -82,6 +82,7 @@ const TN_SIDE = {
   arr: v => (v ? 'ARRANGED TOGETHER' : 'AS DEALT'),
   tune: v => (v ? 'DEAD IN TUNE' : 'AS SHIPPED'),
   hookroom: v => (v ? 'QUIETER, ON THE BEAT, DRY' : 'AS IT WAS'),
+  hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
   strroom: v => (v ? 'STRINGS AN OCTAVE AWAY' : 'AS IT WAS'),
   triad: v => (v ? 'PLAIN TRIADS' : '7TH + 9TH CHORDS'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
@@ -114,6 +115,7 @@ function tnResetAB() {
   TRIAD_TEST = false; /* CHORD QUALITY TEST: the shipped default is today's 7th + 9th chords */
   STRROOM_OLD = true; /* CARD ROOM: off by default until Wim has judged it */
   HOOKDB_OLD = HOOKGRID_OLD = false; /* HOOK ROOM: the shipped hook is 3 dB down and on the grid (echoes kept) */
+  hookPatSet(false); /* HOOK PATTERNS REWRITTEN: the shipped default is the rewritten card */
   if (typeof hookEchoSet === 'function') hookEchoSet();
   TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */
   ARR_ON = false; /* SCORE ENGINE prototype (52-arranger.js): the shipped default plays as dealt */
@@ -457,6 +459,8 @@ function tnSetup(x) {
      grooveApply does not move the walk — opened from a fresh app (walk step 0) a saved-groove item played with
      most of its parts silent. revDeal sets the same for dealt items; leaving the sheet puts the step back (revGive). */
   if (x.grv && S.walk && typeof WALK !== 'undefined') S.walk.step = WALK.length - 1;
+  /* HOOK PATTERNS REWRITTEN: after the groove is in, this side's card pattern is set and the hook rebuilt from it */
+  if (x.kind === 'hookpat') hookPatSet(!x.sides[TN && TN.side ? TN.side : 0], true);
   S.loop8 = false;
   S.follow = {};
   if (x.follow) S.follow = { lead: x.follow }; /* an item may pin the hook's follow mode */
@@ -513,6 +517,8 @@ function tnApply(x, side) {
     TRIAD_TEST = !!v; /* CHORD QUALITY TEST: read at every chord voice, so the side switches live */
   } else if (x.kind === 'strroom') {
     STRROOM_OLD = !v; /* CARD ROOM: read at every strings note, so the side switches live */
+  } else if (x.kind === 'hookpat') {
+    hookPatSet(!v, true); /* HOOK PATTERNS REWRITTEN: the card's notes swap and the hook is rebuilt, the rest of the groove stays */
   } else if (x.kind === 'hookroom') {
     hookRoomSet(!!v); /* HOOK ROOM: read per note / per bar, the level and echo sends land at once */
   } else if (x.kind === 'tune') {

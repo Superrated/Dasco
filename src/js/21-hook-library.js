@@ -24,6 +24,33 @@ function loadHooks(d) {
   HOOK_SND = d.HOOK_SND;
   HOOK_TAGS = d.HOOK_TAGS;
 }
+/* HOOK PATTERNS REWRITTEN (2026-12-17, Wim: "Rewrite all patterns. Use corpus reference and our musical design
+   document"; tools/cards/rewrite.py). A rewritten card carries ev (the new pattern: same rhythm, the pitches walk
+   through the key) and ev0 (the pattern as it was). HOOKPAT_OLD = true plays ev0; hookPatSet swaps every such
+   card and rebuilds the playing hook, so the TODAY A/B changes the card's notes only (parts that listen to the
+   hook, like the strings, may answer it differently). Grooves saved before this keep the pattern they were saved
+   with; new deals get the rewritten card. */
+let HOOKPAT_OLD = false;
+function hookPatSet(old, force) {
+  HOOKPAT_OLD = !!old;
+  if (!HOOK_LIB) return;
+  let hit = false;
+  const P = typeof S !== 'undefined' && S.players && S.players.lead,
+    cur = P && P.spec && P.spec.hook != null ? hookOf(P.spec) : null;
+  HOOK_LIB.forEach(H => {
+    if (!H.ev0) return;
+    if (!H.ev1) H.ev1 = H.ev;
+    const want = HOOKPAT_OLD ? H.ev0 : H.ev1;
+    if (H.ev !== want) {
+      H.ev = want;
+      H._shaped = null;
+      if (H === cur) hit = true;
+    }
+  });
+  /* force (the TODAY item): a saved groove carries its own hook pattern, so both sides rebuild the hook from the
+     card (measured: the old side comes back note for note, tools/lab/notes.mjs) */
+  if ((hit || (force && cur && cur.ev0)) && !P.kept && typeof regen === 'function') regen('lead');
+}
 function hookOf(sp) {
   if (!sp || sp.hook == null) return null;
   if (sp.hookN) {

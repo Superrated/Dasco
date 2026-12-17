@@ -399,7 +399,8 @@ const GTR_SKIP = [
   };
 /* HOOKS: a hook that is in the library twice is dealt once; FIFTH BOUNCE (WAH RIFF's rhythm), SLAP POPS (FUNK RIFF's) and PUSH STAB (one note, every bar the same) rest */
 /* v1.320 CHORD TOP and ROLLED CHORDS rest too: the lowest catchiness of the riffs and piano hooks, and Wim gave the rolled chord one star */
-const HOOK_REST = ['FIFTH BOUNCE', 'SLAP POPS', 'PUSH STAB', 'CHORD TOP', 'ROLLED CHORDS'];
+/* v1.912 (Wim 2026-12-17, "Drop the hooks then"): LONG NOTE, FRENCH STAIRS, SPACE THEME pair clean with almost no strings card (docs/card-format-v2.md) */
+const HOOK_REST = ['FIFTH BOUNCE', 'SLAP POPS', 'PUSH STAB', 'CHORD TOP', 'ROLLED CHORDS', 'LONG NOTE', 'FRENCH STAIRS', 'SPACE THEME'];
 /* v1.319 HOOKS THAT GRAB YOU: a catchiness score from 0 to 1 for a written hook. v1.320 rebuilt on the research:
    - repetition predicts how fast a melody is recognized (Van Balen, Burgoyne et al., ISMIR 2015), and a repeated interval pattern is
      remembered better than a repeated contour: rep (the rhythm of bar 1 comes back) and intRep (the same four-note interval figure twice);
