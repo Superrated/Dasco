@@ -41,7 +41,13 @@ then stabs and piano. Ask Wim whether the generator belongs to this rewrite befo
 untouched. Still open: a TODAY item that regrows with a fixed seed on both sides; how often grown hooks are dealt is
 unchanged (one grown card in every hook deal, 47-groove.js ~1656; Wim offered "or change how much they are dealt"
 as the alternative, and said earlier "a bit less often": ask him once he has heard the new lines).
-Left for the rewrite: stabs and piano cards, then the landing work.
+**Stab and piano done (20:05):** only the single-note answers in HOUSE PIANO and GOSPEL PUSH changed; chord hits
+and stabs stay (reasons in `rewrite.py`). The "piano / stab leap 60%" above is an artefact (one chord's notes
+counted as moves): do not chase it.
+**The rewrite is written. Left = the landing:** (1) re-pin the tests that fail on the branch (list in the first
+branch commit), (2) move the seeded TODAY items Wim still wants to rate onto saved grooves, (3) a TODAY item for the
+grown lines (regrow from one seed on both sides) next to `hook-pat-vocal` / `hook-pat-soul`, (4) rebuild
+`tools/cards/pair-matrix.json` and the avoid lists on the new cards, (5) quickcheck, bump, merge to beta, note to Wim.
 Parallel lanes opened the same evening: `docs/handoffs/chords.md`, `sound.md`, `checks.md`.
 
 Also learned:
