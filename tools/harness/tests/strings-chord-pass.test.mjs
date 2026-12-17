@@ -79,6 +79,38 @@ export function register(t) {
     assert.equal(r, null, 'an anticipation that is legal once its chord sounds is left as dealt');
   });
 
+  /* the excuse lasts until the chord moves: an anticipation whose chord never comes (strSwellEarly reads the pattern's
+     chord; the track can differ) and a tone illegal at its own attack are judged from the track's first change on */
+  t.test('strings_chord_pass_judges_an_anticipation_whose_chord_never_comes_from_the_change', async () => {
+    const { app, A } = await prep();
+    const P = JSON.parse(evalIn(app, PITCHES(A)));
+    const m = P.oldOnly[0];
+    /* sci: a chord the track does not sound anywhere in the note's life */
+    const ghost = evalIn(app, `(()=>{const o=spassEntry(${A - 1}).ci,n=spassEntry(${A}).ci;for(let c=0;c<14;c++)if(CH[c]&&c!==o&&c!==n)return c;return -1})()`);
+    assert.ok(ghost >= 0);
+    const r = JSON.parse(evalIn(app, PLAN(A, [m]).replace('{sci:oldCi}', `{sci:${ghost}}`)));
+    assert.ok(r, 'an anticipation whose chord never arrives must be judged at the change');
+    const segs = r.tones[0].segs;
+    assert.equal(segs[0].m, m, 'as dealt at the attack');
+    assert.equal(segs[0].k1, 4, 'until the change');
+    assert.notEqual(segs[1].m, m, 'moved at the change');
+    assert.notEqual(JSON.parse(evalIn(app, `JSON.stringify(hpassIn(spassEntry(${A}),${segs[1].m}))`)), 'illegal');
+  });
+
+  t.test('strings_chord_pass_judges_a_tone_illegal_at_its_attack_from_the_change', async () => {
+    const { app, A } = await prep();
+    /* a pitch illegal under BOTH chords: the attack is the funnel's (left as dealt), the change is the pass's */
+    const m = evalIn(app, `(()=>{const o=spassEntry(${A - 1}),n=spassEntry(${A});for(let m=60;m<=84;m++)if(hpassIn(o,m)==='illegal'&&hpassIn(n,m)==='illegal')return m;return -1})()`);
+    assert.ok(m > 0, 'no pitch is illegal under both chords');
+    const r = JSON.parse(evalIn(app, PLAN(A, [m])));
+    assert.ok(r, 'a tone illegal at its attack is judged from the change on');
+    const segs = r.tones[0].segs;
+    assert.equal(segs[0].m, m);
+    assert.equal(segs[0].k1, 4, 'the attack instant is left to the funnel');
+    assert.equal(segs[1].k0, 4);
+    assert.notEqual(JSON.parse(evalIn(app, `JSON.stringify(hpassIn(spassEntry(${A}),${segs[1].m}))`)), 'illegal');
+  });
+
   t.test('strings_chord_pass_gliding_pad_staggers_the_voices_an_8th_apart_smallest_move_first', async () => {
     const { app, A } = await prep();
     const P = JSON.parse(evalIn(app, PITCHES(A)));

@@ -152,6 +152,37 @@ const TODAY = [
     pack: 'italo',
     xf: 'lead'
   },
+  /* the same A/B on Wim's own rated grooves (RATE GROOVES 2026-12-17, frozen in 48d-today-grooves.js): x.grv replays
+     the saved groove instead of dealing, so the item plays what was rated and what the lab measured. The pass acts
+     on these three (Node plan, old vs new strings: #22 -4 notes, #23 9 out / 4 in, #21 9 out / 18 in); #17, the
+     HOUSE backup, is note-identical on both sides, so it has no item. */
+  {
+    id: 'str-pass-live',
+    g: 'STRINGS',
+    t: 'STRINGS · LIVE #22 · THE RIGHT NOTE AT EVERY CHANGE',
+    q: 'Your own rated groove, replayed exactly. Your comment: a string note is off. One side plays two extra held strings notes at each change (the old follow re-posts); the other lets the written note finish. Hear it in the held strings, at the chord changes.',
+    kind: 'strpass',
+    sides: [true, false],
+    grv: 'r22'
+  },
+  {
+    id: 'str-pass-italo',
+    g: 'STRINGS',
+    t: 'STRINGS · ITALO #23 · THE RIGHT NOTE AT EVERY CHANGE',
+    q: 'Your own rated groove, replayed exactly. Your comment: still something off. On one side held strings tones that turn wrong at a change are moved or cut there; the high held note lands differently. Hear it in the held strings, at the chord changes.',
+    kind: 'strpass',
+    sides: [true, false],
+    grv: 'r23'
+  },
+  {
+    id: 'str-pass-house',
+    g: 'STRINGS',
+    t: 'STRINGS · HOUSE #21 · THE RIGHT NOTE AT EVERY CHANGE',
+    q: 'Your own rated groove, replayed exactly. Your comment: wrong notes on the turnover. On one side the gliding pad moves its wrong tones exactly on the change. Hear it in the held strings, at the chord changes.',
+    kind: 'strpass',
+    sides: [true, false],
+    grv: 'r21'
+  },
   /* PATCH CUTOFF FIXES (2026-12-16, held for Wim's ear): the theory/COMPARE/PEAKS check of
      "the synths have a too high filter cutoff preset" convicted five patches, not the system.
      Each item pins its judged sound (tone) so both sides play the same notes on the patch the
@@ -264,6 +295,9 @@ const TODAY_KEEP = [
   'str-turn-landing',
   'str-vib-taper',
   'str-resolution-pass',
+  'str-pass-live',
+  'str-pass-italo',
+  'str-pass-house',
   'vox-filter-family',
   'dx-strings-ceiling',
   'hook-peak-settles',
