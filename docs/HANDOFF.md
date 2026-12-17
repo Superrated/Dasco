@@ -11,7 +11,7 @@ Grep them, don't read them whole. Code state only here — no listening results 
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
 (`docs/premise-faults.md`), the music guide (`docs/music-guide.md`) and `docs/master-plan.md`. Wim's decisions:
 - The BUILD groove is the song's **max moment**: every layer plays; song mode subtracts.
-- **Hooks become scale melodies** (steps of the key, landing notes on strong beats fit the chord, passing notes
+- **(Superseded 2026-12-17 evening, Wim: a new note language is not needed, see `docs/handoff-next-chat.md`; the hook PATTERNS get rewritten in today's format.)** Hooks become scale melodies (steps of the key, landing notes on strong beats fit the chord, passing notes
   stay), in the card data, with one shared landing rule in code; **hook keypad counts from the key** (bass keypad
   keeps counting from the chord). The pin stays for pedal notes.
 - **Hooks from the bassline expand** in four types (answer, shared cell, counter-line, unison stab): the bass's
