@@ -46,7 +46,7 @@ FREEZE_JS = '''(seed)=>{let sd=seed;Math.random=()=>(sd=(sd*16807)%2147483647)/2
 RUN_JS = '''async(a)=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;ensureAudio();
   /* warm-up deal: on a fresh page grooveApply alone leaves the players unprimed and exportFast captures nothing */
   for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
-  grooveApply({s:JSON.parse(JSON.stringify(a.snap)),name:'scorecard'});stop();
+  grooveApply({s:JSON.parse(JSON.stringify(a.snap)),name:'scorecard'});stop();rs=4242;/* re-seed: the plan's dice must not depend on how many the warm-up deal drew (boot state) */
   if(a.song){S.mode='track';buildBlocks();enterTrack()}
   const cap=[],keep=MT;
   MT=(p,t,m,len,vel)=>{if(p!=='drums'&&p!=='perc'){const ci=S.ciNow,ct=CH[ci]?chordNotes(ci,0,true).map(x=>((x%12)+12)%12):[];
@@ -68,7 +68,7 @@ the raw clash metric above. RUN_JS is untouched, so the ruler's numbers cannot m
 without fitTap (older base) simply skips the section."""
 FIT_JS = '''async(a)=>{if(typeof fitTap==='undefined')return null;let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;ensureAudio();
   for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
-  grooveApply({s:JSON.parse(JSON.stringify(a.snap)),name:'fitcard'});stop();
+  grooveApply({s:JSON.parse(JSON.stringify(a.snap)),name:'fitcard'});stop();rs=4242;/* re-seed: the plan's dice must not depend on how many the warm-up deal drew (boot state) */
   PL.forEach(q=>dropCache(q));stop();const sdv=sd();await ctx.suspend();start();
   fitTap.begin();const cis=[];
   for(let s=0;s<128;s++){schedStep(S.nextT);cis.push(S.ciNow);S.nextT+=sdv}
@@ -116,6 +116,14 @@ async def browser(pw):
         pass
     return await pw.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--disable-gpu',
                                           '--renderer-process-limit=1'], **kw)
+
+
+async def fresh(b, url):
+    """A new browser context per groove: empty localStorage, like Node's fresh app. One page reloaded per groove kept
+    the app's stored state (YOUR PICKS, dd_picks2, written by every warm-up deal) and the warm-up deal drew a
+    different number of seeded dice from run to run: that was the 'not repeatable on ~5/20 grooves' pool."""
+    c = await b.new_context(); pg = await c.new_page(); await pg.goto(url); await pg.wait_for_timeout(900)
+    return c, pg
 
 
 async def freeze():
@@ -166,19 +174,18 @@ async def run(outp, songs):
     from playwright.async_api import async_playwright
     fx = json.load(open(FIX)); url = serve(); res = {'grooves': [], 'songs': []}
     async with async_playwright() as pw:
-        b = await browser(pw); pg = await b.new_page(); errs = []
-        pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+        b = await browser(pw); errs = []
         jobs = [('grooves', g, False) for g in fx[:int(os.environ.get('SC_N', len(fx)))]] + ([('songs', g, True) for g in fx[:SONGS]] if songs else [])
         for kind, g, song in jobs:
-            await pg.goto(url); await pg.wait_for_timeout(900)
-            r = await pg.evaluate(RUN_JS, {'snap': g['snap'], 'song': song})
+            c, pg = await fresh(b, url); pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+            r = await pg.evaluate(RUN_JS, {'snap': g['snap'], 'song': song}); await c.close()
             per = score(r['notes'], r['scale'])
             res[kind].append({'seed': g['seed'], 'err': r['err'], 'per': per, 'version': r['version']})
             print(kind[:-1], g['seed'], 'notes', len(r['notes']), r['err'] or '', flush=True)
         fit = {'grooves': [], 'totals': {'tierB': {}, 'byPair': {}}}
         for g in fx[:int(os.environ.get('SC_N', len(fx)))]:
-            await pg.goto(url); await pg.wait_for_timeout(900)
-            rep = await pg.evaluate(FIT_JS, {'snap': g['snap']})
+            c, pg = await fresh(b, url)
+            rep = await pg.evaluate(FIT_JS, {'snap': g['snap']}); await c.close()
             if rep is None: fit = None; break
             fit['grooves'].append({'seed': g['seed'], 'report': rep}); fit_add(fit['totals'], rep)
             print('fit', g['seed'], 'contacts', rep['contacts'], 'offender', rep['offender'], flush=True)

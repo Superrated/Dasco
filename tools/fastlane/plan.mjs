@@ -13,7 +13,7 @@ import { loadWholeApp, evalIn, ROOT } from '../harness/harness.mjs';
 
 export const PLAN_JS = snapJson => `(()=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
   for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
-  grooveApply({s:${snapJson},name:'scorecard'});stop();
+  grooveApply({s:${snapJson},name:'scorecard'});stop();rs=4242;/* re-seed: the plan's dice must not depend on how many the warm-up deal drew (boot state) */
   NOTE_ONLY=true;
   const cap=[],keep=MT;
   MT=(p,t,m,len,vel)=>{if(p!=='drums'&&p!=='perc'){const ci=S.ciNow,ct=CH[ci]?chordNotes(ci,0,true).map(x=>((x%12)+12)%12):[];
