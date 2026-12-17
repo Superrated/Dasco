@@ -260,7 +260,8 @@ function bandHit(x) {
       bassNote(t + x.f('bass') * 0.35, bassRoot(ci) + voiceOct('bass'), x.d * 1.8, {
         len: 2,
         tone: '0',
-        v: 1
+        v: 1,
+        raw: 1
       });
     if (on.includes('keys') && aud('keys')) {
       const stb = !SUSTAIN.has(keysKind());

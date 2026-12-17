@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (v1.897)
+## Now (main v1.897 · beta v1.903)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -32,7 +32,11 @@ migrates onto a resolution pass, one part per step, old path behind a flag until
   `KEYPASS_OLD`) · step 3 hook (v1.894, `50h-hookpass.js`, `HOOKPASS_OLD`; peak gate `HOOKDOWN_GATE` /
   `HOOKDOWN_OLD`; `FOLD_OLD`) · **step 4 strings = built on branch `work/strings-migration` (line pass + chord-voice pass,
   `50i-strpass.js`, `STRPASS_OLD`; on `beta` for Wim's ear, not on main; lab gate met, report in
-  `docs/listening/strings-migration-lab-2026-12-17.md`)** · then bass, guitar.
+  `docs/listening/strings-migration-lab-2026-12-17.md`)** · **step 5 bass = built on branch `work/bass-migration`
+  (`50j-basspass.js`, `BASSPASS_OLD`, on `beta` v1.903 for Wim's ear; replaces chordFix in bassNote; lab + scorecard in
+  `docs/listening/bass-migration-lab-2026-12-17.md`; TODAY `bass-pass-root`, `bass-pass-italo`)** · then guitar.
+  Open seam (all migrated parts): a locked part or an editor copy is gated out of its pass and plays the old law,
+  so lock/copy can change a few notes — Wim's call, see `docs/todo/bass-layer-todo.md`.
 - Stage merge (DEAL → SHAPE → FIT → VOICE → FEEL): FEEL merged (`feelPass`, 50-sequencer.js, `FEEL_OLD`).
 - Other recent code: world deals the tempo (v1.889) · strings tables in `data/strings.json` (v1.892, cards out
   of code phase 3) · RATE GROOVES 📋 COPY SMALL compact export (v1.895, `grateSmallText`, 48c-groove-rating.js).
@@ -97,23 +101,10 @@ pushes; whoever ships updates this handoff and the relevant
 
 ## The TODAY queue is the gate
 
-- 40 items sit in the TODAY sheet on main (the nine `fix-*` items left
-  in v1.786; `cf-hook-rest` left in v1.787, decided by Wim). **Rated in chat on 2026-12-13** (not in the
-  app, so the in-app sheet still shows them unrated): all nine `fix-*`
-  (applied in v1.785) and `levels-peak-b` (barely audible difference;
-  the groove itself was bad — a chromatic F9-Fm9-C9-G9 progression, a
-  hook sitting on the A–E♭ tritone, warm brass). Two problems found with
-  the sheet itself: (1) the same item does not deal the same groove on
-  every visit (hook/strings cards change between fresh opens, even with
-  Math.random pinned at page load), so in-app ratings may compare two
-  grooves; (2) the deal-time kinds (wgate, ffloor, str/strdeal, percw,
-  strw, shadow, crest, cperc, cworlds, styledeal) re-deal per side, so
-  their sides differ in far more than the flag (wgate-philly-b: bass
-  style, hook sound, strings sound and most parts' notes) — skipped in
-  the chat test until they can be judged fairly. Wim's star ratings are the deciding
-  gate for the `cf-*` items (the v1.778 corpus batch), the `pend-*`
-  items (whether the phrase-end merge ever becomes the default), and
-  the `fix-*` items. Wim is working through this queue with Claude.
+- The queue on `beta` (v1.903) is 21 live items in batches of six: the strings items (`str-*`, incl. the four
+  strings-migration items and `str-turn-both`), the patch-cutoff and basics items, and the two bass-migration items
+  (`bass-pass-root`, `bass-pass-italo`). All wait for Wim's ear; his ratings decide when an old path comes out.
+  The 2026-12-13 chat ratings and the sheet faults found then are in `docs/handoff-archive/`.
 - Rules (also in CLAUDE.md): one unified TODAY sheet; every batch that
   changes dealt or generated sound adds its items in the same commit,
   append-only ids, A/B built from a flag with the old behaviour reachable

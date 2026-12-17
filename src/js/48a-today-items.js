@@ -290,6 +290,33 @@ const TODAY = [
     sides: [true, false],
     seed: 2341,
     pack: 'paris'
+  },
+  /* SIMPLIFICATION STEP 5 (bass migration, branch work/bass-migration, 2026-12-17): the bass resolution pass
+     (50j-basspass.js). One side is the shipped bass: chordFix in bassNote, a private table that pulls a scale note
+     onto an out-of-scale chord tone a semitone away — it knows nothing of which tone the bass is playing, so it can
+     pull the ROOT off the root. The other judges the pitch that SOUNDS against the chord track: a long note that
+     misses the chord moves to the nearest chord tone, everything legal stays as written. A playback-time A/B on
+     BASSPASS_OLD, read at every bass emission. Both items replay saved grooves (x.grv), where the Node plan shows
+     the two sides differ: s7393 — bars 3-4 (C major 7), nine bass notes B on the old side, the root C on the new;
+     r23 — Wim's ITALO #23, bars 2 and 6 (C minor 9), one long bass note D (out of key) on the old side, the
+     chord's minor third E flat on the new. Every other part is note-identical on both sides. */
+  {
+    id: 'bass-pass-root',
+    g: 'BASS',
+    t: 'BASS · THE ROOT STAYS THE ROOT',
+    q: 'Same groove both sides. In bars 3 and 4 the chord is a major seventh. On one side the bass plays those two bars a semitone low: it sits on the chord’s seventh, not its root. On the other the bass plays the root. Hear it in the bass, in bars 3 and 4.',
+    kind: 'basspass',
+    sides: [true, false],
+    grv: 's7393'
+  },
+  {
+    id: 'bass-pass-italo',
+    g: 'BASS',
+    t: 'BASS · ITALO #23 · THE CHORD’S OWN THIRD',
+    q: 'Your own rated groove, replayed exactly. Your comment: still something off. In bars 2 and 6 one long bass note differs: on one side it is pulled a semitone down, out of the key; on the other it plays the chord’s own minor third. Hear it in the bass, halfway through bar 2.',
+    kind: 'basspass',
+    sides: [true, false],
+    grv: 'r23'
   }
 ];
 
@@ -318,7 +345,9 @@ const TODAY_KEEP = [
   'hook-peak-settles',
   'house-piano-decays',
   'str-sustain-match',
-  'hook-ceiling-line'
+  'hook-ceiling-line',
+  'bass-pass-root',
+  'bass-pass-italo'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

@@ -351,7 +351,7 @@ const XFORM = [
       const t = x.t + (x.sw || 0), d = x.d, span = 16 - flFrom(p), j = i / 2,
         R = bassRoot(x.ci), N = bassRoot(x.nci), o = voiceOct('bass'),
         m = j === 0 ? R : scStepC(N, j - span / 2, x.ci);
-      bassNote(t + x.f('bass'), m + o, d * 1.6, { len: 2, v: 1 });
+      bassNote(t + x.f('bass'), m + o, d * 1.6, { len: 2, v: 1, raw: 1 });
     }
   },
   {
@@ -361,7 +361,7 @@ const XFORM = [
       if (i % 2) return;
       const t = x.t + (x.sw || 0), d = x.d, j = i / 2,
         R = bassRoot(x.ci), o = voiceOct('bass');
-      bassNote(t + x.f('bass'), (j % 2 ? R + 12 : R) + o, d * 1.6, { len: 2, v: 1 });
+      bassNote(t + x.f('bass'), (j % 2 ? R + 12 : R) + o, d * 1.6, { len: 2, v: 1, raw: 1 });
     }
   },
   {
@@ -370,8 +370,8 @@ const XFORM = [
       /* chromatic approach: the root, then three 16ths climbing a half step at a time into the next root */
       const t = x.t + (x.sw || 0), d = x.d, bs = x.bs,
         R = bassRoot(x.ci), N = bassRoot(x.nci), o = voiceOct('bass');
-      if (bs === flFrom(p)) bassNote(t + x.f('bass'), R + o, d * 1.6, { len: 2, v: 1 });
-      else if (bs >= 13) bassNote(t + x.f('bass'), N - (16 - bs) + o, d * 0.9, { len: 1, v: 0.95 });
+      if (bs === flFrom(p)) bassNote(t + x.f('bass'), R + o, d * 1.6, { len: 2, v: 1, raw: 1 });
+      else if (bs >= 13) bassNote(t + x.f('bass'), N - (16 - bs) + o, d * 0.9, { len: 1, v: 0.95, raw: 1 });
     }
   },
   {
@@ -382,7 +382,7 @@ const XFORM = [
       if (i % 2) return;
       const t = x.t + (x.sw || 0), d = x.d, span = 16 - flFrom(p), j = i / 2, steps = span / 2,
         R = bassRoot(x.ci), N = bassRoot(x.nci), o = voiceOct('bass');
-      bassNote(t + x.f('bass'), (j === 0 ? R + 12 : scStepC(N, steps - j, x.ci)) + o, d * 1.6, { len: 2, v: 1 });
+      bassNote(t + x.f('bass'), (j === 0 ? R + 12 : scStepC(N, steps - j, x.ci)) + o, d * 1.6, { len: 2, v: 1, raw: 1 });
     }
   },
   /* BASS new vocabulary */
@@ -396,10 +396,10 @@ const XFORM = [
         R = bassRoot(x.ci), N = bassRoot(x.nci), o = voiceOct('bass'),
         A = chordApproaches(x.nci)[0];
       if (!A) return;
-      if (bs === flFrom(p)) bassNote(t + x.f('bass'), R + o, d * 1.6, { len: 2, v: 1 });
-      else if (bs === 13) bassNote(t + x.f('bass'), N + A.step[1] + o, d * 0.9, { len: 1, v: 0.95 });
-      else if (bs === 14) bassNote(t + x.f('bass'), N + A.semi[0] + o, d * 0.9, { len: 1, v: 0.95 });
-      else if (bs === 15) bassNote(t + x.f('bass'), N + o, d * 0.9, { len: 1, v: 1 });
+      if (bs === flFrom(p)) bassNote(t + x.f('bass'), R + o, d * 1.6, { len: 2, v: 1, raw: 1 });
+      else if (bs === 13) bassNote(t + x.f('bass'), N + A.step[1] + o, d * 0.9, { len: 1, v: 0.95, raw: 1 });
+      else if (bs === 14) bassNote(t + x.f('bass'), N + A.semi[0] + o, d * 0.9, { len: 1, v: 0.95, raw: 1 });
+      else if (bs === 15) bassNote(t + x.f('bass'), N + o, d * 0.9, { len: 1, v: 1, raw: 1 });
     }
   },
   /* GUITAR classics */

@@ -126,7 +126,19 @@ function subNote(t, m, len, o) {
   };
 }
 function bassNote(t, m, len, o) {
-  m = chordFix(m, S.ciNow);
+  /* SIMPLIFICATION STEP 5: the bass resolution pass (50j-basspass.js) judges the pitch that will SOUND at every
+     step it rings and replaces chordFix here; null = the pass is off for this note (the old path, chordFix) */
+  const segs = bassPassSegs(t, m, len, o);
+  if (segs) {
+    const d = KPASSCTX.d,
+      hs = segs.map((sg, k) => bassVoice(t + sg.off * d, sg.m, sg.len, k ? { ...o, slide: 1, v: (o.v ?? 1) * 0.9 } : o));
+    return { stop: at => hs.forEach(h => h && h.stop && h.stop(at)) };
+  }
+  return bassVoice(t, chordFix(m, S.ciNow), len, o);
+}
+/* one bass note, sounded: the floor, the note record (MT) and the voice. bassNote above owns the legality (the
+   bass pass, or chordFix on BASSPASS_OLD and for the notes the pass leaves alone). */
+function bassVoice(t, m, len, o) {
   if (M.bassBite) M.bassBite.gain.setTargetAtTime(biteFor(), t, 0.02);
   o = o || {};
   /* v1.003: nothing under E1 (41 Hz): below it phones and most speakers play nothing, it only eats loudness */

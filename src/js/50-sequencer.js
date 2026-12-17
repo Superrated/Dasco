@@ -1343,7 +1343,7 @@ function schedStep(t) {
       kick(x.t, 1, 1);
       try {
         keysNote(x.t, chordNotes(x.ci, 55), 12 * x.d, { vel: 0.1 });
-        bassNote(x.t + x.f('bass'), bassRoot(x.ci) + voiceOct('bass'), 12 * x.d, { len: 2, tone: '0' });
+        bassNote(x.t + x.f('bass'), bassRoot(x.ci) + voiceOct('bass'), 12 * x.d, { len: 2, tone: '0', raw: 1 });
       } catch (e) {
         quiet(e);
       }
@@ -1584,7 +1584,7 @@ function bassApproach(x, occ) {
      check lost both exhibits — with the true faults fixed, the colour tones read as
      colour), so no check is applied here. */
   let am = bassRoot(bassNciEff(x)) + apOff + voiceOct('bass');
-  bassNote(x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0), am, x.d * 0.9 * kn('bass', 'len', 1), { len: 1, tone: '0', v: 0.7 });
+  bassNote(x.t + x.f('bass') + (x.s % 2 ? x.sw || 0 : 0), am, x.d * 0.9 * kn('bass', 'len', 1), { len: 1, tone: '0', v: 0.7, raw: 1 });
   return true;
 }
 
@@ -1840,7 +1840,7 @@ const PLAY = {
              generated from CH) instead of the key scale: same steps, the chord's own colour */
           bassRoot(x.nci) + chordStepOff(x.nci, k - 3) + voiceOct('bass'),
           x.d * 1.6 * kn('bass', 'len', 1),
-          { len: 2, tone: '0' }
+          { len: 2, tone: '0', raw: 1 }
         );
       return;
     }
@@ -1929,6 +1929,7 @@ const PLAY = {
     const de = synDrum(x),
       onK = !!de.k && !e.dt;
     if (e.fv) eb = { ...eb, v: (eb.v ?? 1) * e.fv }; /* v1.455 the fit is in the pattern (fitPass) */
+    BPASS_MV = 0;
     if (!x.shadowOnly)
       bassNote(
         onK ? x.t + x.f('bass') * 0.35 + x.sw : x.t + x.f('bass') + x.jit() * 0.4 + x.sw + (e.dt || 0) * x.d,
@@ -1936,17 +1937,20 @@ const PLAY = {
         e.len * x.d * 0.86 * kn('bass', 'len', 1),
         eb
       );
+    /* SIMPLIFICATION STEP 5: the pitch the bass pass settled on at the attack (50j-basspass.js) — the doubles
+       below (guitar double, UNISON RIFF, the bass-made hooks through BASS_NOW / BASS_HIST) play what the bass plays */
+    const mS = m + BPASS_MV;
     /* v1.1 A4 DOUBLES BASS: the guitar plays the bass riff one or two octaves up, muted and picked */
     /* BASS SHADOW: the hook plays the bass riff on its own sound, shifted up by whole octaves so the riff keeps its shape (two parts, one riff) */
     /* v1.424 the card says how: SHADOW STABS only on the 8ths and short, HIGH SHADOW one octave higher (old grooves and BASS SHADOW: every note) */
     const shv = S.hookDbl ? shadowKind() : null;
     if (!e.ghost) {
-      BASS_NOW = { m, abs: S.abs, len: e.len || 1 };
-      BASS_HIST.set(S.abs, m);
+      BASS_NOW = { m: mS, abs: S.abs, len: e.len || 1 };
+      BASS_HIST.set(S.abs, mS);
       BASS_HIST.delete(S.abs - 64);
     }
     if (S.gtrDbl && !e.ghost && !x.shadowOnly && x.on && x.on('chank')) {
-      let gm = m + voiceOct('bass');
+      let gm = mS + voiceOct('bass');
       gm = voiceFloor(gm, 52); /* VOICE: guitar-double floor */
       chankHit(
         x.t + x.f('chank') + x.sw + (e.dt || 0) * x.d,

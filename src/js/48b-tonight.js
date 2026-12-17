@@ -77,6 +77,7 @@ const TN_SIDE = {
   vibtap: v => (v ? 'VIBRATO TAPERED' : 'AS SHIPPED'),
   strpass: v => (v ? 'CHECKED AT EVERY STEP' : 'AS SHIPPED'),
   strwin: v => (v ? 'FITS BOTH CHORDS' : 'KEEPS THE BAR CHORD'),
+  basspass: v => (v ? 'CHECKED AGAINST THE CHORD' : 'AS SHIPPED'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
   dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
@@ -102,6 +103,7 @@ function tnResetAB() {
   STRPASS_OLD = false; /* STRINGS MIGRATION: the shipped default is the strings resolution pass (50i-strpass.js) */
   STRCH_OFF = false;
   STRWIN_BOTH = false; /* the turn-window third option: off = TURN SEAM FIX 2 as shipped */
+  BASSPASS_OLD = false; /* BASS MIGRATION: the shipped default is the bass resolution pass (50j-basspass.js) */
   VOXCUT_OLD = false; /* PATCH CUTOFF FIXES (2026-12-16): the shipped default is the fixed patches */
   DXSTR_OLD = false;
   DWELL_OLD = false;
@@ -330,6 +332,9 @@ function tnSetup(x) {
   if (x.kind === 'strpass')
     /* STRINGS MIGRATION: playback-time A/B — strPassLine / strChordPlan read STRPASS_OLD at every strings emission */
     STRPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'basspass')
+    /* BASS MIGRATION: playback-time A/B — bassPassSegs reads BASSPASS_OLD at every bass emission */
+    BASSPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'vibtap') {
     /* STRINGS VIBRATO TAPER: playback-time A/B — the flag rides miCfg into the worklet, which reads VIBTAP_ON at every strings note-on */
     VIBTAP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
@@ -460,6 +465,9 @@ function tnApply(x, side) {
   } else if (x.kind === 'strpass') {
     /* STRINGS MIGRATION: read at every strings emission, so the side switches live on the playing groove */
     STRPASS_OLD = !v;
+  } else if (x.kind === 'basspass') {
+    /* BASS MIGRATION: read at every bass emission, so the side switches live on the playing groove */
+    BASSPASS_OLD = !v;
   } else if (x.kind === 'vibtap') {
     /* STRINGS VIBRATO TAPER: re-post the cfg so the side switches live on the playing groove */
     VIBTAP_OLD = !v;
