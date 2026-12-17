@@ -116,6 +116,7 @@ function tnResetAB() {
   STRROOM_OLD = true; /* CARD ROOM: off by default until Wim has judged it */
   HOOKDB_OLD = HOOKGRID_OLD = false; /* HOOK ROOM: the shipped hook is 3 dB down and on the grid (echoes kept) */
   hookPatSet(false); /* HOOK PATTERNS REWRITTEN: the shipped default is the rewritten card */
+  GROWN_OLD = false; /* GROWN MELODIC: the shipped default grows stepwise lines */
   if (typeof hookEchoSet === 'function') hookEchoSet();
   TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */
   ARR_ON = false; /* SCORE ENGINE prototype (52-arranger.js): the shipped default plays as dealt */
