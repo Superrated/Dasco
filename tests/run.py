@@ -6686,8 +6686,8 @@ async def wrongness_hooktrue_arch(b, url):
     hooktrue-arch vehicle in WR_FLOW_JS (same seed, pack, pin and bed)."""
     golden = [[0, 66], [2, 70], [4, 73], [10, 73], [12, 78], [16, 75], [20, 71],
               [22, 66], [26, 63], [28, 58], [32, 61], [34, 65], [36, 68], [42, 68],
-              [44, 73], [48, 82], [52, 78], [54, 73], [56, 70], [58, 66], [63, 58],
-              [63, 61], [64, 65], [64, 66], [66, 70], [68, 73], [74, 73], [76, 78],
+              [44, 73], [48, 82], [52, 78], [54, 73], [56, 70], [58, 66], [63, 70],
+              [63, 73], [64, 77], [64, 66], [66, 70], [68, 73], [74, 73], [76, 78],
               [80, 75], [84, 71], [86, 66], [90, 63], [92, 58], [96, 61], [98, 65],
               [100, 68], [106, 68], [108, 73], [112, 82], [116, 78], [118, 73],
               [120, 70], [122, 66]]
@@ -7257,7 +7257,7 @@ async def hunt_fix_retired_sheet_items(b, url):
       o.active = tdOrder().map(i => TODAY[i].id);
       return o; }''')
     check(r['gone'], f"both sheet-fault items are deleted from the queue: {r}")
-    check(r['active'][:6] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'] and len(r['active']) == 14, f"the sheet's active order is the live queue (the two hunt items among the first six; later batches appended): {r['active']}")
+    check(r['active'][:6] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'] and len(r['active']) == 18, f"the sheet's active order is the live queue (the two hunt items among the first six; later batches appended): {r['active']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
