@@ -4568,6 +4568,53 @@ async def groove_rating_random_deals_store_and_export(b, url):
 
 
 @test
+async def ratings_compact_export_is_small_and_snapshot_free(b, url):
+    """📋 COPY SMALL (added 2026-12-17 on Wim's word: his 23-rating COPY LOG export
+    was 1.16 MB / 77k lines because every rating carries its full groove snapshot).
+    The compact export keeps the same envelope and the rating facts — verdict,
+    provenance, the dealt card's title + sound name per part — and drops the
+    snapshot and the card specs entirely: no 'snap' key at any depth, the count
+    matches the store, and a 23-rating store lands in kilobytes, not megabytes.
+    COPY LOG itself is untouched (its snapshots are what replay a rated groove)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      localStorage.setItem('dd_dev','1');localStorage.removeItem('dd_grate');
+      grateSheet();await w(600);
+      const o={};
+      o.btns=[...document.querySelectorAll('#box button')].map(x=>x.textContent).filter(t=>t.includes('COPY'));
+      /* one real verdict through the sheet (4 stars + a comment), then pad the
+         store to 23 cloned records — each clone keeps its full snapshot, the
+         shape of the megabyte export Wim handed over */
+      [...document.querySelectorAll('.revstars button')][3].click();
+      const cm=document.querySelector('.revcm');cm.value='small please';cm.dispatchEvent(new Event('input'));
+      [...document.querySelectorAll('.revnav button')].find(x=>x.textContent.includes('NEXT')).click();await w(600);
+      const L=grateLoad();const rec=L.list[0];
+      while(L.list.length<23){const c=JSON.parse(JSON.stringify(rec));c.seed+=L.list.length;L.list.push(c);}
+      grateSaveAll(L);
+      const smallTxt=grateSmallText(),fullTxt=grateLogText(),enc=new TextEncoder();
+      o.n=L.list.length;
+      o.smallBytes=enc.encode(smallTxt).length;o.fullBytes=enc.encode(fullTxt).length;
+      o.small=JSON.parse(smallTxt);
+      const deep=(x,k)=>{if(x&&typeof x==='object'){if(k in x)return true;return Object.values(x).some(v=>deep(v,k))}return false};
+      o.hasSnap=deep(o.small,'snap');o.hasSpec=deep(o.small,'spec');
+      o.cardKeys=[...new Set(o.small.ratings.flatMap(r=>Object.values(r.cards).flatMap(c=>Object.keys(c))))].sort();
+      o.r0=o.small.ratings[0];
+      closeSheet();await w(250);
+      return o}''')
+    check(any(t.startswith('📋 COPY LOG') for t in r['btns']) and any(t.startswith('📋 COPY SMALL') for t in r['btns']), f"the sheet offers both exports side by side: {r['btns']}")
+    check(r['small']['app'] == 'Disco Dasco' and r['small']['v'] and r['small']['exported'], f"compact export keeps the envelope: {sorted(r['small'].keys())}")
+    check(len(r['small']['ratings']) == r['n'] == 23, f"compact count matches the store: {len(r['small']['ratings'])} of {r['n']}")
+    check(not r['hasSnap'], "no 'snap' key at any depth of the compact export")
+    check(not r['hasSpec'], "no card 'spec' at any depth of the compact export")
+    check(r['cardKeys'] == ['sndName', 'title'], f"cards are cut to title + sound name: {r['cardKeys']}")
+    r0 = r['r0']
+    check(r0['stars'] == 4 and r0['comment'] == 'small please' and r0['packName'] and r0['key'] and r0['scale'] and len(r0['cards']) == 7, f"the verdict and its facts survive the cut: stars={r0['stars']} pack={r0['packName']} cards={len(r0['cards'])}")
+    check(r['smallBytes'] < 50000, f"23 ratings land in kilobytes, not megabytes: {r['smallBytes']} bytes")
+    check(r['fullBytes'] > r['smallBytes'] * 10, f"the full log dwarfs the small one (snapshots dominate): full {r['fullBytes']} vs small {r['smallBytes']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def cabasa_shaker_has_body(b, url):
     """v1.769 CABASA: Wim's first cabasa TODAY listen heard no difference (1 star) — the
     routing already played the bell hits on the shaker voice, but that voice was all high
