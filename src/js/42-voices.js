@@ -382,13 +382,17 @@ function gtrVoicing(ci, sus) {
   if (v === 'twelve') return [...n, n.at(-1) + 12, n.at(-2) + 12].slice(0, 5);
   return n;
 }
-function chankHit(t, notes, kind, up, vel, len) {
+function chankHit(t, notes, kind, up, vel, len, o) {
   if (vel != null && typeof hookHitAt === 'function' && hookHitAt(t)) vel *= 0.79; /* v1.321 steps aside for the hook */
   notes = notes.map(m => {
     while (m < 52) m += 12;
     /* v1.003: the guitar stays under C6 (it crowded the top with the strings); v1.721 chords under G5 */ while (m > (notes.length > 1 ? 79 : 84)) m -= 12;
     return m;
   });
+  /* SIMPLIFICATION STEP 6: the guitar resolution pass (50k-gtrpass.js) judges the pitches that will SOUND at every
+     step the stroke rings; only the dealt strokes ask for it (o.pass, where they used to ask for gtrGuard) */
+  const gp = o && o.pass ? gtrPassStroke(t, notes, kind, len) : null;
+  if (gp) notes = gp.notes;
   if (notes.length > 1 || !len || len > 0.2)
     notes = secVoice(
       'chank',
@@ -396,6 +400,7 @@ function chankHit(t, notes, kind, up, vel, len) {
       rubGuard('chank', t, notes, S.ciNow)
     ); /* v1.451 single held line notes too (short passing notes stay) */
   if (len) len *= bloomLen(t, 0.5);
+  if (gp && gp.cut != null && (!len || gp.cut < len)) len = gp.cut; /* the pass mutes the ring at the change it turns wrong on */
   /* BATCH 4 (3c): a ringing stroke carrying an explicit length (GEN.chank's e.ring on the
      RING-family cards, passed by the sequencer) sustains for that length — the plan ruler,
      the worklet (it reads len for R strokes) and the fallback envelope all follow it —

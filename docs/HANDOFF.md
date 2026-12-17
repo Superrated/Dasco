@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.903)
+## Now (main v1.897 · beta v1.904)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -32,11 +32,12 @@ migrates onto a resolution pass, one part per step, old path behind a flag until
   `KEYPASS_OLD`) · step 3 hook (v1.894, `50h-hookpass.js`, `HOOKPASS_OLD`; peak gate `HOOKDOWN_GATE` /
   `HOOKDOWN_OLD`; `FOLD_OLD`) · **step 4 strings = built on branch `work/strings-migration` (line pass + chord-voice pass,
   `50i-strpass.js`, `STRPASS_OLD`; on `beta` for Wim's ear, not on main; lab gate met, report in
-  `docs/listening/strings-migration-lab-2026-12-17.md`)** · **step 5 bass = built on branch `work/bass-migration`
-  (`50j-basspass.js`, `BASSPASS_OLD`, on `beta` v1.903 for Wim's ear; replaces chordFix in bassNote; lab + scorecard in
-  `docs/listening/bass-migration-lab-2026-12-17.md`; TODAY `bass-pass-root`, `bass-pass-italo`)** · then guitar.
-  Open seam (all migrated parts): a locked part or an editor copy is gated out of its pass and plays the old law,
-  so lock/copy can change a few notes — Wim's call, see `docs/todo/bass-layer-todo.md`.
+  `docs/listening/strings-migration-lab-2026-12-17.md`)** · **step 5 bass (`50j-basspass.js`, `BASSPASS_OLD`, beta v1.903; replaces chordFix in
+  bassNote; TODAY `bass-pass-root`, `bass-pass-italo`)** · **step 6 guitar (`50k-gtrpass.js`, `GTRPASS_OLD`, beta v1.904;
+  replaces gtrGuard at the dealt strokes, mutes a ring at the change it turns wrong on; TODAY `gtr-pass-ring`,
+  `gtr-pass-knock`)**. Reports: `docs/listening/{bass,guitar}-migration-lab-2026-12-17.md`. All five parts are on a
+  pass now; every old path waits for Wim's ear.
+  Open seam (all parts): a locked part or an editor copy plays the old law (`docs/todo/bass-layer-todo.md`).
 - Stage merge (DEAL → SHAPE → FIT → VOICE → FEEL): FEEL merged (`feelPass`, 50-sequencer.js, `FEEL_OLD`).
 - Other recent code: world deals the tempo (v1.889) · strings tables in `data/strings.json` (v1.892, cards out
   of code phase 3) · RATE GROOVES 📋 COPY SMALL compact export (v1.895, `grateSmallText`, 48c-groove-rating.js).
@@ -51,8 +52,7 @@ plan runs with no browser (~30 ms; `tools/fastlane/plan.mjs`). Harness suites: `
   leaks between the planners and playback are closed (hook bookkeeping on the note path, ornaments without a ctx, the LIGHT
   stab fallback, the scorecard's own storage/dice). `tools/lab/parity.py`: Node = Chrome 24/24 frozen grooves. Once on main,
   `run-node` can be the ruler.
-- The Chrome scorecard is repeatable on all 20 frozen grooves now (fresh browser context per groove, dice re-seeded after
-  the groove loads). The ruler changed: compare runs of the same tool version only.
+- The Chrome scorecard is repeatable on all 20 frozen grooves (compare runs of the same tool version only).
 
 ## Who does what
 
@@ -101,9 +101,10 @@ pushes; whoever ships updates this handoff and the relevant
 
 ## The TODAY queue is the gate
 
-- The queue on `beta` (v1.903) is 21 live items in batches of six: the strings items (`str-*`, incl. the four
-  strings-migration items and `str-turn-both`), the patch-cutoff and basics items, and the two bass-migration items
-  (`bass-pass-root`, `bass-pass-italo`). All wait for Wim's ear; his ratings decide when an old path comes out.
+- The queue on `beta` (v1.904) is 23 live items in batches of six: the strings items (`str-*`, incl. the four
+  strings-migration items and `str-turn-both`), the patch-cutoff and basics items, two bass-migration items
+  (`bass-pass-*`) and two guitar-migration items (`gtr-pass-*`). All wait for Wim's ear; his ratings decide when
+  an old path comes out.
   The 2026-12-13 chat ratings and the sheet faults found then are in `docs/handoff-archive/`.
 - Rules (also in CLAUDE.md): one unified TODAY sheet; every batch that
   changes dealt or generated sound adds its items in the same commit,

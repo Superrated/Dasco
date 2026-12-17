@@ -317,6 +317,32 @@ const TODAY = [
     kind: 'basspass',
     sides: [true, false],
     grv: 'r23'
+  },
+  /* SIMPLIFICATION STEP 6 (guitar migration, branch work/guitar-migration, 2026-12-17): the guitar resolution pass
+     (50k-gtrpass.js). One side is the shipped guitar (gtrGuard at the call sites: each pitch judged once, against
+     the chord the figure was pitched from); the other judges every tone at every step the stroke rings against the
+     chord track, and mutes a ring at the chord change it turns wrong on. A playback-time A/B on GTRPASS_OLD, read
+     at every dealt guitar stroke. Both items replay saved grooves frozen from lab deals (x.grv), where the Node
+     plan shows the sides differ: g1077984 — guitar only, the rings on the last 8th of bars 1 and 5; g1141336 — the
+     rings on the last 8th of bars 2 and 6, and with them the hook, keys and strings notes that had moved out of
+     the ringing tone's way in bars 3 and 7. No frozen scorecard groove and none of Wim's rated grooves differs. */
+  {
+    id: 'gtr-pass-ring',
+    g: 'GUITAR',
+    t: 'GUITAR · THE RING STOPS ON THE ONE',
+    q: 'Same groove both sides. On the last 8th of bars 1 and 5 the guitar strikes a ringing chord. On one side it rings on over the bar line, into a chord that does not have one of its notes. On the other the hand comes down on the one: the ring stops at the chord change. Hear it in the guitar, going into bars 2 and 6.',
+    kind: 'gtrpass',
+    sides: [true, false],
+    grv: 'g1077984'
+  },
+  {
+    id: 'gtr-pass-knock',
+    g: 'GUITAR',
+    t: 'GUITAR · ONE RING, THREE PARTS OUT OF THE WAY',
+    q: 'Same groove both sides. On the last 8th of bars 2 and 6 the guitar strikes a ringing chord. On one side it rings into the next chord with a wrong note, and the hook, the keys and the strings play around it in bars 3 and 7. On the other the ring stops at the change and the three parts play the notes they wanted. Hear bars 3 and 7: the hook’s first note and the strings.',
+    kind: 'gtrpass',
+    sides: [true, false],
+    grv: 'g1141336'
   }
 ];
 
@@ -347,7 +373,9 @@ const TODAY_KEEP = [
   'str-sustain-match',
   'hook-ceiling-line',
   'bass-pass-root',
-  'bass-pass-italo'
+  'bass-pass-italo',
+  'gtr-pass-ring',
+  'gtr-pass-knock'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

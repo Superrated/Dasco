@@ -19,3 +19,10 @@
 - [x] POP NOTE key in the guitar keypad's empty sixth slot: TOP / R 3 5 7 R↑ 3↑, retunes the POP just typed and every POP after; keys fill the tall phone.
 
 - v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.
+
+## v1.904 BETA — the guitar migration (Claude, 2026-12-17, step 6 of the simplification)
+- [x] `50k-gtrpass.js`: chankHit hands the dealt strokes (strokes, fills, the single-note figure) to the guitar pass, judged per tone at every step the stroke rings against the chord track. A ring (or held line note) is muted at the chord change it turns wrong on; an illegal attack steps onto a spelled tone; a pushed stroke is an anticipation. Replaces gtrGuard at those call sites. `GTRPASS_OLD` = the v1.903 guitar, note for note (200 lab grooves identical).
+- [x] Measured first (`tools/lab/gtr_legal.mjs`): the dealt guitar had 0 illegal attacks in 21,268 tones, and gtrGuard moved not one note in 200 grooves. The one fault was the ring held over a bar line (21 tones, 7 grooves) — now 0. Report: `docs/listening/guitar-migration-lab-2026-12-17.md`. Tests: `tools/harness/tests/gtr-pass.test.mjs`.
+- [ ] TODAY: rate `gtr-pass-ring` (guitar only) and `gtr-pass-knock` (the ring plus the hook/keys/strings notes that had moved out of its way). `GTRPASS_OLD` and gtrGuard at the call sites come out only after Wim rates.
+- [ ] Open question for Wim: mute the ring at the change (built), or voice a ring struck on the last 8th from the NEXT chord, as a push (the records' move; changes every tone of those strokes)?
+- [ ] Not touched, named: the band hit's guitar (17 tones wrong only in the turn window, 4 outside), the guitar's inter-part rubs (scorecard guitar clash 6.0%, FIT chank×keys 5 offenders) — rubGuard / secVoice territory, not this step.

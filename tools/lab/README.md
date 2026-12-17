@@ -26,6 +26,7 @@ Measurements (Python, standard library only):
 | `beforeafter.py before.json after.json` | one table for two deals on the same seeds: per part out-of-key, held over a change (pooled), cross-layer rubs and tritones, grooves changed |
 | `strings_held.mjs` (Node) | strings held over a chord change, judged on the chord track by `legal()` (spelled / colour / illegal, turn window apart); deals itself |
 | `bass_legal.mjs` (Node) | every bass note judged on the chord track by `legal()`, per class (long / short figure tone / approach / band device / pedal / ghost — the bass pass's gates); deals itself |
+| `gtr_legal.mjs` (Node) | every guitar tone judged on the chord track by `legal()`, per class (chop / ring / pop / line note / band devices), attack and ring; deals itself |
 | `parity.py` | Node plan vs Chrome playback on the frozen grooves (needs `python3 build.py` and Chrome) |
 | `dasco_same_ruler.py` | Dasco grooves measured with the corpus analyser's own `metrics()` (`corpus_analyze.py`) |
 

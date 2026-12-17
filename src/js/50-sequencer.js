@@ -1969,14 +1969,15 @@ const PLAY = {
         fe = fv < 0.2 ? 0 : fv < 0.6 ? 8 : 4;
       if (fe && x.bs >= 12 && x.bar % fe === fe - 1 && S.mineWriting !== 'chank') {
         const ci = x.ci,
-          v = mayAlterPat('chank') ? gtrVoicing(ci).map(m => gtrGuard(m, ci)) : gtrVoicing(ci) /* CHANK CHORD GUARD */,
+          gp = mayAlterPat('chank') && gtrPassOn() ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6: the guitar pass, in chankHit */,
+          v = mayAlterPat('chank') && !gp ? gtrVoicing(ci).map(m => gtrGuard(m, ci)) : gtrVoicing(ci) /* CHANK CHORD GUARD */,
           t = x.t + x.f('chank') + x.sw,
           h = x.hv();
         if (x.bs < 14) {
-          chankHit(t, v, 'd', false, 0.8 * h);
-          chankHit(t + x.d / 2, v, 'd', true, 0.65 * h);
-        } else if (x.bs === 14) chankHit(t, v, 'R', false, h);
-        else chankHit(t, v, 'm', true, 0.7 * h);
+          chankHit(t, v, 'd', false, 0.8 * h, undefined, gp);
+          chankHit(t + x.d / 2, v, 'd', true, 0.65 * h); /* the second scratch of the pair sounds half a step on: outside the pass's step, as dealt */
+        } else if (x.bs === 14) chankHit(t, v, 'R', false, h, undefined, gp);
+        else chankHit(t, v, 'm', true, 0.7 * h, undefined, gp);
         return;
       }
     }
@@ -2007,7 +2008,7 @@ const PLAY = {
       const cl = x.turn && x.bs >= 14 ? x.nci : x.ci;
       chankHit(
         x.t + x.f('chank') + x.sw + x.jit() * 0.4,
-        mayAlter(e) ? [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)].map(m => gtrGuard(m, cl)) : [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)] /* CHANK CHORD GUARD: a dealt line/pedal note is re-checked against the chord that actually sounds (cl); mayAlter keeps user notes untouched */,
+        mayAlter(e) && !gtrPassOn() ? [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)].map(m => gtrGuard(m, cl)) : [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)] /* CHANK CHORD GUARD: a dealt line/pedal note is re-checked against the chord that actually sounds (cl); mayAlter keeps user notes untouched */,
         'l',
         e.up,
         (e.v || 1) *
@@ -2015,7 +2016,8 @@ const PLAY = {
           (x.on('keys') && Math.abs(keysStabT - (x.t + x.f('chank') + x.sw)) < x.d * 0.6
             ? 0.6
             : 1) /* v1.108 a line note on a chord stab steps back */,
-        (e.len || 1) * x.d * 0.95 * kn('chank', 'ring', 1)
+        (e.len || 1) * x.d * 0.95 * kn('chank', 'ring', 1),
+        mayAlter(e) && mayAlterPat('chank') && gtrPassOn() ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6 */
       );
       return;
     }
@@ -2039,7 +2041,8 @@ const PLAY = {
     if (SYN('lock') && x.on('drums')) vg *= hat ? (dh.oh ? 1.1 : 0.9 + 0.2 * Math.min(1, hat)) : 0.86;
     const tg = x.t + (hat ? x.f('hat') : x.f('chank')) + x.sw + x.jit() * (hat ? 0.25 : 0.5),
       gv0 = gtrVoicing(ci, sus),
-      gv = mayAlterPat('chank') ? gv0.map(m => gtrGuard(m, ci)) : gv0; /* CHANK CHORD GUARD: strokes are pitched from the follow chord; the sounding chord (ci, incl. the turn window) is the law */
+      gpS = mayAlterPat('chank') && mayAlter(e) && gtrPassOn() ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6: the guitar pass, in chankHit */,
+      gv = mayAlterPat('chank') && !gpS ? gv0.map(m => gtrGuard(m, ci)) : gv0; /* CHANK CHORD GUARD: strokes are pitched from the follow chord; the sounding chord (ci, incl. the turn window) is the law */
     if (
       (k === 'R' || k === 'r') &&
       x.on('keys', 1) /* wrongness-fixes: the keys' musical presence, not their mute switch */ &&
@@ -2054,7 +2057,7 @@ const PLAY = {
     }
     /* BATCH 4 (3c): a marked ring stroke (e.ring, GEN.chank) carries its sustain length —
        only while it still rings (a stroke the keys stab converted to a muted chop stays a chop) */
-    chankHit(tg, gv, k2, e.up, vg, e.ring && (k2 === 'R' || k2 === 'r') ? e.ring * x.d * kn('chank', 'ring', 1) : undefined);
+    chankHit(tg, gv, k2, e.up, vg, e.ring && (k2 === 'R' || k2 === 'r') ? e.ring * x.d * kn('chank', 'ring', 1) : undefined, gpS);
     /* v1.177 DUCK: a guitar stroke on a chord stab pushes the chords down 3.5 dB for a moment (instead of removing them) */
     if (k2 !== 'm' && M.keysDuck && Math.abs(keysStabT - tg) < x.d * 0.6) {
       const kg = M.keysDuck.gain;
