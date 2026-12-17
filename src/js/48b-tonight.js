@@ -83,6 +83,7 @@ const TN_SIDE = {
   tune: v => (v ? 'DEAD IN TUNE' : 'AS SHIPPED'),
   hookroom: v => (v ? 'QUIETER, ON THE BEAT, DRY' : 'AS IT WAS'),
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
+  grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strroom: v => (v ? 'STRINGS AN OCTAVE AWAY' : 'AS IT WAS'),
   triad: v => (v ? 'PLAIN TRIADS' : '7TH + 9TH CHORDS'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
@@ -266,6 +267,14 @@ function tnMerge(A, B, parts) {
 }
 function tnSetup(x) {
   tnResetAB();
+  /* HOOK REWRITE (v1.912): the dealer scores hooks by their notes, so the rewritten cards re-deal most seeded
+     grooves. Every item from before the rewrite therefore deals from the hook library as it was (old patterns, the
+     three dropped hooks, the old grown lines): it keeps playing the groove it was built to show. tnResetAB puts the
+     rewritten library back on leaving. The two rewrite items set their own sides below. */
+  if (x.kind !== 'hookpat' && x.kind !== 'grownmel') {
+    hookPatSet(true);
+    GROWN_OLD = true;
+  }
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -462,6 +471,7 @@ function tnSetup(x) {
   if (x.grv && S.walk && typeof WALK !== 'undefined') S.walk.step = WALK.length - 1;
   /* HOOK PATTERNS REWRITTEN: after the groove is in, this side's card pattern is set and the hook rebuilt from it */
   if (x.kind === 'hookpat') hookPatSet(!x.sides[TN && TN.side ? TN.side : 0], true);
+  if (x.kind === 'grownmel') grownSide(!x.sides[TN && TN.side ? TN.side : 0]);
   S.loop8 = false;
   S.follow = {};
   if (x.follow) S.follow = { lead: x.follow }; /* an item may pin the hook's follow mode */
@@ -518,6 +528,8 @@ function tnApply(x, side) {
     TRIAD_TEST = !!v; /* CHORD QUALITY TEST: read at every chord voice, so the side switches live */
   } else if (x.kind === 'strroom') {
     STRROOM_OLD = !v; /* CARD ROOM: read at every strings note, so the side switches live */
+  } else if (x.kind === 'grownmel') {
+    grownSide(!v); /* GROWN MELODIC: the line is grown again from the same dice, old way or new */
   } else if (x.kind === 'hookpat') {
     hookPatSet(!v, true); /* HOOK PATTERNS REWRITTEN: the card's notes swap and the hook is rebuilt, the rest of the groove stays */
   } else if (x.kind === 'hookroom') {

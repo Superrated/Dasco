@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.906)
+## Now (main v1.897 · beta v1.912)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -40,6 +40,12 @@ migrates onto a resolution pass, one part per step, old path behind a flag until
   Open seam (all parts): a locked part or an editor copy plays the old law (`docs/todo/bass-layer-todo.md`).
   **2026-12-17 evening: the score engine is PARKED. Blind WAV tests showed Wim's ear responds to sound and balance
   (hook level), not to note fixes. Next stage: the mix, starting with the hook level — `docs/handoff-next-chat.md`.**
+  **Hook rewrite landed on beta (v1.912, Wim: "Rewrite all patterns", "no new note language"): 31 hook cards have new
+  pitches on their old rhythm (`tools/cards/rewrite.py`; old pattern in `ev0`, `HOOKPAT_OLD` / `hookPatSet`), the
+  hooks grown from the bass walk through the key (`GROWN_G2`, `GROWN_OLD`, 47b-hookfit.js), LONG NOTE, FRENCH STAIRS
+  and SPACE THEME are out of the deal. Rule: a note on a quarter beat is a chord note. TODAY `hook-pat-vocal`,
+  `hook-grown-line`. Every older TODAY item deals from the hook library as it was (`tnSetup`), so it still plays its
+  groove. Waits for Wim's ear.**
   **Card upgrade: stage 1 (measure) and stage 2 (card format v2, `docs/card-format-v2.md`, `data/v2/`, `tools/cards/`;
   not read by the app) are done. Next = stage 3, see `docs/handoff-next-chat.md`.**
 - Stage merge (DEAL → SHAPE → FIT → VOICE → FEEL): FEEL merged (`feelPass`, 50-sequencer.js, `FEEL_OLD`).

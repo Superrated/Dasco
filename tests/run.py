@@ -2268,12 +2268,14 @@ async def sgt_hints_point_at_real_buttons(b, url):
       const stepReady=()=>{const c=document.querySelector('#wcards'),k=document.querySelector('#wknobs');return !!((c&&!c.hidden&&c.children.length)||(k&&!k.hidden&&k.children.length))};
       const pickedReady=()=>{const c=document.querySelector('#wcards'),k=document.querySelector('#wknobs');return !!((k&&!k.hidden&&k.querySelector('button'))||(c&&!c.hidden&&c.querySelector('button')))};
       const tap=c=>c.p==='style'?pickStyle(c):pickCard(c);
-      const picks=async p=>{let L=vis();const cs=S.walk.cards[p];
+      /* v1.912: a second tap on a GROWN hook card grows it again instead of opening the tweak view, so the buttons are read on the first card that is not grown (the hook rewrite moved a GROWN card to the front of this seed's deal) */
+      const picks=async p=>{let L=vis();const cs=(S.walk.cards[p]||[]).filter(c=>!(c.f&&c.f.grown));
         if(cs&&cs[0]&&cs[0].p===p){
           try{tap(cs[0])}catch(e){pickErr.push(p+' first pick: '+(e&&e.message||e))}
           await waitFor(stepReady);stop();
           try{tap(cs[0])}catch(e){pickErr.push(p+' second pick: '+(e&&e.message||e))}
-          await waitFor(pickedReady);L=L.concat(vis());stop()}
+          /* v1.912: pickedReady is already true on the cards view, so the buttons were sometimes read before the tweak view had drawn (seen when the seed's first hook card changed with the hook rewrite). A picked card's second tap opens its tweak view: wait for that. */
+          await waitFor(()=>pickedReady()&&(cs[0].p==='style'||S.wTweak));L=L.concat(vis());stop()}
         return L};
       for(const p of Object.keys(SGT_HINTS)){goStep(WALK.indexOf(p));await waitFor(stepReady);const L=await picks(p);
         SGT_HINTS[p].forEach(([lab])=>{if(!L.some(t=>t.startsWith(lab.toUpperCase())))miss.push(p+': '+lab)})}
@@ -3473,9 +3475,9 @@ async def today_listening_sheet(b, url):
     want_ids = ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord',
                 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass',
                 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays',
-                'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-18', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
-    check(r['n'] == 34 and r['ids'] == want_ids and len(set(r['ids'])) == 34, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/34 rated'), f"title/header: {r['title']} {r['header']}")
+                'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-18', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above', 'hook-pat-vocal', 'hook-grown-line']
+    check(r['n'] == 36 and r['ids'] == want_ids and len(set(r['ids'])) == 36, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/36 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     # cut 1500 x0.7: the hook rule's HOOKCUT_MUL lands on every HOOK2 cut
@@ -3487,7 +3489,7 @@ async def today_listening_sheet(b, url):
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'AS SHIPPED', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/34 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/36 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (str-seam-cut follows the rated str-pedal-guard): {r['restored']} {r['resume']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -3563,7 +3565,7 @@ async def perf_layer_accents(b, url):
     with the identical accent map but every accented note ON the grid (timing
     follows the accent)."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();
+    r = await pg.evaluate('''async()=>{ensureAudio();hookPatSet(true);/* the bench bed is VOCAL HOOK as Wim approved it by ear (v1.807), before the hook rewrite */
       let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
       const ciOf=off=>{for(let i=0;i<CH.length;i++)if(CH[i]&&CH[i].off===off)return i;return 0;};
       S.key=0;S.scale='aeolian';applyScale();S.slots=[0,8,3,10].map(ciOf);S.bpm=112;
@@ -3692,7 +3694,7 @@ async def today_ratings_migration(b, url):
     check(L['str-pedal-guard']['st'] == 3 and L['str-pedal-guard']['c'] == 'today wins', f"dd_today rating kept: {L.get('str-pedal-guard')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/34 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/36 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores (str-pedal-guard rated, str-seam-cut is next): {r['resume']}")
@@ -3792,8 +3794,8 @@ async def today_queue_reset(b, url):
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-18', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above'], f"live queue: {r['on']}")
-    check(r['reset'] == 0 and r['all'] == 34, f"the retired definitions are deleted, not just off: {r}")
+    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-18', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above', 'hook-pat-vocal', 'hook-grown-line'], f"live queue: {r['on']}")
+    check(r['reset'] == 0 and r['all'] == 36, f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4495,8 +4497,8 @@ async def today_batches_of_six(b, url):
       o.hop=!!hopBtn;
       if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-18', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above'], f"the queue is the live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6, 6, 6, 6, 4], f"the active queue is batches of 6 (the last one 4): {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-18', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above', 'hook-pat-vocal', 'hook-grown-line'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6, 6, 6, 6, 6], f"the active queue is six batches of 6: {len(r['order'])} items, sizes {r['sizes']}")
     check(r['first'] == 'str-pedal-guard' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
     check(r['walk'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'hook-stays-in-key', 'hook-stays-in-key'], f"SKIP walks the batch and stops at its end: {r['walk']}")
     check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")
@@ -6305,7 +6307,7 @@ async def arranger_articulation_marks(b, url):
     layers except bass silent after beat 1), HOLD (OUTRO bar 1: one sustained note).
     Unmarked bars are the dealt patterns themselves."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{let s0=9;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();newLoop();
+    r = await pg.evaluate('''async()=>{let s0=9;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();hookPatSet(true);GROWN_OLD=true;/* the pinned seed deals from the hook library as it was before the rewrite (v1.912) */newLoop();
       for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealPass(q)[0];if(c)applyCard(c)}
       for(const q of Object.keys(S.players)){const sp=S.players[q].spec;if(sp&&sp.runs){S.players[q].spec={...sp,runs:-1};dropCache(q)}}
       const o={stamps:{peak:[blockPlan(6,0)[3].artic,blockPlan(6,0)[7].artic],brk:blockPlan(5,0)[0].artic,
@@ -7269,7 +7271,7 @@ async def hunt_fix_retired_sheet_items(b, url):
       o.active = tdOrder().map(i => TODAY[i].id);
       return o; }''')
     check(r['gone'], f"both sheet-fault items are deleted from the queue: {r}")
-    check(r['active'][:6] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'] and len(r['active']) == 34, f"the sheet's active order is the live queue (the two hunt items among the first six; later batches appended): {r['active']}")
+    check(r['active'][:6] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'] and len(r['active']) == 36, f"the sheet's active order is the live queue (the two hunt items among the first six; later batches appended): {r['active']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

@@ -23,24 +23,22 @@ NEW = {
     'VOCAL HOOK': [9, 10, 11, 10, 9,  9, 8, 7,  9, 10, 11, 10, 9,  9, 11, 12, 11],
     # 1-2-3-2 bounce; bar 2 jumps to the fifth (the twist); bar 4 keeps the card's own run up to the octave
     'FUNKY MELODY': [7, 8, 9, 8,  7, 8, 11, 9,  7, 8, 9, 8, 7,  7, 9, 11, 12, 13, 14],
-    # one arch 1-2-3-2-1, then the same arch a third higher
-    'OPEN WINDOW': [7, 8, 9, 8, 7,  9, 10, 11, 10, 9],
-    # a dip 5-4-3-4-5; the second time its last note stays on the third
-    'HALF LIGHT': [11, 10, 9, 10, 11,  11, 10, 9, 10, 9],
-    # 5-4-5 up to the seventh; answer 5-4-3 held; the end sighs seventh to fifth
-    'SAMPLED SOUL': [11, 10, 11, 13,  11, 10, 9,  11, 10, 11, 13,  13, 11],
+    # one arch 1-3-4-2-1, then the same arch a third higher
+    'OPEN WINDOW': [7, 9, 10, 8, 7,  9, 11, 12, 10, 9],
+    # 4 falls to 3, up to 5, back 4-3; the second time its last note goes up instead
+    'HALF LIGHT': [10, 9, 11, 10, 9,  10, 9, 11, 10, 11],
+    # 5-5-6 up to the seventh; answer 7-5-3; the end sighs seventh to fifth
+    'SAMPLED SOUL': [11, 11, 12, 13,  13, 11, 9,  11, 11, 12, 13,  13, 11],
     # arch 1-2-3-2-1, rise 2-3-5, fall 5-3-2-1, close 2-3-1
     'ANTICIPATE': [7, 8, 9, 8, 7,  8, 9, 11,  11, 9, 8, 7,  8, 9, 7],
-    # 1-2-3, answer 5-4-3, again, then 3-4-5 up to the seventh and back to the fifth
-    'HORN LINE': [7, 8, 9,  11, 10, 9,  7, 8, 9,  9, 10, 11, 13, 11],
+    # pickup 2 into 3, up to 5; answer 4-3-1; the last bar walks 2-3-4-5 and settles on the third
+    'HORN LINE': [8, 9, 11,  10, 9, 7,  8, 9, 11,  8, 9, 10, 11, 9],
     # 3-2-1, and a 1-2 pickup that leads back to the 3
     'EASY DOES IT': [9, 8, 7,  7, 8],
-    # ---- batch 2 (2026-12-17): the other melodic cards. A number as key = the card's place in HOOK_LIB, for the
-    # two names that exist twice. Low register: 0 = the root, 2 = the third, 4 = the fifth, 6 = the seventh.
-    # 1-3-4-5 walk; the last bar runs up to the root and walks back down
-    'WAH RIFF': [0, 2, 3, 4,  0, 2, 4,  0, 2, 3, 4,  0, 4, 6, 7, 6, 5, 4],
-    # the run now walks 1-2-3-4 into the held fifth, which falls 5-4-3; the last run climbs to the octave
-    'STRING RUN': [7, 7, 8, 9, 10,  11, 10, 9,  7, 7, 8, 9, 10,  7, 11, 12, 13, 14],
+    # 1-2-3-4 walk with the third on beat 3; the last bar climbs to the sixth and falls to the third
+    'WAH RIFF': [0, 1, 2, 3,  0, 1, 2,  0, 1, 2, 3,  0, 1, 3, 4, 5, 4, 2],
+    # the run walks 1-2-3-4 into the held fifth; the held notes fall 5-3-1; the last run climbs to the octave
+    'STRING RUN': [7, 7, 8, 9, 10,  11, 9, 7,  7, 7, 8, 9, 10,  7, 11, 12, 13, 14],
     # one arch over the four bars
     'SWELL LINE': [7, 9, 11, 9, 7],
     # asks 1-2-3, answers 3-2-1; the last bar reaches the fifth
@@ -49,10 +47,10 @@ NEW = {
     'HIGH WHISTLE': [14, 13,  12, 11,  14, 13,  14, 15, 14, 13],
     # 3-4-5 up, 5-4-3 down, at the end of each bar
     'GAP FILLER': [9, 10, 11,  11, 10, 9,  9, 10, 11,  9, 10, 11, 13],
-    # two notes a step apart, swapped in the answer
-    'TWO NOTE': [9, 8,  8, 9,  9, 8,  7, 8, 9, 11],
+    # two notes a step apart: down from the third, then up from the root
+    'TWO NOTE': [9, 8,  7, 8,  9, 8,  7, 8, 9, 11],
     31: [4, 5, 6,  4, 3, 2,  4, 5, 6,  7, 6, 4],                  # ECHO CALL (the second): up 5-6-7, answer down 5-4-3
-    34: [9, 10, 11, 9,  9, 10, 12, 11, 9],                        # GAP FILLER (the second): 3-4-5-3, then over the top
+    34: [9, 10, 11, 9,  9, 10, 11, 12, 11],                       # GAP FILLER (the second): 3-4-5-3, then a turn over the fifth
     'LATE STAB': [7,  7, 8,  7,  7, 8, 9],
     # climbs by step to the fifth, peaks on the root above, comes down home
     'ARCH MOTIF': [0, 1, 2, 3, 4,  7, 6, 4, 2, 0,  0, 1, 2, 3, 4,  7, 6, 4, 2, 0],
@@ -66,10 +64,8 @@ NEW = {
     'SLOW SMILE': [7, 9,  11, 9],
     'ONE LOOK': [9, 10, 11, 10, 9],
     'QUIET FLOOR': [4, 7,  7, 8, 9, 7],
-    # call 5-4-3, a long gap, answer 1-2-3
-    'LATE SUMMER': [11, 10, 9,  7, 8, 9],
-    # climbs 1-2-3-4-5, settles 5-4-3-1
-    'FIRST BREATH': [7, 8, 9, 10, 11,  11, 10, 9, 7],
+    # climbs 1-2-3, then 5 and 7; settles 7-5-3-1
+    'FIRST BREATH': [7, 8, 9, 11, 13,  13, 11, 9, 7],
 }
 # ---- batch 3 (2026-12-17): stab and piano cards. N = the note stays as written (the chord hits).
 # These cards are chords: their "pitch" is which inversion is hit, and a pianist moves a chord by inversion. Only
@@ -86,6 +82,9 @@ NEW.update({
 # Left as written on purpose. The leap or the single note IS the card: OCTAVE PULSE, FOURTHS RIFF, FIFTH BOUNCE (+
 # SPARSE), PING PONG, REPEAT AND LEAP, SLAP POPS, ONE NOTE, ONE NOTE SPACE, ECHO CALL (the first), LATE CHOP,
 # ANSWER CHOP, GAP CHOP, GAP RIFF. Long held chord notes with nothing between them: SPACE THEME SOFT, WHISTLE SOFT.
+# LATE SUMMER: every note sits on a beat, so every note is a chord note already.
+# THE RULE THE FIRST DRAFT BROKE (test no_strong_beat_clashes): a note on a quarter beat is a chord note (root, third,
+# fifth, seventh). The notes between the beats do the walking. main() refuses a card that breaks it.
 # Dropped from the deal (HOOK_REST): LONG NOTE, FRENCH STAIRS, SPACE THEME.
 
 def deg(e): return 2 * (e[1] % 4) + 7 * (e[1] // 4) + (e[4] if len(e) > 4 else 0)
@@ -110,10 +109,15 @@ def main():
             c, sd = cs(d); f = e[3] if len(e) > 3 else ''
             new.append([e[0], c, e[2]] + ([f, sd] if sd else [f] if f else []))
         ds = [deg(e) if d is None else d for e, d in zip(src, ds)]
+        onbeat = [(e[0], d) for e, d, w in zip(src, ds, NEW[key]) if w is not None and e[0] % 4 == 0 and d % 7 in (1, 3, 5)]
+        assert not onbeat, (H['n'], 'a note of the key on a quarter beat (step, pitch):', onbeat)
         a, ia = shape([deg(e) for e in src]); b, ib = shape(ds); A += ia; B += ib
         print(f"{H['n']:14} step {a[0]:3} -> {b[0]:3}   third {a[1]:3} -> {b[1]:3}   fourth+ {a[2]:3} -> {b[2]:3}   repeat {a[3]:3} -> {b[3]:3}")
         if '--write' in sys.argv: H['ev0'] = src; H['ev'] = new
     assert seen == set(NEW), set(NEW) - seen
+    for H in L:                                     # a card that left NEW goes back to its old pattern
+        if 'ev0' in H and not any((k == H['n'] or (isinstance(k, int) and L[k] is H)) for k in NEW) and '--write' in sys.argv:
+            H['ev'] = H.pop('ev0'); H['_back'] = 1
     for t, X in (('before', A), ('after', B)):
         n = len(X); print(f"{t:7} step {100*sum(x==1 for x in X)/n:3.0f}%  third {100*sum(x==2 for x in X)/n:3.0f}%  fourth or more {100*sum(x>=3 for x in X)/n:3.0f}%  repeat {100*sum(x==0 for x in X)/n:3.0f}%   ({n} intervals; records' leads 43 / - / 15 / 19)")
     if '--write' in sys.argv:
@@ -122,7 +126,8 @@ def main():
         for i in range(a + 1, z):
             if T[i].startswith('    {'):
                 H = L[k]; k += 1
-                if 'ev0' in H and json.loads(T[i].rstrip(',')) != H:
+                back = H.pop('_back', 0)
+                if ('ev0' in H or back) and json.loads(T[i].rstrip(',')) != H:
                     T[i] = '    ' + json.dumps(H, separators=(',', ':'), ensure_ascii=False) + (',' if T[i].endswith(',') else '')
         assert k == len(L)
         open(P, 'w').write('\n'.join(T)); assert json.load(open(P)) == J

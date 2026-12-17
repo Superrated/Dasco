@@ -441,8 +441,8 @@ const GROWN_G = {
    semitone 0.5) and every 8th had to be a chord tone, so grown lines played step 12% / leap 47% (360 dealt
    grooves) where the records' instrument leads step 43% and leap 15%. GROWN_G2 turns the weights round: steps
    first, thirds next, leaps rare, and grownEv lets the notes between the landing notes walk through the key.
-   Measured on 400 grown lines per side (the generator's own notes): step 12% -> 49%, leap of a fourth or more
-   28% -> 14%, repeat 47% -> 24%. Same dice, same rhythm, same cadence rule. GROWN_OLD = true grows as before.
+   Measured on 400 grown lines per side (the generator's own notes): step 12% -> 40%, leap of a fourth or more
+   28% -> 17%, repeat 47% -> 32%. Same dice, same rhythm, same cadence rule. GROWN_OLD = true grows as before.
    The arp flavours are untouched. */
 let GROWN_OLD = false;
 const GROWN_G2 = {
@@ -577,9 +577,9 @@ function grownEv(r, flav) {
       { root, chord, scale } = hookChordPcs(ci),
       strong = s % 4 === 0 || s % 4 === 2,
       last = i === steps.length - 1,
-      /* GROWN MELODIC: only the notes a listener hangs on to must be chord tones: beat 1 and 3 and the last note.
-         Every other step may take a note of the key, but only as a step away from the note before it (passOk). */
-      land = GROWN_OLD ? strong : s % 8 === 0 || last || prev == null,
+      /* GROWN MELODIC: the notes on the quarter beats, the first and the last note must be chord tones (no_strong_beat_clashes).
+         Every step between the beats may take a note of the key, but only as a step away from the note before it (passOk). */
+      land = GROWN_OLD ? strong : s % 4 === 0 || last || prev == null,
       pool = land ? chord : new Set([...chord, ...scale]);
     let best = null,
       bs = -1e9;
@@ -635,6 +635,29 @@ function grownEv(r, flav) {
     if (pitchOf(e) === top) e[3] = '';
   });
   return ev;
+}
+/* GROWN MELODIC A/B (TODAY kind 'grownmel'): grow a line for the playing groove from one fixed seed, the old way or
+   the new. Same dice and same rhythm on both sides (the rhythm is drawn before the pitches); the hook keeps its
+   sound. Bass, keys and drums are the same on both sides; the guitar and the strings listen to the hook and may
+   answer it differently. */
+function grownSide(old) {
+  GROWN_OLD = !!old;
+  const P = S.players && S.players.lead;
+  if (!P) return;
+  const keep = Math.random;
+  let s0 = 20261217;
+  Math.random = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
+  let ev;
+  try {
+    ev = grownEv(Math.random, 0);
+  } finally {
+    Math.random = keep;
+  }
+  S.hookKind = 'riff';
+  P.spec = { kind: 'riff', grown: 1, grownFlav: 0, hookEv: ev, kn: (P.spec && P.spec.kn) || { echo: 0.2 } };
+  P.kept = false;
+  regen('lead');
+  P.kept = true;
 }
 function grownCard(used) {
   const W = worldNow(),

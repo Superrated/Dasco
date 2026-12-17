@@ -34,7 +34,6 @@ let HOOKPAT_OLD = false;
 function hookPatSet(old, force) {
   HOOKPAT_OLD = !!old;
   if (!HOOK_LIB) return;
-  let hit = false;
   const P = typeof S !== 'undefined' && S.players && S.players.lead,
     cur = P && P.spec && P.spec.hook != null ? hookOf(P.spec) : null;
   HOOK_LIB.forEach(H => {
@@ -44,12 +43,12 @@ function hookPatSet(old, force) {
     if (H.ev !== want) {
       H.ev = want;
       H._shaped = null;
-      if (H === cur) hit = true;
     }
   });
-  /* force (the TODAY item): a saved groove carries its own hook pattern, so both sides rebuild the hook from the
-     card (measured: the old side comes back note for note, tools/lab/notes.mjs) */
-  if ((hit || (force && cur && cur.ev0)) && !P.kept && typeof regen === 'function') regen('lead');
+  /* force (the TODAY item only): a saved groove carries its own hook pattern, so both sides rebuild the hook from
+     the card (measured: the old side comes back note for note, tools/lab/notes.mjs). Without force nothing that
+     plays is touched: the swap only changes what the next deal or rebuild reads. */
+  if (force && cur && cur.ev0 && !P.kept && typeof regen === 'function') regen('lead');
 }
 function hookOf(sp) {
   if (!sp || sp.hook == null) return null;

@@ -453,29 +453,6 @@ const TODAY = [
     sides: [true, false],
     grv: 'w10'
   },
-  /* HOOK PATTERNS REWRITTEN, batch 1 (2026-12-17; tools/cards/rewrite.py). Wim: "Rewrite all patterns. Use corpus
-     reference and our musical design document." Eight melody cards keep their rhythm and get new pitches that walk
-     through the key (steps 12% -> 71% of their intervals; the records' leads 43%), each phrase an arch, call and
-     answer, long notes on root, third or fifth. The old pattern stays in the card (ev0) behind HOOKPAT_OLD.
-     Notes only: same sound, level, timing and echo on both sides. */
-  {
-    id: 'hook-pat-vocal',
-    g: 'HOOK',
-    t: 'HOOK · VOCAL HOOK REWRITTEN',
-    q: 'Same groove, same hook rhythm and sound. On one side the hook plays its old notes, which jump between chord notes. On the other it is rewritten to walk through the key like a sung line. Which hook would you rather hear again?',
-    kind: 'hookpat',
-    sides: [true, false],
-    grv: 's7393'
-  },
-  {
-    id: 'hook-pat-soul',
-    g: 'HOOK',
-    t: 'HOOK · SAMPLED SOUL REWRITTEN',
-    q: 'A second groove, same change on another card: the old hook notes against the rewritten melody. Which hook would you rather hear again?',
-    kind: 'hookpat',
-    sides: [true, false],
-    grv: 'm238570'
-  },
   /* CARD ROOM (2026-12-17, card upgrade stage 1; 47c-room.js). Wim: "the card should be compatible". In 1,000 dealt
      grooves hook and strings collide as often as two parts dealt blind to each other; the cause is register (nearly
      every strings card and every melodic hook live at 75-83). Each card now carries its home register, and a strings
@@ -500,6 +477,33 @@ const TODAY = [
     kind: 'strroom',
     sides: [true, false],
     grv: 'r21'
+  },
+  /* HOOK PATTERNS REWRITTEN, batch 1 (2026-12-17; tools/cards/rewrite.py). Wim: "Rewrite all patterns. Use corpus
+     reference and our musical design document." Thirty-one cards (29 melodic, the single notes of two piano cards) keep their rhythm and get new pitches that walk
+     through the key (steps 8% -> 53% of their intervals; the records' leads 43%), with a chord note on every quarter beat, each phrase an arch, call and
+     answer, long notes on root, third or fifth. The old pattern stays in the card (ev0) behind HOOKPAT_OLD.
+     Notes only: same sound, level, timing and echo on both sides. */
+  {
+    id: 'hook-pat-vocal',
+    g: 'HOOK',
+    t: 'HOOK · VOCAL HOOK REWRITTEN',
+    q: 'Same groove, same hook rhythm and sound. On one side the hook plays its old notes, which jump between chord notes. On the other it is rewritten to walk through the key like a sung line. Which hook would you rather hear again?',
+    kind: 'hookpat',
+    sides: [true, false],
+    grv: 's7393'
+  },
+  /* GROWN MELODIC (2026-12-17, 47b-hookfit.js): the hooks grown from the bassline favoured leaps and repeated notes
+     (step 12%, leap 28%, repeat 47% of the generator's moves); they now walk through the key between their landing
+     notes (step 40%, leap 17%, repeat 32%; records' leads 43 / 15 / 19). One line is grown for this groove from the
+     same dice on both sides: same rhythm, different notes. GROWN_OLD = as before. */
+  {
+    id: 'hook-grown-line',
+    g: 'HOOK',
+    t: 'HOOK · GROWN FROM THE BASS, MORE MELODIC',
+    q: 'The hook here is grown from the bassline, same rhythm on both sides. On one side it jumps and repeats notes as before; on the other it walks through the key. Which hook would you rather hear again?',
+    kind: 'grownmel',
+    sides: [true, false],
+    grv: 'm238570'
   }
 ];
 
@@ -545,7 +549,7 @@ const TODAY_KEEP = [
   'str-room-under',
   'str-room-above',
   'hook-pat-vocal',
-  'hook-pat-soul'
+  'hook-grown-line'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

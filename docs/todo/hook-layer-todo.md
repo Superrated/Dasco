@@ -81,3 +81,5 @@
 - v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.
 
 - 2026-12-17 card format v2 (stage 2, data only): every hook card in `data/v2/hooks.json` (`follow`, scale-step notes, landing marks, measured `avoid` list). Open: stage 3 reader + 6-8 hand-rewritten cards; three cards cannot be paired clean (LONG NOTE, FRENCH STAIRS, SPACE THEME); the piano family stays and keeps its string pads (Wim). `docs/card-format-v2.md`.
+
+- v1.912 (beta) HOOK REWRITE: 31 cards re-pitched by hand on their old rhythm (`tools/cards/rewrite.py`, `HOOKPAT_OLD`), grown hooks walk through the key (`GROWN_OLD`), LONG NOTE / FRENCH STAIRS / SPACE THEME out of the deal. Rule: a chord note on every quarter beat. TODAY `hook-pat-vocal`, `hook-grown-line`. Open: Wim's ear; arps; how often grown hooks are dealt; the avoid lists re-measured on the new cards.
