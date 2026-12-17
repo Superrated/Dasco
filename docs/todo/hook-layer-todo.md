@@ -77,3 +77,9 @@
 - v1.851 ● PLAY IN on the keypad (playhead step, held length, keys follow the bar's chord); orange = rub colour; tension strip; long-press drag length. Open: Captain Melody ideas (MORE LIKE THIS, step/leap + density for MAGIC, FIRST NOTE).
 
 - v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.
+
+- 2026-12-17 portability test (plan 1.3, `tools/lab/portability.mjs`, report `docs/hook-portability-2026-12-17.md`): 94 cards × 6 scales ×
+  the dealer's progressions, 49k plans. Landing ~100% by construction (chord-tone cards); leaps 60% vs records 25%; clashes concentrate
+  in harmonic minor and the major-V / borrowed progressions (stage 3); 2 of 94 hold up on the proposed line (HALF LIGHT, CALL & LICK).
+  Re-run after the scale-melody conversion (4.3) before parking anything.
+
