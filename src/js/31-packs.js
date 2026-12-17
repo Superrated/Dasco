@@ -1,8 +1,9 @@
 /* ---------- SONG PACKS (v1.0 rework) ----------
    The last card pick of the walk. A pack is one coherent song recipe for one style: every transition of the same kind
    sounds the same all song long, and the biggest version is kept for the way into the PEAK.
-   - era, pump, swing: the style's sounds and feel (only used where you have not chosen your own). Tempo is yours: a pack pick
-     only nudges it a tad (max 4 BPM) toward the pack's range, and never if you set it by hand (bpmSet) or a vocal is kept
+   - era, pump, swing: the style's sounds and feel (only used where you have not chosen your own). Tempo comes from the
+     world deal: a fresh groove draws it from the pack's home range (PACK_TEMPO below); a pack pick never moves it, and
+     a tempo you set by hand (bpmSet) is yours and carries into the next groove
    - fill:  [block-end fill, mid-block fill]      fillRate: how many of the planned fills actually play
    - build: [the normal build-up, the big one into the PEAK]     drop: [normal landing, the big landing]
    - down:  [into the BREAK, into the OUTRO]      mid: the one way the beat breathes inside a repeated block
@@ -1254,10 +1255,12 @@ function packPrev(c) {
   return box;
 }
 const PACK_ERA = Object.fromEntries(PACKS.map(p => [p.id, p.era]));
-/* each pack's home tempo range (Wim: a tad is ok): corpus dance median 116 [108-124], filter house 120-131,
-   classic live pace ~116, cosmic slow, warehouse peak-time. A user pack pick nudges at most 4 BPM toward the
-   range, never all the way, and never a tempo set by hand (bpmSet) or under a kept vocal (packTempoLocked). Toward-range + capped cannot ratchet:
-   switching A-B-A settles inside the overlap instead of drifting. */
+/* each pack's home tempo range: corpus dance median 116 [108-124], filter house 120-131,
+   classic live pace ~116, cosmic slow, warehouse peak-time. A fresh deal (startup, new groove) draws
+   its tempo uniformly from the range of the pack in force (packDealBpm below, called by newLoop in
+   46e); a pack pick itself never moves the tempo — the v1.735 pack-pick nudge was deleted on Wim's
+   word (2026-12-16: "the world selection randomize the bpm … on startup or when starting a new
+   groove"). A tempo set by hand (bpmSet) is the player's and carries over the deal untouched. */
 const PACK_TEMPO = {
   paris: [122, 126],
   modern: [112, 118],
@@ -1271,39 +1274,25 @@ const PACK_TEMPO = {
   sunset: [114, 120],
   plateau: [118, 124]
 };
-/* the tempo a pack pick would nudge to, without moving (0 = no nudge: no range for the pack,
-   a tempo set by hand, or already inside the range) */
-function packTempoTarget(id) {
+/* the tempo a world deals a fresh groove (Wim, 2026-12-16): a uniform integer draw over the
+   pack's home range above, dealt by newLoop at startup and at every new groove — never a nudge
+   on a pack pick (the nudge is deleted and returns under no flag state). 0 = the pack has no
+   home range, so the deal keeps the flat default. BPMWORLD_OLD restores the pre-draw deal
+   (the flat 118 of v1.888 and before) for tests and A/B. */
+let BPMWORLD_OLD = false;
+function packDealBpm(id) {
   const r = PACK_TEMPO[id];
-  if (!r || S.bpmSet || !S.bpm) return 0;
-  const to = S.bpm < r[0] ? Math.min(r[0], S.bpm + 4) : S.bpm > r[1] ? Math.max(r[1], S.bpm - 4) : S.bpm;
-  return to === S.bpm ? 0 : to;
+  if (!r) return 0;
+  return r[0] + Math.floor(Math.random() * (r[1] - r[0] + 1));
 }
-/* a kept vocal locks the tempo (44h-booth's boothTempoLocked): its bars were sung at this
-   tempo and drift against the loop's at any other — the nudge must not fire under it */
-const packTempoLocked = () => typeof boothTempoLocked === 'function' && boothTempoLocked();
-function packTempoNudge(id) {
-  const to = packTempoTarget(id);
-  if (!to || packTempoLocked()) return 0;
-  const from = S.bpm;
-  S.bpm = to;
-  try {
-    setTempoNodes();
-  } catch (e) {
-    quiet(e);
-  }
-  return to - from;
-}
-/* choosing a pack: its pump and swing (unless you set them yourself), its era of default sounds, and on a user
-   pick a tempo nudge of a tad. Never the song length: radio edit is the default, your choice stays yours */
+/* choosing a pack: its pump and swing (unless you set them yourself) and its era of default
+   sounds. Never the tempo (the world deals that at newLoop) and never the song length:
+   radio edit is the default, your choice stays yours */
 function setPack(id, user) {
   prePlan(); /* v1.205 heavy: plan ahead first */
   S.pack = id;
   if (PACK_PUMP[id] != null && !S.pumpSet) S.pump = PACK_PUMP[id];
   if (PACK_BY[id] && !S.swingSet) S.swing = PACK_BY[id].swing; /* v1.731 pack swing wins over the drum card */
-  if (user && packTempoNudge(id)) toast(PACK_BY[id].n + ': tempo nudged to ' + S.bpm + ' BPM');
-  /* the nudge was refused for a kept vocal: say so in the same slot, never stay silent about a lock */
-  else if (user && packTempoTarget(id) && packTempoLocked()) toast(PACK_BY[id].n + ': tempo stays — vocal is kept');
   S.era = PACK_ERA[id] || 'disco';
   for (const k in _poCache) delete _poCache[k];
   if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
