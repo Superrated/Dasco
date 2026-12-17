@@ -118,7 +118,7 @@ function tnResetAB() {
   VOXCUT_OLD = true; /* PATCH CUTOFF FIXES: Wim rated 2026-12-17 — the old VOX SYNTH and BREATH LEAD sounds stay (strong picks); the house piano fix stays */
   DXSTR_OLD = false;
   DWELL_OLD = true;
-  SPLITNCI_OLD = false; /* SPLIT NEXT-CHORD FIX: the shipped default is the fix */
+  SPLITNCI_OLD = true; /* SPLIT NEXT-CHORD FIX: the shipped default stays the old push (Wim, slight preference, 2026-12-17) */
   HPIANO_OLD = false;
   patchCutSync(); /* land the reset on HOOK2/LPMUL and re-post the patch table */
   SNDMATCH_OLD = false; /* BASICS FIX 1: sustain matching is the shipped dealing */

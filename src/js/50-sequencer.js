@@ -21,7 +21,7 @@ function clapOff() {
   return T && T.cf != null ? T.cf / 1000 : 0.011;
 }
 /* which bars get two chords: 0 none, 1 bar 4, 2 bars 2 and 4, 3 every bar */
-let SPLITNCI_OLD = false; /* SPLIT NEXT-CHORD FIX: true = the v1.908 next chord after a split half bar (see setCi) */
+let SPLITNCI_OLD = true; /* SPLIT NEXT-CHORD FIX: true = the v1.908 next chord after a split half bar (see setCi). Default TRUE: Wim, blind, 2026-12-17, slightly preferred the old push on groove #18 — the fix stays one flag away, untested further */
 function splitBar(b) {
   const m = S.split || 0;
   return m === 3 || (m === 2 && b % 2 === 1) || (m === 1 && b === 3);
