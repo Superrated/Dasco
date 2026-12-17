@@ -71,6 +71,18 @@ NEW = {
     # climbs 1-2-3-4-5, settles 5-4-3-1
     'FIRST BREATH': [7, 8, 9, 10, 11,  11, 10, 9, 7],
 }
+# ---- batch 3 (2026-12-17): stab and piano cards. N = the note stays as written (the chord hits).
+# These cards are chords: their "pitch" is which inversion is hit, and a pianist moves a chord by inversion. Only
+# the single-note answers between the hits were arpeggios; those now walk. The stab cards (STRUT STAB, MOVE STAB
+# WARM, CHICAGO STRAIGHT, ONE NOTE STAB, OFFBEAT SHOTS) stay: a stab is a hit on a chord note, a passing note
+# there would be an accented wrong note. GOSPEL FILL and CALL & LICK already run by step.
+N = None
+NEW.update({
+    # the answer after the chords: 3-2, then 5-4; the last bar runs 5-6-7 up to the root
+    'HOUSE PIANO': [N, N, N, 9, 8,  N, N, N, 11, 10,  N, N, N, 9, 8,  N, N, 11, 12, 13, 14],
+    # the push walks 1-2 into the next bar; the end comes home 3-2-1
+    'GOSPEL PUSH': [N, N, N, N,  N, N, 7, 8,  N, N, N, N,  N, N, N, 9, 8, 7],
+})
 # Left as written on purpose. The leap or the single note IS the card: OCTAVE PULSE, FOURTHS RIFF, FIFTH BOUNCE (+
 # SPARSE), PING PONG, REPEAT AND LEAP, SLAP POPS, ONE NOTE, ONE NOTE SPACE, ECHO CALL (the first), LATE CHOP,
 # ANSWER CHOP, GAP CHOP, GAP RIFF. Long held chord notes with nothing between them: SPACE THEME SOFT, WHISTLE SOFT.
@@ -94,8 +106,10 @@ def main():
         assert len(ds) == len(src), (key, H['n'], len(ds), len(src))
         new = []
         for e, d in zip(src, ds):
+            if d is None: new.append(list(e)); continue
             c, sd = cs(d); f = e[3] if len(e) > 3 else ''
             new.append([e[0], c, e[2]] + ([f, sd] if sd else [f] if f else []))
+        ds = [deg(e) if d is None else d for e, d in zip(src, ds)]
         a, ia = shape([deg(e) for e in src]); b, ib = shape(ds); A += ia; B += ib
         print(f"{H['n']:14} step {a[0]:3} -> {b[0]:3}   third {a[1]:3} -> {b[1]:3}   fourth+ {a[2]:3} -> {b[2]:3}   repeat {a[3]:3} -> {b[3]:3}")
         if '--write' in sys.argv: H['ev0'] = src; H['ev'] = new
