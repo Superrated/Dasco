@@ -15,6 +15,19 @@
   "pair3": {
    "X": "hold",
    "Y": "old"
+  },
+  "pair4": {
+   "X": "nostr",
+   "Y": "old"
+  },
+  "pair5": {
+   "X": "old",
+   "Y": "tight"
   }
+ },
+ "verdicts": {
+  "pair1": "Y (low): \"less in your face wrong\"",
+  "pair2": "X (answer): timings sound off; Y (shipped): still a bit, but less",
+  "pair3": "Y (shipped): timing still off"
  }
 }

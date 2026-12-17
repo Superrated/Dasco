@@ -55,7 +55,10 @@ Test by rendering blind WAV pairs into the chat (`tools/lab/ears/README.md`), no
 - **Strings-role blind pairs SENT** (#18, full mix, shipped vs variant, levels within 0.3 dB): pair 1 strings an octave
   lower; pair 2 strings only in the hook's rests; pair 3 one strings note per chord from the chord's first step.
   Script `tools/lab/ears/render_strings_role.py` (needs `CHROME=/usr/bin/google-chrome` here, 14 s per render); key in
-  `tools/lab/ears/keys/strings-role-2026-12-17.json` (Wim: do not open). Wim's verdict: pending.
+  `tools/lab/ears/keys/strings-role-2026-12-17.json` (Wim: do not open). Wim's verdict (17:04): pair 1 the LOW strings, "less in your face wrong"; pair 2 the answer version's "timings sound
+  off", shipped "still a bit but less"; pair 3 shipped: "timing still off". So he hears a TIMING fault in shipped #18.
+- **Timing diagnostics sent** (pairs 4-5 vs shipped, same key file): no strings at all; the hook's even-16th notes
+  without their lateness (they sit 0.07-0.17 step = 9-21 ms late, strings and bass sit on the grid). Verdict: pending.
 - #18's chord track has split bars: C#m | F#m C#m | C#m | F#m C#m | ... so a chord lasts 16, 8 or 24 steps.
 - The harp's chord hits go through `SP.stab`, not hsVoice / keysVoice: to move them, wrap `secVoice` (strChain is a const).
 - Then: stage 1 of "Next" above (hook level), unless the verdict points at the strings first.

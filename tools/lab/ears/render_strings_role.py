@@ -42,14 +42,18 @@ JS='''async(a)=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();awai
     keysVoice=function(t,notes,len,o){if(!(o&&(o.forceStr||o.swell)))return kk(t,notes,len,o);const p=plan(t,len||0.3);const s=arrStepOf(t);
       if(st.log.length<60)st.log.push([s==null?null:Math.round(s*10)/10,notes.join('+'),p?Math.round((p[0]-t)/sd()*10)/10:'x','k']);
       if(!p)return;return kk(p[0],notes.map(m=>m+sh),p[1],o)}}
-  const r=await exportFast('devloop');hsVoice=kh;keysVoice=kk;secVoice=kc;
+  const kl=leadNote;
+  /* tight = the hook's notes on even 16ths lose their lateness (0.07-0.17 step, 9-21 ms); swung odd 16ths stay */
+  if(a.mode==='tight')leadNote=function(t,m,len,slide,op){const s=arrStepOf(t);if(s!=null){const r=Math.round(s),f=s-r;st.n++;
+    if(r%2===0&&f>0.02&&f<0.3){t-=f*sd();st.drop++}st.log.push(Math.round(s*100)/100)}return kl(t,m,len,slide,op)};
+  const r=await exportFast('devloop');leadNote=kl;hsVoice=kh;keysVoice=kk;secVoice=kc;
   if(!r||!r.taps)return {err:'no render'};
   const f=r.taps[0][1].file('x.wav');const b=new Uint8Array(await new Blob([f.blob]).arrayBuffer());
   let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));
   return {bytes:b.length,b64:btoa(s),st}}'''
 ALL=['drums','perc','bass','keys','chank','lead','hstr']
 MODES=[('old','keep'),('low','low'),('answer','answer'),('hold','hold')]
-JOBS=[(f'{n}_{tag}',parts,m) for tag,parts in (('full',ALL),('duo',['lead','hstr']),('solo',['hstr'])) for n,m in MODES]
+JOBS=[('nostr_full',[q for q in ALL if q!='hstr'],'keep'),('tight_full',ALL,'tight')]+[(f'{n}_{tag}',parts,m) for tag,parts in (('full',ALL),('duo',['lead','hstr']),('solo',['hstr'])) for n,m in MODES]
 only=os.environ.get('ONLY')
 async def main():
     srv,url=run.serve()
