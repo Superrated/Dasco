@@ -1391,6 +1391,7 @@ const KEYFN = {
 /* ---------- one-shot voices for the string presets ---------- */
 /* harp string: triangle body + a quiet octave, a fast pluck and a ring that darkens as it fades, exactly in tune */
 function harpNote(t, m, vel, secs) {
+  if (PLAN_ONLY()) return;
   const f = mtof(m),
     o1 = osc('triangle', f, t),
     o2 = osc('sine', f * 2, t),
@@ -1411,6 +1412,7 @@ function harpNote(t, m, vel, secs) {
   o2.stop(t + secs);
 }
 function pluckNote(t, m, bright, loss, secs, vel) {
+  if (PLAN_ONLY()) return;
   const s = ctx.createBufferSource();
   s.buffer = ks(m, bright, loss, secs);
   const g = G(vel),
@@ -1431,6 +1433,7 @@ function strVoiceTrack(o, end) {
   o.stop(end);
 }
 function spiccNote(t, m, vel, len) {
+  if (PLAN_ONLY()) return;
   if (!strVoiceOk()) return;
   const fr = mtof(m),
     L = Math.min(0.22, len || 0.14),
@@ -1447,6 +1450,7 @@ function spiccNote(t, m, vel, len) {
 }
 /* MARIMBA: a wooden bar, the fundamental and its tuned 4th partial, which dies fast; low bars ring longer */
 function marimbaNote(t, m, vel) {
+  if (PLAN_ONLY()) return;
   if (!strVoiceOk()) return;
   const fr = mtof(m),
     dec = clamp(0.55 - (m - 60) * 0.012, 0.18, 0.7),
@@ -1467,6 +1471,7 @@ function marimbaNote(t, m, vel) {
 }
 /* CELESTA: a soft little bell an octave up, clean, the music-box sparkle on top of a disco break */
 function celestaNote(t, m, vel) {
+  if (PLAN_ONLY()) return;
   if (!strVoiceOk()) return;
   const fr = mtof(m + 12),
     a = osc('sine', fr, t),
@@ -1484,6 +1489,7 @@ function celestaNote(t, m, vel) {
   strVoiceTrack(a, t + 1.4);
 }
 function bellNote(t, m, vel) {
+  if (PLAN_ONLY()) return;
   const fr = mtof(m),
     c = osc('sine', fr, t),
     mo = osc('sine', fr * 3.5, t),
@@ -1502,6 +1508,7 @@ function bellNote(t, m, vel) {
 }
 /* orchestra hit: brass and strings on the chord, a noise burst and a timpani, all at once */
 function orchHit(t, ci, lv) {
+  if (PLAN_ONLY()) return;
   lv = lv ?? 1;
   const notes = chordNotes(ci, 55, true),
     f = BQ('lowpass', 6000, 0.7),
@@ -1614,6 +1621,10 @@ function vinylLevel() {
 }
 /* a bow scraping the string at the start of a string note */
 function bowNoise(t, len, vel) {
+  if (PLAN_ONLY()) {
+    Math.random(); /* noiseSrc's start-offset draw: plan-only keeps the dice in step with the page */
+    return;
+  }
   const n = noiseSrc(t, Math.min(len + 0.1, 3)),
     bp = BQ('bandpass', 2800, 0.7),
     g = G(0),

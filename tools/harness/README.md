@@ -107,6 +107,24 @@ Not ready, and why:
   its tests belong in `tests/run.py`. Load success is not call readiness —
   a suite proves only what it calls.
 
+## The whole app (v1.896 fast lane)
+
+`loadWholeApp()` loads every `src/js` file except `70-sheets.js` (UI at
+load) and `80-main.js` (the boot), awaits the data barrier from disk
+(`data/*.json` only — the `fetch` stub refuses anything else), runs
+`initState()`, and replaces the few screen-repaint entry points and boot
+chores with no-ops (`UI_NOOPS`, `BOOT_NOOPS`, `ensureAudio`). There is no
+audio: notes are planned with `NOTE_ONLY` and no context, which the app
+reads as `PLAN_ONLY()` (00-core.js) and steps around audio-only work.
+
+- `tests/whole-app.test.mjs` — every world deals and plans 8 bars with no
+  error; the strings `'line'` branch plans (regression for v1.896's fix).
+- `tools/fastlane/plan.mjs` — plans the frozen scorecard grooves (the Node
+  twin of `scorecard.py`'s RUN_JS); `scorecard.py run-node` scores them.
+  It is the NOTES-ONLY planner: equal to Chrome's NOTE_ONLY capture within
+  page noise, not to the voiced capture (the voices share `Math.random`
+  with the note decisions) — a diagnostic, not the ruler. See HANDOFF.
+
 ## The fidelity proof
 
 `fidelity.py` holds the harness to its promise. It runs the shared

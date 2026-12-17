@@ -63,3 +63,31 @@ export function loadApp(files, expose = []) {
 export function evalIn(app, code) {
   return new vm.Script(code).runInContext(app.__ctx);
 }
+
+/* The WHOLE app, for logic that crosses many files (deal a groove, plan its
+   notes): every src/js file except the UI-at-load sheet (70-sheets.js) and the
+   boot itself (80-main.js), the data barrier awaited from disk, then the state
+   a fresh boot would build (initState). UI repaint entry points are replaced by
+   no-ops — the harness has no DOM, and a deal asks the screen to repaint as a
+   side effect; nothing the notes depend on lives in them. ensureAudio is a
+   no-op too: the harness has no audio — notes are planned with PLAN_ONLY
+   (00-core.js), never against a stand-in audio engine. */
+export const WHOLE_SKIP = ['70-sheets.js', '80-main.js'];
+/* defined in 80-main.js (the boot, never loaded here) but called from logic files:
+   the screen wake lock and the deferred canvas resize — device chores, no notes */
+export const BOOT_NOOPS = ['keepAwake', 'sizeLater', 'playSoon'];
+export const UI_NOOPS = ['refreshWalk', 'refreshWalkNow', 'refresh', 'toast', 'sizeCanvases', 'drawAll', 'ensureAudio'];
+export async function loadWholeApp(expose = []) {
+  const app = loadApp(
+    listAppFiles().filter(f => !WHOLE_SKIP.includes(f)),
+    ['S', ...expose]
+  );
+  await evalIn(app, 'loadData()');
+  evalIn(
+    app,
+    `for (const f of ${JSON.stringify(BOOT_NOOPS)}) globalThis[f] = () => {};
+     for (const f of ${JSON.stringify(UI_NOOPS)}) if (typeof globalThis[f] === 'function') globalThis[f] = () => {};
+     initState(); applyScale(); refreshB();`
+  );
+  return app;
+}

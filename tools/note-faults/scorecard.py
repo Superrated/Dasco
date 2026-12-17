@@ -20,6 +20,15 @@ Baseline: baseline-v1.857.json (light grooves) and baseline-v1.857-songs.json (r
 0.2 points (light) / 0.5 points (--songs) on any summary number, so read a change of 1 point or more as real.
 SC_N=6 limits the run to the first 6 grooves for a quick check.
 Needs: playwright; Chrome at CHROME (env) or Playwright's own Chromium.
+
+    python3 tools/note-faults/scorecard.py run-node out.json  # the same table from Node, no browser (~5 s)
+
+run-node plans the frozen grooves in Node (tools/fastlane/plan.mjs, PLAN_ONLY) and scores them with the
+SAME score() below. It is the NOTES-ONLY planner (NOTE_ONLY, as REVIEW and the song MIDI export plan): it
+matches Chrome's NOTE_ONLY capture within the page's own run noise, but NOT the voiced capture above,
+because the audio voices draw from the same Math.random as the note decisions (drift, noise offsets,
+humanised voice details: 34 draws in 40/41/42/45) — skipping the voices re-dices the notes after them.
+So run-node is a fast DIAGNOSTIC; `run` stays the ruler until the audio has its own dice.
 """
 import asyncio, functools, http.server, json, os, socketserver, sys, threading
 
@@ -185,6 +194,24 @@ async def run(outp, songs):
     json.dump(res, open(outp, 'w')); table(res); fit_table(res.get('fit'))
 
 
+def run_node(outp):
+    import subprocess
+    planned = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tools/fastlane/plan.mjs'), FIX] +
+                                        (['--n=' + os.environ['SC_N']] if os.environ.get('SC_N') else []),
+                                        check=True, capture_output=True, text=True).stdout)
+    res = {'grooves': [], 'songs': [], 'planner': 'node NOTE_ONLY (diagnostic, not the ruler)'}
+    for r in planned:
+        res['grooves'].append({'seed': r['seed'], 'err': r['err'], 'per': score(r['notes'], r['scale']), 'version': r['version']})
+    res['version'] = res['grooves'][0]['version'] if res['grooves'] else '?'
+    res['summary'] = {}
+    for kind in ('grooves', 'songs'):
+        tot = {}
+        for x in res[kind]: add(tot, x['per'])
+        res['summary'][kind] = {p: pct(r) for p, r in tot.items()}
+        res['summary'][kind + '_affected'] = sum(1 for x in res[kind] if any(r['out'] for r in x['per'].values()))
+    json.dump(res, open(outp, 'w')); table(res)
+
+
 def table(res, base=None):
     print('\nv%s%s' % (res['version'], ('  vs v' + base['version']) if base else ''))
     for kind in ('grooves', 'songs'):
@@ -201,6 +228,7 @@ if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'freeze': asyncio.run(freeze())
     elif cmd == 'run': asyncio.run(run(sys.argv[2], '--songs' in sys.argv))
+    elif cmd == 'run-node': run_node(sys.argv[2])
     elif cmd == 'compare':
         a, b = json.load(open(sys.argv[3])), json.load(open(sys.argv[2])); table(a, b)
         fit_table(b.get('fit')); fit_table(a.get('fit'))

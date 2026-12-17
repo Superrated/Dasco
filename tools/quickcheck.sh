@@ -6,6 +6,8 @@
 cd "$(dirname "$0")/.." || exit 1
 set -e
 nice -n 10 python3 build.py >/dev/null
+echo "== Node harness (whole-app deal + plan, pure-logic suites; seconds)"
+node tools/harness/run.mjs | tail -1
 echo "== tests for what you changed"
 nice -n 10 python3 tests/run.py --changed | grep -E "^--changed|FAIL|passed"
 echo "== core guards"

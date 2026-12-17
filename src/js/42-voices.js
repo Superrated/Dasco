@@ -1666,6 +1666,7 @@ function hsNote(t, m, len, slide, vel, raw) {
 }
 /* string pull-down when a new version lands */
 function pullDown(t, ci) {
+  if (PLAN_ONLY()) return;
   const notes = chordNotes(ci, 72, true).slice(1);
   if (MI) {
     miPost({ t, ev: 'pull', notes });

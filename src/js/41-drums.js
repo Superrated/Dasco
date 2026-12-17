@@ -1179,6 +1179,7 @@ function revCrash(tEnd, vel) {
   else s.start(now, Math.min(b.duration - 0.01, now - st));
 }
 function revSnare(t, vel) {
+  if (PLAN_ONLY()) return;
   const b = kit().rs;
   if (!b) return;
   const s = ctx.createBufferSource();
@@ -1275,6 +1276,7 @@ function crash(t, vel) {
   hit('crash', t, vel * 0.36, 0.1, M.drums);
 }
 function pew(t) {
+  if (PLAN_ONLY()) return;
   const a = mtof(pcNear(S.key, 86)),
     b = mtof(pcNear(S.key, 45)),
     o = osc('triangle', a, t);

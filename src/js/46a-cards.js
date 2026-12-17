@@ -1456,11 +1456,12 @@ function styleDealApply(w, R) {
   );
   return d;
 }
-function pickStyle(c) {
-  autoArm();
-  ensureAudio();
+/* the STYLE card's state change, no audio and no screen (the Node harness deals worlds through
+   this): world, era, tempo, pack, the dealt key and scale, the starting progression and the
+   world's drummer. Returns { st, dealt }, or null for an unknown world. */
+function styleApply(c) {
   const st = STYLES.find(s => s.w === c.w);
-  if (!st) return;
+  if (!st) return null;
   S.world = st.w;
   S.era = WORLD_ERA[st.w] || S.era;
   S.bpm = st.bpm;
@@ -1516,6 +1517,14 @@ function pickStyle(c) {
     S.walk.step = st0;
   }
   ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'].forEach(p => delete S.walk.cards[p]);
+  return { st, dealt };
+}
+function pickStyle(c) {
+  autoArm();
+  ensureAudio();
+  const got = styleApply(c);
+  if (!got) return;
+  const { st, dealt } = got;
   if (S.playing) stop();
   start();
   sgtSay(

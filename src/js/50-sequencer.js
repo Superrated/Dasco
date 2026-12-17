@@ -53,7 +53,7 @@ function start() {
   } catch (e) {
     quiet(e);
   }
-  S.nextT = ctx.currentTime + 0.08;
+  S.nextT = (PLAN_ONLY() ? 0 : ctx.currentTime) + 0.08;
   S.vstep = 0;
   S.abs = 0;
   S.voff = 0;
@@ -72,7 +72,7 @@ function start() {
     S.pbar = -1;
     S.qBlk = null;
   }
-  applyScene(S.fx, 0.02);
+  if (!PLAN_ONLY()) applyScene(S.fx, 0.02);
   uiQ.length = 0;
   refresh();
 }
@@ -2784,14 +2784,14 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
     let m = hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0);
     const hm = typeof hookMid === 'function' ? hookMid() : null;
     m = voiceStrLineLane(m, hm);
-    ((L =
+    let L =
       e.len *
       d *
       0.95 *
       (e.vl === 0 ? 0.35 : 1) *
       SEC *
-      strPadMul()) /* v1.778 pads ring their record lengths in the pad worlds */,
-      (v = e.vl != null ? VEL_GAIN[e.vl] : undefined));
+      strPadMul(); /* v1.778 pads ring their record lengths in the pad worlds */
+    const v = e.vl != null ? VEL_GAIN[e.vl] : undefined;
     /* FAULT HUNT 2026-12-15 — SEAM RING CUT (ear-proof pair 2, Wim: corrected is
        better): a long-gate line note ringing across the phrase seam (local step
        48, the join into bar 4 of the window) is cut at the seam when a semitone

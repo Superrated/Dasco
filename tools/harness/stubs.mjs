@@ -13,6 +13,21 @@
      refuse (document.createElement throws).
    - Nothing here is reachable from the app build: tools/ is never bundled. */
 
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+/* The data barrier (05-data.js loadData) fetches data/*.json. In Node it reads
+   the same files from the repo's data/ folder — data ONLY: any other URL refuses,
+   so a file that fetches the network still fails loudly. */
+async function dataFetch(url) {
+  const u = String(url);
+  if (!/^data\/[\w-]+\.json$/.test(u)) throw new Error(`harness stub: fetch('${u}') — only data/*.json is served`);
+  const text = fs.readFileSync(path.join(REPO, u), 'utf8');
+  return { ok: true, status: 200, json: async () => JSON.parse(text), text: async () => text };
+}
+
 export function makeSandbox() {
   /* in-memory localStorage: several files read saved settings at load; the
      semantics (string in, string out, null for missing) are the real ones. */
@@ -30,6 +45,26 @@ export function makeSandbox() {
 
   const sandbox = {
     console,
+    /* 45-sounds.js decodes the DX7 base64 payload at load: pure codecs */
+    atob,
+    btoa,
+    TextDecoder,
+    TextEncoder,
+    /* the data barrier: data/*.json from disk, nothing else (see dataFetch) */
+    fetch: dataFetch,
+    /* 48-review.js and a few UI files register window listeners at load; nothing ever fires */
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    /* layout reads at load/deal time (phone-size checks): a fixed 390x844 phone, no media query matches */
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {} }),
+    innerWidth: 390,
+    innerHeight: 844,
+    /* the walk screen defers its refresh with queueMicrotask; snapshots deep-copy with structuredClone */
+    queueMicrotask,
+    structuredClone,
+    /* draw-loop scheduling: never runs a frame in the harness */
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: () => {},
     setTimeout,
     clearTimeout,
     setInterval,
@@ -59,9 +94,9 @@ export function makeSandbox() {
     navigator: { userAgent: 'dasco-harness (node)', maxTouchPoints: 0 },
     location: { href: 'http://harness.invalid/', reload: () => {}, search: '' },
     /* NOT provided, deliberately: AudioContext / webkitAudioContext (audio
-       files must fail loudly), fetch (the data barrier is 80-main's job; a
-       pure file never fetches at load), requestAnimationFrame, indexedDB,
-       URL.createObjectURL, matchMedia, getComputedStyle. */
+       must fail loudly — note planning runs with no audio context, see
+       PLAN_ONLY in 40-audio.js), network fetch, indexedDB,
+       URL.createObjectURL, getComputedStyle. */
   };
   return sandbox;
 }

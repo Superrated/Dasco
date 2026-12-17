@@ -1399,6 +1399,7 @@ const PUMP_OWN = {
   chank: 0.07
 }; /* by ear: chords, strings and guitar a tad lower than they started */
 function pumpAt(t) {
+  if (PLAN_ONLY()) return;
   try {
     smpPumpAt(t);
   } catch (e) {

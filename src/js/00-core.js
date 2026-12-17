@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.895';
+const VERSION = '1.896';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -657,6 +657,12 @@ const f2i16 = v => {
 /* v1.502 NOTE_ONLY: planning notes for MIDI (pack songs) without building audio voices; a whole song scheduled
    into an offline context piled up tens of thousands of nodes and crashed the page after 7-8 packs */
 let NOTE_ONLY = false;
+/* PLAN ONLY (fast lane, v1.896): note planning with NO audio context at all — the Node harness
+   plans grooves this way (tools/harness), and any page path may too. Every audio-only touch on
+   the planning path (automation, FX throws, sends) asks this one question and steps aside; the
+   note decisions (and MT, the note tap) run exactly as with audio. In the page ctx always exists
+   once playing, so this is false there and nothing changes. */
+const PLAN_ONLY = () => NOTE_ONLY && !ctx;
 const GM_DRUM = {
     kick: 36,
     snare: 38,
