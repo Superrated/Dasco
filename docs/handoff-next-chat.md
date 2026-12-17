@@ -29,15 +29,24 @@ Read first: CLAUDE.md, this file, `docs/plan-of-attack.md` (Stage 4 = the hook e
   echo bus (`M.leadEcho`, ERA le, plus a thrown echo every 4th bar on `hookDev === 'harm'`, and the song-mode
   `throwHook`).
 
-## Built but NOT on beta: the HOOK ROOM batch
+## On beta since this chat (v1.910)
 
-Branch `work/hook-room` (local commit b8e00e3; the push was blocked in that chat, so Wim has it as
-`hook-room.patch`, apply with `git am`). Three flags, false = new: `HOOKDB_OLD` (hook -3 dB in `partGain`),
-`HOOKGRID_OLD` (the hook ignores pocket + looseness; its feelRnd draw is still made), `HOOKDRY_OLD` (both echoes and
-the throws off unless the hook's role is CALL or STAB: `hookDry()`, `hookEchoSet()`), `hookRoomSet(v)` for the A/B,
-reset in `tnResetAB`. TODAY items `hook-room-melody` (m238570) and `hook-room-chop` (w10); test pins 30 -> 32.
-Checked: Node harness 53/53; #18 hook notes on even 16ths at 0.00 step (were +0.07..0.17).
-**Owed before beta:** `sh tools/quickcheck.sh`, bump, push to beta. Wim has not said hold; ask once if unsure.
+- **HOOK ROOM** (default ON): the hook 3 dB down (`HOOKDB_OLD`), on the grid (`HOOKGRID_OLD`: no pocket, no
+  looseness; its feelRnd draw is still made), dry unless its role is CALL or STAB (`HOOKDRY_OLD`: ping-pong, tape
+  echo and both throws; `hookDry()`, `hookEchoSet()`). `hookRoomSet(v)` for the A/B. TODAY `hook-room-melody`
+  (m238570), `hook-room-chop` (w10).
+- **CARD ROOM** (default OFF, `STRROOM_OLD = true`): `src/js/47c-room.js`, see `docs/card-upgrade-stage1.md`
+  "Correction". TODAY `str-room-under` (s7393), `str-room-above` (r21). A trade in the lab; Wim's ear decides.
+- **The toolset Wim asked for** ("easily access the note roll info of every groove, quick fault checking, compare
+  against metrics and corpuses"): `tools/lab/notes.mjs` + `tools/lab/look.py` + `refs.json`, usage in
+  `tools/lab/README.md`. USE IT FIRST for any claim about a groove.
+
+## The finding that changes the plan
+
+The "strings repeat a hook note" count (stage 1a) flags #18 but does NOT follow Wim's stars (highest at 4★). Between
+hook and strings his stars follow held semitone rubs and crowding within two semitones; across the band, tritones and
+the hook being doubled (71% at 4★, 52% at ≤2★). So: cards must agree in pitch at the same moment. Register helps a
+little and costs a little. Details and numbers: `docs/card-upgrade-stage1.md`.
 
 ## Next: the card upgrade (one rewrite, done once)
 
@@ -45,7 +54,7 @@ Stages, one per chat. Each ends with a beta push and a short note to Wim.
 
 1. **Measure (no card changes).** 1a DONE (2026-12-17): `docs/card-upgrade-stage1.md`, `tools/lab/hookstr.py`.
    30% of dealt grooves flagged, the #18 "shadow" is the main fault, it follows the HOOK card most; the measure
-   flags #18 and #1 (Wim: not coherent) and passes #10 (still good). Still to do in stage 1: the chance baseline,
+   flags #18 and #1 (Wim: not coherent) and passes #10 (still good). Baseline, register and the stars check are done (stage1 doc, "Correction"). Still to do in stage 1:
    corpus fit per card, the portability test. In the groove lab (`tools/lab/`, Node fast lane):
    - every hook card x every strings card, across scales and the dealer's progressions per world: same pitch in
      the same octave within an 8th but not together (the #18 fault), semitone/minor-9th rubs, register overlap;

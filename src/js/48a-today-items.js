@@ -452,6 +452,31 @@ const TODAY = [
     kind: 'hookroom',
     sides: [true, false],
     grv: 'w10'
+  },
+  /* CARD ROOM (2026-12-17, card upgrade stage 1; 47c-room.js). Wim: "the card should be compatible". In 1,000 dealt
+     grooves hook and strings collide as often as two parts dealt blind to each other; the cause is register (nearly
+     every strings card and every melodic hook live at 75-83). Each card now carries its home register, and a strings
+     card that shares the hook's plays an octave away: under a high hook, above a low one. Lab, 300 fresh grooves:
+     hook x strings flagged 35% -> 31% (40 -> 31 where the strings moved down), the hook on top 51% -> 61%, but close
+     rubs against keys and guitar 1.12% -> 1.25%. A trade, so it is OFF by default until judged here.
+     A playback-time A/B on STRROOM_OLD (read at every strings note through voiceOct). */
+  {
+    id: 'str-room-under',
+    g: 'BAND',
+    t: 'BAND · STRINGS UNDER A HIGH HOOK',
+    q: 'The hook and the strings share the same high register here. On one side the strings play an octave lower, under the hook. Same notes otherwise. Which side sounds more like one band?',
+    kind: 'strroom',
+    sides: [true, false],
+    grv: 's7393'
+  },
+  {
+    id: 'str-room-above',
+    g: 'BAND',
+    t: 'BAND · STRINGS ABOVE A LOW HOOK',
+    q: 'The hook is low here and the strings sat right on top of it. On one side the strings play an octave higher, clear of the hook. Which side sounds more like one band?',
+    kind: 'strroom',
+    sides: [true, false],
+    grv: 'r21'
   }
 ];
 
@@ -493,7 +518,9 @@ const TODAY_KEEP = [
   'tune-notcoherent-18',
   'tune-notcoherent-1',
   'hook-room-melody',
-  'hook-room-chop'
+  'hook-room-chop',
+  'str-room-under',
+  'str-room-above'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

@@ -28,6 +28,38 @@ Other saved grooves: r21 31% shadow, r17 25%, s7393 11% shadow + 24% crowd, m238
 - No chance baseline yet: two parts on the same chords share chord tones by nature. Next run: the same pairs with
   the strings taken from another groove in the same key, to see how much is coincidence.
 
+## Correction, same evening: what the fuller measurement says (read this first)
+
+1. **Chance baseline.** Giving each groove the strings of ANOTHER groove (same world, moved to its key) leaves the
+   shadow rate unchanged: 6.4% as dealt, 6.5% swapped. The dealer does nothing for or against it; rubs are below
+   chance (1.2% vs 2.7%) thanks to the guards.
+2. **The cause is register.** Strings median minus hook median 0-6 semitones: 9.8% shadow; 12 or more above: 2.8%;
+   18 above: 1.4%. Nearly every strings card lives at a median of 75-83 (GLIDING PAD 69 and COUNTER MELODY 72 are
+   the only low ones) and so do the melodic hooks (GROWN, HORN LINE, FUNKY MELODY, VOCAL HOOK... 75-82). The stab and
+   arp hooks sit at 63-70 and are the clean ones. It is a property of the HOOK card (split-half r = 0.74), hardly of
+   the strings card (0.22).
+3. **"Strings always under the hook" is worse** (36% flagged vs 30%): Wim was right to reject it. Low hooks then
+   get the strings on top of them.
+4. **The shadow does NOT track Wim's stars.** On his 23 rated grooves (`look.py --by=stars`, as rated):
+   shadow 12.4% at 4★, 6.8% at 3★, 8.4% at ≤2★. What does track them between hook and strings: held semitone
+   **rubs** (1.5 / 1.2 / 5.9%) and **crowding** within two semitones (2.8 / 0.3 / 5.9%). Also, as in the diagnosis:
+   tritones between layers (1.5 / 1.5 / 3.0) and the hook doubled by another part (71 / 60 / 52%). So a strings note
+   repeating a hook note nearby may be closer to doubling than to a fault. n = 6-9 per group: a lead, not a law.
+   The "flagged" rule above (shadow >= 10%) therefore over-counts; rub and crowd are the part to trust.
+5. **CARD ROOM, built and measured** (`src/js/47c-room.js`, flag `STRROOM_OLD`, OFF by default): each card carries
+   its home register (`ROOM_HOME`, from `tools/lab/room_table.py`); a strings card less than 7 semitones under or 9
+   above the hook's home plays an octave away (under a high hook, above a low one). 300 fresh grooves, same seeds
+   (`look.py --vs`): hook x strings crowding 5.5 -> 4.5%, shadow 7.5 -> 6.3%, hook on top 51 -> 61% (records 81%);
+   but close rubs between all layers 1.12 -> 1.25% and 3 parts in one octave 14.7 -> 17.1%. Where the strings
+   really moved down (123 grooves) flagged went 40 -> 31%; 45 grooves moved only partly because the OCTAVE knob does
+   not reach every strings move (HIGH HELD NOTE, PIZZICATO, COUNTER MELODY, ANSWER FALL). A trade, not a win:
+   Wim's ear decides in TODAY (`str-room-under`, `str-room-above`).
+
+**What this means for the card format:** register is one field a card must carry, but it is not the cure. The
+fields that follow Wim's stars are about agreeing in pitch at the same moment: who doubles the hook, and no part
+sitting a semitone or a tone from the hook while it sounds. That is the note language and the "relation to the
+hook" field of stage 2.
+
 ## Full tables
 
 # Hook x strings — 1000 grooves with both parts (of 1000 dealt)

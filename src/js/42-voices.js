@@ -1117,7 +1117,7 @@ function housePianoBuild(t, m, len, out) {
    (interleaved with underHook/secVoice), strGlidePad's lane bypass, and the
    editor/audition OCTAVE reads (46g/55/56 — not playback posting). */
 function voiceOct(p) {
-  return 12 * kn(p, 'oct', 0);
+  return 12 * (kn(p, 'oct', 0) + (p === 'hstr' ? strRoom() : 0)); /* CARD ROOM (47c-room.js): the strings clear the hook's register */
 }
 function voiceFloor(m, lo) {
   while (m < lo) m += 12;

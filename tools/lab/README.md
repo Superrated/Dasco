@@ -30,5 +30,26 @@ Measurements (Python, standard library only):
 | `parity.py` | Node plan vs Chrome playback on the frozen grooves (needs `python3 build.py` and Chrome) |
 | `dasco_same_ruler.py` | Dasco grooves measured with the corpus analyser's own `metrics()` (`corpus_analyze.py`) |
 
+## Look at any groove: `notes.mjs` + `look.py` (2026-12-17)
+
+One door to the note roll of every groove we talk about, and one viewer with the reference bands.
+
+    node tools/lab/notes.mjs rated saved seed:1000+20 > /tmp/n.json     # Wim's rated grooves (r1..r23, stars + comment),
+                                                                        # the TODAY grooves (w18, r21, ...), dealt seeds
+    node tools/lab/notes.mjs rated --pre='SOME_FLAG=true' > /tmp/b.json # the same grooves in another flag state
+    python3 tools/lab/look.py /tmp/n.json                  # one line per groove, every metric, ! = past the band's limit
+    python3 tools/lab/look.py /tmp/n.json r4               # one groove: numbers next to records / 4★ / ≤2★ / dealt, and
+                                                           # the fault list with bar.beat.16th, parts and pitches
+    python3 tools/lab/look.py /tmp/n.json r4 --roll --parts=lead,hstr --bars=1-4    # + the piano roll (O on the grid, > late, < early)
+    python3 tools/lab/look.py /tmp/n.json --vs /tmp/b.json # before/after per metric, and how many grooves changed
+    python3 tools/lab/look.py /tmp/n.json --by=stars       # group averages (stars, world, lead, hstr)
+    python3 tools/lab/look.py /tmp/n.json --json           # the metrics for another script
+
+`look.py` reuses `coh.py` (intervals between layers), `midimix.py` (doubling, hook on top, crowding, registers) and
+`hookstr.py` (hook x strings); the bands live in `refs.json` (records' peaks, Wim's 4★ and ≤2★, 1,000 dealt). It reads
+any `deal.mjs` output too. A flag is "past the limit", not "Wim hears it": every rated groove carries at least one.
+The corpus itself is not in the repo; its numbers enter through `refs.json` (add a band there when a corpus run
+produces one). `hookstr.py` = the hook x strings report per card; `room_table.py` = each card's home register.
+
 The reference MIDI corpus is not in the repo (Wim's `Corpus_and_metrics` zip). Results of the 2026-12-17 runs:
 `docs/diagnosis-2026-12-17.md`, `docs/premise-faults.md`, `docs/music-guide.md` Part 7.

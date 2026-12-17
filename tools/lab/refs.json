@@ -1,0 +1,15 @@
+{
+  "_about": "Reference bands for look.py. records = the cleaned corpus measured on its peak sections (docs/diagnosis-2026-12-17.md); stars4 / stars2 = Wim's rated grooves (4 stars vs 2 or fewer, same doc); dealt = 1,000 dealt grooves. hs_* = hook x strings (docs/card-upgrade-stage1.md): no records number yet. 'bad' = the side on which a groove gets flagged, with its limit. Corpus HOOK density / rests are NOT targets (HANDOFF standing rules).",
+  "tritone":      {"label": "tritones between layers, % of pairs", "records": 0.7, "stars4": 0.6, "stars2": 2.4, "dealt": 2.1, "bad": "hi", "limit": 1.5},
+  "m2_wide":      {"label": "minor 9ths / major 7ths, % of pairs", "records": 0.9, "stars4": 0.7, "stars2": 1.2, "dealt": 1.4, "bad": "hi", "limit": 1.5},
+  "m2_close":     {"label": "close semitone rubs, % of pairs", "records": 1.34, "stars4": 1.07, "stars2": 1.67, "dealt": 1.45, "bad": "hi", "limit": 2.0},
+  "unison_oct":   {"label": "unisons / octaves, % of pairs", "records": 27, "stars4": 23, "stars2": 20, "dealt": 20, "bad": "lo", "limit": 15},
+  "hook_doubled": {"label": "hook notes doubled by another part, %", "records": 79, "stars4": 74, "stars2": 58, "dealt": 66, "bad": "lo", "limit": 55},
+  "hook_on_top":  {"label": "hook is the top voice, % of hook steps", "records": 81, "stars4": 41, "stars2": 54, "dealt": 54, "bad": "lo", "limit": 30},
+  "crowd3":       {"label": "3+ parts inside one octave, % of steps", "records": 52, "stars4": 8, "stars2": 21, "dealt": 11, "bad": "hi", "limit": 20},
+  "inner16":      {"label": "onsets on inner 16ths, %", "records": 30, "stars4": 25, "stars2": 20, "dealt": 22, "bad": "lo", "limit": 12},
+  "out_of_key":   {"label": "notes outside the key and the chord, %", "dealt": 1.0, "bad": "hi", "limit": 3.0},
+  "hs_shadow":    {"label": "strings repeat a hook note 1-6 16ths apart, % of strings notes", "dealt": 6.4, "bad": "hi", "limit": 10},
+  "hs_rub":       {"label": "strings a semitone from the hook, held, %", "dealt": 1.2, "bad": "hi", "limit": 5},
+  "hs_crowd":     {"label": "strings start within 2 semitones of a sounding hook note, %", "dealt": 2.5, "bad": "hi", "limit": 25}
+}
