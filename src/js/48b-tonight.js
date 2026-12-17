@@ -110,6 +110,8 @@ function tnResetAB() {
   BASSPASS_OLD = false; /* BASS MIGRATION: the shipped default is the bass resolution pass (50j-basspass.js) */
   GTRPASS_OLD = false; /* GUITAR MIGRATION: the shipped default is the guitar resolution pass (50k-gtrpass.js) */
   TRIAD_TEST = false; /* CHORD QUALITY TEST: the shipped default is today's 7th + 9th chords */
+  HOOKDB_OLD = HOOKGRID_OLD = HOOKDRY_OLD = false; /* HOOK ROOM: the shipped hook is 3 dB down, on the grid, dry unless CALL/STAB */
+  if (typeof hookEchoSet === 'function') hookEchoSet();
   TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */
   ARR_ON = false; /* SCORE ENGINE prototype (52-arranger.js): the shipped default plays as dealt */
   ARR_MAP = null;
@@ -351,6 +353,7 @@ function tnSetup(x) {
     /* GUITAR MIGRATION: playback-time A/B — the dealt strokes read GTRPASS_OLD at every guitar emission */
     GTRPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'triad') TRIAD_TEST = !!x.sides[TN && TN.side ? TN.side : 0]; /* CHORD QUALITY TEST: read at every chord voice */
+  if (x.kind === 'hookroom') hookRoomSet(!!x.sides[TN && TN.side ? TN.side : 0]); /* HOOK ROOM: level, grid, echo together */
   if (x.kind === 'tune') {
     /* TUNING TEST: playback-time A/B — drift() reads TUNE_TIGHT per note, and the flag rides miCfg into the worklet */
     TUNE_TIGHT = !!x.sides[TN && TN.side ? TN.side : 0];
@@ -504,6 +507,8 @@ function tnApply(x, side) {
     BASSPASS_OLD = !v;
   } else if (x.kind === 'triad') {
     TRIAD_TEST = !!v; /* CHORD QUALITY TEST: read at every chord voice, so the side switches live */
+  } else if (x.kind === 'hookroom') {
+    hookRoomSet(!!v); /* HOOK ROOM: read per note / per bar, the level and echo sends land at once */
   } else if (x.kind === 'tune') {
     /* TUNING TEST: read per note; re-post the cfg so the worklet switches live too */
     TUNE_TIGHT = !!v;
