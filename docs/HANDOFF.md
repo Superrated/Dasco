@@ -31,7 +31,8 @@ migrates onto a resolution pass, one part per step, old path behind a flag until
 - step 1 shared core (v1.890, `50f-chordtrack.js`, pure addition) · step 2 keys (v1.891, `50g-keypass.js`,
   `KEYPASS_OLD`) · step 3 hook (v1.894, `50h-hookpass.js`, `HOOKPASS_OLD`; peak gate `HOOKDOWN_GATE` /
   `HOOKDOWN_OLD`; `FOLD_OLD`) · **step 4 strings = built on branch `work/strings-migration` (line pass + chord-voice pass,
-  `50i-strpass.js`, `STRPASS_OLD`; on `beta` for Wim's ear, not on main)** · then bass, guitar.
+  `50i-strpass.js`, `STRPASS_OLD`; on `beta` for Wim's ear, not on main; lab gate met, report in
+  `docs/listening/strings-migration-lab-2026-12-17.md`)** · then bass, guitar.
 - Stage merge (DEAL → SHAPE → FIT → VOICE → FEEL): FEEL merged (`feelPass`, 50-sequencer.js, `FEEL_OLD`).
 - Other recent code: world deals the tempo (v1.889) · strings tables in `data/strings.json` (v1.892, cards out
   of code phase 3) · RATE GROOVES 📋 COPY SMALL compact export (v1.895, `grateSmallText`, 48c-groove-rating.js).
@@ -42,14 +43,12 @@ card's state change without audio/screen (pickStyle = styleApply + preview). `PL
 NOTE_ONLY with no audio context) lets the planning path step around audio-only work, so a deal + 8-bar note
 plan runs with no browser (~30 ms; `tools/fastlane/plan.mjs`). Harness suites: `node tools/harness/run.mjs`
 (~1 s; quickcheck runs it). `scorecard.py run-node` = the scorecard table in ~4 s.
-- **Known gap (not fixed, it is a sound change):** the audio voices draw from the same `Math.random` as the
-  note decisions (34 draws in 40/41/42/45: drift, noise offsets, voice humanising), so the NOTES-ONLY planner
-  (NOTE_ONLY: REVIEW, song MIDI export, Node) re-dices notes vs real playback. Node matches Chrome's NOTE_ONLY
-  capture within page noise (≤0.5 pt) but not the voiced capture (≤2.3 pt). So `run` (Chrome, voiced) stays
-  the ruler; `run-node` is a diagnostic. Fix = give the audio its own dice (one re-roll of every groove's
-  notes, distributions unchanged) — needs its own batch + scorecard before/after.
-- Chrome scorecard is itself not repeatable on ~5/20 frozen grooves (pool: 7393, 8179, 8703, 9096, 9227);
-  "note-identical" means identical outside that pool, with a base-vs-base control.
+- **Node = playback (2026-12-17, branch `work/strings-migration`, on beta):** the audio has its own dice (`ARND`) and the four
+  leaks between the planners and playback are closed (hook bookkeeping on the note path, ornaments without a ctx, the LIGHT
+  stab fallback, the scorecard's own storage/dice). `tools/lab/parity.py`: Node = Chrome 24/24 frozen grooves. Once on main,
+  `run-node` can be the ruler.
+- The Chrome scorecard is repeatable on all 20 frozen grooves now (fresh browser context per groove, dice re-seeded after
+  the groove loads). The ruler changed: compare runs of the same tool version only.
 
 ## Who does what
 
