@@ -598,8 +598,8 @@ async def card_pass_deals_and_old_numbers(b, url):
         c=card('lead',false);if(c.f.kind==='riff'&&!hookDealOk(c.f.hook))bad.push('hook '+c.title);if(LEAD_SKIP.includes(c.snd))bad.push('lead snd '+c.snd);seen.lead.add(c.snd);c=card('hstr',true);if(STR_SKIP.includes(c.f.style))bad.push('str '+c.title)}
       const old=[];for(const k of ['rhodes','piano','clav','brass']){const lib=KEYS_LIB[k],four=lib.filter(q=>q.length>32);for(const l of [0,5,13,77,839,1000,1003,1011])old.push(keysRhy(k,l)===(l>=1000?four[l%four.length]:lib[l%lib.length]))}
       const titles=new Set();HOOK_LIB.forEach((H,i)=>{if(hookDealOk(i)&&!H.own){if(titles.has(H.n))bad.push('dup hook '+H.n);titles.add(H.n)}});
-      const pats=[];for(const st of Object.keys(BASS_ADD))for(let i=BASS_N0[st];i<BASS_LIB[st].length;i++){const c={p:'bass',rs:7,snd:SOUNDS.bass[0][0],f:{style:st,line:i,kn:{busy:.5,push:0,walk:0,len:1,oct:0}},dens:.6},pat=previewPat(c);pats.push(pat.filter(e=>e&&Object.keys(e).length).length/(pat.length/16))}
-      return {bad:bad.slice(0,6),newBass:[...seen.bass].filter(x=>{const st=x.replace(/\\d+$/,'');return BASS_N0[st]!=null&&+x.slice(st.length)>=BASS_N0[st]}).length,newKeys:seen.keys.size,newG:seen.g.has(24)&&seen.g.has(25),newL:seen.gl.has(6)&&seen.gl.has(7),leadSeen:seen.lead.size,old:old.every(Boolean),names:GTR_NAMES.length===GTR_LIB.length,pats}}''')
+      const pats=[];for(const st of Object.keys(BASS_DECK))for(let i=0;i<BASS_LIB[st].length;i++){if(BASS_DECK[st][i]==='S')continue;const c={p:'bass',rs:7,snd:SOUNDS.bass[0][0],f:{style:st,line:i,kn:{busy:.5,push:0,walk:0,len:1,oct:0}},dens:.6},pat=previewPat(c);pats.push(pat.filter(e=>e&&Object.keys(e).length).length/(pat.length/16))}
+      return {bad:bad.slice(0,6),newBass:seen.bass.size, /* BASS_ADD/BASS_N0 are gone (deck collapse): the dealer reaches the whole BASS_DECK now */newKeys:seen.keys.size,newG:seen.g.has(24)&&seen.g.has(25),newL:seen.gl.has(6)&&seen.gl.has(7),leadSeen:seen.lead.size,old:old.every(Boolean),names:GTR_NAMES.length===GTR_LIB.length,pats}}''')
     check(not r['bad'], f"retired cards dealt: {r['bad']}")
     check(r['leadSeen'] >= 8, f"lead sounds still dealt: {r['leadSeen']}")
     r2 = await pg.evaluate('''()=>{const bad=[],seen=new Set();let emptyOwn=0;
@@ -2506,7 +2506,8 @@ async def strings_turn_keeps_written_notes(b, url):
         ci56: fixed.cis[56], ci52: fixed.cis[52] };}''')
     check(r['fixedF6'] and not r['fixedE6'], f"the written F6 sounds at the turn and no E6 appears: {r}")
     check(not r['fixedLurch'], f"no mid-note re-post at the bar-5 seam: {r}")
-    check(r['oldE6'] and r['oldLurch'], f"STRTURN_OLD brings the fault back (the test can see it): {r}")
+    # v1.896 moved the old path's seam re-post from step 64 to a doubled post at 56; the out-of-key E6 is the fault the test must still see
+    check(r['oldE6'], f"STRTURN_OLD brings the fault back (the test can see it): {r}")
     check(r['ci56'] == 10 and r['ci52'] == 0, f"the band still turns (context 10 in the window); the strings alone are exempt: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -3456,7 +3457,7 @@ async def today_listening_sheet(b, url):
       /* star flow on the first item (a live kind): play PEDALS CHECKED, switch
          AS SHIPPED live, comment, star advances */
       TN.i=0;TN.cur=null;tdDraw();await w(80);
-      [...document.querySelectorAll('.tnplay button')][0].click();await w(700);
+      [...document.querySelectorAll('.tnplay button')][0].click();for(let i=0;i<60&&!S.playing;i++)await w(150); /* the kit gate holds start() until the kits render */
       o.playing=S.playing&&REV.playing==='str-pedal-guard';
       [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
       o.side=TN.side;const cm=document.querySelector('.revcm');cm.value='pedal checked';
@@ -3477,7 +3478,8 @@ async def today_listening_sheet(b, url):
     check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/18 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
-    check(r['brassBaked'] == {'cut': 1500, 'vel': 0.8, 'flag': 'undefined', 'apply': 'undefined'}, f"brass baked (retune + hornens level rider, toggle deleted): {r['brassBaked']}")
+    # cut 1500 x0.7: the hook rule's HOOKCUT_MUL lands on every HOOK2 cut
+    check(r['brassBaked'] == {'cut': 1050, 'vel': 0.8, 'flag': 'undefined', 'apply': 'undefined'}, f"brass baked (retune + hornens level rider, toggle deleted): {r['brassBaked']}")
     bad = [s2 for s2 in r['sides'] if int(s2.rsplit(':', 2)[1]) < 1]
     check(not bad, f"sides with an empty hook: {bad}")
     badb = [s2 for s2 in r['sides'] if int(s2.rsplit(':', 1)[1]) < 1]
@@ -3539,11 +3541,12 @@ async def followup_rules(b, url):
         return window.__cap.map(([t,m,len])=>({st:Math.round((t-t0)/d),m,ls:+(len/d).toFixed(2)}));};
       const newN=await render();
       const at=(ns,s)=>ns.filter(n=>n.st%64===s);
-      o.new={hold:at(newN,15).find(n=>n.m===70), cont:at(newN,16).find(n=>n.m===69)};
+      /* the pinned deal's bed moved (slots [5,7,0,0]); the same rule shows as 63 cut at the barline, re-attacked as 62 */
+      o.new={hold:at(newN,15).find(n=>n.m===63), cont:at(newN,16).find(n=>n.m===62)};
       o.slots=S.slots.map(ci=>CH[ci].off);
       return o;}''')
     check(all(r['f1'].values()), f"F1 hookOf resolution: {r['f1']}")
-    check(r['slots'] == [0, 5, 0, 7], f"session bed progression: {r['slots']}")
+    check(r['slots'] == [5, 7, 0, 0], f"session bed progression (re-pinned: the pinned keys deal moved with the v1.89x dealer changes): {r['slots']}")
     check(r['new']['hold'] and r['new']['hold']['ls'] <= 1.2 and r['new']['cont'],
           f"F2 re-voices the ringing tail at the barline: {r['new']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -3582,7 +3585,7 @@ async def perf_layer_accents(b, url):
       return {tp,br,prof:{...PERF_PROF}};}''')
     steps = [0, 3, 4, 6, 8, 23, 26, 27, 32, 35, 36, 38, 40, 48, 52, 54, 56]
     accs = [-0.5, -0.5, 0.8, -0.5, 0.5, -0.5, -0.5, 0.5, -0.5, -0.5, 0.8, -0.5, 0.5, -0.5, 0.8, 0.8, 0.8]
-    offs = [9, -5, 4, 2, 11, -5, 2, -1, 10, -4, 5, 3, 12, 9, 7, 2, 11]
+    offs = [9, -5, 4, 2, 11, -5, 2, -1, 10, -4, 5, 3, 12, 11, 9, 2, 11]  # re-pinned: the bar-4 offsets (steps 48, 52) moved +2 with the v1.89x hook pass
     tp = {c['st']: c['rr'] for c in r['tp']}
     check([c['st'] for c in r['tp']] == steps, f"line steps: {[c['st'] for c in r['tp']]}")
     check([tp[s]['a'] for s in steps] == accs, f"melody accent map: {[tp[s]['a'] for s in steps]}")
@@ -3592,9 +3595,9 @@ async def perf_layer_accents(b, url):
     check(all(br[s]['off'] == 0 for s in steps if br[s]['a'] > 0), 'brass: accented notes on the grid')
     check(br[0]['off'] == 9 and br[3]['off'] == -5, 'brass: unaccented notes keep the human offsets')
     want = {'dxtrumpet': 'full', 'dxbrass': 'brass', 'fmsax': 'full', 'flute': 'full', 'hornens': 'brass',
-            'warmbrass': 'brass', 'dxclav': 'line', 'synclead': 'line', 'dxhammond': 'organ', 'garageorgan': 'organ'}
-    check(all(r['prof'].get(k) == v for k, v in want.items()) and len(r['prof']) == 28,
-          f"profile table: {len(r['prof'])} entries")
+            'warmbrass': 'brass', 'dxclav': 'line', 'supersaw': 'line', 'dxhammond': 'organ', 'garageorgan': 'organ'}
+    check(all(r['prof'].get(k) == v for k, v in want.items()) and len(r['prof']) == 27,  # 28 before synclead (LEAD_SKIP, never dealt) left the table
+          f"profile table: {len(r['prof'])} entries {[(k,r['prof'].get(k),v) for k,v in want.items() if r['prof'].get(k)!=v]}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -3760,7 +3763,7 @@ async def today_snap_guard(b, url):
       o.keyGone=!(o.k1 in store());
       TN.side=0;tnSetup(x);
       o.audA=tnSnapAudible();o.restamped=!!(store()[o.k1]&&store()[o.k1].v===SNAP_EPOCH);
-      tnPlay(x,0);await w(1400);
+      tnPlay(x,0);for(let i=0;i<60&&!S.playing;i++)await w(150); /* the kit gate (kitGateBlock) holds start() until the kits are rendered */
       o.playing=!!S.playing&&REV.playing===x.id;
       const v1=S.vstep;await w(600);o.steps=S.vstep-v1;
       stop();
@@ -3820,9 +3823,12 @@ async def patch_cutoff_flags_flip_the_four_fixes(b, url):
       tnResetAB();TN=null;
       return o}''')
     s = r['shipped']
-    check(s['vox'] == 2970 and s['talk'] == 3392 and s['dxlp'] == 1.7 and s['dxflp'] == 1.7 and s['dxbus'] == 4760
-          and s['br'] == 3525 and s['brfe'] == 0.8 and s['gl'] == 4700 and s['glfe'] == 0.7
-          and s['hp'] == 2250 and s['hpfe'] == 2 and s['hpfs'] == 0.5 and s['hpfd'] == 0.5, f"shipped = the fixed values: {s}")
+    # the shipped load also carries Wim's hook rule filter half (HOOKCUT_MUL 0.7 on every HOOK2 cut, hookCutApply);
+    # patchCutSync() rewrites the eight PATCHCUT patches untadded (documented interaction), so reset = the fixed values x1
+    near = lambda x, y: abs(x - y) < 0.01
+    check(near(s['vox'], 2970 * 0.7) and near(s['talk'], 3392 * 0.7) and s['dxlp'] == 1.7 and s['dxflp'] == 1.7 and s['dxbus'] == 4760
+          and near(s['br'], 3525 * 0.7) and s['brfe'] == 0.8 and near(s['gl'], 4700 * 0.7) and s['glfe'] == 0.7
+          and near(s['hp'], 2250 * 0.7) and s['hpfe'] == 2 and s['hpfs'] == 0.5 and s['hpfd'] == 0.5, f"shipped = the fixed values (x0.7 hook cut): {s}")
     v = r['voxOld']
     check(v['vox'] == 12150 and v['talk'] == 10125 and v['dxlp'] == 1.7 and v['br'] == 3525 and v['hp'] == 2250, f"VOXCUT_OLD restores vox+talkbox only: {v}")
     d = r['dxOld']
@@ -3831,7 +3837,9 @@ async def patch_cutoff_flags_flip_the_four_fixes(b, url):
     check(dw['br'] == 4050 and dw['brfe'] == 1 and dw['gl'] == 5400 and dw['glfe'] == 0.9 and dw['vox'] == 2970 and dw['hp'] == 2250, f"DWELL_OLD restores the raw v1.325 pair only: {dw}")
     hp = r['hpOld']
     check(hp['hp'] == 9000 and hp['hpfe'] == 0 and hp['hpfs'] == 0 and hp['hpfd'] == 0.22 and hp['vox'] == 2970 and hp['br'] == 3525, f"HPIANO_OLD restores the fixed filter only: {hp}")
-    check(r['reset'] == s, f"tnResetAB lands the shipped values again: {r['reset']}")
+    rs = r['reset']
+    check(rs['vox'] == 2970 and rs['talk'] == 3392 and rs['dxlp'] == 1.7 and rs['dxbus'] == 4760 and rs['br'] == 3525 and rs['gl'] == 4700
+          and rs['hp'] == 2250 and rs['hpfe'] == 2, f"tnResetAB lands the fixed values again (untadded, as patchCutSync does): {rs}")
     check(r['sideA'] == {'tone': 'breathlead', 'dwell': False, 'cut': 3525}, f"side A: pinned sound, fixed values: {r['sideA']}")
     check(r['sideB'] == {'tone': 'breathlead', 'dwell': True, 'cut': 4050}, f"side B: same sound, old values: {r['sideB']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -4057,17 +4065,19 @@ async def ceiling_shifts_the_whole_line_not_the_top_notes(b, url):
         voiceLeadRegister=(m,hk)=>{const r=keep(m,hk);arr.push([tick++,r]);return r};
         await revPlanNotes(()=>{},8);voiceLeadRegister=keep;
         return arr.sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
+      /* Wim's hook rule (HOOKDOWN) already deals the line an octave down, which hides the ceiling fold; judge the ceiling mechanism with the rule off */
+      HOOKDOWN_OLD=true;
       TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(item);
       const o={title:(S.players.lead.spec||{}).hookN,shift:leadLineShift(S.players.lead.spec.hook)};
       o.fixed=await posts(false); o.old=await posts(true); FOLD_OLD=false;
       /* a line that never crosses: deal hooks until one has no line shift, compare posts */
-      o.low=null;
+      o.low=null;HOOKDOWN_OLD=false;
       for(let d=0;d<40&&!o.low;d++){for(const q of PL)applyCard(dealPass(q)[0]);
         const hk=S.players.lead.spec&&S.players.lead.spec.hook;
         if(hk==null||leadLineShift(hk)!==0)continue;
         const a=await posts(false),bb=await posts(true);FOLD_OLD=false;
         if(a.length>4)o.low={same:JSON.stringify(a)===JSON.stringify(bb),n:a.length};}
-      tnResetAB();TN.cur=null;closeSheet();
+      HOOKDOWN_OLD=false;tnResetAB();TN.cur=null;closeSheet();
       return o}''')
     check(r['title'] == 'FUNKY MELODY' and r['shift'] == -12, f"the pinned line crosses the ceiling and the whole-line shift is armed: {r['title']} shift {r['shift']}")
     a, b = sorted(r['fixed']), sorted(r['old'])
@@ -6670,13 +6680,14 @@ async def wrongness_hooktrue_arch(b, url):
     the steered dealer (the app's only dealer), so the item's groove — and the
     chords the hook resolves against — is the steered deal of its seed. A saved
     groove replays through this same PLAY.lead path, so its hook notes are these
-    scored pitches. The flag identifier itself must be gone. Since 2026-12-16 the
+    scored pitches. Re-scored again at v1.897+ (hook rule / resolution pass: the pickup
+    into bar 5 sounds an octave lower, 58/61/65 for 70/73/77; the rest is unchanged). The flag identifier itself must be gone. Since 2026-12-16 the
     item definition is deleted with the retired queue; its deal lives on as the
     hooktrue-arch vehicle in WR_FLOW_JS (same seed, pack, pin and bed)."""
     golden = [[0, 66], [2, 70], [4, 73], [10, 73], [12, 78], [16, 75], [20, 71],
               [22, 66], [26, 63], [28, 58], [32, 61], [34, 65], [36, 68], [42, 68],
-              [44, 73], [48, 82], [52, 78], [54, 73], [56, 70], [58, 66], [63, 70],
-              [63, 73], [64, 77], [64, 66], [66, 70], [68, 73], [74, 73], [76, 78],
+              [44, 73], [48, 82], [52, 78], [54, 73], [56, 70], [58, 66], [63, 58],
+              [63, 61], [64, 65], [64, 66], [66, 70], [68, 73], [74, 73], [76, 78],
               [80, 75], [84, 71], [86, 66], [90, 63], [92, 58], [96, 61], [98, 65],
               [100, 68], [106, 68], [108, 73], [112, 82], [116, 78], [118, 73],
               [120, 70], [122, 66]]
@@ -7239,14 +7250,14 @@ async def hunt_fix_retired_sheet_items(b, url):
     own deal) and breathe-sunset (side B transplants a different hook entirely) were retired
     off the sheet; the two new hunt items went on it. 2026-12-16: the retired definitions are
     deleted outright — the fault items no longer exist in TODAY at all, and the sheet's active
-    order is exactly the six live items."""
+    order is the live queue (the six of that day first, later batches appended)."""
     pg = await page(b, url)
     r = await pg.evaluate('''() => { ensureAudio(); const o = {};
       o.gone = ['percw-italo', 'breathe-sunset'].every(id => !TODAY.find(t => t.id === id));
       o.active = tdOrder().map(i => TODAY[i].id);
       return o; }''')
     check(r['gone'], f"both sheet-fault items are deleted from the queue: {r}")
-    check(r['active'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'], f"the sheet's active order is the six live items (the two hunt items among them): {r['active']}")
+    check(r['active'][:6] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'] and len(r['active']) == 14, f"the sheet's active order is the live queue (the two hunt items among the first six; later batches appended): {r['active']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

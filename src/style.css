@@ -5878,6 +5878,24 @@ header #bMenu {
   min-height: 44px;
   font-weight: 800;
 }
+/* short phones (360x640): the long questions of the later batches plus the batch hop row must still fit without scrolling */
+@media (max-height: 700px) {
+  #box.tnbox .tnq {
+    font-size: 16px;
+    line-height: 1.12;
+  }
+  #box.tnbox .tnplay button {
+    min-height: 48px;
+    font-size: 15px;
+  }
+  #box.tnbox.revbox .revnav button {
+    min-height: 48px;
+    font-size: var(--t-m);
+  }
+  #box.tnbox .tnbnav button {
+    min-height: 36px;
+  }
+}
 
 /* v1.485 the way into a song: 4 pack cards, then the big moments */
 .ssv .sssay {
