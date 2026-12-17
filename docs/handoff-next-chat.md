@@ -35,3 +35,18 @@ Test by rendering blind WAV pairs into the chat (`tools/lab/ears/README.md`), no
 - Measure Wim's complaint, not my mechanism; check what the fixtures contain (none had split bars; all of Wim's do).
 - Background commands get moved to the background and can be lost after a reply: run renders in foreground batches.
 - Re-pin TODAY counts in tests/run.py after adding items (grep `== 30` and `/30 rated`).
+
+## Added 16:50 (same chat, after the handoff above)
+- **Hook re-timed (same notes, moved only)**: one rhythm per bar (beats 1, 2, "and" of 2), long notes shortened so it
+  breathes. Blind pair sent (full mix X/Y, hook alone X/Y; key: /tmp lab, lost — re-render with
+  `tools/lab/ears/render_hook_retime.py`, map built from `docs/listening/groove18-notes-2026-12-17.json`). Wim's verdict: pending.
+  Retiming every part to fit the chords moved almost nothing: #18's notes already fit the chords in time.
+- **#18 vs the corpus** (same analyser, rink / all peak medians from music-guide 6.6): hook never rests (0% rest bars vs
+  25/20), no phrase gap (vs 3.5/2.8 beats), leaps 35% (vs 19/25), repeated 3-note figures 23% (vs 62/66); band thinner
+  (32 notes/bar vs 43/46); bass octave jumps 1.0/bar (vs 0.1/0.2); clashes 1.5% (records 2.7%). The hook is the outlier.
+- **Hook vs strings in #18: the strings shadow the hook** — long notes in the hook's own register (E5-B5), above it 40 of
+  67 shared 16ths, echoing the hook's notes an 8th later (E5 then E5, G#5 then G#5), 9 unisons + 10 whole tones.
+  Records: hook ~1 semitone ABOVE the strings; #18: 4 below.
+- **NEXT (Wim said "do your suggestion")**: three blind pairs on #18 vs shipped: strings an octave lower (pad under the
+  hook); strings only in the hook's rests (answer); strings hold the chord from beat 1 instead of echoing. Build them
+  like render_hook_retime.py (wrap `hsVoice` / the strings path of `keysVoice` in the page, render `exportFast('devloop')`).
