@@ -1,55 +1,69 @@
-# Handoff for the next chat (2026-12-17 17:10, beta v1.909, no app change since)
+# Handoff for the next chat (2026-12-17 17:30, beta v1.909, no app change on beta since)
 
-Read first: CLAUDE.md, this file, `tools/lab/ears/README.md`, `docs/listening/today-2026-12-17-v1.907-digest.md`,
-`docs/listening/groove18-analysis-2026-12-17.md`. `docs/score-engine.md` is PARKED.
+Read first: CLAUDE.md, this file, `docs/plan-of-attack.md` (Stage 4 = the hook engine), `docs/score-engine.md`
+(design + "Ideas from other software"). Wim's own words are quoted; everything else is the plan.
 
-## What the ear tests found (blind WAV pairs on saved groove #18, full mix, levels within 0.3 dB)
-Wim's ear responds to SOUND, BALANCE and TIMING, not to note fixes (every note-level change earlier today was "same"
-or "slight" = noise). Clear blind results so far:
-- hook ~3 dB quieter: best of four; hook with its scoop / vibrato / twin off: worst;
-- **strings an octave lower beat shipped** ("less in your face wrong");
-- **no strings at all beat shipped**;
-- **the hook on the grid beat shipped**: its notes on even 16ths sit 0.07-0.17 step (9-21 ms) late, a different amount
-  each time, while strings and bass sit on the grid. Wim called shipped #18 "timing still off" before this test;
-- strings only in the hook's rests: WORSE ("timings sound off");
-- one held strings note per chord: no clear verdict (ask again only if it matters).
-- **Pending: pair 6** = shipped vs (hook on the grid + strings an octave lower). Key and all verdicts:
-  `tools/lab/ears/keys/strings-role-2026-12-17.json` (Wim does not open it before answering).
+## Wim's decisions this chat (2026-12-17 evening)
 
-## Next (one stage per chat)
-1. **Take Wim's pair 6 verdict**, and whether the timing still sounds off in the better side.
-2. **Hook timing, in the app.** Find where the lead's lateness on even 16ths comes from (not found yet; the swing on
-   odd 16ths, 0.57, is separate and stays). Put "hook on the grid" behind a flag (reset by `tnResetAB()`), TODAY item,
-   scorecard before/after on the 20 saved grooves, quickcheck, bump, push to beta. Say in the commit it was ear-tested
-   in chat. Check two other saved grooves by ear pair first: #18 is one groove.
-3. **Strings register.** In #18 the strings sit in the hook's register (E5-B5) and echo its notes an 8th later; records
-   have the hook above the strings. Rule to try: strings below the hook's lowest note (an octave down when they
-   overlap). Same flag / TODAY / scorecard routine. The harp's chord hits go through `SP.stab`: lower them via
-   `secVoice('hstr', ...)`, not hsVoice / keysVoice (`strChain` is a const and cannot be wrapped).
-4. **Hook level** (the earlier stage 1): remove the x1.5 boost on BREATH LEAD and FLUTE (45-sounds.js ~line 72), measure
-   every hook sound with `tools/lab/ears/hooklevel.py`, trim so each hook sits ~6-7 dB under the band. Blind pairs.
-5. Then the rest of the mix (#18 solo levels: hook -16.6, drums -15.3, strings -23.3, bass -22.2, keys -24.5,
-   guitar -32.5 dBFS), then hook sounds ("cheesy", "boring" recur). Roles at deal time and the score engine only if an
-   ear test asks for them.
+- **No more ear pairs on groove #18** ("I don't want to hear this groove again").
+- Verdict on #18 overall: "the hook and the string section clash in both timing and notes. The hook is also meh itself."
+- **"I don't like the hook echo."**
+- **Take the hook down 3 dB.**
+- **Rejected:** "strings stay below the hook's lowest note" as a blanket rule. Not to be re-proposed.
+- **Hook × strings must be compatible BY THE CARD** ("The card should be compatible then"), not repaired afterwards.
+- **Upgrade the card patterns themselves**, better aligned with the corpus, together with the new note language.
+- **"Disregard compatibility with previous versions. Go for it."** Saved grooves no longer have to keep playing as
+  before. This lifts the standing rule "never renumber or remove library entries" and the plan's `HOOKSCALE_OLD`
+  reader for old cards: ONE note system, no old path kept for saved grooves. (A/B flags for the listening test are
+  still fine while Wim judges.) Update HANDOFF.md's "Standing rules" in the first push.
 
-## State
-- `beta` v1.909 + lab commits (56161c3 and after). Main untouched at 4bfac16 (no publish without Wim's word).
-- Kept: bass pass (50j) and guitar pass (50k) on; arranger prototype (52) only inside TODAY `arr-*` items; test flags
-  TUNE_TIGHT, TRIAD_TEST (off), SPLITNCI_OLD (true = old). VOX SYNTH and BREATH LEAD keep their OLD sounds
-  (VOXCUT_OLD / DWELL_OLD default true); the HOUSE PIANO brightness fix stays.
-- Known bug left on purpose: after a split half bar "next chord" points one chord too far (setCi); fix behind
-  SPLITNCI_OLD=false; inaudible to Wim.
-- Hook re-timed test (one rhythm per bar, `render_hook_retime.py`): sent earlier, never judged; superseded by the
-  grid test above unless Wim asks.
+## Facts found this chat (correct the earlier handoff)
 
-## How to render here
-- `python3 build.py`, then `CHROME=/usr/bin/google-chrome python3 tools/lab/ears/render_strings_role.py [outdir]`
-  (`ONLY=name,name` picks jobs; ~14 s per render). Modes: low, answer, hold, tight (hook on the grid), `low+tight`,
-  and a no-strings job. Playwright's own Chromium is not installed in the cloud workspace; system Chrome works.
-- #18's chord track has split bars: C#m | F#m C#m | C#m | F#m C#m | ..., so a chord lasts 16, 8 or 24 steps.
-- Blind protocol: seeded coin, key committed under `tools/lab/ears/keys/` (the /tmp key got lost once).
+- **The strings never copied the hook.** No strings card derives from the hook. On #18 the strings card is HOLDS THE
+  BASS (harp): it follows the bassline and happened to land on the hook's notes, same octave, about an 8th later.
+  (The only deliberate double is `S.strDbl`, strings an octave above the hook, in time; 50-sequencer.js `voiceAdded`.)
+- **The hook's lateness is the drummer's pocket, not a bug:** `feelMs('lead')` = drummer feel x3 (boogie 15 ms,
+  disco 9, house 6, italo 0) plus per-note looseness ±(2 + HUMAN x 12) ms (`feelPass`, 50-sequencer.js). Keys sit
+  later still (boogie 18 ms); strings ignore the pocket (0). Saved grooves: 3 boogie, 3 disco, 2 house, 3 italo.
+- **Two hook echoes:** the ping-pong (`M.lPP`, `HOOK_ECHO` by role, 45-sounds.js) and the tape echo into the main
+  echo bus (`M.leadEcho`, ERA le, plus a thrown echo every 4th bar on `hookDev === 'harm'`, and the song-mode
+  `throwHook`).
 
-## Rules that bit
-- Measure Wim's complaint, not my mechanism: he said "timing" three times before I tested timing.
-- Run renders in the foreground in batches under ~100 s; long commands get moved to the background.
-- Re-pin TODAY counts in tests/run.py after adding items (grep `== 30` and `/30 rated`).
+## Built but NOT on beta: the HOOK ROOM batch
+
+Branch `work/hook-room` (local commit b8e00e3; the push was blocked in that chat, so Wim has it as
+`hook-room.patch`, apply with `git am`). Three flags, false = new: `HOOKDB_OLD` (hook -3 dB in `partGain`),
+`HOOKGRID_OLD` (the hook ignores pocket + looseness; its feelRnd draw is still made), `HOOKDRY_OLD` (both echoes and
+the throws off unless the hook's role is CALL or STAB: `hookDry()`, `hookEchoSet()`), `hookRoomSet(v)` for the A/B,
+reset in `tnResetAB`. TODAY items `hook-room-melody` (m238570) and `hook-room-chop` (w10); test pins 30 -> 32.
+Checked: Node harness 53/53; #18 hook notes on even 16ths at 0.00 step (were +0.07..0.17).
+**Owed before beta:** `sh tools/quickcheck.sh`, bump, push to beta. Wim has not said hold; ask once if unsure.
+
+## Next: the card upgrade (one rewrite, done once)
+
+Stages, one per chat. Each ends with a beta push and a short note to Wim.
+
+1. **Measure (no card changes).** In the groove lab (`tools/lab/`, Node fast lane):
+   - every hook card x every strings card, across scales and the dealer's progressions per world: same pitch in
+     the same octave within an 8th but not together (the #18 fault), semitone/minor-9th rubs, register overlap;
+   - each card's pattern against the corpus where the corpus is trustworthy: bass, chords, arrangement. NOT hook
+     density/rests/grid (63% of corpus leads are guesses, HANDOFF "Standing rules"); check whether corpus strings
+     are reliable before using them as targets;
+   - the portability test (plan-of-attack 1.3): every hook card in every scale x progression.
+   Output: a ranked report of which cards cause the trouble, and whether a few declarations fix most of it.
+2. **The card format, v2** (data, not code): for hook and strings cards
+   - **note language**: hooks as scale melodies (pitch = scale step; landing marks on strong beats fit the chord by
+     one shared rule; pin = pedal), with a `chord` mode kept for stabs, arps, CHORD TOP; strings by chord role
+     (root / 3rd / top note / pedal);
+   - **role** (pad, held top note, offbeat stabs, pizzicato, phrase-end runs, counter-line, melody, riff, ...),
+     **range**, and **relation to the hook** (under / in its gaps / with it / doubles it);
+   - the dealer pairs only declared-compatible cards (rules by construction; the clash check stays a safety net).
+3. **Prove on 6-8 hook cards** (Wim's favourites plus some of the weakest) behind a flag, then Wim listens in beta.
+4. **Convert the rest**, patterns re-aligned with the corpus where it is trustworthy; park the weakest cards.
+5. Then the hook keypad counting from the key (plan-of-attack 4.6), hooks from the bassline in four types (4.5).
+
+## Working rules that bit this chat
+
+- Wim's ear reacts to sound, balance and timing far more than to single-note fixes. Say so when a step is notes-only.
+- Don't call an observation a mechanism (the "strings copy the hook" error). Check the code first.
+- Ask before long test runs in chat (he stopped a quickcheck run); keep messages short, he reads on his phone.
