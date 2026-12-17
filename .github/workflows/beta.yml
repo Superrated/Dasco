@@ -1,0 +1,16 @@
+# The BETA channel: a push to branch `beta` re-runs the Pages workflow on main, which builds main at the site
+# root and `beta` (build.py --beta) at /beta/. Only main may deploy to the github-pages environment, so the beta
+# branch never deploys itself.
+name: beta channel
+on:
+  push:
+    branches: [beta]
+permissions:
+  actions: write
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run pages.yml --ref main -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
