@@ -316,3 +316,32 @@ function arrAtStart() {
     ARR_BUSY = false;
   }
 }
+
+/* ---------- CHORD QUALITY TEST (Wim 2026-12-17: grooves sound "almost there but not quite, note wise") ----------
+   Every degree is built as a 7th chord with a 9th (CH t = 1-3-5-7, v = 3-5-7-9) and keys, guitar and strings each
+   voice their own picks from it, colour grammar included. With TRIAD_TEST on, the CHORD voices of keys, guitar and
+   strings (keysVoice — keys and the strings' held chords — and chankHit strokes of two notes or more) sound plain
+   triads of the chord sounding at the step (chordAt): a tone that is the chord's root, third or fifth stays; any
+   other tone (the 7th, the 9th, a colour) moves to the nearest triad tone, down on a tie, and is dropped when the
+   voicing already holds that pitch (a voicing never loses its last tone). Bass, hook and the strings' melodic line are
+   untouched, so the melodies stay exactly as dealt. Default off = today's chords. TODAY kind 'triad'. */
+let TRIAD_TEST = false;
+function triadMap(t, notes) {
+  if (!TRIAD_TEST || !Array.isArray(notes) || !notes.length) return notes;
+  const st = arrStepOf(t),
+    e = st != null ? chordAt(Math.round(st)) : chtrackEntry(S.ciNow);
+  if (!e || e.ci == null || !CH[e.ci]) return notes;
+  const tri = CH[e.ci].t.slice(0, 3).map(iv => (e.root + iv) % 12),
+    pc = m => ((Math.round(m) % 12) + 12) % 12,
+    out = [];
+  for (const m of notes) {
+    let q = m;
+    if (!tri.includes(pc(m)))
+      for (let d = 1; d <= 6; d++) {
+        if (tri.includes(pc(m - d))) { q = m - d; break; }
+        if (tri.includes(pc(m + d))) { q = m + d; break; }
+      }
+    if (!out.includes(q)) out.push(q);
+  }
+  return out.length ? out : notes.slice(0, 1);
+}

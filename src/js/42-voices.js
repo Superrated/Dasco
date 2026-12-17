@@ -427,6 +427,7 @@ function chankHit(t, notes, kind, up, vel, len, o) {
     notes = arrLookN('chank', t, notes); /* SCORE ENGINE prototype: the arranged pitches sound */
     if (!notes.length) return;
   }
+  if (TRIAD_TEST && notes.length > 1) notes = triadMap(t, notes); /* CHORD QUALITY TEST: guitar chords as plain triads */
   if (kind === true) kind = 'R';
   else if (!kind) kind = 'm';
   if (!MI) {
@@ -766,6 +767,7 @@ function keysVoice(t, notes, len, o) {
     notes = arrLookN(o && (o.forceStr || o.swell) ? 'hstr' : 'keys', t, notes);
     if (!notes.length) return;
   }
+  if (TRIAD_TEST) notes = triadMap(t, notes); /* CHORD QUALITY TEST: plain triads (52-arranger.js) */
   notes = notes.map(m => drift(m, t, 0.8));
   o = o || {};
   const E = o.forceStr ? 'strings' : keysKind(),
