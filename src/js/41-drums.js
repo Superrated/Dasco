@@ -1347,7 +1347,10 @@ function stringStab(t, ci, nn, ec) {
       len: 0.16,
       fall: 0
     });
-  else keysNote(t, notes, 0.16, { stab: 1, vel: 0.09 });
+  /* the voice only: the stab's notes were decided above (rubGuard, MT). keysNote here ran the keys funnel a
+     second time on audio-only paths (LIGHT has no MI): it logged the stab again as 'keys' and moved keys state
+     (keysStabT, attOn), so playback and the NOTE_ONLY planners made different later decisions */
+  else keysVoice(t, notes, 0.16, { stab: 1, vel: 0.09, noMT: true });
   if (M.strEcho) {
     M.strEcho.gain.setValueAtTime(ec, t);
     M.strEcho.gain.setTargetAtTime(0, t + 0.2, 0.05);

@@ -1323,7 +1323,12 @@ function leadNote(t, m, len, slide, op) {
   if (len != null) len *= bloomLen(t, 0.6);
   if (window.NLOG) NLOG.push(['lead', m, S.ciNow, S.bsNow]);
   MT('lead', t, m, len || 0.3, op.vel ?? 0.9);
-  if (NOTE_ONLY) return;
+  /* What the hook played, for the parts that answer it: written HERE, on the note path, so the NOTE_ONLY planners
+     (Node lab, REVIEW, song MIDI) and playback make the same later decisions. Until ARND's batch these lines sat
+     after the NOTE_ONLY return, and M.lastLead was set inside some voices only (with drift, and not for the
+     HOOK_SYN / HOOK_INST / strings sounds): the planners' flourishes, arps and answers read stale state. */
+  const prevLead = M.lastLead;
+  if (isFinite(m)) M.lastLead = m;
   /* v1.107 HOOK RIGHT OF WAY: the chords read this and play a stab on the same 16th softer */
   if (!op.ghost) leadHitT = t;
   /* v1.452 the hook's last notes, for the strings' or the guitar's answer (synAnswer) */
@@ -1338,6 +1343,7 @@ function leadNote(t, m, len, slide, op) {
     for (let k = 0; k < 12; k++) H[k] *= 0.995;
     H[pc] += 1;
   }
+  if (NOTE_ONLY) return;
   if (!slide) attOn('lead', t);
   const hk = hkMap(op.kind || hookTone());
   /* v1.168 REGISTER: some sounds sat too high (thin, far away). They play an octave lower, and nothing goes above C6 (VOICE: voiceLeadRegister) */
@@ -1368,12 +1374,10 @@ function leadNote(t, m, len, slide, op) {
       cv = perf ? 1 + 0.1 * Math.max(0, perf.a) : 1;
     clavHookNote(ct, m, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live * cv), hk === 'dxclav3');
     if (dbl) clavHookNote(ct, m + dbl, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live) * (lay ? lay[1] : 0.55), hk === 'dxclav3');
-    M.lastLead = m;
     return { stop() {} };
   }
   if (hk === 'housepiano' && ctx) {
     housePianoNote(t, m, Math.max(0.25, len || 0.3), Math.min(1, (op.vel || 0.9) * live));
-    M.lastLead = m;
     return { stop() {} };
   }
   /* v1.0: the new two-layer hook engine; without the audio worklet the old sound closest to it plays */
@@ -1407,7 +1411,6 @@ function leadNote(t, m, len, slide, op) {
       post.t = t + perf.off / 1000;
     }
     miPost(post);
-    M.lastLead = m;
     return {
       stop(at) {
         miPost({ t: at, ev: 'leadOff', id });
@@ -1456,7 +1459,6 @@ function leadNote(t, m, len, slide, op) {
       id,
       dbl: dbl || HOOK_DBL[kind] || 0
     });
-    M.lastLead = m;
     return {
       stop(at) {
         miPost({ t: at, ev: 'leadOff', id });
@@ -1466,8 +1468,7 @@ function leadNote(t, m, len, slide, op) {
   const k = LEADP[kind] ? kind : 'pluck',
     P = LEADP[k],
     f0 = mtof(m),
-    prev = M.lastLead;
-  M.lastLead = m;
+    prev = prevLead;
   const f = BQ('lowpass', Math.min(f0 * P.f1, 12000), P.q);
   f.frequency.linearRampToValueAtTime(Math.min(f0 * P.f2, 12000), t + P.fa);
   f.frequency.setTargetAtTime(Math.min(f0 * P.f3, 12000), t + P.fa, k === 'pluck' ? 0.06 : 0.15);

@@ -359,9 +359,12 @@ function tnSetup(x) {
     const _tips = [bandTip, sgtHint, theoryBite];
     bandTip = sgtHint = theoryBite = () => '';
     try {
-      revDeal(x.seed, PACK_BY[x.pack]);
+      if (x.grv && typeof TODAY_GROOVES !== 'undefined' && TODAY_GROOVES[x.grv])
+        /* a saved groove (48d-today-grooves.js): replayed exactly, never re-dealt */
+        grooveApply({ s: JSON.parse(JSON.stringify(TODAY_GROOVES[x.grv])), name: '' });
+      else revDeal(x.seed, PACK_BY[x.pack]);
       /* a dealt hook can be a rest-bar whisper; the question needs notes to judge */
-      for (let k = 1; k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
+      for (let k = 1; !x.grv && k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
         revDeal(x.seed + k * 999, PACK_BY[x.pack]);
     } finally {
       [bandTip, sgtHint, theoryBite] = _tips;
@@ -377,7 +380,7 @@ function tnSetup(x) {
       if (S.kn && S.kn.lead) for (const k of ARP_KEYS.concat(['arpShape', 'arpRate', 'arpRange'])) delete S.kn.lead[k];
       regen('lead');
     }
-    if (x.kind === 'pedalguard' || x.kind === 'strturn' || x.kind === 'vibtap' || x.kind === 'strpass')
+    if (!x.grv && (x.kind === 'pedalguard' || x.kind === 'strturn' || x.kind === 'vibtap' || x.kind === 'strpass'))
       /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
          so the vocabulary is actually heard inside the preview loop (the deal of
          ear-proof pair 1). strturn and vibtap replay that same diagnosed deal (italo 5151),

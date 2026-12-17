@@ -509,10 +509,14 @@ function flPlay(p, x) {
    the classics, grace first — exactly what the old 50/50 roll did when the grace had no room.
    ORN_KIND names the last ornament that fired, for the dev tools. */
 let ORN_KIND = null;
+/* the clock the ornaments' "is there still time before this note" guards read: the audio clock when playing,
+   none in the Node plan (PLAN_ONLY, no ctx). Until ARND's batch flOrnament refused outright without a ctx, so the
+   planners never dealt an ornament that playback played (and skipped its dice) */
+const flNow = () => (ctx && !PLAN_ONLY() ? ctx.currentTime : -1);
 const ORN = [
   {
     name: 'grace', type: 'embellishment', old: 0, w: 1,
-    guard: t => t - sd() * 0.5 > ctx.currentTime + 0.01,
+    guard: t => t - sd() * 0.5 > flNow() + 0.01,
     play(t, m, len, op, o) {
       const d = sd();
       leadNote(t - d * 0.5, scStepC(m, -1, S.ciNow), d * 0.45, false, o);
@@ -538,7 +542,7 @@ const ORN = [
   },
   {
     name: 'grace2', type: 'embellishment', old: -1, w: 0.5,
-    guard: t => t - sd() > ctx.currentTime + 0.01,
+    guard: t => t - sd() > flNow() + 0.01,
     play(t, m, len, op, o) {
       const d = sd();
       leadNote(t - d, scStepC(m, -2, S.ciNow), d * 0.45, false, o);
@@ -548,7 +552,7 @@ const ORN = [
   },
   {
     name: 'enclosure', type: 'embellishment', old: -1, w: 0.5,
-    guard: t => t - sd() > ctx.currentTime + 0.01,
+    guard: t => t - sd() > flNow() + 0.01,
     play(t, m, len, op, o) {
       const d = sd(),
         A = flAppr(S.ciNow, m),
@@ -565,7 +569,7 @@ const ORN = [
    from the whole table. */
 function flOrnament(t, m, len, slide, op) {
   const d = sd();
-  if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || !ctx || Math.random() >= (S.flForce && S.flForce.k === 'orn' ? 0.6 : 0.22)) return false;
+  if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || Math.random() >= (S.flForce && S.flForce.k === 'orn' ? 0.6 : 0.22)) return false;
   const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 },
     pool = ORN;
   let tot = 0;

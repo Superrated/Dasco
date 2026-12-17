@@ -250,27 +250,32 @@ function strChordPlan(t, notes, lenSec, o, cont) {
       results.push({ segs: [{ k0: 0, k1: L, m }], acted: false });
       continue;
     }
-    if (anticip) {
+    /* An anticipation (a voicing built on a chord the track has not reached) and a tone illegal at its attack
+       (the funnel's law: rubGuard / secVoice own the attack instant) are both left as dealt AT THE ATTACK, and
+       judged from the track's first change on, like any held tone. Until the lab run of 2026-12-17 they were left
+       as dealt for their whole life: an early swell whose chord never came (strSwellEarly reads the pattern's
+       chord, the track can differ) rang unjudged into the next chord — 16 of the 55 illegal holdovers in 300
+       grooves. The excuse lasts until the chord moves, not longer. */
+    const atkIllegal = !cont && !anticip && spassVerdict(s0, m) === 'illegal';
+    if (anticip || atkIllegal) {
+      if (atkIllegal) spassLog({ kind: 'attack-illegal', cls: 'chord', step: s0, from: m });
       let seamK = Infinity;
       for (let A = s0 + 1; A <= lastA; A++)
-        if (spassEntry(A).ci === sci) {
+        if (spassEntry(A).ci !== e0.ci) {
           seamK = A - s0;
           break;
         }
-      const vS = seamK < L ? spassVerdict(s0 + seamK, m) : 'illegal';
-      if (seamK === Infinity || seamK >= L || vS === 'illegal' || vS === 'window') {
+      if (seamK >= L) {
         results.push({ segs: [{ k0: 0, k1: L, m }], acted: false });
         continue;
       }
-      const rest = walk(i, m, seamK, false);
-      results.push({ segs: [{ k0: 0, k1: seamK, m }, ...rest.segs], acted: rest.acted });
-      acted = acted || rest.acted;
-      continue;
-    }
-    if (!cont && spassVerdict(s0, m) === 'illegal') {
-      /* attack-instant law is the funnel's (rubGuard / secVoice): observed, never acted on */
-      spassLog({ kind: 'attack-illegal', cls: 'chord', step: s0, from: m });
-      results.push({ segs: [{ k0: 0, k1: L, m }], acted: false });
+      const rest = walk(i, m, seamK, true);
+      if (!rest.acted) {
+        results.push({ segs: [{ k0: 0, k1: L, m }], acted: false });
+        continue;
+      }
+      results.push({ segs: [{ k0: 0, k1: seamK, m }, ...rest.segs.filter(sg => sg.k1 - sg.k0 > 1e-9 || sg.k0 > seamK)], acted: true });
+      acted = true;
       continue;
     }
     const r = walk(i, m, 0, !!cont);

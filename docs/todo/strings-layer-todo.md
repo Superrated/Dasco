@@ -96,3 +96,12 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
 - NAMED, not smoothed: (1) no strings×hook seam test for chord tones (rubGuard owns the attack); (2) the stagger lets an illegal
   tone ring up to 2×(voices−1) steps after a change, as strFollow did; (3) Node plans the chord voices as re-struck intervals, the
   MI engine glides them — same notes in the log, different bow; (4) not heard yet: Wim's ear gates the whole pass (beta first).
+- 2026-12-17, step 1 landed (on beta): ARND finished (Node = Chrome 24/24, `tools/lab/parity.py`); anticipations and attack-illegal
+  chord tones are judged from the first change (`strChordPlan`). Stage 2 gate met in the lab: strings held over a change, illegal by
+  `legal()`, 0.80% → 0.36% of held notes (outside the turn window 0.43% → 0.02%; `tools/lab/strings_held.mjs`). Full report:
+  `docs/listening/strings-migration-lab-2026-12-17.md`. TODAY items on Wim's own grooves: `str-pass-live` (#22), `str-pass-italo`
+  (#23), `str-pass-house` (#21).
+- OPEN for Wim: the turn window. 103 held strings tones per 1,000 grooves are wrong against the V the band turns to and right
+  against the bar's own chord (TURN SEAM FIX 2 keeps the bar chord). #21 "wrong notes on the turnover" may be this.
+- NEXT (decided, later stages): one chord palette per world, following the world not the pack (LIVE jazzy 7ths, ITALO triads
+  with a major V, HOUSE m7/m9 stabs), each its own A/B against today's 7th+9th chords.
