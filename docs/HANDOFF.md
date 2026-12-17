@@ -38,8 +38,8 @@ migrates onto a resolution pass, one part per step, old path behind a flag until
   `gtr-pass-knock`)**. Reports: `docs/listening/{bass,guitar}-migration-lab-2026-12-17.md`. All five parts are on a
   pass now; every old path waits for Wim's ear.
   Open seam (all parts): a locked part or an editor copy plays the old law (`docs/todo/bass-layer-todo.md`).
-  **Wim, 2026-12-17: ONE rewrite, the SCORE ENGINE — write the whole band's score, arrange it together, then play
-  it. Design, tension-note rules, lab numbers: `docs/score-engine.md`. Prototype `52-arranger.js` (lab + TODAY `arr-*`).**
+  **2026-12-17 evening: the score engine is PARKED. Blind WAV tests showed Wim's ear responds to sound and balance
+  (hook level), not to note fixes. Next stage: the mix, starting with the hook level — `docs/handoff-next-chat.md`.**
 - Stage merge (DEAL → SHAPE → FIT → VOICE → FEEL): FEEL merged (`feelPass`, 50-sequencer.js, `FEEL_OLD`).
 - Other recent code: world deals the tempo (v1.889) · strings tables in `data/strings.json` (v1.892, cards out
   of code phase 3) · RATE GROOVES 📋 COPY SMALL compact export (v1.895, `grateSmallText`, 48c-groove-rating.js).

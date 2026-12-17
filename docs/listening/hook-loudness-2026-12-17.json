@@ -1,0 +1,232 @@
+[
+{
+"i": 1,
+"stars": 2,
+"tone": "kalimba",
+"band": -11.12,
+"world": "french",
+"pack": "philly",
+"hook": -16.64,
+"full": -10.62
+},
+{
+"i": 2,
+"stars": 3,
+"tone": "pluckbell",
+"band": -11.56,
+"world": "french",
+"pack": "munich",
+"hook": -13.37,
+"full": -10.36
+},
+{
+"i": 3,
+"stars": 3,
+"tone": "fmsax",
+"band": -11.29,
+"world": "french",
+"pack": "italo",
+"hook": -17.06,
+"full": -10.76
+},
+{
+"i": 4,
+"stars": 2,
+"tone": "kalimba",
+"band": -12.6,
+"world": "ny",
+"pack": "cosmic",
+"hook": -19.94,
+"full": -11.97
+},
+{
+"i": 5,
+"stars": 2,
+"tone": "m1organ",
+"band": -12.02,
+"world": "italo",
+"pack": "garage",
+"hook": -16.31,
+"full": -11.23
+},
+{
+"i": 6,
+"stars": 3,
+"tone": "voxsynth",
+"band": -11.58,
+"world": "french",
+"pack": "jack",
+"hook": -18.28,
+"full": -11.17
+},
+{
+"i": 7,
+"stars": 2,
+"tone": "breathlead",
+"band": -11.58,
+"world": "italo",
+"pack": "rink",
+"hook": -14.39,
+"full": -10.41
+},
+{
+"i": 8,
+"stars": 3,
+"tone": "glasskeys",
+"band": -10.91,
+"world": "french",
+"pack": "sunset",
+"hook": -19.11,
+"full": -10.39
+},
+{
+"i": 9,
+"stars": 4,
+"tone": "housepiano",
+"band": -10.64,
+"world": "boogie",
+"pack": "plateau",
+"hook": -18.28,
+"full": -10.22
+},
+{
+"i": 10,
+"stars": 0,
+"tone": "lofistab",
+"band": -10.54,
+"world": "cosmic",
+"pack": "paris",
+"hook": -18.51,
+"full": -10.19
+},
+{
+"i": 11,
+"stars": 2,
+"tone": "talkbox",
+"band": -12.5,
+"world": "boogie",
+"pack": "modern",
+"hook": -17.15,
+"full": -11.47
+},
+{
+"i": 12,
+"stars": 2,
+"tone": "dxstrings",
+"band": -10.83,
+"world": "french",
+"pack": "philly",
+"hook": -15.12,
+"full": -10.07
+},
+{
+"i": 13,
+"stars": 3,
+"tone": "spacelead",
+"band": -12.03,
+"world": "ny",
+"pack": "munich",
+"hook": -19.98,
+"full": -11.84
+},
+{
+"i": 14,
+"stars": 3,
+"tone": "widestab",
+"band": -12.32,
+"world": "french",
+"pack": "italo",
+"hook": -18.14,
+"full": -11.27
+},
+{
+"i": 15,
+"stars": 3,
+"tone": "flute",
+"band": -10.08,
+"world": "boogie",
+"pack": "cosmic",
+"hook": -16.93,
+"full": -10.79
+},
+{
+"i": 16,
+"stars": 4,
+"tone": "dxhammond",
+"band": -13.0,
+"world": "italo",
+"pack": "garage",
+"hook": -16.3,
+"full": -11.81
+},
+{
+"i": 17,
+"stars": 4,
+"tone": "housepiano",
+"band": -11.76,
+"world": "boogie",
+"pack": "jack",
+"hook": -18.35,
+"full": -11.31
+},
+{
+"i": 18,
+"stars": 2,
+"tone": "breathlead",
+"band": -13.41,
+"world": "boogie",
+"pack": "rink",
+"hook": -13.62,
+"full": -10.81
+},
+{
+"i": 19,
+"stars": 3,
+"tone": "junopoly",
+"band": -12.56,
+"world": "boogie",
+"pack": "sunset",
+"hook": -16.71,
+"full": -11.24
+},
+{
+"i": 20,
+"stars": 3,
+"tone": "housepiano",
+"band": -11.47,
+"world": "boogie",
+"pack": "plateau",
+"hook": -17.19,
+"full": -10.97
+},
+{
+"i": 21,
+"stars": 4,
+"tone": "talkbox",
+"band": -11.08,
+"world": "live",
+"pack": "paris",
+"hook": -19.61,
+"full": -10.86
+},
+{
+"i": 22,
+"stars": 4,
+"tone": "kalimba",
+"band": -12.31,
+"world": "cosmic",
+"pack": "rink",
+"hook": -19.15,
+"full": -11.82
+},
+{
+"i": 23,
+"stars": 4,
+"tone": "junopoly",
+"band": -12.17,
+"world": "boogie",
+"pack": "sunset",
+"hook": -16.28,
+"full": -10.95
+}
+]

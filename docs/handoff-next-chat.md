@@ -1,38 +1,37 @@
-# Handoff for the next chat (2026-12-17, beta v1.906)
+# Handoff for the next chat (2026-12-17 evening, beta v1.909)
 
-Read first: CLAUDE.md, docs/score-engine.md (THE plan now), docs/HANDOFF.md (lines 26-44).
+Read first: CLAUDE.md, this file, `docs/listening/today-2026-12-17-v1.907-digest.md` (Wim's ratings + the blind WAV
+tests), `docs/listening/groove18-analysis-2026-12-17.md`. Skim `docs/score-engine.md` for context only: it is PARKED.
+
+## What today taught (the one thing to keep)
+Wim's ear responds to SOUND and BALANCE, not to note fixes. Every note-level change today (bass / guitar / strings
+passes, the arranger, triads, tuning, the split fix, roles-by-deletion) landed as "same" or "slight" — and a control
+item with one note of difference got a "slight" too, so slight = noise. The only clear blind results:
+- hook ~3 dB quieter: BEST of four; hook with its scoop/vibrato/twin switched off: WORST;
+- strong picks in the TODAY sheet: all three were sound changes (2 old sounds kept, 1 fix kept).
+Test by rendering blind WAV pairs into the chat (`tools/lab/ears/README.md`), not by TODAY items.
 
 ## State
-- `beta` v1.906; main untouched at 4bfac16. Wim decided on ONE rewrite: the score engine (docs/score-engine.md).
-- Built today: bass pass (`50j`), guitar pass (`50k`), the arranger prototype (`52-arranger.js`: `arrangeScore`,
-  rules Q / T / N / P, rank bass > hook > keys > strings > guitar), lab tools `tools/lab/arrange.mjs`,
-  `arrange_saved.mjs`, `agree.py`, and the audible A/B: TODAY kind `arr` (`ARR_ON`, `arrPlan`, `arrAtStart`).
-- TODAY on beta: 28 items; the BATCH line is tappable (next batch). Wim listens to batch 5 (`arr-*`) then batch 4.
-- Fixed on the way: a saved-groove item opened from a fresh app played with most parts silent (walk step 0);
-  the guitar writer scrolled on 390x844.
-- Checks: harness 52/52, core 22/22. Flaky/failing without these changes: `today_listening_sheet` ("groove
-  restored"), `hunt_fix_editor_copy_identity` (fresh deals in a test).
+- `beta` v1.909. Main untouched at 4bfac16 (no publish without Wim's word).
+- Kept from today: bass pass (50j) and guitar pass (50k) on, inaudible but correct; arranger prototype (52) only
+  inside TODAY `arr-*` items; flags TUNE_TIGHT, TRIAD_TEST (off), SPLITNCI_OLD (true = old behaviour) for tests.
+- Wim's decisions applied in v1.909: VOX SYNTH and BREATH LEAD keep their OLD sounds (VOXCUT_OLD / DWELL_OLD default
+  true); the HOUSE PIANO brightness fix stays.
+- Known bug left alone on purpose: after a split half bar the "next chord" points one chord too far (setCi), so
+  keys / bass lead into a chord that does not come; fix exists behind SPLITNCI_OLD=false; inaudible to Wim.
 
-## What Wim's ear decides next
-Batch 5: does the arranged side sound more like one band, and did it lose anything? `arr-notcoherent-18` is the
-control (the arranger changes only 4 notes there).
-- Better: rebuild the rules BY CONSTRUCTION (per-part chord view, held-note rule per card), keep the clash check
-  as the safety net, add a strength dial and a positive doubling rule. Then stage 1: play from the score.
-- Same or worse: the theory is incomplete; read his comments before building further.
+## Next: the mix, starting with the hook level (one stage per chat)
+1. **Hook level.** Remove the x1.5 boost on BREATH LEAD and FLUTE (45-sounds.js line ~72). Measure every hook sound's
+   loudness over a few saved grooves (`tools/lab/ears/hooklevel.py`) and set a per-sound trim so every hook sits ~6-7
+   dB under the band (where Wim's 4-star grooves sit). Blind pair on #18 and two others, then push to beta with a
+   TODAY item (and say in the commit it was ear-tested in chat).
+2. **The rest of the mix.** Same measurement per part (in #18: hook -16.6, drums -15.3, strings -23.3, bass -22.2,
+   keys -24.5, guitar -32.5 dBFS solo). Nothing pitched sounds above 4 kHz; the mix centroid is ~530 Hz. Blind pairs.
+3. **Hook sounds.** "cheesy", "hook sound bad", "boring" recur in the ratings; the sound is where his ear is strong.
+4. Later, only if an ear test asks for it: roles chosen at deal time (one comping part, one filler per beat), and the
+   score engine.
 
-## Known faults to fix (independent review, 2026-12-17)
-- `50k-gtrpass.js:88`: a ring kept as a push two steps early is muted at s0+1, before its chord arrives.
-- `50i-strpass.js:349`: `r.finals[i]` is undefined (finals lives on the plan); throws when a chord tone ends
-  early on the phone engine. Never hit in the lab.
-- `50-sequencer.js` ln figure: a locked guitar line note gets neither gtrGuard nor the pass.
-- Accidental differences between the five passes (last sounding step, step gate 17.5 vs 1.5, "short",
-  anticipation, turn window, landing radius): harmonise one at a time, as flagged sound changes.
-- `beforeafter.py` should carry the between-parts numbers (`agree.py`) as a standing gate.
-
-## Rules that bit this time
-- Measure the complaint, not the mechanism: "wrong against the chord" fell all day while "parts clashing" stayed flat.
-- A silent plan inside the app must pass three doors: the open sheet (REV.starting), the kit gate, the walk step.
-- The first plan after a groove loads differs from later ones (cold player state): plan twice, use the second.
-- A Node script must end with `process.exit(0)`; put browser debug JS in its own file, not inside a Python string.
-- Re-pin the TODAY counts in tests/run.py after adding items (six places: grep `== 28` and `/28 rated`).
-- No publish to main without Wim's word.
+## Rules that bit
+- Measure Wim's complaint, not my mechanism; check what the fixtures contain (none had split bars; all of Wim's do).
+- Background commands get moved to the background and can be lost after a reply: run renders in foreground batches.
+- Re-pin TODAY counts in tests/run.py after adding items (grep `== 30` and `/30 rated`).
