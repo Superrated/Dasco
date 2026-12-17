@@ -1,86 +1,43 @@
-# Handoff for the next chat (2026-12-17 17:30, beta v1.909, no app change on beta since)
+# Handoff for the next chat (2026-12-17 19:30, beta v1.911, no app change since)
 
-Read first: CLAUDE.md, this file, `docs/plan-of-attack.md` (Stage 4 = the hook engine), `docs/score-engine.md`
-(design + "Ideas from other software"). Wim's own words are quoted; everything else is the plan.
+Read first: CLAUDE.md, this file, `docs/card-format-v2.md` (the verdict + "Stage 3, as it now looks"),
+`docs/card-upgrade-stage1b.md`. Wim's decisions of 2026-12-17 evening are in `docs/HANDOFF.md` ("Now" and
+"Standing rules") and stand: hook 3 dB down and on the grid, the hook keeps its echoes (no dry hook), no blanket
+"strings under the hook", compatibility by the card, old saved grooves need not keep playing, no more #18.
 
-## Wim's decisions this chat (2026-12-17 evening)
+## Done: stage 2, the card format v2 (data and tools only)
 
-- **No more ear pairs on groove #18** ("I don't want to hear this groove again").
-- Verdict on #18 overall: "the hook and the string section clash in both timing and notes. The hook is also meh itself."
-- **"I don't like the hook echo."**
-- **Take the hook down 3 dB.**
-- **Rejected:** "strings stay below the hook's lowest note" as a blanket rule. Not to be re-proposed.
-- **Hook × strings must be compatible BY THE CARD** ("The card should be compatible then"), not repaired afterwards.
-- **Upgrade the card patterns themselves**, better aligned with the corpus, together with the new note language.
-- **"Disregard compatibility with previous versions. Go for it."** Saved grooves no longer have to keep playing as
-  before. This lifts the standing rule "never renumber or remove library entries" and the plan's `HOOKSCALE_OLD`
-  reader for old cards: ONE note system, no old path kept for saved grooves. (A/B flags for the listening test are
-  still fine while Wim judges.) Update HANDOFF.md's "Standing rules" in the first push.
+- `data/v2/hooks.json` (94 cards) and `data/v2/strings.json` (62), from `tools/cards/convert.mjs`
+  (`tools/cards/README.md`). The app does not read them.
+- Hook cards: `follow: key | chord`, notes as steps of the key with `L` landing marks, role, voice, span, home,
+  busy, held, and a measured `avoid` list of strings cards. Strings cards: 12 roles, `rel` to the hook, `tones`.
+- Finding: role and register declarations barely help (21% -> 17-19% of pairs in trouble); the measured avoid list
+  halves it in a world it was not measured in (22% -> 10%, 78% of pairs still allowed).
+- Six hooks cannot be paired clean: LONG NOTE, GOSPEL FILL, FRENCH STAIRS, GOSPEL PUSH, GOSPEL ROLLS, SPACE THEME.
+- The converted cards are still chord-tone shapes (step 7%, third 41%, leap 34%): the melody must be rewritten.
 
-## Facts found this chat (correct the earlier handoff)
+## Next: stage 3, prove it on 6-8 hook cards (one chat, ends with a beta push)
 
-- **The strings never copied the hook.** No strings card derives from the hook. On #18 the strings card is HOLDS THE
-  BASS (harp): it follows the bassline and happened to land on the hook's notes, same octave, about an 8th later.
-  (The only deliberate double is `S.strDbl`, strings an octave above the hook, in time; 50-sequencer.js `voiceAdded`.)
-- **The hook's lateness is the drummer's pocket, not a bug:** `feelMs('lead')` = drummer feel x3 (boogie 15 ms,
-  disco 9, house 6, italo 0) plus per-note looseness ±(2 + HUMAN x 12) ms (`feelPass`, 50-sequencer.js). Keys sit
-  later still (boogie 18 ms); strings ignore the pocket (0). Saved grooves: 3 boogie, 3 disco, 2 house, 3 italo.
-- **Two hook echoes:** the ping-pong (`M.lPP`, `HOOK_ECHO` by role, 45-sounds.js) and the tape echo into the main
-  echo bus (`M.leadEcho`, ERA le, plus a thrown echo every 4th bar on `hookDev === 'harm'`, and the song-mode
-  `throwHook`).
+1. **Reader** behind one flag (old path reachable for the A/B): `follow` in `hookPitchOf` (50-sequencer.js; this
+   fixes the RIFF `stay` bug), key cards read as steps of the key, landing notes fitted by one rule on `legal()`
+   (50f-chordtrack.js), pin unchanged. `tools/cards/roundtrip.mjs` says what changes by conversion alone (69% of
+   notes keep their pitch; the rest is the home chord not being the key's chord, and the chord colours).
+2. **Dealer** reads `avoid` on the strings step (and on the hook step when the strings are already chosen).
+   Check the strings `tones` declaration in the code before anything reads it (it is declared, not verified).
+3. **Rewrite 6-8 hook cards by hand as scale melodies**: the six tight cards plus two of Wim's favourites.
+   Targets from the records' instrument leads: step ~43%, leap ~15%, landing notes on chord tones. NOT density,
+   rests or grid from the corpus. Re-measure their matrix rows; update `tools/cards/pair-matrix.json`.
+4. Scorecard before/after, TODAY items, bump, push to beta, short note to Wim. Say plainly that it is notes-only.
 
-## On beta since this chat (v1.910)
+Then stage 4 (convert and rewrite the rest, park the weakest), stage 5 (keypad from the key, hooks from the bass).
 
-- **HOOK ROOM** (default ON): the hook 3 dB down (`HOOKDB_OLD`), on the grid (`HOOKGRID_OLD`: no pocket, no
-  looseness; its feelRnd draw is still made). `hookRoomSet(v)` for the A/B. **The dry hook is gone (v1.911, Wim:
-  "Hook doesn't play dry. That's just a bad idea")**: the hook keeps its ping-pong, tape echo and throws. Do not
-  re-propose a dry hook. TODAY `hook-room-melody`
-  (m238570), `hook-room-chop` (w10).
-- **CARD ROOM** (default OFF, `STRROOM_OLD = true`): `src/js/47c-room.js`, see `docs/card-upgrade-stage1.md`
-  "Correction". TODAY `str-room-under` (s7393), `str-room-above` (r21). A trade in the lab; Wim's ear decides.
-- **The toolset Wim asked for** ("easily access the note roll info of every groove, quick fault checking, compare
-  against metrics and corpuses"): `tools/lab/notes.mjs` + `tools/lab/look.py` + `refs.json`, usage in
-  `tools/lab/README.md`. USE IT FIRST for any claim about a groove.
+## Open questions for Wim (ask when they block, not before)
 
-## The finding that changes the plan
+- The piano family (GOSPEL x3, HOUSE PIANO STABS, TWO-HAND BOUNCE): rewrite, park, or is a piano under a string
+  pad the sound he wants? The lab calls it crowding; records do it all the time.
 
-The "strings repeat a hook note" count (stage 1a) flags #18 but does NOT follow Wim's stars (highest at 4★). Between
-hook and strings his stars follow held semitone rubs and crowding within two semitones; across the band, tritones and
-the hook being doubled (71% at 4★, 52% at ≤2★). So: cards must agree in pitch at the same moment. Register helps a
-little and costs a little. Details and numbers: `docs/card-upgrade-stage1.md`.
+## Working rules
 
-## Next: the card upgrade (one rewrite, done once)
-
-Stages, one per chat. Each ends with a beta push and a short note to Wim.
-
-1. **Measure (no card changes).** 1a DONE (2026-12-17): `docs/card-upgrade-stage1.md`, `tools/lab/hookstr.py`.
-   30% of dealt grooves flagged, the #18 "shadow" is the main fault, it follows the HOOK card most; the measure
-   flags #18 and #1 (Wim: not coherent) and passes #10 (still good). Baseline, register and the stars check are done (stage1 doc, "Correction"). Still to do in stage 1:
-   corpus fit per card, the portability test. In the groove lab (`tools/lab/`, Node fast lane):
-   - every hook card x every strings card, across scales and the dealer's progressions per world: same pitch in
-     the same octave within an 8th but not together (the #18 fault), semitone/minor-9th rubs, register overlap;
-   - each card's pattern against the corpus where the corpus is trustworthy: bass, chords, arrangement. NOT hook
-     density/rests/grid (63% of corpus leads are guesses, HANDOFF "Standing rules"); check whether corpus strings
-     are reliable before using them as targets;
-   - the portability test (plan-of-attack 1.3): every hook card in every scale x progression.
-   Output: a ranked report of which cards cause the trouble, and whether a few declarations fix most of it.
-   **DONE 2026-12-17 (v1.911): `docs/card-upgrade-stage1b.md`** (card matrix: the hook card is the lever; parking 10
-   hooks takes pairs in trouble 19% -> 11%; harmonic minor is the hard scale) and the note-system check
-   `docs/note-system-check-2026-12-17.md` (only part of the new note system is needed: scale-step card content + one
-   `follow: chord | key` per card; the RIFF `stay` bug). Next chat = stage 2.
-2. **The card format, v2** (data, not code): for hook and strings cards
-   - **note language**: hooks as scale melodies (pitch = scale step; landing marks on strong beats fit the chord by
-     one shared rule; pin = pedal), with a `chord` mode kept for stabs, arps, CHORD TOP; strings by chord role
-     (root / 3rd / top note / pedal);
-   - **role** (pad, held top note, offbeat stabs, pizzicato, phrase-end runs, counter-line, melody, riff, ...),
-     **range**, and **relation to the hook** (under / in its gaps / with it / doubles it);
-   - the dealer pairs only declared-compatible cards (rules by construction; the clash check stays a safety net).
-3. **Prove on 6-8 hook cards** (Wim's favourites plus some of the weakest) behind a flag, then Wim listens in beta.
-4. **Convert the rest**, patterns re-aligned with the corpus where it is trustworthy; park the weakest cards.
-5. Then the hook keypad counting from the key (plan-of-attack 4.6), hooks from the bassline in four types (4.5).
-
-## Working rules that bit this chat
-
-- Wim's ear reacts to sound, balance and timing far more than to single-note fixes. Say so when a step is notes-only.
-- Don't call an observation a mechanism (the "strings copy the hook" error). Check the code first.
-- Ask before long test runs in chat (he stopped a quickcheck run); keep messages short, he reads on his phone.
+- Wim's ear reacts to sound, balance and timing more than to note fixes. Say so when a step is notes-only.
+- Don't call an observation a mechanism. Check the code first.
+- Ask before long test runs in chat; keep messages short, he reads on his phone.

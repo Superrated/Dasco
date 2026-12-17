@@ -1,0 +1,379 @@
+{
+ "note": "Hand declarations for card format v2 (docs/card-format-v2.md). They win over what tools/cards/convert.mjs works out.",
+ "hooks": {},
+ "pair": {},
+ "strings": {
+  "swell": {
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "held": 1
+  },
+  "held": {
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "held": 1
+  },
+  "susrep": {
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "held": 1
+  },
+  "bloom": {
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "held": 1
+  },
+  "swellhit": {
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "held": 1
+  },
+  "swelldrop": {
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "held": 1
+  },
+  "callswell": {
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "held": 1
+  },
+  "glidepad": {
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "held": 1
+  },
+  "trem": {
+   "role": "tremolo",
+   "rel": "bed",
+   "tones": "chord",
+   "held": 1
+  },
+  "tremrise": {
+   "role": "tremolo",
+   "rel": "bed",
+   "tones": "chord",
+   "held": 1
+  },
+  "tremgate": {
+   "role": "tremolo",
+   "rel": "bed",
+   "tones": "chord",
+   "held": 1
+  },
+  "highhold": {
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "held": 1
+  },
+  "onenote": {
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "held": 1
+  },
+  "soar": {
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "held": 1
+  },
+  "pedal": {
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "held": 1
+  },
+  "trill": {
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "held": 1
+  },
+  "seesaw": {
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "held": 1
+  },
+  "creep": {
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "held": 1
+  },
+  "octlift": {
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "held": 1
+  },
+  "chromup": {
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "held": 1
+  },
+  "stab": {
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "offbeat": {
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "pushed": {
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "dotted": {
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "clave": {
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "twostabs": {
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "quarter": {
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "octpulse": {
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "discooct": {
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "loftstab": {
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "salsoul": {
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "falls": {
+   "role": "falls",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "rain": {
+   "role": "falls",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "offfalls": {
+   "role": "falls",
+   "rel": "punch",
+   "tones": "chord",
+   "held": 0
+  },
+  "roll": {
+   "role": "runs",
+   "rel": "ends",
+   "tones": "key",
+   "held": 0
+  },
+  "runs": {
+   "role": "runs",
+   "rel": "ends",
+   "tones": "key",
+   "held": 0
+  },
+  "phraseruns": {
+   "role": "runs",
+   "rel": "ends",
+   "tones": "key",
+   "held": 0
+  },
+  "line": {
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "held": 1
+  },
+  "climb": {
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "held": 1
+  },
+  "descend": {
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "held": 1
+  },
+  "violinrise": {
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "held": 1
+  },
+  "longfirst": {
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "held": 1
+  },
+  "borrowed": {
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "held": 1
+  },
+  "contrary": {
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "held": 1
+  },
+  "sigh": {
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "held": 1
+  },
+  "counter": {
+   "role": "counter",
+   "rel": "counter",
+   "tones": "key",
+   "held": 0
+  },
+  "countermel": {
+   "role": "counter",
+   "rel": "counter",
+   "tones": "key",
+   "held": 0
+  },
+  "mutant": {
+   "role": "counter",
+   "rel": "counter",
+   "tones": "key",
+   "held": 0
+  },
+  "chopped": {
+   "role": "counter",
+   "rel": "counter",
+   "tones": "key",
+   "held": 0
+  },
+  "answer": {
+   "role": "answer",
+   "rel": "gaps",
+   "tones": "key",
+   "held": 0
+  },
+  "octanswer": {
+   "role": "answer",
+   "rel": "gaps",
+   "tones": "key",
+   "held": 0
+  },
+  "celloanswer": {
+   "role": "answer",
+   "rel": "gaps",
+   "tones": "key",
+   "held": 0
+  },
+  "answerfall": {
+   "role": "answer",
+   "rel": "gaps",
+   "tones": "key",
+   "held": 0
+  },
+  "tremanswer": {
+   "role": "answer",
+   "rel": "gaps",
+   "tones": "key",
+   "held": 0
+  },
+  "offentry": {
+   "role": "answer",
+   "rel": "gaps",
+   "tones": "key",
+   "held": 0
+  },
+  "ost": {
+   "role": "ostinato",
+   "rel": "motor",
+   "tones": "key",
+   "held": 0
+  },
+  "fastost": {
+   "role": "ostinato",
+   "rel": "motor",
+   "tones": "key",
+   "held": 0
+  },
+  "slowost": {
+   "role": "ostinato",
+   "rel": "motor",
+   "tones": "key",
+   "held": 0
+  },
+  "strarp": {
+   "role": "ostinato",
+   "rel": "motor",
+   "tones": "key",
+   "held": 0
+  },
+  "octwalk": {
+   "role": "ostinato",
+   "rel": "motor",
+   "tones": "key",
+   "held": 0
+  },
+  "pizzost": {
+   "role": "pizzicato",
+   "rel": "motor",
+   "tones": "key",
+   "held": 0
+  },
+  "unison": {
+   "role": "double",
+   "rel": "doubles",
+   "tones": "key",
+   "held": 0
+  }
+ }
+}

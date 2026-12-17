@@ -1,0 +1,618 @@
+{
+ "v": 2,
+ "note": "Card format v2 (docs/card-format-v2.md). Declarations from tools/cards/declare.json; the patterns stay in data/strings.json and the code.",
+ "pair": {},
+ "cards": [
+  {
+   "id": "swell",
+   "n": "SWELL",
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "source": "figure",
+   "held": 1
+  },
+  {
+   "id": "stab",
+   "n": "STAB + ECHO",
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "figure",
+   "home": 78,
+   "held": 0
+  },
+  {
+   "id": "offbeat",
+   "n": "OFFBEAT HITS",
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "figure",
+   "home": 79,
+   "held": 0
+  },
+  {
+   "id": "trem",
+   "n": "TREMOLO",
+   "role": "tremolo",
+   "rel": "bed",
+   "tones": "chord",
+   "source": "figure",
+   "home": 79,
+   "held": 1
+  },
+  {
+   "id": "ost",
+   "n": "OSTINATO",
+   "role": "ostinato",
+   "rel": "motor",
+   "tones": "key",
+   "source": "ostinato",
+   "home": 81,
+   "held": 0
+  },
+  {
+   "id": "line",
+   "n": "HIGH LINE",
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "source": "written",
+   "home": 82,
+   "held": 1
+  },
+  {
+   "id": "falls",
+   "n": "FALLS",
+   "role": "falls",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "figure",
+   "home": 79,
+   "held": 0
+  },
+  {
+   "id": "held",
+   "n": "HELD OCTAVES",
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "source": "written",
+   "home": 82,
+   "held": 1
+  },
+  {
+   "id": "susrep",
+   "n": "SWELL + REPEATS",
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "source": "figure",
+   "home": 74,
+   "held": 1
+  },
+  {
+   "id": "bloom",
+   "n": "SLOW BLOOM",
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "source": "figure",
+   "home": 75,
+   "held": 1
+  },
+  {
+   "id": "pushed",
+   "n": "PUSHED HITS",
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "figure",
+   "home": 78,
+   "held": 0
+  },
+  {
+   "id": "dotted",
+   "n": "DOTTED HITS",
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "figure",
+   "home": 79,
+   "held": 0
+  },
+  {
+   "id": "clave",
+   "n": "CLAVE HITS",
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "figure",
+   "home": 79,
+   "held": 0
+  },
+  {
+   "id": "answer",
+   "n": "ANSWER LINE",
+   "role": "answer",
+   "rel": "gaps",
+   "tones": "key",
+   "source": "written",
+   "home": 81,
+   "held": 0
+  },
+  {
+   "id": "climb",
+   "n": "CLIMBING LINE",
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "source": "written",
+   "home": 84,
+   "held": 1
+  },
+  {
+   "id": "descend",
+   "n": "FALLING LINE",
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "source": "written",
+   "home": 81,
+   "held": 1
+  },
+  {
+   "id": "octpulse",
+   "n": "OCTAVE PULSE",
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "figure",
+   "home": 81,
+   "held": 0
+  },
+  {
+   "id": "tremrise",
+   "n": "TREMOLO RISE",
+   "role": "tremolo",
+   "rel": "bed",
+   "tones": "chord",
+   "source": "figure",
+   "home": 75,
+   "held": 1
+  },
+  {
+   "id": "tremgate",
+   "n": "GATED TREMOLO",
+   "role": "tremolo",
+   "rel": "bed",
+   "tones": "chord",
+   "source": "figure",
+   "home": 76,
+   "held": 1
+  },
+  {
+   "id": "rain",
+   "n": "RAIN FALLS",
+   "role": "falls",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "figure",
+   "home": 80,
+   "held": 0
+  },
+  {
+   "id": "offfalls",
+   "n": "OFFBEAT FALLS",
+   "role": "falls",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "figure",
+   "held": 0,
+   "park": "skipped today"
+  },
+  {
+   "id": "swellhit",
+   "n": "SWELL + HIT",
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "source": "figure",
+   "home": 76,
+   "held": 1
+  },
+  {
+   "id": "fastost",
+   "n": "FAST OSTINATO",
+   "role": "ostinato",
+   "rel": "motor",
+   "tones": "key",
+   "source": "ostinato",
+   "home": 76,
+   "held": 0
+  },
+  {
+   "id": "slowost",
+   "n": "SLOW OSTINATO",
+   "role": "ostinato",
+   "rel": "motor",
+   "tones": "key",
+   "source": "ostinato",
+   "held": 0
+  },
+  {
+   "id": "twostabs",
+   "n": "TWO STABS",
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "figure",
+   "home": 79,
+   "held": 0
+  },
+  {
+   "id": "roll",
+   "n": "ROLL INTO THE ONE",
+   "role": "runs",
+   "rel": "ends",
+   "tones": "key",
+   "source": "figure",
+   "home": 79,
+   "held": 0
+  },
+  {
+   "id": "runs",
+   "n": "SCALE RUNS",
+   "role": "runs",
+   "rel": "ends",
+   "tones": "key",
+   "source": "figure",
+   "home": 82,
+   "held": 0
+  },
+  {
+   "id": "swelldrop",
+   "n": "SWELL + DROP",
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "source": "figure",
+   "home": 74,
+   "held": 1
+  },
+  {
+   "id": "counter",
+   "n": "COUNTER LINE",
+   "role": "counter",
+   "rel": "counter",
+   "tones": "key",
+   "source": "written",
+   "held": 0
+  },
+  {
+   "id": "quarter",
+   "n": "QUARTER HITS",
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "figure",
+   "held": 0,
+   "park": "skipped today"
+  },
+  {
+   "id": "discooct",
+   "n": "DISCO OCTAVES",
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "figure",
+   "home": 81,
+   "held": 0
+  },
+  {
+   "id": "callswell",
+   "n": "CALL + SWELL",
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "source": "figure",
+   "home": 79,
+   "held": 1
+  },
+  {
+   "id": "pedal",
+   "n": "PEDAL + PICKUPS",
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "source": "code",
+   "home": 80,
+   "held": 1
+  },
+  {
+   "id": "soar",
+   "n": "SOARING OCTAVES",
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "source": "code",
+   "home": 80,
+   "held": 1
+  },
+  {
+   "id": "octanswer",
+   "n": "OCTAVE ANSWER",
+   "role": "answer",
+   "rel": "gaps",
+   "tones": "key",
+   "source": "code",
+   "home": 79,
+   "held": 0
+  },
+  {
+   "id": "highhold",
+   "n": "HIGH HELD NOTE",
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "source": "code",
+   "home": 81,
+   "held": 1
+  },
+  {
+   "id": "octwalk",
+   "n": "WALKING OCTAVES",
+   "role": "ostinato",
+   "rel": "motor",
+   "tones": "key",
+   "source": "code",
+   "home": 77,
+   "held": 0
+  },
+  {
+   "id": "glidepad",
+   "n": "GLIDING PAD",
+   "role": "pad",
+   "rel": "bed",
+   "tones": "chord",
+   "source": "figure",
+   "home": 69,
+   "held": 1
+  },
+  {
+   "id": "countermel",
+   "n": "COUNTER MELODY",
+   "role": "counter",
+   "rel": "counter",
+   "tones": "key",
+   "source": "figure",
+   "home": 72,
+   "held": 0
+  },
+  {
+   "id": "pizzost",
+   "n": "PIZZICATO PATTERN",
+   "role": "pizzicato",
+   "rel": "motor",
+   "tones": "key",
+   "source": "code",
+   "home": 80,
+   "held": 0
+  },
+  {
+   "id": "phraseruns",
+   "n": "PHRASE-END RUNS",
+   "role": "runs",
+   "rel": "ends",
+   "tones": "key",
+   "source": "code",
+   "home": 83,
+   "held": 0
+  },
+  {
+   "id": "violinrise",
+   "n": "VIOLIN RISE",
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "source": "written",
+   "home": 84,
+   "held": 1
+  },
+  {
+   "id": "celloanswer",
+   "n": "CELLO ANSWER",
+   "role": "answer",
+   "rel": "gaps",
+   "tones": "key",
+   "source": "written",
+   "home": 80,
+   "held": 0
+  },
+  {
+   "id": "offentry",
+   "n": "OFFBEAT ENTRY",
+   "role": "answer",
+   "rel": "gaps",
+   "tones": "key",
+   "source": "written",
+   "home": 80,
+   "held": 0
+  },
+  {
+   "id": "contrary",
+   "n": "CONTRARY MOTION",
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "source": "written",
+   "home": 80,
+   "held": 1
+  },
+  {
+   "id": "loftstab",
+   "n": "LOFT STAB",
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "written",
+   "home": 78,
+   "held": 0
+  },
+  {
+   "id": "salsoul",
+   "n": "SALSOUL",
+   "role": "stabs",
+   "rel": "punch",
+   "tones": "chord",
+   "source": "written",
+   "held": 0
+  },
+  {
+   "id": "mutant",
+   "n": "MUTANT",
+   "role": "counter",
+   "rel": "counter",
+   "tones": "key",
+   "source": "written",
+   "held": 0
+  },
+  {
+   "id": "chopped",
+   "n": "CHOPPED",
+   "role": "counter",
+   "rel": "counter",
+   "tones": "key",
+   "source": "written",
+   "home": 82,
+   "held": 0
+  },
+  {
+   "id": "longfirst",
+   "n": "LONG FIRST",
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "source": "written",
+   "home": 81,
+   "held": 1
+  },
+  {
+   "id": "borrowed",
+   "n": "BORROWED",
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "source": "written",
+   "home": 84,
+   "held": 1
+  },
+  {
+   "id": "answerfall",
+   "n": "ANSWER FALL",
+   "role": "answer",
+   "rel": "gaps",
+   "tones": "key",
+   "source": "written",
+   "home": 81,
+   "held": 0
+  },
+  {
+   "id": "tremanswer",
+   "n": "TREMOLO ANSWER",
+   "role": "answer",
+   "rel": "gaps",
+   "tones": "key",
+   "source": "written",
+   "home": 77,
+   "held": 0
+  },
+  {
+   "id": "onenote",
+   "n": "ONE HELD NOTE",
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "source": "code",
+   "home": 78,
+   "held": 1
+  },
+  {
+   "id": "trill",
+   "n": "TRILL",
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "source": "code",
+   "held": 1
+  },
+  {
+   "id": "sigh",
+   "n": "THE SIGH",
+   "role": "line",
+   "rel": "counter",
+   "tones": "key",
+   "source": "code",
+   "home": 86,
+   "held": 1
+  },
+  {
+   "id": "seesaw",
+   "n": "SEESAW",
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "source": "code",
+   "held": 1
+  },
+  {
+   "id": "creep",
+   "n": "CREEP",
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "source": "code",
+   "home": 79,
+   "held": 1
+  },
+  {
+   "id": "strarp",
+   "n": "STRING ARPEGGIO",
+   "role": "ostinato",
+   "rel": "motor",
+   "tones": "key",
+   "source": "code",
+   "held": 0
+  },
+  {
+   "id": "unison",
+   "n": "UNISON RIFF",
+   "role": "double",
+   "rel": "doubles",
+   "tones": "key",
+   "source": "code",
+   "held": 0
+  },
+  {
+   "id": "octlift",
+   "n": "OCTAVE LIFT",
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "source": "code",
+   "home": 78,
+   "held": 1
+  },
+  {
+   "id": "chromup",
+   "n": "CHROMATIC RUN-UP",
+   "role": "top",
+   "rel": "above",
+   "tones": "chord",
+   "source": "code",
+   "held": 1,
+   "park": "skipped today"
+  }
+ ]
+}

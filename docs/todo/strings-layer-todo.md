@@ -107,3 +107,5 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
   against the bar's own chord (TURN SEAM FIX 2 keeps the bar chord). #21 "wrong notes on the turnover" may be this.
 - NEXT (decided, later stages): one chord palette per world, following the world not the pack (LIVE jazzy 7ths, ITALO triads
   with a major V, HOUSE m7/m9 stabs), each its own A/B against today's 7th+9th chords.
+
+- 2026-12-17 card format v2 (stage 2, data only): every strings card declared in `data/v2/strings.json` (12 roles, `rel` to the hook, `tones`). Open: verify `tones` style by style in the code; the dealer reads the hook's `avoid` list (stage 3). `docs/card-format-v2.md`.

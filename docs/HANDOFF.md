@@ -40,6 +40,8 @@ migrates onto a resolution pass, one part per step, old path behind a flag until
   Open seam (all parts): a locked part or an editor copy plays the old law (`docs/todo/bass-layer-todo.md`).
   **2026-12-17 evening: the score engine is PARKED. Blind WAV tests showed Wim's ear responds to sound and balance
   (hook level), not to note fixes. Next stage: the mix, starting with the hook level — `docs/handoff-next-chat.md`.**
+  **Card upgrade: stage 1 (measure) and stage 2 (card format v2, `docs/card-format-v2.md`, `data/v2/`, `tools/cards/`;
+  not read by the app) are done. Next = stage 3, see `docs/handoff-next-chat.md`.**
 - Stage merge (DEAL → SHAPE → FIT → VOICE → FEEL): FEEL merged (`feelPass`, 50-sequencer.js, `FEEL_OLD`).
 - Other recent code: world deals the tempo (v1.889) · strings tables in `data/strings.json` (v1.892, cards out
   of code phase 3) · RATE GROOVES 📋 COPY SMALL compact export (v1.895, `grateSmallText`, 48c-groove-rating.js).
@@ -184,9 +186,9 @@ the same round of work.
   wants busy arps and piano hooks). Other corpus parts (bass, chords,
   arrangement) are not affected by this finding.
 
-- **Never renumber or remove library entries** (patterns, sounds,
-  chords); saved grooves must keep playing. Retire things through the
-  `*_SKIP` lists instead.
+- **Library entries may be renumbered or removed (Wim, 2026-12-17: "Disregard compatibility with previous
+  versions").** Saved grooves no longer have to keep playing as before; ONE note system, no old path kept for old
+  saves. A/B flags for the listening test stay until Wim has judged.
 - **The metric rule:** before trusting an engine improvement, define
   the real outcome first; validate any cheap proxy against full renders
   and ears before it may gate anything; if proxy and render disagree,

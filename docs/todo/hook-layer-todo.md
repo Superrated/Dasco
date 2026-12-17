@@ -79,3 +79,5 @@
 - v1.851 ● PLAY IN on the keypad (playhead step, held length, keys follow the bar's chord); orange = rub colour; tension strip; long-press drag length. Open: Captain Melody ideas (MORE LIKE THIS, step/leap + density for MAGIC, FIRST NOTE).
 
 - v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.
+
+- 2026-12-17 card format v2 (stage 2, data only): every hook card in `data/v2/hooks.json` (`follow`, scale-step notes, landing marks, measured `avoid` list). Open: stage 3 reader + 6-8 hand-rewritten cards; six cards cannot be paired clean (LONG NOTE, GOSPEL FILL, FRENCH STAIRS, GOSPEL PUSH, GOSPEL ROLLS, SPACE THEME). `docs/card-format-v2.md`.
