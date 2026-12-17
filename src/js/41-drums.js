@@ -731,7 +731,9 @@ function kitGateKick() {
   if (!kitGateArm || kitGateArm !== ctx || OFFCTX || S.playing) return;
   if (!kitGateReady()) return;
   kitGateArm = null;
-  start();
+  /* while REVIEW/TODAY is open only revStart() may start the band (start() refuses otherwise) */
+  if (typeof revStart === 'function' && REV && REV.open) revStart();
+  else start();
 }
 function kitLoad() {
   if (!ctx) return null;
