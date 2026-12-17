@@ -12,7 +12,7 @@ function ks(midi, bright, loss, secs) {
   let lp = 0,
     mean = 0;
   for (let i = 0; i < N; i++) {
-    lp += bright * (Math.random() * 2 - 1 - lp);
+    lp += bright * (ARND() * 2 - 1 - lp);
     d[i] = lp;
     mean += lp;
   }
@@ -41,7 +41,7 @@ function ksSteel(midi, bright, blend) {
   const ex = new Float32Array(N);
   let lp = 0;
   for (let i = 0; i < N; i++) {
-    lp += bright * (Math.random() * 2 - 1 - lp);
+    lp += bright * (ARND() * 2 - 1 - lp);
     ex[i] = lp;
   }
   const pp = Math.max(1, Math.round(N * 0.14));
@@ -1346,7 +1346,7 @@ function leadNote(t, m, len, slide, op) {
   /* v1.168 LIVING NOTES: the first note after a rest is an accent (louder, the filter a bit more open), every note varies a little */
   const gap = t - (leadNote.lastT ?? -9) > sd() * 2.5;
   if (!op.ghost) leadNote.lastT = t;
-  const live = (gap ? 1.12 : 1) * (0.93 + Math.random() * 0.12);
+  const live = (gap ? 1.12 : 1) * (0.93 + ARND() * 0.12);
   /* v1.170 HOUSE PIANO (Wim: not a good house piano): the hook now plays the real M1-style house piano, in octaves like on the records,
      through the hook's channel. Lighter than the chord piano: 7 partials, one voice per note */
   /* v1.173 the two FM clavs (Wim: cheesy, abrasive, boring) are now a real clavinet: FUNK CLAV (auto-wah) and CLAV PHASE */
@@ -1374,7 +1374,7 @@ function leadNote(t, m, len, slide, op) {
       ev: 'hook2',
       m,
       vel: Math.min(1, (op.vel || 0.9) * (S.hkVelMul || 1) * live),
-      cut: gap ? 1.15 : 0.97 + Math.random() * 0.06,
+      cut: gap ? 1.15 : 0.97 + ARND() * 0.06,
       kind: hk,
       slide: !!slide,
       len,

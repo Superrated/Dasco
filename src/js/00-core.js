@@ -8,6 +8,21 @@ const VERSION = '1.897';
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
 const QUIET_SEEN = new Set();
+/* THE AUDIO'S OWN DICE (2026-12-17, plan of attack step 1.2). The voices used to draw from Math.random — the
+   same stream the note decisions draw from — so a planner that skips the audio (NOTE_ONLY: REVIEW, song MIDI
+   export, the Node lab and scorecard) re-diced the notes against real playback (up to ~2 points apart on string
+   clashes, v1.896). Every playback/initialisation draw in the audio engine now uses ARND, a separate seeded
+   stream (mulberry32), so planning and playback make the same note decisions. Kit and percussion renders keep
+   their own seeded swaps (renderRng / kitStep set Math.random to a per-kit stream while they render). */
+const ARND = (() => {
+  let s = 0x2f6b9e1d;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+})();
 function quiet(e) {
   try {
     if (typeof dbgNote === 'function') dbgNote('caught', e);

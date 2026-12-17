@@ -1237,8 +1237,8 @@ function clap(t, vel, pan) {
   hit.inner = 1;
   try {
     /* v1.436 Wim: claps sometimes too wide. The second clap only on an accented one (about 1 in 4), 12 ms later, 3 dB softer, nearly centred */
-    if (vel > 0.85 && Math.random() < 0.3)
-      hit('clap', t + 0.012, vel * 0.6 * 0.39, (pan || 0) + (Math.random() < 0.5 ? 0.05 : -0.05), M.drums, true);
+    if (vel > 0.85 && ARND() < 0.3)
+      hit('clap', t + 0.012, vel * 0.6 * 0.39, (pan || 0) + (ARND() < 0.5 ? 0.05 : -0.05), M.drums, true);
     if (M.snSend) hit('clap', t, vel * 0.6 * 0.33 * 0.7 * (0.4 + 1.4 * kn('drums', 'clap', 0.5)), 0, M.snSend); /* v1.457 less plate tail (-3 dB) */ /* v1.414 CLAP: more plate when long */
   } finally {
     hit.inner = 0;
@@ -1367,7 +1367,7 @@ function renderTambs() {
     for (let k = 0; k < 4; k++) {
       const n = N(kind === 'down' ? 0.22 : 0.14),
         a = new Float32Array(n),
-        r = Math.random,
+        r = ARND,
         heavy = kind === 'down';
       const parts = Array.from({ length: 9 }, () => [3200 + r() * 8800, 0.4 + r() * 0.6, 0.05 + r() * 0.07]);
       const att = Math.floor(sr * (heavy ? 0.006 : 0.012) * (0.8 + r() * 0.4));
@@ -1404,7 +1404,7 @@ function tamb16(t, vel, up) {
     s = ctx.createBufferSource(),
     g = G(vel * 0.55);
   s.buffer = b;
-  s.playbackRate.value = 0.97 + Math.random() * 0.06;
+  s.playbackRate.value = 0.97 + ARND() * 0.06;
   s.connect(g).connect(mkPanTo(0.32, M.perc));
   if (M.roomSend) {
     const rs = G(vel * 0.08);

@@ -343,7 +343,7 @@ function ensureAudio() {
       hd = hb.getChannelData(0);
     let y = 0;
     for (let i = 0; i < hd.length; i++) {
-      y += 0.3 * (Math.random() * 2 - 1 - y);
+      y += 0.3 * (ARND() * 2 - 1 - y);
       hd[i] = y;
     }
     const hs = ctx.createBufferSource();
@@ -354,7 +354,7 @@ function ensureAudio() {
   }
   const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate),
     nd = nb.getChannelData(0);
-  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < nd.length; i++) nd[i] = ARND() * 2 - 1;
   M.noise = nb;
   M.drumBus = G(1);
   M.musicBus = G(1);
@@ -1379,7 +1379,7 @@ function noiseSrc(t, dur) {
   const n = ctx.createBufferSource();
   n.buffer = M.noise;
   n.loop = true;
-  n.start(t, Math.random() * 0.5);
+  n.start(t, ARND() * 0.5);
   n.stop(t + dur);
   return n;
 }
@@ -1658,7 +1658,7 @@ function makeRoomIR(rt, dim, pre, hiDamp, refE) {
   for (let c = 0; c < 2; c++) {
     const d = ir.getChannelData(c),
       ear = [X * 0.5 + (c ? 0.085 : -0.085), Y * 0.3, 1.2],
-      rnd = () => Math.random() * 2 - 1;
+      rnd = () => ARND() * 2 - 1;
     let first = 1e9;
     for (let i = -2; i <= 2; i++)
       for (let j = -2; j <= 2; j++)
@@ -1725,12 +1725,12 @@ function makeIR(sec, pre, er, hi, lo) {
       const x = (i - p0) / (n - p0),
         fc = hi * Math.pow(lo / hi, x),
         a = 1 - Math.exp((-2 * Math.PI * fc) / sr);
-      y += a * (Math.random() * 2 - 1 - y);
+      y += a * (ARND() * 2 - 1 - y);
       d[i] = y * Math.pow(1 - x, 2.2) * Math.exp(-x * 2.5);
     }
     for (let k = 0; k < 9; k++) {
-      const at = p0 + Math.floor(sr * (0.002 + Math.random() * 0.03));
-      if (at < n) d[at] += (Math.random() < 0.5 ? -1 : 1) * er * (1 - k / 10);
+      const at = p0 + Math.floor(sr * (0.002 + ARND() * 0.03));
+      if (at < n) d[at] += (ARND() < 0.5 ? -1 : 1) * er * (1 - k / 10);
     }
   }
   return ir;

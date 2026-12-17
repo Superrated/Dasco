@@ -1584,7 +1584,7 @@ function drift(m, t, k) {
   const v = vint() * (k ?? 1);
   if (!v || m == null) return m;
   const tt = t || 0;
-  return m + v * (0.07 * Math.sin(tt * 0.57) + 0.04 * Math.sin(tt * 1.46 + 1) + (Math.random() - 0.5) * 0.06);
+  return m + v * (0.07 * Math.sin(tt * 0.57) + 0.04 * Math.sin(tt * 1.46 + 1) + (ARND() - 0.5) * 0.06);
 }
 function vinylOn() {
   if (!ctx || M.vinyl) return;
@@ -1596,15 +1596,15 @@ function vinylOn() {
     let rb = 0,
       hs = 0;
     for (let i = 0; i < n; i++) {
-      rb += 0.002 * (Math.random() * 2 - 1 - rb);
-      const w = Math.random() * 2 - 1;
+      rb += 0.002 * (ARND() * 2 - 1 - rb);
+      const w = ARND() * 2 - 1;
       hs = w - hs * 0.6;
       d[i] = rb * 2.5 + hs * 0.025;
     }
     for (let k = 0; k < 70; k++) {
-      const at = Math.floor(Math.random() * n),
-        amp = (0.2 + Math.random() * 0.8) * (Math.random() < 0.15 ? 1 : 0.35);
-      for (let j = 0; j < 40 && at + j < n; j++) d[at + j] += amp * (Math.random() * 2 - 1) * Math.exp(-j / 6);
+      const at = Math.floor(ARND() * n),
+        amp = (0.2 + ARND() * 0.8) * (ARND() < 0.15 ? 1 : 0.35);
+      for (let j = 0; j < 40 && at + j < n; j++) d[at + j] += amp * (ARND() * 2 - 1) * Math.exp(-j / 6);
     }
   }
   const s = ctx.createBufferSource();
@@ -1621,10 +1621,7 @@ function vinylLevel() {
 }
 /* a bow scraping the string at the start of a string note */
 function bowNoise(t, len, vel) {
-  if (PLAN_ONLY()) {
-    Math.random(); /* noiseSrc's start-offset draw: plan-only keeps the dice in step with the page */
-    return;
-  }
+  if (PLAN_ONLY()) return; /* noiseSrc draws from ARND (00-core.js), so skipping it shifts no note decision */
   const n = noiseSrc(t, Math.min(len + 0.1, 3)),
     bp = BQ('bandpass', 2800, 0.7),
     g = G(0),
