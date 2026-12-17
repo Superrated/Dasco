@@ -402,6 +402,32 @@ const TODAY = [
     kind: 'arr',
     sides: [true, false],
     grv: 'r23'
+  },
+  /* TUNING TEST (2026-12-17). Wim after rating the queue: "the grooves sound off ... almost there but not quite,
+     note wise", "out of tune". Every note fix and the arranger were measured on rounded pitches; the engine's
+     deliberate detuning is invisible there: each part drifts up to ~5 cents on its own (drift, VINTAGE 0.35), the
+     strings players wander within ~8 cents and the section's four extra players sit 3-9 cents off each way, the
+     guitar's hard strokes start sharp. One side is the shipped tuning; on the other all of that is off and every
+     part plays exactly on pitch (vibrato and a patch's own unison detune stay). Same notes, same rhythm, same
+     sounds. A playback-time A/B on TUNE_TIGHT (45-sounds.js drift + mi-worklet.js via miCfg). On the two grooves
+     Wim called not coherent; #18 has no clashing notes left, so if tuning is the cause it should show there. */
+  {
+    id: 'tune-notcoherent-18',
+    g: 'BAND',
+    t: 'BAND · #18 · EVERY PART DEAD IN TUNE',
+    q: 'Your own rated groove (“Not coherent”, and still not good arranged). Same notes on both sides. On one side the players are slightly out of tune with each other on purpose, to sound human: each part drifts a few cents, the strings players more. On the other every part is exactly in tune. Does one side stop sounding “off”?',
+    kind: 'tune',
+    sides: [true, false],
+    grv: 'w18'
+  },
+  {
+    id: 'tune-notcoherent-1',
+    g: 'BAND',
+    t: 'BAND · #1 · EVERY PART DEAD IN TUNE',
+    q: 'Your own rated groove (“Not coherent”). Same notes on both sides. One side has the human tuning: parts drift a few cents apart, the strings players more. On the other every part is exactly in tune. Does one side stop sounding “off”?',
+    kind: 'tune',
+    sides: [true, false],
+    grv: 'w1'
   }
 ];
 
@@ -439,7 +465,9 @@ const TODAY_KEEP = [
   'arr-notcoherent-1',
   'arr-notcoherent-18',
   'arr-rubbing-10',
-  'arr-italo-23'
+  'arr-italo-23',
+  'tune-notcoherent-18',
+  'tune-notcoherent-1'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

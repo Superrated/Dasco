@@ -3473,9 +3473,9 @@ async def today_listening_sheet(b, url):
     want_ids = ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord',
                 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass',
                 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays',
-                'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'arr-rubbing-10', 'arr-italo-23']
-    check(r['n'] == 28 and r['ids'] == want_ids and len(set(r['ids'])) == 28, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/28 rated'), f"title/header: {r['title']} {r['header']}")
+                'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-18', 'tune-notcoherent-1']
+    check(r['n'] == 30 and r['ids'] == want_ids and len(set(r['ids'])) == 30, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/30 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     # cut 1500 x0.7: the hook rule's HOOKCUT_MUL lands on every HOOK2 cut
@@ -3487,7 +3487,7 @@ async def today_listening_sheet(b, url):
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'AS SHIPPED', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/28 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/30 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (str-seam-cut follows the rated str-pedal-guard): {r['restored']} {r['resume']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -3692,7 +3692,7 @@ async def today_ratings_migration(b, url):
     check(L['str-pedal-guard']['st'] == 3 and L['str-pedal-guard']['c'] == 'today wins', f"dd_today rating kept: {L.get('str-pedal-guard')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/28 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/30 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores (str-pedal-guard rated, str-seam-cut is next): {r['resume']}")
@@ -3792,8 +3792,8 @@ async def today_queue_reset(b, url):
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'arr-rubbing-10', 'arr-italo-23'], f"live queue: {r['on']}")
-    check(r['reset'] == 0 and r['all'] == 28, f"the retired definitions are deleted, not just off: {r}")
+    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-18', 'tune-notcoherent-1'], f"live queue: {r['on']}")
+    check(r['reset'] == 0 and r['all'] == 30, f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4495,8 +4495,8 @@ async def today_batches_of_six(b, url):
       o.hop=!!hopBtn;
       if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'arr-rubbing-10', 'arr-italo-23'], f"the queue is the live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6, 6, 6, 4], f"the active queue is four batches of 6 and one of 4: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-18', 'tune-notcoherent-1'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6, 6, 6, 6], f"the active queue is five batches of 6: {len(r['order'])} items, sizes {r['sizes']}")
     check(r['first'] == 'str-pedal-guard' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
     check(r['walk'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'hook-stays-in-key', 'hook-stays-in-key'], f"SKIP walks the batch and stops at its end: {r['walk']}")
     check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")
@@ -7269,7 +7269,7 @@ async def hunt_fix_retired_sheet_items(b, url):
       o.active = tdOrder().map(i => TODAY[i].id);
       return o; }''')
     check(r['gone'], f"both sheet-fault items are deleted from the queue: {r}")
-    check(r['active'][:6] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'] and len(r['active']) == 28, f"the sheet's active order is the live queue (the two hunt items among the first six; later batches appended): {r['active']}")
+    check(r['active'][:6] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'] and len(r['active']) == 30, f"the sheet's active order is the live queue (the two hunt items among the first six; later batches appended): {r['active']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

@@ -80,6 +80,7 @@ const TN_SIDE = {
   basspass: v => (v ? 'CHECKED AGAINST THE CHORD' : 'AS SHIPPED'),
   gtrpass: v => (v ? 'RING CHECKED AT THE CHANGE' : 'AS SHIPPED'),
   arr: v => (v ? 'ARRANGED TOGETHER' : 'AS DEALT'),
+  tune: v => (v ? 'DEAD IN TUNE' : 'AS SHIPPED'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
   dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
@@ -107,6 +108,7 @@ function tnResetAB() {
   STRWIN_BOTH = false; /* the turn-window third option: off = TURN SEAM FIX 2 as shipped */
   BASSPASS_OLD = false; /* BASS MIGRATION: the shipped default is the bass resolution pass (50j-basspass.js) */
   GTRPASS_OLD = false; /* GUITAR MIGRATION: the shipped default is the guitar resolution pass (50k-gtrpass.js) */
+  TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */
   ARR_ON = false; /* SCORE ENGINE prototype (52-arranger.js): the shipped default plays as dealt */
   ARR_MAP = null;
   ARR_WANT = false;
@@ -345,6 +347,11 @@ function tnSetup(x) {
   if (x.kind === 'gtrpass')
     /* GUITAR MIGRATION: playback-time A/B — the dealt strokes read GTRPASS_OLD at every guitar emission */
     GTRPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'tune') {
+    /* TUNING TEST: playback-time A/B — drift() reads TUNE_TIGHT per note, and the flag rides miCfg into the worklet */
+    TUNE_TIGHT = !!x.sides[TN && TN.side ? TN.side : 0];
+    if (typeof miCfg === 'function') miCfg();
+  }
   if (x.kind === 'vibtap') {
     /* STRINGS VIBRATO TAPER: playback-time A/B — the flag rides miCfg into the worklet, which reads VIBTAP_ON at every strings note-on */
     VIBTAP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
@@ -491,6 +498,10 @@ function tnApply(x, side) {
   } else if (x.kind === 'basspass') {
     /* BASS MIGRATION: read at every bass emission, so the side switches live on the playing groove */
     BASSPASS_OLD = !v;
+  } else if (x.kind === 'tune') {
+    /* TUNING TEST: read per note; re-post the cfg so the worklet switches live too */
+    TUNE_TIGHT = !!v;
+    if (typeof miCfg === 'function') miCfg();
   } else if (x.kind === 'arr') {
     /* SCORE ENGINE prototype: read at every keys / strings / guitar / hook note, so the side switches live */
     ARR_ON = !!v;

@@ -1580,7 +1580,13 @@ const panTo = (v, dest) => {
    drift(): every note slightly off, slowly wandering like old oscillators (bass drifts less than the rest).
    vinyl(): crackle, surface noise and rumble under everything. Amount: S.vint (settings, 0..1). */
 const vint = () => S.vint ?? 0.35;
+/* TUNING TEST (Wim 2026-12-17, "almost there but not quite, note wise" / "out of tune"): TUNE_TIGHT switches the
+   deliberate pitch imprecision off — this drift (each part wanders up to ~5 cents on its own at the default VINTAGE,
+   so two parts on one note can sit ~10 cents apart) and, through miCfg, the strings players' intonation and section
+   detune and the guitar's pick bend in the worklet. Default false = the shipped tuning. TODAY kind 'tune'. */
+let TUNE_TIGHT = false;
 function drift(m, t, k) {
+  if (TUNE_TIGHT) return m;
   const v = vint() * (k ?? 1);
   if (!v || m == null) return m;
   const tt = t || 0;
