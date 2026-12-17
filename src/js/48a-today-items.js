@@ -343,6 +343,18 @@ const TODAY = [
     kind: 'gtrpass',
     sides: [true, false],
     grv: 'g1141336'
+  },
+  /* the bass pass where it acts most in fresh deals (13 of the 22 changed lab grooves): MOOG SEQUENCE, the sequencer
+     style that moves one fixed shape with the chord root. Saved groove m238570, frozen from a lab deal; the Node
+     plan shows eight bass notes differ (bars 3-4 and 7-8, D major 7: C -> C sharp, F -> F sharp), nothing else. */
+  {
+    id: 'bass-pass-moog',
+    g: 'BASS',
+    t: 'BASS · THE SEQUENCE FITS THE CHORD',
+    q: 'Same groove both sides, the bass plays MOOG SEQUENCE. In bars 3-4 and 7-8 the chord is a major seventh. On one side the sequence keeps its minor shape there: its third and seventh sit a semitone under the chord’s. On the other those notes take the chord’s own third and seventh. Hear it in the bass, in bars 3-4.',
+    kind: 'basspass',
+    sides: [true, false],
+    grv: 'm238570'
   }
 ];
 
@@ -375,7 +387,8 @@ const TODAY_KEEP = [
   'bass-pass-root',
   'bass-pass-italo',
   'gtr-pass-ring',
-  'gtr-pass-knock'
+  'gtr-pass-knock',
+  'bass-pass-moog'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

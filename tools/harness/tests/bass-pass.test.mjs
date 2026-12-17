@@ -130,7 +130,19 @@ export function register(t) {
     same('s7393', fx('grooves.json').find(x => x.seed === 7393).snap);
     same('r23', fx('test-grooves.json').find(x => x.seed === 390032).snap);
     const items = JSON.parse(evalIn(app, `JSON.stringify(TODAY.filter(x=>x.kind==='basspass').map(x=>[x.id,x.grv,x.off||null]))`));
-    assert.deepEqual(items, [['bass-pass-root', 's7393', null], ['bass-pass-italo', 'r23', null]]);
+    assert.deepEqual(items, [['bass-pass-root', 's7393', null], ['bass-pass-italo', 'r23', null], ['bass-pass-moog', 'm238570', null]]);
+    /* the MOOG specimen is frozen from a lab deal (no fixture file): both sides planned from the app's own copy */
+    const snap = evalIn(app, `JSON.stringify(TODAY_GROOVES.m238570)`);
+    const plan = async old => {
+      const a2 = await loadWholeApp();
+      evalIn(a2, `BASSPASS_OLD=${old}`);
+      return JSON.parse(evalIn(a2, PLAN_JS(snap))).notes;
+    };
+    const [o, n] = [await plan(true), await plan(false)];
+    assert.deepEqual(o.filter(x => x[0] !== 'bass'), n.filter(x => x[0] !== 'bass'), 'moog specimen: every other part is note-identical');
+    const [bo, bn] = [o, n].map(N => N.filter(x => x[0] === 'bass').map(x => [x[5], x[3]]));
+    const diff = bo.map((x, i) => [x[0], x[1], bn[i][1]]).filter(x => x[1] !== x[2]);
+    assert.deepEqual(diff, [[38, 48, 49], [46, 48, 49], [54, 48, 49], [56, 41, 42], [102, 48, 49], [110, 48, 49], [118, 48, 49], [120, 41, 42]], 'eight notes: C -> C sharp, F -> F sharp');
     assert.equal(evalIn(app, `(()=>{BASSPASS_OLD=true;tnResetAB();return BASSPASS_OLD})()`), false, 'tnResetAB restores the shipped default');
   });
 }

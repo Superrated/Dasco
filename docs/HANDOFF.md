@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.904)
+## Now (main v1.897 · beta v1.905)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -38,6 +38,8 @@ migrates onto a resolution pass, one part per step, old path behind a flag until
   `gtr-pass-knock`)**. Reports: `docs/listening/{bass,guitar}-migration-lab-2026-12-17.md`. All five parts are on a
   pass now; every old path waits for Wim's ear.
   Open seam (all parts): a locked part or an editor copy plays the old law (`docs/todo/bass-layer-todo.md`).
+  **Wim, 2026-12-17: next are ONE note mover (the five passes behind one function) and the new note system
+  (hooks as scale melodies, plan stage 4). Staged in `docs/handoff-next-chat.md`.**
 - Stage merge (DEAL → SHAPE → FIT → VOICE → FEEL): FEEL merged (`feelPass`, 50-sequencer.js, `FEEL_OLD`).
 - Other recent code: world deals the tempo (v1.889) · strings tables in `data/strings.json` (v1.892, cards out
   of code phase 3) · RATE GROOVES 📋 COPY SMALL compact export (v1.895, `grateSmallText`, 48c-groove-rating.js).
@@ -101,10 +103,9 @@ pushes; whoever ships updates this handoff and the relevant
 
 ## The TODAY queue is the gate
 
-- The queue on `beta` (v1.904) is 23 live items in batches of six: the strings items (`str-*`, incl. the four
-  strings-migration items and `str-turn-both`), the patch-cutoff and basics items, two bass-migration items
-  (`bass-pass-*`) and two guitar-migration items (`gtr-pass-*`). All wait for Wim's ear; his ratings decide when
-  an old path comes out.
+- The queue on `beta` (v1.905) is 24 live items, four batches of six: the strings items (`str-*`, incl. the
+  strings-migration items and `str-turn-both`), the patch-cutoff and basics items, three bass-migration items
+  (`bass-pass-*`) and two guitar-migration items (`gtr-pass-*`). All wait for Wim's ear.
   The 2026-12-13 chat ratings and the sheet faults found then are in `docs/handoff-archive/`.
 - Rules (also in CLAUDE.md): one unified TODAY sheet; every batch that
   changes dealt or generated sound adds its items in the same commit,

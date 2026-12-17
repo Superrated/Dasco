@@ -9417,8 +9417,9 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 #sheet .box .kpchord .kpkey b { font-size: 26px; }
 /* v1.846 AUTO ⚓ sits at the end of the sound row */
 #sheet .box .kpsnd .kpauto { flex: 0 0 auto; padding: 0 10px; font-size: 12px; white-space: nowrap; }
-/* v1.843 the guitar keypad's six keys (five strokes + POP NOTE) fill the tall phone */
-#sheet .box .kpstroke .kpkey { min-height: 88px; }
+/* v1.843 the guitar keypad's six keys (five strokes + POP NOTE) fill the tall phone; 66px since the sound row and
+   the second jobs row joined the writer: at 88px the sheet scrolled by 38px on a 390x844 phone */
+#sheet .box .kpstroke .kpkey { min-height: 66px; }
 @media (max-height: 760px) {
   #sheet .box .kpstroke .kpkey { min-height: 64px; }
   #sheet .box .kpchord .kpkey { min-height: 118px; }
