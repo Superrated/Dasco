@@ -35,7 +35,46 @@ NEW = {
     'HORN LINE': [7, 8, 9,  11, 10, 9,  7, 8, 9,  9, 10, 11, 13, 11],
     # 3-2-1, and a 1-2 pickup that leads back to the 3
     'EASY DOES IT': [9, 8, 7,  7, 8],
+    # ---- batch 2 (2026-12-17): the other melodic cards. A number as key = the card's place in HOOK_LIB, for the
+    # two names that exist twice. Low register: 0 = the root, 2 = the third, 4 = the fifth, 6 = the seventh.
+    # 1-3-4-5 walk; the last bar runs up to the root and walks back down
+    'WAH RIFF': [0, 2, 3, 4,  0, 2, 4,  0, 2, 3, 4,  0, 4, 6, 7, 6, 5, 4],
+    # the run now walks 1-2-3-4 into the held fifth, which falls 5-4-3; the last run climbs to the octave
+    'STRING RUN': [7, 7, 8, 9, 10,  11, 10, 9,  7, 7, 8, 9, 10,  7, 11, 12, 13, 14],
+    # one arch over the four bars
+    'SWELL LINE': [7, 9, 11, 9, 7],
+    # asks 1-2-3, answers 3-2-1; the last bar reaches the fifth
+    'QUESTION': [7, 8, 9,  9, 8, 7,  7, 8, 9,  7, 8, 9, 11, 9],
+    # a falling line 8-7-6-5 over two bars, then a turn on top
+    'HIGH WHISTLE': [14, 13,  12, 11,  14, 13,  14, 15, 14, 13],
+    # 3-4-5 up, 5-4-3 down, at the end of each bar
+    'GAP FILLER': [9, 10, 11,  11, 10, 9,  9, 10, 11,  9, 10, 11, 13],
+    # two notes a step apart, swapped in the answer
+    'TWO NOTE': [9, 8,  8, 9,  9, 8,  7, 8, 9, 11],
+    31: [4, 5, 6,  4, 3, 2,  4, 5, 6,  7, 6, 4],                  # ECHO CALL (the second): up 5-6-7, answer down 5-4-3
+    34: [9, 10, 11, 9,  9, 10, 12, 11, 9],                        # GAP FILLER (the second): 3-4-5-3, then over the top
+    'LATE STAB': [7,  7, 8,  7,  7, 8, 9],
+    # climbs by step to the fifth, peaks on the root above, comes down home
+    'ARCH MOTIF': [0, 1, 2, 3, 4,  7, 6, 4, 2, 0,  0, 1, 2, 3, 4,  7, 6, 4, 2, 0],
+    # a falling run 5-4-3-1; the last one starts from the octave
+    'STRING RUN EARLY': [11, 10, 9, 7,  11, 10, 9, 7,  11, 10, 9, 7,  14, 13, 11, 9],
+    'CALL LICK SPARSE': [9, 7,  9, 11,  9, 7,  14],
+    'LATE CHOP SPARSE': [7, 9, 7, 11],
+    'WAH RIFF FIT': [7, 7, 9,  7, 11,  7, 9,  14],
+    'SAMPLED SOUL SPARSE': [9, 7, 9, 11],
+    'VOCAL HOOK 2': [9, 7,  9, 11,  9, 7,  14],
+    'SLOW SMILE': [7, 9,  11, 9],
+    'ONE LOOK': [9, 10, 11, 10, 9],
+    'QUIET FLOOR': [4, 7,  7, 8, 9, 7],
+    # call 5-4-3, a long gap, answer 1-2-3
+    'LATE SUMMER': [11, 10, 9,  7, 8, 9],
+    # climbs 1-2-3-4-5, settles 5-4-3-1
+    'FIRST BREATH': [7, 8, 9, 10, 11,  11, 10, 9, 7],
 }
+# Left as written on purpose. The leap or the single note IS the card: OCTAVE PULSE, FOURTHS RIFF, FIFTH BOUNCE (+
+# SPARSE), PING PONG, REPEAT AND LEAP, SLAP POPS, ONE NOTE, ONE NOTE SPACE, ECHO CALL (the first), LATE CHOP,
+# ANSWER CHOP, GAP CHOP, GAP RIFF. Long held chord notes with nothing between them: SPACE THEME SOFT, WHISTLE SOFT.
+# Dropped from the deal (HOOK_REST): LONG NOTE, FRENCH STAIRS, SPACE THEME.
 
 def deg(e): return 2 * (e[1] % 4) + 7 * (e[1] // 4) + (e[4] if len(e) > 4 else 0)
 def cs(d):
@@ -47,11 +86,12 @@ def shape(ds):
 
 def main():
     J = json.load(open(P)); L = J['HOOK_LIB']; A = []; B = []; seen = set()
-    for H in L:
-        if H['n'] not in NEW or H['n'] in seen: continue
-        seen.add(H['n'])
-        src = H.get('ev0') or H['ev']; ds = NEW[H['n']]
-        assert len(ds) == len(src), (H['n'], len(ds), len(src))
+    for i, H in enumerate(L):
+        key = i if i in NEW else H['n']
+        if key not in NEW or key in seen or (key == H['n'] and any(L[j]['n'] == key for j in NEW if isinstance(j, int) and j == i)): continue
+        seen.add(key)
+        src = H.get('ev0') or H['ev']; ds = NEW[key]
+        assert len(ds) == len(src), (key, H['n'], len(ds), len(src))
         new = []
         for e, d in zip(src, ds):
             c, sd = cs(d); f = e[3] if len(e) > 3 else ''
