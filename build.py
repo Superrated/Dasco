@@ -136,6 +136,19 @@ w=strip_js(rd('mi-worklet.js').replace('__SVF_SHIFT__',rd('svf_shift.txt').strip
 # third-party code (src/vendor, each file keeps its own licence header) goes first, untouched
 js=''.join('/* ===== vendor/'+os.path.basename(f)+' ===== */\n'+open(f).read() for f in sorted(glob.glob(os.path.join(here,'src','vendor','*.js'))))
 js+=''.join(strip_js(open(f).read())+'\n' for f in sorted(glob.glob(os.path.join(here,'src','js','*.js'))))
+# --beta: the experiment build served at /beta/ by the Pages workflow (branch `beta`). It keeps its own phone
+# storage (localStorage keys and IndexedDB names get a beta prefix), so a beta can never touch the main app's
+# saved grooves, ratings or vocals on the same phone, and it shows a small BETA tag.
+BETA='--beta' in sys.argv
+if BETA:
+  js='''/* BETA BUILD SHIM (build.py --beta) */
+(()=>{const P='beta:',S=Storage.prototype,g=S.getItem,st=S.setItem,rm=S.removeItem,ky=S.key;
+S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st.call(this,P+k,v)};S.removeItem=function(k){return rm.call(this,P+k)};
+S.clear=function(){const ks=[];for(let i=0;i<this.length;i++){const k=ky.call(this,i);if(k&&k.startsWith(P))ks.push(k)}ks.forEach(k=>rm.call(this,k))};
+if(self.indexedDB){const o=indexedDB.open.bind(indexedDB);indexedDB.open=(n,v)=>v===undefined?o('beta-'+n):o('beta-'+n,v)}
+window.DASCO_BETA=true;addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.textContent='\u03b2 BETA';
+b.style.cssText='position:fixed;left:4px;bottom:4px;z-index:99999;font:700 10px sans-serif;color:#000;background:#e9b949;padding:1px 4px;border-radius:3px;pointer-events:none;opacity:.85';document.body.append(b)})})();
+'''+js
 h=rd('src','shell.html').replace('/*@CSS*/',fontcss+strip_css(rd('src','style.css'))).replace('/*@JS*/',js)
 h=h.replace('<!--MI-START--><script type="text/plain" id="mi-src"></script><!--MI-END-->','<script type="text/plain" id="mi-src">\n'+w+'\n</script>')
 os.makedirs(os.path.join(here,'dist'),exist_ok=True)
@@ -143,7 +156,9 @@ open(os.path.join(here,'dist','index.html'),'w').write(h)
 open(os.path.join(here,'dist','mi-worklet.js'),'w').write(w)
 ver=re.search(r"VERSION\s*=\s*'([^']+)'",js).group(1)
 sw=rd('src','sw.js').replace('__VERSION__',ver)
+if BETA: sw=sw.replace("const CACHE='dasco-","const CACHE='dasco-beta-").replace('ks.filter(k=>k!==CACHE)',"ks.filter(k=>k!==CACHE&&k.startsWith('dasco-beta-'))")
+else: sw=sw.replace('ks.filter(k=>k!==CACHE)',"ks.filter(k=>k!==CACHE&&!k.startsWith('dasco-beta-'))")
 for d in ('dist',''):
   open(os.path.join(here,d,'sw.js'),'w').write(sw)
 open(os.path.join(here,'index.html'),'w').write(h)
-print('built',len(h),'v'+ver)
+print('built',len(h),'v'+ver+(' BETA' if BETA else ''))

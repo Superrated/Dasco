@@ -5,7 +5,25 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (v1.896)
+## Now (v1.897)
+
+**Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
+"consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
+(`docs/premise-faults.md`), the music guide (`docs/music-guide.md`) and `docs/master-plan.md`. Wim's decisions:
+- The BUILD groove is the song's **max moment**: every layer plays; song mode subtracts.
+- **Hooks become scale melodies** (steps of the key, landing notes on strong beats fit the chord, passing notes
+  stay), in the card data, with one shared landing rule in code; **hook keypad counts from the key** (bass keypad
+  keeps counting from the chord). The pin stays for pedal notes.
+- **Hooks from the bassline expand** in four types (answer, shared cell, counter-line, unison stab): the bass's
+  rhythm and space, never its pitches.
+- **Park the weakest hook cards** after the portability test (every card × every scale × the dealer's progressions).
+- **Chord qualities**: prepare an A/B (today's 7th+9th chords vs triad/sus/add9 where a chord isn't pulling home).
+- **CREEP lift: parked** — the strings migration leaves it as it plays.
+- **Beta channel**: branch `beta` builds to /beta/ (`build.py --beta`: own phone storage, β tag). Lanes may push
+  experiments there freely; main still publishes in batches.
+- **Ratings and listening findings are public**: `docs/listening/` (reverses the earlier workspace-only rule).
+- Groove lab: `tools/lab/` (deal + measure 1,000 grooves in Node, deterministic per seed).
+
 
 **Main line: the wrong-notes programme = the simplification spec** (`~/workspace/dasco-simplification/SPEC.md`,
 mechanism census in `docs/mechanism-registry.md`). One chord track + one legality function, then each part
@@ -99,9 +117,8 @@ pushes; whoever ships updates this handoff and the relevant
 - Rules (also in CLAUDE.md): one unified TODAY sheet; every batch that
   changes dealt or generated sound adds its items in the same commit,
   append-only ids, A/B built from a flag with the old behaviour reachable
-  until Wim has rated it. All listening-test results are compiled into a
-  single document that lives in Wim's workspace — deliberately not in
-  this public repo.
+  until Wim has rated it. Listening results and ratings live in
+  `docs/listening/` (public since 2026-12-17, Wim's call).
 
 
 ## Working to-do lists
@@ -212,9 +229,9 @@ the same round of work.
 
 ## Not in this repo, on purpose
 
-This repo is public. Strategy and commercial documents — the roadmap,
-the monetisation game plan, and the compiled listening-test results —
-live in Wim's private workspace, not here. (The per-layer to-do lists
+This repo is public. Strategy and commercial documents — the roadmap and
+the monetisation game plan — live in Wim's private workspace, not here.
+(Listening results and ratings are public since 2026-12-17: `docs/listening/`.) (The per-layer to-do lists
 are NOT in this category: they live in `docs/todo/`.) If a document
 seems missing, ask Wim rather than reconstructing it.
 

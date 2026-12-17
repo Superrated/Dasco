@@ -1,10 +1,11 @@
-# Builds the app on every push to main and publishes it to GitHub Pages, so nobody has to commit the built
+# Builds the app on every push to main (and the beta channel on every push to `beta`, served at /beta/ with its
+# own phone storage) and publishes it to GitHub Pages, so nobody has to commit the built
 # 3 MB index.html / dist files. Active once the repo's Settings > Pages > Source is set to "GitHub Actions";
 # until then Pages keeps serving the committed root index.html and this workflow's deploy step is simply unused.
 name: build and publish
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # the site root is always main, also when a push to `beta` started this run
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -26,6 +29,14 @@ jobs:
         run: |
           rsync -a --exclude .git --exclude .github --exclude _site ./ _site/
           ls _site | head -40
+      - name: the BETA channel — branch `beta`, built with --beta (own phone storage), served at /beta/
+        run: |
+          git fetch --depth=1 origin beta || exit 0
+          git worktree add _beta FETCH_HEAD
+          (cd _beta && python3 build.py --beta)
+          mkdir -p _site/beta
+          rsync -a --exclude .git --exclude .github --exclude _site ./_beta/ _site/beta/
+          git worktree remove --force _beta
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
