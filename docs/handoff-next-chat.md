@@ -64,6 +64,10 @@ Stages, one per chat. Each ends with a beta push and a short note to Wim.
      are reliable before using them as targets;
    - the portability test (plan-of-attack 1.3): every hook card in every scale x progression.
    Output: a ranked report of which cards cause the trouble, and whether a few declarations fix most of it.
+   **DONE 2026-12-17 (v1.911): `docs/card-upgrade-stage1b.md`** (card matrix: the hook card is the lever; parking 10
+   hooks takes pairs in trouble 19% -> 11%; harmonic minor is the hard scale) and the note-system check
+   `docs/note-system-check-2026-12-17.md` (only part of the new note system is needed: scale-step card content + one
+   `follow: chord | key` per card; the RIFF `stay` bug). Next chat = stage 2.
 2. **The card format, v2** (data, not code): for hook and strings cards
    - **note language**: hooks as scale melodies (pitch = scale step; landing marks on strong beats fit the chord by
      one shared rule; pin = pedal), with a `chord` mode kept for stabs, arps, CHORD TOP; strings by chord role

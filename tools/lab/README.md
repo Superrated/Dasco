@@ -28,6 +28,9 @@ Measurements (Python, standard library only):
 | `bass_legal.mjs` (Node) | every bass note judged on the chord track by `legal()`, per class (long / short figure tone / approach / band device / pedal / ghost — the bass pass's gates); deals itself |
 | `gtr_legal.mjs` (Node) | every guitar tone judged on the chord track by `legal()`, per class (chop / ring / pop / line note / band devices), attack and ring; deals itself |
 | `parity.py` | Node plan vs Chrome playback on the frozen grooves (needs `python3 build.py` and Chrome) |
+| `matrix.mjs` + `matrix.py` + `matrix_report.py` | every hook card in every scale (portability) and every hook x strings pair planned together; ranked tables (`docs/card-upgrade-stage1b.md`) |
+| `corpus_strings_check.py CORPUS_MIDI_DIR` | how many corpus files have a strings part we can name |
+| `sidequest/` | the note-system check's scripts (`docs/note-system-check-2026-12-17.md`) |
 | `dasco_same_ruler.py` | Dasco grooves measured with the corpus analyser's own `metrics()` (`corpus_analyze.py`) |
 
 ## Look at any groove: `notes.mjs` + `look.py` (2026-12-17)
