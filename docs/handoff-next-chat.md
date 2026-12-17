@@ -40,8 +40,12 @@ targets in 6.6), `docs/note-system-check-2026-12-17.md`, `docs/card-upgrade-stag
 ## Next
 
 1. Wim listens to `hook-pat-vocal` and `hook-grown-line` on beta. His ear decides; this was notes-only work.
-2. Re-measure the hook x strings matrix on the new cards and rebuild `tools/cards/pair-matrix.json` + `data/v2`
-   (about 5 minutes, `tools/cards/README.md`); then the dealer reads `avoid` (not built).
+2. DONE on branch `work/pair-timing` (not on beta): the matrix re-measured on the new cards, with timing
+   (`tools/lab/pairtime.py`, `tools/cards/build-matrix.py`), `pair-matrix.json` + `data/v2` rebuilt. The rewrite did
+   not lower hook x strings note trouble (5.7 -> 6.0). New avoid reason: strings entering on top of a sounding hook
+   note (`ontop` > 10%; follows Wim's stars 1.4 / 2.7 / 27.7%). 33% of pairs avoided; HORN LINE, VOCAL HOOK,
+   ANTICIPATE, SAMPLED SOUL have next to no clean strings card. Details: `docs/card-format-v2.md`. Next: the dealer
+   reads `avoid` (not built); Wim's idea to weigh: strings generated from the hook (in its gaps) for those hooks.
 3. If he likes it: arps (untouched so far), and how often grown hooks are dealt.
 Parallel lanes: `docs/handoffs/chords.md`, `sound.md`, `checks.md`.
 

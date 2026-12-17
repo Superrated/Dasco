@@ -51,7 +51,7 @@ Wim's order: **drop the hooks that cannot be paired, rewrite all hook patterns**
 | `voice` | `line` (one note at a time) or `chords` (plays chord hits). |
 | `span`, `home` | lowest and highest step written (key cards); the card's measured middle pitch (MIDI, `ROOM_HOME`). |
 | `busy`, `held` | notes per 4 bars as written; % of the card under notes a quarter or longer. |
-| `avoid` | strings cards this hook must not be dealt with (measured, see below). `tight` = how many strings cards are clean with it, when fewer than 12. |
+| `avoid` | strings cards this hook must not be dealt with (measured, see below). `avoid_t` = the ones avoided for the timing alone. `tight` = how many strings cards are clean with it, when fewer than 12. |
 | `from`, `grow` | a hook grown from the bassline (no written notes): `from: bass` and its type. |
 | `park` | the card is not dealt, with the reason. |
 
@@ -112,6 +112,16 @@ agrees between worlds at r = 0.62-0.67, which is why the list carries over.
 In the data: a hook avoids every strings card whose trouble, averaged over the three worlds, is above 10; every hook
 keeps its 12 cleanest strings cards at least; a piano card never avoids a pad or tremolo card (Wim's decision
 above). 1,000 of 5,310 pairs are avoided (19%). The 22% -> 10% test was run before the piano exception.
+
+**Re-measured on the rewritten hooks, with timing (2026-12-17 evening, beta v1.912).** The hook rewrite did not lower
+the note trouble (same pairs: 5.7 -> 6.0, pairs above 10: 20% -> 21%; one groove per world, so small moves are noise).
+A timing reason joins the list: a hook also avoids a strings card when more than 10% of the strings onsets start
+INSIDE a sounding hook note (`ontop`, `tools/lab/pairtime.py`). On Wim's 23 rated grooves that number is 1.4 / 2.7 /
+27.7% at 4 / 3 / 2 stars or fewer (n = 6 / 9 / 7; six of the seven low grooves are above 13, no 4-star groove above
+8.3). The other timing measures (a 16th apart, both busy in one beat) do not follow his stars and stay out. The hook
+card explains 57% of `ontop`, the strings card 6%: long-note hooks (HORN LINE, VOCAL HOOK, ANTICIPATE, SAMPLED SOUL)
+have next to no clean strings card. Now 1,671 of 5,133 pairs are avoided (33%), 767 for the timing alone. Not yet
+checked: whether the timing reason carries over to a world it was not measured in, and it has had no ear test.
 
 ## Limits
 

@@ -23,22 +23,41 @@ const HOOKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/hooks.json'), 'ut
 const STR = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/strings.json'), 'utf8'));
 const DECL = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/cards/declare.json'), 'utf8'));
 /* the measured hook x strings matrix (tools/cards/pair-matrix.json): a hook card AVOIDS the strings cards whose pair
-   trouble, averaged over the Sound Worlds, is above AVOID_OVER. Every hook keeps at least KEEP strings cards (the
-   cleanest ones); a hook that needed that floor is marked tight: it is a card to rewrite or park, not to pair. */
+   trouble (notes), averaged over the Sound Worlds, is above AVOID_OVER, and the strings cards that enter ON TOP of
+   it (timing: more than ONTOP_OVER % of their onsets start inside a sounding hook note; on Wim's 23 rated grooves
+   that is 1 / 3 / 28 % at 4 / 3 / 2 stars or fewer, tools/lab/pairtime.py --rated). `avoid` is both together;
+   `avoid_t` names the ones avoided for the timing alone. Every hook keeps at least KEEP strings cards (the cleanest
+   ones); a hook that needed that floor is marked tight: it is a card to rewrite or park, not to pair. */
 const PM = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/cards/pair-matrix.json'), 'utf8'));
 const AVOID_OVER = 10,
+  ONTOP_OVER = 10,
   KEEP = 12,
   idOf = Object.fromEntries(Object.entries(A.names).map(([id, n]) => [n.toUpperCase(), id]));
 /* Wim 2026-12-17: a piano under a string pad is a sound he wants to keep. So a piano card never avoids a strings
    card that is a bed (pad, tremolo): the lab's "crowding" there is the style, not a fault. */
 function avoidOf(n, piano) {
-  const R = PM.hooks[n];
+  const R = PM.hooks[n],
+    T = (PM.ontop || {})[n];
   if (!R) return null;
   const bed = id => piano && DECL.strings[id] && DECL.strings[id].rel === 'bed';
-  const mean = PM.strs.map((s, k) => [idOf[s], bed(idOf[s]) ? 0 : R.reduce((a, r) => a + r[k], 0) / R.length]).sort((a, b) => a[1] - b[1]);
-  const ok = mean.filter(x => x[1] <= AVOID_OVER).length,
-    keep = Math.max(ok, Math.min(KEEP, mean.length));
-  return { avoid: mean.slice(keep).map(x => x[0]).sort(), tight: ok < KEEP ? 1 : 0, clean: ok };
+  /* the mean over the worlds the hook played in (null = it played nothing there) */
+  const avg = (M, k) => {
+    const v = M.map(r => r[k]).filter(x => x != null);
+    return v.length ? v.reduce((a, x) => a + x, 0) / v.length : 0;
+  };
+  const mean = PM.strs
+    .map((s, k) => {
+      const id = idOf[s],
+        note = bed(id) ? 0 : avg(R, k),
+        time = bed(id) || !T ? 0 : avg(T, k);
+      return [id, note / AVOID_OVER + time / ONTOP_OVER, note, time];
+    })
+    .sort((a, b) => a[1] - b[1]);
+  const good = x => x[2] <= AVOID_OVER && x[3] <= ONTOP_OVER,
+    ok = mean.filter(good).length,
+    keep = new Set((ok >= KEEP ? mean.filter(good) : mean.slice(0, Math.min(KEEP, mean.length))).map(x => x[0])),
+    out = mean.filter(x => !keep.has(x[0]));
+  return { avoid: out.map(x => x[0]).sort(), avoid_t: out.filter(x => x[2] <= AVOID_OVER).map(x => x[0]).sort(), tight: ok < KEEP ? 1 : 0, clean: ok };
 }
 
 /* ---------- hooks ---------- */
@@ -99,6 +118,7 @@ function hookV2(H, i) {
   const av = avoidOf(H.n, out.role === 'piano');
   if (av) {
     out.avoid = av.avoid;
+    if (av.avoid_t.length) out.avoid_t = av.avoid_t; /* avoided for the timing alone (the strings enter on top of the hook) */
     if (av.tight) out.tight = av.clean; /* how many strings cards are clean with it: fewer than the floor */
   }
   if (!A.deal[i]) out.park = 'not dealt today';
@@ -145,6 +165,6 @@ const K = hooks.cards.filter(c => c.follow === 'key' && c.shape);
 console.log(`hooks: ${hooks.cards.length} cards, follow key ${hooks.cards.filter(c => c.follow === 'key').length}, chord ${hooks.cards.filter(c => c.follow === 'chord').length}, from the bass ${hooks.cards.filter(c => c.from).length}`);
 console.log(`key cards as converted: step ${Math.round(K.reduce((a, c) => a + c.shape.step, 0) / K.length)}%, leap ${Math.round(K.reduce((a, c) => a + c.shape.leap, 0) / K.length)}%, repeat ${Math.round(K.reduce((a, c) => a + c.shape.repeat, 0) / K.length)}% (mean of ${K.length} cards)`);
 const AV = hooks.cards.filter(c => c.avoid);
-console.log(`avoid lists: ${AV.length} hooks, ${AV.reduce((a, c) => a + c.avoid.length, 0)} of ${AV.length * PM.strs.length} pairs avoided; tight (fewer than ${KEEP} clean strings cards): ${AV.filter(c => c.tight != null).map(c => c.n + ' ' + c.tight).join(', ')}`);
+console.log(`avoid lists: ${AV.length} hooks, ${AV.reduce((a, c) => a + c.avoid.length, 0)} of ${AV.length * PM.strs.length} pairs avoided (${AV.reduce((a, c) => a + (c.avoid_t || []).length, 0)} for the timing alone); tight (fewer than ${KEEP} clean strings cards): ${AV.filter(c => c.tight != null).map(c => c.n + ' ' + c.tight).join(', ')}`);
 console.log(`strings: ${strings.cards.length} cards`);
 process.exit(0);

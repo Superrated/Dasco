@@ -25,7 +25,7 @@
    "held": 0,
    "snd": ["polystab", "obbrass", "lofistab", "velvetstab", "fmpluck"],
    "echo": 0.15,
-   "avoid": ["bloom", "offentry", "strarp", "swell", "swelldrop", "swellhit"],
+   "avoid": ["answerfall", "bloom", "strarp", "swell", "swelldrop", "swellhit"],
    "was": 0
   },
   {
@@ -155,36 +155,36 @@
    "bars": 4,
    "notes": [
     [0,0,1,"La"],
-    [3,4,1,"L"],
-    [8,4,1,"La"],
-    [11,6,1,"L"],
+    [3,1,1,"L"],
+    [8,2,1,"La"],
+    [11,3,1,"L"],
     [16,0,1,"La"],
-    [19,4,1,"L"],
-    [24,6,1,"La"],
+    [19,1,1,"L"],
+    [24,2,1,"La"],
     [32,0,1,"La"],
-    [35,4,1,"L"],
-    [40,4,1,"La"],
-    [43,6,1,"L"],
+    [35,1,1,"L"],
+    [40,2,1,"La"],
+    [43,3,1,"L"],
     [48,0,1,"La"],
-    [51,4,1],
-    [54,7,1,"a"],
-    [56,9,1,"L"],
-    [58,7,1],
-    [60,6,1],
-    [62,4,1,"L"]
+    [51,1,1],
+    [54,3,1,"a"],
+    [56,4,1,"L"],
+    [58,5,1],
+    [60,4,1],
+    [62,2,1,"L"]
    ],
-   "span": [0,9],
+   "span": [0,5],
    "shape": {
-    "step": 5.9,
-    "leap": 47.1,
-    "repeat": 11.8
+    "step": 70.6,
+    "leap": 11.8,
+    "repeat": 0
    },
    "home": 70,
    "busy": 18,
    "held": 0,
    "snd": ["odyssey", "dxclav", "minilead", "fmpluck"],
    "echo": 0.05,
-   "avoid": ["answer", "bloom", "glidepad", "mutant", "octwalk", "phraseruns", "strarp"],
+   "avoid": ["bloom", "celloanswer", "countermel", "descend", "glidepad", "strarp"],
    "was": 4
   },
   {
@@ -265,7 +265,7 @@
    "echo": 0.25,
    "nf": 1,
    "full": 1,
-   "avoid": ["answerfall", "soar", "strarp", "unison"],
+   "avoid": ["highhold", "soar", "strarp", "swell", "swelldrop", "unison"],
    "was": 5
   },
   {
@@ -306,7 +306,8 @@
    "snd": ["nupluck", "dxclav3", "silkpoly"],
    "echo": 0.3,
    "nf": 1,
-   "avoid": ["answerfall", "bloom", "callswell", "discooct", "glidepad", "highhold", "octanswer", "soar", "strarp", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremrise"],
+   "avoid": ["answerfall", "bloom", "callswell", "celloanswer", "clave", "counter", "discooct", "dotted", "falls", "fastost", "glidepad", "highhold", "octanswer", "offentry", "pedal", "phraseruns", "rain", "roll", "runs", "salsoul", "soar", "strarp", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "unison"],
+   "avoid_t": ["celloanswer", "clave", "counter", "dotted", "falls", "fastost", "pedal", "phraseruns", "rain", "roll", "runs", "salsoul", "tremanswer", "unison"],
    "was": 6
   },
   {
@@ -347,7 +348,7 @@
    "snd": ["dxbell", "dxepiano", "moroder"],
    "echo": 0.2,
    "nf": 1,
-   "avoid": ["answerfall", "bloom", "octanswer", "octwalk", "swell", "swelldrop", "swellhit"],
+   "avoid": ["answerfall", "bloom", "highhold", "octanswer", "octwalk", "swelldrop", "swellhit"],
    "was": 7
   },
   {
@@ -385,7 +386,8 @@
    "snd": ["dxclav3", "silkpoly", "junopoly"],
    "echo": 0.3,
    "nf": 1,
-   "avoid": ["answerfall", "bloom", "callswell", "line", "roll", "soar", "strarp", "susrep", "swell", "swelldrop", "swellhit", "tremgate", "tremrise"],
+   "avoid": ["answer", "answerfall", "bloom", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "counter", "descend", "discooct", "falls", "fastost", "line", "loftstab", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "soar", "stab", "strarp", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "unison", "violinrise"],
+   "avoid_t": ["answer", "borrowed", "celloanswer", "chopped", "clave", "climb", "counter", "descend", "discooct", "falls", "fastost", "loftstab", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "runs", "salsoul", "sigh", "slowost", "stab", "trem", "tremanswer", "unison", "violinrise"],
    "was": 8
   },
   {
@@ -426,7 +428,8 @@
    "snd": ["dxepiano", "moroder", "junopluck"],
    "echo": 0.2,
    "nf": 1,
-   "avoid": ["answerfall", "bloom", "callswell", "countermel", "dotted", "glidepad", "loftstab", "octanswer", "octwalk", "offentry", "roll", "sigh", "strarp", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremgate", "tremrise", "twostabs"],
+   "avoid": ["answerfall", "bloom", "callswell", "celloanswer", "clave", "counter", "countermel", "dotted", "falls", "fastost", "glidepad", "loftstab", "octanswer", "octwalk", "pedal", "phraseruns", "rain", "roll", "runs", "salsoul", "sigh", "strarp", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "twostabs", "unison"],
+   "avoid_t": ["celloanswer", "clave", "counter", "falls", "fastost", "pedal", "phraseruns", "rain", "runs", "salsoul", "tremanswer", "unison"],
    "was": 9
   },
   {
@@ -467,7 +470,8 @@
    "snd": ["steelpan", "pluckbell", "nupluck"],
    "echo": 0.2,
    "nf": 1,
-   "avoid": ["answerfall", "bloom", "octlift", "susrep", "swell", "swelldrop", "swellhit", "tremrise"],
+   "avoid": ["answerfall", "bloom", "celloanswer", "clave", "counter", "dotted", "falls", "fastost", "octlift", "offentry", "pedal", "phraseruns", "rain", "roll", "runs", "salsoul", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "unison"],
+   "avoid_t": ["celloanswer", "clave", "counter", "dotted", "falls", "fastost", "pedal", "phraseruns", "rain", "roll", "runs", "salsoul", "trem", "tremanswer", "tremgate", "unison"],
    "was": 10
   },
   {
@@ -507,7 +511,7 @@
    "snd": ["silkpoly", "junopoly", "dxbell"],
    "echo": 0.25,
    "nf": 1,
-   "avoid": ["countermel", "octanswer", "swell", "swelldrop", "swellhit"],
+   "avoid": ["countermel", "octanswer", "swell", "swelldrop"],
    "was": 11
   },
   {
@@ -518,36 +522,38 @@
    "bars": 4,
    "notes": [
     [0,7,8,"La"],
-    [12,6,1],
-    [13,7,1],
+    [12,7,1],
+    [13,8,1],
     [14,9,1],
-    [15,11,1],
-    [16,13,6,"L"],
-    [24,11,4,"L"],
-    [28,9,4,"L"],
+    [15,10,1],
+    [16,11,6,"L"],
+    [24,9,4,"L"],
+    [28,7,4,"L"],
     [32,7,8,"La"],
-    [44,6,1],
-    [45,7,1],
+    [44,7,1],
+    [45,8,1],
     [46,9,1],
-    [47,11,1],
+    [47,10,1],
     [48,7,8,"La"],
-    [60,9,1],
-    [61,11,1],
+    [60,11,1],
+    [61,12,1],
     [62,13,1],
     [63,14,1,"L"]
    ],
-   "span": [6,14],
+   "span": [7,14],
    "shape": {
-    "step": 29.4,
-    "leap": 5.9,
-    "repeat": 0
+    "step": 58.8,
+    "leap": 11.8,
+    "repeat": 17.6
    },
    "home": 74,
    "busy": 18,
    "held": 59.4,
    "snd": ["breathlead", "spacelead", "hornens", "fatsoft", "fmgrowl"],
    "echo": 0.25,
-   "avoid": ["answer", "answerfall", "bloom", "callswell", "climb", "descend", "discooct", "mutant", "octpulse", "octwalk", "ost", "pedal", "pizzost", "rain", "runs", "slowost", "strarp", "swell", "swelldrop", "swellhit"],
+   "avoid": ["answer", "answerfall", "bloom", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "highhold", "line", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "soar", "stab", "strarp", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "trill", "unison", "violinrise"],
+   "avoid_t": ["answer", "borrowed", "celloanswer", "chopped", "clave", "climb", "counter", "descend", "dotted", "falls", "fastost", "highhold", "line", "octanswer", "offbeat", "offentry", "ost", "phraseruns", "pizzost", "rain", "roll", "salsoul", "sigh", "slowost", "soar", "stab", "trem", "tremanswer", "tremgate", "trill", "unison", "violinrise"],
+   "tight": 11,
    "was": 12
   },
   {
@@ -576,8 +582,7 @@
    "held": 84.4,
    "snd": ["softhorns", "odyssey", "minilead", "warmbrass", "fmsax"],
    "echo": 0.3,
-   "avoid": ["answer", "answerfall", "bloom", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "contrary", "counter", "countermel", "creep", "discooct", "dotted", "falls", "held", "line", "loftstab", "longfirst", "mutant", "octanswer", "octlift", "octpulse", "offbeat", "offentry", "onenote", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "roll", "runs", "salsoul", "seesaw", "sigh", "soar", "stab", "swell", "swelldrop", "swellhit", "tremanswer", "tremgate", "trill", "twostabs"],
-   "tight": 1,
+   "park": "not dealt today",
    "was": 13
   },
   {
@@ -587,33 +592,35 @@
    "voice": "line",
    "bars": 4,
    "notes": [
-    [2,7,2],
+    [2,8,2],
     [4,9,2],
     [6,11,4,"La"],
-    [18,11,2],
+    [18,10,2],
     [20,9,2],
     [22,7,4,"L"],
-    [34,7,2],
+    [34,8,2],
     [36,9,2],
     [38,11,4,"La"],
-    [50,7,1],
+    [50,8,1],
     [52,9,1],
-    [54,11,1],
-    [56,13,4,"La"],
-    [60,11,4,"L"]
+    [54,10,1],
+    [56,11,4,"La"],
+    [60,9,4,"L"]
    ],
-   "span": [7,13],
+   "span": [7,11],
    "shape": {
-    "step": 0,
+    "step": 61.5,
     "leap": 7.7,
-    "repeat": 15.4
+    "repeat": 0
    },
    "home": 78,
    "busy": 14,
    "held": 31.3,
    "snd": ["spacelead", "hornens", "dxstrings", "warmbrass", "fmsax"],
    "echo": 0.2,
-   "avoid": ["answer", "answerfall", "bloom", "borrowed", "callswell", "celloanswer", "chopped", "climb", "contrary", "counter", "countermel", "creep", "descend", "discooct", "dotted", "falls", "fastost", "held", "highhold", "line", "loftstab", "longfirst", "mutant", "octanswer", "octlift", "octwalk", "offentry", "onenote", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "salsoul", "seesaw", "sigh", "slowost", "soar", "stab", "strarp", "swell", "swelldrop", "swellhit", "tremanswer", "trill", "violinrise"],
+   "avoid": ["answer", "bloom", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "counter", "creep", "descend", "discooct", "dotted", "falls", "fastost", "held", "loftstab", "longfirst", "mutant", "octanswer", "octlift", "octwalk", "offbeat", "offentry", "onenote", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "trill", "unison", "violinrise"],
+   "avoid_t": ["callswell", "offbeat", "roll", "susrep", "trem", "tremgate", "tremrise", "unison"],
+   "tight": 0,
    "was": 14
   },
   {
@@ -625,21 +632,23 @@
    "notes": [
     [0,7,16,"La"],
     [16,9,16,"L"],
-    [32,7,16,"La"],
-    [48,11,8,"La"],
-    [56,13,8,"L"]
+    [32,11,16,"La"],
+    [48,9,8,"La"],
+    [56,7,8,"L"]
    ],
-   "span": [7,13],
+   "span": [7,11],
    "shape": {
     "step": 0,
-    "leap": 25,
+    "leap": 0,
     "repeat": 0
    },
    "busy": 5,
    "held": 100,
    "snd": ["hornens", "dxstrings", "breathlead", "fatsoft", "fmgrowl"],
    "echo": 0.3,
-   "avoid": ["answer", "discooct", "falls", "line", "octpulse", "offentry", "rain", "swelldrop", "trem", "trill"],
+   "avoid": ["answer", "answerfall", "bloom", "borrowed", "callswell", "chopped", "clave", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "highhold", "line", "longfirst", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "soar", "strarp", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "trill", "twostabs", "unison", "violinrise"],
+   "avoid_t": ["answer", "answerfall", "borrowed", "chopped", "clave", "counter", "descend", "discooct", "dotted", "falls", "fastost", "highhold", "line", "longfirst", "mutant", "octanswer", "octwalk", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "soar", "strarp", "swellhit", "tremanswer", "trill", "twostabs", "unison", "violinrise"],
+   "tight": 7,
    "was": 15
   },
   {
@@ -650,24 +659,24 @@
    "bars": 4,
    "notes": [
     [4,7,1],
-    [6,9,1],
-    [7,11,1,"La"],
-    [20,11,1],
-    [22,9,1],
+    [6,8,1],
+    [7,9,1,"La"],
+    [20,9,1],
+    [22,8,1],
     [23,7,1,"La"],
     [36,7,1],
-    [38,9,1],
-    [39,11,1,"La"],
+    [38,8,1],
+    [39,9,1,"La"],
     [52,7,1],
-    [54,9,1],
-    [55,11,1],
-    [57,13,1],
-    [59,11,1,"La"]
+    [54,8,1],
+    [55,9,1],
+    [57,11,1],
+    [59,9,1,"La"]
    ],
-   "span": [7,13],
+   "span": [7,11],
    "shape": {
-    "step": 0,
-    "leap": 7.7,
+    "step": 61.5,
+    "leap": 0,
     "repeat": 15.4
    },
    "busy": 14,
@@ -711,27 +720,28 @@
    "notes": [
     [1,14,2,"a"],
     [5,13,1,"L"],
-    [17,13,2],
+    [17,12,2],
     [21,11,1,"L"],
     [33,14,2,"a"],
     [37,13,1,"L"],
     [49,14,1],
-    [51,16,1],
+    [51,15,1],
     [53,14,1,"a"],
     [57,13,4,"L"]
    ],
-   "span": [11,16],
+   "span": [11,15],
    "shape": {
-    "step": 44.4,
+    "step": 88.9,
     "leap": 11.1,
-    "repeat": 11.1
+    "repeat": 0
    },
    "home": 87,
    "busy": 10,
    "held": 6.3,
    "snd": ["italosq", "dxtrumpet", "whistle", "warmbrass", "fmwah"],
    "echo": 0.3,
-   "avoid": [],
+   "avoid": ["answerfall", "bloom", "borrowed", "celloanswer", "climb", "descend", "discooct", "fastost", "highhold", "line", "loftstab", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "roll", "runs", "salsoul", "soar", "strarp", "susrep", "swellhit", "trem", "tremrise", "trill", "violinrise"],
+   "avoid_t": ["answerfall", "bloom", "borrowed", "celloanswer", "climb", "descend", "discooct", "fastost", "highhold", "line", "loftstab", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "roll", "runs", "salsoul", "soar", "strarp", "susrep", "swellhit", "trem", "tremrise", "trill", "violinrise"],
    "was": 18
   },
   {
@@ -741,24 +751,24 @@
    "voice": "line",
    "bars": 4,
    "notes": [
-    [9,7,1],
-    [11,9,1],
+    [9,9,1],
+    [11,10,1],
     [13,11,1,"La"],
     [25,11,1],
-    [27,9,1],
-    [29,7,1,"L"],
-    [41,7,1],
-    [43,9,1],
+    [27,10,1],
+    [29,9,1,"L"],
+    [41,9,1],
+    [43,10,1],
     [45,11,1,"La"],
-    [57,7,1],
-    [59,9,1],
+    [57,9,1],
+    [59,10,1],
     [61,11,1],
     [63,13,1,"La"]
    ],
-   "span": [7,13],
+   "span": [9,13],
    "shape": {
-    "step": 0,
-    "leap": 8.3,
+    "step": 66.7,
+    "leap": 0,
     "repeat": 16.7
    },
    "busy": 13,
@@ -775,29 +785,29 @@
    "voice": "line",
    "bars": 4,
    "notes": [
-    [4,7,1,"La"],
-    [6,9,1,"L"],
-    [20,9,1],
-    [22,7,1,"La"],
-    [36,7,1,"La"],
-    [38,9,1,"L"],
+    [4,9,1,"La"],
+    [6,8,1,"L"],
+    [20,7,1],
+    [22,8,1,"La"],
+    [36,9,1,"La"],
+    [38,8,1,"L"],
     [52,7,1],
-    [54,9,1],
-    [56,11,1,"La"],
-    [58,13,1,"L"]
+    [54,8,1],
+    [56,9,1,"La"],
+    [58,11,1,"L"]
    ],
-   "span": [7,13],
+   "span": [7,11],
    "shape": {
-    "step": 0,
+    "step": 88.9,
     "leap": 0,
-    "repeat": 22.2
+    "repeat": 0
    },
    "home": 77,
    "busy": 10,
    "held": 0,
    "snd": ["dxtrumpet", "whistle", "hornens", "warmbrass", "fmsax"],
    "echo": 0.25,
-   "avoid": ["ost", "pizzost"],
+   "avoid": [],
    "was": 20
   },
   {
@@ -808,35 +818,37 @@
    "bars": 4,
    "notes": [
     [0,9,2,"La"],
-    [3,9,1],
+    [3,10,1],
     [4,11,2],
-    [6,9,2],
-    [8,7,4,"L"],
-    [23,7,2,"a"],
+    [6,10,2],
+    [8,9,4,"L"],
+    [23,9,2,"a"],
     [26,8,1],
-    [27,9,5,"La"],
+    [27,7,5,"La"],
     [32,9,2,"La"],
-    [35,9,1],
+    [35,10,1],
     [36,11,2],
-    [38,9,2],
-    [40,7,4,"L"],
+    [38,10,2],
+    [40,9,4,"L"],
     [48,9,2,"La"],
     [52,11,2],
-    [54,13,2],
-    [56,14,6,"La"]
+    [54,12,2],
+    [56,11,6,"La"]
    ],
-   "span": [7,14],
+   "span": [7,12],
    "shape": {
-    "step": 18.8,
+    "step": 75,
     "leap": 0,
-    "repeat": 25
+    "repeat": 12.5
    },
    "home": 75,
    "busy": 17,
    "held": 29.7,
    "snd": ["sublead", "solinalead", "minilead", "fmsax"],
    "echo": 0.25,
-   "avoid": ["answer", "bloom", "borrowed", "callswell", "celloanswer", "chopped", "climb", "contrary", "counter", "countermel", "descend", "discooct", "falls", "fastost", "held", "line", "longfirst", "mutant", "octanswer", "octpulse", "octwalk", "pedal", "phraseruns", "rain", "roll", "runs", "sigh", "strarp", "susrep", "swell", "swelldrop", "swellhit", "tremanswer", "tremgate", "trill", "violinrise"],
+   "avoid": ["answer", "answerfall", "bloom", "borrowed", "celloanswer", "chopped", "clave", "counter", "countermel", "creep", "discooct", "dotted", "falls", "fastost", "held", "highhold", "loftstab", "longfirst", "mutant", "octanswer", "octlift", "octwalk", "offbeat", "onenote", "pedal", "phraseruns", "pushed", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "soar", "stab", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "trill", "twostabs", "unison", "violinrise"],
+   "avoid_t": ["soar", "trem"],
+   "tight": 0,
    "was": 21
   },
   {
@@ -876,8 +888,7 @@
    "held": 84.4,
    "snd": ["tapekeys", "dxfullstr", "italosq", "fmgrowl"],
    "echo": 0.35,
-   "avoid": ["answer", "answerfall", "borrowed", "callswell", "chopped", "clave", "climb", "contrary", "counter", "creep", "descend", "discooct", "dotted", "falls", "fastost", "held", "highhold", "line", "loftstab", "longfirst", "mutant", "octanswer", "octlift", "octpulse", "octwalk", "offbeat", "offentry", "onenote", "ost", "pedal", "pizzost", "rain", "roll", "salsoul", "seesaw", "sigh", "slowost", "soar", "susrep", "swell", "trem", "tremanswer", "tremgate", "tremrise", "trill", "twostabs", "violinrise"],
-   "tight": 11,
+   "park": "not dealt today",
    "was": 22
   },
   {
@@ -888,17 +899,17 @@
    "bars": 4,
    "notes": [
     [0,7,1,"La"],
-    [3,9,1],
-    [7,11,1,"a"],
-    [11,9,1,"L"],
+    [3,8,1],
+    [7,9,1,"a"],
+    [11,8,1,"L"],
     [16,7,1,"La"],
-    [19,9,1],
-    [23,13,1,"a"],
+    [19,8,1],
+    [23,11,1,"a"],
     [27,9,1,"L"],
     [32,7,1,"La"],
-    [35,9,1],
-    [39,11,1,"a"],
-    [43,9,1],
+    [35,8,1],
+    [39,9,1,"a"],
+    [43,8,1],
     [46,7,1],
     [48,7,1,"La"],
     [51,9,1],
@@ -909,8 +920,8 @@
    ],
    "span": [7,14],
    "shape": {
-    "step": 16.7,
-    "leap": 11.1,
+    "step": 66.7,
+    "leap": 5.6,
     "repeat": 5.6
    },
    "home": 76,
@@ -918,7 +929,8 @@
    "held": 6.3,
    "snd": ["odyssey", "dxtrumpet", "supersaw", "fmsax"],
    "echo": 0.15,
-   "avoid": ["answerfall", "bloom", "counter", "countermel", "glidepad", "highhold", "octpulse", "onenote", "soar", "swell", "swelldrop"],
+   "avoid": ["answer", "answerfall", "bloom", "callswell", "celloanswer", "clave", "counter", "countermel", "creep", "dotted", "glidepad", "held", "highhold", "loftstab", "longfirst", "octlift", "octpulse", "offentry", "onenote", "phraseruns", "pushed", "roll", "seesaw", "soar", "stab", "swell", "swelldrop", "swellhit", "trill", "twostabs"],
+   "avoid_t": ["answer", "callswell", "celloanswer", "clave", "creep", "dotted", "held", "loftstab", "longfirst", "octlift", "offentry", "phraseruns", "pushed", "roll", "seesaw", "stab", "swellhit", "trill", "twostabs"],
    "was": 23
   },
   {
@@ -932,30 +944,30 @@
     [6,4,1,"ha"],
     [10,4,1,"h"],
     [13,5,1],
-    [14,6,1],
+    [14,4,1,"",1],
     [18,4,1,"h"],
     [22,4,1,"ha"],
     [26,5,1,"h"],
     [29,6,1],
-    [30,7,1],
+    [30,5,1,"",1],
     [34,4,1,"h"],
     [38,4,1,"ha"],
     [42,4,1,"h"],
     [45,5,1],
-    [46,6,1],
+    [46,4,1,"",1],
     [50,4,1,"h"],
     [54,4,1,"ha"],
     [57,6,1],
-    [58,7,1],
-    [59,8,1],
-    [60,9,2,"a"]
+    [58,6,1,"",1],
+    [59,8,1,"",-1],
+    [60,8,2,"a"]
    ],
    "home": 74,
    "busy": 21,
    "held": 0,
    "snd": ["housepiano", "pluckbell", "nupluck"],
    "echo": 0.1,
-   "avoid": ["answer", "answerfall", "borrowed", "celloanswer", "climb", "contrary", "descend", "discooct", "highhold", "line", "mutant", "octanswer", "octwalk", "offentry", "ost", "pedal", "phraseruns", "pizzost", "rain", "runs", "seesaw", "sigh", "soar", "strarp", "violinrise"],
+   "avoid": ["answer", "borrowed", "celloanswer", "climb", "contrary", "countermel", "descend", "discooct", "highhold", "line", "mutant", "octanswer", "octwalk", "offentry", "ost", "pedal", "phraseruns", "pizzost", "rain", "runs", "sigh", "soar", "strarp", "trill", "violinrise"],
    "was": 24
   },
   {
@@ -994,6 +1006,7 @@
    "snd": ["housepiano", "junopoly", "junopluck"],
    "echo": 0.15,
    "avoid": ["answer", "answerfall", "borrowed", "celloanswer", "chopped", "clave", "climb", "contrary", "counter", "countermel", "creep", "descend", "discooct", "dotted", "falls", "fastost", "highhold", "line", "loftstab", "longfirst", "mutant", "octlift", "octpulse", "octwalk", "offbeat", "offentry", "onenote", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "roll", "runs", "salsoul", "seesaw", "sigh", "slowost", "soar", "stab", "strarp", "tremanswer", "trill", "twostabs", "unison", "violinrise"],
+   "tight": 11,
    "was": 25
   },
   {
@@ -1055,7 +1068,8 @@
    "held": 0,
    "snd": ["housepiano", "dxepiano", "kalimba"],
    "echo": 0.15,
-   "avoid": ["falls", "fastost", "highhold", "octwalk", "onenote", "ost", "phraseruns", "pizzost", "rain", "stab", "twostabs"],
+   "avoid": ["answerfall", "falls", "fastost", "highhold", "loftstab", "octwalk", "onenote", "ost", "phraseruns", "pizzost", "rain", "seesaw", "twostabs", "unison"],
+   "avoid_t": ["unison"],
    "was": 27
   },
   {
@@ -1122,7 +1136,8 @@
    "held": 0,
    "snd": ["widestab", "frenchfilter", "garageorgan", "samplerpoly", "fmpluck"],
    "echo": 0.1,
-   "avoid": [],
+   "avoid": ["bloom"],
+   "avoid_t": ["bloom"],
    "was": 29
   },
   {
@@ -1172,13 +1187,13 @@
    "bars": 4,
    "notes": [
     [4,4,1,"La"],
-    [6,4,1],
+    [6,5,1],
     [7,6,2,"L"],
-    [20,3,1],
-    [22,4,1],
+    [20,4,1],
+    [22,3,1],
     [23,2,2,"L"],
     [36,4,1,"La"],
-    [38,4,1],
+    [38,5,1],
     [39,6,2,"L"],
     [52,7,1,"La"],
     [54,6,1],
@@ -1186,9 +1201,9 @@
    ],
    "span": [2,7],
    "shape": {
-    "step": 27.3,
-    "leap": 9.1,
-    "repeat": 18.2
+    "step": 72.7,
+    "leap": 0,
+    "repeat": 0
    },
    "busy": 12,
    "held": 0,
@@ -1227,7 +1242,8 @@
    "held": 50,
    "snd": ["housepiano", "pluckbell", "nupluck"],
    "echo": 0.1,
-   "avoid": ["answer", "answerfall", "borrowed", "celloanswer", "chopped", "clave", "climb", "contrary", "countermel", "creep", "discooct", "dotted", "fastost", "highhold", "loftstab", "longfirst", "mutant", "octanswer", "octlift", "octpulse", "octwalk", "offbeat", "offentry", "onenote", "pedal", "phraseruns", "pushed", "roll", "salsoul", "seesaw", "sigh", "soar", "stab", "strarp", "tremanswer", "twostabs", "unison"],
+   "avoid": ["answer", "answerfall", "borrowed", "celloanswer", "chopped", "clave", "climb", "contrary", "counter", "countermel", "creep", "descend", "discooct", "dotted", "falls", "fastost", "highhold", "line", "loftstab", "longfirst", "mutant", "octanswer", "octlift", "octpulse", "octwalk", "offbeat", "offentry", "onenote", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "roll", "runs", "salsoul", "seesaw", "sigh", "soar", "stab", "strarp", "tremanswer", "trill", "twostabs", "unison", "violinrise"],
+   "avoid_t": ["climb", "descend", "falls", "line", "ost", "pizzost", "rain", "runs", "trill"],
    "was": 32
   },
   {
@@ -1263,7 +1279,8 @@
    "held": 0,
    "snd": ["housepiano", "junopoly", "junopluck"],
    "echo": 0.05,
-   "avoid": ["answer", "answerfall", "borrowed", "celloanswer", "clave", "countermel", "creep", "discooct", "dotted", "highhold", "loftstab", "longfirst", "mutant", "octanswer", "octlift", "octwalk", "offbeat", "offentry", "onenote", "phraseruns", "pushed", "roll", "seesaw", "soar", "stab", "strarp", "tremanswer", "twostabs", "unison", "violinrise"],
+   "avoid": ["answer", "answerfall", "borrowed", "celloanswer", "clave", "counter", "countermel", "creep", "discooct", "dotted", "falls", "fastost", "highhold", "loftstab", "mutant", "octanswer", "octlift", "octwalk", "offbeat", "offentry", "onenote", "phraseruns", "pushed", "rain", "roll", "runs", "seesaw", "sigh", "soar", "stab", "strarp", "tremanswer", "trill", "twostabs", "unison", "violinrise"],
+   "avoid_t": ["counter", "falls", "fastost", "rain", "runs", "trill"],
    "was": 33
   },
   {
@@ -1273,20 +1290,20 @@
    "voice": "line",
    "bars": 4,
    "notes": [
-    [25,7,1,"a"],
-    [26,9,1],
+    [25,9,1,"a"],
+    [26,10,1],
     [28,11,2],
-    [30,7,2,"L"],
-    [57,7,1,"a"],
-    [58,9,1],
-    [60,13,1],
-    [61,11,1],
-    [62,7,2,"L"]
+    [30,9,2,"L"],
+    [57,9,1,"a"],
+    [58,10,1],
+    [60,11,1],
+    [61,12,1],
+    [62,11,2,"L"]
    ],
-   "span": [7,13],
+   "span": [9,12],
    "shape": {
-    "step": 0,
-    "leap": 37.5,
+    "step": 75,
+    "leap": 0,
     "repeat": 12.5
    },
    "busy": 9,
@@ -1306,15 +1323,15 @@
    "notes": [
     [7,7,1,"La"],
     [22,7,1],
-    [23,9,1,"La"],
+    [23,8,1,"La"],
     [39,7,1,"La"],
     [55,7,1,"a"],
-    [58,9,1],
-    [61,11,1,"La"]
+    [58,8,1],
+    [61,9,1,"La"]
    ],
-   "span": [7,11],
+   "span": [7,9],
    "shape": {
-    "step": 0,
+    "step": 66.7,
     "leap": 0,
     "repeat": 33.3
    },
@@ -1356,7 +1373,8 @@
    "held": 0,
    "snd": ["housepiano", "nupluck", "glowkeys"],
    "echo": 0.15,
-   "avoid": ["celloanswer", "countermel", "octlift", "octwalk", "strarp", "unison"],
+   "avoid": ["answerfall", "celloanswer", "countermel", "dotted", "highhold", "octlift", "octwalk", "offentry", "pedal", "pushed", "strarp", "tremanswer", "unison"],
+   "avoid_t": ["dotted", "offentry", "pedal", "pushed", "tremanswer"],
    "was": 36
   },
   {
@@ -1390,7 +1408,8 @@
    "held": 0,
    "snd": ["housepiano", "junopluck", "glasskeys"],
    "echo": 0.15,
-   "avoid": ["answerfall", "celloanswer", "clave", "countermel", "creep", "dotted", "highhold", "loftstab", "mutant", "octlift", "octwalk", "offbeat", "offentry", "onenote", "phraseruns", "pushed", "salsoul", "seesaw", "soar", "stab", "strarp", "tremanswer", "twostabs", "unison"],
+   "avoid": ["answer", "answerfall", "celloanswer", "chopped", "clave", "climb", "contrary", "counter", "countermel", "creep", "descend", "discooct", "dotted", "falls", "fastost", "highhold", "line", "loftstab", "mutant", "octlift", "octpulse", "octwalk", "offbeat", "offentry", "onenote", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "soar", "stab", "strarp", "tremanswer", "trill", "twostabs", "unison"],
+   "avoid_t": ["answer", "chopped", "climb", "contrary", "counter", "descend", "discooct", "falls", "fastost", "line", "octpulse", "ost", "pedal", "pizzost", "rain", "roll", "runs", "sigh", "slowost", "trill"],
    "was": 37
   },
   {
@@ -1436,7 +1455,7 @@
     [22,0,1,"h"],
     [26,1,2,"h"],
     [29,4,1],
-    [30,5,1],
+    [30,4,1,"",1],
     [32,0,4,"h"],
     [39,1,1,"h"],
     [42,0,2,"h"],
@@ -1445,14 +1464,16 @@
     [55,1,1,"h"],
     [58,2,2,"h"],
     [60,5,1],
-    [61,6,1],
+    [61,4,1,"",1],
     [62,4,2]
    ],
    "busy": 18,
    "held": 18.8,
    "snd": ["housepiano", "glasskeys", "junopoly"],
    "echo": 0.15,
-   "avoid": ["answer", "answerfall", "borrowed", "celloanswer", "chopped", "clave", "climb", "contrary", "counter", "countermel", "creep", "discooct", "dotted", "highhold", "line", "loftstab", "longfirst", "mutant", "octanswer", "octlift", "octpulse", "octwalk", "offbeat", "offentry", "onenote", "phraseruns", "pushed", "roll", "runs", "salsoul", "seesaw", "sigh", "soar", "stab", "strarp", "tremanswer", "twostabs", "unison", "violinrise"],
+   "avoid": ["answer", "answerfall", "borrowed", "celloanswer", "chopped", "clave", "climb", "contrary", "counter", "countermel", "creep", "descend", "discooct", "dotted", "falls", "fastost", "highhold", "line", "loftstab", "longfirst", "mutant", "octanswer", "octlift", "octpulse", "octwalk", "offbeat", "offentry", "onenote", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "roll", "runs", "salsoul", "seesaw", "sigh", "soar", "stab", "strarp", "tremanswer", "trill", "twostabs", "unison", "violinrise"],
+   "avoid_t": ["falls", "fastost", "ost", "pedal", "pizzost", "rain"],
+   "tight": 11,
    "was": 39
   },
   {
@@ -1476,7 +1497,8 @@
    "held": 0,
    "snd": ["housepiano", "kalimba", "dxbell"],
    "echo": 0.15,
-   "avoid": [],
+   "avoid": ["falls", "pedal", "phraseruns", "tremanswer"],
+   "avoid_t": ["falls", "pedal", "phraseruns", "tremanswer"],
    "was": 40
   },
   {
@@ -1532,7 +1554,7 @@
    "snd": ["junopoly", "m1organ", "lofistab", "velvetstab"],
    "echo": 0.2,
    "nf": 1,
-   "avoid": ["celloanswer", "countermel", "glidepad", "octanswer", "octlift", "soar", "swell"],
+   "avoid": ["celloanswer", "countermel", "glidepad", "highhold", "octanswer", "octlift", "soar"],
    "was": 41
   },
   {
@@ -1578,7 +1600,7 @@
    "snd": ["dxhammond", "talkbox", "junopoly", "velvetstab"],
    "echo": 0.2,
    "nf": 1,
-   "avoid": ["answerfall", "strarp", "susrep", "swell", "swelldrop", "swellhit"],
+   "avoid": ["answerfall", "strarp", "swell", "swelldrop", "swellhit"],
    "was": 42
   },
   {
@@ -1628,7 +1650,7 @@
    "snd": ["m1organ", "lofistab", "dxclav", "samplerpoly"],
    "echo": 0.2,
    "nf": 1,
-   "avoid": ["bloom", "celloanswer", "countermel", "discooct", "glidepad", "highhold", "mutant", "octpulse", "offentry", "soar", "susrep", "swell", "swelldrop", "swellhit"],
+   "avoid": ["bloom", "celloanswer", "countermel", "discooct", "glidepad", "mutant", "octpulse", "soar", "susrep", "swell", "swelldrop", "swellhit"],
    "was": 43
   },
   {
@@ -1669,7 +1691,7 @@
    "snd": ["talkbox", "junopoly", "m1organ", "samplerpoly"],
    "echo": 0.2,
    "nf": 1,
-   "avoid": ["bloom", "countermel", "discooct", "glidepad", "mutant", "octlift", "sigh", "strarp", "swell", "swelldrop", "unison"],
+   "avoid": ["bloom", "countermel", "discooct", "glidepad", "highhold", "mutant", "octlift", "octpulse", "octwalk", "sigh", "strarp", "unison"],
    "was": 44
   },
   {
@@ -1791,7 +1813,7 @@
    "echo": 0.3,
    "nf": 1,
    "full": 1,
-   "avoid": ["mutant", "octwalk", "sigh", "soar", "strarp", "swell", "swelldrop"],
+   "avoid": ["mutant", "octwalk", "sigh", "soar", "strarp", "swelldrop"],
    "was": 46
   },
   {
@@ -1872,7 +1894,7 @@
    "echo": 0.25,
    "nf": 1,
    "full": 1,
-   "avoid": ["strarp", "swell", "swelldrop"],
+   "avoid": ["offentry", "strarp"],
    "was": 47
   },
   {
@@ -2115,7 +2137,7 @@
    "echo": 0.25,
    "nf": 1,
    "full": 1,
-   "avoid": ["answerfall", "countermel", "highhold", "octanswer", "octlift", "soar", "strarp", "swell"],
+   "avoid": ["countermel", "highhold", "octanswer", "octlift", "soar", "strarp", "swell", "swelldrop"],
    "was": 50
   },
   {
@@ -2180,7 +2202,7 @@
    "echo": 0.25,
    "nf": 1,
    "full": 1,
-   "avoid": ["swelldrop"],
+   "avoid": ["offentry", "swelldrop"],
    "was": 51
   },
   {
@@ -2262,7 +2284,8 @@
    "held": 0,
    "snd": ["dxfullstr", "italosq", "sublead", "fmsax"],
    "echo": 0.15,
-   "avoid": ["bloom", "callswell", "clave", "glidepad", "loftstab", "offbeat", "pushed", "stab", "strarp", "susrep", "swell", "swelldrop", "swellhit", "unison"],
+   "avoid": ["bloom", "callswell", "clave", "counter", "creep", "dotted", "falls", "fastost", "glidepad", "loftstab", "octlift", "offbeat", "onenote", "pedal", "phraseruns", "pushed", "rain", "roll", "runs", "stab", "strarp", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "trill", "twostabs", "unison"],
+   "avoid_t": ["counter", "creep", "dotted", "falls", "fastost", "octlift", "onenote", "pedal", "phraseruns", "rain", "roll", "runs", "trem", "tremanswer", "tremgate", "tremrise", "trill", "twostabs"],
    "was": 54
   },
   {
@@ -2272,33 +2295,35 @@
    "voice": "line",
    "bars": 4,
    "notes": [
-    [0,4,3,"L"],
-    [3,6,1],
-    [6,7,4,"La"],
-    [11,6,2],
-    [15,4,5,"La"],
-    [22,6,2],
-    [26,7,2],
-    [30,9,3,"a"],
-    [35,7,2],
-    [38,6,4,"L"],
-    [43,4,2],
-    [47,2,5,"La"],
-    [54,4,2],
-    [58,6,2],
-    [62,4,2,"La"]
+    [0,7,3,"L"],
+    [3,8,1],
+    [6,9,4,"La"],
+    [11,8,2],
+    [15,7,5,"La"],
+    [22,8,2],
+    [26,9,2],
+    [30,11,3,"a"],
+    [35,11,2],
+    [38,9,4,"L"],
+    [43,8,2],
+    [47,7,5,"La"],
+    [54,8,2],
+    [58,9,2],
+    [62,7,2,"La"]
    ],
-   "span": [2,9],
+   "span": [7,11],
    "shape": {
-    "step": 28.6,
+    "step": 71.4,
     "leap": 0,
-    "repeat": 0
+    "repeat": 7.1
    },
    "busy": 15,
    "held": 28.1,
    "snd": ["fmgrowl"],
    "echo": 0.25,
-   "avoid": ["answerfall", "bloom", "borrowed", "callswell", "celloanswer", "climb", "countermel", "creep", "descend", "discooct", "dotted", "glidepad", "held", "highhold", "line", "loftstab", "mutant", "octanswer", "octlift", "octpulse", "octwalk", "offbeat", "offentry", "onenote", "phraseruns", "pushed", "runs", "salsoul", "seesaw", "sigh", "soar", "stab", "strarp", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremrise", "twostabs", "unison"],
+   "avoid": ["answerfall", "bloom", "borrowed", "clave", "climb", "contrary", "counter", "countermel", "creep", "descend", "discooct", "dotted", "falls", "fastost", "glidepad", "held", "highhold", "line", "octanswer", "octlift", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "rain", "roll", "runs", "salsoul", "seesaw", "sigh", "slowost", "soar", "stab", "strarp", "susrep", "trem", "tremanswer", "tremgate", "tremrise", "trill", "twostabs", "unison", "violinrise"],
+   "avoid_t": ["borrowed", "dotted", "falls", "highhold", "offbeat", "ost", "pizzost", "rain", "roll", "tremrise", "trill"],
+   "tight": 2,
    "was": 55
   },
   {
@@ -2334,7 +2359,8 @@
    "snd": ["fmwah"],
    "echo": 0.06,
    "dodge": 1,
-   "avoid": [],
+   "avoid": ["answerfall", "bloom", "discooct", "mutant", "offbeat", "onenote", "phraseruns", "pushed", "roll", "stab", "swell", "swelldrop", "swellhit"],
+   "avoid_t": ["answerfall", "bloom", "discooct", "mutant", "offbeat", "onenote", "phraseruns", "pushed", "roll", "stab", "swell", "swelldrop", "swellhit"],
    "was": 56
   },
   {
@@ -2345,37 +2371,38 @@
    "bars": 4,
    "notes": [
     [0,0,1,"L"],
-    [2,2,1],
-    [4,4,2,"La"],
-    [10,4,1],
-    [12,7,2],
-    [16,9,2,"La"],
-    [20,7,1],
+    [2,1,1],
+    [4,2,2,"La"],
+    [10,3,1],
+    [12,4,2],
+    [16,7,2,"La"],
+    [20,6,1],
     [22,4,2],
     [26,2,1],
     [28,0,2],
     [32,0,1,"L"],
-    [34,2,1],
-    [36,4,2,"La"],
-    [42,4,1],
-    [44,7,2],
-    [48,9,2,"La"],
-    [52,7,1],
+    [34,1,1],
+    [36,2,2,"La"],
+    [42,3,1],
+    [44,4,2],
+    [48,7,2,"La"],
+    [52,6,1],
     [54,4,1],
     [56,2,1,"L"],
     [58,0,4,"L"]
    ],
-   "span": [0,9],
+   "span": [0,7],
    "shape": {
-    "step": 0,
-    "leap": 21.1,
-    "repeat": 15.8
+    "step": 52.6,
+    "leap": 10.5,
+    "repeat": 5.3
    },
    "busy": 20,
    "held": 6.3,
    "snd": ["fmwah"],
    "echo": 0.12,
-   "avoid": ["bloom", "octwalk", "sigh", "strarp", "unison"],
+   "avoid": ["answer", "bloom", "callswell", "celloanswer", "clave", "counter", "countermel", "creep", "dotted", "falls", "fastost", "glidepad", "held", "loftstab", "mutant", "octlift", "offbeat", "offentry", "onenote", "pedal", "phraseruns", "pushed", "rain", "roll", "runs", "salsoul", "seesaw", "sigh", "stab", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "trill", "twostabs", "unison", "violinrise"],
+   "avoid_t": ["answer", "celloanswer", "clave", "counter", "dotted", "falls", "fastost", "held", "loftstab", "mutant", "offbeat", "offentry", "onenote", "pedal", "phraseruns", "pushed", "rain", "roll", "runs", "salsoul", "seesaw", "stab", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "trill", "twostabs", "violinrise"],
    "was": 57
   },
   {
@@ -2412,7 +2439,8 @@
    "held": 0,
    "snd": ["warmbrass", "fmwah"],
    "echo": 0.2,
-   "avoid": ["strarp", "susrep"],
+   "avoid": ["callswell", "celloanswer", "chopped", "climb", "counter", "descend", "falls", "fastost", "octanswer", "octpulse", "ost", "phraseruns", "pizzost", "pushed", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "stab", "strarp", "susrep", "swell", "swelldrop", "swellhit", "tremanswer", "tremgate", "tremrise", "trill", "violinrise"],
+   "avoid_t": ["callswell", "celloanswer", "chopped", "climb", "counter", "descend", "falls", "fastost", "octanswer", "octpulse", "ost", "phraseruns", "pizzost", "pushed", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "stab", "susrep", "swell", "swelldrop", "swellhit", "tremanswer", "tremgate", "tremrise", "trill", "violinrise"],
    "was": 58
   },
   {
@@ -2436,7 +2464,8 @@
    "grow": "glow",
    "notes": [],
    "home": 66,
-   "avoid": ["countermel", "octanswer", "octwalk", "strarp", "unison"],
+   "avoid": ["answer", "answerfall", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "counter", "countermel", "descend", "discooct", "dotted", "falls", "fastost", "line", "loftstab", "longfirst", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "strarp", "susrep", "swell", "swelldrop", "trem", "tremanswer", "tremgate", "tremrise", "unison", "violinrise"],
+   "avoid_t": ["answer", "answerfall", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "line", "loftstab", "longfirst", "mutant", "octpulse", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "trem", "tremanswer", "tremgate", "tremrise", "violinrise"],
    "was": 60
   },
   {
@@ -2448,7 +2477,7 @@
    "grow": "octpop",
    "notes": [],
    "home": 77,
-   "avoid": ["answerfall", "callswell"],
+   "avoid": ["answerfall", "callswell", "contrary", "descend", "discooct", "highhold", "mutant", "octpulse", "seesaw"],
    "was": 61
   },
   {
@@ -2470,31 +2499,33 @@
    "bars": 4,
    "notes": [
     [0,11,3,"La"],
-    [4,9,1],
-    [6,11,2,"L"],
+    [4,11,1],
+    [6,12,2,"L"],
     [12,13,4,"L"],
-    [16,11,3,"La"],
-    [20,9,1],
-    [22,7,6,"L"],
+    [16,13,3,"La"],
+    [20,11,1],
+    [22,9,6,"L"],
     [32,11,3,"La"],
-    [36,9,1],
-    [38,11,2,"L"],
+    [36,11,1],
+    [38,12,2,"L"],
     [44,13,4,"L"],
-    [48,14,6,"L"],
+    [48,13,6,"L"],
     [56,11,4,"L"]
    ],
-   "span": [7,14],
+   "span": [9,13],
    "shape": {
-    "step": 8.3,
-    "leap": 16.7,
-    "repeat": 0
+    "step": 33.3,
+    "leap": 0,
+    "repeat": 33.3
    },
    "home": 79,
    "busy": 13,
    "held": 37.5,
    "snd": ["warmbrass", "fmsax", "housepiano"],
    "echo": 0.3,
-   "avoid": ["answerfall", "bloom", "borrowed", "callswell", "chopped", "climb", "contrary", "counter", "creep", "descend", "discooct", "falls", "fastost", "held", "highhold", "line", "loftstab", "longfirst", "mutant", "octanswer", "octlift", "octpulse", "octwalk", "offentry", "onenote", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "runs", "salsoul", "seesaw", "sigh", "slowost", "soar", "stab", "swellhit", "trill", "unison", "violinrise"],
+   "avoid": ["answer", "answerfall", "bloom", "borrowed", "callswell", "celloanswer", "chopped", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "highhold", "line", "loftstab", "longfirst", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "pushed", "rain", "roll", "runs", "salsoul", "seesaw", "soar", "stab", "strarp", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "trill", "unison"],
+   "avoid_t": ["answer", "celloanswer", "strarp", "tremanswer", "unison"],
+   "tight": 3,
    "was": 63
   },
   {
@@ -2530,8 +2561,7 @@
    "held": 59.4,
    "snd": ["warmbrass", "housepiano", "fmsax"],
    "echo": 0.3,
-   "avoid": ["answer", "bloom", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "contrary", "counter", "countermel", "creep", "descend", "discooct", "dotted", "falls", "fastost", "held", "line", "loftstab", "longfirst", "octanswer", "octlift", "octwalk", "offbeat", "offentry", "onenote", "pedal", "phraseruns", "pushed", "rain", "roll", "runs", "salsoul", "seesaw", "sigh", "soar", "stab", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremgate", "tremrise", "twostabs", "violinrise"],
-   "tight": 1,
+   "park": "not dealt today",
    "was": 64
   },
   {
@@ -2541,33 +2571,34 @@
    "voice": "line",
    "bars": 4,
    "notes": [
-    [0,13,1,"La"],
-    [2,9,1],
-    [4,7,1],
-    [6,4,2,"La"],
-    [16,13,1,"La"],
-    [18,9,1],
-    [20,7,1],
-    [22,0,3,"La"],
-    [32,13,1,"La"],
-    [34,9,1],
-    [36,7,1],
-    [38,4,2,"La"],
-    [48,16,1,"La"],
+    [0,11,1,"La"],
+    [2,10,1],
+    [4,9,1],
+    [6,7,2,"La"],
+    [16,11,1,"La"],
+    [18,10,1],
+    [20,9,1],
+    [22,7,3,"La"],
+    [32,11,1,"La"],
+    [34,10,1],
+    [36,9,1],
+    [38,7,2,"La"],
+    [48,14,1,"La"],
     [50,13,1],
-    [52,9,1],
-    [54,7,4,"La"]
+    [52,11,1],
+    [54,9,4,"La"]
    ],
-   "span": [0,16],
+   "span": [7,14],
    "shape": {
-    "step": 0,
-    "leap": 73.3,
+    "step": 46.7,
+    "leap": 20,
     "repeat": 0
    },
    "busy": 16,
    "held": 6.3,
    "snd": ["warmbrass"],
-   "avoid": [],
+   "avoid": ["answer", "bloom", "counter", "fastost", "longfirst", "ost", "phraseruns", "pizzost", "rain", "roll", "salsoul", "trem", "tremrise", "trill"],
+   "avoid_t": ["answer", "bloom", "counter", "fastost", "longfirst", "phraseruns", "rain", "roll", "salsoul", "trem", "tremrise", "trill"],
    "was": 65
   },
   {
@@ -2591,7 +2622,8 @@
    "busy": 4,
    "held": 40.6,
    "snd": ["fatsoft"],
-   "avoid": ["glidepad", "swell", "swelldrop"],
+   "avoid": ["answer", "answerfall", "borrowed", "callswell", "chopped", "clave", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "glidepad", "highhold", "line", "longfirst", "mutant", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "pizzost", "rain", "salsoul", "sigh", "slowost", "strarp", "susrep", "swell", "swelldrop", "trem", "tremanswer", "tremgate", "tremrise", "trill", "unison", "violinrise"],
+   "avoid_t": ["answer", "answerfall", "borrowed", "callswell", "chopped", "clave", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "highhold", "line", "longfirst", "mutant", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "pizzost", "rain", "salsoul", "sigh", "slowost", "strarp", "susrep", "trem", "tremanswer", "tremgate", "tremrise", "trill", "unison", "violinrise"],
    "was": 66
   },
   {
@@ -2601,25 +2633,26 @@
    "voice": "line",
    "bars": 4,
    "notes": [
-    [0,7,2,"La"],
-    [6,4,1,"L"],
-    [16,7,2,"La"],
-    [22,13,2,"L"],
-    [32,7,2,"La"],
-    [38,4,1,"L"],
-    [48,16,3,"La"]
+    [0,9,2,"La"],
+    [6,7,1,"L"],
+    [16,9,2,"La"],
+    [22,11,2,"L"],
+    [32,9,2,"La"],
+    [38,7,1,"L"],
+    [48,14,3,"La"]
    ],
-   "span": [4,16],
+   "span": [7,14],
    "shape": {
     "step": 0,
-    "leap": 100,
+    "leap": 16.7,
     "repeat": 0
    },
    "home": 74,
    "busy": 7,
    "held": 0,
    "snd": ["housepiano"],
-   "avoid": [],
+   "avoid": ["answerfall", "bloom", "falls", "fastost", "rain", "susrep", "swelldrop", "swellhit", "trem", "tremgate", "tremrise"],
+   "avoid_t": ["falls", "fastost", "rain", "trem", "tremgate", "tremrise"],
    "was": 67
   },
   {
@@ -2670,7 +2703,7 @@
    "busy": 15,
    "held": 0,
    "snd": ["fatsoft"],
-   "avoid": ["bloom", "contrary", "fastost", "octpulse", "slowost"],
+   "avoid": ["bloom", "contrary", "fastost", "octpulse"],
    "was": 69
   },
   {
@@ -2681,20 +2714,21 @@
    "bars": 4,
    "notes": [
     [14,7,1,"La"],
-    [30,4,1,"L"],
+    [30,9,1,"L"],
     [46,7,1,"La"],
-    [62,13,2,"L"]
+    [62,11,2,"L"]
    ],
-   "span": [4,13],
+   "span": [7,11],
    "shape": {
     "step": 0,
-    "leap": 100,
+    "leap": 33.3,
     "repeat": 0
    },
    "busy": 4,
    "held": 0,
    "snd": ["housepiano"],
-   "avoid": ["onenote", "swell", "swelldrop", "swellhit"],
+   "avoid": ["answerfall", "creep", "octlift", "onenote", "stab", "swell", "swelldrop", "swellhit"],
+   "avoid_t": ["creep", "octlift", "stab"],
    "was": 70
   },
   {
@@ -2720,7 +2754,8 @@
    "busy": 6,
    "held": 6.3,
    "snd": ["warmbrass"],
-   "avoid": ["bloom", "offentry", "susrep", "swell", "swelldrop", "swellhit"],
+   "avoid": ["answerfall", "bloom", "callswell", "celloanswer", "counter", "discooct", "falls", "fastost", "loftstab", "offentry", "pedal", "phraseruns", "pushed", "rain", "roll", "runs", "salsoul", "stab", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "unison"],
+   "avoid_t": ["answerfall", "callswell", "celloanswer", "counter", "discooct", "falls", "fastost", "loftstab", "pedal", "phraseruns", "pushed", "rain", "roll", "runs", "salsoul", "susrep", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "unison"],
    "was": 71
   },
   {
@@ -2742,7 +2777,7 @@
    "busy": 7,
    "held": 0,
    "snd": ["housepiano"],
-   "avoid": ["bloom", "callswell", "strarp", "susrep", "swell", "swelldrop", "swellhit"],
+   "avoid": ["answerfall", "bloom", "callswell", "strarp", "susrep", "swell", "swelldrop", "swellhit"],
    "was": 72
   },
   {
@@ -2754,24 +2789,24 @@
    "notes": [
     [0,7,1,"La"],
     [6,7,1],
-    [10,4,1,"L"],
+    [10,9,1,"L"],
     [16,7,1,"La"],
-    [22,13,2,"L"],
+    [22,11,2,"L"],
     [32,7,1,"La"],
-    [38,4,1,"L"],
-    [48,16,3,"La"]
+    [38,9,1,"L"],
+    [48,14,3,"La"]
    ],
-   "span": [4,16],
+   "span": [7,14],
    "shape": {
     "step": 0,
-    "leap": 85.7,
+    "leap": 42.9,
     "repeat": 14.3
    },
    "home": 69,
    "busy": 8,
    "held": 0,
    "snd": ["fmsax"],
-   "avoid": ["glidepad", "soar"],
+   "avoid": ["countermel", "glidepad", "sigh"],
    "was": 73
   },
   {
@@ -2796,7 +2831,8 @@
    "busy": 11,
    "held": 0,
    "snd": ["housepiano"],
-   "avoid": ["callswell", "fastost"],
+   "avoid": ["callswell", "counter", "fastost", "trem"],
+   "avoid_t": ["counter", "trem"],
    "was": 74
   },
   {
@@ -2844,7 +2880,8 @@
    "busy": 6,
    "held": 0,
    "snd": ["warmbrass"],
-   "avoid": [],
+   "avoid": ["answer", "answerfall", "borrowed", "callswell", "falls", "fastost", "highhold", "offentry", "rain", "trem", "tremgate", "tremrise", "trill", "unison"],
+   "avoid_t": ["answer", "answerfall", "borrowed", "falls", "fastost", "highhold", "offentry", "rain", "trem", "tremgate", "tremrise", "trill", "unison"],
    "was": 76
   },
   {
@@ -2854,21 +2891,22 @@
    "voice": "line",
    "bars": 4,
    "notes": [
-    [6,7,2,"La"],
-    [22,4,2,"L"],
-    [38,7,2,"La"],
-    [54,13,3,"L"]
+    [6,9,2,"La"],
+    [22,7,2,"L"],
+    [38,9,2,"La"],
+    [54,11,3,"L"]
    ],
-   "span": [4,13],
+   "span": [7,11],
    "shape": {
     "step": 0,
-    "leap": 100,
+    "leap": 0,
     "repeat": 0
    },
    "busy": 4,
    "held": 0,
    "snd": ["fatsoft"],
-   "avoid": [],
+   "avoid": ["bloom", "counter", "fastost", "trem"],
+   "avoid_t": ["counter", "fastost", "trem"],
    "was": 77
   },
   {
@@ -2890,7 +2928,8 @@
    "busy": 2,
    "held": 0,
    "snd": ["warmbrass"],
-   "avoid": [],
+   "avoid": ["runs", "swell", "swelldrop", "swellhit"],
+   "avoid_t": ["runs"],
    "was": 78
   },
   {
@@ -2914,7 +2953,8 @@
    "busy": 4,
    "held": 28.1,
    "snd": ["breathlead"],
-   "avoid": ["bloom"],
+   "avoid": ["answerfall", "bloom", "borrowed", "clave", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "highhold", "line", "octpulse", "offbeat", "offentry", "ost", "pizzost", "rain", "salsoul", "strarp", "susrep", "swelldrop", "trem", "tremanswer", "tremgate", "tremrise", "trill", "unison"],
+   "avoid_t": ["answerfall", "borrowed", "clave", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "highhold", "line", "offbeat", "offentry", "ost", "pizzost", "rain", "salsoul", "strarp", "susrep", "trem", "tremanswer", "tremgate", "tremrise", "trill", "unison"],
    "was": 79
   },
   {
@@ -2924,25 +2964,26 @@
    "voice": "line",
    "bars": 4,
    "notes": [
-    [0,7,3,"La"],
-    [6,4,2,"L"],
-    [16,7,3,"La"],
-    [22,13,3,"L"],
-    [32,7,3,"La"],
-    [38,4,2,"L"],
-    [48,16,4,"La"]
+    [0,9,3,"La"],
+    [6,7,2,"L"],
+    [16,9,3,"La"],
+    [22,11,3,"L"],
+    [32,9,3,"La"],
+    [38,7,2,"L"],
+    [48,14,4,"La"]
    ],
-   "span": [4,16],
+   "span": [7,14],
    "shape": {
     "step": 0,
-    "leap": 100,
+    "leap": 16.7,
     "repeat": 0
    },
    "home": 76,
    "busy": 7,
    "held": 6.3,
    "snd": ["fatsoft"],
-   "avoid": ["countermel", "discooct", "glidepad", "octpulse", "swelldrop"],
+   "avoid": ["answer", "answerfall", "bloom", "borrowed", "chopped", "climb", "counter", "descend", "discooct", "falls", "fastost", "highhold", "line", "loftstab", "longfirst", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pizzost", "rain", "salsoul", "sigh", "soar", "strarp", "susrep", "swell", "swelldrop", "trem", "tremanswer", "tremgate", "tremrise", "trill", "unison", "violinrise"],
+   "avoid_t": ["answer", "counter", "descend", "discooct", "falls", "fastost", "highhold", "line", "loftstab", "longfirst", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "ost", "pizzost", "rain", "salsoul", "soar", "strarp", "tremanswer", "tremgate", "tremrise", "trill", "unison"],
    "was": 80
   },
   {
@@ -2954,7 +2995,7 @@
    "grow": "answer",
    "notes": [],
    "home": 74,
-   "avoid": ["bloom", "susrep", "swell", "swelldrop", "swellhit"],
+   "avoid": ["answerfall", "bloom", "susrep", "swell", "swelldrop", "swellhit"],
    "was": 81
   },
   {
@@ -2966,7 +3007,8 @@
    "grow": "glow",
    "notes": [],
    "home": 72,
-   "avoid": ["countermel", "octanswer", "octwalk", "strarp", "swell", "unison"],
+   "avoid": ["answer", "answerfall", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "counter", "countermel", "descend", "discooct", "dotted", "falls", "fastost", "line", "loftstab", "longfirst", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "strarp", "susrep", "swell", "swelldrop", "trem", "tremanswer", "tremgate", "tremrise", "unison", "violinrise"],
+   "avoid_t": ["answer", "answerfall", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "line", "loftstab", "longfirst", "mutant", "octpulse", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "trem", "tremanswer", "tremgate", "tremrise", "violinrise"],
    "was": 82
   },
   {
@@ -2978,7 +3020,8 @@
    "grow": "high",
    "notes": [],
    "home": 78,
-   "avoid": ["celloanswer", "mutant", "octanswer", "octwalk", "strarp"],
+   "avoid": ["answer", "answerfall", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "line", "loftstab", "longfirst", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pizzost", "rain", "roll", "salsoul", "sigh", "slowost", "strarp", "susrep", "swell", "swelldrop", "trem", "tremanswer", "tremgate", "tremrise", "violinrise"],
+   "avoid_t": ["answer", "answerfall", "borrowed", "callswell", "chopped", "clave", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "line", "loftstab", "longfirst", "octpulse", "offbeat", "offentry", "ost", "pizzost", "rain", "roll", "salsoul", "sigh", "slowost", "susrep", "trem", "tremanswer", "tremgate", "tremrise", "violinrise"],
    "was": 83
   },
   {
@@ -3002,7 +3045,8 @@
    "grow": "glow",
    "notes": [],
    "home": 68,
-   "avoid": ["bloom", "countermel", "octanswer", "octwalk", "strarp", "swell", "swelldrop", "unison"],
+   "avoid": ["answer", "answerfall", "bloom", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "counter", "countermel", "descend", "discooct", "dotted", "falls", "fastost", "line", "loftstab", "longfirst", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "strarp", "susrep", "swell", "swelldrop", "trem", "tremanswer", "tremgate", "tremrise", "unison", "violinrise"],
+   "avoid_t": ["answer", "answerfall", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "line", "loftstab", "longfirst", "mutant", "octpulse", "offbeat", "offentry", "ost", "pedal", "phraseruns", "pizzost", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "susrep", "trem", "tremanswer", "tremgate", "tremrise", "violinrise"],
    "was": 85
   },
   {
@@ -3014,20 +3058,20 @@
    "notes": [
     [0,7,2,"La"],
     [4,9,1],
-    [6,11,2],
-    [10,9,1],
+    [6,10,2],
+    [10,8,1],
     [12,7,3,"L"],
-    [32,7,2,"La"],
+    [32,9,2,"La"],
     [36,11,1],
-    [38,13,2],
-    [42,11,1],
+    [38,12,2],
+    [42,10,1],
     [44,9,4,"L"]
    ],
-   "span": [7,13],
+   "span": [7,12],
    "shape": {
-    "step": 0,
-    "leap": 11.1,
-    "repeat": 11.1
+    "step": 44.4,
+    "leap": 0,
+    "repeat": 0
    },
    "home": 76,
    "busy": 10,
@@ -3035,7 +3079,8 @@
    "snd": ["minilead", "vapluck", "fmvibes"],
    "echo": 0.25,
    "breath": 1,
-   "avoid": ["bloom", "callswell", "celloanswer", "climb", "countermel", "descend", "discooct", "glidepad", "highhold", "line", "loftstab", "mutant", "octanswer", "octpulse", "octwalk", "offentry", "ost", "pedal", "pizzost", "runs", "sigh", "soar", "stab", "strarp", "susrep", "swell", "swelldrop", "swellhit", "tremanswer", "tremgate", "violinrise"],
+   "avoid": ["answerfall", "bloom", "callswell", "celloanswer", "chopped", "climb", "counter", "countermel", "descend", "discooct", "falls", "fastost", "glidepad", "line", "loftstab", "mutant", "octpulse", "octwalk", "offbeat", "offentry", "pedal", "phraseruns", "pushed", "rain", "roll", "runs", "salsoul", "sigh", "soar", "stab", "strarp", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "unison", "violinrise"],
+   "avoid_t": ["falls", "fastost", "offbeat", "phraseruns", "pushed", "rain", "roll", "salsoul", "trem", "tremrise", "unison"],
    "was": 86
   },
   {
@@ -3046,16 +3091,16 @@
    "bars": 4,
    "notes": [
     [0,9,3,"La"],
-    [6,7,2],
-    [10,4,2,"L"],
+    [6,8,2],
+    [10,7,2,"L"],
     [52,7,1],
-    [54,9,2,"L"]
+    [54,8,2,"L"]
    ],
-   "span": [4,9],
+   "span": [7,9],
    "shape": {
-    "step": 0,
-    "leap": 50,
-    "repeat": 0
+    "step": 75,
+    "leap": 0,
+    "repeat": 25
    },
    "home": 68,
    "busy": 5,
@@ -3063,7 +3108,8 @@
    "snd": ["vaspace", "vawhistle", "vasaw"],
    "echo": 0.35,
    "breath": 1,
-   "avoid": ["bloom", "borrowed", "callswell", "celloanswer", "chopped", "discooct", "offbeat", "offentry", "sigh", "soar", "susrep", "swell", "swelldrop", "swellhit", "trem", "violinrise"],
+   "avoid": ["answerfall", "bloom", "borrowed", "chopped", "climb", "counter", "descend", "discooct", "fastost", "highhold", "line", "longfirst", "mutant", "octpulse", "offbeat", "offentry", "ost", "pedal", "pizzost", "rain", "salsoul", "sigh", "strarp", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "unison", "violinrise"],
+   "avoid_t": ["counter", "descend", "fastost", "highhold", "longfirst", "octpulse", "ost", "pedal", "pizzost", "rain", "salsoul", "tremanswer", "tremgate", "tremrise", "unison"],
    "was": 87
   },
   {
@@ -3073,22 +3119,22 @@
    "voice": "line",
    "bars": 4,
    "notes": [
-    [2,7,1],
+    [2,10,1],
     [4,9,2,"La"],
     [8,11,1,"L"],
-    [11,9,1],
-    [12,7,2,"L"],
-    [34,7,1],
+    [11,10,1],
+    [12,9,2,"L"],
+    [34,10,1],
     [36,9,2,"La"],
-    [40,13,1,"L"],
-    [43,11,1],
-    [44,9,2,"L"]
+    [40,11,1,"L"],
+    [43,10,1],
+    [44,11,2,"L"]
    ],
-   "span": [7,13],
+   "span": [9,11],
    "shape": {
-    "step": 0,
-    "leap": 11.1,
-    "repeat": 11.1
+    "step": 77.8,
+    "leap": 0,
+    "repeat": 0
    },
    "home": 75,
    "busy": 10,
@@ -3096,7 +3142,8 @@
    "snd": ["fmvibes", "minilead", "vapluck"],
    "echo": 0.2,
    "breath": 1,
-   "avoid": ["answer", "borrowed", "climb", "descend", "discooct", "held", "line", "longfirst", "octanswer", "octwalk", "pedal", "runs", "salsoul", "sigh", "slowost", "strarp"],
+   "avoid": ["borrowed", "celloanswer", "climb", "descend", "falls", "line", "longfirst", "ost", "pedal", "pizzost", "runs", "salsoul", "slowost", "swell", "trem", "tremanswer", "tremgate", "tremrise", "unison"],
+   "avoid_t": ["celloanswer", "pedal", "runs", "trem", "tremanswer", "tremgate", "tremrise", "unison"],
    "was": 88
   },
   {
@@ -3109,12 +3156,12 @@
     [0,7,6,"La"],
     [8,9,4,"L"],
     [32,11,6,"La"],
-    [40,7,4,"L"]
+    [40,9,4,"L"]
    ],
    "span": [7,11],
    "shape": {
     "step": 0,
-    "leap": 33.3,
+    "leap": 0,
     "repeat": 0
    },
    "busy": 4,
@@ -3122,7 +3169,9 @@
    "snd": ["vaspace", "minilead", "vawhistle"],
    "echo": 0.3,
    "breath": 1,
-   "avoid": ["answer", "borrowed", "climb", "descend", "discooct", "falls", "glidepad", "held", "highhold", "line", "longfirst", "octanswer", "octpulse", "rain", "seesaw", "sigh", "slowost", "soar", "strarp", "swell", "tremanswer", "violinrise"],
+   "avoid": ["answer", "answerfall", "bloom", "borrowed", "callswell", "celloanswer", "chopped", "clave", "climb", "counter", "descend", "discooct", "dotted", "falls", "fastost", "glidepad", "held", "highhold", "line", "loftstab", "longfirst", "mutant", "octanswer", "octpulse", "octwalk", "offbeat", "offentry", "ost", "pedal", "pizzost", "rain", "roll", "salsoul", "seesaw", "sigh", "slowost", "soar", "strarp", "susrep", "swell", "swelldrop", "trem", "tremanswer", "tremgate", "tremrise", "unison", "violinrise"],
+   "avoid_t": ["callswell", "celloanswer", "chopped", "counter", "dotted", "fastost", "highhold", "loftstab", "mutant", "offentry", "ost", "pedal", "pizzost", "roll", "salsoul", "trem", "tremrise", "unison"],
+   "tight": 11,
    "was": 89
   },
   {
@@ -3133,14 +3182,14 @@
    "bars": 4,
    "notes": [
     [0,9,2,"La"],
-    [3,11,1],
-    [6,13,2],
-    [10,11,1],
+    [3,10,1],
+    [6,11,2],
+    [10,10,1],
     [12,9,3,"L"]
    ],
-   "span": [9,13],
+   "span": [9,11],
    "shape": {
-    "step": 0,
+    "step": 100,
     "leap": 0,
     "repeat": 0
    },
@@ -3150,7 +3199,8 @@
    "snd": ["minilead", "fmvibes", "vapluck"],
    "echo": 0.25,
    "breath": 1,
-   "avoid": ["answerfall", "bloom", "callswell", "discooct", "mutant", "octwalk", "ost", "pedal", "pizzost", "sigh", "slowost", "soar", "swell", "swelldrop", "swellhit"],
+   "avoid": ["answerfall", "bloom", "celloanswer", "chopped", "counter", "discooct", "falls", "held", "line", "ost", "pedal", "phraseruns", "pizzost", "pushed", "roll", "runs", "sigh", "stab", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "unison"],
+   "avoid_t": ["celloanswer", "discooct", "falls", "phraseruns", "pushed", "roll", "runs", "stab", "trem", "tremanswer", "tremgate", "tremrise", "unison"],
    "was": 90
   },
   {
@@ -3163,14 +3213,14 @@
     [8,4,2,"L"],
     [12,7,3,"La"],
     [32,7,1,"L"],
-    [35,9,1],
-    [38,11,2,"L"],
+    [35,8,1],
+    [38,9,2,"L"],
     [44,7,4,"L"]
    ],
-   "span": [4,11],
+   "span": [4,9],
    "shape": {
-    "step": 0,
-    "leap": 40,
+    "step": 40,
+    "leap": 20,
     "repeat": 20
    },
    "home": 74,
@@ -3179,7 +3229,8 @@
    "snd": ["vapluck", "vaspace", "minilead"],
    "echo": 0.3,
    "breath": 1,
-   "avoid": ["callswell", "counter", "octanswer", "octwalk", "pedal", "runs", "swell", "swellhit"],
+   "avoid": ["answerfall", "bloom", "callswell", "celloanswer", "discooct", "falls", "loftstab", "octanswer", "offentry", "pedal", "phraseruns", "pushed", "roll", "runs", "salsoul", "stab", "strarp", "susrep", "swell", "swelldrop", "swellhit", "tremgate", "tremrise", "unison"],
+   "avoid_t": ["callswell", "celloanswer", "discooct", "falls", "loftstab", "offentry", "phraseruns", "pushed", "roll", "salsoul", "stab", "tremgate", "tremrise", "unison"],
    "was": 91
   },
   {
@@ -3207,7 +3258,8 @@
    "snd": ["fmvibes", "vaspace", "vapluck"],
    "echo": 0.35,
    "breath": 1,
-   "avoid": ["callswell", "creep", "falls", "held", "octlift", "octpulse", "onenote", "seesaw", "sigh", "swelldrop"],
+   "avoid": ["bloom", "callswell", "climb", "creep", "descend", "falls", "fastost", "held", "loftstab", "octanswer", "octlift", "octpulse", "octwalk", "onenote", "ost", "phraseruns", "pizzost", "rain", "roll", "salsoul", "seesaw", "sigh", "slowost", "strarp", "susrep", "swelldrop", "tremanswer", "tremgate", "tremrise", "unison"],
+   "avoid_t": ["bloom", "climb", "descend", "fastost", "loftstab", "octanswer", "octwalk", "ost", "phraseruns", "pizzost", "rain", "roll", "salsoul", "slowost", "strarp", "susrep", "tremanswer", "tremgate", "tremrise", "unison"],
    "was": 92
   },
   {
@@ -3217,8 +3269,8 @@
    "voice": "line",
    "bars": 4,
    "notes": [
-    [0,4,1,"L"],
-    [2,7,1],
+    [0,7,1,"L"],
+    [2,8,1],
     [4,9,2,"La"],
     [8,11,2,"L"],
     [12,13,3,"L"],
@@ -3227,10 +3279,10 @@
     [40,9,2,"L"],
     [44,7,3,"L"]
    ],
-   "span": [4,13],
+   "span": [7,13],
    "shape": {
-    "step": 0,
-    "leap": 12.5,
+    "step": 25,
+    "leap": 0,
     "repeat": 12.5
    },
    "home": 79,
@@ -3239,7 +3291,8 @@
    "snd": ["minilead", "vapluck", "vasaw"],
    "echo": 0.2,
    "breath": 1,
-   "avoid": ["bloom", "callswell", "climb", "descend", "discooct", "falls", "fastost", "glidepad", "line", "octanswer", "octwalk", "pedal", "slowost", "susrep", "swell", "swelldrop", "swellhit", "tremanswer", "tremgate", "violinrise"],
+   "avoid": ["answer", "answerfall", "bloom", "callswell", "celloanswer", "climb", "countermel", "descend", "discooct", "falls", "fastost", "glidepad", "line", "loftstab", "octanswer", "octpulse", "octwalk", "offentry", "pedal", "phraseruns", "pushed", "rain", "roll", "runs", "salsoul", "sigh", "slowost", "stab", "susrep", "swell", "swelldrop", "swellhit", "trem", "tremanswer", "tremgate", "tremrise", "unison", "violinrise"],
+   "avoid_t": ["celloanswer", "loftstab", "offentry", "pushed", "rain", "roll", "trem", "tremrise", "unison"],
    "was": 93
   }
  ]
