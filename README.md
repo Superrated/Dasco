@@ -60,7 +60,7 @@ python3 build.py        # writes index.html, sw.js, dist/index.html, dist/sw.js 
 | `src/js/00-core.js` | Helpers, music theory (scale, chords, `chordNotes`; generated approach lists `chordApproaches`/`chordStepOff` per chord type), part list `PL`, colours `COL`, era defaults `ERA` |
 | `src/js/10-state.js` | The single state object `S` and first-run defaults |
 | `src/js/20-part-basics.js` | Style lists, the drum templates (`DRUM_T`, `DRUM_X`), motifs, the string style list |
-| `src/js/21-hook-library.js` | Every written hook (`HOOK_LIB`), hook sounds (`HOOK_SND`), `hookOf` |
+| `src/js/21-hook-library.js` | `hookOf`, `loadHooks`, `attachHookTags`. The cards themselves (`HOOK_LIB`, `HOOK_SND`, `HOOK_TAGS`) are data in `data/hooks.json` (phase 4, `tools/extract-phase4.mjs`) |
 | `src/js/22-pattern-libraries.js` | The pattern libraries as text: `PERC_T`, `BASS_LIB`, `GTR_LIB`, `GTR_LINES`, `KEYS_LIB`, plus the card pass (new patterns, the `*_SKIP` lists, `bassDealLine`, `keysDealL`) |
 | `src/js/23-string-moves.js` | String styles as written phrases (`str4`, `STR_WRITTEN`, `STR_OST`) |
 | `src/js/24-generators.js` | Part writing: `GEN.<part>(seed, density, rng)` returns the pattern. `parseBass`, pitch helpers, the arp (v1.760 `ARP_WORLD`: per-world corpus recipes as the knob-free defaults — italo falls at 8ths, munich pulses, paris down-up, cosmic dotted/triplet rates, modern walks; `ARP_OLD` keeps the pre-rebuild defaults for TONIGHT TWO), `balance`, `regen`, groove B (`makeB`), shaping |
