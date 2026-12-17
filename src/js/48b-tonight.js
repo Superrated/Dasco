@@ -76,6 +76,7 @@ const TN_SIDE = {
   strturn: v => (v ? 'NOTES KEPT' : 'AS SHIPPED'),
   vibtap: v => (v ? 'VIBRATO TAPERED' : 'AS SHIPPED'),
   strpass: v => (v ? 'CHECKED AT EVERY STEP' : 'AS SHIPPED'),
+  strwin: v => (v ? 'FITS BOTH CHORDS' : 'KEEPS THE BAR CHORD'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
   dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
@@ -100,6 +101,7 @@ function tnResetAB() {
   VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER: the shipped default tapers the strings vibrato at the top */
   STRPASS_OLD = false; /* STRINGS MIGRATION: the shipped default is the strings resolution pass (50i-strpass.js) */
   STRCH_OFF = false;
+  STRWIN_BOTH = false; /* the turn-window third option: off = TURN SEAM FIX 2 as shipped */
   VOXCUT_OLD = false; /* PATCH CUTOFF FIXES (2026-12-16): the shipped default is the fixed patches */
   DXSTR_OLD = false;
   DWELL_OLD = false;
@@ -322,6 +324,9 @@ function tnSetup(x) {
   if (x.kind === 'strturn')
     /* TURN SEAM FIX 2: playback-time A/B — PLAY.hstr and strChordAhead read STRTURN_OLD per step */
     STRTURN_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'strwin')
+    /* the turn-window third option: playback-time A/B, strPassLine / strChordPlan read STRWIN_BOTH per emission */
+    STRWIN_BOTH = !!x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'strpass')
     /* STRINGS MIGRATION: playback-time A/B — strPassLine / strChordPlan read STRPASS_OLD at every strings emission */
     STRPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];

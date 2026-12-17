@@ -66,3 +66,18 @@ ahead of their step. Section 2 reads the chord track itself.
 main v1.897 → branch: strings clash 8.9 → 5.7, hook clash 13.6 → 12.0, keys clash 8.6 → 7.8, FIT offenders
 13 → 10 (hard 9 → 5); strings out-of-key 1.7 → 1.5. The ruler changed in this batch (fresh browser context per
 groove, dice re-seeded after the groove loads), so older baselines are not comparable.
+
+## 5. The turn, third option: STRWIN_BOTH (A/B item `str-turn-both`, on #23)
+
+Wim was unsure whether the strings should follow the turn. The third option: a held strings tone that fits the bar's
+chord but not the V moves to a tone that fits both, or ends. Off = TURN SEAM FIX 2 as shipped. Lab, 1,000 seeds:
+
+| | off | on |
+|---|---|---|
+| illegal held-over, turn window | 103 (0.34%) | **25 (0.08%)** |
+| illegal held-over, any | 109 (0.36%) | **31 (0.10%)** |
+| grooves whose strings change | | 71/1000 (keys 23, guitar 17 through the shared guards) |
+| cross-layer rubs / tritones per 100 pairs | 1.22 / 2.69 | 1.22 / 2.69 |
+
+Frozen scorecard, off vs on (`SC_PRE='STRWIN_BOTH=true'`): every cell within 0.3; of the 24 frozen grooves only #23
+(bar 8: held A5 moves to G#5 at the turn) and 8834 change. #21's turnover is not touched by it.

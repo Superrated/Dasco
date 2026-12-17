@@ -57,6 +57,17 @@ function spassVerdict(A, m) {
   if (v !== 'illegal' || !hpassWindow(A)) return v;
   return hpassIn(chtrackEntry(slotAt(Math.floor(A / 16))), m) === 'illegal' ? 'illegal' : 'window';
 }
+/* STRWIN_BOTH (2026-12-17, Wim unsure whether the strings should follow the turn): the third option. In the flourish
+   turn window the strings keep the bar's chord (TURN SEAM FIX 2), so a held tone legal under the bar chord but
+   illegal under the V the band turns to ('window') rang on against the band — 103 per 1,000 lab grooves. With the
+   flag on, such a HELD tone is treated as wrong there: it moves to the nearest tone legal under BOTH chords (the
+   landing rule already demands both inside the window), and with none close it ends. Attacks and short notes keep
+   the window's benefit of the doubt. Off = TURN SEAM FIX 2 as shipped; A/B item str-turn-both. */
+let STRWIN_BOTH = false;
+function spassHeldBad(A, m) {
+  const v = spassVerdict(A, m);
+  return v === 'illegal' || (STRWIN_BOTH && v === 'window');
+}
 /* another part's held tone sounding at time tX a semitone (pitch class) from m, within two octaves */
 function spassNeighbourAt(tX, m, onlyLead) {
   const pc = ((Math.round(m) % 12) + 12) % 12;
@@ -91,7 +102,7 @@ function strPassLine(t, m, lenSec, raw, fol) {
   const prev = SPASSLINE.m,
     prevOk = SPASSLINE.ok && prev != null && s0 - SPASSLINE.s <= 16;
   const bad = (A, q, held) => {
-    if (spassVerdict(A, q) === 'illegal') return true;
+    if (held ? spassHeldBad(A, q) : spassVerdict(A, q) === 'illegal') return true;
     return held && spassNeighbourAt(t + (A - s0) * d, q, true) != null; /* the strings × hook seam */
   };
   const landing = (A, cur) => {
@@ -228,7 +239,7 @@ function strChordPlan(t, notes, lenSec, o, cont) {
       segK = fromK,
       moved = false;
     for (let A = s0 + fromK + (first ? 0 : 1); A <= lastA; A++) {
-      if (spassVerdict(A, cur) !== 'illegal') continue;
+      if (!spassHeldBad(A, cur)) continue;
       const q = landing(A, cur, i);
       /* zero-length when it moves at the very first step: the stagger needs it */
       segs.push({ k0: segK, k1: A - s0, m: cur });

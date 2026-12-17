@@ -183,6 +183,20 @@ const TODAY = [
     sides: [true, false],
     grv: 'r21'
   },
+  /* THE TURN, third option (2026-12-17, Wim unsure whether the strings should follow the turn; str-turn-landing is the
+     follow-vs-stay pair): STRWIN_BOTH. In the turn window a held strings tone that is right for the bar's chord but
+     wrong for the V the band turns to moves to a tone that fits both, or ends. #23 is the frozen groove where it
+     acts (bar 8: the held A moves to a G#, a semitone down, at the turn); of the 24 frozen grooves only #23 and
+     scorecard groove 8834 change. */
+  {
+    id: 'str-turn-both',
+    g: 'STRINGS',
+    t: 'STRINGS · ITALO #23 · THE TURN FITS BOTH CHORDS',
+    q: 'Your own rated groove, replayed exactly. In the second half of bar 8 the band turns to the next chord. On one side a held strings note stays on the old chord and rubs against the turn; on the other it moves to a note that fits both. Hear it at the very end of the loop.',
+    kind: 'strwin',
+    sides: [true, false],
+    grv: 'r23'
+  },
   /* PATCH CUTOFF FIXES (2026-12-16, held for Wim's ear): the theory/COMPARE/PEAKS check of
      "the synths have a too high filter cutoff preset" convicted five patches, not the system.
      Each item pins its judged sound (tone) so both sides play the same notes on the patch the
@@ -298,6 +312,7 @@ const TODAY_KEEP = [
   'str-pass-live',
   'str-pass-italo',
   'str-pass-house',
+  'str-turn-both',
   'vox-filter-family',
   'dx-strings-ceiling',
   'hook-peak-settles',
