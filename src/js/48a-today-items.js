@@ -361,9 +361,10 @@ const TODAY = [
      settled the pitches: a dominant 7th that does not pull is a triad for keys / strings / guitar, two parts never
      sound a tritone together, no part sits a semitone above another; the bass never moves, the hook only for the
      bass. Rhythm, sounds and every note decision are identical on both sides (same dice); only the sounded pitch
-     of the arranged notes differs. Saved grooves (x.grv) from Wim's own ratings; Node plan, notes moved / left out:
-     w1 24 / 4, w18 4 / 0, w10 38 / 3, r23 18 / 1. w18 is the control: the arranger finds little to do there, so if
-     it still sounds "not coherent", pitch clashes were not its problem. A playback-time A/B on ARR_ON.
+     of the arranged notes differs. Saved grooves (x.grv) from Wim's own ratings. Rules v0.1 (a note never yields to
+     a weaker note: root > third/fifth > seventh > colour); Node plan, notes changed: w1 15, w18 1, w10 22, r23 8.
+     w18 is the control: the arranger finds almost nothing to do there, so if it still sounds "not coherent",
+     pitch clashes were not its problem. A playback-time A/B on ARR_ON.
      Prototype limits: only the first pass of the loop is planned; the strings' chord glides keep their written
      targets. */
   {
@@ -379,7 +380,7 @@ const TODAY = [
     id: 'arr-notcoherent-18',
     g: 'BAND',
     t: 'BAND · #18 “NOT COHERENT” · ARRANGED TOGETHER',
-    q: 'Your own rated groove (2 stars, “Not coherent”), replayed. One side as dealt, the other arranged together. Here the arranger found only four notes to change, so the sides may sound nearly the same: if this groove is still not coherent, say so — then clashing notes were not its problem.',
+    q: 'Your own rated groove (2 stars, “Not coherent”), replayed. One side as dealt, the other arranged together. Here the arranger found almost nothing to change (one strings note in bar 8), so the sides should sound nearly the same: if this groove is still not coherent, say so — then clashing notes were not its problem.',
     kind: 'arr',
     sides: [true, false],
     grv: 'w18'
@@ -388,7 +389,7 @@ const TODAY = [
     id: 'arr-rubbing-10',
     g: 'BAND',
     t: 'BAND · #10 “NOTES RUBBING” · ARRANGED TOGETHER',
-    q: 'Your own rated groove (0 stars, “something weird note wise … some notes rubbing”), replayed. One side as dealt, the other arranged together: 38 notes moved, 3 left out, mostly strings and guitar. Is the rubbing gone? Is the idea you liked still there?',
+    q: 'Your own rated groove (0 stars, “something weird note wise … some notes rubbing”), replayed. One side as dealt, the other arranged together: about 20 notes changed, mostly strings and guitar in bars 2, 4, 6 and 8. Is the rubbing gone? Is the idea you liked still there?',
     kind: 'arr',
     sides: [true, false],
     grv: 'w10'
@@ -397,7 +398,7 @@ const TODAY = [
     id: 'arr-italo-23',
     g: 'BAND',
     t: 'BAND · ITALO #23 “STILL SOMETHING OFF” · ARRANGED TOGETHER',
-    q: 'Your own rated groove (4 stars, “Good idea I like. Still something’s off.”), replayed. One side as dealt, the other arranged together: 18 notes moved, 1 left out. Is the “something off” gone, and is the good idea intact?',
+    q: 'Your own rated groove (4 stars, “Good idea I like. Still something’s off.”), replayed. One side as dealt, the other arranged together: 8 notes changed — the long strings note in bars 2 and 6, and a keys and strings colour note in bar 4. Is the “something off” gone, and is the good idea intact?',
     kind: 'arr',
     sides: [true, false],
     grv: 'r23'

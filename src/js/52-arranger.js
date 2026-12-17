@@ -12,9 +12,8 @@
    Q  CHORD QUALITY. A dominant 7th that does not pull (its root does not fall a fifth to the next chord) is a
       triad for the harmony layers: keys, strings and guitar give up its flat 7th (to the root or the fifth).
       Today every degree is built as a 7th + 9th chord, and these accidental dominants carry 60% of the tritones.
-   T  ONE OWNER FOR THE GUIDE TONES. The 3rd and 7th define a chord and are not doubled across parts as a
-      tritone: two different parts never sound a tritone together. Only the keys (the chord instrument) may keep
-      a real dominant's 3rd and 7th against the hook or the bass.
+   T  NO TRITONE BETWEEN PARTS, except the one that IS the chord: a real (pulling) dominant's 3rd and 7th.
+   W  A NOTE NEVER YIELDS TO A WEAKER NOTE (v0.1): root 4, third and fifth 3, seventh 2, anything else 1.
    N  NO MINOR NINTH BETWEEN PARTS. A note a semitone (any octave) ABOVE another part's note is the avoid-note
       clash; a major 7th (the upper note a semitone BELOW the octave) is a chord sound and stays.
    P  PASSING NOTES ARE FREE. A note of one step or less off the 8th grid is never judged.
@@ -63,6 +62,19 @@ function arrangeScore(notes, opt) {
       for (let s = a; s < b; s++) (settled.get(s) || settled.set(s, []).get(s)).push(n);
     },
     passing = n => n.l <= 1.1 && Math.round(n.s) % 2 === 1;
+  /* W  THE NOTE'S WEIGHT IN THE CHORD (v0.1, after reading v0's output note by note): root 4, third and fifth 3,
+     seventh 2, anything else (colour, approach, chromatic) 1. A note never yields to a WEAKER note of another part,
+     whatever the parts' rank: v0 moved the fifth out of guitar, keys and hook to dodge a chromatic bass approach,
+     took the chord's third from the guitar to keep a colour sixth in the keys, and moved roots off the root
+     (389 of 4,431 comping moves in 200 grooves started on a root, 503 on a fifth). Rank only decides between
+     notes of equal weight. */
+  const weight = (step, m) => {
+    const e = chordAt(step);
+    if (!e || e.ci == null || !CH[e.ci]) return 1;
+    const i = CH[e.ci].t.indexOf((((pcOf(m) - e.root) % 12) + 12) % 12);
+    return i === 0 ? 4 : i === 1 || i === 2 ? 3 : i === 3 ? 2 : 1;
+  },
+    inKey = m => typeof SCALE !== 'undefined' && SCALE.map(q => (q + S.key) % 12).includes(pcOf(m));
   /* does pitch m, sounding as note n, clash with a settled note? returns the rule letter or null */
   const clash = (n, m) => {
     const [a, b] = arrCover(n);
@@ -71,12 +83,14 @@ function arrangeScore(notes, opt) {
       if (!L) continue;
       for (const y of L) {
         if (y.p === n.p || passing(y)) continue;
+        if (opt.w !== false && weight(s, y.m) < weight(s, m)) continue; /* W: never yield to a weaker note */
         const d = m - y.m,
           ic = ((d % 12) + 12) % 12;
         if (opt.t !== false && ic === 6) {
+          /* a real dominant's third and seventh ARE its sound: that tritone stays, between any two parts */
           const dom = arrDominant(s),
             guide = dom && dom.pulls && [pcOf(m), pcOf(y.m)].every(q => q === (dom.root + 4) % 12 || q === (dom.root + 10) % 12);
-          if (!(guide && n.p === 'keys' && (y.p === 'lead' || y.p === 'bass'))) return 'T';
+          if (!guide) return 'T';
         }
         if (opt.n !== false && ((d > 0 && ic === 1) || (d < 0 && ic === 11))) return 'N';
       }
@@ -123,7 +137,10 @@ function arrangeScore(notes, opt) {
         for (let dist = 1; dist <= reach; dist++)
           for (const q of [n.m - dist, n.m + dist]) {
             if (G.includes(q) || hpassIn(e, q) === 'illegal' || clash(n, q)) continue;
-            const sc = (dbl.has(pcOf(q)) ? 20 : 0) + (rf.includes(pcOf(q)) ? 10 : 0) + (reach - dist);
+            /* the landing: a chord tone proper first (by weight), then a tone of the key, then doubling a settled
+               part — but only on a chord tone (v0 doubled the hook's flat ninth with the guitar's root) — then near */
+            const wq = weight(s0, q),
+              sc = wq * 10 + (inKey(q) ? 4 : 0) + (dbl.has(pcOf(q)) && wq >= 2 ? 5 : 0) + (reach - dist) * 4; /* a step beats a leap: the held D flat over F minor falls to C, it does not jump to F */
             if (sc > bestScore) {
               bestScore = sc;
               best = q;

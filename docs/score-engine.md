@@ -1,7 +1,7 @@
 # The score engine — the design, and the tension-note rules (2026-12-17)
 
 Wim's decision, 2026-12-17: one rewrite, done once, aimed at awesome grooves. This file is the plan for it.
-Status (v1.906): **the arranger prototype is measured in the lab and audible as four TODAY items** (`arr-*`, batch 5:
+Status (v1.907, rules v0.1): **the arranger prototype is measured in the lab and audible as four TODAY items** (`arr-*`, batch 5:
 Wim's own rated grooves, as dealt vs arranged). Normal playback is unchanged: the arranged pitches sound only
 inside those items (`ARR_ON`).
 
@@ -60,6 +60,29 @@ Same 200 dealt grooves, before and after the arranger; cross-part note pairs per
 | rule N only | 2.46% | 0.11% | 62.0% | 68% | |
 | **Q + T + N** | **0.21%** | **0.12%** | 61.2% | **2%** | 61,808 |
 | records' peaks / Wim's 4★ | 0.7% / 0.6% | (0.9% with major 7ths) | 79% / 74% | | |
+
+### v0.1 (same day): a note never yields to a weaker note
+
+Reading v0's output note by note on Wim's grooves showed real fixes (a D flat held 15 steps over F minor; the flat
+7th of a IV9 that does not pull) and real damage: the fifth taken out of guitar, keys and hook to dodge a chromatic
+bass approach; the chord's third taken from the guitar to keep a colour sixth in the keys; roots moved off the root;
+the hook's dominant 7th moved against the bass's third on a real V. In 200 grooves, 389 of v0's 4,431 comping moves
+started on a root, 503 on a fifth, 962 on a third. Cause: rank went by PART only.
+
+Rule W: every note has a weight in its chord (root 4, third and fifth 3, seventh 2, anything else 1) and never yields
+to a weaker note of another part; rank decides only between equals. A real dominant's third-seventh tritone stays
+between any parts. Landings prefer chord tones proper, then the key, and a step over a leap.
+
+| | tritones | minor 9ths | comping moves | of them from root / third / fifth | hook moves | notes left out |
+|---|---|---|---|---|---|---|
+| as dealt | 2.59% | 1.40% | | | | |
+| v0 | 0.21% | 0.12% | 4,431 | 389 / 962 / 503 | 158 | 186 |
+| **v0.1** | **1.17%** | **0.77%** | 2,473 | 20 / 34 / 192 | 54 | 92 |
+| records' peaks | 0.7% | (0.9% with major 7ths) | | | | |
+
+v0.1 lands near the records instead of far below them, with half the moves; 90% of its moves are a seventh or a
+colour tone giving way. Still open: strings out-of-key rose 1.54 -> 2.79% (landings on a borrowed chord's own tones);
+the hook's avoid note against a bass third still moves the hook (2 notes in w1's bar 8).
 
 Read it honestly:
 - The numbers move because the rules target exactly what the ruler counts. **This is not a listening result.**
