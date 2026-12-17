@@ -10,7 +10,9 @@
    so the log can be mined later: one card flagged again and again (an individual fault) or a
    part x world / card pair / progression that keeps drawing flags (a larger pattern).
    Ratings live in this browser only (localStorage 'dd_grate'); 📋 COPY LOG hands the whole
-   log over as JSON. Wim's groove is put back when the sheet closes (revTake/revClosed). */
+   log over as JSON, 📋 COPY SMALL the same log without snapshots or card specs (kilobytes,
+   for reading and mining — it cannot replay a groove). Wim's groove is put back when the
+   sheet closes (revTake/revClosed). */
 const GRATE_KEY = 'dd_grate',
   /* the small fault vocabulary, in the app's own words (the connection principle's terms) */
   GRATE_REASONS = ['WRONG NOTES', 'RUBS', 'NO CONNECTION', 'TOO BUSY', 'BORING'];
@@ -100,6 +102,36 @@ function grateCommit() {
 /* the whole log as JSON — the hand-over format for pattern mining */
 function grateLogText() {
   return JSON.stringify({ app: 'Disco Dasco', v: VERSION, exported: new Date().toISOString(), ratings: grateLoad().list }, null, 1);
+}
+
+/* the small log: the same envelope, each rating cut down to the facts a reader
+   needs — verdict, provenance, the card and sound names per part — with NO
+   snapshot and no card specs, so a sitting's ratings ride in kilobytes where
+   COPY LOG (whose snapshots replay the grooves) runs to a megabyte. */
+function grateSmallText() {
+  const ratings = grateLoad().list.map(r => {
+    const cards = {};
+    Object.keys(r.cards || {}).forEach(p => {
+      const c = r.cards[p] || {};
+      cards[p] = { title: c.title || null, sndName: c.sndName || null };
+    });
+    return {
+      t: r.t,
+      v: r.v,
+      seed: r.seed,
+      pack: r.pack,
+      packName: r.packName,
+      world: r.world,
+      bpm: r.bpm,
+      key: r.key,
+      scale: r.scale,
+      stars: r.stars,
+      comment: r.comment,
+      flags: r.flags,
+      cards
+    };
+  });
+  return JSON.stringify({ app: 'Disco Dasco', v: VERSION, exported: new Date().toISOString(), ratings }, null, 1);
 }
 
 function grateSheet() {
@@ -208,6 +240,7 @@ function grateDraw() {
     b.append(
       row(
         btn('📋 COPY LOG (' + total + ')', () => revCopy(grateLogText(), m => (say.textContent = m))),
+        btn('📋 COPY SMALL (' + total + ')', () => revCopy(grateSmallText(), m => (say.textContent = m))),
         btn(GR.clearArm ? '⚠ TAP AGAIN TO CLEAR THE LOG' : 'CLEAR LOG', () => {
           if (!GR.clearArm) {
             GR.clearArm = true;
