@@ -29,6 +29,13 @@ all green on beta). Wim's open TODAY items that deal by seed would play other gr
 the sheet re-deals a single time. Before landing: re-pin the tests, move the seeded TODAY items Wim still wants to
 rate onto saved grooves (`grv`), scorecard, bump. Next on the branch: the 31 remaining melodic cards (print them bar
 by bar, write one pitch per note in `rewrite.py`), then stabs and piano; arps after Wim has heard the rest.
+**Batch 2 done (19:40):** 31 melodic cards are rewritten on the branch (`rewrite.py` lists them and the cards left
+as written on purpose). As written: step 8% -> 58%, fourth or more 25% -> 7%.
+**Finding that sets the order of what is left:** the written melodic cards are only about a quarter to a third of
+what the dealer deals. Of 360 dealt grooves: hooks GROWN from the bass 39% of deals (as played: step 12%, leap 47%),
+piano / stab 23% (step 15, leap 60), rewritten melodic 23% (step 40, leap 25), melodic left as written 9%, arps 6%.
+So the next step with the most effect is the GROWN generator (code, not cards: Wim wanted those hooks more melodic),
+then stabs and piano. Ask Wim whether the generator belongs to this rewrite before touching it.
 Parallel lanes opened the same evening: `docs/handoffs/chords.md`, `sound.md`, `checks.md`.
 
 Also learned:
