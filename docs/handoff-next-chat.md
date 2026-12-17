@@ -36,6 +36,12 @@ what the dealer deals. Of 360 dealt grooves: hooks GROWN from the bass 39% of de
 piano / stab 23% (step 15, leap 60), rewritten melodic 23% (step 40, leap 25), melodic left as written 9%, arps 6%.
 So the next step with the most effect is the GROWN generator (code, not cards: Wim wanted those hooks more melodic),
 then stabs and piano. Ask Wim whether the generator belongs to this rewrite before touching it.
+**Grown hooks done on the branch (19:55, Wim: yes, they belong to the rewrite):** `GROWN_G2` + `GROWN_OLD`
+(47b-hookfit.js). The generator's own lines: step 12% -> 49%, leap 28% -> 14%, repeat 47% -> 24%. Arp flavours
+untouched. Still open: a TODAY item that regrows with a fixed seed on both sides; how often grown hooks are dealt is
+unchanged (one grown card in every hook deal, 47-groove.js ~1656; Wim offered "or change how much they are dealt"
+as the alternative, and said earlier "a bit less often": ask him once he has heard the new lines).
+Left for the rewrite: stabs and piano cards, then the landing work.
 Parallel lanes opened the same evening: `docs/handoffs/chords.md`, `sound.md`, `checks.md`.
 
 Also learned:
