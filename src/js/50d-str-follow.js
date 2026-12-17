@@ -135,7 +135,10 @@ function strFollow(x, t, d) {
         const mv = nn.map((m, i) => [i, m, Math.abs(m - h.notes[i])]).filter(a => a[2]).sort((a, b) => a[2] - b[2]);
         mv.forEach(([i, m], k) => miPost({ t: t + k * 2 * d, ev: 'strMv', id: h.id, i, m, g: 0.09 }));
       } else nn.forEach((m, i) => m !== h.notes[i] && miPost({ t, ev: 'strMv', id: h.id, i, m, g: 0.025 }));
-    } else if (h.kind === 'hs' && strfOn()) nn.forEach((m, i) => m !== h.notes[i] && hsNote(t, m, h.end - t, 1, (h.vels || [])[i]));
+    } else if (h.kind === 'hs' && strfOn() && STRPASS_OLD)
+      nn.forEach((m, i) => m !== h.notes[i] && hsNote(t, m, h.end - t, 1, (h.vels || [])[i]));
+    /* SIMPLIFICATION STEP 4: with the strings pass on, a high-line note was judged at every step it rings when it
+       was posted (50i-strpass.js) and re-voiced at the changes there — re-posting it here would double it */
     h.notes = nn;
   }
   if (P && P.end > t) P.notes = (STRF.held.find(h => h.id === P.id) || P).notes;

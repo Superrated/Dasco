@@ -65,3 +65,18 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
 - v1.851 ● PLAY IN on the keypad (playhead step, held length, keys follow the bar's chord); orange = rub colour; tension strip; long-press drag length. Open: Captain Melody ideas (MORE LIKE THIS, step/leap + density for MAGIC, FIRST NOTE).
 
 - v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.
+
+## Strings migration (simplification step 4) — branch `work/strings-migration` (2026-12-17, held, not published)
+- DONE on the branch: the audio's own dice (`ARND`, 00-core.js) so Node planning = playback decisions; the HIGH-LINE pass
+  (`src/js/50i-strpass.js`, `strPassLine`, behind `STRPASS_OLD`): hsNote judges the sounded pitch at every step it rings
+  (attack move / passing / held re-voice at the change / strings×hook seam); chordFix and strFollow's hs re-posts retire for
+  the line while the pass is on; CREEP lift kept as dealt (`CREEPLIFT_LAND`, Wim: parked). `--core` 22/22, harness 5/5.
+- Lab (200 identical seeds, pass off vs on): 150/200 grooves note-identical; strings out-of-key 2.03 → 1.71 (grooves 41 → 36),
+  held-over-change 5.49 → 4.96, close semitone rubs 1.39 → 1.33, tritones 2.73 → 2.66. Small, because most string notes are
+  CHORD voices (strHeld → keysNote forceStr/swell, moved by strFollow's strMv glides) — not covered yet.
+- NEXT (same branch): (1) the chord-voice half: judge strHeld chords at emission (per-tone segments, the keys-pass shape),
+  post the moves as strMv glides at the changes, record them in MT (today the note log keeps struck pitches, so the lab
+  over-counts strings held over changes), strFollow skips pass-planned entries, GLIDING PAD extensions judged per bar;
+  (2) diff catalogue via `window.__spassLog`; (3) scorecard Chrome before/after on a same-session pristine tree;
+  (4) TODAY item (`STRPASS_OLD` A/B: a held-tone pair); covering tests (sounded-pitch, held-across-change, colour kept,
+  seam, mayAlter, flag-off identity, turn window); then publish to `beta` for Wim's ear.

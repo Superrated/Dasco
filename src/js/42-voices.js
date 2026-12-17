@@ -1578,10 +1578,24 @@ let hsRing = []; /* FAULT HUNT 2026-12-15: [end, midi, len] of the strings notes
    (the doubled bass, a CREEP mark's lift, a RUN-UP mark's climb — figures computed from a played pitch).
    It replaces the v1.829 HS_RAW global, whose flag window exempted whatever was posted inside it. */
 function hsNote(t, m, len, slide, vel, raw) {
-  /* v1.737 FOLLOW OFF/HOME means it: no chord-fix pulling the line back onto the chord */
-  m =
-    (raw || ['off', 'home'].includes(followMode('hstr')) ? m : chordFix(m, S.ciNow)) + voiceOct('hstr'); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
+  const fol = ['off', 'home'].includes(followMode('hstr'));
   len = (len || 0.4) * kn('hstr', 'len', 1) * bloomLen(t, 1);
+  /* SIMPLIFICATION STEP 4: the strings resolution pass (50i-strpass.js) judges the pitch that will SOUND
+     (after OCTAVE) at every step it rings and replaces chordFix here; null = the pass is off for this note */
+  const segs = strPassLine(t, m + voiceOct('hstr'), len, raw, fol);
+  if (segs) {
+    const d = sd();
+    segs.forEach((sg, k) => hsVoice(t + sg.off * d, sg.m, sg.len, k ? 1 : slide, vel, k > 0));
+    return;
+  }
+  /* v1.737 FOLLOW OFF/HOME means it: no chord-fix pulling the line back onto the chord */
+  m = (raw || fol ? m : chordFix(m, S.ciNow)) + voiceOct('hstr'); /* v1.483 OCTAVE reaches the lines, runs and the counter melody (it only moved chord hits) */
+  hsVoice(t, m, len, slide, vel, false);
+}
+/* one high-line string note, sounded: the pedal rule, the note record (MT) and the voice. hsNote above owns the
+   legality (the strings pass, or chordFix on STRPASS_OLD); cont = a continuation segment the pass re-voiced at a
+   chord change, exempt from the pedal rule (that rule is for new written long notes, not corrections). */
+function hsVoice(t, m, len, slide, vel, cont) {
   /* FAULT HUNT 2026-12-15 — PEDAL VS PEDAL (ear-proof pair 1, Wim: corrected is
      better): the phrase pedal stacker never checked a new long note against a
      still-ringing one, so G5 could start under a held Ab5 and grind for ~3.7 bars.
@@ -1589,7 +1603,7 @@ function hsNote(t, m, len, slide, vel, raw) {
      a semitone away. */
   const LONG = 8 * (60 / S.bpm / 4);
   hsRing = hsRing.filter(p => p[0] > t - 0.001);
-  if (len >= LONG && hsRing.some(p => p[0] > t + 0.01 && Math.abs(p[1] - m) === 1 && p[2] >= LONG)) return;
+  if (!cont && len >= LONG && hsRing.some(p => p[0] > t + 0.01 && Math.abs(p[1] - m) === 1 && p[2] >= LONG)) return;
   hsRing.push([t + len, m, len]);
   MT('hstr', t, m, len, 0.8 * (vel ?? 1));
   if (NOTE_ONLY) return;

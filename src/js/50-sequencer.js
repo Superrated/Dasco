@@ -2862,7 +2862,7 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       hsNote(t, m, Lb, e.slide, v);
       strHeldLine(t, [m], Lb, [v]);
       if (Ll > 0) {
-        hsNote(liftT, m + 1, Ll, 1, v, 1);
+        hsNote(liftT, m + 1, Ll, 1, v, 'lift'); /* raw 'lift': the strings pass keeps it as dealt unless CREEPLIFT_LAND (Wim: parked) */
         strHeldLine(liftT, [m + 1], Ll, [v]);
       }
       return;
