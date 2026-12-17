@@ -498,7 +498,7 @@ const LEAD_TRIM_323 = {
 };
 const partGain = p =>
   M.BG[p] *
-  Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p)) / 20);
+  Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p) + (p === 'lead' && !HOOKDB_OLD ? -3 : 0)) / 20);
 /* v1.783 PATCH FIX LANE (the 2026-12-13 patch audit, docs/patch-assessment.md): the fixes were judged by Wim
    in blind A/B (2026-12-13) and v1.786 baked the decided values into the patches themselves — HOOK2
    (dxclav/dxclav3 rg+rc, synclead sy/sye, the wash trio r/cho/pl), TRIM (keys pad/strings, perc triangle)
@@ -548,7 +548,32 @@ function hookEcho() {
   } catch (e) {
     quiet(e);
   }
-  return HOOK_ECHO[h && h.r] || [1, 0.5, 0.75];
+  const e = HOOK_ECHO[h && h.r] || [1, 0.5, 0.75];
+  /* HOOK ROOM: the echo stays only where it is the trick (call-and-answer, stabs); every other hook plays dry */
+  return hookDry(h) ? [0, e[1], e[2]] : e;
+}
+function hookDry(h) {
+  if (HOOKDRY_OLD) return false;
+  if (h === undefined)
+    try {
+      h = hookOf(S.players && S.players.lead && S.players.lead.spec);
+    } catch (e) {
+      h = null;
+    }
+  return !(h && (h.r === 'CALL' || h.r === 'STAB'));
+}
+/* HOOK ROOM A/B (TODAY kind 'hookroom'): v = the shipped side (3 dB down, on the grid, dry); lands live */
+function hookRoomSet(v) {
+  HOOKDB_OLD = HOOKGRID_OLD = HOOKDRY_OLD = !v;
+  if (ctx && M.lead) M.lead.gain.setTargetAtTime(partGain('lead'), ctx.currentTime, 0.05);
+  hookEchoSet();
+}
+/* the hook's echo sends now (a flag switch lands without a full applySounds) */
+function hookEchoSet(t) {
+  if (!ctx) return;
+  t = t ?? ctx.currentTime;
+  if (M.lPP) M.lPP.gain.setTargetAtTime(kn('lead', 'echo', 0.2) * 0.42 * hookEcho()[0], t, 0.05);
+  if (M.leadEcho) M.leadEcho.gain.setTargetAtTime(hookDry() ? 0 : ERA[S.era].le * 0.5, t, 0.05);
 }
 function lppTimes(t) {
   if (!M.lppL || !ctx) return;

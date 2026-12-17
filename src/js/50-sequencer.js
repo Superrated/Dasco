@@ -448,9 +448,9 @@ function barStart(t, x) {
   handBar(b, x.t, x);
   /* the last step of THE HOOK GROWS: an echo thrown on the hook every 4th bar */
   if (M.leadEcho) {
-    const base = ERA[S.era].le * 0.5,
+    const base = hookDry() ? 0 : ERA[S.era].le * 0.5,
       thr = b && b.hookDev === 'harm' && x.bar % 4 === 3;
-    M.leadEcho.gain.setTargetAtTime(thr ? Math.max(0.35, base * 3.5) : base, x.t, 0.01);
+    M.leadEcho.gain.setTargetAtTime(thr && base ? Math.max(0.35, base * 3.5) : base, x.t, 0.01);
   }
   /* v1.015 an export writes a marker at the start of every block, so a DAW opens the song with its sections named */
   if (MREC && S.mode === 'track' && S.pbar === 0)
@@ -576,7 +576,7 @@ function barStart(t, x) {
       quiet(e);
     }
   /* v1.1 echo throw: the hook's last notes of the block fly off into the echo */
-  if (b.throwHook && M.lPP) {
+  if (b.throwHook && M.lPP && !hookDry()) {
     const g = M.lPP.gain,
       base = kn('lead', 'echo', 0.2) * 0.42;
     g.cancelScheduledValues(t);
@@ -1040,7 +1040,10 @@ function feelPass(x, d) {
      wanders a few ms (disco ≈ ±5 ms), drums/perc ≈ ±8 ms, and the loudness wobble goes both ways. The kick
      never moves (it reads no feel). FEEL_OLD = before. */
   /* its own dice (feelRnd): a per-note draw from Math.random would shift every later deal's random stream */
-  x.f = FEEL_OLD ? feelT : k => feelT(k) + (feelRnd() * 2 - 1) * (0.002 + hu * 0.012);
+  /* HOOK ROOM: the hook plays on the grid (no pocket, no looseness); its looseness draw is still made, so the
+     other parts' dice are unchanged. HOOKGRID_OLD = the hook in the pocket. */
+  const f0 = FEEL_OLD ? feelT : k => feelT(k) + (feelRnd() * 2 - 1) * (0.002 + hu * 0.012);
+  x.f = HOOKGRID_OLD ? f0 : k => (k === 'lead' ? (FEEL_OLD || feelRnd(), 0) : f0(k));
   /* (4) drum/perc jitter */
   x.jit = FEEL_OLD
     ? () => (Math.random() * 2 - 1) * (0.0012 + hu * 0.009)

@@ -2319,6 +2319,11 @@ let VOXCUT_OLD = true; /* Wim 2026-12-17, blind, STRONG: AS SHIPPED (OPEN) — t
 let DXSTR_OLD = false; /* PATCH CUTOFF FIX 2: true = the FM strings on v1.328's 11 kHz bus (lp 5.5) instead of the strings' own 4.8 kHz ceiling */
 let DWELL_OLD = true; /* Wim 2026-12-17, blind, STRONG: AS SHIPPED — BREATH LEAD keeps its held peak */ // /* PATCH CUTOFF FIX 3: true = breathlead/glowkeys with the raw v1.325 opening (the attack peak that never leaves) */
 let HPIANO_OLD = false; /* PATCH CUTOFF FIX 4: true = housepiano's fixed, envelope-less 9 kHz filter instead of the M1-style decaying one */
+/* HOOK ROOM (Wim, 2026-12-17, after blind pairs in the chat): the hook sat too loud, ~15 ms late (the drummer's
+   pocket plus per-note looseness) against strings on the grid, and its echoes smeared it. Each flag true = before. */
+let HOOKDB_OLD = false; /* true = the hook 3 dB louder (as before); the shipped hook is 3 dB down (blind: quieter was best) */
+let HOOKGRID_OLD = false; /* true = the hook takes the drummer's pocket and looseness; shipped: the hook plays on the grid (blind: beat shipped) */
+let HOOKDRY_OLD = false; /* true = the hook's ping-pong and tape echoes on every hook; shipped: only CALL and STAB hooks keep them */
 let SNDMATCH_OLD = false; /* SUSTAIN MATCH (basics audit Check C, 2026-12-16): true = the pre-fix dealer, which could deal a decaying strings sound (harp, spiccato…) on a card written as long held lines, so the line died a fraction of a second after each bow. The shipped default reassigns the sound at deal time (stepSustain in dealPass). */
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
