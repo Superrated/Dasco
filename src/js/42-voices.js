@@ -1105,11 +1105,31 @@ function voiceBassFloor(m) {
    mechanism and stays), memoised on the line's fingerprint. */
 let FOLD_OLD = false;
 const _ceilMemo = { k: null, v: 0 };
+/* WIM'S HOOK RULE (2026-12-16, ear-judged on three grooves; rides the
+   simplification step-3 opening, design in 50h-hookpass.js): hook lines deal
+   an octave down IN GENERAL. The drop is measured on the SOUNDED register —
+   the shift below is net of LEAD_OCT, so the two FM-string hook sounds,
+   which already sound an octave down, are already at the rule's register
+   and take no second drop. Exempt by name: the colour cards whose height
+   IS their function (Check B's classification) — OCTAVE SHADOW (the octave
+   effect) and HIGH WHISTLE (the whistle). Every other written-high card
+   takes the drop; Wim's ear ruled on SPACE THEME and FUNKY MELODY both. */
+const HOOKDOWN_EXEMPT = ['OCTAVE SHADOW', 'HIGH WHISTLE'];
+function hookDownExempt() {
+  const P = S.players && S.players.lead,
+    sp = P && (P.spec || P.f),
+    n = (sp && (sp.hookN || sp.title || sp.name)) || (P && P.title) || '';
+  return HOOKDOWN_EXEMPT.indexOf(n) >= 0;
+}
 function leadLineShift(hk) {
-  if (FOLD_OLD) return 0;
   const lp = S.players.lead;
   if (!lp || !lp.pat || !lp.pat.length) return 0;
-  let fp = S.key * 1000 + (S.scale === 'ionian' ? 1 : 2) + (S.chordRate || 0) * 10 + (LEAD_OCT[hk] || 0);
+  /* the memo must see every switch that changes the answer — the rule's
+     flag, the TODAY ceilfold flip, the dealt card (which decides the
+     exemption) — so they go in the SEED: the loops below multiply the
+     fingerprint past float precision, and a term added at the end would
+     round away to nothing */
+  let fp = (HOOKDOWN_OLD ? 1 : 0) + (FOLD_OLD ? 2 : 0) + (hookDownExempt() ? 4 : 0) + 8 * (S.key * 1000 + (S.scale === 'ionian' ? 1 : 2) + (S.chordRate || 0) * 10 + (LEAD_OCT[hk] || 0));
   for (let b = 0; b < 4; b++) fp = fp * 31 + (S.slots[b * (S.chordRate || 1)] || 0);
   for (const e of lp.pat) fp = fp * 31 + ((e && e.c != null ? e.c : 0) * 3 + (e && e.i != null ? e.i : 0) + (e && e.mo ? 500 : 0) + (e && e.m ? 900 : 0) + (e && e.bt ? 1300 : 0));
   if (_ceilMemo.k === fp) return _ceilMemo.v;
@@ -1123,13 +1143,20 @@ function leadLineShift(hk) {
       if (p > mx) mx = p;
     }
   }
+  /* the rule: the whole line deals an octave down (net of the per-sound
+     drop), unless the rule is off or the card is exempt */
+  const rule = !HOOKDOWN_OLD && !hookDownExempt() ? Math.min(0, -12 - (LEAD_OCT[hk] || 0)) : 0;
+  /* the ceiling stays as the safety net above the rule: it fires only
+     when the dropped line STILL crosses C6 — FOLD_OLD now narrows this
+     lever to that ceiling arm alone */
+  const ceil = !FOLD_OLD && mx + rule > 84 ? -12 : 0;
   _ceilMemo.k = fp;
-  _ceilMemo.v = mx > 84 ? -12 : 0;
+  _ceilMemo.v = rule + ceil;
   return _ceilMemo.v;
 }
 function voiceLeadRegister(m, hk) {
   if (LEAD_OCT[hk]) m += LEAD_OCT[hk];
-  if (!FOLD_OLD) m += leadLineShift(hk); /* CONTOUR CEILING: the whole line moves, not just its top notes */
+  m += leadLineShift(hk); /* WIM'S HOOK RULE + CONTOUR CEILING: the whole line moves, not just its top notes */
   return voiceCeil(m, 84); /* v1.183 nothing above C6: the shrill high tunes sounded cheesy */
 }
 /* v1.504 LANE: a string line in the hook's register moves up an octave, so strings
@@ -1234,14 +1261,29 @@ function leadNote(t, m, len, slide, op) {
   op = op || {};
   /* v1.449 CALL AND RESPONSE: the hook rests while your vocal sings and answers in its gaps */
   if (!op.orn && voxSinging(t)) return;
-  /* chordFix is also HOME's rub repair: a stayed note a half-step against the
-     sounding chord nudges to the chord tone (HOOK STAY, 2026-12-14). Only a
-     deliberate FOLLOW OFF — the user's "never touch the pitch" — skips it.
-     wrongness-fixes: a tp note (the dealer's scored pitch, via hookPitchOf) also
-     skips it — repairing a scored pitch is exactly the re-voicing the hunt caught
-     (stay-arch's Ab played as A). The repair path for scored pitches was deleted
-     with HOOKTRUE_OLD's retirement (Wim's verdicts, 2026-12-15). */
-  if (followMode('lead') !== 'off' && !op.tp) m = chordFix(m, S.ciNow);
+  /* SIMPLIFICATION STEP 3 (2026-12-17): the hook resolution pass
+     (50h-hookpass.js) sits where chordFix sat. For the following/reshaping
+     population it judges every tone — scored (tp) and unscored alike —
+     against the chord track, and hookReshape's scoring judgement retired
+     with it (hookPitchOf now returns the un-judged home base for that
+     population). FOLLOW OFF (the user's "never touch the pitch") and
+     FOLLOW HOME (the stay cards' device) keep their v1.893 behaviour
+     exactly, including the line below: chordFix is also HOME's rub repair —
+     a stayed note a half-step against the sounding chord nudges to the
+     chord tone (HOOK STAY, 2026-12-14) — and a tp note skips even that:
+     repairing a scored pitch is exactly the re-voicing the hunt caught
+     (stay-arch's Ab played as A; the repair path for scored pitches was
+     deleted with HOOKTRUE_OLD's retirement, Wim's verdicts, 2026-12-15).
+     HOOKPASS_OLD restores the v1.893 hook path whole. */
+  if (!op.hpass) {
+    if (!HOOKPASS_OLD && !['off', 'home'].includes(followMode('lead'))) {
+      const hsegs = hookPassSegs(t, m, len, op);
+      if (hsegs) {
+        hsegs.forEach((sg, j) => leadNote(t + sg.off * sd(), sg.m, sg.len, j === 0 ? slide : 0, { ...op, hpass: 1 }));
+        return { stop() {} };
+      }
+    } else if (followMode('lead') !== 'off' && !op.tp) m = chordFix(m, S.ciNow);
+  }
   /* v1.194 grace notes and turns on a FLOURISH hook (50b-flourish.js) */
   if (!op.orn && flOrnament(t, m, len, slide, op)) return;
   if (S.hookLenMul && S.hookLenMul !== 1 && len != null) len *= S.hookLenMul;

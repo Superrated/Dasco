@@ -4219,6 +4219,215 @@ async def keys_resolution_pass_verdicts(b, url):
 
 
 @test
+async def hook_resolution_pass_verdicts(b, url):
+    """SIMPLIFICATION STEP 3 — THE HOOK MIGRATES (50h-hookpass.js). The
+    resolution pass re-judges every hook tone at every step it sounds,
+    against the chord track (50f): a tone illegal AT its attack is
+    re-voiced to the nearest legal tone preserving the line's contour
+    (hookReshape's and chordFix's hook-path attack law, retired); a short
+    note stepping off the previous settled legal tone is the index card's
+    passing class and stays; a tone legal at its attack that turns illegal
+    mid-life is re-voiced at the change or ends there. HOOKPASS_OLD
+    switches the pass off; mayAlter / mayAlterPat gate it absolutely.
+    Unit constructions on the keys test's known state (C aeolian, slots
+    [0,9,0,9] — chord 9's legal set is just {0,3,5,8,10}), then a dealt
+    pool: every logged action carries an attack/held class, the OFF
+    captures carry the fault, the ON captures carry no hold-through."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
+      const o={};
+      const pcOf=m=>((m%12)+12)%12;
+      S.key=0;S.scale='aeolian';applyScale();S.mode='walk';S.plan=null;
+      S.slots=[0,9,0,9];S.chordRate=1;S.turnaround=false;S.passing=null;S.flTurn=null;
+      S.players.lead.lock=false; S.players.lead.spec={};
+      const trk=buildChordTrack();
+      const sndKeep=SOUNDING.slice(); SOUNDING.length=0;
+      const D=0.125, T=100;
+      const legalAt=(e,m)=>e.spelled.includes(pcOf(m))||e.colour.includes(pcOf(m));
+      window.__hpassLog=[];
+      /* attack: a tone illegal at its attack is re-voiced to the nearest
+         legal tone (no line yet: the search runs down first) */
+      let mA=null;
+      for(let m=62;m<=80&&!mA;m++) if(!legalAt(trk[0],m)) mA=m;
+      o.mAtone=mA;
+      HOOKPASS_OLD=false; HPASSCTX={v:0,t:T,d:D};
+      const segA=hookPassSegs(T,mA,D,{});
+      o.atk=segA&&segA.map(s=>({off:s.off,m:s.m,len:s.len}));
+      o.atkLegal=segA?legalAt(trk[0],segA[0].m):false;
+      o.atkCls=(window.__hpassLog||[]).filter(e=>e.kind==='move').map(e=>e.cls);
+      HOOKPASS_OLD=true; o.atkFlagOff=hookPassSegs(T,mA,D,{}); HOOKPASS_OLD=false;
+      S.players.lead.lock=true; o.atkLocked=hookPassSegs(T,mA,D,{}); S.players.lead.lock=false;
+      o.atkAnch=hookPassSegs(T,mA,D,{ev:{anch:1}});
+      o.atkAuto=hookPassSegs(T,mA,D,{ev:{auto:1}});
+      /* contour: a tone with both neighbours legal lands on the side the
+         line was travelling — up when the line rose into it, down when it fell */
+      let mC=null;
+      for(let m=62;m<=80&&!mC;m++) if(!legalAt(trk[0],m)&&legalAt(trk[0],m-1)&&legalAt(trk[0],m+1)) mC=m;
+      o.mCtone=mC;
+      let lo=null,hi=null;
+      for(let m=mC-7;m>=55&&!lo;m--) if(legalAt(trk[0],m)) lo=m;   /* far enough below that the passing rule cannot fire */
+      for(let m=mC+7;m<=84&&!hi;m++) if(legalAt(trk[0],m)) hi=m;
+      HPASSLINE={t:-9,m:null,ok:false};
+      HPASSCTX={v:0,t:T,d:D}; hookPassSegs(T,lo,D,{});           /* settle a low legal tone */
+      HPASSCTX={v:1,t:T+D,d:D};
+      const segUp=hookPassSegs(T+D,mC,D,{});                      /* the line rose into mC */
+      o.contourUp=segUp?segUp[0].m:null;
+      HPASSLINE={t:-9,m:null,ok:false};
+      HPASSCTX={v:0,t:T,d:D}; hookPassSegs(T,hi,D,{});           /* settle a high legal tone */
+      HPASSCTX={v:1,t:T+D,d:D};
+      const segDn=hookPassSegs(T+D,mC,D,{});                      /* the line fell into mC */
+      o.contourDn=segDn?segDn[0].m:null;
+      /* passing: a short note a semitone off the settled legal tone,
+         itself illegal, is left exactly as dealt */
+      let mP=null,mPv=null;
+      for(let m=60;m<=80&&!mP;m++) if(legalAt(trk[0],m)&&!legalAt(trk[0],m+1)){mPv=m;mP=m+1;}
+      o.mPtone=mP;
+      HPASSLINE={t:-9,m:null,ok:false};
+      window.__hpassLog=[];
+      HPASSCTX={v:0,t:T,d:D}; hookPassSegs(T,mPv,D,{});
+      HPASSCTX={v:1,t:T+D,d:D};
+      o.passing=hookPassSegs(T+D,mP,0.5*D,{});
+      o.passingCls=(window.__hpassLog||[]).map(e=>e.kind);
+      /* held: a tone spelled on chord 0 and illegal on chord 9 is
+         re-voiced exactly at the change (step 16) */
+      let mH=null;
+      for(let m=55;m<=76&&!mH;m++){const pc=pcOf(m);
+        if(trk[0].spelled.includes(pc)&&!trk[16].spelled.includes(pc)&&!trk[16].colour.includes(pc))mH=m;}
+      o.mHtone=mH;
+      HPASSLINE={t:-9,m:null,ok:false};
+      HPASSCTX={v:0,t:T,d:D};
+      const segH=hookPassSegs(T,mH,20*D,{});
+      o.held=segH&&segH.map(s=>({off:+s.off.toFixed(3),m:s.m,len:+s.len.toFixed(3)}));
+      o.heldLanding=segH?legalAt(trk[16],segH[1].m):false;
+      SOUNDING.length=0; SOUNDING.push(...sndKeep);
+      HPASSCTX=null; window.__hpassLog=null;
+      /* ---------- dealt pool: log discipline + the invariant ---------- */
+      const viol=(ev,trk,ventry)=>{let n=0;
+        const verd=(step,m)=>{const e=trk[((step%128)+128)%128],pc=pcOf(m);
+          if(e.spelled.includes(pc))return 'spelled';
+          if(e.colour.includes(pc))return 'colour';
+          if(((step%128)+128)%128>=120&&(ventry.spelled.includes(pc)||ventry.colour.includes(pc)))return 'window';
+          return 'illegal';};
+        for(const [part,s,m,l] of ev){if(part!=='lead'||l<=1||s%128>=120)continue;
+          if(!['spelled','colour'].includes(verd(s,m)))continue;
+          const last=Math.ceil(s+l)-1;
+          for(let A=s+1;A<=last;A++)if(verd(A,m)==='illegal'){n++;break;}}
+        return n;};
+      const P=16, pool={actions:0, classes:{}, offViol:0, onViol:0, badCls:0};
+      for(let dI=0;dI<P;dI++){
+        S.dealSeen={}; revDeal(4000+dI*733, PACKS[dI%PACKS.length]);
+        const snap=JSON.parse(JSON.stringify(S));
+        const cap=async(old,log)=>{let trk2=null,ventry=null;
+          window.__hpassLog=log?[]:null; HOOKPASS_OLD=old;
+          const N=await revPlanNotes(()=>{grooveApply({s:JSON.parse(JSON.stringify(snap)),name:'snap'});stop();
+            trk2=buildChordTrack().map(e=>({ci:e.ci,spelled:e.spelled,colour:e.colour}));ventry=chtrackEntry(10);},8);
+          const lg=window.__hpassLog; window.__hpassLog=null; HOOKPASS_OLD=false;
+          if(!N)return null;
+          return {ev:N.ev.map(e=>[e[0],Math.round((e[1]-N.t0)/N.d),e[2],+(e[3]/N.d).toFixed(2)]),trk:trk2,ventry,log:lg||[]};};
+        const off=await cap(true,false), on=await cap(false,true);
+        if(!off||!on)continue;
+        pool.offViol+=viol(off.ev,off.trk,off.ventry);
+        pool.onViol+=viol(on.ev,on.trk,on.ventry);
+        for(const e of on.log){
+          if(e.kind==='move'||e.kind==='drop'){pool.actions++;
+            if(['attack','held'].includes(e.cls))pool.classes[e.cls]=(pool.classes[e.cls]||0)+1;
+            else pool.badCls++;}
+          else if(e.kind==='passing')pool.classes.passing=(pool.classes.passing||0)+1;
+          else pool.badCls++;}
+      }
+      o.pool=pool;
+      return o}''')
+    check(r['mAtone'] is not None and r['atk'] and len(r['atk']) == 1 and r['atk'][0]['m'] != r['mAtone']
+          and r['atkLegal'] and abs(r['atk'][0]['m'] - r['mAtone']) <= 3 and r['atkCls'] == ['attack'],
+          f"attack: a tone illegal at its attack is re-voiced to the nearest legal tone and logs class attack: {r['atk']} cls {r['atkCls']}")
+    check(r['atkFlagOff'] is None, f"HOOKPASS_OLD switches the pass off entirely: {r['atkFlagOff']}")
+    check(r['atkLocked'] is None and r['atkAnch'] is None and r['atkAuto'] is None,
+          f"mayAlter is absolute: a locked lead part, an anchored event and an AUTO event are never touched: {r['atkLocked']} {r['atkAnch']} {r['atkAuto']}")
+    check(r['mCtone'] is not None and r['contourUp'] == r['mCtone'] + 1 and r['contourDn'] == r['mCtone'] - 1,
+          f"contour: the landing keeps the line's direction — up when the line rose, down when it fell: up {r['contourUp']} dn {r['contourDn']} tone {r['mCtone']}")
+    check(r['mPtone'] is not None and r['passing'] is None and r['passingCls'] == ['passing'],
+          f"passing: a short stepwise note off a settled legal tone is left as dealt: {r['passing']} log {r['passingCls']}")
+    check(r['mHtone'] is not None and r['held'] and len(r['held']) == 2 and r['held'][0]['m'] == r['mHtone']
+          and abs(r['held'][0]['len'] - 2.0) < 0.01 and r['held'][1]['off'] == 16 and r['heldLanding'],
+          f"held: a tone spelled on chord 0 and illegal on chord 9 is re-voiced exactly at the change (step 16): {r['held']}")
+    p = r['pool']
+    check(p['badCls'] == 0, f"every logged action carries an attack/held class (passing observations aside): {p}")
+    check(p['actions'] >= 2, f"the pass acts on dealt grooves (moves + drops across the pool): {p}")
+    check(p['offViol'] + p['classes'].get('attack', 0) >= 1,
+          f"the before-state carries the fault (hold-through violations and/or attack-illegal tones the pass had to re-voice): {p}")
+    check(p['onViol'] == 0, f"the after-state carries no hold-through violations: {p}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def hook_rule_register_and_cut(b, url):
+    """WIM'S HOOK RULE (2026-12-16, ear-judged; rides simplification step 3,
+    flag HOOKDOWN_OLD): hook lines deal an octave down in general — the
+    whole-line lever (leadLineShift) drops the line's SOUNDED register by
+    12, net of the per-sound LEAD_OCT drop — and the hook patch's cutoff
+    goes a tad lower at the same time (HOOKCUT_MUL ×0.7 on every HOOK2
+    patch, from its post-polish base). OCTAVE SHADOW and HIGH WHISTLE are
+    exempt by name: their height is their function. The contour ceiling
+    stays as the safety net above the rule: a line still crossing C6
+    after the drop takes a second octave."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
+      const o={};
+      HOOKPASS_OLD=true; /* v1.893 scoring, so the lever reads the shipped line */
+      /* a dealt line that never crosses the ceiling: the rule alone speaks */
+      let found=null;
+      for(let dI=0;dI<24&&!found;dI++){
+        S.dealSeen={}; revDeal(5000+dI*733, PACKS[dI%PACKS.length]);
+        const lp=S.players.lead;
+        if(!lp||!lp.pat||!lp.pat.length)continue;
+        if(HOOKDOWN_EXEMPT.includes((lp.spec||{}).hookN||''))continue; /* an exempt card would read 0 by design */
+        let mx=-1;
+        for(let bar=0;bar<4;bar++){const ci=hookCi(bar);
+          for(let s=0;s<16;s++){const e=lp.pat[bar*16+s];
+            if(!e||(e.c==null&&e.i==null)||e.m||e.bt)continue;
+            const p=hookPitchOf(e,ci,s); if(p>mx)mx=p;}}
+        if(mx>0&&mx<=84)found={mx};
+      }
+      o.found=found;
+      if(found){
+        const hk='frenchfilter'; /* no LEAD_OCT entry: the lever's own terms */
+        HOOKDOWN_OLD=true; FOLD_OLD=false; o.shiftOff=leadLineShift(hk);
+        HOOKDOWN_OLD=false; o.shiftOn=leadLineShift(hk);
+        S.players.lead.spec={hookN:'OCTAVE SHADOW'}; o.exemptShadow=leadLineShift(hk);
+        S.players.lead.spec={hookN:'HIGH WHISTLE'}; o.exemptWhistle=leadLineShift(hk);
+        S.players.lead.spec={hookN:'SPACE THEME'}; o.notExempt=leadLineShift(hk);
+        /* the ceiling above the rule: a synthetic line peaking far over
+           C6 takes the ceiling's second octave only when the rule is on */
+        const pat=[]; for(let i=0;i<64;i++)pat.push(null);
+        pat[0]={c:0,sd:40};
+        S.players.lead.pat=pat; S.players.lead.spec={hookN:'TEST CARD'};
+        HOOKDOWN_OLD=true; o.ceilOnly=leadLineShift(hk);
+        HOOKDOWN_OLD=false; o.rulePlusCeil=leadLineShift(hk);
+        HOOKDOWN_OLD=false;
+      }
+      /* the tad: every HOOK2 cut sits at base × HOOKCUT_MUL with the rule
+         on, and hookCutApply(true) restores the base exactly */
+      o.mul=HOOKCUT_MUL;
+      o.base=HOOKCUT_BASE.frenchfilter;
+      o.cutOn=HOOK2.frenchfilter.cut;
+      hookCutApply(true); o.cutRestored=HOOK2.frenchfilter.cut;
+      hookCutApply(false); o.cutReapplied=HOOK2.frenchfilter.cut;
+      return o}''')
+    check(r['found'], f"a dealt line under the ceiling was found to judge the lever on: {r}")
+    check(r['shiftOff'] == 0, f"HOOKDOWN_OLD restores the v1.893 register (no shift on a non-crossing line): {r['shiftOff']}")
+    check(r['shiftOn'] == -12, f"the rule drops the whole line an octave: {r['shiftOn']}")
+    check(r['exemptShadow'] == 0 and r['exemptWhistle'] == 0,
+          f"OCTAVE SHADOW and HIGH WHISTLE are exempt by name: {r['exemptShadow']} {r['exemptWhistle']}")
+    check(r['notExempt'] == -12, f"SPACE THEME is not exempt (Wim picked the drop for it): {r['notExempt']}")
+    check(r['ceilOnly'] == -12 and r['rulePlusCeil'] == -24,
+          f"the ceiling stays the safety net: over-C6 line takes −12 alone with the rule off, −24 with it on: {r['ceilOnly']} {r['rulePlusCeil']}")
+    check(r['mul'] == 0.7 and r['base'] and abs(r['cutOn'] - r['base'] * 0.7) < 0.01
+          and r['cutRestored'] == r['base'] and abs(r['cutReapplied'] - r['base'] * 0.7) < 0.01,
+          f"the tad: cuts sit at base ×0.7 with the rule on and restore exactly with it off: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def today_batches_of_six(b, url):
     """v1.857 TODAY batches of 6 (Wim): the sheet walks the queue in labelled batches of six —
     the header reads BATCH n with the item's place in the batch and the batch's rated count,
