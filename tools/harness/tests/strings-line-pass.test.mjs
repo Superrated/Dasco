@@ -125,4 +125,33 @@ export function register(t) {
     }
     assert.fail('no groove has both a window and an illegal pitch at the turn');
   });
+
+  t.test('strings_line_pass_turn_both_moves_a_held_window_tone_to_one_that_fits_both', async () => {
+    /* STRWIN_BOTH (the third option): the same held window pitch is no longer left ringing against the V — it moves to a
+       tone legal on the track AND the bar chord, or ends; a short note keeps the benefit of the doubt; flag off = as before */
+    for (const seed of [31, 32, 33, 34, 35, 36, 37, 38]) {
+      const app = await loadWholeApp();
+      evalIn(app, SETUP(seed));
+      const w = evalIn(
+        app,
+        `(()=>{S.flTurn=7;S.turnaround=false;buildChordTrack();const A=7*16+10;for(let m=58;m<=86;m++)if(spassVerdict(A,m)==='window')return m;return -1})()`
+      );
+      if (w < 0) continue;
+      const run = (flag, steps) =>
+        JSON.parse(
+          evalIn(app, `(()=>{STRWIN_BOTH=${flag};${ARM(7 * 16 + 9)}const r=strPassLine(0,${w},${steps}*d,undefined,false);KPASSCTX=null;STRWIN_BOTH=false;return JSON.stringify(r)})()`)
+        );
+      assert.deepEqual(run(false, 4).map(x => x.m), [w], 'flag off: left ringing (TURN SEAM FIX 2)');
+      const on = run(true, 4);
+      assert.ok(on.length >= 1 && on.every(x => x.m !== w || x.off === 0), 'flag on: the window tone does not ring on past the turn step');
+      for (const x of on.filter(x => x.m !== w)) {
+        const A = 7 * 16 + 9 + x.off;
+        assert.notEqual(evalIn(app, `hpassIn(spassEntry(${A}),${x.m})`), 'illegal', 'the landing fits the track');
+        assert.notEqual(evalIn(app, `hpassIn(chtrackEntry(slotAt(7)),${x.m})`), 'illegal', 'and the bar chord');
+      }
+      assert.deepEqual(run(true, 1).map(x => x.m), [w], 'a short note keeps the window benefit of the doubt');
+      return;
+    }
+    assert.fail('no groove has a window pitch at the turn');
+  });
 }

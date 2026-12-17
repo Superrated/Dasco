@@ -101,6 +101,8 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
   `legal()`, 0.80% → 0.36% of held notes (outside the turn window 0.43% → 0.02%; `tools/lab/strings_held.mjs`). Full report:
   `docs/listening/strings-migration-lab-2026-12-17.md`. TODAY items on Wim's own grooves: `str-pass-live` (#22), `str-pass-italo`
   (#23), `str-pass-house` (#21).
+- Third option built (beta): `STRWIN_BOTH` — a held window tone moves to one that fits both chords, or ends; TODAY `str-turn-both`
+  on #23. Lab: window illegal 103 → 25 per 1,000 grooves. Rate it with `str-turn-landing` (follow vs stay).
 - OPEN for Wim: the turn window. 103 held strings tones per 1,000 grooves are wrong against the V the band turns to and right
   against the bar's own chord (TURN SEAM FIX 2 keeps the bar chord). #21 "wrong notes on the turnover" may be this.
 - NEXT (decided, later stages): one chord palette per world, following the world not the pack (LIVE jazzy 7ths, ITALO triads
