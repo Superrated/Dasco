@@ -9,6 +9,7 @@ They were written fast during the 2026-12-17 session: read before use, paths may
 |---|---|
 | `render_build.py` | renders a groove with a chosen set of parts (build-up: drums+bass, +keys, +guitar, +hook, +strings; or solos) |
 | `render_hook.py` | renders variants of one groove (STEPS list: name, parts, kick tune, variant key handled in the JS) |
+| `render_strings_role.py [outdir]` | #18 with three roles for the strings against the hook (octave lower / only in the hook's rests / one held note per chord) |
 | `hooklevel.py fixtures.json lo hi out.json` | per groove: loudness (BS.1770 K-weighted, gated) of band-without-hook, hook alone, full mix |
 | `spec.py` / `spec2.py` | level, spectral centroid, energy per band, tuning of spectral peaks per file |
 | `f0.py file fmin fmax` | pitch tracking (YIN) of a solo render: attack scoop, held pitch, vibrato width per note |

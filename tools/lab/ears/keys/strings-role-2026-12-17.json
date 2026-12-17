@@ -1,0 +1,20 @@
+{
+ "groove": "w18",
+ "version": "beta v1.909",
+ "seed": 181217,
+ "old": "shipped",
+ "key": {
+  "pair1": {
+   "X": "old",
+   "Y": "low"
+  },
+  "pair2": {
+   "X": "answer",
+   "Y": "old"
+  },
+  "pair3": {
+   "X": "hold",
+   "Y": "old"
+  }
+ }
+}

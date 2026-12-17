@@ -50,3 +50,12 @@ Test by rendering blind WAV pairs into the chat (`tools/lab/ears/README.md`), no
 - **NEXT (Wim said "do your suggestion")**: three blind pairs on #18 vs shipped: strings an octave lower (pad under the
   hook); strings only in the hook's rests (answer); strings hold the chord from beat 1 instead of echoing. Build them
   like render_hook_retime.py (wrap `hsVoice` / the strings path of `keysVoice` in the page, render `exportFast('devloop')`).
+
+## Added 17:00 (next chat)
+- **Strings-role blind pairs SENT** (#18, full mix, shipped vs variant, levels within 0.3 dB): pair 1 strings an octave
+  lower; pair 2 strings only in the hook's rests; pair 3 one strings note per chord from the chord's first step.
+  Script `tools/lab/ears/render_strings_role.py` (needs `CHROME=/usr/bin/google-chrome` here, 14 s per render); key in
+  `tools/lab/ears/keys/strings-role-2026-12-17.json` (Wim: do not open). Wim's verdict: pending.
+- #18's chord track has split bars: C#m | F#m C#m | C#m | F#m C#m | ... so a chord lasts 16, 8 or 24 steps.
+- The harp's chord hits go through `SP.stab`, not hsVoice / keysVoice: to move them, wrap `secVoice` (strChain is a const).
+- Then: stage 1 of "Next" above (hook level), unless the verdict points at the strings first.
