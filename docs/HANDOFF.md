@@ -504,6 +504,33 @@ explained non-difference is hook-card key order, tags/stay swapped on 41 cards, 
 frozen scorecard within the measured same-build envelope, phase-1 render hashes identical,
 `--core` 22/22. Next per DESIGN §5: phase 3 (strings).
 
+**Cards-out-of-code phase 3 — BUILT, HELD on `work/cards-phase3` (Knipoog, no version bump).**
+The strings tables of 23-string-moves.js (STR_CONV / STR_WRITTEN / STR_OST) live in
+`data/strings.json` (57.5 KB) now, fetched by 05-data.js and assigned by `loadStrings()` behind
+the same boot barrier; build.py validates the manifest counts (STR_CONV 12 / STR_WRITTEN 18 /
+STR_OST 3 / STR_TAIL 25), the SW precaches the file. The str4 builders are baked out per DESIGN
+§1.4: tools/extract-phase3.mjs (the provenance) rebuilds each deterministic style's canonical
+bars 1-2 from 24-generators.js, runs the old str4 over it, and stores steps 32-63 as STR_TAIL —
+25 styles; the runtime str4 splices the tail onto the dealt bars 1-2. Ten builders (held /
+answer / climb / descend / counter / fastost / slowost / ost / pizzost / phraseruns) could never
+run — their styles always arrive holding a finished 64-step phrase — and retired unexecuted.
+ONE builder stays code as the family's named exception: the random walk (the old W.line
+fallback) behind soar / octanswer / highhold / octwalk — a deal-time random walk has no finished
+phrase to bake, and freezing one sampled walk would change what those styles deal. One
+barrier debt paid on the way: STR_TAKES (46c) spread STR_CONV at parse time; it is built by
+deriveStrTakes() inside loadData() now (the phase-2 step-1 pattern; its readers are post-boot
+tweak screens). 23-string-moves.js drops 664 → 88 lines. Gates (before = pristine e696df6,
+after = this tree): the extraction output hash-matches the live app's in-memory tables on all
+three literal tables, order-true and canonical; a seeded deal sweep (every one of the 62
+STR_STYLES × 16 seeds through the real generator, 992 deals) is hash-identical before/after;
+the note census (same config both sides; populations differ by session, the rig's documented
+property) corroborates at rate level — Check C sustained×decaying 0 on both sides, Check B
+lane medians identical (lead−hstr −7.0, lead−keys 10.0); frozen scorecard within the
+pristine-pristine envelope (186 differing leaves vs the bench's 187-leaf same-build spread;
+zero hstr diffs; strings summary row flat); `--core` 22/22. The one strings-test failure,
+strings_turn_keeps_written_notes, fails with the identical signature on the pristine v1.888
+tree (pre-existing, not this change). Next per DESIGN §5: phase 4 (hooks + the polish bake).
+
 **v1.865 — Tier 3 stage 1 lands + the four rated old paths deleted (Knipoog).** The `work/stage-feel` branch
 (registry + FEEL stage merge) is on main. On top of it, the four A/B flags whose TODAY items Wim rated on
 2026-12-15 are deleted outright, exactly the v1.863 discipline (flag, engine branches, tnSetup/tnApply
