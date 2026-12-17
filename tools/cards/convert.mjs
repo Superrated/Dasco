@@ -29,10 +29,13 @@ const PM = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/cards/pair-matrix.j
 const AVOID_OVER = 10,
   KEEP = 12,
   idOf = Object.fromEntries(Object.entries(A.names).map(([id, n]) => [n.toUpperCase(), id]));
-function avoidOf(n) {
+/* Wim 2026-12-17: a piano under a string pad is a sound he wants to keep. So a piano card never avoids a strings
+   card that is a bed (pad, tremolo): the lab's "crowding" there is the style, not a fault. */
+function avoidOf(n, piano) {
   const R = PM.hooks[n];
   if (!R) return null;
-  const mean = PM.strs.map((s, k) => [idOf[s], R.reduce((a, r) => a + r[k], 0) / R.length]).sort((a, b) => a[1] - b[1]);
+  const bed = id => piano && DECL.strings[id] && DECL.strings[id].rel === 'bed';
+  const mean = PM.strs.map((s, k) => [idOf[s], bed(idOf[s]) ? 0 : R.reduce((a, r) => a + r[k], 0) / R.length]).sort((a, b) => a[1] - b[1]);
   const ok = mean.filter(x => x[1] <= AVOID_OVER).length,
     keep = Math.max(ok, Math.min(KEEP, mean.length));
   return { avoid: mean.slice(keep).map(x => x[0]).sort(), tight: ok < KEEP ? 1 : 0, clean: ok };
@@ -93,7 +96,7 @@ function hookV2(H, i) {
     out.held = pct(cover.size, 16 * bars); /* % of the card under notes a quarter or longer */
   }
   for (const k of ['snd', 'echo', 'nf', 'osw', 'breath', 'full', 'ctop', 'dodge']) if (H[k] != null) out[k] = H[k];
-  const av = avoidOf(H.n);
+  const av = avoidOf(H.n, out.role === 'piano');
   if (av) {
     out.avoid = av.avoid;
     if (av.tight) out.tight = av.clean; /* how many strings cards are clean with it: fewer than the floor */

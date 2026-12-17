@@ -10,9 +10,11 @@ Data and tools only. The app does not read v2 yet: nothing sounds different. Not
    strings under a chord-playing hook" take the pairs in trouble from 21% to 17-19%. A per-hook list of strings
    cards to avoid, taken from the stage 1b matrix, takes it from **22% to 10%** in a Sound World it was not measured
    in, and still allows 78% of the pairs. So v2 carries the avoid list on the hook card.
-3. **Six hook cards cannot be paired clean** (fewer than 12 clean strings cards): LONG NOTE 1, GOSPEL FILL 1,
-   FRENCH STAIRS 1, GOSPEL PUSH 9, GOSPEL ROLLS 11, SPACE THEME 11. These are cards to rewrite or park (stage 3/4),
-   not to pair.
+3. **Three hook cards cannot be paired clean** (fewer than 12 clean strings cards): LONG NOTE 1, FRENCH STAIRS 1,
+   SPACE THEME 11. These are cards to rewrite or park (stage 3/4), not to pair.
+   **Wim, 2026-12-17: a piano under a string pad is a sound he wants to keep.** So the piano cards are not parked,
+   and a piano card never avoids a pad or tremolo strings card: the lab's "crowding" there is the style. (Before
+   that decision GOSPEL FILL, GOSPEL PUSH and GOSPEL ROLLS were on this list too.)
 4. **The automatic conversion does not make melodies.** Read as steps of the key, today's key cards move by step 7%
    of the time, by a third 41%, by a fourth or more 34%, repeat 18% (records' leads: step 43%, leap 15%). The cards
    are chord-tone shapes. The melody has to be rewritten card by card (stage 3 proof, stage 4 the rest).
@@ -98,7 +100,8 @@ The avoid list does about what parking 10 hooks did in stage 1b (19% -> 11%), wi
 agrees between worlds at r = 0.62-0.67, which is why the list carries over.
 
 In the data: a hook avoids every strings card whose trouble, averaged over the three worlds, is above 10; every hook
-keeps its 12 cleanest strings cards at least. 1,055 of 5,310 pairs are avoided (20%).
+keeps its 12 cleanest strings cards at least; a piano card never avoids a pad or tremolo card (Wim's decision
+above). 1,000 of 5,310 pairs are avoided (19%). The 22% -> 10% test was run before the piano exception.
 
 ## Limits
 
@@ -114,6 +117,6 @@ keeps its 12 cleanest strings cards at least. 1,055 of 5,310 pairs are avoided (
 1. The reader: `follow` in `hookPitchOf` (fixes the stay bug), scale-step notes, the landing rule on `legal()`,
    all behind one flag for the A/B.
 2. The dealer reads `avoid` when it deals the strings step (and the hook step when strings are already chosen).
-3. Rewrite 6-8 hook cards as scale melodies by hand: the six tight cards above plus two of Wim's favourites, then
+3. Rewrite 6-8 hook cards as scale melodies by hand: the three tight cards above, three from the stab family and two of Wim's favourites, then
    measure their rows again.
 4. Beta, TODAY items, Wim listens.

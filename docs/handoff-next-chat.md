@@ -13,7 +13,9 @@ Read first: CLAUDE.md, this file, `docs/card-format-v2.md` (the verdict + "Stage
   busy, held, and a measured `avoid` list of strings cards. Strings cards: 12 roles, `rel` to the hook, `tones`.
 - Finding: role and register declarations barely help (21% -> 17-19% of pairs in trouble); the measured avoid list
   halves it in a world it was not measured in (22% -> 10%, 78% of pairs still allowed).
-- Six hooks cannot be paired clean: LONG NOTE, GOSPEL FILL, FRENCH STAIRS, GOSPEL PUSH, GOSPEL ROLLS, SPACE THEME.
+- **Wim (2026-12-17): a piano under a string pad is a sound he wants to keep.** The piano family is NOT parked and
+  never avoids pad or tremolo strings cards (in `convert.mjs`). Do not re-propose parking it for crowding.
+- Three hooks cannot be paired clean: LONG NOTE, FRENCH STAIRS, SPACE THEME.
 - The converted cards are still chord-tone shapes (step 7%, third 41%, leap 34%): the melody must be rewritten.
 
 ## Next: stage 3, prove it on 6-8 hook cards (one chat, ends with a beta push)
@@ -24,17 +26,13 @@ Read first: CLAUDE.md, this file, `docs/card-format-v2.md` (the verdict + "Stage
    notes keep their pitch; the rest is the home chord not being the key's chord, and the chord colours).
 2. **Dealer** reads `avoid` on the strings step (and on the hook step when the strings are already chosen).
    Check the strings `tones` declaration in the code before anything reads it (it is declared, not verified).
-3. **Rewrite 6-8 hook cards by hand as scale melodies**: the six tight cards plus two of Wim's favourites.
+3. **Rewrite 6-8 hook cards by hand as scale melodies**: the three tight cards, three from the stab family
+   (STRUT STAB, LATE CHOP SPARSE, TWO NOTE rub most for their size) and two of Wim's favourites.
    Targets from the records' instrument leads: step ~43%, leap ~15%, landing notes on chord tones. NOT density,
    rests or grid from the corpus. Re-measure their matrix rows; update `tools/cards/pair-matrix.json`.
 4. Scorecard before/after, TODAY items, bump, push to beta, short note to Wim. Say plainly that it is notes-only.
 
 Then stage 4 (convert and rewrite the rest, park the weakest), stage 5 (keypad from the key, hooks from the bass).
-
-## Open questions for Wim (ask when they block, not before)
-
-- The piano family (GOSPEL x3, HOUSE PIANO STABS, TWO-HAND BOUNCE): rewrite, park, or is a piano under a string
-  pad the sound he wants? The lab calls it crowding; records do it all the time.
 
 ## Working rules
 

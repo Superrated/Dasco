@@ -80,4 +80,4 @@
 
 - v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.
 
-- 2026-12-17 card format v2 (stage 2, data only): every hook card in `data/v2/hooks.json` (`follow`, scale-step notes, landing marks, measured `avoid` list). Open: stage 3 reader + 6-8 hand-rewritten cards; six cards cannot be paired clean (LONG NOTE, GOSPEL FILL, FRENCH STAIRS, GOSPEL PUSH, GOSPEL ROLLS, SPACE THEME). `docs/card-format-v2.md`.
+- 2026-12-17 card format v2 (stage 2, data only): every hook card in `data/v2/hooks.json` (`follow`, scale-step notes, landing marks, measured `avoid` list). Open: stage 3 reader + 6-8 hand-rewritten cards; three cards cannot be paired clean (LONG NOTE, FRENCH STAIRS, SPACE THEME); the piano family stays and keeps its string pads (Wim). `docs/card-format-v2.md`.
