@@ -1,4 +1,4 @@
-/* ---------- DATA LOADER (cards-out-of-code, phase 1: kits + lyrics; phase 2: patterns + the derivations; phase 3: strings) ----------
+/* ---------- DATA LOADER (cards-out-of-code, phase 1: kits + lyrics; phase 2: patterns + the derivations; phase 3: strings; phase 4: hooks) ----------
    Wim's direction (2026-12-15): cards live outside the code. The libraries
    that used to be literals in the JS now live in data/*.json at the repo
    root, are copied to dist/data/ by build.py, precached by the service
@@ -9,7 +9,7 @@
    Design: ~/workspace/dasco-cards-data/DESIGN.md §5. Later phases add their
    family to DATA_FILES and their tables to the declarations below.
    Provenance of the data files: tools/extract-phase1.mjs (phase 2:
-   tools/extract-phase2.mjs; phase 3: tools/extract-phase3.mjs). */
+   tools/extract-phase2.mjs; phase 3: tools/extract-phase3.mjs; phase 4: tools/extract-phase4.mjs). */
 let KITX = null,
   DBAL = null,
   DRUM_UP = null,
@@ -18,7 +18,8 @@ const DATA_FILES = {
   kits: 'data/kits.json',
   lyrics: 'data/lyrics.json',
   patterns: 'data/patterns.json',
-  strings: 'data/strings.json'
+  strings: 'data/strings.json',
+  hooks: 'data/hooks.json'
 };
 let DATA_READY = null;
 function loadData() {
@@ -74,6 +75,10 @@ function loadData() {
        behind the barrier, like the phase-2 derivations below */
     deriveStrTakes();
     if (!STR_TAKES || !STR_TAKES.size) throw new Error('a derivation did not run');
+    /* phase 4: the hook cards (21-hook-library.js) land the same way */
+    loadHooks(got.hooks);
+    if (!Array.isArray(HOOK_LIB) || !HOOK_LIB.length || !HOOK_SND || !HOOK_TAGS || !HOOK_OLD || !HOOK_NEW)
+      throw new Error('the hooks data is missing its tables');
     /* DERIVATIONS (cards-out-of-code phase 2, step 1): the indexes and merged
        fields the engine reads are built HERE, after the data has landed —
        never at script load. Each derivation is the same statements the app
