@@ -21,6 +21,7 @@ function clapOff() {
   return T && T.cf != null ? T.cf / 1000 : 0.011;
 }
 /* which bars get two chords: 0 none, 1 bar 4, 2 bars 2 and 4, 3 every bar */
+let SPLITNCI_OLD = false; /* SPLIT NEXT-CHORD FIX: true = the v1.908 next chord after a split half bar (see setCi) */
 function splitBar(b) {
   const m = S.split || 0;
   return m === 3 || (m === 2 && b % 2 === 1) || (m === 1 && b === 3);
@@ -957,7 +958,11 @@ function setCi(x) {
   /* SPLIT: the second half of a bar already plays the next chord (two chords in one bar) */
   if (!x.subCh && !VB && S.chordRate !== 2 && splitBar(x.bar % 4) && x.bs >= 8) {
     x.ci = x.nci;
-    x.nci = S.slots[(x.bar + 2) % 4];
+    /* SPLIT NEXT-CHORD FIX (Wim's groove #18, 2026-12-17): the chord at the next bar line is the one this half bar
+       already plays (slotAt(bar + 1)). The old value, the slot AFTER it, made every "lead into the next chord"
+       device fire at the end of a split bar into a chord that does not come: the keys' step-14 push played F#m over
+       C#m, the bass's step-14 approach played E# (C# major's third) against the guitar's E. SPLITNCI_OLD = the old. */
+    x.nci = SPLITNCI_OLD ? S.slots[(x.bar + 2) % 4] : slotAt(x.bar + 1);
   } /* v1.1 A6 TURNAROUND: every 8th bar plays the V chord, back into bar 1. PASSING CHORD: the last beat before a change slides in from a half step below */
   /* v1.465 the band turnaround's chord (flBar): the second half of the 8th bar turns to the V, bass and chords together */
   if (!x.subCh && S.flTurn === x.bar && x.bs >= 8 && !S.turnaround) {
