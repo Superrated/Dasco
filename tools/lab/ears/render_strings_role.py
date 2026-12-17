@@ -33,7 +33,7 @@ JS='''async(a)=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();awai
     if(a.mode==='hold'){const sp=span(s),t0=t+(sp[0]-(s-Math.round(s)))*d;held=held.filter(x=>x>t0-20);
       if(held.some(x=>Math.abs(x-t0)<0.02)){st.drop++;return null}held.push(t0);return [t0,(sp[1]-sp[0])*d*0.95]}
     return [t,len]};
-  const kh=hsVoice,kk=keysVoice,kc=secVoice,sh=a.mode==='low'?-12:0;
+  const kh=hsVoice,kk=keysVoice,kc=secVoice,sh=(a.mode||'').includes('low')?-12:0;
   if(sh)secVoice=function(p){const n=kc.apply(this,arguments);if(p!=='hstr'||!Array.isArray(n))return n;st.hits=(st.hits||0)+1;return n.map(m=>m+sh)}; /* the chord hits (harp: SP.stab) go down with the lines */
   if(a.mode){
     hsVoice=function(t,m,len,slide,vel,cont){const p=plan(t,len);const s=arrStepOf(t);
@@ -44,7 +44,7 @@ JS='''async(a)=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();awai
       if(!p)return;return kk(p[0],notes.map(m=>m+sh),p[1],o)}}
   const kl=leadNote;
   /* tight = the hook's notes on even 16ths lose their lateness (0.07-0.17 step, 9-21 ms); swung odd 16ths stay */
-  if(a.mode==='tight')leadNote=function(t,m,len,slide,op){const s=arrStepOf(t);if(s!=null){const r=Math.round(s),f=s-r;st.n++;
+  if((a.mode||'').includes('tight'))leadNote=function(t,m,len,slide,op){const s=arrStepOf(t);if(s!=null){const r=Math.round(s),f=s-r;st.n++;
     if(r%2===0&&f>0.02&&f<0.3){t-=f*sd();st.drop++}st.log.push(Math.round(s*100)/100)}return kl(t,m,len,slide,op)};
   const r=await exportFast('devloop');leadNote=kl;hsVoice=kh;keysVoice=kk;secVoice=kc;
   if(!r||!r.taps)return {err:'no render'};
@@ -53,7 +53,7 @@ JS='''async(a)=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();awai
   return {bytes:b.length,b64:btoa(s),st}}'''
 ALL=['drums','perc','bass','keys','chank','lead','hstr']
 MODES=[('old','keep'),('low','low'),('answer','answer'),('hold','hold')]
-JOBS=[('nostr_full',[q for q in ALL if q!='hstr'],'keep'),('tight_full',ALL,'tight')]+[(f'{n}_{tag}',parts,m) for tag,parts in (('full',ALL),('duo',['lead','hstr']),('solo',['hstr'])) for n,m in MODES]
+JOBS=[('combo_full',ALL,'low+tight'),('nostr_full',[q for q in ALL if q!='hstr'],'keep'),('tight_full',ALL,'tight')]+[(f'{n}_{tag}',parts,m) for tag,parts in (('full',ALL),('duo',['lead','hstr']),('solo',['hstr'])) for n,m in MODES]
 only=os.environ.get('ONLY')
 async def main():
     srv,url=run.serve()

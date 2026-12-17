@@ -23,11 +23,17 @@
   "pair5": {
    "X": "old",
    "Y": "tight"
+  },
+  "pair6": {
+   "X": "combo",
+   "Y": "old"
   }
  },
  "verdicts": {
   "pair1": "Y (low): \"less in your face wrong\"",
   "pair2": "X (answer): timings sound off; Y (shipped): still a bit, but less",
-  "pair3": "Y (shipped): timing still off"
+  "pair3": "Y (shipped): timing still off",
+  "pair4": "X (no strings)",
+  "pair5": "Y (hook without its lateness)"
  }
 }
