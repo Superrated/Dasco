@@ -13,6 +13,33 @@ targets in 6.6), `docs/note-system-check-2026-12-17.md`, `docs/card-upgrade-stag
   the hook", compatibility by the card, old saved grooves need not keep playing (cards may be renumbered or
   removed), no more ear pairs on #18.
 
+## State (2026-12-17 19:35): batch 1 is on branch `work/hook-rewrite`, NOT on beta
+
+Read that branch's commit message first. Eight melody cards are rewritten by hand (`tools/cards/rewrite.py`:
+VOCAL HOOK, FUNKY MELODY, OPEN WINDOW, HALF LIGHT, SAMPLED SOUL, ANTICIPATE, HORN LINE, EASY DOES IT), old pattern
+in `ev0` behind `HOOKPAT_OLD` / `hookPatSet`, two TODAY items on saved grooves, three hooks in `HOOK_REST`.
+
+**The blocker: the dealer scores hook cards by their notes.** Rewriting 8 cards makes it pick another hook in 202 of
+300 seeded deals. So every seeded TODAY item and every seeded test re-deals: quickcheck `--changed` 74/87, `--core`
+20/22 (the five TODAY queue pins plus sgt_hints_point_at_real_buttons, perf_layer_accents,
+sustain_match_deals_sustaining_sounds, ceiling_shifts_the_whole_line_not_the_top_notes, arranger_articulation_marks,
+all green on beta). Wim's open TODAY items that deal by seed would play other grooves.
+
+**Ask Wim before going on** (it decides the whole rewrite, not only batch 1):
+- (a) accept that seeded TODAY items re-deal with every card batch: re-pin the tests and move the affected items to
+  saved grooves (`grv`) first; or
+- (b) finish the rewrite of all cards on the branch and land it once, so the sheet re-deals one time only.
+
+Also learned:
+- Do NOT re-pitch cards by rule. Tried and thrown away: it flattened the cards' peaks and turned one-note chops
+  into wiggles. Write each card by hand, bar by bar (`rewrite.py` shows the way: one pitch per written note).
+- The scorecard cannot see a card rewrite: saved grooves carry their own hook pattern. Measure on fresh deals
+  (`tools/lab/deal.mjs` with and without `--pre='hookPatSet(true)'`), and compare only grooves that play the same
+  card on both sides (few: 9 of 300 here).
+- Measured on those 9: hook steps 17% -> 49%, leaps 42% -> 19% as played (records 43 / 15). Clash measures: no
+  clear change. Leaps whose interval IS the card (OCTAVE PULSE, FOURTHS RIFF, FIFTH BOUNCE, PING PONG, REPEAT AND
+  LEAP) should stay.
+
 ## The job: rewrite every hook pattern, in today's card format
 
 Cards stay as they are in `data/hooks.json`: `[step, chord-tone number, length, flags, scale-step offset]`. The
