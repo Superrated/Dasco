@@ -144,3 +144,158 @@ function arrangeScore(notes, opt) {
   }
   return { notes: out, log };
 }
+
+/* ---------- MAKING IT AUDIBLE (prototype): the arranged score as a lookup the voices read ----------
+   Until the app plays from a score, this is how the arranger is heard: arrPlan() plans the groove's 8 bars
+   silently (the scorecard's own stepping loop, NOTE_ONLY), arranges that score, and keeps the difference as a
+   table: (part, step of the loop, written pitch) -> arranged pitch, or null = left out. With ARR_ON the keys,
+   strings, guitar and hook voices look their pitch up right AFTER writing the note log, so the log (and every
+   guard and pass that reads it) still sees the written pitch: the band makes exactly the decisions the plan
+   made, and only the sound changes. A note the table does not know plays as written.
+   Limits, named: only the first chord-voice glides of the strings are covered (their strMv moves keep the written
+   target); a later pass of the loop that differs from the planned one (a flourish) plays as written. */
+let ARR_ON = false,
+  ARR_MAP = null,
+  ARR_STATS = null,
+  ARR_ERR = null; /* the last plan's error, for the lab and the tests */
+/* the same dice for the plan and for playback: two plans of one groove differed in a few notes (2-22 of 275-437 on
+   the frozen grooves) because note decisions draw from Math.random. While ARR_SEED is set, every start() re-seeds
+   a private generator, so the plan and each start of the band roll the same numbers. Off: the browser's own. */
+let ARR_SEED = null;
+const ARR_RND0 = Math.random;
+function arrDice() {
+  if (ARR_SEED == null) return;
+  let s = ARR_SEED;
+  Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+function arrDiceOff() {
+  if (ARR_SEED == null) return;
+  ARR_SEED = null;
+  Math.random = ARR_RND0;
+}
+const arrKey = (p, step, m) => p + '|' + (((Math.round(step) % 128) + 128) % 128) + '|' + Math.round(m);
+/* the loop step a note attacks on, read the same way in the plan and in playback (the armed step context) */
+function arrStepOf(t) {
+  const c = KPASSCTX;
+  return c && c.d > 0 ? c.v + (t - c.t) / c.d : null;
+}
+function arrLook(p, t, m) {
+  if (!ARR_MAP || !isFinite(m)) return m;
+  const s = arrStepOf(t);
+  if (s == null) return m;
+  const k = arrKey(p, s, m);
+  if (!ARR_MAP.has(k)) return m;
+  if (ARR_STATS) ARR_STATS.hit++;
+  const q = ARR_MAP.get(k);
+  return q == null ? null : q + (m - Math.round(m));
+}
+function arrLookN(p, t, notes) {
+  if (!ARR_MAP) return notes;
+  const out = [];
+  for (const m of notes) {
+    const q = arrLook(p, t, m);
+    if (q != null && !out.includes(q)) out.push(q);
+  }
+  return out.length ? out : notes.slice(0, 1); /* a stroke never loses its last tone */
+}
+/* plan the groove's 8 bars silently and return its score: [{p, s, l, m, v}] */
+function arrCapture() {
+  const was = { no: NOTE_ONLY, on: ARR_ON, mt: MT, step: S.walk ? S.walk.step : null },
+    cap = [];
+  if (S.playing) stop();
+  NOTE_ONLY = true;
+  ARR_ON = false;
+  /* the plan is of the WHOLE band: in walk mode a part only plays once the walk has reached it, and a saved groove
+     opened in the TODAY sheet sits at walk step 0 until the sheet's own start — a plan made there was empty */
+  if (S.walk && typeof WALK !== 'undefined') S.walk.step = WALK.length - 1;
+  try {
+    const d = sd(),
+      keep = MT;
+    MT = (p, t, m, len, vel) => {
+      const s = arrStepOf(t);
+      if (s != null && p !== 'drums' && p !== 'perc')
+        for (const x of Array.isArray(m) ? m : [m])
+          if (isFinite(x)) cap.push({ p, s: Math.round(s * 100) / 100, l: Math.round(((len || 0.2) / d) * 100) / 100, m: Math.round(x), v: vel == null ? 0.8 : vel });
+      return keep(p, t, m, len, vel);
+    };
+    PL.forEach(q => dropCache(q));
+    stop();
+    /* a silent plan is not a band start: it passes the two doors that hold start() — the open TODAY/REVIEW sheet
+       (only the sheet may start the band) and the kit gate (kits still rendering) */
+    const rv = typeof REV !== 'undefined' && REV ? REV : null,
+      rs0 = rv ? rv.starting : false,
+      kg = typeof kitGateArm !== 'undefined' ? kitGateArm : null;
+    if (rv) rv.starting = true;
+    if (kg) kitGateArm = null;
+    try {
+      start();
+    } finally {
+      if (rv) rv.starting = rs0;
+      if (kg) kitGateArm = kg;
+    }
+    for (let k = 0; k < 128; k++) {
+      schedStep(S.nextT);
+      S.nextT += d;
+    }
+    stop();
+  } catch (e) {
+    ARR_ERR = String(e) + ' ' + String((e && e.stack) || '').split('\n')[1];
+    quiet(e);
+  } finally {
+    MT = was.mt;
+    NOTE_ONLY = was.no;
+    ARR_ON = was.on;
+    if (S.walk && was.step != null) S.walk.step = was.step;
+    SOUNDING.length = 0; /* the plan's notes are not sounding: the guards must not read them when the band starts */
+    if (typeof hsRing !== 'undefined') hsRing = [];
+  }
+  return cap;
+}
+/* plan, arrange, and keep the difference as the lookup table. Returns {notes, moved, out, hit} */
+function arrPlan(opt) {
+  ARR_MAP = null;
+  /* the first plan after a groove loads starts from cold player state (voicing memory, the hook's last note) and
+     differs from every later one in a few notes; the second equals what the band then plays (checked in Chrome
+     on the frozen grooves: plans 2, 3 and 4 identical). So: one warm-up plan, then the real one. */
+  arrCapture();
+  const score = arrCapture();
+  score.forEach(n => ((n.m0 = n.m), (n.k = arrKey(n.p, n.s, n.m))));
+  const r = arrangeScore(score, opt),
+    alive = new Set(r.notes),
+    map = new Map();
+  let moved = 0,
+    out = 0;
+  for (const n of score) {
+    if (!alive.has(n)) {
+      map.set(n.k, null);
+      out++;
+    } else if (n.m !== n.m0) {
+      map.set(n.k, n.m);
+      moved++;
+    }
+  }
+  ARR_MAP = map;
+  ARR_STATS = { notes: score.length, moved, out, hit: 0 };
+  return ARR_STATS;
+}
+
+/* the plan is made when the band really starts, not when the item is set up: at set-up a groove that has just
+   loaded can still be rendering its kits, and a plan made then came back empty (found in Chrome: 0 notes on the
+   first visit of an item, 440 on a later one). start() calls this once its own doors are passed; the plan's inner
+   start() is let through by ARR_BUSY. */
+let ARR_WANT = false,
+  ARR_BUSY = false;
+function arrAtStart() {
+  if (!ARR_WANT || ARR_BUSY || NOTE_ONLY) return;
+  ARR_WANT = false;
+  ARR_BUSY = true;
+  const on = ARR_ON;
+  try {
+    arrPlan();
+  } catch (e) {
+    ARR_ERR = String(e);
+  } finally {
+    ARR_ON = on;
+    ARR_BUSY = false;
+  }
+}

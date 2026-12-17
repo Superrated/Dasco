@@ -423,6 +423,10 @@ function chankHit(t, notes, kind, up, vel, len, o) {
     MT('chank', t, notes, ringSec || (kind === 'm' || kind === 'n' || kind === true ? 0.07 : 0.22), vel ?? 0.8);
   if (NOTE_ONLY) return;
   }
+  if (ARR_ON && !ghost) {
+    notes = arrLookN('chank', t, notes); /* SCORE ENGINE prototype: the arranged pitches sound */
+    if (!notes.length) return;
+  }
   if (kind === true) kind = 'R';
   else if (!kind) kind = 'm';
   if (!MI) {
@@ -756,6 +760,12 @@ function keysVoice(t, notes, len, o) {
       o && o.vel ? Math.min(1, o.vel / 0.09) : 0.75
     );
   if (NOTE_ONLY) return;
+  /* SCORE ENGINE prototype (52-arranger.js): the arranged pitch is what sounds; the note log above keeps the
+     written pitch, so every later decision of this bar is the one the arranger planned around */
+  if (ARR_ON) {
+    notes = arrLookN(o && (o.forceStr || o.swell) ? 'hstr' : 'keys', t, notes);
+    if (!notes.length) return;
+  }
   notes = notes.map(m => drift(m, t, 0.8));
   o = o || {};
   const E = o.forceStr ? 'strings' : keysKind(),
@@ -1363,6 +1373,10 @@ function leadNote(t, m, len, slide, op) {
   if (NOTE_ONLY) return;
   if (!slide) attOn('lead', t);
   const hk = hkMap(op.kind || hookTone());
+  if (ARR_ON) {
+    m = arrLook('lead', t, m); /* SCORE ENGINE prototype: the arranged pitch sounds (after the NOTE_ONLY return above) */
+    if (m == null) return;
+  }
   /* v1.168 REGISTER: some sounds sat too high (thin, far away). They play an octave lower, and nothing goes above C6 (VOICE: voiceLeadRegister) */
   m = voiceLeadRegister(m, hk);
   m = drift(m, t);
@@ -1635,6 +1649,10 @@ function hsVoice(t, m, len, slide, vel, cont) {
   hsRing.push([t + len, m, len]);
   MT('hstr', t, m, len, 0.8 * (vel ?? 1));
   if (NOTE_ONLY) return;
+  if (ARR_ON) {
+    m = arrLook('hstr', t, m); /* SCORE ENGINE prototype: the arranged pitch sounds */
+    if (m == null) return;
+  }
   m = drift(m, t);
   const SP = strP(),
     LI = strLv('li'),

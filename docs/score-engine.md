@@ -1,7 +1,9 @@
 # The score engine — the design, and the tension-note rules (2026-12-17)
 
 Wim's decision, 2026-12-17: one rewrite, done once, aimed at awesome grooves. This file is the plan for it.
-Status: **the arranger prototype exists and is measured in the lab; nothing in playback has changed.**
+Status (v1.906): **the arranger prototype is measured in the lab and audible as four TODAY items** (`arr-*`, batch 5:
+Wim's own rated grooves, as dealt vs arranged). Normal playback is unchanged: the arranged pitches sound only
+inside those items (`ARR_ON`).
 
 ## Why
 
@@ -66,6 +68,35 @@ Read it honestly:
 - Doubling barely moved (60 → 61%): avoiding clashes is not the same as agreeing. That needs its own positive rule.
 - About 9% of comping notes changed pitch, 0.3% were left out. What that does to each card's character is unheard.
 - Strings out-of-key rose 1.54 → 1.97%: landings can leave the key. The landing search should prefer scale tones.
+
+## How the prototype is heard (v1.906)
+
+`arrPlan()` plans the groove's 8 bars silently in the app (about 40 ms in desktop Chrome), arranges that score and
+keeps the difference as a lookup: (part, loop step, written pitch) → arranged pitch. With `ARR_ON` the keys, strings,
+guitar and hook voices look their pitch up after writing the note log, so every guard and pass still sees the written
+pitch and the band makes the decisions the plan made. The plan is made at the band's real start (`arrAtStart`) with
+the same dice as playback (`ARR_SEED`). Checked in Chrome over one full loop: 21 of 25 planned changes sounded on
+`w1`, 32 of 39 on `w10`, 18 of 19 on `r23`; none on the as-dealt side. Limits: only the first pass of the loop is
+planned; the strings' chord glides keep their written targets.
+
+On Wim's 23 rated grooves (`node tools/lab/arrange_saved.mjs`): tritones ≤ 2★ 2.69% → 0.36%, 3★ 1.69 → 0.34, 4★
+1.59 → 0.11. Per groove the link between stars and clashes is loose (4★ #17 and #23 sit above 3%).
+
+## Ideas from other software (researched 2026-12-17)
+
+Arranger keyboards, Band-in-a-Box, Synfire, Logic's Session Players and DirectMusic avoid clashes mostly BY
+CONSTRUCTION: each part gets a role and a conversion table; none was found checking parts against each other
+afterwards. To take: a held-note rule per card as data (Yamaha's retrigger rule: stop / pitch shift / pitch shift to
+root / retrigger / retrigger to root); a per-part chord view (bass and guitar see a triad, keys see the 7th and 9th);
+card variants by chord length and a card checker (Band-in-a-Box); early/late per part and a strength dial down to off
+(Synfire); pushes and holds marked on the chord plan; a card may refuse a chord type (DirectMusic).
+**Direction after the ear test:** rules by construction first, the clash check as the safety net.
+
+## Open design choice (Wim, 2026-12-17): the progression before the bassline?
+
+Under the hood the world settles a progression first and the bass is written to it; for the ear the order stays
+drums, then the bass alone (the entrance Wim likes), now already walking the changes. The CHORDS step becomes "pick
+the keys card, or swap to a progression that fits this bassline". Not built.
 
 ## Build order (each stage keeps the old engine one switch away)
 

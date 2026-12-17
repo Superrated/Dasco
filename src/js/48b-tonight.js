@@ -79,6 +79,7 @@ const TN_SIDE = {
   strwin: v => (v ? 'FITS BOTH CHORDS' : 'KEEPS THE BAR CHORD'),
   basspass: v => (v ? 'CHECKED AGAINST THE CHORD' : 'AS SHIPPED'),
   gtrpass: v => (v ? 'RING CHECKED AT THE CHANGE' : 'AS SHIPPED'),
+  arr: v => (v ? 'ARRANGED TOGETHER' : 'AS DEALT'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
   dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
@@ -106,6 +107,10 @@ function tnResetAB() {
   STRWIN_BOTH = false; /* the turn-window third option: off = TURN SEAM FIX 2 as shipped */
   BASSPASS_OLD = false; /* BASS MIGRATION: the shipped default is the bass resolution pass (50j-basspass.js) */
   GTRPASS_OLD = false; /* GUITAR MIGRATION: the shipped default is the guitar resolution pass (50k-gtrpass.js) */
+  ARR_ON = false; /* SCORE ENGINE prototype (52-arranger.js): the shipped default plays as dealt */
+  ARR_MAP = null;
+  ARR_WANT = false;
+  arrDiceOff();
   VOXCUT_OLD = false; /* PATCH CUTOFF FIXES (2026-12-16): the shipped default is the fixed patches */
   DXSTR_OLD = false;
   DWELL_OLD = false;
@@ -430,6 +435,10 @@ function tnSetup(x) {
        merge on every setup, so a cached groove pins the same way. */
     S.hookTone = x.tone;
   S.mode = 'walk';
+  /* a saved groove (x.grv) is a whole band: in walk mode a part only plays once the walk has reached it, and
+     grooveApply does not move the walk — opened from a fresh app (walk step 0) a saved-groove item played with
+     most of its parts silent. revDeal sets the same for dealt items; leaving the sheet puts the step back (revGive). */
+  if (x.grv && S.walk && typeof WALK !== 'undefined') S.walk.step = WALK.length - 1;
   S.loop8 = false;
   S.follow = {};
   if (x.follow) S.follow = { lead: x.follow }; /* an item may pin the hook's follow mode */
@@ -444,6 +453,15 @@ function tnSetup(x) {
     }
   }
   if (x.bed) revKeepOnly(x.bed); /* an item may name its own isolated bed */
+  if (x.kind === 'arr') {
+    /* SCORE ENGINE prototype: plan this groove silently, arrange the score, keep the difference as the lookup the
+       voices read (arrPlan, 52-arranger.js). Both sides play the same notes decisions with the same dice; the
+       arranged side only sounds the arranged pitches. A playback-time A/B on ARR_ON. */
+    ARR_SEED = 4242;
+    ARR_MAP = null;
+    ARR_WANT = true; /* planned at the band's next real start (arrAtStart): the kits must be in first */
+    ARR_ON = !!x.sides[TN && TN.side ? TN.side : 0];
+  }
   const cur = { id: x.id, pos: 0, fromBar: 0 };
   TN.cur = cur;
 }
@@ -473,6 +491,9 @@ function tnApply(x, side) {
   } else if (x.kind === 'basspass') {
     /* BASS MIGRATION: read at every bass emission, so the side switches live on the playing groove */
     BASSPASS_OLD = !v;
+  } else if (x.kind === 'arr') {
+    /* SCORE ENGINE prototype: read at every keys / strings / guitar / hook note, so the side switches live */
+    ARR_ON = !!v;
   } else if (x.kind === 'gtrpass') {
     /* GUITAR MIGRATION: read at every dealt guitar stroke, so the side switches live on the playing groove */
     GTRPASS_OLD = !v;
@@ -652,9 +673,10 @@ function tdDraw() {
         setTimeout(tdDraw, 200);
       };
     b.append(el('h2', '', '🌙 TODAY'));
-    if (oi >= 0)
-      b.append(
-        el(
+    if (oi >= 0) {
+      /* tap the batch line to step to the next batch (and from the last back to the first), rated or not: a new
+         batch at the end of the queue must be reachable without rating everything before it (Wim, 2026-12-17) */
+      const hd = el(
           'p',
           'tnbatch',
           'BATCH ' +
@@ -668,8 +690,10 @@ function tdDraw() {
             ' of ' +
             bItems.length +
             ' rated'
-        )
       );
+      hd.onclick = () => jump(bn < nBatch - 1 ? 1 : -bn);
+      b.append(hd);
+    }
     b.append(
       el('p', 'revcov', pos + ' / ' + nOn + ' · ' + done + ' rated · TODAY · ' + x.g),
       el('p', 'tnq', x.q),

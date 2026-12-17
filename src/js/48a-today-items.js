@@ -355,6 +355,52 @@ const TODAY = [
     kind: 'basspass',
     sides: [true, false],
     grv: 'm238570'
+  },
+  /* THE SCORE ENGINE, FIRST EAR TEST (2026-12-17, docs/score-engine.md). One side is the groove as the engine
+     plays it today. On the other the arranger (52-arranger.js) has read the whole 8 bars, all parts at once, and
+     settled the pitches: a dominant 7th that does not pull is a triad for keys / strings / guitar, two parts never
+     sound a tritone together, no part sits a semitone above another; the bass never moves, the hook only for the
+     bass. Rhythm, sounds and every note decision are identical on both sides (same dice); only the sounded pitch
+     of the arranged notes differs. Saved grooves (x.grv) from Wim's own ratings; Node plan, notes moved / left out:
+     w1 24 / 4, w18 4 / 0, w10 38 / 3, r23 18 / 1. w18 is the control: the arranger finds little to do there, so if
+     it still sounds "not coherent", pitch clashes were not its problem. A playback-time A/B on ARR_ON.
+     Prototype limits: only the first pass of the loop is planned; the strings' chord glides keep their written
+     targets. */
+  {
+    id: 'arr-notcoherent-1',
+    g: 'BAND',
+    t: 'BAND · #1 “NOT COHERENT” · ARRANGED TOGETHER',
+    q: 'Your own rated groove (2 stars, “Not coherent”), replayed. On one side the band plays as dealt. On the other, the same parts were arranged together first: keys, strings and guitar give up the notes that clash with another part. Same rhythm, same sounds. Does one side sound more like one band? Did it lose anything?',
+    kind: 'arr',
+    sides: [true, false],
+    grv: 'w1'
+  },
+  {
+    id: 'arr-notcoherent-18',
+    g: 'BAND',
+    t: 'BAND · #18 “NOT COHERENT” · ARRANGED TOGETHER',
+    q: 'Your own rated groove (2 stars, “Not coherent”), replayed. One side as dealt, the other arranged together. Here the arranger found only four notes to change, so the sides may sound nearly the same: if this groove is still not coherent, say so — then clashing notes were not its problem.',
+    kind: 'arr',
+    sides: [true, false],
+    grv: 'w18'
+  },
+  {
+    id: 'arr-rubbing-10',
+    g: 'BAND',
+    t: 'BAND · #10 “NOTES RUBBING” · ARRANGED TOGETHER',
+    q: 'Your own rated groove (0 stars, “something weird note wise … some notes rubbing”), replayed. One side as dealt, the other arranged together: 38 notes moved, 3 left out, mostly strings and guitar. Is the rubbing gone? Is the idea you liked still there?',
+    kind: 'arr',
+    sides: [true, false],
+    grv: 'w10'
+  },
+  {
+    id: 'arr-italo-23',
+    g: 'BAND',
+    t: 'BAND · ITALO #23 “STILL SOMETHING OFF” · ARRANGED TOGETHER',
+    q: 'Your own rated groove (4 stars, “Good idea I like. Still something’s off.”), replayed. One side as dealt, the other arranged together: 18 notes moved, 1 left out. Is the “something off” gone, and is the good idea intact?',
+    kind: 'arr',
+    sides: [true, false],
+    grv: 'r23'
   }
 ];
 
@@ -388,7 +434,11 @@ const TODAY_KEEP = [
   'bass-pass-italo',
   'gtr-pass-ring',
   'gtr-pass-knock',
-  'bass-pass-moog'
+  'bass-pass-moog',
+  'arr-notcoherent-1',
+  'arr-notcoherent-18',
+  'arr-rubbing-10',
+  'arr-italo-23'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
