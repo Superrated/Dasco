@@ -229,7 +229,8 @@ function patchCutSync() {
 patchCutApply(false, false, false, false); /* the shipped default: the fixes on (the flags start false) */
 /* WIM'S HOOK RULE, the filter half (2026-12-16; the register half is in
    42-voices.js, the design in 50h-hookpass.js): the hook patch's cutoff a
-   tad lower, at the same time as the lines deal an octave down. The tad is
+   tad lower, at the same time as the register rule (re-cut 2026-12-17:
+   lines whose sounded peak crosses the gate deal an octave down). The tad is
    ×0.7 of each HOOK2 patch's post-polish cut — set against the ear test's
    judged steps (×0.5 on the warm frenchfilter, ×0.35 on glasskeys, whose
    darkness was that pair's pick; 0.7 is the modest accompaniment to the

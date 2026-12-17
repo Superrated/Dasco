@@ -74,20 +74,26 @@
    WIM'S HOOK RULE rides this opening (decided 2026-12-16 21:26, ear-judged
    on three grooves — SPACE THEME and STRUT STAB picked the octave down,
    CALL & LICK the darker patch; his ruling took both): hook lines deal an
-   octave down in general, and the hook patch's cutoff goes a tad lower at
-   the same time. Both live behind HOOKDOWN_OLD.
+   octave down, and the hook patch's cutoff goes a tad lower at the same
+   time. Both live behind HOOKDOWN_OLD. RE-CUT AS DROP-TO-BAND
+   (2026-12-17): the blanket octave overshot — Wim judged the step-3
+   pair A AS DEALT, its line already home at median 66 / peak 69. The
+   register half now drops the line only when its sounded peak rises
+   above HOOKDOWN_GATE (74) — the full reasoning and the four judged
+   points are in the rule's comment in 42-voices.js.
      - The register half is in 42-voices.js, inside the ceiling fix's
-       whole-line lever (leadLineShift): the line's SOUNDED register drops
-       an octave — the shift is net of LEAD_OCT, so the two FM-string hook
-       sounds, which already sound an octave down, are already at the
-       rule's register and take no second drop. The contour ceiling stays
-       as the safety net above it: it now fires only when the dropped line
-       still crosses C6 (and FOLD_OLD narrows leadLineShift to that
-       ceiling arm alone, its post-rule meaning). Exempt by name —
-       HOOKDOWN_EXEMPT in 42-voices.js: OCTAVE SHADOW and HIGH WHISTLE,
-       the two colour cards whose height IS their function (Check B's
-       classification); every other written-high card (SPACE THEME, FUNKY
-       MELODY) takes the drop, as Wim's ear ruled on both.
+       whole-line lever (leadLineShift): judged on the line's SOUNDED
+       peak (plan pitch + LEAD_OCT), so the two FM-string hook sounds
+       are measured where they actually sound and drop further only
+       when they still peak over the gate. The contour ceiling stays
+       as the safety net above it: it now fires only when the line
+       still crosses C6 after the rule (and FOLD_OLD narrows
+       leadLineShift to that ceiling arm alone, its post-rule
+       meaning). Exempt by name — HOOKDOWN_EXEMPT in 42-voices.js:
+       OCTAVE SHADOW and HIGH WHISTLE, the two colour cards whose
+       height IS their function (Check B's classification); every
+       other written-high card (SPACE THEME, FUNKY MELODY) takes the
+       drop when its peak crosses the gate, as Wim's ear ruled on both.
      - The filter half is in 45-sounds.js: every HOOK2 patch's cut is
        scaled by HOOKCUT_MUL (×0.7 — a tad set against the ear test's
        judged steps, ×0.5 on the warm frenchfilter and ×0.35 on

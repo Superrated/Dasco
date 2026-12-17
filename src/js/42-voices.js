@@ -1105,15 +1105,36 @@ function voiceBassFloor(m) {
    mechanism and stays), memoised on the line's fingerprint. */
 let FOLD_OLD = false;
 const _ceilMemo = { k: null, v: 0 };
-/* WIM'S HOOK RULE (2026-12-16, ear-judged on three grooves; rides the
-   simplification step-3 opening, design in 50h-hookpass.js): hook lines deal
-   an octave down IN GENERAL. The drop is measured on the SOUNDED register —
-   the shift below is net of LEAD_OCT, so the two FM-string hook sounds,
-   which already sound an octave down, are already at the rule's register
-   and take no second drop. Exempt by name: the colour cards whose height
-   IS their function (Check B's classification) — OCTAVE SHADOW (the octave
-   effect) and HIGH WHISTLE (the whistle). Every other written-high card
-   takes the drop; Wim's ear ruled on SPACE THEME and FUNKY MELODY both. */
+/* WIM'S HOOK RULE (2026-12-16, ear-judged; rides the simplification
+   step-3 opening, design in 50h-hookpass.js) — RE-CUT AS DROP-TO-BAND
+   (2026-12-17): the first cut dropped EVERY line an octave in general,
+   and Wim judged its pair A (an ordinary modern deal) AS DEALT, "better
+   for here" — that groove's line already sounded at median 66, peak 69,
+   and the blanket drop took it to ~54, into the bass's lap. The re-cut
+   places the line by its peak instead: a hook line deals an octave down
+   iff its SOUNDED peak (mx below — plan pitch + LEAD_OCT, the register
+   the listener actually hears) rises above HOOKDOWN_GATE; a line whose
+   top never leaves the 60s/low 70s is already home and does not move.
+   The gate is 74, the house corpus's peak centre (GENRE-DESIGN: house
+   lead peaks p90 74 [68–79]; disco peaks centre 79 — Wim's two disco
+   picks dropped lines peaking 79 and 85, so his ear applies the lower
+   gate to both families and the corpus's disco peak band does not
+   override it). The four judged points the gate reproduces: SPACE
+   THEME peak 85 → dropped (won), STRUT STAB peak 79 → dropped (won,
+   clear case — a low-median line, 69, whose stabs live at 78–79: the
+   peak, not the median, is what read as too high), the house specimen
+   peak 86 → dropped to median 65 (won, slight), pair A's line peak 69
+   → stays (as dealt won). FUNKY MELODY (peak 91+) drops, as Wim ruled.
+   The shift is a plain −12 on the sounded register: a sound with a
+   built-in LEAD_OCT drop is judged on where it sounds, and drops
+   further only when it still peaks over the gate. Exempt by name: the
+   colour cards whose height IS their function (Check B's
+   classification) — OCTAVE SHADOW (the octave effect) and HIGH WHISTLE
+   (the whistle). The tad (the patch cut ×0.7, 45-sounds.js) stays
+   under the same flag: pair A's verdict is fully explained by the drop
+   alone — the line was already home — and the tad was never judged on
+   a groove where the drop was right, so it is not convicted. */
+const HOOKDOWN_GATE = 74;
 const HOOKDOWN_EXEMPT = ['OCTAVE SHADOW', 'HIGH WHISTLE'];
 function hookDownExempt() {
   const P = S.players && S.players.lead,
@@ -1143,12 +1164,14 @@ function leadLineShift(hk) {
       if (p > mx) mx = p;
     }
   }
-  /* the rule: the whole line deals an octave down (net of the per-sound
-     drop), unless the rule is off or the card is exempt */
-  const rule = !HOOKDOWN_OLD && !hookDownExempt() ? Math.min(0, -12 - (LEAD_OCT[hk] || 0)) : 0;
+  /* the rule (re-cut): the whole line deals an octave down when its
+     sounded peak rises above the gate, unless the rule is off or the
+     card is exempt — a plain −12 on the sounded register */
+  const rule = !HOOKDOWN_OLD && !hookDownExempt() && mx > HOOKDOWN_GATE ? -12 : 0;
   /* the ceiling stays as the safety net above the rule: it fires only
-     when the dropped line STILL crosses C6 — FOLD_OLD now narrows this
-     lever to that ceiling arm alone */
+     when the line STILL crosses C6 after the rule (a peak over 96, or
+     the rule off) — FOLD_OLD now narrows this lever to that ceiling
+     arm alone */
   const ceil = !FOLD_OLD && mx + rule > 84 ? -12 : 0;
   _ceilMemo.k = fp;
   _ceilMemo.v = rule + ceil;

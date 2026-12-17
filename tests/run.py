@@ -4362,21 +4362,29 @@ async def hook_resolution_pass_verdicts(b, url):
 @test
 async def hook_rule_register_and_cut(b, url):
     """WIM'S HOOK RULE (2026-12-16, ear-judged; rides simplification step 3,
-    flag HOOKDOWN_OLD): hook lines deal an octave down in general — the
-    whole-line lever (leadLineShift) drops the line's SOUNDED register by
-    12, net of the per-sound LEAD_OCT drop — and the hook patch's cutoff
-    goes a tad lower at the same time (HOOKCUT_MUL ×0.7 on every HOOK2
-    patch, from its post-polish base). OCTAVE SHADOW and HIGH WHISTLE are
-    exempt by name: their height is their function. The contour ceiling
-    stays as the safety net above the rule: a line still crossing C6
-    after the drop takes a second octave."""
+    flag HOOKDOWN_OLD) — RE-CUT AS DROP-TO-BAND (2026-12-17): the blanket
+    octave overshot (Wim judged step 3's pair A as dealt — its line was
+    already home at peak 69), so the whole-line lever (leadLineShift) now
+    drops a line an octave only when its SOUNDED peak rises above
+    HOOKDOWN_GATE (74, the house corpus's peak centre); a line whose top
+    stays under the gate does not move. The hook patch's cutoff still goes
+    a tad lower at the same time (HOOKCUT_MUL ×0.7 on every HOOK2 patch,
+    from its post-polish base — the tad was not convicted by pair A: that
+    verdict is explained by the drop alone). OCTAVE SHADOW and HIGH
+    WHISTLE are exempt by name: their height is their function. The
+    contour ceiling stays as the safety net above the rule: a line still
+    crossing C6 after the drop takes a second octave."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
       const o={};
       HOOKPASS_OLD=true; /* v1.893 scoring, so the lever reads the shipped line */
-      /* a dealt line that never crosses the ceiling: the rule alone speaks */
-      let found=null;
-      for(let dI=0;dI<24&&!found;dI++){
+      const hk='frenchfilter'; /* no LEAD_OCT entry: the lever's own terms */
+      FOLD_OLD=false;
+      /* dealt lines on both sides of the gate, judged as they are dealt:
+         one whose peak crosses it (the drop case), one already home
+         (pair A's shape) — the ceiling stays out of both (mx <= 84) */
+      let hi=null, lo=null;
+      for(let dI=0;dI<40&&!(hi&&lo);dI++){
         S.dealSeen={}; revDeal(5000+dI*733, PACKS[dI%PACKS.length]);
         const lp=S.players.lead;
         if(!lp||!lp.pat||!lp.pat.length)continue;
@@ -4386,16 +4394,22 @@ async def hook_rule_register_and_cut(b, url):
           for(let s=0;s<16;s++){const e=lp.pat[bar*16+s];
             if(!e||(e.c==null&&e.i==null)||e.m||e.bt)continue;
             const p=hookPitchOf(e,ci,s); if(p>mx)mx=p;}}
-        if(mx>0&&mx<=84)found={mx};
+        if(mx<=0||mx>84)continue;
+        HOOKDOWN_OLD=true; const off=leadLineShift(hk);
+        HOOKDOWN_OLD=false; const on=leadLineShift(hk);
+        if(mx>HOOKDOWN_GATE&&!hi){
+          hi={mx,off,on};
+          /* the exemptions, judged on this very groove while it is in
+             place: the spec swap changes only the exemption term of the
+             lever's fingerprint, never the pitches */
+          S.players.lead.spec={hookN:'OCTAVE SHADOW'}; o.exemptShadow=leadLineShift(hk);
+          S.players.lead.spec={hookN:'HIGH WHISTLE'}; o.exemptWhistle=leadLineShift(hk);
+          S.players.lead.spec={hookN:'SPACE THEME'}; o.notExempt=leadLineShift(hk);
+        }
+        if(mx<=HOOKDOWN_GATE&&!lo)lo={mx,off,on};
       }
-      o.found=found;
-      if(found){
-        const hk='frenchfilter'; /* no LEAD_OCT entry: the lever's own terms */
-        HOOKDOWN_OLD=true; FOLD_OLD=false; o.shiftOff=leadLineShift(hk);
-        HOOKDOWN_OLD=false; o.shiftOn=leadLineShift(hk);
-        S.players.lead.spec={hookN:'OCTAVE SHADOW'}; o.exemptShadow=leadLineShift(hk);
-        S.players.lead.spec={hookN:'HIGH WHISTLE'}; o.exemptWhistle=leadLineShift(hk);
-        S.players.lead.spec={hookN:'SPACE THEME'}; o.notExempt=leadLineShift(hk);
+      o.hi=hi; o.lo=lo; o.found=hi;
+      if(hi){
         /* the ceiling above the rule: a synthetic line peaking far over
            C6 takes the ceiling's second octave only when the rule is on */
         const pat=[]; for(let i=0;i<64;i++)pat.push(null);
@@ -4413,9 +4427,11 @@ async def hook_rule_register_and_cut(b, url):
       hookCutApply(true); o.cutRestored=HOOK2.frenchfilter.cut;
       hookCutApply(false); o.cutReapplied=HOOK2.frenchfilter.cut;
       return o}''')
-    check(r['found'], f"a dealt line under the ceiling was found to judge the lever on: {r}")
-    check(r['shiftOff'] == 0, f"HOOKDOWN_OLD restores the v1.893 register (no shift on a non-crossing line): {r['shiftOff']}")
-    check(r['shiftOn'] == -12, f"the rule drops the whole line an octave: {r['shiftOn']}")
+    check(r['found'], f"a dealt line over the gate and under the ceiling was found to judge the lever on: {r}")
+    check(r['hi']['off'] == 0 and r['hi']['on'] == -12,
+          f"over the gate (peak {r['hi']['mx']}): HOOKDOWN_OLD restores the v1.893 register, the re-cut rule drops the whole line an octave: {r['hi']}")
+    check(r['lo'] and r['lo']['off'] == 0 and r['lo']['on'] == 0,
+          f"already home (peak {r['lo']['mx'] if r['lo'] else None} <= gate): the line does not move under either flag — pair A's shape: {r['lo']}")
     check(r['exemptShadow'] == 0 and r['exemptWhistle'] == 0,
           f"OCTAVE SHADOW and HIGH WHISTLE are exempt by name: {r['exemptShadow']} {r['exemptWhistle']}")
     check(r['notExempt'] == -12, f"SPACE THEME is not exempt (Wim picked the drop for it): {r['notExempt']}")
