@@ -15,6 +15,7 @@ The format: `docs/card-format-v2.md`. Nothing here is read by the app.
       for w in italo french live; do node tools/lab/matrix.mjs --mode=pair --seeds=1 --world=$w | python3 tools/lab/pairtime.py > /tmp/pair_$w.jsonl; done
       python3 tools/cards/build-matrix.py "beta vX.YYY" /tmp/pair_french.jsonl /tmp/pair_italo.jsonl /tmp/pair_live.jsonl
       node tools/cards/convert.mjs
+      python3 tools/cards/avoid-to-app.py      # the lists onto the app's hook cards (data/hooks.json `av`)
 
 - Thresholds in `convert.mjs`: `AVOID_OVER` (10, notes), `ONTOP_OVER` (10, timing) and `KEEP` (12 strings cards per hook at
   least). `avoid_t` on a hook = the strings cards avoided for the timing alone.

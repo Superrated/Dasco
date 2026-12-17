@@ -10,7 +10,8 @@
    pair: per context every hook card x every strings card, planned TOGETHER (the strings react to the hook: the
          strings x hook seam in 50i-strpass.js, so pairs cannot be planned apart and combined).
    Every card gets a fixed seed (rs), so a card plays the same figure in every context; --part=K/N splits the work
-   across processes; --world=italo|french|live|boogie forces the Sound World (the seed still deals everything else). One JSON line per plan on stdout: ctx, world, scale, hook, str, notes [part, step, len, midi, ci, chordPcs]. */
+   across processes; --world=italo|french|live|boogie forces the Sound World (the seed still deals everything else). One JSON line per plan on stdout: ctx, world, scale, hook, str, notes [part, step, len, midi, ci, chordPcs];
+   pair mode adds band [step, len]: the strings notes the band plays with any strings card (see bandStr). */
 import fs from 'node:fs';
 import { loadWholeApp, evalIn } from '../harness/harness.mjs';
 const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
@@ -32,6 +33,9 @@ const JS = (seed, scale, mode) => `(()=>{NOTE_ONLY=true;${PRE};let sd0=${seed};c
     const cap=[],keep=MT;MT=(p,t,m,len,vel)=>{if(PIT.has(p)){const ci=S.ciNow,ct=CH[ci]?chordNotes(ci,0,true).map(x=>((x%12)+12)%12):[];for(const x of (Array.isArray(m)?m:[m]))if(isFinite(x))cap.push([p,Math.round(t/d*100)/100,Math.round((len||0.2)/d*100)/100,Math.round(x),ci,ct])}return keep(p,t,m,len,vel)};
     let err=null;try{try{buildChordTrack()}catch(e){};PL.forEach(q=>dropCache(q));stop();S.nextT=0;start();S.nextT=0;for(let s=0;s<128;s++){schedStep(S.nextT);S.nextT+=d}stop()}catch(e){err=String(e).slice(0,120)}finally{MT=keep}
     return {err,notes:cap}};
+  /* the strings notes the BAND plays whatever the strings card is (the band's hits and answers): planned once per
+     hook with an empty strings pattern; pairtime.py leaves them out, so a pair's numbers are the card's own notes */
+  const bandStr=rs=>{const P=S.players.hstr;P.pat=Array(64).fill(null);P.patB=Array(64).fill(null);P.kept=true;dropCache('hstr');return plan(rs).notes.filter(n=>n[0]==='hstr').map(n=>[n[1],n[2]])};
   const hooks=HOOK_LIB.map((H,i)=>i).filter(i=>hookDealOk(i)),strs=STR_STYLES.filter(x=>!STR_SKIP.includes(x)&&!(typeof HSTR_SKIP!=='undefined'&&HSTR_SKIP.includes(x)));
   const mkHook=h=>{const c=card('lead',false);const H=HOOK_LIB[h];c.f={kind:'riff',hook:h,hookN:H.n,stay:H.stay?1:0,reshape:H.reshape?1:0,kn:{echo:H.echo??0.2}};
     if(ARP_PRESETS[H.n]){c.f.kind='arp';Object.assign(c.f.kn,arpKn(ARP_PRESETS[H.n]))}c.title=H.n;c.rs=1000+h;return c};
@@ -40,7 +44,9 @@ const JS = (seed, scale, mode) => `(()=>{NOTE_ONLY=true;${PRE};let sd0=${seed};c
   const out=[];let k=0;
   if('${mode}'==='port'){const dealtStr=S.players.hstr.spec&&S.players.hstr.spec.style;
     for(const h of hooks){applyCard(mkHook(h));const r=plan(${seed}+h);out.push({...base,hook:HOOK_LIB[h].n,str:dealtStr?STR_NAMES[dealtStr].toUpperCase():null,err:r.err,notes:r.notes})}}
-  else for(const h of hooks)for(const s of strs){if((k++)%${PN}!==${PK})continue;applyCard(mkHook(h));applyCard(mkStr(s));const r=plan(${seed}+h);out.push({...base,hook:HOOK_LIB[h].n,str:STR_NAMES[s].toUpperCase(),err:r.err,notes:r.notes})}
+  else for(const h of hooks){let band=null;for(const s of strs){if((k++)%${PN}!==${PK})continue;applyCard(mkHook(h));applyCard(mkStr(s));
+    if(!band){band=bandStr(${seed}+h);applyCard(mkStr(s))}
+    const r=plan(${seed}+h);out.push({...base,hook:HOOK_LIB[h].n,str:STR_NAMES[s].toUpperCase(),err:r.err,notes:r.notes,band})}}
   return out.map(x=>JSON.stringify(x)).join('\\n')})()`;
 
 const scales = SC === 'all' ? ['aeolian', 'dorian', 'phrygian', 'harmonic', 'mixolydian', 'ionian'] : SC.split(',');

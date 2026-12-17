@@ -111,7 +111,9 @@ function patFor(p, which) {
         ? S.players.drums.pat
         : P.spec && P.spec.fromBass && S.players.bass
           ? S.players.bass.pat /* v1.462 a part made from the bassline follows it when the bass changes */
-          : null;
+          : P.spec && P.spec.fromHook && S.players.lead
+            ? S.players.lead.pat /* strings made from the hook: the same when the hook changes */
+            : null;
   if (C[key] && C[key].src === src && C[key].dr === dsrc && C[key].on === SYN('lock')) return C[key].out;
   let base = src;
   if (m && m.pat) base = src.map((e, s) => (hash01(s + ((P.rs || 1) % 97)) < m.m ? m.pat[s] || null : e));
@@ -376,7 +378,7 @@ function bassGroup() {
   return ['one', 'moog'].includes(st) ? 'pulse' : ['dub', 'evolve'].includes(st) ? 'long' : 'riff';
 }
 const fromBass = c =>
-  !!(c && c.f && (c.f.fromBass || (c.p === 'lead' && c.f.hook != null && (hookOf(c.f) || {}).shadow)));
+  !!(c && c.f && (c.f.fromBass || c.f.fromHook || (c.p === 'lead' && c.f.hook != null && (hookOf(c.f) || {}).shadow)));
 /* one card made from the bassline that fits the bass: not the one you are playing now, on a hook sound the other cards in the deal do not use */
 function bassCard(g, used) {
   const cur = hookOf(S.players.lead && S.players.lead.spec),
@@ -1528,6 +1530,50 @@ function strCardClass(pat) {
   if (share <= 0.1 && maxLen <= 6) return 'articulated';
   return 'mixed';
 }
+/* HOOK x STRINGS BY THE CARD (2026-12-17, Wim: clashes "solved by dealing compatible cards"). Every hook card
+   carries `av`: the strings cards measured to get in its way, in notes (they rub or crowd it) or in timing (they
+   start inside its notes). tools/cards: pair-matrix.json -> convert.mjs -> avoid-to-app.py -> data/hooks.json.
+   On the strings step an avoided card goes to the back of the deal, like a busy clash (shown only when fewer than
+   four cards fit); the same on the hook step when the strings were chosen first. Both flags default to "as it
+   was" until Wim has judged them (TODAY str-pair-avoid, str-from-hook-answer, str-from-hook-with). */
+let PAIRAVOID_OLD = true,
+  HOOKSTR_OLD = true;
+const partChosen = p => !!(S.players[p] && S.players[p].pat && S.players[p].pat.some(Boolean)) && (reached(p) || !!(S.walk && S.walk.cur && S.walk.cur[p]));
+function pairAvoid(c) {
+  if (PAIRAVOID_OLD || !c || !c.f) return false;
+  if (c.p === 'hstr' && c.f.style && partChosen('lead')) {
+    const H = hookOf(S.players.lead.spec);
+    return !!(H && H.av && H.av.includes(c.f.style));
+  }
+  if (c.p === 'lead' && c.f.hook != null && partChosen('hstr')) {
+    const H = hookOf(c.f),
+      st = S.players.hstr.spec && S.players.hstr.spec.style;
+    return !!(H && H.av && st && H.av.includes(st));
+  }
+  return false;
+}
+/* the TODAY kind 'strcard': one saved groove, the strings card as dealt on one side and the item's own card
+   (x.str) on the other. Only the strings' pattern changes: sound, level and every other part stay. The dealt
+   side is put back from the saved groove itself, note for note. */
+function strCardSide(x, on) {
+  const P = S.players && S.players.hstr,
+    G = typeof TODAY_GROOVES !== 'undefined' && TODAY_GROOVES[x.grv],
+    P0 = G && G.players && G.players.hstr;
+  if (!P || !P0) return;
+  if (on) {
+    P.spec = { ...x.str };
+    P.kept = false;
+    P.mor = null;
+    P.rs = 20261217;
+    dropCache('hstr');
+    regen('hstr');
+  } else {
+    const c = JSON.parse(JSON.stringify(P0));
+    ['pat', 'patB', 'spec', 'rs', 'dens', 'kept', 'mor'].forEach(k => (P[k] = c[k]));
+    dropCache('hstr');
+  }
+  dirty();
+}
 function dealPass(p) {
   const C = [],
     seen = (S.dealSeen = S.dealSeen || {})[p] || [];
@@ -1555,10 +1601,19 @@ function dealPass(p) {
       c._score = c._fit + Math.random() * 0.25 + pickBonus(c);
       /* v1.441 SYNERGY: only cards that fit are dealt (a busy card on another busy part's 16ths goes to the back, never shown if there are enough) */
       if (busyClash(c, pv)) c._clash = 1;
+      if (pairAvoid(c)) c._avoid = 1;
       C.push(c);
     }
     const fit = C.filter(c => !c._clash);
     if (fit.length >= 4) C.splice(0, C.length, ...fit);
+    /* HOOK x STRINGS BY THE CARD: the avoided cards leave the pool when what stays can still fill the deal (nine
+       cards, four different roles or hooks); otherwise they stay and go to the back of the ranking */
+    const clear = C.filter(c => !c._avoid);
+    if (clear.length < C.length) {
+      const kinds = new Set(clear.map(c => (c.p === 'hstr' ? strRole(c) : (c.f.hook ?? c.title))));
+      if (clear.length >= 9 && kinds.size >= 4) C.splice(0, C.length, ...clear);
+      else C.forEach(c => c._avoid && (c._score -= 2));
+    }
   };
   /* (2) SELECT: a favourite is only nudged when it fits nearly as well as the best; three cards by rank (quotas and the no-repeat memory hold in the early passes), then the wild card */
   const stepSelect = () => {
@@ -1710,11 +1765,37 @@ function dealPass(p) {
         const counters = [];
         for (let t = 0; t < 300 && counters.length < 6; t++) {
           const c = card('hstr', false);
-          if (c.f && c.f.style === 'countermel') counters.push(c);
+          if (c.f && c.f.style === 'countermel' && !pairAvoid(c)) counters.push(c);
         }
         const cc = dealInsert(counters, out[k]);
         if (cc) out[k] = cc;
       }
+    }
+    /* STRINGS FROM THE HOOK: two of the four strings cards are built from the hook that is playing (the last two
+       places: the wild card and the third card), the first two stay library cards. They are put in directly: the
+       fit score reads a picture of long notes as a poor fit, and the point is that they are always on offer. A
+       hook without a gap of a beat and a half gets no ANSWERS card; a HOLDS THE BASS in the third place gives way. */
+    if (p === 'hstr' && !HOOKSTR_OLD && partChosen('lead') && out.length >= 4) {
+      const mk = (kind, slot) => {
+        if (strFromHook(kind, rng(1)).filter(Boolean).length < 2) return;
+        const used = out.filter((c, i) => i !== slot).map(c => c.snd),
+          L = STR_SUSTAINING.filter(x => !used.includes(x) && !sndSkipped(p, x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
+          W = worldNow(),
+          wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
+          snd = wl.length ? rnd(wl) : L.length ? rnd(L) : out[slot].snd;
+        out[slot] = {
+          p,
+          rs: rint(),
+          dens: 0.6,
+          snd,
+          f: { fromHook: kind },
+          title: kind === 'answer' ? 'ANSWERS THE HOOK' : 'WITH THE HOOK',
+          tags: [],
+          sub: (kind === 'answer' ? 'long notes in the gaps of your hook' : 'one held note under each hook phrase') + ' · ' + (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
+        };
+      };
+      mk('with', 2);
+      mk('answer', 3);
     }
     S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   };

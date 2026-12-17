@@ -504,6 +504,50 @@ const TODAY = [
     kind: 'grownmel',
     sides: [true, false],
     grv: 'm238570'
+  },
+  /* HOOK x STRINGS BY THE CARD (2026-12-17). The lab's one timing number that follows Wim's stars: strings that
+     start inside a sounding hook note (1 / 3 / 28 % of the strings' starts at 4 / 3 / 2 stars or fewer, n = 6 / 9 /
+     7). Every hook card now carries the strings cards measured to get in its way (notes or timing), and the dealer
+     can leave them out (PAIRAVOID_OLD). This is Wim's rated groove #7 ("String not fitting"): its strings card is
+     on its hook's list. The other side plays the first card the dealer offers here with the list on. Same strings
+     sound both sides; only the strings card changes. */
+  {
+    id: 'str-pair-avoid',
+    g: 'STRINGS',
+    t: 'STRINGS · A CARD THAT STAYS OUT OF THE HOOK',
+    q: 'Your groove #7, the one where the strings did not fit. On one side the strings play the card you were dealt, which keeps starting in the middle of hook notes. On the other they play a card the dealer would now offer instead. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'r7',
+    str: { style: 'onenote' },
+    strName: 'ONE HELD NOTE'
+  },
+  /* STRINGS FROM THE HOOK (2026-12-17, Wim: "perhaps just use generated strings based on the hook?"; strFromHook,
+     24-generators.js, HOOKSTR_OLD). Two strings cards are built from the hook that is playing, so they cannot start
+     inside one of its notes. WITH THE HOOK holds one note under each hook phrase, a fifth or more away from it.
+     Groove #5 ("String too windy"): its strings card starts inside the hook's notes in 29% of its own starts. */
+  {
+    id: 'str-from-hook-with',
+    g: 'STRINGS',
+    t: 'STRINGS · MADE FROM THE HOOK: ONE NOTE UNDER EACH PHRASE',
+    q: 'Your groove #5, where the strings were too windy. On one side the strings play the card you were dealt. On the other they are made from the hook: one long note that starts with each hook phrase and ends with it. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'r5',
+    str: { fromHook: 'with' },
+    strName: 'WITH THE HOOK'
+  },
+  /* ANSWERS THE HOOK plays a long note in every gap the hook leaves. Groove #1 ("Not coherent"). */
+  {
+    id: 'str-from-hook-answer',
+    g: 'STRINGS',
+    t: 'STRINGS · MADE FROM THE HOOK: ANSWERS IN ITS GAPS',
+    q: 'Your groove #1. On one side the strings play the card you were dealt. On the other they are made from the hook: they wait while it plays and hold a long note in each gap it leaves. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'r1',
+    str: { fromHook: 'answer' },
+    strName: 'ANSWERS THE HOOK'
   }
 ];
 
@@ -549,7 +593,10 @@ const TODAY_KEEP = [
   'str-room-under',
   'str-room-above',
   'hook-pat-vocal',
-  'hook-grown-line'
+  'hook-grown-line',
+  'str-pair-avoid',
+  'str-from-hook-with',
+  'str-from-hook-answer'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

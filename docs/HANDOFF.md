@@ -46,6 +46,8 @@ migrates onto a resolution pass, one part per step, old path behind a flag until
   and SPACE THEME are out of the deal. Rule: a note on a quarter beat is a chord note. TODAY `hook-pat-vocal`,
   `hook-grown-line`. Every older TODAY item deals from the hook library as it was (`tnSetup`), so it still plays its
   groove. Waits for Wim's ear.**
+  **Branch `work/pair-timing` (not on beta): the dealer reads a measured hook x strings avoid list (`PAIRAVOID_OLD`) and two
+  strings cards are generated from the hook (`HOOKSTR_OLD`); both off by default, three TODAY items. `docs/handoff-next-chat.md`.**
   **Card upgrade: stage 1 (measure) and stage 2 (card format v2, `docs/card-format-v2.md`, `data/v2/`, `tools/cards/`;
   not read by the app) are done. Next = stage 3, see `docs/handoff-next-chat.md`.**
 - Stage merge (DEAL → SHAPE → FIT → VOICE → FEEL): FEEL merged (`feelPass`, 50-sequencer.js, `FEEL_OLD`).

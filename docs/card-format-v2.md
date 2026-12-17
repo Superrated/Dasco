@@ -115,13 +115,14 @@ above). 1,000 of 5,310 pairs are avoided (19%). The 22% -> 10% test was run befo
 
 **Re-measured on the rewritten hooks, with timing (2026-12-17 evening, beta v1.912).** The hook rewrite did not lower
 the note trouble (same pairs: 5.7 -> 6.0, pairs above 10: 20% -> 21%; one groove per world, so small moves are noise).
-A timing reason joins the list: a hook also avoids a strings card when more than 10% of the strings onsets start
-INSIDE a sounding hook note (`ontop`, `tools/lab/pairtime.py`). On Wim's 23 rated grooves that number is 1.4 / 2.7 /
-27.7% at 4 / 3 / 2 stars or fewer (n = 6 / 9 / 7; six of the seven low grooves are above 13, no 4-star groove above
-8.3). The other timing measures (a 16th apart, both busy in one beat) do not follow his stars and stay out. The hook
-card explains 57% of `ontop`, the strings card 6%: long-note hooks (HORN LINE, VOCAL HOOK, ANTICIPATE, SAMPLED SOUL)
-have next to no clean strings card. Now 1,671 of 5,133 pairs are avoided (33%), 767 for the timing alone. Not yet
-checked: whether the timing reason carries over to a world it was not measured in, and it has had no ear test.
+A timing reason joins the list: a hook also avoids a strings card when more than 10% of the strings' starts fall
+INSIDE a sounding hook note (`ontop`, `tools/lab/pairtime.py`). On Wim's 23 rated grooves that number is 3.7 / 2.7 /
+23.0% at 4 / 3 / 2 stars or fewer (n = 6 / 9 / 8; the card's own notes). The other timing measures (a 16th apart,
+both busy in one beat) do not follow his stars and stay out. The hook card explains most of `ontop`: long-note hooks
+(VOCAL HOOK, SAMPLED SOUL, ANTICIPATE) keep 3 to 5 clean strings cards of 59. The band's own string hits, which play
+with any strings card, are left out of every pair number. Now 1,840 of 5,133 pairs are avoided (36%), 739 for the
+timing alone. The app reads the list as `av` on the hook card (`tools/cards/avoid-to-app.py`, `pairAvoid`), off by
+default. Not yet checked: whether the timing reason carries over to a world it was not measured in; no ear test.
 
 ## Limits
 

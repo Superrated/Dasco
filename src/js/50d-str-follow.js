@@ -278,6 +278,7 @@ const STR_ROLE = {
 function strRole(c) {
   if (!c || !c.f) return 'line';
   if (c.f.fromBass) return 'bass';
+  if (c.f.fromHook) return 'hook-' + c.f.fromHook;
   if (c.f.style === 'pizzost' || c.snd === 'pizz') return 'pizz';
   for (const r in STR_ROLE) if (STR_ROLE[r].includes(c.f.style)) return r;
   return 'line';

@@ -109,3 +109,16 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
   with a major V, HOUSE m7/m9 stabs), each its own A/B against today's 7th+9th chords.
 
 - 2026-12-17 card format v2 (stage 2, data only): every strings card declared in `data/v2/strings.json` (12 roles, `rel` to the hook, `tones`). Open: verify `tones` style by style in the code; the dealer reads the hook's `avoid` list (stage 3). `docs/card-format-v2.md`.
+- 2026-12-17 evening, branch `work/pair-timing` (NOT on beta, both off by default):
+  - HOOK x STRINGS BY THE CARD: every hook card carries `av` (data/hooks.json), the strings cards measured to get in
+    its way in notes or timing; `pairAvoid` (47-groove.js) keeps them out of the strings deal when nine cards and four
+    roles stay, else sends them to the back. `PAIRAVOID_OLD`. TODAY `str-pair-avoid` (groove #7).
+  - STRINGS FROM THE HOOK: `strFromHook` (24-generators.js) builds ANSWERS THE HOOK (a long note in every gap) and
+    WITH THE HOOK (one held note under each phrase, a fifth or more from the hook); the dealer puts them in the last
+    two places. `HOOKSTR_OLD`. TODAY `str-from-hook-with` (#5), `str-from-hook-answer` (#1).
+  - Lab, 400 grooves x 4 strings cards (`tools/lab/strdeal.mjs`), cards whose own starts land inside hook notes more
+    than 10% of the time: 25% as it was, 22% with the list, 16% with both. Notes only.
+  - Open: the band's own string hits (played with any strings card) land inside hook notes too, and no strings card
+    controls them; the hook's phrase-end flourish is not read by the generator; WITH THE HOOK often sits an octave
+    under the hook (Wim rejected "strings below the hook" as a blanket rule: his ear decides for this card);
+    the tweak page and MINE have not been tried on the two generated cards.

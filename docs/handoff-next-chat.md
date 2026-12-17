@@ -40,12 +40,18 @@ targets in 6.6), `docs/note-system-check-2026-12-17.md`, `docs/card-upgrade-stag
 ## Next
 
 1. Wim listens to `hook-pat-vocal` and `hook-grown-line` on beta. His ear decides; this was notes-only work.
-2. DONE on branch `work/pair-timing` (not on beta): the matrix re-measured on the new cards, with timing
-   (`tools/lab/pairtime.py`, `tools/cards/build-matrix.py`), `pair-matrix.json` + `data/v2` rebuilt. The rewrite did
-   not lower hook x strings note trouble (5.7 -> 6.0). New avoid reason: strings entering on top of a sounding hook
-   note (`ontop` > 10%; follows Wim's stars 1.4 / 2.7 / 27.7%). 33% of pairs avoided; HORN LINE, VOCAL HOOK,
-   ANTICIPATE, SAMPLED SOUL have next to no clean strings card. Details: `docs/card-format-v2.md`. Next: the dealer
-   reads `avoid` (not built); Wim's idea to weigh: strings generated from the hook (in its gaps) for those hooks.
+2. DONE on branch `work/pair-timing` (NOT on beta; lands when Wim says so, with a version bump):
+   - The matrix re-measured on the new cards, with timing (`tools/lab/pairtime.py`, `tools/cards/build-matrix.py`).
+     The rewrite did not lower hook x strings note trouble (5.7 -> 6.0). The timing number that follows Wim's stars:
+     strings starting inside a sounding hook note (`ontop`: 3.7 / 2.7 / 23.0% at 4 / 3 / 2 stars or fewer).
+   - The band plays string hits of its own whatever the strings card is; the lab now leaves them out (`band`).
+   - The dealer reads the avoid list (`av` on the hook card, `pairAvoid`, `PAIRAVOID_OLD`), and two strings cards
+     are generated from the hook (`strFromHook`, `HOOKSTR_OLD`). Both default to "as it was". TODAY
+     `str-pair-avoid`, `str-from-hook-with`, `str-from-hook-answer` on Wim's grooves #7, #5, #1.
+   - Numbers and open points: `docs/todo/strings-layer-todo.md`, `docs/card-format-v2.md`.
+   - Found on the way, not fixed: `tools/lab/deal.mjs` and `matrix.mjs` never move the walk step, so the dealer's
+     `reached()` terms (fit against the parts already chosen) are off in lab deals. Check before trusting a lab
+     number about the dealer's choices.
 3. If he likes it: arps (untouched so far), and how often grown hooks are dealt.
 Parallel lanes: `docs/handoffs/chords.md`, `sound.md`, `checks.md`.
 

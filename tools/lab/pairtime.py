@@ -13,8 +13,11 @@ Steps are 16ths, 128 = 8 bars. All rates are per strings onset (several notes st
   hs_rub, hs_crowd, hs_shadow: hookstr.py, the note measures (unchanged ruler)
 Not measured here: the strings against the chord changes. A held note that glides to the new chord starts no new
 note, so the note roll cannot tell a glide from a note held over (use strings_held.mjs for that).
-NOT validated against Wim's ear: on his 23 rated grooves none of these follows the stars (see --rated). They
-describe a pair; they may not gate a deal until an ear test says so (HANDOFF, the metric rule).
+The band also plays strings notes of its own (hits and answers with the band, whatever the strings card is):
+matrix.mjs and strdeal.mjs send them along as `band` and they are left out, so the numbers are the card's own.
+On Wim's 23 rated grooves `ontop` follows the stars (card's own notes: 3.7 / 2.7 / 23.0 % at 4 / 3 / 2 stars or
+fewer; with the band's hits in: 1.4 / 2.7 / 22.5); flam, same and busy do not. No ear test has been run on it:
+it may steer the avoid list, it may not gate a deal on its own (HANDOFF, the metric rule).
 """
 import sys, gzip, json, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -65,9 +68,15 @@ def main():
         if not line: continue
         g = json.loads(line)
         if g.get('err'): continue
-        m = measure(g['notes'])
+        N = g['notes']
+        if g.get('band'):   # the band's own strings notes are not the card's: left out
+            B = {(round(a, 2), round(b, 2)) for a, b in g['band']}   # by step and length: the card voices the band's hit
+            N = [n for n in N if not (n[0] == 'hstr' and (round(n[1], 2), round(n[2], 2)) in B)]
+        m = measure(N)
         if m is None: continue
-        print(json.dumps({'world': g['world'], 'hook': g['hook'], 'str': g['str'], 'm': {k: round(v, 2) for k, v in m.items()}}))
+        o = {k: g[k] for k in ('seed', 'world', 'hook', 'str', 'slot', 'avoided') if k in g}   # seed / slot / avoided: strdeal.mjs
+        o['m'] = {k: round(v, 2) for k, v in m.items()}
+        print(json.dumps(o))
 
 if __name__ == '__main__':
     main()

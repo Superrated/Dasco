@@ -490,6 +490,7 @@ const GEN = {
   },
   hstr(seed, d, r) {
     if (spec('hstr') && spec('hstr').fromBass) return strFromBass(); /* v1.462 made from the bassline */
+    if (spec('hstr') && spec('hstr').fromHook) return strFromHook(spec('hstr').fromHook, r); /* made from the hook */
     {
       const so = spec('hstr');
       if (so && so.ownEv) {
@@ -1941,6 +1942,128 @@ function strClassic(st, r) {
     P(32, { i, len: 28, pk: 1, ped: 1 });
   }
   return p;
+}
+/* STRINGS FROM THE HOOK (2026-12-17, Wim: "perhaps just use generated strings based on the hook?"). The lab's
+   one timing number that follows his stars is strings starting INSIDE a sounding hook note (tools/lab/pairtime.py:
+   1 / 3 / 28 % of the strings' starts at 4 / 3 / 2 stars or fewer), and the hook card decides most of it: for the
+   long-note hooks hardly a library strings card stays clear. So two strings cards are built from the hook that is
+   playing, and neither can start inside one of its notes:
+     answer  a long note in every gap of the hook (a beat and a half or more of silence), from an 8th after the
+             hook stops until a 16th before it comes back
+     with    one held note under every hook phrase: it starts with the phrase's first note and ends with its last
+   The notes are chord notes ('ost' events: they follow the chords like every held strings note). hookOcc: per step
+   of the 4 bars, 1 = a hook note starts, 2 = one is sounding, 0 = silence. Not covered: the hook's flourish at a
+   phrase end and the band's own string hits, which are played, not written in the pattern. */
+function hookOcc() {
+  const L = S.players.lead || {},
+    one = P => {
+      const o = Array(64).fill(0);
+      if (!P || !P.length) return o;
+      for (let s = 0; s < 64; s++) {
+        const e = P[s % P.length];
+        if (!e || e.ghost) continue;
+        const l = Math.max(1, Math.round(e.len || 1));
+        o[s] = 1;
+        for (let k = 1; k < l && s + k < 64; k++) if (!o[s + k]) o[s + k] = 2;
+      }
+      return o;
+    },
+    a = one(L.pat),
+    b = L.patB && L.patB.length ? one(L.patB) : a;
+  /* bars 5-8 play the hook's second version (patB): a step counts as a hook start only when both versions start
+     there, and as silence only when both are silent */
+  return a.map((x, s) => (x === 1 && b[s] === 1 ? 1 : x || b[s] ? 2 : 0));
+}
+function strFromHook(kind, r) {
+  const o = hookOcc(),
+    q = Array(64).fill(null),
+    rr = r || Math.random,
+    turn = Math.floor(rr() * 3);
+  if (!o.some(Boolean)) return q;
+  if (kind === 'answer') {
+    /* which chord note each answer holds: fifth, third, fifth, root (the last one comes home), started anywhere */
+    const C = [2, 1, 2, 0];
+    let k = turn;
+    for (let a = 0; a < 64; ) {
+      if (o[a]) {
+        a++;
+        continue;
+      }
+      let b = a;
+      while (b < 64 && !o[b]) b++;
+      /* the gap is a..b: start on the first 8th at least a 16th after the hook stopped (the very start of the
+         pattern needs no wait), stop a 16th before the hook returns */
+      let st = a === 0 ? 0 : a + 1 + ((a + 1) % 2);
+      const end = b === 64 ? 64 : b - 1;
+      while (end - st >= 3) {
+        /* a long gap is bowed again at every bar line */
+        const cut = Math.min(end, (Math.floor(st / 16) + 1) * 16),
+          stop = end - cut < 3 ? end : cut;
+        q[st] = { t: 'ost', c: C[k++ % 4], len: (stop - st) * 0.95 };
+        st = stop;
+      }
+      a = b;
+    }
+  } else {
+    /* a phrase starts on a hook note with a beat of silence before it (or the pattern's first note) and runs to
+       its last sounding step; a phrase longer than a bar is bowed again on the hook note nearest each bar line */
+    const C = [1, 2, 1, 0],
+      P = S.players.lead.pat;
+    let k = turn,
+      prev = null,
+      s = 0;
+    while (s < 64) {
+      if (o[s] !== 1) {
+        s++;
+        continue;
+      }
+      let e = s + 1,
+        quiet = 0;
+      while (e < 64 && quiet < 4) quiet = o[e++] ? 0 : quiet + 1;
+      const end = Math.max(s + 4, quiet >= 4 ? e - 4 : e);
+      let st = s;
+      while (st < end) {
+        let nx = end;
+        if (end - st > 20) for (let u = st + 14; u <= st + 20 && u < end; u++) if (o[u] === 1) {
+          nx = u;
+          break;
+        }
+        /* starting together with the hook, the note keeps its distance: of the chord notes between A3 and D6,
+           the one farthest from every hook note it sounds with (a fifth is far enough, so it lands above or
+           below the hook, whichever side has room); a tie goes to the note nearest the one before it, the first
+           to the one nearest the strings' own middle. Lab, first version without this: the card's note trouble
+           was 9.7 against the library's 5.3, all of it from starting a step away from the hook. */
+        const slot = u => S.slots[Math.floor(u / 16) % S.slots.length] ?? 0,
+          HP = [];
+        for (let u = st; u < nx; u++)
+          if (o[u] === 1)
+            try {
+              const m = hookPitchOf(P[u % P.length], slot(u), u % 16);
+              if (isFinite(m)) HP.push(m);
+            } catch (e) {
+              quiet(e);
+            }
+        let c = C[k++ % 4];
+        if (HP.length) {
+          let best = -1;
+          for (let x = -4; x < 8; x++) {
+            const m = chordTone(slot(st), x) + 12,
+              far = Math.min(7, ...HP.map(h => Math.abs(h - m))),
+              sc = far * 10 - Math.abs(m - (prev ?? 72)) / 2;
+            if (m >= 57 && m <= 86 && sc > best) {
+              best = sc;
+              c = x;
+            }
+          }
+        }
+        prev = chordTone(slot(st), c) + 12;
+        q[st] = { t: 'ost', c, len: Math.min(64 - st, nx - st) * 0.95 };
+        st = nx;
+      }
+      s = Math.max(e, end);
+    }
+  }
+  return q;
 }
 function strFromBass() {
   const B = bassEv(),

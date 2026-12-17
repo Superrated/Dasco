@@ -1253,6 +1253,8 @@ function applyCard(c) {
   }
   setSnd(c.p, c.snd);
   regen(c.p);
+  /* strings made from the hook are made again from the new hook */
+  if (c.p === 'lead' && S.players.hstr && S.players.hstr.spec && S.players.hstr.spec.fromHook && !S.players.hstr.kept) regen('hstr');
   if (c.p === 'lead' && c.f && c.f.grown) P.kept = true; /* editable/save-own like a written hook */
   if (false) {
   } else {
