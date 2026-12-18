@@ -1,5 +1,10 @@
 # Guitar editor usable
 
+- [x] GUITAR VARIETY (align-to-corpus stage G, 2026-12-18, beta v1.932, `GTRVAR_OLD`): the guitar's cards take turns in the deal (fit-weighted dice, `GTRVAR.T` 0.4). 200 deals: all 31 cards dealt (27), top five 45% -> 28%, different rhythms per 100 28.5 -> 41.0. `docs/listening/scoreboard-2026-12-18-stage-g.md`.
+- [ ] Three candidate rhythms wait for Wim's ear (`GTRNEW_ON` off; GTR_LIB 33-35 BROKEN SIXTEENTHS, OFFBEAT BURSTS, HALF-BAR ANSWER; TODAY `gtrnew-*`). A win or a draw: move the rhythm under `GTR_N1` / switch it on.
+- [ ] FOUND: TIGHT 16THS, SCRATCH and CHOP LINE sit 0.5 below the pack on fit and were never dealt in 200 grooves before the turn-taking deal (Wim: the dense chank is the point). OFFBEAT POP and SINGLE-NOTE POPS sit 0.45 above it: their pops do not count as ringing against the keys in `fitScore0`.
+- [ ] FOUND: in ITALO `gtrThin` reduces BROKEN SIXTEENTHS to the off-beat ring alone.
+
 - [x] v1.887: CHANK CHORD GUARD — dealt guitar notes the sounding chord neither spells nor colours step one semitone onto a spelled tone (`gtrGuard`, `GTRGUARD_OLD` restores); applied at the gtrVoicing funnels (strokes/fills/ghosts, synergy hit, flourish scratch) and the ln figure, always behind mayAlter/mayAlterPat so user notes are never rewritten; the chopping itself is untouched. Basics audit Check A fault #1 (chank×keys 153): final-build census chank-side unspelled non-window 166 → 153 (the offline port's spelled set is narrower than the app's colour table — in-page, the app's own guard finds 0 movable notes at ordinary steps; paired snapshot A/B 4 → 2 non-window); the residual classification and the guard's rules are the guitar's permanent judgement spec in ~/workspace/dasco-basics-fixes-bench/JUDGEMENT.md. The keys-side held offenders (39 → 39) are a separate fault line in the keys part, not built. Shipped in v1.887.
 ## Phase 1 clear
 - [x] SCRATCH duplicate rename figure (FULL SCRATCH v1.699)

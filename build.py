@@ -117,7 +117,7 @@ fontcss=''.join("@font-face{font-family:'%s';font-style:normal;font-weight:%d;fo
 # Validate them (parse, entry counts vs the manifest, kit cross-references) and copy them to
 # dist/data/ — a broken data file fails the build here, never a user's first run.
 import json,shutil
-DATA_MANIFEST={'kits':{'KITX':14,'DBAL':16,'DRUM_UP':16},'lyrics':{'LYRIC_BANK':300},'patterns':{'PERC_T':4,'PERC_VAR':27,'PERC_MAIN':27,'PERC_G':3,'PERC_FIT':27,'BASS_LIB':11,'GTR_LIB':33,'GTR_LINES':8,'KEYS_LIB':13,'KEYS_HELD':13,'KEYS_NEW':13,'KEYS_BEAT':13},'strings':{'STR_CONV':12,'STR_WRITTEN':18,'STR_OST':3,'STR_TAIL':25},'hooks':{'HOOK_LIB':94}}
+DATA_MANIFEST={'kits':{'KITX':14,'DBAL':16,'DRUM_UP':16},'lyrics':{'LYRIC_BANK':300},'patterns':{'PERC_T':4,'PERC_VAR':27,'PERC_MAIN':27,'PERC_G':3,'PERC_FIT':27,'BASS_LIB':11,'GTR_LIB':36,'GTR_LINES':8,'KEYS_LIB':13,'KEYS_HELD':13,'KEYS_NEW':13,'KEYS_BEAT':13},'strings':{'STR_CONV':12,'STR_WRITTEN':18,'STR_OST':3,'STR_TAIL':25},'hooks':{'HOOK_LIB':94}}
 DATA={}
 for fam,tables in DATA_MANIFEST.items():
   try: DATA[fam]=json.loads(rd('data',fam+'.json'))

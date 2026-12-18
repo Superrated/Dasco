@@ -368,7 +368,12 @@ const GTR_NAMES = [
   'DOWNSTROKE PUMP',
   'ONE AND THREE',
   'BEAT POPS',
-  'BACKBEAT RAKE'
+  'BACKBEAT RAKE',
+  /* GUITAR VARIETY (stage G, 2026-12-18): three candidate rhythms with skeletons the deck did not have; not dealt until
+     Wim has rated their TODAY items (GTRNEW_ON) */
+  'BROKEN SIXTEENTHS',
+  'OFFBEAT BURSTS',
+  'HALF-BAR ANSWER'
 ];
 /* v1.743 explicit dealer tags per bass style */
 const BASS_TAGS = {
@@ -421,7 +426,10 @@ const GTR_TAGS = [
   ['gtr-scratch'],
   [],
   ['gtr-ring'],
-  ['gtr-scratch']
+  ['gtr-scratch'],
+  [],
+  [],
+  []
 ];
 /* v1.743 explicit dealer tags per guitar line */
 const GTR_LINE_TAGS = {

@@ -246,7 +246,7 @@ const GEN = {
       }
     }
     const sp = spec('chank'),
-      g = sp && sp.own ? sp.own : sp && sp.g != null ? GTR_LIB[sp.g % GTR_LIB.length] : pick(r, CARDC_OLD ? GTR_LIB.slice(0, GTR_N0) : GTR_LIB) /* ON THE BEAT: the old flag draws as before */,
+      g = sp && sp.own ? sp.own : sp && sp.g != null ? GTR_LIB[sp.g % GTR_LIB.length] : pick(r, GTR_LIB.filter((_, i) => gtrReach(i))) /* ON THE BEAT: the old flag draws as before; stage G's candidates only when dealt */,
       N = Math.max(32, g.length),
       p = Array(N).fill(null);
     for (let s = 0; s < N; s++) {

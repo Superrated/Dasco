@@ -1104,6 +1104,7 @@ function strumSheet() {
     b.append(el('h2', '', 'STRUM'), el('p', 'minehint', 'Same chords, same sound: only the strum changes.'));
     const g = el('div', 'rhygrid rhy3');
     GTR_LIB.forEach((L, i) => {
+      if (i >= GTR_N1 && !GTRNEW_ON && i !== cur) return; /* stage G's candidate rhythms: not offered until they are dealt */
       const x = el('button', i === cur ? 'on' : ''),
         v = el('span', 'rhyv');
       for (let s = 0; s < 16; s++) {

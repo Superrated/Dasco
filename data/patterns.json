@@ -442,7 +442,10 @@
     "R.dmR.dmR.dmR.dmR.dmR.dmR.dmR.dmR.dmR.dmR.dmR.dmR.dmR.dmR.R.RdRd",
     "R..d..m.R..d..m.R..d..m.R..d.mm.R..d..m.R..d..m.R..d..m.R.R.R.Rd",
     "n..nn..nn..nn..nn..nn..nn..nn..nn..nn..nn..nn..nn..nn..nn.n.nnnn",
-    "m.d.Rmdmm.d.Rmdmm.d.Rmdmm.d.Rmdmm.d.Rmdmm.d.Rmdmm.d.Rmdmm.R.R.Rd"
+    "m.d.Rmdmm.d.Rmdmm.d.Rmdmm.d.Rmdmm.d.Rmdmm.d.Rmdmm.d.Rmdmm.R.R.Rd",
+    "dmR.dmR.dmR.dmR.dmR.dmR.dmR.dmRddmR.dmR.dmR.dmR.dmR.dmR.dmR.R.Rd",
+    "..RmRm....RmRm....RmRm....RmRmd...RmRm....RmRm....RmRm....RmR.Rd",
+    "........dmRmdmR.........dmRmdmRd........dmRmdmR.....R...dmRmR.Rd"
   ],
   "GTR_LINES": [
     {

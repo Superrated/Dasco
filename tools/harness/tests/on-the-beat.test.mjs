@@ -28,7 +28,7 @@ export function register(t) {
     assert.deepEqual([r.lens.piano[0], r.lens.clav[0], r.lens.brass[0]], [21, 14, 14], 'the other keys libraries are as before');
     assert.ok(r.wrap, 'a 3000 index wraps by its own library, as before');
     assert.ok(r.beat, 'a 4000 index plays the beat rhythm of its family');
-    assert.deepEqual(r.gtr, [33, 33, 33], 'seven guitar figures appended, with their names and tags');
+    assert.deepEqual(r.gtr, [36, 36, 36], 'seven guitar figures appended (stage C) and three candidates (stage G), with their names and tags');
     assert.equal(r.held, 13, 'four held-chord rhythms appended');
   });
 

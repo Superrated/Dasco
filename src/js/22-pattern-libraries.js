@@ -309,6 +309,12 @@ const keysAll = k => (KEYS_LIB[k] || KEYS_LIB.piano).concat(KEYS_NEW[k] || KEYS_
    (decision 4: its records are not the target); the new rhythms are dealt there at their plain share.
    CARDC_OLD = the deal as before (the new rhythms never dealt, no tilt); reset by tnResetAB. */
 let CARDC_OLD = true; /* Wim's ear, 2026-12-18 (docs/listening/today-2026-12-18-v1.928-part-spread.txt): its own rhythm 4 of 5, so stage C is OFF (plan rule 2); false = the beat-leaning deal */
+/* GUITAR VARIETY (stage G): three candidate rhythms appended after stage C's (indexes 33-35). GTRNEW_ON = they are dealt
+   and shown in the STRUM sheet; off until Wim has rated their TODAY items. */
+let GTRNEW_ON = false;
+const GTR_N1 = 33; /* GTR_LIB entries before stage G */
+/* may the dealer (and the STRUM sheet) reach guitar rhythm i? */
+const gtrReach = i => i < GTR_N0 || (i < GTR_N1 ? !CARDC_OLD : GTRNEW_ON);
 const GTR_N0 = 26 /* GTR_LIB entries before stage C */,
   CARDC_TILT = { keys: { live: 3, boogie: 0.5, italo: 1, cosmic: 1 }, chank: { live: 2.4, boogie: 2.6, italo: 3, cosmic: 2 } };
 /* a rhythm's lean: (starts on the beat - starts on the "and") / starts; the guitar's muted and dead strokes count half */
@@ -347,7 +353,7 @@ const keysBeat = k => KEYS_BEAT[k] || KEYS_BEAT.piano || [];
 /* the guitar's rhythm for a new card: every pattern but the skipped ones, leaned toward the beat per world */
 function gtrDealG() {
   const ok = [];
-  for (let i = 0; i < GTR_LIB.length; i++) if (!GTR_SKIP.includes(i) && (!CARDC_OLD || i < GTR_N0)) ok.push(i);
+  for (let i = 0; i < GTR_LIB.length; i++) if (!GTR_SKIP.includes(i) && gtrReach(i)) ok.push(i);
   const t = cardcTilt('chank');
   if (!t) return ok[Math.floor(Math.random() * ok.length)];
   const W = ok.map(i => Math.exp(t * cardcLean(GTR_LIB[i])));

@@ -1653,7 +1653,12 @@ function dealPass(p) {
       const pv = previewPat(c);
       c._fit = fitScore(c, pv);
       c._pers = pickPersonal(c);
-      c._score = c._fit + Math.random() * 0.25 + pickBonus(c);
+      /* GUITAR VARIETY (stage G): the guitar's cards take turns. Its top three used to be the three best fits plus a
+         quarter point of dice, so the same few cards won nearly every deal (five cards carried 45% of 200 deals). The
+         dice now weigh like the fit does: a card is drawn with a chance that falls off with its distance from the
+         best fit (GTRVAR.T), from the same single random number. A clashing card is still vetoed below. */
+      const u = Math.random();
+      c._score = c._fit + (p === 'chank' && !GTRVAR_OLD ? -GTRVAR.T * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, u)))) : u * 0.25) + pickBonus(c);
       /* v1.441 SYNERGY: only cards that fit are dealt (a busy card on another busy part's 16ths goes to the back, never shown if there are enough) */
       if (busyClash(c, pv)) c._clash = 1;
       if (pairAvoid(c)) c._avoid = 1;

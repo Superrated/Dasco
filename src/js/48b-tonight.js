@@ -87,6 +87,7 @@ const TN_SIDE = {
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
   hookstep: v => (v ? 'MOVES BY STEP' : 'AS IT WAS'),
+  gtrnew: v => (v ? 'A NEW RHYTHM' : 'ITS OWN RHYTHM'),
   strroom: v => (v ? 'STRINGS AN OCTAVE AWAY' : 'AS IT WAS'),
   triad: v => (v ? 'PLAIN TRIADS' : '7TH + 9TH CHORDS'),
   domsoft: v => (v === 'sus' ? 'SUS CHORDS' : v ? 'NO 7TH' : 'DOMINANT 9THS'),
@@ -137,6 +138,8 @@ function tnResetAB() {
   hookPatSet(false); /* HOOK PATTERNS REWRITTEN: the shipped default is the rewritten card */
   GROWN_OLD = false; /* GROWN MELODIC: the shipped default grows stepwise lines */
   HOOKSTEP_OLD = false; /* THE HOOK MOVES BY STEP (align-to-corpus stage F): on beta for Wim's ear, the old leaps stay reachable */
+  GTRVAR_OLD = false; /* GUITAR VARIETY (stage G): the guitar's cards take turns in the deal; the old deal stays reachable */
+  GTRNEW_ON = false; /* ... and its three candidate rhythms are not dealt until Wim has rated them */
   PHRASE_OWN_OLD = false; /* PHRASE ENDS, ONE OWNER (align-to-corpus stage A): on beta for Wim's ear, the old phrase ends stay reachable */
   PICKUP_OLD = true; /* THE SOFT SNARE PICKUP: stays until Wim has judged it (ghost notes are not steered on the corpus) */
   EIGHT_OLD = false; /* EIGHT BARS (align-to-corpus stage B): on beta for Wim's ear, the bars as before stay reachable */
@@ -328,8 +331,10 @@ function tnSetup(x) {
   HARM_ONLY = HARM_COLFORCE = null;
   /* THE HOOK MOVES BY STEP (stage F): every item from before it deals and grows as it did when it was built. Its own
      items are judged on the band as it ships today, so every switch above goes back to its shipped setting first. */
-  if (x.kind === 'hookstep') tnResetAB();
-  HOOKSTEP_OLD = x.kind === 'hookstep' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
+  if (x.kind === 'hookstep' || x.kind === 'gtrnew') tnResetAB();
+  HOOKSTEP_OLD = x.kind === 'hookstep' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'gtrnew';
+  /* GUITAR VARIETY (stage G): every item from before it deals its guitar as it did when it was built */
+  GTRVAR_OLD = x.kind !== 'gtrnew';
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -549,6 +554,7 @@ function tnSetup(x) {
   if (x.kind === 'cardc') rhySwapSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'grownflav') grownSide(false, x.sides[TN && TN.side ? TN.side : 0] ? x.flav : 0);
   if (x.kind === 'hookstep') grownSide(false, x.flav);
+  if (x.kind === 'gtrnew') rhySwapSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   S.loop8 = false;
   S.follow = {};
   if (x.follow) S.follow = { lead: x.follow }; /* an item may pin the hook's follow mode */
@@ -637,6 +643,8 @@ function tnApply(x, side) {
     grownSide(!v); /* GROWN MELODIC: the line is grown again from the same dice, old way or new */
   } else if (x.kind === 'pickup') {
     PICKUP_OLD = !v; /* THE SOFT SNARE PICKUP: read at the drums' pattern fetch, so the side switches live */
+  } else if (x.kind === 'gtrnew') {
+    rhySwapSide(x, !!v); /* A NEW GUITAR RHYTHM: the guitar's rhythm swaps, the rest of the groove stays */
   } else if (x.kind === 'cardc') {
     rhySwapSide(x, !!v); /* ON THE BEAT: one part's rhythm swaps, the rest of the groove stays */
   } else if (x.kind === 'eight') {

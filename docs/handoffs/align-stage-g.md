@@ -1,4 +1,5 @@
-# Handoff: align-to-corpus, STAGE G (variety). Start a fresh chat from this file.
+# Handoff: align-to-corpus, STAGE G (variety). DONE 2026-12-18 in the stage F chat, re-scoped to the guitar (v1.932):
+# read `docs/listening/scoreboard-2026-12-18-stage-g.md`. What follows is the handoff as written before the re-scope.
 
 Suggested model: Fable for the generator design, Sonnet helpers for bulk patterns and test lists. Branch: `beta`
 (v1.931 or later); work on a branch off it, behind a flag (old behaviour reachable, reset by `tnResetAB()`), land on beta.

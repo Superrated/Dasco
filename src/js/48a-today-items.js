@@ -1182,6 +1182,45 @@ const TODAY = [
     sides: [true, false],
     grv: 'w10'
   },
+  /* GUITAR VARIETY (2026-12-18, align-to-corpus stage G). Two random grooves share as much rhythm as two records do in
+     every part but the guitar (35% alike against 28%). Two levers. The guitar's cards now take turns in the deal
+     (GTRVAR_OLD, 47-groove.js): a share across deals, no single-groove item. And three candidate rhythms with skeletons
+     the deck did not have (GTR_LIB 33-35), NOT dealt until rated (GTRNEW_ON): each plays here on a saved groove
+     against that groove's own guitar rhythm (rhySwapSide, as the ON THE BEAT items). A win or a draw puts the rhythm in
+     the deck; a loss leaves it out. */
+  {
+    id: 'gtrnew-broken-r21',
+    g: 'A NEW GUITAR RHYTHM',
+    t: 'A NEW GUITAR RHYTHM · YOUR GROOVE #21: BROKEN SIXTEENTHS',
+    q: 'Your groove #21, everything the same but the guitar. On one side it rings on the off-beats, its own rhythm. On the other a new one: fast strokes with the ring on every off-beat and a breath after it. Is the new rhythm good enough to be dealt? Pick the groove you would rather hear again.',
+    kind: 'gtrnew',
+    part: 'chank',
+    gi: 33,
+    sides: [true, false],
+    grv: 'r21'
+  },
+  {
+    id: 'gtrnew-bursts-live',
+    g: 'A NEW GUITAR RHYTHM',
+    t: 'A NEW GUITAR RHYTHM · A LIVE GROOVE: OFFBEAT BURSTS',
+    q: 'A saved LIVE groove, everything the same but the guitar. On one side it plays its own rhythm, single popped notes. On the other a new one: two short bursts of four strokes in each bar, starting off the beat. Is the new rhythm good enough to be dealt? Pick the groove you would rather hear again.',
+    kind: 'gtrnew',
+    part: 'chank',
+    gi: 34,
+    sides: [true, false],
+    grv: 'm238570'
+  },
+  {
+    id: 'gtrnew-answer-r1',
+    g: 'A NEW GUITAR RHYTHM',
+    t: 'A NEW GUITAR RHYTHM · YOUR GROOVE #1: HALF-BAR ANSWER',
+    q: 'Your groove #1, everything the same but the guitar. On one side it rings on the off-beats, its own rhythm. On the other a new one: it stays silent for the first half of every bar and answers with fast strokes in the second half. Is the new rhythm good enough to be dealt? Pick the groove you would rather hear again.',
+    kind: 'gtrnew',
+    part: 'chank',
+    gi: 35,
+    sides: [true, false],
+    grv: 'r1'
+  },
   /* STAY FIX (2026-12-18, 00-core.js followPitch, STAY_OLD). The 18 riff cards marked `stay` are meant to keep their notes
      while the chords move; a slip made them follow the chord after all. One rated groove has such a riff over moving
      chords: #20, STRING RUN EARLY. Playback-time A/B: the hook reads the flag per note. */
@@ -1369,6 +1408,9 @@ const TODAY_KEEP = [
   'hookstep-arp-italo',
   'hookstep-arp-live',
   'hookstep-arp-cosmic',
+  'gtrnew-broken-r21',
+  'gtrnew-bursts-live',
+  'gtrnew-answer-r1',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -1383,7 +1425,7 @@ const TODAY_KEEP = [
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
 });
-/* THE QUEUE NOW (2026-12-18, stage F): THE HOOK MOVES BY STEP items, then BIG MIC still open. The five THE LAYERS AGREE
+/* THE QUEUE NOW (2026-12-18, stages F and G): THE HOOK MOVES BY STEP items, then A NEW GUITAR RHYTHM; BIG MIC parked. The five THE LAYERS AGREE
    items (stage E) are rated (docs/listening/today-2026-12-18-v1.930-layers-agree.txt) and parked. The 15 items of v1.928 (ON THE
    BEAT, THE PART SPREAD, the stay riff, three hook sounds) are rated (docs/listening/today-2026-12-18-v1.928-part-spread.txt) and parked.
    Before that (Wim, 2026-12-18: "remove everything except this and the edited sounds"): the ON
@@ -1396,7 +1438,10 @@ const TODAY_NOW = [
   'hookstep-arp-italo' /* THE HOOK MOVES BY STEP (stage F, 2026-12-18): three grown arps; the five harm items are rated and parked */,
   'hookstep-arp-live',
   'hookstep-arp-cosmic',
-  'vox-big-mic' /* BIG MIC (2026-12-18): the condenser colour on your own vocal pads, still unjudged (no vocals) */
+  'gtrnew-broken-r21' /* A NEW GUITAR RHYTHM (stage G, 2026-12-18): three candidate rhythms, dealt only after a win or a draw */,
+  'gtrnew-bursts-live',
+  'gtrnew-answer-r1'
+  /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens'];

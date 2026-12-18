@@ -181,6 +181,12 @@ Change: more rhythms per part, by generating variations of a card's rhythm at de
 adding patterns where a library is thin. Measured in the viewer's variety table.
 Target: at least 50 per 100 for every part.
 
+**Stage G is re-scoped and built: guitar only (2026-12-18, beta v1.932, `GTRVAR_OLD`, `GTRNEW_ON`).** Results:
+`docs/listening/scoreboard-2026-12-18-stage-g.md`. The count above is mostly a library effect (records: every record
+its own rhythm); two random grooves are already as alike as two records in every part but the guitar (35% against
+28%). Wim chose "guitar only". The guitar's cards take turns in the deal (top five 45% -> 28% of deals, all 31 dealt);
+three candidate rhythms wait for his ear before they are dealt. The deal-time variation for every part is not built.
+
 ## Order, size and how each stage runs
 
 0 (one chat) -> A (one or two) -> B (two) -> C (two: it is library work) -> D (two) -> E (the open lane) -> F (one) -> G (three or more).
