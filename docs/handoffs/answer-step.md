@@ -10,7 +10,8 @@ State: stages 1 (talk map) and 2 (the fitter, first version) are on beta; five s
 THE LAST BAR dealt; ONE AND ONE, FOUR AND FOUR TODAY only). Next phase = **stage 3: the ANSWER step** (spec in Stages below).
 
 Waiting for Wim's ear (do not build on them as if decided):
-- THE FITTER: `ansfit-f20-italo`, `ansfit-f9-french`, `ansfit-f16-live` (`ANSFIT_OFF` = as before).
+- THE FITTER: `ansfit-f20-italo`, `ansfit-f9-french`, `ansfit-f16-live` (`ANSFIT_OFF` = as before). Listen on v1.949 or later:
+  v1.946-948 could throw in the strings' step with real audio when a chord voice ended (strChordMoves, fixed in v1.949).
 - Which spacings are dealt and how often: his blind ear so far: THE LAST BAR slight win; ONE AND ONE, FOUR AND FOUR slight wins
   (`docs/listening/today-2026-12-18-v1.941-spacings-strings.txt`); A BAR APART, TWO AND TWO the same as dealt. To deal the two new
   ones, drop `deal: false` in `TALK_SPACE` and re-weight `talkSpacePick` (now 60 / 25 / 15 over three).

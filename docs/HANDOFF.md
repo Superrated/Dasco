@@ -22,7 +22,8 @@ TODAY: `snd-flad-dark` (f6, knob at 0.35x), `snd-flad-open` (f3, 2.5x). Guard: `
 plays around the hook: an entry never starts inside a sounding hook note (`ansFit` in patFor, 24b-talk.js), the TRILL holds under the
 hook, a held tone a semitone or a tone from a held hook note moves to a chord tone (`ansFitClash` in the strings pass). `ANSFIT_OFF`
 = as before. Lab: inside 2.2 -> 1.4 %, rub 3.4 -> 1.8 %, hand-overs unchanged; scorecard strings clash -0.6, hook clash -0.6, strings
-chord tone on the beat -2.0. TODAY (fresh grooves): `ansfit-f20-italo`, `ansfit-f9-french`, `ansfit-f16-live`. `run-node` takes `SC_PRE` now.
+chord tone on the beat -2.0. TODAY (fresh grooves): `ansfit-f20-italo`, `ansfit-f9-french`, `ansfit-f16-live` (listen on v1.949+: strChordMoves fix).
+**Beta v1.949: faster testing:** queue tests read `TODAY_NOW`; `scorecard.py ab` / `vs` in Node (~6 s, quickcheck runs `vs`); `tools/lab/pick_fresh.py` picks TODAY grooves; lab `--n=50` while building.
 
 **Beta v1.945 (2026-12-18, evening): SOUND QUALITY, three engine changes (Wim: "quick ways to upgrade the sound quality").**
 HOOK FILTER 2 (`mi-worklet.js` `Ladder2`, `HKZDF_OLD`): the hook's 24 dB ladder rebuilt zero-delay (TPT), 2x oversampled, same
