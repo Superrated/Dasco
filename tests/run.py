@@ -4701,9 +4701,9 @@ async def today_batches_of_six(b, url):
       o.hop=!!hopBtn;
       if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    # 2026-12-18: CALL AND RESPONSE (3) + ONE ANSWER (2) + THE BASS CARD REWRITE (9) + CALL, AIR, RESPONSE (5, with ONE AND ONE and FOUR AND FOUR) + STRING SOUND (15) = batches of 6, 6, 6, 6, 1 (STRINGS LOWER decided without rating, parked) (the bass items rated and parked)
-    check(r['order'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo', 'wide-bar-r1', 'wide-two-italo', 'wide-last-r22', 'wide-one-r7', 'wide-eight-r5', 'strsnd-philly', 'strsnd-obx', 'strsnd-juno', 'strsnd-polysix', 'strsnd-violins', 'strsnd-orch', 'strsnd-pstr', 'strsnd-pstrhi', 'strsnd-pbrsec', 'strsnd-pfmstr', 'strsnd-harp', 'strsnd-glass', 'strsnd-spicc', 'strsnd-marimba', 'strsnd-celesta'], f"the queue is the live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6, 6, 6, 1], f"the active queue is batches of 6, 6, 6, 6, 1: {len(r['order'])} items, sizes {r['sizes']}")
+    # 2026-12-18: CALL AND RESPONSE (3) + ONE ANSWER (2) + THE BASS CARD REWRITE (9) + CALL, AIR, RESPONSE (5, with ONE AND ONE and FOUR AND FOUR) + STRING SOUND (15) + SOUND QUALITY (4, v1.945) = batches of 6, 6, 6, 6, 5 (STRINGS LOWER decided without rating, parked) (the bass items rated and parked)
+    check(r['order'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo', 'wide-bar-r1', 'wide-two-italo', 'wide-last-r22', 'wide-one-r7', 'wide-eight-r5', 'strsnd-philly', 'strsnd-obx', 'strsnd-juno', 'strsnd-polysix', 'strsnd-violins', 'strsnd-orch', 'strsnd-pstr', 'strsnd-pstrhi', 'strsnd-pbrsec', 'strsnd-pfmstr', 'strsnd-harp', 'strsnd-glass', 'strsnd-spicc', 'strsnd-marimba', 'strsnd-celesta', 'snd-hkzdf-melody', 'snd-hkzdf-italo', 'snd-hkwalk', 'snd-ovs'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6, 6, 6, 5], f"the active queue is batches of 6, 6, 6, 6, 5: {len(r['order'])} items, sizes {r['sizes']}")
     check(r['first'] == 'callresp-french-r1' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
     check(r['walk'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo', 'wide-bar-r1', 'wide-bar-r1', 'wide-bar-r1'], f"SKIP walks the batch and stops at its end: {r['walk']}")
     check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")
@@ -7477,7 +7477,7 @@ async def hunt_fix_retired_sheet_items(b, url):
       o.active = tdOrder().map(i => TODAY[i].id);
       return o; }''')
     check(r['gone'], f"both sheet-fault items are deleted from the queue: {r}")
-    check(r['active'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo', 'wide-bar-r1', 'wide-two-italo', 'wide-last-r22', 'wide-one-r7', 'wide-eight-r5', 'strsnd-philly', 'strsnd-obx', 'strsnd-juno', 'strsnd-polysix', 'strsnd-violins', 'strsnd-orch', 'strsnd-pstr', 'strsnd-pstrhi', 'strsnd-pbrsec', 'strsnd-pfmstr', 'strsnd-harp', 'strsnd-glass', 'strsnd-spicc', 'strsnd-marimba', 'strsnd-celesta'], f"the sheet's active order is the live queue (TODAY_NOW: CALL AND RESPONSE, ONE ANSWER, BASS CARDS): {r['active']}")
+    check(r['active'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo', 'wide-bar-r1', 'wide-two-italo', 'wide-last-r22', 'wide-one-r7', 'wide-eight-r5', 'strsnd-philly', 'strsnd-obx', 'strsnd-juno', 'strsnd-polysix', 'strsnd-violins', 'strsnd-orch', 'strsnd-pstr', 'strsnd-pstrhi', 'strsnd-pbrsec', 'strsnd-pfmstr', 'strsnd-harp', 'strsnd-glass', 'strsnd-spicc', 'strsnd-marimba', 'strsnd-celesta', 'snd-hkzdf-melody', 'snd-hkzdf-italo', 'snd-hkwalk', 'snd-ovs'], f"the sheet's active order is the live queue (TODAY_NOW: CALL AND RESPONSE, ONE ANSWER, BASS CARDS): {r['active']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
