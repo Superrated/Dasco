@@ -36,7 +36,7 @@ export function register(t) {
       [false, 126, 'MSSSMMMMMRR', 0.35, true, 8, 6],
       'and back: the pinned pumps in the rest pool only'
     );
-    assert.deepEqual(r.reset, [false, false], 'tnResetAB puts the shipped rewrite back');
+    assert.deepEqual(r.reset, [false, true], 'tnResetAB: the rewrite on, the pins off (Wim, 2026-12-18)');
   });
 
   t.test('basscards_lines_keep_index_rhythm_and_parse', async () => {
@@ -145,7 +145,7 @@ export function register(t) {
                 const ct=chordNotes(ci,48,true).map(q=>((q%12)+12)%12);
                 if(!off){o.n++;if(m===home)o.held++;else o.moved++;if(!ct.includes(pc)&&ct.includes((pc+11)%12))o.rub++}
                 else if(ci!==homeCiIn(S.slots)&&m===bassRoot(ci)+12)o.offFollow++}})}}
-        BASSPIN_OFF=false;return JSON.stringify(o)})()`
+        BASSPIN_OFF=true;return JSON.stringify(o)})()`
     );
     assert.ok(r.held > r.n * 0.6, 'the pinned offbeats mostly hold the home note: ' + r.held + ' of ' + r.n);
     assert.ok(r.moved > 0, 'and move where the home note would not fit');
@@ -160,17 +160,18 @@ export function register(t) {
       `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';TN={side:0,cur:null,lineIx:0};const out=[];
         const its=TODAY.filter(x=>x.kind==='basspat'||x.kind==='basspin'||x.kind==='bassair');
         for(const x of its){const side=k=>{TN.side=k;TN.cur=null;tnSetup(x);tnApply(x,k);
-            const o={};for(const q of PL)o[q]=JSON.stringify(S.players[q].pat||[]);o.spec=JSON.stringify(S.players.bass.spec);o.flags=[BASSPAT_OLD,BASSPIN_OFF,BASSAIR_OFF];o.tones=JSON.stringify((S.players.bass.pat||[]).map(e=>e&&[e.tone,e.ap,e.dn]));
+            const o={};for(const q of PL)o[q]=JSON.stringify(S.players[q].pat||[]);o.spec=JSON.stringify(S.players.bass.spec);o.flags=[BASSPAT_OLD,BASSPIN_OFF,BASSAIR_OFF];o.tones=JSON.stringify((S.players.bass.pat||[]).map(e=>e&&[e.tone,e.ap,e.dn]));o.lens=(S.players.bass.pat||[]).map(e=>e?e.len||1:0);
             o.shadow=/SHADOW/.test((S.players.lead.spec&&S.players.lead.spec.hookN)||'');return o};
           const a=side(0),b=side(1);tnResetAB();
-          out.push({id:x.id,live:!x.off,bassDiff:a.bass!==b.bass,others:PL.filter(q=>q!=='bass'&&a[q]!==b[q]&&!(q==='lead'&&a.shadow)),flags:[a.flags,b.flags],air:x.kind==='bassair',sameTones:a.tones===b.tones,
+          out.push({id:x.id,live:!x.off,bassDiff:a.bass!==b.bass,others:PL.filter(q=>q!=='bass'&&a[q]!==b[q]&&!(q==='lead'&&a.shadow)),flags:[a.flags,b.flags],air:x.kind==='bassair',sameTones:a.tones===b.tones,lenDiff:a.lens.filter((v,i)=>v!==b.lens[i]).length,
             named:x.bass?JSON.parse(a.spec).style===x.bass[0]&&JSON.parse(a.spec).line===x.bass[1]:true})}
         return JSON.stringify({out,after:[BASSPAT_OLD,BASSPIN_OFF,BASSAIR_OFF]})})()`
     );
     assert.equal(r.out.length, 11, 'seven line items, two pin items, two ITALO AIR items');
     for (const x of r.out) {
-      assert.ok(x.live, x.id + ': on the sheet');
-      assert.ok(x.bassDiff, x.id + ': the two sides differ in the bass');
+      if (x.id === 'bassair-one-italo')
+        assert.ok(x.lenDiff <= 2, x.id + ': a repeated root pulse stays clipped on both sides (Wim, v1.939: clipped, strongly); only the note before a change rings');
+      else assert.ok(x.bassDiff, x.id + ': the two sides differ in the bass');
       assert.deepEqual(
         x.others,
         [],
@@ -179,6 +180,6 @@ export function register(t) {
       assert.ok(x.named, x.id + ': the named line is on the groove');
       if (x.air) assert.ok(x.sameTones, x.id + ': ITALO AIR changes note lengths only, never a note');
     }
-    assert.deepEqual(r.after, [false, false, false], 'tnResetAB puts the shipped rewrite back');
+    assert.deepEqual(r.after, [false, true, false], 'tnResetAB: the rewrite on, the pins off, ITALO AIR on');
   });
 }

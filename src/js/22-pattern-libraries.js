@@ -77,10 +77,15 @@ let BASSPAT_OLD = false;
 /* the pin in a card (flag k): a SAFE pin — the note keeps its home-chord pitch while the chords move, and moves only
    where it would rub (a half step above a chord note, on any beat, or out of the key; autoPin). BASSPIN_OFF plays a k
    note as an ordinary note that follows the chord (the TODAY A/B of the pinned pump) */
-let BASSPIN_OFF = false;
-/* ITALO AIR (GEN.bass, 24-generators.js): in ITALO an 8th-pulse bass note holds BASS_AIR_LEN 16ths instead of one;
+/* Wim's ear (2026-12-18, docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt): the pinned octave pump lost strongly,
+   the pinned root pulse a draw — pins in cards are OFF; the k notes follow the chords. BASSPIN_OFF = false = the pins again */
+let BASSPIN_OFF = true;
+/* ITALO AIR (GEN.bass, 24-generators.js): in ITALO an 8th-pulse bass note that moves to another note (the octave pump)
+   holds BASS_AIR_LEN 16ths instead of one; a repeated note stays clipped (Wim's ear, v1.939: the octave pump fuller, the
+   one-note root pump clipped, strongly). BASSAIR_ALL = the v1.939 rule (every pulse note longer);
    BASSAIR_OFF = the short pump as before (the TODAY A/B) */
-let BASSAIR_OFF = false;
+let BASSAIR_OFF = false,
+  BASSAIR_ALL = false;
 const BASS_AIR_LEN = 1.5;
 /* not dealt any more (0-based): same rhythm as a sibling, 16 notes in every bar, or three notes and every bar the same */
 const BASS_SKIP = {

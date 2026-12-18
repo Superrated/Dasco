@@ -224,6 +224,7 @@ const GEN = {
         const e = p[s],
           nx = p[(s + 2) % p.length];
         if (!e || e.ghost || (e.len || 1) > 1 || p[(s + 1) % p.length] || !nx) continue;
+        if (!BASSAIR_ALL && nx.tone === e.tone && !nx.dn === !e.dn && nx.ap == null) continue; /* a repeat stays clipped */
         e.len = BASS_AIR_LEN;
       }
     return p;

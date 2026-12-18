@@ -1,6 +1,6 @@
 # Lane: the bass card rewrite (2026-12-18, beta v1.935)
 
-**STATUS (beta v1.937): built, waiting for Wim's ear.** All four leans and the pin, behind `BASSPAT_OLD` (lines, decks,
+**STATUS (beta v1.940): rated (`docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt`): the rewrite stays, the pins are off, ITALO AIR only on moving notes. Open: remove `BASSPAT_OLD` / the pin code in a cleanup; LIVE / HOUSE rest ~40% (ear first).** Before: All four leans and the pin, behind `BASSPAT_OLD` (lines, decks,
 world vote, LIVE pedal) and `BASSPIN_OFF` (the pinned pumps). Results: `docs/listening/bass-cards-rewrite-2026-12-18.md`.
 TODAY group BASS CARDS: seven line items + two pin items. Tools added: `tools/lab/bass_lean.py` (the leans, deal-weighted),
 `tools/lab/bass_port.mjs` (every line x six scales x progressions, legality), deal shares in `bass_cards.mjs`, deal-weighted

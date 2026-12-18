@@ -81,3 +81,14 @@ next note one 8th later) holds 1.5 16ths (`BASS_AIR_LEN`); same notes, ITALO onl
 - Not touched: every other world rests ~40% too (LIVE +0.72, BOOGIE +0.70, HOUSE +1.12). The records' note lengths come from
   MIDI transcriptions, so this waits for the ear on ITALO first.
 - TODAY: `bassair-octave-italo` (OCTAVE DISCO 13), `bassair-one-italo` (ONE-NOTE PUMP 8), both on the saved Munich ITALO groove.
+
+## Wim's ear (2026-12-18, blind, `today-2026-12-18-v1.939-bass-cards-air.txt`) and what follows
+
+- **Line rewrite:** the rewritten line won slightly five times (TIGHT FUNK 4 and 5, STRUT GROOVE 2, ONE-NOTE PUMP 4, AFTER THE
+  KICK 2) and drew twice (OCTAVE DISCO 6, HOUSE BOUNCE 9). No loss: BASS_LIB2 stays. `BASSPAT_OLD` can go in a cleanup.
+- **Pins:** the pinned octave pump lost strongly (FOLLOWS THE CHORDS, 5 stars), the pinned root pulse drew. v1.940:
+  `BASSPIN_OFF` defaults true, so the k notes follow the chords. ITALO OCTAVES 10-11 stay in the rest pool.
+- **ITALO AIR:** the octave pump fuller won slightly, the one-note root pump CLIPPED won strongly. v1.940: only a pulse note that
+  moves to another note (root to octave) holds the dotted 16th; a repeated note stays clipped (`BASSAIR_ALL` = the v1.939 rule).
+  ITALO bs_rest +0.71 -> +0.34 (v1.939: +0.15).
+- All eleven items are parked.

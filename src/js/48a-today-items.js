@@ -1831,22 +1831,12 @@ TODAY.forEach(x => {
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
    by adding it here. */
 const TODAY_NOW = [
+  /* THE BASS CARD REWRITE, PINNED BASS, ITALO AIR: rated 2026-12-18 (docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt), parked */
   'callresp-french-r1' /* CALL AND RESPONSE (2026-12-18): the strings answer the hook; rated, the sheet opens on the first unrated item */,
   'callresp-italo',
   'callresp-cosmic-r22',
   'echo-stack-r1' /* THE TALK MAP (2026-12-18): the live echo stays out of a gap the strings card answers; rated */,
   'echo-stack-italo',
-  'basscards-funk-r7' /* THE BASS CARD REWRITE (2026-12-18): the four leans, then the pinned pump */,
-  'basscards-chic-r7',
-  'basscards-funk-w18',
-  'basscards-octave-r1',
-  'basscards-one-italo',
-  'basscards-after-beat1',
-  'basscards-bounce-r20',
-  'basspin-octaves-italo',
-  'basspin-pulse-r5',
-  'bassair-octave-italo' /* ITALO AIR (2026-12-18): the 8th-pulse bass holds a dotted 16th in ITALO */,
-  'bassair-one-italo',
   'wide-bar-r1',
   'wide-two-italo',
   'wide-last-r22',

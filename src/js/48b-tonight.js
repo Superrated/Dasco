@@ -156,8 +156,8 @@ function tnResetAB() {
   EB_HOOK = true;
   ANSWERS_OLD = false; /* CALL AND RESPONSE: the strings' answer phrase is dealt (beta, waits for Wim's ear) */
   ECHO_STACK_OLD = false; /* THE TALK MAP (24b-talk.js): the live echo stays out of a gap the strings card answers */
-  BASSPIN_OFF = false; /* THE BASS CARD REWRITE: a card's pinned notes (flag k) hold at home */
-  BASSAIR_OFF = false; /* ITALO AIR: the ITALO pulse holds a dotted 16th (beta, waits for Wim's ear) */
+  BASSPIN_OFF = true; /* PINNED BASS: off by Wim's ear (2026-12-18); the k notes follow the chords */
+  BASSAIR_OFF = BASSAIR_ALL = false; /* ITALO AIR: a moving ITALO pulse holds a dotted 16th, a repeat stays clipped (Wim's ear, v1.939) */
   bassPatSet(false); /* ... and the rewritten bass library, decks and world vote are dealt (beta, waits for Wim's ear) */
   WIDE_OLD = false; /* CALL, AIR, RESPONSE: the answer card is dealt with a spacing (beta, waits for Wim's ear) */
   PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = false; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK, GROWN CALL: Wim rated them 2026-12-18, shipped on */

@@ -5,7 +5,13 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.939)
+## Now (main v1.897 · beta v1.940)
+
+**Beta v1.940 (2026-12-18): bass decisions from Wim's ear** (`docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt`, the whole
+v1.939 sheet, all 34 rated, including the ANSWER-lane and STRING SOUND items). The bass line rewrite stays (5 slight wins, 2 draws).
+The pins are off (`BASSPIN_OFF` true: lost strongly). ITALO AIR now applies only to a pulse note that moves to another note (the
+octave pump got fuller, the root pump stays clipped: strong). The bass items are parked. String notes from the sheet: "lower
+register" (HIGH VIOLINS, CELESTA), SOFT HIGH STRINGS too quiet, GLASS too upfront.
 
 **Beta v1.939 (2026-12-18): ITALO AIR (Wim: "fix ITALO air", while the bass cards wait for his ear).** In ITALO a dealt 8th-pulse
 bass note (a 16th, the next note one 8th later) holds a dotted 16th (`BASS_AIR_LEN` 1.5, GEN.bass; `BASSAIR_OFF` = as before).

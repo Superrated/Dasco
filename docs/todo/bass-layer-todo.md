@@ -76,7 +76,8 @@ Measured: main 4-bar bassline of 269 admitted corpus records vs all 114 bass car
 - [x] Lean 1 octaves / lean 3 root-heavy: STRUT GROOVE 1-12, TIGHT FUNK 1, 3-10, 12-13 rewritten (cells kept, octaves -> 5ths/7ths below, 3rds, passing notes).
 - [x] Lean 2 beat one: 11 kick-avoiding lines get a downbeat root; beat-one weighting outside HOUSE (`BASS_ONE_W`); world vote `BASS_WORLD_NEW`.
 - [x] Lean 4 ITALO sparse/long: OCTAVE DISCO 1, 5, 6, 11-14 and ONE-NOTE PUMP 2, 4, 6, 8 as 8th pulses; ITALO deals the 8th-pulse styles more.
-- [ ] v1.939 ITALO AIR (beta, waits for Wim's ear): ITALO 8th-pulse notes hold a dotted 16th (`BASSAIR_OFF`); rest +0.71 -> +0.15. LIVE / HOUSE rest ~40% too: next if it wins.
+- [x] v1.940 ITALO AIR by ear: only a pulse note moving to another note holds a dotted 16th (octave pump fuller, root pump clipped). Pins off. Rewrite kept.
+- [ ] Cleanup: remove `BASSPAT_OLD` (BASS_LIB, BASS_DECK_OLD, BASS_WORLD_OLD) and the pin code. LIVE / HOUSE rest ~40%: by ear first.
 - [x] Pedal: no automatic pedal bar in LIVE; ITALO OCTAVES 10-11 with pinned offbeats (`k`), rest pool.
 - [ ] TODAY: Wim rates the nine `basscards-*` / `basspin-*` items; then delete the losing path (`BASSPAT_OLD` / `BASSPIN_OFF`), and move the pinned pumps to the main deck if they win.
 - [ ] Open from the scoreboard: ITALO bass rests more than its records (short 8ths); the records play more notes (16th lines), not longer ones.
