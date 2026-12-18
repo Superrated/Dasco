@@ -177,6 +177,24 @@ function songShape() {
   box.dataset.say = say;
   return box;
 }
+/* v1.898 UI pass A5: a tile name is one line (VERSE B, BASS BREAK, CHORDS IN used to wrap or be cut): shrink the font
+   until it fits the tile, never below 9px */
+function songTileFit(g) {
+  g.querySelectorAll('.blk > b').forEach(t => {
+    t.style.fontSize = '';
+    t.style.whiteSpace = '';
+    let fs = parseFloat(getComputedStyle(t).fontSize) || 14;
+    while (t.scrollWidth > t.clientWidth + 2 && fs > 9) {
+      fs -= 0.5;
+      t.style.fontSize = fs + 'px';
+    }
+    /* 5-column songs: a long name cannot fit one line even at 9px, so it wraps to two lines instead of sticking out */
+    if (t.scrollWidth > t.clientWidth + 2) {
+      t.style.fontSize = '9px';
+      t.style.whiteSpace = 'normal';
+    }
+  });
+}
 function songTilesBuild() {
   const g = $('#blocks');
   if (!g) return;
@@ -257,6 +275,10 @@ function songTilesBuild() {
     });
     g.append(b);
   });
+  g.dataset.fit = '';
+  songTileFit(g);
+  /* the display font may arrive after the first draw: fit again once it is in */
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => songTileFit(g));
   {
     const L = $('#songLine');
     if (L && !L._on) {

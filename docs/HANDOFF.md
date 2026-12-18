@@ -90,6 +90,11 @@ TODAY group HOOK SOUND waits for Wim (21 items): six `hook-snd-*` pairs (calibra
 sounds, old against new (`hook-thick-*`, `hook-up-*`; one flag `THICK_ON`, off; values in `THICK_NEW`,
 45-sounds.js). Load-time patch defaults follow Wim's picks. Details: `docs/todo/hook-layer-todo.md`.
 
+- **UI pass (v1.920, on beta, UI only, no sound change):** bugs A1-A9 of the 2026-12-18 UI audit fixed (queued card lands on
+  NEXT, writer keys fit 780-800 px, SONG tile names one line, STYLE scale chips for all six scales, tweak chips/bubble text no
+  longer cut, toast off the bar labels, finish-card spacing). The rest (polish B-F, concept gaps, tweak/writer rework) waits
+  in the UI pass doc; decided: knobs stay non-destructive, names BAND / GROOVE / MY CARDS (the three MIX names are deferred).
+
 ## Who does what
 
 **Change 2026-12-13 15:55 (Wim): the musical engine is back with

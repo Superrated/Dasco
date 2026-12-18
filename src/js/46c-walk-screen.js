@@ -324,6 +324,17 @@ function dealFor(p) {
 /* v1.0: in BUILD the sample loop joins like any layer: only once you have reached SAMPLE IT */
 function goStep(i) {
   nextGlow(false);
+  /* v1.898 UI pass A1: a card picked a moment ago waits for the bar line; leaving the layer now lands it first, so the
+     pick is not lost (and pickCommit below sees it as the card you kept) */
+  if (S.qCard) {
+    const qc = S.qCard;
+    S.qCard = null;
+    try {
+      applyCard(qc);
+    } catch (e) {
+      quiet(e);
+    }
+  }
   try {
     pickCommit(); /* v1.719 the card you leave a layer with is the one you kept */
   } catch (e) {
@@ -582,7 +593,9 @@ function refreshWalkNow() {
         const cur = S.walk.cur[p],
           on = c.mine
             ? !!(S.players[p].spec && S.players[p].spec.ownN === c.mn && !off)
-            : c.loop
+            : p === 'style' && typeof styleNow === 'function' && styleNow() /* v1.898 UI pass A6: the groove's own world is lit */
+              ? styleNow().w === c.w
+              : c.loop
               ? !!(SMP && SMP.lid === c.lid && S.smp.on)
               : !off && cur && cur.title === c.title && cur.sub === c.sub && cur.rs === c.rs;
         const b = el('button', 'wcard' + (on ? ' on' : '') + (S.qCard === c ? ' q' : ''));

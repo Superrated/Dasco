@@ -4,6 +4,16 @@ function toast(m) {
   const t = $('#toast');
   t.textContent = m;
   t.classList.add('show');
+  /* v1.898 UI pass A8: over a note-writer picture the toast sits on the picture's lower edge, never over the bar labels at its top */
+  const pic = document.querySelector('.kppic');
+  if (pic && pic.offsetParent) {
+    const r = pic.getBoundingClientRect();
+    t.style.bottom = 'auto';
+    t.style.top = Math.max(0, r.bottom - t.offsetHeight - 10) + 'px';
+  } else {
+    t.style.top = '';
+    t.style.bottom = '';
+  }
   clearTimeout(tmo);
   tmo = setTimeout(() => t.classList.remove('show'), 2400);
 }
@@ -486,6 +496,14 @@ function buildBlocks() {
   }
 }
 function refreshBlocks() {
+  /* v1.898 UI pass A5: tiles built while the song view was hidden have no width yet; fit their names once they have one */
+  {
+    const g = $('#blocks');
+    if (g && g.offsetWidth && g.dataset.fit !== String(g.offsetWidth)) {
+      g.dataset.fit = String(g.offsetWidth);
+      songTileFit(g);
+    }
+  }
   const k = S.playing ? (S.ui.blk ?? S.blk) : S.blk,
     pb = S.playing ? clamp(S.ui.pbar, 0, 7) : 0,
     B = BLOCKS[k];

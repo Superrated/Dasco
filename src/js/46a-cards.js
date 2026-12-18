@@ -1549,12 +1549,18 @@ function pickStyle(c) {
 }
 /* the key row: KEY ‹ A › and the scale chips */
 function styleKeyRow() {
+  /* v1.898 UI pass A6: all six scales have a chip (a groove could start in harmonic minor or phrygian with none lit);
+     the key arrows sit on the first row, the scales on the second */
   const r = el('div', 'wkeyrow'),
+    top = el('div', 'wkeytop'),
+    chips = el('div', 'wkeychips'),
     sc = [
       ['aeolian', 'MINOR'],
       ['dorian', 'DORIAN'],
-      ['ionian', 'MAJOR'],
-      ['mixolydian', 'MIXO']
+      ['phrygian', 'PHRYG'],
+      ['harmonic', 'HARM'],
+      ['mixolydian', 'MIXO'],
+      ['ionian', 'MAJOR']
     ],
     setK = (key, scale) => {
       pickKey({ p: 'key', key, scale, title: nnFor(key, key, scale) + ' ' + SCALES[scale].n, rs: 1 }, true);
@@ -1562,7 +1568,7 @@ function styleKeyRow() {
       refreshWalk();
       saveSoon();
     };
-  r.append(
+  top.append(
     btn('‹', () => setK((S.key + 11) % 12, S.scale)),
     el('b', 'wkeyname', 'KEY ' + nnFor(S.key, S.key, S.scale)),
     btn('›', () => setK((S.key + 1) % 12, S.scale))
@@ -1570,7 +1576,8 @@ function styleKeyRow() {
   sc.forEach(([k, l]) => {
     const b = btn(l, () => setK(S.key, k));
     if (S.scale === k) b.classList.add('on');
-    r.append(b);
+    chips.append(b);
   });
+  r.append(top, chips);
   return r;
 }

@@ -389,6 +389,11 @@ input[type='range'] {
   color: var(--dim);
   font-family: system-ui, sans-serif;
 }
+/* v1.898 UI pass A9: the SING sheet's status line (it carries the mic-blocked message) in the app's own font.
+   The other sheet paragraphs keep the system font until the D pass (their wrapping sets the editors' fill heights) */
+#sheet p.singst {
+  font-family: inherit;
+}
 #sheet .frow button,
 #sheet .frow .fbtn {
   min-height: 42px;
@@ -1432,6 +1437,7 @@ input[type='range'] {
   font-size: var(--t-l);
 }
 #revbox input {
+  font-family: inherit; /* v1.898 UI pass A9: the name field in the app's font */
   width: 100%;
   min-height: 46px;
   font-size: 16px;
@@ -1441,6 +1447,10 @@ input[type='range'] {
   color: var(--ink);
   padding: 0 12px;
   margin-bottom: 10px;
+}
+/* v1.898 UI pass A9: the two button rows of the finish card no longer touch */
+#revbox .frow {
+  margin-top: 8px;
 }
 @media (prefers-reduced-motion: reduce) {
   #rays,
@@ -4244,6 +4254,12 @@ details.adv summary {
 #wknobs .ktools .kcyc.on small {
   color: #5a4128;
 }
+/* v1.898 UI pass A7: in the 3-column tool grid a cycling chip is two short lines (name over value) instead of one line
+   that ran out of room ("LENG… NORM…") */
+#wknobs .ktools.kc3 .kcyc {
+  flex-direction: column;
+  gap: 1px;
+}
 #wknobs .ktabs {
   max-height: none !important;
   min-height: 40px;
@@ -5021,12 +5037,16 @@ header #bMenu {
 /* v1.3 the bubble: at most 2 lines of text (tap it to read the rest), so it never pushes over the cards */
 #wsay .wtxt {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3; /* v1.898 UI pass A7: three lines (the style-pick line needs 3 at 360 wide), a ▾ shows when more is hidden */
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 #wsay.open .wtxt {
   -webkit-line-clamp: unset;
+}
+#wsay.cut:not(.open) .wtxt::after {
+  content: ' ▾';
+  color: var(--gold);
 }
 /* v1.3 a dot on ⋯ MORE when a setting inside it is switched on */
 /* v1.309 the groove row's ⋯ menu holds six buttons: smaller type so every word fits */
@@ -5185,6 +5205,13 @@ header #bMenu {
 }
 .wcard.frombass .wcount {
   right: 32px;
+}
+/* v1.898 UI pass A4: the title of a card waiting for the bar line keeps clear of the IN n countdown in the corner */
+.wcard.q > b {
+  padding-right: 54px;
+}
+.wcard.q.frombass > b {
+  padding-right: 80px;
 }
 .wcard .wcount.tick {
   animation: wcpulse 0.35s ease-out;
@@ -6322,7 +6349,7 @@ input[type='range'] {
 .minefoot {
   position: sticky;
   bottom: 0;
-  background: #1a1210;
+  background: var(--floor); /* v1.898 UI pass A8: the sheet's own colour, not a darker strip */
   padding: 8px 0;
 }
 .mpad {
@@ -6524,7 +6551,7 @@ input[type='range'] {
   margin-top: auto;
   position: sticky;
   bottom: 0;
-  background: var(--night);
+  background: var(--floor); /* v1.898 UI pass A8: the sheet's own colour, not a darker strip */
   padding: 8px 0 4px;
 }
 #blkPanel .shapemark {
@@ -6781,6 +6808,18 @@ button.on {
 }
 #blocks .blk .tilesky svg {
   height: 38px;
+}
+/* v1.898 UI pass A5: one-line tile names (songTilesBuild shrinks the font to fit); the x2 mark rides on top as a small chip */
+#blocks .blk b {
+  white-space: nowrap;
+  overflow: visible;
+}
+#blocks .blk em {
+  z-index: 3;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: rgba(32, 21, 27, 0.88);
+  color: var(--ink);
 }
 #blocks .blk.bssel {
   outline: 2px solid var(--gold);
@@ -7707,6 +7746,22 @@ button.on {
   min-height: 48px;
   overflow: hidden;
 }
+/* v1.898 UI pass A3: eight rows share ~480px at 780px phone height, and the description line was cut through its letters.
+   Tighter inside the row (strip padding gone, 12px strip, 1px gaps) so title + strip + description fit in 50px */
+#songView.ssv .sslength {
+  padding-top: 2px;
+  padding-bottom: 2px;
+  gap: 1px;
+}
+#songView.ssv .sslstrip {
+  padding: 1px 6px 0;
+}
+#songView.ssv .sslstrip svg {
+  height: 12px;
+}
+#songView.ssv .sslength small {
+  line-height: 1.15;
+}
 /* edit tile: options take the space instead of leaving a void under PARTS */
 #tileEd .bsopts {
   flex: 1;
@@ -8624,18 +8679,49 @@ header .seg button {
 .wkeyrow button {
   border-radius: var(--r-l);
 }
+/* v1.898 UI pass A6: key arrows on one row, the six scale chips on the next */
+.wkeyrow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.wkeyrow .wkeytop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wkeyrow .wkeytop button {
+  flex: 1 1 0;
+}
+.wkeyrow .wkeytop .wkeyname {
+  flex: 3 1 0;
+}
+.wkeyrow .wkeychips {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.wkeyrow .wkeychips button {
+  font-size: 11px;
+  letter-spacing: 0;
+  padding: 0 1px;
+}
 /* short phones: the F card tightens */
 @media (max-height: 700px) {
   #wcards .wcard.sty {
     padding: 8px 10px 6px;
     gap: 2px;
   }
-  /* the description is one line by design; at 360 wide it wrapped */
+  /* v1.898 UI pass A7: the description may take two lines instead of ending in "…" at 360 wide */
   #wcards .wcard.sty small {
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
     overflow: hidden;
-    text-overflow: ellipsis;
     max-width: 100%;
+    line-height: 1.2;
   }
   #wcards .wcard .bignum {
     font-size: 28px;
@@ -9387,6 +9473,8 @@ button.nowrap {
    freed to the keys themselves: the keys are the writing surface, so they grow. The drum, stroke
    and chord keypads (.kpdrum/.kpstroke/.kpchord) keep their own sizes. */
 #sheet .box .kpkeys:not(.kpdrum) .kpkey { min-height: 84px; }
+/* v1.898 UI pass A2: at 780-800px (the A56 as an installed app) 84px keys pushed the ACTION row under the sticky TOOLS / DONE foot; the keys give up height first (still well over 44px) */
+@media (max-height: 820px) { #sheet .box .kpkeys:not(.kpdrum) .kpkey { min-height: 60px; } }
 .kpkey { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 64px; border-radius: 12px; background: var(--panel, #33222b); border: 1px solid var(--line, #4a3540); color: var(--ink, #f3e6d0); cursor: pointer; }
 .kpkey b { font-size: 23px; line-height: 1; }
 .kpkey small { font-size: 11px; opacity: .72; letter-spacing: .06em; }

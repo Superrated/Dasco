@@ -23,6 +23,8 @@ function sgtSay(t, btns) {
   b.classList.remove('pop');
   void b.offsetWidth;
   b.classList.add('pop');
+  /* v1.898 UI pass A7: a line still cut after 3 lines says so (▾ = tap the bubble for the rest) */
+  b.classList.toggle('cut', tx.scrollHeight > tx.clientHeight + 1);
 }
 /* v1.1 SGT. GROOVE'S LINES. Four rules: never stale (always about the screen you are on), react to what you just did
    (name the card, sound or knob and say what it does), listen to the whole band (one useful tip when parts clash or something is missing),
