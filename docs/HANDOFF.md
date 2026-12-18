@@ -30,8 +30,8 @@ bands, placement measures; baseline in `docs/listening/scoreboard-2026-12-18-bas
 every later stage (needs the private corpus repo's `sections8.json`). **Stage A (phrase ends: one owner) is on beta v1.921**
 (`50a-phrase-own.js`, `PHRASE_OWN_OLD`; the groove only, the song's sections unchanged; results and what it cost in
 `docs/listening/scoreboard-2026-12-18-stage-a.md`). Waits for Wim's ear: TODAY group PHRASE ENDS (five `pown-*` items and
-`drum-pickup-ghost` = the soft snare pickup, kept by default, `PICKUP_OLD`). **Next: stage C** (`docs/handoffs/align-stage-c.md`);
-stage B (the variation stage A took out of the phrase ends) became more urgent, Wim may want it first.
+`drum-pickup-ghost` = the soft snare pickup, kept by default, `PICKUP_OLD`). **Next: stage B** (Wim, 2026-12-18:
+B before C; `docs/handoffs/align-stage-b.md`), the variation stage A took out of the phrase ends; then C (`align-stage-c.md`).
 
 **Main line: the wrong-notes programme = the simplification spec** (`~/workspace/dasco-simplification/SPEC.md`,
 mechanism census in `docs/mechanism-registry.md`). One chord track + one legality function, then each part

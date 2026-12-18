@@ -120,7 +120,8 @@ Target: at least 50 per 100 for every part.
 
 ## Order, size and how each stage runs
 
-0 (one chat) -> A (one or two) -> C (two: it is library work) -> D (two) -> B (two) -> E (the open lane) -> F (one) -> G (three or more).
+0 (one chat) -> A (one or two) -> B (two) -> C (two: it is library work) -> D (two) -> E (the open lane) -> F (one) -> G (three or more).
+(Wim, 2026-12-18, after stage A: B moved up, before C and D; stage A left the parts looping over two bars and B repays that.)
 A first because it is the largest gap and mostly a matter of switching things off; G last because it is the most code.
 Each stage: its own branch and flag, lab on the same 200 seeds before and after, the scoreboard per world, 3-5 TODAY
 items on saved grooves, then beta. One stage per chat, from a short handoff.

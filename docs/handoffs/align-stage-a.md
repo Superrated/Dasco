@@ -1,4 +1,4 @@
-**DONE 2026-12-18 (beta v1.921). Results: `docs/listening/scoreboard-2026-12-18-stage-a.md`. Next: `align-stage-c.md`.**
+**DONE 2026-12-18 (beta v1.921). Results: `docs/listening/scoreboard-2026-12-18-stage-a.md`. Next: `align-stage-b.md` (Wim: B before C).**
 
 # Handoff: align-to-corpus, STAGE A (phrase ends). Start a fresh chat from this file.
 

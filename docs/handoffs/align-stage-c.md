@@ -6,8 +6,8 @@ behind a flag (old behaviour reachable, reset by `tnResetAB()`), land on beta.
 **Read:** `docs/align-to-corpus-plan.md` (Stage C + decisions), `docs/listening/scoreboard-2026-12-18-stage-a.md` (where the
 board stands now), `docs/HANDOFF.md`, CLAUDE.md rules.
 
-**Before starting, ask Wim one thing:** stage A made every part loop over two bars (`loop_keys` 1.9, records 4.8). Stage B
-puts that variation back. Does he want B before C? The plan's order is C first; his ear on TODAY group PHRASE ENDS decides.
+**Order (Wim, 2026-12-18):** stage B goes first (`align-stage-b.md`). Start this one after B has landed, and save the board
+baseline then.
 
 **The job (plan, stage C):** keys start on the beats 24% and on the "and" 51% (records 44 / 32); guitar and strings lean the
 same way; guitar and hook use the in-between 16ths less than the records. Count each rhythm library's patterns by where
