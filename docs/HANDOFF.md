@@ -14,6 +14,17 @@ rendered and measured against the Song Analyzer's 28 records: kick sub owned the
 thick, top bright, mids wide; the bass's compressor ate bass lifts. `MIXC` offsets in 40-audio.js (bass level now after its compressor,
 kick 55 Hz shelf, master shelves/peaks, side cut, loudness-matched), A/B flag `MIXC_OLD` / `mixcSet`, TODAY `mixc-live`, `mixc-italo`,
 `mixc-french` (fresh grooves f1, f11, f21) at the end of the queue. Tools: `tools/mix-corpus/`.
+**Beta v1.950 (2026-12-18, night): THE ANSWER STEP, stage 3 (lane file `docs/handoffs/answer-step.md`).** The strings step is called
+ANSWER. Its deal: the best library card first, then three WAYS OF RESPONDING made from the hook, the world's first ways most often
+(`ANS_WORLD`, `ansWaysPick` in 24b-talk.js): new HOLDS, THEN ANSWERS / SHADOWS THE HOOK / TRADES, THEN JOINS beside ANSWERS, RUNS BACK,
+STABS. Not every gap is answered (`ansGapsPick`: a share per world, one answer per two bars at most, the last gap always). Bars 5-8 of an
+answer card are its own second version (`makeB`, played in the groove by `ansHalfB`): bars 1-4 end open on the fifth, bars 5-8 come home
+turned the other way. `ANSWER_OLD` = the strings step as before. Lab 200 x 4: inside 1.4 -> 1.0 %, rub 1.8 -> 1.3 %, hand-overs 4.3 -> 4.4,
+cards with a fault 16.9 -> 13.6 %. Scorecard (20 frozen) unchanged: no frozen groove regenerates its strings. TODAY group THE ANSWER STEP:
+`answay-hold-f22-live`, `answay-shadow-f23-italo`, `answay-stabs-f18-french`, `answay-trade-f7-live`, `ansstep-f15-french`.
+Tests: `tools/harness/tests/answer-step.test.mjs`. Failing on beta before this change as well (not this lane): `honesty_batch`,
+`magic_button_varies_written_notes`, `chank_chord_guard_moves_only_unspelled_neighbours`, `hunt_fix_editor_copy_identity`.
+
 **Beta v1.947 (2026-12-18, evening): FILTER MOVES THE LADDER (Wim: "Yes that seems like the way to go").** On a hook sound that
 plays through the worklet ladder, the TWEAK FILTER knob now moves the ladder's own cutoff (`fladOn`/`fladMul`/`lpfChan`/`hkCutPost`
 in 43-mi.js: knob ratio to its home, x0.2..x4, times the section's `S.hkOpen`), so resonance and the filter envelope ride along; the
@@ -48,9 +59,8 @@ Wim's ear on the first three (v1.939 sheet): A BAR APART and TWO AND TWO the sam
 His ear on these two (`docs/listening/today-2026-12-18-v1.941-spacings-strings.txt`): ONE AND ONE and FOUR AND FOUR both slight wins.
 **Fresh grooves (v1.944, Wim: "I really cant hear them anymore"): f1..f24 (`48e-fresh-grooves.js`, LIVE / ITALO / FRENCH) are the
 listening set for every new TODAY item; the worn r/g/w grooves are retired from new items (CLAUDE.md, guard `today_fresh`).**
-Open for the strings lane: `today_listening_sheet` fails since v1.942 STRINGS LOWER, still on v1.943 ("groove restored": the sheet leaves the
-user's groove changed; fails on 01f9924 alone). On f2 (ITALO) the lowered strings play B flat 3, under the C4 floor STRINGS LOWER states.
-**Next in the lane: stage 3, the ANSWER step. Handover: `docs/handoffs/answer-step.md`, section NEXT CHAT STARTS HERE.**
+Open for the strings lane: `today_listening_sheet` failed from v1.942 to v1.943; it passes on v1.950.
+**ANSWER lane: stage 3 is on beta v1.950 (see the top); next is Wim's ear, then stage 4. Handover: `docs/handoffs/answer-step.md`.**
 
 **Beta v1.940 (2026-12-18): bass decisions from Wim's ear** (`docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt`, the whole
 v1.939 sheet, all 34 rated, including the ANSWER-lane and STRING SOUND items). The bass line rewrite stays (5 slight wins, 2 draws).

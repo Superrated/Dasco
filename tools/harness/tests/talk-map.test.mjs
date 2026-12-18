@@ -103,7 +103,8 @@ export function register(t) {
             return JSON.stringify({err,hook:bars('lead'),str:bars('hstr'),call:T.call,ans:T.ans,src:T.src,inside:M.inside.length,
               perBar:[0,1,2,3].map(b=>on.filter(s=>Math.floor(s/16)===b).length),
               rhythm:T.ans.every((ab,k)=>on.filter(s=>Math.floor(s/16)===ab).every(s=>o0[T.src[k]*16+s%16]===1)),
-              lines:on.every(s=>pat[s].t==='line'&&pat[s].resp),last:on.length?((pat[on.at(-1)].i%7)+7)%7:null,rest:TALK_REST})})()`
+              lines:on.every(s=>pat[s].t==='line'&&pat[s].resp),last:on.length?((pat[on.at(-1)].i%7)+7)%7:null,
+              lastB:(()=>{const B=S.players.hstr.patB,ob=B.map((e,s)=>e?s:-1).filter(s=>s>=0);return ob.length?((B[ob.at(-1)].i%7)+7)%7:null})(),rest:TALK_REST})})()`
         )
       );
     };
@@ -119,7 +120,9 @@ export function register(t) {
       assert.ok(x.perBar.every(n => n <= 4), `${id} ${sp}: at most four answer notes a bar ${x.perBar}`);
       assert.ok(x.rhythm, `${id} ${sp}: the answer is on the call bar's own 16ths`);
       assert.ok(x.lines, `${id} ${sp}: scale-step line events, marked as the response`);
-      assert.equal(x.last, x.ans.at(-1) === 3 ? 0 : 4, `${id} ${sp}: home on the root at the end of the four bars, open on the fifth before`);
+      /* THE ANSWER STEP (stage 3): bars 1-4 end open on the fifth, bars 5-8 (patB) come home on the root */
+      assert.equal(x.last, 4, `${id} ${sp}: bars 1-4 end open on the fifth`);
+      assert.equal(x.lastB, 0, `${id} ${sp}: bars 5-8 come home on the root`);
       assert.equal(x.inside, 0, `${id} ${sp}: no answer note inside a sounding hook note`);
       assert.equal(x.rest, false, `${id} ${sp}: the hook's rest ends with the step (a note you play yourself is never held back)`);
     }
@@ -132,7 +135,8 @@ export function register(t) {
         app,
         `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.r1)),name:''});
           S.walk.step=WALK.indexOf('hstr');S.walk.cur.lead=S.walk.cur.lead||{title:'X',p:'lead'};
-          const run=old=>{WIDE_OLD=old;ANSWERS_OLD=false;let sd=99;const keep=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;const sp={};
+          /* the spacing as the strings step dealt it before THE ANSWER STEP (ANSWER_OLD; answer-step.test.mjs deals the new step) */
+          const run=old=>{WIDE_OLD=old;ANSWERS_OLD=false;ANSWER_OLD=true;let sd=99;const keep=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;const sp={};
             try{for(let k=0;k<40;k++)for(const c of dealPass('hstr'))if(c.f&&c.f.fromHook==='answer'){const s=c.f.space||'close';sp[s]=(sp[s]||0)+1;
               if(c.f.space&&!c.sub.startsWith(TALK_SPACE[c.f.space].d))sp.badsub=1}}finally{Math.random=keep}return sp};
           const on=run(false),off=run(true);WIDE_OLD=true;tnResetAB();
@@ -176,7 +180,7 @@ export function register(t) {
             const gaps=[0,1].map(h=>{let e=-1;for(let s=32*h;s<32*h+16;s++)if(o0[s])e=s;while(e+1<64&&o0[e+1]===2)e++;
               const a=on.filter(s=>s>=32*h&&s<32*h+32);return a.length?{gap:a[0]-(e+1),last:a.at(-1),n:a.length}:null});
             return JSON.stringify({err,hook:bars('lead'),str:bars('hstr'),gaps,inside:talkMap().inside.length,
-              last:on.length?((pat[on.at(-1)].i%7)+7)%7:null,n:on.length,rest:TALK_REST})})()`
+              last:(()=>{const B=S.players.hstr.patB,ob=B.map((e,s)=>e?s:-1).filter(s=>s>=0);return ob.length?((B[ob.at(-1)].i%7)+7)%7:null})(),n:on.length,rest:TALK_REST})})()`
         )
       );
     };

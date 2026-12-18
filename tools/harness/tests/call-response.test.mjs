@@ -18,11 +18,12 @@ export function register(t) {
         `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';const out=[];
           for(const id of ['r1','g1141336','r22','r20','r5']){grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES[id])),name:''});S.walk.step=WALK.length-1;
             let sd=11;const q=strFromHook('answer',()=>(sd=(sd*16807)%2147483647)/2147483647),o=hookOcc();
+            sd=11;const qb=strFromHook('answer',()=>(sd=(sd*16807)%2147483647)/2147483647,null,'B'),ob=qb.map((e,s)=>e?s:-1).filter(s=>s>=0);
             const on=q.map((e,s)=>e?s:-1).filter(s=>s>=0);
             const phrases=[];for(const s of on){const L=phrases.at(-1);if(L&&on.slice(0).some(x=>x===L.at(-1))&&s-L.at(-1)<=8&&!o.slice(L.at(-1),s).some(Boolean))L.push(s);else phrases.push([s])}
             out.push({id,n:on.length,inHook:on.filter(s=>o[s]).length,lines:on.every(s=>q[s].t==='line'&&q[s].resp),
               sizes:phrases.map(p=>p.length),last:on.length?((q[on.at(-1)].i%7)+7)%7:null,
-              ends:phrases.map(p=>((q[p.at(-1)].i%7)+7)%7),range:on.every(s=>q[s].i>=-2&&q[s].i<=12)})}
+              ends:phrases.map(p=>((q[p.at(-1)].i%7)+7)%7),lastB:ob.length?((qb[ob.at(-1)].i%7)+7)%7:null,range:on.every(s=>q[s].i>=-2&&q[s].i<=12)})}
           return JSON.stringify(out)})()`
       )
     );
@@ -31,7 +32,9 @@ export function register(t) {
       assert.equal(x.inHook, 0, x.id + ': no answer note starts while the hook sounds');
       assert.ok(x.lines, x.id + ': scale-step line events, marked as the response');
       assert.ok(x.sizes.every(k => k >= 2 && k <= 5), x.id + ': two to five notes a phrase ' + x.sizes);
-      assert.equal(x.last, 0, x.id + ': the last answer comes home to the root');
+      /* THE ANSWER STEP (stage 3, 24b-talk.js): bars 1-4 end open on the fifth, bars 5-8 come home on the root */
+      assert.equal(x.last, 4, x.id + ': the last answer of bars 1-4 stays open on the fifth');
+      assert.equal(x.lastB, 0, x.id + ': the last answer of bars 5-8 comes home to the root');
       assert.ok(x.ends.slice(0, -1).every(e => e === 4), x.id + ': mid-loop answers end on the fifth ' + x.ends);
       assert.ok(x.range, x.id + ': inside the strings lane');
     }
@@ -44,7 +47,8 @@ export function register(t) {
         app,
         `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.r1)),name:''});
           S.walk.step=WALK.indexOf('hstr');S.walk.cur.lead=S.walk.cur.lead||{title:'X',p:'lead'};
-          const run=old=>{ANSWERS_OLD=old;let sd=99;const keep=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;let n=0;
+          /* the strings step as it dealt before THE ANSWER STEP (r1 is FRENCH, where the ANSWER step deals holds and stabs) */
+          const run=old=>{ANSWERS_OLD=old;ANSWER_OLD=true;let sd=99;const keep=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;let n=0;
             try{for(let k=0;k<12;k++)if(dealPass('hstr').some(c=>c.f&&c.f.fromHook==='answer'))n++}finally{Math.random=keep}return n};
           const on=run(false),off=run(true);ANSWERS_OLD=true;tnResetAB();
           const it=TODAY.filter(x=>x.id.startsWith('callresp-'));

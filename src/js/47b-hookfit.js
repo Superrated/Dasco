@@ -916,6 +916,8 @@ function phrase8Seed() {
 }
 function phrase8Pat(p, pat, bar) {
   if (!S.loop8 || !pat || bar % 8 < 4) return pat;
+  /* THE ANSWER STEP (24b-talk.js): an answer card's bars 5-8 are its own second version (ansHalfB), not varied again */
+  if (p === TALK_ANS && ansHalfB(bar)) return pat;
   const pb = bar % 8,
     hit = PHRASE8_CACHE.get(pat);
   if (hit && hit.pb === pb && hit.seed === phrase8Seed()) return hit.out;

@@ -1572,11 +1572,53 @@ function hsPitch(e, ci, nci) {
     return e.bt ? hsPitchRaw(e, S.slots[0], S.slots[0]) : pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7);
   return followPitch('hstr', hsPitchRaw(e, ci, nci), ci);
 }
+/* SHADOWS THE HOOK (the ANSWER step, 24b-talk.js): the written shadow note was planned from the hook's plan, which
+   can differ from what the hook plays (an octave, a pass): measured, 1 shadow note in 25 sounded a tone from the
+   hook. So the shadow follows the hook note that starts with it (else the one sounding): a CHORD TONE of the
+   sounding chord a third (3-4 semitones) or a sixth (8-9) below its top note, else a fifth or a fourth below (a
+   chord tone is never moved by the strings pass, so it stays where it is put), the octave nearest the written note,
+   never above the hook. No hook note (a preview): the written note. */
+function shadowPitch(e, ci) {
+  if (typeof KPASSCTX === 'undefined' || !KPASSCTX || typeof SOUNDING === 'undefined') return null;
+  const t0 = KPASSCTX.t,
+    near = 0.6 * (KPASSCTX.d || 0.12);
+  let h = null,
+    hs = null;
+  const all = [];
+  for (const o of SOUNDING) {
+    if (o[0] !== 'lead') continue;
+    const st = Math.abs(o[1] - t0) < near,
+      on = o[1] <= t0 + 0.03 && o[2] > t0 + 0.005;
+    if (st && (h == null || o[3] > h)) h = Math.round(o[3]);
+    if (on && (hs == null || o[3] > hs)) hs = Math.round(o[3]);
+    if (st || on) all.push(Math.round(o[3]));
+  }
+  h = h ?? hs;
+  if (h == null) return null;
+  /* a chord hook: no tone or semitone against any of its notes, not only the top one */
+  const rubs = x => all.some(n => [1, 2, 13].includes(Math.abs(n - x)));
+  const w = pcNear(S.key, 64) + SCALE[((e.i % 7) + 7) % 7] + 12 * Math.floor(e.i / 7),
+    pc = x => ((x % 12) + 12) % 12,
+    ct = chordNotes(ci, 60, true).map(pc),
+    D = e.six ? [8, 9, 3, 4, 7, 5] : [3, 4, 8, 9, 7, 5],
+    X = D.filter(k => ct.includes(pc(h - k))).map(k => h - k);
+  let best = null;
+  for (const x of X)
+    for (let k = -2; k <= 0; k++) {
+      const y = x + 12 * k;
+      if (!rubs(y) && (best == null || Math.abs(y - w) < Math.abs(best - w) - 2.5)) best = y;
+    }
+  return best;
+}
 function hsPitchRaw(e, ci, nci) {
   /* v1.843 STRINGS ON THE BASS'S KEYS: a note typed on the keypad names its key (bt: R 2 3 4 5 6 7 from the chord, as
      on the bass and the hook); ⚓ pinned (anch) it reads the home chord and stays while the chords move */
   if (e.bt && e.auto && !e.anch) return autoPin(autoW('hstr', e), ci, !!e.strong); /* v1.846 AUTO ⚓ */
   if (e.bt) return hookBtPitch(e.bt, e.anch ? wcOf(e) : ci, 76);
+  if (e.shadow) {
+    const sh = shadowPitch(e, ci);
+    if (sh != null) return sh;
+  }
   const m = pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7),
     pc = x => ((x % 12) + 12) % 12,
     tones = c => chordNotes(c, 60, true).map(pc);

@@ -92,6 +92,8 @@ const TN_SIDE = {
   bassair: v => (v ? 'A FULLER PUMP' : 'CLIPPED SHORT'),
   strlow: v => (v ? 'AN OCTAVE LOWER' : 'WHERE THEY WERE'),
   ansfit: v => (v ? 'AROUND THE HOOK' : 'AS BEFORE'),
+  answay: (v, x) => (v ? (STR_HOOK[x.str.fromHook] || {}).n || 'THE ANSWER' : 'AS DEALT') /* THE ANSWER STEP */,
+  ansstep: v => (v ? 'OPEN, THEN HOME' : 'AS BEFORE'),
   grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
@@ -168,6 +170,7 @@ function tnResetAB() {
   BASSPIN_OFF = true; /* PINNED BASS: off by Wim's ear (2026-12-18); the k notes follow the chords */
   STRLOW_OFF = false; /* STRINGS LOWER: a high card one octave down, never under C4 (beta, waits for Wim's ear) */
   ANSFIT_OFF = false; /* THE FITTER (24b-talk.js): every answer card fits around the hook (beta, waits for Wim's ear) */
+  ANSWER_OLD = false; /* THE ANSWER STEP (24b-talk.js): ways of responding, not every gap, bar 8 comes home (beta, waits for Wim's ear) */
   BASSAIR_OFF = BASSAIR_ALL = false; /* ITALO AIR: a moving ITALO pulse holds a dotted 16th, a repeat stays clipped (Wim's ear, v1.939) */
   bassPatSet(false); /* ... and the rewritten bass library, decks and world vote are dealt (beta, waits for Wim's ear) */
   WIDE_OLD = false; /* CALL, AIR, RESPONSE: the answer card is dealt with a spacing (beta, waits for Wim's ear) */
@@ -339,7 +342,7 @@ function tnSetup(x) {
   /* THE TALK MAP: every item from before it plays the live echo as it did when it was built. Two exceptions: the
      echostack items set their own side, and the unrated CALL AND RESPONSE items play ONE answer (their question is the
      answer card; the echo on top of it was a fault, measured on r1 and g1141336: six echoes on six answer phrases) */
-  ECHO_STACK_OLD = x.kind === 'echostack' ? !x.sides[TN && TN.side ? TN.side : 0] : !(x.kind === 'strsnd' || (x.kind === 'strcard' && x.str && x.str.fromHook === 'answer'));
+  ECHO_STACK_OLD = x.kind === 'echostack' ? !x.sides[TN && TN.side ? TN.side : 0] : !(x.kind === 'strsnd' || x.kind === 'answay' || x.kind === 'ansstep' || (x.kind === 'strcard' && x.str && x.str.fromHook === 'answer'));
   /* PHRASE ENDS, ONE OWNER: every item from before it plays its phrase ends as they were when it was built; the
      pown items set their own side */
   PHRASE_OWN_OLD = x.kind === 'pown' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'pickup';
@@ -366,15 +369,18 @@ function tnSetup(x) {
   GTRNEW_ON = x.kind === 'gtrnew' || x.kind === 'hookstep';
   /* THE BASS CARD REWRITE: every item from before it deals its bass as it did when it was built. Its own items are judged
      on the band as it ships today (every switch above back to its shipped setting); each sets its own side below. */
-  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'strlow' || x.kind === 'ansfit') tnResetAB();
+  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'strlow' || x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep') tnResetAB();
   else {
     bassPatSet(true);
     BASSAIR_OFF = true; /* ITALO AIR came after them too */
   }
   /* STRINGS LOWER: every item from before it plays its strings where they were; its own items set their side */
-  STRLOW_OFF = x.kind === 'strlow' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
+  STRLOW_OFF = x.kind === 'strlow' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep';
   /* THE FITTER: every item from before it plays its strings as they were; its own items set their side */
-  ANSFIT_OFF = x.kind === 'ansfit' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
+  ANSFIT_OFF = x.kind === 'ansfit' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep';
+  /* THE ANSWER STEP: every item from before it deals and plays its strings as it did; its own items are judged on the
+     band as it ships (the answay cards with the new rules, the ansstep item sets its side) */
+  ANSWER_OLD = x.kind === 'ansstep' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay';
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -620,7 +626,8 @@ function tnSetup(x) {
   else if (x.bass || x.kind === 'basspin' || x.kind === 'bassair') bassPatSet(BASSPAT_OLD, true);
   if (x.kind === 'domsoft') domSoftSet(x.sides[TN && TN.side ? TN.side : 0] || 0); /* the chords are built again for this side, the dealt cards stay */
   if (x.kind === 'grownmel') grownSide(!x.sides[TN && TN.side ? TN.side : 0]);
-  if (x.kind === 'strcard') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  if (x.kind === 'strcard' || x.kind === 'answay') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  if (x.kind === 'ansstep') strCardSide(x, true); /* the answer card on both sides: only ANSWER_OLD differs */
   if (x.kind === 'echostack') strCardSide(x, true); /* the answer card on both sides: only the live echo differs */
   if (x.kind === 'cardc') rhySwapSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'grownflav') grownSide(false, x.sides[TN && TN.side ? TN.side : 0] ? x.flav : 0);
@@ -709,8 +716,11 @@ function tnApply(x, side) {
     STRROOM_OLD = !v; /* CARD ROOM: read at every strings note, so the side switches live */
   } else if (x.kind === 'grownflav') {
     grownSide(false, v ? x.flav : 0); /* MORE KINDS OF GROWN HOOK: the hook is grown again, the rest of the groove stays */
-  } else if (x.kind === 'strcard') {
-    strCardSide(x, !!v); /* HOOK x STRINGS: the strings card swaps, the rest of the groove stays */
+  } else if (x.kind === 'strcard' || x.kind === 'answay') {
+    strCardSide(x, !!v); /* THE ANSWER STEP's answay: the same swap, the card a way of responding */
+  } else if (x.kind === 'ansstep') {
+    ANSWER_OLD = !v; /* THE ANSWER STEP: the answer card made again with the step's rules or as before */
+    strCardSide(x, true); /* HOOK x STRINGS: the strings card swaps, the rest of the groove stays */
   } else if (x.kind === 'hookstep') {
     HOOKSTEP_OLD = !v; /* THE HOOK MOVES BY STEP: the hook is grown again from the same dice, the rest of the groove stays */
     grownSide(false, x.flav);

@@ -1576,7 +1576,11 @@ const STR_HOOK = {
   with: { n: 'WITH THE HOOK', d: 'one held note under each hook phrase' },
   counter: { n: 'COUNTERS THE HOOK', d: 'a slow line by step, moving against your hook' },
   stabs: { n: 'STABS IN THE GAPS', d: 'offbeat stabs only where your hook is silent', short: 1 },
-  run: { n: 'RUNS BACK TO THE HOOK', d: 'silent, then a run up to where your hook returns', short: 1 }
+  run: { n: 'RUNS BACK TO THE HOOK', d: 'silent, then a run up to where your hook returns', short: 1 },
+  /* THE ANSWER STEP (2026-12-18, stage 3, 24b-talk.js) */
+  hold: { n: 'HOLDS, THEN ANSWERS', d: 'a long note under your hook, a short answer in some gaps' },
+  shadow: { n: 'SHADOWS THE HOOK', d: "your hook's long notes, a third or a sixth below" },
+  trade: { n: 'TRADES, THEN JOINS', d: 'answers your hook, then plays with it at the end' }
 };
 const partChosen = p => !!(S.players[p] && S.players[p].pat && S.players[p].pat.some(Boolean)) && (reached(p) || !!(S.walk && S.walk.cur && S.walk.cur[p]));
 function pairAvoid(c) {
@@ -1887,8 +1891,16 @@ function dealPass(p) {
             sub: (kind === 'answer' && ansSpace ? TALK_SPACE[ansSpace].d : STR_HOOK[kind].d) + ' · ' + (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
           };
         };
-      mk(k1, 2);
-      mk(k2, 3);
+      if (ANSWER_OLD) {
+        mk(k1, 2);
+        mk(k2, 3);
+      } else {
+        /* THE ANSWER STEP (stage 3, 24b-talk.js): the best library card stays first, the other three places are ways
+           of responding, the world's first ways most often (ansWaysPick); a favourite or MINE card keeps its place */
+        const slots = [1, 2, 3].filter(i => out[i] && !out[i].mem && !out[i].mine),
+          W = ansWaysPick(slots.length, has);
+        slots.forEach((i, k) => mk(W[k], i));
+      }
     }
     S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   };

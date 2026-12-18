@@ -4,17 +4,19 @@ Read first: CLAUDE.md, docs/HANDOFF.md, `docs/music-guide.md` 6.3 (who leads, wh
 `docs/listening/interplay-2026-12-18.md` (the hook x strings numbers). Code: `src/js/24b-talk.js` (the talk map),
 `strFromHook` (24-generators.js), the hook-made strings deal (47-groove.js, `STR_HOOK`), `synAnswer` (50c-synergy.js).
 
-## NEXT CHAT STARTS HERE (handover 2026-12-18, after beta v1.946)
+## NEXT CHAT STARTS HERE (handover 2026-12-18, after beta v1.950)
 
-State: stages 1 (talk map) and 2 (the fitter, first version) are on beta; five spacings exist (A BAR APART, TWO AND TWO,
-THE LAST BAR dealt; ONE AND ONE, FOUR AND FOUR TODAY only). Next phase = **stage 3: the ANSWER step** (spec in Stages below).
+State: stages 1 (talk map), 2 (the fitter) and **3 (the ANSWER step, first version)** are on beta. Next: Wim's ear on stage 3, then
+**stage 4: the seats** (brass stabs first; spec in Stages below).
 
 Waiting for Wim's ear (do not build on them as if decided):
-- THE FITTER: `ansfit-f20-italo`, `ansfit-f9-french`, `ansfit-f16-live` (`ANSFIT_OFF` = as before). Listen on v1.949 or later:
-  v1.946-948 could throw in the strings' step with real audio when a chord voice ended (strChordMoves, fixed in v1.949).
-- Which spacings are dealt and how often: his blind ear so far: THE LAST BAR slight win; ONE AND ONE, FOUR AND FOUR slight wins
-  (`docs/listening/today-2026-12-18-v1.941-spacings-strings.txt`); A BAR APART, TWO AND TWO the same as dealt. To deal the two new
-  ones, drop `deal: false` in `TALK_SPACE` and re-weight `talkSpacePick` (now 60 / 25 / 15 over three).
+- THE ANSWER STEP (`ANSWER_OLD` = as before): `answay-hold-f22-live`, `answay-shadow-f23-italo`, `answay-stabs-f18-french`,
+  `answay-trade-f7-live` (each way against the dealt card), `ansstep-f15-french` (bar 4 open / bar 8 home against as before).
+  His ratings decide the per-world order in `ANS_WORLD` and whether a way is dealt at all.
+- THE FITTER: `ansfit-f20-italo`, `ansfit-f9-french`, `ansfit-f16-live` (`ANSFIT_OFF` = as before). Listen on v1.949 or later.
+- Which spacings are dealt and how often: his blind ear so far: THE LAST BAR slight win; ONE AND ONE, FOUR AND FOUR slight wins;
+  A BAR APART, TWO AND TWO the same as dealt. To deal the two new ones, drop `deal: false` in `TALK_SPACE` and re-weight
+  `talkSpacePick` (now 60 / 25 / 15 over three).
 - The STRING SOUND sheet (15 `strsnd-*`): decides which sounds the answer part may use.
 
 Decided in the chat of 2026-12-18 evening:
@@ -23,16 +25,15 @@ Decided in the chat of 2026-12-18 evening:
   flourishes" ONLY if he hears clutter at bar 4 / 8 in the fitter items.
 - Stabs under a held hook note keep their rhythm for now (`ansFitEntry`); open question for after his ear.
 
-Stage 3 in one line: the strings step is renamed ANSWER and deals four cards, each an instrument plus a way of responding
-(answer phrase, hold and answer, shadow in thirds/sixths, trade then join, run back, stabs), with a per-world table like
-`SPREAD` / `HARM` (which ways first, phrase length, how often a gap is answered), every card through `ansFit`. Not every gap
-answered; the last answer of the eight bars differs from bar 4's. UI rules: no scrolling, `SGT_HINTS` in the same change,
-the UI pass names (BAND, GROOVE, MY CARDS). Then stage 4 (seats: brass stabs first) and stage 5 (the vocal joins the talk map).
+Open after stage 3 (found while building, not decided): SHADOWS THE HOOK has the highest rub of the ways (2.9 % of its notes:
+the hook played a 16th late or a pitch its plan did not have, so `shadowPitch` had nothing starting with it); STABS still hands
+over most (7 per 8 bars, sparser than the 12 of v1.946); a chord hook gets no shadow (`strShadow`). Song mode keeps its own
+A / B per block (`ansHalfB` is the groove only). The ways have no tweak-page chip yet (spacing chip idea above).
 
 Tools: gate `node tools/lab/strdeal.mjs --n=50 > a.jsonl && python3 tools/lab/fitgate.py a.jsonl` while building (~15 s;
---n=200 once for the commit); scorecard `python3 tools/note-faults/scorecard.py ab 'FLAG_OLD=true'` (~10 s, = Chrome); TODAY
-grooves `python3 tools/lab/pick_fresh.py 'FLAG_OLD=true' --part=hstr` (free ones for the fitter's next item: french f21, italo
-f23, live f22); the queue tests read TODAY_NOW, so new items need no test edits. Parallel chats push to beta often: fetch and rebase before you push.
+--n=200 once for the commit; `--pre='ANSWER_OLD=true'` for the before side); scorecard `python3 tools/note-faults/scorecard.py ab
+'FLAG_OLD=true'` (~10 s, = Chrome); TODAY grooves: free fresh ones are f4, f10, f13, f14, f17, f19 (LIVE / ITALO), f24 (FRENCH, a hook
+with no gaps); when they run out append a batch (`tools/lab/fresh_grooves.mjs --seed0`). The queue tests read TODAY_NOW. Parallel chats push to beta often: fetch and rebase before you push.
 
 ## The design Wim chose (2026-12-18, evening)
 
@@ -147,7 +148,28 @@ His wishes on record: stabby brass responses; other seats to start with: piano o
   Open: a card that needs heavy fitting not dealt (`ansFit` counts moved / dropped on the pattern: `pat.fit`); whether
   stabs under a held hook note should wait too (Wim's ear); the 16th passing notes of the hook are not chased.
 
-- **Stage 3: the step.** Name ANSWER in the step row and hints (`SGT_HINTS`, `46i-hints.js`; no-scroll rule); the
+- **Stage 3: the step. FIRST VERSION, beta v1.950 (`ANSWER_OLD` = as before; tests `tools/harness/tests/answer-step.test.mjs`).**
+  The step is named ANSWER (`WLABEL.hstr`; Sgt. Groove's greeting says so; no button changed). The deal (47-groove.js, after the
+  library deal): the best library card stays first, places 2-4 are ways of responding (`ansWaysPick`: the world's order weighted
+  1, 1/2, 1/3 ...; a favourite or MINE card keeps its place; a way that writes fewer than two notes on this hook is not offered).
+  `ANS_WORLD` (24b-talk.js): LIVE answer, hold, trade, run, shadow, counter; BOOGIE trade first; ITALO shadow first; COSMIC sparse
+  (35 % of gaps, five-note phrases); FRENCH = HOUSE: hold, stabs, with, shadow (no phrases: the hook sits in the loop). The new
+  ways (strFromHook, 24-generators.js): HOLDS, THEN ANSWERS = WITH THE HOOK's held notes plus a short answer (three notes at most)
+  in the gaps that are answered; SHADOWS THE HOOK = the hook's longest notes (a quarter, else dotted 8ths, else 8ths on the 8th
+  grid; at most half a bar each) a third below (a sixth in COSMIC and FRENCH), never above the hook; at play time `shadowPitch`
+  (42-voices.js) re-aims it at the hook note that starts with it, a chord tone that rubs none of the hook's notes; TRADES, THEN
+  JOINS = answer phrases, then the shadow in bar 4 (bars 7-8 in the second half). Rules: `ansGapsPick` answers the last gap always
+  and the others with the world's share, never two answers within two bars (old: every gap); STABS too (12 -> 7 hand-overs).
+  Bars 5-8: `makeB` writes the answer card's second version (the last answer bar mirrored in its own register, home on the root;
+  bars 1-4 end open on the fifth), `ansHalfB` plays it in the groove's bars 5-8 and keeps LOOP 8's `str8Answer` off it. Found on
+  the way: answer and shadow notes were stretched x2-3 in the pad worlds (`strPadMul`), so they rang into the hook's next call
+  (and a long one MOTION-leaned into a call bar); they now end where written. The goal note of an answer is kept inside the
+  strings' range (clamped to -2, an open fifth had become a sixth).
+  Lab (200 grooves x 4 cards, before -> after): inside 1.4 -> 1.0 %, rub 1.8 -> 1.3 %, hand-overs 4.3 -> 4.4, cards with a fault
+  16.9 -> 13.6 %. Per way (n, rub %, hand-overs): HOLDS 141, 0.8, 3.3; ANSWERS 112, 0.0, 3.0; SHADOW 68, 2.9, 3.7; STABS 43,
+  0.2, 7.0; TRADES 29, 1.5, 3.9; library cards 302, 2.2, 5.8. Scorecard (20 frozen): unchanged (no frozen groove regenerates its
+  strings).
+  The spec it was built from: Name ANSWER in the step row and hints (`SGT_HINTS`, `46i-hints.js`; no-scroll rule); the
   ways of responding as cards: answer phrase, hold and answer, shadow (the hook's long notes in thirds or sixths),
   trade then join (together in bars 7-8), run back, stabs. Not every gap answered. The last answer of the eight bars
   differs from the one in bar 4. A per-world table (like `SPREAD`, `HARM`): which cards are dealt first, phrase length

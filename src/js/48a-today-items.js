@@ -1775,6 +1775,61 @@ const TODAY = [
     sides: [true, false],
     grv: 'f16'
   },
+  /* THE ANSWER STEP (2026-12-18, stage 3; 24b-talk.js ANS_WORLD / ansGapsPick / ansHalfB, strFromHook's new ways, lane
+     file docs/handoffs/answer-step.md). Four items swap the strings card on a fresh groove: as dealt on one side, a way
+     of responding on the other (kind 'answay', the card made from the hook, through the fitter; the rest of the
+     groove as dealt). One judges the step's two rules on the answer card the groove was dealt (kind 'ansstep',
+     ANSWER_OLD): bars 1-4 end open and bars 5-8 come home turned the other way, not every gap answered. */
+  {
+    id: 'answay-hold-f22-live',
+    g: 'THE ANSWER STEP',
+    t: 'THE ANSWER STEP · LIVE: HOLDS, THEN ANSWERS',
+    q: "A new LIVE groove. On one side the strings play the card it was dealt. On the other they hold one long note under each hook phrase and answer it once, at the end of the four bars, with the hook's own notes. Which groove would you rather hear again?",
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f22',
+    str: { fromHook: 'hold' }
+  },
+  {
+    id: 'answay-shadow-f23-italo',
+    g: 'THE ANSWER STEP',
+    t: 'THE ANSWER STEP · ITALO: SHADOWS THE HOOK',
+    q: "A new ITALO groove. On one side the strings play the card it was dealt. On the other they play under the hook's longer notes, a third below, and rest when it rests; in bars 7 and 8 they move to a sixth below. Which groove would you rather hear again?",
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f23',
+    str: { fromHook: 'shadow' }
+  },
+  {
+    id: 'answay-stabs-f18-french',
+    g: 'THE ANSWER STEP',
+    t: 'THE ANSWER STEP · FRENCH: STABS IN SOME GAPS',
+    q: "A new FRENCH groove. On one side the strings play the card it was dealt. On the other they play two short stabs, only in the hook's last gap of the four bars (before, they stabbed in every gap). Which groove would you rather hear again?",
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f18',
+    str: { fromHook: 'stabs' }
+  },
+  {
+    id: 'answay-trade-f7-live',
+    g: 'THE ANSWER STEP',
+    t: 'THE ANSWER STEP · LIVE: TRADES, THEN JOINS',
+    q: 'A new LIVE groove. On one side the strings play the card it was dealt. On the other they answer the hook once in bar 2, then play together with it in bar 4 (in bars 7 and 8 the second time round). Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f7',
+    str: { fromHook: 'trade' }
+  },
+  {
+    id: 'ansstep-f15-french',
+    g: 'THE ANSWER STEP',
+    t: 'THE ANSWER STEP · FRENCH: THE ANSWER IN BAR 8 COMES HOME',
+    q: 'A new FRENCH groove. The strings answer the hook in bar 4 on both sides. On one side they answer the same way in bar 8 and end on the home note both times. On the other the answer in bar 4 stays open (it ends on the fifth), and the one in bar 8 turns the other way and comes home. Which groove would you rather hear again?',
+    kind: 'ansstep',
+    sides: [true, false],
+    grv: 'f15',
+    str: { fromHook: 'answer', space: 'last' }
+  },
   /* FILTER MOVES THE LADDER (2026-12-18, 43-mi.js fladOn/fladMul/lpfChan, FLAD_OLD). Both sides have the hook's FILTER knob
      at the same spot; on one it closes/opens only the tone filter after the voice (as before), on the other it moves the
      synth's own ladder (resonance and envelope ride along). lpfR = the knob's position as a ratio of its home. */
@@ -2000,6 +2055,11 @@ const TODAY_KEEP = [
   'ansfit-f20-italo',
   'ansfit-f9-french',
   'ansfit-f16-live',
+  'answay-hold-f22-live' /* THE ANSWER STEP (2026-12-18, stage 3): fresh grooves f22, f23, f18, f7, f15 */,
+  'answay-shadow-f23-italo',
+  'answay-stabs-f18-french',
+  'answay-trade-f7-live',
+  'ansstep-f15-french',
   'snd-flad-dark',
   'snd-flad-open',
   'mixc-live' /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18) */,
@@ -2065,6 +2125,11 @@ const TODAY_NOW = [
   'ansfit-f20-italo' /* THE FITTER (2026-12-18, the ANSWER step, stage 2): fresh grooves f20, f9, f16 */,
   'ansfit-f9-french',
   'ansfit-f16-live',
+  'answay-hold-f22-live' /* THE ANSWER STEP (2026-12-18, stage 3): fresh grooves f22, f23, f18, f7, f15 */,
+  'answay-shadow-f23-italo',
+  'answay-stabs-f18-french',
+  'answay-trade-f7-live',
+  'ansstep-f15-french',
   'snd-flad-dark' /* FILTER MOVES THE LADDER (2026-12-18, evening): fresh grooves f6, f3 */,
   'snd-flad-open',
   'mixc-live' /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18, evening) */,

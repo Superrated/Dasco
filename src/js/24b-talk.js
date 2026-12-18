@@ -271,3 +271,80 @@ function ansFitOct(v, H) {
   }
   return 0;
 }
+/* ---------- THE ANSWER STEP (2026-12-18, stage 3; lane file docs/handoffs/answer-step.md) ----------
+   The strings step is the ANSWER step: its cards are an instrument plus a WAY OF RESPONDING to the hook, all made
+   from the hook that plays and all through the fitter above. The ways (strFromHook, 24-generators.js):
+     answer  ANSWERS THE HOOK    a phrase back (the call's notes echoed, with or without a spacing)
+     hold    HOLDS, THEN ANSWERS one held note under each hook phrase, a short answer in some of its gaps
+     shadow  SHADOWS THE HOOK    the hook's long notes doubled a third or a sixth below, nothing else
+     trade   TRADES, THEN JOINS  answers in the gaps, then plays with the hook in the last bar(s)
+     run     RUNS BACK TO THE HOOK, stabs STABS IN THE GAPS, with, counter: as before
+   Three rules from the evidence (handoff, "What the evidence says"):
+   - NOT EVERY GAP IS ANSWERED: per world a share of the hook's gaps, at most one answer per two bars (records 2.9
+     hand-overs per 8 bars, Wim's 4-star grooves 2, his low ones 11); the last gap of the four bars is always among
+     them (the phrase seam, music guide 6.3).
+   - THE LAST ANSWER OF THE EIGHT BARS DIFFERS FROM BAR 4's: bars 1-4 end open (on the fifth, the question), bars 5-8
+     (patB, makeB) come home on the root with the contour turned the other way (the classic 4 + 4 period).
+   - ANS_WORLD: which ways a world deals first, the share of gaps answered, notes per answer phrase (the hook phrase
+     lengths of music guide 2: rink 2.75 beats / 4 notes .. cosmic 6.7 / 8; an answer is shorter than its call),
+     the shadow's interval. FRENCH (= HOUSE): the hook sits inside the filtered loop, so stabs and held notes lead.
+   ANSWER_OLD = the strings step as before (the deal of v1.946, every gap answered, patB = pat). */
+let ANSWER_OLD = false;
+const ANS_WORLD = {
+  live: { ways: ['answer', 'hold', 'trade', 'run', 'shadow', 'counter'], rate: 0.5, notes: 4, third: 1 },
+  boogie: { ways: ['trade', 'answer', 'hold', 'run', 'stabs', 'shadow'], rate: 0.6, notes: 4, third: 1 },
+  italo: { ways: ['shadow', 'answer', 'run', 'hold', 'trade', 'counter'], rate: 0.5, notes: 3, third: 1 },
+  cosmic: { ways: ['shadow', 'hold', 'with', 'answer', 'counter'], rate: 0.35, notes: 5, third: 0 },
+  french: { ways: ['hold', 'stabs', 'with', 'shadow'], rate: 0.4, notes: 2, third: 0 },
+  alias: { ny: 'live' },
+  def: 'live'
+};
+function ansWorld() {
+  const w = (S && S.world) || ANS_WORLD.def;
+  return ANS_WORLD[ANS_WORLD.alias[w] || w] || ANS_WORLD[ANS_WORLD.def];
+}
+/* which of the hook's gaps G ([a, b] pairs, in order) get an answer: the last one always, then the longest ones,
+   each kept with the world's share, never two answers within two bars (32 16ths) of each other */
+function ansGapsPick(G, rr) {
+  if (ANSWER_OLD || G.length < 2) return G;
+  const W = ansWorld(),
+    last = G[G.length - 1],
+    keep = [last],
+    rest = G.slice(0, -1).sort((x, y) => y[1] - y[0] - (x[1] - x[0]) || x[0] - y[0]);
+  for (const g of rest) {
+    if (rr() >= W.rate) continue;
+    if (keep.some(k => Math.abs(k[0] - g[0]) < 32)) continue;
+    keep.push(g);
+  }
+  return G.filter(g => keep.includes(g));
+}
+/* the ways the answer step deals, the world's first ways most often: n distinct kinds among those `has` allows */
+function ansWaysPick(n, has, r) {
+  const L = ansWorld().ways.filter(has),
+    out = [];
+  while (out.length < n && L.length) {
+    const w = L.map((_, i) => 1 / (i + 1)),
+      t = w.reduce((a, b) => a + b, 0);
+    let x = (r || Math.random)() * t,
+      i = 0;
+    while (i < L.length - 1 && (x -= w[i]) > 0) i++;
+    out.push(L.splice(i, 1)[0]);
+  }
+  return out;
+}
+/* bars 5-8 of the groove (no song track): an answer card made from the hook plays its second version there, so
+   its last answer differs from bar 4's (makeB writes it). Song mode keeps its own A / B per block. */
+const ANS_HALF = ['answer', 'hold', 'shadow', 'trade'];
+function ansHalfB(bar) {
+  if (ANSWER_OLD || !isFinite(bar) || ((bar % 8) + 8) % 8 < 4) return false;
+  const P = S.players && S.players[TALK_ANS];
+  return !!(
+    P &&
+    P.spec &&
+    ANS_HALF.includes(P.spec.fromHook) &&
+    P.patB &&
+    P.patB.length &&
+    P.patB !== P.pat &&
+    !P.kept
+  );
+}

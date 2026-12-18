@@ -1095,7 +1095,11 @@ function shapePatPass(p, x) {
   if (p === TALK_ANS && !talkAnsBar(x.bar)) return TALK_SILENT;
   const track = x.track,
     b = x.b;
-  let L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
+  /* THE ANSWER STEP (24b-talk.js): in the groove, bars 5-8 of an answer card play its second version (ansHalfB) */
+  let L =
+    p === 'bass' && track && b && b.vb
+      ? vbBass()
+      : patFor(p, track && b && b.groove === 'B' ? 'B' : !track && p === TALK_ANS && ansHalfB(x.bar) ? 'B' : 'A');
   if (track && b && b.halfShift === p) {
     const H = halfShifted(L);
     /* v1.757 CONFLICTS 16: the shift used to be applied AFTER patFor, so the drum-fit
@@ -2854,7 +2858,9 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       0.95 *
       (e.vl === 0 ? 0.35 : 1) *
       SEC *
-      strPadMul(); /* v1.778 pads ring their record lengths in the pad worlds */
+      (e.resp && !ANSWER_OLD
+        ? 1 /* THE ANSWER STEP: an answer or a shadow ends where it was written (stretched, it rang into the hook's next call) */
+        : strPadMul()); /* v1.778 pads ring their record lengths in the pad worlds */
     const v = e.vl != null ? VEL_GAIN[e.vl] : undefined;
     /* FAULT HUNT 2026-12-15 — SEAM RING CUT (ear-proof pair 2, Wim: corrected is
        better): a long-gate line note ringing across the phrase seam (local step

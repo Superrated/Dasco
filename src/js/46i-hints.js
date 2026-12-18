@@ -257,7 +257,7 @@ const BAND_GREET = {
     ok: ['THAT is a hook, darling.', 'Gorgeous. From the top.', 'Stuck in my head already.']
   },
   hstr: {
-    hi: 'Strings. A long bow, a little light over the groove. Choose gently.',
+    hi: 'The answer. Strings that reply to your hook, or hold under it. Choose gently.',
     ok: ['Like silk over water.', 'Graceful. It floats.', 'A quiet shimmer. Yes.']
   },
   vox: {

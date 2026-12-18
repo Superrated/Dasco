@@ -1474,6 +1474,10 @@ function makeB(p) {
   if (lift < 0.05) return P.pat;
   if (S.bParts && S.bParts[p] === false) return P.pat;
   if (P.kept) return P.pat;
+  /* THE ANSWER STEP (24b-talk.js): bars 5-8 of an answer card end differently from bars 1-4 (home, not open) */
+  const ansB = p === 'hstr' && !ANSWER_OLD && P.spec && ANS_HALF.includes(P.spec.fromHook) && S.players.lead;
+  if (ansB && S.players.lead.pat)
+    return strFromHook(P.spec.fromHook, rng(P.rs), P.spec.space, 'B');
   if (B_LIFT[p] && P.pat && P.pat.length) return B_LIFT[p](P.pat, lift, S.bSeed || 0);
   if (p === 'lead' || p === 'hstr') return P.pat;
   const dens = clamp(P.dens + (p === 'perc' ? 0.15 : p === 'drums' ? 0.08 : 0), 0, 1);
@@ -1979,12 +1983,16 @@ function strClassic(st, r) {
 function hookOcc() {
   return talkOcc('lead'); /* the talk map (24b-talk.js): one reading of who speaks where */
 }
-function strFromHook(kind, r, space) {
+function strFromHook(kind, r, space, half, opt) {
+  /* half: 'B' = the version bars 5-8 play (makeB); opt.notes caps an answer phrase (HOLDS, THEN ANSWERS) */
   const o = hookOcc(),
     q = Array(64).fill(null),
     rr = r || Math.random,
     turn = Math.floor(rr() * 3);
   if (!o.some(Boolean)) return q;
+  const isB = half === 'B' && !ANSWER_OLD;
+  if (!ANSWER_OLD && (kind === 'hold' || kind === 'trade')) return strAnswerMix(kind, rr, isB);
+  if (kind === 'shadow' && !ANSWER_OLD) return strShadow(o, isB, [0, 1, 2, 3]);
   if (kind === 'answer') {
     /* CALL AND RESPONSE (Wim, 2026-12-18: the response played by the strings, replacing the long notes ANSWERS played,
        which lost his blind test). The hook calls, the strings answer in the gap it leaves with a phrase of their own:
@@ -2059,12 +2067,24 @@ function strFromHook(kind, r, space) {
         });
       });
       if (N.length < 2) return q;
+      /* THE ANSWER STEP: bars 1-4 end open, bars 5-8 come home with the last answer bar turned upside down */
+      if (isB) {
+        const lb = Math.floor(N[N.length - 1][0] / 16),
+          LB = N.filter(n => Math.floor(n[0] / 16) === lb),
+          mean = Math.round(LB.reduce((x, n) => x + n[1], 0) / LB.length); /* mirrored in its own register */
+        LB.forEach(n => (n[1] = 2 * mean - n[1]));
+      }
       const mid = N.reduce((x, n) => x + n[1], 0) / N.length,
         sh = Math.round((5 - mid) / 7) * 7,
-        goal = T.ans[T.ans.length - 1] === 3 ? 0 : 4,
+        goal = ANSWER_OLD ? (T.ans[T.ans.length - 1] === 3 ? 0 : 4) : isB ? 0 : 4,
         lastI = N[N.length - 1][1] + sh;
       N.forEach(n => (n[1] += sh));
       N[N.length - 1][1] = goal + Math.round((lastI - goal) / 7) * 7;
+      /* THE ANSWER STEP: the goal in an octave the strings' range keeps (clamped to -2, an open fifth became a sixth) */
+      if (!ANSWER_OLD) {
+        while (N[N.length - 1][1] < -2) N[N.length - 1][1] += 7;
+        while (N[N.length - 1][1] > 12) N[N.length - 1][1] -= 7;
+      }
       N.forEach(([s, i], k) => {
         const barEnd = (Math.floor(s / 16) + 1) * 16,
           nx = k + 1 < N.length && N[k + 1][0] < barEnd ? N[k + 1][0] : Math.min(barEnd, s + 8);
@@ -2082,9 +2102,11 @@ function strFromHook(kind, r, space) {
       if (a > 0 && b - a >= 6) G.push([a, b]);
       a = b;
     }
-    const echo = turn === 1,
-      lastGap = G.length ? G[G.length - 1] : null;
-    for (const [a, b] of G) {
+    const lastGap = G.length ? G[G.length - 1] : null;
+    /* THE ANSWER STEP: not every gap is answered (ansGapsPick, 24b-talk.js); the last one always */
+    for (const [a, b] of ansGapsPick(G, rr)) {
+      const isLast = a === lastGap[0] && b === lastGap[1],
+        echo = (turn === 1) !== (isB && isLast);
       /* the call: the hook phrase that ends at a (back to a beat of silence or the pattern start) */
       let ps = a - 1,
         quietRun = 0;
@@ -2098,7 +2120,7 @@ function strFromHook(kind, r, space) {
       /* the response's rhythm: the call's onsets shifted into the gap, at most five notes */
       let on = call.map(([s]) => st + (s - call[0][0])).filter(x => x < end - 1);
       if (on.length < 2) on = [st, st + 2, st + 4].filter(x => x < end - 1);
-      on = on.slice(0, 5);
+      on = on.slice(0, ANSWER_OLD ? 5 : (opt && opt.notes) || ansWorld().notes);
       if (on.length < 2) continue;
       const c0 = call[0][1],
         cEnd = call[call.length - 1][1],
@@ -2112,10 +2134,15 @@ function strFromHook(kind, r, space) {
         sh = Math.round((5 - mid) / 7) * 7;
       for (let k = 0; k < idx.length; k++) idx[k] += sh;
       /* the last note: open on the fifth mid-loop, home on the root at the end of the four bars */
-      const goal = a === lastGap[0] && b === lastGap[1] ? 0 : 4,
+      const goal = ANSWER_OLD ? (isLast ? 0 : 4) : isB && isLast ? 0 : 4,
         lastI = idx[idx.length - 1],
         oct = Math.round((lastI - goal) / 7) * 7;
       idx[idx.length - 1] = goal + oct;
+      if (!ANSWER_OLD) {
+        /* the goal kept in the strings' range */
+        while (idx[idx.length - 1] < -2) idx[idx.length - 1] += 7;
+        while (idx[idx.length - 1] > 12) idx[idx.length - 1] -= 7;
+      }
       on.forEach((s, k) => {
         const i = Math.max(-2, Math.min(12, idx[k])),
           nx = k + 1 < on.length ? on[k + 1] : Math.min(end, s + 8);
@@ -2143,7 +2170,11 @@ function strFromHook(kind, r, space) {
       a = b;
     }
     if (kind === 'stabs') {
-      for (const [a, b] of G) {
+      /* THE ANSWER STEP: stabs in some gaps, not all (ansGapsPick; every gap: 12 hand-overs per 8 bars) */
+      for (const [a, b] of ansGapsPick(
+        G.filter(g => g[1] - g[0] >= 4),
+        rr
+      )) {
         if (b - a < 4) continue;
         /* offbeat 8ths (the "and" of a beat): the first one a 16th or more after the hook stopped, and the last
            one that still leaves an 8th before the hook returns */
@@ -2222,6 +2253,111 @@ function strFromHook(kind, r, space) {
       s = Math.max(e, end);
     }
   }
+  return q;
+}
+/* THE ANSWER STEP (24b-talk.js): the hook's top pitch per step as a scale index (0 = the key note near E4) */
+function strHookIdx() {
+  let DN = [[]];
+  try {
+    DN = dealNotes('lead', S.players.lead.pat, null);
+  } catch (e) {
+    quiet(e);
+  }
+  if (!DN || !DN.length) DN = [[]];
+  const home = pcNear(S.key, 64);
+  return st => {
+    const ns = (DN[st % DN.length] || []).filter(isFinite);
+    if (!ns.length) return null;
+    const m = Math.max(...ns);
+    let best = 0,
+      bd = 99;
+    for (let i = -7; i < 21; i++) {
+      const x = home + SCALE[((i % 7) + 7) % 7] + 12 * Math.floor(i / 7),
+        dd = Math.abs(x - m);
+      if (dd < bd) {
+        bd = dd;
+        best = i;
+      }
+    }
+    return best;
+  };
+}
+/* SHADOWS THE HOOK: the hook's long notes doubled a third below (or a sixth below, per world), starting with them
+   and held as long; never moved above the hook (the highest voice is the one the ear follows). Long = a quarter or
+   more; a hook of short notes (most are) gives its dotted 8ths, else its 8ths on the 8th grid: the first length
+   that finds four notes (minLen fixes it). Bars 5-8 (isB) swap the interval in their last two bars, so the last
+   bars differ from bar 4. bars: the written bars it plays in. */
+function strShadow(o, isB, bars, minLen) {
+  const q = Array(64).fill(null),
+    idx = strHookIdx(),
+    third = ansWorld().third,
+    N = [],
+    len = s => {
+      let l = 1;
+      while (s + l < 64 && o[s + l] === 2) l++;
+      return l;
+    },
+    ok = (s, L) => o[s] === 1 && bars.includes(Math.floor(s / 16)) && len(s) >= L && (L > 2 || s % 2 === 0),
+    count = L => o.filter((_, s) => ok(s, L)).length,
+    L = minLen || [4, 3, 2].find(x => count(x) >= 4) || 2;
+  /* a chord hook (piano stabs, gospel rolls: two notes or more on most starts) is already harmonised: no shadow */
+  const DN0 = (() => {
+      try {
+        return dealNotes('lead', S.players.lead.pat, null) || [];
+      } catch (e) {
+        quiet(e);
+        return [];
+      }
+    })(),
+    starts = o.map((x, s) => s).filter(s => o[s] === 1),
+    chordy = starts.filter(s => ((DN0[s % (DN0.length || 1)] || []).filter(isFinite).length || 0) >= 2).length;
+  if (starts.length && chordy * 2 > starts.length) return q;
+  for (let s = 0; s < 64; s++) {
+    if (!ok(s, L)) continue;
+    const l = Math.min(8, len(s)) /* at most half a bar: a held shadow outlasts what the hook really plays */,
+      i = idx(s);
+    if (i == null) continue;
+    const thr = isB && s >= 32 ? !third : third;
+    N.push([s, i - (thr ? 2 : 5), l, thr ? 0 : 1, i - (third ? 2 : 5)]);
+  }
+  if (N.length < 2 && bars.length === 4) return q;
+  if (!N.length) return q;
+  const mid =
+      N.reduce((x, n) => x + n[4], 0) /
+      N.length /* the octave from the unswapped interval: bars 5-8 sit where bars 1-4 sit */,
+    sh = Math.min(0, Math.round((5 - mid) / 7) * 7);
+  N.forEach(
+    ([s, i, l, six]) =>
+      (q[s] = { t: 'line', i: Math.max(-2, Math.min(12, i + sh)), len: l * 0.95, resp: 1, shadow: 1, six })
+  );
+  return q;
+}
+/* HOLDS, THEN ANSWERS: WITH THE HOOK's held notes, and a short answer (the world's phrase, at most three notes) in
+   the gaps ansGapsPick keeps. TRADES, THEN JOINS: the answer phrases, and in the last bar of the four (bars 7-8 in
+   bars 5-8) the strings stop answering and shadow the hook instead: the two play together at the phrase seam. */
+function strAnswerMix(kind, rr, isB) {
+  const half = isB ? 'B' : null;
+  if (kind === 'hold') {
+    const q = strFromHook('with', rr),
+      A = strFromHook('answer', rr, null, half, { notes: Math.min(3, ansWorld().notes) });
+    for (let s = 0; s < 64; s++) {
+      if (!A[s]) continue;
+      for (let k = s; k >= 0; k--)
+        if (q[k] && q[k].len && k + q[k].len > s) {
+          q[k] = { ...q[k], len: Math.max(1, s - k - 0.5) };
+          break;
+        }
+      q[s] = A[s];
+    }
+    return q.some(Boolean) ? q : Array(64).fill(null);
+  }
+  const join = isB ? [2, 3] : [3],
+    A = strFromHook('answer', rr, null, half),
+    J = strShadow(hookOcc(), false, join, 2),
+    q = Array(64).fill(null),
+    j0 = join[0] * 16;
+  for (let s = 0; s < j0; s++) if (A[s]) q[s] = { ...A[s], len: Math.min(A[s].len, j0 - s) };
+  for (let s = j0; s < 64; s++) if (J[s]) q[s] = J[s];
   return q;
 }
 function strFromBass() {

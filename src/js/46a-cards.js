@@ -111,7 +111,7 @@ const WLABEL = {
   chank: 'GUITAR',
   perc: 'PERC',
   lead: 'HOOK',
-  hstr: 'STRINGS',
+  hstr: 'ANSWER' /* THE ANSWER STEP (2026-12-18, stage 3): the strings step answers the hook */,
   vox: 'VOCALS',
   sample: 'SAMPLE IT',
   feel: 'FEEL',
