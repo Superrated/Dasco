@@ -409,17 +409,8 @@ const TODAY = [
      strings players wander within ~8 cents and the section's four extra players sit 3-9 cents off each way, the
      guitar's hard strokes start sharp. One side is the shipped tuning; on the other all of that is off and every
      part plays exactly on pitch (vibrato and a patch's own unison detune stay). Same notes, same rhythm, same
-     sounds. A playback-time A/B on TUNE_TIGHT (45-sounds.js drift + mi-worklet.js via miCfg). On the two grooves
-     Wim called not coherent; #18 has no clashing notes left, so if tuning is the cause it should show there. */
-  {
-    id: 'tune-notcoherent-18',
-    g: 'BAND',
-    t: 'BAND · #18 · EVERY PART DEAD IN TUNE',
-    q: 'Your own rated groove (“Not coherent”, and still not good arranged). Same notes on both sides. On one side the players are slightly out of tune with each other on purpose, to sound human: each part drifts a few cents, the strings players more. On the other every part is exactly in tune. Does one side stop sounding “off”?',
-    kind: 'tune',
-    sides: [true, false],
-    grv: 'w18'
-  },
+     sounds. A playback-time A/B on TUNE_TIGHT (45-sounds.js drift + mi-worklet.js via miCfg). On groove #1, which
+     Wim called not coherent. (The same item on #18 left the queue in v1.914: Wim, no more ear pairs on #18.) */
   {
     id: 'tune-notcoherent-1',
     g: 'BAND',
@@ -616,6 +607,27 @@ const TODAY = [
   }
 ];
 
+/* QUEUE ORDER (v1.914, Wim 2026-12-18: "Why at the end of the TODAY queue?"). The sheet reopens on the first
+   unrated item and a batch only opens when the one before it is rated, so what Wim has not heard yet should come
+   in the order he wants to hear it: the eight v1.913 items first (strings by the card, strings from the hook, the
+   new grown hooks), then the two v1.912 hook items, then the older unrated ones. The 26 items he rated on
+   2026-12-17 (docs/listening/today-2026-12-17-v1.907.txt) keep their places in front. The ids below move to the
+   end of the list in this order; a new item is written before them in the array or added here. */
+const TODAY_LATE = [
+  'hook-pat-vocal',
+  'hook-grown-line',
+  'arr-rubbing-10',
+  'arr-italo-23',
+  'tune-notcoherent-1',
+  'hook-room-melody',
+  'hook-room-chop',
+  'str-room-under',
+  'str-room-above'
+];
+TODAY_LATE.forEach(id => {
+  const i = TODAY.findIndex(x => x.id === id);
+  if (i >= 0) TODAY.push(TODAY.splice(i, 1)[0]);
+});
 /* v1.861 FULL RESET (Wim, 2026-12-15): every item from before the 2026-12-15 fix batches was retired
    from the sheet; only the items that judge the current changes remained. On 2026-12-16, under the
    saved-groove compatibility suspension, the retired definitions were DELETED outright (Wim: "As you
@@ -651,7 +663,6 @@ const TODAY_KEEP = [
   'arr-notcoherent-18',
   'arr-rubbing-10',
   'arr-italo-23',
-  'tune-notcoherent-18',
   'tune-notcoherent-1',
   'hook-room-melody',
   'hook-room-chop',

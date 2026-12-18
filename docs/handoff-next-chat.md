@@ -13,7 +13,11 @@ targets in 6.6), `docs/note-system-check-2026-12-17.md`, `docs/card-upgrade-stag
   the hook", compatibility by the card, old saved grooves need not keep playing (cards may be renumbered or
   removed), no more ear pairs on #18.
 
-## State (2026-12-18 03:00): beta v1.913. Eight new TODAY items wait for Wim's ear (44 in the queue).
+## State (2026-12-18 03:40): beta v1.914. Eight new TODAY items wait for Wim's ear (43 in the queue).
+
+v1.914 only reorders the queue: Wim had rated the first 26 (export `docs/listening/today-2026-12-17-v1.907.txt`),
+so the eight v1.913 items now sit at 27-34, the two v1.912 hook items at 35-36, the older unrated ones last
+(`TODAY_LATE`, 48a-today-items.js). `tune-notcoherent-18` is deleted (Wim: no more ear pairs on #18).
 
 v1.913 adds three things, each OFF by default behind a flag (the default deal is unchanged, 400 lab deals
 byte-identical), each with TODAY items that play old against new on one saved groove:

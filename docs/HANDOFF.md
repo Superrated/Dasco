@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.913)
+## Now (main v1.897 · beta v1.914)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -46,6 +46,8 @@ migrates onto a resolution pass, one part per step, old path behind a flag until
   and SPACE THEME are out of the deal. Rule: a note on a quarter beat is a chord note. TODAY `hook-pat-vocal`,
   `hook-grown-line`. Every older TODAY item deals from the hook library as it was (`tnSetup`), so it still plays its
   groove. Waits for Wim's ear.**
+  **Beta v1.914 = v1.913 with the TODAY queue reordered (the eight new items are next for Wim, at 27-34 of 43;
+  `TODAY_LATE`, 48a) and `tune-notcoherent-18` removed (no more ear pairs on #18).**
   **Beta v1.913 (2026-12-18), all OFF by default behind three flags, eight TODAY items wait for Wim's ear:** the
   dealer reads a measured hook x strings avoid list (`PAIRAVOID_OLD`); five strings cards are generated from the
   hook (`HOOKSTR_OLD`: answers, with, counters, stabs in the gaps, runs back); two more grown hook kinds
