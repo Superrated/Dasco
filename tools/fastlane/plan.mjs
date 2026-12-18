@@ -6,12 +6,13 @@
 
      node tools/fastlane/plan.mjs [fixtures.json] [--n=K] > out.json
 
-   Each groove gets a fresh app (≈70 ms), exactly as the scorecard reloads the page per groove. */
+   Each groove gets a fresh app (≈70 ms), exactly as the scorecard reloads the page per groove.
+   SC_PRE='FLAG=true' runs JS first, as the scorecard's own SC_PRE does (one side of a flag A/B). */
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadWholeApp, evalIn, ROOT } from '../harness/harness.mjs';
 
-export const PLAN_JS = snapJson => `(()=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
+export const PLAN_JS = (snapJson, pre = process.env.SC_PRE || '') => `(()=>{let rs=4242;${pre ? `(0,eval)(${JSON.stringify(pre)});` : ''}Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
   for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
   grooveApply({s:${snapJson},name:'scorecard'});stop();rs=4242;/* re-seed: the plan's dice must not depend on how many the warm-up deal drew (boot state) */
   NOTE_ONLY=true;

@@ -2894,7 +2894,19 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       /* v1.829 TRILL: the note and the scale note above, every 16th, one bow */
       const up = scStep(m, 1),
         k = Math.max(2, Math.round(L / d));
-      for (let j = 0; j < k; j++) hsNote(t + j * d, j % 2 ? up : m, d * 1.02, j ? 1 : 0, v);
+      /* THE FITTER (24b-talk.js): while the hook sounds the trill holds its note, it shakes in the hook's gaps */
+      const busy = ansFitOn('hstr') ? talkHookBusy() : null;
+      for (let j = 0; j < k; ) {
+        if (busy && busy[(st + j) % 64]) {
+          let r = j;
+          while (r < k && busy[(st + r) % 64]) r++;
+          hsNote(t + j * d, m, (r - j) * d * 1.02, j ? 1 : 0, v);
+          j = r;
+          continue;
+        }
+        hsNote(t + j * d, j % 2 ? up : m, d * 1.02, j ? 1 : 0, v);
+        j++;
+      }
       return;
     }
     if (e.auto && e.sib != null && e.sib + (e.len || 1) > 16 && nci != null && nci !== ci) {

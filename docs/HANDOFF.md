@@ -5,7 +5,13 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.945)
+## Now (main v1.897 · beta v1.946)
+
+**Beta v1.946 (2026-12-18): THE FITTER, the ANSWER step's stage 2 (lane file `docs/handoffs/answer-step.md`).** Every strings card
+plays around the hook: an entry never starts inside a sounding hook note (`ansFit` in patFor, 24b-talk.js), the TRILL holds under the
+hook, a held tone a semitone or a tone from a held hook note moves to a chord tone (`ansFitClash` in the strings pass). `ANSFIT_OFF`
+= as before. Lab: inside 2.2 -> 1.4 %, rub 3.4 -> 1.8 %, hand-overs unchanged; scorecard strings clash -0.6, hook clash -0.6, strings
+chord tone on the beat -2.0. TODAY (fresh grooves): `ansfit-f20-italo`, `ansfit-f9-french`, `ansfit-f16-live`. `run-node` takes `SC_PRE` now.
 
 **Beta v1.945 (2026-12-18, evening): SOUND QUALITY, three engine changes (Wim: "quick ways to upgrade the sound quality").**
 HOOK FILTER 2 (`mi-worklet.js` `Ladder2`, `HKZDF_OLD`): the hook's 24 dB ladder rebuilt zero-delay (TPT), 2x oversampled, same
@@ -30,7 +36,7 @@ His ear on these two (`docs/listening/today-2026-12-18-v1.941-spacings-strings.t
 listening set for every new TODAY item; the worn r/g/w grooves are retired from new items (CLAUDE.md, guard `today_fresh`).**
 Open for the strings lane: `today_listening_sheet` fails since v1.942 STRINGS LOWER, still on v1.943 ("groove restored": the sheet leaves the
 user's groove changed; fails on 01f9924 alone). On f2 (ITALO) the lowered strings play B flat 3, under the C4 floor STRINGS LOWER states.
-**Next in the lane: decide which spacings are dealt; the string sound fixes from his notes; stage 2 (the fitter).**
+**Next in the lane: decide which spacings are dealt; the string sound fixes from his notes; his ear on the fitter, then stage 3 (the step).**
 
 **Beta v1.940 (2026-12-18): bass decisions from Wim's ear** (`docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt`, the whole
 v1.939 sheet, all 34 rated, including the ANSWER-lane and STRING SOUND items). The bass line rewrite stays (5 slight wins, 2 draws).

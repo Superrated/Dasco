@@ -103,17 +103,23 @@ function strPassLine(t, m, lenSec, raw, fol) {
     prevOk = SPASSLINE.ok && prev != null && s0 - SPASSLINE.s <= 16;
   const bad = (A, q, held) => {
     if (held ? spassHeldBad(A, q) : spassVerdict(A, q) === 'illegal') return true;
+    if (held && ansFitClash(A, q)) return true; /* the answer fitter: no tone or semitone against the hook's plan */
     return held && spassNeighbourAt(t + (A - s0) * d, q, true) != null; /* the strings × hook seam */
   };
   const landing = (A, cur) => {
     const tA = t + (A - s0) * d,
       win = hpassWindow(A),
       alt = win ? chtrackEntry(slotAt(Math.floor(A / 16))) : null;
-    for (let dist = 1; dist <= 7; dist++)
+    /* the answer fitter on: a chord tone within a major third is taken before a nearer colour tone */
+    const cf = ansFitOn('hstr');
+    for (let pass = cf ? 0 : 1; pass < 2; pass++)
+    for (let dist = 1; dist <= (pass ? 7 : 4); dist++)
       for (const q of [cur - dist, cur + dist]) {
-        if (hpassIn(spassEntry(A), q) === 'illegal') continue;
+        const vq = hpassIn(spassEntry(A), q);
+        if (vq === 'illegal' || (!pass && vq !== 'spelled')) continue;
         if (alt && hpassIn(alt, q) === 'illegal') continue;
         if (spassNeighbourAt(tA, q, false) != null) continue;
+        if (ansFitClash(A, q)) continue;
         return q;
       }
     return null;
@@ -224,11 +230,15 @@ function strChordPlan(t, notes, lenSec, o, cont) {
       alt = win ? chtrackEntry(slotAt(Math.floor(A / 16))) : null,
       taken = takenAt(self, A),
       tA = t + (A - s0) * d;
-    for (let dist = 1; dist <= 6; dist++)
+    const cf = ansFitOn('hstr'); /* the answer fitter on: a chord tone within a major third first */
+    for (let pass = cf ? 0 : 1; pass < 2; pass++)
+    for (let dist = 1; dist <= (pass ? 6 : 4); dist++)
       for (const q of [cur - dist, cur + dist]) {
-        if (taken.has(q) || hpassIn(e, q) === 'illegal') continue;
+        const vq = hpassIn(e, q);
+        if (taken.has(q) || vq === 'illegal' || (!pass && vq !== 'spelled')) continue;
         if (alt && hpassIn(alt, q) === 'illegal') continue;
         if (spassNeighbourAt(tA, q, false) != null) continue;
+        if (ansFitClash(A, q)) continue;
         return q;
       }
     return null;
@@ -238,8 +248,10 @@ function strChordPlan(t, notes, lenSec, o, cont) {
     let cur = m0,
       segK = fromK,
       moved = false;
-    for (let A = s0 + fromK + (first ? 0 : 1); A <= lastA; A++) {
-      if (!spassHeldBad(A, cur)) continue;
+    /* the answer fitter judges the attack too: a voice that would start against a held hook note lands at once */
+    const atk = first || (fromK === 0 && ansFitClash(s0, m0));
+    for (let A = s0 + fromK + (atk ? 0 : 1); A <= lastA; A++) {
+      if (!spassHeldBad(A, cur) && !ansFitClash(A, cur)) continue;
       const q = landing(A, cur, i);
       /* zero-length when it moves at the very first step: the stagger needs it */
       segs.push({ k0: segK, k1: A - s0, m: cur });

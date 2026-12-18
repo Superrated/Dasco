@@ -140,3 +140,12 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
   stabs 3.3 / 2.6, runs 1.2 / 1.4. TODAY `str-from-hook-counter` (r23), `-stabs` (g1141336), `-run` (s7393).
 - [x] 2026-12-18 beta v1.921, PHRASE ENDS ONE OWNER: a strings card that plays (mostly) at the phrase end (TWO STABS, RUNS BACK TO THE HOOK, phrase runs) owns the phrase ends it plays in, with no run on top; any other strings card runs only as the owner and otherwise skips its bar-8 pickups. Lab: strings' starts in bar 4 / 8 25% -> 13% / 17% (records 12 / 15); range 17 -> 13 semitones (records 18, stage D). `PHRASE_OWN_OLD` = before.
 - [x] 2026-12-18 beta v1.935, CALL AND RESPONSE (Wim: the strings play the response, replacing ANSWERS THE HOOK): `strFromHook('answer')` now answers each hook phrase in the gap it leaves with a phrase ('line' events: the call's rhythm, contour turned over or echoed a third lower, open on the 5th mid-loop, home on the root at the end; no start inside a hook note). Dealt in the 4th hook-made slot beside RUNS BACK (`ANSWERS_OLD` = not dealt). TODAY `callresp-*` (r1, g1141336, r22). Waits for Wim's ear.
+
+## The ANSWER step: the fitter (stage 2, beta v1.946, 2026-12-18)
+
+- [x] Timing: no strings entry starts inside a sounding hook note (`ansFit`, 24b-talk.js; figures keep their rhythm; TRILL holds under the hook)
+- [x] Notes: a held tone a semitone / tone / minor 9th from a held hook note moves to a chord tone (`ansFitClash`, 50i-strpass.js)
+- [ ] Wim's ear: `ansfit-f20-italo`, `ansfit-f9-french`, `ansfit-f16-live` (`ANSFIT_OFF` = as before)
+- [ ] The rest to zero: hook pitch plan (77 % agree), phrase-end flourishes, GLIDING PAD stagger
+- [ ] A card that needs heavy fitting is not dealt (the pattern's `fit` counts)
+

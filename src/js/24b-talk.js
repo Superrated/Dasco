@@ -124,3 +124,150 @@ function talkWritten(x, gap) {
   }
   return false;
 }
+/* ---------- THE FITTER (2026-12-18, the ANSWER step, stage 2; lane file docs/handoffs/answer-step.md) ----------
+   Every card on the answer step passes one fitter, so any card (a library strings card, a card made from the hook,
+   later brass or piano stabs) plays around the hook the same way. Part 1, TIMING, here: an answer note never starts
+   INSIDE a sounding hook note (talkMap().inside, the timing number that follows Wim's stars). An entry (ansFitEntry)
+   that does is moved to the nearest free step within an 8th (an 8th-grid note stays on the 8th grid), as COUNTERS THE HOOK moves its own starts: onto a hook start (the
+   two play together) or into the hook's silence, but not onto a silent step right before a hook start (a flam);
+   later before earlier at the same distance; a held note keeps where it ends. With no free step it is left out.
+   Part 2, NOTES, is the strings pass's seam (50i-strpass.js, ansFitClash): it reads the hook's planned notes below.
+   Runs in patFor (47-groove.js) for the answer part, on both pattern versions, against the hook version that plays
+   with it; a locked or MINE answer part plays as written. ANSFIT_OFF = as before. */
+let ANSFIT_OFF = false;
+/* the hook's occupancy for one pattern version (1 start, 2 sounding, 0 silence), with a spacing's rest bars silent */
+function talkOccOf(P) {
+  const o = Array(64).fill(0);
+  if (!P || !P.length) return o;
+  for (let s = 0; s < 64; s++) {
+    const e = P[s % P.length];
+    if (!e || e.ghost || !Object.keys(e).length) continue;
+    const l = Math.max(1, Math.round(e.len || 1));
+    o[s] = 1;
+    for (let k = 1; k < l && s + k < 64; k++) if (!o[s + k]) o[s + k] = 2;
+  }
+  const T = talkSpace();
+  if (T && T.per !== 8) for (let s = 0; s < 64; s++) if (!T.call.includes(Math.floor(s / 16))) o[s] = 0;
+  if (T && T.per === 8) o.fill(0); /* FOUR AND FOUR: the two halves never sound together */
+  return o;
+}
+function ansFitOn(p) {
+  if (ANSFIT_OFF || p !== TALK_ANS) return false;
+  const A = S.players[p],
+    L = S.players.lead;
+  if (!A || !L || !L.pat || !mayAlterPat(p)) return false;
+  return !(A.spec && (A.spec.own || A.spec.ownEv));
+}
+/* which notes the timing part fits: the ENTRIES that sound like a second melody or a new held voice (a line note,
+   the counter melody, a swell, a held chord note of an 8th or more). The short accompaniment figures keep their
+   rhythm, as the guitar's chank does: hits and stabs, pizzicato ostinatos, the 16ths of a run (one gesture that
+   lands where the hook comes back). First version (every start fitted) on the 20 frozen grooves: a pizzicato
+   ostinato lost its beat notes and a run lost its first half (strings chord tone on the beat -3.1 points). Their
+   pitches are still judged by the note part. */
+function ansFitEntry(e) {
+  if (e.t === 'run' || e.t === 'hit' || e.t === 'stab' || e.t === 'trem' || e.t === 'fall') return false;
+  if (e.t === 'cm' || e.t === 'swell' || e.t === 'line') return true;
+  return (e.len || 0) >= 2;
+}
+/* pat: the answer part's 64-step pattern; which: 'A' or 'B' (the hook version that plays with it) */
+function ansFit(p, pat, which) {
+  if (!ansFitOn(p) || !pat || pat.length < 64) return pat;
+  const L = S.players.lead,
+    o = talkOccOf(patFor('lead', which === 'B' && L.patB && L.patB.length ? 'B' : 'A')); /* as the hook plays it (its bar-4 phrase included) */
+  if (!o.some(x => x === 2)) return pat;
+  const q = pat.slice(),
+    live = e => e && !e.ghost && Object.keys(e).length,
+    free = x => x >= 0 && x < 64 && !live(q[x]) && (o[x] === 1 || (o[x] === 0 && o[(x + 1) % 64] !== 1));
+  let moved = 0,
+    dropped = 0;
+  for (let s = 0; s < 64; s++) {
+    const e = q[s];
+    if (!live(e) || o[s] !== 2 || e.fix || e.anch || e.lock || !ansFitEntry(e)) continue;
+    /* a note on the 8th grid stays on it (an 8th later or earlier), a 16th note may move a 16th */
+    const to = (s % 2 ? [1, -1, 2, -2] : [2, -2]).map(k => s + k).find(free);
+    q[s] = null;
+    if (to == null) {
+      dropped++;
+      continue;
+    }
+    const n = { ...e, fitFrom: s };
+    if (n.len) n.len = Math.max(1, n.len - (to - s));
+    q[to] = n;
+    moved++;
+    if (to > s) s = to; /* a moved note is not judged twice */
+  }
+  q.fit = { moved, dropped };
+  return q;
+}
+/* PART 2's reading: the hook's planned pitches per step of the four bars ([] where silent), for the version 'A'
+   or 'B', with a spacing's rest bars silent. One dealNotes call per hook pattern (cached by the pattern itself);
+   what the hook really sounds can differ by a flourish or a knob, so the seam only acts on a clash it can see in
+   both the plan and the sounding hook (50i-strpass.js). */
+let ANSFIT_HC = { src: null, srcB: null, sp: null, A: null, B: null };
+function talkHookNotes(which) {
+  const L = S.players.lead;
+  if (!L || !L.pat) return null;
+  const sp = talkSpace(),
+    useB = which === 'B' && L.patB && L.patB.length;
+  if (ANSFIT_HC.src !== L.pat || ANSFIT_HC.srcB !== L.patB || ANSFIT_HC.sp !== sp) ANSFIT_HC = { src: L.pat, srcB: L.patB, sp, A: null, B: null };
+  const k = useB ? 'B' : 'A';
+  if (ANSFIT_HC[k]) return ANSFIT_HC[k];
+  const P = patFor('lead', useB ? 'B' : 'A'),
+    o = talkOccOf(P),
+    out = Array(64).fill(null).map(() => []);
+  let DN = null;
+  try {
+    DN = dealNotes('lead', P, null);
+  } catch (e) {
+    quiet(e);
+  }
+  if (DN && DN.length) {
+    let cur = [];
+    for (let s = 0; s < 64; s++) {
+      if (o[s] === 1) cur = (DN[s % DN.length] || []).filter(isFinite).map(Math.round);
+      out[s] = o[s] ? cur : [];
+    }
+  }
+  return (ANSFIT_HC[k] = out);
+}
+/* the steps of the four bars where the hook plays (either version, as played): the moving figures of the answer
+   part (the TRILL's shake) hold there and move in the hook's gaps (music guide 6.3) */
+function talkHookBusy() {
+  const L = S.players.lead;
+  if (!L || !L.pat) return null;
+  const a = talkOccOf(patFor('lead', 'A')),
+    b = L.patB && L.patB.length ? talkOccOf(patFor('lead', 'B')) : a;
+  return a.map((x, s) => !!(x || b[s]));
+}
+/* PART 2, NOTES: at absolute step A an answer tone m would sound a semitone, a tone or a minor 9th from a hook note
+   the hook holds there for an 8th or more (its plan, talkHookNotes). The strings pass (50i-strpass.js) treats such a
+   held tone like one the chord made wrong: it moves to the nearest tone the chord allows that rubs no hook note, or
+   ends there. The hook has the floor: it is never the one that moves. */
+const ANSFIT_RUB = [1, 2, 13];
+function ansFitClash(A, m) {
+  if (!isFinite(m) || !isFinite(A) || !ansFitOn(TALK_ANS)) return false;
+  const v = Math.floor(Math.round(A) / 64) % 2 ? 'B' : 'A',
+    s = ((Math.round(A) % 64) + 64) % 64,
+    H = talkHookNotes(v);
+  if (!H || !H[s] || !H[s].length) return false;
+  const q = Math.round(m) - ansFitOct(v, H);
+  return H[s].some(h => ANSFIT_RUB.includes(Math.abs(h - q)) && (H[(s + 1) % 64].includes(h) || H[(s + 63) % 64].includes(h)));
+}
+/* the plan's pitches are the card's own; the hook plays them in its lane (octave knob, register), so the plan is
+   moved by whole octaves to where the hook really sounds: learned once per hook plan from a hook note sounding at
+   the step being scheduled (the hook is planned before the strings on every 16th) */
+function ansFitOct(v, H) {
+  const k = 'oct' + v;
+  if (ANSFIT_HC[k] != null) return ANSFIT_HC[k];
+  if (typeof KPASSCTX === 'undefined' || !KPASSCTX || typeof SOUNDING === 'undefined') return 0;
+  const P = H[((Math.round(KPASSCTX.v) % 64) + 64) % 64];
+  if (!P || !P.length) return 0;
+  for (const o of SOUNDING) {
+    if (o[0] !== 'lead' || !(o[1] <= KPASSCTX.t + 0.03 && o[2] > KPASSCTX.t + 0.005)) continue;
+    const same = P.filter(b => (((Math.round(o[3]) - b) % 12) + 12) % 12 === 0); /* only a note the plan agrees on */
+    if (!same.length) continue;
+    const near = same.reduce((a, b) => (Math.abs(b - o[3]) < Math.abs(a - o[3]) ? b : a));
+    return (ANSFIT_HC[k] = Math.round(o[3]) - near);
+  }
+  return 0;
+}

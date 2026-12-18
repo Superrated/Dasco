@@ -113,7 +113,11 @@ function patFor(p, which) {
           ? S.players.bass.pat /* v1.462 a part made from the bassline follows it when the bass changes */
           : P.spec && P.spec.fromHook && S.players.lead
             ? S.players.lead.pat /* strings made from the hook: the same when the hook changes */
-            : null;
+            : ansFitOn(p)
+              ? which === 'B' && S.players.lead.patB && S.players.lead.patB.length
+                ? S.players.lead.patB
+                : S.players.lead.pat /* the answer fitter (24b-talk.js) reads the hook: made again when it changes */
+              : null;
   if (C[key] && C[key].src === src && C[key].dr === dsrc && C[key].on === SYN('lock')) return C[key].out;
   let base = src;
   if (m && m.pat) base = src.map((e, s) => (hash01(s + ((P.rs || 1) % 97)) < m.m ? m.pat[s] || null : e));
@@ -133,7 +137,7 @@ function patFor(p, which) {
     });
   }
   if (base.length >= 64) {
-    base = fitPass(p, base);
+    base = ansFit(p, fitPass(p, base), which);
     if (p === 'lead') pendMark(P, base);
     C[key] = { src, out: base, dr: dsrc, on: SYN('lock') };
     return base;
@@ -148,7 +152,7 @@ function patFor(p, which) {
     shapeBar4Pass(p, out, rng((P.rs || 1) + 911));
   }
   if (p === 'lead') pendMark(P, out);
-  const fo = fitPass(p, out);
+  const fo = ansFit(p, fitPass(p, out), which);
   C[key] = { src, out: fo, dr: dsrc, on: SYN('lock') };
   return fo;
 }

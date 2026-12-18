@@ -94,9 +94,29 @@ His wishes on record: stabby brass responses; other seats to start with: piano o
   sound against one reference on a saved groove (the ten that hold against SOLINA, the five short ones against PIZZICATO). After
   his picks: retire or fix the losers (`SOUNDS.hstr`, `STRP` in 45-sounds.js, `STR_SUSTAINING` in 47-groove.js); this decides which
   sounds the answer part may use.
-- **Stage 2: the fitter.** One function every dealt answer card passes (timing + notes above), behind a flag, with the
-  two gate numbers per world in the lab (starts inside a hook note; rubs between hook and answer; both to zero) and the
-  hand-overs kept at 2-3. Start from `talkMap()` and the 'counter' kind's nudge in `strFromHook`.
+- **Stage 2: the fitter. FIRST VERSION, beta v1.946 (`ANSFIT_OFF` = as before; TODAY `ansfit-f20-italo`, `ansfit-f9-french`,
+  `ansfit-f16-live`; tests `tools/harness/tests/answer-fit.test.mjs`; gate `tools/lab/fitgate.py`).**
+  Timing (`ansFit`, 24b-talk.js, run by `patFor` on both versions against the hook as played): a strings ENTRY (`ansFitEntry`:
+  line, counter, swell, held note of an 8th or more) never starts inside a sounding hook note: moved an 8th (16th notes a
+  16th) onto a hook start or into silence (never onto the step before a hook start), else left out; the cache follows the
+  hook. Accompaniment figures keep their rhythm (hits, stabs, pizzicato ostinatos, runs): the first version fitted every
+  start and cost the pizz ostinato its beat notes and runs their first half (scorecard -3.1). The TRILL holds under the
+  hook and shakes in its gaps (`talkHookBusy`). Notes (`ansFitClash`, read by the strings pass for line notes and chord
+  voices, attack included): a held tone a semitone, tone or minor 9th from a hook note held an 8th or more moves to the
+  nearest tone that rubs nothing, a chord tone within a major third first; the hook never moves. The hook's pitches come
+  from its plan (`talkHookNotes`: dealNotes on the played pattern), moved to the hook's octave once from a sounding note
+  that agrees (`ansFitOct`).
+  Lab, 200 grooves x 4 strings cards (`node tools/lab/strdeal.mjs --n=200 | python3 tools/lab/fitgate.py`): inside 2.2 ->
+  1.4 %, rub 3.4 -> 1.8 %, hand-overs 4.3 -> 4.3, cards with a fault 23 -> 17 % (LIVE 26 -> 15, FRENCH 24 -> 17, ITALO
+  25 -> 21, BOOGIE 17 -> 15). Scorecard (20 frozen, Chrome = Node): strings clash 4.3 -> 3.7, hook clash 10.8 -> 10.2,
+  strings chord tone on the beat 90.7 -> 88.7 (-2.0: timing -1.2, entries moved off the beat; notes -0.8). Fresh grooves:
+  8 of 24 change; f8 rub 88 -> 19 %, f20 inside 23 -> 11, rub 11 -> 0, f9 inside 31 -> 0 %, f16 inside 14 -> 0, rub 13 -> 9.
+  **Not zero yet, and why:** the plan matches the played hook pitch on ~77 % of notes (a hook pass / octave knob can
+  change it); phrase-end flourishes and pickups (bars 4 and 8) are played, not in the pattern; short accompaniment
+  figures are left as they are by design; GLIDING PAD's stagger lets a voice ring up to 2-4 16ths after the clash.
+  Open: a card that needs heavy fitting not dealt (`ansFit` counts moved / dropped on the pattern: `pat.fit`); whether
+  stabs under a held hook note should wait too (Wim's ear); the 16th passing notes of the hook are not chased.
+
 - **Stage 3: the step.** Name ANSWER in the step row and hints (`SGT_HINTS`, `46i-hints.js`; no-scroll rule); the
   ways of responding as cards: answer phrase, hold and answer, shadow (the hook's long notes in thirds or sixths),
   trade then join (together in bars 7-8), run back, stabs. Not every gap answered. The last answer of the eight bars

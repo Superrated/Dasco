@@ -1743,6 +1743,37 @@ const TODAY = [
     kind: 'ovs',
     sides: [true, false],
     grv: 'f5'
+  },
+  /* THE FITTER (2026-12-18, the ANSWER step, stage 2; 24b-talk.js ansFit / ansFitClash, 50i-strpass.js). kind ansfit: a
+     fresh groove, the band as it ships; with ANSFIT_OFF the strings play as before, without it a strings entry never
+     starts inside a sounding hook note (moved an 8th or left out), the TRILL holds under the hook and shakes in its
+     gaps, and a held strings tone a semitone or a tone from a held hook note moves to a chord tone. Only the strings differ. */
+  {
+    id: 'ansfit-f20-italo',
+    g: 'THE FITTER',
+    t: 'THE FITTER · ITALO: THE STRINGS AROUND THE HOOK',
+    q: 'A new ITALO groove. The hook is the same on both sides. On one side the strings play as before. On the other they fit around the hook: a string note never starts in the middle of a hook note, and a held string note moves off a note right next to the hook\'s. Which groove would you rather hear again?',
+    kind: 'ansfit',
+    sides: [true, false],
+    grv: 'f20'
+  },
+  {
+    id: 'ansfit-f9-french',
+    g: 'THE FITTER',
+    t: 'THE FITTER · FRENCH: THE VIOLIN RISE WAITS FOR THE HOOK',
+    q: 'A new FRENCH groove. The hook is the same on both sides. On one side the strings play as before. On the other a string note never starts in the middle of a hook note: it waits an 8th, or starts together with the hook. Which groove would you rather hear again?',
+    kind: 'ansfit',
+    sides: [true, false],
+    grv: 'f9'
+  },
+  {
+    id: 'ansfit-f16-live',
+    g: 'THE FITTER',
+    t: 'THE FITTER · LIVE: THE ANSWER FALL AROUND THE HOOK',
+    q: 'A new LIVE groove. The hook is the same on both sides. On one side the strings play as before. On the other they fit around the hook: no string note starts in the middle of a hook note, and a held string note moves off a note right next to the hook\'s. Which groove would you rather hear again?',
+    kind: 'ansfit',
+    sides: [true, false],
+    grv: 'f16'
   }
 ];
 
@@ -1911,6 +1942,9 @@ const TODAY_KEEP = [
   'snd-hkzdf-italo',
   'snd-hkwalk',
   'snd-ovs',
+  'ansfit-f20-italo',
+  'ansfit-f9-french',
+  'ansfit-f16-live',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -1967,7 +2001,10 @@ const TODAY_NOW = [
   'snd-hkzdf-melody' /* SOUND QUALITY (2026-12-18, evening): hook filter 2, hook wander, dirt oversampled */,
   'snd-hkzdf-italo',
   'snd-hkwalk',
-  'snd-ovs'
+  'snd-ovs',
+  'ansfit-f20-italo' /* THE FITTER (2026-12-18, the ANSWER step, stage 2): fresh grooves f20, f9, f16 */,
+  'ansfit-f9-french',
+  'ansfit-f16-live'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
