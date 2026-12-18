@@ -8,14 +8,18 @@
     python3 tools/lab/look.py /tmp/n.json --vs /tmp/other.json     same grooves, two states: what changed per metric
     python3 tools/lab/look.py /tmp/n.json --by=stars|world|lead|hstr   group averages (lead / hstr = the card title)
     python3 tools/lab/look.py /tmp/n.json --json           the metrics as JSON, for another script
+    python3 tools/lab/look.py /tmp/n.json --set=interplay  the INTERPLAY measures instead (interplay.py: who starts when,
+                                                           who answers whom); works with the list, --by, --vs; --set=all = both
+    python3 tools/lab/look.py /tmp/n.json r18 --grid [--bars=1-4]    who starts when: one row per part (x start, - sounding)
 
+Interplay (interplay.py) has bands from Wim's stars and dealt grooves only, and no limits: it never flags.
 Metrics: coh.py's census (tritones, minor 9ths, close rubs, unisons), midimix.py's generic (hook doubled, hook on
 top, crowding, inner 16ths, registers), hookstr.py (hook x strings), and out-of-key notes (outside the key AND the
 chord sounding). Reference bands: tools/lab/refs.json. A flag (!) means past the band's limit, not "Wim hears it".
 """
 import json, sys, os, collections, statistics as st
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import coh, midimix, hookstr
+import coh, midimix, hookstr, interplay
 REFS = {k: v for k, v in json.load(open(os.path.join(HERE, 'refs.json'))).items() if not k.startswith('_')}
 PITCHED = ['bass', 'keys', 'chank', 'lead', 'hstr']
 NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
@@ -39,6 +43,7 @@ def metrics(g):
     for p in PITCHED:
         if 'reg_' + p in m: r['reg_' + p] = m['reg_' + p]
     r['notes'] = {p: sum(1 for n in N if n[0] == p) for p in PITCHED}
+    r.update(interplay.measure(g))
     return r
 
 def flagged(k, v):
@@ -108,7 +113,9 @@ def roll(g, parts, b0, b1):
             print(f"{nn(m):<5} " + grid(cells))
 
 def fmt(v): return '   -' if v is None else f"{v:5.1f}"
-KEYS = list(REFS)
+NOTE_KEYS = [k for k in REFS if not REFS[k].get('set')]
+PLAY_KEYS = [k for k in REFS if REFS[k].get('set') == 'interplay']
+KEYS = NOTE_KEYS
 
 def main(a):
     a = list(a)
@@ -116,6 +123,8 @@ def main(a):
         i = a.index('--vs'); a[i:i + 2] = ['--vs=' + a[i + 1]]
     opts = {x.split('=')[0]: (x.split('=', 1) + [''])[1] for x in a if x.startswith('--')}
     pos_args = [x for x in a if not x.startswith('--')]
+    global KEYS
+    KEYS = {'interplay': PLAY_KEYS, 'all': NOTE_KEYS + PLAY_KEYS}.get(opts.get('--set'), NOTE_KEYS)
     G = json.load(open(pos_args[0])); ids = pos_args[1:]
     for i, g in enumerate(G): g.setdefault('id', 'seed' + str(g.get('seed', i)))
     if '--vs' in opts:
@@ -155,17 +164,26 @@ def main(a):
     print('cards: ' + ', '.join(f"{p} {T[p]}" for p in T if T[p]) + (' | sounds: ' + ', '.join(f"{p} {s}" for p, s in (g.get('sounds') or {}).items()) if g.get('sounds') else ''))
     print('notes: ' + ', '.join(f"{p} {m['notes'][p]} (median {nn(int(m['reg_' + p]))})" for p in PITCHED if m['notes'].get(p) and 'reg_' + p in m))
     print(f"\n{'':2}{'metric':<64}{'this':>6}{'records':>9}{'4★':>6}{'≤2★':>6}{'dealt':>7}")
-    for k in KEYS:
+    for k in NOTE_KEYS:
         R = REFS[k]; v = m.get(k)
         f = lambda x: f"{x:g}" if x is not None else '-'
         print(f"{'!' if flagged(k, v) else ' ':2}{R['label']:<64}{fmt(v):>6}{f(R.get('records')):>9}{f(R.get('stars4')):>6}{f(R.get('stars2')):>6}{f(R.get('dealt')):>7}")
-    F = faults(g)
+    print(f"\n{'':2}{'interplay (no limits: a lead, not a verdict)':<64}{'this':>6}{'4★':>6}{'3★':>6}{'≤2★':>6}{'dealt':>7}{'ρ★':>7}")
+    for k in PLAY_KEYS:
+        R = REFS[k]; v = m.get(k)
+        f = lambda x: f"{x:g}" if x is not None else '-'
+        print(f"{'':2}{R['label']:<64}{fmt(v):>6}{f(R.get('stars4')):>6}{f(R.get('stars3')):>6}{f(R.get('stars2')):>6}{f(R.get('dealt')):>7}{R.get('rho', 0):>+7.2f}")
+    F = faults(g) + interplay.events(g)
     cnt = collections.Counter(k for _, k, _ in F)
     print('\nfaults: ' + (', '.join(f"{n} {k}" for k, n in cnt.most_common()) or 'none'))
     lim = int(opts.get('--faults') or 30)
     for s, k, t in sorted(F, key=lambda f: (-int(f[2].split(', ')[-1].split(' ')[0]) if f[1] in ('tritone', 'rub', 'min9/maj7') else 0, f[0]))[:lim]:
         print(f"  {pos(s):<8} {k:<10} {t}")
     if len(F) > lim: print(f"  … {len(F) - lim} more (--faults=N)")
+    if '--grid' in opts:
+        b = (opts.get('--bars') or '1-8').split('-'); b0, b1 = int(b[0]), int(b[-1])
+        for x in range(b0, b1 + 1, 4):
+            print(); print('\n'.join(interplay.grid(g, x, min(b1, x + 3))))
     if '--roll' in opts:
         b = (opts.get('--bars') or '1-8').split('-'); b0, b1 = int(b[0]), int(b[-1])
         parts = (opts.get('--parts') or ','.join(PITCHED)).split(',')

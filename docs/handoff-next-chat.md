@@ -16,6 +16,10 @@ targets in 6.6), `docs/note-system-check-2026-12-17.md`, `docs/card-upgrade-stag
 - Flaky on unchanged beta v1.915 (unseeded deals / timing, not from this work): `hunt_fix_editor_copy_identity`
   (1 fail in 4 runs) and `today_listening_sheet` "groove restored" (2 fails in 4).
 - ANOTHER on the hook-made strings cards: Wim said leave for now.
+- Note-roll viewer: 23 interplay measures (`tools/lab/interplay.py`, `look.py --set=interplay`, `--grid`). Leads on
+  Wim's 23 rated grooves: strings starting while the hook is silent (+0.58), bass on the kick (-0.55), fewer notes a
+  bar (-0.35). Report `docs/listening/interplay-2026-12-18.md`. Leads, not rules: nothing in the dealer reads them.
+- 200 dealt grooves under today's chords / NO 7TH / SUS: `docs/listening/dominants-lab-200-2026-12-18.md`.
 
 ## Wim's order (2026-12-17 evening, his words)
 

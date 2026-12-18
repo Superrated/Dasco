@@ -48,6 +48,17 @@ One door to the note roll of every groove we talk about, and one viewer with the
     python3 tools/lab/look.py /tmp/n.json --by=stars       # group averages (stars, world, lead, hstr)
     python3 tools/lab/look.py /tmp/n.json --json           # the metrics for another script
 
+Interplay between parts (`interplay.py`, 2026-12-18): who starts when and who answers whom, 23 measures on the 16th grid.
+
+    python3 tools/lab/look.py /tmp/n.json --set=interplay            # the list with the interplay columns (--by, --vs too)
+    python3 tools/lab/look.py /tmp/n.json r7 --grid --bars=1-4       # who starts when: one row per part, x start, - sounding
+    python3 tools/lab/look.py /tmp/n.json r7                         # one groove: the interplay table sits under the notes table,
+                                                                     # pile-ups / strings on top of the hook / fills join the fault list
+
+Bands: Wim's 4 / 3 / 2-or-fewer stars and 200 dealt grooves (`refs.json`, `"set": "interplay"`), with the rank correlation
+to his stars. No records band (the corpus is not here) and no limits, so interplay never flags. What followed his stars on
+the 23 rated grooves: `docs/listening/interplay-2026-12-18.md`.
+
 `look.py` reuses `coh.py` (intervals between layers), `midimix.py` (doubling, hook on top, crowding, registers) and
 `hookstr.py` (hook x strings); the bands live in `refs.json` (records' peaks, Wim's 4★ and ≤2★, 1,000 dealt). It reads
 any `deal.mjs` output too. A flag is "past the limit", not "Wim hears it": every rated groove carries at least one.
