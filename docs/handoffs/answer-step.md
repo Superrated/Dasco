@@ -50,6 +50,12 @@ His wishes on record: stabby brass responses; other seats to start with: piano o
   bars landed on a written answer phrase (r1, g1141336, r20: 6 of 6, 6 of 6, 5 of 5), so the three `callresp-*` items
   were playing two answers at once; they now play one. TODAY: `echo-stack-r1`, `echo-stack-italo`. Tests:
   `tools/harness/tests/talk-map.test.mjs`.
+- **Wim's ear on stage 1 and on the answer card (blind, 2026-12-18, `docs/listening/today-2026-12-18-v1.936-one-answer.txt`):**
+  the answer phrase card = the dealt card three of three (not a win): "too busy" in groove #1, "doesn't fit with a
+  string" in groove #22. The echo kept out: the same in #1, the echo on top slightly preferred in ITALO. And: "the
+  timing of call and response should be wider". For stage 3: a sparser answer further from the call; the hook's own
+  notes echoed back as a card of its own; phrases on brass and the other seats, strings rather holding. Whether
+  `ECHO_STACK_OLD` stays off is Wim's open call.
 - **Stage 2: the fitter.** One function every dealt answer card passes (timing + notes above), behind a flag, with the
   two gate numbers per world in the lab (starts inside a hook note; rubs between hook and answer; both to zero) and the
   hand-overs kept at 2-3. Start from `talkMap()` and the 'counter' kind's nudge in `strFromHook`.

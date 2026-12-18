@@ -1,0 +1,22 @@
+TODAY v1.936 — 5/5 rated
+callresp-french-r1 | 3★ | CALL AND RESPONSE · YOUR GROOVE #1: THE STRINGS ANSWER THE HOOK | picked: same (same, blind) | heard last: ANSWERS THE HOOK | A too busy
+callresp-italo | 3★ | CALL AND RESPONSE · ITALO: THE STRINGS ANSWER THE HOOK | picked: same (same, blind) | heard last: AS DEALT | They both are nice
+callresp-cosmic-r22 | 3★ | CALL AND RESPONSE · YOUR GROOVE #22: THE STRINGS ANSWER THE HOOK | picked: same (same, blind) | heard last: AS DEALT | Here a doesnt fit with a string
+echo-stack-r1 | 3★ | ONE ANSWER · YOUR GROOVE #1: THE ECHO STAYS OUT OF THE STRINGS' ANSWER | picked: same (same, blind) | heard last: ONE ANSWER | The timong of call.and respons shoild be not lile this bit wider
+echo-stack-italo | 4★ | ONE ANSWER · ITALO: THE ECHO STAYS OUT OF THE STRINGS' ANSWER | picked: ANSWER PLUS ECHO (slight, blind) | heard last: ANSWER PLUS ECHO
+
+Read (Wim, blind, 2026-12-18 evening, pasted in chat). Which side was A (tdFlip, 48b-tonight.js): callresp-french-r1 and
+callresp-cosmic-r22 A = ANSWERS THE HOOK; callresp-italo, echo-stack-r1, echo-stack-italo A = the old side.
+- CALL AND RESPONSE (the answer phrase card, played with ONE answer since v1.936): the same as the dealt strings card,
+  three of three. Not a win. His comments are about the answer side both times: too busy in groove #1, and in groove
+  #22 the answer phrase does not fit a strings sound.
+- ONE ANSWER (the live echo kept out of the written answer): the same in groove #1, the echo on top slightly
+  preferred in the ITALO groove. The fix did not win by ear; it is a fault fix (two answers in one gap), so the
+  decision is Wim's and is open.
+- His comment on echo-stack-r1 is about the answer itself: the timing of call and response should be wider. What
+  "wider" means (a longer breath before the answer, the answer spread over more time, or call and answer in turns of
+  two bars) is asked in chat.
+What this says for the ANSWER step (docs/handoffs/answer-step.md): the answer phrase as built is too dense and too
+close to the call; the hook's own notes echoed back may please more than an invented phrase (make the echo a card of
+its own); a moving answer phrase suits a strings sound less than a hold does (an argument for brass and the other
+seats to play the phrases). Three grooves, one listener: leads, not rules.
