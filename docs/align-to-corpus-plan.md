@@ -111,7 +111,7 @@ Target: keys on the beats about 40%, guitar in-between 16ths about 30%, strings 
   the kick 31 -> 38 (37). Mean distance 0.36 -> 0.35, beyond one spread 3 -> 2. The old flag deals note for note as beta.
 - A control (beta on another 200 seeds) moves each world's board as much as stage C: read the pooled board. Worth an ear:
   BOOGIE `tritone` and ITALO `m2_close` rose more than the control. Strings and the hook's placement not touched.
-- Waiting for Wim's ear: five TODAY items, group ON THE BEAT (one part's rhythm swapped on a saved groove).
+- Wim's ear, 2026-12-18: the card's own rhythm 4 of 5. **Stage C is OFF since v1.929** (`CARDC_OLD` true by default); see stage D's note.
 
 ## Stage D - the part spread (registers)
 
@@ -133,7 +133,16 @@ near B4-C5 per world.
   range (narrower, 14.8 -> 13.2: the lifts that went were what spread them), guitar share 30% (not attempted, it equals the records).
 - The price: the strings clash a point more on the 20 frozen grooves (3.2 -> 4.2%), ITALO close half steps +0.43 -> +0.78. The
   bass clashes less (7.5 -> 4.7%). Out-of-key and rub do not move: the wider voicings stay legal.
-- Waiting for Wim's ear: five TODAY items, group THE PART SPREAD (one part at a time on saved grooves, then the band).
+**Wim's ear, 2026-12-18 (blind, `docs/listening/today-2026-12-18-v1.928-part-spread.txt`), and what ships in v1.929:**
+- **Stage C is switched OFF** (rule 2): the card's own rhythm won 4 of the 5 ON THE BEAT items (1 strong, 3 slight), 1 the same.
+  `CARDC_OLD` defaults to true; the beat rhythms and the lean stay in the code behind the flag.
+- **Stage D, the strings: OFF** (`SPREAD.hstr.on: false`). `spread-str-r5`: the same, with "String b is just noise" (B was the
+  spread: CELLO ANSWER two octaves down, 85-91 -> 61-67, the octave drop plus the lane lift that went); `spread-str-w10`: the
+  old high held note, slightly. If tried again: one octave at most, never under about C4.
+- **Stage D, the bass: stays** (`spread-bass-live`: the lower bass, strong). **The chords: stay** (`spread-keys-r23`: the same,
+  not rejected). The whole band (`spread-band-r21`): the spread, slightly.
+- The board as it ships (stage C off, strings off; before = `SPREAD_OLD=true` on the same tree): pooled 0.36 -> 0.35,
+  LIVE 0.42 -> 0.41, BOOGIE 0.41 -> 0.39, ITALO 0.41 -> 0.40; keys range 10.4 -> 15.4, bass 40.0 -> 39.1, strings 76.9 (records 70.3).
 
 ## Stage E - harmony
 

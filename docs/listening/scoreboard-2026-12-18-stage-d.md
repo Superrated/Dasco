@@ -84,6 +84,14 @@ Playback-time A/B on saved grooves, one part at a time (`only` → `SPREAD_ONLY`
 HELD NOTE 82 → 71), `spread-bass-live` (a LIVE groove in F sharp, the bass an octave down), `spread-band-r21` (your #21,
 everything). Every older item pins `SPREAD_OLD` and plays as it was built.
 
+## Wim's ear (blind, 2026-12-18, `docs/listening/today-2026-12-18-v1.928-part-spread.txt`) and v1.929
+
+The lower bass: strong win. The chords: the same. The whole band: the spread, slightly. The strings: the same on #5 with
+"String b is just noise" (B was the spread: CELLO ANSWER came down TWO octaves, the octave drop plus the lane lift that
+went), and the old high held note slightly on `w10`. **v1.929: bass and chords stay on, the strings part is off
+(`SPREAD.hstr.on: false`).** The same sitting switched stage C off (own rhythm 4 of 5). The board as it ships: pooled
+0.36 -> 0.35, LIVE 0.42 -> 0.41, BOOGIE 0.41 -> 0.39, ITALO 0.41 -> 0.40; the strings stay at 76.9 (records 70.3).
+
 ## To adjust or revert
 
 One table, `SPREAD` in `src/js/00b-spread.js`. A number changes one thing (the keys' line, the gates per world, the

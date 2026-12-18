@@ -3981,7 +3981,7 @@ async def hook_sound_pairs_and_thick_leads(b, url):
     check(r['voices'] == [3, 2, 2, 2] and abs(r['fatcut'] - 1000) < 0.01, f"the thick patches: detuned voices, fatsoft filter 1000 Hz after the hook rule: {r}")
     check(r['a'] == 'warmbrass' and r['b'] == 'fatsoft' and r['samePat'], f"a hooksnd item: two sounds, the same hook notes: {r}")
     check(r['names'] == ['WARM BRASS', 'FAT SOFT LEAD'], f"sides are named after the patches: {r['names']}")
-    check(r['load'] == [2, 1, 1, 1, 'pStr', 7], f"at load: the seven Wim kept are on (fmsax two voices, the FM strings dark), the rest as shipped: {r['load']}")
+    check(r['load'] == [2, 1, 1, 1, 'pStr', 9], f"at load: the nine Wim kept are on (softhorns and velvetstab joined on v1.928's ratings) (fmsax two voices, the FM strings dark), the rest as shipped: {r['load']}")
     check(r['ta'] == {'tone': 'fatsoft', 'on': True, 'u': 3} and r['tb'] == {'tone': 'fatsoft', 'on': False, 'u': 1}, f"a thick item pins its sound and flips the flag: {r['ta']} {r['tb']}")
     check(r['after'], "leaving the sheet restores the shipped patches")
     check(r['nUp'] == 15 and r['nThick'] == 15 and r['tones'], f"fifteen upgraded sounds, one item each on a known groove: {r}")

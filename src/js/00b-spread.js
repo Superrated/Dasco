@@ -25,7 +25,8 @@ const SPREAD = {
     cap: 79 /* with the guitar playing the chords stayed at or under C5 (72) */
   },
   hstr: {
-    on: true,
+    on: false /* Wim's ear, 2026-12-18: CELLO ANSWER two octaves down was "just noise", the held note slightly better high: the strings stay
+      where they were. true = the lowering below (if tried again: one octave at most, see docs/todo/strings-layer-todo.md) */,
     gate: { live: 79, boogie: 82, italo: 78, all: 79 } /* a card whose middle note in this groove is here or higher plays an octave down:
       the section then sits in the octave under the gate (records: LIVE 71, BOOGIE 74, ITALO 70) */,
     lanes: false /* false = no lift out of the guitar's or the hook's lane */,

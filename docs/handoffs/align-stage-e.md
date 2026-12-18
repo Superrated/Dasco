@@ -7,9 +7,11 @@ behind flags (old behaviour reachable, reset by `tnResetAB()`), land on beta.
 softened dominants, per-world palettes), `docs/listening/scoreboard-2026-12-18-stage-d.md`, `docs/HANDOFF.md`, CLAUDE.md.
 
 **Where stage D left it:** registers are one table, `SPREAD` in `src/js/00b-spread.js` (`SPREAD_OLD` reverts,
-`SPREAD_ONLY` one part). Keys 17 semitones wide with a top line, strings at the records' B flat 4, bass key note F1-E2.
-HOUSE not steered. Six items wait for Wim's ear (THE PART SPREAD x5, `stay-riff-r20`), and the five ON THE BEAT items.
-If his ear turns a part down: `on: false` for that part, or change its number; no code to remove.
+`SPREAD_ONLY` one part). Keys 17 semitones wide with a top line, bass key note F1-E2 (the strings' lowering is built but off).
+HOUSE not steered. **Wim rated everything on 2026-12-18 (`docs/listening/today-2026-12-18-v1.928-part-spread.txt`); v1.929 ships: stage C OFF
+(`CARDC_OLD` true by default), the strings part of the spread OFF (`SPREAD.hstr.on: false`), bass and chords ON, the stay fix ON,
+SOFT HORNS and VELVET STAB upgrades shipped.** So the board's baseline for stage E is v1.929 as it stands; save it first.
+The 15 rated items still sit in TODAY_NOW: park them when stage E adds its own (edit the queue tests once).
 
 **The job (plan, stage E):** keys and guitar play the chord's root on 18-20% of their notes (records 30%) and the flat 7th
 on 12-13% (7-9%); a 7th sounds in 60% of half bars (45%); dominants under 18% (12%). Finish the open lane: softened

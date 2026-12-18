@@ -323,9 +323,10 @@ const THICK_NEW = {
   THICK_OLD = {};
 /* WIM'S PICKS (blind, TODAY 2026-12-18, docs/listening/today-2026-12-18-v1.922-sounds.txt): these upgrades won
    and are the shipped patch now, with the flag off too. Kept as shipped: lofisq, odyssey and obbrass (the old
-   sound won), fatsoft and silkpoly (heard the same). Not rated yet, still on THICK_ON: softhorns, ridestab,
-   velvetstab. */
-const THICK_WON = new Set(['fmgrowl', 'fmwah', 'fmsax', 'steelpan', 'dxstrings', 'dxfullstr', 'hornens']);
+   sound won), fatsoft and silkpoly (heard the same). Rated 2026-12-18 on v1.928
+   (docs/listening/today-2026-12-18-v1.928-part-spread.txt): softhorns (swells) and velvetstab (louder, open on top)
+   won and ship; ridestab stays as shipped. */
+const THICK_WON = new Set(['fmgrowl', 'fmwah', 'fmsax', 'steelpan', 'dxstrings', 'dxfullstr', 'hornens', 'softhorns', 'velvetstab']);
 const thickCopy = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
 for (const id of Object.keys(THICK_NEW)) {
   /* the shipped patch as the load-time passes left it, for exactly the keys the upgrade touches */

@@ -308,7 +308,7 @@ const keysAll = k => (KEYS_LIB[k] || KEYS_LIB.piano).concat(KEYS_NEW[k] || KEYS_
    weight = exp(tilt x (beat share - "and" share)) over the whole deck, so every rhythm stays in it. HOUSE is not tilted
    (decision 4: its records are not the target); the new rhythms are dealt there at their plain share.
    CARDC_OLD = the deal as before (the new rhythms never dealt, no tilt); reset by tnResetAB. */
-let CARDC_OLD = false;
+let CARDC_OLD = true; /* Wim's ear, 2026-12-18 (docs/listening/today-2026-12-18-v1.928-part-spread.txt): its own rhythm 4 of 5, so stage C is OFF (plan rule 2); false = the beat-leaning deal */
 const GTR_N0 = 26 /* GTR_LIB entries before stage C */,
   CARDC_TILT = { keys: { live: 3, boogie: 0.5, italo: 1, cosmic: 1 }, chank: { live: 2.4, boogie: 2.6, italo: 3, cosmic: 2 } };
 /* a rhythm's lean: (starts on the beat - starts on the "and") / starts; the guitar's muted and dead strokes count half */

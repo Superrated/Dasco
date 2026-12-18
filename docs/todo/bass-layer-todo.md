@@ -1,6 +1,6 @@
 # Bass layer to-do (to 9/10)
 
-- [ ] v1.928 (beta): THE PART SPREAD (align-to-corpus stage D, `00b-spread.js`, `SPREAD_OLD`): the key note sits between F1 and E2 (`SPREAD.bass.low: 29`; it was G1 to F sharp 2), so F and F sharp drop an octave. Middle note 40.2 -> 39.4 (records 37.8); `low: 28` would give 38.8 with the key note on E1. Bass clash on the 20 grooves 7.5 -> 4.7%. Waits for Wim's ear: `spread-bass-live`.
+- [x] v1.928 (beta): THE PART SPREAD (align-to-corpus stage D, `00b-spread.js`, `SPREAD_OLD`): the key note sits between F1 and E2 (`SPREAD.bass.low: 29`; it was G1 to F sharp 2), so F and F sharp drop an octave. Middle note 40.2 -> 39.4 (records 37.8); `low: 28` would give 38.8 with the key note on E1. Bass clash on the 20 grooves 7.5 -> 4.7%. Wim's ear 2026-12-18: the lower bass, strong win. Stays on.
 - [x] v1.859: editor copy keeps written approaches' own tone/direction and bakes generated step-14 approaches; sub-bass slide glide 0.03 -> 0.008 with closeness-chosen octave.
 
 ## Phase 1 inconsistent / weirdly placed

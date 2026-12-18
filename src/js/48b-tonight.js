@@ -138,7 +138,7 @@ function tnResetAB() {
   SPREAD_OLD = false; /* THE PART SPREAD (align-to-corpus stage D): on beta for Wim's ear, the old registers stay reachable */
   SPREAD_ONLY = null; /* ... and a TODAY item may spread one part only */
   STAY_OLD = false; /* STAY FIX: the shipped stay riffs keep their home pitch; the old following stays reachable */
-  CARDC_OLD = false; /* ON THE BEAT (align-to-corpus stage C): on beta for Wim's ear, the old deal stays reachable */
+  CARDC_OLD = true; /* ON THE BEAT (align-to-corpus stage C): switched off by Wim's ear (2026-12-18), the new deal stays reachable */
   EB_HOOK = true;
   PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = false; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK, GROWN CALL: Wim rated them 2026-12-18, shipped on */
   if (typeof hookEchoSet === 'function') hookEchoSet();
