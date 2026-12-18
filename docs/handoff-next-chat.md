@@ -19,6 +19,9 @@ targets in 6.6), `docs/note-system-check-2026-12-17.md`, `docs/card-upgrade-stag
 - Note-roll viewer: 23 interplay measures (`tools/lab/interplay.py`, `look.py --set=interplay`, `--grid`). Leads on
   Wim's 23 rated grooves: strings starting while the hook is silent (+0.58), bass on the kick (-0.55), fewer notes a
   bar (-0.35). Report `docs/listening/interplay-2026-12-18.md`. Leads, not rules: nothing in the dealer reads them.
+- **The plan Wim asked for (2026-12-18): `docs/align-to-corpus-plan.md`** - stages 0, A-G to bring the dealt grooves in line
+  with the corpus, with the scoreboard (mean distance 0.42 spreads, 7 measures beyond one) and four decisions that are
+  his. Nothing built; wait for his go and his answers.
 - Detailed measures and the viewer app (2026-12-18): `tools/lab/detail.py` (77 measures in six sets), `tools/lab/viewer/`
   (piano roll, flags, trends, heat maps; Wim has it as a private artifact "Groove lab viewer"). Report
   `docs/listening/detail-2026-12-18.md`. Clearest gap to records: at the end of bars 4 and 8 nearly every Dasco part

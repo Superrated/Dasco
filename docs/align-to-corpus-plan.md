@@ -1,0 +1,119 @@
+# Plan: bring the dealt grooves in line with the corpus (2026-12-18)
+
+Wim: "Let's go all in: devise a plan to get the groove dataset aligned to the corpus dataset."
+Evidence: `docs/listening/detail-2026-12-18.md`, `interplay-2026-12-18.md`, the Groove lab viewer (heat maps), 200 dealt
+grooves (v1.917, seed0 50000) against 217 eight-bar full-action record sections. Nothing below is built yet.
+
+## Where we stand (the scoreboard)
+
+91 measures have a trustworthy records band. The distance is counted in spreads of the records (dealt mean minus
+records mean, divided by the records' spread).
+
+- 37 measures within a quarter spread, 31 within a half, 16 between a half and one, 7 beyond one. Mean distance 0.42.
+- By group: shape 0.71, interplay 0.49, hook 0.40, feel 0.37, harmony 0.33, bassline 0.26, registers 0.23.
+- A single dealt groove is inside the records' middle 80% on 86% of the measures, the same as a single record. So the
+  grooves are not wild one by one: the set LEANS the same way on a handful of things. The plan goes after those.
+
+The goal in numbers: mean distance under 0.25, no measure beyond 1, none of the heat-map differences in stages A-D
+visible at a glance, per world. Re-measured on the same 200 seeds after every stage.
+
+## Three rules for the whole plan
+
+1. **Per world, not pooled.** Records map to the four worlds (live 83, boogie 49, italo 42, house 43 sections). Every
+   target below is re-read per world before it is built; a pooled target would pull the worlds together.
+2. **The ear still decides.** Wim's standing rule: do not steer on the corpus alone. Every stage lands behind a flag
+   with TODAY items; a stage his ear rejects is switched off, whatever the scoreboard says.
+3. **Where his 4-star grooves disagree with the records, he chooses first.** Today that is: the bass on the kick
+   (records 42%, his 4 stars 23%), notes per bar (41 against 33), and how often the bass starts on beat one. These are
+   NOT moved toward the records unless he says so (decision 1 below).
+
+## Stage 0 - make the target trustworthy (tools only, no sound change)
+
+- Per-world record bands in `refs.json` and in the viewer (today's bands pool all twelve corpus worlds).
+- Add what the heat maps showed but no measure catches yet: each part's range, its share of all starts, its share of
+  starts on beats / on the "and" / on the in-between 16ths, share of starts per bar.
+- Check the part naming by hand on 20 records in the viewer (is "hook" the melody, is "strings" strings).
+- A better chord reading (it names the true root in 65% of half bars), or drop the chord-based measures from the score.
+- One command that deals the 200 seeds and prints the scoreboard per world: the gate for every later stage.
+
+## Stage A - the phrase ends (largest gap, 3 measures beyond one spread)
+
+Now: at the end of bars 4 and 8, 92% of parts change their rhythm (records 55-63%), nearly four parts play something
+new there (records under one), the drums fill 1.8x (1.1x), the strings put 22% of their starts in bar 4 and again in
+bar 8 (12.5% is even), the snare plays 13% of its hits on the last 16th of a bar (2%).
+Change: one owner per phrase end. Per groove one part gets the fill at bar 4 and one at bar 8 (the drummer by
+default); every other part plays its usual bar. The strings' phrase-end figures, the keys' lift, the bass turnaround,
+the guitar's ring and the snare pickups stop firing together.
+Target: parts changing at bar 4 / 8 around 60%, new-rhythm parts 1, drum fill 1.1-1.3x, strings 13-15% per bar.
+
+## Stage B - eight bars instead of four plus four
+
+Now: bars 5-8 repeat the rhythm of bars 1-4 at 91% (records 72%); in the other six bars only 29% of parts ever leave
+their usual bar (records 43%); the hook is busy for two bars and thin in the third, twice.
+Change: take the variation that stage A removes from the phrase ends and spread it: small changes inside bars 2, 3,
+6, 7, and bars 5-8 as an answer to bars 1-4 (one part at a time).
+Target: rhythm 5-8 against 1-4 about 75%, other-bar changes about 40%, the hook's starts even across the bars.
+
+## Stage C - where in the bar the chord parts play
+
+Now: keys start on the beats 24% of the time and on the "and" 51% (records 44% / 32%); guitar and strings lean the
+same way; guitar and hook use the in-between 16ths less than records (23% and 20% against 34% and 28%).
+Change: rebalance the rhythm libraries of keys, guitar and strings toward patterns that state the beat, and add
+16th-note guitar figures. This is card work: count each library's patterns by where they start, then add and re-weight.
+Target: keys on the beats about 40%, guitar in-between 16ths about 30%, strings on the beats about 50%.
+
+## Stage D - the part spread (registers)
+
+Now: keys cover 12 semitones (records 22), guitar 10 (18); both centre on D4 and half of all starts fall in that one
+octave (41%); guitar plays 37% of all starts (26%), bass 17% (24%); the strings sit a fifth higher than on records
+and share 3 semitones with the keys (18); 4.7% of starts are below C2 (8.4%).
+Change: wider and separate homes. Keys voicings spread over a wider range and move with the chord (their top note moves
+1.2 semitones at a change, records 3.4); guitar gets its own centre away from the keys and plays less; the strings'
+home comes down and widens; the bass uses its low octave more.
+Target: keys range 18+, guitar 15+, keys and guitar centres 3+ semitones apart, guitar share about 30%, strings median
+near B4-C5 per world.
+
+## Stage E - harmony
+
+Now: keys and guitar play the chord's root on 18-20% of their notes (records 30%) and the flat 7th on 12-13% (7-9%);
+a 7th sounds in 60% of half bars (45%); dominant chords under 18% (12%).
+Change: finish the lane already open (`docs/handoffs/chords.md`): the softened dominants (waiting for his ear), the
+world picks the chord colour, voicings that include the root more often.
+Target: per world, from the per-world bands of stage 0.
+
+## Stage F - the hook
+
+Now: 36% of hook moves are leaps of a fourth or more (records 17%, his 4 stars 20%), range 15.5 semitones (11.6,
+his 4 stars 12), 6 short phrases in 8 bars (3.4), phrases end on their longest note 69% of the time (43%).
+Records' melodies are mostly sung, so only the measures where records AND his 4 stars agree are targets: fewer leaps,
+a smaller range. The rewrite of 2026-12-17 moved the written cards; the arps and the grown hooks still leap.
+Target: leaps about 20%, range about 12.
+
+## Stage G - variety (the biggest build, last)
+
+Now: per 100 grooves the bass has 36 different one-bar rhythms (records 66), keys 29 (64), guitar 26 (76), hook 31
+(66), strings 24 (45).
+Change: more rhythms per part, by generating variations of a card's rhythm at deal time (stage B's machinery) and by
+adding patterns where a library is thin. Measured in the viewer's variety table.
+Target: at least 50 per 100 for every part.
+
+## Order, size and how each stage runs
+
+0 (one chat) -> A (one or two) -> C (two: it is library work) -> D (two) -> B (two) -> E (the open lane) -> F (one) -> G (three or more).
+A first because it is the largest gap and mostly a matter of switching things off; G last because it is the most code.
+Each stage: its own branch and flag, lab on the same 200 seeds before and after, the scoreboard per world, 3-5 TODAY
+items on saved grooves, then beta. One stage per chat, from a short handoff.
+
+## Decisions that are Wim's
+
+1. Bass on the kick, notes per bar, bass on beat one: follow his 4 stars (as now) or the records?
+2. Phrase ends: is "one owner" right, or should some worlds keep the big turn (LIVE, with a real drummer)?
+3. Which worlds first: all four together, or one world as the pilot?
+4. Is the corpus the right target for HOUSE? Its records there are 43 sections from four corpus worlds; the French
+   touch references he named are sample-based and may not be what those MIDI files hold.
+
+## Risks
+
+- Aligning to an average flattens character: per-world targets and the variety stage are the guard.
+- The corpus is MIDI transcriptions with rough part naming; stage 0 checks that before anything is built on it.
+- Records and his ear can pull apart (they already do on three measures): rule 2 and decision 1.
