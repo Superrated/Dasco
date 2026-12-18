@@ -218,7 +218,7 @@ Done when: M2 numbers in two sessions in a row.
   guitar like the classic disco breakdown).
 - Song mode: block contrast by subtraction and re-entry rather than new material. Out of scope until M1 is met.
 
-### After the phases — two queued ideas (Wim, 2026-12-18: decided to do both, NOT now)
+### After the phases — two queued ideas (Wim, 2026-12-18) — BOTH BUILT on beta v1.935 (see HANDOFF)
 
 They come after the current engine phases, in this order. The details are proposals, not yet confirmed.
 
@@ -237,8 +237,8 @@ ALL the other chosen layers (scored against the whole band, not just the bass).
   `str-from-hook-answer`); this one plays the answer PHRASE, so it needs another name or replaces that card.
 - Alternative: a second hook sound inside the hook layer (one card, but an extra voice).
 
-Open questions for Wim: keep the chosen card as the 4th on a redeal? The response played by strings, guitar, or a
-second hook sound?
+Wim's answers (2026-12-18): the chosen card stays as the 4th; a bass change flags the later layers; the strings play the
+response, and it replaces ANSWERS THE HOOK.
 
 ## Rule review — every settled rule against this goal
 

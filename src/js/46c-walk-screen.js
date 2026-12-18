@@ -316,6 +316,10 @@ function dealFor(p) {
       };
     }
   }
+  if (typeof redealMark === 'function' && S.walk) {
+    redealMark(p); /* REDEAL ON RETURN: the band this deal was made for */
+    if (S.walk.stale) delete S.walk.stale[p];
+  }
   return c;
 }
 /* v1.0: in BUILD the sample loop joins like any layer: only once you have reached SAMPLE IT */
@@ -338,6 +342,13 @@ function goStep(i) {
     quiet(e);
   }
   if (S.walkSolo) walkSolo(null);
+  /* REDEAL ON RETURN: a bass changed on this visit flags the layers dealt to the old one (47d-redeal.js) */
+  if (WALK[S.walk.step] === 'bass' && i !== S.walk.step)
+    try {
+      redealBassLeft(REDEAL_ARR);
+    } catch (e) {
+      quiet(e);
+    }
   S.walk.step = i;
   /* v1.0 faster digs: opening SAMPLE IT with no loop yet already fetches a record, so the first DIG is (nearly) instant */ if (
     WALK[i] === 'sample' &&
@@ -357,14 +368,25 @@ function goStep(i) {
   S.wPlay = false;
   S.wTweak = false;
   const p = WALK[i];
+  let redealt = false;
   if (p !== 'vox' && p !== 'feel' && p !== 'sample' && !S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
+  else if (redealDue(p, i)) {
+    /* REDEAL ON RETURN: three new cards that fit the whole band as it is now, your pick as the fourth */
+    try {
+      S.walk.cards[p] = redealReturn(p);
+      redealt = true;
+    } catch (e) {
+      quiet(e);
+    }
+  }
+  if (p === 'bass') REDEAL_ARR = pickSig(S.walk.cur.bass);
   /* while a ★ celebration holds the header, the celebrating member keeps the bubble too — the greeting waits */
   const yayLive = S._yay && Date.now() < S._yay.until;
-  if (!yayLive) sgtSay(bandHi(p));
+  if (!yayLive) sgtSay(redealt ? 'Three new cards that fit the band you have now. Yours is the last one.' : bandHi(p));
   S.hintVisit = null;
   refreshWalk();
   /* back on a layer you already picked: now and then a hint about a button you have not tried */
-  if (S.walk.cur[p] || p === 'vox' || p === 'sample' || p === 'feel') {
+  if (!redealt && S.walk.cur[p] || p === 'vox' || p === 'sample' || p === 'feel') {
     const h = sgtHint(p);
     if (h && !yayLive) sgtSay(h);
   }
@@ -447,6 +469,7 @@ function refreshWalkNow() {
     if (k >= WALK.length) return;
     b.classList.toggle('on', k === i);
     b.classList.toggle('done', k !== i && (k < i || !!S.walk.cur[WALK[k]]));
+    b.classList.toggle('stale', k !== i && !!(S.walk.stale && S.walk.stale[WALK[k]])); /* worth a redeal (47d-redeal.js) */
   });
   markSwap();
   bandHead(); /* v1.751 BAND A: this step's player beside the bubble */

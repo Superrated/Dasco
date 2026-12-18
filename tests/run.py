@@ -3542,21 +3542,21 @@ async def today_listening_sheet(b, url):
          AS SHIPPED live, comment, star advances */
       TN.i=0;TN.cur=null;tdDraw();await w(80);
       [...document.querySelectorAll('.tnplay button')][0].click();for(let i=0;i<60&&!S.playing;i++)await w(150); /* the kit gate holds start() until the kits render */
-      o.playing=S.playing&&REV.playing==='hookstep-arp-italo';
+      o.playing=S.playing&&REV.playing==='callresp-french-r1';
       [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
       o.side=TN.side;const cm=document.querySelector('.revcm');cm.value='pedal checked';
       cm.dispatchEvent(new Event('input'));
       [...document.querySelectorAll('.revstars button')][3].click();await w(900);
-      o.advanced=TN.i===1&&S.playing;o.saved=tdLoad()['hookstep-arp-italo'];
+      o.advanced=TN.i===1&&S.playing;o.saved=tdLoad()['callresp-french-r1'];
       o.text=tdText();
       closeSheet();await w(200);
       o.restored=ident()===before&&!S.playing;o.ident=[before,ident()];
       o.seenKept=!!(S.dealSeen&&S.dealSeen.zz===1);
       todaySheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
-    want_ids = ['hookstep-arp-italo', 'hookstep-arp-live', 'hookstep-arp-cosmic', 'gtrnew-broken-r21', 'gtrnew-bursts-live', 'gtrnew-answer-r1', 'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'dom-sus-live', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'vox-big-mic', 'cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'spread-keys-r23', 'spread-str-r5', 'spread-str-w10', 'spread-bass-live', 'spread-band-r21', 'harm-italo-g1141336', 'harm-dom-r5', 'harm-dom-live', 'harm-root-r23', 'harm-col-r20', 'stay-riff-r20', 'eight-house-r1', 'eight-italo-r7', 'eight-live-busy', 'eight-italo-strings', 'eight-hook-r7', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
-    check(r['n'] == 104 and r['ids'] == want_ids and len(set(r['ids'])) == 104, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/6 rated'), f"title/header: {r['title']} {r['header']}")
+    want_ids = ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'dom-sus-live', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'vox-big-mic', 'cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'spread-keys-r23', 'spread-str-r5', 'spread-str-w10', 'spread-bass-live', 'spread-band-r21', 'harm-italo-g1141336', 'harm-dom-r5', 'harm-dom-live', 'harm-root-r23', 'harm-col-r20', 'hookstep-arp-italo', 'hookstep-arp-live', 'hookstep-arp-cosmic', 'gtrnew-broken-r21', 'gtrnew-bursts-live', 'gtrnew-answer-r1', 'stay-riff-r20', 'eight-house-r1', 'eight-italo-r7', 'eight-live-busy', 'eight-italo-strings', 'eight-hook-r7', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
+    check(r['n'] == 107 and r['ids'] == want_ids and len(set(r['ids'])) == 107, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/3 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     # cut 1500 x0.7: the hook rule's HOOKCUT_MUL lands on every HOOK2 cut
@@ -3567,8 +3567,8 @@ async def today_listening_sheet(b, url):
     check(not badb, f"sides with an empty bass: {badb}")
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
-    check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'AS IT WAS', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/6 rated') and r['text'].startswith('TODAY v') and 'hookstep-arp-italo | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'AS DEALT', f"star saves + advances: {r['saved']}")
+    check(r['text'].split('\n')[0].endswith('— 1/3 rated') and r['text'].startswith('TODAY v') and 'callresp-french-r1 | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (the second item follows the rated first): {r['restored']} {r['resume']} {(lambda a,b:(lambda i:[len(a),len(b),a[max(0,i-150):i+150],b[max(0,i-150):i+150]])(next((k for k in range(min(len(a),len(b))) if a[k]!=b[k]),-1)))(*r['ident'])}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -3770,7 +3770,7 @@ async def today_blind_pick(b, url):
     check(r['picks'] == ['A++', 'A+', 'SAME', 'B+', 'B++'], f"pick row: {r['picks']}")
     check(r['saved']['pick'] == r['wantB'] and r['saved']['how'] == 'strong' and r['saved']['st'] == 5, f"B++ saves the real B side, strong: {r['saved']} want {r['wantB']}")
     check(' · ' in r['after'][1], f"real names shown after the pick: {r['after']}")
-    check(r['open'] is False and r['openStars'][0] == '1★' and not r['openSides'][0].startswith('A'), f"👁 opens named sides and stars: {r}")
+    check(r['open'] is False and r['openStars'][0] == '1★' and not r['openSides'][0].startswith('A ·'), f"👁 opens named sides and stars: {r}")
     check('picked: ' + r['wantB'] in (r['copy'] or ''), f"COPY RESULTS carries the pick: {r['copy']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -3789,7 +3789,7 @@ async def today_ratings_migration(b, url):
       localStorage.setItem('dd_tonight',JSON.stringify({'drums-disco':{st:4,c:'first new',side:'CALIBRATED'},
         'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'}}));
       localStorage.setItem('dd_tonight3',JSON.stringify({'t3-italo':{st:5,c:'lines checked',side:'NEW LINE'}}));
-      localStorage.setItem('dd_today',JSON.stringify({'hookstep-arp-italo':{st:3,c:'today wins',side:'MOVES BY STEP'},
+      localStorage.setItem('dd_today',JSON.stringify({'callresp-french-r1':{st:3,c:'today wins',side:'MOVES BY STEP'},
         'drums-disco':{st:2,c:'today version',side:'OLD POCKET'}}));
       todaySheet();await w(150);
       const o={resume:TN.i,load:tdLoad(),text:tdText(),
@@ -3803,10 +3803,10 @@ async def today_ratings_migration(b, url):
     L = r['load']
     check(L['drums-disco']['st'] == 2 and L['drums-disco']['c'] == 'today version', f"dd_today wins on conflict: {L.get('drums-disco')}")
     check(L['t3-italo']['st'] == 5 and L['t3-italo']['c'] == 'lines checked' and L['t3-italo']['side'] == 'NEW LINE', f"tonight3 rating migrated intact: {L.get('t3-italo')}")
-    check(L['hookstep-arp-italo']['st'] == 3 and L['hookstep-arp-italo']['c'] == 'today wins', f"dd_today rating kept: {L.get('hookstep-arp-italo')}")
+    check(L['callresp-french-r1']['st'] == 3 and L['callresp-french-r1']['c'] == 'today wins', f"dd_today rating kept: {L.get('callresp-french-r1')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/6 rated') and 'hookstep-arp-italo | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/3 rated') and 'callresp-french-r1 | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores (the first item rated, the second is next): {r['resume']}")
@@ -3906,8 +3906,8 @@ async def today_queue_reset(b, url):
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['hookstep-arp-italo', 'hookstep-arp-live', 'hookstep-arp-cosmic', 'gtrnew-broken-r21', 'gtrnew-bursts-live', 'gtrnew-answer-r1'], f"live queue: {r['on']}")
-    check(r['reset'] == 0 and r['all'] == 104, f"the retired definitions are deleted, not just off: {r}")
+    check(r['on'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22'], f"live queue: {r['on']}")
+    check(r['reset'] == 0 and r['all'] == 107, f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4695,12 +4695,12 @@ async def today_batches_of_six(b, url):
       o.hop=!!hopBtn;
       if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    check(r['order'] == ['hookstep-arp-italo', 'hookstep-arp-live', 'hookstep-arp-cosmic', 'gtrnew-broken-r21', 'gtrnew-bursts-live', 'gtrnew-answer-r1'], f"the queue is the live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [6], f"the active queue (stages F and G) is one batch of 6: {len(r['order'])} items, sizes {r['sizes']}")
-    check(r['first'] == 'hookstep-arp-italo' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
-    check(r['walk'] == ['hookstep-arp-italo', 'hookstep-arp-live', 'hookstep-arp-cosmic', 'gtrnew-broken-r21', 'gtrnew-bursts-live', 'gtrnew-answer-r1', 'gtrnew-answer-r1', 'gtrnew-answer-r1'], f"SKIP walks the batch and stops at its end: {r['walk']}")
+    check(r['order'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [3], f"the active queue (stages F and G) is one batch of 3: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['first'] == 'callresp-french-r1' and r['hdr1'] == 'BATCH 1 · 1 of 3 · 0 of 3 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
+    check(r['walk'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'callresp-cosmic-r22', 'callresp-cosmic-r22', 'callresp-cosmic-r22', 'callresp-cosmic-r22', 'callresp-cosmic-r22'], f"SKIP walks the batch and stops at its end: {r['walk']}")
     check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")
-    check(r['atFull'] == 'hookstep-arp-italo' and r['hdrFull'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated', f"fully rated, batch 1 reopens at its head with the full count: {r['atFull']} / {r['hdrFull']}")
+    check(r['atFull'] == 'callresp-french-r1' and r['hdrFull'] == 'BATCH 1 · 1 of 3 · 3 of 3 rated', f"fully rated, batch 1 reopens at its head with the full count: {r['atFull']} / {r['hdrFull']}")
     check(not r['hop'], f"one batch only: no hop offered when it is done: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -7470,7 +7470,7 @@ async def hunt_fix_retired_sheet_items(b, url):
       o.active = tdOrder().map(i => TODAY[i].id);
       return o; }''')
     check(r['gone'], f"both sheet-fault items are deleted from the queue: {r}")
-    check(r['active'] == ['hookstep-arp-italo', 'hookstep-arp-live', 'hookstep-arp-cosmic', 'gtrnew-broken-r21', 'gtrnew-bursts-live', 'gtrnew-answer-r1'], f"the sheet's active order is the live queue (TODAY_NOW, stages F and G: THE HOOK MOVES BY STEP, A NEW GUITAR RHYTHM; everything else parked): {r['active']}")
+    check(r['active'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22'], f"the sheet's active order is the live queue (TODAY_NOW: CALL AND RESPONSE): {r['active']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

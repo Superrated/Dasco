@@ -50,11 +50,11 @@ export function register(t) {
       evalIn(
         app,
         `(()=>{const it=TODAY.filter(x=>x.kind==='hookstep');HOOKSTEP_OLD=true;tnResetAB();
-          return JSON.stringify({ids:it.map(x=>x.id),on:it.every(x=>!x.off),grv:it.every(x=>!!TODAY_GROOVES[x.grv]),reset:HOOKSTEP_OLD})})()`
+          return JSON.stringify({ids:it.map(x=>x.id),on:it.every(x=>!x.off||x.off==='parked'),grv:it.every(x=>!!TODAY_GROOVES[x.grv]),reset:HOOKSTEP_OLD})})()`
       )
     );
     assert.deepEqual(r.ids, ['hookstep-arp-italo', 'hookstep-arp-live', 'hookstep-arp-cosmic']);
-    assert.ok(r.on && r.grv, 'the three items are on the sheet and replay grooves that exist');
+    assert.ok(r.on && r.grv, 'the three items are on the sheet or parked after rating, and replay grooves that exist');
     assert.equal(r.reset, false, 'tnResetAB puts the stage back on');
   });
 

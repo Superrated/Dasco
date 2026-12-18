@@ -76,12 +76,12 @@ export function register(t) {
             const sk=()=>S.players.chank.pat.map(e=>e?(e.k||'x'):'.').join('');rhySwapSide(x,false);const a=sk();rhySwapSide(x,true);const b=sk();
             return a!==b&&b.replace(/\\./g,'').length>=16});
           GTRVAR_OLD=true;GTRNEW_ON=false;tnResetAB();
-          return JSON.stringify({ids:it.map(x=>x.id),gi:it.map(x=>x.gi),on:it.every(x=>!x.off),diff,reset:[GTRVAR_OLD,GTRNEW_ON]})})()`
+          return JSON.stringify({ids:it.map(x=>x.id),gi:it.map(x=>x.gi),on:it.every(x=>!x.off||x.off==='parked'),diff,reset:[GTRVAR_OLD,GTRNEW_ON]})})()`
       )
     );
     assert.deepEqual(r.ids, ['gtrnew-broken-r21', 'gtrnew-bursts-live', 'gtrnew-answer-r1']);
     assert.deepEqual(r.gi, [33, 34, 35]);
-    assert.ok(r.on, 'the three items are on the sheet');
+    assert.ok(r.on, 'the three items are on the sheet or parked after rating');
     assert.deepEqual(r.diff, [true, true, true], 'each item plays a different, sounding guitar rhythm on its new side');
     assert.deepEqual(r.reset, [false, true], 'tnResetAB: the turn-taking deal on, the three rhythms dealt (rated 2026-12-18)');
   });

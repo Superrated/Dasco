@@ -149,6 +149,7 @@ function tnResetAB() {
   STAY_OLD = false; /* STAY FIX: the shipped stay riffs keep their home pitch; the old following stays reachable */
   CARDC_OLD = true; /* ON THE BEAT (align-to-corpus stage C): switched off by Wim's ear (2026-12-18), the new deal stays reachable */
   EB_HOOK = true;
+  ANSWERS_OLD = false; /* CALL AND RESPONSE: the strings' answer phrase is dealt (beta, waits for Wim's ear) */
   PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = false; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK, GROWN CALL: Wim rated them 2026-12-18, shipped on */
   if (typeof hookEchoSet === 'function') hookEchoSet();
   TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */
@@ -313,6 +314,7 @@ function tnSetup(x) {
   /* v1.915: every item so far was built before the avoid list, the hook-made strings cards and GROWN CALL were
      dealt, so it deals as it was (its own sides set these where they judge them). */
   PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = true;
+  ANSWERS_OLD = true; /* CALL AND RESPONSE: no item before it dealt the answer phrase */
   /* PHRASE ENDS, ONE OWNER: every item from before it plays its phrase ends as they were when it was built; the
      pown items set their own side */
   PHRASE_OWN_OLD = x.kind === 'pown' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'pickup';

@@ -20,7 +20,7 @@ export function register(t) {
     assert.equal(a, on, 'the default deal is not the flags-on deal');
     assert.ok(/fromHook/.test(a), 'no generated card in the default deal');
     assert.ok(!/fromHook/.test(b), 'a generated card was dealt with the flags set to as it was');
-    assert.ok(!/"fromHook":"(answer|stabs)"/.test(a), 'ANSWERS or STABS was dealt: they lost the blind test');
+    assert.ok(!/"fromHook":"stabs"/.test(a), 'STABS was dealt: it lost the blind test (ANSWERS is call and response now, dealt again)');
   });
 
   t.test('avoid_list_keeps_avoided_strings_out_when_enough_cards_stay', async () => {
@@ -88,11 +88,11 @@ export function register(t) {
           for(const kind of ['answer','with','counter','stabs','run']){const q=strFromHook(kind,rng(7));if(!q.some(Boolean))continue;out.cards++;
             q.forEach((e,s)=>{if(!e)return;
               if(o[s]===2)out.inside.push(kind+'@'+s);
-              if(!['ost','cm','hit','run'].includes(e.t)||(e.t==='ost'&&!(e.len>0)))out.inside.push('bad event '+kind+'@'+s);
+              if(!['ost','cm','hit','run','line'].includes(e.t)||(e.t==='line'&&kind!=='answer')||(e.t==='ost'&&!(e.len>0)))out.inside.push('bad event '+kind+'@'+s);
               if((kind==='stabs'||kind==='run'||kind==='answer')&&o[s])out.answerNearHook.push(kind+'@'+s)})}
           HOOKSTR_OLD=false;const D=dealPass('hstr');HOOKSTR_OLD=true;
           if(D.length!==4||!D.every(Boolean))out.inside.push('short deal');
-          out.dealt+=D.filter(c=>c.f&&c.f.fromHook).length;D.forEach(c=>{if(c.f&&['answer','stabs'].includes(c.f.fromHook))out.inside.push('dealt '+c.f.fromHook)});
+          out.dealt+=D.filter(c=>c.f&&c.f.fromHook).length;D.forEach(c=>{if(c.f&&c.f.fromHook==='stabs')out.inside.push('dealt '+c.f.fromHook)}); /* ANSWERS is dealt again since call and response (2026-12-18) */
           const g=D.find(c=>c.f&&c.f.fromHook);if(g){applyCard(g);if(!S.players.hstr.pat.some(Boolean))out.inside.push('empty pattern '+g.title)}}
         return JSON.stringify(out)})()`
       )

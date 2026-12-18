@@ -1948,8 +1948,8 @@ function strClassic(st, r) {
    1 / 3 / 28 % of the strings' starts at 4 / 3 / 2 stars or fewer), and the hook card decides most of it: for the
    long-note hooks hardly a library strings card stays clear. So two strings cards are built from the hook that is
    playing, and neither can start inside one of its notes:
-     answer  a long note in every gap of the hook (a beat and a half or more of silence), from an 8th after the
-             hook stops until a 16th before it comes back
+     answer  CALL AND RESPONSE (2026-12-18): a phrase of its own in every gap after a hook phrase (a dotted quarter
+             or more of silence), the call's rhythm and its contour turned over, ending open mid-loop and home at the end
      with    one held note under every hook phrase: it starts with the phrase's first note and ends with its last
      counter the counter melody (whole and half notes, by step, against the hook's direction: strCounter), with
              every note start moved off the hook's sounding notes: onto a hook start or into silence
@@ -1987,9 +1987,41 @@ function strFromHook(kind, r) {
     turn = Math.floor(rr() * 3);
   if (!o.some(Boolean)) return q;
   if (kind === 'answer') {
-    /* which chord note each answer holds: fifth, third, fifth, root (the last one comes home), started anywhere */
-    const C = [2, 1, 2, 0];
-    let k = turn;
+    /* CALL AND RESPONSE (Wim, 2026-12-18: the response played by the strings, replacing the long notes ANSWERS played,
+       which lost his blind test). The hook calls, the strings answer in the gap it leaves with a phrase of their own:
+       the call's rhythm (as much of it as fits the gap, from the first 8th after the hook stops to a 16th before it
+       returns), its contour turned upside down (or, one deal in three, echoed a third lower), started from where the
+       call ended. A response mid-loop ends open on the fifth (the question stays), the last one of the four bars comes
+       home to the root. A gap shorter than a dotted quarter, or one no hook phrase came before, gets nothing. The notes
+       are scale steps ('line' events, i counted from the key note near E4): one that would rub a chord note lands on
+       the chord, a passing step that does not rub stays. */
+    let DN = [[]];
+    try {
+      DN = dealNotes('lead', S.players.lead.pat, null);
+    } catch (e) {
+      quiet(e);
+    }
+    if (!DN || !DN.length) DN = [[]];
+    const home = pcNear(S.key, 64),
+      sci = m => {
+        /* nearest scale index (0 = the key note near E4, 7 = an octave up) */
+        let best = 0,
+          bd = 99;
+        for (let i = -7; i < 21; i++) {
+          const x = home + SCALE[((i % 7) + 7) % 7] + 12 * Math.floor(i / 7),
+            dd = Math.abs(x - m);
+          if (dd < bd) {
+            bd = dd;
+            best = i;
+          }
+        }
+        return best;
+      },
+      top = st => {
+        const ns = (DN[st % DN.length] || []).filter(isFinite);
+        return ns.length ? Math.max(...ns) : null;
+      },
+      G = [];
     for (let a = 0; a < 64; ) {
       if (o[a]) {
         a++;
@@ -1997,18 +2029,48 @@ function strFromHook(kind, r) {
       }
       let b = a;
       while (b < 64 && !o[b]) b++;
-      /* the gap is a..b: start on the first 8th at least a 16th after the hook stopped (the very start of the
-         pattern needs no wait), stop a 16th before the hook returns */
-      let st = a === 0 ? 0 : a + 1 + ((a + 1) % 2);
-      const end = b === 64 ? 64 : b - 1;
-      while (end - st >= 3) {
-        /* a long gap is bowed again at every bar line */
-        const cut = Math.min(end, (Math.floor(st / 16) + 1) * 16),
-          stop = end - cut < 3 ? end : cut;
-        q[st] = { t: 'ost', c: C[k++ % 4], len: (stop - st) * 0.95 };
-        st = stop;
-      }
+      if (a > 0 && b - a >= 6) G.push([a, b]);
       a = b;
+    }
+    const echo = turn === 1,
+      lastGap = G.length ? G[G.length - 1] : null;
+    for (const [a, b] of G) {
+      /* the call: the hook phrase that ends at a (back to a beat of silence or the pattern start) */
+      let ps = a - 1,
+        quietRun = 0;
+      while (ps > 0 && quietRun < 4) quietRun = o[--ps] ? 0 : quietRun + 1;
+      const call = [];
+      for (let s = ps; s < a; s++) if (o[s] === 1 && top(s) != null) call.push([s, sci(top(s))]);
+      if (!call.length) continue;
+      const st = a + 1 + ((a + 1) % 2),
+        end = b === 64 ? 64 : b - 1;
+      if (end - st < 3) continue;
+      /* the response's rhythm: the call's onsets shifted into the gap, at most five notes */
+      let on = call.map(([s]) => st + (s - call[0][0])).filter(x => x < end - 1);
+      if (on.length < 2) on = [st, st + 2, st + 4].filter(x => x < end - 1);
+      on = on.slice(0, 5);
+      if (on.length < 2) continue;
+      const c0 = call[0][1],
+        cEnd = call[call.length - 1][1],
+        start = cEnd + (cEnd > 4 ? -1 : 1),
+        idx = on.map((_, k) => {
+          const d = (call[Math.min(k, call.length - 1)][1] - c0) | 0;
+          return echo ? start - 2 + d : start - d;
+        });
+      /* the phrase sits in the strings' lane: moved by whole octaves so its middle is near the A above the key note */
+      const mid = idx.reduce((x, y) => x + y, 0) / idx.length,
+        sh = Math.round((5 - mid) / 7) * 7;
+      for (let k = 0; k < idx.length; k++) idx[k] += sh;
+      /* the last note: open on the fifth mid-loop, home on the root at the end of the four bars */
+      const goal = a === lastGap[0] && b === lastGap[1] ? 0 : 4,
+        lastI = idx[idx.length - 1],
+        oct = Math.round((lastI - goal) / 7) * 7;
+      idx[idx.length - 1] = goal + oct;
+      on.forEach((s, k) => {
+        const i = Math.max(-2, Math.min(12, idx[k])),
+          nx = k + 1 < on.length ? on[k + 1] : Math.min(end, s + 8);
+        q[s] = { t: 'line', i, len: Math.max(1, (nx - s) * 0.9), resp: 1 };
+      });
     }
   } else if (kind === 'counter') {
     /* a note on beats 1 and 3 of every bar; where that step falls inside a hook note it moves to the nearest step

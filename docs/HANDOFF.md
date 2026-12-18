@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.930)
+## Now (main v1.897 · beta v1.935)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -24,6 +24,19 @@ Grep them, don't read them whole. Code state only here — no listening results 
 - **Ratings and listening findings are public**: `docs/listening/` (reverses the earlier workspace-only rule).
 - Groove lab: `tools/lab/` (deal + measure 1,000 grooves in Node, deterministic per seed).
 
+
+**Beta v1.935 (2026-12-18): the master plan's two queued ideas, built (Wim's answers: keep the pick as the 4th card, flag
+on a bass change, strings play the response, it replaces ANSWERS).** REDEAL ON RETURN (`47d-redeal.js`, `REDEAL_OFF`,
+`REACH_ALL` in `reached()`): back on a picked layer whose band changed since its deal, 3 new cards scored against every
+picked layer + your pick as the 4th (a MINE pick: 4 new); drums keep four drummers; a changed bass dots chords, guitar,
+hook, strings (`S.walk.stale`, `#wsteps .stale`). No TODAY item: it changes what is offered, not a groove's sound.
+CALL AND RESPONSE (`strFromHook('answer')`, `ANSWERS_OLD`): the strings answer each hook phrase in its gap with a phrase
+(the call's rhythm, contour turned over or echoed, open on the 5th mid-loop, home on the root at the end), dealt in the
+4th hook-made slot beside the run. TODAY: `callresp-french-r1`, `callresp-italo`, `callresp-cosmic-r22` (the six v1.932
+items parked). Tests: `tools/harness/tests/{redeal,call-response}.test.mjs`. **Next (Wim): the bass cards; first step
+done: `docs/listening/bass-cards-vs-corpus-2026-12-18.md` (`tools/lab/bass_cards.{mjs,py}`), waits for his read.**
+Pre-existing failures on unchanged beta v1.933: `magic_button_varies_written_notes`, `arranger_articulation_marks`,
+`hunt_fix_editor_copy_identity`.
 
 **Align-to-corpus programme (2026-12-18, plan: `docs/align-to-corpus-plan.md`): stage 0 done** (scoreboard per world, per-world
 bands, placement measures; baseline in `docs/listening/scoreboard-2026-12-18-baseline.md`). `sh tools/lab/board.sh` is the gate for

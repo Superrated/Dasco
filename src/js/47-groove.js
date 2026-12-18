@@ -520,7 +520,14 @@ const overlap = (a, b) => {
   });
   return n / a.size;
 };
-const reached = p => WALK.indexOf(p) < S.walk.step;
+/* REDEAL ON RETURN (47d-redeal.js): while a return deal is scored, every layer already picked counts as reached, the
+   later ones too, so the new cards fit the whole band and not only the layers before this step. Only true inside
+   redealReturn's synchronous deal. */
+let REACH_ALL = false;
+const reached = p => {
+  const i = WALK.indexOf(p);
+  return i < S.walk.step || (REACH_ALL && i !== S.walk.step && !!(S.walk.cur && S.walk.cur[p] && S.walk.cur[p].title));
+};
 
 /* v1.497 COHERENT DEALING (20-groove MIDI test): the dealer scored rhythm only, never pitch. dealNotes gives the
    approximate pitches a pattern will play (chord voicings for keys/guitar/strings, hookPitchOf for the hook), so
@@ -1556,11 +1563,12 @@ function strCardClass(pat) {
    (export docs/listening/today-2026-12-18-v1.914.txt: str-pair-avoid a strong win, the hook-made cards three wins
    of five), so both are ON by default; true = as it was. */
 let PAIRAVOID_OLD = false,
-  HOOKSTR_OLD = false;
+  HOOKSTR_OLD = false,
+  ANSWERS_OLD = false; /* CALL AND RESPONSE (2026-12-18): true = the answer phrase card is not dealt (as before) */
 /* the strings cards made from the hook (strFromHook): name, the card's line, short = stabs or runs (any strings
    sound fits; the long-note kinds take a sound that holds) */
 const STR_HOOK = {
-  answer: { n: 'ANSWERS THE HOOK', d: 'long notes in the gaps of your hook' },
+  answer: { n: 'ANSWERS THE HOOK', d: 'a phrase back in every gap your hook leaves' } /* call and response, 2026-12-18 */,
   with: { n: 'WITH THE HOOK', d: 'one held note under each hook phrase' },
   counter: { n: 'COUNTERS THE HOOK', d: 'a slow line by step, moving against your hook' },
   stabs: { n: 'STABS IN THE GAPS', d: 'offbeat stabs only where your hook is silent', short: 1 },
@@ -1839,7 +1847,8 @@ function dealPass(p) {
        fit score reads a picture of long notes as a poor fit, and the point is that they are always on offer. The
        third place gets a sustained kind (with / counter), the fourth the run when the hook leaves a gap for it,
        else the other sustained kind. A HOLDS THE BASS in the third place gives way. ANSWERS and STABS lost Wim's
-       blind test (2026-12-18) and are no longer dealt; strFromHook still builds them for their TODAY items. */
+       blind test (2026-12-18); STABS is no longer dealt. ANSWERS was rebuilt as call and response (the strings answer
+       each hook phrase with a phrase) and is dealt again (ANSWERS_OLD = not dealt). */
     if (p === 'hstr' && !HOOKSTR_OLD && partChosen('lead') && out.length >= 4) {
       const has = k => strFromHook(k, rng(1)).filter(Boolean).length >= 2,
         pick = L => {
@@ -1847,7 +1856,9 @@ function dealPass(p) {
           return A.length ? A[Math.floor(Math.random() * A.length)] : null;
         },
         k1 = pick(['with', 'counter']),
-        k2 = pick(['run']) || pick(['with', 'counter'].filter(k => k !== k1)),
+        /* CALL AND RESPONSE (Wim, 2026-12-18): the fourth place is the run or the answer phrase, whichever the hook
+           leaves room for (both: a coin), else the other sustained kind (ANSWERS_OLD: the run only) */
+        k2 = pick(ANSWERS_OLD ? ['run'] : ['run', 'answer']) || pick(['with', 'counter'].filter(k => k !== k1)),
         mk = (kind, slot) => {
           if (!kind) return;
           const used = out.filter((c, i) => i !== slot).map(c => c.snd),

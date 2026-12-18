@@ -1286,6 +1286,45 @@ const TODAY = [
     kind: 'eighthook',
     sides: [true, false],
     grv: 'r7'
+  },
+  /* CALL AND RESPONSE ON TWO INSTRUMENTS (Wim, 2026-12-18: the strings play the response, replacing ANSWERS THE HOOK,
+     whose long held notes lost his blind test). The hook calls; in every gap it leaves after a phrase the strings answer
+     with a phrase of their own: the call's rhythm, its contour turned over (one deal in three echoed a third lower), open
+     on the fifth mid-loop, home on the root at the end of the four bars (strFromHook 'answer', 24-generators.js). Only the
+     strings' pattern changes: the strings sound, the level and every other part stay. ANSWERS_OLD = not dealt. Three
+     saved grooves whose hook leaves room for it, one per world. */
+  {
+    id: 'callresp-french-r1',
+    g: 'CALL AND RESPONSE',
+    t: 'CALL AND RESPONSE · YOUR GROOVE #1: THE STRINGS ANSWER THE HOOK',
+    q: 'Your groove #1, everything the same but the strings. On one side they play the card you were dealt. On the other they wait while the hook plays and answer each hook phrase with a short phrase of their own in the gap it leaves. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'r1',
+    str: { fromHook: 'answer' },
+    strName: 'ANSWERS THE HOOK'
+  },
+  {
+    id: 'callresp-italo',
+    g: 'CALL AND RESPONSE',
+    t: 'CALL AND RESPONSE · ITALO: THE STRINGS ANSWER THE HOOK',
+    q: 'A saved ITALO groove, everything the same but the strings. On one side they play the runs they were dealt. On the other they answer the hook: a short phrase in each gap after a hook phrase, the last one coming home. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'g1141336',
+    str: { fromHook: 'answer' },
+    strName: 'ANSWERS THE HOOK'
+  },
+  {
+    id: 'callresp-cosmic-r22',
+    g: 'CALL AND RESPONSE',
+    t: 'CALL AND RESPONSE · YOUR GROOVE #22: THE STRINGS ANSWER THE HOOK',
+    q: 'Your groove #22, everything the same but the strings. On one side they hold the long note they were dealt. On the other they answer each hook phrase with a short phrase in the gap it leaves. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'r22',
+    str: { fromHook: 'answer' },
+    strName: 'ANSWERS THE HOOK'
   }
 ];
 
@@ -1411,6 +1450,9 @@ const TODAY_KEEP = [
   'gtrnew-broken-r21',
   'gtrnew-bursts-live',
   'gtrnew-answer-r1',
+  'callresp-french-r1',
+  'callresp-italo',
+  'callresp-cosmic-r22',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -1425,7 +1467,8 @@ const TODAY_KEEP = [
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
 });
-/* THE QUEUE NOW (2026-12-18, stages F and G): THE HOOK MOVES BY STEP items, then A NEW GUITAR RHYTHM; BIG MIC parked. The five THE LAYERS AGREE
+/* THE QUEUE NOW (2026-12-18): the three CALL AND RESPONSE items. The six v1.932 items (THE HOOK MOVES BY STEP, A NEW GUITAR
+   RHYTHM) are rated (docs/listening/today-2026-12-18-v1.932-hook-step-guitar.txt) and parked. Before: stages F and G; BIG MIC parked. The five THE LAYERS AGREE
    items (stage E) are rated (docs/listening/today-2026-12-18-v1.930-layers-agree.txt) and parked. The 15 items of v1.928 (ON THE
    BEAT, THE PART SPREAD, the stay riff, three hook sounds) are rated (docs/listening/today-2026-12-18-v1.928-part-spread.txt) and parked.
    Before that (Wim, 2026-12-18: "remove everything except this and the edited sounds"): the ON
@@ -1435,12 +1478,9 @@ TODAY.forEach(x => {
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
    by adding it here. */
 const TODAY_NOW = [
-  'hookstep-arp-italo' /* THE HOOK MOVES BY STEP (stage F, 2026-12-18): three grown arps; the five harm items are rated and parked */,
-  'hookstep-arp-live',
-  'hookstep-arp-cosmic',
-  'gtrnew-broken-r21' /* A NEW GUITAR RHYTHM (stage G, 2026-12-18): three candidate rhythms, dealt only after a win or a draw */,
-  'gtrnew-bursts-live',
-  'gtrnew-answer-r1'
+  'callresp-french-r1' /* CALL AND RESPONSE (2026-12-18): the strings answer the hook; the six v1.932 items are rated and parked */,
+  'callresp-italo',
+  'callresp-cosmic-r22'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
