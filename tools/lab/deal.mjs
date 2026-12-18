@@ -23,7 +23,7 @@ const JS = seed => `(()=>{NOTE_ONLY=true;${PRE};let sd0=${seed};Math.random=()=>
   MT=(p,t,m,len,vel)=>{const ci=S.ciNow,ct=CH[ci]?chordNotes(ci,0,true).map(x=>((x%12)+12)%12):[];for(const x of (Array.isArray(m)?m:[m]))if(isFinite(x))cap.push([p,Math.round(t/d*100)/100,Math.round((len||0.2)/d*100)/100,Math.round(x),Math.round((vel??1)*100)/100,ci,ct]);return keep(p,t,m,len,vel)};
   kick=(t,v,g)=>{cap.push(['kick',Math.round(t/d*100)/100,1,36,v??1,0,[]]);return kk(t,v,g)};snare=(t,v)=>{cap.push(['snare',Math.round(t/d*100)/100,1,38,v??1,0,[]]);return sn(t,v)};clap=(t,v,p)=>{cap.push(['snare',Math.round(t/d*100)/100,1,39,v??1,0,[]]);return cl(t,v,p)};
   let err=null;try{PL.forEach(q=>dropCache(q));stop();S.nextT=0;start();S.nextT=0;for(let s=0;s<128;s++){schedStep(S.nextT);S.nextT+=d}stop()}catch(e){err=String(e)}finally{MT=keep;kick=kk;snare=sn;clap=cl}
-  const t0=0;return JSON.stringify({seed:${seed},err,version:VERSION,world:S.world,pack:S.pack,bpm:S.bpm,key:S.key,scale:SCALE.map(q=>(q+S.key)%12),titles,notes:cap})})()`;
+  const t0=0;return JSON.stringify({seed:${seed},err,version:VERSION,world:S.world,pack:S.pack,col:chordColour(),slots:S.slots,ch:CH.map(c=>[(S.key+c.off)%12,c.t]),bpm:S.bpm,key:S.key,scale:SCALE.map(q=>(q+S.key)%12),titles,notes:cap})})()`;
 const out = [];
 for (let i = 0; i < N; i++) {
   const app = await loadWholeApp();
