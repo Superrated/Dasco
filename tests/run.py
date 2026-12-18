@@ -3798,10 +3798,11 @@ async def today_queue_reset(b, url):
 
 @test
 async def strings_from_the_hook_cards_in_the_app(b, url):
-    """STRINGS FROM THE HOOK + HOOK x STRINGS BY THE CARD (2026-12-17, both off by default until Wim has judged
-    them): with HOOKSTR_OLD off the strings step shows the two cards made from the hook, each can be picked,
-    plays strings notes, opens its tweak view on a second tap, and survives a save and reload of the groove; with
-    the flags at their defaults no such card is dealt. tnResetAB puts both flags back."""
+    """STRINGS FROM THE HOOK + HOOK x STRINGS BY THE CARD (2026-12-17; on by default since v1.915, Wim's
+    ratings): the strings step shows the cards made from the hook (WITH, COUNTERS, RUNS BACK; ANSWERS and STABS
+    are no longer dealt), each can be picked, plays strings notes, opens its tweak view on a second tap, and
+    survives a save and reload of the groove. A second tap on GROWN goes answer arp -> call -> line (the motif is
+    not in the cycle). tnResetAB puts the shipped defaults back."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{let sd0=4242;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();const W=ms=>new Promise(r=>setTimeout(r,ms));const o={errs:[]};
       pickStyle({w:'italo'});for(const q of ['drums','bass','keys','chank','perc','lead']){goStep(WALK.indexOf(q));await W(60);const cs=(S.walk.cards[q]||[]).filter(c=>!c.mine&&c.f);pickCard(q==='lead'?(cs.find(c=>c.f.hook!=null&&!c.f.grown&&!fromBass(c))||cs[0]):cs[0]);await W(60);stop()}
@@ -3820,14 +3821,14 @@ async def strings_from_the_hook_cards_in_the_app(b, url):
         newLoop(false);grooveApply({s:snap,name:''});o.reload=JSON.stringify(S.players.hstr.pat)===before&&!!S.players.hstr.spec.fromHook}
       GROWNVAR_OLD=false;const gc=grownCard([]);const f0=gc.f.grownFlav;gc.f.grownFlav=2;gc.f.hookEv=grownEv(Math.random,2);try{grownRegrow(gc);await W(150);o.regrow=[S.players.lead.spec.grownFlav,S.players.lead.pat.filter(Boolean).length];grownRegrow(gc);await W(150);o.regrow.push(S.players.lead.spec.grownFlav,S.players.lead.pat.filter(Boolean).length)}catch(e){o.errs.push('regrow: '+(e&&e.message||e))}stop();
       tnResetAB();o.flags1=[PAIRAVOID_OLD,HOOKSTR_OLD,GROWNVAR_OLD];return o}''')
-    check(r['def'] == 0 and r['flags0'] == [True, True], f"flags default to as-it-was, no generated card dealt: {r['def']} {r['flags0']}")
-    check(r['n'] == 4 and len(r['titles']) >= 1 and set(r['titles']) <= {'ANSWERS THE HOOK', 'WITH THE HOOK', 'COUNTERS THE HOOK', 'STABS IN THE GAPS', 'RUNS BACK TO THE HOOK'} and r['shown'] == len(r['titles']), f"generated cards on the strings step: {r['titles']} shown {r['shown']} of {r['n']}")
+    check(r['def'] >= 1 and r['flags0'] == [False, False], f"flags default on, a generated card is dealt: {r['def']} {r['flags0']}")
+    check(r['n'] == 4 and len(r['titles']) >= 1 and set(r['titles']) <= {'WITH THE HOOK', 'COUNTERS THE HOOK', 'RUNS BACK TO THE HOOK'} and r['shown'] == len(r['titles']), f"generated cards on the strings step: {r['titles']} shown {r['shown']} of {r['n']}")
     check(not r['errs'], f"picking a generated card threw: {r['errs']}")
     for c in r['cards']:
         check(c['ev'] >= 1 and c['inside'] == 0 and c['played'] > 0 and c['spec'].get('fromHook'), f"a generated card has notes, none starting inside a hook note, and plays: {c}")
     check(r.get('reload'), f"a groove with a generated strings card comes back the same: {r.get('reload')}")
-    check(r.get('regrow') and r['regrow'][0] == 3 and r['regrow'][2] == 4 and r['regrow'][1] >= 6 and r['regrow'][3] >= 6, f"a second tap on GROWN reaches the motif and the call, each with notes: {r.get('regrow')}")
-    check(r['flags1'] == [True, True, True], f"tnResetAB puts the flags back: {r['flags1']}")
+    check(r.get('regrow') and r['regrow'][0] == 4 and r['regrow'][2] == 0 and r['regrow'][1] >= 6 and r['regrow'][3] >= 4, f"a second tap on GROWN reaches the call, then the line, each with notes: {r.get('regrow')}")
+    check(r['flags1'] == [False, False, False], f"tnResetAB puts the shipped defaults back: {r['flags1']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -7467,7 +7468,8 @@ async def hunt_fix_editor_copy_identity(b, url):
     machinery may drop or shift the pin (measured: 1–6 notes on the
     card, losses only at pin steps, additions only inside pin bars)."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async () => { const w = ms => new Promise(r => setTimeout(r, ms)); ensureAudio();
+    # v1.915: pinned to the deal it was written on (the avoid list and the hook-made strings now deal other cards)
+    r = await pg.evaluate('''async () => { const w = ms => new Promise(r => setTimeout(r, ms)); ensureAudio(); PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = true;
       const plan = async p => { let rs = 777; Math.random = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
         PL.forEach(q => dropCache(q)); stop(); const sdv = sd(); await ctx.suspend(); start(); const t0 = S.nextT; MREC = { t0, ev: [] };
         for (let s = 0; s < 128; s++) { schedStep(S.nextT); S.nextT += sdv; }

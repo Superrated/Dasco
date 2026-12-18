@@ -120,7 +120,7 @@ function tnResetAB() {
   HOOKDB_OLD = HOOKGRID_OLD = false; /* HOOK ROOM: the shipped hook is 3 dB down and on the grid (echoes kept) */
   hookPatSet(false); /* HOOK PATTERNS REWRITTEN: the shipped default is the rewritten card */
   GROWN_OLD = false; /* GROWN MELODIC: the shipped default grows stepwise lines */
-  PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = true; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK: off by default until Wim has judged them */
+  PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = false; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK, GROWN CALL: Wim rated them 2026-12-18, shipped on */
   if (typeof hookEchoSet === 'function') hookEchoSet();
   TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */
   ARR_ON = false; /* SCORE ENGINE prototype (52-arranger.js): the shipped default plays as dealt */
@@ -278,6 +278,9 @@ function tnSetup(x) {
     hookPatSet(true);
     GROWN_OLD = true;
   }
+  /* v1.915: every item so far was built before the avoid list, the hook-made strings cards and GROWN CALL were
+     dealt, so it deals as it was (its own sides set these where they judge them). */
+  PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = true;
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band

@@ -1534,10 +1534,11 @@ function strCardClass(pat) {
    carries `av`: the strings cards measured to get in its way, in notes (they rub or crowd it) or in timing (they
    start inside its notes). tools/cards: pair-matrix.json -> convert.mjs -> avoid-to-app.py -> data/hooks.json.
    On the strings step an avoided card goes to the back of the deal, like a busy clash (shown only when fewer than
-   four cards fit); the same on the hook step when the strings were chosen first. Both flags default to "as it
-   was" until Wim has judged them (TODAY str-pair-avoid, str-from-hook-answer, str-from-hook-with). */
-let PAIRAVOID_OLD = true,
-  HOOKSTR_OLD = true;
+   four cards fit); the same on the hook step when the strings were chosen first. Wim rated both 2026-12-18
+   (export docs/listening/today-2026-12-18-v1.914.txt: str-pair-avoid a strong win, the hook-made cards three wins
+   of five), so both are ON by default; true = as it was. */
+let PAIRAVOID_OLD = false,
+  HOOKSTR_OLD = false;
 /* the strings cards made from the hook (strFromHook): name, the card's line, short = stabs or runs (any strings
    sound fits; the long-note kinds take a sound that holds) */
 const STR_HOOK = {
@@ -1783,16 +1784,17 @@ function dealPass(p) {
     /* STRINGS FROM THE HOOK: two of the four strings cards are built from the hook that is playing (the last two
        places: the wild card and the third card), the first two stay library cards. They are put in directly: the
        fit score reads a picture of long notes as a poor fit, and the point is that they are always on offer. The
-       third place gets a sustained kind (with / answer / counter), the fourth a rhythmic one (stabs / run) when
-       the hook leaves a gap for it, else a second sustained kind. A HOLDS THE BASS in the third place gives way. */
+       third place gets a sustained kind (with / counter), the fourth the run when the hook leaves a gap for it,
+       else the other sustained kind. A HOLDS THE BASS in the third place gives way. ANSWERS and STABS lost Wim's
+       blind test (2026-12-18) and are no longer dealt; strFromHook still builds them for their TODAY items. */
     if (p === 'hstr' && !HOOKSTR_OLD && partChosen('lead') && out.length >= 4) {
-      const has = k => strFromHook(k, rng(1)).filter(Boolean).length >= (k === 'stabs' ? 1 : 2),
+      const has = k => strFromHook(k, rng(1)).filter(Boolean).length >= 2,
         pick = L => {
           const A = L.filter(has);
           return A.length ? A[Math.floor(Math.random() * A.length)] : null;
         },
-        k1 = pick(['with', 'answer', 'counter']),
-        k2 = pick(['stabs', 'run']) || pick(['with', 'answer', 'counter'].filter(k => k !== k1)),
+        k1 = pick(['with', 'counter']),
+        k2 = pick(['run']) || pick(['with', 'counter'].filter(k => k !== k1)),
         mk = (kind, slot) => {
           if (!kind) return;
           const used = out.filter((c, i) => i !== slot).map(c => c.snd),

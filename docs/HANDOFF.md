@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.914)
+## Now (main v1.897 · beta v1.915)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -46,12 +46,15 @@ migrates onto a resolution pass, one part per step, old path behind a flag until
   and SPACE THEME are out of the deal. Rule: a note on a quarter beat is a chord note. TODAY `hook-pat-vocal`,
   `hook-grown-line`. Every older TODAY item deals from the hook library as it was (`tnSetup`), so it still plays its
   groove. Waits for Wim's ear.**
-  **Beta v1.914 = v1.913 with the TODAY queue reordered (the eight new items are next for Wim, at 27-34 of 43;
-  `TODAY_LATE`, 48a) and `tune-notcoherent-18` removed (no more ear pairs on #18).**
-  **Beta v1.913 (2026-12-18), all OFF by default behind three flags, eight TODAY items wait for Wim's ear:** the
-  dealer reads a measured hook x strings avoid list (`PAIRAVOID_OLD`); five strings cards are generated from the
-  hook (`HOOKSTR_OLD`: answers, with, counters, stabs in the gaps, runs back); two more grown hook kinds
-  (`GROWNVAR_OLD`: motif, call and answer). Detail: `docs/handoff-next-chat.md`.
+  **Beta v1.915 (2026-12-18): Wim rated 42 of 43 TODAY items (`docs/listening/today-2026-12-18-v1.914.txt`) and
+  the three v1.913 flags are ON by default:** the dealer reads the hook x strings avoid list (`PAIRAVOID_OLD`,
+  str-pair-avoid a strong win); three strings cards made from the hook are dealt (`HOOKSTR_OLD`: WITH, COUNTERS,
+  RUNS BACK won; ANSWERS and STABS lost and are no longer dealt, `strFromHook` still builds them for their items);
+  GROWN deals CALL AND ANSWER (`GROWNVAR_OLD`; MOTIF lost, built only for its item, not dealt, not in the tap-again
+  cycle). Every TODAY item deals with the three flags as it was (`tnSetup`). Lab, 200 grooves x 4 strings cards:
+  starts inside a hook note >10% of the time 25% -> 13%, note trouble >10 20% -> 11%. Scorecard unchanged (saved
+  grooves carry their cards). The ratings' wider message: most note fixes rated "same" / "too much going on", the
+  comments point at the lead sound and the hook/strings balance. Detail: `docs/handoff-next-chat.md`.
   **Card upgrade: stage 1 (measure) and stage 2 (card format v2, `docs/card-format-v2.md`, `data/v2/`, `tools/cards/`;
   not read by the app) are done. Next = stage 3, see `docs/handoff-next-chat.md`.**
 - Stage merge (DEAL → SHAPE → FIT → VOICE → FEEL): FEEL merged (`feelPass`, 50-sequencer.js, `FEEL_OLD`).
@@ -117,10 +120,8 @@ pushes; whoever ships updates this handoff and the relevant
 
 ## The TODAY queue is the gate
 
-- The queue on `beta` (v1.906) is 28 live items in batches of six; tap the BATCH line to step to the next batch.
-  Batch 5 = the score engine's first ear test (`arr-*`, four of Wim's rated grooves); batch 4 = the bass and guitar
-  migration items; batches 1-3 = strings, patch-cutoff and basics items. All wait for Wim's ear.
-  The 2026-12-13 chat ratings and the sheet faults found then are in `docs/handoff-archive/`.
+- The queue on `beta` (v1.915) is 43 items in batches of six; Wim rated 42 on 2026-12-18 (export above); only
+  `str-room-above` is unrated. Earlier exports: `docs/listening/`; the 2026-12-13 chat ratings: `docs/handoff-archive/`.
 - Rules (also in CLAUDE.md): one unified TODAY sheet; every batch that
   changes dealt or generated sound adds its items in the same commit,
   append-only ids, A/B built from a flag with the old behaviour reachable

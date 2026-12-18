@@ -1,4 +1,4 @@
-# Handoff for the next chat (2026-12-17 19:00, beta v1.911, no app change since)
+# Handoff for the next chat (2026-12-18 03:40, beta v1.915)
 
 Read first: CLAUDE.md, this file, `docs/music-guide.md` (the musical design document: hook rules, per-world peak
 targets in 6.6), `docs/note-system-check-2026-12-17.md`, `docs/card-upgrade-stage1b.md`.
@@ -13,11 +13,31 @@ targets in 6.6), `docs/note-system-check-2026-12-17.md`, `docs/card-upgrade-stag
   the hook", compatibility by the card, old saved grooves need not keep playing (cards may be renumbered or
   removed), no more ear pairs on #18.
 
-## State (2026-12-18 03:40): beta v1.914. Eight new TODAY items wait for Wim's ear (43 in the queue).
+## State (2026-12-18 03:40): beta v1.915. Wim rated 42 of 43 TODAY items; the v1.913 flags are ON.
 
-v1.914 only reorders the queue: Wim had rated the first 26 (export `docs/listening/today-2026-12-17-v1.907.txt`),
-so the eight v1.913 items now sit at 27-34, the two v1.912 hook items at 35-36, the older unrated ones last
-(`TODAY_LATE`, 48a-today-items.js). `tune-notcoherent-18` is deleted (Wim: no more ear pairs on #18).
+Export: `docs/listening/today-2026-12-18-v1.914.txt` (blind picks; most are "slight"). What it decided:
+- `str-pair-avoid` 5★ strong: the avoid list is on. Hook-made strings: WITH, COUNTERS, RUNS BACK won; ANSWERS and
+  STABS lost: only the three winners are dealt (third place WITH/COUNTERS, fourth RUNS BACK or the other sustained).
+- `hook-grown-call` won, `hook-grown-motif` lost to the line: GROWN deals CALL (dice > 0.78 of the non-arp deals);
+  the tap-again cycle is line, arp, answer arp, call. MOTIF stays buildable for its item only.
+- `hook-grown-line` (walks through the key) won: already the default (`GROWN_OLD` false). `hook-pat-vocal`: same,
+  "don't like either, probably a synth sound thing".
+- Hook 3 dB down and on the grid won both hook-room items; the side picked blind was the DRY one both times (Wim
+  earlier rejected a dry hook: noted, not re-opened). `str-room-under`: as it was, "the lead sound is just horrible".
+- Migration / note-fix items: mostly "same", "too much going on, can't hear". Strings checks won slightly 4 times;
+  old won slightly for the guitar knock, chord colours in key, the keys passing chord and the looser feel. Patch
+  items: VOX SYNTH open and BREATH LEAD peak kept (strong), HOUSE PIANO decay kept (strong). `tune-notcoherent-1`:
+  "lead too silent, strings too loud, something in between".
+- Every TODAY item deals with the three flags as it was (`tnSetup`); test `hunt_fix_editor_copy_identity` pinned
+  to its old deal. Lab after the flip (200 grooves x 4 cards): starts inside a hook note >10% 25% -> 13%, note
+  trouble >10 20% -> 11%; 377 of 800 dealt cards are hook-made.
+
+**Next (the ratings' message):** the ear hears sound and balance, not note fixes. Candidates: the lead/hook sounds
+Wim calls horrible, the hook vs strings level ("something in between"), then the decided-old A/B paths can be cut
+(each rated item lets a flag and its old path go). Pre-existing test failures on beta, not from v1.915:
+`magic_button_varies_written_notes`, `patch_cutoff_flags_flip_the_four_fixes`.
+
+## v1.913 (for reference)
 
 v1.913 adds three things, each OFF by default behind a flag (the default deal is unchanged, 400 lab deals
 byte-identical), each with TODAY items that play old against new on one saved groove:
@@ -33,9 +53,7 @@ with more than 10% of their starts inside hook notes 25% -> 14% (avoid list + ge
 10: 21% -> 12%. Each generated kind scores under the library on both. The new hook kinds, 120 of each: steps 34-37%,
 leaps 18%, 2-4% of notes a semitone from another part (the line: 3%).
 
-**Next:** Wim's ratings decide which flags flip. If the generated strings win, the order of work is: flip
-`HOOKSTR_OLD`, re-measure, then decide whether the avoid list is still needed. Not done: the tweak page and MINE on
-the generated cards; the band's own string hits (below); the lab's walk step (below).
+Not done: the tweak page and MINE on the generated cards; the band's own string hits (below); the lab's walk step (below).
 
 ## Before that (2026-12-17 20:45): the hook rewrite, on beta since v1.912.
 

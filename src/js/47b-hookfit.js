@@ -511,8 +511,9 @@ function grownArpEv(r, flav) {
   return ev.sort((a, b2) => a[0] - b2[0]);
 }
 /* MORE KINDS OF GROWN HOOK (2026-12-18, Wim: "more generated string and hook variety?"). Two more flavours next
-   to the line (0) and the arps (1, 2), dealt only when GROWNVAR_OLD is false (default true, "as it was", until
-   Wim has judged TODAY hook-grown-motif and hook-grown-call):
+   to the line (0) and the arps (1, 2). Wim's blind test (2026-12-18): CALL won, MOTIF lost to the line. So
+   GROWNVAR_OLD defaults to false and deals CALL; MOTIF is built only for its TODAY item (not dealt, not in the
+   tap-again cycle). GROWNVAR_OLD = true deals as it was:
      3 MOTIF  one idea of three or four notes: stated in bar 1, played again on the next chord in bar 2 (or bar 2
               rests), a chord note higher in bar 3, and in bar 4 its first two notes and a long note home. The SHAPE
               repeats (the line flavour repeats only its rhythm and picks fresh notes each bar).
@@ -521,7 +522,9 @@ function grownArpEv(r, flav) {
    Same rules as the line: a note on a quarter beat is a chord note, a note of the key is reached by step, a note
    that rubs another part moves a step. Rhythm from a small set of disco motif rhythms, the one sharing most
    starts with the bassline preferred. */
-let GROWNVAR_OLD = true;
+let GROWNVAR_OLD = false;
+/* the GROWN card's tap-again cycle: line, arp, answer arp (and call) */
+const grownCycle = () => (GROWNVAR_OLD ? [0, 1, 2] : [0, 1, 2, 4]);
 const GROWN_RH3 = [[0, 3, 6], [0, 4, 6], [0, 2, 4], [0, 6, 8], [2, 4, 8], [0, 3, 8], [4, 6, 8], [0, 4, 10]],
   GROWN_RH4 = [[0, 2, 4, 8], [0, 3, 6, 8], [0, 4, 6, 10], [2, 4, 6, 8], [0, 3, 6, 10]],
   GROWN_SH3 = [[0, 1, 2], [0, 2, 1], [0, 1, -1], [0, -1, 1], [0, 0, 2], [0, -1, -2], [0, 2, 4]],
@@ -772,7 +775,7 @@ function grownCard(used) {
     /* arp by world: full worlds deal the arp flavour often, straight worlds
        mostly the line, sometimes the gesture */
     dice = Math.random(),
-    flav = dice < (arpFullWorld() ? 0.55 : 0.2) ? 1 : !GROWNVAR_OLD && dice > 0.78 ? 4 : !GROWNVAR_OLD && dice > 0.56 ? 3 : 0;
+    flav = dice < (arpFullWorld() ? 0.55 : 0.2) ? 1 : !GROWNVAR_OLD && dice > 0.78 ? 4 : 0;
   return {
     p: 'lead',
     rs: rint(),
@@ -797,7 +800,8 @@ const grownSub = (flav, nm) =>
   ' · tap again for another flavour · ' +
   nm;
 function grownRegrow(c) {
-  const flav = ((c.f.grownFlav || 0) + 1) % (GROWNVAR_OLD ? 3 : 5);
+  const C = grownCycle(),
+    flav = C[(C.indexOf(c.f.grownFlav || 0) + 1) % C.length];
   c.f = { ...c.f, grownFlav: flav, hookEv: grownEv(Math.random, flav) };
   c.sub = grownSub(flav, (SOUNDS.lead.find(x => x[0] === c.snd) || [0, c.snd])[1]);
   c.rs = rint();
@@ -812,10 +816,8 @@ function grownRegrow(c) {
       : flav === 2
         ? GROWNVAR_OLD
           ? 'GROWN ANSWER: starts high, dips, comes back. Tap again for the line.'
-          : 'GROWN ANSWER: starts high, dips, comes back. Tap again for the motif.'
-        : flav === 3
-          ? 'GROWN MOTIF: one small idea, said again on each chord, with a new ending. Tap again for call and answer.'
-          : flav === 4
+          : 'GROWN ANSWER: starts high, dips, comes back. Tap again for call and answer.'
+        : flav === 4
             ? 'GROWN CALL: two bars ask, two bars answer, with air in between. Tap again for the line.'
             : 'GROWN again, a new take from the same bassline. FIT can tailor it, WRITE can change it.'
   );
