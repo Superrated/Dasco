@@ -25,6 +25,10 @@ Grep them, don't read them whole. Code state only here — no listening results 
 - Groove lab: `tools/lab/` (deal + measure 1,000 grooves in Node, deterministic per seed).
 
 
+**Align-to-corpus programme (2026-12-18, plan: `docs/align-to-corpus-plan.md`): stage 0 done** (scoreboard per world, per-world
+bands, placement measures; baseline in `docs/listening/scoreboard-2026-12-18-baseline.md`). `sh tools/lab/board.sh` is the gate for
+every later stage (needs the private corpus repo's `sections8.json`). **Next: stage A (phrase ends)**, one chat, behind a flag.
+
 **Main line: the wrong-notes programme = the simplification spec** (`~/workspace/dasco-simplification/SPEC.md`,
 mechanism census in `docs/mechanism-registry.md`). One chord track + one legality function, then each part
 migrates onto a resolution pass, one part per step, old path behind a flag until judged:

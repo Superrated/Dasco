@@ -36,6 +36,17 @@ visible at a glance, per world. Re-measured on the same 200 seeds after every st
 - A better chord reading (it names the true root in 65% of half bars), or drop the chord-based measures from the score.
 - One command that deals the 200 seeds and prints the scoreboard per world: the gate for every later stage.
 
+**Stage 0 is done (2026-12-18, beta).** Results and the baseline board: `docs/listening/scoreboard-2026-12-18-baseline.md`.
+- Per-world record bands: `tools/lab/bands_world.json` (`scoreboard.py --write-bands`); the viewer flags and range bars
+  use the groove's own world (build.py `BANDSW`), and the per-measure page shows each world's middle 80% and gap.
+- The heat-map measures are measures now: set `placement` in `detail.py` (37, in `refs.json`), scored on the board.
+- Part naming checked (`corpus_naming_check.py`): sound for the main layers; weak lead and register-only bass in about 44% and
+  30% of records; duplicate tracks fixed (`corpus_sections.py` keeps identical notes once, `sections8.json` re-cut, the
+  board moves 0.01). Chord reading: 65.5% true roots, a 7th-aware reader gets 75%; not adopted, the board shows a 'no chords' row.
+- One command: `sh tools/lab/board.sh [--save F | --vs F] [--pre='FLAG=true'] [--world=italo]`. Pooled plan-91 row reproduces
+  the plan's 0.42. Baseline: ALL 0.44 pooled, 0.50 live, 0.50 boogie, 0.51 italo, 0.53 house; 9 pooled measures beyond 1.
+- Read next: stage A is the largest gap in every world (`end_owners`, `sn_last16`, `str_b4/b8`, `drum_fill`).
+
 ## Stage A - the phrase ends (largest gap, 3 measures beyond one spread)
 
 Now: at the end of bars 4 and 8, 92% of parts change their rhythm (records 55-63%), nearly four parts play something

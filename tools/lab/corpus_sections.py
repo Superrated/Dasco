@@ -16,6 +16,7 @@ Parts are named from the track's General MIDI program and name: bass (32-39, 'ba
 the melody -> lead (a 'lead' / 'melody' / 'vocal' track or a synth lead 80-87; failing that the highest part that is
 not strings). Brass, pads and everything else are left out ('other'). Channel 10: kick 35/36, snare 38/40, clap 39,
 hats 42/44/46 -> drums. The note-on velocity is kept (0..1).
+Notes that two tracks of the same part play identically (same step, same pitch) are kept once (2026-12-18).
 A record needs a bass and two more named parts in its 8 bars to be used. Bars are counted from the file's start in
 4/4, as the analyzer does; played timing is kept (look.py rounds to the 16th where it needs a grid).
 """
@@ -117,6 +118,12 @@ def section(path, world, fid):
             if p: rows.append([p, round(s, 2), 1, n['midi'], n['vel'], None, []])
         elif lab.get(n['part']) in PIT:
             rows.append([lab[n['part']], round(s, 2), round(min(n['dur'] * 4, 128 - s), 2), n['midi'], n['vel'], None, []])
+    # two tracks playing the same part note for note (a doubled bass, a layered kit: 12% of the bass rows before this) count once
+    seen = set(); uniq = []
+    for r in sorted(rows, key=lambda r: r[1]):
+        k = (r[0], round(r[1], 2), r[3])
+        if k not in seen: seen.add(k); uniq.append(r)
+    rows = uniq
     have = {r[0] for r in rows}
     if 'bass' not in have or len(have & set(PIT)) < 3: return None
     return {'id': fid, 'world': world, 'bars': [b0 + 1, b0 + 8], 'of': nb, 'parts': sorted(have), 'notes': sorted(rows, key=lambda r: r[1])}

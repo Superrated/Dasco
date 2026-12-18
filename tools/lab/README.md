@@ -31,6 +31,8 @@ Measurements (Python, standard library only):
 | `matrix.mjs` + `matrix.py` + `matrix_report.py` | every hook card in every scale (portability) and every hook x strings pair planned together; ranked tables (`docs/card-upgrade-stage1b.md`) |
 | `corpus_strings_check.py CORPUS_MIDI_DIR` | how many corpus files have a strings part we can name |
 | `sidequest/` | the note-system check's scripts (`docs/note-system-check-2026-12-17.md`) |
+| `scoreboard.py A.json B.json` | **the scoreboard** (align-to-corpus plan): per world, dealt grooves against the records, distance in spreads, per group, furthest measures, `--save` / `--vs` before-after, `--write-bands`; `sh tools/lab/board.sh` deals the 200 fixed seeds and runs it |
+| `corpus_naming_check.py MIDI_DIR` | how each record's tracks were named (instrument, why) and how often the naming rests on a guess |
 | `dasco_same_ruler.py` | Dasco grooves measured with the corpus analyser's own `metrics()` (`corpus_analyze.py`) |
 
 ## Look at any groove: `notes.mjs` + `look.py` (2026-12-17)

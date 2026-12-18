@@ -20,17 +20,23 @@ NO_R = {'hs_answer', 'hs_ontop', 'hook_gap_fill', 'wall', 'hk_phrase_len', 'hk_p
 WMAP = {'philly': 'live', 'sunset': 'live', 'classic': 'live', 'rink': 'boogie', 'garage': 'boogie', 'italo': 'italo', 'cosmic': 'italo',
         'munich': 'italo', 'paris': 'french', 'jack': 'french', 'modern': 'french', 'plateau': 'french'}
 REFS = look.REFS
+BANDSW = json.load(open(os.path.join(LAB, 'bands_world.json')))   # per-world records bands (scoreboard.py --write-bands)
+MIN_W = 15                                                       # fewest records a world band may rest on
 
 
 def arg(a, k):
     return a[a.index(k) + 1] if k in a else None
 
 
-def r_flag(k, v):
+def r_flag(k, v, w=None):
+    """w = the groove's Dasco world: its records' own middle 80% is used when that world has one (n >= MIN_W), else the pooled band"""
     R = REFS.get(k)
     if R is None or v is None: return 0
     if 'limit' in R: return (1 if R['bad'] == 'hi' else -1) if look.flagged(k, v) else 0
-    if k in NO_R or R.get('rec_p10') is None or (R.get('records_n') or 0) < 100: return 0
+    if k in NO_R: return 0
+    B = (BANDSW.get(w) or {}).get(k)
+    if B and B['n'] >= MIN_W: return 1 if v > B['p90'] else -1 if v < B['p10'] else 0
+    if R.get('rec_p10') is None or (R.get('records_n') or 0) < 100: return 0
     return 1 if v > R['rec_p90'] else -1 if v < R['rec_p10'] else 0
 
 
@@ -47,9 +53,10 @@ def pack(g, ds):
     notes = [[PARTS.index(n[0]), round(n[1], 2), round(max(n[2], .25), 2), n[3], round(n[4] if n[4] is not None else 1, 2)]
              for n in g['notes'] if n[0] in PARTS and 0 <= n[1] < 128]
     ch = detail.chords(g)
+    w4 = WMAP.get(g.get('world')) if ds == 'records' else g.get('world')
     rec = {'d': ds, 'id': g.get('id') or 'seed' + str(g.get('seed')), 'w': g.get('world') or '', 't': g.get('titles') or {},
            'm': vals, 'n': notes, 'ch': [(NAMES[c[0]] + ('m' if c[1] == 'min' else '') + ('7' if c[2] else '')) if c else '' for c in ch],
-           'fr': {k: r_flag(k, v) for k, v in vals.items() if r_flag(k, v)}, 'ft': [k for k, v in vals.items() if t_flag(k, v)]}
+           'fr': {k: r_flag(k, v, w4) for k, v in vals.items() if r_flag(k, v, w4)}, 'ft': [k for k, v in vals.items() if t_flag(k, v)]}
     for k in ('stars', 'comment', 'bpm', 'bars', 'of'):
         if g.get(k) is not None: rec[k] = g[k]
     if g.get('key') is not None: rec['key'] = NAMES[g['key'] % 12]
@@ -147,7 +154,7 @@ def main(a):
         L = [g for g in json.load(open(f)) if not g.get('err')]; raw[ds] = L
         G += [pack(g, ds) for g in L]
     D = [g for g in G if g['d'] == 'dealt']; Rc = [g for g in G if g['d'] == 'records']
-    meta = {'sets': sets, 'refs': REFS, 'no_r': sorted(NO_R), 'counts': collections.Counter(g['d'] for g in G), 'version': (raw.get('dealt') or [{}])[0].get('version'),
+    meta = {'sets': sets, 'refs': REFS, 'bandsw': BANDSW, 'no_r': sorted(NO_R), 'counts': collections.Counter(g['d'] for g in G), 'version': (raw.get('dealt') or [{}])[0].get('version'),
             'pop': {'sameness': {ds: sameness(raw[ds]) for ds in raw if ds != 'rated'}, 'cards': cards(D)}}
     if Rc and D: meta['pop']['worlds'] = world_id(D, Rc)
     meta['heat'] = {ds: heat(raw[ds]) for ds in raw}

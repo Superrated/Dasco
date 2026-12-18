@@ -62,6 +62,17 @@ HARMONY IN TIME - chords are read from the notes per half bar (root + major / mi
   tone_lead, tone_bass, tone_hstr, tone_keys, tone_chank  % of the part's starts ON A BEAT that are root, 3rd or 5th
   colour         % of all pitched sounding time on a note that is not root, 3rd or 5th
   top_move_keys, top_move_hstr  how far the part's top note moves at a chord change, semitones (mean)
+PLACEMENT - where each part sits and where in the bar it starts (added 2026-12-18, align-to-corpus plan stage 0; counted
+per NOTE, like the viewer's heat maps, so a four-note chord counts four times)
+  rng_<p>        the part's range, 5th to 95th percentile of its pitches, semitones   (p = bass keys chank lead hstr)
+  med_<p>        its median pitch (MIDI note)             share_<p>  its share of all pitched starts, %
+  beat_<p>       % of its starts on the beats (1st 16th of a beat)      and_<p>  on the "and" (3rd 16th of a beat)
+  inb_<p>        % on the in-between 16ths (2nd and 4th of a beat)  -- beat + and + inb = 100
+  kg_gap         distance between the median pitch of keys and of guitar, semitones
+  low_share      % of the pitched starts below C2 (MIDI 36)
+  str_b4, str_b8   % of the strings' starts that fall in bar 4 / in bar 8 (12.5 = even)
+  cv_lead, cv_hstr  how uneven the part's starts per bar are: spread as % of the mean
+  sn_last16      % of the snare's hits on the last 16th of a bar
 """
 import statistics as st, collections
 
@@ -77,6 +88,8 @@ GROUPS = {
     'registers': ['rg_span', 'rg_bass_gap', 'rg_kg_overlap', 'rg_ls_overlap', 'rg_top_changes', 'rg_mid', 'rg_low2'],
     'harmony': ['ch_changes', 'ch_distinct', 'ch_minor', 'ch_7th', 'ch_dom', 'tone_lead', 'tone_bass', 'tone_hstr', 'tone_keys',
                 'tone_chank', 'colour', 'top_move_keys', 'top_move_hstr'],
+    'placement': [f'{k}_{p}' for k in ('rng', 'med', 'share', 'beat', 'and', 'inb') for p in PIT]
+                 + ['kg_gap', 'low_share', 'str_b4', 'str_b8', 'cv_lead', 'cv_hstr', 'sn_last16'],
 }
 
 
@@ -301,4 +314,27 @@ def measure(g):
                 a = [n[3] for n in P[p] if (w - 1) * 8 <= q(n[1]) < w * 8]; b = [n[3] for n in P[p] if w * 8 <= q(n[1]) < w * 8 + 8]
                 if a and b: mvs.append(abs(max(b) - max(a)))
             r['top_move_' + p] = mean(mvs, 2)
+
+    # ---- placement (stage 0 of docs/align-to-corpus-plan.md)
+    tot_n = sum(len(P[p]) for p in PIT)
+    for p in PIT:
+        L = P[p]
+        if len(L) < 6: continue
+        ms = sorted(n[3] for n in L); sx = [q(n[1]) for n in L]
+        r['rng_' + p] = ms[int(.95 * (len(ms) - 1))] - ms[int(.05 * (len(ms) - 1))]
+        r['med_' + p] = st.median(ms); r['share_' + p] = 100 * len(L) / tot_n
+        r['beat_' + p] = 100 * sum(x % 4 == 0 for x in sx) / len(sx)
+        r['and_' + p] = 100 * sum(x % 4 == 2 for x in sx) / len(sx)
+        r['inb_' + p] = 100 * sum(x % 2 == 1 for x in sx) / len(sx)
+    if 'med_keys' in r and 'med_chank' in r: r['kg_gap'] = abs(r['med_keys'] - r['med_chank'])
+    pn = [n for p in PIT for n in P[p]]
+    if len(pn) >= 20: r['low_share'] = 100 * sum(n[3] < 36 for n in pn) / len(pn)
+    if len(P['hstr']) >= 8:
+        r['str_b4'] = 100 * sum(q(n[1]) // 16 == 3 for n in P['hstr']) / len(P['hstr'])
+        r['str_b8'] = 100 * sum(q(n[1]) // 16 == 7 for n in P['hstr']) / len(P['hstr'])
+    for p in ('lead', 'hstr'):
+        if len(P[p]) >= 8:
+            bars = [sum(1 for n in P[p] if q(n[1]) // 16 == b) for b in range(8)]
+            r['cv_' + p] = 100 * st.pstdev(bars) / st.mean(bars)
+    if len(P['snare']) >= 8: r['sn_last16'] = 100 * sum(q(n[1]) % 16 == 15 for n in P['snare']) / len(P['snare'])
     return r

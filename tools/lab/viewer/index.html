@@ -101,8 +101,10 @@ const ref = k => M.refs[k] || {};
 const nice = g => g.d === 'records' ? g.id.split('/').pop().replace(/__/g, ' · ').replace(/[-_]/g, ' ') : g.id;
 
 /* ---- the range bar: the records' middle 80% as a band, records mean, 4-star and 2-star means, and one dot */
-function rangeBar(k, v) {
-  const R = ref(k), xs = [R.rec_p10, R.rec_p90, R.records, R.stars4, R.stars2, R.dealt, v].filter(x => x != null);
+function rangeBar(k, v, w) {
+  const R0 = ref(k), W = w && M.bandsw && M.bandsw[w] && M.bandsw[w][k];
+  const R = W && W.n >= 15 ? Object.assign({}, R0, {rec_p10: W.p10, rec_p90: W.p90, records: W.rec}) : R0;   /* the groove's own world's records when there are enough */
+  const xs = [R.rec_p10, R.rec_p90, R.records, R.stars4, R.stars2, R.dealt, v].filter(x => x != null);
   if (xs.length < 2) return '';
   let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * .08 || 1; lo -= pad; hi += pad;
   const x = t => (100 * (t - lo) / (hi - lo)).toFixed(1) + '%';
@@ -176,7 +178,7 @@ function grooves() {
 function groove(g) {
   stopPlay();
   const L = listed(), i = L.findIndex(x => x.id === g.id), has = [...new Set(g.n.map(n => n[0]))].sort();
-  const flagRow = (k, cls, txt) => `<div class="row" style="cursor:default"><span class="lab">${esc(ref(k).label)}</span><span class="pill ${cls}">${txt}</span><span class="bar">${rangeBar(k, g.m[k])}</span><span class="sub">this ${f1(g.m[k])} · records ${f1(ref(k).records)} · your 4★ ${f1(ref(k).stars4)} · ≤2★ ${f1(ref(k).stars2)}</span></div>`;
+  const flagRow = (k, cls, txt) => `<div class="row" style="cursor:default"><span class="lab">${esc(ref(k).label)}</span><span class="pill ${cls}">${txt}</span><span class="bar">${rangeBar(k, g.m[k], g.w4 || g.w)}</span><span class="sub">this ${f1(g.m[k])} · records ${f1(ref(k).records)} · your 4★ ${f1(ref(k).stars4)} · ≤2★ ${f1(ref(k).stars2)}</span></div>`;
   const cards = g.t ? Object.entries(g.t).filter(([p, t]) => t).map(([p, t]) => `${p === 'chank' ? 'guitar' : p === 'lead' ? 'hook' : p === 'hstr' ? 'strings' : p}: ${t}`).join(' · ') : '';
   $('#app').innerHTML = `<div class="card"><div class="controls"><button class="btn" id="back">‹ List</button><button class="btn" id="prev" ${i <= 0 ? 'disabled' : ''}>Previous</button><button class="btn" id="next" ${i < 0 || i >= L.length - 1 ? 'disabled' : ''}>Next</button></div>
     <h2 style="margin-top:10px">${esc(nice(g))}${g.stars != null ? ' · ' + g.stars + '★' : ''}</h2>
@@ -188,7 +190,7 @@ function groove(g) {
     <p class="note">Each bar is a note, left to right in time, higher is higher pitch. The top line is the chord read from the notes; the two bottom lines are kick and snare. Play uses plain test tones, not the app's sounds.</p></div>
   <div class="card"><h2>Flags on this groove</h2>${LEG}
     <div class="rows">${g.ft.map(k => flagRow(k, 't', 'taste')).join('')}${Object.entries(g.fr).filter(([k]) => !g.ft.includes(k)).map(([k, d]) => flagRow(k, 'r', d > 0 ? 'above records' : 'below records')).join('') || (g.ft.length ? '' : '<p class="note">None.</p>')}</div></div>
-  <div class="card"><h2>All measures</h2>${Object.entries(M.sets).map(([s, keys]) => `<details><summary>${esc(s)}</summary><div class="rows">${keys.filter(k => g.m[k] != null).map(k => `<div class="row" style="cursor:default"><span class="lab">${esc(ref(k).label)}</span><span>${f1(g.m[k])}${g.ft.includes(k) ? ' <span class="pill t">taste</span>' : g.fr[k] ? ' <span class="pill r">records</span>' : ''}</span><span class="bar">${rangeBar(k, g.m[k])}</span></div>`).join('')}</div></details>`).join('')}</div>`;
+  <div class="card"><h2>All measures</h2>${Object.entries(M.sets).map(([s, keys]) => `<details><summary>${esc(s)}</summary><div class="rows">${keys.filter(k => g.m[k] != null).map(k => `<div class="row" style="cursor:default"><span class="lab">${esc(ref(k).label)}</span><span>${f1(g.m[k])}${g.ft.includes(k) ? ' <span class="pill t">taste</span>' : g.fr[k] ? ' <span class="pill r">records</span>' : ''}</span><span class="bar">${rangeBar(k, g.m[k], g.w4 || g.w)}</span></div>`).join('')}</div></details>`).join('')}</div>`;
   $('#back').onclick = () => { S.sel = null; render(); };
   $('#prev').onclick = () => { S.sel = L[i - 1].id; render(); }; $('#next').onclick = () => { S.sel = L[i + 1].id; render(); };
   document.querySelectorAll('.span').forEach(b => b.onclick = () => { S.span = b.dataset.span; save(); render(); });
@@ -279,7 +281,7 @@ function measures() {
     <div class="tiles"><div class="tile"><b>${f1(R.records)}</b><span>records${R.records_n ? ' (' + R.records_n + ')' : ''}</span></div><div class="tile"><b>${f1(R.dealt)}</b><span>dealt</span></div><div class="tile"><b>${f1(R.stars4)}</b><span>your 4★</span></div><div class="tile"><b>${f1(R.stars2)}</b><span>your ≤2★</span></div></div>
     <h3>How the grooves spread</h3><canvas id="hist" height="200" aria-label="Histogram of this measure for dealt grooves and records"></canvas>
     <div class="legend"><span style="--c:var(--accent)">records</span><span style="--c:var(--p2)">dealt</span><span style="--c:var(--good)">your 4★ mean</span><span style="--c:var(--bad)">your ≤2★ mean</span></div>
-    <h3>By world</h3><div class="scroll"><table><tr><th>World</th><th>dealt</th><th>records</th></tr>${Object.keys(WN).map(w => { const [a, b] = byW(w); return `<tr><td>${WN[w]}</td><td>${f1(a)}</td><td>${f1(b)}</td></tr>`; }).join('')}</table></div>
+    <h3>By world</h3><div class="scroll"><table><tr><th>World</th><th>dealt</th><th>records</th><th>records middle 80%</th><th>gap, in spreads</th></tr>${Object.keys(WN).map(w => { const [a, b] = byW(w), B = M.bandsw && M.bandsw[w] && M.bandsw[w][k]; return `<tr><td>${WN[w]}</td><td>${f1(a)}</td><td>${f1(b)}</td><td>${B ? f1(B.p10) + ' to ' + f1(B.p90) : '–'}</td><td>${B && a != null && B.sd ? ((a - B.rec) / B.sd >= 0 ? '+' : '') + ((a - B.rec) / B.sd).toFixed(1) : '–'}</td></tr>`; }).join('')}</table></div>
     <h3>Dealt grooves at the ends</h3><div class="rows">${[...ext.slice(0, 4), ...ext.slice(-4)].map(g => `<button class="row" data-open="${esc(g.id)}"><span class="lab">${esc(g.id)} · ${esc(WN[g.w] || g.w)}</span><span>${f1(g.m[k])}</span></button>`).join('')}</div></div>`;
   $('#set').onchange = e => { S.set = e.target.value; S.key = M.sets[S.set][0]; save(); render(); };
   $('#key').onchange = e => { S.key = e.target.value; save(); render(); };

@@ -1,5 +1,5 @@
 {
- "_about": "Reference bands for look.py. records = the cleaned corpus measured on its peak sections (docs/diagnosis-2026-12-17.md); stars4 / stars2 = Wim's rated grooves (4 stars vs 2 or fewer, same doc); dealt = 1,000 dealt grooves. hs_* = hook x strings (docs/card-upgrade-stage1.md): no records number yet. 'bad' = the side on which a groove gets flagged, with its limit. Corpus HOOK density / rests are NOT targets (HANDOFF standing rules). Entries with \"set\": \"interplay\" (interplay.py, 2026-12-18): stars4 / stars3 / stars2 = Wim's 23 rated grooves, dealt = 200 dealt on v1.917, rho = rank correlation with his stars over the 23 (below about 0.4 either way is noise at this size; 23 measures were tried, so one or two strong-looking ones are expected by chance). No records band (the corpus is not in this repo) and no limit: nothing here raises a flag. Interplay 'records' = the mean over 8-bar full-action sections cut from the corpus, one per record (corpus_sections.py, 217 records, 2026-12-18; records_n = how many had the parts the measure needs). The record's 'lead' is usually the sung melody, which rarely stops: read the hook x strings measures (hs_*) and 'wall' with that in mind. The note measures above keep their older records numbers (peak sections, another cut). Sets shape / hook / bassline / feel / registers / harmony (detail.py, 2026-12-18): same columns as interplay; rec_p10 / rec_p90 = the middle 80% of the records (the viewer app flags a groove outside it), rec_sd / dealt_sd = spreads. Chords for the harmony set are READ FROM THE NOTES per half bar, the same way for records and grooves: on dealt grooves that reading names the true root in 65% of the half bars, so treat the harmony set and the bass's root share as rough.",
+ "_about": "Reference bands for look.py. records = the cleaned corpus measured on its peak sections (docs/diagnosis-2026-12-17.md); stars4 / stars2 = Wim's rated grooves (4 stars vs 2 or fewer, same doc); dealt = 1,000 dealt grooves. hs_* = hook x strings (docs/card-upgrade-stage1.md): no records number yet. 'bad' = the side on which a groove gets flagged, with its limit. Corpus HOOK density / rests are NOT targets (HANDOFF standing rules). Entries with \"set\": \"interplay\" (interplay.py, 2026-12-18): stars4 / stars3 / stars2 = Wim's 23 rated grooves, dealt = 200 dealt on v1.917, rho = rank correlation with his stars over the 23 (below about 0.4 either way is noise at this size; 23 measures were tried, so one or two strong-looking ones are expected by chance). No records band (the corpus is not in this repo) and no limit: nothing here raises a flag. Interplay 'records' = the mean over 8-bar full-action sections cut from the corpus, one per record (corpus_sections.py, 217 records, 2026-12-18; records_n = how many had the parts the measure needs). The record's 'lead' is usually the sung melody, which rarely stops: read the hook x strings measures (hs_*) and 'wall' with that in mind. The note measures above keep their older records numbers (peak sections, another cut). Sets shape / hook / bassline / feel / registers / harmony (detail.py, 2026-12-18): same columns as interplay; rec_p10 / rec_p90 = the middle 80% of the records (the viewer app flags a groove outside it), rec_sd / dealt_sd = spreads. Chords for the harmony set are READ FROM THE NOTES per half bar, the same way for records and grooves: on dealt grooves that reading names the true root in 65% of the half bars, so treat the harmony set and the bass's root share as rough. Set 'placement' (detail.py, 2026-12-18, align-to-corpus plan stage 0): where each part sits and where in the bar it starts; counted per note; dealt = 200 dealt grooves on v1.919 (seed0 50000), records = the 217 eight-bar sections, no star columns. Per-world record bands: tools/lab/bands_world.json (scoreboard.py --write-bands).",
  "tritone": {
   "label": "tritones between layers, % of pairs",
   "records": 0.7,
@@ -1590,5 +1590,375 @@
   "rec_p90": 8.5,
   "rec_sd": 4.29,
   "dealt_sd": 4.87
+ },
+ "kg_gap": {
+  "label": "keys and guitar: distance between their median pitches, semitones",
+  "set": "placement",
+  "dealt": 3.16,
+  "records": 6.53,
+  "records_n": 106,
+  "rec_p10": 0.0,
+  "rec_p90": 14.5,
+  "rec_sd": 6.32
+ },
+ "low_share": {
+  "label": "pitched starts below C2, %",
+  "set": "placement",
+  "dealt": 4.92,
+  "records": 9.39,
+  "records_n": 217,
+  "rec_p10": 0.0,
+  "rec_p90": 19.62,
+  "rec_sd": 8.6
+ },
+ "str_b4": {
+  "label": "strings: starts that fall in bar 4, % (12.5 = even)",
+  "set": "placement",
+  "dealt": 25.12,
+  "records": 11.87,
+  "records_n": 131,
+  "rec_p10": 2.94,
+  "rec_p90": 21.43,
+  "rec_sd": 7.7
+ },
+ "str_b8": {
+  "label": "strings: starts that fall in bar 8, % (12.5 = even)",
+  "set": "placement",
+  "dealt": 24.79,
+  "records": 15.02,
+  "records_n": 131,
+  "rec_p10": 4.62,
+  "rec_p90": 25.0,
+  "rec_sd": 10.33
+ },
+ "cv_lead": {
+  "label": "hook: starts per bar, spread as % of the mean",
+  "set": "placement",
+  "dealt": 56.95,
+  "records": 52.22,
+  "records_n": 187,
+  "rec_p10": 8.39,
+  "rec_p90": 106.78,
+  "rec_sd": 44.99
+ },
+ "cv_hstr": {
+  "label": "strings: starts per bar, spread as % of the mean",
+  "set": "placement",
+  "dealt": 78.08,
+  "records": 53.6,
+  "records_n": 131,
+  "rec_p10": 13.32,
+  "rec_p90": 104.77,
+  "rec_sd": 42.84
+ },
+ "sn_last16": {
+  "label": "snare hits on the last 16th of a bar, %",
+  "set": "placement",
+  "dealt": 13.83,
+  "records": 1.83,
+  "records_n": 198,
+  "rec_p10": 0.0,
+  "rec_p90": 5.65,
+  "rec_sd": 4.04
+ },
+ "rng_bass": {
+  "label": "bass: range, semitones (5th-95th percentile)",
+  "set": "placement",
+  "dealt": 14.21,
+  "records": 14.28,
+  "records_n": 217,
+  "rec_p10": 5.0,
+  "rec_p90": 24.0,
+  "rec_sd": 8.79
+ },
+ "rng_keys": {
+  "label": "keys: range, semitones (5th-95th percentile)",
+  "set": "placement",
+  "dealt": 10.48,
+  "records": 17.86,
+  "records_n": 168,
+  "rec_p10": 8.7,
+  "rec_p90": 31.0,
+  "rec_sd": 9.54
+ },
+ "rng_chank": {
+  "label": "guitar: range, semitones (5th-95th percentile)",
+  "set": "placement",
+  "dealt": 11.62,
+  "records": 12.34,
+  "records_n": 143,
+  "rec_p10": 5.0,
+  "rec_p90": 21.8,
+  "rec_sd": 6.48
+ },
+ "rng_lead": {
+  "label": "hook: range, semitones (5th-95th percentile)",
+  "set": "placement",
+  "dealt": 14.51,
+  "records": 12.39,
+  "records_n": 192,
+  "rec_p10": 5.0,
+  "rec_p90": 21.0,
+  "rec_sd": 6.8
+ },
+ "rng_hstr": {
+  "label": "strings: range, semitones (5th-95th percentile)",
+  "set": "placement",
+  "dealt": 17.35,
+  "records": 18.11,
+  "records_n": 133,
+  "rec_p10": 8.0,
+  "rec_p90": 31.0,
+  "rec_sd": 10.17
+ },
+ "med_bass": {
+  "label": "bass: median pitch (MIDI note)",
+  "set": "placement",
+  "dealt": 39.56,
+  "records": 37.82,
+  "records_n": 217,
+  "rec_p10": 31.0,
+  "rec_p90": 45.4,
+  "rec_sd": 6.23
+ },
+ "med_keys": {
+  "label": "keys: median pitch (MIDI note)",
+  "set": "placement",
+  "dealt": 61.54,
+  "records": 64.27,
+  "records_n": 168,
+  "rec_p10": 58.0,
+  "rec_p90": 74.0,
+  "rec_sd": 7.03
+ },
+ "med_chank": {
+  "label": "guitar: median pitch (MIDI note)",
+  "set": "placement",
+  "dealt": 62.19,
+  "records": 61.74,
+  "records_n": 143,
+  "rec_p10": 53.0,
+  "rec_p90": 69.8,
+  "rec_sd": 6.67
+ },
+ "med_lead": {
+  "label": "hook: median pitch (MIDI note)",
+  "set": "placement",
+  "dealt": 73.41,
+  "records": 70.91,
+  "records_n": 192,
+  "rec_p10": 60.55,
+  "rec_p90": 82.0,
+  "rec_sd": 9.05
+ },
+ "med_hstr": {
+  "label": "strings: median pitch (MIDI note)",
+  "set": "placement",
+  "dealt": 77.31,
+  "records": 70.27,
+  "records_n": 133,
+  "rec_p10": 60.0,
+  "rec_p90": 79.0,
+  "rec_sd": 7.34
+ },
+ "share_bass": {
+  "label": "bass: share of all pitched starts, %",
+  "set": "placement",
+  "dealt": 17.92,
+  "records": 25.39,
+  "records_n": 217,
+  "rec_p10": 9.43,
+  "rec_p90": 47.36,
+  "rec_sd": 15.24
+ },
+ "share_keys": {
+  "label": "keys: share of all pitched starts, %",
+  "set": "placement",
+  "dealt": 24.4,
+  "records": 31.3,
+  "records_n": 168,
+  "rec_p10": 8.43,
+  "rec_p90": 58.02,
+  "rec_sd": 18.37
+ },
+ "share_chank": {
+  "label": "guitar: share of all pitched starts, %",
+  "set": "placement",
+  "dealt": 35.81,
+  "records": 35.83,
+  "records_n": 143,
+  "rec_p10": 13.33,
+  "rec_p90": 61.44,
+  "rec_sd": 18.22
+ },
+ "share_lead": {
+  "label": "hook: share of all pitched starts, %",
+  "set": "placement",
+  "dealt": 12.69,
+  "records": 18.15,
+  "records_n": 192,
+  "rec_p10": 5.54,
+  "rec_p90": 37.06,
+  "rec_sd": 13.09
+ },
+ "share_hstr": {
+  "label": "strings: share of all pitched starts, %",
+  "set": "placement",
+  "dealt": 9.18,
+  "records": 17.41,
+  "records_n": 133,
+  "rec_p10": 4.77,
+  "rec_p90": 34.31,
+  "rec_sd": 13.1
+ },
+ "beat_bass": {
+  "label": "bass: starts on the beats, %",
+  "set": "placement",
+  "dealt": 33.25,
+  "records": 42.83,
+  "records_n": 217,
+  "rec_p10": 26.8,
+  "rec_p90": 57.94,
+  "rec_sd": 15.78
+ },
+ "beat_keys": {
+  "label": "keys: starts on the beats, %",
+  "set": "placement",
+  "dealt": 27.73,
+  "records": 50.89,
+  "records_n": 168,
+  "rec_p10": 20.46,
+  "rec_p90": 88.53,
+  "rec_sd": 26.03
+ },
+ "beat_chank": {
+  "label": "guitar: starts on the beats, %",
+  "set": "placement",
+  "dealt": 30.19,
+  "records": 37.09,
+  "records_n": 143,
+  "rec_p10": 20.19,
+  "rec_p90": 51.5,
+  "rec_sd": 18.78
+ },
+ "beat_lead": {
+  "label": "hook: starts on the beats, %",
+  "set": "placement",
+  "dealt": 39.7,
+  "records": 44.38,
+  "records_n": 192,
+  "rec_p10": 20.14,
+  "rec_p90": 74.77,
+  "rec_sd": 21.2
+ },
+ "beat_hstr": {
+  "label": "strings: starts on the beats, %",
+  "set": "placement",
+  "dealt": 45.44,
+  "records": 64.0,
+  "records_n": 133,
+  "rec_p10": 28.66,
+  "rec_p90": 100.0,
+  "rec_sd": 27.87
+ },
+ "and_bass": {
+  "label": "bass: starts on the \"and\", %",
+  "set": "placement",
+  "dealt": 37.81,
+  "records": 35.53,
+  "records_n": 217,
+  "rec_p10": 16.02,
+  "rec_p90": 51.85,
+  "rec_sd": 16.49
+ },
+ "and_keys": {
+  "label": "keys: starts on the \"and\", %",
+  "set": "placement",
+  "dealt": 50.28,
+  "records": 30.05,
+  "records_n": 168,
+  "rec_p10": 0.0,
+  "rec_p90": 54.88,
+  "rec_sd": 21.89
+ },
+ "and_chank": {
+  "label": "guitar: starts on the \"and\", %",
+  "set": "placement",
+  "dealt": 48.19,
+  "records": 32.15,
+  "records_n": 143,
+  "rec_p10": 5.75,
+  "rec_p90": 50.0,
+  "rec_sd": 16.91
+ },
+ "and_lead": {
+  "label": "hook: starts on the \"and\", %",
+  "set": "placement",
+  "dealt": 41.73,
+  "records": 32.81,
+  "records_n": 192,
+  "rec_p10": 5.01,
+  "rec_p90": 50.0,
+  "rec_sd": 17.44
+ },
+ "and_hstr": {
+  "label": "strings: starts on the \"and\", %",
+  "set": "placement",
+  "dealt": 35.71,
+  "records": 19.36,
+  "records_n": 133,
+  "rec_p10": 0.0,
+  "rec_p90": 44.44,
+  "rec_sd": 19.76
+ },
+ "inb_bass": {
+  "label": "bass: starts on the in-between 16ths, %",
+  "set": "placement",
+  "dealt": 28.94,
+  "records": 21.64,
+  "records_n": 217,
+  "rec_p10": 0.0,
+  "rec_p90": 46.44,
+  "rec_sd": 18.59
+ },
+ "inb_keys": {
+  "label": "keys: starts on the in-between 16ths, %",
+  "set": "placement",
+  "dealt": 21.99,
+  "records": 19.06,
+  "records_n": 168,
+  "rec_p10": 0.0,
+  "rec_p90": 48.4,
+  "rec_sd": 21.14
+ },
+ "inb_chank": {
+  "label": "guitar: starts on the in-between 16ths, %",
+  "set": "placement",
+  "dealt": 21.62,
+  "records": 30.76,
+  "records_n": 143,
+  "rec_p10": 0.0,
+  "rec_p90": 52.82,
+  "rec_sd": 20.02
+ },
+ "inb_lead": {
+  "label": "hook: starts on the in-between 16ths, %",
+  "set": "placement",
+  "dealt": 18.57,
+  "records": 22.81,
+  "records_n": 192,
+  "rec_p10": 0.0,
+  "rec_p90": 51.06,
+  "rec_sd": 21.57
+ },
+ "inb_hstr": {
+  "label": "strings: starts on the in-between 16ths, %",
+  "set": "placement",
+  "dealt": 18.86,
+  "records": 16.64,
+  "records_n": 133,
+  "rec_p10": 0.0,
+  "rec_p90": 42.86,
+  "rec_sd": 19.73
  }
 }
