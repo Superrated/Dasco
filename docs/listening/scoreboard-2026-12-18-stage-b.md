@@ -91,6 +91,15 @@ It is the same re-dicing every flag A/B has; it is not the hook's own answer, wh
 variation is what he heard, these two should turn), `eight-live-busy`, `eight-italo-strings` (a quiet one: can it be
 heard at all), `eight-hook-r7` (only the hook's answer differs). Both sides play the new phrase ends.
 
+## Wim's ear
+
+**Wim's ear, 2026-12-18 (blind, `docs/listening/today-2026-12-18-v1.925-eight-bars.txt`): a draw.** Eight bars won slightly on
+`eight-house-r1`, the two bars over and over won slightly on `eight-italo-r7`, three were the same (`eight-live-busy`,
+`eight-italo-strings`, `eight-hook-r7`: the hook's answer is not heard). Not rejected, so stage B stays on, the hook's answer too
+(rule 2). Read: `r1` turned (old phrase ends in stage A, eight bars now), `r7` did not (he picks the more repeating side both times).
+One note per bar is at the edge of what is heard: three of five items sound the same. The phrase-end items, rated again in the
+same sitting, came out exactly as before.
+
 ## Not built
 
 - Strings and percussion get no rhythm changes (the strings' cards are long notes; their loop is already 4 bars).
