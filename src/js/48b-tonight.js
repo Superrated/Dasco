@@ -96,6 +96,7 @@ const TN_SIDE = {
   cardc: v => (v ? 'ON THE BEAT' : 'ITS OWN RHYTHM'),
   spread: v => (v ? 'SPREAD' : 'AS IT WAS'),
   stayfix: v => (v ? 'THE RIFF STAYS' : 'FOLLOWS THE CHORD'),
+  harm: v => (v ? 'THE LAYERS AGREE' : 'AS IT WAS'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
   dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
@@ -127,7 +128,9 @@ function tnResetAB() {
   BASSPASS_OLD = false; /* BASS MIGRATION: the shipped default is the bass resolution pass (50j-basspass.js) */
   GTRPASS_OLD = false; /* GUITAR MIGRATION: the shipped default is the guitar resolution pass (50k-gtrpass.js) */
   TRIAD_TEST = false; /* CHORD QUALITY TEST: the shipped default is today's 7th + 9th chords */
-  if (DOMSOFT) domSoftSet(0); /* DOMINANT CHORDS SOFTENED: off by default until Wim has judged it */
+  HARM_OLD = false; /* THE LAYERS AGREE (align-to-corpus stage E): on beta for Wim's ear, the old chords stay reachable */
+  HARM_ONLY = HARM_COLFORCE = null;
+  domSoftSet(0); /* DOMINANT CHORDS SOFTENED by hand: off; the world's default (stage E) re-applies with the scale */
   STRROOM_OLD = true; /* CARD ROOM: off by default until Wim has judged it */
   HOOKDB_OLD = HOOKGRID_OLD = false; /* HOOK ROOM: the shipped hook is 3 dB down and on the grid (echoes kept) */
   hookPatSet(false); /* HOOK PATTERNS REWRITTEN: the shipped default is the rewritten card */
@@ -318,6 +321,9 @@ function tnSetup(x) {
   /* THE PART SPREAD and the STAY FIX: every item from before them plays its registers and its stay riff as they were
      when it was built; the spread and stayfix items set their own side below */
   if (x.kind !== 'spread' && x.kind !== 'stayfix') SPREAD_OLD = STAY_OLD = true;
+  /* THE LAYERS AGREE (stage E): every item from before it plays its chords as they were when it was built */
+  HARM_OLD = x.kind !== 'harm';
+  HARM_ONLY = HARM_COLFORCE = null;
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -398,6 +404,7 @@ function tnSetup(x) {
     SPREAD_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   }
   if (x.kind === 'stayfix') STAY_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* STAY FIX: followPitch reads it per note */
+  if (x.kind === 'harm') harmSide(x, x.sides[TN && TN.side ? TN.side : 0]); /* THE LAYERS AGREE: before the groove loads */
   if (x.kind === 'feel')
     /* v1.860 BAND FEEL: playback-time A/B — the step reads FEEL_OLD for every note's timing and loudness */
     FEEL_OLD = !x.sides[TN && TN.side ? TN.side : 0];
@@ -592,6 +599,8 @@ function tnApply(x, side) {
     SPREAD_OLD = !v; /* THE PART SPREAD: read per note, so the side switches live */
   } else if (x.kind === 'stayfix') {
     STAY_OLD = !v; /* STAY FIX: read per hook note, so the side switches live */
+  } else if (x.kind === 'harm') {
+    harmSide(x, v); /* THE LAYERS AGREE: the scale is re-applied and the plans dropped, so the side switches live */
   } else if (x.kind === 'hookfix') {
     HOOKFIX_OLD = !v;
   } else if (x.kind === 'feel') {

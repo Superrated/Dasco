@@ -1089,6 +1089,62 @@ const TODAY = [
     sides: [true, false],
     grv: 'r21'
   },
+  /* THE LAYERS AGREE ON THE CHORD (2026-12-18, align-to-corpus stage E, 00c-harmony.js, HARM_OLD). On the records keys
+     and guitar sit on the chord's root about 27-39% of the time and on the flat 7th 4-9%; ours 16-21% and 10-16%, and a
+     7th sounded in 60% of ITALO half bars (records 37%). The Sound World now picks the band's chord colour, the
+     dominants soften the way records play them, and a rootless voicing states the root. Playback-time A/B on saved
+     grooves (harmSide: the scale re-applied, the plans dropped), one switch at a time (x.only), then the whole stage. */
+  {
+    id: 'harm-italo-g1141336',
+    g: 'THE LAYERS AGREE',
+    t: 'THE LAYERS AGREE · AN ITALO GROOVE: PLAIN CHORDS',
+    q: 'A saved ITALO groove, the same cards on both sides. On one side the band plays soft, jazzy chords with 7ths and 9ths everywhere, as before. On the other it plays plain three-note chords, the way most Italo records do, and the chord that pulls back home loses its 7th. Hear it in the chords, the guitar and the strings. Which groove would you rather hear again?',
+    kind: 'harm',
+    col: 'triad',
+    sides: [true, false],
+    grv: 'g1141336'
+  },
+  {
+    id: 'harm-dom-r5',
+    g: 'THE LAYERS AGREE',
+    t: 'THE LAYERS AGREE · YOUR GROOVE #5: THE HOME CHORD',
+    q: 'Your groove #5, everything the same but the chords. Its home chord is a dominant chord: a major chord with a flat 7th on top. On one side it plays as before. On the other the 7th is left out, so the home chord is plainer and brighter. Which groove would you rather hear again?',
+    kind: 'harm',
+    only: 'dom',
+    sides: [true, false],
+    grv: 'r5'
+  },
+  {
+    id: 'harm-dom-live',
+    g: 'THE LAYERS AGREE',
+    t: 'THE LAYERS AGREE · A LIVE GROOVE: THE SUS CHORD',
+    q: 'A saved LIVE groove, everything the same but the chords in bars 2 and 4. On one side that chord is a full dominant chord, as before. On the other its 3rd is lifted to the 4th, the open, floating chord of a lot of Philly and Chic records. Which groove would you rather hear again?',
+    kind: 'harm',
+    only: 'dom',
+    sides: [true, false],
+    grv: 'g1077984'
+  },
+  {
+    id: 'harm-root-r23',
+    g: 'THE LAYERS AGREE',
+    t: 'THE LAYERS AGREE · YOUR GROOVE #23: THE ROOT IN THE CHORDS',
+    q: 'Your groove #23, everything the same but the chords. On one side they leave the chord\'s bottom note to the bass, as before: soft and floating. On the other the chords play that note too, in place of their 5th, so they sound fuller and more settled. Which groove would you rather hear again?',
+    kind: 'harm',
+    only: 'root',
+    sides: [true, false],
+    grv: 'r23'
+  },
+  {
+    id: 'harm-col-r20',
+    g: 'THE LAYERS AGREE',
+    t: 'THE LAYERS AGREE · YOUR GROOVE #20: 7THS INSTEAD OF 9THS',
+    q: 'Your groove #20, the same cards on both sides. On one side the band plays soft 9th chords with the chord\'s bottom note left out, as before. On the other it plays plain 7th chords, bottom note included: the funk and boogie sound. Hear it in the chords, the guitar and the strings. Which groove would you rather hear again?',
+    kind: 'harm',
+    only: 'col',
+    col: 'seven',
+    sides: [true, false],
+    grv: 'r20'
+  },
   /* STAY FIX (2026-12-18, 00-core.js followPitch, STAY_OLD). The 18 riff cards marked `stay` are meant to keep their notes
      while the chords move; a slip made them follow the chord after all. One rated groove has such a riff over moving
      chords: #20, STRING RUN EARLY. Playback-time A/B: the hook reads the flag per note. */
@@ -1268,6 +1324,11 @@ const TODAY_KEEP = [
   'spread-bass-live',
   'spread-band-r21',
   'stay-riff-r20',
+  'harm-italo-g1141336',
+  'harm-dom-r5',
+  'harm-dom-live',
+  'harm-root-r23',
+  'harm-col-r20',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -1282,28 +1343,21 @@ const TODAY_KEEP = [
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
 });
-/* THE QUEUE NOW (Wim, 2026-12-18: "remove everything except this and the edited sounds"): the sheet shows the ON
+/* THE QUEUE NOW (2026-12-18, stage E): THE LAYERS AGREE items, then BIG MIC still open. The 15 items of v1.928 (ON THE
+   BEAT, THE PART SPREAD, the stay riff, three hook sounds) are rated (docs/listening/today-2026-12-18-v1.928-part-spread.txt) and parked.
+   Before that (Wim, 2026-12-18: "remove everything except this and the edited sounds"): the ON
    THE BEAT items first (stage C), then THE PART SPREAD (stage D) and the stay riff, then the hook sounds and BIG MIC still open. The phrase-end (stage A) and EIGHT BARS
    (stage B) items are rated (docs/listening/today-2026-12-18-v1.925-eight-bars.txt) and parked. Every other item is PARKED: its definition, flag,
    ratings and tests stay, the sheet skips it. The 42 items he rated on 2026-12-18 are in docs/listening/; the six
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
    by adding it here. */
 const TODAY_NOW = [
-  'cardc-keys-r1',
-  'cardc-keys-r7',
-  'cardc-keys-wurli',
-  'cardc-gtr-r1',
-  'cardc-gtr-italo',
-  'spread-keys-r23' /* THE PART SPREAD (stage D, 2026-12-18): one part at a time, then the band */,
-  'spread-str-r5',
-  'spread-str-w10',
-  'spread-bass-live',
-  'spread-band-r21',
-  'stay-riff-r20' /* STAY FIX (2026-12-18) */,
-  'hook-up-softhorns',
-  'hook-up-ridestab',
-  'hook-up-velvetstab',
-  'vox-big-mic' /* BIG MIC (2026-12-18): the condenser colour on your own vocal pads */
+  'harm-italo-g1141336' /* THE LAYERS AGREE (stage E, 2026-12-18): the whole stage, then one switch at a time */,
+  'harm-dom-r5',
+  'harm-dom-live',
+  'harm-root-r23',
+  'harm-col-r20',
+  'vox-big-mic' /* BIG MIC (2026-12-18): the condenser colour on your own vocal pads, still unjudged (no vocals) */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens'];

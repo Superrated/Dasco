@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.924)
+## Now (main v1.897 · beta v1.930)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -41,7 +41,7 @@ bar the chord parts play) is on beta v1.926** (`22-pattern-libraries.js`, `CARDC
 key note F1-E2; HOUSE not steered; `docs/listening/scoreboard-2026-12-18-stage-d.md`). Wim's ear (blind, `docs/listening/today-2026-12-18-v1.928-part-spread.txt`): the lower bass wins
 strongly, the chords the same, the strings rejected ("just noise" two octaves down). **v1.929: bass and chords on, strings OFF
 (`SPREAD.hstr.on: false`)**; the STAY FIX (`STAY_OLD`) won slightly and stays; SOFT HORNS (swells) and VELVET STAB (louder) ship
-(`THICK_WON`), RIDE STAB as shipped. The 15 rated items are still in TODAY_NOW: park them with the next batch (BIG MIC is unjudged: no vocals). **Next: stage E** (`docs/handoffs/align-stage-e.md`).
+(`THICK_WON`), RIDE STAB as shipped. The 15 rated items are parked (v1.930). **Stage E (the layers agree on the chord: harmony) is on beta v1.930** (`00c-harmony.js`: ONE table `HARM`, `HARM_OLD` reverts, `HARM_ONLY` = one switch; the Sound World picks the band's chord colour (the keys card asked the PACK's world tag, so the per-world weights never ran and 40% of grooves got the rootless 9th), dominants soften per world (LIVE sus, ITALO / BOOGIE six), a rootless keys voicing plays the root in place of its 5th, strings hold the triad in a triad groove; HOUSE not steered; a groove without a Sound World keeps its chords; `docs/listening/scoreboard-2026-12-18-stage-e.md`). TODAY: 5 `harm-*` items + BIG MIC. **Next: Wim's ear on stage E, then stage F (the hook)** (`docs/handoffs/align-stage-f.md`).
 
 **Main line: the wrong-notes programme = the simplification spec** (`~/workspace/dasco-simplification/SPEC.md`,
 mechanism census in `docs/mechanism-registry.md`). One chord track + one legality function, then each part

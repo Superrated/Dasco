@@ -126,3 +126,12 @@ Lab, the same 48 dealt grooves forced into each scale after the deal (so absolut
 No plan errors in any scale. The 480-deal table above is unchanged by the fix except sus in live: 1.2 -> 1.1.
 Not re-run after the fix: the Chrome scorecard. Open: dorian keeps the most tritones (its flat 3rd and 6th are a
 tritone apart inside the scale); in phrygian and harmonic the gain is small.
+
+## Stage E of the align-to-corpus plan finished the lane's next steps (beta v1.930, 2026-12-18)
+
+`00c-harmony.js`, flag `HARM_OLD`. The "cause not found" above (the `wcol` weights not showing in LIVE): `wcol` read
+`worldId()`, the PACK's world tag, so only packs tagged exactly 'live' / 'boogie' matched. The Sound World (`S.world`) picks
+now (`harmColPick`), `DOMSOFT` gets a per-world default (`harmDom`, `domSoftMode()`; a value set by hand still wins), and
+rootless keys voicings get the root (`harmRoot`). HOUSE not steered (its m7/m9 palette is Wim's decision but not built:
+its rows are shown, not steered on). Still open from this lane: the hook and bass reading the colour, ITALO's major V as its
+own A/B. Results: `docs/listening/scoreboard-2026-12-18-stage-e.md`.

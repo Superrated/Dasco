@@ -2165,6 +2165,7 @@ const PLAY = {
                 )
               : voiceNotes(vlead(keysChord(cc, 55), e.inv != null), e.inv, e.open);
             if (!e.open) v = spreadOpen(v);
+            v = harmRoot(v, cc); /* stage E: a rootless voicing states the root (00c-harmony.js) */
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
             return keysFloor(pedalTop(v, cc));
           })()),
@@ -2617,9 +2618,14 @@ function strNotes(ci, w) {
     const sc = spreadCfg('hstr'); /* THE PART SPREAD (stage D): the section's chords open */
     if (sc && sc.width) w = Math.max(w, sc.width);
   }
-  let n = chordNotes(ci, 60, true)
-    .slice(1)
-    .sort((a, b) => a - b);
+  /* stage E: in a triad groove (the band's colour, picked by the Sound World) the section holds the triad, root
+     included, instead of the 3rd, 5th and 7th: the strings agree with the keys and the guitar */
+  let n =
+    harmStrTriad()
+      ? chordNotes(ci, 60, false)
+      : chordNotes(ci, 60, true)
+          .slice(1)
+          .sort((a, b) => a - b);
   {
     const o = voiceOct('hstr');
     if (o) n = n.map(m => m + o);

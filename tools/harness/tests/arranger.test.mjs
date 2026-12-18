@@ -78,7 +78,7 @@ export function register(t) {
     assert.deepEqual(items, [['arr-notcoherent-1', 'w1', 'parked', true], ['arr-notcoherent-18', 'w18', 'parked', true], ['arr-rubbing-10', 'w10', 'parked', true], ['arr-italo-23', 'r23', 'parked', true]] /* 2026-12-18: parked with the rest of the queue (TODAY_NOW), still defined */);
     for (const [id, grv] of items) {
       const a2 = await loadWholeApp();
-      const st = JSON.parse(evalIn(a2, `(()=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
+      const st = JSON.parse(evalIn(a2, `(()=>{HARM_OLD=true;/* the item's chords as when it was built (tnSetup pins HARM_OLD for every older item) */let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
         for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
         grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES[${JSON.stringify(grv)}])),name:''});stop();ARR_SEED=4242;
         const st=arrPlan();const bass=[...ARR_MAP.keys()].filter(k=>k.startsWith('bass')).length;arrDiceOff();return JSON.stringify({...st,map:ARR_MAP.size,bass})})()`));

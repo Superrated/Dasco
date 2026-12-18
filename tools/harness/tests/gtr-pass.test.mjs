@@ -84,7 +84,7 @@ export function register(t) {
     const snap = evalIn(base, `JSON.stringify(TODAY_GROOVES[${JSON.stringify(id)}])`);
     const plan = async old => {
       const app = await loadWholeApp();
-      evalIn(app, `GTRPASS_OLD=${old};EIGHT_OLD=true;SPREAD_OLD=true`); /* and its registers (tnSetup pins SPREAD_OLD too) */ /* the item's groove plays its bars as when it was built (tnSetup pins EIGHT_OLD for every older item) */
+      evalIn(app, `GTRPASS_OLD=${old};EIGHT_OLD=true;SPREAD_OLD=true;HARM_OLD=true`); /* and its chords (tnSetup pins HARM_OLD too) */ /* and its registers (tnSetup pins SPREAD_OLD too) */ /* the item's groove plays its bars as when it was built (tnSetup pins EIGHT_OLD for every older item) */
       const js = pre ? PLAN_JS(snap).replace('NOTE_ONLY=true;', 'NOTE_ONLY=true;' + pre) : PLAN_JS(snap);
       return JSON.parse(evalIn(app, js));
     };

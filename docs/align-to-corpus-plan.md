@@ -152,6 +152,13 @@ Change: finish the lane already open (`docs/handoffs/chords.md`): the softened d
 world picks the chord colour, voicings that include the root more often.
 Target: per world, from the per-world bands of stage 0.
 
+**Stage E is built (2026-12-18, beta v1.930, `00c-harmony.js`, flag `HARM_OLD`).** Results: `docs/listening/scoreboard-2026-12-18-stage-e.md`.
+The cause was one line: the keys card's per-world colour weights asked the pack's world tag, so they never ran. Now the Sound
+World picks the colour, dominants soften per world, rootless voicings state the root. Same 200 cards: mean distance LIVE 0.41 ->
+0.40, BOOGIE 0.39 -> 0.38, ITALO 0.40 -> 0.38; a 7th in 56% -> 46% of half bars (records 45%), tritones 2.8% -> 1.6% (1.3%).
+Decision 1 (bass on the kick / notes per bar / on beat one) was NOT moved here: it is rhythm, not harmony; it goes with its own
+stage. Waits for Wim's ear (TODAY `harm-*`).
+
 ## Stage F - the hook
 
 Now: 36% of hook moves are leaps of a fourth or more (records 17%, his 4 stars 20%), range 15.5 semitones (11.6,

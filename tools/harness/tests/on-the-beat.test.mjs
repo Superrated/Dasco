@@ -71,7 +71,7 @@ export function register(t) {
           return JSON.stringify({live:!x.off,a:a.length,b:b.length,ba:beat(a),bb:beat(b),back:JSON.stringify(on())===JSON.stringify(a),same:o0===o1})})()`
         )
       );
-      assert.ok(r.live, `${id}: in the live queue`);
+      assert.ok(!r.live, `${id}: rated with v1.928 and parked in v1.930 (still defined)`);
       assert.ok(r.same, `${id}: every other part stays as saved (the percussion may follow the guitar)`);
       assert.ok(r.back, `${id}: the side switches back`);
       assert.ok(r.bb > r.ba, `${id}: the new side states the beat more (${r.ba.toFixed(2)} -> ${r.bb.toFixed(2)})`);

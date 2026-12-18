@@ -980,8 +980,10 @@ function card(p, free) {
         for (const [w, name] of pairs) if ((r -= w) < 0) return name;
         return 'nine';
       };
+      const rc = v.col ? 0 : R(); /* one random number exactly when the old code drew one, so every later card deals the same */
       c.f.col =
         v.col ||
+        harmColPick(rc) /* stage E: the Sound World picks (00c-harmony.js); null = the old weights below */ ||
         wcol(
           house
             ? [
@@ -1026,7 +1028,7 @@ function card(p, free) {
                       [0.12, 'quartal'],
                       [0.12, 'sus']
                     ],
-          R()
+          rc
         );
       /* v1.172 one card in five keeps a pedal note on top (the root or the fifth) */
       c.f.pedal = R() < 0.2 ? rnd([0, 7]) : null;
@@ -1236,6 +1238,12 @@ function applyCard(c) {
   P.kept = false;
   P.lock = false;
   P.spec = { ...c.f };
+  /* stage E: a keys card that deals no colour of its own (chord memory, the anthem / stab specials) played the
+     band's fallback, the rootless 9th; its Sound World picks one now, from the card's own seed (no random drawn) */
+  if (c.p === 'keys' && P.spec.col == null) {
+    const hc = harmColPick((((c.rs || 0) >>> 0) % 997) / 997);
+    if (hc) P.spec.col = hc;
+  }
   P.rs = c.rs;
   P.dens = c.dens;
   if (c.p === 'bass') S.bassStyle = c.f.style;

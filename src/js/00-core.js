@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.929';
+const VERSION = '1.930';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -181,15 +181,16 @@ let DOMSOFT = 0;
 const CH_FIXED0 = {};
 [6, 8, 10].forEach(k => (CH_FIXED0[k] = { t: CH[k].t, v: CH[k].v, n: CH[k].n })); /* the table's own arrays: softening assigns new ones, never writes into these */
 function domSoften(k, sc) {
-  const C = CH[k];
-  if (!DOMSOFT || !C || C.t[1] !== 4 || C.t[3] !== 10) return;
+  const C = CH[k],
+    mode = typeof domSoftMode === 'function' ? domSoftMode() : DOMSOFT; /* stage E: the Sound World's default (00c-harmony.js) */
+  if (!mode || !C || C.t[1] !== 4 || C.t[3] !== 10) return;
   /* every tone a softened chord adds is in the groove's scale (v1.917, the scale check): the sus form only where
      the chord's 4th and flat 7th both are (not the IV of harmonic minor, nor the borrowed IV7 in major or
      mixolydian: those take the no-7th form), the 6th only where the scale has it (else the plain triad), and the
      9th on top only where it is a major 9th of the scale (else the 5th again, or the 4th again on a sus chord). */
   const has = iv => sc.includes((((C.off + iv) % 12) + 12) % 12),
     ninth = has(14);
-  if (DOMSOFT === 'sus' && has(5) && has(10)) {
+  if (mode === 'sus' && has(5) && has(10)) {
     C.t = [0, 5, 7, 10];
     C.v = [5, 7, 10, ninth ? 14 : 17];
     C.n = '9sus4';
@@ -497,7 +498,10 @@ const COLOURS = ['nine', 'seven', 'triad', 'six', 'thirteen', 'quartal', 'sus', 
     sus: 'SUS',
     spread: 'SPREAD'
   };
-const chordColour = () => ((S.players && S.players.keys && S.players.keys.spec) || {}).col || 'nine';
+const chordColour = () =>
+  (typeof HARM_COLFORCE !== 'undefined' && HARM_COLFORCE) /* stage E TODAY: the side plays the world's colour on a saved groove */ ||
+  ((S.players && S.players.keys && S.players.keys.spec) || {}).col ||
+  'nine';
 /* CLAUDE NOTE-FAULTS #1: an ADDED colour note must live in the groove's scale.
    Candidates are the written interval, then a semitone down, then a semitone
    up (the diatonic neighbour in the cases that occur: the flat 9th in
