@@ -6,6 +6,8 @@
 import assert from 'node:assert/strict';
 import { loadWholeApp, evalIn } from '../harness.mjs';
 
+const TALK_DEALT = ['bar', 'two', 'last'];
+
 export const files = ['00-core.js'];
 export const expose = [];
 
@@ -146,10 +148,59 @@ export function register(t) {
     assert.ok(!r.off.bar && !r.off.two && !r.off.last, 'WIDE_OLD: no spacing dealt ' + JSON.stringify(r.off));
     assert.equal(r.reset, false, 'tnResetAB: spacings dealt again');
     assert.equal(new Set(r.pick).size, 3, 'three spacings on offer for one hook: ' + r.pick);
-    assert.deepEqual(r.ids, ['wide-bar-r1', 'wide-two-italo', 'wide-last-r22']);
-    assert.deepEqual(r.sp, ['bar', 'two', 'last']);
-    assert.ok(r.ok, 'three live strcard items on saved grooves');
+    assert.deepEqual(r.ids, ['wide-bar-r1', 'wide-two-italo', 'wide-last-r22', 'wide-one-r7', 'wide-eight-r5']);
+    assert.deepEqual(r.sp, ['bar', 'two', 'last', 'one', 'eight']);
+    assert.ok(r.ok, 'five live strcard items on saved grooves');
+    assert.ok(!r.on.one && !r.on.eight && r.pick.every(p => TALK_DEALT.includes(p)), 'ONE AND ONE and FOUR AND FOUR are not dealt until Wim has rated them');
     assert.equal(r.snd, 15);
     assert.ok(r.sndOk && r.sndAll, 'STRING SOUND: fifteen live items, every strings sound heard at least once');
+  });
+  /* ONE AND ONE and FOUR AND FOUR (the timing research, Wim 2026-12-18 evening): ONE AND ONE = the hook calls in bars
+     1 and 3, rests in 2 and 4, and each answer starts one beat (4 16ths, rounded up to the 8th) after the call's last
+     note ends and is over before the next call bar; FOUR AND FOUR = the hook sounds in bars 1-4 only, the strings in
+     bars 5-8 only, home on the root. Both: no answer note inside a sounding hook note. */
+  t.test('talk_spacing_one_and_one_four_and_four', async () => {
+    const run = async (id, sp) => {
+      const app = await loadWholeApp();
+      return JSON.parse(
+        evalIn(
+          app,
+          `(()=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';
+            grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES['${id}'])),name:''});stop();S.walk.step=WALK.length-1;
+            const o0=talkOcc('lead');
+            const P=S.players.hstr;P.spec={fromHook:'answer',space:'${sp}'};P.kept=false;P.mor=null;P.rs=20261217;dropCache('hstr');regen('hstr');
+            const cap=[],keep=MT;MT=(p,t,m,len,vel)=>{if(p==='lead'||p==='hstr')cap.push([p,t]);return keep(p,t,m,len,vel)};
+            let err=null,d=0,T0=0;try{PL.forEach(q=>dropCache(q));stop();d=sd();start();T0=S.nextT;for(let s=0;s<128;s++){schedStep(S.nextT);S.nextT+=d}stop()}catch(e){err=String(e)}finally{MT=keep}
+            const bars=p=>{const b=Array(8).fill(0);cap.filter(c=>c[0]===p).forEach(c=>{const k=Math.floor((c[1]-T0+d*0.5)/(16*d));if(k>=0&&k<8)b[k]++});return b};
+            const pat=S.players.hstr.pat,on=pat.map((e,s)=>e?s:-1).filter(s=>s>=0);
+            const gaps=[0,1].map(h=>{let e=-1;for(let s=32*h;s<32*h+16;s++)if(o0[s])e=s;while(e+1<64&&o0[e+1]===2)e++;
+              const a=on.filter(s=>s>=32*h&&s<32*h+32);return a.length?{gap:a[0]-(e+1),last:a.at(-1),n:a.length}:null});
+            return JSON.stringify({err,hook:bars('lead'),str:bars('hstr'),gaps,inside:talkMap().inside.length,
+              last:on.length?((pat[on.at(-1)].i%7)+7)%7:null,n:on.length,rest:TALK_REST})})()`
+        )
+      );
+    };
+    for (const id of ['r7', 'r1', 'r20']) {
+      const x = await run(id, 'one');
+      assert.equal(x.err, null, id);
+      for (let b = 0; b < 8; b++) assert.ok(b % 2 === 0 ? x.hook[b] > 0 : x.hook[b] === 0, `${id} one: the hook calls in bars 1 and 3 only ${x.hook}`);
+      for (const g of x.gaps) {
+        assert.ok(g && g.gap >= 4 && g.gap <= 5, `${id} one: the answer starts a beat after the call ends ${JSON.stringify(x.gaps)}`);
+        assert.ok(g.n >= 2 && g.n <= 4, `${id} one: two to four answer notes ${JSON.stringify(x.gaps)}`);
+      }
+      assert.equal(x.inside, 0, `${id} one: no answer note inside a sounding hook note`);
+      assert.equal(x.rest, false, `${id} one: the rest ends with the step`);
+    }
+    for (const id of ['r5', 'r22']) {
+      const x = await run(id, 'eight');
+      assert.equal(x.err, null, id);
+      for (let b = 0; b < 8; b++) {
+        assert.ok(b < 4 ? x.hook[b] > 0 : x.hook[b] === 0, `${id} eight: the hook plays bars 1-4 only ${x.hook}`);
+        assert.ok(b < 4 ? x.str[b] === 0 : x.str[b] > 0, `${id} eight: the strings answer in bars 5-8 only ${x.str}`);
+      }
+      assert.equal(x.last, 0, `${id} eight: the answer comes home on the root`);
+      assert.ok(x.n <= 16, `${id} eight: at most four notes a bar`);
+      assert.equal(x.inside, 0, `${id} eight: the map sees nothing inside`);
+    }
   });
 }

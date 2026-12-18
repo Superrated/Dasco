@@ -5,7 +5,13 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.940)
+## Now (main v1.897 · beta v1.941)
+
+**Beta v1.941 (2026-12-18, evening): ONE AND ONE and FOUR AND FOUR,** the two spacings from the timing research (lane file
+`docs/handoffs/answer-step.md`): `one` = the answer a beat after the call ends (bars 1+2, 3+4), `eight` = hook bars 1-4, answer
+bars 5-8 (`talkAnsBar`, by the running bar count). TODAY only, not dealt: `wide-one-r7`, `wide-eight-r5` (after the three `wide-*`).
+Wim's ear on the first three (v1.939 sheet): A BAR APART and TWO AND TWO the same as dealt, THE LAST BAR a slight win.
+**Next in the lane: his ear on these two, then decide which spacings are dealt; the string sound fixes from his notes; stage 2 (the fitter).**
 
 **Beta v1.940 (2026-12-18): bass decisions from Wim's ear** (`docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt`, the whole
 v1.939 sheet, all 34 rated, including the ANSWER-lane and STRING SOUND items). The bass line rewrite stays (5 slight wins, 2 draws).
@@ -26,8 +32,7 @@ in `24b-talk.js`: `bar` = call bar 1, air, answer bar 3, air; `two` = two and tw
 (`TALK_REST`, read by `leadNote`; `talkHookBar` in the pocket map and the yield), the strings echo the call bar's own notes, at most four a bar
 (`strFromHook(kind, r, space)`); the dealer picks the spacing by the hook's first phrase (`talkSpacePick`; `WIDE_OLD` = none). TODAY: `wide-bar-r1`,
 `wide-two-italo`, `wide-last-r22`, and 15 `strsnd-*` items (every strings sound against SOLINA or PIZZICATO, kind `strsnd`). The queue: the five rated CALL AND RESPONSE /
-ONE ANSWER items (the sheet opens past them), the nine bass items, then these 18: 32 in six batches. Lane file: `docs/handoffs/answer-step.md`. **Next in that lane (Wim): two more spacings, ONE AND ONE (answer a beat after
-the call, bar 2) and FOUR AND FOUR (answer in bars 5-8), as TODAY items; the timing research is in the lane file.**
+ONE ANSWER items (the sheet opens past them), the nine bass items, then these 18: 32 in six batches. Lane file: `docs/handoffs/answer-step.md`.
 
 **Beta v1.937 (2026-12-18): THE BASS CARD REWRITE (Wim: fix all four leans, look at pinned notes for pedal bass).**
 `BASS_LIB2` (data/patterns.json, same indexes + ITALO OCTAVES 10-11), `bassPatSet` / `BASSPAT_OLD` swaps lines, decks, world

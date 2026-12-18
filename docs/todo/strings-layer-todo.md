@@ -1,5 +1,6 @@
 # Strings editor plan
 
+- [x] 2026-12-18 beta v1.941, ONE AND ONE and FOUR AND FOUR (the timing research): two more spacings, TODAY only (`deal: false`, not dealt): `one` = the answer a beat after the call ends, bars 1+2 and 3+4; `eight` = the hook bars 1-4, the strings answer in bars 5-8 (`talkAnsBar`, the running bar count, no 8-BARS toggle needed). TODAY `wide-one-r7`, `wide-eight-r5`. Waits for his ear.
 - [x] 2026-12-18 beta v1.937, CALL, AIR, RESPONSE (Wim: "the call, a bar nothing, then the response in bar 3 ... a few options"): the answer card carries a spacing (`bar`, `two`, `last`; `TALK_SPACE`, `WIDE_OLD`), the hook rests outside its call bars, the strings echo the call bar's notes. TODAY `wide-bar-r1`, `wide-two-italo`, `wide-last-r22`. Waits for his ear.
 - [ ] STRING SOUND session (beta v1.937, 15 `strsnd-*` items): after Wim's picks retire or fix the strings sounds that lose.
 - [x] 2026-12-18 beta v1.936, THE TALK MAP (the ANSWER step lane, stage 1; `docs/handoffs/answer-step.md`): `24b-talk.js` is the one reading of who speaks on each 16th (hook, answer part, floor, answer starts inside a hook note); the live echo (`synAnswer`) no longer plays on top of a written answer (`ECHO_STACK_OLD`; under ANSWERS THE HOOK it did in every gap). TODAY `echo-stack-r1`, `echo-stack-italo`.

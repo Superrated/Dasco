@@ -65,13 +65,19 @@ His wishes on record: stabby brass responses; other seats to start with: piano o
   (`talkSpacePick`: 60 / 25 / 15 over the three). `WIDE_OLD` = no spacing. TODAY `wide-bar-r1`, `wide-two-italo`, `wide-last-r22`.
   Open after his ear: which spacings stay, a chip to change the spacing on the card's tweak page (`SGT_HINTS` then), the same in
   song mode (a section without strings keeps the whole hook: the gate asks `x.on('hstr', 1)`), 8-bar spacings (call 1-2, answer 7-8).
-- **NEXT (Wim, 2026-12-18 evening: "add it to the handover to the next chat"): two more spacings, from the timing research.**
-  Build both as `TALK_SPACE` entries with TODAY items next to the three `wide-*` items (kind strcard, saved grooves):
-  - `one` ONE AND ONE: call in bar 1, answer in bar 2, starting about one beat after the call's last note (call bar 3,
-    answer bar 4 likewise). This is the spacing the research names as the groove lock; the three built ones are all
-    wider (a bar of air) or ride on the hook's own gap.
-  - `eight` FOUR AND FOUR: hook bars 1-4, answer bars 5-8 (the classic 8-bar period). Needs the map to reach past the
-    four written bars: the answer is written into patB or an 8-bar answer pattern; `talkHookBar` reads bar % 8.
+- **ONE AND ONE and FOUR AND FOUR. DONE, beta v1.941, TODAY only (`deal: false`: `talkSpacePick` still offers the three
+  first ones until Wim has rated these).** `one`: call [0, 2], answer [1, 3], `gap: 4`: each answer starts a beat after the call's
+  last note ends (rounded up to the 8th, so 4-5 16ths of air; in the call bar's own tail when the call ends early) and ends with
+  the answer bar; a call too long for what is left echoes its last notes. `eight`: `per: 8`, the answer written bar for bar from
+  the hook's four bars; `talkHookBar(x.bar)` reads the running bar % 8 (callers now pass `x.bar`, same as before for the 4-bar
+  spacings), `talkAnsBar` silences the strings in bars 1-4 (`shapePatPass` returns `TALK_SILENT`). Measured on six saved
+  grooves: hook and strings only in their own bars, nothing starts inside a hook note. TODAY `wide-one-r7`, `wide-eight-r5`;
+  test `talk_spacing_one_and_one_four_and_four`. Open: with the 8-BARS toggle on, `str8Answer`/`phrase8Pat` may vary
+  FOUR AND FOUR's answer in bars 5-8 (not checked by ear); after his ear: which spacings are dealt and how often.
+  Wim's blind ear on the first three (`docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt`): `wide-bar-r1` the same,
+  `wide-two-italo` the same, `wide-last-r22` THE LAST BAR slight (4 stars). So far nothing beats the dealt groove clearly;
+  the dealer's 60 / 25 / 15 split (bar first for a one-bar phrase) may lean to `last` after these two are rated.
+- **The timing research behind them (2026-12-18 evening):**
   Research (sources in the chat of 2026-12-18): gap length shapes the feel: up to half a beat reads as displacement, half
   to one beat urgent, 1-2 beats anticipation with momentum, more than 2 beats a dramatic pause; one guide claims an
   exact one-beat gap locks hardest in funk at 98-115 BPM; defaults 1-2 beats, about one beat after a vocal, a full bar

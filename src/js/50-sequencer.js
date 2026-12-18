@@ -1089,7 +1089,10 @@ function feelPass(x, d) {
    (PLAY_ORDER). Extracting them would reorder draws and posted notes;
    they stay, dispatched by shapeStepPlay step 1, and are revisited
    when FIT (pending Wim's ear) reorders that stack. */
+const TALK_SILENT = Array(64).fill(null);
 function shapePatPass(p, x) {
+  /* FOUR AND FOUR (24b-talk.js): the answer part is silent in the hook's four bars */
+  if (p === TALK_ANS && !talkAnsBar(x.bar)) return TALK_SILENT;
   const track = x.track,
     b = x.b;
   let L = p === 'bass' && track && b && b.vb ? vbBass() : patFor(p, track && b && b.groove === 'B' ? 'B' : 'A');
@@ -1354,7 +1357,7 @@ function schedStepPlan(t) {
   };
   /* SHAPE pattern-fetch pass (shapePatPass, above schedStep) */
   x.pat = p => shapePatPass(p, x);
-  TALK_REST = !talkHookBar(Math.floor(x.s / 16)) && !!x.on(TALK_ANS, 1);
+  TALK_REST = !talkHookBar(x.bar) && !!x.on(TALK_ANS, 1); /* the running bar: FOUR AND FOUR reads it % 8 */
   /* FEEL stage pass: builds x.sw / x.f / x.jit / x.hv for this step (feelPass, above schedStep) */
   feelPass(x, d);
   /* SHAPE per-step setup pass: synergy, then the flourish slot */
@@ -2268,7 +2271,7 @@ const PLAY = {
     const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
     if (ev > 2 && x.bar % ev >= 2 && !hook4()) return;
     /* CALL, AIR, RESPONSE (24b-talk.js): with a spaced answer card the hook plays only its call bars */
-    if (!talkHookBar(Math.floor(x.s / 16)) && (!x.on || x.on(TALK_ANS, 1))) return;
+    if (!talkHookBar(x.bar) && (!x.on || x.on(TALK_ANS, 1))) return;
     const e = x.pat('lead')[x.s];
     if (!e) return;
     /* v1.116 GAP HOOKS: skip a note that lands on a chord hit or the 16th after it (v1.119: accented notes always play, so the hook never vanishes) */

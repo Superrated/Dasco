@@ -1512,6 +1512,32 @@ const TODAY = [
     str: { fromHook: 'answer', space: 'last' },
     strName: 'THE LAST BAR'
   },
+  /* ONE AND ONE and FOUR AND FOUR (Wim, 2026-12-18 evening: "add it to the handover"): the two spacings from the
+     timing research, TODAY only (not dealt until he has rated them). ONE AND ONE: the call, a beat of air, the answer,
+     twice in four bars (the research's groove lock, a one-beat gap). FOUR AND FOUR: the hook bars 1-4, the answer
+     bars 5-8 (the 8-bar period; the strings are silent in bars 1-4). Kind strcard as the wide-* items. */
+  {
+    id: 'wide-one-r7',
+    g: 'CALL, AIR, RESPONSE',
+    t: 'CALL, AIR, RESPONSE · YOUR GROOVE #7: THE CALL, A BEAT OF AIR, THE ANSWER',
+    q: 'Your groove #7. On one side it plays as you were dealt it. On the other the hook plays bar 1 and rests in bar 2: a beat after its last note the strings answer with the hook\'s own notes. Bars 3 and 4 do the same. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'r7',
+    str: { fromHook: 'answer', space: 'one' },
+    strName: 'ONE AND ONE'
+  },
+  {
+    id: 'wide-eight-r5',
+    g: 'CALL, AIR, RESPONSE',
+    t: 'CALL, AIR, RESPONSE · YOUR GROOVE #5: FOUR BARS OF HOOK, FOUR BARS OF ANSWER',
+    q: 'Your groove #5. Listen to at least eight bars. On one side it plays as you were dealt it. On the other the hook plays bars 1 to 4 and the strings are quiet, then the hook rests and the strings answer with the hook\'s own notes in bars 5 to 8. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'r5',
+    str: { fromHook: 'answer', space: 'eight' },
+    strName: 'FOUR AND FOUR'
+  },
   {
     id: 'strsnd-philly',
     g: 'STRING SOUND',
@@ -1790,6 +1816,8 @@ const TODAY_KEEP = [
   'wide-bar-r1',
   'wide-two-italo',
   'wide-last-r22',
+  'wide-one-r7' /* ONE AND ONE and FOUR AND FOUR (2026-12-18, evening): the two spacings from the timing research */,
+  'wide-eight-r5',
   'strsnd-philly',
   'strsnd-obx',
   'strsnd-juno',
@@ -1840,6 +1868,8 @@ const TODAY_NOW = [
   'wide-bar-r1',
   'wide-two-italo',
   'wide-last-r22',
+  'wide-one-r7' /* ONE AND ONE and FOUR AND FOUR (2026-12-18, evening): the two spacings from the timing research */,
+  'wide-eight-r5',
   'strsnd-philly',
   'strsnd-obx',
   'strsnd-juno',

@@ -49,21 +49,40 @@ function talkOcc(p) {
      bar   call in bar 1, air in bar 2, the response in bar 3, air in bar 4   (his example)
      two   call in bars 1-2, the response in bars 3-4
      last  the hook plays bars 1-3, the response takes bar 4
-   No spacing = the answer in the gap right after the call, as v1.935. WIDE_OLD = no spacing is dealt. */
+   No spacing = the answer in the gap right after the call, as v1.935. WIDE_OLD = no spacing is dealt.
+   Two more from the timing research (Wim, 2026-12-18 evening: "add it to the handover"), TODAY only until his ear
+   (deal: false keeps them out of talkSpacePick):
+     one   ONE AND ONE: the hook calls in bar 1 and rests in bar 2; the answer starts a beat after the call's last note
+           ends (gap: 4 16ths, on the 8th grid; in bar 1's own tail when the call ends early) and ends with bar 2; bars
+           3-4 the same. The research's groove lock: a gap of about one beat.
+     eight FOUR AND FOUR: the hook plays bars 1-4, the answer bars 5-8 (per: 8), the classic 8-bar period. The answer
+           is written into the four written bars like the others (bar for bar from the hook's) and played in bars 5-8;
+           the strings are silent in bars 1-4 (talkAnsBar, read by shapePatPass). The sequencer counts bars on past
+           the 4-bar loop (x.bar), so this needs neither the 8-BARS toggle nor patB. */
 let WIDE_OLD = false;
 const TALK_SPACE = {
   bar: { call: [0], src: [0], ans: [2], n: 'A BAR APART', d: 'the hook calls in bar 1, a bar of air, the answer in bar 3' },
   two: { call: [0, 1], src: [0, 1], ans: [2, 3], n: 'TWO AND TWO', d: 'two bars of hook, then two bars of answer' },
-  last: { call: [0, 1, 2], src: [2], ans: [3], n: 'THE LAST BAR', d: 'three bars of hook, the answer takes bar 4' }
+  last: { call: [0, 1, 2], src: [2], ans: [3], n: 'THE LAST BAR', d: 'three bars of hook, the answer takes bar 4' },
+  one: { call: [0, 2], src: [0, 2], ans: [1, 3], gap: 4, deal: false, n: 'ONE AND ONE', d: 'the hook calls, a beat of air, the answer, twice in four bars' },
+  eight: { call: [0, 1, 2, 3], src: [0, 1, 2, 3], ans: [0, 1, 2, 3], per: 8, deal: false, n: 'FOUR AND FOUR', d: 'four bars of hook, then four bars of answer' }
 };
 function talkSpace() {
   const sp = S.players && S.players[TALK_ANS] && S.players[TALK_ANS].spec;
   return (sp && sp.fromHook === 'answer' && TALK_SPACE[sp.space]) || null;
 }
-/* the hook plays in this bar of the four (true when no spacing is chosen) */
+/* the hook plays in this bar (true when no spacing is chosen). bar = the running bar count (x.bar): the four-bar
+   spacings read it % 4, FOUR AND FOUR % 8 (the hook's half is bars 1-4) */
 function talkHookBar(bar) {
   const T = talkSpace();
-  return !T || T.call.includes(((bar % 4) + 4) % 4);
+  if (!T) return true;
+  if (T.per === 8) return ((bar % 8) + 8) % 8 < 4;
+  return T.call.includes(((bar % 4) + 4) % 4);
+}
+/* the answer part plays its written notes in this bar: always, except in the hook's half of FOUR AND FOUR */
+function talkAnsBar(bar) {
+  const T = talkSpace();
+  return !T || T.per !== 8 || ((bar % 8) + 8) % 8 >= 4;
 }
 /* which spacing suits this hook: by where its first phrase ends (a beat of silence). A one-bar phrase is answered a
    bar apart, a two-bar phrase two and two, a longer one in the last bar; the other spacings stay possible (the first
@@ -82,16 +101,18 @@ function talkSpacePick(r) {
       break;
     }
   }
+  /* only the spacings without deal: false are dealt (ONE AND ONE and FOUR AND FOUR wait for Wim's ear) */
   const L = end <= 16 ? ['bar', 'two', 'last'] : end <= 32 ? ['two', 'last', 'bar'] : ['last', 'two', 'bar'],
     x = (r || Math.random)();
   return x < 0.6 ? L[0] : x < 0.85 ? L[1] : L[2];
 }
 function talkMap() {
+  /* FOUR AND FOUR: the hook's four bars and the answer's four never sound together, so nothing starts inside */
   const T = talkSpace(),
     hook = talkOcc('lead').map((h, s) => (T && !T.call.includes(Math.floor(s / 16)) ? 0 : h)),
     ans = talkOcc(TALK_ANS),
     inside = [];
-  for (let s = 0; s < 64; s++) if (ans[s] === 1 && hook[s] === 2) inside.push(s);
+  if (!(T && T.per === 8)) for (let s = 0; s < 64; s++) if (ans[s] === 1 && hook[s] === 2) inside.push(s);
   return { hook, ans, floor: hook.map((h, s) => (h ? 'hook' : ans[s] ? 'ans' : null)), inside };
 }
 function talkWritten(x, gap) {

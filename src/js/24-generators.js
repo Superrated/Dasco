@@ -2037,7 +2037,26 @@ function strFromHook(kind, r, space) {
           C = ev.length >= 2 ? ev : C;
           if (C.length > 4) C = C.filter((_, i) => i % 2 === 0).slice(0, 4);
         }
-        C.forEach(([pos, i]) => N.push([T.ans[k] * 16 + pos, i - (turn === 1 ? 2 : 0)]));
+        /* ONE AND ONE (T.gap): the answer starts T.gap 16ths after the call's last note ends (on the 8th grid; in the
+           call bar's own tail when the call ends early), keeps the call's spacing and ends with the answer bar. A call
+           too long for what is left echoes its last notes (the longest tail that fits). */
+        let off = T.ans[k] * 16;
+        if (T.gap && C.length) {
+          let e = -1;
+          for (let s = sb * 16; s < sb * 16 + 16; s++) if (o[s]) e = s;
+          if (e >= 0) while (e + 1 < 64 && o[e + 1] === 2) e++;
+          let st = e + 1 + T.gap;
+          st += st % 2;
+          const W = (T.ans[k] + 1) * 16 - st;
+          let j = 0;
+          while (j < C.length - 1 && C[C.length - 1][0] - C[j][0] >= W) j++;
+          C = C.slice(j);
+          off = st - C[0][0];
+        }
+        C.forEach(([pos, i]) => {
+          const s = off + pos;
+          if (s < (T.ans[k] + 1) * 16) N.push([s, i - (turn === 1 ? 2 : 0)]);
+        });
       });
       if (N.length < 2) return q;
       const mid = N.reduce((x, n) => x + n[1], 0) / N.length,
