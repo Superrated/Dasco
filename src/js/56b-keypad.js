@@ -304,19 +304,7 @@ function kpDone(p, O) {
   S.mineLive = false;
   S.kpLive = null; /* v1.851 play-in ends with the writer */
   mineWritingEnd();
-  if (!mineNotes(O) || O.named || !/^MY [A-Z ]+ \d+$/.test(O.n)) {
-    const n = O.n,
-      kept = mineNotes(O) > 0;
-    if (kept) mineLandOnRoll(p, O);
-    else {
-      closeSheet();
-      refreshWalk();
-    }
-    if (kept) sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
-  } else {
-    O.__sug = kpAutoName(p, O);
-    mineNameSheet(p, O);
-  }
+  mineDoneLand(p, O); /* v1.927 UI pass: no naming sheet on DONE */
 }
 /* ---------- the writers' ⋯ menu, shared (dup pass): every writer's menu is
    the same skeleton — the FULL GRID row, any writer-only rows, the two clear
@@ -1445,7 +1433,35 @@ function keypadWrite(b, p, O, W) {
         jobs,
         tools,
         row(btn('🎁 BORROW A RHYTHM', borrowSheet), btn('👆 TAP IT IN', tapSheet)),
-        row(btn('🎚 MOOD', moodSheet)),
+        /* v1.927 UI pass: the hook's other starts, which lived on the START chooser (gone), sit behind ✨ NEW HOOK beside MOOD
+           (no extra row: the sheet must fit a 360x640 phone). Starting empty is CLEAR ALL BARS below */
+        row(
+          btn('🎚 MOOD', moodSheet),
+          ...(p === 'lead'
+            ? [
+                btn('✨ NEW HOOK', () =>
+                  sheet(b3 => {
+                    b3.append(
+                      el('h2', '', 'A NEW HOOK'),
+                      el('p', '', 'Start the hook again: from the top notes of your chords, from one pushed note, or as an arp.'),
+                      row(
+                        btn('✨ FROM THE CHORDS', () => mineStart('lead', 'top')),
+                        btn('✨ ONE NOTE', () => mineStart('lead', 'one'))
+                      ),
+                      row(
+                        btn('🎛 ARP DESIGNER', () => {
+                          S.mineArp = true;
+                          S.mineNew = false;
+                          mineSheet('lead', 'write');
+                        })
+                      ),
+                      row(btn('BACK TO THE KEYPAD', () => mineSheet('lead', 'write'), 'gold'))
+                    );
+                  })
+                )
+              ]
+            : [])
+        ),
         row(undoBtn, ...(humBtn ? [humBtn] : []), magicBtn),
         el('p', '', 'The full grid writer stays here for seeing every note at once.'),
         row(
@@ -1480,6 +1496,8 @@ function keypadWrite(b, p, O, W) {
   );
   foot.classList.add('minefoot');
   /* ---- assemble ---- */
+  /* v1.927 UI pass: a crowded slim row (strings: seven keys of ~43px) stacks name over label in smaller type, nothing cut */
+  slimRow.classList.toggle('many', slimRow.children.length > 5);
   b.append(pic, read, keys, slimRow, acts, foot);
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */

@@ -632,7 +632,7 @@ async def card_pass_deals_and_old_numbers(b, url):
 @test
 async def mine_one_way_on_every_layer(b, url):
     """MINE: a tap in the LIBRARY is yours and UNDO brings back what you had; an empty pattern is not kept; drum hits select before they delete;
-    COPY keeps loudness and takes all drum lanes; the name is asked once; MY OWN deletes; a hook from MINE switches the bass shadow off."""
+    COPY keeps loudness and takes all drum lanes; DONE never asks for a name (the copy is '<card> · YOURS'); MY OWN deletes; a hook from MINE switches the bass shadow off."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim().startsWith(t));ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(p)[0])}catch(e){};stop();const out={};localStorage.removeItem('dd_mine2');MINE2.bass=[];MINE2.drums=[];MINE2.hstr=[];
  // library: tap = yours, UNDO restores
@@ -643,7 +643,7 @@ async def mine_one_way_on_every_layer(b, url):
  const hs0=JSON.stringify(S.players.hstr.spec);mineSheet('hstr','write');await w(60);B('START EMPTY').click();await w(120);stop();closeSheet();await w(80);out.empty={own:(MINE2.hstr||[]).length,back:JSON.stringify(S.players.hstr.spec)===hs0,notes:(S.players.hstr.pat||[]).filter(Boolean).length};
  // strings: start from what I have on a stab card
  S.players.hstr.spec={style:'twostabs'};dropCache('hstr');regen('hstr');mineSheet('hstr','write');await w(60);B('START FROM').click();await w(150);stop();const HS=MINE_W.hstr.get();out.strCopy=HS?HS.ev.length:null;
- B('DONE').click();await w(100);out.nameAsked1=!!document.querySelector('.sname');if(out.nameAsked1){B('SAVE').click();await w(80)}
+ out.copyName=HS&&HS.n;B('DONE').click();await w(100);out.nameAsked1=!!document.querySelector('.sname');out.tweak1=S.wTweak;
  mineSheet('hstr','write');await w(60);B('DONE').click();await w(80);out.nameAsked2=!!document.querySelector('.sname')&&!document.querySelector('#sheet').hidden;closeSheet();
  // drums: tap selects, again deletes; LOUD; TO ALL all lanes; undo across lanes
  S.kpGrid=0;goStep(WALK.indexOf('drums'));S.kpGrid=1;mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();B('DISCO').click();await w(80);stop();const D=MINE_W.drums.get();const k0=D.rows.k.length;
@@ -662,7 +662,9 @@ async def mine_one_way_on_every_layer(b, url):
     check(L['changed'] and L['label'] == 'STRUT GROOVE 4' and L['undo'] and L['kept'] == 'STRUT GROOVE 3', f"library pick: {L}")
     check(r['empty'] == {'own': 0, 'back': True, 'notes': r['empty']['notes']} and r['empty']['notes'] > 0, f"empty start then close: {r['empty']}")
     check(r['strCopy'] and r['strCopy'] > 0, f"strings START FROM WHAT I HAVE copied {r['strCopy']} notes")
-    check(r['nameAsked1'] and not r['nameAsked2'], f"name asked once: {r['nameAsked1']} then {r['nameAsked2']}")
+    # v1.927 UI pass: DONE never asks for a name; the copy names itself '<card> · YOURS' and DONE lands on the tweak page
+    check(not r['nameAsked1'] and not r['nameAsked2'] and r['tweak1'], f"DONE asked for a name ({r['nameAsked1']}, {r['nameAsked2']}) or missed the tweak page ({r['tweak1']})")
+    check((r['copyName'] or '').endswith(' · YOURS'), f"the copy is not named after its card: {r['copyName']}")
     d = r['drum']
     check(d['afterTap1'] and d['sel'] == 0 and d['loud'] == 0 and d['afterTap2'] == 3, f"drum tap rule and LOUD: {d}")
     check(d['toAll'] == {'k': 12, 'sn': 8, 'oh': 16} and d['undoAcross'] == 2 and d['kept'] and d['kept'][0][1] > 0, f"drum bar tools on all lanes, undo across lanes: {d}")
@@ -2820,6 +2822,83 @@ async def phone_layout(b, url):
             if(b.scrollWidth>b.clientWidth+2&&b.textContent.trim())out.push('cut:'+b.textContent.trim().slice(0,14));if(r.right>innerWidth+1)out.push('off:'+b.textContent.trim().slice(0,14))});
           S.mode='track';refresh();chk('#blocks button, #deck button, #moves button');S.mode='walk';refresh();for(const p of ['drums','bass','keys','lead']){goStep(WALK.indexOf(p));S.wTweak=true;refreshWalk();chk('#wknobs .kchips button')}return [...new Set(out)]}''')
         check(not bad, f'{w}x{h}: {bad}')
+        await pg.close()
+
+
+# v1.927 UI pass 5.1: the layout test. The old phone_layout ran at 390x844 only, which is how the note writer's buttons
+# under TOOLS / DONE at 780-800 px (the A56 as an installed app) slipped through.
+LAYOUT_SIZES = [(360, 640), (384, 700), (384, 780), (384, 800)]
+# Buttons under 44 px that the UI audit already lists (polish B of the UI pass). Each entry is 'container id .parent class';
+# polish B shrinks this list to nothing. A small button anywhere else fails the test.
+LAYOUT_SMALL_OK = {
+    'wknobs .kchips', 'wknobs .khead', 'wknobs .seg',  # card editor chips, SOUND, PLAY / PATTERN / MIX tabs
+    'songTabs .seg',  # SONG tabs
+    'wcards .mxrow',  # S and ON in the mixer
+    'box .frow', 'box .minejump',  # sheet rows, the writer's face chips
+    'box .kpacts', 'box .kpevery', 'box .kpkeys', 'box .kpnavrow', 'box .kpslim', 'box .kpsnd',  # note-writer keys on short phones
+    'tileEd .bshead', 'tileEd .bstabs',  # tile editor head and tabs
+}
+LAYOUT_SCAN = r'''async()=>{
+const w=ms=>new Promise(r=>setTimeout(r,ms));
+const vis=e=>{if(!e.isConnected)return false;const r=e.getBoundingClientRect();if(r.width<1||r.height<1)return false;for(let x=e;x;x=x.parentElement){const c=getComputedStyle(x);if(c.display==='none'||c.visibility==='hidden'||+c.opacity===0)return false;if(x.hidden)return false}return true};
+const lab=e=>(e.textContent||e.getAttribute('aria-label')||e.className||e.tagName).trim().replace(/\s+/g,' ').slice(0,18);
+const out={};
+const scan=name=>{
+  const ov=['#reveal','#tileEd','#sheet'].map(q=>document.querySelector(q)).find(e=>e&&vis(e));
+  const root=!ov?document.body:ov.id==='sheet'?document.getElementById('box'):ov;
+  const f=[];
+  if(document.scrollingElement.scrollHeight>innerHeight+2)f.push('page scrolls');
+  root.querySelectorAll('*').forEach(e=>{const c=getComputedStyle(e);if((c.overflowY==='auto'||c.overflowY==='scroll')&&e.scrollHeight>e.clientHeight+2&&vis(e))f.push('scrolls:'+lab(e))});
+  root.querySelectorAll('button').forEach(b=>{if(!vis(b)||b.closest('#wsteps'))return;const r=b.getBoundingClientRect();
+    if(r.bottom>innerHeight+1||r.right>innerWidth+1||r.top<-1||r.left<-1){f.push('off:'+lab(b));return}
+    if(r.height<44-0.5){const c=b.closest('[id]');f.push('small:'+(c&&c.id)+' .'+(b.parentElement.className||'').split(' ')[0]+' '+lab(b))}
+    if(b.scrollWidth>b.clientWidth+2&&b.textContent.trim())f.push('cut:'+lab(b));
+    const p=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(p&&!b.contains(p)&&!p.contains(b))f.push('covered:'+lab(b)+' by '+lab(p))});
+  root.querySelectorAll('b,small,span,p,label,em,i').forEach(e=>{if(!vis(e)||!e.textContent.trim())return;const c=getComputedStyle(e);if(c.overflow!=='hidden'&&c.overflowX!=='hidden'&&c.textOverflow!=='ellipsis')return;
+    if(e.scrollWidth>e.clientWidth+2||e.scrollHeight>e.clientHeight+3)f.push('clip:'+lab(e)+' in .'+(e.parentElement.className||'').split(' ')[0])});
+  out[name]=[...new Set(f)];
+};
+const bt=t=>[...document.querySelectorAll('button')].find(b=>vis(b)&&b.textContent.includes(t));
+const c0=bt('CLASSIC');if(c0){c0.click();await w(600)}
+ensureAudio();stop();
+for(const p of ['drums','bass','keys','chank','perc','lead','hstr'])try{applyCard(deal(p)[0])}catch(e){}
+stop();
+goStep(WALK.indexOf('style'));await w(400);scan('style');
+for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){
+  goStep(WALK.indexOf(p));S.wTweak=false;refreshWalk();await w(250);scan(p+' cards');
+  S.wTweak=true;refreshWalk();await w(250);scan(p+' tweak');S.wTweak=false;refreshWalk();
+}
+for(const p of ['drums','bass','keys','hstr']){
+  goStep(WALK.indexOf(p));mineSheet(p,'write');await w(150);scan(p+' chooser');
+  const s=bt('START FROM WHAT I HAVE')||bt('START EMPTY');if(s){s.click();await w(250)}stop();scan(p+' writer');
+  closeSheet&&closeSheet();await w(100);
+}
+goStep(WALK.length-1);await w(300);scan('last step');
+const fb=bt('FINISH');if(fb){fb.click();await w(4500);scan('finish');const nb=bt('TWEAK MORE')||bt('KEEP');if(nb)nb.click();await w(300)}
+const sg=bt('SONG');if(sg){sg.click();await w(800);scan('song packs');const sc=document.querySelector('.sscard');if(sc){sc.click();await w(400)}
+ const nl=bt('NEXT: SONG LENGTH');if(nl){nl.click();await w(600);scan('song length');const ts=bt('TO THE SONG');if(ts){ts.click();await w(900);scan('song');const et=bt('EDIT TILE');if(et){et.click();await w(700);scan('tile editor')}}}}
+return out}'''
+
+
+@test
+async def layout_four_phones(b, url):
+    """Every main screen (STYLE, each layer's cards and tweak, the writer chooser and writer, the last step, the finish card,
+    SONG packs, LENGTH, the song and the tile editor) at 360x640, 384x700, 384x780 and 384x800: no scrolling, no button off
+    the screen or covered by another, no cut or clipped text, no button under 44 px outside the known list."""
+    for w, h in LAYOUT_SIZES:
+        pg = await page(b, url, w, h)
+        r = await pg.evaluate(LAYOUT_SCAN)
+        bad = []
+        for screen, found in r.items():
+            for f in found:
+                if f.startswith('small:'):
+                    key = ' '.join(f[6:].split(' ')[:2])
+                    if key in LAYOUT_SMALL_OK:
+                        continue
+                bad.append(screen + ': ' + f)
+        check(len(r) >= 25, f'{w}x{h}: only {len(r)} screens reached: {list(r)}')
+        check(not bad, f'{w}x{h}: {bad[:12]}')
+        check(not pg.errs, f'{w}x{h}: page errors {pg.errs[:2]}')
         await pg.close()
 
 

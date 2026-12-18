@@ -108,10 +108,12 @@ The six `hook-snd-*` calibration pairs are parked, unrated. `tools/hook-params/`
   playback (body, presence, air, soft clip, light compression; RMS-matched, `BIGMIC_MAKEUP` measured). On by default for
   takes from your own mic (`v.mic='big'`), off for dug/loaded vocals; per-pad switch in FINE TUNE › ROOM & MIC. Waits
   for Wim's ear (TODAY `vox-big-mic`).
-- **UI pass (v1.920, on beta, UI only, no sound change):** bugs A1-A9 of the 2026-12-18 UI audit fixed (queued card lands on
-  NEXT, writer keys fit 780-800 px, SONG tile names one line, STYLE scale chips for all six scales, tweak chips/bubble text no
-  longer cut, toast off the bar labels, finish-card spacing). The rest (polish B-F, concept gaps, tweak/writer rework) waits
-  in the UI pass doc; decided: knobs stay non-destructive, names BAND / GROOVE / MY CARDS (the three MIX names are deferred).
+- **UI pass (beta, UI only, no sound change):** v1.920 bugs A1-A9 of the 2026-12-18 UI audit. v1.927: the layout test
+  `layout_four_phones` (29 screens at 360x640 / 384x700 / 384x780 / 384x800; small buttons the audit lists sit in
+  `LAYOUT_SMALL_OK`, polish B empties it; not in --core, ~65 s); tap the tweak roll = the writer on that bar with what you
+  hear; no START chooser for the player (`mineOpen` / `mineStart`; the chooser stays reachable for tests via
+  `S.mineNew` + `mineSheet(p,'write')`); DONE = `mineDoneLand`: no naming sheet, a copy is "<card> · YOURS", the tweak title
+  shows it. Next in the UI pass doc: polish B-F, compare + band row, knobs non-destructive (decided).
 
 ## Who does what
 

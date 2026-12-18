@@ -1636,17 +1636,14 @@ function drawKnobs(p) {
       feelDrag(rc);
     }
     /* v1.303 one place to edit notes: tap the roll and the writer opens on that bar, starting from what you hear */
+    /* v1.927 UI pass: on pointerdown, not click — while the groove plays the tweak page is redrawn and a tap whose press
+       and release landed on two different canvases never became a click (the audit's "tapping the roll does nothing") */
     if (p !== 'feel' && MINE_W[p])
-      rc.addEventListener('click', e => {
+      rc.addEventListener('pointerdown', e => {
         const r = rc.getBoundingClientRect(),
           f = Math.max(0, Math.min(0.999, (e.clientX - r.left - 30) / Math.max(1, r.width - 30)));
         ensureAudio();
-        S.mineLive = false;
-        mineSheet(p, 'write');
-        const go = [...document.querySelectorAll('#sheet button')].find(x =>
-          /START FROM WHAT I HAVE/.test(x.textContent)
-        );
-        if (go) go.click();
+        mineOpen(p);
         S.mineBar = Math.floor(f * 4);
         S.mineStep = null;
         mineSheet(p, 'write');

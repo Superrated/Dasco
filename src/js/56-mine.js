@@ -94,6 +94,9 @@ function mineLandOnRoll(p, O) {
   if (i >= 0) S.walk.step = i;
   S.mode = 'walk';
   S.wTweak = true;
+  /* v1.927 UI pass: redraw the tweak page — its title must show the pattern's name, not the card it was copied from */
+  const kb = $('#wknobs');
+  if (kb) kb.dataset.k = '';
   refresh();
   refreshWalk();
   try {
@@ -102,6 +105,32 @@ function mineLandOnRoll(p, O) {
   } catch (e) {
     quiet(e);
   }
+}
+/* v1.927 UI pass: the writers' DONE, one path for all: an unnamed pattern takes a name from how it plays, then straight back to
+   the tweak page with that name as its title (no naming sheet) */
+function mineDoneLand(p, O) {
+  const A = S.mineAuto;
+  if (A && A.p === p && A.O === O && JSON.stringify(O) === A.sig) {
+    /* an untouched copy: nothing to keep (mineTidy drops it), back to the card's tweak page */
+    mineLandOnRoll(p, null);
+    return;
+  }
+  if (!mineNotes(O)) {
+    closeSheet();
+    refreshWalk();
+    return;
+  }
+  if (mineDefaultName(O)) {
+    let n = '';
+    try {
+      n = typeof kpAutoName === 'function' ? kpAutoName(p, O) : '';
+    } catch (e) {
+      quiet(e);
+    }
+    if (n && n !== O.n) mineRename(p, O, mineFreeName(p, O, n + ' · YOURS'));
+  }
+  mineLandOnRoll(p, O);
+  sgtSay('"' + O.n + '" is yours. Rename it under MY CARDS.');
 }
 /* v1.0: chords have no writer: pick chords in SLOTS and a feel in RHYTHM ▾ (chord rhythms you saved earlier stay under MY OWN) */
 const mineCanWrite = p => !!MINE_W[p];
@@ -193,23 +222,31 @@ function copyToast() {
    the part's own pattern if it plays one, otherwise a copy of what you hear now, ready to edit.
    An untouched copy is dropped again when you leave (mineTidy). LOAD CARD and MY CARDS stay one
    tap away on the tabs. Parts without a writer open the library as before. */
-function mineOpen(p) {
+function mineOpen(p, from) {
   if (!mineCanWrite(p)) return mineSheet(p, 'lib');
   S.mineNew = false;
   S.mineArp = false;
   S.mineLive = false;
   S.kpLive = null; /* v1.851 play-in ends with the writer */
-  mineSheet(p, 'write');
-  const go = [...document.querySelectorAll('#sheet button')].find(x => /START FROM WHAT I HAVE/.test(x.textContent));
-  if (go) {
-    go.click();
+  /* v1.927 UI pass: no START chooser — your own pattern opens as it is, otherwise a copy of what you hear (from true) or an empty one */
+  if (from == null) from = true;
+  const own = (() => {
+    try {
+      return MINE_W[p].get();
+    } catch (e) {
+      quiet(e);
+      return null;
+    }
+  })();
+  if (own || (p === 'lead' && hookKind() === 'arp')) return mineSheet(p, 'write');
+  mineStart(p, from);
+  if (from === true)
     try {
       const O = MINE_W[p].get();
       if (O) S.mineAuto = { p, O, sig: JSON.stringify(O) };
     } catch (e) {
       quiet(e);
     }
-  }
 }
 function mineSheet(p, tab) {
   tab = tab || S.mineTab || 'lib';
@@ -229,7 +266,8 @@ function mineSheet(p, tab) {
       S.mineNew = false;
       S.mineArp = false;
       S.mineDelAsk = null;
-      mineSheet(p, k);
+      if (k === 'write') mineOpen(p);
+      else mineSheet(p, k);
     });
     b.append(el('h2', '', (can ? 'MINE · ' : 'MORE · ') + (WLABEL[p] || p).toUpperCase()));
     /* part jump (layer browsing C, Wim 2026-12-14): the writer is where
@@ -244,7 +282,7 @@ function mineSheet(p, tab) {
       jb.append(tileFace(q, 1));
       jb.title = WLABEL[q];
       jb.addEventListener('click', () => {
-        if (q !== p) mineSheet(q, tab);
+        if (q !== p) tab === 'write' ? mineOpen(q) : mineSheet(q, tab);
       });
       jump.append(jb);
     });
@@ -484,8 +522,8 @@ function mineMy(b, p) {
           btn(
             '＋ NEW',
             () => {
-              S.mineNew = true;
-              mineSheet(p, 'write');
+              S.mineArp = false;
+              mineStart(p, false); /* v1.927 UI pass: ＋ NEW starts an empty pattern, no chooser */
             },
             own.length ? '' : 'gold'
           )
@@ -1820,6 +1858,42 @@ function mineStartShape(X, kind) {
   X.n = (kind === 'top' ? 'MY CHORD TOP ' : 'MY ONE NOTE ') + HOOK_LIB.filter(H => H.own).length;
   if (kind === 'one') X.osw = 1;
 }
+/* v1.927 UI pass: your copy names itself — "<the card> · YOURS" (a second copy of the same card gets a number) — and the
+   writer's DONE never stops to ask for a name; RENAME lives under MY CARDS */
+function mineFreeName(p, O, n) {
+  const taken = mineOwn(p)
+    .filter(q => q !== O && !q.del)
+    .map(q => q.n);
+  if (!taken.includes(n)) return n;
+  for (let k = 2; ; k++) if (!taken.includes(n + ' ' + k)) return n + ' ' + k;
+}
+const mineDefaultName = O => !O.named && /^MY [A-Z ]+ \d+$/.test(O.n || '');
+/* v1.927 UI pass: start writing — a copy of what you hear (from = true), empty (false) or a hook shape ('top', 'one').
+   Every user path into the writer comes here or to mineOpen: the START chooser is no longer shown to the player */
+function mineStart(p, from) {
+  const W = mineW(p, null);
+  MINE_PRE = mineSnap(p);
+  MINE_MSG = '';
+  const wasOwn = mineOwnSpecAny(p);
+  const src = S.walk.cur[p] && S.walk.cur[p].title ? dispName(S.walk.cur[p].title) : '';
+  const X = W.make(from);
+  if (from === true) mineCopyBars(p, X);
+  if (from === true && src && !wasOwn && mineNotes(X)) X.n = mineFreeName(p, X, src.replace(/ · YOURS( \d+)?$/, '') + ' · YOURS');
+  if (from === 'top' || from === 'one') mineStartShape(X, from);
+  S.mineNew = false;
+  W.store();
+  W.apply(X);
+  if (from && !mineNotes(X)) toast('That card cannot be copied note for note. You start empty.');
+  else if (from && !wasOwn) copyToast();
+  else if (MINE_MSG) toast(MINE_MSG);
+  MINE_MSG = '';
+  if (!S.playing) start();
+  S.mineBar = 0;
+  S.mineStep = null;
+  S.mineLive = false;
+  S.kpLive = null; /* v1.851 play-in ends with the writer */
+  mineSheet(p, 'write');
+}
 function mineWrite(b, p) {
   const W0 = MINE_W[p];
   /* the hook can also be an arp: that has its own designer */ if (
@@ -1853,27 +1927,7 @@ function mineWrite(b, p) {
     }
   }
   if (!O) {
-    const go = from => {
-      MINE_PRE = mineSnap(p);
-      MINE_MSG = '';
-      const wasOwn = mineOwnSpecAny(p);
-      const X = W.make(from);
-      if (from === true) mineCopyBars(p, X);
-      if (from === 'top' || from === 'one') mineStartShape(X, from);
-      S.mineNew = false;
-      W.store();
-      W.apply(X);
-      if (from && !mineNotes(X)) toast('That card cannot be copied note for note. You start empty.');
-      else if (from && !wasOwn) copyToast();
-      else if (MINE_MSG) toast(MINE_MSG);
-      MINE_MSG = '';
-      if (!S.playing) start();
-      S.mineBar = 0;
-      S.mineStep = null;
-      S.mineLive = false;
-      S.kpLive = null; /* v1.851 play-in ends with the writer */
-      mineSheet(p, 'write');
-    };
+    const go = from => mineStart(p, from);
     b.append(
       el('p', '', 'Write your own ' + W.word.toLowerCase() + '. Start from the one you hear now, or from nothing.'),
       row(
@@ -2102,20 +2156,7 @@ function mineWrite(b, p) {
             S.mineLive = false;
             S.kpLive = null; /* v1.851 play-in ends with the writer */
             mineWritingEnd();
-            /* the name is asked once; after that DONE just closes (RENAME lives under MY OWN) */ if (
-              !mineNotes(O) ||
-              O.named ||
-              !/^MY [A-Z ]+ \d+$/.test(O.n)
-            ) {
-              const n = O.n,
-                kept = mineNotes(O) > 0;
-              if (kept) mineLandOnRoll(p, O);
-              else {
-                closeSheet();
-                refreshWalk();
-              }
-              if (kept) sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
-            } else mineNameSheet(p, O);
+            mineDoneLand(p, O);
           },
           'gold'
         )
@@ -2750,8 +2791,7 @@ function mineArp(b) {
   const f = row(
     btn('✎ WRITE NOTES', () => {
       S.mineArp = false;
-      S.mineNew = true;
-      mineSheet('lead', 'write');
+      mineStart('lead', false);
     }),
     mineUndoBtn('lead', 'write'),
     btn('DONE', closeSheet, 'gold')
@@ -3031,8 +3071,8 @@ function mineNameSheet(p, O, back) {
         'p',
         '',
         O.__sug
-          ? 'Dasco named it from how it plays. Keep it, or type your own — this name shows on the card, under MINE → MY OWN and in the LIBRARY.'
-          : 'This name shows on the card, under MINE → MY OWN and in the LIBRARY.'
+          ? 'Dasco named it from how it plays. Keep it, or type your own — this name shows on the card, under MY CARDS and in the LIBRARY.'
+          : 'This name shows on the card, under MY CARDS and in the LIBRARY.'
       ),
       sum,
       inp,
@@ -3061,7 +3101,7 @@ function mineNameSheet(p, O, back) {
             }
             mineLandOnRoll(p, O);
             toast('Saved — pattern in your groove');
-            sgtSay('"' + n + '" is saved. It lives under MINE → MY OWN.');
+            sgtSay('"' + n + '" is saved. It lives under MY CARDS.');
           },
           'gold'
         )

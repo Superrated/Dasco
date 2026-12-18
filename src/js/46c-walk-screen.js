@@ -210,10 +210,7 @@ function buildWalk() {
   $('#wedit').addEventListener('click', () => {
     const p = WALK[S.walk.step];
     ensureAudio();
-    if (MINE_W[p]) {
-      S.mineLive = false;
-      mineSheet(p, 'write');
-    }
+    if (MINE_W[p]) mineOpen(p); /* v1.927 UI pass: straight into the writer with what you hear, no chooser */
   });
   $('#wplayb').addEventListener('click', () => {
     ensureAudio();

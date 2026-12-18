@@ -9832,6 +9832,11 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 .kpkey.live b, .kpkey.live small { color: #ffd9cc; }
 .kpslim .kpkey { white-space: nowrap; overflow: hidden; padding-left: 4px; padding-right: 4px; gap: 5px; }
 .kpslim .kpkey small { font-size: 10px; letter-spacing: 0; }
+/* v1.927 UI pass: seven slim keys (strings) stack name over label so CREEP / RUN-UP / PLAY IN are not cut */
+.kpslim.many { gap: 4px; grid-template-columns: repeat(4, minmax(0, 0.8fr)) repeat(3, minmax(0, 1.25fr)); } /* three notes + PIN narrow, the worded keys wide */
+.kpslim.many .kpkey { flex-direction: column; gap: 0; padding-left: 1px; padding-right: 1px; line-height: 1.05; }
+.kpslim.many .kpkey b { font-size: min(12px, 2.75vw); letter-spacing: 0; }
+.kpslim.many .kpkey small { font-size: 9px; }
 /* v1.851 the invisible chip row that keeps the PLAY / PATTERN / MIX tabs in place */
 #wknobs .kpgrow .kfill {
   visibility: hidden;
@@ -9875,3 +9880,18 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 }
 /* cards-out-of-code: the boot halt shown when a data file fails to load */
 .loadhalt{padding:2em;font-family:sans-serif;color:var(--paper,#f3e9d2);line-height:1.5}
+/* v1.927 UI pass layout test: on a 360x640 phone the drum card's KICK / SNARE / HATS preview had ~28px for three rows and the
+   HATS row was cut off; tighter rows and smaller lane names keep all three visible */
+@media (max-height: 680px) {
+  .wcard .wprev.rows {
+    padding-top: 2px;
+    gap: 1px;
+  }
+  .wcard .wrow {
+    min-height: 0;
+  }
+  .wcard .wrow .wlab {
+    font-size: 8px;
+    line-height: 1;
+  }
+}
