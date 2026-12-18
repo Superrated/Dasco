@@ -38,6 +38,7 @@ Measurements (Python, standard library only):
 | `corpus_naming_check.py MIDI_DIR` | how each record's tracks were named (instrument, why) and how often the naming rests on a guess |
 | `strdeal.mjs` + `fitgate.py` | the strings step as dealt: four cards planned over each groove; the answer fitter's gate per world (starts inside a hook note, rubs against held hook notes, hand-overs) |
 | `pick_fresh.py 'FLAG_OLD=true' --part=hstr` | ranks the free fresh grooves (f1..fN) by how much a flagged change moves the judged part: where to put a new TODAY item |
+| `recordfit.py score deal.json [--vs b.json]` | **RECORD FIT** (2026-12-18): per layer, how record-like it is with its band (0..1), a small model fitted on the corpus sections (`recordfit.py train SECTIONS8.json` refits `recordfit.json`, numbers only); picks the real layer out of 4 on unseen records 69% (chance 25%); lowest / highest cards; a diagnostic, not a gate (did not follow Wim's 23 stars) |
 | `dasco_same_ruler.py` | Dasco grooves measured with the corpus analyser's own `metrics()` (`corpus_analyze.py`) |
 
 ## Look at any groove: `notes.mjs` + `look.py` (2026-12-17)
