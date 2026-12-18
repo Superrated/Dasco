@@ -53,7 +53,7 @@ with more than 10% of their starts inside hook notes 25% -> 14% (avoid list + ge
 10: 21% -> 12%. Each generated kind scores under the library on both. The new hook kinds, 120 of each: steps 34-37%,
 leaps 18%, 2-4% of notes a semitone from another part (the line: 3%).
 
-Not done: the tweak page and MINE on the generated cards; the band's own string hits (below); the lab's walk step (below).
+Not done: the band's own string hits (below). Tweak page / MINE and the lab's walk step: see below.
 
 ## Before that (2026-12-17 20:45): the hook rewrite, on beta since v1.912.
 
@@ -91,9 +91,15 @@ Not done: the tweak page and MINE on the generated cards; the band's own string 
      are generated from the hook (`strFromHook`, `HOOKSTR_OLD`). Both default to "as it was". TODAY
      `str-pair-avoid`, `str-from-hook-with`, `str-from-hook-answer` on Wim's grooves #7, #5, #1.
    - Numbers and open points: `docs/todo/strings-layer-todo.md`, `docs/card-format-v2.md`.
-   - Found on the way, not fixed: `tools/lab/deal.mjs` and `matrix.mjs` never move the walk step, so the dealer's
-     `reached()` terms (fit against the parts already chosen) are off in lab deals. Check before trusting a lab
-     number about the dealer's choices.
+   - FIXED on branch `work/lab-walk-step` (2026-12-18, not on beta): `tools/lab/deal.mjs`, `matrix.mjs` and
+     `strdeal.mjs` now move the walk step before each deal (as 48-review.js does), so the dealer's `reached()`
+     terms count. Every lab groove deals differently (40 of 40, mostly from the chords step). strdeal, 200 x 4,
+     `ontop` >10%: 25% -> 13% before the fix, 20% -> 6% after. Older lab numbers about the dealer's choices (the
+     matrix, the migration lab reports) were not re-run. `deal.mjs --oldwalk` = the deals as they were.
+   - Tweak page / MINE on the hook-made strings cards, tried 2026-12-18: the page opens and fits 360x640, no
+     errors. ANOTHER never re-takes a hook-made card (not in `STR_TAKES`): every tap swaps in a library card.
+     MINE copies without errors but not note for note (COUNTERS like the library COUNTER MELODY: `cm` events).
+     The STYLE / FLOURISH / LENGTH / DOUBLES HOOK / OVER CHORDS chips were not tried. Wim has not decided anything here.
 3. If he likes it: arps (untouched so far), and how often grown hooks are dealt.
 Parallel lanes: `docs/handoffs/chords.md`, `sound.md`, `checks.md`.
 
