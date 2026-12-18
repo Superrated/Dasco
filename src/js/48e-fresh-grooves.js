@@ -1,7 +1,7 @@
 /* FRESH GROOVES (Wim, 2026-12-18: "I do want new grooves for the tests. I really cant hear them anymore").
    Dealt like a user by tools/lab/fresh_grooves.mjs (random world, pack and card per layer, seeded; BOOGIE parked) on
    beta v1.941, frozen as snapshots and added to TODAY_GROOVES. Every NEW TODAY item uses one of these (fN), not
-   the worn r-, g- and w- saved grooves; use each fresh groove for one batch of items, then move on to the next unused one
+   the worn r-, g- and w- saved grooves; each fresh groove serves one batch of items only, then later batches take unused ones
    (TODAY_FRESH_USED below lists the taken ones, update it with the items). Generated: do not edit by hand. */
 Object.assign(TODAY_GROOVES, {
   /* f1: LIVE (philly), 116 BPM · drums BALEARIC BEAT · bass MOOG SEQUENCE 8 · keys UPTOWN · chank TIGHT 16THS · lead QUIET FLOOR · hstr ANSWER LINE */

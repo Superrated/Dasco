@@ -46,7 +46,7 @@ for (let i = 0; i < N; i++) {
 const head = `/* FRESH GROOVES (Wim, 2026-12-18: "I do want new grooves for the tests. I really cant hear them anymore").
    Dealt like a user by tools/lab/fresh_grooves.mjs (random world, pack and card per layer, seeded; BOOGIE parked) on
    beta vVERSION_HERE, frozen as snapshots and added to TODAY_GROOVES. Every NEW TODAY item uses one of these (fN), not
-   the worn r-, g- and w- saved grooves; use each fresh groove for one batch of items, then move on to the next unused one
+   the worn r-, g- and w- saved grooves; each fresh groove serves one batch of items only, then later batches take unused ones
    (TODAY_FRESH_USED below lists the taken ones, update it with the items). Generated: do not edit by hand. */
 `;
 let body = head.replace('VERSION_HERE', rows[0] ? rows[0].version : '?') + 'Object.assign(TODAY_GROOVES, {\n';
@@ -55,7 +55,7 @@ rows.forEach((r, i) => {
   body += `  /* f${FROM + i}: ${String(r.world).toUpperCase()} (${r.pack}), ${r.bpm} BPM · ${['drums', 'bass', 'keys', 'chank', 'lead', 'hstr'].map(q => q + ' ' + t[q]).join(' · ').replace(/\*\//g, '')} */\n`;
   body += `  f${FROM + i}: ${JSON.stringify(r.s)},\n`;
 });
-body += '});\n/* fresh grooves already used by TODAY items (append when you add items; never reuse one Wim has rated) */\nconst TODAY_FRESH_USED = [];\n';
+body += '});\n/* fresh grooves already used by TODAY items (append when you add items; never reuse one Wim has rated) */\nconst TODAY_FRESH_USED = [];  /* fill by hand as items take grooves */\n';
 if (FROM === 1) fs.writeFileSync(OUT, body);
 else fs.writeFileSync(OUT.replace(/\.js$/, `-${FROM}.js`), body);
 const bad = rows.filter(r => !r.same).length;
