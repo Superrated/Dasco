@@ -33,8 +33,8 @@ hook, strings (`S.walk.stale`, `#wsteps .stale`). No TODAY item: it changes what
 CALL AND RESPONSE (`strFromHook('answer')`, `ANSWERS_OLD`): the strings answer each hook phrase in its gap with a phrase
 (the call's rhythm, contour turned over or echoed, open on the 5th mid-loop, home on the root at the end), dealt in the
 4th hook-made slot beside the run. TODAY: `callresp-french-r1`, `callresp-italo`, `callresp-cosmic-r22` (the six v1.932
-items parked). Tests: `tools/harness/tests/{redeal,call-response}.test.mjs`. **Next (Wim): the bass cards; first step
-done: `docs/listening/bass-cards-vs-corpus-2026-12-18.md` (`tools/lab/bass_cards.{mjs,py}`), waits for his read.**
+items parked). Tests: `tools/harness/tests/{redeal,call-response}.test.mjs`. **Next (Wim): the bass card rewrite, all four leans +
+pinned notes for pedal bass: lane file `docs/handoffs/bass-cards.md` (start there; the pin proposal waits for his yes).**
 Pre-existing failures on unchanged beta v1.933: `magic_button_varies_written_notes`, `arranger_articulation_marks`,
 `hunt_fix_editor_copy_identity`.
 
