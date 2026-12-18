@@ -66,3 +66,31 @@ Reading:
 Sources: hooktheory.com/theorytab/view/ryan-paris/dolce-vita, /laura-branigan/self-control,
 /donna-summer/i-feel-love, /stardust/music-sounds-better-with-you; ultimate-guitar and sciencebase.com (Good Times);
 attackmagazine.com "Lessons from disco chords" (Lost in Music); guitartabs.cc and ultimate-guitar (Lady).
+
+## Built: the dominant chords softened (beta v1.916, 2026-12-18, Wim: "Yes" to doing this first)
+
+- `DOMSOFT` in 00-core.js (0 / 'six' / 'sus'), applied at the end of `applyScale` to every dominant-type chord among
+  CH 0-5 (scale-made), 6 (IV9), 8 (IV13), 10 (major V9). 'six': t = 1-3-5-6 where the 6th is in the scale, else
+  1-3-5-8 (the major V of a minor key stays a plain major chord with its leading tone). 'sus': t = 1-4-5-flat 7.
+  Chords 16 and 17 (the pulls) are left alone. `domSoftSet(mode)` re-applies the scale and drops the plan caches; the
+  chord track's fingerprint carries the flag. Off = byte-identical lab deals (100 checked).
+- Where the dominant steps come from (480 lab deals, 28% of all steps): major V9 25%, the home chord in mixolydian
+  20%, borrowed IV9 16%, flat VII 14%, the dorian IV 13%, IV13 7%, pulls 3%.
+- Lab, the SAME dealt cards under each setting (`deal.mjs --post="domSoftSet('six')"`, `chordlook.py`):
+
+  | world | tritones, % of cross-part pairs: as it was / six / sus | grooves above 3%: as it was / six / sus |
+  |---|---|---|
+  | boogie | 3.8 / 1.6 / 1.3 | 59% / 22% / 20% |
+  | house | 2.7 / 0.9 / 0.8 | 38% / 8% / 7% |
+  | italo | 2.7 / 1.5 / 1.1 | 40% / 16% / 15% |
+  | live | 2.8 / 1.1 / 1.2 | 35% / 9% / 9% |
+
+  Semitone rubs: 2.7-3.4% -> 2.5-3.2% (six), 2.1-3.1% (sus). Notes that change: 2% of bass, 4% of hook, 7-9% of keys,
+  guitar and strings (six). Out-of-key notes 3.1% -> 2.9% (six), 1.7% (sus: the major V loses its leading tone).
+- Scorecard (Chrome, 20 frozen grooves), against as it was: six: guitar chord tone on beat +2.7, nothing else moves 1
+  point; sus: bass out-of-key -1.7, keys clash -1.0, strings rub -1.1, guitar chord tone on beat +1.6.
+- TODAY: `dom-six-italo` / `dom-sus-italo` (g1141336: bars 2-3 of every four), `dom-six-house` / `dom-sus-house` (r1:
+  first half of bars 2 and 4; its keys colour is already 'sus', so the change is small there), `dom-six-live` /
+  `dom-sus-live` (g1077984: first half of bars 2 and 4). Kind `domsoft`, a live flip.
+- Not done: a per-world default (his ratings decide six / sus / as it was per world); the world picking the colour;
+  strings, hook and bass reading the colour; the ITALO major V as its own A/B.

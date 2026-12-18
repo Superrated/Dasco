@@ -1,7 +1,20 @@
-# Handoff for the next chat (2026-12-18 03:40, beta v1.915)
+# Handoff for the next chat (2026-12-18 05:00, beta v1.916)
 
 Read first: CLAUDE.md, this file, `docs/music-guide.md` (the musical design document: hook rules, per-world peak
 targets in 6.6), `docs/note-system-check-2026-12-17.md`, `docs/card-upgrade-stage1b.md`.
+
+## Newest (2026-12-18 05:00): Wim chose master plan Phase 1b. Lane file: `docs/handoffs/chords.md` (read it).
+
+- Beta v1.916: dominant chords softened behind `DOMSOFT` (off by default), six TODAY items `dom-six-*` / `dom-sus-*`
+  on three saved grooves (italo, house, live). They sit right after `hook-grown-call` in the queue.
+- Wim's order of work: (1) the dominant chords, now waiting for his ear; (2) ITALO: triads as the base, 7ths allowed
+  as colour, the major V as its own A/B; (3) LIVE and HOUSE keep their 7ths, plain triads mixed in for LIVE. BOOGIE parked.
+- Still to build for (2) and (3): the world picks the chord colour (`wcol`, 46a-cards.js: today the 9th colour leads in
+  every world, cause not found), and strings / hook / bass read the colour (today `chtrackEntry` spells 7th and 9th
+  whatever the colour is).
+- Flaky on unchanged beta v1.915 (unseeded deals / timing, not from this work): `hunt_fix_editor_copy_identity`
+  (1 fail in 4 runs) and `today_listening_sheet` "groove restored" (2 fails in 4).
+- ANOTHER on the hook-made strings cards: Wim said leave for now.
 
 ## Wim's order (2026-12-17 evening, his words)
 

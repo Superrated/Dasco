@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.915';
+const VERSION = '1.916';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -167,8 +167,39 @@ const ERA = {
     le: 0.2
   }
 };
+/* DOMINANT CHORDS SOFTENED (2026-12-18, lane chord palettes; Wim: "check up on what actual songs in their genres use").
+   On records a bare dominant 7th is rare: it comes with a sus4, as a 6 / 13, or as a plain triad. Here dominant-type
+   chords (major 3rd + flat 7th) sat under 28% of steps with both tones spelled for every part, and carried 65% of
+   the tritones between layers. DOMSOFT: 0 = as it was; 'six' = no 7th (the 6th where the scale has it, else the
+   plain triad: the major V of a minor key keeps its 3rd); 'sus' = the 3rd becomes the 4th, the 7th stays (9sus4).
+   Covers the chords the scale makes (CH 0-5) and the borrowed IV9, IV13 and major V9 (CH 6, 8, 10). The two pull
+   chords (16, 17) keep their 7th: the pull is their job. Read by applyScale only: domSoftSet flips it on a
+   playing groove. */
+let DOMSOFT = 0;
+const CH_FIXED0 = {};
+[6, 8, 10].forEach(k => (CH_FIXED0[k] = { t: CH[k].t, v: CH[k].v, n: CH[k].n })); /* the table's own arrays: softening assigns new ones, never writes into these */
+function domSoften(k, sc) {
+  const C = CH[k];
+  if (!DOMSOFT || !C || C.t[1] !== 4 || C.t[3] !== 10) return;
+  if (DOMSOFT === 'sus') {
+    C.t = [0, 5, 7, 10];
+    C.v = [5, 7, 10, 14];
+    C.n = '9sus4';
+    return;
+  }
+  const six = sc.includes((((C.off + 9) % 12) + 12) % 12) ? 9 : 12;
+  C.t = [0, 4, 7, six];
+  C.v = [4, 7, six, 14];
+  C.n = six === 9 ? '6/9' : 'add9';
+}
+function domSoftSet(mode) {
+  DOMSOFT = mode || 0;
+  applyScale();
+  if (typeof PL !== 'undefined' && typeof dropCache === 'function') PL.forEach(q => dropCache(q));
+}
 function applyScale() {
   const sc = (SCALES[S.scale] || SCALES.aeolian).s;
+  for (const k in CH_FIXED0) if (CH[k].t !== CH_FIXED0[k].t) Object.assign(CH[k], CH_FIXED0[k]); /* a softened borrowed chord goes back to the table's own */
   SCALE.splice(0, 7, ...sc);
   const st = i => sc[i % 7] + 12 * Math.floor(i / 7);
   [0, 2, 3, 4, 5, 6].forEach((d, k) => {
@@ -196,6 +227,7 @@ function applyScale() {
   CH[16].off = 0;
   CH[17].off = 2;
   CH[18].off = 2;
+  [0, 1, 2, 3, 4, 5, 6, 8, 10].forEach(k => domSoften(k, sc));
 }
 /* v1.737 PALETTE + FOLLOW helpers. Every chord carries the scale it implies, so a part can follow
    the chord's own colour (a dominant brings mixolydian, half-diminished brings locrian). */

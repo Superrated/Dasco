@@ -604,6 +604,66 @@ const TODAY = [
     grv: 'w10',
     flav: 4,
     flavName: 'CALL AND ANSWER'
+  },
+  /* DOMINANT CHORDS SOFTENED (2026-12-18, lane chord palettes, DOMSOFT in 00-core.js). Dominant-type chords carry 65% of
+     the tritones between layers in lab deals, and records rarely play one bare. One side is today's chord; the other
+     leaves the 7th out ('six': 6/9, or the plain major chord where the scale has no 6th for it) or swaps the 3rd for
+     the 4th ('sus': 9sus4). A playback-time A/B: the chord table is built again, the dealt cards stay. Three saved
+     grooves, one per world, each with both variants. Lab, the same 480 deals: tritones 2.7-3.8% of cross-part pairs
+     -> 0.9-1.6% (six), 0.8-1.3% (sus). Notes AND sound: chord colour is audible. */
+  {
+    id: 'dom-six-italo',
+    g: 'CHORDS',
+    t: 'CHORDS · ITALO: THE DOMINANT CHORDS WITHOUT THEIR 7TH',
+    q: 'A saved ITALO groove, the same cards on both sides. Bars 2 and 3 of every four sit on dominant chords: first the chord a step under home, then the major chord that pulls back home. On one side that chord plays as today: a full dominant chord, with its 3rd and its flat 7th both sounding somewhere in the band. On the other the 7th is left out, so the chord is plainer and brighter. Hear it in the keys, the guitar and the strings in bars 2 and 3. Which groove would you rather hear again?',
+    kind: 'domsoft',
+    sides: [0, 'six'],
+    grv: 'g1141336'
+  },
+  {
+    id: 'dom-six-house',
+    g: 'CHORDS',
+    t: 'CHORDS · HOUSE: THE DOMINANT CHORDS WITHOUT THEIR 7TH',
+    q: 'A saved HOUSE groove, the same cards on both sides. Your groove #1. The first half of bars 2 and 4 is a dominant chord. On one side that chord plays as today: a full dominant chord, with its 3rd and its flat 7th both sounding somewhere in the band. On the other the 7th is left out, so the chord is plainer and brighter. Hear it in the guitar and the keys at the start of bars 2 and 4. Which groove would you rather hear again?',
+    kind: 'domsoft',
+    sides: [0, 'six'],
+    grv: 'r1'
+  },
+  {
+    id: 'dom-six-live',
+    g: 'CHORDS',
+    t: 'CHORDS · LIVE DISCO: THE DOMINANT CHORDS WITHOUT THEIR 7TH',
+    q: 'A saved LIVE DISCO groove, the same cards on both sides. The first half of bars 2 and 4 is a dominant chord. On one side that chord plays as today: a full dominant chord, with its 3rd and its flat 7th both sounding somewhere in the band. On the other the 7th is left out, so the chord is plainer and brighter. Hear it in the keys and the guitar at the start of bars 2 and 4. Which groove would you rather hear again?',
+    kind: 'domsoft',
+    sides: [0, 'six'],
+    grv: 'g1077984'
+  },
+  {
+    id: 'dom-sus-italo',
+    g: 'CHORDS',
+    t: 'CHORDS · ITALO: THE DOMINANT CHORDS AS SUS CHORDS',
+    q: 'A saved ITALO groove, the same cards on both sides. Bars 2 and 3 of every four sit on dominant chords: first the chord a step under home, then the major chord that pulls back home. On one side that chord plays as today: a full dominant chord. On the other its 3rd becomes a 4th, so the chord hangs open and never quite lands. Hear it in the keys, the guitar and the strings in bars 2 and 3. Which groove would you rather hear again?',
+    kind: 'domsoft',
+    sides: [0, 'sus'],
+    grv: 'g1141336'
+  },
+  {
+    id: 'dom-sus-house',
+    g: 'CHORDS',
+    t: 'CHORDS · HOUSE: THE DOMINANT CHORDS AS SUS CHORDS',
+    q: 'A saved HOUSE groove, the same cards on both sides. Your groove #1. The first half of bars 2 and 4 is a dominant chord. On one side that chord plays as today: a full dominant chord. On the other its 3rd becomes a 4th, so the chord hangs open and never quite lands. Hear it in the guitar and the keys at the start of bars 2 and 4. Which groove would you rather hear again?',
+    kind: 'domsoft',
+    sides: [0, 'sus'],
+    grv: 'r1'
+  },
+  {
+    id: 'dom-sus-live',
+    g: 'CHORDS',
+    t: 'CHORDS · LIVE DISCO: THE DOMINANT CHORDS AS SUS CHORDS',
+    q: 'A saved LIVE DISCO groove, the same cards on both sides. The first half of bars 2 and 4 is a dominant chord. On one side that chord plays as today: a full dominant chord. On the other its 3rd becomes a 4th, so the chord hangs open and never quite lands. Hear it in the keys and the guitar at the start of bars 2 and 4. Which groove would you rather hear again?',
+    kind: 'domsoft',
+    sides: [0, 'sus'],
+    grv: 'g1077984'
   }
 ];
 
@@ -677,7 +737,13 @@ const TODAY_KEEP = [
   'str-from-hook-stabs',
   'str-from-hook-run',
   'hook-grown-motif',
-  'hook-grown-call'
+  'hook-grown-call',
+  'dom-six-italo',
+  'dom-six-house',
+  'dom-six-live',
+  'dom-sus-italo',
+  'dom-sus-house',
+  'dom-sus-live'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

@@ -88,6 +88,7 @@ const TN_SIDE = {
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
   strroom: v => (v ? 'STRINGS AN OCTAVE AWAY' : 'AS IT WAS'),
   triad: v => (v ? 'PLAIN TRIADS' : '7TH + 9TH CHORDS'),
+  domsoft: v => (v === 'sus' ? 'SUS CHORDS' : v ? 'NO 7TH' : 'DOMINANT 9THS'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
   dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
@@ -116,6 +117,7 @@ function tnResetAB() {
   BASSPASS_OLD = false; /* BASS MIGRATION: the shipped default is the bass resolution pass (50j-basspass.js) */
   GTRPASS_OLD = false; /* GUITAR MIGRATION: the shipped default is the guitar resolution pass (50k-gtrpass.js) */
   TRIAD_TEST = false; /* CHORD QUALITY TEST: the shipped default is today's 7th + 9th chords */
+  if (DOMSOFT) domSoftSet(0); /* DOMINANT CHORDS SOFTENED: off by default until Wim has judged it */
   STRROOM_OLD = true; /* CARD ROOM: off by default until Wim has judged it */
   HOOKDB_OLD = HOOKGRID_OLD = false; /* HOOK ROOM: the shipped hook is 3 dB down and on the grid (echoes kept) */
   hookPatSet(false); /* HOOK PATTERNS REWRITTEN: the shipped default is the rewritten card */
@@ -374,6 +376,7 @@ function tnSetup(x) {
     /* GUITAR MIGRATION: playback-time A/B — the dealt strokes read GTRPASS_OLD at every guitar emission */
     GTRPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'triad') TRIAD_TEST = !!x.sides[TN && TN.side ? TN.side : 0]; /* CHORD QUALITY TEST: read at every chord voice */
+  if (x.kind === 'domsoft') DOMSOFT = x.sides[TN && TN.side ? TN.side : 0] || 0; /* DOMINANT CHORDS SOFTENED: set before the groove loads (applyScale reads it) */
   if (x.kind === 'strroom') STRROOM_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* CARD ROOM: read at every strings note */
   if (x.kind === 'hookroom') hookRoomSet(!!x.sides[TN && TN.side ? TN.side : 0]); /* HOOK ROOM: level, grid, echo together */
   if (x.kind === 'tune') {
@@ -477,6 +480,7 @@ function tnSetup(x) {
   if (x.grv && S.walk && typeof WALK !== 'undefined') S.walk.step = WALK.length - 1;
   /* HOOK PATTERNS REWRITTEN: after the groove is in, this side's card pattern is set and the hook rebuilt from it */
   if (x.kind === 'hookpat') hookPatSet(!x.sides[TN && TN.side ? TN.side : 0], true);
+  if (x.kind === 'domsoft') domSoftSet(x.sides[TN && TN.side ? TN.side : 0] || 0); /* the chords are built again for this side, the dealt cards stay */
   if (x.kind === 'grownmel') grownSide(!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'strcard') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'grownflav') grownSide(false, x.sides[TN && TN.side ? TN.side : 0] ? x.flav : 0);
@@ -542,6 +546,8 @@ function tnApply(x, side) {
     strCardSide(x, !!v); /* HOOK x STRINGS: the strings card swaps, the rest of the groove stays */
   } else if (x.kind === 'grownmel') {
     grownSide(!v); /* GROWN MELODIC: the line is grown again from the same dice, old way or new */
+  } else if (x.kind === 'domsoft') {
+    domSoftSet(v || 0); /* DOMINANT CHORDS SOFTENED: the chord table is built again, every part reads it at its next note */
   } else if (x.kind === 'hookpat') {
     hookPatSet(!v, true); /* HOOK PATTERNS REWRITTEN: the card's notes swap and the hook is rebuilt, the rest of the groove stays */
   } else if (x.kind === 'hookroom') {

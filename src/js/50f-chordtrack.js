@@ -68,6 +68,7 @@ let CHTRACK = null,
    it changed since the track was built, the track is rebuilt before it is read */
 function chtrackFingerprint() {
   return [
+    typeof DOMSOFT === 'undefined' ? 0 : DOMSOFT,
     S.key,
     S.scale,
     (S.slots || []).join(','),

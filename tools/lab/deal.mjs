@@ -4,6 +4,7 @@
    notes for measurement. Each groove gets a fresh app, so a groove depends only on its seed.
 
      node tools/lab/deal.mjs --n=1000 [--seed0=1000] [--pre='JS run before dealing, e.g. STRPASS_OLD=true'] > out.json
+   --post='JS run after dealing, before the plan' judges the same cards under another setting, e.g. domSoftSet('six').
    The walk step moves with each deal, as in the app (the dealer's reached() terms); --oldwalk = the lab deals
    before 2026-12-18, which left it at 0.
 
@@ -12,13 +13,13 @@
 import fs from 'node:fs';
 import { loadWholeApp, evalIn } from '../harness/harness.mjs';
 const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
-const N = +(arg('n') || 100), SEED0 = +(arg('seed0') || 1000), PRE = arg('pre') || '', OLDWALK = process.argv.includes('--oldwalk');
+const N = +(arg('n') || 100), SEED0 = +(arg('seed0') || 1000), PRE = arg('pre') || '', POST = arg('post') || '', OLDWALK = process.argv.includes('--oldwalk');
 const JS = seed => `(()=>{NOTE_ONLY=true;${PRE};let sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
   newLoop(false);const st=STYLES[Math.floor(Math.random()*STYLES.length)];pickStyle({w:st.w});
   if(st.packs&&st.packs.length>1){try{setPack(st.packs[Math.floor(Math.random()*st.packs.length)])}catch(e){}}
   const titles={};for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){${OLDWALK?'':'S.walk.step=WALK.indexOf(q);'}const D=dealPass(q);const c=D[Math.floor(Math.random()*D.length)]||D[0];titles[q]=c&&(c.title||c.name);applyCard(c)}
   S.walk.step=WALK.length-1;${OLDWALK?'S.walk.step=0;':''}
-  try{buildChordTrack()}catch(e){}
+  ${POST};try{buildChordTrack()}catch(e){}
   NOTE_ONLY=true;const d=sd(),cap=[],keep=MT,kk=kick,sn=snare,cl=clap;
   MT=(p,t,m,len,vel)=>{const ci=S.ciNow,ct=CH[ci]?chordNotes(ci,0,true).map(x=>((x%12)+12)%12):[];for(const x of (Array.isArray(m)?m:[m]))if(isFinite(x))cap.push([p,Math.round(t/d*100)/100,Math.round((len||0.2)/d*100)/100,Math.round(x),Math.round((vel??1)*100)/100,ci,ct]);return keep(p,t,m,len,vel)};
   kick=(t,v,g)=>{cap.push(['kick',Math.round(t/d*100)/100,1,36,v??1,0,[]]);return kk(t,v,g)};snare=(t,v)=>{cap.push(['snare',Math.round(t/d*100)/100,1,38,v??1,0,[]]);return sn(t,v)};clap=(t,v,p)=>{cap.push(['snare',Math.round(t/d*100)/100,1,39,v??1,0,[]]);return cl(t,v,p)};

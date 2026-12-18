@@ -1,5 +1,7 @@
 # Chords layer to-do
 
+- [ ] v1.916 (beta): DOMINANT CHORDS SOFTENED (`DOMSOFT`, off by default): 'six' = no 7th, 'sus' = 9sus4, on the scale-made dominants and the borrowed IV9 / IV13 / major V9. Lab: cross-part tritones 2.7-3.8% -> 0.9-1.6% / 0.8-1.3%. TODAY `dom-six-*`, `dom-sus-*` (italo, house, live). Waits for Wim's ear; then a default per world. Next in the lane (`docs/handoffs/chords.md`): the world picks the colour, every part reads it, ITALO's major V.
+
 - [x] v1.865: Wim rated both items (colours IN KEY slight, passing NO PASSING strong, 2026-12-15) — the COLOUR_OLD and KPASS_OLD old paths are deleted; the shipped behaviour is the only path. Both TODAY items stay on the sheet.
 - [x] v1.859: chord colours rebuilt from the chord's own 3rd/7th, snapped into scale (COLOUR_OLD, TODAY chord-colours-inkey); keys-only passing chord retired by default (KPASS_OLD, TODAY keys-passing-chord — Wim's ear rules).
 
