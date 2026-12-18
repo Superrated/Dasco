@@ -39,3 +39,30 @@ Lab, 480 fresh deals (`tools/lab/chordlook.py`, seed0 20000, walk step fixed):
   m7 / maj7 chords run 0.9-1.0%. Triad grooves: 1.9% of pairs against 3.0% in the 7th colours. Per world: boogie 3.8%
   (dominants under 37% of steps), the other three 2.7-2.8%.
 - This ruler is this script's own (pairs sounding together across parts): do not compare it with the corpus numbers.
+
+## What actual records use (2026-12-18, Wim: "check up on what actual songs in their genres use")
+
+Six well-known records, from community transcriptions (Hooktheory TheoryTab, guitar chord sheets). A small, mainstream
+sample and the sheets sometimes disagree: a direction check, not a statistic. The corpus docs here hold no chord
+quality counts per world, only research notes (`corpus-genre.md`, `music-guide.md` 5.1).
+
+| World | Record | Chords as transcribed |
+|---|---|---|
+| ITALO | Ryan Paris, Dolce Vita (E flat major) | verse: plain triads with sus2 / add colours, no 7ths; chorus: Cm7, Fm7, B flat 7, A flat maj7 |
+| ITALO | Raf / Laura Branigan, Self Control (F sharp minor) | mostly plain triads (i, v, VII, VI, III), one iv7, one sus2; the v is MINOR |
+| ITALO (Munich) | Donna Summer, I Feel Love (C major) | I - flat III - IV - V, plain major triads |
+| LIVE | Chic, Good Times (E dorian) | Em7, E7sus4, A7sus4 / A9sus4, A13: a two-chord shuttle, the dominant softened by sus |
+| LIVE | Sister Sledge, Lost in Music | Dm7, C, Gm sliding to G, B flat maj7, C: 7ths and plain triads mixed |
+| HOUSE | Stardust, Music Sounds Better With You (A minor) | Em7 - Fmaj7 shuttle, G6, Am; slash-bass triads; one G7/F |
+| HOUSE | Modjo, Lady (sample of Chic, Soup for One) | sheets disagree: Am - Am7 - Dm, or Em9/Em7 - Am6/Am7 - D7/D7sus4 |
+
+Reading:
+- ITALO is triad-led but not 7th-free (Dolce Vita's chorus), and none of the three shows the major V in minor.
+- LIVE mixes m7 / maj7 with plain triads; it is not 7ths on every chord.
+- HOUSE: m7 / maj7 shuttles and 6 chords; 9ths barely show in these sheets.
+- In all three the plain dominant 7th is rare: it comes with a sus4, as a 13, or over another bass note. In Dasco
+  dominant-type chords sit under 22-37% of steps with 3rd and 7th both sounding, and carry 65% of the tritones.
+
+Sources: hooktheory.com/theorytab/view/ryan-paris/dolce-vita, /laura-branigan/self-control,
+/donna-summer/i-feel-love, /stardust/music-sounds-better-with-you; ultimate-guitar and sciencebase.com (Good Times);
+attackmagazine.com "Lessons from disco chords" (Lost in Music); guitartabs.cc and ultimate-guitar (Lady).
