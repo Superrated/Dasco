@@ -69,5 +69,7 @@ any `deal.mjs` output too. A flag is "past the limit", not "Wim hears it": every
 The corpus itself is not in the repo; its numbers enter through `refs.json` (add a band there when a corpus run
 produces one). `hookstr.py` = the hook x strings report per card; `room_table.py` = each card's home register.
 
-The reference MIDI corpus is not in the repo (Wim's `Corpus_and_metrics` zip). Results of the 2026-12-17 runs:
+The reference MIDI corpus is not in this repo: it lives in Wim's private repo `Superrated/Dascopriv` (since 2026-12-18: the
+full `Corpus_and_metrics` zip under `corpus/` and `metrics/`, and the 8-bar full-action sections in `sections/sections8.json`).
+Add that repo to the chat to use it; never copy MIDI or sections from it into this public repo. Results of the 2026-12-17 runs:
 `docs/diagnosis-2026-12-17.md`, `docs/premise-faults.md`, `docs/music-guide.md` Part 7.

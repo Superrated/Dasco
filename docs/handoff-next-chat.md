@@ -19,6 +19,9 @@ targets in 6.6), `docs/note-system-check-2026-12-17.md`, `docs/card-upgrade-stag
 - Note-roll viewer: 23 interplay measures (`tools/lab/interplay.py`, `look.py --set=interplay`, `--grid`). Leads on
   Wim's 23 rated grooves: strings starting while the hook is silent (+0.58), bass on the kick (-0.55), fewer notes a
   bar (-0.35). Report `docs/listening/interplay-2026-12-18.md`. Leads, not rules: nothing in the dealer reads them.
+- The corpus has a permanent home: private repo `Superrated/Dascopriv` (add it to the chat). Wim: "we will reference 8 bar
+  full action sections from the corpus": `tools/lab/corpus_sections.py`, 217 sections in `sections/sections8.json` there;
+  records column for the interplay measures in `refs.json`. Only numbers come back into this public repo.
 - 200 dealt grooves under today's chords / NO 7TH / SUS: `docs/listening/dominants-lab-200-2026-12-18.md`.
 
 ## Wim's order (2026-12-17 evening, his words)
