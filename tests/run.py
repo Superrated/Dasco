@@ -54,7 +54,7 @@ async def page(b, url, w=390, h=844, clear=True):
 async def bass_register_matches_the_records(b, url):
     """The bass key note sits between G1 and F#2 in every key, no root goes below E1, and an old groove in G-B keeps its octave."""
     pg = await page(b, url)
-    r = await pg.evaluate('''()=>{const k0=S.key,t=[];let lo=99;for(let k=0;k<12;k++){S.key=k;t.push(bassTonic());lo=Math.min(lo,...CH.map((c,i)=>bassRoot(i)))}S.key=k0;
+    r = await pg.evaluate('''()=>{SPREAD_OLD=true;/* stage D: the key note range before the part spread; the spread's own range is in tools/harness/tests/part-spread.test.mjs */const k0=S.key,t=[];let lo=99;for(let k=0;k<12;k++){S.key=k;t.push(bassTonic());lo=Math.min(lo,...CH.map((c,i)=>bassRoot(i)))}S.key=k0;
       const a=bassKeepOld({key:9,players:{bass:{spec:{b:1}}}}),d=bassKeepOld({key:2,players:{bass:{spec:{b:1}}}}),f=bassKeepOld({key:9,bassV:2,players:{bass:{spec:{b:1}}}});
       return {min:Math.min(...t),max:Math.max(...t),lo,a:a.kn.bass.oct,d:d.kn||null,f:f.kn||null}}''')
     check(r['min'] == 31 and r['max'] == 42, f"key note range {r['min']}..{r['max']}")
@@ -2419,7 +2419,7 @@ async def parts_fit_together(b, url):
     chord colour notes leave the half step under another part's note, and string hits reach the MIDI log."""
     pg = await page(b, url)
     # v1.208 seeded: the same 30 grooves every run, so a pass or a fail means something (it used to land on either side of 5% by chance)
-    r = await pg.evaluate('''async()=>{let sd0=11;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();const o={low:0,high:0,over:0,chk:0,rub:0,str:0};for(let g=0;g<30;g++){newLoop();for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);
+    r = await pg.evaluate('''async()=>{SPREAD_OLD=true;/* stage D: the part spread lets the chords reach over the hook's middle note (SPREAD.keys.over, 27% of chord notes on this deal); the under-the-hook rule is guarded on the old flag until Wim has judged the spread */let sd0=11;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();const o={low:0,high:0,over:0,chk:0,rub:0,str:0};for(let g=0;g<30;g++){newLoop();for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);
       S.key=9;applyScale();PL.forEach(p=>dropCache(p));stop();const sdv=sd();await ctx.suspend();start();const t0=S.nextT;MREC={t0,ev:[]};for(let i=0;i<64;i++){schedStep(S.nextT);S.nextT+=sdv}const E=MREC.ev;MREC=null;stop();await ctx.resume();
       const cap=hookMid();E.forEach(([p,t,m])=>{if(p==='bass'&&m<28)o.low++;if(p==='chank'&&m>84)o.high++;if(p==='keys'&&cap!=null){o.chk++;if(m>cap+0.5&&m-12>=50)o.over++}});o.str+=E.filter(e=>e[0]==='hstr').length}
       S.ciNow=0;SOUNDING.length=0;SOUNDING.push(['lead',ctx.currentTime,ctx.currentTime+1,64]);const rp=(S.key+CH[0].off)%12,n9=48+((rp+2)%12)+12,got=rubGuard('keys',ctx.currentTime,[n9-2,n9,n9+5],0);
@@ -2619,7 +2619,7 @@ async def parts_play_in_different_places(b, url):
     in its register, a ringing guitar chord turns into a chop where the chords stab, the chord knobs reach all 4 bars, and a pushed chord card
     lands some hits on the last 16th before the bar."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();const o={};S.strLift=true;o.lane=strLane([67,71,74,78]);S.strLift=false;o.noLane=strLane([67,71,74,78]);
+    r = await pg.evaluate('''async()=>{ensureAudio();SPREAD_OLD=true;/* stage D: the strings' lane lift rests under the part spread (SPREAD.hstr.lanes); this guards the lift itself */const o={};S.strLift=true;o.lane=strLane([67,71,74,78]);S.strLift=false;o.noLane=strLane([67,71,74,78]);
       SOUNDING.length=0;const t=ctx.currentTime+1;SOUNDING.push(['lead',t,t+.3,74]);o.lead=leadAt(t);o.leadFar=leadAt(t+.2);
       let pushes=0,cards=0,late=0;for(let i=0;i<80&&cards<12;i++){const c=card('keys',true);if(!(c.f.kn&&c.f.kn.push))continue;applyCard(c);stop();cards++;const P=S.players.keys;pushes+=P.pat.filter((e,s)=>e&&s%16===15).length;
         if(P.pat.length===64&&P.pat.slice(32).some(e=>e&&e.inv!=null))late++}
@@ -3554,9 +3554,9 @@ async def today_listening_sheet(b, url):
       o.seenKept=!!(S.dealSeen&&S.dealSeen.zz===1);
       todaySheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
-    want_ids = ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic', 'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'dom-sus-live', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens', 'pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'eight-house-r1', 'eight-italo-r7', 'eight-live-busy', 'eight-italo-strings', 'eight-hook-r7', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
-    check(r['n'] == 87 and r['ids'] == want_ids and len(set(r['ids'])) == 87, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/9 rated'), f"title/header: {r['title']} {r['header']}")
+    want_ids = ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'spread-keys-r23', 'spread-str-r5', 'spread-str-w10', 'spread-bass-live', 'spread-band-r21', 'stay-riff-r20', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic', 'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'dom-sus-live', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens', 'pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'eight-house-r1', 'eight-italo-r7', 'eight-live-busy', 'eight-italo-strings', 'eight-hook-r7', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
+    check(r['n'] == 93 and r['ids'] == want_ids and len(set(r['ids'])) == 93, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/15 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     # cut 1500 x0.7: the hook rule's HOOKCUT_MUL lands on every HOOK2 cut
@@ -3568,7 +3568,7 @@ async def today_listening_sheet(b, url):
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'ITS OWN RHYTHM', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/9 rated') and r['text'].startswith('TODAY v') and 'cardc-keys-r1 | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/15 rated') and r['text'].startswith('TODAY v') and 'cardc-keys-r1 | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (the second item follows the rated first): {r['restored']} {r['resume']} {(lambda a,b:(lambda i:[len(a),len(b),a[max(0,i-150):i+150],b[max(0,i-150):i+150]])(next((k for k in range(min(len(a),len(b))) if a[k]!=b[k]),-1)))(*r['ident'])}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -3704,13 +3704,13 @@ async def skipped_sounds_never_dealt(b, url):
 
 @test
 async def magic_button_varies_written_notes(b, url):
-    """MINE > WRITE > MAGIC on every writer: no error (it threw `commit is not defined`), the note values stay in range."""
+    """MINE > WRITE > the chance control on every writer (MAGIC, or VARY / VARY ALL on the keypad writers that replaced it): no error (it threw `commit is not defined`), the note values stay in range."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{let sd=5;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);const out={};
       for(const p of ['drums','bass','chank','perc','lead','hstr']){goStep(WALK.indexOf(p));await w(80);mineSheet(p,'write');await w(80);
         const start=[...document.querySelectorAll('button')].find(x=>/START FROM WHAT I HAVE/.test(x.textContent));if(start){start.click();await w(80)}
-        let taps=0;for(let i=0;i<12;i++){const m=[...document.querySelectorAll('button')].find(x=>x.textContent==='✨ MAGIC');if(!m)break;m.click();taps++;await w(30)}
+        let taps=0;for(let i=0;i<12;i++){const m=[...document.querySelectorAll('button')].find(x=>['✨ MAGIC','VARY','VARY ALL'].includes(x.textContent));if(!m)break;m.click();taps++;await w(30)}
         out[p]=taps;stop();closeSheet()}
       return out}''')
     await pg.wait_for_timeout(200)
@@ -3806,7 +3806,7 @@ async def today_ratings_migration(b, url):
     check(L['cardc-keys-r1']['st'] == 3 and L['cardc-keys-r1']['c'] == 'today wins', f"dd_today rating kept: {L.get('cardc-keys-r1')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/9 rated') and 'cardc-keys-r1 | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/15 rated') and 'cardc-keys-r1 | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores (the first item rated, the second is next): {r['resume']}")
@@ -3906,8 +3906,8 @@ async def today_queue_reset(b, url):
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic'], f"live queue: {r['on']}")
-    check(r['reset'] == 0 and r['all'] == 87, f"the retired definitions are deleted, not just off: {r}")
+    check(r['on'] == ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'spread-keys-r23', 'spread-str-r5', 'spread-str-w10', 'spread-bass-live', 'spread-band-r21', 'stay-riff-r20', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic'], f"live queue: {r['on']}")
+    check(r['reset'] == 0 and r['all'] == 93, f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4695,13 +4695,13 @@ async def today_batches_of_six(b, url):
       o.hop=!!hopBtn;
       if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    check(r['order'] == ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic'], f"the queue is the live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 3], f"the active queue is one batch of 6 and one of 3: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['order'] == ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'spread-keys-r23', 'spread-str-r5', 'spread-str-w10', 'spread-bass-live', 'spread-band-r21', 'stay-riff-r20', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6, 3], f"the active queue is two batches of 6 and one of 3: {len(r['order'])} items, sizes {r['sizes']}")
     check(r['first'] == 'cardc-keys-r1' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
-    check(r['walk'] == ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'hook-up-softhorns', 'hook-up-softhorns', 'hook-up-softhorns'], f"SKIP walks the batch and stops at its end: {r['walk']}")
+    check(r['walk'] == ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'spread-keys-r23', 'spread-keys-r23', 'spread-keys-r23'], f"SKIP walks the batch and stops at its end: {r['walk']}")
     check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")
     check(r['atFull'] == 'cardc-keys-r1' and r['hdrFull'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated', f"fully rated, batch 1 reopens at its head with the full count: {r['atFull']} / {r['hdrFull']}")
-    check(r['hop'] and r['hopTo'] == 'hook-up-ridestab' and r['hdr2'] == 'BATCH 2 · 1 of 3 · 3 of 3 rated', f"batch 1 done offers the hop, and batch 2 opens on its first item: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
+    check(r['hop'] and r['hopTo'] == 'spread-str-r5' and r['hdr2'] == 'BATCH 2 · 1 of 6 · 6 of 6 rated', f"batch 1 done offers the hop, and batch 2 opens on its first item: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -6249,7 +6249,7 @@ async def strings_marks_creep_and_runup(b, url):
     bar's chord and arrived wrong by the same move). The dealt creep card carries the mark at its
     corpus rate; chromup is retired from dealing (STR_SKIP) and lives on as the user-placed mark."""
     pg = await page(b, url)
-    r = await pg.evaluate("""async()=>{CARDC_OLD=true;/* stage C: a pinned deal, the deck from before */const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
+    r = await pg.evaluate("""async()=>{CARDC_OLD=true;SPREAD_OLD=true;/* stage D: a pinned deal and its registers from before the part spread *//* stage C: a pinned deal, the deck from before */const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
       const tapKey=word=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
       const tapSlim=word=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k)k.click();};
       MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^MY STRINGS/.test(o.n));
@@ -7470,7 +7470,7 @@ async def hunt_fix_retired_sheet_items(b, url):
       o.active = tdOrder().map(i => TODAY[i].id);
       return o; }''')
     check(r['gone'], f"both sheet-fault items are deleted from the queue: {r}")
-    check(r['active'][:6] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key'] and len(r['active']) == 43, f"the sheet's active order is the live queue (the two hunt items among the first six; later batches appended): {r['active']}")
+    check(r['active'] == ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'spread-keys-r23', 'spread-str-r5', 'spread-str-w10', 'spread-bass-live', 'spread-band-r21', 'stay-riff-r20', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic'], f"the sheet's active order is the live queue (TODAY_NOW, v1.922 on: ON THE BEAT, THE PART SPREAD, the stay riff, the open hook sounds, BIG MIC; everything else parked): {r['active']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

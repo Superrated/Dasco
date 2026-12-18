@@ -712,7 +712,8 @@ function keysNote(t, notes, len, o) {
     if (!str && !(o && o.noCap)) notes = underHook(notes);
     /* v1.177 REGISTER (VOICE, resisted extraction: interleaved with underHook/secVoice FIT guards in this funnel): with the guitar playing, the chords stay at or below C5, under the guitar's chords */
     if (!str && S.players.chank && (S.players.chank.pat || []).some(Boolean)) {
-      notes = [...new Set(notes.map(m => (m > 72 ? m - 12 : m)))].sort((a, b) => a - b);
+      const kcap = (spreadCfg('keys') || { cap: 72 }).cap; /* THE PART SPREAD: the keys' home is above the guitar's now */
+      notes = [...new Set(notes.map(m => (m > kcap ? m - 12 : m)))].sort((a, b) => a - b);
     }
     notes = secVoice(
       str ? 'hstr' : 'keys',
@@ -1117,7 +1118,7 @@ function housePianoBuild(t, m, len, out) {
    (interleaved with underHook/secVoice), strGlidePad's lane bypass, and the
    editor/audition OCTAVE reads (46g/55/56 — not playback posting). */
 function voiceOct(p) {
-  return 12 * (kn(p, 'oct', 0) + (p === 'hstr' ? strRoom() : 0)); /* CARD ROOM (47c-room.js): the strings clear the hook's register */
+  return 12 * (kn(p, 'oct', 0) + (p === 'hstr' ? strRoom() + spreadStrOct() /* THE PART SPREAD: the card's home on the records */ : 0)); /* CARD ROOM (47c-room.js): the strings clear the hook's register */
 }
 function voiceFloor(m, lo) {
   while (m < lo) m += 12;
@@ -1224,6 +1225,7 @@ function voiceLeadRegister(m, hk) {
 /* v1.504 LANE: a string line in the hook's register moves up an octave, so strings
    and hook do not rub note against note (strings-vs-hook 4.7% in the 50-groove test) */
 function voiceStrLineLane(m, hm) {
+  if (!spreadStrLanes()) return m; /* THE PART SPREAD: strings and hook share a register, as on the records */
   return hm != null && Math.abs(m - hm) < 7 && m + 12 <= 93 ? m + 12 : m;
 }
 /* v1.168 per-sound register and layer partner (see leadNote) */

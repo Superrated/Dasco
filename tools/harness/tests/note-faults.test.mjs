@@ -123,9 +123,10 @@ const ONE_HELD = `()=>{ensureAudio();const o={};
         seen.add(ev.length+'|'+ev[0].t+'|'+ev[0].len+'|'+!!ev[0].ped+'|'+(ev[0].i===7||ev[0].i===11))}
       o.shapes=[...seen];o.named=STR_NAMES.onenote;
       return o}`;
-const BASS_REG = `()=>{const k0=S.key,t=[];let lo=99;for(let k=0;k<12;k++){S.key=k;t.push(bassTonic());lo=Math.min(lo,...CH.map((c,i)=>bassRoot(i)))}S.key=k0;
+const BASS_REG = `()=>{const k0=S.key,w0=S.world,t=[],t2=[];let lo=99;SPREAD_OLD=true;for(let k=0;k<12;k++){S.key=k;t.push(bassTonic());lo=Math.min(lo,...CH.map((c,i)=>bassRoot(i)))}
+      SPREAD_OLD=false;S.world='live';for(let k=0;k<12;k++){S.key=k;t2.push(bassTonic());lo=Math.min(lo,...CH.map((c,i)=>bassRoot(i)))}S.world='french';const house=[0,1,2,3,4,5,6,7,8,9,10,11].map(k=>(S.key=k,bassTonic()));S.world=w0;S.key=k0;
       const a=bassKeepOld({key:9,players:{bass:{spec:{b:1}}}}),d=bassKeepOld({key:2,players:{bass:{spec:{b:1}}}}),f=bassKeepOld({key:9,bassV:2,players:{bass:{spec:{b:1}}}});
-      return {min:Math.min(...t),max:Math.max(...t),lo,a:a.kn.bass.oct,d:d.kn||null,f:f.kn||null}}`;
+      return {min:Math.min(...t),max:Math.max(...t),min2:Math.min(...t2),max2:Math.max(...t2),hmin:Math.min(...house),hmax:Math.max(...house),lo,a:a.kn.bass.oct,d:d.kn||null,f:f.kn||null}}`;
 const SAVED_BASS = `()=>{ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);S.slots=[0,3,5,4];const snap=JSON.stringify(snapshot());const before=bassFollows();
       newLoop();const fresh=bassFollows();grooveApply({s:JSON.parse(snap),name:'x'});const after=bassFollows();const old=JSON.parse(snap);delete old.chordsSet;newLoop();grooveApply({s:old,name:'y'});const own=JSON.stringify(S.slots)==='[0,3,5,4]';return {before,fresh,after,old:bassFollows(),own}}`;
 
@@ -178,7 +179,9 @@ export function register(t) {
 
   t.test('bass_register_matches_the_records', async () => {
     const r = await probe(BASS_REG);
-    assert.ok(r.min === 31 && r.max === 42, `key note range ${r.min}..${r.max}`);
+    assert.ok(r.min === 31 && r.max === 42, `key note range, SPREAD_OLD: ${r.min}..${r.max}`);
+    assert.ok(r.min2 === 29 && r.max2 === 40, `key note range, the part spread (stage D, F1..E2): ${r.min2}..${r.max2}`);
+    assert.ok(r.hmin === 31 && r.hmax === 42, `HOUSE is not steered: ${r.hmin}..${r.hmax}`);
     assert.ok(r.lo >= 28, `lowest root ${r.lo}`);
     assert.ok(r.a === 1 && r.d == null && r.f == null, `old-groove rule: ${JSON.stringify(r)}`);
   });

@@ -2154,7 +2154,9 @@ const PLAY = {
           (e.stab ? x.t + x.sw + x.jit() * 0.5 : x.t + x.sw) + x.f('keys'),
           (x.kv = (() => {
             if (S.parallel) return keysFloor(parShape(cc));
-            const top = S.keysTop && KEYS_TOPS[S.keysTop];
+            /* THE PART SPREAD (stage D): without a TOP LINE of its own the chord card gets the spread's (a written
+               inversion, e.inv 1-3, still wins), and the voicing opens */
+            const top = (S.keysTop && KEYS_TOPS[S.keysTop]) || (!e.inv ? spreadTopLine() : null);
             let v = top
               ? voiceNotes(
                   topVoice(keysChord(cc, 55), top[(S.chordRate === 2 ? Math.floor(x.bar / 2) : x.bar) % 4]),
@@ -2162,6 +2164,7 @@ const PLAY = {
                   e.open
                 )
               : voiceNotes(vlead(keysChord(cc, 55), e.inv != null), e.inv, e.open);
+            if (!e.open) v = spreadOpen(v);
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
             return keysFloor(pedalTop(v, cc));
           })()),
@@ -2610,6 +2613,10 @@ const strPadMul = () => {
 };
 /* strings: WIDTH spreads the chord (close, open, octaves), MOTION slows the swells and throws more echo on the stabs */
 function strNotes(ci, w) {
+  {
+    const sc = spreadCfg('hstr'); /* THE PART SPREAD (stage D): the section's chords open */
+    if (sc && sc.width) w = Math.max(w, sc.width);
+  }
   let n = chordNotes(ci, 60, true)
     .slice(1)
     .sort((a, b) => a - b);
@@ -2667,7 +2674,7 @@ function strSpread(n, ci) {
    v1.778: the lane edge drops from G5 (79) to D5 (74) with the corpus register fix — the lane
    still clears the chank's top, the section no longer sits a full band above the records */
 function strLane(n) {
-  if (!S.strLift) return n;
+  if (!S.strLift || !spreadStrLanes()) return n; /* THE PART SPREAD: no lift out of the guitar's lane */
   const edge = 74;
   let o = [...new Set(n.map(m => (m < edge ? m + 12 : m)).filter(m => m <= 93))].sort((a, b) => a - b);
   return o.length >= 2 ? o : n;
@@ -3611,7 +3618,8 @@ function busy16(x) {
 }
 /* VOICE keys floor. v0.173 groove: the keys stay above the bass. Notes under the bass's top note go up an octave (floor A3 to C4). */
 function keysFloor(n) {
-  const fl = Math.max(57, Math.min(60, (S.bassHi || 52) + 1));
+  const sc = spreadCfg('keys') /* THE PART SPREAD: an open voicing needs a lower floor */,
+    fl = sc ? spreadKeysFloor(sc) : Math.max(57, Math.min(60, (S.bassHi || 52) + 1));
   const o = n.map(m => (m < fl ? m + 12 : m)).sort((a, b) => a - b);
   return o.filter((m, i) => o.indexOf(m) === i);
 }

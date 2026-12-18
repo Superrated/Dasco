@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.927';
+const VERSION = '1.928';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -446,7 +446,12 @@ const bassPedalBar = bar => {
 /* v1.1 BASS REGISTER, from 23 reference songs (Song Analyzer): their basses centre on A1 to A#1 and mostly sit between A1 and D2.
    The key note used to sit between C2 and B2, so in G, G#, A, A# and B the bass played a full octave above the records.
    Now the key note sits between G1 and F#2: those five keys drop an octave, the other seven stay where they were. Nothing goes below E1 */
-const bassTonic = () => 31 + ((((S.key - 7) % 12) + 12) % 12);
+/* THE PART SPREAD (stage D, 00b-spread.js): the key note's lowest place is a setting (F1 = 29); 31 = G1 as before */
+const bassTonic = () => {
+  const c = spreadCfg('bass'),
+    lo = c ? c.low : 31;
+  return lo + ((((S.key - lo) % 12) + 12) % 12);
+};
 const bassRoot = i => {
   const t = bassTonic(),
     pc = (((S.key + CH[i].off) % 12) + 12) % 12;
@@ -852,7 +857,7 @@ function hookMid() {
 }
 /* the chords fold their top notes down (an inversion, not a new chord) until the top sits at or under the hook's middle note, never below D3 */
 function underHook(notes) {
-  const cap = hookMid();
+  const cap = spreadHookCap(hookMid()); /* THE PART SPREAD (stage D): the chords may reach a little over the hook's middle */
   if (cap == null || !notes.length) return notes;
   let n = notes.slice().sort((a, b) => a - b);
   for (let i = 0; i < n.length && n[n.length - 1] > cap; i++) {

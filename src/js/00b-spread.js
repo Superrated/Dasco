@@ -1,0 +1,126 @@
+/* ---------- THE PART SPREAD (align-to-corpus stage D, 2026-12-18) ----------
+   Measured on 200 dealt grooves against 217 record sections: the keys covered 10 semitones (records 18) around D4, the
+   guitar's own centre, and their top note moved 1.1 semitones at a chord change (3.4); the strings sat at F5 (records
+   B flat 4); 5% of all starts were below C2 (9%). Wider and separate homes, as on the records:
+   - KEYS: the top note of the chords walks a small line over the four bars (the TOP LINE mechanism every chord card
+     can already carry), the voicing opens (the second note from the top an octave down), the floor and the ceiling
+     make room for it. The guitar stays where it is: the keys move up and out of its octave.
+   - STRINGS: a card whose middle note in this groove is at or above the world's gate plays an octave
+     lower, and the two lifts that pushed the section up again (out of the guitar's lane, out of the hook's lane) rest.
+   - BASS: the key note sits between F1 and E2 (it was G1 to F sharp 2), so two more keys use the low octave.
+   EVERYTHING IS IN THIS TABLE. To adjust: change a number. To switch one part off: on: false. To revert the lot:
+   SPREAD_OLD = true (TODAY items spread-*; reset by tnResetAB). HOUSE (french) is not steered (plan, decision 4):
+   add 'french' to worlds to try it there. */
+let SPREAD_OLD = false;
+let SPREAD_ONLY = null; /* TODAY: 'keys' | 'hstr' | 'bass' = only that part is spread (the items judge one part at a time) */
+const SPREAD = {
+  worlds: ['live', 'boogie', 'italo', 'cosmic', 'ny'] /* Sound Worlds (S.world); 'french' = HOUSE is left out */,
+  keys: {
+    on: true,
+    line: [69, 72, 76, 72] /* the top note's target per bar (arch); every other groove plays it upside down */,
+    open: true /* the second note from the top goes down an octave */,
+    floor: 52 /* nothing of the chord under E3 (and always above the bass) */,
+    over: 7 /* the chords' top may sit this far above the hook's middle note (it was 0: always under it) ... */,
+    minTop: 72 /* ... and may always reach C5, however low the hook plays */,
+    cap: 79 /* with the guitar playing the chords stayed at or under C5 (72) */
+  },
+  hstr: {
+    on: true,
+    gate: { live: 79, boogie: 82, italo: 78, all: 79 } /* a card whose middle note in this groove is here or higher plays an octave down:
+      the section then sits in the octave under the gate (records: LIVE 71, BOOGIE 74, ITALO 70) */,
+    lanes: false /* false = no lift out of the guitar's or the hook's lane */,
+    width: 0.34 /* the section's chords open at least this far on the WIDTH knob's scale (0.3 was closed) */,
+    home: {} /* a card's home by name, only read when the roll cannot be measured (then CARD ROOM's table, then homeDefault) */,
+    homeDefault: 79
+  },
+  bass: { on: true, low: 29 /* the lowest key note (F1); 31 = as before */ }
+};
+/* the part's settings, or null when the spread does not apply (old flag, part off, a world that is not steered) */
+function spreadCfg(p) {
+  if (SPREAD_OLD || (SPREAD_ONLY && SPREAD_ONLY !== p)) return null;
+  const c = SPREAD[p];
+  if (!c || !c.on) return null;
+  const w = spreadWorld();
+  return !w || SPREAD.worlds.includes(w) ? c : null;
+}
+/* the Sound World the groove was made in: S.world only. (worldId() answers with the PACK's own world tag, which is not
+   what the records are grouped by, and falls back to the drum kit, which changes while a groove is being loaded: a
+   part that bakes pitches at that moment, like a hook made from the bassline, would bake the wrong octave.) No Sound
+   World (an old groove, a fresh app) = steered. */
+const spreadWorld = () => (typeof WORLDS !== 'undefined' && WORLDS[S.world] ? S.world : null);
+/* KEYS: the top line for this bar. A chord card's own TOP LINE wins; without one the spread gives every groove the
+   arch (or its mirror, by the groove's key and first chord, so it does not change while a groove plays). The line
+   comes down as far as it must to stay under the hook's middle note, where the chords are folded anyway. */
+function spreadTopLine() {
+  const c = spreadCfg('keys');
+  if (!c || !c.line) return null;
+  let L = c.line;
+  if ((S.key + (S.slots[0] || 0)) % 2) {
+    const a = Math.min(...L),
+      b = Math.max(...L);
+    L = L.map(m => a + b - m);
+  }
+  const cap = spreadHookCap(typeof hookMid === 'function' ? hookMid() : null),
+    over = cap == null ? 0 : Math.max(0, Math.min(7, Math.max(...L) - cap));
+  return over ? L.map(m => m - over) : L;
+}
+/* KEYS: how high the chords may go over a playing hook (underHook folds what is above it) */
+function spreadHookCap(cap) {
+  const c = spreadCfg('keys');
+  return c && cap != null ? Math.max(cap + c.over, c.minTop) : cap;
+}
+/* KEYS: open the voicing (drop 2), unless that would put a note under the floor */
+function spreadOpen(v) {
+  const c = spreadCfg('keys');
+  if (!c || !c.open || !v || v.length < 3) return v;
+  const n = v.slice().sort((a, b) => a - b),
+    i = n.length - 2;
+  if (n[i] - 12 < spreadKeysFloor(c)) return v;
+  n[i] -= 12;
+  return n.sort((a, b) => a - b);
+}
+const spreadKeysFloor = c => Math.max(c.floor, Math.min(57, (S.bassHi || 45) + 3));
+/* STRINGS: where this card sits in THIS groove (its key, its chords): the middle note of the card as the piano roll
+   draws it, measured without the spread. A card's register moves with the key by half an octave either way, so the
+   measured table of card homes (CARD ROOM) is too coarse to decide an octave on; it is the fallback only. */
+const _spreadHome = { k: null, v: null, busy: false };
+function spreadStrHome(c) {
+  const P = S.players && S.players.hstr;
+  if (!P || !P.pat) return null;
+  const k = [S.key, S.scale, (S.slots || []).join('.'), S.chordRate || 1, kn('hstr', 'width', 0.3)].join('|');
+  if (_spreadHome.pat === P.pat && _spreadHome.k === k) return _spreadHome.v;
+  let v = null;
+  _spreadHome.busy = true;
+  try {
+    const ms = rollNotes('hstr')
+      .map(n => n.m)
+      .filter(isFinite)
+      .sort((a, b) => a - b);
+    if (ms.length) v = ms[ms.length >> 1] - 12 * kn('hstr', 'oct', 0);
+  } catch (e) {
+    v = null;
+  }
+  _spreadHome.busy = false;
+  if (v == null) {
+    const t = typeof roomTitle === 'function' ? roomTitle('hstr') : null;
+    v = (t && (c.home[t] ?? (ROOM_HOME.hstr || {})[t])) ?? c.homeDefault;
+  }
+  _spreadHome.pat = P.pat;
+  _spreadHome.k = k;
+  _spreadHome.v = v;
+  return v;
+}
+/* STRINGS: octaves the card moves to its home on the records: -1 or 0 */
+function spreadStrOct() {
+  if (_spreadHome.busy) return 0;
+  const c = spreadCfg('hstr');
+  if (!c) return 0;
+  const home = spreadStrHome(c),
+    w = spreadWorld(),
+    gate = (w && c.gate[w]) ?? c.gate.all;
+  return home != null && home >= gate ? -1 : 0;
+}
+const spreadStrLanes = () => {
+  const c = spreadCfg('hstr');
+  return !c || c.lanes;
+};

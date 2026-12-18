@@ -124,6 +124,17 @@ home comes down and widens; the bass uses its low octave more.
 Target: keys range 18+, guitar 15+, keys and guitar centres 3+ semitones apart, guitar share about 30%, strings median
 near B4-C5 per world.
 
+**Stage D is done (2026-12-18, beta v1.928, flag `SPREAD_OLD`).** Results: `docs/listening/scoreboard-2026-12-18-stage-d.md`.
+- Everything is one table, `SPREAD` in `src/js/00b-spread.js`: a number per lever, `on: false` per part, `SPREAD_OLD` for the lot.
+- Steered worlds (LIVE / BOOGIE / ITALO): keys range 10 -> 17 semitones (records 16-19) around the records' middle note, their
+  top note moves 1-1.5 -> 2.3 semitones at a change (3-5), strings F5 -> B flat 4 (LIVE 69.5 / rec 70.7, BOOGIE 72.8 / 74.0,
+  ITALO 68.2 / 69.6), bass 40.2 -> 39.4 pooled (37.8). Mean distance 0.41 / 0.40 / 0.41 -> 0.39 / 0.38 / 0.38. HOUSE untouched.
+- Not met: keys and guitar centres 3+ apart (2.8: the keys got wider, not further away; the guitar was left alone), the strings'
+  range (narrower, 14.8 -> 13.2: the lifts that went were what spread them), guitar share 30% (not attempted, it equals the records).
+- The price: the strings clash a point more on the 20 frozen grooves (3.2 -> 4.2%), ITALO close half steps +0.43 -> +0.78. The
+  bass clashes less (7.5 -> 4.7%). Out-of-key and rub do not move: the wider voicings stay legal.
+- Waiting for Wim's ear: five TODAY items, group THE PART SPREAD (one part at a time on saved grooves, then the band).
+
 ## Stage E - harmony
 
 Now: keys and guitar play the chord's root on 18-20% of their notes (records 30%) and the flat 7th on 12-13% (7-9%);

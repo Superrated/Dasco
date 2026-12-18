@@ -1035,6 +1035,60 @@ const TODAY = [
     sides: [true, false],
     grv: 'g1141336'
   },
+  /* THE PART SPREAD (2026-12-18, align-to-corpus stage D, 00b-spread.js, SPREAD_OLD). On the records the keys cover an
+     octave and a half and move their top note with the chords, the strings sit around B flat 4 and the bass uses its low
+     octave; ours had the keys inside one octave in the guitar's register, the strings a fifth higher and the bass up.
+     Playback-time A/B on saved grooves, one part at a time (x.only -> SPREAD_ONLY), then the whole band. Lab, 200 grooves,
+     LIVE / BOOGIE / ITALO: keys range 10 -> 17 semitones (records 18), strings F5 -> B flat 4, bass a little lower. */
+  {
+    id: 'spread-keys-r23',
+    g: 'THE PART SPREAD',
+    t: 'THE PART SPREAD · YOUR GROOVE #23: THE CHORDS',
+    q: 'Your groove #23, everything the same but the chords. On one side they sit close together in the middle, as before. On the other they are spread wider, low notes and high notes, and the top note moves when the chord changes. Which groove would you rather hear again?',
+    kind: 'spread',
+    only: 'keys',
+    sides: [true, false],
+    grv: 'r23'
+  },
+  {
+    id: 'spread-str-r5',
+    g: 'THE PART SPREAD',
+    t: 'THE PART SPREAD · YOUR GROOVE #5: THE STRINGS',
+    q: 'Your groove #5, everything the same but the strings. On one side they answer very high up, as before. On the other they play the same answer much lower, in the middle of the band. Which groove would you rather hear again?',
+    kind: 'spread',
+    only: 'hstr',
+    sides: [true, false],
+    grv: 'r5'
+  },
+  {
+    id: 'spread-str-w10',
+    g: 'THE PART SPREAD',
+    t: 'THE PART SPREAD · A SAVED GROOVE: THE HELD STRING NOTE',
+    q: 'A saved groove, everything the same but the strings. On one side the held note sits high above the band, as before. On the other it sits an octave lower, closer to the hook. Do the strings and the hook get in each other\'s way, or does it sound more like one band?',
+    kind: 'spread',
+    only: 'hstr',
+    sides: [true, false],
+    grv: 'w10'
+  },
+  {
+    id: 'spread-bass-live',
+    g: 'THE PART SPREAD',
+    t: 'THE PART SPREAD · A LIVE GROOVE: THE BASS',
+    q: 'A LIVE groove in F sharp, everything the same but the bass. On one side it plays where it was. On the other it plays an octave lower. Listen on the speakers or earbuds you normally use: which bass carries the groove better?',
+    kind: 'spread',
+    only: 'bass',
+    sides: [true, false],
+    grv: 'g1077984'
+  },
+  {
+    id: 'spread-band-r21',
+    g: 'THE PART SPREAD',
+    t: 'THE PART SPREAD · YOUR GROOVE #21: THE WHOLE BAND',
+    q: 'Your groove #21 with every part in its new place against every part where it was: the chords wider, the strings lower. Which groove would you rather hear again?',
+    kind: 'spread',
+    sides: [true, false],
+    grv: 'r21'
+  },
   /* STAY FIX (2026-12-18, 00-core.js followPitch, STAY_OLD). The 18 riff cards marked `stay` are meant to keep their notes
      while the chords move; a slip made them follow the chord after all. One rated groove has such a riff over moving
      chords: #20, STRING RUN EARLY. Playback-time A/B: the hook reads the flag per note. */
@@ -1208,6 +1262,11 @@ const TODAY_KEEP = [
   'pown-italo-hook',
   'drum-pickup-ghost',
   'vox-big-mic',
+  'spread-keys-r23',
+  'spread-str-r5',
+  'spread-str-w10',
+  'spread-bass-live',
+  'spread-band-r21',
   'stay-riff-r20',
   'eight-house-r1',
   'eight-italo-r7',
@@ -1224,7 +1283,7 @@ TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
 });
 /* THE QUEUE NOW (Wim, 2026-12-18: "remove everything except this and the edited sounds"): the sheet shows the ON
-   THE BEAT items first (stage C), then the hook sounds and BIG MIC still open. The phrase-end (stage A) and EIGHT BARS
+   THE BEAT items first (stage C), then THE PART SPREAD (stage D) and the stay riff, then the hook sounds and BIG MIC still open. The phrase-end (stage A) and EIGHT BARS
    (stage B) items are rated (docs/listening/today-2026-12-18-v1.925-eight-bars.txt) and parked. Every other item is PARKED: its definition, flag,
    ratings and tests stay, the sheet skips it. The 42 items he rated on 2026-12-18 are in docs/listening/; the six
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
@@ -1235,6 +1294,12 @@ const TODAY_NOW = [
   'cardc-keys-wurli',
   'cardc-gtr-r1',
   'cardc-gtr-italo',
+  'spread-keys-r23' /* THE PART SPREAD (stage D, 2026-12-18): one part at a time, then the band */,
+  'spread-str-r5',
+  'spread-str-w10',
+  'spread-bass-live',
+  'spread-band-r21',
+  'stay-riff-r20' /* STAY FIX (2026-12-18) */,
   'hook-up-softhorns',
   'hook-up-ridestab',
   'hook-up-velvetstab',

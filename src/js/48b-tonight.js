@@ -94,6 +94,8 @@ const TN_SIDE = {
   eight: v => (v ? 'EIGHT BARS' : 'TWO BARS OVER AND OVER'),
   eighthook: v => (v ? 'THE HOOK ANSWERS' : 'THE HOOK AS WRITTEN'),
   cardc: v => (v ? 'ON THE BEAT' : 'ITS OWN RHYTHM'),
+  spread: v => (v ? 'SPREAD' : 'AS IT WAS'),
+  stayfix: v => (v ? 'THE RIFF STAYS' : 'FOLLOWS THE CHORD'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
   dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
@@ -133,6 +135,8 @@ function tnResetAB() {
   PHRASE_OWN_OLD = false; /* PHRASE ENDS, ONE OWNER (align-to-corpus stage A): on beta for Wim's ear, the old phrase ends stay reachable */
   PICKUP_OLD = true; /* THE SOFT SNARE PICKUP: stays until Wim has judged it (ghost notes are not steered on the corpus) */
   EIGHT_OLD = false; /* EIGHT BARS (align-to-corpus stage B): on beta for Wim's ear, the bars as before stay reachable */
+  SPREAD_OLD = false; /* THE PART SPREAD (align-to-corpus stage D): on beta for Wim's ear, the old registers stay reachable */
+  SPREAD_ONLY = null; /* ... and a TODAY item may spread one part only */
   STAY_OLD = false; /* STAY FIX: the shipped stay riffs keep their home pitch; the old following stays reachable */
   CARDC_OLD = false; /* ON THE BEAT (align-to-corpus stage C): on beta for Wim's ear, the old deal stays reachable */
   EB_HOOK = true;
@@ -311,6 +315,9 @@ function tnSetup(x) {
   EB_HOOK = x.kind === 'eighthook' ? !!x.sides[TN && TN.side ? TN.side : 0] : true;
   /* ON THE BEAT: every item deals as it did when it was built (the cardc items swap one rhythm on a saved groove) */
   CARDC_OLD = true;
+  /* THE PART SPREAD and the STAY FIX: every item from before them plays its registers and its stay riff as they were
+     when it was built; the spread and stayfix items set their own side below */
+  if (x.kind !== 'spread' && x.kind !== 'stayfix') SPREAD_OLD = STAY_OLD = true;
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -385,6 +392,11 @@ function tnSetup(x) {
   if (x.kind === 'hookfix')
     /* v1.862 HOOK IN KEY: playback-time A/B — hookPitchOf reads HOOKFIX_OLD per note */
     HOOKFIX_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'spread') {
+    /* THE PART SPREAD: playback-time A/B, every register is read per note; x.only = one part only */
+    SPREAD_ONLY = x.only || null;
+    SPREAD_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  }
   if (x.kind === 'stayfix') STAY_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* STAY FIX: followPitch reads it per note */
   if (x.kind === 'feel')
     /* v1.860 BAND FEEL: playback-time A/B — the step reads FEEL_OLD for every note's timing and loudness */
@@ -575,6 +587,9 @@ function tnApply(x, side) {
   } else if (x.kind === 'bigmic') {
     /* BIG MIC: the next vocal that fires plays the side */
     BIGMIC_AB = !!v;
+  } else if (x.kind === 'spread') {
+    SPREAD_ONLY = x.only || null;
+    SPREAD_OLD = !v; /* THE PART SPREAD: read per note, so the side switches live */
   } else if (x.kind === 'stayfix') {
     STAY_OLD = !v; /* STAY FIX: read per hook note, so the side switches live */
   } else if (x.kind === 'hookfix') {

@@ -1,5 +1,6 @@
 # Chords layer to-do
 
+- [ ] v1.928 (beta): THE PART SPREAD (align-to-corpus stage D, `00b-spread.js`, `SPREAD_OLD`): the keys' top note walks a line over the four bars (`SPREAD.keys.line`; a card's own TOP LINE or written inversion wins), the voicing opens (drop 2), floor E3, ceiling G5 with the guitar on, up to 7 semitones over the hook's middle note. Range 10 -> 17 semitones (records 18). Open: keys and guitar centres are not further apart (2.8, records 6.5). Waits for Wim's ear: `spread-keys-r23`, `spread-band-r21`.
 - [ ] v1.917 (beta; v1.916 first): DOMINANT CHORDS SOFTENED, in-scale in all six scales, (`DOMSOFT`, off by default): 'six' = no 7th, 'sus' = 9sus4, on the scale-made dominants and the borrowed IV9 / IV13 / major V9. Lab: cross-part tritones 2.7-3.8% -> 0.9-1.6% / 0.8-1.3%. TODAY `dom-six-*`, `dom-sus-*` (italo, house, live). Waits for Wim's ear; then a default per world. Next in the lane (`docs/handoffs/chords.md`): the world picks the colour, every part reads it, ITALO's major V.
 
 - [x] v1.865: Wim rated both items (colours IN KEY slight, passing NO PASSING strong, 2026-12-15) — the COLOUR_OLD and KPASS_OLD old paths are deleted; the shipped behaviour is the only path. Both TODAY items stay on the sheet.
