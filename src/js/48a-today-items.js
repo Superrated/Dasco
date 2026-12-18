@@ -770,6 +770,130 @@ const TODAY = [
     sides: [true, false],
     grv: 'g1141336',
     tone: 'fmsax'
+  },
+  /* HOOK SOUNDS UPGRADED (v1.919): eleven more of the fifteen weakest hook sounds (THICK_NEW, 45-sounds.js),
+     each new patch against the shipped one on a saved groove with the sound pinned. Same flag as the four
+     thickened leads above (THICK_ON); newName is the side's name when the sheet is not blind. */
+  {
+    id: 'hook-up-lofisq',
+    g: 'HOOK SOUND',
+    t: 'LO-FI SQUARE · THICKER',
+    q: 'A saved groove, the hook on LO-FI SQUARE on both sides. On one side the sound is as it ships. On the other it is thicker: two square waves a few cents apart instead of one. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'g1141336',
+    tone: 'lofisq',
+    newName: 'THICKER'
+  },
+  {
+    id: 'hook-up-steelpan',
+    g: 'HOOK SOUND',
+    t: 'STEEL DRUM · SOFTER',
+    q: 'A saved groove, the hook on STEEL DRUM on both sides. On one side the sound is as it ships. On the other it is softer: less of the hard metallic ring in the tone and at the start of each note. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'w1',
+    tone: 'steelpan',
+    newName: 'SOFTER'
+  },
+  {
+    id: 'hook-up-dxstrings',
+    g: 'HOOK SOUND',
+    t: 'FM STRINGS · DARKER',
+    q: 'A saved groove, the hook on FM STRINGS on both sides. On one side the sound is as it ships. On the other it is darker: the bright top is rolled off and the quiet bell layer above it becomes soft strings. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 's7393',
+    tone: 'dxstrings',
+    newName: 'DARKER'
+  },
+  {
+    id: 'hook-up-dxfullstr',
+    g: 'HOOK SOUND',
+    t: 'FM FULL STRINGS · DARKER',
+    q: 'A saved groove, the hook on FM FULL STRINGS on both sides. On one side the sound is as it ships. On the other it is darker: the bright top is rolled off and the quiet bell layer above it becomes soft strings. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'g1077984',
+    tone: 'dxfullstr',
+    newName: 'DARKER'
+  },
+  {
+    id: 'hook-up-silkpoly',
+    g: 'HOOK SOUND',
+    t: 'SILK POLY · DARKER',
+    q: 'A saved groove, the hook on SILK POLY on both sides. On one side the sound is as it ships. On the other it is darker: the filter sits lower, so less buzz on the held notes. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'r22',
+    tone: 'silkpoly',
+    newName: 'DARKER'
+  },
+  {
+    id: 'hook-up-odyssey',
+    g: 'HOOK SOUND',
+    t: 'ODYSSEY LEAD · LESS NASAL',
+    q: 'A saved groove, the hook on ODYSSEY LEAD on both sides. On one side the sound is as it ships. On the other it is less nasal: the whistling peak of the filter is turned down. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'r23',
+    tone: 'odyssey',
+    newName: 'LESS NASAL'
+  },
+  {
+    id: 'hook-up-obbrass',
+    g: 'HOOK SOUND',
+    t: 'OB BRASS · SWELLS',
+    q: 'A saved groove, the hook on OB BRASS on both sides. On one side the sound is as it ships. On the other it is different in shape: each note swells open and closes slowly, instead of snapping open and shut, and it is a little darker. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 's7393',
+    tone: 'obbrass',
+    newName: 'SWELLS'
+  },
+  {
+    id: 'hook-up-hornens',
+    g: 'HOOK SOUND',
+    t: 'HORN ENSEMBLE · SWELLS',
+    q: 'A saved groove, the hook on HORN ENSEMBLE on both sides. On one side the sound is as it ships. On the other it is different in shape: each note swells open and closes slowly, instead of snapping open and shut, and it is a little darker. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'm238570',
+    tone: 'hornens',
+    newName: 'SWELLS'
+  },
+  {
+    id: 'hook-up-softhorns',
+    g: 'HOOK SOUND',
+    t: 'SOFT HORNS · SWELLS',
+    q: 'A saved groove, the hook on SOFT HORNS on both sides. On one side the sound is as it ships. On the other it is different in shape: each note swells open and closes slowly, instead of snapping open and shut, and it is a little darker. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'g1077984',
+    tone: 'softhorns',
+    newName: 'SWELLS'
+  },
+  {
+    id: 'hook-up-ridestab',
+    g: 'HOOK SOUND',
+    t: 'RIDE STAB · LOUDER',
+    q: 'A saved groove, the hook on RIDE STAB on both sides. On one side the sound is as it ships. On the other it is louder (it measured 6 dB under the other hook sounds). Nothing else changes. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'r21',
+    tone: 'ridestab',
+    newName: 'LOUDER'
+  },
+  {
+    id: 'hook-up-velvetstab',
+    g: 'HOOK SOUND',
+    t: 'VELVET STAB · LOUDER, OPEN ON TOP',
+    q: 'A saved groove, the hook on VELVET STAB on both sides. On one side the sound is as it ships. On the other it is louder (it measured 4 dB under the other hook sounds) and its high notes keep their brightness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'w10',
+    tone: 'velvetstab',
+    newName: 'LOUDER, OPEN ON TOP'
   }
 ];
 
@@ -859,7 +983,18 @@ const TODAY_KEEP = [
   'hook-thick-fatsoft',
   'hook-thick-fmgrowl',
   'hook-thick-fmwah',
-  'hook-thick-fmsax'
+  'hook-thick-fmsax',
+  'hook-up-lofisq',
+  'hook-up-steelpan',
+  'hook-up-dxstrings',
+  'hook-up-dxfullstr',
+  'hook-up-silkpoly',
+  'hook-up-odyssey',
+  'hook-up-obbrass',
+  'hook-up-hornens',
+  'hook-up-softhorns',
+  'hook-up-ridestab',
+  'hook-up-velvetstab'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

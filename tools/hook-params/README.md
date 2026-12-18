@@ -7,7 +7,8 @@ fixed phrase with fixed dice; the result is measured.
     node tools/hook-params/render.mjs    # measure.json: render + measure every patch (~1 min)
     python3 tools/hook-params/assess.py  # the table (assess.txt) and assess.json
     OVR=tools/hook-params/thick-ovr.json node tools/hook-params/render.mjs && python3 tools/hook-params/cmp.py
-                                         # before/after of a patch change (values AFTER the x0.7 hook rule)
+                                         # before/after of a patch change (values AFTER the x0.7 hook rule);
+                                         # thick-ovr.json = the fifteen THICK_NEW upgrades, result in upgrade-before-after.txt
 
 Per patch: how many harmonics the filter passes on a held note at C4/C5/C6 (the engine's cutoff formula),
 the share of energy above 5.5x the note (`up%`), the 2-5 kHz share in the sustain and the attack, attack

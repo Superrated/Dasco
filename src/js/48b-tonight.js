@@ -96,7 +96,7 @@ const TN_SIDE = {
   sndmatch: v => (v ? 'SOUND THAT HOLDS' : 'AS DEALT'),
   ceilfold: v => (v ? 'WHOLE LINE DOWN' : 'AS SHIPPED'),
   hooksnd: v => (HOOK2[v] && HOOK2[v].n) || v,
-  thick: v => (v ? 'THICKER' : 'AS SHIPPED')
+  thick: (v, x) => (v ? x.newName || 'THICKER' : 'AS SHIPPED')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;

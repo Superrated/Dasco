@@ -222,6 +222,8 @@ function patchCutSync() {
     for (const id of Object.keys(PATCHCUT_NEW)) if (HOOK2[id] && isFinite(HOOK2[id].cut)) HOOKCUT_BASE[id] = HOOK2[id].cut;
     hookCutApply(typeof HOOKDOWN_OLD !== 'undefined' && HOOKDOWN_OLD);
   }
+  /* the FM strings' bus (lp) is also an upgrade key: with the upgrades on, they are laid back on top */
+  if (typeof THICK_ON !== 'undefined' && THICK_ON && typeof thickApply === 'function') thickApply(true);
   try {
     miCfg();
   } catch (e) {
@@ -275,44 +277,84 @@ function hookCutSync() {
   }
 }
 hookCutApply(false); /* the shipped default: the rule on (HOOKDOWN_OLD starts false) */
-/* THIN LEADS THICKENED (v1.918, behind THICK_ON, off by default; TODAY kind 'thick'). tools/hook-params
-   renders every hook patch from its parameters with the worklet in Node and measures it. Four held-note
-   leads came out as one undetuned voice with next to nothing above the 5th harmonic on a held note
-   (share of the energy above 5.5x the note, C4+C5: fatsoft 0.01%, fmgrowl 0.02%, fmwah 0.00%, fmsax 0.06%;
-   WARM BRASS 0.9%, SPACE LEAD 1.7%). The new values give each a second/third detuned voice and a little
-   more harmonic content, level-matched to the old patch within 0.2 dB on the same render:
-   fatsoft  one saw -> three saws 9 cents apart, filter base 702 -> 1429 Hz (sustain ~3.4 -> ~4.8 harmonics at C5)
-   fmgrowl  FM index 0.9 -> 2.0, two carriers 7 cents apart
-   fmwah    FM index 0.3 -> 1.2, two carriers 6 cents apart, a sine an octave under, filter sustain .25 -> .4
-   fmsax    FM index 1.1 -> 1.7, two carriers 5 cents apart
-   cut is the base BEFORE the hook rule's x0.7 (HOOKCUT_BASE); thickSync puts the rule back on top. */
+/* HOOK SOUNDS UPGRADED (behind THICK_ON, off by default; TODAY kind 'thick', one item per sound).
+   tools/hook-params renders every hook patch from its parameters with the worklet in Node and measures it;
+   docs/hook-patch-reference.md holds a real factory bank on the same ruler. The fifteen sounds that came out
+   weakest each get new values here, checked on the same render before and after (cmp.py). Uncalibrated
+   measurements: Wim's ear decides each one.
+   v1.918 THIN (one undetuned voice, next to nothing above the 5th harmonic on a held note):
+     fatsoft  one saw -> three saws 9 cents apart, filter base 702 -> 1429 Hz
+     fmgrowl  FM index 0.9 -> 2.0, two carriers 7 cents apart
+     fmwah    FM index 0.3 -> 1.2, two carriers 6 cents apart, a sine an octave under, filter sustain .25 -> .4
+     fmsax    FM index 1.1 -> 1.7, two carriers 5 cents apart
+   v1.919 THIN: lofisq  two squares 6 cents apart
+   HARSH (2-5 kHz share of a held note; the research doc calls 15% dominance):
+     steelpan   14.7% -> 6.1% (attack 29% -> 12%): FM index 0.9 -> 0.6, its envelope 1.8 -> 1.2, bus lp 4 -> 3
+     dxstrings  18.5% -> 14.1%, dxfullstr 16.8% -> 12.2%: bus 4.8 -> 2.8 kHz, the bell partner an octave up
+                becomes soft strings in unison (the DX voice has no filter of its own; the bus is the only lever)
+     silkpoly   9.9% -> 6.4%: filter base 3400 -> 2429 Hz, bus lp 4.5 -> 3
+     odyssey    9.3% -> 4.4%: resonance 0.34 -> 0.2 (the resonant peak sat at ~2.3 kHz on every held note)
+   BRASS THAT SNAPS (widest in the first 30 ms at 13-19 harmonics, closed within ~0.3 s; the factory-bank
+   median brass rises for ~100 ms, peaks near 6 and closes over seconds):
+     obbrass, hornens, softhorns: a slower filter attack (.09/.07/.09), a peak near 10 harmonics instead of
+     17-24, a slow close (fd 1.2/1.0/1.0), held at ~4-4.7 harmonics instead of 6.6-7.1
+   LEVEL (voice level against the median of the dealt sounds): ridestab -6.3 dB -> -1.8, velvetstab -3.8 -> -1.2
+     (velvetstab also tracks the keyboard more, kt .4 -> .55: its top octave lost its harmonics)
+   Every other change is level-matched to the old patch within 0.4 dB at the start of the note on the render.
+   cut is the base BEFORE the hook rule's x0.7 (HOOKCUT_BASE); partner is the LEAD_PARTNER entry. */
 const THICK_NEW = {
     fatsoft: { L: [{ w: 'saw', u: 3, det: 9, g: 0.7 }, { w: 'sin', o: -12, g: 0.4 }], cut: 1000 / HOOKCUT_MUL, out: 0.64 },
     fmgrowl: { L: [{ w: 'fm', fr: 1, fi: 2.0, fie: 0.6, u: 2, det: 7, g: 0.8 }, { w: 'sin', o: -12, g: 0.3 }], out: 0.56 },
     fmwah: { L: [{ w: 'fm', fr: 1, fi: 1.2, fie: 2.4, u: 2, det: 6, g: 0.8 }, { w: 'sin', o: -12, g: 0.22 }], fs: 0.4, out: 0.42 },
-    fmsax: { L: [{ w: 'fm', fr: 1, fi: 1.7, fie: 0.8, u: 2, det: 5, g: 0.85 }, { w: 'noise', g: 0.05 }], out: 0.56 }
+    fmsax: { L: [{ w: 'fm', fr: 1, fi: 1.7, fie: 0.8, u: 2, det: 5, g: 0.85 }, { w: 'noise', g: 0.05 }], out: 0.56 },
+    lofisq: { L: [{ w: 'sq', pw: 0.35, u: 2, det: 6, g: 0.6 }, { w: 'tri', o: -12, g: 0.4 }], out: 0.373 * 1.05 },
+    steelpan: { L: [{ w: 'fm', fr: 3.03, fi: 0.6, fie: 1.2, g: 0.7 }, { w: 'sin', o: 12, g: 0.22 }], lp: 3, out: 0.82 * 0.94 },
+    dxstrings: { lp: 1.0, partner: ['pStr', 0, 0.15], out: 0.75 * 1.03 },
+    dxfullstr: { lp: 1.0, partner: ['pStr', 0, 0.15], out: 0.291 * 1.04 },
+    silkpoly: { cut: 1700 / HOOKCUT_MUL, lp: 3 },
+    odyssey: { res: 0.2, out: 0.581 * 0.91 },
+    obbrass: { cut: 900 / HOOKCUT_MUL, fe: 2.0, fa: 0.09, fd: 1.2 },
+    hornens: { cut: 850 / HOOKCUT_MUL, fe: 2.0, fa: 0.07, fd: 1.0 },
+    softhorns: { cut: 950 / HOOKCUT_MUL, fe: 1.8, fa: 0.09, fd: 1.0 },
+    ridestab: { out: 1.1 },
+    velvetstab: { kt: 0.55, out: 0.8 }
   },
   THICK_OLD = {};
+const thickCopy = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
 for (const id of Object.keys(THICK_NEW)) {
-  const P = HOOK2[id];
-  /* the shipped patch as the load-time passes left it, kept so the flag restores it exactly */
-  THICK_OLD[id] = { L: JSON.parse(JSON.stringify(P.L)), cut: HOOKCUT_BASE[id], out: P.out, fs: P.fs };
-  if (THICK_NEW[id].cut == null) THICK_NEW[id].cut = HOOKCUT_BASE[id];
-  if (THICK_NEW[id].fs == null) THICK_NEW[id].fs = P.fs;
+  /* the shipped patch as the load-time passes left it, for exactly the keys the upgrade touches */
+  const P = HOOK2[id],
+    O = (THICK_OLD[id] = {});
+  for (const k of Object.keys(THICK_NEW[id]))
+    O[k] = k === 'cut' ? HOOKCUT_BASE[id] : k === 'partner' ? thickCopy(LEAD_PARTNER[id]) : thickCopy(P[k]);
 }
 function thickApply(on) {
   for (const id of Object.keys(THICK_NEW)) {
-    const v = (on ? THICK_NEW : THICK_OLD)[id];
-    Object.assign(HOOK2[id], { L: JSON.parse(JSON.stringify(v.L)), out: v.out, fs: v.fs });
-    HOOKCUT_BASE[id] = v.cut;
+    const v = (on ? THICK_NEW : THICK_OLD)[id],
+      P = HOOK2[id];
+    for (const k of Object.keys(v)) {
+      if (k === 'cut') HOOKCUT_BASE[id] = v.cut;
+      else if (k === 'partner') {
+        if (v.partner) LEAD_PARTNER[id] = thickCopy(v.partner);
+        else delete LEAD_PARTNER[id];
+      } else if (v[k] === undefined) delete P[k];
+      else P[k] = thickCopy(v[k]);
+    }
+    if ('lp' in v) LPMUL.lead[id] = Math.min(5.5, P.lp * 1.4);
   }
   hookCutApply(typeof HOOKDOWN_OLD !== 'undefined' && HOOKDOWN_OLD);
 }
-/* a flag flip lands through here, like patchCutSync: the worklet gets the patch table again */
+/* a flag flip lands through here, like patchCutSync: the worklet gets the patch table again and the lead bus
+   is re-set for the sound playing now (three upgrades move the bus) */
 function thickSync() {
   thickApply(typeof THICK_ON !== 'undefined' && THICK_ON);
   try {
     miCfg();
+  } catch (e) {
+    quiet(e);
+  }
+  try {
+    if (ctx) setLPF('lead');
   } catch (e) {
     quiet(e);
   }

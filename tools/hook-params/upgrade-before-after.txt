@@ -1,0 +1,60 @@
+fmgrowl
+  old up   0.02 harsh   0.06 harshE   0.11 k3   0.00 lvl -15.62 sus -16.54 trem   0.30 tremHi   0.36 atk   5.00 gap -11.13 top   0.00 h12  84.25
+  new up   0.12 harsh   3.73 harshE   3.43 k3   0.04 lvl -15.49 sus -17.20 trem   3.58 tremHi   3.10 atk   4.00 gap -11.99 top   0.01 h12  35.60
+   level change early +0.14 dB, sustain -0.66 dB
+fmwah
+  old up   0.00 harsh   0.04 harshE   0.06 k3   0.00 lvl -18.14 sus -19.47 trem   0.38 tremHi   0.37 atk   3.00 gap -14.26 top   0.00 h12  99.77
+  new up   0.22 harsh   2.35 harshE   4.55 k3   0.07 lvl -17.95 sus -20.00 trem   4.07 tremHi   3.11 atk   5.00 gap -14.76 top   0.03 h12  61.44
+   level change early +0.19 dB, sustain -0.53 dB
+fmsax
+  old up   0.06 harsh   0.34 harshE   0.63 k3   0.02 lvl -15.63 sus -16.05 trem   0.17 tremHi   0.22 atk  19.00 gap -13.62 top   0.01 h12  90.13
+  new up   0.14 harsh   3.59 harshE   3.22 k3   0.03 lvl -15.59 sus -16.06 trem   2.79 tremHi   5.06 atk  19.00 gap -14.81 top   0.01 h12  71.75
+   level change early +0.04 dB, sustain -0.01 dB
+velvetstab
+  old up   5.06 harsh   5.74 harshE   6.53 k3   1.69 lvl -21.50 sus -26.34 trem   2.16 tremHi   2.61 atk   4.00 gap -12.19 top   0.18 h12  61.98
+  new up   6.18 harsh   6.81 harshE   7.40 k3   2.26 lvl -18.67 sus -23.87 trem   1.96 tremHi   2.42 atk   4.00 gap -12.11 top   0.63 h12  72.11
+   level change early +2.83 dB, sustain +2.47 dB
+fatsoft
+  old up   0.01 harsh   0.03 harshE   0.27 k3   0.00 lvl -15.36 sus -16.51 trem   0.44 tremHi   0.49 atk  11.00 gap  -9.23 top   0.00 h12  53.32
+  new up   0.66 harsh   1.18 harshE   3.63 k3   0.12 lvl -15.24 sus -16.37 trem   1.31 tremHi   1.12 atk   7.00 gap  -7.58 top   0.03 h12  63.49
+   level change early +0.12 dB, sustain +0.14 dB
+ridestab
+  old up   0.76 harsh   1.46 harshE   5.41 k3   0.05 lvl -23.99 sus -28.36 trem   0.85 tremHi   3.16 atk   2.00 gap -15.51 top   0.01 h12  18.25
+  new up   1.50 harsh   3.04 harshE   9.96 k3   0.11 lvl -19.35 sus -25.65 trem   1.58 tremHi   3.45 atk   2.00 gap -19.28 top   0.02 h12  38.21
+   level change early +4.64 dB, sustain +2.71 dB
+dxstrings
+  old up  16.51 harsh  18.52 harshE  34.49 k3   5.98 lvl -16.94 sus -14.71 trem   3.83 tremHi   1.72 atk  69.00 gap  -5.31 top   3.22 h12  67.04
+  new up  12.58 harsh  14.10 harshE  28.04 k3   2.78 lvl -16.92 sus -14.79 trem   4.14 tremHi   1.78 atk  72.00 gap  -4.88 top   0.64 h12  74.97
+   level change early +0.02 dB, sustain -0.09 dB
+dxfullstr
+  old up  10.97 harsh  16.84 harshE  14.50 k3   3.93 lvl -21.41 sus -19.72 trem   3.87 tremHi   1.66 atk  31.00 gap   2.06 top   1.03 h12  57.06
+  new up   8.26 harsh  12.19 harshE  10.83 k3   1.61 lvl -21.42 sus -19.73 trem   4.20 tremHi   1.96 atk  26.00 gap   2.21 top   0.18 h12  65.29
+   level change early -0.01 dB, sustain -0.01 dB
+obbrass
+  old up   0.74 harsh   1.64 harshE   7.12 k3   0.27 lvl -18.62 sus -20.66 trem   3.15 tremHi   1.91 atk   8.00 gap  -9.27 top   0.13 h12  86.57
+  new up   0.40 harsh   1.02 harshE   5.00 k3   0.12 lvl -18.94 sus -20.88 trem   3.44 tremHi   2.26 atk  12.00 gap  -9.19 top   0.05 h12  88.07
+   level change early -0.33 dB, sustain -0.22 dB
+lofisq
+  old up   0.41 harsh   1.49 harshE   1.21 k3   0.06 lvl -18.10 sus -20.15 trem   1.47 tremHi   2.02 atk   2.00 gap -14.55 top   0.00 h12  77.58
+  new up   0.34 harsh   1.65 harshE   0.88 k3   0.04 lvl -18.13 sus -19.72 trem   3.74 tremHi   4.20 atk   2.00 gap -15.46 top   0.00 h12  79.09
+   level change early -0.03 dB, sustain +0.43 dB
+odyssey
+  old up   0.63 harsh   9.25 harshE   3.91 k3   0.27 lvl -18.09 sus -21.97 trem   5.69 tremHi   5.04 atk   6.00 gap  -7.76 top   0.03 h12  51.39
+  new up   0.31 harsh   4.40 harshE   1.81 k3   0.16 lvl -18.05 sus -22.23 trem   6.49 tremHi   5.51 atk   6.00 gap  -7.97 top   0.02 h12  58.70
+   level change early +0.05 dB, sustain -0.27 dB
+hornens
+  old up   3.28 harsh   2.15 harshE   5.62 k3   0.35 lvl -19.84 sus -21.36 trem   5.71 tremHi   6.30 atk  16.00 gap -10.13 top   0.51 h12  89.06
+  new up   1.82 harsh   1.28 harshE   5.00 k3   0.13 lvl -19.93 sus -21.44 trem   5.59 tremHi   6.14 atk  16.00 gap -10.04 top   0.17 h12  90.00
+   level change early -0.09 dB, sustain -0.08 dB
+silkpoly
+  old up   3.66 harsh   9.93 harshE   2.94 k3   2.52 lvl -16.93 sus -21.72 trem   8.12 tremHi   8.71 atk  32.00 gap  -5.86 top   1.73 h12  63.19
+  new up   1.39 harsh   6.37 harshE   1.67 k3   0.79 lvl -17.20 sus -22.13 trem   8.46 tremHi   9.09 atk  34.00 gap  -5.96 top   0.29 h12  69.39
+   level change early -0.27 dB, sustain -0.42 dB
+softhorns
+  old up   2.47 harsh   7.55 harshE   5.29 k3   1.16 lvl -19.66 sus -22.48 trem   6.23 tremHi   5.84 atk  24.00 gap  -6.90 top   0.85 h12  66.38
+  new up   1.48 harsh   6.65 harshE   5.00 k3   0.65 lvl -19.70 sus -22.50 trem   6.19 tremHi   5.83 atk  24.00 gap  -6.85 top   0.41 h12  67.06
+   level change early -0.04 dB, sustain -0.02 dB
+steelpan
+  old up   3.01 harsh  14.65 harshE  28.98 k3   0.99 lvl -15.13 sus -24.58 trem   6.42 tremHi   6.33 atk   1.00 gap  -8.20 top   0.21 h12  53.73
+  new up   0.41 harsh   5.99 harshE  11.95 k3   0.14 lvl -15.12 sus -24.75 trem   6.41 tremHi   6.48 atk   2.00 gap  -8.26 top   0.02 h12  69.50
+   level change early +0.01 dB, sustain -0.17 dB

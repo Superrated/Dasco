@@ -80,11 +80,11 @@ plan runs with no browser (~30 ms; `tools/fastlane/plan.mjs`). Harness suites: `
   `run-node` can be the ruler.
 - The Chrome scorecard is repeatable on all 20 frozen grooves (compare runs of the same tool version only).
 
-**Hook patch sound (v1.918 beta, Claude):** `tools/hook-params/` judges hook patches from their parameters
-(Node render of the worklet, uncalibrated). TODAY group HOOK SOUND waits for Wim: six `hook-snd-*` pairs
-(calibration) and four `hook-thick-*` items (`THICK_ON`, off). Load-time patch defaults now follow Wim's
-picks (old VOX SYNTH / BREATH LEAD) and keep the x0.7 hook rule after a TODAY visit. Details:
-`docs/todo/hook-layer-todo.md`.
+**Hook patch sound (v1.919 beta, Claude):** `tools/hook-params/` judges hook patches from their parameters
+(Node render of the worklet, uncalibrated); `docs/hook-patch-reference.md` = a factory bank on the same ruler.
+TODAY group HOOK SOUND waits for Wim (21 items): six `hook-snd-*` pairs (calibration) and fifteen upgraded
+sounds, old against new (`hook-thick-*`, `hook-up-*`; one flag `THICK_ON`, off; values in `THICK_NEW`,
+45-sounds.js). Load-time patch defaults follow Wim's picks. Details: `docs/todo/hook-layer-todo.md`.
 
 ## Who does what
 

@@ -6,7 +6,7 @@ import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path'
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const D = JSON.parse(fs.readFileSync(path.join(HERE, 'hook2.json'), 'utf8'));
 /* OVR=file.json: patch overrides {id:{...}} merged over the table; only those ids render, to measure-ovr.json */
-const OVR = process.env.OVR ? JSON.parse(fs.readFileSync(process.env.OVR, 'utf8')) : null; if (OVR) for (const k in OVR) Object.assign(D.HOOK2[k], OVR[k]);
+const OVR = process.env.OVR ? JSON.parse(fs.readFileSync(process.env.OVR, 'utf8')) : null; if (OVR) for (const k in OVR) { const o = { ...OVR[k] }; if ('partner' in o) { D.LEAD_PARTNER[k] = o.partner; delete o.partner; } Object.assign(D.HOOK2[k], o); if (o.lp != null) D.LPMUL[k] = Math.min(5.5, o.lp * 1.4); }
 const SR = 48000, LPF_LEAD = +(process.env.LPF || 2000);
 function engine() {
   let rs = 4242; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
@@ -56,6 +56,8 @@ for (const k of Object.keys(D.HOOK2)) {
     const one = (m, vel, part = true, lpOn = true) => { let { L, R } = render(k, [[0.05, m, 0.9, vel]], 1.6, part); const hz = Math.min(18000, LPF_LEAD * (D.LPMUL[k] || 1)); if (lpOn) { L = lp(L, hz); R = lp(R, hz); } return { L, R }; };
     const r = {};
     for (const m of [60, 72, 84]) { const { L, R } = one(m, 0.9); r['m' + m] = { early: measure(L, R, 0.06, mtoh(m)), sus: measure(L, R, 0.55, mtoh(m)) }; if (m === 72) r.attackMs = attackMs(L, R); }
+    /* tremolo: how far the level swings on a held note (detuned unison beating), 50 ms windows 0.3-0.9 s, dB */
+    for (const m of [72, 84]) { const { L, R } = one(m, 0.9); const w = Math.round(0.05 * SR); let lo = 1e9, hi = 0; for (let i = Math.round(0.3 * SR); i + w < 0.9 * SR; i += w >> 1) { let e = 0; for (let k = 0; k < w; k++) { const x = 0.5 * (L[i + k] + R[i + k]); e += x * x; } lo = Math.min(lo, e); hi = Math.max(hi, e); } r['trem' + m] = 10 * Math.log10(hi / (lo + 1e-30)); }
     { const { L, R } = one(72, 0.5); r.soft = measure(L, R, 0.06, mtoh(72)); }
     { const { L, R } = one(72, 0.9, false); r.noPartner = measure(L, R, 0.55, mtoh(72)); }
     { const { L, R } = one(72, 0.9, true, false); r.noBusLp = measure(L, R, 0.06, mtoh(72)); }

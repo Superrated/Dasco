@@ -94,3 +94,11 @@
 - Next, after the picks: fit the thresholds; then the harsh group (dxstrings, dxfullstr, steelpan), the tails that fill 8th-note gaps (most warm sounds, gap < 10 dB down), flute (no parameter fix found: a sine stays a sine — deal it or not), and the order of the world pools.
 - To check: widestab was dealt in a v1.893 rated groove (#14, GROWN hook) although it is in LEAD_SKIP.
 - Reference from a real patch bank (Juno-106 factory brass on the same ruler): `docs/hook-patch-reference.md`. Our brass is 1.5-2x more open and snaps where the Juno median rises; candidates for an A/B are listed there, not built.
+
+## Fifteen weakest hook sounds upgraded (v1.919 BETA, 2026-12-18)
+
+- Behind `THICK_ON` (off), one TODAY item per sound (group HOOK SOUND, `hook-thick-*` and `hook-up-*`), old against new on a saved groove with the sound pinned. Values and reasons: `THICK_NEW` in 45-sounds.js; before/after measurements: `tools/hook-params/upgrade-before-after.txt`.
+- Thin: fatsoft, fmgrowl, fmwah, fmsax, lofisq. Harsh: steelpan, dxstrings, dxfullstr, silkpoly, odyssey. Brass that snaps -> swells: obbrass, hornens, softhorns. Level: ridestab, velvetstab.
+- Left out on purpose: flute (two parameter attempts changed nothing measurable), tapekeys (a second detuned voice made the level wobble), talkbox / voxsynth / breathlead / glowkeys (Wim's 2026-12-17 picks), p5brass (the snapping brass school, kept as the contrast).
+- One flag for all fifteen: after the ratings, the picked ones stay in THICK_NEW and become the patch values, the rejected ones leave the table.
+- Known flake: `today_listening_sheet` "groove restored" fails about one run in two on beta, with or without this change (two strings notes differ after the sheet closes); its message now prints the difference.
