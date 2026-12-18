@@ -30,7 +30,15 @@ Not the ANSWER step's fitter (`ansFit`, 24b-talk.js): this lane is RECORD FIT.
   where records double. Caveats: records' parts double each other (inflates "shared"); MIDI transcriptions merge octave
   doubles into one track (inflates "notes per hit"); Dasco's 7th/9th colours read as "not shared" even when right.
 
-## Stage 1 — DONE (d26a48b)
+## Stage 1 — DONE (d26a48b; v2 the same evening)
+
+**v2 (Wim: "can we improve the model?"):** +64 measures (intervals against bass and band, where in the bar, where it
+starts with the bass / band) and swaps from the same world where possible: pick-of-4 69% -> 74% (keys 85%, strings 77%,
+bass 75%, guitar 73%, hook 62%), still a logistic model (stdlib scoring, easy JS port). Same-world swaps turned out no
+harder than any-world ones: it judges fit, not genre. A tree model scores ~1 point more; not worth losing the plain weights.
+200 deals on v2: groove median 0.46 vs records 0.69 (10% above the median record); weakest layer keys 59, strings 44,
+guitar 42; lowest cards PUSHED MEMORY, STRING RUN EARLY, UPSTROKES, ON THE AND, RUNS BACK TO THE HOOK, ANSWER LINE.
+Stage 4's JS port carries all 81 measures.
 
 `tools/lab/recordfit.py` (stdlib) + `recordfit.json` (weights, numbers only). `score deal.json [--vs b.json] [--json]`,
 `train SECTIONS8.json` (needs Dascopriv in the chat). Diagnostic beside the scorecard, never a gate.

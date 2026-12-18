@@ -4,12 +4,14 @@
 A small model trained on the reference corpus (8-bar full-action sections, Dascopriv): every real part with its own band
 against fakes (the same kind of part from another record, transposed to the band's key; the part moved one bar; the
 part moved one 8th). It reads 17 relative measures (clashes, chord tones, notes held over a change, onsets against
-kick / snare / band, doubling, register gaps, density, where long notes start), so it works in every key.
-On records it has never seen it picks the real part out of four candidates ~68% of the time (chance 25%, best hand rule
-61%). A DIAGNOSTIC, not a gate: it measures corpus-likeness, not Wim's taste (it did not follow his 23 stars).
+kick / snare / band, doubling, register gaps, density, where long notes start) plus 64 more (v2, 2026-12-18: the
+intervals its notes make with the bass and the band, where in the bar it starts, where it starts together with the bass
+and the band), so it works in every key. The swaps come from the same world where possible (finer fit, not genre).
+On records it has never seen it picks the real part out of four candidates ~75% of the time (chance 25%, best hand rule
+61%, the 17 measures alone 69%). A DIAGNOSTIC, not a gate: it measures corpus-likeness, not Wim's taste (it did not follow his 23 stars).
 Not the ANSWER step's "fitter" (ansFit, 24b-talk.js): this one is RECORD FIT.
 
-Standard library only.
+Standard library only (training uses numpy when present, same model, faster).
 
   python3 tools/lab/recordfit.py train SECTIONS8.json            # refit tools/lab/recordfit.json (+ the held-out test)
   python3 tools/lab/recordfit.py score deal.json                 # per layer, per groove, lowest / highest cards
@@ -161,6 +163,30 @@ def features(X, band):
             reg_gap, reg_band, dens, longs_on / max(longs, 1), corr(xp, posh(ko)), corr(xp, posh(bo))]
 
 
+def extra(X, band):
+    """64 more: intervals of the layer's onsets against the bass and the band (2 x 12, shares), where in the bar it starts
+    (16), and where it starts together with the bass / the band (2 x 16) — the interlock on the grid."""
+    pband = [n for k, v in band.items() if k in PITCHED for n in v]
+    _, xo = roll(X)
+    cs, co = roll(pband)
+    bs, bo = roll(band.get('bass', []))
+    ivb = [0.0] * 12
+    ivc = [0.0] * 12
+    for i in range(STEPS):
+        for a in xo[i]:
+            for b in bs[i]:
+                ivb[(a - b) % 12] += 1
+            for b in cs[i]:
+                ivc[(a - b) % 12] += 1
+    sb, sc = sum(ivb) or 1e-9, sum(ivc) or 1e-9
+    px, pb, pc = [x / 8 for x in posh(xo)], [x / 8 for x in posh(bo)], [x / 8 for x in posh(co)]
+    return [x / sb for x in ivb] + [x / sc for x in ivc] + px + [a * b for a, b in zip(px, pb)] + [a * b for a, b in zip(px, pc)]
+
+
+def measures(X, band):
+    return features(X, band) + extra(X, band)
+
+
 def vec(part, f):
     return f + [1.0 if part == q else 0.0 for q in PITCHED]
 
@@ -175,7 +201,7 @@ def layers(notes):
         band = {k: v for k, v in p.items() if k != part}
         if sum(len(v) for k, v in band.items() if k in PITCHED) < 4:
             continue
-        yield part, features(X, band)
+        yield part, measures(X, band)
 
 
 # ---------------------------------------------------------------- the model (standardized logistic regression)
@@ -183,7 +209,25 @@ def sigmoid(z):
     return 1 / (1 + math.exp(-max(-30, min(30, z))))
 
 
-def fit_logistic(X, y, l2=1.0, epochs=400, lr=0.5):
+def fit_logistic(X, y, l2=3.0, epochs=600, lr=0.5):
+    try:
+        import numpy as np  # training only, when present: same model, ~100x faster
+        A = np.array(X, float)
+        t = np.array(y, float)
+        mu, sd = A.mean(0), A.std(0)
+        sd[sd == 0] = 1
+        Z = (A - mu) / sd
+        n = len(t)
+        wt = np.where(t == 1, n / (2 * t.sum()), n / (2 * (n - t.sum())))
+        w = np.zeros(Z.shape[1])
+        b = 0.0
+        for _ in range(epochs):
+            e = (1 / (1 + np.exp(-np.clip(b + Z @ w, -30, 30))) - t) * wt
+            b -= lr * e.mean()
+            w -= lr * (Z.T @ e / n + l2 * w / n)
+        return {'mu': mu.tolist(), 'sd': sd.tolist(), 'w': w.tolist(), 'b': float(b)}
+    except ImportError:
+        pass
     n, d = len(X), len(X[0])
     mu = [sum(r[j] for r in X) / n for j in range(d)]
     sd = [math.sqrt(sum((r[j] - mu[j]) ** 2 for r in X) / n) or 1.0 for j in range(d)]
@@ -226,6 +270,7 @@ def key_match(donor, band_notes):
 
 def samples(sections, rng):
     secs = [parts_of(s['notes']) for s in sections]
+    worlds = [s.get('world') for s in sections]
     by_part = defaultdict(list)
     for i, p in enumerate(secs):
         for part in PITCHED:
@@ -242,11 +287,14 @@ def samples(sections, rng):
             if len(pband) < 4:
                 continue
             sid = f'{i}:{part}'
-            rows.append((i, part, 'real', features(X, band), sid))
-            for j in rng.sample([j for j in by_part[part] if j != i], 3):
-                rows.append((i, part, 'keyswap', features(key_match(secs[j][part], pband), band), sid))
-            rows.append((i, part, 'slide1bar', features(shift(X, 16), band), sid))
-            rows.append((i, part, 'slide8th', features(shift(X, 2), band), sid))
+            rows.append((i, part, 'real', measures(X, band), sid))
+            pool = [j for j in by_part[part] if j != i and worlds[j] == worlds[i]]
+            if len(pool) < 3:  # same world where it can (finer fit, not genre), any record otherwise
+                pool = [j for j in by_part[part] if j != i]
+            for j in rng.sample(pool, 3):
+                rows.append((i, part, 'keyswap', measures(key_match(secs[j][part], pband), band), sid))
+            rows.append((i, part, 'slide1bar', measures(shift(X, 16), band), sid))
+            rows.append((i, part, 'slide8th', measures(shift(X, 2), band), sid))
     return rows
 
 
@@ -304,7 +352,7 @@ def train(path):
     m = fit_logistic([vec(r[1], r[3]) for r in rows], [1 if r[2] == 'real' else 0 for r in rows])
     q = lambda xs, f: sorted(xs)[int(f * (len(xs) - 1))]
     out = {'about': 'RECORD FIT weights, fitted by tools/lab/recordfit.py train on the 8-bar corpus sections (numbers only)',
-           'feats': FEATS + ['is_' + p for p in PITCHED], **{k: [round(x, 6) for x in v] for k, v in m.items() if k != 'b'},
+           'feats': FEATS + ['iv_bass_%d' % k for k in range(12)] + ['iv_band_%d' % k for k in range(12)] + ['pos_%d' % k for k in range(16)] + ['with_bass_%d' % k for k in range(16)] + ['with_band_%d' % k for k in range(16)] + ['is_' + p for p in PITCHED], **{k: [round(x, 6) for x in v] for k, v in m.items() if k != 'b'},
            'b': round(m['b'], 6),
            'records': {'groove': {'p25': q([sum(v) / len(v) for v in groove.values()], .25),
                                   'p50': q([sum(v) / len(v) for v in groove.values()], .5),
@@ -316,7 +364,7 @@ def train(path):
     json.dump(out, open(WEIGHTS, 'w'), indent=1)
     print(f'\nwrote {os.path.relpath(WEIGHTS)}')
     print('weights (standardized; + = record-like):')
-    for f, w in sorted(zip(FEATS, m['w']), key=lambda x: -abs(x[1])):
+    for f, w in sorted(zip(out['feats'], m['w']), key=lambda x: -abs(x[1]))[:15]:
         print(f'  {f:20s} {w:+.2f}')
 
 
