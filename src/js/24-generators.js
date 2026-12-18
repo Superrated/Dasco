@@ -770,6 +770,10 @@ function parseBass(line, d, ceil) {
     }
     if (f.includes('n')) e.nx = 1;
     if (f.includes('a')) e.anch = 1; /* ANCHOR (editor v2): this note holds its home pitch while the chords move */
+    /* THE BASS CARD REWRITE (2026-12-18): k = a SAFE pin in a card — the note holds its home pitch while the chords move
+       and moves only where it would rub, on any beat (e.kp: autoPin judges it as a strong beat). BASSPIN_OFF = an
+       ordinary note that follows the chord (the TODAY A/B of the pinned pump) */
+    if (f.includes('k') && !e.anch && typeof BASSPIN_OFF !== 'undefined' && !BASSPIN_OFF) e.auto = e.kp = 1;
     if (wcT && /^c\d+$/.test(wcT)) e.wc = +wcT.slice(1); /* v1.848 the chord it was written over */
     if (f.includes('d')) e.dn = 1; /* v1.812 CLOSE BASS: this note an octave down (a fifth or seventh BELOW the root) */
     const dg = /[1-9]/.exec(f);

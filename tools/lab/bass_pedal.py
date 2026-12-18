@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """PEDAL BASS, records vs Dasco lines (2026-12-18, docs/handoffs/bass-cards.md). Heuristic: a pedal bar = the bass's main
 note held from the bar before (60%+ of its sounding time) while the upper parts' chord root changes and differs from it.
-    python3 tools/lab/bass_pedal.py PATH/sections/sections8.json /tmp/bass_cards.json"""
+    python3 tools/lab/bass_pedal.py PATH/sections/sections8.json /tmp/bass_cards.json
+The last line weighs each line by its deal share (bass_cards.mjs), so it is what a player meets."""
 import json,sys,collections,statistics as st
 import os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import scoreboard
 TRI=[(r,q) for r in range(12) for q in (4,3)]
@@ -48,3 +49,9 @@ for g in D:
 print('DASCO LINES (each dealable line in 5 grooves)')
 for w,v in o2.items(): print(w,len(v),round(100*sum(1 for a,b in v if a)/len(v)),round(st.mean(a for a,b in v),2),round(100*sum(1 for a,b in v if b)/len(v)))
 print({k:round(st.mean(v),2) for k,v in ps.items() if k[0]=='live'})
+# what a player meets: each line weighed by its deal share in that world (bass_cards.mjs 'share'), averaged over contexts
+acc=collections.defaultdict(lambda:[0.0,0.0])
+for g in D:
+    if g['deck']=='skip' or not g.get('share'):continue
+    a=acc[g['world']];a[0]+=g['share']*ped(g)[0];a[1]+=g['share']
+print('DEALT (deal-weighted pedal bars per 8):',{w:round(a[0]/a[1],2) for w,a in acc.items() if a[1]})

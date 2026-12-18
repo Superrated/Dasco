@@ -1352,6 +1352,99 @@ const TODAY = [
     grv: 'g1141336',
     str: { fromHook: 'answer' },
     strName: 'ANSWERS THE HOOK'
+  },
+  /* THE BASS CARD REWRITE (2026-12-18, Wim: fix all four leans; 22-pattern-libraries.js). kind basspat: the same saved
+     groove, the bass rebuilt from its card as it was (BASSPAT_OLD) or as rewritten; every other part stays. x.bass puts
+     a named line on the groove first (style, 0-based line), so a rewritten line can be heard on a groove that was not
+     dealt it. What these items cannot show (it changes WHICH lines are dealt, not how one sounds): the world vote and the
+     beat-one preference outside HOUSE. */
+  {
+    id: 'basscards-funk-r7',
+    g: 'BASS CARDS',
+    t: 'BASS CARDS · YOUR GROOVE #7: TIGHT FUNK 4, FEWER OCTAVE JUMPS',
+    q: 'Your groove #7, everything the same but the bass notes; the rhythm of the bassline is the same too. On one side the line jumps to the octave every bar. On the other it walks: fifths and sevenths below the root, thirds, passing notes, one octave jump in the fill. Which groove would you rather hear again?',
+    kind: 'basspat',
+    sides: [true, false],
+    grv: 'r7'
+  },
+  {
+    id: 'basscards-chic-r7',
+    g: 'BASS CARDS',
+    t: 'BASS CARDS · YOUR GROOVE #7 WITH STRUT GROOVE 2: FEWER OCTAVES, MORE WALKING',
+    q: 'Your groove #7 with the STRUT GROOVE 2 bassline put on it. Only the bass notes differ, not its rhythm. On one side it jumps up the octave twice a bar. On the other it plays the fifth, the seventh, the third and a passing note there, and keeps one octave for the fill. Which groove would you rather hear again?',
+    kind: 'basspat',
+    sides: [true, false],
+    grv: 'r7',
+    bass: ['chic', 1]
+  },
+  {
+    id: 'basscards-funk-w18',
+    g: 'BASS CARDS',
+    t: 'BASS CARDS · A SAVED BOOGIE GROOVE: TIGHT FUNK 5, THE BLUE SLIDE STAYS',
+    q: 'A saved groove with the TIGHT FUNK 5 bassline. The slide up into the third stays on both sides. On one side the line plays an octave ghost note before it every time. On the other it plays the fifth or the seventh below, and keeps the octave for bar 4. Which groove would you rather hear again?',
+    kind: 'basspat',
+    sides: [true, false],
+    grv: 'w18'
+  },
+  {
+    id: 'basscards-octave-r1',
+    g: 'BASS CARDS',
+    t: 'BASS CARDS · YOUR GROOVE #1: OCTAVE DISCO 6 AS AN 8TH-NOTE PULSE',
+    q: 'Your groove #1, everything the same but the bassline. On one side OCTAVE DISCO 6 plays as dealt: about five notes a bar, some of them long. On the other it pumps short 8th notes on the root with a quick octave on a few offbeats, the way ITALO records do. Which groove would you rather hear again?',
+    kind: 'basspat',
+    sides: [true, false],
+    grv: 'r1'
+  },
+  {
+    id: 'basscards-one-italo',
+    g: 'BASS CARDS',
+    t: 'BASS CARDS · ITALO: ONE-NOTE PUMP 4 AS AN 8TH-NOTE PUMP',
+    q: 'A saved ITALO groove with the ONE-NOTE PUMP 4 bassline put on it. On one side it holds long root notes, about four a bar. On the other it pumps eight short root notes a bar, the Munich sequencer feel, with a fifth or a third at the end of the second bar. Which groove would you rather hear again?',
+    kind: 'basspat',
+    sides: [true, false],
+    grv: 'g1141336',
+    bass: ['one', 3]
+  },
+  {
+    id: 'basscards-after-beat1',
+    g: 'BASS CARDS',
+    t: 'BASS CARDS · A SAVED LIVE GROOVE: AFTER THE KICK 2 WITH A NOTE ON THE ONE',
+    q: 'A saved LIVE groove with the AFTER THE KICK 2 bassline. On one side the bass never plays on beat one: it always waits for the kick to pass. On the other it plays a short root on beat one with the kick, then the same offbeat line. The hook is made from the bassline here, so it follows the bass on both sides. Which groove would you rather hear again?',
+    kind: 'basspat',
+    sides: [true, false],
+    grv: 'g1077984'
+  },
+  {
+    id: 'basscards-bounce-r20',
+    g: 'BASS CARDS',
+    t: 'BASS CARDS · YOUR GROOVE #20: HOUSE BOUNCE 9 WITH A NOTE ON THE ONE',
+    q: 'Your groove #20, everything the same but the bass. On one side the bounce starts just after each kick. On the other it also plays a short root on beat one of every bar, with the kick. Which groove would you rather hear again?',
+    kind: 'basspat',
+    sides: [true, false],
+    grv: 'r20'
+  },
+  /* PINNED NOTES FOR PEDAL BASS (Wim, 2026-12-18: look into the pin). kind basspin: the new ITALO OCTAVES 10 / 11 lines on
+     a saved ITALO groove, the offbeat notes pinned to the home root (flag k: a safe pin, it moves only where it would rub)
+     or, with BASSPIN_OFF, following the chords like every other note. Only the bass's offbeat notes differ. */
+  {
+    id: 'basspin-octaves-italo',
+    g: 'BASS CARDS',
+    t: 'PINNED BASS · ITALO: THE OCTAVE PUMP WITH ITS OFFBEATS HELD AT HOME',
+    q: 'A saved ITALO groove with a new octave-pump bassline. The notes on the beat follow the chords on both sides. On one side the high notes in between follow the chords too. On the other they stay on the home note while the chords move, like a drone under the changes. Which groove would you rather hear again?',
+    kind: 'basspin',
+    sides: [true, false],
+    grv: 'g1141336',
+    bass: ['italo', 9]
+  },
+  {
+    id: 'basspin-pulse-r5',
+    g: 'BASS CARDS',
+    t: 'PINNED BASS · YOUR GROOVE #5: THE ROOT PULSE WITH ITS OFFBEATS HELD AT HOME',
+    q: 'Your groove #5 with a new root-pulse bassline. The notes on the beat follow the chords on both sides. On one side the notes in between follow them too. On the other they stay on the home note, so the bass rocks between the chord and home when the chords move. Which groove would you rather hear again?',
+    kind: 'basspin',
+    sides: [true, false],
+    grv: 'r5',
+    bass: ['italo', 10]
   }
 ];
 
@@ -1482,6 +1575,15 @@ const TODAY_KEEP = [
   'callresp-cosmic-r22',
   'echo-stack-r1',
   'echo-stack-italo',
+  'basscards-funk-r7',
+  'basscards-chic-r7',
+  'basscards-funk-w18',
+  'basscards-octave-r1',
+  'basscards-one-italo',
+  'basscards-after-beat1',
+  'basscards-bounce-r20',
+  'basspin-octaves-italo',
+  'basspin-pulse-r5',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -1496,7 +1598,8 @@ const TODAY_KEEP = [
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
 });
-/* THE QUEUE NOW (2026-12-18): the three CALL AND RESPONSE items. The six v1.932 items (THE HOOK MOVES BY STEP, A NEW GUITAR
+/* THE QUEUE NOW (2026-12-18): the three CALL AND RESPONSE items, then THE BASS CARD REWRITE (seven old-line vs new-line
+   items, two pinned-pump items). The six v1.932 items (THE HOOK MOVES BY STEP, A NEW GUITAR
    RHYTHM) are rated (docs/listening/today-2026-12-18-v1.932-hook-step-guitar.txt) and parked. Before: stages F and G; BIG MIC parked. The five THE LAYERS AGREE
    items (stage E) are rated (docs/listening/today-2026-12-18-v1.930-layers-agree.txt) and parked. The 15 items of v1.928 (ON THE
    BEAT, THE PART SPREAD, the stay riff, three hook sounds) are rated (docs/listening/today-2026-12-18-v1.928-part-spread.txt) and parked.
@@ -1511,7 +1614,16 @@ const TODAY_NOW = [
   'callresp-italo',
   'callresp-cosmic-r22',
   'echo-stack-r1' /* THE TALK MAP (2026-12-18): the live echo stays out of a gap the strings card answers */,
-  'echo-stack-italo'
+  'echo-stack-italo',
+  'basscards-funk-r7' /* THE BASS CARD REWRITE (2026-12-18): the four leans, then the pinned pump */,
+  'basscards-chic-r7',
+  'basscards-funk-w18',
+  'basscards-octave-r1',
+  'basscards-one-italo',
+  'basscards-after-beat1',
+  'basscards-bounce-r20',
+  'basspin-octaves-italo',
+  'basspin-pulse-r5'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

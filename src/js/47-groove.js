@@ -586,7 +586,7 @@ function dealNotes(p, pat, cand) {
             cc = e.anch ? wcOf(e, slots) : push ? nci : ci;
           let m;
           if (e.auto && !e.anch && e.tone != null && e.ap == null && !e.ln && e.lnTo == null)
-            m = autoPin(autoW('bass', e, s % 16, slots), ci, s % 4 === 0); /* v1.848 AUTO ⚓ as it plays */
+            m = autoPin(autoW('bass', e, s % 16, slots), ci, s % 4 === 0 || !!e.kp); /* v1.848 AUTO ⚓ as it plays (kp: a card's safe pin) */
           else if (e.ap != null)
             m =
               bassRoot(push || s % 16 >= 12 ? nci : ci) +

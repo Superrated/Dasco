@@ -246,7 +246,9 @@ async def libraries_have_their_sizes(b, url):
     # of the shipped library (literal + BASS_ADD + BASS_CLOSE), verified on v1.820.
     # v1.826: lead 86 -> 94 — v1.825 appended 8 breathing MELODY cards (50–75% rest) on purpose.
     # v1.828: keys 70 -> 72 — SUS VAMP and FUNK VAMP appended (progression steering).
-    want = {'drums': 41, 'keys': 72, 'perc': 27, 'lead': 94, 'hstr': 62, 'bass': 124, 'packs': 11}
+    # 2026-12-18: bass 124 -> 126 — THE BASS CARD REWRITE appended two pinned pumps to ITALO OCTAVES (BASS_LIB2);
+    # BASSPAT_OLD (the library as it was) still counts 124.
+    want = {'drums': 41, 'keys': 72, 'perc': 27, 'lead': 94, 'hstr': 62, 'bass': 126, 'packs': 11}
     check(r == want, f'library sizes {r} != {want}')
 
 @test
@@ -259,12 +261,14 @@ async def bass_deck_one_definition(b, url):
     pins the new generator behaviour (BASS_ADD lines were unreachable there, CLOSE lines
     rest-only, BASS_SKIP lines pickable — now the decks are the dealer's). The coverage sweep
     proves every style's picked set is exactly its non-skip lines."""
+    # 2026-12-18 THE BASS CARD REWRITE: the goldens below are the deck and deal of the library as it was, so the test
+    # runs with BASSPAT_OLD (bassPatSet(true)); the rewrite's deck adds 'RR' to italo (two pinned pumps, rest pool).
     deck = {'chic': 'MMMMMMMMMRRRMMM', 'funk': 'MMMMMMMMMMRRRMMM', 'octave': 'MSSSMMSSSSMMMM', 'italo': 'MSSSMMMMM', 'one': 'MMMMMMSM', 'moog': 'MSSMSSMM', 'offbeat': 'SMMMRSRSMMMMM', 'dub': 'MMMMMMM', 'evolve': 'MMMMRRRR', 'after': 'MMSMMSMMMMMRRRMM', 'bounce': 'MMMMMMMMMM'}
     weights = {'chic': 9, 'funk': 10, 'octave': 10, 'italo': 6, 'one': 8, 'moog': 6, 'offbeat': 4, 'dub': 7, 'evolve': 4, 'after': 11, 'bounce': 8}
     deal_golden = {'chic': [4, 7, 13, 14, 0, 7, 12, 10, 14, 4, 14, 3, 13, 13, 13, 12, 3, 3, 12, 1, 3, 6, 12, 5, 3, 13, 14, 6, 13, 13, 7, 12, 7, 13, 3, 4, 13, 12, 1, 3, 14, 4, 12, 13, 14, 13, 13, 14, 6, 12, 7, 12, 3, 1, 2, 10, 3, 7, 14, 4, 12, 13, 13, 14, 13, 3, 12, 14, 12, 13, 4, 1, 13, 6, 14, 7, 13, 14, 12, 10], 'funk': [1, 2, 14, 15, 0, 2, 13, 6, 15, 1, 15, 1, 15, 14, 14, 13, 1, 1, 5, 1, 1, 1, 13, 1, 1, 15, 15, 2, 15, 14, 4, 13, 2, 15, 1, 1, 15, 8, 0, 1, 15, 1, 13, 14, 15, 15, 14, 15, 1, 8, 3, 10, 1, 1, 1, 8, 1, 2, 15, 1, 6, 15, 15, 15, 15, 1, 13, 15, 4, 15, 1, 0, 15, 1, 15, 3, 13, 15, 4, 8], 'octave': [5, 5, 5, 13, 0, 5, 5, 5, 12, 5, 12, 4, 11, 5, 5, 5, 4, 4, 5, 0, 4, 5, 5, 5, 4, 11, 11, 5, 10, 5, 5, 5, 5, 10, 4, 5, 10, 5, 0, 4, 12, 4, 5, 5, 12, 5, 5, 11, 5, 5, 5, 5, 4, 0, 4, 5, 0, 5, 13, 4, 5, 5, 10, 12, 10, 4, 5, 11, 5, 5, 5, 0, 11, 5, 12, 5, 5, 12, 5, 5], 'italo': [4, 4, 6, 8, 0, 4, 6, 5, 7, 4, 7, 0, 7, 6, 6, 6, 0, 0, 6, 0, 0, 4, 6, 4, 0, 7, 7, 4, 7, 6, 4, 6, 4, 7, 0, 4, 7, 6, 0, 0, 8, 0, 6, 6, 8, 6, 6, 7, 4, 6, 5, 6, 0, 0, 0, 5, 0, 4, 8, 0, 6, 6, 7, 8, 7, 0, 6, 7, 5, 6, 4, 0, 7, 4, 8, 5, 6, 8, 5, 6], 'one': [0, 1, 4, 7, 0, 1, 2, 1, 7, 0, 7, 0, 5, 3, 3, 2, 0, 0, 2, 0, 0, 0, 3, 0, 0, 5, 5, 1, 4, 3, 1, 2, 1, 4, 0, 0, 5, 2, 0, 0, 7, 0, 2, 3, 7, 4, 4, 5, 1, 2, 1, 2, 0, 0, 0, 1, 0, 1, 7, 0, 2, 4, 4, 7, 4, 0, 2, 5, 1, 4, 0, 0, 5, 1, 7, 1, 3, 7, 1, 1], 'moog': [6, 7, 7, 7, 0, 7, 7, 7, 7, 6, 7, 6, 7, 7, 7, 7, 6, 6, 7, 0, 6, 7, 7, 7, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 7, 7, 0, 6, 7, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 3, 6, 7, 6, 7, 7, 6, 7, 7, 7, 7, 7, 6, 7, 7, 7, 7, 6, 0, 7, 7, 7, 7, 7, 7, 7, 7], 'offbeat': [1, 2, 10, 12, 1, 2, 8, 3, 11, 1, 11, 1, 11, 10, 10, 8, 1, 1, 3, 1, 1, 1, 8, 1, 1, 11, 11, 2, 11, 10, 3, 8, 2, 11, 1, 1, 11, 8, 1, 1, 11, 1, 8, 10, 11, 10, 10, 11, 1, 8, 2, 6, 1, 1, 1, 6, 1, 2, 12, 1, 3, 10, 11, 12, 11, 1, 8, 11, 2, 10, 1, 1, 11, 1, 11, 2, 8, 11, 3, 6], 'dub': [2, 2, 5, 6, 0, 2, 5, 3, 6, 2, 6, 2, 5, 5, 5, 4, 1, 1, 3, 1, 2, 2, 5, 2, 1, 5, 6, 2, 5, 5, 2, 4, 2, 5, 2, 2, 5, 4, 0, 1, 6, 2, 4, 5, 6, 5, 5, 6, 2, 4, 3, 4, 2, 1, 1, 3, 1, 2, 6, 2, 4, 5, 5, 6, 5, 1, 4, 6, 3, 5, 2, 0, 5, 2, 6, 3, 5, 6, 3, 3], 'evolve': [0, 0, 5, 3, 0, 0, 3, 3, 7, 0, 3, 0, 3, 5, 3, 2, 0, 0, 1, 0, 0, 0, 3, 0, 0, 3, 3, 0, 3, 3, 3, 2, 0, 3, 0, 0, 3, 1, 0, 0, 7, 0, 2, 3, 3, 3, 5, 3, 0, 1, 1, 4, 0, 0, 0, 4, 0, 0, 3, 0, 1, 3, 3, 3, 3, 0, 2, 3, 1, 3, 0, 0, 3, 0, 7, 1, 3, 3, 1, 4], 'after': [3, 6, 14, 15, 0, 6, 9, 8, 15, 3, 15, 1, 15, 14, 14, 9, 1, 1, 8, 0, 1, 6, 9, 3, 1, 15, 15, 6, 14, 14, 6, 9, 6, 15, 1, 3, 15, 8, 0, 1, 15, 1, 9, 14, 15, 14, 14, 15, 6, 8, 6, 9, 1, 0, 1, 8, 1, 6, 15, 1, 8, 14, 15, 15, 15, 1, 9, 15, 6, 14, 3, 0, 15, 6, 15, 6, 14, 15, 6, 8], 'bounce': [1, 5, 8, 9, 0, 5, 7, 6, 9, 1, 9, 1, 9, 8, 8, 7, 0, 0, 7, 0, 1, 3, 7, 1, 0, 9, 9, 5, 9, 8, 5, 7, 5, 9, 1, 1, 9, 7, 0, 0, 9, 1, 7, 8, 9, 9, 8, 9, 5, 7, 5, 7, 1, 0, 0, 7, 0, 5, 9, 1, 7, 8, 9, 9, 9, 0, 7, 9, 6, 8, 1, 0, 9, 5, 9, 5, 8, 9, 6, 7]}
     pick_golden = {'chic': [6, 4, 13, 5, 5, 7, 0, 3, 5, 14, 12, 7, 0, 7, 13, 6, 7, 1, 8, 5, 4, 4, 0, 5, 14, 3, 3, 6, 4, 12, 2, 6, 1, 8, 1, 4, 0, 5, 13, 13, 12, 13, 4, 3, 14, 7, 8, 5, 6, 10, 8, 5, 5, 0, 13, 2, 7, 5, 5, 1, 12, 9, 0, 4, 6, 5, 9, 2, 14, 7, 13, 7, 7, 13, 2, 8, 8, 1, 2, 5], 'funk': [7, 4, 14, 5, 6, 8, 0, 4, 6, 15, 13, 7, 0, 8, 14, 7, 8, 1, 8, 5, 4, 5, 1, 5, 15, 3, 3, 7, 4, 13, 2, 7, 1, 9, 1, 4, 0, 5, 14, 13, 13, 14, 5, 3, 15, 8, 8, 5, 7, 11, 9, 6, 5, 0, 13, 2, 7, 6, 6, 1, 13, 10, 0, 4, 7, 6, 10, 2, 15, 8, 13, 7, 7, 13, 2, 9, 9, 1, 2, 6], 'octave': [10, 5, 13, 10, 10, 11, 0, 5, 5, 13, 12, 11, 0, 11, 13, 10, 11, 0, 11, 10, 5, 5, 0, 5, 13, 4, 4, 10, 5, 12, 4, 10, 0, 11, 0, 5, 0, 10, 13, 12, 12, 13, 5, 5, 13, 11, 11, 5, 10, 12, 12, 10, 5, 0, 12, 4, 11, 10, 5, 0, 12, 11, 0, 5, 10, 10, 11, 4, 13, 10, 12, 11, 10, 12, 4, 12, 12, 0, 4, 10], 'italo': [5, 5, 8, 5, 5, 6, 0, 4, 5, 8, 7, 6, 0, 6, 8, 5, 6, 0, 7, 5, 4, 5, 0, 5, 8, 4, 4, 6, 5, 7, 4, 6, 0, 7, 0, 4, 0, 5, 8, 8, 7, 8, 5, 4, 8, 6, 7, 5, 6, 7, 7, 5, 5, 0, 8, 0, 6, 5, 5, 0, 7, 6, 0, 4, 6, 5, 6, 4, 8, 6, 8, 6, 5, 8, 4, 7, 7, 0, 4, 5], 'one': [3, 2, 7, 3, 3, 4, 0, 2, 2, 7, 5, 4, 0, 4, 7, 3, 4, 0, 4, 3, 2, 2, 0, 2, 7, 1, 1, 3, 2, 5, 1, 3, 0, 4, 0, 2, 0, 3, 7, 5, 5, 7, 2, 2, 7, 4, 4, 2, 3, 5, 5, 3, 2, 0, 5, 1, 4, 3, 2, 0, 5, 4, 0, 2, 3, 3, 4, 1, 7, 3, 5, 4, 3, 5, 1, 5, 5, 0, 1, 3], 'moog': [3, 3, 7, 3, 3, 6, 0, 3, 3, 7, 7, 6, 0, 6, 7, 3, 6, 0, 6, 3, 3, 3, 0, 3, 7, 3, 0, 6, 3, 7, 0, 6, 0, 6, 0, 3, 0, 3, 7, 7, 7, 7, 3, 3, 7, 6, 6, 3, 6, 6, 6, 3, 3, 0, 7, 0, 6, 3, 3, 0, 7, 6, 0, 3, 6, 3, 6, 0, 7, 6, 7, 6, 3, 7, 0, 6, 6, 0, 0, 3], 'offbeat': [6, 3, 12, 8, 8, 10, 1, 3, 4, 12, 11, 9, 1, 10, 12, 6, 9, 2, 10, 8, 3, 8, 1, 4, 12, 3, 3, 9, 3, 11, 2, 9, 1, 10, 1, 4, 1, 8, 12, 11, 11, 11, 8, 3, 12, 9, 10, 8, 9, 10, 10, 8, 8, 1, 11, 2, 9, 8, 4, 2, 11, 9, 1, 4, 9, 8, 9, 2, 12, 8, 11, 9, 6, 11, 2, 10, 10, 1, 2, 8], 'dub': [3, 2, 6, 3, 3, 4, 0, 2, 2, 6, 5, 4, 0, 4, 6, 3, 4, 0, 4, 3, 2, 2, 0, 2, 6, 1, 1, 3, 2, 5, 1, 3, 0, 4, 0, 2, 0, 3, 6, 5, 5, 6, 2, 2, 6, 4, 4, 2, 3, 5, 5, 3, 2, 0, 5, 1, 4, 3, 2, 0, 5, 4, 0, 2, 3, 3, 4, 1, 6, 3, 5, 4, 3, 5, 1, 5, 5, 0, 1, 3], 'evolve': [3, 1, 3, 1, 1, 2, 0, 1, 3, 3, 3, 2, 0, 2, 3, 3, 2, 0, 2, 1, 2, 1, 0, 2, 3, 1, 1, 2, 1, 3, 0, 2, 0, 2, 0, 2, 0, 1, 3, 3, 3, 3, 1, 1, 3, 2, 2, 1, 2, 5, 2, 1, 1, 0, 3, 1, 2, 1, 3, 0, 3, 5, 0, 2, 2, 1, 5, 0, 3, 4, 3, 2, 3, 3, 0, 2, 2, 0, 0, 1], 'after': [8, 4, 14, 7, 7, 9, 0, 4, 7, 15, 10, 8, 0, 9, 14, 8, 8, 1, 9, 7, 6, 6, 0, 6, 15, 4, 3, 8, 6, 10, 3, 7, 1, 9, 1, 6, 0, 6, 14, 14, 14, 14, 6, 4, 15, 8, 9, 6, 8, 12, 10, 7, 6, 0, 14, 3, 8, 7, 7, 1, 14, 10, 0, 6, 7, 7, 10, 3, 15, 9, 14, 8, 8, 14, 1, 9, 9, 1, 3, 7], 'bounce': [4, 3, 8, 4, 4, 6, 0, 3, 3, 9, 7, 6, 0, 6, 8, 4, 6, 1, 6, 4, 2, 3, 0, 3, 9, 2, 2, 5, 3, 8, 1, 5, 1, 7, 0, 3, 0, 4, 8, 8, 8, 8, 4, 2, 9, 6, 6, 4, 5, 7, 7, 4, 4, 0, 8, 1, 6, 4, 3, 1, 8, 6, 0, 3, 5, 4, 6, 1, 9, 5, 8, 6, 4, 8, 1, 7, 7, 1, 1, 4]}
     pg = await page(b, url)
-    r = await pg.evaluate('''()=>{const o={deck:BASS_DECK,w:BASS_STYLE_W,
+    r = await pg.evaluate('''()=>{bassPatSet(true);const o={deck:JSON.parse(JSON.stringify(BASS_DECK)),w:BASS_STYLE_W,
       markers:[typeof BASS_TIER,typeof BASS_N0,typeof BASS_N1],deal:{},pick:{},cover:{}};
       const mk=seed=>{let sd=seed;return()=>(sd=(sd*16807)%2147483647)/2147483647};
       const r0=Math.random;S.pack=null;S.world='live';
@@ -273,8 +277,9 @@ async def bass_deck_one_definition(b, url):
         const rf=mk(7654321),p=[];for(let i=0;i<80;i++)p.push(bassLinePick(st,rf));o.pick[st]=p;
         const rf2=mk(424242),seen=new Set();for(let i=0;i<4000;i++)seen.add(bassLinePick(st,rf2));
         o.cover[st]=[...seen].sort((a,b2)=>a-b2)}
-      Math.random=r0;return o}''')
+      Math.random=r0;bassPatSet(false);o.deckNew=JSON.parse(JSON.stringify(BASS_DECK));return o}''')
     check(r['deck'] == deck, f"BASS_DECK drifted: {r['deck']}")
+    check(r['deckNew'] == {**deck, 'italo': deck['italo'] + 'RR'}, f"the rewrite's deck: {r['deckNew']}")
     check(r['w'] == weights, f"BASS_STYLE_W != the old BASS_TIER weights: {r['w']}")
     check(r['markers'] == ['undefined'] * 3, f"deck markers still defined: {r['markers']}")
     check(r['deal'] == deal_golden, 'bassDealLine seeded deals changed (the deal path must not move)')
@@ -2165,9 +2170,9 @@ async def corpus_fix_batch(b, url):
       const pickJumps=(pack,st)=>{LCG(999);S.pack=pack;let n=0;
         for(let i=0;i<400;i++)n+=bassLineJumps(st,bassDealLine(st));
         S.pack=null;return +(n/400).toFixed(2)};
-      o.jItaloOn=pickJumps('italo','chic');
+      o.jItaloOn=pickJumps('italo','after'); /* 2026-12-18: the rewritten STRUT GROOVE lines barely jump, so the pull is judged on AFTER THE KICK */
       o.jItaloDeckOn=pickJumps('italo','italo');
-      o.jPhillyOn=pickJumps('philly','chic');
+      o.jPhillyOn=pickJumps('philly','after');
       const restShare=()=>{revDeal(777,PACK_BY.philly);LCG(3131);S.dealSeen={};S.pack='philly';let hit=0,bars=0,n=0;
         for(let i=0;i<120;i++){const out=dealPass('lead');if(!out||!out.length)continue;n++;let b=0;
           for(const c of out)if(c.f)b+=(c.f.restBars?c.f.restBars.length:0)+(c.f.restBar!=null?1:0);
@@ -3554,9 +3559,9 @@ async def today_listening_sheet(b, url):
       o.seenKept=!!(S.dealSeen&&S.dealSeen.zz===1);
       todaySheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
-    want_ids = ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo', 'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'dom-sus-live', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'vox-big-mic', 'cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'spread-keys-r23', 'spread-str-r5', 'spread-str-w10', 'spread-bass-live', 'spread-band-r21', 'harm-italo-g1141336', 'harm-dom-r5', 'harm-dom-live', 'harm-root-r23', 'harm-col-r20', 'hookstep-arp-italo', 'hookstep-arp-live', 'hookstep-arp-cosmic', 'gtrnew-broken-r21', 'gtrnew-bursts-live', 'gtrnew-answer-r1', 'stay-riff-r20', 'eight-house-r1', 'eight-italo-r7', 'eight-live-busy', 'eight-italo-strings', 'eight-hook-r7', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
-    check(r['n'] == 109 and r['ids'] == want_ids and len(set(r['ids'])) == 109, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/5 rated'), f"title/header: {r['title']} {r['header']}")
+    want_ids = ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo', 'basscards-funk-r7', 'basscards-chic-r7', 'basscards-funk-w18', 'basscards-octave-r1', 'basscards-one-italo', 'basscards-after-beat1', 'basscards-bounce-r20', 'basspin-octaves-italo', 'basspin-pulse-r5', 'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'dom-sus-live', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'vox-big-mic', 'cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'spread-keys-r23', 'spread-str-r5', 'spread-str-w10', 'spread-bass-live', 'spread-band-r21', 'harm-italo-g1141336', 'harm-dom-r5', 'harm-dom-live', 'harm-root-r23', 'harm-col-r20', 'hookstep-arp-italo', 'hookstep-arp-live', 'hookstep-arp-cosmic', 'gtrnew-broken-r21', 'gtrnew-bursts-live', 'gtrnew-answer-r1', 'stay-riff-r20', 'eight-house-r1', 'eight-italo-r7', 'eight-live-busy', 'eight-italo-strings', 'eight-hook-r7', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
+    check(r['n'] == 118 and r['ids'] == want_ids and len(set(r['ids'])) == 118, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/14 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     # cut 1500 x0.7: the hook rule's HOOKCUT_MUL lands on every HOOK2 cut
@@ -3568,7 +3573,7 @@ async def today_listening_sheet(b, url):
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'AS DEALT', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/5 rated') and r['text'].startswith('TODAY v') and 'callresp-french-r1 | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/14 rated') and r['text'].startswith('TODAY v') and 'callresp-french-r1 | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (the second item follows the rated first): {r['restored']} {r['resume']} {(lambda a,b:(lambda i:[len(a),len(b),a[max(0,i-150):i+150],b[max(0,i-150):i+150]])(next((k for k in range(min(len(a),len(b))) if a[k]!=b[k]),-1)))(*r['ident'])}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -3806,7 +3811,7 @@ async def today_ratings_migration(b, url):
     check(L['callresp-french-r1']['st'] == 3 and L['callresp-french-r1']['c'] == 'today wins', f"dd_today rating kept: {L.get('callresp-french-r1')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/5 rated') and 'callresp-french-r1 | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/14 rated') and 'callresp-french-r1 | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores (the first item rated, the second is next): {r['resume']}")
@@ -3906,8 +3911,8 @@ async def today_queue_reset(b, url):
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo'], f"live queue: {r['on']}")
-    check(r['reset'] == 0 and r['all'] == 109, f"the retired definitions are deleted, not just off: {r}")
+    check(r['on'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo', 'basscards-funk-r7', 'basscards-chic-r7', 'basscards-funk-w18', 'basscards-octave-r1', 'basscards-one-italo', 'basscards-after-beat1', 'basscards-bounce-r20', 'basspin-octaves-italo', 'basspin-pulse-r5'], f"live queue: {r['on']}")
+    check(r['reset'] == 0 and r['all'] == 118, f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -3937,7 +3942,8 @@ async def strings_from_the_hook_cards_in_the_app(b, url):
       GROWNVAR_OLD=false;const gc=grownCard([]);const f0=gc.f.grownFlav;gc.f.grownFlav=2;gc.f.hookEv=grownEv(Math.random,2);try{grownRegrow(gc);await W(150);o.regrow=[S.players.lead.spec.grownFlav,S.players.lead.pat.filter(Boolean).length];grownRegrow(gc);await W(150);o.regrow.push(S.players.lead.spec.grownFlav,S.players.lead.pat.filter(Boolean).length)}catch(e){o.errs.push('regrow: '+(e&&e.message||e))}stop();
       tnResetAB();o.flags1=[PAIRAVOID_OLD,HOOKSTR_OLD,GROWNVAR_OLD];return o}''')
     check(r['def'] >= 1 and r['flags0'] == [False, False], f"flags default on, a generated card is dealt: {r['def']} {r['flags0']}")
-    check(r['n'] == 4 and len(r['titles']) >= 1 and set(r['titles']) <= {'WITH THE HOOK', 'COUNTERS THE HOOK', 'RUNS BACK TO THE HOOK'} and r['shown'] == len(r['titles']), f"generated cards on the strings step: {r['titles']} shown {r['shown']} of {r['n']}")
+    # v1.935 CALL AND RESPONSE deals ANSWERS THE HOOK again (the answer phrase); the v1.937 bass rewrite changed this seeded deal so it shows
+    check(r['n'] == 4 and len(r['titles']) >= 1 and set(r['titles']) <= {'WITH THE HOOK', 'COUNTERS THE HOOK', 'RUNS BACK TO THE HOOK', 'ANSWERS THE HOOK'} and r['shown'] == len(r['titles']), f"generated cards on the strings step: {r['titles']} shown {r['shown']} of {r['n']}")
     check(not r['errs'], f"picking a generated card threw: {r['errs']}")
     for c in r['cards']:
         check(c['ev'] >= 1 and c['inside'] == 0 and c['played'] > 0 and c['spec'].get('fromHook'), f"a generated card has notes, none starting inside a hook note, and plays: {c}")
@@ -4695,13 +4701,14 @@ async def today_batches_of_six(b, url):
       o.hop=!!hopBtn;
       if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    check(r['order'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo'], f"the queue is the live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [5], f"the active queue (CALL AND RESPONSE + ONE ANSWER) is one batch of 5: {len(r['order'])} items, sizes {r['sizes']}")
-    check(r['first'] == 'callresp-french-r1' and r['hdr1'] == 'BATCH 1 · 1 of 5 · 0 of 5 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
-    check(r['walk'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo', 'echo-stack-italo', 'echo-stack-italo', 'echo-stack-italo'], f"SKIP walks the batch and stops at its end: {r['walk']}")
+    # 2026-12-18: CALL AND RESPONSE (3) + ONE ANSWER (2) + THE BASS CARD REWRITE (9) = batches of 6, 6, 2
+    check(r['order'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo', 'basscards-funk-r7', 'basscards-chic-r7', 'basscards-funk-w18', 'basscards-octave-r1', 'basscards-one-italo', 'basscards-after-beat1', 'basscards-bounce-r20', 'basspin-octaves-italo', 'basspin-pulse-r5'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6, 2], f"the active queue is batches of 6, 6, 2: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['first'] == 'callresp-french-r1' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
+    check(r['walk'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo', 'basscards-funk-r7', 'basscards-funk-r7', 'basscards-funk-r7'], f"SKIP walks the batch and stops at its end: {r['walk']}")
     check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")
-    check(r['atFull'] == 'callresp-french-r1' and r['hdrFull'] == 'BATCH 1 · 1 of 5 · 5 of 5 rated', f"fully rated, batch 1 reopens at its head with the full count: {r['atFull']} / {r['hdrFull']}")
-    check(not r['hop'], f"one batch only: no hop offered when it is done: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
+    check(r['atFull'] == 'callresp-french-r1' and r['hdrFull'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated', f"fully rated, batch 1 reopens at its head with the full count: {r['atFull']} / {r['hdrFull']}")
+    check(r['hop'] and r.get('hopTo') == 'basscards-chic-r7' and r.get('hdr2', '').startswith('BATCH 2'), f"a done batch 1 offers the hop to batch 2: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -7470,7 +7477,7 @@ async def hunt_fix_retired_sheet_items(b, url):
       o.active = tdOrder().map(i => TODAY[i].id);
       return o; }''')
     check(r['gone'], f"both sheet-fault items are deleted from the queue: {r}")
-    check(r['active'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo'], f"the sheet's active order is the live queue (TODAY_NOW: CALL AND RESPONSE): {r['active']}")
+    check(r['active'] == ['callresp-french-r1', 'callresp-italo', 'callresp-cosmic-r22', 'echo-stack-r1', 'echo-stack-italo', 'basscards-funk-r7', 'basscards-chic-r7', 'basscards-funk-w18', 'basscards-octave-r1', 'basscards-one-italo', 'basscards-after-beat1', 'basscards-bounce-r20', 'basspin-octaves-italo', 'basspin-pulse-r5'], f"the sheet's active order is the live queue (TODAY_NOW: CALL AND RESPONSE, ONE ANSWER, BASS CARDS): {r['active']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

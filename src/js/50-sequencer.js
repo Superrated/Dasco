@@ -2971,7 +2971,7 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
   /* a pushed note (flag n, or a root on the last 16th of the bar) already belongs to the next chord */
   if (e.auto && !e.anch && e.tone != null && e.ap == null && !e.ln && e.lnTo == null) {
     /* v1.846 AUTO ⚓ — the line as written over the home chord, only what would sound wrong moves */
-    return autoPin(autoW('bass', e, bs), ci, bs % 4 === 0);
+    return autoPin(autoW('bass', e, bs), ci, bs % 4 === 0 || !!e.kp); /* kp: a card's safe pin never rubs, on any beat */
   }
   const push = !e.anch && (e.nx || (bs === 15 && (e.tone === '0' || e.tone === 'o' || e.tone === 'l'))),
     cc = e.anch ? wcOf(e) : push ? nci : ci;

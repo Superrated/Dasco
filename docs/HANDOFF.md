@@ -5,7 +5,15 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.936)
+## Now (main v1.897 · beta v1.937)
+
+**Beta v1.937 (2026-12-18): THE BASS CARD REWRITE (Wim: fix all four leans, look at pinned notes for pedal bass).**
+`BASS_LIB2` (data/patterns.json, same indexes + ITALO OCTAVES 10-11), `bassPatSet` / `BASSPAT_OLD` swaps lines, decks, world
+vote and the LIVE pedal rule together; `BASSPIN_OFF` = the pins (`k` flag, a safe pin) off. Chic/funk octaves -> 5ths/7ths
+below, 3rds, passing notes (cells kept); octave/one-note pumps -> 8th pulses; 11 kick-avoiding lines get a downbeat root;
+beat-one weighting outside HOUSE (`BASS_ONE_W`); no automatic pedal bar in LIVE. LIVE octave moves 9.6 -> 5.7%, beat one
+71 -> 96%, root 60 -> 55%; ITALO 6.7 -> 7.7 starts a bar, length 1.7 -> 1.4. TODAY: nine `basscards-*` / `basspin-*` items.
+Lane file `docs/handoffs/bass-cards.md`, results `docs/listening/bass-cards-rewrite-2026-12-18.md`.
 
 **Beta v1.936 (2026-12-18, evening): the ANSWER step lane, stage 1 (lane file `docs/handoffs/answer-step.md`, start there).** Wim's design:
 the hook cards stay as they are, the strings step becomes the ANSWER step (one responder: strings, brass stabs, piano stabs ...), and one
@@ -41,8 +49,7 @@ hook, strings (`S.walk.stale`, `#wsteps .stale`). No TODAY item: it changes what
 CALL AND RESPONSE (`strFromHook('answer')`, `ANSWERS_OLD`): the strings answer each hook phrase in its gap with a phrase
 (the call's rhythm, contour turned over or echoed, open on the 5th mid-loop, home on the root at the end), dealt in the
 4th hook-made slot beside the run. TODAY: `callresp-french-r1`, `callresp-italo`, `callresp-cosmic-r22` (the six v1.932
-items parked). Tests: `tools/harness/tests/{redeal,call-response}.test.mjs`. **Next (Wim): the bass card rewrite, all four leans +
-pinned notes for pedal bass: lane file `docs/handoffs/bass-cards.md` (start there; the pin proposal waits for his yes).**
+items parked). Tests: `tools/harness/tests/{redeal,call-response}.test.mjs`. (The bass card rewrite followed in v1.937, above.)
 Pre-existing failures on unchanged beta v1.933: `magic_button_varies_written_notes`, `arranger_articulation_marks`,
 `hunt_fix_editor_copy_identity`.
 

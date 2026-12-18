@@ -15,7 +15,7 @@
 - [x] Ghost/approach visual in editor (→ approach, velocity labels)
 - [x] Sound rotation anti-samey (dealer concentration caps)
 - [x] Corpus bass batch (v1.754, from BASS-ANALYSIS.md): 11 worst cards rewritten in place (funk 2, italo 0, one 2, dub 4/5, after 3, bounce 1/3, offbeat 11, chic 6, moog 0), italo/bounce density ceiling in parseBass, world-gated dealer (BASS_WORLD + jump-rate line bias), generated bar-end approaches in the sequencer, LOOP 8 bar-8 ending from the card's own approach. RENDER 50: clash 3.21% → ~3.2-3.7%, worst groove 16.6% → ~9-11%, jumps 1.21 → ~1.14/bar overall (italo style on target: 4.65 jumps at 8.9 notes/bar; moog 1.30 → 0.77, bounce 1.25 → 0.50, dub 0.88 → 0.06). NOTE: the first push of this batch (labelled v1.751) silently landed only 2 of 10 files; v1.754 is the verified repair — check the version label in the app reads 1.754 before judging.
-- [ ] Octave jumps 0.6-0.8/bar overall (analysis target) NOT reached: needs the rest of the octave/moog deck lines rewritten (beyond the 11 approved) — Wim's call whether to open that batch.
+- [x] Octave jumps: v1.937 bass card rewrite (below).
 
 ## Phase 3 verify
 - [x] Browser test editor (v1.695 hint/magic fix)
@@ -71,3 +71,11 @@ Measured: main 4-bar bassline of 269 admitted corpus records vs all 114 bass car
 - [x] 2026-12-18 beta v1.925, EIGHT BARS (`50a2-eight-bars.js`, `EIGHT_OLD`, align-to-corpus stage B): the bass changes a start (moved, left out, added; two in a busy bar) in two of bars 2, 3, 6, 7. Accents, approach notes, ghosts and the first beat stay. Loop length 1.5 -> 3.1 bars (records 3.2). Waiting for Wim's ear (TODAY, group EIGHT BARS).
 - [ ] 2026-12-18 BASS CARDS vs THE RECORDS (Wim: compare before a rewrite): `docs/listening/bass-cards-vs-corpus-2026-12-18.md`. Leans: octave moves ~20% (LIVE records median 0); 34 of 104 lines never play beat one (offbeat / after / bounce, ~20% of LIVE and ITALO deals); LIVE root-heavy, few walking notes; ITALO sparser and longer than its records (5.6 vs 8 starts a bar). Waits for Wim's read before any rewrite.
 - [x] 2026-12-18 beta v1.935, REDEAL ON RETURN: a bass changed on a return visit dots the chords, guitar, hook and strings steps ("worth a redeal"); visiting one redeals it against the whole band.
+
+## v1.937 — the bass card rewrite (Claude, 2026-12-18, Wim: fix all four leans, look at the pin)
+- [x] Lean 1 octaves / lean 3 root-heavy: STRUT GROOVE 1-12, TIGHT FUNK 1, 3-10, 12-13 rewritten (cells kept, octaves -> 5ths/7ths below, 3rds, passing notes).
+- [x] Lean 2 beat one: 11 kick-avoiding lines get a downbeat root; beat-one weighting outside HOUSE (`BASS_ONE_W`); world vote `BASS_WORLD_NEW`.
+- [x] Lean 4 ITALO sparse/long: OCTAVE DISCO 1, 5, 6, 11-14 and ONE-NOTE PUMP 2, 4, 6, 8 as 8th pulses; ITALO deals the 8th-pulse styles more.
+- [x] Pedal: no automatic pedal bar in LIVE; ITALO OCTAVES 10-11 with pinned offbeats (`k`), rest pool.
+- [ ] TODAY: Wim rates the nine `basscards-*` / `basspin-*` items; then delete the losing path (`BASSPAT_OLD` / `BASSPIN_OFF`), and move the pinned pumps to the main deck if they win.
+- [ ] Open from the scoreboard: ITALO bass rests more than its records (short 8ths); the records play more notes (16th lines), not longer ones.

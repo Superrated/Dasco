@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.936';
+const VERSION = '1.937';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -433,6 +433,11 @@ const bassPedalBar = bar => {
   const P = S.players && S.players.bass,
     sp = P && (P.spec || P.f);
   if (!sp || sp.pedal !== 1 || sp.own || sp.ownN) return false;
+  /* THE BASS CARD REWRITE (2026-12-18): LIVE records hold a pedal bar in 17% of sections (0.27 bars in 8) and the dealt
+     pedal styles held ~5x that (tools/lab/bass_pedal.py), so LIVE has no automatic pedal bar; the other worlds keep it
+     (BASSPAT_OLD = as before, every world) */
+  if (typeof BASSPAT_OLD !== 'undefined' && !BASSPAT_OLD && typeof worldId === 'function' && worldId() === 'live')
+    return false;
   const home = S.slots[0],
     ci = slotAt(bar),
     ni = slotAt(bar + 1);

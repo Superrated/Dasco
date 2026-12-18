@@ -1,5 +1,12 @@
 # Lane: the bass card rewrite (2026-12-18, beta v1.935)
 
+**STATUS (beta v1.937): built, waiting for Wim's ear.** All four leans and the pin, behind `BASSPAT_OLD` (lines, decks,
+world vote, LIVE pedal) and `BASSPIN_OFF` (the pinned pumps). Results: `docs/listening/bass-cards-rewrite-2026-12-18.md`.
+TODAY group BASS CARDS: seven line items + two pin items. Tools added: `tools/lab/bass_lean.py` (the leans, deal-weighted),
+`tools/lab/bass_port.mjs` (every line x six scales x progressions, legality), deal shares in `bass_cards.mjs`, deal-weighted
+pedal bars in `bass_pedal.py`; test suite `tools/harness/tests/bass-cards.test.mjs`. Next after his ear: remove the losing
+path; if the pins win, move ITALO OCTAVES 10-11 from the rest pool to the main deck (`BASS_DECK_NEW`).
+
 Read first: CLAUDE.md, docs/HANDOFF.md, `docs/listening/bass-cards-vs-corpus-2026-12-18.md` (the comparison this rests
 on), `docs/music-guide.md`. Tools: `tools/lab/bass_cards.mjs` (every BASS_LIB line in the same 5 dealt grooves per
 world, Node) + `tools/lab/bass_cards.py` (against the corpus sections; needs the private repo Superrated/Dascopriv,
