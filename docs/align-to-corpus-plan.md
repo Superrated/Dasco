@@ -131,13 +131,14 @@ items on saved grooves, then beta. One stage per chat, from a short handoff.
 Mechanical steps inside any stage (test lists, lab runs, handoff notes) go to Sonnet helpers. The same plan is on Wim's
 whiteboard "Dasco grooves to corpus plan", with the four decisions as open questions.
 
-## Decisions that are Wim's
+## Decisions that are Wim's (answered on the whiteboard, 2026-12-18)
 
-1. Bass on the kick, notes per bar, bass on beat one: follow his 4 stars (as now) or the records?
-2. Phrase ends: is "one owner" right, or should some worlds keep the big turn (LIVE, with a real drummer)?
-3. Which worlds first: all four together, or one world as the pilot?
-4. Is the corpus the right target for HOUSE? Its records there are 43 sections from four corpus worlds; the French
-   touch references he named are sample-based and may not be what those MIDI files hold.
+1. Bass on the kick, notes per bar, bass on beat one: **follow the records, after a check against music theory** (his 4-star
+   grooves no longer win on these three). The theory check is part of the stage that moves them (bass, stage E or its own).
+2. Phrase ends: **one owner, in every world** (LIVE does not keep the big turn).
+3. Worlds: **all four together**, no pilot.
+4. HOUSE: **the corpus is not the target.** Its 43 sections are not French touch. House targets come from research and the genre
+   docs (`docs/music-guide.md` 6.6, `docs/corpus-genre.md`); the HOUSE rows of the board are shown, not steered on.
 
 ## Risks
 
