@@ -1,5 +1,6 @@
 # Mix layer
 
+- [ ] v1.945 SOUND QUALITY on beta, waits for Wim's ear (TODAY `snd-*`): hook filter 2 (zero-delay ladder at 2x), hook wander, bass bite + tape drives 2x on RICH. Next: a PERF TEST on the A56 with all three on; drop any that do not win by ear.
 - [x] v1.859: bleed fixed both halves (stop() panics the worklet, panic offs the ps pool); five mute doors closed — muting no longer changes other parts' notes (test proof waits on repeatable deals, see HANDOFF).
 - [x] Drop presets (v1.703)
 - [x] Six master sliders (song MASTER tab, presets dropped)

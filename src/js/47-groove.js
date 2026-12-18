@@ -2485,6 +2485,9 @@ let HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: true = the pre-v1.862 reshape/fo
 let FEEL_OLD = false; /* v1.860 BAND FEEL: true = the pre-v1.860 feel (tiny looseness, ×1.5 pocket, softer-only wobble) */
 let STRTURN_OLD = false; /* TURN SEAM FIX 2: true = the pre-fix strings at the band turnaround (the written line judged by the turn chord) */
 let KEYFIX_OLD = false; /* KEY FIX TIMED: true = the pre-fix KEY FIX / TUNE schedule — queued plan entries dropped, only the last shift heard (the v1.830 vendor behaviour) */
+let HKZDF_OLD = false; /* HOOK FILTER 2 (2026-12-18): true = the hook's old ladder; beta default: zero-delay ladder at 2x (miCfg hkZdf) */
+let HKWALK_OLD = false; /* HOOK WANDER (2026-12-18): true = held hook notes sit still; beta default: slow pitch/cutoff walk (miCfg hkWalk) */
+let OVS_OLD = false; /* DIRT OVERSAMPLED (2026-12-18): true = bass bite and tape drives at 'none' as before; beta default 2x on RICH (ovsSync) */
 let VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER (ear-ratified 2026-12-16): true = the pre-taper strings vibrato, full depth at every pitch; the shipped default tapers the depth above MIDI 80 (half at MIDI 89) — the flag rides miCfg into the worklet */
 let VOXCUT_OLD = true; /* Wim 2026-12-17, blind, STRONG: AS SHIPPED (OPEN) — the old open VOX SYNTH stays */ // /* PATCH CUTOFF FIX 1 (2026-12-16): true = voxsynth/talkbox with their v1.879 never-closing filters (sustains 18.4 / 14.9 kHz at C4) */
 let DXSTR_OLD = false; /* PATCH CUTOFF FIX 2: true = the FM strings on v1.328's 11 kHz bus (lp 5.5) instead of the strings' own 4.8 kHz ceiling */

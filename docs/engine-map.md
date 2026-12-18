@@ -20,10 +20,9 @@ strips (drive → LPF → HPF → EQ → pan), two bus groups (drums / music),
 a shared FX core (flanger → phaser → sweep filters → tape echo → one
 convolution reverb), parallel NY compression and a parallel warmth band,
 and a mastering chain (sub cuts → glue compressor → tape wow/saturation
-→ EQ + mid/side → air shelf → 20:1 limiter → fade → out). There is **no
-oversampling anywhere except the guitar amp shaper ('2x', RICH only)**
-— every other waveshaper, including the master tape stage, runs at
-'none'.
+→ EQ + mid/side → air shelf → 20:1 limiter → fade → out). v1.945 (beta): the guitar amp, the bass bite and the master tape
+shapers run '2x' on RICH (`ovsMode`); the hook's ladder can run as the
+zero-delay `Ladder2` at 2x (`HK_ZDF`). Every other waveshaper runs at 'none'.
 
 ---
 
@@ -269,11 +268,10 @@ ping-pong. The FX scene (S.fx) sets the drum/music dry-vs-fx balance
 the FX core** (dDry/mDry start at 0 — INFERRED as scene-dependent).
 Master: everything sums at M.master (×0.31) — including the NY and
 WARMTH parallel returns — then sub cuts, glue, wow, tape, EQ, M/S,
-air, the 20:1 M.comp, fade, out. A separate Gliss-style lookahead
-limiter exists in the code (tplSetup, 3 ms lookahead, true-peak); its
-exact seat is in the template path — **INFERRED** to be the export/
-sampler template chain rather than the live master, since M.out is
-built without it in ensureAudio.
+air, the 20:1 M.comp, fade, out. The Gliss-style lookahead limiter
+(tplSetup, 3 ms lookahead, true-peak, ceiling -1 dB) is on the live
+master on RICH: once its worklet loads it replaces M.comp (peakGain ->
+TPL -> fade -> out; v1.433). LIGHT keeps M.comp.
 
 ASCII (master):
 
@@ -295,9 +293,11 @@ post[p] ─> ROOM early reflections ─> musicBus             │
 
 ## 5. Engine-level facts the map exposes
 
-- **Oversampling:** guitar amp shaper '2x' (RICH) / 'none' (LIGHT).
-  Every other WaveShaper — per-part GRIT, bass shaper, bass bite,
-  WARMTH band, master TAPE — never has `oversample` set, so it runs
+- **Oversampling:** guitar amp shaper '2x' (RICH) / 'none' (LIGHT);
+  v1.945 beta: bass bite and master TAPE '2x' on RICH (`ovsMode`, `OVS_OLD`),
+  the hook ladder as `Ladder2` at 2x (`HK_ZDF`, `HKZDF_OLD`).
+  Every other WaveShaper — per-part GRIT, bass shaper,
+  WARMTH band — never has `oversample` set, so it runs
   'none' (aliasing possible at high drive/high frequency; the tape and
   grit curves are gentle tanh, which mitigates but does not remove it).
   Oscillators: worklet VSO/SSO/HookVoice are BLEP-corrected
@@ -309,7 +309,8 @@ post[p] ─> ROOM early reflections ─> musicBus             │
   [−3, +2, −1.5, +3, −2] × G.tune + hard-pick bend; hs section = random
   per-note detune ±3–9 cents + random vibrato; part LPFs drift in
   beat steps (DRIFT table); master wow = ±0.28 ms delay wobble.
-  There is **no global slow oscillator drift** (no analog-style random
+  v1.945 beta: HOOK WANDER (`HK_WALK`) walks held hook notes' pitch and
+  cutoff slowly (scaled by the patch drift). Otherwise there is **no global slow oscillator drift** (no analog-style random
   walk) except the chank intonation walk in the worklet (±8 cents,
   ~0.5 s steps, `orc` voices only — INFERRED scope).
 - **Voice allocation/stealing:** hook2 pool 6+6 (round-robin, steals

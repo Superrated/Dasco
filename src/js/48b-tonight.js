@@ -82,6 +82,9 @@ const TN_SIDE = {
   arr: v => (v ? 'ARRANGED TOGETHER' : 'AS DEALT'),
   tune: v => (v ? 'DEAD IN TUNE' : 'AS SHIPPED'),
   hookroom: v => (v ? 'QUIETER, ON THE BEAT, DRY' : 'AS IT WAS'),
+  hkzdf: v => (v ? 'NEW HOOK FILTER' : 'AS IT WAS'),
+  hkwalk: v => (v ? 'NOTES WANDER' : 'AS IT WAS'),
+  ovs: v => (v ? 'CLEAN DRIVE' : 'AS IT WAS'),
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
   basspat: v => (v ? 'REWRITTEN LINE' : 'AS IT WAS'),
   basspin: v => (v ? 'HELD AT HOME' : 'FOLLOWS THE CHORDS'),
@@ -129,6 +132,7 @@ function tnResetAB() {
   FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
   HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
   STRTURN_OLD = false; /* TURN SEAM FIX 2: the shipped default keeps the strings' written notes at the turn */
+  HKZDF_OLD = HKWALK_OLD = OVS_OLD = false; /* HOOK FILTER 2, HOOK WANDER, DIRT OVERSAMPLED (2026-12-18): on for Wim's ear on beta */
   VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER: the shipped default tapers the strings vibrato at the top */
   STRPASS_OLD = false; /* STRINGS MIGRATION: the shipped default is the strings resolution pass (50i-strpass.js) */
   STRCH_OFF = false;
@@ -467,6 +471,15 @@ function tnSetup(x) {
   if (x.kind === 'domsoft') DOMSOFT = x.sides[TN && TN.side ? TN.side : 0] || 0; /* DOMINANT CHORDS SOFTENED: set before the groove loads (applyScale reads it) */
   if (x.kind === 'strroom') STRROOM_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* CARD ROOM: read at every strings note */
   if (x.kind === 'hookroom') hookRoomSet(!!x.sides[TN && TN.side ? TN.side : 0]); /* HOOK ROOM: level, grid, echo together */
+  if (x.kind === 'hkzdf' || x.kind === 'hkwalk' || x.kind === 'ovs') {
+    /* HOOK FILTER 2 / HOOK WANDER / DIRT OVERSAMPLED (2026-12-18): playback-time A/B, same notes; the hook flags ride miCfg */
+    const on = !!x.sides[TN && TN.side ? TN.side : 0];
+    if (x.kind === 'hkzdf') HKZDF_OLD = !on;
+    if (x.kind === 'hkwalk') HKWALK_OLD = !on;
+    if (x.kind === 'ovs') OVS_OLD = !on;
+    if (typeof miCfg === 'function') miCfg();
+    ovsSync();
+  }
   if (x.kind === 'tune') {
     /* TUNING TEST: playback-time A/B — drift() reads TUNE_TIGHT per note, and the flag rides miCfg into the worklet */
     TUNE_TIGHT = !!x.sides[TN && TN.side ? TN.side : 0];
@@ -714,6 +727,13 @@ function tnApply(x, side) {
   } else if (x.kind === 'basspin') {
     BASSPIN_OFF = !v; /* PINNED BASS: the card is parsed again with or without its pins, the rest of the groove stays */
     bassPatSet(BASSPAT_OLD, true);
+  } else if (x.kind === 'hkzdf' || x.kind === 'hkwalk' || x.kind === 'ovs') {
+    /* HOOK FILTER 2 / HOOK WANDER / DIRT OVERSAMPLED: re-post the cfg / re-set the shapers, so the side switches live */
+    if (x.kind === 'hkzdf') HKZDF_OLD = !v;
+    if (x.kind === 'hkwalk') HKWALK_OLD = !v;
+    if (x.kind === 'ovs') OVS_OLD = !v;
+    if (typeof miCfg === 'function') miCfg();
+    ovsSync();
   } else if (x.kind === 'hookroom') {
     hookRoomSet(!!v); /* HOOK ROOM: read per note / per bar, the level and echo sends land at once */
   } else if (x.kind === 'tune') {

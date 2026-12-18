@@ -1,0 +1,20 @@
+SOUND only, no partner layer
+ALL           0.0    0.0      0.0      NaNx     NaNx
+
+SOUND: held note, old -> zdf. level dB / brightness (centroid / f0) / energy off the harmonics %
+supersaw    C6  -21.7 -> -21.3 dB   bright 1.48 -> 1.51   off-harm 1.50 -> 1.29 %
+supersaw    C7  -22.6 -> -22.2 dB   bright 1.23 -> 1.20   off-harm 0.38 -> 0.37 %
+italosq     C6  -20.1 -> -19.9 dB   bright 1.19 -> 1.23   off-harm 38.05 -> 36.92 %
+italosq     C7  -19.4 -> -19.3 dB   bright 0.99 -> 0.99   off-harm 25.18 -> 24.63 %
+widestab    C6  -13.3 -> -13.0 dB   bright 1.53 -> 1.58   off-harm 19.21 -> 19.38 %
+widestab    C7  -13.6 -> -13.1 dB   bright 1.31 -> 1.33   off-harm 15.85 -> 13.79 %
+warmbrass   C6  -20.4 -> -20.3 dB   bright 1.15 -> 1.15   off-harm 18.40 -> 18.09 %
+warmbrass   C7  -20.9 -> -20.8 dB   bright 1.03 -> 1.02   off-harm 18.54 -> 17.95 %
+spacelead   C6  -18.9 -> -18.6 dB   bright 1.54 -> 1.57   off-harm 18.30 -> 17.52 %
+spacelead   C7  -19.4 -> -18.9 dB   bright 1.24 -> 1.24   off-harm 19.43 -> 18.11 %
+voxsynth    C6  -24.2 -> -24.2 dB   bright 1.07 -> 1.05   off-harm 65.34 -> 65.69 %
+voxsynth    C7  -29.2 -> -29.3 dB   bright 1.15 -> 1.13   off-harm 23.11 -> 23.28 %
+velvetstab  C6  -27.9 -> -27.6 dB   bright 1.45 -> 1.52   off-harm 18.82 -> 18.58 %
+velvetstab  C7  -28.1 -> -27.7 dB   bright 1.27 -> 1.29   off-harm 17.36 -> 15.64 %
+ridestab    C6  -34.6 -> -34.0 dB   bright 1.44 -> 1.48   off-harm 12.42 -> 12.05 %
+ridestab    C7  -34.7 -> -34.0 dB   bright 1.13 -> 1.11   off-harm 11.37 -> 11.75 %

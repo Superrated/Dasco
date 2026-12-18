@@ -1702,6 +1702,47 @@ const TODAY = [
     kind: 'strlow',
     sides: [true, false],
     grv: 'r5'
+   },
+  /* SOUND QUALITY (2026-12-18, Wim: "quick ways to upgrade the sound quality"). Three engine changes, same notes on both
+     sides, playback-time A/Bs. HOOK FILTER 2: the hook's ladder rebuilt zero-delay and 2x oversampled (mi-worklet.js
+     Ladder2, HKZDF_OLD). HOOK WANDER: a slow random walk of pitch and cutoff on held hook notes, scaled by the patch's
+     drift (HK_WALK, HKWALK_OLD). DIRT OVERSAMPLED: the bass bite and master tape drives at 2x (ovsSync, OVS_OLD).
+     Headless numbers: tools/hook-params/perf-snd.txt. */
+  {
+    id: 'snd-hkzdf-melody',
+    g: 'SOUND QUALITY',
+    t: 'SOUND QUALITY · THE HOOK FILTER (FRENCH)',
+    q: 'A fresh groove, the same notes on both sides. Only the filter inside the hook sound differs: one side is the hook as it was, the other a more accurate filter (a touch more open at the top, smoother when driven). Which hook sounds warmer?',
+    kind: 'hkzdf',
+    sides: [true, false],
+    grv: 'f12'
+  },
+  {
+    id: 'snd-hkzdf-italo',
+    g: 'SOUND QUALITY',
+    t: 'SOUND QUALITY · THE HOOK FILTER (ITALO)',
+    q: 'A fresh ITALO groove, same change: the hook filter as it was against the more accurate filter. Same notes. Which hook sounds warmer?',
+    kind: 'hkzdf',
+    sides: [true, false],
+    grv: 'f2'
+  },
+  {
+    id: 'snd-hkwalk',
+    g: 'SOUND QUALITY',
+    t: 'SOUND QUALITY · THE HOOK WANDERS',
+    q: 'A fresh groove, the same notes on both sides. On one side every held hook note sits still. On the other it wanders a tiny bit in pitch and brightness while it is held, like an old analog synth. Which hook sounds more alive?',
+    kind: 'hkwalk',
+    sides: [true, false],
+    grv: 'f8'
+  },
+  {
+    id: 'snd-ovs',
+    g: 'SOUND QUALITY',
+    t: 'SOUND QUALITY · CLEANER DRIVE ON BASS AND MASTER',
+    q: 'A fresh groove, the same notes on both sides. On one side the bass bite and the tape stage run as before; on the other they run cleaner (no fold-back fizz). Listen to the bass and the top end. Which groove sounds better?',
+    kind: 'ovs',
+    sides: [true, false],
+    grv: 'f5'
   }
 ];
 
@@ -1866,6 +1907,10 @@ const TODAY_KEEP = [
   'strlow-highhold-w10',
   'strlow-runs-italo',
   'strlow-r5',
+  'snd-hkzdf-melody',
+  'snd-hkzdf-italo',
+  'snd-hkwalk',
+  'snd-ovs',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -1918,7 +1963,11 @@ const TODAY_NOW = [
   'strsnd-glass',
   'strsnd-spicc',
   'strsnd-marimba',
-  'strsnd-celesta' /* CALL, AIR, RESPONSE and the STRING SOUND session (2026-12-18, evening) */
+  'strsnd-celesta' /* CALL, AIR, RESPONSE and the STRING SOUND session (2026-12-18, evening) */,
+  'snd-hkzdf-melody' /* SOUND QUALITY (2026-12-18, evening): hook filter 2, hook wander, dirt oversampled */,
+  'snd-hkzdf-italo',
+  'snd-hkwalk',
+  'snd-ovs'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

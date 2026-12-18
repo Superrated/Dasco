@@ -5,7 +5,16 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.944)
+## Now (main v1.897 · beta v1.945)
+
+**Beta v1.945 (2026-12-18, evening): SOUND QUALITY, three engine changes (Wim: "quick ways to upgrade the sound quality").**
+HOOK FILTER 2 (`mi-worklet.js` `Ladder2`, `HKZDF_OLD`): the hook's 24 dB ladder rebuilt zero-delay (TPT), 2x oversampled, same
+knobs and resonance make-up. HOOK WANDER (`HK_WALK`, `HKWALK_OLD`): a slow random walk of pitch (d*5 cents rms) and cutoff
+(d*8 %) on held hook notes, scaled by the patch's drift. DIRT OVERSAMPLED (`ovsMode`/`ovsSync`, `OVS_OLD`): the bass bite and
+master tape drives at 2x on RICH. All three on by default on beta; TODAY group SOUND QUALITY: `snd-hkzdf-melody`,
+`snd-hkzdf-italo`, `snd-hkwalk`, `snd-ovs`. Notes untouched. Headless numbers (`tools/hook-params/perf-snd.mjs`, `perf-snd.txt`,
+`perf-snd-alias.txt`): hook voice work +12 % (filter) and +6 % more (wander); the two 2x shapers ~9 ms per audio second in
+Chrome on the build box; hook levels within 0.6 dB, a touch brighter, fold-back only slightly lower (it was small).
 
 **Beta v1.942 (2026-12-18): STRINGS LOWER (Wim: "lower the string register").** The strings spread is back on with the guards
 stage D lacked: a high card's lines and held notes go one octave down at most (`strLift` caps CARD ROOM + spread), only when

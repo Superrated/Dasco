@@ -583,16 +583,40 @@ class Ladder {
     this.s1 += g * (u - this.s1); this.s2 += g * (this.s1 - this.s2); this.s3 += g * (this.s2 - this.s3); this.s4 += g * (this.s3 - this.s4);
     return this.s4 * (1 + this.k * 0.45); }
 }
+/* HOOK FILTER 2 (2026-12-18, TODAY hkzdf): the same 24 dB ladder rebuilt as a zero-delay-feedback (TPT) design and run
+   twice per sample (2x oversampled, linear up, two-tap average down). The old cascade above lags at high cutoffs and runs
+   its tanh drive at the plain rate, so bright driven notes alias. Same knobs (cut, res k = res*3.9, drive), same resonance
+   make-up, same drive inside the loop (on a linear estimate of the resolved feedback). HK_ZDF picks it; the page posts hkZdf. */
+let HK_ZDF = false;
+class Ladder2 {
+  constructor() { this.s1 = this.s2 = this.s3 = this.s4 = 0; this.G = 0.1; this.k = 0; this.dr = 1; this.sdr = 1; this.xp = 0; this.G4 = 1e-4; this.mk = 1; }
+  set(fn, res, drive) { const g = Math.tan(Math.PI * Math.min(fn, 0.45) * 0.5); this.G = g / (1 + g); this.k = res * 3.9; this.dr = 1 + drive * 3; this.sdr = Math.sqrt(this.dr);
+    const G = this.G; this.G4 = G * G * G * G; this.mk = 1 + this.k * 0.45; }
+  step(x) { const G = this.G, a = 1 - G, k = this.k;
+    const S = a * (G * (G * (G * this.s1 + this.s2) + this.s3) + this.s4), y4e = (this.G4 * x + S) / (1 + k * this.G4);
+    const u = ftanh((x - k * y4e) * this.dr) / this.sdr;
+    let v = (u - this.s1) * G, y = v + this.s1; this.s1 = y + v;
+    v = (y - this.s2) * G; y = v + this.s2; this.s2 = y + v;
+    v = (y - this.s3) * G; y = v + this.s3; this.s3 = y + v;
+    v = (y - this.s4) * G; y = v + this.s4; this.s4 = y + v; return y; }
+  run(x) { const h = 0.5 * (this.xp + x); this.xp = x; return 0.5 * (this.step(h) + this.step(x)) * this.mk; }
+  clear() { this.s1 = this.s2 = this.s3 = this.s4 = this.xp = 0; }
+}
+/* HOOK WANDER (2026-12-18, TODAY hkwalk): a slow random walk of pitch and cutoff while a note is held (an analog voice
+   never sits still), on top of the per-note drift. Scaled by the patch's own drift: d*5 cents and d*8 % of cutoff rms,
+   about 1.2 s to wander; a patch with drift 0 stays put. HK_WALK picks it; the page posts hkWalk. */
+let HK_WALK = false;
+const WALK_E = Math.exp(-16 / (SR * 1.2)), WALK_N = Math.sqrt(1 - WALK_E * WALK_E);
 const VOWEL = { u: [300, 870, 0.6], o: [470, 900, 0.7], a: [740, 1150, 0.9], e: [450, 1900, 0.8] };
 class HookVoice {
-  constructor() { this.env = new Env(); this.fenv = new Env(); this.fl = new Ladder(); this.fr = new Ladder(); this.v1 = new Svf(); this.v2 = new Svf(); this.v3 = new Svf(); this.v4 = new Svf(); this.v5 = new Svf(); this.v6 = new Svf(); this.n1 = new Svf(); this.n2 = new Svf();
+  constructor() { this.env = new Env(); this.fenv = new Env(); this.fl = new Ladder(); this.fr = new Ladder(); this.zl = new Ladder2(); this.zr = new Ladder2(); this.wp = 0; this.wc = 0; this.v1 = new Svf(); this.v2 = new Svf(); this.v3 = new Svf(); this.v4 = new Svf(); this.v5 = new Svf(); this.v6 = new Svf(); this.n1 = new Svf(); this.n2 = new Svf();
     this.ph = new Float64Array(12); this.sp = new Float64Array(12); this.hz = 440; this.target = 440; this.age = 0; this.cnt = 0; this.l = 0; this.r = 0; this.lfo = 0; this.vib = 0; this.perf = 0; this.accP = 0; this.detC = 0; this.perfCut = 1; }
   on(m, vel, P, slide, layer, mod, fromHz, perf) { this.P = P; this.vel = P.ev ? 0.85 : vel; this.layer = layer == null ? 1 : layer; this.mod = mod || HK_MOD0; this.target = mtoh(m); const gl = (this.mod.gl > 0.005 ? this.mod.gl : P.gl) * HK_GS;
     if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((gl || 0.05) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
     /* v1.0: glide starts from the last hook note played (not from whatever this voice played before) */
     this.glide = gl ? 1 - Math.exp(-1 / (gl * 0.35 * SR)) : 1; this.hz = gl && fromHz ? fromHz : this.target; this.age = 0;
     const d = P.drift || 0; this.dc = Math.pow(2, (Math.random() - 0.5) * d * 12 / 1200); this.dcut = 1 + (Math.random() - 0.5) * d * 0.25;
-    if (!this.env.stage) { for (let i = 0; i < 12; i++) { this.ph[i] = Math.random(); this.sp[i] = 0; } this.fl.s1 = this.fl.s2 = this.fl.s3 = this.fl.s4 = 0; this.fr.s1 = this.fr.s2 = this.fr.s3 = this.fr.s4 = 0; }
+    if (!this.env.stage) { for (let i = 0; i < 12; i++) { this.ph[i] = Math.random(); this.sp[i] = 0; } this.fl.s1 = this.fl.s2 = this.fl.s3 = this.fl.s4 = 0; this.fr.s1 = this.fr.s2 = this.fr.s3 = this.fr.s4 = 0; this.zl.clear(); this.zr.clear(); }
     this.env.on(P.a, P.d, P.s, P.r || 0.15); this.fenv.on(P.fa || 0.002, P.fd || 0.3, P.fs || 0, P.r || 0.15);
     this.velCut = Math.pow(2, (P.vel || 0) * (vel - 0.75));
     /* PACK PERF (dev A/B flag; perf is null on every shipped note): the performance layer for the
@@ -629,12 +653,15 @@ class HookVoice {
            DX path's nv/bright surge: the accent's brightness share peaks at the
            attack (x2.25) and settles to the sustained share with tau = 50 ms */
         if (this.perfFl && this.accP > 0) pcF = 1 + (pcF - 1) * (1 + 1.25 * Math.exp(-as / 0.05)); }
-      this.f0 = this.hz * this.dc * Math.pow(2, (vd * SINE[Math.floor(this.lfo * 4096)] + pb) / 12) / SR;
+      let wf = 1, wcut = 1;
+      if (HK_WALK && P.drift) { const e = WALK_E, n = (Math.random() + Math.random() + Math.random() - 1.5) * 2 * WALK_N; this.wp = this.wp * e + n * P.drift * 5;
+        const n2 = (Math.random() + Math.random() + Math.random() - 1.5) * 2 * WALK_N; this.wc = this.wc * e + n2 * P.drift * 0.08; wf = Math.pow(2, this.wp / 1200); wcut = 1 + Math.max(-0.5, this.wc); }
+      this.f0 = this.hz * this.dc * wf * Math.pow(2, (vd * SINE[Math.floor(this.lfo * 4096)] + pb) / 12) / SR;
       let lf = P.flfo ? Math.pow(2, P.flfo * SINE[Math.floor(((this.age / SR * (P.flr || 0.5)) % 1) * 4096)]) : 1;
       /* v1.429 RIDE: the filter opens and closes slowly over 16 bars, on the song's clock (not per note), P.ride octaves deep */
       if (P.ride) lf *= Math.pow(2, P.ride * (0.5 - 0.5 * SINE[(Math.floor(((currentTime * BPM) / 3840) * 4096) + 1024) & 4095]));
-      const md = this.mod, cut = md.cut * (P.cut || 2000) * Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt) * Math.pow(2, ((P.fe || 0) * md.fe + Math.max(0, md.fe - 1) * 0.75) * fe) * this.velCut * this.dcut * pcF * lf / SR;
-      const dv = Math.min(1, (P.drv || 0) + md.drv); this.fl.set(cut, P.res || 0, dv); if (!HK_LIGHT) this.fr.set(cut, P.res || 0, dv); /* v1.748 L3: one shared ladder */
+      const md = this.mod, cut = md.cut * (P.cut || 2000) * Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt) * Math.pow(2, ((P.fe || 0) * md.fe + Math.max(0, md.fe - 1) * 0.75) * fe) * this.velCut * this.dcut * pcF * lf * wcut / SR;
+      const dv = Math.min(1, (P.drv || 0) + md.drv); const FS = HK_ZDF ? this.zl : this.fl; FS.set(cut, P.res || 0, dv); if (!HK_LIGHT) (HK_ZDF ? this.zr : this.fr).set(cut, P.res || 0, dv); /* HOOK FILTER 2: the flag picks the ladder pair */ /* v1.748 L3: one shared ladder */
       this.fmI = 1 + (P.L[0].fie || P.L[1] && P.L[1].fie || 0) * fe; this.syR = (P.sy || 1.5) * Math.pow(2, (P.sye || 0) * fe);
       if (P.hol) { this.n1.set(1250 / SR, 0.8); this.n2.set(1250 / SR, 0.8); }
       if (P.vow) { const A = VOWEL[P.vow[0]], B = VOWEL[P.vow[1]], m = Math.min(1, fe); this.v1.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v2.set((A[1] + (B[1] - A[1]) * m) / SR, 8); this.v3.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v4.set((A[1] + (B[1] - A[1]) * m) / SR, 8); this.v5.set((P.f3 || 2600) / SR, 4); this.v6.set((P.f3 || 2600) / SR, 4); }
@@ -660,8 +687,9 @@ class HookVoice {
       else for (let k = 0; k < ku; k++) { const x = this.osc(Ly, k, F[oi + k], oi + k) * gn; L += x * pl[k]; R += x * pr[k]; }
       oi += Ly.u; }
     let ol, or;
-    if (HK_LIGHT) ol = or = this.fl.run((L + R) * 0.5); /* v1.748 L3: the shared ladder runs the mono sum (the unison pan weights are symmetric, so the level holds) */
-    else { ol = this.fl.run(L); or = this.fr.run(R); }
+    const FL = HK_ZDF ? this.zl : this.fl, FR = HK_ZDF ? this.zr : this.fr;
+    if (HK_LIGHT) ol = or = FL.run((L + R) * 0.5); /* v1.748 L3: the shared ladder runs the mono sum (the unison pan weights are symmetric, so the level holds) */
+    else { ol = FL.run(L); or = FR.run(R); }
     if (P.vow) { /* v1.114: a third formant (~2.6 kHz, P.f3g) and a little more of the dry sound: the voice speaks clearly on good speakers instead of sounding muffled */ const g3 = P.f3g == null ? 0.9 : P.f3g, dr = P.vdry == null ? 0.28 : P.vdry; ol = this.v1.bp(ol) * 1.6 + this.v2.bp(ol) * 1.1 + this.v5.bp(ol) * g3 + ol * dr; if (HK_LIGHT) or = ol; else or = this.v3.bp(or) * 1.6 + this.v4.bp(or) * 1.1 + this.v6.bp(or) * g3 + or * dr; }
     if (P.hol) { ol -= P.hol * this.n1.bp(ol); if (HK_LIGHT) or = ol; else or -= P.hol * this.n2.bp(or); } /* house piano: the hollow middle (less 800 Hz - 2 kHz) */
     /* v1.429 SAMPLER: hold every P.srd-th sample and round it to P.bits bits, the grain of an old 12-bit sampler */
@@ -827,7 +855,7 @@ class DiscoEngine extends AudioWorkletProcessor {
     this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) { this.gone.fill(0); this.qt.fill(0); } else { this.gone[k] = 0; this.qt[k] = 0; } } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }
-  cfg(m) { if (m.hsSnap != null) HS_SNAP = !!m.hsSnap; if (m.vibTap != null) VIBTAP_ON = !!m.vibTap; if (m.tight != null) TUNE_TIGHT = !!m.tight; if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk; /* v1.748 PERF PROTOTYPE levers (PERF TEST only) */ if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; if (m.hsReg != null) this.hsReg = m.hsReg; if (m.leadP) for (const k in m.leadP) if (LEADP[k]) Object.assign(LEADP[k], m.leadP[k]); /* v1.783: register slope + Plaits patch overrides from the page (the patch fix lane's cfg channel) */ this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); this.s2R.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); }
+  cfg(m) { if (m.hsSnap != null) HS_SNAP = !!m.hsSnap; if (m.vibTap != null) VIBTAP_ON = !!m.vibTap; if (m.tight != null) TUNE_TIGHT = !!m.tight; if (m.hkZdf != null) HK_ZDF = !!m.hkZdf; if (m.hkWalk != null) HK_WALK = !!m.hkWalk; if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk; /* v1.748 PERF PROTOTYPE levers (PERF TEST only) */ if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; if (m.hsReg != null) this.hsReg = m.hsReg; if (m.leadP) for (const k in m.leadP) if (LEADP[k]) Object.assign(LEADP[k], m.leadP[k]); /* v1.783: register slope + Plaits patch overrides from the page (the patch fix lane's cfg channel) */ this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); this.s2R.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); }
   strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc, sid) {
     orc = STR_V2 && orc && bus; let si = 0;
     for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { v = this.str.reduce((p, c) => c.age > p.age ? c : p); }

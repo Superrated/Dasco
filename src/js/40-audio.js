@@ -241,6 +241,7 @@ function ensureAudio() {
   ); /* v1.337 less glue squash (was -13 dB, 2.3:1) */ /* v1.168 GLUE a touch more (was -11 dB, 2:1): the parts press together like one record */
   M.comp = DC(-2, 20, 0, 0.002, 0.1);
   M.tapeSh = ctx.createWaveShaper();
+  M.tapeSh.oversample = ovsMode(); /* DIRT OVERSAMPLED (TODAY ovs): the tape stage at 2x on RICH */
   M.tapeLP = BQ('lowpass', 15000, 0.5);
   M.wow = ctx.createDelay(0.05);
   M.wow.delayTime.value = 0.006;
@@ -495,6 +496,8 @@ function ensureAudio() {
           c[i] = Math.tanh(1.6 * x) / Math.tanh(1.6);
         }
         sh.curve = c;
+        sh.oversample = ovsMode(); /* DIRT OVERSAMPLED (TODAY ovs): the bite's drive at 2x on RICH */
+        M.biteSh = sh;
         M.bassBite = G(BASS_BITE);
         M.bitePre = G(1.5); /* v1.101: soft warmth, no fuzz (was 6 into a hard curve) */
         lm.connect(h1).connect(M.bitePre).connect(sh).connect(h2).connect(l2).connect(M.bassBite).connect(cp);
@@ -1855,6 +1858,19 @@ function monoLows(dest) {
   return inp;
 }
 
+/* DIRT OVERSAMPLED (2026-12-18, TODAY ovs): the two drive stages that alias most, the bass bite (a high-passed copy of the bass
+   driven into tanh) and the master tape stage, run 2x oversampled on the RICH engine. Exports render RICH, so they get it too.
+   OVS_OLD = the stages at 'none' as before; ovsSync re-applies it to the live nodes when the A/B side switches. */
+function ovsMode() {
+  return OVS_OLD || ecoFx() ? 'none' : '2x';
+}
+function ovsSync() {
+  if (!ctx) return;
+  const v = ovsMode();
+  [M.biteSh, M.tapeSh].forEach(n => {
+    if (n && n.oversample !== v) n.oversample = v;
+  });
+}
 /* ---------- the master limiter from Gliss: looks 3 ms ahead and catches true peaks (also the ones between samples) ----------
    The browser compressor before it reacts after a peak has started, so fast hits slipped through. This one sits last,
    just before the speakers and the recorder, with its ceiling at -1 dB. If the browser cannot run it, nothing changes. */
