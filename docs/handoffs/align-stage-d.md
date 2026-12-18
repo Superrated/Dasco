@@ -33,4 +33,23 @@ saved grooves.
 
 **Known:** quickcheck on beta has failing tests that predate this work (`magic_button_varies_written_notes`,
 `hunt_fix_retired_sheet_items`, `hunt_fix_editor_copy_identity`, and `no_strong_beat_clashes` now seeded: a real hook clash).
-Run quickcheck in the background (about 13 minutes on a 2-core machine).
+Run quickcheck in the background. Since 38cfd3b it counts `--changed` against origin/beta on a beta branch, so it is much
+shorter than the old 13 minutes.
+
+**Passed on from the quick-wins pass (2026-12-18, held back so they would not land in stage C's before/after; Wim: hand them
+to stage D).** Do them on their own commits, each with its own before/after, so stage D's own board stays readable. They are
+note changes, so do them either BEFORE you save stage D's board baseline, or after stage D lands; never in between.
+1. **Hook `stay` bug** (`docs/todo/hook-layer-todo.md`, first line; `docs/note-system-check-2026-12-17.md`): the 18 RIFF cards
+   marked `stay` follow the chord. `followPitch` mode `'home'` (00-core.js, about line 658) snaps the pitch worked out over the
+   CURRENT chord (`m`) into the key; it should start from the home-chord pitch (`m0`) and snap that, as `'reshape'` does.
+   About 5 lines, behind a flag (`STAY_OLD`, reset by `tnResetAB`), plus a TODAY item on a saved groove with a stay riff, and
+   the 20-groove scorecard before/after.
+2. **The real hook clash the seeded test found** (`no_strong_beat_clashes`, fails every run since it was seeded and pinned to
+   A minor): on strong beats the hook holds a note a semitone above a dominant 7th's third, A over E7 (TWO-HAND BOUNCE), G
+   over D7 (GOSPEL ROLLS), 5-7 per run in song mode, and the hook pass lets it through. Check whether fix 1 already removes
+   it (both are riff cards). If not: `DOMSOFT='sus'` would turn it into a chord tone (waiting for Wim's ear on the `dom-*`
+   items), or the hook pass treats the 4th over a dom7 as an avoid note on the beat. Bring the choice to Wim; don't pick it.
+3. **The three stale queue tests**: `hunt_fix_retired_sheet_items` (expects the pre-v1.922 queue order, `str-pedal-guard`
+   first), `magic_button_varies_written_notes`, `hunt_fix_editor_copy_identity`. Update them to what the app does now, AFTER
+   stage D adds its TODAY items, so the queue lists are edited once. Check first that each is stale and not a real fault (the
+   clash test above was "flaky" and turned out real).
