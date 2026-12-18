@@ -663,7 +663,8 @@ const TODAY = [
     q: 'A saved LIVE DISCO groove, the same cards on both sides. The first half of bars 2 and 4 is a dominant chord. On one side that chord plays as today: a full dominant chord. On the other its 3rd becomes a 4th, so the chord hangs open and never quite lands. Hear it in the keys and the guitar at the start of bars 2 and 4. Which groove would you rather hear again?',
     kind: 'domsoft',
     sides: [0, 'sus'],
-    grv: 'g1077984'
+    grv: 'g1077984',
+    off: 'retired' /* v1.917: in a major scale the borrowed IV7 takes the no-7th form on the sus side too (its 4th and 7th are outside the scale), so on this groove both sides of this item equal dom-six-live */
   }
 ];
 

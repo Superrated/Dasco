@@ -94,3 +94,35 @@ attackmagazine.com "Lessons from disco chords" (Lost in Music); guitartabs.cc an
   `dom-sus-live` (g1077984: first half of bars 2 and 4). Kind `domsoft`, a live flip.
 - Not done: a per-world default (his ratings decide six / sus / as it was per world); the world picking the colour;
   strings, hook and bass reading the colour; the ITALO major V as its own A/B.
+
+## The six scales checked (beta v1.917, 2026-12-18, Wim: "assess how this works with the scale selection")
+
+Worlds deal: live ionian / mixolydian, boogie dorian / mixolydian, italo and house aeolian / dorian. Phrygian and
+harmonic minor only come from the user's own scale pick. `applyScale` runs on every scale change, so a softened
+groove follows the pick.
+
+Found in v1.916 and fixed in v1.917 (`domSoften`): a softened chord could ADD a tone from outside the scale.
+- sus on the IV of harmonic minor put a 4th outside the scale; sus on the borrowed IV7 in major / mixolydian kept an
+  outside flat 7th and in major added an outside 4th. Now: sus only where the chord's 4th and flat 7th are both in
+  the scale, else that chord takes the no-7th form.
+- the 9th on top was always a major 9th: outside the scale on the major V of aeolian / phrygian / harmonic. Now a
+  major 9th only where the scale has it, else the 5th (or the 4th on a sus chord) again.
+- What stays outside the scale is the borrowed chord's own body, as today: the major 3rd of the borrowed IV in a
+  minor scale, the leading tone of the major V.
+- `dom-sus-live` retired (`off: 'retired'`): on its groove (major, borrowed IV13) the sus side now equals the no-7th
+  side. Five dom items remain; the queue is 48.
+
+Lab, the same 48 dealt grooves forced into each scale after the deal (so absolute numbers run high; compare across):
+
+| scale | tritones % of cross-part pairs: as it was / six / sus | out-of-key notes %: as it was / six / sus |
+|---|---|---|
+| aeolian | 2.0 / 0.7 / 0.5 | 5.1 / 5.2 / 1.7 |
+| dorian | 3.6 / 2.0 / 1.7 | 4.0 / 4.1 / 2.8 |
+| mixolydian | 5.2 / 0.8 / 0.8 | 5.0 / 3.3 / 2.1 |
+| ionian | 2.5 / 1.0 / 1.0 | 4.5 / 2.6 / 2.6 |
+| phrygian | 3.0 / 2.4 / 1.8 | 6.6 / 6.9 / 3.1 |
+| harmonic | 3.6 / 2.5 / 2.3 | 3.9 / 3.8 / 3.9 |
+
+No plan errors in any scale. The 480-deal table above is unchanged by the fix except sus in live: 1.2 -> 1.1.
+Not re-run after the fix: the Chrome scorecard. Open: dorian keeps the most tritones (its flat 3rd and 6th are a
+tritone apart inside the scale); in phrygian and harmonic the gain is small.

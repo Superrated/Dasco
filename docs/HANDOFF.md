@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.916)
+## Now (main v1.897 · beta v1.917)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -55,11 +55,12 @@ migrates onto a resolution pass, one part per step, old path behind a flag until
   starts inside a hook note >10% of the time 25% -> 13%, note trouble >10 20% -> 11%. Scorecard unchanged (saved
   grooves carry their cards). The ratings' wider message: most note fixes rated "same" / "too much going on", the
   comments point at the lead sound and the hook/strings balance. Detail: `docs/handoff-next-chat.md`.
-  **Beta v1.916 (2026-12-18), master plan Phase 1b, lane `docs/handoffs/chords.md`: DOMINANT CHORDS SOFTENED, off by
+  **Beta v1.917 (2026-12-18), master plan Phase 1b, lane `docs/handoffs/chords.md`: DOMINANT CHORDS SOFTENED, off by
   default.** `DOMSOFT` (00-core.js, read by `applyScale`; `domSoftSet(mode)` flips it on a playing groove): `'six'` =
   dominant-type chords lose their 7th (6/9, or the plain major chord where the scale has no 6th), `'sus'` = 9sus4.
-  Covers the scale-made chords and the borrowed IV9, IV13, major V9; the pull chords 16/17 keep theirs. Six TODAY
-  items (`dom-six-*`, `dom-sus-*`: italo g1141336, house r1, live g1077984). Lab, the same 480 deals: cross-part
+  Covers the scale-made chords and the borrowed IV9, IV13, major V9; the pull chords 16/17 keep theirs. Five TODAY
+  items (`dom-six-*`, `dom-sus-*`: italo g1141336, house r1, live g1077984; `dom-sus-live` retired). v1.917: a softened
+  chord never adds a tone from outside the scale, all six scales checked. Lab, the same 480 deals: cross-part
   tritones 2.7-3.8% -> 0.9-1.6% (six) / 0.8-1.3% (sus). Scorecard: no number worse by 1 point. Waits for Wim's ear.
   **Card upgrade: stage 1 (measure) and stage 2 (card format v2, `docs/card-format-v2.md`, `data/v2/`, `tools/cards/`;
   not read by the app) are done. Next = stage 3, see `docs/handoff-next-chat.md`.**

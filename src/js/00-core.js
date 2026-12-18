@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.916';
+const VERSION = '1.917';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -172,6 +172,8 @@ const ERA = {
    chords (major 3rd + flat 7th) sat under 28% of steps with both tones spelled for every part, and carried 65% of
    the tritones between layers. DOMSOFT: 0 = as it was; 'six' = no 7th (the 6th where the scale has it, else the
    plain triad: the major V of a minor key keeps its 3rd); 'sus' = the 3rd becomes the 4th, the 7th stays (9sus4).
+   A softened chord never adds a tone from outside the scale (domSoften): where the sus form would, the chord takes
+   the no-7th form instead.
    Covers the chords the scale makes (CH 0-5) and the borrowed IV9, IV13 and major V9 (CH 6, 8, 10). The two pull
    chords (16, 17) keep their 7th: the pull is their job. Read by applyScale only: domSoftSet flips it on a
    playing groove. */
@@ -181,16 +183,22 @@ const CH_FIXED0 = {};
 function domSoften(k, sc) {
   const C = CH[k];
   if (!DOMSOFT || !C || C.t[1] !== 4 || C.t[3] !== 10) return;
-  if (DOMSOFT === 'sus') {
+  /* every tone a softened chord adds is in the groove's scale (v1.917, the scale check): the sus form only where
+     the chord's 4th and flat 7th both are (not the IV of harmonic minor, nor the borrowed IV7 in major or
+     mixolydian: those take the no-7th form), the 6th only where the scale has it (else the plain triad), and the
+     9th on top only where it is a major 9th of the scale (else the 5th again, or the 4th again on a sus chord). */
+  const has = iv => sc.includes((((C.off + iv) % 12) + 12) % 12),
+    ninth = has(14);
+  if (DOMSOFT === 'sus' && has(5) && has(10)) {
     C.t = [0, 5, 7, 10];
-    C.v = [5, 7, 10, 14];
+    C.v = [5, 7, 10, ninth ? 14 : 17];
     C.n = '9sus4';
     return;
   }
-  const six = sc.includes((((C.off + 9) % 12) + 12) % 12) ? 9 : 12;
+  const six = has(9) ? 9 : 12;
   C.t = [0, 4, 7, six];
-  C.v = [4, 7, six, 14];
-  C.n = six === 9 ? '6/9' : 'add9';
+  C.v = [4, 7, six, ninth ? 14 : 19];
+  C.n = six === 9 ? '6/9' : ninth ? 'add9' : 'maj';
 }
 function domSoftSet(mode) {
   DOMSOFT = mode || 0;
