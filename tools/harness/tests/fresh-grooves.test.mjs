@@ -27,7 +27,7 @@ export function register(t) {
           return JSON.stringify({f,bad,worlds:f.map(k=>TODAY_GROOVES[k].world),late,used:TODAY_FRESH_USED})})()`
       )
     );
-    assert.equal(r.f.length, 24, 'f1..f24 are in TODAY_GROOVES');
+    assert.equal(r.f.length, 32, 'f1..f32 are in TODAY_GROOVES (f25..f32: the batch appended for RECORD FIT stage 2, 48e-fresh-grooves-25.js)');
     assert.deepEqual(r.bad, [], 'fresh grooves load with every part');
     assert.ok(!r.worlds.includes('boogie'), 'BOOGIE is parked: no fresh BOOGIE grooves');
     for (const [id, g] of r.late.filter(([id]) => !WORN_OK.has(id))) {

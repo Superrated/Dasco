@@ -5,9 +5,9 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.948)
+## Now (main v1.897 · beta v1.951)
 
-**Lane RECORD FIT (2026-12-18, evening; Wim chose all four stages):** `tools/lab/recordfit.py` scores how record-like each layer sits with its band (corpus-trained, picks the real layer of 4 on unseen records 69%; diagnostic, not a gate). 200 deals: median 0.46 vs records 0.61, keys and guitar furthest off. **Next: stage 2, three A/B items (KEYS UP, STRING VOICINGS, HOOK OCTAVES). Lane file `docs/handoffs/record-fit.md`, section NEXT CHAT STARTS HERE.**
+**Lane RECORD FIT (2026-12-18, evening; Wim chose all four stages):** `tools/lab/recordfit.py` (v2: 74%) scores how record-like each layer sits with its band (diagnostic, not a gate). **Beta v1.951: stage 2 built**, three A/B items on by default: KEYS UP (`KEYSUP_OFF`: keys above C4, out of the guitar's octave), STRING VOICINGS (`STRVOX_OFF`, 50i2-strvox.js: chord tones under long line notes), HOOK OCTAVES (`HOOKOCT_OFF`: an undoubled hook plays in octaves, audio only). TODAY group RECORD FIT, six items (fresh f10 f17 f28 f26 f14 f24; f25..f32 appended). **Next: stage 3 (dealer rules). Lane file `docs/handoffs/record-fit.md`, section NEXT CHAT STARTS HERE.**
 
 **Beta v1.948 (2026-12-18, evening): MIX VOICED TO THE ANALYZER CORPUS** (`docs/mix-corpus-2026-12-18.md`). The 20 frozen grooves
 rendered and measured against the Song Analyzer's 28 records: kick sub owned the low end, the bass's octave and 120-250 thin, low mids

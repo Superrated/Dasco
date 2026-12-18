@@ -55,7 +55,9 @@ rows.forEach((r, i) => {
   body += `  /* f${FROM + i}: ${String(r.world).toUpperCase()} (${r.pack}), ${r.bpm} BPM · ${['drums', 'bass', 'keys', 'chank', 'lead', 'hstr'].map(q => q + ' ' + t[q]).join(' · ').replace(/\*\//g, '')} */\n`;
   body += `  f${FROM + i}: ${JSON.stringify(r.s)},\n`;
 });
-body += '});\n/* fresh grooves already used by TODAY items (append when you add items; never reuse one Wim has rated) */\nconst TODAY_FRESH_USED = [];  /* fill by hand as items take grooves */\n';
+body += '});\n';
+/* an appended batch (--from > 1) adds grooves only: TODAY_FRESH_USED lives in the first file (a second const would not load) */
+if (FROM === 1) body += '/* fresh grooves already used by TODAY items (append when you add items; never reuse one Wim has rated) */\nconst TODAY_FRESH_USED = [];  /* fill by hand as items take grooves */\n';
 if (FROM === 1) fs.writeFileSync(OUT, body);
 else fs.writeFileSync(OUT.replace(/\.js$/, `-${FROM}.js`), body);
 const bad = rows.filter(r => !r.same).length;

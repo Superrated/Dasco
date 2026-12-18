@@ -150,3 +150,4 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
 - [ ] The rest to zero: hook pitch plan (77 % agree), phrase-end flourishes, GLIDING PAD stagger
 - [ ] A card that needs heavy fitting is not dealt (the pattern's `fit` counts)
 
+- [x] 2026-12-18 beta v1.951, RECORD FIT STRING VOICINGS (`STRVOX_OFF`, 50i2-strvox.js): line notes of an 8th+ bring one or two chord tones under them (legal every step, no rub with the chord's colours, no ansFitClash, A3+); not pedals/AUTO/trills/runs. TODAY strvox-f28-live, strvox-f26-italo.

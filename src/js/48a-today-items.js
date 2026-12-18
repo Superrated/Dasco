@@ -1884,6 +1884,65 @@ const TODAY = [
     kind: 'mixc',
     sides: [true, false],
     grv: 'f21'
+  },
+  /* RECORD FIT, stage 2 (2026-12-18; lane docs/handoffs/record-fit.md): three moves toward what the records do, each a
+     playback-time A/B on a fresh groove, same notes elsewhere. KEYS UP (00b-spread.js keysUpVoice, KEYSUP_OFF): the keys'
+     chords close up above C4, out of the guitar's octave. STRING VOICINGS (50i2-strvox.js, STRVOX_OFF): a strings line
+     note of an 8th or longer brings one or two chord tones under it. HOOK OCTAVES (42-voices.js hookOctAuto, HOOKOCT_OFF):
+     a hook card without a double plays itself an octave up (down when it sits high), level-matched. */
+  {
+    id: 'keysup-f10-live',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · LIVE: THE KEYS ABOVE THE GUITAR',
+    q: "A fresh LIVE groove. Only the keys differ. On one side the chords sit where they were, in the same octave as the guitar. On the other they sit higher, closed up above it, still under the hook. Which groove sounds more like a record?",
+    kind: 'keysup',
+    sides: [true, false],
+    grv: 'f10'
+  },
+  {
+    id: 'keysup-f17-italo',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · ITALO: THE KEYS ABOVE THE GUITAR',
+    q: "A fresh ITALO groove, the same change: the keys where they were, or higher and closed up, out of the guitar's way. Which would you rather hear again?",
+    kind: 'keysup',
+    sides: [true, false],
+    grv: 'f17'
+  },
+  {
+    id: 'strvox-f28-live',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · LIVE: THE STRING LINE IN PARTS',
+    q: "A fresh LIVE groove. Only the strings differ. On one side the string line plays one note at a time, as before. On the other its longer notes are voiced: a third or a sixth (sometimes one more chord note) plays under the tune, like a string section. Which groove sounds better?",
+    kind: 'strvox',
+    sides: [true, false],
+    grv: 'f28'
+  },
+  {
+    id: 'strvox-f26-italo',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · ITALO: THE STRING LINE IN PARTS',
+    q: "A fresh ITALO groove, the same change: the string line on its own, or with chord notes under its longer notes. Which would you rather hear again?",
+    kind: 'strvox',
+    sides: [true, false],
+    grv: 'f26'
+  },
+  {
+    id: 'hookoct-f14-italo',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · ITALO: THE HOOK IN OCTAVES',
+    q: "A fresh ITALO groove, the same notes and the same loudness. On one side the hook plays with its quiet partner sound, as before. On the other it plays itself in octaves, like two players on the record. Which hook sounds better?",
+    kind: 'hookoct',
+    sides: [true, false],
+    grv: 'f14'
+  },
+  {
+    id: 'hookoct-f24-french',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · FRENCH: THE HOOK IN OCTAVES',
+    q: "A fresh FRENCH groove, the same change: the hook with its partner sound, or doubled an octave by itself. Which would you rather hear again?",
+    kind: 'hookoct',
+    sides: [true, false],
+    grv: 'f24'
   }
 ];
 
@@ -2065,6 +2124,12 @@ const TODAY_KEEP = [
   'mixc-live' /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18) */,
   'mixc-italo',
   'mixc-french',
+  'keysup-f10-live',
+  'keysup-f17-italo',
+  'strvox-f28-live',
+  'strvox-f26-italo',
+  'hookoct-f14-italo',
+  'hookoct-f24-french',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2134,7 +2199,13 @@ const TODAY_NOW = [
   'snd-flad-open',
   'mixc-live' /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18, evening) */,
   'mixc-italo',
-  'mixc-french'
+  'mixc-french',
+  'keysup-f10-live' /* RECORD FIT stage 2 (2026-12-18): keys up, string voicings, hook octaves */,
+  'keysup-f17-italo',
+  'strvox-f28-live',
+  'strvox-f26-italo',
+  'hookoct-f14-italo',
+  'hookoct-f24-french'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

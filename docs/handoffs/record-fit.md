@@ -43,21 +43,36 @@ Stage 4's JS port carries all 81 measures.
 `tools/lab/recordfit.py` (stdlib) + `recordfit.json` (weights, numbers only). `score deal.json [--vs b.json] [--json]`,
 `train SECTIONS8.json` (needs Dascopriv in the chat). Diagnostic beside the scorecard, never a gate.
 
-## Stage 2 — NEXT CHAT STARTS HERE: three A/B items
+## Stage 2 — BUILT (beta v1.951), waits for Wim's ear: three A/B items
 
-Each behind its own flag (reset by `tnResetAB()`), a TODAY item each on fresh grooves (`pick_fresh.py 'FLAG=true'
---part=...`, list them in `TODAY_FRESH_USED`), measured with `scorecard.py ab 'FLAG=true'` and
-`recordfit.py score` before/after (deal.mjs `--pre`, same seeds). Build on beta.
+All three on by default on beta, each behind its own flag (reset by `tnResetAB()`), read per note so the TODAY side
+switches live. TODAY group RECORD FIT (end of the queue): `keysup-f10-live`, `keysup-f17-italo`, `strvox-f28-live`,
+`strvox-f26-italo`, `hookoct-f14-italo`, `hookoct-f24-french`. Guard: `tools/harness/tests/record-fit.test.mjs`.
 
-1. **KEYS UP** (`KEYSUP_OFF`): keys voiced higher (aim: median near the records', ~+5..8 semitones, keep under the hook)
-   and longer notes / more on the beat where the card allows. Start in `keysNote` / `keysVoice` (42-voices.js ~705) and
-   whatever sets the keys voicing octave (`voiceOct('keys')`, `voiceOctChord` ~1131). Check what `KEEP` cards do.
-2. **STRING VOICINGS** (`STRVOX_OFF`): strings line cards add a second (and third) chord tone under the line (3rds/6ths
-   or a chord tone below), pads stay as they are. Respect the strings pass (`strVoiceLead`, `strVoiceLeadPad`,
-   50d-str-follow.js; `strChordPlan` / `strChordEmit`) and the ANSWER step's `ansFitClash`.
-3. **HOOK OCTAVES** (`HOOKOCT_OFF`): when the dealt hook card has no double (`H.dbl` 0 → `S.leadDbl`), double it an
-   octave (+12, or -12 when the hook sits high). The machinery exists: `S.leadDbl` (42-voices.js ~1404, TWEAK DOUBLE in
-   46d-tweak.js ~1487, `dealtOf('lead','dbl')`). Not `S.hookDbl` (that is BASS SHADOW).
+1. **KEYS UP** (`KEYSUP_OFF`, `KEYSUP.floor` in 00b-spread.js, applied in `keysFloor` and the bar-4 push stab): no keys
+   chord note under C4, a lower one goes up an octave (closes the stage-D open voicing up again). Only where the spread
+   steers (not HOUSE). Keys middle D4 -> F#4. Floor 62 scored the same on RECORD FIT but hook clash +0.8 (60: +0.2).
+   **Dropped:** longer stabs (a 16th ringing an 8th): RECORD FIT keys 0.36 -> 0.34, they rang over the chord changes.
+   Not done: "more on the beat" (stage C ON THE BEAT was switched off by Wim's ear).
+2. **STRING VOICINGS** (`STRVOX_OFF`, `STRVOX`, 50i2-strvox.js, called from the default line path of PLAY.hstr): a line
+   note of an 8th+ gets one chord tone under it (3rd/6th, else 4th), a quarter+ a second; only when spelled at every
+   step it rings, no semitone from another chord tone (`strVoxRubs`: first try without it raised the strings clash +3
+   points), no `ansFitClash`, no other part a semitone away, at or above A3. Not pedals, AUTO notes, trills, runs, MOTION,
+   CREEP. Each under tone rides `hsNote` (the pass and the note log see it), `SPASSLINE` kept as the line left it.
+   Line-heavy cards are rare under the ANSWER step's deal: notes per hit 1.34 -> 1.63 over 50 deals, few per groove.
+3. **HOOK OCTAVES** (`HOOKOCT_OFF`, `hookOctAuto` in 42-voices.js, read in `leadNote`): a hook with no double (S.leadDbl
+   0) plays itself +12 (-12 when `hookMid` >= C5), the contrast partner steps aside, vel x0.9 (level-matched). Not arps,
+   acid, chord hooks, house piano. **Audio only** (note log unchanged, so neither ruler sees it). While on, TWEAK
+   DOUBLED "NO" falls back to the octave; if Wim keeps it, move it to the deal (applyCard sets S.leadDbl).
+
+Numbers (v1 judge, 200 deals, all three on vs off, same seeds): groove +0.010 (median 0.46 -> 0.48), keys +0.035
+(0.37 -> 0.42), guitar +0.016, bass +0.011, hook +0.006, strings -0.019 (v1 counts every added note against the band;
+the v2 judge after the rebase: strings 0.460 -> 0.473 on 50 deals). Scorecard vs v1.950: keys clash -0.8, guitar -0.3,
+bass -0.3, strings -0.3, hook +0.2; keys/guitar chord tone on beat -1.0/-1.1.
+Fresh grooves: f25..f32 appended (`48e-fresh-grooves-25.js`; `fresh_grooves.mjs --from` no longer redeclares
+`TODAY_FRESH_USED`). Free now: f4, f13, f19, f25, f27, f29..f32.
+
+**NEXT CHAT STARTS HERE: stage 3** (stage 2's items can be rated in parallel; act on the ratings when they come).
 
 ## Stage 3 — dealer rules from the research
 

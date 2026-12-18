@@ -89,6 +89,27 @@ function spreadOpen(v) {
   return n.sort((a, b) => a - b);
 }
 const spreadKeysFloor = c => Math.max(c.floor, Math.min(57, (S.bassHi || 45) + 3));
+/* ---------- KEYS UP (RECORD FIT stage 2, 2026-12-18; lane docs/handoffs/record-fit.md) ----------
+   RECORD FIT on 100 dealt grooves (beta v1.949): the keys sat at D4 (median), the guitar's own middle, played 16th stabs
+   (median length one step) and were the weakest layer of a groove a third of the time. Records put the keys above the
+   guitar. One move, read per note (the TODAY item switches live):
+   - floor: no chord note under this; a lower one goes up an octave (the voicing closes up, the top stays under the hook:
+     underHook and the guitar cap in keysNote still fold what is above them).
+   Tried and dropped: a one-step stab ringing an 8th (RECORD FIT keys 0.36 -> 0.34: the longer stabs rang over the chord
+   changes). Only where THE PART SPREAD steers the keys (HOUSE is not steered). KEYSUP_OFF = the keys as before (reset
+   by tnResetAB). */
+let KEYSUP_OFF = false;
+const KEYSUP = {
+  floor: 60 /* C4: the keys' middle note D4 -> F#4. 62 (-> G4) scored the same on RECORD FIT but rubbed the hook more
+    (scorecard hook clash +0.8 against +0.2 here) */
+};
+const keysUpOn = () => !KEYSUP_OFF && !!spreadCfg('keys');
+function keysUpVoice(o) {
+  if (!keysUpOn() || !o.length) return o;
+  const fl = KEYSUP.floor;
+  const n = o.map(m => (m < fl ? m + 12 : m)).sort((a, b) => a - b);
+  return n.filter((m, i) => n.indexOf(m) === i);
+}
 /* STRINGS: where this card sits in THIS groove (its key, its chords): the middle note of the card as the piano roll
    draws it, measured without the spread. A card's register moves with the key by half an octave either way, so the
    measured table of card homes (CARD ROOM) is too coarse to decide an octave on; it is the fallback only. */

@@ -2126,7 +2126,7 @@ const PLAY = {
     if (x.turn && stabby && x.bs >= 14 && pownMay('keys', x)) {
       if (x.bs === 14 && x.nci !== x.ci) {
         S.pushed = x.bar + 1;
-        keysNote(x.t + x.f('keys') + x.sw, keysChord(x.nci, 55), 2 * x.d, { stab: 1, vel: 0.085, ci: x.nci });
+        keysNote(x.t + x.f('keys') + x.sw, keysUpVoice(keysChord(x.nci, 55)), 2 * x.d, { stab: 1, vel: 0.085, ci: x.nci });
       }
       if (x.nci !== x.ci) return;
     }
@@ -2949,8 +2949,9 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       }
       return;
     }
-    hsNote(t, m, L, e.slide, v);
-    strHeldLine(t, [m], L, [v]);
+    /* STRING VOICINGS (50i2-strvox.js): a line note of an 8th or longer brings a chord tone or two under it */
+    const sv = !e.ped && !e.auto ? strVoxNote(t, m, L, e.slide, v) : (hsNote(t, m, L, e.slide, v), [m]);
+    strHeldLine(t, sv, L, sv.map((q, k) => (k ? (v ?? 1) * STRVOX.vel : v)));
   }
 }
 /* v1.483 MOTION moves the held notes of a string line (Wim: refine the dials; MOTION only changed the shake). Up to a third: still, as made.
@@ -3663,7 +3664,7 @@ function keysFloor(n) {
   const sc = spreadCfg('keys') /* THE PART SPREAD: an open voicing needs a lower floor */,
     fl = sc ? spreadKeysFloor(sc) : Math.max(57, Math.min(60, (S.bassHi || 52) + 1));
   const o = n.map(m => (m < fl ? m + 12 : m)).sort((a, b) => a - b);
-  return o.filter((m, i) => o.indexOf(m) === i);
+  return keysUpVoice(o.filter((m, i) => o.indexOf(m) === i)); /* KEYS UP (00b-spread.js): the chords above the guitar */
 }
 function voiceNotes(n, inv, open) {
   n = n.slice().sort((a, b) => a - b);

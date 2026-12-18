@@ -24,7 +24,7 @@ const same = (A, B, parts) => parts.every(p => JSON.stringify(A.filter(n => n[0]
 export function register(t) {
   t.test('part_spread_keys_open_and_strings_come_down_on_a_saved_groove', async () => {
     const old = await plan('r23', 'SPREAD_OLD=true'),
-      neu = await plan('r23', ''),
+      neu = await plan('r23', 'KEYSUP_OFF=true') /* the spread's own keys; KEYS UP closes them up again (record-fit.test.mjs) */,
       ko = of(old, 'keys'),
       kn = of(neu, 'keys');
     assert.ok(kn.at(-1) - kn[0] >= ko.at(-1) - ko[0] + 5, `the keys cover more: ${ko[0]}-${ko.at(-1)} -> ${kn[0]}-${kn.at(-1)}`);

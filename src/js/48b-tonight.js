@@ -94,6 +94,9 @@ const TN_SIDE = {
   ansfit: v => (v ? 'AROUND THE HOOK' : 'AS BEFORE'),
   answay: (v, x) => (v ? (STR_HOOK[x.str.fromHook] || {}).n || 'THE ANSWER' : 'AS DEALT') /* THE ANSWER STEP */,
   ansstep: v => (v ? 'OPEN, THEN HOME' : 'AS BEFORE'),
+  keysup: v => (v ? 'KEYS ABOVE THE GUITAR' : 'AS BEFORE'),
+  strvox: v => (v ? 'LINE IN PARTS' : 'ONE NOTE'),
+  hookoct: v => (v ? 'HOOK IN OCTAVES' : 'WITH ITS PARTNER'),
   grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
@@ -171,6 +174,7 @@ function tnResetAB() {
   STRLOW_OFF = false; /* STRINGS LOWER: a high card one octave down, never under C4 (beta, waits for Wim's ear) */
   ANSFIT_OFF = false; /* THE FITTER (24b-talk.js): every answer card fits around the hook (beta, waits for Wim's ear) */
   ANSWER_OLD = false; /* THE ANSWER STEP (24b-talk.js): ways of responding, not every gap, bar 8 comes home (beta, waits for Wim's ear) */
+  KEYSUP_OFF = STRVOX_OFF = HOOKOCT_OFF = false; /* RECORD FIT stage 2: keys up, string voicings, hook octaves (beta, wait for Wim's ear) */
   BASSAIR_OFF = BASSAIR_ALL = false; /* ITALO AIR: a moving ITALO pulse holds a dotted 16th, a repeat stays clipped (Wim's ear, v1.939) */
   bassPatSet(false); /* ... and the rewritten bass library, decks and world vote are dealt (beta, waits for Wim's ear) */
   WIDE_OLD = false; /* CALL, AIR, RESPONSE: the answer card is dealt with a spacing (beta, waits for Wim's ear) */
@@ -304,6 +308,7 @@ function tnSnapAudible() {
    seeded stream, so side B differed in far more than the flag (other cards, sounds and
    notes). Now side B is side A's groove with ONLY the judged part(s) taken from B's own
    deal: what changes is exactly what the flag changes in that part. */
+const TN_RFIT = { keysup: 1, strvox: 1, hookoct: 1 }; /* RECORD FIT stage 2 kinds (playback-time) */
 const TN_TRANS = {
     colour: ['keys', 'chank'],
     sndmatch: ['hstr'] /* BASICS FIX 1: the deal's strings part alone carries the matched sound */
@@ -369,7 +374,7 @@ function tnSetup(x) {
   GTRNEW_ON = x.kind === 'gtrnew' || x.kind === 'hookstep';
   /* THE BASS CARD REWRITE: every item from before it deals its bass as it did when it was built. Its own items are judged
      on the band as it ships today (every switch above back to its shipped setting); each sets its own side below. */
-  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'strlow' || x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep') tnResetAB();
+  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'strlow' || x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || TN_RFIT[x.kind]) tnResetAB();
   else {
     bassPatSet(true);
     BASSAIR_OFF = true; /* ITALO AIR came after them too */
@@ -381,6 +386,10 @@ function tnSetup(x) {
   /* THE ANSWER STEP: every item from before it deals and plays its strings as it did; its own items are judged on the
      band as it ships (the answay cards with the new rules, the ansstep item sets its side) */
   ANSWER_OLD = x.kind === 'ansstep' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay';
+  /* RECORD FIT stage 2: every item from before it plays as it was built; its own items set their side (all read per note) */
+  KEYSUP_OFF = x.kind === 'keysup' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
+  STRVOX_OFF = x.kind === 'strvox' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
+  HOOKOCT_OFF = x.kind === 'hookoct' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -746,6 +755,11 @@ function tnApply(x, side) {
     bassPatSet(!v, true); /* THE BASS CARD REWRITE: the line as it was or as rewritten, the bass rebuilt, the rest stays */
   } else if (x.kind === 'strlow') {
     STRLOW_OFF = !v; /* STRINGS LOWER: read per note (voiceOct), so the side switches live */
+  } else if (TN_RFIT[x.kind]) {
+    /* RECORD FIT stage 2: keys up / string voicings / hook octaves, read per note: the side switches live */
+    if (x.kind === 'keysup') KEYSUP_OFF = !v;
+    if (x.kind === 'strvox') STRVOX_OFF = !v;
+    if (x.kind === 'hookoct') HOOKOCT_OFF = !v;
   } else if (x.kind === 'ansfit') {
     ANSFIT_OFF = !v; /* THE FITTER: the strings pattern is fitted again (patFor) and the pass reads the flag per note */
     dropCache('hstr');

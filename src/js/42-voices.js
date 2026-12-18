@@ -1271,6 +1271,23 @@ const LEAD_PARTNER = {
   samplerpoly: ['pSub', -12, 0.25],
   ridestab: ['pSub', -12, 0.25]
 };
+/* HOOK OCTAVES (RECORD FIT stage 2, 2026-12-18; lane docs/handoffs/record-fit.md): on the records a hook is often
+   played in octaves; a Dasco hook card without a double of its own plays one line with a quiet contrast partner
+   (LEAD_PARTNER / LEAD_LAYER above). With this on, a hook whose card and player chose no double (S.leadDbl 0) plays
+   itself an octave up, or down when the hook sits at C5 or higher (hookMid), at the double's level; the partner
+   steps aside, as for any chosen double. Not on arps, acid lines or chord hooks (no double there), not on the house
+   piano (it already plays octaves). Per note: a double above G6 or under A3 is left out. Audio only: the note log
+   keeps one note (as for every TWEAK double). While the flag is on, TWEAK DOUBLED "NO" falls back to this octave; if
+   Wim keeps it, it moves to the deal (applyCard sets S.leadDbl) and the knob works as before.
+   HOOKOCT_OFF = as before (reset by tnResetAB). */
+let HOOKOCT_OFF = false;
+function hookOctAuto(hk, m) {
+  if (HOOKOCT_OFF || hk === 'housepiano' || !isFinite(m)) return 0;
+  const hm = typeof hookMid === 'function' ? hookMid() : null,
+    d = hm != null && hm >= 72 ? -12 : 12;
+  if (m + d > 91 || m + d < 57) return 0;
+  return d;
+}
 /* v1.807 PERFORMANCE LAYER — per-patch profiles (Wim's bench verdicts
    2026-12-13, generalised "as you say" with FM SAX waved through):
    full = melody accents + human timing + growing vibrato/scoop + section
@@ -1401,11 +1418,13 @@ function leadNote(t, m, len, slide, op) {
   const perf = perfNote(hk, t, m, len, op);
   /* v1.168 LAYER PARTNER: a hook on a record is two sounds stacked. Unless you or the card picked a double, each sound brings its own
      quiet partner an octave down (or up for the plucks and bells); not on fast arps and acid lines */
-  const own = S.leadDbl || 0,
-    fast = op.kind === 'arp' || op.kind === 'acid' || op.nodbl,
+  const fast = op.kind === 'arp' || op.kind === 'acid' || op.nodbl,
+    own = S.leadDbl || (fast ? 0 : hookOctAuto(hk, m)),
     part = !own && !fast && !(typeof ecoFx === 'function' && ecoFx()) && MI && HOOK2[hk] && LEAD_PARTNER[hk] ? LEAD_PARTNER[hk] : null, /* v1.560 LIGHT: no hook partner layer */
     lay = !own && !fast && !part && LEAD_LAYER[hk] ? LEAD_LAYER[hk] : null,
     dbl = fast ? 0 : own || (part ? part[1] : lay ? lay[0] : 0);
+  /* HOOK OCTAVES: the octave double (at 0.55) is louder than the quiet partner it replaces (~+0.9 dB): the A/B stays level */
+  if (own && !S.leadDbl) op = { ...op, vel: (op.vel ?? 0.9) * 0.9 };
   /* v1.168 LIVING NOTES: the first note after a rest is an accent (louder, the filter a bit more open), every note varies a little */
   const gap = t - (leadNote.lastT ?? -9) > sd() * 2.5;
   if (!op.ghost) leadNote.lastT = t;

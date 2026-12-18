@@ -1,0 +1,76 @@
+/* RECORD FIT, stage 2 (2026-12-18; lane docs/handoffs/record-fit.md): three A/B moves, each behind its own flag.
+   KEYS UP (00b-spread.js, KEYSUP_OFF): the keys' chords close up above C4 where the part spread steers them, HOUSE not.
+   STRING VOICINGS (50i2-strvox.js, STRVOX_OFF): a strings line note of an 8th or longer brings chord tones under it.
+   HOOK OCTAVES (42-voices.js hookOctAuto, HOOKOCT_OFF): audio only, the note log keeps one note.
+   Covering tests: each flag plays a saved groove exactly as before, on = the move the table says and nothing else moves,
+   tnResetAB puts all three on, the TODAY items replay fresh grooves. Saved grooves only. Plain Node. */
+import assert from 'node:assert/strict';
+import { loadWholeApp, evalIn } from '../harness.mjs';
+import { PLAN_JS } from '../../fastlane/plan.mjs';
+
+export const files = ['00-core.js']; /* the runner needs a declared prefix; the suite loads the whole app itself */
+export const expose = [];
+
+const plan = async (id, pre) => {
+  const base = await loadWholeApp();
+  const snap = evalIn(base, `JSON.stringify(TODAY_GROOVES[${JSON.stringify(id)}])`);
+  const app = await loadWholeApp();
+  const out = JSON.parse(evalIn(app, PLAN_JS(snap).replace('NOTE_ONLY=true;', 'NOTE_ONLY=true;' + pre + ';')));
+  return out.notes || out;
+};
+const of = (N, p) => N.filter(n => n[0] === p).map(n => n[3]).sort((a, b) => a - b);
+const med = a => a[a.length >> 1];
+const part = (N, p) => JSON.stringify(N.filter(n => n[0] === p));
+
+export function register(t) {
+  t.test('record_fit_keys_up_closes_the_keys_above_c4', async () => {
+    const old = await plan('f10', 'KEYSUP_OFF=true'),
+      neu = await plan('f10', ''),
+      ko = of(old, 'keys'),
+      kn = of(neu, 'keys');
+    assert.ok(kn.length && ko.length, 'the groove has keys');
+    assert.ok(kn[0] >= 60, `nothing of the chords under C4: ${kn[0]}`);
+    assert.ok(med(kn) - med(ko) >= 3, `the keys sit higher: ${med(ko)} -> ${med(kn)}`);
+    assert.equal(part(neu, 'bass'), part(old, 'bass'), 'the bass plays as before');
+    assert.equal(part(neu, 'lead'), part(old, 'lead'), 'the hook plays as before');
+    const fo = await plan('f15', 'KEYSUP_OFF=true'),
+      fn = await plan('f15', '');
+    assert.equal(part(fn, 'keys'), part(fo, 'keys'), 'a HOUSE (french) groove keeps its keys');
+  });
+
+  t.test('record_fit_string_voicings_add_chord_tones_under_the_line', async () => {
+    const old = await plan('f22', 'STRVOX_OFF=true'),
+      neu = await plan('f22', ''),
+      so = old.filter(n => n[0] === 'hstr'),
+      sn = neu.filter(n => n[0] === 'hstr');
+    assert.ok(sn.length > so.length, `the line brings voices: ${so.length} -> ${sn.length} strings notes`);
+    const key = n => n[1] + '|' + n[3];
+    const was = new Set(so.map(key));
+    const added = sn.filter(n => !was.has(key(n)));
+    assert.ok(added.every(n => n[3] >= 57), 'no voice under A3');
+    assert.ok(added.every(n => sn.some(m => Math.abs(m[1] - n[1]) < 0.01 && m[3] > n[3])), 'every added voice sits under a line note that starts with it');
+    for (const p of ['bass', 'lead']) assert.equal(part(neu, p), part(old, p), `the ${p} plays as before`);
+  });
+
+  t.test('record_fit_hook_octaves_change_no_notes_and_the_flags_reset', async () => {
+    const old = await plan('f14', 'HOOKOCT_OFF=true'),
+      neu = await plan('f14', '');
+    assert.equal(JSON.stringify(neu), JSON.stringify(old), 'HOOK OCTAVES is audio only: the note log is the same');
+    const app = await loadWholeApp();
+    const r = JSON.parse(
+      evalIn(
+        app,
+        `(()=>{KEYSUP_OFF=STRVOX_OFF=HOOKOCT_OFF=true;tnResetAB();const reset=[KEYSUP_OFF,STRVOX_OFF,HOOKOCT_OFF];
+        HOOKOCT_OFF=false;const hm0=hookMid;hookMid=()=>64;const lo=[hookOctAuto('kalimba',70),hookOctAuto('kalimba',85),hookOctAuto('housepiano',70)];hookMid=()=>76;const hi=[hookOctAuto('kalimba',76),hookOctAuto('kalimba',66)];HOOKOCT_OFF=true;const off=hookOctAuto('kalimba',70);hookMid=hm0;
+        const items=TODAY.filter(x=>['keysup','strvox','hookoct'].includes(x.kind)).map(x=>[x.id,!!TODAY_GROOVES[x.grv],TODAY_FRESH_USED.includes(x.grv),TODAY_NOW.includes(x.id)]);
+        return JSON.stringify({reset,lo,hi,off,items})})()`
+      )
+    );
+    assert.deepEqual(r.reset, [false, false, false], 'tnResetAB: all three on (beta, waiting for the ear)');
+    assert.deepEqual(r.lo, [12, 0, 0], 'a hook under C5 doubles up; no double above G6, none on the house piano');
+    assert.deepEqual(r.hi, [-12, 0], 'a hook at C5 or higher doubles down; no double under A3');
+    assert.equal(r.off, 0, 'HOOKOCT_OFF: no double');
+    assert.equal(r.items.length, 6, 'six TODAY items');
+    assert.ok(r.items.every(x => x[1] && x[2] && x[3]), 'each replays a fresh groove, listed as used, in the queue: ' + JSON.stringify(r.items));
+  });
+}
