@@ -1672,6 +1672,36 @@ const TODAY = [
     kind: 'strsnd',
     sides: ['celesta', 'pizz'],
     grv: 'g1077984'
+  },
+  /* STRINGS LOWER (Wim, 2026-12-18: "lower register needed", "I would suggest to lower the string register"; 00b-spread.js).
+     kind strlow: a saved groove, the band as it ships; with STRLOW_OFF the strings sit where they were, without it a card
+     that sits high in its groove plays one octave lower (never two, never under C4). Only the strings' octave differs. */
+  {
+    id: 'strlow-highhold-w10',
+    g: 'STRINGS LOWER',
+    t: 'STRINGS LOWER · THE HIGH HELD NOTE AN OCTAVE DOWN',
+    q: 'The saved groove from HIGH VIOLINS OR SOLINA, the same notes on both sides. On one side the strings hold their note up high, where they were. On the other they hold it an octave lower, in the middle of the band. Which groove would you rather hear again?',
+    kind: 'strlow',
+    sides: [true, false],
+    grv: 'w10'
+  },
+  {
+    id: 'strlow-runs-italo',
+    g: 'STRINGS LOWER',
+    t: 'STRINGS LOWER · ITALO: THE PHRASE RUNS AN OCTAVE DOWN',
+    q: 'A saved ITALO groove, the same notes on both sides. On one side the strings play their runs up high, where they were. On the other they play them an octave lower. Which groove would you rather hear again?',
+    kind: 'strlow',
+    sides: [true, false],
+    grv: 'g1141336'
+  },
+  {
+    id: 'strlow-r5',
+    g: 'STRINGS LOWER',
+    t: 'STRINGS LOWER · YOUR GROOVE #5: THE STRINGS AN OCTAVE DOWN',
+    q: 'Your groove #5, the same notes on both sides. On one side the strings sit high, where they were. On the other they sit an octave lower. Which groove would you rather hear again?',
+    kind: 'strlow',
+    sides: [true, false],
+    grv: 'r5'
   }
 ];
 
@@ -1833,6 +1863,9 @@ const TODAY_KEEP = [
   'strsnd-spicc',
   'strsnd-marimba',
   'strsnd-celesta',
+  'strlow-highhold-w10',
+  'strlow-runs-italo',
+  'strlow-r5',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -1884,7 +1917,10 @@ const TODAY_NOW = [
   'strsnd-glass',
   'strsnd-spicc',
   'strsnd-marimba',
-  'strsnd-celesta' /* CALL, AIR, RESPONSE and the STRING SOUND session (2026-12-18, evening) */
+  'strsnd-celesta' /* CALL, AIR, RESPONSE and the STRING SOUND session (2026-12-18, evening) */,
+  'strlow-highhold-w10' /* STRINGS LOWER (2026-12-18): a high card one octave down, never under C4 */,
+  'strlow-runs-italo',
+  'strlow-r5'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

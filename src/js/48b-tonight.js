@@ -86,6 +86,7 @@ const TN_SIDE = {
   basspat: v => (v ? 'REWRITTEN LINE' : 'AS IT WAS'),
   basspin: v => (v ? 'HELD AT HOME' : 'FOLLOWS THE CHORDS'),
   bassair: v => (v ? 'A FULLER PUMP' : 'CLIPPED SHORT'),
+  strlow: v => (v ? 'AN OCTAVE LOWER' : 'WHERE THEY WERE'),
   grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
@@ -157,6 +158,7 @@ function tnResetAB() {
   ANSWERS_OLD = false; /* CALL AND RESPONSE: the strings' answer phrase is dealt (beta, waits for Wim's ear) */
   ECHO_STACK_OLD = false; /* THE TALK MAP (24b-talk.js): the live echo stays out of a gap the strings card answers */
   BASSPIN_OFF = true; /* PINNED BASS: off by Wim's ear (2026-12-18); the k notes follow the chords */
+  STRLOW_OFF = false; /* STRINGS LOWER: a high card one octave down, never under C4 (beta, waits for Wim's ear) */
   BASSAIR_OFF = BASSAIR_ALL = false; /* ITALO AIR: a moving ITALO pulse holds a dotted 16th, a repeat stays clipped (Wim's ear, v1.939) */
   bassPatSet(false); /* ... and the rewritten bass library, decks and world vote are dealt (beta, waits for Wim's ear) */
   WIDE_OLD = false; /* CALL, AIR, RESPONSE: the answer card is dealt with a spacing (beta, waits for Wim's ear) */
@@ -355,11 +357,13 @@ function tnSetup(x) {
   GTRNEW_ON = x.kind === 'gtrnew' || x.kind === 'hookstep';
   /* THE BASS CARD REWRITE: every item from before it deals its bass as it did when it was built. Its own items are judged
      on the band as it ships today (every switch above back to its shipped setting); each sets its own side below. */
-  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair') tnResetAB();
+  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'strlow') tnResetAB();
   else {
     bassPatSet(true);
     BASSAIR_OFF = true; /* ITALO AIR came after them too */
   }
+  /* STRINGS LOWER: every item from before it plays its strings where they were; its own items set their side */
+  STRLOW_OFF = x.kind === 'strlow' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -702,6 +706,8 @@ function tnApply(x, side) {
     hookPatSet(!v, true); /* HOOK PATTERNS REWRITTEN: the card's notes swap and the hook is rebuilt, the rest of the groove stays */
   } else if (x.kind === 'basspat') {
     bassPatSet(!v, true); /* THE BASS CARD REWRITE: the line as it was or as rewritten, the bass rebuilt, the rest stays */
+  } else if (x.kind === 'strlow') {
+    STRLOW_OFF = !v; /* STRINGS LOWER: read per note (voiceOct), so the side switches live */
   } else if (x.kind === 'bassair') {
     BASSAIR_OFF = !v; /* ITALO AIR: the bass rebuilt from its card with short or fuller pulse notes, the rest stays */
     bassPatSet(BASSPAT_OLD, true);

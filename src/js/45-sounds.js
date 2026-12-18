@@ -540,7 +540,7 @@ const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
 /* swell chords sit a little higher than before (less low-mid mud) */
 const strSwellNotes = ci => strSpread(strSwellRaw(ci), ci); /* v1.721 no half steps inside the swell */
 const strSwellRaw = ci => {
-  const n = chordNotes(ci, 64).map(m => m + voiceOct('hstr'));
+  const n = chordNotes(ci, 64).map(m => m + voiceOctChord()); /* STRINGS LOWER: chords keep their octave */
   const rootPc = (S.key + CH[ci].off) % 12;
   const g = chordNotes(ci, 64),
     tri = new Set(CH[ci].t.slice(0, 3).map(x => (S.key + CH[ci].off + x) % 12)),

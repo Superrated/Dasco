@@ -12,6 +12,11 @@
    SPREAD_OLD = true (TODAY items spread-*; reset by tnResetAB). HOUSE (french) is not steered (plan, decision 4):
    add 'french' to worlds to try it there. */
 let SPREAD_OLD = false;
+/* STRINGS LOWER (Wim, 2026-12-18, after the STRING SOUND sheet: "lower register needed", and "I would suggest to lower the
+   string register"): the strings spread is back ON with the guards stage D lacked (CELLO ANSWER went two octaves down and
+   was "just noise"): one octave down at most, all lifts counted (voiceOct), and only when the card's lowest note stays at
+   or above SPREAD.hstr.floor. STRLOW_OFF = the strings where they were (v1.929-v1.940); reset by tnResetAB. */
+let STRLOW_OFF = false;
 let SPREAD_ONLY = null; /* TODAY: 'keys' | 'hstr' | 'bass' = only that part is spread (the items judge one part at a time) */
 const SPREAD = {
   worlds: ['live', 'boogie', 'italo', 'cosmic', 'ny'] /* Sound Worlds (S.world); 'french' = HOUSE is left out */,
@@ -25,12 +30,14 @@ const SPREAD = {
     cap: 79 /* with the guitar playing the chords stayed at or under C5 (72) */
   },
   hstr: {
-    on: false /* Wim's ear, 2026-12-18: CELLO ANSWER two octaves down was "just noise", the held note slightly better high: the strings stay
+    floor: 60 /* STRINGS LOWER: a card only goes down when its lowest note stays at C4 or above */,
+    on: true /* Wim's ear, 2026-12-18: CELLO ANSWER two octaves down was "just noise", the held note slightly better high: the strings stay
       where they were. true = the lowering below (if tried again: one octave at most, see docs/todo/strings-layer-todo.md) */,
     gate: { live: 79, boogie: 82, italo: 78, all: 79 } /* a card whose middle note in this groove is here or higher plays an octave down:
       the section then sits in the octave under the gate (records: LIVE 71, BOOGIE 74, ITALO 70) */,
-    lanes: false /* false = no lift out of the guitar's or the hook's lane */,
-    width: 0.34 /* the section's chords open at least this far on the WIDTH knob's scale (0.3 was closed) */,
+    lanes: true /* STRINGS LOWER: the lifts out of the guitar's and the hook's lane stay (stage D turned them off, and with the
+      octave down that made two octaves: CELLO ANSWER, groove #5). false = no lift */,
+    width: 0 /* STRINGS LOWER: the voicing stays as it was (0.34 opened it and put notes under C4); 0.34 = stage D's open chords */,
     home: {} /* a card's home by name, only read when the roll cannot be measured (then CARD ROOM's table, then homeDefault) */,
     homeDefault: 79
   },
@@ -40,7 +47,7 @@ const SPREAD = {
 function spreadCfg(p) {
   if (SPREAD_OLD || (SPREAD_ONLY && SPREAD_ONLY !== p)) return null;
   const c = SPREAD[p];
-  if (!c || !c.on) return null;
+  if (!c || !c.on || (p === 'hstr' && STRLOW_OFF)) return null;
   const w = spreadWorld();
   return !w || SPREAD.worlds.includes(w) ? c : null;
 }
@@ -97,7 +104,10 @@ function spreadStrHome(c) {
       .map(n => n.m)
       .filter(isFinite)
       .sort((a, b) => a - b);
-    if (ms.length) v = ms[ms.length >> 1] - 12 * kn('hstr', 'oct', 0);
+    if (ms.length) {
+      v = ms[ms.length >> 1] - 12 * kn('hstr', 'oct', 0);
+      _spreadHome.lo = ms[0] - 12 * kn('hstr', 'oct', 0);
+    } else _spreadHome.lo = null;
   } catch (e) {
     v = null;
   }
@@ -119,7 +129,10 @@ function spreadStrOct() {
   const home = spreadStrHome(c),
     w = spreadWorld(),
     gate = (w && c.gate[w]) ?? c.gate.all;
-  return home != null && home >= gate ? -1 : 0;
+  if (home == null || home < gate) return 0;
+  /* STRINGS LOWER: never under the floor (the lowest note measured in this groove, or the home a fifth under it) */
+  const lo = _spreadHome.lo != null ? _spreadHome.lo : home - 7;
+  return c.floor != null && lo - 12 < c.floor ? 0 : -1;
 }
 const spreadStrLanes = () => {
   const c = spreadCfg('hstr');

@@ -2645,7 +2645,7 @@ function strNotes(ci, w) {
           .slice(1)
           .sort((a, b) => a - b);
   {
-    const o = voiceOct('hstr');
+    const o = voiceOctChord(); /* STRINGS LOWER: chords keep their octave */
     if (o) n = n.map(m => m + o);
   }
   if (w > 0.33 && n.length > 2) {

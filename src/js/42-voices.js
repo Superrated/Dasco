@@ -1118,7 +1118,18 @@ function housePianoBuild(t, m, len, out) {
    (interleaved with underHook/secVoice), strGlidePad's lane bypass, and the
    editor/audition OCTAVE reads (46g/55/56 — not playback posting). */
 function voiceOct(p) {
-  return 12 * (kn(p, 'oct', 0) + (p === 'hstr' ? strRoom() + spreadStrOct() /* THE PART SPREAD: the card's home on the records */ : 0)); /* CARD ROOM (47c-room.js): the strings clear the hook's register */
+  return 12 * (kn(p, 'oct', 0) + (p === 'hstr' ? strLift() : 0)); /* CARD ROOM (47c-room.js): the strings clear the hook's register */
+}
+/* the strings' automatic octave: CARD ROOM (clear the hook) + THE PART SPREAD (the card's home on the records). STRINGS LOWER:
+   together never more than one octave down (CARD ROOM -1 plus the spread -1 made CELLO ANSWER two octaves low, "just noise") */
+function strLift() {
+  const v = strRoom() + spreadStrOct();
+  return STRLOW_OFF ? v : Math.max(-1, v);
+}
+/* STRINGS LOWER: the section's chords (pads, swells, stabs, voiced around C4 by strNotes) never take the spread's octave down:
+   an octave under C4 a string chord is mud (stage D's "just noise"). Only the lines and held notes come down. */
+function voiceOctChord() {
+  return 12 * (kn('hstr', 'oct', 0) + (STRLOW_OFF ? strLift() : strRoom()));
 }
 function voiceFloor(m, lo) {
   while (m < lo) m += 12;

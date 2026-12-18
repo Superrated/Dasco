@@ -30,19 +30,23 @@ export function register(t) {
     assert.ok(kn.at(-1) - kn[0] >= ko.at(-1) - ko[0] + 5, `the keys cover more: ${ko[0]}-${ko.at(-1)} -> ${kn[0]}-${kn.at(-1)}`);
     assert.ok(kn[0] >= 52, `nothing of the chord under the floor: ${kn[0]}`);
     const so = of(await plan('w10', 'SPREAD_OLD=true'), 'hstr'),
-      sd = of(await plan('w10', ''), 'hstr'),
-      sn = of(await plan('w10', 'SPREAD.hstr.on=true'), 'hstr');
-    assert.deepEqual(sd, so, 'the strings part is off in the table (Wim, 2026-12-18): they play where they were');
+      sd = of(await plan('w10', 'STRLOW_OFF=true'), 'hstr'),
+      sn = of(await plan('w10', ''), 'hstr');
+    assert.deepEqual(sd, so, 'STRLOW_OFF: the strings play where they were (v1.929-v1.940)');
     assert.ok(med(so) - med(sn) >= 7, `switched on, a high strings card comes down: ${med(so)} -> ${med(sn)}`);
   });
 
   t.test('part_spread_only_moves_the_one_part', async () => {
     const old = await plan('r21', 'SPREAD_OLD=true'),
       keys = await plan('r21', "SPREAD_ONLY='keys'"),
-      str = await plan('r21', "SPREAD.hstr.on=true;SPREAD_ONLY='hstr'");
+      str = await plan('r21', "SPREAD_ONLY='hstr'"),
+      old5 = await plan('r5', 'SPREAD_OLD=true'),
+      str5 = await plan('r5', "SPREAD_ONLY='hstr'");
     assert.ok(!same(old, keys, ['keys']), 'keys only: the keys move');
     assert.ok(same(old, keys, ['bass', 'hstr']), 'keys only: bass and strings play as before');
-    assert.ok(!same(old, str, ['hstr']), 'strings only: the strings move');
+    assert.ok(same(old, str, ['hstr']), 'strings only, groove #21: a card low in its groove stays (STRINGS LOWER floor)');
+    assert.ok(!same(old5, str5, ['hstr']), 'strings only, groove #5: a high card comes down');
+    assert.ok(same(old5, str5, ['bass']), 'strings only: the bass plays as before');
     assert.ok(same(old, str, ['bass']), 'strings only: the bass plays as before (the keys may answer: their guards read the strings that sound)');
   });
 
