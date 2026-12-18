@@ -3472,9 +3472,9 @@ async def today_listening_sheet(b, url):
       o.seenKept=!!(S.dealSeen&&S.dealSeen.zz===1);
       todaySheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
-    want_ids = ['pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'dom-sus-live', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
-    check(r['n'] == 76 and r['ids'] == want_ids and len(set(r['ids'])) == 76, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/9 rated'), f"title/header: {r['title']} {r['header']}")
+    want_ids = ['pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic', 'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'dom-sus-live', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
+    check(r['n'] == 77 and r['ids'] == want_ids and len(set(r['ids'])) == 77, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/10 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     # cut 1500 x0.7: the hook rule's HOOKCUT_MUL lands on every HOOK2 cut
@@ -3486,7 +3486,7 @@ async def today_listening_sheet(b, url):
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'EVERYONE (OLD)', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/9 rated') and r['text'].startswith('TODAY v') and 'pown-live-drummer | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/10 rated') and r['text'].startswith('TODAY v') and 'pown-live-drummer | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (the second item follows the rated first): {r['restored']} {r['resume']} {(lambda a,b:(lambda i:[len(a),len(b),a[max(0,i-150):i+150],b[max(0,i-150):i+150]])(next((k for k in range(min(len(a),len(b))) if a[k]!=b[k]),-1)))(*r['ident'])}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -3637,6 +3637,39 @@ async def magic_button_varies_written_notes(b, url):
 
 
 @test
+async def vox_big_mic(b, url):
+    """BIG MIC (2026-12-18): the large-diaphragm condenser colour on a phone take. The chain is
+    RMS-matched to the plain take within 1 dB on a sung-vowel signal at autoLoud's level (so an A/B is never won by
+    loudness); it is on for your own mic's takes (singPut), off for a loaded or dug vocal (voxPut)
+    and for vocoder/talkbox; the pad's FINE TUNE switch flips it; a pad plays through it without
+    errors; the TODAY item flips BIGMIC_AB per side, un-silences the vocals for itself only, and
+    leaving the sheet puts BIGMIC_AB back to null."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      const sr=48000,L=sr*3;function bmVowel(ac, f0, L, sr) { const b = ac.createBuffer(1, L, sr), d = b.getChannelData(0); const F = [[800, 80, 1], [1200, 90, 0.5], [2500, 120, 0.3], [3300, 150, 0.15]]; const H = []; for (let h = 1; h * f0 < 9000; h++) { const f = h * f0; let a = 0; for (const [fc, bw, g] of F) a += g / Math.sqrt(1 + ((f - fc) / bw) ** 2); H.push([h, a / Math.sqrt(h)]); } let seed = 1; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1; for (let i = 0; i < L; i++) { const t = i / sr, ph = 2 * Math.PI * f0 * (t + 0.0018 * Math.sin(2 * Math.PI * 5.5 * t) / 5.5 * 2 * Math.PI); const p = (t * 2) % 1, syl = Math.max(0, Math.sin(Math.PI * p)) ** 0.6; let x = 0; for (const [h, a] of H) x += a * Math.sin(h * ph); d[i] = x * syl + (p < 0.06 ? rnd() * 0.15 : 0); } return b; }const mkBuf=ac=>bmVowel(ac,150,L,sr);
+      const rms=a=>{let e=0;for(const x of a)e+=x*x;return Math.sqrt(e/a.length)};
+      const lb=autoLoud(mkBuf(ctx));const ren=async on=>{const oc=new OfflineAudioContext(1,L,sr),s=oc.createBufferSource(),bb=oc.createBuffer(1,L,sr);bb.getChannelData(0).set(lb.getChannelData(0));s.buffer=bb;
+        (on?bigMicChain(oc,s):s).connect(oc.destination);s.start();return rms((await oc.startRendering()).getChannelData(0))};
+      const dry=await ren(false),wet=await ren(true);o.db=20*Math.log10(wet/dry);
+      const v={};o.unset=bigMicOn(v);v.mic='big';o.big=bigMicOn(v);v.mic='phone';o.phone=bigMicOn(v);
+      v.mic='big';v.fx='vocoder';o.voc=bigMicOn(v);v.fx='none';BIGMIC_AB=false;o.abOff=bigMicOn(v);BIGMIC_AB=null;
+      const buf=mkBuf(ctx);singPut(0,buf,'t',true);o.sung=S.vox[0].mic;stop();
+      voxPut({L:buf.getChannelData(0),sr,name:'dug',credit:'x'});o.dug=S.vox[1].mic;
+      S.voxSilent=false;playVox(0,ctx.currentTime+0.05);await w(200);
+      todaySheet();await w(150);const x=TODAY.find(q=>q.id==='vox-big-mic');o.item=!!x&&!x.off;
+      TN.side=0;TN.cur=null;tnSetup(x);tnApply(x,0);o.a0=BIGMIC_AB;o.loud=S.voxSilent===false;
+      tnApply(x,1);o.a1=BIGMIC_AB;tnResetAB();
+      const y=TODAY.find(q=>q.id==='hook-ceiling-line');TN.cur=null;tnSetup(y);tnApply(y,0);o.otherSilent=S.voxSilent===true;
+      closeSheet();await w(200);o.reset=BIGMIC_AB;return o}''')
+    check(abs(r['db']) < 1, f"BIG MIC is RMS-matched to the plain take: {r['db']:.2f} dB")
+    check(r['unset'] is False and r['big'] is True and r['phone'] is False and r['voc'] is False and r['abOff'] is False, f"on/off rules: {r}")
+    check(r['sung'] == 'big' and r['dug'] is None, f"own take on, dug vocal off: {r['sung']} {r['dug']}")
+    check(r['item'] and r['a0'] is True and r['a1'] is False and r['loud'], f"TODAY item flips BIGMIC_AB and plays the vocals: {r}")
+    check(r['otherSilent'] and r['reset'] is None, f"other items stay vocal-free, leaving resets the flag: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def today_blind_pick(b, url):
     """v1.816 BLIND (Wim): by default the TODAY sides show as A and B in a fixed per-item order,
     the stars give way to A++/A+/SAME/B+/B++, a pick saves the REAL side name and strength,
@@ -3691,7 +3724,7 @@ async def today_ratings_migration(b, url):
     check(L['pown-live-drummer']['st'] == 3 and L['pown-live-drummer']['c'] == 'today wins', f"dd_today rating kept: {L.get('pown-live-drummer')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/9 rated') and 'pown-live-drummer | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/10 rated') and 'pown-live-drummer | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores (the first item rated, the second is next): {r['resume']}")
@@ -3791,8 +3824,8 @@ async def today_queue_reset(b, url):
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab'], f"live queue: {r['on']}")
-    check(r['reset'] == 0 and r['all'] == 76, f"the retired definitions are deleted, not just off: {r}")
+    check(r['on'] == ['pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic'], f"live queue: {r['on']}")
+    check(r['reset'] == 0 and r['all'] == 77, f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4579,13 +4612,13 @@ async def today_batches_of_six(b, url):
       o.hop=!!hopBtn;
       if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    check(r['order'] == ['pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab'], f"the queue is the live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 3], f"the active queue is one batch of 6 and one of 3: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['order'] == ['pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 4], f"the active queue is one batch of 6 and one of 4: {len(r['order'])} items, sizes {r['sizes']}")
     check(r['first'] == 'pown-live-drummer' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
     check(r['walk'] == ['pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'drum-pickup-ghost', 'drum-pickup-ghost'], f"SKIP walks the batch and stops at its end: {r['walk']}")
     check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")
     check(r['atFull'] == 'pown-live-drummer' and r['hdrFull'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated', f"fully rated, batch 1 reopens at its head with the full count: {r['atFull']} / {r['hdrFull']}")
-    check(r['hop'] and r['hopTo'] == 'hook-up-softhorns' and r['hdr2'] == 'BATCH 2 · 1 of 3 · 3 of 3 rated', f"batch 1 done offers the hop, and batch 2 opens on the first sound item: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
+    check(r['hop'] and r['hopTo'] == 'hook-up-softhorns' and r['hdr2'] == 'BATCH 2 · 1 of 4 · 4 of 4 rated', f"batch 1 done offers the hop, and batch 2 opens on the first sound item: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

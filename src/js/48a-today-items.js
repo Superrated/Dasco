@@ -13,7 +13,8 @@
    A/Bs on VOXCUT_OLD / DXSTR_OLD / DWELL_OLD / HPIANO_OLD via patchCutSync in
    45-sounds.js), sndmatch (sustain matching at deal time — a deal-time A/B on
    SNDMATCH_OLD merged by TN_TRANS) and ceilfold (the contour ceiling, a
-   playback-time A/B on FOLD_OLD). An item may carry tone: the hook sound its setup pins
+   playback-time A/B on FOLD_OLD), bigmic (the BIG MIC vocal colour, a
+   playback-time A/B on BIGMIC_AB over your own vocal pads). An item may carry tone: the hook sound its setup pins
    (S.hookTone), so the judged patch is the one playing on both sides.
    hooksnd (two hook sounds on one saved groove: sides = the two patch ids, set live by setSnd) and
    thick (the thin leads thickened, a playback-time A/B on THICK_ON via thickSync in 45-sounds.js).
@@ -959,6 +960,20 @@ const TODAY = [
     kind: 'pickup',
     sides: [true, false],
     grv: 'm238570'
+  },
+  /* BIG MIC (2026-12-18): the large-diaphragm condenser colour on a phone take (44-vocals.js),
+     RMS-matched to the plain take so loudness can't win. A playback-time A/B on BIGMIC_AB, which
+     overrides every pad's own BIG MIC setting while the item plays; tnResetAB puts it back to null.
+     It judges YOUR vocal pads (S.vox is session state, not part of the dealt groove): record a
+     take first. The setup un-silences the vocals for this item only. */
+  {
+    id: 'vox-big-mic',
+    g: 'VOCALS',
+    t: 'VOCALS · BIG MIC',
+    q: 'Record a vocal on a pad first (THE BOOTH or SING). Same groove and same take both sides, same loudness. On one side your voice is as the phone heard it. On the other it is coloured like a big studio condenser: more body, more presence, a bit of air. Which sounds like a studio vocal?',
+    kind: 'bigmic',
+    sides: [true, false],
+    grv: 'r22'
   }
 ];
 
@@ -1065,7 +1080,8 @@ const TODAY_KEEP = [
   'pown-italo-strings',
   'pown-live-keys',
   'pown-italo-hook',
-  'drum-pickup-ghost'
+  'drum-pickup-ghost',
+  'vox-big-mic'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -1084,7 +1100,8 @@ const TODAY_NOW = [
   'drum-pickup-ghost',
   'hook-up-softhorns',
   'hook-up-ridestab',
-  'hook-up-velvetstab'
+  'hook-up-velvetstab',
+  'vox-big-mic' /* BIG MIC (2026-12-18): the condenser colour on your own vocal pads */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens'];

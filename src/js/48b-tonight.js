@@ -98,7 +98,8 @@ const TN_SIDE = {
   sndmatch: v => (v ? 'SOUND THAT HOLDS' : 'AS DEALT'),
   ceilfold: v => (v ? 'WHOLE LINE DOWN' : 'AS SHIPPED'),
   hooksnd: v => (HOOK2[v] && HOOK2[v].n) || v,
-  thick: (v, x) => (v ? x.newName || 'THICKER' : 'AS SHIPPED')
+  thick: (v, x) => (v ? x.newName || 'THICKER' : 'AS SHIPPED'),
+  bigmic: v => (v ? 'BIG MIC' : 'PHONE MIC')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -145,6 +146,7 @@ function tnResetAB() {
   thickSync();
   SNDMATCH_OLD = false; /* BASICS FIX 1: sustain matching is the shipped dealing */
   FOLD_OLD = false; /* BASICS FIX 3: the whole-line ceiling shift is the shipped behaviour */
+  BIGMIC_AB = null; /* BIG MIC: each pad's own setting again */
   if (typeof miCfg === 'function') miCfg(); /* re-post the worklet state (strings snap, vibrato taper) with the reset */
   if (TN_SEEN) {
     S.dealSeen = TN_SEEN;
@@ -414,6 +416,8 @@ function tnSetup(x) {
   if (x.kind === 'sndmatch') SNDMATCH_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   /* BASICS FIX 3: playback-time A/B — leadLineShift reads FOLD_OLD as the line plays */
   if (x.kind === 'ceilfold') FOLD_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  /* BIG MIC: playback-time A/B — playVox reads BIGMIC_AB at every vocal it fires */
+  if (x.kind === 'bigmic') BIGMIC_AB = !!x.sides[TN && TN.side ? TN.side : 0];
   const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' ? (TN && TN.side ? TN.side : 0) : '');
   let cached = tnSnapGet(x, cacheKey);
   if (cached) {
@@ -509,6 +513,11 @@ function tnSetup(x) {
   S.revOrder = null;
   S.packMoves = true;
   PL.forEach(q => (S.players[q].mute = false));
+  /* only the BIG MIC item plays your vocal pads; every other item judges the band alone
+     (set here, not only by revNeutral: a cached groove skips the deal) */
+  S.voxSilent = x.kind !== 'bigmic';
+  if (x.kind === 'bigmic' && !S.vox.some(q => q.buf))
+    sgtSay('No vocal yet — record a take on a pad (THE BOOTH or SING), then come back to this one.');
   if (!cached) {
     try {
       tnSnapPut(x, cacheKey, snapshot());
@@ -547,6 +556,9 @@ function tnApply(x, side) {
   } else if (x.kind === 'ceilfold') {
     /* BASICS FIX 3: a live flag flip — the line's shift is computed as it plays */
     FOLD_OLD = !v;
+  } else if (x.kind === 'bigmic') {
+    /* BIG MIC: the next vocal that fires plays the side */
+    BIGMIC_AB = !!v;
   } else if (x.kind === 'hookfix') {
     HOOKFIX_OLD = !v;
   } else if (x.kind === 'feel') {

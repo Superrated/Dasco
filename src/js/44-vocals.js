@@ -89,7 +89,9 @@ function playVox(i, t) {
   /* ROBOT: ring modulation at a low pitch, a classic vocoder-ish robot voice */
   /* v0.241: VOCODER and TALKBOX take your voice as the shape of a synth */
   /* v1.0: only the vocoded sound is heard and sent to SPACE / ECHO (the plain voice used to leak through there); level matched to a plain vocal */
-  let wet = g;
+  /* BIG MIC: the voice goes through the condenser colour first; the sends (SPACE, ECHO) take the coloured voice */
+  const src = bigMicOn(v) ? bigMicChain(ctx, g) : g;
+  let wet = src;
   if (v.fx === 'vocoder' || v.fx === 'talkbox') {
     const tb = v.fx === 'talkbox',
       car = voxCarrier(v, t, dur, tb),
@@ -125,9 +127,9 @@ function playVox(i, t) {
     ro.stop(t + dur + 0.3);
     rm.connect(dest);
     dry.connect(dest);
-    g.connect(dry);
-    g.connect(rm);
-  } else g.connect(dest);
+    src.connect(dry);
+    src.connect(rm);
+  } else src.connect(dest);
   if (v.space && M.plate) {
     const sg = G(0.9);
     wet.connect(sg).connect(M.plate);
@@ -903,4 +905,76 @@ function voxPreview(i) {
     }
   }
   playVox(i, now);
+}
+
+/* ---------- BIG MIC (2026-12-18): a phone take coloured like a large-diaphragm condenser ----------
+   Wim asked how to make the phone's MEMS mic sound like a large-diaphragm studio condenser on vocals.
+   The record-time STUDIO cleanup (44b-studio.js) already removes noise and room, balances the tone
+   towards a studio vocal and compresses twice; BIG MIC adds the condenser's CHARACTER at playback,
+   non-destructively (the stored take is never touched):
+     body      low shelf +2.5 dB at 160 Hz (the proximity effect of singing close to a big capsule)
+     box       -1.5 dB at 350 Hz (the small-capsule boxiness)
+     presence  a broad +2 dB lift around 4.5 kHz
+     sibilance -1.5 dB at 7.5 kHz (presence and air stack up there: a static de-ess)
+     air       high shelf +3 dB from 11 kHz
+     colour    a gentle asymmetric soft clip (even harmonics, like the transformer/tube stage)
+     glue      a light compressor (2.5:1, slow attack), then a measured make-up gain
+   Make-up: BIGMIC_MAKEUP is measured, not guessed — the chain is RMS-matched to the plain take on
+   a sung "ah" (harmonics through four formants) at 110, 150, 200 and 260 Hz, at autoLoud's level (-16 dBFS over the sung part) in headless Chrome, so
+   an A/B is never won by loudness. The Web Audio compressor adds its own fixed make-up, so the match
+   holds at that level; a quieter passage comes out a little louder, as a compressor should.
+   What it cannot do: the cardioid's rejection of the room, or the big capsule's low self-noise.
+   ON by default for takes from your own mic (v.mic === 'big', set by the recorders); a dug or loaded
+   vocal stays as it is (no v.mic) unless you switch BIG MIC on in FINE TUNE; v.mic === 'phone' is off.
+   Vocoder and talkbox skip it (only the carrier is heard there).
+   BIGMIC_AB is the TODAY item's override (null = each pad's own setting); tnResetAB clears it. */
+let BIGMIC_AB = null;
+const BIGMIC_MAKEUP = 0.73; /* measured: -0.6..+0.7 dB from the plain take for voices at 110-260 Hz */
+function bigMicOn(v) {
+  if (v.fx === 'vocoder' || v.fx === 'talkbox') return false;
+  if (BIGMIC_AB !== null) return BIGMIC_AB;
+  return v.mic === 'big';
+}
+/* the chain on any context (the app's ctx, or an OfflineAudioContext for the measurement): input → output node */
+function bigMicChain(ac, input) {
+  const bq = (type, f, q, g) => {
+    const b = ac.createBiquadFilter();
+    b.type = type;
+    b.frequency.value = f;
+    b.Q.value = q;
+    b.gain.value = g || 0;
+    return b;
+  };
+  const sh = ac.createWaveShaper(),
+    c = new Float32Array(2048),
+    k = 1.2,
+    off = 0.12,
+    nrm = Math.tanh(k * (1 + off)) - Math.tanh(k * off);
+  for (let i = 0; i < c.length; i++) {
+    const x = (i / (c.length - 1)) * 2 - 1;
+    c[i] = (Math.tanh(k * (x + off)) - Math.tanh(k * off)) / nrm;
+  }
+  sh.curve = c;
+  sh.oversample = '2x';
+  const cp = ac.createDynamicsCompressor();
+  cp.threshold.value = -18;
+  cp.ratio.value = 2.5;
+  cp.attack.value = 0.01;
+  cp.release.value = 0.12;
+  cp.knee.value = 8;
+  const mk = ac.createGain();
+  mk.gain.value = BIGMIC_MAKEUP;
+  let n = input;
+  [
+    bq('highpass', 75, 0.7),
+    bq('lowshelf', 160, 0.7, 2.5),
+    bq('peaking', 350, 1, -1.5),
+    bq('peaking', 4500, 0.6, 2),
+    bq('peaking', 7500, 3, -1.5),
+    bq('highshelf', 11000, 0.7, 3),
+    sh,
+    cp,
+    mk
+  ].forEach(x => (n = n.connect(x)));
+  return n;
 }

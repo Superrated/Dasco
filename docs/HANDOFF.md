@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.923)
+## Now (main v1.897 · beta v1.924)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -94,6 +94,10 @@ STEEL DRUM softer; FM STRINGS and FM FULL STRINGS darker; HORN ENSEMBLE swells. 
 OB BRASS (the old sound won), FAT SOFT LEAD, SILK POLY (the same). Still on TODAY: SOFT HORNS, RIDE STAB, VELVET STAB (`THICK_ON`).
 The six `hook-snd-*` calibration pairs are parked, unrated. `tools/hook-params/` = the parameter ruler.
 
+- **BIG MIC (beta v1.924, 44-vocals.js `bigMicChain`):** a phone take coloured like a large-diaphragm condenser at
+  playback (body, presence, air, soft clip, light compression; RMS-matched, `BIGMIC_MAKEUP` measured). On by default for
+  takes from your own mic (`v.mic='big'`), off for dug/loaded vocals; per-pad switch in FINE TUNE › ROOM & MIC. Waits
+  for Wim's ear (TODAY `vox-big-mic`).
 - **UI pass (v1.920, on beta, UI only, no sound change):** bugs A1-A9 of the 2026-12-18 UI audit fixed (queued card lands on
   NEXT, writer keys fit 780-800 px, SONG tile names one line, STYLE scale chips for all six scales, tweak chips/bubble text no
   longer cut, toast off the bar labels, finish-card spacing). The rest (polish B-F, concept gaps, tweak/writer rework) waits
@@ -148,8 +152,9 @@ pushes; whoever ships updates this handoff and the relevant
 
 - The queue on `beta` (v1.915) is 43 items in batches of six; Wim rated 42 on 2026-12-18 (export above); only
   `str-room-above` is unrated. Earlier exports: `docs/listening/`; the 2026-12-13 chat ratings: `docs/handoff-archive/`.
-- **The queue on `beta` (v1.923) is 9 items** (Wim 2026-12-18: "remove everything except this and the edited sounds"):
-  group PHRASE ENDS (five `pown-*`, `drum-pickup-ghost`, all rated) and the three unrated sound upgrades. The twelve rated
+- **The queue on `beta` (v1.924) is 10 items** (Wim 2026-12-18: "remove everything except this and the edited sounds"):
+  group PHRASE ENDS (five `pown-*`, `drum-pickup-ghost`, all rated), the three unrated sound upgrades, and
+  `vox-big-mic` (BIG MIC, v1.924: needs a recorded vocal on a pad; it plays Wim's own pads). The twelve rated
   sound items are retired (`TODAY_DECIDED`); every other item is PARKED by `TODAY_NOW` (48a-today-items.js): definition,
   flag, ratings and tests stay.
   Parked and unrated: the six `hook-snd-*` calibration pairs, the `dom-*` chord items, `str-room-above`. The 42 items

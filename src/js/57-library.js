@@ -879,6 +879,7 @@ function voxPut(v) {
   S.vox[k].bufR = null;
   S.vox[k].name = v.name;
   S.vox[k].credit = v.credit || null;
+  S.vox[k].mic = null; /* BIG MIC stays off for a loaded or dug vocal until switched on in FINE TUNE */
   try {
     playVox(k, ctx.currentTime + 0.03);
   } catch (e) {

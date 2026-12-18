@@ -1968,6 +1968,8 @@ function voxSheet(i, tab) {
         v.bufF = null;
         v.plan = false;
         v.name = name;
+        /* BIG MIC (2026-12-18): your own mic's take gets the condenser colour; a loaded file stays as it is */
+        v.mic = rec ? 'big' : null;
         /* a sung take gets the gentle KEY FIX and is heard in the groove straight away */ if (rec) {
           v.fix = true;
           S.voxJust = i;
@@ -2223,6 +2225,22 @@ function voxSheet(i, tab) {
           if (v[f]) x.classList.add('on');
           return x;
         };
+        /* BIG MIC: the large-diaphragm condenser colour (44-vocals.js), per pad */
+        const bigMicBtn = () => {
+          const x = btn('BIG MIC', () => {
+            v.mic = v.mic === 'big' ? 'phone' : 'big';
+            sgtSay(
+              v.mic === 'big'
+                ? 'BIG MIC: your phone take coloured like a big studio condenser. Warmer body, more presence, a bit of air.'
+                : 'BIG MIC off: the take as your phone heard it.'
+            );
+            saveSoon();
+            voxSheet(i, 'style');
+            play();
+          });
+          if (v.mic === 'big') x.classList.add('on');
+          return x;
+        };
         const step = d => () => {
           v.tune = clamp((v.tune || 0) + d, -12, 12);
           v.bufT = null;
@@ -2248,8 +2266,8 @@ function voxSheet(i, tab) {
           ),
           el('p', 'vlab', 'TIMING'),
           row(btn('−', nstep(-1)), el('span', 'val', nlab), btn('+', nstep(1))),
-          el('p', 'vlab', 'ROOM'),
-          row(sw('echo', 'ECHO'), sw('space', 'SPACE')),
+          el('p', 'vlab', 'ROOM & MIC'),
+          row(sw('echo', 'ECHO'), sw('space', 'SPACE'), bigMicBtn()),
           row(
             btn('✂ START & END', () => voxTrimSheet(i)),
             btn('◂ SOUNDS', () => ((S.voxMore = false), voxSheet(i, 'style')))

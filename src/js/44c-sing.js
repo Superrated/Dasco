@@ -65,6 +65,7 @@ function singPut(i, buf, name, noSave) {
   v.plan = false;
   v.name = name;
   v.fix = true;
+  v.mic = 'big'; /* BIG MIC (2026-12-18): a take from your own mic gets the condenser colour */
   S.voxJust = i;
   if (!noSave)
     try {
