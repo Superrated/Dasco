@@ -14,7 +14,8 @@ in `24b-talk.js`: `bar` = call bar 1, air, answer bar 3, air; `two` = two and tw
 (`TALK_REST`, read by `leadNote`; `talkHookBar` in the pocket map and the yield), the strings echo the call bar's own notes, at most four a bar
 (`strFromHook(kind, r, space)`); the dealer picks the spacing by the hook's first phrase (`talkSpacePick`; `WIDE_OLD` = none). TODAY: `wide-bar-r1`,
 `wide-two-italo`, `wide-last-r22`, and 15 `strsnd-*` items (every strings sound against SOLINA or PIZZICATO, kind `strsnd`). The queue: the five rated CALL AND RESPONSE /
-ONE ANSWER items (the sheet opens past them), the nine bass items, then these 18: 32 in six batches. Lane file: `docs/handoffs/answer-step.md`.
+ONE ANSWER items (the sheet opens past them), the nine bass items, then these 18: 32 in six batches. Lane file: `docs/handoffs/answer-step.md`. **Next in that lane (Wim): two more spacings, ONE AND ONE (answer a beat after
+the call, bar 2) and FOUR AND FOUR (answer in bars 5-8), as TODAY items; the timing research is in the lane file.**
 
 **Beta v1.937 (2026-12-18): THE BASS CARD REWRITE (Wim: fix all four leans, look at pinned notes for pedal bass).**
 `BASS_LIB2` (data/patterns.json, same indexes + ITALO OCTAVES 10-11), `bassPatSet` / `BASSPAT_OLD` swaps lines, decks, world

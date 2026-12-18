@@ -65,6 +65,22 @@ His wishes on record: stabby brass responses; other seats to start with: piano o
   (`talkSpacePick`: 60 / 25 / 15 over the three). `WIDE_OLD` = no spacing. TODAY `wide-bar-r1`, `wide-two-italo`, `wide-last-r22`.
   Open after his ear: which spacings stay, a chip to change the spacing on the card's tweak page (`SGT_HINTS` then), the same in
   song mode (a section without strings keeps the whole hook: the gate asks `x.on('hstr', 1)`), 8-bar spacings (call 1-2, answer 7-8).
+- **NEXT (Wim, 2026-12-18 evening: "add it to the handover to the next chat"): two more spacings, from the timing research.**
+  Build both as `TALK_SPACE` entries with TODAY items next to the three `wide-*` items (kind strcard, saved grooves):
+  - `one` ONE AND ONE: call in bar 1, answer in bar 2, starting about one beat after the call's last note (call bar 3,
+    answer bar 4 likewise). This is the spacing the research names as the groove lock; the three built ones are all
+    wider (a bar of air) or ride on the hook's own gap.
+  - `eight` FOUR AND FOUR: hook bars 1-4, answer bars 5-8 (the classic 8-bar period). Needs the map to reach past the
+    four written bars: the answer is written into patB or an 8-bar answer pattern; `talkHookBar` reads bar % 8.
+  Research (sources in the chat of 2026-12-18): gap length shapes the feel: up to half a beat reads as displacement, half
+  to one beat urgent, 1-2 beats anticipation with momentum, more than 2 beats a dramatic pause; one guide claims an
+  exact one-beat gap locks hardest in funk at 98-115 BPM; defaults 1-2 beats, about one beat after a vocal, a full bar
+  only at the arrangement level. Phrases are 1, 2 or 4 bars; 2+2 and 4+4 feel settled, 3+1 urgent; the call sits in the
+  first half of a 2-bar or the first bar of a 4-bar phrase. Answer selectively (one example: only gaps of 1.5 bars or
+  more, shorter ones left empty); bass or guitar, not both. Later, song mode: shrink the exchange toward the chorus
+  (2-bar in the verse, 1-bar in the pre-chorus, half a bar in the chorus). Where this sits against the built spacings:
+  A BAR APART (Wim's example) = the dramatic end; TWO AND TWO = the default; THE LAST BAR = uneven, urgent. These are
+  arrangers' rules of thumb from one production guide plus theory basics, not studies: his ear decides.
 - **STRING SOUND session, beta v1.937 (Wim: "some are not really good string sounds"):** 15 `strsnd-*` TODAY items, each strings
   sound against one reference on a saved groove (the ten that hold against SOLINA, the five short ones against PIZZICATO). After
   his picks: retire or fix the losers (`SOUNDS.hstr`, `STRP` in 45-sounds.js, `STR_SUSTAINING` in 47-groove.js); this decides which
