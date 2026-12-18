@@ -1774,6 +1774,29 @@ const TODAY = [
     kind: 'ansfit',
     sides: [true, false],
     grv: 'f16'
+  },
+  /* FILTER MOVES THE LADDER (2026-12-18, 43-mi.js fladOn/fladMul/lpfChan, FLAD_OLD). Both sides have the hook's FILTER knob
+     at the same spot; on one it closes/opens only the tone filter after the voice (as before), on the other it moves the
+     synth's own ladder (resonance and envelope ride along). lpfR = the knob's position as a ratio of its home. */
+  {
+    id: 'snd-flad-dark',
+    g: 'SOUND QUALITY',
+    t: 'SOUND QUALITY · HOOK FILTER TURNED DOWN',
+    q: "A fresh groove, the same notes on both sides, the hook's FILTER knob turned down to dark on both. One side darkens it with a tone filter after the synth (as before); on the other the synth's own filter closes, like on a real synth. Which dark hook sounds better?",
+    kind: 'flad',
+    sides: [true, false],
+    lpfR: 0.35,
+    grv: 'f6'
+  },
+  {
+    id: 'snd-flad-open',
+    g: 'SOUND QUALITY',
+    t: 'SOUND QUALITY · HOOK FILTER TURNED UP',
+    q: "A fresh groove, the same notes on both sides, the hook's FILTER knob turned up to bright on both. One side only opens a tone filter after the synth (as before); on the other the synth's own filter opens, so the sweep and the resonance move up too. Which bright hook sounds better?",
+    kind: 'flad',
+    sides: [true, false],
+    lpfR: 2.5,
+    grv: 'f3'
   }
 ];
 
@@ -1945,6 +1968,8 @@ const TODAY_KEEP = [
   'ansfit-f20-italo',
   'ansfit-f9-french',
   'ansfit-f16-live',
+  'snd-flad-dark',
+  'snd-flad-open',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2004,7 +2029,9 @@ const TODAY_NOW = [
   'snd-ovs',
   'ansfit-f20-italo' /* THE FITTER (2026-12-18, the ANSWER step, stage 2): fresh grooves f20, f9, f16 */,
   'ansfit-f9-french',
-  'ansfit-f16-live'
+  'ansfit-f16-live',
+  'snd-flad-dark' /* FILTER MOVES THE LADDER (2026-12-18, evening): fresh grooves f6, f3 */,
+  'snd-flad-open'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

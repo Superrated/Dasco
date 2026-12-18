@@ -230,7 +230,36 @@ const PACK_AIR = packTab('air'),
       ? PACK_AIR[S.pack]
       : 1;
 const lpfEff = p => Math.round(Math.min(18000, lpfHz(p) * ((LPMUL[p] || {})[sndId(p)] || 1) * packAir(p)));
+/* FILTER MOVES THE LADDER (2026-12-18, Wim: "Yes that seems like the way to go"; TODAY flad). On a hook sound that plays
+   through the worklet's ladder, the TWEAK FILTER knob now moves the ladder's own cutoff (the Moog-style sweep: the
+   resonance and the filter envelope ride along) instead of only the channel low-pass after the voice. The knob still
+   stores S.lpf.lead and shows the same words; its ratio to the sound's home cutoff (1 at the default position) is the
+   ladder's multiplier (x0.2 .. x4, on top of the song section's opening S.hkOpen), and the channel low-pass follows
+   gently (ratio^0.35) so the far ends still sound finished. DX, clav and house piano hooks keep the channel filter
+   only, as before. FLAD_OLD = the knob drives the channel low-pass only (as before). */
+const fladOn = () => {
+  if (FLAD_OLD || typeof HOOK2 === 'undefined') return false;
+  const k = hkMap(hookTone()),
+    P = HOOK2[k];
+  /* the clavs and the house piano play off the worklet (42-voices.js hookNote), so they have no ladder */
+  return !!(P && P.L && P.L.length && !P.dx && k !== 'housepiano' && k !== 'dxclav' && k !== 'dxclav3');
+};
+const fladRatio = () => lpfHz('lead') / LPF_DEF.lead;
+const fladMul = () => (fladOn() ? Math.max(0.2, Math.min(4, fladRatio())) : 1);
+/* the cutoff the channel low-pass node plays (lpfEff stays the knob's own reading) */
+const lpfChan = p =>
+  p === 'lead' && fladOn() ? Math.round(Math.min(18000, lpfEff(p) / fladRatio() * Math.pow(fladRatio(), 0.35))) : lpfEff(p);
+/* the hook ladder's opening: the song section's (hookOpen) times the FILTER knob's */
+function hkCutPost(t) {
+  if (typeof miPost !== 'function' || (t == null && !ctx)) return; /* an event without a time would stall the worklet's queue */
+  try {
+    miPost({ t: t == null ? ctx.currentTime : t, ev: 'hkcut', v: Math.round((S.hkOpen || 1) * fladMul() * 1000) / 1000 });
+  } catch (e) {
+    quiet(e);
+  }
+}
 function setLPF(p) {
-  if (M.lpf && M.lpf[p]) M.lpf[p].frequency.setTargetAtTime(lpfEff(p), ctx.currentTime, 0.03);
+  if (M.lpf && M.lpf[p]) M.lpf[p].frequency.setTargetAtTime(lpfChan(p), ctx.currentTime, 0.03);
+  if (p === 'lead' && ctx) hkCutPost(); /* FILTER MOVES THE LADDER */
 }
 const keysKind = () => S.keysSound || ERA[S.era].keys;

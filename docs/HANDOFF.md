@@ -5,7 +5,13 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.946)
+## Now (main v1.897 · beta v1.947)
+
+**Beta v1.947 (2026-12-18, evening): FILTER MOVES THE LADDER (Wim: "Yes that seems like the way to go").** On a hook sound that
+plays through the worklet ladder, the TWEAK FILTER knob now moves the ladder's own cutoff (`fladOn`/`fladMul`/`lpfChan`/`hkCutPost`
+in 43-mi.js: knob ratio to its home, x0.2..x4, times the section's `S.hkOpen`), so resonance and the filter envelope ride along; the
+channel low-pass follows gently (ratio^0.35). DX, clav and house piano hooks keep the channel filter only. `FLAD_OLD` = as before.
+TODAY: `snd-flad-dark` (f6, knob at 0.35x), `snd-flad-open` (f3, 2.5x). Guard: `flad_filter_moves_the_ladder`.
 
 **Beta v1.946 (2026-12-18): THE FITTER, the ANSWER step's stage 2 (lane file `docs/handoffs/answer-step.md`).** Every strings card
 plays around the hook: an entry never starts inside a sounding hook note (`ansFit` in patFor, 24b-talk.js), the TRILL holds under the

@@ -89,13 +89,13 @@ function handBar(b, t, x) {
     if (!h || h.p !== p) {
       if (M.lpf[p]) {
         M.lpf[p].frequency.cancelScheduledValues(t);
-        M.lpf[p].frequency.setTargetAtTime(lpfEff(p), t, 0.08);
+        M.lpf[p].frequency.setTargetAtTime(lpfChan(p), t, 0.08);
       }
       delete handOn[p];
     }
   if (!h || !M.lpf[h.p]) return;
   const f = M.lpf[h.p].frequency,
-    base = lpfEff(h.p),
+    base = lpfChan(h.p),
     hz = v => Math.max(180, Math.min(18000, base * v));
   f.cancelScheduledValues(t);
   f.setValueAtTime(hz(h.a), t);
@@ -107,7 +107,7 @@ function handReset() {
   for (const p in handOn) {
     if (M.lpf[p]) {
       M.lpf[p].frequency.cancelScheduledValues(ctx.currentTime);
-      M.lpf[p].frequency.setTargetAtTime(lpfEff(p), ctx.currentTime, 0.05);
+      M.lpf[p].frequency.setTargetAtTime(lpfChan(p), ctx.currentTime, 0.05);
     }
     delete handOn[p];
   }
@@ -684,7 +684,7 @@ function barStart(t, x) {
         M.plSend.lead.gain.setTargetAtTime(k != null ? base + 0.55 * k : base, t, 0.3);
       }
       if (M.lpf && M.lpf.lead && k != null) M.lpf.lead.frequency.setTargetAtTime(900 + 11000 * k * k, t, 0.4);
-      else if (M.lpf && M.lpf.lead && S._bloomWas) M.lpf.lead.frequency.setTargetAtTime(lpfEff('lead'), t, 0.3);
+      else if (M.lpf && M.lpf.lead && S._bloomWas) M.lpf.lead.frequency.setTargetAtTime(lpfChan('lead'), t, 0.3);
       S._bloomWas = k != null;
     }
     if (b.vox && !F.length) {
@@ -731,7 +731,7 @@ function oneNoteSweep(x) {
   const b = x.b;
   if (!S.hookOne || !ctx || !M.lpf || !M.lpf.lead || (b && b.hand && b.hand.p === 'lead')) return;
   const q = x.bar % 4,
-    base = lpfEff('lead'),
+    base = lpfChan('lead'),
     f = M.lpf.lead.frequency,
     at = v => Math.max(180, Math.min(18000, base * 0.25 * Math.pow(4.4, v)));
   f.cancelScheduledValues(x.t);

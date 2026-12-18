@@ -2491,6 +2491,7 @@ let STRTURN_OLD = false; /* TURN SEAM FIX 2: true = the pre-fix strings at the b
 let KEYFIX_OLD = false; /* KEY FIX TIMED: true = the pre-fix KEY FIX / TUNE schedule — queued plan entries dropped, only the last shift heard (the v1.830 vendor behaviour) */
 let HKZDF_OLD = false; /* HOOK FILTER 2 (2026-12-18): true = the hook's old ladder; beta default: zero-delay ladder at 2x (miCfg hkZdf) */
 let HKWALK_OLD = false; /* HOOK WANDER (2026-12-18): true = held hook notes sit still; beta default: slow pitch/cutoff walk (miCfg hkWalk) */
+let FLAD_OLD = false; /* FILTER MOVES THE LADDER (2026-12-18): true = the hook FILTER knob drives only the channel low-pass, as before */
 let OVS_OLD = false; /* DIRT OVERSAMPLED (2026-12-18): true = bass bite and tape drives at 'none' as before; beta default 2x on RICH (ovsSync) */
 let VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER (ear-ratified 2026-12-16): true = the pre-taper strings vibrato, full depth at every pitch; the shipped default tapers the depth above MIDI 80 (half at MIDI 89) — the flag rides miCfg into the worklet */
 let VOXCUT_OLD = true; /* Wim 2026-12-17, blind, STRONG: AS SHIPPED (OPEN) — the old open VOX SYNTH stays */ // /* PATCH CUTOFF FIX 1 (2026-12-16): true = voxsynth/talkbox with their v1.879 never-closing filters (sustains 18.4 / 14.9 kHz at C4) */

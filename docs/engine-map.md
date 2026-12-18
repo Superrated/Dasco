@@ -295,6 +295,7 @@ post[p] ─> ROOM early reflections ─> musicBus             │
 
 - **Oversampling:** guitar amp shaper '2x' (RICH) / 'none' (LIGHT);
   v1.945 beta: bass bite and master TAPE '2x' on RICH (`ovsMode`, `OVS_OLD`),
+  v1.947 beta: the hook FILTER knob drives the ladder cutoff via hkcut (`fladMul`, `FLAD_OLD`),
   the hook ladder as `Ladder2` at 2x (`HK_ZDF`, `HKZDF_OLD`).
   Every other WaveShaper — per-part GRIT, bass shaper,
   WARMTH band — never has `oversample` set, so it runs

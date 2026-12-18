@@ -85,6 +85,7 @@ const TN_SIDE = {
   hkzdf: v => (v ? 'NEW HOOK FILTER' : 'AS IT WAS'),
   hkwalk: v => (v ? 'NOTES WANDER' : 'AS IT WAS'),
   ovs: v => (v ? 'CLEAN DRIVE' : 'AS IT WAS'),
+  flad: v => (v ? 'THE SYNTH FILTER MOVES' : 'TONE FILTER ONLY'),
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
   basspat: v => (v ? 'REWRITTEN LINE' : 'AS IT WAS'),
   basspin: v => (v ? 'HELD AT HOME' : 'FOLLOWS THE CHORDS'),
@@ -133,7 +134,7 @@ function tnResetAB() {
   FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
   HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
   STRTURN_OLD = false; /* TURN SEAM FIX 2: the shipped default keeps the strings' written notes at the turn */
-  HKZDF_OLD = HKWALK_OLD = OVS_OLD = false; /* HOOK FILTER 2, HOOK WANDER, DIRT OVERSAMPLED (2026-12-18): on for Wim's ear on beta */
+  HKZDF_OLD = HKWALK_OLD = OVS_OLD = FLAD_OLD = false; /* HOOK FILTER 2, HOOK WANDER, DIRT OVERSAMPLED (2026-12-18): on for Wim's ear on beta */
   VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER: the shipped default tapers the strings vibrato at the top */
   STRPASS_OLD = false; /* STRINGS MIGRATION: the shipped default is the strings resolution pass (50i-strpass.js) */
   STRCH_OFF = false;
@@ -475,6 +476,7 @@ function tnSetup(x) {
   if (x.kind === 'domsoft') DOMSOFT = x.sides[TN && TN.side ? TN.side : 0] || 0; /* DOMINANT CHORDS SOFTENED: set before the groove loads (applyScale reads it) */
   if (x.kind === 'strroom') STRROOM_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* CARD ROOM: read at every strings note */
   if (x.kind === 'hookroom') hookRoomSet(!!x.sides[TN && TN.side ? TN.side : 0]); /* HOOK ROOM: level, grid, echo together */
+  if (x.kind === 'flad') FLAD_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* FILTER MOVES THE LADDER: read by setLPF / hkCutPost */
   if (x.kind === 'hkzdf' || x.kind === 'hkwalk' || x.kind === 'ovs') {
     /* HOOK FILTER 2 / HOOK WANDER / DIRT OVERSAMPLED (2026-12-18): playback-time A/B, same notes; the hook flags ride miCfg */
     const on = !!x.sides[TN && TN.side ? TN.side : 0];
@@ -582,6 +584,12 @@ function tnSetup(x) {
     S.hookTone = x.tone;
   /* HOOK SOUND PAIRS (calibration): the two sides are two hook sounds on the same saved groove — nothing
      else differs. THIN LEADS THICKENED: the pinned sound (x.tone) with its patch old or new. */
+  if (x.lpfR) {
+    /* FILTER MOVES THE LADDER: both sides hear the hook's FILTER knob at the same position (ratio to its home), only where
+       that knob acts differs; set after the deal/cache on every setup, then applied to the channel and the ladder */
+    S.lpf = Object.assign({}, S.lpf, { lead: Math.round(LPF_DEF.lead * x.lpfR) });
+    if (ctx) setLPF('lead');
+  }
   if (x.kind === 'hooksnd') S.hookTone = x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'strsnd') S.strSnd = x.sides[TN && TN.side ? TN.side : 0]; /* STRING SOUND: two strings sounds on one saved groove */
   if (x.kind === 'thick') {
@@ -734,6 +742,9 @@ function tnApply(x, side) {
   } else if (x.kind === 'basspin') {
     BASSPIN_OFF = !v; /* PINNED BASS: the card is parsed again with or without its pins, the rest of the groove stays */
     bassPatSet(BASSPAT_OLD, true);
+  } else if (x.kind === 'flad') {
+    FLAD_OLD = !v; /* FILTER MOVES THE LADDER: the channel and the ladder take the knob again, live */
+    if (ctx) setLPF('lead');
   } else if (x.kind === 'hkzdf' || x.kind === 'hkwalk' || x.kind === 'ovs') {
     /* HOOK FILTER 2 / HOOK WANDER / DIRT OVERSAMPLED: re-post the cfg / re-set the shapers, so the side switches live */
     if (x.kind === 'hkzdf') HKZDF_OLD = !v;

@@ -385,7 +385,7 @@ function ensureAudio() {
     M.drv[p] = ctx.createWaveShaper();
     M.drvOut[p] = G(1);
     setDrive(p);
-    M.lpf[p] = BQ('lowpass', lpfEff(p), 0.62);
+    M.lpf[p] = BQ('lowpass', lpfChan(p), 0.62);
     /* v1.425 the slow filter drift is stepped once a beat from the sequencer (driftStep), not an LFO: a filter moved by an LFO is recomputed
        every sample (about 7 times the work), a step every beat is inaudible on a drift this slow */
     if (DRIFT[p]) (M.drift = M.drift || {})[p] = { f: DRIFT[p][0], depth: DRIFT[p][1], ph: 0, t: 0 };
@@ -2117,11 +2117,7 @@ function hookOpen(t) {
   }
   v = Math.round(v * 1000) / 1000;
   S.hkOpen = v;
-  try {
-    miPost({ t, ev: 'hkcut', v });
-  } catch (e) {
-    quiet(e);
-  }
+  hkCutPost(t); /* FILTER MOVES THE LADDER: the section's opening times the FILTER knob's */
 }
 const PACK_TOP = packTab('top');
 /* v1.508 per-pack sub trim on the master mSub shelf, from the 10 WAV grooves: rink had 1% sub (its 808 kick
