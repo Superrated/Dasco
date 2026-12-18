@@ -7,6 +7,8 @@ Grep them, don't read them whole. Code state only here — no listening results 
 
 ## Now (main v1.897 · beta v1.948)
 
+**Lane RECORD FIT (2026-12-18, evening; Wim chose all four stages):** `tools/lab/recordfit.py` scores how record-like each layer sits with its band (corpus-trained, picks the real layer of 4 on unseen records 69%; diagnostic, not a gate). 200 deals: median 0.46 vs records 0.61, keys and guitar furthest off. **Next: stage 2, three A/B items (KEYS UP, STRING VOICINGS, HOOK OCTAVES). Lane file `docs/handoffs/record-fit.md`, section NEXT CHAT STARTS HERE.**
+
 **Beta v1.948 (2026-12-18, evening): MIX VOICED TO THE ANALYZER CORPUS** (`docs/mix-corpus-2026-12-18.md`). The 20 frozen grooves
 rendered and measured against the Song Analyzer's 28 records: kick sub owned the low end, the bass's octave and 120-250 thin, low mids
 thick, top bright, mids wide; the bass's compressor ate bass lifts. `MIXC` offsets in 40-audio.js (bass level now after its compressor,
