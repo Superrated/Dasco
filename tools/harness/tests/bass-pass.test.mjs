@@ -132,7 +132,7 @@ export function register(t) {
     same('s7393', fx('grooves.json').find(x => x.seed === 7393).snap);
     same('r23', fx('test-grooves.json').find(x => x.seed === 390032).snap);
     const items = JSON.parse(evalIn(app, `JSON.stringify(TODAY.filter(x=>x.kind==='basspass').map(x=>[x.id,x.grv,x.off||null]))`));
-    assert.deepEqual(items, [['bass-pass-root', 's7393', null], ['bass-pass-italo', 'r23', null], ['bass-pass-moog', 'm238570', null]]);
+    assert.deepEqual(items, [['bass-pass-root', 's7393', 'parked'], ['bass-pass-italo', 'r23', 'parked'], ['bass-pass-moog', 'm238570', 'parked']] /* 2026-12-18: parked with the rest of the queue (TODAY_NOW), still defined */);
     /* the MOOG specimen is frozen from a lab deal (no fixture file): both sides planned from the app's own copy */
     const snap = evalIn(app, `JSON.stringify(TODAY_GROOVES.m238570)`);
     const plan = async old => {

@@ -94,7 +94,7 @@ const KPASS = `() => { ensureAudio(); const o = {};
       const xc = TODAY.find(t => t.id === 'chord-colours-inkey');
       o.items = [!!xi, !!xc, xi && xi.kind, xc && xc.kind];
       const active = tdOrder().map(i => TODAY[i].id);
-      o.onSheet = active.includes('keys-passing-chord') && active.includes('chord-colours-inkey');
+      o.onSheet = [xi, xc].every(t => t && (!t.off || t.off === 'parked')); /* 2026-12-18: parked with the rest of the queue, not deleted */
       return o; }`;
 const LOOP8 = `()=>{ensureAudio();S.loop8=true;const o={cards:0,bad:[],newHole:0,moved:0,thicker:0};
       const bar=(a,k)=>a.slice(k*16,k*16+16),cnt=a=>a.filter(e=>e&&(e.t==='line')).length;
@@ -158,7 +158,7 @@ export function register(t) {
     const r = await probe(KPASS);
     assert.ok(r.off == null, `setCi: the keys never take the passing chord: ${JSON.stringify(r)}`);
     assert.deepEqual([...r.items], [true, true, 'kpass', 'colour'], `both TODAY items exist with their kinds: ${JSON.stringify(r)}`);
-    assert.ok(r.onSheet, `both items are on the sheet: ${JSON.stringify(r)}`);
+    assert.ok(r.onSheet, `both items are live or parked, never deleted: ${JSON.stringify(r)}`);
   });
 
   t.test('loop8_strings_answer', async () => {

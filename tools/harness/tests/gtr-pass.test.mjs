@@ -116,6 +116,6 @@ export function register(t) {
   t.test('gtr_pass_today_items', async () => {
     const app = await loadWholeApp();
     const items = JSON.parse(evalIn(app, `JSON.stringify(TODAY.filter(x=>x.kind==='gtrpass').map(x=>[x.id,x.grv,x.off||null,!!TODAY_GROOVES[x.grv]]))`));
-    assert.deepEqual(items, [['gtr-pass-ring', 'g1077984', null, true], ['gtr-pass-knock', 'g1141336', null, true]]);
+    assert.deepEqual(items, [['gtr-pass-ring', 'g1077984', 'parked', true], ['gtr-pass-knock', 'g1141336', 'parked', true]] /* 2026-12-18: parked with the rest of the queue (TODAY_NOW), still defined */);
   });
 }

@@ -75,7 +75,7 @@ export function register(t) {
   t.test('arranger_today_items_replay_saved_grooves_the_arranger_changes', async () => {
     const app = await loadWholeApp();
     const items = JSON.parse(evalIn(app, `JSON.stringify(TODAY.filter(x=>x.kind==='arr').map(x=>[x.id,x.grv,x.off||null,!!TODAY_GROOVES[x.grv]]))`));
-    assert.deepEqual(items, [['arr-notcoherent-1', 'w1', null, true], ['arr-notcoherent-18', 'w18', null, true], ['arr-rubbing-10', 'w10', null, true], ['arr-italo-23', 'r23', null, true]]);
+    assert.deepEqual(items, [['arr-notcoherent-1', 'w1', 'parked', true], ['arr-notcoherent-18', 'w18', 'parked', true], ['arr-rubbing-10', 'w10', 'parked', true], ['arr-italo-23', 'r23', 'parked', true]] /* 2026-12-18: parked with the rest of the queue (TODAY_NOW), still defined */);
     for (const [id, grv] of items) {
       const a2 = await loadWholeApp();
       const st = JSON.parse(evalIn(a2, `(()=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;

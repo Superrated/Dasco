@@ -1070,3 +1070,39 @@ const TODAY_KEEP = [
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
 });
+/* THE QUEUE NOW (Wim, 2026-12-18: "remove everything except this and the edited sounds"): the sheet shows the phrase
+   ends first, then the fifteen upgraded hook sounds, old against new. Every other item is PARKED: its definition, flag,
+   ratings and tests stay, the sheet skips it. The 42 items he rated on 2026-12-18 are in docs/listening/; the six
+   hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
+   by adding it here. */
+const TODAY_NOW = [
+  'pown-live-drummer',
+  'pown-house-drummer',
+  'pown-italo-strings',
+  'pown-live-keys',
+  'pown-italo-hook',
+  'drum-pickup-ghost',
+  'hook-thick-fatsoft',
+  'hook-thick-fmgrowl',
+  'hook-thick-fmwah',
+  'hook-thick-fmsax',
+  'hook-up-lofisq',
+  'hook-up-steelpan',
+  'hook-up-dxstrings',
+  'hook-up-dxfullstr',
+  'hook-up-silkpoly',
+  'hook-up-odyssey',
+  'hook-up-obbrass',
+  'hook-up-hornens',
+  'hook-up-softhorns',
+  'hook-up-ridestab',
+  'hook-up-velvetstab'
+];
+TODAY.forEach(x => {
+  if (!x.off && !TODAY_NOW.includes(x.id)) x.off = 'parked';
+});
+TODAY.sort((a, b) => {
+  const i = TODAY_NOW.indexOf(a.id),
+    j = TODAY_NOW.indexOf(b.id);
+  return (i < 0) - (j < 0) || (i >= 0 ? i - j : 0);
+});
