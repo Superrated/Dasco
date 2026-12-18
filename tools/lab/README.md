@@ -5,6 +5,9 @@ on its seed; dealing twice gives byte-identical notes).
 
     node tools/lab/deal.mjs --n=1000 [--seed0=1000] [--pre='FLAG_OLD=true'] > /tmp/deal.json
 
+**Run sizes (2026-12-18, faster testing):** while building, `--n=50` (deal.mjs / strdeal.mjs: ~15 s); the commit's numbers
+from one `--n=200` run at the end. A 50-groove number moves by about a point from noise; judge direction there, size at 200.
+
 `deal.mjs` deals like a user (random Sound World and pack, a random card of the dealt four per layer), plans 8 bars
 note-for-note with `PLAN_ONLY` and writes one row per note: `[part, step, len (16ths), midi, vel, chord index,
 chord pitch classes]`, plus kick/snare/hat hits. `--pre` runs JS before dealing (set a flag for an A/B; use the same
@@ -33,6 +36,8 @@ Measurements (Python, standard library only):
 | `sidequest/` | the note-system check's scripts (`docs/note-system-check-2026-12-17.md`) |
 | `scoreboard.py A.json B.json` | **the scoreboard** (align-to-corpus plan): per world, dealt grooves against the records, distance in spreads, per group, furthest measures, `--save` / `--vs` before-after, `--write-bands`; `sh tools/lab/board.sh` deals the 200 fixed seeds and runs it |
 | `corpus_naming_check.py MIDI_DIR` | how each record's tracks were named (instrument, why) and how often the naming rests on a guess |
+| `strdeal.mjs` + `fitgate.py` | the strings step as dealt: four cards planned over each groove; the answer fitter's gate per world (starts inside a hook note, rubs against held hook notes, hand-overs) |
+| `pick_fresh.py 'FLAG_OLD=true' --part=hstr` | ranks the free fresh grooves (f1..fN) by how much a flagged change moves the judged part: where to put a new TODAY item |
 | `dasco_same_ruler.py` | Dasco grooves measured with the corpus analyser's own `metrics()` (`corpus_analyze.py`) |
 
 ## Look at any groove: `notes.mjs` + `look.py` (2026-12-17)

@@ -1,7 +1,7 @@
 #!/bin/sh
 # One command before a push: build, the tests for what you changed, the core guards, and the note scorecard
 # compared with the baseline. Low CPU priority so it can run beside other work.
-#   sh tools/quickcheck.sh            (everything, ~4 min)
+#   sh tools/quickcheck.sh            (everything; the scorecard is the Node one now, ~15 s)
 #   sh tools/quickcheck.sh fast       (skip the scorecard)
 cd "$(dirname "$0")/.." || exit 1
 set -e
@@ -25,7 +25,7 @@ nice -n 10 python3 tests/run.py --changed | grep -E "^--changed|FAIL|passed"
 echo "== core guards"
 nice -n 10 python3 tests/run.py --core | grep -E "FAIL|passed"
 if [ "$1" != "fast" ]; then
-  echo "== note scorecard vs baseline (a change of 1 point or more is real)"
-  nice -n 10 python3 tools/note-faults/scorecard.py run /tmp/quickcheck-score.json >/dev/null
-  python3 tools/note-faults/scorecard.py compare tools/note-faults/baseline-v1.857.json /tmp/quickcheck-score.json
+  echo "== note scorecard, Node: this tree vs $TEST_BASE (a change of 1 point or more is real; ~15 s)"
+  nice -n 10 python3 tools/note-faults/scorecard.py vs "$TEST_BASE" | sed -n '/=== this tree/,$p'
+  echo "   (one flag's A/B: python3 tools/note-faults/scorecard.py ab 'FLAG_OLD=true'; Chrome: scorecard.py run, for a main publish)"
 fi

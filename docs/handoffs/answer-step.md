@@ -28,9 +28,10 @@ Stage 3 in one line: the strings step is renamed ANSWER and deals four cards, ea
 answered; the last answer of the eight bars differs from bar 4's. UI rules: no scrolling, `SGT_HINTS` in the same change,
 the UI pass names (BAND, GROOVE, MY CARDS). Then stage 4 (seats: brass stabs first) and stage 5 (the vocal joins the talk map).
 
-Tools: gate `node tools/lab/strdeal.mjs --n=200 > a.jsonl && python3 tools/lab/fitgate.py a.jsonl` (inside, rub, turns per
-world; ~1 min); scorecard `python3 tools/note-faults/scorecard.py run-node` (now honours `SC_PRE`, = Chrome); fresh grooves for
-every new TODAY item (taken: f2 f5 f8 f9 f12 f16 f20). Parallel chats push to beta often: fetch and rebase before you push.
+Tools: gate `node tools/lab/strdeal.mjs --n=50 > a.jsonl && python3 tools/lab/fitgate.py a.jsonl` while building (~15 s;
+--n=200 once for the commit); scorecard `python3 tools/note-faults/scorecard.py ab 'FLAG_OLD=true'` (~10 s, = Chrome); TODAY
+grooves `python3 tools/lab/pick_fresh.py 'FLAG_OLD=true' --part=hstr` (free ones for the fitter's next item: french f21, italo
+f23, live f22); the queue tests read TODAY_NOW, so new items need no test edits. Parallel chats push to beta often: fetch and rebase before you push.
 
 ## The design Wim chose (2026-12-18, evening)
 

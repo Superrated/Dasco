@@ -358,7 +358,7 @@ function strChordMoves(plan, t, id, twin, g) {
       posts.push({ t: t + sg.k0 * plan.d, i, m: sg.m });
     });
     const end = r.segs.length ? r.segs[r.segs.length - 1].k1 : 0;
-    if (end < plan.L - 1e-6) posts.push({ t: t + end * plan.d, i, m: r.finals[i], len: 0.05, end: true });
+    if (end < plan.L - 1e-6) posts.push({ t: t + end * plan.d, i, m: plan.finals[i] /* was r.finals: a tone result has no finals, so a voice that ENDS (no clean landing) threw here; reached first by the answer fitter (v1.946) */, len: 0.05, end: true });
   });
   if (NOTE_ONLY || !MI) return;
   for (const p of posts) {

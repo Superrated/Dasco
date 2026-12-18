@@ -23,13 +23,18 @@ groove loads (one side of a flag A/B, same fixtures both sides).
 Needs: playwright; Chrome at CHROME (env) or Playwright's own Chromium.
 
     python3 tools/note-faults/scorecard.py run-node out.json  # the same table from Node, no browser (~5 s)
+    python3 tools/note-faults/scorecard.py ab 'FLAG_OLD=true' # one flag's before / after in Node (~10 s): THE EVERYDAY CHECK
+    python3 tools/note-faults/scorecard.py vs [origin/beta]   # this tree against another commit, both in Node (~15 s)
+EVERYDAY RULER (2026-12-18, Wim): run-node / ab / vs. Node = Chrome note for note (tools/lab/parity.py 24/24 since the audio
+got its own dice; v1.946 checked again: identical tables), so the Chrome `run` (~3 min) is for a main publish or after a
+change to the voices (run parity.py then).
 
 run-node plans the frozen grooves in Node (tools/fastlane/plan.mjs, PLAN_ONLY) and scores them with the
 SAME score() below. It is the NOTES-ONLY planner (NOTE_ONLY, as REVIEW and the song MIDI export plan): it
 matches Chrome's NOTE_ONLY capture within the page's own run noise, but NOT the voiced capture above,
 because the audio voices draw from the same Math.random as the note decisions (drift, noise offsets,
 humanised voice details: 34 draws in 40/41/42/45) — skipping the voices re-dices the notes after them.
-So run-node is a fast DIAGNOSTIC; `run` stays the ruler until the audio has its own dice.
+(That was before ARND, the audio's own dice: since then Node = Chrome, see EVERYDAY RULER above.)
 """
 import asyncio, functools, http.server, json, os, socketserver, sys, threading
 
@@ -237,6 +242,25 @@ if __name__ == '__main__':
     if cmd == 'freeze': asyncio.run(freeze())
     elif cmd == 'run': asyncio.run(run(sys.argv[2], '--songs' in sys.argv))
     elif cmd == 'run-node': run_node(sys.argv[2])
+    elif cmd == 'ab':
+        # one flag's before / after on the frozen grooves in ~10 s: side A runs with the JS given (the old path), side B without
+        os.environ['SC_PRE'] = sys.argv[2]; run_node('/tmp/sc-ab-old.json')
+        os.environ.pop('SC_PRE'); run_node('/tmp/sc-ab-new.json')
+        table(json.load(open('/tmp/sc-ab-new.json')), json.load(open('/tmp/sc-ab-old.json')))
+    elif cmd == 'vs':
+        # this tree against another commit (default origin/beta), both planned in Node: a real before / after of the code
+        import subprocess, tempfile
+        ref = sys.argv[2] if len(sys.argv) > 2 else 'origin/beta'
+        d = tempfile.mkdtemp(prefix='sc-vs-')
+        subprocess.run(['git', '-C', ROOT, 'worktree', 'add', '-q', '--detach', d, ref], check=True)
+        try:
+            subprocess.run([sys.executable, os.path.join(d, 'tools/note-faults/scorecard.py'), 'run-node', '/tmp/sc-vs-base.json'],
+                           check=True, capture_output=True)
+        finally:
+            subprocess.run(['git', '-C', ROOT, 'worktree', 'remove', '--force', d])
+        run_node('/tmp/sc-vs-head.json')
+        print('\n=== this tree vs %s ===' % ref)
+        table(json.load(open('/tmp/sc-vs-head.json')), json.load(open('/tmp/sc-vs-base.json')))
     elif cmd == 'compare':
         a, b = json.load(open(sys.argv[3])), json.load(open(sys.argv[2])); table(a, b)
         fit_table(b.get('fit')); fit_table(a.get('fit'))

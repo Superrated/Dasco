@@ -13,7 +13,8 @@ per world and over all, the three numbers the fitter answers to:
            2.9, Wim's 4-star grooves 2, his low grooves 11: keep it near 2-3, do not let the fitter push it up.
   cards    how many cards were measured, and `hit` = % of cards with any inside start or any rub.
 
-    node tools/lab/strdeal.mjs --n=200 > /tmp/a.jsonl && python3 tools/lab/fitgate.py < /tmp/a.jsonl
+    node tools/lab/strdeal.mjs --n=50 > /tmp/a.jsonl && python3 tools/lab/fitgate.py < /tmp/a.jsonl     (while building, ~15 s)
+    node tools/lab/strdeal.mjs --n=200 ...                                                          (the commit's numbers, ~1 min)
     python3 tools/lab/fitgate.py /tmp/a.jsonl /tmp/b.jsonl      before / after, side by side
 The band's own strings notes (hits it plays with any strings card) are left out, like pairtime.py does.
 """
