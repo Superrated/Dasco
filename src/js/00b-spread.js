@@ -15,7 +15,8 @@ let SPREAD_OLD = false;
 /* STRINGS LOWER (Wim, 2026-12-18, after the STRING SOUND sheet: "lower register needed", and "I would suggest to lower the
    string register"): the strings spread is back ON with the guards stage D lacked (CELLO ANSWER went two octaves down and
    was "just noise"): one octave down at most, all lifts counted (voiceOct), and only when the card's lowest note stays at
-   or above SPREAD.hstr.floor. STRLOW_OFF = the strings where they were (v1.929-v1.940); reset by tnResetAB. */
+   or above SPREAD.hstr.floor. STRLOW_OFF = the strings where they were (v1.929-v1.940); reset by tnResetAB. Decided 2026-12-18 (Wim: "I know it will be good"):
+   on, without rating the three items. */
 let STRLOW_OFF = false;
 let SPREAD_ONLY = null; /* TODAY: 'keys' | 'hstr' | 'bass' = only that part is spread (the items judge one part at a time) */
 const SPREAD = {

@@ -5,12 +5,12 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.942)
+## Now (main v1.897 · beta v1.943)
 
 **Beta v1.942 (2026-12-18): STRINGS LOWER (Wim: "lower the string register").** The strings spread is back on with the guards
 stage D lacked: a high card's lines and held notes go one octave down at most (`strLift` caps CARD ROOM + spread), only when
 its lowest note stays at or above C4, the lane lifts stay, chords keep their octave (`voiceOctChord`). `STRLOW_OFF` = as before.
-Strings middle LIVE +1.12 -> +0.53, ITALO +1.34 -> +0.48. TODAY: three `strlow-*` items. `docs/listening/strings-lower-2026-12-18.md`.
+Strings middle LIVE +1.12 -> +0.53, ITALO +1.34 -> +0.48. **Decided by Wim without rating ("I know it will be good"): shipped on, the three `strlow-*` items parked.** His other string notes (SOFT HIGH STRINGS too quiet, GLASS too upfront): leave for now. `docs/listening/strings-lower-2026-12-18.md`.
 
 **Beta v1.941 (2026-12-18, evening): ONE AND ONE and FOUR AND FOUR,** the two spacings from the timing research (lane file
 `docs/handoffs/answer-step.md`): `one` = the answer a beat after the call ends (bars 1+2, 3+4), `eight` = hook bars 1-4, answer

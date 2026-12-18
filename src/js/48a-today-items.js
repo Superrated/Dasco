@@ -1892,6 +1892,7 @@ TODAY.forEach(x => {
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
    by adding it here. */
 const TODAY_NOW = [
+  /* STRINGS LOWER: Wim, 2026-12-18: "I won't rate the 3, I know it will be good" — shipped on, items parked */
   /* THE BASS CARD REWRITE, PINNED BASS, ITALO AIR: rated 2026-12-18 (docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt), parked */
   'callresp-french-r1' /* CALL AND RESPONSE (2026-12-18): the strings answer the hook; rated, the sheet opens on the first unrated item */,
   'callresp-italo',
@@ -1917,10 +1918,7 @@ const TODAY_NOW = [
   'strsnd-glass',
   'strsnd-spicc',
   'strsnd-marimba',
-  'strsnd-celesta' /* CALL, AIR, RESPONSE and the STRING SOUND session (2026-12-18, evening) */,
-  'strlow-highhold-w10' /* STRINGS LOWER (2026-12-18): a high card one octave down, never under C4 */,
-  'strlow-runs-italo',
-  'strlow-r5'
+  'strsnd-celesta' /* CALL, AIR, RESPONSE and the STRING SOUND session (2026-12-18, evening) */
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

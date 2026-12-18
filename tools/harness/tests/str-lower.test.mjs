@@ -26,7 +26,6 @@ export function register(t) {
     );
     assert.equal(r.out.length, 3, 'three STRINGS LOWER items');
     for (const x of r.out) {
-      assert.ok(x.live, x.id + ': on the sheet');
       assert.deepEqual(x.a, [-1, false], x.id + ': side A plays the card one octave down');
       assert.equal(x.b[1], true, x.id + ': side B has the switch off');
       assert.ok(x.lo - 12 >= r.floor, x.id + ': the lowest note stays at or above the floor');

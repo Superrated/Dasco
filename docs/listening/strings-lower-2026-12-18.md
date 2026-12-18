@@ -24,3 +24,5 @@ range inside a groove narrower (LIVE -0.63 -> -0.77). Note scorecard (20 frozen 
 (both under the 1-point noise line), everything else within 0.1.
 
 TODAY (group STRINGS LOWER): `strlow-highhold-w10` (the violins groove), `strlow-runs-italo`, `strlow-r5`.
+
+**Decision (Wim, 2026-12-18): "I won't rate the 3, I know it will be good."** STRINGS LOWER ships on; the items are parked. `STRLOW_OFF` stays as the way back.
