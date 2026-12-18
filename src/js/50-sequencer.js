@@ -2761,7 +2761,7 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
   }
   if (!SP.stab && (e.t === 'swell' || e.t === 'hit' || e.t === 'stab'))
     bowNoise(t, e.t === 'swell' ? e.len * d : 0.2, e.t === 'swell' ? 0.7 : 1);
-  if (S.brassFall && strKind() === 'pbrsec' && (e.t === 'stab' || e.t === 'hit')) brassFall(t + 0.12, n.at(-1), M.hstr);
+  if ((S.brassFall || (e.fall && !ANSWER_OLD)) && (strKind() === 'pbrsec' || strKind() === 'pbrstab') && (e.t === 'stab' || e.t === 'hit')) brassFall(t + 0.12, n.at(-1), M.hstr);
   if (e.t === 'stab') stringStab(t, ci, n, 0.3 + mo * 0.6);
   else if (e.t === 'hit') {
     if (SP.stab) {
@@ -2769,7 +2769,13 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       /* v1.003: these hits are written down too (MIDI export) */ MT('hstr', t, n, 0.2, 0.8 * (e.v || 1));
       SP.stab(t, ci, n, (e.v || 1) * HI);
     } else
-      strHeld(t, n, (0.08 + 0.2 * mo) * (SEC > 1 ? 4 : SEC) * strPadMul() /* v1.778 pad worlds hold the hit */, {
+      strHeld(
+        t,
+        n,
+        e.brass && !ANSWER_OLD
+          ? 0.11 + 0.06 * mo /* BRASS STABS (the seats): a horn stab is short in every world */
+          : (0.08 + 0.2 * mo) * (SEC > 1 ? 4 : SEC) * strPadMul() /* v1.778 pad worlds hold the hit */,
+        {
         /* MOTION: short jabs to longer bowed chords */ forceStr: 1,
         stab: 1,
         reg: SP.reg,

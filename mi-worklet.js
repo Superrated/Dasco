@@ -531,6 +531,11 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   pstr: { va: 1, h: .515, t: .2, m: .88, tE: 0, cut: 4.2, env: 2, q: .6, a: .42, d: .6, sus: .85, vib: .1 },
   pstrhi: { va: 1, h: .512, t: .2, m: .9, tE: 0, cut: 6, env: 2, q: .5, a: .18, d: .5, sus: .8, vib: .08 },
   pbrsec: { va: 1, h: .52, t: .55, m: .45, tE: .3, cut: 2, env: 9, q: 1, a: .045, d: .5, sus: .68, vib: .06 },
+  /* 2026-12-18 BRASS STAB (the ANSWER step's first seat, 24b-talk.js): BRASS SECTION's voice made a horn stab, on the
+     strings' own voices (the strings are silent while the brass card answers, so no extra voice: Wim, "if they don't
+     play at the same time they don't need a new voice"). A fast blat (a 4 ms attack, the filter opening hard and
+     closing in a 16th), brighter harmonics, a short body and little sustain: the stab is the rhythm. */
+  pbrstab: { va: 1, h: .52, t: .62, m: .5, tE: .35, cut: 2.2, env: 8, q: 1.15, a: .004, d: .2, sus: .22, vib: 0 },
   pfmstr: { pfm: 1, h: .235, t: .34, m: .64, tE: .15, cut: 10, env: 1, q: .5, a: .3, d: .6, sus: .9, vib: .1, rt: 1.8 }, /* v1.786: rt (register tame, v1.783 fix-fm) baked in */
   /* v0.196 hook sounds: 7 VA + 4 FM */
   vamini: { va: 1, h: .51, t: .35, m: .6, tE: .1, cut: 1.5, env: 6, q: 1.4, a: .004, d: .4, sus: .6, vib: .1 },

@@ -1830,6 +1830,29 @@ const TODAY = [
     grv: 'f15',
     str: { fromHook: 'answer', space: 'last' }
   },
+  /* THE SEATS (2026-12-18, stage 4; 24b-talk.js ANS_SEATS, strBrass in 24-generators.js): BRASS STABS, the first seat,
+     against the card each fresh groove was dealt (kind 'answay': the brass card brings the BRASS SECTION sound, the
+     dealt side keeps the groove's own strings sound; the rest of the groove as dealt). */
+  {
+    id: 'seat-brass-f25-live',
+    g: 'THE SEATS',
+    t: 'THE SEATS · LIVE: BRASS STABS ANSWER THE HOOK',
+    q: 'A new LIVE groove. On one side the strings play the card it was dealt. On the other a brass section answers the hook instead: short stabs, a 16th ahead of the beat, in the hook\'s gaps; the last stab of the eight bars falls off. Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f25',
+    str: { fromHook: 'brass' }
+  },
+  {
+    id: 'seat-brass-f32-italo',
+    g: 'THE SEATS',
+    t: 'THE SEATS · ITALO: BRASS STABS ANSWER THE HOOK',
+    q: 'A new ITALO groove. On one side the strings play the card it was dealt. On the other a brass section answers the hook instead: short stabs, a 16th ahead of the beat, in the hook\'s gaps; the last stab of the eight bars falls off. Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f32',
+    str: { fromHook: 'brass' }
+  },
   /* FILTER MOVES THE LADDER (2026-12-18, 43-mi.js fladOn/fladMul/lpfChan, FLAD_OLD). Both sides have the hook's FILTER knob
      at the same spot; on one it closes/opens only the tone filter after the voice (as before), on the other it moves the
      synth's own ladder (resonance and envelope ride along). lpfR = the knob's position as a ratio of its home. */
@@ -2119,6 +2142,8 @@ const TODAY_KEEP = [
   'answay-stabs-f18-french',
   'answay-trade-f7-live',
   'ansstep-f15-french',
+  'seat-brass-f25-live' /* THE SEATS (2026-12-18, stage 4): fresh grooves f25, f32 */,
+  'seat-brass-f32-italo',
   'snd-flad-dark',
   'snd-flad-open',
   'mixc-live' /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18) */,
@@ -2195,6 +2220,8 @@ const TODAY_NOW = [
   'answay-stabs-f18-french',
   'answay-trade-f7-live',
   'ansstep-f15-french',
+  'seat-brass-f25-live' /* THE SEATS (2026-12-18, stage 4): fresh grooves f25, f32 */,
+  'seat-brass-f32-italo',
   'snd-flad-dark' /* FILTER MOVES THE LADDER (2026-12-18, evening): fresh grooves f6, f3 */,
   'snd-flad-open',
   'mixc-live' /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18, evening) */,

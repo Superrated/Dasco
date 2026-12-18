@@ -4,12 +4,15 @@ Read first: CLAUDE.md, docs/HANDOFF.md, `docs/music-guide.md` 6.3 (who leads, wh
 `docs/listening/interplay-2026-12-18.md` (the hook x strings numbers). Code: `src/js/24b-talk.js` (the talk map),
 `strFromHook` (24-generators.js), the hook-made strings deal (47-groove.js, `STR_HOOK`), `synAnswer` (50c-synergy.js).
 
-## NEXT CHAT STARTS HERE (handover 2026-12-18, after beta v1.950)
+## NEXT CHAT STARTS HERE (handover 2026-12-18, after beta v1.952)
 
-State: stages 1 (talk map), 2 (the fitter) and **3 (the ANSWER step, first version)** are on beta. Next: Wim's ear on stage 3, then
-**stage 4: the seats** (brass stabs first; spec in Stages below).
+State: stages 1 (talk map), 2 (the fitter), **3 (the ANSWER step)** and **4's first seat (BRASS STABS)** are on beta. Next: the
+other seats (piano / organ stabs for FRENCH = HOUSE, a guitar lick for LIVE and BOOGIE, a synth arpeggio for ITALO), each the same
+way: a way in strFromHook, an `ANS_WORLD` entry, `STR_HOOK[k].snd` + a strings-voice patch if it needs its own sound (no new voice
+while the strings rest), TODAY items on fresh grooves. Wim said no more listening on 2026-12-18 night: everything below waits.
 
 Waiting for Wim's ear (do not build on them as if decided):
+- THE SEATS (`BRASS_SEAT_OFF` = not dealt): `seat-brass-f25-live`, `seat-brass-f32-italo`.
 - THE ANSWER STEP (`ANSWER_OLD` = as before): `answay-hold-f22-live`, `answay-shadow-f23-italo`, `answay-stabs-f18-french`,
   `answay-trade-f7-live` (each way against the dealt card), `ansstep-f15-french` (bar 4 open / bar 8 home against as before).
   His ratings decide the per-world order in `ANS_WORLD` and whether a way is dealt at all.
@@ -174,7 +177,18 @@ His wishes on record: stabby brass responses; other seats to start with: piano o
   trade then join (together in bars 7-8), run back, stabs. Not every gap answered. The last answer of the eight bars
   differs from the one in bar 4. A per-world table (like `SPREAD`, `HARM`): which cards are dealt first, phrase length
   (music guide: 2.75 beats to 6.7 in COSMIC), answer rhythm, how the answer is made, how often a gap is answered.
-- **Stage 4: the seats.** Brass stabs first (Wim's wish), then piano / organ stabs, guitar lick, synth arpeggio. The
+- **Stage 4, first seat: BRASS STABS. beta v1.952.** `strBrass` (24-generators.js): in each gap `ansGapsPick` keeps (a dotted
+  quarter or more), a stab on the first 16th before a beat (pushed), a second one an 8th + a 16th later when the hook is still silent
+  a 16th after it; never on the step before the hook returns; bars 5-8 (`makeB`): the last stab falls (`e.fall`, `brassFall`). Events
+  'hit' with `brass: 1`: a short chord in every world (no pad stretch), harmonised and close (the strings' chord voicing). Sound:
+  BRASS STAB (`pbrstab` in mi-worklet.js, `STRP.pbrstab`, levels as BRASS SECTION), a horn-stab version of BRASS SECTION on the
+  strings' own voices: Wim (2026-12-18): "if they don't play at the same time they don't need a new voice", so the hook synth's
+  extra-voice question is moot for seats that take the strings' place. Not in the sound list (the card brings it; `sndName` names
+  it); the deal keeps a seat's sound (`setCardSnd`) and gives it to no other card. Dealt: LIVE 2nd, BOOGIE 1st, ITALO 3rd. Lab: 42
+  of 800 cards, rub 0.0, inside 2.2 % (bar 8: the hook's phrase end plays into its last gap), hand-overs 6.8. Open: the band's own
+  string hits play on BRASS STAB too while it is the strings sound (heard as extra stabs); stab patches from the hook synth
+  (VELVET STAB, HORN ENSEMBLE) would need their layer format ported to the strings voice.
+- **Stage 4: the seats (the spec).** Brass stabs first (Wim's wish), then piano / organ stabs, guitar lick, synth arpeggio. The
   good stab patches live in the hook synth (hornens, velvetstab, widestab ...); the strings player has one brass
   section sound (`pbrsec`). Open engineering question: let the answer player use a hook-synth patch (one more voice
   when it does; the strings are silent then, so the RICH cost should swap, not add: measure on the A56).

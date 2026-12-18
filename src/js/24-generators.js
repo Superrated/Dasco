@@ -1993,6 +1993,7 @@ function strFromHook(kind, r, space, half, opt) {
   const isB = half === 'B' && !ANSWER_OLD;
   if (!ANSWER_OLD && (kind === 'hold' || kind === 'trade')) return strAnswerMix(kind, rr, isB);
   if (kind === 'shadow' && !ANSWER_OLD) return strShadow(o, isB, [0, 1, 2, 3]);
+  if (kind === 'brass') return strBrass(o, rr, half === 'B');
   if (kind === 'answer') {
     /* CALL AND RESPONSE (Wim, 2026-12-18: the response played by the strings, replacing the long notes ANSWERS played,
        which lost his blind test). The hook calls, the strings answer in the gap it leaves with a phrase of their own:
@@ -2253,6 +2254,44 @@ function strFromHook(kind, r, space, half, opt) {
       s = Math.max(e, end);
     }
   }
+  return q;
+}
+/* BRASS STABS (the seats, stage 4, 24b-talk.js): in each answered gap of a dotted quarter or more, one or two short
+   chord stabs on the 16th before a beat (pushed: the horns land ahead of the band), the second an 8th + a 16th after
+   the first when the gap has room for it and the hook is still silent a 16th later; never on the step right before
+   the hook returns. Gaps: ansGapsPick (the last always, the others by the world's share, two bars apart). Bars 5-8
+   (isB): the last stab of the eight bars falls (brassFall). Events: 'hit' with brass: 1 (short, not held in the pad
+   worlds), fall: 1 on that last one. */
+function strBrass(o, rr, isB) {
+  const q = Array(64).fill(null),
+    G = [];
+  for (let a = 0; a < 64; ) {
+    if (o[a]) {
+      a++;
+      continue;
+    }
+    let b = a;
+    while (b < 64 && !o[b]) b++;
+    if (b - a >= 6 && (a > 0 || b === 64)) G.push([a, b]);
+    a = b;
+  }
+  const back = b => (b < 64 ? b : 64 + o.findIndex(x => x)); /* where the hook returns (the wrap counts) */
+  let lastAt = -1;
+  for (const [a, b] of ansGapsPick(G, rr)) {
+    const end = back(b),
+      S1 = [];
+    for (let x = a + 1; x <= end - 3; x++) if (x % 4 === 3 && x < 64) S1.push(x);
+    if (!S1.length) continue;
+    const x1 = S1[0];
+    q[x1] = { t: 'hit', v: 0.85, brass: 1 };
+    lastAt = x1;
+    const x2 = x1 + 4;
+    if (x2 <= end - 3 && x2 < 64 && !o[x2] && !o[(x2 + 1) % 64]) {
+      q[x2] = { t: 'hit', v: 1, brass: 1 };
+      lastAt = x2;
+    }
+  }
+  if (isB && lastAt >= 0) q[lastAt] = { ...q[lastAt], fall: 1 };
   return q;
 }
 /* THE ANSWER STEP (24b-talk.js): the hook's top pitch per step as a scale index (0 = the key note near E4) */

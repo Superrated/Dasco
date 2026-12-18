@@ -422,6 +422,7 @@ function sndId(p) {
 }
 const sndName = p => {
   const e = SOUNDS[p].find(x => x[0] === sndId(p));
+  if (!e && sndId(p) === 'pbrstab') return 'BRASS STAB'; /* the brass seat's sound, not in the list */
   return e ? e[1] : sndId(p);
 };
 function setSnd(p, id) {
@@ -531,6 +532,7 @@ const STR_LV = {
   pstr: { sw: -6.6, li: 2.8, hi: -3.2 },
   pstrhi: { sw: -5, li: 1.5, hi: -7.4 },
   pbrsec: { sw: -2.5, li: 3.1, hi: -7 },
+  pbrstab: { sw: -2.5, li: 3.1, hi: -7 },
   pfmstr: { sw: -6.3, li: 4.4, hi: -1.6 },
   spicc: { sw: 0, li: 1.8, hi: -4 },
   marimba: { sw: 0, li: 3.9, hi: -3.6 },

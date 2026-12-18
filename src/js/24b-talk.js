@@ -290,10 +290,21 @@ function ansFitOct(v, H) {
      the shadow's interval. FRENCH (= HOUSE): the hook sits inside the filtered loop, so stabs and held notes lead.
    ANSWER_OLD = the strings step as before (the deal of v1.946, every gap answered, patB = pat). */
 let ANSWER_OLD = false;
+/* THE SEATS (stage 4, 2026-12-18): who takes the answer. A seat is an instrument with its own way of answering;
+   the first one is BRASS STABS (Wim: "stabby brass responses"): BRASS STAB (pbrstab, mi-worklet.js), a horn-stab
+   patch on the strings' own voices: the strings are silent while the brass card answers, so it swaps, it does not
+   add a voice (Wim: "if they don't play at the same time they don't need a new voice"). It plays short, close,
+   harmonised chord stabs in some of the hook's gaps, pushed a
+   16th ahead of the beat (arranging practice: horn stabs are close voicings, often pushed), one or two a gap, the
+   last stab of the eight bars with a brass fall. A seat's card always plays its own sound (STR_HOOK[k].snd).
+   Not dealt in COSMIC (sparse pads) or FRENCH (= HOUSE: piano / organ stabs are its seat, later).
+   BRASS_SEAT_OFF = no seat is dealt (the step as v1.950); the brass card stays buildable for its TODAY items. */
+let BRASS_SEAT_OFF = false;
+const ANS_SEATS = ['brass'];
 const ANS_WORLD = {
-  live: { ways: ['answer', 'hold', 'trade', 'run', 'shadow', 'counter'], rate: 0.5, notes: 4, third: 1 },
-  boogie: { ways: ['trade', 'answer', 'hold', 'run', 'stabs', 'shadow'], rate: 0.6, notes: 4, third: 1 },
-  italo: { ways: ['shadow', 'answer', 'run', 'hold', 'trade', 'counter'], rate: 0.5, notes: 3, third: 1 },
+  live: { ways: ['answer', 'brass', 'hold', 'trade', 'run', 'shadow', 'counter'], rate: 0.5, notes: 4, third: 1 },
+  boogie: { ways: ['brass', 'trade', 'answer', 'hold', 'run', 'stabs', 'shadow'], rate: 0.6, notes: 4, third: 1 },
+  italo: { ways: ['shadow', 'answer', 'brass', 'run', 'hold', 'trade', 'counter'], rate: 0.5, notes: 3, third: 1 },
   cosmic: { ways: ['shadow', 'hold', 'with', 'answer', 'counter'], rate: 0.35, notes: 5, third: 0 },
   french: { ways: ['hold', 'stabs', 'with', 'shadow'], rate: 0.4, notes: 2, third: 0 },
   alias: { ny: 'live' },
@@ -320,7 +331,7 @@ function ansGapsPick(G, rr) {
 }
 /* the ways the answer step deals, the world's first ways most often: n distinct kinds among those `has` allows */
 function ansWaysPick(n, has, r) {
-  const L = ansWorld().ways.filter(has),
+  const L = ansWorld().ways.filter(k => has(k) && !(BRASS_SEAT_OFF && ANS_SEATS.includes(k))),
     out = [];
   while (out.length < n && L.length) {
     const w = L.map((_, i) => 1 / (i + 1)),
@@ -334,7 +345,7 @@ function ansWaysPick(n, has, r) {
 }
 /* bars 5-8 of the groove (no song track): an answer card made from the hook plays its second version there, so
    its last answer differs from bar 4's (makeB writes it). Song mode keeps its own A / B per block. */
-const ANS_HALF = ['answer', 'hold', 'shadow', 'trade'];
+const ANS_HALF = ['answer', 'hold', 'shadow', 'trade', 'brass'];
 function ansHalfB(bar) {
   if (ANSWER_OLD || !isFinite(bar) || ((bar % 8) + 8) % 8 < 4) return false;
   const P = S.players && S.players[TALK_ANS];

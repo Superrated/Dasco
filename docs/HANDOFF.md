@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.951)
+## Now (main v1.897 · beta v1.952)
 
 **Lane RECORD FIT (2026-12-18, evening; Wim chose all four stages):** `tools/lab/recordfit.py` (v2: 74%) scores how record-like each layer sits with its band (diagnostic, not a gate). **Beta v1.951: stage 2 built**, three A/B items on by default: KEYS UP (`KEYSUP_OFF`: keys above C4, out of the guitar's octave), STRING VOICINGS (`STRVOX_OFF`, 50i2-strvox.js: chord tones under long line notes), HOOK OCTAVES (`HOOKOCT_OFF`: an undoubled hook plays in octaves, audio only). TODAY group RECORD FIT, six items (fresh f10 f17 f28 f26 f14 f24; f25..f32 appended). **Next: stage 3 (dealer rules). Lane file `docs/handoffs/record-fit.md`, section NEXT CHAT STARTS HERE.**
 
@@ -14,6 +14,14 @@ rendered and measured against the Song Analyzer's 28 records: kick sub owned the
 thick, top bright, mids wide; the bass's compressor ate bass lifts. `MIXC` offsets in 40-audio.js (bass level now after its compressor,
 kick 55 Hz shelf, master shelves/peaks, side cut, loudness-matched), A/B flag `MIXC_OLD` / `mixcSet`, TODAY `mixc-live`, `mixc-italo`,
 `mixc-french` (fresh grooves f1, f11, f21) at the end of the queue. Tools: `tools/mix-corpus/`.
+**Beta v1.952 (2026-12-18, night): THE SEATS, stage 4 of the ANSWER lane: BRASS STABS.** A new answer card: short, close,
+harmonised horn stabs in some of the hook's gaps, a 16th ahead of the beat, one or two a gap, the last stab of the eight bars falls
+(`strBrass`, 24-generators.js). Its own sound BRASS STAB (`pbrstab`, mi-worklet.js) on the strings' voices: the strings are silent
+while it answers, so it swaps rather than adds a voice (Wim: "if they don't play at the same time they don't need a new voice").
+Dealt in LIVE / BOOGIE / ITALO (`ANS_WORLD`), not COSMIC / FRENCH; a seat keeps its sound in the deal. `BRASS_SEAT_OFF` = not dealt.
+Lab: BRASS STABS 42 cards, rub 0.0 %, inside 2.2 % (the hook's bar-8 phrase end fills its last gap), hand-overs 6.8. TODAY: `seat-brass-f25-live`,
+`seat-brass-f32-italo`. Flaky, not this lane: `written_over_and_progfit` (unseeded deals); failing on beta before: `warmer_values_are_the_defaults` too.
+
 **Beta v1.950 (2026-12-18, night): THE ANSWER STEP, stage 3 (lane file `docs/handoffs/answer-step.md`).** The strings step is called
 ANSWER. Its deal: the best library card first, then three WAYS OF RESPONDING made from the hook, the world's first ways most often
 (`ANS_WORLD`, `ansWaysPick` in 24b-talk.js): new HOLDS, THEN ANSWERS / SHADOWS THE HOOK / TRADES, THEN JOINS beside ANSWERS, RUNS BACK,
@@ -60,7 +68,7 @@ His ear on these two (`docs/listening/today-2026-12-18-v1.941-spacings-strings.t
 **Fresh grooves (v1.944, Wim: "I really cant hear them anymore"): f1..f24 (`48e-fresh-grooves.js`, LIVE / ITALO / FRENCH) are the
 listening set for every new TODAY item; the worn r/g/w grooves are retired from new items (CLAUDE.md, guard `today_fresh`).**
 Open for the strings lane: `today_listening_sheet` failed from v1.942 to v1.943; it passes on v1.950.
-**ANSWER lane: stage 3 is on beta v1.950 (see the top); next is Wim's ear, then stage 4. Handover: `docs/handoffs/answer-step.md`.**
+**ANSWER lane: stages 3 and 4 (brass) are on beta v1.950 / v1.952 (see the top); next: the other seats, then the vocal. Handover: `docs/handoffs/answer-step.md`.**
 
 **Beta v1.940 (2026-12-18): bass decisions from Wim's ear** (`docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt`, the whole
 v1.939 sheet, all 34 rated, including the ANSWER-lane and STRING SOUND items). The bass line rewrite stays (5 slight wins, 2 draws).

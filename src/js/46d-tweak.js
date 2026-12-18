@@ -1432,7 +1432,7 @@ function drawKnobs(p) {
   }
   if (
     (p === 'keys' && keysKind() === 'brass') ||
-    (p === 'hstr' && strKind() === 'pbrsec') ||
+    (p === 'hstr' && (strKind() === 'pbrsec' || strKind() === 'pbrstab')) ||
     (p === 'lead' && /brass/.test(hookTone()))
   ) {
     const fb = kchip(

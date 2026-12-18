@@ -1580,7 +1580,9 @@ const STR_HOOK = {
   /* THE ANSWER STEP (2026-12-18, stage 3, 24b-talk.js) */
   hold: { n: 'HOLDS, THEN ANSWERS', d: 'a long note under your hook, a short answer in some gaps' },
   shadow: { n: 'SHADOWS THE HOOK', d: "your hook's long notes, a third or a sixth below" },
-  trade: { n: 'TRADES, THEN JOINS', d: 'answers your hook, then plays with it at the end' }
+  trade: { n: 'TRADES, THEN JOINS', d: 'answers your hook, then plays with it at the end' },
+  /* THE SEATS (stage 4): a seat plays its own sound */
+  brass: { n: 'BRASS STABS', d: 'horn stabs answer your hook in its gaps', short: 1, snd: 'pbrstab', sndN: 'BRASS STAB' }
 };
 const partChosen = p => !!(S.players[p] && S.players[p].pat && S.players[p].pat.some(Boolean)) && (reached(p) || !!(S.walk && S.walk.cur && S.walk.cur[p]));
 function pairAvoid(c) {
@@ -1604,6 +1606,10 @@ function strCardSide(x, on) {
     G = typeof TODAY_GROOVES !== 'undefined' && TODAY_GROOVES[x.grv],
     P0 = G && G.players && G.players.hstr;
   if (!P || !P0) return;
+  /* THE SEATS (stage 4): a seat's card brings its own sound (BRASS STABS: the brass section); the dealt side gets the
+     groove's own sound back */
+  const seat = x.str && STR_HOOK[x.str.fromHook] && STR_HOOK[x.str.fromHook].snd;
+  if (seat && typeof setSnd === 'function') setSnd('hstr', on ? seat : G.strSnd);
   if (on) {
     P.spec = { ...x.str };
     P.kept = false;
@@ -1656,6 +1662,9 @@ function dealPass(p) {
      The sub used to keep naming the old sound (perc titles lied outright). */
   const setCardSnd = (c, ns) => {
     if (!c || !ns || c.snd === ns) return;
+    /* THE SEATS (stage 4): a seat's card keeps its own sound, and no other card takes it */
+    const seatOf = x => x && x.f && x.f.fromHook && STR_HOOK[x.f.fromHook] && STR_HOOK[x.f.fromHook].snd;
+    if (p === 'hstr' && (seatOf(c) || Object.values(STR_HOOK).some(h => h.snd === ns))) return;
     const oldNm = (SOUNDS[p].find(x => x[0] === c.snd) || [0, c.snd])[1],
       nm = (SOUNDS[p].find(x => x[0] === ns) || [0, ns])[1];
     c.snd = ns;
@@ -1879,7 +1888,8 @@ function dealPass(p) {
             L = (STR_HOOK[kind].short ? all : STR_SUSTAINING).filter(x => !used.includes(x) && !sndSkipped(p, x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
             W = worldNow(),
             wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
-            snd = wl.length ? rnd(wl) : L.length ? rnd(L) : out[slot].snd;
+            seat = STR_HOOK[kind].snd && !sndSkipped(p, STR_HOOK[kind].snd) ? STR_HOOK[kind].snd : null,
+            snd = seat || (wl.length ? rnd(wl) : L.length ? rnd(L) : out[slot].snd);
           out[slot] = {
             p,
             rs: rint(),
@@ -1888,7 +1898,10 @@ function dealPass(p) {
             f: kind === 'answer' && ansSpace ? { fromHook: kind, space: ansSpace } : { fromHook: kind },
             title: STR_HOOK[kind].n,
             tags: [],
-            sub: (kind === 'answer' && ansSpace ? TALK_SPACE[ansSpace].d : STR_HOOK[kind].d) + ' · ' + (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
+            sub:
+              (kind === 'answer' && ansSpace ? TALK_SPACE[ansSpace].d : STR_HOOK[kind].d) +
+              ' · ' +
+              (SOUNDS[p].find(x => x[0] === snd) || [0, STR_HOOK[kind].sndN || snd])[1]
           };
         };
       if (ANSWER_OLD) {

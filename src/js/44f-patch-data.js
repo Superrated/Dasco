@@ -1529,6 +1529,7 @@ const STRP = {
   pstr: { pk: 'pstr', a: 0.42, sh: 0.12 } /* v1.564 strings still harsh */ /* v1.526 Wim: strings alike and piercing: sheen halved */ /* v1.758 sheen .18 -> .12: the PATCH PREVIEW B side, promoted */,
   pstrhi: { pk: 'pstrhi', a: 0.2, oct: 1, sh: 0.08 },
   pbrsec: { pk: 'pbrsec', a: 0.05, sh: 0.4 },
+  pbrstab: { pk: 'pbrstab', a: 0.004, sh: 0.25 } /* BRASS STAB: the seat's sound (not in the sound list: the brass card brings it) */,
   pfmstr: { pk: 'pfmstr', a: 0.25, sh: 0.35 },
   solina: { reg: 0.55, a: 0.08, ens: [0.55, 0.45], hsP: { a: 0.06, reg: 0.48, vib: 0.14, g: 1.1 } }, /* v1.549 shimmer machine */ /* v1.758 reg/hsP = the preview's B side; ens [0.85, 0.85] -> [0.55, 0.45] and hsP g 1.35 -> 1.1 are the measured repair (see strP) */
   philly: { reg: 0.36, a: 0.2, ens: [0.4, 0.3], hsP: { a: 0.12, reg: 0.36, vib: 0.18, g: 1.4 } },
@@ -1787,6 +1788,7 @@ const TRIM = {
     pstr: 6.9,
     pstrhi: 5.4,
     pbrsec: 4.5,
+    pbrstab: 4.5,
     pfmstr: 3.1,
     spicc: 7 /* v1.169 measured */,
     marimba: -1,
