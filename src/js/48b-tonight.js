@@ -133,6 +133,7 @@ function tnResetAB() {
   PHRASE_OWN_OLD = false; /* PHRASE ENDS, ONE OWNER (align-to-corpus stage A): on beta for Wim's ear, the old phrase ends stay reachable */
   PICKUP_OLD = true; /* THE SOFT SNARE PICKUP: stays until Wim has judged it (ghost notes are not steered on the corpus) */
   EIGHT_OLD = false; /* EIGHT BARS (align-to-corpus stage B): on beta for Wim's ear, the bars as before stay reachable */
+  STAY_OLD = false; /* STAY FIX: the shipped stay riffs keep their home pitch; the old following stays reachable */
   CARDC_OLD = false; /* ON THE BEAT (align-to-corpus stage C): on beta for Wim's ear, the old deal stays reachable */
   EB_HOOK = true;
   PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = false; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK, GROWN CALL: Wim rated them 2026-12-18, shipped on */
@@ -384,6 +385,7 @@ function tnSetup(x) {
   if (x.kind === 'hookfix')
     /* v1.862 HOOK IN KEY: playback-time A/B — hookPitchOf reads HOOKFIX_OLD per note */
     HOOKFIX_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'stayfix') STAY_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* STAY FIX: followPitch reads it per note */
   if (x.kind === 'feel')
     /* v1.860 BAND FEEL: playback-time A/B — the step reads FEEL_OLD for every note's timing and loudness */
     FEEL_OLD = !x.sides[TN && TN.side ? TN.side : 0];
@@ -573,6 +575,8 @@ function tnApply(x, side) {
   } else if (x.kind === 'bigmic') {
     /* BIG MIC: the next vocal that fires plays the side */
     BIGMIC_AB = !!v;
+  } else if (x.kind === 'stayfix') {
+    STAY_OLD = !v; /* STAY FIX: read per hook note, so the side switches live */
   } else if (x.kind === 'hookfix') {
     HOOKFIX_OLD = !v;
   } else if (x.kind === 'feel') {

@@ -1035,6 +1035,18 @@ const TODAY = [
     sides: [true, false],
     grv: 'g1141336'
   },
+  /* STAY FIX (2026-12-18, 00-core.js followPitch, STAY_OLD). The 18 riff cards marked `stay` are meant to keep their notes
+     while the chords move; a slip made them follow the chord after all. One rated groove has such a riff over moving
+     chords: #20, STRING RUN EARLY. Playback-time A/B: the hook reads the flag per note. */
+  {
+    id: 'stay-riff-r20',
+    g: 'HOOK',
+    t: 'HOOK · THE RIFF STAYS · YOUR GROOVE #20',
+    q: 'Your groove #20, everything the same but the hook in bars 3 and 4, where the chord changes. On one side the run moves down with the chord. On the other it plays the same notes as in bars 1 and 2, the way the card was written. Which sounds right?',
+    kind: 'stayfix',
+    sides: [true, false],
+    grv: 'r20'
+  },
   /* EIGHT BARS, NOT FOUR PLUS FOUR (2026-12-18, align-to-corpus stage B, 50a2-eight-bars.js, EIGHT_OLD). After stage A
      every part but the phrase-end owner looped over two bars. Now bass, chords and guitar each change one start (move it,
      leave it out, add one) in two of bars 2, 3, 6, 7 (three in LIVE), and the hook repeats or moves one note in bar 6 or
@@ -1196,6 +1208,7 @@ const TODAY_KEEP = [
   'pown-italo-hook',
   'drum-pickup-ghost',
   'vox-big-mic',
+  'stay-riff-r20',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',

@@ -650,14 +650,18 @@ function nearestPc(m, pcs) {
   }
   return m;
 }
+let STAY_OLD = false;
 function followPitch(p, m, ci, m0) {
   const mode = followMode(p);
   if (!mode || ci == null || !CH[ci] || !isFinite(m)) return m;
   if (mode === 'off') return m0 != null && isFinite(m0) ? m0 : m;
   const rp = CH[ci].off % 12;
+  /* STAY FIX (2026-12-18): a `stay` line keeps the pitch it was written at over the HOME chord (m0) and only snaps that
+     into the key. It used to snap the pitch worked out over the CURRENT chord (m), so the 18 stay riffs followed the
+     chord after all. STAY_OLD = as before (TODAY stay-riff); a caller without a home pitch (the strings) is unchanged. */
   if (mode === 'home')
     return nearestPc(
-      m,
+      !STAY_OLD && m0 != null && isFinite(m0) ? m0 : m,
       SCALE.map(x => (x + S.key) % 12)
     );
   /* RESHAPE (2026-12-14, the corpus's third lead behaviour — stay 41%,
