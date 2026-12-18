@@ -222,8 +222,9 @@ function patchCutSync() {
     for (const id of Object.keys(PATCHCUT_NEW)) if (HOOK2[id] && isFinite(HOOK2[id].cut)) HOOKCUT_BASE[id] = HOOK2[id].cut;
     hookCutApply(typeof HOOKDOWN_OLD !== 'undefined' && HOOKDOWN_OLD);
   }
-  /* the FM strings' bus (lp) is also an upgrade key: with the upgrades on, they are laid back on top */
-  if (typeof THICK_ON !== 'undefined' && THICK_ON && typeof thickApply === 'function') thickApply(true);
+  /* the FM strings' bus (lp) is also an upgrade key: the upgrades Wim kept (THICK_WON), and all of them with
+     THICK_ON, are laid back on top */
+  if (typeof thickApply === 'function') thickApply(typeof THICK_ON !== 'undefined' && THICK_ON);
   try {
     miCfg();
   } catch (e) {
@@ -320,6 +321,11 @@ const THICK_NEW = {
     velvetstab: { kt: 0.55, out: 0.8 }
   },
   THICK_OLD = {};
+/* WIM'S PICKS (blind, TODAY 2026-12-18, docs/listening/today-2026-12-18-v1.922-sounds.txt): these upgrades won
+   and are the shipped patch now, with the flag off too. Kept as shipped: lofisq, odyssey and obbrass (the old
+   sound won), fatsoft and silkpoly (heard the same). Not rated yet, still on THICK_ON: softhorns, ridestab,
+   velvetstab. */
+const THICK_WON = new Set(['fmgrowl', 'fmwah', 'fmsax', 'steelpan', 'dxstrings', 'dxfullstr', 'hornens']);
 const thickCopy = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
 for (const id of Object.keys(THICK_NEW)) {
   /* the shipped patch as the load-time passes left it, for exactly the keys the upgrade touches */
@@ -328,9 +334,12 @@ for (const id of Object.keys(THICK_NEW)) {
   for (const k of Object.keys(THICK_NEW[id]))
     O[k] = k === 'cut' ? HOOKCUT_BASE[id] : k === 'partner' ? thickCopy(LEAD_PARTNER[id]) : thickCopy(P[k]);
 }
-function thickApply(on) {
+function thickApply(on, boot) {
   for (const id of Object.keys(THICK_NEW)) {
-    const v = (on ? THICK_NEW : THICK_OLD)[id],
+    /* DXSTR_OLD (the FM strings' old 11 kHz bus, a parked TODAY item) still reaches the old FM strings: with the
+       upgrades off, the FM strings are left as patchCutApply set them */
+    if (!on && !boot && DXSTR_OLD && (id === 'dxstrings' || id === 'dxfullstr')) continue;
+    const v = (on || THICK_WON.has(id) ? THICK_NEW : THICK_OLD)[id],
       P = HOOK2[id];
     for (const k of Object.keys(v)) {
       if (k === 'cut') HOOKCUT_BASE[id] = v.cut;
@@ -342,8 +351,11 @@ function thickApply(on) {
     }
     if ('lp' in v) LPMUL.lead[id] = Math.min(5.5, P.lp * 1.4);
   }
-  hookCutApply(typeof HOOKDOWN_OLD !== 'undefined' && HOOKDOWN_OLD);
+  /* at boot HOOKDOWN_OLD (a later file) is not declared yet: typeof would throw on it; the rule starts on */
+  hookCutApply(boot ? false : typeof HOOKDOWN_OLD !== 'undefined' && HOOKDOWN_OLD);
 }
+/* at load: the upgrades Wim kept are the shipped patches (THICK_OLD above still holds the values before) */
+thickApply(false, true);
 /* a flag flip lands through here, like patchCutSync: the worklet gets the patch table again and the lead bus
    is re-set for the sound playing now (three upgrades move the bus) */
 function thickSync() {

@@ -2420,7 +2420,7 @@ let VOXCUT_OLD = true; /* Wim 2026-12-17, blind, STRONG: AS SHIPPED (OPEN) — t
 let DXSTR_OLD = false; /* PATCH CUTOFF FIX 2: true = the FM strings on v1.328's 11 kHz bus (lp 5.5) instead of the strings' own 4.8 kHz ceiling */
 let DWELL_OLD = true; /* Wim 2026-12-17, blind, STRONG: AS SHIPPED — BREATH LEAD keeps its held peak */ // /* PATCH CUTOFF FIX 3: true = breathlead/glowkeys with the raw v1.325 opening (the attack peak that never leaves) */
 let HPIANO_OLD = false; /* PATCH CUTOFF FIX 4: true = housepiano's fixed, envelope-less 9 kHz filter instead of the M1-style decaying one */
-let THICK_ON = false; /* HOOK SOUNDS UPGRADED (45-sounds.js THICK_NEW): true = the fifteen weakest hook sounds with their new patch values; off until Wim has rated the TODAY items (group HOOK SOUND) */
+let THICK_ON = false; /* HOOK SOUNDS UPGRADED (45-sounds.js THICK_NEW): true = all fifteen upgrades; false = the seven Wim kept (THICK_WON) and the shipped rest; off until Wim has rated the TODAY items (group HOOK SOUND) */
 /* HOOK ROOM (Wim, 2026-12-17, after blind pairs in the chat): the hook sat too loud, ~15 ms late (the drummer's
    pocket plus per-note looseness) against strings on the grid, and its echoes smeared it. Each flag true = before. */
 let HOOKDB_OLD = false; /* true = the hook 3 dB louder (as before); the shipped hook is 3 dB down (blind: quieter was best) */

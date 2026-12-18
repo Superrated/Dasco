@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.922)
+## Now (main v1.897 · beta v1.923)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -88,11 +88,11 @@ plan runs with no browser (~30 ms; `tools/fastlane/plan.mjs`). Harness suites: `
   `run-node` can be the ruler.
 - The Chrome scorecard is repeatable on all 20 frozen grooves (compare runs of the same tool version only).
 
-**Hook patch sound (v1.919 beta, Claude):** `tools/hook-params/` judges hook patches from their parameters
-(Node render of the worklet, uncalibrated); `docs/hook-patch-reference.md` = a factory bank on the same ruler.
-TODAY group HOOK SOUND waits for Wim (21 items): six `hook-snd-*` pairs (calibration) and fifteen upgraded
-sounds, old against new (`hook-thick-*`, `hook-up-*`; one flag `THICK_ON`, off; values in `THICK_NEW`,
-45-sounds.js). Load-time patch defaults follow Wim's picks. Details: `docs/todo/hook-layer-todo.md`.
+**Hook patch sound (beta v1.923, Wim's blind picks 2026-12-18, `docs/listening/today-2026-12-18-v1.922-sounds.txt`):**
+seven upgrades are the shipped patches now (`THICK_WON`, 45-sounds.js): FM SOFT GROWL, FM WAH LEAD, FM WARM SAX thicker;
+STEEL DRUM softer; FM STRINGS and FM FULL STRINGS darker; HORN ENSEMBLE swells. Kept as shipped: LO-FI SQUARE, ODYSSEY LEAD,
+OB BRASS (the old sound won), FAT SOFT LEAD, SILK POLY (the same). Still on TODAY: SOFT HORNS, RIDE STAB, VELVET STAB (`THICK_ON`).
+The six `hook-snd-*` calibration pairs are parked, unrated. `tools/hook-params/` = the parameter ruler.
 
 - **UI pass (v1.920, on beta, UI only, no sound change):** bugs A1-A9 of the 2026-12-18 UI audit fixed (queued card lands on
   NEXT, writer keys fit 780-800 px, SONG tile names one line, STYLE scale chips for all six scales, tweak chips/bubble text no
@@ -148,9 +148,10 @@ pushes; whoever ships updates this handoff and the relevant
 
 - The queue on `beta` (v1.915) is 43 items in batches of six; Wim rated 42 on 2026-12-18 (export above); only
   `str-room-above` is unrated. Earlier exports: `docs/listening/`; the 2026-12-13 chat ratings: `docs/handoff-archive/`.
-- **The queue on `beta` (v1.922, Wim 2026-12-18: "remove everything except this and the edited sounds") is 21 items:**
-  group PHRASE ENDS first (five `pown-*`, `drum-pickup-ghost`), then the fifteen upgraded hook sounds (`hook-thick-*`,
-  `hook-up-*`). Every other item is PARKED by `TODAY_NOW` (48a-today-items.js): definition, flag, ratings and tests stay.
+- **The queue on `beta` (v1.923) is 9 items** (Wim 2026-12-18: "remove everything except this and the edited sounds"):
+  group PHRASE ENDS (five `pown-*`, `drum-pickup-ghost`, all rated) and the three unrated sound upgrades. The twelve rated
+  sound items are retired (`TODAY_DECIDED`); every other item is PARKED by `TODAY_NOW` (48a-today-items.js): definition,
+  flag, ratings and tests stay.
   Parked and unrated: the six `hook-snd-*` calibration pairs, the `dom-*` chord items, `str-room-above`. The 42 items
   rated on 2026-12-18: `docs/listening/today-2026-12-18-v1.914.txt`. Earlier exports: `docs/listening/`.
 - Rules (also in CLAUDE.md): one unified TODAY sheet; every batch that
