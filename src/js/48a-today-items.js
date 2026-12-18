@@ -974,6 +974,60 @@ const TODAY = [
     kind: 'bigmic',
     sides: [true, false],
     grv: 'r22'
+  },
+  /* EIGHT BARS, NOT FOUR PLUS FOUR (2026-12-18, align-to-corpus stage B, 50a2-eight-bars.js, EIGHT_OLD). After stage A
+     every part but the phrase-end owner looped over two bars. Now bass, chords and guitar each change one start (move it,
+     leave it out, add one) in two of bars 2, 3, 6, 7 (three in LIVE), and the hook repeats or moves one note in bar 6 or
+     7 (EB_HOOK). Both sides play the new phrase ends; playback-time flags, the same saved groove and cards. The loop
+     runs eight bars on both sides. Lab, 200 grooves: parts leaving their usual bar outside the phrase ends 29 -> 44%
+     (records 43), bars 5-8 against 1-4 94 -> 84% alike (72), loop length of keys / guitar / bass 1.9 / 1.7 / 1.5 ->
+     4.4 / 3.8 / 3.1 bars (4.8 / 3.9 / 3.2). r1 and r7 are the two grooves where Wim picked the OLD phrase ends. */
+  {
+    id: 'eight-house-r1',
+    g: 'EIGHT BARS',
+    t: 'EIGHT BARS · YOUR GROOVE #1: SMALL CHANGES IN BARS 2, 3, 6, 7',
+    q: 'Your groove #1, the same cards on both sides. Let it play at least eight bars. On one side the bass, the chords and the guitar play the same two bars over and over, and only the phrase end changes. On the other each of them changes a note or two in the bars in between: a start moves, one is left out, one is added, and the second four bars are not the same as the first four. Which groove would you rather hear again?',
+    kind: 'eight',
+    sides: [true, false],
+    grv: 'r1'
+  },
+  {
+    id: 'eight-italo-r7',
+    g: 'EIGHT BARS',
+    t: 'EIGHT BARS · YOUR GROOVE #7: SMALL CHANGES IN BARS 2, 3, 6, 7',
+    q: 'Your groove #7, the same cards on both sides. Let it play at least eight bars. On one side every part repeats its two bars and only the phrase end changes. On the other the bass adds a note or two in bars 6 and 7, the chords move a stab in bars 2 and 3, the guitar adds a stroke here and there and the hook adds a note in bar 7. Which groove would you rather hear again?',
+    kind: 'eight',
+    sides: [true, false],
+    grv: 'r7'
+  },
+  {
+    id: 'eight-live-busy',
+    g: 'EIGHT BARS',
+    t: 'EIGHT BARS · LIVE, A BUSY BASS: SMALL CHANGES IN BARS 2, 3, 6, 7',
+    q: 'A saved LIVE groove with a busy bassline, the same cards on both sides. Let it play at least eight bars. On one side the band repeats its two bars and only the phrase end changes. On the other the bass and the guitar change a note or two in the bars in between, and the second four bars are a little busier than the first. Which groove would you rather hear again?',
+    kind: 'eight',
+    sides: [true, false],
+    grv: 'm238570'
+  },
+  {
+    id: 'eight-italo-strings',
+    g: 'EIGHT BARS',
+    t: 'EIGHT BARS · ITALO, A QUIET ONE: SMALL CHANGES IN BARS 2, 3, 6, 7',
+    q: 'A saved ITALO groove, the same cards on both sides. Let it play at least eight bars. The change is small here: on one side the bass and the guitar repeat exactly, on the other the bass adds a note in bars 6 and 7 and the guitar moves a stroke in bar 3. Can you hear it, and which groove would you rather hear again?',
+    kind: 'eight',
+    sides: [true, false],
+    grv: 'g1141336'
+  },
+  /* THE HOOK'S ANSWER on its own (EB_HOOK): both sides play the eight bars with the changes in bass, chords and guitar;
+     only the hook's one change in bar 6 or 7 differs. The hook is the part Wim criticises most: this one is his call. */
+  {
+    id: 'eight-hook-r7',
+    g: 'EIGHT BARS',
+    t: 'EIGHT BARS · YOUR GROOVE #7: THE HOOK ANSWERS ITSELF',
+    q: 'Your groove #7, the same cards and the same bass, chords and guitar on both sides. Listen to the hook in bar 7, the second time its phrase comes round. On one side it plays exactly what it played the first time. On the other it adds a note there, a small answer to itself. Which hook would you rather hear again?',
+    kind: 'eighthook',
+    sides: [true, false],
+    grv: 'r7'
   }
 ];
 
@@ -1081,17 +1135,27 @@ const TODAY_KEEP = [
   'pown-live-keys',
   'pown-italo-hook',
   'drum-pickup-ghost',
-  'vox-big-mic'
+  'vox-big-mic',
+  'eight-house-r1',
+  'eight-italo-r7',
+  'eight-live-busy',
+  'eight-italo-strings',
+  'eight-hook-r7'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
 });
-/* THE QUEUE NOW (Wim, 2026-12-18: "remove everything except this and the edited sounds"): the sheet shows the phrase
-   ends first, then the fifteen upgraded hook sounds, old against new. Every other item is PARKED: its definition, flag,
+/* THE QUEUE NOW (Wim, 2026-12-18: "remove everything except this and the edited sounds"): the sheet shows the EIGHT
+   BARS items first (stage B), then the phrase ends of stage A and the hook sounds still open. Every other item is PARKED: its definition, flag,
    ratings and tests stay, the sheet skips it. The 42 items he rated on 2026-12-18 are in docs/listening/; the six
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
    by adding it here. */
 const TODAY_NOW = [
+  'eight-house-r1',
+  'eight-italo-r7',
+  'eight-live-busy',
+  'eight-italo-strings',
+  'eight-hook-r7',
   'pown-live-drummer',
   'pown-house-drummer',
   'pown-italo-strings',

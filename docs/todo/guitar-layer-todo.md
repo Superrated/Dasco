@@ -27,3 +27,4 @@
 - [ ] Open question for Wim: mute the ring at the change (built), or voice a ring struck on the last 8th from the NEXT chord, as a push (the records' move; changes every tone of those strokes)?
 - [ ] Not touched, named: the band hit's guitar (17 tones wrong only in the turn window, 4 outside), the guitar's inter-part rubs (scorecard guitar clash 6.0%, FIT chank×keys 5 offenders) — rubGuard / secVoice territory, not this step.
 - [x] 2026-12-18 beta v1.921, PHRASE ENDS ONE OWNER: the guitar's FILLS and its bar-8 ghost hand play only when the guitar owns the phrase end; otherwise bar 4 is bar 2 again. `PHRASE_OWN_OLD` = before.
+- [x] 2026-12-18 beta v1.925, EIGHT BARS (`50a2-eight-bars.js`, `EIGHT_OLD`, align-to-corpus stage B): the guitar moves or adds one stroke in two of bars 2, 3, 6, 7 (it never leaves one out; a new stroke prefers the in-between 16ths). Loop length 1.7 -> 3.8 bars (records 3.9). Waiting for Wim's ear (TODAY, group EIGHT BARS).

@@ -6,8 +6,9 @@ behind a flag (old behaviour reachable, reset by `tnResetAB()`), land on beta.
 **Read:** `docs/align-to-corpus-plan.md` (Stage C + decisions), `docs/listening/scoreboard-2026-12-18-stage-a.md` (where the
 board stands now), `docs/HANDOFF.md`, CLAUDE.md rules.
 
-**Order (Wim, 2026-12-18):** stage B goes first (`align-stage-b.md`). Start this one after B has landed, and save the board
-baseline then.
+**Stage B has landed (beta v1.925,** `docs/listening/scoreboard-2026-12-18-stage-b.md`**).** Save the board baseline now. B moves and
+adds starts in bars 2, 3, 6, 7 with a landing preference per part (`EB_LAND` in `50a2-eight-bars.js`: keys to the beat, guitar to
+the in-between 16ths); it moved `and_keys` 0.92 -> 0.72 and `inb_chank` -0.43 -> -0.26 by itself. C's library work comes on top.
 
 **The job (plan, stage C):** keys start on the beats 24% and on the "and" 51% (records 44 / 32); guitar and strings lean the
 same way; guitar and hook use the in-between 16ths less than the records. Count each rhythm library's patterns by where

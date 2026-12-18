@@ -80,6 +80,16 @@ Change: take the variation that stage A removes from the phrase ends and spread 
 6, 7, and bars 5-8 as an answer to bars 1-4 (one part at a time).
 Target: rhythm 5-8 against 1-4 about 75%, other-bar changes about 40%, the hook's starts even across the bars.
 
+**Stage B is done (2026-12-18, beta, flags `EIGHT_OLD` and `EB_HOOK`).** Results: `docs/listening/scoreboard-2026-12-18-stage-b.md`.
+- Bass, chords and guitar each change a start (moved, left out, added) in two of bars 2, 3, 6, 7 (three in LIVE); the second
+  half leans to adding. The hook plays bars 1-4 as written and repeats or moves one note in bar 6 or 7 (`EB_HOOK`, its own item).
+- Pooled: other-bar changes 29 -> 44% (records 43), loop length keys / guitar / bass 1.9 / 1.7 / 1.5 -> 4.4 / 3.8 / 3.1 bars
+  (4.8 / 3.9 / 3.2), bars that differ at the phrase ends 42 -> 29% (32), mean distance 0.40 -> 0.36, beyond one spread 5 -> 3
+  (LIVE 11 -> 3). Stage A's phrase ends hold. The 20-groove scorecard does not move.
+- Not met: rhythm 5-8 against 1-4 is 84% (target 75), same notes 73% (under 70), build -0.1 (0.5). Closing that takes three
+  or more changed starts per part per half, and a hook that changes much more: not a small change any more. Wim's ear first.
+- Waiting for his ear: five TODAY items, group EIGHT BARS (`r1` and `r7` among them).
+
 ## Stage C - where in the bar the chord parts play
 
 Now: keys start on the beats 24% of the time and on the "and" 51% (records 44% / 32%); guitar and strings lean the

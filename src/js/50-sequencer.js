@@ -1105,7 +1105,11 @@ function shapePatPass(p, x) {
        (no written ending, no bar-8 answer). The hook is left alone: its fourth bar is the melody, not a fill.
        A locked part and a part the user wrote (mayAlterPat) play as written. */
     if (pownLive(x) && x.bar % 4 === 3 && p !== 'lead' && !pownMay(p, x) && mayAlterPat(p)) L = pownUsual(p, L);
-    else L = phrase8Pat(p, L, x.bar);
+    else {
+      L = phrase8Pat(p, L, x.bar);
+      /* EIGHT BARS (50a2-eight-bars.js, stage B): the groove's small changes in bars 2, 3, 6 and 7 */
+      if (x.bar % 4 === 1 || x.bar % 4 === 2) L = ebPat(p, L, x);
+    }
     if (p === 'drums' && !PICKUP_OLD && pownLive(x)) L = pownNoPickup(L);
   }
   /* ARRANGER BATCH: sibling + articulation transforms on the track path (walk

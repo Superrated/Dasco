@@ -38,3 +38,4 @@
 
 - v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.
 - [x] 2026-12-18 beta v1.921, PHRASE ENDS ONE OWNER: the keys' push and LIFT play only when the keys own the phrase end (a keys card with a LIFT is a candidate owner); otherwise bar 4 is bar 2 again. The band hit is out of the groove. `PHRASE_OWN_OLD` = before. Lab: the keys loop over 1.9 bars now (was 4.3, records 4.8): stage B.
+- [x] 2026-12-18 beta v1.925, EIGHT BARS (`50a2-eight-bars.js`, `EIGHT_OLD`, align-to-corpus stage B): the keys' stabs change one start in two of bars 2, 3, 6, 7 (a moved or added stab prefers the beat, never a 16th beside another stab). Pads are not touched. Loop length 1.9 -> 4.4 bars (records 4.8). Waiting for Wim's ear (TODAY, group EIGHT BARS).

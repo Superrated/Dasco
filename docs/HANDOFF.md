@@ -31,7 +31,10 @@ every later stage (needs the private corpus repo's `sections8.json`). **Stage A 
 (`50a-phrase-own.js`, `PHRASE_OWN_OLD`; the groove only, the song's sections unchanged; results and what it cost in
 `docs/listening/scoreboard-2026-12-18-stage-a.md`). Wim's ear (blind, 2026-12-18): a draw, 2 slight wins each way and 2 the same;
 one owner stays on, the soft snare pickup stays (`PICKUP_OLD`). Export: `docs/listening/today-2026-12-18-v1.922-phrase-ends.txt`. **Next: stage B** (Wim, 2026-12-18:
-B before C; `docs/handoffs/align-stage-b.md`), the variation stage A took out of the phrase ends; then C (`align-stage-c.md`).
+B before C). **Stage B (eight bars instead of four plus four) is on beta v1.925** (`50a2-eight-bars.js`, `EIGHT_OLD`, `EB_HOOK`:
+bass, chords and guitar change a start in two of bars 2, 3, 6, 7, the hook one note in bar 6 or 7; results and what is not met in
+`docs/listening/scoreboard-2026-12-18-stage-b.md`). Waiting for Wim's ear: the five EIGHT BARS items in TODAY. **Next: stage C**
+(`docs/handoffs/align-stage-c.md`).
 
 **Main line: the wrong-notes programme = the simplification spec** (`~/workspace/dasco-simplification/SPEC.md`,
 mechanism census in `docs/mechanism-registry.md`). One chord track + one legality function, then each part
