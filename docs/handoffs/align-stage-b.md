@@ -30,8 +30,9 @@ The 20-groove scorecard before and after (`SC_PRE='FLAG=true' python3 tools/note
 SC_PRE): a moved start must still land on a legal note, the passes judge it. 3-5 TODAY items on saved grooves; the sheet
 loops FOUR bars (`S.loop8 = false` in `tnSetup`), so an eight-bar answer is not heard there unless the item sets loop 8.
 
-**Open from stage A, Wim's ear (TODAY group PHRASE ENDS):** one owner against before (`PHRASE_OWN_OLD`), and the soft snare
-pickup ghost (`PICKUP_OLD`, kept). If he rejects one owner, stage B's targets change: ask before building. Not built: the band
+**Stage A by ear (Wim, 2026-12-18, blind): a draw.** One owner won slightly on the two LIVE items, the old phrase ends won
+slightly on HOUSE (`r1`) and ITALO with the hook (`r7`), the strings item and the pickup ghost were the same. One owner stays on,
+the ghost stays. Use `r1` and `r7` for B's TODAY items: if the extra variation is what was missing, B should turn those two. Not built: the band
 hit as an owner of its own (shared accents fell 37 -> 28%, records 41), the owner rotating from pass to pass, one owner in the
 song's sections.
 

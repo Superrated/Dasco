@@ -99,6 +99,14 @@ then the hook's run), `drum-pickup-ghost` (m238570: the soft snare pickup in or 
 sheet loops four bars, so the two phrase ends of the eight come by in turn. Every older item plays its phrase ends as
 they were when it was built (`tnSetup`).
 
+## Wim's ear (2026-12-18, blind)
+
+(`docs/listening/today-2026-12-18-v1.922-phrase-ends.txt`: a draw. One owner won
+slightly twice (`pown-live-drummer`, `pown-live-keys`), the old phrase ends won slightly twice (`pown-house-drummer`,
+`pown-italo-hook`), two were the same (`pown-italo-strings`, `drum-pickup-ghost`). Not rejected, so one owner stays on
+(rule 2); the pickup ghost stays (same by ear). Read with stage B: the parts now loop over two bars, which may be what
+the two OLD picks heard.
+
 ## Not done, on purpose
 
 - The song's sections (arranger fills, pack fills, the build) keep their phrase ends.

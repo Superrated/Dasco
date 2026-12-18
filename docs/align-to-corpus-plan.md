@@ -66,6 +66,11 @@ Target: parts changing at bar 4 / 8 around 60%, new-rhythm parts 1, drum fill 1.
 - The price, as planned: the parts loop over two bars now (`loop_keys` 4.3 -> 1.9, records 4.8), the band hit and its shared
   accents are gone, the strings' range is narrower. Stage B puts the variation back inside the eight bars; it moved up in urgency.
 - The song's sections are not changed (the arranger's fill plan decides there).
+**Wim's ear, 2026-12-18 (blind, `docs/listening/today-2026-12-18-v1.922-phrase-ends.txt`): a draw.** One owner won
+slightly twice (`pown-live-drummer`, `pown-live-keys`), the old phrase ends won slightly twice (`pown-house-drummer`,
+`pown-italo-hook`), two were the same (`pown-italo-strings`, `drum-pickup-ghost`). Not rejected, so one owner stays on
+(rule 2); the pickup ghost stays (same by ear). Read with stage B: the parts now loop over two bars, which may be what
+the two OLD picks heard.
 
 ## Stage B - eight bars instead of four plus four
 

@@ -29,8 +29,8 @@ Grep them, don't read them whole. Code state only here — no listening results 
 bands, placement measures; baseline in `docs/listening/scoreboard-2026-12-18-baseline.md`). `sh tools/lab/board.sh` is the gate for
 every later stage (needs the private corpus repo's `sections8.json`). **Stage A (phrase ends: one owner) is on beta v1.921**
 (`50a-phrase-own.js`, `PHRASE_OWN_OLD`; the groove only, the song's sections unchanged; results and what it cost in
-`docs/listening/scoreboard-2026-12-18-stage-a.md`). Waits for Wim's ear: TODAY group PHRASE ENDS (five `pown-*` items and
-`drum-pickup-ghost` = the soft snare pickup, kept by default, `PICKUP_OLD`). **Next: stage B** (Wim, 2026-12-18:
+`docs/listening/scoreboard-2026-12-18-stage-a.md`). Wim's ear (blind, 2026-12-18): a draw, 2 slight wins each way and 2 the same;
+one owner stays on, the soft snare pickup stays (`PICKUP_OLD`). Export: `docs/listening/today-2026-12-18-v1.922-phrase-ends.txt`. **Next: stage B** (Wim, 2026-12-18:
 B before C; `docs/handoffs/align-stage-b.md`), the variation stage A took out of the phrase ends; then C (`align-stage-c.md`).
 
 **Main line: the wrong-notes programme = the simplification spec** (`~/workspace/dasco-simplification/SPEC.md`,
