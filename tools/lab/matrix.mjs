@@ -26,7 +26,8 @@ const MODE = arg('mode') || 'port',
 const JS = (seed, scale, mode) => `(()=>{NOTE_ONLY=true;${PRE};let sd0=${seed};const R=()=>(sd0=(sd0*16807)%2147483647)/2147483647;Math.random=R;
   newLoop(false);let st=STYLES[Math.floor(R()*STYLES.length)];${WORLD ? `st=STYLES.find(x=>x.w===${JSON.stringify(WORLD)})||st;` : ''}pickStyle({w:st.w});
   if(st.packs&&st.packs.length>1){try{setPack(st.packs[Math.floor(R()*st.packs.length)])}catch(e){}}
-  for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){const D=dealPass(q);const c=D[Math.floor(R()*D.length)]||D[0];applyCard(c)}
+  for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){S.walk.step=WALK.indexOf(q);const D=dealPass(q);const c=D[Math.floor(R()*D.length)]||D[0];applyCard(c)}
+  S.walk.step=WALK.length-1;
   const natural=S.scale;${scale !== 'natural' ? `S.scale=${JSON.stringify(scale)};applyScale();` : ''}
   const d=sd(),PIT=new Set(['bass','keys','chank','lead','hstr']);
   const plan=rs=>{let s1=rs;Math.random=()=>(s1=(s1*16807)%2147483647)/2147483647;
