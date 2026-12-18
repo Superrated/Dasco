@@ -3472,9 +3472,9 @@ async def today_listening_sheet(b, url):
       o.seenKept=!!(S.dealSeen&&S.dealSeen.zz===1);
       todaySheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
-    want_ids = ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'dom-sus-live', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
-    check(r['n'] == 49 and r['ids'] == want_ids and len(set(r['ids'])) == 49, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/48 rated'), f"title/header: {r['title']} {r['header']}")
+    want_ids = ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'dom-sus-live', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
+    check(r['n'] == 59 and r['ids'] == want_ids and len(set(r['ids'])) == 59, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/58 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     # cut 1500 x0.7: the hook rule's HOOKCUT_MUL lands on every HOOK2 cut
@@ -3486,7 +3486,7 @@ async def today_listening_sheet(b, url):
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
     check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'AS SHIPPED', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/48 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['text'].split('\n')[0].endswith('— 1/58 rated') and r['text'].startswith('TODAY v') and 'str-pedal-guard | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (str-seam-cut follows the rated str-pedal-guard): {r['restored']} {r['resume']}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -3691,7 +3691,7 @@ async def today_ratings_migration(b, url):
     check(L['str-pedal-guard']['st'] == 3 and L['str-pedal-guard']['c'] == 'today wins', f"dd_today rating kept: {L.get('str-pedal-guard')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/48 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/58 rated') and 'str-pedal-guard | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores (str-pedal-guard rated, str-seam-cut is next): {r['resume']}")
@@ -3791,8 +3791,8 @@ async def today_queue_reset(b, url):
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above'], f"live queue: {r['on']}")
-    check(r['reset'] == 0 and r['all'] == 49, f"the retired definitions are deleted, not just off: {r}")
+    check(r['on'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above'], f"live queue: {r['on']}")
+    check(r['reset'] == 0 and r['all'] == 59, f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -3833,6 +3833,40 @@ async def strings_from_the_hook_cards_in_the_app(b, url):
 
 
 @test
+async def hook_sound_pairs_and_thick_leads(b, url):
+    """HOOK SOUND PAIRS + THIN LEADS THICKENED (v1.918): THICK_ON swaps the four patches and restores them
+    exactly; a hooksnd item plays its two sounds on one groove with the same hook notes; a thick item pins
+    its sound and flips only the flag; leaving the sheet puts the shipped patches back."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();
+      const ids=['fatsoft','fmgrowl','fmwah','fmsax'];
+      const snap=()=>JSON.stringify(ids.map(k=>[HOOK2[k].cut,HOOK2[k].out,HOOK2[k].fs,HOOK2[k].L]));
+      const o={};const s0=snap();
+      THICK_ON=true;thickSync();const s1=snap();o.voices=ids.map(k=>HOOK2[k].L[0].u||1);o.fatcut=HOOK2.fatsoft.cut;
+      THICK_ON=false;thickSync();o.changed=s0!==s1;o.restored=snap()===s0;
+      const x=TODAY.find(y=>y.id==='hook-snd-brass-soft');
+      TN={i:TODAY.indexOf(x),side:0,lineIx:0,cur:null,say:''};
+      tnSetup(x);tnApply(x,0);o.a=S.hookTone;const pa=JSON.stringify(S.players.lead.pat);
+      tnApply(x,1);o.b=S.hookTone;o.samePat=pa===JSON.stringify(S.players.lead.pat);o.names=[tnSide(x,0),tnSide(x,1)];
+      const y=TODAY.find(z=>z.id==='hook-thick-fmsax');
+      TN={i:TODAY.indexOf(y),side:0,lineIx:0,cur:null,say:''};
+      tnSetup(y);tnApply(y,0);o.ta={tone:S.hookTone,on:THICK_ON,u:HOOK2.fmsax.L[0].u||1};
+      tnApply(y,1);o.tb={tone:S.hookTone,on:THICK_ON,u:HOOK2.fmsax.L[0].u||1};
+      tnResetAB();TN=null;o.after=snap()===s0&&THICK_ON===false;
+      o.live=TODAY.filter(z=>(z.kind==='hooksnd'||z.kind==='thick')&&!z.off).length;
+      o.known=TODAY.filter(z=>z.kind==='hooksnd').every(z=>z.sides.every(k=>HOOK2[k])&&TODAY_GROOVES[z.grv]);
+      return o}''')
+    check(r['changed'] and r['restored'], f"THICK_ON changes the four patches and the flag off restores them exactly: {r}")
+    check(r['voices'] == [3, 2, 2, 2] and abs(r['fatcut'] - 1000) < 0.01, f"the thick patches: detuned voices, fatsoft filter 1000 Hz after the hook rule: {r}")
+    check(r['a'] == 'warmbrass' and r['b'] == 'fatsoft' and r['samePat'], f"a hooksnd item: two sounds, the same hook notes: {r}")
+    check(r['names'] == ['WARM BRASS', 'FAT SOFT LEAD'], f"sides are named after the patches: {r['names']}")
+    check(r['ta'] == {'tone': 'fmsax', 'on': True, 'u': 2} and r['tb'] == {'tone': 'fmsax', 'on': False, 'u': 1}, f"a thick item pins its sound and flips the flag: {r['ta']} {r['tb']}")
+    check(r['after'], "leaving the sheet restores the shipped patches")
+    check(r['live'] == 10 and r['known'], f"ten live items, every sound and groove exists: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def patch_cutoff_flags_flip_the_four_fixes(b, url):
     """PATCH CUTOFF FIXES (2026-12-16, held for Wim's ear): the shipped patch values are the
     fixed ones; each *_OLD flag restores exactly its own fix's v1.879 values through
@@ -3858,25 +3892,29 @@ async def patch_cutoff_flags_flip_the_four_fixes(b, url):
       tnResetAB();TN=null;
       return o}''')
     s = r['shipped']
-    # the shipped load also carries Wim's hook rule filter half (HOOKCUT_MUL 0.7 on every HOOK2 cut, hookCutApply);
-    # patchCutSync() rewrites the eight PATCHCUT patches untadded (documented interaction), so reset = the fixed values x1
+    # v1.918: every value carries Wim's hook rule filter half (HOOKCUT_MUL 0.7 on every HOOK2 cut) — at load AND
+    # after patchCutSync (which used to leave the eight PATCHCUT patches untadded). The shipped load follows Wim's
+    # 2026-12-17 picks: VOXCUT_OLD and DWELL_OLD true (old VOX SYNTH / TALK BOX / BREATH LEAD / GLOW KEYS),
+    # the FM strings ceiling and the house piano envelope on.
+    T = 0.7
     near = lambda x, y: abs(x - y) < 0.01
-    check(near(s['vox'], 2970 * 0.7) and near(s['talk'], 3392 * 0.7) and s['dxlp'] == 1.7 and s['dxflp'] == 1.7 and s['dxbus'] == 4760
-          and near(s['br'], 3525 * 0.7) and s['brfe'] == 0.8 and near(s['gl'], 4700 * 0.7) and s['glfe'] == 0.7
-          and near(s['hp'], 2250 * 0.7) and s['hpfe'] == 2 and s['hpfs'] == 0.5 and s['hpfd'] == 0.5, f"shipped = the fixed values (x0.7 hook cut): {s}")
+    check(near(s['vox'], 12150 * T) and near(s['talk'], 10125 * T) and s['dxlp'] == 1.7 and s['dxflp'] == 1.7 and s['dxbus'] == 4760
+          and near(s['br'], 4050 * T) and s['brfe'] == 1 and near(s['gl'], 5400 * T) and s['glfe'] == 0.9
+          and near(s['hp'], 2250 * T) and s['hpfe'] == 2 and s['hpfs'] == 0.5 and s['hpfd'] == 0.5, f"shipped = Wim's picks (x0.7 hook cut): {s}")
     v = r['voxOld']
-    check(v['vox'] == 12150 and v['talk'] == 10125 and v['dxlp'] == 1.7 and v['br'] == 3525 and v['hp'] == 2250, f"VOXCUT_OLD restores vox+talkbox only: {v}")
+    check(near(v['vox'], 12150 * T) and near(v['talk'], 10125 * T) and v['dxlp'] == 1.7 and near(v['br'], 4050 * T) and near(v['hp'], 2250 * T), f"VOXCUT_OLD = the old vox+talkbox: {v}")
     d = r['dxOld']
-    check(d['dxlp'] == 5.5 and d['dxflp'] == 5.5 and d['dxbus'] == 11000 and d['vox'] == 2970 and d['br'] == 3525, f"DXSTR_OLD restores the 11 kHz bus only: {d}")
+    check(d['dxlp'] == 5.5 and d['dxflp'] == 5.5 and d['dxbus'] == 11000 and near(d['vox'], 2970 * T) and near(d['br'], 4050 * T), f"DXSTR_OLD restores the 11 kHz bus; VOXCUT off = the fixed vox: {d}")
     dw = r['dwellOld']
-    check(dw['br'] == 4050 and dw['brfe'] == 1 and dw['gl'] == 5400 and dw['glfe'] == 0.9 and dw['vox'] == 2970 and dw['hp'] == 2250, f"DWELL_OLD restores the raw v1.325 pair only: {dw}")
+    check(near(dw['br'], 4050 * T) and dw['brfe'] == 1 and near(dw['gl'], 5400 * T) and dw['glfe'] == 0.9 and near(dw['vox'], 2970 * T) and near(dw['hp'], 2250 * T), f"DWELL_OLD = the raw v1.325 pair: {dw}")
     hp = r['hpOld']
-    check(hp['hp'] == 9000 and hp['hpfe'] == 0 and hp['hpfs'] == 0 and hp['hpfd'] == 0.22 and hp['vox'] == 2970 and hp['br'] == 3525, f"HPIANO_OLD restores the fixed filter only: {hp}")
+    check(near(hp['hp'], 9000 * T) and hp['hpfe'] == 0 and hp['hpfs'] == 0 and hp['hpfd'] == 0.22 and near(hp['vox'], 2970 * T) and near(hp['br'], 3525 * T), f"HPIANO_OLD restores the fixed filter; DWELL off = the fixed breath lead: {hp}")
     rs = r['reset']
-    check(rs['vox'] == 2970 and rs['talk'] == 3392 and rs['dxlp'] == 1.7 and rs['dxbus'] == 4760 and rs['br'] == 3525 and rs['gl'] == 4700
-          and rs['hp'] == 2250 and rs['hpfe'] == 2, f"tnResetAB lands the fixed values again (untadded, as patchCutSync does): {rs}")
-    check(r['sideA'] == {'tone': 'breathlead', 'dwell': False, 'cut': 3525}, f"side A: pinned sound, fixed values: {r['sideA']}")
-    check(r['sideB'] == {'tone': 'breathlead', 'dwell': True, 'cut': 4050}, f"side B: same sound, old values: {r['sideB']}")
+    check(near(rs['vox'], 12150 * T) and near(rs['talk'], 10125 * T) and rs['dxlp'] == 1.7 and rs['dxbus'] == 4760 and near(rs['br'], 4050 * T) and near(rs['gl'], 5400 * T)
+          and near(rs['hp'], 2250 * T) and rs['hpfe'] == 2, f"tnResetAB lands exactly the shipped load again: {rs}")
+    check(rs == s, f"reset == shipped load: {rs} vs {s}")
+    check(r['sideA']['tone'] == 'breathlead' and r['sideA']['dwell'] is False and near(r['sideA']['cut'], 3525 * T), f"side A: pinned sound, fixed values: {r['sideA']}")
+    check(r['sideB']['tone'] == 'breathlead' and r['sideB']['dwell'] is True and near(r['sideB']['cut'], 4050 * T), f"side B: same sound, old values: {r['sideB']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4530,8 +4568,8 @@ async def today_batches_of_six(b, url):
       o.hop=!!hopBtn;
       if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above'], f"the queue is the live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6, 6, 6, 6, 6, 6, 6], f"the active queue is eight batches of 6: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['order'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6, 6, 6, 6, 6, 6, 6, 6, 4], f"the active queue is nine batches of 6 and one of 4: {len(r['order'])} items, sizes {r['sizes']}")
     check(r['first'] == 'str-pedal-guard' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
     check(r['walk'] == ['str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'hook-stays-in-key', 'hook-stays-in-key'], f"SKIP walks the batch and stops at its end: {r['walk']}")
     check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")

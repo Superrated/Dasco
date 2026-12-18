@@ -94,7 +94,9 @@ const TN_SIDE = {
   dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
   hpiano: v => (v ? 'BRIGHTNESS DECAYS' : 'AS SHIPPED (FIXED)'),
   sndmatch: v => (v ? 'SOUND THAT HOLDS' : 'AS DEALT'),
-  ceilfold: v => (v ? 'WHOLE LINE DOWN' : 'AS SHIPPED')
+  ceilfold: v => (v ? 'WHOLE LINE DOWN' : 'AS SHIPPED'),
+  hooksnd: v => (HOOK2[v] && HOOK2[v].n) || v,
+  thick: v => (v ? 'THICKER' : 'AS SHIPPED')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -135,6 +137,8 @@ function tnResetAB() {
   SPLITNCI_OLD = true; /* SPLIT NEXT-CHORD FIX: the shipped default stays the old push (Wim, slight preference, 2026-12-17) */
   HPIANO_OLD = false;
   patchCutSync(); /* land the reset on HOOK2/LPMUL and re-post the patch table */
+  THICK_ON = false; /* THIN LEADS THICKENED: the shipped default is the patches as they were */
+  thickSync();
   SNDMATCH_OLD = false; /* BASICS FIX 1: sustain matching is the shipped dealing */
   FOLD_OLD = false; /* BASICS FIX 3: the whole-line ceiling shift is the shipped behaviour */
   if (typeof miCfg === 'function') miCfg(); /* re-post the worklet state (strings snap, vibrato taper) with the reset */
@@ -473,6 +477,13 @@ function tnSetup(x) {
        so the flag is the only difference the ear is asked about. Set after the deal/cache/
        merge on every setup, so a cached groove pins the same way. */
     S.hookTone = x.tone;
+  /* HOOK SOUND PAIRS (calibration): the two sides are two hook sounds on the same saved groove — nothing
+     else differs. THIN LEADS THICKENED: the pinned sound (x.tone) with its patch old or new. */
+  if (x.kind === 'hooksnd') S.hookTone = x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'thick') {
+    THICK_ON = !!x.sides[TN && TN.side ? TN.side : 0];
+    thickSync();
+  }
   S.mode = 'walk';
   /* a saved groove (x.grv) is a whole band: in walk mode a part only plays once the walk has reached it, and
      grooveApply does not move the walk — opened from a fresh app (walk step 0) a saved-groove item played with
@@ -519,6 +530,12 @@ function tnApply(x, side) {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
+  } else if (x.kind === 'hooksnd') {
+    /* HOOK SOUND PAIRS: the hook sound swaps live (setSnd lands the sound's chorus, plate and bus) */
+    setSnd('lead', v);
+  } else if (x.kind === 'thick') {
+    THICK_ON = !!v;
+    thickSync();
   } else if (x.kind === 'ceilfold') {
     /* BASICS FIX 3: a live flag flip — the line's shift is computed as it plays */
     FOLD_OLD = !v;

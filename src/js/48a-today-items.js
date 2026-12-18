@@ -15,6 +15,8 @@
    SNDMATCH_OLD merged by TN_TRANS) and ceilfold (the contour ceiling, a
    playback-time A/B on FOLD_OLD). An item may carry tone: the hook sound its setup pins
    (S.hookTone), so the judged patch is the one playing on both sides.
+   hooksnd (two hook sounds on one saved groove: sides = the two patch ids, set live by setSnd) and
+   thick (the thin leads thickened, a playback-time A/B on THICK_ON via thickSync in 45-sounds.js).
    seed+pack deal the same groove every visit. */
 const TODAY = [
   /* FAULT HUNT 2026-12-15: two playback-time A/Bs for the strings faults the hunt
@@ -665,6 +667,109 @@ const TODAY = [
     sides: [0, 'sus'],
     grv: 'g1077984',
     off: 'retired' /* v1.917: in a major scale the borrowed IV7 takes the no-7th form on the sus side too (its 4th and 7th are outside the scale), so on this groove both sides of this item equal dom-six-live */
+  },
+  /* HOOK SOUND PAIRS (v1.918, 2026-12-18): calibration for tools/hook-params — the tool that renders every
+     hook patch from its parameters and measures it. Its thresholds are guesses until Wim's ear has spoken:
+     six pairs, twelve sounds, each pair the same saved groove with only the hook sound swapped (kind hooksnd,
+     sides = the two patch ids). Each pair sets one measured contrast: a full warm-recipe sound against a
+     measured-thin one (1, 2, 3, 6), the string machine against the FM strings the tool calls harsh (4), a long
+     tail against a short one (5). The picks fit the thresholds; nothing ships from these items by itself. */
+  {
+    id: 'hook-snd-brass-soft',
+    g: 'HOOK SOUND',
+    t: 'HOOK SOUND · WARM BRASS OR FAT SOFT LEAD',
+    q: 'A saved groove, the same notes on both sides. Only the hook sound changes. Which sound do you want to hear on a hook? Pick the strong one if the other should not be dealt at all.',
+    kind: 'hooksnd',
+    sides: ['warmbrass', 'fatsoft'],
+    grv: 'g1077984'
+  },
+  {
+    id: 'hook-snd-horns-flute',
+    g: 'HOOK SOUND',
+    t: 'HOOK SOUND · OB BRASS OR FLUTE',
+    q: 'A saved groove, the same notes on both sides. Only the hook sound changes. Which sound do you want to hear on a hook? Pick the strong one if the other should not be dealt at all.',
+    kind: 'hooksnd',
+    sides: ['obbrass', 'flute'],
+    grv: 'm238570'
+  },
+  {
+    id: 'hook-snd-space-sax',
+    g: 'HOOK SOUND',
+    t: 'HOOK SOUND · SPACE LEAD OR FM WARM SAX',
+    q: 'A saved groove, the same notes on both sides. Only the hook sound changes. Which sound do you want to hear on a hook? Pick the strong one if the other should not be dealt at all.',
+    kind: 'hooksnd',
+    sides: ['spacelead', 'fmsax'],
+    grv: 'g1141336'
+  },
+  {
+    id: 'hook-snd-solina-fmstr',
+    g: 'HOOK SOUND',
+    t: 'HOOK SOUND · STRING MACHINE OR FM STRINGS',
+    q: 'A saved groove, the same notes on both sides. Only the hook sound changes. Which sound do you want to hear on a hook? Pick the strong one if the other should not be dealt at all.',
+    kind: 'hooksnd',
+    sides: ['solinalead', 'dxstrings'],
+    grv: 's7393'
+  },
+  {
+    id: 'hook-snd-filter-square',
+    g: 'HOOK SOUND',
+    t: 'HOOK SOUND · FRENCH FILTER OR ITALO SQUARE',
+    q: 'A saved groove, the same notes on both sides. Only the hook sound changes. Which sound do you want to hear on a hook? Pick the strong one if the other should not be dealt at all.',
+    kind: 'hooksnd',
+    sides: ['frenchfilter', 'italosq'],
+    grv: 'r21'
+  },
+  {
+    id: 'hook-snd-odyssey-growl',
+    g: 'HOOK SOUND',
+    t: 'HOOK SOUND · ODYSSEY LEAD OR FM SOFT GROWL',
+    q: 'A saved groove, the same notes on both sides. Only the hook sound changes. Which sound do you want to hear on a hook? Pick the strong one if the other should not be dealt at all.',
+    kind: 'hooksnd',
+    sides: ['odyssey', 'fmgrowl'],
+    grv: 'r23'
+  },
+  /* THIN LEADS THICKENED (v1.918): the four held-note leads the tool measures as one undetuned voice with
+     next to nothing above the 5th harmonic, each with its new patch (THICK_NEW, 45-sounds.js) against the
+     shipped one, level-matched. A playback-time A/B on THICK_ON; the hook sound is pinned (x.tone). */
+  {
+    id: 'hook-thick-fatsoft',
+    g: 'HOOK SOUND',
+    t: 'FAT SOFT LEAD · THICKER',
+    q: 'A saved groove, the hook on FAT SOFT LEAD on both sides. On one side the sound is as it ships. On the other it is thicker: one saw wave becomes three, a few cents apart, and the filter opens a little. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'g1077984',
+    tone: 'fatsoft'
+  },
+  {
+    id: 'hook-thick-fmgrowl',
+    g: 'HOOK SOUND',
+    t: 'FM SOFT GROWL · THICKER',
+    q: 'A saved groove, the hook on FM SOFT GROWL on both sides. On one side the sound is as it ships. On the other it is thicker: two voices a few cents apart and more growl in the tone. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'r23',
+    tone: 'fmgrowl'
+  },
+  {
+    id: 'hook-thick-fmwah',
+    g: 'HOOK SOUND',
+    t: 'FM WAH LEAD · THICKER',
+    q: 'A saved groove, the hook on FM WAH LEAD on both sides. On one side the sound is as it ships. On the other it is thicker: two voices a few cents apart, more edge in the tone and a quiet note an octave under. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'm238570',
+    tone: 'fmwah'
+  },
+  {
+    id: 'hook-thick-fmsax',
+    g: 'HOOK SOUND',
+    t: 'FM WARM SAX · THICKER',
+    q: 'A saved groove, the hook on FM WARM SAX on both sides. On one side the sound is as it ships. On the other it is thicker: two voices a few cents apart and more reed in the tone. Same loudness. Which one is the better hook sound?',
+    kind: 'thick',
+    sides: [true, false],
+    grv: 'g1141336',
+    tone: 'fmsax'
   }
 ];
 
@@ -744,7 +849,17 @@ const TODAY_KEEP = [
   'dom-six-live',
   'dom-sus-italo',
   'dom-sus-house',
-  'dom-sus-live'
+  'dom-sus-live',
+  'hook-snd-brass-soft',
+  'hook-snd-horns-flute',
+  'hook-snd-space-sax',
+  'hook-snd-solina-fmstr',
+  'hook-snd-filter-square',
+  'hook-snd-odyssey-growl',
+  'hook-thick-fatsoft',
+  'hook-thick-fmgrowl',
+  'hook-thick-fmwah',
+  'hook-thick-fmsax'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

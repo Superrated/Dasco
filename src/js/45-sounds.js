@@ -215,6 +215,13 @@ function patchCutApply(voxOld, dxOld, dwellOld, hpOld) {
    and the lead bus is re-set for the sound playing now (fix 2 IS the bus) */
 function patchCutSync() {
   patchCutApply(VOXCUT_OLD, DXSTR_OLD, DWELL_OLD, HPIANO_OLD);
+  /* v1.918: the flip used to leave these patches' cuts without the hook rule's tad (HOOKCUT_MUL) until the
+     next hookCutSync. The fresh values are the new base and the tad is put back at once, so a patch plays
+     the same after a TODAY visit as after a reload. */
+  if (typeof HOOKCUT_BASE !== 'undefined') {
+    for (const id of Object.keys(PATCHCUT_NEW)) if (HOOK2[id] && isFinite(HOOK2[id].cut)) HOOKCUT_BASE[id] = HOOK2[id].cut;
+    hookCutApply(typeof HOOKDOWN_OLD !== 'undefined' && HOOKDOWN_OLD);
+  }
   try {
     miCfg();
   } catch (e) {
@@ -226,7 +233,11 @@ function patchCutSync() {
     quiet(e);
   }
 }
-patchCutApply(false, false, false, false); /* the shipped default: the fixes on (the flags start false) */
+/* v1.918: the load-time call follows Wim's 2026-12-17 picks (VOXCUT_OLD and DWELL_OLD true in 47-groove.js,
+   which loads after this file, so the literals are repeated here): the old open VOX SYNTH / TALK BOX and the
+   old BREATH LEAD / GLOW KEYS, the FM strings ceiling and the house piano envelope on. Until now a fresh app
+   started on the four fixes and only played the picked sounds after a visit to TODAY. */
+patchCutApply(true, false, true, false);
 /* WIM'S HOOK RULE, the filter half (2026-12-16; the register half is in
    42-voices.js, the design in 50h-hookpass.js): the hook patch's cutoff a
    tad lower, at the same time as the register rule (re-cut 2026-12-17:
@@ -264,6 +275,48 @@ function hookCutSync() {
   }
 }
 hookCutApply(false); /* the shipped default: the rule on (HOOKDOWN_OLD starts false) */
+/* THIN LEADS THICKENED (v1.918, behind THICK_ON, off by default; TODAY kind 'thick'). tools/hook-params
+   renders every hook patch from its parameters with the worklet in Node and measures it. Four held-note
+   leads came out as one undetuned voice with next to nothing above the 5th harmonic on a held note
+   (share of the energy above 5.5x the note, C4+C5: fatsoft 0.01%, fmgrowl 0.02%, fmwah 0.00%, fmsax 0.06%;
+   WARM BRASS 0.9%, SPACE LEAD 1.7%). The new values give each a second/third detuned voice and a little
+   more harmonic content, level-matched to the old patch within 0.2 dB on the same render:
+   fatsoft  one saw -> three saws 9 cents apart, filter base 702 -> 1429 Hz (sustain ~3.4 -> ~4.8 harmonics at C5)
+   fmgrowl  FM index 0.9 -> 2.0, two carriers 7 cents apart
+   fmwah    FM index 0.3 -> 1.2, two carriers 6 cents apart, a sine an octave under, filter sustain .25 -> .4
+   fmsax    FM index 1.1 -> 1.7, two carriers 5 cents apart
+   cut is the base BEFORE the hook rule's x0.7 (HOOKCUT_BASE); thickSync puts the rule back on top. */
+const THICK_NEW = {
+    fatsoft: { L: [{ w: 'saw', u: 3, det: 9, g: 0.7 }, { w: 'sin', o: -12, g: 0.4 }], cut: 1000 / HOOKCUT_MUL, out: 0.64 },
+    fmgrowl: { L: [{ w: 'fm', fr: 1, fi: 2.0, fie: 0.6, u: 2, det: 7, g: 0.8 }, { w: 'sin', o: -12, g: 0.3 }], out: 0.56 },
+    fmwah: { L: [{ w: 'fm', fr: 1, fi: 1.2, fie: 2.4, u: 2, det: 6, g: 0.8 }, { w: 'sin', o: -12, g: 0.22 }], fs: 0.4, out: 0.42 },
+    fmsax: { L: [{ w: 'fm', fr: 1, fi: 1.7, fie: 0.8, u: 2, det: 5, g: 0.85 }, { w: 'noise', g: 0.05 }], out: 0.56 }
+  },
+  THICK_OLD = {};
+for (const id of Object.keys(THICK_NEW)) {
+  const P = HOOK2[id];
+  /* the shipped patch as the load-time passes left it, kept so the flag restores it exactly */
+  THICK_OLD[id] = { L: JSON.parse(JSON.stringify(P.L)), cut: HOOKCUT_BASE[id], out: P.out, fs: P.fs };
+  if (THICK_NEW[id].cut == null) THICK_NEW[id].cut = HOOKCUT_BASE[id];
+  if (THICK_NEW[id].fs == null) THICK_NEW[id].fs = P.fs;
+}
+function thickApply(on) {
+  for (const id of Object.keys(THICK_NEW)) {
+    const v = (on ? THICK_NEW : THICK_OLD)[id];
+    Object.assign(HOOK2[id], { L: JSON.parse(JSON.stringify(v.L)), out: v.out, fs: v.fs });
+    HOOKCUT_BASE[id] = v.cut;
+  }
+  hookCutApply(typeof HOOKDOWN_OLD !== 'undefined' && HOOKDOWN_OLD);
+}
+/* a flag flip lands through here, like patchCutSync: the worklet gets the patch table again */
+function thickSync() {
+  thickApply(typeof THICK_ON !== 'undefined' && THICK_ON);
+  try {
+    miCfg();
+  } catch (e) {
+    quiet(e);
+  }
+}
 /* chorus, plate and LAYER for the hook sound playing now */
 function hookFx() {
   const P = HOOK2[hookTone()];
