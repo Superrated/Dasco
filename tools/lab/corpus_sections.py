@@ -14,7 +14,8 @@ measured on them go in (refs.json). Files listed in tools/corpus-clean/excluded.
 Parts are named from the track's General MIDI program and name: bass (32-39, 'bass', or a low register), strings
 -> hstr (40-51, 'string' / 'violin'), guitar -> chank (24-31, 'guitar'), piano / organ / clav / vibes -> keys (0-23),
 the melody -> lead (a 'lead' / 'melody' / 'vocal' track or a synth lead 80-87; failing that the highest part that is
-not strings). Brass, pads and everything else are left out ('other'). Channel 10: kick 35/36, snare 38/40, clap 39.
+not strings). Brass, pads and everything else are left out ('other'). Channel 10: kick 35/36, snare 38/40, clap 39,
+hats 42/44/46 -> drums. The note-on velocity is kept (0..1).
 A record needs a bass and two more named parts in its 8 bars to be used. Bars are counted from the file's start in
 4/4, as the analyzer does; played timing is kept (look.py rounds to the 16th where it needs a grid).
 """
@@ -23,6 +24,50 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import corpus_analyze as A
 
 PIT = ['bass', 'keys', 'chank', 'lead', 'hstr']
+
+
+def parse(path):
+    """corpus_analyze.parse_midi, with the note-on velocity kept (0..1) for the feel measures"""
+    import struct
+    d = open(path, 'rb').read()
+    if d[:4] != b'MThd': raise ValueError('not MIDI')
+    fmt, ntrk, div = struct.unpack('>HHH', d[8:14])
+    if div & 0x8000: div = 480
+    pos, notes, programs, names = 14, [], {}, {}
+    for tr in range(ntrk):
+        if d[pos:pos + 4] != b'MTrk': break
+        ln = struct.unpack('>I', d[pos + 4:pos + 8])[0]; data = d[pos + 8:pos + 8 + ln]; pos += 8 + ln
+        t = i = status = 0; on = {}
+        def vlq(i):
+            v = 0
+            while True:
+                b = data[i]; i += 1; v = (v << 7) | (b & 127)
+                if not b & 128: return v, i
+        while i < len(data):
+            dt, i = vlq(i); t += dt
+            if i >= len(data): break
+            if data[i] & 128: status = data[i]; i += 1
+            hi, ch = status & 0xf0, status & 15
+            if status == 0xff:
+                typ = data[i]; i += 1; ln2, i = vlq(i)
+                if typ == 0x03: names[tr] = data[i:i + ln2].decode('utf-8', 'ignore')
+                i += ln2
+            elif status in (0xf0, 0xf7):
+                ln2, i = vlq(i); i += ln2
+            elif hi in (0x90, 0x80):
+                note, vel = data[i], data[i + 1]; i += 2
+                if hi == 0x90 and vel > 0: on.setdefault((ch, note), []).append((t, vel))
+                elif on.get((ch, note)):
+                    s, v = on[(ch, note)].pop(0)
+                    notes.append({'part': f't{tr}c{ch}', 'ch': ch, 'start': s / div, 'dur': max(t - s, 1) / div, 'midi': note, 'vel': round(v / 127, 3)})
+            elif hi == 0xc0:
+                programs[(tr, ch)] = data[i]; i += 1
+            elif hi == 0xd0: i += 1
+            else: i += 2
+    for n in notes:
+        n['prog'] = programs.get((int(n['part'][1:].split('c')[0]), n['ch']))
+        n['name'] = names.get(int(n['part'][1:].split('c')[0]), '')
+    return notes
 
 
 def name_parts(notes):
@@ -46,7 +91,7 @@ def name_parts(notes):
 
 
 def section(path, world, fid):
-    notes = A.parse_midi(path)
+    notes = parse(path)
     lab = name_parts(notes)
     end = max(n['start'] + n['dur'] for n in notes); nb = int(end // 4)
     if nb < 8: return None
@@ -68,10 +113,10 @@ def section(path, world, fid):
         s = (n['start'] - 4 * b0) * 4
         if not 0 <= s < 128: continue
         if n['ch'] == 9:
-            p = 'kick' if n['midi'] in (35, 36) else 'snare' if n['midi'] in (38, 39, 40) else None
-            if p: rows.append([p, round(s, 2), 1, n['midi'], 1, None, []])
+            p = 'kick' if n['midi'] in (35, 36) else 'snare' if n['midi'] in (38, 39, 40) else 'drums' if n['midi'] in (42, 44, 46) else None
+            if p: rows.append([p, round(s, 2), 1, n['midi'], n['vel'], None, []])
         elif lab.get(n['part']) in PIT:
-            rows.append([lab[n['part']], round(s, 2), round(min(n['dur'] * 4, 128 - s), 2), n['midi'], 1, None, []])
+            rows.append([lab[n['part']], round(s, 2), round(min(n['dur'] * 4, 128 - s), 2), n['midi'], n['vel'], None, []])
     have = {r[0] for r in rows}
     if 'bass' not in have or len(have & set(PIT)) < 3: return None
     return {'id': fid, 'world': world, 'bars': [b0 + 1, b0 + 8], 'of': nb, 'parts': sorted(have), 'notes': sorted(rows, key=lambda r: r[1])}
@@ -83,7 +128,7 @@ def main(a):
         G = json.load(open(a[a.index('--bands') + 1]))
         M = [look.metrics(g) for g in G]
         out = {}
-        for k in look.NOTE_KEYS + look.PLAY_KEYS:
+        for k in look.ALL_KEYS:
             v = [m[k] for m in M if m.get(k) is not None]
             if len(v) >= 10: out[k] = {'records8': round(st.median(v), 1), 'q1': round(st.quantiles(v, n=4)[0], 1), 'q3': round(st.quantiles(v, n=4)[2], 1), 'n': len(v)}
         print(json.dumps(out, indent=1)); return

@@ -19,6 +19,10 @@ targets in 6.6), `docs/note-system-check-2026-12-17.md`, `docs/card-upgrade-stag
 - Note-roll viewer: 23 interplay measures (`tools/lab/interplay.py`, `look.py --set=interplay`, `--grid`). Leads on
   Wim's 23 rated grooves: strings starting while the hook is silent (+0.58), bass on the kick (-0.55), fewer notes a
   bar (-0.35). Report `docs/listening/interplay-2026-12-18.md`. Leads, not rules: nothing in the dealer reads them.
+- Detailed measures and the viewer app (2026-12-18): `tools/lab/detail.py` (77 measures in six sets), `tools/lab/viewer/`
+  (piano roll, flags, trends, heat maps; Wim has it as a private artifact "Groove lab viewer"). Report
+  `docs/listening/detail-2026-12-18.md`. Clearest gap to records: at the end of bars 4 and 8 nearly every Dasco part
+  changes its rhythm (records: about half), drums fill 1.8x (records 1.1x); records carry about twice the rhythmic variety.
 - The corpus has a permanent home: private repo `Superrated/Dascopriv` (add it to the chat). Wim: "we will reference 8 bar
   full action sections from the corpus": `tools/lab/corpus_sections.py`, 217 sections in `sections/sections8.json` there;
   records column for the interplay measures in `refs.json`. Only numbers come back into this public repo.

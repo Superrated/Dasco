@@ -58,6 +58,15 @@ Interplay between parts (`interplay.py`, 2026-12-18): who starts when and who an
 Bands: records (8-bar full-action sections, below), Wim's 4 / 3 / 2-or-fewer stars and 200 dealt grooves (`refs.json`,
 `"set": "interplay"`), with the rank correlation to his stars. No limits, so interplay never flags.
 
+More detail (`detail.py`, 2026-12-18): six more sets for `--set=`: shape, hook, bassline, feel, registers, harmony (77 measures;
+harmony reads its chords from the notes, rough). Report: `docs/listening/detail-2026-12-18.md`.
+
+The small app (`viewer/build.py` + `viewer/index.html`): piano roll per groove with playback in test tones, flags, trends, heat
+maps of where notes land, a page per measure.
+
+    python3 tools/lab/viewer/build.py OUT --dealt deal.json --records sections8.json --rated rated.json   # OUT outside this repo
+    (cd OUT && python3 -m http.server)        # or publish the three files as a private artifact
+
 Records on the same ruler: `corpus_sections.py CORPUS/midi > sections8.json` cuts one 8-bar full-action section per
 record (the 8 bars in a row where the most parts play) in deal.mjs's row format, so `look.py` reads it like any
 groove file. The corpus and the sections stay outside this public repo; only numbers measured on them go in. What followed his stars on

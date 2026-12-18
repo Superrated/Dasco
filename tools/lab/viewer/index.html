@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groove lab viewer</title>
+<meta name="claude:search" content="A viewer for dealt music grooves and reference record sections. Pick a groove to see its piano roll, play it back, and read its measures against reference bands, with flags for values outside the reference range. Other tabs show trends, heat maps of where notes land, and the distribution of any measure. A note-roll analysis dashboard for a groovebox.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{ /* layout: one column, tabs on top; a groove opens as roll + measures. Parts keep one colour everywhere. */
+  --bg:#f2f3f7; --card:#ffffff; --ink:#1b1a2b; --mute:#646379; --line:#d9dae4; --accent:#6a2fb8;
+  --p0:#d9482b; --p1:#2379a8; --p2:#c98a00; --p3:#c2187a; --p4:#2f9468; --p5:#55546a; --p6:#8c8ba0;
+  --warn:#b25a00; --bad:#c0263a; --good:#1f7a4d; --band:#e4dcf5;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --bg:#14131d; --card:#1e1d2b; --ink:#ecebf5; --mute:#a09fb6; --line:#34334a; --accent:#b48cf2;
+  --p0:#ff7a5c; --p1:#5cb6e6; --p2:#f0b93a; --p3:#f06bb4; --p4:#5fd0a0; --p5:#b5b4c9; --p6:#7f7e96;
+  --warn:#f0a04a; --bad:#ff6b7d; --good:#5fd0a0; --band:#3a2f5c;}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#14131d; --card:#1e1d2b; --ink:#ecebf5; --mute:#a09fb6; --line:#34334a; --accent:#b48cf2;
+  --p0:#ff7a5c; --p1:#5cb6e6; --p2:#f0b93a; --p3:#f06bb4; --p4:#5fd0a0; --p5:#b5b4c9; --p6:#7f7e96;
+  --warn:#f0a04a; --bad:#ff6b7d; --good:#5fd0a0; --band:#3a2f5c;}
+*{box-sizing:border-box} html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h1,h2,h3{font-family:var(--display);font-stretch:85%;margin:0;text-wrap:balance}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<style>
+header{padding:14px 16px 0;max-width:980px;margin:0 auto}
+header h1{font-size:24px;font-weight:800;letter-spacing:.01em}
+header p{margin:2px 0 10px;color:var(--mute);font-size:13px}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}
+nav a{flex:none;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-weight:500;font-size:14px}
+nav a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+main{max-width:980px;margin:0 auto;padding:4px 16px 48px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{font-size:18px;font-weight:700;margin-bottom:4px}
+.card h3{font-size:15px;font-weight:700;margin:12px 0 4px}
+.note{color:var(--mute);font-size:13px;margin:2px 0 8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile b{display:block;font:800 26px/1.1 var(--display)} .tile span{color:var(--mute);font-size:12.5px}
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);align-items:center;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;width:100%;cursor:pointer}
+.row:first-child{border-top:0} .row .lab{font-weight:500} .row .sub{grid-column:1/-1;color:var(--mute);font-size:12.5px}
+.row .bar{grid-column:1/-1}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.pill.r{color:var(--bad);border-color:var(--bad)} .pill.t{color:var(--warn);border-color:var(--warn)} .pill.ok{color:var(--good);border-color:var(--good)}
+.rb{position:relative;height:16px;margin:3px 0 1px}
+.rb .track{position:absolute;left:0;right:0;top:7px;height:2px;background:var(--line)}
+.rb .band{position:absolute;top:3px;height:10px;background:var(--band);border-radius:3px}
+.rb i{position:absolute;top:0;width:2px;height:16px;background:var(--mute)}
+.rb i.rec{background:var(--accent)} .rb i.s4{background:var(--good)} .rb i.s2{background:var(--bad)}
+.rb b{position:absolute;top:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ink);border:2px solid var(--card)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--mute);font-size:12px;margin:6px 0}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;background:var(--c,var(--mute));border-radius:2px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 8px;max-width:100%;min-width:0;text-overflow:ellipsis}
+.controls label{display:flex;gap:6px;align-items:center;min-width:0;max-width:100%}
+.controls label select{flex:1;min-width:0}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:500}
+.btn.on{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--card);cursor:pointer;font-size:13px}
+.chip::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:5px}
+.chip.off{opacity:.4}
+canvas{display:block;width:100%;border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px} th,td{padding:5px 6px;border-top:1px solid var(--line);text-align:right} th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500;border-top:0}
+.scroll{overflow-x:auto}
+details{border-top:1px solid var(--line);padding:6px 0} summary{cursor:pointer;font-weight:600}
+.hm{display:grid;gap:1px;font-size:10px;margin:4px 0 10px} .hm div{height:22px;display:flex;align-items:center;justify-content:center;border-radius:2px}
+.hm .h{justify-content:flex-start;font-size:12px;color:var(--mute);background:none}
+.gl{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+</style>
+<header>
+  <h1>Groove lab viewer</h1>
+  <p id="sub">Loading the grooves…</p>
+  <nav id="nav">
+    <a href="#trends">Trends</a><a href="#grooves">Grooves</a><a href="#heat">Heat maps</a><a href="#measures">Measures</a>
+  </nav>
+</header>
+<main id="app"><div class="card">Loading…</div></main>
+
+<script>
+const PN = ['bass','keys','guitar','hook','strings','kick','snare'], PK = ['bass','keys','chank','lead','hstr','kick','snare'];
+const DSN = {dealt:'Dealt grooves', records:'Record sections', rated:'Your rated grooves'};
+const WN = {live:'LIVE', boogie:'BOOGIE', italo:'ITALO', french:'HOUSE'};
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const f1 = v => v == null ? '–' : (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1));
+let M = null, G = [], S = {view:'trends', ds:'dealt', world:'', sort:'t', sel:null, span:'all', off:{}, set:'interplay', key:'hs_answer', heat:'pos', q:''};
+try { Object.assign(S, JSON.parse(localStorage.getItem('glv') || '{}'), {sel:null}); } catch (e) {}
+const save = () => { try { localStorage.setItem('glv', JSON.stringify(S)); } catch (e) {} };
+const ref = k => M.refs[k] || {};
+const nice = g => g.d === 'records' ? g.id.split('/').pop().replace(/__/g, ' · ').replace(/[-_]/g, ' ') : g.id;
+
+/* ---- the range bar: the records' middle 80% as a band, records mean, 4-star and 2-star means, and one dot */
+function rangeBar(k, v) {
+  const R = ref(k), xs = [R.rec_p10, R.rec_p90, R.records, R.stars4, R.stars2, R.dealt, v].filter(x => x != null);
+  if (xs.length < 2) return '';
+  let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * .08 || 1; lo -= pad; hi += pad;
+  const x = t => (100 * (t - lo) / (hi - lo)).toFixed(1) + '%';
+  return `<div class="rb" role="img" aria-label="${esc(R.label)}"><div class="track"></div>` +
+    (R.rec_p10 != null ? `<div class="band" style="left:${x(R.rec_p10)};width:${(100 * (R.rec_p90 - R.rec_p10) / (hi - lo)).toFixed(1)}%"></div>` : '') +
+    (R.records != null ? `<i class="rec" style="left:${x(R.records)}"></i>` : '') +
+    (R.stars4 != null ? `<i class="s4" style="left:${x(R.stars4)}"></i>` : '') + (R.stars2 != null ? `<i class="s2" style="left:${x(R.stars2)}"></i>` : '') +
+    (v != null ? `<b style="left:${x(v)}"></b>` : '') + `</div>`;
+}
+const LEG = `<div class="legend"><span style="--c:var(--band)">middle 80% of the records</span><span style="--c:var(--accent)">records mean</span><span style="--c:var(--good)">your 4★ mean</span><span style="--c:var(--bad)">your ≤2★ mean</span><span style="--c:var(--ink)">this value</span></div>`;
+
+/* ---- TRENDS */
+function trends() {
+  const D = G.filter(g => g.d === 'dealt'), avg = (L, f) => L.length ? L.reduce((a, g) => a + f(g), 0) / L.length : 0;
+  const gaps = Object.entries(M.refs).filter(([k, R]) => R.records != null && R.dealt != null && R.rec_sd && !M.no_r.includes(k))
+    .map(([k, R]) => ({k, z: (R.dealt - R.records) / R.rec_sd})).sort((a, b) => Math.abs(b.z) - Math.abs(a.z)).slice(0, 14);
+  const stars = Object.entries(M.refs).filter(([k, R]) => Math.abs(R.rho || 0) >= 0.4 && R.stars4 != null).sort((a, b) => Math.abs(b[1].rho) - Math.abs(a[1].rho));
+  const row = (k, right, sub) => `<button class="row" data-key="${k}"><span class="lab">${esc(ref(k).label)}</span>${right}<span class="bar">${rangeBar(k, ref(k).dealt)}</span><span class="sub">${sub}</span></button>`;
+  const sm = M.pop.sameness, W = M.pop.worlds, C = M.pop.cards;
+  let h = `<div class="tiles">
+    <div class="tile"><b>${M.counts.dealt || 0}</b><span>dealt grooves${M.version ? ', v' + esc(M.version) : ''}</span></div>
+    <div class="tile"><b>${M.counts.records || 0}</b><span>8-bar record sections</span></div>
+    <div class="tile"><b>${M.counts.rated || 0}</b><span>grooves you rated</span></div>
+    <div class="tile"><b>${avg(D, g => Object.keys(g.fr).length).toFixed(1)}</b><span>records flags per dealt groove</span></div>
+    <div class="tile"><b>${avg(D, g => g.ft.length).toFixed(1)}</b><span>taste flags per dealt groove</span></div></div>
+  <div class="card"><h2>Where dealt grooves differ most from records</h2>
+    <p class="note">The dot is the dealt mean. The gap is counted in spreads of the records. Tap a row for the full picture.</p>${LEG}
+    <div class="rows">${gaps.map(x => row(x.k, `<span class="pill ${Math.abs(x.z) >= 1 ? 'r' : ''}">${x.z > 0 ? '+' : ''}${x.z.toFixed(1)} spreads</span>`, `records ${f1(ref(x.k).records)} · dealt ${f1(ref(x.k).dealt)} · your 4★ ${f1(ref(x.k).stars4)}`)).join('')}</div></div>
+  <div class="card"><h2>What followed your stars</h2>
+    <p class="note">Measures whose link to your ${M.counts.rated || 23} star ratings is 0.4 or stronger. With this few grooves and this many measures, several of these are chance. A taste flag means a groove sits on the low-stars side.</p>
+    <div class="rows">${stars.map(([k, R]) => row(k, `<span class="pill t">${R.rho > 0 ? 'higher is better' : 'lower is better'} · ${R.rho > 0 ? '+' : ''}${R.rho.toFixed(2)}</span>`, `your 4★ ${f1(R.stars4)} · your ≤2★ ${f1(R.stars2)} · records ${f1(R.records)} · dealt ${f1(R.dealt)}`)).join('')}</div></div>`;
+  if (sm && sm.dealt && sm.records) h += `<div class="card"><h2>Variety across the set</h2>
+    <p class="note">Each part's usual one-bar rhythm per groove. More different rhythms per 100 means more variety; "alike" is how much two random grooves share.</p>
+    <div class="scroll"><table><tr><th>Part</th><th>Different rhythms per 100, dealt</th><th>records</th><th>Two random grooves alike, dealt</th><th>records</th></tr>
+    ${PK.slice(0, 5).map((p, i) => sm.dealt[p] && sm.records[p] ? `<tr><td>${PN[i]}</td><td>${sm.dealt[p].distinct_per_100}</td><td>${sm.records[p].distinct_per_100}</td><td>${sm.dealt[p].alike}%</td><td>${sm.records[p].alike}%</td></tr>` : '').join('')}</table></div></div>`;
+  if (W) h += `<div class="card"><h2>Can the notes tell the worlds apart?</h2>
+    <p class="note">A simple nearest-average test on ${W.measures} measures. Chance is ${W.chance}%.</p>
+    <p>Dealt grooves sorted into their own world: <b>${W.dealt_loo}%</b>. Record sections sorted into theirs: <b>${W.records_loo}%</b>.</p>
+    <h3>Which records' world does a dealt groove look like?</h3>
+    <div class="scroll"><table><tr><th>Dealt as</th>${Object.keys(WN).map(w => `<th>looks ${WN[w]}</th>`).join('')}</tr>
+    ${Object.keys(WN).map(w => `<tr><td>${WN[w]}</td>${Object.keys(WN).map(x => `<td>${(W.dealt_by_records[w] || {})[x] || 0}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
+  if (C) h += `<div class="card"><h2>Cards and flags</h2><p class="note">Average flags of the dealt grooves a card appears in (cards dealt 5 times or more). A card shares its groove with six others, so read this as a hint.</p>
+    ${Object.entries(C).map(([p, o]) => `<details><summary>${esc(p === 'chank' ? 'guitar' : p === 'lead' ? 'hook' : p === 'hstr' ? 'strings' : p)} · ${o.cards} cards seen</summary><div class="scroll"><table><tr><th>Most flags</th><th>times</th><th>taste</th><th>records</th></tr>${o.worst.map(c => `<tr><td>${esc(c.card)}</td><td>${c.n}</td><td>${c.t}</td><td>${c.r}</td></tr>`).join('')}<tr><th>Fewest flags</th><th></th><th></th><th></th></tr>${o.best.map(c => `<tr><td>${esc(c.card)}</td><td>${c.n}</td><td>${c.t}</td><td>${c.r}</td></tr>`).join('')}</table></div></details>`).join('')}</div>`;
+  if (M.picks) h += `<div class="card"><h2>Your blind picks</h2><p class="note">${esc(M.picks.note)}</p>
+    <div class="scroll"><table><tr><th>On the side you picked</th><th>items where it differed</th><th>in that direction</th></tr>${M.picks.rows.map(r => `<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table></div></div>`;
+  $('#app').innerHTML = h;
+  document.querySelectorAll('[data-key]').forEach(b => b.onclick = () => { S.key = b.dataset.key; S.set = ref(S.key).set || 'notes'; location.hash = 'measures'; if (S.view === 'measures') render(); });
+}
+
+/* ---- GROOVES */
+function listed() {
+  let L = G.filter(g => g.d === S.ds && (!S.world || (g.w4 || g.w) === S.world));
+  const key = S.sort === 't' ? g => -g.ft.length * 100 - Object.keys(g.fr).length : S.sort === 'r' ? g => -Object.keys(g.fr).length : S.sort === 'clean' ? g => g.ft.length * 100 + Object.keys(g.fr).length : S.sort === 'stars' ? g => -(g.stars || 0) : null;
+  if (key) L = L.slice().sort((a, b) => key(a) - key(b));
+  return L;
+}
+function grooves() {
+  if (S.sel && G.find(g => g.id === S.sel && g.d === S.ds)) return groove(G.find(g => g.id === S.sel && g.d === S.ds));
+  const L = listed(), worlds = [...new Set(G.filter(g => g.d === S.ds).map(g => g.w4 || g.w).filter(Boolean))];
+  $('#app').innerHTML = `<div class="card"><div class="controls">
+      <label>Set <select id="ds">${Object.keys(DSN).filter(d => M.counts[d]).map(d => `<option value="${d}" ${d === S.ds ? 'selected' : ''}>${DSN[d]} (${M.counts[d]})</option>`).join('')}</select></label>
+      <label>World <select id="world"><option value="">all</option>${worlds.map(w => `<option value="${w}" ${w === S.world ? 'selected' : ''}>${WN[w] || w}</option>`).join('')}</select></label>
+      <label>Order <select id="sort">${[['t', 'most taste flags'], ['r', 'most records flags'], ['clean', 'fewest flags'], ['stars', 'your stars'], ['id', 'as dealt']].map(([v, n]) => `<option value="${v}" ${v === S.sort ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+      <p class="note">${L.length} grooves. Taste flags: on the low-stars side of a measure that followed your stars. Records flags: outside the middle 80% of the records. Tap a groove for its piano roll.</p>
+      <div class="rows" id="list">${L.map(g => `<button class="row gl" data-id="${esc(g.id)}"><span class="lab">${esc(nice(g))}${g.stars != null ? ' · ' + g.stars + '★' : ''}<span class="sub" style="display:block">${esc(WN[g.w4 || g.w] || g.w)}${g.comment ? ' · ' + esc(g.comment) : ''}${g.t && g.t.lead ? ' · hook ' + esc(g.t.lead) : ''}</span></span><span class="pill t">${g.ft.length} taste</span><span class="pill r">${Object.keys(g.fr).length} records</span></button>`).join('')}</div></div>`;
+  $('#ds').onchange = e => { S.ds = e.target.value; S.world = ''; save(); render(); };
+  $('#world').onchange = e => { S.world = e.target.value; save(); render(); };
+  $('#sort').onchange = e => { S.sort = e.target.value; save(); render(); };
+  document.querySelectorAll('#list [data-id]').forEach(b => b.onclick = () => { S.sel = b.dataset.id; render(); scrollTo(0, 0); });
+}
+function groove(g) {
+  stopPlay();
+  const L = listed(), i = L.findIndex(x => x.id === g.id), has = [...new Set(g.n.map(n => n[0]))].sort();
+  const flagRow = (k, cls, txt) => `<div class="row" style="cursor:default"><span class="lab">${esc(ref(k).label)}</span><span class="pill ${cls}">${txt}</span><span class="bar">${rangeBar(k, g.m[k])}</span><span class="sub">this ${f1(g.m[k])} · records ${f1(ref(k).records)} · your 4★ ${f1(ref(k).stars4)} · ≤2★ ${f1(ref(k).stars2)}</span></div>`;
+  const cards = g.t ? Object.entries(g.t).filter(([p, t]) => t).map(([p, t]) => `${p === 'chank' ? 'guitar' : p === 'lead' ? 'hook' : p === 'hstr' ? 'strings' : p}: ${t}`).join(' · ') : '';
+  $('#app').innerHTML = `<div class="card"><div class="controls"><button class="btn" id="back">‹ List</button><button class="btn" id="prev" ${i <= 0 ? 'disabled' : ''}>Previous</button><button class="btn" id="next" ${i < 0 || i >= L.length - 1 ? 'disabled' : ''}>Next</button></div>
+    <h2 style="margin-top:10px">${esc(nice(g))}${g.stars != null ? ' · ' + g.stars + '★' : ''}</h2>
+    <p class="note">${esc(DSN[g.d])} · ${esc(WN[g.w4 || g.w] || g.w)}${g.bpm ? ' · ' + g.bpm + ' bpm' : ''}${g.key ? ' · key ' + g.key : ''}${g.bars ? ' · bars ' + g.bars[0] + '–' + g.bars[1] + ' of ' + g.of : ''}${g.comment ? ' · “' + esc(g.comment) + '”' : ''}</p>
+    ${cards ? `<p class="note">${esc(cards)}</p>` : ''}
+    <div class="controls" style="margin:8px 0">${[['all', 'All 8 bars'], ['a', 'Bars 1–4'], ['b', 'Bars 5–8']].map(([v, n]) => `<button class="btn span ${S.span === v ? 'on' : ''}" data-span="${v}">${n}</button>`).join('')}<button class="btn" id="play">Play</button></div>
+    <canvas id="roll" height="340" aria-label="Piano roll of this groove"></canvas>
+    <div class="controls" style="margin-top:8px">${has.map(p => `<button class="chip ${S.off[p] ? 'off' : ''}" data-part="${p}" style="--c:var(--p${p})">${PN[p]}</button>`).join('')}</div>
+    <p class="note">Each bar is a note, left to right in time, higher is higher pitch. The top line is the chord read from the notes; the two bottom lines are kick and snare. Play uses plain test tones, not the app's sounds.</p></div>
+  <div class="card"><h2>Flags on this groove</h2>${LEG}
+    <div class="rows">${g.ft.map(k => flagRow(k, 't', 'taste')).join('')}${Object.entries(g.fr).filter(([k]) => !g.ft.includes(k)).map(([k, d]) => flagRow(k, 'r', d > 0 ? 'above records' : 'below records')).join('') || (g.ft.length ? '' : '<p class="note">None.</p>')}</div></div>
+  <div class="card"><h2>All measures</h2>${Object.entries(M.sets).map(([s, keys]) => `<details><summary>${esc(s)}</summary><div class="rows">${keys.filter(k => g.m[k] != null).map(k => `<div class="row" style="cursor:default"><span class="lab">${esc(ref(k).label)}</span><span>${f1(g.m[k])}${g.ft.includes(k) ? ' <span class="pill t">taste</span>' : g.fr[k] ? ' <span class="pill r">records</span>' : ''}</span><span class="bar">${rangeBar(k, g.m[k])}</span></div>`).join('')}</div></details>`).join('')}</div>`;
+  $('#back').onclick = () => { S.sel = null; render(); };
+  $('#prev').onclick = () => { S.sel = L[i - 1].id; render(); }; $('#next').onclick = () => { S.sel = L[i + 1].id; render(); };
+  document.querySelectorAll('.span').forEach(b => b.onclick = () => { S.span = b.dataset.span; save(); render(); });
+  document.querySelectorAll('[data-part]').forEach(b => b.onclick = () => { S.off[b.dataset.part] = !S.off[b.dataset.part]; save(); b.classList.toggle('off'); drawRoll(g); });
+  $('#play').onclick = () => playing ? stopPlay() : play(g);
+  drawRoll(g);
+}
+const spanOf = () => S.span === 'a' ? [0, 64] : S.span === 'b' ? [64, 128] : [0, 128];
+function drawRoll(g, head) {
+  const c = $('#roll'); if (!c) return; const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = 340;
+  c.width = W * dpr; c.height = H * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr);
+  const [s0, s1] = spanOf(), left = 30, top = 18, bot = 26, PW = W - left - 4, PH = H - top - bot;
+  const N = g.n.filter(n => n[0] < 5 && !S.off[n[0]] && n[1] < s1 && n[1] + n[2] > s0);
+  let lo = 127, hi = 0; N.forEach(n => { lo = Math.min(lo, n[3]); hi = Math.max(hi, n[3]); }); if (lo > hi) { lo = 36; hi = 84; } lo -= 2; hi += 2;
+  const X = s => left + PW * (s - s0) / (s1 - s0), rh = PH / (hi - lo + 1), Y = m => top + PH - (m - lo + 1) * rh;
+  x.fillStyle = css('--card'); x.fillRect(0, 0, W, H);
+  x.font = '10px ' + css('--body'); x.textBaseline = 'middle';
+  for (let m = lo; m <= hi; m++) if (m % 12 === 0) { x.fillStyle = css('--line'); x.fillRect(left, Y(m) + rh, PW, 1); x.fillStyle = css('--mute'); x.fillText('C' + (m / 12 - 1), 2, Y(m) + rh / 2); }
+  for (let s = s0; s <= s1; s += 4) { x.fillStyle = css('--line'); x.globalAlpha = s % 16 === 0 ? 1 : .45; x.fillRect(X(s), top, s % 16 === 0 ? 1.5 : 1, PH + bot); x.globalAlpha = 1; }
+  x.fillStyle = css('--mute'); x.textBaseline = 'top';
+  for (let b = s0 / 16; b < s1 / 16; b++) { x.fillText(String(b + 1), X(b * 16) + 3, H - 10); }
+  let last = '', lx = -99; (g.ch || []).forEach((cnm, w) => { const s = w * 8; if (cnm && cnm !== last && s >= s0 && s < s1 && X(s) - lx >= 34) { x.fillStyle = css('--ink'); x.fillText(cnm, X(s) + 2, 3); lx = X(s); } if (cnm) last = cnm; });
+  const PC = [0, 1, 2, 3, 4, 5, 6].map(i => css('--p' + i));
+  N.forEach(n => { x.fillStyle = PC[n[0]]; x.globalAlpha = .45 + .55 * Math.min(1, n[4]); const a = Math.max(X(n[1]), left), b = Math.min(X(n[1] + n[2]), left + PW); x.fillRect(a, Y(n[3]), Math.max(2, b - a - 1), Math.max(2, rh - 1)); }); x.globalAlpha = 1;
+  [5, 6].forEach((p, i) => { if (S.off[p]) return; x.fillStyle = css('--p' + p); g.n.filter(n => n[0] === p && n[1] >= s0 && n[1] < s1).forEach(n => x.fillRect(X(n[1]), top + PH + 3 + i * 6, 3, 5)); });
+  if (head != null) { x.fillStyle = css('--accent'); x.fillRect(X(head), top, 2, PH + bot - 10); }
+}
+
+/* ---- playback with plain test tones */
+let AC = null, playing = null;
+function stopPlay() { if (playing) { cancelAnimationFrame(playing.raf); try { playing.master.disconnect(); } catch (e) {} playing = null; const b = $('#play'); if (b) b.textContent = 'Play'; } }
+function play(g) {
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) { return; }
+  const [s0, s1] = spanOf(), d = 60 / (g.bpm || 118) / 4, t0 = AC.currentTime + .08, master = AC.createGain(); master.gain.value = .5; master.connect(AC.destination);
+  const types = ['triangle', 'triangle', 'square', 'sawtooth', 'sawtooth'], lev = [.5, .16, .07, .16, .09];
+  g.n.forEach(n => { if (S.off[n[0]] || n[1] < s0 || n[1] >= s1) return; const t = t0 + (n[1] - s0) * d, gn = AC.createGain(); gn.connect(master);
+    if (n[0] < 5) { const o = AC.createOscillator(), len = Math.max(.08, n[2] * d); o.type = types[n[0]]; o.frequency.value = 440 * Math.pow(2, (n[3] - 69) / 12);
+      const v = lev[n[0]] * (.5 + .5 * Math.min(1, n[4])); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + (n[0] === 4 ? .05 : .008)); gn.gain.setValueAtTime(v, t + len * .8); gn.gain.linearRampToValueAtTime(0, t + len); o.connect(gn); o.start(t); o.stop(t + len + .02); }
+    else if (n[0] === 5) { const o = AC.createOscillator(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .12); gn.gain.setValueAtTime(.9, t); gn.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(gn); o.start(t); o.stop(t + .18); }
+    else { const b = AC.createBuffer(1, 2205, 22050), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length); const src = AC.createBufferSource(); src.buffer = b; gn.gain.value = .25; src.connect(gn); src.start(t); } });
+  playing = {master, raf: 0}; $('#play').textContent = 'Stop';
+  const tick = () => { if (!playing) return; const s = s0 + (AC.currentTime - t0) / d; if (s >= s1) { stopPlay(); drawRoll(g); return; } drawRoll(g, Math.max(s0, s)); playing.raf = requestAnimationFrame(tick); }; tick();
+}
+
+/* ---- HEAT MAPS */
+const DEG = ['root', '♭2', '2', '♭3', '3', '4', '♯4', '5', '♭6', '6', '♭7', '7'];
+function heat() {
+  const kinds = [['pos', 'Where in the bar'], ['bars', 'Across the 8 bars'], ['deg', 'Against the chord'], ['pitch', 'How high']];
+  const sets = Object.keys(M.heat), A = M.heat.records ? 'records' : sets[0], B = 'dealt';
+  const note = {pos: 'Share of a part\'s starts on each 16th of the bar. Columns are the 16ths: 1 e & a, 2 e & a, and so on.', bars: 'Share of a part\'s starts on each 16th across the 8 bars. Look for what happens at the end of bars 4 and 8.', deg: 'Which step above the chord\'s root a part\'s notes land on. The chord is read from the notes, the same way for both sets.', pitch: 'How high each part plays. Each column is a semitone from C1 to E7; the ticks are the Cs.'}[S.heat];
+  let h = `<div class="card"><div class="controls">${kinds.map(([v, n]) => `<button class="btn hk ${S.heat === v ? 'on' : ''}" data-h="${v}">${n}</button>`).join('')}</div><p class="note">${note} Darker means more. In the third map, orange means dealt grooves do it more than the records, blue means less.</p></div>`;
+  const parts = PK.filter(p => (S.heat === 'pos' || S.heat === 'bars' || PK.indexOf(p) < 5) && M.heat[B][p] && (!M.heat[A] || M.heat[A][p]));
+  const block = (title, id) => `<div class="card"><h2>${title}</h2><div id="${id}"></div></div>`;
+  h += (M.heat[A] && A !== B ? block(DSN[A], 'hA') : '') + block(DSN[B], 'hB') + (M.heat[A] && A !== B ? block('Dealt minus records', 'hD') : '');
+  $('#app').innerHTML = h;
+  document.querySelectorAll('.hk').forEach(b => b.onclick = () => { S.heat = b.dataset.h; save(); render(); });
+  const val = (ds, p) => M.heat[ds][p][S.heat], mx = Math.max(...parts.flatMap(p => [...val(B, p), ...(M.heat[A] ? val(A, p) : [])]));
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, t) => { const A = rgb(a), B = rgb(b); return `rgb(${A.map((v, i) => Math.round(v * t + B[i] * (1 - t))).join(',')})`; };
+  const cAcc = css('--accent'), cCard = css('--card'), cUp = css('--p0'), cDn = css('--p1');
+  const seq = v => mix(cAcc, cCard, Math.sqrt(Math.max(0, v) / mx));
+  const div = v => { const t = Math.max(-1, Math.min(1, v / (mx * .5))); return mix(t > 0 ? cUp : cDn, cCard, Math.sqrt(Math.abs(t))); };
+  const draw = (id, get, col, signed) => { const el = document.getElementById(id); if (!el) return;
+    if (S.heat === 'pos' || S.heat === 'deg') { const n = S.heat === 'pos' ? 16 : 12, heads = S.heat === 'pos' ? Array.from({length: 16}, (_, i) => i % 4 === 0 ? String(i / 4 + 1) : ['', 'e', '&', 'a'][i % 4]) : DEG;
+      el.innerHTML = `<div class="scroll"><div class="hm" style="grid-template-columns:58px repeat(${n},minmax(22px,1fr));min-width:${58 + n * 23}px"><div class="h"></div>${heads.map(t => `<div class="h" style="justify-content:center">${t}</div>`).join('')}${parts.map(p => `<div class="h">${PN[PK.indexOf(p)]}</div>` + get(p).map(v => `<div style="background:${col(v)}">${Math.abs(v) >= 1 ? (signed && v > 0 ? '+' : '') + v.toFixed(0) : ''}</div>`).join('')).join('')}</div></div>`; }
+    else { const n = get(parts[0]).length, c = document.createElement('canvas'); el.appendChild(c); const dpr = window.devicePixelRatio || 1, W = el.clientWidth, rh = 24, H = parts.length * rh + 16; c.width = W * dpr; c.height = H * dpr; c.style.height = H + 'px';
+      const x = c.getContext('2d'); x.scale(dpr, dpr); const left = 54, cw = (W - left) / n; x.font = '11px ' + css('--body'); x.textBaseline = 'middle';
+      parts.forEach((p, r) => { x.fillStyle = css('--mute'); x.fillText(PN[PK.indexOf(p)], 0, r * rh + rh / 2); get(p).forEach((v, i) => { x.fillStyle = col(v); x.fillRect(left + i * cw, r * rh + 1, Math.ceil(cw), rh - 2); }); });
+      x.fillStyle = css('--mute'); x.textBaseline = 'top';
+      if (S.heat === 'bars') for (let b = 0; b < 8; b++) { x.fillRect(left + b * 16 * cw, 0, 1, parts.length * rh); x.fillText(String(b + 1), left + b * 16 * cw + 3, parts.length * rh + 2); }
+      else for (let m = 24; m <= 100; m += 12) { x.fillRect(left + (m - 24) * cw, 0, 1, parts.length * rh); x.fillText('C' + (m / 12 - 1), left + (m - 24) * cw + 2, parts.length * rh + 2); } } };
+  if (M.heat[A] && A !== B) draw('hA', p => val(A, p), seq);
+  draw('hB', p => val(B, p), seq);
+  if (M.heat[A] && A !== B) draw('hD', p => val(B, p).map((v, i) => v - val(A, p)[i]), div, true);
+}
+
+/* ---- MEASURES */
+function measures() {
+  const keys = M.sets[S.set] || []; if (!keys.includes(S.key)) S.key = keys[0];
+  const k = S.key, R = ref(k), vals = d => G.filter(g => g.d === d && g.m[k] != null);
+  const D = vals('dealt'), Rc = vals('records'), mean = L => L.length ? L.reduce((a, g) => a + g.m[k], 0) / L.length : null;
+  const byW = w => [mean(D.filter(g => g.w === w)), mean(Rc.filter(g => g.w4 === w))];
+  const ext = D.slice().sort((a, b) => b.m[k] - a.m[k]);
+  $('#app').innerHTML = `<div class="card"><div class="controls">
+      <label>Group <select id="set">${Object.keys(M.sets).map(s => `<option ${s === S.set ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+      <label>Measure <select id="key">${keys.map(x => `<option value="${x}" ${x === k ? 'selected' : ''}>${esc(ref(x).label)}</option>`).join('')}</select></label></div>
+    <h2 style="margin-top:10px">${esc(R.label)}</h2>
+    <p class="note">${M.no_r.includes(k) ? 'A record\'s melody is usually a voice that rarely stops, so this one does not compare one to one with an instrumental hook and raises no records flag. ' : ''}${R.set === 'harmony' || /^bs_(root|fifth|other|approach)$/.test(k) || k === 'hk_end_chord' ? 'Chords are read from the notes here, which is rough: on dealt grooves the reading names the true root in about two half bars of three. ' : ''}${Math.abs(R.rho || 0) >= 0.4 ? 'This one followed your stars (' + (R.rho > 0 ? '+' : '') + R.rho.toFixed(2) + ').' : 'No clear link to your stars (' + (R.rho > 0 ? '+' : '') + (R.rho || 0).toFixed(2) + ').'}</p>
+    <div class="tiles"><div class="tile"><b>${f1(R.records)}</b><span>records${R.records_n ? ' (' + R.records_n + ')' : ''}</span></div><div class="tile"><b>${f1(R.dealt)}</b><span>dealt</span></div><div class="tile"><b>${f1(R.stars4)}</b><span>your 4★</span></div><div class="tile"><b>${f1(R.stars2)}</b><span>your ≤2★</span></div></div>
+    <h3>How the grooves spread</h3><canvas id="hist" height="200" aria-label="Histogram of this measure for dealt grooves and records"></canvas>
+    <div class="legend"><span style="--c:var(--accent)">records</span><span style="--c:var(--p2)">dealt</span><span style="--c:var(--good)">your 4★ mean</span><span style="--c:var(--bad)">your ≤2★ mean</span></div>
+    <h3>By world</h3><div class="scroll"><table><tr><th>World</th><th>dealt</th><th>records</th></tr>${Object.keys(WN).map(w => { const [a, b] = byW(w); return `<tr><td>${WN[w]}</td><td>${f1(a)}</td><td>${f1(b)}</td></tr>`; }).join('')}</table></div>
+    <h3>Dealt grooves at the ends</h3><div class="rows">${[...ext.slice(0, 4), ...ext.slice(-4)].map(g => `<button class="row" data-open="${esc(g.id)}"><span class="lab">${esc(g.id)} · ${esc(WN[g.w] || g.w)}</span><span>${f1(g.m[k])}</span></button>`).join('')}</div></div>`;
+  $('#set').onchange = e => { S.set = e.target.value; S.key = M.sets[S.set][0]; save(); render(); };
+  $('#key').onchange = e => { S.key = e.target.value; save(); render(); };
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { S.ds = 'dealt'; S.world = ''; S.sel = b.dataset.open; location.hash = 'grooves'; });
+  const c = $('#hist'), dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = 200; c.width = W * dpr; c.height = H * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr);
+  const all = [...D, ...Rc].map(g => g.m[k]); if (!all.length) return; let lo = Math.min(...all), hi = Math.max(...all); if (hi === lo) hi = lo + 1;
+  const nb = 24, bin = v => Math.min(nb - 1, Math.floor(nb * (v - lo) / (hi - lo))), hist = L => { const h = Array(nb).fill(0); L.forEach(g => h[bin(g.m[k])]++); return h.map(v => v / Math.max(1, L.length)); };
+  const hd = hist(D), hr = hist(Rc), mx = Math.max(...hd, ...hr, .01), X = v => 8 + (W - 16) * (v - lo) / (hi - lo), bw = (W - 16) / nb, base = H - 22;
+  x.fillStyle = css('--line'); x.fillRect(8, base, W - 16, 1);
+  [[hr, '--accent'], [hd, '--p2']].forEach(([h, col], j) => { x.fillStyle = css(col); x.globalAlpha = .6; h.forEach((v, i) => x.fillRect(8 + i * bw + (j ? bw * .45 : 1), base - (base - 8) * v / mx, bw * .5, (base - 8) * v / mx)); }); x.globalAlpha = 1;
+  [[R.stars4, '--good'], [R.stars2, '--bad']].forEach(([v, col]) => { if (v != null && v >= lo && v <= hi) { x.fillStyle = css(col); x.fillRect(X(v), 4, 2, base - 4); } });
+  x.fillStyle = css('--mute'); x.font = '11px ' + css('--body'); x.textBaseline = 'top'; x.fillText(f1(lo), 8, base + 5); x.textAlign = 'right'; x.fillText(f1(hi), W - 8, base + 5);
+}
+
+function render() {
+  if (!M) return; stopPlay();
+  S.view = ['trends', 'grooves', 'heat', 'measures'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'trends';
+  document.querySelectorAll('#nav a').forEach(a => a.getAttribute('href') === '#' + S.view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  ({trends, grooves, heat, measures})[S.view]();
+}
+addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 200); });
+addEventListener('claude:export', e => e.detail.setRows('#list', listed().map(g => ({Groove: nice(g), World: WN[g.w4 || g.w] || g.w, 'Taste flags': g.ft.length, 'Records flags': Object.keys(g.fr).length}))));
+Promise.all([fetch('meta.json').then(r => r.json()), fetch('grooves.json').then(r => r.json())]).then(([m, g]) => {
+  M = m; G = g; if (!M.counts[S.ds]) S.ds = Object.keys(M.counts)[0];
+  $('#sub').textContent = `${M.counts.dealt || 0} dealt grooves${M.counts.records ? ', ' + M.counts.records + ' eight-bar sections from records' : ''}${M.counts.rated ? ', ' + M.counts.rated + ' you rated' : ''}. Notes only, no audio.`;
+  render();
+}).catch(e => { $('#app').innerHTML = '<div class="card">The groove data did not load. Reload the page; if it stays empty, the data files are missing beside this page.</div>'; });
+</script>
+</body>
+</html>

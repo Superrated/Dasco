@@ -8,8 +8,10 @@
     python3 tools/lab/look.py /tmp/n.json --vs /tmp/other.json     same grooves, two states: what changed per metric
     python3 tools/lab/look.py /tmp/n.json --by=stars|world|lead|hstr   group averages (lead / hstr = the card title)
     python3 tools/lab/look.py /tmp/n.json --json           the metrics as JSON, for another script
-    python3 tools/lab/look.py /tmp/n.json --set=interplay  the INTERPLAY measures instead (interplay.py: who starts when,
-                                                           who answers whom); works with the list, --by, --vs; --set=all = both
+    python3 tools/lab/look.py /tmp/n.json --set=interplay  another set of measures instead: interplay (interplay.py: who starts
+                                                           when, who answers whom), shape, hook, bassline, feel, registers,
+                                                           harmony (detail.py); several with commas, or all; works with the
+                                                           list, a single groove, --by, --vs
     python3 tools/lab/look.py /tmp/n.json r18 --grid [--bars=1-4]    who starts when: one row per part (x start, - sounding)
 
 Interplay (interplay.py) has bands from Wim's stars and dealt grooves only, and no limits: it never flags.
@@ -19,7 +21,7 @@ chord sounding). Reference bands: tools/lab/refs.json. A flag (!) means past the
 """
 import json, sys, os, collections, statistics as st
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import coh, midimix, hookstr, interplay
+import coh, midimix, hookstr, interplay, detail
 REFS = {k: v for k, v in json.load(open(os.path.join(HERE, 'refs.json'))).items() if not k.startswith('_')}
 PITCHED = ['bass', 'keys', 'chank', 'lead', 'hstr']
 NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
@@ -43,7 +45,7 @@ def metrics(g):
     for p in PITCHED:
         if 'reg_' + p in m: r['reg_' + p] = m['reg_' + p]
     r['notes'] = {p: sum(1 for n in N if n[0] == p) for p in PITCHED}
-    r.update(interplay.measure(g))
+    r.update(interplay.measure(g)); r.update(detail.measure(g))
     return r
 
 def flagged(k, v):
@@ -115,6 +117,10 @@ def roll(g, parts, b0, b1):
 def fmt(v): return '   -' if v is None else f"{v:5.1f}"
 NOTE_KEYS = [k for k in REFS if not REFS[k].get('set')]
 PLAY_KEYS = [k for k in REFS if REFS[k].get('set') == 'interplay']
+SETS = collections.OrderedDict([('notes', NOTE_KEYS)])
+for k in REFS:
+    if REFS[k].get('set'): SETS.setdefault(REFS[k]['set'], []).append(k)
+ALL_KEYS = NOTE_KEYS + PLAY_KEYS + [k for G_ in detail.GROUPS.values() for k in G_]
 KEYS = NOTE_KEYS
 
 def main(a):
@@ -124,7 +130,9 @@ def main(a):
     opts = {x.split('=')[0]: (x.split('=', 1) + [''])[1] for x in a if x.startswith('--')}
     pos_args = [x for x in a if not x.startswith('--')]
     global KEYS
-    KEYS = {'interplay': PLAY_KEYS, 'all': NOTE_KEYS + PLAY_KEYS}.get(opts.get('--set'), NOTE_KEYS)
+    want = [x for x in (opts.get('--set') or 'notes').split(',') if x]
+    if 'all' in want: want = list(SETS)
+    KEYS = [k for x in want for k in SETS.get(x, [])] or NOTE_KEYS
     G = json.load(open(pos_args[0])); ids = pos_args[1:]
     for i, g in enumerate(G): g.setdefault('id', 'seed' + str(g.get('seed', i)))
     if '--vs' in opts:
@@ -168,11 +176,12 @@ def main(a):
         R = REFS[k]; v = m.get(k)
         f = lambda x: f"{x:g}" if x is not None else '-'
         print(f"{'!' if flagged(k, v) else ' ':2}{R['label']:<64}{fmt(v):>6}{f(R.get('records')):>9}{f(R.get('stars4')):>6}{f(R.get('stars2')):>6}{f(R.get('dealt')):>7}")
-    print(f"\n{'':2}{'interplay (no limits: a lead, not a verdict)':<64}{'this':>6}{'records':>9}{'4★':>6}{'3★':>6}{'≤2★':>6}{'dealt':>7}{'ρ★':>7}")
-    for k in PLAY_KEYS:
-        R = REFS[k]; v = m.get(k)
-        f = lambda x: f"{x:g}" if x is not None else '-'
-        print(f"{'':2}{R['label']:<64}{fmt(v):>6}{f(R.get('records')):>9}{f(R.get('stars4')):>6}{f(R.get('stars3')):>6}{f(R.get('stars2')):>6}{f(R.get('dealt')):>7}{R.get('rho', 0):>+7.2f}")
+    for name in [x for x in SETS if x != 'notes' and (x in want or (x == 'interplay' and want == ['notes']))]:
+        print(f"\n{'':2}{name + ' (no limits: a lead, not a verdict)':<64}{'this':>6}{'records':>9}{'4★':>6}{'3★':>6}{'≤2★':>6}{'dealt':>7}{'ρ★':>7}")
+        for k in SETS[name]:
+            R = REFS[k]; v = m.get(k)
+            f = lambda x: f"{x:g}" if x is not None else '-'
+            print(f"{'':2}{R['label'][:64]:<64}{fmt(v):>6}{f(R.get('records')):>9}{f(R.get('stars4')):>6}{f(R.get('stars3')):>6}{f(R.get('stars2')):>6}{f(R.get('dealt')):>7}{R.get('rho', 0):>+7.2f}")
     F = faults(g) + interplay.events(g)
     cnt = collections.Counter(k for _, k, _ in F)
     print('\nfaults: ' + (', '.join(f"{n} {k}" for k, n in cnt.most_common()) or 'none'))
