@@ -77,6 +77,9 @@ His wishes on record: stabby brass responses; other seats to start with: piano o
   Wim's blind ear on the first three (`docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt`): `wide-bar-r1` the same,
   `wide-two-italo` the same, `wide-last-r22` THE LAST BAR slight (4 stars). So far nothing beats the dealt groove clearly;
   the dealer's 60 / 25 / 15 split (bar first for a one-bar phrase) may lean to `last` after these two are rated.
+  **Wim's ear on these two (blind, `docs/listening/today-2026-12-18-v1.941-spacings-strings.txt`): ONE AND ONE slight win
+  (4 stars), FOUR AND FOUR slight win (4 stars).** He also said he can no longer hear the saved grooves: every later
+  item runs on the fresh grooves (CLAUDE.md, `48e-fresh-grooves.js`). Still open: which spacings are dealt, and how often.
 - **The timing research behind them (2026-12-18 evening):**
   Research (sources in the chat of 2026-12-18): gap length shapes the feel: up to half a beat reads as displacement, half
   to one beat urgent, 1-2 beats anticipation with momentum, more than 2 beats a dramatic pause; one guide claims an

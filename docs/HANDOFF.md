@@ -16,7 +16,10 @@ Strings middle LIVE +1.12 -> +0.53, ITALO +1.34 -> +0.48. **Decided by Wim witho
 `docs/handoffs/answer-step.md`): `one` = the answer a beat after the call ends (bars 1+2, 3+4), `eight` = hook bars 1-4, answer
 bars 5-8 (`talkAnsBar`, by the running bar count). TODAY only, not dealt: `wide-one-r7`, `wide-eight-r5` (after the three `wide-*`).
 Wim's ear on the first three (v1.939 sheet): A BAR APART and TWO AND TWO the same as dealt, THE LAST BAR a slight win.
-**Next in the lane: his ear on these two, then decide which spacings are dealt; the string sound fixes from his notes; stage 2 (the fitter).**
+His ear on these two (`docs/listening/today-2026-12-18-v1.941-spacings-strings.txt`): ONE AND ONE and FOUR AND FOUR both slight wins.
+**Fresh grooves (v1.942, Wim: "I really cant hear them anymore"): f1..f24 (`48e-fresh-grooves.js`, LIVE / ITALO / FRENCH) are the
+listening set for every new TODAY item; the worn r/g/w grooves are retired from new items (CLAUDE.md, guard `today_fresh`).**
+**Next in the lane: decide which spacings are dealt; the string sound fixes from his notes; stage 2 (the fitter).**
 
 **Beta v1.940 (2026-12-18): bass decisions from Wim's ear** (`docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt`, the whole
 v1.939 sheet, all 34 rated, including the ANSWER-lane and STRING SOUND items). The bass line rewrite stays (5 slight wins, 2 draws).
