@@ -510,8 +510,110 @@ function grownArpEv(r, flav) {
   }
   return ev.sort((a, b2) => a[0] - b2[0]);
 }
+/* MORE KINDS OF GROWN HOOK (2026-12-18, Wim: "more generated string and hook variety?"). Two more flavours next
+   to the line (0) and the arps (1, 2), dealt only when GROWNVAR_OLD is false (default true, "as it was", until
+   Wim has judged TODAY hook-grown-motif and hook-grown-call):
+     3 MOTIF  one idea of three or four notes: stated in bar 1, played again on the next chord in bar 2 (or bar 2
+              rests), a chord note higher in bar 3, and in bar 4 its first two notes and a long note home. The SHAPE
+              repeats (the line flavour repeats only its rhythm and picks fresh notes each bar).
+     4 CALL   two bars ask, two bars answer: the call ends on a long note that is not the root, the answer has the
+              call's rhythm and shape and ends on a long root or fifth; six 16ths or more of silence after each.
+   Same rules as the line: a note on a quarter beat is a chord note, a note of the key is reached by step, a note
+   that rubs another part moves a step. Rhythm from a small set of disco motif rhythms, the one sharing most
+   starts with the bassline preferred. */
+let GROWNVAR_OLD = true;
+const GROWN_RH3 = [[0, 3, 6], [0, 4, 6], [0, 2, 4], [0, 6, 8], [2, 4, 8], [0, 3, 8], [4, 6, 8], [0, 4, 10]],
+  GROWN_RH4 = [[0, 2, 4, 8], [0, 3, 6, 8], [0, 4, 6, 10], [2, 4, 6, 8], [0, 3, 6, 10]],
+  GROWN_SH3 = [[0, 1, 2], [0, 2, 1], [0, 1, -1], [0, -1, 1], [0, 0, 2], [0, -1, -2], [0, 2, 4]],
+  GROWN_SH4 = [[0, 1, 2, 1], [0, 2, 1, 0], [0, -1, 0, 2], [0, 1, 0, -1], [0, 0, 1, 2], [0, 2, 1, 2]];
+function grownFormEv(r, flav) {
+  const bass = (S.players.bass && S.players.bass.pat) || [],
+    bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s % 16 : -1)).filter(s => s >= 0)),
+    others = hookOthers(),
+    pcOf = m => ((m % 12) + 12) % 12,
+    n = r() < 0.7 ? 3 : 4,
+    /* the rhythm that shares most starts with the bass, a little dice on top */
+    RH = (n === 3 ? GROWN_RH3 : GROWN_RH4).map(R => [R.filter(s => bassOn.has(s)).length + r() * 1.5, R]).sort((a, b) => b[0] - a[0])[0][1],
+    SH = (n === 3 ? GROWN_SH3 : GROWN_SH4)[Math.floor(r() * (n === 3 ? GROWN_SH3 : GROWN_SH4).length)],
+    target = 74 + Math.floor(r() * 5),
+    ladder = (ci, chordOnly) => {
+      const { chord, scale } = hookChordPcs(ci),
+        L = [];
+      for (let m = 60; m <= 90; m++) if (chordOnly ? chord.has(pcOf(m)) : chord.has(pcOf(m)) || scale.has(pcOf(m))) L.push(m);
+      return L;
+    },
+    nearest = (L, m) => L.reduce((b, x) => (Math.abs(x - m) < Math.abs(b - m) ? x : b), L[0]),
+    /* the shape on one chord, from a start note: scale steps from the start; a note on a quarter beat goes to the
+       nearest chord note (the way the shape is moving first); a rub with another part moves a scale step */
+    place = (bar, start, steps, shape) => {
+      const ci = hookCi(bar),
+        Lk = ladder(ci, false),
+        Lc = ladder(ci, true),
+        i0 = Lk.indexOf(nearest(Lk, nearest(Lc, start))),
+        out = [];
+      steps.forEach((st, k) => {
+        const s = bar * 16 + st;
+        let m = Lk[Math.max(0, Math.min(Lk.length - 1, i0 + shape[k]))];
+        if (st % 4 === 0 || k === 0) {
+          const dir = k && shape[k] < shape[k - 1] ? -1 : 1,
+            c = Lc.filter(x => Math.abs(x - m) <= 2).sort((a, b) => Math.abs(a - m) - Math.abs(b - m) || (b - a) * dir)[0];
+          m = c ?? nearest(Lc, m);
+        }
+        if (hookRubAt(m, s, 2, others)) {
+          const alt = [1, -1, 2, -2].map(q => Lk[Lk.indexOf(m) + q]).find(x => x != null && !hookRubAt(x, s, 2, others) && (st % 4 !== 0 || Lc.includes(x)));
+          if (alt != null) m = alt;
+        }
+        out.push([s, m]);
+      });
+      return out;
+    },
+    /* the long last note: a chord note near the note before it; home = root or fifth, at or below it; open = not
+       the root, at or above it */
+    last = (bar, prev, home, not) => {
+      const ci = hookCi(bar),
+        { root } = hookChordPcs(ci),
+        Lc = ladder(ci, true).filter(m => m !== not && (home ? [root, (root + 7) % 12].includes(pcOf(m)) : pcOf(m) !== root)),
+        /* home: the nearest at or below (within a sixth); open: the nearest above (within a fourth), else the same note */
+        side = home ? Lc.filter(m => m <= prev && prev - m <= 9) : Lc.filter(m => m > prev && m - prev <= 5);
+      return side.length ? (home ? side.at(-1) : side[0]) : nearest(Lc.length ? Lc : ladder(ci, true), prev);
+    },
+    start = nearest(ladder(hookCi(0), true), target),
+    N = [];
+  let long = [];
+  if (flav === 3) {
+    N.push(...place(0, start, RH, SH));
+    if (r() >= 0.4) N.push(...place(1, start, RH, SH));
+    /* bar 3 a chord note higher; where that would climb past E6, a chord note lower */
+    const L2 = ladder(hookCi(2), true),
+      hiShape = Math.max(...SH),
+      up = L2.find(m => m > start + 1) ?? start,
+      dn = L2.filter(m => m < start - 1).at(-1) ?? start;
+    N.push(...place(2, up + hiShape * 2 > 86 ? dn : up, RH, SH));
+    const b4 = place(3, start, RH.slice(0, 2), SH.slice(0, 2)),
+      ls = 48 + Math.max(8, RH[2]);
+    N.push(...b4, [ls, last(3, b4.at(-1)[1], true)]);
+    long = [ls];
+  } else {
+    /* the call: the motif in bar 1 and a long open note on bar 2's first beat; the answer the same in bars 3-4 with
+       its long note home */
+    const call = place(0, start, RH, SH),
+      ans = place(2, start, RH, SH);
+    const open = last(1, call.at(-1)[1], false);
+    N.push(...call, [16, open], ...ans, [48, last(3, ans.at(-1)[1], true, open)]);
+    long = [16, 48];
+  }
+  N.sort((a, b) => a[0] - b[0]);
+  const ev = N.map(([s, m], i) => {
+    const nxt = N[i + 1] ? N[i + 1][0] : 64,
+      len = long.includes(s) ? Math.min(6, nxt - s) : Math.max(1, Math.min(s % 4 === 0 ? 2 : 1, nxt - s)),
+      [c, sd] = hookCOf(m, hookCi(Math.floor(s / 16)), s);
+    return [s, c, len, s % 16 === RH[0] || long.includes(s) ? 'a' : '', sd || 0];
+  });
+  return ev;
+}
 function grownEv(r, flav) {
   if (flav === 1 || flav === 2) return grownArpEv(r, flav);
+  if (flav === 3 || flav === 4) return grownFormEv(r, flav);
   const G = GROWN_OLD ? GROWN_G : GROWN_G2;
   const bass = (S.players.bass && S.players.bass.pat) || [],
     bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
@@ -640,8 +742,9 @@ function grownEv(r, flav) {
    the new. Same dice and same rhythm on both sides (the rhythm is drawn before the pitches); the hook keeps its
    sound. Bass, keys and drums are the same on both sides; the guitar and the strings listen to the hook and may
    answer it differently. */
-function grownSide(old) {
+function grownSide(old, flav) {
   GROWN_OLD = !!old;
+  flav = flav || 0; /* TODAY kind 'grownflav': the same dice grow another kind (3 motif, 4 call) */
   const P = S.players && S.players.lead;
   if (!P) return;
   const keep = Math.random;
@@ -649,12 +752,12 @@ function grownSide(old) {
   Math.random = () => (s0 = (s0 * 16807) % 2147483647) / 2147483647;
   let ev;
   try {
-    ev = grownEv(Math.random, 0);
+    ev = grownEv(Math.random, flav);
   } finally {
     Math.random = keep;
   }
   S.hookKind = 'riff';
-  P.spec = { kind: 'riff', grown: 1, grownFlav: 0, hookEv: ev, kn: (P.spec && P.spec.kn) || { echo: 0.2 } };
+  P.spec = { kind: 'riff', grown: 1, grownFlav: flav, hookEv: ev, kn: (P.spec && P.spec.kn) || { echo: 0.2 } };
   P.kept = false;
   regen('lead');
   P.kept = true;
@@ -668,7 +771,8 @@ function grownCard(used) {
     nm = (SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1],
     /* arp by world: full worlds deal the arp flavour often, straight worlds
        mostly the line, sometimes the gesture */
-    flav = Math.random() < (arpFullWorld() ? 0.55 : 0.2) ? 1 : 0;
+    dice = Math.random(),
+    flav = dice < (arpFullWorld() ? 0.55 : 0.2) ? 1 : !GROWNVAR_OLD && dice > 0.78 ? 4 : !GROWNVAR_OLD && dice > 0.56 ? 3 : 0;
   return {
     p: 'lead',
     rs: rint(),
@@ -685,11 +789,15 @@ const grownSub = (flav, nm) =>
     ? 'arp grown from this bassline'
     : flav === 2
       ? 'answer arp from this bassline'
-      : 'grown from this bassline') +
+      : flav === 3
+        ? 'one idea that develops, from this bassline'
+        : flav === 4
+          ? 'call and answer, from this bassline'
+          : 'grown from this bassline') +
   ' · tap again for another flavour · ' +
   nm;
 function grownRegrow(c) {
-  const flav = ((c.f.grownFlav || 0) + 1) % 3;
+  const flav = ((c.f.grownFlav || 0) + 1) % (GROWNVAR_OLD ? 3 : 5);
   c.f = { ...c.f, grownFlav: flav, hookEv: grownEv(Math.random, flav) };
   c.sub = grownSub(flav, (SOUNDS.lead.find(x => x[0] === c.snd) || [0, c.snd])[1]);
   c.rs = rint();
@@ -702,8 +810,14 @@ function grownRegrow(c) {
     flav === 1
       ? 'GROWN ARP: chord tones climbing around the bassline. Tap again for the answer shape.'
       : flav === 2
-        ? 'GROWN ANSWER: starts high, dips, comes back. Tap again for the line.'
-        : 'GROWN again, a new take from the same bassline. FIT can tailor it, WRITE can change it.'
+        ? GROWNVAR_OLD
+          ? 'GROWN ANSWER: starts high, dips, comes back. Tap again for the line.'
+          : 'GROWN ANSWER: starts high, dips, comes back. Tap again for the motif.'
+        : flav === 3
+          ? 'GROWN MOTIF: one small idea, said again on each chord, with a new ending. Tap again for call and answer.'
+          : flav === 4
+            ? 'GROWN CALL: two bars ask, two bars answer, with air in between. Tap again for the line.'
+            : 'GROWN again, a new take from the same bassline. FIT can tailor it, WRITE can change it.'
   );
   refreshWalk();
 }

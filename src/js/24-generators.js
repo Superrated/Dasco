@@ -1951,6 +1951,12 @@ function strClassic(st, r) {
      answer  a long note in every gap of the hook (a beat and a half or more of silence), from an 8th after the
              hook stops until a 16th before it comes back
      with    one held note under every hook phrase: it starts with the phrase's first note and ends with its last
+     counter the counter melody (whole and half notes, by step, against the hook's direction: strCounter), with
+             every note start moved off the hook's sounding notes: onto a hook start or into silence
+     stabs   short chord stabs on the offbeats, only in the hook's gaps: one as the gap opens, one before the hook
+             comes back when the gap is long enough
+     run     silent until a hook phrase has ended, then a 16th run up that lands where the hook comes back (the two
+             longest gaps of the four bars)
    The notes are chord notes ('ost' events: they follow the chords like every held strings note). hookOcc: per step
    of the 4 bars, 1 = a hook note starts, 2 = one is sounding, 0 = silence. Not covered: the hook's flourish at a
    phrase end and the band's own string hits, which are played, not written in the pattern. */
@@ -2004,11 +2010,58 @@ function strFromHook(kind, r) {
       }
       a = b;
     }
+  } else if (kind === 'counter') {
+    /* a note on beats 1 and 3 of every bar; where that step falls inside a hook note it moves to the nearest step
+       within an 8th that is a hook start or silent (later first), and is left out when there is none */
+    for (let h = 0; h < 64; h += 8) {
+      const s = [0, 1, 2, -1, -2].map(k => h + k).find(x => x >= 0 && x < 64 && o[x] !== 2 && !q[x]);
+      if (s != null) q[s] = { t: 'cm', strong: h % 16 === 0, clear: 1 };
+    }
+  } else if (kind === 'stabs' || kind === 'run') {
+    /* the hook's gaps a..b (silent steps), the wrap from the end of bar 4 into bar 1 counted as one gap's end */
+    const G = [];
+    for (let a = 0; a < 64; ) {
+      if (o[a]) {
+        a++;
+        continue;
+      }
+      let b = a;
+      while (b < 64 && !o[b]) b++;
+      G.push([a, b]);
+      a = b;
+    }
+    if (kind === 'stabs') {
+      for (const [a, b] of G) {
+        if (b - a < 4) continue;
+        /* offbeat 8ths (the "and" of a beat): the first one a 16th or more after the hook stopped, and the last
+           one that still leaves an 8th before the hook returns */
+        const off = [];
+        for (let x = a === 0 ? a : a + 1; x <= b - 2; x++) if (x % 4 === 2) off.push(x);
+        if (!off.length) continue;
+        q[off[0]] = { t: 'hit', v: 1 };
+        if (b - a >= 10 && off.at(-1) - off[0] >= 4) q[off.at(-1)] = { t: 'hit', v: 0.85 };
+      }
+    } else {
+      /* only gaps the hook comes back from (the end of bar 4 counts when the hook starts bar 1) */
+      const R = G.filter(([a, b]) => b - a >= 6 && (b < 64 ? o[b] === 1 : o[0] === 1))
+        .sort((x, y) => y[1] - y[0] - (x[1] - x[0]) || y[1] - x[1])
+        .slice(0, 2);
+      for (const [a, b] of R) {
+        const n = Math.min(6, b - a - 2);
+        for (let k = 0; k < n; k++) q[b - n + k] = { t: 'run', i: 13 - n + k };
+      }
+    }
   } else {
     /* a phrase starts on a hook note with a beat of silence before it (or the pattern's first note) and runs to
        its last sounding step; a phrase longer than a bar is bowed again on the hook note nearest each bar line */
-    const C = [1, 2, 1, 0],
-      P = S.players.lead.pat;
+    const C = [1, 2, 1, 0];
+    let DN = [[]];
+    try {
+      DN = dealNotes('lead', S.players.lead.pat, null);
+    } catch (e) {
+      quiet(e);
+    }
+    if (!DN || !DN.length) DN = [[]];
     let k = turn,
       prev = null,
       s = 0;
@@ -2035,14 +2088,8 @@ function strFromHook(kind, r) {
            was 9.7 against the library's 5.3, all of it from starting a step away from the hook. */
         const slot = u => S.slots[Math.floor(u / 16) % S.slots.length] ?? 0,
           HP = [];
-        for (let u = st; u < nx; u++)
-          if (o[u] === 1)
-            try {
-              const m = hookPitchOf(P[u % P.length], slot(u), u % 16);
-              if (isFinite(m)) HP.push(m);
-            } catch (e) {
-              quiet(e);
-            }
+        /* every note the hook plays there: a chord hook (piano stabs, gospel rolls) spans two octaves */
+        for (let u = st; u < nx; u++) if (o[u] === 1) for (const m of DN[u % DN.length] || []) if (isFinite(m)) HP.push(m);
         let c = C[k++ % 4];
         if (HP.length) {
           let best = -1;
@@ -2057,7 +2104,7 @@ function strFromHook(kind, r) {
           }
         }
         prev = chordTone(slot(st), c) + 12;
-        q[st] = { t: 'ost', c, len: Math.min(64 - st, nx - st) * 0.95 };
+        q[st] = { t: 'ost', c, len: Math.min(64 - st, nx - st) * 0.95, far: 1 };
         st = nx;
       }
       s = Math.max(e, end);

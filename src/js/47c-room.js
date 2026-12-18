@@ -125,7 +125,7 @@ const roomTitle = p => {
   const f = S.players && S.players[p] && S.players[p].spec;
   if (!f) return null;
   if (p === 'lead') return f.grown ? 'GROWN' : f.hookN || (f.kind === 'arp' ? 'SPACE ARP' : null);
-  return f.style ? String(STR_NAMES[f.style] || '').toUpperCase() : f.fromBass === 'hold' ? 'HOLDS THE BASS' : f.fromHook ? (f.fromHook === 'answer' ? 'ANSWERS THE HOOK' : 'WITH THE HOOK') : null;
+  return f.style ? String(STR_NAMES[f.style] || '').toUpperCase() : f.fromBass === 'hold' ? 'HOLDS THE BASS' : f.fromHook ? (STR_HOOK[f.fromHook] || {}).n || null : null;
 };
 /* octaves the strings move to stay clear of the hook: -1, 0 or 1 */
 function strRoom() {

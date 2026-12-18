@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.912)
+## Now (main v1.897 · beta v1.913)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -46,8 +46,10 @@ migrates onto a resolution pass, one part per step, old path behind a flag until
   and SPACE THEME are out of the deal. Rule: a note on a quarter beat is a chord note. TODAY `hook-pat-vocal`,
   `hook-grown-line`. Every older TODAY item deals from the hook library as it was (`tnSetup`), so it still plays its
   groove. Waits for Wim's ear.**
-  **Branch `work/pair-timing` (not on beta): the dealer reads a measured hook x strings avoid list (`PAIRAVOID_OLD`) and two
-  strings cards are generated from the hook (`HOOKSTR_OLD`); both off by default, three TODAY items. `docs/handoff-next-chat.md`.**
+  **Beta v1.913 (2026-12-18), all OFF by default behind three flags, eight TODAY items wait for Wim's ear:** the
+  dealer reads a measured hook x strings avoid list (`PAIRAVOID_OLD`); five strings cards are generated from the
+  hook (`HOOKSTR_OLD`: answers, with, counters, stabs in the gaps, runs back); two more grown hook kinds
+  (`GROWNVAR_OLD`: motif, call and answer). Detail: `docs/handoff-next-chat.md`.
   **Card upgrade: stage 1 (measure) and stage 2 (card format v2, `docs/card-format-v2.md`, `data/v2/`, `tools/cards/`;
   not read by the app) are done. Next = stage 3, see `docs/handoff-next-chat.md`.**
 - Stage merge (DEAL → SHAPE → FIT → VOICE → FEEL): FEEL merged (`feelPass`, 50-sequencer.js, `FEEL_OLD`).

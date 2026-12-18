@@ -548,6 +548,71 @@ const TODAY = [
     grv: 'r1',
     str: { fromHook: 'answer' },
     strName: 'ANSWERS THE HOOK'
+  },
+  /* MORE STRINGS FROM THE HOOK (2026-12-18, Wim picked: counter line, stabs in the gaps, run at phrase end).
+     COUNTERS THE HOOK is the counter melody (whole and half notes by step, against the hook's direction) with its
+     note starts moved off the hook's sounding notes and kept a third from the hook note that sounds. */
+  {
+    id: 'str-from-hook-counter',
+    g: 'STRINGS',
+    t: 'STRINGS · MADE FROM THE HOOK: A SLOW LINE AGAINST IT',
+    q: 'On one side the strings play the card that was dealt. On the other they are made from the hook: a slow line in long notes that moves by step, the other way to the hook, and never starts in the middle of a hook note. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'r23',
+    str: { fromHook: 'counter' },
+    strName: 'COUNTERS THE HOOK'
+  },
+  /* STABS IN THE GAPS: short offbeat chord stabs, only where the hook is silent (one as the gap opens, one before
+     the hook comes back when the gap is long). */
+  {
+    id: 'str-from-hook-stabs',
+    g: 'STRINGS',
+    t: 'STRINGS · MADE FROM THE HOOK: STABS IN ITS GAPS',
+    q: 'On one side the strings play the card that was dealt. On the other they are made from the hook: short offbeat stabs, only in the places where the hook is silent. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'g1141336',
+    str: { fromHook: 'stabs' },
+    strName: 'STABS IN THE GAPS'
+  },
+  /* RUNS BACK TO THE HOOK: nothing while the hook plays, then a 16th run up that lands where the hook returns. */
+  {
+    id: 'str-from-hook-run',
+    g: 'STRINGS',
+    t: 'STRINGS · MADE FROM THE HOOK: A RUN BACK INTO IT',
+    q: 'On one side the strings play the card that was dealt. On the other they are made from the hook: they stay silent while it plays, then run up and land where the hook comes back. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 's7393',
+    str: { fromHook: 'run' },
+    strName: 'RUNS BACK TO THE HOOK'
+  },
+  /* MORE KINDS OF GROWN HOOK (2026-12-18; grownFormEv, 47b-hookfit.js, GROWNVAR_OLD). Both sides are grown from
+     this groove's bassline with the same dice; one side is the line as it is dealt today, the other the new kind.
+     MOTIF: one idea of three or four notes, said again on each chord, a chord note higher in bar 3, a new ending. */
+  {
+    id: 'hook-grown-motif',
+    g: 'HOOK',
+    t: 'HOOK · GROWN FROM THE BASS: ONE IDEA THAT DEVELOPS',
+    q: 'Both hooks are grown from this bassline. One is the line as it is grown today, with fresh notes in every bar. The other takes one small idea, repeats it on each chord, lifts it in bar 3 and gives it a new ending. Which one would you hum?',
+    kind: 'grownflav',
+    sides: [true, false],
+    grv: 'm238570',
+    flav: 3,
+    flavName: 'ONE IDEA THAT DEVELOPS'
+  },
+  /* CALL: two bars ask (ending on a long note that is not the root), two bars answer (the same shape, ending home). */
+  {
+    id: 'hook-grown-call',
+    g: 'HOOK',
+    t: 'HOOK · GROWN FROM THE BASS: CALL AND ANSWER',
+    q: 'Both hooks are grown from this bassline. One is the line as it is grown today. The other asks a question in two bars and answers it in the next two, with air after each. Which one would you hum?',
+    kind: 'grownflav',
+    sides: [true, false],
+    grv: 'w10',
+    flav: 4,
+    flavName: 'CALL AND ANSWER'
   }
 ];
 
@@ -596,7 +661,12 @@ const TODAY_KEEP = [
   'hook-grown-line',
   'str-pair-avoid',
   'str-from-hook-with',
-  'str-from-hook-answer'
+  'str-from-hook-answer',
+  'str-from-hook-counter',
+  'str-from-hook-stabs',
+  'str-from-hook-run',
+  'hook-grown-motif',
+  'hook-grown-call'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

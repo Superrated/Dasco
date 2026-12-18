@@ -13,7 +13,27 @@ targets in 6.6), `docs/note-system-check-2026-12-17.md`, `docs/card-upgrade-stag
   the hook", compatibility by the card, old saved grooves need not keep playing (cards may be renumbered or
   removed), no more ear pairs on #18.
 
-## State (2026-12-17 20:45): the hook rewrite is ON BETA, v1.912. It waits for Wim's ear.
+## State (2026-12-18 03:00): beta v1.913. Eight new TODAY items wait for Wim's ear (44 in the queue).
+
+v1.913 adds three things, each OFF by default behind a flag (the default deal is unchanged, 400 lab deals
+byte-identical), each with TODAY items that play old against new on one saved groove:
+
+| Flag (true = as it was) | What | TODAY |
+|---|---|---|
+| `PAIRAVOID_OLD` | the dealer keeps a hook's measured avoid list (`av`) out of the strings deal | `str-pair-avoid` |
+| `HOOKSTR_OLD` | five strings cards made from the hook (`strFromHook`): ANSWERS, WITH, COUNTERS THE HOOK, STABS IN THE GAPS, RUNS BACK TO THE HOOK; two per deal, last two places | `str-from-hook-with / -answer / -counter / -stabs / -run` |
+| `GROWNVAR_OLD` | two more grown hook kinds (`grownFormEv`): MOTIF (flav 3), CALL (flav 4) | `hook-grown-motif`, `hook-grown-call` |
+
+Lab, 400 grooves x the 4 dealt strings cards (`tools/lab/strdeal.mjs`, notes only, the card's own notes): cards
+with more than 10% of their starts inside hook notes 25% -> 14% (avoid list + generated cards), note trouble above
+10: 21% -> 12%. Each generated kind scores under the library on both. The new hook kinds, 120 of each: steps 34-37%,
+leaps 18%, 2-4% of notes a semitone from another part (the line: 3%).
+
+**Next:** Wim's ratings decide which flags flip. If the generated strings win, the order of work is: flip
+`HOOKSTR_OLD`, re-measure, then decide whether the avoid list is still needed. Not done: the tweak page and MINE on
+the generated cards; the band's own string hits (below); the lab's walk step (below).
+
+## Before that (2026-12-17 20:45): the hook rewrite, on beta since v1.912.
 
 - **Cards:** 31 rewritten by hand in `tools/cards/rewrite.py` (29 melodic, the single notes of HOUSE PIANO and
   GOSPEL PUSH): same rhythm, lengths, accents and sounds, new pitches. As written: step 8% -> 53%, fourth or more

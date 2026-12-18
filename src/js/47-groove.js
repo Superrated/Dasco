@@ -1538,6 +1538,15 @@ function strCardClass(pat) {
    was" until Wim has judged them (TODAY str-pair-avoid, str-from-hook-answer, str-from-hook-with). */
 let PAIRAVOID_OLD = true,
   HOOKSTR_OLD = true;
+/* the strings cards made from the hook (strFromHook): name, the card's line, short = stabs or runs (any strings
+   sound fits; the long-note kinds take a sound that holds) */
+const STR_HOOK = {
+  answer: { n: 'ANSWERS THE HOOK', d: 'long notes in the gaps of your hook' },
+  with: { n: 'WITH THE HOOK', d: 'one held note under each hook phrase' },
+  counter: { n: 'COUNTERS THE HOOK', d: 'a slow line by step, moving against your hook' },
+  stabs: { n: 'STABS IN THE GAPS', d: 'offbeat stabs only where your hook is silent', short: 1 },
+  run: { n: 'RUNS BACK TO THE HOOK', d: 'silent, then a run up to where your hook returns', short: 1 }
+};
 const partChosen = p => !!(S.players[p] && S.players[p].pat && S.players[p].pat.some(Boolean)) && (reached(p) || !!(S.walk && S.walk.cur && S.walk.cur[p]));
 function pairAvoid(c) {
   if (PAIRAVOID_OLD || !c || !c.f) return false;
@@ -1773,29 +1782,38 @@ function dealPass(p) {
     }
     /* STRINGS FROM THE HOOK: two of the four strings cards are built from the hook that is playing (the last two
        places: the wild card and the third card), the first two stay library cards. They are put in directly: the
-       fit score reads a picture of long notes as a poor fit, and the point is that they are always on offer. A
-       hook without a gap of a beat and a half gets no ANSWERS card; a HOLDS THE BASS in the third place gives way. */
+       fit score reads a picture of long notes as a poor fit, and the point is that they are always on offer. The
+       third place gets a sustained kind (with / answer / counter), the fourth a rhythmic one (stabs / run) when
+       the hook leaves a gap for it, else a second sustained kind. A HOLDS THE BASS in the third place gives way. */
     if (p === 'hstr' && !HOOKSTR_OLD && partChosen('lead') && out.length >= 4) {
-      const mk = (kind, slot) => {
-        if (strFromHook(kind, rng(1)).filter(Boolean).length < 2) return;
-        const used = out.filter((c, i) => i !== slot).map(c => c.snd),
-          L = STR_SUSTAINING.filter(x => !used.includes(x) && !sndSkipped(p, x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
-          W = worldNow(),
-          wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
-          snd = wl.length ? rnd(wl) : L.length ? rnd(L) : out[slot].snd;
-        out[slot] = {
-          p,
-          rs: rint(),
-          dens: 0.6,
-          snd,
-          f: { fromHook: kind },
-          title: kind === 'answer' ? 'ANSWERS THE HOOK' : 'WITH THE HOOK',
-          tags: [],
-          sub: (kind === 'answer' ? 'long notes in the gaps of your hook' : 'one held note under each hook phrase') + ' · ' + (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
+      const has = k => strFromHook(k, rng(1)).filter(Boolean).length >= (k === 'stabs' ? 1 : 2),
+        pick = L => {
+          const A = L.filter(has);
+          return A.length ? A[Math.floor(Math.random() * A.length)] : null;
+        },
+        k1 = pick(['with', 'answer', 'counter']),
+        k2 = pick(['stabs', 'run']) || pick(['with', 'answer', 'counter'].filter(k => k !== k1)),
+        mk = (kind, slot) => {
+          if (!kind) return;
+          const used = out.filter((c, i) => i !== slot).map(c => c.snd),
+            all = SOUNDS[p].map(x => x[0]),
+            L = (STR_HOOK[kind].short ? all : STR_SUSTAINING).filter(x => !used.includes(x) && !sndSkipped(p, x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
+            W = worldNow(),
+            wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
+            snd = wl.length ? rnd(wl) : L.length ? rnd(L) : out[slot].snd;
+          out[slot] = {
+            p,
+            rs: rint(),
+            dens: 0.6,
+            snd,
+            f: { fromHook: kind },
+            title: STR_HOOK[kind].n,
+            tags: [],
+            sub: STR_HOOK[kind].d + ' · ' + (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
+          };
         };
-      };
-      mk('with', 2);
-      mk('answer', 3);
+      mk(k1, 2);
+      mk(k2, 3);
     }
     S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   };

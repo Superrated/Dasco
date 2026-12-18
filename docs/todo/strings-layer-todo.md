@@ -109,7 +109,7 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
   with a major V, HOUSE m7/m9 stabs), each its own A/B against today's 7th+9th chords.
 
 - 2026-12-17 card format v2 (stage 2, data only): every strings card declared in `data/v2/strings.json` (12 roles, `rel` to the hook, `tones`). Open: verify `tones` style by style in the code; the dealer reads the hook's `avoid` list (stage 3). `docs/card-format-v2.md`.
-- 2026-12-17 evening, branch `work/pair-timing` (NOT on beta, both off by default):
+- 2026-12-17 evening, on beta since v1.913 (both off by default):
   - HOOK x STRINGS BY THE CARD: every hook card carries `av` (data/hooks.json), the strings cards measured to get in
     its way in notes or timing; `pairAvoid` (47-groove.js) keeps them out of the strings deal when nine cards and four
     roles stay, else sends them to the back. `PAIRAVOID_OLD`. TODAY `str-pair-avoid` (groove #7).
@@ -122,3 +122,11 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
     controls them; the hook's phrase-end flourish is not read by the generator; WITH THE HOOK often sits an octave
     under the hook (Wim rejected "strings below the hook" as a blanket rule: his ear decides for this card);
     the tweak page and MINE have not been tried on the two generated cards.
+- v1.913 (beta, 2026-12-18) three more strings kinds from the hook, same flag `HOOKSTR_OLD`: COUNTERS THE HOOK (the
+  counter melody with its starts moved off the hook's notes and a third from the sounding hook note: `cm` events
+  with `clear`, strCounter), STABS IN THE GAPS (`hit` on the offbeats of each gap), RUNS BACK TO THE HOOK (`run`
+  into the hook's return, the two longest gaps). The dealer offers one sustained kind and one rhythmic kind.
+  WITH THE HOOK now chooses its note again at play time against the hook notes that sound (`far`,
+  strFarFromHook): a chord hook sounds two octaves the pattern does not show (crowding 6.9% -> 2.2%).
+  Lab per kind (ontop / note trouble; library 5.3 / 4.9): answers 1.6 / 3.1, with 1.9 / 2.6, counters 1.7 / 3.6,
+  stabs 3.3 / 2.6, runs 1.2 / 1.4. TODAY `str-from-hook-counter` (r23), `-stabs` (g1141336), `-run` (s7393).

@@ -220,7 +220,34 @@ function strHookNow(t, d) {
     b = L.length > 1 ? L.at(-2)[3] : a;
   return { busy: true, dir: Math.sign(a - b) };
 }
-function strCounter(t, d, ci, strong) {
+/* WITH THE HOOK starts together with the hook, so its note keeps a fifth from it where it can. The card chooses
+   its notes from the written hook (strFromHook), but a chord hook (piano stabs, gospel rolls) sounds two octaves
+   of notes the pattern does not show: so the choice is made again here, against the hook notes sounding at t.
+   Of the chord notes between A3 and D6, the one farthest from all of them (a fifth is far enough); a tie goes to
+   the one nearest the last note this card played, the first to the card's own choice. */
+function strFarFromHook(t, ci, m0) {
+  const vo = voiceOct('hstr'),
+    HN = SOUNDING.filter(o => o[0] === 'lead' && o[1] <= t + 0.01 && o[2] > t + 0.01).map(o => o[3]),
+    F = STRF.far || (STRF.far = { m: null });
+  let best = m0,
+    bs = -1e9;
+  if (HN.length)
+    for (let x = -4; x < 8; x++) {
+      const m = chordTone(ci, x) + 12;
+      if (m < 57 || m > 86) continue;
+      const sc = Math.min(7, ...HN.map(h => Math.abs(h - m - vo))) * 10 - Math.abs(m - (F.m ?? m0)) / 2;
+      if (sc > bs) {
+        bs = sc;
+        best = m;
+      }
+    }
+  F.m = best;
+  return best;
+}
+/* clear (COUNTERS THE HOOK, the card made from the hook): the line also keeps a third or more away from the hook
+   note that is sounding. Lab: the library COUNTER MELODY starts within a tone of a sounding hook note in 15% of
+   its notes, the most of any strings card; its timing is already clear of the hook. The library card is unchanged. */
+function strCounter(t, d, ci, strong, clear) {
   const cm = STRF.cm || (STRF.cm = { m: null, end: 0, dir: -1 }),
     pcs = [...new Set(chordNotes(ci, 60, true).map(strPc))],
     sc = (SCALES[S.scale] || SCALES.aeolian).s.map(q => (q + S.key) % 12),
@@ -232,13 +259,22 @@ function strCounter(t, d, ci, strong) {
   if (H.dir) cm.dir = -H.dir; /* against the hook */
   if (m != null && m >= hi - 3) cm.dir = -1; /* and back towards the middle near the edges */
   else if (m != null && m <= lo + 3) cm.dir = 1;
+  const HN = clear ? SOUNDING.filter(o => o[0] === 'lead' && o[1] <= t + 0.01 && o[2] > t + 0.01).map(o => o[3]) : [],
+    near = q => HN.some(h => Math.abs(q - h) <= 2);
   const step = (from, dir, needTone) => {
-    for (let q = from + dir; Math.abs(q - from) <= 4; q += dir) if ((needTone ? tone(q) : sc.includes(strPc(q)))) return q;
+    for (let q = from + dir; Math.abs(q - from) <= (clear ? 7 : 4); q += dir)
+      if ((needTone ? tone(q) : sc.includes(strPc(q))) && !near(q)) return q;
     return null;
   };
   let play = false;
   if (m == null || m < lo || m > hi) {
     m = strLeadTo([72], ci)[0];
+    if (near(m)) m = step(m, -1, true) ?? step(m, 1, true) ?? m;
+    play = true;
+  } else if (near(m) && cm.end - t < 2 * d) {
+    /* about to be bowed again right next to the hook's note: it moves away first */
+    const q = step(m, cm.dir, strong) ?? step(m, -cm.dir, strong);
+    if (q != null && q >= lo - 5 && q <= hi + 5) m = q;
     play = true;
   } else if (!tone(m) && strong) {
     /* the new chord: onto its nearest note, by step in the line's direction where it can */

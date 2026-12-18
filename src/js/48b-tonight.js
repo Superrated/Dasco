@@ -85,6 +85,7 @@ const TN_SIDE = {
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
   grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
+  grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
   strroom: v => (v ? 'STRINGS AN OCTAVE AWAY' : 'AS IT WAS'),
   triad: v => (v ? 'PLAIN TRIADS' : '7TH + 9TH CHORDS'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
@@ -119,7 +120,7 @@ function tnResetAB() {
   HOOKDB_OLD = HOOKGRID_OLD = false; /* HOOK ROOM: the shipped hook is 3 dB down and on the grid (echoes kept) */
   hookPatSet(false); /* HOOK PATTERNS REWRITTEN: the shipped default is the rewritten card */
   GROWN_OLD = false; /* GROWN MELODIC: the shipped default grows stepwise lines */
-  PAIRAVOID_OLD = HOOKSTR_OLD = true; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK: off by default until Wim has judged them */
+  PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = true; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK: off by default until Wim has judged them */
   if (typeof hookEchoSet === 'function') hookEchoSet();
   TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */
   ARR_ON = false; /* SCORE ENGINE prototype (52-arranger.js): the shipped default plays as dealt */
@@ -273,7 +274,7 @@ function tnSetup(x) {
      grooves. Every item from before the rewrite therefore deals from the hook library as it was (old patterns, the
      three dropped hooks, the old grown lines): it keeps playing the groove it was built to show. tnResetAB puts the
      rewritten library back on leaving. The two rewrite items set their own sides below. */
-  if (x.kind !== 'hookpat' && x.kind !== 'grownmel') {
+  if (x.kind !== 'hookpat' && x.kind !== 'grownmel' && x.kind !== 'grownflav') {
     hookPatSet(true);
     GROWN_OLD = true;
   }
@@ -475,6 +476,7 @@ function tnSetup(x) {
   if (x.kind === 'hookpat') hookPatSet(!x.sides[TN && TN.side ? TN.side : 0], true);
   if (x.kind === 'grownmel') grownSide(!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'strcard') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  if (x.kind === 'grownflav') grownSide(false, x.sides[TN && TN.side ? TN.side : 0] ? x.flav : 0);
   S.loop8 = false;
   S.follow = {};
   if (x.follow) S.follow = { lead: x.follow }; /* an item may pin the hook's follow mode */
@@ -531,6 +533,8 @@ function tnApply(x, side) {
     TRIAD_TEST = !!v; /* CHORD QUALITY TEST: read at every chord voice, so the side switches live */
   } else if (x.kind === 'strroom') {
     STRROOM_OLD = !v; /* CARD ROOM: read at every strings note, so the side switches live */
+  } else if (x.kind === 'grownflav') {
+    grownSide(false, v ? x.flav : 0); /* MORE KINDS OF GROWN HOOK: the hook is grown again, the rest of the groove stays */
   } else if (x.kind === 'strcard') {
     strCardSide(x, !!v); /* HOOK x STRINGS: the strings card swaps, the rest of the groove stays */
   } else if (x.kind === 'grownmel') {

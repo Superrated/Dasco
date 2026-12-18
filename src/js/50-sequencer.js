@@ -2769,13 +2769,14 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
     hsNote(t, m + 12, L, 0, 0.8 * v);
     strHeldLine(t, [m, m + 12], L, [v, 0.8 * v]);
   } else if (e.t === 'ost') {
-    const m = chordTone(ci, e.c) + 12,
+    /* far (WITH THE HOOK, made from the hook): the note is checked against the hook notes that really sound */
+    const m = e.far ? strFarFromHook(t, ci, chordTone(ci, e.c) + 12) : chordTone(ci, e.c) + 12,
       L = d * (e.len || 1.6) * SEC;
     if (strMoves(t, m, L, 1, ci, d)) return;
     hsNote(t, m, L, 0);
     strHeldLine(t, [m], L, [undefined]);
   } else if (e.t === 'gpad') strGlidePad(t, d, ci); /* v1.475 GLIDING PAD */
-  else if (e.t === 'cm') strCounter(t, d, ci, !!e.strong); /* v1.475 COUNTER MELODY */
+  else if (e.t === 'cm') strCounter(t, d, ci, !!e.strong, !!e.clear); /* v1.475 COUNTER MELODY */
   else if (e.t === 'run')
     hsNote(
       t,
