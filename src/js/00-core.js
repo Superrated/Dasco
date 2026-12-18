@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.933';
+const VERSION = '1.934';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -670,6 +670,7 @@ const HOOKSTEP = { leapW: 1.1, leapFree: 0.2, rngW: 0.5, rngFree: 12, growLeapW:
 /* GUITAR VARIETY (align-to-corpus stage G, 2026-12-18). Two random grooves share as much rhythm as two records do in
    every part but the guitar (35% alike against 28%). GTRVAR_OLD = true: the guitar is dealt as before. */
 let GTRVAR_OLD = false;
+let CHANK_OLD = false; /* THE DENSE CHANK COUNTS (fitScoreIn / pickBonus in 47-groove.js): true = the scratch cards wait as before */
 const GTRVAR = { T: 0.4 };
 /* a hook card's own contour from its dealt notes (one array of pitches per 16th): the share of moves of a fourth or
    more along its top line, and its span in semitones */

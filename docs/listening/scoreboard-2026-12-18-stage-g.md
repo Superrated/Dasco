@@ -54,6 +54,12 @@ own. Good enough to be dealt: `GTRNEW_ON` is on from v1.933. 200 deals with them
 different rhythms per 100 44.0, two random grooves alike 31.2% (records 28.3%; it was 34.7%). Stage F's arp won 3 of 3,
 each slightly: stays on.
 
+## v1.934: the dense chank counts (Wim, 2026-12-18: "I do like the dense chank")
+
+The five scratch cards lost 0.2 in the fit (v1.532) and missed the ring cards' 0.3: half a point under the pack. Both are
+evened out behind `CHANK_OLD`. 200 deals: TIGHT 16THS 1 -> 6, SCRATCH 3 -> 5, CHOP LINE 5 -> 11, GHOST SCRATCH 3 -> 6,
+EIGHTH SCRATCH 5 -> 9: together 17 -> 37 (8.5% -> 18.5%). Alike 31.2% -> 33.3%, board pooled 0.33 (unchanged).
+
 ## Found, not touched
 
 - BROKEN SIXTEENTHS in an ITALO groove thins to the off-beat ring alone (`gtrThin`): in ITALO it is OFFBEAT POP again.

@@ -45,6 +45,27 @@ export function register(t) {
     assert.deepEqual(r.reach, [true, false, false, false, false]);
   });
 
+  t.test('dense_chank_counts_like_the_ring_cards', async () => {
+    /* TIGHT 16THS (a scratch card) scored on a saved groove: 0.2 back in the fit and the ring cards' 0.3 in the bonus */
+    const app = await loadWholeApp();
+    const r = JSON.parse(
+      evalIn(
+        app,
+        `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';
+          grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES['r21'])),name:''});S.walk.step=WALK.length-1;
+          const P=S.players.chank,c={p:'chank',rs:P.rs,snd:P.snd,dens:0.7,f:{g:0},title:GTR_NAMES[0],tags:GTR_TAGS[0]},pv=previewPat(c);
+          const ring={...c,f:{g:1},title:GTR_NAMES[1],tags:GTR_TAGS[1]};
+          CHANK_OLD=true;const a=[fitScoreIn(c,pv),pickBonus(c),pickBonus(ring)];CHANK_OLD=false;const b=[fitScoreIn(c,pv),pickBonus(c),pickBonus(ring)];
+          CHANK_OLD=true;tnResetAB();
+          return JSON.stringify({fit:b[0]-a[0],bonus:b[1]-a[1],ring:b[2]-a[2],tags:GTR_TAGS[0],reset:CHANK_OLD})})()`
+      )
+    );
+    assert.deepEqual(r.tags, ['gtr-scratch']);
+    assert.ok(Math.abs(r.fit - 0.2) < 1e-9 && Math.abs(r.bonus - 0.3) < 1e-9, `the scratch card gains 0.2 + 0.3: ${JSON.stringify(r)}`);
+    assert.equal(r.ring, 0, 'a ring card scores as before');
+    assert.equal(r.reset, false, 'tnResetAB: the dense chank counts');
+  });
+
   t.test('gtrvar_items_and_reset', async () => {
     const app = await loadWholeApp();
     const r = JSON.parse(

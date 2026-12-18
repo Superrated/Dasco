@@ -936,7 +936,10 @@ function fitScoreIn(c, pat) {
      Melodic bass styles (strut/funk/octave with movement) deal first; ringing guitar figures
      (ring/lazy/thirds/pops) over pure scratch. */
   if (c.p === 'bass') x += hasTag(c, 'bass-melodic') ? 0.3 : 0; /* sequencer bass stays (Wim) */
-  if (c.p === 'chank') x += hasTag(c, 'gtr-scratch') ? -0.2 : 0;
+  /* THE DENSE CHANK COUNTS (Wim, 2026-12-18: "I do like the dense chank"): the scratch cards lost 0.2 here and missed the
+     ring cards' 0.3 in pickBonus, so TIGHT 16THS, SCRATCH and CHOP LINE sat half a point under the pack and were never
+     dealt in 200 grooves. The penalty is gone and they get the ring cards' bonus. CHANK_OLD = true: as before. */
+  if (c.p === 'chank' && CHANK_OLD) x += hasTag(c, 'gtr-scratch') ? -0.2 : 0;
   /* v1.533 SHARED RHYTHM MOTIF: the band lands together on the and-of-2 / and-of-4 figure */
   if (['keys', 'chank', 'lead'].includes(c.p)) {
     const fig = new Set([6, 14, 22, 30, 38, 46, 54, 62]),
@@ -1276,7 +1279,7 @@ function pickBonus(c) {
   if (c.p === 'keys' && hasTag(c, 'keys-funk')) x += 0.4;
   if (c.p === 'keys' && hasTag(c, 'keys-pad')) x -= 0.3;
   /* v1.578 rewrite: ringing guitar + melodic bass first, scratch/one-note waits */
-  if (c.p === 'chank' && hasTag(c, 'gtr-ring')) x += 0.3;
+  if (c.p === 'chank' && (hasTag(c, 'gtr-ring') || (!CHANK_OLD && hasTag(c, 'gtr-scratch')))) x += 0.3;
   if (c.p === 'bass' && hasTag(c, 'bass-sparse')) x -= 0.3;
   /* v1.607 Wim: remove 1-2 star hooks, 3-star no-comment remove, 3-star comment rewrite pending.
      v1.751 ENGINE CONFLICTS 9: the cull tiers are exclusive now. hook-cull-hard is DEFINED as
