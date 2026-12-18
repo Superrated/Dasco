@@ -93,7 +93,7 @@ Target: rhythm 5-8 against 1-4 about 75%, other-bar changes about 40%, the hook'
 `eight-italo-strings`, `eight-hook-r7`: the hook's answer is not heard). Not rejected, so stage B stays on, the hook's answer too
 (rule 2). Read: `r1` turned (old phrase ends in stage A, eight bars now), `r7` did not (he picks the more repeating side both times).
 One note per bar is at the edge of what is heard: three of five items sound the same. The phrase-end items, rated again in the
-same sitting, came out exactly as before.
+same sitting, came out exactly as before. Wim then chose stage C next; B is not turned up.
 
 ## Stage C - where in the bar the chord parts play
 
