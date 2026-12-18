@@ -65,3 +65,19 @@ DISCO 0.09 -> 0%, ONE-NOTE PUMP 0.20 -> 0%). Figure tones (one 16th, free by des
 Seven old-line / new-line items (group BASS CARDS: TIGHT FUNK 4 and 5, STRUT GROOVE 2, OCTAVE DISCO 6, ONE-NOTE PUMP 4,
 AFTER THE KICK 2, HOUSE BOUNCE 9) and two pin items (the pinned octave pump and the pinned root pulse on ITALO grooves).
 What they cannot show: the world vote and the beat-one weighting change which lines are dealt, not how one line sounds.
+
+## v1.939 ITALO AIR (Wim: "fix ITALO air")
+
+Per line in 5 dealt ITALO grooves (`node tools/lab/bass_cards.mjs --k=5 --worlds=italo`): the 8th-pulse lines rest ~50% of
+the 16ths (OCTAVE DISCO 1, 5, 12, 13; ONE-NOTE PUMP 2, 4, 8; MOOG 4, 7; ITALO OCTAVES 1, 5, 6, 8, 9, 11), together ~60% of
+ITALO deals; ITALO OCTAVES 7 (the only long-note pump) rests 14%. Records 25%. Fix: in ITALO a dealt pulse note (a 16th, the
+next note one 8th later) holds 1.5 16ths (`BASS_AIR_LEN`); same notes, ITALO only, `BASSAIR_OFF` = as before.
+
+- Scoreboard (200 seeds, ITALO 48 grooves vs 42 records): bs_rest +0.71 -> +0.15, bs_root -0.59 -> -0.46, bs_other +0.21 ->
+  +0.10, bs_len -0.06 -> +0.18, bs_approach +0.03 -> -0.13; pooled bs_rest +0.75 -> +0.61; world means unchanged at 2 decimals.
+- Note scorecard, the 20 frozen grooves forced to ITALO with the bass rebuilt from its card on both sides: clash 4.6 -> 4.7%
+  (noise); bass out-of-key 6.4 -> 4.5%, rub 2.7 -> 1.7% (a longer note counts as held, and the bass pass keeps held notes
+  legal; a one-16th figure tone is free by design). Every other part within 0.1.
+- Not touched: every other world rests ~40% too (LIVE +0.72, BOOGIE +0.70, HOUSE +1.12). The records' note lengths come from
+  MIDI transcriptions, so this waits for the ear on ITALO first.
+- TODAY: `bassair-octave-italo` (OCTAVE DISCO 13), `bassair-one-italo` (ONE-NOTE PUMP 8), both on the saved Munich ITALO groove.

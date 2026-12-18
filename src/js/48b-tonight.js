@@ -85,6 +85,7 @@ const TN_SIDE = {
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
   basspat: v => (v ? 'REWRITTEN LINE' : 'AS IT WAS'),
   basspin: v => (v ? 'HELD AT HOME' : 'FOLLOWS THE CHORDS'),
+  bassair: v => (v ? 'A FULLER PUMP' : 'CLIPPED SHORT'),
   grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
@@ -156,6 +157,7 @@ function tnResetAB() {
   ANSWERS_OLD = false; /* CALL AND RESPONSE: the strings' answer phrase is dealt (beta, waits for Wim's ear) */
   ECHO_STACK_OLD = false; /* THE TALK MAP (24b-talk.js): the live echo stays out of a gap the strings card answers */
   BASSPIN_OFF = false; /* THE BASS CARD REWRITE: a card's pinned notes (flag k) hold at home */
+  BASSAIR_OFF = false; /* ITALO AIR: the ITALO pulse holds a dotted 16th (beta, waits for Wim's ear) */
   bassPatSet(false); /* ... and the rewritten bass library, decks and world vote are dealt (beta, waits for Wim's ear) */
   WIDE_OLD = false; /* CALL, AIR, RESPONSE: the answer card is dealt with a spacing (beta, waits for Wim's ear) */
   PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = false; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK, GROWN CALL: Wim rated them 2026-12-18, shipped on */
@@ -353,8 +355,11 @@ function tnSetup(x) {
   GTRNEW_ON = x.kind === 'gtrnew' || x.kind === 'hookstep';
   /* THE BASS CARD REWRITE: every item from before it deals its bass as it did when it was built. Its own items are judged
      on the band as it ships today (every switch above back to its shipped setting); each sets its own side below. */
-  if (x.kind === 'basspat' || x.kind === 'basspin') tnResetAB();
-  else bassPatSet(true);
+  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair') tnResetAB();
+  else {
+    bassPatSet(true);
+    BASSAIR_OFF = true; /* ITALO AIR came after them too */
+  }
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -578,8 +583,9 @@ function tnSetup(x) {
     S.bassStyle = x.bass[0];
   }
   if (x.kind === 'basspin') BASSPIN_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'bassair') BASSAIR_OFF = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'basspat') bassPatSet(!x.sides[TN && TN.side ? TN.side : 0], true);
-  else if (x.bass || x.kind === 'basspin') bassPatSet(BASSPAT_OLD, true);
+  else if (x.bass || x.kind === 'basspin' || x.kind === 'bassair') bassPatSet(BASSPAT_OLD, true);
   if (x.kind === 'domsoft') domSoftSet(x.sides[TN && TN.side ? TN.side : 0] || 0); /* the chords are built again for this side, the dealt cards stay */
   if (x.kind === 'grownmel') grownSide(!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'strcard') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
@@ -696,6 +702,9 @@ function tnApply(x, side) {
     hookPatSet(!v, true); /* HOOK PATTERNS REWRITTEN: the card's notes swap and the hook is rebuilt, the rest of the groove stays */
   } else if (x.kind === 'basspat') {
     bassPatSet(!v, true); /* THE BASS CARD REWRITE: the line as it was or as rewritten, the bass rebuilt, the rest stays */
+  } else if (x.kind === 'bassair') {
+    BASSAIR_OFF = !v; /* ITALO AIR: the bass rebuilt from its card with short or fuller pulse notes, the rest stays */
+    bassPatSet(BASSPAT_OLD, true);
   } else if (x.kind === 'basspin') {
     BASSPIN_OFF = !v; /* PINNED BASS: the card is parsed again with or without its pins, the rest of the groove stays */
     bassPatSet(BASSPAT_OLD, true);

@@ -5,7 +5,13 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.938)
+## Now (main v1.897 · beta v1.939)
+
+**Beta v1.939 (2026-12-18): ITALO AIR (Wim: "fix ITALO air", while the bass cards wait for his ear).** In ITALO a dealt 8th-pulse
+bass note (a 16th, the next note one 8th later) holds a dotted 16th (`BASS_AIR_LEN` 1.5, GEN.bass; `BASSAIR_OFF` = as before).
+Same notes. ITALO bs_rest +0.71 -> +0.15 (39.8% -> ~28%, records 25%), bs_len -0.06 -> +0.18; scorecard (frozen grooves forced
+to ITALO, bass rebuilt both sides): clash +0.1 (noise). TODAY: `bassair-octave-italo`, `bassair-one-italo`. Every world rests
+~40% vs records 20-30% (HOUSE worst, +1.1): not touched, ITALO only. Lane file `docs/handoffs/bass-cards.md`.
 
 **Beta v1.938 (2026-12-18, evening): CALL, AIR, RESPONSE and the STRING SOUND session.** Wim rated v1.936 (`docs/listening/today-2026-12-18-v1.936-one-answer.txt`):
 the answer phrase card the same as the dealt card ("too busy"), the echo fix a draw, and "the timing of call and response should be wider: the call, a bar

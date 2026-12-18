@@ -215,6 +215,17 @@ const GEN = {
         const room = Math.min(gap + 1, 16 - (s % 16), 6);
         if (room >= 4 && (e.len || 1) < room) e.len = room;
       }
+    /* ITALO AIR (2026-12-18, Wim: "fix ITALO air"): ITALO's 8th-note pump lines played every 8th as a 16th, so the bass
+       was silent on half the bar (bs_rest ~50% in those lines, records 25%; tools/lab/board.sh). In ITALO a dealt pulse
+       note (a 16th followed by the next note one 8th later) holds for a dotted 16th: the same notes, a fuller pump.
+       BASSAIR_OFF = as before; reset by tnResetAB. */
+    if (!(sp && sp.own) && !BASSAIR_OFF && typeof worldId === 'function' && worldId() === 'italo')
+      for (let s = 0; s < p.length; s++) {
+        const e = p[s],
+          nx = p[(s + 2) % p.length];
+        if (!e || e.ghost || (e.len || 1) > 1 || p[(s + 1) % p.length] || !nx) continue;
+        e.len = BASS_AIR_LEN;
+      }
     return p;
   },
   chank(seed, d, r) {

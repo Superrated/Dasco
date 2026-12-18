@@ -1446,6 +1446,29 @@ const TODAY = [
     grv: 'r5',
     bass: ['italo', 10]
   },
+  /* ITALO AIR (2026-12-18, Wim: "fix ITALO air"; GEN.bass, 24-generators.js). kind bassair: an ITALO groove with an
+     8th-pulse bassline, the same notes on both sides; with BASSAIR_OFF every pulse note is a short 16th (the bass silent
+     half the bar), without it each holds a dotted 16th. Only the bass's note lengths differ. */
+  {
+    id: 'bassair-octave-italo',
+    g: 'BASS CARDS',
+    t: 'ITALO AIR · OCTAVE DISCO 13: A FULLER 8TH-NOTE PUMP',
+    q: 'A saved ITALO groove with the OCTAVE DISCO 13 bassline, the same notes on both sides. On one side every 8th note is clipped short, so the bass is silent half the time. On the other each note rings a little longer before the next one. Which groove would you rather hear again?',
+    kind: 'bassair',
+    sides: [true, false],
+    grv: 'g1141336',
+    bass: ['octave', 12]
+  },
+  {
+    id: 'bassair-one-italo',
+    g: 'BASS CARDS',
+    t: 'ITALO AIR · ONE-NOTE PUMP 8: THE ROOT PUMP A LITTLE LONGER',
+    q: 'A saved ITALO groove with the ONE-NOTE PUMP 8 bassline: eight root notes a bar, the same on both sides. On one side each note is clipped short. On the other each one rings a little longer before the next, so the pump sounds fuller. Which groove would you rather hear again?',
+    kind: 'bassair',
+    sides: [true, false],
+    grv: 'g1141336',
+    bass: ['one', 7]
+  },
   /* CALL, AIR, RESPONSE (Wim, 2026-12-18, after rating the answer phrase the same as the dealt card, "too busy": "the
      timing of call and response should be wider: the call, a bar nothing, then the response in bar 3 for example. But do
      add a few options depending"). An answer card with a spacing (24b-talk.js TALK_SPACE; strFromHook): the hook plays
@@ -1762,6 +1785,8 @@ const TODAY_KEEP = [
   'basscards-bounce-r20',
   'basspin-octaves-italo',
   'basspin-pulse-r5',
+  'bassair-octave-italo' /* ITALO AIR (2026-12-18): the 8th-pulse bass holds a dotted 16th in ITALO */,
+  'bassair-one-italo',
   'wide-bar-r1',
   'wide-two-italo',
   'wide-last-r22',
@@ -1820,6 +1845,8 @@ const TODAY_NOW = [
   'basscards-bounce-r20',
   'basspin-octaves-italo',
   'basspin-pulse-r5',
+  'bassair-octave-italo' /* ITALO AIR (2026-12-18): the 8th-pulse bass holds a dotted 16th in ITALO */,
+  'bassair-one-italo',
   'wide-bar-r1',
   'wide-two-italo',
   'wide-last-r22',

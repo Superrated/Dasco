@@ -26,8 +26,16 @@ export function register(t) {
         bassPatSet(true);tnResetAB();o.reset=[BASSPAT_OLD,BASSPIN_OFF];return JSON.stringify(o)})()`
     );
     assert.deepEqual(r.def, [false, 126, 'MSSSMMMMMRR', 0.35, 2.4], 'the rewrite is the default');
-    assert.deepEqual(r.old, [true, 124, 'MSSSMMMMM', 0.7, 2.2, true, 6], 'BASSPAT_OLD = the library, decks and vote as they were');
-    assert.deepEqual(r.back, [false, 126, 'MSSSMMMMMRR', 0.35, true, 8, 6], 'and back: the pinned pumps in the rest pool only');
+    assert.deepEqual(
+      r.old,
+      [true, 124, 'MSSSMMMMM', 0.7, 2.2, true, 6],
+      'BASSPAT_OLD = the library, decks and vote as they were'
+    );
+    assert.deepEqual(
+      r.back,
+      [false, 126, 'MSSSMMMMMRR', 0.35, true, 8, 6],
+      'and back: the pinned pumps in the rest pool only'
+    );
     assert.deepEqual(r.reset, [false, false], 'tnResetAB puts the shipped rewrite back');
   });
 
@@ -47,19 +55,23 @@ export function register(t) {
     );
     assert.deepEqual(r.bad, [], 'every line parses to 2 or 4 bars with notes and real pitches');
     assert.deepEqual(r.rhythm, [], 'the chic/funk rewrites keep their rhythm cells (pitches only)');
-    assert.deepEqual(r.changed, {
-      chic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-      funk: [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12],
-      octave: [0, 4, 5, 10, 11, 12, 13],
-      italo: [9, 10],
-      one: [1, 3, 5, 7],
-      moog: [],
-      offbeat: [2, 8, 10],
-      dub: [],
-      evolve: [],
-      after: [1, 4, 7, 9, 14],
-      bounce: [1, 4, 8]
-    }, 'exactly the lines the lane names, no renumbering');
+    assert.deepEqual(
+      r.changed,
+      {
+        chic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        funk: [0, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12],
+        octave: [0, 4, 5, 10, 11, 12, 13],
+        italo: [9, 10],
+        one: [1, 3, 5, 7],
+        moog: [],
+        offbeat: [2, 8, 10],
+        dub: [],
+        evolve: [],
+        after: [1, 4, 7, 9, 14],
+        bounce: [1, 4, 8]
+      },
+      'exactly the lines the lane names, no renumbering'
+    );
   });
 
   t.test('basscards_the_four_leans_in_the_library', async () => {
@@ -74,9 +86,18 @@ export function register(t) {
             dens:mean([...L.octave.map(i=>bassLineDens('octave',i)),...L.one.map(i=>bassLineDens('one',i))])}}
         bassPatSet(false);return JSON.stringify(o)})()`
     );
-    assert.ok(r.new.jumps < 0.35 && r.old.jumps > 0.6, 'chic/funk octave jumps a bar: ' + r.old.jumps + ' -> ' + r.new.jumps);
-    assert.ok(r.new.one.every((n, k) => n >= r.old.one[k] + 3), 'more kick-avoiding lines play beat one: ' + r.old.one + ' -> ' + r.new.one);
-    assert.ok(r.new.dens > r.old.dens + 1.2 && r.new.dens > 7, 'the octave / one-note pump lines pulse in 8ths: ' + r.old.dens + ' -> ' + r.new.dens);
+    assert.ok(
+      r.new.jumps < 0.35 && r.old.jumps > 0.6,
+      'chic/funk octave jumps a bar: ' + r.old.jumps + ' -> ' + r.new.jumps
+    );
+    assert.ok(
+      r.new.one.every((n, k) => n >= r.old.one[k] + 3),
+      'more kick-avoiding lines play beat one: ' + r.old.one + ' -> ' + r.new.one
+    );
+    assert.ok(
+      r.new.dens > r.old.dens + 1.2 && r.new.dens > 7,
+      'the octave / one-note pump lines pulse in 8ths: ' + r.old.dens + ' -> ' + r.new.dens
+    );
   });
 
   t.test('basscards_beat_one_weight_outside_house_only', async () => {
@@ -137,22 +158,27 @@ export function register(t) {
     const r = J(
       app,
       `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';TN={side:0,cur:null,lineIx:0};const out=[];
-        const its=TODAY.filter(x=>x.kind==='basspat'||x.kind==='basspin');
+        const its=TODAY.filter(x=>x.kind==='basspat'||x.kind==='basspin'||x.kind==='bassair');
         for(const x of its){const side=k=>{TN.side=k;TN.cur=null;tnSetup(x);tnApply(x,k);
-            const o={};for(const q of PL)o[q]=JSON.stringify(S.players[q].pat||[]);o.spec=JSON.stringify(S.players.bass.spec);o.flags=[BASSPAT_OLD,BASSPIN_OFF];
+            const o={};for(const q of PL)o[q]=JSON.stringify(S.players[q].pat||[]);o.spec=JSON.stringify(S.players.bass.spec);o.flags=[BASSPAT_OLD,BASSPIN_OFF,BASSAIR_OFF];o.tones=JSON.stringify((S.players.bass.pat||[]).map(e=>e&&[e.tone,e.ap,e.dn]));
             o.shadow=/SHADOW/.test((S.players.lead.spec&&S.players.lead.spec.hookN)||'');return o};
           const a=side(0),b=side(1);tnResetAB();
-          out.push({id:x.id,live:!x.off,bassDiff:a.bass!==b.bass,others:PL.filter(q=>q!=='bass'&&a[q]!==b[q]&&!(q==='lead'&&a.shadow)),flags:[a.flags,b.flags],
+          out.push({id:x.id,live:!x.off,bassDiff:a.bass!==b.bass,others:PL.filter(q=>q!=='bass'&&a[q]!==b[q]&&!(q==='lead'&&a.shadow)),flags:[a.flags,b.flags],air:x.kind==='bassair',sameTones:a.tones===b.tones,
             named:x.bass?JSON.parse(a.spec).style===x.bass[0]&&JSON.parse(a.spec).line===x.bass[1]:true})}
-        return JSON.stringify({out,after:[BASSPAT_OLD,BASSPIN_OFF]})})()`
+        return JSON.stringify({out,after:[BASSPAT_OLD,BASSPIN_OFF,BASSAIR_OFF]})})()`
     );
-    assert.equal(r.out.length, 9, 'seven line items and two pin items');
+    assert.equal(r.out.length, 11, 'seven line items, two pin items, two ITALO AIR items');
     for (const x of r.out) {
       assert.ok(x.live, x.id + ': on the sheet');
       assert.ok(x.bassDiff, x.id + ': the two sides differ in the bass');
-      assert.deepEqual(x.others, [], x.id + ': and in nothing else (a hook made from the bassline, SHADOW, follows the bass)');
+      assert.deepEqual(
+        x.others,
+        [],
+        x.id + ': and in nothing else (a hook made from the bassline, SHADOW, follows the bass)'
+      );
       assert.ok(x.named, x.id + ': the named line is on the groove');
+      if (x.air) assert.ok(x.sameTones, x.id + ': ITALO AIR changes note lengths only, never a note');
     }
-    assert.deepEqual(r.after, [false, false], 'tnResetAB puts the shipped rewrite back');
+    assert.deepEqual(r.after, [false, false, false], 'tnResetAB puts the shipped rewrite back');
   });
 }

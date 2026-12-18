@@ -7,6 +7,11 @@ TODAY group BASS CARDS: seven line items + two pin items. Tools added: `tools/la
 pedal bars in `bass_pedal.py`; test suite `tools/harness/tests/bass-cards.test.mjs`. Next after his ear: remove the losing
 path; if the pins win, move ITALO OCTAVES 10-11 from the rest pool to the main deck (`BASS_DECK_NEW`).
 
+**v1.939 ITALO AIR** (Wim chose it while the v1.937 items wait): the 8th-pulse lines (OCTAVE DISCO, ONE-NOTE PUMP, most
+ITALO OCTAVES, ~60% of ITALO deals) sounded on half the bar; in ITALO a pulse note now holds a dotted 16th (`BASSAIR_OFF`,
+`BASS_AIR_LEN`). ITALO bs_rest +0.71 -> +0.15. TODAY `bassair-*` (2). If it wins: consider the same for LIVE / HOUSE, which
+rest ~40% too (records 20-30%); the records' corpus durations are transcriptions, so judge by ear, not by the number alone.
+
 Read first: CLAUDE.md, docs/HANDOFF.md, `docs/listening/bass-cards-vs-corpus-2026-12-18.md` (the comparison this rests
 on), `docs/music-guide.md`. Tools: `tools/lab/bass_cards.mjs` (every BASS_LIB line in the same 5 dealt grooves per
 world, Node) + `tools/lab/bass_cards.py` (against the corpus sections; needs the private repo Superrated/Dascopriv,

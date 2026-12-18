@@ -78,6 +78,10 @@ let BASSPAT_OLD = false;
    where it would rub (a half step above a chord note, on any beat, or out of the key; autoPin). BASSPIN_OFF plays a k
    note as an ordinary note that follows the chord (the TODAY A/B of the pinned pump) */
 let BASSPIN_OFF = false;
+/* ITALO AIR (GEN.bass, 24-generators.js): in ITALO an 8th-pulse bass note holds BASS_AIR_LEN 16ths instead of one;
+   BASSAIR_OFF = the short pump as before (the TODAY A/B) */
+let BASSAIR_OFF = false;
+const BASS_AIR_LEN = 1.5;
 /* not dealt any more (0-based): same rhythm as a sibling, 16 notes in every bar, or three notes and every bar the same */
 const BASS_SKIP = {
   octave: [1, 2, 3, 6, 7, 8, 9],
