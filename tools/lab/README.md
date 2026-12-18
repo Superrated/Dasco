@@ -55,8 +55,12 @@ Interplay between parts (`interplay.py`, 2026-12-18): who starts when and who an
     python3 tools/lab/look.py /tmp/n.json r7                         # one groove: the interplay table sits under the notes table,
                                                                      # pile-ups / strings on top of the hook / fills join the fault list
 
-Bands: Wim's 4 / 3 / 2-or-fewer stars and 200 dealt grooves (`refs.json`, `"set": "interplay"`), with the rank correlation
-to his stars. No records band (the corpus is not here) and no limits, so interplay never flags. What followed his stars on
+Bands: records (8-bar full-action sections, below), Wim's 4 / 3 / 2-or-fewer stars and 200 dealt grooves (`refs.json`,
+`"set": "interplay"`), with the rank correlation to his stars. No limits, so interplay never flags.
+
+Records on the same ruler: `corpus_sections.py CORPUS/midi > sections8.json` cuts one 8-bar full-action section per
+record (the 8 bars in a row where the most parts play) in deal.mjs's row format, so `look.py` reads it like any
+groove file. The corpus and the sections stay outside this public repo; only numbers measured on them go in. What followed his stars on
 the 23 rated grooves: `docs/listening/interplay-2026-12-18.md`.
 
 `look.py` reuses `coh.py` (intervals between layers), `midimix.py` (doubling, hook on top, crowding, registers) and

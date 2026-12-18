@@ -1,5 +1,5 @@
 {
- "_about": "Reference bands for look.py. records = the cleaned corpus measured on its peak sections (docs/diagnosis-2026-12-17.md); stars4 / stars2 = Wim's rated grooves (4 stars vs 2 or fewer, same doc); dealt = 1,000 dealt grooves. hs_* = hook x strings (docs/card-upgrade-stage1.md): no records number yet. 'bad' = the side on which a groove gets flagged, with its limit. Corpus HOOK density / rests are NOT targets (HANDOFF standing rules). Entries with \"set\": \"interplay\" (interplay.py, 2026-12-18): stars4 / stars3 / stars2 = Wim's 23 rated grooves, dealt = 200 dealt on v1.917, rho = rank correlation with his stars over the 23 (below about 0.4 either way is noise at this size; 23 measures were tried, so one or two strong-looking ones are expected by chance). No records band (the corpus is not in this repo) and no limit: nothing here raises a flag.",
+ "_about": "Reference bands for look.py. records = the cleaned corpus measured on its peak sections (docs/diagnosis-2026-12-17.md); stars4 / stars2 = Wim's rated grooves (4 stars vs 2 or fewer, same doc); dealt = 1,000 dealt grooves. hs_* = hook x strings (docs/card-upgrade-stage1.md): no records number yet. 'bad' = the side on which a groove gets flagged, with its limit. Corpus HOOK density / rests are NOT targets (HANDOFF standing rules). Entries with \"set\": \"interplay\" (interplay.py, 2026-12-18): stars4 / stars3 / stars2 = Wim's 23 rated grooves, dealt = 200 dealt on v1.917, rho = rank correlation with his stars over the 23 (below about 0.4 either way is noise at this size; 23 measures were tried, so one or two strong-looking ones are expected by chance). No records band (the corpus is not in this repo) and no limit: nothing here raises a flag. Interplay 'records' = the mean over 8-bar full-action sections cut from the corpus, one per record (corpus_sections.py, 217 records, 2026-12-18; records_n = how many had the parts the measure needs). The record's 'lead' is usually the sung melody, which rarely stops: read the hook x strings measures (hs_*) and 'wall' with that in mind. The note measures above keep their older records numbers (peak sections, another cut).",
  "tritone": {
   "label": "tritones between layers, % of pairs",
   "records": 0.7,
@@ -103,7 +103,9 @@
   "stars3": 37.2,
   "stars2": 44.2,
   "dealt": 39.2,
-  "rho": -0.55
+  "rho": -0.55,
+  "records": 42.1,
+  "records_n": 210
  },
  "comp_on_kick": {
   "label": "keys + guitar starts that fall on a kick, %",
@@ -112,7 +114,9 @@
   "stars3": 36.1,
   "stars2": 25.9,
   "dealt": 33.9,
-  "rho": 0.33
+  "rho": 0.33,
+  "records": 37.1,
+  "records_n": 198
  },
  "gtr_bass_same": {
   "label": "guitar starts that fall on a bass start, %",
@@ -121,7 +125,9 @@
   "stars3": 55.0,
   "stars2": 45.9,
   "dealt": 51.0,
-  "rho": 0.19
+  "rho": 0.19,
+  "records": 61.5,
+  "records_n": 143
  },
  "keys_gtr_same": {
   "label": "keys starts that fall on a guitar start, %",
@@ -130,7 +136,9 @@
   "stars3": 51.0,
   "stars2": 60.6,
   "dealt": 53.3,
-  "rho": -0.1
+  "rho": -0.1,
+  "records": 65.2,
+  "records_n": 105
  },
  "hook_bass_same": {
   "label": "hook starts that fall on a bass start, %",
@@ -139,7 +147,9 @@
   "stars3": 65.1,
   "stars2": 50.2,
   "dealt": 57.8,
-  "rho": 0.12
+  "rho": 0.12,
+  "records": 66.8,
+  "records_n": 189
  },
  "lone": {
   "label": "16ths with a start where only one part starts, %",
@@ -148,7 +158,9 @@
   "stars3": 38.9,
   "stars2": 39.8,
   "dealt": 47.2,
-  "rho": 0.14
+  "rho": 0.14,
+  "records": 40.8,
+  "records_n": 217
  },
  "pile3": {
   "label": "16ths with a start where 3+ parts start at once, %",
@@ -157,7 +169,9 @@
   "stars3": 25.1,
   "stars2": 24.6,
   "dealt": 21.3,
-  "rho": -0.04
+  "rho": -0.04,
+  "records": 26.6,
+  "records_n": 217
  },
  "cover": {
   "label": "16ths on which some pitched part starts, %",
@@ -166,7 +180,9 @@
   "stars3": 71.9,
   "stars2": 68.2,
   "dealt": 68.3,
-  "rho": -0.03
+  "rho": -0.03,
+  "records": 70.0,
+  "records_n": 217
  },
  "push_shared": {
   "label": "pushed 16ths (before a beat) shared by 2+ parts, %",
@@ -175,7 +191,9 @@
   "stars3": 33.7,
   "stars2": 24.4,
   "dealt": 26.9,
-  "rho": -0.2
+  "rho": -0.2,
+  "records": 39.1,
+  "records_n": 188
  },
  "sounding": {
   "label": "pitched parts sounding per 16th",
@@ -184,7 +202,9 @@
   "stars3": 2.7,
   "stars2": 2.8,
   "dealt": 2.6,
-  "rho": -0.17
+  "rho": -0.17,
+  "records": 2.8,
+  "records_n": 217
  },
  "wall": {
   "label": "16ths on which every pitched part sounds, %",
@@ -193,7 +213,9 @@
   "stars3": 6.0,
   "stars2": 6.6,
   "dealt": 4.5,
-  "rho": -0.35
+  "rho": -0.35,
+  "records": 29.7,
+  "records_n": 217
  },
  "thin": {
   "label": "16ths on which two parts or fewer sound, %",
@@ -202,7 +224,9 @@
   "stars3": 45.9,
   "stars2": 42.8,
   "dealt": 46.8,
-  "rho": 0.02
+  "rho": 0.02,
+  "records": 37.4,
+  "records_n": 217
  },
  "density": {
   "label": "pitched notes per bar (records' peaks about 42-55)",
@@ -211,7 +235,9 @@
   "stars3": 40.2,
   "stars2": 40.8,
   "dealt": 35.9,
-  "rho": -0.35
+  "rho": -0.35,
+  "records": 41.0,
+  "records_n": 217
  },
  "hook_gap_fill": {
   "label": "keys/guitar/strings starts: 50 = even, above = in the hook's gaps",
@@ -220,7 +246,9 @@
   "stars3": 44.7,
   "stars2": 51.3,
   "dealt": 49.1,
-  "rho": -0.25
+  "rho": -0.25,
+  "records": 45.4,
+  "records_n": 174
  },
  "hs_ontop": {
   "label": "strings starts inside a sounding hook note, %",
@@ -229,7 +257,9 @@
   "stars3": 2.7,
   "stars2": 24.2,
   "dealt": 2.2,
-  "rho": -0.53
+  "rho": -0.53,
+  "records": 16.6,
+  "records_n": 115
  },
  "hs_answer": {
   "label": "strings starts while the hook is silent, %",
@@ -238,7 +268,9 @@
   "stars3": 63.7,
   "stars2": 39.6,
   "dealt": 65.7,
-  "rho": 0.58
+  "rho": 0.58,
+  "records": 41.7,
+  "records_n": 115
  },
  "hs_turns": {
   "label": "hand-overs hook alone <-> strings alone, per 8 bars",
@@ -247,7 +279,9 @@
   "stars3": 7,
   "stars2": 10.6,
   "dealt": 4.2,
-  "rho": -0.44
+  "rho": -0.44,
+  "records": 2.9,
+  "records_n": 119
  },
  "hs_thirds": {
   "label": "hook + strings together a 3rd or 6th apart, % of 16ths",
@@ -256,7 +290,9 @@
   "stars3": 25.5,
   "stars2": 29.1,
   "dealt": 30.6,
-  "rho": -0.08
+  "rho": -0.08,
+  "records": 29.6,
+  "records_n": 113
  },
  "hb_contrary": {
   "label": "hook and bass moving at once: opposite directions, %",
@@ -265,7 +301,9 @@
   "stars3": 43.2,
   "stars2": 33.0,
   "dealt": 43.5,
-  "rho": 0.25
+  "rho": 0.25,
+  "records": 46.0,
+  "records_n": 148
  },
  "change_hit": {
   "label": "parts starting a note right on a chord change, %",
@@ -283,7 +321,9 @@
   "stars3": 75.8,
   "stars2": 72.2,
   "dealt": 73.7,
-  "rho": 0.05
+  "rho": 0.05,
+  "records": 51.8,
+  "records_n": 217
  },
  "end_owners": {
   "label": "parts with a new rhythm at the end of bar 4 / 8",
@@ -292,7 +332,9 @@
   "stars3": 3.9,
   "stars2": 4.2,
   "dealt": 3.7,
-  "rho": -0.22
+  "rho": -0.22,
+  "records": 0.6,
+  "records_n": 217
  },
  "bar_shape": {
   "label": "starts per bar: spread as % of the mean",
@@ -301,6 +343,8 @@
   "stars3": 12.0,
   "stars2": 16.9,
   "dealt": 14.0,
-  "rho": 0.09
+  "rho": 0.09,
+  "records": 14.5,
+  "records_n": 217
  }
 }

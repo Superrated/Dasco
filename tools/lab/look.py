@@ -168,11 +168,11 @@ def main(a):
         R = REFS[k]; v = m.get(k)
         f = lambda x: f"{x:g}" if x is not None else '-'
         print(f"{'!' if flagged(k, v) else ' ':2}{R['label']:<64}{fmt(v):>6}{f(R.get('records')):>9}{f(R.get('stars4')):>6}{f(R.get('stars2')):>6}{f(R.get('dealt')):>7}")
-    print(f"\n{'':2}{'interplay (no limits: a lead, not a verdict)':<64}{'this':>6}{'4★':>6}{'3★':>6}{'≤2★':>6}{'dealt':>7}{'ρ★':>7}")
+    print(f"\n{'':2}{'interplay (no limits: a lead, not a verdict)':<64}{'this':>6}{'records':>9}{'4★':>6}{'3★':>6}{'≤2★':>6}{'dealt':>7}{'ρ★':>7}")
     for k in PLAY_KEYS:
         R = REFS[k]; v = m.get(k)
         f = lambda x: f"{x:g}" if x is not None else '-'
-        print(f"{'':2}{R['label']:<64}{fmt(v):>6}{f(R.get('stars4')):>6}{f(R.get('stars3')):>6}{f(R.get('stars2')):>6}{f(R.get('dealt')):>7}{R.get('rho', 0):>+7.2f}")
+        print(f"{'':2}{R['label']:<64}{fmt(v):>6}{f(R.get('records')):>9}{f(R.get('stars4')):>6}{f(R.get('stars3')):>6}{f(R.get('stars2')):>6}{f(R.get('dealt')):>7}{R.get('rho', 0):>+7.2f}")
     F = faults(g) + interplay.events(g)
     cnt = collections.Counter(k for _, k, _ in F)
     print('\nfaults: ' + (', '.join(f"{n} {k}" for k, n in cnt.most_common()) or 'none'))
