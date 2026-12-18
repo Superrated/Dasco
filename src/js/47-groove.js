@@ -1002,6 +1002,14 @@ function fitScoreIn(c, pat) {
       myMed = dealMedian(mineN),
       lane = { keys: 64, chank: 70, lead: 74, hstr: 79 }[c.p];
     if (myMed != null) x -= Math.min(0.35, 0.025 * Math.abs(myMed - lane));
+    /* STAGE F: a hook card pays for its own leaps past one move in five and for a span past an octave (HOOKSTEP_OLD) */
+    if (c.p === 'lead' && !HOOKSTEP_OLD) {
+      const K = hookContour(mineN);
+      if (K)
+        x -=
+          HOOKSTEP.leapW * Math.max(0, K.leap - HOOKSTEP.leapFree) +
+          HOOKSTEP.rngW * Math.max(0, (K.range - HOOKSTEP.rngFree) / 12);
+    }
     /* v1.751 ENGINE CONFLICTS 9: the onset-pair rub term that stood here (-2.5) counted the
        sounding-rub fact a second time — every onset step of a held note is also a sounding
        step in the exposure term below. Rub is now paid exactly twice, for two different

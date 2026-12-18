@@ -494,8 +494,14 @@ function grownArpEv(r, flav) {
           ? Array.from({ length: 16 }, (_, i) => b * 16 + i).filter(() => r() > GROWN_G.arpDropF)
           : [0, 2, 4, 6, 8, 10, 12, 14].map(s => b * 16 + s).filter(() => r() > GROWN_G.arpDrop);
     if (!steps.includes(b * 16)) steps.unshift(b * 16);
+    /* STAGE F: the shape walks NEIGHBOURING chord notes (half the index around its middle: it skipped every other one), never below
+       the lowest ladder note at 65 or above, so no single note folds up an octave in the middle of the line */
+    const near = !HOOKSTEP_OLD,
+      lo = Math.max(0, ladder.findIndex(m => m >= 65));
     steps.slice(0, full && wk !== 'italo' ? 9 : wk === 'italo' ? 8 : 5).forEach((s, i) => {
-      let m = ladder[Math.max(0, Math.min(ladder.length - 1, mid + shape[i % shape.length] - 3))];
+      let m = near
+        ? ladder[Math.max(lo, Math.min(ladder.length - 1, mid + Math.round((shape[i % shape.length] - 3) / 2)))]
+        : ladder[Math.max(0, Math.min(ladder.length - 1, mid + shape[i % shape.length] - 3))];
       /* v1.752 Wim's ear (TONIGHT, GROWN ARP 4★): muddy in the low end — the ladder's bottom
          notes ring in the bass's register. Anything under 65 folds up an octave (same chord
          tone, the arp's own register), so the arp stays off the bass's turf */
@@ -706,6 +712,8 @@ function grownEv(r, flav) {
         sc += G.ivW[iv] ?? (iv > G.maxInt ? G.wideW : 0);
         if (leapNow && iv >= G.leapLo && iv <= G.maxInt)
           sc += G.leapW; /* spice: leap ~17% on records */
+        /* STAGE F: outside the leap dice a move of a fourth or more pays (it used to win on the jitter alone) */
+        if (!HOOKSTEP_OLD && !GROWN_OLD && !leapNow && iv >= G.leapLo) sc -= HOOKSTEP.growLeapW;
         const bl = Object.keys(bassAt)
           .map(Number)
           .filter(x => x <= s)

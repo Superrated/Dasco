@@ -218,6 +218,28 @@ Done when: M2 numbers in two sessions in a row.
   guitar like the classic disco breakdown).
 - Song mode: block contrast by subtraction and re-entry rather than new material. Out of scope until M1 is met.
 
+### After the phases — two queued ideas (Wim, 2026-12-18: decided to do both, NOT now)
+
+They come after the current engine phases, in this order. The details are proposals, not yet confirmed.
+
+**1. REDEAL ON RETURN (build first).** When you go back to an earlier layer, the dealer deals 3 new cards that best fit
+ALL the other chosen layers (scored against the whole band, not just the bass).
+- Proposed: the card already chosen stays as the 4th card.
+- Proposed: the drum step is the exception (four fixed drummers): only the patterns are re-picked.
+- Proposed: if the bass changes on a return visit, the layers dealt to the old bass are flagged "worth a redeal"
+  instead of being changed silently.
+
+**2. HOOK CALL AND RESPONSE ON TWO INSTRUMENTS (second).** The call on one instrument, the response on another.
+- Proposed: the hook plays the call, the strings (or the guitar) play the response: no extra synth voice, no cost on
+  the RICH line, and hook and strings take turns, so they cannot clash in timing.
+- Proposed: it ships as a new hook-made strings card next to counter line, stabs in the gaps and run at phrase end.
+  Note: a hook-made card ANSWERS THE HOOK already exists (a long held note in each gap the hook leaves, TODAY
+  `str-from-hook-answer`); this one plays the answer PHRASE, so it needs another name or replaces that card.
+- Alternative: a second hook sound inside the hook layer (one card, but an extra voice).
+
+Open questions for Wim: keep the chosen card as the 4th on a redeal? The response played by strings, guitar, or a
+second hook sound?
+
 ## Rule review — every settled rule against this goal
 
 Verdicts: **keep** (evidence supports it or it costs this goal nothing), **test** (could be holding the goal back;

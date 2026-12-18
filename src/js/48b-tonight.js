@@ -86,6 +86,7 @@ const TN_SIDE = {
   grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
+  hookstep: v => (v ? 'MOVES BY STEP' : 'AS IT WAS'),
   strroom: v => (v ? 'STRINGS AN OCTAVE AWAY' : 'AS IT WAS'),
   triad: v => (v ? 'PLAIN TRIADS' : '7TH + 9TH CHORDS'),
   domsoft: v => (v === 'sus' ? 'SUS CHORDS' : v ? 'NO 7TH' : 'DOMINANT 9THS'),
@@ -135,6 +136,7 @@ function tnResetAB() {
   HOOKDB_OLD = HOOKGRID_OLD = false; /* HOOK ROOM: the shipped hook is 3 dB down and on the grid (echoes kept) */
   hookPatSet(false); /* HOOK PATTERNS REWRITTEN: the shipped default is the rewritten card */
   GROWN_OLD = false; /* GROWN MELODIC: the shipped default grows stepwise lines */
+  HOOKSTEP_OLD = false; /* THE HOOK MOVES BY STEP (align-to-corpus stage F): on beta for Wim's ear, the old leaps stay reachable */
   PHRASE_OWN_OLD = false; /* PHRASE ENDS, ONE OWNER (align-to-corpus stage A): on beta for Wim's ear, the old phrase ends stay reachable */
   PICKUP_OLD = true; /* THE SOFT SNARE PICKUP: stays until Wim has judged it (ghost notes are not steered on the corpus) */
   EIGHT_OLD = false; /* EIGHT BARS (align-to-corpus stage B): on beta for Wim's ear, the bars as before stay reachable */
@@ -300,7 +302,7 @@ function tnSetup(x) {
      grooves. Every item from before the rewrite therefore deals from the hook library as it was (old patterns, the
      three dropped hooks, the old grown lines): it keeps playing the groove it was built to show. tnResetAB puts the
      rewritten library back on leaving. The two rewrite items set their own sides below. */
-  if (x.kind !== 'hookpat' && x.kind !== 'grownmel' && x.kind !== 'grownflav') {
+  if (x.kind !== 'hookpat' && x.kind !== 'grownmel' && x.kind !== 'grownflav' && x.kind !== 'hookstep') {
     hookPatSet(true);
     GROWN_OLD = true;
   }
@@ -324,6 +326,10 @@ function tnSetup(x) {
   /* THE LAYERS AGREE (stage E): every item from before it plays its chords as they were when it was built */
   HARM_OLD = x.kind !== 'harm';
   HARM_ONLY = HARM_COLFORCE = null;
+  /* THE HOOK MOVES BY STEP (stage F): every item from before it deals and grows as it did when it was built. Its own
+     items are judged on the band as it ships today, so every switch above goes back to its shipped setting first. */
+  if (x.kind === 'hookstep') tnResetAB();
+  HOOKSTEP_OLD = x.kind === 'hookstep' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -542,6 +548,7 @@ function tnSetup(x) {
   if (x.kind === 'strcard') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'cardc') rhySwapSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'grownflav') grownSide(false, x.sides[TN && TN.side ? TN.side : 0] ? x.flav : 0);
+  if (x.kind === 'hookstep') grownSide(false, x.flav);
   S.loop8 = false;
   S.follow = {};
   if (x.follow) S.follow = { lead: x.follow }; /* an item may pin the hook's follow mode */
@@ -623,6 +630,9 @@ function tnApply(x, side) {
     grownSide(false, v ? x.flav : 0); /* MORE KINDS OF GROWN HOOK: the hook is grown again, the rest of the groove stays */
   } else if (x.kind === 'strcard') {
     strCardSide(x, !!v); /* HOOK x STRINGS: the strings card swaps, the rest of the groove stays */
+  } else if (x.kind === 'hookstep') {
+    HOOKSTEP_OLD = !v; /* THE HOOK MOVES BY STEP: the hook is grown again from the same dice, the rest of the groove stays */
+    grownSide(false, x.flav);
   } else if (x.kind === 'grownmel') {
     grownSide(!v); /* GROWN MELODIC: the line is grown again from the same dice, old way or new */
   } else if (x.kind === 'pickup') {

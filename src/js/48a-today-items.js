@@ -1145,6 +1145,43 @@ const TODAY = [
     sides: [true, false],
     grv: 'r20'
   },
+  /* THE HOOK MOVES BY STEP (2026-12-18, align-to-corpus stage F, HOOKSTEP_OLD in 00-core.js). Dealt hooks leap a fourth
+     or more on 34% of their moves (records 17%, Wim's 4-star grooves 20%). The arp grown from the bassline skipped every
+     other chord note over two octaves and more; it now climbs neighbouring chord notes inside about an octave. The line
+     grown from the bassline now leaps only on its leap dice. Both sides are grown for the saved groove from the same
+     dice (grownSide): same rhythm, same sound, different notes. Three arps are the items. The grown line changes one to
+     three notes on the saved grooves (no item worth an ear), and the third lever, the dealer weighing a card's own
+     leaps, is a share across deals: neither has a single-groove item. */
+  {
+    id: 'hookstep-arp-italo',
+    g: 'THE HOOK MOVES BY STEP',
+    t: 'THE HOOK MOVES BY STEP · AN ITALO GROOVE: THE ARP',
+    q: 'A saved ITALO groove with an arp grown from its bassline, same rhythm and sound on both sides. On one side the arp jumps over two octaves and more, skipping notes of the chord, as before. On the other it climbs the chord note by note and stays inside about an octave. Which hook would you rather hear again?',
+    kind: 'hookstep',
+    flav: 1,
+    sides: [true, false],
+    grv: 'g1141336'
+  },
+  {
+    id: 'hookstep-arp-live',
+    g: 'THE HOOK MOVES BY STEP',
+    t: 'THE HOOK MOVES BY STEP · A LIVE GROOVE: THE ARP',
+    q: 'A saved LIVE groove with an arp grown from its bassline, same rhythm and sound on both sides. On one side the arp makes wide jumps, as before. On the other it climbs the chord note by note and stays inside about an octave. Which hook would you rather hear again?',
+    kind: 'hookstep',
+    flav: 1,
+    sides: [true, false],
+    grv: 'm238570'
+  },
+  {
+    id: 'hookstep-arp-cosmic',
+    g: 'THE HOOK MOVES BY STEP',
+    t: 'THE HOOK MOVES BY STEP · A COSMIC GROOVE: THE FAST ARP',
+    q: 'A saved COSMIC groove with a fast arp grown from its bassline, same rhythm and sound on both sides. On one side the arp falls and climbs over an octave and a half, skipping notes of the chord, as before. On the other it moves note by note inside one octave. Which hook would you rather hear again?',
+    kind: 'hookstep',
+    flav: 1,
+    sides: [true, false],
+    grv: 'w10'
+  },
   /* STAY FIX (2026-12-18, 00-core.js followPitch, STAY_OLD). The 18 riff cards marked `stay` are meant to keep their notes
      while the chords move; a slip made them follow the chord after all. One rated groove has such a riff over moving
      chords: #20, STRING RUN EARLY. Playback-time A/B: the hook reads the flag per note. */
@@ -1329,6 +1366,9 @@ const TODAY_KEEP = [
   'harm-dom-live',
   'harm-root-r23',
   'harm-col-r20',
+  'hookstep-arp-italo',
+  'hookstep-arp-live',
+  'hookstep-arp-cosmic',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -1343,7 +1383,8 @@ const TODAY_KEEP = [
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
 });
-/* THE QUEUE NOW (2026-12-18, stage E): THE LAYERS AGREE items, then BIG MIC still open. The 15 items of v1.928 (ON THE
+/* THE QUEUE NOW (2026-12-18, stage F): THE HOOK MOVES BY STEP items, then BIG MIC still open. The five THE LAYERS AGREE
+   items (stage E) are rated (docs/listening/today-2026-12-18-v1.930-layers-agree.txt) and parked. The 15 items of v1.928 (ON THE
    BEAT, THE PART SPREAD, the stay riff, three hook sounds) are rated (docs/listening/today-2026-12-18-v1.928-part-spread.txt) and parked.
    Before that (Wim, 2026-12-18: "remove everything except this and the edited sounds"): the ON
    THE BEAT items first (stage C), then THE PART SPREAD (stage D) and the stay riff, then the hook sounds and BIG MIC still open. The phrase-end (stage A) and EIGHT BARS
@@ -1352,11 +1393,9 @@ TODAY.forEach(x => {
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
    by adding it here. */
 const TODAY_NOW = [
-  'harm-italo-g1141336' /* THE LAYERS AGREE (stage E, 2026-12-18): the whole stage, then one switch at a time */,
-  'harm-dom-r5',
-  'harm-dom-live',
-  'harm-root-r23',
-  'harm-col-r20',
+  'hookstep-arp-italo' /* THE HOOK MOVES BY STEP (stage F, 2026-12-18): three grown arps; the five harm items are rated and parked */,
+  'hookstep-arp-live',
+  'hookstep-arp-cosmic',
   'vox-big-mic' /* BIG MIC (2026-12-18): the condenser colour on your own vocal pads, still unjudged (no vocals) */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

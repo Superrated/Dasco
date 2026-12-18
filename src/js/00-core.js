@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.930';
+const VERSION = '1.931';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -660,6 +660,23 @@ function nearestPc(m, pcs) {
   return m;
 }
 let STAY_OLD = false;
+/* STAGE F, THE HOOK MOVES BY STEP (align-to-corpus plan, 2026-12-18). Dealt hooks leap a fourth or more on 34% of their
+   moves (records 17%, Wim's 4-star grooves 20%) and span 13 semitones (records 11.6, his 4 stars 12). Three levers, one
+   switch: the arp grown from the bassline climbs neighbouring chord notes inside about an octave (it skipped every
+   other one over two octaves and more); the line grown from the bassline leaps only on its leap dice; and the dealer
+   weighs a hook card's own leaps and span (fitScoreIn). No card's notes change. HOOKSTEP_OLD = true: as before. */
+let HOOKSTEP_OLD = false;
+const HOOKSTEP = { leapW: 1.1, leapFree: 0.2, rngW: 0.5, rngFree: 12, growLeapW: 2.5 };
+/* a hook card's own contour from its dealt notes (one array of pitches per 16th): the share of moves of a fourth or
+   more along its top line, and its span in semitones */
+function hookContour(N) {
+  const pit = [];
+  for (const ns of N || []) if (ns && ns.length) pit.push(Math.max(...ns));
+  if (pit.length < 3) return null;
+  let leaps = 0;
+  for (let i = 1; i < pit.length; i++) if (Math.abs(pit[i] - pit[i - 1]) >= 5) leaps++;
+  return { leap: leaps / (pit.length - 1), range: Math.max(...pit) - Math.min(...pit) };
+}
 function followPitch(p, m, ci, m0) {
   const mode = followMode(p);
   if (!mode || ci == null || !CH[ci] || !isFinite(m)) return m;

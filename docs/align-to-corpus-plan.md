@@ -167,6 +167,12 @@ Records' melodies are mostly sung, so only the measures where records AND his 4 
 a smaller range. The rewrite of 2026-12-17 moved the written cards; the arps and the grown hooks still leap.
 Target: leaps about 20%, range about 12.
 
+**Stage F is built (2026-12-18, beta v1.931, flag `HOOKSTEP_OLD`).** Results: `docs/listening/scoreboard-2026-12-18-stage-f.md`.
+Leaps 34.1% -> 25.4% (inside a phrase 27.5 -> 19.2, records 14.8), span 13.0 -> 11.7 (records 11.6). Three levers: the
+grown arp walks neighbouring chord notes, the grown line leaps only on its dice, the dealer weighs a card's own leaps
+and span. The 20% target is not reached: what is left is the jump across a silence between phrases (45.7% against
+30.2%), which sits in the written cards and in CALL AND ANSWER. Waits for Wim's ear on three arp items.
+
 ## Stage G - variety (the biggest build, last)
 
 Now: per 100 grooves the bass has 36 different one-bar rhythms (records 66), keys 29 (64), guitar 26 (76), hook 31
