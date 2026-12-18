@@ -1009,11 +1009,11 @@ function applyMaster() {
   if (!ctx || !M.master) return;
   const t = ctx.currentTime;
   /* v1.0 mastering (matched to the reference songs): 3 dB more into the limiter, the lows 2 dB and the air 5 dB down at the knobs' centre */ M.master.gain.setTargetAtTime(
-    0.28 * Math.pow(10, ((mst('loud') - 0.5) * 12) / 20),
+    0.28 * Math.pow(10, ((mst('loud') - 0.5) * 12 + mixc('trim')) / 20) /* MIX VOICING: loudness-matched to the mix as it was */,
     t,
     0.05
   );
-  if (M.mBass) M.mBass.gain.setTargetAtTime((mst('bass') - 0.5) * 12 - 2, t, 0.05);
+  if (M.mBass) M.mBass.gain.setTargetAtTime((mst('bass') - 0.5) * 12 - 2 + mixc('bassShelf'), t, 0.05);
   /* v1.0 reference check (23 songs): the top end measured hot, so AIR runs -5 dB at centre
      (the readout shows the applied value; an old comment here claimed centre was 0 dB) */ if (M.air)
     M.air.gain.setTargetAtTime((mst('air') - 0.5) * 10 - 5, t, 0.05);

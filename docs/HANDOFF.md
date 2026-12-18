@@ -5,8 +5,13 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.947)
+## Now (main v1.897 · beta v1.948)
 
+**Beta v1.948 (2026-12-18, evening): MIX VOICED TO THE ANALYZER CORPUS** (`docs/mix-corpus-2026-12-18.md`). The 20 frozen grooves
+rendered and measured against the Song Analyzer's 28 records: kick sub owned the low end, the bass's octave and 120-250 thin, low mids
+thick, top bright, mids wide; the bass's compressor ate bass lifts. `MIXC` offsets in 40-audio.js (bass level now after its compressor,
+kick 55 Hz shelf, master shelves/peaks, side cut, loudness-matched), A/B flag `MIXC_OLD` / `mixcSet`, TODAY `mixc-live`, `mixc-italo`,
+`mixc-french` (fresh grooves f1, f11, f21) at the end of the queue. Tools: `tools/mix-corpus/`.
 **Beta v1.947 (2026-12-18, evening): FILTER MOVES THE LADDER (Wim: "Yes that seems like the way to go").** On a hook sound that
 plays through the worklet ladder, the TWEAK FILTER knob now moves the ladder's own cutoff (`fladOn`/`fladMul`/`lpfChan`/`hkCutPost`
 in 43-mi.js: knob ratio to its home, x0.2..x4, times the section's `S.hkOpen`), so resonance and the filter envelope ride along; the

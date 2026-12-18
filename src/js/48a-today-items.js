@@ -1797,6 +1797,38 @@ const TODAY = [
     sides: [true, false],
     lpfR: 2.5,
     grv: 'f3'
+  },
+  /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18, Wim: "reassess the mix levels by using the analyzer corpus";
+     docs/mix-corpus-2026-12-18.md). The 20 frozen grooves measured the Song Analyzer's way against its 28 records: the
+     kick's sub owned the low end, the bass's octave and the warmth band thin, the low mids thick, the top bright, the
+     sides wide. One set of offsets (MIXC in 40-audio.js), loudness-matched. Playback-time A/B on MIXC_OLD (mixcSet).
+     Same notes both sides, one fresh groove per world. */
+  {
+    id: 'mixc-live',
+    g: 'MIX',
+    t: 'MIX · VOICED TO THE RECORDS (LIVE)',
+    q: 'A fresh groove, same notes, same loudness. One side is the mix as it was. On the other the bass is fuller and owns the low end (the kick’s deepest sub a little lower), the low mids are cleaner, the top a touch darker and the stereo a little narrower, as measured on the reference records. Which mix sounds more like a record you love?',
+    kind: 'mixc',
+    sides: [true, false],
+    grv: 'f1'
+  },
+  {
+    id: 'mixc-italo',
+    g: 'MIX',
+    t: 'MIX · VOICED TO THE RECORDS (ITALO)',
+    q: 'A fresh ITALO groove, the same change: the mix as it was against the mix voiced to the records (fuller bass, less kick sub, cleaner low mids, slightly darker and narrower). Which would you rather hear again?',
+    kind: 'mixc',
+    sides: [true, false],
+    grv: 'f11'
+  },
+  {
+    id: 'mixc-french',
+    g: 'MIX',
+    t: 'MIX · VOICED TO THE RECORDS (FRENCH)',
+    q: 'A fresh FRENCH groove, the same change. Listen on the speaker you use most (earbuds or the phone itself): which mix carries the bassline and the band better?',
+    kind: 'mixc',
+    sides: [true, false],
+    grv: 'f21'
   }
 ];
 
@@ -1970,6 +2002,9 @@ const TODAY_KEEP = [
   'ansfit-f16-live',
   'snd-flad-dark',
   'snd-flad-open',
+  'mixc-live' /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18) */,
+  'mixc-italo',
+  'mixc-french',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2031,7 +2066,10 @@ const TODAY_NOW = [
   'ansfit-f9-french',
   'ansfit-f16-live',
   'snd-flad-dark' /* FILTER MOVES THE LADDER (2026-12-18, evening): fresh grooves f6, f3 */,
-  'snd-flad-open'
+  'snd-flad-open',
+  'mixc-live' /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18, evening) */,
+  'mixc-italo',
+  'mixc-french'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

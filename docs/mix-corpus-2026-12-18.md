@@ -1,0 +1,75 @@
+# Mix levels re-assessed with the analyzer corpus (2026-12-18)
+
+Wim: "reassess the mix levels by using the analyzer corpus". The Song Analyzer's 28 reference records (statistics in the private
+repo, `Dascopriv/audio/`) against Dasco's 20 frozen scorecard grooves, rendered offline in RICH (`exportFast('loop')`, mix + stems)
+and measured the analyzer's way: energy per band, width = side / (mid + side), RMS loudness, stem shares.
+
+Tools: `tools/mix-corpus/render.py OUT [N] [JS]` (renders the frozen grooves; the JS runs before each render, e.g. `MIXC_OLD=true;`)
+and `tools/mix-corpus/analyze.py OUT` (the table below; the corpus file is read from `../dascopriv` or `$CORPUS`).
+Render-to-render noise: up to ~1.4 dB per groove in one band, so read the 20-groove medians only.
+
+## What the mix as it was (v1.941) measured
+
+Band energy as a share of the whole mix, gap to the records' median (dB):
+
+| band | as it was | voiced (MIXC) |
+|---|---|---|
+| 20-60 Hz | +2.0 | +1.8 |
+| 60-120 Hz | -3.6 | -1.3 |
+| 120-250 Hz | -4.7 | -2.9 |
+| 250-500 Hz | +2.5 | +0.7 |
+| 500 Hz-1 kHz | +3.2 | +0.8 |
+| 1-2 kHz | -0.5 | -1.5 |
+| 2-4 kHz | +0.5 | -0.7 |
+| 4-8 kHz | +1.0 | -0.5 |
+| 8 kHz+ | +2.9 | +0.9 |
+
+- **Low end upside down.** In Dasco the loudest band is 20-60 Hz (the kick's tuned sub: the drums stem owns it, the bass sits 12 dB under
+  there); on the records 60-120 Hz (the bass's own octave) is loudest and the sub sits about 1 dB under it. Dasco's 60-120 was 4.7 dB under
+  its sub.
+- **Warmth band thin, low mids thick.** 120-250 Hz ~5 dB short; 250 Hz-1 kHz ~3 dB over (the hook is the hottest source at 500 Hz-1 kHz,
+  the chords at 250-500, and the master added +1 dB at 500 and +1.5 dB at 900).
+- **Top a touch bright**, ~2.5-3 dB over in the top octave. Tilt -8.5 dB vs the records' -10.6.
+- **Mids wide:** 0.21 side share at 1-4 kHz vs 0.14-0.15 on the records (the v1.508 side cut had been halved).
+- **Stem shares:** drums 0.67, bass 0.15, other 0.18. The records (Demucs, read loosely): drums 0.40, bass 0.46. The bass level was being
+  squashed by its own compressor: a +2 dB lift before it came out as +0.3 dB, which is why earlier bass raises barely moved it.
+- Loudness matched already (RMS -12.1 vs -12.4).
+
+## The change (beta, `MIXC` in 40-audio.js, A/B flag `MIXC_OLD`, TODAY kind `mixc`)
+
+Offsets on stages that already existed, plus two new filters, steered toward the records, not onto them (Wim: don't steer on the corpus alone):
+
+| stage | as it was | voiced |
+|---|---|---|
+| kick: new low shelf 55 Hz (`M.kickLo`) | - | -4 dB |
+| bass: level after its compressor (`M.bassOut`) | x0.62 | +2.5 dB |
+| bass: 250 Hz dip (`M.bassLM`) | -3 dB | -1.5 dB |
+| master low shelf 110 Hz (`mBass`, BASS knob centre) | -2 dB | +0.5 dB |
+| master sub shelf 55 Hz (`mSub`, plus the pack trims) | -0.5 dB | -3 dB |
+| master warmth: new peak 160 Hz (`M.mWarm`) | - | +3 dB |
+| master 500 Hz | +1 dB | 0 |
+| master 900 Hz | +1.5 dB | +1.5 dB |
+| master presence 5 kHz | +2.5 dB | +3 dB |
+| top lift 6.5 kHz | +1 (+pack, +2 PEAK) | -1 dB on that |
+| side cut 1 kHz | -1.5 dB | -3 dB |
+| master gain (loudness match) | - | -1.6 dB |
+
+After: every band within 3 dB of the records' median, most within 1.5; tilt -10.8 (records -10.6); width at 1-4 kHz 0.16-0.18;
+bass stem share 0.15 -> 0.25, drums 0.67 -> 0.58; RMS -11.9 (was -12.1, so the A/B is loudness-matched).
+
+Re-measured on the rebased build (v1.946 base: with STRINGS LOWER and DIRT OVERSAMPLED from the other lanes), both sides: as it was /
+voiced, gap to the records: 20-60 +2.1 / +1.6, 60-120 -3.8 / -1.6, 120-250 -4.3 / -2.0, 250-500 +2.7 / +2.0 (the lowered strings
+sit here now), 500-1k +2.8 / +0.9, 1-2k 0.0 / -1.8, 2-4k +0.4 / -0.7, 4-8k +1.0 / -0.6, 8k+ +2.8 / +0.7; tilt -8.5 / -11.1; bass
+share 0.14 / 0.24. The voiced side measured 0.4 dB louder there, so the loudness trim went from -1.2 to -1.6 dB.
+
+Left on purpose: the sub band still ~2 dB over and 60-250 still 1.3-2.9 dB under. Closing it fully means a much quieter kick sub or a
+different kick tuning: that is a sound decision for the ear, not the meter. The notes are untouched (no scorecard change: levels only).
+
+## Caveats
+
+28 records, whole songs (breaks and intros included) against 8-bar PEAK grooves, no per-world split, Demucs stem shares are loose.
+Exports and LIGHT use the same stages (LIGHT skips the mid/side path as before, so the side cut does nothing there).
+
+## Listening (TODAY, group MIX)
+
+`mixc-live`, `mixc-italo`, `mixc-french` (fresh grooves f1, f11, f21, after SOUND QUALITY): same notes, same loudness, the mix as it was vs voiced to the records, switched live.

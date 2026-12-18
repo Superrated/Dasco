@@ -118,7 +118,8 @@ const TN_SIDE = {
   ceilfold: v => (v ? 'WHOLE LINE DOWN' : 'AS SHIPPED'),
   hooksnd: v => (HOOK2[v] && HOOK2[v].n) || v,
   thick: (v, x) => (v ? x.newName || 'THICKER' : 'AS SHIPPED'),
-  bigmic: v => (v ? 'BIG MIC' : 'PHONE MIC')
+  bigmic: v => (v ? 'BIG MIC' : 'PHONE MIC'),
+  mixc: v => (v ? 'VOICED TO THE RECORDS' : 'AS IT WAS')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
 let TN = null;
@@ -161,6 +162,7 @@ function tnResetAB() {
   STAY_OLD = false; /* STAY FIX: the shipped stay riffs keep their home pitch; the old following stays reachable */
   CARDC_OLD = true; /* ON THE BEAT (align-to-corpus stage C): switched off by Wim's ear (2026-12-18), the new deal stays reachable */
   EB_HOOK = true;
+  if (MIXC_OLD) mixcSet(true); /* MIX VOICING (2026-12-18): the shipped default is the corpus voicing; lands live */
   ANSWERS_OLD = false; /* CALL AND RESPONSE: the strings' answer phrase is dealt (beta, waits for Wim's ear) */
   ECHO_STACK_OLD = false; /* THE TALK MAP (24b-talk.js): the live echo stays out of a gap the strings card answers */
   BASSPIN_OFF = true; /* PINNED BASS: off by Wim's ear (2026-12-18); the k notes follow the chords */
@@ -486,6 +488,7 @@ function tnSetup(x) {
     if (typeof miCfg === 'function') miCfg();
     ovsSync();
   }
+  if (x.kind === 'mixc') mixcSet(!!x.sides[TN && TN.side ? TN.side : 0]); /* MIX VOICING: every master/bass/kick stage, live */
   if (x.kind === 'tune') {
     /* TUNING TEST: playback-time A/B — drift() reads TUNE_TIGHT per note, and the flag rides miCfg into the worklet */
     TUNE_TIGHT = !!x.sides[TN && TN.side ? TN.side : 0];
@@ -752,6 +755,8 @@ function tnApply(x, side) {
     if (x.kind === 'ovs') OVS_OLD = !v;
     if (typeof miCfg === 'function') miCfg();
     ovsSync();
+  } else if (x.kind === 'mixc') {
+    mixcSet(!!v); /* MIX VOICING: the EQ stages and the bass/kick levels land at once */
   } else if (x.kind === 'hookroom') {
     hookRoomSet(!!v); /* HOOK ROOM: read per note / per bar, the level and echo sends land at once */
   } else if (x.kind === 'tune') {

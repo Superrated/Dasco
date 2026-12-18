@@ -25,6 +25,14 @@ let BASS_BITE = 0.52; /* v1.528 bass reads on small speakers */ /* v1.101: was 0
 /* the deep sub basses keep most of their purity: less bite; the basses that already have midrange (pick, slap, FM) need less too */
 const BITE_SND = { sub: 0.3, juno: 0.4, taurus: 0.5, pick: 0.35, slap: 0.25, plfm: 0.3 };
 const biteFor = () => BASS_BITE * (BITE_SND[sndId('bass')] ?? 1);
+/* MIX VOICING FROM THE ANALYZER CORPUS (2026-12-18, docs/mix-corpus-2026-12-18.md). The 20 frozen grooves rendered and measured
+   the Song Analyzer's way against its 28 records: the kick's deep sub (20-60 Hz) was the loudest band and the bass's own octave
+   (60-120) 4.7 dB under it (records: 60-120 loudest, the sub 1 dB under), 120-250 5.8 dB thin, 250 Hz-1 kHz ~3 dB thick, the top
+   octave ~2.5 dB bright, the sides 0.21 wide at 1-4 kHz (records 0.14). Offsets in dB on the existing stages; MIXC_OLD = the mix as
+   it was (TODAY kind 'mixc', a playback-time A/B). Steered toward the records, not onto them. */
+let MIXC_OLD = false;
+const MIXC = { bassShelf: 2.5, sub: -2.5, loMid: -1, mid: 0, pres: 0.5, top: -1, kickLo: -4, bass: 2.5, bassLM: 1.5, warm: 3, side: -1.5, trim: -1.6 };
+const mixc = k => (MIXC_OLD ? 0 : ((typeof window !== 'undefined' && window.MIXC_TRY && k in window.MIXC_TRY) ? window.MIXC_TRY[k] : MIXC[k]));
 function G(v) {
   const g = ctx.createGain();
   g.gain.value = v;
@@ -299,14 +307,14 @@ function ensureAudio() {
       inv2 = G(-1),
       seq = BQ('peaking', 1000, 0.45),
       shi = BQ('highshelf', 8000, 0.7);
-    seq.gain.value = -1.5; /* v1.508 stereo measured narrow (corr 0.82-0.94): half the side cut */
+    seq.gain.value = -1.5 + mixc('side'); /* v1.508 stereo measured narrow (corr 0.82-0.94): half the side cut */
     shi.gain.value = 2;
     M.mMid = BQ('peaking', 900, 0.6);
-    M.mMid.gain.value = 1.5;
+    M.mMid.gain.value = 1.5 + mixc('mid');
     M.mLoMid = BQ('peaking', 500, 0.9);
-    M.mLoMid.gain.value = 1;
+    M.mLoMid.gain.value = 1 + mixc('loMid');
     M.mPres = BQ('peaking', 5000, 0.6);
-    M.mPres.gain.value = 2.5;
+    M.mPres.gain.value = 2.5 + mixc('pres');
     /* v1.561 LIGHT master chain: skip mid/side EQ path (Pixel 6 class phones); RICH/export keep it */
     if (typeof ecoFx === 'function' && ecoFx()) {
       M.mSub.connect(M.mLoMid).connect(M.mPres).connect(mg, 0, 0);
@@ -325,7 +333,10 @@ function ensureAudio() {
     M.msOut = mg;
     M.sideEQ = seq;
   }
-  M.tapeLP.connect(M.mBass).connect(M.mSub);
+  /* MIX VOICING (2026-12-18): a broad lift around 160 Hz, the bass's upper octave and the records' warmth (120-250 measured 5.8 dB thin) */
+  M.mWarm = BQ('peaking', 160, 0.9);
+  M.mWarm.gain.value = mixc('warm');
+  M.tapeLP.connect(M.mBass).connect(M.mWarm).connect(M.mSub);
   /* v1.105 TOP LIFT: some packs a little brighter on top (PACK_TOP), and the PEAK blocks brighter and a touch fuller (topLiftSet) */
   M.topLift = BQ('highshelf', 6500, 0.7);
   M.topLift.gain.value = 0;
@@ -480,7 +491,7 @@ function ensureAudio() {
       M.bassSub = G(1);
       M.bassSub.connect(lo);
       const lm = BQ('peaking', 250, 1.1);
-      lm.gain.value = -3;
+      lm.gain.value = -3 + mixc('bassLM');
       M.bassLM = lm;
       /* v1.011 BASS BITE: a phone speaker plays almost nothing below 120 Hz, and 15 of the 19 basses had 85% or more of their sound down there.
         A copy of the bass, high-passed and driven, adds overtones between 400 Hz and 2.8 kHz, so the ear hears the bassline on a small speaker
@@ -510,8 +521,8 @@ function ensureAudio() {
         .connect(M.bassMove)
         .connect(M.bassDuck)
         .connect(
-          G(0.62)
-        ); /* v1.528 Wim: basslines too in the back (+1.4 dB) */ /* v1.1 stem balance (the analyzer's own measure, rebuilt and averaged over 4 grooves): held bass notes carried 60-72% of the energy, real tracks 48%: bass another 2.4 dB down */ /* v1.1 bass -2 dB: it held 76-79% of the energy, real tracks 48% */
+          (M.bassOut = G(0.62 * Math.pow(10, mixc('bass') / 20)))
+        ); /* MIX VOICING (2026-12-18): the bass level lives after its compressor (a lift before it was squashed to +0.3 dB) */ /* v1.528 Wim: basslines too in the back (+1.4 dB) */ /* v1.1 stem balance (the analyzer's own measure, rebuilt and averaged over 4 grooves): held bass notes carried 60-72% of the energy, real tracks 48%: bass another 2.4 dB down */ /* v1.1 bass -2 dB: it held 76-79% of the energy, real tracks 48% */
     }
     /* v1.105 the hook: a second high-pass (24 dB/oct from ~170 Hz), so low hook sounds stay off the bass; then HOOK LIFT, which keeps the hook at least as loud as the chords (hookRide) */
     if (p === 'lead') {
@@ -581,7 +592,10 @@ function ensureAudio() {
   M.kickSh = ctx.createWaveShaper();
   M.kickSh.curve = M.bassSh.curve;
   M.kickOut = G(0.85);
-  M.kickSh.connect(M.kickOut).connect(M.drums);
+  /* MIX VOICING (2026-12-18): the kick's deep sub a touch down so the bass owns 60-120 Hz, as on the records */
+  M.kickLo = BQ('lowshelf', 55, 0.7);
+  M.kickLo.gain.value = mixc('kickLo');
+  M.kickSh.connect(M.kickOut).connect(M.kickLo).connect(M.drums);
   M.ensIn = G(1);
   M.ensOut = G(1);
   M.ensIn.connect(M.ensOut);
@@ -2136,6 +2150,23 @@ const PACK_SUB = {
   plateau: -0.5,
   loft: -1
 }; /* v1.538 sub trim from WAV render: garage 54% sub, italo/cosmic/sunset 46% */
+/* MIX VOICING A/B (TODAY kind 'mixc'): v = the corpus voicing (true) or the mix as it was; lands live on every stage */
+function mixcSet(v) {
+  MIXC_OLD = !v;
+  if (!ctx || !M.master) return;
+  const t = ctx.currentTime,
+    to = (n, g) => n && n.gain.setTargetAtTime(g, t, 0.05);
+  to(M.mMid, 1.5 + mixc('mid'));
+  to(M.mLoMid, 1 + mixc('loMid'));
+  to(M.mPres, 2.5 + mixc('pres'));
+  to(M.sideEQ, -1.5 + mixc('side'));
+  to(M.mWarm, mixc('warm'));
+  to(M.kickLo, mixc('kickLo'));
+  if (M.bassOut) to(M.bassOut, 0.62 * Math.pow(10, mixc('bass') / 20));
+  to(M.bassLM, -3 + mixc('bassLM'));
+  applyMaster();
+  topLiftSet(t);
+}
 function topLiftSet(t) {
   if (!M.topLift) return;
   const peak = S.mode === 'track' && S.blk === 6,
@@ -2148,9 +2179,10 @@ function topLiftSet(t) {
     1 +
     (PACK_TOP[S.pack] || 0) +
     (peak ? 2 : 0) +
-    vi * 1.2; /* v1.508 +1 dB base top lift (presence/air measured low) */
+    vi * 1.2 +
+    mixc('top'); /* v1.508 +1 dB base top lift (presence/air measured low) */
   M.topLift.gain.setTargetAtTime(tg, tt, 0.4);
-  if (M.mSub) M.mSub.gain.setTargetAtTime(-0.5 + (PACK_SUB[S.pack] || 0), tt, 0.4);
+  if (M.mSub) M.mSub.gain.setTargetAtTime(-0.5 + (PACK_SUB[S.pack] || 0) + mixc('sub'), tt, 0.4);
   topLiftRoute(tg, tt);
   if (M.plateOut) M.plateOut.gain.setTargetAtTime(0.45 * (1 + 0.22 * vi), tt, 0.4);
   if (M.echoOut) M.echoOut.gain.setTargetAtTime(0.8 * (1 + 0.18 * vi), tt, 0.4);
