@@ -40,8 +40,55 @@ function talkOcc(p) {
     b = L.patB && L.patB.length ? one(L.patB) : a;
   return a.map((x, s) => (x === 1 && b[s] === 1 ? 1 : x || b[s] ? 2 : 0));
 }
+/* CALL, AIR, RESPONSE (Wim, 2026-12-18, after rating the answer phrase: "the timing of call and response should be
+   wider: the call, a bar nothing, then the response in bar 3 for example. But do add a few options depending").
+   An answer card may carry a SPACING (spec.space): the hook plays only its call bars, the answer part only its answer
+   bars, and the bars between are air (the band plays on). Most written hooks play in every bar, so the hook gives up
+   the other bars: the answer has the floor there (talkHookBar, read by the hook's player, the pocket map and the
+   yield in 50-sequencer.js / 50c-synergy.js). src = the call bar the response echoes, bar for bar.
+     bar   call in bar 1, air in bar 2, the response in bar 3, air in bar 4   (his example)
+     two   call in bars 1-2, the response in bars 3-4
+     last  the hook plays bars 1-3, the response takes bar 4
+   No spacing = the answer in the gap right after the call, as v1.935. WIDE_OLD = no spacing is dealt. */
+let WIDE_OLD = false;
+const TALK_SPACE = {
+  bar: { call: [0], src: [0], ans: [2], n: 'A BAR APART', d: 'the hook calls in bar 1, a bar of air, the answer in bar 3' },
+  two: { call: [0, 1], src: [0, 1], ans: [2, 3], n: 'TWO AND TWO', d: 'two bars of hook, then two bars of answer' },
+  last: { call: [0, 1, 2], src: [2], ans: [3], n: 'THE LAST BAR', d: 'three bars of hook, the answer takes bar 4' }
+};
+function talkSpace() {
+  const sp = S.players && S.players[TALK_ANS] && S.players[TALK_ANS].spec;
+  return (sp && sp.fromHook === 'answer' && TALK_SPACE[sp.space]) || null;
+}
+/* the hook plays in this bar of the four (true when no spacing is chosen) */
+function talkHookBar(bar) {
+  const T = talkSpace();
+  return !T || T.call.includes(((bar % 4) + 4) % 4);
+}
+/* which spacing suits this hook: by where its first phrase ends (a beat of silence). A one-bar phrase is answered a
+   bar apart, a two-bar phrase two and two, a longer one in the last bar; the other spacings stay possible (the first
+   6 deals in 10, the second 2.5, the third 1.5). */
+function talkSpacePick(r) {
+  if (WIDE_OLD) return null;
+  const o = talkOcc('lead'),
+    first = o.findIndex(x => x === 1);
+  if (first < 0) return null;
+  let end = 64,
+    run = 0;
+  for (let s = first; s < 64; s++) {
+    run = o[s] ? 0 : run + 1;
+    if (run >= 4) {
+      end = s - 3;
+      break;
+    }
+  }
+  const L = end <= 16 ? ['bar', 'two', 'last'] : end <= 32 ? ['two', 'last', 'bar'] : ['last', 'two', 'bar'],
+    x = (r || Math.random)();
+  return x < 0.6 ? L[0] : x < 0.85 ? L[1] : L[2];
+}
 function talkMap() {
-  const hook = talkOcc('lead'),
+  const T = talkSpace(),
+    hook = talkOcc('lead').map((h, s) => (T && !T.call.includes(Math.floor(s / 16)) ? 0 : h)),
     ans = talkOcc(TALK_ANS),
     inside = [];
   for (let s = 0; s < 64; s++) if (ans[s] === 1 && hook[s] === 2) inside.push(s);

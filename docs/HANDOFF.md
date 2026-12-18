@@ -5,7 +5,16 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.937)
+## Now (main v1.897 · beta v1.938)
+
+**Beta v1.938 (2026-12-18, evening): CALL, AIR, RESPONSE and the STRING SOUND session.** Wim rated v1.936 (`docs/listening/today-2026-12-18-v1.936-one-answer.txt`):
+the answer phrase card the same as the dealt card ("too busy"), the echo fix a draw, and "the timing of call and response should be wider: the call, a bar
+nothing, then the response in bar 3 for example. But do add a few options depending". Built: an answer card may carry a SPACING (`spec.space`, `TALK_SPACE`
+in `24b-talk.js`: `bar` = call bar 1, air, answer bar 3, air; `two` = two and two; `last` = the answer takes bar 4). The hook plays only its call bars
+(`TALK_REST`, read by `leadNote`; `talkHookBar` in the pocket map and the yield), the strings echo the call bar's own notes, at most four a bar
+(`strFromHook(kind, r, space)`); the dealer picks the spacing by the hook's first phrase (`talkSpacePick`; `WIDE_OLD` = none). TODAY: `wide-bar-r1`,
+`wide-two-italo`, `wide-last-r22`, and 15 `strsnd-*` items (every strings sound against SOLINA or PIZZICATO, kind `strsnd`). The queue: the five rated CALL AND RESPONSE /
+ONE ANSWER items (the sheet opens past them), the nine bass items, then these 18: 32 in six batches. Lane file: `docs/handoffs/answer-step.md`.
 
 **Beta v1.937 (2026-12-18): THE BASS CARD REWRITE (Wim: fix all four leans, look at pinned notes for pedal bass).**
 `BASS_LIB2` (data/patterns.json, same indexes + ITALO OCTAVES 10-11), `bassPatSet` / `BASSPAT_OLD` swaps lines, decks, world

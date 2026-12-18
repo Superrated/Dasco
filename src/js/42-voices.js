@@ -1325,6 +1325,7 @@ function leadNote(t, m, len, slide, op) {
   op = op || {};
   /* v1.449 CALL AND RESPONSE: the hook rests while your vocal sings and answers in its gaps */
   if (!op.orn && voxSinging(t)) return;
+  if (TALK_REST) return; /* a spaced answer card: the answer has the floor in this bar (24b-talk.js) */
   /* SIMPLIFICATION STEP 3 (2026-12-17): the hook resolution pass
      (50h-hookpass.js) sits where chordFix sat. For the following/reshaping
      population it judges every tone — scored (tp) and unscored alike —

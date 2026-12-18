@@ -490,7 +490,7 @@ const GEN = {
   },
   hstr(seed, d, r) {
     if (spec('hstr') && spec('hstr').fromBass) return strFromBass(); /* v1.462 made from the bassline */
-    if (spec('hstr') && spec('hstr').fromHook) return strFromHook(spec('hstr').fromHook, r); /* made from the hook */
+    if (spec('hstr') && spec('hstr').fromHook) return strFromHook(spec('hstr').fromHook, r, spec('hstr').space); /* made from the hook */
     {
       const so = spec('hstr');
       if (so && so.ownEv) {
@@ -1967,7 +1967,7 @@ function strClassic(st, r) {
 function hookOcc() {
   return talkOcc('lead'); /* the talk map (24b-talk.js): one reading of who speaks where */
 }
-function strFromHook(kind, r) {
+function strFromHook(kind, r, space) {
   const o = hookOcc(),
     q = Array(64).fill(null),
     rr = r || Math.random,
@@ -2009,6 +2009,38 @@ function strFromHook(kind, r) {
         return ns.length ? Math.max(...ns) : null;
       },
       G = [];
+    /* CALL, AIR, RESPONSE (24b-talk.js): with a spacing the answer is the call bar's own notes echoed back in the
+       answer bar, on the same 16ths (Wim's ear: the invented phrase was "too busy", the echo of the hook's notes
+       pleased): at most four notes a bar (the ones on the 8ths first), moved by whole octaves into the strings'
+       lane, one deal in three a third lower; the last note open on the fifth when the answer ends mid-loop, home on
+       the root when it ends the four bars. The hook rests outside its call bars (talkHookBar). */
+    const T = !WIDE_OLD && TALK_SPACE[space];
+    if (T) {
+      const N = [];
+      T.src.forEach((sb, k) => {
+        let C = [];
+        for (let s = sb * 16; s < sb * 16 + 16; s++) if (o[s] === 1 && top(s) != null) C.push([s - sb * 16, sci(top(s))]);
+        if (C.length > 4) {
+          const ev = C.filter(n => n[0] % 2 === 0);
+          C = ev.length >= 2 ? ev : C;
+          if (C.length > 4) C = C.filter((_, i) => i % 2 === 0).slice(0, 4);
+        }
+        C.forEach(([pos, i]) => N.push([T.ans[k] * 16 + pos, i - (turn === 1 ? 2 : 0)]));
+      });
+      if (N.length < 2) return q;
+      const mid = N.reduce((x, n) => x + n[1], 0) / N.length,
+        sh = Math.round((5 - mid) / 7) * 7,
+        goal = T.ans[T.ans.length - 1] === 3 ? 0 : 4,
+        lastI = N[N.length - 1][1] + sh;
+      N.forEach(n => (n[1] += sh));
+      N[N.length - 1][1] = goal + Math.round((lastI - goal) / 7) * 7;
+      N.forEach(([s, i], k) => {
+        const barEnd = (Math.floor(s / 16) + 1) * 16,
+          nx = k + 1 < N.length && N[k + 1][0] < barEnd ? N[k + 1][0] : Math.min(barEnd, s + 8);
+        q[s] = { t: 'line', i: Math.max(-2, Math.min(12, i)), len: Math.max(1, (nx - s) * 0.9), resp: 1 };
+      });
+      return q;
+    }
     for (let a = 0; a < 64; ) {
       if (o[a]) {
         a++;

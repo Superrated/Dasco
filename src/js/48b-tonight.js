@@ -101,6 +101,7 @@ const TN_SIDE = {
   spread: v => (v ? 'SPREAD' : 'AS IT WAS'),
   stayfix: v => (v ? 'THE RIFF STAYS' : 'FOLLOWS THE CHORD'),
   echostack: v => (v ? 'ONE ANSWER' : 'ANSWER PLUS ECHO'),
+  strsnd: v => (SOUNDS.hstr.find(s => s[0] === v) || [0, String(v).toUpperCase()])[1],
   harm: v => (v ? 'THE LAYERS AGREE' : 'AS IT WAS'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
@@ -156,6 +157,7 @@ function tnResetAB() {
   ECHO_STACK_OLD = false; /* THE TALK MAP (24b-talk.js): the live echo stays out of a gap the strings card answers */
   BASSPIN_OFF = false; /* THE BASS CARD REWRITE: a card's pinned notes (flag k) hold at home */
   bassPatSet(false); /* ... and the rewritten bass library, decks and world vote are dealt (beta, waits for Wim's ear) */
+  WIDE_OLD = false; /* CALL, AIR, RESPONSE: the answer card is dealt with a spacing (beta, waits for Wim's ear) */
   PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = false; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK, GROWN CALL: Wim rated them 2026-12-18, shipped on */
   if (typeof hookEchoSet === 'function') hookEchoSet();
   TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */
@@ -324,7 +326,7 @@ function tnSetup(x) {
   /* THE TALK MAP: every item from before it plays the live echo as it did when it was built. Two exceptions: the
      echostack items set their own side, and the unrated CALL AND RESPONSE items play ONE answer (their question is the
      answer card; the echo on top of it was a fault, measured on r1 and g1141336: six echoes on six answer phrases) */
-  ECHO_STACK_OLD = x.kind === 'echostack' ? !x.sides[TN && TN.side ? TN.side : 0] : !(x.kind === 'strcard' && x.str && x.str.fromHook === 'answer');
+  ECHO_STACK_OLD = x.kind === 'echostack' ? !x.sides[TN && TN.side ? TN.side : 0] : !(x.kind === 'strsnd' || (x.kind === 'strcard' && x.str && x.str.fromHook === 'answer'));
   /* PHRASE ENDS, ONE OWNER: every item from before it plays its phrase ends as they were when it was built; the
      pown items set their own side */
   PHRASE_OWN_OLD = x.kind === 'pown' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'pickup';
@@ -555,6 +557,7 @@ function tnSetup(x) {
   /* HOOK SOUND PAIRS (calibration): the two sides are two hook sounds on the same saved groove — nothing
      else differs. THIN LEADS THICKENED: the pinned sound (x.tone) with its patch old or new. */
   if (x.kind === 'hooksnd') S.hookTone = x.sides[TN && TN.side ? TN.side : 0];
+  if (x.kind === 'strsnd') S.strSnd = x.sides[TN && TN.side ? TN.side : 0]; /* STRING SOUND: two strings sounds on one saved groove */
   if (x.kind === 'thick') {
     THICK_ON = !!x.sides[TN && TN.side ? TN.side : 0];
     thickSync();
@@ -640,6 +643,8 @@ function tnApply(x, side) {
   } else if (x.kind === 'spread') {
     SPREAD_ONLY = x.only || null;
     SPREAD_OLD = !v; /* THE PART SPREAD: read per note, so the side switches live */
+  } else if (x.kind === 'strsnd') {
+    setSnd('hstr', v); /* STRING SOUND: the strings sound swaps live */
   } else if (x.kind === 'echostack') {
     ECHO_STACK_OLD = !v; /* THE TALK MAP: synAnswer reads it in every gap, so the side switches live */
   } else if (x.kind === 'stayfix') {

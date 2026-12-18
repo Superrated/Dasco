@@ -80,4 +80,76 @@ export function register(t) {
     assert.deepEqual(r.ids, ['echo-stack-r1', 'echo-stack-italo']);
     assert.ok(r.live && r.grv && r.str, 'two live items on saved grooves, ANSWERS THE HOOK on both sides');
   });
+
+  /* CALL, AIR, RESPONSE (Wim, 2026-12-18: "the call, a bar nothing, then the response in bar 3 for example. But do add a
+     few options depending"): with a spacing the hook sounds only in its call bars, the strings only in the answer bars,
+     the bars between are air, and the answer is the call bar's own rhythm, at most four notes a bar. */
+  t.test('talk_spaced_answer_call_air_response', async () => {
+    const run = async (id, sp) => {
+      const app = await loadWholeApp();
+      return JSON.parse(
+        evalIn(
+          app,
+          `(()=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';
+            grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES['${id}'])),name:''});stop();S.walk.step=WALK.length-1;
+            const o0=talkOcc('lead');
+            const P=S.players.hstr;P.spec={fromHook:'answer',space:'${sp}'};P.kept=false;P.mor=null;P.rs=20261217;dropCache('hstr');regen('hstr');
+            const cap=[],keep=MT;MT=(p,t,m,len,vel)=>{if(p==='lead'||p==='hstr')cap.push([p,t]);return keep(p,t,m,len,vel)};
+            let err=null,d=0,T0=0;try{PL.forEach(q=>dropCache(q));stop();d=sd();start();T0=S.nextT;for(let s=0;s<128;s++){schedStep(S.nextT);S.nextT+=d}stop()}catch(e){err=String(e)}finally{MT=keep}
+            const bars=p=>{const b=Array(8).fill(0);cap.filter(c=>c[0]===p).forEach(c=>{const k=Math.floor((c[1]-T0+d*0.5)/(16*d));if(k>=0&&k<8)b[k]++});return b};
+            const M=talkMap(),T=TALK_SPACE['${sp}'],pat=S.players.hstr.pat,on=pat.map((e,s)=>e?s:-1).filter(s=>s>=0);
+            return JSON.stringify({err,hook:bars('lead'),str:bars('hstr'),call:T.call,ans:T.ans,src:T.src,inside:M.inside.length,
+              perBar:[0,1,2,3].map(b=>on.filter(s=>Math.floor(s/16)===b).length),
+              rhythm:T.ans.every((ab,k)=>on.filter(s=>Math.floor(s/16)===ab).every(s=>o0[T.src[k]*16+s%16]===1)),
+              lines:on.every(s=>pat[s].t==='line'&&pat[s].resp),last:on.length?((pat[on.at(-1)].i%7)+7)%7:null,rest:TALK_REST})})()`
+        )
+      );
+    };
+    for (const [id, sp] of [['r1', 'bar'], ['g1141336', 'two'], ['r22', 'last'], ['r5', 'bar'], ['r20', 'two']]) {
+      const x = await run(id, sp);
+      assert.equal(x.err, null, id);
+      for (let b = 0; b < 8; b++) {
+        const call = x.call.includes(b % 4),
+          ans = x.ans.includes(b % 4);
+        assert.ok(call ? x.hook[b] > 0 : x.hook[b] === 0, `${id} ${sp}: the hook plays only its call bars ${x.hook}`);
+        assert.ok(ans ? x.str[b] > 0 : x.str[b] === 0, `${id} ${sp}: the strings play only the answer bars ${x.str}`);
+      }
+      assert.ok(x.perBar.every(n => n <= 4), `${id} ${sp}: at most four answer notes a bar ${x.perBar}`);
+      assert.ok(x.rhythm, `${id} ${sp}: the answer is on the call bar's own 16ths`);
+      assert.ok(x.lines, `${id} ${sp}: scale-step line events, marked as the response`);
+      assert.equal(x.last, x.ans.at(-1) === 3 ? 0 : 4, `${id} ${sp}: home on the root at the end of the four bars, open on the fifth before`);
+      assert.equal(x.inside, 0, `${id} ${sp}: no answer note inside a sounding hook note`);
+      assert.equal(x.rest, false, `${id} ${sp}: the hook's rest ends with the step (a note you play yourself is never held back)`);
+    }
+  });
+
+  t.test('talk_spacing_dealt_by_the_hook_and_switch', async () => {
+    const app = await loadWholeApp();
+    const r = JSON.parse(
+      evalIn(
+        app,
+        `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.r1)),name:''});
+          S.walk.step=WALK.indexOf('hstr');S.walk.cur.lead=S.walk.cur.lead||{title:'X',p:'lead'};
+          const run=old=>{WIDE_OLD=old;ANSWERS_OLD=false;let sd=99;const keep=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;const sp={};
+            try{for(let k=0;k<40;k++)for(const c of dealPass('hstr'))if(c.f&&c.f.fromHook==='answer'){const s=c.f.space||'close';sp[s]=(sp[s]||0)+1;
+              if(c.f.space&&!c.sub.startsWith(TALK_SPACE[c.f.space].d))sp.badsub=1}}finally{Math.random=keep}return sp};
+          const on=run(false),off=run(true);WIDE_OLD=true;tnResetAB();
+          const pick=[0.1,0.7,0.9].map(v=>talkSpacePick(()=>v));
+          const it=TODAY.filter(x=>x.id.startsWith('wide-')),ss=TODAY.filter(x=>x.kind==='strsnd');
+          return JSON.stringify({on,off,reset:WIDE_OLD,pick,ids:it.map(x=>x.id),sp:it.map(x=>x.str.space),ok:it.every(x=>!x.off&&TODAY_GROOVES[x.grv]&&x.kind==='strcard'),
+            snd:ss.length,sndOk:ss.every(x=>!x.off&&TODAY_GROOVES[x.grv]&&x.sides.every(v=>SOUNDS.hstr.some(s=>s[0]===v))),
+            sndAll:SOUNDS.hstr.every(s=>ss.some(x=>x.sides.includes(s[0])))})})()`
+      )
+    );
+    const spaced = (r.on.bar || 0) + (r.on.two || 0) + (r.on.last || 0);
+    assert.ok(spaced > 0 && !r.on.badsub, 'the answer card is dealt with a spacing, and says so: ' + JSON.stringify(r.on));
+    assert.ok(!r.off.bar && !r.off.two && !r.off.last, 'WIDE_OLD: no spacing dealt ' + JSON.stringify(r.off));
+    assert.equal(r.reset, false, 'tnResetAB: spacings dealt again');
+    assert.equal(new Set(r.pick).size, 3, 'three spacings on offer for one hook: ' + r.pick);
+    assert.deepEqual(r.ids, ['wide-bar-r1', 'wide-two-italo', 'wide-last-r22']);
+    assert.deepEqual(r.sp, ['bar', 'two', 'last']);
+    assert.ok(r.ok, 'three live strcard items on saved grooves');
+    assert.equal(r.snd, 15);
+    assert.ok(r.sndOk && r.sndAll, 'STRING SOUND: fifteen live items, every strings sound heard at least once');
+  });
 }

@@ -1445,6 +1445,184 @@ const TODAY = [
     sides: [true, false],
     grv: 'r5',
     bass: ['italo', 10]
+  },
+  /* CALL, AIR, RESPONSE (Wim, 2026-12-18, after rating the answer phrase the same as the dealt card, "too busy": "the
+     timing of call and response should be wider: the call, a bar nothing, then the response in bar 3 for example. But do
+     add a few options depending"). An answer card with a spacing (24b-talk.js TALK_SPACE; strFromHook): the hook plays
+     only its call bars, the strings echo the call bar's own notes in the answer bar, the bars between are air. Three
+     spacings, one per saved groove. Kind strcard: the card as dealt against the spaced answer card; on the spaced side
+     the hook rests outside its call bars, which is part of what is judged. WIDE_OLD = no spacing is dealt.
+     STRING SOUND (Wim, 2026-12-18: "add a string patch listening session, some are not really good string sounds"):
+     every strings sound against one reference on a saved groove, only the sound swapped (kind strsnd, sides = the
+     two sound ids, set live by setSnd): the ten sounds that hold against SOLINA on a groove with a held or moving
+     strings line, the five short sounds against PIZZICATO on a pizzicato card. Nothing ships from these by itself. */
+  {
+    id: 'wide-bar-r1',
+    g: 'CALL, AIR, RESPONSE',
+    t: 'CALL, AIR, RESPONSE · YOUR GROOVE #1: THE CALL, A BAR OF AIR, THE ANSWER',
+    q: 'Your groove #1. On one side it plays as you were dealt it. On the other the hook plays only bar 1, bar 2 is left open, the strings answer with the hook\'s own notes in bar 3, and bar 4 is open again. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'r1',
+    str: { fromHook: 'answer', space: 'bar' },
+    strName: 'A BAR APART'
+  },
+  {
+    id: 'wide-two-italo',
+    g: 'CALL, AIR, RESPONSE',
+    t: 'CALL, AIR, RESPONSE · ITALO: TWO BARS OF HOOK, TWO BARS OF ANSWER',
+    q: 'A saved ITALO groove. On one side it plays as it was dealt. On the other the hook plays bars 1 and 2, then rests while the strings answer with the hook\'s own notes in bars 3 and 4. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'g1141336',
+    str: { fromHook: 'answer', space: 'two' },
+    strName: 'TWO AND TWO'
+  },
+  {
+    id: 'wide-last-r22',
+    g: 'CALL, AIR, RESPONSE',
+    t: 'CALL, AIR, RESPONSE · YOUR GROOVE #22: THE ANSWER TAKES THE LAST BAR',
+    q: 'Your groove #22. On one side it plays as you were dealt it. On the other the hook plays three bars and rests in the fourth, where the strings answer with the hook\'s own notes. Which groove would you rather hear again?',
+    kind: 'strcard',
+    sides: [true, false],
+    grv: 'r22',
+    str: { fromHook: 'answer', space: 'last' },
+    strName: 'THE LAST BAR'
+  },
+  {
+    id: 'strsnd-philly',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · PHILLY STRINGS OR SOLINA',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['philly', 'solina'],
+    grv: 'r1'
+  },
+  {
+    id: 'strsnd-obx',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · OB-X OR SOLINA',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['obx', 'solina'],
+    grv: 'r21'
+  },
+  {
+    id: 'strsnd-juno',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · JUNO STRINGS OR SOLINA',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['juno', 'solina'],
+    grv: 'm238570'
+  },
+  {
+    id: 'strsnd-polysix',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · POLYSIX OR SOLINA',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['polysix', 'solina'],
+    grv: 'r23'
+  },
+  {
+    id: 'strsnd-violins',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · HIGH VIOLINS OR SOLINA',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['violins', 'solina'],
+    grv: 'w10'
+  },
+  {
+    id: 'strsnd-orch',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · ORCH HIT OR SOLINA',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['orch', 'solina'],
+    grv: 'r7'
+  },
+  {
+    id: 'strsnd-pstr',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · SOFT STRINGS OR SOLINA',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['pstr', 'solina'],
+    grv: 'r1'
+  },
+  {
+    id: 'strsnd-pstrhi',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · SOFT HIGH STRINGS OR SOLINA',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['pstrhi', 'solina'],
+    grv: 'r21'
+  },
+  {
+    id: 'strsnd-pbrsec',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · BRASS SECTION OR SOLINA',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['pbrsec', 'solina'],
+    grv: 'm238570'
+  },
+  {
+    id: 'strsnd-pfmstr',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · GLASSY STRINGS OR SOLINA',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['pfmstr', 'solina'],
+    grv: 'r23'
+  },
+  {
+    id: 'strsnd-harp',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · HARP OR PIZZICATO',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['harp', 'pizz'],
+    grv: 'g1077984'
+  },
+  {
+    id: 'strsnd-glass',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · GLASS OR PIZZICATO',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['glass', 'pizz'],
+    grv: 'g1077984'
+  },
+  {
+    id: 'strsnd-spicc',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · SPICCATO OR PIZZICATO',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['spicc', 'pizz'],
+    grv: 'g1077984'
+  },
+  {
+    id: 'strsnd-marimba',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · MARIMBA OR PIZZICATO',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['marimba', 'pizz'],
+    grv: 'g1077984'
+  },
+  {
+    id: 'strsnd-celesta',
+    g: 'STRING SOUND',
+    t: 'STRING SOUND · CELESTA OR PIZZICATO',
+    q: 'A saved groove, the same notes on both sides. Only the strings sound changes. Which sound do you want to hear on the strings? Pick the strong one if the other should not be dealt at all.',
+    kind: 'strsnd',
+    sides: ['celesta', 'pizz'],
+    grv: 'g1077984'
   }
 ];
 
@@ -1584,6 +1762,24 @@ const TODAY_KEEP = [
   'basscards-bounce-r20',
   'basspin-octaves-italo',
   'basspin-pulse-r5',
+  'wide-bar-r1',
+  'wide-two-italo',
+  'wide-last-r22',
+  'strsnd-philly',
+  'strsnd-obx',
+  'strsnd-juno',
+  'strsnd-polysix',
+  'strsnd-violins',
+  'strsnd-orch',
+  'strsnd-pstr',
+  'strsnd-pstrhi',
+  'strsnd-pbrsec',
+  'strsnd-pfmstr',
+  'strsnd-harp',
+  'strsnd-glass',
+  'strsnd-spicc',
+  'strsnd-marimba',
+  'strsnd-celesta',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -1610,10 +1806,10 @@ TODAY.forEach(x => {
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
    by adding it here. */
 const TODAY_NOW = [
-  'callresp-french-r1' /* CALL AND RESPONSE (2026-12-18): the strings answer the hook; the six v1.932 items are rated and parked */,
+  'callresp-french-r1' /* CALL AND RESPONSE (2026-12-18): the strings answer the hook; rated, the sheet opens on the first unrated item */,
   'callresp-italo',
   'callresp-cosmic-r22',
-  'echo-stack-r1' /* THE TALK MAP (2026-12-18): the live echo stays out of a gap the strings card answers */,
+  'echo-stack-r1' /* THE TALK MAP (2026-12-18): the live echo stays out of a gap the strings card answers; rated */,
   'echo-stack-italo',
   'basscards-funk-r7' /* THE BASS CARD REWRITE (2026-12-18): the four leans, then the pinned pump */,
   'basscards-chic-r7',
@@ -1623,7 +1819,25 @@ const TODAY_NOW = [
   'basscards-after-beat1',
   'basscards-bounce-r20',
   'basspin-octaves-italo',
-  'basspin-pulse-r5'
+  'basspin-pulse-r5',
+  'wide-bar-r1',
+  'wide-two-italo',
+  'wide-last-r22',
+  'strsnd-philly',
+  'strsnd-obx',
+  'strsnd-juno',
+  'strsnd-polysix',
+  'strsnd-violins',
+  'strsnd-orch',
+  'strsnd-pstr',
+  'strsnd-pstrhi',
+  'strsnd-pbrsec',
+  'strsnd-pfmstr',
+  'strsnd-harp',
+  'strsnd-glass',
+  'strsnd-spicc',
+  'strsnd-marimba',
+  'strsnd-celesta' /* CALL, AIR, RESPONSE and the STRING SOUND session (2026-12-18, evening) */
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

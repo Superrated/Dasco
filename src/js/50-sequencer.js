@@ -1188,7 +1188,19 @@ function shapeStepPlay(x, rest) {
     quiet(e);
   }
 }
+/* CALL, AIR, RESPONSE (24b-talk.js): TALK_REST is true only while a step is being planned whose bar belongs to the
+   answer or to the air between (a spaced answer card, the answer part playing); leadNote reads it, so every hook note
+   of that bar stays silent, whichever path plays it (the pattern, a flourish, a fill). A note you play yourself is
+   outside a step and never held back. */
+let TALK_REST = false;
 function schedStep(t) {
+  try {
+    return schedStepPlan(t);
+  } finally {
+    TALK_REST = false;
+  }
+}
+function schedStepPlan(t) {
   const d = sd(),
     track = S.mode === 'track' && S.plan;
   /* the engine's tempo (for the WOBBLE bass) follows whatever changed it */ if (schedStep.bpm !== S.bpm) {
@@ -1342,6 +1354,7 @@ function schedStep(t) {
   };
   /* SHAPE pattern-fetch pass (shapePatPass, above schedStep) */
   x.pat = p => shapePatPass(p, x);
+  TALK_REST = !talkHookBar(Math.floor(x.s / 16)) && !!x.on(TALK_ANS, 1);
   /* FEEL stage pass: builds x.sw / x.f / x.jit / x.hv for this step (feelPass, above schedStep) */
   feelPass(x, d);
   /* SHAPE per-step setup pass: synergy, then the flourish slot */
@@ -2254,6 +2267,8 @@ const PLAY = {
     }
     const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
     if (ev > 2 && x.bar % ev >= 2 && !hook4()) return;
+    /* CALL, AIR, RESPONSE (24b-talk.js): with a spaced answer card the hook plays only its call bars */
+    if (!talkHookBar(Math.floor(x.s / 16)) && (!x.on || x.on(TALK_ANS, 1))) return;
     const e = x.pat('lead')[x.s];
     if (!e) return;
     /* v1.116 GAP HOOKS: skip a note that lands on a chord hit or the 16th after it (v1.119: accented notes always play, so the hook never vanishes) */
@@ -3256,7 +3271,7 @@ function yieldBar(x, t) {
       S.walk.cur.lead &&
       (b
         ? b.hook && b.parts.includes('lead')
-        : !((S.hookEvery || 4) > 2 && x.bar % (S.hookEvery || 4) >= 2 && !hook4())),
+        : !((S.hookEvery || 4) > 2 && x.bar % (S.hookEvery || 4) >= 2 && !hook4()) && (talkHookBar(x.bar) || !(x.on && x.on(TALK_ANS, 1)))),
     vox = b && ((b.vox && S.vox.some(q => q.buf)) || (typeof voxFires === 'function' && voxFires(b).length > 0)),
     y = (hookOn || vox) && S.dense !== false;
   /* v1.441 SYNERGY: the guitar yields too, and a little more (-2 dB, -3 dB in the hook's range) */

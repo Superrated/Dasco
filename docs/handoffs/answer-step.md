@@ -56,6 +56,19 @@ His wishes on record: stabby brass responses; other seats to start with: piano o
   timing of call and response should be wider". For stage 3: a sparser answer further from the call; the hook's own
   notes echoed back as a card of its own; phrases on brass and the other seats, strings rather holding. Whether
   `ECHO_STACK_OLD` stays off is Wim's open call.
+- **CALL, AIR, RESPONSE. DONE as a first version, beta v1.937 (Wim: "the call, a bar nothing, then the response in bar 3 for
+  example. But do add a few options depending").** An answer card carries a spacing (`spec.space`; `TALK_SPACE`: `bar`, `two`, `last`).
+  The hook plays only its call bars: `TALK_REST` is set per planned step and read by `leadNote`, so every hook path rests (pattern,
+  flourish, fill); a note the user plays is never held back. The answer is the call bar's own notes echoed in the answer bar (at most
+  four a bar, the ones on the 8ths first; whole octaves into the strings' lane; one deal in three a third lower; open on the fifth
+  mid-loop, home on the root at the end). The live echo stays out. The dealer picks by where the hook's first phrase ends
+  (`talkSpacePick`: 60 / 25 / 15 over the three). `WIDE_OLD` = no spacing. TODAY `wide-bar-r1`, `wide-two-italo`, `wide-last-r22`.
+  Open after his ear: which spacings stay, a chip to change the spacing on the card's tweak page (`SGT_HINTS` then), the same in
+  song mode (a section without strings keeps the whole hook: the gate asks `x.on('hstr', 1)`), 8-bar spacings (call 1-2, answer 7-8).
+- **STRING SOUND session, beta v1.937 (Wim: "some are not really good string sounds"):** 15 `strsnd-*` TODAY items, each strings
+  sound against one reference on a saved groove (the ten that hold against SOLINA, the five short ones against PIZZICATO). After
+  his picks: retire or fix the losers (`SOUNDS.hstr`, `STRP` in 45-sounds.js, `STR_SUSTAINING` in 47-groove.js); this decides which
+  sounds the answer part may use.
 - **Stage 2: the fitter.** One function every dealt answer card passes (timing + notes above), behind a flag, with the
   two gate numbers per world in the lab (starts inside a hook note; rubs between hook and answer; both to zero) and the
   hand-overs kept at 2-3. Start from `talkMap()` and the 'counter' kind's nudge in `strFromHook`.

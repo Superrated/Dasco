@@ -1850,7 +1850,12 @@ function dealPass(p) {
        blind test (2026-12-18); STABS is no longer dealt. ANSWERS was rebuilt as call and response (the strings answer
        each hook phrase with a phrase) and is dealt again (ANSWERS_OLD = not dealt). */
     if (p === 'hstr' && !HOOKSTR_OLD && partChosen('lead') && out.length >= 4) {
-      const has = k => strFromHook(k, rng(1)).filter(Boolean).length >= 2,
+      /* CALL, AIR, RESPONSE (Wim, 2026-12-18): the answer card is dealt with the spacing that suits the hook
+         (talkSpacePick); a hook the spaced answer finds nothing in keeps the answer in its gaps, as v1.935 */
+      const notes = (k, sp) => strFromHook(k, rng(1), sp).filter(Boolean).length >= 2,
+        spWant = ANSWERS_OLD ? null : talkSpacePick(),
+        ansSpace = spWant && notes('answer', spWant) ? spWant : null,
+        has = k => (k === 'answer' && ansSpace ? true : notes(k)),
         pick = L => {
           const A = L.filter(has);
           return A.length ? A[Math.floor(Math.random() * A.length)] : null;
@@ -1872,10 +1877,10 @@ function dealPass(p) {
             rs: rint(),
             dens: 0.6,
             snd,
-            f: { fromHook: kind },
+            f: kind === 'answer' && ansSpace ? { fromHook: kind, space: ansSpace } : { fromHook: kind },
             title: STR_HOOK[kind].n,
             tags: [],
-            sub: STR_HOOK[kind].d + ' · ' + (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
+            sub: (kind === 'answer' && ansSpace ? TALK_SPACE[ansSpace].d : STR_HOOK[kind].d) + ' · ' + (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1]
           };
         };
       mk(k1, 2);

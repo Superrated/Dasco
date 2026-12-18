@@ -133,6 +133,7 @@ function pocketBar(x) {
     const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
     if (ev > 2 && x.bar % ev >= 2 && !hook4()) hk = false;
   }
+  if (hk && !talkHookBar(x.bar) && x.on(TALK_ANS, 1)) hk = false; /* a spaced answer card: the hook rests outside its call bars */
   /* v1.464 a hook made from the bassline has no written line: the map works its notes out from the bass pattern, the way it plays them */
   const shH = hk ? (hookOf(S.players.lead && S.players.lead.spec) || {}).shadow : null;
   if (hk && (shH || S.hookDbl)) {
@@ -292,7 +293,7 @@ function synAnswer(x) {
   const who = x.on('hstr', 1) ? 'hstr' : x.on('chank', 1) ? 'chank' : null; /* FAULT HUNT 2026-12-15 (mute door 4 of 5): the answering part is picked by musical presence — muting the strings must not hand the answer to the guitar */
   if (!who) return;
   /* the written answer has the floor (24b-talk.js): no echo into a gap the strings card already answers */
-  if (!ECHO_STACK_OLD && who === TALK_ANS && talkWritten(x, gap)) return;
+  if (!ECHO_STACK_OLD && who === TALK_ANS && (talkSpace() || talkWritten(x, gap))) return; /* a spaced card answers by itself: no echo in its air */
   const H = HOOK_RECENT.filter(h => h[0] < x.t && h[0] > x.t - 8 * x.d).slice(-3);
   if (H.length < 2) return;
   S.ansBar = x.bar;
