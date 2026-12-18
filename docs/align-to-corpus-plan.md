@@ -103,6 +103,16 @@ Change: rebalance the rhythm libraries of keys, guitar and strings toward patter
 16th-note guitar figures. This is card work: count each library's patterns by where they start, then add and re-weight.
 Target: keys on the beats about 40%, guitar in-between 16ths about 30%, strings on the beats about 50%.
 
+**Stage C is done (2026-12-18, beta v1.926, flag `CARDC_OLD`).** Results: `docs/listening/scoreboard-2026-12-18-stage-c.md`.
+- The written rhythms were the cause. New keys rhythms that state the beat (`KEYS_BEAT`, own indexes 4000 + i so no saved
+  index moves), four held chords, seven guitar figures with the accent on the beat, a per-world lean on the whole deck
+  (HOUSE not leaned), and v1.477's two forced off-beat keys cards down to one.
+- Pooled: keys on the beat / "and" 37 / 45 -> 50 / 34 (records 51 / 30), guitar 26 / 48 -> 33 / 37 (37 / 32), chords on
+  the kick 31 -> 38 (37). Mean distance 0.36 -> 0.35, beyond one spread 3 -> 2. The old flag deals note for note as beta.
+- A control (beta on another 200 seeds) moves each world's board as much as stage C: read the pooled board. Worth an ear:
+  BOOGIE `tritone` and ITALO `m2_close` rose more than the control. Strings and the hook's placement not touched.
+- Waiting for Wim's ear: five TODAY items, group ON THE BEAT (one part's rhythm swapped on a saved groove).
+
 ## Stage D - the part spread (registers)
 
 Now: keys cover 12 semitones (records 22), guitar 10 (18); both centre on D4 and half of all starts fall in that one

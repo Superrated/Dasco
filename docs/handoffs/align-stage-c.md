@@ -1,3 +1,5 @@
+**DONE 2026-12-18, beta v1.926: `docs/listening/scoreboard-2026-12-18-stage-c.md`. Next: `align-stage-d.md`.**
+
 # Handoff: align-to-corpus, STAGE C (where in the bar the chord parts play). Start a fresh chat from this file.
 
 Suggested model: Opus (library work; counting to Sonnet helpers). Branch: `beta` (v1.921 or later); work on a branch off it,

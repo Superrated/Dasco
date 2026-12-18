@@ -360,7 +360,15 @@ const GTR_NAMES = [
   'RING & RUSH',
   'EIGHTH SCRATCH',
   'STAB & SPACE',
-  'LATE SKANK'
+  'LATE SKANK',
+  /* ON THE BEAT (stage C, 2026-12-18): 16th chank with the accent on the beat */
+  'ON THE BEAT 16THS',
+  'QUARTER CHOP',
+  'FLOOR CHANK',
+  'DOWNSTROKE PUMP',
+  'ONE AND THREE',
+  'BEAT POPS',
+  'BACKBEAT RAKE'
 ];
 /* v1.743 explicit dealer tags per bass style */
 const BASS_TAGS = {
@@ -406,7 +414,14 @@ const GTR_TAGS = [
   ['gtr-ring'],
   ['gtr-scratch'],
   ['str-classic', 'str-answer', 'house-keys', 'house-str', 'house-hook'],
-  []
+  [],
+  ['gtr-scratch'],
+  ['gtr-scratch'],
+  [],
+  ['gtr-scratch'],
+  [],
+  ['gtr-ring'],
+  ['gtr-scratch']
 ];
 /* v1.743 explicit dealer tags per guitar line */
 const GTR_LINE_TAGS = {
@@ -941,7 +956,7 @@ function card(p, free) {
     };
     c.dens = 0.55;
     if (Math.random() < 0.3 && !SUSTAIN.has(c.snd)) {
-      const h = rnd(KEYS_HELD);
+      const h = keysHeldPick(KEYS_HELD); /* ON THE BEAT (stage C) */
       c.f.own = h.own;
       c.f.ownLen = h.len;
       c.f.heldN = h.n;
@@ -1042,7 +1057,7 @@ function card(p, free) {
       c.tags = GTR_LINE_TAGS[c.title] || [];
       c.sub = 'single notes · ' + sn(c.snd);
     } else {
-      const g = dealIdx(GTR_LIB.length, GTR_SKIP);
+      const g = gtrDealG(); /* ON THE BEAT (stage C): leaned toward the beat per world; CARDC_OLD = the plain deal */
       c.f = { g };
       c.dens = 0.7;
       c.title = GTR_NAMES[g];

@@ -593,7 +593,7 @@ async def card_pass_deals_and_old_numbers(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{ensureAudio();const bad=[],seen={bass:new Set(),keys:new Set(),g:new Set(),gl:new Set(),lead:new Set()};
       for(let k=0;k<1500;k++){let c=card('bass',true);if((BASS_SKIP[c.f.style]||[]).includes(c.f.line))bad.push('bass '+c.title);seen.bass.add(c.f.style+c.f.line);
-        c=card('keys',true);if(c.f.l<3000)bad.push('keys l '+c.f.l);else{const A=keysAll(c.snd),i=(c.f.l-3000)%A.length;if((KEYS_SKIP[c.snd]||[]).includes(i))bad.push('keys '+c.snd+i);if(i>=(KEYS_LIB[c.snd]||KEYS_LIB.piano).length)seen.keys.add(c.snd+i)}
+        c=card('keys',true);if(c.f.l<3000)bad.push('keys l '+c.f.l);else if(c.f.l>=4000){/* ON THE BEAT (stage C): a KEYS_BEAT index, never retired */if(c.f.l-4000>=keysBeat(c.snd).length)bad.push('keys beat '+c.f.l)}else{const A=keysAll(c.snd),i=(c.f.l-3000)%A.length;if((KEYS_SKIP[c.snd]||[]).includes(i))bad.push('keys '+c.snd+i);if(i>=(KEYS_LIB[c.snd]||KEYS_LIB.piano).length)seen.keys.add(c.snd+i)}
         c=card('chank',true);if(c.f.line!=null){if(GTR_LINE_SKIP.includes(c.f.line))bad.push('line '+c.title);seen.gl.add(c.f.line)}else{if(GTR_SKIP.includes(c.f.g))bad.push('gtr '+c.title);seen.g.add(c.f.g)}
         c=card('lead',false);if(c.f.kind==='riff'&&!hookDealOk(c.f.hook))bad.push('hook '+c.title);if(LEAD_SKIP.includes(c.snd))bad.push('lead snd '+c.snd);seen.lead.add(c.snd);c=card('hstr',true);if(STR_SKIP.includes(c.f.style))bad.push('str '+c.title)}
       const old=[];for(const k of ['rhodes','piano','clav','brass']){const lib=KEYS_LIB[k],four=lib.filter(q=>q.length>32);for(const l of [0,5,13,77,839,1000,1003,1011])old.push(keysRhy(k,l)===(l>=1000?four[l%four.length]:lib[l%lib.length]))}
@@ -2204,7 +2204,7 @@ async def corpus_fix_batch(b, url):
 async def house_bounce_dodges_kick(b, url):
     """v1.017 HOUSE BOUNCE bass cards: 8 lines, the bass never starts on the beat (where the four-on-the-floor kick is), and the deck deals them"""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();const o={lines:BASS_LIB.bounce.length,notes:0,onKick:0,kicks:0,dealt:0};
+    r = await pg.evaluate('''async()=>{ensureAudio();CARDC_OLD=true;/* stage C: a pinned deal, the deck from before */const o={lines:BASS_LIB.bounce.length,notes:0,onKick:0,kicks:0,dealt:0};
       o.snd=1;for(let k=0;k<300;k++){const c=card('bass',true);if(c.f.style==='bounce'){o.dealt++;if(!['organ','fm','juno','plfm'].includes(c.snd)||c.f.kn.len!==0.7)o.snd=0}}
       for(let i=0;i<BASS_LIB.bounce.length;i++){newLoop();applyCard(deal('drums')[0]);const c=card('bass',true);c.f.style='bounce';c.f.line=i;c.f.kn.push=0;c.f.kn.walk=0;applyCard(c);
       PL.forEach(p=>dropCache(p));stop();const sdv=sd();await ctx.suspend();start();const t0=S.nextT;MREC={t0,ev:[]};for(let s=0;s<64;s++){schedStep(S.nextT);S.nextT+=sdv}const E=MREC.ev;MREC=null;stop();await ctx.resume();
@@ -3208,7 +3208,7 @@ async def bass_pedal_bars(b, url):
     never for old saves. Render proof: the pedal bar renders exactly as if
     that bar's chord were home, and differs from the same card unflagged."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();S.scale='aeolian';S.key=0;applyScale();
+    r = await pg.evaluate('''async()=>{ensureAudio();CARDC_OLD=true;/* stage C: this test judges another mechanism on a pinned deal, so it deals the deck from before */S.scale='aeolian';S.key=0;applyScale();
       let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
       const clone=x=>JSON.parse(JSON.stringify(x));
       const ciOf=off=>{for(let i=0;i<CH.length;i++)if(CH[i]&&CH[i].off===off)return i;return 0;};
@@ -3463,21 +3463,21 @@ async def today_listening_sheet(b, url):
          AS SHIPPED live, comment, star advances */
       TN.i=0;TN.cur=null;tdDraw();await w(80);
       [...document.querySelectorAll('.tnplay button')][0].click();for(let i=0;i<60&&!S.playing;i++)await w(150); /* the kit gate holds start() until the kits render */
-      o.playing=S.playing&&REV.playing==='eight-house-r1';
+      o.playing=S.playing&&REV.playing==='cardc-keys-r1';
       [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
       o.side=TN.side;const cm=document.querySelector('.revcm');cm.value='pedal checked';
       cm.dispatchEvent(new Event('input'));
       [...document.querySelectorAll('.revstars button')][3].click();await w(900);
-      o.advanced=TN.i===1&&S.playing;o.saved=tdLoad()['eight-house-r1'];
+      o.advanced=TN.i===1&&S.playing;o.saved=tdLoad()['cardc-keys-r1'];
       o.text=tdText();
       closeSheet();await w(200);
       o.restored=ident()===before&&!S.playing;o.ident=[before,ident()];
       o.seenKept=!!(S.dealSeen&&S.dealSeen.zz===1);
       todaySheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
       return o}''')
-    want_ids = ['eight-house-r1', 'eight-italo-r7', 'eight-live-busy', 'eight-italo-strings', 'eight-hook-r7', 'pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic', 'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'dom-sus-live', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
-    check(r['n'] == 82 and r['ids'] == want_ids and len(set(r['ids'])) == 82, f"queue: {r['n']} {r['ids']}")
-    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/15 rated'), f"title/header: {r['title']} {r['header']}")
+    want_ids = ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic', 'str-pedal-guard', 'str-seam-cut', 'chord-colours-inkey', 'keys-passing-chord', 'band-feel-looser', 'hook-stays-in-key', 'str-turn-landing', 'str-vib-taper', 'str-resolution-pass', 'str-pass-live', 'str-pass-italo', 'str-pass-house', 'str-turn-both', 'vox-filter-family', 'dx-strings-ceiling', 'hook-peak-settles', 'house-piano-decays', 'str-sustain-match', 'hook-ceiling-line', 'bass-pass-root', 'bass-pass-italo', 'gtr-pass-ring', 'gtr-pass-knock', 'bass-pass-moog', 'arr-notcoherent-1', 'arr-notcoherent-18', 'str-pair-avoid', 'str-from-hook-with', 'str-from-hook-answer', 'str-from-hook-counter', 'str-from-hook-stabs', 'str-from-hook-run', 'hook-grown-motif', 'hook-grown-call', 'dom-six-italo', 'dom-six-house', 'dom-six-live', 'dom-sus-italo', 'dom-sus-house', 'dom-sus-live', 'hook-snd-brass-soft', 'hook-snd-horns-flute', 'hook-snd-space-sax', 'hook-snd-solina-fmstr', 'hook-snd-filter-square', 'hook-snd-odyssey-growl', 'hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens', 'pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'eight-house-r1', 'eight-italo-r7', 'eight-live-busy', 'eight-italo-strings', 'eight-hook-r7', 'hook-pat-vocal', 'hook-grown-line', 'arr-rubbing-10', 'arr-italo-23', 'tune-notcoherent-1', 'hook-room-melody', 'hook-room-chop', 'str-room-under', 'str-room-above']
+    check(r['n'] == 87 and r['ids'] == want_ids and len(set(r['ids'])) == 87, f"queue: {r['n']} {r['ids']}")
+    check(r['title'] == '🌙 TODAY' and r['header'].startswith('TODAY v') and r['header'].endswith('— 0/9 rated'), f"title/header: {r['title']} {r['header']}")
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     # cut 1500 x0.7: the hook rule's HOOKCUT_MUL lands on every HOOK2 cut
@@ -3488,8 +3488,8 @@ async def today_listening_sheet(b, url):
     check(not badb, f"sides with an empty bass: {badb}")
     check(all(r['stable'].values()), f"items identical on second setup: {r['stable']}")
     check(r['playing'] and r['side'] == 1, f"play + live side switch: {r}")
-    check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'TWO BARS OVER AND OVER', f"star saves + advances: {r['saved']}")
-    check(r['text'].split('\n')[0].endswith('— 1/15 rated') and r['text'].startswith('TODAY v') and 'eight-house-r1 | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
+    check(r['advanced'] and r['saved']['st'] == 4 and r['saved']['c'] == 'pedal checked' and r['saved']['side'] == 'ITS OWN RHYTHM', f"star saves + advances: {r['saved']}")
+    check(r['text'].split('\n')[0].endswith('— 1/9 rated') and r['text'].startswith('TODAY v') and 'cardc-keys-r1 | 4★' in r['text'] and 'pedal checked' in r['text'], f"copy text: {r['text'][:120]}")
     check(r['restored'] and r['resume'] == 1, f"groove restored, resume at first unrated (the second item follows the rated first): {r['restored']} {r['resume']} {(lambda a,b:(lambda i:[len(a),len(b),a[max(0,i-150):i+150],b[max(0,i-150):i+150]])(next((k for k in range(min(len(a),len(b))) if a[k]!=b[k]),-1)))(*r['ident'])}")
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
@@ -3518,7 +3518,7 @@ async def followup_rules(b, url):
     the bar-1 hold's top note (70) is cut at the barline and re-attacked as 69
     (the F chord's 3rd), the other voices of the stab untouched."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();
+    r = await pg.evaluate('''async()=>{ensureAudio();CARDC_OLD=true;/* stage C: this test judges another mechanism on a pinned deal, so it deals the deck from before */
       let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
       const ciOf=off=>{for(let i=0;i<CH.length;i++)if(CH[i]&&CH[i].off===off)return i;return 0;};
       const o={};
@@ -3565,7 +3565,7 @@ async def perf_layer_accents(b, url):
     with the identical accent map but every accented note ON the grid (timing
     follows the accent)."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();hookPatSet(true);/* the bench bed is VOCAL HOOK as Wim approved it by ear (v1.807), before the hook rewrite */
+    r = await pg.evaluate('''async()=>{ensureAudio();CARDC_OLD=true;/* stage C: this test judges another mechanism on a pinned deal, so it deals the deck from before */hookPatSet(true);/* the bench bed is VOCAL HOOK as Wim approved it by ear (v1.807), before the hook rewrite */
       let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
       const ciOf=off=>{for(let i=0;i<CH.length;i++)if(CH[i]&&CH[i].off===off)return i;return 0;};
       S.key=0;S.scale='aeolian';applyScale();S.slots=[0,8,3,10].map(ciOf);S.bpm=112;
@@ -3710,7 +3710,7 @@ async def today_ratings_migration(b, url):
       localStorage.setItem('dd_tonight',JSON.stringify({'drums-disco':{st:4,c:'first new',side:'CALIBRATED'},
         'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'}}));
       localStorage.setItem('dd_tonight3',JSON.stringify({'t3-italo':{st:5,c:'lines checked',side:'NEW LINE'}}));
-      localStorage.setItem('dd_today',JSON.stringify({'eight-house-r1':{st:3,c:'today wins',side:'EIGHT BARS'},
+      localStorage.setItem('dd_today',JSON.stringify({'cardc-keys-r1':{st:3,c:'today wins',side:'ON THE BEAT'},
         'drums-disco':{st:2,c:'today version',side:'OLD POCKET'}}));
       todaySheet();await w(150);
       const o={resume:TN.i,load:tdLoad(),text:tdText(),
@@ -3724,10 +3724,10 @@ async def today_ratings_migration(b, url):
     L = r['load']
     check(L['drums-disco']['st'] == 2 and L['drums-disco']['c'] == 'today version', f"dd_today wins on conflict: {L.get('drums-disco')}")
     check(L['t3-italo']['st'] == 5 and L['t3-italo']['c'] == 'lines checked' and L['t3-italo']['side'] == 'NEW LINE', f"tonight3 rating migrated intact: {L.get('t3-italo')}")
-    check(L['eight-house-r1']['st'] == 3 and L['eight-house-r1']['c'] == 'today wins', f"dd_today rating kept: {L.get('eight-house-r1')}")
+    check(L['cardc-keys-r1']['st'] == 3 and L['cardc-keys-r1']['c'] == 'today wins', f"dd_today rating kept: {L.get('cardc-keys-r1')}")
     check(r['persisted'].get('t3-italo', {}).get('st') == 5 and r['persisted'].get('fit-gentle-1', {}).get('st') == 5, f"merged store written back to dd_today: {list(r['persisted'])}")
     check(r['legacy3'].get('t3-italo', {}).get('st') == 5 and r['legacy2'].get('drums-disco', {}).get('st') == 4, 'legacy stores left untouched as backup')
-    check(r['text'].split('\n')[0].endswith('— 1/15 rated') and 'eight-house-r1 | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
+    check(r['text'].split('\n')[0].endswith('— 1/9 rated') and 'cardc-keys-r1 | 3★' in r['text'] and 'today wins' in r['text'], f"copy text counts only queue ratings: {r['text'][:100]}")
     check('fit-gentle-1' not in r['text'] and 'old rating' not in r['text'], 'ratings for ids outside the queue are stored, never shown or copied')
     check('drums-disco |' not in r['text'] and 't3-italo |' not in r['text'], 'ratings for ids removed in v1.769 are stored, never shown or copied')
     check(r['resume'] == 1, f"resume at first unrated across all stores (the first item rated, the second is next): {r['resume']}")
@@ -3827,8 +3827,8 @@ async def today_queue_reset(b, url):
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == ['eight-house-r1', 'eight-italo-r7', 'eight-live-busy', 'eight-italo-strings', 'eight-hook-r7', 'pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic'], f"live queue: {r['on']}")
-    check(r['reset'] == 0 and r['all'] == 82, f"the retired definitions are deleted, not just off: {r}")
+    check(r['on'] == ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic'], f"live queue: {r['on']}")
+    check(r['reset'] == 0 and r['all'] == 87, f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4016,7 +4016,7 @@ async def chank_chord_guard_moves_only_unspelled_neighbours(b, url):
     migration (50k-gtrpass.js) gtrGuard at the dealt strokes is the GTRPASS_OLD path;
     with the pass on the forced figure must sound a tone legal() allows."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
+    r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};CARDC_OLD=true;/* stage C: this test judges another mechanism on a pinned deal, so it deals the deck from before */
       const o={};
       /* unit cases on chord 0 (m9: t 0,3,7,10 / v 3,7,10,14) in C (key 0) */
       S.key=0;S.scale='aeolian';applyScale();S.players.keys.spec={col:'nine'};
@@ -4198,7 +4198,8 @@ async def ceiling_shifts_the_whole_line_not_the_top_notes(b, url):
       const o={title:(S.players.lead.spec||{}).hookN,shift:leadLineShift(S.players.lead.spec.hook)};
       o.fixed=await posts(false); o.old=await posts(true); FOLD_OLD=false;
       /* a line that never crosses: deal hooks until one has no line shift, compare posts */
-      o.low=null;HOOKDOWN_OLD=false;
+      o.low=null;HOOKDOWN_OLD=false;CARDC_OLD=true;
+      {let a=7>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};} /* stage C: the loop's dice were unseeded (the queue's first item drew from them) */
       for(let d=0;d<40&&!o.low;d++){for(const q of PL)applyCard(dealPass(q)[0]);
         const hk=S.players.lead.spec&&S.players.lead.spec.hook;
         if(hk==null||leadLineShift(hk)!==0)continue;
@@ -4615,13 +4616,13 @@ async def today_batches_of_six(b, url):
       o.hop=!!hopBtn;
       if(hopBtn){hopBtn.click();await w(500);o.hopTo=TODAY[TN.i].id;o.hdr2=document.querySelector('.tnbatch')?.textContent||''}
       closeSheet();return o}''')
-    check(r['order'] == ['eight-house-r1', 'eight-italo-r7', 'eight-live-busy', 'eight-italo-strings', 'eight-hook-r7', 'pown-live-drummer', 'pown-house-drummer', 'pown-italo-strings', 'pown-live-keys', 'pown-italo-hook', 'drum-pickup-ghost', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic'], f"the queue is the live items, in order: {r['order']}")
-    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 6, 3], f"the active queue is two batches of 6 and one of 3: {len(r['order'])} items, sizes {r['sizes']}")
-    check(r['first'] == 'eight-house-r1' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
-    check(r['walk'] == ['eight-house-r1', 'eight-italo-r7', 'eight-live-busy', 'eight-italo-strings', 'eight-hook-r7', 'pown-live-drummer', 'pown-live-drummer', 'pown-live-drummer'], f"SKIP walks the batch and stops at its end: {r['walk']}")
+    check(r['order'] == ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'hook-up-softhorns', 'hook-up-ridestab', 'hook-up-velvetstab', 'vox-big-mic'], f"the queue is the live items, in order: {r['order']}")
+    check(len(r['order']) == r['nOn'] and r['sizes'] == [6, 3], f"the active queue is one batch of 6 and one of 3: {len(r['order'])} items, sizes {r['sizes']}")
+    check(r['first'] == 'cardc-keys-r1' and r['hdr1'] == 'BATCH 1 · 1 of 6 · 0 of 6 rated', f"opens on batch 1 with its header: {r['first']} / {r['hdr1']}")
+    check(r['walk'] == ['cardc-keys-r1', 'cardc-keys-r7', 'cardc-keys-wurli', 'cardc-gtr-r1', 'cardc-gtr-italo', 'hook-up-softhorns', 'hook-up-softhorns', 'hook-up-softhorns'], f"SKIP walks the batch and stops at its end: {r['walk']}")
     check('still to rate' in r['endSay'] and r['noHop1'], f"the batch end explains itself and no hop is offered before the batch is done: {r['endSay']}")
-    check(r['atFull'] == 'eight-house-r1' and r['hdrFull'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated', f"fully rated, batch 1 reopens at its head with the full count: {r['atFull']} / {r['hdrFull']}")
-    check(r['hop'] and r['hopTo'] == 'pown-house-drummer' and r['hdr2'] == 'BATCH 2 · 1 of 6 · 6 of 6 rated', f"batch 1 done offers the hop, and batch 2 opens on its first item: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
+    check(r['atFull'] == 'cardc-keys-r1' and r['hdrFull'] == 'BATCH 1 · 1 of 6 · 6 of 6 rated', f"fully rated, batch 1 reopens at its head with the full count: {r['atFull']} / {r['hdrFull']}")
+    check(r['hop'] and r['hopTo'] == 'hook-up-ridestab' and r['hdr2'] == 'BATCH 2 · 1 of 3 · 3 of 3 rated', f"batch 1 done offers the hop, and batch 2 opens on its first item: {r.get('hop')} {r.get('hopTo')} / {r.get('hdr2')}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -6169,7 +6170,7 @@ async def strings_marks_creep_and_runup(b, url):
     bar's chord and arrived wrong by the same move). The dealt creep card carries the mark at its
     corpus rate; chromup is retired from dealing (STR_SKIP) and lives on as the user-placed mark."""
     pg = await page(b, url)
-    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
+    r = await pg.evaluate("""async()=>{CARDC_OLD=true;/* stage C: a pinned deal, the deck from before */const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
       const tapKey=word=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
       const tapSlim=word=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k)k.click();};
       MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^MY STRINGS/.test(o.n));
@@ -6196,7 +6197,7 @@ async def strings_marks_creep_and_runup(b, url):
     await pg.close()
     for (wd, ht) in [(412, 891), (360, 640)]:
         pg = await page(b, url, wd, ht)
-        r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
+        r = await pg.evaluate("""async()=>{CARDC_OLD=true;/* stage C: a pinned deal, the deck from before */const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
           MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^MY STRINGS/.test(o.n));
           S.mineNew=true;mineSheet('hstr','write');await w(80);B('START EMPTY').click();await w(150);stop();
           out.keys=['CREEP','RUN-UP'].map(lab=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===lab);
@@ -6426,7 +6427,7 @@ async def arranger_articulation_marks(b, url):
     layers except bass silent after beat 1), HOLD (OUTRO bar 1: one sustained note).
     Unmarked bars are the dealt patterns themselves."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{let s0=9;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();hookPatSet(true);GROWN_OLD=true;/* the pinned seed deals from the hook library as it was before the rewrite (v1.912) */newLoop();
+    r = await pg.evaluate('''async()=>{let s0=9;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();hookPatSet(true);GROWN_OLD=true;CARDC_OLD=true;/* stage C: a pinned deal, the deck from before *//* the pinned seed deals from the hook library as it was before the rewrite (v1.912) */newLoop();
       for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealPass(q)[0];if(c)applyCard(c)}
       for(const q of Object.keys(S.players)){const sp=S.players[q].spec;if(sp&&sp.runs){S.players[q].spec={...sp,runs:-1};dropCache(q)}}
       const o={stamps:{peak:[blockPlan(6,0)[3].artic,blockPlan(6,0)[7].artic],brk:blockPlan(5,0)[0].artic,

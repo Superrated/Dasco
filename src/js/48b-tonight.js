@@ -93,6 +93,7 @@ const TN_SIDE = {
   pickup: v => (v ? 'NO PICKUP GHOST' : 'PICKUP GHOST (AS SHIPPED)'),
   eight: v => (v ? 'EIGHT BARS' : 'TWO BARS OVER AND OVER'),
   eighthook: v => (v ? 'THE HOOK ANSWERS' : 'THE HOOK AS WRITTEN'),
+  cardc: v => (v ? 'ON THE BEAT' : 'ITS OWN RHYTHM'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
   dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
@@ -132,6 +133,7 @@ function tnResetAB() {
   PHRASE_OWN_OLD = false; /* PHRASE ENDS, ONE OWNER (align-to-corpus stage A): on beta for Wim's ear, the old phrase ends stay reachable */
   PICKUP_OLD = true; /* THE SOFT SNARE PICKUP: stays until Wim has judged it (ghost notes are not steered on the corpus) */
   EIGHT_OLD = false; /* EIGHT BARS (align-to-corpus stage B): on beta for Wim's ear, the bars as before stay reachable */
+  CARDC_OLD = false; /* ON THE BEAT (align-to-corpus stage C): on beta for Wim's ear, the old deal stays reachable */
   EB_HOOK = true;
   PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = false; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK, GROWN CALL: Wim rated them 2026-12-18, shipped on */
   if (typeof hookEchoSet === 'function') hookEchoSet();
@@ -306,6 +308,8 @@ function tnSetup(x) {
   if (x.kind === 'eight' || x.kind === 'eighthook') PHRASE_OWN_OLD = false;
   EIGHT_OLD = x.kind === 'eight' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'eighthook';
   EB_HOOK = x.kind === 'eighthook' ? !!x.sides[TN && TN.side ? TN.side : 0] : true;
+  /* ON THE BEAT: every item deals as it did when it was built (the cardc items swap one rhythm on a saved groove) */
+  CARDC_OLD = true;
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -515,6 +519,7 @@ function tnSetup(x) {
   if (x.kind === 'domsoft') domSoftSet(x.sides[TN && TN.side ? TN.side : 0] || 0); /* the chords are built again for this side, the dealt cards stay */
   if (x.kind === 'grownmel') grownSide(!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'strcard') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  if (x.kind === 'cardc') rhySwapSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'grownflav') grownSide(false, x.sides[TN && TN.side ? TN.side : 0] ? x.flav : 0);
   S.loop8 = false;
   S.follow = {};
@@ -594,6 +599,8 @@ function tnApply(x, side) {
     grownSide(!v); /* GROWN MELODIC: the line is grown again from the same dice, old way or new */
   } else if (x.kind === 'pickup') {
     PICKUP_OLD = !v; /* THE SOFT SNARE PICKUP: read at the drums' pattern fetch, so the side switches live */
+  } else if (x.kind === 'cardc') {
+    rhySwapSide(x, !!v); /* ON THE BEAT: one part's rhythm swaps, the rest of the groove stays */
   } else if (x.kind === 'eight') {
     EIGHT_OLD = !v; /* EIGHT BARS: read at the pattern fetch, so the side switches live at the next bar */
   } else if (x.kind === 'eighthook') {

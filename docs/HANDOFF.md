@@ -33,8 +33,10 @@ every later stage (needs the private corpus repo's `sections8.json`). **Stage A 
 one owner stays on, the soft snare pickup stays (`PICKUP_OLD`). Export: `docs/listening/today-2026-12-18-v1.922-phrase-ends.txt`. **Next: stage B** (Wim, 2026-12-18:
 B before C). **Stage B (eight bars instead of four plus four) is on beta v1.925** (`50a2-eight-bars.js`, `EIGHT_OLD`, `EB_HOOK`:
 bass, chords and guitar change a start in two of bars 2, 3, 6, 7, the hook one note in bar 6 or 7; results and what is not met in
-`docs/listening/scoreboard-2026-12-18-stage-b.md`). Wim's ear (blind, `docs/listening/today-2026-12-18-v1.925-eight-bars.txt`): a draw, 1 for, 1 against (`r7`), 3 the same; it stays on. **Next: stage C**
-(`docs/handoffs/align-stage-c.md`).
+`docs/listening/scoreboard-2026-12-18-stage-b.md`). Wim's ear (blind, `docs/listening/today-2026-12-18-v1.925-eight-bars.txt`): a draw, 1 for, 1 against (`r7`), 3 the same; it stays on. **Stage C (where in the
+bar the chord parts play) is on beta v1.926** (`22-pattern-libraries.js`, `CARDC_OLD`: keys and guitar rhythms that state the beat,
+`KEYS_BEAT` at indexes 4000 + i; `docs/listening/scoreboard-2026-12-18-stage-c.md`). Waiting for Wim's ear: the five ON THE BEAT items.
+**Next: stage D** (`docs/handoffs/align-stage-d.md`).
 
 **Main line: the wrong-notes programme = the simplification spec** (`~/workspace/dasco-simplification/SPEC.md`,
 mechanism census in `docs/mechanism-registry.md`). One chord track + one legality function, then each part

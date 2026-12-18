@@ -975,6 +975,66 @@ const TODAY = [
     sides: [true, false],
     grv: 'r22'
   },
+  /* ON THE BEAT (2026-12-18, align-to-corpus stage C, 22-pattern-libraries.js, CARDC_OLD). The keys started 37% of their
+     chords on the beat and 45% on the "and" (records 51 / 30), the guitar 26 / 48 (37 / 32): the written rhythms leaned off
+     the beat. New rhythms that state the beat (KEYS_BEAT, KEYS_HELD, GTR_LIB) and a per-world lean in the deal. A deal-time
+     change cannot be heard on one saved groove, so each item swaps ONE part's rhythm on a saved groove (rhySwapSide): the
+     card's own rhythm against a new one, both generated now (a saved pattern can carry the thinning of its old deal). Lab, 200 grooves: keys 51 / 33, guitar 32 / 38. */
+  {
+    id: 'cardc-keys-r1',
+    g: 'ON THE BEAT',
+    t: 'ON THE BEAT · YOUR GROOVE #1: THE RHODES',
+    q: 'Your groove #1, everything the same but the Rhodes. On one side it stabs only on the off-beats, its own rhythm. On the other it plays on the one, the three and the four, with one push in between. Which groove would you rather hear again?',
+    kind: 'cardc',
+    part: 'keys',
+    l: 4003,
+    sides: [true, false],
+    grv: 'r1'
+  },
+  {
+    id: 'cardc-keys-r7',
+    g: 'ON THE BEAT',
+    t: 'ON THE BEAT · YOUR GROOVE #7: THE CLAVINET',
+    q: 'Your groove #7, everything the same but the clavinet. On one side it plays around the beat, its own rhythm. On the other it hits the one and the three, each with a quick double stab. Which groove would you rather hear again?',
+    kind: 'cardc',
+    part: 'keys',
+    l: 4005,
+    sides: [true, false],
+    grv: 'r7'
+  },
+  {
+    id: 'cardc-keys-wurli',
+    g: 'ON THE BEAT',
+    t: 'ON THE BEAT · LIVE: THE WURLITZER',
+    q: 'A saved LIVE groove, everything the same but the Wurlitzer. On one side it plays a few off-beat stabs, its own rhythm. On the other it holds the one and the three in one bar and hits the backbeat in the next. Which groove would you rather hear again?',
+    kind: 'cardc',
+    part: 'keys',
+    l: 4004,
+    sides: [true, false],
+    grv: 'w18'
+  },
+  {
+    id: 'cardc-gtr-r1',
+    g: 'ON THE BEAT',
+    t: 'ON THE BEAT · YOUR GROOVE #1: THE GUITAR',
+    q: 'Your groove #1, everything the same but the guitar. On one side it rings on the off-beats, its own rhythm. On the other it chanks on every beat with a soft scratch in between. Which groove would you rather hear again?',
+    kind: 'cardc',
+    part: 'chank',
+    gi: 28,
+    sides: [true, false],
+    grv: 'r1'
+  },
+  {
+    id: 'cardc-gtr-italo',
+    g: 'ON THE BEAT',
+    t: 'ON THE BEAT · ITALO: THE GUITAR',
+    q: 'A saved ITALO groove, everything the same but the guitar. On one side it chops and rings around the beat, its own rhythm. On the other it hits every beat with a muted 16th before the next one. Which groove would you rather hear again?',
+    kind: 'cardc',
+    part: 'chank',
+    gi: 27,
+    sides: [true, false],
+    grv: 'g1141336'
+  },
   /* EIGHT BARS, NOT FOUR PLUS FOUR (2026-12-18, align-to-corpus stage B, 50a2-eight-bars.js, EIGHT_OLD). After stage A
      every part but the phrase-end owner looped over two bars. Now bass, chords and guitar each change one start (move it,
      leave it out, add one) in two of bars 2, 3, 6, 7 (three in LIVE), and the hook repeats or moves one note in bar 6 or
@@ -1140,28 +1200,28 @@ const TODAY_KEEP = [
   'eight-italo-r7',
   'eight-live-busy',
   'eight-italo-strings',
-  'eight-hook-r7'
+  'eight-hook-r7',
+  'cardc-keys-r1',
+  'cardc-keys-r7',
+  'cardc-keys-wurli',
+  'cardc-gtr-r1',
+  'cardc-gtr-italo'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
 });
-/* THE QUEUE NOW (Wim, 2026-12-18: "remove everything except this and the edited sounds"): the sheet shows the EIGHT
-   BARS items first (stage B), then the phrase ends of stage A and the hook sounds still open. Every other item is PARKED: its definition, flag,
+/* THE QUEUE NOW (Wim, 2026-12-18: "remove everything except this and the edited sounds"): the sheet shows the ON
+   THE BEAT items first (stage C), then the hook sounds and BIG MIC still open. The phrase-end (stage A) and EIGHT BARS
+   (stage B) items are rated (docs/listening/today-2026-12-18-v1.925-eight-bars.txt) and parked. Every other item is PARKED: its definition, flag,
    ratings and tests stay, the sheet skips it. The 42 items he rated on 2026-12-18 are in docs/listening/; the six
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
    by adding it here. */
 const TODAY_NOW = [
-  'eight-house-r1',
-  'eight-italo-r7',
-  'eight-live-busy',
-  'eight-italo-strings',
-  'eight-hook-r7',
-  'pown-live-drummer',
-  'pown-house-drummer',
-  'pown-italo-strings',
-  'pown-live-keys',
-  'pown-italo-hook',
-  'drum-pickup-ghost',
+  'cardc-keys-r1',
+  'cardc-keys-r7',
+  'cardc-keys-wurli',
+  'cardc-gtr-r1',
+  'cardc-gtr-italo',
   'hook-up-softhorns',
   'hook-up-ridestab',
   'hook-up-velvetstab',

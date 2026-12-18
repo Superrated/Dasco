@@ -37,7 +37,8 @@ let PERC_T = null,
   GTR_LINES = null,
   KEYS_LIB = null,
   KEYS_HELD = null,
-  KEYS_NEW = null;
+  KEYS_NEW = null,
+  KEYS_BEAT = null;
 function loadPatterns(d) {
   PERC_T = d.PERC_T;
   PERC_VAR = d.PERC_VAR;
@@ -50,6 +51,7 @@ function loadPatterns(d) {
   KEYS_LIB = d.KEYS_LIB;
   KEYS_HELD = d.KEYS_HELD;
   KEYS_NEW = d.KEYS_NEW;
+  KEYS_BEAT = d.KEYS_BEAT || {}; /* ON THE BEAT (stage C): the keys rhythms that state the beat, indexes 4000 + i */
 }
 /* not dealt any more (0-based): same rhythm as a sibling, 16 notes in every bar, or three notes and every bar the same */
 const BASS_SKIP = {
@@ -294,6 +296,65 @@ function bassDealLine(st) {
   return P[P.length - 1];
 }
 const keysAll = k => (KEYS_LIB[k] || KEYS_LIB.piano).concat(KEYS_NEW[k] || KEYS_NEW.piano);
+/* ---------- ON THE BEAT (align-to-corpus stage C, 2026-12-18) ----------
+   On the 200 lab grooves the keys started 37% of their chords on the beat and 45% on the "and" (records 51 / 30), the
+   guitar 26% / 48% (37 / 32). The written rhythms were the cause: the EP library starts 14% on the beat, 59% on the "and".
+   New keys rhythms that state the beat live in their own table, KEYS_BEAT (chords on 1 and 3, backbeat stabs, pumping
+   quarters, clav pickups into the beat, brass that lands with the drums), with their own indexes (4000 + i): keysAll
+   and every 3000 index stay exactly as they were, because a 3000 index wraps by its library's length when a card's
+   sound moves to another library, and a longer library would change what a saved groove plays. Held-chord rhythms are
+   appended to KEYS_HELD (a card keeps the rhythm itself, not an index) and 16th chank with the accent on the beat to
+   GTR_LIB (a guitar index never wraps), so every saved groove plays as before. The deal then leans toward rhythms that state the beat, per world:
+   weight = exp(tilt x (beat share - "and" share)) over the whole deck, so every rhythm stays in it. HOUSE is not tilted
+   (decision 4: its records are not the target); the new rhythms are dealt there at their plain share.
+   CARDC_OLD = the deal as before (the new rhythms never dealt, no tilt); reset by tnResetAB. */
+let CARDC_OLD = false;
+const GTR_N0 = 26 /* GTR_LIB entries before stage C */,
+  CARDC_TILT = { keys: { live: 3, boogie: 0.5, italo: 1, cosmic: 1 }, chank: { live: 2.4, boogie: 2.6, italo: 3, cosmic: 2 } };
+/* a rhythm's lean: (starts on the beat - starts on the "and") / starts; the guitar's muted and dead strokes count half */
+function cardcLean(q) {
+  let n = 0,
+    b = 0,
+    a = 0;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i];
+    if (!c || c === '.' || c === ' ') continue;
+    const w = c === 'm' || c === 'd' ? 0.5 : 1;
+    n += w;
+    if (i % 4 === 0) b += w;
+    else if (i % 4 === 2) a += w;
+  }
+  return n ? (b - a) / n : 0;
+}
+const cardcTilt = part => {
+  if (CARDC_OLD) return 0;
+  const w = typeof worldId === 'function' ? worldId() : null;
+  return (w && CARDC_TILT[part][w]) || 0;
+};
+/* a held-chord card for a new deal, from the given KEYS_HELD entries: under CARDC_OLD exactly the pick from before (the first
+   nine entries, a plain rnd), otherwise every entry, leaned toward the beat per world like the rhythms */
+const KEYS_HELD_N0 = 9;
+function keysHeldPick(list) {
+  if (CARDC_OLD) return rnd(list.filter(x => KEYS_HELD.indexOf(x) < KEYS_HELD_N0));
+  const t = cardcTilt('keys');
+  if (!t) return rnd(list);
+  const W = list.map(x => Math.exp(t * cardcLean(x.own)));
+  let r = Math.random() * W.reduce((a, b) => a + b, 0);
+  for (let j = 0; j < list.length; j++) if ((r -= W[j]) < 0) return list[j];
+  return list[list.length - 1];
+}
+const keysBeat = k => KEYS_BEAT[k] || KEYS_BEAT.piano || [];
+/* the guitar's rhythm for a new card: every pattern but the skipped ones, leaned toward the beat per world */
+function gtrDealG() {
+  const ok = [];
+  for (let i = 0; i < GTR_LIB.length; i++) if (!GTR_SKIP.includes(i) && (!CARDC_OLD || i < GTR_N0)) ok.push(i);
+  const t = cardcTilt('chank');
+  if (!t) return ok[Math.floor(Math.random() * ok.length)];
+  const W = ok.map(i => Math.exp(t * cardcLean(GTR_LIB[i])));
+  let r = Math.random() * W.reduce((x, y) => x + y, 0);
+  for (let j = 0; j < ok.length; j++) if ((r -= W[j]) < 0) return ok[j];
+  return ok[ok.length - 1];
+}
 /* v1.005 can PUSH move anything in this rhythm? It needs a chord on the one of a bar with a free (or soft) 16th before it */
 function keysPushable(kk, l) {
   if (l == null) return false;
@@ -306,6 +367,10 @@ function keysPushable(kk, l) {
   return false;
 }
 function keysRhy(kk, l) {
+  if (l >= 4000) {
+    const B = keysBeat(kk);
+    if (B.length) return B[(l - 4000) % B.length];
+  }
   if (l >= 3000) {
     const A = keysAll(kk);
     return A[(l - 3000) % A.length];
@@ -356,37 +421,50 @@ function keysDealOff(snd) {
   return ok.length ? 3000 + ok[Math.floor(Math.random() * ok.length)] : null;
 }
 function keysDealL(snd) {
-  const A = keysAll(snd),
+  /* the deck as rhythm indexes: 3000 + i (keysAll), and with stage C 4000 + j (KEYS_BEAT) */
+  const A0 = keysAll(snd),
     skip = KEYS_SKIP[snd] || [],
-    ok = A.map((_, i) => i).filter(i => !skip.includes(i)),
-    four = ok.filter(i => A[i].length > 32),
-    one = ok.filter(i => A[i].length <= 32),
+    ok = A0.map((_, i) => 3000 + i)
+      .filter(l => !skip.includes(l - 3000))
+      .concat(CARDC_OLD ? [] : keysBeat(snd).map((_, j) => 4000 + j)),
+    A = l => keysRhy(snd, l),
+    four = ok.filter(l => A(l).length > 32),
+    one = ok.filter(l => A(l).length <= 32),
     P = Math.random() < 0.6 && four.length ? four : one.length ? one : ok;
   /* v1.778 CORPUS FIX: philly's records carry the richest keys in the corpus (13 notes/bar)
      while the app under-dealt them (10.3) — in the live world the rhythm pick now leans
      toward the denser comping rhythms (a kernel on the rhythm's own hits/bar, blended with
      the uniform pick; every rhythm stays in the deck). Other worlds keep the plain pick. */
+  /* ON THE BEAT (stage C): the tilt toward rhythms that state the beat, per world; it multiplies the live kernel below */
+  const tilt = cardcTilt('keys'),
+    lean = l => (tilt ? Math.exp(tilt * cardcLean(A(l))) : 1);
   if (typeof worldId === 'function' && worldId() === 'live' && P.length > 1) {
-    const hits = i => {
-        const q = A[i];
+    const hits = l => {
+        const q = A(l);
         let n = 0;
         for (let s = 0; s < q.length; s++) if (q[s] && q[s] !== '.') n++;
         return n / (q.length / 16);
       },
       K = P.map(i => Math.exp(-0.5 * Math.pow((hits(i) - 4.3) / 1.1, 2)));
-    let tw = 0;
+    let tw = 0,
+      j0 = 0;
     const W = K.map(k => {
-      const w = 0.35 + 0.65 * k;
+      const w = (0.35 + 0.65 * k) * lean(P[j0++]);
       tw += w;
       return w;
     });
     let r = Math.random() * tw;
     for (let j = 0; j < P.length; j++) {
       r -= W[j];
-      if (r < 0) return 3000 + P[j];
+      if (r < 0) return P[j];
     }
   }
-  return 3000 + P[Math.floor(Math.random() * P.length)];
+  if (tilt && P.length > 1) {
+    const W = P.map(lean);
+    let r = Math.random() * W.reduce((x, y) => x + y, 0);
+    for (let j = 0; j < P.length; j++) if ((r -= W[j]) < 0) return P[j];
+  }
+  return P[Math.floor(Math.random() * P.length)];
 }
 const GTR_SKIP = [
     21, 5

@@ -1410,7 +1410,7 @@ function dealNoTwins(p, out, C, setSnd) {
           const h = KEYS_HELD.filter(x => !heldUsed.includes(x.n)),
             useHeld = !SUSTAIN.has(c.snd) && h.length && t % 2 === 1;
           if (useHeld) {
-            const x = rnd(h);
+            const x = keysHeldPick(h); /* ON THE BEAT (stage C) */
             c.f.own = x.own;
             c.f.ownLen = x.len;
             c.f.heldN = x.n;
@@ -1436,7 +1436,14 @@ function dealNoTwins(p, out, C, setSnd) {
           cands = C.filter(
             x => x && !out.includes(x) && !titles.has(x.title) && !snds.has(x.snd) && !sigs.includes(dealSig(x))
           ),
-          rep = dealInsert(cands, c, true); /* must: a detected twin never stays silently (fault hunt 2026-12-15) */
+          rep0 = dealInsert(cands, c, true); /* must: a detected twin never stays silently (fault hunt 2026-12-15) */
+        let rep = rep0;
+        /* the candidates ran out (every one shares a title, a sound or a rhythm): deal fresh cards until one is not a twin
+           (stage C: the new deck moved the dice onto a percussion deal that kept a twin; CARDC_OLD keeps the old deal) */
+        for (let k = 0; !rep && !CARDC_OLD && k < 8; k++) {
+          const x = card(p, false);
+          if (x && !titles.has(x.title) && !snds.has(x.snd) && !sigs.includes(dealSig(x))) rep = dealScore(x);
+        }
         if (rep) {
           out[i] = rep;
           sg = dealSig(rep);
@@ -1582,6 +1589,36 @@ function strCardSide(x, on) {
     ['pat', 'patB', 'spec', 'rs', 'dens', 'kept', 'mor'].forEach(k => (P[k] = c[k]));
     dropCache('hstr');
   }
+  dirty();
+}
+/* ON THE BEAT (stage C, TODAY kind 'cardc'): one part's rhythm swapped on a saved groove, the rest of the groove as saved.
+   on = the keys play x.l (a KEYS_BEAT index, 4000 + i) or the guitar x.gi (a GTR_LIB index); off = the card as saved, its own
+   rhythm. */
+function rhySwapSide(x, on) {
+  const p = x.part,
+    P = S.players && S.players[p],
+    G = typeof TODAY_GROOVES !== 'undefined' && TODAY_GROOVES[x.grv],
+    P0 = G && G.players && G.players[p];
+  if (!P || !P0) return;
+  const c = JSON.parse(JSON.stringify(P0));
+  ['pat', 'patB', 'spec', 'rs', 'dens', 'kept', 'mor'].forEach(k => (P[k] = c[k]));
+  if (on) {
+    P.spec = { ...(P.spec || {}) };
+    if (p === 'keys') {
+      P.spec.l = x.l;
+      ['own', 'ownN', 'ownLen', 'heldN'].forEach(k => delete P.spec[k]);
+      if (P.spec.kn && P.spec.kn.push && !keysPushable(keysKind(), x.l)) delete P.spec.kn.push;
+    } else {
+      P.spec.g = x.gi;
+      ['own', 'line'].forEach(k => delete P.spec[k]);
+    }
+  }
+  /* both sides are generated now, from the card as saved and from the swapped card: a saved pattern can carry the thinning
+     of the deal it came from, and regenerating only one side would compare densities, not where the part plays */
+  P.kept = false;
+  P.mor = null;
+  dropCache(p);
+  regen(p);
   dirty();
 }
 function dealPass(p) {
@@ -1840,7 +1877,8 @@ function dealPass(p) {
     if (p === 'keys') {
       const isOff = c => c.f && c.f.l != null && keysOffFrac(c.snd, c.f.l) >= 0.55,
         canStab = c => c.f && c.f.chords && !c.mine && !c.mem && !c.f.heldN && !SUSTAIN.has(c.snd);
-      let need = 2 - out.filter(isOff).length;
+      /* ON THE BEAT (stage C): one off-beat stab card in the four, not two (the records comp on the beat half the time) */
+      let need = (CARDC_OLD ? 2 : 1) - out.filter(isOff).length;
       for (const c of out) {
         if (need <= 0) break;
         if (isOff(c) || !canStab(c)) continue;
