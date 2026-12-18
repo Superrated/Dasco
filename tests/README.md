@@ -13,7 +13,8 @@ the -1 dB limiter ceiling, no strong-beat note clashes in random songs, and phon
 
 ## Running only what matters (2026-12-15)
 - `python3 tests/run.py --changed` — the tests that use the functions/constants you changed in `src/js` since
-  `origin/main` (committed and uncommitted), plus `first_start_and_autosave`. Names nearly every test touches
+  `origin/main` (committed and uncommitted), plus `first_start_and_autosave`. `tools/quickcheck.sh` passes
+  `TEST_BASE=origin/beta` by itself when HEAD is closer to beta than to main (2026-12-18). Names nearly every test touches
   (e.g. `stop`) are ignored; they are covered by `--core`. Other base: `TEST_BASE=<commit>`.
 - `python3 tests/run.py --core` — 22 fast tests guarding what a user touches: start, walk, saving, settings, layout,
   hints, export, recorder, limiter, song start, bass follows chords, parts fit, editor copy, TODAY, dealing. ~2 min.

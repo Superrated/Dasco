@@ -85,6 +85,11 @@ card's state change without audio/screen (pickStyle = styleApply + preview). `PL
 NOTE_ONLY with no audio context) lets the planning path step around audio-only work, so a deal + 8-bar note
 plan runs with no browser (~30 ms; `tools/fastlane/plan.mjs`). Harness suites: `node tools/harness/run.mjs`
 (~1 s; quickcheck runs it). `scorecard.py run-node` = the scorecard table in ~4 s.
+- **Tests on beta (2026-12-18):** `quickcheck.sh` now counts `--changed` against origin/beta when HEAD is closer to it than to
+  main (it picked ~117 tests against main); set `TEST_BASE` to override. Seeded/pinned: `engine_conflicts_fixed`,
+  `tweak_page_honesty_batch` (stable now) and `no_strong_beat_clashes`, which now FAILS EVERY RUN instead of 1 in 5 — a real
+  fault, not flakiness: the hook holds the key's 4th/tonic over a dominant 7th a semitone above its 3rd (A over E7, G over D7;
+  TWO-HAND BOUNCE, GOSPEL ROLLS). `DOMSOFT='sus'` would fix that case; see docs/todo/hook-layer-todo.md.
 - **Node = playback (2026-12-17, branch `work/strings-migration`, on beta):** the audio has its own dice (`ARND`) and the four
   leaks between the planners and playback are closed (hook bookkeeping on the note path, ornaments without a ctx, the LIGHT
   stab fallback, the scorecard's own storage/dice). `tools/lab/parity.py`: Node = Chrome 24/24 frozen grooves. Once on main,

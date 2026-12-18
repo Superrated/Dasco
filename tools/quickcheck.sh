@@ -9,6 +9,18 @@ nice -n 10 python3 build.py >/dev/null
 echo "== Node harness (whole-app deal + plan, pure-logic suites; seconds)"
 node tools/harness/run.mjs | tail -1
 echo "== tests for what you changed"
+# --changed compares with origin/main by default. On beta (far ahead of main) that picks ~117 tests (~13 min), so
+# when TEST_BASE is not set, compare with whichever of origin/main and origin/beta HEAD is fewer commits ahead of.
+if [ -z "$TEST_BASE" ]; then
+  TEST_BASE=origin/main
+  if git rev-parse -q --verify origin/beta >/dev/null 2>&1; then
+    nm=$(git rev-list --count origin/main..HEAD 2>/dev/null || echo 999999)
+    nb=$(git rev-list --count origin/beta..HEAD 2>/dev/null || echo 999999)
+    [ "$nb" -lt "$nm" ] && TEST_BASE=origin/beta
+  fi
+  export TEST_BASE
+fi
+echo "   (changes counted against $TEST_BASE; set TEST_BASE to choose)"
 nice -n 10 python3 tests/run.py --changed | grep -E "^--changed|FAIL|passed"
 echo "== core guards"
 nice -n 10 python3 tests/run.py --core | grep -E "FAIL|passed"
