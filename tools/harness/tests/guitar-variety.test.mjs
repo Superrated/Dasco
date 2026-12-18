@@ -35,8 +35,8 @@ export function register(t) {
         app,
         `(()=>{const run=()=>{let sd=4242;const keep=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;const seen=new Set();
             try{for(let k=0;k<600;k++){const c=card('chank',true);if(c.f.g!=null)seen.add(c.f.g)}}finally{Math.random=keep}return [...seen]};
-          GTRNEW_ON=false;const off=run();GTRNEW_ON=true;const on=run();GTRNEW_ON=false;
-          return JSON.stringify({off:off.filter(g=>g>=26),on:on.filter(g=>g>=GTR_N1).sort(),stageC:on.filter(g=>g>=26&&g<GTR_N1),reach:[25,26,32,33,35].map(gtrReach)})})()`
+          GTRNEW_ON=false;const off=run(),reach=[25,26,32,33,35].map(gtrReach);GTRNEW_ON=true;const on=run();
+          return JSON.stringify({off:off.filter(g=>g>=26),on:on.filter(g=>g>=GTR_N1).sort(),stageC:on.filter(g=>g>=26&&g<GTR_N1),reach})})()`
       )
     );
     assert.deepEqual(r.off, [], 'off: neither stage C rhythms nor the candidates are minted');
@@ -54,7 +54,7 @@ export function register(t) {
           const diff=it.map(x=>{grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES[x.grv])),name:''});S.walk.step=WALK.length-1;
             const sk=()=>S.players.chank.pat.map(e=>e?(e.k||'x'):'.').join('');rhySwapSide(x,false);const a=sk();rhySwapSide(x,true);const b=sk();
             return a!==b&&b.replace(/\\./g,'').length>=16});
-          GTRVAR_OLD=true;GTRNEW_ON=true;tnResetAB();
+          GTRVAR_OLD=true;GTRNEW_ON=false;tnResetAB();
           return JSON.stringify({ids:it.map(x=>x.id),gi:it.map(x=>x.gi),on:it.every(x=>!x.off),diff,reset:[GTRVAR_OLD,GTRNEW_ON]})})()`
       )
     );
@@ -62,6 +62,6 @@ export function register(t) {
     assert.deepEqual(r.gi, [33, 34, 35]);
     assert.ok(r.on, 'the three items are on the sheet');
     assert.deepEqual(r.diff, [true, true, true], 'each item plays a different, sounding guitar rhythm on its new side');
-    assert.deepEqual(r.reset, [false, false], 'tnResetAB: the turn-taking deal on, the candidates off');
+    assert.deepEqual(r.reset, [false, true], 'tnResetAB: the turn-taking deal on, the three rhythms dealt (rated 2026-12-18)');
   });
 }

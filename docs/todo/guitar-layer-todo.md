@@ -1,7 +1,7 @@
 # Guitar editor usable
 
 - [x] GUITAR VARIETY (align-to-corpus stage G, 2026-12-18, beta v1.932, `GTRVAR_OLD`): the guitar's cards take turns in the deal (fit-weighted dice, `GTRVAR.T` 0.4). 200 deals: all 31 cards dealt (27), top five 45% -> 28%, different rhythms per 100 28.5 -> 41.0. `docs/listening/scoreboard-2026-12-18-stage-g.md`.
-- [ ] Three candidate rhythms wait for Wim's ear (`GTRNEW_ON` off; GTR_LIB 33-35 BROKEN SIXTEENTHS, OFFBEAT BURSTS, HALF-BAR ANSWER; TODAY `gtrnew-*`). A win or a draw: move the rhythm under `GTR_N1` / switch it on.
+- [x] v1.933: Wim rated the three the same as the grooves' own (blind), so they are dealt (`GTRNEW_ON` on; alike 34.7% -> 31.2%, records 28.3%). Was: Three candidate rhythms wait for Wim's ear (`GTRNEW_ON` off; GTR_LIB 33-35 BROKEN SIXTEENTHS, OFFBEAT BURSTS, HALF-BAR ANSWER; TODAY `gtrnew-*`). A win or a draw: move the rhythm under `GTR_N1` / switch it on.
 - [ ] FOUND: TIGHT 16THS, SCRATCH and CHOP LINE sit 0.5 below the pack on fit and were never dealt in 200 grooves before the turn-taking deal (Wim: the dense chank is the point). OFFBEAT POP and SINGLE-NOTE POPS sit 0.45 above it: their pops do not count as ringing against the keys in `fitScore0`.
 - [ ] FOUND: in ITALO `gtrThin` reduces BROKEN SIXTEENTHS to the off-beat ring alone.
 

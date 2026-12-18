@@ -3751,6 +3751,18 @@ details.adv summary {
   font-size: var(--t-xs);
   line-height: 1.05;
 }
+/* v1.933: 36 strums are 12 rows; on a short phone the rows tighten so the sheet still fits without scrolling */
+@media (max-height: 700px) {
+  #box.rhybox.strumbox .rhygrid.rhy3 {
+    gap: 2px;
+  }
+  #box.rhybox.strumbox .rhygrid.rhy3 button {
+    min-height: 36px;
+    height: 36px;
+    gap: 2px;
+    padding: 1px 3px;
+  }
+}
 
 /* v1.0 SONG SCREEN: the tiles are the song, in playing order. One line (pack · length) above them opens the pack + length sheet */
 #blkHead {

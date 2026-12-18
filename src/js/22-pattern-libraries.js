@@ -309,9 +309,10 @@ const keysAll = k => (KEYS_LIB[k] || KEYS_LIB.piano).concat(KEYS_NEW[k] || KEYS_
    (decision 4: its records are not the target); the new rhythms are dealt there at their plain share.
    CARDC_OLD = the deal as before (the new rhythms never dealt, no tilt); reset by tnResetAB. */
 let CARDC_OLD = true; /* Wim's ear, 2026-12-18 (docs/listening/today-2026-12-18-v1.928-part-spread.txt): its own rhythm 4 of 5, so stage C is OFF (plan rule 2); false = the beat-leaning deal */
-/* GUITAR VARIETY (stage G): three candidate rhythms appended after stage C's (indexes 33-35). GTRNEW_ON = they are dealt
-   and shown in the STRUM sheet; off until Wim has rated their TODAY items. */
-let GTRNEW_ON = false;
+/* GUITAR VARIETY (stage G): three rhythms appended after stage C's (indexes 33-35). GTRNEW_ON = they are dealt and shown
+   in the STRUM sheet. Wim's ear, 2026-12-18 (docs/listening/today-2026-12-18-v1.932-hook-step-guitar.txt): each the
+   same as the groove's own rhythm, blind: good enough to be dealt, so ON. false = the deck as before. */
+let GTRNEW_ON = true;
 const GTR_N1 = 33; /* GTR_LIB entries before stage G */
 /* may the dealer (and the STRUM sheet) reach guitar rhythm i? */
 const gtrReach = i => i < GTR_N0 || (i < GTR_N1 ? !CARDC_OLD : GTRNEW_ON);

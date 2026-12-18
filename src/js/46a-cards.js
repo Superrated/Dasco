@@ -369,8 +369,8 @@ const GTR_NAMES = [
   'ONE AND THREE',
   'BEAT POPS',
   'BACKBEAT RAKE',
-  /* GUITAR VARIETY (stage G, 2026-12-18): three candidate rhythms with skeletons the deck did not have; not dealt until
-     Wim has rated their TODAY items (GTRNEW_ON) */
+  /* GUITAR VARIETY (stage G, 2026-12-18): three rhythms with skeletons the deck did not have; dealt since Wim
+     rated them the same as the grooves' own (GTRNEW_ON) */
   'BROKEN SIXTEENTHS',
   'OFFBEAT BURSTS',
   'HALF-BAR ANSWER'

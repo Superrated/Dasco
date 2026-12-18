@@ -139,7 +139,7 @@ function tnResetAB() {
   GROWN_OLD = false; /* GROWN MELODIC: the shipped default grows stepwise lines */
   HOOKSTEP_OLD = false; /* THE HOOK MOVES BY STEP (align-to-corpus stage F): on beta for Wim's ear, the old leaps stay reachable */
   GTRVAR_OLD = false; /* GUITAR VARIETY (stage G): the guitar's cards take turns in the deal; the old deal stays reachable */
-  GTRNEW_ON = false; /* ... and its three candidate rhythms are not dealt until Wim has rated them */
+  GTRNEW_ON = true; /* ... and its three new rhythms are dealt (Wim's ear, 2026-12-18: the same as the grooves' own) */
   PHRASE_OWN_OLD = false; /* PHRASE ENDS, ONE OWNER (align-to-corpus stage A): on beta for Wim's ear, the old phrase ends stay reachable */
   PICKUP_OLD = true; /* THE SOFT SNARE PICKUP: stays until Wim has judged it (ghost notes are not steered on the corpus) */
   EIGHT_OLD = false; /* EIGHT BARS (align-to-corpus stage B): on beta for Wim's ear, the bars as before stay reachable */
@@ -335,6 +335,7 @@ function tnSetup(x) {
   HOOKSTEP_OLD = x.kind === 'hookstep' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'gtrnew';
   /* GUITAR VARIETY (stage G): every item from before it deals its guitar as it did when it was built */
   GTRVAR_OLD = x.kind !== 'gtrnew';
+  GTRNEW_ON = x.kind === 'gtrnew' || x.kind === 'hookstep';
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band

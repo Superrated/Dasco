@@ -1,0 +1,13 @@
+TODAY v1.932 — 6/6 rated
+hookstep-arp-italo | 4★ | THE HOOK MOVES BY STEP · AN ITALO GROOVE: THE ARP | picked: MOVES BY STEP (slight, blind) | heard last: MOVES BY STEP
+hookstep-arp-live | 4★ | THE HOOK MOVES BY STEP · A LIVE GROOVE: THE ARP | picked: MOVES BY STEP (slight, blind) | heard last: AS IT WAS
+hookstep-arp-cosmic | 4★ | THE HOOK MOVES BY STEP · A COSMIC GROOVE: THE FAST ARP | picked: MOVES BY STEP (slight, blind) | heard last: MOVES BY STEP
+gtrnew-broken-r21 | 3★ | A NEW GUITAR RHYTHM · YOUR GROOVE #21: BROKEN SIXTEENTHS | picked: same (same, blind) | heard last: A NEW RHYTHM
+gtrnew-bursts-live | 3★ | A NEW GUITAR RHYTHM · A LIVE GROOVE: OFFBEAT BURSTS | picked: same (same, blind) | heard last: ITS OWN RHYTHM
+gtrnew-answer-r1 | 3★ | A NEW GUITAR RHYTHM · YOUR GROOVE #1: HALF-BAR ANSWER | picked: same (same, blind) | heard last: ITS OWN RHYTHM
+
+Read (Wim, blind, 2026-12-18, pasted in chat):
+- Stage F, THE HOOK MOVES BY STEP: the new arp won all three, each slightly. HOOKSTEP_OLD stays false (the stage stays on).
+- Stage G, the three new guitar rhythms: the same as the groove's own rhythm, three of three. The question was "good
+  enough to be dealt?", a draw counts as yes: GTRNEW_ON on in v1.933. (Stage C's rhythms lost to the groove's own 4 of 5.)
+- The six items stay on the sheet until the next batch parks them.

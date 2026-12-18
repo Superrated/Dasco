@@ -47,6 +47,13 @@ candidate. A win or a draw: switch `GTRNEW_ON` on for that rhythm (move it under
 share across deals: no single-groove item. BIG MIC is parked (rated 'same' with no vocals). The queue is one batch of
 six with stage F's three arps.
 
+## Wim's ear and v1.933
+
+Blind, 2026-12-18 (`today-2026-12-18-v1.932-hook-step-guitar.txt`): each of the three rhythms the same as the groove's
+own. Good enough to be dealt: `GTRNEW_ON` is on from v1.933. 200 deals with them: 34 guitar cards dealt, top five 21%,
+different rhythms per 100 44.0, two random grooves alike 31.2% (records 28.3%; it was 34.7%). Stage F's arp won 3 of 3,
+each slightly: stays on.
+
 ## Found, not touched
 
 - BROKEN SIXTEENTHS in an ITALO groove thins to the off-beat ring alone (`gtrThin`): in ITALO it is OFFBEAT POP again.

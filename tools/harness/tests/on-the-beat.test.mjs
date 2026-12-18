@@ -37,7 +37,7 @@ export function register(t) {
     const r = JSON.parse(
       evalIn(
         app,
-        `(()=>{const run=(old,w)=>{CARDC_OLD=old;S.world=w;S.pack=null;let sd0=777;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
+        `(()=>{GTRNEW_ON=false; /* stage G's three rhythms (dealt since v1.933) are not this test's subject */const run=(old,w)=>{CARDC_OLD=old;S.world=w;S.pack=null;let sd0=777;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
           const L=[],G=[];for(let i=0;i<600;i++){L.push(keysDealL('rhodes'));G.push(gtrDealG())}
           const lean=(q)=>cardcLean(q);
           return {L,G,kl:L.reduce((a,l)=>a+lean(keysRhy('rhodes',l)),0)/L.length,gl:G.reduce((a,g)=>a+lean(GTR_LIB[g]),0)/G.length,

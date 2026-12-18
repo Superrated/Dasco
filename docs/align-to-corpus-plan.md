@@ -185,7 +185,8 @@ Target: at least 50 per 100 for every part.
 `docs/listening/scoreboard-2026-12-18-stage-g.md`. The count above is mostly a library effect (records: every record
 its own rhythm); two random grooves are already as alike as two records in every part but the guitar (35% against
 28%). Wim chose "guitar only". The guitar's cards take turns in the deal (top five 45% -> 28% of deals, all 31 dealt);
-three candidate rhythms wait for his ear before they are dealt. The deal-time variation for every part is not built.
+three new rhythms were rated the same as the grooves' own (blind, 2026-12-18) and are dealt from v1.933: alike 31.2%.
+Stage F's arp won 3 of 3 by ear and stays on. The deal-time variation for every part is not built.
 
 ## Order, size and how each stage runs
 
