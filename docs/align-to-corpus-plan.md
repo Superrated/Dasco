@@ -104,6 +104,22 @@ A first because it is the largest gap and mostly a matter of switching things of
 Each stage: its own branch and flag, lab on the same 200 seeds before and after, the scoreboard per world, 3-5 TODAY
 items on saved grooves, then beta. One stage per chat, from a short handoff.
 
+## Which model for which stage (a suggestion by kind of work, not measured; Wim asked 2026-12-18)
+
+| stage | model | why |
+|---|---|---|
+| 0 trust the target | Sonnet | well-specified tool work: bands, counts, one command |
+| A phrase ends | Fable | many engine mechanisms fire together at phrase ends; untangling them is the riskiest change |
+| C on the beat | Opus | writing and re-weighting rhythm patterns takes musical judgement at volume; counting to Sonnet helpers |
+| D part spread | Opus | voicing and register changes in known places; moderate risk |
+| B eight bars | Fable | new variation machinery across all parts: a design job |
+| E harmony | Opus | the lane is already specified and half built |
+| F hook | Opus | small, but the part Wim criticises most |
+| G variety | Fable, Sonnet helpers | Fable designs the generator; Sonnet adds bulk patterns and updates tests |
+
+Mechanical steps inside any stage (test lists, lab runs, handoff notes) go to Sonnet helpers. The same plan is on Wim's
+whiteboard "Dasco grooves to corpus plan", with the four decisions as open questions.
+
 ## Decisions that are Wim's
 
 1. Bass on the kick, notes per bar, bass on beat one: follow his 4 stars (as now) or the records?
