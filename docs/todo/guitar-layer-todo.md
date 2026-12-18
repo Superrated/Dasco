@@ -26,3 +26,4 @@
 - [ ] TODAY: rate `gtr-pass-ring` (guitar only) and `gtr-pass-knock` (the ring plus the hook/keys/strings notes that had moved out of its way). `GTRPASS_OLD` and gtrGuard at the call sites come out only after Wim rates.
 - [ ] Open question for Wim: mute the ring at the change (built), or voice a ring struck on the last 8th from the NEXT chord, as a push (the records' move; changes every tone of those strokes)?
 - [ ] Not touched, named: the band hit's guitar (17 tones wrong only in the turn window, 4 outside), the guitar's inter-part rubs (scorecard guitar clash 6.0%, FIT chank×keys 5 offenders) — rubGuard / secVoice territory, not this step.
+- [x] 2026-12-18 beta v1.921, PHRASE ENDS ONE OWNER: the guitar's FILLS and its bar-8 ghost hand play only when the guitar owns the phrase end; otherwise bar 4 is bar 2 again. `PHRASE_OWN_OLD` = before.

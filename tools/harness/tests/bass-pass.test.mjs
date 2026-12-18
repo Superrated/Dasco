@@ -104,7 +104,9 @@ export function register(t) {
     const g = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/note-faults/fixtures', file), 'utf8')).find(x => x.seed === seed);
     const plan = async old => {
       const app = await loadWholeApp();
-      evalIn(app, `BASSPASS_OLD=${old}`);
+      /* the bass-pass items replay their grooves with the phrase ends as they were when the items were built
+         (tnSetup pins PHRASE_OWN_OLD for every older item), and so do these counts */
+      evalIn(app, `BASSPASS_OLD=${old};PHRASE_OWN_OLD=true`);
       return JSON.parse(evalIn(app, PLAN_JS(JSON.stringify(g.snap)))).notes;
     };
     const [o, n] = [await plan(true), await plan(false)];
@@ -135,7 +137,7 @@ export function register(t) {
     const snap = evalIn(app, `JSON.stringify(TODAY_GROOVES.m238570)`);
     const plan = async old => {
       const a2 = await loadWholeApp();
-      evalIn(a2, `BASSPASS_OLD=${old}`);
+      evalIn(a2, `BASSPASS_OLD=${old};PHRASE_OWN_OLD=true`);
       return JSON.parse(evalIn(a2, PLAN_JS(snap))).notes;
     };
     const [o, n] = [await plan(true), await plan(false)];

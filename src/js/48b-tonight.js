@@ -89,6 +89,8 @@ const TN_SIDE = {
   strroom: v => (v ? 'STRINGS AN OCTAVE AWAY' : 'AS IT WAS'),
   triad: v => (v ? 'PLAIN TRIADS' : '7TH + 9TH CHORDS'),
   domsoft: v => (v === 'sus' ? 'SUS CHORDS' : v ? 'NO 7TH' : 'DOMINANT 9THS'),
+  pown: v => (v ? 'ONE OWNER' : 'EVERYONE (OLD)'),
+  pickup: v => (v ? 'NO PICKUP GHOST' : 'PICKUP GHOST (AS SHIPPED)'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
   dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
@@ -124,6 +126,8 @@ function tnResetAB() {
   HOOKDB_OLD = HOOKGRID_OLD = false; /* HOOK ROOM: the shipped hook is 3 dB down and on the grid (echoes kept) */
   hookPatSet(false); /* HOOK PATTERNS REWRITTEN: the shipped default is the rewritten card */
   GROWN_OLD = false; /* GROWN MELODIC: the shipped default grows stepwise lines */
+  PHRASE_OWN_OLD = false; /* PHRASE ENDS, ONE OWNER (align-to-corpus stage A): on beta for Wim's ear, the old phrase ends stay reachable */
+  PICKUP_OLD = true; /* THE SOFT SNARE PICKUP: stays until Wim has judged it (ghost notes are not steered on the corpus) */
   PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = false; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK, GROWN CALL: Wim rated them 2026-12-18, shipped on */
   if (typeof hookEchoSet === 'function') hookEchoSet();
   TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */
@@ -287,6 +291,10 @@ function tnSetup(x) {
   /* v1.915: every item so far was built before the avoid list, the hook-made strings cards and GROWN CALL were
      dealt, so it deals as it was (its own sides set these where they judge them). */
   PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = true;
+  /* PHRASE ENDS, ONE OWNER: every item from before it plays its phrase ends as they were when it was built; the
+     pown items set their own side */
+  PHRASE_OWN_OLD = x.kind === 'pown' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'pickup';
+  if (x.kind === 'pickup') PICKUP_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* judged on the new phrase ends, both sides */
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -563,6 +571,10 @@ function tnApply(x, side) {
     strCardSide(x, !!v); /* HOOK x STRINGS: the strings card swaps, the rest of the groove stays */
   } else if (x.kind === 'grownmel') {
     grownSide(!v); /* GROWN MELODIC: the line is grown again from the same dice, old way or new */
+  } else if (x.kind === 'pickup') {
+    PICKUP_OLD = !v; /* THE SOFT SNARE PICKUP: read at the drums' pattern fetch, so the side switches live */
+  } else if (x.kind === 'pown') {
+    PHRASE_OWN_OLD = !v; /* PHRASE ENDS, ONE OWNER: read per step and per pattern fetch, so the side switches live at the next bar */
   } else if (x.kind === 'domsoft') {
     domSoftSet(v || 0); /* DOMINANT CHORDS SOFTENED: the chord table is built again, every part reads it at its next note */
   } else if (x.kind === 'hookpat') {

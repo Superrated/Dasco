@@ -210,6 +210,8 @@ const HIT_SHAPES = [[14], [12], [10, 14], [15]],
 function synStep(x) {
   x.hitNow = x.hitRest = false;
   if (!SYN('hits')) return;
+  /* PHRASE ENDS, ONE OWNER (50a-phrase-own.js): the band hit is every part at once, so the groove leaves it out */
+  if (pownLive(x)) return;
   const b = x.b,
     pb = b ? (b.i ?? S.pbar) : x.bar % 8,
     H = hitShape();

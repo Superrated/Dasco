@@ -724,7 +724,7 @@ function vbBass() {
   return C[id].out;
 }
 /* ENDINGS: TOGETHER. Every 8th bar the bass and the hook walk up three scale steps into the next chord, in octaves (8ths on the last beat and a half); the chords rest and the kick and snare hit the same three steps */
-const togOn = x => (S.togEnd || S.keysLift === 'tog') && x.bar % 8 === 7 && x.bs >= 10,
+const togOn = x => (S.togEnd || S.keysLift === 'tog') && x.bar % 8 === 7 && x.bs >= 10 && pownMay('keys', x),
   togIx = x => [10, 12, 14].indexOf(x.bs);
 /* ONE NOTE hooks: the hook's filter opens over every 4 bars (unless a pack is already riding it). Called at the start of every bar the hook plays */
 function oneNoteSweep(x) {
@@ -1100,7 +1100,14 @@ function shapePatPass(p, x) {
        the hits they were fitted to. Refit the shifted pattern so fv lands on its own
        steps. */
     L = p !== 'keys' && p !== 'bass' ? H : fitPass(p, H);
-  } else if (!track) L = phrase8Pat(p, L, x.bar);
+  } else if (!track) {
+    /* PHRASE ENDS, ONE OWNER (50a-phrase-own.js): a part that does not own this phrase end plays its usual bar
+       (no written ending, no bar-8 answer). The hook is left alone: its fourth bar is the melody, not a fill.
+       A locked part and a part the user wrote (mayAlterPat) play as written. */
+    if (pownLive(x) && x.bar % 4 === 3 && p !== 'lead' && !pownMay(p, x) && mayAlterPat(p)) L = pownUsual(p, L);
+    else L = phrase8Pat(p, L, x.bar);
+    if (p === 'drums' && !PICKUP_OLD && pownLive(x)) L = pownNoPickup(L);
+  }
   /* ARRANGER BATCH: sibling + articulation transforms on the track path (walk
      mode and the display copies in rollNotes keep the dealt patterns) */
   return track ? arrPat(p, L, x) : L;
@@ -1305,7 +1312,7 @@ function schedStep(t) {
       SYN('room') &&
       (p === 'chank' || p === 'keys' || p === 'perc') &&
       x.bs >= 13 &&
-      (b ? b.tomFill || b.fill : x.bar % 8 === 7) &&
+      (b ? b.tomFill || b.fill : x.bar % 8 === 7 && pownMay('drums', x)) &&
       p !== 'drums' &&
       x.on('drums', mus)
     )
@@ -1663,8 +1670,9 @@ const PLAY = {
       kname = kitName(),
       on = x.on('drums');
     /* fills: in the Track step only when the plan asks; in the Hook step every 8 / 16 bars */
-    const tomFill = b ? b.tomFill : bar % 8 === 7,
-      snFill = b ? false : bar % 16 === 15,
+    /* PHRASE ENDS, ONE OWNER: in the groove the drummer fills only at a phrase end the drums own */
+    const tomFill = b ? b.tomFill : bar % 8 === 7 && pownMay('drums', x),
+      snFill = b ? false : bar % 16 === 15 && pownMay('drums', x),
       /* v1.421 FILLS knob: a small snare fill at the end of every 8, 4 or 2 bars (only where the beat plays by itself) */
       fl = kn('drums', 'fills', 0),
       miniFill =
@@ -1752,7 +1760,7 @@ const PLAY = {
       if (e.rs) revSnare(t + fs, sk * e.rs);
       if (e.lz) pew(t);
       /* a soft crash on the 1 after a tom fill, as a drummer would */
-      if (!b && bs === 0 && bar > 0 && bar % 8 === 0) crash(t, 0.45);
+      if (!b && bs === 0 && bar > 0 && bar % 8 === 0 && pownMay('drums', { ...x, bar: bar - 1 })) crash(t, 0.45);
       if (e.rim) hit('rim', t + x.sw + x.jit(), e.rim * 0.42 * x.hv(), kname === '808' ? -0.35 : -0.15, M.drums);
       /* variation: soft ghost snares between the backbeats */
       /* v1.1 the same two ghosts every second bar (real loops repeat exactly), not a random set each bar */ if (
@@ -1977,7 +1985,7 @@ const PLAY = {
     /* v1.0 FILLS: the last beat of every 4th or 8th bar gets a fill: double-time scratches into a ring */ {
       const fv = kn('chank', 'fills', 0.4),
         fe = fv < 0.2 ? 0 : fv < 0.6 ? 8 : 4;
-      if (fe && x.bs >= 12 && x.bar % fe === fe - 1 && S.mineWriting !== 'chank') {
+      if (fe && x.bs >= 12 && x.bar % fe === fe - 1 && S.mineWriting !== 'chank' && pownMay('chank', x)) {
         const ci = x.ci,
           gp = mayAlterPat('chank') && gtrPassOn() ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6: the guitar pass, in chankHit */,
           v = mayAlterPat('chank') && !gp ? gtrVoicing(ci).map(m => gtrGuard(m, ci)) : gtrVoicing(ci) /* CHANK CHORD GUARD */,
@@ -2006,7 +2014,7 @@ const PLAY = {
         /* v1.1 the hand brushes the same spots every 2 bars (exact repeats, like a real loop); bar 8 of each phrase gets its own */ (((x.s %
           32) *
           37 +
-          (x.bar % 8 === 7 ? 11 : 0)) %
+          (x.bar % 8 === 7 && pownMay('chank', x) ? 11 : 0)) %
           100) /
           100 <
           GW.ghost * (0.6 + 1.2 * human())
@@ -2091,7 +2099,7 @@ const PLAY = {
       return;
     }
     /* chord push: in bar 4 the next chord arrives an 8th early */
-    if (x.turn && stabby && x.bs >= 14) {
+    if (x.turn && stabby && x.bs >= 14 && pownMay('keys', x)) {
       if (x.bs === 14 && x.nci !== x.ci) {
         S.pushed = x.bar + 1;
         keysNote(x.t + x.f('keys') + x.sw, keysChord(x.nci, 55), 2 * x.d, { stab: 1, vel: 0.085, ci: x.nci });
@@ -2101,7 +2109,7 @@ const PLAY = {
     if (stabby && x.s % 16 === 0 && S.pushed === x.bar) return;
     const e = x.pat('keys')[x.s];
     let cc = x.kci ?? x.ci;
-    /* v1.0 LIFT: how every 4th bar ends */ const lift = stabby && S.keysLift && x.bar % 4 === 3 ? S.keysLift : null;
+    /* v1.0 LIFT: how every 4th bar ends */ const lift = stabby && S.keysLift && x.bar % 4 === 3 && pownMay('keys', x) ? S.keysLift : null;
     if (lift === 'rest' && x.bs >= 12) return;
     if (lift === 'hit' && x.bs === 11 && !e)
       keysNote(x.t + x.sw + x.f('keys'), keysFloor(S.parallel ? parShape(cc) : vlead(keysChord(cc, 55))), x.d, {

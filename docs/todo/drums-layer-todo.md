@@ -33,3 +33,4 @@
 - v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.
 
 - v1.860 (Claude): looser band feel behind FEEL_OLD, TODAY `band-feel-looser` waiting for Wim's ear. Open: disco hats sit ~10 ms late after the ×3 pocket (push them ahead?), hook velocity floor 0.74.
+- [x] 2026-12-18 beta v1.921, PHRASE ENDS ONE OWNER (`50a-phrase-own.js`, `PHRASE_OWN_OLD`): in the groove the drummer fills (written bar-4 figure, tom fill, crash) only at a phrase end the drums own, the default. Open for Wim's ear: the soft ghost snare on the last 16th of every second bar (`PICKUP_OLD`, kept; TODAY `drum-pickup-ghost`). Lab: drum fill 1.8x -> 1.55x (1.3x without the ghost; records 1.1x).

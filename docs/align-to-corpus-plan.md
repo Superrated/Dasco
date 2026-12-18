@@ -57,6 +57,16 @@ default); every other part plays its usual bar. The strings' phrase-end figures,
 the guitar's ring and the snare pickups stop firing together.
 Target: parts changing at bar 4 / 8 around 60%, new-rhythm parts 1, drum fill 1.1-1.3x, strings 13-15% per bar.
 
+**Stage A is done (2026-12-18, beta, flag `PHRASE_OWN_OLD`).** Results: `docs/listening/scoreboard-2026-12-18-stage-a.md`.
+- Pooled: parts with a fill 3.7 -> 0.9 (records 0.6), parts changing at bar 4 / 8 92% -> 53% / 61%, strings in bar 4 25% -> 13%,
+  mean distance 0.44 -> 0.40, measures beyond one spread 9 -> 5. The hook's written fourth bar is left alone (it is the melody).
+- Open, Wim's call: the soft snare ghost on the last 16th of every second bar (88% of grooves). It keeps `sn_last16` at 13% and
+  the drum fill at 1.55x; without it 0.9% and 1.3x (`PICKUP_OLD`, TODAY `drum-pickup-ghost`). Ghost notes are not steered on the
+  corpus (standing rule), so it stays until his ear says otherwise.
+- The price, as planned: the parts loop over two bars now (`loop_keys` 4.3 -> 1.9, records 4.8), the band hit and its shared
+  accents are gone, the strings' range is narrower. Stage B puts the variation back inside the eight bars; it moved up in urgency.
+- The song's sections are not changed (the arranger's fill plan decides there).
+
 ## Stage B - eight bars instead of four plus four
 
 Now: bars 5-8 repeat the rhythm of bars 1-4 at 91% (records 72%); in the other six bars only 29% of parts ever leave

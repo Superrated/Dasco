@@ -37,3 +37,4 @@
 - v1.848 chord cards scored under their own chords + progFit against the bass/hook/strings on the groove (PROGFIT_OFF A/B, TODAY progfit-*). The two-KEEP-cards point is CLOSED in v1.856: the dealFit v1.460 rule is capped at one keeper (KEEP2_OLD restores two); seeded 300/300 deals now carry exactly 1.
 
 - v1.854 🎲 ANOTHER — the one dice on the tweak page (replaces ↻ RE-ROLL): a new take or a sibling card of the same family; your sound/knobs/chords kept.
+- [x] 2026-12-18 beta v1.921, PHRASE ENDS ONE OWNER: the keys' push and LIFT play only when the keys own the phrase end (a keys card with a LIFT is a candidate owner); otherwise bar 4 is bar 2 again. The band hit is out of the groove. `PHRASE_OWN_OLD` = before. Lab: the keys loop over 1.9 bars now (was 4.3, records 4.8): stage B.

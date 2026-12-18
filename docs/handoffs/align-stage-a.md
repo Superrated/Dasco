@@ -1,3 +1,5 @@
+**DONE 2026-12-18 (beta v1.921). Results: `docs/listening/scoreboard-2026-12-18-stage-a.md`. Next: `align-stage-c.md`.**
+
 # Handoff: align-to-corpus, STAGE A (phrase ends). Start a fresh chat from this file.
 
 Suggested model: Fable (many mechanisms fire together at phrase ends). Branch: `beta` (tip 22e59e0 or later); work on a

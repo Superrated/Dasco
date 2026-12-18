@@ -894,6 +894,71 @@ const TODAY = [
     grv: 'w10',
     tone: 'velvetstab',
     newName: 'LOUDER, OPEN ON TOP'
+  },
+  /* PHRASE ENDS: ONE OWNER (2026-12-18, align-to-corpus stage A, 50a-phrase-own.js, PHRASE_OWN_OLD). At the end of
+     bars 4 and 8 nearly four of the five pitched parts played a new rhythm (records: under one), the drummer filled
+     at 1.8x his usual half bar (1.1x) and the snare put 14% of its hits on the last 16th (2%). Now one part owns
+     each phrase end (the drummer by default); the others play their usual bar; the band hit and the snare's soft
+     pickup ghost are gone. Playback-time flag: the same saved groove, the same cards, both sides. The sheet loops
+     4 bars, so the two phrase ends of the eight come by in turn. Lab, 200 grooves: parts with a fill 3.7 -> 0.7,
+     drum fill 1.8x -> 1.3x, snare on the last 16th 13.8% -> 0.9%, strings' starts in bar 4 25% -> 12%. */
+  {
+    id: 'pown-live-drummer',
+    g: 'PHRASE ENDS',
+    t: 'PHRASE ENDS · LIVE: THE DRUMMER TAKES THE FILL',
+    q: 'A saved LIVE groove, the same cards on both sides. Listen to the last bar of every four. On one side the whole band does something there: the bass turns, the chords push, the guitar and the hook change, the band hits together. On the other only the drummer plays a fill and everyone else plays their usual bar. Which groove would you rather hear again?',
+    kind: 'pown',
+    sides: [true, false],
+    grv: 'm238570'
+  },
+  {
+    id: 'pown-house-drummer',
+    g: 'PHRASE ENDS',
+    t: 'PHRASE ENDS · HOUSE: THE DRUMMER TAKES THE FILL',
+    q: 'Your groove #1, a HOUSE groove, the same cards on both sides. Listen to the last bar of every four. On one side the bass, the chords, the guitar and the hook all change there, with a soft snare pickup into the next bar. On the other only the drummer marks the end and the rest keep their loop going. Which groove would you rather hear again?',
+    kind: 'pown',
+    sides: [true, false],
+    grv: 'r1'
+  },
+  {
+    id: 'pown-italo-strings',
+    g: 'PHRASE ENDS',
+    t: 'PHRASE ENDS · ITALO: THE STRINGS TAKE THE FILL',
+    q: 'A saved ITALO groove, the same cards on both sides. Its strings card plays at the end of the phrase. On one side the drummer fills under it and the bass, chords and hook change as well. On the other the strings have the phrase end to themselves: the drummer plays straight through and the others play their usual bar. Which groove would you rather hear again?',
+    kind: 'pown',
+    sides: [true, false],
+    grv: 'g1141336'
+  },
+  {
+    id: 'pown-live-keys',
+    g: 'PHRASE ENDS',
+    t: 'PHRASE ENDS · LIVE: THE DRUMMER, THEN THE CHORDS',
+    q: 'A saved LIVE groove, the same cards on both sides. On one side every part changes at the end of every four bars. On the other the phrase ends take turns: one time the drummer fills, the next time the chords play their extra hit and push, and the rest of the band plays its usual bar. Which groove would you rather hear again?',
+    kind: 'pown',
+    sides: [true, false],
+    grv: 'g1077984'
+  },
+  {
+    id: 'pown-italo-hook',
+    g: 'PHRASE ENDS',
+    t: 'PHRASE ENDS · ITALO: THE DRUMMER, THEN THE HOOK',
+    q: 'Your groove #7, the same cards on both sides. On one side every part changes at the end of every four bars. On the other the phrase ends take turns: one time the drummer fills, the next time the hook plays its ending with a small run, and the rest of the band plays its usual bar. Which groove would you rather hear again?',
+    kind: 'pown',
+    sides: [true, false],
+    grv: 'r7'
+  },
+  /* THE SOFT SNARE PICKUP (PICKUP_OLD, 50a-phrase-own.js). Most beats play one soft ghost snare on the very last
+     16th of every second bar, into the next bar: 88% of the lab grooves, and four fifths of the snare's hits on a
+     last 16th (ours 13.8%, records 1.8%). Ghost notes are not steered on the corpus (standing rule), so this is
+     Wim's call by ear: both sides play the new phrase ends, only the ghost differs. Off by default. */
+  {
+    id: 'drum-pickup-ghost',
+    g: 'PHRASE ENDS',
+    t: 'DRUMS · THE SOFT SNARE PICKUP INTO EVERY SECOND BAR',
+    q: 'A saved LIVE groove, the same cards and the same phrase ends on both sides. Listen to the very end of bars 2 and 4: on one side the drummer plays one soft ghost snare on the last 16th, a pickup into the next bar, as he does today. On the other he leaves it out. Which groove would you rather hear again?',
+    kind: 'pickup',
+    sides: [true, false],
+    grv: 'm238570'
   }
 ];
 
@@ -994,7 +1059,13 @@ const TODAY_KEEP = [
   'hook-up-hornens',
   'hook-up-softhorns',
   'hook-up-ridestab',
-  'hook-up-velvetstab'
+  'hook-up-velvetstab',
+  'pown-live-drummer',
+  'pown-house-drummer',
+  'pown-italo-strings',
+  'pown-live-keys',
+  'pown-italo-hook',
+  'drum-pickup-ghost'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

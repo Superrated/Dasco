@@ -5,7 +5,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.917)
+## Now (main v1.897 · beta v1.921)
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
@@ -27,7 +27,11 @@ Grep them, don't read them whole. Code state only here — no listening results 
 
 **Align-to-corpus programme (2026-12-18, plan: `docs/align-to-corpus-plan.md`): stage 0 done** (scoreboard per world, per-world
 bands, placement measures; baseline in `docs/listening/scoreboard-2026-12-18-baseline.md`). `sh tools/lab/board.sh` is the gate for
-every later stage (needs the private corpus repo's `sections8.json`). **Next: stage A (phrase ends)**, one chat, behind a flag.
+every later stage (needs the private corpus repo's `sections8.json`). **Stage A (phrase ends: one owner) is on beta v1.921**
+(`50a-phrase-own.js`, `PHRASE_OWN_OLD`; the groove only, the song's sections unchanged; results and what it cost in
+`docs/listening/scoreboard-2026-12-18-stage-a.md`). Waits for Wim's ear: TODAY group PHRASE ENDS (five `pown-*` items and
+`drum-pickup-ghost` = the soft snare pickup, kept by default, `PICKUP_OLD`). **Next: stage C** (`docs/handoffs/align-stage-c.md`);
+stage B (the variation stage A took out of the phrase ends) became more urgent, Wim may want it first.
 
 **Main line: the wrong-notes programme = the simplification spec** (`~/workspace/dasco-simplification/SPEC.md`,
 mechanism census in `docs/mechanism-registry.md`). One chord track + one legality function, then each part

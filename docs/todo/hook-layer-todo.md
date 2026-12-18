@@ -102,3 +102,4 @@
 - Left out on purpose: flute (two parameter attempts changed nothing measurable), tapekeys (a second detuned voice made the level wobble), talkbox / voxsynth / breathlead / glowkeys (Wim's 2026-12-17 picks), p5brass (the snapping brass school, kept as the contrast).
 - One flag for all fifteen: after the ratings, the picked ones stay in THICK_NEW and become the patch values, the rejected ones leave the table.
 - Known flake: `today_listening_sheet` "groove restored" fails about one run in two on beta, with or without this change (two strings notes differ after the sheet closes); its message now prints the difference.
+- [x] 2026-12-18 beta v1.921, PHRASE ENDS ONE OWNER: the hook's written line is NOT touched (its fourth bar is the melody); the hook plays its phrase-end run only when it owns the phrase end. `PHRASE_OWN_OLD` = before.

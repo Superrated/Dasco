@@ -48,6 +48,18 @@ function flBar(x) {
     return;
   }
   if (b && (b.hush || b.gap8 || b.eroll || b.roll || b.strRun || b.bandStop || b.echoOut || b.halfTime)) return;
+  /* PHRASE ENDS, ONE OWNER (50a-phrase-own.js): in the groove only the part that owns this phrase end flourishes
+     (small at bar 4); under the drummer's fill nobody does. The turnaround chord keeps its 6 in 10 at bar 8. */
+  if (pownLive(x)) {
+    const o = pownOwner(x);
+    /* a card that plays at the phrase end by itself is the figure: no run on top of it */
+    if (FL_PARTS.includes(o) && !POWN.card && x.on(o) && flRuns(o) >= 0) {
+      S.flSmall = pos !== 7;
+      S.flNow = { [o]: xformPick(o, x, frnd) };
+    }
+    if (pos === 7 && S.chordRate !== 2 && !VB && frnd() < 0.6 && !(S.slots || []).includes(10)) S.flTurn = x.bar;
+    return;
+  }
   const end = pos === 7,
     w = typeof worldId === 'function' ? worldId() : null,
     L = [];

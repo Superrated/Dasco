@@ -131,3 +131,4 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
   strFarFromHook): a chord hook sounds two octaves the pattern does not show (crowding 6.9% -> 2.2%).
   Lab per kind (ontop / note trouble; library 5.3 / 4.9): answers 1.6 / 3.1, with 1.9 / 2.6, counters 1.7 / 3.6,
   stabs 3.3 / 2.6, runs 1.2 / 1.4. TODAY `str-from-hook-counter` (r23), `-stabs` (g1141336), `-run` (s7393).
+- [x] 2026-12-18 beta v1.921, PHRASE ENDS ONE OWNER: a strings card that plays (mostly) at the phrase end (TWO STABS, RUNS BACK TO THE HOOK, phrase runs) owns the phrase ends it plays in, with no run on top; any other strings card runs only as the owner and otherwise skips its bar-8 pickups. Lab: strings' starts in bar 4 / 8 25% -> 13% / 17% (records 12 / 15); range 17 -> 13 semitones (records 18, stage D). `PHRASE_OWN_OLD` = before.
