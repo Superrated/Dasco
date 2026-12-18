@@ -36,7 +36,7 @@ His ear on these two (`docs/listening/today-2026-12-18-v1.941-spacings-strings.t
 listening set for every new TODAY item; the worn r/g/w grooves are retired from new items (CLAUDE.md, guard `today_fresh`).**
 Open for the strings lane: `today_listening_sheet` fails since v1.942 STRINGS LOWER, still on v1.943 ("groove restored": the sheet leaves the
 user's groove changed; fails on 01f9924 alone). On f2 (ITALO) the lowered strings play B flat 3, under the C4 floor STRINGS LOWER states.
-**Next in the lane: decide which spacings are dealt; the string sound fixes from his notes; his ear on the fitter, then stage 3 (the step).**
+**Next in the lane: stage 3, the ANSWER step. Handover: `docs/handoffs/answer-step.md`, section NEXT CHAT STARTS HERE.**
 
 **Beta v1.940 (2026-12-18): bass decisions from Wim's ear** (`docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt`, the whole
 v1.939 sheet, all 34 rated, including the ANSWER-lane and STRING SOUND items). The bass line rewrite stays (5 slight wins, 2 draws).

@@ -4,6 +4,34 @@ Read first: CLAUDE.md, docs/HANDOFF.md, `docs/music-guide.md` 6.3 (who leads, wh
 `docs/listening/interplay-2026-12-18.md` (the hook x strings numbers). Code: `src/js/24b-talk.js` (the talk map),
 `strFromHook` (24-generators.js), the hook-made strings deal (47-groove.js, `STR_HOOK`), `synAnswer` (50c-synergy.js).
 
+## NEXT CHAT STARTS HERE (handover 2026-12-18, after beta v1.946)
+
+State: stages 1 (talk map) and 2 (the fitter, first version) are on beta; five spacings exist (A BAR APART, TWO AND TWO,
+THE LAST BAR dealt; ONE AND ONE, FOUR AND FOUR TODAY only). Next phase = **stage 3: the ANSWER step** (spec in Stages below).
+
+Waiting for Wim's ear (do not build on them as if decided):
+- THE FITTER: `ansfit-f20-italo`, `ansfit-f9-french`, `ansfit-f16-live` (`ANSFIT_OFF` = as before).
+- Which spacings are dealt and how often: his blind ear so far: THE LAST BAR slight win; ONE AND ONE, FOUR AND FOUR slight wins
+  (`docs/listening/today-2026-12-18-v1.941-spacings-strings.txt`); A BAR APART, TWO AND TWO the same as dealt. To deal the two new
+  ones, drop `deal: false` in `TALK_SPACE` and re-weight `talkSpacePick` (now 60 / 25 / 15 over three).
+- The STRING SOUND sheet (15 `strsnd-*`): decides which sounds the answer part may use.
+
+Decided in the chat of 2026-12-18 evening:
+- Hook flourishes at phrase ends are GOOD; they cause most of the fitter's leftover timing faults (bars 4 and 8, ~1 strings
+  note in 100) because they are played, not written. Wim: not a problem now. Build "the strings hold while the hook
+  flourishes" ONLY if he hears clutter at bar 4 / 8 in the fitter items.
+- Stabs under a held hook note keep their rhythm for now (`ansFitEntry`); open question for after his ear.
+
+Stage 3 in one line: the strings step is renamed ANSWER and deals four cards, each an instrument plus a way of responding
+(answer phrase, hold and answer, shadow in thirds/sixths, trade then join, run back, stabs), with a per-world table like
+`SPREAD` / `HARM` (which ways first, phrase length, how often a gap is answered), every card through `ansFit`. Not every gap
+answered; the last answer of the eight bars differs from bar 4's. UI rules: no scrolling, `SGT_HINTS` in the same change,
+the UI pass names (BAND, GROOVE, MY CARDS). Then stage 4 (seats: brass stabs first) and stage 5 (the vocal joins the talk map).
+
+Tools: gate `node tools/lab/strdeal.mjs --n=200 > a.jsonl && python3 tools/lab/fitgate.py a.jsonl` (inside, rub, turns per
+world; ~1 min); scorecard `python3 tools/note-faults/scorecard.py run-node` (now honours `SC_PRE`, = Chrome); fresh grooves for
+every new TODAY item (taken: f2 f5 f8 f9 f12 f16 f20). Parallel chats push to beta often: fetch and rebase before you push.
+
 ## The design Wim chose (2026-12-18, evening)
 
 He wants more interplay between the hook and the strings, with each other and with the vocal. After trying a duet
