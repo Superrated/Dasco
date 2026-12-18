@@ -93,3 +93,4 @@
 - Fixed: a fresh app started on the four PATCH CUTOFF fixes although Wim picked the old VOX SYNTH / BREATH LEAD (the load-time call ignored `VOXCUT_OLD` / `DWELL_OLD`); and a TODAY visit left those eight patches without the x0.7 hook rule. Load, flip and reset now agree.
 - Next, after the picks: fit the thresholds; then the harsh group (dxstrings, dxfullstr, steelpan), the tails that fill 8th-note gaps (most warm sounds, gap < 10 dB down), flute (no parameter fix found: a sine stays a sine — deal it or not), and the order of the world pools.
 - To check: widestab was dealt in a v1.893 rated groove (#14, GROWN hook) although it is in LEAD_SKIP.
+- Reference from a real patch bank (Juno-106 factory brass on the same ruler): `docs/hook-patch-reference.md`. Our brass is 1.5-2x more open and snaps where the Juno median rises; candidates for an A/B are listed there, not built.

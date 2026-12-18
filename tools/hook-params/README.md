@@ -24,3 +24,11 @@ Limits — read before trusting a flag:
 - Rank agreement with the 2026-12-13 browser audit is moderate (0.54 on brightness); that audit used
   another phrase and older patch values, so it is not a clean check. A same-phrase Chrome render is.
 - A diagnostic, never a gate (CLAUDE.md: one ruler for sound).
+
+## ref/ — reference numbers from a real patch bank
+
+    git clone --depth 1 https://github.com/kayrockscreenprinting/ultramaster_kr106 /somewhere
+    KR106=/somewhere/ python3 -I tools/hook-params/ref/juno.py Brass,Lead   # the Juno-106 factory bank on our ruler
+    KR106=/somewhere/ python3 -I tools/hook-params/ref/cmp_juno.py          # filter opening over time, theirs and ours
+
+The clone is read as data, nothing in it is run. Findings: `docs/hook-patch-reference.md`.
