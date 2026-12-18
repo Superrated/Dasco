@@ -157,7 +157,7 @@ The cause was one line: the keys card's per-world colour weights asked the pack'
 World picks the colour, dominants soften per world, rootless voicings state the root. Same 200 cards: mean distance LIVE 0.41 ->
 0.40, BOOGIE 0.39 -> 0.38, ITALO 0.40 -> 0.38; a 7th in 56% -> 46% of half bars (records 45%), tritones 2.8% -> 1.6% (1.3%).
 Decision 1 (bass on the kick / notes per bar / on beat one) was NOT moved here: it is rhythm, not harmony; it goes with its own
-stage. Waits for Wim's ear (TODAY `harm-*`).
+stage. Wim's ear (blind, 2026-12-18, `docs/listening/today-2026-12-18-v1.930-layers-agree.txt`): stage E won all five items, 1 strong (#5: the home dominant without its 7th) and 4 slight (the whole stage on ITALO, the LIVE sus chord, the root in the keys, 7ths instead of rootless 9ths). Every switch stays on; `HARM_OLD` and the items stay until the next batch parks them. BIG MIC: unjudged (no vocals).
 
 ## Stage F - the hook
 

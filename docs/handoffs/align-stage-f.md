@@ -8,8 +8,8 @@ behind a flag (old behaviour reachable, reset by `tnResetAB()`), land on beta.
 
 **Where stage E left it:** harmony is one table, `HARM` in `src/js/00c-harmony.js` (`HARM_OLD` reverts, `HARM_ONLY` one switch):
 the Sound World picks the band's chord colour, dominants soften per world, rootless keys voicings state the root. HOUSE not
-steered. It waits for Wim's ear: 5 `harm-*` items + BIG MIC in TODAY. If he has rated them, apply his verdict first (a switch
-off in the table, or `HARM_OLD` true by default) and save the board after that as stage F's baseline.
+steered. Wim's ear (blind, 2026-12-18, `docs/listening/today-2026-12-18-v1.930-layers-agree.txt`): stage E won all five items, 1 strong (#5: the home dominant without its 7th) and 4 slight (the whole stage on ITALO, the LIVE sus chord, the root in the keys, 7ths instead of rootless 9ths). Every switch stays on; `HARM_OLD` and the items stay until the next batch parks them. BIG MIC: unjudged (no vocals). Park the 5 `harm-*` items when stage F adds its own (edit the queue tests once). Save the board on v1.930 as
+stage F's baseline.
 
 **The job (plan, stage F):** 36% of hook moves are leaps of a fourth or more (records 17%, his 4 stars 20%), range 15.5
 semitones (11.6, his 4 stars 12), 6 short phrases in 8 bars (3.4), phrases end on their longest note 69% (43%). Only the measures

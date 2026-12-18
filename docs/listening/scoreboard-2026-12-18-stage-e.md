@@ -89,6 +89,10 @@ against `SC_PRE='HARM_OLD=true'`:
 ITALO and BOOGIE (both 'six'): keys chord tone on beat +1.6, guitar +2.0, guitar clash +0.9, bass clash +0.5, the rest
 within 0.2. Nothing gets worse by a full point.
 
+## Wim's ear (blind, 2026-12-18)
+
+Wim's ear (blind, 2026-12-18, `docs/listening/today-2026-12-18-v1.930-layers-agree.txt`): stage E won all five items, 1 strong (#5: the home dominant without its 7th) and 4 slight (the whole stage on ITALO, the LIVE sus chord, the root in the keys, 7ths instead of rootless 9ths). Every switch stays on; `HARM_OLD` and the items stay until the next batch parks them. BIG MIC: unjudged (no vocals).
+
 ## TODAY items (group THE LAYERS AGREE)
 
 Playback-time A/B on saved grooves with a Sound World (`kind: 'harm'`, `harmSide` re-applies the scale and drops the plans,
