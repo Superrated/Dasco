@@ -1961,24 +1961,7 @@ function strClassic(st, r) {
    of the 4 bars, 1 = a hook note starts, 2 = one is sounding, 0 = silence. Not covered: the hook's flourish at a
    phrase end and the band's own string hits, which are played, not written in the pattern. */
 function hookOcc() {
-  const L = S.players.lead || {},
-    one = P => {
-      const o = Array(64).fill(0);
-      if (!P || !P.length) return o;
-      for (let s = 0; s < 64; s++) {
-        const e = P[s % P.length];
-        if (!e || e.ghost) continue;
-        const l = Math.max(1, Math.round(e.len || 1));
-        o[s] = 1;
-        for (let k = 1; k < l && s + k < 64; k++) if (!o[s + k]) o[s + k] = 2;
-      }
-      return o;
-    },
-    a = one(L.pat),
-    b = L.patB && L.patB.length ? one(L.patB) : a;
-  /* bars 5-8 play the hook's second version (patB): a step counts as a hook start only when both versions start
-     there, and as silence only when both are silent */
-  return a.map((x, s) => (x === 1 && b[s] === 1 ? 1 : x || b[s] ? 2 : 0));
+  return talkOcc('lead'); /* the talk map (24b-talk.js): one reading of who speaks where */
 }
 function strFromHook(kind, r) {
   const o = hookOcc(),

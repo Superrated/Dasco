@@ -1325,6 +1325,33 @@ const TODAY = [
     grv: 'r22',
     str: { fromHook: 'answer' },
     strName: 'ANSWERS THE HOOK'
+  },
+  /* THE TALK MAP (2026-12-18, the ANSWER step stage 1; 24b-talk.js, ECHO_STACK_OLD). The band's live echo (synAnswer,
+     50c-synergy.js) answered every hook gap of a dotted quarter with the hook's last notes on the strings, whatever the
+     strings card had written in that gap: under ANSWERS THE HOOK two answers sounded at once (in r1 and g1141336 all six
+     echoes of the eight bars landed on a written answer phrase). Now the written answer has the floor. Both sides play
+     ANSWERS THE HOOK on the same saved groove; only the live echo differs. */
+  {
+    id: 'echo-stack-r1',
+    g: 'ONE ANSWER',
+    t: 'ONE ANSWER · YOUR GROOVE #1: THE ECHO STAYS OUT OF THE STRINGS\' ANSWER',
+    q: 'Your groove #1 with the strings answering the hook, the same notes on both sides. On one side the band also echoes the hook\'s last notes on the strings in the same gap, on top of the answer. On the other only the answer plays. Which groove would you rather hear again?',
+    kind: 'echostack',
+    sides: [true, false],
+    grv: 'r1',
+    str: { fromHook: 'answer' },
+    strName: 'ANSWERS THE HOOK'
+  },
+  {
+    id: 'echo-stack-italo',
+    g: 'ONE ANSWER',
+    t: 'ONE ANSWER · ITALO: THE ECHO STAYS OUT OF THE STRINGS\' ANSWER',
+    q: 'A saved ITALO groove with the strings answering the hook, the same notes on both sides. On one side the band also echoes the hook\'s last notes in the same gap, on top of the answer. On the other only the answer plays. Which groove would you rather hear again?',
+    kind: 'echostack',
+    sides: [true, false],
+    grv: 'g1141336',
+    str: { fromHook: 'answer' },
+    strName: 'ANSWERS THE HOOK'
   }
 ];
 
@@ -1453,6 +1480,8 @@ const TODAY_KEEP = [
   'callresp-french-r1',
   'callresp-italo',
   'callresp-cosmic-r22',
+  'echo-stack-r1',
+  'echo-stack-italo',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -1480,7 +1509,9 @@ TODAY.forEach(x => {
 const TODAY_NOW = [
   'callresp-french-r1' /* CALL AND RESPONSE (2026-12-18): the strings answer the hook; the six v1.932 items are rated and parked */,
   'callresp-italo',
-  'callresp-cosmic-r22'
+  'callresp-cosmic-r22',
+  'echo-stack-r1' /* THE TALK MAP (2026-12-18): the live echo stays out of a gap the strings card answers */,
+  'echo-stack-italo'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

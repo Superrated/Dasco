@@ -98,6 +98,7 @@ const TN_SIDE = {
   cardc: v => (v ? 'ON THE BEAT' : 'ITS OWN RHYTHM'),
   spread: v => (v ? 'SPREAD' : 'AS IT WAS'),
   stayfix: v => (v ? 'THE RIFF STAYS' : 'FOLLOWS THE CHORD'),
+  echostack: v => (v ? 'ONE ANSWER' : 'ANSWER PLUS ECHO'),
   harm: v => (v ? 'THE LAYERS AGREE' : 'AS IT WAS'),
   voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
@@ -150,6 +151,7 @@ function tnResetAB() {
   CARDC_OLD = true; /* ON THE BEAT (align-to-corpus stage C): switched off by Wim's ear (2026-12-18), the new deal stays reachable */
   EB_HOOK = true;
   ANSWERS_OLD = false; /* CALL AND RESPONSE: the strings' answer phrase is dealt (beta, waits for Wim's ear) */
+  ECHO_STACK_OLD = false; /* THE TALK MAP (24b-talk.js): the live echo stays out of a gap the strings card answers */
   PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = false; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK, GROWN CALL: Wim rated them 2026-12-18, shipped on */
   if (typeof hookEchoSet === 'function') hookEchoSet();
   TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */
@@ -315,6 +317,10 @@ function tnSetup(x) {
      dealt, so it deals as it was (its own sides set these where they judge them). */
   PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = true;
   ANSWERS_OLD = true; /* CALL AND RESPONSE: no item before it dealt the answer phrase */
+  /* THE TALK MAP: every item from before it plays the live echo as it did when it was built. Two exceptions: the
+     echostack items set their own side, and the unrated CALL AND RESPONSE items play ONE answer (their question is the
+     answer card; the echo on top of it was a fault, measured on r1 and g1141336: six echoes on six answer phrases) */
+  ECHO_STACK_OLD = x.kind === 'echostack' ? !x.sides[TN && TN.side ? TN.side : 0] : !(x.kind === 'strcard' && x.str && x.str.fromHook === 'answer');
   /* PHRASE ENDS, ONE OWNER: every item from before it plays its phrase ends as they were when it was built; the
      pown items set their own side */
   PHRASE_OWN_OLD = x.kind === 'pown' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'pickup';
@@ -555,6 +561,7 @@ function tnSetup(x) {
   if (x.kind === 'domsoft') domSoftSet(x.sides[TN && TN.side ? TN.side : 0] || 0); /* the chords are built again for this side, the dealt cards stay */
   if (x.kind === 'grownmel') grownSide(!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'strcard') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  if (x.kind === 'echostack') strCardSide(x, true); /* the answer card on both sides: only the live echo differs */
   if (x.kind === 'cardc') rhySwapSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'grownflav') grownSide(false, x.sides[TN && TN.side ? TN.side : 0] ? x.flav : 0);
   if (x.kind === 'hookstep') grownSide(false, x.flav);
@@ -614,6 +621,8 @@ function tnApply(x, side) {
   } else if (x.kind === 'spread') {
     SPREAD_ONLY = x.only || null;
     SPREAD_OLD = !v; /* THE PART SPREAD: read per note, so the side switches live */
+  } else if (x.kind === 'echostack') {
+    ECHO_STACK_OLD = !v; /* THE TALK MAP: synAnswer reads it in every gap, so the side switches live */
   } else if (x.kind === 'stayfix') {
     STAY_OLD = !v; /* STAY FIX: read per hook note, so the side switches live */
   } else if (x.kind === 'harm') {

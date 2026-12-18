@@ -291,6 +291,8 @@ function synAnswer(x) {
     return; /* v1.458 every gap of 1.5 beats or more, once a bar (was once in 4 bars) */
   const who = x.on('hstr', 1) ? 'hstr' : x.on('chank', 1) ? 'chank' : null; /* FAULT HUNT 2026-12-15 (mute door 4 of 5): the answering part is picked by musical presence — muting the strings must not hand the answer to the guitar */
   if (!who) return;
+  /* the written answer has the floor (24b-talk.js): no echo into a gap the strings card already answers */
+  if (!ECHO_STACK_OLD && who === TALK_ANS && talkWritten(x, gap)) return;
   const H = HOOK_RECENT.filter(h => h[0] < x.t && h[0] > x.t - 8 * x.d).slice(-3);
   if (H.length < 2) return;
   S.ansBar = x.bar;

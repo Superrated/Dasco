@@ -1,0 +1,77 @@
+# Lane: the ANSWER step (2026-12-18, started on beta v1.936)
+
+Read first: CLAUDE.md, docs/HANDOFF.md, `docs/music-guide.md` 6.3 (who leads, who answers, who holds),
+`docs/listening/interplay-2026-12-18.md` (the hook x strings numbers). Code: `src/js/24b-talk.js` (the talk map),
+`strFromHook` (24-generators.js), the hook-made strings deal (47-groove.js, `STR_HOOK`), `synAnswer` (50c-synergy.js).
+
+## The design Wim chose (2026-12-18, evening)
+
+He wants more interplay between the hook and the strings, with each other and with the vocal. After trying a duet
+inside every hook card, he asked for something more elegant. The design is two rules:
+
+1. **One step, one responder.** The hook cards stay exactly as they are. The strings step becomes the ANSWER step:
+   it deals four cards, each one an instrument plus a way of responding (strings answer, brass stabs, piano stabs, a
+   held pad ...). The favourite library string cards are simply cards on this step.
+2. **The newest lead has the floor.** Everyone before it moves into its gaps or holds: the hook plays freely, the
+   answer fits around the hook, a vocal pushes the hook into the vocal's gaps and the answer down to a hold.
+
+What falls out: one voice = skip the step; one voice and a string = pick a strings card; two melodic voices at most =
+automatic (one responder step); old grooves keep playing (their strings card is their answer card).
+
+His wishes on record: stabby brass responses; other seats to start with: piano or organ stabs (HOUSE), a guitar lick
+(LIVE, BOOGIE), a synth arpeggio (ITALO); old grooves may break if needed (not needed in this design).
+
+## Coherence: every card on the step passes one fitter (stage 2)
+
+- **Timing:** an answer note starts where the hook is silent or exactly on a hook start, never inside a sounding hook
+  note (`talkMap().inside` = 0). This is the timing number that follows Wim's stars (pairtime.py: 1 / 3 / 28 %).
+- **Notes:** the answer starts from where the call ended and lands on the chord; while a hook note sounds, the answer is
+  not a semitone or a tone away from it. Both read the same chord track.
+- **Following:** the answer is made again when the hook changes (already so for `fromHook` cards, applyCard).
+- Library cards keep their rhythm; a start inside a hook note is nudged to the nearest free step or dropped (the way
+  COUNTERS THE HOOK already moves its starts). A card that needs heavy fitting is not dealt (the avoid list).
+
+## What the evidence says (do not design against it)
+
+- Hand-overs hook alone / strings alone per 8 bars: records 2.9, Wim's 4-star grooves 2, his low grooves 11, dealt 4.2.
+  So: no trading every bar; about one exchange per two bars; do not answer every gap.
+- His 4-star grooves are the sparser ones (33 notes a bar against 40-41). The responder must not add busyness.
+- Music guide 6.3: while the hook sounds, strings hold notes of 2 beats or more or rest; lines move in its gaps.
+- Arranging practice (Owsinski): fills answer the lead in its gaps; four elements at once at most. Perception research:
+  the ear follows one stream, different timbres help, the highest voice wins. Horn stabs are harmonised, close voicings,
+  often pushed ahead of the beat. Sources are listed in the chat of 2026-12-18; add them to music-guide when used.
+- HOUSE: the MIDI corpus is not the target; the hook sits inside the filtered loop, so the answer there is stabs only.
+
+## Stages
+
+- **Stage 1: the talk map. DONE, beta v1.936.** `24b-talk.js`: `talkOcc(p)`, `talkMap()` (hook, ans, floor, inside),
+  `talkWritten(x, gap)`; `hookOcc()` reads it (note-identical). First user: the live echo (`synAnswer`) stays out of a
+  gap the strings card answers (`ECHO_STACK_OLD`). Found on the way: under ANSWERS THE HOOK every echo of the eight
+  bars landed on a written answer phrase (r1, g1141336, r20: 6 of 6, 6 of 6, 5 of 5), so the three `callresp-*` items
+  were playing two answers at once; they now play one. TODAY: `echo-stack-r1`, `echo-stack-italo`. Tests:
+  `tools/harness/tests/talk-map.test.mjs`.
+- **Stage 2: the fitter.** One function every dealt answer card passes (timing + notes above), behind a flag, with the
+  two gate numbers per world in the lab (starts inside a hook note; rubs between hook and answer; both to zero) and the
+  hand-overs kept at 2-3. Start from `talkMap()` and the 'counter' kind's nudge in `strFromHook`.
+- **Stage 3: the step.** Name ANSWER in the step row and hints (`SGT_HINTS`, `46i-hints.js`; no-scroll rule); the
+  ways of responding as cards: answer phrase, hold and answer, shadow (the hook's long notes in thirds or sixths),
+  trade then join (together in bars 7-8), run back, stabs. Not every gap answered. The last answer of the eight bars
+  differs from the one in bar 4. A per-world table (like `SPREAD`, `HARM`): which cards are dealt first, phrase length
+  (music guide: 2.75 beats to 6.7 in COSMIC), answer rhythm, how the answer is made, how often a gap is answered.
+- **Stage 4: the seats.** Brass stabs first (Wim's wish), then piano / organ stabs, guitar lick, synth arpeggio. The
+  good stab patches live in the hook synth (hornens, velvetstab, widestab ...); the strings player has one brass
+  section sound (`pbrsec`). Open engineering question: let the answer player use a hook-synth patch (one more voice
+  when it does; the strings are silent then, so the RICH cost should swap, not add: measure on the A56).
+- **Stage 5: the vocal.** The vocal joins the talk map (it is audio placed while playing: `voxAct`, `voxSinging`, the
+  hook / answer roles in 57-library.js). Today the hook is muted note by note under a vocal (`leadNote`), which chops
+  its phrases; the floor rule should move the hook into the vocal's gaps as an answer and the answer part to a hold.
+  The vocal's own answer take and the instrumental answer take turns.
+- **Later ideas Wim liked "as a plan":** the answer a little quieter and panned off the call; a swap (the answer part
+  takes the call); in song mode the hook alone the first time round, the answer joins on the repeat; "save this pair".
+
+## Rules that hold
+
+Every sound change behind a flag with TODAY items on saved grooves; scorecard before / after; lab gates before
+listening; HANDOFF and `docs/todo/strings-layer-todo.md` updated in the same push. The bass card lane
+(`docs/handoffs/bass-cards.md`) runs beside this one and also edits 24-generators.js: rebase before pushing. The hook
+is dealt into the bass's gaps, so new bass lines change what the answer is dealt on: judge answer items on saved grooves.

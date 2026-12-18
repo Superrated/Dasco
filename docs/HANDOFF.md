@@ -5,7 +5,15 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.935)
+## Now (main v1.897 · beta v1.936)
+
+**Beta v1.936 (2026-12-18, evening): the ANSWER step lane, stage 1 (lane file `docs/handoffs/answer-step.md`, start there).** Wim's design:
+the hook cards stay as they are, the strings step becomes the ANSWER step (one responder: strings, brass stabs, piano stabs ...), and one
+rule decides who speaks: the newest lead has the floor, everyone before it moves into its gaps or holds. Built: THE TALK MAP
+(`24b-talk.js`: `talkOcc`, `talkMap`, `talkWritten`; `hookOcc` reads it, note-identical) and its first user: the live echo (`synAnswer`)
+stays out of a gap the strings card answers (`ECHO_STACK_OLD`). Under ANSWERS THE HOOK every echo landed on a written answer phrase, so the
+three `callresp-*` items were playing two answers at once; they now play one. TODAY: `echo-stack-r1`, `echo-stack-italo` (queue of 5).
+Tests: `tools/harness/tests/talk-map.test.mjs`. **Next: stage 2, the fitter every answer card passes** (the bass card lane runs beside it).
 
 **Direction set 2026-12-17 (Wim + Claude): `docs/plan-of-attack.md`** — the plan from "sometimes cool" to
 "consistently awesome", resting on the MIDI diagnosis (`docs/diagnosis-2026-12-17.md`), the premise review
