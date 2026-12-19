@@ -193,6 +193,18 @@ function buildWalk() {
   });
   $('#wdeal').addEventListener('click', () => {
     const p = WALK[S.walk.step];
+    /* REDEAL ON RETURN on the button (Wim, 2026-12-19): back on a picked layer with later layers picked, NEW CARDS
+       deals three cards that fit the whole band as it is now, your pick as the fourth */
+    if (redealBand(p, S.walk.step)) {
+      try {
+        S.walk.cards[p] = redealReturn(p);
+        sgtSay('Three new cards that fit the band you have now. Yours is the last one.');
+        refreshWalk();
+        return;
+      } catch (e) {
+        quiet(e);
+      }
+    }
     S.walk.cards[p] = dealFor(p);
     refreshWalk();
   });
@@ -370,7 +382,7 @@ function goStep(i) {
   const p = WALK[i];
   let redealt = false;
   if (p !== 'vox' && p !== 'feel' && p !== 'sample' && !S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
-  else if (redealDue(p, i)) {
+  else if (REDEAL_AUTO && redealDue(p, i)) {
     /* REDEAL ON RETURN: three new cards that fit the whole band as it is now, your pick as the fourth */
     try {
       S.walk.cards[p] = redealReturn(p);
@@ -382,11 +394,19 @@ function goStep(i) {
   if (p === 'bass') REDEAL_ARR = pickSig(S.walk.cur.bass);
   /* while a ★ celebration holds the header, the celebrating member keeps the bubble too — the greeting waits */
   const yayLive = S._yay && Date.now() < S._yay.until;
-  if (!yayLive) sgtSay(redealt ? 'Three new cards that fit the band you have now. Yours is the last one.' : bandHi(p));
+  const staleHere = !redealt && !!(S.walk.stale && S.walk.stale[p]);
+  if (!yayLive)
+    sgtSay(
+      redealt
+        ? 'Three new cards that fit the band you have now. Yours is the last one.'
+        : staleHere
+          ? 'New bassline since these cards. Tap NEW CARDS for three that fit it, yours stays as the fourth.'
+          : bandHi(p)
+    );
   S.hintVisit = null;
   refreshWalk();
   /* back on a layer you already picked: now and then a hint about a button you have not tried */
-  if (!redealt && S.walk.cur[p] || p === 'vox' || p === 'sample' || p === 'feel') {
+  if ((!redealt && !staleHere && S.walk.cur[p]) || p === 'vox' || p === 'sample' || p === 'feel') {
     const h = sgtHint(p);
     if (h && !yayLive) sgtSay(h);
   }

@@ -43,7 +43,9 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   `RFIT_HARM_OFF` built, measured inert, off). Stage 4: the judge in JS (v1.959, `47e-record-fit.js`, = Python); step 2 on beta v1.961: the hook deal judged
   (`RFIT_HOOK_OFF`, `47g-rfit-hook.js`: the top 8 hook cards planned silently with the band, never stopping it, and scored;
   shown cards 0.57 -> 0.67, lab hook median 0.64 -> 0.73, hook clash median 9.3 -> 5.1 %; 4 `rfhook-*` items; not timed on
-  the A56 yet). Next: REDEAL ON RETURN with the same capture.
+  the A56 yet). v1.970: REDEAL ON RETURN moved onto NEW CARDS (Wim: "leave redeal for when you press the redeal button";
+  going back no longer redeals by itself, `REDEAL_AUTO`); on the hook it judges 12 candidates with the whole band
+  (1.5 s cap). v1.969: judge ~22 % faster (talk memo). Next: judged redeal for the other parts (each needs its own put).
 - **Bass cards** (`docs/handoffs/bass-cards.md`): rewrite kept (v1.940), pins off, ITALO AIR on moving pulses.
 - **Align-to-corpus** (`docs/align-to-corpus-plan.md`, stages A-G, ended v1.932): A one owner per phrase end, B eight
   bars, E the layers agree (`HARM`), F the hook moves by step, G guitar variety on; C off by Wim's ear; D bass/chords spread
