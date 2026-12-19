@@ -136,7 +136,21 @@ function talkWritten(x, gap) {
    with it; a locked or MINE answer part plays as written. ANSFIT_OFF = as before. */
 let ANSFIT_OFF = false;
 /* the hook's occupancy for one pattern version (1 start, 2 sounding, 0 silence), with a spacing's rest bars silent */
+/* v1.969 speed: memo per pattern array (patFor hands out the same cached array until its sources change; the
+   readers only read). Keyed by the array and the spacing; the step planner asks this hundreds of times per bar. */
+const TALK_OCC_MEMO = new WeakMap();
 function talkOccOf(P) {
+  if (P && typeof P === 'object') {
+    const T = talkSpace(),
+      m = TALK_OCC_MEMO.get(P);
+    if (m && m.T === T && m.n === P.length) return m.o;
+    const o = talkOccCalc(P, T);
+    TALK_OCC_MEMO.set(P, { T, n: P.length, o });
+    return o;
+  }
+  return talkOccCalc(P, talkSpace());
+}
+function talkOccCalc(P, T) {
   const o = Array(64).fill(0);
   if (!P || !P.length) return o;
   for (let s = 0; s < 64; s++) {
@@ -146,7 +160,6 @@ function talkOccOf(P) {
     o[s] = 1;
     for (let k = 1; k < l && s + k < 64; k++) if (!o[s + k]) o[s + k] = 2;
   }
-  const T = talkSpace();
   if (T && T.per !== 8) for (let s = 0; s < 64; s++) if (!T.call.includes(Math.floor(s / 16))) o[s] = 0;
   if (T && T.per === 8) o.fill(0); /* FOUR AND FOUR: the two halves never sound together */
   return o;
@@ -536,12 +549,15 @@ function lockStarts(q) {
   if (!pushHere(q)) return null;
   const P = patFor(q, 'A');
   if (!P || P.length < 64) return null;
-  if (q === 'lead') {
-    const o = talkOccOf(P);
-    return o.map(x => x === 1);
-  }
-  return Array.from({ length: 64 }, (_, s) => pushOnset(P[s]));
+  /* v1.969 speed: one reading per pattern array (and, for the hook, per occupancy reading); same arrays back */
+  const o = q === 'lead' ? talkOccOf(P) : null,
+    m = LOCK_STARTS_MEMO.get(P);
+  if (m && m.o === o) return m.st;
+  const st = o ? o.map(x => x === 1) : Array.from({ length: 64 }, (_, s) => pushOnset(P[s]));
+  LOCK_STARTS_MEMO.set(P, { o, st });
+  return st;
 }
+const LOCK_STARTS_MEMO = new WeakMap();
 function lockMovable(p, e) {
   if (!pushOnset(e) || e.fix || e.anch || e.lock || e.gpush) return false;
   if (p === 'bass') return e.tone !== 'x' && e.ap == null && !e.ln && e.lnTo == null;
