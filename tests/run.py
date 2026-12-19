@@ -2832,7 +2832,7 @@ async def phone_layout(b, url):
 
 # v1.927 UI pass 5.1: the layout test. The old phone_layout ran at 390x844 only, which is how the note writer's buttons
 # under TOOLS / DONE at 780-800 px (the A56 as an installed app) slipped through.
-LAYOUT_SIZES = [(360, 640), (384, 700), (384, 780), (384, 800)]
+LAYOUT_SIZES = [(360, 640), (384, 700), (384, 748), (384, 780), (384, 800)]  # 384x748: Wim's A56 in a Chrome tab (v1.971)
 # Buttons under 44 px that the UI audit already lists (polish B of the UI pass). Each entry is 'container id .parent class';
 # polish B shrinks this list to nothing. A small button anywhere else fails the test.
 LAYOUT_SMALL_OK = {

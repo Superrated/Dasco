@@ -4310,6 +4310,11 @@ details.adv summary {
   min-height: 100px;
   max-height: none;
 }
+/* v1.971 (Wim's A56, 2026-12-19): the chords screen carries one more row (its chords); between 740 and 800 px high
+   its 100 px roll floor pushed the knob row under the buttons. The roll gives way there instead. */
+#wknobs:has(.kchips.srow) #roll {
+  min-height: 44px;
+}
 #wbot {
   display: contents;
 }
