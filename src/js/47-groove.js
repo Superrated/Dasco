@@ -118,7 +118,7 @@ function patFor(p, which) {
                 ? S.players.lead.patB
                 : S.players.lead.pat /* the answer fitter (24b-talk.js) reads the hook: made again when it changes */
               : null;
-  if (C[key] && C[key].src === src && C[key].dr === dsrc && C[key].on === SYN('lock')) return C[key].out;
+  if (C[key] && C[key].src === src && C[key].dr === dsrc && C[key].on === SYN('lock')) return shapeOut(p, C[key].out);
   let base = src;
   if (m && m.pat) base = src.map((e, s) => (hash01(s + ((P.rs || 1) % 97)) < m.m ? m.pat[s] || null : e));
   if (LP === 33) {
@@ -140,7 +140,7 @@ function patFor(p, which) {
     base = ansFit(p, fitPass(p, base), which);
     if (p === 'lead') pendMark(P, base);
     C[key] = { src, out: base, dr: dsrc, on: SYN('lock') };
-    return base;
+    return shapeOut(p, base);
   }
   let out = Array(64);
   for (let s = 0; s < 32; s++) out[s] = base[s];
@@ -154,8 +154,11 @@ function patFor(p, which) {
   if (p === 'lead') pendMark(P, out);
   const fo = ansFit(p, fitPass(p, out), which);
   C[key] = { src, out: fo, dr: dsrc, on: SYN('lock') };
-  return fo;
+  return shapeOut(p, fo);
 }
+/* PHASE 4b SHAPE FILLER (47h-shapefill.js): the hook's finished pattern, its pitches written for this groove's own
+   scale and chords when SHAPEFILL_ON (cached against the chord track there); every other part passes through */
+const shapeOut = (p, out) => (p === 'lead' && typeof SHAPEFILL_ON !== 'undefined' && SHAPEFILL_ON ? shapeFill(out) : out);
 const dropCache = p => {
   if (S.players[p]) S.players[p]._c = null;
 };

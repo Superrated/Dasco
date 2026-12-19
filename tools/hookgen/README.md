@@ -103,3 +103,27 @@ ruler keeps 7 / 9 / 4 of the old ruler's top 14. Open: **HOUSE** fails on portab
 the library's median, port_mean 8.3, and the six-scale test is harsher than any record in one key); the records' HOUSE
 loops step a lot (61 %) through notes our harmony contexts punish (2nd, 6th). Whether HOUSE's gate should be the
 library's 75th percentile instead is a decision for the shortlist stage. The horns still step too little (13 % vs 44 %).
+
+## Phase 4b step 1: the shape filler on the library cards (2026-12-19, beta v1.962)
+
+Batch 1's ratings (dealt 13, generated 3, 5 draws) moved the work to SHAPE CARDS: the filler (`src/js/47h-shapefill.js`,
+`SHAPEFILL_ON`) keeps a card's rhythm, contour and landings and writes its pitches for the groove. Measured on the library
+itself, before any generated shape:
+
+    echo '[]' > /tmp/empty.json
+    for w in live italo french; do node tools/hookgen/plan.mjs --world=$w --cands=/tmp/empty.json > /tmp/sf0-$w.jsonl
+      node tools/hookgen/plan.mjs --world=$w --cands=/tmp/empty.json --pre='SHAPEFILL_ON=true' > /tmp/sf1-$w.jsonl
+      python3 tools/hookgen/shapecmp.py $w /tmp/sf0-$w.jsonl /tmp/sf1-$w.jsonl; done
+
+`plan.mjs --pre=` runs JS before planning (any flag). Written -> filled, only the cards the filler writes (~36 of 76):
+
+| world | trouble own scale | six scales mean / worst | portability gate | steps % | leaps % |
+|---|---|---|---|---|---|
+| LIVE | 4.2 -> 1.1 | 17.4 -> 7.0 / 55 -> 27 | 17 -> 34 | 26 -> 30 | 32 -> 27 |
+| ITALO | 6.4 -> 2.3 | 14.9 -> 5.7 / 47 -> 29 | 14 -> 32 | 28 -> 32 | 36 -> 29 |
+| HOUSE | 7.4 -> 3.4 | 10.6 -> 2.9 / 50 -> 14 | 13 -> 34 | 27 -> 35 | 34 -> 23 |
+
+Step pull (`SHAPEFILL_STEP`): 0.35 / 0.5 / 0.7 / 1 gave steps 30-36 / 34-44 / 52-58 / 59-61 % with leaps 29-33 / 24-29 /
+11-13 / 6-7 % and 39 / 40 / 55 / 64 % of notes moved; 0.5 kept the trouble lowest and the cards recognisable (the default).
+Those runs judged against legal()'s colour sets; the final version judges landings, beats and long notes against the chord
+as the band voices it (`chordNotes`, the ruler's chord tones), which lowered the trouble further and the steps a little.

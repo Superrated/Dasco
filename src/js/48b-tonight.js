@@ -103,6 +103,7 @@ const TN_SIDE = {
   glupush: v => (v ? 'THE BAND PUSHES TOGETHER' : 'AS DEALT') /* THE GLUE piece 2 */,
   basshold: v => (v ? 'THE BASS HOLDS ON' : 'AS DEALT') /* THE GLUE piece 3 */,
   lockpass: v => (v ? 'THE BAND LOCKS' : 'AS DEALT') /* THE LOCK PASS */,
+  shapefill: v => (v ? 'NOTES WRITTEN FOR THIS GROOVE' : 'NOTES AS ON THE CARD') /* PHASE 4b SHAPE FILLER */,
   grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
@@ -186,6 +187,7 @@ function tnResetAB() {
   RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = false; /* RECORD FIT stage 3: the dealer rules (beta, wait for Wim's ear) */
   RFIT_HARM_OFF = true; /* ... strict harmony built and measured inert (the parts already sit on chord tones): off */
   LOCKPASS_OFF = false; /* THE LOCK PASS (24b-talk.js): each new layer adapts the earlier ones (beta, waits for Wim's ear) */
+  SHAPEFILL_ON = false; /* PHASE 4b SHAPE FILLER (47h-shapefill.js): off until Wim has judged it; its items set their side */
   BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* THE GLUE: a bed in every groove, the band's shared pushes, the longer bass (beta, wait for Wim's ear) */
   KEYSUP_OFF = STRVOX_OFF = HOOKOCT_OFF = false; /* RECORD FIT stage 2: keys up, string voicings, hook octaves (beta, wait for Wim's ear) */
   BASSAIR_OFF = BASSAIR_ALL = false; /* ITALO AIR: a moving ITALO pulse holds a dotted 16th, a repeat stays clipped (Wim's ear, v1.939) */
@@ -390,7 +392,7 @@ function tnSetup(x) {
   GTRNEW_ON = x.kind === 'gtrnew' || x.kind === 'hookstep';
   /* THE BASS CARD REWRITE: every item from before it deals its bass as it did when it was built. Its own items are judged
      on the band as it ships today (every switch above back to its shipped setting); each sets its own side below. */
-  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'strlow' || x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'rfhook' || TN_RFIT[x.kind]) tnResetAB();
+  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'strlow' || x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'shapefill' || x.kind === 'rfhook' || TN_RFIT[x.kind]) tnResetAB();
   else {
     bassPatSet(true);
     BASSAIR_OFF = true; /* ITALO AIR came after them too */
@@ -425,6 +427,8 @@ function tnSetup(x) {
   /* THE LOCK PASS: every item from before plays without it; its own items set their side (read per step) */
   LOCKPASS_OFF = x.kind === 'lockpass' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   if (x.kind === 'rfhook') BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* the judge's items: the glue as it ships */
+  /* PHASE 4b SHAPE FILLER: every item from before plays its hook as written; its own items set their side (patFor re-fills) */
+  SHAPEFILL_ON = x.kind === 'shapefill' ? !!x.sides[TN && TN.side ? TN.side : 0] : false;
   /* THE HOOK GENERATOR: its items judge a frozen groove's hook against a lab candidate on the band as it ships */
   if (x.kind === 'hookgen') {
     tnResetAB();
@@ -838,6 +842,10 @@ function tnApply(x, side) {
     PUSH_OFF = !v; /* THE GLUE piece 2: the push track is read per step, so the side switches live */
   } else if (x.kind === 'lockpass') {
     LOCKPASS_OFF = !v; /* THE LOCK PASS: the adapted view is read per step, so the side switches live */
+  } else if (x.kind === 'shapefill') {
+    SHAPEFILL_ON = !!v; /* PHASE 4b SHAPE FILLER: patFor('lead') fills (or not) at its next read; the hook-made strings follow */
+    dropCache('lead');
+    dropCache('hstr');
   } else if (x.kind === 'basshold') {
     BASSHOLD_OFF = !v; /* THE GLUE piece 3: the bass rebuilt from its card with or without the held gaps, the rest stays */
     bassPatSet(BASSPAT_OLD, true);

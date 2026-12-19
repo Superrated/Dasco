@@ -1,4 +1,4 @@
-# Lane: THE HOOK GENERATOR (2026-12-19, decided by Wim; stages 1-2 on beta v1.957)
+# Lane: THE HOOK GENERATOR (2026-12-19, decided by Wim; stages 1-2 on beta v1.957; shape filler v1.962)
 
 Read first: CLAUDE.md, docs/HANDOFF.md, `docs/listening/records-through-dasco-2026-12-19.md` (why), this file. Then the hook
 card code: `data/hooks.json` (`HOOK_LIB`, 94 cards: `ev` = [step 0-63, note index, length in 16ths, flags]; verify the index
@@ -8,13 +8,38 @@ grown hooks), the portability matrix (`tools/lab/matrix.mjs`, `docs/card-upgrade
 
 ## NEXT CHAT STARTS HERE
 
-**On hold until THE GLUE is done (Wim, 2026-12-19: "Nothing goes in the library yet. We will wait for the new glue
-stage.")** No card goes into `HOOK_LIB` before then. Built so far: stages 1-2 on beta v1.957 (21 unrated TODAY items
-`hookgen-*`, batch 1, f33..f47) and batch 2's rules in the lab (`tools/hookgen/README.md` "Batch 2 rules",
-`out/ranked2-*.json`: leaps 20-48 % -> 13-21 %, HOUSE survivors 9 -> 38, top-ranked steps 31-34 %). After the glue:
-Claude's suggestion is to park batch 1 (unrated) and put batch 2 on TODAY (6 per world, a riff or arp in each, fresh
-grooves f38/f40/f41 + a new batch), heard on the glued band; Wim decides then. Stage 3 (winners into the library) after
-his ratings.
+**State (beta v1.962, 2026-12-19):** the glue is closed, so the hold is over. **Batch 1 was rated** (v1.961 export,
+`docs/listening/today-2026-12-19-v1.961-glue-lock-hookgen.txt`): the dealt hook won 13, the generated one 3, 5 draws (LIVE
+lost 7 of 8, four strong; ITALO 4 of 5 lost, one same; HOUSE 2 won, 2 lost, 4 same, two "both bad"). Raw generated notes do
+not beat the hand-written cards, so batch 2/3 did not go on TODAY. Instead: **Phase 4b SHAPE CARDS, step 1 = the shape
+filler on the library cards** (`src/js/47h-shapefill.js`, `SHAPEFILL_ON`, off by default): a card's rhythm, contour and
+landing notes stay, its pitches are written for the groove's own scale and chords (one best-path search, deterministic,
+judged under both chords a step meets, against the chord as the band voices it). 4 TODAY items `shape-*` (f67 LIVE VOCAL
+HOOK, f41 ITALO HORN LINE, f65 ITALO PING PONG, f69 HOUSE LATE CHOP; fresh batch f57..f71 appended), first unrated in the queue.
+
+Numbers (lab, 4 own-scale + 2 x six-scale grooves per world, library cards as written -> filled, `tools/hookgen/shapecmp.py`;
+~36 of 76 dealable cards are filled, ~45 % of their notes move): hook trouble own scale LIVE 4.2 -> 1.1, ITALO 6.4 -> 2.3,
+HOUSE 7.4 -> 3.4; six scales 17.4 -> 7.0, 14.9 -> 5.7, 10.6 -> 2.9; cards past the portability gate 17 -> 34, 14 -> 32,
+13 -> 34; steps 26-28 % -> 30-35 % (records 32-41), leaps 32-36 % -> 23-29 % (records 15-21). Ruler (20 frozen grooves,
+`scorecard.py ab 'SHAPEFILL_ON=true'`: NOTE `ab` prints the given JS as the OLD side, so read its deltas inverted): hook
+chord tone on the beat 79.8 -> 88.8, rub 5.9 -> 2.9, clash 9.9 -> 8.8; strings clash 3.6 -> 4.1, keys 6.0 -> 5.8, guitar
+4.5 -> 3.9. Knob `SHAPEFILL_STEP` (step pull): 0 = the card's contour sizes, 1 = mostly steps (60 % steps, 6 % leaps,
+identity lost); 0.5 is the default (measured best). Tried and dropped: judging against legal()'s wide colour sets (it chose
+9ths / 4ths / 6ths the voiced chord lacks: worse on the ruler).
+
+**Next, after Wim's ear on `shape-*`:**
+- If filled wins: decide with Wim whether filling becomes the default for the eligible library cards (then the deal's
+  scoring should read the filled notes too: today `hookPitchOf` in 47b-hookfit / RECORD FIT's hook judge read the card as
+  written), and how a user edit is kept (the roll editor reads `patFor('lead')`, so an edit while filling stores the filled
+  pitches: acceptable as "an edited note pins its pitch", to confirm).
+- Then step 2: the generator writes SHAPES (rhythm + contour + landings, `gen.mjs`), filled by the same code; the shortlist
+  from batch 3's types (HORN, LOOP, RIFF, MELODY) judged as shapes, with the filler in the lab path (`plan.mjs --pre='SHAPEFILL_ON=true'`
+  and the candidates made eligible: `SHAPEFILL_ROLES`, `mode: 'chord'`).
+- Known gaps: strings made from the hook and the answer fitter read `S.players.lead.pat` (the card as written), not the
+  filled notes (same rhythm, so timing is right; pitches may differ: the ruler's strings clash +0.5); the filler skips
+  stay cards (18 RIFFs), arps, stabs, piano and GROWN (about half the dealt hooks); 4-bar fill, chords of both passes.
+- If written wins or draws: look at what the filled side did on those four grooves (`node tools/lab/notes.mjs saved:f67
+  --pre='SHAPEFILL_ON=true'`) before touching the weights.
 
 **Corpus hooks unguessed (2026-12-19, `docs/corpus-hooks-unguessed-2026-12-19.md`):** steer the generator by the
 real hooks (`tools/lab/bands_hook_real.json`), not the guessed-lead bands. LIVE hooks are short syncopated horn riffs

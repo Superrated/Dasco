@@ -2416,6 +2416,43 @@ const TODAY = [
     kind: 'lockpass',
     sides: [true, false],
     grv: 'f30'
+  },
+  /* PHASE 4b SHAPE CARDS, step 1 (47h-shapefill.js, SHAPEFILL_ON): the library card's pitches written for the groove, playback-time. */
+  {
+    id: 'shape-f67-live',
+    g: 'SHAPE CARDS',
+    t: 'SHAPE CARDS · LIVE: THE HOOK WRITTEN FOR THIS GROOVE',
+    q: "A new LIVE groove, the same cards on both sides, the hook card VOCAL HOOK. On one side the hook plays the notes written on the card. On the other it keeps the card's rhythm and shape (where it goes up, down or repeats, where it lands) and its notes are written again for this groove's own scale and chords: landing notes on the chord the band plays, steps where the card skipped and the scale allows, no note held into a chord it rubs against. Strings that answer the hook answer whichever plays. Which groove would you rather hear again?",
+    kind: 'shapefill',
+    sides: [true, false],
+    grv: 'f67'
+  },
+  {
+    id: 'shape-f41-italo',
+    g: 'SHAPE CARDS',
+    t: 'SHAPE CARDS · ITALO: THE HOOK WRITTEN FOR THIS GROOVE',
+    q: "A new ITALO groove, the same cards on both sides, the hook card HORN LINE. On one side the hook plays the notes written on the card. On the other it keeps the card's rhythm and shape (where it goes up, down or repeats, where it lands) and its notes are written again for this groove's own scale and chords: landing notes on the chord the band plays, steps where the card skipped and the scale allows, no note held into a chord it rubs against. Strings that answer the hook answer whichever plays. Which groove would you rather hear again?",
+    kind: 'shapefill',
+    sides: [true, false],
+    grv: 'f41'
+  },
+  {
+    id: 'shape-f65-italo',
+    g: 'SHAPE CARDS',
+    t: 'SHAPE CARDS · ITALO: THE HOOK WRITTEN FOR THIS GROOVE',
+    q: "A new ITALO groove, the same cards on both sides, the hook card PING PONG. On one side the hook plays the notes written on the card. On the other it keeps the card's rhythm and shape (where it goes up, down or repeats, where it lands) and its notes are written again for this groove's own scale and chords: landing notes on the chord the band plays, steps where the card skipped and the scale allows, no note held into a chord it rubs against. Strings that answer the hook answer whichever plays. Which groove would you rather hear again?",
+    kind: 'shapefill',
+    sides: [true, false],
+    grv: 'f65'
+  },
+  {
+    id: 'shape-f69-french',
+    g: 'SHAPE CARDS',
+    t: 'SHAPE CARDS · HOUSE: THE HOOK WRITTEN FOR THIS GROOVE',
+    q: "A new HOUSE groove, the same cards on both sides, the hook card LATE CHOP. On one side the hook plays the notes written on the card. On the other it keeps the card's rhythm and shape (where it goes up, down or repeats, where it lands) and its notes are written again for this groove's own scale and chords: landing notes on the chord the band plays, steps where the card skipped and the scale allows, no note held into a chord it rubs against. Strings that answer the hook answer whichever plays. Which groove would you rather hear again?",
+    kind: 'shapefill',
+    sides: [true, false],
+    grv: 'f69'
   }
 ];
 
@@ -2648,6 +2685,10 @@ const TODAY_KEEP = [
   'lock-f40-live' /* THE LOCK PASS (2026-12-19) */,
   'lock-f56-italo',
   'lock-f30-french',
+  'shape-f67-live' /* PHASE 4b SHAPE CARDS step 1 (2026-12-19): the library card's pitches written for the groove; fresh f67, f41, f65, f69 */,
+  'shape-f41-italo',
+  'shape-f65-italo',
+  'shape-f69-french',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2765,6 +2806,10 @@ const TODAY_NOW = [
   'lock-f40-live' /* THE LOCK PASS (2026-12-19): each layer adapts the earlier ones; fresh grooves f40, f56, f30 */,
   'lock-f56-italo',
   'lock-f30-french',
+  'shape-f67-live' /* PHASE 4b SHAPE CARDS step 1 (2026-12-19): the library card's pitches written for the groove; fresh f67, f41, f65, f69 */,
+  'shape-f41-italo',
+  'shape-f65-italo',
+  'shape-f69-french',
   'rfhook-live' /* RECORD FIT stage 4 step 2 (2026-12-19): the judge on the hook deal, dealt seeds (deal-time A/B) */,
   'rfhook-boogie',
   'rfhook-italo',

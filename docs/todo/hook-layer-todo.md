@@ -1,5 +1,8 @@
 # Hook layer to-do
 
+- [x] PHASE 4b SHAPE CARDS step 1, THE SHAPE FILLER (2026-12-19, beta v1.962, `47h-shapefill.js`, `SHAPEFILL_ON` off by default): an eligible library card (MELODY / LINE / CALL / RIFF / CHOP, not stay, arp, stab, piano, GROWN) keeps its rhythm, contour and landings; its pitches are written for the groove's scale and chords. Lab: trouble roughly halved in every world, portability gate 44 -> 100 card-world passes, steps 30-35 %. Ruler: hook chord tone on beat 79.8 -> 88.8, rub 5.9 -> 2.9, clash 9.9 -> 8.8. TODAY `shape-*` (f67, f41, f65, f69). Waiting for Wim's ear.
+- [ ] SHAPE FILLER follow-ups: strings made from the hook and the answer fitter read the card as written (`lead.pat`), not the filled notes; the deal's scoring reads the card as written; stay cards / arps / GROWN not filled; a user edit while filling stores the filled pitches.
+- [x] HOOK GENERATOR batch 1 rated (v1.961): dealt hook 13, generated 3, draws 5. Raw generated notes lose to the hand-written cards: the generator moves on to writing shapes for the filler (Phase 4b step 2).
 - [x] THE HOOK GENERATOR stages 1-2 (2026-12-19, beta v1.957, `tools/hookgen/`): 900 lab candidates, 153 past the filters, 21 on TODAY (`hookgen-*`, f33..f47). Survivors vs the library in the same grooves: phrase length 10-17 vs 4-6 beats (records 13-15), 2-2.6 vs 6 phrases per 8 bars (3.1-3.4), trouble 1.4-6.1 vs 6-9. Waiting for Wim's ear.
 - [ ] HOOK GENERATOR batch 2: more steps in the played line (14-29 % vs records 32-41 %), fewer ITALO leaps (48 %), HOUSE portability (9 of 300 pass); fold in what batch 1's losers share.
 

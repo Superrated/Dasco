@@ -18,7 +18,8 @@ const WORLD = arg('world') || 'live',
   NS = +(arg('seeds') || 4),
   NP = +(arg('portseeds') || 2),
   SEED0 = +(arg('seed0') || 7100),
-  NOLIB = process.argv.includes('--nolib');
+  NOLIB = process.argv.includes('--nolib'),
+  PRE = arg('pre'); /* JS run just before planning, e.g. --pre='SHAPEFILL_ON=true' (the shape filler, Phase 4b) */
 
 const JS = (seed, scale, port) => `(()=>{NOTE_ONLY=true;let sd0=${seed};const R=()=>(sd0=(sd0*16807)%2147483647)/2147483647;Math.random=R;
   newLoop(false);let st=STYLES.find(x=>x.w===${JSON.stringify(WORLD)})||STYLES[0];pickStyle({w:st.w});
@@ -32,7 +33,7 @@ const JS = (seed, scale, port) => `(()=>{NOTE_ONLY=true;let sd0=${seed};const R=
     kick=(t,v,g)=>{cap.push(['kick',Math.round(t/d*100)/100,1,36,0,[]]);return kk(t,v,g)};snare=(t,v)=>{cap.push(['snare',Math.round(t/d*100)/100,1,38,0,[]]);return sn(t,v)};
     let err=null;try{try{buildChordTrack()}catch(e){};PL.forEach(q=>dropCache(q));stop();S.nextT=0;start();S.nextT=0;for(let s=0;s<128;s++){schedStep(S.nextT);S.nextT+=d}stop()}catch(e){err=String(e).slice(0,120)}finally{MT=keep;kick=kk;snare=sn}
     return {err,notes:cap}};
-  const C=${JSON.stringify(CANDS)};const base0=HOOK_LIB.length;C.forEach(H=>{H.tags=[];HOOK_LIB.push(H)});
+  ${PRE ? PRE + ';' : ''}  const C=${JSON.stringify(CANDS)};const base0=HOOK_LIB.length;C.forEach(H=>{H.tags=[];HOOK_LIB.push(H)});
   const lib=${NOLIB ? '[]' : 'HOOK_LIB.slice(0,base0).map((H,i)=>i).filter(i=>hookDealOk(i)&&!HOOK_LIB[i].shadow&&HOOK_LIB[i].ev.length)'};
   const mkHook=h=>{const c=card('lead',false);const H=HOOK_LIB[h];c.f={kind:'riff',hook:h,hookN:H.n,stay:H.stay?1:0,reshape:H.reshape?1:0,kn:{echo:H.echo??0.2}};
     if(ARP_PRESETS[H.n]){c.f.kind='arp';Object.assign(c.f.kn,arpKn(ARP_PRESETS[H.n]))}c.title=H.n;c.rs=1000+h;return c};
