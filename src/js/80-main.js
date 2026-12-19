@@ -277,6 +277,7 @@ function bootApp() {
   refresh();
   sizeCanvases();
   startScreen();
+  window.__ddBooted = true;
   requestAnimationFrame(loop);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeCanvases);
   dlP = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
@@ -488,6 +489,10 @@ setTimeout(() => {
 loadData()
   .then(bootApp)
   .catch(err => {
-    document.body.innerHTML = '<div class="loadhalt">Disco Dasco could not load its card library.<br>Check your connection and reload.</div>';
+    /* v1.966: a crash inside the boot (not only a failed download) now shows on the watchdog screen */
+    if (window.__ddData && window.__ddShowDog) {
+      (window.__ddErr || []).push('boot: ' + String((err && (err.stack || err.message)) || err).slice(0, 600));
+      window.__ddShowDog();
+    } else document.body.innerHTML = '<div class="loadhalt">Disco Dasco could not load its card library.<br>Check your connection and reload.</div>';
     throw err;
   });

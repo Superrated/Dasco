@@ -43,6 +43,7 @@ function loadData() {
     if (!Object.keys(KITX).length || !Object.keys(DBAL).length || !Object.keys(DRUM_UP).length || !LYRIC_BANK.length)
       throw new Error('a data file arrived empty');
     /* phase 2: the pattern libraries (22-pattern-libraries.js) land the same way */
+    window.__ddData = true;
     loadPatterns(got.patterns);
     if (
       !PERC_T ||

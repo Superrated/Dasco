@@ -17,6 +17,26 @@
 </style>
 </head>
 <body>
+<script>/* v1.966 BOOT WATCHDOG: if the app has not started 12 s after the page began, say what is stuck
+ (page still downloading, card library not arrived, or a script error) and offer a cache reset. Saved grooves are never touched. */
+(function(){var E=[],T0=Date.now();window.__ddErr=E;
+function add(m){try{E.push(String(m).slice(0,300))}catch(e){}}
+addEventListener('error',function(e){add((e.message||'error')+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno+':'+e.colno:''))});
+addEventListener('unhandledrejection',function(e){var r=e.reason;add('promise: '+(r&&(r.stack||r.message)||r))});
+function show(){if(window.__ddBooted||document.getElementById('dd-dog'))return;
+ var d=document.createElement('div');d.id='dd-dog';
+ d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#1d1519;color:#f3e6d0;font:14px/1.45 sans-serif;padding:24px;overflow:auto';
+ var st=document.readyState!=='complete'?'The page is still downloading (slow connection?).':window.__ddData?'The card library loaded, but the app did not start.':'The card library has not arrived yet.';
+ d.innerHTML='<b style="font-size:18px;color:#e9b949">Disco Dasco is not starting</b><p>'+st+'</p><p style="opacity:.7">'+(Math.round((Date.now()-T0)/1000))+' s · '+(navigator.onLine?'online':'offline')+' · sw '+(navigator.serviceWorker&&navigator.serviceWorker.controller?'on':'off')+'</p>'+
+  (E.length?'<p><b>Errors</b> (screenshot this):</p><pre style="white-space:pre-wrap;font-size:11px;background:#000;padding:8px;border-radius:6px">'+E.join('\n').replace(/</g,'&lt;')+'</pre>':'')+
+  '<p><button id="dd-r" style="padding:12px 18px;margin:4px;border-radius:10px;background:#e9b949;border:0;font-weight:700">RELOAD</button>'+
+  '<button id="dd-c" style="padding:12px 18px;margin:4px;border-radius:10px;background:#3a2c32;color:#f3e6d0;border:0;font-weight:700">RESET OFFLINE CACHE</button></p>'+
+  '<p style="opacity:.7;font-size:12px">The reset clears only the downloaded app files. Your grooves stay.</p>';
+ (document.body||document.documentElement).appendChild(d);
+ document.getElementById('dd-r').onclick=function(){location.reload()};
+ document.getElementById('dd-c').onclick=function(){var p=[];try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}))}catch(e){}
+  Promise.all(p).then(function(){location.reload()},function(){location.reload()})};}
+setTimeout(show,12000);window.__ddShowDog=show;})();</script>
 <canvas id="bg"></canvas>
 <div id="app">
   <header>
