@@ -1612,7 +1612,15 @@ function drawKnobs(p) {
       ensureAudio();
       sndSheet(p);
     });
-    head.append(sb);
+    /* v1.973 SPACE (Wim: "optimize this screen for space and spacing"): when the chip rows have a free seat, SOUND ▾
+       takes it and the head shrinks to the card's name line */
+    if (band && chips.children.length % 3) {
+      sb.classList.add('ksnd');
+      chips.append(sb);
+      head.classList.add('kslim');
+      chips.classList.remove('kc1', 'kc2');
+      chips.classList.add('kc3');
+    } else head.append(sb);
   }
   box.append(head);
   if (smpRows) smpRows.forEach(r => box.append(r));

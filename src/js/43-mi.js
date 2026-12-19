@@ -260,6 +260,11 @@ function hkCutPost(t) {
   }
 }
 function setLPF(p) {
+  /* v1.973 with its FILTER LFO on, the knob moves the LFO's centre (lfoKnob re-plans the scheduled swing) */
+  if (typeof lfoKnob === 'function' && lfoKnob(p)) {
+    if (p === 'lead' && ctx) hkCutPost();
+    return;
+  }
   if (M.lpf && M.lpf[p]) M.lpf[p].frequency.setTargetAtTime(lpfChan(p), ctx.currentTime, 0.03);
   if (p === 'lead' && ctx) hkCutPost(); /* FILTER MOVES THE LADDER */
 }

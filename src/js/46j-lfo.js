@@ -50,7 +50,9 @@ function lfoVal(L, step) {
 function lfoHz(p, L, step) {
   return Math.max(40, Math.min(19000, lpfChan(p) * Math.pow(2, (L.depth || 0.9) * lfoVal(L, step))));
 }
-const LFO_LIVE = {};
+const LFO_LIVE = {},
+  /* the steps already planned ahead per part ({ t, s, d }), so a FILTER knob move can re-plan them at once (lfoKnob) */
+  LFO_Q = {};
 /* once a 16th, from schedStep: ramp each LFO'd filter to its value at the end of this step */
 function lfoStep(t, x) {
   if (!ctx || !M.lpf || PLAN_ONLY()) return;
@@ -79,10 +81,36 @@ function lfoStep(t, x) {
       /* a square's edge lands on the step instead of sliding across it */
       if (L.shape === 'sq') f.setValueAtTime(lfoHz(p, L, s), t);
       f.linearRampToValueAtTime(lfoHz(p, L, s + 1), t + x.d);
+      const q = (LFO_Q[p] = (LFO_Q[p] || []).filter(e => e.t + e.d > ctx.currentTime));
+      q.push({ t, s, d: x.d });
     } catch (e) {
       quiet(e);
     }
   }
+}
+/* v1.973 (Wim: "the lfo should center around the frequency set by the knob"): the swing is always around the knob's
+   cutoff; a knob move re-plans the steps already scheduled, so the centre moves NOW, not after the lookahead */
+function lfoKnob(p) {
+  const L = lfoOf(p),
+    f = M.lpf && M.lpf[p] && M.lpf[p].frequency;
+  if (!L || !f || !LFO_LIVE[p]) return false;
+  const now = ctx.currentTime,
+    q = (LFO_Q[p] || []).filter(e => e.t + e.d > now);
+  try {
+    f.cancelScheduledValues(now);
+    const e0 = q[0];
+    f.setValueAtTime(e0 ? lfoHz(p, L, e0.s + Math.max(0, Math.min(1, (now - e0.t) / e0.d))) : lpfChan(p), now);
+    for (const e of q) {
+      if (e.t > now) {
+        if (L.shape === 'sq') f.setValueAtTime(lfoHz(p, L, e.s), e.t);
+        else f.linearRampToValueAtTime(lfoHz(p, L, e.s), e.t);
+      }
+      f.linearRampToValueAtTime(lfoHz(p, L, e.s + 1), e.t + e.d);
+    }
+  } catch (x) {
+    quiet(x);
+  }
+  return true;
 }
 /* stop / switch: every LFO'd filter back to its knob */
 function lfoReset() {
@@ -97,6 +125,7 @@ function lfoReset() {
         quiet(e);
       }
     delete LFO_LIVE[p];
+    delete LFO_Q[p];
   }
 }
 function lfoSet(p, patch) {
@@ -123,15 +152,30 @@ function lfoSet(p, patch) {
 function lfoDrawOver(g, W, H, L0, X, d, p) {
   const L = lfoOf(p);
   if (!L) return;
-  const top = 3 * d,
+  /* v1.973 drawn on the FILTER knob's own scale (its range, log): the dashed line is the knob, the curve swings
+     around it, so turning the knob moves the whole curve up or down */
+  const FR = (typeof FILT_RANGE !== 'undefined' && FILT_RANGE[p]) || [250, 18000],
+    top = 3 * d,
     bot = H - 3 * d,
-    Y = v => bot - ((v + 1) / 2) * (bot - top);
+    Y = hz => {
+      const v = Math.log(Math.max(FR[0], Math.min(FR[1], hz)) / FR[0]) / Math.log(FR[1] / FR[0]);
+      return bot - v * (bot - top);
+    };
   g.save();
+  const yk = Y(lpfChan(p));
+  g.setLineDash([4 * d, 4 * d]);
+  g.lineWidth = 1 * d;
+  g.strokeStyle = 'rgba(243,230,208,.55)';
+  g.beginPath();
+  g.moveTo(L0, yk);
+  g.lineTo(W, yk);
+  g.stroke();
+  g.setLineDash([]);
   g.beginPath();
   for (let i = 0; i <= 256; i++) {
     const st = (i / 256) * 64,
       x = X(st),
-      y = Y(lfoVal(L, st));
+      y = Y(lfoHz(p, L, st));
     if (i) g.lineTo(x, y);
     else g.moveTo(x, y);
   }

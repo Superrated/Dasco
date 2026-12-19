@@ -9995,3 +9995,41 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
   min-height: 48px;
   margin-top: 6px;
 }
+/* v1.973 SPACE AND SPACING on the part tweak screens (Wim: "optimize this screen for space and spacing"): one 6 px rhythm
+   between every row (the tabs had 6 px margins on top of the 8 px gap), the head is the card's name line when SOUND ▾
+   sits in the chip rows, and Sgt. Groove's row is the compact one up to 860 px high. The room goes to the roll. */
+#wknobs:has(.ktools) {
+  gap: 6px;
+}
+#wknobs:has(.ktools) .smptabs {
+  margin: 0;
+}
+#wknobs .khead.kslim {
+  display: block;
+  min-height: 0;
+}
+#wknobs .khead.kslim small {
+  display: block;
+  line-height: 1.2;
+  padding: 0 2px;
+}
+#wknobs .ktools .ksnd {
+  border-color: var(--c, #a99bd6);
+}
+@media (max-height: 860px) and (orientation: portrait) {
+  #walk:has(#wknobs:not([hidden])) #wfacebox {
+    width: 40px;
+    height: 40px;
+  }
+  #walk:has(#wknobs:not([hidden])) #wsay {
+    font-size: 13px;
+    min-height: 0;
+    line-height: 1.25;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
+#wknobs:has(.ktools) .kchips {
+  margin-top: 0;
+  margin-bottom: 0;
+}
