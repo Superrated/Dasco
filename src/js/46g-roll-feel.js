@@ -325,6 +325,8 @@ function drawRoll() {
     }
     g.textBaseline = 'middle';
   }
+  /* v1.972 FILTER LFO: its curve over the notes, the filter you hear */
+  lfoDrawOver(g, W, H, L, X, d, p);
   if (S.playing && S.ui.s >= 0) {
     g.fillStyle = '#f3e6d0';
     g.fillRect(X(S.ui.s % 64), 0, Math.max(2, 1.5 * d), H);

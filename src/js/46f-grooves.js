@@ -93,6 +93,7 @@ const SONG_KEYS = [
   'hookEvery',
   'pgrit',
   'pspace',
+  'lfo' /* v1.972 FILTER LFO (46j-lfo.js) */,
   'bassFollow',
   'bassAnswer',
   'chorusLift',

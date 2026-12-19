@@ -9926,3 +9926,72 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
     line-height: 1;
   }
 }
+/* v1.972 FILTER LFO (46j-lfo.js): the lane's button on the roll's top-right corner, and its sheet */
+#wknobs {
+  position: relative;
+}
+#wknobs #lfobtn {
+  position: absolute;
+  z-index: 2;
+  min-height: 44px; /* a full touch target even on the 40 px roll of a 360x640 phone (it may stand 4 px above the roll) */
+  height: 44px;
+  min-width: 64px;
+  padding: 0 10px;
+  font-size: var(--t-xs, 12px);
+  letter-spacing: 0.06em;
+  border-radius: 12px 0 12px 0;
+  background: rgba(29, 20, 24, 0.88);
+  border: 1px solid var(--line);
+}
+#wknobs #lfobtn.on {
+  color: #e9b949;
+  border-color: #e9b949;
+  background: rgba(60, 44, 24, 0.92);
+}
+#box.lfosheet .lforow {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 10px;
+}
+#box.lfosheet .lforow button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: var(--t-xs, 12px);
+}
+#box.lfosheet .lforow button.on {
+  border-color: #e9b949;
+  color: #e9b949;
+  background: rgba(233, 185, 73, 0.12);
+}
+/* v1.972 the tweak screen keeps one footer row (UNDO, SOLO, CARDS, NEXT) up to 860 px high, so the roll gets the room
+   (Wim: "midi roll too small"); the short-phone rule below 740 px already did this */
+@media (max-height: 860px) and (orientation: portrait) {
+  #walk:has(#wknobs:not([hidden])) #wbot {
+    display: flex;
+    gap: 5px;
+    flex: none;
+  }
+  #walk:has(#wknobs:not([hidden])) #wbot > div {
+    display: contents;
+  }
+  #walk:has(#wknobs:not([hidden])) #wbot button {
+    min-height: 46px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 3px;
+    font-size: var(--t-xs);
+  }
+  #walk:has(#wknobs:not([hidden])) #wnext {
+    flex: 1.5 1 0;
+  }
+  #walk:has(#wknobs:not([hidden])) #wnext .nxp {
+    display: none;
+  }
+}
+#box.lfosheet .lfodone {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+}

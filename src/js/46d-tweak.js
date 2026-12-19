@@ -1631,6 +1631,7 @@ function drawKnobs(p) {
     const rc = el('canvas');
     rc.id = 'roll';
     box.append(rc);
+    lfoButton(p, rc, box); /* v1.972 FILTER LFO (46j-lfo.js) */
     if (p === 'feel') {
       rc.style.height = 'min(34vh,260px)';
       feelDrag(rc);

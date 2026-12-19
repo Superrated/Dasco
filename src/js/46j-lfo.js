@@ -1,0 +1,211 @@
+/* ---------- v1.972 FILTER LFO (Wim, 2026-12-19: "add 1 automation lfo like lane with a visualisation on top of the midi
+   roll. Filter freq lfo would be good") ----------
+   One LFO per melodic part, on that part's own filter (M.lpf[p], the one the FILTER knob sets). It swings the cutoff
+   around the knob's setting, in time with the groove: the phase comes from the step in the 4-bar loop, so the curve
+   drawn over the roll is exactly what you hear. Off by default: a dealt groove sounds as before until you switch it on.
+   The sequencer moves the cutoff once a 16th with a linear ramp to the next value (lfoStep, called from schedStep),
+   so a part with its LFO off costs nothing. In SONG mode a bar where the pack rides that filter (handBar) wins. */
+const LFO_PARTS = ['bass', 'keys', 'chank', 'lead', 'hstr'];
+const LFO_SHAPES = [
+  ['sine', 'SINE'],
+  ['tri', 'TRIANGLE'],
+  ['up', 'RAMP UP'],
+  ['down', 'RAMP DOWN'],
+  ['sq', 'SQUARE']
+];
+/* the cycle in 16ths: a quarter bar to four bars (the whole roll) */
+const LFO_RATES = [
+  [4, '1/4 BAR'],
+  [8, '1/2 BAR'],
+  [16, '1 BAR'],
+  [32, '2 BARS'],
+  [64, '4 BARS']
+];
+/* how far it swings, in octaves either side of the knob */
+const LFO_DEPTHS = [
+  [0.4, 'SUBTLE'],
+  [0.9, 'MEDIUM'],
+  [1.5, 'DEEP'],
+  [2.2, 'WILD']
+];
+const lfoOk = p => LFO_PARTS.includes(p);
+function lfoOf(p) {
+  const L = (S.lfo || {})[p];
+  return L && L.on ? L : null;
+}
+/* -1..1 at a phase 0..1. SINE starts closed and opens to the middle of the cycle, so a 1-bar sine breathes with the bar */
+function lfoShape(sh, ph) {
+  ph = ph - Math.floor(ph);
+  if (sh === 'tri') return ph < 0.5 ? -1 + 4 * ph : 3 - 4 * ph;
+  if (sh === 'up') return -1 + 2 * ph;
+  if (sh === 'down') return 1 - 2 * ph;
+  if (sh === 'sq') return ph < 0.5 ? 1 : -1;
+  return -Math.cos(2 * Math.PI * ph);
+}
+/* the LFO's value at a step of the loop (steps counted from the loop's start, fractions allowed) */
+function lfoVal(L, step) {
+  return lfoShape(L.shape, step / (L.rate || 16));
+}
+/* the cutoff it asks for at that step: the knob's cutoff times 2^(octaves) */
+function lfoHz(p, L, step) {
+  return Math.max(40, Math.min(19000, lpfChan(p) * Math.pow(2, (L.depth || 0.9) * lfoVal(L, step))));
+}
+const LFO_LIVE = {};
+/* once a 16th, from schedStep: ramp each LFO'd filter to its value at the end of this step */
+function lfoStep(t, x) {
+  if (!ctx || !M.lpf || PLAN_ONLY()) return;
+  const s = (x.bar || 0) * 16 + (x.bs || 0);
+  for (const p of LFO_PARTS) {
+    const f = M.lpf[p] && M.lpf[p].frequency;
+    if (!f) continue;
+    const L = lfoOf(p),
+      ridden = typeof handOn !== 'undefined' && handOn[p];
+    try {
+      if (!L || ridden) {
+        if (LFO_LIVE[p]) {
+          delete LFO_LIVE[p];
+          if (!ridden) {
+            f.cancelScheduledValues(t);
+            f.setTargetAtTime(lpfChan(p), t, 0.05);
+          }
+        }
+        continue;
+      }
+      if (!LFO_LIVE[p]) {
+        f.cancelScheduledValues(t);
+        f.setValueAtTime(lfoHz(p, L, s), t);
+        LFO_LIVE[p] = 1;
+      }
+      /* a square's edge lands on the step instead of sliding across it */
+      if (L.shape === 'sq') f.setValueAtTime(lfoHz(p, L, s), t);
+      f.linearRampToValueAtTime(lfoHz(p, L, s + 1), t + x.d);
+    } catch (e) {
+      quiet(e);
+    }
+  }
+}
+/* stop / switch: every LFO'd filter back to its knob */
+function lfoReset() {
+  if (!ctx || !M.lpf) return;
+  for (const p in LFO_LIVE) {
+    const f = M.lpf[p] && M.lpf[p].frequency;
+    if (f)
+      try {
+        f.cancelScheduledValues(ctx.currentTime);
+        f.setTargetAtTime(lpfChan(p), ctx.currentTime, 0.05);
+      } catch (e) {
+        quiet(e);
+      }
+    delete LFO_LIVE[p];
+  }
+}
+function lfoSet(p, patch) {
+  S.lfo = S.lfo || {};
+  S.lfo[p] = { on: 0, shape: 'sine', rate: 16, depth: 0.9, ...(S.lfo[p] || {}), ...patch };
+  if (!S.lfo[p].on && ctx && M.lpf && M.lpf[p] && LFO_LIVE[p]) {
+    delete LFO_LIVE[p];
+    try {
+      M.lpf[p].frequency.cancelScheduledValues(ctx.currentTime);
+    } catch (e) {
+      quiet(e);
+    }
+    setLPF(p);
+  }
+  saveSoon();
+  const lb = document.getElementById('lfobtn');
+  if (lb) {
+    lb.textContent = S.lfo[p].on ? '〜 LFO ON' : '〜 LFO';
+    lb.classList.toggle('on', !!S.lfo[p].on);
+  }
+  if (typeof drawRoll === 'function') drawRoll();
+}
+/* the curve over the roll: a gold line where the cutoff is, a soft fill under it, and the lane's name in the corner */
+function lfoDrawOver(g, W, H, L0, X, d, p) {
+  const L = lfoOf(p);
+  if (!L) return;
+  const top = 3 * d,
+    bot = H - 3 * d,
+    Y = v => bot - ((v + 1) / 2) * (bot - top);
+  g.save();
+  g.beginPath();
+  for (let i = 0; i <= 256; i++) {
+    const st = (i / 256) * 64,
+      x = X(st),
+      y = Y(lfoVal(L, st));
+    if (i) g.lineTo(x, y);
+    else g.moveTo(x, y);
+  }
+  g.lineWidth = 2 * d;
+  g.strokeStyle = 'rgba(233,185,73,.95)';
+  g.stroke();
+  g.lineTo(X(64), H);
+  g.lineTo(X(0), H);
+  g.closePath();
+  g.fillStyle = 'rgba(233,185,73,.10)';
+  g.fill();
+  g.restore();
+}
+/* the lane's button: sits on the roll's bottom-right corner, clear of the chord names (placed by lfoPlace after the screen is drawn) */
+function lfoButton(p, rc, box) {
+  if (!lfoOk(p)) return;
+  const on = !!lfoOf(p),
+    b = btn(on ? '〜 LFO ON' : '〜 LFO', () => lfoSheet(p));
+  b.id = 'lfobtn';
+  b.classList.toggle('on', on);
+  box.append(b);
+  requestAnimationFrame(() => lfoPlace(rc, b));
+}
+function lfoPlace(rc, b) {
+  if (!rc.isConnected || !b.isConnected) return;
+  b.style.top = rc.offsetTop + rc.offsetHeight - b.offsetHeight + 'px';
+  b.style.right = (rc.offsetParent ? rc.offsetParent.clientWidth - rc.offsetLeft - rc.offsetWidth : 0) + 'px';
+}
+function lfoSheet(p) {
+  ensureAudio();
+  const cur = () => ({ on: 0, shape: 'sine', rate: 16, depth: 0.9, ...((S.lfo || {})[p] || {}) });
+  sheet(b => {
+    b.classList.add('lfosheet');
+    b.append(
+      el('h2', '', 'FILTER LFO'),
+      el('p', 'chsub', 'Moves the ' + ({ bass: 'bass', keys: 'chords', chank: 'guitar', lead: 'hook', hstr: 'answer' }[p] || p) + ' filter up and down in time. The gold line on the roll is the filter.')
+    );
+    const rows = [];
+    const row = (label, items, key) => {
+      b.append(el('div', 'chgrp', label));
+      const g = el('div', 'lforow');
+      items.forEach(([v, l]) => {
+        const x = btn(l, () => {
+          lfoSet(p, key === 'on' ? { on: v } : { [key]: v, on: 1 });
+          paint();
+        });
+        x.dataset.k = key;
+        x.dataset.v = String(v);
+        g.append(x);
+        rows.push(x);
+      });
+      b.append(g);
+    };
+    row(
+      'LFO',
+      [
+        [0, 'OFF'],
+        [1, 'ON']
+      ],
+      'on'
+    );
+    row('SHAPE', LFO_SHAPES, 'shape');
+    row('SPEED', LFO_RATES, 'rate');
+    row('DEPTH', LFO_DEPTHS, 'depth');
+    const paint = () => {
+      const c = cur();
+      rows.forEach(x => x.classList.toggle('on', String(c[x.dataset.k] ?? (x.dataset.k === 'on' ? 0 : '')) === x.dataset.v));
+    };
+    const done = btn('DONE', () => {
+      closeSheet();
+      drawKnobs(p);
+    });
+    done.className = 'gold lfodone';
+    b.append(done);
+    paint();
+  });
+}

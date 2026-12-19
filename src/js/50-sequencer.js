@@ -131,6 +131,7 @@ function stop() {
   fadeReset();
   VB = null;
   handReset();
+  lfoReset();
   if (S.keyLift) keyLift(false);
   S.landDrop = null;
   keepAwake(false);
@@ -1224,6 +1225,7 @@ function schedStepPlan(t) {
   }
   const x = { t, d, track, s: S.vstep % 64, bs: S.vstep % 16, bar: Math.floor(S.vstep / 16) };
   if (x.bs % 4 === 0) driftStep(t); /* v1.425 the filter drift, one step a beat */
+  lfoStep(t, x); /* v1.972 FILTER LFO (46j-lfo.js): a ramp a 16th, only for parts that have it on */
   setCi(x);
   /* SIMPLIFICATION STEP 2: the keys resolution pass (50g-keypass.js) may only
      run on this step's plan emissions — arm its context now that the step's

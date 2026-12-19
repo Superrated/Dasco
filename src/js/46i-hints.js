@@ -32,7 +32,8 @@ const SGT_HINTS = {
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ picks the bass: fingers, pick, synth, organ.'],
     ['PLAY', 'PLAY has the BUSY, PUSH and note-length knobs.'],
-    ['MIX', 'MIX: level, filter and grit for the bass.']
+    ['MIX', 'MIX: level, filter and grit for the bass.'],
+    ['〜 LFO', '〜 LFO swings the bass filter up and down in time. The gold line on the roll shows it.']
   ],
   keys: [
     ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass stays on one note under every chord. Hypnotic.'],
@@ -42,7 +43,8 @@ const SGT_HINTS = {
     ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
     ['PATTERN', 'PATTERN: attack, slide-ins, voicing and how each phrase ends.'],
-    ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.']
+    ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.'],
+    ['〜 LFO', '〜 LFO swings the chords filter up and down in time. The gold line on the roll shows it.']
   ],
   chank: [
     ['✨ FLOURISH', '✨ FLOURISH: a slide or a little lick at the end of a phrase.'],
@@ -51,7 +53,8 @@ const SGT_HINTS = {
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck the chords sit.'],
     ['AMP', 'AMP: clean, crunchy or through a wah.'],
-    ['✏ WRITE', '✏ WRITE: write your own strum, stroke by stroke.']
+    ['✏ WRITE', '✏ WRITE: write your own strum, stroke by stroke.'],
+    ['〜 LFO', '〜 LFO swings the guitar filter up and down in time. The gold line on the roll shows it.']
   ],
   perc: [
     ['SOLO', 'SOLO the percussion to hear the little parts.'],
@@ -69,7 +72,8 @@ const SGT_HINTS = {
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
     ['PATTERN', 'PATTERN: octave, arp and doubling. PLAY has answer, repeats and how often it plays.'],
     ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD.'],
-    ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.']
+    ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.'],
+    ['〜 LFO', '〜 LFO swings the hook filter up and down in time. The gold line on the roll shows it.']
   ],
   hstr: [
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
@@ -79,7 +83,8 @@ const SGT_HINTS = {
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
     ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or play their own line.'],
     ['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords.'],
-    ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.']
+    ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.'],
+    ['〜 LFO', '〜 LFO swings the answer filter up and down in time. The gold line on the roll shows it.']
   ],
   vox: [
     ['🎙 THE BOOTH', '🎙 THE BOOTH: Lola\u2019s takes session. Headphones on, the groove loops, you sing take after take — she times every one and keeps the best. The keeper becomes the reference.'],

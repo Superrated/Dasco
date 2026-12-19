@@ -21,6 +21,7 @@ const S = {
   grit: 0.3,
   pgrit: {},
   pspace: {},
+  lfo: {} /* v1.972 FILTER LFO per part (46j-lfo.js) */,
   players: {},
   bassMode: 'finger',
   wah: false,

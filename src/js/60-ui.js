@@ -32,6 +32,7 @@ function saveSoon() {
         try {
           const o = {
             lpf: S.lpf,
+            lfo: S.lfo,
             bassTone: S.bassTone,
             hookTone: S.hookTone,
             kit: S.kit,
@@ -170,6 +171,7 @@ function load() {
       'bassTone',
       'hookTone',
       'lpf',
+      'lfo',
       ...PERSIST_X()
     ].forEach(k => {
       if (o[k] != null) S[k] = o[k];
