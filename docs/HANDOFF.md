@@ -6,7 +6,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 `HANDOFF-until-2026-12-18.md` = every beta batch v1.897-v1.953 with its flags, numbers and Wim's ear).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.958)
+## Now (main v1.897 · beta v1.961)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -34,9 +34,10 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 - **RECORD FIT** (`docs/handoffs/record-fit.md`): the corpus-trained judge `tools/lab/recordfit.py` (diagnostic). Stage 2
   (v1.951: `KEYSUP_OFF`, `STRVOX_OFF`, `HOOKOCT_OFF`) and stage 3 (v1.955: the dealer's interlock `RFIT_LOCK_OFF` and
   whole-groove syncopation `RFIT_SYNC_OFF` and the hook's looser pentatonic rule `RFIT_PENTA_OFF` on; strict harmony
-  `RFIT_HARM_OFF` built, measured inert, off). Stage 4 step 1 on beta v1.959: the judge in JS (`47e-record-fit.js`,
-  = Python on the frozen grooves; nothing calls it yet). Next: step 2, the hook deal scored by it (the live-capture problem
-  is in the lane file), then REDEAL ON RETURN.
+  `RFIT_HARM_OFF` built, measured inert, off). Stage 4: the judge in JS (v1.959, `47e-record-fit.js`, = Python); step 2 on beta v1.961: the hook deal judged
+  (`RFIT_HOOK_OFF`, `47g-rfit-hook.js`: the top 8 hook cards planned silently with the band, never stopping it, and scored;
+  shown cards 0.57 -> 0.67, lab hook median 0.64 -> 0.73, hook clash median 9.3 -> 5.1 %; 4 `rfhook-*` items; not timed on
+  the A56 yet). Next: REDEAL ON RETURN with the same capture.
 - **Bass cards** (`docs/handoffs/bass-cards.md`): rewrite kept (v1.940), pins off, ITALO AIR on moving pulses.
 - **Align-to-corpus** (`docs/align-to-corpus-plan.md`, stages A-G, ended v1.932): A one owner per phrase end, B eight
   bars, E the layers agree (`HARM`), F the hook moves by step, G guitar variety on; C off by Wim's ear; D bass/chords spread
@@ -53,7 +54,7 @@ not locking together**. The ceiling is the notes, not the sound. Tool: `tools/re
 **Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js)**
 THE HOOK GENERATOR (21 `hookgen-*`, first in the queue) · THE GLUE (8 `glue-*`: bed f52/f53, pushes
 f49/f50/f48, bass f55/f38/f51) · THE LOCK PASS (3 `lock-*`: f40 LIVE, f56 ITALO, f30 HOUSE) · THE SEATS (5: brass f25/f32, organ f27, lick f4, arp f31) · VOCALS `vox-floor-f29-italo` (needs a vocal) · THE ANSWER STEP (5 `answay-*`/`ansstep-*`) · THE FITTER (3
-`ansfit-*`) · RECORD FIT (6 stage-2 items + 3 `rfdeal-gtr-*`) · SOUND QUALITY (4 `snd-*`) · FILTER LADDER (2) · MIX (3
+`ansfit-*`) · RECORD FIT (6 stage-2 items + 3 `rfdeal-gtr-*` + 4 `rfhook-*`, the last four in `TODAY_NOW`) · SOUND QUALITY (4 `snd-*`) · FILTER LADDER (2) · MIX (3
 `mixc-*`) · STRING SOUND (15 `strsnd-*`, decides which sounds the answer may use) · spacings still to deal (ONE AND ONE,
 FOUR AND FOUR: slight wins, `deal: false` in `TALK_SPACE`). Listening results go to `docs/listening/`.
 

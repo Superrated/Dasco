@@ -148,20 +148,47 @@ after every `train`). `rfitScore(notes, part?)` -> `{part: 0..1}` from deal.mjs-
 (largest difference < 1e-9; fixture `tools/harness/cases/rfit-parity.json`, `recordfit_js.py fixture`). About 2 ms a layer
 in Node. Nothing calls it yet: no deal or sound changed.
 
-**Step 2, next (the hook deal first, Wim's note above):** score the hook candidates against the band chosen so far.
-The hard part is the notes: a candidate's score needs its 8 bars planned with the band (`arrCapture`, 52-arranger.js, is
-the pattern), and that planner calls `stop()` / `start()`, while the band is usually playing when you deal. Options, in
-order: (a) a capture that saves and restores the transport state (`S.nextT`, `S.vstep`, `S.abs`, `S.voff`, `S.fillEnd`,
-`S.plan`, the walk step, SOUNDING, hsRing, uiQ) and never stops the band, all inside one synchronous call so the scheduler
-cannot interleave; (b) score only when the band is stopped; (c) score from the preview patterns without a plan (cheaper,
-less exact). Whatever the capture: swap `Math.random` for a seeded local stream during it (the deal's own stream must not
-move), plan only the top ~8 candidates by fitScore (22 x 8 bars is too slow on the A56), and keep the parts the walk
-has not reached silent (`S.walk.step` as it is). Flag (`RFIT_HOOK_OFF`), lab A/B (`deal.mjs --pre`, the board, RECORD FIT
-hook median), TODAY items (deal-time kind in `TN_TRANS`, side B = side A's groove with B's hook). Then REDEAL ON RETURN:
+**Step 2, DONE (beta v1.961, `src/js/47g-rfit-hook.js`, `RFIT_HOOK_OFF`):** the hook deal is judged. In `dealPass`'s
+candidate step (47-groove.js, after the clash / avoid filters) `rfitHookRank(C)` takes the top `RFIT_HOOK.top` = 8 cards by
+`c._score`, plans each for 8 bars with the band chosen so far and scores the hook with the judge; `c._score += w x (score -
+mean of the judged)`, w = 6. Quotas, insertions (bass-made, GROWN) and the guarantees run as before (those cards are not
+judged). Only in walk mode with drums and bass picked.
+- **The capture** (`rfitCapture`, option (a)): never stops the band. One synchronous call: a shallow copy of S two levels
+  deep (players, kn, walk; a player's arrays get their contents back, so an in-place edit by the balance does not stay),
+  SOUNDING, hsRing, uiQ, the pass contexts, CH, PUSH_MEMO, `_spreadHome` and the memory outside S (`rfitMemSave`: gtrLast,
+  keysStabT, leadHitT, STRPLAN_LAST, HARM_NOW, CALL_Q, BASS_NOW, BPASS_MV, ORN_KIND, the sub-chord memo, HPASSLINE,
+  SPASSLINE, CREEPLIFT_LAND, STRWIN_BOTH, RUBK, ANSFIT_HC, CHTRACK, `_feelSeed`, VOXF, POWN, STRF, HOOKMID, M.lastLead,
+  HOOK_HITS, BASS_HIST), all put back after. Inside: `ctx` and `MI` null and **M emptied** (in Chrome M holds the graph:
+  without emptying it `topLiftRoute` rewired M.air and two paths threw on a null ctx), `ensureAudio` a no-op, a seeded local
+  `Math.random` (the deal's stream does not move), and the memory starts COLD (`rfitMemCold`), the lead player clean (no
+  base / baseB / pend), so a score depends on the card and the band, not on what played before. `prePlan()` first. The
+  walk: everything reached plays, the hook every HOOK EVERY bars as after its step; strings count only past their step or
+  on a REDEAL (REACH_ALL), else silent (PLAY.hstr a no-op, spec empty). The time budget (400 ms) only for live deals
+  (`Math.random === NATIVE_RANDOM`): seeded deals plan all eight. A new module-level memory on the planning path must go in
+  `rfitMemSave` / `rfitMemCold`, or the guard fails. Found in Chrome only (not Node): the TODAY sheet deals an item after
+  other items, and a leftover busy hook in S.players made the balance thin the new groove's keys to nothing while the
+  earlier parts were dealt: the rfhook items deal from a neutral desk (tnSetup: no loop 8, follow, knobs, cards, patterns).
+- **Guard** `tools/harness/tests/record-fit-hook.test.mjs`: the capture leaves S, the deal's stream and the band's next 8
+  bars note for note as without it; the judged deal shows higher-scoring cards; the four TODAY items (another hook, only the
+  hook differs, every part sounding). Chrome: `today_listening_sheet` (items identical on a second setup).
+- **Numbers** (on v1.960's LOCK PASS): `tools/lab/rfhook.mjs` (what the user is SHOWN), 100 deals: the four shown cards'
+  mean judge score 0.569 -> 0.668, the best 0.799 -> 0.851, the worst 0.304 -> 0.452; w = 3 / 6 / 10 on 40 deals (before
+  the rebase): 0.635 / 0.650 / 0.664, variety of hook titles kept at 6 (46 -> 43 distinct over 40 deals). deal.mjs 200
+  deals (random card of four): RECORD FIT hook median 0.64 -> 0.73 (records 0.70), groove 0.56 -> 0.59, hook +0.078,
+  guitar +0.018, strings +0.009, bass +0.005, keys -0.003; hook clash against the band (lab, onsets) median 9.3 -> 5.1 %,
+  mean 11.3 -> 9.8 %. Scorecard unchanged (deal-time).
+  Inserted cards (GROWN, made from the bass) clear `dealInsert`'s floor against the replaced card's score WITHOUT the
+  judge's move (`c._rfitAdd`): with it GROWN fell from ~60 % of deals to 52 % (`honesty2_deals`). Time: ~25 ms a candidate
+  in Node (180-360 ms a deal); budget 400 ms on live deals, then it stops planning more (at least two judged). **Not
+  measured on the A56**: if the hook step stutters while the band plays, lower `RFIT_HOOK.top` or plan 4 bars.
+- **TODAY** group RECORD FIT, kind `rfhook` (TN_TRANS: side B = side A's groove with B's hook; dealt on the band as it
+  ships: the stage 3 rules, the glue): `rfhook-live` (philly 11), `rfhook-boogie` (philly 32), `rfhook-italo` (philly 13),
+  `rfhook-french` (paris 23). A strings card made from the hook follows whichever hook plays (said in the question).
 
-Port `features()` + the logistic weights to JS (≈150 lines, `recordfit.json` loaded like data/*.json). On a redeal the
-dealer makes ~12 candidates, RECORD FIT scores each against the other chosen layers, the best 3 show (the chosen card stays
-4th, as Wim decided). Guard: JS scores = Python scores on the 20 frozen grooves. Perf: one layer ≈ 128-step sets, fine.
+**Step 3, next: REDEAL ON RETURN** (`47d-redeal.js`): on a return to a layer the dealer makes ~12 candidates, the judge
+scores each against all the other chosen layers (`rfitCapture` with the card put on; a per-part `rfitPut*` like
+`rfitPutHook`), the best 3 show, the chosen card stays 4th (Wim). The hook first; the other parts need their own put
+(applyCard's state for that part) and a check that the capture stays clean for them (the guard's pattern).
 
 ## Later
 

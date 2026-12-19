@@ -1574,7 +1574,9 @@ function dealNoTwins(p, out, C, setSnd) {
 }
 const dealDemoted = c => ((DEAL_CUR[c.p] || {})[c.snd] || 0) <= -0.3;
 function dealInsert(cands, replaced, must) {
-  const floor0 = ((replaced && replaced._score) ?? 0) - 0.6;
+  /* RECORD FIT on the hook deal (47g-rfit-hook.js) re-ranks the library cards only: the floor an inserted card (GROWN,
+     made from the bass) must clear is the replaced card's score without the judge's move, as before */
+  const floor0 = ((replaced && replaced._score) ?? 0) - ((replaced && replaced._rfitAdd) || 0) - 0.6;
   const pick = (floor, demoted) => {
     let best = null;
     for (const c of cands) {
@@ -1954,6 +1956,8 @@ function dealPass(p) {
       if (clear.length >= 9 && kinds.size >= 4) C.splice(0, C.length, ...clear);
       else C.forEach(c => c._avoid && (c._score -= 2));
     }
+    /* RECORD FIT stage 4 step 2 (47g-rfit-hook.js): the best few hook cards are planned with the band and judged */
+    if (p === 'lead' && typeof rfitHookRank === 'function') rfitHookRank(C);
   };
   /* (2) SELECT: a favourite is only nudged when it fits nearly as well as the best; three cards by rank (quotas and the no-repeat memory hold in the early passes), then the wild card */
   const stepSelect = () => {

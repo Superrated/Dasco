@@ -99,6 +99,7 @@ const TN_SIDE = {
   strvox: v => (v ? 'LINE IN PARTS' : 'ONE NOTE'),
   hookoct: v => (v ? 'HOOK IN OCTAVES' : 'WITH ITS PARTNER'),
   rfdeal: v => (v ? 'LOCKS WITH THE BAND' : 'AS DEALT BEFORE'),
+  rfhook: v => (v ? 'HOOK JUDGED BY THE RECORDS' : 'HOOK AS DEALT BEFORE'),
   glupush: v => (v ? 'THE BAND PUSHES TOGETHER' : 'AS DEALT') /* THE GLUE piece 2 */,
   basshold: v => (v ? 'THE BASS HOLDS ON' : 'AS DEALT') /* THE GLUE piece 3 */,
   lockpass: v => (v ? 'THE BAND LOCKS' : 'AS DEALT') /* THE LOCK PASS */,
@@ -143,6 +144,7 @@ let TN = null;
    sheet and reset the dealer's anti-repeat memory for the rest of the session. */
 let TN_SEEN = null;
 function tnResetAB() {
+  RFIT_HOOK_OFF = false; /* RECORD FIT stage 4 step 2 (47g-rfit-hook.js): the judge ranks the hook deal; beta, waits for Wim's ear */
   FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
   VOXFLOOR_OFF = false; /* THE VOCAL HAS THE FLOOR (24b-talk.js): beta, waits for Wim's ear */
   HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
@@ -323,12 +325,14 @@ const TN_RFIT = { keysup: 1, strvox: 1, hookoct: 1 }; /* RECORD FIT stage 2 kind
 const TN_TRANS = {
     colour: ['keys', 'chank'],
     sndmatch: ['hstr'] /* BASICS FIX 1: the deal's strings part alone carries the matched sound */,
-    rfdeal: ['chank'] /* RECORD FIT stage 3: the guitar the dealer picks with or without the interlock / syncopation rules */
+    rfdeal: ['chank'] /* RECORD FIT stage 3: the guitar the dealer picks with or without the interlock / syncopation rules */,
+    rfhook: ['lead'] /* RECORD FIT stage 4 step 2: the hook the dealer picks with or without the judge (47g-rfit-hook.js) */
   },
   TN_PART_KEYS = {
     keys: ['keysSound', 'keysTop', 'keysLift', 'parallel', 'passing', 'slotBass'],
     chank: ['gtrSnd', 'gtrDbl', 'wah'],
-    hstr: ['strSnd']
+    hstr: ['strSnd'],
+    lead: ['hookTone', 'hookKind', 'hookDbl', 'hookTop', 'hookOne', 'penta', 'leadDbl']
   };
 function tnMerge(A, B, parts) {
   const o = JSON.parse(JSON.stringify(A));
@@ -386,7 +390,7 @@ function tnSetup(x) {
   GTRNEW_ON = x.kind === 'gtrnew' || x.kind === 'hookstep';
   /* THE BASS CARD REWRITE: every item from before it deals its bass as it did when it was built. Its own items are judged
      on the band as it ships today (every switch above back to its shipped setting); each sets its own side below. */
-  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'strlow' || x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || TN_RFIT[x.kind]) tnResetAB();
+  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'strlow' || x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'rfhook' || TN_RFIT[x.kind]) tnResetAB();
   else {
     bassPatSet(true);
     BASSAIR_OFF = true; /* ITALO AIR came after them too */
@@ -407,6 +411,11 @@ function tnSetup(x) {
   RFIT_SYNC_OFF = RFIT_LOCK_OFF = x.kind === 'rfdeal' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   RFIT_PENTA_OFF = true; /* the hook's looser rule (on in the app): every item, the rfdeal ones too, deals its hook as built */
   RFIT_HARM_OFF = true;
+  /* RECORD FIT stage 4 step 2 (the judge on the hook deal): every item from before deals its hook as it was built; its own
+     items set their side before the deal and are dealt on the band as it ships (the stage 3 rules, the hook's looser rule,
+     the glue's bed, pushes and longer bass on; see below) */
+  RFIT_HOOK_OFF = x.kind === 'rfhook' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
+  if (x.kind === 'rfhook') RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = false;
   /* THE GLUE (2026-12-19): every seeded item deals its keys and strings as it was built (no bed rule); the glue's own
      items replay fresh saved grooves, never a deal. The band's shared pushes and the longer bass: every item from
      before plays without them; their own items set their side (pushes are read per step, the bass is rebuilt below) */
@@ -415,6 +424,7 @@ function tnSetup(x) {
   BASSHOLD_OFF = x.kind === 'basshold' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   /* THE LOCK PASS: every item from before plays without it; its own items set their side (read per step) */
   LOCKPASS_OFF = x.kind === 'lockpass' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
+  if (x.kind === 'rfhook') BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* the judge's items: the glue as it ships */
   /* THE HOOK GENERATOR: its items judge a frozen groove's hook against a lab candidate on the band as it ships */
   if (x.kind === 'hookgen') {
     tnResetAB();
@@ -561,7 +571,7 @@ function tnSetup(x) {
   if (x.kind === 'bigmic') BIGMIC_AB = !!x.sides[TN && TN.side ? TN.side : 0];
   /* THE VOCAL HAS THE FLOOR: playback-time A/B over your own vocal pads; every other item plays the floor as it ships */
   VOXFLOOR_OFF = x.kind === 'voxfloor' ? !x.sides[TN && TN.side ? TN.side : 0] : false;
-  const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' ? (TN && TN.side ? TN.side : 0) : '');
+  const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' ? (TN && TN.side ? TN.side : 0) : '');
   let cached = tnSnapGet(x, cacheKey);
   if (cached) {
     /* this item was already dealt this session: put that exact groove back */
@@ -580,7 +590,30 @@ function tnSetup(x) {
       if (x.grv && typeof TODAY_GROOVES !== 'undefined' && TODAY_GROOVES[x.grv])
         /* a saved groove (48d-today-grooves.js): replayed exactly, never re-dealt */
         grooveApply({ s: JSON.parse(JSON.stringify(TODAY_GROOVES[x.grv])), name: '' });
-      else revDeal(x.seed, PACK_BY[x.pack]);
+      else {
+        /* RECORD FIT stage 4 step 2: the judge plans the hook cards with the band as it stands, so its items deal from a
+           neutral desk (no loop of 8, no follow mode, no knobs, no cards or no-repeat memory left by the last groove):
+           the same cards on every visit, whatever was open before */
+        if (x.kind === 'rfhook') {
+          S.loop8 = false;
+          S.follow = {};
+          S.kn = {};
+          S.dealSeen = {};
+          if (S.walk) S.walk.cur = {};
+          /* ... and no patterns: the busy-part balance counts the last groove's hook and strings while the earlier parts
+             are dealt (a busy leftover hook thinned this groove's keys to nothing) */
+          PL.forEach(q => {
+            const P = S.players[q];
+            P.pat = [];
+            P.patB = [];
+            P.kept = P.lock = false;
+            delete P.base;
+            delete P.baseB;
+            delete P.pend;
+          });
+        }
+        revDeal(x.seed, PACK_BY[x.pack]);
+      }
       /* a dealt hook can be a rest-bar whisper; the question needs notes to judge */
       for (let k = 1; !x.grv && k < 6 && (S.players.lead.pat || []).filter(Boolean).length < 4; k++)
         revDeal(x.seed + k * 999, PACK_BY[x.pack]);
@@ -711,7 +744,7 @@ function tnApply(x, side) {
   const cur = TN.cur;
   if (!cur || cur.id !== x.id) tnSetup(x);
   const v = x.sides[side];
-  if (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal') {
+  if (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook') {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);

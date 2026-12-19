@@ -1921,6 +1921,52 @@ const TODAY = [
     seed: 31,
     pack: 'munich'
   },
+  /* RECORD FIT stage 4 step 2 (2026-12-19; 47g-rfit-hook.js): the judge on the hook deal. Deal-time A/B (TN_TRANS: side B =
+     side A's groove with only the hook from B's own deal), dealt on the band as it ships. Seeds where the judge changes the
+     first hook card and nothing else, every part sounding (tools/harness/tests/record-fit-hook.test.mjs; Node, a fresh app):
+     philly 11 LIVE (MOVE STAB -> HOUSE PIANO STABS), philly 32 BOOGIE (STRING RUN -> GROWN), philly 13 ITALO (FUNKY MELODY
+     -> HOUSE PIANO STABS), paris 23 FRENCH (GROWN -> CALL LICK SPARSE). They deal from a neutral desk (tnSetup), so the same cards
+     come back on every visit. A dealt item, not a saved groove: the fresh-groove rule does not apply. */
+  {
+    id: 'rfhook-live',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · LIVE: THE RECORDS PICK THE HOOK',
+    q: 'A new LIVE groove. Only the hook differs. On one side the dealer picked the hook as before; on the other it first played its best few hook cards with your band and asked the records which one sits most like a real record. (A strings card made from the hook follows whichever hook plays.) Which groove would you rather hear again?',
+    kind: 'rfhook',
+    sides: [true, false],
+    seed: 11,
+    pack: 'philly'
+  },
+  {
+    id: 'rfhook-boogie',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · BOOGIE: THE RECORDS PICK THE HOOK',
+    q: 'A new BOOGIE groove. Only the hook differs. On one side the dealer picked the hook as before; on the other it first played its best few hook cards with your band and asked the records which one sits most like a real record. (A strings card made from the hook follows whichever hook plays.) Which groove would you rather hear again?',
+    kind: 'rfhook',
+    sides: [true, false],
+    seed: 32,
+    pack: 'philly'
+  },
+  {
+    id: 'rfhook-italo',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · ITALO: THE RECORDS PICK THE HOOK',
+    q: 'A new ITALO groove. Only the hook differs. On one side the dealer picked the hook as before; on the other it first played its best few hook cards with your band and asked the records which one sits most like a real record. (A strings card made from the hook follows whichever hook plays.) Which groove would you rather hear again?',
+    kind: 'rfhook',
+    sides: [true, false],
+    seed: 13,
+    pack: 'philly'
+  },
+  {
+    id: 'rfhook-french',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · FRENCH: THE RECORDS PICK THE HOOK',
+    q: 'A new FRENCH groove. Only the hook differs. On one side the dealer picked the hook as before; on the other it first played its best few hook cards with your band and asked the records which one sits most like a real record. (A strings card made from the hook follows whichever hook plays.) Which groove would you rather hear again?',
+    kind: 'rfhook',
+    sides: [true, false],
+    seed: 23,
+    pack: 'paris'
+  },
   /* THE VOCAL HAS THE FLOOR (2026-12-19, ANSWER lane stage 5; 24b-talk.js voxFloorRest, playStr's hold, VOXFLOOR_OFF). A
      playback-time A/B over YOUR vocal pads (S.vox is session state, not part of the groove; as BIG MIC): record or dig a
      vocal first. Fresh groove f29 (ITALO, its strings card HOLDS, THEN ANSWERS). */
@@ -2566,6 +2612,10 @@ const TODAY_KEEP = [
   'rfdeal-gtr-live' /* RECORD FIT stage 3 (2026-12-19) */,
   'rfdeal-gtr-boogie',
   'rfdeal-gtr-italo',
+  'rfhook-live' /* RECORD FIT stage 4 step 2 (2026-12-19): the judge picks the hook */,
+  'rfhook-boogie',
+  'rfhook-italo',
+  'rfhook-french',
   'hookgen-f34-live-172', /* THE HOOK GENERATOR batch 1 (2026-12-19) */
   'hookgen-f34-live-208',
   'hookgen-f37-live-210',
@@ -2714,7 +2764,11 @@ const TODAY_NOW = [
   'glue-bass-f51-french',
   'lock-f40-live' /* THE LOCK PASS (2026-12-19): each layer adapts the earlier ones; fresh grooves f40, f56, f30 */,
   'lock-f56-italo',
-  'lock-f30-french'
+  'lock-f30-french',
+  'rfhook-live' /* RECORD FIT stage 4 step 2 (2026-12-19): the judge on the hook deal, dealt seeds (deal-time A/B) */,
+  'rfhook-boogie',
+  'rfhook-italo',
+  'rfhook-french'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
