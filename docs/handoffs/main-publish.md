@@ -17,8 +17,8 @@ main with Wim's clear wins as defaults, their old paths deleted, and the undecid
    - KEYS ABOVE THE GUITAR, LIVE strong (ITALO slight for as-before): `KEYSUP_OFF` (keysup-*). Wim on LIVE: "Awesome. Trumpet
      a bit too forward" (a level note for the hook's brass, separate).
    - THE HOOK WANDERS, strong: `HKWALK_OLD` (snd-hkwalk).
-   - FILTER LADDER: turned UP, the synth filter moving won strong; turned DOWN, the tone filter only won strong. So the ladder
-     moves when the knob opens past the default, not when it darkens: `FLAD_OLD` needs that split, not a plain delete.
+   - FILTER LADDER: the knob moves the synth voice's own filter only, both directions (Wim 2026-12-19 12:08: "no just the
+     synth voice filter"; overrides the blind DOWN pick for the tone filter): `FLAD_OLD` deleted with its tone-filter path.
    - ANSWER IN BAR 8 COMES HOME (open, then home), strong: the `ansstep` side of `ANSWER_OLD`.
    - Earlier strong/settled decisions already marked "shipped on" in HANDOFF (strings lower, bass rewrite, etc.): confirm
      each one's flag status in HANDOFF and the lane files rather than re-deciding.
