@@ -224,6 +224,8 @@ Done when: M2 numbers in two sessions in a row.
 `SHAPEFILL_ON`, TODAY `shape-*`): trouble roughly halved in every scale, HOUSE passes the portability gate (13 -> 34
 cards), steps 30-35 %; ruler hook chord tone on beat 79.8 -> 88.8. Open decisions above unchanged; waits for Wim's ear.
 Step 2: the generator writes shapes. Lane file: `docs/handoffs/hook-generator.md`.
+**Next hook stage (Wim, 2026-12-19): TAP THE HOOK** (`docs/handoffs/tap-hook.md`): the user taps the hook's rhythm and shape,
+the shape filler writes its pitches for the groove; hum for the shape later. Comes before the generator writing shapes.
 
 Why: a card that must work in every scale loses the notes between the safe ones (the 2nd and 6th rub 32-63 % in some
 scales), so its lines leap instead of step; HOUSE loops step 21 % against the records' 61 % and 6 of 300 survive the

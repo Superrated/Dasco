@@ -60,6 +60,19 @@ landing points; the pitches are written for each groove's own scale and chords f
 scale allows. After the glue, before or together with the batch 3 shortlist (the shortlist could already be judged as
 shapes).
 
+## Lab test: hook dealt third (Wim 2026-12-19: "build the band around the hook instead of the bass? Test it in the lab")
+
+`node tools/lab/deal.mjs --n=200 --pre='REACH_ALL=true' --order=drums,bass,lead,keys,chank,perc,hstr` vs today's order (same
+200 seeds; the walk step = the first undealt part, so only real cards count; control: today's order with the switch = 30 of
+30 identical). Most cards change (keys 191 of 200, hook 176). Result: **a plain reorder is not the lever.**
+- Corpus scoreboard (Dascopriv sections8): pooled mean distance 0.32 -> 0.31 (noise); hook leaps +0.71 -> +0.48 and the
+  strings' register / beat closer; hook motif, range, on-one further.
+- Record judge: groove +0.003; keys +0.033, strings +0.045 (they fit the hook), hook -0.035 (picked with no keys / guitar).
+- Note ruler (200 deals): hook clash 9.3 -> 11.2 %, chord tone on beat 82.2 -> 79.9; keys clash 7.2 -> 8.2; guitar 4.4 -> 5.2.
+Why: the hook is chosen with less of the band to fit, and the later parts weigh it only through the generic rub terms. Building
+the band around the hook would need a hook worth building around (the record-hook diagnostic) and later layers that actively
+serve it (keys out of its register, guitar in its gaps), not only an earlier slot.
+
 ## Why (2026-12-19)
 
 - Records through Dasco: real records' notes on Dasco's own sounds and mix sound good; Dasco's own notes are picked out blind
