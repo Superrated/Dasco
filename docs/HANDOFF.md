@@ -70,9 +70,13 @@ sounds and mix sound good; Dasco's own notes are picked out blind three of three
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
 
 **Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js)**
-**Now (beta v1.976): 6 items, THE CHORDS** (chords batch 2 stages B and C): `kone-f71-italo`, `kone-f19-live`, `kdens-f63-french`,
-`kanchor-italo`, `keyslv-f57-french`, `kbed2-f13-live`, `kbed2-f68-italo`. v1.978 KEYS LOUDER (Wim: "keys too silent in the mix.
-Cant really judge anything"): the chords +4 dB (`KEYSDB_OLD`, `KEYS_UP_DB` in 45-sounds.js), shipped on beta. BAND ENDING moved from SETTINGS to the SONG LENGTH tab (v1.977). Before them the queue was cleared (Wim, 2026-12-19 11:43, beta v1.963): every item parked after the v1.962 export
+**Now (beta v1.979): 2 items, THE CHORDS**: `kbed3-f68-italo`, `kbed3-f13-live` (the swell on the stabs' timing). The v1.978 seven
+are rated (`docs/listening/today-2026-12-19-v1.978-chords.txt`): single notes OFF (`KONE_OFF` true), density and anchor stay,
+keys +2 dB ("in between"), swell won slightly twice but timing was off (fixed). Open: f71 "keys sound wrong notes". v1.978 KEYS LOUDER (Wim: "keys too silent in the mix.
+Cant really judge anything"): the chords +4 dB (`KEYSDB_OLD`, `KEYS_UP_DB` in 45-sounds.js), shipped on beta.
+v1.979 DRIFT FOLDED INTO THE LFO (Wim: "Yes. And find a fitting new knob"): the EVOLVE/DRIFT knob is gone; an old setting
+becomes the FILTER LFO lane on load (`evoMigrate`, 46j-lfo.js; new LFO shape WANDER, centred); PEAK (filter resonance, `kn reso`,
+`lpfQ`) takes its slot on every part. No A/B: same filter, now drawn (breathe/open up/wander mapped, not note for note). BAND ENDING moved from SETTINGS to the SONG LENGTH tab (v1.977). Before them the queue was cleared (Wim, 2026-12-19 11:43, beta v1.963): every item parked after the v1.962 export
 (`docs/listening/today-2026-12-19-v1.962-shape-cards.txt`, 95/97 rated; `shape-f67-live` and `seat-lick-f4-live` left
 unrated). Definitions, flags and ratings stay; add an id to `TODAY_NOW` to bring an item back. The sheet tests always put
 the v1.962 queue in place of the live one inside their own page (`TD_FIX` in tests/run.py, since v1.975).

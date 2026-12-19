@@ -2118,7 +2118,6 @@ const PLAY = {
   },
   keys(x) {
     if (togOn(x)) return;
-    kbedStep(x); /* CHORDS BATCH 2 stage C: the bed under stab keys (50l-keys-bed.js, KBEDSND) */
     const kk = keysKind(),
       stabby = !SUSTAIN.has(kk);
     /* v1.444 SYNERGY BUILD: the chords hit every beat, louder each time, into the next section */
@@ -2218,6 +2217,8 @@ const PLAY = {
         ));
       /* CHORD TOP reads the top note of the last stab */
       if (x.kv && x.kv.length) S.kvLast = { ci: cc, n: x.kv.slice() };
+      /* CHORDS BATCH 2 stage C: the swell under the stabs starts with a stab, at the stab's own time (50l-keys-bed.js) */
+      if (e.stab && keysStabT >= x.t - 0.001) kbedStep(x, keysStabT, cc);
     }
   },
   lead(x) {

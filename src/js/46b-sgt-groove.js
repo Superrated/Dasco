@@ -54,7 +54,7 @@ const KNOB_D = {
   VOICE: 'How the chord notes are spread: close and warm, or wide and open.',
   ATTACK: 'How fast each note starts: soft swell or sharp hit.',
   TONE: 'The colour of the sound.',
-  EVOLVE: 'The sound slowly changes over the song.',
+  PEAK: 'A ring at the edge of the filter. Turn it up, then move FILTER or the LFO for a filter sweep.',
   RING: 'How long the strings ring after each stroke.',
   WAH: 'The wah opens and closes with the strokes.',
   FILLS: 'Little runs at the end of a phrase.',

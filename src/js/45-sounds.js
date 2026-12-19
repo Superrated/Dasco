@@ -671,7 +671,7 @@ function hookEcho() {
    anything"): the chords +4 dB on their channel (M.BG.keys 0.69 had come down 2.5 dB in v1.333/401, before KEYS UP moved
    them above the guitar and the glue added the band around them). KEYSDB_OLD = as before; TODAY kind 'keyslv', live. */
 let KEYSDB_OLD = false;
-const KEYS_UP_DB = 4;
+const KEYS_UP_DB = 2; /* v1.979: Wim rated +4 vs before "in between the two" (keyslv-f57-french) */
 function keysLvSet(v) {
   KEYSDB_OLD = !v;
   if (ctx && M.keys) M.keys.gain.setTargetAtTime(partGain('keys'), ctx.currentTime, 0.05);
@@ -706,6 +706,7 @@ function applySounds() {
   if (!ctx || !M.gHP) return;
   const t = ctx.currentTime,
     P = gtrP();
+  if (M.lpf) PL.forEach(p => M.lpf[p] && M.lpf[p].Q.setTargetAtTime(lpfQ(p), t, 0.03)); /* v1.979 PEAK, per groove */
   hookFx();
   strBody();
   try {

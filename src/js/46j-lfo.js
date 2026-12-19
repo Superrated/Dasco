@@ -11,7 +11,8 @@ const LFO_SHAPES = [
   ['tri', 'TRIANGLE'],
   ['up', 'RAMP UP'],
   ['down', 'RAMP DOWN'],
-  ['sq', 'SQUARE']
+  ['sq', 'SQUARE'],
+  ['rnd', 'WANDER'] /* v1.979 (Wim: DRIFT folded into the LFO): a new random height every cycle, sliding between them */
 ];
 /* the cycle in 16ths: a quarter bar to four bars (the whole roll) */
 const LFO_RATES = [
@@ -56,7 +57,8 @@ function lfoSegs() {
     len = new Array(n);
   /* a chord starts where the chord differs from the step before (a one-chord loop: one segment per bar) */
   const starts = [];
-  for (let s = 0; s < n; s++) if (ci(s) !== ci(s - 1) || (s % 16 === 0 && trk.every(e => e.ci === trk[0].ci))) starts.push(s);
+  for (let s = 0; s < n; s++)
+    if (ci(s) !== ci(s - 1) || (s % 16 === 0 && trk.every(e => e.ci === trk[0].ci))) starts.push(s);
   if (!starts.length) starts.push(0);
   for (let i = 0; i < starts.length; i++) {
     const a = starts[i],
@@ -70,6 +72,19 @@ function lfoSegs() {
 }
 /* the LFO's value at a step of the loop (steps counted from the loop's start, fractions allowed) */
 function lfoVal(L, step) {
+  /* WANDER: a fixed random height per cycle of the 4-bar loop (the same every time round, so the curve drawn is what
+     plays), a straight slide to the next; centred on the knob, unlike the old DRIFT wander that leaned dark */
+  if (L.shape === 'rnd') {
+    const r = typeof L.rate === 'number' ? L.rate : 16,
+      n = Math.max(1, Math.round(64 / r)),
+      c = Math.floor(step / r),
+      f = step / r - c,
+      h = k => {
+        const x = Math.sin((((k % n) + n) % n) * 12.9898 + (L.seed || 0) * 78.233) * 43758.5453;
+        return 2 * (x - Math.floor(x)) - 1;
+      };
+    return h(c) + (h(c + 1) - h(c)) * f;
+  }
   if (L.rate === 'ch') {
     const G = lfoSegs();
     if (G) {
@@ -162,6 +177,29 @@ function lfoReset() {
     delete LFO_Q[p];
   }
 }
+/* v1.979 DRIFT FOLDED INTO THE LFO (Wim 2026-12-19: "So lfo replaces drift?" "Yes"): the old EVOLVE / DRIFT knob moved
+   the same filter, unseen. A groove that had it gets the matching LFO lane instead (drawn on the roll), and the knob is gone:
+   breathe = a 4-bar sine (it swung about +-0.45 octave), open up = a 4-bar ramp up (it rose 1 octave dark -> as set through
+   a block; the ramp now swings around the knob), wander = WANDER per bar at a medium depth (it stepped randomly, mostly
+   darker). Only where the old knob worked (chords, strings) and the part has no LFO of its own yet. */
+function evoMigrate() {
+  if (!S.kn) return;
+  const MAP = {
+    breathe: { shape: 'sine', rate: 64, depth: 0.4 },
+    'open up': { shape: 'up', rate: 64, depth: 0.5 },
+    wander: { shape: 'rnd', rate: 16, depth: 0.5 }
+  };
+  for (const p of ['keys', 'hstr']) {
+    const k = S.kn[p];
+    if (!k || !k.evo) continue;
+    const m = ['off', 'breathe', 'open up', 'wander'][Math.min(3, Math.floor(k.evo * 4))];
+    delete k.evo;
+    if (MAP[m] && !lfoOf(p)) {
+      S.lfo = S.lfo || {};
+      S.lfo[p] = { on: 1, ...MAP[m], seed: p === 'keys' ? 1 : 2 };
+    }
+  }
+}
 function lfoSet(p, patch) {
   S.lfo = S.lfo || {};
   S.lfo[p] = { on: 0, shape: 'sine', rate: 16, depth: 0.9, ...(S.lfo[p] || {}), ...patch };
@@ -188,13 +226,21 @@ function lfoDrawOver(g, W, H, L0, X, d, p) {
   if (!L) return;
   /* v1.973 drawn on the FILTER knob's own scale (its range, log): the dashed line is the knob, the curve swings
      around it, so turning the knob moves the whole curve up or down */
-  const FR = (typeof FILT_RANGE !== 'undefined' && FILT_RANGE[p]) || [250, 18000],
+  /* v1.980 (Wim: "Lfo preview gets clipped"): the scale stretches to the curve, so a swing past the knob's range (a low
+     knob, a deep LFO) is drawn whole instead of flat along the bottom */
+  const FR0 = (typeof FILT_RANGE !== 'undefined' && FILT_RANGE[p]) || [250, 18000],
+    FR = FR0.slice(),
     top = 3 * d,
     bot = H - 3 * d,
-    Y = hz => {
-      const v = Math.log(Math.max(FR[0], Math.min(FR[1], hz)) / FR[0]) / Math.log(FR[1] / FR[0]);
-      return bot - v * (bot - top);
-    };
+    cv = [];
+  for (let i = 0; i <= 256; i++) cv.push(lfoHz(p, L, (i / 256) * 64));
+  const lo = Math.min(...cv);
+  if (lo < FR0[0]) FR[0] = lo * 0.92;
+  FR[1] = Math.max(FR0[1], ...cv);
+  const Y = hz => {
+    const v = Math.log(Math.max(FR[0], Math.min(FR[1], hz)) / FR[0]) / Math.log(FR[1] / FR[0]);
+    return bot - v * (bot - top);
+  };
   g.save();
   const yk = Y(lpfChan(p));
   g.setLineDash([4 * d, 4 * d]);
@@ -209,7 +255,7 @@ function lfoDrawOver(g, W, H, L0, X, d, p) {
   for (let i = 0; i <= 256; i++) {
     const st = (i / 256) * 64,
       x = X(st),
-      y = Y(lfoHz(p, L, st));
+      y = Y(cv[i]);
     if (i) g.lineTo(x, y);
     else g.moveTo(x, y);
   }
@@ -245,7 +291,13 @@ function lfoSheet(p) {
     b.classList.add('lfosheet');
     b.append(
       el('h2', '', 'FILTER LFO'),
-      el('p', 'chsub', 'Moves the ' + ({ bass: 'bass', keys: 'chords', chank: 'guitar', lead: 'hook', hstr: 'answer' }[p] || p) + ' filter up and down in time. The gold line on the roll is the filter.')
+      el(
+        'p',
+        'chsub',
+        'Moves the ' +
+          ({ bass: 'bass', keys: 'chords', chank: 'guitar', lead: 'hook', hstr: 'answer' }[p] || p) +
+          ' filter up and down in time. The gold line on the roll is the filter.'
+      )
     );
     const rows = [];
     const row = (label, items, key) => {
@@ -276,7 +328,9 @@ function lfoSheet(p) {
     row('DEPTH', LFO_DEPTHS, 'depth');
     const paint = () => {
       const c = cur();
-      rows.forEach(x => x.classList.toggle('on', String(c[x.dataset.k] ?? (x.dataset.k === 'on' ? 0 : '')) === x.dataset.v));
+      rows.forEach(x =>
+        x.classList.toggle('on', String(c[x.dataset.k] ?? (x.dataset.k === 'on' ? 0 : '')) === x.dataset.v)
+      );
     };
     const done = btn('DONE', () => {
       closeSheet();

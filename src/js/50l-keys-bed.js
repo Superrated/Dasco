@@ -122,40 +122,20 @@ function kbedLog(t, notes, len) {
     MT_NOSND = false;
   }
 }
-function kbedStep(x) {
-  const B = KBED.cur;
+function kbedStep(x, t, ci) {
+  /* v3 (Wim 2026-12-19 on v2: "pad under the stab sounds good but the timing seems wrong"): v2 swelled on the grid at a
+     chord change and each bar line, whether a stab played there or not, and off the stabs' feel. Now it rides a stab: the
+     first stab of a new chord, and the first stab of each bar, at that stab's own time (feel, swing and push included) */
   if (!kbedOn(x)) {
-    if (B && B.till > x.t && x.t >= B.t0 - 0.01) kbedPost({ t: x.t, ev: 'strOff', id: B.id });
     KBED.cur = null;
     return;
   }
-  /* v2 (Wim 2026-12-19, after hearing v1: "they all overdid it", "maybe the length was too much as well"): a short swell
-     where a chord starts and on every bar line, KBED.hold 16ths long, two notes, KBED.gain about 8 dB under v1 */
-  const ci = x.ci,
-    fresh = !B || x.t < B.t0 - 0.01 || B.ci !== ci;
-  if (!fresh && x.bs !== 0) return;
-  if (B && B.bar === x.bar && B.ci === ci) return;
+  const B = KBED.cur;
+  if (B && x.t >= B.t0 - 0.01 && B.ci === ci && B.bar === x.bar) return;
   const len = KBED.hold * x.d,
-    t = x.t + x.sw /* no x.f(): the feel draws dice, and the bed must not move any other part's notes */,
     notes = kbedVoice(ci, B && B.notes && B.notes.length === KBED.n ? B.notes : null),
     id = 'kb' + ++KBED.id;
-  kbedPost({
-    t,
-    ev: 'str',
-    id,
-    bus: 0,
-    notes,
-    a: KBED.a,
-    d: 1,
-    s: 0.9,
-    r: KBED.r,
-    reg: KBED.reg,
-    gain: KBED.gain * kn('keys', 'vel', 1),
-    len,
-    fall: 0,
-    sw: 0,
-    orc: 0
-  });
+  kbedPost({ t, ev: 'str', id, bus: 0, notes, a: KBED.a, d: 1, s: 0.9, r: KBED.r, reg: KBED.reg, gain: KBED.gain * kn('keys', 'vel', 1), len, fall: 0, sw: 0, orc: 0 });
   kbedLog(t, notes, len);
   KBED.cur = { id, ci, notes, bar: x.bar, t0: x.t, till: x.t + len };
 }

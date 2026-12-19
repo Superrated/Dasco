@@ -246,6 +246,7 @@ function grooveApply(x) {
   /* v1.005: grooves saved before chordsSet existed had their chords picked (a groove is saved from the walk) */ S.chordsSet =
     st.chordsSet !== false;
   S.loopName = x.name;
+  evoMigrate(); /* v1.979 an old DRIFT setting becomes the FILTER LFO lane */
   applyScale();
   refreshB();
   setTempoNodes();

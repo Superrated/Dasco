@@ -395,7 +395,7 @@ function ensureAudio() {
     M.drv[p] = ctx.createWaveShaper();
     M.drvOut[p] = G(1);
     setDrive(p);
-    M.lpf[p] = BQ('lowpass', lpfChan(p), 0.62);
+    M.lpf[p] = BQ('lowpass', lpfChan(p), lpfQ(p)); /* v1.979 PEAK (32-shape.js): 0.62 until the knob turns */
     /* v1.425 the slow filter drift is stepped once a beat from the sequencer (driftStep), not an LFO: a filter moved by an LFO is recomputed
        every sample (about 7 times the work), a step every beat is inaudible on a drift this slow */
     if (DRIFT[p]) (M.drift = M.drift || {})[p] = { f: DRIFT[p][0], depth: DRIFT[p][1], ph: 0, t: 0 };

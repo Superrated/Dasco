@@ -193,7 +193,8 @@ function tnResetAB() {
   LOCKPASS_OFF = false; /* THE LOCK PASS (24b-talk.js): each new layer adapts the earlier ones (beta, waits for Wim's ear) */
   KEYSDB_OLD = false; /* KEYS LOUDER (45-sounds.js): the chords +4 dB, shipped on beta; TODAY keyslv */
   KBEDSND = false; /* CHORDS BATCH 2 stage C: the bed sound under stab keys, off by default (50l-keys-bed.js) */
-  KBED_OLD = KANCHOR_OFF = KDENS_OFF = KONE_OFF = false; /* CHORDS BATCH 2 stage B: beds per world, the bar anchor, keys density, single notes (beta, wait for Wim's ear) */
+  KONE_OFF = true; /* v1.979: single notes off by default (Wim: no gain) */
+  KBED_OLD = KANCHOR_OFF = KDENS_OFF = false; /* CHORDS BATCH 2 stage B: beds per world, the bar anchor, keys density, single notes (beta, wait for Wim's ear) */
   SHAPEFILL_ON = false; /* PHASE 4b SHAPE FILLER (47h-shapefill.js): off until Wim has judged it; its items set their side */
   BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* THE GLUE: a bed in every groove, the band's shared pushes, the longer bass (beta, wait for Wim's ear) */
   STRVOX_OFF = HOOKOCT_OFF = false; /* RECORD FIT stage 2: string voicings, hook octaves (KEYS UP shipped, flag gone) */
@@ -435,7 +436,8 @@ function tnSetup(x) {
   if (x.kind === 'rfhook') BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* the judge's items: the glue as it ships */
   /* CHORDS BATCH 2 stage B: every item from before deals and plays its keys as it was built; its own items play the band
      as it ships (the glue, the lock pass and the record-fit rules on, the other stage B pieces on) with their own side set */
-  KBED_OLD = KANCHOR_OFF = KDENS_OFF = KONE_OFF = !TN_KB[x.kind];
+  KBED_OLD = KANCHOR_OFF = KDENS_OFF = !TN_KB[x.kind];
+  KONE_OFF = true; /* v1.979 single notes ship off: only the kone items switch them on (below) */
   KBEDSND = false;
   if (TN_KB[x.kind]) {
     BED_OFF = PUSH_OFF = BASSHOLD_OFF = LOCKPASS_OFF = false;

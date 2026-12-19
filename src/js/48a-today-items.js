@@ -2549,6 +2549,25 @@ const TODAY = [
     kind: 'keyslv',
     sides: [true, false],
     grv: 'f57'
+  },
+  /* stage C v3 (Wim on kbed2: "Pad under the stab sounds good but the timing seems wrong"): the swell rides a stab, at its time */
+  {
+    id: 'kbed3-f68-italo',
+    g: 'THE CHORDS',
+    t: "THE CHORDS · ITALO: THE SWELL ON THE STABS' TIMING",
+    q: "The ITALO groove again, the same cards and notes on both sides. On one side the keys play their stabs alone. On the other the soft swell plays under the stabs, now starting together with a stab (the first stab of each chord and of each bar), on the stab's own timing. Which groove would you rather hear again?",
+    kind: 'kbedsnd',
+    sides: [true, false],
+    grv: 'f68'
+  },
+  {
+    id: 'kbed3-f13-live',
+    g: 'THE CHORDS',
+    t: "THE CHORDS · LIVE: THE SWELL ON THE STABS' TIMING",
+    q: "The LIVE groove again, the same cards and notes on both sides. On one side the keys play their stabs alone. On the other the soft swell plays under the stabs, now starting together with a stab (the first stab of each chord and of each bar), on the stab's own timing. Which groove would you rather hear again?",
+    kind: 'kbedsnd',
+    sides: [true, false],
+    grv: 'f13'
   }
 ];
 
@@ -2794,6 +2813,8 @@ const TODAY_KEEP = [
   'kbed2-f13-live' /* stage C v2: the short swell, -8 dB, 2 notes (same grooves: the only ones where it plays) */,
   'kbed2-f68-italo',
   'keyslv-f57-french' /* KEYS LOUDER (2026-12-19): fresh f57 */,
+  'kbed3-f68-italo' /* stage C v3: the swell on the stabs' timing */,
+  'kbed3-f13-live',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2823,15 +2844,9 @@ const TODAY_NOW = [
   /* CLEARED (Wim, 2026-12-19 11:43: "Please clear today list"): every item is parked after the v1.962 export
      (docs/listening/today-2026-12-19-v1.962-shape-cards.txt, 95/97 rated; shape-f67-live and seat-lick-f4-live left
      unrated). Definitions, flags, ratings and tests stay; add an id here to bring an item back. */
-  /* CHORDS BATCH 2 stage B (2026-12-19) */
-  'kone-f71-italo',
-  'kone-f19-live',
-  'kdens-f63-french',
-  'kanchor-italo',
-  /* CHORDS BATCH 2 stage C v2 (2026-12-19; v1 items kbed-f13-live / kbed-f68-italo heard: "they all overdid it", parked) */
-  'keyslv-f57-french' /* KEYS LOUDER first: the other items are judged with louder keys (Wim: "keys too silent") */,
-  'kbed2-f13-live',
-  'kbed2-f68-italo'
+  /* the v1.978 seven are rated (docs/listening/today-2026-12-19-v1.978-chords.txt) and parked */
+  'kbed3-f68-italo',
+  'kbed3-f13-live'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

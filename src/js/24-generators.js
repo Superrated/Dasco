@@ -1336,7 +1336,7 @@ function toggleArp() {
      LIVE: half the stab cards (by the player's own seed, so a groove keeps its figure) answer their chords with the top
      note alone: every second off-8th hit of a bar (the 2nd and 4th) plays a single note, the rest stay chords.
    Dealt library rhythms only (never a card you wrote). Read in GEN.keys: the stored pattern carries it. */
-let KONE_OFF = false;
+let KONE_OFF = true; /* v1.979 Wim's ear (docs/listening/today-2026-12-19-v1.978-chords.txt): ITALO same, LIVE chords only slightly: off by default */
 const KONE = { max: 2 };
 function keysOneNotes(p) {
   if (KONE_OFF || !p || !p.length) return;

@@ -1,4 +1,5 @@
 # Mix layer
+- [ ] 2026-12-19 beta v1.979: DRIFT folded into the FILTER LFO (WANDER shape added, old settings migrate on load); PEAK (resonance) replaces the knob. Wim's ear: is PEAK's top end (Q 7.4) too much on any sound?
 - [ ] 2026-12-19 beta v1.978 KEYS LOUDER: Wim "keys too silent in the mix. Cant really judge anything" -> keys channel +4 dB (`KEYSDB_OLD`, `KEYS_UP_DB`, 45-sounds.js `partGain`); TODAY `keyslv-f57-french`. If still too quiet, check the keys' play-time ducking (hook hit 0.79, lead hit 0.75, `syl`) before more dB.
 
 - [ ] Level: the hook's trumpet a bit too forward (Wim, keysup-f10-live, 2026-12-19).

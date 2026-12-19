@@ -72,7 +72,7 @@ export function register(t) {
     );
     assert.ok(r.bed, 'f61 keys are a held card');
     assert.ok(r.a && !r.b, 'a held keys card keeps its one out of the pushes: ' + JSON.stringify(r));
-    assert.deepEqual(r.reset, [false, false, false, false], 'tnResetAB puts the four switches back');
+    assert.deepEqual(r.reset, [false, false, false, true], 'tnResetAB puts the four switches back (single notes off since v1.979, Wim: no gain)');
     assert.deepEqual(r.fresh, ['f71', 'f19', 'f63']);
     assert.ok(r.used && r.anchorItem, 'items on fresh grooves listed as used, the anchor item a seeded deal');
   });

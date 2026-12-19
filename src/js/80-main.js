@@ -252,6 +252,7 @@ function bootApp() {
     S.walk = { step: 0, cards: {}, cur: {} };
     S.chordsSet = false;
   }
+  evoMigrate(); /* v1.979 an old DRIFT setting becomes the FILTER LFO lane */
   applyScale();
   refreshB();
   if (S.hookKind && !HOOK_KINDS.includes(S.hookKind)) S.hookKind = null;

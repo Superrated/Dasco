@@ -174,7 +174,9 @@ function storyCents(p, pr, st) {
 }
 /* the knob's own movement, in cents */
 function knobCents(p, bar) {
-  const m = p === 'bass' || p === 'chank' ? 'off' : evoMode(p);
+  /* v1.979: the EVOLVE / DRIFT knob is folded into the FILTER LFO (46j-lfo.js evoMigrate); a groove still carrying it is
+     moved there on load, so this stays silent */
+  const m = 'off';
   if (m === 'off') return 0;
   if (m === 'breathe') return 1100 * Math.sin((2 * Math.PI * bar) / 4) - 250;
   if (m === 'open up') {
@@ -194,6 +196,9 @@ function evoTick(t, barDur) {
     if (p === 'drums' || !M.lpf[p]) return;
     const c = knobCents(p, bar) + storyCents(p, pr, st);
     S.evoNow[p] = clamp(c / 2400, -1, 1);
+    /* PEAK: a knob value restored without its knob (undo, ANOTHER, a groove's settings) lands by the next bar */
+    const q = lpfQ(p);
+    if (Math.abs(M.lpf[p].Q.value - q) > 0.01) M.lpf[p].Q.setTargetAtTime(q, t, 0.03);
     const d = M.lpf[p].detune;
     try {
       d.cancelScheduledValues(t);
@@ -399,10 +404,18 @@ function sndKnobs(p, add) {
     },
     v => (v < 0.38 ? TW[0] : v > 0.62 ? TW[1] : 'as made')
   );
+  /* v1.979 PEAK replaces EVOLVE (DRIFT is the FILTER LFO now; Wim: "find a fitting new knob to place instead"): the
+     resonance of the part's own filter (M.lpf[p].Q, 0.62 as before up to about 7.4). With FILTER or the LFO moving the
+     cutoff it gives the filter-house sweep; a biquad's Q costs nothing extra */
   add(
-    'EVOLVE',
-    () => kn(p, 'evo', 0),
-    v => setKn(p, 'evo', v),
-    v => EVO_MODES[Math.min(3, Math.floor(v * 4))]
+    'PEAK',
+    () => kn(p, 'reso', 0),
+    v => {
+      setKn(p, 'reso', v);
+      if (ctx && M.lpf && M.lpf[p]) M.lpf[p].Q.setTargetAtTime(lpfQ(p), ctx.currentTime, 0.03);
+    },
+    v => (v < 0.15 ? 'smooth' : v < 0.45 ? 'a hint' : v < 0.75 ? 'peaky' : 'squelchy')
   );
 }
+/* the part filter's resonance from the PEAK knob */
+const lpfQ = p => 0.62 * Math.pow(12, kn(p, 'reso', 0));

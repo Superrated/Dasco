@@ -1,0 +1,15 @@
+TODAY v1.978 — 7/7 rated (Wim, pasted in chat 2026-12-19 22:23)
+kone-f71-italo | 3★ | ITALO: SINGLE NOTES BETWEEN THE CHORDS | picked: same (same, blind) | heard last: CHORDS ONLY | Keys sound wrong notes
+kone-f19-live | 4★ | LIVE: A FEW SINGLE NOTES | picked: CHORDS ONLY (slight, blind) | heard last: CHORDS ONLY | No real improvment
+kdens-f63-french | 4★ | HOUSE: THE STABS KEEP THEIR HITS | picked: FOUR HITS A BAR (slight, blind) | heard last: FOUR HITS A BAR
+kanchor-italo | 4★ | ITALO: THE CHORDS LAND ON THE ONE | picked: THE CHORDS LAND ON THE ONE (slight, blind) | heard last: AS DEALT BEFORE
+keyslv-f57-french | 3★ | HOUSE: THE KEYS LOUDER IN THE MIX (+4 dB) | heard last: KEYS AS BEFORE | In between the two
+kbed2-f13-live | 4★ | LIVE: A SHORT SOFT SWELL UNDER THE STABS | picked: A PAD UNDER THE STABS (slight, blind)
+kbed2-f68-italo | 4★ | ITALO: A SHORT SOFT SWELL UNDER THE STABS | picked: A PAD UNDER THE STABS (slight, blind) | Stab alone. Pad under the stab sounds good but the timing seems wrong
+
+What followed (v1.979):
+- single notes (KONE): no gain in either world -> off by default (KONE_OFF true), code and items kept.
+- density (KDENS) and the bar anchor (KANCHOR): slight wins -> stay on.
+- keys level: "in between" -> +2 dB (KEYS_UP_DB 2).
+- the swell: wins slightly twice; timing fixed (it rides the stabs' own times, v3) -> kbed3-* items.
+- "keys sound wrong notes" (f71, both sides): open, to look at.

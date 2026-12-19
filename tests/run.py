@@ -3034,13 +3034,15 @@ async def pads_record_erase_undo(b, url):
 
 @test
 async def sound_knobs_and_evolve(b, url):
-    """SOUND KNOBS: attack swells the channel, EVOLVE moves the filter, a pack story changes over the song."""
+    """SOUND KNOBS: attack swells the channel, PEAK sets the filter's resonance (v1.979, it replaced EVOLVE), an old DRIFT
+    setting becomes the FILTER LFO lane, a pack story changes over the song."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();PL.forEach(q=>S.players[q].mute=q!=='keys');S.mode='track';pickBlock(6);refresh();start();await w(600);
       setKn('keys','att',.9);let mn=1;for(let i=0;i<90;i++){mn=Math.min(mn,M.att.keys.gain.value);await w(30)}setKn('keys','att',0);
-      setKn('keys','evo',.3);const d=new Set();for(let i=0;i<12;i++){d.add(Math.round(M.lpf.keys.detune.value));await w(500)}setKn('keys','evo',0);stop();
-      S.pack='paris';S.mode='track';S.auto=true;S.songPos=0;S.blk=songOrder()[0];const a=storyCents('keys',songProg(),'openMix');return [mn<.5,d.size>2,a<-1000]}''')
-    check(r == [True, True, True], f'attack/evolve/story {r}')
+      setKn('keys','reso',.8);await w(2500);const q=M.lpf.keys.Q.value;setKn('keys','reso',0);stop();
+      S.lfo={};S.kn.keys=S.kn.keys||{};S.kn.keys.evo=.8;evoMigrate();const L=S.lfo.keys||{};
+      S.pack='paris';S.mode='track';S.auto=true;S.songPos=0;S.blk=songOrder()[0];const a=storyCents('keys',songProg(),'openMix');return [mn<.5,q>4,L.on===1&&L.shape==='rnd'&&S.kn.keys.evo==null,a<-1000]}''')
+    check(r == [True, True, True, True], f'attack/peak/drift-to-lfo/story {r}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -3561,10 +3563,10 @@ async def today_listening_sheet(b, url):
       [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
       o.side=TN.side;const cm=document.querySelector('.revcm');cm.value='pedal checked';
       cm.dispatchEvent(new Event('input'));
-      [...document.querySelectorAll('.revstars button')][3].click();await w(900);
+      [...document.querySelectorAll('.revstars button')][3].click();for(let k=0;k<30&&!(TN.i===1&&S.playing);k++)await w(100);
       o.advanced=TN.i===1&&S.playing;o.saved=tdLoad()['callresp-french-r1'];
       o.text=tdText();
-      closeSheet();await w(200);
+      closeSheet();for(let k=0;k<20&&S.playing;k++)await w(100);
       o.restored=ident()===before&&!S.playing;o.ident=[before,ident()];
       o.seenKept=!!(S.dealSeen&&S.dealSeen.zz===1);
       todaySheet();await w(150);o.resume=TN.i;closeSheet();await w(100);
