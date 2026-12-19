@@ -263,4 +263,23 @@ vibePick, 3000 draws, HOUSE, as before -> now (share of deals): the four togethe
 peers). ONE-CHORD TRANCE keeps its share. Other worlds: unchanged (the house cards weigh 0 there).
 TODAY (group HOUSE CHORDS, kind `progh`, live: `tnProgh` swaps the slots and the keys card's chords): `progh-f54-french`
 (TWO-FIVE HOME), `progh-f60-french` (DEEP DESCENT), `progh-f66-french` (MIDNIGHT RUN). Test: harness `chords_c2`.
-Still to do in C2: step 1 (the HOUSE m7/m9 colour palette) and step 2 (the softened dominant in HOUSE).
+
+## Stage C2 steps 1-2, HOUSE colours and the softened dominant (beta v1.983, 2026-12-19, Wim: "Continue here")
+
+`00c-harmony.js`: HOUSE ('french') joins the `col` and `dom` switches (`HARM.house`), not `root` (rootless deep-house voicings
+stay). Palette: seven 0.40 (m7 / maj7), nine 0.25, triad 0.14, quartal 0.11, sus 0.05, spread 0.05. Dominant: 'six'.
+`HARM_HOUSE_OFF` = HOUSE as before.
+Lab (deal.mjs 200 deals, seed0 20000, 53 HOUSE grooves; before = HARM_HOUSE_OFF + PROGH_OFF, after = both on; chordlook.py):
+
+| HOUSE | before | after |
+|---|---|---|
+| colour dealt | nine 51, quartal 15, sus 11, seven 8, six 8, thirteen 8 % | seven 30, nine 23, triad 23, quartal 15, sus 4, spread 4, six 2 % |
+| cross-part tritones (grooves over 3 %) | 2.5 % (40 %) | 1.0 % (6 %) |
+| steps under a dominant 7th | 20 % | 0 % |
+| keys notes on the 7th / 9th | 26 / 11 % | 19 / 5 % |
+| semitone rubs | 2.1 % | 2.3 % |
+
+Scorecard: the 20 frozen fixtures carry no Sound World, so it cannot move (HARM_ANYWORLD is lab only).
+TODAY (kind `hharm`, live: `harmHouseSide`): `hharm-col-f78-french` (m7/maj7 vs the old rootless 9ths, colour only),
+`hharm-dom-f75-french` (TWO-FIVE HOME's VII with / without its 7th). Fresh f72..f80 appended (`48e-fresh-grooves-72.js`).
+Stage C2 is built; next: Wim's ear, then stage D (Rhodes bark, piano pedal).

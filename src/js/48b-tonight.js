@@ -111,6 +111,7 @@ const TN_SIDE = {
   keyslv: v => (v ? 'KEYS +4 DB' : 'KEYS AS BEFORE'),
   vapoly: v => (v ? 'VA POLY IN TUNE' : 'VA POLY AS BEFORE'),
   progh: (v, x) => (v ? x.prog : 'ITS OWN CHORDS'),
+  hharm: (v, x) => (v ? (x.only === 'dom' ? 'THE PULL CHORD PLAIN' : 'M7 / MAJ7 STABS') : 'HOUSE AS BEFORE'),
   grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
@@ -208,6 +209,7 @@ function tnResetAB() {
   LOCKPASS_OFF = false; /* THE LOCK PASS (24b-talk.js): each new layer adapts the earlier ones (beta, waits for Wim's ear) */
   VAPOLY_OLD = false; /* VA POLY IN TUNE (45-sounds.js) */
   PROGH_OFF = false; /* CHORDS BATCH 2 stage C2: the house progressions (46a-cards.js) */
+  HARM_HOUSE_OFF = false; /* stage C2: the HOUSE colour palette and softened dominant (00c-harmony.js) */
   KEYSDB_OLD = false; /* KEYS LOUDER (45-sounds.js): the chords +4 dB, shipped on beta; TODAY keyslv */
   KBEDSND = false; /* CHORDS BATCH 2 stage C: the bed sound under stab keys, off by default (50l-keys-bed.js) */
   KONE_OFF = true; /* v1.979: single notes off by default (Wim: no gain) */
@@ -578,6 +580,7 @@ function tnSetup(x) {
   TN_PROG0 = null;
   PROGH_OFF = true; /* stage C2: every seeded item deals its chords as it was built (the progh items swap them by hand) */
   if (x.kind === 'progh') tnProgh(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  if (x.kind === 'hharm') harmHouseSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   vapolySet(x.kind === 'vapoly' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* VA POLY IN TUNE: as shipped elsewhere */
   keysLvSet(x.kind === 'keyslv' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* KEYS LOUDER: every other item plays the keys as shipped (+4 dB) */
   if (x.kind === 'hkzdf' || x.kind === 'ovs') {
@@ -877,6 +880,8 @@ function tnApply(x, side) {
   } else if (x.kind === 'ansfit') {
     ANSFIT_OFF = !v; /* THE FITTER: the strings pattern is fitted again (patFor) and the pass reads the flag per note */
     dropCache('hstr');
+  } else if (x.kind === 'hharm') {
+    harmHouseSide(x, !!v); /* stage C2: the HOUSE palette / dominant, live */
   } else if (x.kind === 'progh') {
     tnProgh(x, !!v); /* stage C2: the groove's own progression or the house card, live */
   } else if (x.kind === 'vapoly') {

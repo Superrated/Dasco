@@ -16,20 +16,28 @@
    EVERYTHING IS IN THIS TABLE. To adjust: change a weight. One switch off: on: false. All of it back: HARM_OLD = true
    (TODAY items harm-*, reset by tnResetAB). HOUSE (french) is not steered (plan, decision 4): it keeps today's colours. */
 let HARM_OLD = false;
+/* CHORDS BATCH 2 stage C2 steps 1-2 (Wim 2026-12-19, his house checklist; his Dec 17 decision "HOUSE m7/m9 stabs"): HOUSE
+   ('french') joins for the colour and the dominants, not the root (a rootless deep-house voicing over the bass is the
+   genre). Colour: m7 / maj7 stabs lead ('seven'), 9ths as sauce ('nine'), a plain triad now and then ("strip the 7th off
+   one chord if the stack gets too syrupy"), the deep-house quartal and a little sus. Dominants: 'six' (the bVII of a minor
+   key loses its flat 7th: G6 / plain G instead of G9, as in his Am7 - G - Fmaj7 - G). HARM_HOUSE_OFF = HOUSE as before. */
+let HARM_HOUSE_OFF = false;
 let HARM_COLFORCE = null; /* TODAY: a colour name = the whole band plays it (chordColour), whatever the keys card dealt */
 let HARM_ONLY = null;
 let HARM_ANYWORLD = null; /* lab only (the scorecard's frozen grooves carry no Sound World): a world name = a groove without one is steered as that world */ /* TODAY: 'col' | 'dom' | 'root' = only that switch acts (an item judges one change) */
 const HARM = {
-  worlds: ['live', 'boogie', 'italo', 'cosmic', 'ny'] /* Sound Worlds (S.world); 'french' = HOUSE is left out */,
+  worlds: ['live', 'boogie', 'italo', 'cosmic', 'ny'] /* Sound Worlds (S.world); 'french' = HOUSE: see HARM_HOUSE_OFF */,
+  house: ['col', 'dom'] /* the switches HOUSE takes part in (stage C2) */,
   col: {
     on: true,
     /* weights per colour; they need not sum to 1 (the remainder goes to the first) */
     live: [['seven', 0.3], ['triad', 0.2], ['six', 0.16], ['nine', 0.12], ['sus', 0.1], ['spread', 0.07], ['thirteen', 0.05]],
     boogie: [['seven', 0.22], ['triad', 0.18], ['thirteen', 0.15], ['six', 0.14], ['sus', 0.12], ['nine', 0.11], ['spread', 0.08]],
     italo: [['triad', 0.46], ['sus', 0.14], ['six', 0.12], ['seven', 0.12], ['spread', 0.08], ['nine', 0.08]],
+    french: [['seven', 0.4], ['nine', 0.25], ['triad', 0.14], ['quartal', 0.11], ['sus', 0.05], ['spread', 0.05]],
     alias: { cosmic: 'italo', ny: 'live' }
   },
-  dom: { on: true, live: 'sus', boogie: 'six', italo: 'six', cosmic: 'six', ny: 'sus' },
+  dom: { on: true, live: 'sus', boogie: 'six', italo: 'six', cosmic: 'six', ny: 'sus', french: 'six' },
   root: { on: true, cols: ['nine', 'thirteen', 'quartal', 'six'] /* the colours whose voicing leaves the root out */ }
 };
 /* the switch's settings, or null when it does not apply (old flag, another switch judged alone, a world not steered).
@@ -39,6 +47,7 @@ function harmCfg(k) {
   const c = HARM[k];
   if (!c || !c.on) return null;
   const w = harmWorld();
+  if (w === 'french') return !HARM_HOUSE_OFF && HARM.house.includes(k) ? c : null;
   return w && HARM.worlds.includes(w) ? c : null;
 }
 const harmWorld = () => (typeof spreadWorld === 'function' && spreadWorld()) || HARM_ANYWORLD || null;
@@ -92,6 +101,15 @@ function harmSide(x, on) {
   HARM_OLD = !on;
   HARM_ONLY = x.only || null;
   HARM_COLFORCE = on && x.col ? x.col : null;
+  domSoftSet(DOMSOFT);
+}
+/* TODAY (stage C2, kind 'hharm'): a HOUSE groove with the new palette / dominant (on) or HOUSE as before (off). x.only =
+   the switch judged; x.col / x.colOld = the colour each side plays (a frozen groove carries the colour it was dealt) */
+function harmHouseSide(x, on) {
+  HARM_OLD = false;
+  HARM_HOUSE_OFF = !on;
+  HARM_ONLY = on ? x.only || null : null;
+  HARM_COLFORCE = on ? x.col || null : x.colOld || null;
   domSoftSet(DOMSOFT);
 }
 /* STRINGS: hold the plain triad when the band's colour is the triad (strNotes) */

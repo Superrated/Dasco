@@ -2602,6 +2602,29 @@ const TODAY = [
     sides: [true, false],
     grv: 'f66'
   },
+  /* stage C2 steps 1-2, HOUSE CHORD COLOURS (harmHouseSide, live). Fresh f78 (paris, i-iv-VI-VII), f75 (modern, TWO-FIVE HOME) */
+  {
+    id: 'hharm-col-f78-french',
+    g: 'HOUSE CHORDS',
+    t: 'HOUSE CHORDS · MINOR 7TH AND MAJOR 7TH STABS',
+    q: 'A new HOUSE groove, the same cards on both sides. On one side the chords are soft rootless 9ths, the colour most house grooves got before. On the other they are plain minor 7ths and major 7ths (Am7, Fmaj7), the classic house stab. Hear it in the chords, the guitar and the strings. Which groove would you rather hear again?',
+    kind: 'hharm',
+    only: 'col',
+    col: 'seven',
+    colOld: 'nine',
+    sides: [true, false],
+    grv: 'f78'
+  },
+  {
+    id: 'hharm-dom-f75-french',
+    g: 'HOUSE CHORDS',
+    t: 'HOUSE CHORDS · THE PULL CHORD WITHOUT ITS 7TH',
+    q: 'A new HOUSE groove on TWO-FIVE HOME, everything the same but one chord: the second one, which pulls to the next. On one side it is a full dominant chord with its flat 7th, as before. On the other the 7th is left out, so it pulls more gently (G instead of G7 or G9). Which groove would you rather hear again?',
+    kind: 'hharm',
+    only: 'dom',
+    sides: [true, false],
+    grv: 'f75'
+  },
   /* VA POLY IN TUNE (Wim on f71: "Keys sound wrong notes"): the same groove he flagged, on purpose (the only fresh groove on
      VA POLY keys); the notes are identical, only the patch's second oscillator moves from +43.5 to +12 cents */
   {
@@ -2863,6 +2886,8 @@ const TODAY_KEEP = [
   'progh-f54-french' /* stage C2 house progressions: fresh f54, f60, f66 */,
   'progh-f60-french',
   'progh-f66-french',
+  'hharm-col-f78-french' /* stage C2 steps 1-2: fresh f78, f75 */,
+  'hharm-dom-f75-french',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2899,7 +2924,9 @@ const TODAY_NOW = [
   /* stage C2: the house progressions */
   'progh-f54-french',
   'progh-f60-french',
-  'progh-f66-french'
+  'progh-f66-french',
+  'hharm-col-f78-french',
+  'hharm-dom-f75-french'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

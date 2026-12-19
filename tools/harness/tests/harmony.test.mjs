@@ -28,8 +28,8 @@ const pcCount = (N, parts, pc) => N.filter(n => parts.includes(n[0]) && ((n[3] %
 export function register(t) {
   t.test('harmony_old_flag_and_house_play_as_before', async () => {
     const old = await plan('r1', 'HARM_OLD=true'),
-      neu = await plan('r1', '');
-    assert.ok(same(old, neu, ALL), 'a HOUSE (french) groove plays as before');
+      neu = await plan('r1', 'HARM_HOUSE_OFF=true');
+    assert.ok(same(old, neu, ALL), 'a HOUSE (french) groove plays as before with HARM_HOUSE_OFF (stage C2 steers HOUSE since v1.983)');
     const o5 = await plan('r5', 'HARM_OLD=true'),
       n5 = await plan('r5', 'HARM.col.on=false;HARM.dom.on=false;HARM.root.on=false');
     assert.ok(same(o5, n5, ALL), 'every switch off in the table = the old flag');
@@ -61,7 +61,7 @@ export function register(t) {
         app,
         `(()=>{const o={};S.world='italo';S.pack='rink';o.italo=harmColPick(0.1);o.italoDom=harmDom();
         S.world='live';o.live=harmColPick(0.1);o.liveDom=harmDom();S.world='boogie';o.boogieDom=harmDom();
-        S.world='cosmic';o.cosmic=harmColPick(0.1);S.world='french';o.house=harmColPick(0.1);o.houseDom=harmDom();
+        S.world='cosmic';o.cosmic=harmColPick(0.1);S.world='french';o.house=harmColPick(0.1);o.houseDom=harmDom();HARM_HOUSE_OFF=true;o.houseOff=[harmColPick(0.1),harmDom()];HARM_HOUSE_OFF=false;
         S.world='italo';HARM_OLD=true;o.old=harmColPick(0.1);o.oldDom=harmDom();
         HARM_ONLY='dom';HARM_COLFORCE='seven';tnResetAB();o.reset=[HARM_OLD,HARM_ONLY,HARM_COLFORCE];
         S.world=null;o.noWorld=harmColPick(0.1);
@@ -73,7 +73,8 @@ export function register(t) {
     assert.equal(r.live, 'seven', 'LIVE leads with 7ths');
     assert.equal(r.cosmic, 'triad', 'the old cosmic world reads ITALO');
     assert.deepEqual([r.italoDom, r.liveDom, r.boogieDom], ['six', 'sus', 'six'], 'dominants per world');
-    assert.deepEqual([r.house, r.houseDom], [null, 0], 'HOUSE is not steered');
+    assert.deepEqual([r.house, r.houseDom], ['seven', 'six'], 'HOUSE leads with m7/maj7 and softens its dominant (stage C2)');
+    assert.deepEqual(r.houseOff, [null, 0], 'HARM_HOUSE_OFF: HOUSE as before');
     assert.deepEqual([r.old, r.oldDom], [null, 0], 'HARM_OLD: the old weights and the dominants as they were');
     assert.deepEqual(r.reset, [false, null, null], 'tnResetAB restores the shipped default');
     assert.equal(r.noWorld, null, 'a groove without a Sound World is not steered');
