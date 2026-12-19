@@ -109,6 +109,7 @@ const TN_SIDE = {
   kone: v => (v ? 'SOME SINGLE NOTES' : 'CHORDS ONLY'),
   kbedsnd: v => (v ? 'A PAD UNDER THE STABS' : 'STABS ALONE'),
   keyslv: v => (v ? 'KEYS +4 DB' : 'KEYS AS BEFORE'),
+  vapoly: v => (v ? 'VA POLY IN TUNE' : 'VA POLY AS BEFORE'),
   grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
@@ -191,6 +192,7 @@ function tnResetAB() {
   RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = false; /* RECORD FIT stage 3: the dealer rules on */
   RFIT_HARM_OFF = true; /* ... strict harmony built and measured inert (the parts already sit on chord tones): off */
   LOCKPASS_OFF = false; /* THE LOCK PASS (24b-talk.js): each new layer adapts the earlier ones (beta, waits for Wim's ear) */
+  VAPOLY_OLD = false; /* VA POLY IN TUNE (45-sounds.js) */
   KEYSDB_OLD = false; /* KEYS LOUDER (45-sounds.js): the chords +4 dB, shipped on beta; TODAY keyslv */
   KBEDSND = false; /* CHORDS BATCH 2 stage C: the bed sound under stab keys, off by default (50l-keys-bed.js) */
   KONE_OFF = true; /* v1.979: single notes off by default (Wim: no gain) */
@@ -558,6 +560,7 @@ function tnSetup(x) {
   if (x.kind === 'domsoft') DOMSOFT = x.sides[TN && TN.side ? TN.side : 0] || 0; /* DOMINANT CHORDS SOFTENED: set before the groove loads (applyScale reads it) */
   if (x.kind === 'strroom') STRROOM_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* CARD ROOM: read at every strings note */
   if (x.kind === 'hookroom') hookRoomSet(!!x.sides[TN && TN.side ? TN.side : 0]); /* HOOK ROOM: level, grid, echo together */
+  vapolySet(x.kind === 'vapoly' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* VA POLY IN TUNE: as shipped elsewhere */
   keysLvSet(x.kind === 'keyslv' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* KEYS LOUDER: every other item plays the keys as shipped (+4 dB) */
   if (x.kind === 'hkzdf' || x.kind === 'ovs') {
     /* HOOK FILTER 2 / DIRT OVERSAMPLED (2026-12-18): playback-time A/B, same notes; the hook flags ride miCfg */
@@ -856,6 +859,8 @@ function tnApply(x, side) {
   } else if (x.kind === 'ansfit') {
     ANSFIT_OFF = !v; /* THE FITTER: the strings pattern is fitted again (patFor) and the pass reads the flag per note */
     dropCache('hstr');
+  } else if (x.kind === 'vapoly') {
+    vapolySet(!!v); /* VA POLY IN TUNE: the patch, live */
   } else if (x.kind === 'keyslv') {
     keysLvSet(!!v); /* KEYS LOUDER: the channel gain, live */
   } else if (x.kind === 'kbedsnd') {

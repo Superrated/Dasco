@@ -2568,6 +2568,17 @@ const TODAY = [
     kind: 'kbedsnd',
     sides: [true, false],
     grv: 'f13'
+  },
+  /* VA POLY IN TUNE (Wim on f71: "Keys sound wrong notes"): the same groove he flagged, on purpose (the only fresh groove on
+     VA POLY keys); the notes are identical, only the patch's second oscillator moves from +43.5 to +12 cents */
+  {
+    id: 'vapoly-f71-italo',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · ITALO: THE VA POLY KEYS IN TUNE',
+    q: 'The ITALO groove where you heard wrong notes in the keys, the same notes on both sides. On one side the VA POLY keys play as before: each note has a second oscillator almost a quarter tone sharp. On the other that oscillator is only slightly detuned, as on an analog poly. Which groove would you rather hear again?',
+    kind: 'vapoly',
+    sides: [true, false],
+    grv: 'f71'
   }
 ];
 
@@ -2815,6 +2826,7 @@ const TODAY_KEEP = [
   'keyslv-f57-french' /* KEYS LOUDER (2026-12-19): fresh f57 */,
   'kbed3-f68-italo' /* stage C v3: the swell on the stabs' timing */,
   'kbed3-f13-live',
+  'vapoly-f71-italo' /* VA POLY IN TUNE (2026-12-19): f71 again, the groove Wim flagged */,
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2845,6 +2857,7 @@ const TODAY_NOW = [
      (docs/listening/today-2026-12-19-v1.962-shape-cards.txt, 95/97 rated; shape-f67-live and seat-lick-f4-live left
      unrated). Definitions, flags, ratings and tests stay; add an id here to bring an item back. */
   /* the v1.978 seven are rated (docs/listening/today-2026-12-19-v1.978-chords.txt) and parked */
+  'vapoly-f71-italo' /* first: Wim asked for this before anything else */,
   'kbed3-f68-italo',
   'kbed3-f13-live'
 ];

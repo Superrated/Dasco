@@ -667,6 +667,17 @@ function hookEcho() {
   const e = HOOK_ECHO[h && h.r] || [1, 0.5, 0.75];
   return e;
 }
+/* VA POLY IN TUNE (Wim 2026-12-19 on fresh f71, ITALO, keys VA POLY: "Keys sound wrong notes", on both sides of the item).
+   Every keys note on f71 is a chord tone, but the VA POLY patch (mi-worklet.js LEADP.kvapoly) sets the Plaits VA's
+   HARMONICS to .53, which is the second oscillator's detune: plDetune(.53) = +43.5 cents, close to a quarter tone, so every
+   note sounds with a sour twin (the curve is steep there: .52 = 10 cents, .55 = 213). Now .521 = +12 cents, a normal analog
+   detune. VAPOLY_OLD = as before; TODAY kind 'vapoly', live (a cfg override of the patch). */
+let VAPOLY_OLD = false;
+const vapolyP = () => ({ kvapoly: { h: VAPOLY_OLD ? 0.53 : 0.521 } });
+function vapolySet(v) {
+  VAPOLY_OLD = !v;
+  if (MI) MI.port.postMessage({ ev: 'cfg', leadP: vapolyP() });
+}
 /* KEYS LOUDER (Wim 2026-12-19 21:56, after the chords batch 2 items: "keys too silent in the mix. Cant really judge
    anything"): the chords +4 dB on their channel (M.BG.keys 0.69 had come down 2.5 dB in v1.333/401, before KEYS UP moved
    them above the guitar and the glue added the band around them). KEYSDB_OLD = as before; TODAY kind 'keyslv', live. */

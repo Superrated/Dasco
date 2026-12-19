@@ -13,3 +13,8 @@ What followed (v1.979):
 - keys level: "in between" -> +2 dB (KEYS_UP_DB 2).
 - the swell: wins slightly twice; timing fixed (it rides the stabs' own times, v3) -> kbed3-* items.
 - "keys sound wrong notes" (f71, both sides): open, to look at.
+
+f71 "Keys sound wrong notes" (v1.981): the note roll is clean (every keys note a chord tone; the only off-chord stab is the
+Bb minor pushed an 8th early over the F minor bar, over a Bb bass pedal). The fault is the sound: the VA POLY patch's second
+oscillator sits +43.5 cents sharp (Plaits HARMONICS .53 on a steep curve). Fixed to +12 cents (VAPOLY_OLD), TODAY vapoly-f71-italo.
+Also unused in the app: kevolve (h .56 = +338 cents). Borderline: parpsyn, vaobstab (+23 cents).

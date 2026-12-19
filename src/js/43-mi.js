@@ -155,6 +155,7 @@ function miCfg() {
     Object.assign(
       {
         ev: 'cfg',
+        leadP: vapolyP() /* v1.981 VA POLY in tune (45-sounds.js VAPOLY_OLD) */,
         /* wrongness-fixes: the strings voice starts on pitch (hsSnap) — VOICE sounding-pitch funnel: this flag is the page's single application point; StrVoice.on in mi-worklet.js consumes it */
         hsSnap: true,
         /* STRINGS VIBRATO TAPER: VIBTAP_OLD is the page's single application point; the worklet's VIBTAP_ON consumes it at every strings note-on */
