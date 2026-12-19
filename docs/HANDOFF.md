@@ -71,7 +71,8 @@ not locking together**. The ceiling is the notes, not the sound. Tool: `tools/re
 
 **Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js)**
 **Now (beta v1.976): 6 items, THE CHORDS** (chords batch 2 stages B and C): `kone-f71-italo`, `kone-f19-live`, `kdens-f63-french`,
-`kanchor-italo`, `kbed2-f13-live`, `kbed2-f68-italo`. BAND ENDING moved from SETTINGS to the SONG LENGTH tab (v1.977). Before them the queue was cleared (Wim, 2026-12-19 11:43, beta v1.963): every item parked after the v1.962 export
+`kanchor-italo`, `keyslv-f57-french`, `kbed2-f13-live`, `kbed2-f68-italo`. v1.978 KEYS LOUDER (Wim: "keys too silent in the mix.
+Cant really judge anything"): the chords +4 dB (`KEYSDB_OLD`, `KEYS_UP_DB` in 45-sounds.js), shipped on beta. BAND ENDING moved from SETTINGS to the SONG LENGTH tab (v1.977). Before them the queue was cleared (Wim, 2026-12-19 11:43, beta v1.963): every item parked after the v1.962 export
 (`docs/listening/today-2026-12-19-v1.962-shape-cards.txt`, 95/97 rated; `shape-f67-live` and `seat-lick-f4-live` left
 unrated). Definitions, flags and ratings stay; add an id to `TODAY_NOW` to bring an item back. The sheet tests always put
 the v1.962 queue in place of the live one inside their own page (`TD_FIX` in tests/run.py, since v1.975).

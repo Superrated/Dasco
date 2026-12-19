@@ -2538,6 +2538,17 @@ const TODAY = [
     kind: 'kbedsnd',
     sides: [true, false],
     grv: 'f68'
+  },
+  /* KEYS LOUDER (Wim 2026-12-19 21:56: "keys too silent in the mix. Cant really judge anything"): the chords +4 dB, shipped
+     on beta (every other item plays them louder too). This item checks the step itself. Fresh f57 (HOUSE, Rhodes stabs). */
+  {
+    id: 'keyslv-f57-french',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · HOUSE: THE KEYS LOUDER IN THE MIX',
+    q: 'A new HOUSE groove, the same notes on both sides. On one side the chords sit as loud as before. On the other they are 4 dB louder in the mix. Which groove would you rather hear again?',
+    kind: 'keyslv',
+    sides: [true, false],
+    grv: 'f57'
   }
 ];
 
@@ -2782,6 +2793,7 @@ const TODAY_KEEP = [
   'kbed-f68-italo',
   'kbed2-f13-live' /* stage C v2: the short swell, -8 dB, 2 notes (same grooves: the only ones where it plays) */,
   'kbed2-f68-italo',
+  'keyslv-f57-french' /* KEYS LOUDER (2026-12-19): fresh f57 */,
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2817,6 +2829,7 @@ const TODAY_NOW = [
   'kdens-f63-french',
   'kanchor-italo',
   /* CHORDS BATCH 2 stage C v2 (2026-12-19; v1 items kbed-f13-live / kbed-f68-italo heard: "they all overdid it", parked) */
+  'keyslv-f57-french' /* KEYS LOUDER first: the other items are judged with louder keys (Wim: "keys too silent") */,
   'kbed2-f13-live',
   'kbed2-f68-italo'
 ];

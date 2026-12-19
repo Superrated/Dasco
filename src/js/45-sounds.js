@@ -614,7 +614,7 @@ const LEAD_TRIM_323 = {
 };
 const partGain = p =>
   M.BG[p] *
-  Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p) + (p === 'lead' && !HOOKDB_OLD ? -3 : 0)) / 20);
+  Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p) + (p === 'lead' && !HOOKDB_OLD ? -3 : 0) + (p === 'keys' && !KEYSDB_OLD ? KEYS_UP_DB : 0)) / 20);
 /* v1.783 PATCH FIX LANE (the 2026-12-13 patch audit, docs/patch-assessment.md): the fixes were judged by Wim
    in blind A/B (2026-12-13) and v1.786 baked the decided values into the patches themselves — HOOK2
    (dxclav/dxclav3 rg+rc, synclead sy/sye, the wash trio r/cho/pl), TRIM (keys pad/strings, perc triangle)
@@ -666,6 +666,15 @@ function hookEcho() {
   }
   const e = HOOK_ECHO[h && h.r] || [1, 0.5, 0.75];
   return e;
+}
+/* KEYS LOUDER (Wim 2026-12-19 21:56, after the chords batch 2 items: "keys too silent in the mix. Cant really judge
+   anything"): the chords +4 dB on their channel (M.BG.keys 0.69 had come down 2.5 dB in v1.333/401, before KEYS UP moved
+   them above the guitar and the glue added the band around them). KEYSDB_OLD = as before; TODAY kind 'keyslv', live. */
+let KEYSDB_OLD = false;
+const KEYS_UP_DB = 4;
+function keysLvSet(v) {
+  KEYSDB_OLD = !v;
+  if (ctx && M.keys) M.keys.gain.setTargetAtTime(partGain('keys'), ctx.currentTime, 0.05);
 }
 /* HOOK ROOM A/B (TODAY kind 'hookroom'): v = the shipped side (3 dB down, on the grid; echoes kept, Wim 2026-12-17: dry is out); lands live */
 function hookRoomSet(v) {

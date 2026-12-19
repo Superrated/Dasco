@@ -1,4 +1,5 @@
 # Mix layer
+- [ ] 2026-12-19 beta v1.978 KEYS LOUDER: Wim "keys too silent in the mix. Cant really judge anything" -> keys channel +4 dB (`KEYSDB_OLD`, `KEYS_UP_DB`, 45-sounds.js `partGain`); TODAY `keyslv-f57-french`. If still too quiet, check the keys' play-time ducking (hook hit 0.79, lead hit 0.75, `syl`) before more dB.
 
 - [ ] Level: the hook's trumpet a bit too forward (Wim, keysup-f10-live, 2026-12-19).
 - [x] SHIPPED main v1.964 (Wim: the synth voice filter only, both directions; `FLAD_OLD` deleted, the channel low-pass stays home). Was: v1.947 FILTER MOVES THE LADDER on beta, waits for Wim's ear (TODAY `snd-flad-dark`, `snd-flad-open`): the hook FILTER knob drives the ladder cutoff, channel low-pass follows gently. Possible next: a separate filter-envelope release (`fr`, falls back to `r`).
