@@ -248,7 +248,7 @@ async def libraries_have_their_sizes(b, url):
     # v1.828: keys 70 -> 72 — SUS VAMP and FUNK VAMP appended (progression steering).
     # 2026-12-18: bass 124 -> 126 — THE BASS CARD REWRITE appended two pinned pumps to ITALO OCTAVES (BASS_LIB2);
     # BASSPAT_OLD (the library as it was) still counts 124.
-    want = {'drums': 41, 'keys': 72, 'perc': 27, 'lead': 94, 'hstr': 62, 'bass': 126, 'packs': 11}
+    want = {'drums': 41, 'keys': 74, 'perc': 27, 'lead': 94, 'hstr': 62, 'bass': 126, 'packs': 11}  # keys 74: v1.982 TWO-FIVE HOME and DEEP DESCENT appended (stage C2)
     check(r == want, f'library sizes {r} != {want}')
 
 @test
