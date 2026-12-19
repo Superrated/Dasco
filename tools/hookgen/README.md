@@ -70,3 +70,36 @@ also cleaned the library, so the library-relative gates tightened (LIVE's to zer
 Survivors keep the phrase shape (2-3 phrases per 8 bars, the hook sounding on 58-74 % of the loop) and their trouble
 (1.3-5.1 against the library's 6-9). Riffs and arps still survive less (all-scale trouble), and the stepping ones rank
 under the melodies, so a shortlist needs its role caps.
+
+## Batch 3 (2026-12-19, lab only: `out/ranked3-*.json`; batch 2 re-ranked: `out/ranked2r-*.json`)
+
+After the records' hooks were unguessed (`docs/corpus-hooks-unguessed-2026-12-19.md`):
+- **The ruler** (`filter.py`): a card is judged against the records' REAL hooks (`tools/lab/bands_hook_real.json`), its
+  family deciding which: the riff family (RIFF, ARP, HORN, LOOP) against the instrumental hooks, the voice family
+  (MELODY, LINE) against the sung melodies. Cut on the family's pooled p10-p90 (phrase length, phrases, call); rank on
+  phrase length, phrases, call, motif, steps, leaps, off 16ths, phrases on beat one, sounding, on top (per world where the
+  world has 5+ hooks). The same code measures cards and records (`hook_truth.extra`). `--old-ruler` = before.
+  `compare.py` prints a ranked file per type against the records and the library.
+- **Two new types** (card role RIFF, `gen.type` HORN / LOOP): HORN (LIVE, BOOGIE): a 3-4 beat legato figure through the
+  safe notes, often starting after the one, answered a bar apart (7 in 10) or in bar 2. LOOP (HOUSE): a 2-bar legato
+  phrase cycling through the 8 bars, no note across a half bar, every note of an 8th or more on a chord note.
+- **Mix per world** follows the records' share of instrumental hook lines, with the riff family over-weighted (Dasco
+  always has a hook): LIVE MELODY 35 LINE 15 HORN 35 RIFF 10 ARP 5; ITALO RIFF 30 ARP 30 MELODY 30 LINE 10; HOUSE LOOP 35
+  RIFF 25 MELODY 25 ARP 10 LINE 5. Voice family: fewer phrases on beat one (records 11-17 %, Dasco 50 %), more off 16ths.
+- Tried and reverted: more off-16th cells in the RIFF type (ITALO riffs' portability trouble 12.9 -> 16.8; the records'
+  ITALO / HOUSE hooks are not syncopated). HORN took three runs: answering in bar 2 chopped it into 8 phrases of 2.5 beats;
+  the safe-note ladder made it leap; now 40 of 105 survive.
+
+Survivors (300 per world, seed 3; today's band, gates = the library's medians in the same grooves):
+
+| world | survive | by type | top riff family vs records' hooks (phrase beats / phrases / steps / off 16ths / sounding) |
+|---|---|---|---|
+| LIVE | 89 | HORN 40/105, MELODY 33/103, LINE 14/44, ARP 2/10, RIFF 0/38 | HORN 2.4 / 6 / 13 % / 58 % / 38 %  (records 3.4 / 4.5 / 44 % / 36 % / 40 %) |
+| ITALO | 51 | MELODY 31/104, ARP 12/90, RIFF 6/84, LINE 2/22 | 8.6 / 3 / 17 % / 22 % / 77 %  (records 7.3 / 3 / 22 % / 20 % / 60 %) |
+| HOUSE | 6 | LINE 3/19, LOOP 2/97, MELODY 1/70 | LOOP 27 / 1.2 / 21 % / 9 % / 92 %  (records 32 / 1 / 61 % / 0 % / 89 %) |
+
+Batch 2's survivors planned again in today's band: LIVE 38 of 71, ITALO 38 of 82, HOUSE 4 of 38 pass the gates; the new
+ruler keeps 7 / 9 / 4 of the old ruler's top 14. Open: **HOUSE** fails on portability whatever the type (the gate is
+the library's median, port_mean 8.3, and the six-scale test is harsher than any record in one key); the records' HOUSE
+loops step a lot (61 %) through notes our harmony contexts punish (2nd, 6th). Whether HOUSE's gate should be the
+library's 75th percentile instead is a decision for the shortlist stage. The horns still step too little (13 % vs 44 %).

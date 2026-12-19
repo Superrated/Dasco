@@ -32,19 +32,26 @@ const pick = (xs, ws) => {
 };
 const wpick = obj => pick(Object.keys(obj), Object.values(obj));
 
-/* role mix per world (Wim likes busy arps and piano hooks too; ITALO lives on sequencer arps, HOUSE on riffs) */
+/* role mix per world. BATCH 3 (2026-12-19, the records' hooks unguessed: docs/corpus-hooks-unguessed-2026-12-19.md):
+   two families. The RIFF family (RIFF, ARP, HORN, LOOP) is what the records' instrumental hooks are; the VOICE family
+   (MELODY, LINE) is what their sung melodies are: Dasco must sound great without a vocal, so some hooks do the singer's
+   job. The share follows the records: an instrumental hook line in 22 % of LIVE records (a short horn riff when there is
+   one), 17 % of BOOGIE, 50 % of ITALO (synth riffs, arps), 33 % of HOUSE (one long looping phrase). Dasco always has a
+   hook, so the riff family gets more than those shares; the voice family keeps LIVE's majority. */
 const ROLE_MIX = {
-  live: { MELODY: 45, LINE: 25, RIFF: 20, ARP: 10 },
-  italo: { ARP: 35, MELODY: 30, RIFF: 25, LINE: 10 },
-  french: { RIFF: 40, MELODY: 30, ARP: 15, LINE: 15 },
-  boogie: { MELODY: 35, RIFF: 35, LINE: 15, ARP: 15 }
+  live: { MELODY: 35, LINE: 15, HORN: 35, RIFF: 10, ARP: 5 },
+  italo: { RIFF: 30, ARP: 30, MELODY: 30, LINE: 10 },
+  french: { LOOP: 35, RIFF: 25, MELODY: 25, ARP: 10, LINE: 5 },
+  boogie: { HORN: 30, RIFF: 25, MELODY: 30, LINE: 10, ARP: 5 }
 }[WORLD];
 /* sounds per role: the library's own pools (data/hooks.json HOOK_SND), a few per card */
 const SND = {
   RIFF: ['quack', 'minilead', 'frenchfilter', 'garageorgan', 'italosq', 'odyssey', 'sublead', 'dxclav', 'dxclav3'],
   ARP: ['steelpan', 'silkpoly', 'moroder', 'pluckbell', 'junopoly', 'junopluck', 'nupluck', 'dxbell', 'tapekeys', 'dxepiano'],
   LINE: ['breathlead', 'softhorns', 'spacelead', 'odyssey', 'supersaw', 'hornens', 'minilead', 'sublead', 'solinalead', 'dxtrumpet'],
-  MELODY: ['minilead', 'italosq', 'supersaw', 'hornens', 'sublead', 'tapekeys', 'odyssey', 'solinalead', 'dxtrumpet']
+  MELODY: ['minilead', 'italosq', 'supersaw', 'hornens', 'sublead', 'tapekeys', 'odyssey', 'solinalead', 'dxtrumpet'],
+  HORN: ['hornens', 'dxtrumpet', 'softhorns', 'obbrass', 'p5brass', 'dxbrass'],
+  LOOP: ['frenchfilter', 'garageorgan', 'minilead', 'sublead', 'dxclav', 'm1organ', 'italosq']
 };
 
 /* beat cells: onsets inside a beat (0-3) and the weight per role. A push = the and of the beat, held over the next */
@@ -59,10 +66,15 @@ const CELLS = {
   dot: [0, 3],
   rs: [3]
 };
+/* BATCH 3: more starts on the off 16ths for the voice family (sung melodies 20 %, Dasco 10 %) and the LIVE horn riffs (36 %) */
 const CELL_W = {
-  MELODY: { q: 3, ee: 6, e_: 2, re: 3, ess: 2, sse: 1.5, ssss: 0.5, dot: 2.5, rs: 1 },
-  LINE: { q: 5, ee: 5, e_: 2, re: 2, ess: 1, sse: 1, ssss: 0.3, dot: 2, rs: 0.5 },
-  RIFF: { q: 1, ee: 5, e_: 1, re: 4, ess: 3, sse: 2, ssss: 1.5, dot: 3, rs: 2 }
+  MELODY: { q: 3, ee: 6, e_: 2, re: 3, ess: 2, sse: 2, ssss: 0.5, dot: 3.5, rs: 2 },
+  LINE: { q: 5, ee: 5, e_: 2, re: 2, ess: 1, sse: 1.5, ssss: 0.3, dot: 3, rs: 1 },
+  RIFF: { q: 1, ee: 5, e_: 1, re: 4, ess: 3, sse: 2, ssss: 1.5, dot: 3, rs: 2 }, /* as batch 2: more off 16ths raised the riffs' portability trouble (ITALO 12.9 -> 16.8) and the records' ITALO / HOUSE hooks are not syncopated (20 % / 0 %) */
+  /* a horn riff: short syncopated figures, pushes on the a of the beat */
+  HORN: { q: 0.3, ee: 3, e_: 0.5, re: 2, ess: 3, sse: 3, ssss: 1, dot: 4.5, rs: 2 },
+  /* a loop: an even, legato walk with an off-16th lift now and then */
+  LOOP: { q: 3, ee: 5, e_: 1, re: 1, ess: 2, sse: 2, ssss: 1, dot: 3, rs: 0.5 }
 };
 const dens = { live: 1, italo: 1.1, french: 1.05, boogie: 1.05 }[WORLD];
 
@@ -80,7 +92,7 @@ const rOf = d => ((d % 7) + 7) % 7;
    aeolian / dorian / harmonic / phrygian contexts; root, 4th, 5th and the 7th stayed under 6 %. So: passing notes of an
    8th or longer avoid the 2nd and the 6th (skip by a third or repeat instead), 16th passing notes keep them (banning them
    there cut the melodies' steps from 47 to 29 %), and HOUSE lands on root, 5th and 7th, with the 3rd rare, never the 6th. */
-const AVOID = WORLD === 'french' ? [1, 2, 5] : [1, 5], /* passing notes of an 8th or longer */
+let AVOID = WORLD === 'french' ? [1, 2, 5] : [1, 5], /* passing notes of an 8th or longer */
   AVOID_SHORT = WORLD === 'french' ? [5] : []; /* 16th passing notes: only HOUSE's 6th (48 % clashes) stays out */
 const LAND = WORLD === 'french' ? { 0: 0, 4: 0, 6: 0.4, 2: 2.5 } : { 0: 0, 2: 0, 4: 0 }; /* landing degree -> penalty */
 const isLand = d => rOf(d) in LAND;
@@ -111,13 +123,14 @@ function lengths(on, end, role) {
     const nx = i + 1 < on.length ? on[i + 1] : end;
     let l = Math.max(1, nx - s);
     if (role === 'RIFF' && i + 1 < on.length) l = Math.min(l, R() < 0.5 ? 1 : 2);
+    if (role === 'HORN' && i + 1 < on.length && l > 2) l = 2; /* a horn figure: legato inside, no held notes */
     return Math.min(l, 16);
   });
 }
 /* pitches for one phrase: landing notes (quarter beats, long notes) are chord tones along an arch, the rest walk */
-function pitches(on, len, lo, hi, start, endType) {
+function pitches(on, len, lo, hi, start, endType, landLen = 4) {
   const n = on.length,
-    land = on.map((s, i) => s % 4 === 0 || len[i] >= 4 || i === n - 1),
+    land = on.map((s, i) => s % 4 === 0 || len[i] >= landLen || i === n - 1),
     peakAt = Math.floor(n * (0.35 + 0.4 * R())),
     peak = Math.min(hi, start + 2 + Math.floor(R() * 4)),
     d = Array(n).fill(null);
@@ -191,7 +204,7 @@ function melody(role) {
   while (!isLand(st) || LAND[rOf(st)] > 1) st++;
   if (role === 'MELODY') {
     const Lc = pick([3, 4, 5, 6, 7], [1, 3, 3, 2, 1]),
-      a0 = pick([0, 2, 4, -2], [5, 2, 1, 2]), /* -2: a pickup in bar 2's last beat... of the turn before (wraps) */
+      a0 = pick([0, 2, 4, -2], [2, 3, 1, 3]), /* -2: a pickup in bar 2's last beat... of the turn before (wraps). BATCH 3: records' phrases start on beat one 11-14 %, Dasco's 50 %: fewer on the one */
       first = Math.max(0, a0);
     const on = rhythm('MELODY', first, Lc).filter(s => s < 30),
       end = Math.min(30, first + 4 * Lc),
@@ -250,6 +263,80 @@ function riff() {
   });
   tOn.forEach((s, i) => out.push(ev(s, T[i], tl[i], i === tOn.length - 1 ? 'a' : '')));
   return { ev: out.sort((a, b) => a[0] - b[0]), skel: `riff ${cellBeats}b cell` };
+}
+/* BATCH 3: HORN, the LIVE / BOOGIE instrumental hook (records: phrases of 3.4 beats, 4.5 per 8 bars, 36 % on the off 16ths,
+   steps 44 %, call 59-97 %): a one-bar call of 2-3 beats, a short rest, the answer in bar 2 on the same rhythm with a new
+   ending; bars 3-4 play bars 1-2 again, bar 4's last note turns. Narrow range (a horn section's figure), mostly steps,
+   a note on a beat or a long note on a chord tone (the landing rule). Card role RIFF (the app's hook roles), gen.type HORN. */
+function horn() {
+  /* lab runs 1-2: answering in bar 2 made 8 phrases of 2.5 beats per 8 bars (records 4.5 of 3.4), and the safe-note
+     ladder made them leap (steps 17 %, records 44 %). Now: 7 in 10 answer a bar apart (call in bar 1, answer in bar 3,
+     bars 2 and 4 rest: about 4 phrases per 8 bars, sounding ~40 %), 3 in 10 answer in bar 2 (call and answer in each
+     bar pair); pitches step through the notes that measured safe (root, 3rd, 4th, 5th, 7th: no 2nd or 6th even as a
+     16th), chord notes on the beats */
+  const L = pick([3, 4], [2, 1]),
+    apart = R() < 0.7,
+    a0 = pick([0, 1, 2, 3], [1.5, 1, 2, 2]); /* where the call starts: often after the one (records 11 % on beat one) */
+  const on = rhythm('HORN', 0, L, true)
+    .map(x => x + a0)
+    .filter(x => x < 15);
+  if (on.length < 3) return { ev: [], skel: 'horn' };
+  const end = Math.min(16, on[on.length - 1] + 2),
+    len = lengths(on, end, 'HORN'),
+    mid = pick([6, 7, 8, 9], [2, 3, 3, 1]),
+    lo = mid - 2,
+    hi = mid + 3;
+  let st = mid;
+  while (!isLand(st) || LAND[rOf(st)] > 1) st++;
+  const av0 = [AVOID, AVOID_SHORT];
+  AVOID_SHORT = AVOID; /* no 2nd or 6th as a passing 16th in a horn figure */
+  const open = R() < 0.6,
+    A = pitches(on, len, lo, hi, st, open ? 'open' : 'home'),
+    keep = Math.max(1, on.length - pick([1, 2], [2, 1])),
+    B = A.slice(0, keep).concat(pitches(on.slice(keep), len.slice(keep), lo, hi, A[keep - 1], open ? 'home' : 'open'));
+  [AVOID, AVOID_SHORT] = av0;
+  const out = [],
+    put = (o, D) => on.forEach((s, i) => out.push(ev(s + o, D[i], len[i], i === 0 || (s + o) % 16 === 0 ? 'a' : '')));
+  if (apart) {
+    put(0, A);
+    put(32, B);
+  } else {
+    put(0, A);
+    put(16, B);
+    put(32, A);
+    put(48, B);
+  }
+  return { ev: out.sort((a, b) => a[0] - b[0]), skel: `horn ${L}b call from 16th ${a0}, answer ${apart ? 'a bar apart' : 'in bar 2'}` };
+}
+/* BATCH 3: LOOP, the HOUSE instrumental hook (records: one phrase over the 8 bars, 89 % of the loop sounding, steps 61 %,
+   call 87 %): a two-bar (sometimes four-bar) legato phrase with no rest of a beat, played twice, the second time with its
+   last note or two changed half the time; narrow and stepwise. Card role RIFF, gen.type LOOP. */
+function loop() {
+  const bars = pick([2, 4], [3, 1]),
+    beats = 4 * bars - 1,
+    on = rhythm('LOOP', 0, beats, true).filter(x => x < 16 * bars),
+    end = 16 * bars,
+    /* legato, but never across a half bar: the chord may change there (a held note over the change rubbed: the first run's
+       LOOPs failed portability 96 of 109) */
+    len = on.map((s, i) => Math.max(1, Math.min(16, (i + 1 < on.length ? on[i + 1] : end) - s, 8 - (s % 8)))),
+    mid = pick([5, 6, 7, 8], [2, 3, 3, 1]),
+    lo = mid - 3,
+    hi = mid + 3;
+  let st = mid;
+  while (!isLand(st) || LAND[rOf(st)] > 1) st++;
+  /* every note of an 8th or longer is a chord note (the first LOOP runs: held passing 4ths rubbed the chord's 3rd and
+     96 of 108 failed portability) */
+  const D = pitches(on, len, lo, hi, st, 'any', 2),
+    out = [];
+  for (let o = 0; o < 64; o += end) {
+    const last = o + end >= 64 && R() < 0.5;
+    on.forEach((s, i) => {
+      let d = D[i];
+      if (last && i >= on.length - 2 && !(s % 4 === 0)) d = Math.max(lo, Math.min(hi, d + pick([1, -1], [1, 1])));
+      out.push(ev(s + o, d, len[i], i === 0 || (s + o) % 16 === 0 ? 'a' : ''));
+    });
+  }
+  return { ev: out.sort((a, b) => a[0] - b[0]), skel: `loop ${bars} bars` };
 }
 /* BATCH 2: a riff walks a ladder of the notes that measured safe under the band in every scale (5th and 7th below the
    root, root, 3rd, 4th, 5th, 7th, octave, written an octave up so no chord-tone number goes below 0; HOUSE without the 3rd): a step or a repeat mostly, a skip now and then, never the
@@ -343,13 +430,13 @@ while (cards.length < N && tries < N * 30) {
     fails = 0;
   }
   /* the role is drawn once per card and kept through retries, so the mix stays the world's */
-  const g = role === 'ARP' ? arp() : role === 'RIFF' ? riff() : melody(role),
+  const g = role === 'ARP' ? arp() : role === 'RIFF' ? riff() : role === 'HORN' ? horn() : role === 'LOOP' ? loop() : melody(role),
     E = g.ev.filter(e => e[0] >= 0 && e[0] < 64);
   if (E.length < 4) {
     why.short = (why.short || 0) + 1;
     continue;
   }
-  if ((role === 'MELODY' || role === 'RIFF') && !repeats(E)) {
+  if ((role === 'MELODY' || role === 'RIFF' || role === 'HORN' || role === 'LOOP') && !repeats(E)) {
     why[role + ' no repeat'] = (why[role + ' no repeat'] || 0) + 1;
     continue;
   }
@@ -372,13 +459,13 @@ while (cards.length < N && tries < N * 30) {
   }
   const H = {
     n: `GEN ${WORLD.toUpperCase()} ${String(i).padStart(3, '0')}`,
-    r: role,
+    r: role === 'HORN' || role === 'LOOP' ? 'RIFF' : role, /* the app's hook roles; the type stays in gen.type */
     d: g.skel,
     mode: 'chord',
     ev: E,
     snd,
-    echo: role === 'ARP' ? 0.15 : role === 'RIFF' ? 0.1 : 0.25,
-    gen: { world: WORLD, seed: SEED, skel: g.skel }
+    echo: role === 'ARP' ? 0.15 : role === 'RIFF' || role === 'HORN' || role === 'LOOP' ? 0.1 : 0.25,
+    gen: { world: WORLD, seed: SEED, skel: g.skel, type: role }
   };
   /* half the riffs stay at home while the chords move, half follow the chord (the filters decide which survive:
      the first batch's HOUSE riffs that stayed broke in most scales) */

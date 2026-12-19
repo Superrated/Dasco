@@ -62,12 +62,14 @@ def main():
            if g.get('roles', '').startswith('trusted') and any(n[0] == 'vox' for n in g['notes'])]
     sets = [('old guess', rows(old)), ('real hook', rows(hook)), ('sung melody', rows(voc))] + ([('dasco', rows(deal))] if deal else [])
     if wr:
-        R = sets[1][1]; out = {'_about': 'The records\' REAL instrumental hooks (corpus_roles.py review, high/medium confidence, the hook playing in the 8-bar section), per world and pooled: median, p10, p90, n. Small n per world (5-12): directions, not tight targets. Written by hook_truth.py --write (2026-12-19).'}
-        for w in ['ALL', 'live', 'boogie', 'italo', 'french']:
-            X = [r for r in R if w == 'ALL' or r['world'] == w]; out[w] = {}
-            for k in K:
-                v = sorted(r[k] for r in X if r.get(k) is not None)
-                if len(v) >= 3: out[w][k] = {'med': round(st.median(v), 1), 'p10': round(v[int(.1 * (len(v) - 1))], 1), 'p90': round(v[int(.9 * (len(v) - 1))], 1), 'n': len(v)}
+        out = {'_about': 'The records\' REAL hooks (corpus_roles.py review, high/medium confidence): "hook" = the instrumental hook line playing in the 8-bar section, "vocal" = the sung melody measured as a lead; per world and pooled: median, p10, p90, n. Small n per world for hooks (5-12): directions, not tight targets. Written by hook_truth.py --write (2026-12-19).'}
+        for fam, R in (('hook', sets[1][1]), ('vocal', sets[2][1])):
+            out[fam] = {}
+            for w in ['ALL', 'live', 'boogie', 'italo', 'french']:
+                X = [r for r in R if w == 'ALL' or r['world'] == w]; out[fam][w] = {'n': len(X)}
+                for k in K:
+                    v = sorted(r[k] for r in X if r.get(k) is not None)
+                    if len(v) >= 3: out[fam][w][k] = {'med': round(st.median(v), 1), 'p10': round(v[int(.1 * (len(v) - 1))], 1), 'p90': round(v[int(.9 * (len(v) - 1))], 1), 'n': len(v)}
         json.dump(out, open(wr, 'w'), indent=1)
     for w in (['ALL', 'live', 'boogie', 'italo', 'french'] if byw else ['ALL']):
         S = [(n, [r for r in R if w == 'ALL' or r['world'] == w]) for n, R in sets]

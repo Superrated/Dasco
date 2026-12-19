@@ -8,10 +8,14 @@ candidates down in the handoff's order:
                     not exceed the library's 75th percentile of worst contexts, the mean not its median
   (b) note faults   the same trouble in the world's own scale, plus hook x strings rubs (look.py hs_rub): not above
                     the library's median
-  (c) phrase numbers on the PLAYED notes (the band's talk map included): phrase length, phrases per 8 bars, call and
-                    answer on one rhythm, hook on top, how much of the loop the hook sounds, and (batch 2) moves by step
-                    and leaps; each against the world's records (tools/lab/bands_world.json, sd units) for the ranking;
-                    a card whose mean falls outside the records' p10-p90 on phrase length / phrases / call is cut
+  (c) phrase numbers on the PLAYED notes (the band's talk map included), on the records' REAL hooks (2026-12-19,
+                    docs/corpus-hooks-unguessed-2026-12-19.md, tools/lab/bands_hook_real.json): a riff-family card (RIFF,
+                    ARP, HORN, LOOP) against the records' instrumental hooks, a voice-family card (MELODY, LINE) against
+                    their sung melodies. Cut: the card's mean outside the family's pooled p10-p90 on phrase length /
+                    phrases / call. Rank: distance to the family's world median (pooled where the world has fewer than 5
+                    hooks) on phrase length, phrases, call, motif, steps, leaps, off 16ths, phrases on beat one, how much
+                    of the loop it sounds and how often it is the top part, in the band's own spread ((p90-p10)/2.56).
+                    --old-ruler = before 2026-12-19 (tools/lab/bands_world.json, the guessed lead), for comparison
   (d) RECORD FIT    the hook layer's score (tools/lab/recordfit.py): a tie-breaker, not a gate (its hook model is 62 %)
   (e) distinct      rhythm + contour signature unlike every library card and every candidate ranked above it
 
@@ -23,10 +27,22 @@ import json, sys, os, collections, statistics as st
 HERE = os.path.dirname(os.path.abspath(__file__))
 LAB = os.path.join(HERE, '..', 'lab')
 sys.path.insert(0, LAB)
-import matrix, look, detail, recordfit  # noqa: E402
+import matrix, look, detail, recordfit, hook_truth  # noqa: E402
 
-WORLD, PLAN, RAW = sys.argv[1], sys.argv[2], sys.argv[3]
+OLD_RULER = '--old-ruler' in sys.argv
+_A = [x for x in sys.argv[1:] if not x.startswith('--')]
+WORLD, PLAN, RAW = _A[0], _A[1], _A[2]
 BANDS = json.load(open(os.path.join(LAB, 'bands_world.json')))[WORLD]
+REAL = json.load(open(os.path.join(LAB, 'bands_hook_real.json')))
+FAMILY = {'MELODY': 'vocal', 'LINE': 'vocal'}          # every other role is the riff family (the instrumental hooks)
+RANK_K = ('hk_phrase_len', 'hk_phrases', 'hk_call', 'hk_motif', 'hk_step', 'hk_leap', 'hk_offbeat', 'hk_on_one', 'sounds', 'on_top')
+CUT_K = ('hk_phrase_len', 'hk_phrases', 'hk_call')
+
+
+def rband(role, k, pooled=False):
+    F = REAL[FAMILY.get(role, 'hook')]
+    W = F.get(WORLD, {})
+    return F['ALL'].get(k) if pooled or W.get('n', 0) < 5 or k not in W else W[k]
 RF = recordfit.load_model()
 TARGET_COV = {'live': 57, 'italo': 57, 'french': 57}.get(WORLD, 57)  # records: the hook sounds on ~57 % of the loop
 
@@ -48,8 +64,9 @@ def per_plan(g):
     r['hs_rub'] = lm.get('hs_rub') or 0
     r['hook_on_top'] = lm.get('hook_on_top')
     dm = detail.measure(G)
-    for k in ('hk_phrase_len', 'hk_phrases', 'hk_call', 'hk_step', 'hk_leap', 'hk_range', 'hk_notes_bar', 'hk_motif'):
+    for k in ('hk_phrase_len', 'hk_phrases', 'hk_call', 'hk_step', 'hk_leap', 'hk_range', 'hk_notes_bar', 'hk_motif', 'hk_offbeat', 'hk_on_one'):
         r[k] = dm.get(k)
+    r.update(hook_truth.extra(G))   # sounds, on_top: the same code that measured the records
     snd = set()
     for n in H:
         a = int(round(n[1]))
@@ -85,7 +102,7 @@ def agg(name):
     R = rows[name]
     a = {'port_mean': mean([r['trouble'] for r in R['port']]), 'port_worst': max([r['trouble'] for r in R['port']] or [0]),
          'nat_trouble': mean([r['trouble'] for r in R['nat']]), 'hs_rub': mean([r['hs_rub'] for r in R['nat']])}
-    for k in ('hk_phrase_len', 'hk_phrases', 'hk_call', 'hook_on_top', 'cover', 'rfit', 'hk_step', 'hk_leap', 'hk_range', 'hk_notes_bar', 'hk_motif'):
+    for k in ('hk_phrase_len', 'hk_phrases', 'hk_call', 'hook_on_top', 'cover', 'rfit', 'hk_step', 'hk_leap', 'hk_range', 'hk_notes_bar', 'hk_motif', 'hk_offbeat', 'hk_on_one', 'sounds', 'on_top'):
         a[k] = mean([r.get(k) for r in R['nat']])
     return a
 
@@ -98,8 +115,21 @@ G_NT = q([a['nat_trouble'] for a in L], .5)
 G_HS = q([a['hs_rub'] or 0 for a in L], .5)
 
 
-def phrase_dist(a):
-    """how far the card's played phrase numbers sit from the world's records, in the records' own spread"""
+def phrase_dist(a, role=None):
+    """how far the card's played phrase numbers sit from the records' real hooks (or sung melodies), in their spread"""
+    if not OLD_RULER:
+        d, out = 0, []
+        for k in RANK_K:
+            b = rband(role, k)
+            if a.get(k) is None or not b:
+                d += 1
+                continue
+            sd = max(1e-6, (b['p90'] - b['p10']) / 2.56) or 1
+            d += min(3, abs(a[k] - b['med']) / sd)
+            pb = rband(role, k, pooled=True)
+            if k in CUT_K and pb and not (pb['p10'] <= a[k] <= pb['p90']):
+                out.append(k)
+        return d, out
     d, out = 0, []
     for k, tk in (('hk_phrase_len', 'hk_phrase_len'), ('hk_phrases', 'hk_phrases'), ('hk_call', 'hk_call'), ('hook_on_top', 'hook_on_top'),
                   ('hk_step', 'hk_step'), ('hk_leap', 'hk_leap')):
@@ -140,7 +170,7 @@ for n, a in A.items():
         why.append('a:portability')
     if a['nat_trouble'] > G_NT or (a['hs_rub'] or 0) > G_HS:
         why.append('b:faults')
-    pd, out = phrase_dist(a)
+    pd, out = phrase_dist(a, raw[n]['r'])
     if out:
         why.append('c:' + '+'.join(out))
     a['phrase_dist'] = round(pd, 2)
@@ -166,10 +196,13 @@ for i, c in enumerate(picked):
     c['rank'] = i + 1
     c['score'] = round(score(c), 3)
 out = {'world': WORLD, 'gates': {'port_worst': G_PW, 'port_mean': G_PM, 'nat_trouble': G_NT, 'hs_rub': G_HS},
-       'records': {k: BANDS.get(k) for k in ('hk_phrase_len', 'hk_phrases', 'hk_call', 'hook_on_top')},
-       'library': {k: round(mean([a[k] for a in L]), 2) for k in ('port_mean', 'port_worst', 'nat_trouble', 'hk_phrase_len', 'hk_phrases', 'hk_call', 'hook_on_top', 'cover', 'rfit', 'hk_step', 'hk_leap')},
+       'ruler': 'old (bands_world.json)' if OLD_RULER else 'real hooks (bands_hook_real.json)',
+       'records': {k: BANDS.get(k) for k in ('hk_phrase_len', 'hk_phrases', 'hk_call', 'hook_on_top')} if OLD_RULER else {f: {k: REAL[f]['ALL'].get(k) for k in RANK_K} for f in ('hook', 'vocal')},
+       'library': {k: round(mean([a[k] for a in L]), 2) for k in ('port_mean', 'port_worst', 'nat_trouble', 'hk_phrase_len', 'hk_phrases', 'hk_call', 'hook_on_top', 'cover', 'rfit', 'hk_step', 'hk_leap', 'hk_offbeat', 'hk_on_one', 'sounds', 'on_top')},
        'counts': dict(collections.Counter(w.split(':')[0] for c in cands for w in c['cut'][:1])) | {'kept': len(picked), 'all': len(cands)},
        'cut_by_role': {r: dict(collections.Counter(w.split(':')[0] for c in cands if c['r'] == r for w in c['cut'][:1])) for r in sorted({c['r'] for c in cands})},
+       'cut_by_type': {t: dict(collections.Counter(w.split(':')[0] + (':' + w.split(':')[1] if w.startswith('c:') else '') for c in cands if ((c['card'].get('gen') or {}).get('type') or c['r']) == t for w in c['cut'][:1])) for t in sorted({(c['card'].get('gen') or {}).get('type') or c['r'] for c in cands})},
+       'type_means': {t: {k: round(mean([c['m'].get(k) for c in cands if ((c['card'].get('gen') or {}).get('type') or c['r']) == t]) or 0, 2) for k in ('port_mean', 'port_worst', 'nat_trouble', 'hs_rub', 'hk_phrases', 'hk_phrase_len', 'hk_call')} for t in sorted({(c['card'].get('gen') or {}).get('type') or c['r'] for c in cands})},
        'role_means': {r: {k: round(mean([c['m'][k] for c in cands if c['r'] == r]) or 0, 2) for k in ('port_mean', 'port_worst', 'nat_trouble', 'hs_rub', 'phrase_dist')} for r in sorted({c['r'] for c in cands})},
        'ranked': [{k: v for k, v in c.items() if k != '_sig'} for c in picked]}
 json.dump(out, sys.stdout, indent=None)

@@ -21,6 +21,11 @@ real hooks (`tools/lab/bands_hook_real.json`), not the guessed-lead bands. LIVE 
 (3.4-beat phrases, 36 % off 16ths), not long melodies (those were sung lines); HOUSE one long looping phrase; ITALO
 7-beat synth riffs. Real hooks: call 74 %, motif 86 %, steps 41 %, off 16ths 35 %, sounding 60 %.
 
+**Batch 3 prepared in the lab (2026-12-19, `tools/hookgen/README.md` "Batch 3"):** the new ruler (real hooks / sung
+melodies by family), HORN (LIVE) and LOOP (HOUSE) types, the per-world mix of riff vs voice hooks; ranked files
+`out/ranked3-*.json` (LIVE 89, ITALO 51, HOUSE 6 survivors) and batch 2 re-ranked `out/ranked2r-*.json`. Next, after the
+glue: shortlist from batch 3 (role caps over both families), decide HOUSE's portability gate, TODAY on fresh grooves.
+
 ## Why (2026-12-19)
 
 - Records through Dasco: real records' notes on Dasco's own sounds and mix sound good; Dasco's own notes are picked out blind
