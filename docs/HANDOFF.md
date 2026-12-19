@@ -15,6 +15,8 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first)**
 - **MAIN PUBLISH** (`docs/handoffs/main-publish.md`, Wim 2026-12-19): **next.** Beta's strong wins become main's defaults
   (old paths deleted), undecided pieces kept switchable, one tested batch to main.
+- **TAP THE HOOK** (`docs/handoffs/tap-hook.md`, Wim 2026-12-19): after MAIN PUBLISH. You tap the hook's rhythm and shape,
+  the shape filler writes the notes for the groove; hum later.
 - **THE GLUE: closed** (Wim 2026-12-19, v1.961 export in `docs/listening/`): bed, pushes, longer bass and the lock pass all
   rated draws; Wim unsure per piece, so all four stay on as shipped on beta, undecided (`BED_OFF`, `PUSH_OFF`,
   `BASSHOLD_OFF`, `LOCKPASS_OFF` kept with their items). Next: the hook (Phase 4b SHAPE CARDS, the records-judged hook deal
