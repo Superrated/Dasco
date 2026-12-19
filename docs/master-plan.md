@@ -218,6 +218,27 @@ Done when: M2 numbers in two sessions in a row.
   guitar like the classic disco breakdown).
 - Song mode: block contrast by subtraction and re-entry rather than new material. Out of scope until M1 is met.
 
+### Parked for later — DX curated bank (Wim, 2026-12-19)
+
+Queued after the current engine phases (RECORD FIT included); not started.
+
+- **Goal:** one built-in bank of ~16–32 DX7-format patches, blind-rated in TODAY and level-matched, that the
+  dealer may draw from.
+- **Why it is cheap:** the six-operator engine in `mi-worklet.js` (Plaits 1.2 port) already plays packed 128-byte
+  DX7 voices (`dx64` in `src/js/44f-patch-data.js`); a 32-voice .syx bank is 32 of those in a row. Today only the
+  8 Plaits-bank patches use it, all hook/lead.
+- **Candidates:** BASS 1 (ROM1A), a Lately/Solid Bass recreation (the TX81Z original uses a non-sine wave, so DX7
+  can only approximate it), FullTines / Rubber EP, MellowHorn, PizziString, MARIMBA, TUB BELLS, E.ORGAN 1,
+  SYN-LEAD 1, and 2–3 pads from Legowelt's "magic DX7 cart" (mostly dark ambient pads, a weak disco fit).
+- **Needs:** the source .syx files (rom1a.syx from Dave Benson's DX7 page, the DX7II factory bank, Legowelt magic
+  DX7 cart.syx, LatelyBass-DX7.syx from presetpatch.com); a level trim per patch (factory loudness varies
+  wildly); a licence check (Plaits banks are MIT, Yamaha factory and Legowelt terms are unstated); the DX voice
+  pool wired to bass/keys if BASS 1 and friends become bass/keys cards; a headless perf run with a six-operator
+  pad holding chords (A56).
+- **After it, optional:** LOAD BANK for producers in FULL mode — pick a .syx, see the 32 names, audition over the
+  groove, star keepers, auto level-trim and auto-tag (bass / pluck / pad). User banks are never dealt, only
+  picked in TWEAK and MY CARDS.
+
 ## Rule review — every settled rule against this goal
 
 Verdicts: **keep** (evidence supports it or it costs this goal nothing), **test** (could be holding the goal back;
