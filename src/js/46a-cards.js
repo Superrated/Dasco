@@ -980,7 +980,9 @@ function card(p, free) {
       /* v1.172 approach chords more often, in three kinds (a beat from below, an 8th from below, an 8th from above) */
       c.f.pass = stab && R() < 0.3 ? rnd([true, 'e', 'u']) : false;
       /* v1.005 PUSH: on records the chords often land a 16th before the bar. Only rhythms with a chord on the one and a free 16th before it can push (31 of 62); half of those come pushed */
-      if (stab && !c.f.heldN && keysPushable(c.snd, c.f.l) && R() < 0.5) c.f.kn.push = 0.45;
+      /* THE GLUE (24b-talk.js): the band's pushes belong to the talk map's push track, so a card no longer deals its own
+         (the dice are still drawn, so every later card deals the same); PUSH_OFF = as before */
+      if (stab && !c.f.heldN && keysPushable(c.snd, c.f.l) && R() < 0.5 && PUSH_OFF) c.f.kn.push = 0.45;
       c.f.lift = stab && !c.f.heldN && R() < 0.4 ? rnd(['up', 'rest', 'hit']) : null;
       /* v1.737 COLOUR by world (corpus): house = 9ths/quartal/sus, live disco = triads/6-9,
          boogie = 13ths/9sus. The card's own colour (shuttle cards) wins. Band-wide from here. */

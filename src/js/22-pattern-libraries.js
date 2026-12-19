@@ -87,6 +87,44 @@ let BASSPIN_OFF = true;
 let BASSAIR_OFF = false,
   BASSAIR_ALL = false;
 const BASS_AIR_LEN = 1.5;
+/* THE GLUE, piece 3: THE BASS HOLDS LONGER (2026-12-19, docs/handoffs/glue.md). On 200 lab grooves the bass was silent on
+   39 % of the 16ths in every world (records: LIVE 30, BOOGIE 25, ITALO 25, HOUSE 20); only ITALO AIR had touched it.
+   Now a dealt bass note followed by a short gap (up to BASS_HOLD[world] 16ths) holds into the next note. Never across a
+   chord change (a bar line, the middle of a split bar), never an approach, ghost or dead note, never a line you wrote.
+   The pumps keep their air where Wim chose it: an 8th-note pump follows ITALO AIR's rule in every world (a moving pulse
+   note a dotted 16th, a repeated one clipped, Wim's ear v1.939-940), never held through; HOUSE BOUNCE keeps its short
+   notes out of the kick's way. BASSHOLD_OFF = as
+   before (the TODAY A/B rebuilds the bass from its card). */
+let BASSHOLD_OFF = false;
+const BASS_HOLD = { live: 1, boogie: 1, italo: 1, cosmic: 1, french: 2, ny: 1 }; /* lab, 200 deals: bass silent 39 -> 24 % (records 26; HOUSE 25, its target from the genre research: offbeat notes end as the next kick starts) */
+function bassHold(p, st) {
+  const w = typeof worldId === 'function' ? worldId() : null,
+    G = BASS_HOLD[w] || 2,
+    L = p.length,
+    dead = e => !e || e.ghost || e.tone === 'x';
+  if (st === 'bounce') return;
+  for (let s = 0; s < L; s++) {
+    const e = p[s];
+    if (dead(e) || e.ap != null || e.ln || e.lnTo != null) continue;
+    let n = s + 1;
+    while (n < L && !p[n]) n++;
+    const len = e.len || 1,
+      gap = n - (s + len);
+    if (gap < 1 || gap > G) continue;
+    /* never across a chord change: the next bar line, or the middle of a split bar */
+    const bar = Math.floor(s / 16),
+      edge = (splitBar(bar % 4) && s % 16 < 8 ? bar * 16 + 8 : (bar + 1) * 16);
+    if (n > edge) continue;
+    /* an 8th-note pump (a short note, the next one an 8th later): ITALO AIR's rule in every world (Wim's ear, v1.939:
+       the moving octave pump fuller, a dotted 16th; the one-note root pump clipped, strongly) */
+    if (n - s === 2 && len <= 1.5) {
+      const nx = n < L ? p[n] : null;
+      if (nx && !(nx.tone === e.tone && !nx.dn === !e.dn && nx.ap == null)) e.len = Math.max(len, BASS_AIR_LEN);
+      continue;
+    }
+    e.len = n - s;
+  }
+}
 /* not dealt any more (0-based): same rhythm as a sibling, 16 notes in every bar, or three notes and every bar the same */
 const BASS_SKIP = {
   octave: [1, 2, 3, 6, 7, 8, 9],

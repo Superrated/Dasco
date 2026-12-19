@@ -1118,6 +1118,8 @@ function shapePatPass(p, x) {
       if (x.bar % 4 === 1 || x.bar % 4 === 2) L = ebPat(p, L, x);
     }
     if (p === 'drums' && !PICKUP_OLD && pownLive(x)) L = pownNoPickup(L);
+    /* THE GLUE piece 2 (24b-talk.js): the band's shared pushes, from the talk map's push track */
+    if (!PUSH_OFF && PUSH_PARTS.includes(p)) L = pushPat(p, L, x);
   }
   /* ARRANGER BATCH: sibling + articulation transforms on the track path (walk
      mode and the display copies in rollNotes keep the dealt patterns) */
@@ -2063,7 +2065,7 @@ const PLAY = {
       );
       return;
     }
-    const ci = x.turn && x.bs >= 14 ? x.nci : x.ci;
+    const ci = (x.turn && x.bs >= 14) || e.gpush ? x.nci : x.ci; /* a shared push (THE GLUE) is the next chord, early */
     const k = e.k || (e.acc ? 'R' : 'm'),
       sus = k === 'R' && x.bs === 14 && x.bar % 2 === 1 && CH[ci].t[1] === 3;
     /* v1.004 IN DIFFERENT PLACES (as on the records: guitar and keys land in different spots): on a 16th where the chords stab,
@@ -2077,7 +2079,8 @@ const PLAY = {
       !(S.players.chank.spec && S.players.chank.spec.own) &&
       (((synMelody(x) || (S.synE ?? 1) < 0.5) && x.s % 4 === 3) ||
         (SYN('energy') && (S.synE ?? 1) < 0.42 && x.s % 2 === 1)) &&
-      k !== 'R'
+      k !== 'R' &&
+      !e.gpush
     )
       return;
     if (SYN('lock') && x.on('drums')) vg *= hat ? (dh.oh ? 1.1 : 0.9 + 0.2 * Math.min(1, hat)) : 0.86;
@@ -2142,7 +2145,7 @@ const PLAY = {
         vel: 0.07 * kn('keys', 'vel', 1) * x.hv()
       });
     /* a stab on the last 16th of a bar already plays the next chord (a French/deep house habit) */
-    if (e && stabby && x.bs === 15 && x.nci !== x.ci) {
+    if (e && (stabby || e.gpush) && x.bs === 15 && x.nci !== x.ci) {
       cc = x.nci;
       S.pushed = x.bar + 1;
     }
@@ -2155,7 +2158,7 @@ const PLAY = {
         mel = synMelody(x);
       /* v1.455 the busy-pattern and drum fits are in the pattern now (fitPass); here only what changes while playing: room for the hook, the energy */
       const own = S.players.keys.spec && S.players.keys.spec.own;
-      if (!own && x.s % 4 === 3 && (mel || (S.synE ?? 1) < 0.5)) return;
+      if (!own && x.s % 4 === 3 && !e.gpush && (mel || (S.synE ?? 1) < 0.5)) return; /* a shared push (THE GLUE) always lands */
       if (!own && mel && x.s % 2 === 1 && x.bs !== 15) return;
       syv = e.fv || 1;
       if (mel && !own) syl = 0.7;

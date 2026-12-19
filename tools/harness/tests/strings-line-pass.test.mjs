@@ -9,7 +9,7 @@ export const files = ['00-core.js']; /* the runner needs a declared prefix; the 
 export const expose = [];
 
 const SETUP = seed =>
-  `(()=>{let rs=${seed};Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
+  `(()=>{BED_OFF=BASSHOLD_OFF=PUSH_OFF=true;/* the deal this test was built on, before THE GLUE */let rs=${seed};Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
   for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
   S.strFollowOff=false;S.follow=S.follow||{};delete S.follow.hstr;S.turnaround=false;SPASSLINE={t:-9,m:null,ok:false,s:-99};
   SOUNDING.length=0;buildChordTrack();return 1})()`;

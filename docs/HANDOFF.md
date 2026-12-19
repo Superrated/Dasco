@@ -6,15 +6,20 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 `HANDOFF-until-2026-12-18.md` = every beta batch v1.897-v1.953 with its flags, numbers and Wim's ear).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.957)
+## Now (main v1.897 · beta v1.958)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
 `docs/music-guide.md`. Per-batch detail lives in the lane files and commit messages; older batches in the archive.
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first)**
-- **NEXT: THE GLUE** (`docs/handoffs/glue.md`): a bed in every groove (stabs stay stabs), shared pushes owned by the talk
-  map, a longer bass. Follows the records-through-Dasco test (the notes are the ceiling: the hook and the locking).
+- **THE GLUE** (`docs/handoffs/glue.md`): pieces 1-3 on beta v1.958: a bed in every groove (`BED_OFF`, 47-groove.js
+  `bedStep`: two holding keys cards in every deal, all strings cards hold when the keys stab; stabs stay stabs), shared
+  pushes owned by the talk map (`PUSH_OFF`, 24b-talk.js `talkPushes`/`pushPat`: keys and guitar land the lines into bars 2
+  and 3 together, the bass keeps beat one), the bass holds into short gaps (`BASSHOLD_OFF`, `bassHold`). 200 deals: thin
+  56 -> 35 % (records 38), keys sounding 31 -> 55 % (59), bass silent 39 -> 31 % (26), no groove without a bed (was 88).
+  **Next: Wim's ear (8 `glue-*` items), then THE LOCK PASS** (Wim: each new layer adapts the earlier cards, timing and
+  lengths only, never pitches or the card).
 - **THE HOOK GENERATOR** (`docs/handoffs/hook-generator.md`, `tools/hookgen/`): **on hold until the glue is done** (Wim
   2026-12-19: nothing goes in the library yet). Batch 1 on TODAY (21 unrated `hookgen-*`, f33..f47, candidates in
   `21b-hook-gen.js`, never dealt); batch 2's rules measured in the lab, not on TODAY.
@@ -44,7 +49,8 @@ sounds and mix sound good; Dasco's own notes are picked out blind three of three
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
 
 **Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js)**
-THE HOOK GENERATOR (21 `hookgen-*`, first in the queue) · THE SEATS (5: brass f25/f32, organ f27, lick f4, arp f31) · VOCALS `vox-floor-f29-italo` (needs a vocal) · THE ANSWER STEP (5 `answay-*`/`ansstep-*`) · THE FITTER (3
+THE HOOK GENERATOR (21 `hookgen-*`, first in the queue) · THE GLUE (8 `glue-*`: bed f52/f53, pushes
+f49/f50/f48, bass f55/f38/f51) · THE SEATS (5: brass f25/f32, organ f27, lick f4, arp f31) · VOCALS `vox-floor-f29-italo` (needs a vocal) · THE ANSWER STEP (5 `answay-*`/`ansstep-*`) · THE FITTER (3
 `ansfit-*`) · RECORD FIT (6 stage-2 items + 3 `rfdeal-gtr-*`) · SOUND QUALITY (4 `snd-*`) · FILTER LADDER (2) · MIX (3
 `mixc-*`) · STRING SOUND (15 `strsnd-*`, decides which sounds the answer may use) · spacings still to deal (ONE AND ONE,
 FOUR AND FOUR: slight wins, `deal: false` in `TALK_SPACE`). Listening results go to `docs/listening/`.
@@ -53,7 +59,7 @@ FOUR AND FOUR: slight wins, `deal: false` in `TALK_SPACE`). Listening results go
 `scorecard.py ab 'FLAG=true'`; strings deal gate `node tools/lab/strdeal.mjs --n=50 | python3 tools/lab/fitgate.py`; deal lab
 `node tools/lab/deal.mjs --n=200` + `scoreboard.py` / `recordfit.py score` / `rfit3.py`; `tools/lab/pick_fresh.py` picks TODAY
 grooves; `tools/lab/notes.mjs saved:fN` = any groove's note roll. Fresh grooves left: f13, f19, f40 (LIVE), f30 (FRENCH),
-f38, f41 (ITALO); append a batch (`fresh_grooves.mjs --seed0 --from`).
+f41 (ITALO), f54 (FRENCH); append a batch (`fresh_grooves.mjs --seed0 --from`, `--pre=` deals with flags set).
 
 **Known gaps (not fixed):** the audio voices draw from the same `Math.random` as the note decisions, so NOTE_ONLY plans re-dice
 notes vs playback (Chrome scorecard is the ruler for a main publish); a re-applied saved groove rewrites perc/hook bars 5-8

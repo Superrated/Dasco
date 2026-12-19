@@ -1786,6 +1786,126 @@ function rhySwapSide(x, on) {
   regen(p);
   dirty();
 }
+/* ---------- THE GLUE, piece 1: A BED IN EVERY GROOVE (2026-12-19, docs/handoffs/glue.md) ----------
+   On 200 lab grooves the band almost never sounded as one block: all pitched parts together on 2.5 % of the 16ths
+   (records 29 %), keys sounding 31 % of the loop (59 %), and 88 grooves of 200 had no part holding anything under
+   the band (keys + strings held notes on under 40 % of the 16ths). The dealer now makes sure one part sustains:
+     - THE KEYS STEP: at least BED.keys of the four chord cards are a bed (a held-chord rhythm or a pad), the best
+       such card from the minted candidates, else a fresh one. A dealt stab card is never stretched: stabs stay stabs
+       (standing rule; longer stabs failed in RECORD FIT stage 2, ringing over the chord changes).
+     - THE STRINGS (ANSWER) STEP: with stab keys picked, every card on offer holds (HOLDS, THEN ANSWERS / WITH THE
+       HOOK / COUNTERS THE HOOK, or the best holding library card); with held keys picked the deal stays as it was
+       (three of its four places are ways of answering already).
+   A bed = a part's notes of a quarter or longer cover BED.T of the four bars (bedCov). BED_OFF = the deal as before
+   (no extra dice drawn, every deal identical to v1.957). */
+let BED_OFF = false;
+const BED = { T: 0.5, keys: 2, hold: ['hold', 'with', 'counter'] };
+/* share of the 64 steps a pattern holds with notes of a quarter or longer; the counter line's 'cm' entries carry no
+   length and last to the next entry, any other entry without one is a 16th */
+function bedCov(P) {
+  if (!P || !P.length) return 0;
+  const L = P.length,
+    on = s => {
+      const e = P[s % L];
+      return e && typeof e === 'object' && Object.keys(e).length && !e.ghost;
+    },
+    o = Array(64).fill(0);
+  for (let s = 0; s < 64; s++) {
+    if (!on(s)) continue;
+    const e = P[s % L];
+    let len = typeof e.len === 'number' ? e.len : 1;
+    if (e.t === 'cm' && typeof e.len !== 'number') while (len < 64 && !on(s + len)) len++;
+    if (len >= 4) for (let k = 0; k < Math.round(len) && s + k < 64; k++) o[s + k] = 1;
+  }
+  return o.reduce((a, b) => a + b, 0) / 64;
+}
+const bedOf = c => !!c && bedCov(c._bedPv || (c._bedPv = previewPat(c))) >= BED.T;
+/* the sounds a held chord may be dealt on (a held clav or squelch stab is not a bed) */
+const BED_KEYS_SND = ['rhodes', 'wurli', 'dxep', 'fmep', 'piano', 'm1piano', 'organ', 'meanorgan', 'vapoly', 'bitstr', 'pad', 'choir', 'strings'];
+function bedStep(p, out, C, setCardSnd) {
+  if (BED_OFF || (p !== 'keys' && p !== 'hstr') || !out.length) return;
+  const free = c => c && !c.mine && !c.mem && !c.keepChords;
+  if (p === 'keys') {
+    let need = BED.keys - out.filter(bedOf).length;
+    if (need <= 0) return;
+    const titles = new Set(out.map(c => c.title)),
+      pool = C.filter(c => !out.includes(c) && !c._clash && !titles.has(c.title) && bedOf(c)).sort((a, b) => b._score - a._score);
+    /* too few holding cards among the minted ones: deal held-chord cards (as card() deals them, a third of the time) */
+    for (let t = 0; pool.length < need && t < 40; t++) {
+      const c = card('keys', t >= 20);
+      if (!SUSTAIN.has(c.snd) && !c.f.heldN) {
+        if (!BED_KEYS_SND.includes(c.snd)) continue;
+        const L = KEYS_HELD.filter(h => KEYS_HELD.indexOf(h) < KEYS_HELD_N0),
+          h = L[Math.floor(Math.random() * L.length)];
+        c.f.own = h.own;
+        c.f.ownLen = h.len;
+        c.f.heldN = h.n;
+        if (c.f.kn) {
+          delete c.f.kn.push;
+          delete c.f.kn.busy;
+        }
+        c.f.lift = null;
+      }
+      if (titles.has(c.title) || !bedOf(c)) continue;
+      c._fit = fitScore(c, c._bedPv);
+      c._score = c._fit;
+      pool.push(c);
+      titles.add(c.title);
+    }
+    /* replace from the back (the wild card, then the third...), never the first card */
+    for (let i = out.length - 1; i >= 1 && need > 0 && pool.length; i--) {
+      if (!free(out[i]) || bedOf(out[i])) continue;
+      const c = pool.shift(),
+        used = new Set(out.filter((o, j) => j !== i).map(o => o.snd));
+      if (used.has(c.snd)) {
+        const ok = BED_KEYS_SND.filter(x => !used.has(x) && !sndSkipped('keys', x) && (SUSTAIN.has(x) || !SUSTAIN.has(c.snd)));
+        if (ok.length) {
+          setCardSnd(c, ok[Math.floor(Math.random() * ok.length)]);
+          delete c._bedPv;
+        }
+      }
+      out[i] = c;
+      need--;
+    }
+    return;
+  }
+  /* the strings step: a bed only matters when the keys hold nothing (stab keys, or no keys playing) */
+  const K = S.players.keys;
+  if (partChosen('keys') && K && K.pat && bedCov(patFor('keys', 'A')) >= BED.T) return;
+  const has = k => strFromHook(k, rng(1)).filter(Boolean).length >= 2,
+    used = () => new Set(out.map(c => (c.f && c.f.fromHook) || c.title)),
+    lib = C.filter(c => !out.includes(c) && !c._clash && !c._avoid && !(c.f && (c.f.fromHook || c.f.fromBass)) && bedOf(c)).sort((a, b) => b._score - a._score);
+  /* too few holding library cards among the minted ones: deal more strings cards and keep the ones that hold */
+  for (let t = 0; lib.length < 4 && t < 40; t++) {
+    const c = card('hstr', t >= 20);
+    if ((c.f && (c.f.fromHook || c.f.fromBass)) || pairAvoid(c) || lib.some(l => l.title === c.title) || !bedOf(c)) continue;
+    c._fit = fitScore(c, c._bedPv);
+    c._score = c._fit;
+    lib.push(c);
+  }
+  for (let i = 0; i < out.length; i++) {
+    const c0 = out[i];
+    if (!free(c0) || bedOf(c0)) continue;
+    let c = null;
+    if (partChosen('lead') && !HOOKSTR_OLD)
+      for (const k of BED.hold) {
+        if (used().has(k) || !has(k)) continue;
+        const others = new Set(out.filter((o, j) => j !== i).map(o => o.snd)),
+          L = STR_SUSTAINING.filter(x => !others.has(x) && !sndSkipped(p, x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
+          snd = L.length ? L[Math.floor(Math.random() * L.length)] : c0.snd;
+        const n = { p, rs: rint(), dens: 0.6, snd, f: { fromHook: k }, title: STR_HOOK[k].n, tags: [], sub: STR_HOOK[k].d + ' · ' + (SOUNDS[p].find(x => x[0] === snd) || [0, snd])[1] };
+        if (bedOf(n)) {
+          c = n;
+          break;
+        }
+      }
+    if (!c) {
+      const k = lib.findIndex(l => !used().has(l.title) && !out.some((o, j) => j !== i && strRole(o) === strRole(l)));
+      if (k >= 0) c = lib.splice(k, 1)[0];
+    }
+    if (c) out[i] = c;
+  }
+}
 function dealPass(p) {
   const C = [],
     seen = (S.dealSeen = S.dealSeen || {})[p] || [];
@@ -2352,6 +2472,7 @@ function dealPass(p) {
   stepGuarantee();
   stepSounds();
   stepNoTwins();
+  bedStep(p, out, C, setCardSnd); /* THE GLUE piece 1: a bed in every groove (before the sustain match, which gives a held card a sound that holds) */
   stepSustain();
   stepNames();
   stepRank();

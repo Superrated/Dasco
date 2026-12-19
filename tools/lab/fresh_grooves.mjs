@@ -15,8 +15,9 @@ const N = +(arg('n') || 24),
   SEED0 = +(arg('seed0') || 20261218),
   FROM = +(arg('from') || 1),
   OUT = arg('out') || 'src/js/48e-fresh-grooves.js',
+  PRE = arg('pre') || '' /* JS run before each deal, e.g. --pre='BED_OFF=PUSH_OFF=BASSHOLD_OFF=true' (deal as before a change) */,
   WORLDS = ['live', 'italo', 'french'];
-const JS = (seed, w) => `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';let sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
+const JS = (seed, w) => `(()=>{NOTE_ONLY=true;${PRE};bandTip=sgtHint=theoryBite=()=>'';let sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
   newLoop(false);const st=STYLES.find(x=>x.w==='${w}');pickStyle({w:st.w});
   if(st.packs&&st.packs.length>1){try{setPack(st.packs[Math.floor(Math.random()*st.packs.length)])}catch(e){}}
   const titles={};for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){S.walk.step=WALK.indexOf(q);const D=dealPass(q);const c=D[Math.floor(Math.random()*D.length)]||D[0];titles[q]=c&&(c.title||c.name);applyCard(c)}
@@ -45,7 +46,7 @@ for (let i = 0; i < N; i++) {
 }
 const head = `/* FRESH GROOVES (Wim, 2026-12-18: "I do want new grooves for the tests. I really cant hear them anymore").
    Dealt like a user by tools/lab/fresh_grooves.mjs (random world, pack and card per layer, seeded; BOOGIE parked) on
-   beta vVERSION_HERE, frozen as snapshots and added to TODAY_GROOVES. Every NEW TODAY item uses one of these (fN), not
+   beta vVERSION_HERE${PRE ? ' (dealt with ' + PRE.replace(/\*\//g, '') + ')' : ''}, frozen as snapshots and added to TODAY_GROOVES. Every NEW TODAY item uses one of these (fN), not
    the worn r-, g- and w- saved grooves; each fresh groove serves one batch of items only, then later batches take unused ones
    (TODAY_FRESH_USED below lists the taken ones, update it with the items). Generated: do not edit by hand. */
 `;

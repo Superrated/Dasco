@@ -2262,6 +2262,86 @@ const TODAY = [
     sides: [true, false],
     grv: 'f45',
     cand: 'GEN FRENCH 269'
+  },
+  /* THE GLUE (2026-12-19, docs/handoffs/glue.md; fresh grooves f48..f56 dealt before the glue, 48e-fresh-grooves-48.js).
+     Piece 1, A BED IN EVERY GROOVE (47-groove.js bedStep, BED_OFF): a deal-time rule, judged on a frozen groove whose keys
+     hold nothing and whose strings card holds nothing: the dealt strings card against a holding card the dealer now offers
+     there (the answay swap, as the seats were judged). */
+  {
+    id: 'glue-bed-f52-live',
+    g: 'THE GLUE',
+    t: 'THE GLUE · LIVE: A BED UNDER THE BAND',
+    q: 'A new LIVE groove where the keys only stab and nothing holds under the band. On one side the strings part plays the card it was dealt (a guitar lick in the hook\'s gaps). On the other it holds a long note under the hook and answers in some gaps, so something always sustains. Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f52',
+    str: { fromHook: 'hold' }
+  },
+  {
+    id: 'glue-bed-f53-italo',
+    g: 'THE GLUE',
+    t: 'THE GLUE · ITALO: A BED UNDER THE BAND',
+    q: 'A new ITALO groove where the keys only stab and nothing holds under the band. On one side the strings part plays the card it was dealt (a synth arp in the hook\'s gaps). On the other the strings hold one long note under each hook phrase, so something always sustains. Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f53',
+    str: { fromHook: 'with' }
+  },
+  /* Piece 2, SHARED PUSHES (24b-talk.js talkPushes / pushPat, PUSH_OFF): playback-time, read per step. */
+  {
+    id: 'glue-push-f49-live',
+    g: 'THE GLUE',
+    t: 'THE GLUE · LIVE: THE BAND PUSHES TOGETHER',
+    q: 'A new LIVE groove. On one side every part plays its bar lines as dealt. On the other, about once every two bars, bass, keys and guitar land the next bar\'s first note a 16th early, together, and hold it into the bar (the same notes, an anticipation). Which groove would you rather hear again?',
+    kind: 'glupush',
+    sides: [true, false],
+    grv: 'f49'
+  },
+  {
+    id: 'glue-push-f50-italo',
+    g: 'THE GLUE',
+    t: 'THE GLUE · ITALO: THE BAND PUSHES TOGETHER',
+    q: 'A new ITALO groove. On one side every part plays its bar lines as dealt. On the other, about once every two bars, bass, keys and guitar land the next bar\'s first note a 16th early, together, and hold it into the bar (the same notes, an anticipation). Which groove would you rather hear again?',
+    kind: 'glupush',
+    sides: [true, false],
+    grv: 'f50'
+  },
+  {
+    id: 'glue-push-f48-french',
+    g: 'THE GLUE',
+    t: 'THE GLUE · HOUSE: THE BAND PUSHES TOGETHER',
+    q: 'A new HOUSE groove. On one side every part plays its bar lines as dealt. On the other, about once every two bars, bass, keys and guitar land the next bar\'s first note a 16th early, together, and hold it into the bar (the same notes, an anticipation). Which groove would you rather hear again?',
+    kind: 'glupush',
+    sides: [true, false],
+    grv: 'f48'
+  },
+  /* Piece 3, THE BASS HOLDS LONGER (22-pattern-libraries.js bassHold, BASSHOLD_OFF): the bass rebuilt from its card. */
+  {
+    id: 'glue-bass-f55-live',
+    g: 'THE GLUE',
+    t: 'THE GLUE · LIVE: THE BASS HOLDS ON',
+    q: 'A new LIVE groove, the same bass notes on both sides. On one side the bass leaves its short gaps (silent about half the time). On the other a note before a short gap holds into the next note, never past a chord change. Which groove would you rather hear again?',
+    kind: 'basshold',
+    sides: [true, false],
+    grv: 'f55'
+  },
+  {
+    id: 'glue-bass-f38-italo',
+    g: 'THE GLUE',
+    t: 'THE GLUE · ITALO: THE BASS HOLDS ON',
+    q: 'A new ITALO groove, the same bass notes on both sides. On one side the bass leaves its short gaps. On the other a note before a short gap holds into the next note, never past a chord change; a repeated pump note stays clipped. Which groove would you rather hear again?',
+    kind: 'basshold',
+    sides: [true, false],
+    grv: 'f38'
+  },
+  {
+    id: 'glue-bass-f51-french',
+    g: 'THE GLUE',
+    t: 'THE GLUE · HOUSE: THE BASS HOLDS ON',
+    q: 'A new HOUSE groove, the same bass notes on both sides. On one side the bass leaves its short gaps. On the other a note before a gap of up to an 8th holds into the next note, never past a chord change. Which groove would you rather hear again?',
+    kind: 'basshold',
+    sides: [true, false],
+    grv: 'f51'
   }
 ];
 
@@ -2479,6 +2559,14 @@ const TODAY_KEEP = [
   'hookgen-f39-french-074',
   'hookgen-f42-french-198',
   'hookgen-f45-french-269',
+  'glue-bed-f52-live' /* THE GLUE (2026-12-19) */,
+  'glue-bed-f53-italo',
+  'glue-push-f49-live',
+  'glue-push-f50-italo',
+  'glue-push-f48-french',
+  'glue-bass-f55-live',
+  'glue-bass-f38-italo',
+  'glue-bass-f51-french',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2584,7 +2672,15 @@ const TODAY_NOW = [
   'hookgen-f39-french-212',
   'hookgen-f39-french-074',
   'hookgen-f42-french-198',
-  'hookgen-f45-french-269'
+  'hookgen-f45-french-269',
+  'glue-bed-f52-live' /* THE GLUE (2026-12-19): a bed, shared pushes, a longer bass; fresh grooves f48..f56 and f38 */,
+  'glue-bed-f53-italo',
+  'glue-push-f49-live',
+  'glue-push-f50-italo',
+  'glue-push-f48-french',
+  'glue-bass-f55-live',
+  'glue-bass-f38-italo',
+  'glue-bass-f51-french'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

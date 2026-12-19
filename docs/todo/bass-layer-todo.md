@@ -1,5 +1,7 @@
 # Bass layer to-do (to 9/10)
 
+- [ ] 2026-12-19 beta v1.958, THE GLUE piece 3, THE BASS HOLDS LONGER (`bassHold`, `BASS_HOLD`, `BASSHOLD_OFF`): a dealt note before a gap of 1 16th (HOUSE 2) holds into the next, never across a bar line or split, never an approach/ghost/dead note, written line or HOUSE BOUNCE; 8th pumps follow ITALO AIR's rule in every world (moving = dotted 16th, repeat clipped). 200 deals: bass silent 39 -> 31 % (records 26). The bass keeps beat one under the shared pushes (piece 2). TODAY `glue-bass-f55-live`, `glue-bass-f38-italo`, `glue-bass-f51-french`. Waits for Wim's ear.
+
 - [x] v1.928 (beta): THE PART SPREAD (align-to-corpus stage D, `00b-spread.js`, `SPREAD_OLD`): the key note sits between F1 and E2 (`SPREAD.bass.low: 29`; it was G1 to F sharp 2), so F and F sharp drop an octave. Middle note 40.2 -> 39.4 (records 37.8); `low: 28` would give 38.8 with the key note on E1. Bass clash on the 20 grooves 7.5 -> 4.7%. Wim's ear 2026-12-18: the lower bass, strong win. Stays on.
 - [x] v1.859: editor copy keeps written approaches' own tone/direction and bakes generated step-14 approaches; sub-bass slide glide 0.03 -> 0.008 with closeness-chosen octave.
 

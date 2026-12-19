@@ -399,3 +399,111 @@ function voxFloorRest(t, len) {
   F.lastEnd = Math.max(F.lastEnd, t + (len || d));
   return F.rest;
 }
+/* ---------- THE GLUE, piece 2: SHARED PUSHES, OWNED BY THE TALK MAP (2026-12-19, docs/handoffs/glue.md) ----------
+   A push = the 16th before a bar line, where the band lands the next bar's downbeat early and holds it into the bar
+   (an anticipation: the same note, earlier and one 16th longer, already on the next chord; never an extra note). On
+   records two or more parts share 39 % of the pushed 16ths, on 200 lab grooves 22 %, and every part pushed on its own
+   dice (the keys card's PUSH knob, the bass's, the B LIFT). Now this track says where the band pushes and bass, keys
+   and guitar read it; no part decides a bar-line push by itself (the keys card's own PUSH is no longer dealt).
+
+   talkPushes(x)  the pushed 16ths of the four bars, about one push per two bars: the lines into bar 2 (15) and bar 3
+                  (31). A line is pushed only where two or more of bass / keys / guitar land it together: keys and guitar
+                  join with their downbeat note; the bass keeps beat one and joins only when it already plays that 16th.
+                  Not into bar 4 (the bars before the phrase end keep their own weight: the lab's turn density fell with
+                  it) and never the phrase end (into bar 1): one part owns it (50a-phrase-own.js), as the band hit stands
+                  down there. The hook and the strings are free: they may land with the push or
+                  let it pass. Read from the parts' own patterns (patFor 'A'); the pushes stay inside the four bars,
+                  so every pass of the loop plays them the same.
+   pushPat(p, L, x) the bar's view of a part's pattern with the track applied: the downbeat note moved onto the push
+                  16th (gpush: the player takes the next chord; nx for the bass), the note before it trimmed so it
+                  ends there; in the next bar's view the downbeat left empty (read from that bar's view, so the two
+                  always agree). A locked part and a part the user wrote play as written. Groove only (song mode
+                  keeps its arranger).
+   PUSH_OFF = as before (no track; new keys cards deal their own PUSH again). Read per step: the side switches live. */
+let PUSH_OFF = false;
+const PUSH_PARTS = ['bass', 'keys', 'chank'];
+const pushOnset = e => !!(e && typeof e === 'object' && Object.keys(e).length && !e.ghost);
+/* may this downbeat note move a 16th earlier (a plain chord stroke or bass note, not an approach or a single line note) */
+function pushMovable(p, e) {
+  if (!pushOnset(e)) return false;
+  if (p === 'bass') return false; /* the bass keeps beat one (records: a bass start on the one in nearly every bar; the first lab run of
+     the track moved it and bs_on_one fell from +0.18 to -0.97 sd): it joins a push only when it already plays that 16th */
+  if (p === 'chank') return e.ln == null && e.k !== 'd' && e.k !== 'g';
+  return true;
+}
+const pushHere = p => {
+  const P = S.players && S.players[p];
+  if (!P || !P.pat || !P.pat.some(Boolean) || P.lock || !mayAlterPat(p)) return false;
+  if (S.mode === 'walk') {
+    const i = WALK.indexOf(p);
+    return i >= 0 && (i <= S.walk.step || !!S.walk.cur[p]);
+  }
+  return true;
+};
+const PUSH_MEMO = { src: null, out: [] };
+function talkPushes(x) {
+  if (PUSH_OFF || !x || x.track) return [];
+  const A = PUSH_PARTS.map(p => (pushHere(p) ? patFor(p, 'A') : null));
+  if (PUSH_MEMO.src && A.every((L, i) => PUSH_MEMO.src[i] === L)) return PUSH_MEMO.out;
+  /* how many parts land the line at s (0 when none of them would move: nothing to push) */
+  const lands = s => {
+    const n = s + 1;
+    let land = 0,
+      move = 0;
+    PUSH_PARTS.forEach((p, i) => {
+      const L = A[i];
+      if (!L || L.length < 64) return;
+      if (pushOnset(L[s])) land++;
+      else if (pushMovable(p, L[n])) {
+        land++;
+        move++;
+      }
+    });
+    return land >= 2 && move >= 1 ? land : 0;
+  };
+  const out = [];
+  if (lands(15)) out.push(15);
+  if (lands(31)) out.push(31);
+  PUSH_MEMO.src = A;
+  PUSH_MEMO.out = out;
+  return out;
+}
+const PUSH_VIEW = new WeakMap();
+function pushPat(p, L, x) {
+  if (PUSH_OFF || x.track || !L || L.length < 64 || !PUSH_PARTS.includes(p) || !pushHere(p)) return L;
+  const lb = ((x.bar % 4) + 4) % 4,
+    P = talkPushes(x),
+    sAdd = lb * 16 + 15,
+    sDrop = lb * 16 - 1,
+    add = lb < 3 && P.includes(sAdd),
+    drop = lb > 0 && P.includes(sDrop);
+  if (!add && !drop) return L;
+  const k = (add ? 'a' + sAdd : '') + (drop ? 'd' + sDrop : '');
+  let V = PUSH_VIEW.get(L);
+  if (V && V[k]) return V[k];
+  let out = L;
+  const cp = () => (out === L ? (out = L.slice()) : out);
+  if (drop) {
+    /* the downbeat this part moved into the bar before: read from that bar's own view, so the two always agree */
+    const pv = shapePatPass(p, { ...x, bar: x.bar - 1 });
+    if (pv && pv[sDrop] && pv[sDrop].gpush && pushOnset(L[sDrop + 1])) cp()[sDrop + 1] = null;
+  }
+  if (add) {
+    const raw = patFor(p, 'A'),
+      s = sAdd,
+      e = raw[s + 1];
+    if (!pushOnset(out[s]) && pushMovable(p, e)) {
+      cp()[s] = { ...e, len: (e.len || 1) + 1, gpush: 1, ...(p === 'bass' ? { nx: 1 } : {}), ...(e.ring ? { ring: e.ring + 1 } : {}) };
+      /* the note before ends where the push begins */
+      for (let q = s - 1; q >= Math.max(0, s - 16); q--) {
+        const f = out[q];
+        if (!pushOnset(f)) continue;
+        if (q + (f.len || 1) > s) out[q] = { ...f, len: Math.max(0.5, s - q), ...(f.ring ? { ring: Math.min(f.ring, s - q) } : {}) };
+        break;
+      }
+    }
+  }
+  if (!V) PUSH_VIEW.set(L, (V = {}));
+  V[k] = out;
+  return out;
+}

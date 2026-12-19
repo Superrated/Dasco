@@ -2624,7 +2624,7 @@ async def parts_play_in_different_places(b, url):
     in its register, a ringing guitar chord turns into a chop where the chords stab, the chord knobs reach all 4 bars, and a pushed chord card
     lands some hits on the last 16th before the bar."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();SPREAD_OLD=true;/* stage D: the strings' lane lift rests under the part spread (SPREAD.hstr.lanes); this guards the lift itself */const o={};S.strLift=true;o.lane=strLane([67,71,74,78]);S.strLift=false;o.noLane=strLane([67,71,74,78]);
+    r = await pg.evaluate('''async()=>{ensureAudio();SPREAD_OLD=true;/* stage D: the strings' lane lift rests under the part spread (SPREAD.hstr.lanes); this guards the lift itself */PUSH_OFF=true;/* THE GLUE: dealt keys cards no longer carry their own PUSH (the talk map's push track owns the band's pushes); this guards the PUSH knob itself */const o={};S.strLift=true;o.lane=strLane([67,71,74,78]);S.strLift=false;o.noLane=strLane([67,71,74,78]);
       SOUNDING.length=0;const t=ctx.currentTime+1;SOUNDING.push(['lead',t,t+.3,74]);o.lead=leadAt(t);o.leadFar=leadAt(t+.2);
       let pushes=0,cards=0,late=0;for(let i=0;i<80&&cards<12;i++){const c=card('keys',true);if(!(c.f.kn&&c.f.kn.push))continue;applyCard(c);stop();cards++;const P=S.players.keys;pushes+=P.pat.filter((e,s)=>e&&s%16===15).length;
         if(P.pat.length===64&&P.pat.slice(32).some(e=>e&&e.inv!=null))late++}
@@ -3473,7 +3473,7 @@ async def hook_reshape_and_breathing(b, url):
       ensureAudio();
       let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
       const clone=x=>JSON.parse(JSON.stringify(x));
-      pin(424242);
+      pin(424242);BED_OFF=true;/* the bed this proof was built on: THE GLUE's bed rule deals another keys card first */
       const bed=[clone(dealPass('drums')[0]),clone(dealPass('bass')[0]),clone(dealPass('keys')[0])];
       const render=async(reshape,follow)=>{pin(777);for(const c of bed)applyCard(clone(c));
         const f={kind:'riff',hook:mi,hookN:MH.n,kn:{echo:MH.echo??.2}};if(reshape!==undefined)f.reshape=reshape;

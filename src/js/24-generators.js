@@ -227,6 +227,7 @@ const GEN = {
         if (!BASSAIR_ALL && nx.tone === e.tone && !nx.dn === !e.dn && nx.ap == null) continue; /* a repeat stays clipped */
         e.len = BASS_AIR_LEN;
       }
+    if (!(sp && sp.own) && !BASSHOLD_OFF) bassHold(p, st);
     return p;
   },
   chank(seed, d, r) {
