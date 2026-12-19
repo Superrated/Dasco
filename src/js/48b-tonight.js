@@ -87,6 +87,7 @@ const TN_SIDE = {
   ovs: v => (v ? 'CLEAN DRIVE' : 'AS IT WAS'),
   flad: v => (v ? 'THE SYNTH FILTER MOVES' : 'TONE FILTER ONLY'),
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
+  hookgen: v => (v ? 'A NEW HOOK' : 'THE DEALT HOOK') /* THE HOOK GENERATOR */,
   basspat: v => (v ? 'REWRITTEN LINE' : 'AS IT WAS'),
   basspin: v => (v ? 'HELD AT HOME' : 'FOLLOWS THE CHORDS'),
   bassair: v => (v ? 'A FULLER PUMP' : 'CLIPPED SHORT'),
@@ -401,6 +402,8 @@ function tnSetup(x) {
   RFIT_SYNC_OFF = RFIT_LOCK_OFF = x.kind === 'rfdeal' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   RFIT_PENTA_OFF = true; /* the hook's looser rule (on in the app): every item, the rfdeal ones too, deals its hook as built */
   RFIT_HARM_OFF = true;
+  /* THE HOOK GENERATOR: its items judge a frozen groove's hook against a lab candidate on the band as it ships */
+  if (x.kind === 'hookgen') tnResetAB();
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
      here: dealPass reads S.dealSeen (grows with every deal in the session); fitScore's band
@@ -634,6 +637,7 @@ function tnSetup(x) {
   if (x.grv && S.walk && typeof WALK !== 'undefined') S.walk.step = WALK.length - 1;
   /* HOOK PATTERNS REWRITTEN: after the groove is in, this side's card pattern is set and the hook rebuilt from it */
   if (x.kind === 'hookpat') hookPatSet(!x.sides[TN && TN.side ? TN.side : 0], true);
+  if (x.kind === 'hookgen') hookGenSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   /* THE BASS CARD REWRITE: an item may put a named line on its groove (x.bass = [style, line]); then this side's library
      (basspat) or pins (basspin) are set and the bass rebuilt from its card, the rest of the groove stays */
   if (x.bass) {
@@ -765,6 +769,8 @@ function tnApply(x, side) {
     PHRASE_OWN_OLD = !v; /* PHRASE ENDS, ONE OWNER: read per step and per pattern fetch, so the side switches live at the next bar */
   } else if (x.kind === 'domsoft') {
     domSoftSet(v || 0); /* DOMINANT CHORDS SOFTENED: the chord table is built again, every part reads it at its next note */
+  } else if (x.kind === 'hookgen') {
+    hookGenSide(x, !!v); /* THE HOOK GENERATOR: the hook card swaps (its strings answer made again), the rest of the groove stays */
   } else if (x.kind === 'hookpat') {
     hookPatSet(!v, true); /* HOOK PATTERNS REWRITTEN: the card's notes swap and the hook is rebuilt, the rest of the groove stays */
   } else if (x.kind === 'basspat') {

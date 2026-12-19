@@ -1,0 +1,2 @@
+# the raw candidates are re-made exactly by gen.mjs from their seed; the ranked files and the batch are the record
+raw-*.json

@@ -1,5 +1,8 @@
 # Hook layer to-do
 
+- [x] THE HOOK GENERATOR stages 1-2 (2026-12-19, beta v1.957, `tools/hookgen/`): 900 lab candidates, 153 past the filters, 21 on TODAY (`hookgen-*`, f33..f47). Survivors vs the library in the same grooves: phrase length 10-17 vs 4-6 beats (records 13-15), 2-2.6 vs 6 phrases per 8 bars (3.1-3.4), trouble 1.4-6.1 vs 6-9. Waiting for Wim's ear.
+- [ ] HOOK GENERATOR batch 2: more steps in the played line (14-29 % vs records 32-41 %), fewer ITALO leaps (48 %), HOUSE portability (9 of 300 pass); fold in what batch 1's losers share.
+
 - [x] STAGE F, THE HOOK MOVES BY STEP (2026-12-18, beta v1.931, `HOOKSTEP_OLD`): grown arp on neighbouring chord notes inside about an octave, grown line leaps only on its dice, the dealer weighs a hook card's leaps and span. 200 deals: leaps 34.1% -> 25.4% (records 16.7), span 13.0 -> 11.7. TODAY `hookstep-arp-italo/-live/-cosmic`. `docs/listening/scoreboard-2026-12-18-stage-f.md`.
 - [ ] FOUND in stage F: hooks jump a fourth or more across a silence 45.7% of the time (records 30.2%): the second phrase of a written card starts back at the top, and CALL AND ANSWER's answer starts where the call started. Not touched (card notes / saved grooves).
 - [ ] FOUND in stage F: the grown arps sit very high as grown (86-93 before the whole-line drop); the written arp cards (kind `arp`) still leap 32% with a span of 14.8 (4% of deals), untouched.

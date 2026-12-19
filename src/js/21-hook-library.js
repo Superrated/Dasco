@@ -52,6 +52,12 @@ function hookPatSet(old, force) {
 }
 function hookOf(sp) {
   if (!sp || sp.hook == null) return null;
+  /* THE HOOK GENERATOR (stage 2): a candidate card from the lab, played only by its TODAY item (21b-hook-gen.js);
+     never dealt, never in HOOK_LIB, so no library number moves */
+  if (sp.hookGen && typeof HOOK_GEN !== 'undefined') {
+    const g = HOOK_GEN.find(x => x.n === sp.hookGen);
+    if (g) return g;
+  }
   if (sp.hookN) {
     /* v1.797 fault-check F1: a spec whose number and name AGREE plays that exact
        card — duplicate names (ECHO CALL, IN THE GAPS) made name-first lookup

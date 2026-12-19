@@ -2046,6 +2046,222 @@ const TODAY = [
     kind: 'hookoct',
     sides: [true, false],
     grv: 'f24'
+  },
+  /* THE HOOK GENERATOR, batch 1 (2026-12-19, docs/handoffs/hook-generator.md, tools/hookgen): hook cards written in the lab
+     (phrase skeletons, rhythm cells, key-step pitches with chord notes on the beats), filtered for portability across
+     every scale, note faults, the records' phrase numbers and RECORD FIT, then put on fresh grooves f33..f47 where they
+     measured no worse than the dealt hook (tools/hookgen/assign.py). Side B = the frozen groove with only its hook card
+     swapped for the candidate (hookGenSide); the hook keeps the groove's sound and echo. The candidates live in
+     21b-hook-gen.js and are never dealt: nothing changes for users until Wim picks. */
+  {
+    id: 'hookgen-f34-live-172',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · LIVE: RIFF',
+    q: 'A new LIVE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a one-bar riff played three times; the fourth bar turns. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f34',
+    cand: 'GEN LIVE 172'
+  },
+  {
+    id: 'hookgen-f34-live-208',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · LIVE: LINE',
+    q: 'A new LIVE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: one long line over three bars, then a short tag. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f34',
+    cand: 'GEN LIVE 208'
+  },
+  {
+    id: 'hookgen-f37-live-210',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · LIVE: MELODY',
+    q: 'A new LIVE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a call in bars 1-2 and its answer on the same rhythm in bars 3-4, ending differently. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f37',
+    cand: 'GEN LIVE 210'
+  },
+  {
+    id: 'hookgen-f37-live-215',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · LIVE: MELODY',
+    q: 'A new LIVE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a call in bars 1-2 and its answer on the same rhythm in bars 3-4, ending differently. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f37',
+    cand: 'GEN LIVE 215'
+  },
+  {
+    id: 'hookgen-f43-live-194',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · LIVE: RIFF',
+    q: 'A new LIVE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a one-bar riff played three times; the fourth bar turns. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f43',
+    cand: 'GEN LIVE 194'
+  },
+  {
+    id: 'hookgen-f43-live-253',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · LIVE: RIFF',
+    q: 'A new LIVE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a one-bar riff played three times; the fourth bar turns. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f43',
+    cand: 'GEN LIVE 253'
+  },
+  {
+    id: 'hookgen-f46-live-111',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · LIVE: MELODY',
+    q: 'A new LIVE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a call in bars 1-2 and its answer on the same rhythm in bars 3-4, ending differently. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f46',
+    cand: 'GEN LIVE 111'
+  },
+  {
+    id: 'hookgen-f46-live-135',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · LIVE: MELODY',
+    q: 'A new LIVE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a call in bars 1-2 and its answer on the same rhythm in bars 3-4, ending differently. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f46',
+    cand: 'GEN LIVE 135'
+  },
+  {
+    id: 'hookgen-f35-italo-248',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · ITALO: RIFF',
+    q: 'A new ITALO groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a one-bar riff played three times; the fourth bar turns. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f35',
+    cand: 'GEN ITALO 248'
+  },
+  {
+    id: 'hookgen-f35-italo-029',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · ITALO: RIFF',
+    q: 'A new ITALO groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a one-bar riff played three times; the fourth bar turns. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f35',
+    cand: 'GEN ITALO 029'
+  },
+  {
+    id: 'hookgen-f44-italo-007',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · ITALO: LINE',
+    q: 'A new ITALO groove. One side plays the hook card it was dealt; the other a new hook written by the generator: one long line over three bars, then a short tag. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f44',
+    cand: 'GEN ITALO 007'
+  },
+  {
+    id: 'hookgen-f47-italo-151',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · ITALO: RIFF',
+    q: 'A new ITALO groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a one-bar riff played three times; the fourth bar turns. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f47',
+    cand: 'GEN ITALO 151'
+  },
+  {
+    id: 'hookgen-f47-italo-089',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · ITALO: ARP',
+    q: 'A new ITALO groove. One side plays the hook card it was dealt; the other a new hook written by the generator: the chord broken up in a running figure that follows the chords. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f47',
+    cand: 'GEN ITALO 089'
+  },
+  {
+    id: 'hookgen-f33-french-092',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · HOUSE: MELODY',
+    q: 'A new HOUSE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a call in bars 1-2 and its answer on the same rhythm in bars 3-4, ending differently. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f33',
+    cand: 'GEN FRENCH 092'
+  },
+  {
+    id: 'hookgen-f33-french-103',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · HOUSE: MELODY',
+    q: 'A new HOUSE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a call in bars 1-2 and its answer on the same rhythm in bars 3-4, ending differently. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f33',
+    cand: 'GEN FRENCH 103'
+  },
+  {
+    id: 'hookgen-f36-french-166',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · HOUSE: MELODY',
+    q: 'A new HOUSE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a call in bars 1-2 and its answer on the same rhythm in bars 3-4, ending differently. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f36',
+    cand: 'GEN FRENCH 166'
+  },
+  {
+    id: 'hookgen-f36-french-227',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · HOUSE: RIFF',
+    q: 'A new HOUSE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a one-bar riff played three times; the fourth bar turns. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f36',
+    cand: 'GEN FRENCH 227'
+  },
+  {
+    id: 'hookgen-f39-french-212',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · HOUSE: RIFF',
+    q: 'A new HOUSE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a one-bar riff played three times; the fourth bar turns. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f39',
+    cand: 'GEN FRENCH 212'
+  },
+  {
+    id: 'hookgen-f39-french-074',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · HOUSE: RIFF',
+    q: 'A new HOUSE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a one-bar riff played three times; the fourth bar turns. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f39',
+    cand: 'GEN FRENCH 074'
+  },
+  {
+    id: 'hookgen-f42-french-198',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · HOUSE: MELODY',
+    q: 'A new HOUSE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: a call in bars 1-2 and its answer on the same rhythm in bars 3-4, ending differently. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f42',
+    cand: 'GEN FRENCH 198'
+  },
+  {
+    id: 'hookgen-f45-french-269',
+    g: 'THE HOOK GENERATOR',
+    t: 'NEW HOOK · HOUSE: LINE',
+    q: 'A new HOUSE groove. One side plays the hook card it was dealt; the other a new hook written by the generator: one long line over three bars, then a short tag. Same sound, same band (strings that answer the hook answer whichever hook plays). Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f45',
+    cand: 'GEN FRENCH 269'
   }
 ];
 
@@ -2242,6 +2458,27 @@ const TODAY_KEEP = [
   'rfdeal-gtr-live' /* RECORD FIT stage 3 (2026-12-19) */,
   'rfdeal-gtr-boogie',
   'rfdeal-gtr-italo',
+  'hookgen-f34-live-172', /* THE HOOK GENERATOR batch 1 (2026-12-19) */
+  'hookgen-f34-live-208',
+  'hookgen-f37-live-210',
+  'hookgen-f37-live-215',
+  'hookgen-f43-live-194',
+  'hookgen-f43-live-253',
+  'hookgen-f46-live-111',
+  'hookgen-f46-live-135',
+  'hookgen-f35-italo-248',
+  'hookgen-f35-italo-029',
+  'hookgen-f44-italo-007',
+  'hookgen-f47-italo-151',
+  'hookgen-f47-italo-089',
+  'hookgen-f33-french-092',
+  'hookgen-f33-french-103',
+  'hookgen-f36-french-166',
+  'hookgen-f36-french-227',
+  'hookgen-f39-french-212',
+  'hookgen-f39-french-074',
+  'hookgen-f42-french-198',
+  'hookgen-f45-french-269',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2326,7 +2563,28 @@ const TODAY_NOW = [
   'hookoct-f24-french',
   'rfdeal-gtr-live' /* RECORD FIT stage 3 (2026-12-19): the dealer's interlock and syncopation rules, guitar only */,
   'rfdeal-gtr-boogie',
-  'rfdeal-gtr-italo'
+  'rfdeal-gtr-italo',
+  'hookgen-f34-live-172' /* THE HOOK GENERATOR batch 1 (2026-12-19): fresh grooves f33..f47; the sheet opens on the first unrated item */,
+  'hookgen-f34-live-208',
+  'hookgen-f37-live-210',
+  'hookgen-f37-live-215',
+  'hookgen-f43-live-194',
+  'hookgen-f43-live-253',
+  'hookgen-f46-live-111',
+  'hookgen-f46-live-135',
+  'hookgen-f35-italo-248',
+  'hookgen-f35-italo-029',
+  'hookgen-f44-italo-007',
+  'hookgen-f47-italo-151',
+  'hookgen-f47-italo-089',
+  'hookgen-f33-french-092',
+  'hookgen-f33-french-103',
+  'hookgen-f36-french-166',
+  'hookgen-f36-french-227',
+  'hookgen-f39-french-212',
+  'hookgen-f39-french-074',
+  'hookgen-f42-french-198',
+  'hookgen-f45-french-269'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

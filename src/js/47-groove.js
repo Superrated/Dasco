@@ -1724,6 +1724,38 @@ function strCardSide(x, on) {
   }
   dirty();
 }
+/* THE HOOK GENERATOR (stage 2, TODAY kind 'hookgen'): a frozen groove with its dealt hook card (off) or with a lab
+   candidate (on, x.cand = a HOOK_GEN name). The hook keeps the groove's own sound and echo knob, so the notes are the
+   one change; a strings card made from the hook (fromHook) is made again from the hook that plays, as it would be
+   dealt: judge the hook and its answer together. */
+function hookGenSide(x, on) {
+  const P = S.players && S.players.lead,
+    G = typeof TODAY_GROOVES !== 'undefined' && TODAY_GROOVES[x.grv],
+    P0 = G && G.players && G.players.lead,
+    H = on && HOOK_GEN.find(c => c.n === x.cand);
+  if (!P || !P0 || (on && !H)) return;
+  if (on) {
+    const kn = (P0.spec && P0.spec.kn) || {};
+    P.spec = { kind: 'riff', hook: 0, hookN: H.n, hookGen: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0, kn: { ...kn } };
+    P.kept = false;
+    P.mor = null;
+    dropCache('lead');
+    regen('lead');
+  } else {
+    const c = JSON.parse(JSON.stringify(P0));
+    ['pat', 'patB', 'spec', 'rs', 'dens', 'kept', 'mor'].forEach(k => (P[k] = c[k]));
+    dropCache('lead');
+  }
+  const Q = S.players.hstr,
+    Q0 = G.players && G.players.hstr;
+  if (Q && Q0 && Q0.spec && Q0.spec.fromHook) {
+    const c = JSON.parse(JSON.stringify(Q0));
+    ['pat', 'patB', 'spec', 'rs', 'dens', 'kept', 'mor'].forEach(k => (Q[k] = c[k]));
+    if (on && !Q.kept) regen('hstr');
+    dropCache('hstr');
+  }
+  dirty();
+}
 /* ON THE BEAT (stage C, TODAY kind 'cardc'): one part's rhythm swapped on a saved groove, the rest of the groove as saved.
    on = the keys play x.l (a KEYS_BEAT index, 4000 + i) or the guitar x.gi (a GTR_LIB index); off = the card as saved, its own
    rhythm. */

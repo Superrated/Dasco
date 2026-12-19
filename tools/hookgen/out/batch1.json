@@ -1,0 +1,699 @@
+{
+ "items": [
+  {
+   "grv": "f34",
+   "world": "live",
+   "cand": "GEN LIVE 172",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 71.1,
+    "bars": 8,
+    "phrase_len": 9.9,
+    "phrases": 3,
+    "call": 69.0,
+    "on_top": 62.0,
+    "rfit": 0.37
+   },
+   "role": "RIFF",
+   "skel": "riff 4b cell",
+   "A": {
+    "world": "live",
+    "hstr": "swellhit",
+    "m": {
+     "trouble": 14.0,
+     "hs_rub": 0,
+     "cover": 33.6,
+     "bars": 8,
+     "phrase_len": 3.1,
+     "phrases": 8,
+     "call": 58.0,
+     "on_top": 98.0,
+     "rfit": 0.36
+    }
+   }
+  },
+  {
+   "grv": "f34",
+   "world": "live",
+   "cand": "GEN LIVE 208",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 74.2,
+    "bars": 8,
+    "phrase_len": 8.1,
+    "phrases": 3,
+    "call": 36.0,
+    "on_top": 99.0,
+    "rfit": 0.42
+   },
+   "role": "LINE",
+   "skel": "line 11b",
+   "A": {
+    "world": "live",
+    "hstr": "swellhit",
+    "m": {
+     "trouble": 14.0,
+     "hs_rub": 0,
+     "cover": 33.6,
+     "bars": 8,
+     "phrase_len": 3.1,
+     "phrases": 8,
+     "call": 58.0,
+     "on_top": 98.0,
+     "rfit": 0.36
+    }
+   }
+  },
+  {
+   "grv": "f37",
+   "world": "live",
+   "cand": "GEN LIVE 210",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 73.4,
+    "bars": 6,
+    "phrase_len": 12.0,
+    "phrases": 2,
+    "call": 48.0,
+    "on_top": 5.0,
+    "rfit": 0.63
+   },
+   "role": "MELODY",
+   "skel": "call 4b, answer open",
+   "A": {
+    "world": "live",
+    "hstr": "hold",
+    "m": {
+     "trouble": 1.5,
+     "hs_rub": 0,
+     "cover": 52.3,
+     "bars": 8,
+     "phrase_len": 9.9,
+     "phrases": 3,
+     "call": 81.0,
+     "on_top": 3.0,
+     "rfit": 0.64
+    }
+   }
+  },
+  {
+   "grv": "f37",
+   "world": "live",
+   "cand": "GEN LIVE 215",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 79.7,
+    "bars": 6,
+    "phrase_len": 13.0,
+    "phrases": 2,
+    "call": 48.0,
+    "on_top": 2.0,
+    "rfit": 0.52
+   },
+   "role": "MELODY",
+   "skel": "call 5b, answer open",
+   "A": {
+    "world": "live",
+    "hstr": "hold",
+    "m": {
+     "trouble": 1.5,
+     "hs_rub": 0,
+     "cover": 52.3,
+     "bars": 8,
+     "phrase_len": 9.9,
+     "phrases": 3,
+     "call": 81.0,
+     "on_top": 3.0,
+     "rfit": 0.64
+    }
+   }
+  },
+  {
+   "grv": "f43",
+   "world": "live",
+   "cand": "GEN LIVE 194",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 84.4,
+    "bars": 8,
+    "phrase_len": 32.0,
+    "phrases": 1,
+    "call": 82.0,
+    "on_top": 51.0,
+    "rfit": 0.84
+   },
+   "role": "RIFF",
+   "skel": "riff 2b cell",
+   "A": {
+    "world": "live",
+    "hstr": "answer",
+    "m": {
+     "trouble": 0.0,
+     "hs_rub": 0,
+     "cover": 28.1,
+     "bars": 4,
+     "phrase_len": 1.4,
+     "phrases": 6,
+     "call": 0.0,
+     "on_top": 100.0,
+     "rfit": 0.35
+    }
+   }
+  },
+  {
+   "grv": "f43",
+   "world": "live",
+   "cand": "GEN LIVE 253",
+   "m": {
+    "trouble": 2.0,
+    "hs_rub": 0,
+    "cover": 58.6,
+    "bars": 8,
+    "phrase_len": 31.2,
+    "phrases": 1,
+    "call": 69.0,
+    "on_top": 63.0,
+    "rfit": 0.81
+   },
+   "role": "RIFF",
+   "skel": "riff 4b cell",
+   "A": {
+    "world": "live",
+    "hstr": "answer",
+    "m": {
+     "trouble": 0.0,
+     "hs_rub": 0,
+     "cover": 28.1,
+     "bars": 4,
+     "phrase_len": 1.4,
+     "phrases": 6,
+     "call": 0.0,
+     "on_top": 100.0,
+     "rfit": 0.35
+    }
+   }
+  },
+  {
+   "grv": "f46",
+   "world": "live",
+   "cand": "GEN LIVE 111",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 73.4,
+    "bars": 6,
+    "phrase_len": 12.0,
+    "phrases": 2,
+    "call": 43.0,
+    "on_top": 98.0,
+    "rfit": 0.96
+   },
+   "role": "MELODY",
+   "skel": "call 4b, answer home",
+   "A": {
+    "world": "live",
+    "hstr": "answer",
+    "m": {
+     "trouble": 0.0,
+     "hs_rub": 0,
+     "cover": 31.2,
+     "bars": 4,
+     "phrase_len": 7.9,
+     "phrases": 2,
+     "call": 0.0,
+     "on_top": 100.0,
+     "rfit": 0.97
+    }
+   }
+  },
+  {
+   "grv": "f46",
+   "world": "live",
+   "cand": "GEN LIVE 135",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 76.6,
+    "bars": 8,
+    "phrase_len": 12.5,
+    "phrases": 2,
+    "call": 53.0,
+    "on_top": 96.0,
+    "rfit": 0.94
+   },
+   "role": "MELODY",
+   "skel": "call 4b, answer open",
+   "A": {
+    "world": "live",
+    "hstr": "answer",
+    "m": {
+     "trouble": 0.0,
+     "hs_rub": 0,
+     "cover": 31.2,
+     "bars": 4,
+     "phrase_len": 7.9,
+     "phrases": 2,
+     "call": 0.0,
+     "on_top": 100.0,
+     "rfit": 0.97
+    }
+   }
+  },
+  {
+   "grv": "f35",
+   "world": "italo",
+   "cand": "GEN ITALO 248",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 70.3,
+    "bars": 8,
+    "phrase_len": 32.0,
+    "phrases": 1,
+    "call": 68.0,
+    "on_top": 96.0,
+    "rfit": 0.97
+   },
+   "role": "RIFF",
+   "skel": "riff 4b cell",
+   "A": {
+    "world": "italo",
+    "hstr": "lick",
+    "m": {
+     "trouble": 3.8,
+     "hs_rub": 0,
+     "cover": 30.5,
+     "bars": 8,
+     "phrase_len": 3.1,
+     "phrases": 7,
+     "call": 71.0,
+     "on_top": 100.0,
+     "rfit": 0.91
+    }
+   }
+  },
+  {
+   "grv": "f35",
+   "world": "italo",
+   "cand": "GEN ITALO 029",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 65.6,
+    "bars": 8,
+    "phrase_len": 9.6,
+    "phrases": 3,
+    "call": 76.0,
+    "on_top": 100.0,
+    "rfit": 0.51
+   },
+   "role": "RIFF",
+   "skel": "riff 4b cell",
+   "A": {
+    "world": "italo",
+    "hstr": "lick",
+    "m": {
+     "trouble": 3.8,
+     "hs_rub": 0,
+     "cover": 30.5,
+     "bars": 8,
+     "phrase_len": 3.1,
+     "phrases": 7,
+     "call": 71.0,
+     "on_top": 100.0,
+     "rfit": 0.91
+    }
+   }
+  },
+  {
+   "grv": "f44",
+   "world": "italo",
+   "cand": "GEN ITALO 007",
+   "m": {
+    "trouble": 1.9,
+    "hs_rub": 0,
+    "cover": 80.5,
+    "bars": 8,
+    "phrase_len": 9.1,
+    "phrases": 3,
+    "call": 54.0,
+    "on_top": 78.0,
+    "rfit": 0.38
+   },
+   "role": "LINE",
+   "skel": "line 12b",
+   "A": {
+    "world": "italo",
+    "hstr": "shadow",
+    "m": {
+     "trouble": 0.0,
+     "hs_rub": 0,
+     "cover": 40.6,
+     "bars": 8,
+     "phrase_len": 2.1,
+     "phrases": 7,
+     "call": 67.0,
+     "on_top": 38.0,
+     "rfit": 0.04
+    }
+   }
+  },
+  {
+   "grv": "f47",
+   "world": "italo",
+   "cand": "GEN ITALO 151",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 68.0,
+    "bars": 8,
+    "phrase_len": 31.2,
+    "phrases": 1,
+    "call": 70.0,
+    "on_top": 25.0,
+    "rfit": 0.98
+   },
+   "role": "RIFF",
+   "skel": "riff 4b cell, stays",
+   "A": {
+    "world": "italo",
+    "hstr": "creep",
+    "m": {
+     "trouble": 0.0,
+     "hs_rub": 0,
+     "cover": 28.1,
+     "bars": 4,
+     "phrase_len": 2.9,
+     "phrases": 4,
+     "call": 0.0,
+     "on_top": 0.0,
+     "rfit": 0.56
+    }
+   }
+  },
+  {
+   "grv": "f47",
+   "world": "italo",
+   "cand": "GEN ITALO 089",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 86.7,
+    "bars": 8,
+    "phrase_len": 6.9,
+    "phrases": 4,
+    "call": 93.0,
+    "on_top": 4.0,
+    "rfit": 0.84
+   },
+   "role": "ARP",
+   "skel": "arp 8ths breath fig 2040",
+   "A": {
+    "world": "italo",
+    "hstr": "creep",
+    "m": {
+     "trouble": 0.0,
+     "hs_rub": 0,
+     "cover": 28.1,
+     "bars": 4,
+     "phrase_len": 2.9,
+     "phrases": 4,
+     "call": 0.0,
+     "on_top": 0.0,
+     "rfit": 0.56
+    }
+   }
+  },
+  {
+   "grv": "f33",
+   "world": "french",
+   "cand": "GEN FRENCH 092",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 72.7,
+    "bars": 6,
+    "phrase_len": 12.0,
+    "phrases": 2,
+    "call": 46.0,
+    "on_top": 100.0,
+    "rfit": 0.96
+   },
+   "role": "MELODY",
+   "skel": "call 4b, answer home",
+   "A": {
+    "world": "french",
+    "hstr": "with",
+    "m": {
+     "trouble": 0.0,
+     "hs_rub": 0,
+     "cover": 20.3,
+     "bars": 4,
+     "phrase_len": 4.4,
+     "phrases": 2,
+     "call": 0.0,
+     "on_top": 100.0,
+     "rfit": 0.94
+    }
+   }
+  },
+  {
+   "grv": "f33",
+   "world": "french",
+   "cand": "GEN FRENCH 103",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 82.0,
+    "bars": 6,
+    "phrase_len": 13.2,
+    "phrases": 2,
+    "call": 50.0,
+    "on_top": 8.0,
+    "rfit": 0.95
+   },
+   "role": "MELODY",
+   "skel": "call 5b, answer open",
+   "A": {
+    "world": "french",
+    "hstr": "with",
+    "m": {
+     "trouble": 0.0,
+     "hs_rub": 0,
+     "cover": 20.3,
+     "bars": 4,
+     "phrase_len": 4.4,
+     "phrases": 2,
+     "call": 0.0,
+     "on_top": 100.0,
+     "rfit": 0.94
+    }
+   }
+  },
+  {
+   "grv": "f36",
+   "world": "french",
+   "cand": "GEN FRENCH 166",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 60.9,
+    "bars": 8,
+    "phrase_len": 5.0,
+    "phrases": 4,
+    "call": 88.0,
+    "on_top": 100.0,
+    "rfit": 0.93
+   },
+   "role": "MELODY",
+   "skel": "call 5b, answer open",
+   "A": {
+    "world": "french",
+    "hstr": "hold",
+    "m": {
+     "trouble": 11.1,
+     "hs_rub": 0,
+     "cover": 22.7,
+     "bars": 5,
+     "phrase_len": 0.7,
+     "phrases": 9,
+     "call": 6.0,
+     "on_top": 97.0,
+     "rfit": 0.71
+    }
+   }
+  },
+  {
+   "grv": "f36",
+   "world": "french",
+   "cand": "GEN FRENCH 227",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 54.7,
+    "bars": 8,
+    "phrase_len": 31.5,
+    "phrases": 1,
+    "call": 74.0,
+    "on_top": 94.0,
+    "rfit": 0.83
+   },
+   "role": "RIFF",
+   "skel": "riff 4b cell",
+   "A": {
+    "world": "french",
+    "hstr": "hold",
+    "m": {
+     "trouble": 11.1,
+     "hs_rub": 0,
+     "cover": 22.7,
+     "bars": 5,
+     "phrase_len": 0.7,
+     "phrases": 9,
+     "call": 6.0,
+     "on_top": 97.0,
+     "rfit": 0.71
+    }
+   }
+  },
+  {
+   "grv": "f39",
+   "world": "french",
+   "cand": "GEN FRENCH 212",
+   "m": {
+    "trouble": 6.2,
+    "hs_rub": 0,
+    "cover": 75.8,
+    "bars": 8,
+    "phrase_len": 32.0,
+    "phrases": 1,
+    "call": 72.0,
+    "on_top": 87.0,
+    "rfit": 0.44
+   },
+   "role": "RIFF",
+   "skel": "riff 4b cell",
+   "A": {
+    "world": "french",
+    "hstr": "keys",
+    "m": {
+     "trouble": 22.7,
+     "hs_rub": 0,
+     "cover": 17.2,
+     "bars": 4,
+     "phrase_len": 1.7,
+     "phrases": 4,
+     "call": 0.0,
+     "on_top": 100.0,
+     "rfit": 0.11
+    }
+   }
+  },
+  {
+   "grv": "f39",
+   "world": "french",
+   "cand": "GEN FRENCH 074",
+   "m": {
+    "trouble": 11.0,
+    "hs_rub": 0,
+    "cover": 78.1,
+    "bars": 8,
+    "phrase_len": 32.0,
+    "phrases": 1,
+    "call": 84.0,
+    "on_top": 95.0,
+    "rfit": 0.12
+   },
+   "role": "RIFF",
+   "skel": "riff 2b cell",
+   "A": {
+    "world": "french",
+    "hstr": "keys",
+    "m": {
+     "trouble": 22.7,
+     "hs_rub": 0,
+     "cover": 17.2,
+     "bars": 4,
+     "phrase_len": 1.7,
+     "phrases": 4,
+     "call": 0.0,
+     "on_top": 100.0,
+     "rfit": 0.11
+    }
+   }
+  },
+  {
+   "grv": "f42",
+   "world": "french",
+   "cand": "GEN FRENCH 198",
+   "m": {
+    "trouble": 0.0,
+    "hs_rub": 0,
+    "cover": 74.2,
+    "bars": 6,
+    "phrase_len": 12.0,
+    "phrases": 2,
+    "call": 44.0,
+    "on_top": 0.0,
+    "rfit": 0.81
+   },
+   "role": "MELODY",
+   "skel": "call 4b, answer open",
+   "A": {
+    "world": "french",
+    "hstr": "sigh",
+    "m": {
+     "trouble": 1.2,
+     "hs_rub": 0,
+     "cover": 62.5,
+     "bars": 8,
+     "phrase_len": 3.5,
+     "phrases": 7,
+     "call": 53.0,
+     "on_top": 0.0,
+     "rfit": 0.33
+    }
+   }
+  },
+  {
+   "grv": "f45",
+   "world": "french",
+   "cand": "GEN FRENCH 269",
+   "m": {
+    "trouble": 1.3,
+    "hs_rub": 0,
+    "cover": 58.6,
+    "bars": 8,
+    "phrase_len": 7.9,
+    "phrases": 3,
+    "call": 14.0,
+    "on_top": 84.0,
+    "rfit": 0.6
+   },
+   "role": "LINE",
+   "skel": "line 10b",
+   "A": {
+    "world": "french",
+    "hstr": "hold",
+    "m": {
+     "trouble": 0.0,
+     "hs_rub": 0,
+     "cover": 12.5,
+     "bars": 7,
+     "phrase_len": 0.5,
+     "phrases": 7,
+     "call": 45.0,
+     "on_top": 0.0,
+     "rfit": 0.45
+    }
+   }
+  }
+ ],
+ "pairs_ok": 94,
+ "pairs": 185
+}

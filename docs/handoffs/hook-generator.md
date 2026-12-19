@@ -1,4 +1,4 @@
-# Lane: THE HOOK GENERATOR (2026-12-19, decided by Wim; not started)
+# Lane: THE HOOK GENERATOR (2026-12-19, decided by Wim; stages 1-2 on beta v1.957)
 
 Read first: CLAUDE.md, docs/HANDOFF.md, `docs/listening/records-through-dasco-2026-12-19.md` (why), this file. Then the hook
 card code: `data/hooks.json` (`HOOK_LIB`, 94 cards: `ev` = [step 0-63, note index, length in 16ths, flags]; verify the index
@@ -8,8 +8,12 @@ grown hooks), the portability matrix (`tools/lab/matrix.mjs`, `docs/card-upgrade
 
 ## NEXT CHAT STARTS HERE
 
-Build stage 1 (the generator + filters, in the lab) and stage 2 (the first blind batch on TODAY). Order after this lane:
-THE GLUE (`docs/handoffs/glue.md`). Wim (2026-12-19): hook generator first, then glue; hybrid for the hook cards.
+Stages 1 and 2 are built (beta v1.957, `tools/hookgen/README.md` = commands, numbers, what batch 1 taught). **Waiting for
+Wim's ear:** 21 TODAY items `hookgen-*` (group THE HOOK GENERATOR, LIVE 8 / ITALO 5 / HOUSE 8, fresh grooves f33..f47;
+f38, f40, f41 are still free). When the ratings come back: stage 3 (winners appended to `HOOK_LIB` with real names and
+sounds, avoid lists rebuilt; what the losers share goes back into `gen.mjs`), then batch 2. Open for batch 2: the played
+hook moves by step less than the records (14-29 % vs 32-41 %), ITALO leaps 48 %, HOUSE passes the portability gate least
+(9 of 300). Then THE GLUE (`docs/handoffs/glue.md`).
 
 ## Why (2026-12-19)
 

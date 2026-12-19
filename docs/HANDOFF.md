@@ -6,16 +6,18 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 `HANDOFF-until-2026-12-18.md` = every beta batch v1.897-v1.953 with its flags, numbers and Wim's ear).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.955)
+## Now (main v1.897 · beta v1.957)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
 `docs/music-guide.md`. Per-batch detail lives in the lane files and commit messages; older batches in the archive.
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first)**
-- **NEXT: THE HOOK GENERATOR** (`docs/handoffs/hook-generator.md`, Wim 2026-12-19): hook cards generated in the lab in today's
-  format, filtered (portability, faults, phrase numbers, the judge), picked by Wim's ear, appended to the library. **Then THE
-  GLUE** (`docs/handoffs/glue.md`): a bed in every groove (stabs stay stabs), shared pushes owned by the talk map, a longer bass.
+- **THE HOOK GENERATOR** (`docs/handoffs/hook-generator.md`, `tools/hookgen/`, Wim 2026-12-19): stages 1-2 on beta v1.957.
+  The lab writes hook cards in today's format (call + answer, long lines, riffs, arps), filters them (portability over six
+  scales, faults, the records' phrase numbers, RECORD FIT, distinct); 21 candidates on TODAY (`hookgen-*`, f33..f47, read
+  from `21b-hook-gen.js`, never dealt). **Next: Wim's ear, then stage 3 (winners into HOOK_LIB).** **Then THE GLUE**
+  (`docs/handoffs/glue.md`): a bed in every groove (stabs stay stabs), shared pushes owned by the talk map, a longer bass.
   Both follow the records-through-Dasco test (the notes are the ceiling: the hook and the locking).
 - **ANSWER step** (`docs/handoffs/answer-step.md`): the strings step is ANSWER: one responder, the newest lead has the floor.
   Stages 1-4 on beta: talk map, fitter (`ANSFIT_OFF`), the step (`ANSWER_OLD`), the seats BRASS STABS (v1.952,
@@ -43,7 +45,7 @@ sounds and mix sound good; Dasco's own notes are picked out blind three of three
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
 
 **Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js)**
-THE SEATS (5: brass f25/f32, organ f27, lick f4, arp f31) · VOCALS `vox-floor-f29-italo` (needs a vocal) · THE ANSWER STEP (5 `answay-*`/`ansstep-*`) · THE FITTER (3
+THE HOOK GENERATOR (21 `hookgen-*`, first in the queue) · THE SEATS (5: brass f25/f32, organ f27, lick f4, arp f31) · VOCALS `vox-floor-f29-italo` (needs a vocal) · THE ANSWER STEP (5 `answay-*`/`ansstep-*`) · THE FITTER (3
 `ansfit-*`) · RECORD FIT (6 stage-2 items + 3 `rfdeal-gtr-*`) · SOUND QUALITY (4 `snd-*`) · FILTER LADDER (2) · MIX (3
 `mixc-*`) · STRING SOUND (15 `strsnd-*`, decides which sounds the answer may use) · spacings still to deal (ONE AND ONE,
 FOUR AND FOUR: slight wins, `deal: false` in `TALK_SPACE`). Listening results go to `docs/listening/`.
@@ -51,8 +53,8 @@ FOUR AND FOUR: slight wins, `deal: false` in `TALK_SPACE`). Listening results go
 **Tools (fast testing, v1.949)**: `sh tools/quickcheck.sh` (harness, changed tests, core, Node scorecard vs origin/beta);
 `scorecard.py ab 'FLAG=true'`; strings deal gate `node tools/lab/strdeal.mjs --n=50 | python3 tools/lab/fitgate.py`; deal lab
 `node tools/lab/deal.mjs --n=200` + `scoreboard.py` / `recordfit.py score` / `rfit3.py`; `tools/lab/pick_fresh.py` picks TODAY
-grooves; `tools/lab/notes.mjs saved:fN` = any groove's note roll. Fresh grooves left: f13, f19 (LIVE), f30 (FRENCH),
-f29 (ITALO, few hook gaps); append a batch (`fresh_grooves.mjs --seed0 --from`).
+grooves; `tools/lab/notes.mjs saved:fN` = any groove's note roll. Fresh grooves left: f13, f19, f40 (LIVE), f30 (FRENCH),
+f38, f41 (ITALO); append a batch (`fresh_grooves.mjs --seed0 --from`).
 
 **Known gaps (not fixed):** the audio voices draw from the same `Math.random` as the note decisions, so NOTE_ONLY plans re-dice
 notes vs playback (Chrome scorecard is the ruler for a main publish); a re-applied saved groove rewrites perc/hook bars 5-8

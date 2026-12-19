@@ -1,0 +1,44 @@
+# The hook generator (lab only)
+
+Hook cards written by a generator, cut down by filters, picked by Wim's ear, appended to `HOOK_LIB` as ordinary cards
+(Wim 2026-12-19: hybrid, "generated into patterns before"). Lane file: `docs/handoffs/hook-generator.md`. Nothing here
+changes what users are dealt: candidates reach the app only as TODAY items (`src/js/21b-hook-gen.js`, kind `hookgen`).
+
+    # 1. write candidates (seeded: the same --seed gives the same cards; out/raw-*.json is gitignored for that reason)
+    for w in live italo french; do node tools/hookgen/gen.mjs --world=$w --n=300 > tools/hookgen/out/raw-$w.json; done
+    # 2. plan each candidate + the dealable library cards over the world's own grooves (4 in its scale, 2 x six scales) ~2 min
+    for w in live italo french; do node tools/hookgen/plan.mjs --world=$w --cands=tools/hookgen/out/raw-$w.json > /tmp/plan-$w.jsonl; done
+    # 3. filters (a) portability (b) faults (c) phrase numbers (d) RECORD FIT tie-break (e) distinct -> ranked file   ~1.5 min
+    for w in live italo french; do python3 tools/hookgen/filter.py $w /tmp/plan-$w.jsonl tools/hookgen/out/raw-$w.json > tools/hookgen/out/ranked-$w.json; done
+    # 4. shortlist into the app, try every shortlisted card on the free fresh grooves through the item's own code path
+    python3 tools/hookgen/pick.py shortlist
+    node tools/hookgen/grooves.mjs f33 f34 ... > /tmp/grooves.jsonl
+    python3 tools/hookgen/assign.py /tmp/grooves.jsonl > tools/hookgen/out/batch1.json
+    # 5. keep only the cards the items use; then write the TODAY items (48a-today-items.js) from batch1.json
+    python3 tools/hookgen/pick.py final tools/hookgen/out/batch1.json
+
+| file | what |
+|---|---|
+| `gen.mjs` | phrase skeletons per role (MELODY call + answer on one rhythm, LINE one long line + tag, RIFF one-bar cell x3 + turn, half of them `stay`, ARP chord figures that follow the chords), rhythm cells per beat, key-step pitches with chord notes on the beats and on long notes (`tools/cards/rewrite.py`'s degree -> chord-tone + scale-step conversion), range <= 10 degrees, register drawn |
+| `plan.mjs` | candidates appended to `HOOK_LIB` inside the run only, applied like `tools/lab/matrix.mjs` applies a card, 8 bars planned with `NOTE_ONLY` |
+| `filter.py` | the gates are the LIBRARY's own numbers in the same grooves: worst scale context <= the library's 75th percentile, mean <= its median; own-scale trouble and hook x strings rubs <= its median; played phrase length / phrases / call inside the world's records' p10-p90 (`tools/lab/bands_world.json`); not alike a library card or a better candidate (rhythm + contour) |
+| `pick.py` | shortlist (role caps) and final card list -> `src/js/21b-hook-gen.js` (generated) |
+| `grooves.mjs` + `assign.py` | each shortlisted card on each free fresh groove of its world via `grooveApply` + `hookGenSide`; a pairing counts when its trouble is no worse than the dealt hook's + 2, the hook sounds in 6+ bars, no more strings rubs; greedy best-first, one item per card, two per groove |
+
+## Batch 1 (2026-12-19, beta v1.957): 21 TODAY items on f33..f47
+
+900 candidates (300 per world), 153 survive the filters (LIVE 59, ITALO 85, HOUSE 9), 21 on TODAY (LIVE 8, ITALO 5,
+HOUSE 8). Played in the dealer's grooves, survivors against the library cards in the same grooves (records in brackets):
+
+| world | phrase length, beats | phrases / 8 bars | hook sounds, % of loop | own-scale trouble | trouble over six scales |
+|---|---|---|---|---|---|
+| LIVE | 9.9 vs 4.4 (12.8) | 2.6 vs 5.7 (3.3) | 56 vs 27 (~57) | 1.4 vs 6.0 | 7.3 vs 16.0 |
+| ITALO | 16.4 vs 4.6 (13.1) | 2.1 vs 6.1 (3.4) | 61 vs 29 | 1.7 vs 6.3 | 8.7 vs 12.2 |
+| HOUSE | 17.4 vs 5.7 (15.4) | 2.1 vs 6.5 (3.1) | 73 vs 35 | 6.1 vs 9.1 | 8.6 vs 11.8 |
+
+What the first batch taught the generator (rules already changed): riffs walking through the key had the worst trouble
+of every role (24 vs 12), so riffs now use root / fifth / octave with a third now and then and a short approach note;
+riffs that stay at home broke in most HOUSE scales, so half the riffs follow the chord. Open for batch 2: the played
+line still moves by step less than the records (14-29 % vs 32-41 %) and ITALO leaps a lot (48 %: riff octaves, arp
+figures); HOUSE survives the portability gate least (224 of 300 cut). The band's talk map can rest the hook (an
+ANSWERS THE HOOK card with a bar of air plays the hook in bar 1 of 4 only), so the phrase numbers are the played ones.
