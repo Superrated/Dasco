@@ -272,6 +272,50 @@ ALL the other chosen layers (scored against the whole band, not just the bass).
 Wim's answers (2026-12-18): the chosen card stays as the 4th; a bass change flags the later layers; the strings play the
 response, and it replaces ANSWERS THE HOOK.
 
+### Parked for later — DX curated bank (Wim, 2026-12-19)
+
+Queued after the current engine phases (RECORD FIT included); not started.
+
+- **Goal:** one built-in bank of ~16–32 DX7-format patches, blind-rated in TODAY and level-matched, that the
+  dealer may draw from.
+- **Why it is cheap:** the six-operator engine in `mi-worklet.js` (Plaits 1.2 port) already plays packed 128-byte
+  DX7 voices (`dx64` in `src/js/44f-patch-data.js`); a 32-voice .syx bank is 32 of those in a row. Today only the
+  8 Plaits-bank patches use it, all hook/lead.
+- **Source: Plaits' own banks only** (Wim, 2026-12-19: make the best use of the engines we have). Plaits ships 96
+  DX patches (`syx_bank_0..2`, MIT), already in the `dx64` format; 8 are in Dasco. The full decoded list with a
+  role shortlist is in `docs/plaits-dx-banks.md`. No Yamaha, Legowelt or other outside files, so no licence
+  question.
+- **Shortlist (23):** bass — SOLID BASS (the Lately Bass twin), BASS 1, ELEC BASS, SYN-BASS 2, Mooger Low; keys —
+  FENDER 1, WINTRHODES, RS-EP C, CLAV-E.PNO; mallets/bells — MARIMBA, VIBE 1, TUB BELLS, BELL C; organ — E.ORGAN 3,
+  60-S ORGAN; pads/strings — STRINGS 3, STRINGS 7, SYN-ORCH, M1 PADS, ICE PAD 2; brass/lead — BRASS 6 BC, CS 80,
+  ANALOG A.
+- **Caveat 1 — wiring:** the DX voice pool plays hook/lead only today; the bass and keys patches need it wired to
+  those parts (plus a headless perf run with a six-operator pad holding chords on the A56).
+- **Caveat 2 — level and ear:** every new patch gets a level trim and a blind TODAY rating against the current
+  sound for that role before it can be dealt.
+- **After it, optional:** LOAD BANK for producers in FULL mode — pick a .syx, see the 32 names, audition over the
+  groove, star keepers, auto level-trim and auto-tag (bass / pluck / pad). User banks are never dealt, only
+  picked in TWEAK and MY CARDS.
+
+### Parked for later — Juno-106 patch mapper (Wim, 2026-12-19)
+
+Queued next to the DX curated bank, after the current engine phases; not started.
+
+- **Goal:** read Juno-106 patches and turn them into hook-voice patches (`HOOK2` in `src/js/44f-patch-data.js`),
+  then calibrate and blind-rate the best in TODAY. Aim: more warm, chorused French-touch sounds.
+- **Why the Juno first:** a patch is only 18 bytes of program data (one DCO with saw / pulse + PWM / sub / noise,
+  HPF, 24 dB low-pass, one ADSR, LFO, Chorus I/II). Nearly every parameter already exists in the hook voice
+  (osc layers, 24 dB ladder, envelopes, `cho`), and the parameter curves are well documented.
+- **Steps:** (1) a parser for the 18-byte patch / .syx bank; (2) a mapping table Juno value → Dasco units (cutoff
+  curve, env times, PWM, chorus I/II depth/rate), calibrated by rendering reference notes against published
+  measurements; (3) map a shortlist, level-trim, and add TODAY items against the current hook sounds.
+- **Sources:** community Juno-106 .syx banks (e.g. presetpatch.com); the official factory 128 are Roland Cloud
+  only (need its JUNO-106 plugin), so not a free source. Licence check before anything ships.
+- **Caveat:** knob values do not transfer 1:1; every mapped patch is a starting point that needs the calibration
+  pass, by measurement and then by ear.
+- **Later, maybe:** OB-Xd community banks (.fxb, 0–1 knob values; scaling from OB-Xd's GPL source; its 12 dB SEM
+  mode has no ladder match; bank terms vary) for brass, pads and the brass answers.
+
 ## Rule review — every settled rule against this goal
 
 Verdicts: **keep** (evidence supports it or it costs this goal nothing), **test** (could be holding the goal back;
