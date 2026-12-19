@@ -82,6 +82,26 @@ Fresh grooves: f25..f32 appended (`48e-fresh-grooves-25.js`; `fresh_grooves.mjs 
 - Rhythm by interlock (gaps / answers between parts on the grid), not totals. `interplay.py` has the measures.
 - Each rule behind a flag, TODAY items where it changes the deal (TN_TRANS kinds for deal-time changes).
 
+Added 2026-12-19 (Wim, from the groove engine rating: "add 2 and 3 to the record fit phase 3 handoff"):
+
+- **The hook first: it is the ceiling.** Of Wim's 23 rated grooves none got 5 stars (6 at 4, 9 at 3, 8 at 2 or fewer;
+  `docs/listening/interplay-2026-12-18.md`), and he called the hook "meh"; the hook's scorecard clash is 10.2 % against
+  the records' ~1-5 %. Accompaniment that fits better cannot lift a groove past its hook. So in stage 3 the hook gets its
+  own rules before the others: RECORD FIT's hook features (contour, step share, register, phrase length, rests, its
+  pentatonic leniency above) steer which hook cards the dealer shows, and its clash against the chords is scored with the
+  looser rule, not ignored. Not a new hook note language (Wim, 2026-12-17: not needed, don't re-propose it): the dealer
+  picks and fits the hooks that exist.
+- **One owner for "who plays when".** The engine is a stack of passes that each decide timing on their own (the fitter
+  `ansFit*`, the strings pass, the phrase-end stack `PEND`, hook flourishes, LOOP 8's `str8Answer` / `phrase8Pat`, the
+  pad stretch `strPadMul`, the band's own string hits), and they collide. Found on 2026-12-18 alone: answer notes
+  stretched x2-3 ringing into the hook's next call; bars 5-8 varied twice (the ANSWER step's patB and `str8Answer`); the
+  hook's bar-8 flourish filling the gap the strings / brass answer (most of the fitter's and BRASS STABS' leftover
+  "inside" faults). Rule for stage 3: every new dealer rule reads the talk map (`talkOcc` / `talkHookBar`, 24b-talk.js)
+  as the one record of who has the floor, and decides nothing about timing on its own. When a rule needs timing the map
+  does not hold (flourishes are played, not written), add it to the map, don't guess it in the pass. Alongside: delete
+  the flags (and their old paths) of every item Wim has rated (the CLAUDE.md rule), so the number of paths through
+  the code stops doubling.
+
 ## Stage 4 — the judge inside REDEAL ON RETURN
 
 Port `features()` + the logistic weights to JS (≈150 lines, `recordfit.json` loaded like data/*.json). On a redeal the
