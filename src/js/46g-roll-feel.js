@@ -313,15 +313,24 @@ function drawRoll() {
   }
   /* v1.0: the chords' roll names each bar's chord */
   if (p === 'keys') {
-    g.font = `700 ${11 * d}px 'Barlow Condensed',sans-serif`;
+    /* v1.974 with the CHORDS row gone these names are the chord buttons: bigger pills with a ▾ */
+    const tap = typeof CHORD_ROW !== 'undefined' && !CHORD_ROW;
+    g.font = `700 ${(tap ? 13 : 11) * d}px 'Barlow Condensed',sans-serif`;
     g.textAlign = 'left';
     g.textBaseline = 'top';
     for (let k = 0; k < 4; k++) {
-      const n = chordName(slotAt(k)) + (S.chordRate === 2 ? ' / ' + chShort(slotAt(k + 4)) : '');
-      g.fillStyle = 'rgba(29,20,24,.75)';
-      g.fillRect(X(k * 16) + 2 * d, 2 * d, g.measureText(n).width + 6 * d, 13 * d);
+      const n = chordName(slotAt(k)) + (S.chordRate === 2 ? ' / ' + chShort(slotAt(k + 4)) : '') + (tap ? ' ▾' : '');
+      g.fillStyle = tap ? 'rgba(29,20,24,.88)' : 'rgba(29,20,24,.75)';
+      const pw = Math.min(g.measureText(n).width + (tap ? 10 : 6) * d, 16 * sw - 4 * d),
+        ph = (tap ? 18 : 13) * d;
+      g.fillRect(X(k * 16) + 2 * d, 2 * d, pw, ph);
+      if (tap) {
+        g.strokeStyle = 'rgba(243,230,208,.35)';
+        g.lineWidth = 1 * d;
+        g.strokeRect(X(k * 16) + 2.5 * d, 2.5 * d, pw - 1 * d, ph - 1 * d);
+      }
       g.fillStyle = '#f3e6d0';
-      g.fillText(n, X(k * 16) + 5 * d, 3 * d);
+      g.fillText(n, X(k * 16) + (tap ? 7 : 5) * d, (tap ? 4 : 3) * d);
     }
     g.textBaseline = 'middle';
   }

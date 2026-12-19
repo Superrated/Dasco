@@ -9950,12 +9950,13 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 }
 #box.lfosheet .lforow {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin: 2px 0 10px;
 }
 #box.lfosheet .lforow button {
   flex: 1 1 0;
-  min-width: 0;
+  min-width: 15%;
   min-height: 44px;
   padding: 0 4px;
   font-size: var(--t-xs, 12px);

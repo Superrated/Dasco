@@ -19,7 +19,8 @@ const LFO_RATES = [
   [8, '1/2 BAR'],
   [16, '1 BAR'],
   [32, '2 BARS'],
-  [64, '4 BARS']
+  [64, '4 BARS'],
+  ['ch', 'PER CHORD'] /* v1.974 (Wim): restarts on every chord change, like a filter envelope */
 ];
 /* how far it swings, in octaves either side of the knob */
 const LFO_DEPTHS = [
@@ -28,6 +29,7 @@ const LFO_DEPTHS = [
   [1.5, 'DEEP'],
   [2.2, 'WILD']
 ];
+const LFO_END = 0.999; /* a step's ramp ends just before the next step, inside the same cycle */
 const lfoOk = p => LFO_PARTS.includes(p);
 function lfoOf(p) {
   const L = (S.lfo || {})[p];
@@ -42,8 +44,42 @@ function lfoShape(sh, ph) {
   if (sh === 'sq') return ph < 0.5 ? 1 : -1;
   return -Math.cos(2 * Math.PI * ph);
 }
+/* v1.974 PER CHORD: where each chord starts and how long it lasts, per step of the 8-bar chord track (cached per track) */
+let LFO_SEG = null;
+function lfoSegs() {
+  const trk = typeof chordTrack === 'function' ? chordTrack() : null;
+  if (!trk || !trk.length) return null;
+  if (LFO_SEG && LFO_SEG.trk === trk) return LFO_SEG;
+  const n = trk.length,
+    ci = s => (trk[((s % n) + n) % n] || {}).ci,
+    st = new Array(n),
+    len = new Array(n);
+  /* a chord starts where the chord differs from the step before (a one-chord loop: one segment per bar) */
+  const starts = [];
+  for (let s = 0; s < n; s++) if (ci(s) !== ci(s - 1) || (s % 16 === 0 && trk.every(e => e.ci === trk[0].ci))) starts.push(s);
+  if (!starts.length) starts.push(0);
+  for (let i = 0; i < starts.length; i++) {
+    const a = starts[i],
+      b = i + 1 < starts.length ? starts[i + 1] : starts[0] + n;
+    for (let s = a; s < b; s++) {
+      st[s % n] = a;
+      len[s % n] = b - a;
+    }
+  }
+  return (LFO_SEG = { trk, n, st, len });
+}
 /* the LFO's value at a step of the loop (steps counted from the loop's start, fractions allowed) */
 function lfoVal(L, step) {
+  if (L.rate === 'ch') {
+    const G = lfoSegs();
+    if (G) {
+      const i = ((Math.floor(step) % G.n) + G.n) % G.n,
+        a = G.st[i],
+        into = (((step - a) % G.n) + G.n) % G.n;
+      return lfoShape(L.shape, Math.min(0.9999, into / G.len[i]));
+    }
+    return lfoShape(L.shape, step / 16);
+  }
   return lfoShape(L.shape, step / (L.rate || 16));
 }
 /* the cutoff it asks for at that step: the knob's cutoff times 2^(octaves) */
@@ -78,9 +114,10 @@ function lfoStep(t, x) {
         f.setValueAtTime(lfoHz(p, L, s), t);
         LFO_LIVE[p] = 1;
       }
-      /* a square's edge lands on the step instead of sliding across it */
-      if (L.shape === 'sq') f.setValueAtTime(lfoHz(p, L, s), t);
-      f.linearRampToValueAtTime(lfoHz(p, L, s + 1), t + x.d);
+      /* each 16th: set where it starts, ramp to just before the next one, so a jump (a square's edge, a ramp's
+         reset, PER CHORD's restart) lands on the step instead of sliding across it */
+      f.setValueAtTime(lfoHz(p, L, s), t);
+      f.linearRampToValueAtTime(lfoHz(p, L, s + LFO_END), t + x.d);
       const q = (LFO_Q[p] = (LFO_Q[p] || []).filter(e => e.t + e.d > ctx.currentTime));
       q.push({ t, s, d: x.d });
     } catch (e) {
@@ -101,11 +138,8 @@ function lfoKnob(p) {
     const e0 = q[0];
     f.setValueAtTime(e0 ? lfoHz(p, L, e0.s + Math.max(0, Math.min(1, (now - e0.t) / e0.d))) : lpfChan(p), now);
     for (const e of q) {
-      if (e.t > now) {
-        if (L.shape === 'sq') f.setValueAtTime(lfoHz(p, L, e.s), e.t);
-        else f.linearRampToValueAtTime(lfoHz(p, L, e.s), e.t);
-      }
-      f.linearRampToValueAtTime(lfoHz(p, L, e.s + 1), e.t + e.d);
+      if (e.t > now) f.setValueAtTime(lfoHz(p, L, e.s), e.t);
+      f.linearRampToValueAtTime(lfoHz(p, L, e.s + LFO_END), e.t + e.d);
     }
   } catch (x) {
     quiet(x);

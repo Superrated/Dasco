@@ -20,6 +20,9 @@ const regenKeep = p => {
   dirty();
 };
 const step3 = (v, a) => a[Math.min(a.length - 1, Math.floor(v * a.length))];
+/* v1.974 the chords' CHORDS row (off: the roll's chord names are the buttons) and the roll's tappable chord strip, px */
+let CHORD_ROW = false;
+const ROLL_CHORD_STRIP = 30;
 const FILT_RANGE = {
   bass: [150, 2500],
   chank: [1200, 16000],
@@ -1625,7 +1628,9 @@ function drawKnobs(p) {
   box.append(head);
   if (smpRows) smpRows.forEach(r => box.append(r));
   else if (chips.children.length) box.append(chips);
-  if (p === 'keys') {
+  /* v1.974 (Wim): the chord names on the roll are the chord buttons now (tap one, its sheet opens), so the CHORDS row
+     is gone and the roll has its height. CHORD_ROW = true brings the row back. */
+  if (p === 'keys' && CHORD_ROW) {
     const sr = el('div', 'kchips srow');
     sr.append(el('span', 'slab', 'CHORDS'));
     S.slots.forEach((ci, k) => {
@@ -1652,6 +1657,14 @@ function drawKnobs(p) {
         const r = rc.getBoundingClientRect(),
           f = Math.max(0, Math.min(0.999, (e.clientX - r.left - 30) / Math.max(1, r.width - 30)));
         ensureAudio();
+        /* v1.974 the chords' roll: a tap on the chord-name strip at the top picks that chord (the second half of a
+           bar is its second chord when the chords change twice a bar) */
+        if (p === 'keys' && !CHORD_ROW && e.clientY - r.top < ROLL_CHORD_STRIP) {
+          const bar = Math.floor(f * 4),
+            k = S.slots.length > 4 && f * 4 - bar >= 0.5 ? bar + 4 : bar;
+          slotSheet(k, () => drawKnobs(p));
+          return;
+        }
         mineOpen(p);
         S.mineBar = Math.floor(f * 4);
         S.mineStep = null;
