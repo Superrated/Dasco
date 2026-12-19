@@ -894,6 +894,93 @@ function fitScore(c, pat) {
   }
   return fitScoreIn(c, pat);
 }
+/* RECORD FIT stage 3 (2026-12-19, lane docs/handoffs/record-fit.md): three dealer rules from the corpus judge and the
+   research, one table, each behind its own flag. Measured on 200 deals against 217 records' 8-bar sections
+   (tools/lab/rfit3.py):
+   harm  STRICT HARMONY for keys, guitar, strings: a share of their notes ON THE BEAT that are chord tones (the chord's
+         own tones, its colour included) under T loses w per 10 points. Records 72-84 % (triad), dealt keys 69 / strings
+         74; the judge's harmony measures carry its picks. A hook whose notes all sit in the key's pentatonic gets half
+         the chord-rub weight (pentaW): a pentatonic melody may float over the chords.
+   sync  WHOLE-GROOVE SYNCOPATION, not per part: the share of the band's starts off the beat (keys, guitar, strings,
+         bass, hook, with the candidate) more than `free` from `mid` loses w per 10 points. Records 59 % (middle half
+         52-67), dealt 65 %: Witek's inverted U, medium syncopation moves most.
+   lock  INTERLOCK: of the 16ths where a pitched part starts, records have 41 % with one part alone and 27 % with three
+         or more together; dealt 48 / 19 (the parts take turns too much, land together too little: keys with guitar 48
+         against 65 %, shared pushes 22 against 39). Distance past `free` from those loses w per 10 points; the guitar's
+         old penalty for starting with the bass waits while this rules.
+   Not HOUSE (FRENCH): the MIDI corpus is not its target (Wim), as in stages D and E. Only when at least two other
+   pitched parts are chosen (a band to fit). Flags: RFIT_HARM_OFF, RFIT_SYNC_OFF, RFIT_LOCK_OFF (tnResetAB: sync and lock
+   on). HARM IS OFF: counted against the chord the app really plays (its colour included), keys / guitar / strings already
+   sit on chord tones 86-92 % of their beat notes (200 deals); the judge's gap was its triad estimate, so the rule only
+   moved deal noise. It stays reachable (RFIT_HARM_OFF = false) for a later look. The hook's half has its own flag,
+   RFIT_PENTA_OFF, and is ON: Wim (2026-12-19, record-fit.md): the hook first, its clash against the chords scored with
+   the looser rule, not ignored. */
+let RFIT_PENTA_OFF = false /* the hook's looser rule: on (Wim, 2026-12-19: the hook first, its clash scored with the looser rule) */,
+  RFIT_HARM_OFF = true /* off: measured inert, see above */,
+  RFIT_SYNC_OFF = false,
+  RFIT_LOCK_OFF = false;
+const RFIT3 = {
+  harm: { T: 80, w: 0.35, pentaW: 0.5 },
+  sync: { mid: 60, free: 6, w: 0.35 },
+  lock: { lone: 41, pile: 27, free: 6, w: 0.3 }
+};
+const rfit3On = k =>
+  !(k === 'harm' ? RFIT_HARM_OFF : k === 'penta' ? RFIT_PENTA_OFF : k === 'sync' ? RFIT_SYNC_OFF : RFIT_LOCK_OFF) && S.world !== 'french' /* the Sound World, as SPREAD / HARM read it */;
+/* every note of the hook in the key's pentatonic (major or minor by the scale's third) */
+function rfitPenta(N) {
+  const P = SCALE[2] === 4 ? [0, 2, 4, 7, 9] : [0, 3, 5, 7, 10];
+  let n = 0;
+  for (const ns of N || []) for (const m of ns || []) if (isFinite(m)) {
+    n++;
+    if (!P.includes((((Math.round(m) - S.key) % 12) + 12) % 12)) return false;
+  }
+  return n >= 3;
+}
+function rfit3Terms(p, mineN, pat, pitched) {
+  const pl = S.players;
+  let x = 0;
+  if (pitched.length < 2) return 0;
+  if (rfit3On('harm') && mineN) {
+    const slots = S.slots && S.slots.length ? S.slots : [0];
+    let on = 0,
+      ok = 0;
+    for (let s = 0; s < mineN.length; s += 4) {
+      const ns = (mineN[s] || []).filter(isFinite);
+      if (!ns.length) continue;
+      const ci = slots[Math.floor(s / 16) % slots.length] ?? 0;
+      if (!CH[ci]) continue;
+      const ct = chordNotes(ci, 48, true).map(q => ((q % 12) + 12) % 12);
+      for (const m of ns) {
+        on++;
+        if (ct.includes(((Math.round(m) % 12) + 12) % 12)) ok++;
+      }
+    }
+    if (on >= 3) x -= (RFIT3.harm.w * Math.max(0, RFIT3.harm.T - (100 * ok) / on)) / 10;
+  }
+  if (rfit3On('sync') || rfit3On('lock')) {
+    const grids = [onsets(pat), ...pitched.map(q => onsets(pl[q].pat))].map(g => new Set([...g].map(i => i % 64))),
+      cnt = Array(64).fill(0);
+    grids.forEach(g => g.forEach(i => cnt[i]++));
+    let all = 0,
+      off = 0;
+    grids.forEach(g => g.forEach(i => {
+      all++;
+      if (i % 4) off++;
+    }));
+    if (rfit3On('sync') && all >= 12) {
+      const o = (100 * off) / all;
+      x -= (RFIT3.sync.w * Math.max(0, Math.abs(o - RFIT3.sync.mid) - RFIT3.sync.free)) / 10;
+    }
+    const st = cnt.filter(v => v > 0);
+    if (rfit3On('lock') && st.length >= 8) {
+      const lone = (100 * st.filter(v => v === 1).length) / st.length,
+        pile = (100 * st.filter(v => v >= 3).length) / st.length,
+        L = RFIT3.lock;
+      x -= (L.w * (Math.max(0, Math.abs(lone - L.lone) - L.free) + Math.max(0, Math.abs(pile - L.pile) - L.free))) / 10;
+    }
+  }
+  return x;
+}
 function fitScoreIn(c, pat) {
   const base = fitScore0(c, pat);
   if (!['bass', 'keys', 'chank', 'lead', 'hstr', 'perc'].includes(c.p) || !pat || !pat.length) return base;
@@ -908,7 +995,9 @@ function fitScoreIn(c, pat) {
   if ((c.p === 'chank' || c.p === 'hstr') && reached('bass') && pl.bass.pat) {
     const b16 = new Set([...onsets(pl.bass.pat)].map(i => i % 16)),
       m = [...onsets(pat)].map(i => i % 16);
-    x -= (c.p === 'hstr' ? 0.6 : 0.3) * (m.length ? m.filter(i => b16.has(i)).length / m.length : 0);
+    /* RECORD FIT stage 3 (interlock): records land the guitar ON the bass (61 % of its starts, dealt 51 %), so this
+       guitar penalty waits while the interlock term below rules; the strings keep theirs (they answer) */
+    if (c.p === 'hstr' || !rfit3On('lock')) x -= (c.p === 'hstr' ? 0.6 : 0.3) * (m.length ? m.filter(i => b16.has(i)).length / m.length : 0);
   }
   /* v1.497 (2) BAND DENSITY BUDGET: total pitched onsets a bar, not an average that never triggers. The 20-groove
      test averaged 3.4 pitched parts sounding per 16th with the hook buried (3.8 notes/bar against guitar 18.5).
@@ -1067,8 +1156,11 @@ function fitScoreIn(c, pat) {
           if (rubsOn(m, slots[Math.floor(s / 16) % slots.length] ?? 0)) bad++;
         })
       );
-      if (nn) x -= 1.5 * (bad / nn);
+      /* RECORD FIT stage 3: a pentatonic hook may float over the chords (Temperley's melodic-harmonic divorce): its
+         chord rubs weigh half */
+      if (nn) x -= (c.p === 'lead' && rfit3On('penta') && rfitPenta(mineN) ? RFIT3.harm.pentaW : 1) * 1.5 * (bad / nn);
     }
+    if (['keys', 'chank', 'hstr'].includes(c.p)) x += rfit3Terms(c.p, mineN, pat, pitched);
   }
   /* v1.497 (4) A SINGABLE HOOK: stepwise motion and a motif that repeats (bar 2 echoing bar 1) score up. The test
      hooks moved stepwise only 40% of the time; the dealer never rewarded melody, only avoiding the bass. */
@@ -1409,6 +1501,11 @@ function dealSig(c) {
     /* chord cards: the chords and how they feel in plain words, so two cards never read the same */
     if (c.p === 'keys' && c.f && Array.isArray(c.f.chords) && typeof cardFeel === 'function')
       return c.f.chords.join('.') + '|' + (c.f.rate || 1) + '|' + cardFeel(c);
+    /* THE SEATS (2026-12-19): a card made from the hook is its way of answering; two ways are never twins. The rhythm of
+       bars 1-2 alone called two answers that both wait for the hook's first gap the same card ('' and ''), and the twin
+       rule swapped a seat for a library card the fitter never saw (GUITAR LICK -> LOFT STAB: 8 seat cards in 50 deals).
+       SEATS_OFF = as before. */
+    if (!SEATS_OFF && c.p === 'hstr' && c.f && c.f.fromHook) return 'hook|' + c.f.fromHook + '|' + (c.f.space || '');
     const pv = previewPat(c) || [];
     /* chord cards: the rhythm AND the chords (other chords on the same rhythm are a real choice) */
     return (

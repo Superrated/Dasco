@@ -108,4 +108,21 @@ export function register(t) {
       assert.equal(x.off, null, x.id + ': on the sheet');
     }
   });
+
+  /* THE SEATS (2026-12-19): two cards made from the hook are never twins (dealSig keys them by their way), so the twin rule
+     no longer swaps a seat for a library card the fitter never saw; SEATS_OFF = the bars 1-2 rhythm signature as before. */
+  t.test('answer_step_hook_ways_are_never_twins', async () => {
+    const app = await loadWholeApp();
+    const r = JSON.parse(
+      evalIn(
+        app,
+        `(()=>{${SETUP}${load('f4')}const a={p:'hstr',f:{fromHook:'lick'}},b={p:'hstr',f:{fromHook:'brass'}},c={p:'hstr',f:{fromHook:'answer',space:'bar'}},d={p:'hstr',f:{fromHook:'answer',space:'two'}};
+          const on=[dealSig(a)!==dealSig(b),dealSig(c)!==dealSig(d),dealSig(a)===dealSig({p:'hstr',f:{fromHook:'lick'}})];
+          SEATS_OFF=true;const off=/^hook\\|/.test(dealSig(a));SEATS_OFF=false;
+          return JSON.stringify({on,off})})()`
+      )
+    );
+    assert.deepEqual(r.on, [true, true, true], 'two ways (or two spacings) are two cards; the same way is one');
+    assert.equal(r.off, false, 'SEATS_OFF: the signature is the rhythm again');
+  });
 }

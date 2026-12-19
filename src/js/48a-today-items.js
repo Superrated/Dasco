@@ -1887,6 +1887,40 @@ const TODAY = [
     grv: 'f31',
     str: { fromHook: 'arp' }
   },
+  /* RECORD FIT stage 3 (2026-12-19; 47-groove.js RFIT3, rfit3Terms): the dealer's interlock and whole-groove syncopation
+     rules. A deal-time A/B (TN_TRANS: side B = side A's groove with only the guitar from B's own deal); seeded deals where
+     the rules change the dealt guitar only (keys and hook the same; found through tnSetup's own deal, checked by
+     record_fit_stage3_dealer_rules): philly 11 (LIVE), rink 24 (BOOGIE), munich 31 (ITALO). A dealt item, not a saved groove: the fresh-groove rule does not apply. */
+  {
+    id: 'rfdeal-gtr-live',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · LIVE: THE GUITAR LOCKS WITH THE BAND',
+    q: 'A new LIVE groove. Only the guitar differs. On one side the dealer picked it as before; on the other it also asked how the guitar lands with the band (records land more parts together and play a little less off the beat). Which groove would you rather hear again?',
+    kind: 'rfdeal',
+    sides: [true, false],
+    seed: 11,
+    pack: 'philly'
+  },
+  {
+    id: 'rfdeal-gtr-boogie',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · BOOGIE: THE GUITAR LOCKS WITH THE BAND',
+    q: 'A new BOOGIE groove. Only the guitar differs. On one side the dealer picked it as before; on the other it also asked how the guitar lands with the band (records land more parts together and play a little less off the beat). Which groove would you rather hear again?',
+    kind: 'rfdeal',
+    sides: [true, false],
+    seed: 24,
+    pack: 'rink'
+  },
+  {
+    id: 'rfdeal-gtr-italo',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · ITALO: THE GUITAR LOCKS WITH THE BAND',
+    q: 'A new ITALO groove. Only the guitar differs. On one side the dealer picked it as before; on the other it also asked how the guitar lands with the band (records land more parts together and play a little less off the beat). Which groove would you rather hear again?',
+    kind: 'rfdeal',
+    sides: [true, false],
+    seed: 31,
+    pack: 'munich'
+  },
   /* FILTER MOVES THE LADDER (2026-12-18, 43-mi.js fladOn/fladMul/lpfChan, FLAD_OLD). Both sides have the hook's FILTER knob
      at the same spot; on one it closes/opens only the tone filter after the voice (as before), on the other it moves the
      synth's own ladder (resonance and envelope ride along). lpfR = the knob's position as a ratio of its home. */
@@ -2192,6 +2226,9 @@ const TODAY_KEEP = [
   'strvox-f26-italo',
   'hookoct-f14-italo',
   'hookoct-f24-french',
+  'rfdeal-gtr-live' /* RECORD FIT stage 3 (2026-12-19) */,
+  'rfdeal-gtr-boogie',
+  'rfdeal-gtr-italo',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2272,7 +2309,10 @@ const TODAY_NOW = [
   'strvox-f28-live',
   'strvox-f26-italo',
   'hookoct-f14-italo',
-  'hookoct-f24-french'
+  'hookoct-f24-french',
+  'rfdeal-gtr-live' /* RECORD FIT stage 3 (2026-12-19): the dealer's interlock and syncopation rules, guitar only */,
+  'rfdeal-gtr-boogie',
+  'rfdeal-gtr-italo'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

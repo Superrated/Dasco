@@ -10,6 +10,14 @@ State: stages 1 (talk map), 2 (the fitter), **3 (the ANSWER step)** and **4 (the
 LICK, SYNTH ARP, every seat in all four styles)** are on beta. Next: Wim's ear on the TODAY items, then **stage 5: the vocal in
 the talk map** (spec in Stages below).
 
+Added by the RECORD FIT chat (v1.955, 2026-12-19), which had built the same three seats in parallel and dropped its own for
+these: (1) THE TWIN FIX ported: `dealSig` keys a card made from the hook by its way (`SEATS_OFF` = as before). The twin rule
+compared bars 1-2 only, so two answers that both wait for the hook's first gap read as twins ('' and '') and a seat was swapped
+for a library card the fitter never saw (8 seat cards in 50 deals -> 0; lab 50 x 4: cards with a fault 10.5 -> 9.0 %,
+hand-overs 4.8 -> 4.5); test `answer_step_hook_ways_are_never_twins`. (2) LEVELS, not changed (a taste call): on the same
+figure as BRASS SECTION (`tools/seats/level.mjs`, voice only), ORGAN STAB sits with BRASS STAB (-34.7 dB both),
+SYNTH ARP ~1 dB and GUITAR LICK ~4 dB under the brass section's line; if Wim hears the lick quiet, TRIM.hstr.pgtrlick +4.
+
 Waiting for Wim's ear (do not build on them as if decided):
 - THE SEATS (`BRASS_SEAT_OFF`, `SEATS_OFF` = not dealt): `seat-brass-f25-live`, `seat-brass-f32-italo`, `seat-keys-f27-french`,
   `seat-lick-f4-live`, `seat-arp-f31-live`.

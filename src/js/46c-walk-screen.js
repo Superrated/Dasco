@@ -1318,7 +1318,7 @@ function pickKey(c, silent) {
   S.walk.cur.key = c;
   const base = pcNear(c.key, 60),
     sc = SCALES[c.scale].s,
-    t0 = ctx.currentTime + 0.05,
+    t0 = ctx ? ctx.currentTime + 0.05 : 0 /* no audio (Node, NOTE_ONLY): a silent pick needs no clock */,
     st = 60 / S.bpm / 2;
   /* v1.181 silent: a test groove picks its key without the scale run (it played on top of the groove) */
   if (silent) {

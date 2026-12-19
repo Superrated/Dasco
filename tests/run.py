@@ -3930,7 +3930,7 @@ async def strings_from_the_hook_cards_in_the_app(b, url):
       o.def=(S.walk.cards.hstr||[]).filter(c=>c.f&&c.f.fromHook).length;o.flags0=[PAIRAVOID_OLD,HOOKSTR_OLD];
       HOOKSTR_OLD=false;PAIRAVOID_OLD=false;delete S.walk.cards.hstr;goStep(WALK.indexOf('hstr'));await W(120);
       const G=(S.walk.cards.hstr||[]).filter(c=>c.f&&c.f.fromHook);o.titles=G.map(c=>c.title);o.n=(S.walk.cards.hstr||[]).filter(c=>c&&c.f&&!c.mine).length;
-      o.shown=[...document.querySelectorAll('#wcards button')].map(x=>x.textContent).filter(t=>/THE HOOK|IN THE GAPS/.test(t)).length;
+      o.shown=[...document.querySelectorAll('#wcards button')].map(x=>x.textContent).filter(t=>G.some(c=>t.includes(c.title))).length;o.known=Object.values(STR_HOOK).map(h=>h.n);
       o.cards=[];
       for(const c of G){try{pickCard(c);await W(150);const pat=S.players.hstr.pat||[];
           let n=0;const keep=MT;MT=(p,...a)=>{if(p==="hstr")n++;return keep(p,...a)};for(let k=0;k<60&&!n;k++)await W(200);MT=keep;
@@ -3943,7 +3943,8 @@ async def strings_from_the_hook_cards_in_the_app(b, url):
       tnResetAB();o.flags1=[PAIRAVOID_OLD,HOOKSTR_OLD,GROWNVAR_OLD];return o}''')
     check(r['def'] >= 1 and r['flags0'] == [False, False], f"flags default on, a generated card is dealt: {r['def']} {r['flags0']}")
     # v1.935 CALL AND RESPONSE deals ANSWERS THE HOOK again (the answer phrase); the v1.937 bass rewrite changed this seeded deal so it shows
-    check(r['n'] == 4 and len(r['titles']) >= 1 and set(r['titles']) <= {'WITH THE HOOK', 'COUNTERS THE HOOK', 'RUNS BACK TO THE HOOK', 'ANSWERS THE HOOK'} and r['shown'] == len(r['titles']), f"generated cards on the strings step: {r['titles']} shown {r['shown']} of {r['n']}")
+    # THE ANSWER STEP (v1.950) and THE SEATS (v1.952-953): places 2-4 are ways of responding, any card made from the hook
+    check(r['n'] == 4 and len(r['titles']) >= 1 and set(r['titles']) <= set(r['known']) and r['shown'] == len(r['titles']), f"generated cards on the strings step: {r['titles']} shown {r['shown']} of {r['n']}")
     check(not r['errs'], f"picking a generated card threw: {r['errs']}")
     for c in r['cards']:
         check(c['ev'] >= 1 and c['inside'] == 0 and c['played'] > 0 and c['spec'].get('fromHook'), f"a generated card has notes, none starting inside a hook note, and plays: {c}")

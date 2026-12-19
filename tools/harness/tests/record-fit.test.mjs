@@ -73,4 +73,44 @@ export function register(t) {
     assert.equal(r.items.length, 6, 'six TODAY items');
     assert.ok(r.items.every(x => x[1] && x[2] && x[3]), 'each replays a fresh groove, listed as used, in the queue: ' + JSON.stringify(r.items));
   });
+
+  /* RECORD FIT stage 3 (2026-12-19, 47-groove.js RFIT3): the dealer rules. Off = the dealer scores exactly as before
+     (a seeded deal gives the same cards); on = the interlock / syncopation terms reach keys, guitar and strings only, not
+     in FRENCH, and strict harmony is off by default; the rfdeal items deal a different guitar with keys and hook the same,
+     and the merged side B differs from side A in the guitar alone; tnResetAB puts sync and lock on, harm off. */
+  t.test('record_fit_stage3_dealer_rules', async () => {
+    const app = await loadWholeApp();
+    const r = JSON.parse(
+      evalIn(
+        app,
+        `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';
+          const title=k=>(S.walk.cur[k]||{}).title||null;
+          /* the sheet's own path: tnSetup deals each side (sides [true, false]: side 0 = the rules on, side 1 = off) */
+          const side=(it,sd)=>{TN={side:sd,cur:null};tnSetup(it);const sn=snapshot();return {snap:sn,t:['keys','chank','lead'].map(title),f:[RFIT_SYNC_OFF,RFIT_LOCK_OFF]}};
+          const items=TODAY.filter(x=>x.kind==='rfdeal'),out=[];
+          for(const it of items){const on=side(it,0),off=side(it,1);
+            /* the sheet plays side B as the cached side A with B's guitar (TN_CACHE: the same groove every open); side A as
+               it plays = the cached groove applied (grooveApply writes the bars 5-8 variations once, then they hold) */
+            grooveApply({s:JSON.parse(JSON.stringify(tnSnapGet(it,it.id+'|0'))),name:''});const A=snapshot();
+            const diff=Object.keys(A.players).filter(p=>JSON.stringify(A.players[p])!==JSON.stringify(off.snap.players[p]));
+            out.push({id:it.id,a:off.t,b:on.t,diff,off:!!it.off,flags:[on.f,off.f]})}
+          const g0=JSON.stringify(side(items[0],0).snap.players.chank.pat),again=g0===JSON.stringify(side(items[0],0).snap.players.chank.pat);
+          /* the terms: zero with every flag off, nothing for the hook, nothing in FRENCH */
+          RFIT_SYNC_OFF=RFIT_LOCK_OFF=RFIT_HARM_OFF=true;const z=rfit3Terms('chank',[[60]],Array(64).fill(null).map((_,i)=>i%2?{k:'R'}:null),['bass','keys']);
+          RFIT_SYNC_OFF=RFIT_LOCK_OFF=RFIT_PENTA_OFF=true;RFIT_HARM_OFF=false;tnResetAB();
+          return JSON.stringify({out,again,z,reset:[RFIT_SYNC_OFF,RFIT_LOCK_OFF,RFIT_HARM_OFF,RFIT_PENTA_OFF],trans:TN_TRANS.rfdeal})})()`
+      )
+    );
+    assert.equal(r.out.length, 3, 'three rfdeal items');
+    for (const x of r.out) {
+      assert.ok(!x.off, x.id + ': on the sheet');
+      assert.notEqual(x.a[1], x.b[1], `${x.id}: the rules deal another guitar (${x.a[1]} -> ${x.b[1]})`);
+      assert.deepEqual([x.a[0], x.a[2]], [x.b[0], x.b[2]], `${x.id}: keys and hook the same on both sides`);
+      assert.deepEqual(x.diff, ['chank'], `${x.id}: side B differs from side A in the guitar alone`);
+    }
+    assert.ok(r.again, 'opening a side again plays the same guitar');
+    assert.equal(r.z, 0, 'every flag off: the terms add nothing');
+    assert.deepEqual(r.reset, [false, false, true, false], 'tnResetAB: sync, lock and the hook\'s looser rule on, strict harmony off');
+    assert.deepEqual(r.trans, ['chank']);
+  });
 }

@@ -72,15 +72,46 @@ bass -0.3, strings -0.3, hook +0.2; keys/guitar chord tone on beat -1.0/-1.1.
 Fresh grooves: f25..f32 appended (`48e-fresh-grooves-25.js`; `fresh_grooves.mjs --from` no longer redeclares
 `TODAY_FRESH_USED`). Free now: f4, f13, f19, f25, f27, f29..f32.
 
-**NEXT CHAT STARTS HERE: stage 3** (stage 2's items can be rated in parallel; act on the ratings when they come).
+**NEXT CHAT STARTS HERE: stage 4, hook first** (port the judge to JS, use it on the hook deal before REDEAL ON RETURN; see
+Wim's note in stage 3. Stages 2 and 3 have items on the sheet; act on the ratings when they come).
 
-## Stage 3 — dealer rules from the research
+## Stage 3 — BUILT (beta v1.955), waits for Wim's ear: dealer rules
 
-- Strict harmony check for keys, guitar, strings when the dealer scores cards; a looser one for a pentatonic hook
-  (do not punish a hook for floating over the chords).
-- Judge syncopation for the whole groove (all parts' 16th-offbeat share), aim medium (records' band), not per part.
-- Rhythm by interlock (gaps / answers between parts on the grid), not totals. `interplay.py` has the measures.
-- Each rule behind a flag, TODAY items where it changes the deal (TN_TRANS kinds for deal-time changes).
+`RFIT3` + `rfit3Terms` in 47-groove.js (read by `fitScoreIn` for keys, guitar, strings; not HOUSE: `S.world` 'french', as
+stages D/E; only with two or more other pitched parts chosen, so the keys (dealt after the bass alone) are never steered:
+the keys-with-guitar move comes from the guitar). Numbers: `python3 tools/lab/rfit3.py deal.json [...]` (records from Dascopriv).
+What the 200 deals vs 217 records said first (v1.953): whole-groove 16th offbeats already medium (24 vs 26 %); the gap is
+elsewhere: parts sit off the beat more (65 vs 59 % of starts; the 8th "and" 41 vs 33), take turns more (lone 48 vs 41 %),
+land together less (3+ parts 19 vs 27 %, keys with guitar 43 vs 65, guitar with bass 51 vs 62, shared pushes 22 vs 39).
+Records interlock by landing TOGETHER, not by filling gaps.
+
+1. **Strict harmony** (`RFIT_HARM_OFF`, **off**): counted against the chord the app plays (its colour included), keys /
+   guitar / strings already sit on chord tones 86-92 % of their beat notes; the judge's keys gap was its triad estimate
+   (the caveat above). The rule only moved deal noise, so it ships off and stays reachable.
+1b. **The hook's looser rule** (`RFIT_PENTA_OFF`, **on**, Wim's note of 2026-12-19 below: the hook's clash scored with the
+   looser rule, not ignored): a hook whose notes all sit in the key's pentatonic pays half for its chord rubs. 18 of 200
+   hooks change; RECORD FIT hook +-0.000, groove +-0.000 on those deals. No TODAY item: swapping only the hook carries the
+   strings made from the other hook, so one groove cannot judge it alone (every item deals its hook with the rule off).
+2. **Whole-groove syncopation** (`RFIT_SYNC_OFF`, on): off-beat share of the band's starts more than 6 points from 60 loses
+   0.35 per 10. Alone: off 64.5 -> 63.7.
+3. **Interlock** (`RFIT_LOCK_OFF`, on): lone / 3+ together more than 6 points from 41 / 27 lose 0.3 per 10; the guitar's old
+   penalty for starting with the bass waits while this rules (strings keep theirs: they answer).
+
+Shipped (sync + lock + the hook's rule) vs all off, 200 deals, LIVE/BOOGIE/ITALO (FRENCH unchanged): off 64.5 -> 63.7 %
+(records 59), lone 48.0 -> 45.7 (41), 3+ together 19.2 -> 21.3 (27), keys with guitar 43 -> 56 (65); guitar beat chord tones
+87.5 -> 89.5, hook 82.0 -> 84.0. RECORD FIT (v2 judge) groove +0.014, guitar +0.040, keys +0.028, hook 0.000. Board pooled
+0.35 -> 0.35 (keys_gtr_same, gtr_bass_same, lone, beat_chank closer; and_chank, str_b4/b8, inb_chank, acc_beat further). Scorecard unchanged (deal-time: frozen grooves keep their cards).
+TODAY group RECORD FIT: `rfdeal-gtr-live` (philly 11), `rfdeal-gtr-boogie` (rink 24), `rfdeal-gtr-italo` (munich 31), kind
+`rfdeal` (TN_TRANS: side B = side A's groove with B's guitar). Guard: `record_fit_stage3_dealer_rules` (record-fit.test.mjs).
+**Wim's note of 2026-12-19 (pushed by the groove-rating chat while this stage was built), what it means for the next
+stage:** the hook first (the ceiling): RECORD FIT's hook features should steer which hook cards the dealer shows; built
+here only as the looser pentatonic rule. The rest needs the judge in JS (stage 4's port): do the port, use it for the hook
+deal first, then for REDEAL ON RETURN. One owner for who plays when: the stage 3 terms choose cards and decide no timing;
+the seats stage added `ansSeatNow` (no strings flourish on a seat) for the bar-8 collision he lists. Flag clean-up for
+rated items: not done here.
+Open: rhythm by gaps / answers (the lane's third bullet) is not built: the records point the other way (shared landings);
+`and_chank` drifted further (the guitar's own "and" share): a per-part "and" term is stage C ground Wim switched off.
+Fixed on the way: `pickKey` read the audio clock before its silent check (a seeded deal crashed in Node).
 
 Added 2026-12-19 (Wim, from the groove engine rating: "add 2 and 3 to the record fit phase 3 handoff"):
 
