@@ -239,6 +239,25 @@ Queued after the current engine phases (RECORD FIT included); not started.
   groove, star keepers, auto level-trim and auto-tag (bass / pluck / pad). User banks are never dealt, only
   picked in TWEAK and MY CARDS.
 
+### Parked for later — Juno-106 patch mapper (Wim, 2026-12-19)
+
+Queued next to the DX curated bank, after the current engine phases; not started.
+
+- **Goal:** read Juno-106 patches and turn them into hook-voice patches (`HOOK2` in `src/js/44f-patch-data.js`),
+  then calibrate and blind-rate the best in TODAY. Aim: more warm, chorused French-touch sounds.
+- **Why the Juno first:** a patch is only 18 bytes of program data (one DCO with saw / pulse + PWM / sub / noise,
+  HPF, 24 dB low-pass, one ADSR, LFO, Chorus I/II). Nearly every parameter already exists in the hook voice
+  (osc layers, 24 dB ladder, envelopes, `cho`), and the parameter curves are well documented.
+- **Steps:** (1) a parser for the 18-byte patch / .syx bank; (2) a mapping table Juno value → Dasco units (cutoff
+  curve, env times, PWM, chorus I/II depth/rate), calibrated by rendering reference notes against published
+  measurements; (3) map a shortlist, level-trim, and add TODAY items against the current hook sounds.
+- **Sources:** community Juno-106 .syx banks (e.g. presetpatch.com); the official factory 128 are Roland Cloud
+  only (need its JUNO-106 plugin), so not a free source. Licence check before anything ships.
+- **Caveat:** knob values do not transfer 1:1; every mapped patch is a starting point that needs the calibration
+  pass, by measurement and then by ear.
+- **Later, maybe:** OB-Xd community banks (.fxb, 0–1 knob values; scaling from OB-Xd's GPL source; its 12 dB SEM
+  mode has no ladder match; bank terms vary) for brass, pads and the brass answers.
+
 ## Rule review — every settled rule against this goal
 
 Verdicts: **keep** (evidence supports it or it costs this goal nothing), **test** (could be holding the goal back;
