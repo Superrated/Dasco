@@ -1,5 +1,5 @@
 /* THE GLUE (2026-12-19; docs/handoffs/glue.md). Piece 1, a bed in every groove (47-groove.js bedStep, BED_OFF): seeded
-   deals hold two or more holding keys cards, and with stab keys chosen every strings card holds. Piece 2, the band's
+   deals hold their world's holding keys cards (chords batch 2 stage B: 1 in LIVE / BOOGIE / HOUSE, 2 in ITALO and PHILLY), and with stab keys chosen every strings card holds. Piece 2, the band's
    shared pushes (24b-talk.js talkPushes / pushPat, PUSH_OFF): on saved fresh grooves the push moves notes, never adds
    one, lands two or more parts on the same 16th and never crosses the loop seam (every pass of the eight bars the
    same). Piece 3, the longer bass (22-pattern-libraries.js bassHold, BASSHOLD_OFF): the same starts, fewer silent 16ths,
@@ -28,7 +28,7 @@ export function register(t) {
           for(let i=0;i<6;i++){let sd0=7000+i*7919;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;newLoop(false);
             const st=STYLES[i%STYLES.length];pickStyle({w:st.w});const row={};
             for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){S.walk.step=WALK.indexOf(q);let D=dealPass(q);
-              if(q==='keys'){row.keysBeds=D.filter(bedOf).length;D=D.filter(c=>!bedOf(c)).concat(D.filter(bedOf))}
+              if(q==='keys'){row.keysBeds=D.filter(bedOf).length;row.need=bedKeysN();row.world=S.world;row.pack=S.pack;D=D.filter(c=>!bedOf(c)).concat(D.filter(bedOf))}
               if(q==='hstr'){row.stabKeys=bedCov(patFor('keys','A'))<BED.T;row.strBeds=D.filter(c=>c.mine||c.mem||bedOf(c)).length;row.n=D.length}
               applyCard(D[0])}
             out.push(row)}
@@ -36,7 +36,9 @@ export function register(t) {
       )
     );
     for (const row of r) {
-      assert.ok(row.keysBeds >= 2, 'every keys deal holds two holding cards: ' + JSON.stringify(row));
+      /* CHORDS BATCH 2 stage B, BEDS PER WORLD: 1 bed in LIVE / BOOGIE / HOUSE, 2 in ITALO and the PHILLY pack */
+      assert.ok(row.keysBeds >= row.need, 'every keys deal holds its world\'s holding cards: ' + JSON.stringify(row));
+      assert.equal(row.need, row.world === 'italo' || row.world === 'cosmic' || row.pack === 'philly' ? 2 : 1, 'beds per world: ' + JSON.stringify(row));
       if (row.stabKeys) assert.equal(row.strBeds, row.n, 'stab keys picked: every strings card holds: ' + JSON.stringify(row));
     }
     assert.ok(r.some(x => x.stabKeys), 'the stab-keys branch was exercised');

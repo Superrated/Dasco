@@ -104,6 +104,9 @@ const TN_SIDE = {
   basshold: v => (v ? 'THE BASS HOLDS ON' : 'AS DEALT') /* THE GLUE piece 3 */,
   lockpass: v => (v ? 'THE BAND LOCKS' : 'AS DEALT') /* THE LOCK PASS */,
   shapefill: v => (v ? 'NOTES WRITTEN FOR THIS GROOVE' : 'NOTES AS ON THE CARD') /* PHASE 4b SHAPE FILLER */,
+  kanchor: v => (v ? 'THE CHORDS LAND ON THE ONE' : 'AS DEALT BEFORE') /* CHORDS BATCH 2 stage B */,
+  kdens: v => (v ? 'FOUR HITS A BAR' : 'THINNED AS BEFORE'),
+  kone: v => (v ? 'SOME SINGLE NOTES' : 'CHORDS ONLY'),
   grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
@@ -186,6 +189,7 @@ function tnResetAB() {
   RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = false; /* RECORD FIT stage 3: the dealer rules on */
   RFIT_HARM_OFF = true; /* ... strict harmony built and measured inert (the parts already sit on chord tones): off */
   LOCKPASS_OFF = false; /* THE LOCK PASS (24b-talk.js): each new layer adapts the earlier ones (beta, waits for Wim's ear) */
+  KBED_OLD = KANCHOR_OFF = KDENS_OFF = KONE_OFF = false; /* CHORDS BATCH 2 stage B: beds per world, the bar anchor, keys density, single notes (beta, wait for Wim's ear) */
   SHAPEFILL_ON = false; /* PHASE 4b SHAPE FILLER (47h-shapefill.js): off until Wim has judged it; its items set their side */
   BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* THE GLUE: a bed in every groove, the band's shared pushes, the longer bass (beta, wait for Wim's ear) */
   STRVOX_OFF = HOOKOCT_OFF = false; /* RECORD FIT stage 2: string voicings, hook octaves (KEYS UP shipped, flag gone) */
@@ -327,8 +331,10 @@ const TN_TRANS = {
     colour: ['keys', 'chank'],
     sndmatch: ['hstr'] /* BASICS FIX 1: the deal's strings part alone carries the matched sound */,
     rfdeal: ['chank'] /* RECORD FIT stage 3: the guitar the dealer picks with or without the interlock / syncopation rules */,
-    rfhook: ['lead'] /* RECORD FIT stage 4 step 2: the hook the dealer picks with or without the judge (47g-rfit-hook.js) */
+    rfhook: ['lead'] /* RECORD FIT stage 4 step 2: the hook the dealer picks with or without the judge (47g-rfit-hook.js) */,
+    kanchor: ['keys'] /* CHORDS BATCH 2 stage B: the keys the dealer picks with or without the bar anchor */
   },
+  TN_KB = { kanchor: 1, kdens: 1, kone: 1 } /* CHORDS BATCH 2 stage B kinds */,
   TN_PART_KEYS = {
     keys: ['keysSound', 'keysTop', 'keysLift', 'parallel', 'passing', 'slotBass'],
     chank: ['gtrSnd', 'gtrDbl', 'wah'],
@@ -391,7 +397,7 @@ function tnSetup(x) {
   GTRNEW_ON = x.kind === 'gtrnew' || x.kind === 'hookstep';
   /* THE BASS CARD REWRITE: every item from before it deals its bass as it did when it was built. Its own items are judged
      on the band as it ships today (every switch above back to its shipped setting); each sets its own side below. */
-  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'strlow' || x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'shapefill' || x.kind === 'rfhook' || TN_RFIT[x.kind]) tnResetAB();
+  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'strlow' || x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'shapefill' || x.kind === 'rfhook' || TN_RFIT[x.kind] || TN_KB[x.kind]) tnResetAB();
   else {
     bassPatSet(true);
     BASSAIR_OFF = true; /* ITALO AIR came after them too */
@@ -423,6 +429,17 @@ function tnSetup(x) {
   /* THE LOCK PASS: every item from before plays without it; its own items set their side (read per step) */
   LOCKPASS_OFF = x.kind === 'lockpass' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   if (x.kind === 'rfhook') BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* the judge's items: the glue as it ships */
+  /* CHORDS BATCH 2 stage B: every item from before deals and plays its keys as it was built; its own items play the band
+     as it ships (the glue, the lock pass and the record-fit rules on, the other stage B pieces on) with their own side set */
+  KBED_OLD = KANCHOR_OFF = KDENS_OFF = KONE_OFF = !TN_KB[x.kind];
+  if (TN_KB[x.kind]) {
+    BED_OFF = PUSH_OFF = BASSHOLD_OFF = LOCKPASS_OFF = false;
+    RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = RFIT_HOOK_OFF = false;
+    const off = !x.sides[TN && TN.side ? TN.side : 0];
+    if (x.kind === 'kanchor') KANCHOR_OFF = off;
+    if (x.kind === 'kdens') KDENS_OFF = off;
+    if (x.kind === 'kone') KONE_OFF = off;
+  }
   /* PHASE 4b SHAPE FILLER: every item from before plays its hook as written; its own items set their side (patFor re-fills) */
   SHAPEFILL_ON = x.kind === 'shapefill' ? !!x.sides[TN && TN.side ? TN.side : 0] : false;
   /* THE HOOK GENERATOR: its items judge a frozen groove's hook against a lab candidate on the band as it ships */
@@ -703,6 +720,7 @@ function tnSetup(x) {
   if (x.kind === 'echostack') strCardSide(x, true); /* the answer card on both sides: only the live echo differs */
   if (x.kind === 'cardc') rhySwapSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'grownflav') grownSide(false, x.sides[TN && TN.side ? TN.side : 0] ? x.flav : 0);
+  if (x.kind === 'kdens' || x.kind === 'kone') keysRebuild(); /* CHORDS BATCH 2 stage B: the keys rebuilt from their card for this side */
   if (x.kind === 'hookstep') grownSide(false, x.flav);
   if (x.kind === 'gtrnew') rhySwapSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   S.loop8 = false;
@@ -741,7 +759,7 @@ function tnApply(x, side) {
   const cur = TN.cur;
   if (!cur || cur.id !== x.id) tnSetup(x);
   const v = x.sides[side];
-  if (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook') {
+  if (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' || x.kind === 'kanchor') {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
@@ -829,6 +847,11 @@ function tnApply(x, side) {
   } else if (x.kind === 'ansfit') {
     ANSFIT_OFF = !v; /* THE FITTER: the strings pattern is fitted again (patFor) and the pass reads the flag per note */
     dropCache('hstr');
+  } else if (x.kind === 'kdens' || x.kind === 'kone') {
+    /* CHORDS BATCH 2 stage B: the keys rebuilt from their card with or without the piece, the rest of the groove stays */
+    if (x.kind === 'kdens') KDENS_OFF = !v;
+    if (x.kind === 'kone') KONE_OFF = !v;
+    keysRebuild();
   } else if (x.kind === 'glupush') {
     PUSH_OFF = !v; /* THE GLUE piece 2: the push track is read per step, so the side switches live */
   } else if (x.kind === 'lockpass') {

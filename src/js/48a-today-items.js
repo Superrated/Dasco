@@ -2453,6 +2453,48 @@ const TODAY = [
     kind: 'shapefill',
     sides: [true, false],
     grv: 'f69'
+  },
+  /* CHORDS BATCH 2 stage B (2026-12-19, docs/handoffs/chords-batch2.md): the keys against the records. Every side plays the
+     band as it ships (the glue, the lock pass, the record-fit rules and the other stage B pieces on); only the judged piece
+     differs. Single notes and density rebuild the keys from their card on a fresh groove (keysRebuild); the bar anchor is a
+     deal-time rule (the keys' fit score), so its item is a seeded deal and side B takes only the keys from its own deal
+     (TN_TRANS). BEDS PER WORLD changes the odds of what is offered, not the first card the test deal plays: no item. */
+  {
+    id: 'kone-f71-italo',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · ITALO: SINGLE NOTES BETWEEN THE CHORDS',
+    q: 'A new ITALO groove, the same cards on both sides. On one side the keys play only full chords. On the other, on the empty 8ths between two chords of a bar, they play the chord\'s top note alone (up to two a bar, resting wherever the hook plays a note), the way an arp-world keys part moves. Which groove would you rather hear again?',
+    kind: 'kone',
+    sides: [true, false],
+    grv: 'f71'
+  },
+  {
+    id: 'kone-f19-live',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · LIVE: A FEW SINGLE NOTES',
+    q: 'A new LIVE groove, the same cards and rhythm on both sides. On one side every keys hit is a full chord. On the other the keys answer their chords with the top note alone on every second off-beat hit of a bar. Which groove would you rather hear again?',
+    kind: 'kone',
+    sides: [true, false],
+    grv: 'f19'
+  },
+  {
+    id: 'kdens-f63-french',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · HOUSE: THE STABS KEEP THEIR HITS',
+    q: 'A new HOUSE groove, the same cards on both sides. On one side the chord stabs are thinned as before when the band is busy (about two a bar left). On the other they keep the card\'s rhythm up to four hits a bar, as on the records. Which groove would you rather hear again?',
+    kind: 'kdens',
+    sides: [true, false],
+    grv: 'f63'
+  },
+  {
+    id: 'kanchor-italo',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · ITALO: THE CHORDS LAND ON THE ONE',
+    q: 'A new ITALO groove. Only the keys differ. On one side the dealer picked the chords as before (a chord landing with the bass on the one counted as a clash, so the chords play around the one). On the other a chord on the one with the bass is welcome, and a held chord keeps its one when the band pushes into the next bar. Which groove would you rather hear again?',
+    kind: 'kanchor',
+    sides: [true, false],
+    seed: 10,
+    pack: 'sunset'
   }
 ];
 
@@ -2689,6 +2731,10 @@ const TODAY_KEEP = [
   'shape-f41-italo',
   'shape-f65-italo',
   'shape-f69-french',
+  'kone-f71-italo' /* CHORDS BATCH 2 stage B (2026-12-19): single notes, density, the bar anchor; fresh f71, f19, f63 */,
+  'kone-f19-live',
+  'kdens-f63-french',
+  'kanchor-italo',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2718,6 +2764,11 @@ const TODAY_NOW = [
   /* CLEARED (Wim, 2026-12-19 11:43: "Please clear today list"): every item is parked after the v1.962 export
      (docs/listening/today-2026-12-19-v1.962-shape-cards.txt, 95/97 rated; shape-f67-live and seat-lick-f4-live left
      unrated). Definitions, flags, ratings and tests stay; add an id here to bring an item back. */
+  /* CHORDS BATCH 2 stage B (2026-12-19) */
+  'kone-f71-italo',
+  'kone-f19-live',
+  'kdens-f63-french',
+  'kanchor-italo'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

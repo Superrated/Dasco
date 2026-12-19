@@ -48,7 +48,9 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   (1.5 s cap). v1.969: judge ~22 % faster (talk memo). Next: judged redeal for the other parts (each needs its own put).
 - **CHORDS BATCH 2** (`docs/handoffs/chords-batch2.md`, Wim 2026-12-19: gaps 1-5 go, mind processing power): stage A
   measured (`tools/lab/keys_layers.mjs`): anchor lost in the deal (keys fit score vs the bass's one) and to the glue pushes,
-  density to `balance()` and the 2-in-4 beds; lead avoidance small. Next: stage B (Wim decided: 1 bed in 4 keys cards LIVE/BOOGIE/HOUSE, 2 ITALO + PHILLY; anchor, density, single notes).
+  density to `balance()` and the 2-in-4 beds; lead avoidance small. **Stage B on beta v1.975**: beds per world (`KBED_OLD`), the bar
+  anchor (`KANCHOR_OFF`), keys density (`KDENS_OFF`), single notes (`KONE_OFF`); lab: stab step 0 7-22 -> 19-34 %, stab median 2 -> 3-4
+  groups a bar, ITALO 1-note groups 21 %. 4 TODAY items (THE CHORDS). Next: Wim's ear, then stage C (the bed sound).
 - **Bass cards** (`docs/handoffs/bass-cards.md`): rewrite kept (v1.940), pins off, ITALO AIR on moving pulses.
 - **Align-to-corpus** (`docs/align-to-corpus-plan.md`, stages A-G, ended v1.932): A one owner per phrase end, B eight
   bars, E the layers agree (`HARM`), F the hook moves by step, G guitar variety on; C off by Wim's ear; D bass/chords spread
@@ -63,16 +65,17 @@ sounds and mix sound good; Dasco's own notes are picked out blind three of three
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
 
 **Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js)**
-**Cleared** (Wim, 2026-12-19 11:43, beta v1.963): every item parked after the v1.962 export
+**Now (beta v1.975): 4 items, THE CHORDS** (chords batch 2 stage B): `kone-f71-italo`, `kone-f19-live`, `kdens-f63-french`,
+`kanchor-italo`. Before them the queue was cleared (Wim, 2026-12-19 11:43, beta v1.963): every item parked after the v1.962 export
 (`docs/listening/today-2026-12-19-v1.962-shape-cards.txt`, 95/97 rated; `shape-f67-live` and `seat-lick-f4-live` left
-unrated). Definitions, flags and ratings stay; add an id to `TODAY_NOW` to bring an item back. The sheet tests bring back
-the v1.962 queue inside their own page when the queue is empty (`TD_FIX` in tests/run.py).
+unrated). Definitions, flags and ratings stay; add an id to `TODAY_NOW` to bring an item back. The sheet tests always put
+the v1.962 queue in place of the live one inside their own page (`TD_FIX` in tests/run.py, since v1.975).
 
 **Tools (fast testing, v1.949)**: `sh tools/quickcheck.sh` (harness, changed tests, core, Node scorecard vs origin/beta);
 `scorecard.py ab 'FLAG=true'`; strings deal gate `node tools/lab/strdeal.mjs --n=50 | python3 tools/lab/fitgate.py`; deal lab
 `node tools/lab/deal.mjs --n=200` + `scoreboard.py` / `recordfit.py score` / `rfit3.py`; `tools/lab/pick_fresh.py` picks TODAY
-grooves; `tools/lab/notes.mjs saved:fN` = any groove's note roll. Fresh grooves left: f13, f19, f58, f61, f64, f70 (LIVE),
-f59, f62, f68, f71 (ITALO), f54, f57, f60, f63, f66 (FRENCH); append a batch (`fresh_grooves.mjs --seed0 --from`, `--pre=` deals with flags set).
+grooves; `tools/lab/notes.mjs saved:fN` = any groove's note roll. Fresh grooves left: f13, f58, f61, f64, f70 (LIVE),
+f59, f62, f68 (ITALO), f54, f57, f60, f66 (FRENCH); append a batch (`fresh_grooves.mjs --seed0 --from`, `--pre=` deals with flags set).
 
 **Known gaps (not fixed):** the audio voices draw from the same `Math.random` as the note decisions, so NOTE_ONLY plans re-dice
 notes vs playback (Chrome scorecard is the ruler for a main publish; at v1.964 it equalled beta's and `parity.py` gave 23/24 on both); a re-applied saved groove rewrites perc/hook bars 5-8

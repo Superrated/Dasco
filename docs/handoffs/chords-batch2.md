@@ -131,3 +131,41 @@ Held cards (KEYS_HELD; the library starts 77 % of its bars on step 0): written 5
   4. **Single notes:** ITALO stab cards play the top voice alone on the 16ths between chords. LIVE gets a few one-note
      figures.
   Next: stage B in a fresh chat.
+- 2026-12-19 evening: **stage B built, beta v1.975** (below). Next: Wim's ear on the four TODAY items, then stage C (the bed sound) in a
+  fresh chat.
+
+## Stage B (beta v1.975, 2026-12-19): what was built
+
+Four flags, all on, all reset by `tnResetAB()`:
+
+| flag (= old path) | where | what |
+|---|---|---|
+| `KBED_OLD` | `47-groove.js` `bedKeysN()` in `bedStep` | 1 bed among the 4 keys cards in LIVE / BOOGIE / HOUSE; 2 in ITALO (with its cosmic pack) and the PHILLY pack |
+| `KANCHOR_OFF` | `47-groove.js` `fitScore0` (keys); `24b-talk.js` `pushMovable` / `keysAnchors()` | a stab rhythm's chord on step 0 with the bass is no longer a clash (shared starts off the one still count; held cards and pads keep the old term, or the anchor dealt more beds: HOUSE held 87 -> 108 of 200); a held keys card / pad keeps its one out of the glue's pushes (joins only where it already plays) |
+| `KDENS_OFF` | `24-generators.js` `keysBusy` / `keysThin` in `balance()` | the keys count as busy only above 4 hits a bar; a thinned part keeps 0/4/8/12 + 6/14 and then the rest back in order up to 4 a bar |
+| `KONE_OFF` | `24-generators.js` `keysOneNotes` (in `GEN.keys`), `42-voices.js` `keysNote`, `50-sequencer.js` | `e.one` plays the chord's top voice after the funnel. ITALO / cosmic: on empty 8th-grid steps between two chords of a bar, up to 2 a bar (`e.fill`: rests where the hook plays a note, ignored by the hook's dodge and by `keysBusy`, dropped first by `keysThin`). LIVE: half the stab cards (player seed) play every 2nd off-8th hit of a bar as a single note |
+
+**Lab, 200 deals a world, all four on vs all four old** (`keys_layers.mjs`; stab cards played: step-0 bars · groups a bar median (mean) ·
+1-note groups; then all classes step-0 bars · mean groups a bar; then stab cards picked of 200):
+
+| world | stab step 0 | stab groups | stab 1-note | all step 0 | all groups | stab picked | keys pitches a bar |
+|---|---|---|---|---|---|---|---|
+| LIVE | 7 -> 19 % | 2 (2.5) -> 4 (3.4) | 0.3 -> 9.8 % | 38 -> 49 % | 2.1 -> 2.5 | 53 -> 66 | 6.5 -> 7.7 |
+| ITALO | 18 -> 25 % | 3 (2.7) -> 4 (3.7) | 0.3 -> 20.6 % (1-2 notes 44 %) | 50 -> 62 % | 2.2 -> 2.6 | 70 -> 67 | 6.7 -> 7.1 |
+| HOUSE | 22 -> 34 % | 2 (2.4) -> 3 (3.2) | 0.2 -> 0.1 % | 46 -> 53 % | 1.9 -> 2.6 | 63 -> 81 | 6.3 -> 8.5 |
+| BOOGIE | 15 -> 29 % | 2 (2.5) -> 4 (3.4) | 0 -> 0 % | 39 -> 46 % | 2.2 -> 2.9 | 73 -> 100 | 7.0 -> 9.0 |
+
+Beds offered among the 4: LIVE 2 in 199 deals -> 1 in 118 / 2 in 81 (PHILLY is a third of LIVE deals); HOUSE 1 in 181; BOOGIE 1 in
+194; ITALO 2 in 197. Records: step 0 62 %, 4 groups a bar, 36 % 1-2-note groups. Still short: the stab step-0 share (19-34 %) is
+capped by the library (its stab rhythms play step 0 in 34 % of bars); leaning the stab deal toward step-0 rhythms was not chosen.
+
+**Scorecard** (20 frozen fixtures): `ab` per flag all within 0.4 points: the fixtures are v1.857 saved grooves with no world and
+stored keys patterns, so the deal-time and regen-time pieces are inert there. Rebuilt keys (`keysRebuild` after load) with the world
+forced: KONE ITALO keys chord tone on beat +1.3, clash -0.5; LIVE all within 0.5; KDENS within 0.8 (guitar clash +0.8).
+
+**Processing power:** no new voices or nodes. Keys note-ons rise 6-35 % (the table's last column), single notes play one pitch.
+
+**TODAY** (group THE CHORDS): `kone-f71-italo`, `kone-f19-live`, `kdens-f63-french` (fresh grooves, the keys rebuilt from their card
+per side: `keysRebuild`), `kanchor-italo` (a seeded deal, TN_TRANS: side B takes only the keys from its own deal; seed 10, pack
+sunset, wurli both sides, around the one vs on the one). BEDS PER WORLD has no item: it changes the odds of what is offered, and the
+test deal plays the first card, which the bed rule never replaces.

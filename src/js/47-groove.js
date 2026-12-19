@@ -1187,6 +1187,8 @@ function fitScoreIn(c, pat) {
   }
   return base + x;
 }
+/* CHORDS BATCH 2 stage B: the keys anchor the bar (fitScore0 below, and the glue's pushes in 24b-talk.js) */
+let KANCHOR_OFF = false;
 function fitScore0(c, pat) {
   const on = onsets(pat),
     pl = S.players,
@@ -1218,9 +1220,21 @@ function fitScore0(c, pat) {
         st = [...on].filter(i => i % 16 !== 0);
       onK = st.length ? st.filter(i => k16.has(i % 16)).length / st.length : 0;
     }
+    /* CHORDS BATCH 2 stage B, THE BAR ANCHOR (KANCHOR_OFF): a chord landing with the bass on the one is no longer
+       a clash. The rewritten bass plays beat one in nearly every bar, so the 0.8 bass term had made every rhythm that
+       anchors the bar score lower: dealt LIVE stab cards played step 0 in 8 % of bars (their library 34 %, records
+       62 %). Shared starts off the one still count, as before. Stab rhythms only: a held card or a pad keeps the old
+       term, or the anchor would deal more beds (lab: HOUSE held cards picked 87 -> 108 of 200) against BEDS PER WORLD. */
+    const bOn = ref('bass'),
+      bOv =
+        KANCHOR_OFF || bedCov(pat) >= BED.T
+          ? overlap(on, bOn)
+          : on.size
+            ? [...on].filter(i => bOn.has(i) && i % 16 !== 0).length / on.size
+            : 0;
     return (
       -bad -
-      0.8 * overlap(on, ref('bass')) -
+      0.8 * bOv -
       1.2 * overlap(on, ref('lead')) -
       1.1 * onK /* v1.460 the bass weighs double: chords dealt to fit the bassline */
     ); /* v1.107 chords dealt after the hook leave its 16ths free */
@@ -1805,6 +1819,15 @@ function rhySwapSide(x, on) {
    (no extra dice drawn, every deal identical to v1.957). */
 let BED_OFF = false;
 const BED = { T: 0.5, keys: 2, hold: ['hold', 'with', 'counter'] };
+/* CHORDS BATCH 2 stage B, BEDS PER WORLD (2026-12-19, docs/handoffs/chords-batch2.md; Wim: "yes as you say"): the 2-in-4
+   rule overshot the records (some part held on 92 % of the 16ths, records 59 %) and left a user a stab card in only a
+   quarter to a third of grooves. One part per role: the pad is the keys OR the strings. So 1 bed among the 4 keys cards
+   in LIVE, BOOGIE and HOUSE; ITALO keeps 2 (string-synth pads are its genre; its cosmic pack with it) and so does the
+   PHILLY pack (its strings play lines, never held blocks, so the bed must come from the keys). With stab keys picked
+   the strings step still offers holding cards (bedStep below). KBED_OLD = 2 in every world, as before. A share across
+   deals: no single-groove TODAY item can hear it (the test deal plays the first card, never a replaced one). */
+let KBED_OLD = false;
+const bedKeysN = () => (KBED_OLD || S.world === 'italo' || S.world === 'cosmic' || S.pack === 'philly' ? BED.keys : 1);
 /* share of the 64 steps a pattern holds with notes of a quarter or longer; the counter line's 'cm' entries carry no
    length and last to the next entry, any other entry without one is a 16th */
 function bedCov(P) {
@@ -1831,7 +1854,7 @@ function bedStep(p, out, C, setCardSnd) {
   if (BED_OFF || (p !== 'keys' && p !== 'hstr') || !out.length) return;
   const free = c => c && !c.mine && !c.mem && !c.keepChords;
   if (p === 'keys') {
-    let need = BED.keys - out.filter(bedOf).length;
+    let need = bedKeysN() - out.filter(bedOf).length;
     if (need <= 0) return;
     const titles = new Set(out.map(c => c.title)),
       pool = C.filter(c => !out.includes(c) && !c._clash && !titles.has(c.title) && bedOf(c)).sort((a, b) => b._score - a._score);

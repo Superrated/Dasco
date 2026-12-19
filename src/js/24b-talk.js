@@ -444,8 +444,13 @@ function pushMovable(p, e) {
   if (p === 'bass') return false; /* the bass keeps beat one (records: a bass start on the one in nearly every bar; the first lab run of
      the track moved it and bs_on_one fell from +0.18 to -0.97 sd): it joins a push only when it already plays that 16th */
   if (p === 'chank') return e.ln == null && e.k !== 'd' && e.k !== 'g';
+  /* CHORDS BATCH 2 stage B, THE BAR ANCHOR (KANCHOR_OFF): a held keys card or a pad is the part that anchors the bar, so
+     it keeps its one like the bass and joins a push only where it already plays that 16th (the pushes had taken step 0
+     from held cards 63 -> 43 % and pads 100 -> 75 % in LIVE). Stab keys still push; the bass anchors under them. */
+  if (p === 'keys' && keysAnchors()) return false;
   return true;
 }
+const keysAnchors = () => !KANCHOR_OFF && typeof bedCov === 'function' && bedCov(patFor('keys', 'A')) >= BED.T;
 const pushHere = p => {
   const P = S.players && S.players[p];
   if (!P || !P.pat || !P.pat.some(Boolean) || P.lock || !mayAlterPat(p)) return false;
@@ -459,7 +464,7 @@ const PUSH_MEMO = { src: null, out: [] };
 function talkPushes(x) {
   if (PUSH_OFF || !x || x.track) return [];
   const A = PUSH_PARTS.map(p => (pushHere(p) ? patFor(p, 'A') : null));
-  if (PUSH_MEMO.src && A.every((L, i) => PUSH_MEMO.src[i] === L)) return PUSH_MEMO.out;
+  if (PUSH_MEMO.src && PUSH_MEMO.ka === KANCHOR_OFF && A.every((L, i) => PUSH_MEMO.src[i] === L)) return PUSH_MEMO.out;
   /* how many parts land the line at s (0 when none of them would move: nothing to push) */
   const lands = s => {
     const n = s + 1;
@@ -480,6 +485,7 @@ function talkPushes(x) {
   if (lands(15)) out.push(15);
   if (lands(31)) out.push(31);
   PUSH_MEMO.src = A;
+  PUSH_MEMO.ka = KANCHOR_OFF;
   PUSH_MEMO.out = out;
   return out;
 }
@@ -493,7 +499,7 @@ function pushPat(p, L, x) {
     add = lb < 3 && P.includes(sAdd),
     drop = lb > 0 && P.includes(sDrop);
   if (!add && !drop) return L;
-  const k = (add ? 'a' + sAdd : '') + (drop ? 'd' + sDrop : '');
+  const k = (add ? 'a' + sAdd : '') + (drop ? 'd' + sDrop : '') + (KANCHOR_OFF ? '' : 'k');
   let V = PUSH_VIEW.get(L);
   if (V && V[k]) return V[k];
   let out = L;

@@ -721,6 +721,9 @@ function keysNote(t, notes, len, o) {
       rubGuard(str ? 'hstr' : 'keys', t, notes, o && o.ci != null ? o.ci : S.ciNow)
     );
   }
+  /* CHORDS BATCH 2 stage B, SINGLE NOTES (24-generators.js keysOneNotes): a one-note hit plays the chord's top voice as it
+     would sound, after the funnel (under the hook, under the guitar's cap, the rub guard) */
+  if (o && o.one && !KONE_OFF && Array.isArray(notes) && notes.length > 1) notes = [notes[notes.length - 1]];
   {
     const str = o && (o.forceStr || o.swell);
     len = (len || 0.3) * kn(str ? 'hstr' : 'keys', 'len', 1) * bloomLen(t, str ? 1 : 1.2);

@@ -385,6 +385,7 @@ const GEN = {
         if (u < 0.24) e.len = Math.max(e.len || 1, Math.min(u < 0.12 ? 3 : 2, gap));
       }
     }
+    if (!(sp && sp.own)) keysOneNotes(p);
     return p;
   },
   lead(seed, d, r) {
@@ -1326,8 +1327,100 @@ function toggleArp() {
   saveSoon();
 }
 
+/* ---------- CHORDS BATCH 2 stage B, SINGLE NOTES (KONE_OFF; 2026-12-19, docs/handoffs/chords-batch2.md) ----------
+   On records about 36 % of the keys' hits are one or two notes (54-70 % in the arp worlds); Dasco wrote none (0.1-0.3 %
+   1-note groups at every layer of the path: no library figure, generator or voicing wrote one). A one-note hit is
+   marked e.one: it plays the top voice of the chord as it would sound (keysNote keeps the top note after the funnel).
+     ITALO (and its cosmic pack): the top voice alone on the empty 8th-grid 16ths between two chords of a bar, up to two
+     a bar (e.fill: it rests where the hook plays a note, and the hook's dodge ignores it).
+     LIVE: half the stab cards (by the player's own seed, so a groove keeps its figure) answer their chords with the top
+     note alone: every second off-8th hit of a bar (the 2nd and 4th) plays a single note, the rest stay chords.
+   Dealt library rhythms only (never a card you wrote). Read in GEN.keys: the stored pattern carries it. */
+let KONE_OFF = false;
+const KONE = { max: 2 };
+function keysOneNotes(p) {
+  if (KONE_OFF || !p || !p.length) return;
+  const w = S.world,
+    hit = s => p[s] && p[s].stab && !p[s].one;
+  if (w === 'italo' || w === 'cosmic') {
+    for (let b = 0; b < p.length; b += 16) {
+      let n = 0;
+      for (let s = b + 2; s < b + 16 && n < KONE.max; s += 2) {
+        if (p[s]) continue;
+        let a = -1;
+        for (let q = s - 1; q >= Math.max(b, s - 3); q--)
+          if (p[q]) {
+            a = q;
+            break;
+          }
+        if (a < 0 || !hit(a) || (p[a].len || 1) > s - a) continue;
+        let z = false;
+        for (let q = s + 1; q < b + 16; q++)
+          if (hit(q)) {
+            z = true;
+            break;
+          }
+        if (!z) continue;
+        p[s] = { len: 1, stab: 1, v: p[a].v, one: 1, fill: 1 };
+        n++;
+      }
+    }
+    return;
+  }
+  if (w !== 'live') return;
+  let h = ((S.players.keys.rs || 1) ^ 0x5bd1e995) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+  if ((h ^ (h >>> 12)) % 2) return;
+  for (let b = 0; b < p.length; b += 16) {
+    let k = 0;
+    for (let s = b + 1; s < b + 16; s += 2) if (hit(s) && k++ % 2 === 1) p[s] = { ...p[s], one: 1, len: 1 };
+  }
+}
 /* interlock and busyness: parts make room for each other; at most 4 busy parts at once */
 const hits = pat => (pat || []).filter(e => e && Object.keys(e).length).length;
+/* ---------- CHORDS BATCH 2 stage B, KEYS DENSITY (KDENS_OFF) ----------
+   The records' keys play a median of 4 hits a bar; balance() thinned dealt stab cards from 4 to 2-3 (any keys part of 9
+   or more hits counted busy, and a thinned part kept only steps 0/4/8/12 and 6/14). Now the keys count as busy only
+   above 4 hits a bar, and when they are thinned they keep at least 4 a bar: the 0/4/8/12 and 6/14 hits first, then
+   the rest back in order (8th-grid hits before the 16ths, a single note last). KDENS_OFF = as before. */
+let KDENS_OFF = false;
+const KDENS = { bar: 4 };
+/* an ITALO in-between single note (e.fill) is an extra that rests under the hook: it never makes the keys busy, and a
+   thinned part drops it first */
+const keysBusy = pat => {
+  const n = (pat || []).filter(e => e && Object.keys(e).length && !e.fill).length;
+  return KDENS_OFF ? n >= BUSY_AT.keys : n > KDENS.bar * Math.max(1, Math.round((pat || []).length / 16));
+};
+function keysThin(pat) {
+  const core = (e, s) => e && !e.fill && (s % 4 === 0 || s % 8 === 6);
+  if (KDENS_OFF) return pat.map((e, s) => (core(e, s) ? e : null));
+  const o = pat.slice();
+  for (let b = 0; b < o.length; b += 16) {
+    const idx = [];
+    for (let s = b; s < Math.min(b + 16, o.length); s++) if (o[s] && Object.keys(o[s]).length) idx.push(s);
+    const keep = new Set(idx.filter(s => core(o[s], s))),
+      rank = s => (o[s].fill ? 3 : o[s].one ? 2 : s % 2 ? 1 : 0);
+    idx
+      .filter(s => !keep.has(s))
+      .sort((a, c) => rank(a) - rank(c) || a - c)
+      .forEach(s => keep.size < KDENS.bar && keep.add(s));
+    idx.forEach(s => !keep.has(s) && (o[s] = null));
+  }
+  return o;
+}
+/* the keys rebuilt from their card on the band as it stands (a TODAY side): GEN, the card's knobs, and the busy-part
+   thinning of the keys alone (balance() with the keys free would also thin the perc and the hook again) */
+function keysRebuild() {
+  const P = S.players.keys;
+  if (!P || !P.spec || P.lock || P.kept) return;
+  if (typeof dropCache === 'function') dropCache('keys');
+  P.pat = GEN.keys(S.seed, P.dens, rng(P.rs));
+  P.patB = makeB('keys');
+  shapeIt('keys');
+  const busy = PL.filter(p => p !== 'drums' && (p === 'keys' ? keysBusy(P.pat) : hits(S.players[p].pat) >= BUSY_AT[p]));
+  if (busy.length > 4 && (KDENS_OFF || keysBusy(P.pat))) P.pat = keysThin(P.pat);
+  dirty();
+}
 const BUSY_AT = { drums: 99, perc: 20, bass: 14, chank: 14, keys: 9, lead: 9, hstr: 5 };
 /* v1.119 SILENT HOOK fix: thinning a busy hook kept only notes on the beat or the third 8th, and a hook written on the off-16ths
    (HIGH WHISTLE, GAP FILLER) lost every note. Now: keep the accents and the first note of every phrase, keep at least half
@@ -1386,12 +1479,16 @@ function balance(pk) {
   /* busyness: thin perc, then keys, then lead until only 4 parts are busy.
      FAULT HUNT 2026-12-15 (mute door 5a): busyness counts the patterns as
      written, mute or not — muting a part must not thin the others. */
-  const busy = () => PL.filter(p => p !== 'drums' && hits(P[p].pat) >= BUSY_AT[p]);
+  const busy = () => PL.filter(p => p !== 'drums' && (p === 'keys' ? keysBusy(P[p].pat) : hits(P[p].pat) >= BUSY_AT[p]));
   for (const p of ['perc', 'keys', 'lead']) {
     if (busy().length <= 4) break;
     if (!free(p)) continue;
     if (p === 'lead') {
       P.lead.pat = thinHook(P.lead.pat);
+      continue;
+    }
+    if (p === 'keys') {
+      if (KDENS_OFF || keysBusy(P.keys.pat)) P.keys.pat = keysThin(P.keys.pat);
       continue;
     }
     P[p].pat = P[p].pat.map((e, s) =>

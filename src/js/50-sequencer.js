@@ -2166,6 +2166,11 @@ const PLAY = {
       if (!own && mel && x.s % 2 === 1 && x.bs !== 15) return;
       syv = e.fv || 1;
       if (mel && !own) syl = 0.7;
+      /* SINGLE NOTES: an ITALO in-between note rests where the hook plays a note */
+      if (e.fill && x.on && x.on('lead', 1)) {
+        const L = x.pat('lead');
+        if (L && L[x.s % (L.length || 64)]) return;
+      }
     }
     if (e) {
       const kv = kn('keys', 'vel', 1) * syv;
@@ -2289,7 +2294,8 @@ const PLAY = {
     if (!e.acc && hookDodge() && x.on && x.on('keys', 1)) {
       const K = x.pat('keys'),
         n = (K && K.length) || 64;
-      if (K && (K[x.s % n] || K[(x.s + n - 1) % n])) return;
+      const kh = q => q && !q.fill; /* an ITALO in-between note (SINGLE NOTES) rests for the hook, not the other way round */
+      if (K && (kh(K[x.s % n]) || kh(K[(x.s + n - 1) % n]))) return;
     }
     /* SKETCH: the first time the hook is heard it leaves out its in-between 16ths (only when most of it sits on the 8ths, so a syncopated hook stays whole) */ if (
       x.b &&
