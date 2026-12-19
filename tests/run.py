@@ -15,7 +15,7 @@ Each test is announced ("run <name>") before it starts and gets at most TEST_TIM
 (DASCO_TEST_TIMEOUT env, default 180): a test that stalls fails by name as a TIMEOUT and the
 suite moves on, instead of the whole run hanging in silence on one stuck test.
 """
-import asyncio, base64, functools, http.server, os, socketserver, struct, subprocess, sys, threading, time
+import asyncio, base64, functools, json, http.server, os, socketserver, struct, subprocess, sys, threading, time
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -3505,6 +3505,14 @@ async def hook_reshape_and_breathing(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+# TODAY CLEARED (Wim, 2026-12-19): an empty queue is a normal state of the sheet. The sheet tests below then bring back a
+# fixed set of rated items INSIDE their own page (TODAY_NOW is never changed in the app), so the screen stays covered.
+TD_IDS = ["callresp-french-r1", "callresp-italo", "callresp-cosmic-r22", "echo-stack-r1", "echo-stack-italo", "wide-bar-r1", "wide-two-italo", "wide-last-r22", "wide-one-r7", "wide-eight-r5", "strsnd-philly", "strsnd-obx", "strsnd-juno", "strsnd-polysix", "strsnd-violins", "strsnd-orch", "strsnd-pstr", "strsnd-pstrhi", "strsnd-pbrsec", "strsnd-pfmstr", "strsnd-harp", "strsnd-glass", "strsnd-spicc", "strsnd-marimba", "strsnd-celesta", "snd-hkzdf-melody", "snd-hkzdf-italo", "snd-hkwalk", "snd-ovs", "ansfit-f20-italo", "ansfit-f9-french", "ansfit-f16-live", "answay-hold-f22-live", "answay-shadow-f23-italo", "answay-stabs-f18-french", "answay-trade-f7-live", "ansstep-f15-french", "seat-brass-f25-live", "seat-brass-f32-italo", "seat-keys-f27-french", "seat-lick-f4-live", "seat-arp-f31-live", "vox-floor-f29-italo", "snd-flad-dark", "snd-flad-open", "mixc-live", "mixc-italo", "mixc-french", "keysup-f10-live", "keysup-f17-italo", "strvox-f28-live", "strvox-f26-italo", "hookoct-f14-italo", "hookoct-f24-french", "rfdeal-gtr-live", "rfdeal-gtr-boogie", "rfdeal-gtr-italo", "hookgen-f34-live-172", "hookgen-f34-live-208", "hookgen-f37-live-210", "hookgen-f37-live-215", "hookgen-f43-live-194", "hookgen-f43-live-253", "hookgen-f46-live-111", "hookgen-f46-live-135", "hookgen-f35-italo-248", "hookgen-f35-italo-029", "hookgen-f44-italo-007", "hookgen-f47-italo-151", "hookgen-f47-italo-089", "hookgen-f33-french-092", "hookgen-f33-french-103", "hookgen-f36-french-166", "hookgen-f36-french-227", "hookgen-f39-french-212", "hookgen-f39-french-074", "hookgen-f42-french-198", "hookgen-f45-french-269", "glue-bed-f52-live", "glue-bed-f53-italo", "glue-push-f49-live", "glue-push-f50-italo", "glue-push-f48-french", "glue-bass-f55-live", "glue-bass-f38-italo", "glue-bass-f51-french", "lock-f40-live", "lock-f56-italo", "lock-f30-french", "shape-f67-live", "shape-f41-italo", "shape-f65-italo", "shape-f69-french", "rfhook-live", "rfhook-boogie", "rfhook-italo", "rfhook-french"]  # the queue as it stood at v1.962, before the clear
+TD_FIX = ("if(!TODAY_NOW.length){const ids=" + json.dumps(TD_IDS) + ";"
+          "TODAY_NOW.push(...ids);TODAY.forEach(x=>{if(ids.includes(x.id))delete x.off});"
+          "TODAY.sort((a,b)=>{const i=TODAY_NOW.indexOf(a.id),j=TODAY_NOW.indexOf(b.id);return (i<0)-(j<0)||(i>=0?i-j:0)})}")
+
+
 @test
 async def today_listening_sheet(b, url):
     """TODAY (dev): every listening test in one sheet — since the retired queue was deleted
@@ -3521,7 +3529,7 @@ async def today_listening_sheet(b, url):
     auto-plays, resume lands on the first unrated, COPY text is headed TODAY, leaving puts
     the groove back and restores dealSeen, fits 390+360."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.setItem('dd_today_blind','0');
+    r = await pg.evaluate('''async()=>{'''+TD_FIX+'''const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.setItem('dd_today_blind','0');
       localStorage.removeItem('dd_today');localStorage.removeItem('dd_tonight');localStorage.removeItem('dd_tonight3');
       for(const q of ['drums','bass','keys','lead'])applyCard(dealPass(q)[0]);stop();
       const ident=()=>JSON.stringify({p:PL.map(q=>[S.players[q].pat,S.players[q].spec]),bpm:S.bpm,key:S.key,pack:S.pack});const before=ident();
@@ -3762,7 +3770,7 @@ async def today_blind_pick(b, url):
     the stars give way to A++/A+/SAME/B+/B++, a pick saves the REAL side name and strength,
     the real names appear after the pick, and 👁 switches back to the named sides and stars."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today_blind');localStorage.removeItem('dd_today');
+    r = await pg.evaluate('''async()=>{'''+TD_FIX+'''const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today_blind');localStorage.removeItem('dd_today');
       todaySheet();await w(120);const o={};const txt=sel=>[...document.querySelectorAll(sel)].map(b=>b.textContent.trim());
       o.blindDefault=tdBlind();o.sides=txt('.tnplay button');o.picks=txt('.revstars button');
       const x=TODAY[TN.i];o.id=x.id;const order=tdFlip(x)?[1,0]:[0,1];o.wantB=tnSide(x,order[1]);
@@ -3790,7 +3798,7 @@ async def today_ratings_migration(b, url):
     and resume lands on the first item unrated across all three stores. (2026-12-16: the
     shown rating rides on a live item, str-pedal-guard — the queue holds only the live items now.)"""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+    r = await pg.evaluate('''async()=>{'''+TD_FIX+'''const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
       localStorage.setItem('dd_tonight',JSON.stringify({'drums-disco':{st:4,c:'first new',side:'CALIBRATED'},
         'fit-gentle-1':{st:5,c:'old rating',side:'GENTLE'}}));
       localStorage.setItem('dd_tonight3',JSON.stringify({'t3-italo':{st:5,c:'lines checked',side:'NEW LINE'}}));
@@ -3911,7 +3919,7 @@ async def today_queue_reset(b, url):
     dd_today, untouched."""
     pg = await page(b, url)
     r = await pg.evaluate("()=>({on:TODAY.filter(x=>!x.off).map(x=>x.id),now:TODAY_NOW.slice(),reset:TODAY.filter(x=>x.off==='reset').length,all:TODAY.length})")
-    check(r['on'] == r['now'] and r['on'], f"the live items are exactly TODAY_NOW, in its order: {r['on']} vs {r['now']}")
+    check(r['on'] == r['now'], f"the live items are exactly TODAY_NOW, in its order (empty when cleared): {r['on']} vs {r['now']}")
     check(r['reset'] == 0 and r['all'] >= len(r['on']), f"the retired definitions are deleted, not just off: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -4681,7 +4689,7 @@ async def today_batches_of_six(b, url):
     hook-ceiling-line as a third batch of 2. The bass migration appends bass-pass-root and
     bass-pass-italo to the last batch, the guitar migration gtr-pass-ring and gtr-pass-knock."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today');
+    r = await pg.evaluate('''async()=>{'''+TD_FIX+'''const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today');
       const o={order:tdOrder().map(i=>TODAY[i].id),nOn:TODAY.filter(tdOn).length,now:TODAY_NOW.slice()};
       o.sizes=[];for(let k=0;k<o.order.length;k+=6)o.sizes.push(Math.min(6,o.order.length-k));
       todaySheet();await w(150);

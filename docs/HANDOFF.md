@@ -6,7 +6,7 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 `HANDOFF-until-2026-12-18.md` = every beta batch v1.897-v1.953 with its flags, numbers and Wim's ear).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.962)
+## Now (main v1.897 · beta v1.963)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -21,8 +21,8 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   5 draws), so raw generated cards stay off the library. **Phase 4b SHAPE CARDS step 1 on beta v1.962:** the shape filler
   (`47h-shapefill.js`, `SHAPEFILL_ON` off by default) writes an eligible library card's pitches for the groove's own scale
   and chords, rhythm and contour kept: hook trouble roughly halved in every world, HOUSE portability no longer the
-  bottleneck, ruler hook chord-tone-on-beat 79.8 -> 88.8, rub 5.9 -> 2.9. 4 `shape-*` items. Next: Wim's ear, then the
-  generator writes shapes.
+  bottleneck, ruler hook chord-tone-on-beat 79.8 -> 88.8, rub 5.9 -> 2.9. Wim's ear (v1.962): f69 HOUSE filled slight, f41 and
+  f65 ITALO same, f67 unrated: not yet a win. Next: see the lane file.
 - **ANSWER step** (`docs/handoffs/answer-step.md`): the strings step is ANSWER: one responder, the newest lead has the floor.
   Stages 1-4 on beta: talk map, fitter (`ANSFIT_OFF`), the step (`ANSWER_OLD`), the seats BRASS STABS (v1.952,
   `BRASS_SEAT_OFF`) and ORGAN STABS / GUITAR LICK / SYNTH ARP (v1.953, `strSeat`, `SEATS_OFF`): every seat can be dealt in
@@ -51,11 +51,10 @@ sounds and mix sound good; Dasco's own notes are picked out blind three of three
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
 
 **Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js)**
-SHAPE CARDS (4 `shape-*`: f67 LIVE, f41 / f65 ITALO, f69 HOUSE; first unrated) · THE GLUE (8 `glue-*`: bed f52/f53, pushes
-f49/f50/f48, bass f55/f38/f51) · THE LOCK PASS (3 `lock-*`: f40 LIVE, f56 ITALO, f30 HOUSE) · THE SEATS (5: brass f25/f32, organ f27, lick f4, arp f31) · VOCALS `vox-floor-f29-italo` (needs a vocal) · THE ANSWER STEP (5 `answay-*`/`ansstep-*`) · THE FITTER (3
-`ansfit-*`) · RECORD FIT (6 stage-2 items + 3 `rfdeal-gtr-*` + 4 `rfhook-*`, the last four in `TODAY_NOW`) · SOUND QUALITY (4 `snd-*`) · FILTER LADDER (2) · MIX (3
-`mixc-*`) · STRING SOUND (15 `strsnd-*`, decides which sounds the answer may use) · spacings still to deal (ONE AND ONE,
-FOUR AND FOUR: slight wins, `deal: false` in `TALK_SPACE`). Listening results go to `docs/listening/`.
+**Cleared** (Wim, 2026-12-19 11:43, beta v1.963): every item parked after the v1.962 export
+(`docs/listening/today-2026-12-19-v1.962-shape-cards.txt`, 95/97 rated; `shape-f67-live` and `seat-lick-f4-live` left
+unrated). Definitions, flags and ratings stay; add an id to `TODAY_NOW` to bring an item back. The sheet tests bring back
+the v1.962 queue inside their own page when the queue is empty (`TD_FIX` in tests/run.py).
 
 **Tools (fast testing, v1.949)**: `sh tools/quickcheck.sh` (harness, changed tests, core, Node scorecard vs origin/beta);
 `scorecard.py ab 'FLAG=true'`; strings deal gate `node tools/lab/strdeal.mjs --n=50 | python3 tools/lab/fitgate.py`; deal lab

@@ -52,7 +52,7 @@ export function register(t) {
             try{for(let k=0;k<12;k++)if(dealPass('hstr').some(c=>c.f&&c.f.fromHook==='answer'))n++}finally{Math.random=keep}return n};
           const on=run(false),off=run(true);ANSWERS_OLD=true;tnResetAB();
           const it=TODAY.filter(x=>x.id.startsWith('callresp-'));
-          return JSON.stringify({on,off,reset:ANSWERS_OLD,ids:it.map(x=>x.id),live:it.every(x=>!x.off),grv:it.every(x=>TODAY_GROOVES[x.grv]),
+          return JSON.stringify({on,off,reset:ANSWERS_OLD,ids:it.map(x=>x.id),live:it.every(x=>(!x.off||x.off==='parked')),grv:it.every(x=>TODAY_GROOVES[x.grv]),
             kind:it.every(x=>x.kind==='strcard'&&x.str.fromHook==='answer'),name:STR_HOOK.answer.n})})()`
       )
     );

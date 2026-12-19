@@ -27,6 +27,10 @@ chord tone on the beat 79.8 -> 88.8, rub 5.9 -> 2.9, clash 9.9 -> 8.8; strings c
 identity lost); 0.5 is the default (measured best). Tried and dropped: judging against legal()'s wide colour sets (it chose
 9ths / 4ths / 6ths the voiced chord lacks: worse on the ruler).
 
+**Wim's ear on `shape-*` (v1.962 export, 2026-12-19):** f69 HOUSE LATE CHOP: filled, slight; f41 ITALO HORN LINE: same;
+f65 ITALO PING PONG: same; f67 LIVE VOCAL HOOK: unrated (the queue was cleared after it). So far no audible loss and one
+slight win: the cleaner notes are not yet heard as a better hook. The filler stays off by default; the items are parked.
+
 **Next, after Wim's ear on `shape-*`:**
 - If filled wins: decide with Wim whether filling becomes the default for the eligible library cards (then the deal's
   scoring should read the filled notes too: today `hookPitchOf` in 47b-hookfit / RECORD FIT's hook judge read the card as

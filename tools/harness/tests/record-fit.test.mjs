@@ -62,7 +62,7 @@ export function register(t) {
         app,
         `(()=>{KEYSUP_OFF=STRVOX_OFF=HOOKOCT_OFF=true;tnResetAB();const reset=[KEYSUP_OFF,STRVOX_OFF,HOOKOCT_OFF];
         HOOKOCT_OFF=false;const hm0=hookMid;hookMid=()=>64;const lo=[hookOctAuto('kalimba',70),hookOctAuto('kalimba',85),hookOctAuto('housepiano',70)];hookMid=()=>76;const hi=[hookOctAuto('kalimba',76),hookOctAuto('kalimba',66)];HOOKOCT_OFF=true;const off=hookOctAuto('kalimba',70);hookMid=hm0;
-        const items=TODAY.filter(x=>['keysup','strvox','hookoct'].includes(x.kind)).map(x=>[x.id,!!TODAY_GROOVES[x.grv],TODAY_FRESH_USED.includes(x.grv),TODAY_NOW.includes(x.id)]);
+        const items=TODAY.filter(x=>['keysup','strvox','hookoct'].includes(x.kind)).map(x=>[x.id,!!TODAY_GROOVES[x.grv],TODAY_FRESH_USED.includes(x.grv),TODAY_NOW.includes(x.id)||x.off==='parked']);
         return JSON.stringify({reset,lo,hi,off,items})})()`
       )
     );
@@ -93,7 +93,7 @@ export function register(t) {
                it plays = the cached groove applied (grooveApply writes the bars 5-8 variations once, then they hold) */
             grooveApply({s:JSON.parse(JSON.stringify(tnSnapGet(it,it.id+'|0'))),name:''});const A=snapshot();
             const diff=Object.keys(A.players).filter(p=>JSON.stringify(A.players[p])!==JSON.stringify(off.snap.players[p]));
-            out.push({id:it.id,a:off.t,b:on.t,diff,off:!!it.off,flags:[on.f,off.f]})}
+            out.push({id:it.id,a:off.t,b:on.t,diff,off:it.off||null,flags:[on.f,off.f]})}
           const g0=JSON.stringify(side(items[0],0).snap.players.chank.pat),again=g0===JSON.stringify(side(items[0],0).snap.players.chank.pat);
           /* the terms: zero with every flag off, nothing for the hook, nothing in FRENCH */
           RFIT_SYNC_OFF=RFIT_LOCK_OFF=RFIT_HARM_OFF=true;const z=rfit3Terms('chank',[[60]],Array(64).fill(null).map((_,i)=>i%2?{k:'R'}:null),['bass','keys']);
@@ -103,7 +103,7 @@ export function register(t) {
     );
     assert.equal(r.out.length, 3, 'three rfdeal items');
     for (const x of r.out) {
-      assert.ok(!x.off, x.id + ': on the sheet');
+      assert.ok(!x.off || x.off === 'parked', x.id + ': on the sheet (or rated and parked)');
       assert.notEqual(x.a[1], x.b[1], `${x.id}: the rules deal another guitar (${x.a[1]} -> ${x.b[1]})`);
       assert.deepEqual([x.a[0], x.a[2]], [x.b[0], x.b[2]], `${x.id}: keys and hook the same on both sides`);
       assert.deepEqual(x.diff, ['chank'], `${x.id}: side B differs from side A in the guitar alone`);

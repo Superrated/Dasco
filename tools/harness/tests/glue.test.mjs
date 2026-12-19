@@ -111,7 +111,7 @@ export function register(t) {
       )
     );
     assert.equal(r.length, 8, 'eight glue items');
-    for (const x of r) assert.ok(x.grv && x.fresh && x.now && !x.off, JSON.stringify(x));
+    for (const x of r) assert.ok(x.grv && x.fresh && ((x.now && !x.off) || x.off === 'parked'), JSON.stringify(x)); /* in the queue, or rated and parked */
     assert.deepEqual([...new Set(r.map(x => x.kind))].sort(), ['answay', 'basshold', 'glupush']);
   });
 }

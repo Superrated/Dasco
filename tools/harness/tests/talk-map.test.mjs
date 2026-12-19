@@ -74,7 +74,7 @@ export function register(t) {
       evalIn(
         app,
         `(()=>{ECHO_STACK_OLD=true;tnResetAB();const it=TODAY.filter(x=>x.kind==='echostack');
-          return JSON.stringify({reset:ECHO_STACK_OLD,ids:it.map(x=>x.id),live:it.every(x=>!x.off),grv:it.every(x=>TODAY_GROOVES[x.grv]),
+          return JSON.stringify({reset:ECHO_STACK_OLD,ids:it.map(x=>x.id),live:it.every(x=>(!x.off||x.off==='parked')),grv:it.every(x=>TODAY_GROOVES[x.grv]),
             str:it.every(x=>x.str&&x.str.fromHook==='answer')})})()`
       )
     );
@@ -142,8 +142,8 @@ export function register(t) {
           const on=run(false),off=run(true);WIDE_OLD=true;tnResetAB();
           const pick=[0.1,0.7,0.9].map(v=>talkSpacePick(()=>v));
           const it=TODAY.filter(x=>x.id.startsWith('wide-')),ss=TODAY.filter(x=>x.kind==='strsnd');
-          return JSON.stringify({on,off,reset:WIDE_OLD,pick,ids:it.map(x=>x.id),sp:it.map(x=>x.str.space),ok:it.every(x=>!x.off&&TODAY_GROOVES[x.grv]&&x.kind==='strcard'),
-            snd:ss.length,sndOk:ss.every(x=>!x.off&&TODAY_GROOVES[x.grv]&&x.sides.every(v=>SOUNDS.hstr.some(s=>s[0]===v))),
+          return JSON.stringify({on,off,reset:WIDE_OLD,pick,ids:it.map(x=>x.id),sp:it.map(x=>x.str.space),ok:it.every(x=>(!x.off||x.off==='parked')&&TODAY_GROOVES[x.grv]&&x.kind==='strcard'),
+            snd:ss.length,sndOk:ss.every(x=>(!x.off||x.off==='parked')&&TODAY_GROOVES[x.grv]&&x.sides.every(v=>SOUNDS.hstr.some(s=>s[0]===v))),
             sndAll:SOUNDS.hstr.every(s=>ss.some(x=>x.sides.includes(s[0])))})})()`
       )
     );

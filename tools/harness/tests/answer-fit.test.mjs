@@ -56,7 +56,7 @@ export function register(t) {
     assert.deepEqual(r.map(x => x.id), ['ansfit-f20-italo', 'ansfit-f9-french', 'ansfit-f16-live']);
     for (const x of r) {
       assert.ok(x.grv, x.id + ': plays a saved groove');
-      assert.equal(x.off, null, x.id + ': on the sheet');
+      assert.ok(!x.off || x.off === 'parked', x.id + ': on the sheet (or rated and parked)');
       assert.deepEqual(x.sides, [true, false]);
     }
   });

@@ -68,6 +68,6 @@ export function register(t) {
       )
     );
     assert.equal(r.length, 3, 'three lock pass items');
-    for (const x of r) assert.ok(x.grv && x.fresh && x.now && !x.off, JSON.stringify(x));
+    for (const x of r) assert.ok(x.grv && x.fresh && ((x.now && !x.off) || x.off === 'parked'), JSON.stringify(x)); /* in the queue, or rated and parked */
   });
 }

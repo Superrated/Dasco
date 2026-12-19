@@ -83,14 +83,14 @@ export function register(t) {
           grooveApply({s:JSON.parse(JSON.stringify(tnSnapGet(it,it.id+'|0'))),name:''});const A=snapshot();
           const diff=Object.keys(A.players).filter(p=>JSON.stringify(A.players[p])!==JSON.stringify(off.snap.players[p]));
           const emp=s=>Object.keys(s.players).filter(p=>!(s.players[p].pat||[]).some(Boolean));
-          out.push({id:it.id,a:on.t,b:off.t,diff,emp:[...emp(A),...emp(off.snap)],f:[on.f,off.f],now:TODAY_NOW.includes(it.id),off:!!it.off})}
+          out.push({id:it.id,a:on.t,b:off.t,diff,emp:[...emp(A),...emp(off.snap)],f:[on.f,off.f],now:TODAY_NOW.includes(it.id),off:it.off||null})}
         RFIT_HOOK_OFF=true;tnResetAB();
         return JSON.stringify({out,reset:RFIT_HOOK_OFF,trans:TN_TRANS.rfhook})})()`
       )
     );
     assert.equal(r.out.length, 4, 'four rfhook items');
     for (const x of r.out) {
-      assert.ok(x.now && !x.off, x.id + ': on the sheet');
+      assert.ok((x.now && !x.off) || x.off === 'parked', x.id + ': on the sheet (or rated and parked)');
       assert.deepEqual(x.f, [false, true], x.id + ': side A judged, side B as before');
       assert.notEqual(x.a[2], x.b[2], `${x.id}: the judge deals another hook (${x.b[2]} -> ${x.a[2]})`);
       assert.deepEqual([x.a[0], x.a[1]], [x.b[0], x.b[1]], `${x.id}: keys and guitar the same on both sides`);

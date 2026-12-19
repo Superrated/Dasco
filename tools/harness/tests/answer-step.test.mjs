@@ -78,7 +78,7 @@ export function register(t) {
           let ways=0,n=0,ans=0,spaced=0,br=0,brOk=0;try{for(let k=0;k<6;k++){const D=dealPass('hstr');n++;ways+=D.filter(c=>c.f&&['answer','hold','shadow','trade','run','stabs','with','counter','brass','keys','lick','arp'].includes(c.f.fromHook)).length;
             D.forEach(c=>{if(c.f&&c.f.fromHook==='brass'){br++;if(c.snd==='pbrstab')brOk++}if(c.f&&c.f.fromHook==='answer'){ans++;if(c.f.space&&TALK_SPACE[c.f.space])spaced++}})}}finally{Math.random=keep}
           const it=TODAY.filter(x=>(x.kind==='answay'||x.kind==='ansstep')&&!x.id.startsWith('seat-')&&!x.id.startsWith('glue-')).map(x=>({id:x.id,grv:!!TODAY_GROOVES[x.grv],fresh:TODAY_FRESH_USED.includes(x.grv),off:x.off||null,way:x.str.fromHook}));
-          const seats=TODAY.filter(x=>x.id.startsWith('seat-')).map(x=>({id:x.id,ok:!x.off&&!!TODAY_GROOVES[x.grv]&&TODAY_FRESH_USED.includes(x.grv)&&ANS_SEATS.includes(x.str.fromHook)}));
+          const seats=TODAY.filter(x=>x.id.startsWith('seat-')).map(x=>({id:x.id,ok:(!x.off||x.off==='parked')&&!!TODAY_GROOVES[x.grv]&&TODAY_FRESH_USED.includes(x.grv)&&ANS_SEATS.includes(x.str.fromHook)}));
           const every=Object.keys(ANS_WORLD).filter(w=>ANS_WORLD[w].ways).filter(w=>w!=='cosmic').map(w=>ANS_SEATS.every(k=>ANS_WORLD[w].ways.includes(k)));
           const snds=ANS_SEATS.map(k=>!!STRP[STR_HOOK[k].snd]);
           const flo=(()=>{const P=S.players.hstr,sp=P.spec;P.spec={fromHook:'lick'};const a=flRuns('hstr');P.spec=sp;return a})();
@@ -105,7 +105,7 @@ export function register(t) {
     assert.deepEqual(r.it.map(x => x.id), ['answay-hold-f22-live', 'answay-shadow-f23-italo', 'answay-stabs-f18-french', 'answay-trade-f7-live', 'ansstep-f15-french']);
     for (const x of r.it) {
       assert.ok(x.grv && x.fresh, x.id + ': plays a fresh groove listed as used');
-      assert.equal(x.off, null, x.id + ': on the sheet');
+      assert.ok(!x.off || x.off === 'parked', x.id + ': on the sheet (or rated and parked)');
     }
   });
 
