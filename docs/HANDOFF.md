@@ -34,6 +34,10 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 - Sound on beta: hook filter 2 / wander / oversampled dirt (v1.945), FILTER moves the ladder (v1.947), mix voiced to the
   analyzer corpus (v1.948, `MIXC_OLD`), hook patch upgrades (`THICK_WON`), BIG MIC for phone takes (v1.924).
 
+**Records through Dasco (2026-12-19, `docs/listening/records-through-dasco-2026-12-19.md`):** real records' notes on Dasco's
+sounds and mix sound good; Dasco's own notes are picked out blind three of three. Wim: the give-away is **the hook and the parts
+not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
+
 **Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js)**
 THE SEATS (5: brass f25/f32, organ f27, lick f4, arp f31) · VOCALS `vox-floor-f29-italo` (needs a vocal) · THE ANSWER STEP (5 `answay-*`/`ansstep-*`) · THE FITTER (3
 `ansfit-*`) · RECORD FIT (6 stage-2 items + 3 `rfdeal-gtr-*`) · SOUND QUALITY (4 `snd-*`) · FILTER LADDER (2) · MIX (3

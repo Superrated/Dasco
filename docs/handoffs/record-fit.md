@@ -72,6 +72,11 @@ bass -0.3, strings -0.3, hook +0.2; keys/guitar chord tone on beat -1.0/-1.1.
 Fresh grooves: f25..f32 appended (`48e-fresh-grooves-25.js`; `fresh_grooves.mjs --from` no longer redeclares
 `TODAY_FRESH_USED`). Free now: f4, f13, f19, f25, f27, f29..f32.
 
+**2026-12-19, records through Dasco** (`docs/listening/records-through-dasco-2026-12-19.md`): records' notes on Dasco's own
+sounds and mix sound good, Dasco's own notes recognisably weaker, three of three blind; Wim: what gives Dasco away is **the hook
+and the parts not locking together**. The ceiling is the notes, not the sound: stage 4 (hook first) and the interlock work
+stand, measured against these sets.
+
 **NEXT CHAT STARTS HERE: stage 4, hook first** (port the judge to JS, use it on the hook deal before REDEAL ON RETURN; see
 Wim's note in stage 3. Stages 2 and 3 have items on the sheet; act on the ratings when they come).
 
