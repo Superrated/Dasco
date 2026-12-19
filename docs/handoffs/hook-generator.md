@@ -11,9 +11,10 @@ grown hooks), the portability matrix (`tools/lab/matrix.mjs`, `docs/card-upgrade
 Stages 1 and 2 are built (beta v1.957, `tools/hookgen/README.md` = commands, numbers, what batch 1 taught). **Waiting for
 Wim's ear:** 21 TODAY items `hookgen-*` (group THE HOOK GENERATOR, LIVE 8 / ITALO 5 / HOUSE 8, fresh grooves f33..f47;
 f38, f40, f41 are still free). When the ratings come back: stage 3 (winners appended to `HOOK_LIB` with real names and
-sounds, avoid lists rebuilt; what the losers share goes back into `gen.mjs`), then batch 2. Open for batch 2: the played
-hook moves by step less than the records (14-29 % vs 32-41 %), ITALO leaps 48 %, HOUSE passes the portability gate least
-(9 of 300). Then THE GLUE (`docs/handoffs/glue.md`).
+sounds, avoid lists rebuilt; what the losers share goes back into `gen.mjs`). Batch 2's rules are built and measured in
+the lab (`tools/hookgen/README.md` "Batch 2 rules", `out/ranked2-*.json`: leaps 20-48 % -> 13-21 %, HOUSE survivors 9 -> 38,
+top-ranked steps 31-34 %); not on TODAY yet (Wim's call: replace the unrated batch 1 or wait for its ratings). Then THE
+GLUE (`docs/handoffs/glue.md`).
 
 ## Why (2026-12-19)
 

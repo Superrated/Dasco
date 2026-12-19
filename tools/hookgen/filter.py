@@ -9,9 +9,9 @@ candidates down in the handoff's order:
   (b) note faults   the same trouble in the world's own scale, plus hook x strings rubs (look.py hs_rub): not above
                     the library's median
   (c) phrase numbers on the PLAYED notes (the band's talk map included): phrase length, phrases per 8 bars, call and
-                    answer on one rhythm, hook on top, how much of the loop the hook sounds; each against the world's
-                    records (tools/lab/bands_world.json, sd units); a card whose mean falls outside the records' p10-p90
-                    on phrase length / phrases / call is cut
+                    answer on one rhythm, hook on top, how much of the loop the hook sounds, and (batch 2) moves by step
+                    and leaps; each against the world's records (tools/lab/bands_world.json, sd units) for the ranking;
+                    a card whose mean falls outside the records' p10-p90 on phrase length / phrases / call is cut
   (d) RECORD FIT    the hook layer's score (tools/lab/recordfit.py): a tie-breaker, not a gate (its hook model is 62 %)
   (e) distinct      rhythm + contour signature unlike every library card and every candidate ranked above it
 
@@ -101,14 +101,15 @@ G_HS = q([a['hs_rub'] or 0 for a in L], .5)
 def phrase_dist(a):
     """how far the card's played phrase numbers sit from the world's records, in the records' own spread"""
     d, out = 0, []
-    for k, tk in (('hk_phrase_len', 'hk_phrase_len'), ('hk_phrases', 'hk_phrases'), ('hk_call', 'hk_call'), ('hook_on_top', 'hook_on_top')):
+    for k, tk in (('hk_phrase_len', 'hk_phrase_len'), ('hk_phrases', 'hk_phrases'), ('hk_call', 'hk_call'), ('hook_on_top', 'hook_on_top'),
+                  ('hk_step', 'hk_step'), ('hk_leap', 'hk_leap')):
         b = BANDS.get(tk)
         if a.get(k) is None or not b:
             d += 1
             continue
         z = abs(a[k] - b['rec']) / b['sd']
         d += z
-        if k != 'hook_on_top' and not (b['p10'] <= a[k] <= b['p90']):
+        if k in ('hk_phrase_len', 'hk_phrases', 'hk_call') and not (b['p10'] <= a[k] <= b['p90']):
             out.append(k)
     if a.get('cover') is not None:
         d += abs(a['cover'] - TARGET_COV) / 20

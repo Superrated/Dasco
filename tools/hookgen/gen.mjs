@@ -73,6 +73,17 @@ const cs = d => {
   return r === 6 ? [4 * (o + 1), -1] : [4 * o + (r >> 1), r % 2];
 };
 const isCT = d => [0, 2, 4].includes(((d % 7) + 7) % 7);
+const rOf = d => ((d % 7) + 7) % 7;
+/* BATCH 2 (2026-12-19): which notes of the key a hook may use, measured on batch 1's 900 cards planned in the dealer's
+   grooves (tools/hookgen/README.md, "batch 2"): a hook note on the 6th clashed with the band 44-48 % of the time in HOUSE
+   (33-43 % in dorian everywhere), the 3rd 27-31 % in HOUSE, a passing 2nd 12 % in the own scale and 32-63 % in the
+   aeolian / dorian / harmonic / phrygian contexts; root, 4th, 5th and the 7th stayed under 6 %. So: passing notes of an
+   8th or longer avoid the 2nd and the 6th (skip by a third or repeat instead), 16th passing notes keep them (banning them
+   there cut the melodies' steps from 47 to 29 %), and HOUSE lands on root, 5th and 7th, with the 3rd rare, never the 6th. */
+const AVOID = WORLD === 'french' ? [1, 2, 5] : [1, 5], /* passing notes of an 8th or longer */
+  AVOID_SHORT = WORLD === 'french' ? [5] : []; /* 16th passing notes: only HOUSE's 6th (48 % clashes) stays out */
+const LAND = WORLD === 'french' ? { 0: 0, 4: 0, 6: 0.4, 2: 2.5 } : { 0: 0, 2: 0, 4: 0 }; /* landing degree -> penalty */
+const isLand = d => rOf(d) in LAND;
 
 /* a phrase's rhythm: onsets (absolute steps) over L beats from a0; the last note lands long */
 function rhythm(role, a0, L, endLong = true) {
@@ -119,10 +130,10 @@ function pitches(on, len, lo, hi, start, endType) {
     let best = null,
       bw = -1e9;
     for (let x = lo; x <= hi; x++) {
-      if (!isCT(x)) continue;
+      if (!isLand(x)) continue;
       if (i === n - 1 && !endOk(x, endType)) continue;
       const jump = Math.abs(x - prev),
-        w = -Math.abs(x - t) * 1.3 - (jump > 4 ? 4 : jump > 2 ? 1.2 : 0) - (jump === 0 ? 0.6 : 0) + R() * 1.6;
+        w = -Math.abs(x - t) * 1.3 - (jump > 4 ? 4 : jump > 2 ? 1.2 : 0) - (jump === 0 ? 0.6 : 0) - LAND[rOf(x)] + R() * 1.6;
       if (w > bw) {
         bw = w;
         best = x;
@@ -145,13 +156,19 @@ function pitches(on, len, lo, hi, start, endType) {
     else if (dir && R() < 0.75) x = a + dir;
     else x = R() < 0.35 ? a : a + (R() < 0.5 ? 1 : -1) * (Math.abs(b - a) <= 1 && R() < 0.5 ? 2 : 1);
     if (i === 0 && j < n) x = b - (R() < 0.6 ? 1 : 2); /* a pickup comes from below by step */
+    /* a passing note on the 2nd or 6th (HOUSE: the 3rd too) moves on to the next note of the way instead, or repeats */
+    const AV = len[i] >= 2 ? AVOID : AVOID_SHORT;
+    if (AV.includes(rOf(x))) {
+      const alt = [x + (dir || 1), x - (dir || 1), a].filter(y => !AV.includes(rOf(y)) && Math.abs(y - a) <= 3);
+      x = alt.length ? alt[0] : a;
+    }
     d[i] = Math.max(lo, Math.min(hi, x));
   }
   return d;
 }
 function endOk(x, t) {
   const r = ((x % 7) + 7) % 7;
-  return t === 'home' ? r === 0 : t === 'open' ? r === 2 || r === 4 : isCT(x);
+  return t === 'home' ? r === 0 : t === 'open' ? (WORLD === 'french' ? r === 4 || r === 6 : r === 2 || r === 4) : isLand(x);
 }
 function endTarget(t, lo, hi, start) {
   return t === 'home' ? Math.max(lo, start - 1) : start + 2;
@@ -169,8 +186,9 @@ function melody(role) {
   const mid = pick([5, 7, 9, 10], [2, 4, 3, 1]),
     lo = mid - 4,
     hi = mid + 5,
-    start = pick([mid - 2, mid, mid + 2].filter(isCT).length ? [mid - 2, mid, mid + 2] : [mid], [1, 2, 1]);
-  const st = isCT(start) ? start : start + 1;
+    start = pick([mid - 2, mid, mid + 2], [1, 2, 1]);
+  let st = start;
+  while (!isLand(st) || LAND[rOf(st)] > 1) st++;
   if (role === 'MELODY') {
     const Lc = pick([3, 4, 5, 6, 7], [1, 3, 3, 2, 1]),
       a0 = pick([0, 2, 4, -2], [5, 2, 1, 2]), /* -2: a pickup in bar 2's last beat... of the turn before (wraps) */
@@ -215,9 +233,8 @@ function riff() {
   const cellBeats = pick([4, 2], [3, 1]);
   let on = rhythm('RIFF', 0, cellBeats, false);
   if (on.length < 2) on = [0, 2, 3, 6].filter(s => s < 4 * cellBeats);
-  /* a riff stays at home while the chords move (stay), so it is built from the notes that sit under most chords:
-     root, fifth and octave, a third now and then, and a short approach a step below only between the beats
-     (first batch: riffs walking through the key measured the worst trouble of every role, 24 vs 12 for melodies) */
+  /* batch 1: riffs walking through the whole key measured the worst trouble of every role (24 vs 12 for melodies);
+     root / fifth / octave riffs fixed that but leapt; batch 2 walks the safe ladder (riffPitches) */
   const len = lengths(on, 4 * cellBeats, 'RIFF'),
     D = riffPitches(on, len),
     out = [];
@@ -234,46 +251,68 @@ function riff() {
   tOn.forEach((s, i) => out.push(ev(s, T[i], tl[i], i === tOn.length - 1 ? 'a' : '')));
   return { ev: out.sort((a, b) => a[0] - b[0]), skel: `riff ${cellBeats}b cell` };
 }
+/* BATCH 2: a riff walks a ladder of the notes that measured safe under the band in every scale (5th and 7th below the
+   root, root, 3rd, 4th, 5th, 7th, octave, written an octave up so no chord-tone number goes below 0; HOUSE without the 3rd): a step or a repeat mostly, a skip now and then, never the
+   octave leaps of batch 1's root / fifth / octave riffs (ITALO hooks leapt on 48 % of their moves, riffs 64 %).
+   A note on a beat or a long note stands on root, 5th or 7th (a chord note: the shared landing rule). */
+const LADDER = WORLD === 'french' ? [4, 6, 7, 10, 11, 13, 14] : [4, 6, 7, 9, 10, 11, 13, 14];
 function riffPitches(on, len, turn) {
-  const strong = [0, 4, 7],
-    weak = [0, 4, 7, 7, 2, 11],
+  let k = LADDER.indexOf(pick([7, 11], [3, 1])),
     D = [];
   on.forEach((s, i) => {
-    let x;
-    if (s % 4 === 0 || len[i] >= 4) x = pick(strong, turn && i === on.length - 1 ? [1, 2, 2] : [5, 2, 2]);
-    else x = weak[Math.floor(R() * weak.length)];
-    /* a step below the next beat note, short, between the beats */
-    if (s % 4 && len[i] <= 1 && i + 1 < on.length && on[i + 1] === s + 1 && R() < 0.25) x = -1;
-    D.push(x);
+    const strong = s % 4 === 0 || len[i] >= 4;
+    let mv = pick([0, 1, -1, 2, -2], [2.5, 3, 3, 0.6, 0.6]);
+    if (turn && i === on.length - 1) mv = 1;
+    let j = Math.max(0, Math.min(LADDER.length - 1, k + mv));
+    if (strong) {
+      /* the nearest ladder note that is root, 5th or 7th */
+      const ok = q => [0, 4, 6].includes(rOf(LADDER[q]));
+      let best = null;
+      for (let dq = 0; dq < LADDER.length && best == null; dq++) best = ok(j - dq) ? j - dq : ok(j + dq) ? j + dq : null;
+      j = best ?? j;
+    }
+    k = j;
+    D.push(LADDER[k]);
   });
-  for (let i = 0; i < D.length; i++) if (D[i] === -1) D[i] = i + 1 < D.length && D[i + 1] !== -1 ? D[i + 1] - 1 : 0;
   return D;
 }
 function arp() {
-  /* chord-tone numbers (0 root, 1 third, 2 fifth, 3 seventh, +4 an octave): a figure per bar, the chord follows */
+  /* chord-tone numbers (0 root, 1 third, 2 fifth, 3 seventh, +4 an octave) and an optional scale step from it, a figure
+     per bar, the chord follows. BATCH 2: close figures (each note a third or a step from the last, the figure's end
+     leading back into its start) and short scale runs through the notes that measured safe (3rd -> 4th -> 5th, octave ->
+     7th -> 5th); batch 1's figures jumped the octave (ITALO arps leapt on 68 % of their moves). Bar 4 lifts the figure
+     by one chord note instead of an octave. */
   const rate = pick([1, 2], [3, 2]), /* 16ths or 8ths */
     figs = [
-      [0, 1, 2, 4],
-      [0, 2, 4, 2],
-      [0, 4, 2, 4],
-      [0, 1, 2, 1],
-      [4, 2, 1, 0],
-      [0, 2, 1, 2],
-      [0, 4, 1, 2],
-      [2, 0, 4, 0]
+      [[0], [1], [2], [1]],
+      [[2], [1], [0], [1]],
+      [[0], [1], [2], [3], [2], [1]],
+      [[1], [2], [3], [2]],
+      [[0], [1], [1, 1], [2], [1, 1], [1]],
+      [[4], [4, -1], [2], [2, -1], [1], [2, -1], [2], [4, -1]],
+      [[2], [2, -1], [1], [0], [1], [2, -1]],
+      [[0], [1], [2], [4], [2], [1]]
     ],
-    f = figs[Math.floor(R() * figs.length)],
+    f0 = figs[Math.floor(R() * figs.length)],
+    rot = Math.floor(R() * f0.length), /* the figure may start anywhere in its cycle */
+    f = f0.slice(rot).concat(f0.slice(0, rot)),
+    up = R() < 0.3 ? 4 : 0, /* the whole figure an octave up (no leap inside it) */
+    lift = pick(['up', 'back', 'none'], [2, 1, 1]), /* bar 4: one chord note higher, the figure backwards, or as is */
     rest = R() < 0.35, /* a breath: the last beat of bars 2 and 4 empty */
     out = [];
+  let k = 0;
   for (let s = 0; s < 64; s += rate) {
     const bar = s >> 4,
       inBar = s % 16;
     if (rest && (bar === 1 || bar === 3) && inBar >= 12) continue;
-    let c = f[(s / rate) % f.length];
-    if (bar === 3 && inBar >= 8) c += R() < 0.5 ? 4 : 0; /* bar 4 climbs */
-    out.push([s, c, rate, inBar % 8 === 0 ? 'a' : '']);
+    const late = bar === 3 && inBar >= 8,
+      [c0, sd] = late && lift === 'back' ? f[(f.length - 1 - (k++ % f.length) + f.length) % f.length] : f[k++ % f.length],
+      c = c0 + up + (late && lift === 'up' ? 1 : 0);
+    const e = [s, c, rate, inBar % 8 === 0 ? 'a' : ''];
+    if (sd) e.push(sd);
+    out.push(e);
   }
-  return { ev: out, skel: `arp ${rate === 1 ? '16ths' : '8ths'}${rest ? ' breath' : ''} fig ${f.join('')}` };
+  return { ev: out, skel: `arp ${rate === 1 ? '16ths' : '8ths'}${rest ? ' breath' : ''}${up ? ' high' : ''} bar 4 ${lift}, fig ${f.map(x => x.join('')).join('.')}` };
 }
 /* hookShape (24-generators.js) rewrites a RIFF / MELODY card whose four bars never repeat; ours must repeat */
 function repeats(E) {
@@ -291,19 +330,38 @@ function landingOk(E, role) {
 }
 
 const cards = [],
-  seen = new Set();
+  seen = new Set(),
+  why = {};
 let tries = 0,
+  fails = 0,
   role = wpick(ROLE_MIX);
 while (cards.length < N && tries < N * 30) {
   tries++;
+  /* a role whose shapes run out (the arps have fewer) gives way after 60 misses in a row */
+  if (++fails > 60) {
+    role = wpick(ROLE_MIX);
+    fails = 0;
+  }
   /* the role is drawn once per card and kept through retries, so the mix stays the world's */
   const g = role === 'ARP' ? arp() : role === 'RIFF' ? riff() : melody(role),
     E = g.ev.filter(e => e[0] >= 0 && e[0] < 64);
-  if (E.length < 4) continue;
-  if ((role === 'MELODY' || role === 'RIFF') && !repeats(E)) continue;
-  if (!landingOk(E, role)) continue;
+  if (E.length < 4) {
+    why.short = (why.short || 0) + 1;
+    continue;
+  }
+  if ((role === 'MELODY' || role === 'RIFF') && !repeats(E)) {
+    why[role + ' no repeat'] = (why[role + ' no repeat'] || 0) + 1;
+    continue;
+  }
+  if (!landingOk(E, role)) {
+    why[role + ' landing'] = (why[role + ' landing'] || 0) + 1;
+    continue;
+  }
   const key = JSON.stringify(E.map(e => [e[0], e[1], e[4] || 0]));
-  if (seen.has(key)) continue;
+  if (seen.has(key)) {
+    why[role + ' twin'] = (why[role + ' twin'] || 0) + 1;
+    continue;
+  }
   seen.add(key);
   const i = cards.length + 1,
     S = SND[role],
@@ -332,6 +390,7 @@ while (cards.length < N && tries < N * 30) {
   if (role === 'ARP') H.nf = 1;
   cards.push(H);
   role = wpick(ROLE_MIX);
+  fails = 0;
 }
 process.stdout.write(JSON.stringify(cards) + '\n');
-process.stderr.write(`${WORLD}: ${cards.length} cards from ${tries} tries\n`);
+process.stderr.write(`${WORLD}: ${cards.length} cards from ${tries} tries; rejected: ${JSON.stringify(why)}\n`);

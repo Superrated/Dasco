@@ -42,3 +42,31 @@ riffs that stay at home broke in most HOUSE scales, so half the riffs follow the
 line still moves by step less than the records (14-29 % vs 32-41 %) and ITALO leaps a lot (48 %: riff octaves, arp
 figures); HOUSE survives the portability gate least (224 of 300 cut). The band's talk map can rest the hook (an
 ANSWERS THE HOOK card with a bar of air plays the hook in bar 1 of 4 only), so the phrase numbers are the played ones.
+
+## Batch 2 rules (2026-12-19, lab only so far: `out/ranked2-*.json`)
+
+Where batch 1's gaps came from (`/tmp`-style diagnostics over the 900 planned cards, per role and per scale degree):
+- **Steps:** the melodies and lines already stepped like the records (written 47-49 %, played 34-41 %); riffs (root /
+  fifth / octave) and arps (octave-jumping figures) stepped 5-13 % and leapt 60-74 %, which pulled the average down.
+- **ITALO leaps:** the same riffs and arps (ITALO's mix is 35 % arps, 25 % riffs).
+- **HOUSE portability:** a hook note on the 6th clashed with the band 44-48 % of the time (dorian contexts 33-43 % in
+  every world), the 3rd 27-31 % in HOUSE, a passing 2nd 12 % in the own scale and 32-63 % in four of the other scales;
+  root, 4th, 5th and 7th under 6 %.
+
+Rules changed in `gen.mjs`: riffs walk a ladder of the safe notes (5th and 7th below the root, root, 3rd, 4th, 5th, 7th,
+octave; HOUSE without the 3rd) by step or repeat, beats on root / 5th / 7th; arps use close figures (a third or a step
+from note to note, the end leading back into the start) and short runs through safe notes, bar 4 lifts one chord note
+instead of an octave; passing notes of an 8th or longer avoid the 2nd and 6th (16ths keep them: banning those cut the
+melodies' steps to 29 %); HOUSE lands on root, 5th and 7th, the 3rd rare, never the 6th. `filter.py` ranks on steps and
+leaps against the records too. Tried and reverted: counting a 16th passing note's rubs as spice (the app's hook rule)
+also cleaned the library, so the library-relative gates tightened (LIVE's to zero) and fewer cards survived.
+
+| world | survivors b1 -> b2 | leaps b1 -> b2 (top 14) | steps b1 -> b2 (top 14) | records step / leap |
+|---|---|---|---|---|
+| LIVE | 59 -> 71 | 30 -> 21 (16) | 19 -> 22 (34) | 41 / 15 |
+| ITALO | 85 -> 82 | 48 -> 20 (15) | 14 -> 21 (31) | 36 / 16 |
+| HOUSE | 9 -> 38 | 24 -> 13 (15) | 29 -> 33 (34) | 32 / 21 |
+
+Survivors keep the phrase shape (2-3 phrases per 8 bars, the hook sounding on 58-74 % of the loop) and their trouble
+(1.3-5.1 against the library's 6-9). Riffs and arps still survive less (all-scale trouble), and the stepping ones rank
+under the melodies, so a shortlist needs its role caps.
