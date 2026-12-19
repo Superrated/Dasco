@@ -13,12 +13,11 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 `docs/music-guide.md`. Per-batch detail lives in the lane files and commit messages; older batches in the archive.
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first)**
-- **THE HOOK GENERATOR** (`docs/handoffs/hook-generator.md`, `tools/hookgen/`, Wim 2026-12-19): stages 1-2 on beta v1.957.
-  The lab writes hook cards in today's format (call + answer, long lines, riffs, arps), filters them (portability over six
-  scales, faults, the records' phrase numbers, RECORD FIT, distinct); 21 candidates on TODAY (`hookgen-*`, f33..f47, read
-  from `21b-hook-gen.js`, never dealt). **Next: Wim's ear, then stage 3 (winners into HOOK_LIB).** **Then THE GLUE**
-  (`docs/handoffs/glue.md`): a bed in every groove (stabs stay stabs), shared pushes owned by the talk map, a longer bass.
-  Both follow the records-through-Dasco test (the notes are the ceiling: the hook and the locking).
+- **NEXT: THE GLUE** (`docs/handoffs/glue.md`): a bed in every groove (stabs stay stabs), shared pushes owned by the talk
+  map, a longer bass. Follows the records-through-Dasco test (the notes are the ceiling: the hook and the locking).
+- **THE HOOK GENERATOR** (`docs/handoffs/hook-generator.md`, `tools/hookgen/`): **on hold until the glue is done** (Wim
+  2026-12-19: nothing goes in the library yet). Batch 1 on TODAY (21 unrated `hookgen-*`, f33..f47, candidates in
+  `21b-hook-gen.js`, never dealt); batch 2's rules measured in the lab, not on TODAY.
 - **ANSWER step** (`docs/handoffs/answer-step.md`): the strings step is ANSWER: one responder, the newest lead has the floor.
   Stages 1-4 on beta: talk map, fitter (`ANSFIT_OFF`), the step (`ANSWER_OLD`), the seats BRASS STABS (v1.952,
   `BRASS_SEAT_OFF`) and ORGAN STABS / GUITAR LICK / SYNTH ARP (v1.953, `strSeat`, `SEATS_OFF`): every seat can be dealt in
