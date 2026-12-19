@@ -26,6 +26,11 @@ melodies by family), HORN (LIVE) and LOOP (HOUSE) types, the per-world mix of ri
 `out/ranked3-*.json` (LIVE 89, ITALO 51, HOUSE 6 survivors) and batch 2 re-ranked `out/ranked2r-*.json`. Next, after the
 glue: shortlist from batch 3 (role caps over both families), decide HOUSE's portability gate, TODAY on fresh grooves.
 
+**Decided (Wim, 2026-12-19): the middle way, SHAPE CARDS** (master plan Phase 4b): cards store rhythm + contour +
+landing points; the pitches are written for each groove's own scale and chords from a seed, so lines step where the
+scale allows. After the glue, before or together with the batch 3 shortlist (the shortlist could already be judged as
+shapes).
+
 ## Why (2026-12-19)
 
 - Records through Dasco: real records' notes on Dasco's own sounds and mix sound good; Dasco's own notes are picked out blind

@@ -218,6 +218,33 @@ Done when: M2 numbers in two sessions in a row.
   guitar like the classic disco breakdown).
 - Song mode: block contrast by subtraction and re-entry rather than new material. Out of scope until M1 is met.
 
+### Phase 4b — Hooks written into each harmony: SHAPE CARDS (Wim, 2026-12-19: "middling way") — after THE GLUE
+
+Why: a card that must work in every scale loses the notes between the safe ones (the 2nd and 6th rub 32-63 % in some
+scales), so its lines leap instead of step; HOUSE loops step 21 % against the records' 61 % and 6 of 300 survive the
+portability gate (`tools/hookgen/README.md` "Batch 3"). Generating every hook at deal time would fit best but loses
+Wim's ear as the filter, repeatable saved grooves and stable edits. The middle way:
+
+- **A hook card stores its identity, not its pitches:** the rhythm, the contour (each move up / down / repeat, a step or
+  a skip), where its landing notes fall (chord notes on the beats, the phrase ends open or home) and its role / sound.
+  What a listener recognises as the hook is the rhythm and the shape: that is what Wim picks by ear.
+- **The pitches are written when the card meets a groove:** for the groove's own scale and chord progression, from a
+  seed (deterministic: the same groove always plays the same notes). Steps through the 2nd and 6th where they are safe
+  in that scale over that chord, a skip where they would rub; landing notes on the actual chord, approach notes into
+  the next change, nothing held across a change that would clash. Re-written when the key, scale or chords change
+  (the shape stays: the hook is still recognisably the same).
+- **Replaces** the "every card must sound good in every scale" test for these cards with "every card's SHAPE fills well
+  in every scale" (the lab checks the filled notes in all six scales; the shape is cut if any fill fails).
+- **Builds on:** the play-time hook fit (`50h-hookpass.js`, the landing rule) and the GROWN hooks (`47b-hookfit.js`,
+  already generated at runtime from a seed); the generator (`tools/hookgen/`) writes shape cards, the filters judge the
+  filled notes on the real-hook ruler (`bands_hook_real.json`), Wim picks by ear, winners join the library.
+- **Open (decide when building):** whether the existing library cards convert to shape cards (their written notes
+  become the default fill in their home scale) or stay as they are; how a user edit is kept (an edited note pins its
+  pitch in that key, like the pin ⚓).
+
+Done when: shape cards fill inside the real-hook band for steps / leaps / off 16ths in every scale, HOUSE survivors are
+no longer the bottleneck, and Wim's blind A/B prefers filled shape cards over today's written cards.
+
 ### After the phases — two queued ideas (Wim, 2026-12-18) — BOTH BUILT on beta v1.935 (see HANDOFF)
 
 They come after the current engine phases, in this order. The details are proposals, not yet confirmed.
