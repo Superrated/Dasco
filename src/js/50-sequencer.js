@@ -2753,6 +2753,16 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
     n = strChain(ci, t) /* v1.475 voice leading, v1.721 spread, v1.751 guards last */,
     HI = strLv('hi'),
     SW = strLv('sw');
+  /* THE VOCAL HAS THE FLOOR (24b-talk.js): an answer card's answers rest while the vocal sings; a strings answer card
+     holds one chord tone under it to the end of the bar, a seat rests */
+  if (!VOXFLOOR_OFF && (e.resp || e.short) && voxSinging(t)) {
+    if (!ansSeatNow() && e.t === 'line' && t >= VOXF.holdEnd - 0.01) {
+      const left = 16 - ((((st || 0) % 16) + 16) % 16);
+      VOXF.holdEnd = t + left * d;
+      playStr({ t: 'ost', c: 0, len: left * 0.95, far: 1, vl: 1 }, t, d, ci, nci, pat, st, ciS, nciS);
+    }
+    return;
+  }
   /* v1.004 ANSWER: a string hit does not land on a hook note in its own register; it waits for the hook's gaps (doubling the hook is a song-mode move) */
   if (e.t === 'hit' || e.t === 'stab' || e.t === 'trem') {
     const L = leadAt(t);

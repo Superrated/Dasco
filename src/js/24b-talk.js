@@ -370,3 +370,32 @@ function ansHalfB(bar) {
     !P.kept
   );
 }
+/* ---------- THE VOCAL HAS THE FLOOR (2026-12-19, ANSWER lane stage 5; docs/handoffs/answer-step.md) ----------
+   A vocal is audio placed while playing (voxSinging reads its activity, 50c-synergy.js). Before, the hook rested note by
+   note wherever the vocal sang (leadNote), which chopped its phrases into fragments; and the answer card kept answering
+   over the vocal. Now the vocal joins the floor rule, the newest lead has the floor:
+   - THE HOOK PHRASE BY PHRASE (voxFloorRest): at the first note of a hook phrase (a note more than three 16ths after the
+     last one ended, or two bars into a phrase that never pauses) the hook decides once: the vocal sings now or within
+     two 16ths -> the whole phrase rests; else the whole phrase plays, so the hook answers in the vocal's gaps.
+   - THE ANSWER PART HOLDS (playStr, 50-sequencer.js): an answer card's answer notes (resp / seat) rest while the vocal
+     sings; a strings answer card holds one chord tone under the vocal instead, to the end of the bar (a seat card just
+     rests: an organ or a guitar lick has no hold). Where the vocal leaves a gap, the answer card answers it: the vocal's
+     own answer take and the instrumental answer take turns.
+   VOXFLOOR_OFF = as before (the hook muted note by note, the answer card over the vocal). */
+let VOXFLOOR_OFF = false;
+const VOXF = { start: -9, lastEnd: -9, rest: false, holdEnd: -9 };
+function voxFloorRest(t, len) {
+  const d = sd(),
+    F = VOXF;
+  if (t < F.start - 0.05) {
+    F.start = -9; /* a new pass (stop, seek, a TODAY side): the floor starts over */
+    F.lastEnd = -9;
+    F.holdEnd = -9;
+  }
+  if (t > F.lastEnd + 3 * d || t - F.start > 32 * d) {
+    F.start = t;
+    F.rest = voxSinging(t) || voxSinging(t + 2 * d);
+  }
+  F.lastEnd = Math.max(F.lastEnd, t + (len || d));
+  return F.rest;
+}

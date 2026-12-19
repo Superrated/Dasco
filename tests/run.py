@@ -3942,6 +3942,7 @@ async def strings_from_the_hook_cards_in_the_app(b, url):
       GROWNVAR_OLD=false;const gc=grownCard([]);const f0=gc.f.grownFlav;gc.f.grownFlav=2;gc.f.hookEv=grownEv(Math.random,2);try{grownRegrow(gc);await W(150);o.regrow=[S.players.lead.spec.grownFlav,S.players.lead.pat.filter(Boolean).length];grownRegrow(gc);await W(150);o.regrow.push(S.players.lead.spec.grownFlav,S.players.lead.pat.filter(Boolean).length)}catch(e){o.errs.push('regrow: '+(e&&e.message||e))}stop();
       tnResetAB();o.flags1=[PAIRAVOID_OLD,HOOKSTR_OLD,GROWNVAR_OLD];return o}''')
     check(r['def'] >= 1 and r['flags0'] == [False, False], f"flags default on, a generated card is dealt: {r['def']} {r['flags0']}")
+    # THE ANSWER STEP (v1.950+): three of the four places are ways of responding (any STR_HOOK card, seats included).
     # v1.935 CALL AND RESPONSE deals ANSWERS THE HOOK again (the answer phrase); the v1.937 bass rewrite changed this seeded deal so it shows
     # THE ANSWER STEP (v1.950) and THE SEATS (v1.952-953): places 2-4 are ways of responding, any card made from the hook
     check(r['n'] == 4 and len(r['titles']) >= 1 and set(r['titles']) <= set(r['known']) and r['shown'] == len(r['titles']), f"generated cards on the strings step: {r['titles']} shown {r['shown']} of {r['n']}")

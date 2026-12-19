@@ -125,6 +125,7 @@ const TN_SIDE = {
   hooksnd: v => (HOOK2[v] && HOOK2[v].n) || v,
   thick: (v, x) => (v ? x.newName || 'THICKER' : 'AS SHIPPED'),
   bigmic: v => (v ? 'BIG MIC' : 'PHONE MIC'),
+  voxfloor: v => (v ? 'PHRASE BY PHRASE' : 'NOTE BY NOTE'),
   mixc: v => (v ? 'VOICED TO THE RECORDS' : 'AS IT WAS')
 };
 const tnSide = (x, k) => (x.sideNames ? x.sideNames[k] : TN_SIDE[x.kind](x.sides[k], x));
@@ -139,6 +140,7 @@ let TN = null;
 let TN_SEEN = null;
 function tnResetAB() {
   FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
+  VOXFLOOR_OFF = false; /* THE VOCAL HAS THE FLOOR (24b-talk.js): beta, waits for Wim's ear */
   HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
   STRTURN_OLD = false; /* TURN SEAM FIX 2: the shipped default keeps the strings' written notes at the turn */
   HKZDF_OLD = HKWALK_OLD = OVS_OLD = FLAD_OLD = false; /* HOOK FILTER 2, HOOK WANDER, DIRT OVERSAMPLED (2026-12-18): on for Wim's ear on beta */
@@ -538,6 +540,8 @@ function tnSetup(x) {
   if (x.kind === 'ceilfold') FOLD_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   /* BIG MIC: playback-time A/B — playVox reads BIGMIC_AB at every vocal it fires */
   if (x.kind === 'bigmic') BIGMIC_AB = !!x.sides[TN && TN.side ? TN.side : 0];
+  /* THE VOCAL HAS THE FLOOR: playback-time A/B over your own vocal pads; every other item plays the floor as it ships */
+  VOXFLOOR_OFF = x.kind === 'voxfloor' ? !x.sides[TN && TN.side ? TN.side : 0] : false;
   const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' ? (TN && TN.side ? TN.side : 0) : '');
   let cached = tnSnapGet(x, cacheKey);
   if (cached) {
@@ -659,8 +663,8 @@ function tnSetup(x) {
   PL.forEach(q => (S.players[q].mute = false));
   /* only the BIG MIC item plays your vocal pads; every other item judges the band alone
      (set here, not only by revNeutral: a cached groove skips the deal) */
-  S.voxSilent = x.kind !== 'bigmic';
-  if (x.kind === 'bigmic' && !S.vox.some(q => q.buf))
+  S.voxSilent = x.kind !== 'bigmic' && x.kind !== 'voxfloor';
+  if ((x.kind === 'bigmic' || x.kind === 'voxfloor') && !S.vox.some(q => q.buf))
     sgtSay('No vocal yet — record a take on a pad (THE BOOTH or SING), then come back to this one.');
   if (!cached) {
     try {
@@ -703,6 +707,9 @@ function tnApply(x, side) {
   } else if (x.kind === 'bigmic') {
     /* BIG MIC: the next vocal that fires plays the side */
     BIGMIC_AB = !!v;
+  } else if (x.kind === 'voxfloor') {
+    /* THE VOCAL HAS THE FLOOR: the next hook phrase and answer note play the side */
+    VOXFLOOR_OFF = !v;
   } else if (x.kind === 'spread') {
     SPREAD_ONLY = x.only || null;
     SPREAD_OLD = !v; /* THE PART SPREAD: read per note, so the side switches live */

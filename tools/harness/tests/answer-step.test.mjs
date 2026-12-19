@@ -125,4 +125,37 @@ export function register(t) {
     assert.deepEqual(r.on, [true, true, true], 'two ways (or two spacings) are two cards; the same way is one');
     assert.equal(r.off, false, 'SEATS_OFF: the signature is the rhythm again');
   });
+
+  /* THE VOCAL HAS THE FLOOR (stage 5): the hook rests or plays whole phrases around a vocal (a stubbed vocal singing
+     from 1.0 s to 2.0 s), where before it was cut note by note; an answer card's answers rest under the vocal and a
+     strings answer card holds one chord tone instead */
+  t.test('answer_step_vocal_has_the_floor', async () => {
+    const app = await loadWholeApp();
+    const r = JSON.parse(
+      evalIn(
+        app,
+        `(()=>{${SETUP}${load('f29')}
+          const keepV=S.vox;S.vox=[{buf:{_act:Array(20).fill(true)},liveT:1,liveEnd:2,liveRate:1}];
+          const d=sd(),T=[0,d,2*d, 0.85,0.85+d,0.85+2*d,0.85+3*d, 1.6,1.6+d, 2.6,2.6+d, 3.3];
+          const run=off=>{VOXFLOOR_OFF=off;VOXF.start=VOXF.lastEnd=VOXF.holdEnd=-9;return T.map(t=>off?voxSinging(t):voxFloorRest(t,d*0.9))};
+          const neu=run(false),old=run(true),sing=T.map(t=>voxSinging(t));
+          const cap=[],mt=MT;MT=(...a)=>{if(a[0]==="hstr")cap.push([+a[1].toFixed(2),Array.isArray(a[2])?a[2].length:1]);return mt(...a)};
+          let res;try{VOXFLOOR_OFF=false;VOXF.holdEnd=-9;
+            playStr({t:'line',i:4,len:2,resp:1},1.2,d,0,0,S.players.hstr.pat,4);
+            playStr({t:'line',i:5,len:2,resp:1},1.4,d,0,0,S.players.hstr.pat,6);
+            playStr({t:'line',i:4,len:2,resp:1},2.4,d,0,0,S.players.hstr.pat,20);
+            res=cap.slice()}finally{MT=mt;S.vox=keepV;VOXFLOOR_OFF=false}
+          return JSON.stringify({sing,neu,old,res,reset:(VOXFLOOR_OFF=true,tnResetAB(),VOXFLOOR_OFF===false)})})()`
+      )
+    );
+    /* first phrase before the vocal plays; the phrase starting just before it rests whole (it ran into 1.6: still the same
+       phrase); the phrase after the vocal plays; the old way cut notes by the clock */
+    assert.deepEqual(r.neu.slice(0, 3), [false, false, false], 'a phrase before the vocal plays');
+    assert.ok(r.neu.slice(3, 7).every(Boolean), 'a phrase that meets the vocal rests whole ' + r.neu);
+    assert.deepEqual(r.neu.slice(9), [false, false, false], 'the hook answers after the vocal');
+    assert.ok(r.old.slice(3, 7).some(Boolean) && !r.old.slice(3, 7).every(Boolean), 'the old way chopped that phrase ' + r.old);
+    assert.equal(r.res.filter(x => x[0] < 2).length, 1, 'one held note under the vocal for two answer notes ' + JSON.stringify(r.res));
+    assert.ok(r.res.some(x => x[0] >= 2.39), 'after the vocal the answer plays');
+    assert.ok(r.reset, 'tnResetAB switches the floor on');
+  });
 }

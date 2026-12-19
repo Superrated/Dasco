@@ -17,7 +17,9 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   Stages 1-4 on beta: talk map, fitter (`ANSFIT_OFF`), the step (`ANSWER_OLD`), the seats BRASS STABS (v1.952,
   `BRASS_SEAT_OFF`) and ORGAN STABS / GUITAR LICK / SYNTH ARP (v1.953, `strSeat`, `SEATS_OFF`): every seat can be dealt in
   all four styles (Wim), each style's home seat first; a seat plays no strings flourish or strings echo (v1.954), ORGAN
-  STABS in the 3-3-2 figure; seat cards are never twins (v1.955). **Next: stage 5, the vocal.**
+  STABS in the 3-3-2 figure; seat cards are never twins (v1.955). Stage 5 on beta v1.956: THE VOCAL HAS THE FLOOR
+  (`VOXFLOOR_OFF`, `voxFloorRest`): the hook rests or plays whole phrases around a vocal (answering in its gaps), an answer
+  card holds one note under it. Test vocals Wim generates: `docs/vocal-test-pack.md`. **Next: Wim's ear, then the later ideas.**
 - **RECORD FIT** (`docs/handoffs/record-fit.md`): the corpus-trained judge `tools/lab/recordfit.py` (diagnostic). Stage 2
   (v1.951: `KEYSUP_OFF`, `STRVOX_OFF`, `HOOKOCT_OFF`) and stage 3 (v1.955: the dealer's interlock `RFIT_LOCK_OFF` and
   whole-groove syncopation `RFIT_SYNC_OFF` and the hook's looser pentatonic rule `RFIT_PENTA_OFF` on; strict harmony
@@ -33,7 +35,7 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   analyzer corpus (v1.948, `MIXC_OLD`), hook patch upgrades (`THICK_WON`), BIG MIC for phone takes (v1.924).
 
 **Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js)**
-THE SEATS (5: brass f25/f32, organ f27, lick f4, arp f31) · THE ANSWER STEP (5 `answay-*`/`ansstep-*`) · THE FITTER (3
+THE SEATS (5: brass f25/f32, organ f27, lick f4, arp f31) · VOCALS `vox-floor-f29-italo` (needs a vocal) · THE ANSWER STEP (5 `answay-*`/`ansstep-*`) · THE FITTER (3
 `ansfit-*`) · RECORD FIT (6 stage-2 items + 3 `rfdeal-gtr-*`) · SOUND QUALITY (4 `snd-*`) · FILTER LADDER (2) · MIX (3
 `mixc-*`) · STRING SOUND (15 `strsnd-*`, decides which sounds the answer may use) · spacings still to deal (ONE AND ONE,
 FOUR AND FOUR: slight wins, `deal: false` in `TALK_SPACE`). Listening results go to `docs/listening/`.

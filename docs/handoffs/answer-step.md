@@ -4,11 +4,11 @@ Read first: CLAUDE.md, docs/HANDOFF.md, `docs/music-guide.md` 6.3 (who leads, wh
 `docs/listening/interplay-2026-12-18.md` (the hook x strings numbers). Code: `src/js/24b-talk.js` (the talk map),
 `strFromHook` (24-generators.js), the hook-made strings deal (47-groove.js, `STR_HOOK`), `synAnswer` (50c-synergy.js).
 
-## NEXT CHAT STARTS HERE (handover 2026-12-19, after beta v1.953)
+## NEXT CHAT STARTS HERE (handover 2026-12-19, after beta v1.956)
 
 State: stages 1 (talk map), 2 (the fitter), **3 (the ANSWER step)** and **4 (the seats: BRASS STABS, ORGAN STABS, GUITAR
-LICK, SYNTH ARP, every seat in all four styles)** are on beta. Next: Wim's ear on the TODAY items, then **stage 5: the vocal in
-the talk map** (spec in Stages below).
+LICK, SYNTH ARP, every seat in all four styles)** and **5 (the vocal has the floor)** are on beta. Next: Wim's ear (the vocal
+item needs a vocal: he is generating the test pack of `docs/vocal-test-pack.md`), then the later ideas below.
 
 Added by the RECORD FIT chat (v1.955, 2026-12-19), which had built the same three seats in parallel and dropped its own for
 these: (1) THE TWIN FIX ported: `dealSig` keys a card made from the hook by its way (`SEATS_OFF` = as before). The twin rule
@@ -218,7 +218,17 @@ His wishes on record: stabby brass responses; other seats to start with: piano o
   good stab patches live in the hook synth (hornens, velvetstab, widestab ...); the strings player has one brass
   section sound (`pbrsec`). Open engineering question: let the answer player use a hook-synth patch (one more voice
   when it does; the strings are silent then, so the RICH cost should swap, not add: measure on the A56).
-- **Stage 5: the vocal.** The vocal joins the talk map (it is audio placed while playing: `voxAct`, `voxSinging`, the
+- **Stage 5: the vocal has the floor. beta v1.956 (`VOXFLOOR_OFF`).** `voxFloorRest` (24b-talk.js), called from `leadNote`: at
+  the first note of a hook phrase (more than three 16ths after the last note ended, or two bars into a phrase with no pause) the
+  hook decides once: the vocal sings now or within two 16ths -> the whole phrase rests, else it plays whole (a vocal entering
+  mid-phrase lets the phrase finish). Ornaments (`op.orn`) as before. playStr (50-sequencer.js): an answer card's answer notes
+  (`resp` / `short`) rest while `voxSinging`; a strings answer card plays one held chord tone (`ost`, c 0, far, quiet) to the
+  end of the bar instead, once per sung stretch (`VOXF.holdEnd`); a seat rests. In the vocal's gaps the answer card answers as
+  written: the vocal and the instrumental answer take turns. Not measurable in the lab or the scorecard (no vocal there);
+  test `answer_step_vocal_has_the_floor` (a stubbed vocal 1-2 s); TODAY `vox-floor-f29-italo` (kind `voxfloor`, playback A/B
+  over the user's own vocal pads, like BIG MIC). Open: the lookahead sees only vocals already placed; the vocal ANSWER take
+  and the instrumental answer are arranged only by "whoever sings has the floor".
+- **Stage 5 (the spec).** The vocal joins the talk map (it is audio placed while playing: `voxAct`, `voxSinging`, the
   hook / answer roles in 57-library.js). Today the hook is muted note by note under a vocal (`leadNote`), which chops
   its phrases; the floor rule should move the hook into the vocal's gaps as an answer and the answer part to a hold.
   The vocal's own answer take and the instrumental answer take turns.

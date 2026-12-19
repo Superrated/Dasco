@@ -1921,6 +1921,18 @@ const TODAY = [
     seed: 31,
     pack: 'munich'
   },
+  /* THE VOCAL HAS THE FLOOR (2026-12-19, ANSWER lane stage 5; 24b-talk.js voxFloorRest, playStr's hold, VOXFLOOR_OFF). A
+     playback-time A/B over YOUR vocal pads (S.vox is session state, not part of the groove; as BIG MIC): record or dig a
+     vocal first. Fresh groove f29 (ITALO, its strings card HOLDS, THEN ANSWERS). */
+  {
+    id: 'vox-floor-f29-italo',
+    g: 'VOCALS',
+    t: 'VOCALS · THE HOOK MAKES ROOM FOR YOUR VOCAL',
+    q: 'Put a vocal on a pad first (THE BOOTH, SING or the crate). Same groove and same vocal both sides. On one side the hook goes quiet note by note wherever you sing, and the strings keep answering over you. On the other the hook rests or plays whole phrases, answering you in your gaps, and the strings hold one note under your voice. Which sounds more like one band?',
+    kind: 'voxfloor',
+    sides: [true, false],
+    grv: 'f29'
+  },
   /* FILTER MOVES THE LADDER (2026-12-18, 43-mi.js fladOn/fladMul/lpfChan, FLAD_OLD). Both sides have the hook's FILTER knob
      at the same spot; on one it closes/opens only the tone filter after the voice (as before), on the other it moves the
      synth's own ladder (resonance and envelope ride along). lpfR = the knob's position as a ratio of its home. */
@@ -2215,6 +2227,7 @@ const TODAY_KEEP = [
   'seat-keys-f27-french' /* THE SEATS II (2026-12-19): fresh grooves f27, f4, f31 */,
   'seat-lick-f4-live',
   'seat-arp-f31-live',
+  'vox-floor-f29-italo' /* THE VOCAL HAS THE FLOOR (2026-12-19): fresh groove f29 */,
   'snd-flad-dark',
   'snd-flad-open',
   'mixc-live' /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18) */,
@@ -2299,6 +2312,7 @@ const TODAY_NOW = [
   'seat-keys-f27-french' /* THE SEATS II (2026-12-19): fresh grooves f27, f4, f31 */,
   'seat-lick-f4-live',
   'seat-arp-f31-live',
+  'vox-floor-f29-italo' /* THE VOCAL HAS THE FLOOR (2026-12-19): fresh groove f29 */,
   'snd-flad-dark' /* FILTER MOVES THE LADDER (2026-12-18, evening): fresh grooves f6, f3 */,
   'snd-flad-open',
   'mixc-live' /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18, evening) */,
