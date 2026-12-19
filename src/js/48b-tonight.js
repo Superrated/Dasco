@@ -150,7 +150,7 @@ function tnResetAB() {
   VOXFLOOR_OFF = false; /* THE VOCAL HAS THE FLOOR (24b-talk.js): beta, waits for Wim's ear */
   HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
   STRTURN_OLD = false; /* TURN SEAM FIX 2: the shipped default keeps the strings' written notes at the turn */
-  HKZDF_OLD = HKWALK_OLD = OVS_OLD = FLAD_OLD = false; /* HOOK FILTER 2, HOOK WANDER, DIRT OVERSAMPLED (2026-12-18): on for Wim's ear on beta */
+  HKZDF_OLD = OVS_OLD = false; /* HOOK FILTER 2, DIRT OVERSAMPLED (2026-12-18): on (HOOK WANDER and FILTER LADDER shipped, flags gone) */
   VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER: the shipped default tapers the strings vibrato at the top */
   STRPASS_OLD = false; /* STRINGS MIGRATION: the shipped default is the strings resolution pass (50i-strpass.js) */
   STRCH_OFF = false;
@@ -177,19 +177,18 @@ function tnResetAB() {
   STAY_OLD = false; /* STAY FIX: the shipped stay riffs keep their home pitch; the old following stays reachable */
   CARDC_OLD = true; /* ON THE BEAT (align-to-corpus stage C): switched off by Wim's ear (2026-12-18), the new deal stays reachable */
   EB_HOOK = true;
-  if (MIXC_OLD) mixcSet(true); /* MIX VOICING (2026-12-18): the shipped default is the corpus voicing; lands live */
   ANSWERS_OLD = false; /* CALL AND RESPONSE: the strings' answer phrase is dealt (beta, waits for Wim's ear) */
   ECHO_STACK_OLD = false; /* THE TALK MAP (24b-talk.js): the live echo stays out of a gap the strings card answers */
   BASSPIN_OFF = true; /* PINNED BASS: off by Wim's ear (2026-12-18); the k notes follow the chords */
   STRLOW_OFF = false; /* STRINGS LOWER: a high card one octave down, never under C4 (beta, waits for Wim's ear) */
+  ARPSEAT_OFF = true; /* SYNTH ARP seat not dealt (Wim's ear, seat-arp-f31-live: AS DEALT strong); its card stays buildable */
   ANSFIT_OFF = false; /* THE FITTER (24b-talk.js): every answer card fits around the hook (beta, waits for Wim's ear) */
-  ANSWER_OLD = false; /* THE ANSWER STEP (24b-talk.js): ways of responding, not every gap, bar 8 comes home (beta, waits for Wim's ear) */
-  RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = false; /* RECORD FIT stage 3: the dealer rules (beta, wait for Wim's ear) */
+  RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = false; /* RECORD FIT stage 3: the dealer rules on */
   RFIT_HARM_OFF = true; /* ... strict harmony built and measured inert (the parts already sit on chord tones): off */
   LOCKPASS_OFF = false; /* THE LOCK PASS (24b-talk.js): each new layer adapts the earlier ones (beta, waits for Wim's ear) */
   SHAPEFILL_ON = false; /* PHASE 4b SHAPE FILLER (47h-shapefill.js): off until Wim has judged it; its items set their side */
   BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* THE GLUE: a bed in every groove, the band's shared pushes, the longer bass (beta, wait for Wim's ear) */
-  KEYSUP_OFF = STRVOX_OFF = HOOKOCT_OFF = false; /* RECORD FIT stage 2: keys up, string voicings, hook octaves (beta, wait for Wim's ear) */
+  STRVOX_OFF = HOOKOCT_OFF = false; /* RECORD FIT stage 2: string voicings, hook octaves (KEYS UP shipped, flag gone) */
   BASSAIR_OFF = BASSAIR_ALL = false; /* ITALO AIR: a moving ITALO pulse holds a dotted 16th, a repeat stays clipped (Wim's ear, v1.939) */
   bassPatSet(false); /* ... and the rewritten bass library, decks and world vote are dealt (beta, waits for Wim's ear) */
   WIDE_OLD = false; /* CALL, AIR, RESPONSE: the answer card is dealt with a spacing (beta, waits for Wim's ear) */
@@ -401,11 +400,8 @@ function tnSetup(x) {
   STRLOW_OFF = x.kind === 'strlow' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep';
   /* THE FITTER: every item from before it plays its strings as they were; its own items set their side */
   ANSFIT_OFF = x.kind === 'ansfit' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep';
-  /* THE ANSWER STEP: every item from before it deals and plays its strings as it did; its own items are judged on the
-     band as it ships (the answay cards with the new rules, the ansstep item sets its side) */
-  ANSWER_OLD = x.kind === 'ansstep' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay';
+  /* THE ANSWER STEP shipped (main publish 2026-12-19): every item plays the step as it ships; the old step is gone */
   /* RECORD FIT stage 2: every item from before it plays as it was built; its own items set their side (all read per note) */
-  KEYSUP_OFF = x.kind === 'keysup' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   STRVOX_OFF = x.kind === 'strvox' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   HOOKOCT_OFF = x.kind === 'hookoct' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   /* RECORD FIT stage 3 (dealer rules): every seeded item from before deals as it was built; its own items set their side
@@ -537,17 +533,14 @@ function tnSetup(x) {
   if (x.kind === 'domsoft') DOMSOFT = x.sides[TN && TN.side ? TN.side : 0] || 0; /* DOMINANT CHORDS SOFTENED: set before the groove loads (applyScale reads it) */
   if (x.kind === 'strroom') STRROOM_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* CARD ROOM: read at every strings note */
   if (x.kind === 'hookroom') hookRoomSet(!!x.sides[TN && TN.side ? TN.side : 0]); /* HOOK ROOM: level, grid, echo together */
-  if (x.kind === 'flad') FLAD_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* FILTER MOVES THE LADDER: read by setLPF / hkCutPost */
-  if (x.kind === 'hkzdf' || x.kind === 'hkwalk' || x.kind === 'ovs') {
-    /* HOOK FILTER 2 / HOOK WANDER / DIRT OVERSAMPLED (2026-12-18): playback-time A/B, same notes; the hook flags ride miCfg */
+  if (x.kind === 'hkzdf' || x.kind === 'ovs') {
+    /* HOOK FILTER 2 / DIRT OVERSAMPLED (2026-12-18): playback-time A/B, same notes; the hook flags ride miCfg */
     const on = !!x.sides[TN && TN.side ? TN.side : 0];
     if (x.kind === 'hkzdf') HKZDF_OLD = !on;
-    if (x.kind === 'hkwalk') HKWALK_OLD = !on;
     if (x.kind === 'ovs') OVS_OLD = !on;
     if (typeof miCfg === 'function') miCfg();
     ovsSync();
   }
-  if (x.kind === 'mixc') mixcSet(!!x.sides[TN && TN.side ? TN.side : 0]); /* MIX VOICING: every master/bass/kick stage, live */
   if (x.kind === 'tune') {
     /* TUNING TEST: playback-time A/B — drift() reads TUNE_TIGHT per note, and the flag rides miCfg into the worklet */
     TUNE_TIGHT = !!x.sides[TN && TN.side ? TN.side : 0];
@@ -801,7 +794,6 @@ function tnApply(x, side) {
   } else if (x.kind === 'strcard' || x.kind === 'answay') {
     strCardSide(x, !!v); /* THE ANSWER STEP's answay: the same swap, the card a way of responding */
   } else if (x.kind === 'ansstep') {
-    ANSWER_OLD = !v; /* THE ANSWER STEP: the answer card made again with the step's rules or as before */
     strCardSide(x, true); /* HOOK x STRINGS: the strings card swaps, the rest of the groove stays */
   } else if (x.kind === 'hookstep') {
     HOOKSTEP_OLD = !v; /* THE HOOK MOVES BY STEP: the hook is grown again from the same dice, the rest of the groove stays */
@@ -832,7 +824,6 @@ function tnApply(x, side) {
     STRLOW_OFF = !v; /* STRINGS LOWER: read per note (voiceOct), so the side switches live */
   } else if (TN_RFIT[x.kind]) {
     /* RECORD FIT stage 2: keys up / string voicings / hook octaves, read per note: the side switches live */
-    if (x.kind === 'keysup') KEYSUP_OFF = !v;
     if (x.kind === 'strvox') STRVOX_OFF = !v;
     if (x.kind === 'hookoct') HOOKOCT_OFF = !v;
   } else if (x.kind === 'ansfit') {
@@ -855,18 +846,12 @@ function tnApply(x, side) {
   } else if (x.kind === 'basspin') {
     BASSPIN_OFF = !v; /* PINNED BASS: the card is parsed again with or without its pins, the rest of the groove stays */
     bassPatSet(BASSPAT_OLD, true);
-  } else if (x.kind === 'flad') {
-    FLAD_OLD = !v; /* FILTER MOVES THE LADDER: the channel and the ladder take the knob again, live */
-    if (ctx) setLPF('lead');
-  } else if (x.kind === 'hkzdf' || x.kind === 'hkwalk' || x.kind === 'ovs') {
-    /* HOOK FILTER 2 / HOOK WANDER / DIRT OVERSAMPLED: re-post the cfg / re-set the shapers, so the side switches live */
+  } else if (x.kind === 'hkzdf' || x.kind === 'ovs') {
+    /* HOOK FILTER 2 / DIRT OVERSAMPLED: re-post the cfg / re-set the shapers, so the side switches live */
     if (x.kind === 'hkzdf') HKZDF_OLD = !v;
-    if (x.kind === 'hkwalk') HKWALK_OLD = !v;
     if (x.kind === 'ovs') OVS_OLD = !v;
     if (typeof miCfg === 'function') miCfg();
     ovsSync();
-  } else if (x.kind === 'mixc') {
-    mixcSet(!!v); /* MIX VOICING: the EQ stages and the bass/kick levels land at once */
   } else if (x.kind === 'hookroom') {
     hookRoomSet(!!v); /* HOOK ROOM: read per note / per bar, the level and echo sends land at once */
   } else if (x.kind === 'tune') {

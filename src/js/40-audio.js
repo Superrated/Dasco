@@ -28,11 +28,10 @@ const biteFor = () => BASS_BITE * (BITE_SND[sndId('bass')] ?? 1);
 /* MIX VOICING FROM THE ANALYZER CORPUS (2026-12-18, docs/mix-corpus-2026-12-18.md). The 20 frozen grooves rendered and measured
    the Song Analyzer's way against its 28 records: the kick's deep sub (20-60 Hz) was the loudest band and the bass's own octave
    (60-120) 4.7 dB under it (records: 60-120 loudest, the sub 1 dB under), 120-250 5.8 dB thin, 250 Hz-1 kHz ~3 dB thick, the top
-   octave ~2.5 dB bright, the sides 0.21 wide at 1-4 kHz (records 0.14). Offsets in dB on the existing stages; MIXC_OLD = the mix as
-   it was (TODAY kind 'mixc', a playback-time A/B). Steered toward the records, not onto them. */
-let MIXC_OLD = false;
+   octave ~2.5 dB bright, the sides 0.21 wide at 1-4 kHz (records 0.14). Offsets in dB on the existing stages. Steered toward the records,
+   not onto them. Shipped (Wim, blind, strong in all three worlds, 2026-12-19); the old mix and its A/B (mixcSet) are gone. */
 const MIXC = { bassShelf: 2.5, sub: -2.5, loMid: -1, mid: 0, pres: 0.5, top: -1, kickLo: -4, bass: 2.5, bassLM: 1.5, warm: 3, side: -1.5, trim: -1.6 };
-const mixc = k => (MIXC_OLD ? 0 : ((typeof window !== 'undefined' && window.MIXC_TRY && k in window.MIXC_TRY) ? window.MIXC_TRY[k] : MIXC[k]));
+const mixc = k => ((typeof window !== 'undefined' && window.MIXC_TRY && k in window.MIXC_TRY) ? window.MIXC_TRY[k] : MIXC[k]);
 function G(v) {
   const g = ctx.createGain();
   g.gain.value = v;
@@ -2150,23 +2149,6 @@ const PACK_SUB = {
   plateau: -0.5,
   loft: -1
 }; /* v1.538 sub trim from WAV render: garage 54% sub, italo/cosmic/sunset 46% */
-/* MIX VOICING A/B (TODAY kind 'mixc'): v = the corpus voicing (true) or the mix as it was; lands live on every stage */
-function mixcSet(v) {
-  MIXC_OLD = !v;
-  if (!ctx || !M.master) return;
-  const t = ctx.currentTime,
-    to = (n, g) => n && n.gain.setTargetAtTime(g, t, 0.05);
-  to(M.mMid, 1.5 + mixc('mid'));
-  to(M.mLoMid, 1 + mixc('loMid'));
-  to(M.mPres, 2.5 + mixc('pres'));
-  to(M.sideEQ, -1.5 + mixc('side'));
-  to(M.mWarm, mixc('warm'));
-  to(M.kickLo, mixc('kickLo'));
-  if (M.bassOut) to(M.bassOut, 0.62 * Math.pow(10, mixc('bass') / 20));
-  to(M.bassLM, -3 + mixc('bassLM'));
-  applyMaster();
-  topLiftSet(t);
-}
 function topLiftSet(t) {
   if (!M.topLift) return;
   const peak = S.mode === 'track' && S.blk === 6,

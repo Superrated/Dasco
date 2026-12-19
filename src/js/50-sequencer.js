@@ -2776,7 +2776,7 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
   }
   if (!SP.stab && (e.t === 'swell' || e.t === 'hit' || e.t === 'stab'))
     bowNoise(t, e.t === 'swell' ? e.len * d : 0.2, e.t === 'swell' ? 0.7 : 1);
-  if ((S.brassFall || (e.fall && !ANSWER_OLD)) && (strKind() === 'pbrsec' || strKind() === 'pbrstab') && (e.t === 'stab' || e.t === 'hit')) brassFall(t + 0.12, n.at(-1), M.hstr);
+  if ((S.brassFall || e.fall) && (strKind() === 'pbrsec' || strKind() === 'pbrstab') && (e.t === 'stab' || e.t === 'hit')) brassFall(t + 0.12, n.at(-1), M.hstr);
   if (e.t === 'stab') stringStab(t, ci, n, 0.3 + mo * 0.6);
   else if (e.t === 'hit') {
     if (SP.stab) {
@@ -2787,7 +2787,7 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       strHeld(
         t,
         n,
-        (e.brass || e.short) && !ANSWER_OLD
+        (e.brass || e.short)
           ? 0.11 + 0.06 * mo /* BRASS STABS (the seats): a horn stab is short in every world */
           : (0.08 + 0.2 * mo) * (SEC > 1 ? 4 : SEC) * strPadMul() /* v1.778 pad worlds hold the hit */,
         {
@@ -2870,17 +2870,17 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       hsNote(t, n, Math.max(1, B.len) * d * 0.88, 0, undefined, 1); /* the doubled bass plays exactly as written (its own raw exemption) */
     }
   } else if (e.t === 'line') {
-    let m = hsPitch(e, ci, nci) + (e.seat && !ANSWER_OLD ? 0 : w > 0.66 ? 12 : 0);
+    let m = hsPitch(e, ci, nci) + (e.seat ? 0 : w > 0.66 ? 12 : 0);
     const hm = typeof hookMid === 'function' ? hookMid() : null;
     /* THE SEATS: a lick or an arp keeps its shape (the lane moved single notes an octave: leaps of a 12th) */
-    if (!(e.seat && !ANSWER_OLD)) m = voiceStrLineLane(m, hm);
+    if (!e.seat) m = voiceStrLineLane(m, hm);
     let L =
       e.len *
       d *
       0.95 *
       (e.vl === 0 ? 0.35 : 1) *
       SEC *
-      (e.resp && !ANSWER_OLD
+      (e.resp
         ? 1 /* THE ANSWER STEP: an answer or a shadow ends where it was written (stretched, it rang into the hook's next call) */
         : strPadMul()); /* v1.778 pads ring their record lengths in the pad worlds */
     const v = e.vl != null ? VEL_GAIN[e.vl] : undefined;

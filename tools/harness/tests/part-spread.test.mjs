@@ -24,11 +24,11 @@ const same = (A, B, parts) => parts.every(p => JSON.stringify(A.filter(n => n[0]
 export function register(t) {
   t.test('part_spread_keys_open_and_strings_come_down_on_a_saved_groove', async () => {
     const old = await plan('r23', 'SPREAD_OLD=true'),
-      neu = await plan('r23', 'KEYSUP_OFF=true') /* the spread's own keys; KEYS UP closes them up again (record-fit.test.mjs) */,
+      neu = await plan('r23', '') /* the spread's keys with KEYS UP (shipped 2026-12-19): the voicing closes up above C4 */,
       ko = of(old, 'keys'),
       kn = of(neu, 'keys');
-    assert.ok(kn.at(-1) - kn[0] >= ko.at(-1) - ko[0] + 5, `the keys cover more: ${ko[0]}-${ko.at(-1)} -> ${kn[0]}-${kn.at(-1)}`);
-    assert.ok(kn[0] >= 52, `nothing of the chord under the floor: ${kn[0]}`);
+    assert.ok(kn.at(-1) > ko.at(-1), `the keys reach higher: ${ko[0]}-${ko.at(-1)} -> ${kn[0]}-${kn.at(-1)}`);
+    assert.ok(kn[0] >= 60, `nothing of the chord under C4: ${kn[0]}`);
     const so = of(await plan('w10', 'SPREAD_OLD=true'), 'hstr'),
       sd = of(await plan('w10', 'STRLOW_OFF=true'), 'hstr'),
       sn = of(await plan('w10', ''), 'hstr');

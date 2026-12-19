@@ -2131,7 +2131,7 @@ function dealPass(p) {
       const notes = (k, sp) => strFromHook(k, rng(1), sp).filter(Boolean).length >= 2,
         spWant = ANSWERS_OLD ? null : talkSpacePick(),
         ansSpace = spWant && notes('answer', spWant) ? spWant : null,
-        has = k => (k === 'answer' && ansSpace ? true : notes(k)),
+        has = k => (k === 'answer' ? !ANSWERS_OLD && (ansSpace ? true : notes(k)) : notes(k)) /* ANSWERS_OLD: no answer phrase, in the ANSWER step too */,
         pick = L => {
           const A = L.filter(has);
           return A.length ? A[Math.floor(Math.random() * A.length)] : null;
@@ -2163,16 +2163,11 @@ function dealPass(p) {
               (SOUNDS[p].find(x => x[0] === snd) || [0, STR_HOOK[kind].sndN || snd])[1]
           };
         };
-      if (ANSWER_OLD) {
-        mk(k1, 2);
-        mk(k2, 3);
-      } else {
-        /* THE ANSWER STEP (stage 3, 24b-talk.js): the best library card stays first, the other three places are ways
-           of responding, the world's first ways most often (ansWaysPick); a favourite or MINE card keeps its place */
-        const slots = [1, 2, 3].filter(i => out[i] && !out[i].mem && !out[i].mine),
-          W = ansWaysPick(slots.length, has);
-        slots.forEach((i, k) => mk(W[k], i));
-      }
+      /* THE ANSWER STEP (stage 3, 24b-talk.js): the best library card stays first, the other three places are ways
+         of responding, the world's first ways most often (ansWaysPick); a favourite or MINE card keeps its place */
+      const slots = [1, 2, 3].filter(i => out[i] && !out[i].mem && !out[i].mine),
+        W = ansWaysPick(slots.length, has);
+      slots.forEach((i, k) => mk(W[k], i));
     }
     S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   };
@@ -2775,8 +2770,6 @@ let FEEL_OLD = false; /* v1.860 BAND FEEL: true = the pre-v1.860 feel (tiny loos
 let STRTURN_OLD = false; /* TURN SEAM FIX 2: true = the pre-fix strings at the band turnaround (the written line judged by the turn chord) */
 let KEYFIX_OLD = false; /* KEY FIX TIMED: true = the pre-fix KEY FIX / TUNE schedule — queued plan entries dropped, only the last shift heard (the v1.830 vendor behaviour) */
 let HKZDF_OLD = false; /* HOOK FILTER 2 (2026-12-18): true = the hook's old ladder; beta default: zero-delay ladder at 2x (miCfg hkZdf) */
-let HKWALK_OLD = false; /* HOOK WANDER (2026-12-18): true = held hook notes sit still; beta default: slow pitch/cutoff walk (miCfg hkWalk) */
-let FLAD_OLD = false; /* FILTER MOVES THE LADDER (2026-12-18): true = the hook FILTER knob drives only the channel low-pass, as before */
 let OVS_OLD = false; /* DIRT OVERSAMPLED (2026-12-18): true = bass bite and tape drives at 'none' as before; beta default 2x on RICH (ovsSync) */
 let VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER (ear-ratified 2026-12-16): true = the pre-taper strings vibrato, full depth at every pitch; the shipped default tapers the depth above MIDI 80 (half at MIDI 89) — the flag rides miCfg into the worklet */
 let VOXCUT_OLD = true; /* Wim 2026-12-17, blind, STRONG: AS SHIPPED (OPEN) — the old open VOX SYNTH stays */ // /* PATCH CUTOFF FIX 1 (2026-12-16): true = voxsynth/talkbox with their v1.879 never-closing filters (sustains 18.4 / 14.9 kHz at C4) */

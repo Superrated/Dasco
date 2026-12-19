@@ -1,8 +1,8 @@
 /* THE ANSWER STEP (2026-12-18, stage 3; src/js/24b-talk.js ANS_WORLD / ansGapsPick / ansWaysPick / ansHalfB,
    strFromHook's ways hold / shadow / trade in 24-generators.js, shadowPitch in 42-voices.js; lane file
    docs/handoffs/answer-step.md). Saved (fresh) grooves only: the new ways write notes and never start inside a
-   sounding hook note; not every gap is answered (fewer answers than ANSWER_OLD, the last gap kept); bars 5-8 of an
-   answer card differ from bars 1-4 and come home; ANSWER_OLD gives the pattern as before; the step is named ANSWER
+   sounding hook note; bars 5-8 of an answer card differ from bars 1-4 and come home (the old step, ANSWER_OLD, was deleted at the main
+   publish of 2026-12-19, Wim's strong blind win); the step is named ANSWER
    and its seeded deal holds ways of responding; the TODAY items exist and tnResetAB puts the switch back. */
 import assert from 'node:assert/strict';
 import { loadWholeApp, evalIn } from '../harness.mjs';
@@ -23,11 +23,10 @@ export function register(t) {
         `(()=>{${SETUP}const out=[];
           for(const id of ${JSON.stringify(GROOVES)}){${load('_ID_').replace("'_ID_'", 'id')}
             const o=talkOcc('lead'),row={id};
-            for(const k of ['hold','shadow','trade','answer','stabs','brass','keys','lick','arp']){ANSWER_OLD=false;
+            for(const k of ['hold','shadow','trade','answer','stabs','brass','keys','lick','arp']){
               const q=strFromHook(k,rng(5)),qb=strFromHook(k,rng(5),null,'B');
-              ANSWER_OLD=true;const old=strFromHook(k,rng(5));ANSWER_OLD=false;
               const n=x=>x.filter(Boolean).length;
-              row[k]={n:n(q),nb:n(qb),old:n(old),inside:q.concat(qb).filter((e,s)=>e&&e.t!=='hit'&&e.t!=='run'&&o[s%64]===2).length};}
+              row[k]={n:n(q),nb:n(qb),inside:q.concat(qb).filter((e,s)=>e&&e.t!=='hit'&&e.t!=='run'&&o[s%64]===2).length};}
             out.push(row)}
           return JSON.stringify(out)})()`
       )
@@ -36,11 +35,8 @@ export function register(t) {
     for (const x of r) {
       for (const k of ['hold', 'shadow', 'trade', 'answer', 'stabs', 'brass', 'keys', 'lick', 'arp']) assert.equal(x[k].inside, 0, `${x.id} ${k}: no note starts inside a sounding hook note`);
       for (const k of ['hold', 'shadow', 'trade', 'brass', 'keys', 'lick', 'arp']) total[k] += x[k].n;
-      assert.ok(x.answer.n <= x.answer.old, `${x.id}: the answer card answers no more gaps than before (${x.answer.n} / ${x.answer.old})`);
-      assert.ok(x.stabs.n <= x.stabs.old, `${x.id}: stabs in no more gaps than before`);
     }
     for (const k in total) assert.ok(total[k] >= (['brass', 'keys', 'lick', 'arp'].includes(k) ? 3 : 6), `${k} writes notes on the fresh grooves (${total[k]})`);
-    assert.ok(r.some(x => x.answer.n < x.answer.old), 'at least one groove answers fewer gaps');
   });
 
   t.test('answer_step_bar_8_differs_from_bar_4', async () => {
@@ -51,21 +47,16 @@ export function register(t) {
         `(()=>{${SETUP}const out=[];
           for(const [id,sp] of [['f15',{fromHook:'answer',space:'last'}],['f22',{fromHook:'hold'}],['f23',{fromHook:'shadow'}]]){${load('_ID_').replace("'_ID_'", 'id')}
             const P=S.players.hstr;P.spec={...sp};P.kept=false;P.rs=20261217;
-            ANSWER_OLD=false;dropCache('hstr');regen('hstr');
+            dropCache('hstr');regen('hstr');
             const A=JSON.stringify(P.pat),B=JSON.stringify(P.patB),half=[ansHalfB(1),ansHalfB(5),ansHalfB(13)];
-            ANSWER_OLD=true;dropCache('hstr');regen('hstr');
-            const oA=JSON.stringify(P.pat),oB=JSON.stringify(P.patB),oh=ansHalfB(5);
-            out.push({id,diff:A!==B,half,oldSame:oA===oB,oh})}
-          ANSWER_OLD=true;tnResetAB();
-          return JSON.stringify({out,reset:ANSWER_OLD===false})})()`
+            out.push({id,diff:A!==B,half})}
+          return JSON.stringify({out})})()`
       )
     );
     for (const x of r.out) {
       assert.ok(x.diff, `${x.id}: bars 5-8 of the answer card differ from bars 1-4`);
       assert.deepEqual(x.half, [false, true, true], `${x.id}: bars 5-8 of the groove play the second version`);
-      assert.ok(x.oldSame && !x.oh, `${x.id}: ANSWER_OLD plays the same four bars twice, as before`);
     }
-    assert.ok(r.reset, 'tnResetAB switches the answer step back on');
   });
 
   t.test('answer_step_deal_and_items', async () => {
@@ -105,7 +96,7 @@ export function register(t) {
     assert.deepEqual(r.it.map(x => x.id), ['answay-hold-f22-live', 'answay-shadow-f23-italo', 'answay-stabs-f18-french', 'answay-trade-f7-live', 'ansstep-f15-french']);
     for (const x of r.it) {
       assert.ok(x.grv && x.fresh, x.id + ': plays a fresh groove listed as used');
-      assert.ok(!x.off || x.off === 'parked', x.id + ': on the sheet (or rated and parked)');
+      assert.ok(!x.off || x.off === 'parked' || x.off === 'retired', x.id + ': on the sheet (or rated: parked or retired)');
     }
   });
 

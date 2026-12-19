@@ -2720,7 +2720,10 @@ const TODAY_NOW = [
      unrated). Definitions, flags, ratings and tests stay; add an id here to bring an item back. */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
-const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens'];
+const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',
+  /* main publish (2026-12-19): Wim's strong blind wins, shipped as defaults with their old paths deleted (MIXC_OLD,
+     KEYSUP_OFF, HKWALK_OLD, FLAD_OLD, ANSWER_OLD); both sides of these items now play the same */
+  'mixc-live', 'mixc-italo', 'mixc-french', 'keysup-f10-live', 'keysup-f17-italo', 'snd-hkwalk', 'snd-flad-dark', 'snd-flad-open', 'ansstep-f15-french'];
 TODAY.forEach(x => {
   if (!x.off && TODAY_DECIDED.includes(x.id)) x.off = 'retired';
 });

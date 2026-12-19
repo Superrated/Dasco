@@ -45,10 +45,10 @@ export function register(t) {
     const r = JSON.parse(
       evalIn(
         app,
-        `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.r1)),name:''});
+        `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.f22)),name:''});
           S.walk.step=WALK.indexOf('hstr');S.walk.cur.lead=S.walk.cur.lead||{title:'X',p:'lead'};
-          /* the strings step as it dealt before THE ANSWER STEP (r1 is FRENCH, where the ANSWER step deals holds and stabs) */
-          const run=old=>{ANSWERS_OLD=old;ANSWER_OLD=true;BED_OFF=true;let sd=99;const keep=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;let n=0;
+          /* the ANSWER step on a LIVE fresh groove (f22), where ANSWERS THE HOOK is the world's first way (the old step, ANSWER_OLD, was deleted at the main publish 2026-12-19) */
+          const run=old=>{ANSWERS_OLD=old;BED_OFF=true;let sd=99;const keep=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;let n=0;
             try{for(let k=0;k<12;k++)if(dealPass('hstr').some(c=>c.f&&c.f.fromHook==='answer'))n++}finally{Math.random=keep}return n};
           const on=run(false),off=run(true);ANSWERS_OLD=true;tnResetAB();
           const it=TODAY.filter(x=>x.id.startsWith('callresp-'));

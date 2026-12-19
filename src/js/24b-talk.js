@@ -288,8 +288,7 @@ function ansFitOct(v, H) {
    - ANS_WORLD: which ways a world deals first, the share of gaps answered, notes per answer phrase (the hook phrase
      lengths of music guide 2: rink 2.75 beats / 4 notes .. cosmic 6.7 / 8; an answer is shorter than its call),
      the shadow's interval. FRENCH (= HOUSE): the hook sits inside the filtered loop, so stabs and held notes lead.
-   ANSWER_OLD = the strings step as before (the deal of v1.946, every gap answered, patB = pat). */
-let ANSWER_OLD = false;
+   Shipped (Wim, blind, strong for OPEN, THEN HOME, 2026-12-19): the strings step as before (ANSWER_OLD) is gone. */
 /* THE SEATS (stage 4, 2026-12-18): who takes the answer. A seat is an instrument with its own way of answering;
    the first one is BRASS STABS (Wim: "stabby brass responses"): BRASS STAB (pbrstab, mi-worklet.js), a horn-stab
    patch on the strings' own voices: the strings are silent while the brass card answers, so it swaps, it does not
@@ -305,6 +304,9 @@ let BRASS_SEAT_OFF = false;
    ITALO arp), the others lower. Their sounds (mi-worklet.js) are on the strings' voices too: ORGAN STAB (porgstab),
    GUITAR LICK (pgtrlick), SYNTH ARP (parpsyn). */
 let SEATS_OFF = false;
+/* ARPSEAT_OFF (main publish 2026-12-19) = the SYNTH ARP seat is not dealt: Wim, blind, seat-arp-f31-live, AS DEALT strong.
+   Its card stays buildable (TODAY, MY CARDS). */
+let ARPSEAT_OFF = true;
 const ANS_SEATS = ['brass', 'keys', 'lick', 'arp'];
 const STR_HOOK_SEAT = ANS_SEATS;
 const ANS_WORLD = {
@@ -323,7 +325,7 @@ function ansWorld() {
 /* which of the hook's gaps G ([a, b] pairs, in order) get an answer: the last one always, then the longest ones,
    each kept with the world's share, never two answers within two bars (32 16ths) of each other */
 function ansGapsPick(G, rr) {
-  if (ANSWER_OLD || G.length < 2) return G;
+  if (G.length < 2) return G;
   const W = ansWorld(),
     last = G[G.length - 1],
     keep = [last],
@@ -337,7 +339,7 @@ function ansGapsPick(G, rr) {
 }
 /* the ways the answer step deals, the world's first ways most often: n distinct kinds among those `has` allows */
 function ansWaysPick(n, has, r) {
-  const L = ansWorld().ways.filter(k => has(k) && !(BRASS_SEAT_OFF && k === 'brass') && !(SEATS_OFF && k !== 'brass' && ANS_SEATS.includes(k))),
+  const L = ansWorld().ways.filter(k => has(k) && !(BRASS_SEAT_OFF && k === 'brass') && !(SEATS_OFF && k !== 'brass' && ANS_SEATS.includes(k)) && !(ARPSEAT_OFF && k === 'arp')),
     out = [];
   while (out.length < n && L.length) {
     const w = L.map((_, i) => 1 / (i + 1)),
@@ -355,10 +357,10 @@ const ANS_HALF = ['answer', 'hold', 'shadow', 'trade', 'brass', 'keys', 'lick', 
 /* a seat card plays the strings part now (its own sound, its own idiom: no string flourishes, no lane moves) */
 function ansSeatNow() {
   const P = S.players && S.players[TALK_ANS];
-  return !ANSWER_OLD && !!(P && P.spec && ANS_SEATS.includes(P.spec.fromHook));
+  return !!(P && P.spec && ANS_SEATS.includes(P.spec.fromHook));
 }
 function ansHalfB(bar) {
-  if (ANSWER_OLD || !isFinite(bar) || ((bar % 8) + 8) % 8 < 4) return false;
+  if (!isFinite(bar) || ((bar % 8) + 8) % 8 < 4) return false;
   const P = S.players && S.players[TALK_ANS];
   return !!(
     P &&

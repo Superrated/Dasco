@@ -133,10 +133,10 @@ export function register(t) {
     const r = JSON.parse(
       evalIn(
         app,
-        `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.r1)),name:''});
+        `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.f22)),name:''});
           S.walk.step=WALK.indexOf('hstr');S.walk.cur.lead=S.walk.cur.lead||{title:'X',p:'lead'};
-          /* the spacing as the strings step dealt it before THE ANSWER STEP (ANSWER_OLD; answer-step.test.mjs deals the new step) */
-          const run=old=>{WIDE_OLD=old;ANSWERS_OLD=false;ANSWER_OLD=true;BED_OFF=true;let sd=99;const keep=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;const sp={};
+          /* the spacing as the ANSWER step deals it on a LIVE fresh groove (f22; the old step, ANSWER_OLD, was deleted at the main publish 2026-12-19) */
+          const run=old=>{WIDE_OLD=old;ANSWERS_OLD=false;BED_OFF=true;let sd=99;const keep=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;const sp={};
             try{for(let k=0;k<40;k++)for(const c of dealPass('hstr'))if(c.f&&c.f.fromHook==='answer'){const s=c.f.space||'close';sp[s]=(sp[s]||0)+1;
               if(c.f.space&&!c.sub.startsWith(TALK_SPACE[c.f.space].d))sp.badsub=1}}finally{Math.random=keep}return sp};
           const on=run(false),off=run(true);WIDE_OLD=true;tnResetAB();

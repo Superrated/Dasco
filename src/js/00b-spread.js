@@ -96,14 +96,13 @@ const spreadKeysFloor = c => Math.max(c.floor, Math.min(57, (S.bassHi || 45) + 3
    - floor: no chord note under this; a lower one goes up an octave (the voicing closes up, the top stays under the hook:
      underHook and the guitar cap in keysNote still fold what is above them).
    Tried and dropped: a one-step stab ringing an 8th (RECORD FIT keys 0.36 -> 0.34: the longer stabs rang over the chord
-   changes). Only where THE PART SPREAD steers the keys (HOUSE is not steered). KEYSUP_OFF = the keys as before (reset
-   by tnResetAB). */
-let KEYSUP_OFF = false;
+   changes). Only where THE PART SPREAD steers the keys (HOUSE is not steered). Shipped on (Wim, blind, LIVE strong, 2026-12-19);
+   the old keys path is gone. */
 const KEYSUP = {
   floor: 60 /* C4: the keys' middle note D4 -> F#4. 62 (-> G4) scored the same on RECORD FIT but rubbed the hook more
     (scorecard hook clash +0.8 against +0.2 here) */
 };
-const keysUpOn = () => !KEYSUP_OFF && !!spreadCfg('keys');
+const keysUpOn = () => !!spreadCfg('keys');
 function keysUpVoice(o) {
   if (!keysUpOn() || !o.length) return o;
   const fl = KEYSUP.floor;

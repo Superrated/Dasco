@@ -1476,7 +1476,7 @@ function makeB(p) {
   if (S.bParts && S.bParts[p] === false) return P.pat;
   if (P.kept) return P.pat;
   /* THE ANSWER STEP (24b-talk.js): bars 5-8 of an answer card end differently from bars 1-4 (home, not open) */
-  const ansB = p === 'hstr' && !ANSWER_OLD && P.spec && ANS_HALF.includes(P.spec.fromHook) && S.players.lead;
+  const ansB = p === 'hstr' && P.spec && ANS_HALF.includes(P.spec.fromHook) && S.players.lead;
   if (ansB && S.players.lead.pat)
     return strFromHook(P.spec.fromHook, rng(P.rs), P.spec.space, 'B');
   if (B_LIFT[p] && P.pat && P.pat.length) return B_LIFT[p](P.pat, lift, S.bSeed || 0);
@@ -1991,9 +1991,9 @@ function strFromHook(kind, r, space, half, opt) {
     rr = r || Math.random,
     turn = Math.floor(rr() * 3);
   if (!o.some(Boolean)) return q;
-  const isB = half === 'B' && !ANSWER_OLD;
-  if (!ANSWER_OLD && (kind === 'hold' || kind === 'trade')) return strAnswerMix(kind, rr, isB);
-  if (kind === 'shadow' && !ANSWER_OLD) return strShadow(o, isB, [0, 1, 2, 3]);
+  const isB = half === 'B';
+  if (kind === 'hold' || kind === 'trade') return strAnswerMix(kind, rr, isB);
+  if (kind === 'shadow') return strShadow(o, isB, [0, 1, 2, 3]);
   if (STR_HOOK_SEAT.includes(kind)) return strSeat(kind, o, rr, half === 'B');
   if (kind === 'answer') {
     /* CALL AND RESPONSE (Wim, 2026-12-18: the response played by the strings, replacing the long notes ANSWERS played,
@@ -2078,15 +2078,13 @@ function strFromHook(kind, r, space, half, opt) {
       }
       const mid = N.reduce((x, n) => x + n[1], 0) / N.length,
         sh = Math.round((5 - mid) / 7) * 7,
-        goal = ANSWER_OLD ? (T.ans[T.ans.length - 1] === 3 ? 0 : 4) : isB ? 0 : 4,
+        goal = isB ? 0 : 4,
         lastI = N[N.length - 1][1] + sh;
       N.forEach(n => (n[1] += sh));
       N[N.length - 1][1] = goal + Math.round((lastI - goal) / 7) * 7;
       /* THE ANSWER STEP: the goal in an octave the strings' range keeps (clamped to -2, an open fifth became a sixth) */
-      if (!ANSWER_OLD) {
-        while (N[N.length - 1][1] < -2) N[N.length - 1][1] += 7;
-        while (N[N.length - 1][1] > 12) N[N.length - 1][1] -= 7;
-      }
+      while (N[N.length - 1][1] < -2) N[N.length - 1][1] += 7;
+      while (N[N.length - 1][1] > 12) N[N.length - 1][1] -= 7;
       N.forEach(([s, i], k) => {
         const barEnd = (Math.floor(s / 16) + 1) * 16,
           nx = k + 1 < N.length && N[k + 1][0] < barEnd ? N[k + 1][0] : Math.min(barEnd, s + 8);
@@ -2122,7 +2120,7 @@ function strFromHook(kind, r, space, half, opt) {
       /* the response's rhythm: the call's onsets shifted into the gap, at most five notes */
       let on = call.map(([s]) => st + (s - call[0][0])).filter(x => x < end - 1);
       if (on.length < 2) on = [st, st + 2, st + 4].filter(x => x < end - 1);
-      on = on.slice(0, ANSWER_OLD ? 5 : (opt && opt.notes) || ansWorld().notes);
+      on = on.slice(0, (opt && opt.notes) || ansWorld().notes);
       if (on.length < 2) continue;
       const c0 = call[0][1],
         cEnd = call[call.length - 1][1],
@@ -2136,15 +2134,13 @@ function strFromHook(kind, r, space, half, opt) {
         sh = Math.round((5 - mid) / 7) * 7;
       for (let k = 0; k < idx.length; k++) idx[k] += sh;
       /* the last note: open on the fifth mid-loop, home on the root at the end of the four bars */
-      const goal = ANSWER_OLD ? (isLast ? 0 : 4) : isB && isLast ? 0 : 4,
+      const goal = isB && isLast ? 0 : 4,
         lastI = idx[idx.length - 1],
         oct = Math.round((lastI - goal) / 7) * 7;
       idx[idx.length - 1] = goal + oct;
-      if (!ANSWER_OLD) {
-        /* the goal kept in the strings' range */
-        while (idx[idx.length - 1] < -2) idx[idx.length - 1] += 7;
-        while (idx[idx.length - 1] > 12) idx[idx.length - 1] -= 7;
-      }
+      /* the goal kept in the strings' range */
+      while (idx[idx.length - 1] < -2) idx[idx.length - 1] += 7;
+      while (idx[idx.length - 1] > 12) idx[idx.length - 1] -= 7;
       on.forEach((s, k) => {
         const i = Math.max(-2, Math.min(12, idx[k])),
           nx = k + 1 < on.length ? on[k + 1] : Math.min(end, s + 8);

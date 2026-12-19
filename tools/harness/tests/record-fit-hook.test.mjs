@@ -92,9 +92,12 @@ export function register(t) {
     for (const x of r.out) {
       assert.ok((x.now && !x.off) || x.off === 'parked', x.id + ': on the sheet (or rated and parked)');
       assert.deepEqual(x.f, [false, true], x.id + ': side A judged, side B as before');
-      assert.notEqual(x.a[2], x.b[2], `${x.id}: the judge deals another hook (${x.b[2]} -> ${x.a[2]})`);
+      /* another hook: another card, or (two GROWN hooks grown from other dice since the main publish) other notes */
+      assert.ok(x.a[2] !== x.b[2] || x.diff.includes('lead'), `${x.id}: the judge deals another hook (${x.b[2]} -> ${x.a[2]})`);
       assert.deepEqual([x.a[0], x.a[1]], [x.b[0], x.b[1]], `${x.id}: keys and guitar the same on both sides`);
-      assert.deepEqual(x.diff, ['lead'], `${x.id}: side B differs from side A in the hook alone`);
+      /* since the main publish (2026-12-19) the item plays the ANSWER step as it ships (ANSWER_OLD deleted): a strings card
+         made from the hook follows the hook, so the strings may differ with it; nothing else may */
+      assert.ok(x.diff[0] === 'lead' && x.diff.every(p => p === 'lead' || p === 'hstr'), `${x.id}: side B differs from side A in the hook (and its hook-made strings) alone: ${x.diff}`);
       assert.deepEqual(x.emp, [], `${x.id}: every part sounds on both sides`);
     }
     assert.equal(r.reset, false, 'tnResetAB: the judge on');

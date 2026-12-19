@@ -159,7 +159,6 @@ function miCfg() {
         /* STRINGS VIBRATO TAPER: VIBTAP_OLD is the page's single application point; the worklet's VIBTAP_ON consumes it at every strings note-on */
         vibTap: !VIBTAP_OLD,
         hkZdf: !HKZDF_OLD /* HOOK FILTER 2: the worklet's HK_ZDF */,
-        hkWalk: !HKWALK_OLD /* HOOK WANDER: the worklet's HK_WALK */,
         tight: typeof TUNE_TIGHT !== 'undefined' && TUNE_TIGHT /* TUNING TEST: the voices' deliberate detune off (mi-worklet.js TUNE_TIGHT) */,
         bpm: S.bpm,
         lead: ERA[S.era].lead,
@@ -236,9 +235,11 @@ const lpfEff = p => Math.round(Math.min(18000, lpfHz(p) * ((LPMUL[p] || {})[sndI
    stores S.lpf.lead and shows the same words; its ratio to the sound's home cutoff (1 at the default position) is the
    ladder's multiplier (x0.2 .. x4, on top of the song section's opening S.hkOpen), and the channel low-pass follows
    gently (ratio^0.35) so the far ends still sound finished. DX, clav and house piano hooks keep the channel filter
-   only, as before. FLAD_OLD = the knob drives the channel low-pass only (as before). */
+   only, as before. Main publish (Wim, 2026-12-19: "no just the synth voice filter"): on a ladder hook the knob moves the
+   synth voice's own filter only, both directions; the channel low-pass stays at the sound's home cutoff. The old
+   channel-only path (FLAD_OLD) is gone. */
 const fladOn = () => {
-  if (FLAD_OLD || typeof HOOK2 === 'undefined') return false;
+  if (typeof HOOK2 === 'undefined') return false;
   const k = hkMap(hookTone()),
     P = HOOK2[k];
   /* the clavs and the house piano play off the worklet (42-voices.js hookNote), so they have no ladder */
@@ -248,7 +249,7 @@ const fladRatio = () => lpfHz('lead') / LPF_DEF.lead;
 const fladMul = () => (fladOn() ? Math.max(0.2, Math.min(4, fladRatio())) : 1);
 /* the cutoff the channel low-pass node plays (lpfEff stays the knob's own reading) */
 const lpfChan = p =>
-  p === 'lead' && fladOn() ? Math.round(Math.min(18000, lpfEff(p) / fladRatio() * Math.pow(fladRatio(), 0.35))) : lpfEff(p);
+  p === 'lead' && fladOn() ? Math.round(Math.min(18000, lpfEff(p) / fladRatio())) : lpfEff(p);
 /* the hook ladder's opening: the song section's (hookOpen) times the FILTER knob's */
 function hkCutPost(t) {
   if (typeof miPost !== 'function' || (t == null && !ctx)) return; /* an event without a time would stall the worklet's queue */
