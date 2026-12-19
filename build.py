@@ -135,7 +135,12 @@ for fam in DATA_MANIFEST: shutil.copyfile(os.path.join(here,'data',fam+'.json'),
 w=strip_js(rd('mi-worklet.js').replace('__SVF_SHIFT__',rd('svf_shift.txt').strip()))
 # third-party code (src/vendor, each file keeps its own licence header) goes first, untouched
 js=''.join('/* ===== vendor/'+os.path.basename(f)+' ===== */\n'+open(f).read() for f in sorted(glob.glob(os.path.join(here,'src','vendor','*.js'))))
-js+=''.join(strip_js(open(f).read())+'\n' for f in sorted(glob.glob(os.path.join(here,'src','js','*.js'))))
+# v1.967 page diet: data only the DEV listening sheet (TODAY grooves) and the tab PDF (fonts) read go to
+# lazy.js, loaded after the app has started (bootApp), so a slow phone gets the app first.
+LAZY=re.compile(r'^(48d-|48e-|58c-tabfonts)')
+jsfiles=sorted(glob.glob(os.path.join(here,'src','js','*.js')))
+js+=''.join(strip_js(open(f).read())+'\n' for f in jsfiles if not LAZY.match(os.path.basename(f)))
+lazy=''.join(strip_js(open(f).read())+'\n' for f in jsfiles if LAZY.match(os.path.basename(f)))
 # --beta: the experiment build served at /beta/ by the Pages workflow (branch `beta`). It keeps its own phone
 # storage (localStorage keys and IndexedDB names get a beta prefix), so a beta can never touch the main app's
 # saved grooves, ratings or vocals on the same phone, and it shows a small BETA tag.
@@ -160,5 +165,6 @@ if BETA: sw=sw.replace("const CACHE='dasco-","const CACHE='dasco-beta-").replace
 else: sw=sw.replace('ks.filter(k=>k!==CACHE)',"ks.filter(k=>k!==CACHE&&!k.startsWith('dasco-beta-'))")
 for d in ('dist',''):
   open(os.path.join(here,d,'sw.js'),'w').write(sw)
+  open(os.path.join(here,d,'lazy.js'),'w').write(lazy)
 open(os.path.join(here,'index.html'),'w').write(h)
 print('built',len(h),'v'+ver+(' BETA' if BETA else ''))

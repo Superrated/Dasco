@@ -278,6 +278,14 @@ function bootApp() {
   sizeCanvases();
   startScreen();
   window.__ddBooted = true;
+  /* v1.967 page diet: the DEV listening grooves and the tab-PDF fonts arrive after the start (build.py LAZY) */
+  try {
+    const lz = document.createElement('script');
+    lz.src = 'lazy.js?v=' + VERSION;
+    document.head.append(lz);
+  } catch (e) {
+    quiet(e);
+  }
   requestAnimationFrame(loop);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeCanvases);
   dlP = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);

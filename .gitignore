@@ -7,3 +7,5 @@ __pycache__/
 /dist/sw.js
 /dist/mi-worklet.js
 /dist/data/
+/lazy.js
+/dist/lazy.js
