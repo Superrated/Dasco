@@ -244,6 +244,7 @@ function wire() {
 /* ---------- BOOT (behind the data barrier, cards-out-of-code phase 1): everything in bootApp reads
    libraries, so it runs only after loadData() has landed them — see the call at the end of this file ---------- */
 function bootApp() {
+  mineLoad(); /* v1.968: own hooks join HOOK_LIB once the library has landed */
   const LOADED = load();
   if (!LOADED) {
     initState();

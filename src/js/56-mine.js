@@ -37,7 +37,8 @@ function mineStore() {
     toast('Could not save here');
   }
 }
-mineLoad();
+/* v1.968: mineLoad() runs from bootApp, after the data barrier (HOOK_LIB comes from data/hooks.json; at load time
+   it is still null, so a phone with own hooks crashed the whole page here) */
 /* ---------- v1.0 MINE, one way of working on every layer ----------
    Three tabs: LIBRARY (every pattern of the part), MY OWN (what you wrote: play, edit, rename, delete, new) and WRITE.
    One tap rule everywhere: tap = it plays and it is yours; ↩ UNDO brings back what you had when you opened the sheet.
