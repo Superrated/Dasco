@@ -2261,7 +2261,9 @@ function strFromHook(kind, r, space, half, opt) {
    nothing on the step right before the hook returns. Bars 5-8 (isB): the last answer of the eight bars comes home.
    brass   BRASS STABS: one or two short chord stabs on the 16th before a beat (pushed: horns land ahead of the band),
            the second an 8th + a 16th later; the last stab of the eight bars falls (brassFall).
-   keys    ORGAN STABS: two or three short chord stabs on the offbeat 8ths (the house organ / piano stab).
+   keys    ORGAN STABS: two or three short chord stabs in the house 3-3-2 figure (a dotted 8th, a dotted 8th, an 8th)
+           from the gap's first offbeat 8th (or its first 8th when no offbeat fits): on the offbeat 8ths alone a gap
+           of a dotted quarter held one stab, heard as too sparse (v1.953).
    lick    GUITAR LICK: a single-note 16th lick on chord tones (bt, read on the chord that sounds), 16th, 16th, rest,
            16th, 16th from the first offbeat 16th; bars 1-4 end on the fifth, the last lick of bars 5-8 on the root.
    arp     SYNTH ARP: the chord broken up in 16ths from the first 8th of the gap, up and back down, at most half a bar;
@@ -2302,7 +2304,12 @@ function strSeat(kind, o, rr, isB) {
       const x2 = x1 + 4;
       if (x2 <= end - 3 && free(x2) && !o[(x2 + 1) % 64]) put.push([x2, { t: 'hit', v: 1, brass: 1, short: 1 }]);
     } else if (kind === 'keys') {
-      for (let x = a + 1; x <= end - 2 && put.length < 3; x++) if (x % 4 === 2 && free(x)) put.push([x, { t: 'hit', v: put.length ? 0.8 : 0.95, short: 1 }]);
+      const span = [...Array(Math.max(0, end - 2 - (a + 1) + 1))].map((_, k) => a + 1 + k),
+        x0 = span.find(x => x % 4 === 2 && x + 3 <= end - 2) ?? span.find(x => x % 2 === 0);
+      if (x0 == null) return;
+      [0, 3, 6].map(k => x0 + k).forEach(x => {
+        if (x <= end - 2 && free(x)) put.push([x, { t: 'hit', v: put.length ? 0.8 : 0.95, short: 1 }]);
+      });
     } else if (kind === 'lick') {
       const L = SEAT_LICKS[Math.floor(rr() * SEAT_LICKS.length)].slice(),
         x0 = [...Array(Math.max(0, end - 2 - (a + 1)))].map((_, k) => a + 1 + k).find(x => x % 2 === 1);

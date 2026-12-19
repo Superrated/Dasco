@@ -201,8 +201,11 @@ His wishes on record: stabby brass responses; other seats to start with: piano o
   STABS' "inside" from 2.2 to 0.6 %. Licks and arps skip `voiceStrLineLane` and the w > 0.66 octave (single notes jumped a 12th).
   Lab 200 x 4 (SEATS_OFF -> on): inside 1.0 -> 1.1, rub 1.3 -> 1.2, hand-overs 4.6 -> 4.8, cards with a fault 14.1 -> 13.5 %;
   per seat (n, inside, rub, hand-overs): BRASS 39, 0.6, 0.0, 6.5; ORGAN 37, 0.9, 0.0, 5.2; LICK 36, 0.0, 0.0, 6.7; ARP 29, 0.5,
-  0.0, 6.0. Scorecard: unchanged. Open: the organ stab is sparse (offbeats that fit a gap: often one a gap); the band's own string
-  hits still play on a seat's sound.
+  0.0, 6.0. Scorecard: unchanged.
+  **v1.954, both open issues fixed:** the "band's own string hits" were `synAnswer` (50c-synergy.js), the strings' echo of the
+  hook in its gaps; under a seat card it now stays out (`ansSeatNow`), as it does for a spaced answer. ORGAN STABS play the house
+  3-3-2 figure from the gap's first offbeat 8th (two or three a gap). Lab per seat (n, inside, rub, hand-overs): BRASS 40, 0.0,
+  0.0, 5.7; ORGAN 37, 0.0, 0.0, 4.7; LICK 36, 0.0, 0.0, 6.0; ARP 29, 0.5, 0.0, 5.0.
 - **Stage 4: the seats (the spec).** Brass stabs first (Wim's wish), then piano / organ stabs, guitar lick, synth arpeggio. The
   good stab patches live in the hook synth (hornens, velvetstab, widestab ...); the strings player has one brass
   section sound (`pbrsec`). Open engineering question: let the answer player use a hook-synth patch (one more voice

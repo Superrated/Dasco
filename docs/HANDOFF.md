@@ -14,6 +14,10 @@ rendered and measured against the Song Analyzer's 28 records: kick sub owned the
 thick, top bright, mids wide; the bass's compressor ate bass lifts. `MIXC` offsets in 40-audio.js (bass level now after its compressor,
 kick 55 Hz shelf, master shelves/peaks, side cut, loudness-matched), A/B flag `MIXC_OLD` / `mixcSet`, TODAY `mixc-live`, `mixc-italo`,
 `mixc-french` (fresh grooves f1, f11, f21) at the end of the queue. Tools: `tools/mix-corpus/`.
+**Beta v1.954 (2026-12-19): the seats' open issues fixed.** No strings echo (`synAnswer`) under a seat card: it played on the
+seat's sound as extra stabs between its answers (seats' inside 0.0-0.5 %, hand-overs 4.7-6.0). ORGAN STABS in the house 3-3-2
+figure (two or three a gap, was often one).
+
 **Beta v1.953 (2026-12-19): THE SEATS II: ORGAN STABS, GUITAR LICK, SYNTH ARP**, beside BRASS STABS; every seat can be dealt in
 all four styles (Wim), each style's home seat first (`ANS_WORLD`: FRENCH organ, LIVE / BOOGIE brass and guitar, ITALO arp).
 `strSeat` (24-generators.js): organ = short chord stabs on offbeat 8ths; lick = a single-note 16th lick on chord tones (`bt`,

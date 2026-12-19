@@ -294,6 +294,9 @@ function synAnswer(x) {
   if (!who) return;
   /* the written answer has the floor (24b-talk.js): no echo into a gap the strings card already answers */
   if (!ECHO_STACK_OLD && who === TALK_ANS && (talkSpace() || talkWritten(x, gap))) return; /* a spaced card answers by itself: no echo in its air */
+  /* THE SEATS (24b-talk.js): a seat card (brass, organ, guitar lick, arp) is the answer; the strings' echo played on its
+     sound as extra stabs between its own answers */
+  if (who === TALK_ANS && typeof ansSeatNow === 'function' && ansSeatNow()) return;
   const H = HOOK_RECENT.filter(h => h[0] < x.t && h[0] > x.t - 8 * x.d).slice(-3);
   if (H.length < 2) return;
   S.ansBar = x.bar;

@@ -1861,7 +1861,7 @@ const TODAY = [
     id: 'seat-keys-f27-french',
     g: 'THE SEATS',
     t: 'THE SEATS · FRENCH: ORGAN STABS ANSWER THE HOOK',
-    q: 'A new FRENCH groove. On one side the strings play the card it was dealt. On the other an organ answers the hook instead: a short chord stab on an offbeat in the hook\'s last gap of the four bars. Which groove would you rather hear again?',
+    q: 'A new FRENCH groove. On one side the strings play the card it was dealt. On the other an organ answers the hook instead: two short chord stabs, a dotted 8th apart, in the hook\'s last gap of the four bars. Which groove would you rather hear again?',
     kind: 'answay',
     sides: [true, false],
     grv: 'f27',
