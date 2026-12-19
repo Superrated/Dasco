@@ -48,7 +48,7 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   (1.5 s cap). v1.969: judge ~22 % faster (talk memo). Next: judged redeal for the other parts (each needs its own put).
 - **CHORDS BATCH 2** (`docs/handoffs/chords-batch2.md`, Wim 2026-12-19: gaps 1-5 go, mind processing power): stage A
   measured (`tools/lab/keys_layers.mjs`): anchor lost in the deal (keys fit score vs the bass's one) and to the glue pushes,
-  density to `balance()` and the 2-in-4 beds; lead avoidance small. Next: stage B (ask Wim: 1 bed in 4 or 2).
+  density to `balance()` and the 2-in-4 beds; lead avoidance small. Next: stage B (Wim decided: 1 bed in 4 keys cards LIVE/BOOGIE/HOUSE, 2 ITALO + PHILLY; anchor, density, single notes).
 - **Bass cards** (`docs/handoffs/bass-cards.md`): rewrite kept (v1.940), pins off, ITALO AIR on moving pulses.
 - **Align-to-corpus** (`docs/align-to-corpus-plan.md`, stages A-G, ended v1.932): A one owner per phrase end, B eight
   bars, E the layers agree (`HARM`), F the hook moves by step, G guitar variety on; C off by Wim's ear; D bass/chords spread
