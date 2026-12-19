@@ -227,14 +227,18 @@ Queued after the current engine phases (RECORD FIT included); not started.
 - **Why it is cheap:** the six-operator engine in `mi-worklet.js` (Plaits 1.2 port) already plays packed 128-byte
   DX7 voices (`dx64` in `src/js/44f-patch-data.js`); a 32-voice .syx bank is 32 of those in a row. Today only the
   8 Plaits-bank patches use it, all hook/lead.
-- **Candidates:** BASS 1 (ROM1A), a Lately/Solid Bass recreation (the TX81Z original uses a non-sine wave, so DX7
-  can only approximate it), FullTines / Rubber EP, MellowHorn, PizziString, MARIMBA, TUB BELLS, E.ORGAN 1,
-  SYN-LEAD 1, and 2–3 pads from Legowelt's "magic DX7 cart" (mostly dark ambient pads, a weak disco fit).
-- **Needs:** the source .syx files (rom1a.syx from Dave Benson's DX7 page, the DX7II factory bank, Legowelt magic
-  DX7 cart.syx, LatelyBass-DX7.syx from presetpatch.com); a level trim per patch (factory loudness varies
-  wildly); a licence check (Plaits banks are MIT, Yamaha factory and Legowelt terms are unstated); the DX voice
-  pool wired to bass/keys if BASS 1 and friends become bass/keys cards; a headless perf run with a six-operator
-  pad holding chords (A56).
+- **Source: Plaits' own banks only** (Wim, 2026-12-19: make the best use of the engines we have). Plaits ships 96
+  DX patches (`syx_bank_0..2`, MIT), already in the `dx64` format; 8 are in Dasco. The full decoded list with a
+  role shortlist is in `docs/plaits-dx-banks.md`. No Yamaha, Legowelt or other outside files, so no licence
+  question.
+- **Shortlist (23):** bass — SOLID BASS (the Lately Bass twin), BASS 1, ELEC BASS, SYN-BASS 2, Mooger Low; keys —
+  FENDER 1, WINTRHODES, RS-EP C, CLAV-E.PNO; mallets/bells — MARIMBA, VIBE 1, TUB BELLS, BELL C; organ — E.ORGAN 3,
+  60-S ORGAN; pads/strings — STRINGS 3, STRINGS 7, SYN-ORCH, M1 PADS, ICE PAD 2; brass/lead — BRASS 6 BC, CS 80,
+  ANALOG A.
+- **Caveat 1 — wiring:** the DX voice pool plays hook/lead only today; the bass and keys patches need it wired to
+  those parts (plus a headless perf run with a six-operator pad holding chords on the A56).
+- **Caveat 2 — level and ear:** every new patch gets a level trim and a blind TODAY rating against the current
+  sound for that role before it can be dealt.
 - **After it, optional:** LOAD BANK for producers in FULL mode — pick a .syx, see the 32 names, audition over the
   groove, star keepers, auto level-trim and auto-tag (bass / pluck / pad). User banks are never dealt, only
   picked in TWEAK and MY CARDS.
