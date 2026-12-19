@@ -6,16 +6,19 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 `HANDOFF-until-2026-12-18.md` = every beta batch v1.897-v1.953 with its flags, numbers and Wim's ear).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.897 · beta v1.963)
+## Now (main v1.964 = beta v1.964)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
 `docs/music-guide.md`. Per-batch detail lives in the lane files and commit messages; older batches in the archive.
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first)**
-- **MAIN PUBLISH** (`docs/handoffs/main-publish.md`, Wim 2026-12-19): **next.** Beta's strong wins become main's defaults
-  (old paths deleted), undecided pieces kept switchable, one tested batch to main.
-- **TAP THE HOOK** (`docs/handoffs/tap-hook.md`, Wim 2026-12-19): after MAIN PUBLISH. You tap the hook's rhythm and shape,
+- **MAIN PUBLISH: done, v1.964** (`docs/handoffs/main-publish.md`, `docs/todo/main-publish-v1.964.md`): main = beta.
+  Shipped as defaults, old paths deleted: MIX VOICED TO THE RECORDS (`MIXC_OLD`, `mixcSet`), KEYS ABOVE THE GUITAR
+  (`KEYSUP_OFF`), THE HOOK WANDERS (`HKWALK_OLD`, worklet `HK_WALK`), the FILTER knob on the synth voice's own ladder only
+  (`FLAD_OLD`; the channel low-pass stays at the sound's home cutoff), THE ANSWER STEP (`ANSWER_OLD`). The SYNTH ARP seat
+  is no longer dealt (`ARPSEAT_OFF`, card still buildable). Undecided pieces stay on and switchable. Their items are retired.
+- **TAP THE HOOK** (`docs/handoffs/tap-hook.md`, Wim 2026-12-19): **next.** You tap the hook's rhythm and shape,
   the shape filler writes the notes for the groove; hum later.
 - **THE GLUE: closed** (Wim 2026-12-19, v1.961 export in `docs/listening/`): bed, pushes, longer bass and the lock pass all
   rated draws; Wim unsure per piece, so all four stay on as shipped on beta, undecided (`BED_OFF`, `PUSH_OFF`,
@@ -47,8 +50,8 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   on, strings lowered since v1.942 (`STRLOW_OFF`). Gate tool `sh tools/lab/board.sh` (needs Dascopriv).
 - **Wrong-notes programme** (simplification spec): every part on its resolution pass (keys, hook, strings, bass, guitar;
   `*PASS_OLD` flags). The score engine is parked; Wim's ear follows sound and balance more than note fixes.
-- Sound on beta: hook filter 2 / wander / oversampled dirt (v1.945), FILTER moves the ladder (v1.947), mix voiced to the
-  analyzer corpus (v1.948, `MIXC_OLD`), hook patch upgrades (`THICK_WON`), BIG MIC for phone takes (v1.924).
+- Sound (main v1.964): hook filter 2 and oversampled dirt switchable (`HKZDF_OLD`, `OVS_OLD`: slight / same), wander,
+  FILTER on the ladder and the mix voicing shipped without flags; hook patch upgrades (`THICK_WON`), BIG MIC (v1.924).
 
 **Records through Dasco (2026-12-19, `docs/listening/records-through-dasco-2026-12-19.md`):** real records' notes on Dasco's
 sounds and mix sound good; Dasco's own notes are picked out blind three of three. Wim: the give-away is **the hook and the parts
@@ -67,10 +70,11 @@ grooves; `tools/lab/notes.mjs saved:fN` = any groove's note roll. Fresh grooves 
 f59, f62, f68, f71 (ITALO), f54, f57, f60, f63, f66 (FRENCH); append a batch (`fresh_grooves.mjs --seed0 --from`, `--pre=` deals with flags set).
 
 **Known gaps (not fixed):** the audio voices draw from the same `Math.random` as the note decisions, so NOTE_ONLY plans re-dice
-notes vs playback (Chrome scorecard is the ruler for a main publish); a re-applied saved groove rewrites perc/hook bars 5-8
+notes vs playback (Chrome scorecard is the ruler for a main publish; at v1.964 it equalled beta's and `parity.py` gave 23/24 on both); a re-applied saved groove rewrites perc/hook bars 5-8
 once (`grooveApply`), so TODAY's cache is what keeps an item identical. Failing on beta before v1.953 too (not these lanes):
 `today_listening_sheet` (resume at first unrated), `warmer_values_are_the_defaults`, `honesty_batch`,
-`magic_button_varies_written_notes`, `hunt_fix_editor_copy_identity`; `written_over_and_progfit` is flaky (unseeded deals).
+`magic_button_varies_written_notes`, `hunt_fix_editor_copy_identity`, `chank_chord_guard_moves_only_unspelled_neighbours`
+(checked on beta v1.963 too); `written_over_and_progfit` is flaky (unseeded deals).
 
 ## Who does what
 

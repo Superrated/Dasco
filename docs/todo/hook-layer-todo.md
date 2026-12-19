@@ -1,5 +1,7 @@
 # Hook layer to-do
 
+- [x] main v1.964: the hook wanders and the FILTER knob moves the synth voice's own ladder only (both shipped, flags deleted); the shape filler stays off (`SHAPEFILL_ON`), the records-judged hook deal stays on (3 of 4 slight).
+
 - [x] PHASE 4b SHAPE CARDS step 1, THE SHAPE FILLER (2026-12-19, beta v1.962, `47h-shapefill.js`, `SHAPEFILL_ON` off by default): an eligible library card (MELODY / LINE / CALL / RIFF / CHOP, not stay, arp, stab, piano, GROWN) keeps its rhythm, contour and landings; its pitches are written for the groove's scale and chords. Lab: trouble roughly halved in every world, portability gate 44 -> 100 card-world passes, steps 30-35 %. Ruler: hook chord tone on beat 79.8 -> 88.8, rub 5.9 -> 2.9, clash 9.9 -> 8.8. TODAY `shape-*` (f67, f41, f65, f69): Wim's ear v1.962: HOUSE filled slight, two ITALO same, LIVE unrated; parked (queue cleared).
 - [ ] SHAPE FILLER follow-ups: strings made from the hook and the answer fitter read the card as written (`lead.pat`), not the filled notes; the deal's scoring reads the card as written; stay cards / arps / GROWN not filled; a user edit while filling stores the filled pitches.
 - [x] HOOK GENERATOR batch 1 rated (v1.961): dealt hook 13, generated 3, draws 5. Raw generated notes lose to the hand-written cards: the generator moves on to writing shapes for the filler (Phase 4b step 2).

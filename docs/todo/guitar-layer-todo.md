@@ -1,5 +1,7 @@
 # Guitar editor usable
 
+- [ ] OPEN for Wim (main v1.964): `rfdeal-gtr-boogie` AS DEALT BEFORE strong (LIVE, ITALO same). The interlock/syncopation rules stay on: switching them off (everywhere or BOOGIE only) cost the hook judge its gain and broke the glue's bed guarantee. See `docs/todo/main-publish-v1.964.md`.
+
 - [ ] 2026-12-19 beta v1.958, THE GLUE piece 2 (`talkPushes`/`pushPat`, `PUSH_OFF`): the guitar's downbeat stroke lands the lines into bars 2 and 3 a 16th early with the keys (next chord, held into the bar; the in-between rest rule lets it through). Bar-line 16ths shared 15 -> 43 %. TODAY `glue-push-*`. Waits for Wim's ear.
 
 - [x] GUITAR VARIETY (align-to-corpus stage G, 2026-12-18, beta v1.932, `GTRVAR_OLD`): the guitar's cards take turns in the deal (fit-weighted dice, `GTRVAR.T` 0.4). 200 deals: all 31 cards dealt (27), top five 45% -> 28%, different rhythms per 100 28.5 -> 41.0. `docs/listening/scoreboard-2026-12-18-stage-g.md`.

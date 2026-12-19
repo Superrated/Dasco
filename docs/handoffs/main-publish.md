@@ -1,9 +1,18 @@
-# Lane: MAIN PUBLISH — beta's decided wins become main (decided by Wim, 2026-12-19 12:05: "1")
+# Lane: MAIN PUBLISH — CLOSED, shipped as v1.964 (2026-12-19)
+
+**Done.** Main = beta = v1.964. Report: `docs/todo/main-publish-v1.964.md`. Open for Wim: `rfdeal-gtr-boogie` (left at
+the beta default, see the report). Next lane: TAP THE HOOK (`docs/handoffs/tap-hook.md`).
+
+---
+
+(The brief this lane was run from, kept for reference:)
+
+# MAIN PUBLISH — beta's decided wins become main (decided by Wim, 2026-12-19 12:05: "1")
 
 Read first: CLAUDE.md, docs/HANDOFF.md, this file, then the two newest exports in `docs/listening/`
 (`today-2026-12-19-v1.962-shape-cards.txt` has every rating; older verdicts are in HANDOFF and the lane files).
 
-## NEXT CHAT STARTS HERE
+## The brief
 
 Main is v1.897, beta v1.963. Main still publishes in batches (Wim's app). Goal: one tested batch that brings beta to
 main with Wim's clear wins as defaults, their old paths deleted, and the undecided pieces kept on and switchable.

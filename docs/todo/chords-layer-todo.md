@@ -1,5 +1,7 @@
 # Chords layer to-do
 
+- [x] main v1.964: KEYS ABOVE THE GUITAR shipped (`KEYSUP_OFF` deleted; Wim LIVE strong, ITALO slight for as before).
+
 - [ ] 2026-12-19 beta v1.958, THE GLUE (`docs/handoffs/glue.md`): every keys deal holds two cards that hold a chord (`bedStep`, `BED_OFF`); the keys land the lines into bars 2 and 3 with the guitar as a shared push (`PUSH_OFF`, the talk map's push track); a keys card no longer deals its own PUSH. 200 deals: keys sounding 31 -> 55 % (records 59). TODAY `glue-push-*`. Waits for Wim's ear. FOUND: one seeded deal (7000, LIVE) applied a keys card whose pattern was empty; not chased.
 
 - [x] v1.930 (beta, Wim's ear 2026-12-18: won 5 of 5, 1 strong, all switches stay on): THE LAYERS AGREE (align-to-corpus stage E, `00c-harmony.js`, `HARM_OLD`, `HARM_ONLY`): the Sound World picks the band's chord colour (the keys card asked the pack's world tag: the per-world weights never ran, 40% of grooves got the rootless 9th), dominants soften per world (`HARM.dom`: LIVE sus, ITALO / BOOGIE six), a rootless keys voicing plays the root in place of its 5th, strings hold the triad in a triad groove. HOUSE not steered. Same 200 cards: 7th in 56% -> 46% of half bars (records 45%), tritones 2.8 -> 1.6% (1.3%), keys root 19-21% -> 25-29%. TODAY `harm-*` (5). Open: LIVE / BOOGIE now under the records' 7ths, ITALO keys root 29% (39%), strings / hook / bass still read the full chord. `docs/listening/scoreboard-2026-12-18-stage-e.md`.

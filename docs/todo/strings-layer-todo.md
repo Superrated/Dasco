@@ -1,4 +1,6 @@
 # Strings editor plan
+
+- [x] main v1.964: THE ANSWER STEP shipped (`ANSWER_OLD` deleted, Wim strong for OPEN, THEN HOME); the SYNTH ARP seat no longer dealt (`ARPSEAT_OFF`, AS DEALT strong); other seats, the fitter, call and response and spacings stay switchable (slight/same). `ANSWERS_OLD` also keeps the answer phrase out of the ANSWER step's ways.
 - [ ] 2026-12-19 beta v1.958, THE GLUE piece 1 (`bedStep`, `BED_OFF`): with stab keys picked (or none), every strings card on the ANSWER step holds (HOLDS, THEN ANSWERS / WITH THE HOOK / COUNTERS THE HOOK / a holding library card); with held keys the deal stays. The seats now come up mostly over held keys. "held" overshoots the records (92 vs 77 %): lever = three of four strings cards hold. TODAY `glue-bed-f52-live`, `glue-bed-f53-italo`. Waits for Wim's ear.
 
 - [x] 2026-12-18 beta v1.942, ONE AND ONE and FOUR AND FOUR (the timing research): two more spacings, TODAY only (`deal: false`, not dealt): `one` = the answer a beat after the call ends, bars 1+2 and 3+4; `eight` = the hook bars 1-4, the strings answer in bars 5-8 (`talkAnsBar`, the running bar count, no 8-BARS toggle needed). TODAY `wide-one-r7`, `wide-eight-r5`. Waits for his ear.
