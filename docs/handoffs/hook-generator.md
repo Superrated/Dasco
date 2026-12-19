@@ -1,0 +1,68 @@
+# Lane: THE HOOK GENERATOR (2026-12-19, decided by Wim; not started)
+
+Read first: CLAUDE.md, docs/HANDOFF.md, `docs/listening/records-through-dasco-2026-12-19.md` (why), this file. Then the hook
+card code: `data/hooks.json` (`HOOK_LIB`, 94 cards: `ev` = [step 0-63, note index, length in 16ths, flags]; verify the index
+meaning and flags in `21-hook-library.js` / `docs/card-format-v2.md` before writing a single card), the deal (`fitScoreIn`
+lead terms, 47-groove.js), the fit at play time (`50h-hookpass.js`, the landing rule), GROWN (`47b-hookfit.js`, the runtime-
+grown hooks), the portability matrix (`tools/lab/matrix.mjs`, `docs/card-upgrade-stage1b.md`).
+
+## NEXT CHAT STARTS HERE
+
+Build stage 1 (the generator + filters, in the lab) and stage 2 (the first blind batch on TODAY). Order after this lane:
+THE GLUE (`docs/handoffs/glue.md`). Wim (2026-12-19): hook generator first, then glue; hybrid for the hook cards.
+
+## Why (2026-12-19)
+
+- Records through Dasco: real records' notes on Dasco's own sounds and mix sound good; Dasco's own notes are picked out blind
+  three of three. Wim: the give-away is **the hook** and the parts not locking together. The notes are the ceiling.
+- Measured gaps (200 deals vs 217 records' 8-bar sections, and the nine test clips): a Dasco hook phrase lasts 5.5 beats on
+  average against about 13; 5.2 phrases per 8 bars against 3.4 (fragments, near-single-note pops in two of the three clips);
+  call-and-answer shape 32 % against 53 % (`hk_call`); the hook is the top part 72 % against 59 % (`hook_on_top`); it sounds on
+  31 % of the loop against 57 %. Caveat: about 63 % of the corpus "leads" are guessed (sung melodies, strings, flute), which
+  lengthens the records' phrases; use the corpus for shapes and directions, Wim's ear for density (he likes busy arps and
+  piano hooks too). Never copy a melody.
+
+## The decision: hybrid, "generated into patterns before" (Wim, 2026-12-19)
+
+Not generated at deal time (every deal an unheard hook, nothing checkable by ear, unrepeatable saved grooves and tests), not
+hand-written only (the rewrite showed the limit). A generator runs in the lab and writes candidate cards in today's format;
+filters cut them down; Wim picks by ear; the winners become ordinary library cards. GROWN stays as the one runtime-generated
+card type. If later batches are reliably good, the generator may be promoted to a runtime card type (a later decision).
+
+Rules that hold: no new note language (Wim 2026-12-17, don't re-propose: today's `ev` format); patterns stay 4 bars;
+every card must sound good in all scales and the dealer's progressions (the portability matrix); never renumber or remove
+library entries: winners are appended, losers of the old library retired through `*_SKIP`; no artist or track names in the
+app; the dealer still fits the cards at deal time (landing rule, hook pass); ear-model dealer training stays rejected.
+
+## Stage 1: the generator and its filters (lab only, nothing in the app)
+
+`tools/hookgen/` (Node, runs the app through `tools/harness/harness.mjs` like the lab does):
+1. **Phrase skeletons** (the part records show): per 4-bar card a call (1-2 bars) and an answer that repeats the call's rhythm
+   and ends differently (bar 3 echoes bar 1, bar 4 turns: open vs home); 2-3 phrases per 8 bars with rests between; phrase
+   lengths from the records' distribution (shapes only); some cards with one long line (LINE / MELODY roles), some riffs that
+   repeat (RIFF), some arps (ARP: Wim likes busy). Roles = the library's `r` values.
+2. **Rhythm cells**: on-beat landings, offbeat 8ths and pushes, 16th pickups; density drawn per role (not one corpus target).
+3. **Pitches** in today's index format: landing notes on strong beats are chord tones (the shared landing rule), passing
+   steps between them, mostly steps with a few leaps (stage F's weights, `HOOKSTEP`), a range under ~an octave and a half,
+   a register inside the band (not always the top part).
+4. **Filters, in order**: (a) portability (`matrix.mjs`: every scale x the dealer's progressions, no card that breaks
+   somewhere); (b) note faults (scorecard-style clash against a few real bands, `look.py` faults); (c) the phrase numbers
+   (`hk_phrase_len`, `hk_phrases`, `hk_call`, `hook_on_top`, coverage) inside the records' band per world; (d) RECORD FIT's
+   hook score (`tools/lab/recordfit.py`; the hook model is its weakest, 62 %: a tie-breaker, not a gate); (e) distinct from
+   every existing card and from each other (rhythm + contour).
+5. Output: a ranked candidate file (`tools/hookgen/out/*.json`, not data/), with each card's numbers.
+
+## Stage 2: the first blind batch
+
+- Take the best ~6-9 candidates per world (LIVE, ITALO, FRENCH), put them on TODAY as items: a fresh groove with its dealt
+  hook card against the same groove with the candidate (kind like `hookpat`: the rest of the groove as it is; the strings
+  made from the hook follow it, so judge hook + its answer together). Fresh grooves: only f13, f19 (LIVE), f30 (FRENCH),
+  f29 (ITALO) are free: append a batch first (`tools/lab/fresh_grooves.mjs --seed0 --from`).
+- The candidates are not dealt yet (a candidate list read only by the items), so nothing changes for users until Wim picks.
+
+## Stage 3: winners into the library, then iterate
+
+- Winners appended to `HOOK_LIB` (new indexes), sounds matched (`snd`), avoid lists rebuilt (`tools/cards/README.md`).
+- Retire the old cards that keep losing (portability / phrase numbers / Wim's ear) through `*_SKIP`.
+- What losers had in common goes back into the generator's rules; next batch. Measure after each: the board's hook measures,
+  the judge, scorecard (frozen grooves keep their cards: unchanged unless a test pins a card).

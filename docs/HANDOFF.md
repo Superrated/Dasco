@@ -13,6 +13,10 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 `docs/music-guide.md`. Per-batch detail lives in the lane files and commit messages; older batches in the archive.
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first)**
+- **NEXT: THE HOOK GENERATOR** (`docs/handoffs/hook-generator.md`, Wim 2026-12-19): hook cards generated in the lab in today's
+  format, filtered (portability, faults, phrase numbers, the judge), picked by Wim's ear, appended to the library. **Then THE
+  GLUE** (`docs/handoffs/glue.md`): a bed in every groove (stabs stay stabs), shared pushes owned by the talk map, a longer bass.
+  Both follow the records-through-Dasco test (the notes are the ceiling: the hook and the locking).
 - **ANSWER step** (`docs/handoffs/answer-step.md`): the strings step is ANSWER: one responder, the newest lead has the floor.
   Stages 1-4 on beta: talk map, fitter (`ANSFIT_OFF`), the step (`ANSWER_OLD`), the seats BRASS STABS (v1.952,
   `BRASS_SEAT_OFF`) and ORGAN STABS / GUITAR LICK / SYNTH ARP (v1.953, `strSeat`, `SEATS_OFF`): every seat can be dealt in
@@ -23,8 +27,8 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 - **RECORD FIT** (`docs/handoffs/record-fit.md`): the corpus-trained judge `tools/lab/recordfit.py` (diagnostic). Stage 2
   (v1.951: `KEYSUP_OFF`, `STRVOX_OFF`, `HOOKOCT_OFF`) and stage 3 (v1.955: the dealer's interlock `RFIT_LOCK_OFF` and
   whole-groove syncopation `RFIT_SYNC_OFF` and the hook's looser pentatonic rule `RFIT_PENTA_OFF` on; strict harmony
-  `RFIT_HARM_OFF` built, measured inert, off). **Next: stage 4, hook first** (Wim, 2026-12-19: the hook is the ceiling; port
-  the judge to JS and use it on the hook deal, then inside REDEAL ON RETURN; one owner for who plays when = the talk map).
+  `RFIT_HARM_OFF` built, measured inert, off). Stage 4 (the judge in JS, REDEAL ON RETURN) waits behind the hook generator
+  and the glue; the judge's hook score serves the generator's filters meanwhile.
 - **Bass cards** (`docs/handoffs/bass-cards.md`): rewrite kept (v1.940), pins off, ITALO AIR on moving pulses.
 - **Align-to-corpus** (`docs/align-to-corpus-plan.md`, stages A-G, ended v1.932): A one owner per phrase end, B eight
   bars, E the layers agree (`HARM`), F the hook moves by step, G guitar variety on; C off by Wim's ear; D bass/chords spread

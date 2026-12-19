@@ -77,7 +77,7 @@ sounds and mix sound good, Dasco's own notes recognisably weaker, three of three
 and the parts not locking together**. The ceiling is the notes, not the sound: stage 4 (hook first) and the interlock work
 stand, measured against these sets.
 
-**NEXT CHAT STARTS HERE: stage 4, hook first** (port the judge to JS, use it on the hook deal before REDEAL ON RETURN; see
+**Stage 4 waits** (Wim, 2026-12-19: the hook generator, `docs/handoffs/hook-generator.md`, then the glue, `docs/handoffs/glue.md`, come first; the judge's hook score feeds the generator's filters). Was: stage 4, hook first (port the judge to JS, use it on the hook deal before REDEAL ON RETURN; see
 Wim's note in stage 3. Stages 2 and 3 have items on the sheet; act on the ratings when they come).
 
 ## Stage 3 — BUILT (beta v1.955), waits for Wim's ear: dealer rules
