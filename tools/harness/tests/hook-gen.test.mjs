@@ -30,7 +30,7 @@ export function register(t) {
           for(const x of items){const G=TODAY_GROOVES[x.grv],H=HOOK_GEN.find(c=>c.n===x.cand);
             const o={id:x.id,grv:!!G,cand:!!H,world:!!(G&&H&&H.n.startsWith('GEN '+W[G.world]+' ')),fresh:TODAY_FRESH_USED.includes(x.grv),now:TODAY_NOW.includes(x.id),off:x.off||null};
             if(G&&H){let rs=1;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
-              tnResetAB();grooveApply({s:G,name:'lab'});stop();S.walk.step=WALK.length-1;const a=plan();
+              tnResetAB();LOCKPASS_OFF=true;/* as tnSetup plays the hookgen items: built before THE LOCK PASS */grooveApply({s:G,name:'lab'});stop();S.walk.step=WALK.length-1;const a=plan();
               hookGenSide(x,true);const b=plan();hookGenSide(x,false);const a2=plan();
               const same=p=>JSON.stringify(a[p]||[])===JSON.stringify(b[p]||[]);
               o.hookChanged=!same('lead');const keepOut=v=>{const st=+v.split(':')[0];return !((st>=48&&st<64)||(st>=112&&st<128))};

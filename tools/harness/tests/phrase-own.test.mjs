@@ -12,7 +12,7 @@ export const expose = [];
 
 const GROOVES = ['m238570', 'r1', 'g1141336', 'g1077984', 'r7'];
 const LOAD = k =>
-  `NOTE_ONLY=true;PUSH_OFF=true;/* the bars as the cards write them: THE GLUE's pushes are judged in glue.test.mjs */let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
+  `NOTE_ONLY=true;PUSH_OFF=true;/* the bars as the cards write them: THE GLUE's pushes are judged in glue.test.mjs */LOCKPASS_OFF=true;/* ... and THE LOCK PASS in lockpass.test.mjs */let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
   for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
   grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES['${k}'])),name:'t'});stop();rs=4242;
   S.mode='walk';S.walk.step=WALK.length-1;try{buildChordTrack()}catch(e){}`;

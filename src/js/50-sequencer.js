@@ -1118,6 +1118,8 @@ function shapePatPass(p, x) {
       if (x.bar % 4 === 1 || x.bar % 4 === 2) L = ebPat(p, L, x);
     }
     if (p === 'drums' && !PICKUP_OLD && pownLive(x)) L = pownNoPickup(L);
+    /* THE LOCK PASS (24b-talk.js): each new layer adapts the earlier ones (shared starts, ends lock) */
+    if (!LOCKPASS_OFF && LOCK_PULL[p]) L = lockPat(p, L, x);
     /* THE GLUE piece 2 (24b-talk.js): the band's shared pushes, from the talk map's push track */
     if (!PUSH_OFF && PUSH_PARTS.includes(p)) L = pushPat(p, L, x);
   }

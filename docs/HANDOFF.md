@@ -18,8 +18,9 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   pushes owned by the talk map (`PUSH_OFF`, 24b-talk.js `talkPushes`/`pushPat`: keys and guitar land the lines into bars 2
   and 3 together, the bass keeps beat one), the bass holds into short gaps (`BASSHOLD_OFF`, `bassHold`). 200 deals: thin
   56 -> 35 % (records 38), keys sounding 31 -> 55 % (59), bass silent 39 -> 31 % (26), no groove without a bed (was 88).
-  **Next: Wim's ear (8 `glue-*` items), then THE LOCK PASS** (Wim: each new layer adapts the earlier cards, timing and
-  lengths only, never pitches or the card).
+  THE LOCK PASS on beta v1.960 (`LOCKPASS_OFF`, 24b-talk.js `lockPat`, read in shapePatPass before the push track): each
+  layer adapts the earlier ones, timing and lengths only (shared starts + ends lock); interlock distance to the records
+  0.140 -> 0.094. **Next: Wim's ear (8 `glue-*` + 3 `lock-*` items).**
 - **THE HOOK GENERATOR** (`docs/handoffs/hook-generator.md`, `tools/hookgen/`): **on hold until the glue is done** (Wim
   2026-12-19: nothing goes in the library yet). Batch 1 on TODAY (21 unrated `hookgen-*`, f33..f47, candidates in
   `21b-hook-gen.js`, never dealt); batch 2's rules measured in the lab, not on TODAY.
@@ -51,7 +52,7 @@ not locking together**. The ceiling is the notes, not the sound. Tool: `tools/re
 
 **Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js)**
 THE HOOK GENERATOR (21 `hookgen-*`, first in the queue) · THE GLUE (8 `glue-*`: bed f52/f53, pushes
-f49/f50/f48, bass f55/f38/f51) · THE SEATS (5: brass f25/f32, organ f27, lick f4, arp f31) · VOCALS `vox-floor-f29-italo` (needs a vocal) · THE ANSWER STEP (5 `answay-*`/`ansstep-*`) · THE FITTER (3
+f49/f50/f48, bass f55/f38/f51) · THE LOCK PASS (3 `lock-*`: f40 LIVE, f56 ITALO, f30 HOUSE) · THE SEATS (5: brass f25/f32, organ f27, lick f4, arp f31) · VOCALS `vox-floor-f29-italo` (needs a vocal) · THE ANSWER STEP (5 `answay-*`/`ansstep-*`) · THE FITTER (3
 `ansfit-*`) · RECORD FIT (6 stage-2 items + 3 `rfdeal-gtr-*`) · SOUND QUALITY (4 `snd-*`) · FILTER LADDER (2) · MIX (3
 `mixc-*`) · STRING SOUND (15 `strsnd-*`, decides which sounds the answer may use) · spacings still to deal (ONE AND ONE,
 FOUR AND FOUR: slight wins, `deal: false` in `TALK_SPACE`). Listening results go to `docs/listening/`.

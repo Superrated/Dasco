@@ -507,3 +507,94 @@ function pushPat(p, L, x) {
   V[k] = out;
   return out;
 }
+/* ---------- THE LOCK PASS (2026-12-19, docs/handoffs/glue.md; Wim: "not changing cards but adapting cards") ----------
+   Each new layer adapts the layers dealt before it: timing and lengths only, never a pitch, never which card. Audible
+   as each layer lands (in the walk, a layer pulls only once it is on). Lab prototype first (tools/lab/lock.py, the
+   same 200 seeds vs the records' 8-bar sections): the interlock distance 0.140 -> 0.075.
+   - SHARED STARTS: a note of an earlier part that starts one 16th next to a later part's start (where the later part
+     does not start on the earlier note's own 16th) moves onto it. A note on the beat stays, a bass note on a kick
+     stays, nothing crosses a bar line or a half bar (a split chord), nothing moves into or out of the last half beat
+     of a bar (it leans into the next chord: the bass's approaches, the keys' step-14 push, the push track) and nothing
+     in the last half of bar 4 (the phrase end has one owner, 50a-phrase-own.js), one move per note; a held note keeps its end, a
+     short one keeps its length; when it moves earlier, the note before ends where it now begins.
+     Who pulls whom (LOCK_PULL): the keys pull the bass; the guitar and the hook pull the keys; the hook pulls the
+     guitar. The hook never moves (it has the floor); the strings pull nobody (the answer fitter already fits them to
+     the hook). In the lab, letting the hook or the guitar pull the bass overshot the records (hook on bass 74 % vs 67).
+   - ENDS LOCK: a keys or guitar note that stops one 16th before a later part's start, with nothing of its own there,
+     holds to it (the band cuts off and comes in together). Not the bass (its holds are bassHold's).
+   - (tried and dropped: OUT OF THE WAY, a held note ending where a later part starts within a fifth: it halved the
+     keys bed, 55 -> 25 % sounding vs the records' 59.)
+   Read from the pullers' own patterns (patFor 'A', the hook as it plays with a spacing), so every pass of the loop
+   adapts the same; runs in shapePatPass before the push track. Groove only (song mode keeps its arranger); a locked
+   part and a part the user wrote play as written. LOCKPASS_OFF = as before. */
+let LOCKPASS_OFF = false;
+const LOCK_PULL = { bass: ['keys'], keys: ['chank', 'lead'], chank: ['lead'] };
+const LOCK_HOLD = { keys: 1, chank: 1 };
+function lockStarts(q) {
+  if (!pushHere(q)) return null;
+  const P = patFor(q, 'A');
+  if (!P || P.length < 64) return null;
+  if (q === 'lead') {
+    const o = talkOccOf(P);
+    return o.map(x => x === 1);
+  }
+  return Array.from({ length: 64 }, (_, s) => pushOnset(P[s]));
+}
+function lockMovable(p, e) {
+  if (!pushOnset(e) || e.fix || e.anch || e.lock || e.gpush) return false;
+  if (p === 'bass') return e.tone !== 'x' && e.ap == null && !e.ln && e.lnTo == null;
+  if (p === 'chank') return e.ln == null && e.k !== 'g';
+  return true;
+}
+const LOCK_VIEW = new WeakMap();
+function lockPat(p, L, x) {
+  if (LOCKPASS_OFF || x.track || !L || L.length < 64 || !LOCK_PULL[p] || !pushHere(p)) return L;
+  const S0 = LOCK_PULL[p].map(lockStarts);
+  if (!S0.some(Boolean)) return L;
+  let V = LOCK_VIEW.get(L);
+  if (V && V.src.length === S0.length && V.src.every((a, i) => a === S0[i] || (a && S0[i] && a.join() === S0[i].join()))) return V.out;
+  const D = S.players.drums && S.players.drums.pat,
+    kick = s => !!(D && D.length && D[s % D.length] && D[s % D.length].k),
+    q = L.slice(),
+    moved = new Set();
+  let n = 0;
+  for (const st of S0) {
+    if (!st) continue;
+    for (let s = 0; s < 64; s++) {
+      const e = q[s];
+      if (st[s] || s % 4 === 0 || moved.has(s) || !lockMovable(p, e)) continue;
+      /* the last half beat of a bar leans into the next chord (the bass's approaches, the keys' step-14 push): it stays */
+      if (s % 16 >= 14 || s >= 56 || (p === 'bass' && kick(s))) continue; /* ... and the phrase end has one owner (50a-phrase-own.js) */
+      const t = [s - 1, s + 1].find(
+        t => t >= 0 && t < 56 && t % 16 < 14 && st[t] && !pushOnset(q[t]) && Math.floor(t / 16) === Math.floor(s / 16) && !(t > s && t % 8 === 0)
+      );
+      if (t == null) continue;
+      const len = e.len || 1;
+      q[s] = null;
+      q[t] = { ...e, len: len <= 1 ? len : Math.max(1, len - (t - s)), lockFrom: s };
+      if (t < s)
+        for (let u = t - 1; u >= Math.max(0, t - 16); u--) {
+          const f = q[u];
+          if (!pushOnset(f)) continue;
+          if (u + (f.len || 1) > t) q[u] = { ...f, len: Math.max(0.5, t - u) };
+          break;
+        }
+      moved.add(t);
+      n++;
+    }
+  }
+  if (LOCK_HOLD[p])
+    for (let s = 0; s < 64; s++) {
+      const e = q[s];
+      if (!pushOnset(e) || e.gpush) continue;
+      const end = s + (e.len || 1),
+        t = end + 1;
+      if (end !== Math.round(end) || t >= 56 || Math.floor(t / 16) !== Math.floor(s / 16) || pushOnset(q[end])) continue;
+      if (!S0.some(st => st && st[t])) continue;
+      q[s] = { ...e, len: (e.len || 1) + 1, lockHold: 1 };
+      n++;
+    }
+  const out = n ? q : L;
+  LOCK_VIEW.set(L, { src: S0, out });
+  return out;
+}

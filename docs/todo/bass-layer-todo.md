@@ -83,3 +83,4 @@ Measured: main 4-bar bassline of 269 admitted corpus records vs all 114 bass car
 - [x] Pedal: no automatic pedal bar in LIVE; ITALO OCTAVES 10-11 with pinned offbeats (`k`), rest pool.
 - [ ] TODAY: Wim rates the nine `basscards-*` / `basspin-*` items; then delete the losing path (`BASSPAT_OLD` / `BASSPIN_OFF`), and move the pinned pumps to the main deck if they win.
 - [ ] Open from the scoreboard: ITALO bass rests more than its records (short 8ths); the records play more notes (16th lines), not longer ones.
+- v1.960 THE LOCK PASS (24b-talk.js lockPat): a bass note a 16th next to a keys start moves onto it (never on the beat, on a kick, or in the last half beat); LOCKPASS_OFF, TODAY lock-*.

@@ -2342,6 +2342,34 @@ const TODAY = [
     kind: 'basshold',
     sides: [true, false],
     grv: 'f51'
+  },
+  /* THE LOCK PASS (24b-talk.js lockPat, LOCKPASS_OFF): playback-time, read per step. */
+  {
+    id: 'lock-f40-live',
+    g: 'THE LOCK PASS',
+    t: 'THE LOCK PASS · LIVE: THE BAND LOCKS',
+    q: "A new LIVE groove, the same cards and notes on both sides. On one side every part plays its card's timing as dealt. On the other, each layer adapts the ones before it: a note a 16th next to a later part's start moves onto it (the keys onto the guitar and the hook, the bass onto the keys), and a keys or guitar note holds up to the next part's entry. Never a pitch, never a note on the beat. Which groove would you rather hear again?",
+    kind: 'lockpass',
+    sides: [true, false],
+    grv: 'f40'
+  },
+  {
+    id: 'lock-f56-italo',
+    g: 'THE LOCK PASS',
+    t: 'THE LOCK PASS · ITALO: THE BAND LOCKS',
+    q: "A new ITALO groove, the same cards and notes on both sides. On one side every part plays its card's timing as dealt. On the other, each layer adapts the ones before it: a note a 16th next to a later part's start moves onto it (the keys onto the guitar and the hook, the bass onto the keys), and a keys or guitar note holds up to the next part's entry. Never a pitch, never a note on the beat. Which groove would you rather hear again?",
+    kind: 'lockpass',
+    sides: [true, false],
+    grv: 'f56'
+  },
+  {
+    id: 'lock-f30-french',
+    g: 'THE LOCK PASS',
+    t: 'THE LOCK PASS · HOUSE: THE BAND LOCKS',
+    q: "A new HOUSE groove, the same cards and notes on both sides. On one side every part plays its card's timing as dealt. On the other, each layer adapts the ones before it: a note a 16th next to a later part's start moves onto it (the keys onto the guitar and the hook, the bass onto the keys), and a keys or guitar note holds up to the next part's entry. Never a pitch, never a note on the beat. Which groove would you rather hear again?",
+    kind: 'lockpass',
+    sides: [true, false],
+    grv: 'f30'
   }
 ];
 
@@ -2567,6 +2595,9 @@ const TODAY_KEEP = [
   'glue-bass-f55-live',
   'glue-bass-f38-italo',
   'glue-bass-f51-french',
+  'lock-f40-live' /* THE LOCK PASS (2026-12-19) */,
+  'lock-f56-italo',
+  'lock-f30-french',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2680,7 +2711,10 @@ const TODAY_NOW = [
   'glue-push-f48-french',
   'glue-bass-f55-live',
   'glue-bass-f38-italo',
-  'glue-bass-f51-french'
+  'glue-bass-f51-french',
+  'lock-f40-live' /* THE LOCK PASS (2026-12-19): each layer adapts the earlier ones; fresh grooves f40, f56, f30 */,
+  'lock-f56-italo',
+  'lock-f30-french'
   /* BIG MIC is parked: rated 'same' on 2026-12-18 with no vocals recorded; take it out of the parking when there is a vocal */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */

@@ -2,9 +2,10 @@
 
 ## NEXT CHAT STARTS HERE
 
-Pieces 1-3 are on beta v1.958, each behind its own flag, with 8 TODAY items on fresh grooves (group THE GLUE). **Next: Wim's
-ear on those items, then THE LOCK PASS** (Wim 2026-12-19: "not changing cards but adapting cards"; see the bottom of this
-file). Piece 4 (the hook's share) stays with the hook generator. The hook generator is on hold until the glue is done.
+Pieces 1-3 are on beta v1.958 (8 TODAY items, group THE GLUE); **THE LOCK PASS is on beta v1.960** (3 TODAY items, group
+THE LOCK PASS; section at the bottom). **Next: Wim's ear on all eleven.** Then, by his ratings: keep / tune / drop each
+piece, and decide whether the glue is done (the hook generator waits for that). Piece 4 (the hook's share) stays with the
+hook generator.
 
 Read first: CLAUDE.md, docs/HANDOFF.md, `docs/listening/records-through-dasco-2026-12-19.md`, `src/js/24b-talk.js`.
 Gauges: `python3 tools/lab/glue.py DEAL.json [--vs OTHER.json]` (records: `../dascopriv/sections/sections8.json`) plus
@@ -65,10 +66,34 @@ much pad, the lever is: three of the four strings cards hold instead of four.
 - `glue-bass-f55-live`, `glue-bass-f38-italo`, `glue-bass-f51-french`: BASSHOLD_OFF per side, the bass rebuilt.
 Every older seeded item deals and plays without the glue (tnSetup); tnResetAB turns all three on.
 
-## THE LOCK PASS (next; Wim 2026-12-19)
+## THE LOCK PASS (v1.960; Wim 2026-12-19: "not changing cards but adapting cards")
 
-Each new layer adapts the earlier ones: timing and lengths only (shared starts, holding into a push, stepping out of the
-new part's way), never their pitches and never which card they are; audible as each layer lands. The push track already
-works this way (bass/keys/guitar read one track). Prototype in the lab first: the same 200 seeds forward-only against the
-lock pass, measured on lone / pile3 / push_shared / thin against the records; to TODAY only if the numbers move.
-Open: whether the dealer's interlock term (RECORD FIT stage 3) folds into it.
+Each new layer adapts the layers dealt before it: timing and lengths only, never a pitch, never which card; audible as
+each layer lands (in the walk a layer pulls only once it is on). `24b-talk.js` `lockPat` (`LOCK_PULL`, `LOCK_HOLD`,
+`LOCKPASS_OFF`), read in `shapePatPass` before the push track; groove only, a locked or user-written part plays as written.
+
+- **SHARED STARTS**: a note starting one 16th next to a later part's start (where the later part does not start on the
+  note's own 16th) moves onto it. Who pulls whom: keys pull the bass; guitar and hook pull the keys; the hook pulls the
+  guitar. The hook never moves (it has the floor), the strings pull nobody (the fitter already fits them). Never: a note on
+  the beat, a bass note on a kick, across a bar line or a half bar, into or out of the last half beat of a bar (it leans
+  into the next chord: bass approaches, the keys' step-14 push, the push track), anything in the last half of bar 4 (one
+  phrase-end owner). A held note keeps its end, a short one its length; moving earlier trims the note before.
+- **ENDS LOCK**: a keys or guitar note that stops one 16th before a later part's start, with nothing of its own there,
+  holds to it.
+- Prototype first: `tools/lab/lock.py` (on captured notes, rules switchable by env: SKIPNEW, SKIPOLD, SKIPPAIR, HOLDGAP,
+  HOLDSKIP). Tried and dropped: OUT OF THE WAY (a held note ends where a later part starts within a fifth) halved the keys
+  bed (55 -> 25 % sounding, records 59); the hook or guitar pulling the bass overshot (hook on bass 74 % vs 67).
+- Side effect to know: the keys (and guitar) voice a chord thinner or fuller by its step and length, so a moved or held
+  chord can carry one chord tone more or less (lockpass.test.mjs allows chord tones only).
+
+Numbers (same 200 seeds, v1.958 -> v1.960; records in brackets): lone 46 -> 43 % (41), pile3 21 -> 24 (27), push_shared
+25 -> 26 (39), guitar on bass 54 -> 56 (61), keys on guitar 56 -> 62 (65), comp on kick 34 -> 37 (37), keys sounding 55 ->
+57 (59); every world moves the same way. Interlock distance (11 measures, `tools/lab/lockdist.py`) 0.140 -> 0.094
+(the unconstrained prototype reached 0.075; the app's safety rules cost the rest). Scorecard vs v1.959: no clash number
+worse (bass -0.3, guitar -0.6, hook -0.4).
+
+TODAY: `lock-f40-live`, `lock-f56-italo`, `lock-f30-french` (kind `lockpass`, LOCKPASS_OFF per side, live). Every older
+item plays without it (tnSetup), the hookgen items too; tnResetAB turns it on.
+Open: whether the dealer's interlock term (RECORD FIT stage 3, `RFIT_LOCK_OFF`) is still needed with the pass on.
+If Wim wants more: the prototype's free version (moves into the last half beat, the hook pulling the guitar onto beats
+less) is the lever; push_shared is the measure still furthest off (26 vs 39).
