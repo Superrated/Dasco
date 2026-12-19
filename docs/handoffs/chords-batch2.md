@@ -215,3 +215,17 @@ where the bed plays). Test: `node tools/harness/run.mjs chords_c` (only keys not
 
 Open for after Wim's ear: the bed's level and register by ear; a second bed colour (organ: the same voices at another registration,
 or the Plaits keys voices) per world; whether the bed should also play under a held-strings LINE card (today it only checks holding).
+
+## Stage C v2 (beta v1.977, 2026-12-19)
+
+Wim on v1 (`docs/listening/chat-2026-12-19-v1.976-keys-bed.md`): "they all overdid it", "maybe the length was too much as
+well". v2: a short soft swell, not a held bed: `KBED.n` 2 notes (the triad's upper two; the bass has the root), `KBED.gain`
+0.13 (about 8 dB under v1's 0.32), `KBED.hold` 6 16ths with attack 0.12 s and release 0.45 s, where a chord starts and on each
+bar line. One bow per chord or bar, no glides. Lab: still plays in the same 34 of 86 saved grooves, still only keys notes change.
+Perf not re-measured: fewer voices (2 vs 3) for less time than v1, which measured +0.3-3.4 %.
+
+**Found while picking grooves:** 15 new fresh grooves (dealt on today's tree, not kept) gave the pad nowhere to play. With stab
+keys picked, the glue's bed rule makes every strings card on offer a holding one, and the keys pad stays out of a holding
+strings card's way. So in a new deal the strings are the bed under stabs; the keys pad only plays when the user swaps the
+strings card for one that doesn't hold. The v2 items reuse f13 and f68 (the only fresh grooves where it plays), not fresh ones.
+If Wim likes the swell: decide whether the strings step should still be forced to hold under stab keys (one part per role).

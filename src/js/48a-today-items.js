@@ -2516,6 +2516,28 @@ const TODAY = [
     kind: 'kbedsnd',
     sides: [true, false],
     grv: 'f68'
+  },
+  /* stage C v2 (Wim 2026-12-19 on the two items above: "they all overdid it", "maybe the length was too much as well"):
+     2 notes, a short swell, -8 dB. Same grooves on purpose: f13 and f68 are the only fresh grooves where the bed can play
+     (a groove dealt today pairs stab keys with a holding strings card, the glue's bed rule, and the keys pad stays out of
+     the way of a holding strings card), and the A/B compares the new pad with none, as before. */
+  {
+    id: 'kbed2-f13-live',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · LIVE: A SHORT SOFT SWELL UNDER THE STABS',
+    q: 'A LIVE groove you heard with the first pad, the same cards and notes on both sides. On one side the keys play their stabs alone. On the other a second keyboard adds a short, soft swell under the stabs where a chord starts and on each bar line (two notes, about 8 dB quieter than last time, gone after a dotted 8th). Which groove would you rather hear again?',
+    kind: 'kbedsnd',
+    sides: [true, false],
+    grv: 'f13'
+  },
+  {
+    id: 'kbed2-f68-italo',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · ITALO: A SHORT SOFT SWELL UNDER THE STABS',
+    q: 'A ITALO groove you heard with the first pad, the same cards and notes on both sides. On one side the keys play their stabs alone. On the other a second keyboard adds a short, soft swell under the stabs where a chord starts and on each bar line (two notes, about 8 dB quieter than last time, gone after a dotted 8th). Which groove would you rather hear again?',
+    kind: 'kbedsnd',
+    sides: [true, false],
+    grv: 'f68'
   }
 ];
 
@@ -2758,6 +2780,8 @@ const TODAY_KEEP = [
   'kanchor-italo',
   'kbed-f13-live' /* CHORDS BATCH 2 stage C (2026-12-19): the bed sound; fresh f13, f68 */,
   'kbed-f68-italo',
+  'kbed2-f13-live' /* stage C v2: the short swell, -8 dB, 2 notes (same grooves: the only ones where it plays) */,
+  'kbed2-f68-italo',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2792,9 +2816,9 @@ const TODAY_NOW = [
   'kone-f19-live',
   'kdens-f63-french',
   'kanchor-italo',
-  /* CHORDS BATCH 2 stage C (2026-12-19) */
-  'kbed-f13-live',
-  'kbed-f68-italo'
+  /* CHORDS BATCH 2 stage C v2 (2026-12-19; v1 items kbed-f13-live / kbed-f68-italo heard: "they all overdid it", parked) */
+  'kbed2-f13-live',
+  'kbed2-f68-italo'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

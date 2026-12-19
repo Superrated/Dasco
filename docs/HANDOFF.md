@@ -51,9 +51,10 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   density to `balance()` and the 2-in-4 beds; lead avoidance small. **Stage B on beta v1.975**: beds per world (`KBED_OLD`), the bar
   anchor (`KANCHOR_OFF`), keys density (`KDENS_OFF`), single notes (`KONE_OFF`); lab: stab step 0 7-22 -> 19-34 %, stab median 2 -> 3-4
   groups a bar, ITALO 1-note groups 21 %. 4 TODAY items (THE CHORDS). **Stage C on beta v1.976**, the bed sound (`KBEDSND`, OFF
-  by default, `50l-keys-bed.js`): under a stab keys card, when no strings card holds, 3 string-machine voices hold the chord's
-  triad (F3-E4, quiet, one oscillator footage) and glide to each chord; one bow, no retriggers. RICH audio cost +0.3-3.4 % (budget 5 %).
-  No other part's notes move. 2 TODAY items. Next: Wim's ear on 6 items, then stage D (Rhodes bark, piano pedal).
+  by default, `50l-keys-bed.js`): under a stab keys card, when no strings card holds. v1 (3 notes held through) "overdid it"
+  (Wim); **v1.977 v2**: a short soft swell, 2 notes, -8 dB, where a chord starts and each bar line. No other part's notes move.
+  Found: a groove dealt today pairs stab keys with a holding strings card (the glue), so the pad plays in none of 15 new
+  deals, only when the user swaps the strings card. TODAY `kbed2-*`. Next: Wim's ear, then stage D (Rhodes bark, piano pedal).
 - **Bass cards** (`docs/handoffs/bass-cards.md`): rewrite kept (v1.940), pins off, ITALO AIR on moving pulses.
 - **Align-to-corpus** (`docs/align-to-corpus-plan.md`, stages A-G, ended v1.932): A one owner per phrase end, B eight
   bars, E the layers agree (`HARM`), F the hook moves by step, G guitar variety on; C off by Wim's ear; D bass/chords spread
@@ -69,7 +70,7 @@ not locking together**. The ceiling is the notes, not the sound. Tool: `tools/re
 
 **Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js)**
 **Now (beta v1.976): 6 items, THE CHORDS** (chords batch 2 stages B and C): `kone-f71-italo`, `kone-f19-live`, `kdens-f63-french`,
-`kanchor-italo`, `kbed-f13-live`, `kbed-f68-italo`. Before them the queue was cleared (Wim, 2026-12-19 11:43, beta v1.963): every item parked after the v1.962 export
+`kanchor-italo`, `kbed2-f13-live`, `kbed2-f68-italo`. BAND ENDING moved from SETTINGS to the SONG LENGTH tab (v1.977). Before them the queue was cleared (Wim, 2026-12-19 11:43, beta v1.963): every item parked after the v1.962 export
 (`docs/listening/today-2026-12-19-v1.962-shape-cards.txt`, 95/97 rated; `shape-f67-live` and `seat-lick-f4-live` left
 unrated). Definitions, flags and ratings stay; add an id to `TODAY_NOW` to bring an item back. The sheet tests always put
 the v1.962 queue in place of the live one inside their own page (`TD_FIX` in tests/run.py, since v1.975).

@@ -4,19 +4,21 @@
    chords' own bus (bus 0 of the voice engine's string machine), quiet (about -10 dB under a pad chord), mellow
    registration.
 
-   Processing power (Wim: "beware of processing power"): no new voice type and no per-16th retriggers. The bed is ONE
-   bow of 3 string-machine voices from the existing pool of 10; after that the same three voices glide to the next
-   chord (strMv, the smallest move each, as the strings do since v1.475) and have their hold extended at every bar
-   line. The worklet never steals a bed voice while another voice is free to take (mi-worklet.js strOn). So the cost
-   is 3 string voices sounding, at most, while the keys play stabs.
+   v2 (Wim 2026-12-19 on v1's three items: "they all overdid it", "maybe the length was too much as well"): not a held
+   bed any more but a short soft swell (KBED.hold 16ths, about a dotted 8th) where a chord starts and on each bar line,
+   2 notes, about 8 dB under v1 (v1: 3 notes held through, the voices gliding chord to chord, gain 0.32).
+
+   Processing power (Wim: "beware of processing power"): no new voice type, no per-16th retriggers: one bow of 2
+   string-machine voices (the pool of 10, one oscillator footage) per chord or bar, released after the swell. The worklet
+   steals a bed voice (sid 'kb..') last (mi-worklet.js strOn).
 
    When it plays: the keys card is a stab card (its pattern holds under BED.T, 47-groove.js bedCov) on a stab sound,
    and no other part already holds: not the strings step with a holding card (one part per role, stage B). Never in
    the LIGHT prototype engine (`S.light`).
 
    Voicing: the chord's triad (its first three tones as applyScale built them, so a softened dominant gives 1-3-5 or
-   1-4-5), 3 notes between F3 and E4: under the stabs, which sit above C4 since KEYS UP, and over the bass. The colour
-   (7ths, 9ths) stays with the stabs on top. Each voice moves to the nearest tone of the next chord.
+   1-4-5), its upper two (the bass has the root) between F3 and E4: under the stabs, which sit above C4 since KEYS UP,
+   and over the bass. The colour (7ths, 9ths) stays with the stabs on top. Each voice takes the nearest tone.
 
    The bed is written to the note log (MT: the export and the lab) but NOT to SOUNDING (MT_NOSND): the other parts' play-time guards
    (rubGuard and friends) do not step around it, so switching it on changes no other part's notes (lab, 86 saved
@@ -25,7 +27,20 @@
    KBEDSND: false = as before (off by default first, Wim's ear decides; TODAY group THE CHORDS). A card can refuse
    the bed with `spec.bed === 0`. */
 let KBEDSND = false;
-const KBED = { lo: 53, hi: 64, gain: 0.32, reg: 0.1, glide: 0.08, id: 0, cur: null, cov: new WeakMap() };
+/* v1 (v1.976): 3 notes held through every chord, gain 0.32. v2: 2 notes, a swell of hold 16ths, gain 0.13 (-8 dB) */
+const KBED = {
+  lo: 53,
+  hi: 64,
+  n: 2,
+  gain: 0.13,
+  reg: 0.1,
+  hold: 6,
+  a: 0.12,
+  r: 0.45,
+  id: 0,
+  cur: null,
+  cov: new WeakMap()
+};
 /* bedCov of a pattern, remembered per pattern array (patterns are rebuilt, never edited in place, when a card changes) */
 function kbedCov(P) {
   if (!P || !P.length) return 0;
@@ -60,7 +75,8 @@ function kbedPcs(ci) {
       .map(i => i % 12)
       .filter(free);
   for (const i of band) if (out.length < 3 && !out.includes(i) && free(i)) out.push(i);
-  return out.map(i => (rp + i) % 12);
+  /* two notes: the upper two (3rd and 5th of a full triad; the bass has the root) */
+  return out.slice(-KBED.n).map(i => (rp + i) % 12);
 }
 /* 3 notes in KBED.lo..hi; from a held chord every voice takes the nearest tone still free (one voice per tone; with
    two tones for three voices one tone is doubled in another octave of the range, never in unison) */
@@ -109,49 +125,37 @@ function kbedLog(t, notes, len) {
 function kbedStep(x) {
   const B = KBED.cur;
   if (!kbedOn(x)) {
-    if (B && B.till > x.t) {
-      kbedPost({ t: x.t, ev: 'strOff', id: B.id });
-      KBED.cur = null;
-    }
+    if (B && B.till > x.t && x.t >= B.t0 - 0.01) kbedPost({ t: x.t, ev: 'strOff', id: B.id });
+    KBED.cur = null;
     return;
   }
-  /* live: a bed still held on this timeline (a new audio context starts its clock at 0 again: a bed from before is gone) */
+  /* v2 (Wim 2026-12-19, after hearing v1: "they all overdid it", "maybe the length was too much as well"): a short swell
+     where a chord starts and on every bar line, KBED.hold 16ths long, two notes, KBED.gain about 8 dB under v1 */
   const ci = x.ci,
-    live = B && B.till > x.t + x.d * 0.25 && x.t >= B.t0 - 0.01;
-  if (live && B.ci === ci && x.bs !== 0) return;
-  const len = (18 - x.bs) * x.d,
+    fresh = !B || x.t < B.t0 - 0.01 || B.ci !== ci;
+  if (!fresh && x.bs !== 0) return;
+  if (B && B.bar === x.bar && B.ci === ci) return;
+  const len = KBED.hold * x.d,
     t = x.t + x.sw /* no x.f(): the feel draws dice, and the bed must not move any other part's notes */,
-    vel = kn('keys', 'vel', 1);
-  if (!live) {
-    const notes = kbedVoice(ci, null),
-      id = 'kb' + ++KBED.id;
-    kbedPost({
-      t,
-      ev: 'str',
-      id,
-      bus: 0,
-      notes,
-      a: 0.3,
-      d: 1,
-      s: 0.9,
-      r: 0.55,
-      reg: KBED.reg,
-      gain: KBED.gain * vel,
-      len,
-      fall: 0,
-      sw: 0,
-      orc: 0
-    });
-    kbedLog(t, notes, len);
-    KBED.cur = { id, ci, notes, t0: x.t, till: x.t + len };
-    return;
-  }
-  if (B.ci !== ci) {
-    const notes = kbedVoice(ci, B.notes);
-    notes.forEach((m, i) => kbedPost({ t, ev: 'strMv', id: B.id, i, m, g: KBED.glide, len }));
-    kbedLog(t, notes, len);
-    B.ci = ci;
-    B.notes = notes;
-  } else B.notes.forEach((m, i) => kbedPost({ t, ev: 'strMv', id: B.id, i, m, g: 0.002, len }));
-  B.till = x.t + len;
+    notes = kbedVoice(ci, B && B.notes && B.notes.length === KBED.n ? B.notes : null),
+    id = 'kb' + ++KBED.id;
+  kbedPost({
+    t,
+    ev: 'str',
+    id,
+    bus: 0,
+    notes,
+    a: KBED.a,
+    d: 1,
+    s: 0.9,
+    r: KBED.r,
+    reg: KBED.reg,
+    gain: KBED.gain * kn('keys', 'vel', 1),
+    len,
+    fall: 0,
+    sw: 0,
+    orc: 0
+  });
+  kbedLog(t, notes, len);
+  KBED.cur = { id, ci, notes, bar: x.bar, t0: x.t, till: x.t + len };
 }

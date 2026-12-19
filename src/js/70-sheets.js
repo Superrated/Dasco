@@ -149,26 +149,7 @@ function setSheet() {
       },
       { live: true, each: x => (x.style.minHeight = '42px') }
     );
-    /* BAND ENDING: how the whole band ends a phrase every 8th bar (it used to hide under the chords) */
-    const BV = ['NONE', 'TURNAROUND', 'TOGETHER'],
-      beCur = () => (S.togEnd || S.keysLift === 'tog' ? 2 : S.turnaround ? 1 : 0),
-      be = btn(BV[beCur()], () => {
-        const n = (beCur() + 1) % 3;
-        S.turnaround = n === 1;
-        S.togEnd = n === 2;
-        if (S.keysLift === 'tog') S.keysLift = null;
-        be.textContent = BV[n];
-        be.classList.toggle('on', n > 0);
-        toast(
-          n === 1
-            ? 'Every 8th bar the V chord pulls the band back to the top'
-            : n === 2
-              ? 'Every 8th bar bass and hook walk up together'
-              : 'No band ending'
-        );
-        saveSoon();
-      });
-    if (beCur() > 0) be.classList.add('on');
+    /* BAND ENDING moved to the SONG LENGTH tab (34b-song-start.js bandEndBtn, Wim 2026-12-19: "it seems a bit lost here") */
     const keyCh = d => {
       S.key = (S.key + d + 12) % 12;
       if (ctx) setTimeout(kit, 300);
@@ -227,12 +208,6 @@ function setSheet() {
         btn('+', () => keyCh(1))
       ),
       row(ll, lr, swv),
-      row(lab('BAND ENDING'), be),
-      el(
-        'p',
-        'minehint',
-        'How the band ends every 8th bar: a turnaround pull, bass and hook walking up together, or nothing.'
-      ),
       adv,
       ...setInfo,
       row(

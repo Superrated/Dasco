@@ -154,17 +154,17 @@ function songStartDraw(b, step) {
   /* the ENDING lives here now (it was inside the old formSheet, the second length picker — deleted) */
   const endL2 = () =>
     S.fadeOut == null
-      ? 'ENDING: AS THE PACK (' + (packFades() ? 'FADES' : 'COLD') + ')'
+      ? 'SONG END: ' + (packFades() ? 'FADES' : 'COLD') + ' (PACK)'
       : S.fadeOut === false
-        ? 'ENDING: FULL OUTRO'
-        : 'ENDING: FADE OUT';
+        ? 'SONG END: FULL OUTRO'
+        : 'SONG END: FADE OUT';
   const endB2 = btn(endL2(), () => {
     S.fadeOut = S.fadeOut == null ? true : S.fadeOut === true ? false : null;
     endB2.textContent = endL2();
     saveSoon();
   });
   ft.append(
-    row(endB2),
+    row(endB2, bandEndBtn()),
     row(
       btn('◂ PACKS', () => {
         hearMovesStop();
@@ -190,4 +190,30 @@ function songStartDraw(b, step) {
       )
     )
   );
+}
+
+/* BAND ENDING (moved from SETTINGS to the SONG LENGTH tab, Wim 2026-12-19: "it seems a bit lost here"): how the whole band
+   ends every 8th bar. NONE: each part's own phrase end (one owner, 50a-phrase-own.js); TURNAROUND: bass and chords pull
+   to the V in the second half of bar 8; TOGETHER: bass and hook walk up to the next chord side by side. Saved with the groove. */
+function bandEndBtn() {
+  const BV = ['8 BARS END: AS PLAYED', '8 BARS END: TURNAROUND', '8 BARS END: TOGETHER'],
+    cur = () => (S.togEnd || S.keysLift === 'tog' ? 2 : S.turnaround ? 1 : 0),
+    b = btn(BV[cur()], () => {
+      const n = (cur() + 1) % 3;
+      S.turnaround = n === 1;
+      S.togEnd = n === 2;
+      if (S.keysLift === 'tog') S.keysLift = null;
+      b.textContent = BV[n];
+      b.classList.toggle('on', n > 0);
+      toast(
+        n === 1
+          ? 'Every 8th bar the V chord pulls the band back to the top'
+          : n === 2
+            ? 'Every 8th bar bass and hook walk up together'
+            : 'Every 8th bar each part plays its own ending'
+      );
+      saveSoon();
+    });
+  if (cur() > 0) b.classList.add('on');
+  return b;
 }
