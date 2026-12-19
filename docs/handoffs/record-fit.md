@@ -138,7 +138,26 @@ Added 2026-12-19 (Wim, from the groove engine rating: "add 2 and 3 to the record
   the flags (and their old paths) of every item Wim has rated (the CLAUDE.md rule), so the number of paths through
   the code stops doubling.
 
-## Stage 4 — the judge inside REDEAL ON RETURN
+## Stage 4 — the judge in the app (step 1 DONE, beta v1.959; Wim 2026-12-19: "Lets start with the record fit then")
+
+**Step 1, done:** `src/js/47e-record-fit.js` is `recordfit.py` line for line (the 81 measures, Python's half-to-even
+rounding and never-negative float modulo; a `((a % n) + n) % n` modulo moved one bass note to the next 16th and a score by
+0.015); `src/js/47f-rfit-model.js` is generated from `recordfit.json` by `python3 tools/lab/recordfit_js.py model` (rerun it
+after every `train`). `rfitScore(notes, part?)` -> `{part: 0..1}` from deal.mjs-style rows. Guard
+`record_fit_js_equals_python` (record-fit-js.test.mjs): JS = Python on all 99 layer scores of the 20 frozen grooves
+(largest difference < 1e-9; fixture `tools/harness/cases/rfit-parity.json`, `recordfit_js.py fixture`). About 2 ms a layer
+in Node. Nothing calls it yet: no deal or sound changed.
+
+**Step 2, next (the hook deal first, Wim's note above):** score the hook candidates against the band chosen so far.
+The hard part is the notes: a candidate's score needs its 8 bars planned with the band (`arrCapture`, 52-arranger.js, is
+the pattern), and that planner calls `stop()` / `start()`, while the band is usually playing when you deal. Options, in
+order: (a) a capture that saves and restores the transport state (`S.nextT`, `S.vstep`, `S.abs`, `S.voff`, `S.fillEnd`,
+`S.plan`, the walk step, SOUNDING, hsRing, uiQ) and never stops the band, all inside one synchronous call so the scheduler
+cannot interleave; (b) score only when the band is stopped; (c) score from the preview patterns without a plan (cheaper,
+less exact). Whatever the capture: swap `Math.random` for a seeded local stream during it (the deal's own stream must not
+move), plan only the top ~8 candidates by fitScore (22 x 8 bars is too slow on the A56), and keep the parts the walk
+has not reached silent (`S.walk.step` as it is). Flag (`RFIT_HOOK_OFF`), lab A/B (`deal.mjs --pre`, the board, RECORD FIT
+hook median), TODAY items (deal-time kind in `TN_TRANS`, side B = side A's groove with B's hook). Then REDEAL ON RETURN:
 
 Port `features()` + the logistic weights to JS (≈150 lines, `recordfit.json` loaded like data/*.json). On a redeal the
 dealer makes ~12 candidates, RECORD FIT scores each against the other chosen layers, the best 3 show (the chosen card stays

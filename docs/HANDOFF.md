@@ -33,8 +33,9 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 - **RECORD FIT** (`docs/handoffs/record-fit.md`): the corpus-trained judge `tools/lab/recordfit.py` (diagnostic). Stage 2
   (v1.951: `KEYSUP_OFF`, `STRVOX_OFF`, `HOOKOCT_OFF`) and stage 3 (v1.955: the dealer's interlock `RFIT_LOCK_OFF` and
   whole-groove syncopation `RFIT_SYNC_OFF` and the hook's looser pentatonic rule `RFIT_PENTA_OFF` on; strict harmony
-  `RFIT_HARM_OFF` built, measured inert, off). Stage 4 (the judge in JS, REDEAL ON RETURN) waits behind the hook generator
-  and the glue; the judge's hook score serves the generator's filters meanwhile.
+  `RFIT_HARM_OFF` built, measured inert, off). Stage 4 step 1 on beta v1.959: the judge in JS (`47e-record-fit.js`,
+  = Python on the frozen grooves; nothing calls it yet). Next: step 2, the hook deal scored by it (the live-capture problem
+  is in the lane file), then REDEAL ON RETURN.
 - **Bass cards** (`docs/handoffs/bass-cards.md`): rewrite kept (v1.940), pins off, ITALO AIR on moving pulses.
 - **Align-to-corpus** (`docs/align-to-corpus-plan.md`, stages A-G, ended v1.932): A one owner per phrase end, B eight
   bars, E the layers agree (`HARM`), F the hook moves by step, G guitar variety on; C off by Wim's ear; D bass/chords spread
