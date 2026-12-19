@@ -1441,7 +1441,7 @@ async function exportFast(kind, clip) {
               ...(SMP ? [['loop', M.smpOut]] : [])
             ]
       ).filter(x => x[1]);
-    const mg = M.master.gain.value;
+    const mg = masterGainWant(); /* not M.master.gain.value: the offline engine's ramp has not run yet */
     taps = src.map(([n, node]) => {
       if (n !== 'mix') {
         const g = G(mg);
@@ -1606,7 +1606,7 @@ function exportSlow(kind) {
             ]
       ).filter(x => x[1]);
     /* stems are tapped before the master volume: give them the same volume so they don't clip and add up like the mix */ const mg =
-        M.master.gain.value,
+        masterGainWant(),
       NF = Math.round(len * sr),
       taps = src.map(([n, node]) => {
         if (n !== 'mix') {

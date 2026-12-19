@@ -1007,11 +1007,17 @@ function mstSet(k, v) {
   applyMaster();
   saveSoon();
 }
+/* the master volume applyMaster aims at. The exports scale their stems by it; they must not read M.master.gain.value, which on
+   a fresh offline engine is still the node's construction value (0.31) until the render runs the ramp: that made the fast
+   export's stems ~2.5 dB hotter than the mix and than a real-time export (test fast_export_matches_real_time, 2026-12-19) */
+function masterGainWant() {
+  return 0.28 * Math.pow(10, ((mst('loud') - 0.5) * 12 + mixc('trim')) / 20) /* MIX VOICING: loudness-matched to the mix as it was */;
+}
 function applyMaster() {
   if (!ctx || !M.master) return;
   const t = ctx.currentTime;
   /* v1.0 mastering (matched to the reference songs): 3 dB more into the limiter, the lows 2 dB and the air 5 dB down at the knobs' centre */ M.master.gain.setTargetAtTime(
-    0.28 * Math.pow(10, ((mst('loud') - 0.5) * 12 + mixc('trim')) / 20) /* MIX VOICING: loudness-matched to the mix as it was */,
+    masterGainWant(),
     t,
     0.05
   );

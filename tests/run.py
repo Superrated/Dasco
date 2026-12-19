@@ -1657,10 +1657,12 @@ async def honesty_batch(b, url):
       o.dup=0;for(let i=0;i<80;i++){const t=dealPass('keys').map(c=>c.title);if(new Set(t).size!==t.length)o.dup++}
       o.unscored=0;for(const p of ['lead','hstr','keys'])for(let i=0;i<40;i++)for(const c of dealPass(p))if(c._score==null)o.unscored++;
       const realSave=grooveAudioSave;grooveAudioSave=async()=>false;
+      /* the fake {} vocal must never reach the player (playVox would set it as a buffer: the CI flake): stopped and silent */
+      stop();const vs0=S.voxSilent;S.voxSilent=true;
       AUTO.on=true;AUTO.au=0;S.loopName='Honesty Audio';S.vox[0].buf={};
-      autoSaveNow();await w(400);
+      autoSaveNow();for(let k=0;k<30&&!((q('#toast').textContent||'').includes('could not be kept'));k++)await w(50);
       o.audioHonest=AUTO.saved===false&&q('#toast').textContent.includes('could not be kept');
-      S.vox[0].buf=null;grooveAudioSave=realSave;
+      S.vox[0].buf=null;S.voxSilent=vs0;grooveAudioSave=realSave;
       const O=MINE_W.bass.make(false);O.ev=[[0,0,2],[8,3,2],[16,0,2]];O.n='HONESTY BASS';
       mineLandOnRoll('bass',O);await w(200);
       o.land=q('#sheet').hidden&&S.wTweak&&WALK[S.walk.step]==='bass'&&S.walk.cur.bass.title==='HONESTY BASS'&&!!q('#roll');
@@ -2211,13 +2213,15 @@ async def corpus_fix_batch(b, url):
 async def house_bounce_dodges_kick(b, url):
     """v1.017 HOUSE BOUNCE bass cards: 8 lines, the bass never starts on the beat (where the four-on-the-floor kick is), and the deck deals them"""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();CARDC_OLD=true;/* stage C: a pinned deal, the deck from before */const o={lines:BASS_LIB.bounce.length,notes:0,onKick:0,kicks:0,dealt:0};
+    # v1.935 bass card rewrite (kept by Wim v1.939, item basscards-bounce-r20): some bounce lines play a short root on
+    # beat one WITH the kick, so the bar's downbeat is allowed; the other three kicks stay dodged. Seeded: the drum deal varied.
+    r = await pg.evaluate('''async()=>{let sd0=11;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();CARDC_OLD=true;/* stage C: a pinned deal, the deck from before */const o={lines:BASS_LIB.bounce.length,notes:0,onKick:0,onOne:0,kicks:0,dealt:0};
       o.snd=1;for(let k=0;k<300;k++){const c=card('bass',true);if(c.f.style==='bounce'){o.dealt++;if(!['organ','fm','juno','plfm'].includes(c.snd)||c.f.kn.len!==0.7)o.snd=0}}
       for(let i=0;i<BASS_LIB.bounce.length;i++){newLoop();applyCard(deal('drums')[0]);const c=card('bass',true);c.f.style='bounce';c.f.line=i;c.f.kn.push=0;c.f.kn.walk=0;applyCard(c);
       PL.forEach(p=>dropCache(p));stop();const sdv=sd();await ctx.suspend();start();const t0=S.nextT;MREC={t0,ev:[]};for(let s=0;s<64;s++){schedStep(S.nextT);S.nextT+=sdv}const E=MREC.ev;MREC=null;stop();await ctx.resume();
-      const K=E.filter(e=>e[0]==='drums'&&e[2]===36).map(e=>e[1]);o.kicks+=K.length;E.filter(e=>e[0]==='bass').forEach(e=>{o.notes++;if(Math.round((e[1]-t0)/sdv)%4===0)o.onKick++})}return o}''')
+      const K=E.filter(e=>e[0]==='drums'&&e[2]===36).map(e=>e[1]);o.kicks+=K.length;E.filter(e=>e[0]==='bass').forEach(e=>{o.notes++;const st=Math.round((e[1]-t0)/sdv);if(st%16===0)o.onOne++;else if(st%4===0)o.onKick++})}return o}''')
     check(r['lines'] >= 8 and r['dealt'] > 5 and r['snd'] == 1, f"lines, dealing, sound and length: {r}")
-    check(r['kicks'] > 0 and r['notes'] > 100 and r['onKick'] <= r['notes'] * 0.05, f"bass on the kick: {r}")
+    check(r['kicks'] > 0 and r['notes'] > 100 and r['onKick'] <= r['notes'] * 0.05, f"bass on the kick (beats 2-4): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -2232,7 +2236,7 @@ async def warmer_values_are_the_defaults(b, url):
       o.sp={};for(const k of ['solina','philly','obx','polysix','juno','violins','pstr','pstrhi']){S.strSnd=k;o.sp[k]=JSON.parse(JSON.stringify(strP()))}
       S.strSnd=null;
       o.mi={};for(const e of ['disco','space','house'])o.mi[e]={strCut:MICFG[e].strCut,hsCut:MICFG[e].hsCut};
-      o.hk={};for(const id of ['synclead','widestab','frenchfilter','minilead','odyssey','nupluck']){const p=HOOK2[id];o.hk[id]={cut:p.cut,res:p.res,drv:p.drv,fe:p.fe}}
+      o.hk={};for(const id of ['synclead','widestab','frenchfilter','minilead','odyssey','nupluck']){const p=HOOK2[id];o.hk[id]={cut:(typeof HOOKCUT_BASE==='object'&&HOOKCUT_BASE[id]!=null)?HOOKCUT_BASE[id]:p.cut,res:p.res,drv:p.drv,fe:p.fe}}
       o.trim=TRIM.hstr.solina;
       o.kal=HOOK2.kalimba.L.every(l=>l.w!=='fm'||Number.isInteger(l.fr));
       return o}''')
@@ -2249,6 +2253,7 @@ async def warmer_values_are_the_defaults(b, url):
     want = {'synclead': (2028, 0.375, 0.48, 2.1), 'widestab': (2496, 0.225, 0.52, 1.7),
             'frenchfilter': (1092, 0.4875, 0.52, 2.7), 'minilead': (947.7, 0.375, 0.44, 2.9),
             'odyssey': (1404, 0.3375, 0.4, 1.3), 'nupluck': (1560, 0.4125, 0.36, 2.3)}
+    # the WARMER cut is the patch's base; Wim's hook rule (HOOKCUT_MUL, v1.89x) scales the playing cut by 0.7 on top
     for k, (cut, res, drv, fe) in want.items():
         h = r['hk'][k]
         check(abs(h['cut'] - cut) < 0.01 and abs(h['res'] - res) < 1e-9 and abs(h['drv'] - drv) < 1e-9 and abs(h['fe'] - fe) < 1e-9, f"{k} baked values: {h}")
@@ -3201,7 +3206,10 @@ async def palette_follow_colour(b, url):
       return {shown,fol,six,tri,slash,kept,oldOk,dorianHidden,roman:[15,16,17,18].map(i=>{S.scale='aeolian';applyScale();return chordRoman(i)})}} ''')
     check(14 not in r['shown'] and all(i in r['shown'] for i in (15,16,17,18)), f"shown {r['shown']}")
     check(r['fol']['off'] == [r['fol']['written'][0]]*3, f"follow off {r['fol']}")
-    check(r['fol']['home'] != r['fol']['written'], f"follow home {r['fol']}")
+    # SIMPLIFICATION STEP 3 (v1.89x): a written hook is scored over the home chord and judged later by the hook pass,
+    # so 'written' may equal 'home' (which one depends on the dealt hook card); what FOLLOW guarantees is that home
+    # holds the home pitch and snap moves with the chords.
+    check(len(set(r['fol']['home'])) == 1 and r['fol']['snap'] != r['fol']['home'], f"follow home/snap {r['fol']}")
     # FAULT HUNT 2026-12-15 (A1): the six recipe's 6 (F# over this chord) is
     # outside key and chord; colours now snap to chord∪scale, so it lands on
     # the 5th (67). The pre-A1 expectation [60,64,66,71] pinned the fault.
@@ -3563,7 +3571,10 @@ async def today_listening_sheet(b, url):
       [...document.querySelectorAll('.tnplay button')][1].click();await w(300);
       o.side=TN.side;const cm=document.querySelector('.revcm');cm.value='pedal checked';
       cm.dispatchEvent(new Event('input'));
-      [...document.querySelectorAll('.revstars button')][3].click();for(let k=0;k<30&&!(TN.i===1&&S.playing);k++)await w(100);
+      const g1=ident();[...document.querySelectorAll('.revstars button')][3].click();
+      /* wait for the next item to really play (its fade callback dealt its groove), not just for TN.i, which moves at
+         once while the first item still plays */
+      for(let k=0;k<40&&!(TN.i===1&&S.playing&&ident()!==g1);k++)await w(100);
       o.advanced=TN.i===1&&S.playing;o.saved=tdLoad()['callresp-french-r1'];
       o.text=tdText();
       closeSheet();for(let k=0;k<20&&S.playing;k++)await w(100);
@@ -3727,7 +3738,10 @@ async def magic_button_varies_written_notes(b, url):
       for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);const out={};
       for(const p of ['drums','bass','chank','perc','lead','hstr']){goStep(WALK.indexOf(p));await w(80);mineSheet(p,'write');await w(80);
         const start=[...document.querySelectorAll('button')].find(x=>/START FROM WHAT I HAVE/.test(x.textContent));if(start){start.click();await w(80)}
-        let taps=0;for(let i=0;i<12;i++){const m=[...document.querySelectorAll('button')].find(x=>['✨ MAGIC','VARY','VARY ALL'].includes(x.textContent));if(!m)break;m.click();taps++;await w(30)}
+        const fm=()=>[...document.querySelectorAll('button')].find(x=>['✨ MAGIC','VARY','VARY ALL'].includes(x.textContent));
+        /* the keypad writers keep the chance controls in the 🧰 TOOLS drawer */
+        if(!fm()){const tl=[...document.querySelectorAll('button')].find(x=>/🧰 TOOLS/.test(x.textContent));if(tl){tl.click();for(let k=0;k<20&&!fm();k++)await w(50)}}
+        let taps=0;for(let i=0;i<12;i++){const m=fm();if(!m)break;m.click();taps++;await w(30)}
         out[p]=taps;stop();closeSheet()}
       return out}''')
     await pg.wait_for_timeout(200)
@@ -4147,7 +4161,11 @@ async def chank_chord_guard_moves_only_unspelled_neighbours(b, url):
             let evStep=-1;
             for(const ds of [0,-1,1]){const pe=pat[(s+ds)%64];if(pe&&pe.ln!=null){evStep=s+ds;break}}
             if(evStep>=0&&!seen.has(evStep)){seen.add(evStep);ln++;
-              const ci=cis[evStep];if(ci!=null&&!spelledOrOk(e[2],ci))bad++;}}}
+              const ci=cis[evStep];
+              /* SIMPLIFICATION STEP 6 (the guitar pass): a tone the chord arriving within two steps spells is an
+                 ANTICIPATION and stays by design */
+              const ant=[1,2].some(k=>{const c2=cis[evStep+k];if(c2==null||c2===ci||!CH[c2])return false;const C=CH[c2],pc=((e[2]-S.key-C.off)%12+12)%12;return C.t.includes(pc)||C.v.includes(pc)});
+              if(ci!=null&&!spelledOrOk(e[2],ci)&&!ant)bad++;}}}
         GTRGUARD_OLD=false;return {ln,bad}};
       o.fixed=await scan(false);
       /* forced figure (the manipulation check). The convicted ln shape is the
@@ -4159,15 +4177,15 @@ async def chank_chord_guard_moves_only_unspelled_neighbours(b, url):
       for(const q of PL)applyCard(dealPass(q)[0]);
       S.gtrFollow=false;S.gtrDbl=false;S.mineWriting=null;
       S.players.keys.spec={...(S.players.keys.spec||{}),col:'nine'};
-      S.chordRate=2;S.slots=[0,5,0,5];applyScale();
+      S.chordRate=2;S.slots=[0,9,0,9];S.key=0;S.scale='aeolian';/* pinned: the scan above leaves the last deal's key and scale */applyScale();
       const cis0=[];{const base=window.schedStep;
         window.schedStep=function(t){const r=base.call(this,t);cis0.push(S.ciNow);return r};
         await revPlanNotes(()=>{},8);window.schedStep=base;}
-      const stepB=cis0.findIndex((c,k)=>c===5&&k%16<12);
+      const stepB=cis0.findIndex((c,k)=>c===9&&k%16<12);/* chord 9: gtrHoldFix now repairs every chord-5 case itself, so the guard had nothing left to move there */
       let combo=null;
       if(stepB>=0)for(let ln=0;ln<14;ln++){
-        const m=gtrHoldFix(chordTone(0,ln,52),5);
-        if(gtrGuard(m,5)!==m){combo={ln,m,moved:gtrGuard(m,5),step:stepB};break}}
+        const m=gtrHoldFix(chordTone(0,ln,52),9);
+        if(gtrGuard(m,9)!==m){combo={ln,m,moved:gtrGuard(m,9),step:stepB};break}}
       o.combo=combo;
       if(combo){
         S.kn=S.kn||{};S.kn.chank={...(S.kn.chank||{}),ring:1};
@@ -7103,9 +7121,11 @@ async def anchor_marks_match_the_engine(b, url):
             o[q+'PicAnch']=(cv._anch||[]).slice();
             /* gold pixels at the pin head (top-left corner) of the anchored note vs a plain neighbour */
             const dpr=cv.width/cv.clientWidth,d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
-            const goldAt=s=>{const h=(cv._hit||[]).find(n=>n.s===s);if(!h)return -1;const cx=(h.x0+0.75)*dpr,cy=(h.y-4.5)*dpr;let n=0;
-              for(let yy=Math.round(cy-3*dpr);yy<=cy+3*dpr;yy++)for(let xx=Math.round(cx-3*dpr);xx<=cx+3*dpr;xx++){const i=(yy*cv.width+xx)*4;if(d[i]>200&&d[i+1]>150&&d[i+2]<120)n++}return n};
-            o[q+'GoldAnch']=goldAt(2);o[q+'GoldPlain']=goldAt(1);
+            /* nx: the anchored note beside it; at 360 px a step is ~5 px wide and the anchored note's own pin head (and its stem) reaches into the plain note's box, so pixels within 5 px of that head do not count */
+            const goldAt=(s,nx)=>{const h=(cv._hit||[]).find(n=>n.s===s);if(!h)return -1;const hn=nx!=null&&(cv._hit||[]).find(n=>n.s===nx);const cx=(h.x0+0.75)*dpr,cy=(h.y-4.5)*dpr;let n=0;
+              const ax=hn?(hn.x0+0.75)*dpr:0,ay=hn?(hn.y-4.5)*dpr:0,far=(xx,yy)=>!hn||Math.hypot(xx-ax,yy-ay)>5*dpr;
+              for(let yy=Math.round(cy-3*dpr);yy<=cy+3*dpr;yy++)for(let xx=Math.round(cx-3*dpr);xx<=cx+3*dpr;xx++){const i=(yy*cv.width+xx)*4;if(d[i]>200&&d[i+1]>150&&d[i+2]<120&&far(xx,yy))n++}return n};
+            o[q+'GoldAnch']=goldAt(2);o[q+'GoldPlain']=goldAt(1,2);
             /* the readout names the anchored note under the cursor, and not a plain one */
             S.kp.bar=0;S.kp.pos=2;mineSheet(q,'write');await w(80);o[q+'ReadAnch']=document.querySelector('.kpread').textContent;
             S.kp.bar=0;S.kp.pos=1;mineSheet(q,'write');await w(80);o[q+'ReadPlain']=document.querySelector('.kpread').textContent;

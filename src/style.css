@@ -5650,6 +5650,15 @@ header #bMenu {
   .booth-trow {
     padding: 5px 8px;
   }
+  /* the ★/☆ glyphs are not in Barlow: each phone draws them in its own fallback font, whose taller line box pushed the
+     third take out of the list on a 360x640 screen (CI runner, 2026-12-19). A fixed line height keeps the row its size. */
+  .booth-tn,
+  .booth-ttag {
+    line-height: 1.15;
+  }
+  .booth-takes {
+    row-gap: 5px;
+  }
   .booth-tn {
     font-size: 15px;
   }

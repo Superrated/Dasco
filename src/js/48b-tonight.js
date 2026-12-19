@@ -961,11 +961,15 @@ function tnPlay(x, side) {
     } catch (e) {
       quiet(e);
     }
-    setTimeout(() => tnApply(x, side), 55);
+    setTimeout(() => REV && REV.open && REV.playing === x.id && tnApply(x, side), 55);
     return;
   }
   REV.playing = x.id;
   revFadeStop(() => {
+    /* the fade takes ~100 ms: a DONE (closeSheet -> revClosed put your groove back) or another item tapped in that
+       window must win, or this callback dealt the TODAY groove over your session and started it (2026-12-19, the
+       today_listening_sheet flake) */
+    if (!REV || !REV.open || REV.playing !== x.id) return;
     tnSetup(x);
     tnApply(x, side);
     revStart();
