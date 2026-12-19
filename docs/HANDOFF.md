@@ -13,15 +13,11 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 `docs/music-guide.md`. Per-batch detail lives in the lane files and commit messages; older batches in the archive.
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first)**
-- **THE GLUE** (`docs/handoffs/glue.md`): pieces 1-3 on beta v1.958: a bed in every groove (`BED_OFF`, 47-groove.js
-  `bedStep`: two holding keys cards in every deal, all strings cards hold when the keys stab; stabs stay stabs), shared
-  pushes owned by the talk map (`PUSH_OFF`, 24b-talk.js `talkPushes`/`pushPat`: keys and guitar land the lines into bars 2
-  and 3 together, the bass keeps beat one), the bass holds into short gaps (`BASSHOLD_OFF`, `bassHold`). 200 deals: thin
-  56 -> 35 % (records 38), keys sounding 31 -> 55 % (59), bass silent 39 -> 31 % (26), no groove without a bed (was 88).
-  THE LOCK PASS on beta v1.960 (`LOCKPASS_OFF`, 24b-talk.js `lockPat`, read in shapePatPass before the push track): each
-  layer adapts the earlier ones, timing and lengths only (shared starts + ends lock); interlock distance to the records
-  0.140 -> 0.094. **Next: Wim's ear (8 `glue-*` + 3 `lock-*` items).**
-- **THE HOOK GENERATOR** (`docs/handoffs/hook-generator.md`, `tools/hookgen/`): **on hold until the glue is done** (Wim
+- **THE GLUE: closed** (Wim 2026-12-19, v1.961 export in `docs/listening/`): bed, pushes, longer bass and the lock pass all
+  rated draws; Wim unsure per piece, so all four stay on as shipped on beta, undecided (`BED_OFF`, `PUSH_OFF`,
+  `BASSHOLD_OFF`, `LOCKPASS_OFF` kept with their items). Next: the hook (Phase 4b SHAPE CARDS, the records-judged hook deal
+  `rfhook-*` won 3 of 4 slight). Lane file `docs/handoffs/glue.md`.
+- **THE HOOK GENERATOR** (`docs/handoffs/hook-generator.md`, `tools/hookgen/`): **next, the glue is closed** (was on hold until the glue was done) (Wim
   2026-12-19: nothing goes in the library yet). Batch 1 on TODAY (21 unrated `hookgen-*`, f33..f47, candidates in
   `21b-hook-gen.js`, never dealt); batch 2's rules measured in the lab, not on TODAY.
 - **ANSWER step** (`docs/handoffs/answer-step.md`): the strings step is ANSWER: one responder, the newest lead has the floor.

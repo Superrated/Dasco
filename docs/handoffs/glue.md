@@ -2,10 +2,14 @@
 
 ## NEXT CHAT STARTS HERE
 
-Pieces 1-3 are on beta v1.958 (8 TODAY items, group THE GLUE); **THE LOCK PASS is on beta v1.960** (3 TODAY items, group
-THE LOCK PASS; section at the bottom). **Next: Wim's ear on all eleven.** Then, by his ratings: keep / tune / drop each
-piece, and decide whether the glue is done (the hook generator waits for that). Piece 4 (the hook's share) stays with the
-hook generator.
+**THE GLUE IS CLOSED** (Wim 2026-12-19, after the v1.961 TODAY export, `docs/listening/today-2026-12-19-v1.961-glue-lock-hookgen.txt`):
+"glue done, go to the hook". Every piece rated a draw by ear: bed (ITALO bed slight, LIVE same), pushes (LIVE push slight,
+ITALO as dealt slight, HOUSE same), longer bass (ITALO and HOUSE as dealt slight, LIVE same), lock pass (HOUSE lock slight,
+ITALO as dealt slight, LIVE same). Wim is "really unsure" per piece, so **all four stay as shipped on beta (on), undecided**;
+flags and TODAY items stay, nothing deleted. Decide them later (by ear on new grooves, or when the hook work changes the
+picture). His notes again point at the hook ("hook doesn't fit the genre", "both bad"): the ceiling is the hook. The only
+across-the-board win in the export: the records-judged hook deal (`rfhook-*`, 3 slight wins, 1 same). Next lane: the hook
+(master plan Phase 4b SHAPE CARDS, RECORD FIT hook judge), not this file.
 
 Read first: CLAUDE.md, docs/HANDOFF.md, `docs/listening/records-through-dasco-2026-12-19.md`, `src/js/24b-talk.js`.
 Gauges: `python3 tools/lab/glue.py DEAL.json [--vs OTHER.json]` (records: `../dascopriv/sections/sections8.json`) plus
