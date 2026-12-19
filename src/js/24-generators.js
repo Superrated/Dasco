@@ -1993,7 +1993,7 @@ function strFromHook(kind, r, space, half, opt) {
   const isB = half === 'B' && !ANSWER_OLD;
   if (!ANSWER_OLD && (kind === 'hold' || kind === 'trade')) return strAnswerMix(kind, rr, isB);
   if (kind === 'shadow' && !ANSWER_OLD) return strShadow(o, isB, [0, 1, 2, 3]);
-  if (kind === 'brass') return strBrass(o, rr, half === 'B');
+  if (STR_HOOK_SEAT.includes(kind)) return strSeat(kind, o, rr, half === 'B');
   if (kind === 'answer') {
     /* CALL AND RESPONSE (Wim, 2026-12-18: the response played by the strings, replacing the long notes ANSWERS played,
        which lost his blind test). The hook calls, the strings answer in the gap it leaves with a phrase of their own:
@@ -2256,13 +2256,25 @@ function strFromHook(kind, r, space, half, opt) {
   }
   return q;
 }
-/* BRASS STABS (the seats, stage 4, 24b-talk.js): in each answered gap of a dotted quarter or more, one or two short
-   chord stabs on the 16th before a beat (pushed: the horns land ahead of the band), the second an 8th + a 16th after
-   the first when the gap has room for it and the hook is still silent a 16th later; never on the step right before
-   the hook returns. Gaps: ansGapsPick (the last always, the others by the world's share, two bars apart). Bars 5-8
-   (isB): the last stab of the eight bars falls (brassFall). Events: 'hit' with brass: 1 (short, not held in the pad
-   worlds), fall: 1 on that last one. */
-function strBrass(o, rr, isB) {
+/* THE SEATS (stage 4, 24b-talk.js): an instrument answering in the hook's gaps, each in its own idiom. Gaps of a
+   dotted quarter or more that ansGapsPick keeps (the last always, the others by the world's share, two bars apart);
+   nothing on the step right before the hook returns. Bars 5-8 (isB): the last answer of the eight bars comes home.
+   brass   BRASS STABS: one or two short chord stabs on the 16th before a beat (pushed: horns land ahead of the band),
+           the second an 8th + a 16th later; the last stab of the eight bars falls (brassFall).
+   keys    ORGAN STABS: two or three short chord stabs on the offbeat 8ths (the house organ / piano stab).
+   lick    GUITAR LICK: a single-note 16th lick on chord tones (bt, read on the chord that sounds), 16th, 16th, rest,
+           16th, 16th from the first offbeat 16th; bars 1-4 end on the fifth, the last lick of bars 5-8 on the root.
+   arp     SYNTH ARP: the chord broken up in 16ths from the first 8th of the gap, up and back down, at most half a bar;
+           bars 1-4 end on the fifth, the last arp of bars 5-8 turns down to the root.
+   Stabs are 'hit' events with short: 1 (a short chord in every world, no pad stretch); licks and arps are 'line'
+   events with bt (a chord tone) and base 64 (from E4, the strings' bt read from 76). */
+const SEAT_LICKS = [
+  ['5', '7', '+R', '5'],
+  ['R', '3', '5', '3'],
+  ['3', '5', '7', '5']
+];
+const SEAT_ARP = ['R', '3', '5', '+R', '+3', '+R', '5', '3'];
+function strSeat(kind, o, rr, isB) {
   const q = Array(64).fill(null),
     G = [];
   for (let a = 0; a < 64; ) {
@@ -2275,23 +2287,48 @@ function strBrass(o, rr, isB) {
     if (b - a >= 6 && (a > 0 || b === 64)) G.push([a, b]);
     a = b;
   }
-  const back = b => (b < 64 ? b : 64 + o.findIndex(x => x)); /* where the hook returns (the wrap counts) */
-  let lastAt = -1;
-  for (const [a, b] of ansGapsPick(G, rr)) {
+  const back = b => (b < 64 ? b : 64 + o.findIndex(x => x)) /* where the hook returns (the wrap counts) */,
+    free = x => x < 64 && !o[x],
+    picked = ansGapsPick(G, rr);
+  let last = [];
+  picked.forEach(([a, b], gi) => {
     const end = back(b),
-      S1 = [];
-    for (let x = a + 1; x <= end - 3; x++) if (x % 4 === 3 && x < 64) S1.push(x);
-    if (!S1.length) continue;
-    const x1 = S1[0];
-    q[x1] = { t: 'hit', v: 0.85, brass: 1 };
-    lastAt = x1;
-    const x2 = x1 + 4;
-    if (x2 <= end - 3 && x2 < 64 && !o[x2] && !o[(x2 + 1) % 64]) {
-      q[x2] = { t: 'hit', v: 1, brass: 1 };
-      lastAt = x2;
+      isLast = gi === picked.length - 1,
+      put = [];
+    if (kind === 'brass') {
+      const x1 = [...Array(Math.max(0, end - 2 - (a + 1)))].map((_, k) => a + 1 + k).find(x => x % 4 === 3 && x < 64);
+      if (x1 == null) return;
+      put.push([x1, { t: 'hit', v: 0.85, brass: 1, short: 1 }]);
+      const x2 = x1 + 4;
+      if (x2 <= end - 3 && free(x2) && !o[(x2 + 1) % 64]) put.push([x2, { t: 'hit', v: 1, brass: 1, short: 1 }]);
+    } else if (kind === 'keys') {
+      for (let x = a + 1; x <= end - 2 && put.length < 3; x++) if (x % 4 === 2 && free(x)) put.push([x, { t: 'hit', v: put.length ? 0.8 : 0.95, short: 1 }]);
+    } else if (kind === 'lick') {
+      const L = SEAT_LICKS[Math.floor(rr() * SEAT_LICKS.length)].slice(),
+        x0 = [...Array(Math.max(0, end - 2 - (a + 1)))].map((_, k) => a + 1 + k).find(x => x % 2 === 1);
+      if (x0 == null) return;
+      const at = [0, 1, 3, 4].map(k => x0 + k).filter(x => x <= end - 2 && free(x));
+      if (at.length < 2) return;
+      const n = Math.min(at.length, L.length);
+      L[n - 1] = isB && isLast ? 'R' : '5';
+      for (let k = 0; k < n; k++) put.push([at[k], { t: 'line', bt: L[k], base: 64, len: 0.8, resp: 1, seat: 1, v: k === 0 ? 0.9 : 0.75 }]);
+    } else if (kind === 'arp') {
+      let x0 = a + 1 + ((a + 1) % 2);
+      const at = [];
+      for (let x = x0; x <= end - 2 && free(x) && at.length < 8; x++) at.push(x);
+      if (at.length < 3) return;
+      let A = SEAT_ARP.slice(0, at.length);
+      if (isB && isLast) A = A.slice().reverse().map(x => x);
+      A[A.length - 1] = isB && isLast ? 'R' : '5';
+      at.forEach((x, k) => put.push([x, { t: 'line', bt: A[k], base: 64, len: 0.85, resp: 1, seat: 1, v: k === 0 ? 0.85 : 0.7 }]));
     }
+    put.forEach(([x, ev]) => (q[x] = ev));
+    if (put.length) last = put;
+  });
+  if (kind === 'brass' && isB && last.length) {
+    const [x, ev] = last[last.length - 1];
+    q[x] = { ...ev, fall: 1 };
   }
-  if (isB && lastAt >= 0) q[lastAt] = { ...q[lastAt], fall: 1 };
   return q;
 }
 /* THE ANSWER STEP (24b-talk.js): the hook's top pitch per step as a scale index (0 = the key note near E4) */

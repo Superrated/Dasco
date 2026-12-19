@@ -1633,7 +1633,7 @@ function hsPitchRaw(e, ci, nci) {
   /* v1.843 STRINGS ON THE BASS'S KEYS: a note typed on the keypad names its key (bt: R 2 3 4 5 6 7 from the chord, as
      on the bass and the hook); ⚓ pinned (anch) it reads the home chord and stays while the chords move */
   if (e.bt && e.auto && !e.anch) return autoPin(autoW('hstr', e), ci, !!e.strong); /* v1.846 AUTO ⚓ */
-  if (e.bt) return hookBtPitch(e.bt, e.anch ? wcOf(e) : ci, 76);
+  if (e.bt) return hookBtPitch(e.bt, e.anch ? wcOf(e) : ci, e.base || 76) /* base: THE SEATS' licks and arps from E4 */;
   if (e.shadow) {
     const sh = shadowPitch(e, ci);
     if (sh != null) return sh;

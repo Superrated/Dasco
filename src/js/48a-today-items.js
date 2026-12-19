@@ -1853,6 +1853,40 @@ const TODAY = [
     grv: 'f32',
     str: { fromHook: 'brass' }
   },
+  /* THE SEATS II (2026-12-19; 24b-talk.js ANS_SEATS / SEATS_OFF, strSeat in 24-generators.js): ORGAN STABS, GUITAR
+     LICK and SYNTH ARP, each able to appear in all four styles (Wim), each against the card its fresh groove was dealt
+     (kind 'answay', the seat card bringing its own sound). The arp is heard in LIVE here: no free ITALO groove has
+     gaps (f29 has none). */
+  {
+    id: 'seat-keys-f27-french',
+    g: 'THE SEATS',
+    t: 'THE SEATS · FRENCH: ORGAN STABS ANSWER THE HOOK',
+    q: 'A new FRENCH groove. On one side the strings play the card it was dealt. On the other an organ answers the hook instead: a short chord stab on an offbeat in the hook\'s last gap of the four bars. Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f27',
+    str: { fromHook: 'keys' }
+  },
+  {
+    id: 'seat-lick-f4-live',
+    g: 'THE SEATS',
+    t: 'THE SEATS · LIVE: A GUITAR LICK ANSWERS THE HOOK',
+    q: 'A new LIVE groove. On one side the strings play the card it was dealt. On the other a single-note guitar lick answers the hook in its gaps (three 16ths on the chord\'s notes); the last lick of the eight bars ends on the home note. Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f4',
+    str: { fromHook: 'lick' }
+  },
+  {
+    id: 'seat-arp-f31-live',
+    g: 'THE SEATS',
+    t: 'THE SEATS · LIVE: A SYNTH ARP ANSWERS THE HOOK',
+    q: 'A new LIVE groove. On one side the strings play the card it was dealt. On the other a synth plays the chord broken up in 16ths in the hook\'s gaps; the last one of the eight bars runs down to the home note. Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f31',
+    str: { fromHook: 'arp' }
+  },
   /* FILTER MOVES THE LADDER (2026-12-18, 43-mi.js fladOn/fladMul/lpfChan, FLAD_OLD). Both sides have the hook's FILTER knob
      at the same spot; on one it closes/opens only the tone filter after the voice (as before), on the other it moves the
      synth's own ladder (resonance and envelope ride along). lpfR = the knob's position as a ratio of its home. */
@@ -2144,6 +2178,9 @@ const TODAY_KEEP = [
   'ansstep-f15-french',
   'seat-brass-f25-live' /* THE SEATS (2026-12-18, stage 4): fresh grooves f25, f32 */,
   'seat-brass-f32-italo',
+  'seat-keys-f27-french' /* THE SEATS II (2026-12-19): fresh grooves f27, f4, f31 */,
+  'seat-lick-f4-live',
+  'seat-arp-f31-live',
   'snd-flad-dark',
   'snd-flad-open',
   'mixc-live' /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18) */,
@@ -2222,6 +2259,9 @@ const TODAY_NOW = [
   'ansstep-f15-french',
   'seat-brass-f25-live' /* THE SEATS (2026-12-18, stage 4): fresh grooves f25, f32 */,
   'seat-brass-f32-italo',
+  'seat-keys-f27-french' /* THE SEATS II (2026-12-19): fresh grooves f27, f4, f31 */,
+  'seat-lick-f4-live',
+  'seat-arp-f31-live',
   'snd-flad-dark' /* FILTER MOVES THE LADDER (2026-12-18, evening): fresh grooves f6, f3 */,
   'snd-flad-open',
   'mixc-live' /* MIX VOICED TO THE ANALYZER CORPUS (2026-12-18, evening) */,

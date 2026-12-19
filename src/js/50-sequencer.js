@@ -2772,7 +2772,7 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       strHeld(
         t,
         n,
-        e.brass && !ANSWER_OLD
+        (e.brass || e.short) && !ANSWER_OLD
           ? 0.11 + 0.06 * mo /* BRASS STABS (the seats): a horn stab is short in every world */
           : (0.08 + 0.2 * mo) * (SEC > 1 ? 4 : SEC) * strPadMul() /* v1.778 pad worlds hold the hit */,
         {
@@ -2855,9 +2855,10 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       hsNote(t, n, Math.max(1, B.len) * d * 0.88, 0, undefined, 1); /* the doubled bass plays exactly as written (its own raw exemption) */
     }
   } else if (e.t === 'line') {
-    let m = hsPitch(e, ci, nci) + (w > 0.66 ? 12 : 0);
+    let m = hsPitch(e, ci, nci) + (e.seat && !ANSWER_OLD ? 0 : w > 0.66 ? 12 : 0);
     const hm = typeof hookMid === 'function' ? hookMid() : null;
-    m = voiceStrLineLane(m, hm);
+    /* THE SEATS: a lick or an arp keeps its shape (the lane moved single notes an octave: leaps of a 12th) */
+    if (!(e.seat && !ANSWER_OLD)) m = voiceStrLineLane(m, hm);
     let L =
       e.len *
       d *
@@ -3762,7 +3763,7 @@ function autoW(p, e, s, sl) {
     if (e.tone === '2' || e.tone === '6') m = snap(m);
     return m;
   }
-  if (p === 'hstr') return e.bt ? hookBtPitch(e.bt, wc, 76) : null;
+  if (p === 'hstr') return e.bt ? hookBtPitch(e.bt, wc, e.base || 76) : null;
   return hookPitchRaw(e, wc, s);
 }
 /* v1.862 HOOK IN KEY (Wim 2026-12-15: "check if the hook gets shifted half a note"; Claude measured it, Wim: "fix

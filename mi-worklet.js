@@ -536,6 +536,13 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
      play at the same time they don't need a new voice"). A fast blat (a 4 ms attack, the filter opening hard and
      closing in a 16th), brighter harmonics, a short body and little sustain: the stab is the rhythm. */
   pbrstab: { va: 1, h: .52, t: .62, m: .5, tE: .35, cut: 2.2, env: 8, q: 1.15, a: .004, d: .2, sus: .22, vib: 0 },
+  /* 2026-12-19 THE SEATS, on the strings' voices like BRASS STAB (no extra voice while the strings rest):
+     ORGAN STAB: near-square (SQUARE LEAD's oscillator), the filter open and barely moving, a short body: the house
+     organ / piano stab. GUITAR LICK: PLUCK's snap with a touch more body, no sustain: a muted single-note guitar.
+     SYNTH ARP: OB STAB's resonant two-oscillator voice, the filter snapping open on each 16th and a short tail. */
+  porgstab: { va: 1, h: .5, t: .05, m: .05, tE: 0, cut: 3.2, env: 1.5, q: .5, a: .003, d: .18, sus: .3, vib: 0 },
+  pgtrlick: { va: 1, h: .51, t: .2, m: .45, tE: .2, cut: 1.6, env: 7, q: 1.3, a: .001, d: .16, sus: .05, vib: 0 },
+  parpsyn: { va: 1, h: .525, t: .15, m: .55, tE: .15, cut: 1.7, env: 6, q: 1.5, a: .002, d: .2, sus: .15, vib: 0 },
   pfmstr: { pfm: 1, h: .235, t: .34, m: .64, tE: .15, cut: 10, env: 1, q: .5, a: .3, d: .6, sus: .9, vib: .1, rt: 1.8 }, /* v1.786: rt (register tame, v1.783 fix-fm) baked in */
   /* v0.196 hook sounds: 7 VA + 4 FM */
   vamini: { va: 1, h: .51, t: .35, m: .6, tE: .1, cut: 1.5, env: 6, q: 1.4, a: .004, d: .4, sus: .6, vib: .1 },

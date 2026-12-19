@@ -23,7 +23,7 @@ export function register(t) {
         `(()=>{${SETUP}const out=[];
           for(const id of ${JSON.stringify(GROOVES)}){${load('_ID_').replace("'_ID_'", 'id')}
             const o=talkOcc('lead'),row={id};
-            for(const k of ['hold','shadow','trade','answer','stabs','brass']){ANSWER_OLD=false;
+            for(const k of ['hold','shadow','trade','answer','stabs','brass','keys','lick','arp']){ANSWER_OLD=false;
               const q=strFromHook(k,rng(5)),qb=strFromHook(k,rng(5),null,'B');
               ANSWER_OLD=true;const old=strFromHook(k,rng(5));ANSWER_OLD=false;
               const n=x=>x.filter(Boolean).length;
@@ -32,14 +32,14 @@ export function register(t) {
           return JSON.stringify(out)})()`
       )
     );
-    const total = { hold: 0, shadow: 0, trade: 0, brass: 0 };
+    const total = { hold: 0, shadow: 0, trade: 0, brass: 0, keys: 0, lick: 0, arp: 0 };
     for (const x of r) {
-      for (const k of ['hold', 'shadow', 'trade', 'answer', 'stabs', 'brass']) assert.equal(x[k].inside, 0, `${x.id} ${k}: no note starts inside a sounding hook note`);
-      for (const k of ['hold', 'shadow', 'trade', 'brass']) total[k] += x[k].n;
+      for (const k of ['hold', 'shadow', 'trade', 'answer', 'stabs', 'brass', 'keys', 'lick', 'arp']) assert.equal(x[k].inside, 0, `${x.id} ${k}: no note starts inside a sounding hook note`);
+      for (const k of ['hold', 'shadow', 'trade', 'brass', 'keys', 'lick', 'arp']) total[k] += x[k].n;
       assert.ok(x.answer.n <= x.answer.old, `${x.id}: the answer card answers no more gaps than before (${x.answer.n} / ${x.answer.old})`);
       assert.ok(x.stabs.n <= x.stabs.old, `${x.id}: stabs in no more gaps than before`);
     }
-    for (const k in total) assert.ok(total[k] >= (k === 'brass' ? 3 : 6), `${k} writes notes on the fresh grooves (${total[k]})`);
+    for (const k in total) assert.ok(total[k] >= (['brass', 'keys', 'lick', 'arp'].includes(k) ? 3 : 6), `${k} writes notes on the fresh grooves (${total[k]})`);
     assert.ok(r.some(x => x.answer.n < x.answer.old), 'at least one groove answers fewer gaps');
   });
 
@@ -75,20 +75,26 @@ export function register(t) {
         app,
         `(()=>{${SETUP}${load('f22')}S.walk.step=WALK.indexOf('hstr');
           let sd=777;const keep=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;
-          let ways=0,n=0,ans=0,spaced=0,br=0,brOk=0;try{for(let k=0;k<6;k++){const D=dealPass('hstr');n++;ways+=D.filter(c=>c.f&&['answer','hold','shadow','trade','run','stabs','with','counter','brass'].includes(c.f.fromHook)).length;
+          let ways=0,n=0,ans=0,spaced=0,br=0,brOk=0;try{for(let k=0;k<6;k++){const D=dealPass('hstr');n++;ways+=D.filter(c=>c.f&&['answer','hold','shadow','trade','run','stabs','with','counter','brass','keys','lick','arp'].includes(c.f.fromHook)).length;
             D.forEach(c=>{if(c.f&&c.f.fromHook==='brass'){br++;if(c.snd==='pbrstab')brOk++}if(c.f&&c.f.fromHook==='answer'){ans++;if(c.f.space&&TALK_SPACE[c.f.space])spaced++}})}}finally{Math.random=keep}
           const it=TODAY.filter(x=>(x.kind==='answay'||x.kind==='ansstep')&&!x.id.startsWith('seat-')).map(x=>({id:x.id,grv:!!TODAY_GROOVES[x.grv],fresh:TODAY_FRESH_USED.includes(x.grv),off:x.off||null,way:x.str.fromHook}));
-          const seats=TODAY.filter(x=>x.id.startsWith('seat-')).map(x=>({id:x.id,ok:!x.off&&!!TODAY_GROOVES[x.grv]&&TODAY_FRESH_USED.includes(x.grv)&&x.str.fromHook==='brass'}));
+          const seats=TODAY.filter(x=>x.id.startsWith('seat-')).map(x=>({id:x.id,ok:!x.off&&!!TODAY_GROOVES[x.grv]&&TODAY_FRESH_USED.includes(x.grv)&&ANS_SEATS.includes(x.str.fromHook)}));
+          const every=Object.keys(ANS_WORLD).filter(w=>ANS_WORLD[w].ways).filter(w=>w!=='cosmic').map(w=>ANS_SEATS.every(k=>ANS_WORLD[w].ways.includes(k)));
+          const snds=ANS_SEATS.map(k=>!!STRP[STR_HOOK[k].snd]);
+          const flo=(()=>{const P=S.players.hstr,sp=P.spec;P.spec={fromHook:'lick'};const a=flRuns('hstr');P.spec=sp;return a})();
           const x0=TODAY.find(x=>x.id==='seat-brass-f25-live');grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.f25)),name:''});
           const own=strKind();strCardSide(x0,true);const P=S.players.hstr,on=strKind(),pat=P.pat.some(Boolean)&&P.pat.filter(Boolean).every(e=>e.t==='hit'&&e.brass);strCardSide(x0,false);const back=strKind();
-          return JSON.stringify({br,brOk,seats,seatSnd:[own,on,back,pat],brassStrp:!!STRP.pbrstab&&STRP.pbrstab.pk==='pbrstab',label:WLABEL.hstr,ways:ways/n,ans,spaced,it,known:Object.keys(STR_HOOK)})})()`
+          return JSON.stringify({every,snds,flo,br,brOk,seats,seatSnd:[own,on,back,pat],brassStrp:!!STRP.pbrstab&&STRP.pbrstab.pk==='pbrstab',label:WLABEL.hstr,ways:ways/n,ans,spaced,it,known:Object.keys(STR_HOOK)})})()`
       )
     );
     assert.equal(r.label, 'ANSWER');
     /* THE SEATS (stage 4): BRASS STABS brings its own sound, on the strings' voices; the dealt side gets the groove's back */
-    assert.deepEqual(r.seats.map(x => x.id), ['seat-brass-f25-live', 'seat-brass-f32-italo']);
+    assert.deepEqual(r.seats.map(x => x.id), ['seat-brass-f25-live', 'seat-brass-f32-italo', 'seat-keys-f27-french', 'seat-lick-f4-live', 'seat-arp-f31-live']);
     assert.ok(r.seats.every(x => x.ok), 'the seat items play fresh grooves listed as used');
     assert.ok(r.br > 0 && r.brOk === r.br, `BRASS STABS is dealt in LIVE and always with its own sound (${r.brOk} of ${r.br})`);
+    assert.ok(r.every.every(Boolean), 'every seat can be dealt in every style');
+    assert.ok(r.snds.every(Boolean), 'every seat has its own strings-voice sound');
+    assert.equal(r.flo, -1, 'a seat card plays no strings flourish');
     assert.ok(r.brassStrp, 'BRASS STAB is a strings-voice patch');
     assert.equal(r.seatSnd[1], 'pbrstab', 'the brass card plays BRASS STAB');
     assert.equal(r.seatSnd[2], r.seatSnd[0], 'the dealt side keeps the groove\'s own strings sound');

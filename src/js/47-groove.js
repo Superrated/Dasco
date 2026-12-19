@@ -1582,7 +1582,10 @@ const STR_HOOK = {
   shadow: { n: 'SHADOWS THE HOOK', d: "your hook's long notes, a third or a sixth below" },
   trade: { n: 'TRADES, THEN JOINS', d: 'answers your hook, then plays with it at the end' },
   /* THE SEATS (stage 4): a seat plays its own sound */
-  brass: { n: 'BRASS STABS', d: 'horn stabs answer your hook in its gaps', short: 1, snd: 'pbrstab', sndN: 'BRASS STAB' }
+  brass: { n: 'BRASS STABS', d: 'horn stabs answer your hook in its gaps', short: 1, snd: 'pbrstab', sndN: 'BRASS STAB' },
+  keys: { n: 'ORGAN STABS', d: "organ stabs on the offbeats in your hook's gaps", short: 1, snd: 'porgstab', sndN: 'ORGAN STAB' },
+  lick: { n: 'GUITAR LICK', d: "a single-note guitar lick in your hook's gaps", short: 1, snd: 'pgtrlick', sndN: 'GUITAR LICK' },
+  arp: { n: 'SYNTH ARP', d: "the chord broken up in 16ths in your hook's gaps", short: 1, snd: 'parpsyn', sndN: 'SYNTH ARP' }
 };
 const partChosen = p => !!(S.players[p] && S.players[p].pat && S.players[p].pat.some(Boolean)) && (reached(p) || !!(S.walk && S.walk.cur && S.walk.cur[p]));
 function pairAvoid(c) {

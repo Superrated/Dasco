@@ -10,7 +10,10 @@
 const FL_PARTS = ['lead', 'hstr', 'bass', 'chank'],
   FL_FROM = { lead: 12, hstr: 8, bass: 8, chank: 8 },
   FL_WORLD = { live: 'hstr', boogie: 'bass', italo: 'lead', cosmic: 'hstr', french: 'chank', ny: 'bass' };
-const flRuns = p => (S.players[p] && S.players[p].spec && S.players[p].spec.runs) || 0,
+/* THE SEATS (24b-talk.js): a seat card (brass, organ, guitar lick, arp on the strings' voices) plays no strings
+   flourish: a string run, gliss or tremolo on an organ stab was heard as a fault */
+const flRuns = p =>
+    p === 'hstr' && typeof ansSeatNow === 'function' && ansSeatNow() ? -1 : (S.players[p] && S.players[p].spec && S.players[p].spec.runs) || 0,
   flCard = p => flRuns(p) > 0;
 /* at every bar start: which parts flourish at the end of this bar */
 /* v1.465 Wim: upgrade the runs, embellishments and turnarounds.

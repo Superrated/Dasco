@@ -300,13 +300,19 @@ let ANSWER_OLD = false;
    Not dealt in COSMIC (sparse pads) or FRENCH (= HOUSE: piano / organ stabs are its seat, later).
    BRASS_SEAT_OFF = no seat is dealt (the step as v1.950); the brass card stays buildable for its TODAY items. */
 let BRASS_SEAT_OFF = false;
-const ANS_SEATS = ['brass'];
+/* SEATS_OFF (2026-12-19) = ORGAN STABS, GUITAR LICK and SYNTH ARP are not dealt (the step as v1.952). Wim: every seat
+   can appear in all four styles; each style deals its home seat first (FRENCH organ, LIVE and BOOGIE guitar and brass,
+   ITALO arp), the others lower. Their sounds (mi-worklet.js) are on the strings' voices too: ORGAN STAB (porgstab),
+   GUITAR LICK (pgtrlick), SYNTH ARP (parpsyn). */
+let SEATS_OFF = false;
+const ANS_SEATS = ['brass', 'keys', 'lick', 'arp'];
+const STR_HOOK_SEAT = ANS_SEATS;
 const ANS_WORLD = {
-  live: { ways: ['answer', 'brass', 'hold', 'trade', 'run', 'shadow', 'counter'], rate: 0.5, notes: 4, third: 1 },
-  boogie: { ways: ['brass', 'trade', 'answer', 'hold', 'run', 'stabs', 'shadow'], rate: 0.6, notes: 4, third: 1 },
-  italo: { ways: ['shadow', 'answer', 'brass', 'run', 'hold', 'trade', 'counter'], rate: 0.5, notes: 3, third: 1 },
-  cosmic: { ways: ['shadow', 'hold', 'with', 'answer', 'counter'], rate: 0.35, notes: 5, third: 0 },
-  french: { ways: ['hold', 'stabs', 'with', 'shadow'], rate: 0.4, notes: 2, third: 0 },
+  live: { ways: ['answer', 'brass', 'lick', 'hold', 'trade', 'keys', 'run', 'shadow', 'arp', 'counter'], rate: 0.5, notes: 4, third: 1 },
+  boogie: { ways: ['brass', 'lick', 'trade', 'answer', 'hold', 'keys', 'run', 'arp', 'stabs', 'shadow'], rate: 0.6, notes: 4, third: 1 },
+  italo: { ways: ['arp', 'shadow', 'answer', 'brass', 'run', 'hold', 'keys', 'trade', 'lick', 'counter'], rate: 0.5, notes: 3, third: 1 },
+  cosmic: { ways: ['shadow', 'arp', 'hold', 'with', 'answer', 'keys', 'brass', 'lick', 'counter'], rate: 0.35, notes: 5, third: 0 },
+  french: { ways: ['keys', 'hold', 'stabs', 'with', 'arp', 'brass', 'shadow', 'lick'], rate: 0.4, notes: 2, third: 0 },
   alias: { ny: 'live' },
   def: 'live'
 };
@@ -331,7 +337,7 @@ function ansGapsPick(G, rr) {
 }
 /* the ways the answer step deals, the world's first ways most often: n distinct kinds among those `has` allows */
 function ansWaysPick(n, has, r) {
-  const L = ansWorld().ways.filter(k => has(k) && !(BRASS_SEAT_OFF && ANS_SEATS.includes(k))),
+  const L = ansWorld().ways.filter(k => has(k) && !(BRASS_SEAT_OFF && k === 'brass') && !(SEATS_OFF && k !== 'brass' && ANS_SEATS.includes(k))),
     out = [];
   while (out.length < n && L.length) {
     const w = L.map((_, i) => 1 / (i + 1)),
@@ -345,7 +351,12 @@ function ansWaysPick(n, has, r) {
 }
 /* bars 5-8 of the groove (no song track): an answer card made from the hook plays its second version there, so
    its last answer differs from bar 4's (makeB writes it). Song mode keeps its own A / B per block. */
-const ANS_HALF = ['answer', 'hold', 'shadow', 'trade', 'brass'];
+const ANS_HALF = ['answer', 'hold', 'shadow', 'trade', 'brass', 'keys', 'lick', 'arp'];
+/* a seat card plays the strings part now (its own sound, its own idiom: no string flourishes, no lane moves) */
+function ansSeatNow() {
+  const P = S.players && S.players[TALK_ANS];
+  return !ANSWER_OLD && !!(P && P.spec && ANS_SEATS.includes(P.spec.fromHook));
+}
 function ansHalfB(bar) {
   if (ANSWER_OLD || !isFinite(bar) || ((bar % 8) + 8) % 8 < 4) return false;
   const P = S.players && S.players[TALK_ANS];

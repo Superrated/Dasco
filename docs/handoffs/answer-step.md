@@ -4,15 +4,15 @@ Read first: CLAUDE.md, docs/HANDOFF.md, `docs/music-guide.md` 6.3 (who leads, wh
 `docs/listening/interplay-2026-12-18.md` (the hook x strings numbers). Code: `src/js/24b-talk.js` (the talk map),
 `strFromHook` (24-generators.js), the hook-made strings deal (47-groove.js, `STR_HOOK`), `synAnswer` (50c-synergy.js).
 
-## NEXT CHAT STARTS HERE (handover 2026-12-18, after beta v1.952)
+## NEXT CHAT STARTS HERE (handover 2026-12-19, after beta v1.953)
 
-State: stages 1 (talk map), 2 (the fitter), **3 (the ANSWER step)** and **4's first seat (BRASS STABS)** are on beta. Next: the
-other seats (piano / organ stabs for FRENCH = HOUSE, a guitar lick for LIVE and BOOGIE, a synth arpeggio for ITALO), each the same
-way: a way in strFromHook, an `ANS_WORLD` entry, `STR_HOOK[k].snd` + a strings-voice patch if it needs its own sound (no new voice
-while the strings rest), TODAY items on fresh grooves. Wim said no more listening on 2026-12-18 night: everything below waits.
+State: stages 1 (talk map), 2 (the fitter), **3 (the ANSWER step)** and **4 (the seats: BRASS STABS, ORGAN STABS, GUITAR
+LICK, SYNTH ARP, every seat in all four styles)** are on beta. Next: Wim's ear on the TODAY items, then **stage 5: the vocal in
+the talk map** (spec in Stages below).
 
 Waiting for Wim's ear (do not build on them as if decided):
-- THE SEATS (`BRASS_SEAT_OFF` = not dealt): `seat-brass-f25-live`, `seat-brass-f32-italo`.
+- THE SEATS (`BRASS_SEAT_OFF`, `SEATS_OFF` = not dealt): `seat-brass-f25-live`, `seat-brass-f32-italo`, `seat-keys-f27-french`,
+  `seat-lick-f4-live`, `seat-arp-f31-live`.
 - THE ANSWER STEP (`ANSWER_OLD` = as before): `answay-hold-f22-live`, `answay-shadow-f23-italo`, `answay-stabs-f18-french`,
   `answay-trade-f7-live` (each way against the dealt card), `ansstep-f15-french` (bar 4 open / bar 8 home against as before).
   His ratings decide the per-world order in `ANS_WORLD` and whether a way is dealt at all.
@@ -188,6 +188,21 @@ His wishes on record: stabby brass responses; other seats to start with: piano o
   of 800 cards, rub 0.0, inside 2.2 % (bar 8: the hook's phrase end plays into its last gap), hand-overs 6.8. Open: the band's own
   string hits play on BRASS STAB too while it is the strings sound (heard as extra stabs); stab patches from the hook synth
   (VELVET STAB, HORN ENSEMBLE) would need their layer format ported to the strings voice.
+- **Stage 4, the other seats: beta v1.953 (`SEATS_OFF`).** `strSeat` (24-generators.js; `strBrass` folded in): ORGAN STABS =
+  two or three short chord stabs on the offbeat 8ths of an answered gap; GUITAR LICK = a single-note lick (16th, 16th, rest,
+  16th, 16th from the first offbeat 16th) on chord tones (`bt` read on the sounding chord, `base: 64` = from E4); SYNTH ARP =
+  the chord in 16ths from the gap's first 8th, up and back, half a bar at most. Bars 1-4 end on the fifth, the last answer of
+  bars 5-8 on the root (the arp turns down). Wim (2026-12-19): every seat can appear in all four styles, so each `ANS_WORLD`
+  list holds all four seats, the style's home seat high (FRENCH organ first, LIVE brass + lick, BOOGIE brass + lick, ITALO arp
+  first, COSMIC arp second). Sounds on the strings' voices: ORGAN STAB (`porgstab`, SQUARE LEAD's oscillator, open filter, short
+  body), GUITAR LICK (`pgtrlick`, PLUCK with more body), SYNTH ARP (`parpsyn`, OB STAB's resonant voice); `sndName` names any
+  seat sound from `STR_HOOK[k].sndN`. Found and fixed: the strings' phrase-end flourishes (run-up, gliss, tremolo) played on the
+  seat sound (an organ tremolo at bar 8); `flRuns` gives a seat card no strings flourish (`ansSeatNow`), which also took BRASS
+  STABS' "inside" from 2.2 to 0.6 %. Licks and arps skip `voiceStrLineLane` and the w > 0.66 octave (single notes jumped a 12th).
+  Lab 200 x 4 (SEATS_OFF -> on): inside 1.0 -> 1.1, rub 1.3 -> 1.2, hand-overs 4.6 -> 4.8, cards with a fault 14.1 -> 13.5 %;
+  per seat (n, inside, rub, hand-overs): BRASS 39, 0.6, 0.0, 6.5; ORGAN 37, 0.9, 0.0, 5.2; LICK 36, 0.0, 0.0, 6.7; ARP 29, 0.5,
+  0.0, 6.0. Scorecard: unchanged. Open: the organ stab is sparse (offbeats that fit a gap: often one a gap); the band's own string
+  hits still play on a seat's sound.
 - **Stage 4: the seats (the spec).** Brass stabs first (Wim's wish), then piano / organ stabs, guitar lick, synth arpeggio. The
   good stab patches live in the hook synth (hornens, velvetstab, widestab ...); the strings player has one brass
   section sound (`pbrsec`). Open engineering question: let the answer player use a hook-synth patch (one more voice

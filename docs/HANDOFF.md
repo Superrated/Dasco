@@ -14,6 +14,14 @@ rendered and measured against the Song Analyzer's 28 records: kick sub owned the
 thick, top bright, mids wide; the bass's compressor ate bass lifts. `MIXC` offsets in 40-audio.js (bass level now after its compressor,
 kick 55 Hz shelf, master shelves/peaks, side cut, loudness-matched), A/B flag `MIXC_OLD` / `mixcSet`, TODAY `mixc-live`, `mixc-italo`,
 `mixc-french` (fresh grooves f1, f11, f21) at the end of the queue. Tools: `tools/mix-corpus/`.
+**Beta v1.953 (2026-12-19): THE SEATS II: ORGAN STABS, GUITAR LICK, SYNTH ARP**, beside BRASS STABS; every seat can be dealt in
+all four styles (Wim), each style's home seat first (`ANS_WORLD`: FRENCH organ, LIVE / BOOGIE brass and guitar, ITALO arp).
+`strSeat` (24-generators.js): organ = short chord stabs on offbeat 8ths; lick = a single-note 16th lick on chord tones (`bt`,
+from E4); arp = the chord in 16ths up and back; bars 5-8 come home. Sounds on the strings' voices (`porgstab`, `pgtrlick`,
+`parpsyn`, mi-worklet.js). A seat card plays no strings flourish (`flRuns`; brass inside 2.2 -> 0.6 %) and its licks / arps skip
+the lane octave move. `SEATS_OFF` = not dealt. Lab: every seat rub 0.0 %, inside 0.0-0.9 %, hand-overs 5-7. TODAY:
+`seat-keys-f27-french`, `seat-lick-f4-live`, `seat-arp-f31-live`.
+
 **Beta v1.952 (2026-12-18, night): THE SEATS, stage 4 of the ANSWER lane: BRASS STABS.** A new answer card: short, close,
 harmonised horn stabs in some of the hook's gaps, a 16th ahead of the beat, one or two a gap, the last stab of the eight bars falls
 (`strBrass`, 24-generators.js). Its own sound BRASS STAB (`pbrstab`, mi-worklet.js) on the strings' voices: the strings are silent
