@@ -184,8 +184,14 @@ function progRate(v) {
   if (!v || new Set(v.c).size < 3 || v.c.some((x, i) => x === v.c[(i + 1) % 4])) return 1;
   return Math.random() < PROG_RATE2 ? 2 : 1;
 }
+/* CHORDS BATCH 2 stage C2 (Wim's house checklist, 2026-12-19): HOUSE also deals i-VI-III-VII (MIDNIGHT DRIVE, an ITALO card
+   until now), i-VII-VI-VII (MIDNIGHT RUN, in no world's list) and the two new house cards. The records' shares per shape
+   (progTargets) still rule: house packs deal few 4-chord cards (garage 4 %, jack 1 %, paris 18 % of blocks). PROGH_OFF = as before */
+let PROGH_OFF = false;
+const PROGH = ['MIDNIGHT DRIVE', 'MIDNIGHT RUN', 'TWO-FIVE HOME', 'DEEP DESCENT'];
+const proghOn = () => !PROGH_OFF && S.world === 'french';
 function vibePick() {
-  const WV = (worldNow() || {}).vibes || [];
+  const WV = ((worldNow() || {}).vibes || []).concat(proghOn() ? PROGH : []);
   const W = VIBES.map(v => {
     const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
     /* v1.132 the colour chords (VI6, major V7, ii m9 ...) are fixed minor-key shapes: a card whose colour chords put 2+ notes outside
@@ -199,6 +205,7 @@ function vibePick() {
        one-chord card deals only where its chord is fully in the scale (FUNK VAMP's major third
        over a minor key rubbed the hook and strings in RENDER 50 — the worst groove went 33 -> 38) */
     if (new Set(v.c).size === 1 && chordOutside(v.c[0]) > 0) return 0;
+    if (v.house && !proghOn()) return 0; /* stage C2: the house cards deal only in HOUSE */
     /* v1.737 corpus: records stay — same root 28% of moves, median 3 chords per 4 bars.
        Two-chord shuttles deal a little more often than four-chord journeys */
     const stay = new Set(v.c).size <= 2 ? 1.25 : 1;
@@ -316,7 +323,12 @@ VIBES.push(
    always the same i chord (appended: indices never move) */
 VIBES.push(
   { n: 'SUS VAMP', s: 'i sus all night', c: [7, 7, 7, 7] },
-  { n: 'FUNK VAMP', s: 'I9 all night', c: [16, 16, 16, 16] }
+  { n: 'FUNK VAMP', s: 'I9 all night', c: [16, 16, 16, 16] },
+  /* CHORDS BATCH 2 stage C2, HOUSE PROGRESSIONS (Wim 2026-12-19, his house checklist: "ii7-V7-Imaj7, often stretched
+     across 4 bars" and "Moody deep house VI-v7-i7"). In a minor key the ii-V-I is the relative major's: iv - VII - III.
+     Dealt only in HOUSE (PROGH, below) */
+  { n: 'TWO-FIVE HOME', s: 'iv – VII – III – III', c: [2, 5, 1, 1], house: 1 },
+  { n: 'DEEP DESCENT', s: 'VI – v – i – i', c: [4, 3, 0, 0], house: 1 }
 );
 const BASS_NAMES = {
   chic: 'STRUT GROOVE',

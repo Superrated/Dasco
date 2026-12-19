@@ -11,6 +11,7 @@ export const expose = [];
 const SETUP = `NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';`;
 
 export function register(t) {
+  register2(t);
   t.test('chords_c_bed_only_keys_and_chord_tones', async () => {
     const app = await loadWholeApp();
     const r = JSON.parse(
@@ -49,5 +50,29 @@ export function register(t) {
     );
     assert.equal(r.gone, 0, 'no other note changes or goes: ' + JSON.stringify(r.goneL));
     assert.equal(r.reset, false, 'tnResetAB switches the bed off');
+  });
+}
+
+/* stage C2 HOUSE PROGRESSIONS: the house cards deal only in HOUSE (PROGH_OFF = never), and the TODAY switch (tnProgh) puts
+   a card's chords on a frozen groove and brings the groove's own back */
+function register2(t) {
+  t.test('chords_c2_house_progressions', async () => {
+    const app = await loadWholeApp();
+    const r = JSON.parse(
+      evalIn(
+        app,
+        `(()=>{${SETUP}const n=w=>{S.world=w;let rs=9;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;let k=0;for(let i=0;i<1500;i++)if(vibePick().house)k++;return k};
+          setPack('paris');const fr=n('french');PROGH_OFF=true;const off=n('french');PROGH_OFF=false;setPack('sunset');const it=n('italo');
+          grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.f54)),name:''});stop();TN_PROG0=null;const s0=S.slots.join();
+          tnProgh({prog:'TWO-FIVE HOME'},true);const s1=S.slots.join(),k1=S.players.keys.spec.chords.join();tnProgh({prog:'TWO-FIVE HOME'},false);
+          return JSON.stringify({fr,off,it,s0,s1,k1,back:S.slots.join()})})()`
+      )
+    );
+    assert.ok(r.fr > 100, 'HOUSE deals the house cards: ' + JSON.stringify(r));
+    assert.equal(r.off, 0, 'PROGH_OFF: none');
+    assert.equal(r.it, 0, 'not in ITALO');
+    assert.equal(r.s1, '2,5,1,1');
+    assert.equal(r.k1, '2,5,1,1', 'the keys card carries the chords');
+    assert.equal(r.back, r.s0, 'its own chords come back');
   });
 }

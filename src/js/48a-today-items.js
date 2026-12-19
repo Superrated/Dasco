@@ -2569,6 +2569,39 @@ const TODAY = [
     sides: [true, false],
     grv: 'f13'
   },
+  /* CHORDS BATCH 2 stage C2, HOUSE PROGRESSIONS (Wim: "Onto progressions"): one fresh HOUSE groove per new house card, its
+     own progression vs the card (tnProgh: slots + the keys card's chords, live). MIDNIGHT DRIVE (i-VI-III-VII) already deals
+     in ITALO and is not asked again. */
+  {
+    id: 'progh-f54-french',
+    g: 'HOUSE CHORDS',
+    t: 'HOUSE CHORDS · TWO-FIVE HOME',
+    q: 'A new HOUSE groove, the same cards on both sides. On one side the band plays the chords it was dealt. On the other it plays TWO-FIVE HOME: iv – VII – III – III (the ii – V – I of the relative major, the last chord held two bars). Which groove would you rather hear again?',
+    kind: 'progh',
+    prog: 'TWO-FIVE HOME',
+    sides: [true, false],
+    grv: 'f54'
+  },
+  {
+    id: 'progh-f60-french',
+    g: 'HOUSE CHORDS',
+    t: 'HOUSE CHORDS · DEEP DESCENT',
+    q: 'A new HOUSE groove, the same cards on both sides. On one side the band plays the chords it was dealt. On the other it plays DEEP DESCENT: VI – v – i – i (moody deep house). Which groove would you rather hear again?',
+    kind: 'progh',
+    prog: 'DEEP DESCENT',
+    sides: [true, false],
+    grv: 'f60'
+  },
+  {
+    id: 'progh-f66-french',
+    g: 'HOUSE CHORDS',
+    t: 'HOUSE CHORDS · MIDNIGHT RUN',
+    q: 'A new HOUSE groove, the same cards on both sides. On one side the band plays the chords it was dealt. On the other it plays MIDNIGHT RUN: i – VII – VI – VII (the hypnotic minimal loop). Which groove would you rather hear again?',
+    kind: 'progh',
+    prog: 'MIDNIGHT RUN',
+    sides: [true, false],
+    grv: 'f66'
+  },
   /* VA POLY IN TUNE (Wim on f71: "Keys sound wrong notes"): the same groove he flagged, on purpose (the only fresh groove on
      VA POLY keys); the notes are identical, only the patch's second oscillator moves from +43.5 to +12 cents */
   {
@@ -2827,6 +2860,9 @@ const TODAY_KEEP = [
   'kbed3-f68-italo' /* stage C v3: the swell on the stabs' timing */,
   'kbed3-f13-live',
   'vapoly-f71-italo' /* VA POLY IN TUNE (2026-12-19): f71 again, the groove Wim flagged */,
+  'progh-f54-french' /* stage C2 house progressions: fresh f54, f60, f66 */,
+  'progh-f60-french',
+  'progh-f66-french',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2859,7 +2895,11 @@ const TODAY_NOW = [
   /* the v1.978 seven are rated (docs/listening/today-2026-12-19-v1.978-chords.txt) and parked */
   'vapoly-f71-italo' /* first: Wim asked for this before anything else */,
   'kbed3-f68-italo',
-  'kbed3-f13-live'
+  'kbed3-f13-live',
+  /* stage C2: the house progressions */
+  'progh-f54-french',
+  'progh-f60-french',
+  'progh-f66-french'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

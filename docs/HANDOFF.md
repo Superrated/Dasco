@@ -76,7 +76,9 @@ not locking together**. The ceiling is the notes, not the sound. Tool: `tools/re
 **Now (beta v1.979): 2 items, THE CHORDS**: `kbed3-f68-italo`, `kbed3-f13-live` (the swell on the stabs' timing). The v1.978 seven
 are rated (`docs/listening/today-2026-12-19-v1.978-chords.txt`): single notes OFF (`KONE_OFF` true), density and anchor stay,
 keys +2 dB ("in between"), swell won slightly twice but timing was off (fixed). f71 "keys sound wrong notes": the VA POLY patch's second oscillator was +43.5 cents sharp; v1.981 +12 cents (`VAPOLY_OLD`), TODAY
-`vapoly-f71-italo` first in the queue. v1.978 KEYS LOUDER (Wim: "keys too silent in the mix.
+`vapoly-f71-italo` first in the queue.
+v1.982 stage C2 step 3, HOUSE PROGRESSIONS (`PROGH`, `PROGH_OFF`): TWO-FIVE HOME and DEEP DESCENT appended, MIDNIGHT DRIVE / RUN
+added to HOUSE; TODAY `progh-*` (3). Next in C2: the HOUSE colour palette, the softened dominant. v1.978 KEYS LOUDER (Wim: "keys too silent in the mix.
 Cant really judge anything"): the chords +4 dB (`KEYSDB_OLD`, `KEYS_UP_DB` in 45-sounds.js), shipped on beta.
 v1.979 DRIFT FOLDED INTO THE LFO (Wim: "Yes. And find a fitting new knob"): the EVOLVE/DRIFT knob is gone; an old setting
 becomes the FILTER LFO lane on load (`evoMigrate`, 46j-lfo.js; new LFO shape WANDER, centred); PEAK (filter resonance, `kn reso`,

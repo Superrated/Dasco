@@ -110,6 +110,7 @@ const TN_SIDE = {
   kbedsnd: v => (v ? 'A PAD UNDER THE STABS' : 'STABS ALONE'),
   keyslv: v => (v ? 'KEYS +4 DB' : 'KEYS AS BEFORE'),
   vapoly: v => (v ? 'VA POLY IN TUNE' : 'VA POLY AS BEFORE'),
+  progh: (v, x) => (v ? x.prog : 'ITS OWN CHORDS'),
   grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
@@ -150,6 +151,19 @@ let TN = null;
    snapshot does NOT carry, so clearing it in tnSetup would otherwise leak out of the
    sheet and reset the dealer's anti-repeat memory for the rest of the session. */
 let TN_SEEN = null;
+/* CHORDS BATCH 2 stage C2: a HOUSE groove with its own progression (side A) or one of the house cards (x.prog): the slots
+   and the keys card's chords change, every part reads them at play, nothing else moves */
+let TN_PROG0 = null;
+function tnProgh(x, on) {
+  const K = S.players.keys && S.players.keys.spec;
+  if (!TN_PROG0) TN_PROG0 = { slots: S.slots.slice(), ch: K && K.chords ? K.chords.slice() : null, rate: S.chordRate };
+  const v = VIBES.find(q => q.n === x.prog),
+    c = on && v ? v.c.slice() : TN_PROG0.slots.slice();
+  S.slots = c;
+  if (K) K.chords = on && v ? c.slice() : TN_PROG0.ch ? TN_PROG0.ch.slice() : c.slice();
+  S.chordRate = on ? 1 : TN_PROG0.rate;
+  PL.forEach(q => dropCache(q));
+}
 function tnResetAB() {
   RFIT_HOOK_OFF = false; /* RECORD FIT stage 4 step 2 (47g-rfit-hook.js): the judge ranks the hook deal; beta, waits for Wim's ear */
   FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
@@ -193,6 +207,7 @@ function tnResetAB() {
   RFIT_HARM_OFF = true; /* ... strict harmony built and measured inert (the parts already sit on chord tones): off */
   LOCKPASS_OFF = false; /* THE LOCK PASS (24b-talk.js): each new layer adapts the earlier ones (beta, waits for Wim's ear) */
   VAPOLY_OLD = false; /* VA POLY IN TUNE (45-sounds.js) */
+  PROGH_OFF = false; /* CHORDS BATCH 2 stage C2: the house progressions (46a-cards.js) */
   KEYSDB_OLD = false; /* KEYS LOUDER (45-sounds.js): the chords +4 dB, shipped on beta; TODAY keyslv */
   KBEDSND = false; /* CHORDS BATCH 2 stage C: the bed sound under stab keys, off by default (50l-keys-bed.js) */
   KONE_OFF = true; /* v1.979: single notes off by default (Wim: no gain) */
@@ -560,6 +575,9 @@ function tnSetup(x) {
   if (x.kind === 'domsoft') DOMSOFT = x.sides[TN && TN.side ? TN.side : 0] || 0; /* DOMINANT CHORDS SOFTENED: set before the groove loads (applyScale reads it) */
   if (x.kind === 'strroom') STRROOM_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* CARD ROOM: read at every strings note */
   if (x.kind === 'hookroom') hookRoomSet(!!x.sides[TN && TN.side ? TN.side : 0]); /* HOOK ROOM: level, grid, echo together */
+  TN_PROG0 = null;
+  PROGH_OFF = true; /* stage C2: every seeded item deals its chords as it was built (the progh items swap them by hand) */
+  if (x.kind === 'progh') tnProgh(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   vapolySet(x.kind === 'vapoly' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* VA POLY IN TUNE: as shipped elsewhere */
   keysLvSet(x.kind === 'keyslv' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* KEYS LOUDER: every other item plays the keys as shipped (+4 dB) */
   if (x.kind === 'hkzdf' || x.kind === 'ovs') {
@@ -859,6 +877,8 @@ function tnApply(x, side) {
   } else if (x.kind === 'ansfit') {
     ANSFIT_OFF = !v; /* THE FITTER: the strings pattern is fitted again (patFor) and the pass reads the flag per note */
     dropCache('hstr');
+  } else if (x.kind === 'progh') {
+    tnProgh(x, !!v); /* stage C2: the groove's own progression or the house card, live */
   } else if (x.kind === 'vapoly') {
     vapolySet(!!v); /* VA POLY IN TUNE: the patch, live */
   } else if (x.kind === 'keyslv') {

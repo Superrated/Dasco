@@ -251,3 +251,16 @@ strings card for one that doesn't hold. The v2 items reuse f13 and f68 (the only
 If Wim likes the swell: decide whether the strings step should still be forced to hold under stab keys (one part per role).
 
 Next (Wim 2026-12-19 21:51): **stage C2, HOUSE harmony** (spec above, under Stages), before stage D. Fresh chat.
+
+## Stage C2 step 3, house progressions (beta v1.982, 2026-12-19, Wim: "Onto progressions")
+
+`46a-cards.js`: two cards appended, dealt only in HOUSE (`house: 1`): TWO-FIVE HOME iv-VII-III-III (the relative major's
+ii-V-I, last chord held) and DEEP DESCENT VI-v-i-i. `PROGH` adds them plus MIDNIGHT DRIVE (i-VI-III-VII, ITALO's) and MIDNIGHT
+RUN (i-VII-VI-VII, in no list) to the HOUSE world's list when `S.world === 'french'`; `PROGH_OFF` = as before (the house cards
+weigh 0 everywhere then). The records' shape shares (`progTargets`) still rule.
+vibePick, 3000 draws, HOUSE, as before -> now (share of deals): the four together paris 1.9 -> 21.3 % (aeolian), garage
+1.6 -> 14.7 %, jack 1.5 -> 18.6 %, plateau 0.7 -> 16.2 %; they mostly take from FRENCH FILTER and PEDAL DEEP (the 3-chord
+peers). ONE-CHORD TRANCE keeps its share. Other worlds: unchanged (the house cards weigh 0 there).
+TODAY (group HOUSE CHORDS, kind `progh`, live: `tnProgh` swaps the slots and the keys card's chords): `progh-f54-french`
+(TWO-FIVE HOME), `progh-f60-french` (DEEP DESCENT), `progh-f66-french` (MIDNIGHT RUN). Test: harness `chords_c2`.
+Still to do in C2: step 1 (the HOUSE m7/m9 colour palette) and step 2 (the softened dominant in HOUSE).
