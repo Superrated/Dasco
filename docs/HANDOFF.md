@@ -65,6 +65,9 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 - Sound (main v1.964): hook filter 2 and oversampled dirt switchable (`HKZDF_OLD`, `OVS_OLD`: slight / same), wander,
   FILTER on the ladder and the mix voicing shipped without flags; hook patch upgrades (`THICK_WON`), BIG MIC (v1.924).
 
+**Test speed** (`docs/handoffs/test-speed.md`, Wim 2026-12-19): beta pushes run `sh tools/quickcheck.sh beta` (Node only) and
+read GitHub's Chrome run with `sh tools/ci.sh`; batch small fixes. Open: replace fixed waits in Chrome tests with polls.
+
 **Records through Dasco (2026-12-19, `docs/listening/records-through-dasco-2026-12-19.md`):** real records' notes on Dasco's
 sounds and mix sound good; Dasco's own notes are picked out blind three of three. Wim: the give-away is **the hook and the parts
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
