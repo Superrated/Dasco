@@ -16,6 +16,11 @@ Claude's suggestion is to park batch 1 (unrated) and put batch 2 on TODAY (6 per
 grooves f38/f40/f41 + a new batch), heard on the glued band; Wim decides then. Stage 3 (winners into the library) after
 his ratings.
 
+**Corpus hooks unguessed (2026-12-19, `docs/corpus-hooks-unguessed-2026-12-19.md`):** steer the generator by the
+real hooks (`tools/lab/bands_hook_real.json`), not the guessed-lead bands. LIVE hooks are short syncopated horn riffs
+(3.4-beat phrases, 36 % off 16ths), not long melodies (those were sung lines); HOUSE one long looping phrase; ITALO
+7-beat synth riffs. Real hooks: call 74 %, motif 86 %, steps 41 %, off 16ths 35 %, sounding 60 %.
+
 ## Why (2026-12-19)
 
 - Records through Dasco: real records' notes on Dasco's own sounds and mix sound good; Dasco's own notes are picked out blind

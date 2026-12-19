@@ -186,21 +186,11 @@ the same round of work.
   timing, swing, grid-lock, velocity or ghost-note targets from the
   corpus: fan transcriptions are quantised and their velocities are flat,
   so they describe MIDI files, not records. Feel comes from Wim's ears.
-- **Corpus hook numbers are not trustworthy as targets (checked
-  2026-12-13, all 271 admitted files, the analyzer's own `classify`).**
-  The worry that the "lead" was mostly the sung melody is WRONG in
-  direction: files whose lead is clearly sung (by track name or voice
-  program, n=60) are the BUSY ones — hook 4.0 notes/bar, 40% rest bars —
-  while named instrument leads (n=39) give 1.9 notes/bar, 56% rests, 90%
-  on beat/offbeat. The real problem: only 99 of 271 files have a lead we
-  can name at all; 172 (63%) are guesses — 90 the highest-pitched part
-  (often strings, flute, pads, brass) and 82 any GM synth-lead program —
-  and 59 files pool several parts as "lead". The sparse targets (≈2.5
-  notes/bar, ≈48% rests, whole songs incl. verses and breaks) come from
-  those guessed and non-hook parts. So: do not use corpus hook density,
-  rest or grid numbers as targets; hook density follows Wim's ears (he
-  wants busy arps and piano hooks). Other corpus parts (bass, chords,
-  arrangement) are not affected by this finding.
+- **Corpus hook numbers, unguessed (2026-12-19, `docs/corpus-hooks-unguessed-2026-12-19.md`).** Every track of the
+  227 admitted files labelled from the MIDI evidence and reviewed file by file (vocal / instrumental hook / other,
+  with confidence; labels private in Dascopriv/roles). Of 156 trusted records only 45 have an instrumental hook line;
+  the old "lead" was mostly the sung melody. Real-hook bands per world: `tools/lab/bands_hook_real.json` (small n:
+  directions). Use those, not the old guessed lead numbers; hook density still follows Wim's ears.
 
 - **Library entries may be renumbered or removed (Wim, 2026-12-17: "Disregard compatibility with previous
   versions").** Saved grooves no longer have to keep playing as before; ONE note system, no old path kept for old

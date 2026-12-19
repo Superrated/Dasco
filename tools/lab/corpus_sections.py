@@ -91,16 +91,30 @@ def name_parts(notes):
     return lab
 
 
+ROLES = None   # --roles roles.json (corpus_roles.py, reviewed): lead = the record's instrumental hook only, vox = its sung melody
+
+
 def section(path, world, fid):
     notes = parse(path)
     lab = name_parts(notes)
+    rk = None
+    if ROLES is not None:
+        R = ROLES.get(fid)
+        rk = 'trusted' if R and R.get('conf') in ('high', 'med') else 'unknown'
+        hook = set((R or {}).get('hook') or []) if rk == 'trusted' else set()
+        voc = set((R or {}).get('vocal') or []) if rk == 'trusted' else set()
+        for p in lab:
+            if lab[p] == 'lead': lab[p] = 'other'          # no guessed lead any more
+            if p in hook: lab[p] = 'lead'
+            elif p in voc: lab[p] = 'vox'
+        if rk == 'trusted' and (R or {}).get('hook') is None: rk = 'trusted-vocal-only'   # the vocal is known, the hook not
     end = max(n['start'] + n['dur'] for n in notes); nb = int(end // 4)
     if nb < 8: return None
     bars = collections.defaultdict(lambda: collections.Counter())
     for n in notes:
         b = int(n['start'] // 4)
         if n['ch'] == 9: bars[b]['drums'] += 1
-        elif lab.get(n['part']) in PIT: bars[b][lab[n['part']]] += 1
+        elif lab.get(n['part']) in PIT + ['vox']: bars[b][lab[n['part']]] += 1
     best = None
     for b0 in range(0, nb - 7):
         W = [bars[b] for b in range(b0, b0 + 8)]
@@ -116,7 +130,7 @@ def section(path, world, fid):
         if n['ch'] == 9:
             p = 'kick' if n['midi'] in (35, 36) else 'snare' if n['midi'] in (38, 39, 40) else 'drums' if n['midi'] in (42, 44, 46) else None
             if p: rows.append([p, round(s, 2), 1, n['midi'], n['vel'], None, []])
-        elif lab.get(n['part']) in PIT:
+        elif lab.get(n['part']) in PIT + ['vox']:
             rows.append([lab[n['part']], round(s, 2), round(min(n['dur'] * 4, 128 - s), 2), n['midi'], n['vel'], None, []])
     # two tracks playing the same part note for note (a doubled bass, a layered kit: 12% of the bass rows before this) count once
     seen = set(); uniq = []
@@ -125,8 +139,10 @@ def section(path, world, fid):
         if k not in seen: seen.add(k); uniq.append(r)
     rows = uniq
     have = {r[0] for r in rows}
-    if 'bass' not in have or len(have & set(PIT)) < 3: return None
-    return {'id': fid, 'world': world, 'bars': [b0 + 1, b0 + 8], 'of': nb, 'parts': sorted(have), 'notes': sorted(rows, key=lambda r: r[1])}
+    if 'bass' not in have or len(have & set(PIT + ['vox'])) < 3: return None
+    out = {'id': fid, 'world': world, 'bars': [b0 + 1, b0 + 8], 'of': nb, 'parts': sorted(have), 'notes': sorted(rows, key=lambda r: r[1])}
+    if rk: out['roles'] = rk
+    return out
 
 
 def main(a):
@@ -139,6 +155,8 @@ def main(a):
             v = [m[k] for m in M if m.get(k) is not None]
             if len(v) >= 10: out[k] = {'records8': round(st.median(v), 1), 'q1': round(st.quantiles(v, n=4)[0], 1), 'q3': round(st.quantiles(v, n=4)[2], 1), 'n': len(v)}
         print(json.dumps(out, indent=1)); return
+    global ROLES
+    if '--roles' in a: i = a.index('--roles'); ROLES = json.load(open(a[i + 1])); del a[i:i + 2]
     root = a[0]
     exc = {e['file'] for e in json.load(open(os.path.join(HERE, '..', 'corpus-clean', 'excluded.json')))['excluded']}
     out = []; skipped = collections.Counter()
