@@ -2495,6 +2495,27 @@ const TODAY = [
     sides: [true, false],
     seed: 10,
     pack: 'sunset'
+  },
+  /* CHORDS BATCH 2 stage C (2026-12-19, docs/handoffs/chords-batch2.md): THE BED SOUND. A quiet held chord under the stab
+     keys, on the chords' own bus (50l-keys-bed.js, KBEDSND). Read per step: the side switches live. Fresh f13, f68 (stab keys,
+     strings not holding: the two free grooves where the bed plays). */
+  {
+    id: 'kbed-f13-live',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · LIVE: A QUIET PAD UNDER THE STABS',
+    q: 'A new LIVE groove, the same cards and notes on both sides. On one side the keys play their stabs alone. On the other a second, quieter keyboard holds the chord underneath (a soft string-machine pad, gliding to the next chord), the way records put a pad under the piano or Rhodes stabs. Which groove would you rather hear again?',
+    kind: 'kbedsnd',
+    sides: [true, false],
+    grv: 'f13'
+  },
+  {
+    id: 'kbed-f68-italo',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · ITALO: A QUIET PAD UNDER THE STABS',
+    q: 'A new ITALO groove, the same cards and notes on both sides. On one side the keys play their stabs alone. On the other a second, quieter keyboard holds the chord underneath (a soft string-machine pad, gliding to the next chord), the way records put a pad under the piano or Rhodes stabs. Which groove would you rather hear again?',
+    kind: 'kbedsnd',
+    sides: [true, false],
+    grv: 'f68'
   }
 ];
 
@@ -2735,6 +2756,8 @@ const TODAY_KEEP = [
   'kone-f19-live',
   'kdens-f63-french',
   'kanchor-italo',
+  'kbed-f13-live' /* CHORDS BATCH 2 stage C (2026-12-19): the bed sound; fresh f13, f68 */,
+  'kbed-f68-italo',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2768,7 +2791,10 @@ const TODAY_NOW = [
   'kone-f71-italo',
   'kone-f19-live',
   'kdens-f63-french',
-  'kanchor-italo'
+  'kanchor-italo',
+  /* CHORDS BATCH 2 stage C (2026-12-19) */
+  'kbed-f13-live',
+  'kbed-f68-italo'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

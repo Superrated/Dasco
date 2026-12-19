@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.975';
+const VERSION = '1.976';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -777,8 +777,11 @@ const GM_DRUM = {
   PERC_GM = new Set(['cb', 'sh', 'tb', 'congaH', 'congaL']);
 /* v1.003 SOUNDING: the pitched notes every part has just started, so a chord part can check what the others play (rubGuard) */
 const SOUNDING = [];
+/* MT_NOSND: a note logged for the export and the lab but left out of SOUNDING, so no other part's guard steps around it
+   (the keys bed, 50l-keys-bed.js). A global, not a parameter: the lab's note capture wraps MT with five arguments */
+let MT_NOSND = false;
 function MT(part, t, notes, len, vel) {
-  if (part !== 'drums' && part !== 'perc') {
+  if (part !== 'drums' && part !== 'perc' && !MT_NOSND) {
     const a = Array.isArray(notes) ? notes : [notes];
     for (const m of a) if (isFinite(m)) SOUNDING.push([part, t, t + Math.max(0.05, len || 0.2), m]);
     if (SOUNDING.length > 480) SOUNDING.splice(0, SOUNDING.length - 320);

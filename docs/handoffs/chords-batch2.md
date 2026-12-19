@@ -133,6 +133,8 @@ Held cards (KEYS_HELD; the library starts 77 % of its bars on step 0): written 5
   Next: stage B in a fresh chat.
 - 2026-12-19 evening: **stage B built, beta v1.975** (below). Next: Wim's ear on the four TODAY items, then stage C (the bed sound) in a
   fresh chat.
+- 2026-12-19 evening: **stage C built, beta v1.976** (the bed sound, below), off by default. Next: Wim's ear on the six TODAY items
+  (B and C), then stage D (playing feel) in a fresh chat.
 
 ## Stage B (beta v1.975, 2026-12-19): what was built
 
@@ -169,3 +171,47 @@ forced: KONE ITALO keys chord tone on beat +1.3, clash -0.5; LIVE all within 0.5
 per side: `keysRebuild`), `kanchor-italo` (a seeded deal, TN_TRANS: side B takes only the keys from its own deal; seed 10, pack
 sunset, wurli both sides, around the one vs on the one). BEDS PER WORLD has no item: it changes the odds of what is offered, and the
 test deal plays the first card, which the bed rule never replaces.
+
+## Stage C (beta v1.976, 2026-12-19): the bed sound
+
+`src/js/50l-keys-bed.js`, flag `KBEDSND` (false = as before; **off by default**: Wim's ear decides first), reset by `tnResetAB()`.
+`kbedStep(x)` is called from `PLAY.keys` every step the keys play.
+
+- **When:** the keys card is a stab card (its stored pattern holds under `BED.T`, `bedCov`) on a stab sound (not pad / strings /
+  choir), and no strings card holds (one part per role, stage B). Not in the LIGHT prototype engine. A card can refuse it with
+  `spec.bed === 0`. In the saved and fresh grooves (86) it plays in 34: LIVE 13 of 27, ITALO 13 of 27, HOUSE 8 of 25.
+- **What:** the chord's triad (its first three tones as `applyScale` built them, so a softened dominant gives 1-3-5 or 1-4-5), 3 notes
+  between F3 and E4 (under the stabs, which sit above C4 since KEYS UP; over the bass). A triad tone a semitone or a major 7th from a
+  colour tone the band plays on that chord (the root under a maj7, the minor 3rd under a 9th) steps aside: another band tone that
+  rubs with nothing takes its place, else the bed holds 2 notes (21 % of bed chords). The colour stays with the stabs.
+- **The voices (processing power):** the worklet's string machine (`ev:'str'`, bus 0 = the chords' own output and ensemble),
+  registration 0.1 (the 8' footage only: one oscillator per voice instead of three at 0.25), gain 0.32 (about -10 dB under a pad
+  chord), attack 0.3 s, release 0.55 s. ONE bow of 3 voices from the pool of 10; at a chord change the same voices glide to the
+  nearest tone (`strMv`, 0.08 s), at every bar line their hold is extended (`strMv` with `len`); the hold always ends 2 16ths past
+  the bar, so a bed left behind dies within a bar. The worklet steals a bed voice (sid `kb..`) last (`strOn`, mi-worklet.js). Stop,
+  the song path's panic and `dropMI` clear the bed; a new audio clock (offline render) bows a new one.
+- **The note log:** the bed goes into MT (export, lab) but not into SOUNDING (`MT_NOSND`, 00-core.js), so no other part's play-time
+  guard steps around it. A first try with 3rd-5th-7th in SOUNDING made the guitar drop or move notes in 25 of 86 grooves; now
+  `notes.mjs` (86 grooves, bed on vs off) shows only keys notes changing. Calling the feel offset `x.f()` or a play-time view
+  `x.pat()` from the bed also moved other parts (they draw dice); the bed uses `x.t + x.sw` and the stored patterns.
+
+**Processing power** (Chrome, offline RICH renders of 8 bars, `perfRender`, the audio thread's ms per second of music, 10 runs each,
+alternating; a 2-core headless machine, so read the medians):
+
+| groove | bed off: best / median | bed on: best / median | change |
+|---|---|---|---|
+| f13 (LIVE, Rhodes stabs) | 379.1 / 388.1 | 392.1 / 401.5 | +3.4 % / +3.4 % |
+| f68 (ITALO) | 503.1 / 507.8 | 504.6 / 521.5 | +0.3 % / +2.7 % |
+
+Inside the budget (+5 %). With registration 0.25 (all three footages) f13 measured +6.7-8.1 % in 6 runs: over the budget, so the bed
+plays the single footage. The planner's cost is two cached pattern looks a step.
+
+**Scorecard** (`ab 'KBEDSND=true'`, 20 frozen fixtures, bed on vs off): keys chord tone on beat +2.4; clash (overlaps a semitone,
+major 7th or minor 9th away) keys +0.8, guitar +0.7, hook +1.9, bass +2.4, strings +0.2; out-of-key and rub unchanged. A held chord
+overlaps every passing and approach note: the clash rise is what any held part brings (before the rub rule above, guitar +3.8).
+
+**TODAY** (group THE CHORDS, kind `kbedsnd`, a live flip): `kbed-f13-live`, `kbed-f68-italo` (fresh f13, f68: the two free grooves
+where the bed plays). Test: `node tools/harness/run.mjs chords_c` (only keys notes added, held, F3-E4, chord tones, reset).
+
+Open for after Wim's ear: the bed's level and register by ear; a second bed colour (organ: the same voices at another registration,
+or the Plaits keys voices) per world; whether the bed should also play under a held-strings LINE card (today it only checks holding).

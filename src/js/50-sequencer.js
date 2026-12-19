@@ -132,6 +132,7 @@ function stop() {
   VB = null;
   handReset();
   lfoReset();
+  KBED.cur = null; /* the keys bed (50l-keys-bed.js): the panic ended its voices, the next play bows a new one */
   if (S.keyLift) keyLift(false);
   S.landDrop = null;
   keepAwake(false);
@@ -2117,6 +2118,7 @@ const PLAY = {
   },
   keys(x) {
     if (togOn(x)) return;
+    kbedStep(x); /* CHORDS BATCH 2 stage C: the bed under stab keys (50l-keys-bed.js, KBEDSND) */
     const kk = keysKind(),
       stabby = !SUSTAIN.has(kk);
     /* v1.444 SYNERGY BUILD: the chords hit every beat, louder each time, into the next section */

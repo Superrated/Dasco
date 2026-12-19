@@ -409,6 +409,7 @@ function hushThen(fn) {
   g.setTargetAtTime(0, t, 0.015);
   try {
     if (MI) MI.port.postMessage({ t: 0, ev: 'panic' });
+    KBED.cur = null; /* the keys bed bows again after a panic */
   } catch (e) {
     quiet(e);
   }

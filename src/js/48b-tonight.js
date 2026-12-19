@@ -107,6 +107,7 @@ const TN_SIDE = {
   kanchor: v => (v ? 'THE CHORDS LAND ON THE ONE' : 'AS DEALT BEFORE') /* CHORDS BATCH 2 stage B */,
   kdens: v => (v ? 'FOUR HITS A BAR' : 'THINNED AS BEFORE'),
   kone: v => (v ? 'SOME SINGLE NOTES' : 'CHORDS ONLY'),
+  kbedsnd: v => (v ? 'A PAD UNDER THE STABS' : 'STABS ALONE'),
   grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
@@ -189,6 +190,7 @@ function tnResetAB() {
   RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = false; /* RECORD FIT stage 3: the dealer rules on */
   RFIT_HARM_OFF = true; /* ... strict harmony built and measured inert (the parts already sit on chord tones): off */
   LOCKPASS_OFF = false; /* THE LOCK PASS (24b-talk.js): each new layer adapts the earlier ones (beta, waits for Wim's ear) */
+  KBEDSND = false; /* CHORDS BATCH 2 stage C: the bed sound under stab keys, off by default (50l-keys-bed.js) */
   KBED_OLD = KANCHOR_OFF = KDENS_OFF = KONE_OFF = false; /* CHORDS BATCH 2 stage B: beds per world, the bar anchor, keys density, single notes (beta, wait for Wim's ear) */
   SHAPEFILL_ON = false; /* PHASE 4b SHAPE FILLER (47h-shapefill.js): off until Wim has judged it; its items set their side */
   BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* THE GLUE: a bed in every groove, the band's shared pushes, the longer bass (beta, wait for Wim's ear) */
@@ -334,7 +336,7 @@ const TN_TRANS = {
     rfhook: ['lead'] /* RECORD FIT stage 4 step 2: the hook the dealer picks with or without the judge (47g-rfit-hook.js) */,
     kanchor: ['keys'] /* CHORDS BATCH 2 stage B: the keys the dealer picks with or without the bar anchor */
   },
-  TN_KB = { kanchor: 1, kdens: 1, kone: 1 } /* CHORDS BATCH 2 stage B kinds */,
+  TN_KB = { kanchor: 1, kdens: 1, kone: 1, kbedsnd: 1 } /* CHORDS BATCH 2 stage B kinds */,
   TN_PART_KEYS = {
     keys: ['keysSound', 'keysTop', 'keysLift', 'parallel', 'passing', 'slotBass'],
     chank: ['gtrSnd', 'gtrDbl', 'wah'],
@@ -432,6 +434,7 @@ function tnSetup(x) {
   /* CHORDS BATCH 2 stage B: every item from before deals and plays its keys as it was built; its own items play the band
      as it ships (the glue, the lock pass and the record-fit rules on, the other stage B pieces on) with their own side set */
   KBED_OLD = KANCHOR_OFF = KDENS_OFF = KONE_OFF = !TN_KB[x.kind];
+  KBEDSND = false;
   if (TN_KB[x.kind]) {
     BED_OFF = PUSH_OFF = BASSHOLD_OFF = LOCKPASS_OFF = false;
     RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = RFIT_HOOK_OFF = false;
@@ -439,6 +442,7 @@ function tnSetup(x) {
     if (x.kind === 'kanchor') KANCHOR_OFF = off;
     if (x.kind === 'kdens') KDENS_OFF = off;
     if (x.kind === 'kone') KONE_OFF = off;
+    if (x.kind === 'kbedsnd') KBEDSND = !off; /* stage C: read per step, the side switches live */
   }
   /* PHASE 4b SHAPE FILLER: every item from before plays its hook as written; its own items set their side (patFor re-fills) */
   SHAPEFILL_ON = x.kind === 'shapefill' ? !!x.sides[TN && TN.side ? TN.side : 0] : false;
@@ -847,6 +851,8 @@ function tnApply(x, side) {
   } else if (x.kind === 'ansfit') {
     ANSFIT_OFF = !v; /* THE FITTER: the strings pattern is fitted again (patFor) and the pass reads the flag per note */
     dropCache('hstr');
+  } else if (x.kind === 'kbedsnd') {
+    KBEDSND = !!v; /* CHORDS BATCH 2 stage C: the bed is read per step (kbedStep), so the side switches live */
   } else if (x.kind === 'kdens' || x.kind === 'kone') {
     /* CHORDS BATCH 2 stage B: the keys rebuilt from their card with or without the piece, the rest of the groove stays */
     if (x.kind === 'kdens') KDENS_OFF = !v;

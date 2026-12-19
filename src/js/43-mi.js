@@ -112,6 +112,7 @@ async function initMI() {
   }
 }
 function dropMI() {
+  if (typeof KBED !== 'undefined') KBED.cur = null; /* the keys bed's voices go with the engine */
   if (MI) {
     try {
       MI.port.postMessage({ t: 0, ev: 'panic' });
