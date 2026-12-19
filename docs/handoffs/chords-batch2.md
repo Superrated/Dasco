@@ -44,6 +44,79 @@ render time; report the number). Off by default per card first; TODAY item in tw
 node per note). Piano pedal: a held chord rings into the next instead of stopping at its gate (gate lengthened to the
 next chord when the card's feel is legato; no extra voices beyond the polyphony cap). Same perf check. TODAY items.
 
+## Stage A finding (2026-12-19, beta 357e8b5, no sound change)
+
+Tool: `node tools/lab/keys_layers.mjs --world=W --n=200` + `python3 tools/lab/keys_layers.py out*.json`: 200 deals
+per world, the keys at every layer of their path (written rhythm, GEN.keys, the card's knobs, the stored pattern
+after `balance()`, `patFor` fit, what `PLAY.keys` reads through `shapePatPass`, the MT log), with a reason for every
+read hit that stayed silent. Groups = one 16th step of the keys (the stabs study's 0.06-beat onset groups). Ablations
+were run at `--n=60` with `--pre`, on LIVE and ITALO. The ruler is the 2026-12-12 stabs study: records 62 % step-0 bars,
+41.7 % quarter grid, 25 % odd 16ths, 4 groups a bar, 36 % 1-2-note groups.
+
+**Which kind of card gets picked matters most.** THE GLUE's bed rule (`bedStep`) puts 2 beds among the 4 keys cards in
+97-100 % of deals. A user picking at random then gets a stab card in only 26-37 % of grooves:
+
+| world | stab / held / pad picked | played: groups a bar median (mean) | step-0 bars | quarter | odd 16ths | 1-note / 1-2-note groups |
+|---|---|---|---|---|---|---|
+| LIVE | 53 / 113 / 34 | 2 (2.1) | 38 % | 36 % | 20 % | 0.2 / 21 % |
+| ITALO | 70 / 60 / 70 | 2 (2.2) | 50 % | 43 % | 18 % | 0.2 / 23 % |
+| HOUSE | 63 / 87 / 50 | 2 (1.9) | 46 % | 39 % | 21 % | 0.1 / 13 % |
+| BOOGIE | 73 / 102 / 25 | 2 (2.2) | 39 % | 34 % | 23 % | 0.1 / 19 % |
+
+Since the study (step 0 at 14 %), the beds have lifted the anchor to 38-50 %, but they keep density at a median of 2.
+
+**Stab cards, layer by layer** (step-0 bars · mean groups a bar):
+
+| world | library (stab sounds) | written (dealt) | stored (after balance) | sequencer reads | played |
+|---|---|---|---|---|---|
+| LIVE | 34 % · 3.8 | **8 %** · 4.0 | 8 % · **2.8** | 9 % · 2.7 | 7 % · 2.5 |
+| ITALO | 34 % · 3.8 | 24 % · 3.9 | 24 % · **3.1** | 18 % · 2.9 | 18 % · 2.7 |
+| HOUSE | 35 % · 3.8 | 30 % · 3.9 | 30 % · **2.7** | 25 % · 2.6 | 22 % · 2.4 |
+| BOOGIE | 35 % · 3.8 | 20 % · 4.0 | 20 % · **2.7** | 16 % · 2.7 | 15 % · 2.5 |
+
+Held cards (KEYS_HELD; the library starts 77 % of its bars on step 0): written 59-69 %, played 42-52 %. Pads: stored
+100 %, played 71-80 %.
+
+**Where the hits and the anchor get lost**
+
+1. **The anchor is lost first in the deal, through the keys' fit score.** `fitScore0` takes 0.8 × the overlap of the
+   keys' onsets with the bass's onsets (v1.460). The rewritten bass lands on beat one, so any rhythm that plays step 0
+   scores lower. Turning the keys' fit score off took LIVE stab cards from 4 % to **38 %** step-0 (ITALO 23 → 29 %).
+   With the RECORD FIT sync/lock terms off: no change. When the keys are dealt the hook isn't chosen yet, and the kick
+   term skips step 0, so the bass term is the cause. That last step is inferred: the term wasn't switched off on its own.
+2. **The glue's shared pushes take step 0 from held cards and pads.** `pushPat` moves the one to the "a" of beat 4
+   before it. With `PUSH_OFF`: held cards 43 → 63 % (LIVE) and 46 → 57 % (ITALO), pads 75 → 100 % and 85 → 96 %;
+   all classes played 38 → 53 % and 48 → 56 %.
+3. **Density is lost in `balance()`**, the busyness rule (24-generators.js). With more than 4 busy parts, the keys keep only
+   steps 0/4/8/12 and 6/14. The stab median falls from 4 to 2-3 groups a bar. With `BUSY_AT.keys=999`, stab cards play a
+   mean of 3.5 (LIVE) and 3.4 (ITALO) groups a bar instead of 2.6, and all classes 2.4 / 2.5 instead of 2.0.
+4. **The library writes the anchor too rarely.** Its stab rhythms play step 0 in 34 % of bars, the quarter grid at 21 %
+   and the offbeat 8th at 50 %. 17 of 18 Rhodes rhythms are ≥ 60 % off the quarter. 92-100 % of dealt stab cards play
+   ≥ 55 % off the quarter, so the v1.477 rule that forces off-beat cards has nothing left to change (`keysDealOff`
+   off: no change). Density as written (median 4) already matches the records.
+5. **The suspect, lead avoidance, is real but small.** The room for the hook (`s%4==3` and odd 16ths while the hook
+   plays) silences 7-10 % of the stab hits the sequencer reads, almost never step 0. "Step 0 already pushed" accounts
+   for 1-2 % of held hits. The talk map, phrase-end owner and eight bars (`PHRASE_OWN_OLD`, `EIGHT_OLD`) change nothing.
+   **The lock pass helps:** it moves stab hits onto the quarter grid (with it off: quarter 30 → 19 %, odd 16ths
+   24 → 37 %, LIVE stab step 0 6 → 1 %).
+6. **Single notes are never written.** 1-note groups make up 0.1-0.3 % at every layer: no library figure, generator or voicing
+   writes one. This is a gap in what exists, not a loss along the path. The 2-note groups (13-23 %) come from the
+   voicing funnel (`underHook`, the cap), not from comping. Single notes need new content in stage B.
+
+**What follows for stage B** (to decide there; general rules per world):
+- Anchor (`KANCHOR_OFF`): in the keys' fit score, drop the penalty for sharing step 0 with the bass (records land the keys
+  with the bass on the one; RECORD FIT's interlock says the same). Let the glue's pushes leave step 0 to the part that
+  anchors the bar (a held keys card or a pad) instead of pushing every part. The pushes are a shipped-but-undecided
+  glue piece, so this goes behind a flag. Optionally lean the stab deal toward library rhythms that play step 0.
+- Density (`KDENS_OFF`): `balance()` stops thinning dealt keys below about 4 groups a bar; perc or the hook take the
+  cut instead. The bed share is a separate question: measured as comping, a bed counts 1-2 groups a bar by design. So
+  judge density on stab cards against the records' 4, or deal 1 bed in 4 rather than 2. This one needs Wim (it changes
+  a glue rule).
+- Single notes (`KONE_OFF`): new grammar. In the arp worlds (ITALO), a stab card plays the top voice alone on the
+  in-between 16ths. In the stab worlds (LIVE), a few one-note figures go in among the rhythms.
+
 ## State
 
-- 2026-12-19: lane opened, nothing built. Next: stage A.
+- 2026-12-19: lane opened, nothing built.
+- 2026-12-19 evening: **stage A done** (finding above, tool `tools/lab/keys_layers.mjs` / `.py`). Next: stage B in a
+  fresh chat, starting from "What follows for stage B". One question goes to Wim first: keep 2 beds in 4, or 1?

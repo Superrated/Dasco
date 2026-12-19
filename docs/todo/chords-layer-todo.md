@@ -1,6 +1,6 @@
 # Chords layer to-do
 
-- [ ] 2026-12-19 CHORDS BATCH 2 (Wim: go ahead on 1-5, mind the processing power; 6 parked in song mode): single-note comping, anchor the bar, density, a bed sound under the stabs, Rhodes bark + piano pedal. Plan and stages: `docs/handoffs/chords-batch2.md`. Next: stage A (measure).
+- [ ] 2026-12-19 CHORDS BATCH 2 (Wim: go ahead on 1-5, mind the processing power; 6 parked in song mode): single-note comping, anchor the bar, density, a bed sound under the stabs, Rhodes bark + piano pedal. Plan and stages: `docs/handoffs/chords-batch2.md`. Stage A done (2026-12-19): the anchor is lost in the deal (keys fit score's bass-overlap term) and to the glue pushes, density to `balance()` thinning and the 2-in-4 beds; lead avoidance is only 7-10 % of stab hits; single notes are never written. Next: stage B.
 - [x] v1.974 (beta): the chord names on the roll are the chord buttons (CHORDS row gone, `CHORD_ROW`); FILTER LFO per part (v1.972-v1.974, PER CHORD speed).
 
 - [x] main v1.964: KEYS ABOVE THE GUITAR shipped (`KEYSUP_OFF` deleted; Wim LIVE strong, ITALO slight for as before).
