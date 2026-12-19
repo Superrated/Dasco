@@ -118,5 +118,16 @@ Held cards (KEYS_HELD; the library starts 77 % of its bars on step 0): written 5
 ## State
 
 - 2026-12-19: lane opened, nothing built.
-- 2026-12-19 evening: **stage A done** (finding above, tool `tools/lab/keys_layers.mjs` / `.py`). Next: stage B in a
-  fresh chat, starting from "What follows for stage B". One question goes to Wim first: keep 2 beds in 4, or 1?
+- 2026-12-19 evening: **stage A done** (finding above, tool `tools/lab/keys_layers.mjs` / `.py`).
+- **Wim's decision (2026-12-19, 19:21), "yes as you say":** stage B builds all four, each behind its own flag with TODAY items:
+  1. **Beds per world:** 1 bed among the 4 keys cards in LIVE, BOOGIE and HOUSE. ITALO keeps 2, because string-synth
+     pads are part of its genre. The PHILLY pack also keeps 2: its strings play lines, never blocks of held chords, so
+     the bed has to come from the keys. When stab keys are picked, the strings step's holding cards stay the bed
+     (`bedStep`). Reasons: one part per role (the pad is the keys OR the strings), and some part holds on 92 % of the
+     16ths against 59 % on records (the glue overshoot).
+  2. **Anchor:** the keys' fit score stops penalising a chord that lands with the bass on step 0. The glue pushes leave
+     step 0 to at least one part, the one that anchors the bar.
+  3. **Density:** `balance()` stops thinning dealt keys below about 4 groups a bar.
+  4. **Single notes:** ITALO stab cards play the top voice alone on the 16ths between chords. LIVE gets a few one-note
+     figures.
+  Next: stage B in a fresh chat.
