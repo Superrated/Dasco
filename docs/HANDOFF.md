@@ -54,7 +54,8 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   by default, `50l-keys-bed.js`): under a stab keys card, when no strings card holds. v1 (3 notes held through) "overdid it"
   (Wim); **v1.977 v2**: a short soft swell, 2 notes, -8 dB, where a chord starts and each bar line. No other part's notes move.
   Found: a groove dealt today pairs stab keys with a holding strings card (the glue), so the pad plays in none of 15 new
-  deals, only when the user swaps the strings card. TODAY `kbed2-*`. Next: Wim's ear, then stage D (Rhodes bark, piano pedal).
+  deals, only when the user swaps the strings card. TODAY `kbed2-*`. Next: **stage C2, HOUSE harmony** (m7/m9 palette, softened dominant, 3-4 progression cards; spec in
+  the lane file), then stage D (Rhodes bark, piano pedal).
 - **Bass cards** (`docs/handoffs/bass-cards.md`): rewrite kept (v1.940), pins off, ITALO AIR on moving pulses.
 - **Align-to-corpus** (`docs/align-to-corpus-plan.md`, stages A-G, ended v1.932): A one owner per phrase end, B eight
   bars, E the layers agree (`HARM`), F the hook moves by step, G guitar variety on; C off by Wim's ear; D bass/chords spread

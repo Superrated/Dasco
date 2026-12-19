@@ -40,6 +40,26 @@ cap the bed's voices (e.g. 3 notes, one held chord per chord change, no per-16th
 perf test (RICH line, everything playing) before/after and keep the cost under a stated budget (e.g. +5 % of the RICH
 render time; report the number). Off by default per card first; TODAY item in two worlds.
 
+**C2. HOUSE harmony (Wim 2026-12-19 21:51: "Before" stage D).** Wim's checklist (house chord shapes, progressions, habits)
+against the code (checked 2026-12-19, beta v1.977); build in this order, each behind a flag with TODAY items on fresh grooves:
+1. **The HOUSE colour palette** (his Dec 17 decision "HOUSE m7/m9 stabs", never built): `00c-harmony.js` `HARM.worlds` leaves
+   'french' out, so HOUSE keeps the old `wcol` weights in `46a-cards.js` (~line 997: nine 0.42, quartal 0.18, sus 0.14,
+   seven 0.12, six 0.05, spread 0.06). Wanted: m7 / maj7 stabs, 9ths as "sauce" on some chords, a triad mixed in ("strip the
+   7th off one chord if the stack gets syrupy"). Add 'french' (and 'ny'?) to `HARM` with its own `col` row.
+2. **Soften the dominant in HOUSE**: `HARM.dom` per world (`harmDom` / `domSoften`); in aeolian the bVII is still a full
+   dominant 9th in HOUSE; his list plays a plain triad there (Am7 - G - Fmaj7 - G). Likely 'six' (= no 7th) for HOUSE.
+3. **Progression cards for HOUSE** (`VIBES` in 46a-cards.js; the HOUSE world's `vibes` list in 46-cards-data.js ~line 603,
+   CH 0..5 = i, III, iv, v, VI, VII in aeolian):
+   - i7-VI-III-VII = MIDNIGHT DRIVE [0,4,1,5]: exists, dealt in ITALO only: add to HOUSE.
+   - i7-VII-VI-VII = MIDNIGHT RUN [0,5,4,5]: exists, in no world's list: add to HOUSE.
+   - ii7-V7-Imaj7(-Imaj7), relative major = iv-VII-III-III [2,5,1,1]: missing (TWO-FIVE [11,10,0,0] is the major-key
+     shape, LIVE/BOOGIE). Append a card.
+   - VI-v7-i7 [4,3,0,0]: missing. Append a card.
+   Cards are appended, never renumbered. Check `vibePick`'s guards (chordOutside, the minor-7 weighting) still deal them.
+4. Already fine, no work: voice leading (`vlead`; but stage D's top line / open voicing skip HOUSE, `SPREAD.worlds`), short
+   stab tails (gate band), the sound swap (HOUSE PIANO, M1 piano, organs, pads, EPs).
+Measure: `chordlook.py` / `harmlook.py` on lab deals per world (7ths share, tritones), scorecard `ab` per flag.
+
 **D. Playing feel (5).** Rhodes bark: velocity opens the voice's own drive / brightness (a per-note parameter, no new
 node per note). Piano pedal: a held chord rings into the next instead of stopping at its gate (gate lengthened to the
 next chord when the card's feel is legato; no extra voices beyond the polyphony cap). Same perf check. TODAY items.
@@ -229,3 +249,5 @@ keys picked, the glue's bed rule makes every strings card on offer a holding one
 strings card's way. So in a new deal the strings are the bed under stabs; the keys pad only plays when the user swaps the
 strings card for one that doesn't hold. The v2 items reuse f13 and f68 (the only fresh grooves where it plays), not fresh ones.
 If Wim likes the swell: decide whether the strings step should still be forced to hold under stab keys (one part per role).
+
+Next (Wim 2026-12-19 21:51): **stage C2, HOUSE harmony** (spec above, under Stages), before stage D. Fresh chat.
