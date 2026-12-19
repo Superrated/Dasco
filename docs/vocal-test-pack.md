@@ -36,7 +36,7 @@ KEY MATCH tunes them to the groove) and are then kept in the vocal library for e
 |---|---|---|---|
 | `call-ooh-1bar` | "ooh ooh ooh", then a bar of silence | E4 (q) D4 (8th) C4 (8th) A3 (half) · rest | 2 bars |
 | `call-ooh-2bar` | a 2-bar "ooh" melody, then 2 bars of silence | bar 1: A3 C4 D4 E4 (quarters); bar 2: D4 (half) C4 (half) · 2 bars rest | 4 bars |
-| `call-comeon` | "come on, come on" sung, then a bar of silence | E4 E4 (8ths, on 1 and the and) D4 E4 (8ths) G4 (half) · rest | 2 bars |
+| `call-comeon` | "come on, come on, yeah" sung, then a bar of silence | E4 E4 (8ths, on 1 and the and) D4 E4 (8ths) G4 (half, "yeah") · rest | 2 bars |
 | `call-allnight` | "all night long" sung, then a bar of silence | C4 (q) D4 (q) E4 (half, slight fall at the end) · rest | 2 bars |
 | `verse-hum-8bar` | an 8-bar hummed/"ooh" line in phrases: sings bars 1-2, rest bar 3, sings bar 4, rests 5, sings 6-7, rest 8 | pentatonic, stepwise, A3-E4, ends on A3 in bar 7 | 8 bars (16 s) |
 
@@ -68,6 +68,12 @@ KEY MATCH tunes them to the groove) and are then kept in the vocal library for e
 - **D** short vocals: a one-word ad-lib should not silence a whole hook phrase for long; the seats (brass, organ, lick,
   arp) should step around the stabs.
 - Any file: BIG MIC (`vox-big-mic`) on a take that was not recorded on the phone.
+
+## As MIDI (Synthesizer V)
+
+`python3 tools/vocal-pack/make_midi.py OUTDIR` writes all 20 files as MIDI (120 BPM, A minor, one lyric per note, each
+file exactly its length; the choir as 4 tracks). Import into Synthesizer V Studio 2 Pro, pick the voice, render, export WAV
+with the same name.
 
 ## Prompting tips for the generator
 
