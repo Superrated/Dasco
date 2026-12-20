@@ -45,8 +45,13 @@ write hook shapes that sound more like a hook than the hand-written skeletons, o
 `out/ranked-weighted-*.json`, table in the README): grammar kept LIVE 74, ITALO 69, HOUSE 57 (batch 3 94 / 29 / 90); top 30
 grammar / batch 3: LIVE 27 / 3, ITALO 26 / 4, HOUSE 10 / 20. The LIVE portability gap is closed by the corrected test.
 
+**First ear test ON BETA v2.009 (2026-12-20):** six TODAY items, the best grammar card per family per world vs the
+groove's own premade hook card, both through the shape filler (`fill: true`): `gram-f124-live-252` / `-219` (vs OPEN
+WINDOW), `gram-f125-italo-099` / `-200` (vs LATE SUMMER), `gram-f132-french-070` / `-040` (vs ARCH MOTIF). Cards in beta's
+`src/js/21c-hook-gram.js` (pushed into HOOK_GEN, never dealt). Waits for Wim's ear.
+
 **Next steps (a fresh chat per stage, from this file):**
-1. Shortlist: `tools/hookgen/pick.py` with role caps from `out/ranked-weighted-*.json` (both families, both generators), listen-check none;
+1. DONE (six items above). Was: shortlist `tools/hookgen/pick.py` with role caps from `out/ranked-weighted-*.json` (both families, both generators), listen-check none;
    then 6-8 TODAY items on fresh grooves (kind `hookgen`, SHAPEFILL on the grammar side), grammar card vs the dealt hook,
    with `TODAY_FRESH_USED` updated. That is the first ear test of the lane.
 2. Close the gaps above only if Wim's ear says the grammar cards are worth it.
