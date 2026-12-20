@@ -25,7 +25,7 @@ const part = (N, p) => JSON.stringify(N.filter(n => n[0] === p));
 export function register(t) {
   t.test('record_fit_keys_up_closes_the_keys_above_c4', async () => {
     /* KEYS UP shipped at the main publish (2026-12-19, Wim's strong blind win): KEYSUP_OFF and the old keys are gone */
-    const neu = await plan('f10', ''),
+    const neu = await plan('f10', 'KBEDSND=false'), /* the bed under the stabs (on since 2026-12-20) is a low pad by design, not the chords */
       kn = of(neu, 'keys');
     assert.ok(kn.length, 'the groove has keys');
     assert.ok(kn[0] >= 60, `nothing of the chords under C4: ${kn[0]}`);

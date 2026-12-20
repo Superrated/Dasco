@@ -26,7 +26,7 @@
    compressor and the echo are unplugged while at zero; the phaser's filters are k-rate. Measured on the RICH line, see the
    lane file. */
 let KAMP_OFF = false,
-  KECHO_OFF = false,
+  KECHO_OFF = true /* Wim's ear 2026-12-20: AS BEFORE won strongly over the chords' echo (f72): off, the A/B stays */,
   KCOMP_OFF = false,
   KPHASE_OLD = false,
   KBARK_OLD = false,

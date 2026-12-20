@@ -26,7 +26,7 @@
 
    KBEDSND: false = as before (off by default first, Wim's ear decides; TODAY group THE CHORDS). A card can refuse
    the bed with `spec.bed === 0`. */
-let KBEDSND = false;
+let KBEDSND = true; /* Wim's ear 2026-12-20 (v2.002 export): A PAD UNDER THE STABS won twice (ITALO f68, LIVE f13, slight, blind) */
 /* v1 (v1.976): 3 notes held through every chord, gain 0.32. v2: 2 notes, a swell of hold 16ths, gain 0.13 (-8 dB) */
 const KBED = {
   lo: 53,

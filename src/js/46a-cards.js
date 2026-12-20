@@ -188,7 +188,9 @@ function progRate(v) {
    until now), i-VII-VI-VII (MIDNIGHT RUN, in no world's list) and the two new house cards. The records' shares per shape
    (progTargets) still rule: house packs deal few 4-chord cards (garage 4 %, jack 1 %, paris 18 % of blocks). PROGH_OFF = as before */
 let PROGH_OFF = false;
-const PROGH = ['MIDNIGHT DRIVE', 'MIDNIGHT RUN', 'TWO-FIVE HOME', 'DEEP DESCENT'];
+/* Wim's ear 2026-12-20 (v2.002 export, slight, blind): DEEP DESCENT beat the dealt chords, TWO-FIVE HOME and MIDNIGHT RUN lost
+   to them: those two are no longer added to HOUSE (their cards stay for SONG packs and the TODAY items) */
+const PROGH = ['MIDNIGHT DRIVE', 'DEEP DESCENT'];
 const proghOn = () => !PROGH_OFF && S.world === 'french';
 /* SCALE DEAL stage 1: true when a progression loops a half-diminished chord in the dealt scale (the iiø turnaround,
    index 18, is spice on purpose and does not count) */

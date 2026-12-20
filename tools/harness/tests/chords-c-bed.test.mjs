@@ -49,7 +49,7 @@ export function register(t) {
       'chord tones (a colour tone only where a triad tone would rub): ' + JSON.stringify(r.bed)
     );
     assert.equal(r.gone, 0, 'no other note changes or goes: ' + JSON.stringify(r.goneL));
-    assert.equal(r.reset, false, 'tnResetAB switches the bed off');
+    assert.equal(r.reset, true, 'tnResetAB switches the bed on (Wim\'s ear 2026-12-20: the pad under the stabs won)');
   });
 }
 

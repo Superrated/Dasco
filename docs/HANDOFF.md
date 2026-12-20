@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.964, beta v1.998)
+## Now (main v1.964, beta v2.004)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -56,9 +56,14 @@ read GitHub's Chrome run with `sh tools/ci.sh`; batch small fixes. Open: replace
 sounds and mix sound good; Dasco's own notes are picked out blind three of three. Wim: the give-away is **the hook and the parts
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
 
-**Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js):** the chords (vapoly, kbed3,
-progh, hharm, kfx-* x12), JUNO (juno-*, juno-up-* x11) and PHYSICAL BRASS (brphys-*) items; the list in `TODAY_NOW` is the
-truth. Rated exports: `docs/listening/`. Older TODAY lines: `docs/handoff-archive/HANDOFF-until-2026-12-20.md`.
+**Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js):** the two ITALO synth-arp
+items (seat-arp-*). The v2.002 forty were rated 40/40 on 2026-12-20 (`docs/listening/today-2026-12-20-v2.002-chords-juno-brass.txt`)
+and acted on in v2.004: wins stay or became defaults (VA POLY in tune strong; pad under the stabs `KBEDSND` now ON; DEEP DESCENT;
+m7/maj7 house stabs; AMP; bark; phaser in tempo strong; SPACE both; rolled chords; piano velocity layers; JUNO PLUCK = the
+106 pluck now; PHYSICAL BRASS x3; SCALE DEAL x3), losses switched off (the chords' echo `KECHO_OFF` true, lost strongly;
+TWO-FIVE HOME and MIDNIGHT RUN no longer added to HOUSE), the TAL upgrades lost 7 of 11 to the originals (they stay `cand`,
+undealt; Wim on WARM BRASS: "too much tremolo"; ITALO SQUARE: "in between would be good"), draws stay as shipped (softened
+dominant, compression, pedal, spread wide, clav release, JUNO POLY/LEAD 106).
 
 **Tools (fast testing, v1.949)**: `sh tools/quickcheck.sh` (harness, changed tests, core, Node scorecard vs origin/beta);
 `scorecard.py ab 'FLAG=true'`; strings deal gate `node tools/lab/strdeal.mjs --n=50 | python3 tools/lab/fitgate.py`; deal lab

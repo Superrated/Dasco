@@ -2774,7 +2774,9 @@ const TODAY_KEEP = [
   'eight-hook-r7',
   'progdim-f111-french',
   'progdim-f114-french',
-  'progdim-f112-live' /* SCALE DEAL stage 1 (2026-12-20): the progression guard; fresh f111, f114, f112 */
+  'progdim-f112-live' /* SCALE DEAL stage 1 (2026-12-20): the progression guard; fresh f111, f114, f112 */,
+  'seat-arp-f107-italo',
+  'seat-arp-f110-italo' /* v2.002 THE SYNTH ARP IN ITALO: they were in TODAY_NOW but not here, so the sheet never showed them (fixed v2.004) */
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -2795,52 +2797,8 @@ const TODAY_NOW = [
      (docs/listening/today-2026-12-19-v1.962-shape-cards.txt, 95/97 rated; shape-f67-live and seat-lick-f4-live left
      unrated). Definitions, flags, ratings and tests stay; add an id here to bring an item back. */
   /* the v1.978 seven are rated (docs/listening/today-2026-12-19-v1.978-chords.txt) and parked */
-  'vapoly-f71-italo' /* first: Wim asked for this before anything else */,
-  'kbed3-f68-italo',
-  'kbed3-f13-live',
-  /* stage C2: the house progressions */
-  'progh-f54-french',
-  'progh-f60-french',
-  'progh-f66-french',
-  'hharm-col-f78-french',
-  'hharm-dom-f75-french',
-  /* CHORDS stage D: the keys' feel and effects */
-  'kfx-amp-f97-live',
-  'kfx-bark-f80-italo',
-  'kfx-comp-f74-italo',
-  'kfx-pedal-f70-live',
-  'kfx-echo-f72-french',
-  'kfx-phase-f77-italo',
-  'kfx-space-f94-live',
-  'kfx-space-f102-french',
-  'kfx-roll-f101-italo',
-  'kfx-vel-f98-italo',
-  'kfx-wide-f100-live',
-  'kfx-rel-f96-french',
-  /* JUNO LANE stage 1 */
-  'juno-poly-f84-french',
-  'juno-pluck-f83-italo',
-  'juno-lead-f61-live',
-  /* JUNO LANE stage 2b: the TAL upgrades */
-  'juno-up-junopoly-f81-french',
-  'juno-up-junopluck-f86-italo',
-  'juno-up-polystab-f79-live',
-  'juno-up-frenchfilter-f90-french',
-  'juno-up-fatsoft-f64-live',
-  'juno-up-warmbrass-f58-live',
-  'juno-up-softhorns-f76-live',
-  'juno-up-silkpoly-f59-italo',
-  'juno-up-velvetstab-f73-live',
-  'juno-up-nupluck-f62-italo',
-  'juno-up-italosq-f89-italo',
-  /* PHYSICAL BRASS */
-  'brphys-f103-live',
-  'brphys-f92-italo',
-  'brphys-f87-french',
-  /* SCALE DEAL stage 1: the progression guard */
-  'progdim-f111-french',
-  'progdim-f114-french',
-  'progdim-f112-live',
+  /* the v2.002 forty (chords, HOUSE harmony, keys FX, JUNO, PHYSICAL BRASS, SCALE DEAL) are rated, 40/40
+     (docs/listening/today-2026-12-20-v2.002-chords-juno-brass.txt) and parked */
   /* THE SYNTH ARP IN ITALO (2026-12-20) */
   'seat-arp-f107-italo',
   'seat-arp-f110-italo'

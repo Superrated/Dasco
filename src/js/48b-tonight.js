@@ -182,9 +182,9 @@ function tnResetAB() {
   PROGH_OFF = false; /* CHORDS BATCH 2 stage C2: the house progressions (46a-cards.js) */
   HARM_HOUSE_OFF = false; /* stage C2: the HOUSE colour palette and softened dominant (00c-harmony.js) */
   KEYSDB_OLD = false; /* KEYS LOUDER (45-sounds.js): the chords +4 dB, shipped on beta; TODAY keyslv */
-  KBEDSND = false; /* CHORDS BATCH 2 stage C: the bed sound under stab keys, off by default (50l-keys-bed.js) */
+  KBEDSND = true; /* CHORDS BATCH 2 stage C: the bed sound under stab keys, on since Wim's ear 2026-12-20 (50l-keys-bed.js) */
+  KECHO_OFF = true; /* the chords' echo lost (Wim's ear 2026-12-20): off by default */
   KAMP_OFF =
-    KECHO_OFF =
     KCOMP_OFF =
     KPHASE_OLD =
     KBARK_OLD =
