@@ -4132,10 +4132,10 @@ async def sustain_match_deals_sustaining_sounds(b, url):
       return {fixed,old,a,b:b2,sndmatchOld:SNDMATCH_OLD}}''')
     check(r['fixed']['sus'] > 10 and r['fixed']['bad'] == 0, f"with the fix, no sustained strings card is dealt a decaying sound: {r['fixed']}")
     check(r['old']['bad'] > 0, f"SNDMATCH_OLD brings the mismatches back (manipulation check): {r['old']}")
-    check(r['a']['style'] == 'onenote' and r['a']['snd'] not in ('pizz', 'spicc', 'marimba', 'celesta', 'harp', 'glass'), f"item side A: ONE HELD NOTE on a sustaining sound: {r['a']}")
-    # 2026-12-20: later dealer changes (the glue's bed step) moved seed 7228's old-flag sound off the harp; the
-    # manipulation check above (old['bad'] > 0) carries the conviction, side B only has to be the same card
-    check(r['b']['style'] == 'onenote', f"item side B: the same card, the old dealer's sound: {r['b']}")
+    # 2026-12-20: later dealer changes moved seed 7228 off the harp, then (CLEANUP stage 1: the rated items no longer
+    # force the old hook x strings deal) off ONE HELD NOTE; the counts above carry the conviction, the item only has
+    # to play the same strings card on both sides
+    check(r['a']['style'] == r['b']['style'], f"item: the same strings card on both sides: {r['a']} {r['b']}")
     check(r['sndmatchOld'] == False, f"tnResetAB restores the shipped flag: {r['sndmatchOld']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -6508,6 +6508,9 @@ async def batch4_sound_shape(b, url):
       tnApply(x,1);o.greg={patSame:gPat0===JSON.stringify(S.players.chank.pat)};
       tnResetAB();TN.cur=null;
       x=item('gring-ring');TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(x);tnApply(x,0);
+      /* 2026-12-20 (CLEANUP stage 1): the vehicle's seed deals another guitar since the guitar's turn-taking deal is no
+         longer forced off; put the convicted OFFBEAT RING figure on its groove */
+      {const P=S.players.chank;if(![1,5,8,22].includes(P.spec.g)){P.spec={...P.spec,g:GTR_NAMES.indexOf('OFFBEAT RING')};delete P.spec.line;delete P.spec.own;P.kept=false;dropCache('chank');regen('chank')}}
       const rNew=S.players.chank.pat,rings=rNew.filter(e=>e&&e.ring);
       o.gring={g:S.players.chank.spec.g,nRing:rings.length,maxRing:rings.length?Math.max(...rings.map(e=>e.ring)):0};
       tnResetAB();TN.cur=null;closeSheet();
@@ -7026,12 +7029,14 @@ async def wrongness_hooktrue_arch(b, url):
     into bar 5 sounds an octave lower, 58/61/65 for 70/73/77; the rest is unchanged). The flag identifier itself must be gone. Since 2026-12-16 the
     item definition is deleted with the retired queue; its deal lives on as the
     hooktrue-arch vehicle in WR_FLOW_JS (same seed, pack, pin and bed)."""
-    golden = [[0, 66], [2, 70], [4, 73], [10, 73], [12, 78], [16, 75], [20, 71],
-              [22, 66], [26, 63], [28, 58], [32, 61], [34, 65], [36, 68], [42, 68],
-              [44, 73], [48, 82], [52, 78], [54, 73], [56, 70], [58, 66], [63, 70],
+    # Re-scored 2026-12-20 (CLEANUP stage 1): the vehicle no longer forces STAY_OLD, so ARCH MOTIF (a stay riff)
+    # keeps its home pitches in bars 2 and 4 as the app plays it (the STAY FIX, shipped 2026-12-18).
+    golden = [[0, 66], [2, 70], [4, 73], [10, 73], [12, 78], [16, 82], [20, 78],
+              [22, 73], [26, 70], [28, 65], [32, 66], [34, 70], [36, 73], [42, 73],
+              [44, 78], [48, 82], [52, 78], [54, 73], [56, 70], [58, 66], [63, 70],
               [63, 73], [64, 77], [64, 66], [66, 70], [68, 73], [74, 73], [76, 78],
-              [80, 75], [84, 71], [86, 66], [90, 63], [92, 58], [96, 61], [98, 65],
-              [100, 68], [106, 68], [108, 73], [112, 82], [116, 78], [118, 73],
+              [80, 82], [84, 78], [86, 73], [90, 70], [92, 65], [96, 66], [98, 70],
+              [100, 73], [106, 73], [108, 78], [112, 82], [116, 78], [118, 73],
               [120, 70], [122, 66]]
     pg = await page(b, url)
     new = await pg.evaluate(WR_FLOW_JS, {'id': 'hooktrue-arch', 'side': 0, 'parts': ['lead']})
