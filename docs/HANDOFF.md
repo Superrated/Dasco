@@ -67,13 +67,16 @@ f59, f62, f68 (ITALO), f54, f57, f60, f66 (FRENCH); append a batch (`fresh_groov
 - The audio has its own dice (`ARND`, 00-core.js, since 2026-12-17): `parity.py` gives 23/24 grooves equal Node vs Chrome; the
   one gap is a single hook note one step apart (seed 8179, steps 67/68), not the shared-random problem.
 - A re-applied saved groove rewrites perc/hook bars 5-8 once (`grooveApply`), so TODAY's cache keeps an item identical.
-- Chrome full suite on CI: **one red left, `hunt_fix_editor_copy_identity`** (red since before v1.953). Found: the card's
-  bass plays notes the written pattern does not hold (TIGHT FUNK: a written step-3 note sounds on step 2, step 35 dropped),
-  while START FROM WHAT I HAVE writes the pattern as written and "the app never moves your notes" keeps the copy as
-  written. So the copy differs from what the card played. Wim's call: should a copy keep the card's played variation
-  (bake it) or play as written (then the test's rule changes)? Not one of the glue flags (PUSH/LOCKPASS/BASSHOLD/BED
-  off all still differ). The other six reds of 2026-12-20 were stale tests, fixed (specimens moved by later dealer
-  changes, a fixed wait, an unpinned key). Flaky, not reds: `no_strong_beat_clashes` (fresh random deals by design, about 1
+- Chrome full suite on CI: **one red left, `hunt_fix_editor_copy_identity`** (red since before v1.953). **Why (found
+  2026-12-20):** five play-time passes reshape a dealt card while it plays and all stand down for notes the player owns
+  (`mayAlterPat` / `pushHere` / own-line checks: "the app never moves your notes"). START FROM WHAT I HAVE makes the copy
+  the player's own, so the copy plays the raw written pattern. On 15 test bass cards (0 identical): THE LOCK PASS
+  (`lockPat`: step 3 -> 2, 35 -> 34), PHRASE ENDS ONE OWNER (`pownUsual`: the card's bar-4/8 fill swapped for its usual bar;
+  the copy plays the written fill, steps 56-63), EIGHT BARS (`ebPat`, bars 2/3/6/7), the GLUE pushes (`pushPat`) and the bass
+  pass (re-pitches). With all five off for both: 10 of 15 identical. The rest is a copy bug: ONE-NOTE PUMP cards hold
+  their pump note over the chord change (bars 3/7 and the step-14 approach into them), the copy follows the chord.
+  Wim's call: bake the played card into the copy, or let the passes keep working on a copy until a note is edited.
+  Flaky, not reds: `no_strong_beat_clashes` (fresh random deals by design, about 1
   run in 2 locally), and on CI only `today_listening_sheet` and `editor_keypad_v2` (both pass 2/2 locally on v1.993).
 
 ## Who does what
