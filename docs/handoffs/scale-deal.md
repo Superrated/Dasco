@@ -5,18 +5,15 @@ this file. Code: `styleDealKeyScale` / `STYLE_SCALES` (46a-cards.js, the STYLE c
 `VIBES` (46a-cards.js, the progression deal), `applyScale` (00-core.js, the degree -> chord build), `WORLD_SCALES`
 (46-cards-data.js, old KEY step) and the flat draw in `newLoop` (46e).
 
-## NEXT CHAT STARTS HERE
+## NEXT CHAT STARTS HERE (next: stage 2)
 
-**Stage 1 — the progression guard (fault fix), first.** Today 1 dealt groove in 6 loops a half-diminished chord because
-the minor-home progression cards are rebuilt in dorian / ionian / mixolydian (dorian 35 % of its grooves: BOOGIE 25/73,
-ITALO 14/37, HOUSE 11/32; ionian 9/69; mixolydian 4/59; 400-groove harness deal, script in the research doc's method).
-- `vibePick`: a card is not dealt where any slot chord (index != 18, the deliberate iiø turnaround) is `m7♭5` in the
-  dealt scale. Flag `PROGDIM_OLD` (reset by `tnResetAB()`).
-- Check the other progression entry points read the same guard (chord cards on the CHORDS step `dealPass('keys')`, REVIEW,
-  sheets, song packs' own progressions).
-- Measure: the ø-loop count -> 0; `scorecard.py ab 'PROGDIM_OLD=true'`; 200 deals per world (`tools/lab/deal.mjs`).
-- TODAY: fresh dorian grooves whose card held a ø chord, old card vs the guard's pick in the same scale (`pick_fresh.py`).
-- Beta, version bump, `TODAY_FRESH_USED`, hook / chords todo lists.
+**Stage 1 — the progression guard: DONE, beta v2.001 (2026-12-20).** `progDim` / `PROGDIM_OLD` (46a-cards.js): vibePick
+and the memory chord cards (47-groove.js stepInsert, drawn then filtered) skip a card whose slot chord other than CH[18] is
+half-diminished in the dealt scale. 400 harness deals on beta: 81 -> 0 (HOUSE dorian 26/43 with the new house cards, LIVE
+ionian 19/66, BOOGIE dorian 21/61, ITALO dorian 13/27); scorecard unchanged; tritones between layers 1.57 -> 1.16 per 100
+pairs (main's code, 200 deals). TODAY `progdim-f111-french`, `progdim-f114-french`, `progdim-f112-live` (kind progdim,
+fresh f105..f128 dealt with PROGDIM_OLD). Seeded older items deal with PROGDIM_OLD. Not guarded: a scale pill tapped after
+the chords were picked (the user's choice). Waits for Wim's ear; the guard stays on.
 
 **Stage 2 — the weights + major-home progressions.**
 - One table replaces `STYLE_SCALES` (two scales) and `WORLD_SCALES` and the `newLoop` flat draw:
