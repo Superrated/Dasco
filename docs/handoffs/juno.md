@@ -36,7 +36,7 @@ Source: Reverb Machine's free Synth Sounds Collection v16.1 (Wim's upload; 112 T
    by rendering with `tools/hook-params/render.mjs` against published numbers: env times (1.5 ms..12 s, 106 spec),
    LFO 0.1..30 Hz and delay 0..3 s (106 spec), cutoff/keytrack curve (by ear and by the TAL presets' known sounds),
    VCA level → `out`, then the hook bus trim.
-4. App: LOAD BANK (FULL mode, TWEAK/MY CARDS only, never dealt) reads a user's .syx or .pref file. Dasco ships only
+4. App: LOAD BANK (FULL mode, TWEAK/MY CARDS only, never dealt) reads a user's .syx or .pref file. **Built for TAL presets (SOUND BANKS stage 5, beta v1.997: `56c-load-bank.js`, BANK B in the hook's SOUND sheet); .syx to come.** Dasco ships only
    its own Juno patches; third-party banks stay the user's files (licence: Roland sells the factory 128; most banks
    do not allow redistribution).
 

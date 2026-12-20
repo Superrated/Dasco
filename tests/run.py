@@ -5429,6 +5429,40 @@ async def sound_bank_picker(b, url):
     check(not pg.errs, f"no page errors: {pg.errs}")
 
 @test
+async def load_bank_b(b, url):
+    """SOUND BANKS stage 5 (2026-12-20): LOAD BANK reads TAL-U-NO-LX presets into BANK B: a 'u/<name>' hook entry,
+    levelled by an offline render against JUNO POLY, kept in this browser across a reload, shown under BANK B in the
+    hook's SOUND sheet, picked and played without errors, never dealt; CLEAR empties it."""
+    pg = await page(b, url, 360, 740)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};
+      const xml="<?xml version=\\"1.0\\"?><tal curprogram=\\"0\\" version=\\"1.7\\"><programs><program programname=\\"Test Brass\\" dcosawenabled=\\"1\\" dcopulseenabled=\\"0\\" dcosuboscenabled=\\"1\\" dcosuboscvolume=\\"0.5\\" dconoisevolume=\\"0\\" dcopwmmode=\\"0\\" dcopwmvalue=\\"0\\" lforate=\\"0.4\\" lfodelaytime=\\"0\\" dcolfovalue=\\"0.1\\" filtermodulationvalue=\\"0\\" hpfvalue=\\"0.3\\" filtercutoff=\\"0.4\\" filterresonance=\\"0.2\\" filterenvelopevalue=\\"0.4\\" filterenvelopemode=\\"1\\" filterkeyboardvalue=\\"0.5\\" vcamode=\\"1\\" adsrattack=\\"0.2\\" adsrdecay=\\"0.4\\" adsrsustain=\\"0.6\\" adsrrelease=\\"0.3\\" chorus1enable=\\"1\\" chorus2enable=\\"0\\" volume=\\"0.6\\"/></programs></tal>";
+      o.n=await bankBLoadFiles([new File([xml],'brass.pjunoxl')]);
+      const k='u/test-brass';o.entry=!!(SND[k]&&HOOK2[k]&&SND[k].user);o.out=HOOK2[k]&&HOOK2[k].out;o.trim=SND[k]&&SND[k].trim;
+      o.inSounds=SOUNDS.lead.some(x=>x[0]===k);
+      sndSheet.bk={};sndSheet('lead');await w(120);
+      const q=s=>[...document.querySelectorAll('#sheet '+s)];
+      q('.sndbanks button').find(x=>x.textContent.includes('BANK B')).click();await w(120);
+      o.slotB=q('.sndgrid.sndbank button').map(x=>x.textContent).find(x=>x.includes('TEST BRASS'))||'';
+      q('.sndgrid.sndbank button').find(x=>x.textContent.includes('TEST BRASS')).click();await w(150);
+      o.picked=S.hookTone;
+      const box=document.querySelector('#box');o.fit=box.scrollHeight<=box.clientHeight+1;
+      return o}''')
+    check(r['n'] == 1 and r['entry'], f"the preset is an entry: {r}")
+    check(r['out'] and abs(r['out'] - 0.5) > 1e-6, f"levelled by the render (out moved from 0.5): {r}")
+    check(not r['inSounds'], f"never dealt (not in the offered list): {r}")
+    check('B-1-1' in r['slotB'] and r['picked'] == 'u/test-brass', f"BANK B shows and picks it: {r}")
+    check(r['fit'], f"no scrolling: {r}")
+    await pg.reload(); await pg.wait_for_timeout(800)
+    r2 = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};
+      o.kept=!!HOOK2['u/test-brass'];
+      try{ensureAudio();await w(400);setSnd('lead','u/test-brass');start();await w(1500);stop();}catch(e){o.err=String(e)}
+      bankBClear();o.cleared=!HOOK2['u/test-brass']&&!JSON.parse(localStorage.getItem('dd_bankB')).order.length;
+      return o}''')
+    check(r2['kept'], f"kept across a reload: {r2}")
+    check(r2['cleared'], f"CLEAR empties it: {r2}")
+    check(not pg.errs and 'err' not in r2, f"no page errors: {pg.errs} {r2}")
+
+@test
 async def editor_keypad_v2(b, url):
     """EDITOR V2 (Wim, 2026-12-14): the keypad is the bass + chord-hook writer.
     Typing writes ladder events at the cursor (HOLD extends, REST skips), the

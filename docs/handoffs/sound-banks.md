@@ -39,7 +39,21 @@ trims for shared entries, sample-based entries.
 
 ## NEXT CHAT STARTS HERE
 
-**Stages 1-4 on beta (v1.993-v1.996).** Next: stage 5, LOAD BANK (TAL presets -> user entries, never dealt).
+**Stages 1-5 on beta (v1.993-v1.997).** Left: stage 6, the TAL winners into their entries, which waits for Wim's
+ratings of the `juno-up-*` TODAY items (a win: copy the `<id>T` entry's `v` over the old sound's `v`, keep the old key
+and its partner/trim unless the item said otherwise; a loss: delete the `<id>T` entry and its TODAY item stays rated).
+Later, when wanted: a Juno-106 .syx reader for LOAD BANK (parse the 18-byte patch into the same Juno object as
+`toJuno`, then `toPatch`), the layer engines' dispatch into `play()`, the special cases listed under stage 1 and 3.
+
+**What stage 5 did:** LOAD BANK (`src/js/56c-load-bank.js`): in the hook's SOUND sheet, BANK A (Dasco's) / BANK B ·
+YOURS. BANK B has LOAD FILES (TAL-U-NO-LX .pjunoxl / .pref, several at once) and CLEAR. Each preset becomes an entry
+`u/<name>` (engine hook, `user: 1`), up to 64, 8 groups of 8 in load order (B-g-n); the same name again replaces it
+(grooves keep their sound). Level: an OfflineAudioContext renders each patch and JUNO POLY on one phrase through the
+worklet's own HookVoice and sets `out` to match, trim = JUNO POLY's. The hook rule's cut x0.7 applies (HOOKCUT_BASE)
+as for every hook sound. Kept in localStorage `dd_bankB` (not IndexedDB: ~30 KB, needed at boot before a groove reads
+its sound). Never dealt (not in BANKS.hook / SOUNDS.lead); picked in TWEAK and MY CARDS (both open this sheet). A
+groove naming a B sound that is not loaded plays the default hook sound (hkMap). The TAL reader is one block in the app
+file; `tools/juno/tal.mjs` evaluates it (same output, checked). Chrome test `load_bank_b`.
 
 **What stage 4 did:** the SOUND sheet (`sndSheet`, 46c-walk-screen.js) of a layer with a bank shows its groups on top
 (4 x 2 tabs, the current sound's group marked with a dot) and the chosen group's 8 slots (2 x 4: name + address A-g-n;
@@ -103,7 +117,7 @@ DEAL_BAN still holds `whistle` with other layers' bans: it goes when those layer
 3. **DONE v1.995. The other layers' sounds as entries**, one layer per stage (keys and strings first), same gate (page-side
    engines need the Chrome render on CI), each with its bank list.
 4. **DONE v1.996. TWEAK picker shows the layer's bank** (8 x 8). SGT_HINTS updated.
-5. **LOAD BANK** (port `tools/juno/tal.mjs`, later .syx), user entries, level trim on load.
+5. **DONE v1.997. LOAD BANK** (port `tools/juno/tal.mjs`, later .syx), user entries, level trim on load.
 6. **TAL winners into their entries** once Wim has rated the `juno-up-*` items.
 
 Draft HOOK bank by role (Wim may move sounds): PADS + POLYS, PLUCKS, STABS, BRASS + REEDS, SAW LEADS, OTHER LEADS,

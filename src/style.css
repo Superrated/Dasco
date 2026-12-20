@@ -10089,3 +10089,21 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
   color: var(--gold);
   outline: 2px solid var(--gold);
 }
+/* stage 5: BANK A / BANK B (yours, LOAD BANK) above the hook's groups */
+#box.sndbox .sndbanks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 6px 0 0;
+  flex: none;
+}
+#box.sndbox .sndbanks button {
+  min-height: 30px;
+  font-size: var(--t-xs);
+  letter-spacing: 0.06em;
+}
+#box.sndbox .sndbanks button.on {
+  border-color: var(--gold);
+  background: rgba(214, 168, 70, 0.16);
+  color: var(--gold);
+}

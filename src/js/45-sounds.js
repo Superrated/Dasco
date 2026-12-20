@@ -299,6 +299,7 @@ const sndName = p => {
     const h = Object.values(STR_HOOK).find(x => x.snd === sndId(p)); /* a seat's sound, not in the list */
     if (h) return h.sndN;
   }
+  if (!e && p === 'lead' && HOOK2[sndId(p)]) return HOOK2[sndId(p)].n; /* a BANK B sound (LOAD BANK) is not in the list */
   return e ? e[1] : sndId(p);
 };
 function setSnd(p, id) {

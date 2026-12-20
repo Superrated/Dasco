@@ -926,7 +926,7 @@ function sndSheet(p, all, back) {
     b.append(el('h2', '', 'SOUND · ' + (WLABEL[p] || p).toUpperCase()));
     const L = SOUNDS[p];
     const choose = id => {
-      const n = L.find(q => q[0] === id)[1];
+      const n = (L.find(q => q[0] === id) || [0, (HOOK2[id] || {}).n || id])[1]; /* a BANK B sound is not in SOUNDS */
       ensureAudio();
       pushHist(p);
       setSnd(p, id);
@@ -946,18 +946,57 @@ function sndSheet(p, all, back) {
     /* SOUND BANKS stage 4 (2026-12-20): a layer with a bank shows it like a synth's patch bank: the groups by role on
        top (8 at most), the chosen group's 8 slots below, each with its address (A-2-1); a free slot is a dim dash. No
        scrolling: at most 8 + 8 buttons. Drums and percussion keep the plain list. */
-    const bank = typeof BANKS !== 'undefined' && BANKS[p === 'lead' ? 'hook' : p],
-      bid = k => (k && p !== 'lead' ? k.slice(p.length + 1) : k);
-    let g;
+    /* stage 5: the hook has a second bank, BANK B (LOAD BANK, 56c-load-bank.js): your own loaded patches, never dealt */
+    sndSheet.bk = sndSheet.bk || {};
+    const useB = p === 'lead' && sndSheet.bk.lead === 'B' && typeof BANKS !== 'undefined' && BANKS.hookB,
+      bank = typeof BANKS !== 'undefined' && (useB ? BANKS.hookB : BANKS[p === 'lead' ? 'hook' : p]),
+      bid = k => (k && p !== 'lead' ? k.slice(p.length + 1) : k),
+      bl = useB ? 'B' : 'A';
+    let g, bRow = null;
+    if (p === 'lead' && typeof BANKS !== 'undefined' && BANKS.hookB) {
+      const sw = el('div', 'sndbanks');
+      ['A', 'B'].forEach(x => {
+        const t = btn('BANK ' + x + (x === 'B' ? ' · YOURS' : ''), () => {
+          sndSheet.bk.lead = x;
+          if (sndSheet.grp) delete sndSheet.grp.lead;
+          sndSheet(p, all, back);
+        });
+        if (x === bl) t.classList.add('on');
+        sw.append(t);
+      });
+      b.append(sw);
+      if (useB) {
+        const inp = el('input');
+        inp.type = 'file';
+        inp.multiple = true;
+        inp.accept = '.pjunoxl,.pref,.xml';
+        inp.style.display = 'none';
+        inp.onchange = async () => {
+          const n = await bankBLoadFiles([...inp.files]);
+          sgtSay(n ? n + ' patch' + (n > 1 ? 'es' : '') + ' in your bank. Tap one to hear it.' : 'No TAL-U-NO-LX presets in those files.');
+          sndSheet(p, all, back);
+        };
+        bRow = row(
+          btn('LOAD FILES ▸', () => inp.click()),
+          btn('CLEAR BANK B', () => {
+            if (!bankB.order.length || !confirm('Empty BANK B? Grooves that use one of its sounds get the default hook sound.')) return;
+            bankBClear();
+            sndSheet(p, all, back);
+          })
+        );
+        bRow.append(inp);
+      }
+    }
     if (bank) {
       const cur = sndId(p),
-        home = Math.max(0, bank.findIndex(gr => gr[1].some(k => bid(k) === cur)));
+        hi = bank.findIndex(gr => gr[1].some(k => bid(k) === cur)),
+        home = Math.max(0, hi);
       sndSheet.grp = sndSheet.grp || {};
       if (sndSheet.grp[p] == null || sndSheet.grp[p] >= bank.length) sndSheet.grp[p] = home;
       const gi = sndSheet.grp[p],
         tabs = el('div', 'sndgroups');
       bank.forEach((gr, i) => {
-        const t = btn(gr[0] + (i === home ? ' •' : ''), () => {
+        const t = btn(gr[0] + (i === hi ? ' •' : ''), () => {
           sndSheet.grp[p] = i;
           sndSheet(p, all, back);
         });
@@ -967,7 +1006,7 @@ function sndSheet(p, all, back) {
       g = el('div', 'sndgrid sndbank');
       bank[gi][1].forEach((k, n) => {
         const id = bid(k),
-          adr = 'A-' + (gi + 1) + '-' + (n + 1);
+          adr = bl + '-' + (gi + 1) + '-' + (n + 1);
         if (!id) {
           const x = btn('—', () => {});
           x.disabled = true;
@@ -1014,7 +1053,7 @@ function sndSheet(p, all, back) {
     const kitRow = '';
     b.append(
       g,
-      el('p', 'minehint', 'Tap a sound to hear it in your groove.'),
+      bRow || el('p', 'minehint', 'Tap a sound to hear it in your groove.'),
       kitRow,
       row(
         ab,
