@@ -73,7 +73,8 @@ f59, f62, f68 (ITALO), f54, f57, f60, f66 (FRENCH); append a batch (`fresh_groov
   written. So the copy differs from what the card played. Wim's call: should a copy keep the card's played variation
   (bake it) or play as written (then the test's rule changes)? Not one of the glue flags (PUSH/LOCKPASS/BASSHOLD/BED
   off all still differ). The other six reds of 2026-12-20 were stale tests, fixed (specimens moved by later dealer
-  changes, a fixed wait, an unpinned key).
+  changes, a fixed wait, an unpinned key). Flaky, not reds: `no_strong_beat_clashes` (fresh random deals by design, about 1
+  run in 2 locally), and on CI only `today_listening_sheet` and `editor_keypad_v2` (both pass 2/2 locally on v1.993).
 
 ## Who does what
 
