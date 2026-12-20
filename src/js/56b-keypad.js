@@ -119,7 +119,7 @@ function kpTen(p, e) {
    left gutter, every hit a cell: an accent full and bright, a plain hit smaller, so the beat reads even on a
    short phone where the picture is only 56px tall. */
 const KP_LANE_COL = ['#e4572e', '#f3a712', '#e9b949', '#2fa89a', '#a7c957', '#a297e0', '#e889a8'],
-  KP_GX = 22; /* the lane pictures' left gutter for the lane names */
+  KP_GX = 38; /* the lane pictures' left gutter: full lane names since 2026-12-20 (were two-letter tags in 22px) */
 const KP_TAG = {
   KICK: 'KK',
   SNARE: 'SN',
@@ -171,9 +171,12 @@ function kpLanes(g, w, h, top, names, hits) {
     g.fillStyle = KP_LANE_COL[li % KP_LANE_COL.length];
     g.globalAlpha = 0.9;
     if (rh >= 10) {
-      g.font = '700 ' + Math.min(10, rh - 2) + 'px sans-serif';
+      /* 2026-12-20 (Wim: the tweak roll and the editor did not look alike): the full lane name, as on the tweak roll,
+         condensed to fit the gutter; the two-letter tag only where the full name cannot fit */
+      g.font = "600 " + Math.min(11, rh - 2) + "px 'Barlow Condensed',sans-serif";
       g.textBaseline = 'middle';
-      g.fillText(KP_TAG[nm] || String(nm).slice(0, 2), 2, y + rh / 2);
+      const full = String(nm);
+      g.fillText(g.measureText(full).width <= KP_GX - 3 ? full : KP_TAG[nm] || full.slice(0, 2), 2, y + rh / 2);
     } else {
       /* a short phone: no room for names, the lane's colour swatch says which lane it is */
       g.beginPath();
@@ -183,7 +186,7 @@ function kpLanes(g, w, h, top, names, hits) {
     g.globalAlpha = 1;
   });
   g.textBaseline = 'alphabetic';
-  hits.forEach(([s, li, v]) => {
+  hits.forEach(([s, li, v, knob]) => {
     const y = top + li * rh,
       col = KP_LANE_COL[li % KP_LANE_COL.length],
       full = v >= 2,
@@ -195,7 +198,15 @@ function kpLanes(g, w, h, top, names, hits) {
     g.globalAlpha = full ? 1 : ghost ? 0.7 : 0.62;
     g.beginPath();
     g.roundRect(X(s) + 0.5, y + (rh - hh) / 2, ww, hh, Math.min(3, ww / 2));
-    if (ghost) {
+    if (knob) {
+      /* a hit a knob adds while playing (GHOSTS, OPEN HATS, FILLS): faint and dashed, the same mark as on the tweak roll;
+         not written, not tappable (2026-12-20) */
+      g.globalAlpha = 0.5;
+      g.setLineDash([2, 2]);
+      g.lineWidth = 1;
+      g.stroke();
+      g.setLineDash([]);
+    } else if (ghost) {
       g.lineWidth = 1;
       g.stroke();
     } else g.fill();
@@ -223,6 +234,44 @@ function kpWriteOut(O, W) {
   } catch (x) {
     quiet(x);
   }
+}
+/* 2026-12-20 (Wim: the editor does not use the whole screen): the writer sheet fills the space under the top bar and its
+   picture takes the height left over, so nothing sits dimmed above it. Called once the sheet is in the page: measures the
+   free height in the box and gives it to the picture (at most +160px), then redraws. */
+/* the drum writer shows what GHOSTS, OPEN HATS and FILLS add while playing (drumKnobHits, the tweak roll's rule), dimmed */
+function kpKnobHits(p, O, lanes) {
+  if (p !== 'drums' || typeof drumKnobHits !== 'function') return [];
+  try {
+    const pat = Array.from({ length: 64 }, () => ({}));
+    lanes.forEach(l => (O.rows[l] || []).forEach(e => e[0] < 64 && (pat[e[0]][l] = 1)));
+    const X = drumKnobHits(pat),
+      li = { 1: lanes.indexOf('sn'), 4: lanes.indexOf('oh') },
+      out = [];
+    for (const r of [1, 4]) if (li[r] >= 0) for (const [s] of X[r]) out.push([s, li[r], 1, 1]);
+    return out;
+  } catch (x) {
+    quiet(x);
+    return [];
+  }
+}
+function kpGrowPic(pic, redraw) {
+  requestAnimationFrame(() => {
+    try {
+      const bx = pic.closest('.box');
+      if (!bx || !pic.isConnected) return;
+      /* the room between the last row and the box's bottom edge (scrollHeight never drops below the box) */
+      const last = bx.lastElementChild,
+        pad = parseFloat(getComputedStyle(bx).paddingBottom) || 0,
+        free = last ? bx.getBoundingClientRect().bottom - pad - last.getBoundingClientRect().bottom : 0;
+      if (free > 4) {
+        pic._grow = Math.min(160, (pic._grow || 0) + free - 2);
+        pic.width = 0; /* forces the canvas to resize on the next draw */
+        redraw();
+      }
+    } catch (x) {
+      quiet(x);
+    }
+  });
 }
 function kpPicH(base) {
   const h = window.innerHeight || 800;
@@ -491,12 +540,13 @@ function keypadWrite(b, p, O, W) {
      v1.855 CALM KEYPAD: the suggestion row lives in the TOOLS sheet now and takes no room here; the
      rows the calming freed (sound, jobs, tools) go to the picture instead — kpPicH still shrinks
      it on short phones, so the keypad fits there exactly as before. */
-  const picH = () => Math.max(56, kpPicH(190));
+  const picH = () => Math.max(56, kpPicH(190)) + (pic._grow || 0); /* + the sheet's free height (kpGrowPic, 2026-12-20) */
   pic.style.height = picH() + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
       w = pic.clientWidth || 358,
       h = picH();
+    pic.style.height = h + 'px';
     if (pic.width !== w * dpr) {
       pic.width = w * dpr;
       pic.height = h * dpr;
@@ -1499,6 +1549,7 @@ function keypadWrite(b, p, O, W) {
   /* v1.927 UI pass: a crowded slim row (strings: seven keys of ~43px) stacks name over label in smaller type, nothing cut */
   slimRow.classList.toggle('many', slimRow.children.length > 5);
   b.append(pic, read, keys, slimRow, acts, foot);
+  kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
   kpLight();
@@ -1644,7 +1695,8 @@ function drumKeypadWrite(b, p, O, W) {
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
       w = pic.clientWidth || 358,
-      h = picH();
+      h = picH() + (pic._grow || 0);
+    pic.style.height = h + 'px';
     if (pic.width !== w * dpr) {
       pic.width = w * dpr;
       pic.height = h * dpr;
@@ -1680,7 +1732,7 @@ function drumKeypadWrite(b, p, O, W) {
       h,
       top,
       W.rows.map(x => x[1]),
-      lanes.flatMap((l, li) => (O.rows[l] || []).map(e => [e[0], li, e[1] || 0]))
+      lanes.flatMap((l, li) => (O.rows[l] || []).map(e => [e[0], li, e[1] || 0])).concat(kpKnobHits(p, O, lanes))
     );
     /* the playhead: a cream column under the step that is sounding now */
     if (playStep >= 0) {
@@ -2186,6 +2238,7 @@ function drumKeypadWrite(b, p, O, W) {
   );
   foot.classList.add('minefoot');
   b.append(pic, nav, sndRow, jobs, keys, everyRow, acts, foot);
+  kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   drawRead();
 }
@@ -2248,7 +2301,8 @@ function strokeKeypadWrite(b, p, O, W) {
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
       w = pic.clientWidth || 358,
-      h = kpPicH(150);
+      h = kpPicH(150) + (pic._grow || 0);
+    pic.style.height = h + 'px';
     if (pic.width !== w * dpr) {
       pic.width = w * dpr;
       pic.height = h * dpr;
@@ -2548,6 +2602,7 @@ function strokeKeypadWrite(b, p, O, W) {
   );
   foot.classList.add('minefoot');
   b.append(pic, read, sndRow, jobs, tools, keys, acts, foot);
+  kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
   drawRead();
@@ -3034,6 +3089,7 @@ function chordKeypadWrite(b, p, O, W) {
   );
   foot.classList.add('minefoot');
   b.append(pic, read, sndRow, jobs, tools, keys, acts, foot);
+  kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   drawRead();
 }

@@ -1,5 +1,7 @@
 # Drums UI + sound editing
 
+- [x] 2026-12-20 EDITOR LOOK (beta, Wim: "the editor does not use the whole screen; the tweak screen and the pattern editor are not aligned"): every keypad writer fills the space under the top bar (it sat at the bottom with the app dimmed above it) and its picture takes the free height (`kpGrowPic`, at most +160 px); lane pictures show full lane names (KICK, SNARE, CLAP, HAT, OPEN, RIM; gutter 38 px); the drum writer shows the GHOSTS / OPEN HATS / FILLS hits dimmed and dashed like the roll; the tweak roll takes the editor's lane colours and, for perc, its names and order (HIGH LOW SHAKER BELL TAMB). Next (Wim's list): tap the roll to open the editor at that step.
+
 - [x] 2026-12-20 RIDE OUT (beta, Wim: the ride is not really a disco or house sound): RIDE DISCO is no longer dealt (600 test deals: 10 -> 0; it stays for saved grooves), no ride on the song-mode peak (song packs, EPIC landings, disco packs), flag `RIDE_OLD`; the roll row and the KIT SOUND row are RIM now (the old roll row showed rim shots labelled RIDE; an old saved ride is labelled RIDE / RIM/RD there). No TODAY item: a deal share and song-mode peaks, Wim decided by ear.
 
 - [x] 2026-12-20 (beta v2.012, Wim): KIT SOUND gets SNAP on clap, hat, open hat and ride (every drum TONE / SNAP / DECAY, 18 dials; the click pitched per drum, `KS_CLICK`); the tweak roll shows what GHOSTS, OPEN HATS and FILLS add at play time, dimmed (`drumKnobHits`, test `drum_roll_shows_knob_hits`).

@@ -10107,3 +10107,8 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
   background: rgba(214, 168, 70, 0.16);
   color: var(--gold);
 }
+
+/* 2026-12-20 (Wim: the editor does not use the whole screen): a writer sheet under the top bar fills the space down to
+   the bottom (it sat at the bottom with the app dimmed above it whenever its content was shorter); kpGrowPic gives the
+   free height to the picture. */
+#sheet.topbar .box.minebox:has(.kppic) { min-height: 100%; }

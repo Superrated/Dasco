@@ -8,11 +8,12 @@ const ROLL_ROWS = {
     ['OPEN', e => e.oh || e.ho],
     ['RIM', e => e.rim || e.rd] /* RIDE OUT (2026-12-20): this row is the rim; an old saved ride shows here too and the label says so */
   ],
+  /* 2026-12-20: the editor's lane names and order (MINE_W.perc), so the two pictures read alike */
   perc: [
-    ['HI', e => e.hi],
-    ['LO', e => e.lo],
+    ['HIGH', e => e.hi],
+    ['LOW', e => e.lo],
+    ['SHAKER', e => e.sh],
     ['BELL', e => e.cb],
-    ['SHAKE', e => e.sh],
     ['TAMB', e => e.tb]
   ]
 };
@@ -222,15 +223,16 @@ function drawRoll() {
       extra = p === 'drums' ? drumKnobHits(pat) : {};
     ROLLV = { p, rows: R.length };
     R.forEach(([l, f], i) => {
-      g.fillStyle = '#bfae9a';
+      g.fillStyle = typeof KP_LANE_COL !== 'undefined' ? KP_LANE_COL[i % KP_LANE_COL.length] : '#bfae9a';
       g.fillText(l === 'RIM' && pat.some(e => e && e.rd) ? (pat.some(e => e && e.rim) ? 'RIM/RD' : 'RIDE') : l, 3 * d, (i + 0.5) * rh);
       /* knob-added hits (drums): faint fill and a thin outline, under the written ones */
+      const lc = typeof KP_LANE_COL !== 'undefined' ? KP_LANE_COL[i % KP_LANE_COL.length] : col; /* the editor's lane colour */
       for (const [s, v] of extra[i] || []) {
         g.globalAlpha = 0.18 + 0.3 * v;
-        g.fillStyle = col;
+        g.fillStyle = lc;
         g.fillRect(X(s) + d, i * rh + rh * 0.3, sw - 2 * d, rh * 0.4);
         g.globalAlpha = 0.55;
-        g.strokeStyle = col;
+        g.strokeStyle = lc;
         g.lineWidth = d;
         g.strokeRect(X(s) + d, i * rh + rh * 0.3, sw - 2 * d, rh * 0.4);
       }
@@ -240,7 +242,7 @@ function drawRoll() {
           v = e ? f(e) || 0 : 0;
         if (!v) continue;
         g.globalAlpha = 0.35 + 0.65 * v;
-        g.fillStyle = col;
+        g.fillStyle = lc;
         g.fillRect(X(s) + d, i * rh + rh * 0.18, sw - 2 * d, rh * 0.64);
         if (e.lock) {
           g.globalAlpha = 1;
