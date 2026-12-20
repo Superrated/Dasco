@@ -708,8 +708,8 @@ class HookVoice {
       else for (let k = 0; k < ku; k++) { const x = this.osc(Ly, k, F[oi + k], oi + k) * gn; L += x * pl[k]; R += x * pr[k]; }
       oi += Ly.u; }
     /* JUNO LANE: the Juno's HPF before the VCF (P.hpf: 0 = a little bass boost, 1 = flat, 2 = thinner, 3 = thin; a gentle one-pole, ~250 / ~700 Hz) */
-    if (P.hpf != null && P.hpf !== 1) { const c = HPF_C[P.hpf] || 0; this.hpL += c * (L - this.hpL); this.hpR += c * (R - this.hpR);
-      if (P.hpf === 0) { L += 0.4 * this.hpL; R += 0.4 * this.hpR; } else { L -= this.hpL; R -= this.hpR; } }
+    if (P.hph || (P.hpf != null && P.hpf !== 1)) { const c = P.hph ? (P.hpC || (P.hpC = 1 - Math.exp(-2 * Math.PI * P.hph / SR))) : HPF_C[P.hpf] || 0; /* hph = the HPF in Hz (an imported Juno-60 slider), else the 4 steps */ this.hpL += c * (L - this.hpL); this.hpR += c * (R - this.hpR);
+      if (P.hpf === 0 && !P.hph) { L += 0.4 * this.hpL; R += 0.4 * this.hpR; } else { L -= this.hpL; R -= this.hpR; } }
     let ol, or;
     const FL = HK_ZDF ? this.zl : this.fl, FR = HK_ZDF ? this.zr : this.fr;
     if (HK_LIGHT) ol = or = FL.run((L + R) * 0.5); /* v1.748 L3: the shared ladder runs the mono sum (the unison pan weights are symmetric, so the level holds) */

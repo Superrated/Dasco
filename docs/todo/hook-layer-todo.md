@@ -1,7 +1,8 @@
 # Hook layer to-do
 
 - [x] JUNO lane stage 1 (2026-12-20, beta, `docs/handoffs/juno.md`): Juno features on HookVoice (PWM, shared LFO, one ADSR / gate, 4-step HPF, chorus I/II/I+II, filter release) + 3 undealt Juno patches; TODAY `juno-*`.
-- [ ] JUNO lane stage 2: Juno-106 .syx and TAL-U-NO-LX importers, the mapping curves, LOAD BANK (never dealt).
+- [x] JUNO lane stage 2b (2026-12-20, beta v1.989): TAL reader + 11 hook sounds upgraded from TAL references (`<id>T`), TODAY `juno-up-*`.
+- [ ] JUNO lane: after the juno-up ratings, winners replace the old values (same ids); then .syx reader and LOAD BANK.
 
 - [x] main v1.964: the hook wanders and the FILTER knob moves the synth voice's own ladder only (both shipped, flags deleted); the shape filler stays off (`SHAPEFILL_ON`), the records-judged hook deal stays on (3 of 4 slight).
 

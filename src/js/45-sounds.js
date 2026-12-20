@@ -617,6 +617,8 @@ const LEAD_TRIM_323 = {
   junopoly2: -1 /* JUNO LANE: trimmed like the sound it is judged against */,
   steelpan: -4 /* v1.468 Wim: STEEL DRUM too loud */
 };
+/* JUNO LANE stage 2b: each TAL upgrade (<id>T, 44g-tal-upgrades.js) keeps its old sound's trim, so the TODAY pair is level-matched */
+Object.keys(LEAD_TRIM_323).forEach(k => { if (HOOK2[k + 'T'] && LEAD_TRIM_323[k + 'T'] == null) LEAD_TRIM_323[k + 'T'] = LEAD_TRIM_323[k]; });
 const partGain = p =>
   M.BG[p] *
   Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p) + (p === 'lead' && !HOOKDB_OLD ? -3 : 0) + (p === 'keys' && !KEYSDB_OLD ? KEYS_UP_DB : 0)) / 20);

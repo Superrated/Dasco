@@ -9,7 +9,22 @@ No new engine (Wim's rule: best use of the engines Dasco has): a Juno patch is a
 
 ## NEXT CHAT STARTS HERE
 
-Stage 1 is on beta (below), waiting for Wim's ear on the three `juno-*` TODAY items. Stage 2 can start without it:
+**Stage 2b is on beta (v1.989), waiting for Wim's ear:** 11 hook sounds upgraded from TAL-U-NO-LX reference presets,
+TODAY group JUNO UPGRADE (`juno-up-*`, 11 items) after the stage 1 `juno-*` three. After the ratings: a clear win
+replaces the old sound's values in HOOK2 (keep the id, so saved grooves and cards keep working), a loss drops its
+`<id>T`, a draw gets one more listen. Then: more upgrades from Wim's own banks (Orion-106, the 106 factory set),
+or stage 2c, the app's LOAD BANK.
+
+**Stage 2b — how the upgrades were made (Wim 2026-12-20: "start with upgrading existing patches with tal u no lx patches").**
+Source: Reverb Machine's free Synth Sounds Collection v16.1 (Wim's upload; 112 TAL presets, kept out of the repo).
+- `tools/juno/tal.mjs` reads `.pjunoxl` / `.pref` into Juno units (curves: the file's header, Juno-60 measurements as
+  published in the Hera emulation) and a HookVoice patch. VCA 0 = GATE and PWM 0 = LFO were read from the presets.
+- `tools/juno/upgrade.mjs` holds the 11 picks (Dasco id → reference + reason; record in `tools/juno/upgrades.json`) and
+  writes `src/js/44g-tal-upgrades.js`: `<id>T` = the reference's Juno voice + the old sound's name, velocity, glide,
+  plate; level matched by render (early RMS, C4/C5) and the old sound's LEAD_TRIM_323 trim. Not dealt.
+- The hook rule still applies (cut x0.7, 45-sounds.js) like every hook sound. New worklet param `hph` = HPF in Hz.
+- Known differences: the old sounds' partner voices (LEAD_PARTNER, e.g. JUNO PLUCK's sine sub) do not play on `<id>T`;
+  many references use release 0 (the Juno's gate feel), so notes stop short; plucks decay to silence (sustain 0).
 
 **Stage 2 — importers (lab first, then the app).**
 1. `tools/juno/syx106.mjs`: parse a Juno-106 .syx (single patch = F0 41 30 ch pp + 16 params + 2 switch bytes F7;

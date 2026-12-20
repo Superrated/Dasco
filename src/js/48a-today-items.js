@@ -2762,6 +2762,107 @@ const TODAY = [
     kind: 'hooksnd',
     sides: ['junolead', 'fatsoft'],
     grv: 'f61'
+  },
+  /* JUNO LANE stage 2b (2026-12-20, beta): eleven hook sounds upgraded from TAL-U-NO-LX reference presets (<id>T,
+     44g-tal-upgrades.js), each against the sound it would replace. Fresh f81 f86 f79 f90 f64 f58 f76 f59 f73 f62 f89. */
+  {
+    id: 'juno-up-junopoly-f81-french',
+    g: 'JUNO UPGRADE',
+    t: 'JUNO UPGRADE · FRENCH: JUNO POLY',
+    q: 'A new FRENCH groove, the same notes on both sides. Only the hook sound changes: JUNO POLY as it is, or JUNO POLY rebuilt as a Juno patch from a reference sound (one oscillator with saw, pulse and sub, the Juno filter and envelope, its chorus mode). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['junopolyT', 'junopoly'],
+    grv: 'f81'
+  },
+  {
+    id: 'juno-up-junopluck-f86-italo',
+    g: 'JUNO UPGRADE',
+    t: 'JUNO UPGRADE · ITALO: JUNO PLUCK',
+    q: 'A new ITALO groove, the same notes on both sides. Only the hook sound changes: JUNO PLUCK as it is, or JUNO PLUCK rebuilt as a Juno patch from a reference sound (one oscillator with saw, pulse and sub, the Juno filter and envelope, its chorus mode). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['junopluckT', 'junopluck'],
+    grv: 'f86'
+  },
+  {
+    id: 'juno-up-polystab-f79-live',
+    g: 'JUNO UPGRADE',
+    t: 'JUNO UPGRADE · LIVE: POLY STAB',
+    q: 'A new LIVE groove, the same notes on both sides. Only the hook sound changes: POLY STAB as it is, or POLY STAB rebuilt as a Juno patch from a reference sound (one oscillator with saw, pulse and sub, the Juno filter and envelope, its chorus mode). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['polystabT', 'polystab'],
+    grv: 'f79'
+  },
+  {
+    id: 'juno-up-frenchfilter-f90-french',
+    g: 'JUNO UPGRADE',
+    t: 'JUNO UPGRADE · FRENCH: FRENCH FILTER',
+    q: 'A new FRENCH groove, the same notes on both sides. Only the hook sound changes: FRENCH FILTER as it is, or FRENCH FILTER rebuilt as a Juno patch from a reference sound (one oscillator with saw, pulse and sub, the Juno filter and envelope, its chorus mode). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['frenchfilterT', 'frenchfilter'],
+    grv: 'f90'
+  },
+  {
+    id: 'juno-up-fatsoft-f64-live',
+    g: 'JUNO UPGRADE',
+    t: 'JUNO UPGRADE · LIVE: FAT SOFT LEAD',
+    q: 'A new LIVE groove, the same notes on both sides. Only the hook sound changes: FAT SOFT LEAD as it is, or FAT SOFT LEAD rebuilt as a Juno patch from a reference sound (one oscillator with saw, pulse and sub, the Juno filter and envelope, its chorus mode). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['fatsoftT', 'fatsoft'],
+    grv: 'f64'
+  },
+  {
+    id: 'juno-up-warmbrass-f58-live',
+    g: 'JUNO UPGRADE',
+    t: 'JUNO UPGRADE · LIVE: WARM BRASS',
+    q: 'A new LIVE groove, the same notes on both sides. Only the hook sound changes: WARM BRASS as it is, or WARM BRASS rebuilt as a Juno patch from a reference sound (one oscillator with saw, pulse and sub, the Juno filter and envelope, its chorus mode). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['warmbrassT', 'warmbrass'],
+    grv: 'f58'
+  },
+  {
+    id: 'juno-up-softhorns-f76-live',
+    g: 'JUNO UPGRADE',
+    t: 'JUNO UPGRADE · LIVE: SOFT HORNS',
+    q: 'A new LIVE groove, the same notes on both sides. Only the hook sound changes: SOFT HORNS as it is, or SOFT HORNS rebuilt as a Juno patch from a reference sound (one oscillator with saw, pulse and sub, the Juno filter and envelope, its chorus mode). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['softhornsT', 'softhorns'],
+    grv: 'f76'
+  },
+  {
+    id: 'juno-up-silkpoly-f59-italo',
+    g: 'JUNO UPGRADE',
+    t: 'JUNO UPGRADE · ITALO: SILK POLY',
+    q: 'A new ITALO groove, the same notes on both sides. Only the hook sound changes: SILK POLY as it is, or SILK POLY rebuilt as a Juno patch from a reference sound (one oscillator with saw, pulse and sub, the Juno filter and envelope, its chorus mode). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['silkpolyT', 'silkpoly'],
+    grv: 'f59'
+  },
+  {
+    id: 'juno-up-velvetstab-f73-live',
+    g: 'JUNO UPGRADE',
+    t: 'JUNO UPGRADE · LIVE: VELVET STAB',
+    q: 'A new LIVE groove, the same notes on both sides. Only the hook sound changes: VELVET STAB as it is, or VELVET STAB rebuilt as a Juno patch from a reference sound (one oscillator with saw, pulse and sub, the Juno filter and envelope, its chorus mode). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['velvetstabT', 'velvetstab'],
+    grv: 'f73'
+  },
+  {
+    id: 'juno-up-nupluck-f62-italo',
+    g: 'JUNO UPGRADE',
+    t: 'JUNO UPGRADE · ITALO: NU PLUCK',
+    q: 'A new ITALO groove, the same notes on both sides. Only the hook sound changes: NU PLUCK as it is, or NU PLUCK rebuilt as a Juno patch from a reference sound (one oscillator with saw, pulse and sub, the Juno filter and envelope, its chorus mode). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['nupluckT', 'nupluck'],
+    grv: 'f62'
+  },
+  {
+    id: 'juno-up-italosq-f89-italo',
+    g: 'JUNO UPGRADE',
+    t: 'JUNO UPGRADE · ITALO: ITALO SQUARE',
+    q: 'A new ITALO groove, the same notes on both sides. Only the hook sound changes: ITALO SQUARE as it is, or ITALO SQUARE rebuilt as a Juno patch from a reference sound (one oscillator with saw, pulse and sub, the Juno filter and envelope, its chorus mode). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['italosqT', 'italosq'],
+    grv: 'f89'
   }
 ];
 
@@ -3026,6 +3127,17 @@ const TODAY_KEEP = [
   'juno-poly-f84-french' /* JUNO LANE stage 1 (2026-12-20): fresh f84, f83, f61 */,
   'juno-pluck-f83-italo',
   'juno-lead-f61-live',
+  'juno-up-junopoly-f81-french',
+  'juno-up-junopluck-f86-italo',
+  'juno-up-polystab-f79-live',
+  'juno-up-frenchfilter-f90-french',
+  'juno-up-fatsoft-f64-live',
+  'juno-up-warmbrass-f58-live',
+  'juno-up-softhorns-f76-live',
+  'juno-up-silkpoly-f59-italo',
+  'juno-up-velvetstab-f73-live',
+  'juno-up-nupluck-f62-italo',
+  'juno-up-italosq-f89-italo',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -3077,7 +3189,19 @@ const TODAY_NOW = [
   /* JUNO LANE stage 1 */
   'juno-poly-f84-french',
   'juno-pluck-f83-italo',
-  'juno-lead-f61-live'
+  'juno-lead-f61-live',
+  /* JUNO LANE stage 2b: the TAL upgrades */
+  'juno-up-junopoly-f81-french',
+  'juno-up-junopluck-f86-italo',
+  'juno-up-polystab-f79-live',
+  'juno-up-frenchfilter-f90-french',
+  'juno-up-fatsoft-f64-live',
+  'juno-up-warmbrass-f58-live',
+  'juno-up-softhorns-f76-live',
+  'juno-up-silkpoly-f59-italo',
+  'juno-up-velvetstab-f73-live',
+  'juno-up-nupluck-f62-italo',
+  'juno-up-italosq-f89-italo'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',
