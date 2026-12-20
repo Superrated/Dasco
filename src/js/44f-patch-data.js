@@ -1265,6 +1265,97 @@ const HOOK2 = {
     pl: 0,
     lp: 3,
     fb: 'pluck'
+  },
+  /* JUNO LANE (2026-12-20, beta): Dasco's own Juno-106-style sounds on the hook voice's Juno features (mi-worklet.js
+     HookVoice): pws/pwd = PWM source ('lfo' | 'env' | 'man') and depth on a pulse layer, jl = the one Juno LFO
+     { r Hz, d delay s, p pitch semitones, f filter octaves }, jenv = one ADSR for filter and amp, gate = amp gate,
+     hpf = the 4-step HPF (0 bass boost, 1 flat, 2, 3), chm = chorus I / II / I+II (1, 2, 3), frel = filter release.
+     One DCO per voice: saw + pulse + square sub an octave down, as on the Juno. Not dealt (not in SOUNDS.lead):
+     TODAY's junosnd items set them against the sounds they would replace. */
+  junopoly2: {
+    n: 'JUNO POLY 106',
+    era: 'c',
+    out: 0.6,
+    L: [
+      { w: 'saw', g: 0.6 },
+      { w: 'sq', pws: 'lfo', pwd: 0.6, g: 0.42 },
+      { w: 'sq', o: -12, pw: 0.5, g: 0.3 }
+    ],
+    jl: { r: 0.7 },
+    cut: 2400,
+    kt: 0.5,
+    res: 0.15,
+    drv: 0.1,
+    jenv: 1,
+    fe: 0.7,
+    a: 0.03,
+    d: 0.5,
+    s: 0.65,
+    r: 0.45,
+    vel: 0.8,
+    drift: 0.35,
+    hpf: 1,
+    chm: 2,
+    cho: 0.85,
+    pl: 0.5,
+    lp: 3.2,
+    fb: 'juno'
+  },
+  junopluck2: {
+    n: 'JUNO PLUCK 106',
+    era: 'c',
+    out: 1.4 /* level-matched in tools/hook-params/render.mjs: the HPF thins it and it has no partner sub voice (JUNO PLUCK has one) */,
+    L: [
+      { w: 'sq', pws: 'env', pwd: 0.5, g: 0.8 },
+      { w: 'sq', o: -12, pw: 0.5, g: 0.6 }
+    ],
+    cut: 760,
+    kt: 0.7,
+    res: 0.36,
+    drv: 0.2,
+    jenv: 1,
+    fe: 3.6,
+    a: 0.001,
+    d: 0.3,
+    s: 0,
+    r: 0.18,
+    vel: 0.8,
+    drift: 0.3,
+    hpf: 2,
+    chm: 1,
+    cho: 0.7,
+    pl: 0.2,
+    lp: 3.5,
+    fb: 'juno'
+  },
+  junolead: {
+    n: 'JUNO WARM LEAD',
+    era: 'c',
+    out: 0.58,
+    L: [
+      { w: 'saw', g: 0.6 },
+      { w: 'sq', pws: 'man', pwd: 0.3, g: 0.4 },
+      { w: 'sq', o: -12, pw: 0.5, g: 0.35 }
+    ],
+    jl: { r: 5.2, d: 0.45, p: 0.1 },
+    cut: 520,
+    kt: 0.6,
+    res: 0.15,
+    drv: 0.3,
+    jenv: 1,
+    fe: 1.2,
+    a: 0.02,
+    d: 0.5,
+    s: 0.85,
+    r: 0.25,
+    gl: 0.06,
+    drift: 0.7,
+    hpf: 1,
+    chm: 2,
+    cho: 0.5,
+    pl: 0.25,
+    lp: 2.4,
+    fb: 'saw'
   }
 };
 

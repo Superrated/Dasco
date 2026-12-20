@@ -299,9 +299,10 @@ Queued after the current engine phases (RECORD FIT included); not started.
   groove, star keepers, auto level-trim and auto-tag (bass / pluck / pad). User banks are never dealt, only
   picked in TWEAK and MY CARDS.
 
-### Parked for later — Juno-106 patch mapper (Wim, 2026-12-19)
+### Juno-106 patch mapper — now the JUNO lane (Wim, 2026-12-20; parked 2026-12-19)
 
-Queued next to the DX curated bank, after the current engine phases; not started.
+**Started 2026-12-20 as the JUNO lane** (`docs/handoffs/juno.md`): stage 1 = the voice features on beta, stage 2 = .syx and
+TAL-U-NO-LX importers + LOAD BANK. The notes below are the original plan.
 
 - **Goal:** read Juno-106 patches and turn them into hook-voice patches (`HOOK2` in `src/js/44f-patch-data.js`),
   then calibrate and blind-rate the best in TODAY. Aim: more warm, chorused French-touch sounds.

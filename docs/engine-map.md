@@ -22,7 +22,9 @@ convolution reverb), parallel NY compression and a parallel warmth band,
 and a mastering chain (sub cuts → glue compressor → tape wow/saturation
 → EQ + mid/side → air shelf → 20:1 limiter → fade → out). v1.945 (beta): the guitar amp, the bass bite and the master tape
 shapers run '2x' on RICH (`ovsMode`); the hook's ladder can run as the
-zero-delay `Ladder2` at 2x (`HK_ZDF`). Every other waveshaper runs at 'none'.
+zero-delay `Ladder2` at 2x (`HK_ZDF`). Every other waveshaper runs at 'none'. JUNO lane (beta, 2026-12-20): HookVoice takes
+optional Juno params: PWM from a shared LFO / the envelope (`pws`, `pwd`, `jl`), a one-pole HPF before the ladder (`hpf`),
+one ADSR or an amp gate (`jenv`, `gate`), a filter release (`frel`); the page hook chorus has modes I / II / I+II (`chm`).
 
 ---
 

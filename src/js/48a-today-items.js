@@ -2708,6 +2708,36 @@ const TODAY = [
     on: 'PHASER IN TEMPO',
     sides: [true, false],
     grv: 'f77'
+  },
+  /* JUNO LANE stage 1 (2026-12-20, beta): the hook voice's Juno features (PWM from the LFO or the envelope, the 4-step
+     HPF, chorus I / II / I+II, one ADSR for filter and amp) heard in Dasco's own Juno-106-style sounds, each against
+     the sound it would replace. Same notes on both sides, only the hook sound changes. Fresh f84, f83, f61. */
+  {
+    id: 'juno-poly-f84-french',
+    g: 'JUNO',
+    t: 'JUNO · FRENCH: JUNO POLY OR THE 106 VERSION',
+    q: 'A new FRENCH groove, the same notes on both sides. Only the hook sound changes: JUNO POLY as it is, or a version built like a real Juno-106 (saw plus a pulse whose width breathes slowly, a square sub, one envelope for filter and volume, chorus II). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['junopoly2', 'junopoly'],
+    grv: 'f84'
+  },
+  {
+    id: 'juno-pluck-f83-italo',
+    g: 'JUNO',
+    t: 'JUNO · ITALO: JUNO PLUCK OR THE 106 VERSION',
+    q: 'A new ITALO groove, the same notes on both sides. Only the hook sound changes: JUNO PLUCK as it is, or a Juno-106 pluck (the pulse narrows with each pluck, the bass thinned by the HPF, chorus I). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['junopluck2', 'junopluck'],
+    grv: 'f83'
+  },
+  {
+    id: 'juno-lead-f61-live',
+    g: 'JUNO',
+    t: 'JUNO · LIVE: FAT SOFT LEAD OR A JUNO WARM LEAD',
+    q: 'A new LIVE groove, the same notes on both sides. Only the hook sound changes: FAT SOFT LEAD as it is, or a Juno warm lead (saw, pulse and sub on one oscillator, delayed vibrato, chorus II). Which hook sound do you want?',
+    kind: 'hooksnd',
+    sides: ['junolead', 'fatsoft'],
+    grv: 'f61'
   }
 ];
 
@@ -2967,6 +2997,9 @@ const TODAY_KEEP = [
   'kfx-pedal-f70-live',
   'kfx-echo-f72-french',
   'kfx-phase-f77-italo',
+  'juno-poly-f84-french' /* JUNO LANE stage 1 (2026-12-20): fresh f84, f83, f61 */,
+  'juno-pluck-f83-italo',
+  'juno-lead-f61-live',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -3012,7 +3045,11 @@ const TODAY_NOW = [
   'kfx-comp-f74-italo',
   'kfx-pedal-f70-live',
   'kfx-echo-f72-french',
-  'kfx-phase-f77-italo'
+  'kfx-phase-f77-italo',
+  /* JUNO LANE stage 1 */
+  'juno-poly-f84-french',
+  'juno-pluck-f83-italo',
+  'juno-lead-f61-live'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

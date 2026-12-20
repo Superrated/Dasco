@@ -13,6 +13,9 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 `docs/music-guide.md`. Per-batch detail lives in the lane files and commit messages; older batches in the archive.
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first)**
+- **JUNO** (`docs/handoffs/juno.md`, Wim 2026-12-20: the Juno sound + Juno patch compatibility): stage 1 on beta: the hook
+  voice's Juno features (PWM `pws`/`pwd`, the shared LFO `jl`, `jenv`, `gate`, `hpf`, chorus `chm` I/II/I+II, `frel`), three
+  undealt Dasco patches (`junopoly2`, `junopluck2`, `junolead`), TODAY `juno-*` (3). Next: Wim's ear; stage 2 = .syx / TAL importers.
 - **MAIN PUBLISH: done, v1.964** (`docs/handoffs/main-publish.md`, `docs/todo/main-publish-v1.964.md`): main = beta.
   Shipped as defaults, old paths deleted: MIX VOICED TO THE RECORDS (`MIXC_OLD`, `mixcSet`), KEYS ABOVE THE GUITAR
   (`KEYSUP_OFF`), THE HOOK WANDERS (`HKWALK_OLD`, worklet `HK_WALK`), the FILTER knob on the synth voice's own ladder only

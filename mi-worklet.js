@@ -618,9 +618,10 @@ class Ladder2 {
    never sits still), on top of the per-note drift. Scaled by the patch's own drift: d*5 cents and d*8 % of cutoff rms,
    about 1.2 s to wander; a patch with drift 0 stays put. Shipped on (Wim, blind, strong, 2026-12-19). */
 const WALK_E = Math.exp(-16 / (SR * 1.2)), WALK_N = Math.sqrt(1 - WALK_E * WALK_E);
+const HPF_C = [1 - Math.exp(-2 * Math.PI * 120 / SR), 0, 1 - Math.exp(-2 * Math.PI * 250 / SR), 1 - Math.exp(-2 * Math.PI * 700 / SR)];
 const VOWEL = { u: [300, 870, 0.6], o: [470, 900, 0.7], a: [740, 1150, 0.9], e: [450, 1900, 0.8] };
 class HookVoice {
-  constructor() { this.env = new Env(); this.fenv = new Env(); this.fl = new Ladder(); this.fr = new Ladder(); this.zl = new Ladder2(); this.zr = new Ladder2(); this.wp = 0; this.wc = 0; this.v1 = new Svf(); this.v2 = new Svf(); this.v3 = new Svf(); this.v4 = new Svf(); this.v5 = new Svf(); this.v6 = new Svf(); this.n1 = new Svf(); this.n2 = new Svf();
+  constructor() { this.env = new Env(); this.fenv = new Env(); this.fl = new Ladder(); this.fr = new Ladder(); this.zl = new Ladder2(); this.zr = new Ladder2(); this.wp = 0; this.wc = 0; this.v1 = new Svf(); this.v2 = new Svf(); this.v3 = new Svf(); this.v4 = new Svf(); this.v5 = new Svf(); this.v6 = new Svf(); this.n1 = new Svf(); this.n2 = new Svf(); this.hpL = 0; this.hpR = 0; this.pwJ = 0; this.pwE = 0; this.jlG = 1;
     this.ph = new Float64Array(12); this.sp = new Float64Array(12); this.hz = 440; this.target = 440; this.age = 0; this.cnt = 0; this.l = 0; this.r = 0; this.lfo = 0; this.vib = 0; this.perf = 0; this.accP = 0; this.detC = 0; this.perfCut = 1; }
   on(m, vel, P, slide, layer, mod, fromHz, perf) { this.P = P; this.vel = P.ev ? 0.85 : vel; this.layer = layer == null ? 1 : layer; this.mod = mod || HK_MOD0; this.target = mtoh(m); const gl = (this.mod.gl > 0.005 ? this.mod.gl : P.gl) * HK_GS;
     if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((gl || 0.05) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
@@ -628,7 +629,9 @@ class HookVoice {
     this.glide = gl ? 1 - Math.exp(-1 / (gl * 0.35 * SR)) : 1; this.hz = gl && fromHz ? fromHz : this.target; this.age = 0;
     const d = P.drift || 0; this.dc = Math.pow(2, (Math.random() - 0.5) * d * 12 / 1200); this.dcut = 1 + (Math.random() - 0.5) * d * 0.25;
     if (!this.env.stage) { for (let i = 0; i < 12; i++) { this.ph[i] = Math.random(); this.sp[i] = 0; } this.fl.s1 = this.fl.s2 = this.fl.s3 = this.fl.s4 = 0; this.fr.s1 = this.fr.s2 = this.fr.s3 = this.fr.s4 = 0; this.zl.clear(); this.zr.clear(); }
-    this.env.on(P.a, P.d, P.s, P.r || 0.15); this.fenv.on(P.fa || 0.002, P.fd || 0.3, P.fs || 0, P.r || 0.15);
+    /* JUNO LANE (2026-12-20): jenv = one ADSR for filter and amp, as on a Juno (the filter envelope copies the amp's a/d/s/r); gate = the amp is a plain gate (the Juno's VCA GATE), the filter keeps its envelope; frel = the filter envelope's own release (else the amp's) */
+    if (P.gate) this.env.on(0.003, 0.05, 1, 0.012); else this.env.on(P.a, P.d, P.s, P.r || 0.15);
+    if (P.jenv) this.fenv.on(P.a, P.d, P.s, P.r || 0.15); else this.fenv.on(P.fa || 0.002, P.fd || 0.3, P.fs || 0, P.frel || P.r || 0.15);
     this.velCut = Math.pow(2, (P.vel || 0) * (vel - 0.75));
     /* PACK PERF (dev A/B flag; perf is null on every shipped note): the performance layer for the
        layer-engine voices — accent gain + filter brightness (accP clamped at 0: accents only ADD),
@@ -667,11 +670,16 @@ class HookVoice {
       let wf = 1, wcut = 1;
       if (P.drift) { const e = WALK_E, n = (Math.random() + Math.random() + Math.random() - 1.5) * 2 * WALK_N; this.wp = this.wp * e + n * P.drift * 5;
         const n2 = (Math.random() + Math.random() + Math.random() - 1.5) * 2 * WALK_N; this.wc = this.wc * e + n2 * P.drift * 0.08; wf = Math.pow(2, this.wp / 1200); wcut = 1 + Math.max(-0.5, this.wc); }
-      this.f0 = this.hz * this.dc * wf * Math.pow(2, (vd * SINE[Math.floor(this.lfo * 4096)] + pb) / 12) / SR;
+      /* JUNO LANE: the Juno LFO (P.jl = { r rate Hz, d delay s, p pitch semitones, f filter octaves, w pulse-width depth 0..1 }). One LFO shared by
+         every voice (its phase runs on the clock, like the Juno's single LFO); its depth fades in over the delay after each note starts. */
+      let jv = 0, jp = 0; this.jlG = 1;
+      if (P.jl) { const J = P.jl, ph = (currentTime * (J.r || 5)) % 1, ramp = J.d ? Math.min(1, Math.max(0, this.age / SR / J.d)) : 1; jv = SINE[Math.floor(ph * 4096)] * ramp; jp = (J.p || 0) * jv; this.jlG = J.f ? Math.pow(2, J.f * jv) : 1; this.pwJ = (jv + 1) * 0.5 * ramp; }
+      this.pwE = fe;
+      this.f0 = this.hz * this.dc * wf * Math.pow(2, (vd * SINE[Math.floor(this.lfo * 4096)] + pb + jp) / 12) / SR;
       let lf = P.flfo ? Math.pow(2, P.flfo * SINE[Math.floor(((this.age / SR * (P.flr || 0.5)) % 1) * 4096)]) : 1;
       /* v1.429 RIDE: the filter opens and closes slowly over 16 bars, on the song's clock (not per note), P.ride octaves deep */
       if (P.ride) lf *= Math.pow(2, P.ride * (0.5 - 0.5 * SINE[(Math.floor(((currentTime * BPM) / 3840) * 4096) + 1024) & 4095]));
-      const md = this.mod, cut = md.cut * (P.cut || 2000) * Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt) * Math.pow(2, ((P.fe || 0) * md.fe + Math.max(0, md.fe - 1) * 0.75) * fe) * this.velCut * this.dcut * pcF * lf * wcut / SR;
+      const md = this.mod, cut = md.cut * (P.cut || 2000) * Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt) * Math.pow(2, ((P.fe || 0) * md.fe + Math.max(0, md.fe - 1) * 0.75) * fe) * this.velCut * this.dcut * pcF * lf * wcut * this.jlG / SR;
       const dv = Math.min(1, (P.drv || 0) + md.drv); const FS = HK_ZDF ? this.zl : this.fl; FS.set(cut, P.res || 0, dv); if (!HK_LIGHT) (HK_ZDF ? this.zr : this.fr).set(cut, P.res || 0, dv); /* HOOK FILTER 2: the flag picks the ladder pair */ /* v1.748 L3: one shared ladder */
       this.fmI = 1 + (P.L[0].fie || P.L[1] && P.L[1].fie || 0) * fe; this.syR = (P.sy || 1.5) * Math.pow(2, (P.sye || 0) * fe);
       if (P.hol) { this.n1.set(1250 / SR, 0.8); this.n2.set(1250 / SR, 0.8); }
@@ -684,7 +692,9 @@ class HookVoice {
     const F = this.cF;
     for (let li = 0; li < P.L.length; li++) { const Ly = P.L[li]; const g = Ly.g * (li ? this.layer : 1); if (!g) { oi += Ly.u; continue; }
       /* v1.474 x - floor(x) is exactly x % 1 for x >= 0, without the slow float modulo */
-      if (Ly.w === 'sq') { const y = this.age / SR * 0.7 + li * 0.3; Ly.pwN = (Ly.pw || 0.5) + (Ly.pwm || 0) * SINE[Math.floor((y - Math.floor(y)) * 4096)]; }
+      if (Ly.w === 'sq') { if (Ly.pws) { /* JUNO LANE: PWM from the Juno LFO ('lfo'), the envelope ('env') or a fixed width ('man'); pwd 0..1 narrows the pulse from 50 % towards 5 % (as the Juno's PWM slider) */
+          const m = Ly.pws === 'lfo' ? this.pwJ : Ly.pws === 'env' ? Math.min(1, this.pwE || 0) : 1; Ly.pwN = 0.5 - 0.45 * (Ly.pwd || 0) * m; }
+        else { const y = this.age / SR * 0.7 + li * 0.3; Ly.pwN = (Ly.pw || 0.5) + (Ly.pwm || 0) * SINE[Math.floor((y - Math.floor(y)) * 4096)]; } }
       const ku = HK_LIGHT ? Math.min(Ly.u, 2) : Ly.u, gn = g * Math.sqrt(Ly.u / ku); /* v1.748 L3: unison capped at 2, level made up */
       /* v1.797 PERF: the common waves run in their own loops (no per-oscillator call or wave test each sample); the maths is osc()'s */
       const w = Ly.w, ph = this.ph, pl = Ly.pl, pr = Ly.pr;
@@ -697,6 +707,9 @@ class HookVoice {
           v = v * 0.8 * gn; L += v * pl[k]; R += v * pr[k]; } }
       else for (let k = 0; k < ku; k++) { const x = this.osc(Ly, k, F[oi + k], oi + k) * gn; L += x * pl[k]; R += x * pr[k]; }
       oi += Ly.u; }
+    /* JUNO LANE: the Juno's HPF before the VCF (P.hpf: 0 = a little bass boost, 1 = flat, 2 = thinner, 3 = thin; a gentle one-pole, ~250 / ~700 Hz) */
+    if (P.hpf != null && P.hpf !== 1) { const c = HPF_C[P.hpf] || 0; this.hpL += c * (L - this.hpL); this.hpR += c * (R - this.hpR);
+      if (P.hpf === 0) { L += 0.4 * this.hpL; R += 0.4 * this.hpR; } else { L -= this.hpL; R -= this.hpR; } }
     let ol, or;
     const FL = HK_ZDF ? this.zl : this.fl, FR = HK_ZDF ? this.zr : this.fr;
     if (HK_LIGHT) ol = or = FL.run((L + R) * 0.5); /* v1.748 L3: the shared ladder runs the mono sum (the unison pan weights are symmetric, so the level holds) */

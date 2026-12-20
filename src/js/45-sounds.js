@@ -373,6 +373,7 @@ function thickSync() {
   }
 }
 /* chorus, plate and LAYER for the hook sound playing now */
+const JUNO_CHO = { 1: [0.4, 1], 2: [0.6, 1.45], 3: [8, 0.2] };
 function hookFx() {
   const P = HOOK2[hookTone()];
   if (!P || !ctx) return;
@@ -389,8 +390,11 @@ function hookFx() {
   if (M.hkChoLfo) {
     const prof = PERF_PROF[hookTone()];
     const wide = prof === 'full' || prof === 'brass';
-    M.hkChoLfo.frequency.setTargetAtTime(wide ? 0.3 : 0.5, t, 0.05);
-    (M.hkChoSw || []).forEach(([g, sg]) => g.gain.setTargetAtTime(0.0017 * sg * (wide ? 1.6 : 1), t, 0.05));
+    /* JUNO LANE (2026-12-20): a sound with chm picks the Juno's chorus button: 1 = I (0.4 Hz), 2 = II (0.6 Hz, deeper),
+       3 = I+II (a fast shallow shimmer). Rates of I and II as published for the Juno-60; the depths are by ear. */
+    const JC = P.chm ? JUNO_CHO[P.chm] : null;
+    M.hkChoLfo.frequency.setTargetAtTime(JC ? JC[0] : wide ? 0.3 : 0.5, t, 0.05);
+    (M.hkChoSw || []).forEach(([g, sg]) => g.gain.setTargetAtTime(0.0017 * sg * (JC ? JC[1] : wide ? 1.6 : 1), t, 0.05));
   }
   if (M.hkPl) M.hkPl.gain.setTargetAtTime((hookTone() === 'dxtrumpet' ? 0.4 : P.pl) * 0.5, t, 0.05);
   miPost({
@@ -610,6 +614,7 @@ const LEAD_TRIM_323 = {
   junopluck: -1.5,
   tapekeys: -5 /* v1.433 Wim: still too loud */,
   junopoly: -1 /* v1.433 Wim: a hint less loud */,
+  junopoly2: -1 /* JUNO LANE: trimmed like the sound it is judged against */,
   steelpan: -4 /* v1.468 Wim: STEEL DRUM too loud */
 };
 const partGain = p =>
