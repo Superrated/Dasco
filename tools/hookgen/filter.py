@@ -77,6 +77,14 @@ def per_plan(g):
     return r
 
 
+def wmean(P):
+    """portability mean, weighted by the scale's deal share when plan.mjs ran --weighted (SCALE DEAL); plain otherwise"""
+    P = [r for r in P if r.get('trouble') is not None]
+    if not P: return None
+    t = sum(r.get('w', 1) for r in P)
+    return sum(r['trouble'] * r.get('w', 1) for r in P) / t
+
+
 def mean(v):
     v = [x for x in v if x is not None]
     return st.mean(v) if v else None
@@ -92,7 +100,7 @@ for line in open(PLAN):
         g = json.loads(x)
         if g.get('err'):
             continue
-        rows[g['hook']]['port' if g['port'] else 'nat'].append(per_plan(g))
+        rows[g['hook']]['port' if g['port'] else 'nat'].append(dict(per_plan(g), w=g.get('w', 1)))
         lib[g['hook']] = g['lib']
 
 raw = {H['n']: H for H in json.load(open(RAW))}
@@ -100,7 +108,7 @@ LIBJ = json.load(open(os.path.join(HERE, '..', '..', 'data', 'hooks.json')))['HO
 
 def agg(name):
     R = rows[name]
-    a = {'port_mean': mean([r['trouble'] for r in R['port']]), 'port_worst': max([r['trouble'] for r in R['port']] or [0]),
+    a = {'port_mean': wmean(R['port']), 'port_worst': max([r['trouble'] for r in R['port']] or [0]),
          'nat_trouble': mean([r['trouble'] for r in R['nat']]), 'hs_rub': mean([r['hs_rub'] for r in R['nat']])}
     for k in ('hk_phrase_len', 'hk_phrases', 'hk_call', 'hook_on_top', 'cover', 'rfit', 'hk_step', 'hk_leap', 'hk_range', 'hk_notes_bar', 'hk_motif', 'hk_offbeat', 'hk_on_one', 'sounds', 'on_top'):
         a[k] = mean([r.get(k) for r in R['nat']])
@@ -109,7 +117,9 @@ def agg(name):
 A = {n: agg(n) for n in rows}
 L = [a for n, a in A.items() if lib[n]]
 q = lambda v, p: sorted(v)[min(len(v) - 1, int(p * len(v)))]
-G_PW = q([a['port_worst'] for a in L], .75)
+WEIGHTED = any(r.get('w', 1) != 1 for R in rows.values() for r in R['port'])
+# SCALE DEAL (weighted): the worst context is an outlier check only (the library's 90th percentile), the weighted mean the gate
+G_PW = q([a['port_worst'] for a in L], .9 if WEIGHTED else .75)
 G_PM = q([a['port_mean'] for a in L], .5)
 G_NT = q([a['nat_trouble'] for a in L], .5)
 G_HS = q([a['hs_rub'] or 0 for a in L], .5)
