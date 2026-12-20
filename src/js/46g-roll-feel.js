@@ -150,6 +150,39 @@ function rollNotes(p, src) {
   return out;
 }
 let ROLL_MINE = null;
+/* The drums roll also shows what the knobs add at play time (PLAY.drums, 50-sequencer.js), dimmed: the UI pass rule, written
+   notes solid, knob-added notes faint (Wim 2026-12-20: ghosts, open hats and fills did not show). Same rules as the player:
+   GHOSTS quiet snares around the backbeats, OPEN HATS on the offbeats (and between them when washy), FILLS the last three
+   16ths of every 8th / 4th / 2nd bar. Only where the written beat has none. Returns { rowIndex: [[step, velocity]] }. */
+function drumKnobHits(pat) {
+  const out = { 1: [], 4: [] },
+    gk = kn('drums', 'ghost', 0),
+    ok = kn('drums', 'ohat', 0),
+    fl = kn('drums', 'fills', 0),
+    fN = fl < 0.35 ? 8 : fl < 0.7 ? 4 : 2,
+    fR = fN === 2 ? 1 : 3;
+  for (let s = 0; s < 64; s++) {
+    const e = pat[s] || {},
+      bs = s % 16,
+      bar = s >> 4;
+    if (fl >= 0.04 && bar % fN === fR && bs >= 13 && !e.sn) {
+      out[1].push([s, 0.45 + 0.1 * (bs - 12)]);
+      continue;
+    }
+    if (gk >= 0.04 && !e.sn && !e.cp && !e.gh) {
+      const gs = bs === 3 || bs === 11 ? 1 : bs === 7 || bs === 15 ? 0.7 : bs === 14 || bs === 6 ? 0.5 : 0,
+        need = gs === 1 ? 0.04 : gs === 0.7 ? 0.35 : 0.7;
+      if (gs && gk >= need) out[1].push([s, (0.1 + 0.12 * gk) * gs]);
+    }
+  }
+  if (ok >= 0.04)
+    for (let s = 0; s < 64; s++) {
+      const e = pat[s] || {},
+        bs = s % 16;
+      if (!e.oh && !e.ho && (bs % 4 === 2 || (ok >= 0.7 && bs % 4 === 3))) out[4].push([s, bs % 4 === 2 ? 0.3 + 0.55 * ok : 0.25]);
+    }
+  return out;
+}
 function drawRoll() {
   const cv = $('#roll');
   if (!cv || !cv.width) return;
@@ -185,11 +218,23 @@ function drawRoll() {
   if (ROLL_ROWS[p]) {
     const R = ROLL_ROWS[p],
       rh = H / R.length,
-      pat = patFor(p, 'A');
+      pat = patFor(p, 'A'),
+      extra = p === 'drums' ? drumKnobHits(pat) : {};
     ROLLV = { p, rows: R.length };
     R.forEach(([l, f], i) => {
       g.fillStyle = '#bfae9a';
       g.fillText(l, 3 * d, (i + 0.5) * rh);
+      /* knob-added hits (drums): faint fill and a thin outline, under the written ones */
+      for (const [s, v] of extra[i] || []) {
+        g.globalAlpha = 0.18 + 0.3 * v;
+        g.fillStyle = col;
+        g.fillRect(X(s) + d, i * rh + rh * 0.3, sw - 2 * d, rh * 0.4);
+        g.globalAlpha = 0.55;
+        g.strokeStyle = col;
+        g.lineWidth = d;
+        g.strokeRect(X(s) + d, i * rh + rh * 0.3, sw - 2 * d, rh * 0.4);
+      }
+      g.globalAlpha = 1;
       for (let s = 0; s < N64; s++) {
         const e = pat[s],
           v = e ? f(e) || 0 : 0;

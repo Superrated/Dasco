@@ -1,5 +1,7 @@
 # Drums UI + sound editing
 
+- [x] 2026-12-20 (beta v2.012, Wim): KIT SOUND gets SNAP on clap, hat, open hat and ride (every drum TONE / SNAP / DECAY, 18 dials; the click pitched per drum, `KS_CLICK`); the tweak roll shows what GHOSTS, OPEN HATS and FILLS add at play time, dimmed (`drumKnobHits`, test `drum_roll_shows_knob_hits`).
+
 ## Phase 1 UI
 - [x] Editor lanes clear, busy audit browser
 - [x] Plain labels, group order (v1.700)

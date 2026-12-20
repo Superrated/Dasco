@@ -700,7 +700,7 @@ function knobsFor(p) {
 }
 const SHOW_MORPH = false;
 const keysMoves = () => KM_EP.has(keysKind()) || KM_CLAV.has(keysKind()) || kampKnob(); /* stage D: the pianos' AMP */
-/* KIT SOUND: one row per drum in the kit — TONE and DECAY for every drum, SNAP for the kick and snare. The kick gets no tune
+/* KIT SOUND: one row per drum in the kit — TONE, SNAP and DECAY for every drum (SNAP was kick and snare only until 2026-12-20). The kick gets no tune
    knob: kickRate() already tunes it to the key. Centre on every dial is the kit as made. Entry: the KIT SOUND chip on the
    drums tweak page. The wiring lives in 41-drums.js (ksToneNode / ksSnap / ksDecay) and reads these knobs at hit time. */
 function kitSoundSheet() {
@@ -730,6 +730,7 @@ function kitSoundSheet() {
       'CLAP',
       [
         ['TONE', 'tone', 'clap'],
+        ['SNAP', 'snap', 'clap'],
         ['DECAY', 'dec', 'clap']
       ]
     ],
@@ -737,6 +738,7 @@ function kitSoundSheet() {
       'HAT',
       [
         ['TONE', 'tone', 'hat'],
+        ['SNAP', 'snap', 'hat'],
         ['DECAY', 'dec', 'hat']
       ]
     ],
@@ -744,6 +746,7 @@ function kitSoundSheet() {
       'OPEN HAT',
       [
         ['TONE', 'tone', 'ohat'],
+        ['SNAP', 'snap', 'ohat'],
         ['DECAY', 'dec', 'ohat']
       ]
     ],
@@ -751,6 +754,7 @@ function kitSoundSheet() {
       'RIDE',
       [
         ['TONE', 'tone', 'ride'],
+        ['SNAP', 'snap', 'ride'],
         ['DECAY', 'dec', 'ride']
       ]
     ]

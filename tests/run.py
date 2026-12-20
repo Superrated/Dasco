@@ -707,8 +707,8 @@ async def data_files_roundtrip(b, url):
 
 @test
 async def kit_sound_screen(b, url):
-    """KIT SOUND (Wim, 2026-12-13): a drums-only screen with one row per drum — TONE+DECAY for every drum, SNAP for kick and
-    snare, 14 dials, no tune knob for the kick (it is tuned to the key) — reached from the KIT SOUND chip on the drums tweak
+    """KIT SOUND (Wim, 2026-12-13): a drums-only screen with one row per drum — TONE, SNAP and DECAY for every drum (SNAP on
+    clap, hats and ride since 2026-12-20), 18 dials, no tune knob for the kick (it is tuned to the key) — reached from the KIT SOUND chip on the drums tweak
     page; the dials write the tone_/snap_/dec_ knobs the drum engine reads at hit time; the screen fits the phone."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealPass('drums')[0]);goStep(WALK.indexOf('drums'));
@@ -721,9 +721,9 @@ async def kit_sound_screen(b, url):
       const d=document.querySelector('#sheet .dial.ksd');d.dispatchEvent(new PointerEvent('pointerdown',{clientY:200,bubbles:true}));
       d.dispatchEvent(new PointerEvent('pointermove',{clientY:100,bubbles:true}));d.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));
       o.knob=kn('drums','tone_kick',0.5);closeSheet();
-      setKn('drums','snap_kick',1);setKn('drums','dec_hat',0);setKn('drums','tone_sn',0);setKn('drums','dec_clap',1);setKn('drums','snap_sn',0);
+      setKn('drums','snap_kick',1);setKn('drums','dec_hat',0);setKn('drums','tone_sn',0);setKn('drums','dec_clap',1);setKn('drums','snap_sn',0);setKn('drums','snap_hat',1);setKn('drums','snap_ohat',0);setKn('drums','snap_clap',1);setKn('drums','snap_ride',0);
       start();await w(1200);o.plays=S.playing;stop();return o}''')
-    check(r['chip'] and r['rows'] == 6 and r['dials'] == 14, f"KIT SOUND reached from SOUND ▾ (no second sound chip), 6 rows, 14 dials: {r}")
+    check(r['chip'] and r['rows'] == 6 and r['dials'] == 18, f"KIT SOUND reached from SOUND ▾ (no second sound chip), 6 rows, 18 dials: {r}")
     check(r['names'] == 'KICK,SNARE,CLAP,HAT,OPEN HAT,RIDE' and not r['tune'], f"the six drums, no tune knob: {r}")
     check(r['knob'] > 0.9 and r['fit'], f"dragging a dial writes its knob; the screen fits: {r}")
     check(r['plays'], f"playing with the knobs turned throws nothing and plays: {r}")

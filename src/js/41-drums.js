@@ -901,11 +901,13 @@ function kickRate(b) {
   });
   return Math.pow(2, best / 12) * kt;
 }
-/* KIT SOUND: every kit drum has its own TONE, SNAP and DECAY (knobs tone_/snap_/dec_<id> on the drums part, centre 0.5 = the kit
+/* KIT SOUND: every kit drum has its own TONE, SNAP and DECAY (SNAP on clap, hats and ride since 2026-12-20) (knobs tone_/snap_/dec_<id> on the drums part, centre 0.5 = the kit
    as made). At centre every path below is a no-op, so a groove that never opened KIT SOUND sounds exactly as before. The kick is
    never retuned here: kickRate() keeps it on the key, so its DECAY past centre only lets it ring a touch longer (the snare trick,
    v1.410, kept small so the pitch barely moves). */
 const KS_HIT = { kick: 'kick', snare: 'sn', clap: 'clap', rd: 'ride' };
+/* SNAP's click per drum (v2.0xx, Wim 2026-12-20: a 3rd knob for clap, hats and ride): kick and snare as before */
+const KS_CLICK = { kick: 3800, sn: 5200, clap: 1800, hat: 8500, ohat: 8000, ride: 7000 };
 const ksVal = (id, kind) => {
   try {
     return kn('drums', kind + '_' + id, 0.5);
@@ -953,7 +955,7 @@ function ksSnap(g, t, vel, id) {
     cs.buffer = M.noise;
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = id === 'kick' ? 3800 : 5200;
+    bp.frequency.value = KS_CLICK[id] || 5200; /* the click sits where each drum's own attack lives */
     bp.Q.value = 1.1;
     const cg = G(vel * (v - 0.5) * 1.1);
     cs.connect(bp).connect(cg).connect(M.drums);
@@ -961,8 +963,9 @@ function ksSnap(g, t, vel, id) {
     cs.stop(t + 0.03);
   }
 }
-function ksChain(g, s, b, t, id) {
+function ksChain(g, s, b, t, id, vel) {
   ksDecay(g, s, b, t, id, false);
+  if (vel != null) ksSnap(g, t, vel, id); /* the hats' SNAP (2026-12-20) */
   return ksToneNode(g, id);
 }
 function hit(name, t, vel, pan, bus, room) {
@@ -1046,13 +1049,13 @@ function hit(name, t, vel, pan, bus, room) {
     if (v > 1) s.playbackRate.value /= 1 + (v - 1) * 0.15;
   }
   /* KIT SOUND on the way out: DECAY for the kick and ride (snare and clap fold theirs into their tail cuts above),
-     SNAP for kick and snare, TONE as a filter the hit plays through. All no-ops at centre. */
+     SNAP for every drum (it was kick and snare), TONE as a filter the hit plays through. All no-ops at centre. */
   let ksNode = null;
   const ksId = !isP && typeof kn === 'function' ? KS_HIT[name] : null;
   if (ksId) {
     if (name === 'kick') ksDecay(g, s, b, t, 'kick', true);
     if (name === 'rd') ksDecay(g, s, b, t, 'ride', false);
-    if (name === 'kick' || name === 'snare') ksSnap(g, t, vel, ksId);
+    ksSnap(g, t, vel, ksId); /* every kit drum has SNAP since 2026-12-20 (it was kick and snare) */
     const tn = ksToneNode(g, ksId);
     if (tn !== g) ksNode = tn;
   }
@@ -1129,7 +1132,7 @@ function hat(t, open, vel) {
   s.playbackRate.value = RR[rr++ % 5][0];
   const g = G(vel * 0.8 * (open ? 0.84 : 1) * (KITGAIN[kitName()] || 1));
   s.connect(g);
-  ksChain(g, s, b, t, open ? 'ohat' : 'hat').connect(open && M.ohIn ? M.ohIn : M.hatIn || M.hatBus);
+  ksChain(g, s, b, t, open ? 'ohat' : 'hat', vel).connect(open && M.ohIn ? M.ohIn : M.hatIn || M.hatBus);
   s.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
   if (open) M.oh = g;
 }
@@ -1152,7 +1155,7 @@ function hatX(t, kind, vel) {
   s.playbackRate.value = RR[rr++ % 5][0];
   const g = G(vel * 0.8 * (kind === 'ho' ? 0.84 : 1) * (KITGAIN[kitName()] || 1));
   s.connect(g);
-  ksChain(g, s, b, t, kind === 'ho' ? 'ohat' : 'hat').connect(M.hatIn || M.hatBus);
+  ksChain(g, s, b, t, kind === 'ho' ? 'ohat' : 'hat', vel).connect(M.hatIn || M.hatBus);
   s.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
   if (kind === 'ho') M.oh = g;
 }
