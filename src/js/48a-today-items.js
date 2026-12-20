@@ -2470,6 +2470,36 @@ const TODAY = [
     sides: [true, false],
     grv: 'f87',
     str: { fromHook: 'brass' }
+  },
+  {
+    id: 'progdim-f111-french',
+    g: 'SCALE DEAL',
+    t: 'SCALE DEAL · HOUSE: CHORDS THAT FIT THE SCALE',
+    q: "A new HOUSE groove, the same cards on both sides. On one side the chords go round as the groove was dealt: one of them is a tense, unsettled chord (it belongs in a turnaround, not in a loop that repeats every bar), because the progression was written for a minor key and this groove is in another scale. On the other side the dealer picks the chords the new rule allows here (DEEP GROOVE), and the whole band follows them. Which groove would you rather hear again?",
+    kind: 'progdim',
+    sides: [false, true],
+    prog: [0, 5, 0, 5],
+    grv: 'f111'
+  },
+  {
+    id: 'progdim-f114-french',
+    g: 'SCALE DEAL',
+    t: 'SCALE DEAL · HOUSE: CHORDS THAT FIT THE SCALE',
+    q: "A new HOUSE groove, the same cards on both sides. On one side the chords go round as the groove was dealt: one of them is a tense, unsettled chord (it belongs in a turnaround, not in a loop that repeats every bar), because the progression was written for a minor key and this groove is in another scale. On the other side the dealer picks the chords the new rule allows here (DEEP GROOVE), and the whole band follows them. Which groove would you rather hear again?",
+    kind: 'progdim',
+    sides: [false, true],
+    prog: [0, 5, 0, 5],
+    grv: 'f114'
+  },
+  {
+    id: 'progdim-f112-live',
+    g: 'SCALE DEAL',
+    t: 'SCALE DEAL · LIVE: CHORDS THAT FIT THE SCALE',
+    q: "A new LIVE groove, the same cards on both sides. On one side the chords go round as the groove was dealt: one of them is a tense, unsettled chord (it belongs in a turnaround, not in a loop that repeats every bar), because the progression was written for a minor key and this groove is in another scale. On the other side the dealer picks the chords the new rule allows here (ONE-CHORD TRANCE), and the whole band follows them. Which groove would you rather hear again?",
+    kind: 'progdim',
+    sides: [false, true],
+    prog: [0, 0, 0, 0],
+    grv: 'f112'
   }
 ];
 
@@ -2718,6 +2748,9 @@ const TODAY_KEEP = [
   'eight-live-busy',
   'eight-italo-strings',
   'eight-hook-r7',
+  'progdim-f111-french',
+  'progdim-f114-french',
+  'progdim-f112-live' /* SCALE DEAL stage 1 (2026-12-20): the progression guard; fresh f111, f114, f112 */
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -2779,7 +2812,11 @@ const TODAY_NOW = [
   /* PHYSICAL BRASS */
   'brphys-f103-live',
   'brphys-f92-italo',
-  'brphys-f87-french'
+  'brphys-f87-french',
+  /* SCALE DEAL stage 1: the progression guard */
+  'progdim-f111-french',
+  'progdim-f114-french',
+  'progdim-f112-live'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

@@ -27,7 +27,7 @@ export function register(t) {
           return JSON.stringify({f,bad,worlds:f.map(k=>TODAY_GROOVES[k].world),late,used:TODAY_FRESH_USED})})()`
       )
     );
-    assert.equal(r.f.length, 104, 'f1..f104 are in TODAY_GROOVES (f81..f104: CHORDS stage D, 48e-fresh-grooves-81.js; f72..f80: HOUSE CHORDS, 48e-fresh-grooves-72.js; f25..f32: the batch appended for RECORD FIT stage 2, 48e-fresh-grooves-25.js; f33..f47: THE HOOK GENERATOR, 48e-fresh-grooves-33.js; f48..f56: THE GLUE, 48e-fresh-grooves-48.js; f57..f71: SHAPE CARDS, 48e-fresh-grooves-57.js)');
+    assert.equal(r.f.length, 128, 'f1..f128 are in TODAY_GROOVES (f105..f128: SCALE DEAL, 48e-fresh-grooves-105.js, dealt with PROGDIM_OLD; f81..f104: CHORDS stage D, 48e-fresh-grooves-81.js; f72..f80: HOUSE CHORDS, 48e-fresh-grooves-72.js; f25..f32: the batch appended for RECORD FIT stage 2, 48e-fresh-grooves-25.js; f33..f47: THE HOOK GENERATOR, 48e-fresh-grooves-33.js; f48..f56: THE GLUE, 48e-fresh-grooves-48.js; f57..f71: SHAPE CARDS, 48e-fresh-grooves-57.js)');
     assert.deepEqual(r.bad, [], 'fresh grooves load with every part');
     assert.ok(!r.worlds.includes('boogie'), 'BOOGIE is parked: no fresh BOOGIE grooves');
     for (const [id, g] of r.late.filter(([id]) => !WORN_OK.has(id))) {

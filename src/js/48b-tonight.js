@@ -103,6 +103,7 @@ const TN_SIDE = {
   vapoly: v => (v ? 'VA POLY IN TUNE' : 'VA POLY AS BEFORE'),
   progh: (v, x) => (v ? x.prog : 'ITS OWN CHORDS'),
   hharm: (v, x) => (v ? (x.only === 'dom' ? 'THE PULL CHORD PLAIN' : 'M7 / MAJ7 STABS') : 'HOUSE AS BEFORE'),
+  progdim: v => (v ? 'CHORDS THAT FIT THE SCALE' : 'AS DEALT') /* SCALE DEAL stage 1 */,
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
   strroom: v => (v ? 'STRINGS AN OCTAVE AWAY' : 'AS IT WAS'),
@@ -152,6 +153,7 @@ function tnProgh(x, on) {
 }
 function tnResetAB() {
   BRPHYS_OLD = false; /* PHYSICAL BRASS (42-voices.js): BRASS STAB on the physical horn (beta, waits for Wim's ear) */
+  PROGDIM_OLD = false; /* SCALE DEAL stage 1: progressions that would loop a half-diminished chord are not dealt; beta, waits for Wim's ear */
   RFIT_HOOK_OFF = false; /* RECORD FIT stage 4 step 2 (47g-rfit-hook.js): the judge ranks the hook deal; beta, waits for Wim's ear */
   VOXFLOOR_OFF = false; /* THE VOCAL HAS THE FLOOR (24b-talk.js): beta, waits for Wim's ear */
   STRPASS_OLD = false; /* STRINGS MIGRATION: the shipped default is the strings resolution pass (50i-strpass.js) */
@@ -440,6 +442,9 @@ function tnSetup(x) {
   /* PHASE 4b SHAPE FILLER: every item from before plays its hook as written; its own items set their side (patFor re-fills) */
   SHAPEFILL_ON = x.kind === 'shapefill' ? !!x.sides[TN && TN.side ? TN.side : 0] : false;
   /* THE HOOK GENERATOR: its items judge a frozen groove's hook against a lab candidate on the band as it ships */
+  /* SCALE DEAL stage 1: every seeded item from before deals its progression as it was built (saved grooves keep theirs) */
+  PROGDIM_OLD = true;
+  if (x.kind === 'progdim') tnResetAB(); /* SCALE DEAL stage 1: judged on the band as it ships */
   if (x.kind === 'hookgen') {
     tnResetAB();
     LOCKPASS_OFF = true; /* built before THE LOCK PASS: a swapped hook would re-adapt the keys and guitar too */
@@ -686,6 +691,12 @@ function tnSetup(x) {
   /* HOOK PATTERNS REWRITTEN: after the groove is in, this side's card pattern is set and the hook rebuilt from it */
   if (x.kind === 'hookpat') hookPatSet(!x.sides[TN && TN.side ? TN.side : 0], true);
   if (x.kind === 'hookgen') hookGenSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  /* SCALE DEAL stage 1: the saved groove's progression (it loops a half-diminished chord in its scale) vs the one the guard
+     deals in its place (x.prog, a seeded vibePick under the guard); everything else as saved */
+  if (x.kind === 'progdim') {
+    x._s0 = S.slots.slice();
+    progDimSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  }
   /* THE BASS CARD REWRITE: an item may put a named line on its groove (x.bass = [style, line]); then this side's library
      (basspat) or pins (basspin) are set and the bass rebuilt from its card, the rest of the groove stays */
   if (x.bass) {
@@ -737,6 +748,18 @@ function tnSetup(x) {
   TN.cur = cur;
 }
 
+/* SCALE DEAL stage 1: this side's progression on the playing groove (the saved one, or the guard's pick), chord track
+   rebuilt and every part's plan dropped so bass, keys, guitar, hook and strings follow it */
+function progDimSide(x, on) {
+  if (!x._s0) x._s0 = S.slots.slice();
+  S.slots = (on ? x.prog : x._s0).slice();
+  try {
+    buildChordTrack();
+  } catch (e) {
+    quiet(e);
+  }
+  PL.forEach(q => dropCache(q));
+}
 function tnApply(x, side) {
   const cur = TN.cur;
   if (!cur || cur.id !== x.id) tnSetup(x);
@@ -766,6 +789,8 @@ function tnApply(x, side) {
     ECHO_STACK_OLD = !v; /* THE TALK MAP: synAnswer reads it in every gap, so the side switches live */
   } else if (x.kind === 'harm') {
     harmSide(x, v); /* THE LAYERS AGREE: the scale is re-applied and the plans dropped, so the side switches live */
+  } else if (x.kind === 'progdim') {
+    progDimSide(x, !!v); /* SCALE DEAL stage 1: the progression swaps, the plans are dropped, so the side switches live */
   } else if (x.kind === 'strpass') {
     /* STRINGS MIGRATION: read at every strings emission, so the side switches live on the playing groove */
     STRPASS_OLD = !v;

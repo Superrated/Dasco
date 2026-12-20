@@ -1994,7 +1994,9 @@ function dealPass(p) {
     dealQuotaFix(p, out, C);
     if (p === 'keys' && typeof memCard === 'function' && Math.random() < 0.5) {
       const mc = dealInsert(
-        Array.from({ length: 8 }, () => memCard()),
+        /* SCALE DEAL stage 1: a memory card that would loop a half-diminished chord in this scale is not dealt
+           (drawn first, filtered after, so the dice stay the same) */
+        Array.from({ length: 8 }, () => memCard()).filter(c => PROGDIM_OLD || !progDim(c.f.chords)),
         out[out.length - 1]
       );
       if (mc) out[out.length - 1] = mc;

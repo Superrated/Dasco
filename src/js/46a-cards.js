@@ -190,6 +190,10 @@ function progRate(v) {
 let PROGH_OFF = false;
 const PROGH = ['MIDNIGHT DRIVE', 'MIDNIGHT RUN', 'TWO-FIVE HOME', 'DEEP DESCENT'];
 const proghOn = () => !PROGH_OFF && S.world === 'french';
+/* SCALE DEAL stage 1: true when a progression loops a half-diminished chord in the dealt scale (the iiø turnaround,
+   index 18, is spice on purpose and does not count) */
+let PROGDIM_OLD = false;
+const progDim = c => c.some(i => i !== 18 && CH[i] && CH[i].n === 'm7♭5');
 function vibePick() {
   const WV = ((worldNow() || {}).vibes || []).concat(proghOn() ? PROGH : []);
   const W = VIBES.map(v => {
@@ -206,6 +210,12 @@ function vibePick() {
        over a minor key rubbed the hook and strings in RENDER 50 — the worst groove went 33 -> 38) */
     if (new Set(v.c).size === 1 && chordOutside(v.c[0]) > 0) return 0;
     if (v.house && !proghOn()) return 0; /* stage C2: the house cards deal only in HOUSE */
+    /* SCALE DEAL stage 1 (Wim, 2026-12-20, docs/handoffs/scale-deal.md): the cards are written from a minor home and
+       applyScale builds each degree's chord from the dealt scale, so in dorian (the 6th), major (the 7th) and mixolydian
+       (the 3rd) a card can loop a half-diminished chord: 1 dealt groove in 6 did. A card is not dealt where any slot
+       chord but the deliberate ii half-diminished turnaround (index 18) is half-diminished in this scale.
+       PROGDIM_OLD = as before (fitScore's soft penalty only). */
+    if (!PROGDIM_OLD && progDim(v.c)) return 0;
     /* v1.737 corpus: records stay — same root 28% of moves, median 3 chords per 4 bars.
        Two-chord shuttles deal a little more often than four-chord journeys */
     const stay = new Set(v.c).size <= 2 ? 1.25 : 1;
