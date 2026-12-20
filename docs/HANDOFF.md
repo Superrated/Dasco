@@ -26,7 +26,7 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 - **FUN FIRST** (`docs/handoffs/fun-first.md`, Wim 2026-12-20): MUTATE dial, SURPRISE ME, keep an accident as a card. **Next.**
 - **SOUND BANKS** (`docs/handoffs/sound-banks.md`, Wim 2026-12-20): one entry per sound, one bank per layer (up to 64 entry
   keys), engines as adapters, no percussion. **Stage 1 on beta v1.993:** the 75 hook sounds are entries (`44f-entries.js`
-  `SND`; HOOK2 / LEAD_PARTNER / PERF_PROF ... are views), sound bit-identical. **Next: stage 2**, the HOOK bank list.
+  `SND`; HOOK2 / LEAD_PARTNER / PERF_PROF ... are views), sound bit-identical. **Stage 2 v1.994:** `BANKS.hook` (8 x 8 by role) is the offered list. **Next: stage 3**, keys/strings/bass/guitar entries.
 - **JUNO** (`docs/handoffs/juno.md`): stage 1/1+ (the hook voice's Juno features: PWM, LFO `jl`, `jenv`, HPF, chorus, `dco`)
   and 2b (TAL reader `tools/juno/tal.mjs`, 11 hook sounds upgraded `<id>T`, entries with `cand: 1` in `44f-entries.js`, undealt) on beta; TODAY
   `juno-*`. Next: Wim's ear.

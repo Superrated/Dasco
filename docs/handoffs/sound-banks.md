@@ -39,10 +39,16 @@ trims for shared entries, sample-based entries.
 
 ## NEXT CHAT STARTS HERE
 
-**Stage 1 is on beta (v1.993):** the 75 hook sounds are entries in `src/js/44f-entries.js` (`SND`). Build stage 2: the
-HOOK bank list (by role, 8 x 8, draft below) and the dealer / worlds / WARM_SND / LEAD_SKIP / DEAL_BAN / deal fallbacks
-reading it instead of their own lists. Read this file, `44f-entries.js` (its header is the entry format), then
-`46a-cards.js` (WARM_SND, sndSkipped, the hook deal ~l.1180), `46-cards-data.js` (WORLDS lead lists), `47-groove.js` ~l.405.
+**Stages 1-2 on beta (v1.993, v1.994).** Next: stage 3, the other layers' sounds as entries (keys and strings first).
+
+**What stage 2 did (gate: seeded deals byte-equal, `fresh_grooves.mjs --n=30` before/after; state gate equal):**
+`BANKS.hook` in `44f-entries.js`: 8 groups x 8 slots of entry keys by role (57 sounds, 7 free slots; acidline and
+synclead stay entries but out of the bank, as they were out of SOUNDS.lead). SOUNDS.lead = the bank's members in the
+entries' order (so deals do not move). LEAD_SKIP and WARM_SND are views of the entry flags `nodeal` / `warm`. Helpers
+`bankKeys`, `bankHas`, `bankSlot` ('A-2-1'). World lead lists stay world data (a world's ordered taste: rewriting them
+as groups would change every deal); test `sound_banks_hook_bank_is_the_offered_list` keeps them inside the bank. Cards
+(data/hooks.json) keep naming entry keys: keys never move, so nothing needed translating (the old slot plan's step).
+DEAL_BAN still holds `whistle` with other layers' bans: it goes when those layers are entries (stage 3).
 
 **What stage 1 did (gate: all equal):**
 - One entry per hook sound: `{e: engine, v: patch values, trim, partner, lay, oct, prof, cand}`. HOOK2, LEAD_PARTNER,
@@ -72,7 +78,7 @@ reading it instead of their own lists. Read this file, `44f-entries.js` (its hea
    passes that are live A/B flags. The engine adapters for `hook` and `dx` (`inst`/`syn` when touched).
    **Gate:** `node tools/juno/same.mjs <old worklet>` bit-identical for every hook patch, scorecard +0.0, the dump
    before/after equal, every key in data/hooks.json, worlds and TODAY resolves.
-2. **The HOOK bank list** (by role, 8 x 8) and the dealer/worlds reading it instead of their own lists.
+2. **DONE v1.994. The HOOK bank list** (by role, 8 x 8) and the dealer/worlds reading it instead of their own lists.
 3. **The other layers' sounds as entries**, one layer per stage (keys and strings first), same gate (page-side
    engines need the Chrome render on CI), each with its bank list.
 4. **TWEAK picker shows the layer's bank** (8 x 8). SGT_HINTS updated.

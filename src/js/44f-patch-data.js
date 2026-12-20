@@ -181,7 +181,7 @@ const SOUNDS = {
   ],
   /* v1.110 ACID LINE is dropped (Wim): not dealt or offered any more; grooves saved with it still play it */
   lead: Object.entries(HOOK2)
-    .filter(([k]) => k !== 'acidline' && k !== 'synclead' && !HOOK_DROPPED[k] && !/^p[A-Z]/.test(k) && !SND[k].cand)
+    .filter(([k]) => bankHas('hook', k) && !HOOK_DROPPED[k]) /* SOUND BANKS: offered = in the HOOK bank */
     .map(([k, v]) => [k, v.n]),
   hstr: [
     ['solina', 'SOLINA'],

@@ -472,7 +472,7 @@ const MEM_TAGS = {
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 /* v1.429 THE WARM FAMILY (45-sounds.js) comes only with the cards that fit it: the WARM cards, a fourth choice on stab, chop, call and line hooks
    (21-hook-library.js), and the worlds that use it (French touch, cosmic). Never on a wild card from another world or a card made from the bassline */
-const WARM_SND = ['warmbrass', 'velvetstab', 'samplerpoly', 'fatsoft', 'ridestab'];
+/* WARM_SND is a view now: the entries with warm (44f-entries.js, SOUND BANKS stage 2) */
 /* v0.185: guitar cards favour the effected sounds Wim kept */
 const GTR_FAV = ['wah', 'phase', 'wahphase', 'phasechorus', 'envphase', 'telephase'];
 /* v1.0 chord cards deal their sounds by family, so four cards in a row are not four electric pianos: half of all chord cards used to keep the sound you already had,

@@ -11,6 +11,8 @@
      lay      [semitones, level]: its double when it has no partner (was LEAD_LAYER)
      oct      plays this many semitones off the written line (was LEAD_OCT)
      prof     the performance layer's profile, full / brass / line / organ (was PERF_PROF)
+     nodeal   offered by hand, never dealt (was LEAD_SKIP: v1.780 Wim, cheesy or off)
+     warm     the warm family (v1.429): dealt only with the cards and worlds that name it (was WARM_SND)
      cand     a candidate judged in TODAY against the sound it would replace: never offered or dealt (the TAL upgrades)
 
    Stage 1 holds the hook sounds (the 64 slots of the old HOOK BANK plan, the partner layers p*, the JUNO patches and
@@ -24,11 +26,11 @@ const SND = {
   fmwah: {e:"hook",v:{n:"FM WAH LEAD",era:"c",out:0.367,L:[{w:"fm",fr:1,fi:0.3,fie:2.4,g:0.85}],cut:4320,kt:0.4,res:0.05,drv:0.3,fe:1.2000000000000002,fa:0.035,fd:0.22,fs:0.25,a:0.005,d:0.4,s:0.75,r:0.15,vel:0.8,vib:0.04,drift:0.4,cho:0.25,pl:0.25,lp:3,fb:"square"}},
   fmsax: {e:"hook",prof:"full",v:{n:"FM WARM SAX",era:"c",out:0.5,L:[{w:"fm",fr:1,fi:1.1,fie:0.7,g:0.85},{w:"noise",g:0.05}],cut:2430,kt:0.4,res:0.04,drv:0.25,fe:1.1,fa:0.05,fd:0.4,fs:0.7,a:0.045,d:0.4,s:0.9,r:0.15,vel:0.7,vib:0.12,vd:0.35,vr:5.2,gl:0.03,drift:0.4,cho:0.25,pl:0.3,lp:2.8,fb:"square"}},
   fmpluck: {e:"hook",trim:-1,prof:"line",v:{n:"FM FUNK PLUCK",era:"c",out:0.67,L:[{w:"fm",fr:2,fi:0.8,fie:3,g:0.8},{w:"sin",o:-12,g:0.25}],cut:4050.0000000000005,kt:0.4,res:0.05,drv:0.3,fe:0.9,fa:0.001,fd:0.15,fs:0,a:0.001,d:0.22,s:0.15,r:0.08,vel:0.8,drift:0.3,cho:0.25,pl:0.2,lp:3,fb:"pluck"}},
-  warmbrass: {e:"hook",partner:["pStr",12,0.18],prof:"brass",v:{n:"WARM BRASS",era:"m",out:0.5,L:[{w:"saw",u:3,det:10,wid:0.6,g:0.72},{w:"saw",o:-12,g:0.35}],cut:1350,kt:0.5,res:0.08,drv:0.45,fe:2.2,fa:0.12,fd:0.5,fs:0.4,a:0.06,d:0.45,s:0.74,r:0.35,vel:0.7,vib:0.05,vd:0.4,drift:0.9,cho:0.45,pl:0.3,lp:2.6,fb:"brass"}},
-  velvetstab: {e:"hook",partner:["pSub",-12,0.25],v:{n:"VELVET STAB",era:"m",out:0.55,L:[{w:"saw",u:3,det:14,wid:0.8,g:0.75},{w:"tri",o:-12,g:0.3}],cut:2800,kt:0.4,res:0.25,drv:0.6,fe:1.8,fa:0.004,fd:0.18,fs:0.25,a:0.004,d:0.22,s:0.3,r:0.25,vel:0.9,drift:0.8,cho:0.55,pl:0.35,lp:2.4,fb:"filter",vib:0.08,vd:0.4}},
-  samplerpoly: {e:"hook",partner:["pSub",-12,0.25],v:{n:"SAMPLER POLY",era:"m",out:0.5,L:[{w:"saw",u:2,det:8,wid:0.5,g:0.7},{w:"sq",pw:0.5,o:-12,g:0.3}],cut:3000,kt:0.5,res:0.25,drv:0.65,fe:1.5,fa:0.01,fd:0.3,fs:0.35,a:0.005,d:0.35,s:0.4,r:0.35,drift:0.6,cho:0.5,pl:0.45,lp:2.4,bits:12,srd:2,fb:"filter",vel:0.85,vib:0.08,vd:0.4}},
-  fatsoft: {e:"hook",prof:"full",v:{n:"FAT SOFT LEAD",era:"m",out:0.6,L:[{w:"saw",g:0.7},{w:"sin",o:-12,g:0.45}],cut:702,kt:0.6,res:0.15,drv:0.5,fe:1.6,fa:0.03,fd:0.5,fs:0.4,a:0.02,d:0.5,s:0.85,r:0.25,gl:0.06,vib:0.08,vd:0.45,vr:5,drift:0.7,cho:0.3,pl:0.25,lp:2.4,fb:"saw",vel:0.6}},
-  ridestab: {e:"hook",partner:["pSub",-12,0.25],v:{n:"RIDE STAB",era:"m",out:0.55,L:[{w:"saw",u:3,det:12,wid:0.7,g:0.75},{w:"saw",o:-12,g:0.3}],cut:1600,kt:0.4,res:0.4,drv:0.65,fe:2.2,fa:0.004,fd:0.12,fs:0.2,a:0.003,d:0.14,s:0.15,r:0.12,ride:1.8,drift:0.8,cho:0.1,pl:0.1,lp:3,fb:"filter",vel:1,vib:0.08,vd:0.4}},
+  warmbrass: {e:"hook",warm:1,partner:["pStr",12,0.18],prof:"brass",v:{n:"WARM BRASS",era:"m",out:0.5,L:[{w:"saw",u:3,det:10,wid:0.6,g:0.72},{w:"saw",o:-12,g:0.35}],cut:1350,kt:0.5,res:0.08,drv:0.45,fe:2.2,fa:0.12,fd:0.5,fs:0.4,a:0.06,d:0.45,s:0.74,r:0.35,vel:0.7,vib:0.05,vd:0.4,drift:0.9,cho:0.45,pl:0.3,lp:2.6,fb:"brass"}},
+  velvetstab: {e:"hook",warm:1,partner:["pSub",-12,0.25],v:{n:"VELVET STAB",era:"m",out:0.55,L:[{w:"saw",u:3,det:14,wid:0.8,g:0.75},{w:"tri",o:-12,g:0.3}],cut:2800,kt:0.4,res:0.25,drv:0.6,fe:1.8,fa:0.004,fd:0.18,fs:0.25,a:0.004,d:0.22,s:0.3,r:0.25,vel:0.9,drift:0.8,cho:0.55,pl:0.35,lp:2.4,fb:"filter",vib:0.08,vd:0.4}},
+  samplerpoly: {e:"hook",warm:1,partner:["pSub",-12,0.25],v:{n:"SAMPLER POLY",era:"m",out:0.5,L:[{w:"saw",u:2,det:8,wid:0.5,g:0.7},{w:"sq",pw:0.5,o:-12,g:0.3}],cut:3000,kt:0.5,res:0.25,drv:0.65,fe:1.5,fa:0.01,fd:0.3,fs:0.35,a:0.005,d:0.35,s:0.4,r:0.35,drift:0.6,cho:0.5,pl:0.45,lp:2.4,bits:12,srd:2,fb:"filter",vel:0.85,vib:0.08,vd:0.4}},
+  fatsoft: {e:"hook",warm:1,prof:"full",v:{n:"FAT SOFT LEAD",era:"m",out:0.6,L:[{w:"saw",g:0.7},{w:"sin",o:-12,g:0.45}],cut:702,kt:0.6,res:0.15,drv:0.5,fe:1.6,fa:0.03,fd:0.5,fs:0.4,a:0.02,d:0.5,s:0.85,r:0.25,gl:0.06,vib:0.08,vd:0.45,vr:5,drift:0.7,cho:0.3,pl:0.25,lp:2.4,fb:"saw",vel:0.6}},
+  ridestab: {e:"hook",warm:1,partner:["pSub",-12,0.25],v:{n:"RIDE STAB",era:"m",out:0.55,L:[{w:"saw",u:3,det:12,wid:0.7,g:0.75},{w:"saw",o:-12,g:0.3}],cut:1600,kt:0.4,res:0.4,drv:0.65,fe:2.2,fa:0.004,fd:0.12,fs:0.2,a:0.003,d:0.14,s:0.15,r:0.12,ride:1.8,drift:0.8,cho:0.1,pl:0.1,lp:3,fb:"filter",vel:1,vib:0.08,vd:0.4}},
   dxclav: {e:"clav",trim:-2,lay:[-12,0.3],prof:"line",v:{n:"FUNK CLAV",era:"c",out:0.85,br:-0.3,rg:2,rc:10,dx64:"YlcAAFdWAAAgABUAOx9NMABfXwAAY2BZACAAAAArGGMAAF9cHDxjWgAAIAAAADsLYwQAYlcAAFdWAAAgABUAOwRHAgBfXwAAY2BZACAAAAAzB2MEAF9cHDxjWgAAIAAAAEMMYwAAAAAAADIyMjICDTIAAAALGENMQVZJTkVUICA=",L:[],cho:0.45,pl:0.18,lp:1.9599999999999997,fb:"pluck"}},
   dxclav3: {e:"clav",trim:-2,partner:["pSub",-12,0.28],lay:[-12,0.3],prof:"line",v:{n:"CLAV PHASE",era:"c",out:0.429,br:-0.04,rg:2.4,rc:10,dx64:"XQURHkwzAAAKIAAEUgRDGABjKg9jYz0AAAoAAAQ4CFsAAF9jF1RjYwAAAAAABD8MYwQAXxERQmNfAAAmYmIGOBBNBgBjJxUeY1UAAAAAAARwCF0AAFAgEkJjXwAAAAAAADwMYwAAY2JLPDIyMjIDACMeAAAgGENMQVYgICAgMyA=",L:[],cho:0.45,pl:0.18,lp:1.4699999999999998,fb:"pluck"}},
   dxbrass: {e:"dx",partner:["pStr",12,0.2],lay:[-12,0.32],prof:"brass",v:{n:"FM BRASS",era:"c",out:0.45,dx64:"MWMcRGJiWwAnNjIFPAhSAgBNJClHY2JiACcAAA9ACGICAE0kKUdjYmIAJwAADzgIYwIATUxSR2NiYgAnAAAPKAhjAgA+Mx1HUl9gABsABwdwAFYAAEhMY0djWGAAJwAOD3AAYgAAVF9fPDIyMjIVDyUABQA4GEJSQVNTICAgMSA=",L:[],cho:0.28,pl:0.2,lp:3.5,fb:"brass"}},
@@ -39,7 +41,7 @@ const SND = {
   dxepiano: {e:"dx",partner:["pSub",-12,0.3],prof:"line",v:{n:"FM E.PIANO",era:"m",out:0.5,dx64:"Xx0UMmNfAAApABMAcxhPAgBfFBQyY18AAAAAAAADAGMCAF8dFDJjXwAAAAAAADsYWQIAXxQUMmNfAAAAAAAAOwhjAgBfMiNOY0sAAAAAAAA7HDocAGAZGUNjSwAAAAAAAFMIYwIAXkNfPDIyMjIEBiIhAAA4GEUuUElBTk8gMSA=",L:[],cho:0.3,pl:0.2,lp:2.2,fb:"rhodes"}},
   solinalead: {e:"hook",trim:0.7,partner:["pBell",12,0.1],lay:[-12,0.3],prof:"full",v:{n:"STRING MACHINE",era:"c",out:0.42,L:[{w:"saw",g:0.6,u:2,det:7,wid:0.9},{w:"saw",o:12,g:0.42,u:2,det:9,wid:0.9}],cut:4860,kt:0.3,res:0,a:0.05,d:0.4,s:0.9,r:0.35,vib:0.12,vd:0.3,vr:5.6,drift:0.3,cho:0.95,pl:0.3,lp:3.5,fb:"saw",vel:0.6,fe:0.4}},
   flute: {e:"hook",trim:2,partner:["pStr",0,0.15],lay:[-12,0.22],prof:"full",v:{n:"FLUTE",era:"c",out:0.3045,L:[{w:"sin",g:0.88},{w:"noise",g:0.17}],cut:10530.000000000002,kt:0.3,res:0,a:0.07,d:0.3,s:0.6,r:0.18,vib:0.12,vd:0.35,vr:5.2,gl:0.04,drift:0.3,cho:0.25,pl:0.22,lp:3,fb:"sine",vel:0.6,fe:0.4}},
-  minilead: {e:"hook",partner:["pWide",0,0.28],lay:[-12,0.3],v:{n:"MINI LEAD",era:"c",out:0.552,L:[{w:"saw",u:2,det:10.4,wid:0.2,g:0.8},{w:"sq",o:-12,g:0.5},{w:"sin",o:-12,g:0.22}],cut:947.7,kt:0.6,res:0.375,drv:0.43999999999999995,fe:2.9,fa:0.003,fd:0.35,fs:0.3,a:0.005,d:0.4,s:0.85,r:0.12,vel:0.8,vib:0.12,vd:0.3,gl:0.06,drift:0.5,cho:0.25,pl:0.15,lp:3,fb:"moog"}},
+  minilead: {e:"hook",nodeal:1,partner:["pWide",0,0.28],lay:[-12,0.3],v:{n:"MINI LEAD",era:"c",out:0.552,L:[{w:"saw",u:2,det:10.4,wid:0.2,g:0.8},{w:"sq",o:-12,g:0.5},{w:"sin",o:-12,g:0.22}],cut:947.7,kt:0.6,res:0.375,drv:0.43999999999999995,fe:2.9,fa:0.003,fd:0.35,fs:0.3,a:0.005,d:0.4,s:0.85,r:0.12,vel:0.8,vib:0.12,vd:0.3,gl:0.06,drift:0.5,cho:0.25,pl:0.15,lp:3,fb:"moog"}},
   p5brass: {e:"hook",partner:["pStr",12,0.22],lay:[-12,0.3],prof:"brass",v:{n:"PROPHET BRASS",era:"c",out:0.414,L:[{w:"saw",u:2,det:9.1,wid:0.5,g:0.85},{w:"sq",pw:0.35,g:0.17},{w:"sin",o:-12,g:0.22}],cut:1750,kt:0.5,res:0.04,drv:0.4,fe:2.8,fa:0.06,fd:0.38,fs:0.28,a:0.04,d:0.38,s:0.7,r:0.2,vel:1,vib:0.06,drift:0.5,cho:0.25,pl:0.25,lp:3.5,fb:"brass"}},
   obbrass: {e:"hook",partner:["pStr",12,0.2],lay:[-12,0.3],prof:"brass",v:{n:"OB BRASS",era:"c",out:0.433,L:[{w:"saw",u:3,det:12,wid:0.6,g:0.8},{w:"saw",o:-12,g:0.27}],cut:1650,kt:0.5,res:0.05,drv:0.38,fe:2.8,fa:0.05,fd:0.38,fs:0.34,a:0.03,d:0.35,s:0.72,r:0.25,vel:0.9,vib:0.05,drift:0.6,cho:0.35,pl:0.25,lp:3.5,fb:"brass"}},
   junopluck: {e:"hook",trim:-1.5,partner:["pSub",-12,0.35],lay:[12,0.22],v:{n:"JUNO PLUCK",era:"c",out:0.799,L:[{w:"sq",pw:0.22,pwm:0.15,g:0.8},{w:"sq",o:-12,g:0.45}],cut:1026,kt:0.7,res:0.1,drv:0.3,fe:4,fa:0.001,fd:0.2,fs:0,a:0.001,d:0.35,s:0,r:0.18,vel:0.8,drift:0.3,cho:0.35,pl:0.2,lp:3.5,fb:"juno"}},
@@ -54,7 +56,7 @@ const SND = {
   pluckbell: {e:"hook",partner:["pSub",-12,0.3],lay:[12,0.18],v:{n:"PLUCK + BELL",era:"m",out:1.295,L:[{w:"saw",u:2,det:6,wid:0.3,g:0.6},{w:"sq",o:-12,pw:0.4,g:0.2},{w:"fm",o:12,fr:4,fi:1.4,fie:1.5,g:0.35}],cut:1113.75,kt:0.6,res:0.13999999999999999,fe:3.1999999999999997,fd:0.25,fs:0.1,a:0.001,d:0.6,s:0.15,r:0.3,vel:0.7,drift:0.3,cho:0.35,pl:0.45,lp:3.5,fb:"fmpluck"}},
   voxsynth: {e:"hook",partner:["pStr",0,0.2],lay:[-12,0.3],prof:"full",v:{n:"VOX SYNTH",era:"m",out:0.098,L:[{w:"saw",u:3,det:9,wid:0.6,g:0.7},{w:"saw",o:-12,g:0.35},{w:"sq",o:12,pw:0.4,g:0.15}],vow:["o","e"],cut:12150.000000000002,kt:0.2,drv:0.4,fe:1.2000000000000002,fa:0.08,fd:0.5,fs:0.5,a:0.03,d:0.4,s:0.85,r:0.2,vib:0.12,vd:0.35,gl:0.06,drift:0.3,cho:0.4,pl:0.35,lp:3,fb:"voxhum",vel:0.6}},
   acidline: {e:"hook",v:{n:"ACID LINE",era:"m",out:0.5,L:[{w:"saw",g:0.8},{w:"sq",g:0.3}],cut:567,kt:0.7,res:0.5,drv:0.4,fe:2.8,fa:0.001,fd:0.2,fs:0.1,a:0.001,d:0.25,s:0.6,r:0.06,vel:0.7,gl:0.07,drift:0.3,cho:0.25,pl:0.1,lp:4,fb:"saw",vib:0.08,vd:0.4}},
-  widestab: {e:"hook",trim:-4.2,partner:["pSub",-12,0.3],lay:[-12,0.3],v:{n:"WIDE STAB",era:"m",out:2.526,L:[{w:"saw",u:3,det:23.400000000000002,wid:0.8,g:0.7},{w:"saw",o:12,u:2,det:12,wid:1,g:0.3},{w:"sin",o:-12,g:0.22}],cut:2496,kt:0.4,res:0.225,drv:0.52,fe:1.7,fa:0.001,fd:0.25,fs:0.3,a:0.004,d:0.35,s:0.35,r:0.5,vel:0.95,drift:0.4,cho:0.6,pl:0.7,lp:3.5,fb:"stab"}},
+  widestab: {e:"hook",nodeal:1,trim:-4.2,partner:["pSub",-12,0.3],lay:[-12,0.3],v:{n:"WIDE STAB",era:"m",out:2.526,L:[{w:"saw",u:3,det:23.400000000000002,wid:0.8,g:0.7},{w:"saw",o:12,u:2,det:12,wid:1,g:0.3},{w:"sin",o:-12,g:0.22}],cut:2496,kt:0.4,res:0.225,drv:0.52,fe:1.7,fa:0.001,fd:0.25,fs:0.3,a:0.004,d:0.35,s:0.35,r:0.5,vel:0.95,drift:0.4,cho:0.6,pl:0.7,lp:3.5,fb:"stab"}},
   lofisq: {e:"hook",partner:["pWide",0,0.25],lay:[-12,0.3],v:{n:"LO-FI SQUARE",era:"m",out:0.373,L:[{w:"sq",pw:0.35,g:0.65},{w:"tri",o:-12,g:0.4}],cut:1755.0000000000002,kt:0.4,res:0.1,drv:0.5,fe:1,fd:0.3,fs:0.5,a:0.005,d:0.3,s:0.8,r:0.15,vib:0.08,vd:0.2,vr:4.5,gl:0.04,drift:1,cho:0.5,pl:0.2,lp:2.5,fb:"square",vel:0.6}},
   glasskeys: {e:"hook",trim:-2.3,partner:["pSub",-12,0.3],prof:"line",v:{n:"GLASS KEYS",era:"m",out:0.62,L:[{w:"fm",fr:1,fi:1.2,fie:1.8,g:0.7},{w:"fm",o:12,fr:14,fi:0.5,fie:2,g:0.18}],cut:5200,kt:0.2,fd:0.4,a:0.003,d:0.6,s:0.25,r:0.5,vel:0.8,drift:0.3,cho:0.4,pl:0.5,lp:3.5,fb:"rhodes",fe:1,drv:0.25,fs:0.3,res:0.1}},
   sublead: {e:"hook",trim:-4.9,partner:["pWide",12,0.18],lay:[-12,0.25],v:{n:"SAW + SUB",era:"m",out:0.695,L:[{w:"saw",u:2,det:6,wid:0.3,g:0.7},{w:"sin",o:-12,g:0.275}],cut:2160,kt:0.5,res:0.05,drv:0.4,fe:1.6,fd:0.3,fs:0.5,a:0.003,d:0.3,s:0.85,r:0.1,vib:0.06,gl:0.05,drift:0.3,cho:0.35,pl:0.15,lp:3,fb:"saw",vel:0.6}},
@@ -73,7 +75,7 @@ const SND = {
   glowkeys: {e:"hook",partner:["pSub",-12,0.22],prof:"full",v:{n:"GLOW KEYS",era:"m",out:0.435,L:[{w:"fm",fr:1,fi:0.45,fie:1.2,g:0.7},{w:"sin",o:12,g:0.25}],cut:5400,kt:0.3,drv:0.1,fe:0.9,fd:0.3,fs:0.4,a:0.003,d:0.9,s:0.2,r:0.45,vel:0.6,drift:0.3,cho:0.5,pl:0.45,lp:4.5,fb:"rhodes"}},
   breathlead: {e:"hook",partner:["pStr",0,0.18],prof:"full",v:{n:"BREATH LEAD",era:"c",out:0.5955,L:[{w:"tri",u:2,det:4,wid:0.4,g:0.7},{w:"sin",o:12,g:0.3}],cut:4050.0000000000005,kt:0.4,res:0.05,drv:0.2,fe:1,fa:0.06,fd:0.5,fs:0.7,a:0.04,d:0.5,s:0.8,r:0.3,vel:0.6,vib:0.1,vd:0.3,vr:5,gl:0.04,drift:0.4,cho:0.4,pl:0.5,lp:4.5,fb:"sine"}},
   softhorns: {e:"hook",partner:["pStr",12,0.2],v:{n:"SOFT HORNS",era:"c",out:0.5,L:[{w:"saw",u:2,det:6,wid:0.5,g:0.65},{w:"tri",o:-12,g:0.25}],cut:1750,kt:0.7,res:0.2,drv:0.38,fe:2,fa:0.06,fd:0.35,fs:0.38,a:0.05,d:0.35,s:0.66,r:0.35,vel:0.9,vib:0.1,vd:0.35,drift:0.45,cho:0.35,pl:0.45,lp:3.8,fb:"brass"}},
-  synclead: {e:"hook",partner:["pWide",0,0.22],v:{n:"SYNC LEAD",era:"c",out:0.659,L:[{w:"sync",g:0.7},{w:"sq",o:-12,pw:0.5,g:0.25}],sy:1.35,sye:0.6,cut:2028,kt:0.4,res:0.375,drv:0.48,fe:2.1,fa:0.002,fd:0.3,fs:0.35,a:0.005,d:0.35,s:0.5,r:0.25,vel:0.9,vib:0.08,vd:0.4,gl:0.03,drift:0.3,cho:0.15,pl:0.2,lp:3.5,fb:"sync"}},
+  synclead: {e:"hook",nodeal:1,partner:["pWide",0,0.22],v:{n:"SYNC LEAD",era:"c",out:0.659,L:[{w:"sync",g:0.7},{w:"sq",o:-12,pw:0.5,g:0.25}],sy:1.35,sye:0.6,cut:2028,kt:0.4,res:0.375,drv:0.48,fe:2.1,fa:0.002,fd:0.3,fs:0.35,a:0.005,d:0.35,s:0.5,r:0.25,vel:0.9,vib:0.08,vd:0.4,gl:0.03,drift:0.3,cho:0.15,pl:0.2,lp:3.5,fb:"sync"}},
   steelpan: {e:"hook",trim:-4,partner:["pSub",-12,0.2],v:{n:"STEEL DRUM",era:"c",out:0.82,L:[{w:"fm",fr:3.03,fi:0.9,fie:1.8,g:0.7},{w:"sin",o:12,g:0.22}],cut:4200,kt:0.2,drv:0.35,fe:0.8,fd:0.5,fs:0.3,a:0.003,d:0.7,s:0.15,r:0.35,vel:0.85,drift:0.3,cho:0.18,pl:0.3,lp:4,fb:"pluck",res:0.15}},
   whistle: {e:"hook",v:{n:"DISCO WHISTLE",era:"c",out:0.19,L:[{w:"sin",o:12,g:0.8},{w:"tri",o:24,g:0.08},{w:"noise",g:0.06}],cut:9000,kt:0.1,a:0.015,d:0.3,s:0.65,r:0.12,vel:0.4,vib:0.22,vd:0.15,vr:6.2,gl:0.08,drift:0.3,cho:0.25,pl:0.45,lp:5,fb:"sine",fe:0.4}},
   quack: {e:"hook",partner:["pSub",-12,0.25],v:{n:"WAH QUACK",era:"c",out:0.5,L:[{w:"sq",pw:0.3,g:0.65},{w:"saw",o:-12,g:0.3}],cut:675,kt:0.5,res:0.68,drv:0.4,fe:3.6,fa:0.025,fd:0.16,fs:0.15,a:0.002,d:0.3,s:0.4,r:0.1,vel:0.9,drift:0.3,cho:0.25,pl:0.2,lp:2.4499999999999997,fb:"square"}},
@@ -147,5 +149,38 @@ for (const [k, s] of Object.entries(SND)) {
   if (s.oct) LEAD_OCT[k] = s.oct;
   if (s.prof) PERF_PROF[k] = s.prof;
 }
+/* BANKS (SOUND BANKS stage 2): a bank is just a list of entry keys, one per layer, 8 groups x 8 slots (null = a free
+   slot), the picker's page in this order. An entry can sit in several banks. Being in its layer's bank = offered on that
+   layer (SOUNDS.<part> is the view, in the entries' order so the deal stays as it was); nodeal keeps it out of the deal.
+   Not in the bank but still an entry (plays for saved grooves): acidline (v1.110 dropped), synclead (retired), the
+   partner layers p*, the TODAY candidates (cand). Slot address: 'A-g-n' (group 1-8, slot 1-8). Draft by role, 2026-12-20:
+   Wim may move sounds (moving one changes nothing but its place on the page). */
+const BANKS = {
+  hook: [
+    ['PADS + POLYS', ['junopoly', 'silkpoly', 'solinalead', 'samplerpoly', 'supersaw', 'dxstrings', 'dxfullstr', 'junopoly2']],
+    ['PLUCKS', ['junopluck', 'nupluck', 'fmpluck', 'pluckbell', 'junopluck2', 'moroder', null, 'kalimba']],
+    ['STABS', ['velvetstab', 'ridestab', 'polystab', 'widestab', 'lofistab', 'frenchfilter', null, null]],
+    ['BRASS + REEDS', ['warmbrass', 'p5brass', 'obbrass', 'hornens', 'softhorns', 'dxbrass', 'dxtrumpet', 'fmsax']],
+    ['SAW LEADS', ['fatsoft', 'minilead', 'sublead', 'spacelead', 'odyssey', 'voxsynth', 'junolead', null]],
+    ['OTHER LEADS', ['italosq', 'lofisq', 'breathlead', 'flute', 'whistle', 'talkbox', 'fmgrowl', 'fmwah']],
+    ['KEYS + BELLS', ['housepiano', 'dxepiano', 'glasskeys', 'glowkeys', 'tapekeys', 'dxbell', 'steelpan', 'dxclav']],
+    ['ORGANS + FX', ['m1organ', 'garageorgan', 'dxhammond', 'dxclav3', 'quack', null, null, null]]
+  ]
+};
+/* the keys of a layer's bank in page order (free slots left out) */
+const bankKeys = layer => (BANKS[layer] || []).flatMap(g => g[1]).filter(Boolean);
+const bankHas = (layer, k) => (BANKS[layer] || []).some(g => g[1].includes(k));
+/* 'A-3-2' for an entry in a layer's bank, null if it is not there */
+function bankSlot(layer, k) {
+  const B = BANKS[layer] || [];
+  for (let g = 0; g < B.length; g++) {
+    const n = B[g][1].indexOf(k);
+    if (n >= 0) return 'A-' + (g + 1) + '-' + (n + 1);
+  }
+  return null;
+}
+/* the deal lists that used to be written by hand, now read off the entries */
+const LEAD_SKIP = Object.keys(SND).filter(k => SND[k].nodeal),
+  WARM_SND = Object.keys(SND).filter(k => SND[k].warm);
 /* the entry of a sound key (old ids go through hkMap first) */
 const sndEntry = k => SND[k] || null;

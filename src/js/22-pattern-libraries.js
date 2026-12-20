@@ -542,7 +542,7 @@ const KEYS_SKIP = { clav: [7], fmclav: [7], brass: [6], vapoly: [6], vasyncs: [6
    keep playing them and the sound editor still offers them; only the dealers skip them — card()'s
    lead branch and bassCard() filter on this list, and DEAL_BAN (46a-cards.js) folds it in so
    worldPick/pickSnd never deal them either. */
-const LEAD_SKIP = ['widestab', 'minilead', 'synclead'];
+/* LEAD_SKIP is a view now: the entries with nodeal (44f-entries.js, SOUND BANKS stage 2) */
 /* synclead (Wim 2026-12-14 21:25, the wrongness-fixes batch): DELETED as a dealt/offered sound —
    his ear verdict on the perf-line exhibit ("I really dont like the sound of the lead"; the patch
    layers a sub-octave square at written-note level). It is also excluded from SOUNDS.lead (the

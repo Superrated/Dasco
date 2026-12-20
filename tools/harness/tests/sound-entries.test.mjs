@@ -52,4 +52,25 @@ export function register(t) {
     })())`));
     assert.deepEqual(miss, []);
   });
+
+  t.test('sound_banks_hook_bank_is_the_offered_list', async () => {
+    const app = await loadWholeApp();
+    const r = JSON.parse(evalIn(app, `JSON.stringify((() => {
+      const bad = [], B = BANKS.hook, keys = bankKeys('hook');
+      if (B.length > 8) bad.push('more than 8 groups');
+      B.forEach(([n, sl]) => { if (sl.length !== 8) bad.push(n + ': not 8 slots'); });
+      keys.forEach(k => { if (!SND[k]) bad.push(k + ': no entry'); if (SND[k] && SND[k].cand) bad.push(k + ': a candidate in the bank'); });
+      if (new Set(keys).size !== keys.length) bad.push('a key twice');
+      const off = SOUNDS.lead.map(x => x[0]);
+      if (JSON.stringify([...off].sort()) !== JSON.stringify([...keys].sort())) bad.push('SOUNDS.lead is not the bank');
+      Object.entries(WORLDS).forEach(([w, W]) => (W.lead || []).forEach(k => { if (!bankHas('hook', k)) bad.push('world ' + w + ': ' + k + ' not in the bank'); }));
+      WARM_SND.forEach(k => { if (!bankHas('hook', k)) bad.push('warm ' + k + ' not in the bank'); });
+      return { bad, n: keys.length, slot: bankSlot('hook', 'junopluck'), skip: [...LEAD_SKIP].sort(), warm: [...WARM_SND].sort() };
+    })())`));
+    assert.deepEqual(r.bad, []);
+    assert.ok(r.n <= 64 && r.n >= 57, 'bank size ' + r.n);
+    assert.equal(r.slot, 'A-2-1');
+    assert.deepEqual(r.skip, ['minilead', 'synclead', 'widestab'], 'the not-dealt sounds as before');
+    assert.deepEqual(r.warm, ['fatsoft', 'ridestab', 'samplerpoly', 'velvetstab', 'warmbrass'], 'the warm family as before');
+  });
 }
