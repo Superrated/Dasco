@@ -969,6 +969,7 @@ function ksChain(g, s, b, t, id, vel) {
   return ksToneNode(g, id);
 }
 function hit(name, t, vel, pan, bus, room) {
+  if (name === 'rim' && LANE_MUTE.drums.has('rim')) return; /* the drum writer's lane mute */
   if (MREC && !hit.inner && GM_DRUM[name]) MT(PERC_GM.has(name) ? 'perc' : 'drums', t, GM_DRUM[name], 0.1, vel);
   if (NOTE_ONLY) return;
   /* v1.414 Wim: stutter in song mode on block changes. A block that changes the kit (pack kits per block, MORPH, a key change) built the new kit
@@ -1099,10 +1100,12 @@ function hit(name, t, vel, pan, bus, room) {
 }
 /* wrappers used across the app */
 /* g: the KICK knob (the pump still follows the kick as written) */ function kick(t, vel, g) {
+  if (LANE_MUTE.drums.has('k')) return; /* the drum writer's lane mute */
   hit('kick', t, vel * (g == null ? 1 : g), 0, M.kickHP);
   if (vel > 0.7) pumpAt(t);
 }
 function hat(t, open, vel) {
+  if (LANE_MUTE.drums.has(open ? 'oh' : 'ch')) return; /* the drum writer's lane mute */
   MT('drums', t, open ? 46 : 42, 0.1, vel);
   if (NOTE_ONLY) return;
   if (M.oh) {
@@ -1139,6 +1142,7 @@ function hat(t, open, vel) {
 }
 /* pedal hat, half-open hat (it chokes and is choked like the open one), ride, and a reversed snare that swells INTO time t */
 function hatX(t, kind, vel) {
+  if (LANE_MUTE.drums.has(kind === 'ho' ? 'oh' : 'ch')) return; /* the drum writer's lane mute */
   MT('drums', t, kind === 'ph' ? 44 : 46, 0.1, vel);
   if (NOTE_ONLY) return;
   if (M.oh) {
@@ -1225,6 +1229,7 @@ const kitBack = i => {
 };
 /* v1.448 Wim: the snare was too present: -2.5 dB (0.64 -> 0.48), and the clap leads where both play (see PLAY.drums) */
 function snare(t, vel) {
+  if (LANE_MUTE.drums.has('sn')) return; /* the drum writer's lane mute (2026-12-20): every snare, fills included */
   vel *= kitBack(0);
   hit('snare', t, vel * 0.48, 0, M.drums, true);
   if (M.snSend && vel > 0.3) {
@@ -1238,6 +1243,7 @@ function snare(t, vel) {
 }
 /* v0.178 genre doc: a doubled clap a hair after the beat (flam), a little to one side, and the backbeat gets its own big reverb against the dry kick */
 function clap(t, vel, pan) {
+  if (LANE_MUTE.drums.has('cp')) return; /* the drum writer's lane mute */
   vel *= kitBack(1);
   hit('clap', t, vel * 0.6, pan || 0, M.drums, true);
   hit.inner = 1;

@@ -290,6 +290,7 @@ function mineSheet(p, tab) {
     if (jump.children.length > 1) b.append(jump);
     if (T.length > 1) b.append(seg);
     if (tab !== 'write') {
+      laneMuteClear(); /* the drum / perc writer's lane mutes end when you leave the write tab */
       if (S.mineWriting) mineWritingEnd();
       if (S.walkSolo === p && S.mineSolo) walkSolo(null);
       S.mineSolo = false;

@@ -5573,12 +5573,18 @@ async def drum_tap_grid(b, url):
       o.ideas=['SAME','VARY ALL','FILL','MIRROR','STEP MODE'].every(t=>[...document.querySelectorAll('#box button')].some(x=>x.textContent.includes(t)));
       [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('STEP MODE')).click();for(let k=0;k<30&&!document.querySelector('.kpdrum');k++)await w(100);o.step=!!document.querySelector('.kpdrum');
       [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('GRID')).click();for(let k=0;k<30&&!document.querySelector('.kpgrid');k++)await w(100);o.back=!!document.querySelector('.kpgrid');
+      /* second pass: a lane name mutes / unmutes, 🔁 loops the bar, the sheet closing clears the mutes */
+      const lab=i=>document.querySelectorAll('.kpglab')[i];lab(1).click();await w(30);o.mute=[...LANE_MUTE.drums];lab(1).click();await w(30);o.unmute=[...LANE_MUTE.drums];
+      o.l0=S.barLoop;document.querySelector('.kploop').click();await w(30);o.loop=S.barLoop;document.querySelector('.kploop').click();await w(30);o.loopOff=S.barLoop;stop();
+      LANE_MUTE.drums.add('k');closeSheet();o.cleared=LANE_MUTE.drums.size;
       return o}''')
     check(r['grid'] and r['rows'] == 6 and r['cells'] == 16 and not r['keys'], f"opens on the tap grid, 6 lanes x 16 cells, no pads: {r}")
     check(r['cyc'] == [2, 1, 0, -1], f"a cell walks the press cycle accent, mid, soft, off: {r}")
     check(r['bar'].startswith('BAR 2'), f"the arrow picks the next bar: {r}")
     check(r['fill'] and r['noScroll'], f"the sheet fills the screen under the top bar, nothing scrolls: {r}")
     check(r['ideas'] and r['step'] and r['back'], f"IDEAS holds the helpers and STEP MODE, GRID comes back: {r}")
+    check(r['mute'] == ['sn'] and r['unmute'] == [] and r['cleared'] == 0, f"a lane name mutes and unmutes; closing clears the mutes: {r}")
+    check((r['l0'] is None) != (r['loop'] is None) and (r['loopOff'] is None) == (r['l0'] is None), f"🔁 loops the bar and lets go: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

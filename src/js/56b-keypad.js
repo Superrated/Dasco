@@ -216,6 +216,13 @@ function kpLanes(g, w, h, top, names, hits) {
 let KP_STACK = { p: null, t: 0, s: -1, lanes: [] }; /* v1.835 the drum keypad's last hit, for two sounds at once */
 let KP_PLACE = null; /* v1.866 (elevation): the drum writer's last PLACEMENT action — {p, o, s, lanes} — so ⌫ BACK removes only the stack that action placed, never older hits sharing the step */
 let KP_REDO = { o: null, st: [] }; /* v1.866 (elevation): the drum writer's redo stack, twin of MINE_UNDO, keyed to the same card */
+/* 2026-12-20 SECOND PASS: lane mutes in the drum / perc writer — a listening aid, never written into the pattern and
+   cleared when the writer closes (kpDone, closeSheet, leaving the write tab). PLAY.drums / PLAY.perc read it. */
+const LANE_MUTE = { drums: new Set(), perc: new Set() };
+const laneMuteClear = () => {
+  LANE_MUTE.drums.clear();
+  LANE_MUTE.perc.clear();
+};
 let KP_STEP = (() => {
   /* 2026-12-20: the drum / perc writer opens on the tap grid; STEP MODE (the keypad) is one switch away and remembered */
   try {
@@ -354,6 +361,7 @@ function kpAutoName(p, O) {
    (with the pattern's own suggested name, see kpAutoName), after that
    DONE lands on the roll showing the saved pattern */
 function kpDone(p, O) {
+  laneMuteClear();
   if (S.walkSolo) walkSolo(null);
   S.mineSolo = false;
   S.barLoop = null;
@@ -2288,6 +2296,7 @@ function drumKeypadWrite(b, p, O, W) {
     const kh = knobSet();
     lanes.forEach(l => {
       labs[l].classList.toggle('on', armedLane() === l);
+      labs[l].parentNode.classList.toggle('muted', !!(LANE_MUTE[p] && LANE_MUTE[p].has(l)));
       cells[l].forEach((c, i) => {
         const st = K.bar * 16 + i,
           v = lvOf(l, st);
@@ -2329,14 +2338,37 @@ function drumKeypadWrite(b, p, O, W) {
     const r = el('div', 'kpgrow');
     r.style.setProperty('--lane', KP_LANE_COL[li % KP_LANE_COL.length]);
     const lb = el('button', 'kpglab', lname[l]);
+    /* the lane name: tap = mute / unmute this lane, hold = solo it (all others muted), a tap on a soloed lane brings
+       every lane back. Hearing aids only: nothing is written, the mutes end when the writer closes. */
+    let lpT = null,
+      lpFired = false;
+    lb.addEventListener('pointerdown', () => {
+      lpFired = false;
+      lpT = setTimeout(() => {
+        lpFired = true;
+        const M = LANE_MUTE[p] || new Set(),
+          soloed = lanes.every(q => q === l || M.has(q)) && !M.has(l);
+        M.clear();
+        if (!soloed) lanes.forEach(q => q !== l && M.add(q));
+        S.mineRow = l;
+        drawGrid();
+        toast(soloed ? 'Every lane back.' : lname[l] + ' alone — tap its name to bring the others back.');
+      }, 450);
+    });
+    lb.addEventListener('pointerleave', () => lpT && clearTimeout(lpT));
     lb.addEventListener('click', () => {
+      if (lpT) clearTimeout(lpT);
+      if (lpFired) {
+        lpFired = false; /* this click ends the hold that soloed */
+        return;
+      }
+      const M = LANE_MUTE[p] || new Set(),
+        soloed = lanes.every(q => q === l || M.has(q)) && !M.has(l) && M.size;
+      if (soloed) M.clear();
+      else if (M.has(l)) M.delete(l);
+      else M.add(l);
       S.mineRow = l;
       drawGrid();
-      try {
-        if (ctx) W.play([K.bar * 16, 2], 0);
-      } catch (x) {
-        quiet(x);
-      }
     });
     labs[l] = lb;
     const cs = el('div', 'kpgcells');
@@ -2351,6 +2383,13 @@ function drumKeypadWrite(b, p, O, W) {
     grid.append(r);
   });
   gridPlay = ps => {
+    /* FOLLOW: while the groove plays and no bar is looped, the grid shows the bar that is playing */
+    if (ps >= 0 && S.barLoop == null && Math.floor(ps / 16) !== K.bar) {
+      K.bar = Math.floor(ps / 16);
+      K.pos = 0;
+      drawGrid();
+      drawPic();
+    }
     lanes.forEach(l =>
       cells[l].forEach((c, i) => c.classList.toggle('ph', ps >= 0 && Math.floor(ps / 16) === K.bar && ps % 16 === i))
     );
@@ -2361,16 +2400,43 @@ function drumKeypadWrite(b, p, O, W) {
     if (nb < 0 || nb > 3) return toast(nb < 0 ? 'Bar 1 is the first bar.' : 'Bar 4 is the last — the pattern loops from here.');
     K.bar = nb;
     K.pos = 0;
+    pinBar();
     drawGrid();
     drawPic();
+  };
+  /* picking a bar while the groove plays loops that bar, so it stays under your fingers (🔁 lets go: FOLLOW again) */
+  const pinBar = () => {
+    if (S.playing || S.barLoop != null) S.barLoop = K.bar;
+    drawLoop();
   };
   const barLab = el('span', 'kpbarlab', ''),
     barL = btn('‹', () => goBar(-1)),
     barR = btn('›', () => goBar(1));
   barL.classList.add('kpwalk');
   barR.classList.add('kpwalk');
+  const loopB = btn('🔁', () => {
+      S.barLoop = S.barLoop == null ? K.bar : null;
+      if (S.barLoop != null && !S.playing) start();
+      drawLoop();
+      toast(S.barLoop != null ? 'Bar ' + (K.bar + 1) + ' loops — 🔁 again to hear all four.' : 'All four bars — the grid follows the music.');
+    }),
+    helpB = btn('?', () => gridHint(true));
+  loopB.classList.add('kploop');
+  helpB.classList.add('kphelp');
+  const drawLoop = () => loopB.classList.toggle('on', S.barLoop != null);
+  const gridHint = force => {
+    let seen = false;
+    try {
+      seen = localStorage.getItem('dd_gridhint') === '1';
+      localStorage.setItem('dd_gridhint', '1');
+    } catch (x) {
+      quiet(x);
+    }
+    if (force || !seen)
+      toast('Tap a cell: accent, then softer, then off. Tap a lane name to mute it, hold it to solo. 🔁 loops this bar.');
+  };
   const barRow = el('div', 'kpbarrow');
-  barRow.append(barL, barLab, barR);
+  barRow.append(barL, barLab, loopB, helpB, barR);
   /* a tap on the strip picks that bar (no redraw of the whole sheet) */
   pic.addEventListener(
     'click',
@@ -2380,6 +2446,7 @@ function drumKeypadWrite(b, p, O, W) {
         k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 4)));
       K.bar = k;
       K.pos = 0;
+      pinBar();
       drawGrid();
       drawPic();
     },
@@ -2429,6 +2496,8 @@ function drumKeypadWrite(b, p, O, W) {
   ideas.classList.add('kpideas');
   sndRow.append(ideas);
   b.append(pic, barRow, grid, sndRow, foot);
+  drawLoop();
+  setTimeout(() => gridHint(false), 600); /* the first time only: one hint instead of help text */
   drawGrid();
   requestAnimationFrame(drawPic);
   /* the grid takes the sheet's free height */

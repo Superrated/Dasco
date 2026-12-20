@@ -28,4 +28,26 @@ export function register(t) {
     assert.ok(![2, 6, 10, 14].some(s => r.oh.includes(s)), `no open hat added where bar 1 has one: ${r.oh}`);
     assert.ok(r.oh.includes(18) && r.oh.includes(19), `offbeats and, when washy, the 16ths after them: ${r.oh}`);
   });
+  t.test('lane_mute_silences_the_lane', async () => {
+    /* 2026-12-20 SECOND PASS: a lane muted in the drum writer plays nothing (its written hits, and the GHOSTS / FILLS
+       snares the knobs add), the other lanes play on, and nothing is written */
+    const app = await loadWholeApp();
+    const r = JSON.parse(
+      evalIn(
+        app,
+        `(()=>{NOTE_ONLY=true;let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
+          applyCard(dealPass('drums')[0]);setKn('drums','ghost',0.8);setKn('drums','fills',0.8);S.walk.step=WALK.indexOf('drums');
+          const plan=()=>{rs=4242;const d=sd(),cap={},keep=MT,kh=hit;hit=function(n,...a){if(n==='snare'||n==='kick')cap[n==='snare'?38:36]=(cap[n==='snare'?38:36]||0)+1;return kh.call(this,n,...a)};/* kick and snare are counted where they sound, at hit() (their MT runs only while recording) */MT=(p,t,m,len,vel)=>{if(p==='drums')cap[m]=(cap[m]||0)+1;return keep(p,t,m,len,vel)};
+            try{PL.forEach(q=>dropCache(q));stop();S.nextT=0;start();S.nextT=0;for(let k=0;k<128;k++){schedStep(S.nextT);S.nextT+=d}stop()}finally{MT=keep;hit=kh}return cap};
+          const pat=JSON.stringify(patFor('drums','A'));const a=plan();LANE_MUTE.drums.add('sn');const b=plan();laneMuteClear();const c=plan();
+          return JSON.stringify({a,b,c,same:JSON.stringify(patFor('drums','A'))===pat})})()`
+      )
+    );
+    const sn = x => (x[38] || 0) + (x[40] || 0);
+    assert.ok(sn(r.a) > 0, `the snare plays: ${JSON.stringify(r.a)}`);
+    assert.equal(sn(r.b), 0, `muted, no snare at all (written, ghosts, fills): ${JSON.stringify(r.b)}`);
+    assert.equal(r.b[36] || 0, r.a[36] || 0, 'the kick plays on');
+    assert.deepEqual(r.c, r.a, 'unmuted, all back as before');
+    assert.ok(r.same, 'nothing is written into the pattern');
+  });
 }

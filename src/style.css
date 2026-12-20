@@ -10153,3 +10153,9 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 /* step mode: ▦ GRID shares the kit row without wrapping it */
 #box .kpdsnd { flex-wrap: nowrap; }
 #sheet .box .kpdsnd .kpgridbtn { flex: 0 0 auto; min-width: 64px; min-height: 0; align-self: stretch; padding: 0 10px; font-size: 13px; font-weight: 700; }
+/* 2026-12-20 SECOND PASS: muted lanes, loop and help, one height per row */
+#box.kpgridmode .kpgrow.muted .kpgc { opacity: .28; }
+#box.kpgridmode .kpgrow.muted .kpglab { opacity: .45; text-decoration: line-through; }
+#box.kpgridmode .kpbarrow .kploop, #box.kpgridmode .kpbarrow .kphelp { min-width: 40px; min-height: 36px; padding: 4px 0; font-size: 16px; }
+#box.kpgridmode .kpbarrow .kploop.on { background: rgba(233, 185, 73, .16); border-color: var(--gold, #e9b949); color: var(--gold, #e9b949); }
+#box.kpgridmode .kpsnd button, #box.kpgridmode .minefoot button { min-height: 46px; }

@@ -1694,6 +1694,20 @@ function strRunup(x, t, d) {
     strHeldLine(t, [m - back], L, [undefined]);
   }
 }
+/* 2026-12-20: the writer's lane mutes (LANE_MUTE, 56b-keypad.js) — a muted lane's hits leave the step as it plays */
+const LANE_FIELDS = { k: ['k'], sn: ['sn', 'gh', 'rs'], cp: ['cp'], ch: ['ch', 'ph'], oh: ['oh', 'ho'], rim: ['rim'] };
+function laneMuteDrums(e) {
+  if (!LANE_MUTE.drums.size) return e;
+  const c = { ...e };
+  LANE_MUTE.drums.forEach(l => (LANE_FIELDS[l] || [l]).forEach(f => delete c[f]));
+  return c;
+}
+function laneMutePerc(e) {
+  if (!LANE_MUTE.perc.size) return e;
+  const c = { ...e };
+  LANE_MUTE.perc.forEach(f => delete c[f]);
+  return c;
+}
 const PLAY = {
   drums(x) {
     if (smpOn()) {
@@ -1701,7 +1715,7 @@ const PLAY = {
     }
     if (x.b && x.b.kickOnly) x.kickOnly = true;
     const { t, s, bs, bar, b, d } = x,
-      e = (x.kickOnly ? { k: (x.pat('drums')[s] || {}).k } : x.pat('drums')[s]) || {},
+      e = laneMuteDrums((x.kickOnly ? { k: (x.pat('drums')[s] || {}).k } : x.pat('drums')[s]) || {}),
       kname = kitName(),
       on = x.on('drums');
     /* fills: in the Track step only when the plan asks; in the Hook step every 8 / 16 bars */
@@ -1754,7 +1768,7 @@ const PLAY = {
         if (e.gh) snare(t + fs + x.jit(), e.gh);
         /* v1.421 GHOSTS knob: quiet snares on the 16ths around the backbeats, where the beat has no snare or clap */
         const gk = kn('drums', 'ghost', 0);
-        if (gk >= 0.04 && !e.sn && !e.cp && !e.gh && !x.kickOnly) {
+        if (gk >= 0.04 && !e.sn && !e.cp && !e.gh && !x.kickOnly && !LANE_MUTE.drums.has('sn')) {
           const gs = bs === 3 || bs === 11 ? 1 : bs === 7 || bs === 15 ? 0.7 : bs === 14 || bs === 6 ? 0.5 : 0,
             need = gs === 1 ? 0.04 : gs === 0.7 ? 0.35 : 0.7;
           if (gs && gk >= need) snare(t + fs + x.jit(), sk * (0.1 + 0.12 * gk) * gs);
@@ -1763,7 +1777,7 @@ const PLAY = {
       /* v1.421 OPEN HATS knob: open hats on the offbeats (and the 16ths between them when washy), only where the beat has none */
       {
         const ok = kn('drums', 'ohat', 0);
-        if (ok >= 0.04 && !e.oh && !(b && b.thin)) {
+        if (ok >= 0.04 && !e.oh && !(b && b.thin) && !LANE_MUTE.drums.has('oh')) {
           const off = bs % 4 === 2,
             between = bs % 4 === 3;
           if (off || (ok >= 0.7 && between))
@@ -1823,7 +1837,7 @@ const PLAY = {
         snare(t + fs + x.sw + x.jit(), sk * (0.12 + 0.06 * Math.random()));
       if (b && b.fill) packFill(b.fill, t, bs, d);
       if (snFill && bs >= 13) snare(t, 0.6 + 0.13 * (bs - 12));
-      else if (miniFill && bs >= 13) snare(t, 0.45 + 0.1 * (bs - 12));
+      else if (miniFill && bs >= 13 && !LANE_MUTE.drums.has('sn')) snare(t, 0.45 + 0.1 * (bs - 12));
       /* v1.438 where no song pack chooses, the drummer plays the fill of their style */ else if (
         tomFill &&
         bs >= 10 &&
@@ -1843,7 +1857,7 @@ const PLAY = {
   perc(x) {
     if (SYN('energy') && (S.synE ?? 1) < 0.42 && x.s % 2 === 1)
       return; /* v1.458 low energy: the perc only on the 8ths */
-    const e = x.pat('perc')[x.s] || {},
+    const e = laneMutePerc(x.pat('perc')[x.s] || {}),
       tp = x.t + x.f('perc') + x.sw + x.jit();
     /* the 16th tambourine: accents on the 8ths, heaviest on 2 and 4 */
     {

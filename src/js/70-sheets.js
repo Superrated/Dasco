@@ -13,6 +13,7 @@ function closeSheet() {
   $('#sheet').hidden = true;
   S.singHear = null;
   S.barLoop = null;
+  if (typeof laneMuteClear === 'function') laneMuteClear(); /* the writer's lane mutes end with the sheet */
   if (S.mineWriting) mineWritingEnd();
   /* v1.480 leaving REVIEW puts the groove back */
   if (typeof revClosed === 'function')
