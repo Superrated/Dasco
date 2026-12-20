@@ -3622,7 +3622,7 @@ async def today_listening_sheet(b, url):
     check(r['seenKept'], 'dealSeen marker survives the TODAY visit')
     check(r['fit390'], 'fits 390x844')
     pg2 = await page(b, url, 360, 640)
-    r2 = await pg2.evaluate('''async()=>{ensureAudio();localStorage.setItem('dd_today_blind','0');todaySheet();
+    r2 = await pg2.evaluate('''async()=>{'''+TD_FIX+'''ensureAudio();localStorage.setItem('dd_today_blind','0');todaySheet(); /* 2026-12-20: the fixed queue here too (the live one can be empty) */
       await new Promise(r=>setTimeout(r,150));const bx=document.querySelector('#box');
       const o={fit:bx.scrollHeight<=bx.clientHeight+1,page:document.scrollingElement.scrollHeight<=innerHeight+1};
       TN.i=tdOrder().at(-1);TN.lineIx=0;TN.cur=null;tdDraw();await new Promise(r=>setTimeout(r,150));

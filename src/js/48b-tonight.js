@@ -975,6 +975,16 @@ function todaySheet() {
   tdDraw();
 }
 function tdDraw() {
+  /* an empty queue (every item rated and parked, 2026-12-20): a short note instead of a parked item drawn as "0 / 0" */
+  if (!tdOrder().length)
+    return sheet(b => {
+      b.classList.add('revbox', 'tnbox');
+      b.append(el('h2', '', '🌙 TODAY'), el('p', 'note', 'Nothing to rate right now. New listening tests land here.'));
+      const nav = row(btn('📋 COPY RESULTS', () => revCopy(tdText(), t => ((TN.say = t), tdDraw())), 'gold'), btn('DONE', closeSheet));
+      nav.classList.add('revnav');
+      b.append(nav);
+      if (TN.say) b.append(el('p', 'note', TN.say));
+    });
   sheet(b => {
     b.classList.add('revbox', 'tnbox');
     const R = tdLoad(),
