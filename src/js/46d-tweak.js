@@ -226,8 +226,23 @@ function knobsFor(p) {
         );
     if (KM_EP.has(keysKind())) {
       mk('kph', 'PHASER');
-      mk('ktrem', 'TREMOLO');
-    } else mk('kwah', 'WAH');
+      if (!kampKnob()) mk('ktrem', 'TREMOLO');
+    } else if (KM_CLAV.has(keysKind())) mk('kwah', 'WAH');
+    /* CHORDS stage D: AMP (drive + tremolo in tempo, 50m-keys-fx.js) in TREMOLO's place, for the electric pianos and the pianos */
+    if (kampKnob())
+      add(
+        'AMP',
+        () => kampAmt(),
+        v => {
+          setKn(p, 'kamp', v);
+          try {
+            kfxApply();
+          } catch (e) {
+            quiet(e);
+          }
+        },
+        v => (v < 0.03 ? 'clean' : v < 0.35 ? 'warm' : v < 0.65 ? 'suitcase' : v < 0.85 ? 'swinging' : 'cooking')
+      );
     return K;
   }
   /* v1.001 FEEL: each part is dragged ahead or back in the picture itself. The knobs are SWING (it used to hide in SETTINGS), HUMAN and BAND (the whole band earlier or later together) */
@@ -623,7 +638,21 @@ function knobsFor(p) {
       v => setKn(p, 'echo', v),
       v => (v < 0.03 ? 'off' : v < 0.4 ? 'a touch' : v < 0.7 ? 'sequencer' : 'deep')
     );
-  else
+  else if (p === 'keys' && !KECHO_OFF && !KN_MIXER)
+    add(
+      'ECHO',
+      () => kechoAmt(),
+      v => {
+        setKn(p, 'kecho', v);
+        try {
+          kfxApply();
+        } catch (e) {
+          quiet(e);
+        }
+      },
+      v => (v < 0.03 ? 'off' : v < 0.25 ? 'a touch' : v < 0.6 ? 'trailing' : 'dub')
+    ); /* CHORDS stage D: the keys' own echo (50m-keys-fx.js); SPACE follows it */
+  if (p !== 'lead' && p !== 'bass')
     add(
       /* on the drums page ROOM (the kit's own room) already sits on MIX, so the shared plate send is called PLATE there;
          on every other part it stays SPACE, where nothing else competes with the word */
@@ -656,7 +685,7 @@ function knobsFor(p) {
   return K;
 }
 const SHOW_MORPH = false;
-const keysMoves = () => KM_EP.has(keysKind()) || KM_CLAV.has(keysKind());
+const keysMoves = () => KM_EP.has(keysKind()) || KM_CLAV.has(keysKind()) || kampKnob(); /* stage D: the pianos' AMP */
 /* KIT SOUND: one row per drum in the kit — TONE and DECAY for every drum, SNAP for the kick and snare. The kick gets no tune
    knob: kickRate() already tunes it to the key. Centre on every dial is the kit as made. Entry: the KIT SOUND chip on the
    drums tweak page. The wiring lives in 41-drums.js (ksToneNode / ksSnap / ksDecay) and reads these knobs at hit time. */

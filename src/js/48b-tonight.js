@@ -108,6 +108,7 @@ const TN_SIDE = {
   kdens: v => (v ? 'FOUR HITS A BAR' : 'THINNED AS BEFORE'),
   kone: v => (v ? 'SOME SINGLE NOTES' : 'CHORDS ONLY'),
   kbedsnd: v => (v ? 'A PAD UNDER THE STABS' : 'STABS ALONE'),
+  keysfx: (v, x) => (v ? x.on : 'AS BEFORE') /* CHORDS stage D: one keys effect (50m-keys-fx.js) */,
   keyslv: v => (v ? 'KEYS +4 DB' : 'KEYS AS BEFORE'),
   vapoly: v => (v ? 'VA POLY IN TUNE' : 'VA POLY AS BEFORE'),
   progh: (v, x) => (v ? x.prog : 'ITS OWN CHORDS'),
@@ -212,6 +213,13 @@ function tnResetAB() {
   HARM_HOUSE_OFF = false; /* stage C2: the HOUSE colour palette and softened dominant (00c-harmony.js) */
   KEYSDB_OLD = false; /* KEYS LOUDER (45-sounds.js): the chords +4 dB, shipped on beta; TODAY keyslv */
   KBEDSND = false; /* CHORDS BATCH 2 stage C: the bed sound under stab keys, off by default (50l-keys-bed.js) */
+  KAMP_OFF =
+    KECHO_OFF =
+    KCOMP_OFF =
+    KPHASE_OLD =
+    KBARK_OLD =
+    KPEDAL_OFF =
+      false; /* CHORDS stage D: the keys' feel and effects (50m-keys-fx.js; beta, wait for Wim's ear) */
   KONE_OFF = true; /* v1.979: single notes off by default (Wim: no gain) */
   KBED_OLD = KANCHOR_OFF = KDENS_OFF = false; /* CHORDS BATCH 2 stage B: beds per world, the bar anchor, keys density, single notes (beta, wait for Wim's ear) */
   SHAPEFILL_ON = false; /* PHASE 4b SHAPE FILLER (47h-shapefill.js): off until Wim has judged it; its items set their side */
@@ -358,7 +366,13 @@ const TN_TRANS = {
     rfhook: ['lead'] /* RECORD FIT stage 4 step 2: the hook the dealer picks with or without the judge (47g-rfit-hook.js) */,
     kanchor: ['keys'] /* CHORDS BATCH 2 stage B: the keys the dealer picks with or without the bar anchor */
   },
-  TN_KB = { kanchor: 1, kdens: 1, kone: 1, kbedsnd: 1 } /* CHORDS BATCH 2 stage B kinds */,
+  TN_KB = {
+    kanchor: 1,
+    kdens: 1,
+    kone: 1,
+    kbedsnd: 1,
+    keysfx: 1
+  } /* CHORDS BATCH 2 stage B kinds (and stage D's keysfx: judged on the band as it ships) */,
   TN_PART_KEYS = {
     keys: ['keysSound', 'keysTop', 'keysLift', 'parallel', 'passing', 'slotBass'],
     chank: ['gtrSnd', 'gtrDbl', 'wah'],
@@ -467,6 +481,8 @@ function tnSetup(x) {
     if (x.kind === 'kone') KONE_OFF = off;
     if (x.kind === 'kbedsnd') KBEDSND = !off; /* stage C: read per step, the side switches live */
   }
+  /* CHORDS stage D: every item plays the keys' effects as tnResetAB leaves them (on); a keysfx item sets its one piece */
+  if (x.kind === 'keysfx') keysFxSet(x.fx, !!x.sides[TN && TN.side ? TN.side : 0]);
   /* PHASE 4b SHAPE FILLER: every item from before plays its hook as written; its own items set their side (patFor re-fills) */
   SHAPEFILL_ON = x.kind === 'shapefill' ? !!x.sides[TN && TN.side ? TN.side : 0] : false;
   /* THE HOOK GENERATOR: its items judge a frozen groove's hook against a lab candidate on the band as it ships */
@@ -731,6 +747,17 @@ function tnSetup(x) {
      grooveApply does not move the walk — opened from a fresh app (walk step 0) a saved-groove item played with
      most of its parts silent. revDeal sets the same for dealt items; leaving the sheet puts the step back (revGive). */
   if (x.grv && S.walk && typeof WALK !== 'undefined') S.walk.step = WALK.length - 1;
+  /* CHORDS stage D: an item may play its groove's keys on a named sound, both sides (x.ks: the effect it judges lives on
+     that sound; fresh grooves rarely deal a Rhodes or a piano) */
+  if (x.ks) {
+    S.keysSound = x.ks;
+    if (ctx)
+      try {
+        applySounds();
+      } catch (e) {
+        quiet(e);
+      }
+  }
   /* HOOK PATTERNS REWRITTEN: after the groove is in, this side's card pattern is set and the hook rebuilt from it */
   if (x.kind === 'hookpat') hookPatSet(!x.sides[TN && TN.side ? TN.side : 0], true);
   if (x.kind === 'hookgen') hookGenSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
@@ -888,6 +915,11 @@ function tnApply(x, side) {
     vapolySet(!!v); /* VA POLY IN TUNE: the patch, live */
   } else if (x.kind === 'keyslv') {
     keysLvSet(!!v); /* KEYS LOUDER: the channel gain, live */
+  } else if (x.kind === 'keysfx') {
+    keysFxSet(
+      x.fx,
+      !!v
+    ); /* CHORDS stage D: one keys effect, live (the sound settings re-applied, the pedal and bark read per note) */
   } else if (x.kind === 'kbedsnd') {
     KBEDSND = !!v; /* CHORDS BATCH 2 stage C: the bed is read per step (kbedStep), so the side switches live */
   } else if (x.kind === 'kdens' || x.kind === 'kone') {

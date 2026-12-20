@@ -299,3 +299,41 @@ Scorecard: the 20 frozen fixtures carry no Sound World, so it cannot move (HARM_
 TODAY (kind `hharm`, live: `harmHouseSide`): `hharm-col-f78-french` (m7/maj7 vs the old rootless 9ths, colour only),
 `hharm-dom-f75-french` (TWO-FIVE HOME's VII with / without its 7th). Fresh f72..f80 appended (`48e-fresh-grooves-72.js`).
 Stage C2 is built; next: Wim's ear, then stage D (Rhodes bark, piano pedal).
+
+## Stage D (beta v1.985, 2026-12-20): the keys' feel and effects
+
+`src/js/50m-keys-fx.js`, six flags (true / OFF = as before), all on, reset by `tnResetAB()`. Hooks: `40-audio.js` keys channel
+strip (`kfxDrive` after the band dynamics, `kfxComp` after the keys EQ, `kfxPhase` before the pan, `kfxPan` on the pan,
+`kfxEcho` off the post-fader into the pump), `45-sounds.js` applySounds (`kfxApply`), `50-sequencer.js` barStart (`kfxBar`)
+and PLAY.keys (`pedalLen`), `42-voices.js` rhodesChord (`rhodesBark`).
+
+| flag | what | where you meet it |
+|---|---|---|
+| `KAMP_OFF` | AMP: a soft valve drive (one waveshaper, 2x on RICH) + a stereo tremolo in 8ths (quarters above 140 BPM) on the channel's panner, restarted on the bar. Defaults: Rhodes 0.5, Wurli / DX / PHASER E.PIANO 0.4, pianos 0.25-0.3 drive only, clavs 0, organs / pads not touched. The Rhodes' fixed 3.2 Hz autopan steps aside while AMP plays a Rhodes. Level-matched on keys-solo renders (within ~0.5 dB). | knob AMP on the chords' PATTERN page, in TREMOLO's slot, for EPs and pianos |
+| `KECHO_OFF` | ECHO: a dotted-8th send (HP 450, LP 2.6 k, feedback 0.3, a touch left), unplugged at 0. Default 0.35 in HOUSE and on the pianos, 0.12 elsewhere. | knob ECHO on the chords' MIX page (TONE, PUMP, ECHO, SPACE) |
+| `KCOMP_OFF` | HOUSE PIANO / M1 PIANO through a fast compressor (-28 dB, 5:1, 4 ms / 120 ms) and +2.5 dB shelf at 4.8 k, level-matched; unplugged for every other sound. | per sound, no knob |
+| `KPHASE_OLD` | the phaser in the keys channel (4 k-rate allpasses), per-sound depths (strings .75, pad .4, rhodes .3, wurli .25, PHASER E.PIANO 1, DIRTY CLAV .2), one sweep per 2 bars from the bar line; the MOVE page's PHASER knob one per bar. | per sound; PHASER knob |
+| `KBARK_OLD` | Rhodes FM index 1.4 + 1.3 v -> 0.9 + 2.3 v^1.6 (v = vel / 0.07, 0.4-1.7), bell ping v^2. | velocity |
+| `KPEDAL_OFF` | a held (non-stab) piano chord rings to the chord change (split or bar line). | HOUSE PIANO / M1 PIANO held cards |
+
+**Found while building:** (1) `M.keysPh` sat on the page voices' ensemble path only; the worklet keys, the Rhodes bus and the
+string machine never passed it, so on RICH the per-sound phaser was silent (PHASER E.PIANO had none). With stage D on, the old
+one is muted and the channel phaser carries its depths. (2) `keysMove` built the MOVE page's LFOs and never started them:
+PHASER, TREMOLO and WAH stood still. TREMOLO and WAH are started now (a plain fix, no flag: a saved groove with those knobs up
+now moves); PHASER's sweep starts in tempo with `KPHASE_OLD` off.
+
+**Renders** (Chrome, RICH offline, keys solo, 4 bars; run-to-run noise ±0.3 dB, the worklet's phases differ per render):
+AMP on vs off f97 Rhodes +0.2 dB, f80 Wurli +0.6, f74 piano +0.35, f70 M1 +0.4 (side channel up ~5 dB on the Rhodes: the trem);
+compression f74 +0.2; echo f72 +0.1 (it lives in the gaps). **Perf** (RICH, 8 bars, all six on vs all off, 12 alternating runs
+each): best-of f97 349 -> 356 ms/s (+1.8 %), f74 357 -> 364 (+1.8 %); medians inside the noise (-5 to +3 %). Under the +5 % budget.
+Nothing is built on the LIGHT engine except the drive (no oversampling there).
+
+**Scorecard** vs origin/beta: all +0.0 (sound only; the pedal lengthens notes but the frozen fixtures carry no held piano cards).
+**Knobs:** checked at 384x748, 360x640, 384x700 for Rhodes, piano, pad and clav: every page one row, no scroll.
+
+**TODAY** (group THE CHORDS, kind `keysfx`, live flips, `x.fx`; `x.ks` plays the keys on the sound the effect is for, both sides):
+`kfx-amp-f97-live` (Rhodes), `kfx-bark-f80-italo` (Rhodes on f80), `kfx-comp-f74-italo` (HOUSE PIANO on f74), `kfx-pedal-f70-live`
+(M1 PIANO, held), `kfx-echo-f72-french` (HOUSE PIANO on f72), `kfx-phase-f77-italo` (JUNO PAD). Fresh batch f81..f104 appended
+(`48e-fresh-grooves-81.js`; f81..f89 came out as the same deals as f72..f80, the dealer repeats with these seeds: use f90 on).
+
+Next: Wim's ear on the six; then per-sound defaults by ear, and whether the AMP should reach the organs / clavs.

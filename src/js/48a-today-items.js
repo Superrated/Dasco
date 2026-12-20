@@ -2635,6 +2635,79 @@ const TODAY = [
     kind: 'vapoly',
     sides: [true, false],
     grv: 'f71'
+  },
+  /* CHORDS BATCH 2 stage D (2026-12-20, docs/handoffs/chords-batch2.md, Wim: "Combine 1 2 if not covered by grit already;
+     3 4 and 5 these with stage d"): THE KEYS' FEEL AND EFFECTS (50m-keys-fx.js), one piece per item, live flips (kind
+     keysfx, x.fx). Every other stage D piece plays as it ships on both sides. Fresh f97 (new batch f81..f104), f80, f74,
+     f70, f72, f77; x.ks plays the keys on the sound the effect is built for where the groove dealt another. */
+  {
+    id: 'kfx-amp-f97-live',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · LIVE: THE RHODES THROUGH ITS AMP',
+    q: 'A new LIVE groove on Rhodes stabs, the same notes on both sides. On one side the Rhodes plays as before (clean, with its own slow fixed autopan). On the other it goes through a suitcase amp: a little valve drive, and a stereo tremolo swinging in 8ths with the groove. Which groove would you rather hear again?',
+    kind: 'keysfx',
+    fx: 'amp',
+    on: 'THROUGH THE AMP',
+    sides: [true, false],
+    grv: 'f97'
+  },
+  {
+    id: 'kfx-bark-f80-italo',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · ITALO: THE RHODES BARKS WHEN HIT HARD',
+    q: 'A new ITALO groove, its stabs played on a Rhodes, the same notes on both sides. On one side every stab has about the same tone. On the other the soft stabs are rounder and the accented ones bark (brighter, a little bell on top), the way a Rhodes answers how hard it is hit. Which groove would you rather hear again?',
+    kind: 'keysfx',
+    fx: 'bark',
+    on: 'BARKS ON THE ACCENTS',
+    ks: 'rhodes',
+    sides: [true, false],
+    grv: 'f80'
+  },
+  {
+    id: 'kfx-comp-f74-italo',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · ITALO: THE HOUSE PIANO COMPRESSED',
+    q: 'A new ITALO groove, its stabs played on the HOUSE PIANO, the same notes on both sides. On one side the piano as before. On the other it goes through a fast, pumpy compressor with a little extra top, the squashed piano of house records. Which groove would you rather hear again?',
+    kind: 'keysfx',
+    fx: 'comp',
+    on: 'COMPRESSED',
+    ks: 'piano',
+    sides: [true, false],
+    grv: 'f74'
+  },
+  {
+    id: 'kfx-pedal-f70-live',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · LIVE: THE PIANO ON ITS PEDAL',
+    q: 'A new LIVE groove on M1 PIANO chords, the same notes on both sides. On one side each chord stops where it was written. On the other the sustain pedal is down: a chord rings on until the chord changes, so the chords ring into each other, and the pedal lifts on the change. Which groove would you rather hear again?',
+    kind: 'keysfx',
+    fx: 'pedal',
+    on: 'ON THE PEDAL',
+    sides: [true, false],
+    grv: 'f70'
+  },
+  {
+    id: 'kfx-echo-f72-french',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · HOUSE: AN ECHO ON THE CHORDS',
+    q: 'A new HOUSE groove, its chords played on the HOUSE PIANO, the same notes on both sides. On one side the chords are dry, as before. On the other a quiet, dark echo a dotted 8th behind lets each chord trail into the gaps. Which groove would you rather hear again?',
+    kind: 'keysfx',
+    fx: 'echo',
+    on: 'WITH AN ECHO',
+    ks: 'piano',
+    sides: [true, false],
+    grv: 'f72'
+  },
+  {
+    id: 'kfx-phase-f77-italo',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · ITALO: A PHASER IN TEMPO ON THE PAD',
+    q: 'A new ITALO groove on a JUNO PAD, the same notes on both sides. On one side the pad as before (its phaser never reached it). On the other a phaser sweeps the pad slowly, once every two bars, in time with the groove. Which groove would you rather hear again?',
+    kind: 'keysfx',
+    fx: 'phase',
+    on: 'PHASER IN TEMPO',
+    sides: [true, false],
+    grv: 'f77'
   }
 ];
 
@@ -2888,6 +2961,12 @@ const TODAY_KEEP = [
   'progh-f66-french',
   'hharm-col-f78-french' /* stage C2 steps 1-2: fresh f78, f75 */,
   'hharm-dom-f75-french',
+  'kfx-amp-f97-live' /* CHORDS stage D: the keys feel and effects */,
+  'kfx-bark-f80-italo',
+  'kfx-comp-f74-italo',
+  'kfx-pedal-f70-live',
+  'kfx-echo-f72-french',
+  'kfx-phase-f77-italo',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -2926,7 +3005,14 @@ const TODAY_NOW = [
   'progh-f60-french',
   'progh-f66-french',
   'hharm-col-f78-french',
-  'hharm-dom-f75-french'
+  'hharm-dom-f75-french',
+  /* CHORDS stage D: the keys' feel and effects */
+  'kfx-amp-f97-live',
+  'kfx-bark-f80-italo',
+  'kfx-comp-f74-italo',
+  'kfx-pedal-f70-live',
+  'kfx-echo-f72-french',
+  'kfx-phase-f77-italo'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

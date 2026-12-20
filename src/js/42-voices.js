@@ -1833,7 +1833,7 @@ function pullDown(t, ci) {
 /* Rhodes: two-operator FM tine with a velocity "bark", a detuned second tine for width, and the tone bar */
 function rhodesChord(t, notes, len, vel) {
   const pk = (vel || 0.07) * 0.8,
-    bark = clamp((vel || 0.07) / 0.07, 0.5, 1.5);
+    RB = rhodesBark(vel); /* CHORDS stage D: RHODES BARK (50m-keys-fx.js; KBARK_OLD = 1.4 + 1.3 x, ping 0.05 x) */
   notes.forEach((m, k) => {
     const f = mtof(m),
       end = t + len + 0.9;
@@ -1844,7 +1844,7 @@ function rhodesChord(t, notes, len, vel) {
       const c = osc('sine', f * dt, t),
         mo = osc('sine', f * dt, t),
         mg = G(0);
-      mg.gain.setValueAtTime(f * (1.4 + 1.3 * bark), t);
+      mg.gain.setValueAtTime(f * RB.idx, t);
       mg.gain.setTargetAtTime(f * 0.12, t + 0.002, 0.18);
       mo.connect(mg).connect(c.frequency);
       const g = G(0),
@@ -1868,7 +1868,7 @@ function rhodesChord(t, notes, len, vel) {
     tb.stop(end);
     const b = osc('sine', f * 7.1, t),
       bg = G(0);
-    bg.gain.setValueAtTime(pk * 0.05 * bark, t);
+    bg.gain.setValueAtTime(pk * RB.ping, t);
     bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
     b.connect(bg).connect(M._dest || M.rhodes);
     b.start(t);

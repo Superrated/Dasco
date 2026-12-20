@@ -250,7 +250,10 @@ function keysMove(t) {
     wl.connect(wd).connect(bp.frequency);
     M.post.keys.connect(bp);
     bp.connect(wW).connect(dest);
-    M.kmv = { phW, tl, tg, wl, wW };
+    /* FIX (stage D): the tremolo and wah LFOs were built but never started, so TREMOLO and WAH stood still */
+    tl.start();
+    wl.start();
+    M.kmv = { phW, tl, tg, wl, wW, lfo, dep }; /* lfo, dep: CHORDS stage D, the PHASER in tempo (kfxBar) */
   }
   const K = M.kmv,
     tt = t || ctx.currentTime;
@@ -350,6 +353,7 @@ function barStart(t, x) {
   evoTick(t, 16 * x.d);
   try {
     keysMove(t);
+    kfxBar(t); /* CHORDS stage D: the keys' trem and phaser restart in tempo on the bar */
   } catch (e) {
     quiet(e);
   }
@@ -2202,7 +2206,7 @@ const PLAY = {
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
             return keysFloor(pedalTop(v, cc));
           })()),
-          e.len * x.d * syl,
+          pedalLen(x, e, e.len * x.d * syl) /* CHORDS stage D: the piano pedal (50m-keys-fx.js) */,
           {
             ci: cc,
             ...e,

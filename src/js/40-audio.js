@@ -413,6 +413,7 @@ function ensureAudio() {
        50c-synergy.js drives these nodes; the drums use DRUM_DYN) */
     if (p === 'bass' || p === 'keys' || p === 'chank' || p === 'perc')
       n = n.connect(((M.bdyn = M.bdyn || {})[p] = G(1)));
+    if (p === 'keys') n = kfxDrive(n); /* CHORDS stage D: AMP's drive (50m-keys-fx.js) */
     n = n.connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
     if (SND_SHAPE[p]) n = shapeNodes(p, n);
     if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
@@ -425,6 +426,7 @@ function ensureAudio() {
       const hk = BQ('peaking', 3000, 1);
       hk.gain.value = -1.5;
       n = n.connect(dp).connect(M.keysBody).connect(hk).connect(M.keysDuck);
+      n = kfxComp(n); /* CHORDS stage D: the house piano compressor */
     }
     /* v1.1 the renders came out dark and woolly: a gentle lift above 4.5 kHz brings guitar, chords and hook forward (strings stay as they are) */ if (
       ['chank', 'keys', 'lead'].includes(p)
@@ -556,12 +558,15 @@ function ensureAudio() {
         n = W;
       }
     }
+    if (p === 'keys') n = kfxPhase(n); /* CHORDS stage D: the phaser in tempo */
     if (PAN[p] != null && ctx.createStereoPanner) {
       const pn = ctx.createStereoPanner();
       pn.pan.value = PAN[p];
       n = n.connect(pn);
+      if (p === 'keys') kfxPan(pn); /* CHORDS stage D: AMP's tremolo swings this panner */
     }
     M.post[p] = n;
+    if (p === 'keys') kfxEcho(n, M.pump); /* CHORDS stage D: the keys' own echo */
     if (p === 'drums') n.connect(M.drumParIn);
     /* v1.0 the hook has a pump of its own on top of the band's (its PUMP knob): it ducks a little deeper under every kick */ if (
       PUMP_OWN[p] != null
@@ -805,6 +810,7 @@ function ensureAudio() {
       l.connect(lg).connect(kRate(rp.pan));
       l.start();
       M.rhodesLfo = l;
+      M.rhodesLfoDep = lg; /* CHORDS stage D: AMP's trem takes over (kfxRhodesPan) */
     }
     M.rhodes.connect(rp);
   }

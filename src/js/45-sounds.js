@@ -739,6 +739,11 @@ function applySounds() {
     fxGateSet('keysPh', v, t, 0.05);
     M.keysPh.gain.setTargetAtTime(v, t, 0.05);
   }
+  try {
+    kfxApply(t); /* CHORDS stage D: AMP, echo, house piano compression, the phaser in tempo (50m-keys-fx.js) */
+  } catch (e) {
+    quiet(e);
+  }
   PL.forEach(p => {
     M[p].gain.setTargetAtTime(partGain(p), t, 0.05);
     setLPF(p);
