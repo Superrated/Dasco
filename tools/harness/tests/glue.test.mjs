@@ -88,7 +88,7 @@ export function register(t) {
             const look=()=>{const P=patFor('bass','A');const starts=[],o=Array(64).fill(0);let cross=0;
               P.forEach((e,s)=>{if(!e||e.ghost)return;starts.push(s);const l=e.len||1;if(Math.floor((s+l-0.01)/16)>Math.floor(s/16))cross++;for(let k=0;k<Math.ceil(l)&&s+k<64;k++)o[s+k]=1});
               return {starts:starts.join(','),rest:64-o.reduce((a,b)=>a+b,0),cross}};
-            BASSHOLD_OFF=true;bassPatSet(BASSPAT_OLD,true);const a=look();BASSHOLD_OFF=false;bassPatSet(BASSPAT_OLD,true);const b=look();
+            BASSHOLD_OFF=true;tnBassRebuild();const a=look();BASSHOLD_OFF=false;tnBassRebuild();const b=look();
             out.push({id,a,b})}
           BASSHOLD_OFF=true;tnResetAB();out.push({reset:BASSHOLD_OFF});
           return JSON.stringify(out)})()`

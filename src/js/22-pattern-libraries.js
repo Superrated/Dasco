@@ -33,8 +33,6 @@ let PERC_T = null,
   PERC_G = null,
   PERC_FIT = null,
   BASS_LIB = null,
-  BASS_LIB_OLD = null,
-  BASS_LIB_NEW = null,
   GTR_LIB = null,
   GTR_LINES = null,
   KEYS_LIB = null,
@@ -47,11 +45,8 @@ function loadPatterns(d) {
   PERC_MAIN = d.PERC_MAIN;
   PERC_G = d.PERC_G;
   PERC_FIT = d.PERC_FIT;
-  /* THE BASS CARD REWRITE (2026-12-18): data/patterns.json carries the library as it was (BASS_LIB) and as rewritten
-     (BASS_LIB2); bassPatSet picks one (BASSPAT_OLD) */
-  BASS_LIB_OLD = d.BASS_LIB;
-  BASS_LIB_NEW = d.BASS_LIB2 || d.BASS_LIB;
-  BASS_LIB = BASSPAT_OLD ? BASS_LIB_OLD : BASS_LIB_NEW;
+  /* THE BASS CARD REWRITE (2026-12-18, Wim kept it): data/patterns.json's BASS_LIB is the rewritten library */
+  BASS_LIB = d.BASS_LIB;
   GTR_LIB = d.GTR_LIB;
   GTR_LINES = d.GTR_LINES;
   KEYS_LIB = d.KEYS_LIB;
@@ -62,7 +57,7 @@ function loadPatterns(d) {
 /* ---------- THE BASS CARD REWRITE (2026-12-18, Wim: fix all four leans, look at pinned notes for pedal bass) ----------
    Measured against the records (docs/listening/bass-cards-vs-corpus-2026-12-18.md) the cards leaned four ways: too many
    octave moves in LIVE, lines that never play beat one dealt in LIVE and ITALO, LIVE too root-heavy, ITALO too sparse and
-   long. The rewrite (BASS_LIB2 in data/patterns.json, same indexes, two lines appended to ITALO OCTAVES):
+   long. The rewrite (BASS_LIB in data/patterns.json, same indexes, two lines appended to ITALO OCTAVES):
    - STRUT GROOVE 1-12 and TIGHT FUNK 1, 3-10, 12-13: the rhythm cells stay, the octaves become fifths and sevenths below
      the root, thirds and passing notes, mostly off the beat (a slap line keeps one pop a bar or less);
    - OCTAVE DISCO 1, 5, 6, 11-14 and ONE-NOTE PUMP 2, 4, 6, 8: 8th-note pulses (about 8 short notes a bar), the octave on
@@ -70,10 +65,9 @@ function loadPatterns(d) {
    - AFTER THE KICK 2, 5, 8, 10, 15, OFFBEAT HOUSE 3, 9, 11, HOUSE BOUNCE 2, 5, 9: a short root on each downbeat (the
      "one and the offbeats" cell); the other kick-avoiding lines stay as they were, for HOUSE;
    - ITALO OCTAVES 10-11 (new, rest pool): the pump with its offbeats pinned to the home root (flag k, below).
-   The deal changes with it (BASS_WORLD_NEW, BASS_ONE_W) and LIVE has no automatic pedal bar any more (bassPedalBar,
-   00-core.js). BASSPAT_OLD = everything as it was; reset by tnResetAB. Old saved grooves need not keep
-   playing (Wim, 2026-12-17): a saved style + line plays the rewritten line. */
-let BASSPAT_OLD = false;
+   The deal changes with it (BASS_WORLD, BASS_ONE_W) and LIVE has no automatic pedal bar any more (bassPedalBar,
+   00-core.js). Wim kept the rewrite (2026-12-18); the library as it was and its switch went 2026-12-20. Old saved
+   grooves need not keep playing (Wim, 2026-12-17): a saved style + line plays the rewritten line. */
 /* the pin in a card (flag k): a SAFE pin — the note keeps its home-chord pitch while the chords move, and moves only
    where it would rub (a half step above a chord note, on any beat, or out of the key; autoPin). Wim's ear (2026-12-18,
    docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt): the pinned octave pump lost strongly, the pinned root
@@ -140,11 +134,11 @@ const BASS_SKIP = {
    by tools/bass-deck-gen.py and checked in; the dealer's classes are unchanged by construction, the
    generator now deals the same decks. If you append a line to a library, extend its string here in the
    same commit — bass_deck_one_definition and libraries_have_their_sizes guard the lengths. */
-const BASS_DECK_OLD = {
+const BASS_DECK = {
   chic: 'MMMMMMMMMRRRMMM',
   funk: 'MMMMMMMMMMRRRMMM',
   octave: 'MSSSMMSSSSMMMM',
-  italo: 'MSSSMMMMM',
+  italo: 'MSSSMMMMMRR' /* the rewrite's two pinned pumps, in the rest pool */,
   one: 'MMMMMMSM',
   moog: 'MSSMSSMM',
   offbeat: 'SMMMRSRSMMMMM',
@@ -153,12 +147,7 @@ const BASS_DECK_OLD = {
   after: 'MMSMMSMMMMMRRRMM',
   bounce: 'MMMMMMMMMM'
 };
-/* the rewrite's decks: the same, plus the two pinned pumps appended to ITALO OCTAVES — in the rest pool (one deal in
-   five) until Wim has heard the pin: the TODAY items play them on purpose */
-const BASS_DECK_NEW = { ...BASS_DECK_OLD, italo: BASS_DECK_OLD.italo + 'RR' };
-/* the deck in use (bassPatSet fills it in place, so every reader keeps the same object) */
-const BASS_DECK = { ...(BASSPAT_OLD ? BASS_DECK_OLD : BASS_DECK_NEW) };
-/* the two pools of each style, split from BASS_DECK (again on every bassPatSet) */
+/* the two pools of each style, split from BASS_DECK */
 const BASS_POOLS = {};
 function bassPoolsBuild() {
   for (const st in BASS_DECK) {
@@ -187,7 +176,7 @@ const BASS_STYLE_W = { chic: 9, funk: 10, octave: 10, italo: 6, one: 8, moog: 6,
    bounce, density and colour are world traits — italo bounces, the live worlds stay low — but the base
    weights alone dealt every style everywhere. These multipliers bend the style weights per sound world;
    a bias, never a ban */
-const BASS_WORLD_OLD = {
+const BASS_WORLD_V1754 = {
   live: {
     chic: 2,
     funk: 2,
@@ -271,9 +260,9 @@ const BASS_WORLD_OLD = {
    pedal) less; ITALO: the 8th-pulse styles (ITALO OCTAVES, MOOG, OCTAVE DISCO, ONE-NOTE PUMP) more, the sparse and
    kick-avoiding ones less; COSMIC (the sunset and cosmic packs): the kick-avoiding styles less. BOOGIE is parked and
    HOUSE (french, ny) is not steered on the corpus: both as they were. */
-const BASS_WORLD_NEW = {
-  ...BASS_WORLD_OLD,
-  live: { ...BASS_WORLD_OLD.live, one: 0.35, offbeat: 0.35, after: 0.4, bounce: 0.35 },
+const BASS_WORLD = {
+  ...BASS_WORLD_V1754,
+  live: { ...BASS_WORLD_V1754.live, one: 0.35, offbeat: 0.35, after: 0.4, bounce: 0.35 },
   italo: {
     chic: 0.4,
     funk: 0.4,
@@ -287,10 +276,8 @@ const BASS_WORLD_NEW = {
     after: 0.3,
     bounce: 0.3
   },
-  cosmic: { ...BASS_WORLD_OLD.cosmic, offbeat: 0.3, after: 0.3, bounce: 0.3 }
+  cosmic: { ...BASS_WORLD_V1754.cosmic, offbeat: 0.3, after: 0.3, bounce: 0.3 }
 };
-/* the vote in use (filled in place by bassPatSet: tools/brute-force bends it in place too) */
-const BASS_WORLD = JSON.parse(JSON.stringify(BASSPAT_OLD ? BASS_WORLD_OLD : BASS_WORLD_NEW));
 /* BEAT ONE (the rewrite): records play beat one in nearly every bar outside house (LIVE p10 37%, ITALO p10 76%). A line
    that leaves beat one out in some bars is dealt less in these worlds, by the share of bars it leaves out: weight x
    (f + (1 - f) x the share of bars that play beat one). HOUSE (french, ny): offbeat bass is the house idiom, no bend. */
@@ -310,22 +297,6 @@ function bassLineOne(st, i) {
     BASS_ONE_C[K] = Math.min(1, on.size / bars);
   }
   return BASS_ONE_C[K];
-}
-/* switch the whole rewrite: the library, the decks and pools, the world vote, and every cache decoded from the lines.
-   force (the TODAY item only): the playing bass is rebuilt from its card, the rest of the groove stays. */
-function bassPatSet(old, force) {
-  BASSPAT_OLD = !!old;
-  if (BASS_LIB_OLD) BASS_LIB = BASSPAT_OLD ? BASS_LIB_OLD : BASS_LIB_NEW;
-  const D = BASSPAT_OLD ? BASS_DECK_OLD : BASS_DECK_NEW,
-    W = BASSPAT_OLD ? BASS_WORLD_OLD : BASS_WORLD_NEW;
-  for (const st in D) BASS_DECK[st] = D[st];
-  bassPoolsBuild();
-  for (const w in W) BASS_WORLD[w] = { ...W[w] };
-  for (const C of [BASS_JUMPS, BASS_DENS_C, BASS_ONE_C]) for (const k in C) delete C[k];
-  if (force && typeof regen === 'function' && typeof S !== 'undefined' && S.players && S.players.bass && S.players.bass.spec) {
-    if (typeof dropCache === 'function') dropCache('bass');
-    regen('bass');
-  }
 }
 /* v1.754 each style's record octave-jump rate (main bars, jumps a bar) and every line's own rate, decoded once:
    within a style, a line that bounces over its own world's rate is dealt less, in any world */
@@ -410,7 +381,7 @@ function bassLineW(st, i, T, wid) {
   const ex = Math.max(0, bassLineJumps(st, i) - Math.max(BASS_JUMP_T[st] || 0, T ? T[1] : 0));
   let w = 1 / (1 + ex) / (1 + ex);
   if (T) w *= (0.3 + 0.7 * kern(bassLineDens(st, i), T[0], 1.7)) * (0.3 + 0.7 * kern(bassLineJumps(st, i), T[1], 1.0));
-  const f = BASSPAT_OLD ? null : BASS_ONE_W[wid === undefined && typeof worldId === 'function' ? worldId() : wid];
+  const f = BASS_ONE_W[wid === undefined && typeof worldId === 'function' ? worldId() : wid];
   if (f != null) w *= f + (1 - f) * bassLineOne(st, i);
   return w;
 }

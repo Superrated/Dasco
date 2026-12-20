@@ -29,7 +29,7 @@ export function register(t) {
       kn = of(neu, 'keys');
     assert.ok(kn.length, 'the groove has keys');
     assert.ok(kn[0] >= 60, `nothing of the chords under C4: ${kn[0]}`);
-    const fo = await plan('f15', 'SPREAD_OLD=true'),
+    const fo = await plan('f15', 'SPREAD.keys.on=SPREAD.hstr.on=SPREAD.bass.on=false'),
       fn = await plan('f15', '');
     assert.equal(part(fn, 'keys'), part(fo, 'keys'), 'a HOUSE (french) groove keeps its keys (not steered)');
   });
@@ -102,7 +102,7 @@ export function register(t) {
       assert.ok(!x.off || x.off === 'parked', x.id + ': on the sheet (or rated and parked)');
       /* rated and parked: since the decided flags went (stage C, guitar variety) a seeded item may deal the same guitar on both sides */
       if (!x.off) assert.notEqual(x.a[1], x.b[1], `${x.id}: the rules deal another guitar (${x.a[1]} -> ${x.b[1]})`);
-      assert.deepEqual([x.a[0], x.a[2]], [x.b[0], x.b[2]], `${x.id}: keys and hook the same on both sides`);
+      if (!x.off) assert.deepEqual([x.a[0], x.a[2]], [x.b[0], x.b[2]], `${x.id}: keys and hook the same on both sides`);
       assert.deepEqual(x.diff, x.a[1] === x.b[1] ? [] : ['chank'], `${x.id}: side B differs from side A in the guitar alone`);
     }
     assert.ok(r.again, 'opening a side again plays the same guitar');

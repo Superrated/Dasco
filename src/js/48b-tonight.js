@@ -81,7 +81,6 @@ const TN_SIDE = {
   flad: v => (v ? 'THE SYNTH FILTER MOVES' : 'TONE FILTER ONLY'),
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
   hookgen: v => (v ? 'A NEW HOOK' : 'THE DEALT HOOK') /* THE HOOK GENERATOR */,
-  basspat: v => (v ? 'REWRITTEN LINE' : 'AS IT WAS'),
   ansfit: v => (v ? 'AROUND THE HOOK' : 'AS BEFORE'),
   answay: (v, x) => (v ? (STR_HOOK[x.str.fromHook] || {}).n || 'THE ANSWER' : 'AS DEALT') /* THE ANSWER STEP */,
   ansstep: v => (v ? 'OPEN, THEN HOME' : 'AS BEFORE'),
@@ -113,7 +112,6 @@ const TN_SIDE = {
   pickup: v => (v ? 'NO PICKUP GHOST' : 'PICKUP GHOST (AS SHIPPED)'),
   eight: v => (v ? 'EIGHT BARS' : 'TWO BARS OVER AND OVER'),
   eighthook: v => (v ? 'THE HOOK ANSWERS' : 'THE HOOK AS WRITTEN'),
-  spread: v => (v ? 'SPREAD' : 'AS IT WAS'),
   echostack: v => (v ? 'ONE ANSWER' : 'ANSWER PLUS ECHO'),
   strsnd: v => (SOUNDS.hstr.find(s => s[0] === v) || [0, String(v).toUpperCase()])[1],
   harm: v => (v ? 'THE LAYERS AGREE' : 'AS IT WAS'),
@@ -170,8 +168,6 @@ function tnResetAB() {
   PHRASE_OWN_OLD = false; /* PHRASE ENDS, ONE OWNER (align-to-corpus stage A): on beta for Wim's ear, the old phrase ends stay reachable */
   PICKUP_OLD = true; /* THE SOFT SNARE PICKUP: stays until Wim has judged it (ghost notes are not steered on the corpus) */
   EIGHT_OLD = false; /* EIGHT BARS (align-to-corpus stage B): on beta for Wim's ear, the bars as before stay reachable */
-  SPREAD_OLD = false; /* THE PART SPREAD (align-to-corpus stage D): on beta for Wim's ear, the old registers stay reachable */
-  SPREAD_ONLY = null; /* ... and a TODAY item may spread one part only */
   EB_HOOK = true;
   ANSWERS_OLD = false; /* CALL AND RESPONSE: the strings' answer phrase is dealt (beta, waits for Wim's ear) */
   ECHO_STACK_OLD = false; /* THE TALK MAP (24b-talk.js): the live echo stays out of a gap the strings card answers */
@@ -202,7 +198,6 @@ function tnResetAB() {
   SHAPEFILL_ON = false; /* PHASE 4b SHAPE FILLER (47h-shapefill.js): off until Wim has judged it; its items set their side */
   BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* THE GLUE: a bed in every groove, the band's shared pushes, the longer bass (beta, wait for Wim's ear) */
   STRVOX_OFF = HOOKOCT_OFF = false; /* RECORD FIT stage 2: string voicings, hook octaves (KEYS UP shipped, flag gone) */
-  bassPatSet(false); /* ... and the rewritten bass library, decks and world vote are dealt (beta, waits for Wim's ear) */
   WIDE_OLD = false; /* CALL, AIR, RESPONSE: the answer card is dealt with a spacing (beta, waits for Wim's ear) */
   if (typeof hookEchoSet === 'function') hookEchoSet();
   TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */
@@ -368,6 +363,13 @@ function tnMerge(A, B, parts) {
   });
   return o;
 }
+/* the playing bass rebuilt from its card (a TODAY side that changes how a bass card is read), the rest of the groove stays */
+function tnBassRebuild() {
+  if (S.players && S.players.bass && S.players.bass.spec) {
+    dropCache('bass');
+    regen('bass');
+  }
+}
 function tnSetup(x) {
   tnResetAB();
   /* HOOK REWRITE (v1.912): the dealer scores hooks by their notes, so the rewritten cards re-deal most seeded
@@ -389,16 +391,11 @@ function tnSetup(x) {
   if (x.kind === 'eight' || x.kind === 'eighthook') PHRASE_OWN_OLD = false;
   EIGHT_OLD = x.kind === 'eight' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'eighthook';
   EB_HOOK = x.kind === 'eighthook' ? !!x.sides[TN && TN.side ? TN.side : 0] : true;
-  /* THE PART SPREAD: every item from before it plays its registers as they were when it was built; the spread items set
-     their own side below */
-  if (x.kind !== 'spread') SPREAD_OLD = true;
   /* THE LAYERS AGREE (stage E): every item from before it plays its chords as they were when it was built */
   HARM_OLD = x.kind !== 'harm';
   HARM_ONLY = HARM_COLFORCE = null;
-  /* THE BASS CARD REWRITE: every item from before it deals its bass as it did when it was built. Its own items are judged
-     on the band as it ships today (every switch above back to its shipped setting); each sets its own side below. */
-  if (x.kind === 'basspat' || x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'shapefill' || x.kind === 'rfhook' || TN_RFIT[x.kind] || TN_KB[x.kind]) tnResetAB();
-  else bassPatSet(true);
+  /* these items are judged on the band as it ships today: every switch above back to its shipped setting */
+  if (x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'shapefill' || x.kind === 'rfhook' || TN_RFIT[x.kind] || TN_KB[x.kind]) tnResetAB();
   /* THE FITTER: every item from before it plays its strings as they were; its own items set their side */
   ANSFIT_OFF = x.kind === 'ansfit' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep' && x.kind !== 'brphys';
   /* THE ANSWER STEP shipped (main publish 2026-12-19): every item plays the step as it ships; the old step is gone */
@@ -518,11 +515,6 @@ function tnSetup(x) {
   });
   S.seed.fill(false);
   DEFSEED.forEach(s => (S.seed[s] = true));
-  if (x.kind === 'spread') {
-    /* THE PART SPREAD: playback-time A/B, every register is read per note; x.only = one part only */
-    SPREAD_ONLY = x.only || null;
-    SPREAD_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  }
   if (x.kind === 'harm') harmSide(x, x.sides[TN && TN.side ? TN.side : 0]); /* THE LAYERS AGREE: before the groove loads */
   if (x.kind === 'strwin')
     /* the turn-window third option: playback-time A/B, strPassLine / strChordPlan read STRWIN_BOTH per emission */
@@ -702,8 +694,7 @@ function tnSetup(x) {
     delete P.spec.own;
     S.bassStyle = x.bass[0];
   }
-  if (x.kind === 'basspat') bassPatSet(!x.sides[TN && TN.side ? TN.side : 0], true);
-  else if (x.bass || x.kind === 'basshold') bassPatSet(BASSPAT_OLD, true);
+  if (x.bass || x.kind === 'basshold') tnBassRebuild();
   if (x.kind === 'domsoft') domSoftSet(x.sides[TN && TN.side ? TN.side : 0] || 0); /* the chords are built again for this side, the dealt cards stay */
   if (x.kind === 'strcard' || x.kind === 'answay') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'ansstep') strCardSide(x, true); /* the answer card on both sides: only ANSWER_OLD differs */
@@ -769,9 +760,6 @@ function tnApply(x, side) {
   } else if (x.kind === 'voxfloor') {
     /* THE VOCAL HAS THE FLOOR: the next hook phrase and answer note play the side */
     VOXFLOOR_OFF = !v;
-  } else if (x.kind === 'spread') {
-    SPREAD_ONLY = x.only || null;
-    SPREAD_OLD = !v; /* THE PART SPREAD: read per note, so the side switches live */
   } else if (x.kind === 'strsnd') {
     setSnd('hstr', v); /* STRING SOUND: the strings sound swaps live */
   } else if (x.kind === 'echostack') {
@@ -810,8 +798,6 @@ function tnApply(x, side) {
     hookGenSide(x, !!v); /* THE HOOK GENERATOR: the hook card swaps (its strings answer made again), the rest of the groove stays */
   } else if (x.kind === 'hookpat') {
     hookPatSet(!v, true); /* HOOK PATTERNS REWRITTEN: the card's notes swap and the hook is rebuilt, the rest of the groove stays */
-  } else if (x.kind === 'basspat') {
-    bassPatSet(!v, true); /* THE BASS CARD REWRITE: the line as it was or as rewritten, the bass rebuilt, the rest stays */
   } else if (TN_RFIT[x.kind]) {
     /* RECORD FIT stage 2: keys up / string voicings / hook octaves, read per note: the side switches live */
     if (x.kind === 'strvox') STRVOX_OFF = !v;
@@ -849,7 +835,7 @@ function tnApply(x, side) {
     dropCache('hstr');
   } else if (x.kind === 'basshold') {
     BASSHOLD_OFF = !v; /* THE GLUE piece 3: the bass rebuilt from its card with or without the held gaps, the rest stays */
-    bassPatSet(BASSPAT_OLD, true);
+    tnBassRebuild();
   } else if (x.kind === 'tune') {
     /* TUNING TEST: read per note; re-post the cfg so the worklet switches live too */
     TUNE_TIGHT = !!v;

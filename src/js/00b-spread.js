@@ -8,15 +8,13 @@
    - STRINGS: a card whose middle note in this groove is at or above the world's gate plays an octave
      lower, and the two lifts that pushed the section up again (out of the guitar's lane, out of the hook's lane) rest.
    - BASS: the key note sits between F1 and E2 (it was G1 to F sharp 2), so two more keys use the low octave.
-   EVERYTHING IS IN THIS TABLE. To adjust: change a number. To switch one part off: on: false. To revert the lot:
-   SPREAD_OLD = true (TODAY items spread-*; reset by tnResetAB). HOUSE (french) is not steered (plan, decision 4):
-   add 'french' to worlds to try it there. */
-let SPREAD_OLD = false;
+   EVERYTHING IS IN THIS TABLE. To adjust: change a number. To switch one part off: on: false (every part off = the
+   registers from before the stage; Wim decided the spread, 2026-12-20, and its switch went). HOUSE (french) is not
+   steered (plan, decision 4): add 'french' to worlds to try it there. */
 /* STRINGS LOWER (Wim, 2026-12-18, after the STRING SOUND sheet: "lower register needed", and "I would suggest to lower the
    string register"): the strings spread is back ON with the guards stage D lacked (CELLO ANSWER went two octaves down and
    was "just noise"): one octave down at most, all lifts counted (voiceOct), and only when the card's lowest note stays at
    or above SPREAD.hstr.floor. Decided 2026-12-18 (Wim: "I know it will be good"). */
-let SPREAD_ONLY = null; /* TODAY: 'keys' | 'hstr' | 'bass' = only that part is spread (the items judge one part at a time) */
 const SPREAD = {
   worlds: ['live', 'boogie', 'italo', 'cosmic', 'ny'] /* Sound Worlds (S.world); 'french' = HOUSE is left out */,
   keys: {
@@ -42,9 +40,8 @@ const SPREAD = {
   },
   bass: { on: true, low: 29 /* the lowest key note (F1); 31 = as before */ }
 };
-/* the part's settings, or null when the spread does not apply (old flag, part off, a world that is not steered) */
+/* the part's settings, or null when the spread does not apply (part off, a world that is not steered) */
 function spreadCfg(p) {
-  if (SPREAD_OLD || (SPREAD_ONLY && SPREAD_ONLY !== p)) return null;
   const c = SPREAD[p];
   if (!c || !c.on) return null;
   const w = spreadWorld();

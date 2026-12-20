@@ -5,7 +5,7 @@ otherwise. The assessment behind it: the Claude doc "Disco Dasco code cleanup as
 
 ## NEXT CHAT STARTS HERE
 
-Stage 1 is on beta v1.999. Start stage 2. One stage per chat; read this file, `CLAUDE.md` and `docs/HANDOFF.md` first.
+Stage 1 is on beta v1.999, stage 1b (the part spread and bass rewrite switches) on v2.000. Start stage 2. One stage per chat; read this file, `CLAUDE.md` and `docs/HANDOFF.md` first.
 
 **Proof for every stage** (run before the push, list the numbers in the commit message):
 1. `python3 build.py --beta`, then plan the 20 frozen grooves on this tree and on origin/beta and compare note for note:
@@ -29,6 +29,17 @@ they now play and deal with the shipped behaviour. The live items (kfx, juno, pr
 octave higher and the stay riffs following the chord (STRLOW_OFF / STAY_OLD forced on them); they now play as the app
 ships. `hunt_fix_editor_copy_identity` was already red on origin/beta v1.998 (not this stage).
 
+## Stage 1b: SPREAD_OLD and BASSPAT_OLD (beta v2.000, done; Wim 2026-12-20: "do away")
+
+SPREAD_OLD / SPREAD_ONLY: the SPREAD table in 00b-spread.js stays the one place to adjust or switch a part off
+(`SPREAD.keys.on = false` ...; every part off = the registers from before stage D). BASSPAT_OLD / bassPatSet: the
+library as it was is gone from data/patterns.json (BASS_LIB is the rewrite, BASS_LIB2 is gone), one BASS_DECK and one
+BASS_WORLD; tnBassRebuild (48b) rebuilds the bass for the TODAY sides that need it. 12 rated items (spread-*,
+basscards-*) deleted. Proof: 20/20 grooves note-identical, 60 seeded user deals (tools/lab/deal.mjs) byte-identical,
+harness 133/133, core + the edited Chrome tests green. Re-scored: bass_deck_one_definition (deal goldens on the
+rewrite), wrongness_basschk_substitutions (its vehicle plays the rewritten line). tools/lab/bass_port.mjs is a finished
+study now (needs a checkout from before v2.000).
+
 ## Stage 2: finish the simplification migration
 
 The resolution passes (50g keys, 50h hook, 50i strings, 50j bass, 50k guitar) are the shipped default. Remove
@@ -38,9 +49,9 @@ calls it as the fallback for the notes it leaves alone. Their TODAY items (kinds
 too. Then refresh `docs/mechanism-registry.md` (it describes v1.863) and put the pass order in one place (a table at the
 top of 50-sequencer.js, or one pipeline list the call sites read).
 
-Also decided, same treatment: BASSPAT_OLD / bassPatSet (bass card rewrite kept, Wim 2026-12-18), VOXCUT_OLD and
-DWELL_OLD (old sound kept, Wim 2026-12-17: delete the new path), HPIANO_OLD (the HOUSE PIANO fix kept).
-Ask Wim first: ARPSEAT_OFF (delete the arp seat card or keep it buildable), SPREAD_OLD / SPREAD_ONLY.
+Also decided, same treatment: VOXCUT_OLD and DWELL_OLD (old sound kept, Wim 2026-12-17: delete the new path),
+HPIANO_OLD (the HOUSE PIANO fix kept). ARPSEAT_OFF: explained to Wim 2026-12-20 (one LIVE blind loss, never heard in
+ITALO, its home style); waits for his answer.
 
 ## Stage 3: faster, steadier Chrome tests
 

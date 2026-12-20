@@ -5,7 +5,7 @@ TODAY item lands on a groove where the change is clearly audible. Taken grooves 
 
     python3 tools/lab/pick_fresh.py 'ANSFIT_OFF=true' --part=hstr            # the flag's OLD side, the judged part(s)
     python3 tools/lab/pick_fresh.py 'SHAPEFILL_ON=true' --part=lead --world=italo
-    python3 tools/lab/pick_fresh.py 'SPREAD_OLD=true' --part=bass,keys --n=5
+    python3 tools/lab/pick_fresh.py 'SPREAD.bass.on=SPREAD.keys.on=false' --part=bass,keys --n=5
 
 Columns: changed = notes of the judged part(s) that differ (pitch, start or length, either side), of = the part's notes on
 the new side, other = notes of the OTHER pitched parts that changed: a knock-on (parts that step around the judged one, or

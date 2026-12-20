@@ -873,60 +873,6 @@ const TODAY = [
     sides: [true, false],
     grv: 'r22'
   },
-  /* THE PART SPREAD (2026-12-18, align-to-corpus stage D, 00b-spread.js, SPREAD_OLD). On the records the keys cover an
-     octave and a half and move their top note with the chords, the strings sit around B flat 4 and the bass uses its low
-     octave; ours had the keys inside one octave in the guitar's register, the strings a fifth higher and the bass up.
-     Playback-time A/B on saved grooves, one part at a time (x.only -> SPREAD_ONLY), then the whole band. Lab, 200 grooves,
-     LIVE / BOOGIE / ITALO: keys range 10 -> 17 semitones (records 18), strings F5 -> B flat 4, bass a little lower. */
-  {
-    id: 'spread-keys-r23',
-    g: 'THE PART SPREAD',
-    t: 'THE PART SPREAD · YOUR GROOVE #23: THE CHORDS',
-    q: 'Your groove #23, everything the same but the chords. On one side they sit close together in the middle, as before. On the other they are spread wider, low notes and high notes, and the top note moves when the chord changes. Which groove would you rather hear again?',
-    kind: 'spread',
-    only: 'keys',
-    sides: [true, false],
-    grv: 'r23'
-  },
-  {
-    id: 'spread-str-r5',
-    g: 'THE PART SPREAD',
-    t: 'THE PART SPREAD · YOUR GROOVE #5: THE STRINGS',
-    q: 'Your groove #5, everything the same but the strings. On one side they answer very high up, as before. On the other they play the same answer much lower, in the middle of the band. Which groove would you rather hear again?',
-    kind: 'spread',
-    only: 'hstr',
-    sides: [true, false],
-    grv: 'r5'
-  },
-  {
-    id: 'spread-str-w10',
-    g: 'THE PART SPREAD',
-    t: 'THE PART SPREAD · A SAVED GROOVE: THE HELD STRING NOTE',
-    q: 'A saved groove, everything the same but the strings. On one side the held note sits high above the band, as before. On the other it sits an octave lower, closer to the hook. Do the strings and the hook get in each other\'s way, or does it sound more like one band?',
-    kind: 'spread',
-    only: 'hstr',
-    sides: [true, false],
-    grv: 'w10'
-  },
-  {
-    id: 'spread-bass-live',
-    g: 'THE PART SPREAD',
-    t: 'THE PART SPREAD · A LIVE GROOVE: THE BASS',
-    q: 'A LIVE groove in F sharp, everything the same but the bass. On one side it plays where it was. On the other it plays an octave lower. Listen on the speakers or earbuds you normally use: which bass carries the groove better?',
-    kind: 'spread',
-    only: 'bass',
-    sides: [true, false],
-    grv: 'g1077984'
-  },
-  {
-    id: 'spread-band-r21',
-    g: 'THE PART SPREAD',
-    t: 'THE PART SPREAD · YOUR GROOVE #21: THE WHOLE BAND',
-    q: 'Your groove #21 with every part in its new place against every part where it was: the chords wider, the strings lower. Which groove would you rather hear again?',
-    kind: 'spread',
-    sides: [true, false],
-    grv: 'r21'
-  },
   /* THE LAYERS AGREE ON THE CHORD (2026-12-18, align-to-corpus stage E, 00c-harmony.js, HARM_OLD). On the records keys
      and guitar sit on the chord's root about 27-39% of the time and on the flat 7th 4-9%; ours 16-21% and 10-16%, and a
      7th sounded in 60% of ITALO half bars (records 37%). The Sound World now picks the band's chord colour, the
@@ -1102,76 +1048,6 @@ const TODAY = [
     grv: 'g1141336',
     str: { fromHook: 'answer' },
     strName: 'ANSWERS THE HOOK'
-  },
-  /* THE BASS CARD REWRITE (2026-12-18, Wim: fix all four leans; 22-pattern-libraries.js). kind basspat: the same saved
-     groove, the bass rebuilt from its card as it was (BASSPAT_OLD) or as rewritten; every other part stays. x.bass puts
-     a named line on the groove first (style, 0-based line), so a rewritten line can be heard on a groove that was not
-     dealt it. What these items cannot show (it changes WHICH lines are dealt, not how one sounds): the world vote and the
-     beat-one preference outside HOUSE. */
-  {
-    id: 'basscards-funk-r7',
-    g: 'BASS CARDS',
-    t: 'BASS CARDS · YOUR GROOVE #7: TIGHT FUNK 4, FEWER OCTAVE JUMPS',
-    q: 'Your groove #7, everything the same but the bass notes; the rhythm of the bassline is the same too. On one side the line jumps to the octave every bar. On the other it walks: fifths and sevenths below the root, thirds, passing notes, one octave jump in the fill. Which groove would you rather hear again?',
-    kind: 'basspat',
-    sides: [true, false],
-    grv: 'r7'
-  },
-  {
-    id: 'basscards-chic-r7',
-    g: 'BASS CARDS',
-    t: 'BASS CARDS · YOUR GROOVE #7 WITH STRUT GROOVE 2: FEWER OCTAVES, MORE WALKING',
-    q: 'Your groove #7 with the STRUT GROOVE 2 bassline put on it. Only the bass notes differ, not its rhythm. On one side it jumps up the octave twice a bar. On the other it plays the fifth, the seventh, the third and a passing note there, and keeps one octave for the fill. Which groove would you rather hear again?',
-    kind: 'basspat',
-    sides: [true, false],
-    grv: 'r7',
-    bass: ['chic', 1]
-  },
-  {
-    id: 'basscards-funk-w18',
-    g: 'BASS CARDS',
-    t: 'BASS CARDS · A SAVED BOOGIE GROOVE: TIGHT FUNK 5, THE BLUE SLIDE STAYS',
-    q: 'A saved groove with the TIGHT FUNK 5 bassline. The slide up into the third stays on both sides. On one side the line plays an octave ghost note before it every time. On the other it plays the fifth or the seventh below, and keeps the octave for bar 4. Which groove would you rather hear again?',
-    kind: 'basspat',
-    sides: [true, false],
-    grv: 'w18'
-  },
-  {
-    id: 'basscards-octave-r1',
-    g: 'BASS CARDS',
-    t: 'BASS CARDS · YOUR GROOVE #1: OCTAVE DISCO 6 AS AN 8TH-NOTE PULSE',
-    q: 'Your groove #1, everything the same but the bassline. On one side OCTAVE DISCO 6 plays as dealt: about five notes a bar, some of them long. On the other it pumps short 8th notes on the root with a quick octave on a few offbeats, the way ITALO records do. Which groove would you rather hear again?',
-    kind: 'basspat',
-    sides: [true, false],
-    grv: 'r1'
-  },
-  {
-    id: 'basscards-one-italo',
-    g: 'BASS CARDS',
-    t: 'BASS CARDS · ITALO: ONE-NOTE PUMP 4 AS AN 8TH-NOTE PUMP',
-    q: 'A saved ITALO groove with the ONE-NOTE PUMP 4 bassline put on it. On one side it holds long root notes, about four a bar. On the other it pumps eight short root notes a bar, the Munich sequencer feel, with a fifth or a third at the end of the second bar. Which groove would you rather hear again?',
-    kind: 'basspat',
-    sides: [true, false],
-    grv: 'g1141336',
-    bass: ['one', 3]
-  },
-  {
-    id: 'basscards-after-beat1',
-    g: 'BASS CARDS',
-    t: 'BASS CARDS · A SAVED LIVE GROOVE: AFTER THE KICK 2 WITH A NOTE ON THE ONE',
-    q: 'A saved LIVE groove with the AFTER THE KICK 2 bassline. On one side the bass never plays on beat one: it always waits for the kick to pass. On the other it plays a short root on beat one with the kick, then the same offbeat line. The hook is made from the bassline here, so it follows the bass on both sides. Which groove would you rather hear again?',
-    kind: 'basspat',
-    sides: [true, false],
-    grv: 'g1077984'
-  },
-  {
-    id: 'basscards-bounce-r20',
-    g: 'BASS CARDS',
-    t: 'BASS CARDS · YOUR GROOVE #20: HOUSE BOUNCE 9 WITH A NOTE ON THE ONE',
-    q: 'Your groove #20, everything the same but the bass. On one side the bounce starts just after each kick. On the other it also plays a short root on beat one of every bar, with the kick. Which groove would you rather hear again?',
-    kind: 'basspat',
-    sides: [true, false],
-    grv: 'r20'
   },
   /* CALL, AIR, RESPONSE (Wim, 2026-12-18, after rating the answer phrase the same as the dealt card, "too busy": "the
      timing of call and response should be wider: the call, a bar nothing, then the response in bar 3 for example. But do
@@ -2692,11 +2568,6 @@ const TODAY_KEEP = [
   'pown-italo-hook',
   'drum-pickup-ghost',
   'vox-big-mic',
-  'spread-keys-r23',
-  'spread-str-r5',
-  'spread-str-w10',
-  'spread-bass-live',
-  'spread-band-r21',
   'harm-italo-g1141336',
   'harm-dom-r5',
   'harm-dom-live',
@@ -2707,13 +2578,6 @@ const TODAY_KEEP = [
   'callresp-cosmic-r22',
   'echo-stack-r1',
   'echo-stack-italo',
-  'basscards-funk-r7',
-  'basscards-chic-r7',
-  'basscards-funk-w18',
-  'basscards-octave-r1',
-  'basscards-one-italo',
-  'basscards-after-beat1',
-  'basscards-bounce-r20',
   'wide-bar-r1',
   'wide-two-italo',
   'wide-last-r22',
