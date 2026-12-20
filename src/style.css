@@ -10159,3 +10159,89 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 #box.kpgridmode .kpbarrow .kploop, #box.kpgridmode .kpbarrow .kphelp { min-width: 40px; min-height: 36px; padding: 4px 0; font-size: 16px; }
 #box.kpgridmode .kpbarrow .kploop.on { background: rgba(233, 185, 73, .16); border-color: var(--gold, #e9b949); color: var(--gold, #e9b949); }
 #box.kpgridmode .kpsnd button, #box.kpgridmode .minefoot button { min-height: 46px; }
+
+/* v2.022 SAMPLER: ALIGN tab (hit report + nudge rows) and CUES tab (record overview + eight pads) */
+#wknobs .alpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
+}
+#wknobs .alinfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(233, 185, 73, 0.08);
+  border: 1px solid rgba(233, 185, 73, 0.3);
+}
+#wknobs .alinfo b {
+  font-size: var(--t-s);
+  letter-spacing: 0.06em;
+  color: #e9b949;
+}
+#wknobs .alinfo.ok b {
+  color: #6fcf8f;
+}
+#wknobs .alinfo small,
+#wknobs .alhint {
+  font-size: var(--t-xs);
+  opacity: 0.75;
+  line-height: 1.25;
+}
+#wknobs .alpanel .srow2 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+#wknobs .alpanel .srow2 button {
+  min-height: 40px;
+  font-size: var(--t-s);
+}
+#wknobs .alpanel .srow2 .kgo {
+  grid-column: span 2;
+}
+#wknobs .cuepanel .srow2 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#wknobs .cuepanel .srow2 .kgo {
+  grid-column: span 1;
+}
+#wknobs .cueview {
+  width: 100%;
+  height: 64px;
+  border-radius: 8px;
+  display: block;
+}
+#wknobs .cuepads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+#wknobs .cuepad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-height: 46px;
+  opacity: 0.55;
+}
+#wknobs .cuepad b {
+  font-size: var(--t-m, 16px);
+  line-height: 1;
+}
+#wknobs .cuepad small {
+  font-size: var(--t-xs);
+  opacity: 0.8;
+}
+#wknobs .cuepad.set {
+  opacity: 1;
+  border-color: rgba(233, 185, 73, 0.6);
+}
+#wknobs .cuepad.on {
+  background: var(--gold) !important;
+  color: var(--deep) !important;
+  opacity: 1;
+}

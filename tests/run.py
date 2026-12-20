@@ -579,7 +579,7 @@ async def dig_ahead_variety_and_stash(b, url):
     f = r['first']
     check(r['ok1'] and f == {'pick': True, 'solo': True, 'on': True, 'mono': 1, 'role': f['role'], 'from': 'rec'} and f['role'] in ('full', 'lead', 'keys'), f"first find: {f}")
     check(r['cands'] == 3 and r['kept'] == {'pick': False, 'solo': False}, f"a fresh dig opens on its 3 cuts, KEEP brings the band back: {r['cands']} {r['kept']}")
-    check(len(r['row']) == 5 and 'ANOTHER' in r['row'][0] and 'CRATE' in r['row'][1] and 'CUTS' in r['row'][2] and 'ADJUST' in r['row'][3] and r['row'][4] in '☆★', f"row {r['row']}")
+    check(len(r['row']) == 5 and 'ANOTHER' in r['row'][0] and 'CRATE' in r['row'][1] and 'CUTS' in r['row'][2] and 'ALIGN' in r['row'][3] and r['row'][4] in '☆★', f"row {r['row']}")
     check(r['ahead'] and r['ok2'] and r['noNew'] and r['fast'] < 1500, f"dig ahead: ready {r['ahead']}, second dig took {r['fast']:.0f} ms, no new download {r['noNew']}")
     ids = r['ids']
     check(len(set(ids[:3])) == 3 and r['seen'] >= 3, f"records repeat: {ids}")
@@ -846,8 +846,41 @@ async def song_file_cut_like_a_record(b, url):
       o.fullTabs=document.querySelectorAll('#wknobs .smptabs button').length;o.fullKnobs=document.querySelectorAll('#wknobs .knob').length;
       drawKnobs('sample');await w(80);o.tabs=[...document.querySelectorAll('#wknobs .smptabs button')].map(x=>x.textContent).join(',');o.knobs=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent).join(',');return o}''')
     check(abs(r['bpm'] - 112) < 1.5 and r['st'] > 19 and r['picking'], f"tempo, past the intro, 3 cuts: {r}")
-    check(r['top'] == '📂 OTHER FILE|◂ 3 CUTS|✂ ADJUST', f"the file's top row: {r}")
-    check(r['tabs'] == 'SOUND,RHYTHM,TOOLS' and r['fullTabs'] == 3 and r['fullKnobs'] >= 6, f"sample tabs (SIMPLE dropped): {r}")
+    check(r['top'] == '📂 OTHER FILE|◂ 3 CUTS|✂ ALIGN', f"the file's top row: {r}")
+    check(r['tabs'] == 'SOUND,RHYTHM,ALIGN,CUES,TOOLS' and r['fullTabs'] == 5 and r['fullKnobs'] >= 6, f"sample tabs (SIMPLE dropped): {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def sampler_align_and_cues(b, url):
+    """v2.022 ALIGN + CUES: a made-up record whose hits sit 45 ms off the grid is read as 45 ms off, AUTO-ALIGN puts it back on the grid, a record tempo 2 % off is bent back,
+    a tap on a hit snaps it; the dig's 3 cuts are cues A-C, a cue can be set, jumped to, cleared and survives a re-show of the record; the tabs are SOUND,RHYTHM,ALIGN,CUES,TOOLS."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys','chank'])applyCard(deal(p)[0]);goStep(WALK.indexOf('sample'));
+      stop();const sr=44100,bp=S.bpm,len=sr*70,rec=ctx.createBuffer(2,len,sr),off=Math.round(0.037*sr),bt=60/bp*sr;let sd0=5;const rnd=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
+      for(let c=0;c<2;c++){const d=rec.getChannelData(c);for(let k=0;k*bt/2+off<len;k++){const t0=Math.round(off+k*bt/2),kick=k%2===0,l2=kick?Math.round(sr*.18):Math.round(sr*.04);
+        for(let i=0;i<l2&&t0+i<len;i++){const e=Math.exp(-i/(kick?sr*.06:sr*.012));d[t0+i]+=kick?.8*e*Math.sin(2*Math.PI*(55+90*Math.exp(-i/(sr*.02)))*i/sr):.25*e*(rnd()*2-1)}}
+        for(let i=0;i<len;i++){const t=i/sr;d[i]+=.08*Math.sin(2*Math.PI*220*t)+.06*Math.sin(2*Math.PI*277*t)}}
+      localStorage.removeItem('discodasco_cues');
+      DIG={buf:rec,title:'Rec',id:'rec-align',genre:'DISCO & FUNK',credit:{artist:'A',title:'T',url:'u'}};digAnalyse(DIG);
+      for(let i=0;i<40&&!(DIG&&DIG.cands===null||true);i++)await w(50);
+      digShow(DIG,'dig');for(let i=0;i<40&&!(SMP&&SMP.from==='rec');i++)await w(50);
+      const o={beatless:DIG.beatless,cues0:DIG.cues.filter(Boolean).length,w0:alignWords()};
+      alignNudge(Math.round(sr*0.045));o.off=Math.round(alignRead().medMs);o.wOff=alignWords();
+      o.auto=alignAuto();o.after=Math.round(alignRead().medMs);
+      DIG.bpm=S.bpm*1.02;DIG.candsBpm=DIG.bpm;alignMoved();o.slope0=alignRead().slope;alignAuto();o.bpmBack=Math.abs(DIG.bpm-S.bpm)<0.8;o.afterDrift=Math.round(alignRead().medMs);
+      S.smpPicking=false;S.smpPage='align';drawKnobs('sample');
+      o.tabs=[...document.querySelectorAll('#wknobs .smptabs button')].map(x=>x.textContent).join(',');
+      alignNudge(Math.round(sr*0.03));const h=alignRead().hits.find(x=>x.w>.6);alignTap(h.pos);o.tap=Math.round(alignRead().medMs);
+      const st0=DIG.st;cueSet(3);cueJump(1);const st1=DIG.st;cueJump(3);o.cueBack=Math.abs(DIG.st-st0)<2;o.cueMoved=Math.abs(st1-st0)>1000;
+      o.saved=(cueStore()['rec-align']||[]).filter(Boolean).length;cueClear(3);o.cleared=!DIG.cues[3];cueSet(5);
+      digShow(DIG,'stash');o.reshow=DIG.cues.map(c=>c?1:0).join('');
+      S.smpPage='cues';drawKnobs('sample');o.pads=document.querySelectorAll('#wknobs .cuepad').length;o.fit=document.scrollingElement.scrollHeight<=innerHeight+1;stop();return o}''')
+    check(not r['beatless'] and r['cues0'] == 3, f"3 cuts are cues A-C: {r}")
+    check(r['off'] <= -35 and abs(r['after']) <= 8, f"45 ms off is read ({r['off']} ms) and put back ({r['after']} ms): {r}")
+    check(r['bpmBack'] and abs(r['afterDrift']) <= 10, f"a tempo 2 % off is bent back: {r}")
+    check(r['tabs'] == 'SOUND,RHYTHM,ALIGN,CUES,TOOLS' and abs(r['tap']) <= 8, f"tabs and tap-to-snap: {r}")
+    check(r['cueBack'] and r['cueMoved'] and r['saved'] == 4 and r['cleared'] and r['reshow'].startswith('111') and r['reshow'][5] == '1' and r['reshow'][3] == '0', f"cues: {r}")
+    check(r['pads'] == 8 and r['fit'], f"eight pads and the screen fits the phone: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

@@ -829,8 +829,9 @@ function digShow(D, how) {
     DIG_RECENT.push(D.who);
     DIG_RECENT = DIG_RECENT.slice(-5);
   }
-  const C3 = digCands(),
-    /* v1.152 even a single cut opens the pick page, so the fine tuning (BPM, BEAT, NUDGE, KEY) is always there first */
+  const C3 = digCands();
+  cuesInit(); /* v2.022 CUES: your saved cues for this record, else the dig's cuts as A to C */
+  const /* v1.152 even a single cut opens the pick page, so the fine tuning (BPM, BEAT, NUDGE, KEY) is always there first */
     pk = how !== 'stash' && C3 && C3.length >= 1;
   /* v1.0: a fresh dig opens on its 3 cuts, soloed, so you choose first; a stashed one comes back as you kept it */ S.smpPicking =
     pk;

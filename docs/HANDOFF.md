@@ -52,6 +52,8 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   THE FLOOR `VOXFLOOR_OFF`). Next: Wim's ear; CALL & RESPONSE EDITOR queued in the master plan.
 - **THE HOOK GENERATOR / SHAPE CARDS** (`docs/handoffs/hook-generator.md`): raw generated cards stay off the library; the
   shape filler (`47h-shapefill.js`, `SHAPEFILL_ON` off) not yet a win by ear.
+- **SAMPLER** (`docs/handoffs/sampler.md`, Wim 2026-12-21): beta v2.022: ALIGN tab (hit report, nudge, AUTO-ALIGN, click, tap-to-snap) and CUES tab
+  (A-H start points per record) on the SAMPLE IT screen; RESAMPLE rename. Waits for Wim's ear on real records; next: his picks from the lane file.
 - **TAP THE HOOK** (`docs/handoffs/tap-hook.md`): **parked** (Wim 2026-12-19 afternoon: "leave it for now").
 - **Closed or done:** MAIN PUBLISH v1.964 (`docs/handoffs/main-publish.md`); THE GLUE (bed, pushes, longer bass, lock pass:
   draws, on as shipped, flags kept); bass cards (rewrite kept v1.940); align-to-corpus A-G (C off, D strings lowered

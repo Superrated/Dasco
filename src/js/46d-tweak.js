@@ -1752,7 +1752,17 @@ function drawKnobs(p) {
   if (p === 'sample') {
     if (smpView() === 'get') return;
     if (S.smpPicking && DIG && SMP && SMP.from === 'rec') return;
+    /* v2.022 the ALIGN and CUES tabs exist only for a dug record or a song file */
+    if ((S.smpPage === 'align' && !smpAlignOk()) || (S.smpPage === 'cues' && !smpCuesOk())) S.smpPage = 'sound';
     box.append(smpTabs(p));
+    if (S.smpPage === 'align') {
+      box.append(alignPanel(p));
+      return;
+    }
+    if (S.smpPage === 'cues') {
+      box.append(cuesPanel(p));
+      return;
+    }
     if ((S.smpPage || 'sound') === 'tools') {
       box.append(smpTools(p));
       return;

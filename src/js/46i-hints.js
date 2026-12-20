@@ -102,10 +102,10 @@ const SGT_HINTS = {
     ['↺ RESET LEVELS', '↺ RESET LEVELS puts every level back to 0 dB and every sound back to how it came.'],
   ],
   sample: [
-    ['💿 DIG', '💿 DIG pulls a loop from an old record.'],
+    ['💿 DIG', '💿 DIG pulls a loop from an old record. ✂ ALIGN lines it up, CUES keeps your spots.'],
     ['DISCO & BOOGIE', 'The crate button picks which records you dig in.'],
-    ['MY SONG', 'MY SONG: sample your own groove.'],
-    ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ADJUST fine-tunes.'],
+    ['RESAMPLE', 'RESAMPLE: sample your own groove, then flip it.'],
+    ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ALIGN fine-tunes.'],
     ['MY LOOPS', 'MY LOOPS holds the loops you kept.']
   ],
 };
@@ -188,10 +188,10 @@ const BAND_HINTS = {
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them. I will wait in the wings.']
   ],
   sample: [
-    ['💿 DIG', '💿 DIG pulls a loop from an old record. Someone else did the work. Fine by me.'],
+    ['💿 DIG', '💿 DIG pulls a loop from an old record. Someone else did the work. ✂ ALIGN lines it up. Fine by me.'],
     ['DISCO & BOOGIE', 'The crate button picks which records we dig in. All good crates, man.'],
-    ['MY SONG', 'MY SONG: sample your own groove. Recycling. Very relaxed.'],
-    ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ADJUST fine-tunes. Easy.'],
+    ['RESAMPLE', 'RESAMPLE: sample your own groove. Recycling. Very relaxed.'],
+    ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ALIGN fine-tunes. Easy.'],
     ['MY LOOPS', 'MY LOOPS holds the loops you kept. Nice pile.']
   ]
 };

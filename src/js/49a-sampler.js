@@ -623,6 +623,7 @@ function smpSweep(x) {
 }
 function smpStep(x) {
   if (!S.smp.on || !SMP) return;
+  if (S.smpClick && S.smpPage === 'align' && S.mode === 'walk') alignClick(x); /* v2.022 ALIGN's click on the beats */
   smpChain();
   smpSweep(x);
   if (S.smpBuild && x.s % 16 === 0) smpBuildBar();
@@ -994,6 +995,7 @@ function drawSample(g, W, H, L, d) {
       s % 16 === 0 ? 'rgba(243,230,208,.35)' : s % 4 === 0 ? 'rgba(243,230,208,.15)' : 'rgba(243,230,208,.05)';
     g.fillRect((s / 32) * W, 0, Math.max(1, d * 0.6), H);
   }
+  alignOverlay(g, W, H, d);
   if (smpLen() < 32) {
     const a0 = smpStart(),
       LN = smpLen();

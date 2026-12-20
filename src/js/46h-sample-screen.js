@@ -133,7 +133,7 @@ function smpTop(p) {
       rowOf(
         'optrow orow',
         el('span', 'olab', 'or use:'),
-        other('song', 'MY SONG'),
+        other('song', 'RESAMPLE'),
         other('file', 'FILE'),
         other('lib', 'MY LOOPS')
       )
@@ -143,7 +143,7 @@ function smpTop(p) {
         rowOf(
           'optrow',
           act(
-            S.smpRec ? '● RECORDING…' : '● SAMPLE ' + progBars() + ' BARS',
+            S.smpRec ? '● RECORDING…' : '● RESAMPLE ' + progBars() + ' BARS',
             () => {
               sampleIt();
               redo();
@@ -416,7 +416,15 @@ function smpTop(p) {
             redo();
           }
         ],
-        ['✂ ADJUST', false, () => adjustSheet(redo)],
+        /* v2.022 one home for aligning: the ALIGN tab (the whole-record sheet is a button in it) */
+        [
+          '✂ ALIGN',
+          false,
+          () => {
+            S.smpPage = 'align';
+            redo();
+          }
+        ],
         /* v1.492 a file has no stash (the stash fetches its records again from the web) */
         ...(DIG.mine
           ? []
@@ -450,6 +458,8 @@ function smpTabs(p) {
     [
       ['sound', 'SOUND'],
       ['groove', 'RHYTHM'],
+      ...(smpAlignOk() ? [['align', 'ALIGN']] : []),
+      ...(smpCuesOk() ? [['cues', 'CUES']] : []),
       ['tools', 'TOOLS']
     ],
     S.smpPage || 'sound',
