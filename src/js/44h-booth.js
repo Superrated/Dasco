@@ -955,6 +955,7 @@ function boothProbeAnalyse(x, sr, t0, clicks) {
 }
 async function boothRunCheck() {
   if (BOOTH.gateState === 'running') return;
+  BOOTH.rangeRun = null; /* the gate check owns the mic and the screen: a range check in flight stops */
   BOOTH.gateState = 'running';
   BOOTH.gateTiles = null;
   boothGateSheet();
@@ -1014,9 +1015,20 @@ async function boothRunCheck() {
   }
 }
 /* RANGE CHECK (idea 4): 20 seconds, optional, framed as calibration — never a score.
-   Sing low, hold; sing high, hold. The pitch tracker takes the stable middle of each. */
+   Sing low, hold; sing high, hold. The pitch tracker takes the stable middle of each.
+   v1.969 FIX (Wim: "can't get past this screen"): (1) it read the window ending at ctx.currentTime,
+   which the ScriptProcessor has not delivered yet (one 4096 chunk + input latency behind), so it
+   heard zeros and always skipped; it now reads the newest CAPTURED samples. (2) RUN THE CHECK
+   during a range check left its prompts over the gate's pass screen; one run token now lets the
+   gate check (or a second tap on the button) cancel it cleanly, and try/finally always clears it.
+   (3) the result line is shown (it was set after the bubble had stopped reading it). */
 async function boothRangeCheck() {
-  if (BOOTH.rangeRun) return;
+  if (BOOTH.rangeRun) {
+    BOOTH.rangeRun = null; /* the button reads STOP while it runs */
+    BOOTH.gateMsg = '';
+    if (BOOTH.open && BOOTH.view === 'gate') boothGateSheet();
+    return;
+  }
   if (!boothMic.stream) {
     try {
       await boothMicOpen(BOOTH.micId || null);
@@ -1025,26 +1037,37 @@ async function boothRangeCheck() {
       return;
     }
   }
-  const tr = new BoothPitchTracker(),
+  const run = {},
+    live = () => BOOTH.rangeRun === run && !!boothMic.stream,
+    tr = new BoothPitchTracker(),
     got = { lo: [], hi: [] },
     phase = async (key, line) => {
       BOOTH.rangeMsg = line;
-      boothGateSheet();
+      if (BOOTH.open && BOOTH.view === 'gate') boothGateSheet();
       const end = performance.now() + 4200;
-      while (performance.now() < end && BOOTH.rangeRun && boothMic.stream) {
-        const x = boothMicSlice(ctx.currentTime - 0.09, ctx.currentTime);
-        if (x.length >= 1024) {
-          const p = boothPitchWindow(x.subarray(x.length - 2048), ctx.sampleRate);
-          const v = tr.push(p ? p.midi : null, ctx.currentTime);
-          if (v && p) got[key].push(p.midi);
+      while (performance.now() < end && live()) {
+        if (boothMic.t0 != null) {
+          const tEnd = boothMic.t0 + boothMic.n / ctx.sampleRate,
+            x = boothMicSlice(tEnd - 0.09, tEnd);
+          if (x.length >= 2048) {
+            const p = boothPitchWindow(x.subarray(x.length - 2048), ctx.sampleRate);
+            const v = tr.push(p ? p.midi : null, ctx.currentTime);
+            if (v && p) got[key].push(p.midi);
+          }
         }
         await new Promise(r => setTimeout(r, 70));
       }
     };
-  BOOTH.rangeRun = true;
-  await phase('lo', 'Sing your lowest comfy note — hold it…');
-  if (BOOTH.rangeRun) await phase('hi', 'Now your highest comfy note — hold it…');
-  BOOTH.rangeRun = null;
+  BOOTH.rangeRun = run;
+  try {
+    await phase('lo', 'Sing your lowest comfy note — hold it…');
+    if (live()) await phase('hi', 'Now your highest comfy note — hold it…');
+  } catch (e) {
+    quiet(e);
+  } finally {
+    if (BOOTH.rangeRun === run) BOOTH.rangeRun = null;
+    else return; /* cancelled: the gate check or STOP owns the screen now */
+  }
   const pct = (a, q) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length * q)] : null),
     lo = pct(got.lo, 0.25),
     hi = pct(got.hi, 0.75);
@@ -1053,6 +1076,7 @@ async function boothRangeCheck() {
     boothStoreRange();
     BOOTH.rangeMsg = 'Range kept: ' + boothNoteName(lo) + ' to ' + boothNoteName(hi) + '. Calibration, not a score.';
   } else BOOTH.rangeMsg = 'Couldn\u2019t hear that clearly — range check skipped.';
+  BOOTH.gateMsg = BOOTH.rangeMsg; /* the bubble reads gateMsg once the run is over */
   if (BOOTH.open && BOOTH.view === 'gate') boothGateSheet();
 }
 const boothRangeText = () =>
@@ -1113,7 +1137,10 @@ function boothGateSheet() {
       wrap.append(
         row(
           btn('▶ RUN THE CHECK', () => boothRunCheck(), 'gold'),
-          btn(BOOTH.range ? '♪ RANGE · ' + boothRangeText() : '♪ RANGE CHECK', () => boothRangeCheck())
+          btn(
+            BOOTH.rangeRun ? '■ STOP RANGE' : BOOTH.range ? '♪ RANGE · ' + boothRangeText() : '♪ RANGE CHECK',
+            () => boothRangeCheck()
+          )
         )
       );
     wrap.append(
