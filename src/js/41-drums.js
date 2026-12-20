@@ -905,9 +905,9 @@ function kickRate(b) {
    as made). At centre every path below is a no-op, so a groove that never opened KIT SOUND sounds exactly as before. The kick is
    never retuned here: kickRate() keeps it on the key, so its DECAY past centre only lets it ring a touch longer (the snare trick,
    v1.410, kept small so the pitch barely moves). */
-const KS_HIT = { kick: 'kick', snare: 'sn', clap: 'clap', rd: 'ride' };
+const KS_HIT = { kick: 'kick', snare: 'sn', clap: 'clap', rd: 'ride', rim: 'rim' }; /* rim since 2026-12-20 (it took the ride's row) */
 /* SNAP's click per drum (v2.0xx, Wim 2026-12-20: a 3rd knob for clap, hats and ride): kick and snare as before */
-const KS_CLICK = { kick: 3800, sn: 5200, clap: 1800, hat: 8500, ohat: 8000, ride: 7000 };
+const KS_CLICK = { kick: 3800, sn: 5200, clap: 1800, hat: 8500, ohat: 8000, ride: 7000, rim: 3200 };
 const ksVal = (id, kind) => {
   try {
     return kn('drums', kind + '_' + id, 0.5);
@@ -1055,6 +1055,7 @@ function hit(name, t, vel, pan, bus, room) {
   if (ksId) {
     if (name === 'kick') ksDecay(g, s, b, t, 'kick', true);
     if (name === 'rd') ksDecay(g, s, b, t, 'ride', false);
+    if (name === 'rim') ksDecay(g, s, b, t, 'rim', false);
     ksSnap(g, t, vel, ksId); /* every kit drum has SNAP since 2026-12-20 (it was kick and snare) */
     const tn = ksToneNode(g, ksId);
     if (tn !== g) ksNode = tn;

@@ -6,7 +6,7 @@ const ROLL_ROWS = {
     ['CLAP', e => e.cp],
     ['HAT', e => e.ch || e.ph],
     ['OPEN', e => e.oh || e.ho],
-    ['RIDE', e => e.rd || e.rim]
+    ['RIM', e => e.rim || e.rd] /* RIDE OUT (2026-12-20): this row is the rim; an old saved ride shows here too and the label says so */
   ],
   perc: [
     ['HI', e => e.hi],
@@ -223,7 +223,7 @@ function drawRoll() {
     ROLLV = { p, rows: R.length };
     R.forEach(([l, f], i) => {
       g.fillStyle = '#bfae9a';
-      g.fillText(l, 3 * d, (i + 0.5) * rh);
+      g.fillText(l === 'RIM' && pat.some(e => e && e.rd) ? (pat.some(e => e && e.rim) ? 'RIM/RD' : 'RIDE') : l, 3 * d, (i + 0.5) * rh);
       /* knob-added hits (drums): faint fill and a thin outline, under the written ones */
       for (const [s, v] of extra[i] || []) {
         g.globalAlpha = 0.18 + 0.3 * v;

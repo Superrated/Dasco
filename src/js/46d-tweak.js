@@ -751,11 +751,11 @@ function kitSoundSheet() {
       ]
     ],
     [
-      'RIDE',
+      'RIM' /* RIDE OUT (2026-12-20): the rim took the ride's row; an old ride plays as made */,
       [
-        ['TONE', 'tone', 'ride'],
-        ['SNAP', 'snap', 'ride'],
-        ['DECAY', 'dec', 'ride']
+        ['TONE', 'tone', 'rim'],
+        ['SNAP', 'snap', 'rim'],
+        ['DECAY', 'dec', 'rim']
       ]
     ]
   ];

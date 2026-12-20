@@ -1301,7 +1301,7 @@ function schedStepPlan(t) {
   if (b && b.timp && x.bs === 0) timpRoll(t, 16 * d * 0.97);
   /* v1.460 Wim: the ride did not fit most of the time. Now only on the PEAK, only with a live drummer (disco, boogie), and 4 dB quieter */
   const rideOk = () => S.blk === 6 && ['disco', 'boogie'].includes(drummerOf());
-  if (b && b.ridePk && !b.hush && rideOk()) {
+  if (RIDE_OLD && b && b.ridePk && !b.hush && rideOk()) {
     const [v, pan] = rideV(x.bs);
     if (v) hit('rd', t + (x.bs % 2 ? (2 * swing() - 1) * d : 0), v * 0.63, pan, M.drums);
   } /* v1.1 fix: this used the swing before it was set for the step (not a number), so the ride threw an error and the step was lost; the ride only plays on even steps, which never swing */
@@ -1492,6 +1492,9 @@ const RIDE_STYLE = {
 /* v1.323 the ride on the PEAK only where it fits (Wim's ratings: SUNSET 10, MODERN 9, ITALO 9, JACK 8, ROLLER BOOGIE 8; PHILLY 5, MUNICH 4,
    COSMIC 4 and GARAGE 7 play their peak without it) */
 const RIDE_PACKS = packTab('ridePk');
+/* RIDE OUT (Wim 2026-12-20): no ride on the peak any more (song packs' ridePk, EPIC landings, disco packs' PEAK ride);
+   RIDE_OLD = as before. A written ride in a saved beat still plays. */
+let RIDE_OLD = false;
 function rideV(bs) {
   const [p, pan] = RIDE_STYLE[S.pack] || [[0.4, 0, 0.55, 0], 0.3];
   return [p[bs % p.length], pan];
@@ -1774,7 +1777,7 @@ const PLAY = {
         const sec = (BLOCKS[S.blk] || {}).id,
           disco = DRUM_DISCO[S.pack];
         if (sec === 'peak') {
-          if (disco && !b.ridePk && RIDE_PACKS[S.pack] && ['disco', 'boogie'].includes(drummerOf())) {
+          if (RIDE_OLD && disco && !b.ridePk && RIDE_PACKS[S.pack] && ['disco', 'boogie'].includes(drummerOf())) {
             const [v, pan] = rideV(bs);
             if (v) hit('rd', t + fh + x.sw, v * 0.57, pan, M.drums);
           }

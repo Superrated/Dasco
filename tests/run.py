@@ -721,10 +721,10 @@ async def kit_sound_screen(b, url):
       const d=document.querySelector('#sheet .dial.ksd');d.dispatchEvent(new PointerEvent('pointerdown',{clientY:200,bubbles:true}));
       d.dispatchEvent(new PointerEvent('pointermove',{clientY:100,bubbles:true}));d.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));
       o.knob=kn('drums','tone_kick',0.5);closeSheet();
-      setKn('drums','snap_kick',1);setKn('drums','dec_hat',0);setKn('drums','tone_sn',0);setKn('drums','dec_clap',1);setKn('drums','snap_sn',0);setKn('drums','snap_hat',1);setKn('drums','snap_ohat',0);setKn('drums','snap_clap',1);setKn('drums','snap_ride',0);
+      setKn('drums','snap_kick',1);setKn('drums','dec_hat',0);setKn('drums','tone_sn',0);setKn('drums','dec_clap',1);setKn('drums','snap_sn',0);setKn('drums','snap_hat',1);setKn('drums','snap_ohat',0);setKn('drums','snap_clap',1);setKn('drums','snap_rim',0);
       start();await w(1200);o.plays=S.playing;stop();return o}''')
     check(r['chip'] and r['rows'] == 6 and r['dials'] == 18, f"KIT SOUND reached from SOUND ▾ (no second sound chip), 6 rows, 18 dials: {r}")
-    check(r['names'] == 'KICK,SNARE,CLAP,HAT,OPEN HAT,RIDE' and not r['tune'], f"the six drums, no tune knob: {r}")
+    check(r['names'] == 'KICK,SNARE,CLAP,HAT,OPEN HAT,RIM' and not r['tune'], f"the six drums, no tune knob: {r}")
     check(r['knob'] > 0.9 and r['fit'], f"dragging a dial writes its knob; the screen fits: {r}")
     check(r['plays'], f"playing with the knobs turned throws nothing and plays: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')

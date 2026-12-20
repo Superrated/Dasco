@@ -966,7 +966,9 @@ function card(p, free) {
   const c = { p, rs: rint(), snd: pickSnd(p, !free), f: {} };
   const sn = id => (SOUNDS[p].find(x => x[0] === id) || [0, id])[1];
   if (p === 'drums') {
-    const pool = DRUM_ALL.map((T, i) => [T, i]).filter(([T]) => free || T.era === S.era),
+    /* RIDE OUT (Wim 2026-12-20: the ride is not really a disco or house sound): a beat with a ride (RIDE DISCO) is no longer
+       dealt; it stays in DRUM_ALL so saved grooves keep it. RIDE_OLD = as before. */
+    const pool = DRUM_ALL.map((T, i) => [T, i]).filter(([T]) => (free || T.era === S.era) && (RIDE_OLD || !T.rd)),
       /* v1.778: the free (wild) candidates read the world kernel too — half the candidate
          pool used to bypass it with a uniform pick, which halved the vote before scoring */
       [T, i] = drumWorldPick(pool);

@@ -155,6 +155,7 @@ function tnProgh(x, on) {
   PL.forEach(q => dropCache(q));
 }
 function tnResetAB() {
+  RIDE_OLD = false; /* RIDE OUT (2026-12-20): Wim's decision, no listening item (a deal share and song-mode peaks) */
   MUTATE_OFF = false; /* FUN FIRST (50n-mutate.js): the shipped default is MUTATE live; mutate items set their side below */
   MUT_TODAY = null; /* FUN FIRST: no TODAY override outside a mutate item */
   BRPHYS_OLD = false; /* PHYSICAL BRASS (42-voices.js): BRASS STAB on the physical horn (beta, waits for Wim's ear) */
@@ -452,6 +453,7 @@ function tnSetup(x) {
   /* THE HOOK GENERATOR: its items judge a frozen groove's hook against a lab candidate on the band as it ships */
   /* SCALE DEAL stage 1: every seeded item from before deals its progression as it was built (saved grooves keep theirs) */
   PROGDIM_OLD = true;
+  RIDE_OLD = true; /* RIDE OUT: likewise their beats and peaks */
   /* SCALE DEAL stage 2: every seeded item from before deals its scale (dealKeys) and progression as it was built */
   SCALEW_OLD = MAJHOME_OFF = true;
   if (x.kind === 'progdim' || x.kind === 'scalew' || x.kind === 'majhome') tnResetAB(); /* SCALE DEAL: judged on the band as it ships */
