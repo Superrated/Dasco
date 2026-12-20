@@ -2,6 +2,14 @@
 
 2026-12-17
 
+> **Direction update (Wim, 2026-12-20): FUN FIRST.** "I want it to be a groovebox first. Fun first. Happy accidents and
+> idea generator." This sits above everything below: generation quality still matters, but surprises are welcome, and
+> the next lane is FUN FIRST (`docs/handoffs/fun-first.md`: a MUTATE dial per layer, SURPRISE ME, keep an accident as a
+> card, tests that ask "did it spark an idea?"; no performance pads).
+>
+> **Star ratings are not a target** (Wim, 2026-12-19: none of the rated grooves was near a good groove). The star table
+> below is kept as history only; milestones are judged by blind A/B and by "did it spark an idea?".
+
 ## The goal, in numbers
 
 Measured the way Wim already listens: a **blind RATE GROOVES session of 20–25 freshly dealt grooves**.
@@ -224,7 +232,7 @@ Done when: M2 numbers in two sessions in a row.
 `SHAPEFILL_ON`, TODAY `shape-*`): trouble roughly halved in every scale, HOUSE passes the portability gate (13 -> 34
 cards), steps 30-35 %; ruler hook chord tone on beat 79.8 -> 88.8. Open decisions above unchanged; waits for Wim's ear.
 Step 2: the generator writes shapes. Lane file: `docs/handoffs/hook-generator.md`.
-**Next hook stage (Wim, 2026-12-19): TAP THE HOOK** (`docs/handoffs/tap-hook.md`): the user taps the hook's rhythm and shape,
+**Hook stage TAP THE HOOK (Wim, 2026-12-19; parked the same afternoon: "leave it for now")** (`docs/handoffs/tap-hook.md`): the user taps the hook's rhythm and shape,
 the shape filler writes its pitches for the groove; hum for the shape later. Comes before the generator writing shapes.
 
 Why: a card that must work in every scale loses the notes between the safe ones (the 2nd and 6th rub 32-63 % in some

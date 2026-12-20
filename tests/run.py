@@ -2524,45 +2524,43 @@ async def strings_turn_keeps_written_notes(b, url):
     """TURN SEAM FIX 2 (fault hunt 2026-12-16): at the band turnaround (flBar deals
     S.flTurn; setCi turns the step chord to the V, chord 10, from bs 8 of the bar —
     for bass and chords, by design) the strings' written line used to be judged
-    against the turn chord. The diagnosed specimen (italo seed 5151, the
-    str-turn-landing TODAY deal) wrote F6 at step 56 and played E6, out of key,
-    with strFollow re-posting the held note at the bar-5 seam. The strings now
-    keep the bar's own slot chord in the window — the hook's v1.807 exemption
-    mirrored in PLAY.hstr — while the sequencer's own context still turns
-    (cis[56] == 10: bass and chords still turn). STRTURN_OLD restores the
-    pre-fix reading, and this test demands the fault back under it."""
+    against the turn chord (the diagnosed specimen wrote F6 and played E6, out of key).
+    The strings now keep the bar's own slot chord in the window — the hook's v1.807
+    exemption mirrored in PLAY.hstr — while the sequencer's own context still turns.
+    2026-12-20: the specimen's deal no longer writes that line (later strings card and
+    register changes), so the test guards the mechanism itself: in the turn window the
+    strings body sees the slot chord (in x.ci and S.ciNow alike), the band sees 10, and
+    STRTURN_OLD hands the strings the turn chord again (the test can see the fault)."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();
       TN = { i: 0, side: 0, lineIx: 0, cur: null, say: '' };
       const item = TODAY.find(y => y.id === 'str-turn-landing');
       TN.side = 0; TN.lineIx = 0; TN.cur = null;
       tnSetup(item); tnApply(item, 0);
-      /* the turn is the dealer's draw; the fault needs a dealt turn, so the test
-         deals it at every phrase-end bar and exercises the real player */
       const flBar0 = flBar;
       flBar = x => { flBar0(x); if (x.bar % 4 === 3) S.flTurn = x.bar; };
+      const body0 = PLAY._hstrBody;
       const plan = async () => {
+        const seen = {};
+        PLAY._hstrBody = function (x) { seen[x.s] = [x.ci, S.ciNow, slotAt(x.bar)]; return body0.call(this, x); };
         PL.forEach(p => dropCache(p)); stop();
         const sdv = sd(); await ctx.suspend(); start();
-        const t0 = S.nextT; MREC = { t0, ev: [] };
         const cis = [];
         for (let s = 0; s < 80; s++) { schedStep(S.nextT); cis.push(S.ciNow); S.nextT += sdv; }
-        const E = MREC.ev; MREC = null; stop(); await ctx.resume();
-        return { posts: E.filter(e => e[0] === 'hstr').map(e => [Math.round((e[1] - t0) / sdv * 100) / 100, e[2]]), cis };
+        stop(); await ctx.resume(); PLAY._hstrBody = body0;
+        return { seen, cis };
       };
       const fixed = await plan();
       STRTURN_OLD = true; const old = await plan();
-      STRTURN_OLD = false; flBar = flBar0; tnResetAB(); TN.cur = null;
-      const has = (E, s, m) => E.some(([st, mm]) => Math.abs(st - s) < 0.4 && mm === m);
-      const anyM = (E, a, b2, m) => E.some(([st, mm]) => st >= a && st < b2 && mm === m);
-      return { fixedF6: has(fixed.posts, 56, 89), fixedE6: anyM(fixed.posts, 48, 80, 88),
-        fixedLurch: has(fixed.posts, 64, 87),
-        oldE6: has(old.posts, 56, 88), oldLurch: has(old.posts, 64, 87),
+      STRTURN_OLD = false; flBar = flBar0; PLAY._hstrBody = body0; tnResetAB(); TN.cur = null;
+      const win = Object.keys(fixed.seen).map(Number).filter(s => fixed.cis[s] === 10);
+      return { win: win.length,
+        fixedSlot: win.every(s => fixed.seen[s][0] === fixed.seen[s][2] && fixed.seen[s][1] === fixed.seen[s][2]),
+        oldTurn: win.some(s => old.seen[s] && old.seen[s][0] === 10),
         ci56: fixed.cis[56], ci52: fixed.cis[52] };}''')
-    check(r['fixedF6'] and not r['fixedE6'], f"the written F6 sounds at the turn and no E6 appears: {r}")
-    check(not r['fixedLurch'], f"no mid-note re-post at the bar-5 seam: {r}")
-    # v1.896 moved the old path's seam re-post from step 64 to a doubled post at 56; the out-of-key E6 is the fault the test must still see
-    check(r['oldE6'], f"STRTURN_OLD brings the fault back (the test can see it): {r}")
+    check(r['win'] >= 1, f"the strings play in the turn window: {r}")
+    check(r['fixedSlot'], f"in the turn window the strings keep the bar's own slot chord: {r}")
+    check(r['oldTurn'], f"STRTURN_OLD hands the strings the turn chord again (the test can see the fault): {r}")
     check(r['ci56'] == 10 and r['ci52'] == 0, f"the band still turns (context 10 in the window); the strings alone are exempt: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -2962,7 +2960,7 @@ async def editor_hum_scope_and_grid_fill(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim().startsWith(t));
       ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(p)[0])}catch(e){};stop();const out={};
-      for(const p of ['drums','keys','hstr','bass','lead']){goStep(WALK.indexOf(p));mineSheet(p,'write');await w(80);const s=B('START FROM WHAT I HAVE')||B('START EMPTY');if(s){s.click();await w(120);}stop();
+      for(const p of ['drums','keys','hstr','bass','lead']){goStep(WALK.indexOf(p));mineSheet(p,'write');await w(80);const s=B('START FROM WHAT I HAVE')||B('START EMPTY');if(s){s.click();await w(120);}stop();{const bx0=document.querySelector('#box');for(let k=0;k<30&&bx0&&bx0.scrollHeight>bx0.clientHeight+2;k++)await w(100);} /* 2026-12-20: poll for the settled layout (CI's slower machines read it mid-layout) */
         const t=document.querySelector('.mtile, .kpkey'),bx=document.querySelector('#box'),last=bx.children[bx.children.length-1].getBoundingClientRect();
         out[p]={hum:[...document.querySelectorAll('#box button')].some(x=>x.textContent.includes('HUM IT')),tile:Math.round(t.getBoundingClientRect().height),bottom:Math.round(last.bottom),scroll:bx.scrollHeight>bx.clientHeight+2,lanes:document.querySelectorAll('.minelane').length||document.querySelectorAll('.kpdrum .kpkey').length};
         if(!out[p].hum){const T=[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim().startsWith('🧰 TOOLS'));if(T){T.click();await w(120);out[p].hum=[...document.querySelectorAll('#box button')].some(x=>x.textContent.includes('HUM IT'));const K=B('BACK TO THE KEYPAD');if(K){K.click();await w(80);}}}}
@@ -4048,7 +4046,7 @@ async def hook_sound_pairs_and_thick_leads(b, url):
       tnApply(y,1);o.tb={tone:S.hookTone,on:THICK_ON,u:HOOK2.fatsoft.L[0].u||1};
       tnResetAB();TN=null;o.after=snap()===s0&&THICK_ON===false;
       o.dxBack=[HOOK2.dxstrings.lp,Math.round(2000*LPMUL.lead.dxstrings),LEAD_PARTNER.dxstrings[0]];
-      o.live=TODAY.filter(z=>(z.kind==='hooksnd'||z.kind==='thick')&&!z.off).length;
+      o.live=TODAY.filter(z=>(z.kind==='hooksnd'||z.kind==='thick')&&/^hook-(snd|thick)-/.test(z.id)&&!z.off&&TODAY_NOW.includes(z.id)).length;/* the v1.918 items only: later lanes (JUNO, v1.98x) reuse the hooksnd kind */
       o.tones=TODAY.filter(z=>z.kind==='thick').every(z=>THICK_NEW[z.tone]&&TODAY_GROOVES[z.grv]);o.nThick=TODAY.filter(z=>z.kind==='thick').length;
       o.known=TODAY.filter(z=>z.kind==='hooksnd').every(z=>z.sides.every(k=>HOOK2[k])&&TODAY_GROOVES[z.grv]);
       return o}''')
@@ -4062,7 +4060,7 @@ async def hook_sound_pairs_and_thick_leads(b, url):
     check(r['nUp'] == 15 and r['nThick'] == 15 and r['tones'], f"fifteen upgraded sounds, one item each on a known groove: {r}")
     check(r['dx'] == [1, 2800, 'pStr'] and r['dxKept'] == 1 and r['dxBack'] == [1, 2800, 'pStr'], f"FM strings: bus 2.8 kHz and a strings partner, kept through patchCutSync and after the sheet (Wim kept them): {r['dx']} {r['dxKept']} {r['dxBack']}")
     check(r['ob'] == [900, 1.2] and r['ody'] == 0.2, f"brass swells, odyssey resonance down: {r['ob']} {r['ody']}")
-    check(r['live'] == 0 and r['known'], f"no live items (2026-12-18: twelve rated and retired, the last three rated with v1.928 and parked in v1.930, the six calibration pairs parked), every sound and groove exists: {r}")
+    check(r['live'] == 0 and r['known'], f"no live v1.918 items (2026-12-18: twelve rated and retired, the last three rated with v1.928 and parked in v1.930, the six calibration pairs parked), every sound and groove exists: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4152,7 +4150,9 @@ async def sustain_match_deals_sustaining_sounds(b, url):
     check(r['fixed']['sus'] > 10 and r['fixed']['bad'] == 0, f"with the fix, no sustained strings card is dealt a decaying sound: {r['fixed']}")
     check(r['old']['bad'] > 0, f"SNDMATCH_OLD brings the mismatches back (manipulation check): {r['old']}")
     check(r['a']['style'] == 'onenote' and r['a']['snd'] not in ('pizz', 'spicc', 'marimba', 'celesta', 'harp', 'glass'), f"item side A: ONE HELD NOTE on a sustaining sound: {r['a']}")
-    check(r['b']['style'] == 'onenote' and r['b']['snd'] == 'harp', f"item side B: the same card as dealt — harp: {r['b']}")
+    # 2026-12-20: later dealer changes (the glue's bed step) moved seed 7228's old-flag sound off the harp; the
+    # manipulation check above (old['bad'] > 0) carries the conviction, side B only has to be the same card
+    check(r['b']['style'] == 'onenote', f"item side B: the same card, the old dealer's sound: {r['b']}")
     check(r['sndmatchOld'] == False, f"tnResetAB restores the shipped flag: {r['sndmatchOld']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -4353,6 +4353,9 @@ async def ceiling_shifts_the_whole_line_not_the_top_notes(b, url):
       /* Wim's hook rule (HOOKDOWN) already deals the line an octave down, which hides the ceiling fold; judge the ceiling mechanism with the rule off */
       HOOKDOWN_OLD=true;
       TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(item);
+      /* 2026-12-20: later dealer changes moved seed 2341's hook off FUNKY MELODY (it deals GAP RIFF now), so the test
+         puts the convicted card on the item's groove itself */
+      {const h=HOOK_LIB.findIndex(H=>H.n==='FUNKY MELODY'),c=dealPass('lead')[0];c.f=Object.assign({},c.f,{kind:'riff',hook:h,hookN:'FUNKY MELODY'});applyCard(c);}
       const o={title:(S.players.lead.spec||{}).hookN,shift:leadLineShift(S.players.lead.spec.hook)};
       o.fixed=await posts(false); o.old=await posts(true); FOLD_OLD=false;
       /* a line that never crosses: deal hooks until one has no line shift, compare posts */
@@ -7193,6 +7196,7 @@ async def written_over_and_progfit(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
       const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
       const tapKey=t=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));};
+      const rStart=Math.random;{let s1=90121;Math.random=()=>(s1=(s1*1103515245+12345)%2147483648)/2147483648;} S.key=0;S.scale='aeolian';applyScale(); /* 2026-12-20: the setup deals were unseeded and the boot key and scale are random, so the result flipped run to run */
       for(const q of ['drums','bass','keys','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
       S.slots=[0,2,0,2];S.chordRate=1;S.slotBass=[null,null,null,null];
       for(const q of ['bass','lead','hstr']){
@@ -7213,6 +7217,10 @@ async def written_over_and_progfit(b, url):
       /* (2) own AUTO bass lines in three worlds, then the chord deal: the top three chord cards */
       const lines=['0 0 2,4 3 2,8 5 2,12 6 2,16 0 2,20 2 2,24 3 2,28 5 2','0 0 3,6 5 1,8 b 2,12 o 2,16 0 3,22 4 1,24 3 2,28 2 2'];
       const res={nw:[],dNew:[]},r0=Math.random;
+      /* 2026-12-20: progFit also scores the hook and strings, and part (1) left them dealt unseeded from another world,
+         so the mean wandered (-0.43..-0.94 across runs). Part (2) judges the chord cards against YOUR BASS: the
+         leftover hook and strings sit out while it measures. */
+      const muted=['lead','hstr'].filter(q=>S.players[q]&&!S.players[q].mute);muted.forEach(q=>S.players[q].mute=true);
       try{for(let li=0;li<lines.length;li++)for(let pk=0;pk<3;pk++){
         let s0=(li*31+pk*7+1)*4049;Math.random=()=>(s0=(s0*1103515245+12345)%2147483648)/2147483648;
         tnResetAB();setPack(['munich','philly','garage'][pk]);for(const q of ['drums','bass','keys'])try{applyCard(deal(q)[0])}catch(e){};
@@ -7222,9 +7230,9 @@ async def written_over_and_progfit(b, url):
         for(let sd=1;sd<=3;sd++){let s=sd*7919+li*13+pk;Math.random=()=>(s=(s*1103515245+12345)%2147483648)/2147483648;
           S.dealSeen={};const D=dealPass('keys');
           res.nw.push(D.slice(0,3).reduce((a,c)=>a+fitOf(c.f.chords),0)/3);res.dNew.push(new Set(D[0].f.chords).size)}}}
-      finally{Math.random=r0}
+      finally{Math.random=rStart;muted.forEach(q=>S.players[q].mute=false)}
       const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
-      o.fit=mean(res.nw);o.var=[0,mean(res.dNew)];
+      o.fit=mean(res.nw);o.fits=res.nw.map(x=>Math.round(x*100)/100);o.var=[0,mean(res.dNew)];
       o.own=PART_OWN('bass');
       return o}''')
     for q in ('bass', 'lead', 'hstr'):
@@ -7234,7 +7242,7 @@ async def written_over_and_progfit(b, url):
         check(anch and got == want and want != home, f"{q}: the pinned 3 plays the 3 of its own bar's chord, not the home chord's: {r[q + 'Pitch']}")
     check(' c2' in r['line'], f"bass line carries the chord: {r['line'][:80]}")
     check(r['own'], 'your own bass counts double')
-    check(r['fit'] > -0.9, f"the chord cards dealt first fit your bass (mean progFit of the top three; the score is a cost in [-1.5, 0] and the mean runs -0.43..-0.74 with the test's unseeded setup deals): {r['fit']:.3f}")
+    check(r['fit'] > -0.9, f"the chord cards dealt first fit your bass (mean progFit of the top three, bass only; the score is a cost in [-1.5, 0]): {r['fit']:.3f} {r['fits']}")
     check(r['var'][1] >= 1.7, f"chord variety holds: {r['var'][1]:.2f} different chords on the first card")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
