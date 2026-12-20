@@ -21,7 +21,7 @@ def med(v):
 f = lambda x: '    -' if x is None else f"{x:5.1f}"
 print(f"{'':16}" + ''.join(f"{k[3:] if k.startswith('hk_') else k:>9}" for k in K))
 for fm in ('hook', 'vocal'):
-    X = [c for c in T if fam(typ(c['card'])) == fm][:top]
+    X = [c for c in T if fam(c['card'].get('r')) == fm][:top]
     if X: print(f"{'top ' + fm + ' n=' + str(len(X)):16}" + ''.join(f"{f(med([c['m'].get(k) for c in X])):>9}" for k in K))
     B = REAL[fm].get(W, {}) if REAL[fm].get(W, {}).get('n', 0) >= 5 else REAL[fm]['ALL']
     print(f"{'records ' + fm:16}" + ''.join(f"{f((B.get(k) or {}).get('med')):>9}" for k in K))

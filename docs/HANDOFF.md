@@ -30,6 +30,11 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   and chords, rhythm and contour kept: hook trouble roughly halved in every world, HOUSE portability no longer the
   bottleneck, ruler hook chord-tone-on-beat 79.8 -> 88.8, rub 5.9 -> 2.9. Wim's ear (v1.962): f69 HOUSE filled slight, f41 and
   f65 ITALO same, f67 unrated: not yet a win. Next: see the lane file.
+- **HOOK GRAMMAR** (`docs/handoffs/hook-grammar.md`, `tools/hookgram/`, Wim 2026-12-20: its own lane): a second hook-card
+  generator learned from the records (Impro-Visor-style grammar: rhythm cells, then degrees over the chord; Marbles-style
+  lock and slip for varied repeats), judged by hookgen's planning / filters. Lab only: filled survivors LIVE 27, ITALO 40,
+  HOUSE 43 of 300; records' phrase shape and steps matched better than batch 3 except HOUSE's long loop. Next: shortlist +
+  TODAY items.
 - **ANSWER step** (`docs/handoffs/answer-step.md`): the strings step is ANSWER: one responder, the newest lead has the floor.
   Stages 1-4 on beta: talk map, fitter (`ANSFIT_OFF`), the step (`ANSWER_OLD`), the seats BRASS STABS (v1.952,
   `BRASS_SEAT_OFF`) and ORGAN STABS / GUITAR LICK / SYNTH ARP (v1.953, `strSeat`, `SEATS_OFF`): every seat can be dealt in
