@@ -64,6 +64,22 @@ Measure: `chordlook.py` / `harmlook.py` on lab deals per world (7ths share, trit
 node per note). Piano pedal: a held chord rings into the next instead of stopping at its gate (gate lengthened to the
 next chord when the card's feel is legato; no extra voices beyond the polyphony cap). Same perf check. TODAY items.
 
+**D, extended with keys effects (Wim 2026-12-20 02:29: rated the chords layer 6/10; "Combine 1 2 if not covered by grit
+already; 3 4 and 5 these with stage d").** Checked: GRIT is the mixer screen's master bit-crusher (`S.grit`, `setGrit`), not a
+warm drive, and `rhodesChord` already scales a little bark with velocity; so 1+2 are not covered. Build in stage D:
+- **AMP (1+2 in one knob):** the Suitcase-Rhodes amp, on the keys' MIX tab: turning it up adds a tempo-synced stereo tremolo
+  (autopan, 8ths or quarters by tempo) and a soft tube-style drive (one waveshaper on the keys channel; the bass/tape drive
+  curves exist). Defaults per sound: Rhodes / Wurli / EPs on, piano a little drive and no trem, organs keep their rotating
+  speaker (no AMP trem), pads off.
+- **ECHO (3):** a tempo-synced, low-passed, low-level delay on the keys bus (dotted 8th or 8th), so stabs trail into the
+  gaps; house piano and French-touch stabs default on, others low.
+- **House piano compression (4):** a pumpy, bright compressor on the HOUSE PIANO / M1 piano sound (a DynamicsCompressor on the
+  keys channel, set per sound), on top of PUMP.
+- **Phaser in tempo (5):** the existing keys phaser (`M.keysPh`, 45-sounds.js) sweeps once per bar (or 2 bars) instead of
+  its fixed 0.42 Hz.
+Each behind its own flag with a blind TODAY item on fresh grooves; perf on the RICH line per effect (budget +5 % total);
+the TWEAK knob slots must fit the phone (no scrolling): AMP and ECHO take MIX-tab slots, 4 and 5 are per-sound settings.
+
 ## Stage A finding (2026-12-19, beta 357e8b5, no sound change)
 
 Tool: `node tools/lab/keys_layers.mjs --world=W --n=200` + `python3 tools/lab/keys_layers.py out*.json`: 200 deals
