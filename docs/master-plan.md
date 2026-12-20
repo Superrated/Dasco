@@ -274,6 +274,30 @@ ALL the other chosen layers (scored against the whole band, not just the bass).
 Wim's answers (2026-12-18): the chosen card stays as the 4th; a bass change flags the later layers; the strings play the
 response, and it replaces ANSWERS THE HOOK.
 
+### Queued — CALL & RESPONSE EDITOR with a third vocal voice (Wim, 2026-12-20)
+
+Wim's idea: an editor for the call and response that changes its timing and the vocal pads or samples. Wim's choice:
+the vocal is a **third voice that answers the answer** (gospel style), on top of the hook + answer seat duet — not a
+seat that replaces brass or strings. Queued with the ANSWER step's vocal stage (stage 5); it is that stage's editor.
+Not started; the details below are proposals.
+
+- **Where:** the ANSWER step's tweak screen. Non-destructive like the knobs: edits sit on top of the dealt card
+  (dimmed), KEEP THESE makes them real.
+- **Lanes over the 4-bar phrase (8 with the 8-bar spacing):** CALL (the hook), ANSWER (the seat), VOCAL (the third
+  voice). All three read and write the talk map (`24b-talk.js`), so "who speaks when" keeps one owner.
+- **Timing:** drag the answer block to set the gap — the spacings that already exist (`bar`, `two`, `last`, `one`,
+  `eight`; `TALK_SPACE`) become handles on the lane; Dasco offers the 3 that fit the dealt hook. How often: every 2
+  bars, every 4, phrase ends only. The vocal lane gets its own gap: after the answer, on the answer's last note, or
+  only on bar 8 (the turnaround).
+- **The vocal voice:** a vocal pad (oohs / aahs / CHOIR voices) or a sample from the a cappella crate, pitched to
+  follow the chords (every scale, every progression — the core card rule). Sources stay Wim's rules: no preloaded
+  vocals, no AI vocals in the app (Wim's own AI ooh/aah pack is for testing only).
+- **Guards:** the fitter checks the vocal like the answer (no start inside a sounding hook or answer note, no semitone
+  or tone against them); the third voice gets a headless perf run on the RICH line before it ships (A56).
+- **A/B:** a flag for the vocal voice (off = today's duet) and TODAY items on fresh grooves, one per world.
+- **Open for Wim:** whether the vocal lane is also dealt (a vocal answer card on the ANSWER step) or only placed by
+  hand in the editor; whether SONG mode may move the spacing per block.
+
 ### Parked for later — DX curated bank (Wim, 2026-12-19)
 
 Queued after the current engine phases (RECORD FIT included); not started.
