@@ -86,7 +86,10 @@ const KK_MIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34,
   KK_MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
 /* key of a stretch of audio: Goertzel energy of every note from G2 to B5, folded into 12 pitch classes, matched to major/minor profiles */
 /* v1.0: the 12 pitch classes of a stretch of audio, and the key they point at (with how clearly) */
-function chromaOf(a, sr, s0, s1) {
+function chromaOf(a, sr, s0, s1, cents, frame) {
+  /* cents (2026-12-21): read the notes this far off concert pitch (a record that plays sharp or flat). frame: read in slices
+     of this many samples (at the ~5.5 kHz rate) and add them up: one long read is so narrow that a note a few cents off
+     barely registers; slices of 2048 (~0.37 s) hear within ~20 cents in the chords' range, as an ear does. */
   s0 = Math.max(0, Math.floor(s0));
   s1 = Math.min(a.length, Math.floor(s1));
   const f = Math.max(1, Math.round(sr / 5500)),
@@ -100,16 +103,19 @@ function chromaOf(a, sr, s0, s1) {
   }
   const ch = new Array(12).fill(0);
   for (let m = 43; m <= 83; m++) {
-    const w = (2 * Math.PI * 440 * Math.pow(2, (m - 69) / 12)) / r,
+    const w = (2 * Math.PI * 440 * Math.pow(2, (m - 69 + (cents || 0) / 100) / 12)) / r,
       c = 2 * Math.cos(w);
-    let p1 = 0,
-      p2 = 0;
-    for (let i = 0; i < n; i++) {
-      const p = x[i] + c * p1 - p2;
-      p2 = p1;
-      p1 = p;
+    const F = frame && frame < n ? frame : n;
+    for (let i0 = 0; i0 + F <= n; i0 += F) {
+      let p1 = 0,
+        p2 = 0;
+      for (let i = i0; i < i0 + F; i++) {
+        const p = x[i] + c * p1 - p2;
+        p2 = p1;
+        p1 = p;
+      }
+      ch[m % 12] += Math.sqrt(Math.max(0, p1 * p1 + p2 * p2 - c * p1 * p2));
     }
-    ch[m % 12] += Math.sqrt(Math.max(0, p1 * p1 + p2 * p2 - c * p1 * p2));
   }
   return ch;
 }
@@ -205,23 +211,81 @@ function digAnalyse(D) {
 }
 const grooveRoot = () => (S.key + (S.scale === 'ionian' || S.scale === 'mixolydian' ? 9 : 0)) % 12;
 /* total pitch shift in semitones on top of the tempo fit: PITCH knob + key match */
+/* FIT TO THE CHORDS (Wim 2026-12-21, "a better way of getting it right the first time" -> "try it out"): KEY MATCH no
+   longer guesses the record's key name and moves it onto the groove's key (a short cut can read another key, and a
+   major / mode record mapped onto a minor groove lands wrong). It plays the loop's own notes (one chroma of the whole
+   loop) against the groove's chords at all 12 shifts and keeps the one that fits best: notes in the groove's scale (or the chord)
+   count, a note outside counts twice against, and the chord tones and root break ties. Cached per loop and per progression. FITKEY_OLD = the key
+   name way, as before. */
+let FITKEY_OLD = false;
+function bandFitScores() {
+  if (!SMP || !SMP.buf) return null;
+  if (!SMP._ch || SMP._ch.buf !== SMP.buf) {
+    /* the record's tuning first: old records often play up to half a semitone sharp or flat (tape, turntable speed),
+       and then every note falls between two and the reading smears. Read the loop at 10-cent steps and keep the
+       sharpest picture (the most energy in its 7 strongest notes); smpSemi pulls the loop back by that much. */
+    const a = SMP.buf.getChannelData(0);
+    let best = null;
+    for (const c of [0, -10, 10, -20, 20, -30, 30, -40, 40, -50]) {
+      /* 0 first: on a tie (a silent or unclear loop) nothing is pulled */
+      const ch = chromaOf(a, SMP.buf.sampleRate, 0, a.length, c, 2048),
+        tot = ch.reduce((x, y) => x + y, 0) || 1,
+        top = ch
+          .slice()
+          .sort((x, y) => y - x)
+          .slice(0, 7)
+          .reduce((x, y) => x + y, 0);
+      if (!best || top / tot > best.q + 1e-6) best = { q: top / tot, c: ch, t: c };
+    }
+    SMP._ch = { buf: SMP.buf, c: best.c, t: best.t };
+  }
+  const slots = S.slots && S.slots.length ? S.slots : [0],
+    sig = S.key + '|' + S.scale + '|' + slots.join(',');
+  if (SMP._fit && SMP._fit.sig === sig && SMP._fit.ch === SMP._ch) return SMP._fit.sc;
+  const ch = SMP._ch.c,
+    tot = ch.reduce((x, y) => x + y, 0) || 1,
+    scale = (SCALES[S.scale] || SCALES.aeolian).s.map(x => (S.key + x) % 12),
+    sc = [];
+  for (let k = 0; k < 12; k++) {
+    let v = 0;
+    for (const ci of slots) {
+      const c = CH[ci] || CH[0],
+        root = (S.key + c.off) % 12,
+        tones = chordPcs(ci).map(x => (S.key + x) % 12);
+      for (let p = 0; p < 12; p++) {
+        const q = (p + k) % 12;
+        v += (ch[p] / tot) * ((scale.includes(q) || tones.includes(q) ? 1 : -2) + (tones.includes(q) ? 0.4 : 0) + (q === root ? 0.2 : 0));
+      }
+    }
+    sc.push(v / slots.length);
+  }
+  SMP._fit = { sig, ch: SMP._ch, sc };
+  return sc;
+}
+const bandFitShift = () => {
+  const sc = bandFitScores();
+  return sc ? sc.indexOf(Math.max(...sc)) : 0;
+};
 function smpSemi() {
   let s = Math.round(smpK('pitch', 0.5) * 24 - 12);
-  if (SMP && SMP.kroot != null && S.smpKey !== false) {
+  if (SMP && S.smpKey !== false && (!FITKEY_OLD || SMP.kroot != null)) {
     const tempoSemi = smpKeep() ? 0 : 12 * Math.log2(SMP.buf.duration / 32 / (sd() * smpB()));
     /* v1.147 KEY UP lifts the loop 2 semitones from where it sat (it used to be able to wrap and drop 10 instead) */
     const lift = S.keyLift || 0;
-    const d0 = grooveRoot() - lift - SMP.kroot - tempoSemi;
+    const d0 = FITKEY_OLD
+      ? grooveRoot() - lift - SMP.kroot - tempoSemi
+      : bandFitShift() - tempoSemi - (SMP._ch ? SMP._ch.t : 0) / 100; /* the fit, and the record's tuning pulled back */
     let d = (((d0 % 12) + 18) % 12) - 6;
     /* 2026-12-20: the shift is wrapped to within half an octave, so a small tempo change (ADJUST's BPM, the groove's BPM)
        that crossed the wrap point flipped the loop a whole octave. Stay on the octave last used while it is within 7
        semitones; only a bigger move takes the nearer octave. */
     const pv = SMP._kd;
-    if (pv != null && pv.k === SMP.kroot) {
+    const kid = FITKEY_OLD ? SMP.kroot : 'fit';
+    if (pv != null && pv.k === kid) {
       const near = d0 + 12 * Math.round((pv.d - d0) / 12);
       if (Math.abs(near) <= 7) d = near;
     }
-    SMP._kd = { k: SMP.kroot, d };
+    SMP._kd = { k: kid, d };
     s += d + lift;
   }
   return s;

@@ -562,6 +562,15 @@ function smpSet(L, R, sr, bpm, kroot, keepClean) {
     credit: (keepClean && SMP && SMP.credit) || null
   };
   smpChain();
+  /* FIT TO THE CHORDS: read the new loop's notes and tuning now, not inside the first sequencer tick */
+  if (typeof bandFitScores === 'function')
+    setTimeout(() => {
+      try {
+        bandFitScores();
+      } catch (e) {
+        quiet(e);
+      }
+    }, 0);
 }
 
 /* played every 16th by the sequencer: runs of following slices play as one piece, so a straight loop is seamless */

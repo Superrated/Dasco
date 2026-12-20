@@ -45,4 +45,14 @@ export function register(t) {
     );
     for (let i = 1; i < r.length; i++) assert.ok(Math.abs(r[i] - r[i - 1]) < 6, `no octave jump between tempo steps: ${r}`);
   });
+  t.test('key_match_fits_the_chords', async () => {
+    /* FIT TO THE CHORDS (2026-12-21): synthetic loops in a known key and scale (tuned up to 40 cents off, drum hits, a
+       passing note) against random grooves: the loop lands where none of its notes clash, and in tune. The full ruler
+       is tools/lab/sample_key_ruler.mjs (old way 19-39 %, new 99 %). */
+    const { execFileSync } = await import('node:child_process');
+    const out = execFileSync('node', ['tools/lab/sample_key_ruler.mjs', '60', '--hard'], { encoding: 'utf8' });
+    const m = out.match(/new \(fit to the chords\) right (\d+)/), p = out.match(/pairs (\d+)/), tn = out.match(/mean ([\d.]+) cents/);
+    assert.ok(m && p && +m[1] >= 0.9 * +p[1], `the fit lands >= 90 % clash-free: ${out}`);
+    assert.ok(tn && +tn[1] < 8, `in tune within 8 cents on average: ${out}`);
+  });
 }

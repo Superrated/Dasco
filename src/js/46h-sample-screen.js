@@ -472,15 +472,19 @@ function smpTools(p) {
   S.smpPadOn = false;
   const head = t => g.append(el('h4', 'toolh', t));
   head('CHANGE THE LOOP');
-  if (SMP.kroot != null)
+  if (SMP.kroot != null || !FITKEY_OLD)
     a(
       S.smpKey !== false ? 'KEY MATCH ✓' : 'KEY MATCH',
       () => {
         S.smpKey = S.smpKey === false;
         sgtSay(
-          S.smpKey
-            ? 'Loop tuned from ' + keyMatchName() + ' to your key.'
-            : 'Loop in its own key (' + keyMatchName() + ').'
+          !FITKEY_OLD
+            ? S.smpKey
+              ? 'Loop moved to where it fits your chords best.'
+              : 'Loop in its own key.'
+            : S.smpKey
+              ? 'Loop tuned from ' + keyMatchName() + ' to your key.'
+              : 'Loop in its own key (' + keyMatchName() + ').'
         );
         redo();
         saveSoon();
