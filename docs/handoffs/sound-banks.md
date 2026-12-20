@@ -39,7 +39,13 @@ trims for shared entries, sample-based entries.
 
 ## NEXT CHAT STARTS HERE
 
-**Stages 1-3 on beta (v1.993-v1.995).** Next: stage 4, the TWEAK picker shows the layer's bank (8 x 8, no scrolling).
+**Stages 1-4 on beta (v1.993-v1.996).** Next: stage 5, LOAD BANK (TAL presets -> user entries, never dealt).
+
+**What stage 4 did:** the SOUND sheet (`sndSheet`, 46c-walk-screen.js) of a layer with a bank shows its groups on top
+(4 x 2 tabs, the current sound's group marked with a dot) and the chosen group's 8 slots (2 x 4: name + address A-g-n;
+a free slot is a disabled dash); the selected slot is gold outline + tint (DONE stays the one gold fill). Drums and
+percussion keep the plain list. No new layer button, so SGT_HINTS is unchanged. Chrome test `sound_bank_picker`
+(360 x 740: 8 + 8 buttons, opens on the sound's group, a slot picks, free slots disabled, no scrolling).
 
 **What stage 3 did (gate: `tools/sound-bank/state3.mjs` before/after equal for 41 tables, seeded deals byte-equal,
 scorecard +0.0):** the strings (21 entries incl. the 4 ANSWER seats), guitar (14), bass (24) and keys (19) sounds are
@@ -96,7 +102,7 @@ DEAL_BAN still holds `whistle` with other layers' bans: it goes when those layer
 2. **DONE v1.994. The HOOK bank list** (by role, 8 x 8) and the dealer/worlds reading it instead of their own lists.
 3. **DONE v1.995. The other layers' sounds as entries**, one layer per stage (keys and strings first), same gate (page-side
    engines need the Chrome render on CI), each with its bank list.
-4. **TWEAK picker shows the layer's bank** (8 x 8). SGT_HINTS updated.
+4. **DONE v1.996. TWEAK picker shows the layer's bank** (8 x 8). SGT_HINTS updated.
 5. **LOAD BANK** (port `tools/juno/tal.mjs`, later .syx), user entries, level trim on load.
 6. **TAL winners into their entries** once Wim has rated the `juno-up-*` items.
 

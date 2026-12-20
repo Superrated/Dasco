@@ -5400,6 +5400,35 @@ def serve():
     return srv, f'http://127.0.0.1:{srv.server_address[1]}/index.html'
 
 @test
+async def sound_bank_picker(b, url):
+    """SOUND BANKS stage 4 (2026-12-20): the SOUND sheet of a layer with a bank shows the groups by role on top and the
+    chosen group's 8 slots (name + address) below; it opens on the current sound's group, a tap on a slot picks the
+    sound, a free slot is disabled, nothing scrolls. Drums keep the plain list."""
+    pg = await page(b, url, 360, 740)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};
+      setSnd('lead','junopluck');sndSheet('lead');await w(150);
+      const q=s=>[...document.querySelectorAll('#sheet '+s)];
+      o.tabs=q('.sndgroups button').length;o.slots=q('.sndgrid.sndbank button').length;
+      o.onTab=(q('.sndgroups button.on')[0]||{}).textContent;
+      o.onSlot=(q('.sndgrid.sndbank button.on')[0]||{}).textContent;
+      q('.sndgroups button').find(x=>x.textContent.includes('BRASS')).click();await w(150);
+      o.brassSlots=q('.sndgrid.sndbank button').map(x=>x.textContent);
+      q('.sndgrid.sndbank button').find(x=>x.textContent.includes('WARM BRASS')).click();await w(150);
+      o.picked=S.hookTone;
+      const box=document.querySelector('#box');o.fit=box.scrollHeight<=box.clientHeight+1&&document.scrollingElement.scrollHeight<=innerHeight+1;
+      sndSheet('keys');await w(150);o.free=q('.sndgrid.sndbank button.free').every(x=>x.disabled)&&q('.sndgrid.sndbank button.free').length>0;
+      o.keysOn=(q('.sndgrid.sndbank button.on')[0]||{}).textContent||'';
+      sndSheet('drums');await w(150);o.drumsPlain=!q('.sndgroups').length&&q('.sndgrid button').length>3;
+      return o}''')
+    check(r['tabs'] == 8 and r['slots'] == 8, f"8 groups, 8 slots: {r}")
+    check('PLUCKS' in r['onTab'] and 'JUNO PLUCK' in r['onSlot'] and 'A-2-1' in r['onSlot'], f"opens on the sound's group and slot: {r}")
+    check(any('WARM BRASS' in x for x in r['brassSlots']) and r['picked'] == 'warmbrass', f"a slot picks the sound: {r}")
+    check(r['fit'], f"no scrolling: {r}")
+    check(r['free'], f"free slots are disabled: {r}")
+    check(r['drumsPlain'], f"drums keep the plain list: {r}")
+    check(not pg.errs, f"no page errors: {pg.errs}")
+
+@test
 async def editor_keypad_v2(b, url):
     """EDITOR V2 (Wim, 2026-12-14): the keypad is the bass + chord-hook writer.
     Typing writes ladder events at the cursor (HOLD extends, REST skips), the

@@ -10043,3 +10043,49 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
   margin-top: 0;
   margin-bottom: 0;
 }
+
+/* SOUND BANKS stage 4: the bank picker (groups by role on top, the group's 8 slots below, address under the name) */
+#box.sndbox .sndgroups {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 0;
+  flex: none;
+}
+#box.sndbox .sndgroups button {
+  min-height: 34px;
+  font-size: var(--t-xs);
+  padding: 2px 3px;
+  line-height: 1.1;
+  white-space: normal;
+  letter-spacing: 0.03em;
+}
+#box.sndbox .sndgroups button.on {
+  border-color: var(--gold);
+  background: rgba(214, 168, 70, 0.16);
+  color: var(--gold);
+}
+#box.sndbox .sndgrid.sndbank {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#box.sndbox .sndgrid.sndbank button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+#box.sndbox .sndgrid.sndbank .sndadr {
+  font-size: var(--t-xs);
+  opacity: 0.55;
+  letter-spacing: 0.08em;
+}
+#box.sndbox .sndgrid.sndbank button.free {
+  opacity: 0.25;
+}
+/* the selected sound: gold outline + tint (the UI pass rule: gold fill is the one primary button, DONE) */
+#box.sndbox .sndgrid.sndbank button.on {
+  background: rgba(214, 168, 70, 0.16);
+  border-color: var(--gold);
+  color: var(--gold);
+  outline: 2px solid var(--gold);
+}

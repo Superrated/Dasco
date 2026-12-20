@@ -925,7 +925,7 @@ function sndSheet(p, all, back) {
     b.classList.add('sndbox');
     b.append(el('h2', '', 'SOUND · ' + (WLABEL[p] || p).toUpperCase()));
     const L = SOUNDS[p];
-    const g = pickRow('sndgrid', L, sndId(p), id => {
+    const choose = id => {
       const n = L.find(q => q[0] === id)[1];
       ensureAudio();
       pushHist(p);
@@ -941,8 +941,47 @@ function sndSheet(p, all, back) {
           sgtDJ() ? 'Ah, ' + n + '. Lovely.' : n + '. Good choice, recruit.'
         ])
       );
-      sndSheet(p, all);
-    });
+      sndSheet(p, all, back);
+    };
+    /* SOUND BANKS stage 4 (2026-12-20): a layer with a bank shows it like a synth's patch bank: the groups by role on
+       top (8 at most), the chosen group's 8 slots below, each with its address (A-2-1); a free slot is a dim dash. No
+       scrolling: at most 8 + 8 buttons. Drums and percussion keep the plain list. */
+    const bank = typeof BANKS !== 'undefined' && BANKS[p === 'lead' ? 'hook' : p],
+      bid = k => (k && p !== 'lead' ? k.slice(p.length + 1) : k);
+    let g;
+    if (bank) {
+      const cur = sndId(p),
+        home = Math.max(0, bank.findIndex(gr => gr[1].some(k => bid(k) === cur)));
+      sndSheet.grp = sndSheet.grp || {};
+      if (sndSheet.grp[p] == null || sndSheet.grp[p] >= bank.length) sndSheet.grp[p] = home;
+      const gi = sndSheet.grp[p],
+        tabs = el('div', 'sndgroups');
+      bank.forEach((gr, i) => {
+        const t = btn(gr[0] + (i === home ? ' •' : ''), () => {
+          sndSheet.grp[p] = i;
+          sndSheet(p, all, back);
+        });
+        if (i === gi) t.classList.add('on');
+        tabs.append(t);
+      });
+      g = el('div', 'sndgrid sndbank');
+      bank[gi][1].forEach((k, n) => {
+        const id = bid(k),
+          adr = 'A-' + (gi + 1) + '-' + (n + 1);
+        if (!id) {
+          const x = btn('—', () => {});
+          x.disabled = true;
+          x.classList.add('free');
+          g.append(x);
+          return;
+        }
+        const x = btn('', () => choose(id));
+        x.append(el('span', 'sndn', SND[k] ? SND[k].n || (SND[k].v || {}).n || id : id), el('span', 'sndadr', adr));
+        if (id === cur) x.classList.add('on');
+        g.append(x);
+      });
+      b.append(tabs);
+    } else g = pickRow('sndgrid', L, sndId(p), choose);
     /* hear it alone: Sgt. Groove says "with the band, not alone" — but
        isolating a sound is how you tell sounds apart (Wim caught the arp
        bug exactly that way), so the choice belongs to the player */
