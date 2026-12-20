@@ -14,6 +14,10 @@ ionian 19/66, BOOGIE dorian 21/61, ITALO dorian 13/27); scorecard unchanged; tri
 pairs (main's code, 200 deals). TODAY `progdim-f111-french`, `progdim-f114-french`, `progdim-f112-live` (kind progdim,
 fresh f105..f128 dealt with PROGDIM_OLD). Seeded older items deal with PROGDIM_OLD. Not guarded: a scale pill tapped after
 the chords were picked (the user's choice). Waits for Wim's ear; the guard stays on.
+Follow-up v2.003: a strings note with a negative scale index sounded NaN (`hsPitchRaw` read SCALE[-1]; fixed, scorecard
+unchanged); `keys_resolution_pass_verdicts` and `arranger_articulation_marks` deal with PROGDIM_OLD (their seeded pools
+held the faults the guard removes). Note for other lanes: fresh f105..f128 were dealt with PROGDIM_OLD (the v2.002 SYNTH ARP
+items took f107 and f110 from it; `answer_step_deal_and_items` fails on that commit, not on this lane's).
 
 **Stage 2 — the weights + major-home progressions.**
 - One table replaces `STYLE_SCALES` (two scales) and `WORLD_SCALES` and the `newLoop` flat draw:
