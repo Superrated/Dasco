@@ -25,11 +25,11 @@
    they asked for gtrGuard: a locked or MINE-owned guitar and a user's own event are never judged. The band devices
    keep their old path, gtrGuard included: the synergy band hit, the flourish figures, the synergy answer, the
    guitar double of the bass (the bass pass owns that pitch) and the ghost scratches. Emissions outside a scheduled
-   step (previews) never see the pass (KPASSCTX is armed per step). GTRPASS_OLD restores gtrGuard at the call
-   sites: the v1.903 guitar, note for note.
+   step (previews) never see the pass (KPASSCTX is armed per step). CLEANUP STAGE 2 (2026-12-20): GTRPASS_OLD
+   and the gtrGuard-at-the-call-sites restore are deleted — the pass is the only path for dealt strokes.
+   gtrGuard itself stays: the band devices (50b/50c and the line/pedal post in 50-sequencer) use it by design.
    NAMED, not smoothed: no semitone-neighbour test here — rubGuard / secVoice own the guitar's inter-part brief in
    chankHit, after the pass, as before. Deterministic: no dice are drawn here. */
-let GTRPASS_OLD = false;
 function gpassLog(rec) {
   try {
     if (typeof window !== 'undefined' && Array.isArray(window.__gpassLog)) window.__gpassLog.push(rec);
@@ -37,13 +37,11 @@ function gpassLog(rec) {
     /* the log is an instrument, never load-bearing */
   }
 }
-/* the dealt strokes ask for the pass, or for gtrGuard on GTRPASS_OLD: the one switch the call sites read */
-const gtrPassOn = () => !GTRPASS_OLD;
 /* THE PASS for one guitar stroke. t: attack time; notes: the pitches that will sound (after the register fold);
    kind: the stroke kind chankHit got; lenSec: its explicit ring length, if any. Returns null (the stroke plays as
    handed over) or {notes, cut}: cut = seconds from the attack at which the stroke is muted (null: it rings out). */
 function gtrPassStroke(t, notes, kind, lenSec) {
-  if (GTRPASS_OLD || !KPASSCTX || !Array.isArray(notes) || !notes.length || kind === 'g') return null;
+  if (!KPASSCTX || !Array.isArray(notes) || !notes.length || kind === 'g') return null;
   const ctx = KPASSCTX,
     d = ctx.d;
   if (!(d > 0)) return null;

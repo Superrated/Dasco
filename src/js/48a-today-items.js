@@ -4,9 +4,9 @@
    kind: pedalguard (the strings pedal rule replaying the xform-hook deal),
    seamcut (the bar-4/8 seam cut replaying the arp-paris deal), colour (the
    chord colours built in key — a deal-time A/B merged by TN_TRANS), kpass
-   (the keys passing chord, retired by default), the four patch-cutoff items voxcut / dxstr / dwell / hpiano (playback-time
-   A/Bs on VOXCUT_OLD / DXSTR_OLD / DWELL_OLD / HPIANO_OLD via patchCutSync in
-   45-sounds.js), sndmatch (sustain matching at deal time — a deal-time A/B on
+   (the keys passing chord, retired by default), the patch-cutoff item dxstr (a playback-time
+   A/B on DXSTR_OLD via patchCutSync in 45-sounds.js — the voxcut / dwell / hpiano items and their
+   flags were deleted in CLEANUP STAGE 2, Wim's 2026-12-17 picks being the only path), sndmatch (sustain matching at deal time — a deal-time A/B on
    SNDMATCH_OLD merged by TN_TRANS) and ceilfold (the contour ceiling, a
    playback-time A/B on FOLD_OLD), bigmic (the BIG MIC vocal colour, a
    playback-time A/B on BIGMIC_AB over your own vocal pads). An item may carry tone: the hook sound its setup pins
@@ -73,54 +73,9 @@ const TODAY = [
     seed: 4111,
     pack: 'paris'
   },
-  /* SIMPLIFICATION STEP 4 (strings migration, branch work/strings-migration, 2026-12-17): the strings resolution pass
-     (50i-strpass.js). One side is the shipped strings (chordFix on the line, strFollow moving every held chord voice
-     to the nearest chord note at each change); the other judges the pitch that SOUNDS at every step it rings against
-     the chord track — a held tone that turns wrong at a change moves exactly there, a legal colour tone stays, the
-     line and the hook no longer sit a semitone apart. A playback-time A/B on STRPASS_OLD, read at every strings
-     emission. SEED/PACK: filled in by the specimen search (tools/lab) — the deal where the pass acts most. */
-  {
-    id: 'str-resolution-pass',
-    g: 'STRINGS',
-    t: 'STRINGS · THE RIGHT NOTE AT EVERY CHANGE',
-    q: 'Same groove. On one side a held strings note can ring on over a chord change, or sit a semitone from the hook, until it ends. On the other, the strings are checked at every step they sound: a note that has gone wrong moves exactly on the change and settles on the new chord. Hear it in the held strings, at the chord changes.',
-    kind: 'strpass',
-    sides: [true, false],
-    seed: 5151,
-    pack: 'italo',
-    xf: 'lead'
-  },
-  /* the same A/B on Wim's own rated grooves (RATE GROOVES 2026-12-17, frozen in 48d-today-grooves.js): x.grv replays
-     the saved groove instead of dealing, so the item plays what was rated and what the lab measured. The pass acts
-     on these three (Node plan, old vs new strings: #22 -4 notes, #23 9 out / 4 in, #21 9 out / 18 in); #17, the
-     HOUSE backup, is note-identical on both sides, so it has no item. */
-  {
-    id: 'str-pass-live',
-    g: 'STRINGS',
-    t: 'STRINGS · LIVE #22 · THE RIGHT NOTE AT EVERY CHANGE',
-    q: 'Your own rated groove, replayed exactly. Your comment: a string note is off. One side plays two extra held strings notes at each change (the old follow re-posts); the other lets the written note finish. Hear it in the held strings, at the chord changes.',
-    kind: 'strpass',
-    sides: [true, false],
-    grv: 'r22'
-  },
-  {
-    id: 'str-pass-italo',
-    g: 'STRINGS',
-    t: 'STRINGS · ITALO #23 · THE RIGHT NOTE AT EVERY CHANGE',
-    q: 'Your own rated groove, replayed exactly. Your comment: still something off. On one side held strings tones that turn wrong at a change are moved or cut there; the high held note lands differently. Hear it in the held strings, at the chord changes.',
-    kind: 'strpass',
-    sides: [true, false],
-    grv: 'r23'
-  },
-  {
-    id: 'str-pass-house',
-    g: 'STRINGS',
-    t: 'STRINGS · HOUSE #21 · THE RIGHT NOTE AT EVERY CHANGE',
-    q: 'Your own rated groove, replayed exactly. Your comment: wrong notes on the turnover. On one side the gliding pad moves its wrong tones exactly on the change. Hear it in the held strings, at the chord changes.',
-    kind: 'strpass',
-    sides: [true, false],
-    grv: 'r21'
-  },
+  /* CLEANUP STAGE 2 (2026-12-20): the four STRINGS resolution-pass items (str-resolution-pass, str-pass-live,
+     str-pass-italo, str-pass-house) are deleted with STRPASS_OLD — the strings pass (50i-strpass.js) is the only
+     path, so there is no second side left to judge. Their grooves stay in 48d (other items replay them). */
   /* THE TURN, third option (2026-12-17, Wim unsure whether the strings should follow the turn; str-turn-landing is the
      follow-vs-stay pair): STRWIN_BOTH. In the turn window a held strings tone that is right for the bar's chord but
      wrong for the V the band turns to moves to a tone that fits both, or ends. #23 is the frozen groove where it
@@ -135,24 +90,9 @@ const TODAY = [
     sides: [true, false],
     grv: 'r23'
   },
-  /* PATCH CUTOFF FIXES (2026-12-16, held for Wim's ear): the theory/COMPARE/PEAKS check of
-     "the synths have a too high filter cutoff preset" convicted five patches, not the system.
-     Each item pins its judged sound (tone) so both sides play the same notes on the patch the
-     question names; the flag is the only difference. Fix 1: voxsynth's filter never closed —
-     it sustained at 18.4 kHz at C4, where every real voice machine is formant-bound (a VP-330's
-     bands end at 7 kHz). cut now lands the sustain at ~4.5 kHz at C4; talkbox gets the same
-     shape (~5 kHz, from 14.9 kHz). A playback-time A/B on VOXCUT_OLD. */
-  {
-    id: 'vox-filter-family',
-    g: 'HOOK',
-    t: 'VOX SYNTH · FILTER IN FAMILY',
-    q: 'Same groove, the hook on VOX SYNTH both sides. On one side its filter never closes — the buzz sits wide open for the whole note. On the other it settles into the voice’s own band, like a real vocoder. Which sounds like a voice?',
-    kind: 'voxcut',
-    sides: [true, false],
-    seed: 4141,
-    pack: 'philly',
-    tone: 'voxsynth'
-  },
+  /* PATCH CUTOFF FIXES (2026-12-16): Wim rated all four items on 2026-12-17. CLEANUP STAGE 2 (2026-12-20)
+     deleted the voxcut / dwell / hpiano items with their flags (VOXCUT_OLD / DWELL_OLD kept the old sounds,
+     HPIANO_OLD kept the fix — see 45-sounds.js); only the dxstr item below remains, its flag still live. */
   /* Fix 2: the FM strings have no voice filter (the DX7 has none either), so their bus is the
      patch — and v1.328 set it to 11 kHz, 2.3x the strings part's own 4.8 kHz cap. lp 1.7 puts
      the heard ceiling at ~4.8 kHz, the strings' own ceiling. A playback-time A/B on DXSTR_OLD. */
@@ -166,36 +106,6 @@ const TODAY = [
     seed: 4242,
     pack: 'paris',
     tone: 'dxstrings'
-  },
-  /* Fix 3: breathlead and glowkeys still carry the raw v1.325 opening in held-note roles, so
-     their attack peak never leaves (315 / 196 ms above 9 kHz per note). The halved opening
-     (x1.175 / +0.2 instead of x1.35 / +0.4) lands on these two patches only. This item pins
-     BREATH LEAD, the longer dweller. A playback-time A/B on DWELL_OLD. */
-  {
-    id: 'hook-peak-settles',
-    g: 'HOOK',
-    t: 'BREATH LEAD · THE PEAK SETTLES',
-    q: 'Same groove, the hook on BREATH LEAD both sides. On one side the bright attack peak never leaves — the filter stays up there for the whole held note. On the other the peak flashes and settles, like a real stab. Hear it on the long notes. Which breathes?',
-    kind: 'dwell',
-    sides: [true, false],
-    seed: 4343,
-    pack: 'italo',
-    tone: 'breathlead'
-  },
-  /* Fix 4: housepiano was the only hook patch whose filter never moves — a fixed 9 kHz at
-     every moment of every note. The real M1 Piano 16' is that bright, but its cutoff is
-     envelope- and velocity-driven. The fix keeps the peak exactly where the fixed filter sat
-     and lets it decay to half with the note. A playback-time A/B on HPIANO_OLD. */
-  {
-    id: 'house-piano-decays',
-    g: 'HOOK',
-    t: 'HOUSE PIANO · BRIGHTNESS DECAYS',
-    q: 'Same groove, the hook on HOUSE PIANO both sides. On one side the brightness is fixed — as open on a soft note as on a stab, and it never moves. On the other it bites on the attack and decays with the note, like the real M1 piano. Which sounds played?',
-    kind: 'hpiano',
-    sides: [true, false],
-    seed: 4444,
-    pack: 'modern',
-    tone: 'housepiano'
   },
   /* BASICS AUDIT Check C (2026-12-16): a third of sustained strings cards were
      dealt a decaying sound, so their long lines died under the bow (worst:
@@ -229,71 +139,10 @@ const TODAY = [
     seed: 2341,
     pack: 'paris'
   },
-  /* SIMPLIFICATION STEP 5 (bass migration, branch work/bass-migration, 2026-12-17): the bass resolution pass
-     (50j-basspass.js). One side is the shipped bass: chordFix in bassNote, a private table that pulls a scale note
-     onto an out-of-scale chord tone a semitone away — it knows nothing of which tone the bass is playing, so it can
-     pull the ROOT off the root. The other judges the pitch that SOUNDS against the chord track: a long note that
-     misses the chord moves to the nearest chord tone, everything legal stays as written. A playback-time A/B on
-     BASSPASS_OLD, read at every bass emission. Both items replay saved grooves (x.grv), where the Node plan shows
-     the two sides differ: s7393 — bars 3-4 (C major 7), nine bass notes B on the old side, the root C on the new;
-     r23 — Wim's ITALO #23, bars 2 and 6 (C minor 9), one long bass note D (out of key) on the old side, the
-     chord's minor third E flat on the new. Every other part is note-identical on both sides. */
-  {
-    id: 'bass-pass-root',
-    g: 'BASS',
-    t: 'BASS · THE ROOT STAYS THE ROOT',
-    q: 'Same groove both sides. In bars 3 and 4 the chord is a major seventh. On one side the bass plays those two bars a semitone low: it sits on the chord’s seventh, not its root. On the other the bass plays the root. Hear it in the bass, in bars 3 and 4.',
-    kind: 'basspass',
-    sides: [true, false],
-    grv: 's7393'
-  },
-  {
-    id: 'bass-pass-italo',
-    g: 'BASS',
-    t: 'BASS · ITALO #23 · THE CHORD’S OWN THIRD',
-    q: 'Your own rated groove, replayed exactly. Your comment: still something off. In bars 2 and 6 one long bass note differs: on one side it is pulled a semitone down, out of the key; on the other it plays the chord’s own minor third. Hear it in the bass, halfway through bar 2.',
-    kind: 'basspass',
-    sides: [true, false],
-    grv: 'r23'
-  },
-  /* SIMPLIFICATION STEP 6 (guitar migration, branch work/guitar-migration, 2026-12-17): the guitar resolution pass
-     (50k-gtrpass.js). One side is the shipped guitar (gtrGuard at the call sites: each pitch judged once, against
-     the chord the figure was pitched from); the other judges every tone at every step the stroke rings against the
-     chord track, and mutes a ring at the chord change it turns wrong on. A playback-time A/B on GTRPASS_OLD, read
-     at every dealt guitar stroke. Both items replay saved grooves frozen from lab deals (x.grv), where the Node
-     plan shows the sides differ: g1077984 — guitar only, the rings on the last 8th of bars 1 and 5; g1141336 — the
-     rings on the last 8th of bars 2 and 6, and with them the hook, keys and strings notes that had moved out of
-     the ringing tone's way in bars 3 and 7. No frozen scorecard groove and none of Wim's rated grooves differs. */
-  {
-    id: 'gtr-pass-ring',
-    g: 'GUITAR',
-    t: 'GUITAR · THE RING STOPS ON THE ONE',
-    q: 'Same groove both sides. On the last 8th of bars 1 and 5 the guitar strikes a ringing chord. On one side it rings on over the bar line, into a chord that does not have one of its notes. On the other the hand comes down on the one: the ring stops at the chord change. Hear it in the guitar, going into bars 2 and 6.',
-    kind: 'gtrpass',
-    sides: [true, false],
-    grv: 'g1077984'
-  },
-  {
-    id: 'gtr-pass-knock',
-    g: 'GUITAR',
-    t: 'GUITAR · ONE RING, THREE PARTS OUT OF THE WAY',
-    q: 'Same groove both sides. On the last 8th of bars 2 and 6 the guitar strikes a ringing chord. On one side it rings into the next chord with a wrong note, and the hook, the keys and the strings play around it in bars 3 and 7. On the other the ring stops at the change and the three parts play the notes they wanted. Hear bars 3 and 7: the hook’s first note and the strings.',
-    kind: 'gtrpass',
-    sides: [true, false],
-    grv: 'g1141336'
-  },
-  /* the bass pass where it acts most in fresh deals (13 of the 22 changed lab grooves): MOOG SEQUENCE, the sequencer
-     style that moves one fixed shape with the chord root. Saved groove m238570, frozen from a lab deal; the Node
-     plan shows eight bass notes differ (bars 3-4 and 7-8, D major 7: C -> C sharp, F -> F sharp), nothing else. */
-  {
-    id: 'bass-pass-moog',
-    g: 'BASS',
-    t: 'BASS · THE SEQUENCE FITS THE CHORD',
-    q: 'Same groove both sides, the bass plays MOOG SEQUENCE. In bars 3-4 and 7-8 the chord is a major seventh. On one side the sequence keeps its minor shape there: its third and seventh sit a semitone under the chord’s. On the other those notes take the chord’s own third and seventh. Hear it in the bass, in bars 3-4.',
-    kind: 'basspass',
-    sides: [true, false],
-    grv: 'm238570'
-  },
+  /* CLEANUP STAGE 2 (2026-12-20): the bass-pass items (bass-pass-root, bass-pass-italo, bass-pass-moog) and the
+     guitar-pass items (gtr-pass-ring, gtr-pass-knock) are deleted with BASSPASS_OLD / GTRPASS_OLD — the bass
+     (50j-basspass.js) and guitar (50k-gtrpass.js) resolution passes are the only paths, so there is no second
+     side left to judge. Their grooves stay in 48d (other items replay them). */
   /* THE SCORE ENGINE, FIRST EAR TEST (2026-12-17, docs/score-engine.md). One side is the groove as the engine
      plays it today. On the other the arranger (52-arranger.js) has read the whole 8 bars, all parts at once, and
      settled the pitches: a dominant 7th that does not pull is a triad for keys / strings / guitar, two parts never

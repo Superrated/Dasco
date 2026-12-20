@@ -142,7 +142,7 @@ function bassNote(t, m, len, o) {
   return bassVoice(t, chordFix(m, S.ciNow), len, o);
 }
 /* one bass note, sounded: the floor, the note record (MT) and the voice. bassNote above owns the legality (the
-   bass pass, or chordFix on BASSPASS_OLD and for the notes the pass leaves alone). */
+   bass pass, or chordFix for the notes the pass leaves alone). */
 function bassVoice(t, m, len, o) {
   if (M.bassBite) M.bassBite.gain.setTargetAtTime(biteFor(), t, 0.02);
   o = o || {};
@@ -745,7 +745,7 @@ function keysNote(t, notes, len, o) {
   }
   /* SIMPLIFICATION STEP 2: the resolution pass (50g-keypass.js) re-judges
      every keys tone at every step it sounds and may re-voice this emission
-     into segments; null = emit exactly as dealt (always, when KEYPASS_OLD) */
+     into segments; null = emit exactly as dealt */
   /* SIMPLIFICATION STEP 4 part 2: a held strings chord rides the strings pass (50i-strpass.js, THE CHORD VOICES) */
   if (o && (o.forceStr || o.swell)) {
     const splan = strChordPlan(t, notes, len, o, false);
@@ -1342,9 +1342,10 @@ function leadNote(t, m, len, slide, op) {
      repairing a scored pitch is exactly the re-voicing the hunt caught
      (stay-arch's Ab played as A; the repair path for scored pitches was
      deleted with HOOKTRUE_OLD's retirement, Wim's verdicts, 2026-12-15).
-     HOOKPASS_OLD restores the v1.893 hook path whole. */
+     CLEANUP STAGE 2 (2026-12-20): HOOKPASS_OLD and the v1.893 hook path it
+     restored are deleted — the pass below is the only path. */
   if (!op.hpass) {
-    if (!HOOKPASS_OLD && !['off', 'home'].includes(followMode('lead'))) {
+    if (!['off', 'home'].includes(followMode('lead'))) {
       const hsegs = hookPassSegs(t, m, len, op);
       if (hsegs) {
         hsegs.forEach((sg, j) => leadNote(t + sg.off * sd(), sg.m, sg.len, j === 0 ? slide : 0, { ...op, hpass: 1 }));
@@ -1673,7 +1674,7 @@ function hsNote(t, m, len, slide, vel, raw) {
   hsVoice(t, m, len, slide, vel, false);
 }
 /* one high-line string note, sounded: the pedal rule, the note record (MT) and the voice. hsNote above owns the
-   legality (the strings pass, or chordFix on STRPASS_OLD); cont = a continuation segment the pass re-voiced at a
+   legality (the strings pass, or chordFix for the notes it leaves alone); cont = a continuation segment the pass re-voiced at a
    chord change, exempt from the pedal rule (that rule is for new written long notes, not corrections). */
 function hsVoice(t, m, len, slide, vel, cont) {
   /* FAULT HUNT 2026-12-15 — PEDAL VS PEDAL (ear-proof pair 1, Wim: corrected is

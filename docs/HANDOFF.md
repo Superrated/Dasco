@@ -32,7 +32,8 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   `scalew-*` (two whole grooves, one seed), `majhome-f142-live`. Next: Wim's ear, then stage 3 (the lab's portability test).
 - **CLEANUP** (`docs/handoffs/cleanup.md`, Wim 2026-12-20): note-identical code cleanup for faster iterating. Stage 1 on beta
   v1.999 (22 decided flags, their old paths and 29 rated TODAY items gone; 6 dead functions), 1b v2.000 (SPREAD_OLD, BASSPAT_OLD and
-  the old bass library gone). Next: stage 2 (the *PASS_OLD paths).
+  the old bass library gone), stage 2 on v2.019 (the five *PASS_OLD restores + VOXCUT_OLD / DWELL_OLD / HPIANO_OLD folded, 12 TODAY
+  items gone; the kpass kind stays — it is the passing chord, not the keys pass). Next: stage 3 (faster, steadier Chrome tests).
 - **SOUND BANKS** (`docs/handoffs/sound-banks.md`, Wim 2026-12-20): one entry per sound, one bank per layer (up to 64 entry
   keys), engines as adapters, no percussion. **Stage 1 on beta v1.993:** the 75 hook sounds are entries (`44f-entries.js`
   `SND`; HOOK2 / LEAD_PARTNER / PERF_PROF ... are views), sound bit-identical. **Stage 2 v1.994:** `BANKS.hook` (8 x 8 by role) is the offered list. **Stage 3 v1.995:** strings, guitar, bass, keys as entries `'part/id'` with their banks; 41 tables are views. **Stage 4 v1.996:** the SOUND sheet shows the bank (groups + 8 slots). **Stage 5 v1.997:** LOAD BANK: TAL presets into the hook's BANK B (yours, never dealt). **Left:** stage 6 waits for the `juno-up-*` ratings.

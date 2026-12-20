@@ -12,38 +12,30 @@ Object.keys(HOOK2).forEach(k => {
    THEORY / COMPARE / PEAKS (workspace dasco-cutoff-check): the system is honest, five patches
    deviate from the real devices they imitate, and one mechanism (the v1.325 opening, left
    unclosed on two held-note patches) holds attack peaks open far too long. Wim approved the
-   four fixes below ("Ok do the proposed patch fixes", 2026-12-16). Each fix sits behind its
-   own *_OLD flag (declared with the other TODAY flags in 47-groove.js) so TODAY can A/B it by
-   ear; a flag flip lands through patchCutSync(), which rewrites the values below, re-posts the
-   patch table to the worklet (miCfg) and re-sets the lead bus. Nothing else moves: the v1.325
-   pass and its other 22 carriers keep their values, and the brass/stab attack peaks — the era's
-   own signature, to the hardware's own ceiling — are untouched. */
+   four fixes below ("Ok do the proposed patch fixes", 2026-12-16). Each fix sat behind its
+   own *_OLD flag so TODAY could A/B it by ear; a flag flip lands through patchCutSync(), which
+   rewrites the values below, re-posts the patch table to the worklet (miCfg) and re-sets the
+   lead bus. Nothing else moves: the v1.325 pass and its other 22 carriers keep their values,
+   and the brass/stab attack peaks — the era's own signature, to the hardware's own ceiling —
+   are untouched. CLEANUP STAGE 2 (2026-12-20): Wim rated all four items on 2026-12-17, so three
+   flags are folded — VOXCUT_OLD and DWELL_OLD deleted with the OLD (as-shipped) values kept,
+   HPIANO_OLD deleted with the fix kept; only DXSTR_OLD remains, its item still open. The tables
+   below now hold only the values that can still change. */
 const PATCHCUT_NEW = {
-    /* 1) VOX + TALKBOX INTO THE FAMILY (VOXCUT_OLD): the real voice machines are formant-bound —
-       a VP-330's analysis bands end at 7 kHz, a talkbox driver is rated to 8 kHz and what the
-       mouth radiates lives under ~3.5 kHz. These two sustained at 18.4 / 14.9 kHz at C4: a filter
-       that never closes. cut is set so the SUSTAIN lands in family at C4 (fe/fs untouched):
-       voxsynth 4500 / 2^(1.2*0.5) = 2970, talkbox 5000 / 2^(1.4*0.4) = 3392. */
-    voxsynth: { cut: 2970 },
-    talkbox: { cut: 3392 },
+    /* 1) VOX + TALKBOX INTO THE FAMILY — REJECTED by Wim's ear (2026-12-17, blind, STRONG: the old
+       open filters stay). The fix's values (voxsynth 2970, talkbox 3392) are deleted with VOXCUT_OLD
+       in CLEANUP STAGE 2; the shipped values live in PATCHCUT_OLD below, now the only values. */
     /* 2) FM STRINGS AT THE STRINGS' OWN CEILING (DXSTR_OLD): no voice filter by design (the DX7
        has none either), so the bus is the patch's only filter. v1.328 raised lp to 5.5 — a bus of
        11 kHz, 2.3x the strings part's own twice-lowered 4.8 kHz cap, where the real string
        machines live under ~4-6 kHz. lp 1.7 -> LPMUL 2.38 -> bus 4760 Hz, these two patches only. */
     dxstrings: { lp: 1.7 },
     dxfullstr: { lp: 1.7 },
-    /* 3) THE DWELLERS SETTLE (DWELL_OLD): breathlead and glowkeys are the two patches whose attack
-       peak never leaves — 315 / 196 ms above 9 kHz per note at C5, duty ~1 at stab rates — because
-       both still carry the raw v1.325 opening (cut x1.35, fe +0.4) in held-note roles. The fix
-       lands the HALVED opening as the pass output for these two patches only (x1.35 -> x1.175,
-       +0.4 -> +0.2, computed from the raw table): breathlead cut 3000x1.175, fe 0.6+0.2; glowkeys
-       cut 4000x1.175, fe 0.5+0.2. Predicted (PEAKS remedy A): the dwell above 9 kHz at C5 falls
-       to ~0 / ~17 ms, C6 peaks drop ~1.5-3 kHz, sustains keep their shape (fs untouched). The
-       pass itself and its other 22 carriers are NOT edited — this decision and its date are
-       recorded here, as the values are produced by that pass at load time. */
-    breathlead: { cut: 3525, fe: 0.8 },
-    glowkeys: { cut: 4700, fe: 0.7 },
-    /* 4) HOUSE PIANO GETS ITS ENVELOPE (HPIANO_OLD): the M1's Piano 16' acquits the brightness
+    /* 3) THE DWELLERS SETTLE — REJECTED by Wim's ear (2026-12-17, blind, STRONG: BREATH LEAD keeps
+       its held peak). The fix's values (breathlead 3525 / fe 0.8, glowkeys 4700 / fe 0.7 — the halved
+       v1.325 opening) are deleted with DWELL_OLD in CLEANUP STAGE 2; the shipped values live in
+       PATCHCUT_OLD below, now the only values. */
+    /* 4) HOUSE PIANO GETS ITS ENVELOPE (the fix HPIANO_OLD A/B'd; CLEANUP STAGE 2 folded the flag, the fix is the only path): the M1's Piano 16' acquits the brightness
        (VDF ~60/99, genuinely bright when hit) and convicts the fixity — the real cutoff is driven
        by a filter envelope and velocity, and this was the only hook patch whose filter never
        moved at all (fe 0). Now cut 2250 with fe 2 / fs 0.5: the attack peak lands exactly where
@@ -54,22 +46,26 @@ const PATCHCUT_NEW = {
     housepiano: { cut: 2250, fe: 2, fs: 0.5, fd: 0.5 }
   },
   PATCHCUT_OLD = {
-    /* the values the load-time passes above produce on v1.879, kept so each *_OLD flag restores
-       its fix exactly — the TODAY B side, and the control for the scorecard proof */
+    /* the values the load-time passes produce on v1.879. After CLEANUP STAGE 2 this table is the
+       ONLY source for voxsynth / talkbox / breathlead / glowkeys (Wim kept the old sounds), and
+       DXSTR_OLD's B side for the two FM strings patches. housepiano's old values are deleted with
+       HPIANO_OLD: the fix in PATCHCUT_NEW is the only house piano. */
     voxsynth: { cut: 12150 },
     talkbox: { cut: 10125 },
     dxstrings: { lp: 5.5 },
     dxfullstr: { lp: 5.5 },
     breathlead: { cut: 4050, fe: 1 },
-    glowkeys: { cut: 5400, fe: 0.9 },
-    housepiano: { cut: 9000, fe: 0, fs: 0, fd: 0.22 }
+    glowkeys: { cut: 5400, fe: 0.9 }
   };
-function patchCutApply(voxOld, dxOld, dwellOld, hpOld) {
+function patchCutApply(dxOld) {
+  /* CLEANUP STAGE 2: vox/talkbox and breathlead/glowkeys always take the OLD table (Wim kept the
+     old sounds), housepiano always takes the NEW table (the fix is kept); only the FM strings
+     still switch, on DXSTR_OLD. */
   const T = [
-    [voxOld, ['voxsynth', 'talkbox']],
+    [true, ['voxsynth', 'talkbox']],
     [dxOld, ['dxstrings', 'dxfullstr']],
-    [dwellOld, ['breathlead', 'glowkeys']],
-    [hpOld, ['housepiano']]
+    [true, ['breathlead', 'glowkeys']],
+    [false, ['housepiano']]
   ];
   for (const [old, ids] of T)
     for (const id of ids) {
@@ -82,7 +78,7 @@ function patchCutApply(voxOld, dxOld, dwellOld, hpOld) {
 /* TODAY flips a flag, then calls this: the worklet gets the patch table again (miCfg posts hkP)
    and the lead bus is re-set for the sound playing now (fix 2 IS the bus) */
 function patchCutSync() {
-  patchCutApply(VOXCUT_OLD, DXSTR_OLD, DWELL_OLD, HPIANO_OLD);
+  patchCutApply(DXSTR_OLD);
   /* v1.918: the flip used to leave these patches' cuts without the hook rule's tad (HOOKCUT_MUL) until the
      next hookCutSync. The fresh values are the new base and the tad is put back at once, so a patch plays
      the same after a TODAY visit as after a reload. */
@@ -104,11 +100,11 @@ function patchCutSync() {
     quiet(e);
   }
 }
-/* v1.918: the load-time call follows Wim's 2026-12-17 picks (VOXCUT_OLD and DWELL_OLD true in 47-groove.js,
-   which loads after this file, so the literals are repeated here): the old open VOX SYNTH / TALK BOX and the
-   old BREATH LEAD / GLOW KEYS, the FM strings ceiling and the house piano envelope on. Until now a fresh app
-   started on the four fixes and only played the picked sounds after a visit to TODAY. */
-patchCutApply(true, false, true, false);
+/* v1.918 + CLEANUP STAGE 2: the load-time call applies Wim's 2026-12-17 picks, which are now the only
+   values (see the tables above): the old open VOX SYNTH / TALK BOX and the old BREATH LEAD / GLOW KEYS,
+   the FM strings ceiling and the house piano envelope on. The literal is DXSTR_OLD's shipped default
+   (false — 47-groove.js, which declares it, loads after this file). */
+patchCutApply(false);
 /* WIM'S HOOK RULE, the filter half (2026-12-16; the register half is in
    42-voices.js, the design in 50h-hookpass.js): the hook patch's cutoff a
    tad lower, at the same time as the register rule (re-cut 2026-12-17:

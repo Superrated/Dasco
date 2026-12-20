@@ -2760,10 +2760,7 @@ let _feelSeed = 917;
 /* v1.860 BAND FEEL: the pitched parts' looseness has its own dice, so playing never shifts the dealer's Math.random stream */
 const feelRnd = () => (_feelSeed = (_feelSeed * 16807) % 2147483647) / 2147483647;
 let KEYFIX_OLD = false; /* KEY FIX TIMED: true = the pre-fix KEY FIX / TUNE schedule — queued plan entries dropped, only the last shift heard (the v1.830 vendor behaviour) */
-let VOXCUT_OLD = true; /* Wim 2026-12-17, blind, STRONG: AS SHIPPED (OPEN) — the old open VOX SYNTH stays */ // /* PATCH CUTOFF FIX 1 (2026-12-16): true = voxsynth/talkbox with their v1.879 never-closing filters (sustains 18.4 / 14.9 kHz at C4) */
-let DXSTR_OLD = false; /* PATCH CUTOFF FIX 2: true = the FM strings on v1.328's 11 kHz bus (lp 5.5) instead of the strings' own 4.8 kHz ceiling */
-let DWELL_OLD = true; /* Wim 2026-12-17, blind, STRONG: AS SHIPPED — BREATH LEAD keeps its held peak */ // /* PATCH CUTOFF FIX 3: true = breathlead/glowkeys with the raw v1.325 opening (the attack peak that never leaves) */
-let HPIANO_OLD = false; /* PATCH CUTOFF FIX 4: true = housepiano's fixed, envelope-less 9 kHz filter instead of the M1-style decaying one */
+let DXSTR_OLD = false; /* PATCH CUTOFF FIX 2: true = the FM strings on v1.328's 11 kHz bus (lp 5.5) instead of the strings' own 4.8 kHz ceiling. CLEANUP STAGE 2 (2026-12-20) folded the other three cutoff flags on Wim's 2026-12-17 picks: VOXCUT_OLD and DWELL_OLD deleted with the OLD values kept (the open VOX SYNTH / TALK BOX, the held BREATH LEAD / GLOW KEYS peaks), HPIANO_OLD deleted with the fix kept (the M1-style decaying envelope) — see 45-sounds.js. This flag stays: its TODAY item is still open. */
 let THICK_ON = false; /* HOOK SOUNDS UPGRADED (45-sounds.js THICK_NEW): true = all fifteen upgrades; false = the seven Wim kept (THICK_WON) and the shipped rest; off until Wim has rated the TODAY items (group HOOK SOUND) */
 let SNDMATCH_OLD = false; /* SUSTAIN MATCH (basics audit Check C, 2026-12-16): true = the pre-fix dealer, which could deal a decaying strings sound (harp, spiccato…) on a card written as long held lines, so the line died a fraction of a second after each bow. The shipped default reassigns the sound at deal time (stepSustain in dealPass). */
 const DRUMMER_IDS = Object.keys(DRUMMERS);

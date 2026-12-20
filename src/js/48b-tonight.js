@@ -44,7 +44,13 @@
    2026-12-16 (later): strturn joined the queue, then the four PATCH CUTOFF
    items (voxcut, dxstr, dwell, hpiano) — playback-time A/Bs on their *_OLD
    flags, landed by patchCutSync (45-sounds.js); their setups pin the judged
-   hook sound (x.tone in 48a), a property of those items. */
+   hook sound (x.tone in 48a), a property of those items.
+   2026-12-20: CLEANUP STAGE 2 deleted the strpass / basspass / gtrpass items
+   and the voxcut / dwell / hpiano items with the flags they A/B'd (the five
+   resolution passes are the only paths; Wim's 2026-12-17 cutoff picks are
+   the only values). dxstr remains — its item is still open. The kpass kind
+   and its item stay: that kind is the keys passing chord (v1.182), not the
+   keys resolution pass, and its guard tests pin it as parked, not deleted. */
 const TN_KEY = 'dd_tonight'; /* legacy store, migrated into dd_today on load */
 const TN3_KEY = 'dd_tonight3'; /* legacy store, migrated into dd_today on load */
 const TD_KEY = 'dd_today';
@@ -71,10 +77,7 @@ const TN_SIDE = {
   seamcut: v => (v ? 'SEAM CUT' : 'AS SHIPPED'),
   colour: v => (v ? 'IN KEY' : 'OLD COLOURS'),
   kpass: v => (v ? 'NO PASSING' : 'KEYS SLIDE IN'),
-  strpass: v => (v ? 'CHECKED AT EVERY STEP' : 'AS SHIPPED'),
   strwin: v => (v ? 'FITS BOTH CHORDS' : 'KEEPS THE BAR CHORD'),
-  basspass: v => (v ? 'CHECKED AGAINST THE CHORD' : 'AS SHIPPED'),
-  gtrpass: v => (v ? 'RING CHECKED AT THE CHANGE' : 'AS SHIPPED'),
   arr: v => (v ? 'ARRANGED TOGETHER' : 'AS DEALT'),
   tune: v => (v ? 'DEAD IN TUNE' : 'AS SHIPPED'),
   hkwalk: v => (v ? 'NOTES WANDER' : 'AS IT WAS'),
@@ -119,10 +122,7 @@ const TN_SIDE = {
   echostack: v => (v ? 'ONE ANSWER' : 'ANSWER PLUS ECHO'),
   strsnd: v => (SOUNDS.hstr.find(s => s[0] === v) || [0, String(v).toUpperCase()])[1],
   harm: v => (v ? 'THE LAYERS AGREE' : 'AS IT WAS'),
-  voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
-  dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
-  hpiano: v => (v ? 'BRIGHTNESS DECAYS' : 'AS SHIPPED (FIXED)'),
   sndmatch: v => (v ? 'SOUND THAT HOLDS' : 'AS DEALT'),
   ceilfold: v => (v ? 'WHOLE LINE DOWN' : 'AS SHIPPED'),
   hooksnd: v => (HOOK2[v] && HOOK2[v].n) || v,
@@ -164,11 +164,8 @@ function tnResetAB() {
   MAJHOME_OFF = false; /* SCALE DEAL stage 2: the eight major-home progression cards deal in ionian / mixolydian; beta */
   RFIT_HOOK_OFF = false; /* RECORD FIT stage 4 step 2 (47g-rfit-hook.js): the judge ranks the hook deal; beta, waits for Wim's ear */
   VOXFLOOR_OFF = false; /* THE VOCAL HAS THE FLOOR (24b-talk.js): beta, waits for Wim's ear */
-  STRPASS_OLD = false; /* STRINGS MIGRATION: the shipped default is the strings resolution pass (50i-strpass.js) */
   STRCH_OFF = false;
   STRWIN_BOTH = false; /* the turn-window third option: off = TURN SEAM FIX 2 as shipped */
-  BASSPASS_OLD = false; /* BASS MIGRATION: the shipped default is the bass resolution pass (50j-basspass.js) */
-  GTRPASS_OLD = false; /* GUITAR MIGRATION: the shipped default is the guitar resolution pass (50k-gtrpass.js) */
   TRIAD_TEST = false; /* CHORD QUALITY TEST: the shipped default is today's 7th + 9th chords */
   HARM_OLD = false; /* THE LAYERS AGREE (align-to-corpus stage E): on beta for Wim's ear, the old chords stay reachable */
   HARM_ONLY = HARM_COLFORCE = null;
@@ -215,11 +212,8 @@ function tnResetAB() {
   ARR_MAP = null;
   ARR_WANT = false;
   arrDiceOff();
-  VOXCUT_OLD = true; /* PATCH CUTOFF FIXES: Wim rated 2026-12-17 — the old VOX SYNTH and BREATH LEAD sounds stay (strong picks); the house piano fix stays */
-  DXSTR_OLD = false;
-  DWELL_OLD = true;
+  DXSTR_OLD = false; /* PATCH CUTOFF FIX 2: the only cutoff flag left (CLEANUP STAGE 2 folded VOXCUT_OLD / DWELL_OLD / HPIANO_OLD on Wim's 2026-12-17 picks) */
   SPLITNCI_OLD = true; /* SPLIT NEXT-CHORD FIX: the shipped default stays the old push (Wim, slight preference, 2026-12-17) */
-  HPIANO_OLD = false;
   patchCutSync(); /* land the reset on HOOK2/LPMUL and re-post the patch table */
   THICK_ON = false; /* THIN LEADS THICKENED: the shipped default is the patches as they were */
   thickSync();
@@ -539,15 +533,6 @@ function tnSetup(x) {
   if (x.kind === 'strwin')
     /* the turn-window third option: playback-time A/B, strPassLine / strChordPlan read STRWIN_BOTH per emission */
     STRWIN_BOTH = !!x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'strpass')
-    /* STRINGS MIGRATION: playback-time A/B — strPassLine / strChordPlan read STRPASS_OLD at every strings emission */
-    STRPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'basspass')
-    /* BASS MIGRATION: playback-time A/B — bassPassSegs reads BASSPASS_OLD at every bass emission */
-    BASSPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'gtrpass')
-    /* GUITAR MIGRATION: playback-time A/B — the dealt strokes read GTRPASS_OLD at every guitar emission */
-    GTRPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'triad') TRIAD_TEST = !!x.sides[TN && TN.side ? TN.side : 0]; /* CHORD QUALITY TEST: read at every chord voice */
   if (x.kind === 'domsoft') DOMSOFT = x.sides[TN && TN.side ? TN.side : 0] || 0; /* DOMINANT CHORDS SOFTENED: set before the groove loads (applyScale reads it) */
   if (x.kind === 'strroom') STRROOM_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* CARD ROOM: read at every strings note */
@@ -562,13 +547,10 @@ function tnSetup(x) {
     TUNE_TIGHT = !!x.sides[TN && TN.side ? TN.side : 0];
     if (typeof miCfg === 'function') miCfg();
   }
-  if (x.kind === 'voxcut' || x.kind === 'dxstr' || x.kind === 'dwell' || x.kind === 'hpiano') {
-    /* PATCH CUTOFF FIXES: playback-time A/B — the side's flag goes on, then patchCutSync lands
+  if (x.kind === 'dxstr') {
+    /* PATCH CUTOFF FIX 2: playback-time A/B — the side's flag goes on, then patchCutSync lands
        it on the patch table and the lead bus before anything plays */
-    if (x.kind === 'voxcut') VOXCUT_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-    if (x.kind === 'dxstr') DXSTR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-    if (x.kind === 'dwell') DWELL_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-    if (x.kind === 'hpiano') HPIANO_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+    DXSTR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
     patchCutSync();
   }
   /* BASICS FIX 1: deal-time A/B — the flag is set BEFORE the deal, like the colour items */
@@ -640,7 +622,7 @@ function tnSetup(x) {
       if (S.kn && S.kn.lead) for (const k of ARP_KEYS.concat(['arpShape', 'arpRate', 'arpRange'])) delete S.kn.lead[k];
       regen('lead');
     }
-    if (!x.grv && (x.kind === 'pedalguard' || x.kind === 'strpass'))
+    if (!x.grv && x.kind === 'pedalguard')
       /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
          so the vocabulary is actually heard inside the preview loop (the deal of
          ear-proof pair 1). strturn and vibtap replay that same diagnosed deal (italo 5151),
@@ -815,12 +797,6 @@ function tnApply(x, side) {
     progDimSide(x, !!v); /* SCALE DEAL stage 1: the progression swaps, the plans are dropped, so the side switches live */
   } else if (x.kind === 'majhome') {
     progDimSide(x, !v); /* SCALE DEAL stage 2: x.prog is today's pick, the groove's own slots the major-home card */
-  } else if (x.kind === 'strpass') {
-    /* STRINGS MIGRATION: read at every strings emission, so the side switches live on the playing groove */
-    STRPASS_OLD = !v;
-  } else if (x.kind === 'basspass') {
-    /* BASS MIGRATION: read at every bass emission, so the side switches live on the playing groove */
-    BASSPASS_OLD = !v;
   } else if (x.kind === 'triad') {
     TRIAD_TEST = !!v; /* CHORD QUALITY TEST: read at every chord voice, so the side switches live */
   } else if (x.kind === 'strroom') {
@@ -892,16 +868,10 @@ function tnApply(x, side) {
   } else if (x.kind === 'arr') {
     /* SCORE ENGINE prototype: read at every keys / strings / guitar / hook note, so the side switches live */
     ARR_ON = !!v;
-  } else if (x.kind === 'gtrpass') {
-    /* GUITAR MIGRATION: read at every dealt guitar stroke, so the side switches live on the playing groove */
-    GTRPASS_OLD = !v;
-  } else if (x.kind === 'voxcut' || x.kind === 'dxstr' || x.kind === 'dwell' || x.kind === 'hpiano') {
-    /* PATCH CUTOFF FIXES: patchCutSync re-posts the patch table and re-sets the lead bus, so
+  } else if (x.kind === 'dxstr') {
+    /* PATCH CUTOFF FIX 2: patchCutSync re-posts the patch table and re-sets the lead bus, so
        the side switches live on the playing groove like the other playback-time kinds */
-    if (x.kind === 'voxcut') VOXCUT_OLD = !v;
-    if (x.kind === 'dxstr') DXSTR_OLD = !v;
-    if (x.kind === 'dwell') DWELL_OLD = !v;
-    if (x.kind === 'hpiano') HPIANO_OLD = !v;
+    DXSTR_OLD = !v;
     patchCutSync();
   }
   dirty();

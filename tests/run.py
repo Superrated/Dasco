@@ -3551,9 +3551,9 @@ async def today_listening_sheet(b, url):
     """TODAY (dev): every listening test in one sheet — since the retired queue was deleted
     (2026-12-16) the queue is the live items: the two fault-hunt strings rules
     (pedalguard, seamcut), the in-key chord colours (a deal-time A/B merged over side A),
-    the retired keys passing chord and the four patch-cutoff fixes (voxcut / dxstr / dwell / hpiano — playback-time A/Bs
-    on VOXCUT_OLD / DXSTR_OLD / DWELL_OLD / HPIANO_OLD via patchCutSync, each pinning its
-    judged hook sound). Every item, every side: setup +
+    the retired keys passing chord and the patch-cutoff item (dxstr — a playback-time A/B
+    on DXSTR_OLD via patchCutSync, pinning its judged hook sound; the voxcut / dwell / hpiano
+    items and their flags were deleted in CLEANUP STAGE 2 on Wim's 2026-12-17 picks). Every item, every side: setup +
     apply without errors, the full band plays on every item (no live item names an
     isolated bed), the brass retune stays baked with its toggle gone, items are identical
     on a second setup (canonicalised deal + session snapshot), a star saves + advances +
@@ -4044,55 +4044,49 @@ async def hook_sound_pairs_and_thick_leads(b, url):
 
 
 @test
-async def patch_cutoff_flags_flip_the_four_fixes(b, url):
-    """PATCH CUTOFF FIXES (2026-12-16, held for Wim's ear): the shipped patch values are the
-    fixed ones; each *_OLD flag restores exactly its own fix's v1.879 values through
-    patchCutSync (the other three fixes stay landed), tnResetAB lands the fixed values
-    again, and a TODAY item's setup pins its judged sound and flips its flag per side."""
+async def patch_cutoff_decided_values_hold(b, url):
+    """PATCH CUTOFF FIXES after CLEANUP STAGE 2 (2026-12-20): Wim rated all four items on
+    2026-12-17, so VOXCUT_OLD / DWELL_OLD / HPIANO_OLD are deleted — the old VOX SYNTH /
+    TALK BOX / BREATH LEAD / GLOW KEYS values and the house piano fix are the only values,
+    at load and after every patchCutSync, and tnResetAB lands them again. DXSTR_OLD remains
+    (its TODAY item is still open): it alone flips the FM strings between the strings' own
+    ceiling and the old 11 kHz bus, and the dxstr item's setup pins its judged sound and
+    flips its flag per side. (Replaces patch_cutoff_flags_flip_the_four_fixes.)"""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();
       const snap=()=>({vox:HOOK2.voxsynth.cut,talk:HOOK2.talkbox.cut,dxlp:HOOK2.dxstrings.lp,dxflp:HOOK2.dxfullstr.lp,
         dxbus:Math.round(2000*LPMUL.lead.dxstrings),br:HOOK2.breathlead.cut,brfe:HOOK2.breathlead.fe,
         gl:HOOK2.glowkeys.cut,glfe:HOOK2.glowkeys.fe,hp:HOOK2.housepiano.cut,hpfe:HOOK2.housepiano.fe||0,
         hpfs:HOOK2.housepiano.fs,hpfd:HOOK2.housepiano.fd});
-      const o={shipped:snap()};
-      VOXCUT_OLD=true;patchCutSync();o.voxOld=snap();
-      VOXCUT_OLD=false;DXSTR_OLD=true;patchCutSync();o.dxOld=snap();
-      DXSTR_OLD=false;DWELL_OLD=true;patchCutSync();o.dwellOld=snap();
-      DWELL_OLD=false;HPIANO_OLD=true;patchCutSync();o.hpOld=snap();
+      const o={shipped:snap(),gone:[typeof VOXCUT_OLD,typeof DWELL_OLD,typeof HPIANO_OLD]};
+      DXSTR_OLD=true;patchCutSync();o.dxOld=snap();
+      DXSTR_OLD=false;patchCutSync();o.dxBack=snap();
       tnResetAB();o.reset=snap();
-      /* one item end to end: the dwell item pins BREATH LEAD and flips DWELL_OLD per side */
-      const x=TODAY.find(y=>y.id==='hook-peak-settles');
+      /* one item end to end: the dxstr item pins FM STRINGS and flips DXSTR_OLD per side */
+      const x=TODAY.find(y=>y.id==='dx-strings-ceiling');
       TN={i:TODAY.indexOf(x),side:0,lineIx:0,cur:null,say:''};
-      tnSetup(x);tnApply(x,0);o.sideA={tone:S.hookTone,dwell:DWELL_OLD,cut:HOOK2.breathlead.cut};
-      tnApply(x,1);o.sideB={tone:S.hookTone,dwell:DWELL_OLD,cut:HOOK2.breathlead.cut};
+      tnSetup(x);tnApply(x,0);o.sideA={tone:S.hookTone,dx:DXSTR_OLD,lp:HOOK2.dxstrings.lp};
+      tnApply(x,1);o.sideB={tone:S.hookTone,dx:DXSTR_OLD,lp:HOOK2.dxstrings.lp};
       tnResetAB();TN=null;
       return o}''')
     s = r['shipped']
     # v1.918: every value carries Wim's hook rule filter half (HOOKCUT_MUL 0.7 on every HOOK2 cut) — at load AND
-    # after patchCutSync (which used to leave the eight PATCHCUT patches untadded). The shipped load follows Wim's
-    # 2026-12-17 picks: VOXCUT_OLD and DWELL_OLD true (old VOX SYNTH / TALK BOX / BREATH LEAD / GLOW KEYS),
-    # the FM strings ceiling and the house piano envelope on. 2026-12-18: Wim kept the darker FM strings (THICK_WON):
-    # bus 2.8 kHz, lp 1; DXSTR_OLD still reaches the old 11 kHz strings.
+    # after patchCutSync. The shipped load follows Wim's 2026-12-17 picks: the old VOX SYNTH / TALK BOX /
+    # BREATH LEAD / GLOW KEYS, the FM strings ceiling and the house piano envelope. 2026-12-18: Wim kept the
+    # darker FM strings (THICK_WON): bus 2.8 kHz, lp 1; DXSTR_OLD still reaches the old 11 kHz strings.
     T = 0.7
     near = lambda x, y: abs(x - y) < 0.01
+    check(r['gone'] == ['undefined', 'undefined', 'undefined'], f"VOXCUT_OLD / DWELL_OLD / HPIANO_OLD are deleted: {r['gone']}")
     check(near(s['vox'], 12150 * T) and near(s['talk'], 10125 * T) and s['dxlp'] == 1 and s['dxflp'] == 1 and s['dxbus'] == 2800
           and near(s['br'], 4050 * T) and s['brfe'] == 1 and near(s['gl'], 5400 * T) and s['glfe'] == 0.9
           and near(s['hp'], 2250 * T) and s['hpfe'] == 2 and s['hpfs'] == 0.5 and s['hpfd'] == 0.5, f"shipped = Wim's picks (x0.7 hook cut): {s}")
-    v = r['voxOld']
-    check(near(v['vox'], 12150 * T) and near(v['talk'], 10125 * T) and v['dxlp'] == 1 and near(v['br'], 4050 * T) and near(v['hp'], 2250 * T), f"VOXCUT_OLD = the old vox+talkbox: {v}")
     d = r['dxOld']
-    check(d['dxlp'] == 5.5 and d['dxflp'] == 5.5 and d['dxbus'] == 11000 and near(d['vox'], 2970 * T) and near(d['br'], 4050 * T), f"DXSTR_OLD restores the 11 kHz bus; VOXCUT off = the fixed vox: {d}")
-    dw = r['dwellOld']
-    check(near(dw['br'], 4050 * T) and dw['brfe'] == 1 and near(dw['gl'], 5400 * T) and dw['glfe'] == 0.9 and near(dw['vox'], 2970 * T) and near(dw['hp'], 2250 * T), f"DWELL_OLD = the raw v1.325 pair: {dw}")
-    hp = r['hpOld']
-    check(near(hp['hp'], 9000 * T) and hp['hpfe'] == 0 and hp['hpfs'] == 0 and hp['hpfd'] == 0.22 and near(hp['vox'], 2970 * T) and near(hp['br'], 3525 * T), f"HPIANO_OLD restores the fixed filter; DWELL off = the fixed breath lead: {hp}")
+    check(d['dxlp'] == 5.5 and d['dxflp'] == 5.5 and d['dxbus'] == 11000 and near(d['vox'], 12150 * T) and near(d['br'], 4050 * T) and near(d['hp'], 2250 * T), f"DXSTR_OLD restores the 11 kHz bus; every other patch stays at its decided value: {d}")
+    check(r['dxBack'] == s, f"DXSTR_OLD back off lands the shipped values again: {r['dxBack']} vs {s}")
     rs = r['reset']
-    check(near(rs['vox'], 12150 * T) and near(rs['talk'], 10125 * T) and rs['dxlp'] == 1 and rs['dxbus'] == 2800 and near(rs['br'], 4050 * T) and near(rs['gl'], 5400 * T)
-          and near(rs['hp'], 2250 * T) and rs['hpfe'] == 2, f"tnResetAB lands exactly the shipped load again: {rs}")
-    check(rs == s, f"reset == shipped load: {rs} vs {s}")
-    check(r['sideA']['tone'] == 'breathlead' and r['sideA']['dwell'] is False and near(r['sideA']['cut'], 3525 * T), f"side A: pinned sound, fixed values: {r['sideA']}")
-    check(r['sideB']['tone'] == 'breathlead' and r['sideB']['dwell'] is True and near(r['sideB']['cut'], 4050 * T), f"side B: same sound, old values: {r['sideB']}")
+    check(rs == s, f"tnResetAB lands exactly the shipped load again: {rs} vs {s}")
+    check(r['sideA']['tone'] == 'dxstrings' and r['sideA']['dx'] is False and r['sideA']['lp'] == 1, f"side A: pinned sound, the strings' ceiling: {r['sideA']}")
+    check(r['sideB']['tone'] == 'dxstrings' and r['sideB']['dx'] is True and r['sideB']['lp'] == 5.5, f"side B: same sound, the old 11 kHz bus: {r['sideB']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4145,9 +4139,11 @@ async def chank_chord_guard_moves_only_unspelled_neighbours(b, url):
     semitone onto a spelled tone when one is adjacent, and otherwise stays (the
     guard never reaches further). GTRGUARD_OLD disables it. On dealt grooves, the
     plan's chank single-note (ln) steps all satisfy the same invariant with the fix
-    on, and violations exist with the flag on (manipulation check). Since the guitar
-    migration (50k-gtrpass.js) gtrGuard at the dealt strokes is the GTRPASS_OLD path;
-    with the pass on the forced figure must sound a tone legal() allows."""
+    on, and violations exist with the flag on (manipulation check). Since CLEANUP
+    STAGE 2 (2026-12-20) gtrGuard at the dealt strokes is deleted with GTRPASS_OLD:
+    the guitar pass is the only path for a dealt figure, the guard flag (which now
+    serves only the band devices) must not change what it sounds, and the pitch it
+    sounds must be a tone legal() allows."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
       const o={};
@@ -4211,17 +4207,17 @@ async def chank_chord_guard_moves_only_unspelled_neighbours(b, url):
         S.kn=S.kn||{};S.kn.chank={...(S.kn.chank||{}),ring:1};
         const pat=new Array(64).fill(null);pat[combo.step%64]={ln:combo.ln,v:0.9,len:0.5};
         S.players.chank.pat=pat;
-        /* SIMPLIFICATION STEP 6: gtrGuard is the GTRPASS_OLD path now; with the guitar pass on (pass=true) the
-           call site hands the pitch to the pass, which judges it by the one law on the chord track */
-        const pitchAt=async(flag,pass)=>{GTRGUARD_OLD=flag;GTRPASS_OLD=!pass;
-          const N=await revPlanNotes(()=>{},8);GTRGUARD_OLD=false;GTRPASS_OLD=false;
+        /* CLEANUP STAGE 2: the dealt figure's pitch is the guitar pass's alone — the guard flag, which
+           used to select gtrGuard at this call site on GTRPASS_OLD, must not reach it any more */
+        const pitchAt=async(flag)=>{GTRGUARD_OLD=flag;
+          const N=await revPlanNotes(()=>{},8);GTRGUARD_OLD=false;
           if(!N)return null;
           for(const e of N.ev)if(e[0]==='chank'&&Math.abs((e[1]-N.t0)/N.d-combo.step)<0.6)return e[2];
           return null};
-        o.forcedOld=await pitchAt(true,false);
-        o.forcedFix=await pitchAt(false,false);
-        o.forcedPass=await pitchAt(false,true);
-        o.passLegal=o.forcedPass!=null&&hpassIn(chordAt(combo.step),o.forcedPass)!=='illegal';
+        o.forcedGuardOff=await pitchAt(true);
+        o.forcedGuardOn=await pitchAt(false);
+        o.passLegal=o.forcedGuardOn!=null&&hpassIn(chordAt(combo.step),o.forcedGuardOn)!=='illegal';
+        o.passFlagGone=typeof GTRPASS_OLD;
       }
       return o}''')
     c = r['cases']
@@ -4229,8 +4225,8 @@ async def chank_chord_guard_moves_only_unspelled_neighbours(b, url):
     check(c['flat6'] == 67 and c['sharp4'] == 67, f"an unspelled note with a spelled semitone neighbour moves onto it: {c}")
     check(r['oldFlat6'] == 68, f"GTRGUARD_OLD disables the guard (manipulation check): {r['oldFlat6']}")
     check(r['fixed']['ln'] >= 15 and r['fixed']['bad'] == 0, f"dealt ln steps satisfy the invariant with the fix: {r['fixed']}")
-    check(r['combo'] and r['forcedOld'] == r['combo']['m'] and r['forcedFix'] == r['combo']['moved'], f"the forced ln figure sounds unguarded with GTRGUARD_OLD and guarded without it (manipulation check): combo {r['combo']} old {r.get('forcedOld')} fix {r.get('forcedFix')}")
-    check(r.get('passLegal'), f"with the guitar pass on, the forced figure sounds a tone the one law allows on the chord track: {r.get('forcedPass')}")
+    check(r['combo'] and r['forcedGuardOff'] == r['forcedGuardOn'] and r['passFlagGone'] == 'undefined', f"after the fold the guard flag no longer reaches a dealt figure — both arms sound the pass's pitch, and GTRPASS_OLD is gone: combo {r['combo']} guardOff {r.get('forcedGuardOff')} guardOn {r.get('forcedGuardOn')}")
+    check(r.get('passLegal'), f"the forced figure sounds a tone the one law allows on the chord track: {r.get('forcedGuardOn')}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4382,15 +4378,17 @@ async def keys_resolution_pass_verdicts(b, url):
     (voiced on the next chord: the pushes, the band hit) drops only when it
     is illegal under the still-sounding chord AND held against a semitone
     neighbour (M1); a tone illegal at its attack is observed, never acted
-    on (attack law stays with the funnel guards). KEYPASS_OLD switches the
-    pass off; mayAlter / mayAlterPat gate it absolutely.
+    on (attack law stays with the funnel guards). CLEANUP STAGE 2
+    (2026-12-20) deleted KEYPASS_OLD — the pass is the only keys path;
+    mayAlter / mayAlterPat gate it absolutely.
     Unit constructions on a known state first (C aeolian, slots [0,9,0,9]:
     bar 1 chord 0, bar 2 chord 9 — a change that actually convicts: under
     the whole-grammar colour law, most chord pairs' legal sets cover each
     other's spelled tones; chord 9's does not — its legal set is just
     {0,3,5,8,10}, leaving chord 0's 2 and 7 illegal), then a dealt pool: every logged action
-    carries an M1/M2/M3 class, the OFF captures carry the fault (tones
-    legal at attack, illegal later), the ON captures carry none."""
+    carries an M1/M2/M3 class and the captures carry no hold-through
+    violations. (The OFF captures that used to carry the fault went with
+    the flag in CLEANUP STAGE 2; the unit constructions are the proof.)"""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
       const o={};
@@ -4406,11 +4404,11 @@ async def keys_resolution_pass_verdicts(b, url):
       for(let m=55;m<=76&&!m2;m++){const pc=pcOf(m);
         if(trk[0].spelled.includes(pc)&&!trk[16].spelled.includes(pc)&&!trk[16].colour.includes(pc))m2=m;}
       o.m2tone=m2;
-      KEYPASS_OLD=false; KPASSCTX={v:0,t:T,d:D};
+      KPASSCTX={v:0,t:T,d:D};
       const segM2=keysPassSegs(T,[m2],20*D,{});
       o.m2=segM2&&segM2.map(s=>({off:s.off,notes:s.notes,len:+s.len.toFixed(3)}));
       o.m2landingInChord=segM2? (trk[16].spelled.includes(pcOf(segM2[1].notes[0]))||trk[16].colour.includes(pcOf(segM2[1].notes[0]))) : false;
-      KEYPASS_OLD=true; o.m2flagOff=keysPassSegs(T,[m2],20*D,{}); KEYPASS_OLD=false;
+      o.flagGone=typeof KEYPASS_OLD;
       S.players.keys.lock=true; o.m2locked=keysPassSegs(T,[m2],20*D,{}); S.players.keys.lock=false;
       o.m2fixed=keysPassSegs(T,[m2],20*D,{fix:true});
       /* M1: a next-chord tone attacked at step 14 (the seam is step 16),
@@ -4455,23 +4453,22 @@ async def keys_resolution_pass_verdicts(b, url):
           const last=Math.ceil(s+l)-1;
           for(let A=s+1;A<=last;A++)if(verd(A,m)==='illegal'){n++;break;}}
         return n;};
-      const P=16, pool={actions:0, classes:{}, offViol:0, onViol:0, attackIllegal:0, badCls:0};
+      const P=16, pool={actions:0, classes:{}, onViol:0, attackIllegal:0, badCls:0};
       /* SCALE DEAL stage 1 (beta v2.001): the pool is dealt with PROGDIM_OLD, the progressions as before the guard: most of
          the faults the pass repairs here sat on half-diminished loop chords, which the guard no longer deals (0 actions) */
       PROGDIM_OLD=true;
       for(let dI=0;dI<P;dI++){
         S.dealSeen={}; revDeal(4000+dI*733, PACKS[dI%PACKS.length]);
         const snap=JSON.parse(JSON.stringify(S));
-        const cap=async(old,log)=>{let trk2=null,ventry=null;
-          window.__kpassLog=log?[]:null; KEYPASS_OLD=old;
+        const cap=async(log)=>{let trk2=null,ventry=null;
+          window.__kpassLog=log?[]:null;
           const N=await revPlanNotes(()=>{grooveApply({s:JSON.parse(JSON.stringify(snap)),name:'snap'});stop();
             trk2=buildChordTrack().map(e=>({ci:e.ci,spelled:e.spelled,colour:e.colour}));ventry=chtrackEntry(10);},8);
-          const lg=window.__kpassLog; window.__kpassLog=null; KEYPASS_OLD=false;
+          const lg=window.__kpassLog; window.__kpassLog=null;
           if(!N)return null;
           return {ev:N.ev.map(e=>[e[0],Math.round((e[1]-N.t0)/N.d),e[2],+(e[3]/N.d).toFixed(2)]),trk:trk2,ventry,log:lg||[]};};
-        const off=await cap(true,false), on=await cap(false,true);
-        if(!off||!on)continue;
-        pool.offViol+=viol(off.ev,off.trk,off.ventry);
+        const on=await cap(true);
+        if(!on)continue;
         pool.onViol+=viol(on.ev,on.trk,on.ventry);
         for(const e of on.log){
           if(e.kind==='move'||e.kind==='drop'){pool.actions++;
@@ -4486,7 +4483,7 @@ async def keys_resolution_pass_verdicts(b, url):
     check(r['m2tone'] is not None and r['m2'] and len(r['m2']) == 2 and r['m2'][0]['notes'] == [r['m2tone']]
           and abs(r['m2'][0]['len'] - 2.0) < 0.01 and r['m2'][1]['off'] == 16 and r['m2landingInChord'],
           f"M2: a tone spelled on chord 0 and illegal on chord 9 is re-voiced exactly at the change (step 16) onto a tone of the new chord: {r['m2']}")
-    check(r['m2flagOff'] is None, f"KEYPASS_OLD switches the pass off entirely: {r['m2flagOff']}")
+    check(r['flagGone'] == 'undefined', f"KEYPASS_OLD is deleted (CLEANUP STAGE 2): the pass is the only keys path: {r['flagGone']}")
     check(r['m2locked'] is None and r['m2fixed'] is None,
           f"mayAlter is absolute: a locked keys part and a written (fix) event are never touched: locked {r['m2locked']} fixed {r['m2fixed']}")
     check(r['m1tone'] is not None and r['m1noNb'] is None and r['m1drop'] == 0,
@@ -4496,9 +4493,7 @@ async def keys_resolution_pass_verdicts(b, url):
     p = r['pool']
     check(p['badCls'] == 0, f"every logged action carries an M1/M2/M3 class (attack-illegal observations aside): {p}")
     check(p['actions'] >= 2, f"the pass acts on dealt grooves (moves + drops across the pool): {p}")
-    check(p['offViol'] + p['classes'].get('M1', 0) >= 1,
-          f"the before-state carries the fault (hold-through violations and/or M1 seam drops the pass had to make): {p}")
-    check(p['onViol'] == 0, f"the after-state carries none: {p}")
+    check(p['onViol'] == 0, f"the captures carry no hold-through violations: {p}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4511,12 +4506,16 @@ async def hook_resolution_pass_verdicts(b, url):
     (hookReshape's and chordFix's hook-path attack law, retired); a short
     note stepping off the previous settled legal tone is the index card's
     passing class and stays; a tone legal at its attack that turns illegal
-    mid-life is re-voiced at the change or ends there. HOOKPASS_OLD
-    switches the pass off; mayAlter / mayAlterPat gate it absolutely.
+    mid-life is re-voiced at the change or ends there. CLEANUP STAGE 2
+    (2026-12-20) deleted HOOKPASS_OLD — the pass is the only hook path
+    for the following/reshaping population; mayAlter / mayAlterPat
+    gate it absolutely.
     Unit constructions on the keys test's known state (C aeolian, slots
     [0,9,0,9] — chord 9's legal set is just {0,3,5,8,10}), then a dealt
-    pool: every logged action carries an attack/held class, the OFF
-    captures carry the fault, the ON captures carry no hold-through."""
+    pool: every logged action carries an attack/held class and the
+    captures carry no hold-through violations. (The OFF captures that
+    used to carry the fault went with the flag in CLEANUP STAGE 2;
+    the unit constructions are the before/after proof.)"""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
       const o={};
@@ -4534,12 +4533,12 @@ async def hook_resolution_pass_verdicts(b, url):
       let mA=null;
       for(let m=62;m<=80&&!mA;m++) if(!legalAt(trk[0],m)) mA=m;
       o.mAtone=mA;
-      HOOKPASS_OLD=false; HPASSCTX={v:0,t:T,d:D};
+      HPASSCTX={v:0,t:T,d:D};
       const segA=hookPassSegs(T,mA,D,{});
       o.atk=segA&&segA.map(s=>({off:s.off,m:s.m,len:s.len}));
       o.atkLegal=segA?legalAt(trk[0],segA[0].m):false;
       o.atkCls=(window.__hpassLog||[]).filter(e=>e.kind==='move').map(e=>e.cls);
-      HOOKPASS_OLD=true; o.atkFlagOff=hookPassSegs(T,mA,D,{}); HOOKPASS_OLD=false;
+      o.flagGone=typeof HOOKPASS_OLD;
       S.players.lead.lock=true; o.atkLocked=hookPassSegs(T,mA,D,{}); S.players.lead.lock=false;
       o.atkAnch=hookPassSegs(T,mA,D,{ev:{anch:1}});
       o.atkAuto=hookPassSegs(T,mA,D,{ev:{auto:1}});
@@ -4597,20 +4596,19 @@ async def hook_resolution_pass_verdicts(b, url):
           const last=Math.ceil(s+l)-1;
           for(let A=s+1;A<=last;A++)if(verd(A,m)==='illegal'){n++;break;}}
         return n;};
-      const P=16, pool={actions:0, classes:{}, offViol:0, onViol:0, badCls:0};
+      const P=16, pool={actions:0, classes:{}, onViol:0, badCls:0};
       for(let dI=0;dI<P;dI++){
         S.dealSeen={}; revDeal(4000+dI*733, PACKS[dI%PACKS.length]);
         const snap=JSON.parse(JSON.stringify(S));
-        const cap=async(old,log)=>{let trk2=null,ventry=null;
-          window.__hpassLog=log?[]:null; HOOKPASS_OLD=old;
+        const cap=async(log)=>{let trk2=null,ventry=null;
+          window.__hpassLog=log?[]:null;
           const N=await revPlanNotes(()=>{grooveApply({s:JSON.parse(JSON.stringify(snap)),name:'snap'});stop();
             trk2=buildChordTrack().map(e=>({ci:e.ci,spelled:e.spelled,colour:e.colour}));ventry=chtrackEntry(10);},8);
-          const lg=window.__hpassLog; window.__hpassLog=null; HOOKPASS_OLD=false;
+          const lg=window.__hpassLog; window.__hpassLog=null;
           if(!N)return null;
           return {ev:N.ev.map(e=>[e[0],Math.round((e[1]-N.t0)/N.d),e[2],+(e[3]/N.d).toFixed(2)]),trk:trk2,ventry,log:lg||[]};};
-        const off=await cap(true,false), on=await cap(false,true);
-        if(!off||!on)continue;
-        pool.offViol+=viol(off.ev,off.trk,off.ventry);
+        const on=await cap(true);
+        if(!on)continue;
         pool.onViol+=viol(on.ev,on.trk,on.ventry);
         for(const e of on.log){
           if(e.kind==='move'||e.kind==='drop'){pool.actions++;
@@ -4624,7 +4622,7 @@ async def hook_resolution_pass_verdicts(b, url):
     check(r['mAtone'] is not None and r['atk'] and len(r['atk']) == 1 and r['atk'][0]['m'] != r['mAtone']
           and r['atkLegal'] and abs(r['atk'][0]['m'] - r['mAtone']) <= 3 and r['atkCls'] == ['attack'],
           f"attack: a tone illegal at its attack is re-voiced to the nearest legal tone and logs class attack: {r['atk']} cls {r['atkCls']}")
-    check(r['atkFlagOff'] is None, f"HOOKPASS_OLD switches the pass off entirely: {r['atkFlagOff']}")
+    check(r['flagGone'] == 'undefined', f"HOOKPASS_OLD is deleted (CLEANUP STAGE 2): the pass is the only hook path: {r['flagGone']}")
     check(r['atkLocked'] is None and r['atkAnch'] is None and r['atkAuto'] is None,
           f"mayAlter is absolute: a locked lead part, an anchored event and an AUTO event are never touched: {r['atkLocked']} {r['atkAnch']} {r['atkAuto']}")
     check(r['mCtone'] is not None and r['contourUp'] == r['mCtone'] + 1 and r['contourDn'] == r['mCtone'] - 1,
@@ -4637,9 +4635,7 @@ async def hook_resolution_pass_verdicts(b, url):
     p = r['pool']
     check(p['badCls'] == 0, f"every logged action carries an attack/held class (passing observations aside): {p}")
     check(p['actions'] >= 2, f"the pass acts on dealt grooves (moves + drops across the pool): {p}")
-    check(p['offViol'] + p['classes'].get('attack', 0) >= 1,
-          f"the before-state carries the fault (hold-through violations and/or attack-illegal tones the pass had to re-voice): {p}")
-    check(p['onViol'] == 0, f"the after-state carries no hold-through violations: {p}")
+    check(p['onViol'] == 0, f"the captures carry no hold-through violations: {p}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4661,7 +4657,7 @@ async def hook_rule_register_and_cut(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
       const o={};
-      HOOKPASS_OLD=true; /* v1.893 scoring, so the lever reads the shipped line */
+      /* CLEANUP STAGE 2: hookPitchOf IS the shipped scoring now (the HOOKPASS_OLD restore is deleted), so the lever reads the shipped line as-is */
       const hk='frenchfilter'; /* no LEAD_OCT entry: the lever's own terms */
       FOLD_OLD=false;
       /* dealt lines on both sides of the gate, judged as they are dealt:
@@ -4734,11 +4730,13 @@ async def today_batches_of_six(b, url):
     SKIP stays inside the batch and says why at its end, a fully rated batch offers
     NEXT BATCH ▸, and PREV BATCH walks back. Since the retired queue was deleted
     (2026-12-16) the queue is the live items in queue order — batch 1 is the first six,
-    batch 2 the str-turn-landing and str-vib-taper items plus the four patch-cutoff
+    batch 2 the str-turn-landing and str-vib-taper items plus the patch-cutoff
     items — so the walk covers batch 1 without a hop, and a fully rated batch 1
     offers the hop to batch 2. The basics-fix batch appends str-sustain-match and
-    hook-ceiling-line as a third batch of 2. The bass migration appends bass-pass-root and
-    bass-pass-italo to the last batch, the guitar migration gtr-pass-ring and gtr-pass-knock."""
+    hook-ceiling-line as a third batch of 2. (The bass/guitar migration items and the
+    voxcut / dwell / hpiano items that once extended the queue were deleted with their
+    flags in CLEANUP STAGE 2, 2026-12-20; the walk below is computed from the live
+    queue, so it follows TODAY_NOW as it stands.)"""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{'''+TD_FIX+'''const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();localStorage.removeItem('dd_today');
       const o={order:tdOrder().map(i=>TODAY[i].id),nOn:TODAY.filter(tdOn).length,now:TODAY_NOW.slice()};

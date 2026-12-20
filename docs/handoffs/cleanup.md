@@ -5,7 +5,8 @@ otherwise. The assessment behind it: the Claude doc "Disco Dasco code cleanup as
 
 ## NEXT CHAT STARTS HERE
 
-Stage 1 is on beta v1.999, stage 1b (the part spread and bass rewrite switches) on v2.000. Start stage 2. One stage per chat; read this file, `CLAUDE.md` and `docs/HANDOFF.md` first.
+Stage 1 is on beta v1.999, stage 1b (the part spread and bass rewrite switches) on v2.000, stage 2 on v2.019.
+Start stage 3. One stage per chat; read this file, `CLAUDE.md` and `docs/HANDOFF.md` first.
 
 Local tools of this lane live in the private repo `Superrated/Dascopriv`, folder `cleanup/`: `prove_identical.sh`
 (the proof below in one command), `edit_lib.py` (the edit helpers used for the flag deletions) and `handoff.md` (CI
@@ -44,7 +45,35 @@ harness 133/133, core + the edited Chrome tests green. Re-scored: bass_deck_one_
 rewrite), wrongness_basschk_substitutions (its vehicle plays the rewritten line). tools/lab/bass_port.mjs is a finished
 study now (needs a checkout from before v2.000).
 
-## Stage 2: finish the simplification migration
+## Stage 2: finish the simplification migration (beta v2.019, done)
+
+Deleted with the old paths they restored, their TODAY items (12: strpass x4, basspass x3, gtrpass x2, voxcut,
+dwell, hpiano) and their tnResetAB / tnSetup / side-switch lines: KEYPASS_OLD, HOOKPASS_OLD, STRPASS_OLD,
+BASSPASS_OLD, GTRPASS_OLD (hookReshape + hookFitSet deleted whole; gtrGuard deleted at the dealt call sites and
+the gtrPassOn switch with it — gtrGuard itself stays for the band devices; the strFollow high-line re-posts on
+STRPASS_OLD deleted; chordFix kept as the funnel fallback where a pass returns null). Same treatment:
+VOXCUT_OLD and DWELL_OLD (the new paths deleted: the old open VOX SYNTH / TALK BOX and the held BREATH LEAD /
+GLOW KEYS values in PATCHCUT_OLD are now the only values), HPIANO_OLD (the fix kept: PATCHCUT_NEW's house piano
+is the only one); patchCutApply takes DXSTR_OLD alone now. `docs/mechanism-registry.md` refreshed for the fold
+and the pass order is one table at the top of 50-sequencer.js. Proof: 20/20 grooves note-identical (6,420 notes,
+plan files byte-identical), scorecard vs origin/beta +0.0 on every row, harness 140/140, core 22/22, the edited
+Chrome tests green by name (patch_cutoff_decided_values_hold replacing patch_cutoff_flags_flip_the_four_fixes,
+chank_chord_guard, keys/hook_resolution_pass_verdicts, hook_rule_register_and_cut, today_listening_sheet,
+today_batches_of_six, hunt_fix_kpass_passing). Rewritten, not vanished: the keys/hook verdict pools are
+single-arm now (the unit constructions are the before/after proof), the harness bass/gtr saved-groove tests pin
+the pass's verdicts directly, the strings flag-off tests are gate tests.
+
+ONE CORRECTION to the stage text below: the kind `kpass` is NOT the keys resolution pass and its item did NOT
+go. `keys-passing-chord` is the v1.182 keys passing-chord slide-in (its own flag was deleted in v1.865; both
+sides play the shipped path; it never read KEYPASS_OLD — the keys pass never had a TODAY item, Wim judged it in
+chat). Two guard tests pin the item as parked, not deleted (hunt_fix_kpass_passing: Wim rated it NO PASSING
+strong, 2026-12-15; the KPASS block in tools/harness/tests/note-faults.test.mjs). The item, its kind and the
+TN_SIDE `kpass` label stay. Left standing, as specced: SCALEW_OLD, MAJHOME_OFF, PROGDIM_OLD, HOOKDOWN_OLD,
+DXSTR_OLD, BPMWORLD_OLD and the other feature flags. tools/lab A/B scripts (deal.mjs, bass_legal.mjs,
+gtr_legal.mjs, strings_held.mjs, sidequest/deal2.mjs), tools/records-test/render.py and tools/sound-bank/state.mjs
+still name folded flags — diagnostics, not gates (stage 1 precedent); their old-side arms are inert.
+
+## Stage 2 as specced (kept for the record)
 
 The resolution passes (50g keys, 50h hook, 50i strings, 50j bass, 50k guitar) are the shipped default. Remove
 KEYPASS_OLD, HOOKPASS_OLD, STRPASS_OLD, BASSPASS_OLD, GTRPASS_OLD with the old paths they restore: hookReshape (+

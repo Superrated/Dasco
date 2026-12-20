@@ -29,13 +29,12 @@
    (the doubled bass, RUN-UP climbs — figures computed from a played pitch) keep their old path exactly.
    The CREEP lift (raw 'lift') is kept as dealt unless CREEPLIFT_LAND (Wim, 2026-12-17: the lift decision is
    parked). Emissions outside a scheduled step (previews) never see the pass (KPASSCTX is armed per step).
-   STRPASS_OLD restores chordFix + strFollow re-posts: the v1.897 strings line, note for note.
+   CLEANUP STAGE 2 (2026-12-20): STRPASS_OLD and the paths it restored (chordFix at the funnel, the strFollow re-posts in 50d) are deleted — the pass is the only strings path.
 
    PART 2 (below, "THE CHORD VOICES"): the held chord voices (strHeld → keysNote with forceStr/swell) ride the
    same pass: judged per tone at every step they ring, the moves posted as strMv glides and written to the note
    log (MT), strFollow skips the entries the pass planned. STRCH_OFF = part 1 only (the A/B for part 2).
    Deterministic: no dice are drawn here. */
-let STRPASS_OLD = false;
 let CREEPLIFT_LAND = false;
 /* the line so far: the last settled high-line tone (for the passing rule); reset when time runs backwards */
 let SPASSLINE = { t: -9, m: null, ok: false, s: -99 };
@@ -81,10 +80,10 @@ function spassNeighbourAt(tX, m, onlyLead) {
   return null;
 }
 /* THE PASS for one high-line emission. t: attack time; m: the pitch that will sound; lenSec: its sounding
-   length; raw: hsNote's raw argument; fol: FOLLOW OFF/HOME. Returns null (the old path decides), [] (the
+   length; raw: hsNote's raw argument; fol: FOLLOW OFF/HOME. Returns null (the funnel fallback decides), [] (the
    note drops whole) or segments [{off (steps), m, len (seconds)}]. */
 function strPassLine(t, m, lenSec, raw, fol) {
-  if (STRPASS_OLD || !KPASSCTX || !isFinite(m) || fol) return null;
+  if (!KPASSCTX || !isFinite(m) || fol) return null;
   if (raw && !(raw === 'lift' && CREEPLIFT_LAND)) return null;
   if (!mayAlterPat('hstr')) return null;
   const ctx = KPASSCTX,
@@ -195,7 +194,7 @@ let STRPLAN_LAST = null; /* the last chord emission the pass planned: {sid, fina
    sounding, so the first step is judged too). Returns null (emit as dealt) or
    {L, s0, tones: [{segs: [{k0, k1, m}]}], finals: [pitch at the end of each tone's life]} */
 function strChordPlan(t, notes, lenSec, o, cont) {
-  if (STRPASS_OLD || STRCH_OFF || !KPASSCTX || !Array.isArray(notes) || !notes.length) return null;
+  if (STRCH_OFF || !KPASSCTX || !Array.isArray(notes) || !notes.length) return null;
   if (!strfOn() || ['off', 'home'].includes(followMode('hstr')) || !mayAlterPat('hstr')) return null;
   const ctx = KPASSCTX,
     d = ctx.d;

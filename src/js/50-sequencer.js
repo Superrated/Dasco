@@ -2,7 +2,24 @@
    Every 16th note schedStep() builds a small context (x) and asks each part in PLAY to play its step.
    Hook step: all unmuted parts loop the hook; chords change per bar over 4 bars, bar 4 is the turnaround.
    Track step: the current block (30-blocks.js) decides, bar by bar, which parts play; live moves ride on top.
-   To add a part: add a generator in GEN (24-generators.js), a player in PLAY here, and a row in PL (00-core.js). */
+   To add a part: add a generator in GEN (24-generators.js), a player in PLAY here, and a row in PL (00-core.js).
+
+   THE RESOLUTION PASSES — one pipeline list (CLEANUP STAGE 2, 2026-12-20: the *_PASS_OLD restores are deleted;
+   each pass is the only path for its part). schedStep arms one shared context per step (KPASSCTX, and HPASSCTX
+   for the hook) after setCi resolves the step's chord, and advance() clears it; a pass therefore only ever
+   judges emissions of the step being scheduled, against the chord track (50f-chordtrack.js: chordAt + legal).
+   Each part's funnel asks its pass first; null from the pass means the funnel's own fallback decides (chordFix
+   for bass/strings, emit-as-dealt for keys, chordFix for the hook's off/home population only).
+
+   | Part    | Pass file        | Pass entry      | Funnel (42-voices.js) | Judges |
+   |---------|------------------|-----------------|-----------------------|--------|
+   | keys    | 50g-keypass.js   | keysPassSegs    | keysNote              | every keys tone at every step it sounds |
+   | hook    | 50h-hookpass.js  | hookPassSegs    | leadNote              | every hook tone (following/reshaping population) |
+   | strings | 50i-strpass.js   | strPassLine / strChordPlan | hsNote / keysNote (forceStr) | the high line per emission; held chords per chord |
+   | bass    | 50j-basspass.js  | bassPassSegs    | bassNote              | the bass pitch at every step it rings |
+   | guitar  | 50k-gtrpass.js   | gtrPassStroke   | chankHit (here)       | every tone of a dealt stroke at every step it rings |
+   Strings voicings (50i2-strvox.js strVoxSegs) ride the strings pass's context. mayAlter / mayAlterPat gate
+   every pass: user material is never judged. */
 const sd = () => 60 / S.bpm / 4;
 const SEQ_BASS = ['moog', 'pulse'];
 /* PENTA: the hook avoids the 2nd and 6th of the scale (minor/major pentatonic), the safest notes over any chord */
@@ -2036,8 +2053,8 @@ const PLAY = {
         fe = fv < 0.2 ? 0 : fv < 0.6 ? 8 : 4;
       if (fe && x.bs >= 12 && x.bar % fe === fe - 1 && S.mineWriting !== 'chank' && pownMay('chank', x)) {
         const ci = x.ci,
-          gp = mayAlterPat('chank') && gtrPassOn() ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6: the guitar pass, in chankHit */,
-          v = mayAlterPat('chank') && !gp ? gtrVoicing(ci).map(m => gtrGuard(m, ci)) : gtrVoicing(ci) /* CHANK CHORD GUARD */,
+          gp = mayAlterPat('chank') ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6: the guitar pass, in chankHit */,
+          v = gtrVoicing(ci) /* the pass judges the stroke in chankHit; gtrGuard no longer pre-fixes the voicing (CLEANUP STAGE 2) */,
           t = x.t + x.f('chank') + x.sw,
           h = x.hv();
         if (x.bs < 14) {
@@ -2075,7 +2092,7 @@ const PLAY = {
       const cl = x.turn && x.bs >= 14 ? x.nci : x.ci;
       chankHit(
         x.t + x.f('chank') + x.sw + x.jit() * 0.4,
-        mayAlter(e) && !gtrPassOn() ? [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)].map(m => gtrGuard(m, cl)) : [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)] /* CHANK CHORD GUARD: a dealt line/pedal note is re-checked against the chord that actually sounds (cl); mayAlter keeps user notes untouched */,
+        [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)] /* a dealt line/pedal note is posted as written; the guitar pass judges dealt strokes in chankHit, and gtrGuard still re-checks the band devices' own posts (CLEANUP STAGE 2 deleted the gtrGuard arm that used to sit here on GTRPASS_OLD) */,
         'l',
         e.up,
         (e.v || 1) *
@@ -2084,7 +2101,7 @@ const PLAY = {
             ? 0.6
             : 1) /* v1.108 a line note on a chord stab steps back */,
         (e.len || 1) * x.d * 0.95 * kn('chank', 'ring', 1),
-        mayAlter(e) && mayAlterPat('chank') && gtrPassOn() ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6 */
+        mayAlter(e) && mayAlterPat('chank') ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6 */
       );
       return;
     }
@@ -2109,7 +2126,7 @@ const PLAY = {
     if (SYN('lock') && x.on('drums')) vg *= hat ? (dh.oh ? 1.1 : 0.9 + 0.2 * Math.min(1, hat)) : 0.86;
     const tg = x.t + (hat ? x.f('hat') : x.f('chank')) + x.sw + x.jit() * (hat ? 0.25 : 0.5),
       gv0 = gtrVoicing(ci, sus),
-      gpS = mayAlterPat('chank') && mayAlter(e) && gtrPassOn() ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6: the guitar pass, in chankHit */,
+      gpS = mayAlterPat('chank') && mayAlter(e) ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6: the guitar pass, in chankHit */,
       gv = mayAlterPat('chank') && !gpS ? gv0.map(m => gtrGuard(m, ci)) : gv0; /* CHANK CHORD GUARD: strokes are pitched from the follow chord; the sounding chord (ci, incl. the turn window) is the law */
     if (
       (k === 'R' || k === 'r') &&
@@ -3677,40 +3694,19 @@ function autoW(p, e, s, sl) {
   if (p === 'hstr') return e.bt ? hookBtPitch(e.bt, wc, e.base || 76) : null;
   return hookPitchRaw(e, wc, s);
 }
-/* v1.862 HOOK IN KEY (Wim 2026-12-15: "check if the hook gets shifted half a note"; Claude measured it, Wim: "fix
-   them now"). Reshape judged a hook note against a FIXED scale per chord type that ignores the song's key (in C minor
-   the home 7sus4 got C mixolydian), so in-key notes were pushed a half step every bar and some moves landed OUT of key;
-   and hooks with no follow mode were transposed with every chord. Now: the written note (over the home chord) stays
-   when it is in the key or a chord tone, unless it is an avoid note (a semitone above a chord tone) that is held or on
-   the beat — short passing notes between beats keep the spice. A misfit moves to the nearest note that fits both the
-   key and the chord. Hooks without a follow mode reshape this way too; arp and stab hooks keep following the chords.
-   An explicit FOLLOW setting still wins. */
-function hookFitSet(ci) {
-  const key = SCALE.map(x => (((x + S.key) % 12) + 12) % 12),
-    ct = chordPcs(ci).map(x => (((S.key + x) % 12) + 12) % 12),
-    ok = [...new Set([...key, ...ct])].filter(pc => ct.includes(pc) || !ct.some(c => (pc - c + 12) % 12 === 1));
-  return { key, ct, ok: ok.length ? ok : ct };
-}
-function hookReshape(e, ci, s) {
-  const base = hookPitchRaw(e, S.slots[0], s),
-    pc = ((base % 12) + 12) % 12,
-    F = hookFitSet(ci);
-  if (F.ct.includes(pc)) return base;
-  const avoid = F.ct.some(c => (pc - c + 12) % 12 === 1),
-    passing = (e.len || 1) <= 1 && s % 4 !== 0;
-  if (F.key.includes(pc) && (!avoid || passing)) return base;
-  return nearestPc(base, F.ok);
-}
+/* v1.862 HOOK IN KEY lived here: hookFitSet + hookReshape judged a hook note against a fixed scale per chord
+   type. SIMPLIFICATION STEP 3 (2026-12-17) retired that judgement into the hook resolution pass
+   (50h-hookpass.js), leaving hookReshape's un-judged base below; CLEANUP STAGE 2 (2026-12-20) deleted both
+   functions with the HOOKPASS_OLD restore — the pass judges at emission, and this is the only path. */
 function hookPitchOf(e, ci, s) {
   if (e.anch) return autoW('lead', e, s); /* ANCHOR: the pinned note holds the pitch it was written at */
   if (e.auto) return autoPin(autoW('lead', e, s), ci, s % 4 === 0); /* v1.846 AUTO ⚓ */
   if (!followModeSet('lead') && !hookStayCard() && e.c != null && !['arp', 'stab'].includes(hookKind()))
-    /* SIMPLIFICATION STEP 3: hookReshape's judgement retired into the hook
-       resolution pass (50h-hookpass.js). Under the pass the scored pitch is
-       hookReshape's own base — the written pitch over the home chord — with
-       no judgement applied here; the pass judges it at emission against the
-       chord track. HOOKPASS_OLD restores hookReshape's judgement (v1.893). */
-    return HOOKPASS_OLD ? hookReshape(e, ci, s) : hookPitchRaw(e, S.slots[0], s);
+    /* SIMPLIFICATION STEP 3 + CLEANUP STAGE 2: the scored pitch is the
+       written pitch over the home chord, with no judgement applied here;
+       the hook resolution pass (50h-hookpass.js) judges it at emission
+       against the chord track. */
+    return hookPitchRaw(e, S.slots[0], s);
   const m = hookPitchRaw(e, ci, s);
   if (!followMode('lead')) return m;
   return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));
