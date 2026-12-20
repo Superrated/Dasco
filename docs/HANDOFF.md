@@ -56,8 +56,8 @@ read GitHub's Chrome run with `sh tools/ci.sh`; batch small fixes. Open: replace
 sounds and mix sound good; Dasco's own notes are picked out blind three of three. Wim: the give-away is **the hook and the parts
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
 
-**Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js):** the two ITALO synth-arp
-items (seat-arp-*). The v2.002 forty were rated 40/40 on 2026-12-20 (`docs/listening/today-2026-12-20-v2.002-chords-juno-brass.txt`)
+**Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js):** nothing; the queue is
+empty (the synth-arp pair was judged in the chat, 1-1, see `docs/handoffs/cleanup.md`). The v2.002 forty were rated 40/40 on 2026-12-20 (`docs/listening/today-2026-12-20-v2.002-chords-juno-brass.txt`)
 and acted on in v2.004: wins stay or became defaults (VA POLY in tune strong; pad under the stabs `KBEDSND` now ON; DEEP DESCENT;
 m7/maj7 house stabs; AMP; bark; phaser in tempo strong; SPACE both; rolled chords; piano velocity layers; JUNO PLUCK = the
 106 pluck now; PHYSICAL BRASS x3; SCALE DEAL x3), losses switched off (the chords' echo `KECHO_OFF` true, lost strongly;
