@@ -294,6 +294,8 @@ function cuesSave() {
 /* called when a record is put in the groove: your own cues for it, else the dig's three cuts as A to C */
 function cuesInit() {
   if (!DIG) return;
+  DIG.slots = null;
+  S.cueBuild = false;
   const sr = DIG.buf.sampleRate,
     saved = DIG.id && cueStore()[DIG.id];
   if (saved && saved.some(Boolean)) {
@@ -339,6 +341,43 @@ function cueClear(i) {
   if (!DIG || !DIG.cues) return;
   DIG.cues[i] = null;
   cuesSave();
+}
+/* v2.023 BUILD A LOOP FROM CUES: the 2-bar loop is four half bars; each slot plays the half bar from one cue (the same place inside that
+   cue's own two bars, so a bar-one piece stays a bar-one piece), an empty slot plays the current cut. Pieces from cues with another tempo are
+   stretched to the loop's length (the cut fit moves a cue's tempo by 3.5 % at most), and each join gets a 2 ms fade so no click. */
+function cuesBuild(A, B, sr, N) {
+  const sl = DIG.slots,
+    half = Math.floor(N / 4),
+    L = new Float32Array(N),
+    R = new Float32Array(N),
+    fd = Math.round(sr * 0.002);
+  for (let i = 0; i < 4; i++) {
+    const c = sl[i] >= 0 ? cueAt(sl[i]) : null,
+      loopCue = c && (c.kind || 'loop') === 'loop',
+      start = loopCue ? c.s : DIG.st,
+      bpm = loopCue && c.bpm ? c.bpm : DIG.bpm,
+      nat = ((2 * 60) / bpm) * sr;
+    let s0 = start + i * nat;
+    s0 = Math.max(0, Math.min(A.length - nat - 2, s0));
+    for (let j = 0; j < half; j++) {
+      const x = s0 + (j * nat) / half,
+        i0 = Math.floor(x),
+        f = x - i0,
+        g = Math.min(1, j / fd, (half - 1 - j) / fd);
+      L[i * half + j] = (A[i0] * (1 - f) + (A[i0 + 1] || 0) * f) * g;
+      R[i * half + j] = (B[i0] * (1 - f) + (B[i0 + 1] || 0) * f) * g;
+    }
+  }
+  return { L, R };
+}
+function cueSlotSet(slot, cue) {
+  DIG.slots = DIG.slots || [-1, -1, -1, -1];
+  DIG.slots[slot] = cue;
+  alignMoved();
+}
+function cueSlotsClear() {
+  DIG.slots = null;
+  alignMoved();
 }
 function drawCueView(cv) {
   const g = cv.getContext('2d'),
@@ -396,7 +435,13 @@ function cuesPanel(p) {
     b.setAttribute('aria-label', c ? 'Cue ' + CUE_NAMES[i] + ', jump to it' : 'Empty cue ' + CUE_NAMES[i] + ', set it here');
     b.addEventListener('click', () => {
       ensureAudio();
-      if (c) cueJump(i);
+      if (S.cueBuild && c) {
+        /* BUILD: the pad fills the chosen slot, then the next slot is ready */
+        const sl = S.cueSlot || 0;
+        cueSlotSet(sl, i);
+        S.cueSlot = (sl + 1) % 4;
+        sgtSay('Half bar ' + (sl + 1) + ' now plays from cue ' + CUE_NAMES[i] + '.');
+      } else if (c) cueJump(i);
       else {
         cueSet(i);
         sgtSay('Cue ' + CUE_NAMES[i] + ' set here.');
@@ -437,12 +482,51 @@ function cuesPanel(p) {
       },
       'kset'
     ),
-    act('✂ ALIGN', () => {
-      S.smpPage = 'align';
-      redo();
-    }, 'kset')
+    act(
+      S.cueBuild ? '🧱 BUILD ✓' : '🧱 BUILD',
+      () => {
+        if (DIG.kind && DIG.kind !== 'loop') {
+          sgtSay('Building needs a record with a steady beat.');
+          return;
+        }
+        S.cueBuild = !S.cueBuild;
+        S.cueSlot = 0;
+        sgtSay(
+          S.cueBuild
+            ? 'Build a loop: pick a half bar, tap a cue, and it plays from there.'
+            : 'Build closed. The loop you made keeps playing.'
+        );
+        redo();
+      },
+      S.cueBuild ? 'on' : 'kset'
+    )
   );
   box.append(r2);
-  box.append(el('small', 'alhint', 'Tap the record to move the cut, ＋ CUE HERE to keep the spot, a lettered pad to jump back.'));
+  if (S.cueBuild) {
+    const sl = DIG.slots || [-1, -1, -1, -1],
+      sr2 = el('div', 'srow2 playrow cueslots');
+    for (let k = 0; k < 4; k++) {
+      const b = el('button', 'ksmp cueslot' + ((S.cueSlot || 0) === k ? ' on' : ''));
+      b.append(el('small', '', 'HALF BAR ' + (k + 1)), el('b', '', sl[k] >= 0 ? CUE_NAMES[sl[k]] : '·'));
+      b.addEventListener('click', () => {
+        S.cueSlot = k;
+        redo();
+      });
+      sr2.append(b);
+    }
+    box.append(sr2);
+    box.append(
+      act(
+        '✕ BACK TO ONE CUT',
+        () => {
+          cueSlotsClear();
+          S.cueSlot = 0;
+          sgtSay('Back to one cut.');
+          redo();
+        },
+        'kset'
+      )
+    );
+  } else box.append(el('small', 'alhint', 'Tap the record to move the cut, ＋ CUE HERE to keep a spot, a pad to jump. 🧱 BUILD makes a loop from several cues.'));
   return box;
 }

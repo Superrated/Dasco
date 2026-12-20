@@ -874,13 +874,20 @@ async def sampler_align_and_cues(b, url):
       const st0=DIG.st;cueSet(3);cueJump(1);const st1=DIG.st;cueJump(3);o.cueBack=Math.abs(DIG.st-st0)<2;o.cueMoved=Math.abs(st1-st0)>1000;
       o.saved=(cueStore()['rec-align']||[]).filter(Boolean).length;cueClear(3);o.cleared=!DIG.cues[3];cueSet(5);
       digShow(DIG,'stash');o.reshow=DIG.cues.map(c=>c?1:0).join('');
-      S.smpPage='cues';drawKnobs('sample');o.pads=document.querySelectorAll('#wknobs .cuepad').length;o.fit=document.scrollingElement.scrollHeight<=innerHeight+1;stop();return o}''')
+      /* BUILD: slots 1 and 3 from cue A (0), slots 2 and 4 from cue B (1): a loop of the same length that differs from the plain cut */
+      const plain=SMP.buf.getChannelData(0).slice(),nPlain=plain.length;cueSlotSet(0,0);cueSlotSet(1,1);cueSlotSet(2,0);cueSlotSet(3,1);
+      const bl=SMP.buf.getChannelData(0);let diff=0,bad=0;for(let i=0;i<bl.length;i++){if(!isFinite(bl[i]))bad++;diff+=Math.abs(bl[i]-(plain[i]||0))}
+      o.build={same:bl.length===nPlain,bad,diff:diff>1,slots:DIG.slots.join(''),read:alignRead()&&alignRead().hits.length>0};
+      cueSlotsClear();o.unbuilt=!DIG.slots&&SMP.buf.length===nPlain;
+      S.smpPage='cues';S.cueBuild=true;drawKnobs('sample');o.slotBtns=document.querySelectorAll('#wknobs .cueslot').length;o.buildFit=document.scrollingElement.scrollHeight<=innerHeight+1;S.cueBuild=false;drawKnobs('sample');o.pads=document.querySelectorAll('#wknobs .cuepad').length;o.fit=document.scrollingElement.scrollHeight<=innerHeight+1;stop();return o}''')
     check(not r['beatless'] and r['cues0'] == 3, f"3 cuts are cues A-C: {r}")
     check(r['off'] <= -35 and abs(r['after']) <= 8, f"45 ms off is read ({r['off']} ms) and put back ({r['after']} ms): {r}")
     check(r['bpmBack'] and abs(r['afterDrift']) <= 10, f"a tempo 2 % off is bent back: {r}")
     check(r['tabs'] == 'SOUND,RHYTHM,ALIGN,CUES,TOOLS' and abs(r['tap']) <= 8, f"tabs and tap-to-snap: {r}")
     check(r['cueBack'] and r['cueMoved'] and r['saved'] == 4 and r['cleared'] and r['reshow'].startswith('111') and r['reshow'][5] == '1' and r['reshow'][3] == '0', f"cues: {r}")
     check(r['pads'] == 8 and r['fit'], f"eight pads and the screen fits the phone: {r}")
+    check(r['build']['same'] and r['build']['bad'] == 0 and r['build']['diff'] and r['build']['slots'] == '0101' and r['unbuilt'], f"a loop built from cues: {r['build']} {r['unbuilt']}")
+    check(r['slotBtns'] == 4 and r['buildFit'], f"four half-bar slots and the screen fits: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

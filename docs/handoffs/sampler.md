@@ -16,6 +16,10 @@ resampling his own groove). Code: `49h-align-cues.js` (new), `46h-sample-screen.
 - CUES tab: whole-record overview with lettered markers (tap = move the cut, snapped to a hit), eight pads A-H (tap a lit pad = jump,
   tap an empty pad = set it here), ＋ CUE HERE / ↻ SAVE HERE / ✕ CLEAR. The dig's three cuts are cues A-C until you save your own;
   cues are kept per record id in localStorage `discodasco_cues` (seconds + tempo + kind) and come back with the stash. Flag `CUES_OFF`.
+- 🧱 BUILD (v2.023, CUES tab; Wim: half bars, slots): the 2-bar loop is four half bars; tap a slot, then a cue pad, and that half bar plays from the cue
+  (same place inside the cue's own two bars, tempo-stretched to the loop, 2 ms fades at the joins); an empty slot plays the current cut;
+  ✕ BACK TO ONE CUT clears. `cuesBuild` is called from `digCut` (49b) when `DIG.slots` is set; slots live on `DIG` only (the built loop itself is
+  stored like any loop). Loop records only (beatless records keep one cut). ALIGN's nudge moves only the empty slots (a cue keeps its own alignment).
 - MY SONG is now RESAMPLE (it already records the band or one layer: FROM: BAND ▸).
 - Tests: `sampler_align_and_cues` (Chrome), the ADJUST strings in `dig_ahead_variety_and_stash` and `song_file_cut_like_a_record`.
 

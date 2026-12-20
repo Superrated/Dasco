@@ -339,6 +339,14 @@ function digCut() {
     DIG.st = Math.max(0, Math.min(buf.length - N, Math.round(DIG.st)));
     L = A.slice(DIG.st, DIG.st + N);
     R = B.slice(DIG.st, DIG.st + N);
+    /* v2.023 a loop built from cues: each half bar comes from the cue in its slot (49h-align-cues.js) */
+    if (DIG.slots && DIG.slots.some(x => x >= 0)) {
+      const bl = cuesBuild(A, B, sr, N);
+      if (bl) {
+        L = bl.L;
+        R = bl.R;
+      }
+    }
   } else {
     /* no beat to fit: the sound keeps its own speed. Two bars at YOUR tempo are filled with it: a short hit on beat 1 of each bar (STAB), or one long piece (HELD CHORD, PHRASE) */
     N = Math.round(((8 * 60) / S.bpm) * sr);
