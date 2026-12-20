@@ -5,7 +5,7 @@ this file. Code: `styleDealKeyScale` / `STYLE_SCALES` (46a-cards.js, the STYLE c
 `VIBES` (46a-cards.js, the progression deal), `applyScale` (00-core.js, the degree -> chord build), `WORLD_SCALES`
 (46-cards-data.js, old KEY step) and the flat draw in `newLoop` (46e).
 
-## NEXT CHAT STARTS HERE (next: stage 2)
+## NEXT CHAT STARTS HERE (next: Wim's ear on stage 2, then stage 3)
 
 **Stage 1 — the progression guard: DONE, beta v2.001 (2026-12-20).** `progDim` / `PROGDIM_OLD` (46a-cards.js): vibePick
 and the memory chord cards (47-groove.js stepInsert, drawn then filtered) skip a card whose slot chord other than CH[18] is
@@ -19,7 +19,30 @@ unchanged); `keys_resolution_pass_verdicts` and `arranger_articulation_marks` de
 held the faults the guard removes). Note for other lanes: fresh f105..f128 were dealt with PROGDIM_OLD (the v2.002 SYNTH ARP
 items took f107 and f110 from it; `answer_step_deal_and_items` fails on that commit, not on this lane's).
 
-**Stage 2 — the weights + major-home progressions.**
+Wim's ear (beta v2.004): the guard won 3 of 3 (two slight, one strong); it stays on.
+
+**Stage 2 — DONE, beta v2.007 (2026-12-20).** `SCALE_W` / `scaleWeights` / `scaleDraw` (46a-cards.js), flag `SCALEW_OLD`:
+the STYLE card (`styleDealKeyScale`), the old KEY step (`dealKeys`: REVIEW, the sheets, TODAY's seeded deals; the STYLE
+card's world first, else the pack's, `cosmic` -> ITALO, `ny` -> HOUSE) and `newLoop` (the four worlds pooled) deal from the
+one table, one random number per scale as before. Eight major-home cards appended to `VIBES` (`maj: 1`; `w` = the pack
+worlds whose `vibes` lists take them), flag `MAJHOME_OFF`: SUNNY SIDE (I-I-IV-IV triads), BACK PORCH (I-bVII-IV, mixolydian
+only by the guard), GLIDE HOME (Imaj7-IVmaj7, 2 bars each), RADIO DAYS (I-vi-IV-V), FILTER TURN (I-vi-ii-V, HOUSE), HOME
+TWO-FIVE (ii-V-I on the scale's own V), STEP SHUTTLE (I-ii), ROYAL ROAD (IV-V-iii-vi, ionian only by the guard). The plan's
+plain I-IV was already dealt in major (MOODY / TRIAD SHUTTLE are [0,2,0,2]) and TWO-FIVE's fixed V7 already reads ii-V7-I
+there, so the new cards are shapes no card had. Also: dealNoTwins tries a candidate on a sound already in the deal before
+a detected twin stays (a perc twin the new dice exposed in `hunt_fix_dealinsert_fallback`).
+Numbers (200 lab deals, same seeds, `SCALEW_OLD;MAJHOME_OFF` vs as shipped): dealt shares match the table; grooves looping
+a half-diminished chord 0 -> 0; out-of-key bass 4.53 -> 4.32, keys 1.55 -> 1.01, guitar 1.50 -> 1.11, hook 0.63 -> 0.88,
+strings 2.10 -> 1.11; rubs 0.88 -> 0.97 and tritones 0.41 -> 0.49 per 100 pairs. Dorian carries the tritones (its own
+b3-6 tritone, now dealt in LIVE too); major grooves are the cleanest (about 0.2). The major-home cards alone: tritones
+0.48 -> 0.49, rubs 0.87 -> 0.97, fewer notes held over a change. Scorecard unchanged (saved grooves keep scale and chords).
+Major-home cards turn up in about 1 fresh groove in 30 (the keys step often KEEPs the STYLE card's progression).
+TODAY: `scalew-f145-live` (mixolydian -> aeolian), `scalew-f149-italo` (dorian -> aeolian), `scalew-f150-french` (aeolian
+-> ionian): two whole fresh grooves from one seed, f129..f140 dealt with `SCALEW_OLD;MAJHOME_OFF`, f141..f152 as shipped
+(kind `scalew`, side false = `grvA`); `majhome-f142-live` (RADIO DAYS vs the same seed's old pick [0,8,0,10], kind
+`majhome`). Seeded older items deal with both flags set. Waits for Wim's ear; both flags stay on.
+
+The stage 2 plan as written:
 - One table replaces `STYLE_SCALES` (two scales) and `WORLD_SCALES` and the `newLoop` flat draw:
   LIVE ionian 35 mixolydian 25 dorian 20 aeolian 20; BOOGIE 15 / 25 / 30 / 30; ITALO 10 / 5 / 15 / 70; HOUSE 25 / 5 / 30 / 40.
   Harmonic minor and phrygian never dealt (buttons stay). Keys unchanged (`STYLE_KEYS`). Flag `SCALEW_OLD`.
