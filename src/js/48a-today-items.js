@@ -2709,6 +2709,30 @@ const TODAY = [
     sides: [true, false],
     grv: 'f77'
   },
+  /* KEYS SPACE (Wim 2026-12-20, "How about reverb?" -> "1 and 2"): the keys' reverb per sound and a pre-delay on its send
+     (KSPACE_OFF). One stab groove (drier) and one string-machine groove (wetter). Fresh f94, f102. */
+  {
+    id: 'kfx-space-f94-live',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · LIVE: THE CLAV DRIER AND IN FRONT',
+    q: 'A new LIVE groove on clavinet stabs, the same notes on both sides. On one side the keys sit in the reverb as before. On the other a stab instrument gets less reverb, and the reverb starts a 32nd after each stab, so the attack stays dry and in front and the tail blooms behind it. Which groove would you rather hear again?',
+    kind: 'keysfx',
+    fx: 'space',
+    on: 'DRIER, TAIL BEHIND',
+    sides: [true, false],
+    grv: 'f94'
+  },
+  {
+    id: 'kfx-space-f102-french',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · HOUSE: THE STRING MACHINE WETTER',
+    q: 'A new HOUSE groove on a string machine, the same notes on both sides. On one side the keys sit in the reverb as before. On the other a held string sound gets more reverb, and the reverb starts a 32nd after each chord, so the chord stays clear and the room opens behind it. Which groove would you rather hear again?',
+    kind: 'keysfx',
+    fx: 'space',
+    on: 'WETTER, TAIL BEHIND',
+    sides: [true, false],
+    grv: 'f102'
+  },
   /* JUNO LANE stage 1 (2026-12-20, beta): the hook voice's Juno features (PWM from the LFO or the envelope, the 4-step
      HPF, chorus I / II / I+II, one ADSR for filter and amp) heard in Dasco's own Juno-106-style sounds, each against
      the sound it would replace. Same notes on both sides, only the hook sound changes. Fresh f84, f83, f61. */
@@ -2997,6 +3021,8 @@ const TODAY_KEEP = [
   'kfx-pedal-f70-live',
   'kfx-echo-f72-french',
   'kfx-phase-f77-italo',
+  'kfx-space-f94-live',
+  'kfx-space-f102-french',
   'juno-poly-f84-french' /* JUNO LANE stage 1 (2026-12-20): fresh f84, f83, f61 */,
   'juno-pluck-f83-italo',
   'juno-lead-f61-live',
@@ -3046,6 +3072,8 @@ const TODAY_NOW = [
   'kfx-pedal-f70-live',
   'kfx-echo-f72-french',
   'kfx-phase-f77-italo',
+  'kfx-space-f94-live',
+  'kfx-space-f102-french',
   /* JUNO LANE stage 1 */
   'juno-poly-f84-french',
   'juno-pluck-f83-italo',

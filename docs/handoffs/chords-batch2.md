@@ -336,4 +336,12 @@ Nothing is built on the LIGHT engine except the drive (no oversampling there).
 (M1 PIANO, held), `kfx-echo-f72-french` (HOUSE PIANO on f72), `kfx-phase-f77-italo` (JUNO PAD). Fresh batch f81..f104 appended
 (`48e-fresh-grooves-81.js`; f81..f89 came out as the same deals as f72..f80, the dealer repeats with these seeds: use f90 on).
 
-Next: Wim's ear on the six; then per-sound defaults by ear, and whether the AMP should reach the organs / clavs.
+**KEYS SPACE (beta v1.987, Wim: "How about reverb?" -> "1 and 2"):** no second reverb (the shared one is among the heaviest
+nodes). `KSPACE_OFF` (= one 0.4 for every keys sound, no wait): (1) the keys' SPACE default per sound (`KSPACE_DEF`: pianos 0.25,
+clavs / SQUELCH 0.2, brass 0.3, DEEP STAB 0.25, POLY 0.35, Rhodes / DX / PHASER E.PIANO 0.4, Wurli / organ 0.35, MEAN ORGAN 0.3,
+vibes 0.45, 8-BIT STRINGS 0.5, pad / string machine 0.55, choir 0.6; a SPACE set by hand wins; the knob's double-tap reset follows);
+(2) the keys' reverb send waits a 32nd (35-60 ms, 60 at 116-124 BPM) before the plate (`kspacePreNode`, one DelayNode). Renders,
+keys solo: f94 clav send 0.4 -> 0.2, f102 string machine 0.4 -> 0.55 (+1.2 dB: the extra reverb), f97 Rhodes unchanged.
+TODAY `kfx-space-f94-live`, `kfx-space-f102-french` (fresh f94, f102).
+
+Next: Wim's ear on the eight; then per-sound defaults by ear, and whether the AMP should reach the organs / clavs.

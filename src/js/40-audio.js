@@ -1107,7 +1107,9 @@ function ensureAudio() {
       if (p === 'bass') return;
       M.plSend[p] = G(0);
       M.ecSend[p] = G(0);
-      M.post[p].connect(M.plSend[p]).connect(M.plate);
+      /* CHORDS stage D, KEYS SPACE: the keys' reverb send goes through a short pre-delay (kspacePre, 50m-keys-fx.js) */
+      if (p === 'keys') M.post[p].connect(M.plSend[p]).connect(kspacePreNode()).connect(M.plate);
+      else M.post[p].connect(M.plSend[p]).connect(M.plate);
     });
     setSpace();
     M.hkPl = G(0);
@@ -1532,7 +1534,12 @@ function keysBodySet() {
   M.keysBody.gain.setTargetAtTime(c ? c[1] : 0, ctx.currentTime, 0.05);
   setDrive('keys');
 }
-const spaceOf = p => (S.pspace && S.pspace[p] != null ? S.pspace[p] : SPACE_DEF[p]);
+const spaceOf = p =>
+  S.pspace && S.pspace[p] != null
+    ? S.pspace[p]
+    : p === 'keys' && !KSPACE_OFF
+      ? kspaceDef()
+      : SPACE_DEF[p]; /* CHORDS stage D: the keys' SPACE default per sound (50m-keys-fx.js) */
 function setDrive(p) {
   if (!M.drv || !M.drv[p]) return;
   const g = gritOf(p),

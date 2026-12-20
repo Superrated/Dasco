@@ -60,7 +60,7 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   deals, only when the user swaps the strings card. TODAY `kbed2-*`. Next: **stage C2, HOUSE harmony** (m7/m9 palette, softened dominant, 3-4 progression cards; spec in
   the lane file), then stage D (Rhodes bark, piano pedal). **Stage D on beta v1.985** (`50m-keys-fx.js`): AMP (`KAMP_OFF`), ECHO
   (`KECHO_OFF`), house-piano compression (`KCOMP_OFF`), phaser in tempo (`KPHASE_OLD`), Rhodes bark (`KBARK_OLD`), piano pedal
-  (`KPEDAL_OFF`), all on; TODAY `kfx-*` (6). Next: Wim's ear.
+  (`KPEDAL_OFF`), all on; v1.987 keys reverb per sound + send pre-delay (`KSPACE_OFF`); TODAY `kfx-*` (8). Next: Wim's ear.
 - **Bass cards** (`docs/handoffs/bass-cards.md`): rewrite kept (v1.940), pins off, ITALO AIR on moving pulses.
 - **Align-to-corpus** (`docs/align-to-corpus-plan.md`, stages A-G, ended v1.932): A one owner per phrase end, B eight
   bars, E the layers agree (`HARM`), F the hook moves by step, G guitar variety on; C off by Wim's ear; D bass/chords spread

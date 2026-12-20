@@ -30,7 +30,41 @@ let KAMP_OFF = false,
   KCOMP_OFF = false,
   KPHASE_OLD = false,
   KBARK_OLD = false,
-  KPEDAL_OFF = false;
+  KPEDAL_OFF = false,
+  KSPACE_OFF = false;
+/* KEYS SPACE (Wim 2026-12-20, "How about reverb?" -> "1 and 2"): no second reverb (the shared one is among the engine's heaviest
+   nodes). (1) The keys' SPACE default follows the sound: stab instruments drier and in front, pads and string machines wetter,
+   electric pianos in between (a SPACE you set yourself still wins). (2) The keys' reverb send waits a 32nd (35-60 ms) before
+   the reverb: the attack stays dry and in front, the tail blooms behind it. KSPACE_OFF = one 0.4 for every sound, no wait. */
+const KSPACE_DEF = {
+  piano: 0.25,
+  m1piano: 0.25,
+  clav: 0.2,
+  fmclav: 0.2,
+  brass: 0.3,
+  vasyncs: 0.25,
+  squelch: 0.2,
+  vapoly: 0.35,
+  rhodes: 0.4,
+  wurli: 0.35,
+  dxep: 0.4,
+  fmep: 0.4,
+  vibes: 0.45,
+  organ: 0.35,
+  meanorgan: 0.3,
+  bitstr: 0.5,
+  pad: 0.55,
+  choir: 0.6,
+  strings: 0.55
+};
+const kspaceDef = () => KSPACE_DEF[keysKind()] ?? 0.4;
+const kspacePre = () => (KSPACE_OFF ? 0 : clamp(sd() / 2, 0.035, 0.06));
+function kspacePreNode() {
+  const d = ctx.createDelay(0.2);
+  d.delayTime.value = kspacePre();
+  (M.kfx || (M.kfx = {})).spPre = d;
+  return d;
+}
 const KFX_EP = new Set(['rhodes', 'wurli', 'dxep', 'fmep']),
   KFX_PIANO = new Set(['piano', 'm1piano']);
 /* AMP default per sound: [knob default, how much of the knob is trem (0..1), how much is drive (0..1)] */
@@ -220,6 +254,7 @@ function kfxApply(t) {
     K.ecSend.gain.setTargetAtTime(v, tt, 0.05);
   }
   kfxTimes(tt);
+  setSpace(); /* KEYS SPACE: the keys' send follows the sound's default */
 }
 /* the Rhodes autopan's depth: its own LFO keeps running, its depth node goes to 0 while AMP plays a Rhodes */
 function kfxRhodesPan(t, quiet0) {
@@ -229,6 +264,8 @@ function kfxRhodesPan(t, quiet0) {
 /* tempo: the echo's time follows the BPM (set when it changes) */
 function kfxTimes(t) {
   const K = M.kfx;
+  if (K && K.spPre && Math.abs(K.spPre.delayTime.value - kspacePre()) > 1e-4)
+    K.spPre.delayTime.setTargetAtTime(kspacePre(), t, 0.02);
   if (!K || !K.ecDl) return;
   const v = Math.min(1.4, 3 * sd()); /* a dotted 8th */
   if (Math.abs(K.ecDl.delayTime.value - v) > 1e-4) K.ecDl.delayTime.setTargetAtTime(v, t, 0.02);
@@ -308,6 +345,7 @@ function keysFxSet(fx, on) {
   if (fx === 'phase') KPHASE_OLD = off;
   if (fx === 'bark') KBARK_OLD = off;
   if (fx === 'pedal') KPEDAL_OFF = off;
+  if (fx === 'space') KSPACE_OFF = off;
   if (ctx) {
     try {
       applySounds();
