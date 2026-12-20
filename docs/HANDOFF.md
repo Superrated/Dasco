@@ -23,6 +23,7 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 `docs/music-guide.md`. Per-batch detail lives in the lane files and commit messages; older batches in the archive.
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first; full per-batch detail in the lane files and the 2026-12-20 archive)**
+- **SOUND TEN** (`docs/handoffs/sound-ten.md`, Wim 2026-12-20): ten sound improvements queued for the roadmap, none built — kick sub, bass weight, punchier bass notes, guitar level, FM 2-5 kHz, strings up high, hook trumpet, narrower mids, depth, loudness calibration. Start with 1, 2, 5.
 - **FUN FIRST** (`docs/handoffs/fun-first.md`, Wim 2026-12-20): **batch one (MUTATE) on beta v2.011** — the accidents
   dial on the pitched layers' PLAY page (`50n-mutate.js`, flag `MUTATE_OFF`), TODAY `mut-*` items ask the pick plus
   "did it spark an idea?". Next: Wim's ear, then batch two (SURPRISE ME, keep an accident as a card).
