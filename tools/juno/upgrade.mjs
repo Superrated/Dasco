@@ -34,6 +34,9 @@ if (process.argv[1] && process.argv[1].endsWith('upgrade.mjs')) {
     const T = M[ref], O = H[id];
     if (!T || !O) throw new Error('missing ' + (T ? id : ref));
     const P = JSON.parse(JSON.stringify(T.patch));
+    /* the 11 stage 2b picks stay as rated in TODAY: the stage 1+ params (dco, triangle LFO, negative envelope) are left
+       off them, so a re-run writes the same patches. New imports (LOAD BANK, the next upgrades) get them. */
+    delete P.dco; if (P.jl) delete P.jl.w; if (P.fe < 0) P.fe = 0;
     P.n = O.n; P.era = O.era;
     for (const k of ['vel', 'gl', 'pl', 'ev']) if (O[k] != null) P[k] = O[k]; else delete P[k];
     P.lp = 3.5; P.fb = O.fb || 'juno';

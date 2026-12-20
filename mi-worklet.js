@@ -668,7 +668,10 @@ class HookVoice {
     /* v1.0: glide starts from the last hook note played (not from whatever this voice played before) */
     this.glide = gl ? 1 - Math.exp(-1 / (gl * 0.35 * SR)) : 1; this.hz = gl && fromHz ? fromHz : this.target; this.age = 0;
     const d = P.drift || 0; this.dc = Math.pow(2, (Math.random() - 0.5) * d * 12 / 1200); this.dcut = 1 + (Math.random() - 0.5) * d * 0.25;
-    if (!this.env.stage) { for (let i = 0; i < 12; i++) { this.ph[i] = Math.random(); this.sp[i] = 0; } this.fl.s1 = this.fl.s2 = this.fl.s3 = this.fl.s4 = 0; this.fr.s1 = this.fr.s2 = this.fr.s3 = this.fr.s4 = 0; this.zl.clear(); this.zr.clear(); }
+    if (!this.env.stage) { for (let i = 0; i < 12; i++) { this.ph[i] = Math.random(); this.sp[i] = 0; } this.fl.s1 = this.fl.s2 = this.fl.s3 = this.fl.s4 = 0; this.fr.s1 = this.fr.s2 = this.fr.s3 = this.fr.s4 = 0; this.zl.clear(); this.zr.clear();
+      /* JUNO LANE stage 1+ (2026-12-20): dco = the layers are ONE oscillator, as a Juno's DCO: saw, pulse and sub start in phase (the sub at half the
+         phase, so it flips where the saw resets), every note the same blend instead of a random comb between the layers. Unison copies (k > 0) and noise stay free. */
+      if (P.dco) { const r = this.ph[0]; for (let li = 0, oi = 0; li < P.L.length; li++) { const Ly = P.L[li]; if (Ly.w !== 'noise') { const x = r * (Ly.mul || 1); this.ph[oi] = x - Math.floor(x); } oi += Ly.u || 1; } } }
     /* JUNO LANE (2026-12-20): jenv = one ADSR for filter and amp, as on a Juno (the filter envelope copies the amp's a/d/s/r); gate = the amp is a plain gate (the Juno's VCA GATE), the filter keeps its envelope; frel = the filter envelope's own release (else the amp's) */
     if (P.gate) this.env.on(0.003, 0.05, 1, 0.012); else this.env.on(P.a, P.d, P.s, P.r || 0.15);
     if (P.jenv) this.fenv.on(P.a, P.d, P.s, P.r || 0.15); else this.fenv.on(P.fa || 0.002, P.fd || 0.3, P.fs || 0, P.frel || P.r || 0.15);
@@ -713,7 +716,8 @@ class HookVoice {
       /* JUNO LANE: the Juno LFO (P.jl = { r rate Hz, d delay s, p pitch semitones, f filter octaves, w pulse-width depth 0..1 }). One LFO shared by
          every voice (its phase runs on the clock, like the Juno's single LFO); its depth fades in over the delay after each note starts. */
       let jv = 0, jp = 0; this.jlG = 1;
-      if (P.jl) { const J = P.jl, ph = (currentTime * (J.r || 5)) % 1, ramp = J.d ? Math.min(1, Math.max(0, this.age / SR / J.d)) : 1; jv = SINE[Math.floor(ph * 4096)] * ramp; jp = (J.p || 0) * jv; this.jlG = J.f ? Math.pow(2, J.f * jv) : 1; this.pwJ = (jv + 1) * 0.5 * ramp; }
+      /* stage 1+: jl.w 'tri' = the Juno's triangle LFO (default: sine, as stage 1 shipped); jl.t = LFO TRIG, each note starts the LFO at zero (its own phase) */
+      if (P.jl) { const J = P.jl, ph = J.t ? (this.age / SR * (J.r || 5)) % 1 : (currentTime * (J.r || 5)) % 1, ramp = J.d ? Math.min(1, Math.max(0, this.age / SR / J.d)) : 1; jv = (J.w === 'tri' ? (ph < 0.25 ? 4 * ph : ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4) : SINE[Math.floor(ph * 4096)]) * ramp; jp = (J.p || 0) * jv; this.jlG = J.f ? Math.pow(2, J.f * jv) : 1; this.pwJ = (jv + 1) * 0.5 * ramp; }
       this.pwE = fe;
       this.f0 = this.hz * this.dc * wf * Math.pow(2, (vd * SINE[Math.floor(this.lfo * 4096)] + pb + jp) / 12) / SR;
       let lf = P.flfo ? Math.pow(2, P.flfo * SINE[Math.floor(((this.age / SR * (P.flr || 0.5)) % 1) * 4096)]) : 1;

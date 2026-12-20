@@ -67,14 +67,13 @@ export function toPatch(J) {
     cut: Math.min(18000, Math.max(20, J.cutHz)), kt: J.kbd, res: r3(Math.min(0.95, J.res * 0.95)), drv: 0.1,
     /* Dasco's Env reaches full in ~0.82 a and falls with tau d/3; Hera's segments: attack reaches full in its duration,
        decay / release fall with tau duration/3.71 (tco 0.025). So a x1.22, d and r x0.81. */
-    jenv: 1, fe: Math.max(0, J.envOct), a: r3(J.a * 1.22), d: r3(J.d * 0.81), s: J.s, r: r3(Math.max(0.02, J.r * 0.81)),
-    drift: 0.3, cho: J.chorus ? 0.8 : 0.2, pl: 0.25, lp: 3, fb: 'juno'
+    jenv: 1, fe: J.envOct, /* stage 1+: a negative (inverted) envelope closes the filter from the slider, as the Juno's ENV polarity switch */ a: r3(J.a * 1.22), d: r3(J.d * 0.81), s: J.s, r: r3(Math.max(0.02, J.r * 0.81)),
+    drift: 0.3, cho: J.chorus ? 0.8 : 0.2, pl: 0.25, lp: 3, fb: 'juno', dco: 1 /* stage 1+: saw, pulse and sub are one DCO, in phase */
   };
   if (J.vca === 'gate') P.gate = 1;
   if (J.chorus) P.chm = J.chorus;
   if (J.hpfHz) P.hph = J.hpfHz; else P.hpf = 1;
-  if (J.lfoPitchSemi > 0.01 || J.lfoFilterOct > 0.01 || L.some(l => l.pws === 'lfo')) P.jl = { r: J.lfoHz, d: J.lfoDelay, p: J.lfoPitchSemi, f: J.lfoFilterOct };
-  if (J.envOct < 0) P.note = 'negative filter envelope: not modelled';
+  if (J.lfoPitchSemi > 0.01 || J.lfoFilterOct > 0.01 || L.some(l => l.pws === 'lfo')) P.jl = { r: J.lfoHz, d: J.lfoDelay, p: J.lfoPitchSemi, f: J.lfoFilterOct, w: 'tri' }; /* the Juno-60/106 LFO is a triangle */
   return P;
 }
 

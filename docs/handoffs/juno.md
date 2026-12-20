@@ -61,5 +61,17 @@ SOUNDS.lead): `junopoly2` JUNO POLY 106, `junopluck2` JUNO PLUCK 106 (level-matc
 HPF 2), `junolead` JUNO WARM LEAD. TODAY (group JUNO): `juno-poly-f84-french` (vs junopoly), `juno-pluck-f83-italo`
 (vs junopluck), `juno-lead-f61-live` (vs fatsoft). Levels: tools/hook-params/render.mjs, early RMS within 2 dB.
 
-Not done in stage 1: per-voice LFO vs the 106's single LFO retrigger (LFO TRIG); sub phase-lock to the DCO; ENV
-polarity (negative filter env); key-follow curve matching. Add them only if an imported patch needs them.
+**Stage 1+ (beta, 2026-12-20, Wim: "Redo or extend stage 1"):** all optional, every one of the 75 patches renders
+bit-identical before and after (`node tools/juno/same.mjs <old worklet>`, the gate for any new voice param).
+
+| param | what | Juno | measured (probe in the commit message) |
+|---|---|---|---|
+| `dco: 1` | saw, pulse and sub start in phase each new voice, the sub at half the phase (flips where the saw resets) | one DCO | note-to-note level spread 0.11 -> 0.07 dB on saw + sub: small, it fixes the blend, not the level |
+| `jl.w: 'tri'` | triangle LFO | the 60/106 LFO is a triangle | - |
+| `jl.t: 1` | LFO TRIG: each note starts its LFO at zero | per-note sync (Juno-60 trig) | - |
+| `fe < 0` | inverted filter envelope: the filter closes from `cut` | ENV polarity | brightness attack/held: +3 = 0.113/0.057, -3 = 0.052/0.103 |
+| `kt` | KYBD, already in place: 1 = octave per octave at C4, the same reference as the Hera cutoff curve | VCF KYBD | - |
+
+`tools/juno/tal.mjs` now writes `dco: 1`, a triangle `jl` and a negative `fe` for new imports. `upgrade.mjs` strips them,
+so the 11 stage 2b patches stay exactly as rated in TODAY. Left out: the 106's LFO delay that only restarts once every
+key is up (needs shared voice state); add it if an imported patch needs it.

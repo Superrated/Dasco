@@ -18,7 +18,7 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 - **JUNO** (`docs/handoffs/juno.md`, Wim 2026-12-20: the Juno sound + Juno patch compatibility): stage 1 on beta: the hook
   voice's Juno features (PWM `pws`/`pwd`, the shared LFO `jl`, `jenv`, `gate`, `hpf`, chorus `chm` I/II/I+II, `frel`), three
   undealt Dasco patches (`junopoly2`, `junopluck2`, `junolead`), TODAY `juno-*` (3). **Stage 2b on beta v1.989:** the TAL reader (`tools/juno/tal.mjs`) and 11 hook sounds
-  upgraded from TAL-U-NO-LX references (`<id>T`, `44g-tal-upgrades.js`, undealt), TODAY `juno-up-*` (11). Next: Wim's ear.
+  upgraded from TAL-U-NO-LX references (`<id>T`, `44g-tal-upgrades.js`, undealt), TODAY `juno-up-*` (11). **Stage 1+:** `dco`, triangle/trig LFO (`jl.w`, `jl.t`), negative `fe`; gate `tools/juno/same.mjs`. Next: Wim's ear.
 - **PHYSICAL BRASS** (beta v1.990, Wim 2026-12-20 "Brass stab yes"): BRASS STAB plays on `PhysBrass` (mi-worklet.js,
   after Rubato Lab's Plaits Palette Brass engine: lip valve + waveguide bore, breath = brightness) via `psKind` (42-voices.js);
   `BRPHYS_OLD` = the VA stab. Tuning (`PB_TUNE`, mean 0.6 c at the held breath) and per-note level vs BRASS STAB (`PB_LVL`)

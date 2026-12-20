@@ -1270,6 +1270,9 @@ const HOOK2 = {
      HookVoice): pws/pwd = PWM source ('lfo' | 'env' | 'man') and depth on a pulse layer, jl = the one Juno LFO
      { r Hz, d delay s, p pitch semitones, f filter octaves }, jenv = one ADSR for filter and amp, gate = amp gate,
      hpf = the 4-step HPF (0 bass boost, 1 flat, 2, 3), chm = chorus I / II / I+II (1, 2, 3), frel = filter release.
+     Stage 1+ (all optional; no shipped patch uses them yet): dco = saw, pulse and sub start in phase (one DCO),
+     jl.w = 'tri' the Juno's triangle LFO (default sine), jl.t = LFO TRIG (each note starts the LFO at zero),
+     fe < 0 = the inverted filter envelope (ENV polarity: the filter closes from cut). kt = KYBD (1 = octave per octave at C4).
      One DCO per voice: saw + pulse + square sub an octave down, as on the Juno. Not dealt (not in SOUNDS.lead):
      TODAY's junosnd items set them against the sounds they would replace. */
   junopoly2: {

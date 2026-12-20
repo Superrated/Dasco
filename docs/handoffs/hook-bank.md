@@ -5,6 +5,18 @@ Wim, 2026-12-20, after "Why does the name need to be the same?" and "Internal id
 - **Grooves and cards point to the SLOT** ("A-2-3"), not to a patch. Putting another patch in a slot changes the sound
   everywhere that slot is used. Old grooves are translated once on load.
 - **Bank A is laid out by role:** 8 groups x 8 slots; the dealer can pick by group.
+- **Every engine works the same way** (Wim 2026-12-20: "make sure other engined voices work the same way"; "are there not
+  rhodes special voices and stuff?"): a slot holds one sound from ANY engine, with the same address and entry fields:
+  `engine: 'hook'` (HookVoice layers), `'dx'` (DXVoice, the 8 dx* patches), `'inst'` (page-side `HOOK_INST`: RHODES, piano,
+  vibes, brass section, guitar), `'syn'` (`HOOK_SYN`, LeadVoice), `'phys'` (PhysBrass). The partner voices stay a property
+  of the slot. Stage 1's identical-render gate covers every engine, not only HookVoice (inst/phys render page-side:
+  compare their note events and node params where an offline render is not possible).
+- **New engines plug in** (Wim 2026-12-20: "make sure the hook bank can accommodate later, newer synth engines easily"):
+  `HOOK_ENGINES = { hook: {...}, dx: {...}, ... }` is one registry; each engine is one adapter with the same small
+  interface: `play(slot, note, vel, len, t)`, `prep(patch)` (load-time unpack), `render` (offline, for the level trim and
+  the gate) and `knobs` (which TWEAK knobs it answers, e.g. FILTER). The bank, the dealer, TWEAK and LOAD BANK only talk
+  to that interface, never to an engine by name. Adding an engine = one adapter + its slots; nothing else changes.
+  Loaded patch formats register the same way (`.pjunoxl`/`.pref`/`.syx` -> engine `hook`; a DX7 bank -> `dx`).
 - **Bank B = 64 slots for Wim's own and loaded patches** (the LOAD BANK target: one Juno-106 bank = 64 patches). B is
   never dealt, only picked in TWEAK and MY CARDS.
 
