@@ -251,6 +251,7 @@ function tnResetAB() {
   THICK_ON = false; /* THIN LEADS THICKENED: the shipped default is the patches as they were */
   thickSync();
   SNDMATCH_OLD = false; /* BASICS FIX 1: sustain matching is the shipped dealing */
+  COPYCARD_OLD = false; /* COPY STAYS A CARD (2026-12-20): an unedited copy still plays like the card */
   FOLD_OLD = false; /* BASICS FIX 3: the whole-line ceiling shift is the shipped behaviour */
   BIGMIC_AB = null; /* BIG MIC: each pad's own setting again */
   if (typeof miCfg === 'function') miCfg(); /* re-post the worklet state (strings snap, vibrato taper) with the reset */

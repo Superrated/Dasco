@@ -169,7 +169,7 @@ function ansFitOn(p) {
   const A = S.players[p],
     L = S.players.lead;
   if (!A || !L || !L.pat || !mayAlterPat(p)) return false;
-  return !(A.spec && (A.spec.own || A.spec.ownEv));
+  return !ownHeld(A.spec);
 }
 /* which notes the timing part fits: the ENTRIES that sound like a second melody or a new held voice (a line note,
    the counter melody, a swell, a held chord note of an 8th or more). The short accompaniment figures keep their

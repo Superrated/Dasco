@@ -1495,6 +1495,11 @@ function mineApply(p, O) {
   P.mor = null;
   P.kept = false;
   P.spec = mineSpec(p, O);
+  /* COPY STAYS A CARD: unedited, the band still adapts it. Not the strings: their copy is a different representation
+     (ownEv: ostinato pins become line notes, counter-melody markers are composed at play time), so the card's passes
+     on it play further from the card than the copy as written (measured 2026-12-20: SLOW OSTINATO 2/2 -> 8/14 notes off) */
+  if (p !== 'hstr' && mineCopyUntouched(O)) P.spec.ownCopy = 1;
+  else delete P.spec.ownCopy; /* mineSpec spreads the old spec: an edited copy must not inherit the mark */
   if (W.tpl) P.dens = 0.95;
   S.walk.cur[p] = { p, title: O.n, sub: 'yours', rs: -1 };
   dropCache(p);
@@ -1509,6 +1514,7 @@ function mineUse(H) {
   S.hookOne = !!H.osw;
   S.leadDbl = H.dbl || 0;
   P.spec = { kind: 'riff', hook: i, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0, ...(H.runs ? { runs: H.runs } : {}) };
+  if (mineCopyUntouched(H)) P.spec.ownCopy = 1; /* COPY STAYS A CARD */
   P.mute = false;
   P.mor = null;
   P.kept = false;
@@ -1810,6 +1816,11 @@ function mineScaleToKeys(H, heard) {
 /* v1.845 a copy of a 2-bar card repeats like the card: the drum, perc, guitar and hook copies kept only the bars the
    card holds (32 of 64 steps for most perc cards and some drum cards), so bars 3 and 4 came out silent. The copy now
    carries the card's length (O.bars); the keypad then writes it out over four bars. */
+/* COPY STAYS A CARD (Wim, 2026-12-20): START FROM WHAT I HAVE remembers the notes it copied (copyEv); while the
+   pattern still holds exactly those, the copy is "untouched" and plays like the card (ownHeld in 00-core.js). Any edit,
+   undo back to the same notes included, is judged on the notes alone. */
+const mineEvKey = O => JSON.stringify([O.ev || null, O.rows || null, O.bars || null, O.mode || null]);
+const mineCopyUntouched = O => !!(O && O.copyEv && mineEvKey(O) === O.copyEv);
 function mineCopyBars(p, X) {
   if (!X || X.bars) return;
   try {
@@ -1879,6 +1890,7 @@ function mineStart(p, from) {
   const src = S.walk.cur[p] && S.walk.cur[p].title ? dispName(S.walk.cur[p].title) : '';
   const X = W.make(from);
   if (from === true) mineCopyBars(p, X);
+  if (from === true && mineNotes(X)) X.copyEv = mineEvKey(X);
   if (from === true && src && !wasOwn && mineNotes(X)) X.n = mineFreeName(p, X, src.replace(/ · YOURS( \d+)?$/, '') + ' · YOURS');
   if (from === 'top' || from === 'one') mineStartShape(X, from);
   S.mineNew = false;

@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.997';
+const VERSION = '1.998';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -428,11 +428,17 @@ const homeCiIn = sl => {
    (older patterns, dealt cards) reads the home chord as before. In the editor events wc sits at KP_WC[part]. */
 const wcOf = (e, sl) => (e && e.wc != null && e.wc !== 14 && CH[e.wc] ? e.wc : homeCiIn(sl || S.slots));
 const KP_WC = { bass: 8, lead: 7, hstr: 9 };
+/* COPY STAYS A CARD (Wim, 2026-12-20: "B"): a START FROM WHAT I HAVE copy you have not edited yet (spec.ownCopy) still
+   plays like the card: the band's play-time passes (lock pass, phrase ends, eight bars, pushes, the bass pass, pedal
+   bars) keep working on it. Your first edit makes the whole copy yours and they stand down, as for any written line.
+   ownHeld(sp) = "these notes are the player's: leave them". COPYCARD_OLD = every copy is yours at once (as before). */
+let COPYCARD_OLD = false;
+const ownHeld = sp => !!(sp && (sp.own || sp.ownN || sp.ownEv) && (COPYCARD_OLD || !sp.ownCopy));
 const bassPedalBar = bar => {
   if (!bassFollows() || VB || (S.turnaround && bar % 8 === 7) || S.flTurn === bar) return false;
   const P = S.players && S.players.bass,
     sp = P && (P.spec || P.f);
-  if (!sp || sp.pedal !== 1 || sp.own || sp.ownN) return false;
+  if (!sp || sp.pedal !== 1 || ownHeld(sp)) return false;
   /* THE BASS CARD REWRITE (2026-12-18): LIVE records hold a pedal bar in 17% of sections (0.27 bars in 8) and the dealt
      pedal styles held ~5x that (tools/lab/bass_pedal.py), so LIVE has no automatic pedal bar; the other worlds keep it
      (BASSPAT_OLD = as before, every world) */

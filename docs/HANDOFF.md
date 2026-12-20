@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.964, beta v1.993)
+## Now (main v1.964, beta v1.998)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -67,15 +67,13 @@ f59, f62, f68 (ITALO), f54, f57, f60, f66 (FRENCH); append a batch (`fresh_groov
 - The audio has its own dice (`ARND`, 00-core.js, since 2026-12-17): `parity.py` gives 23/24 grooves equal Node vs Chrome; the
   one gap is a single hook note one step apart (seed 8179, steps 67/68), not the shared-random problem.
 - A re-applied saved groove rewrites perc/hook bars 5-8 once (`grooveApply`), so TODAY's cache keeps an item identical.
-- Chrome full suite on CI: **one red left, `hunt_fix_editor_copy_identity`** (red since before v1.953). **Why (found
-  2026-12-20):** five play-time passes reshape a dealt card while it plays and all stand down for notes the player owns
-  (`mayAlterPat` / `pushHere` / own-line checks: "the app never moves your notes"). START FROM WHAT I HAVE makes the copy
-  the player's own, so the copy plays the raw written pattern. On 15 test bass cards (0 identical): THE LOCK PASS
-  (`lockPat`: step 3 -> 2, 35 -> 34), PHRASE ENDS ONE OWNER (`pownUsual`: the card's bar-4/8 fill swapped for its usual bar;
-  the copy plays the written fill, steps 56-63), EIGHT BARS (`ebPat`, bars 2/3/6/7), the GLUE pushes (`pushPat`) and the bass
-  pass (re-pitches). With all five off for both: 10 of 15 identical. The rest is a copy bug: ONE-NOTE PUMP cards hold
-  their pump note over the chord change (bars 3/7 and the step-14 approach into them), the copy follows the chord.
-  Wim's call: bake the played card into the copy, or let the passes keep working on a copy until a note is edited.
+- **COPY STAYS A CARD (v1.998, Wim 2026-12-20 "B and fix"):** an unedited START FROM WHAT I HAVE copy carries `spec.ownCopy`
+  (56-mine.js `copyEv` / `mineCopyUntouched`) and plays like the card: `ownHeld()` (00-core.js) lets the lock pass, phrase
+  ends, eight bars, pushes, the bass pass, approaches and pedal bars keep working on it; the first edit drops the mark.
+  Not for the strings (their copy is another representation; the passes made it worse). `COPYCARD_OLD` = as before.
+  Test `copy_stays_a_card_until_edited`. `hunt_fix_editor_copy_identity` is still red on a residue: bass copies went from
+  0 of 15 identical to 13 of 15; what is left is 1-4 notes on ONE-NOTE PUMP / a few cards at step-14 approaches next to
+  pedal bars and phrase ends (62/126). Its card set also changes run to run (the boot key is random).
   Flaky, not reds: `no_strong_beat_clashes` (fresh random deals by design, about 1
   run in 2 locally), and on CI only `today_listening_sheet` and `editor_keypad_v2` (both pass 2/2 locally on v1.993).
 

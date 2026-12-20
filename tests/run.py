@@ -7740,6 +7740,30 @@ async def hunt_fix_sub_slide(b, url):
 
 
 @test
+async def copy_stays_a_card_until_edited(b, url):
+    """COPY STAYS A CARD (Wim, 2026-12-20: "B and fix"): START FROM WHAT I HAVE then DONE without an edit leaves the
+    copy card-like (spec.ownCopy): the band's play-time passes still work on it (mayAlterPat true, ownHeld false). The
+    first edit makes it yours (the mark goes, the passes stand down). COPYCARD_OLD = every copy is yours at once."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
+      for(const q of PL)applyCard(dealPass(q)[0]);stop();
+      goStep(WALK.indexOf('bass'));mineSheet('bass','write');
+      for(let k=0;k<30&&!B('START FROM');k++)await w(100);
+      B('START FROM').click();for(let k=0;k<30&&!MINE_W.bass.get();k++)await w(100);
+      stop();try{closeSheet()}catch(e){};stop();
+      const sp=()=>S.players.bass.spec,o={copy:!!sp().ownCopy,alter:mayAlterPat('bass'),held:ownHeld(sp())};
+      COPYCARD_OLD=true;o.oldHeld=ownHeld(sp());COPYCARD_OLD=false;
+      const O=MINE_W.bass.get();O.ev[0]=O.ev[0].slice();O.ev[0][1]=O.ev[0][1]==='0'?'5':'0';MINE_W.bass.apply(O);
+      o.edited=!!sp().ownCopy;o.editedAlter=mayAlterPat('bass');o.editedHeld=ownHeld(sp());
+      return o}''')
+    check(r['copy'] and r['alter'] and not r['held'], f"an unedited copy stays card-like: {r}")
+    check(r['oldHeld'], f"COPYCARD_OLD makes the copy yours at once: {r}")
+    check(not r['edited'] and not r['editedAlter'] and r['editedHeld'], f"the first edit makes it yours: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def hunt_fix_editor_copy_identity(b, url):
     """CLAUDE NOTE-FAULTS #3, the acceptance: START FROM WHAT I HAVE, then
     DONE without touching a note, must play the SAME notes as the card did

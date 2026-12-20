@@ -74,7 +74,7 @@ function bassPassSegs(t, m, lenSec, o) {
   if (!mayAlterPat('bass') || ['off', 'home'].includes(followMode('bass'))) return null;
   if (!bassFollows() && !VB) return null;
   const sp = S.players.bass && S.players.bass.spec;
-  if (sp && (sp.own || sp.ownN)) return null;
+  if (ownHeld(sp)) return null;
   const ctx = KPASSCTX,
     d = ctx.d;
   if (!(d > 0)) return null;

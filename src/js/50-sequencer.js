@@ -767,7 +767,7 @@ const SIB_PARTS = ['bass', 'lead', 'keys', 'chank', 'hstr'];
 const mayAlter = e => !(e && (e.fix || e.anch || e.lock));
 const mayAlterPat = p => {
   const P = S.players[p];
-  return !(P && (P.lock || (typeof mineOwnSpecAny === 'function' && mineOwnSpecAny(p))));
+  return !(P && (P.lock || (typeof mineOwnSpecAny === 'function' && mineOwnSpecAny(p) && ownHeld(P.spec))));
 };
 const SIB_CACHE = new WeakMap();
 function sibSeed(p, visit) {
@@ -1612,7 +1612,7 @@ function bassApproachTakes(x, occ) {
   if (x.bs !== 14 || x.shadowOnly || VB || S.bassAnswer) return false;
   if (x.track && x.b && x.b.bassLock) return false;
   const sp = S.players.bass && S.players.bass.spec;
-  if (sp && (sp.own || sp.ownN)) return false;
+  if (ownHeld(sp)) return false;
   if (!CH[bassCiEff(x)] || !CH[bassNciEff(x)] || CH[bassCiEff(x)].off === CH[bassNciEff(x)].off) return false;
   const B = x.pat('bass'),
     b0 = x.s - x.bs;
@@ -3060,7 +3060,7 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
     m = bassDn(e, bassRoot(cc) + bassOff(e.tone, shp));
     if (e.tone === '2' || e.tone === '6') m = snap(m);
     /* v1.004 a 2nd or 6th is a passing note: between the beats it stays, on the beat it moves to the nearest chord note */
-    if ((e.tone === '2' || e.tone === '6') && bs % 4 === 0 && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
+    if ((e.tone === '2' || e.tone === '6') && bs % 4 === 0 && !(S.players.bass.spec && S.players.bass.spec.ownN && ownHeld(S.players.bass.spec))) {
       const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12);
       for (let dd = 1; dd <= 2; dd++) {
         if (ct.includes((((m - dd) % 12) + 12) % 12)) {
@@ -3079,7 +3079,7 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
     m += slashDelta(cc, push ? nslot : slot);
     /* v1.757 CONFLICTS 19: the slash tone is checked against the sounding chord and
        the scale (same exemptions as the strong-beat guard below). */
-    if (!e.fix && e.ap == null && !e.ln && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
+    if (!e.fix && e.ap == null && !e.ln && !(S.players.bass.spec && S.players.bass.spec.ownN && ownHeld(S.players.bass.spec))) {
       const pc = ((m % 12) + 12) % 12,
         inChord = chordPcs(cc).includes((((pc - S.key) % 12) + 12) % 12),
         inScale = SCALE.map(q => (q + S.key) % 12).includes(pc);
@@ -3097,7 +3097,7 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
     e.ap == null &&
     !e.ln &&
     e.lnTo == null &&
-    !(S.players.bass.spec && S.players.bass.spec.ownN)
+    !(S.players.bass.spec && S.players.bass.spec.ownN && ownHeld(S.players.bass.spec))
   ) {
     /* v1.0: a line you wrote keeps the notes you picked (the orange dot warns you) */
     const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12),
