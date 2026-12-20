@@ -17,6 +17,10 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   voice's Juno features (PWM `pws`/`pwd`, the shared LFO `jl`, `jenv`, `gate`, `hpf`, chorus `chm` I/II/I+II, `frel`), three
   undealt Dasco patches (`junopoly2`, `junopluck2`, `junolead`), TODAY `juno-*` (3). **Stage 2b on beta v1.989:** the TAL reader (`tools/juno/tal.mjs`) and 11 hook sounds
   upgraded from TAL-U-NO-LX references (`<id>T`, `44g-tal-upgrades.js`, undealt), TODAY `juno-up-*` (11). Next: Wim's ear.
+- **PHYSICAL BRASS** (beta v1.990, Wim 2026-12-20 "Brass stab yes"): BRASS STAB plays on `PhysBrass` (mi-worklet.js,
+  after Rubato Lab's Plaits Palette Brass engine: lip valve + waveguide bore, breath = brightness) via `psKind` (42-voices.js);
+  `BRPHYS_OLD` = the VA stab. Tuning (`PB_TUNE`, mean 0.6 c at the held breath) and per-note level vs BRASS STAB (`PB_LVL`)
+  from `tools/brass/phys.mjs --write`; `--chords` checks the level. TODAY `brphys-*` (3, f103 f92 f87). Next: Wim's ear.
 - **MAIN PUBLISH: done, v1.964** (`docs/handoffs/main-publish.md`, `docs/todo/main-publish-v1.964.md`): main = beta.
   Shipped as defaults, old paths deleted: MIX VOICED TO THE RECORDS (`MIXC_OLD`, `mixcSet`), KEYS ABOVE THE GUITAR
   (`KEYSUP_OFF`), THE HOOK WANDERS (`HKWALK_OLD`, worklet `HK_WALK`), the FILTER knob on the synth voice's own ladder only

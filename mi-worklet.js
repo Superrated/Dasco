@@ -536,6 +536,12 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
      play at the same time they don't need a new voice"). A fast blat (a 4 ms attack, the filter opening hard and
      closing in a 16th), brighter harmonics, a short body and little sustain: the stab is the rhythm. */
   pbrstab: { va: 1, h: .52, t: .62, m: .5, tE: .35, cut: 2.2, env: 8, q: 1.15, a: .004, d: .2, sus: .22, vib: 0 },
+  /* 2026-12-20 PHYSICAL BRASS STAB (PhysBrass above; the page plays it for BRASS STAB unless BRPHYS_OLD): the same stab
+     envelope, the tone from the horn itself. t = held breath, tE = how much harder the attack blows (the blat: breath
+     peaks at 0.72, below the 0.75+ where notes 44-54 start to crack sharp, tools/brass/phys.mjs), bv = breath from
+     velocity, bell/buzz = MORPH/TWIST at the author's defaults, g = level matched to BRASS STAB on three-note stabs (PB_LVL matches single notes; a chord of horns sums 4.6 dB hotter than a chord of VA stabs, so g takes it back: tools/brass/phys.mjs --chords).
+     The filter is left wide open (cut 14x the note, no envelope): the brightness is the breath's. */
+  pbrphys: { phys: 1, t: .58, tE: .14, bv: .08, bell: .5, buzz: .5, g: .59, cut: 14, env: 0, q: .5, a: .004, d: .2, sus: .22, vib: 0 },
   /* 2026-12-19 THE SEATS, on the strings' voices like BRASS STAB (no extra voice while the strings rest):
      ORGAN STAB: near-square (SQUARE LEAD's oscillator), the filter open and barely moving, a short body: the house
      organ / piano stab. GUITAR LICK: PLUCK's snap with a touch more body, no sustain: a muted single-note guitar.
@@ -559,11 +565,44 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   fmhorn: { pfm: 1, h: .235, t: .42, m: .66, tE: .25, cut: 3, env: 3, q: .7, a: .03, d: .4, sus: .75, vib: .07 } };
 /* v1.758 the Plaits string cuts above are the PATCH PREVIEW B side promoted (pstr 6 -> 4.2, pstrhi
    11 -> 6; pfmstr left alone, its B cut measured worse in v1.751). LEADP_B / PATCH_B_W are gone. */
+/* 2026-12-20 PHYSICAL BRASS (beta, TODAY brphys; BRPHYS_OLD plays the old VA stab): Rubato Lab's Brass engine for
+   Plaits Palette (alt_firmwares, plaits/dsp/engine2/brass_engine.cc, Lyle Mills after Perry R. Cook and Gary P. Scavone's
+   STK, MIT). A lip valve (an outward-striking mass-spring) blows into a waveguide bore; breath pressure makes it speak and
+   brighter (the bore's wavefront steepens: about +28 dB above the 4th harmonic at full breath), so a hard stab blats.
+   The bore is tuned an octave below the note (the note is its 2nd partial, as on a real horn); HARMONICS stays at 0 (the
+   played note, no climbing the partials). Constants as measured at 48 kHz by the author; every rate in them is per sample
+   and was checked here at 44.1 and 48 kHz (tools/brass/phys.mjs). Disco Dasco adds: PB_TUNE, the cents each note plays
+   off after the author's pull compensation, measured by tools/brass/phys.mjs and nulled by the bore length, and PB_LVL,
+   the level each note loses up the keyboard, made up. Output = the pressure in the mouthpiece (OUT), DC-blocked. */
+const PB_TUNE = [-6.8, -7.1, -7.3, -7.7, -7.9, -8.3, -8.6, -9.1, -9.7, -6.1, -6, -6.6, -6.7, -7, -7.3, -7.7, -7.9, -8.3, -8.6, -9.1, -9.7, -10.5, -11.6, -13, -14.4, -15.7, -16.9, -17.9, -18.7, -19.3, -19.7, -20, -20, -20, -19.6, -19.5, -19.1, -18.8, -18.4, -17.9, -17.4, -17.3, -16.5, -16.5, -15.8, -15, -15.3, -14.8, -15.1, -14.3, -15.3, -15.1, -14.4, -15, -14.1, -15.7, -14.3, -14.6, -15.2, -14, -13.1, -14.1, -13.6, -14.7, -14.9, -14.5, -13.4, -12.8, -12.7, -10.7, -13.1, -9.8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], PB_LVL = [8.4, 7.9, 8.1, 8.1, 7.9, 8.3, 8.1, 8, 7.4, 9.4, 8.8, 8.4, 8, 7.2, 7.2, 7.1, 7, 7.7, 7.8, 7.2, 6.8, 5.6, 5.6, 5.4, 6.2, 6.4, 5.3, 5.3, 4.2, 5.2, 4.9, 4.5, 4.2, 4.6, 4.3, 3.5, 4.3, 3.7, 3.4, 4.3, 3.2, 4.1, 3.4, 3.8, 3.5, 3.6, 3, 3.9, 2.8, 3.2, 3, 2.6, 2.5, 2.3, 1.4, 1.4, 0.9, 0.6, 0.6, 0.4, 0.9, 0.8, -0.4, -0.4, -0.9, -1.1, -1.8, -1.1, -1.6, -2.5, -1.9, -3, -2.7, -3.9, -4.5, -4.8, -4.9, -6, -6.8, -7.5, -8.7, -9.2, -10.6, -10.2, -11.4]; /* per MIDI note 24..108, filled by tools/brass/phys.mjs */
+const pbTab = (T, m) => { if (!T.length) return 0; const x = Math.max(0, Math.min(T.length - 1.001, m - 24)), i = Math.floor(x), f = x - i; return T[i] + (T[i + 1] - T[i]) * f; };
+class PhysBrass {
+  constructor() { this.N = Math.ceil(SR / 27.5 * 1.6) + 8; this.d = new Float32Array(this.N); this.reset(); this.cf = -1; }
+  reset() { this.d.fill(0); this.w = 0; this.lx = 0; this.lv = 0; this.bl = 0; this.pa = 0; this.jn = 0; this.dx = 0; this.dy = 0; this.ox = 0; this.oy = 0; }
+  setup(f, m, bell, buzz, tune) { /* f = Hz/SR of the played note, m = MIDI note (for the tables) */
+    let hz = f * SR; while (hz < 55) hz *= 2; hz = Math.min(2000, Math.max(20, hz));
+    const bore = hz * 0.5, P = 2 /* HARMONICS 0: the played note */, pull = -4.8 + 67.2 / P + (tune ? pbTab(PB_TUNE, m) : 0);
+    let len = SR / bore * Math.pow(2, pull / 1200); len = Math.min(this.N - 2, Math.max(8, len));
+    this.len = len; this.lw = 2 * Math.PI * Math.min(0.4 * SR, (SR / len) * P * 0.935) / SR;
+    this.damp = Math.min(0.9, Math.max(0.02, 2 * Math.PI * (4 + 22 * bell) * hz / SR)); this.rest = 0.6 * (0.5 + buzz); this.lim = 0.25 * len; this.cf = f; }
+  tick(breathK) { /* breathK = TIMBRE 0..1 */
+    const d = this.d, N = this.N, mouth = 0.18 + 0.5 * breathK;
+    let st = 112 * this.pa; if (st > this.lim) st = this.lim; else if (st < -this.lim) st = -this.lim;
+    let rp = this.w - (this.len - st); while (rp < 0) rp += N; const a = rp | 0, fr = rp - a, a0 = a % N, b0 = (a + 1) % N;
+    const arr = d[a0] + (d[b0] - d[a0]) * fr; this.pa = arr; this.bl += this.damp * (arr - this.bl); const pm = 0.995 * this.bl;
+    const br = mouth * (1 + 0.02 * (2 * Math.random() - 1)), del = br - this.jn, lw = this.lw;
+    this.lv += lw * lw * (del / 3 - this.lx) - 0.08 * lw * this.lv; this.lx += this.lv;
+    let op = this.rest + this.lx; if (op < 0) { op = 0; if (this.lv < 0) this.lv = 0; } else if (op > 1.8) op = 1.8;
+    const fl = op * (del >= 0 ? Math.sqrt(del) : -Math.sqrt(-del)), pp = pm + 0.15 * fl; this.jn = pp + pm;
+    const bk = pp - this.dx + 0.9995 * this.dy; this.dx = pp; this.dy = bk; d[this.w] = bk; this.w = (this.w + 1) % N;
+    const o = this.jn - this.ox + 0.9995 * this.oy; this.ox = this.jn; this.oy = o;
+    const y = o * 1.6; return y < -3 ? -1 : y > 3 ? 1 : (y * (27 + y * y)) / (27 + 9 * y * y); }
+}
 class LeadVoice {
   constructor() { this.o1 = new VSO(); this.o2 = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 440; this.target = 440; this.age = 0; this.vibPh = 0; this.cnt = 0; this.kind = 'brass'; this.scoop = 0; }
   on(m, vel, kind, slide, cut) { const P = LEADP[kind] || LEADP.brass; this.P = P; this.kind = kind; this.vel = vel; this.target = mtoh(m); this.cm = cut || 1;
     if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((kind === 'acid' ? 0.04 : 0.025) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
-    this.glide = 1; this.hz = this.target; this.age = 0; this.scoop = kind === 'brass' ? -0.35 : 0; this.env.on(P.a, P.d, P.sus, 0.12); if (P.fa) this.fenv.on(P.fa, 0.4, 0.6, 0.2); else this.fenv.on(kind === 'brass' ? 0.06 : kind === 'wah' ? 0.035 : 0.001, kind === 'pluck' ? 0.15 : 0.3, kind === 'pluck' ? 0 : 0.35, 0.2); }
+    this.glide = 1; this.hz = this.target; this.age = 0; this.m = m; if (P.phys) { this.cnt = 0; (this.pb || (this.pb = new PhysBrass())).reset(); this.pb.cf = -1; } this.scoop = kind === 'brass' ? -0.35 : 0; this.env.on(P.a, P.d, P.sus, 0.12); if (P.fa) this.fenv.on(P.fa, 0.4, 0.6, 0.2); else this.fenv.on(kind === 'brass' ? 0.06 : kind === 'wah' ? 0.035 : 0.001, kind === 'pluck' ? 0.15 : 0.3, kind === 'pluck' ? 0 : 0.35, 0.2); }
   off() { this.env.off(); this.fenv.off(); }
   tick() { if (!this.env.stage) return 0; const P = this.P; this.age++;
     if (this.hz !== this.target) this.hz += (this.target - this.hz) * this.glide;
@@ -573,7 +612,8 @@ class LeadVoice {
     if ((this.cnt++ & 15) === 0) { const vd = P.vib * Math.min(1, Math.max(0, (this.age / SR - 0.22) * 2.5)); this.f0 = this.hz * Math.pow(2, (this.scoop + vd * SINE[Math.floor(this.vibPh * 4096)]) / 12) / SR; this.mv = P.mo ? P.mo * Math.sin(6.2831853 * currentTime * BPM / 480) : 0; this.f.set(Math.min(0.45, this.f0 * (P.cut + P.env * fe) * (this.cm || 1) * (1 + 0.55 * this.mv)), P.q); }
     const f0 = this.f0;
     let x;
-    if (P.va || P.pfm) { const mv = this.mv || 0, tt = Math.max(0, Math.min(1, P.t + P.tE * fe + 0.24 * mv)); x = P.va ? (this.va || (this.va = new PlVA())).tick(f0, P.h, tt, Math.max(0, Math.min(1, P.m + 0.18 * mv))) : (this.pf || (this.pf = new PlFM())).tick(f0, P.h, tt, P.m, P.rt) * 0.9; }
+    if (P.phys) { const pb = this.pb; if (pb.cf !== f0) { pb.setup(f0, this.m, P.bell, P.buzz, true); pb.g = P.g * Math.pow(10, pbTab(PB_LVL, this.m) / 20); } x = pb.tick(Math.max(0, Math.min(1, P.t + P.tE * fe + P.bv * (this.vel - 1)))) * pb.g; }
+    else if (P.va || P.pfm) { const mv = this.mv || 0, tt = Math.max(0, Math.min(1, P.t + P.tE * fe + 0.24 * mv)); x = P.va ? (this.va || (this.va = new PlVA())).tick(f0, P.h, tt, Math.max(0, Math.min(1, P.m + 0.18 * mv))) : (this.pf || (this.pf = new PlFM())).tick(f0, P.h, tt, P.m, P.rt) * 0.9; }
     else if (P.fm) { this.mp = (this.mp || 0) + f0 * 3.5; this.mp -= Math.floor(this.mp); this.cp = (this.cp || 0) + f0; this.cp -= Math.floor(this.cp); const idx = 0.2 + 3 * fe; let ph = this.cp + SINE[Math.floor(this.mp * 4096)] * idx / 6.283; ph -= Math.floor(ph); x = SINE[Math.floor(ph * 4096)] * 0.9; }
     else x = this.o1.tick(f0, 0.5, P.s1) + this.o2.tick(f0 * P.dt, 0.4, P.s2) * P.m2;
     return this.f.lp(x) * this.env.tick() * 0.32 * this.vel; }

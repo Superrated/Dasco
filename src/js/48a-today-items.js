@@ -2863,6 +2863,39 @@ const TODAY = [
     kind: 'hooksnd',
     sides: ['italosqT', 'italosq'],
     grv: 'f89'
+  },
+  /* PHYSICAL BRASS (2026-12-20, beta): BRASS STAB on a modelled horn (PhysBrass in mi-worklet.js, after Rubato Lab's
+     Plaits Palette Brass engine) against the VA stab (BRPHYS_OLD), the brass seat card on both sides. Fresh f103 f92 f87
+     (the free grooves with the most brass stabs per world; tools/lab/notes.mjs with the seat forced). */
+  {
+    id: 'brphys-f103-live',
+    g: 'PHYSICAL BRASS',
+    t: 'PHYSICAL BRASS · LIVE: BRASS STABS',
+    q: 'A new LIVE groove with the brass section answering the hook, the same stabs on both sides. Only the horn changes: the synth brass stab as it is, or a modelled horn (lips buzzing into a tube: a hard stab blows harder and comes out brighter and rougher). Which brass do you want?',
+    kind: 'brphys',
+    sides: [true, false],
+    grv: 'f103',
+    str: { fromHook: 'brass' }
+  },
+  {
+    id: 'brphys-f92-italo',
+    g: 'PHYSICAL BRASS',
+    t: 'PHYSICAL BRASS · ITALO: BRASS STABS',
+    q: 'A new ITALO groove with the brass section answering the hook, the same stabs on both sides. Only the horn changes: the synth brass stab as it is, or a modelled horn (lips buzzing into a tube: a hard stab blows harder and comes out brighter and rougher). Which brass do you want?',
+    kind: 'brphys',
+    sides: [true, false],
+    grv: 'f92',
+    str: { fromHook: 'brass' }
+  },
+  {
+    id: 'brphys-f87-french',
+    g: 'PHYSICAL BRASS',
+    t: 'PHYSICAL BRASS · FRENCH: BRASS STABS',
+    q: 'A new FRENCH groove with the brass section answering the hook, the same stabs on both sides. Only the horn changes: the synth brass stab as it is, or a modelled horn (lips buzzing into a tube: a hard stab blows harder and comes out brighter and rougher). Which brass do you want?',
+    kind: 'brphys',
+    sides: [true, false],
+    grv: 'f87',
+    str: { fromHook: 'brass' }
   }
 ];
 
@@ -3138,6 +3171,9 @@ const TODAY_KEEP = [
   'juno-up-velvetstab-f73-live',
   'juno-up-nupluck-f62-italo',
   'juno-up-italosq-f89-italo',
+  'brphys-f103-live',
+  'brphys-f92-italo',
+  'brphys-f87-french',
   'eight-house-r1',
   'eight-italo-r7',
   'eight-live-busy',
@@ -3201,7 +3237,11 @@ const TODAY_NOW = [
   'juno-up-silkpoly-f59-italo',
   'juno-up-velvetstab-f73-live',
   'juno-up-nupluck-f62-italo',
-  'juno-up-italosq-f89-italo'
+  'juno-up-italosq-f89-italo',
+  /* PHYSICAL BRASS */
+  'brphys-f103-live',
+  'brphys-f92-italo',
+  'brphys-f87-french'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

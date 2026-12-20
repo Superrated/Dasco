@@ -159,3 +159,7 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
 - [ ] A card that needs heavy fitting is not dealt (the pattern's `fit` counts)
 
 - [x] 2026-12-18 beta v1.951, RECORD FIT STRING VOICINGS (`STRVOX_OFF`, 50i2-strvox.js): line notes of an 8th+ bring one or two chord tones under them (legal every step, no rub with the chord's colours, no ansFitClash, A3+); not pedals/AUTO/trills/runs. TODAY strvox-f28-live, strvox-f26-italo.
+
+- [ ] PHYSICAL BRASS (beta v1.990): Wim rates `brphys-*` (modelled horn vs the VA stab on the brass seat). Win: delete
+  `BRPHYS_OLD` and the `pbrstab` worklet entry's use by the seat. Loss: delete `PhysBrass`, `pbrphys`, `psKind`.
+  Known: breath above ~0.75 cracks notes 44-54 sharp (kept below); notes above ~95 are clamped by the model (2 kHz).

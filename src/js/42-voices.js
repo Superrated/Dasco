@@ -1,3 +1,8 @@
+/* 2026-12-20 PHYSICAL BRASS (beta, TODAY brphys): BRASS STAB plays on the physical horn (PhysBrass, mi-worklet.js,
+   after Rubato Lab's Plaits Palette Brass engine) instead of the VA stab. BRPHYS_OLD = the VA stab as before, reset by
+   tnResetAB(). Only the worklet voice changes: the card, its notes, the sound's name, TRIM and fall stay BRASS STAB's. */
+let BRPHYS_OLD = false;
+const psKind = k => (k === 'pbrstab' && !BRPHYS_OLD ? 'pbrphys' : k);
 /* plucked string (Karplus-Strong), rendered once per note and cached */
 const ksCache = new Map();
 function ks(midi, bright, loss, secs) {
@@ -801,7 +806,7 @@ function keysVoice(t, notes, len, o) {
         id: o.sid ? o.sid + 'h' : undefined /* v1.475 */,
         notes: notes.map(m => m + 12),
         len,
-        kind: strP().pk,
+        kind: psKind(strP().pk),
         vel: 0.75 * (o.lv || 1) * strP().sh,
         a: o.a,
         cm: strCm()
@@ -812,7 +817,7 @@ function keysVoice(t, notes, len, o) {
       id: o.sid /* v1.475 */,
       notes,
       len: Math.max(len, stab ? 0.16 : len),
-      kind: strP().pk,
+      kind: psKind(strP().pk),
       vel: Math.min(1.6, (o.vel || 0.07) / 0.07) * (stab ? 0.9 : 0.75) * (o.lv || 1),
       a: o.swell ? o.a : o.trem ? 0 : attSecs('hstr'),
       cm: strCm()
@@ -1758,7 +1763,7 @@ function hsVoice(t, m, len, slide, vel, cont) {
       ev: 'ps',
       notes: wd ? [m, m + 12] : [m],
       len: len || 0.4,
-      kind: SP.pk,
+      kind: psKind(SP.pk),
       vel: 0.85 * (vel ?? 1) * LI * (wd ? 0.8 : 1),
       a: attSecs('hstr'),
       cm: strCm()

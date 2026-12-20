@@ -95,6 +95,7 @@ const TN_SIDE = {
   ansfit: v => (v ? 'AROUND THE HOOK' : 'AS BEFORE'),
   answay: (v, x) => (v ? (STR_HOOK[x.str.fromHook] || {}).n || 'THE ANSWER' : 'AS DEALT') /* THE ANSWER STEP */,
   ansstep: v => (v ? 'OPEN, THEN HOME' : 'AS BEFORE'),
+  brphys: v => (v ? 'PHYSICAL HORN' : 'SYNTH BRASS') /* PHYSICAL BRASS (2026-12-20) */,
   keysup: v => (v ? 'KEYS ABOVE THE GUITAR' : 'AS BEFORE'),
   strvox: v => (v ? 'LINE IN PARTS' : 'ONE NOTE'),
   hookoct: v => (v ? 'HOOK IN OCTAVES' : 'WITH ITS PARTNER'),
@@ -167,6 +168,7 @@ function tnProgh(x, on) {
   PL.forEach(q => dropCache(q));
 }
 function tnResetAB() {
+  BRPHYS_OLD = false; /* PHYSICAL BRASS (42-voices.js): BRASS STAB on the physical horn (beta, waits for Wim's ear) */
   RFIT_HOOK_OFF = false; /* RECORD FIT stage 4 step 2 (47g-rfit-hook.js): the judge ranks the hook deal; beta, waits for Wim's ear */
   FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
   VOXFLOOR_OFF = false; /* THE VOCAL HAS THE FLOOR (24b-talk.js): beta, waits for Wim's ear */
@@ -372,8 +374,9 @@ const TN_TRANS = {
     kdens: 1,
     kone: 1,
     kbedsnd: 1,
-    keysfx: 1
-  } /* CHORDS BATCH 2 stage B kinds (and stage D's keysfx: judged on the band as it ships) */,
+    keysfx: 1,
+    brphys: 1
+  } /* CHORDS BATCH 2 stage B kinds (and stage D's keysfx, PHYSICAL BRASS's brphys: judged on the band as it ships) */,
   TN_PART_KEYS = {
     keys: ['keysSound', 'keysTop', 'keysLift', 'parallel', 'passing', 'slotBass'],
     chank: ['gtrSnd', 'gtrDbl', 'wah'],
@@ -409,7 +412,7 @@ function tnSetup(x) {
   /* THE TALK MAP: every item from before it plays the live echo as it did when it was built. Two exceptions: the
      echostack items set their own side, and the unrated CALL AND RESPONSE items play ONE answer (their question is the
      answer card; the echo on top of it was a fault, measured on r1 and g1141336: six echoes on six answer phrases) */
-  ECHO_STACK_OLD = x.kind === 'echostack' ? !x.sides[TN && TN.side ? TN.side : 0] : !(x.kind === 'strsnd' || x.kind === 'answay' || x.kind === 'ansstep' || (x.kind === 'strcard' && x.str && x.str.fromHook === 'answer'));
+  ECHO_STACK_OLD = x.kind === 'echostack' ? !x.sides[TN && TN.side ? TN.side : 0] : !(x.kind === 'strsnd' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'brphys' || (x.kind === 'strcard' && x.str && x.str.fromHook === 'answer'));
   /* PHRASE ENDS, ONE OWNER: every item from before it plays its phrase ends as they were when it was built; the
      pown items set their own side */
   PHRASE_OWN_OLD = x.kind === 'pown' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'pickup';
@@ -442,9 +445,9 @@ function tnSetup(x) {
     BASSAIR_OFF = true; /* ITALO AIR came after them too */
   }
   /* STRINGS LOWER: every item from before it plays its strings where they were; its own items set their side */
-  STRLOW_OFF = x.kind === 'strlow' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep';
+  STRLOW_OFF = x.kind === 'strlow' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep' && x.kind !== 'brphys';
   /* THE FITTER: every item from before it plays its strings as they were; its own items set their side */
-  ANSFIT_OFF = x.kind === 'ansfit' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep';
+  ANSFIT_OFF = x.kind === 'ansfit' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep' && x.kind !== 'brphys';
   /* THE ANSWER STEP shipped (main publish 2026-12-19): every item plays the step as it ships; the old step is gone */
   /* RECORD FIT stage 2: every item from before it plays as it was built; its own items set their side (all read per note) */
   STRVOX_OFF = x.kind === 'strvox' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
@@ -778,6 +781,10 @@ function tnSetup(x) {
   if (x.kind === 'grownmel') grownSide(!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'strcard' || x.kind === 'answay') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'ansstep') strCardSide(x, true); /* the answer card on both sides: only ANSWER_OLD differs */
+  if (x.kind === 'brphys') {
+    strCardSide(x, true); /* PHYSICAL BRASS: the brass card on both sides, only the horn's voice differs */
+    BRPHYS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  }
   if (x.kind === 'echostack') strCardSide(x, true); /* the answer card on both sides: only the live echo differs */
   if (x.kind === 'cardc') rhySwapSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'grownflav') grownSide(false, x.sides[TN && TN.side ? TN.side : 0] ? x.flav : 0);
@@ -872,6 +879,8 @@ function tnApply(x, side) {
     grownSide(false, v ? x.flav : 0); /* MORE KINDS OF GROWN HOOK: the hook is grown again, the rest of the groove stays */
   } else if (x.kind === 'strcard' || x.kind === 'answay') {
     strCardSide(x, !!v); /* THE ANSWER STEP's answay: the same swap, the card a way of responding */
+  } else if (x.kind === 'brphys') {
+    BRPHYS_OLD = !v; /* PHYSICAL BRASS: read at every strings note, so the side switches live */
   } else if (x.kind === 'ansstep') {
     strCardSide(x, true); /* HOOK x STRINGS: the strings card swaps, the rest of the groove stays */
   } else if (x.kind === 'hookstep') {
