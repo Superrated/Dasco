@@ -2524,6 +2524,52 @@ const TODAY = [
     sides: [false, true],
     prog: [0, 0, 0, 0],
     grv: 'f112'
+  },
+  /* SCALE DEAL stage 2 (2026-12-20; 46a-cards.js SCALE_W, the major-home VIBES): a scale deal changes the WHOLE groove (the
+     progression, and every card scored against it), so these items cannot judge one part. Each plays two whole fresh
+     grooves dealt like a user from ONE seed: f129..f140 with SCALEW_OLD and MAJHOME_OFF (today's deal), f141..f152 as it
+     ships (same seeds, same worlds, same keys). Picked where the scale differs. Side false = x.grvA, side true = x.grv. */
+  {
+    id: 'scalew-f145-live',
+    g: 'SCALE DEAL',
+    t: 'SCALE DEAL · LIVE: THE WORLD DEALS ITS SCALES',
+    q: 'Two new LIVE grooves from the same dice. One was dealt the way the app does today (mixolydian here); the other with the new scale table, where LIVE can also land in a minor scale like the records do (aeolian here), so its cards differ too. Which groove would you rather hear again?',
+    kind: 'scalew',
+    sides: [false, true],
+    grvA: 'f133',
+    grv: 'f145'
+  },
+  {
+    id: 'scalew-f149-italo',
+    g: 'SCALE DEAL',
+    t: 'SCALE DEAL · ITALO: THE WORLD DEALS ITS SCALES',
+    q: 'Two new ITALO grooves from the same dice. One was dealt the way the app does today (dorian here); the other with the new scale table, where ITALO lands in plain minor most of the time (aeolian here), so its cards differ too. Which groove would you rather hear again?',
+    kind: 'scalew',
+    sides: [false, true],
+    grvA: 'f137',
+    grv: 'f149'
+  },
+  {
+    id: 'scalew-f150-french',
+    g: 'SCALE DEAL',
+    t: 'SCALE DEAL · HOUSE: THE WORLD DEALS ITS SCALES',
+    q: 'Two new HOUSE grooves from the same dice. One was dealt the way the app does today (minor here); the other with the new scale table, where HOUSE can also land in a major scale like filter house does (major here), so its cards differ too. Which groove would you rather hear again?',
+    kind: 'scalew',
+    sides: [false, true],
+    grvA: 'f138',
+    grv: 'f150'
+  },
+  /* the major-home cards on their own: fresh f142 (LIVE, major) was dealt RADIO DAYS (I - vi - IV - V); today's dealer gave
+     the same seed in the same key and scale FUNKY KEYS' chords ([0, 8, 0, 10], f130). Only the progression differs. */
+  {
+    id: 'majhome-f142-live',
+    g: 'SCALE DEAL',
+    t: 'SCALE DEAL · LIVE: A PROGRESSION FROM A MAJOR HOME',
+    q: 'A new LIVE groove in a major key, the same cards on both sides. One side plays chords written from a minor home, as the app deals them today; the other a progression written for major (I - vi - IV - V), and the band follows. Which groove would you rather hear again?',
+    kind: 'majhome',
+    sides: [false, true],
+    prog: [0, 8, 0, 10],
+    grv: 'f142'
   }
 ];
 
@@ -2776,7 +2822,11 @@ const TODAY_KEEP = [
   'progdim-f114-french',
   'progdim-f112-live' /* SCALE DEAL stage 1 (2026-12-20): the progression guard; fresh f111, f114, f112 */,
   'seat-arp-f107-italo',
-  'seat-arp-f110-italo' /* v2.002 THE SYNTH ARP IN ITALO: listed so they park (judged in the chat) instead of reset */
+  'seat-arp-f110-italo' /* v2.002 THE SYNTH ARP IN ITALO: listed so they park (judged in the chat) instead of reset */,
+  'scalew-f145-live' /* SCALE DEAL stage 2 (2026-12-20): the scale table (f133/f145, f137/f149, f138/f150) and a major-home card (f142) */,
+  'scalew-f149-italo',
+  'scalew-f150-french',
+  'majhome-f142-live'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -2801,6 +2851,11 @@ const TODAY_NOW = [
      (docs/listening/today-2026-12-20-v2.002-chords-juno-brass.txt) and parked */
   /* THE SYNTH ARP IN ITALO (2026-12-20): judged as blind WAV pairs in the chat instead (1-1 split,
      docs/listening/chat-2026-12-20-italo-synth-arp-blind.txt): parked */
+  /* SCALE DEAL stage 2: the scale table (whole grooves, one seed) and a major-home progression */
+  'scalew-f145-live',
+  'scalew-f149-italo',
+  'scalew-f150-french',
+  'majhome-f142-live'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

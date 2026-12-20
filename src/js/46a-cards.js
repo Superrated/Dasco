@@ -218,6 +218,8 @@ function vibePick() {
        chord but the deliberate ii half-diminished turnaround (index 18) is half-diminished in this scale.
        PROGDIM_OLD = as before (fitScore's soft penalty only). */
     if (!PROGDIM_OLD && progDim(v.c)) return 0;
+    /* SCALE DEAL stage 2: the cards written from a major home deal only in ionian and mixolydian (MAJHOME_OFF = not at all) */
+    if (v.maj && (MAJHOME_OFF || !majHomeScale())) return 0;
     /* v1.737 corpus: records stay — same root 28% of moves, median 3 chords per 4 bars.
        Two-chord shuttles deal a little more often than four-chord journeys */
     const stay = new Set(v.c).size <= 2 ? 1.25 : 1;
@@ -342,6 +344,43 @@ VIBES.push(
   { n: 'TWO-FIVE HOME', s: 'iv – VII – III – III', c: [2, 5, 1, 1], house: 1 },
   { n: 'DEEP DESCENT', s: 'VI – v – i – i', c: [4, 3, 0, 0], house: 1 }
 );
+/* SCALE DEAL stage 2 (Wim, 2026-12-20: "filter AND add major-home cards"): every card above is written from a minor home,
+   so once the guard (progDim) leaves out the cards that would loop a half-diminished chord, a major or mixolydian groove
+   had few cards of its own. Eight cards written from a MAJOR home, dealt only in ionian and mixolydian (maj), the guard
+   still deciding where each lives. Degrees as applyScale builds them in a major scale: CH 0 = I, 1 = iii, 2 = IV,
+   3 = V, 4 = vi, 5 = vii (half-diminished in ionian, so BACK PORCH's bVII lives in mixolydian only), 11 = ii.
+   In mixolydian I is a dominant 9, iii half-diminished (ROYAL ROAD ionian only), v minor, bVII major.
+   w = the pack worlds whose vibes lists take the card. Appended: saved grooves keep their indices. */
+let MAJHOME_OFF = false;
+const majHomeScale = () => S.scale === 'ionian' || S.scale === 'mixolydian';
+VIBES.push(
+  {
+    n: 'SUNNY SIDE',
+    s: 'I – I – IV – IV, plain triads',
+    c: [0, 0, 2, 2],
+    col: 'triad',
+    maj: 1,
+    w: ['live', 'boogie', 'cosmic']
+  },
+  { n: 'BACK PORCH', s: 'I – ♭VII – IV – IV', c: [0, 5, 2, 2], maj: 1, w: ['live', 'boogie', 'cosmic'] },
+  {
+    n: 'GLIDE HOME',
+    s: 'Imaj7 – IVmaj7, 2 bars each',
+    c: [0, 2, 0, 2],
+    rate: 2,
+    maj: 1,
+    w: ['live', 'cosmic', 'french', 'ny']
+  },
+  { n: 'RADIO DAYS', s: 'I – vi – IV – V', c: [0, 4, 2, 3], maj: 1, w: ['live', 'boogie', 'italo', 'cosmic'] },
+  { n: 'FILTER TURN', s: 'I – vi – ii – V', c: [0, 4, 11, 3], maj: 1, w: ['french', 'ny'] },
+  { n: 'HOME TWO-FIVE', s: 'ii – V – I – I', c: [11, 3, 0, 0], maj: 1, w: ['live', 'french', 'ny'] },
+  { n: 'STEP SHUTTLE', s: 'I – ii', c: [0, 11, 0, 11], maj: 1, w: ['live', 'boogie', 'french', 'ny'] },
+  { n: 'ROYAL ROAD', s: 'IV – V – iii – vi', c: [2, 3, 1, 4], maj: 1, w: ['boogie', 'italo', 'cosmic'] }
+);
+VIBES.filter(v => v.maj).forEach(v => {
+  v.w.forEach(w => WORLDS[w] && WORLDS[w].vibes && WORLDS[w].vibes.push(v.n));
+  if (!VIBE_TAGS[v.n]) VIBE_TAGS[v.n] = v.rate === 2 ? ['bass-sparse'] : [];
+});
 const BASS_NAMES = {
   chic: 'STRUT GROOVE',
   funk: 'TIGHT FUNK',
@@ -1495,6 +1534,40 @@ const STYLE_SCALES = {
   french: ['aeolian', 'dorian']
 };
 const STYLE_KEYS = { live: [3, 10, 8, 5], boogie: [4, 9, 7, 2], italo: [9, 2, 7, 4], french: [9, 6, 7, 2] };
+/* SCALE DEAL stage 2 (Wim, 2026-12-20, docs/scale-deal-research-2026-12-20.md): ONE table deals the scale everywhere —
+   the STYLE card, the old KEY step (dealKeys: REVIEW, the sheets, the test deals) and a new groove's first draw (newLoop).
+   Out of 100 per Sound World, from the records' rough scale count with the dorian / mixolydian share tipped up where the
+   genre docs name modal loops. Harmonic minor and phrygian are never dealt: they stay scale pills the user can tap
+   (ITALO's drama is the borrowed major V in aeolian). A pack whose world is not a STYLE (cosmic, ny) deals as the style it
+   sits under. SCALEW_OLD = as before (STYLE_SCALES two-scale pick, WORLD_SCALES, the flat newLoop draw). */
+let SCALEW_OLD = false;
+const SCALE_W = {
+    live: { ionian: 35, mixolydian: 25, dorian: 20, aeolian: 20 },
+    boogie: { ionian: 15, mixolydian: 25, dorian: 30, aeolian: 30 },
+    italo: { ionian: 10, mixolydian: 5, dorian: 15, aeolian: 70 },
+    french: { ionian: 25, mixolydian: 5, dorian: 30, aeolian: 40 }
+  },
+  SCALE_W_ALIAS = { cosmic: 'italo', ny: 'french' };
+/* the world's weights; no world (a new groove before its STYLE card) = the four worlds pooled */
+function scaleWeights(w) {
+  const t = SCALE_W[w] || SCALE_W[SCALE_W_ALIAS[w]];
+  if (t) return t;
+  const o = {};
+  Object.values(SCALE_W).forEach(x => Object.entries(x).forEach(([s, n]) => (o[s] = (o[s] || 0) + n / 4)));
+  return o;
+}
+/* one draw (r in 0..1) from the table: exactly one random number per scale, as every path it replaced drew */
+function scaleDraw(w, r) {
+  const t = scaleWeights(w),
+    E = Object.entries(t),
+    sum = E.reduce((a, x) => a + x[1], 0);
+  let x = r * sum;
+  for (const [s, n] of E) {
+    x -= n;
+    if (x < 0) return s;
+  }
+  return E[E.length - 1][0];
+}
 function styleDealKeyScale(w, R) {
   const rand = R || Math.random,
     sc = STYLE_SCALES[w] || ['aeolian', 'dorian'],
@@ -1504,7 +1577,9 @@ function styleDealKeyScale(w, R) {
     bag.push(k);
     if (fav.includes(k)) bag.push(k);
   }
-  return { key: bag[Math.floor(rand() * bag.length)], scale: rand() < 2 / 3 ? sc[0] : sc[1] };
+  const key = bag[Math.floor(rand() * bag.length)],
+    r = rand();
+  return { key, scale: SCALEW_OLD ? (r < 2 / 3 ? sc[0] : sc[1]) : scaleDraw(w, r) };
 }
 /* deal this family's key and scale onto the groove (silent: no scale run over the style preview) */
 function styleDealApply(w, R) {

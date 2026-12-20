@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.964, beta v2.004)
+## Now (main v1.964, beta v2.007)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -24,6 +24,10 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first; full per-batch detail in the lane files and the 2026-12-20 archive)**
 - **FUN FIRST** (`docs/handoffs/fun-first.md`, Wim 2026-12-20): MUTATE dial, SURPRISE ME, keep an accident as a card. **Next.**
+- **SCALE DEAL** (`docs/handoffs/scale-deal.md`, Wim 2026-12-20): stage 1 (the progression guard `PROGDIM_OLD`, won 3/3),
+  stage 2 on beta v2.007: one weighted scale table per world (`SCALE_W`, 46a-cards.js; `SCALEW_OLD`) for the STYLE card,
+  dealKeys and newLoop, and eight major-home progression cards dealt only in ionian / mixolydian (`MAJHOME_OFF`). TODAY
+  `scalew-*` (two whole grooves, one seed), `majhome-f142-live`. Next: Wim's ear, then stage 3 (the lab's portability test).
 - **CLEANUP** (`docs/handoffs/cleanup.md`, Wim 2026-12-20): note-identical code cleanup for faster iterating. Stage 1 on beta
   v1.999 (22 decided flags, their old paths and 29 rated TODAY items gone; 6 dead functions), 1b v2.000 (SPREAD_OLD, BASSPAT_OLD and
   the old bass library gone). Next: stage 2 (the *PASS_OLD paths).
@@ -56,8 +60,8 @@ read GitHub's Chrome run with `sh tools/ci.sh`; batch small fixes. Open: replace
 sounds and mix sound good; Dasco's own notes are picked out blind three of three. Wim: the give-away is **the hook and the parts
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
 
-**Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js):** nothing; the queue is
-empty (the synth-arp pair was judged in the chat, 1-1, see `docs/handoffs/cleanup.md`). The v2.002 forty were rated 40/40 on 2026-12-20 (`docs/listening/today-2026-12-20-v2.002-chords-juno-brass.txt`)
+**Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js):** the four SCALE DEAL stage 2
+items (v2.007: `scalew-f145-live`, `scalew-f149-italo`, `scalew-f150-french`, `majhome-f142-live`). The v2.002 forty were rated 40/40 on 2026-12-20 (`docs/listening/today-2026-12-20-v2.002-chords-juno-brass.txt`)
 and acted on in v2.004: wins stay or became defaults (VA POLY in tune strong; pad under the stabs `KBEDSND` now ON; DEEP DESCENT;
 m7/maj7 house stabs; AMP; bark; phaser in tempo strong; SPACE both; rolled chords; piano velocity layers; JUNO PLUCK = the
 106 pluck now; PHYSICAL BRASS x3; SCALE DEAL x3), losses switched off (the chords' echo `KECHO_OFF` true, lost strongly;

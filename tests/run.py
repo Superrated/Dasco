@@ -180,8 +180,8 @@ async def walk_all_steps(b, url):
 
 @test
 async def style_card_deals_key_and_scale(b, url):
-    """v1.779: a style card deals its family's key and scale — only ever the family's two
-    scales (home about twice as often), keys weighted to the family's favourite keys with
+    """v1.779: a style card deals its family's key and scale — SCALE DEAL stage 2 (2026-12-20): the
+    scale from the family's weighted table (SCALE_W: four scales, harmonic minor and phrygian never), keys weighted to the family's favourite keys with
     all twelve possible; a pill tap overrides until the next card tap; the card itself shows the F face (Shrikhand
     title, big BPM number, one heart-pulse kick waveform sitting still like an
     oscilloscope trace (a small ~one-beat window, one big pulse, triggered on
@@ -195,7 +195,7 @@ async def style_card_deals_key_and_scale(b, url):
       o.deal={};
       for(const st of STYLES){const R=lcg(1000+st.w.length*777);const sc={},ky=new Array(12).fill(0);
         for(let i=0;i<6000;i++){const d=styleDealKeyScale(st.w,R);sc[d.scale]=(sc[d.scale]||0)+1;ky[d.key]++}
-        o.deal[st.w]={scales:sc,home:sc[STYLE_SCALES[st.w][0]]/6000,
+        o.deal[st.w]={scales:sc,want:SCALE_W[st.w],
           favShare:STYLE_KEYS[st.w].reduce((a,k)=>a+ky[k],0)/6000,
           favMin:Math.min(...STYLE_KEYS[st.w].map(k=>ky[k]/6000)),
           othMax:Math.max(...ky.filter((_,k)=>!STYLE_KEYS[st.w].includes(k)))/6000,
@@ -206,7 +206,7 @@ async def style_card_deals_key_and_scale(b, url):
       for(const st of STYLES){S.key=0;S.scale='aeolian';pickStyle(dealStyles().find(c=>c.w===st.w));stop();
         o.taps[st.w]={scale:S.scale,key:S.key,world:S.world}}
       pickKey({p:'key',key:S.key,scale:'dorian',title:'x',rs:1},true);o.pillWins=S.scale==='dorian';
-      pickStyle(dealStyles()[0]);stop();o.redeal=STYLE_SCALES.live.includes(S.scale);
+      pickStyle(dealStyles()[0]);stop();o.redeal=(SCALE_W.live[S.scale]||0)>0;
       /* the F card face on the style step */
       goStep(0);const card=document.querySelector('#wcards .wcard.sty');
       o.face={sty:!!card,num:card?(card.querySelector('.bignum')||{textContent:null}).textContent:null,
@@ -218,16 +218,14 @@ async def style_card_deals_key_and_scale(b, url):
         edge:card?getComputedStyle(card).boxShadow:'',chips:card?card.querySelectorAll('.stylenames span').length:0};
       return o}''')
     for w, d in r['deal'].items():
-        check(set(d['scales']) == set({'live': ['ionian', 'mixolydian'], 'boogie': ['dorian', 'mixolydian'],
-                                        'italo': ['aeolian', 'dorian'], 'french': ['aeolian', 'dorian']}[w]),
-              f"{w} dealt scales outside its pair: {d['scales']}")
-        check(0.60 < d['home'] < 0.73, f"{w} home scale share {d['home']} (want ~2/3)")
+        check(set(d['scales']) <= set(k for k, v in d['want'].items() if v > 0),
+              f"{w} dealt scales outside its table: {d['scales']} (table {d['want']})")
+        for k, v in d['want'].items():
+            check(abs(d['scales'].get(k, 0) / 6000 - v / 100) < 0.03, f"{w} {k} share {d['scales'].get(k, 0) / 6000} (want {v / 100})")
         check(d['favShare'] > 0.42 and d['favMin'] > 0.10 and d['othMax'] < 0.085 and d['allKeys'],
               f"{w} key weights off: fav {d['favShare']} favMin {d['favMin']} othMax {d['othMax']} all {d['allKeys']}")
     for w, t in r['taps'].items():
-        pair = {'live': ['ionian', 'mixolydian'], 'boogie': ['dorian', 'mixolydian'],
-                'italo': ['aeolian', 'dorian'], 'french': ['aeolian', 'dorian']}[w]
-        check(t['scale'] in pair and t['world'] == w, f"tap on {w} dealt {t}")
+        check(t['scale'] in ('ionian', 'mixolydian', 'dorian', 'aeolian') and t['world'] == w, f"tap on {w} dealt {t}")
     check(r['pillWins'] and r['redeal'], f"pill override / card re-deal: {r['pillWins']} {r['redeal']}")
     f = r['face']
     check(f['sty'] and f['num'] == '116' and f['nums'] == [] and f['pulses'] == 0 and f['beams'] == 0 and f['emblems'] == 0, f"F card face (BPM number stays as information — Wim's v1.796 correction; heart-pulse and thump removed; no numerals, no emblems): {f}")
@@ -247,7 +245,7 @@ async def libraries_have_their_sizes(b, url):
     # v1.826: lead 86 -> 94 — v1.825 appended 8 breathing MELODY cards (50–75% rest) on purpose.
     # v1.828: keys 70 -> 72 — SUS VAMP and FUNK VAMP appended (progression steering).
     # 2026-12-18: bass 124 -> 126 — THE BASS CARD REWRITE appended two pinned pumps to ITALO OCTAVES.
-    want = {'drums': 41, 'keys': 74, 'perc': 27, 'lead': 94, 'hstr': 62, 'bass': 126, 'packs': 11}  # keys 74: v1.982 TWO-FIVE HOME and DEEP DESCENT appended (stage C2)
+    want = {'drums': 41, 'keys': 82, 'perc': 27, 'lead': 94, 'hstr': 62, 'bass': 126, 'packs': 11}  # keys 74: v1.982 TWO-FIVE HOME and DEEP DESCENT appended (stage C2); 82: SCALE DEAL stage 2, eight major-home cards
     check(r == want, f'library sizes {r} != {want}')
 
 @test

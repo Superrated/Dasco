@@ -836,9 +836,16 @@ function dealKeys() {
       ['phrygian', 5]
     ],
     /* v1.184 the sound world leans the scales too: three parts world, one part the usual mix */
-    wid = typeof worldId === 'function' ? worldId() : null,
-    WS = WORLD_SCALES[wid];
-  if (WS) W.forEach(x => (x[1] = 0.75 * (WS[x[0]] || 0) + 0.25 * x[1]));
+    wid = typeof worldId === 'function' ? worldId() : null;
+  let WS = WORLD_SCALES[wid];
+  if (SCALEW_OLD) {
+    if (WS) W.forEach(x => (x[1] = 0.75 * (WS[x[0]] || 0) + 0.25 * x[1]));
+  } else {
+    /* SCALE DEAL stage 2: the one table (46a-cards.js, SCALE_W): the STYLE card's world first, else the pack's world.
+       Harmonic minor and phrygian weigh 0 here: never dealt, still pills */
+    WS = scaleWeights(SCALE_W[S.world] ? S.world : wid); /* the keep-your-scale and sunny-card rules below read it too */
+    W.forEach(x => (x[1] = WS[x[0]] || 0));
+  }
   const pickSc = () => {
     let t = Math.random() * 100;
     for (const [s, w] of W) {
@@ -850,7 +857,7 @@ function dealKeys() {
   const ROOTS = [4, 5, 6, 7, 8, 9, 9, 2, 0, 10, 11, 1];
   let guard = 0;
   while (out.length < 5 && guard++ < 200) {
-    const sc = out.length === 0 && !used.size && (!WS || WS[S.scale] >= 20) ? S.scale : pickSc(),
+    const sc = out.length === 0 && !used.size && (!WS || (WS[S.scale] || 0) >= 20) ? S.scale : pickSc(),
       k = out.length === 0 ? S.key : Math.random() < 0.75 ? rnd([4, 5, 7, 9, 9, 2]) : rnd(ROOTS),
       id = k + sc;
     if (used.has(id)) continue;

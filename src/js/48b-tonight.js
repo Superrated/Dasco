@@ -104,6 +104,8 @@ const TN_SIDE = {
   progh: (v, x) => (v ? x.prog : 'ITS OWN CHORDS'),
   hharm: (v, x) => (v ? (x.only === 'dom' ? 'THE PULL CHORD PLAIN' : 'M7 / MAJ7 STABS') : 'HOUSE AS BEFORE'),
   progdim: v => (v ? 'CHORDS THAT FIT THE SCALE' : 'AS DEALT') /* SCALE DEAL stage 1 */,
+  scalew: v => (v ? 'THE WORLD DEALS ITS SCALES' : 'AS DEALT BEFORE') /* SCALE DEAL stage 2: two whole grooves, one seed */,
+  majhome: v => (v ? 'A MAJOR-HOME PROGRESSION' : 'AS DEALT BEFORE') /* SCALE DEAL stage 2 */,
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
   strroom: v => (v ? 'STRINGS AN OCTAVE AWAY' : 'AS IT WAS'),
@@ -154,6 +156,8 @@ function tnProgh(x, on) {
 function tnResetAB() {
   BRPHYS_OLD = false; /* PHYSICAL BRASS (42-voices.js): BRASS STAB on the physical horn (beta, waits for Wim's ear) */
   PROGDIM_OLD = false; /* SCALE DEAL stage 1: progressions that would loop a half-diminished chord are not dealt; beta, waits for Wim's ear */
+  SCALEW_OLD = false; /* SCALE DEAL stage 2: one weighted scale table per world (46a-cards.js SCALE_W); beta, waits for Wim's ear */
+  MAJHOME_OFF = false; /* SCALE DEAL stage 2: the eight major-home progression cards deal in ionian / mixolydian; beta */
   RFIT_HOOK_OFF = false; /* RECORD FIT stage 4 step 2 (47g-rfit-hook.js): the judge ranks the hook deal; beta, waits for Wim's ear */
   VOXFLOOR_OFF = false; /* THE VOCAL HAS THE FLOOR (24b-talk.js): beta, waits for Wim's ear */
   STRPASS_OLD = false; /* STRINGS MIGRATION: the shipped default is the strings resolution pass (50i-strpass.js) */
@@ -444,7 +448,9 @@ function tnSetup(x) {
   /* THE HOOK GENERATOR: its items judge a frozen groove's hook against a lab candidate on the band as it ships */
   /* SCALE DEAL stage 1: every seeded item from before deals its progression as it was built (saved grooves keep theirs) */
   PROGDIM_OLD = true;
-  if (x.kind === 'progdim') tnResetAB(); /* SCALE DEAL stage 1: judged on the band as it ships */
+  /* SCALE DEAL stage 2: every seeded item from before deals its scale (dealKeys) and progression as it was built */
+  SCALEW_OLD = MAJHOME_OFF = true;
+  if (x.kind === 'progdim' || x.kind === 'scalew' || x.kind === 'majhome') tnResetAB(); /* SCALE DEAL: judged on the band as it ships */
   if (x.kind === 'hookgen') {
     tnResetAB();
     LOCKPASS_OFF = true; /* built before THE LOCK PASS: a swapped hook would re-adapt the keys and guitar too */
@@ -564,7 +570,7 @@ function tnSetup(x) {
   if (x.kind === 'bigmic') BIGMIC_AB = !!x.sides[TN && TN.side ? TN.side : 0];
   /* THE VOCAL HAS THE FLOOR: playback-time A/B over your own vocal pads; every other item plays the floor as it ships */
   VOXFLOOR_OFF = x.kind === 'voxfloor' ? !x.sides[TN && TN.side ? TN.side : 0] : false;
-  const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' ? (TN && TN.side ? TN.side : 0) : '');
+  const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' || x.kind === 'scalew' ? (TN && TN.side ? TN.side : 0) : '');
   let cached = tnSnapGet(x, cacheKey);
   if (cached) {
     /* this item was already dealt this session: put that exact groove back */
@@ -581,8 +587,9 @@ function tnSetup(x) {
     bandTip = sgtHint = theoryBite = () => '';
     try {
       if (x.grv && typeof TODAY_GROOVES !== 'undefined' && TODAY_GROOVES[x.grv])
-        /* a saved groove (48d-today-grooves.js): replayed exactly, never re-dealt */
-        grooveApply({ s: JSON.parse(JSON.stringify(TODAY_GROOVES[x.grv])), name: '' });
+        /* a saved groove (48d-today-grooves.js): replayed exactly, never re-dealt. SCALE DEAL stage 2 (scalew): side false
+           replays x.grvA, the same seed dealt with SCALEW_OLD and MAJHOME_OFF (two whole grooves, one seed) */
+        grooveApply({ s: JSON.parse(JSON.stringify(TODAY_GROOVES[x.grvA && !x.sides[TN && TN.side ? TN.side : 0] ? x.grvA : x.grv])), name: '' });
       else {
         /* RECORD FIT stage 4 step 2: the judge plans the hook cards with the band as it stands, so its items deal from a
            neutral desk (no loop of 8, no follow mode, no knobs, no cards or no-repeat memory left by the last groove):
@@ -697,6 +704,12 @@ function tnSetup(x) {
     x._s0 = S.slots.slice();
     progDimSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   }
+  /* SCALE DEAL stage 2: the fresh groove's own major-home progression (side true) vs the one today's dealer gave the same
+     seed (x.prog, side false); everything else as saved */
+  if (x.kind === 'majhome') {
+    x._s0 = S.slots.slice();
+    progDimSide(x, !x.sides[TN && TN.side ? TN.side : 0]);
+  }
   /* THE BASS CARD REWRITE: an item may put a named line on its groove (x.bass = [style, line]); then this side's library
      (basspat) or pins (basspin) are set and the bass rebuilt from its card, the rest of the groove stays */
   if (x.bass) {
@@ -764,7 +777,7 @@ function tnApply(x, side) {
   const cur = TN.cur;
   if (!cur || cur.id !== x.id) tnSetup(x);
   const v = x.sides[side];
-  if (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' || x.kind === 'kanchor') {
+  if (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' || x.kind === 'kanchor' || x.kind === 'scalew') {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
@@ -791,6 +804,8 @@ function tnApply(x, side) {
     harmSide(x, v); /* THE LAYERS AGREE: the scale is re-applied and the plans dropped, so the side switches live */
   } else if (x.kind === 'progdim') {
     progDimSide(x, !!v); /* SCALE DEAL stage 1: the progression swaps, the plans are dropped, so the side switches live */
+  } else if (x.kind === 'majhome') {
+    progDimSide(x, !v); /* SCALE DEAL stage 2: x.prog is today's pick, the groove's own slots the major-home card */
   } else if (x.kind === 'strpass') {
     /* STRINGS MIGRATION: read at every strings emission, so the side switches live on the playing groove */
     STRPASS_OLD = !v;

@@ -1573,6 +1573,15 @@ function dealNoTwins(p, out, C, setSnd) {
           ),
           rep0 = dealInsert(cands, c, true); /* must: a detected twin never stays silently (fault hunt 2026-12-15) */
         let rep = rep0;
+        /* SCALE DEAL stage 2 (a twin the new scale dice exposed: perc, every other-sound candidate clashing): before a
+           detected twin stays, a candidate on a sound already in the deal may replace it (a different pattern is still
+           not a twin) */
+        if (!rep)
+          rep = dealInsert(
+            C.filter(x => x && !out.includes(x) && !titles.has(x.title) && !sigs.includes(dealSig(x)) && x.snd !== c.snd),
+            c,
+            true
+          );
         if (rep) {
           out[i] = rep;
           sg = dealSig(rep);
