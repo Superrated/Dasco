@@ -7,6 +7,29 @@ this file. Code: `styleDealKeyScale` / `STYLE_SCALES` (46a-cards.js, the STYLE c
 
 ## NEXT CHAT STARTS HERE (next: Wim's ear on stage 2, then stage 3)
 
+**Brief for the next agent (2026-12-20, end of stage 2).** Work on branch `beta` (code, HANDOFF, `docs/todo/`); this lane
+file and `docs/handoffs/hook-grammar.md` live on `main` (docs-only commits there, as stages 1 and 2 did). Beta is at
+v2.007 + a test fix (3847904); `sh tools/ci.sh`: core gate green, the full-suite reds are the known flakies
+(`hunt_fix_editor_copy_identity`, `no_strong_beat_clashes`, also red before stage 2).
+
+1. **Wim's ear first.** TODAY holds the four stage 2 items (`scalew-f145-live`, `scalew-f149-italo`, `scalew-f150-french`,
+   `majhome-f142-live`). When he exports ratings: save them in `docs/listening/`, act on them (a clear loss -> set the flag's
+   default to old; `SCALEW_OLD` and `MAJHOME_OFF` live in 46a-cards.js, reset in `tnResetAB`), park the items in
+   `TODAY_NOW`, update HANDOFF. A `scalew` item plays two whole grooves (one seed, `grvA` = old deal), so a win or loss
+   judges the deal, not one part; say so when reporting.
+2. **Stage 3 (below).** What it needs to know about the new deal: the table is `SCALE_W` (46a-cards.js); `scaleWeights(w)`
+   returns it for a world (`cosmic` -> ITALO, `ny` -> HOUSE, no world = the four pooled). `tools/hookgen/plan.mjs` deals its
+   "natural" contexts through the STYLE card, so those already follow the table; only its `--portseeds` loop over all six
+   scales equally needs changing. Suggested share for the pills (phrygian, harmonic minor): 5 % each, the table scaled to
+   the other 90 % (state it in the commit; Wim did not set a number). Gate in `filter.py` (a): weighted mean of the filled
+   notes' trouble across scale contexts instead of the plain mean; the worst context only as an outlier check against the
+   library's 90th percentile (today: 75th percentile of worst contexts). 4 grooves per scale. Then re-rank HOOK GRAMMAR and
+   batch 3 as `hook-grammar.md` says (its LIVE survivors were few because phrygian / harmonic counted fully).
+3. **Rules that bite:** pull + rebase before you start and before you push (other chats push to beta and main); a beta push
+   = `python3 build.py --bump`, `sh tools/quickcheck.sh beta`, push, then `sh tools/ci.sh`. Stage 3 is lab-only (no app
+   sound change): no TODAY items, no bump unless app code changes. Diagnostics used for stage 2's numbers:
+   `tools/lab/deal.mjs --n=200` both flag states + `tools/lab/beforeafter.py`, `tools/lab/tritone.py`.
+
 **Stage 1 — the progression guard: DONE, beta v2.001 (2026-12-20).** `progDim` / `PROGDIM_OLD` (46a-cards.js): vibePick
 and the memory chord cards (47-groove.js stepInsert, drawn then filtered) skip a card whose slot chord other than CH[18] is
 half-diminished in the dealt scale. 400 harness deals on beta: 81 -> 0 (HOUSE dorian 26/43 with the new house cards, LIVE
