@@ -554,6 +554,7 @@ function smpSet(L, R, sr, bpm, kroot, keepClean) {
     rev,
     bpm: bpm || S.bpm,
     kroot: kroot == null ? null : kroot,
+    _kd: SMP && SMP._kd /* the key match's octave (smpSemi) survives a re-cut: ADJUST makes a new loop on every tap */,
     clean: cl,
     title: (keepClean && SMP && SMP.title) || '',
     src: (keepClean && SMP && SMP.src) || null,

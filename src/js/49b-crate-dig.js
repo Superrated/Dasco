@@ -376,8 +376,12 @@ function digCut() {
       R[i] *= g;
     }
   }
-  /* v1.0: the key is measured on these two bars, not on the middle of the record */ let kr = DIG.kr;
-  if (kr == null || DIG.krSt !== DIG.st) {
+  /* v1.0: the key is measured on these two bars, not on the middle of the record.
+     2026-12-20 (Wim: "sometimes it does weird things to the pitch when adjusting a sample"): ADJUST's nudges and beat moves
+     re-measured the key on every tap, and a window 10 ms or one beat over can read another key (A minor vs C), which
+     shifted the whole loop by several semitones. The key now stays while the new cut still overlaps the one it was
+     measured on (moved less than the loop's length); a cut somewhere else on the record is measured again. */ let kr = DIG.kr;
+  if (kr == null || DIG.krSt == null || Math.abs(DIG.st - DIG.krSt) >= N) {
     try {
       kr = keyOfChroma(chromaOf(A, sr, DIG.st, DIG.st + N)).kr;
     } catch (e) {

@@ -211,8 +211,17 @@ function smpSemi() {
     const tempoSemi = smpKeep() ? 0 : 12 * Math.log2(SMP.buf.duration / 32 / (sd() * smpB()));
     /* v1.147 KEY UP lifts the loop 2 semitones from where it sat (it used to be able to wrap and drop 10 instead) */
     const lift = S.keyLift || 0;
-    let d = grooveRoot() - lift - SMP.kroot - tempoSemi;
-    d = (((d % 12) + 18) % 12) - 6;
+    const d0 = grooveRoot() - lift - SMP.kroot - tempoSemi;
+    let d = (((d0 % 12) + 18) % 12) - 6;
+    /* 2026-12-20: the shift is wrapped to within half an octave, so a small tempo change (ADJUST's BPM, the groove's BPM)
+       that crossed the wrap point flipped the loop a whole octave. Stay on the octave last used while it is within 7
+       semitones; only a bigger move takes the nearer octave. */
+    const pv = SMP._kd;
+    if (pv != null && pv.k === SMP.kroot) {
+      const near = d0 + 12 * Math.round((pv.d - d0) / 12);
+      if (Math.abs(near) <= 7) d = near;
+    }
+    SMP._kd = { k: SMP.kroot, d };
     s += d + lift;
   }
   return s;
