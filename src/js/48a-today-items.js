@@ -2498,8 +2498,8 @@ const TODAY = [
   {
     id: 'progdim-f111-french',
     g: 'SCALE DEAL',
-    t: 'SCALE DEAL · HOUSE: CHORDS THAT FIT THE SCALE',
-    q: "A new HOUSE groove, the same cards on both sides. On one side the chords go round as the groove was dealt: one of them is a tense, unsettled chord (it belongs in a turnaround, not in a loop that repeats every bar), because the progression was written for a minor key and this groove is in another scale. On the other side the dealer picks the chords the new rule allows here (DEEP GROOVE), and the whole band follows them. Which groove would you rather hear again?",
+    t: 'SCALE DEAL · HOUSE: CHORDS THAT FIT',
+    q: "A new HOUSE groove, the same cards on both sides. One side keeps its chords as dealt: a tense chord, made for a turnaround, loops every bar. On the other the dealer picks chords that fit the scale (DEEP GROOVE) and the band follows. Which groove would you rather hear again?",
     kind: 'progdim',
     sides: [false, true],
     prog: [0, 5, 0, 5],
@@ -2508,8 +2508,8 @@ const TODAY = [
   {
     id: 'progdim-f114-french',
     g: 'SCALE DEAL',
-    t: 'SCALE DEAL · HOUSE: CHORDS THAT FIT THE SCALE',
-    q: "A new HOUSE groove, the same cards on both sides. On one side the chords go round as the groove was dealt: one of them is a tense, unsettled chord (it belongs in a turnaround, not in a loop that repeats every bar), because the progression was written for a minor key and this groove is in another scale. On the other side the dealer picks the chords the new rule allows here (DEEP GROOVE), and the whole band follows them. Which groove would you rather hear again?",
+    t: 'SCALE DEAL · HOUSE: CHORDS THAT FIT',
+    q: "A new HOUSE groove, the same cards on both sides. One side keeps its chords as dealt: a tense chord, made for a turnaround, loops every bar. On the other the dealer picks chords that fit the scale (DEEP GROOVE) and the band follows. Which groove would you rather hear again?",
     kind: 'progdim',
     sides: [false, true],
     prog: [0, 5, 0, 5],
@@ -2518,8 +2518,8 @@ const TODAY = [
   {
     id: 'progdim-f112-live',
     g: 'SCALE DEAL',
-    t: 'SCALE DEAL · LIVE: CHORDS THAT FIT THE SCALE',
-    q: "A new LIVE groove, the same cards on both sides. On one side the chords go round as the groove was dealt: one of them is a tense, unsettled chord (it belongs in a turnaround, not in a loop that repeats every bar), because the progression was written for a minor key and this groove is in another scale. On the other side the dealer picks the chords the new rule allows here (ONE-CHORD TRANCE), and the whole band follows them. Which groove would you rather hear again?",
+    t: 'SCALE DEAL · LIVE: CHORDS THAT FIT',
+    q: "A new LIVE groove, the same cards on both sides. One side keeps its chords as dealt: a tense chord, made for a turnaround, loops every bar. On the other the dealer picks chords that fit the scale (ONE-CHORD TRANCE) and the band follows. Which groove would you rather hear again?",
     kind: 'progdim',
     sides: [false, true],
     prog: [0, 0, 0, 0],

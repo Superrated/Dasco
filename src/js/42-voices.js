@@ -1549,7 +1549,7 @@ function hsPitch(e, ci, nci) {
   if (!mode || e.auto) return hsPitchRaw(e, ci, nci); /* v1.846 an AUTO ⚓ note already decided where it goes */
   if (mode === 'off') return hsPitchRaw(e, S.slots[0], S.slots[0]);
   if (mode === 'home')
-    return e.bt ? hsPitchRaw(e, S.slots[0], S.slots[0]) : pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7);
+    return e.bt ? hsPitchRaw(e, S.slots[0], S.slots[0]) : pcNear(S.key, e.pk ? 61 : 64) + SCALE[((e.i % 7) + 7) % 7] + 12 * Math.floor(e.i / 7);
   return followPitch('hstr', hsPitchRaw(e, ci, nci), ci);
 }
 /* SHADOWS THE HOOK (the ANSWER step, 24b-talk.js): the written shadow note was planned from the hook's plan, which
@@ -1599,7 +1599,7 @@ function hsPitchRaw(e, ci, nci) {
     const sh = shadowPitch(e, ci);
     if (sh != null) return sh;
   }
-  const m = pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7),
+  const m = pcNear(S.key, e.pk ? 61 : 64) + SCALE[((e.i % 7) + 7) % 7] + 12 * Math.floor(e.i / 7),
     pc = x => ((x % 12) + 12) % 12,
     tones = c => chordNotes(c, 60, true).map(pc);
   /* ped: a true pedal. The note stays where it is through the chord changes (the fifth of the key fits almost every chord of the key as its root, fifth, seventh, ninth,

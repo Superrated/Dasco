@@ -4458,6 +4458,9 @@ async def keys_resolution_pass_verdicts(b, url):
           for(let A=s+1;A<=last;A++)if(verd(A,m)==='illegal'){n++;break;}}
         return n;};
       const P=16, pool={actions:0, classes:{}, offViol:0, onViol:0, attackIllegal:0, badCls:0};
+      /* SCALE DEAL stage 1 (beta v2.001): the pool is dealt with PROGDIM_OLD, the progressions as before the guard: most of
+         the faults the pass repairs here sat on half-diminished loop chords, which the guard no longer deals (0 actions) */
+      PROGDIM_OLD=true;
       for(let dI=0;dI<P;dI++){
         S.dealSeen={}; revDeal(4000+dI*733, PACKS[dI%PACKS.length]);
         const snap=JSON.parse(JSON.stringify(S));
@@ -4479,6 +4482,7 @@ async def keys_resolution_pass_verdicts(b, url):
           else if(e.kind==='attack-illegal')pool.attackIllegal++;
           else pool.badCls++;}
       }
+      PROGDIM_OLD=false;
       o.pool=pool;
       return o}''')
     check(r['m2tone'] is not None and r['m2'] and len(r['m2']) == 2 and r['m2'][0]['notes'] == [r['m2tone']]
@@ -6639,7 +6643,7 @@ async def arranger_articulation_marks(b, url):
     layers except bass silent after beat 1), HOLD (OUTRO bar 1: one sustained note).
     Unmarked bars are the dealt patterns themselves."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{let s0=9;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();hookPatSet(true);/* the pinned seed deals from the hook library as it was before the rewrite (v1.912) */newLoop();
+    r = await pg.evaluate('''async()=>{PROGDIM_OLD=true;/* SCALE DEAL stage 1 (v2.001): the pinned seed deals its progression as before the guard */let s0=9;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();hookPatSet(true);/* the pinned seed deals from the hook library as it was before the rewrite (v1.912) */newLoop();
       for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealPass(q)[0];if(c)applyCard(c)}
       for(const q of Object.keys(S.players)){const sp=S.players[q].spec;if(sp&&sp.runs){S.players[q].spec={...sp,runs:-1};dropCache(q)}}
       const o={stamps:{peak:[blockPlan(6,0)[3].artic,blockPlan(6,0)[7].artic],brk:blockPlan(5,0)[0].artic,
@@ -6678,7 +6682,7 @@ async def arranger_articulation_marks(b, url):
       o.hitStr={marked:Math.max(0,...strBar(pkN,3).map(e=>e.ln)),plain:Math.max(0,...strBar(pkN,1).map(e=>e.ln))};
       o.cutNew=inBar(brN,0,['lead','keys','chank','hstr']);o.cutBass=inBar(brN,0,['bass']);
       o.hold={};for(const p of PITCH){const ns=inBar(ouN,0,[p]);o.hold[p]={n:ns.length,maxln:ns.length?Math.max(...ns.map(e=>e.ln)):0}}
-      return o}''')
+      PROGDIM_OLD=false;return o}''')
     check(r['stamps'] == {'peak': ['hit', 'hit'], 'brk': 'cut', 'out': 'hold', 'verse': 0}, f"plan stamps: {r['stamps']}")
     check(r['unmarked'], 'unmarked bars return the dealt pattern itself')
     check(r['synHit'] and r['synCut'] and r['synHold'] and r['synBassCut'],
