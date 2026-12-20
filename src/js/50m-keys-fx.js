@@ -100,7 +100,8 @@ function kfxDrive(n) {
   const sh = ctx.createWaveShaper(),
     pre = G(1),
     post = G(1);
-  sh.oversample = ovsMode();
+  sh.oversample =
+    'none'; /* a gentle curve (k <= 2.1 at the defaults): 2x measured ~3 % of the RICH render, inaudible here */
   M.kfx = { sh, pre, post };
   return n.connect(pre).connect(sh).connect(post);
 }
@@ -222,7 +223,6 @@ function kfxApply(t) {
         );
         K.pre.gain.setTargetAtTime(pre, tt, 0.03);
       }
-      if (K.sh.oversample !== ovsMode()) K.sh.oversample = ovsMode();
     }
     if (K.trDep) K.trDep.gain.setTargetAtTime(Math.min(0.75, tr * 0.6), tt, 0.05);
     /* the Rhodes' own fixed 3.2 Hz autopan steps aside while AMP swings (AMP's trem replaces it, in tempo) */
@@ -346,6 +346,10 @@ function keysFxSet(fx, on) {
   if (fx === 'bark') KBARK_OLD = off;
   if (fx === 'pedal') KPEDAL_OFF = off;
   if (fx === 'space') KSPACE_OFF = off;
+  if (fx === 'roll') KROLL_OFF = off;
+  if (fx === 'vel') KVEL_OFF = off;
+  if (fx === 'wide') KWIDE_OFF = off;
+  if (fx === 'rel') KREL_OFF = off;
   if (ctx) {
     try {
       applySounds();
@@ -358,4 +362,97 @@ function keysFxSet(fx, on) {
       for (const k in M.kfx.lfo) M.kfx.lfo[k].next = null;
     }
   }
+}
+/* ---------- PLAYED, NOT SEQUENCED (Wim 2026-12-20, "Other things we are missing? Suggest 5" -> "1.2.3. 4.") ----------
+   - ROLLED CHORDS (KROLL_OFF): a chord's notes start low to high, a few ms apart on a stab, wider on a soft or held chord
+     (capped at 40 ms for the whole chord). Fixed numbers, no dice: the groove's other decisions draw the same random as before.
+   - VELOCITY LAYERS (KVEL_OFF): HOUSE PIANO and M1 PIANO play pre-rendered notes that ignored velocity for tone (a soft hit was
+     a quieter hard hit). Now three layers per note: soft (upper partials down, shorter), as made, hard (upper partials up,
+     ringing longer), picked by the hit's velocity. Memory: up to 3 cached notes where there was 1 (the cache cap stays 64 MB).
+   - STEREO BY REGISTER (KWIDE_OFF): HOUSE PIANO, M1 PIANO and RHODES spread like a miked keyboard, low notes left, high right
+     (one small panner per note). The worklet and ensemble-path sounds have no per-note output, so they stay as they were.
+   - RELEASE NOISES (KREL_OFF): where a chord lets go, the piano's damper thud, the Rhodes / Wurli / DX key-off knock, the
+     clav's string mute: one short filtered noise per chord, quiet, scaled with velocity. */
+let KROLL_OFF = false,
+  KVEL_OFF = false,
+  KWIDE_OFF = false,
+  KREL_OFF = false,
+  KSPLIT =
+    null; /* while one chord is played note by note: { top, first } (the voices keep one hammer / octave per chord) */
+const KROLL_SET = new Set(['piano', 'm1piano', 'rhodes', 'wurli', 'dxep', 'fmep', 'clav', 'fmclav', 'vibes']),
+  KWIDE_SET = new Set(['piano', 'm1piano', 'rhodes']) /* the voices that honour M._dest per note */,
+  KREL_DEF = {
+    piano: [300, 1.1, 0.012, 0.06],
+    m1piano: [300, 1.1, 0.012, 0.06],
+    rhodes: [1200, 2, 0.008, 0.025],
+    wurli: [1400, 2, 0.007, 0.022],
+    dxep: [1500, 2, 0.006, 0.02],
+    clav: [2500, 1.5, 0.01, 0.02]
+  }; /* [band Hz, Q, level at vel 0.07, decay s] */
+/* the velocity layer of a pre-rendered piano note: -1 soft, 0 as made, 1 hard */
+function kvLayer(vel) {
+  if (KVEL_OFF) return 0;
+  const v = (vel || 0.07) / 0.07;
+  return v < 0.85 ? -1 : v > 1.15 ? 1 : 0;
+}
+/* partial n of N in a layer: amplitude and decay multipliers (the fundamental is untouched, the top partial moves most) */
+function kvPartial(ly, n, N) {
+  if (!ly) return { a: 1, d: 1 };
+  const x = (n - 1) / (N - 1);
+  return ly > 0 ? { a: 1 + 0.6 * x, d: 1 + 0.35 * x } : { a: 1 - 0.45 * x, d: 1 - 0.3 * x };
+}
+/* one keys chord, played: rolled, spread by register, released. fn(t, notes, len, vel) is the sound's own chord voice */
+function kPlay(fn, E, t, notes, len, vel, stab) {
+  const roll = !KROLL_OFF && KROLL_SET.has(E) && notes.length > 1,
+    wide = !KWIDE_OFF && KWIDE_SET.has(E) && !!ctx.createStereoPanner;
+  if (!roll && !wide) fn(t, notes, len, vel);
+  else {
+    const ns = notes.slice().sort((a, b) => a - b),
+      v = clamp((vel || 0.07) / 0.07, 0.5, 1.5),
+      dt = roll ? Math.min((stab ? 0.0035 : 0.011) * (1.35 - 0.5 * (v - 0.5)), 0.04 / (ns.length - 1)) : 0,
+      keep = M._dest,
+      base = keep || (E === 'rhodes' ? M.rhodes : M.keys);
+    try {
+      ns.forEach((m, i) => {
+        KSPLIT = { top: ns[ns.length - 1], first: i === 0 };
+        if (wide) M._dest = kwideBus(base, clamp((m - 62) / 18, -1, 1) * 0.45);
+        fn(t + i * dt, [m], len, vel);
+        M._dest = keep;
+      });
+    } finally {
+      M._dest = keep;
+      KSPLIT = null;
+    }
+  }
+  kRelease(E, t + len, vel);
+}
+/* STEREO BY REGISTER: seven shared panners per destination (-0.45 .. 0.45), not one per note: a panner per ringing Rhodes note
+   measured about 4 % of the whole RICH render; seven standing ones cost next to nothing */
+function kwideBus(base, pan) {
+  const K = M.kfx || (M.kfx = {}),
+    W = (K.wide = K.wide || new Map()),
+    i = Math.round(pan / 0.15) + 3;
+  let row = W.get(base);
+  if (!row) W.set(base, (row = []));
+  if (!row[i]) {
+    const pn = ctx.createStereoPanner();
+    pn.pan.value = (i - 3) * 0.15;
+    pn.connect(G(1.11)).connect(base); /* +0.9 dB: a panned stereo note loses about that (keys-solo renders, f100) */
+    row[i] = pn;
+  }
+  return row[i];
+}
+/* the noise a keyboard makes as the chord lets go */
+function kRelease(E, t, vel) {
+  const R = KREL_DEF[E];
+  if (KREL_OFF || !R || !M.noise) return;
+  const lv = R[2] * clamp((vel || 0.07) / 0.07, 0.5, 1.5),
+    n = noiseSrc(t, R[3] * 3),
+    bp = BQ('bandpass', R[0], R[1]),
+    g = G(0);
+  g.gain.setValueAtTime(lv, t);
+  g.gain.exponentialRampToValueAtTime(0.0005, t + R[3]);
+  n.connect(bp)
+    .connect(g)
+    .connect(M._dest || M.keys);
 }

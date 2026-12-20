@@ -309,7 +309,7 @@ and PLAY.keys (`pedalLen`), `42-voices.js` rhodesChord (`rhodesBark`).
 
 | flag | what | where you meet it |
 |---|---|---|
-| `KAMP_OFF` | AMP: a soft valve drive (one waveshaper, 2x on RICH) + a stereo tremolo in 8ths (quarters above 140 BPM) on the channel's panner, restarted on the bar. Defaults: Rhodes 0.5, Wurli / DX / PHASER E.PIANO 0.4, pianos 0.25-0.3 drive only, clavs 0, organs / pads not touched. The Rhodes' fixed 3.2 Hz autopan steps aside while AMP plays a Rhodes. Level-matched on keys-solo renders (within ~0.5 dB). | knob AMP on the chords' PATTERN page, in TREMOLO's slot, for EPs and pianos |
+| `KAMP_OFF` | AMP: a soft valve drive (one waveshaper, no oversampling since v1.989) + a stereo tremolo in 8ths (quarters above 140 BPM) on the channel's panner, restarted on the bar. Defaults: Rhodes 0.5, Wurli / DX / PHASER E.PIANO 0.4, pianos 0.25-0.3 drive only, clavs 0, organs / pads not touched. The Rhodes' fixed 3.2 Hz autopan steps aside while AMP plays a Rhodes. Level-matched on keys-solo renders (within ~0.5 dB). | knob AMP on the chords' PATTERN page, in TREMOLO's slot, for EPs and pianos |
 | `KECHO_OFF` | ECHO: a dotted-8th send (HP 450, LP 2.6 k, feedback 0.3, a touch left), unplugged at 0. Default 0.35 in HOUSE and on the pianos, 0.12 elsewhere. | knob ECHO on the chords' MIX page (TONE, PUMP, ECHO, SPACE) |
 | `KCOMP_OFF` | HOUSE PIANO / M1 PIANO through a fast compressor (-28 dB, 5:1, 4 ms / 120 ms) and +2.5 dB shelf at 4.8 k, level-matched; unplugged for every other sound. | per sound, no knob |
 | `KPHASE_OLD` | the phaser in the keys channel (4 k-rate allpasses), per-sound depths (strings .75, pad .4, rhodes .3, wurli .25, PHASER E.PIANO 1, DIRTY CLAV .2), one sweep per 2 bars from the bar line; the MOVE page's PHASER knob one per bar. | per sound; PHASER knob |
@@ -344,4 +344,23 @@ vibes 0.45, 8-BIT STRINGS 0.5, pad / string machine 0.55, choir 0.6; a SPACE set
 keys solo: f94 clav send 0.4 -> 0.2, f102 string machine 0.4 -> 0.55 (+1.2 dB: the extra reverb), f97 Rhodes unchanged.
 TODAY `kfx-space-f94-live`, `kfx-space-f102-french` (fresh f94, f102).
 
-Next: Wim's ear on the eight; then per-sound defaults by ear, and whether the AMP should reach the organs / clavs.
+**PLAYED, NOT SEQUENCED (beta v1.989, Wim: "Other things we are missing? Suggest 5" -> "1.2.3. 4."):** `kPlay` in
+`50m-keys-fx.js` wraps the piano, M1, Rhodes, the KEYFN sounds and the Plaits keys.
+- `KROLL_OFF` ROLLED CHORDS: piano, M1, Rhodes, Wurli, DX, PHASER E.PIANO, clav, DIRTY CLAV, vibes: notes low to high, 3.5 ms
+  apart on a stab, 11 ms on a held chord, wider when soft, 40 ms cap per chord. Fixed numbers (no dice drawn).
+- `KVEL_OFF` VELOCITY LAYERS: HOUSE PIANO and M1 PIANO cache three layers per note (soft: upper partials down to -45 %,
+  shorter; hard: up to +60 %, longer), picked at vel/0.07 < 0.85 / > 1.15.
+- `KWIDE_OFF` STEREO BY REGISTER: piano, M1, Rhodes, one panner per note, pan = (note - 62) / 18 x 0.45, +0.9 dB make-up.
+- `KREL_OFF` RELEASE NOISES: piano damper (300 Hz), Rhodes / Wurli / DX knock (1.2-1.5 kHz), clav mute (2.5 kHz), one per
+  chord where it lets go.
+Renders, keys solo, on vs off: roll -0.1 dB, layers -0.1, spread +0.0 after the make-up (the side channel +0.8 dB), release +0.0
+(the click lives in the side channel, +0.7). TODAY `kfx-roll-f101-italo` (Rhodes), `kfx-vel-f98-italo` (HOUSE PIANO),
+`kfx-wide-f100-live` (HOUSE PIANO), `kfx-rel-f96-french` (clav). Fresh f101, f98, f100, f96.
+**Perf, whole stage D** (Chrome RICH offline, f97 Rhodes, 8 bars, the audio thread's ms per second of music for the WHOLE
+groove): first build of this batch +9 % median (451 vs 414). Profiled per piece (4 rounds each): one panner per ringing note for
+the register spread ~4 %, AMP's 2x-oversampled drive ~3 %, phaser / echo / roll / release ~1 % each. Trimmed: seven shared
+register panners per destination (`kwideBus`) instead of one per note, and AMP's drive without oversampling (a gentle curve).
+After: 426 vs 425 median over 7 alternating runs each (+0.3 %); best-of swings with single outliers on this 2-core box. Worth
+a PERF test on the A56 (MENU › DEV) before a main publish.
+
+Next: Wim's ear on the twelve; then per-sound defaults by ear, and whether the AMP should reach the organs / clavs.

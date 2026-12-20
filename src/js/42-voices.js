@@ -573,11 +573,12 @@ function cachedVoice(key, dur, t, gain, dest, build) {
 const ncPitch = m => Math.round(m * 25) / 25;
 const ncLen = len => (len = Math.min(len, 4)) < 0.5 ? Math.round(len * 40) / 40 : len < 2 ? Math.round(len * 10) / 10 : Math.round(len * 4) / 4;
 function pianoChord(t, notes, len, vel) {
-  const pk = (vel || 0.07) * 0.5;
+  const pk = (vel || 0.07) * 0.5,
+    ly = kvLayer(vel); /* CHORDS stage D, VELOCITY LAYERS: -1 soft (darker), 0 as made, 1 hard (brighter) */
   len = ncLen(len);
   notes.forEach(m0 => {
     const m = ncPitch(m0);
-    cachedVoice('pn|' + m + '|' + len, len + 0.65, t, pk, M._dest || M.keys, (t, out) => {
+    cachedVoice('pn|' + m + '|' + len + (ly ? '|' + ly : ''), len + 0.65, t, pk, M._dest || M.keys, (t, out) => {
     const f0 = mtof(m),
       g = G(0),
       pk = 1;
@@ -589,10 +590,11 @@ function pianoChord(t, notes, len, vel) {
       const n = i + 1,
         fr = f0 * n * (1 + 0.00008 * n * n); /* v1.412 same too-strong stretch as the house piano: 7th partial was +34 cents */
       if (fr > 15000) return;
+      const lv = kvPartial(ly, n, 7);
       [1, 1.0011].forEach((dt, j) => {
         const o = osc('sine', fr * (j ? dt : 1 / dt), t),
-          og = G(amp * 0.55);
-        og.gain.setTargetAtTime(0, t + 0.002, 0.6 / n);
+          og = G(amp * 0.55 * lv.a);
+        og.gain.setTargetAtTime(0, t + 0.002, (0.6 / n) * lv.d);
         o.connect(og).connect(g);
         o.start(t);
         o.stop(t + len + 0.6);
@@ -601,6 +603,7 @@ function pianoChord(t, notes, len, vel) {
     g.connect(out);
   });
   });
+  if (KSPLIT && !KSPLIT.first) return; /* CHORDS stage D, a rolled chord: one hammer noise per chord */
   const n = noiseSrc(t, 0.03),
     nb = BQ('bandpass', 2500, 1),
     ng = G(0);
@@ -657,11 +660,12 @@ function m1PianoChord(t, notes, len, vel) {
   const pk = (vel || 0.07) * 0.42,
     top = Math.max(...notes),
     out = M._dest || M.keys,
-    L = [1, 0.8, 0.62, 0.22, 0.4, 0.3, 0.2]; /* v1.182 7 partials (was 12): half the work, the top partials were barely audible */
+    L = [1, 0.8, 0.62, 0.22, 0.4, 0.3, 0.2], /* v1.182 7 partials (was 12): half the work, the top partials were barely audible */
+    ly = kvLayer(vel); /* CHORDS stage D, VELOCITY LAYERS */
   len = ncLen(len);
   const voice = (m, lev, pan) => (
     (m = ncPitch(m)),
-    cachedVoice('m1|' + m + '|' + pan + '|' + len, len + 0.55, t, pk * lev, out, (t, out) => {
+    cachedVoice('m1|' + m + '|' + pan + '|' + len + (ly ? '|' + ly : ''), len + 0.55, t, pk * lev, out, (t, out) => {
     const f0 = mtof(m),
       pk = 1,
       lev = 1,
@@ -676,9 +680,10 @@ function m1PianoChord(t, notes, len, vel) {
       const n = i + 1,
         fr = f0 * n * (1 + 0.00008 * n * n); /* v1.411 Wim: out of tune against the guitar. The piano stretch was 6x too strong (8th partial +55 cents); now a real piano's (+9 cents) */
       if (fr > 16000) return;
-      const o = osc('sine', fr * (pan < 0 ? 0.9988 : 1.0012), t), /* v1.411 the two sides ±2 cents (was ±4) */
-        og = G(amp * 0.5);
-      og.gain.setTargetAtTime(amp * 0.5 * 0.35, t + 0.003, 1.4 / n);
+      const lv = kvPartial(ly, n, 7),
+        o = osc('sine', fr * (pan < 0 ? 0.9988 : 1.0012), t), /* v1.411 the two sides ±2 cents (was ±4) */
+        og = G(amp * 0.5 * lv.a);
+      og.gain.setTargetAtTime(amp * 0.5 * 0.35 * lv.a, t + 0.003, (1.4 / n) * lv.d);
       o.connect(og).connect(g);
       o.start(t);
       o.stop(t + len + 0.5);
@@ -694,7 +699,8 @@ function m1PianoChord(t, notes, len, vel) {
   });
   /* SPARKLE (the TONE knob): the octave on top and the hammer, from none to ringing */
   const sp = kn('keys', 'tone', 0.5);
-  if (sp > 0.08) voice(top + 12, 0.6 * sp, 0);
+  if (sp > 0.08 && (!KSPLIT || KSPLIT.top === top)) voice(top + 12, 0.6 * sp, 0); /* a rolled chord: the octave on its top note only */
+  if (KSPLIT && !KSPLIT.first) return; /* ... and one hammer noise per chord */
   const n = noiseSrc(t, 0.02),
     nb = BQ('bandpass', 3800, 0.8),
     ng = G(0);
@@ -782,7 +788,7 @@ function keysVoice(t, notes, len, o) {
   const E = o.forceStr ? 'strings' : keysKind(),
     stab = !!o.stab;
   if (E === 'piano') {
-    pianoChord(t, notes, stab ? Math.max(len, 0.18) : len, o.vel);
+    kPlay(pianoChord, E, t, notes, stab ? Math.max(len, 0.18) : len, o.vel, stab); /* kPlay: CHORDS stage D, rolled / spread / released */
     return;
   }
   if (E === 'bitstr') {
@@ -790,11 +796,11 @@ function keysVoice(t, notes, len, o) {
     return;
   }
   if (E === 'm1piano') {
-    m1PianoChord(t, notes, stab ? Math.max(len, 0.2) : len, o.vel);
+    kPlay(m1PianoChord, E, t, notes, stab ? Math.max(len, 0.2) : len, o.vel, stab);
     return;
   }
   if (E === 'rhodes') {
-    rhodesChord(t, notes, Math.max(len, stab ? 0.22 : len), o.vel);
+    kPlay(rhodesChord, E, t, notes, Math.max(len, stab ? 0.22 : len), o.vel, stab);
     return;
   }
   /* v0.191 Plaits strings on the strings layer */
@@ -826,18 +832,13 @@ function keysVoice(t, notes, len, o) {
   }
   /* v0.185 Plaits FM / VA keys, played polyphonically in the voice engine */
   if (PKEYS[E] && MI) {
-    miPost({
-      t,
-      ev: 'pk',
-      notes,
-      len: Math.max(len, stab ? 0.18 : len),
-      kind: PKEYS[E],
-      vel: Math.min(1.6, (o.vel || 0.07) / 0.07) * 0.42
-    });
+    const pkv = (tt, nn, ll, vv) =>
+      miPost({ t: tt, ev: 'pk', notes: nn, len: ll, kind: PKEYS[E], vel: Math.min(1.6, (vv || 0.07) / 0.07) * 0.42 });
+    kPlay(pkv, E, t, notes, Math.max(len, stab ? 0.18 : len), o.vel, stab); /* CHORDS stage D: the EPs and clavs roll */
     return;
   }
   if (KEYFN[E]) {
-    KEYFN[E](t, notes, Math.max(len, stab ? 0.2 : len), o.vel || 0.07);
+    kPlay(KEYFN[E], E, t, notes, Math.max(len, stab ? 0.2 : len), o.vel || 0.07, stab);
     return;
   }
   if (MI) {

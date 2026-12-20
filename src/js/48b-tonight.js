@@ -222,6 +222,10 @@ function tnResetAB() {
     KBARK_OLD =
     KPEDAL_OFF =
     KSPACE_OFF =
+    KROLL_OFF =
+    KVEL_OFF =
+    KWIDE_OFF =
+    KREL_OFF =
       false; /* CHORDS stage D: the keys' feel and effects (50m-keys-fx.js; beta, wait for Wim's ear) */
   KONE_OFF = true; /* v1.979: single notes off by default (Wim: no gain) */
   KBED_OLD = KANCHOR_OFF = KDENS_OFF = false; /* CHORDS BATCH 2 stage B: beds per world, the bar anchor, keys density, single notes (beta, wait for Wim's ear) */

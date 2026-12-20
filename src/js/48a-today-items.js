@@ -2733,6 +2733,57 @@ const TODAY = [
     sides: [true, false],
     grv: 'f102'
   },
+  /* PLAYED, NOT SEQUENCED (Wim 2026-12-20, "Suggest 5" -> "1.2.3. 4."): rolled chords, piano velocity layers, stereo by
+     register, release noises (50m-keys-fx.js kPlay / kvLayer / kRelease). Live flips (kind keysfx). Fresh f101, f98, f100, f96
+     (f81..f89 skipped: they repeat f72..f80). */
+  {
+    id: 'kfx-roll-f101-italo',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · ITALO: THE RHODES CHORDS ROLLED',
+    q: 'A new ITALO groove, its held chords played on a Rhodes, the same notes on both sides. On one side every note of a chord starts at exactly the same moment. On the other the chord is rolled low to high, a few milliseconds per note, the way a player\'s fingers land. Which groove would you rather hear again?',
+    kind: 'keysfx',
+    fx: 'roll',
+    on: 'ROLLED',
+    ks: 'rhodes',
+    sides: [true, false],
+    grv: 'f101'
+  },
+  {
+    id: 'kfx-vel-f98-italo',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · ITALO: THE PIANO SOFTER AND HARDER',
+    q: 'A new ITALO groove, its stabs played on the HOUSE PIANO, the same notes on both sides. On one side a soft stab is just a quieter loud stab. On the other the soft stabs are darker and the hard ones brighter and ringing longer, like a real piano hit softer or harder. Which groove would you rather hear again?',
+    kind: 'keysfx',
+    fx: 'vel',
+    on: 'SOFT DARK, HARD BRIGHT',
+    ks: 'piano',
+    sides: [true, false],
+    grv: 'f98'
+  },
+  {
+    id: 'kfx-wide-f100-live',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · LIVE: THE PIANO SPREAD WIDE',
+    q: 'A new LIVE groove, its stabs played on the HOUSE PIANO, the same notes on both sides. On one side the chords sit in one spot. On the other they spread like a miked piano: low notes to the left, high notes to the right. Which groove would you rather hear again?',
+    kind: 'keysfx',
+    fx: 'wide',
+    on: 'SPREAD BY REGISTER',
+    ks: 'piano',
+    sides: [true, false],
+    grv: 'f100'
+  },
+  {
+    id: 'kfx-rel-f96-french',
+    g: 'THE CHORDS',
+    t: 'THE CHORDS · HOUSE: THE CLAV LETS GO',
+    q: 'A new HOUSE groove, its stabs played on a clavinet, the same notes on both sides. On one side each stab simply stops. On the other you hear the string being muted as each stab lets go, a small click the real instrument makes. Which groove would you rather hear again?',
+    kind: 'keysfx',
+    fx: 'rel',
+    on: 'WITH ITS RELEASE',
+    ks: 'clav',
+    sides: [true, false],
+    grv: 'f96'
+  },
   /* JUNO LANE stage 1 (2026-12-20, beta): the hook voice's Juno features (PWM from the LFO or the envelope, the 4-step
      HPF, chorus I / II / I+II, one ADSR for filter and amp) heard in Dasco's own Juno-106-style sounds, each against
      the sound it would replace. Same notes on both sides, only the hook sound changes. Fresh f84, f83, f61. */
@@ -2874,7 +2925,7 @@ const TODAY = [
     q: 'A new LIVE groove with the brass section answering the hook, the same stabs on both sides. Only the horn changes: the synth brass stab as it is, or a modelled horn (lips buzzing into a tube: a hard stab blows harder and comes out brighter and rougher). Which brass do you want?',
     kind: 'brphys',
     sides: [true, false],
-    grv: 'f103',
+    grv: 'f101',
     str: { fromHook: 'brass' }
   },
   {
@@ -3157,6 +3208,10 @@ const TODAY_KEEP = [
   'kfx-phase-f77-italo',
   'kfx-space-f94-live',
   'kfx-space-f102-french',
+  'kfx-roll-f101-italo',
+  'kfx-vel-f98-italo',
+  'kfx-wide-f100-live',
+  'kfx-rel-f96-french',
   'juno-poly-f84-french' /* JUNO LANE stage 1 (2026-12-20): fresh f84, f83, f61 */,
   'juno-pluck-f83-italo',
   'juno-lead-f61-live',
@@ -3222,6 +3277,10 @@ const TODAY_NOW = [
   'kfx-phase-f77-italo',
   'kfx-space-f94-live',
   'kfx-space-f102-french',
+  'kfx-roll-f101-italo',
+  'kfx-vel-f98-italo',
+  'kfx-wide-f100-live',
+  'kfx-rel-f96-french',
   /* JUNO LANE stage 1 */
   'juno-poly-f84-french',
   'juno-pluck-f83-italo',
