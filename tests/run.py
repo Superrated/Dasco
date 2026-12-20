@@ -955,6 +955,47 @@ window.__boothMic=(mode)=>{
 };'''
 
 @test
+async def booth_range_check_hears_and_yields(b, url):
+    """v1.969 (Wim: stuck on "highest comfy note"): the RANGE CHECK reads the newest captured samples (it read
+    the not-yet-delivered window at ctx.currentTime, heard zeros and always skipped); a low then a high tone
+    are kept as a range and the result is shown; RUN THE CHECK during a range check cancels it, so the pass
+    screen never wears the range prompt."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      ''' + BOOTH_MIC + '''
+      __boothMic('silent'); latWatch.off=true;
+      const osc=ctx.createOscillator();const og=ctx.createGain();og.gain.value=0.3;osc.frequency.value=150;
+      osc.connect(og);og.connect(window.__boothBus);osc.start();
+      localStorage.removeItem('dd_boothgate');localStorage.removeItem('dd_boothrange');BOOTH.gate=null;BOOTH.range=null;
+      goStep(WALK.indexOf('vox'));refreshWalk();await w(150);
+      [...document.querySelectorAll('#wcards .wcard')].find(c=>c.textContent.includes('THE BOOTH')).click();
+      await w(500);
+      const o={}, btns=()=>[...document.querySelectorAll('#box button')], bub=()=>document.querySelector('.booth-bubble').textContent;
+      btns().find(x=>x.textContent.includes('RANGE CHECK')).click();
+      await w(300);
+      o.stopBtn=btns().some(x=>x.textContent.includes('STOP RANGE'));
+      for(let i=0;i<80&&!/highest/.test(BOOTH.rangeMsg||'');i++)await w(100);
+      osc.frequency.value=400;
+      for(let i=0;i<80&&BOOTH.rangeRun;i++)await w(100);
+      o.range=BOOTH.range; o.bub=bub();
+      /* cancel: start a range check, then run the gate check over it */
+      btns().find(x=>x.textContent.includes('RANGE')).click();
+      await w(600);
+      btns().find(x=>x.textContent.includes('RUN THE CHECK')).click();
+      o.rrAfterRun=BOOTH.rangeRun;
+      for(let i=0;i<100&&BOOTH.gateState!=='pass';i++)await w(200);
+      await w(500);
+      o.state=BOOTH.gateState; o.passBub=bub();
+      return o}''')
+    check(r['stopBtn'], f"the range button reads STOP while it runs: {r}")
+    rg = r['range']
+    check(rg and 47 <= rg['lo'] <= 53 and 64 <= rg['hi'] <= 70, f"150 Hz then 400 Hz kept as the range: {r}")
+    check('Range kept' in r['bub'], f"the result line is shown: {r['bub']}")
+    check(r['rrAfterRun'] is None, f"RUN THE CHECK cancels the range check: {r}")
+    check(r['state'] == 'pass' and 'comfy' not in r['passBub'], f"the pass screen does not wear the range prompt: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def booth_gate_passes_and_remembers(b, url):
     """THE BOOTH slice 1: the VOCALS step is the cleaned surface (booth hero, FILE/DIG pair, no wizard, no hint lines);
     a silent room passes the gate (bleed + lag from one probe), the pass is remembered per route, re-entry skips
