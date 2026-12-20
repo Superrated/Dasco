@@ -53,7 +53,9 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 - **TAP THE HOOK** (`docs/handoffs/tap-hook.md`): **parked** (Wim 2026-12-19 afternoon: "leave it for now").
 - **Closed or done:** MAIN PUBLISH v1.964 (`docs/handoffs/main-publish.md`); THE GLUE (bed, pushes, longer bass, lock pass:
   draws, on as shipped, flags kept); bass cards (rewrite kept v1.940); align-to-corpus A-G (C off, D strings lowered
-  `STRLOW_OFF`); wrong-notes programme (every part on its resolution pass, `*PASS_OLD`).
+  `STRLOW_OFF`); wrong-notes programme (every part on its resolution pass, `*PASS_OLD`). Guitar pass re-verified on
+  v2.011 (2026-12-20): census ring-held 18 -> 0 over 200 grooves, action catalogue cuts-only (26/200 grooves), warm-page
+  session same signature; MUTATE `mut` notes proven untouchable by the guitar pass (forced-case test, mutate.test.mjs).
 
 **Test speed** (`docs/handoffs/test-speed.md`, Wim 2026-12-19): beta pushes run `sh tools/quickcheck.sh beta` (Node only) and
 read GitHub's Chrome run with `sh tools/ci.sh`; batch small fixes. Open: replace fixed waits in Chrome tests with polls.

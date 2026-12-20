@@ -8,7 +8,9 @@
      only widens the set of accidents, never reshuffles them.
    - NO GUARD REWRITES AN ACCIDENT: over eight planned bars per groove and part, every pitch
      accident is still sounding at its step in the plan, and no resolution-pass log entry
-     (hook/strings/keys) moves or drops one.
+     (hook/strings/keys/guitar) moves or drops one. The guitar pass's log (__gpassLog) is
+     drained too: its call sites gate on mayAlter(e) like the others, and this test is the
+     proof that the gate holds for chank accidents (added 2026-12-20, step-5 verification).
    - THE KNOB: the PLAY (notes) page of each pitched layer carries exactly [.., MUTATE, ..]
      as its fifth knob; drums/perc have none; the knob round-trips through S.kn. */
 import assert from 'node:assert/strict';
@@ -17,7 +19,7 @@ import { loadWholeApp, evalIn } from '../harness.mjs';
 export const files = ['00-core.js'];
 export const expose = [];
 
-const SETUP = `NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';__hpassLog=[];__spassLog=[];__kpassLog=[];`;
+const SETUP = `NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';__hpassLog=[];__spassLog=[];__kpassLog=[];__gpassLog=[];`;
 const GROOVES = ['f91', 'f104', 'f113', 'f117', 'f131', 'f140'];
 const PARTS = ['bass', 'keys', 'chank', 'lead', 'hstr'];
 const LOAD = id => `grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES['${id}'])),name:''});stop();`;
@@ -117,18 +119,23 @@ export function register(t) {
           for(const id of ${JSON.stringify(GROOVES)}){grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES[id])),name:''});stop();
             plan(); /* warm-up, as in the identity test */
             for(const p of ${JSON.stringify(PARTS)}){
-              __hpassLog.length=0;__spassLog.length=0;__kpassLog.length=0;
+              __hpassLog.length=0;__spassLog.length=0;__kpassLog.length=0;__gpassLog.length=0;
               const baseNotes=plan().filter(n=>n[0]===p);
+              /* drain again between plans: the pass logs below must be the MUTATED plan's alone,
+                 so a step the pass judged while un-mutated is not read as a mut-step violation */
+              __hpassLog.length=0;__spassLog.length=0;__kpassLog.length=0;__gpassLog.length=0;
               MUT_TODAY={p,v:0.7};const notes=plan().filter(n=>n[0]===p);MUT_TODAY=null;
               /* the accidents this groove + dial builds: diff the real pattern funnel
                  (shapePatPass) with the dial off and up, per bar — playback reads only
                  the current bar's 16-step slice of each fetch, so only that slice counts */
               const accs=[];
+              const mutStepsAll=[]; /* chank only: every sounding mut-marked step outside the fill zone */
               for(let B=0;B<8;B++){const ctx={bar:B,track:false,s:0,bs:0,t:0,d:sd()};
                 MUT_TODAY=null;const base=shapePatPass(p,ctx);
                 MUT_TODAY={p,v:0.7};const o=shapePatPass(p,ctx);MUT_TODAY=null;
                 const lo=(B%4)*16;
                 for(let s=lo;s<lo+16;s++){const a=base[s],b=o[s];if(a===b||!b||!b.mut)continue;
+                  if(p==='chank'&&(s%16)<12&&notes.some(n=>n[1]%128===B*16+(s%16)))mutStepsAll.push(B*16+(s%16));
                   const ls=B*16+(s%16),pb=mutPitch(p,b,ls);
                   if(pb==null)continue;
                   const pa=a?mutPitch(p,a,ls):null;
@@ -140,17 +147,79 @@ export function register(t) {
                   const owned=pa==null?at.length===0:at.some(n=>((n[2]%12)+12)%12===((pa%12)+12)%12);
                   if(owned)accs.push({ls,pc:((pb%12)+12)%12});}}
               const missing=accs.filter(a=>!notes.some(n=>n[1]%128===a.ls&&((n[2]%12)+12)%12===a.pc));
-              const logs=[...__hpassLog,...__spassLog,...__kpassLog].filter(l=>(l.kind==='move'||l.kind==='drop'));
+              const logs=[...__hpassLog,...__spassLog,...__kpassLog,...__gpassLog].filter(l=>(l.kind==='move'||l.kind==='drop'));
               const rewritten=accs.filter(a=>logs.some(l=>((l.step%128)+128)%128===a.ls&&l.from!=null&&((l.from%12)+12)%12===a.pc));
-              out.push({id,p,accs:accs.length,missing,rewritten})}}
+              /* the guitar pass must not be INVOKED at a mut-marked chank step at all (its call
+                 sites gate on mayAlter(e), which refuses mut): any gpass entry — move, drop or
+                 ring cut — whose attack step is a sounding mut step outside the fill zone
+                 (bs>=12, where a fill displaces the pattern event) is a violation */
+              const gAtMut=p==='chank'?__gpassLog.filter(l=>{const at=l.kind==='cut'?(l.at!=null?l.at:l.step):l.step;return mutStepsAll.includes(((at%128)+128)%128)}):[];
+              out.push({id,p,accs:accs.length,missing,rewritten,gAtMut})}}
           return JSON.stringify(out)})()`
       )
     );
     for (const row of r) {
       assert.deepEqual(row.missing, [], 'pitch accident still sounding at its step: ' + row.id + ' ' + row.p + ' ' + JSON.stringify(row));
       assert.deepEqual(row.rewritten, [], 'no pass moved or dropped an accident: ' + row.id + ' ' + row.p);
+      assert.deepEqual(row.gAtMut, [], 'the guitar pass never fires at a mut-marked chank step: ' + row.id + ' ' + JSON.stringify(row.gAtMut));
     }
     assert.ok(r.reduce((n, x) => n + x.accs, 0) > 0, 'the survival census saw accidents');
+  });
+
+  t.test('mutate_chank_mut_event_untouched_by_guitar_pass', async () => {
+    /* The decisive case, built by hand (the fixtures' own accidents are all spelled/colour
+       at their steps, so the pass has nothing to do on them — this test forces one): a
+       chank line (ln) event whose pitch is illegal at its step, outside the turn window,
+       with no anticipation keep. Unmarked, the guitar pass MUST move it (the control —
+       if it does not, this test fails rather than passing vacuously). Marked mut:1, the
+       same event must sound exactly as written and the pass must not fire on it, because
+       both chank call sites gate the pass on mayAlter(e), which refuses mut. */
+    const app = await loadWholeApp();
+    const r = JSON.parse(
+      evalIn(
+        app,
+        `(()=>{${SETUP}${PLAN}${LOAD('f91')}
+          const out={pre:{gtrDbl:!!S.gtrDbl,mine:S.mineWriting||null,mayPat:mayAlterPat('chank')}};
+          S.gtrDbl=false;
+          /* pin the convicted HOLD shape (as the run.py guard test does): the figure is
+             pitched from the first chord while the band sits on another — the fixture's
+             own state offers no illegal ln case, so the state is built, not found */
+          S.gtrFollow=false;S.mineWriting=null;
+          S.players.keys.spec={...(S.players.keys.spec||{}),col:'nine'};
+          S.chordRate=2;S.slots=[0,9,0,9];S.key=0;S.scale='aeolian';applyScale();
+          buildChordTrack();
+          /* find (step, ln): the ln branch's own pitch for it, illegal at the step and at
+             the two steps after (no anticipation), no turn-window doubt, ordinary steps */
+          let pick=null;
+          for(let s=16;s<112&&!pick;s++){
+            if(s%16>=12||Math.floor(s/16)%8===7||hpassWindow(s))continue;
+            for(let ln=0;ln<14;ln++){
+              const m=gtrFollows()?chordTone(chordAt(s).ci,ln,52):gtrHoldFix(chordTone(S.slots[0],ln,52),chordAt(s).ci);
+              if(hpassIn(chordAt(s),m)==='illegal'&&hpassIn(chordAt(s+1),m)==='illegal'&&hpassIn(chordAt(s+2),m)==='illegal'){pick={s,ln,m};break}
+            }
+          }
+          out.pick=pick;
+          if(pick){
+            const run=(mut)=>{
+              const pat=new Array(64).fill(null);
+              pat[pick.s%64]={ln:pick.ln,v:0.9,len:1,up:false,...(mut?{mut:1}:{})};
+              S.players.chank.pat=pat;
+              __gpassLog.length=0;
+              const notes=plan().filter(n=>n[0]==='chank');
+              const near=notes.filter(n=>Math.abs(n[1]%128-pick.s)<=1).map(n=>n[2]);
+              const acts=__gpassLog.filter(l=>l.from===pick.m);
+              return {near,acts:acts.length}};
+            out.control=run(false);
+            out.mut=run(true);
+          }
+          return JSON.stringify(out)})()`
+      )
+    );
+    assert.equal(r.pre.mayPat, true, 'the fixture chank pattern is alterable: ' + JSON.stringify(r.pre));
+    assert.ok(r.pick, 'a forced illegal ln case exists in the fixture groove');
+    assert.ok(r.control.acts > 0 || !r.control.near.includes(r.pick.m), 'control: the pass moves the unmarked illegal note: ' + JSON.stringify(r));
+    assert.ok(r.mut.near.includes(r.pick.m), 'the mut-marked note sounds exactly as written: ' + JSON.stringify(r));
+    assert.equal(r.mut.acts, 0, 'the pass never fires on the mut-marked note: ' + JSON.stringify(r));
   });
 
   t.test('mutate_knob_on_the_play_page', async () => {
