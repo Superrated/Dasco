@@ -309,7 +309,7 @@ and PLAY.keys (`pedalLen`), `42-voices.js` rhodesChord (`rhodesBark`).
 
 | flag | what | where you meet it |
 |---|---|---|
-| `KAMP_OFF` | AMP: a soft valve drive (one waveshaper, no oversampling since v1.989) + a stereo tremolo in 8ths (quarters above 140 BPM) on the channel's panner, restarted on the bar. Defaults: Rhodes 0.5, Wurli / DX / PHASER E.PIANO 0.4, pianos 0.25-0.3 drive only, clavs 0, organs / pads not touched. The Rhodes' fixed 3.2 Hz autopan steps aside while AMP plays a Rhodes. Level-matched on keys-solo renders (within ~0.5 dB). | knob AMP on the chords' PATTERN page, in TREMOLO's slot, for EPs and pianos |
+| `KAMP_OFF` | AMP: a soft valve drive (one waveshaper, no oversampling since v1.991) + a stereo tremolo in 8ths (quarters above 140 BPM) on the channel's panner, restarted on the bar. Defaults: Rhodes 0.5, Wurli / DX / PHASER E.PIANO 0.4, pianos 0.25-0.3 drive only, clavs 0, organs / pads not touched. The Rhodes' fixed 3.2 Hz autopan steps aside while AMP plays a Rhodes. Level-matched on keys-solo renders (within ~0.5 dB). | knob AMP on the chords' PATTERN page, in TREMOLO's slot, for EPs and pianos |
 | `KECHO_OFF` | ECHO: a dotted-8th send (HP 450, LP 2.6 k, feedback 0.3, a touch left), unplugged at 0. Default 0.35 in HOUSE and on the pianos, 0.12 elsewhere. | knob ECHO on the chords' MIX page (TONE, PUMP, ECHO, SPACE) |
 | `KCOMP_OFF` | HOUSE PIANO / M1 PIANO through a fast compressor (-28 dB, 5:1, 4 ms / 120 ms) and +2.5 dB shelf at 4.8 k, level-matched; unplugged for every other sound. | per sound, no knob |
 | `KPHASE_OLD` | the phaser in the keys channel (4 k-rate allpasses), per-sound depths (strings .75, pad .4, rhodes .3, wurli .25, PHASER E.PIANO 1, DIRTY CLAV .2), one sweep per 2 bars from the bar line; the MOVE page's PHASER knob one per bar. | per sound; PHASER knob |
@@ -344,7 +344,7 @@ vibes 0.45, 8-BIT STRINGS 0.5, pad / string machine 0.55, choir 0.6; a SPACE set
 keys solo: f94 clav send 0.4 -> 0.2, f102 string machine 0.4 -> 0.55 (+1.2 dB: the extra reverb), f97 Rhodes unchanged.
 TODAY `kfx-space-f94-live`, `kfx-space-f102-french` (fresh f94, f102).
 
-**PLAYED, NOT SEQUENCED (beta v1.989, Wim: "Other things we are missing? Suggest 5" -> "1.2.3. 4."):** `kPlay` in
+**PLAYED, NOT SEQUENCED (beta v1.991, Wim: "Other things we are missing? Suggest 5" -> "1.2.3. 4."):** `kPlay` in
 `50m-keys-fx.js` wraps the piano, M1, Rhodes, the KEYFN sounds and the Plaits keys.
 - `KROLL_OFF` ROLLED CHORDS: piano, M1, Rhodes, Wurli, DX, PHASER E.PIANO, clav, DIRTY CLAV, vibes: notes low to high, 3.5 ms
   apart on a stab, 11 ms on a held chord, wider when soft, 40 ms cap per chord. Fixed numbers (no dice drawn).
