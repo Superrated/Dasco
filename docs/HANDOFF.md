@@ -30,6 +30,9 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   and chords, rhythm and contour kept: hook trouble roughly halved in every world, HOUSE portability no longer the
   bottleneck, ruler hook chord-tone-on-beat 79.8 -> 88.8, rub 5.9 -> 2.9. Wim's ear (v1.962): f69 HOUSE filled slight, f41 and
   f65 ITALO same, f67 unrated: not yet a win. Next: see the lane file.
+- **SCALE DEAL** (`docs/handoffs/scale-deal.md`, Wim 2026-12-20): **next.** Stage 1 the progression guard (1 dealt groove in
+  6 loops a half-diminished chord: minor-home cards rebuilt in dorian / major), stage 2 per-world scale weights + major-home
+  progressions (harmonic minor and phrygian buttons only), stage 3 the lab's six-scale test weighted by the deal.
 - **HOOK GRAMMAR** (`docs/handoffs/hook-grammar.md`, `tools/hookgram/`, Wim 2026-12-20: its own lane): a second hook-card
   generator learned from the records (Impro-Visor-style grammar: rhythm cells, then degrees over the chord; Marbles-style
   lock and slip for varied repeats), judged by hookgen's planning / filters. Lab only: filled survivors LIVE 27, ITALO 40,

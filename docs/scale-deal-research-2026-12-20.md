@@ -104,8 +104,18 @@ out of the count). It is a likely source of "notes clashing between layers" and 
 - Order: 2 (the guard) first, it is a fault fix and measurable alone; then 1 (the weights) and the major-home cards;
   then 4 (the lab test).
 
-## Decisions for Wim
+## Decided (Wim, 2026-12-20)
 
-- The weights in 5.1, especially minor in LIVE (20 % aeolian), major in HOUSE (25 %) and no harmonic minor dealt in ITALO.
-- Whether phrygian stays a pill only or ITALO deals it (10 % here).
-- New major-home progression cards (the list in 5.2), or only filtering the existing ones.
+- **Progressions: filter AND add major-home cards** (5.2, option B), in two steps: the guard first (a fault fix), then
+  6-8 progressions written from a major home.
+- **Weights as suggested**, with harmonic minor and phrygian out of the deal:
+
+  | world | ionian | mixolydian | dorian | aeolian |
+  |---|---|---|---|---|
+  | LIVE | 35 | 25 | 20 | 20 |
+  | BOOGIE | 15 | 25 | 30 | 30 |
+  | ITALO | 10 | 5 | 15 | 70 |
+  | HOUSE | 25 | 5 | 30 | 40 |
+
+- **Phrygian and harmonic minor: buttons only** (never dealt). ITALO's drama comes from the borrowed major V.
+Build lane: `docs/handoffs/scale-deal.md`.
