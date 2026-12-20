@@ -191,6 +191,12 @@ function hookPassSegs(t, m, len, op) {
   const e0 = chordAt(s0);
   if (!e0 || e0.ci == null) return null;
   if (t < HPASSLINE.t - 0.05) HPASSLINE = { t: -9, m: null, ok: false }; /* a new pass restarts the line */
+  /* FUN FIRST (50n-mutate.js): a registered MUTATE accident is the player's, not a fault — the pass
+     stands down for exactly that emission and the line settles on it like any written tone */
+  if (typeof mutRegistered === 'function' && mutRegistered('lead', s0, m)) {
+    HPASSLINE = { t, m, ok: true, s: s0 };
+    return null;
+  }
   const prev = HPASSLINE.m,
     prevOk = HPASSLINE.ok && prev != null && s0 - HPASSLINE.s <= 16;
   const lastA = Math.ceil(s0 + L) - 1; /* the last step the tone sounds in */

@@ -16,14 +16,16 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.964, beta v2.007)
+## Now (main v1.969, beta v2.011)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
 `docs/music-guide.md`. Per-batch detail lives in the lane files and commit messages; older batches in the archive.
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first; full per-batch detail in the lane files and the 2026-12-20 archive)**
-- **FUN FIRST** (`docs/handoffs/fun-first.md`, Wim 2026-12-20): MUTATE dial, SURPRISE ME, keep an accident as a card. **Next.**
+- **FUN FIRST** (`docs/handoffs/fun-first.md`, Wim 2026-12-20): **batch one (MUTATE) on beta v2.011** — the accidents
+  dial on the pitched layers' PLAY page (`50n-mutate.js`, flag `MUTATE_OFF`), TODAY `mut-*` items ask the pick plus
+  "did it spark an idea?". Next: Wim's ear, then batch two (SURPRISE ME, keep an accident as a card).
 - **SCALE DEAL** (`docs/handoffs/scale-deal.md`, Wim 2026-12-20): stage 1 (the progression guard `PROGDIM_OLD`, won 3/3),
   stage 2 on beta v2.007: one weighted scale table per world (`SCALE_W`, 46a-cards.js; `SCALEW_OLD`) for the STYLE card,
   dealKeys and newLoop, and eight major-home progression cards dealt only in ionian / mixolydian (`MAJHOME_OFF`). TODAY

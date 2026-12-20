@@ -81,6 +81,7 @@ const TN_SIDE = {
   flad: v => (v ? 'THE SYNTH FILTER MOVES' : 'TONE FILTER ONLY'),
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
   hookgen: v => (v ? 'A NEW HOOK' : 'THE DEALT HOOK') /* THE HOOK GENERATOR */,
+  mutate: v => (v ? 'MUTATE UP' : 'AS DEALT') /* FUN FIRST batch one: the MUTATE dial on one part (50n-mutate.js) */,
   ansfit: v => (v ? 'AROUND THE HOOK' : 'AS BEFORE'),
   answay: (v, x) => (v ? (STR_HOOK[x.str.fromHook] || {}).n || 'THE ANSWER' : 'AS DEALT') /* THE ANSWER STEP */,
   ansstep: v => (v ? 'OPEN, THEN HOME' : 'AS BEFORE'),
@@ -154,6 +155,8 @@ function tnProgh(x, on) {
   PL.forEach(q => dropCache(q));
 }
 function tnResetAB() {
+  MUTATE_OFF = false; /* FUN FIRST (50n-mutate.js): the shipped default is MUTATE live; mutate items set their side below */
+  MUT_TODAY = null; /* FUN FIRST: no TODAY override outside a mutate item */
   BRPHYS_OLD = false; /* PHYSICAL BRASS (42-voices.js): BRASS STAB on the physical horn (beta, waits for Wim's ear) */
   PROGDIM_OLD = false; /* SCALE DEAL stage 1: progressions that would loop a half-diminished chord are not dealt; beta, waits for Wim's ear */
   SCALEW_OLD = false; /* SCALE DEAL stage 2: one weighted scale table per world (46a-cards.js SCALE_W); beta, waits for Wim's ear */
@@ -445,6 +448,7 @@ function tnSetup(x) {
   if (x.kind === 'keysfx') keysFxSet(x.fx, !!x.sides[TN && TN.side ? TN.side : 0]);
   /* PHASE 4b SHAPE FILLER: every item from before plays its hook as written; its own items set their side (patFor re-fills) */
   SHAPEFILL_ON = x.kind === 'shapefill' ? !!x.sides[TN && TN.side ? TN.side : 0] : false;
+  MUT_TODAY = x.kind === 'mutate' ? { p: x.mutPart, v: x.sides[TN && TN.side ? TN.side : 0] } : null; /* FUN FIRST: one part's MUTATE dial, set by the side */
   /* THE HOOK GENERATOR: its items judge a frozen groove's hook against a lab candidate on the band as it ships */
   /* SCALE DEAL stage 1: every seeded item from before deals its progression as it was built (saved grooves keep theirs) */
   PROGDIM_OLD = true;
@@ -977,6 +981,7 @@ function tdText() {
         x.q +
         (r.pick ? ' | picked: ' + r.pick + ' (' + r.how + ', blind)' : '') +
         (r.side ? ' | heard last: ' + r.side : '') +
+        (r.spark ? ' | sparked an idea: ' + r.spark : '') +
         (r.c ? ' | ' + r.c : '')
     );
   });
@@ -1168,6 +1173,25 @@ function tdDraw() {
         starRow.append(bt);
       });
     b.append(starRow);
+    /* FUN FIRST: the lane's own metric — did the accident spark an idea? Saved on the
+       rating like the pick, and read back in tdText as "sparked an idea: yes/maybe/no" */
+    if (x.spark) {
+      const sparkRow = el('div', 'frow revstars');
+      sparkRow.append(el('span', 'revq', 'DID IT SPARK AN IDEA?'));
+      [
+        ['YES', 'yes'],
+        ['MAYBE', 'maybe'],
+        ['NO', 'no']
+      ].forEach(([t, v]) => {
+        const bt = btn(t, () => {
+          put({ spark: v });
+          tdDraw();
+        });
+        if (r.spark === v) bt.classList.add('on');
+        sparkRow.append(bt);
+      });
+      b.append(sparkRow);
+    }
     const cm = el('textarea', 'revcm');
     cm.rows = 2;
     cm.maxLength = 300;

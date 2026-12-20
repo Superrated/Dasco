@@ -31,7 +31,7 @@ const SGT_HINTS = {
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ picks the bass: fingers, pick, synth, organ.'],
-    ['PLAY', 'PLAY has the BUSY, PUSH and note-length knobs.'],
+    ['PLAY', 'PLAY has the BUSY, PUSH and note-length knobs — and MUTATE, the happy-accidents dial.'],
     ['MIX', 'MIX: level, filter and grit for the bass.'],
     ['〜 LFO', '〜 LFO swings the bass filter up and down in time. The gold line on the roll shows it.']
   ],
@@ -43,6 +43,7 @@ const SGT_HINTS = {
     ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
     ['PATTERN', 'PATTERN: attack, slide-ins, voicing and how each phrase ends.'],
+    ['PLAY', 'PLAY has the BUSY, PUSH and CHOP knobs — and MUTATE, the happy-accidents dial.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.'],
     ['〜 LFO', '〜 LFO swings the chords filter up and down in time. The gold line on the roll shows it.']
   ],
@@ -53,6 +54,7 @@ const SGT_HINTS = {
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck the chords sit.'],
     ['AMP', 'AMP: clean, crunchy or through a wah.'],
+    ['PLAY', 'PLAY has the BUSY, FILLS and RING knobs — and MUTATE, the happy-accidents dial.'],
     ['✏ WRITE', '✏ WRITE: write your own strum, stroke by stroke.'],
     ['〜 LFO', '〜 LFO swings the guitar filter up and down in time. The gold line on the roll shows it.']
   ],
@@ -71,6 +73,7 @@ const SGT_HINTS = {
     ['♪ NEW NOTES', '♪ NEW NOTES keeps the rhythm, writes a new melody.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
     ['PATTERN', 'PATTERN: octave, arp and doubling. PLAY has answer, repeats and how often it plays.'],
+    ['PLAY', 'PLAY has the BUSY, PUSH and VARY knobs — and MUTATE, the happy-accidents dial.'],
     ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.'],
     ['〜 LFO', '〜 LFO swings the hook filter up and down in time. The gold line on the roll shows it.']
@@ -82,6 +85,7 @@ const SGT_HINTS = {
     ['MINE', 'MINE has every string part.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
     ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or play their own line.'],
+    ['PLAY', 'PLAY has the RUNS, WIDTH and MOTION knobs — and MUTATE, the happy-accidents dial.'],
     ['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords.'],
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.'],
     ['〜 LFO', '〜 LFO swings the answer filter up and down in time. The gold line on the roll shows it.']
@@ -133,6 +137,7 @@ const BAND_HINTS = {
     ['COLOUR', 'COLOUR: ninths, triads, six-nines, for the whole band at once. A ninth, if you please.'],
     ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
     ['PATTERN', 'PATTERN: slide-ins, voicing, endings. The details harmony deserves.'],
+    ['PLAY', 'PLAY: BUSY, PUSH, CHOP — and MUTATE. Accidents, but placed correctly.'],
     ['SOUND ▾', 'SOUND ▾: piano, Rhodes — no relation — organ, strings.']
   ],
   chank: [
@@ -142,6 +147,7 @@ const BAND_HINTS = {
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum. It is all in the wrist.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck I play. Higher sings, lower growls.'],
     ['AMP', 'AMP: clean, crunchy, or through the wah. The wah is my favourite, obviously.'],
+    ['PLAY', 'PLAY: BUSY, FILLS, RING — and MUTATE. Happy accidents, on purpose, darling.'],
     ['✏ WRITE', '✏ WRITE: your own strum, stroke by stroke. Show me.']
   ],
   perc: [
@@ -159,6 +165,7 @@ const BAND_HINTS = {
     ['♪ NEW NOTES', '♪ NEW NOTES: same rhythm, new melody. A fresh dress on the same dancer.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars and they become the hook. Go on, I am listening.'],
     ['PATTERN', 'PATTERN: octave, arp, doubling. PLAY decides how often I get the spotlight.'],
+    ['PLAY', 'PLAY: BUSY, PUSH, VARY — and MUTATE. A happy accident can be the hook, honey.'],
     ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD — like a star.'],
     ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.']
   ],
@@ -168,6 +175,7 @@ const BAND_HINTS = {
     ['MINE', 'MINE has every string part. Each one a different weather.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line. Choose how the air moves.'],
     ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or sing their own line beside it.'],
+    ['PLAY', 'PLAY: RUNS, WIDTH, MOTION — and MUTATE. A little graceful disorder in the air.'],
     ['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords. Gently, always.'],
     ['SOUND ▾', 'SOUND ▾: lush, glassy, soft. The colour of the light in the room.']
   ],
