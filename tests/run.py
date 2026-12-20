@@ -7268,14 +7268,14 @@ async def written_over_and_progfit(b, url):
       const muted=['lead','hstr'].filter(q=>S.players[q]&&!S.players[q].mute);muted.forEach(q=>S.players[q].mute=true);
       try{for(let li=0;li<lines.length;li++)for(let pk=0;pk<3;pk++){
         let s0=(li*31+pk*7+1)*4049;Math.random=()=>(s0=(s0*1103515245+12345)%2147483648)/2147483648;
-        tnResetAB();setPack(['munich','philly','garage'][pk]);for(const q of ['drums','bass','keys'])try{applyCard(deal(q)[0])}catch(e){};
+        tnResetAB();RIDE_OLD=true;/* RIDE OUT (v2.013): the drums are dealt as the seeds were tuned for, the chords are what is judged */setPack(['munich','philly','garage'][pk]);for(const q of ['drums','bass','keys'])try{applyCard(deal(q)[0])}catch(e){};
         const P=S.players.bass;P.spec={...(P.spec||{}),own:lines[li],ownN:'X',ownAuto:1};S.walk.cur.bass={p:'bass',title:'X',sub:'yours'};regen('bass');
         S.walk.step=WALK.indexOf('keys');
         const fitOf=ch=>{const k=S.slots;S.slots=ch.slice();try{return progFit()}finally{S.slots=k}};
         for(let sd=1;sd<=3;sd++){let s=sd*7919+li*13+pk;Math.random=()=>(s=(s*1103515245+12345)%2147483648)/2147483648;
           S.dealSeen={};const D=dealPass('keys');
           res.nw.push(D.slice(0,3).reduce((a,c)=>a+fitOf(c.f.chords),0)/3);res.dNew.push(new Set(D[0].f.chords).size)}}}
-      finally{Math.random=rStart;muted.forEach(q=>S.players[q].mute=false)}
+      finally{RIDE_OLD=false;Math.random=rStart;muted.forEach(q=>S.players[q].mute=false)}
       const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
       o.fit=mean(res.nw);o.fits=res.nw.map(x=>Math.round(x*100)/100);o.var=[0,mean(res.dNew)];
       o.own=PART_OWN('bass');
