@@ -39,12 +39,35 @@ trims for shared entries, sample-based entries.
 
 ## NEXT CHAT STARTS HERE
 
-Build stage 1. Read this file, `docs/handoffs/juno.md`, `src/js/44f-patch-data.js`, `44g-tal-upgrades.js`,
-`45-sounds.js` (hkMap, the polish passes, LEAD_TRIM_323), `42-voices.js` (LEAD_PARTNER, PERF_PROF, HOOK_INST, HOOK_SYN).
+**Stage 1 is on beta (v1.993):** the 75 hook sounds are entries in `src/js/44f-entries.js` (`SND`). Build stage 2: the
+HOOK bank list (by role, 8 x 8, draft below) and the dealer / worlds / WARM_SND / LEAD_SKIP / DEAL_BAN / deal fallbacks
+reading it instead of their own lists. Read this file, `44f-entries.js` (its header is the entry format), then
+`46a-cards.js` (WARM_SND, sndSkipped, the hook deal ~l.1180), `46-cards-data.js` (WORLDS lead lists), `47-groove.js` ~l.405.
+
+**What stage 1 did (gate: all equal):**
+- One entry per hook sound: `{e: engine, v: patch values, trim, partner, lay, oct, prof, cand}`. HOOK2, LEAD_PARTNER,
+  LEAD_LAYER, LEAD_OCT, PERF_PROF and LEAD_TRIM_323 are views built from SND at the bottom of the file (same objects:
+  the live-flag passes change the entry). The hook keys' share of TRIM.lead (dxbell, kalimba, housepiano, supersaw,
+  fmpluck) is in the entry's trim (TRIM.lead keeps only old fallback ids).
+- The v1.323-v1.763 polish passes and the DX base64 decode are baked into `v` (`tools/sound-bank/bake.mjs`, the one-time
+  run on v1.992, kept as the record; it cannot run again: the passes are gone). Values like `cut: 2025.0000000000002` are
+  the passes' exact float results, kept for bit-identity; rounding them is a sound change (render check first).
+- Still at load in 45-sounds.js (live A/B flags): the patch-cut fixes (`VOXCUT_OLD` ...), the hook rule's x0.7
+  (`HOOKDOWN_OLD`), THICK (`THICK_ON`; it now writes the entry's partner too).
+- Engines: `SOUND_ENGINES` = hook, dx (worklet), clav, hpiano (page-side `play`, moved out of leadNote verbatim); each
+  has `prep` (the DX decode). An engine is one adapter; leadNote asks the entry's engine.
+- `44g-tal-upgrades.js` is gone: the 11 `<id>T` are entries with `cand: 1` (never offered; SOUNDS.lead skips them),
+  baked with the polish as they were rated. `tools/juno/upgrade.mjs` now writes raw values to `tools/juno/upgrade-out.json`.
+- Gate: `node tools/sound-bank/state.mjs` before/after byte-equal (every hook patch, partner, layer, oct, prof, summed
+  trim, SOUNDS.lead, LPMUL, HOOKCUT_BASE, THICK_OLD, and the same after flipping THICK_ON, HOOKDOWN_OLD and the four
+  patch-cut flags); `tools/juno/same.mjs` all 75 bit-identical; scorecard +0.0; harness `sound_entries` (views = entries,
+  every hook key in cards, worlds, WARM_SND, HOOK_MAP, SOUNDS.lead, TODAY tone / hooksnd items and saved grooves resolves).
+- Not moved yet (small per-sound special cases, move when touched): hookFx's dxtrumpet plate 0.4, hookOctAuto's
+  housepiano, the dx chorus rule's dxtrumpet (baked), LEAD_SKIP / DEAL_BAN / WARM_SND / world lists (stage 2).
 
 ## Stages
 
-1. **Hook sounds as entries, same sound.** One entry per hook sound with everything now looked up by key elsewhere
+1. **DONE v1.993. Hook sounds as entries, same sound.** One entry per hook sound with everything now looked up by key elsewhere
    moved onto it; the polish passes baked into the values once (from `tools/hook-params/dump.mjs`), keeping only the
    passes that are live A/B flags. The engine adapters for `hook` and `dx` (`inst`/`syn` when touched).
    **Gate:** `node tools/juno/same.mjs <old worklet>` bit-identical for every hook patch, scorecard +0.0, the dump

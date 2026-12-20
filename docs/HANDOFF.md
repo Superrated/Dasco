@@ -13,12 +13,13 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 `docs/music-guide.md`. Per-batch detail lives in the lane files and commit messages; older batches in the archive.
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first)**
-- **SOUND BANKS** (`docs/handoffs/sound-banks.md`, Wim 2026-12-20): **next.** One entry per sound (all its data in one place, keys never move),
-  one bank per layer (a list of up to 64 entry keys, a sound can sit in several), engines as adapters, no percussion. Start: stage 1, hook sounds as entries.
+- **SOUND BANKS** (`docs/handoffs/sound-banks.md`, Wim 2026-12-20): one entry per sound, one bank per layer (a list of up to 64
+  entry keys), engines as adapters, no percussion. **Stage 1 on beta v1.993:** the 75 hook sounds are entries (`44f-entries.js`
+  `SND`; HOOK2 / LEAD_PARTNER / PERF_PROF ... are views), polish passes baked, sound bit-identical. **Next: stage 2**, the HOOK bank list.
 - **JUNO** (`docs/handoffs/juno.md`, Wim 2026-12-20: the Juno sound + Juno patch compatibility): stage 1 on beta: the hook
   voice's Juno features (PWM `pws`/`pwd`, the shared LFO `jl`, `jenv`, `gate`, `hpf`, chorus `chm` I/II/I+II, `frel`), three
   undealt Dasco patches (`junopoly2`, `junopluck2`, `junolead`), TODAY `juno-*` (3). **Stage 2b on beta v1.989:** the TAL reader (`tools/juno/tal.mjs`) and 11 hook sounds
-  upgraded from TAL-U-NO-LX references (`<id>T`, `44g-tal-upgrades.js`, undealt), TODAY `juno-up-*` (11). **Stage 1+:** `dco`, triangle/trig LFO (`jl.w`, `jl.t`), negative `fe`; gate `tools/juno/same.mjs`. Next: Wim's ear.
+  upgraded from TAL-U-NO-LX references (`<id>T`, entries with `cand: 1` in `44f-entries.js`, undealt), TODAY `juno-up-*` (11). **Stage 1+:** `dco`, triangle/trig LFO (`jl.w`, `jl.t`), negative `fe`; gate `tools/juno/same.mjs`. Next: Wim's ear.
 - **PHYSICAL BRASS** (beta v1.990, Wim 2026-12-20 "Brass stab yes"): BRASS STAB plays on `PhysBrass` (mi-worklet.js,
   after Rubato Lab's Plaits Palette Brass engine: lip valve + waveguide bore, breath = brightness) via `psKind` (42-voices.js);
   `BRPHYS_OLD` = the VA stab. Tuning (`PB_TUNE`, mean 0.6 c at the held breath) and per-note level vs BRASS STAB (`PB_LVL`)

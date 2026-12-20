@@ -125,3 +125,5 @@
 - [x] 2026-12-18 beta v1.951, RECORD FIT HOOK OCTAVES (`HOOKOCT_OFF`, `hookOctAuto` 42-voices.js): a hook without a double plays itself an octave up (down from C5), level-matched, audio only. TODAY hookoct-f14-italo, hookoct-f24-french. If kept: move to the deal (applyCard) so TWEAK DOUBLED NO works again.
 
 - [x] 2026-12-19 beta v1.961, RECORD FIT ON THE HOOK DEAL (`RFIT_HOOK_OFF`, 47g-rfit-hook.js): the dealer plans its best 8 hook cards silently with the band and lets the corpus judge move their rank (w 6). Shown cards' judge mean 0.57 -> 0.67; lab hook clash median 9.3 -> 5.1 %. TODAY rfhook-live / -boogie / -italo / -french. Check on the A56 that the hook step does not stutter while the band plays.
+
+- 2026-12-20 SOUND BANKS stage 1 (beta v1.993): hook sounds are entries in `src/js/44f-entries.js` (`SND`); edit a hook sound there (patch values, trim, partner, layer, oct, perf profile). Next: the HOOK bank list (stage 2, `docs/handoffs/sound-banks.md`).

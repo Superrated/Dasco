@@ -7,8 +7,12 @@
    Each Dasco sound below gets ONE reference preset picked by role (tools/juno/upgrades.json records the pairs). The
    upgrade takes the reference's whole Juno voice (oscillator mix, PWM, filter, envelope, LFO, HPF, chorus mode) and
    keeps Dasco's own: velocity response, glide, plate send, and the level (out, matched by render to the old sound).
-   Written as `<id>T` into src/js/44g-tal-upgrades.js: not dealt, judged in TODAY against the old sound. The
-   reference presets themselves stay out of the repo (the user's files); only these derived values ship. */
+   Written as `<id>T`: not dealt, judged in TODAY against the old sound. The reference presets themselves stay out of
+   the repo (the user's files); only these derived values ship.
+   SOUND BANKS stage 1 (2026-12-20): the 11 candidates are sound entries now (cand:1 in src/js/44f-entries.js), with the
+   v1.323-v1.763 polish passes baked in exactly as they played when rated (those passes ran over every HOOK2 patch,
+   these too). This script no longer writes the app: it writes tools/juno/upgrade-out.json, the RAW values (no polish),
+   for review. A new import or a winner goes into its entry by hand (lane stage 6). */
 import fs from 'node:fs';
 
 export const PICKS = {
@@ -44,16 +48,7 @@ if (process.argv[1] && process.argv[1].endsWith('upgrade.mjs')) {
     out[id + 'T'] = P;
     rec[id] = { ref, why, juno: T.juno };
   }
-  const body = Object.entries(out).map(([k, P]) => '  ' + k + ': ' + JSON.stringify(P).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'")).join(',\n');
-  fs.writeFileSync('src/js/44g-tal-upgrades.js', `/* JUNO LANE stage 2b (2026-12-20, beta): Dasco hook sounds upgraded from TAL-U-NO-LX reference presets
-   (tools/juno/upgrade.mjs; the pairs and the reasons in tools/juno/upgrades.json). Each <id>T takes its reference's
-   Juno voice (oscillators, PWM, filter, one ADSR or gate, LFO, HPF in Hz, chorus mode) and keeps the old sound's
-   name, velocity, glide, plate and level (matched by render). Not dealt (not in SOUNDS.lead): TODAY's juno-up items
-   set each against the sound it would replace. Generated: edit upgrade.mjs, not this file. */
-Object.assign(HOOK2, {
-${body}
-});
-`);
+  fs.writeFileSync('tools/juno/upgrade-out.json', JSON.stringify(out, null, 1));
   fs.writeFileSync('tools/juno/upgrades.json', JSON.stringify(rec, null, 1));
-  console.log(Object.keys(out).length + ' upgrades -> src/js/44g-tal-upgrades.js');
+  console.log(Object.keys(out).length + ' upgrades -> tools/juno/upgrade-out.json (raw, not the app)');
 }

@@ -1,140 +1,8 @@
-/* v1.323 POLISH, from the research on what makes a synth hook sound expensive: every synth hook gets some chorus (a pure single oscillator
-   sounds thin: its harmonics are sharp spikes), slow drift (no two notes the same), louder = brighter where it has a filter, and on the
-   sustained sounds a vibrato that only comes in late on a held note. Partner layers and the even-velocity house piano are left alone */
-Object.entries(HOOK2).forEach(([k, P]) => {
-  if (/^p[A-Z]/.test(k)) return;
-  if (P.dx64) {
-    P.cho = Math.max(P.cho || 0, k === 'dxtrumpet' ? 0.2 : 0.28);
-    return;
-  }
-  if (P.ev) return;
-  P.cho = Math.max(P.cho || 0, k === 'moroder' ? 0.15 : 0.25);
-  P.drift = Math.max(P.drift || 0, 0.3);
-  if (P.cut && P.vel == null) P.vel = 0.6;
-  if ((P.s || 0) >= 0.5 && !P.vib && !/organ|piano/.test(k)) {
-    P.vib = 0.08;
-    P.vd = 0.4;
-  }
-  /* v1.325 analysis against records: the hooks sat dark (centroid 500-1000 Hz, almost nothing at 2-5 kHz). Open the voice filter
-     and give it more envelope, so each note bites on the attack and settles; not a bus boost (that made them thin in v1.166) */
-  if (P.cut && !/organ/.test(k)) {
-    P.cut = Math.min(9000, P.cut * 1.35);
-    P.fe = (P.fe || 0) + 0.4;
-    if (P.fd != null && P.fd < 0.15) P.fd = 0.15;
-  }
-});
-/* v1.327 Wim's 1-5 run: HARSH a bit darker, TOO DARK brighter, MUDDY less body */
-['pluckbell', 'spacelead', 'odyssey'].forEach(k => HOOK2[k] && (HOOK2[k].cut *= 0.75, (HOOK2[k].res = (HOOK2[k].res || 0) * 0.7)));
-['flute', 'talkbox', 'voxsynth'].forEach(k => HOOK2[k] && HOOK2[k].cut && (HOOK2[k].cut *= 1.5));
-['sublead', 'garageorgan'].forEach(k => HOOK2[k] && HOOK2[k].L.forEach(Ly => (Ly.o || 0) < 0 && (Ly.g *= 0.5)));
-/* v1.328 Wim's 1-5 run, part 1. FM STRINGS too dark: a brighter bus filter (they have no voice filter). THIN analog sounds:
-   a sine body an octave down and a wider unison */
-['dxstrings', 'dxfullstr'].forEach(k => (HOOK2[k].lp = 5.5));
-HOOK2.dxclav3.lp = (HOOK2.dxclav3.lp || 3.5) * 0.75; /* HARSH */
-HOOK2.dxtrumpet.lp = (HOOK2.dxtrumpet.lp || 3.5) * 0.7; /* v1.338 Wim: too bright */
-['minilead', 'p5brass', 'polystab', 'widestab'].forEach(k => {
-  const P = HOOK2[k];
-  if (!P || !P.L.length) return;
-  P.L[0].det = (P.L[0].det || 6) * 1.3;
-  if (P.L.reduce((n, Ly) => n + (Ly.u || 1), 0) < 11) P.L.push({ w: 'sin', o: -12, g: 0.22 });
-  P.drv = Math.min(0.6, (P.drv || 0) + 0.15);
-});
-/* v1.329 Wim: ITALO SQUARE and BIG SUPERSAW rated CHEAP. Cheap here = static, fizzy, over-detuned. Italo square: tighter detune,
-   a snappier filter pluck on each note. Supersaw: less fizz up top, warmer filter that opens on the attack and settles */
-Object.assign(HOOK2.italosq, { res: 0.2, fe: 2.4, fd: 0.28, fs: 0.3, cho: 0.3 });
-Object.assign(HOOK2.italosq.L[0], { det: 6, pwm: 0.08 });
-Object.assign(HOOK2.italosq.L[1], { det: 7 });
-Object.assign(HOOK2.supersaw, { cut: 2400, res: 0.15, drv: 0.35, fe: 1.4, fa: 0.006, fd: 0.35, fs: 0.45, vel: 0.7 });
-Object.assign(HOOK2.supersaw.L[0], { det: 14 });
-Object.assign(HOOK2.supersaw.L[1], { det: 18, g: 0.25 });
-/* v1.330 Wim: some hook sounds are too much alike. Push each look-alike group apart, one clear trait each:
-   plucks: JUNO POLY = the lush chorus one, NU PLUCK = dry, short and resonant, JUNO PLUCK = hollow and narrow
-   leads: ODYSSEY = expressive (glide + vibrato), MINI LEAD = squelchy resonance, SAW + SUB = smooth and round
-   stabs: WIDE STAB = huge and roomy, LO-FI STAB = gritty and dark, POLY STAB = tight and dry */
-const hkSet = (k, o) => HOOK2[k] && Object.assign(HOOK2[k], o);
-hkSet('nupluck', { cho: 0.1, pl: 0.15, d: 0.25, res: 0.42 });
-hkSet('junopluck', { res: 0.1, cho: 0.35 });
-HOOK2.junopluck && HOOK2.junopluck.L[0].w === 'sq' && (HOOK2.junopluck.L[0].pw = 0.22);
-hkSet('odyssey', { gl: 0.1, vib: 0.2, vd: 0.3 });
-hkSet('minilead', { res: 0.375, fe: 2.9 }); /* v1.758 res/fe = the rated WARMER values (were 0.5 / fe + 0.6) */
-hkSet('sublead', { res: 0.05, cho: 0.35, vib: 0.06 });
-hkSet('widestab', { pl: 0.6, cho: 0.5 });
-hkSet('lofistab', { drv: 0.6 });
-HOOK2.lofistab && HOOK2.lofistab.cut && (HOOK2.lofistab.cut *= 0.8);
-hkSet('polystab', { pl: 0.15, cho: 0.15, r: 0.08 });
-/* v1.545 Wim hook-sound ratings: TOO CLEAN / BORING is the theme (20x 2-star), character wins
-   (FM SAX/FAT SOFT/FM STRINGS/HOUSE PIANO/GLOW KEYS/BREATH LEAD 5-star). Add drive/chorus movement
-   to the clean ones, tame the bright clavs, lift flute/breath, ease FM sax distortion. */
-['velvetstab','samplerpoly','ridestab','nupluck','widestab','glasskeys','odyssey','junopoly','m1organ','silkpoly','softhorns','synclead','steelpan','supersaw','frenchfilter'].forEach(k =>
-  hkSet(k, { drv: Math.min(0.65, (HOOK2[k] && HOOK2[k].drv || 0) + 0.25), cho: Math.max(0.3, (HOOK2[k] && HOOK2[k].cho) || 0) })
-);
-['dxclav','dxclav3','quack'].forEach(k => HOOK2[k] && (HOOK2[k].lp = (HOOK2[k].lp || 3.5) * 0.7));
-['flute','breathlead'].forEach(k => HOOK2[k] && (HOOK2[k].out *= 1.5));
-HOOK2.fmsax && (HOOK2.fmsax.drv = Math.max(0, (HOOK2.fmsax.drv || 0.4) - 0.15));
-/* v1.546 Wim: boring patches = ADSR curves. Flat high sustain reads static; give the boring set a
-   shaped envelope: quicker decay to a lower sustain, filter opens on attack and settles (fe/fd/fs). */
-['velvetstab','samplerpoly','ridestab','widestab','junopoly','m1organ','silkpoly','softhorns','odyssey','glasskeys','nupluck','synclead','steelpan','supersaw','frenchfilter','garageorgan'].forEach(k => {
-  const P = HOOK2[k];
-  if (!P) return;
-  P.a = Math.min(P.a || 0.01, 0.008);
-  P.d = Math.min(P.d || 0.4, 0.28);
-  P.s = Math.min(P.s != null ? P.s : 0.7, 0.45);
-  P.r = Math.max(P.r || 0.15, 0.18);
-  P.fe = Math.max(P.fe || 0, 1.2);
-  P.fd = P.fd || 0.3;
-  P.fs = Math.min(P.fs != null ? P.fs : 0.5, 0.35);
-});
-/* v1.547 REIMAGINED DISCO PATCHES (Wim: do better than drive+chorus). Each boring patch gets a disco job:
-   VELVET STAB = Philly string stab, RIDE STAB = muted funk chop, JUNO POLY = lush chorus pad-lead,
-   SILK POLY = string-machine shimmer, SOFT HORNS = section swell with breath, WIDE STAB = arena disco hit,
-   GLASS KEYS = bell-piano sparkle, ODYSSEY = expressive glide lead, NU PLUCK = dry resonant pluck,
-   SYNC LEAD = hard-sync tear, STEEL DRUM = inharmonic ring, SUPERSAW = warm anthem, FRENCH FILTER = pumping sweep. */
-hkSet('velvetstab', { cut: 2800, res: 0.25, fe: 1.8, fd: 0.18, fs: 0.25, a: 0.004, d: 0.22, s: 0.3, r: 0.25, cho: 0.55, pl: 0.35, vel: 0.9 });
-hkSet('ridestab', { cut: 1600, res: 0.4, fe: 2.2, fd: 0.12, fs: 0.2, a: 0.003, d: 0.14, s: 0.15, r: 0.12, cho: 0.1, pl: 0.1, vel: 1 });
-hkSet('junopoly', { cut: 2400, res: 0.15, fe: 0.7, fd: 0.5, fs: 0.55, a: 0.03, d: 0.5, s: 0.65, r: 0.45, cho: 0.85, pl: 0.5, drift: 0.5 });
-hkSet('silkpoly', { cut: 3400, res: 0.1, fe: 0.5, fd: 0.7, fs: 0.6, a: 0.04, d: 0.7, s: 0.7, r: 0.35, cho: 0.35, pl: 0.35, vib: 0.08, vd: 0.4 }); /* v1.786: r/cho/pl = the v1.783 fix-wash trims, kept by ear v1.785 (was r .6 cho .8 pl .55) */
-hkSet('softhorns', { cut: 1300, res: 0.2, fe: 1.4, fa: 0.06, fd: 0.45, fs: 0.5, a: 0.05, d: 0.45, s: 0.75, r: 0.35, cho: 0.35, pl: 0.45, vib: 0.1, vd: 0.35, vel: 0.9 });
-hkSet('widestab', { cut: 2496, res: 0.225, drv: 0.52, fe: 1.7, fd: 0.25, fs: 0.3, a: 0.004, d: 0.35, s: 0.35, r: 0.5, cho: 0.6, pl: 0.7, vel: 0.95 }); /* v1.758 cut/res/drv/fe = the rated WARMER values (3200/0.3/0.65/2 through the recipe) */
-hkSet('glasskeys', { cut: 5200, res: 0.1, fe: 1, fd: 0.4, fs: 0.3, a: 0.003, d: 0.6, s: 0.25, r: 0.5, cho: 0.4, pl: 0.5, vel: 0.8 });
-hkSet('odyssey', { cut: 1404, res: 0.3375, drv: 0.4, fe: 1.3, fd: 0.35, fs: 0.4, a: 0.01, d: 0.4, s: 0.55, r: 0.3, gl: 0.12, vib: 0.22, vd: 0.3, cho: 0.25, pl: 0.3 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
-hkSet('nupluck', { cut: 1560, res: 0.4125, drv: 0.36, fe: 2.3, fd: 0.16, fs: 0.15, a: 0.003, d: 0.2, s: 0.1, r: 0.15, cho: 0.08, pl: 0.12, vel: 1 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
-hkSet('synclead', { cut: 2028, res: 0.375, drv: 0.48, fe: 2.1, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.5, r: 0.25, cho: 0.15, pl: 0.2, vel: 0.9 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
-hkSet('steelpan', { cut: 4200, res: 0.15, fe: 0.8, fd: 0.5, fs: 0.3, a: 0.003, d: 0.7, s: 0.15, r: 0.35, cho: 0.18, pl: 0.3, vel: 0.85 }); /* v1.786: r/cho/pl = the v1.783 fix-wash trims, kept by ear v1.785 (was r .6 cho .3 pl .45) */
-hkSet('supersaw', { cut: 2200, res: 0.2, fe: 1.2, fd: 0.4, fs: 0.45, a: 0.02, d: 0.45, s: 0.6, r: 0.4, cho: 0.65, pl: 0.5, drift: 0.4 });
-hkSet('frenchfilter', { cut: 1092, res: 0.4875, drv: 0.52, fe: 2.7, fd: 0.45, fs: 0.3, a: 0.006, d: 0.4, s: 0.4, r: 0.3, cho: 0.35, pl: 0.4, vel: 0.95 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
-hkSet('m1organ', { cut: 2600, res: 0.2, fe: 1, fd: 0.2, fs: 0.4, a: 0.004, d: 0.25, s: 0.5, r: 0.2, cho: 0.45, pl: 0.3, vel: 0.9 });
-hkSet('garageorgan', { cut: 1800, res: 0.35, fe: 1.6, fd: 0.25, fs: 0.35, a: 0.004, d: 0.3, s: 0.45, r: 0.2, cho: 0.3, pl: 0.35, vel: 0.95 });
-hkSet('samplerpoly', { cut: 3000, res: 0.25, fe: 1.5, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.4, r: 0.35, cho: 0.5, pl: 0.45, vel: 0.85 });
-/* v1.763 BRASS FIX (Wim, TONIGHT TWO on v1.756): the VA brass family kept ruining grooves — hornens dealt
-   into wgate-philly, appr-bass and curate-deals ("lead patch horrible again"), obbrass into appr-bass,
-   softhorns into levels-peak. Measured lead-only on the wgate hook line: the whole family sits at a
-   550-780 Hz centroid with 71-85% of its energy in 200-800 Hz and only 2-5% in the 2-5 kHz presence
-   band (frenchfilter, rated 4 stars: 985 Hz, 8%), held at a flat 0.75-0.9 sustain behind a filter that
-   barely opens — a boxy, muffled honk with no bite and no settle; obbrass/p5brass add ~10% sub-200 boom
-   from the sub saw. The fix is values only, at the patch: open the base filter, let the filter envelope
-   speak on the attack and settle, shape the amp envelope down from its flat top, pull the sub layer back.
-   RETIRED 2026-12-15: Wim confirmed the retune by ear (brass-fix item, A = FIXED, both exhibits), so
-   the pre-fix values and the BRASS_OLD toggle are deleted — the values below are simply the patches,
-   applied once at load exactly where brassApply(false) used to land them. Rider on the same verdict:
-   hornens vel 0.92 -> 0.80 ("Lower the volume of the brass patch though"). */
-const BRASS_FIX = {
-  hornens: { cut: 1500, kt: 0.6, drv: 0.3, fe: 2.6, fa: 0.03, fd: 0.35, fs: 0.38, a: 0.025, d: 0.3, s: 0.72, r: 0.22, vel: 0.8 },
-  obbrass: { cut: 1650, drv: 0.38, fe: 2.8, fd: 0.38, fs: 0.34, d: 0.35, s: 0.72, drift: 0.6 },
-  softhorns: { cut: 1750, drv: 0.38, fe: 2, fd: 0.35, fs: 0.38, d: 0.35, s: 0.66 },
-  p5brass: { cut: 1750, fe: 2.8, fd: 0.38, fs: 0.28, d: 0.38, s: 0.7 },
-  warmbrass: { cut: 1350, fe: 2.2, fd: 0.5, fs: 0.4, d: 0.45, s: 0.74 }
-};
-const BRASS_FIX_L = { hornens: { 1: { g: 0.26 } }, obbrass: { 1: { g: 0.27 } }, p5brass: { 1: { g: 0.17 } }, warmbrass: { 0: { g: 0.72 } } };
-for (const id in BRASS_FIX) {
-  const p = HOOK2[id];
-  if (!p) continue;
-  Object.assign(p, BRASS_FIX[id]);
-  for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) Object.assign(p.L[+li], BRASS_FIX_L[id][li]);
-}
-/* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */
-Object.values(HOOK2).forEach(P => {
-  if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
-});
+/* The v1.323-v1.763 hook polish passes (chorus/drift/vibrato for every synth hook, the v1.325 filter opening, Wim's
+   1-5 runs v1.327-v1.330, the v1.545-v1.547 drive/envelope/reimagined patches, the v1.763 BRASS FIX) and the DX7
+   base64 decode used to run here at load. SOUND BANKS stage 1 (2026-12-20) baked their result into the sound entries
+   (44f-entries.js; tools/sound-bank/bake.mjs is the record, the code is in git before beta v1.993). Only the passes
+   tied to live A/B flags stay below: the patch-cut fixes, the hook rule's x0.7 and THICK. */
 const hkMap = id => HOOK_DROPPED[id] || (HOOK2[id] ? id : HOOK_DROPPED[HOOK_MAP[id]] || HOOK_MAP[id] || 'minilead');
 Object.keys(HOOK2).forEach(k => {
   LPMUL.lead[k] = Math.min(5.5, HOOK2[k].lp * 1.4);
@@ -345,8 +213,9 @@ function thickApply(on, boot) {
     for (const k of Object.keys(v)) {
       if (k === 'cut') HOOKCUT_BASE[id] = v.cut;
       else if (k === 'partner') {
-        if (v.partner) LEAD_PARTNER[id] = thickCopy(v.partner);
-        else delete LEAD_PARTNER[id];
+        /* the entry holds what plays (SOUND BANKS): its partner and the view change together */
+        if (v.partner) LEAD_PARTNER[id] = SND[id].partner = thickCopy(v.partner);
+        else delete LEAD_PARTNER[id], delete SND[id].partner;
       } else if (v[k] === undefined) delete P[k];
       else P[k] = thickCopy(v[k]);
     }
@@ -592,33 +461,9 @@ function knobComp(p) {
   if (p === 'lead') return (kn('lead', 'wow', 0.5) - 0.5) * 3.5;
   return 0;
 }
-/* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back to where Wim set them */
-const LEAD_TRIM_323 = {
-  dxclav: -2,
-  dxclav3: -2,
-  dxtrumpet: -3,
-  solinalead: 0.7,
-  dxbell: -2.5,
-  flute: 2,
-  voxsynth: 0,
-  kalimba: -3.5,
-  spacelead: -3.5,
-  italosq: 4.3,
-  moroder: 4.9,
-  talkbox: 4.7,
-  nupluck: 1.8,
-  sublead: -4.9,
-  widestab: -4.2,
-  frenchfilter: -2.3,
-  glasskeys: -2.3,
-  junopluck: -1.5,
-  tapekeys: -5 /* v1.433 Wim: still too loud */,
-  junopoly: -1 /* v1.433 Wim: a hint less loud */,
-  junopoly2: -1 /* JUNO LANE: trimmed like the sound it is judged against */,
-  steelpan: -4 /* v1.468 Wim: STEEL DRUM too loud */
-};
-/* JUNO LANE stage 2b: each TAL upgrade (<id>T, 44g-tal-upgrades.js) keeps its old sound's trim, so the TODAY pair is level-matched */
-Object.keys(LEAD_TRIM_323).forEach(k => { if (HOOK2[k + 'T'] && LEAD_TRIM_323[k + 'T'] == null) LEAD_TRIM_323[k + 'T'] = LEAD_TRIM_323[k]; });
+/* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back
+   to where Wim set them. Each hook sound's trim (with its old TRIM.lead share and the TAL upgrades' copy of their old sound's
+   trim) is on its entry now (44f-entries.js trim); LEAD_TRIM_323 is the view. */
 const partGain = p =>
   M.BG[p] *
   Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p) + (p === 'lead' && !HOOKDB_OLD ? -3 : 0) + (p === 'keys' && !KEYSDB_OLD ? KEYS_UP_DB : 0)) / 20);

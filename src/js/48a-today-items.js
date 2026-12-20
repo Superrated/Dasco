@@ -2815,7 +2815,7 @@ const TODAY = [
     grv: 'f61'
   },
   /* JUNO LANE stage 2b (2026-12-20, beta): eleven hook sounds upgraded from TAL-U-NO-LX reference presets (<id>T,
-     44g-tal-upgrades.js), each against the sound it would replace. Fresh f81 f86 f79 f90 f64 f58 f76 f59 f73 f62 f89. */
+     44f-entries.js, cand), each against the sound it would replace. Fresh f81 f86 f79 f90 f64 f58 f76 f59 f73 f62 f89. */
   {
     id: 'juno-up-junopoly-f81-french',
     g: 'JUNO UPGRADE',

@@ -45,7 +45,7 @@ export function makeSandbox() {
 
   const sandbox = {
     console,
-    /* 45-sounds.js decodes the DX7 base64 payload at load: pure codecs */
+    /* 44f-entries.js (dxPrep) decodes the DX7 base64 payload at load: pure codecs */
     atob,
     btoa,
     TextDecoder,

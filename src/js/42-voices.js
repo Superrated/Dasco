@@ -1248,38 +1248,12 @@ function voiceStrLineLane(m, hm) {
   if (!spreadStrLanes()) return m; /* THE PART SPREAD: strings and hook share a register, as on the records */
   return hm != null && Math.abs(m - hm) < 7 && m + 12 <= 93 ? m + 12 : m;
 }
-/* v1.168 per-sound register and layer partner (see leadNote) */
-const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
-  LEAD_LAYER = {
-    dxbrass: [-12, 0.32], dxtrumpet: [-12, 0.28], p5brass: [-12, 0.3], obbrass: [-12, 0.3], dxstrings: [12, 0.22], dxfullstr: [12, 0.2],
-    solinalead: [-12, 0.3], dxhammond: [-12, 0.35], minilead: [-12, 0.3], italosq: [-12, 0.16], frenchfilter: [-12, 0.32],
-    supersaw: [-12, 0.3], sublead: [-12, 0.25], spacelead: [-12, 0.28], widestab: [-12, 0.3], polystab: [-12, 0.3],
-    junopluck: [12, 0.22], nupluck: [12, 0.2], pluckbell: [12, 0.18], lofisq: [-12, 0.3], flute: [-12, 0.22], talkbox: [-12, 0.28],
-    dxclav: [-12, 0.3], dxclav3: [-12, 0.3], voxsynth: [-12, 0.3], garageorgan: [-12, 0.3]
-  };
+/* v1.168 per-sound register (LEAD_OCT) and layer double (LEAD_LAYER): on the sound entries, 44f-entries.js */
 /* v1.323 CONTRAST PARTNERS: instead of a quiet copy of itself, a hook sound brings a different second layer that fills what it lacks
    (the layering research: contrast, not copies; its own range and envelope; the main sound in the middle, the support wide).
    [partner patch, semitones, level]: brass get a slow string tail behind them, plucks and bells a soft sine body under them, leads a pair
-   of wide detuned saws, organs and pianos a pluck front, strings a bell of air on top */
-const LEAD_PARTNER = {
-  dxbrass: ['pStr', 12, 0.2], dxtrumpet: ['pStr', 0, 0.22], p5brass: ['pStr', 12, 0.22], obbrass: ['pStr', 12, 0.2], hornens: ['pStr', 12, 0.22],
-  dxstrings: ['pBell', 12, 0.12], dxfullstr: ['pBell', 12, 0.12], solinalead: ['pBell', 12, 0.1],
-  dxhammond: ['pSub', -12, 0.28], garageorgan: ['pClick', 0, 0.2], m1organ: ['pClick', 12, 0.18], dxepiano: ['pSub', -12, 0.3], glasskeys: ['pSub', -12, 0.3], tapekeys: ['pSub', -12, 0.28],
-  junopluck: ['pSub', -12, 0.35], nupluck: ['pSub', -12, 0.35], junopoly: ['pSub', -12, 0.2], dxbell: ['pSub', -12, 0.35],
-  polystab: ['pWide', 0, 0.3], widestab: ['pSub', -12, 0.3], lofistab: ['pSub', -12, 0.3],
-  minilead: ['pWide', 0, 0.28], odyssey: ['pWide', 0, 0.28], italosq: ['pWide', 0, 0.25], frenchfilter: ['pWide', 0, 0.25], supersaw: ['pSub', -12, 0.3],
-  pluckbell: ['pSub', -12, 0.3], kalimba: ['pSub', -12, 0.3], spacelead: ['pBell', 12, 0.1], voxsynth: ['pStr', 0, 0.2],
-  lofisq: ['pWide', 0, 0.25],
-  dxclav3: ['pSub', -12, 0.28] /* v1.328 harsh and thin: body underneath */,
-  silkpoly: ['pBell', 12, 0.1], glowkeys: ['pSub', -12, 0.22], breathlead: ['pStr', 0, 0.18], softhorns: ['pStr', 12, 0.2],
-  synclead: ['pWide', 0, 0.22], steelpan: ['pSub', -12, 0.2], quack: ['pSub', -12, 0.25],
-  sublead: ['pWide', 12, 0.18], talkbox: ['pWide', 0, 0.22], flute: ['pStr', 0, 0.15], moroder: ['pSub', -12, 0.3],
-  /* v1.429 the warm family */
-  warmbrass: ['pStr', 12, 0.18],
-  velvetstab: ['pSub', -12, 0.25],
-  samplerpoly: ['pSub', -12, 0.25],
-  ridestab: ['pSub', -12, 0.25]
-};
+   of wide detuned saws, organs and pianos a pluck front, strings a bell of air on top. Each sound's partner is on its entry
+   (44f-entries.js partner; LEAD_PARTNER is the view). */
 /* HOOK OCTAVES (RECORD FIT stage 2, 2026-12-18; lane docs/handoffs/record-fit.md): on the records a hook is often
    played in octaves; a Dasco hook card without a double of its own plays one line with a quiet contrast partner
    (LEAD_PARTNER / LEAD_LAYER above). With this on, a hook whose card and player chose no double (S.leadDbl 0) plays
@@ -1305,15 +1279,7 @@ function hookOctAuto(hk, m) {
    only (accents + timing, no vibrato/twin/chorus); organ = accents +
    timing, NO pitch vibrato. Unlisted = off (bells, pads, chord sounds,
    string sections, bass keep the shipped behaviour). */
-const PERF_PROF = {
-  dxtrumpet: 'full', dxbrass: 'brass', fmsax: 'full', dxstrings: 'full', dxfullstr: 'full',
-  flute: 'full', breathlead: 'full', solinalead: 'full', voxsynth: 'full', talkbox: 'full',
-  fatsoft: 'full', glowkeys: 'full',
-  hornens: 'brass', p5brass: 'brass', obbrass: 'brass', warmbrass: 'brass',
-  dxclav: 'line', dxclav3: 'line', fmpluck: 'line', nupluck: 'line', glasskeys: 'line',
-  dxepiano: 'line', frenchfilter: 'line', supersaw: 'line', odyssey: 'line',
-  dxhammond: 'organ', garageorgan: 'organ'
-};
+/* each sound's profile is on its entry (44f-entries.js prof; PERF_PROF is the view) */
 /* The layer's two rules, read off the played line itself (bench B5-M/B4,
    ported unchanged). Returns {a: accent, off: ms offset, prof} or null.
    ACCENTS (B5-M): placed by the MELODY, not the metre — a new high for the
@@ -1439,23 +1405,9 @@ function leadNote(t, m, len, slide, op) {
   const gap = t - (leadNote.lastT ?? -9) > sd() * 2.5;
   if (!op.ghost) leadNote.lastT = t;
   const live = (gap ? 1.12 : 1) * (0.93 + ARND() * 0.12);
-  /* v1.170 HOUSE PIANO (Wim: not a good house piano): the hook now plays the real M1-style house piano, in octaves like on the records,
-     through the hook's channel. Lighter than the chord piano: 7 partials, one voice per note */
-  /* v1.173 the two FM clavs (Wim: cheesy, abrasive, boring) are now a real clavinet: FUNK CLAV (auto-wah) and CLAV PHASE */
-  if ((hk === 'dxclav' || hk === 'dxclav3') && ctx) {
-    /* v1.807 the clavs play off the worklet path, so the layer reaches them
-       here instead: the same timing offset, the accent as a velocity tilt
-       (accents only add — the tilt never goes below the shipped level) */
-    const ct = perf ? t + perf.off / 1000 : t,
-      cv = perf ? 1 + 0.1 * Math.max(0, perf.a) : 1;
-    clavHookNote(ct, m, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live * cv), hk === 'dxclav3');
-    if (dbl) clavHookNote(ct, m + dbl, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live) * (lay ? lay[1] : 0.55), hk === 'dxclav3');
-    return { stop() {} };
-  }
-  if (hk === 'housepiano' && ctx) {
-    housePianoNote(t, m, Math.max(0.25, len || 0.3), Math.min(1, (op.vel || 0.9) * live));
-    return { stop() {} };
-  }
+  /* a page-side engine (the clavinet, the house piano: SOUND_ENGINES in 44f-entries.js) plays the note itself */
+  const eng = SND[hk] && SOUND_ENGINES[SND[hk].e];
+  if (eng && eng.play && ctx) return eng.play(hk, t, m, len, op, { perf, dbl, lay, live });
   /* v1.0: the new two-layer hook engine; without the audio worklet the old sound closest to it plays */
   if (MI && HOOK2[hk]) {
     const id = ++miId;
