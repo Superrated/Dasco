@@ -10112,3 +10112,44 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
    the bottom (it sat at the bottom with the app dimmed above it whenever its content was shorter); kpGrowPic gives the
    free height to the picture. */
 #sheet.topbar .box.minebox:has(.kppic) { min-height: 100%; }
+
+/* ===== 2026-12-20 THE TAP GRID (drum / perc writer, grid mode): one bar large, a row of 16 cells per lane ===== */
+#box.kpgridmode .kpgrid { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; margin: 4px 0 6px; min-height: 0; }
+#box.kpgridmode .kpgrow { flex: 1 1 0; display: flex; gap: 5px; min-height: 30px; }
+#box.kpgridmode .kpglab {
+  flex: 0 0 58px; min-height: 0; padding: 0 4px; border-radius: 8px; font-size: 13px; letter-spacing: .04em;
+  color: var(--lane); background: transparent; border: 1px solid rgba(243, 230, 208, .12); text-align: left;
+  box-shadow: inset 3px 0 0 var(--lane);
+}
+#box.kpgridmode .kpglab.on { border-color: var(--lane); background: color-mix(in srgb, var(--lane) 16%, transparent); }
+#box.kpgridmode .kpgcells { flex: 1 1 auto; display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; min-width: 0; }
+#box.kpgridmode .kpgc {
+  min-height: 0; min-width: 0; padding: 0; border-radius: 4px; border: 1px solid rgba(243, 230, 208, .07);
+  background: rgba(243, 230, 208, .045); position: relative;
+}
+#box.kpgridmode .kpgc.alt { background: rgba(243, 230, 208, .09); }
+#box.kpgridmode .kpgc.beat { border-left-color: rgba(243, 230, 208, .28); }
+#box.kpgridmode .kpgc.lv2 { background: var(--lane); border-color: var(--lane); }
+#box.kpgridmode .kpgc.lv1 { background: color-mix(in srgb, var(--lane) 62%, transparent); border-color: var(--lane); }
+#box.kpgridmode .kpgc.lv0 { background: color-mix(in srgb, var(--lane) 30%, transparent); border-color: color-mix(in srgb, var(--lane) 70%, transparent); }
+#box.kpgridmode .kpgc.knob { border: 1px dashed color-mix(in srgb, var(--lane) 70%, transparent); background: color-mix(in srgb, var(--lane) 10%, transparent); }
+#box.kpgridmode .kpgc.ph { outline: 2px solid rgba(243, 230, 208, .8); outline-offset: -2px; }
+#box.kpgridmode .kpbarrow { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; }
+#box.kpgridmode .kpbarlab { flex: 1; text-align: center; font-weight: 700; letter-spacing: .08em; color: var(--gold, #e9b949); font-size: 14px; }
+#box.kpgridmode .kpbarrow .kpwalk { min-width: 52px; min-height: 36px; font-size: 20px; padding: 4px 0; }
+#box.kpgridmode .kpsnd { display: flex; gap: 6px; }
+#box.kpgridmode .kpsnd button { flex: 1; min-height: 44px; }
+#box.kpgridmode .minefoot button { min-height: 48px; }
+/* the top of the writer, compact (Wim's 2: the grid gets the room) */
+#box.kpgridmode h2 { font-size: 17px; margin: 0; }
+#box.kpgridmode .minejump { gap: 4px; margin: 0; }
+#box.kpgridmode .minejump .jface { width: 34px; height: 34px; min-height: 0; padding: 0; }
+#box.kpgridmode .minetabs { margin: 0; }
+#box.kpgridmode .minetabs button { min-height: 36px; font-size: 13px; padding: 2px 6px; }
+/* one gold fill per screen (UI pass): the tab you are on is outlined and tinted, DONE keeps the fill */
+#box.minebox .minetabs button.on {
+  background: rgba(233, 185, 73, .16); color: var(--gold, #e9b949); border-color: var(--gold, #e9b949);
+}
+/* step mode: ▦ GRID shares the kit row without wrapping it */
+#box .kpdsnd { flex-wrap: nowrap; }
+#sheet .box .kpdsnd .kpgridbtn { flex: 0 0 auto; min-width: 64px; min-height: 0; align-self: stretch; padding: 0 10px; font-size: 13px; font-weight: 700; }

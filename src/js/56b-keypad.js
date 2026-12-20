@@ -216,6 +216,14 @@ function kpLanes(g, w, h, top, names, hits) {
 let KP_STACK = { p: null, t: 0, s: -1, lanes: [] }; /* v1.835 the drum keypad's last hit, for two sounds at once */
 let KP_PLACE = null; /* v1.866 (elevation): the drum writer's last PLACEMENT action — {p, o, s, lanes} — so ⌫ BACK removes only the stack that action placed, never older hits sharing the step */
 let KP_REDO = { o: null, st: [] }; /* v1.866 (elevation): the drum writer's redo stack, twin of MINE_UNDO, keyed to the same card */
+let KP_STEP = (() => {
+  /* 2026-12-20: the drum / perc writer opens on the tap grid; STEP MODE (the keypad) is one switch away and remembered */
+  try {
+    return localStorage.getItem('dd_kpstep') === '1';
+  } catch (x) {
+    return false;
+  }
+})();
 let KP_COPYBAR = null; /* v1.866 (elevation): the ⋯ menu's copied bar — {lane: [[stepInBar, level, 1], ...]} */
 /* v1.845 SHORT PATTERNS WRITTEN OUT (Wim: "that needs addressing first"): a 1-, 2- or 3-bar pattern (O.bars) repeats
    when it plays, but the keypads drew and typed only the bars it really holds — bars 3 and 4 sat empty in the picture
@@ -1690,12 +1698,13 @@ function drumKeypadWrite(b, p, O, W) {
     return Math.min(214, kpPicH(176) + Math.max(0, ih - 850) * 0.35) - 40;
   };
   let playStep = -1; /* the playhead's step while the groove plays, -1 = not playing */
+  let gridPlay = () => {}; /* grid mode wires this to light the playing column */
   const pic = el('canvas', 'kppic');
   pic.style.height = picH() + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
       w = pic.clientWidth || 358,
-      h = picH() + (pic._grow || 0);
+      h = pic._fixedH || picH() + (pic._grow || 0); /* grid mode: the picture is the slim 4-bar strip (_fixedH) */
     pic.style.height = h + 'px';
     if (pic.width !== w * dpr) {
       pic.width = w * dpr;
@@ -1826,6 +1835,7 @@ function drumKeypadWrite(b, p, O, W) {
         lastPlay = ps;
         playStep = ps;
         drawPic();
+        gridPlay(ps); /* grid mode: the playing column lights in the big grid */
       }
       requestAnimationFrame(tick);
     };
@@ -2237,10 +2247,202 @@ function drumKeypadWrite(b, p, O, W) {
     }, 'gold')
   );
   foot.classList.add('minefoot');
-  b.append(pic, nav, sndRow, jobs, keys, everyRow, acts, foot);
-  kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
+  if (KP_STEP) {
+    /* STEP MODE: the keypad as before (pads type where the cursor stands); ▦ GRID goes back to the tap grid */
+    const gb = btn('▦ GRID', () => {
+      KP_STEP = false;
+      try {
+        localStorage.removeItem('dd_kpstep');
+      } catch (x) {
+        quiet(x);
+      }
+      mineSheet(p, 'write');
+    });
+    gb.classList.add('kpgridbtn');
+    sndRow.append(gb);
+    b.append(pic, nav, sndRow, jobs, keys, everyRow, acts, foot);
+    kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
+    requestAnimationFrame(drawPic);
+    drawRead();
+    return;
+  }
+  /* ---- GRID MODE (Wim 2026-12-20: "make it visually more pleasing and easier to use", picked 1-3): one bar large,
+     every lane a row of 16 cells you tap straight on — no cursor, no pads. A tap walks the press cycle Wim chose
+     (2026-12-15): empty -> ACCENT -> mid -> soft -> off. The 4-bar picture above becomes a slim strip that picks the
+     bar; the pattern helpers live behind IDEAS; the keypad stays one switch away (STEP MODE in IDEAS). ---- */
+  b.classList.add('kpgridmode');
+  pic._fixedH = 46;
+  const grid = el('div', 'kpgrid'),
+    cells = {},
+    labs = {};
+  const lvOf = (l, st) => {
+    const e = (O.rows[l] || []).find(x => x[0] === st);
+    return e ? e[1] || 0 : -1;
+  };
+  const knobSet = () => {
+    const out = {};
+    kpKnobHits(p, O, lanes).forEach(([st, li]) => (out[lanes[li] + ':' + st] = 1));
+    return out;
+  };
+  const drawGrid = () => {
+    const kh = knobSet();
+    lanes.forEach(l => {
+      labs[l].classList.toggle('on', armedLane() === l);
+      cells[l].forEach((c, i) => {
+        const st = K.bar * 16 + i,
+          v = lvOf(l, st);
+        c.className = 'kpgc' + (v >= 0 ? ' lv' + v : kh[l + ':' + st] ? ' knob' : '') + (Math.floor(i / 4) % 2 ? ' alt' : '') + (i % 4 === 0 ? ' beat' : '');
+      });
+    });
+    barLab.textContent = 'BAR ' + (K.bar + 1) + ' · ' + (() => {
+      try {
+        return chordName(S.slots[K.bar]);
+      } catch (x) {
+        return '';
+      }
+    })();
+  };
+  const tapCell = (l, i) => {
+    const st = K.bar * 16 + i,
+      arr = O.rows[l] || [],
+      old = arr.find(x => x[0] === st);
+    S.mineRow = l; /* the lane you work on arms EVERY and CLEAR LANE */
+    snap();
+    let placed = null;
+    if (!old) {
+      O.rows[l] = arr.concat([[st, 2, 1]]).sort((x, y) => x[0] - y[0]);
+      placed = 2;
+    } else if (old[1] >= 2) placed = old[1] = 1;
+    else if (old[1] === 1) placed = old[1] = 0;
+    else O.rows[l] = arr.filter(x => x !== old);
+    re();
+    if (ctx && placed != null)
+      try {
+        W.play([st, placed], 0);
+      } catch (x) {
+        quiet(x);
+      }
+    drawGrid();
+    drawPic();
+  };
+  lanes.forEach((l, li) => {
+    const r = el('div', 'kpgrow');
+    r.style.setProperty('--lane', KP_LANE_COL[li % KP_LANE_COL.length]);
+    const lb = el('button', 'kpglab', lname[l]);
+    lb.addEventListener('click', () => {
+      S.mineRow = l;
+      drawGrid();
+      try {
+        if (ctx) W.play([K.bar * 16, 2], 0);
+      } catch (x) {
+        quiet(x);
+      }
+    });
+    labs[l] = lb;
+    const cs = el('div', 'kpgcells');
+    cells[l] = [];
+    for (let i = 0; i < 16; i++) {
+      const c = el('button', 'kpgc');
+      c.addEventListener('click', () => tapCell(l, i));
+      cells[l].push(c);
+      cs.append(c);
+    }
+    r.append(lb, cs);
+    grid.append(r);
+  });
+  gridPlay = ps => {
+    lanes.forEach(l =>
+      cells[l].forEach((c, i) => c.classList.toggle('ph', ps >= 0 && Math.floor(ps / 16) === K.bar && ps % 16 === i))
+    );
+  };
+  /* the bar row: ‹ BAR n · chord › (the strip above picks a bar too) */
+  const goBar = d => {
+    const nb = K.bar + d;
+    if (nb < 0 || nb > 3) return toast(nb < 0 ? 'Bar 1 is the first bar.' : 'Bar 4 is the last — the pattern loops from here.');
+    K.bar = nb;
+    K.pos = 0;
+    drawGrid();
+    drawPic();
+  };
+  const barLab = el('span', 'kpbarlab', ''),
+    barL = btn('‹', () => goBar(-1)),
+    barR = btn('›', () => goBar(1));
+  barL.classList.add('kpwalk');
+  barR.classList.add('kpwalk');
+  const barRow = el('div', 'kpbarrow');
+  barRow.append(barL, barLab, barR);
+  /* a tap on the strip picks that bar (no redraw of the whole sheet) */
+  pic.addEventListener(
+    'click',
+    ev => {
+      ev.stopImmediatePropagation();
+      const r = pic.getBoundingClientRect(),
+        k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 4)));
+      K.bar = k;
+      K.pos = 0;
+      drawGrid();
+      drawPic();
+    },
+    true
+  );
+  /* IDEAS: the pattern helpers, EVERY and the clears, and the way back to the keypad */
+  const ideas = btn('💡 IDEAS ▾', () =>
+    sheet(b2 => {
+      kpSheetUnderTopBar();
+      b2.classList.add('minebox');
+      const stepBtn = btn('⌨ STEP MODE — the keypad', () => {
+        KP_STEP = true;
+        try {
+          localStorage.setItem('dd_kpstep', '1');
+        } catch (x) {
+          quiet(x);
+        }
+        mineSheet(p, 'write');
+      });
+      b2.append(
+        el('h2', '', 'IDEAS · BAR ' + (K.bar + 1)),
+        el('p', 'minehint', 'SAME copies the bar before, FILL and MIRROR work on this bar, VARY ALL nudges all four. EVERY stamps the ' + lname[armedLane()] + ' lane (tap a lane name to pick another).'),
+        jobs,
+        everyRow,
+        row(
+          btn('CLEAR LANE · ' + lname[armedLane()], () => {
+            const l = armedLane();
+            if (!(O.rows[l] || []).length) return toast('The ' + lname[l] + ' lane is already empty.');
+            snap();
+            O.rows[l] = [];
+            re();
+            mineSheet(p, 'write');
+            toast(lname[l] + ' lane cleared. UNDO goes back.');
+          }),
+          btn('CLEAR BAR ' + (K.bar + 1), () => {
+            snap();
+            putBar(K.bar, {});
+            re();
+            mineSheet(p, 'write');
+          })
+        ),
+        row(stepBtn),
+        row(btn('◂ BACK TO THE GRID', () => mineSheet(p, 'write'), 'gold'))
+      );
+    })
+  );
+  ideas.classList.add('kpideas');
+  sndRow.append(ideas);
+  b.append(pic, barRow, grid, sndRow, foot);
+  drawGrid();
   requestAnimationFrame(drawPic);
-  drawRead();
+  /* the grid takes the sheet's free height */
+  requestAnimationFrame(() => {
+    try {
+      const bx = grid.closest('.box'),
+        last = bx && bx.lastElementChild,
+        pad = bx ? parseFloat(getComputedStyle(bx).paddingBottom) || 0 : 0,
+        free = last ? bx.getBoundingClientRect().bottom - pad - last.getBoundingClientRect().bottom : 0;
+      if (free > 4) grid.style.minHeight = grid.getBoundingClientRect().height + free - 2 + 'px';
+    } catch (x) {
+      quiet(x);
+    }
+  });
 }
 
 /* ================= THE STROKE KEYPAD (guitar) =================

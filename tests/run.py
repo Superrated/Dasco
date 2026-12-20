@@ -2940,7 +2940,7 @@ async def editor_hum_scope_and_grid_fill(b, url):
     And the writer's grid fills the full-height sheet: tiles well above their old 40px
     floor, the last row near the bottom of the screen, no scrolling."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim().startsWith(t));
+    r = await pg.evaluate('''async()=>{KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim().startsWith(t));
       ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(p)[0])}catch(e){};stop();const out={};
       for(const p of ['drums','keys','hstr','bass','lead']){goStep(WALK.indexOf(p));mineSheet(p,'write');await w(80);const s=B('START FROM WHAT I HAVE')||B('START EMPTY');if(s){s.click();await w(120);}stop();{const bx0=document.querySelector('#box');for(let k=0;k<30&&bx0&&bx0.scrollHeight>bx0.clientHeight+2;k++)await w(100);} /* 2026-12-20: poll for the settled layout (CI's slower machines read it mid-layout) */
         const t=document.querySelector('.mtile, .kpkey'),bx=document.querySelector('#box'),last=bx.children[bx.children.length-1].getBoundingClientRect();
@@ -5456,7 +5456,7 @@ async def editor_keypad_v2(b, url):
     v1.855: the menu is the TOOLS sheet (the calm keypad) — ANSWER and FULL
     GRID are reached through it, and the front itself carries no tool rows."""
     pg = await page(b, url)
-    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
+    r = await pg.evaluate("""async()=>{KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
       const tapKey=word=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
       const tapSlim=word=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
       S.slots=[0,18,12,3];S.chordsSet=true;
@@ -5553,6 +5553,34 @@ async def editor_keypad_v2(b, url):
     await pg.close()
 
 
+
+@test
+async def drum_tap_grid(b, url):
+    """THE TAP GRID (Wim 2026-12-20, "make the pattern editor visually more pleasing and easier to use", picked 1-3): the
+    drum writer opens on one bar large, a row of 16 cells per lane, tapped straight on (empty -> ACCENT -> mid -> soft
+    -> off); the 4-bar strip and the arrows pick the bar; IDEAS holds the helpers and STEP MODE (the keypad), and ▦ GRID
+    comes back; the sheet fills the space under the top bar and nothing scrolls."""
+    pg = await page(b, url, 384, 832)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealPass('drums')[0]);goStep(WALK.indexOf('drums'));
+      S.wTweak=true;refreshWalk();await w(250);mineOpen('drums');for(let k=0;k<30&&!document.querySelector('.kpgrid');k++)await w(100);const o={};
+      o.grid=!!document.querySelector('.kpgrid');o.rows=document.querySelectorAll('.kpgrow').length;o.cells=document.querySelectorAll('.kpgrow:first-child .kpgc').length;
+      o.keys=!!document.querySelector('.kpdrum');const lv=()=>{const e=(MINE_W.drums.get().rows.k||[]).find(x=>x[0]===o.i);return e?e[1]:-1};
+      const c=()=>document.querySelectorAll('.kpgrow')[0].querySelectorAll('.kpgc');o.i=[...c()].findIndex(x=>!/lv/.test(x.className));
+      const cyc=[];for(let k=0;k<4;k++){c()[o.i].click();await w(30);cyc.push(lv())}o.cyc=cyc;
+      document.querySelector('.kpbarrow button:last-child').click();await w(30);o.bar=document.querySelector('.kpbarlab').textContent;
+      const bx=document.querySelector('#sheet .box');o.fill=Math.round(bx.getBoundingClientRect().bottom)>=innerHeight-1;o.noScroll=bx.scrollHeight<=bx.clientHeight+2;
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('IDEAS')).click();await w(250);
+      o.ideas=['SAME','VARY ALL','FILL','MIRROR','STEP MODE'].every(t=>[...document.querySelectorAll('#box button')].some(x=>x.textContent.includes(t)));
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('STEP MODE')).click();for(let k=0;k<30&&!document.querySelector('.kpdrum');k++)await w(100);o.step=!!document.querySelector('.kpdrum');
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('GRID')).click();for(let k=0;k<30&&!document.querySelector('.kpgrid');k++)await w(100);o.back=!!document.querySelector('.kpgrid');
+      return o}''')
+    check(r['grid'] and r['rows'] == 6 and r['cells'] == 16 and not r['keys'], f"opens on the tap grid, 6 lanes x 16 cells, no pads: {r}")
+    check(r['cyc'] == [2, 1, 0, -1], f"a cell walks the press cycle accent, mid, soft, off: {r}")
+    check(r['bar'].startswith('BAR 2'), f"the arrow picks the next bar: {r}")
+    check(r['fill'] and r['noScroll'], f"the sheet fills the screen under the top bar, nothing scrolls: {r}")
+    check(r['ideas'] and r['step'] and r['back'], f"IDEAS holds the helpers and STEP MODE, GRID comes back: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 @test
 async def drum_editor_transport_and_jump(b, url):
     """v1.865 DRUM EDITOR (Wim's review 2026-12-15 23:34): tapping the picture jumps
@@ -5584,7 +5612,7 @@ async def drum_editor_transport_and_jump(b, url):
     (a kit cannot be previewed before it is on — the voices read the current
     kit at call time) and says so; beats 2 and 4 are shaded in the picture."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async () => {
+    r = await pg.evaluate('''async () => {KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */
       const w = ms => new Promise(r => setTimeout(r, ms)),
         B = t => [...document.querySelectorAll('#box button')].find(x => x.textContent.trim().startsWith(t)),
         out = {};
@@ -5638,7 +5666,7 @@ async def drum_editor_transport_and_jump(b, url):
     # play from the top bar itself (a real hit-tested click), write while it plays
     await pg.click('#bPlay')
     await pg.wait_for_timeout(350)
-    r2 = await pg.evaluate('''async () => {
+    r2 = await pg.evaluate('''async () => {KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */
       const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
       out.playing = S.playing === true && document.querySelector('#bPlay').textContent.includes('STOP');
       window.__tapLane('KICK'); await w(60);
@@ -5655,7 +5683,7 @@ async def drum_editor_transport_and_jump(b, url):
     # stop from the top bar; the writer survives stopAndReset's engine reset
     await pg.click('#bPlay')
     await pg.wait_for_timeout(500)
-    r3 = await pg.evaluate('''async () => {
+    r3 = await pg.evaluate('''async () => {KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */
       const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
       out.stopped = S.playing === false && document.querySelector('#bPlay').textContent.includes('PLAY');
       window.__tapLane('SNARE'); await w(60);
@@ -5664,7 +5692,7 @@ async def drum_editor_transport_and_jump(b, url):
     }''')
     check(r3['stopped'], "the top bar's STOP stops the groove with the writer open")
     check(r3['writerAlive'], 'the writer still writes after the stop/reset')
-    r = await pg.evaluate('''async () => {
+    r = await pg.evaluate('''async () => {KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */
       const w = ms => new Promise(r => setTimeout(r, ms)),
         out = {};
       const D = () => MINE_W.drums.get(),
@@ -5719,7 +5747,7 @@ async def drum_editor_transport_and_jump(b, url):
     check(r['walkStart'] == {'bar': 0, 'pos': 0, 'same': True}, f"‹ at the first step stays put and walking never writes: {r['walkStart']}")
     check(r['cycle'] == [2, 1, 0, -1], f"the press cycle is accent → mid → soft → off: {r['cycle']}")
     check(r['hold'] == 2, f"a hold still places an accent straight away: {r['hold']}")
-    r4 = await pg.evaluate('''async () => {
+    r4 = await pg.evaluate('''async () => {KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */
       const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
       const B = t => [...document.querySelectorAll('#box button')].find(x => x.textContent.trim().startsWith(t)),
         allBtns = () => [...document.querySelectorAll('#box button')].map(x => x.textContent.trim()),
@@ -5793,7 +5821,7 @@ async def drum_editor_transport_and_jump(b, url):
     check(r4['stampCycle'] == [1, 0, -1], f"a stamped accent cycles mid → soft → off like a hand-placed hit: {r4['stampCycle']}")
     check(r4['clearStep'] == {'kAt8': False, 'sn': 0, 'pos': 8}, f"CLEAR STEP wipes both voices on step 8 and the cursor stays: {r4['clearStep']}")
     check(r4['varyKeepsKick'], 'the merged VARY leaves the kick steps where they were')
-    r5 = await pg.evaluate('''async () => {
+    r5 = await pg.evaluate('''async () => {KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */
       const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
       const B = t => [...document.querySelectorAll('#box button')].find(x => x.textContent.trim().startsWith(t)),
         D = () => MINE_W.drums.get(),
@@ -5856,7 +5884,7 @@ async def drum_editor_transport_and_jump(b, url):
     check('Fill written in bar 1' in r5['fillToast'] and 'replaced' in r5['fillToast'], f"FILL toasts and admits the overwrite: {r5['fillToast']}")
     check(r5['fillBar'] == [12, 13, 14, 15], f"the fill itself landed on the last beat: {r5['fillBar']}")
     check('Fill written in bar 3' in r5['fillPlainToast'] and 'replaced' not in r5['fillPlainToast'], f"FILL on an empty last beat toasts plainly: {r5['fillPlainToast']}")
-    r6 = await pg.evaluate('''async () => {
+    r6 = await pg.evaluate('''async () => {KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */
       const w = ms => new Promise(r => setTimeout(r, ms)), out = {};
       const B = t => [...document.querySelectorAll('#box button')].find(x => x.textContent.trim().startsWith(t)),
         Bx = t => [...document.querySelectorAll('#box button')].find(x => x.textContent.trim() === t),
@@ -5870,7 +5898,7 @@ async def drum_editor_transport_and_jump(b, url):
         chip = n => [...document.querySelectorAll('.kpevchip')].find(x => x.textContent.trim() === '' + n),
         act = t => [...document.querySelectorAll('.kpact')].find(x => x.textContent.trim() === t),
         toastTxt = () => document.querySelector('#toast').textContent,
-        fresh = async () => {
+        fresh = async () => {KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */
           MINE2.drums = (MINE2.drums || []).filter(o => !/^MY BEAT/.test(o.n));
           S.mineNew = true; mineSheet('drums', 'write'); await w(80);
           B('START EMPTY').click(); await w(150); stop();
@@ -6767,7 +6795,7 @@ async def keypad_pictures_and_stacking(b, url):
     for vw, vh in ((390, 844), (360, 640)):
         pg = await page(b, url)
         await pg.set_viewport_size({'width': vw, 'height': vh})
-        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+        r = await pg.evaluate('''async()=>{KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
           const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
           const tap=word=>{const k=[...document.querySelectorAll('.kpdrum .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));};
           MINE2.drums=(MINE2.drums||[]).filter(x=>!/^MY BEAT/.test(x.n));
@@ -7057,7 +7085,7 @@ async def editor_rerate_fixes(b, url):
     for vw, vh in ((390, 844), (360, 640)):
         pg = await page(b, url)
         await pg.set_viewport_size({'width': vw, 'height': vh})
-        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+        r = await pg.evaluate('''async()=>{KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
           const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
           const tapKey=t=>{const k=[...document.querySelectorAll('.kpkeys .kpkey, .kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));k.click&&0;};
           for(const q of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
