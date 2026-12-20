@@ -4334,7 +4334,7 @@ async def ceiling_shifts_the_whole_line_not_the_top_notes(b, url):
       TN.side=0;TN.lineIx=0;TN.cur=null;tnSetup(item);
       /* 2026-12-20: later dealer changes moved seed 2341's hook off FUNKY MELODY (it deals GAP RIFF now), so the test
          puts the convicted card on the item's groove itself */
-      {const h=HOOK_LIB.findIndex(H=>H.n==='FUNKY MELODY'),c=dealPass('lead')[0];c.f=Object.assign({},c.f,{kind:'riff',hook:h,hookN:'FUNKY MELODY'});applyCard(c);}
+      {const r0=Math.random;let sd=4242;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;try{const h=HOOK_LIB.findIndex(H=>H.n==='FUNKY MELODY'),c=dealPass('lead')[0];c.f=Object.assign({},c.f,{kind:'riff',hook:h,hookN:'FUNKY MELODY'});applyCard(c);}finally{Math.random=r0}} /* seeded: the base card is a deal (CI flipped) */
       /* 2026-12-20: the decided-flags sweep changed the item's seeded deal; take the first key where the line crosses the ceiling */
       for(let k=0;k<12&&!leadLineShift(S.players.lead.spec.hook);k++){S.key=k;applyScale();}
       const o={title:(S.players.lead.spec||{}).hookN,shift:leadLineShift(S.players.lead.spec.hook)};
