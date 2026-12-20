@@ -80,7 +80,7 @@ export function register(t) {
     );
     assert.equal(r.label, 'ANSWER');
     /* THE SEATS (stage 4): BRASS STABS brings its own sound, on the strings' voices; the dealt side gets the groove's back */
-    assert.deepEqual(r.seats.map(x => x.id), ['seat-arp-f107-italo', 'seat-arp-f110-italo', 'seat-brass-f25-live', 'seat-brass-f32-italo', 'seat-keys-f27-french', 'seat-lick-f4-live', 'seat-arp-f31-live']); /* v2.002: the ITALO arp items come first in TODAY */
+    assert.deepEqual(r.seats.map(x => x.id).sort(), ['seat-arp-f107-italo', 'seat-arp-f110-italo', 'seat-arp-f31-live', 'seat-brass-f25-live', 'seat-brass-f32-italo', 'seat-keys-f27-french', 'seat-lick-f4-live']); /* sorted: TODAY puts the queued items first, so the order moves with TODAY_NOW */
     assert.ok(r.seats.every(x => x.ok), 'the seat items play fresh grooves listed as used');
     assert.ok(r.br > 0 && r.brOk === r.br, `BRASS STABS is dealt in LIVE and always with its own sound (${r.brOk} of ${r.br})`);
     assert.ok(r.every.every(Boolean), 'every seat can be dealt in every style');

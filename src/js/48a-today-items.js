@@ -2776,7 +2776,7 @@ const TODAY_KEEP = [
   'progdim-f114-french',
   'progdim-f112-live' /* SCALE DEAL stage 1 (2026-12-20): the progression guard; fresh f111, f114, f112 */,
   'seat-arp-f107-italo',
-  'seat-arp-f110-italo' /* v2.002 THE SYNTH ARP IN ITALO: they were in TODAY_NOW but not here, so the sheet never showed them (fixed v2.004) */
+  'seat-arp-f110-italo' /* v2.002 THE SYNTH ARP IN ITALO: listed so they park (judged in the chat) instead of reset */
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -2799,9 +2799,8 @@ const TODAY_NOW = [
   /* the v1.978 seven are rated (docs/listening/today-2026-12-19-v1.978-chords.txt) and parked */
   /* the v2.002 forty (chords, HOUSE harmony, keys FX, JUNO, PHYSICAL BRASS, SCALE DEAL) are rated, 40/40
      (docs/listening/today-2026-12-20-v2.002-chords-juno-brass.txt) and parked */
-  /* THE SYNTH ARP IN ITALO (2026-12-20) */
-  'seat-arp-f107-italo',
-  'seat-arp-f110-italo'
+  /* THE SYNTH ARP IN ITALO (2026-12-20): judged as blind WAV pairs in the chat instead (1-1 split,
+     docs/listening/chat-2026-12-20-italo-synth-arp-blind.txt): parked */
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',
