@@ -158,9 +158,8 @@ function miCfg() {
         leadP: vapolyP() /* v1.981 VA POLY in tune (45-sounds.js VAPOLY_OLD) */,
         /* wrongness-fixes: the strings voice starts on pitch (hsSnap) — VOICE sounding-pitch funnel: this flag is the page's single application point; StrVoice.on in mi-worklet.js consumes it */
         hsSnap: true,
-        /* STRINGS VIBRATO TAPER: VIBTAP_OLD is the page's single application point; the worklet's VIBTAP_ON consumes it at every strings note-on */
-        vibTap: !VIBTAP_OLD,
-        hkZdf: !HKZDF_OLD /* HOOK FILTER 2: the worklet's HK_ZDF */,
+        vibTap: true /* STRINGS VIBRATO TAPER: the worklet's VIBTAP_ON */,
+        hkZdf: true /* HOOK FILTER 2: the worklet's HK_ZDF */,
         tight: typeof TUNE_TIGHT !== 'undefined' && TUNE_TIGHT /* TUNING TEST: the voices' deliberate detune off (mi-worklet.js TUNE_TIGHT) */,
         bpm: S.bpm,
         lead: ERA[S.era].lead,

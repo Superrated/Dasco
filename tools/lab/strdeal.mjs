@@ -5,7 +5,7 @@
    notes [part, step, len, midi, ci, chordPcs], band [step, len] (the strings notes the band plays with any
    strings card) — the shape tools/lab/pairtime.py reads.
 
-     node tools/lab/strdeal.mjs --n=200 [--seed0=7000] [--pre='PAIRAVOID_OLD=false;HOOKSTR_OLD=false'] | python3 tools/lab/pairtime.py > out.jsonl
+     node tools/lab/strdeal.mjs --n=200 [--seed0=7000] | python3 tools/lab/pairtime.py > out.jsonl
 
    --pre runs before the strings step is dealt (the groove up to the hook is the same on both sides of an A/B). */
 import fs from 'node:fs';

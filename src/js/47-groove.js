@@ -1041,8 +1041,7 @@ function fitScoreIn(c, pat) {
   if (c.p === 'bass') x += hasTag(c, 'bass-melodic') ? 0.3 : 0; /* sequencer bass stays (Wim) */
   /* THE DENSE CHANK COUNTS (Wim, 2026-12-18: "I do like the dense chank"): the scratch cards lost 0.2 here and missed the
      ring cards' 0.3 in pickBonus, so TIGHT 16THS, SCRATCH and CHOP LINE sat half a point under the pack and were never
-     dealt in 200 grooves. The penalty is gone and they get the ring cards' bonus. CHANK_OLD = true: as before. */
-  if (c.p === 'chank' && CHANK_OLD) x += hasTag(c, 'gtr-scratch') ? -0.2 : 0;
+     dealt in 200 grooves. The penalty is gone and they get the ring cards' bonus. */
   /* v1.533 SHARED RHYTHM MOTIF: the band lands together on the and-of-2 / and-of-4 figure */
   if (['keys', 'chank', 'lead'].includes(c.p)) {
     const fig = new Set([6, 14, 22, 30, 38, 46, 54, 62]),
@@ -1108,8 +1107,8 @@ function fitScoreIn(c, pat) {
       myMed = dealMedian(mineN),
       lane = { keys: 64, chank: 70, lead: 74, hstr: 79 }[c.p];
     if (myMed != null) x -= Math.min(0.35, 0.025 * Math.abs(myMed - lane));
-    /* STAGE F: a hook card pays for its own leaps past one move in five and for a span past an octave (HOOKSTEP_OLD) */
-    if (c.p === 'lead' && !HOOKSTEP_OLD) {
+    /* STAGE F: a hook card pays for its own leaps past one move in five and for a span past an octave */
+    if (c.p === 'lead') {
       const K = hookContour(mineN);
       if (K)
         x -=
@@ -1399,7 +1398,7 @@ function pickBonus(c) {
   if (c.p === 'keys' && hasTag(c, 'keys-funk')) x += 0.4;
   if (c.p === 'keys' && hasTag(c, 'keys-pad')) x -= 0.3;
   /* v1.578 rewrite: ringing guitar + melodic bass first, scratch/one-note waits */
-  if (c.p === 'chank' && (hasTag(c, 'gtr-ring') || (!CHANK_OLD && hasTag(c, 'gtr-scratch')))) x += 0.3;
+  if (c.p === 'chank' && (hasTag(c, 'gtr-ring') || hasTag(c, 'gtr-scratch'))) x += 0.3;
   if (c.p === 'bass' && hasTag(c, 'bass-sparse')) x -= 0.3;
   /* v1.607 Wim: remove 1-2 star hooks, 3-star no-comment remove, 3-star comment rewrite pending.
      v1.751 ENGINE CONFLICTS 9: the cull tiers are exclusive now. hook-cull-hard is DEFINED as
@@ -1574,12 +1573,6 @@ function dealNoTwins(p, out, C, setSnd) {
           ),
           rep0 = dealInsert(cands, c, true); /* must: a detected twin never stays silently (fault hunt 2026-12-15) */
         let rep = rep0;
-        /* the candidates ran out (every one shares a title, a sound or a rhythm): deal fresh cards until one is not a twin
-           (stage C: the new deck moved the dice onto a percussion deal that kept a twin; CARDC_OLD keeps the old deal) */
-        for (let k = 0; !rep && !CARDC_OLD && k < 8; k++) {
-          const x = card(p, false);
-          if (x && !titles.has(x.title) && !snds.has(x.snd) && !sigs.includes(dealSig(x))) rep = dealScore(x);
-        }
         if (rep) {
           out[i] = rep;
           sg = dealSig(rep);
@@ -1681,10 +1674,8 @@ function strCardClass(pat) {
    On the strings step an avoided card goes to the back of the deal, like a busy clash (shown only when fewer than
    four cards fit); the same on the hook step when the strings were chosen first. Wim rated both 2026-12-18
    (export docs/listening/today-2026-12-18-v1.914.txt: str-pair-avoid a strong win, the hook-made cards three wins
-   of five), so both are ON by default; true = as it was. */
-let PAIRAVOID_OLD = false,
-  HOOKSTR_OLD = false,
-  ANSWERS_OLD = false; /* CALL AND RESPONSE (2026-12-18): true = the answer phrase card is not dealt (as before) */
+   of five), so both are ON. */
+let ANSWERS_OLD = false; /* CALL AND RESPONSE (2026-12-18): true = the answer phrase card is not dealt (as before) */
 /* the strings cards made from the hook (strFromHook): name, the card's line, short = stabs or runs (any strings
    sound fits; the long-note kinds take a sound that holds) */
 const STR_HOOK = {
@@ -1705,7 +1696,7 @@ const STR_HOOK = {
 };
 const partChosen = p => !!(S.players[p] && S.players[p].pat && S.players[p].pat.some(Boolean)) && (reached(p) || !!(S.walk && S.walk.cur && S.walk.cur[p]));
 function pairAvoid(c) {
-  if (PAIRAVOID_OLD || !c || !c.f) return false;
+  if (!c || !c.f) return false;
   if (c.p === 'hstr' && c.f.style && partChosen('lead')) {
     const H = hookOf(S.players.lead.spec);
     return !!(H && H.av && H.av.includes(c.f.style));
@@ -1773,36 +1764,6 @@ function hookGenSide(x, on) {
     if (on && !Q.kept) regen('hstr');
     dropCache('hstr');
   }
-  dirty();
-}
-/* ON THE BEAT (stage C, TODAY kind 'cardc'): one part's rhythm swapped on a saved groove, the rest of the groove as saved.
-   on = the keys play x.l (a KEYS_BEAT index, 4000 + i) or the guitar x.gi (a GTR_LIB index); off = the card as saved, its own
-   rhythm. */
-function rhySwapSide(x, on) {
-  const p = x.part,
-    P = S.players && S.players[p],
-    G = typeof TODAY_GROOVES !== 'undefined' && TODAY_GROOVES[x.grv],
-    P0 = G && G.players && G.players[p];
-  if (!P || !P0) return;
-  const c = JSON.parse(JSON.stringify(P0));
-  ['pat', 'patB', 'spec', 'rs', 'dens', 'kept', 'mor'].forEach(k => (P[k] = c[k]));
-  if (on) {
-    P.spec = { ...(P.spec || {}) };
-    if (p === 'keys') {
-      P.spec.l = x.l;
-      ['own', 'ownN', 'ownLen', 'heldN'].forEach(k => delete P.spec[k]);
-      if (P.spec.kn && P.spec.kn.push && !keysPushable(keysKind(), x.l)) delete P.spec.kn.push;
-    } else {
-      P.spec.g = x.gi;
-      ['own', 'line'].forEach(k => delete P.spec[k]);
-    }
-  }
-  /* both sides are generated now, from the card as saved and from the swapped card: a saved pattern can carry the thinning
-     of the deal it came from, and regenerating only one side would compare densities, not where the part plays */
-  P.kept = false;
-  P.mor = null;
-  dropCache(p);
-  regen(p);
   dirty();
 }
 /* ---------- THE GLUE, piece 1: A BED IN EVERY GROOVE (2026-12-19, docs/handoffs/glue.md) ----------
@@ -1915,7 +1876,7 @@ function bedStep(p, out, C, setCardSnd) {
     const c0 = out[i];
     if (!free(c0) || bedOf(c0)) continue;
     let c = null;
-    if (partChosen('lead') && !HOOKSTR_OLD)
+    if (partChosen('lead'))
       for (const k of BED.hold) {
         if (used().has(k) || !has(k)) continue;
         const others = new Set(out.filter((o, j) => j !== i).map(o => o.snd)),
@@ -1966,7 +1927,7 @@ function dealPass(p) {
          dice now weigh like the fit does: a card is drawn with a chance that falls off with its distance from the
          best fit (GTRVAR.T), from the same single random number. A clashing card is still vetoed below. */
       const u = Math.random();
-      c._score = c._fit + (p === 'chank' && !GTRVAR_OLD ? -GTRVAR.T * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, u)))) : u * 0.25) + pickBonus(c);
+      c._score = c._fit + (p === 'chank' ? -GTRVAR.T * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, u)))) : u * 0.25) + pickBonus(c);
       /* v1.441 SYNERGY: only cards that fit are dealt (a busy card on another busy part's 16ths goes to the back, never shown if there are enough) */
       if (busyClash(c, pv)) c._clash = 1;
       if (pairAvoid(c)) c._avoid = 1;
@@ -2148,7 +2109,7 @@ function dealPass(p) {
        else the other sustained kind. A HOLDS THE BASS in the third place gives way. ANSWERS and STABS lost Wim's
        blind test (2026-12-18); STABS is no longer dealt. ANSWERS was rebuilt as call and response (the strings answer
        each hook phrase with a phrase) and is dealt again (ANSWERS_OLD = not dealt). */
-    if (p === 'hstr' && !HOOKSTR_OLD && partChosen('lead') && out.length >= 4) {
+    if (p === 'hstr' && partChosen('lead') && out.length >= 4) {
       /* CALL, AIR, RESPONSE (Wim, 2026-12-18): the answer card is dealt with the spacing that suits the hook
          (talkSpacePick); a hook the spaced answer finds nothing in keeps the answer in its gaps, as v1.935 */
       const notes = (k, sp) => strFromHook(k, rng(1), sp).filter(Boolean).length >= 2,
@@ -2215,8 +2176,7 @@ function dealPass(p) {
     if (p === 'keys') {
       const isOff = c => c.f && c.f.l != null && keysOffFrac(c.snd, c.f.l) >= 0.55,
         canStab = c => c.f && c.f.chords && !c.mine && !c.mem && !c.f.heldN && !SUSTAIN.has(c.snd);
-      /* ON THE BEAT (stage C): one off-beat stab card in the four, not two (the records comp on the beat half the time) */
-      let need = (CARDC_OLD ? 2 : 1) - out.filter(isOff).length;
+      let need = 2 - out.filter(isOff).length;
       for (const c of out) {
         if (need <= 0) break;
         if (isOff(c) || !canStab(c)) continue;
@@ -2716,7 +2676,7 @@ const DRUMMERS = {
   disco: {
     n: 'DISCO',
     feel: { hat: 3, sn: 1, bass: 2, chank: -4, keys: 4, perc: -4, lead: 3 },
-    hat2: -2 /* v1.860 the looser band: disco hats push slightly AHEAD (≈ -6 ms); feel.hat stays for FEEL_OLD */,
+    hat2: -2 /* v1.860 the looser band: disco hats push slightly AHEAD (≈ -6 ms) */,
     human: 0.2,
     sw: 0.02,
     ghost: 0.35,
@@ -2788,22 +2748,12 @@ const DRUMMERS = {
 let _feelSeed = 917;
 /* v1.860 BAND FEEL: the pitched parts' looseness has its own dice, so playing never shifts the dealer's Math.random stream */
 const feelRnd = () => (_feelSeed = (_feelSeed * 16807) % 2147483647) / 2147483647;
-let HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: true = the pre-v1.862 reshape/follow of the hook */
-let FEEL_OLD = false; /* v1.860 BAND FEEL: true = the pre-v1.860 feel (tiny looseness, ×1.5 pocket, softer-only wobble) */
-let STRTURN_OLD = false; /* TURN SEAM FIX 2: true = the pre-fix strings at the band turnaround (the written line judged by the turn chord) */
 let KEYFIX_OLD = false; /* KEY FIX TIMED: true = the pre-fix KEY FIX / TUNE schedule — queued plan entries dropped, only the last shift heard (the v1.830 vendor behaviour) */
-let HKZDF_OLD = false; /* HOOK FILTER 2 (2026-12-18): true = the hook's old ladder; beta default: zero-delay ladder at 2x (miCfg hkZdf) */
-let OVS_OLD = false; /* DIRT OVERSAMPLED (2026-12-18): true = bass bite and tape drives at 'none' as before; beta default 2x on RICH (ovsSync) */
-let VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER (ear-ratified 2026-12-16): true = the pre-taper strings vibrato, full depth at every pitch; the shipped default tapers the depth above MIDI 80 (half at MIDI 89) — the flag rides miCfg into the worklet */
 let VOXCUT_OLD = true; /* Wim 2026-12-17, blind, STRONG: AS SHIPPED (OPEN) — the old open VOX SYNTH stays */ // /* PATCH CUTOFF FIX 1 (2026-12-16): true = voxsynth/talkbox with their v1.879 never-closing filters (sustains 18.4 / 14.9 kHz at C4) */
 let DXSTR_OLD = false; /* PATCH CUTOFF FIX 2: true = the FM strings on v1.328's 11 kHz bus (lp 5.5) instead of the strings' own 4.8 kHz ceiling */
 let DWELL_OLD = true; /* Wim 2026-12-17, blind, STRONG: AS SHIPPED — BREATH LEAD keeps its held peak */ // /* PATCH CUTOFF FIX 3: true = breathlead/glowkeys with the raw v1.325 opening (the attack peak that never leaves) */
 let HPIANO_OLD = false; /* PATCH CUTOFF FIX 4: true = housepiano's fixed, envelope-less 9 kHz filter instead of the M1-style decaying one */
 let THICK_ON = false; /* HOOK SOUNDS UPGRADED (45-sounds.js THICK_NEW): true = all fifteen upgrades; false = the seven Wim kept (THICK_WON) and the shipped rest; off until Wim has rated the TODAY items (group HOOK SOUND) */
-/* HOOK ROOM (Wim, 2026-12-17, after blind pairs in the chat): the hook sat too loud, ~15 ms late (the drummer's
-   pocket plus per-note looseness) against strings on the grid, and its echoes smeared it. Each flag true = before. */
-let HOOKDB_OLD = false; /* true = the hook 3 dB louder (as before); the shipped hook is 3 dB down (blind: quieter was best) */
-let HOOKGRID_OLD = false; /* true = the hook takes the drummer's pocket and looseness; shipped: the hook plays on the grid (blind: beat shipped) */
 let SNDMATCH_OLD = false; /* SUSTAIN MATCH (basics audit Check C, 2026-12-16): true = the pre-fix dealer, which could deal a decaying strings sound (harp, spiccato…) on a card written as long held lines, so the line died a fraction of a second after each bow. The shipped default reassigns the sound at deal time (stepSustain in dealPass). */
 const DRUMMER_IDS = Object.keys(DRUMMERS);
 const FEEL_KEYS = ['hat', 'sn', 'bass', 'chank', 'keys', 'perc', 'lead'];
@@ -2844,9 +2794,9 @@ const feelMs = k => {
   const D = drummer();
   if (!D) return 0;
   /* v1.458 Wim: the synergy was too subtle: each drummer's push and lay-back is 1.5x stronger, so the four sound clearly apart */
-  /* v1.860 BAND FEEL: the pocket doubles again (3–6 ms was below what the ear hears as feel); FEEL_OLD = ×1.5 */
-  const v = !FEEL_OLD && k === 'hat' && D.hat2 != null ? D.hat2 : D.feel[k] || 0;
-  return (FEEL_OLD ? 1.5 : 3) * v + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
+  /* v1.860 BAND FEEL: the pocket doubles again (3–6 ms was below what the ear hears as feel) */
+  const v = k === 'hat' && D.hat2 != null ? D.hat2 : D.feel[k] || 0;
+  return 3 * v + (k === 'hat' || k === 'sn' || k === 'perc' ? S.drBreath : 0);
 };
 const feelT = k => feelMs(k) / 1000;
 /* v0.174: a little looseness by default (genre doc: a dead-steady kick, everything else slightly loose); the kick never moves.

@@ -75,17 +75,12 @@ function loadPatterns(d) {
    playing (Wim, 2026-12-17): a saved style + line plays the rewritten line. */
 let BASSPAT_OLD = false;
 /* the pin in a card (flag k): a SAFE pin — the note keeps its home-chord pitch while the chords move, and moves only
-   where it would rub (a half step above a chord note, on any beat, or out of the key; autoPin). BASSPIN_OFF plays a k
-   note as an ordinary note that follows the chord (the TODAY A/B of the pinned pump) */
-/* Wim's ear (2026-12-18, docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt): the pinned octave pump lost strongly,
-   the pinned root pulse a draw — pins in cards are OFF; the k notes follow the chords. BASSPIN_OFF = false = the pins again */
-let BASSPIN_OFF = true;
+   where it would rub (a half step above a chord note, on any beat, or out of the key; autoPin). Wim's ear (2026-12-18,
+   docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt): the pinned octave pump lost strongly, the pinned root
+   pulse a draw, so a k note in a card is an ordinary note that follows the chords (the pin was removed). */
 /* ITALO AIR (GEN.bass, 24-generators.js): in ITALO an 8th-pulse bass note that moves to another note (the octave pump)
    holds BASS_AIR_LEN 16ths instead of one; a repeated note stays clipped (Wim's ear, v1.939: the octave pump fuller, the
-   one-note root pump clipped, strongly). BASSAIR_ALL = the v1.939 rule (every pulse note longer);
-   BASSAIR_OFF = the short pump as before (the TODAY A/B) */
-let BASSAIR_OFF = false,
-  BASSAIR_ALL = false;
+   one-note root pump clipped, strongly). */
 const BASS_AIR_LEN = 1.5;
 /* THE GLUE, piece 3: THE BASS HOLDS LONGER (2026-12-19, docs/handoffs/glue.md). On 200 lab grooves the bass was silent on
    39 % of the 16ths in every world (records: LIVE 30, BOOGIE 25, ITALO 25, HOUSE 20); only ITALO AIR had touched it.
@@ -455,60 +450,27 @@ const keysAll = k => (KEYS_LIB[k] || KEYS_LIB.piano).concat(KEYS_NEW[k] || KEYS_
    GTR_LIB (a guitar index never wraps), so every saved groove plays as before. The deal then leans toward rhythms that state the beat, per world:
    weight = exp(tilt x (beat share - "and" share)) over the whole deck, so every rhythm stays in it. HOUSE is not tilted
    (decision 4: its records are not the target); the new rhythms are dealt there at their plain share.
-   CARDC_OLD = the deal as before (the new rhythms never dealt, no tilt); reset by tnResetAB. */
-let CARDC_OLD = true; /* Wim's ear, 2026-12-18 (docs/listening/today-2026-12-18-v1.928-part-spread.txt): its own rhythm 4 of 5, so stage C is OFF (plan rule 2); false = the beat-leaning deal */
-/* GUITAR VARIETY (stage G): three rhythms appended after stage C's (indexes 33-35). GTRNEW_ON = they are dealt and shown
-   in the STRUM sheet. Wim's ear, 2026-12-18 (docs/listening/today-2026-12-18-v1.932-hook-step-guitar.txt): each the
-   same as the groove's own rhythm, blind: good enough to be dealt, so ON. false = the deck as before. */
-let GTRNEW_ON = true;
-const GTR_N1 = 33; /* GTR_LIB entries before stage G */
-/* may the dealer (and the STRUM sheet) reach guitar rhythm i? */
-const gtrReach = i => i < GTR_N0 || (i < GTR_N1 ? !CARDC_OLD : GTRNEW_ON);
+   Wim's ear, 2026-12-18 (docs/listening/today-2026-12-18-v1.928-part-spread.txt): its own rhythm 4 of 5, so stage C is
+   OFF and its deal was removed: the new rhythms stay in the libraries (saved grooves and the writers can use them) but
+   are never dealt, and the deal has no lean. */
+/* GUITAR VARIETY (stage G): three rhythms appended after stage C's (indexes 33-35), dealt and shown in the STRUM sheet.
+   Wim's ear, 2026-12-18 (docs/listening/today-2026-12-18-v1.932-hook-step-guitar.txt): each the same as the groove's own
+   rhythm, blind: good enough to be dealt. */
 const GTR_N0 = 26 /* GTR_LIB entries before stage C */,
-  CARDC_TILT = { keys: { live: 3, boogie: 0.5, italo: 1, cosmic: 1 }, chank: { live: 2.4, boogie: 2.6, italo: 3, cosmic: 2 } };
-/* a rhythm's lean: (starts on the beat - starts on the "and") / starts; the guitar's muted and dead strokes count half */
-function cardcLean(q) {
-  let n = 0,
-    b = 0,
-    a = 0;
-  for (let i = 0; i < q.length; i++) {
-    const c = q[i];
-    if (!c || c === '.' || c === ' ') continue;
-    const w = c === 'm' || c === 'd' ? 0.5 : 1;
-    n += w;
-    if (i % 4 === 0) b += w;
-    else if (i % 4 === 2) a += w;
-  }
-  return n ? (b - a) / n : 0;
-}
-const cardcTilt = part => {
-  if (CARDC_OLD) return 0;
-  const w = typeof worldId === 'function' ? worldId() : null;
-  return (w && CARDC_TILT[part][w]) || 0;
-};
-/* a held-chord card for a new deal, from the given KEYS_HELD entries: under CARDC_OLD exactly the pick from before (the first
-   nine entries, a plain rnd), otherwise every entry, leaned toward the beat per world like the rhythms */
+  GTR_N1 = 33; /* GTR_LIB entries before stage G */
+/* may the dealer (and the STRUM sheet) reach guitar rhythm i? Not stage C's (26-32) */
+const gtrReach = i => i < GTR_N0 || i >= GTR_N1;
+/* a held-chord card for a new deal, from the given KEYS_HELD entries: the first nine entries (stage C's are not dealt) */
 const KEYS_HELD_N0 = 9;
 function keysHeldPick(list) {
-  if (CARDC_OLD) return rnd(list.filter(x => KEYS_HELD.indexOf(x) < KEYS_HELD_N0));
-  const t = cardcTilt('keys');
-  if (!t) return rnd(list);
-  const W = list.map(x => Math.exp(t * cardcLean(x.own)));
-  let r = Math.random() * W.reduce((a, b) => a + b, 0);
-  for (let j = 0; j < list.length; j++) if ((r -= W[j]) < 0) return list[j];
-  return list[list.length - 1];
+  return rnd(list.filter(x => KEYS_HELD.indexOf(x) < KEYS_HELD_N0));
 }
 const keysBeat = k => KEYS_BEAT[k] || KEYS_BEAT.piano || [];
-/* the guitar's rhythm for a new card: every pattern but the skipped ones, leaned toward the beat per world */
+/* the guitar's rhythm for a new card: every pattern the dealer may reach but the skipped ones */
 function gtrDealG() {
   const ok = [];
   for (let i = 0; i < GTR_LIB.length; i++) if (!GTR_SKIP.includes(i) && gtrReach(i)) ok.push(i);
-  const t = cardcTilt('chank');
-  if (!t) return ok[Math.floor(Math.random() * ok.length)];
-  const W = ok.map(i => Math.exp(t * cardcLean(GTR_LIB[i])));
-  let r = Math.random() * W.reduce((x, y) => x + y, 0);
-  for (let j = 0; j < ok.length; j++) if ((r -= W[j]) < 0) return ok[j];
-  return ok[ok.length - 1];
+  return ok[Math.floor(Math.random() * ok.length)];
 }
 /* v1.005 can PUSH move anything in this rhythm? It needs a chord on the one of a bar with a free (or soft) 16th before it */
 function keysPushable(kk, l) {
@@ -576,12 +538,10 @@ function keysDealOff(snd) {
   return ok.length ? 3000 + ok[Math.floor(Math.random() * ok.length)] : null;
 }
 function keysDealL(snd) {
-  /* the deck as rhythm indexes: 3000 + i (keysAll), and with stage C 4000 + j (KEYS_BEAT) */
+  /* the deck as rhythm indexes: 3000 + i (keysAll) */
   const A0 = keysAll(snd),
     skip = KEYS_SKIP[snd] || [],
-    ok = A0.map((_, i) => 3000 + i)
-      .filter(l => !skip.includes(l - 3000))
-      .concat(CARDC_OLD ? [] : keysBeat(snd).map((_, j) => 4000 + j)),
+    ok = A0.map((_, i) => 3000 + i).filter(l => !skip.includes(l - 3000)),
     A = l => keysRhy(snd, l),
     four = ok.filter(l => A(l).length > 32),
     one = ok.filter(l => A(l).length <= 32),
@@ -590,9 +550,6 @@ function keysDealL(snd) {
      while the app under-dealt them (10.3) — in the live world the rhythm pick now leans
      toward the denser comping rhythms (a kernel on the rhythm's own hits/bar, blended with
      the uniform pick; every rhythm stays in the deck). Other worlds keep the plain pick. */
-  /* ON THE BEAT (stage C): the tilt toward rhythms that state the beat, per world; it multiplies the live kernel below */
-  const tilt = cardcTilt('keys'),
-    lean = l => (tilt ? Math.exp(tilt * cardcLean(A(l))) : 1);
   if (typeof worldId === 'function' && worldId() === 'live' && P.length > 1) {
     const hits = l => {
         const q = A(l);
@@ -601,10 +558,9 @@ function keysDealL(snd) {
         return n / (q.length / 16);
       },
       K = P.map(i => Math.exp(-0.5 * Math.pow((hits(i) - 4.3) / 1.1, 2)));
-    let tw = 0,
-      j0 = 0;
+    let tw = 0;
     const W = K.map(k => {
-      const w = (0.35 + 0.65 * k) * lean(P[j0++]);
+      const w = 0.35 + 0.65 * k;
       tw += w;
       return w;
     });
@@ -613,11 +569,6 @@ function keysDealL(snd) {
       r -= W[j];
       if (r < 0) return P[j];
     }
-  }
-  if (tilt && P.length > 1) {
-    const W = P.map(lean);
-    let r = Math.random() * W.reduce((x, y) => x + y, 0);
-    for (let j = 0; j < P.length; j++) if ((r -= W[j]) < 0) return P[j];
   }
   return P[Math.floor(Math.random() * P.length)];
 }

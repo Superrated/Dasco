@@ -382,7 +382,7 @@ const GTR_NAMES = [
   'BEAT POPS',
   'BACKBEAT RAKE',
   /* GUITAR VARIETY (stage G, 2026-12-18): three rhythms with skeletons the deck did not have; dealt since Wim
-     rated them the same as the grooves' own (GTRNEW_ON) */
+     rated them the same as the grooves' own */
   'BROKEN SIXTEENTHS',
   'OFFBEAT BURSTS',
   'HALF-BAR ANSWER'
@@ -1081,7 +1081,7 @@ function card(p, free) {
       c.tags = GTR_LINE_TAGS[c.title] || [];
       c.sub = 'single notes · ' + sn(c.snd);
     } else {
-      const g = gtrDealG(); /* ON THE BEAT (stage C): leaned toward the beat per world; CARDC_OLD = the plain deal */
+      const g = gtrDealG();
       c.f = { g };
       c.dens = 0.7;
       c.title = GTR_NAMES[g];

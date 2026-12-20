@@ -24,9 +24,6 @@ function libSheet(tab, after) {
   S.libMore = null;
   libDraw(tab, after);
 }
-function crateSheet() {
-  libSheet('grooves');
-}
 function loopSheet(after) {
   libSheet('loops', after);
 }

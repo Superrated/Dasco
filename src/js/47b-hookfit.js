@@ -442,9 +442,8 @@ const GROWN_G = {
    grooves) where the records' instrument leads step 43% and leap 15%. GROWN_G2 turns the weights round: steps
    first, thirds next, leaps rare, and grownEv lets the notes between the landing notes walk through the key.
    Measured on 400 grown lines per side (the generator's own notes): step 12% -> 40%, leap of a fourth or more
-   28% -> 17%, repeat 47% -> 32%. Same dice, same rhythm, same cadence rule. GROWN_OLD = true grows as before.
-   The arp flavours are untouched. */
-let GROWN_OLD = false;
+   28% -> 17%, repeat 47% -> 32%. Same dice, same rhythm, same cadence rule.
+   The arp flavours are untouched (GROWN_G keeps their settings). */
 const GROWN_G2 = {
   ...GROWN_G,
   ivW: { 0: 0.9, 1: 1.9, 2: 2.1, 3: 1.2, 4: 1.1, 5: 0.5, 7: 0.6, 9: 0.2, 12: 0.5 },
@@ -496,7 +495,7 @@ function grownArpEv(r, flav) {
     if (!steps.includes(b * 16)) steps.unshift(b * 16);
     /* STAGE F: the shape walks NEIGHBOURING chord notes (half the index around its middle: it skipped every other one), never below
        the lowest ladder note at 65 or above, so no single note folds up an octave in the middle of the line */
-    const near = !HOOKSTEP_OLD,
+    const near = true,
       lo = Math.max(0, ladder.findIndex(m => m >= 65));
     steps.slice(0, full && wk !== 'italo' ? 9 : wk === 'italo' ? 8 : 5).forEach((s, i) => {
       let m = near
@@ -518,8 +517,7 @@ function grownArpEv(r, flav) {
 }
 /* MORE KINDS OF GROWN HOOK (2026-12-18, Wim: "more generated string and hook variety?"). Two more flavours next
    to the line (0) and the arps (1, 2). Wim's blind test (2026-12-18): CALL won, MOTIF lost to the line. So
-   GROWNVAR_OLD defaults to false and deals CALL; MOTIF is built only for its TODAY item (not dealt, not in the
-   tap-again cycle). GROWNVAR_OLD = true deals as it was:
+   CALL is dealt; MOTIF is built only for its TODAY item (not dealt, not in the tap-again cycle):
      3 MOTIF  one idea of three or four notes: stated in bar 1, played again on the next chord in bar 2 (or bar 2
               rests), a chord note higher in bar 3, and in bar 4 its first two notes and a long note home. The SHAPE
               repeats (the line flavour repeats only its rhythm and picks fresh notes each bar).
@@ -528,9 +526,8 @@ function grownArpEv(r, flav) {
    Same rules as the line: a note on a quarter beat is a chord note, a note of the key is reached by step, a note
    that rubs another part moves a step. Rhythm from a small set of disco motif rhythms, the one sharing most
    starts with the bassline preferred. */
-let GROWNVAR_OLD = false;
-/* the GROWN card's tap-again cycle: line, arp, answer arp (and call) */
-const grownCycle = () => (GROWNVAR_OLD ? [0, 1, 2] : [0, 1, 2, 4]);
+/* the GROWN card's tap-again cycle: line, arp, answer arp, call */
+const grownCycle = () => [0, 1, 2, 4];
 const GROWN_RH3 = [[0, 3, 6], [0, 4, 6], [0, 2, 4], [0, 6, 8], [2, 4, 8], [0, 3, 8], [4, 6, 8], [0, 4, 10]],
   GROWN_RH4 = [[0, 2, 4, 8], [0, 3, 6, 8], [0, 4, 6, 10], [2, 4, 6, 8], [0, 3, 6, 10]],
   GROWN_SH3 = [[0, 1, 2], [0, 2, 1], [0, 1, -1], [0, -1, 1], [0, 0, 2], [0, -1, -2], [0, 2, 4]],
@@ -623,7 +620,7 @@ function grownFormEv(r, flav) {
 function grownEv(r, flav) {
   if (flav === 1 || flav === 2) return grownArpEv(r, flav);
   if (flav === 3 || flav === 4) return grownFormEv(r, flav);
-  const G = GROWN_OLD ? GROWN_G : GROWN_G2;
+  const G = GROWN_G2;
   const bass = (S.players.bass && S.players.bass.pat) || [],
     bassOn = new Set(bass.map((e, s) => (e && !e.ghost ? s : -1)).filter(s => s >= 0)),
     bassAt = {};
@@ -690,7 +687,7 @@ function grownEv(r, flav) {
       last = i === steps.length - 1,
       /* GROWN MELODIC: the notes on the quarter beats, the first and the last note must be chord tones (no_strong_beat_clashes).
          Every step between the beats may take a note of the key, but only as a step away from the note before it (passOk). */
-      land = GROWN_OLD ? strong : s % 4 === 0 || last || prev == null,
+      land = s % 4 === 0 || last || prev == null,
       pool = land ? chord : new Set([...chord, ...scale]);
     let best = null,
       bs = -1e9;
@@ -706,14 +703,14 @@ function grownEv(r, flav) {
             ? G.colW
             : 0;
       if (hookRubAt(m, s, 2, others)) sc -= G.rubW;
-      if (!GROWN_OLD && !land && !chord.has(pc) && (prev == null || Math.abs(m - prev) > 2)) continue; /* a note outside the chord only by step */
+      if (!land && !chord.has(pc) && (prev == null || Math.abs(m - prev) > 2)) continue; /* a note outside the chord only by step */
       if (prev != null) {
         const iv = Math.abs(m - prev);
         sc += G.ivW[iv] ?? (iv > G.maxInt ? G.wideW : 0);
         if (leapNow && iv >= G.leapLo && iv <= G.maxInt)
           sc += G.leapW; /* spice: leap ~17% on records */
         /* STAGE F: outside the leap dice a move of a fourth or more pays (it used to win on the jitter alone) */
-        if (!HOOKSTEP_OLD && !GROWN_OLD && !leapNow && iv >= G.leapLo) sc -= HOOKSTEP.growLeapW;
+        if (!leapNow && iv >= G.leapLo) sc -= HOOKSTEP.growLeapW;
         const bl = Object.keys(bassAt)
           .map(Number)
           .filter(x => x <= s)
@@ -749,13 +746,11 @@ function grownEv(r, flav) {
   });
   return ev;
 }
-/* GROWN MELODIC A/B (TODAY kind 'grownmel'): grow a line for the playing groove from one fixed seed, the old way or
-   the new. Same dice and same rhythm on both sides (the rhythm is drawn before the pitches); the hook keeps its
-   sound. Bass, keys and drums are the same on both sides; the guitar and the strings listen to the hook and may
-   answer it differently. */
-function grownSide(old, flav) {
-  GROWN_OLD = !!old;
-  flav = flav || 0; /* TODAY kind 'grownflav': the same dice grow another kind (3 motif, 4 call) */
+/* TODAY kind 'grownflav': grow a hook for the playing groove from one fixed seed, as the line (0) or another kind
+   (3 motif, 4 call). The hook keeps its sound; the guitar and the strings listen to the hook and may answer it
+   differently. */
+function grownSide(flav) {
+  flav = flav || 0;
   const P = S.players && S.players.lead;
   if (!P) return;
   const keep = Math.random;
@@ -783,7 +778,7 @@ function grownCard(used) {
     /* arp by world: full worlds deal the arp flavour often, straight worlds
        mostly the line, sometimes the gesture */
     dice = Math.random(),
-    flav = dice < (arpFullWorld() ? 0.55 : 0.2) ? 1 : !GROWNVAR_OLD && dice > 0.78 ? 4 : 0;
+    flav = dice < (arpFullWorld() ? 0.55 : 0.2) ? 1 : dice > 0.78 ? 4 : 0;
   return {
     p: 'lead',
     rs: rint(),
@@ -822,9 +817,7 @@ function grownRegrow(c) {
     flav === 1
       ? 'GROWN ARP: chord tones climbing around the bassline. Tap again for the answer shape.'
       : flav === 2
-        ? GROWNVAR_OLD
-          ? 'GROWN ANSWER: starts high, dips, comes back. Tap again for the line.'
-          : 'GROWN ANSWER: starts high, dips, comes back. Tap again for call and answer.'
+        ? 'GROWN ANSWER: starts high, dips, comes back. Tap again for call and answer.'
         : flav === 4
             ? 'GROWN CALL: two bars ask, two bars answer, with air in between. Tap again for the line.'
             : 'GROWN again, a new take from the same bassline. FIT can tailor it, WRITE can change it.'

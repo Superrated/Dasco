@@ -892,13 +892,6 @@ async function boothDevices() {
     return [];
   }
 }
-/* the default pick: the route's own mic — a present headset mic, else the phone mic */
-function boothDefaultMic(devs) {
-  const hs = devs.find(d => !boothIsBtMic(d) && /headset|headphone|wired|earbud/i.test(d.label || ''));
-  if (hs) return hs.deviceId === 'default' ? '' : hs.deviceId;
-  const ph = devs.find(d => !boothIsBtMic(d));
-  return ph && ph.deviceId !== 'default' ? ph.deviceId : '';
-}
 
 /* ================= THE GATE (§3) =================
    One ritual, two results: the probe clicks are a known signal at known times; their return in

@@ -1867,9 +1867,9 @@ function monoLows(dest) {
 
 /* DIRT OVERSAMPLED (2026-12-18, TODAY ovs): the two drive stages that alias most, the bass bite (a high-passed copy of the bass
    driven into tanh) and the master tape stage, run 2x oversampled on the RICH engine. Exports render RICH, so they get it too.
-   OVS_OLD = the stages at 'none' as before; ovsSync re-applies it to the live nodes when the A/B side switches. */
+   ovsSync re-applies it to the live nodes when the engine switches. */
 function ovsMode() {
-  return OVS_OLD || ecoFx() ? 'none' : '2x';
+  return ecoFx() ? 'none' : '2x';
 }
 function ovsSync() {
   if (!ctx) return;

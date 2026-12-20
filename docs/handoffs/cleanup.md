@@ -1,0 +1,64 @@
+# CLEANUP lane (Wim, 2026-12-20: "Lets go on the cleanup run")
+
+Goal: fast testing and iterating. Every stage is note-identical on the shipped side (no sound change) unless it says
+otherwise. The assessment behind it: the Claude doc "Disco Dasco code cleanup assessment" (2026-12-20).
+
+## NEXT CHAT STARTS HERE
+
+Stage 1 is on beta v1.999. Start stage 2. One stage per chat; read this file, `CLAUDE.md` and `docs/HANDOFF.md` first.
+
+**Proof for every stage** (run before the push, list the numbers in the commit message):
+1. `python3 build.py --beta`, then plan the 20 frozen grooves on this tree and on origin/beta and compare note for note:
+   `node tools/fastlane/plan.mjs tools/note-faults/fixtures/grooves.json > new.json` (and the same in a
+   `git worktree add --detach /tmp/base origin/beta` built with `--beta`): every groove's `notes` must be identical.
+   (`scorecard.py vs origin/beta` only compares the summary numbers.)
+2. `node tools/harness/run.mjs` all green; `python3 tests/run.py --core` 22/22; the Chrome tests you edited, by name.
+
+## Stage 1: decided flags + dead functions (beta v1.999, done)
+
+Deleted with their old (or losing) paths, their TODAY items (29, ratings stay in dd_today and docs/listening) and
+their tnResetAB / tnSetup / side-switch lines: HOOKFIX_OLD, FEEL_OLD, STRTURN_OLD, HKZDF_OLD, OVS_OLD, VIBTAP_OLD,
+HOOKDB_OLD, HOOKGRID_OLD (+ hookRoomSet), GROWN_OLD, HOOKSTEP_OLD, GTRVAR_OLD, CHANK_OLD, GTRNEW_ON, STAY_OLD,
+PAIRAVOID_OLD, HOOKSTR_OLD, GROWNVAR_OLD, STRLOW_OFF, BASSAIR_OFF, BASSAIR_ALL (shipped side kept); BASSPIN_OFF and
+CARDC_OLD (the losing new path removed: the bass pin in cards, stage C's deal, lean and rhySwapSide). Dead functions:
+boothDefaultMic, hookCutSync, bassChkTone, bassDerived, crateSheet, SPLITS. Proof: 20/20 grooves note-identical (6,191
+notes), harness 134/134, core 22/22.
+
+Side effect to know: TODAY items that are rated and parked used to force those old paths so they replayed "as built";
+they now play and deal with the shipped behaviour. The live items (kfx, juno, progh, ...) used to play the strings an
+octave higher and the stay riffs following the chord (STRLOW_OFF / STAY_OLD forced on them); they now play as the app
+ships. `hunt_fix_editor_copy_identity` was already red on origin/beta v1.998 (not this stage).
+
+## Stage 2: finish the simplification migration
+
+The resolution passes (50g keys, 50h hook, 50i strings, 50j bass, 50k guitar) are the shipped default. Remove
+KEYPASS_OLD, HOOKPASS_OLD, STRPASS_OLD, BASSPASS_OLD, GTRPASS_OLD with the old paths they restore: hookReshape (+
+hookFitSet), gtrGuard at the pass call sites, the strFollow re-posts on STRPASS_OLD. Keep chordFix where a pass still
+calls it as the fallback for the notes it leaves alone. Their TODAY items (kinds strpass, basspass, gtrpass, kpass) go
+too. Then refresh `docs/mechanism-registry.md` (it describes v1.863) and put the pass order in one place (a table at the
+top of 50-sequencer.js, or one pipeline list the call sites read).
+
+Also decided, same treatment: BASSPAT_OLD / bassPatSet (bass card rewrite kept, Wim 2026-12-18), VOXCUT_OLD and
+DWELL_OLD (old sound kept, Wim 2026-12-17: delete the new path), HPIANO_OLD (the HOUSE PIANO fix kept).
+Ask Wim first: ARPSEAT_OFF (delete the arp seat card or keep it buildable), SPREAD_OLD / SPREAD_ONLY.
+
+## Stage 3: faster, steadier Chrome tests
+
+- 580 fixed waits (`await w(ms)`, 107 s in total) in tests/run.py: poll for the state instead (CLAUDE.md speed rule).
+- Split tests/run.py (7,900 lines) by area with a shared helpers module; keep `--changed`, `--core`, `--shard`.
+- Move Chrome tests that only check notes or data (no tapping) to the Node harness.
+- When the shards are stable, promote them to a hard gate (delete `continue-on-error` in tests.yml).
+
+## Stage 4: ship less to the phone
+
+- DEV-only code in the start-up bundle: 48a / 48b / 48c / 48-review (TODAY, ~300 KB source), 70d-perf-groove,
+  50e-fit-report, 52-arranger: move to lazy.js (build.py LAZY) or a dev.js loaded when MENU > DEV opens.
+- Archive rated TODAY items out of 48a-today-items.js (ids stay reserved).
+
+## Stage 5: repo and doc tidy
+
+- 25 unused root images (ov_*.png, kp2.png, vx1-3.png, 1.7 MB): nothing in src, build.py or the workflows uses them.
+- pages.yml rsyncs the whole repo (docs/, tools/ 7.2 MB) into the public site: copy only what the app needs.
+- tools/: move finished studies (not referenced by README, CLAUDE.md, HANDOFF, tests or the lab) to tools/archive/.
+- docs/: finished plans to docs/archive/; HANDOFF under its 15 KB rule; 15 pointers to `~/workspace/...` specs that
+  are not in the repo.

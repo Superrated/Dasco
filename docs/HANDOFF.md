@@ -24,6 +24,8 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first; full per-batch detail in the lane files and the 2026-12-20 archive)**
 - **FUN FIRST** (`docs/handoffs/fun-first.md`, Wim 2026-12-20): MUTATE dial, SURPRISE ME, keep an accident as a card. **Next.**
+- **CLEANUP** (`docs/handoffs/cleanup.md`, Wim 2026-12-20): note-identical code cleanup for faster iterating. Stage 1 on beta
+  v1.999 (22 decided flags, their old paths and 29 rated TODAY items gone; 6 dead functions). Next: stage 2 (the *PASS_OLD paths).
 - **SOUND BANKS** (`docs/handoffs/sound-banks.md`, Wim 2026-12-20): one entry per sound, one bank per layer (up to 64 entry
   keys), engines as adapters, no percussion. **Stage 1 on beta v1.993:** the 75 hook sounds are entries (`44f-entries.js`
   `SND`; HOOK2 / LEAD_PARTNER / PERF_PROF ... are views), sound bit-identical. **Stage 2 v1.994:** `BANKS.hook` (8 x 8 by role) is the offered list. **Stage 3 v1.995:** strings, guitar, bass, keys as entries `'part/id'` with their banks; 41 tables are views. **Stage 4 v1.996:** the SOUND sheet shows the bank (groups + 8 slots). **Stage 5 v1.997:** LOAD BANK: TAL presets into the hook's BANK B (yours, never dealt). **Left:** stage 6 waits for the `juno-up-*` ratings.

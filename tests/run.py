@@ -2256,7 +2256,7 @@ async def house_bounce_dodges_kick(b, url):
     pg = await page(b, url)
     # v1.935 bass card rewrite (kept by Wim v1.939, item basscards-bounce-r20): some bounce lines play a short root on
     # beat one WITH the kick, so the bar's downbeat is allowed; the other three kicks stay dodged. Seeded: the drum deal varied.
-    r = await pg.evaluate('''async()=>{let sd0=11;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();CARDC_OLD=true;/* stage C: a pinned deal, the deck from before */const o={lines:BASS_LIB.bounce.length,notes:0,onKick:0,onOne:0,kicks:0,dealt:0};
+    r = await pg.evaluate('''async()=>{let sd0=11;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();const o={lines:BASS_LIB.bounce.length,notes:0,onKick:0,onOne:0,kicks:0,dealt:0};
       o.snd=1;for(let k=0;k<300;k++){const c=card('bass',true);if(c.f.style==='bounce'){o.dealt++;if(!['organ','fm','juno','plfm'].includes(c.snd)||c.f.kn.len!==0.7)o.snd=0}}
       for(let i=0;i<BASS_LIB.bounce.length;i++){newLoop();applyCard(deal('drums')[0]);const c=card('bass',true);c.f.style='bounce';c.f.line=i;c.f.kn.push=0;c.f.kn.walk=0;applyCard(c);
       PL.forEach(p=>dropCache(p));stop();const sdv=sd();await ctx.suspend();start();const t0=S.nextT;MREC={t0,ev:[]};for(let s=0;s<64;s++){schedStep(S.nextT);S.nextT+=sdv}const E=MREC.ev;MREC=null;stop();await ctx.resume();
@@ -2529,39 +2529,25 @@ async def strings_turn_keeps_written_notes(b, url):
     exemption mirrored in PLAY.hstr — while the sequencer's own context still turns.
     2026-12-20: the specimen's deal no longer writes that line (later strings card and
     register changes), so the test guards the mechanism itself: in the turn window the
-    strings body sees the slot chord (in x.ci and S.ciNow alike), the band sees 10, and
-    STRTURN_OLD hands the strings the turn chord again (the test can see the fault)."""
+    strings body sees the slot chord (in x.ci and S.ciNow alike) and the band sees 10.
+    2026-12-20: the str-turn-landing item and STRTURN_OLD were removed (shipped), so the test
+    calls PLAY.hstr directly on a saved groove (r5) at every step of the turn window,
+    and once outside it."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();
-      TN = { i: 0, side: 0, lineIx: 0, cur: null, say: '' };
-      const item = TODAY.find(y => y.id === 'str-turn-landing');
-      TN.side = 0; TN.lineIx = 0; TN.cur = null;
-      tnSetup(item); tnApply(item, 0);
-      const flBar0 = flBar;
-      flBar = x => { flBar0(x); if (x.bar % 4 === 3) S.flTurn = x.bar; };
-      const body0 = PLAY._hstrBody;
-      const plan = async () => {
-        const seen = {};
-        PLAY._hstrBody = function (x) { seen[x.s] = [x.ci, S.ciNow, slotAt(x.bar)]; return body0.call(this, x); };
-        PL.forEach(p => dropCache(p)); stop();
-        const sdv = sd(); await ctx.suspend(); start();
-        const cis = [];
-        for (let s = 0; s < 80; s++) { schedStep(S.nextT); cis.push(S.ciNow); S.nextT += sdv; }
-        stop(); await ctx.resume(); PLAY._hstrBody = body0;
-        return { seen, cis };
-      };
-      const fixed = await plan();
-      STRTURN_OLD = true; const old = await plan();
-      STRTURN_OLD = false; flBar = flBar0; PLAY._hstrBody = body0; tnResetAB(); TN.cur = null;
-      const win = Object.keys(fixed.seen).map(Number).filter(s => fixed.cis[s] === 10);
-      return { win: win.length,
-        fixedSlot: win.every(s => fixed.seen[s][0] === fixed.seen[s][2] && fixed.seen[s][1] === fixed.seen[s][2]),
-        oldTurn: win.some(s => old.seen[s] && old.seen[s][0] === 10),
-        ci56: fixed.cis[56], ci52: fixed.cis[52] };}''')
-    check(r['win'] >= 1, f"the strings play in the turn window: {r}")
-    check(r['fixedSlot'], f"in the turn window the strings keep the bar's own slot chord: {r}")
-    check(r['oldTurn'], f"STRTURN_OLD hands the strings the turn chord again (the test can see the fault): {r}")
-    check(r['ci56'] == 10 and r['ci52'] == 0, f"the band still turns (context 10 in the window); the strings alone are exempt: {r}")
+      grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.r5)),name:''}); stop();
+      const body0 = PLAY._hstrBody, seen = [], keepTurn = S.flTurn, keepTa = S.turnaround, keepCi = S.ciNow;
+      PLAY._hstrBody = function (x) { seen.push([x.bs, x.ci, S.ciNow]); };
+      S.flTurn = 3; S.turnaround = false;
+      try { for (let bs = 4; bs < 16; bs++) { S.ciNow = 10; PLAY.hstr({ bar: 3, bs, s: 48 + bs, ci: 10 }); } }
+      finally { PLAY._hstrBody = body0; S.flTurn = keepTurn; S.turnaround = keepTa; }
+      const after = S.ciNow; S.ciNow = keepCi;
+      const slot = slotAt(3), win = seen.filter(v => v[0] >= 8), pre = seen.filter(v => v[0] < 8);
+      return { slot, n: seen.length, win: win.every(v => v[1] === slot && v[2] === slot), pre: pre.every(v => v[1] === 10 && v[2] === 10), after };}''')
+    check(r['n'] == 12, f"the strings body ran on every step: {r}")
+    check(r['win'], f"in the turn window the strings keep the bar's own slot chord: {r}")
+    check(r['pre'], f"before the window the strings read the step chord as given: {r}")
+    check(r['after'] == 10, f"the band's context is put back after each strings step: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @skip('KNOWN (2026-12-15): threshold on unrepeatable deals (GROWN in 19 vs >=20 of 25) - re-pin after the repeatable-deals merge')
@@ -3341,7 +3327,7 @@ async def bass_pedal_bars(b, url):
     never for old saves. Render proof: the pedal bar renders exactly as if
     that bar's chord were home, and differs from the same card unflagged."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();CARDC_OLD=true;/* stage C: this test judges another mechanism on a pinned deal, so it deals the deck from before */S.scale='aeolian';S.key=0;applyScale();
+    r = await pg.evaluate('''async()=>{ensureAudio();S.scale='aeolian';S.key=0;applyScale();
       let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
       const clone=x=>JSON.parse(JSON.stringify(x));
       const ciOf=off=>{for(let i=0;i<CH.length;i++)if(CH[i]&&CH[i].off===off)return i;return 0;};
@@ -3556,7 +3542,7 @@ async def hook_reshape_and_breathing(b, url):
 
 # TODAY CLEARED (Wim, 2026-12-19): an empty queue is a normal state of the sheet. The sheet tests below then bring back a
 # fixed set of rated items INSIDE their own page (TODAY_NOW is never changed in the app), so the screen stays covered.
-TD_IDS = ["callresp-french-r1", "callresp-italo", "callresp-cosmic-r22", "echo-stack-r1", "echo-stack-italo", "wide-bar-r1", "wide-two-italo", "wide-last-r22", "wide-one-r7", "wide-eight-r5", "strsnd-philly", "strsnd-obx", "strsnd-juno", "strsnd-polysix", "strsnd-violins", "strsnd-orch", "strsnd-pstr", "strsnd-pstrhi", "strsnd-pbrsec", "strsnd-pfmstr", "strsnd-harp", "strsnd-glass", "strsnd-spicc", "strsnd-marimba", "strsnd-celesta", "snd-hkzdf-melody", "snd-hkzdf-italo", "snd-hkwalk", "snd-ovs", "ansfit-f20-italo", "ansfit-f9-french", "ansfit-f16-live", "answay-hold-f22-live", "answay-shadow-f23-italo", "answay-stabs-f18-french", "answay-trade-f7-live", "ansstep-f15-french", "seat-brass-f25-live", "seat-brass-f32-italo", "seat-keys-f27-french", "seat-lick-f4-live", "seat-arp-f31-live", "vox-floor-f29-italo", "snd-flad-dark", "snd-flad-open", "mixc-live", "mixc-italo", "mixc-french", "keysup-f10-live", "keysup-f17-italo", "strvox-f28-live", "strvox-f26-italo", "hookoct-f14-italo", "hookoct-f24-french", "rfdeal-gtr-live", "rfdeal-gtr-boogie", "rfdeal-gtr-italo", "hookgen-f34-live-172", "hookgen-f34-live-208", "hookgen-f37-live-210", "hookgen-f37-live-215", "hookgen-f43-live-194", "hookgen-f43-live-253", "hookgen-f46-live-111", "hookgen-f46-live-135", "hookgen-f35-italo-248", "hookgen-f35-italo-029", "hookgen-f44-italo-007", "hookgen-f47-italo-151", "hookgen-f47-italo-089", "hookgen-f33-french-092", "hookgen-f33-french-103", "hookgen-f36-french-166", "hookgen-f36-french-227", "hookgen-f39-french-212", "hookgen-f39-french-074", "hookgen-f42-french-198", "hookgen-f45-french-269", "glue-bed-f52-live", "glue-bed-f53-italo", "glue-push-f49-live", "glue-push-f50-italo", "glue-push-f48-french", "glue-bass-f55-live", "glue-bass-f38-italo", "glue-bass-f51-french", "lock-f40-live", "lock-f56-italo", "lock-f30-french", "shape-f67-live", "shape-f41-italo", "shape-f65-italo", "shape-f69-french", "rfhook-live", "rfhook-boogie", "rfhook-italo", "rfhook-french"]  # the queue as it stood at v1.962, before the clear
+TD_IDS = ["callresp-french-r1", "callresp-italo", "callresp-cosmic-r22", "echo-stack-r1", "echo-stack-italo", "wide-bar-r1", "wide-two-italo", "wide-last-r22", "wide-one-r7", "wide-eight-r5", "strsnd-philly", "strsnd-obx", "strsnd-juno", "strsnd-polysix", "strsnd-violins", "strsnd-orch", "strsnd-pstr", "strsnd-pstrhi", "strsnd-pbrsec", "strsnd-pfmstr", "strsnd-harp", "strsnd-glass", "strsnd-spicc", "strsnd-marimba", "strsnd-celesta", "snd-hkwalk", "ansfit-f20-italo", "ansfit-f9-french", "ansfit-f16-live", "answay-hold-f22-live", "answay-shadow-f23-italo", "answay-stabs-f18-french", "answay-trade-f7-live", "ansstep-f15-french", "seat-brass-f25-live", "seat-brass-f32-italo", "seat-keys-f27-french", "seat-lick-f4-live", "seat-arp-f31-live", "vox-floor-f29-italo", "snd-flad-dark", "snd-flad-open", "mixc-live", "mixc-italo", "mixc-french", "keysup-f10-live", "keysup-f17-italo", "strvox-f28-live", "strvox-f26-italo", "hookoct-f14-italo", "hookoct-f24-french", "rfdeal-gtr-live", "rfdeal-gtr-boogie", "rfdeal-gtr-italo", "hookgen-f34-live-172", "hookgen-f34-live-208", "hookgen-f37-live-210", "hookgen-f37-live-215", "hookgen-f43-live-194", "hookgen-f43-live-253", "hookgen-f46-live-111", "hookgen-f46-live-135", "hookgen-f35-italo-248", "hookgen-f35-italo-029", "hookgen-f44-italo-007", "hookgen-f47-italo-151", "hookgen-f47-italo-089", "hookgen-f33-french-092", "hookgen-f33-french-103", "hookgen-f36-french-166", "hookgen-f36-french-227", "hookgen-f39-french-212", "hookgen-f39-french-074", "hookgen-f42-french-198", "hookgen-f45-french-269", "glue-bed-f52-live", "glue-bed-f53-italo", "glue-push-f49-live", "glue-push-f50-italo", "glue-push-f48-french", "glue-bass-f55-live", "glue-bass-f38-italo", "glue-bass-f51-french", "lock-f40-live", "lock-f56-italo", "lock-f30-french", "shape-f67-live", "shape-f41-italo", "shape-f65-italo", "shape-f69-french", "rfhook-live", "rfhook-boogie", "rfhook-italo", "rfhook-french"]  # the queue as it stood at v1.962, before the clear
 # 2026-12-19 (chords batch 2 stage B): the fixed queue now always stands in for the live one inside the test page, so a short
 # live queue (4 items) no longer breaks the batch, resume and copy-text checks; every item is still set up on both sides.
 TD_FIX = ("{const ids=" + json.dumps(TD_IDS) + ";"
@@ -3569,9 +3555,7 @@ async def today_listening_sheet(b, url):
     """TODAY (dev): every listening test in one sheet — since the retired queue was deleted
     (2026-12-16) the queue is the live items: the two fault-hunt strings rules
     (pedalguard, seamcut), the in-key chord colours (a deal-time A/B merged over side A),
-    the retired keys passing chord, the looser band feel, the hook stays in key and the
-    strings turn landing (the playback-time A/Bs on FEEL_OLD / HOOKFIX_OLD / STRTURN_OLD)
-    and the four patch-cutoff fixes (voxcut / dxstr / dwell / hpiano — playback-time A/Bs
+    the retired keys passing chord and the four patch-cutoff fixes (voxcut / dxstr / dwell / hpiano — playback-time A/Bs
     on VOXCUT_OLD / DXSTR_OLD / DWELL_OLD / HPIANO_OLD via patchCutSync, each pinning its
     judged hook sound). Every item, every side: setup +
     apply without errors, the full band plays on every item (no live item names an
@@ -3664,7 +3648,7 @@ async def followup_rules(b, url):
     the bar-1 hold's top note (70) is cut at the barline and re-attacked as 69
     (the F chord's 3rd), the other voices of the stab untouched."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();CARDC_OLD=true;/* stage C: this test judges another mechanism on a pinned deal, so it deals the deck from before */
+    r = await pg.evaluate('''async()=>{ensureAudio();
       let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
       const ciOf=off=>{for(let i=0;i<CH.length;i++)if(CH[i]&&CH[i].off===off)return i;return 0;};
       const o={};
@@ -3711,7 +3695,7 @@ async def perf_layer_accents(b, url):
     with the identical accent map but every accented note ON the grid (timing
     follows the accent)."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();CARDC_OLD=true;/* stage C: this test judges another mechanism on a pinned deal, so it deals the deck from before */hookPatSet(true);/* the bench bed is VOCAL HOOK as Wim approved it by ear (v1.807), before the hook rewrite */
+    r = await pg.evaluate('''async()=>{ensureAudio();hookPatSet(true);/* the bench bed is VOCAL HOOK as Wim approved it by ear (v1.807), before the hook rewrite */
       let a=1>>>0; const pin=n=>{a=n>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};};
       const ciOf=off=>{for(let i=0;i<CH.length;i++)if(CH[i]&&CH[i].off===off)return i;return 0;};
       S.key=0;S.scale='aeolian';applyScale();S.slots=[0,8,3,10].map(ciOf);S.bpm=112;
@@ -3987,13 +3971,13 @@ async def strings_from_the_hook_cards_in_the_app(b, url):
     ratings): the strings step shows the cards made from the hook (WITH, COUNTERS, RUNS BACK; ANSWERS and STABS
     are no longer dealt), each can be picked, plays strings notes, opens its tweak view on a second tap, and
     survives a save and reload of the groove. A second tap on GROWN goes answer arp -> call -> line (the motif is
-    not in the cycle). tnResetAB puts the shipped defaults back."""
+    not in the cycle)."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{let sd0=4242;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();const W=ms=>new Promise(r=>setTimeout(r,ms));const o={errs:[]};
       pickStyle({w:'italo'});for(const q of ['drums','bass','keys','chank','perc','lead']){goStep(WALK.indexOf(q));await W(60);const cs=(S.walk.cards[q]||[]).filter(c=>!c.mine&&c.f);pickCard(q==='lead'?(cs.find(c=>c.f.hook!=null&&!c.f.grown&&!fromBass(c))||cs[0]):cs[0]);await W(60);stop()}
       goStep(WALK.indexOf('hstr'));await W(80);
-      o.def=(S.walk.cards.hstr||[]).filter(c=>c.f&&c.f.fromHook).length;o.flags0=[PAIRAVOID_OLD,HOOKSTR_OLD];
-      HOOKSTR_OLD=false;PAIRAVOID_OLD=false;delete S.walk.cards.hstr;goStep(WALK.indexOf('hstr'));await W(120);
+      o.def=(S.walk.cards.hstr||[]).filter(c=>c.f&&c.f.fromHook).length;
+      delete S.walk.cards.hstr;goStep(WALK.indexOf('hstr'));await W(120);
       const G=(S.walk.cards.hstr||[]).filter(c=>c.f&&c.f.fromHook);o.titles=G.map(c=>c.title);o.n=(S.walk.cards.hstr||[]).filter(c=>c&&c.f&&!c.mine).length;
       o.shown=[...document.querySelectorAll('#wcards button')].map(x=>x.textContent).filter(t=>G.some(c=>t.includes(c.title))).length;o.known=Object.values(STR_HOOK).map(h=>h.n);
       o.cards=[];
@@ -4004,9 +3988,9 @@ async def strings_from_the_hook_cards_in_the_app(b, url):
           pickCard(c);await W(200);o.tweak=!!S.wTweak;stop();if(typeof tweakClose==='function')tweakClose();goStep(WALK.indexOf('hstr'));await W(80)}catch(e){o.errs.push(c.title+': '+(e&&e.message||e))}}
       if(G[0]){pickCard(G[0]);await W(80);stop();const snap=JSON.parse(JSON.stringify(snapshot()));const before=JSON.stringify(S.players.hstr.pat);
         newLoop(false);grooveApply({s:snap,name:''});o.reload=JSON.stringify(S.players.hstr.pat)===before&&!!S.players.hstr.spec.fromHook}
-      GROWNVAR_OLD=false;const gc=grownCard([]);const f0=gc.f.grownFlav;gc.f.grownFlav=2;gc.f.hookEv=grownEv(Math.random,2);try{grownRegrow(gc);await W(150);o.regrow=[S.players.lead.spec.grownFlav,S.players.lead.pat.filter(Boolean).length];grownRegrow(gc);await W(150);o.regrow.push(S.players.lead.spec.grownFlav,S.players.lead.pat.filter(Boolean).length)}catch(e){o.errs.push('regrow: '+(e&&e.message||e))}stop();
-      tnResetAB();o.flags1=[PAIRAVOID_OLD,HOOKSTR_OLD,GROWNVAR_OLD];return o}''')
-    check(r['def'] >= 1 and r['flags0'] == [False, False], f"flags default on, a generated card is dealt: {r['def']} {r['flags0']}")
+      const gc=grownCard([]);const f0=gc.f.grownFlav;gc.f.grownFlav=2;gc.f.hookEv=grownEv(Math.random,2);try{grownRegrow(gc);await W(150);o.regrow=[S.players.lead.spec.grownFlav,S.players.lead.pat.filter(Boolean).length];grownRegrow(gc);await W(150);o.regrow.push(S.players.lead.spec.grownFlav,S.players.lead.pat.filter(Boolean).length)}catch(e){o.errs.push('regrow: '+(e&&e.message||e))}stop();
+      return o}''')
+    check(r['def'] >= 1, f"a generated card is dealt: {r['def']}")
     # THE ANSWER STEP (v1.950+): three of the four places are ways of responding (any STR_HOOK card, seats included).
     # v1.935 CALL AND RESPONSE deals ANSWERS THE HOOK again (the answer phrase); the v1.937 bass rewrite changed this seeded deal so it shows
     # THE ANSWER STEP (v1.950) and THE SEATS (v1.952-953): places 2-4 are ways of responding, any card made from the hook
@@ -4016,7 +4000,6 @@ async def strings_from_the_hook_cards_in_the_app(b, url):
         check(c['ev'] >= 1 and c['inside'] == 0 and c['played'] > 0 and c['spec'].get('fromHook'), f"a generated card has notes, none starting inside a hook note, and plays: {c}")
     check(r.get('reload'), f"a groove with a generated strings card comes back the same: {r.get('reload')}")
     check(r.get('regrow') and r['regrow'][0] == 4 and r['regrow'][2] == 0 and r['regrow'][1] >= 6 and r['regrow'][3] >= 4, f"a second tap on GROWN reaches the call, then the line, each with notes: {r.get('regrow')}")
-    check(r['flags1'] == [False, False, False], f"tnResetAB puts the shipped defaults back: {r['flags1']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -4170,7 +4153,7 @@ async def chank_chord_guard_moves_only_unspelled_neighbours(b, url):
     migration (50k-gtrpass.js) gtrGuard at the dealt strokes is the GTRPASS_OLD path;
     with the pass on the forced figure must sound a tone legal() allows."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};CARDC_OLD=true;/* stage C: this test judges another mechanism on a pinned deal, so it deals the deck from before */
+    r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
       const o={};
       /* unit cases on chord 0 (m9: t 0,3,7,10 / v 3,7,10,14) in C (key 0) */
       S.key=0;S.scale='aeolian';applyScale();S.players.keys.spec={col:'nine'};
@@ -4356,10 +4339,12 @@ async def ceiling_shifts_the_whole_line_not_the_top_notes(b, url):
       /* 2026-12-20: later dealer changes moved seed 2341's hook off FUNKY MELODY (it deals GAP RIFF now), so the test
          puts the convicted card on the item's groove itself */
       {const h=HOOK_LIB.findIndex(H=>H.n==='FUNKY MELODY'),c=dealPass('lead')[0];c.f=Object.assign({},c.f,{kind:'riff',hook:h,hookN:'FUNKY MELODY'});applyCard(c);}
+      /* 2026-12-20: the decided-flags sweep changed the item's seeded deal; take the first key where the line crosses the ceiling */
+      for(let k=0;k<12&&!leadLineShift(S.players.lead.spec.hook);k++){S.key=k;applyScale();}
       const o={title:(S.players.lead.spec||{}).hookN,shift:leadLineShift(S.players.lead.spec.hook)};
       o.fixed=await posts(false); o.old=await posts(true); FOLD_OLD=false;
       /* a line that never crosses: deal hooks until one has no line shift, compare posts */
-      o.low=null;HOOKDOWN_OLD=false;CARDC_OLD=true;
+      o.low=null;HOOKDOWN_OLD=false;
       {let a=7>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};} /* stage C: the loop's dice were unseeded (the queue's first item drew from them) */
       for(let d=0;d<40&&!o.low;d++){for(const q of PL)applyCard(dealPass(q)[0]);
         const hk=S.players.lead.spec&&S.players.lead.spec.hook;
@@ -6396,7 +6381,7 @@ async def strings_marks_creep_and_runup(b, url):
     bar's chord and arrived wrong by the same move). The dealt creep card carries the mark at its
     corpus rate; chromup is retired from dealing (STR_SKIP) and lives on as the user-placed mark."""
     pg = await page(b, url)
-    r = await pg.evaluate("""async()=>{CARDC_OLD=true;SPREAD_OLD=true;/* stage D: a pinned deal and its registers from before the part spread *//* stage C: a pinned deal, the deck from before */const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
+    r = await pg.evaluate("""async()=>{SPREAD_OLD=true;/* stage D: a pinned deal and its registers from before the part spread *//* stage C: a pinned deal, the deck from before */const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
       const tapKey=word=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
       const tapSlim=word=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k)k.click();};
       MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^MY STRINGS/.test(o.n));
@@ -6423,7 +6408,7 @@ async def strings_marks_creep_and_runup(b, url):
     await pg.close()
     for (wd, ht) in [(412, 891), (360, 640)]:
         pg = await page(b, url, wd, ht)
-        r = await pg.evaluate("""async()=>{CARDC_OLD=true;/* stage C: a pinned deal, the deck from before */const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
+        r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
           MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^MY STRINGS/.test(o.n));
           S.mineNew=true;mineSheet('hstr','write');await w(80);B('START EMPTY').click();await w(150);stop();
           out.keys=['CREEP','RUN-UP'].map(lab=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===lab);
@@ -6653,7 +6638,7 @@ async def arranger_articulation_marks(b, url):
     layers except bass silent after beat 1), HOLD (OUTRO bar 1: one sustained note).
     Unmarked bars are the dealt patterns themselves."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{let s0=9;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();hookPatSet(true);GROWN_OLD=true;CARDC_OLD=true;/* stage C: a pinned deal, the deck from before *//* the pinned seed deals from the hook library as it was before the rewrite (v1.912) */newLoop();
+    r = await pg.evaluate('''async()=>{let s0=9;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();hookPatSet(true);/* the pinned seed deals from the hook library as it was before the rewrite (v1.912) */newLoop();
       for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealPass(q)[0];if(c)applyCard(c)}
       for(const q of Object.keys(S.players)){const sp=S.players[q].spec;if(sp&&sp.runs){S.players[q].spec={...sp,runs:-1};dropCache(q)}}
       const o={stamps:{peak:[blockPlan(6,0)[3].artic,blockPlan(6,0)[7].artic],brk:blockPlan(5,0)[0].artic,
@@ -6983,8 +6968,8 @@ async def wrongness_strsnap_cfg(b, url):
 @test
 async def strings_vib_taper_cfg(b, url):
     """STRINGS VIBRATO TAPER (ear-ratified 2026-12-16 on the item2b bench pair):
-    miCfg posts vibTap to the worklet — on at the shipped default, off with
-    VIBTAP_OLD, back on after tnResetAB — and the inline worklet carries the
+    miCfg posts vibTap to the worklet — always on (the A/B switch was removed
+    2026-12-20) — and the inline worklet carries the
     taper law (1 to MIDI 80, 0.5 at 89) at the three strings vibrato-depth
     assignments of the hs handler (hs, hsx, hs2) and nowhere else."""
     pg = await page(b, url)
@@ -6995,8 +6980,6 @@ async def strings_vib_taper_cfg(b, url):
       MI.port.postMessage=m=>{try{caps.push(JSON.parse(JSON.stringify(m)))}catch(e){}return keep(m)};
       const last=()=>{for(let i=caps.length-1;i>=0;i--)if(caps[i]&&'vibTap'in caps[i])return caps[i].vibTap;return null};
       miCfg();o.def=last();
-      VIBTAP_OLD=true;miCfg();o.old=last();
-      tnResetAB();o.reset=last();o.flag=VIBTAP_OLD;
       MI.port.postMessage=keep;
       const t=document.getElementById('mi-src').textContent;
       o.law=t.includes('const VIBTAP = m => m <= 80 ? 1 : m >= 89 ? 0.5 : 1 - 0.5 * (m - 80) / 9');
@@ -7004,8 +6987,7 @@ async def strings_vib_taper_cfg(b, url):
       o.hs2=t.includes('0.18 * (VIBTAP_ON ? VIBTAP(e.m + 12) : 1)');
       return o}''')
     check(r['port'], f"MI port present: {r}")
-    check(r['def'] is True and r['old'] is False, f"vibTap follows VIBTAP_OLD (default on, old off): {r}")
-    check(r['reset'] is True and r['flag'] is False, f"tnResetAB restores the shipped default: {r}")
+    check(r['def'] is True, f"vibTap is on: {r}")
     check(r['law'] and r['sites'] == 2 and r['hs2'], f"the taper law sits at the hs/hsx/hs2 depth assignments: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -7813,7 +7795,7 @@ async def hunt_fix_editor_copy_identity(b, url):
     card, losses only at pin steps, additions only inside pin bars)."""
     pg = await page(b, url)
     # v1.915: pinned to the deal it was written on (the avoid list and the hook-made strings now deal other cards)
-    r = await pg.evaluate('''async () => { const w = ms => new Promise(r => setTimeout(r, ms)); ensureAudio(); PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = true;
+    r = await pg.evaluate('''async () => { const w = ms => new Promise(r => setTimeout(r, ms)); ensureAudio();
       const plan = async p => { let rs = 777; Math.random = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
         PL.forEach(q => dropCache(q)); stop(); const sdv = sd(); await ctx.suspend(); start(); const t0 = S.nextT; MREC = { t0, ev: [] };
         for (let s = 0; s < 128; s++) { schedStep(S.nextT); S.nextT += sdv; }

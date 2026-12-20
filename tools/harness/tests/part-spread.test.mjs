@@ -30,9 +30,7 @@ export function register(t) {
     assert.ok(kn.at(-1) > ko.at(-1), `the keys reach higher: ${ko[0]}-${ko.at(-1)} -> ${kn[0]}-${kn.at(-1)}`);
     assert.ok(kn[0] >= 60, `nothing of the chord under C4: ${kn[0]}`);
     const so = of(await plan('w10', 'SPREAD_OLD=true'), 'hstr'),
-      sd = of(await plan('w10', 'STRLOW_OFF=true'), 'hstr'),
       sn = of(await plan('w10', ''), 'hstr');
-    assert.deepEqual(sd, so, 'STRLOW_OFF: the strings play where they were (v1.929-v1.940)');
     assert.ok(med(so) - med(sn) >= 7, `switched on, a high strings card comes down: ${med(so)} -> ${med(sn)}`);
   });
 
@@ -68,13 +66,12 @@ export function register(t) {
         `(()=>{S.world='live';const T=()=>[0,1,2,3,4,5,6,7,8,9,10,11].map(k=>(S.key=k,bassTonic()));const neu=T();SPREAD_OLD=true;const old=T();
         SPREAD_ONLY='keys';tnResetAB();
         return JSON.stringify({neu:[Math.min(...neu),Math.max(...neu)],old:[Math.min(...old),Math.max(...old)],reset:[SPREAD_OLD,SPREAD_ONLY],
-          items:TODAY.filter(x=>x.kind==='spread').map(x=>[x.id,x.only||null,!!TODAY_GROOVES[x.grv]]),stay:TODAY.filter(x=>x.kind==='stayfix').map(x=>[x.id,!!TODAY_GROOVES[x.grv]])})})()`
+          items:TODAY.filter(x=>x.kind==='spread').map(x=>[x.id,x.only||null,!!TODAY_GROOVES[x.grv]])})})()`
       )
     );
     assert.deepEqual(r.neu, [29, 40], 'the key note sits between F1 and E2');
     assert.deepEqual(r.old, [31, 42], 'SPREAD_OLD: between G1 and F sharp 2, as before');
     assert.deepEqual(r.reset, [false, null], 'tnResetAB restores the shipped default');
     assert.deepEqual(r.items, [['spread-keys-r23', 'keys', true], ['spread-str-r5', 'hstr', true], ['spread-str-w10', 'hstr', true], ['spread-bass-live', 'bass', true], ['spread-band-r21', null, true]]);
-    assert.deepEqual(r.stay, [['stay-riff-r20', true]]);
   });
 }

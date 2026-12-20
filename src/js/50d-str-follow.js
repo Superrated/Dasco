@@ -41,7 +41,7 @@ function strChordAhead(x, k) {
      V (chord 10) for bass and chords, and the strings keep their written chord
      there (the same exemption PLAY.hstr applies to the current step), so a stab
      never pushes onto the turn chord and a swell never jumps early for it. */
-  if (!STRTURN_OLD && S.flTurn === y.bar && y.bs >= 8 && !S.turnaround) return slotAt(y.bar);
+  if (S.flTurn === y.bar && y.bs >= 8 && !S.turnaround) return slotAt(y.bar);
   return y.ci;
 }
 /* the notes of a chord nearest to each note, each voice on its own note where it can (voice leading) */

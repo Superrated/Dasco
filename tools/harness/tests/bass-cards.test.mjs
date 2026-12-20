@@ -1,11 +1,10 @@
-/* THE BASS CARD REWRITE (2026-12-18, BASS_LIB2 in data/patterns.json, bassPatSet / BASSPIN_OFF in 22-pattern-libraries.js,
+/* THE BASS CARD REWRITE (2026-12-18, BASS_LIB2 in data/patterns.json, bassPatSet in 22-pattern-libraries.js,
    the k flag in parseBass, the LIVE pedal rule in bassPedalBar). Covering tests: the switch swaps library, decks and world
    vote together and back; the rewritten lines keep their indexes and the rhythm cells of the chic/funk lines (only the
    pitches moved), every line is 32 or 64 steps and parses; the four leans read off the library itself (octaves in the
    chic/funk lines, beat one in the rewritten kick-avoiding lines, 8th pulses in the italo-side lines); outside HOUSE a line
-   that leaves beat one out is weighed down, in HOUSE not; LIVE has no automatic pedal bar; a pinned note (k) holds its home
-   pitch over a chord where that fits, follows with BASSPIN_OFF, and never sounds a half step above a chord note; the TODAY
-   items' two sides differ in the bass only. Saved grooves and seeded dice only. Plain Node. */
+   that leaves beat one out is weighed down, in HOUSE not; LIVE has no automatic pedal bar; a card's k note (the pin lost Wim's
+   ear) follows the chords; the TODAY items' two sides differ in the bass only. Saved grooves and seeded dice only. Plain Node. */
 import assert from 'node:assert/strict';
 import { loadWholeApp, evalIn } from '../harness.mjs';
 
@@ -23,7 +22,7 @@ export function register(t) {
         o.def=[BASSPAT_OLD,n(),BASS_DECK.italo,BASS_WORLD.live.one,BASS_WORLD.italo.italo];
         bassPatSet(true);o.old=[BASSPAT_OLD,n(),BASS_DECK.italo,BASS_WORLD.live.one,BASS_WORLD.italo.italo,BASS_LIB===BASS_LIB_OLD,BASS_POOLS.italo.ok.length];
         bassPatSet(false);o.back=[BASSPAT_OLD,n(),BASS_DECK.italo,BASS_WORLD.live.one,BASS_LIB===BASS_LIB_NEW,BASS_POOLS.italo.ok.length,BASS_POOLS.italo.main.length];
-        bassPatSet(true);tnResetAB();o.reset=[BASSPAT_OLD,BASSPIN_OFF];return JSON.stringify(o)})()`
+        bassPatSet(true);tnResetAB();o.reset=[BASSPAT_OLD];return JSON.stringify(o)})()`
     );
     assert.deepEqual(r.def, [false, 126, 'MSSSMMMMMRR', 0.35, 2.4], 'the rewrite is the default');
     assert.deepEqual(
@@ -36,7 +35,7 @@ export function register(t) {
       [false, 126, 'MSSSMMMMMRR', 0.35, true, 8, 6],
       'and back: the pinned pumps in the rest pool only'
     );
-    assert.deepEqual(r.reset, [false, true], 'tnResetAB: the rewrite on, the pins off (Wim, 2026-12-18)');
+    assert.deepEqual(r.reset, [false], 'tnResetAB: the rewrite on');
   });
 
   t.test('basscards_lines_keep_index_rhythm_and_parse', async () => {
@@ -131,26 +130,22 @@ export function register(t) {
     assert.equal(r.italo[1], r.italo[0], 'ITALO: the pedal bar as before');
   });
 
-  t.test('basscards_pin_holds_home_and_never_rubs', async () => {
+  t.test('basscards_k_notes_follow_the_chords', async () => {
     const app = await loadWholeApp();
     const r = J(
       app,
-      `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';const o={held:0,moved:0,rub:0,offFollow:0,n:0};
+      `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';const o={follow:0,n:0};
         grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.g1141336)),name:''});S.walk.step=WALK.length-1;
         const line=BASS_LIB_NEW.italo[9];
         for(const sc of Object.keys(SCALES)){S.scale=sc;applyScale();
-          for(const off of [false,true]){BASSPIN_OFF=off;const p=parseBass(line,0.6,0);
-            p.forEach((e,s)=>{if(!e||!/ k$/.test(line.split(',').find(t=>+t.split(' ')[0]===s)||''))return;/* the offbeats carry k */
-              for(const ci of S.slots){const m=bassPitchAt(e,s%16,ci,ci,0,0),home=bassRoot(homeCiIn(S.slots))+12,pc=((m%12)+12)%12;
-                const ct=chordNotes(ci,48,true).map(q=>((q%12)+12)%12);
-                if(!off){o.n++;if(m===home)o.held++;else o.moved++;if(!ct.includes(pc)&&ct.includes((pc+11)%12))o.rub++}
-                else if(ci!==homeCiIn(S.slots)&&m===bassRoot(ci)+12)o.offFollow++}})}}
-        BASSPIN_OFF=true;return JSON.stringify(o)})()`
+          const p=parseBass(line,0.6,0);
+          p.forEach((e,s)=>{if(!e||!/ k$/.test(line.split(',').find(t=>+t.split(' ')[0]===s)||''))return;/* the offbeats carry k */
+            if(e.auto||e.kp)o.pinned=(o.pinned||0)+1;
+            for(const ci of S.slots)if(ci!==homeCiIn(S.slots)){o.n++;if(bassPitchAt(e,s%16,ci,ci,0,0)===bassRoot(ci)+12)o.follow++}})}
+        return JSON.stringify(o)})()`
     );
-    assert.ok(r.held > r.n * 0.6, 'the pinned offbeats mostly hold the home note: ' + r.held + ' of ' + r.n);
-    assert.ok(r.moved > 0, 'and move where the home note would not fit');
-    assert.equal(r.rub, 0, 'a pinned note never sits a half step above a chord note, on any beat');
-    assert.ok(r.offFollow > 0, 'BASSPIN_OFF: the same notes follow the chords');
+    assert.ok(!r.pinned, 'a k note is never pinned');
+    assert.ok(r.follow > 0, 'the k notes follow the chords: ' + r.follow + ' of ' + r.n);
   });
 
   t.test('basscards_today_items_change_only_the_bass', async () => {
@@ -158,28 +153,25 @@ export function register(t) {
     const r = J(
       app,
       `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';TN={side:0,cur:null,lineIx:0};const out=[];
-        const its=TODAY.filter(x=>x.kind==='basspat'||x.kind==='basspin'||x.kind==='bassair');
+        const its=TODAY.filter(x=>x.kind==='basspat');
         for(const x of its){const side=k=>{TN.side=k;TN.cur=null;tnSetup(x);tnApply(x,k);
-            const o={};for(const q of PL)o[q]=JSON.stringify(S.players[q].pat||[]);o.spec=JSON.stringify(S.players.bass.spec);o.flags=[BASSPAT_OLD,BASSPIN_OFF,BASSAIR_OFF];o.tones=JSON.stringify((S.players.bass.pat||[]).map(e=>e&&[e.tone,e.ap,e.dn]));o.lens=(S.players.bass.pat||[]).map(e=>e?e.len||1:0);
+            const o={};for(const q of PL)o[q]=JSON.stringify(S.players[q].pat||[]);o.spec=JSON.stringify(S.players.bass.spec);o.flags=[BASSPAT_OLD];o.tones=JSON.stringify((S.players.bass.pat||[]).map(e=>e&&[e.tone,e.ap,e.dn]));o.lens=(S.players.bass.pat||[]).map(e=>e?e.len||1:0);
             o.shadow=/SHADOW/.test((S.players.lead.spec&&S.players.lead.spec.hookN)||'');return o};
           const a=side(0),b=side(1);tnResetAB();
-          out.push({id:x.id,live:!x.off,bassDiff:a.bass!==b.bass,others:PL.filter(q=>q!=='bass'&&a[q]!==b[q]&&!(q==='lead'&&a.shadow)),flags:[a.flags,b.flags],air:x.kind==='bassair',sameTones:a.tones===b.tones,lenDiff:a.lens.filter((v,i)=>v!==b.lens[i]).length,
+          out.push({id:x.id,live:!x.off,bassDiff:a.bass!==b.bass,others:PL.filter(q=>q!=='bass'&&a[q]!==b[q]&&!(q==='lead'&&a.shadow)),flags:[a.flags,b.flags],sameTones:a.tones===b.tones,lenDiff:a.lens.filter((v,i)=>v!==b.lens[i]).length,
             named:x.bass?JSON.parse(a.spec).style===x.bass[0]&&JSON.parse(a.spec).line===x.bass[1]:true})}
-        return JSON.stringify({out,after:[BASSPAT_OLD,BASSPIN_OFF,BASSAIR_OFF]})})()`
+        return JSON.stringify({out,after:[BASSPAT_OLD]})})()`
     );
-    assert.equal(r.out.length, 11, 'seven line items, two pin items, two ITALO AIR items');
+    assert.equal(r.out.length, 7, 'seven line items');
     for (const x of r.out) {
-      if (x.id === 'bassair-one-italo')
-        assert.ok(x.lenDiff <= 2, x.id + ': a repeated root pulse stays clipped on both sides (Wim, v1.939: clipped, strongly); only the note before a change rings');
-      else assert.ok(x.bassDiff, x.id + ': the two sides differ in the bass');
+      assert.ok(x.bassDiff, x.id + ': the two sides differ in the bass');
       assert.deepEqual(
         x.others,
         [],
         x.id + ': and in nothing else (a hook made from the bassline, SHADOW, follows the bass)'
       );
       assert.ok(x.named, x.id + ': the named line is on the groove');
-      if (x.air) assert.ok(x.sameTones, x.id + ': ITALO AIR changes note lengths only, never a note');
     }
-    assert.deepEqual(r.after, [false, true, false], 'tnResetAB: the rewrite on, the pins off, ITALO AIR on');
+    assert.deepEqual(r.after, [false], 'tnResetAB: the rewrite on');
   });
 }

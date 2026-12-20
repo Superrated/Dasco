@@ -130,21 +130,6 @@ for (const id of Object.keys(HOOK2)) if (isFinite(HOOK2[id].cut)) HOOKCUT_BASE[i
 function hookCutApply(old) {
   for (const id of Object.keys(HOOKCUT_BASE)) HOOK2[id].cut = old ? HOOKCUT_BASE[id] : HOOKCUT_BASE[id] * HOOKCUT_MUL;
 }
-/* a flag flip lands through here: the worklet gets the patch table again
-   (miCfg posts hkP) and the lead bus is re-set for the sound playing now */
-function hookCutSync() {
-  hookCutApply(HOOKDOWN_OLD);
-  try {
-    miCfg();
-  } catch (e) {
-    quiet(e);
-  }
-  try {
-    if (ctx) setLPF('lead');
-  } catch (e) {
-    quiet(e);
-  }
-}
 hookCutApply(false); /* the shipped default: the rule on (HOOKDOWN_OLD starts false) */
 /* HOOK SOUNDS UPGRADED (behind THICK_ON, off by default; TODAY kind 'thick', one item per sound).
    tools/hook-params renders every hook patch from its parameters with the worklet in Node and measures it;
@@ -441,7 +426,7 @@ function knobComp(p) {
    trim) is on its entry now (44f-entries.js trim); LEAD_TRIM_323 is the view. */
 const partGain = p =>
   M.BG[p] *
-  Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p) + (p === 'lead' && !HOOKDB_OLD ? -3 : 0) + (p === 'keys' && !KEYSDB_OLD ? KEYS_UP_DB : 0)) / 20);
+  Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p) + (p === 'lead' ? -3 : 0) + (p === 'keys' && !KEYSDB_OLD ? KEYS_UP_DB : 0)) / 20);
 /* v1.783 PATCH FIX LANE (the 2026-12-13 patch audit, docs/patch-assessment.md): the fixes were judged by Wim
    in blind A/B (2026-12-13) and v1.786 baked the decided values into the patches themselves — HOOK2
    (dxclav/dxclav3 rg+rc, synclead sy/sye, the wash trio r/cho/pl), TRIM (keys pad/strings, perc triangle)
@@ -513,12 +498,6 @@ const KEYS_UP_DB = 2; /* v1.979: Wim rated +4 vs before "in between the two" (ke
 function keysLvSet(v) {
   KEYSDB_OLD = !v;
   if (ctx && M.keys) M.keys.gain.setTargetAtTime(partGain('keys'), ctx.currentTime, 0.05);
-}
-/* HOOK ROOM A/B (TODAY kind 'hookroom'): v = the shipped side (3 dB down, on the grid; echoes kept, Wim 2026-12-17: dry is out); lands live */
-function hookRoomSet(v) {
-  HOOKDB_OLD = HOOKGRID_OLD = !v;
-  if (ctx && M.lead) M.lead.gain.setTargetAtTime(partGain('lead'), ctx.currentTime, 0.05);
-  hookEchoSet();
 }
 /* the hook's echo sends now (a flag switch lands without a full applySounds) */
 function hookEchoSet(t) {

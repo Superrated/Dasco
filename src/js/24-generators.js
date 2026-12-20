@@ -218,13 +218,13 @@ const GEN = {
     /* ITALO AIR (2026-12-18, Wim: "fix ITALO air"): ITALO's 8th-note pump lines played every 8th as a 16th, so the bass
        was silent on half the bar (bs_rest ~50% in those lines, records 25%; tools/lab/board.sh). In ITALO a dealt pulse
        note (a 16th followed by the next note one 8th later) holds for a dotted 16th: the same notes, a fuller pump.
-       BASSAIR_OFF = as before; reset by tnResetAB. */
-    if (!(sp && sp.own) && !BASSAIR_OFF && typeof worldId === 'function' && worldId() === 'italo')
+       A repeated note stays clipped (Wim's ear, v1.939). */
+    if (!(sp && sp.own) && typeof worldId === 'function' && worldId() === 'italo')
       for (let s = 0; s < p.length; s++) {
         const e = p[s],
           nx = p[(s + 2) % p.length];
         if (!e || e.ghost || (e.len || 1) > 1 || p[(s + 1) % p.length] || !nx) continue;
-        if (!BASSAIR_ALL && nx.tone === e.tone && !nx.dn === !e.dn && nx.ap == null) continue; /* a repeat stays clipped */
+        if (nx.tone === e.tone && !nx.dn === !e.dn && nx.ap == null) continue; /* a repeat stays clipped */
         e.len = BASS_AIR_LEN;
       }
     if (!(sp && sp.own) && !BASSHOLD_OFF) bassHold(p, st);
@@ -784,10 +784,8 @@ function parseBass(line, d, ceil) {
     }
     if (f.includes('n')) e.nx = 1;
     if (f.includes('a')) e.anch = 1; /* ANCHOR (editor v2): this note holds its home pitch while the chords move */
-    /* THE BASS CARD REWRITE (2026-12-18): k = a SAFE pin in a card — the note holds its home pitch while the chords move
-       and moves only where it would rub, on any beat (e.kp: autoPin judges it as a strong beat). BASSPIN_OFF = an
-       ordinary note that follows the chord (the TODAY A/B of the pinned pump) */
-    if (f.includes('k') && !e.anch && typeof BASSPIN_OFF !== 'undefined' && !BASSPIN_OFF) e.auto = e.kp = 1;
+    /* THE BASS CARD REWRITE (2026-12-18): k marked a pin in a card; the pinned pump lost Wim's ear, so a k note is an
+       ordinary note that follows the chord */
     if (wcT && /^c\d+$/.test(wcT)) e.wc = +wcT.slice(1); /* v1.848 the chord it was written over */
     if (f.includes('d')) e.dn = 1; /* v1.812 CLOSE BASS: this note an octave down (a fifth or seventh BELOW the root) */
     const dg = /[1-9]/.exec(f);

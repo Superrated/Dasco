@@ -1132,13 +1132,12 @@ function voiceOct(p) {
 /* the strings' automatic octave: CARD ROOM (clear the hook) + THE PART SPREAD (the card's home on the records). STRINGS LOWER:
    together never more than one octave down (CARD ROOM -1 plus the spread -1 made CELLO ANSWER two octaves low, "just noise") */
 function strLift() {
-  const v = strRoom() + spreadStrOct();
-  return STRLOW_OFF ? v : Math.max(-1, v);
+  return Math.max(-1, strRoom() + spreadStrOct());
 }
 /* STRINGS LOWER: the section's chords (pads, swells, stabs, voiced around C4 by strNotes) never take the spread's octave down:
    an octave under C4 a string chord is mud (stage D's "just noise"). Only the lines and held notes come down. */
 function voiceOctChord() {
-  return 12 * (kn('hstr', 'oct', 0) + (STRLOW_OFF ? strLift() : strRoom()));
+  return 12 * (kn('hstr', 'oct', 0) + strRoom());
 }
 function voiceFloor(m, lo) {
   while (m < lo) m += 12;

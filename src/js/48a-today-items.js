@@ -4,12 +4,7 @@
    kind: pedalguard (the strings pedal rule replaying the xform-hook deal),
    seamcut (the bar-4/8 seam cut replaying the arp-paris deal), colour (the
    chord colours built in key — a deal-time A/B merged by TN_TRANS), kpass
-   (the keys passing chord, retired by default), feel (the looser band feel,
-   a playback-time A/B on FEEL_OLD), hookfix (the hook stays in key, a
-   playback-time A/B on HOOKFIX_OLD), strturn (the strings keep their written
-   notes at the band turnaround, a playback-time A/B on STRTURN_OLD), vibtap
-   (the strings vibrato taper, a playback-time A/B on VIBTAP_OLD via miCfg), and
-   the four patch-cutoff items voxcut / dxstr / dwell / hpiano (playback-time
+   (the keys passing chord, retired by default), the four patch-cutoff items voxcut / dxstr / dwell / hpiano (playback-time
    A/Bs on VOXCUT_OLD / DXSTR_OLD / DWELL_OLD / HPIANO_OLD via patchCutSync in
    45-sounds.js), sndmatch (sustain matching at deal time — a deal-time A/B on
    SNDMATCH_OLD merged by TN_TRANS) and ceilfold (the contour ceiling, a
@@ -77,66 +72,6 @@ const TODAY = [
     sides: [true, false],
     seed: 4111,
     pack: 'paris'
-  },
-  {
-    id: 'band-feel-looser',
-    g: 'FEEL',
-    t: 'THE BAND · LOOSER FEEL',
-    q: 'Same notes. One side is the old, machine-tight feel; the other lets each player drift a few ms and play some notes louder. Which sounds more like a band?',
-    kind: 'feel',
-    sides: [true, false],
-    seed: 4127,
-    pack: 'paris'
-  },
-  {
-    id: 'hook-stays-in-key',
-    g: 'HOOK',
-    t: 'HOOK · STAYS IN KEY',
-    q: 'Same groove. One side is the old hook: some notes were nudged a half step each bar, or the whole tune moved with every chord. The other keeps the tune as written and in key. Which sounds right?',
-    kind: 'hookfix',
-    sides: [true, false],
-    seed: 4133,
-    pack: 'paris'
-  },
-  /* TURN SEAM FIX 2 (fault hunt 2026-12-16): the band turnaround turns bass and
-     chords to the dominant for the second half of an end bar; the strings'
-     written line was judged against that turn chord too, so a written note
-     could land a semitone off, outside the key, and a held note jumped a
-     semitone mid-note at the seam. This replays the diagnosed specimen deal
-     (italo 5151 — the same deal as str-pedal-guard, xf forcing and all): one
-     side keeps the strings on the chord their line was written for, the other
-     is the pre-fix reading. A playback-time A/B on STRTURN_OLD. */
-  {
-    id: 'str-turn-landing',
-    g: 'STRINGS',
-    t: 'STRINGS · THE TURN KEEPS ITS NOTES',
-    q: 'Same groove. At the end of bar 4 the band turns to the dominant. On one side the strings are judged against that turn chord and the top note lands a semitone off, outside the key. On the other, they keep their own chord.',
-    kind: 'strturn',
-    sides: [true, false],
-    seed: 5151,
-    pack: 'italo',
-    xf: 'lead'
-  },
-  /* STRINGS VIBRATO TAPER (ear-ratified 2026-12-16 on the item2b bench pair —
-     "B is good" — and shipped behind VIBTAP_OLD): the strings vibrato depth
-     tapers as the pitch climbs, full depth to MIDI 80 and half at MIDI 89, so
-     the highest held notes stop swimming. This item is the in-app re-check of
-     the shipped default. The bench specimen itself was a constructed groove
-     no seed deals, so the item replays the closest dealer-realistic deal —
-     italo 5151, the same deal as str-pedal-guard / str-turn-landing, xf
-     forcing and all: its bar-4 strings note is a held F6 (MIDI 89), exactly
-     where the taper bites hardest. A playback-time A/B on VIBTAP_OLD (the
-     flag rides the miCfg post into the worklet). */
-  {
-    id: 'str-vib-taper',
-    g: 'STRINGS',
-    t: 'STRINGS · VIBRATO TAPER',
-    q: 'Same groove. The strings’ top note is a long held F6 from bar 4. On one side its vibrato is tapered — the wobble narrows as the pitch climbs, half depth at the top. On the other, the vibrato runs full depth at every pitch. Hear it in the held strings note.',
-    kind: 'vibtap',
-    sides: [true, false],
-    seed: 5151,
-    pack: 'italo',
-    xf: 'lead'
   },
   /* SIMPLIFICATION STEP 4 (strings migration, branch work/strings-migration, 2026-12-17): the strings resolution pass
      (50i-strpass.js). One side is the shipped strings (chordFix on the line, strFollow moving every held chord voice
@@ -423,30 +358,6 @@ const TODAY = [
     sides: [true, false],
     grv: 'w1'
   },
-  /* HOOK ROOM (2026-12-17). Blind pairs in the chat on #18: the hook ~3 dB quieter was best of four, and the hook
-     on the grid beat the shipped hook (its notes sat 9-21 ms late: the boogie drummer's pocket for the hook plus
-     per-note looseness, while the strings sit on the grid). Wim: "I don't like the hook echo". The shipped side has
-     all three: 3 dB down, on the grid, no ping-pong or tape echo unless the hook is a CALL or STAB. Judged on two
-     other grooves (Wim asked not to hear #18 again), both with the disco drummer (hook 9 ms late before).
-     A playback-time A/B on HOOKDB_OLD / HOOKGRID_OLD (hookRoomSet). Dry hook removed 2026-12-17 (Wim: a bad idea). */
-  {
-    id: 'hook-room-melody',
-    g: 'BAND',
-    t: 'BAND · HOOK QUIETER, ON THE BEAT',
-    q: 'One side is the hook as it was: louder and a little behind the beat. On the other it is 3 dB quieter and exactly on the beat. Which sits better in the band?',
-    kind: 'hookroom',
-    sides: [true, false],
-    grv: 'm238570'
-  },
-  {
-    id: 'hook-room-chop',
-    g: 'BAND',
-    t: 'BAND · HOOK QUIETER, ON THE BEAT (2)',
-    q: 'A second groove, same change: the hook as it was (louder, a little late) against 3 dB quieter and on the beat. Which sits better?',
-    kind: 'hookroom',
-    sides: [true, false],
-    grv: 'w10'
-  },
   /* CARD ROOM (2026-12-17, card upgrade stage 1; 47c-room.js). Wim: "the card should be compatible". In 1,000 dealt
      grooves hook and strings collide as often as two parts dealt blind to each other; the cause is register (nearly
      every strings card and every melodic hook live at 75-83). Each card now carries its home register, and a strings
@@ -485,19 +396,6 @@ const TODAY = [
     kind: 'hookpat',
     sides: [true, false],
     grv: 's7393'
-  },
-  /* GROWN MELODIC (2026-12-17, 47b-hookfit.js): the hooks grown from the bassline favoured leaps and repeated notes
-     (step 12%, leap 28%, repeat 47% of the generator's moves); they now walk through the key between their landing
-     notes (step 40%, leap 17%, repeat 32%; records' leads 43 / 15 / 19). One line is grown for this groove from the
-     same dice on both sides: same rhythm, different notes. GROWN_OLD = as before. */
-  {
-    id: 'hook-grown-line',
-    g: 'HOOK',
-    t: 'HOOK · GROWN FROM THE BASS, MORE MELODIC',
-    q: 'The hook here is grown from the bassline, same rhythm on both sides. On one side it jumps and repeats notes as before; on the other it walks through the key. Which hook would you rather hear again?',
-    kind: 'grownmel',
-    sides: [true, false],
-    grv: 'm238570'
   },
   /* HOOK x STRINGS BY THE CARD (2026-12-17). The lab's one timing number that follows Wim's stars: strings that
      start inside a sounding hook note (1 / 3 / 28 % of the strings' starts at 4 / 3 / 2 stars or fewer, n = 6 / 9 /
@@ -975,66 +873,6 @@ const TODAY = [
     sides: [true, false],
     grv: 'r22'
   },
-  /* ON THE BEAT (2026-12-18, align-to-corpus stage C, 22-pattern-libraries.js, CARDC_OLD). The keys started 37% of their
-     chords on the beat and 45% on the "and" (records 51 / 30), the guitar 26 / 48 (37 / 32): the written rhythms leaned off
-     the beat. New rhythms that state the beat (KEYS_BEAT, KEYS_HELD, GTR_LIB) and a per-world lean in the deal. A deal-time
-     change cannot be heard on one saved groove, so each item swaps ONE part's rhythm on a saved groove (rhySwapSide): the
-     card's own rhythm against a new one, both generated now (a saved pattern can carry the thinning of its old deal). Lab, 200 grooves: keys 51 / 33, guitar 32 / 38. */
-  {
-    id: 'cardc-keys-r1',
-    g: 'ON THE BEAT',
-    t: 'ON THE BEAT · YOUR GROOVE #1: THE RHODES',
-    q: 'Your groove #1, everything the same but the Rhodes. On one side it stabs only on the off-beats, its own rhythm. On the other it plays on the one, the three and the four, with one push in between. Which groove would you rather hear again?',
-    kind: 'cardc',
-    part: 'keys',
-    l: 4003,
-    sides: [true, false],
-    grv: 'r1'
-  },
-  {
-    id: 'cardc-keys-r7',
-    g: 'ON THE BEAT',
-    t: 'ON THE BEAT · YOUR GROOVE #7: THE CLAVINET',
-    q: 'Your groove #7, everything the same but the clavinet. On one side it plays around the beat, its own rhythm. On the other it hits the one and the three, each with a quick double stab. Which groove would you rather hear again?',
-    kind: 'cardc',
-    part: 'keys',
-    l: 4005,
-    sides: [true, false],
-    grv: 'r7'
-  },
-  {
-    id: 'cardc-keys-wurli',
-    g: 'ON THE BEAT',
-    t: 'ON THE BEAT · LIVE: THE WURLITZER',
-    q: 'A saved LIVE groove, everything the same but the Wurlitzer. On one side it plays a few off-beat stabs, its own rhythm. On the other it holds the one and the three in one bar and hits the backbeat in the next. Which groove would you rather hear again?',
-    kind: 'cardc',
-    part: 'keys',
-    l: 4004,
-    sides: [true, false],
-    grv: 'w18'
-  },
-  {
-    id: 'cardc-gtr-r1',
-    g: 'ON THE BEAT',
-    t: 'ON THE BEAT · YOUR GROOVE #1: THE GUITAR',
-    q: 'Your groove #1, everything the same but the guitar. On one side it rings on the off-beats, its own rhythm. On the other it chanks on every beat with a soft scratch in between. Which groove would you rather hear again?',
-    kind: 'cardc',
-    part: 'chank',
-    gi: 28,
-    sides: [true, false],
-    grv: 'r1'
-  },
-  {
-    id: 'cardc-gtr-italo',
-    g: 'ON THE BEAT',
-    t: 'ON THE BEAT · ITALO: THE GUITAR',
-    q: 'A saved ITALO groove, everything the same but the guitar. On one side it chops and rings around the beat, its own rhythm. On the other it hits every beat with a muted 16th before the next one. Which groove would you rather hear again?',
-    kind: 'cardc',
-    part: 'chank',
-    gi: 27,
-    sides: [true, false],
-    grv: 'g1141336'
-  },
   /* THE PART SPREAD (2026-12-18, align-to-corpus stage D, 00b-spread.js, SPREAD_OLD). On the records the keys cover an
      octave and a half and move their top note with the chords, the strings sit around B flat 4 and the bass uses its low
      octave; ours had the keys inside one octave in the guitar's register, the strings a fifth higher and the bass up.
@@ -1142,94 +980,6 @@ const TODAY = [
     kind: 'harm',
     only: 'col',
     col: 'seven',
-    sides: [true, false],
-    grv: 'r20'
-  },
-  /* THE HOOK MOVES BY STEP (2026-12-18, align-to-corpus stage F, HOOKSTEP_OLD in 00-core.js). Dealt hooks leap a fourth
-     or more on 34% of their moves (records 17%, Wim's 4-star grooves 20%). The arp grown from the bassline skipped every
-     other chord note over two octaves and more; it now climbs neighbouring chord notes inside about an octave. The line
-     grown from the bassline now leaps only on its leap dice. Both sides are grown for the saved groove from the same
-     dice (grownSide): same rhythm, same sound, different notes. Three arps are the items. The grown line changes one to
-     three notes on the saved grooves (no item worth an ear), and the third lever, the dealer weighing a card's own
-     leaps, is a share across deals: neither has a single-groove item. */
-  {
-    id: 'hookstep-arp-italo',
-    g: 'THE HOOK MOVES BY STEP',
-    t: 'THE HOOK MOVES BY STEP · AN ITALO GROOVE: THE ARP',
-    q: 'A saved ITALO groove with an arp grown from its bassline, same rhythm and sound on both sides. On one side the arp jumps over two octaves and more, skipping notes of the chord, as before. On the other it climbs the chord note by note and stays inside about an octave. Which hook would you rather hear again?',
-    kind: 'hookstep',
-    flav: 1,
-    sides: [true, false],
-    grv: 'g1141336'
-  },
-  {
-    id: 'hookstep-arp-live',
-    g: 'THE HOOK MOVES BY STEP',
-    t: 'THE HOOK MOVES BY STEP · A LIVE GROOVE: THE ARP',
-    q: 'A saved LIVE groove with an arp grown from its bassline, same rhythm and sound on both sides. On one side the arp makes wide jumps, as before. On the other it climbs the chord note by note and stays inside about an octave. Which hook would you rather hear again?',
-    kind: 'hookstep',
-    flav: 1,
-    sides: [true, false],
-    grv: 'm238570'
-  },
-  {
-    id: 'hookstep-arp-cosmic',
-    g: 'THE HOOK MOVES BY STEP',
-    t: 'THE HOOK MOVES BY STEP · A COSMIC GROOVE: THE FAST ARP',
-    q: 'A saved COSMIC groove with a fast arp grown from its bassline, same rhythm and sound on both sides. On one side the arp falls and climbs over an octave and a half, skipping notes of the chord, as before. On the other it moves note by note inside one octave. Which hook would you rather hear again?',
-    kind: 'hookstep',
-    flav: 1,
-    sides: [true, false],
-    grv: 'w10'
-  },
-  /* GUITAR VARIETY (2026-12-18, align-to-corpus stage G). Two random grooves share as much rhythm as two records do in
-     every part but the guitar (35% alike against 28%). Two levers. The guitar's cards now take turns in the deal
-     (GTRVAR_OLD, 47-groove.js): a share across deals, no single-groove item. And three candidate rhythms with skeletons
-     the deck did not have (GTR_LIB 33-35), NOT dealt until rated (GTRNEW_ON): each plays here on a saved groove
-     against that groove's own guitar rhythm (rhySwapSide, as the ON THE BEAT items). A win or a draw puts the rhythm in
-     the deck; a loss leaves it out. */
-  {
-    id: 'gtrnew-broken-r21',
-    g: 'A NEW GUITAR RHYTHM',
-    t: 'A NEW GUITAR RHYTHM · YOUR GROOVE #21: BROKEN SIXTEENTHS',
-    q: 'Your groove #21, everything the same but the guitar. On one side it rings on the off-beats, its own rhythm. On the other a new one: fast strokes with the ring on every off-beat and a breath after it. Is the new rhythm good enough to be dealt? Pick the groove you would rather hear again.',
-    kind: 'gtrnew',
-    part: 'chank',
-    gi: 33,
-    sides: [true, false],
-    grv: 'r21'
-  },
-  {
-    id: 'gtrnew-bursts-live',
-    g: 'A NEW GUITAR RHYTHM',
-    t: 'A NEW GUITAR RHYTHM · A LIVE GROOVE: OFFBEAT BURSTS',
-    q: 'A saved LIVE groove, everything the same but the guitar. On one side it plays its own rhythm, single popped notes. On the other a new one: two short bursts of four strokes in each bar, starting off the beat. Is the new rhythm good enough to be dealt? Pick the groove you would rather hear again.',
-    kind: 'gtrnew',
-    part: 'chank',
-    gi: 34,
-    sides: [true, false],
-    grv: 'm238570'
-  },
-  {
-    id: 'gtrnew-answer-r1',
-    g: 'A NEW GUITAR RHYTHM',
-    t: 'A NEW GUITAR RHYTHM · YOUR GROOVE #1: HALF-BAR ANSWER',
-    q: 'Your groove #1, everything the same but the guitar. On one side it rings on the off-beats, its own rhythm. On the other a new one: it stays silent for the first half of every bar and answers with fast strokes in the second half. Is the new rhythm good enough to be dealt? Pick the groove you would rather hear again.',
-    kind: 'gtrnew',
-    part: 'chank',
-    gi: 35,
-    sides: [true, false],
-    grv: 'r1'
-  },
-  /* STAY FIX (2026-12-18, 00-core.js followPitch, STAY_OLD). The 18 riff cards marked `stay` are meant to keep their notes
-     while the chords move; a slip made them follow the chord after all. One rated groove has such a riff over moving
-     chords: #20, STRING RUN EARLY. Playback-time A/B: the hook reads the flag per note. */
-  {
-    id: 'stay-riff-r20',
-    g: 'HOOK',
-    t: 'HOOK · THE RIFF STAYS · YOUR GROOVE #20',
-    q: 'Your groove #20, everything the same but the hook in bars 3 and 4, where the chord changes. On one side the run moves down with the chord. On the other it plays the same notes as in bars 1 and 2, the way the card was written. Which sounds right?',
-    kind: 'stayfix',
     sides: [true, false],
     grv: 'r20'
   },
@@ -1422,52 +1172,6 @@ const TODAY = [
     kind: 'basspat',
     sides: [true, false],
     grv: 'r20'
-  },
-  /* PINNED NOTES FOR PEDAL BASS (Wim, 2026-12-18: look into the pin). kind basspin: the new ITALO OCTAVES 10 / 11 lines on
-     a saved ITALO groove, the offbeat notes pinned to the home root (flag k: a safe pin, it moves only where it would rub)
-     or, with BASSPIN_OFF, following the chords like every other note. Only the bass's offbeat notes differ. */
-  {
-    id: 'basspin-octaves-italo',
-    g: 'BASS CARDS',
-    t: 'PINNED BASS · ITALO: THE OCTAVE PUMP WITH ITS OFFBEATS HELD AT HOME',
-    q: 'A saved ITALO groove with a new octave-pump bassline. The notes on the beat follow the chords on both sides. On one side the high notes in between follow the chords too. On the other they stay on the home note while the chords move, like a drone under the changes. Which groove would you rather hear again?',
-    kind: 'basspin',
-    sides: [true, false],
-    grv: 'g1141336',
-    bass: ['italo', 9]
-  },
-  {
-    id: 'basspin-pulse-r5',
-    g: 'BASS CARDS',
-    t: 'PINNED BASS · YOUR GROOVE #5: THE ROOT PULSE WITH ITS OFFBEATS HELD AT HOME',
-    q: 'Your groove #5 with a new root-pulse bassline. The notes on the beat follow the chords on both sides. On one side the notes in between follow them too. On the other they stay on the home note, so the bass rocks between the chord and home when the chords move. Which groove would you rather hear again?',
-    kind: 'basspin',
-    sides: [true, false],
-    grv: 'r5',
-    bass: ['italo', 10]
-  },
-  /* ITALO AIR (2026-12-18, Wim: "fix ITALO air"; GEN.bass, 24-generators.js). kind bassair: an ITALO groove with an
-     8th-pulse bassline, the same notes on both sides; with BASSAIR_OFF every pulse note is a short 16th (the bass silent
-     half the bar), without it each holds a dotted 16th. Only the bass's note lengths differ. */
-  {
-    id: 'bassair-octave-italo',
-    g: 'BASS CARDS',
-    t: 'ITALO AIR · OCTAVE DISCO 13: A FULLER 8TH-NOTE PUMP',
-    q: 'A saved ITALO groove with the OCTAVE DISCO 13 bassline, the same notes on both sides. On one side every 8th note is clipped short, so the bass is silent half the time. On the other each note rings a little longer before the next one. Which groove would you rather hear again?',
-    kind: 'bassair',
-    sides: [true, false],
-    grv: 'g1141336',
-    bass: ['octave', 12]
-  },
-  {
-    id: 'bassair-one-italo',
-    g: 'BASS CARDS',
-    t: 'ITALO AIR · ONE-NOTE PUMP 8: THE ROOT PUMP A LITTLE LONGER',
-    q: 'A saved ITALO groove with the ONE-NOTE PUMP 8 bassline: eight root notes a bar, the same on both sides. On one side each note is clipped short. On the other each one rings a little longer before the next, so the pump sounds fuller. Which groove would you rather hear again?',
-    kind: 'bassair',
-    sides: [true, false],
-    grv: 'g1141336',
-    bass: ['one', 7]
   },
   /* CALL, AIR, RESPONSE (Wim, 2026-12-18, after rating the answer phrase the same as the dealt card, "too busy": "the
      timing of call and response should be wider: the call, a bar nothing, then the response in bar 3 for example. But do
@@ -1673,59 +1377,11 @@ const TODAY = [
     sides: ['celesta', 'pizz'],
     grv: 'g1077984'
   },
-  /* STRINGS LOWER (Wim, 2026-12-18: "lower register needed", "I would suggest to lower the string register"; 00b-spread.js).
-     kind strlow: a saved groove, the band as it ships; with STRLOW_OFF the strings sit where they were, without it a card
-     that sits high in its groove plays one octave lower (never two, never under C4). Only the strings' octave differs. */
-  {
-    id: 'strlow-highhold-w10',
-    g: 'STRINGS LOWER',
-    t: 'STRINGS LOWER · THE HIGH HELD NOTE AN OCTAVE DOWN',
-    q: 'The saved groove from HIGH VIOLINS OR SOLINA, the same notes on both sides. On one side the strings hold their note up high, where they were. On the other they hold it an octave lower, in the middle of the band. Which groove would you rather hear again?',
-    kind: 'strlow',
-    sides: [true, false],
-    grv: 'w10'
-  },
-  {
-    id: 'strlow-runs-italo',
-    g: 'STRINGS LOWER',
-    t: 'STRINGS LOWER · ITALO: THE PHRASE RUNS AN OCTAVE DOWN',
-    q: 'A saved ITALO groove, the same notes on both sides. On one side the strings play their runs up high, where they were. On the other they play them an octave lower. Which groove would you rather hear again?',
-    kind: 'strlow',
-    sides: [true, false],
-    grv: 'g1141336'
-  },
-  {
-    id: 'strlow-r5',
-    g: 'STRINGS LOWER',
-    t: 'STRINGS LOWER · YOUR GROOVE #5: THE STRINGS AN OCTAVE DOWN',
-    q: 'Your groove #5, the same notes on both sides. On one side the strings sit high, where they were. On the other they sit an octave lower. Which groove would you rather hear again?',
-    kind: 'strlow',
-    sides: [true, false],
-    grv: 'r5'
-   },
   /* SOUND QUALITY (2026-12-18, Wim: "quick ways to upgrade the sound quality"). Three engine changes, same notes on both
      sides, playback-time A/Bs. HOOK FILTER 2: the hook's ladder rebuilt zero-delay and 2x oversampled (mi-worklet.js
      Ladder2, HKZDF_OLD). HOOK WANDER: a slow random walk of pitch and cutoff on held hook notes, scaled by the patch's
      drift (HK_WALK, HKWALK_OLD). DIRT OVERSAMPLED: the bass bite and master tape drives at 2x (ovsSync, OVS_OLD).
      Headless numbers: tools/hook-params/perf-snd.txt. */
-  {
-    id: 'snd-hkzdf-melody',
-    g: 'SOUND QUALITY',
-    t: 'SOUND QUALITY · THE HOOK FILTER (FRENCH)',
-    q: 'A fresh groove, the same notes on both sides. Only the filter inside the hook sound differs: one side is the hook as it was, the other a more accurate filter (a touch more open at the top, smoother when driven). Which hook sounds warmer?',
-    kind: 'hkzdf',
-    sides: [true, false],
-    grv: 'f12'
-  },
-  {
-    id: 'snd-hkzdf-italo',
-    g: 'SOUND QUALITY',
-    t: 'SOUND QUALITY · THE HOOK FILTER (ITALO)',
-    q: 'A fresh ITALO groove, same change: the hook filter as it was against the more accurate filter. Same notes. Which hook sounds warmer?',
-    kind: 'hkzdf',
-    sides: [true, false],
-    grv: 'f2'
-  },
   {
     id: 'snd-hkwalk',
     g: 'SOUND QUALITY',
@@ -1734,15 +1390,6 @@ const TODAY = [
     kind: 'hkwalk',
     sides: [true, false],
     grv: 'f8'
-  },
-  {
-    id: 'snd-ovs',
-    g: 'SOUND QUALITY',
-    t: 'SOUND QUALITY · CLEANER DRIVE ON BASS AND MASTER',
-    q: 'A fresh groove, the same notes on both sides. On one side the bass bite and the tape stage run as before; on the other they run cleaner (no fold-back fizz). Listen to the bass and the top end. Which groove sounds better?',
-    kind: 'ovs',
-    sides: [true, false],
-    grv: 'f5'
   },
   /* THE FITTER (2026-12-18, the ANSWER step, stage 2; 24b-talk.js ansFit / ansFitClash, 50i-strpass.js). kind ansfit: a
      fresh groove, the band as it ships; with ANSFIT_OFF the strings play as before, without it a strings entry never
@@ -2958,12 +2605,9 @@ const TODAY = [
    end of the list in this order; a new item is written before them in the array or added here. */
 const TODAY_LATE = [
   'hook-pat-vocal',
-  'hook-grown-line',
   'arr-rubbing-10',
   'arr-italo-23',
   'tune-notcoherent-1',
-  'hook-room-melody',
-  'hook-room-chop',
   'str-room-under',
   'str-room-above'
 ];
@@ -2982,10 +2626,6 @@ const TODAY_KEEP = [
   'str-seam-cut',
   'chord-colours-inkey',
   'keys-passing-chord',
-  'band-feel-looser',
-  'hook-stays-in-key',
-  'str-turn-landing',
-  'str-vib-taper',
   'str-resolution-pass',
   'str-pass-live',
   'str-pass-italo',
@@ -3007,12 +2647,9 @@ const TODAY_KEEP = [
   'arr-rubbing-10',
   'arr-italo-23',
   'tune-notcoherent-1',
-  'hook-room-melody',
-  'hook-room-chop',
   'str-room-under',
   'str-room-above',
   'hook-pat-vocal',
-  'hook-grown-line',
   'str-pair-avoid',
   'str-from-hook-with',
   'str-from-hook-answer',
@@ -3060,18 +2697,11 @@ const TODAY_KEEP = [
   'spread-str-w10',
   'spread-bass-live',
   'spread-band-r21',
-  'stay-riff-r20',
   'harm-italo-g1141336',
   'harm-dom-r5',
   'harm-dom-live',
   'harm-root-r23',
   'harm-col-r20',
-  'hookstep-arp-italo',
-  'hookstep-arp-live',
-  'hookstep-arp-cosmic',
-  'gtrnew-broken-r21',
-  'gtrnew-bursts-live',
-  'gtrnew-answer-r1',
   'callresp-french-r1',
   'callresp-italo',
   'callresp-cosmic-r22',
@@ -3084,10 +2714,6 @@ const TODAY_KEEP = [
   'basscards-one-italo',
   'basscards-after-beat1',
   'basscards-bounce-r20',
-  'basspin-octaves-italo',
-  'basspin-pulse-r5',
-  'bassair-octave-italo' /* ITALO AIR (2026-12-18): the 8th-pulse bass holds a dotted 16th in ITALO */,
-  'bassair-one-italo',
   'wide-bar-r1',
   'wide-two-italo',
   'wide-last-r22',
@@ -3108,13 +2734,7 @@ const TODAY_KEEP = [
   'strsnd-spicc',
   'strsnd-marimba',
   'strsnd-celesta',
-  'strlow-highhold-w10',
-  'strlow-runs-italo',
-  'strlow-r5',
-  'snd-hkzdf-melody',
-  'snd-hkzdf-italo',
   'snd-hkwalk',
-  'snd-ovs',
   'ansfit-f20-italo',
   'ansfit-f9-french',
   'ansfit-f16-live',
@@ -3234,11 +2854,6 @@ const TODAY_KEEP = [
   'eight-live-busy',
   'eight-italo-strings',
   'eight-hook-r7',
-  'cardc-keys-r1',
-  'cardc-keys-r7',
-  'cardc-keys-wurli',
-  'cardc-gtr-r1',
-  'cardc-gtr-italo'
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';

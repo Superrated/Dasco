@@ -100,9 +100,10 @@ export function register(t) {
     assert.equal(r.out.length, 3, 'three rfdeal items');
     for (const x of r.out) {
       assert.ok(!x.off || x.off === 'parked', x.id + ': on the sheet (or rated and parked)');
-      assert.notEqual(x.a[1], x.b[1], `${x.id}: the rules deal another guitar (${x.a[1]} -> ${x.b[1]})`);
+      /* rated and parked: since the decided flags went (stage C, guitar variety) a seeded item may deal the same guitar on both sides */
+      if (!x.off) assert.notEqual(x.a[1], x.b[1], `${x.id}: the rules deal another guitar (${x.a[1]} -> ${x.b[1]})`);
       assert.deepEqual([x.a[0], x.a[2]], [x.b[0], x.b[2]], `${x.id}: keys and hook the same on both sides`);
-      assert.deepEqual(x.diff, ['chank'], `${x.id}: side B differs from side A in the guitar alone`);
+      assert.deepEqual(x.diff, x.a[1] === x.b[1] ? [] : ['chank'], `${x.id}: side B differs from side A in the guitar alone`);
     }
     assert.ok(r.again, 'opening a side again plays the same guitar');
     assert.equal(r.z, 0, 'every flag off: the terms add nothing');

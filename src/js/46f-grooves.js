@@ -338,4 +338,3 @@ function crateLoad(i) {
   toast('Loaded "' + x.name + '"');
   saveSoon();
 }
-/* crateSheet: see 57-library.js */
