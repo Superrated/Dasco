@@ -2570,6 +2570,72 @@ const TODAY = [
     sides: [false, true],
     prog: [0, 8, 0, 10],
     grv: 'f142'
+  },
+  {
+    id: 'gram-f124-live-252',
+    g: 'HOOK GRAMMAR',
+    t: 'GRAMMAR HOOK · LIVE: RIFF',
+    q: 'A new LIVE groove. One side plays its own premade hook card; the other a hook written by the new grammar (learned from real records): a one-bar riff that comes back four times, two of them slightly changed. Same sound, same band. Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    fill: true,
+    grv: 'f124',
+    cand: 'GRAM LIVE 252'
+  },
+  {
+    id: 'gram-f124-live-219',
+    g: 'HOOK GRAMMAR',
+    t: 'GRAMMAR HOOK · LIVE: LINE',
+    q: 'A new LIVE groove. One side plays its own premade hook card; the other a hook written by the new grammar (learned from real records): a short sung-style line that comes back four times, each a little changed. Same sound, same band. Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    fill: true,
+    grv: 'f124',
+    cand: 'GRAM LIVE 219'
+  },
+  {
+    id: 'gram-f125-italo-099',
+    g: 'HOOK GRAMMAR',
+    t: 'GRAMMAR HOOK · ITALO: RIFF',
+    q: 'A new ITALO groove. One side plays its own premade hook card; the other a hook written by the new grammar (learned from real records): a riff whose second bar becomes the one that repeats. Same sound, same band. Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    fill: true,
+    grv: 'f125',
+    cand: 'GRAM ITALO 099'
+  },
+  {
+    id: 'gram-f125-italo-200',
+    g: 'HOOK GRAMMAR',
+    t: 'GRAMMAR HOOK · ITALO: MELODY',
+    q: 'A new ITALO groove. One side plays its own premade hook card; the other a hook written by the new grammar (learned from real records): a sung-style melody: a phrase, a second, the first again, then a new ending. Same sound, same band. Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    fill: true,
+    grv: 'f125',
+    cand: 'GRAM ITALO 200'
+  },
+  {
+    id: 'gram-f132-french-070',
+    g: 'HOOK GRAMMAR',
+    t: 'GRAMMAR HOOK · HOUSE: RIFF',
+    q: 'A new HOUSE groove. One side plays its own premade hook card; the other a hook written by the new grammar (learned from real records): one long looping riff, changing a little each bar. Same sound, same band. Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    fill: true,
+    grv: 'f132',
+    cand: 'GRAM FRENCH 070'
+  },
+  {
+    id: 'gram-f132-french-040',
+    g: 'HOOK GRAMMAR',
+    t: 'GRAMMAR HOOK · HOUSE: MELODY',
+    q: 'A new HOUSE groove. One side plays its own premade hook card; the other a hook written by the new grammar (learned from real records): a sung-style melody of three phrases, the second coming back at the end. Same sound, same band. Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    fill: true,
+    grv: 'f132',
+    cand: 'GRAM FRENCH 040'
   }
 ];
 
@@ -2826,7 +2892,13 @@ const TODAY_KEEP = [
   'scalew-f145-live' /* SCALE DEAL stage 2 (2026-12-20): the scale table (f133/f145, f137/f149, f138/f150) and a major-home card (f142) */,
   'scalew-f149-italo',
   'scalew-f150-french',
-  'majhome-f142-live'
+  'majhome-f142-live',
+  'gram-f124-live-252',
+  'gram-f124-live-219',
+  'gram-f125-italo-099',
+  'gram-f125-italo-200',
+  'gram-f132-french-070',
+  'gram-f132-french-040' /* HOOK GRAMMAR (2026-12-20): grammar card vs the groove's premade hook, f124 f125 f132 */
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -2855,7 +2927,14 @@ const TODAY_NOW = [
   'scalew-f145-live',
   'scalew-f149-italo',
   'scalew-f150-french',
-  'majhome-f142-live'
+  'majhome-f142-live',
+  /* HOOK GRAMMAR: grammar card vs premade hook */
+  'gram-f124-live-252',
+  'gram-f124-live-219',
+  'gram-f125-italo-099',
+  'gram-f125-italo-200',
+  'gram-f132-french-070',
+  'gram-f132-french-040'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

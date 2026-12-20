@@ -454,6 +454,9 @@ function tnSetup(x) {
   if (x.kind === 'hookgen') {
     tnResetAB();
     LOCKPASS_OFF = true; /* built before THE LOCK PASS: a swapped hook would re-adapt the keys and guitar too */
+    /* HOOK GRAMMAR (2026-12-20): x.fill = both sides through the shape filler (the grammar cards are shapes, ranked filled),
+       so the two hook cards are the one change */
+    if (x.fill) SHAPEFILL_ON = true;
   }
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
