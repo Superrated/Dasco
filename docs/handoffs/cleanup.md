@@ -7,6 +7,10 @@ otherwise. The assessment behind it: the Claude doc "Disco Dasco code cleanup as
 
 Stage 1 is on beta v1.999, stage 1b (the part spread and bass rewrite switches) on v2.000. Start stage 2. One stage per chat; read this file, `CLAUDE.md` and `docs/HANDOFF.md` first.
 
+Local tools of this lane live in the private repo `Superrated/Dascopriv`, folder `cleanup/`: `prove_identical.sh`
+(the proof below in one command), `edit_lib.py` (the edit helpers used for the flag deletions) and `handoff.md` (CI
+state at v2.000: which shard reds are older or flaky, and the lessons).
+
 **Proof for every stage** (run before the push, list the numbers in the commit message):
 1. `python3 build.py --beta`, then plan the 20 frozen grooves on this tree and on origin/beta and compare note for note:
    `node tools/fastlane/plan.mjs tools/note-faults/fixtures/grooves.json > new.json` (and the same in a
