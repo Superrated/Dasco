@@ -76,6 +76,8 @@ The stage 2 plan as written:
 - TODAY: a scale deal changes the whole groove, so whole-groove items per world (new deal vs today's), said so in the
   commit message; the major-home cards as their own items.
 
-**Stage 3 — the lab's portability test follows the deal** (`tools/hookgen/plan.mjs` / `filter.py`): scales weighted by
+**Stage 3 — the lab's portability test follows the deal: BUILT 2026-12-20** (`plan.mjs --weighted`, `filter.py` weighs the
+mean by `w`, worst = library p90; the table in `tools/hookgram/README.md`). Once stage 2 lands, re-run it on that code.
+Was: (`tools/hookgen/plan.mjs` / `filter.py`): scales weighted by
 the table (a small share for the buttons), gate on the weighted mean of the filled notes, the worst context only as an
 outlier check (library p90), 4 grooves per scale. Then re-rank HOOK GRAMMAR and batch 3 (`docs/handoffs/hook-grammar.md`).

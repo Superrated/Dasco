@@ -41,8 +41,12 @@ write hook shapes that sound more like a hook than the hand-written skeletons, o
   Try `--k=2` for french, or forms without rest bars for HOUSE's hook family.
 - Phrases on beat one: LIVE hooks 47 % (records 21 %), others 0-18 % (records 7-31 %).
 
+**Re-ranked 2026-12-20 with the weighted scale test** (beta v2.003 code, both generators in one ranking,
+`out/ranked-weighted-*.json`, table in the README): grammar kept LIVE 74, ITALO 69, HOUSE 57 (batch 3 94 / 29 / 90); top 30
+grammar / batch 3: LIVE 27 / 3, ITALO 26 / 4, HOUSE 10 / 20. The LIVE portability gap is closed by the corrected test.
+
 **Next steps (a fresh chat per stage, from this file):**
-1. Shortlist: `tools/hookgen/pick.py` with role caps from `out/ranked-filled-*.json` (both families), listen-check none;
+1. Shortlist: `tools/hookgen/pick.py` with role caps from `out/ranked-weighted-*.json` (both families, both generators), listen-check none;
    then 6-8 TODAY items on fresh grooves (kind `hookgen`, SHAPEFILL on the grammar side), grammar card vs the dealt hook,
    with `TODAY_FRESH_USED` updated. That is the first ear test of the lane.
 2. Close the gaps above only if Wim's ear says the grammar cards are worth it.

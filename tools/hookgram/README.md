@@ -47,3 +47,23 @@ Built along the way (kept as knobs, measured): one note at a time had no look-ah
 clamped "+-4" step bin was counted once per leap size (leaps over-weighted); the joint sampler plus `rep` 0.35 brings the
 written repeats to 11-28 % (records 19-26 %) and steps to 32-57 %. Before damping, the filled survivors were 53 / 68 / 56
 with steps 12-26 %.
+
+## Re-rank with the weighted scale test (2026-12-20, Wim: "re rank all")
+
+Both generators' cards together (grammar seed 1 + batch 3 seed 3, 600 per world + the library), planned on beta v2.003's
+code (the progression guard on) with `plan.mjs --weighted --pre='SHAPEFILL_ON=true'`: the portability contexts are only the
+scales the world deals, 4 grooves each, the progression dealt for that scale, and `filter.py` weighs the mean by the
+decided deal shares (LIVE ionian 35 / mixolydian 25 / dorian 20 / aeolian 20, ITALO aeolian 70 / dorian 15 / ionian 10 /
+mixolydian 5, HOUSE aeolian 40 / dorian 30 / ionian 25 / mixolydian 5); the worst context is an outlier check only
+(library p90). Output: `out/ranked-weighted-{live,italo,french}.json` (one ranking across both generators).
+
+| world | kept (grammar / batch 3) | top 30 (grammar / batch 3) | grammar in the top 30: sung / hook family |
+|---|---|---|---|
+| LIVE | 74 / 94 (was 27 / 101) | 27 / 3 | 19 / 8 |
+| ITALO | 69 / 29 (was 40 / 45) | 26 / 4 | 23 / 3 |
+| HOUSE | 57 / 90 (was 43 / 65) | 10 / 20 | 8 / 2 |
+
+Read: with the scales the app really deals, the grammar's LIVE cards stop failing (27 -> 74 kept) and the grammar takes
+most of the top 30 in LIVE and ITALO, mostly sung-family lines; batch 3 still leads HOUSE (its LOOP type). The hook family
+(riffs) of the grammar ranks lower than its sung family everywhere: the ranking rewards record-like phrase shape, where the
+sung family is closest.
