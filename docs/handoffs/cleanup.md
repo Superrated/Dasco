@@ -57,7 +57,8 @@ Also decided, same treatment: VOXCUT_OLD and DWELL_OLD (old sound kept, Wim 2026
 HPIANO_OLD (the HOUSE PIANO fix kept). ARPSEAT_OFF: Wim chose an ITALO test (2026-12-20): TODAY items
 seat-arp-f107-italo and seat-arp-f110-italo (v2.002), and blind WAV pairs sent in the chat (the key is in Dascopriv
 cleanup/arp-blind-key.txt). Result (docs/listening/chat-2026-12-20-italo-synth-arp-blind.txt): a split,
-the arp won in f107 (MUNICH), the strings in f110; Wim's call between the options below is pending. A win: the arp goes back in the ITALO deal only (ARPSEAT_OFF true elsewhere). A loss:
+the arp won in f107 (MUNICH), the strings in f110; Wim (2026-12-20): "Leave the arp its good": ITALO deals it again (v2.005), ARPSEAT_OFF keeps it out of the other
+styles. Done. The options were: a win: the arp goes back in the ITALO deal only (ARPSEAT_OFF true elsewhere). A loss:
 delete the seat (the `arp` STR_HOOK entry, ANS_SEATS, the ANS_WORLD ways, the parpsyn entry if nothing else uses it).
 
 ## Stage 3: faster, steadier Chrome tests

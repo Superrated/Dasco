@@ -317,8 +317,9 @@ let BRASS_SEAT_OFF = false;
    ITALO arp), the others lower. Their sounds (mi-worklet.js) are on the strings' voices too: ORGAN STAB (porgstab),
    GUITAR LICK (pgtrlick), SYNTH ARP (parpsyn). */
 let SEATS_OFF = false;
-/* ARPSEAT_OFF (main publish 2026-12-19) = the SYNTH ARP seat is not dealt: Wim, blind, seat-arp-f31-live, AS DEALT strong.
-   Its card stays buildable (TODAY, MY CARDS). */
+/* ARPSEAT_OFF (main publish 2026-12-19) = the SYNTH ARP seat is not dealt outside ITALO: Wim, blind, seat-arp-f31-live
+   (LIVE), AS DEALT strong. ITALO deals it again (Wim, 2026-12-20, after the ITALO blind pairs, a split: "Leave the arp
+   its good"; docs/listening/chat-2026-12-20-italo-synth-arp-blind.txt). Its card stays buildable everywhere. */
 let ARPSEAT_OFF = true;
 const ANS_SEATS = ['brass', 'keys', 'lick', 'arp'];
 const STR_HOOK_SEAT = ANS_SEATS;
@@ -352,7 +353,7 @@ function ansGapsPick(G, rr) {
 }
 /* the ways the answer step deals, the world's first ways most often: n distinct kinds among those `has` allows */
 function ansWaysPick(n, has, r) {
-  const L = ansWorld().ways.filter(k => has(k) && !(BRASS_SEAT_OFF && k === 'brass') && !(SEATS_OFF && k !== 'brass' && ANS_SEATS.includes(k)) && !(ARPSEAT_OFF && k === 'arp')),
+  const L = ansWorld().ways.filter(k => has(k) && !(BRASS_SEAT_OFF && k === 'brass') && !(SEATS_OFF && k !== 'brass' && ANS_SEATS.includes(k)) && !(ARPSEAT_OFF && k === 'arp' && S.world !== 'italo')),
     out = [];
   while (out.length < n && L.length) {
     const w = L.map((_, i) => 1 / (i + 1)),

@@ -173,7 +173,7 @@ function tnResetAB() {
   EB_HOOK = true;
   ANSWERS_OLD = false; /* CALL AND RESPONSE: the strings' answer phrase is dealt (beta, waits for Wim's ear) */
   ECHO_STACK_OLD = false; /* THE TALK MAP (24b-talk.js): the live echo stays out of a gap the strings card answers */
-  ARPSEAT_OFF = true; /* SYNTH ARP seat not dealt (Wim's ear, seat-arp-f31-live: AS DEALT strong); its card stays buildable */
+  ARPSEAT_OFF = true; /* SYNTH ARP seat not dealt outside ITALO (Wim's ear: LIVE lost strong, ITALO kept 2026-12-20) */
   ANSFIT_OFF = false; /* THE FITTER (24b-talk.js): every answer card fits around the hook (beta, waits for Wim's ear) */
   RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = false; /* RECORD FIT stage 3: the dealer rules on */
   RFIT_HARM_OFF = true; /* ... strict harmony built and measured inert (the parts already sit on chord tones): off */
