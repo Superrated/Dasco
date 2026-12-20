@@ -124,6 +124,12 @@ function strPassLine(t, m, lenSec, raw, fol) {
       }
     return null;
   };
+  /* FUN FIRST (50n-mutate.js): a registered MUTATE accident is the player's, not a fault — play it
+     exactly as dealt (the as-is segment also keeps chordFix off it, as for any judged-clean tone) */
+  if (typeof mutRegistered === 'function' && mutRegistered('hstr', s0, m)) {
+    SPASSLINE = { t, m, ok: true, s: s0 };
+    return [{ off: 0, m, len: lenSec }];
+  }
   let cur = m,
     acted = false;
   const held = L > 1;

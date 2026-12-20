@@ -36,6 +36,8 @@ const SGT_OPEN = {
 };
 const KNOB_D = {
   BUSY: 'More notes, more motion; fewer notes, more room for the others.',
+  MUTATE:
+    'Happy accidents on purpose: a dropped beat, a moved note, an odd accent — higher up, a passing note off the line that lands back on the chord. Same setting, same accident every loop; back to zero and the card plays as written.',
   PUSH: 'Pushed notes land just before the beat and pull the groove forward.',
   WALK: 'Walking notes step between the chord tones.',
   OCTAVE: 'Lower sits under the band, higher cuts through.',

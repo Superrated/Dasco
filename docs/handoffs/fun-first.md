@@ -6,7 +6,27 @@ Chosen from Claude's list: **1** a MUTATE dial per layer, **2** SURPRISE ME, **4
 
 ## NEXT CHAT STARTS HERE
 
-Nothing built yet. Design first, then build behind flags with TODAY items, as usual.
+**Batch one (MUTATE) is on beta v2.011 — Wim's ear is next** (TODAY `mut-*`: the pick plus "did it spark an
+idea?"). Batch two (SURPRISE ME + keep-an-accident) waits for his verdict on the dial. The four settle-questions
+below were answered by the 2026-12-20 design note and are settled in the code: MUTATE is the fifth knob on the
+PLAY page (the old SURPRISE ME died in v0.235 for SOLO's slot, not for failing — it does not come back in that
+slot); SURPRISE ME will live only on the GROOVE screen, band-wide; accidents carry the `mut` mark.
+
+## Batch one: MUTATE (beta v2.011, 2026-12-20)
+
+One dial per pitched layer (bass, keys, chank, lead, hstr — `src/js/50n-mutate.js`), the fifth knob on the
+PLAY page (FILTER, the two pattern knobs, MUTATE, LEVEL; drums/perc have none). 0 = as dealt; the amount
+curve is amt^1.5 × 0.55 of the line. Kinds: accent / drop / move / extra at any setting; a degree step (a jump
+of two at the top) only from 0.45 up. Seeded per groove (part + card + the part's deal seed; the dial is not
+in the seed, so turning up adds accidents around the existing ones). Every pitch accident is built through
+the app's own resolvers (bassPitchAt, leadPitch − 12, chordTone, hsPitch) and the one legality function:
+spelled/colour, or passing — one step, stepping to a legal tone that arrives by the next bar line or chord
+change. Accidents carry `mut: 1`; mayAlter respects it, the PLAY lead snap skips it, and the two event-less
+passes (hook, strings) stand down via the (loop step, pitch) registry in 50n. MUTATE_OFF restores the
+pre-feature build whole. Proof: `tools/harness/tests/mutate.test.mjs` (identity at 0 and flag-off on four
+fresh grooves, the guard-rail census, pass-survival, the knob) — harness 137/137, scorecard +0.0 on every
+metric. TODAY: six `mut-*` items on f131/f88/f91/f113/f117, each with the spark row (yes/maybe/no, exported
+as "sparked an idea:").
 
 ## The four pieces (proposal, open to Wim's changes)
 

@@ -763,7 +763,7 @@ const SIB_PARTS = ['bass', 'lead', 'keys', 'chank', 'hstr'];
    skipped anch/ap/ghost. Every SHAPE-stage transform consults mayAlter per
    event (and mayAlterPat for a part whose whole pattern is the player's own:
    a locked part, or a MINE pattern — spec.ownN — outside the writer). */
-const mayAlter = e => !(e && (e.fix || e.anch || e.lock));
+const mayAlter = e => !(e && (e.fix || e.anch || e.lock || e.mut)); /* FUN FIRST: a MUTATE accident (mut, 50n-mutate.js) is the player's too — no transform moves it */
 const mayAlterPat = p => {
   const P = S.players[p];
   return !(P && (P.lock || (typeof mineOwnSpecAny === 'function' && mineOwnSpecAny(p) && ownHeld(P.spec))));
@@ -1124,7 +1124,11 @@ function shapePatPass(p, x) {
   }
   /* ARRANGER BATCH: sibling + articulation transforms on the track path (walk
      mode and the display copies in rollNotes keep the dealt patterns) */
-  return track ? arrPat(p, L, x) : L;
+  const shaped = track ? arrPat(p, L, x) : L;
+  /* FUN FIRST (50n-mutate.js): MUTATE runs last, on what will actually play —
+     the accidents are marked mut and mayAlter (above) keeps every later
+     transform and pass off them */
+  return typeof mutApply === 'function' ? mutApply(p, shaped, x) : shaped;
 }
 function shapeStepSetup(x) {
   /* v1.452 SYNERGY 2: the bar's energy and pocket map, then the band hit's place */
@@ -2561,7 +2565,7 @@ const PLAY = {
       }
     } else {
       let m = leadPitch(e) - (e.i != null ? 12 : 0);
-      /* v0.177: written hooks sit an octave lower */ if (!e.fix && (bs % 4 === 0 || (e.len || 1) >= 3)) {
+      /* v0.177: written hooks sit an octave lower */ if (!e.fix && !e.mut && (bs % 4 === 0 || (e.len || 1) >= 3)) {
         const ct = chordNotes(ci, 48, true).map(q => q % 12);
         let best = m,
           bd = 9;

@@ -87,19 +87,20 @@ function knobsFor(p) {
       knobsFor.inner = 0;
     }
     const f = B.find(k => k.l === 'FILTER') || C.find(k => k.l === 'FILTER'),
-      l = C.find(k => k.l === 'LEVEL') || C[C.length - 1];
+      l = C.find(k => k.l === 'LEVEL') || C[C.length - 1],
+      mut = A.find(k => k.l === 'MUTATE'); /* FUN FIRST: rides the PLAY page as the fifth knob, never SOUND/MIX */
     /* v1.429 the arp has six controls: NOTES gets four of them, SOUND starts with GATE and TONES, OCTAVE goes to MIX */
     if (f && l && p === 'lead' && hookKind() === 'arp' && A.length >= 6) {
-      if (cur === 'notes') return A.slice(0, 4);
+      if (cur === 'notes') return [...A.slice(0, 4), ...(mut ? [mut] : [])];
       if (cur === 'sound') return [A[4], A[5], f, ...B.filter(k => k !== f)].slice(0, 4);
       if (cur === 'mix')
         return C.filter(k => k !== f && !B.includes(k))
-          .concat(A.slice(6))
+          .concat(A.slice(6).filter(k => k !== mut))
           .slice(0, 5);
     }
     if (f && l) {
-      const rest = A.filter(k => k !== A[0] && k !== A[1]);
-      if (cur === 'notes') return [f, A[0], A[1], l];
+      const rest = A.filter(k => k !== A[0] && k !== A[1] && k !== mut);
+      if (cur === 'notes') return [f, A[0], A[1], ...(mut ? [mut] : []), l];
       if (cur === 'sound')
         return B.filter(k => k !== f)
           .concat(rest.slice(0, 1))
@@ -145,6 +146,17 @@ function knobsFor(p) {
       () => (kn(p, 'len', 1) - 0.3) / 1.3,
       v => setKn(p, 'len', 0.3 + v * 1.3),
       v => (v < 0.3 ? 'short' : v < 0.6 ? 'as made' : 'long')
+    );
+  /* FUN FIRST (2026-12-20): MUTATE, the happy-accidents dial (50n-mutate.js). Stored like every
+     knob; 0 = as dealt, and the accidents it builds are seeded per groove, so a position you
+     like plays the same accident every loop. The outer pass below lifts it into the PLAY page
+     as the fifth knob (FILTER, the two pattern knobs, MUTATE, LEVEL). */
+  const mutKnob = () =>
+    add(
+      'MUTATE',
+      () => kn(p, 'mut', 0),
+      v => setKn(p, 'mut', v),
+      v => (v < 0.05 ? 'as dealt' : v < 0.35 ? 'a little' : v < 0.7 ? 'spicy' : 'wild')
     );
   const glide = () =>
     add(
@@ -585,6 +597,8 @@ function knobsFor(p) {
       v => ['low', 'mid', 'high'][Math.min(2, Math.floor(v * 3))]
     );
   }
+  /* FUN FIRST: MUTATE joins the pitched layers' pattern knobs (the outer pass places it) */
+  if (SND_SHAPE[p]) mutKnob();
   /* the sound, for every part */
   if (kpg === 'notes') return K;
   if (kpg === 'mix') K.length = 0;

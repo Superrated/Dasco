@@ -2636,6 +2636,78 @@ const TODAY = [
     fill: true,
     grv: 'f132',
     cand: 'GRAM FRENCH 040'
+  },
+  /* FUN FIRST batch one: MUTATE (2026-12-20, docs/handoffs/fun-first.md; 50n-mutate.js). One side plays the
+     groove as dealt; the other turns that one part's MUTATE dial up (0.7): seeded happy accidents — dropped,
+     moved and extra notes, odd accents, and (higher tier) a note stepped off the line that lands back on the
+     chord by the bar line. The pick says which side plays better; the spark row underneath is the lane's own
+     metric: did it spark an idea? Grooves picked from the free fresh pool by the accident census in
+     tools/harness/tests/mutate.test.mjs (accidents counted per part at 0.7 before choosing). */
+  {
+    id: 'mut-f131-bass',
+    g: 'FUN FIRST',
+    t: 'MUTATE · BASS',
+    q: 'A new groove. One side plays it as dealt; on the other the BASS has MUTATE up: extra notes in bar 1, drops in bars 1, 2 and 4, odd accents — and twice (bars 3 and 4) a bass note steps off the line and lands back on the chord by the bar line. Listen to the bass all through. Which groove would you rather hear again — and did the accidents spark an idea? (The spark answer sits under the pick.)',
+    kind: 'mutate',
+    sides: [0, 0.7],
+    mutPart: 'bass',
+    spark: 1,
+    grv: 'f131'
+  },
+  {
+    id: 'mut-f88-keys',
+    g: 'FUN FIRST',
+    t: 'MUTATE · CHORDS',
+    q: 'A new groove. One side plays it as dealt; on the other the CHORDS have MUTATE up: extra stabs in bar 1, drops in bars 1 and 3, a moved hit and an odd accent in bar 4 — the same chord tones, tripped over. Listen to the chord stabs. Which groove would you rather hear again — and did the accidents spark an idea? (The spark answer sits under the pick.)',
+    kind: 'mutate',
+    sides: [0, 0.7],
+    mutPart: 'keys',
+    spark: 1,
+    grv: 'f88'
+  },
+  {
+    id: 'mut-f91-chank',
+    g: 'FUN FIRST',
+    t: 'MUTATE · GUITAR',
+    q: 'A new groove. One side plays it as dealt; on the other the GUITAR has MUTATE up: chops dropped, doubled and moved all through — and a few chord tones stepped off the shape (bars 1 and 3) that land back by the bar line. Listen to the guitar chops. Which groove would you rather hear again — and did the accidents spark an idea? (The spark answer sits under the pick.)',
+    kind: 'mutate',
+    sides: [0, 0.7],
+    mutPart: 'chank',
+    spark: 1,
+    grv: 'f91'
+  },
+  {
+    id: 'mut-f113-lead',
+    g: 'FUN FIRST',
+    t: 'MUTATE · HOOK TRIPS',
+    q: 'A new groove. One side plays it as dealt; on the other the HOOK has MUTATE up: notes dropped, extra notes slipped in, accents in odd places, all through the four bars — the line keeps its notes but trips over its own rhythm. Listen to the hook. Which groove would you rather hear again — and did the accidents spark an idea? (The spark answer sits under the pick.)',
+    kind: 'mutate',
+    sides: [0, 0.7],
+    mutPart: 'lead',
+    spark: 1,
+    grv: 'f113'
+  },
+  {
+    id: 'mut-f91-lead',
+    g: 'FUN FIRST',
+    t: 'MUTATE · HOOK BENDS',
+    q: 'A new groove. One side plays it as dealt; on the other the HOOK has MUTATE up and twice the line itself bends: a note steps off the scale at the top of bar 2, and another steps down in bar 4 — both land back on the chord by the bar line. Listen to the hook in bars 2 and 4. Which groove would you rather hear again — and did the accidents spark an idea? (The spark answer sits under the pick.)',
+    kind: 'mutate',
+    sides: [0, 0.7],
+    mutPart: 'lead',
+    spark: 1,
+    grv: 'f91'
+  },
+  {
+    id: 'mut-f117-hstr',
+    g: 'FUN FIRST',
+    t: 'MUTATE · STRINGS',
+    q: 'A new groove. One side plays it as dealt; on the other the STRINGS have MUTATE up: an accent on the first note, a line note stepped off in bar 2 that lands back by the bar line, another accent in bar 3 and a drop in bar 4. Listen to the string line. Which groove would you rather hear again — and did the accidents spark an idea? (The spark answer sits under the pick.)',
+    kind: 'mutate',
+    sides: [0, 0.7],
+    mutPart: 'hstr',
+    spark: 1,
+    grv: 'f117'
   }
 ];
 
@@ -2898,7 +2970,13 @@ const TODAY_KEEP = [
   'gram-f125-italo-099',
   'gram-f125-italo-200',
   'gram-f132-french-070',
-  'gram-f132-french-040' /* HOOK GRAMMAR (2026-12-20): grammar card vs the groove's premade hook, f124 f125 f132 */
+  'gram-f132-french-040' /* HOOK GRAMMAR (2026-12-20): grammar card vs the groove's premade hook, f124 f125 f132 */,
+  'mut-f131-bass',
+  'mut-f88-keys',
+  'mut-f91-chank',
+  'mut-f113-lead',
+  'mut-f91-lead',
+  'mut-f117-hstr' /* FUN FIRST batch one (2026-12-20): MUTATE, one part's dial per item, f131 f88 f91 f113 f117 */
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -2934,7 +3012,14 @@ const TODAY_NOW = [
   'gram-f125-italo-099',
   'gram-f125-italo-200',
   'gram-f132-french-070',
-  'gram-f132-french-040'
+  'gram-f132-french-040',
+  /* FUN FIRST batch one (2026-12-20): MUTATE — the pick plus "did it spark an idea?" */
+  'mut-f131-bass',
+  'mut-f88-keys',
+  'mut-f91-chank',
+  'mut-f113-lead',
+  'mut-f91-lead',
+  'mut-f117-hstr'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',
