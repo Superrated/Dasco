@@ -26,7 +26,7 @@ import asyncio, base64, functools, http.server, os, re, socketserver
 import subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TREE = os.path.join(HERE, 'tree')
+TREE = os.environ.get('DD_TREE') or os.path.join(HERE, 'tree')  # DD_TREE: a built repo root (python3 build.py)
 ARGS = ['--autoplay-policy=no-user-gesture-required']
 SONG_SECTION_KINDS = {'levels', 'fills21'}
 RENDER_TIMEOUT = 600  # seconds per side; offline render of 12 bars of audio

@@ -54,8 +54,10 @@ too. Then refresh `docs/mechanism-registry.md` (it describes v1.863) and put the
 top of 50-sequencer.js, or one pipeline list the call sites read).
 
 Also decided, same treatment: VOXCUT_OLD and DWELL_OLD (old sound kept, Wim 2026-12-17: delete the new path),
-HPIANO_OLD (the HOUSE PIANO fix kept). ARPSEAT_OFF: explained to Wim 2026-12-20 (one LIVE blind loss, never heard in
-ITALO, its home style); waits for his answer.
+HPIANO_OLD (the HOUSE PIANO fix kept). ARPSEAT_OFF: Wim chose an ITALO test (2026-12-20): TODAY items
+seat-arp-f107-italo and seat-arp-f110-italo (v2.002), and blind WAV pairs sent in the chat (the key is in Dascopriv
+cleanup/arp-blind-key.txt). A win: the arp goes back in the ITALO deal only (ARPSEAT_OFF true elsewhere). A loss:
+delete the seat (the `arp` STR_HOOK entry, ANS_SEATS, the ANS_WORLD ways, the parpsyn entry if nothing else uses it).
 
 ## Stage 3: faster, steadier Chrome tests
 

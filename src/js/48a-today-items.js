@@ -1410,6 +1410,30 @@ const TODAY = [
     grv: 'f31',
     str: { fromHook: 'arp' }
   },
+  /* THE SYNTH ARP IN ITALO (Wim, 2026-12-20: "Italo test"). The arp seat lost its one blind test on a LIVE groove
+     (seat-arp-f31-live) and ARPSEAT_OFF switched it off in every style, but ITALO is the style it was built for (its
+     home seat there). Two fresh ITALO grooves, one per pack: a win puts the arp back in the ITALO deal, a loss deletes
+     the seat. */
+  {
+    id: 'seat-arp-f107-italo',
+    g: 'THE SEATS',
+    t: 'THE SEATS · ITALO: A SYNTH ARP ANSWERS THE HOOK',
+    q: 'A new ITALO groove (MUNICH). On one side the strings play the card it was dealt. On the other a synth plays the chord broken up in 16ths in the hook\'s gaps; the last one of the eight bars runs down to the home note. Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f107',
+    str: { fromHook: 'arp' }
+  },
+  {
+    id: 'seat-arp-f110-italo',
+    g: 'THE SEATS',
+    t: 'THE SEATS · ITALO: A SYNTH ARP ANSWERS THE HOOK (2)',
+    q: 'Another new ITALO groove (ITALO pack). On one side the strings play the card it was dealt. On the other a synth plays the chord broken up in 16ths in the hook\'s gaps. Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f110',
+    str: { fromHook: 'arp' }
+  },
   /* RECORD FIT stage 3 (2026-12-19; 47-groove.js RFIT3, rfit3Terms): the dealer's interlock and whole-groove syncopation
      rules. A deal-time A/B (TN_TRANS: side B = side A's groove with only the guitar from B's own deal); seeded deals where
      the rules change the dealt guitar only (keys and hook the same; found through tnSetup's own deal, checked by
@@ -2816,7 +2840,10 @@ const TODAY_NOW = [
   /* SCALE DEAL stage 1: the progression guard */
   'progdim-f111-french',
   'progdim-f114-french',
-  'progdim-f112-live'
+  'progdim-f112-live',
+  /* THE SYNTH ARP IN ITALO (2026-12-20) */
+  'seat-arp-f107-italo',
+  'seat-arp-f110-italo'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',
