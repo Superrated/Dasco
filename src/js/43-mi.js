@@ -194,9 +194,9 @@ const lpfHz = p => (S.lpf && S.lpf[p]) || (p === 'hstr' && S.kn && S.kn.hstr && 
 const LPMUL = {
   drums: { 909: 0.8, CR78: 0.8, 606: 0.85, SP12: 0.9 },
   perc: { agogo: 0.8, claves: 0.8, tamb: 0.85 },
-  bass: { saw: 0.7, steel: 0.85, slap: 0.9, fm: 0.85 },
-  chank: { tele: 0.8, twelve: 0.85, env: 1.2, wah: 1.2 },
-  keys: { m1piano: 2.4, bitstr: 2, brass: 0.6, clav: 0.8, dxep: 0.8, organ: 0.75, wurli: 0.9 },
+  bass: {},
+  chank: {},
+  keys: {},
   lead: {
     saw: 0.6,
     square: 0.6,
@@ -222,7 +222,7 @@ const LPMUL = {
     ravesaw: 1.8,
     fmbrass: 2.2
   },
-  hstr: { obx: 0.75, polysix: 0.85, glass: 0.9, orch: 0.9 }
+  hstr: {}
 };
 /* v1.013 AIR: the contemporary packs sound brighter than the classic ones (the 2019-2023 disco and house hits are shinier): chords, hook, strings and guitar open their filters further */
 const PACK_AIR = packTab('air'),

@@ -39,7 +39,22 @@ trims for shared entries, sample-based entries.
 
 ## NEXT CHAT STARTS HERE
 
-**Stages 1-2 on beta (v1.993, v1.994).** Next: stage 3, the other layers' sounds as entries (keys and strings first).
+**Stages 1-3 on beta (v1.993-v1.995).** Next: stage 4, the TWEAK picker shows the layer's bank (8 x 8, no scrolling).
+
+**What stage 3 did (gate: `tools/sound-bank/state3.mjs` before/after equal for 41 tables, seeded deals byte-equal,
+scorecard +0.0):** the strings (21 entries incl. the 4 ANSWER seats), guitar (14), bass (24) and keys (19) sounds are
+entries `'<part>/<id>'` (the id a groove stores for that part; bass and strings both have a `juno`). Each layer has its
+`BANKS.<part>` (by role) and SOUNDS.<part> = `bankRows(part)`. The moved tables are views (`sndView(part, field)`,
+`sndList(part, flag)`): STRP, TRIM.hstr/chank/bass/keys, LPMUL.*, STR_LV, STR_BODY, STR_SUSTAINING, STR_DECAYING,
+HSTR_SKIP, DEAL_CUR.*, GTRP (+ STRAT moved with it), GTR_AMP_RIG, GTR_FAV, BITE_SND, KEYS_CHAR, PKEYS, KSPACE_DEF,
+KAMP_DEF, KPH_DEF, KEYS_SKIP, SUSTAIN, KM_EP = KFX_EP (one flag `ep`), KM_CLAV, KFX_PIANO, KROLL_SET, KWIDE_SET. The
+field list of each layer is in the comment above its block in `44f-entries.js`. Tool: `tools/sound-bank/move.py <part>`
+with `layers.py` (one-time, kept as the record; `jsobj.py` splits a JS object literal as source text).
+Only two lists changed order (STR_BODY, STR_DECAYING: read with includes only). Left in place on purpose: KEYFN (the
+keys voice dispatch), KEYS_FAM and BED_KEYS_SND (dealer lists whose order and repeats ARE the deal), 45-sounds.js's
+inline keys phaser table (same values as KPH_DEF), DEAL_CUR.lead and DEAL_BAN's whistle/guiro/vibra, the worklet's own
+tables (BENV, STRPATCH, LEADP: engine internals). The layer engines (`str`, `gtr`, `bass`, `keys`) are labels: their
+dispatch moves into `play()` when a layer is next touched.
 
 **What stage 2 did (gate: seeded deals byte-equal, `fresh_grooves.mjs --n=30` before/after; state gate equal):**
 `BANKS.hook` in `44f-entries.js`: 8 groups x 8 slots of entry keys by role (57 sounds, 7 free slots; acidline and
@@ -79,7 +94,7 @@ DEAL_BAN still holds `whistle` with other layers' bans: it goes when those layer
    **Gate:** `node tools/juno/same.mjs <old worklet>` bit-identical for every hook patch, scorecard +0.0, the dump
    before/after equal, every key in data/hooks.json, worlds and TODAY resolves.
 2. **DONE v1.994. The HOOK bank list** (by role, 8 x 8) and the dealer/worlds reading it instead of their own lists.
-3. **The other layers' sounds as entries**, one layer per stage (keys and strings first), same gate (page-side
+3. **DONE v1.995. The other layers' sounds as entries**, one layer per stage (keys and strings first), same gate (page-side
    engines need the Chrome render on CI), each with its bank list.
 4. **TWEAK picker shows the layer's bank** (8 x 8). SGT_HINTS updated.
 5. **LOAD BANK** (port `tools/juno/tal.mjs`, later .syx), user entries, level trim on load.

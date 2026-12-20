@@ -106,12 +106,13 @@ const dxPrep = v => {
   if (v.dx64) v.dx = Array.from(atob(v.dx64), c => c.charCodeAt(0));
 };
 const SOUND_ENGINES = {
-  hook: { worklet: true, prep: dxPrep },
-  dx: { worklet: true, prep: dxPrep },
+  hook: { hook: true, worklet: true, prep: dxPrep },
+  dx: { hook: true, worklet: true, prep: dxPrep },
   /* v1.173 the two FM clavs (Wim: cheesy, abrasive, boring) are a real clavinet: FUNK CLAV (auto-wah) and CLAV PHASE.
      v1.807 they play off the worklet path, so the performance layer reaches them here: the same timing offset, the
      accent as a velocity tilt (accents only add: the tilt never goes below the shipped level) */
   clav: {
+    hook: true,
     prep: dxPrep,
     play(k, t, m, len, op, { perf, dbl, lay, live }) {
       const ct = perf ? t + perf.off / 1000 : t,
@@ -124,12 +125,20 @@ const SOUND_ENGINES = {
   /* v1.170 HOUSE PIANO (Wim: not a good house piano): the real M1-style house piano, in octaves like on the records,
      through the hook's channel. Lighter than the chord piano: 7 partials, one voice per note */
   hpiano: {
+    hook: true,
     prep: dxPrep,
     play(k, t, m, len, op, { live }) {
       housePianoNote(t, m, Math.max(0.25, len || 0.3), Math.min(1, (op.vel || 0.9) * live));
       return { stop() {} };
     }
-  }
+  },
+  /* the other layers' voices (stage 3): each layer plays its sounds through its own voice code, which reads the
+     entry's values through the views (STRP, GTRP, TRIM ...). Labels for now: routing a layer's dispatch through
+     play() is the next step for that layer, when it is touched */
+  str: { page: true },
+  gtr: { page: true },
+  bass: { worklet: true },
+  keys: { page: true }
 };
 /* the views the rest of the app reads (built once, here; HOOK2's key order = SND's order, SOUNDS.lead follows it) */
 const HOOK2 = {},
@@ -141,6 +150,7 @@ const HOOK2 = {},
 for (const [k, s] of Object.entries(SND)) {
   const eng = SOUND_ENGINES[s.e];
   if (!eng) throw new Error('sound ' + k + ': no engine ' + s.e);
+  if (!eng.hook) continue;
   if (eng.prep) eng.prep(s.v);
   HOOK2[k] = s.v;
   if (s.trim) LEAD_TRIM_323[k] = s.trim;
@@ -184,3 +194,793 @@ const LEAD_SKIP = Object.keys(SND).filter(k => SND[k].nodeal),
   WARM_SND = Object.keys(SND).filter(k => SND[k].warm);
 /* the entry of a sound key (old ids go through hkMap first) */
 const sndEntry = k => SND[k] || null;
+/* the other layers (stage 3): an entry key is '<part>/<id>' (the id a groove stores for that part, e.g. S.strSnd
+   'solina' -> 'hstr/solina'), so the same id on two layers (bass and strings 'juno') stays two sounds. The old tables
+   are views: sndView(part, field) = {id: value} of that layer's entries, sndList(part, flag) = the ids that carry it,
+   in the entries' order; bankRows(part) = SOUNDS.<part>, the layer's bank members in the entries' order (the deal's
+   order, kept). */
+const sndLayer = p => Object.keys(SND).filter(k => k.startsWith(p + '/'));
+function sndView(p, f) {
+  const o = {};
+  for (const k of sndLayer(p)) if (SND[k][f] !== undefined) o[k.slice(p.length + 1)] = SND[k][f];
+  return o;
+}
+const sndList = (p, f) => sndLayer(p).filter(k => SND[k][f]).map(k => k.slice(p.length + 1));
+const bankRows = p => sndLayer(p).filter(k => bankHas(p, k)).map(k => [k.slice(p.length + 1), SND[k].n]);
+/* ===== STRINGS (hstr) sounds =====
+   rig = the voice settings (was STRP), trim dB (TRIM.hstr), lpm = the filter multiplier (LPMUL.hstr), lv = level per
+   kind of move (STR_LV), lean = the deal lean (DEAL_CUR.hstr), flags body (STR_BODY: the wooden body EQ), sus
+   (STR_SUSTAINING), decay (STR_DECAYING), nodeal (HSTR_SKIP). Entries not in the bank: the ANSWER seats
+   (pbrstab, porgstab, pgtrlick, parpsyn: their cards bring them). */
+Object.assign(SND, {
+  'hstr/solina': {
+    e: 'str',
+    n: "SOLINA",
+    rig: { reg: 0.55, a: 0.08, ens: [0.55, 0.45], hsP: { a: 0.06, reg: 0.48, vib: 0.14, g: 1.1 } } /* v1.549 shimmer machine */ /* v1.758 reg/hsP = the preview's B side; ens [0.85, 0.85] -> [0.55, 0.45] and hsP g 1.35 -> 1.1 are the measured repair (see strP) */,
+    trim: 3.2 /* v1.758 measured solina repair: parity with philly (was 1.3, part of why it read faint) */,
+    lv: { sw: -5.1, li: -2.7, hi: -1.7 },
+    sus: 1,
+    lean: -0.3
+  },
+  'hstr/philly': {
+    e: 'str',
+    n: "PHILLY STRINGS",
+    rig: { reg: 0.36, a: 0.2, ens: [0.4, 0.3], hsP: { a: 0.12, reg: 0.36, vib: 0.18, g: 1.4 } },
+    trim: 3.2,
+    lv: { sw: -5.7, li: -5.1, hi: -4.4 },
+    body: 1,
+    sus: 1
+  },
+  'hstr/obx': {
+    e: 'str',
+    n: "OB-X",
+    rig: { reg: 0.74, a: 0.012, ens: [0.1, 0.1], hsP: { a: 0.01, reg: 0.58, vib: 0.03, g: 1.55 } } /* v1.0: OB-X and POLYSIX keep their fundamental (they played only the octaves above the written note, a thin whistle once the filter opened) */ /* v1.549 stab strings */,
+    trim: 0.7,
+    lpm: 0.75,
+    lv: { sw: -3, li: -1.2, hi: -2.7 },
+    sus: 1
+  },
+  'hstr/juno': {
+    e: 'str',
+    n: "JUNO STRINGS",
+    rig: { reg: 0.26, a: 0.45, ens: [1, 1], hsP: { a: 0.2, reg: 0.28, vib: 0.04, g: 1.15 } } /* v1.549 deep chorus pad-strings */,
+    trim: 3.3,
+    lv: { sw: -4.4, li: -4.6, hi: -4.7 },
+    sus: 1,
+    lean: -0.4
+  },
+  'hstr/polysix': {
+    e: 'str',
+    n: "POLYSIX",
+    rig: { reg: 0.6, a: 0.18, ens: [0.6, 1], hsP: { a: 0.1, reg: 0.5, vib: 0.16, g: 1.4 } } /* v1.549 fast shimmer swell */,
+    trim: 3.2,
+    lpm: 0.85,
+    lv: { sw: -4.9, li: -3.9, hi: -4.4 },
+    sus: 1,
+    lean: -0.35
+  },
+  'hstr/violins': {
+    e: 'str',
+    n: "HIGH VIOLINS",
+    rig: { reg: 0.29, a: 0.16, oct: 1, ens: [0.25, 0.4], hsP: { a: 0.08, reg: 0.31, vib: 0.3, g: 1.4 } } /* v1.549 bowed vibrato bloom */,
+    trim: 2.6 /* v1.171 Wim: a bit too quiet */,
+    lv: { sw: -7.5, li: -5.1, hi: -6.3 },
+    body: 1,
+    sus: 1
+  },
+  'hstr/pizz': {
+    e: 'str',
+    n: "PIZZICATO",
+    rig: {
+    reg: 0.5,
+    a: 0.14,
+    stab: (t, ci, n, g) => n.forEach((m, i) => pluckNote(t + i * 0.006, m, 0.55, 0.985, 0.45, 0.09 * g)),
+    line: (t, m, len, g) => pluckNote(t, m, 0.55, 0.985, 0.45, 0.12 * g),
+    swell: (t, ci, secs, g) => {
+      const n = strSwellNotes(ci),
+        st = Math.max(0.09, sd()),
+        k = Math.max(2, Math.round(secs / st));
+      for (let i = 0; i < k; i++)
+        n.forEach((m, j) =>
+          pluckNote(t + i * st + j * 0.004, m + 12, 0.5, 0.985, 0.3, 0.05 * g * (0.35 + (0.65 * i) / (k - 1)))
+        );
+    }
+  } /* v1.0: the four special sounds are themselves in every move. g = level. swell(t, ci, secs, g): pizzicato and glass repeat and grow, the harp rolls up and back down */,
+    trim: 7.4 /* v1.167 more forward */,
+    lv: { sw: 0.8, li: 6, hi: -3.2 },
+    body: 1,
+    decay: 1
+  },
+  'hstr/orch': {
+    e: 'str',
+    n: "ORCH HIT",
+    rig: { reg: 0.62, a: 0.14, stab: (t, ci, n, g) => orchHit(t, ci, g) },
+    trim: 1.7,
+    lpm: 0.9,
+    lv: { sw: -4.4, li: -3.2, hi: -17.5 },
+    sus: 1
+  },
+  'hstr/harp': {
+    e: 'str',
+    n: "HARP",
+    rig: {
+    reg: 0.5,
+    a: 0.2,
+    stab: (t, ci, n, g) => {
+      const pcs = chordNotes(ci, 48, true).map(x => x % 12);
+      let k = 0;
+      for (let m = 60; m <= 84; m++) if (pcs.includes(m % 12)) harpNote(t + 0.055 * k++, m, 0.028 * g, 1.8);
+    },
+    line: (t, m, len, g) => harpNote(t, m, 0.04 * g, 2.2),
+    swell: (t, ci, secs, g) => {
+      const pcs = chordNotes(ci, 48, true).map(x => x % 12),
+        up = [];
+      for (let m = 57; m <= 88; m++) if (pcs.includes(m % 12)) up.push(m);
+      const seq = [...up, ...up.slice(1, -1).reverse()],
+        st = Math.max(0.05, secs / seq.length);
+      seq.forEach((m, i) =>
+        harpNote(t + i * st, m, 0.03 * g * (0.55 + 0.45 * Math.sin((Math.PI * i) / (seq.length - 1))), 1.6)
+      );
+    }
+  } /* v1.0 harp: a clean, exactly tuned pluck (was a noisy plucked-noise loop that went out of tune up high); the chord is a soft upward sweep over about 2 octaves */,
+    trim: -1.5,
+    lv: { sw: 2.7, li: 9.3, hi: -1.2 },
+    decay: 1,
+    lean: 0.3
+  },
+  'hstr/glass': {
+    e: 'str',
+    n: "GLASS",
+    rig: {
+    reg: 0.6,
+    a: 0.14,
+    stab: (t, ci, n, g) => n.forEach(m => bellNote(t, m + 12, 0.05 * g)),
+    line: (t, m, len, g) => bellNote(t, m, 0.07 * g),
+    swell: (t, ci, secs, g) => {
+      const n = strSwellNotes(ci),
+        st = Math.max(0.18, sd() * 2),
+        k = Math.max(2, Math.round(secs / st));
+      for (let i = 0; i < k; i++) bellNote(t + i * st, n[i % n.length] + 12, 0.045 * g * (0.3 + (0.7 * i) / (k - 1)));
+    }
+  },
+    trim: 2.5,
+    lpm: 0.9,
+    lv: { sw: -0.6, li: -2.5, hi: -4.8 },
+    decay: 1
+  },
+  'hstr/pstr': {
+    e: 'str',
+    n: "SOFT STRINGS",
+    rig: { pk: 'pstr', a: 0.42, sh: 0.12 } /* v1.167 Wim: most strings too samey and safe. Each one pushed further its own way: SOFT STRINGS darker and slower, OB-X punchy and bright,
+     JUNO lush and dark with a deep chorus, POLYSIX a slow swell with a fast shimmer, HIGH VIOLINS thinner and bowed, BRASS SECTION a real brass swell */ /* v1.564 strings still harsh */ /* v1.526 Wim: strings alike and piercing: sheen halved */ /* v1.758 sheen .18 -> .12: the PATCH PREVIEW B side, promoted */,
+    trim: 6.9,
+    lv: { sw: -6.6, li: 2.8, hi: -3.2 },
+    body: 1,
+    sus: 1,
+    lean: 0.3
+  },
+  'hstr/pstrhi': {
+    e: 'str',
+    n: "SOFT HIGH STRINGS",
+    rig: { pk: 'pstrhi', a: 0.2, oct: 1, sh: 0.08 },
+    trim: 5.4,
+    lv: { sw: -5, li: 1.5, hi: -7.4 },
+    body: 1,
+    sus: 1
+  },
+  'hstr/pbrsec': {
+    e: 'str',
+    n: "BRASS SECTION",
+    rig: { pk: 'pbrsec', a: 0.05, sh: 0.4 },
+    trim: 4.5,
+    lv: { sw: -2.5, li: 3.1, hi: -7 },
+    sus: 1
+  },
+  'hstr/pfmstr': {
+    e: 'str',
+    n: "GLASSY STRINGS",
+    rig: { pk: 'pfmstr', a: 0.25, sh: 0.35 },
+    trim: 3.1,
+    lv: { sw: -6.3, li: 4.4, hi: -1.6 },
+    sus: 1,
+    nodeal: 1
+  },
+  'hstr/spicc': {
+    e: 'str',
+    n: "SPICCATO",
+    rig: {
+    reg: 0.5,
+    a: 0.14,
+    /* a stab: the chord bowed short; a held chord or swell: bouncing 8ths on the chord tones, growing (the Philly ostinato) */
+    stab: (t, ci, n, g) => n.forEach((m, i) => spiccNote(t + i * 0.004, m, 0.05 * g, 0.16)),
+    line: (t, m, len, g) => spiccNote(t, m, 0.07 * g, Math.min(0.22, len || 0.15)),
+    swell: (t, ci, secs, g) => {
+      const n = strSwellNotes(ci),
+        st = Math.max(0.12, sd() * 2),
+        k = Math.max(2, Math.round(secs / st));
+      for (let i = 0; i < k; i++) spiccNote(t + i * st, n[i % n.length], 0.05 * g * (0.4 + (0.6 * i) / (k - 1)), 0.13);
+    }
+  },
+    trim: 7 /* v1.169 measured */,
+    lv: { sw: 0, li: 1.8, hi: -4 },
+    decay: 1
+  },
+  'hstr/marimba': {
+    e: 'str',
+    n: "MARIMBA",
+    rig: {
+    reg: 0.5,
+    a: 0.14,
+    stab: (t, ci, n, g) => n.forEach((m, i) => marimbaNote(t + i * 0.012, m, 0.09 * g)),
+    line: (t, m, len, g) => marimbaNote(t, m, 0.12 * g),
+    /* a swell is a marimba roll: fast repeats on the chord tones, growing */
+    swell: (t, ci, secs, g) => {
+      const n = strSwellNotes(ci),
+        st = Math.max(0.1, sd()),
+        k = Math.max(2, Math.round(secs / st));
+      for (let i = 0; i < k; i++) marimbaNote(t + i * st, n[i % n.length], 0.07 * g * (0.3 + (0.7 * i) / (k - 1)));
+    }
+  },
+    trim: -1,
+    lv: { sw: 0, li: 3.9, hi: -3.6 },
+    decay: 1
+  },
+  'hstr/celesta': {
+    e: 'str',
+    n: "CELESTA",
+    rig: {
+    reg: 0.6,
+    a: 0.14,
+    stab: (t, ci, n, g) => n.forEach((m, i) => celestaNote(t + i * 0.01, m, 0.05 * g)),
+    line: (t, m, len, g) => celestaNote(t, m, 0.07 * g),
+    swell: (t, ci, secs, g) => {
+      const n = strSwellNotes(ci),
+        st = Math.max(0.12, sd() * 2),
+        k = Math.max(2, Math.round(secs / st));
+      for (let i = 0; i < k; i++) celestaNote(t + i * st, n[i % n.length], 0.05 * g * (0.4 + (0.6 * i) / (k - 1)));
+    }
+  },
+    trim: -1.5,
+    lv: { sw: 0, li: 0, hi: 0 },
+    decay: 1
+  },
+  'hstr/pbrstab': {
+    e: 'str',
+    rig: { pk: 'pbrstab', a: 0.004, sh: 0.25 } /* BRASS STAB: the seat's sound (not in the sound list: the brass card brings it) */,
+    trim: 4.5,
+    lv: { sw: -2.5, li: 3.1, hi: -7 }
+  },
+  'hstr/porgstab': {
+    e: 'str',
+    rig: { pk: 'porgstab', a: 0.003, sh: 0.2 } /* THE SEATS: ORGAN STAB, GUITAR LICK, SYNTH ARP (the cards bring them) */,
+    trim: 4,
+    lv: { sw: -2.5, li: 3.1, hi: -7 }
+  },
+  'hstr/pgtrlick': {
+    e: 'str',
+    rig: { pk: 'pgtrlick', a: 0.001, sh: 0.15 },
+    trim: 4.5,
+    lv: { sw: -2.5, li: 3.1, hi: -7 }
+  },
+  'hstr/parpsyn': {
+    e: 'str',
+    rig: { pk: 'parpsyn', a: 0.002, sh: 0.18 },
+    trim: 4,
+    lv: { sw: -2.5, li: 3.1, hi: -7 }
+  }
+});
+BANKS.hstr = [
+  ["STRING MACHINES", ['hstr/solina', 'hstr/juno', 'hstr/polysix', 'hstr/obx', null, null, null, null]],
+  ["ORCHESTRA", ['hstr/philly', 'hstr/violins', 'hstr/pstr', 'hstr/pstrhi', 'hstr/orch', null, null, null]],
+  ["SYNTH + FM STRINGS", ['hstr/pfmstr', 'hstr/glass', null, null, null, null, null, null]],
+  ["BRASS", ['hstr/pbrsec', null, null, null, null, null, null, null]],
+  ["PLUCKED + SHORT", ['hstr/pizz', 'hstr/spicc', 'hstr/harp', null, null, null, null, null]],
+  ["MALLETS + BELLS", ['hstr/marimba', 'hstr/celesta', null, null, null, null, null, null]]
+];
+Object.assign(LPMUL.hstr, sndView('hstr', 'lpm'));
+const HSTR_SKIP = sndList('hstr', 'nodeal');
+/* the strat string settings the guitar rigs spread (was in 44f-patch-data.js) */
+const STRAT = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 };
+/* ===== GUITAR (chank) sounds =====
+   rig = the guitar rig (was GTRP), trim dB (TRIM.chank), lpm (LPMUL.chank), amp = its own amp (GTR_AMP_RIG; none =
+   tube), lean (DEAL_CUR.chank), fav (GTR_FAV: the effected sounds Wim kept, dealt more). */
+Object.assign(SND, {
+  'chank/strat': {
+    e: 'gtr',
+    n: "STRAT",
+    rig: { g: { ...STRAT, pos: 0.2 }, hp: 300, pk: [2600, 6], lp: 7500, pu: [0.22, -0.45], cab: 1.3 } /* v1.164 the guitar sounds sounded alike: the amp's speaker roll-off (one for all) hid their differences. cab = how bright the speaker is per sound,
+     the tele twangs (pick near the bridge), the strat quacks, the muted one is dark and chunky, WAH goes wakka-wakka with every stroke */,
+    trim: 4.0
+  },
+  'chank/tele': {
+    e: 'gtr',
+    n: "TELE",
+    rig: {
+    g: { b: 0.95, mb: 0.78, damp: 0.8, ring: 0.15, mute: 0.03, st: 0.3, pos: 0.07 },
+    hp: 360,
+    pk: [3300, 7],
+    lp: 8500,
+    pu: [0.14, -0.55],
+    cab: 1.45
+  },
+    trim: 7.1 /* v1.164 re-matched after each sound got its own speaker brightness */,
+    lpm: 0.8,
+    amp: 'tweed'
+  },
+  'chank/jazz': {
+    e: 'gtr',
+    n: "JAZZ BOX",
+    rig: {
+    g: { b: 0.6, mb: 0.5, damp: 0.7, ring: 0.22, mute: 0.04, st: 0.25, pos: 0.34 },
+    hp: 180,
+    pk: [1200, 3],
+    lp: 3800,
+    pu: [0.6, 0.35],
+    dbl: 0.35,
+    cab: 0.8
+  },
+    trim: 6.2,
+    amp: 'jc'
+  },
+  'chank/muted': {
+    e: 'gtr',
+    n: "TIGHT MUTE",
+    rig: { g: { b: 0.68, mb: 0.55, damp: 0.66, ring: 0.03, mute: 0.014, st: 0.27, pos: 0.38 }, hp: 220, pk: [1300, 5], lp: 4800, cab: 0.6 },
+    trim: 7.3,
+    amp: 'desk'
+  },
+  'chank/wah': {
+    e: 'gtr',
+    n: "WAH",
+    rig: { g: { ...STRAT, pos: 0.16 }, hp: 340, pk: [1900, 6], lp: 6200, wah: 'sync', cab: 1.1 } /* v1.528 guitar sounds alike: each preset one clear trait */,
+    trim: 6.1,
+    lpm: 1.2,
+    fav: 1,
+    lean: -0.3
+  },
+  'chank/env': {
+    e: 'gtr',
+    n: "ENVELOPE",
+    rig: { g: { ...STRAT, b: 0.92, pos: 0.28 }, hp: 260, pk: [1500, 5], lp: 5600, wah: 'env', cab: 0.95 },
+    trim: 4.7,
+    lpm: 1.2,
+    amp: 'tweed',
+    lean: -0.3
+  },
+  'chank/phase': {
+    e: 'gtr',
+    n: "PHASE 90",
+    rig: { g: { ...STRAT, ring: 0.24 }, hp: 280, pk: [3200, 3], lp: 8200, ph: 1, cab: 1.35 },
+    trim: 3.2,
+    fav: 1,
+    lean: 0.3
+  },
+  'chank/chorus': {
+    e: 'gtr',
+    n: "CHORUS",
+    rig: { g: { ...STRAT, b: 0.8, ring: 0.26, pos: 0.32 }, hp: 240, pk: [1700, 3], lp: 6000, ch: [0.0045, 0.95], cab: 1.0 },
+    trim: 5.6,
+    amp: 'jc'
+  },
+  'chank/twelve': {
+    e: 'gtr',
+    n: "12-STRING",
+    rig: {
+    g: { ...STRAT, b: 0.92, ring: 0.2, st: 0.29 },
+    hp: 300,
+    pk: [3000, 5],
+    lp: 9000,
+    ch: [0.003, 0.6],
+    voicing: 'twelve',
+    cab: 1.5,
+    pu: [0.18, -0.4]
+  },
+    trim: 4.2,
+    lpm: 0.85,
+    amp: 'jc'
+  },
+  'chank/wahphase': {
+    e: 'gtr',
+    n: "WAH PHASE",
+    rig: { g: { ...STRAT, pos: 0.12 }, hp: 360, pk: [2200, 6], lp: 6800, wah: 'step', ph: 0.7, cab: 1.2 } /* v0.185: more effected guitars, since Wim kept WAH and PHASE 90 */,
+    trim: 3.0,
+    fav: 1
+  },
+  'chank/phasechorus': {
+    e: 'gtr',
+    n: "PHASE CHORUS",
+    rig: { g: { ...STRAT, b: 0.86, ring: 0.18 }, hp: 280, pk: [2600, 4], lp: 7500, ph: 0.8, ch: [0.004, 0.7] },
+    trim: 2.2,
+    amp: 'jc',
+    fav: 1
+  },
+  'chank/envphase': {
+    e: 'gtr',
+    n: "ENV PHASE",
+    rig: { g: { ...STRAT, b: 0.9 }, hp: 300, pk: [2600, 4], lp: 8000, wah: 'env', ph: 0.6 },
+    trim: 3.5,
+    amp: 'tweed',
+    fav: 1
+  },
+  'chank/telephase': {
+    e: 'gtr',
+    n: "TELE PHASE",
+    rig: {
+    g: { b: 0.93, mb: 0.76, damp: 0.8, ring: 0.15, mute: 0.03, st: 0.3, pos: 0.14 },
+    hp: 320,
+    pk: [2900, 5],
+    lp: 8500,
+    ph: 0.85
+  },
+    trim: 4.3,
+    amp: 'tweed',
+    fav: 1
+  },
+  'chank/octave': {
+    e: 'gtr',
+    rig: {
+    g: { b: 0.75, mb: 0.6, damp: 0.8, ring: 0.18, mute: 0.05, st: 0.27 },
+    hp: 200,
+    pk: [1800, 3],
+    lp: 5000,
+    voicing: 'oct',
+    pu: [0.5, 0.3],
+    dbl: 0.4
+  },
+    trim: 4.5
+  }
+});
+BANKS.chank = [
+  ["CLEAN", ['chank/strat', 'chank/tele', 'chank/jazz', 'chank/muted', null, null, null, null]],
+  ["WAH + ENVELOPE", ['chank/wah', 'chank/env', 'chank/wahphase', 'chank/envphase', null, null, null, null]],
+  ["PHASE + CHORUS", ['chank/phase', 'chank/chorus', 'chank/phasechorus', 'chank/telephase', 'chank/twelve', null, null, null]]
+];
+Object.assign(LPMUL.chank, sndView('chank', 'lpm'));
+/* ===== BASS sounds =====
+   trim dB (TRIM.bass), lpm (LPMUL.bass), bite = the bite drive's share (BITE_SND; 'pick' is an old id kept as it was),
+   lean (DEAL_CUR.bass). The voices' envelopes live in the worklet (BENV, mi-worklet.js): engine internals. */
+Object.assign(SND, {
+  'bass/boogie': {
+    e: 'bass',
+    n: "BOOGIE MINI",
+    trim: 0.5
+  },
+  'bass/sh101': {
+    e: 'bass',
+    n: "SH-101",
+    trim: 2
+  },
+  'bass/obx': {
+    e: 'bass',
+    n: "OB-X FAT",
+    trim: 2
+  },
+  'bass/muted': {
+    e: 'bass',
+    n: "MUTED PICK",
+    trim: 8.9
+  },
+  'bass/mutedx': {
+    e: 'bass',
+    n: "REAL MUTED PICK" /* v1.433 the new string model with the string in front (Wim's pick in COMPARE); MUTED PICK keeps its old sound */,
+    trim: 8.9
+  },
+  'bass/odyssey': {
+    e: 'bass',
+    n: "ARP ODYSSEY",
+    trim: 4.6
+  },
+  'bass/organ': {
+    e: 'bass',
+    n: "ORGAN BASS"
+  },
+  'bass/round': {
+    e: 'bass',
+    n: "FINGER P-BASS",
+    trim: -1,
+    lean: 0.3
+  },
+  'bass/steel': {
+    e: 'bass',
+    n: "PICK BASS",
+    trim: 5.3 /* v1.433 Wim: the new PICK BASS sounded too loud (same measured level, brighter attack): -1.5 dB */,
+    lpm: 0.85
+  },
+  'bass/slap': {
+    e: 'bass',
+    n: "SLAP",
+    trim: 6.7,
+    lpm: 0.9,
+    bite: 0.25
+  },
+  'bass/moog': {
+    e: 'bass',
+    n: "MOOG",
+    trim: 2,
+    lean: -0.35
+  },
+  'bass/fm': {
+    e: 'bass',
+    n: "DX BASS",
+    trim: -1.1,
+    lpm: 0.85
+  },
+  'bass/saw': {
+    e: 'bass',
+    n: "ITALO SAW",
+    trim: 4.6,
+    lpm: 0.7
+  },
+  'bass/juno': {
+    e: 'bass',
+    n: "JUNO SUB",
+    bite: 0.4
+  },
+  'bass/taurus': {
+    e: 'bass',
+    n: "TAURUS",
+    trim: 1.5,
+    bite: 0.5
+  },
+  'bass/sub': {
+    e: 'bass',
+    n: "DEEP SUB",
+    trim: -4.9,
+    bite: 0.3,
+    lean: 0.3
+  },
+  'bass/vabass': {
+    e: 'bass',
+    n: "VA BASS",
+    trim: 1.6
+  },
+  'bass/wobble': {
+    e: 'bass',
+    n: "WOBBLE BASS",
+    trim: 2
+  },
+  'bass/seq': {
+    e: 'bass',
+    n: "SEQUENCER BASS",
+    trim: 2
+  },
+  'bass/plfm': {
+    e: 'bass',
+    n: "PLAITS FM BASS",
+    trim: 4.5 /* v1.785 Wim: the fixed FM bass (weight moved low) is much better but too quiet: +2 dB */,
+    bite: 0.3
+  },
+  'bass/flat': {
+    e: 'bass',
+    n: "FLATWOUND" /* v1.429 the round body with a dull flatwound string (mi-worklet.js BassStrings) */
+  },
+  'bass/vasyncb': {
+    e: 'bass',
+    trim: 4.5
+  },
+  'bass/sync': {
+    e: 'bass',
+    trim: 2.5
+  },
+  'bass/pick': {
+    e: 'bass',
+    bite: 0.35
+  }
+});
+BANKS.bass = [
+  ["FINGER + PICK", ['bass/round', 'bass/flat', 'bass/steel', 'bass/muted', 'bass/mutedx', 'bass/slap', null, null]],
+  ["MINI + MOOG", ['bass/boogie', 'bass/moog', 'bass/odyssey', 'bass/taurus', null, null, null, null]],
+  ["POLY + SAW", ['bass/obx', 'bass/sh101', 'bass/saw', 'bass/seq', 'bass/vabass', 'bass/wobble', null, null]],
+  ["SUB + FM + ORGAN", ['bass/juno', 'bass/sub', 'bass/fm', 'bass/plfm', 'bass/organ', null, null, null]]
+];
+Object.assign(LPMUL.bass, sndView('bass', 'lpm'));
+Object.assign(BITE_SND, sndView('bass', 'bite'));
+/* ===== KEYS sounds =====
+   char = [drive, low-mid body dB] (KEYS_CHAR), trim dB (TRIM.keys), lpm (LPMUL.keys), pk = the worklet's keys voice
+   (PKEYS), space = the reverb send default (KSPACE_DEF), amp = [knob, trem share, drive share] (KAMP_DEF), ph = the
+   phaser default (KPH_DEF), skip = pattern steps it leaves out (KEYS_SKIP), lean (DEAL_CUR.keys); flags sus (SUSTAIN:
+   held pad sounds), ep (KM_EP = KFX_EP: the electric pianos), clav (KM_CLAV), piano (KFX_PIANO), roll (KROLL_SET),
+   wide (KWIDE_SET). Still in place, on purpose: KEYFN (the voice dispatch: the keys engine's own code),
+   KEYS_FAM and BED_KEYS_SND (dealer lists whose order and repeats are the deal), 45-sounds.js's inline phaser table. */
+Object.assign(SND, {
+  'keys/rhodes': {
+    e: 'keys',
+    n: "RHODES",
+    char: [0.38, 1],
+    space: 0.4,
+    amp: [0.5, 1, 0.7],
+    ph: 0.3,
+    ep: 1,
+    roll: 1,
+    wide: 1
+  },
+  'keys/wurli': {
+    e: 'keys',
+    n: "WURLI",
+    char: [0.48, 1.5],
+    lpm: 0.9,
+    space: 0.35,
+    amp: [0.4, 0.45, 0.8] /* it has its own valve tremolo (tremBus): AMP adds less swing */,
+    ph: 0.25,
+    ep: 1,
+    roll: 1
+  },
+  'keys/dxep': {
+    e: 'keys',
+    n: "DX E.PIANO",
+    char: [0.45, 2],
+    trim: -3,
+    lpm: 0.8,
+    space: 0.4,
+    amp: [0.4, 1, 0.6],
+    ep: 1,
+    roll: 1
+  },
+  'keys/piano': {
+    e: 'keys',
+    n: "HOUSE PIANO",
+    char: [0.42, 2.5],
+    trim: 4,
+    space: 0.25,
+    amp: [0.3, 0, 0.6],
+    piano: 1,
+    roll: 1,
+    wide: 1
+  },
+  'keys/m1piano': {
+    e: 'keys',
+    n: "M1 PIANO",
+    char: [0.48, 2.5],
+    trim: 7.3,
+    lpm: 2.4,
+    space: 0.25,
+    amp: [0.25, 0, 0.6],
+    lean: 0.3,
+    piano: 1,
+    roll: 1,
+    wide: 1
+  },
+  'keys/bitstr': {
+    e: 'keys',
+    n: "8-BIT STRINGS",
+    char: [0.05, 0],
+    trim: 5.5,
+    lpm: 2,
+    space: 0.5
+  },
+  'keys/clav': {
+    e: 'keys',
+    n: "CLAVINET",
+    char: [0.52, 1],
+    trim: 1.1,
+    lpm: 0.8,
+    space: 0.2,
+    amp: [0, 0, 0.8],
+    skip: [7],
+    clav: 1,
+    roll: 1
+  },
+  'keys/organ': {
+    e: 'keys',
+    n: "M1 ORGAN",
+    char: [0.52, 1.5],
+    trim: 7,
+    lpm: 0.75,
+    space: 0.35
+  },
+  'keys/meanorgan': {
+    e: 'keys',
+    n: "MEAN ORGAN" /* v1.468 */,
+    space: 0.3
+  },
+  'keys/vibes': {
+    e: 'keys',
+    n: "VIBES",
+    char: [0.32, 1],
+    trim: -2.3,
+    space: 0.45,
+    lean: 0.3,
+    roll: 1
+  },
+  'keys/brass': {
+    e: 'keys',
+    n: "OB BRASS",
+    char: [0.3, 0],
+    trim: 7,
+    lpm: 0.6,
+    space: 0.3,
+    skip: [6]
+  },
+  'keys/pad': {
+    e: 'keys',
+    n: "JUNO PAD",
+    char: [0.15, 0],
+    trim: 3.3 /* v1.783 fix-keys: +6 dB, the pad was buried; kept by ear v1.785 */,
+    space: 0.55,
+    ph: 0.4,
+    sus: 1
+  },
+  'keys/choir': {
+    e: 'keys',
+    n: "CHOIR PAD",
+    char: [0.12, -2] /* v1.305 less low-mid body: it sat on the bass and the guitar */,
+    trim: -4.2 /* v1.554 CHOIR PAD 2.8 stars: sits behind, a colour not a layer */,
+    space: 0.6,
+    lean: -0.3,
+    sus: 1
+  },
+  'keys/strings': {
+    e: 'keys',
+    n: "STRING MACHINE",
+    char: [0.12, -2.5] /* v1.205 STRING MACHINE less Juno: thinner body, cleaner, like a divide-down string machine */,
+    trim: 0.1 /* v1.785: +5 dB (the v1.783 fix-keys +9 was too loud by ear). Was -4.9:  v1.209 the brighter STRING MACHINE (v1.205) came out 2.8 dB hotter against the Rhodes than before: matched back */,
+    space: 0.55,
+    ph: 0.75,
+    sus: 1
+  },
+  'keys/fmep': {
+    e: 'keys',
+    n: "PHASER E.PIANO" /* v1.307 was FM E.PIANO, too close to DX E.PIANO: now the classic disco swirl, a deep slow phaser and more bite */,
+    char: [0.62, 1.5],
+    trim: -7.6,
+    pk: 'kfmep',
+    space: 0.4,
+    amp: [0.4, 1, 0.6],
+    ph: 1,
+    ep: 1,
+    roll: 1
+  },
+  'keys/fmclav': {
+    e: 'keys',
+    n: "DIRTY CLAV" /* v1.307 was FM CLAV, too close to CLAVINET: now driven hard with a fat body, a funk clav through an amp */,
+    char: [0.85, 3],
+    trim: 0.6,
+    pk: 'kfmclav',
+    space: 0.2,
+    amp: [0, 0, 0.8],
+    ph: 0.2,
+    skip: [7],
+    clav: 1,
+    roll: 1
+  },
+  'keys/vapoly': {
+    e: 'keys',
+    n: "POLY SYNTH",
+    char: [0.48, 1],
+    trim: -0.4,
+    pk: 'kvapoly',
+    space: 0.35,
+    skip: [6]
+  },
+  'keys/vasyncs': {
+    e: 'keys',
+    n: "DEEP STAB",
+    char: [0.4, 1],
+    trim: -3.8,
+    pk: 'kdeep',
+    space: 0.25,
+    skip: [6]
+  },
+  'keys/squelch': {
+    e: 'keys',
+    n: "SQUELCH STAB",
+    char: [0.55, 0],
+    trim: -9.5,
+    pk: 'ksquelch',
+    space: 0.2,
+    lean: 0.3
+  }
+});
+BANKS.keys = [
+  ["ELECTRIC PIANOS", ['keys/rhodes', 'keys/wurli', 'keys/dxep', 'keys/fmep', null, null, null, null]],
+  ["PIANOS", ['keys/piano', 'keys/m1piano', null, null, null, null, null, null]],
+  ["ORGANS", ['keys/organ', 'keys/meanorgan', null, null, null, null, null, null]],
+  ["CLAVS + MALLETS", ['keys/clav', 'keys/fmclav', 'keys/vibes', null, null, null, null, null]],
+  ["SYNTH STABS", ['keys/brass', 'keys/vapoly', 'keys/vasyncs', 'keys/squelch', null, null, null, null]],
+  ["PADS + STRINGS", ['keys/pad', 'keys/strings', 'keys/bitstr', 'keys/choir', null, null, null, null]]
+];
+Object.assign(KEYS_CHAR, sndView('keys', 'char'));
+Object.assign(LPMUL.keys, sndView('keys', 'lpm'));
+Object.assign(PKEYS, sndView('keys', 'pk'));
+Object.assign(KEYS_SKIP, sndView('keys', 'skip'));
+/* ===== LAYER ENTRIES END ===== */

@@ -1347,10 +1347,10 @@ const DEAL_CUR = {
     warmbrass: 0.35,
     housepiano: 0.35
   },
-  hstr: { juno: -0.4, polysix: -0.35, solina: -0.3, pstr: 0.3, harp: 0.3 },
-  bass: { moog: -0.35, round: 0.3, sub: 0.3 },
-  chank: { wah: -0.3, env: -0.3, phase: 0.3 },
-  keys: { choir: -0.3, m1piano: 0.3, squelch: 0.3, vibes: 0.3 }
+  hstr: sndView('hstr', 'lean'),
+  bass: sndView('bass', 'lean'),
+  chank: sndView('chank', 'lean'),
+  keys: sndView('keys', 'lean')
 };
 /* v1.778 CORPUS FIX: REST_P holds the per-world chances of resting a first,
    second and third bar of a dealt hook — expectations tuned to each sound world's record
@@ -1650,8 +1650,8 @@ function dealInsert(cands, replaced, must) {
    glass 2.5). A card is sustained-class by its written length profile: at
    least half of its line/swell/ost steps are notes of 8+ steps (the audit's
    classifier, ported 1:1). */
-const STR_SUSTAINING = ['solina', 'philly', 'obx', 'juno', 'polysix', 'violins', 'orch', 'pstr', 'pstrhi', 'pbrsec', 'pfmstr'],
-  STR_DECAYING = ['pizz', 'spicc', 'marimba', 'celesta', 'harp', 'glass'];
+const STR_SUSTAINING = sndList('hstr', 'sus'),
+  STR_DECAYING = sndList('hstr', 'decay');
 function strCardClass(pat) {
   if (!pat || !pat.length) return 'no-line';
   let held = 0,

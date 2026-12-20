@@ -213,8 +213,8 @@ function timpRoll(t, dur) {
   }
 }
 /* v1.1 A10 MOVING KEYS: a phaser and a tremolo for the electric pianos, a wah for the clavinets */
-const KM_EP = new Set(['rhodes', 'wurli', 'dxep', 'fmep']),
-  KM_CLAV = new Set(['clav', 'fmclav']);
+const KM_EP = new Set(sndList('keys', 'ep')),
+  KM_CLAV = new Set(sndList('keys', 'clav'));
 function keysMove(t) {
   if (!ctx || !M.post || !M.post.keys || !M.keys) return;
   const kk = keysKind(),

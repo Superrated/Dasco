@@ -16,7 +16,9 @@ export function register(t) {
       const bad = [];
       for (const [k, s] of Object.entries(SND)) {
         const E = SOUND_ENGINES[s.e];
-        if (!E || !(E.worklet || typeof E.play === 'function')) bad.push(k + ': engine ' + s.e);
+        if (!E) { bad.push(k + ': engine ' + s.e); continue; }
+        if (!E.hook) { if (k.indexOf('/') < 0) bad.push(k + ': a layer entry without its part'); continue; }
+        if (!(E.worklet || typeof E.play === 'function')) bad.push(k + ': engine ' + s.e + ' cannot play');
         if (HOOK2[k] !== s.v) bad.push(k + ': HOOK2 is not the entry');
         if (LEAD_PARTNER[k] !== s.partner) bad.push(k + ': partner');
         if ((LEAD_TRIM_323[k] || 0) !== (s.trim || 0)) bad.push(k + ': trim');
@@ -27,7 +29,7 @@ export function register(t) {
       return { bad, n: Object.keys(SND).length, cand: Object.keys(SND).filter(k => SND[k].cand && SOUNDS.lead.some(x => x[0] === k)) };
     })())`));
     assert.deepEqual(r.bad, []);
-    assert.ok(r.n >= 75, 'all hook sounds are entries: ' + r.n);
+    assert.ok(r.n >= 75 + 21 + 13 + 21 + 19, 'all hook, strings, guitar, bass and keys sounds are entries: ' + r.n);
     assert.deepEqual(r.cand, [], 'a TODAY candidate is never offered');
   });
 
@@ -72,5 +74,22 @@ export function register(t) {
     assert.equal(r.slot, 'A-2-1');
     assert.deepEqual(r.skip, ['minilead', 'synclead', 'widestab'], 'the not-dealt sounds as before');
     assert.deepEqual(r.warm, ['fatsoft', 'ridestab', 'samplerpoly', 'velvetstab', 'warmbrass'], 'the warm family as before');
+  });
+
+  t.test('sound_banks_every_layer_bank_is_its_offered_list', async () => {
+    const app = await loadWholeApp();
+    const bad = JSON.parse(evalIn(app, `JSON.stringify((() => {
+      const bad = [];
+      for (const p of ['hstr', 'chank', 'bass', 'keys']) {
+        const keys = bankKeys(p), off = SOUNDS[p].map(x => x[0]);
+        if (BANKS[p].length > 8 || BANKS[p].some(g => g[1].length !== 8)) bad.push(p + ': not 8 x 8');
+        keys.forEach(k => { if (!SND[k] || !k.startsWith(p + '/')) bad.push(p + ': ' + k); if (SND[k] && !SND[k].n) bad.push(k + ': no name'); });
+        if (new Set(keys).size !== keys.length) bad.push(p + ': a key twice');
+        if (JSON.stringify(off.map(x => p + '/' + x).sort()) !== JSON.stringify([...keys].sort())) bad.push(p + ': SOUNDS is not the bank');
+        Object.entries(WORLDS).forEach(([w, W]) => (W[p] || []).forEach(x => { if (!bankHas(p, p + '/' + x)) bad.push('world ' + w + ' ' + p + ': ' + x); }));
+      }
+      return bad;
+    })())`));
+    assert.deepEqual(bad, []);
   });
 }

@@ -23,7 +23,7 @@ const M = {};
 /* v1.011 how loud the bass overtones are (see BASS BITE in ensureAudio) */
 let BASS_BITE = 0.52; /* v1.528 bass reads on small speakers */ /* v1.101: was 0.65, the growl was too much */
 /* the deep sub basses keep most of their purity: less bite; the basses that already have midrange (pick, slap, FM) need less too */
-const BITE_SND = { sub: 0.3, juno: 0.4, taurus: 0.5, pick: 0.35, slap: 0.25, plfm: 0.3 };
+const BITE_SND = {};
 const biteFor = () => BASS_BITE * (BITE_SND[sndId('bass')] ?? 1);
 /* MIX VOICING FROM THE ANALYZER CORPUS (2026-12-18, docs/mix-corpus-2026-12-18.md). The 20 frozen grooves rendered and measured
    the Song Analyzer's way against its 28 records: the kick's deep sub (20-60 Hz) was the loudest band and the bass's own octave
@@ -1497,26 +1497,7 @@ const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lea
 const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: [0.05, 350] };
 /* v1.161 Wim's chord sound check ("tame, too clean, needs drive and body"): every chord sound gets its own warm drive and low-mid body.
    [drive, body dB at 230 Hz]. The pad stays as it was (great), 8-BIT STRINGS gets less crunch */
-const KEYS_CHAR = {
-  rhodes: [0.38, 1],
-  wurli: [0.48, 1.5],
-  dxep: [0.45, 2],
-  piano: [0.42, 2.5],
-  m1piano: [0.48, 2.5],
-  bitstr: [0.05, 0],
-  clav: [0.52, 1],
-  organ: [0.52, 1.5],
-  vibes: [0.32, 1],
-  brass: [0.3, 0],
-  pad: [0.15, 0],
-  choir: [0.12, -2] /* v1.305 less low-mid body: it sat on the bass and the guitar */,
-  strings: [0.12, -2.5] /* v1.205 STRING MACHINE less Juno: thinner body, cleaner, like a divide-down string machine */,
-  fmep: [0.62, 1.5],
-  fmclav: [0.85, 3],
-  vapoly: [0.48, 1],
-  vasyncs: [0.4, 1],
-  squelch: [0.55, 0]
-};
+const KEYS_CHAR = {};
 const gritOf = p =>
   S.pgrit && S.pgrit[p] != null
     ? S.pgrit[p]

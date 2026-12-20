@@ -117,263 +117,24 @@ const SOUNDS = {
     ['gclaps', 'GROUP CLAPS'],
     ['whistle', 'WHISTLE']
   ],
-  bass: [
-    ['boogie', 'BOOGIE MINI'],
-    ['sh101', 'SH-101'],
-    ['obx', 'OB-X FAT'],
-    ['muted', 'MUTED PICK'],
-    [
-      'mutedx',
-      'REAL MUTED PICK'
-    ] /* v1.433 the new string model with the string in front (Wim's pick in COMPARE); MUTED PICK keeps its old sound */,
-    ['odyssey', 'ARP ODYSSEY'],
-    ['organ', 'ORGAN BASS'],
-    ['round', 'FINGER P-BASS'],
-    ['steel', 'PICK BASS'],
-    ['slap', 'SLAP'],
-    ['moog', 'MOOG'],
-    ['fm', 'DX BASS'],
-    ['saw', 'ITALO SAW'],
-    ['juno', 'JUNO SUB'],
-    ['taurus', 'TAURUS'],
-    ['sub', 'DEEP SUB'],
-    ['vabass', 'VA BASS'],
-    ['wobble', 'WOBBLE BASS'],
-    ['seq', 'SEQUENCER BASS'],
-    ['plfm', 'PLAITS FM BASS'],
-    ['flat', 'FLATWOUND'] /* v1.429 the round body with a dull flatwound string (mi-worklet.js BassStrings) */
-  ],
-  chank: [
-    ['strat', 'STRAT'],
-    ['tele', 'TELE'],
-    ['jazz', 'JAZZ BOX'],
-    ['muted', 'TIGHT MUTE'],
-    ['wah', 'WAH'],
-    ['env', 'ENVELOPE'],
-    ['phase', 'PHASE 90'],
-    ['chorus', 'CHORUS'],
-    ['twelve', '12-STRING'],
-    ['wahphase', 'WAH PHASE'],
-    ['phasechorus', 'PHASE CHORUS'],
-    ['envphase', 'ENV PHASE'],
-    ['telephase', 'TELE PHASE']
-  ],
-  keys: [
-    ['rhodes', 'RHODES'],
-    ['wurli', 'WURLI'],
-    ['dxep', 'DX E.PIANO'],
-    ['piano', 'HOUSE PIANO'],
-    ['m1piano', 'M1 PIANO'],
-    ['bitstr', '8-BIT STRINGS'],
-    ['clav', 'CLAVINET'],
-    ['organ', 'M1 ORGAN'],
-    ['meanorgan', 'MEAN ORGAN'] /* v1.468 */,
-    ['vibes', 'VIBES'],
-    ['brass', 'OB BRASS'],
-    ['pad', 'JUNO PAD'],
-    ['choir', 'CHOIR PAD'],
-    ['strings', 'STRING MACHINE'],
-    ['fmep', 'PHASER E.PIANO'] /* v1.307 was FM E.PIANO, too close to DX E.PIANO: now the classic disco swirl, a deep slow phaser and more bite */,
-    ['fmclav', 'DIRTY CLAV'] /* v1.307 was FM CLAV, too close to CLAVINET: now driven hard with a fat body, a funk clav through an amp */,
-    ['vapoly', 'POLY SYNTH'],
-    ['vasyncs', 'DEEP STAB'],
-    ['squelch', 'SQUELCH STAB']
-  ],
+  bass: bankRows('bass') /* SOUND BANKS: the bass bank (44f-entries.js) */,
+  chank: bankRows('chank') /* SOUND BANKS: the chank bank (44f-entries.js) */,
+  keys: bankRows('keys') /* SOUND BANKS: the keys bank (44f-entries.js) */,
   /* v1.110 ACID LINE is dropped (Wim): not dealt or offered any more; grooves saved with it still play it */
   lead: Object.entries(HOOK2)
     .filter(([k]) => bankHas('hook', k) && !HOOK_DROPPED[k]) /* SOUND BANKS: offered = in the HOOK bank */
     .map(([k, v]) => [k, v.n]),
-  hstr: [
-    ['solina', 'SOLINA'],
-    ['philly', 'PHILLY STRINGS'],
-    ['obx', 'OB-X'],
-    ['juno', 'JUNO STRINGS'],
-    ['polysix', 'POLYSIX'],
-    ['violins', 'HIGH VIOLINS'],
-    ['pizz', 'PIZZICATO'],
-    ['orch', 'ORCH HIT'],
-    ['harp', 'HARP'],
-    ['glass', 'GLASS'],
-    ['pstr', 'SOFT STRINGS'],
-    ['pstrhi', 'SOFT HIGH STRINGS'],
-    ['pbrsec', 'BRASS SECTION'],
-    ['pfmstr', 'GLASSY STRINGS'],
-    ['spicc', 'SPICCATO'],
-    ['marimba', 'MARIMBA'],
-    ['celesta', 'CELESTA']
-  ]
+  hstr: bankRows('hstr') /* SOUND BANKS: the hstr bank (44f-entries.js) */
 }; /* v0.223: the Plaits string voices are listed (they went silent because the engine thought nothing was playing) */
 
-const STRAT = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27 };
+/* STRAT (the shared strat string settings the guitar rigs spread) moved to 44f-entries.js with the guitar entries */
 
 /* v1.0: pu = pickup comb [delay ms, amount] (minus = bridge-like thin, plus = neck-like warm); dbl = double-track level */
-const GTRP = {
-  /* v1.164 the guitar sounds sounded alike: the amp's speaker roll-off (one for all) hid their differences. cab = how bright the speaker is per sound,
-     the tele twangs (pick near the bridge), the strat quacks, the muted one is dark and chunky, WAH goes wakka-wakka with every stroke */
-  strat: { g: { ...STRAT, pos: 0.2 }, hp: 300, pk: [2600, 6], lp: 7500, pu: [0.22, -0.45], cab: 1.3 },
-  tele: {
-    g: { b: 0.95, mb: 0.78, damp: 0.8, ring: 0.15, mute: 0.03, st: 0.3, pos: 0.07 },
-    hp: 360,
-    pk: [3300, 7],
-    lp: 8500,
-    pu: [0.14, -0.55],
-    cab: 1.45
-  },
-  jazz: {
-    g: { b: 0.6, mb: 0.5, damp: 0.7, ring: 0.22, mute: 0.04, st: 0.25, pos: 0.34 },
-    hp: 180,
-    pk: [1200, 3],
-    lp: 3800,
-    pu: [0.6, 0.35],
-    dbl: 0.35,
-    cab: 0.8
-  },
-  muted: { g: { b: 0.68, mb: 0.55, damp: 0.66, ring: 0.03, mute: 0.014, st: 0.27, pos: 0.38 }, hp: 220, pk: [1300, 5], lp: 4800, cab: 0.6 },
-  wah: { g: { ...STRAT, pos: 0.16 }, hp: 340, pk: [1900, 6], lp: 6200, wah: 'sync', cab: 1.1 } /* v1.528 guitar sounds alike: each preset one clear trait */,
-  env: { g: { ...STRAT, b: 0.92, pos: 0.28 }, hp: 260, pk: [1500, 5], lp: 5600, wah: 'env', cab: 0.95 },
-  phase: { g: { ...STRAT, ring: 0.24 }, hp: 280, pk: [3200, 3], lp: 8200, ph: 1, cab: 1.35 },
-  /* v0.185: more effected guitars, since Wim kept WAH and PHASE 90 */
-  wahphase: { g: { ...STRAT, pos: 0.12 }, hp: 360, pk: [2200, 6], lp: 6800, wah: 'step', ph: 0.7, cab: 1.2 },
-  phasechorus: { g: { ...STRAT, b: 0.86, ring: 0.18 }, hp: 280, pk: [2600, 4], lp: 7500, ph: 0.8, ch: [0.004, 0.7] },
-  envphase: { g: { ...STRAT, b: 0.9 }, hp: 300, pk: [2600, 4], lp: 8000, wah: 'env', ph: 0.6 },
-  telephase: {
-    g: { b: 0.93, mb: 0.76, damp: 0.8, ring: 0.15, mute: 0.03, st: 0.3, pos: 0.14 },
-    hp: 320,
-    pk: [2900, 5],
-    lp: 8500,
-    ph: 0.85
-  },
-  chorus: { g: { ...STRAT, b: 0.8, ring: 0.26, pos: 0.32 }, hp: 240, pk: [1700, 3], lp: 6000, ch: [0.0045, 0.95], cab: 1.0 },
-  twelve: {
-    g: { ...STRAT, b: 0.92, ring: 0.2, st: 0.29 },
-    hp: 300,
-    pk: [3000, 5],
-    lp: 9000,
-    ch: [0.003, 0.6],
-    voicing: 'twelve',
-    cab: 1.5,
-    pu: [0.18, -0.4]
-  },
-  octave: {
-    g: { b: 0.75, mb: 0.6, damp: 0.8, ring: 0.18, mute: 0.05, st: 0.27 },
-    hp: 200,
-    pk: [1800, 3],
-    lp: 5000,
-    voicing: 'oct',
-    pu: [0.5, 0.3],
-    dbl: 0.4
-  }
-};
+const GTRP = sndView('chank', 'rig');
 
 /* ---------- string presets: registration (organ-like to brassy), attack, ensemble, the high line, and special stabs ---------- */
 /* sh = sheen: held chords on the four soft/glassy voices are doubled an octave up at this level (one saw per note is all fundamental; the string machines get their brightness the same way) */
-const STRP = {
-  /* v1.167 Wim: most strings too samey and safe. Each one pushed further its own way: SOFT STRINGS darker and slower, OB-X punchy and bright,
-     JUNO lush and dark with a deep chorus, POLYSIX a slow swell with a fast shimmer, HIGH VIOLINS thinner and bowed, BRASS SECTION a real brass swell */
-  pstr: { pk: 'pstr', a: 0.42, sh: 0.12 } /* v1.564 strings still harsh */ /* v1.526 Wim: strings alike and piercing: sheen halved */ /* v1.758 sheen .18 -> .12: the PATCH PREVIEW B side, promoted */,
-  pstrhi: { pk: 'pstrhi', a: 0.2, oct: 1, sh: 0.08 },
-  pbrsec: { pk: 'pbrsec', a: 0.05, sh: 0.4 },
-  pbrstab: { pk: 'pbrstab', a: 0.004, sh: 0.25 } /* BRASS STAB: the seat's sound (not in the sound list: the brass card brings it) */,
-  porgstab: { pk: 'porgstab', a: 0.003, sh: 0.2 } /* THE SEATS: ORGAN STAB, GUITAR LICK, SYNTH ARP (the cards bring them) */,
-  pgtrlick: { pk: 'pgtrlick', a: 0.001, sh: 0.15 },
-  parpsyn: { pk: 'parpsyn', a: 0.002, sh: 0.18 },
-  pfmstr: { pk: 'pfmstr', a: 0.25, sh: 0.35 },
-  solina: { reg: 0.55, a: 0.08, ens: [0.55, 0.45], hsP: { a: 0.06, reg: 0.48, vib: 0.14, g: 1.1 } }, /* v1.549 shimmer machine */ /* v1.758 reg/hsP = the preview's B side; ens [0.85, 0.85] -> [0.55, 0.45] and hsP g 1.35 -> 1.1 are the measured repair (see strP) */
-  philly: { reg: 0.36, a: 0.2, ens: [0.4, 0.3], hsP: { a: 0.12, reg: 0.36, vib: 0.18, g: 1.4 } },
-  /* v1.0: OB-X and POLYSIX keep their fundamental (they played only the octaves above the written note, a thin whistle once the filter opened) */
-  obx: { reg: 0.74, a: 0.012, ens: [0.1, 0.1], hsP: { a: 0.01, reg: 0.58, vib: 0.03, g: 1.55 } }, /* v1.549 stab strings */
-  juno: { reg: 0.26, a: 0.45, ens: [1, 1], hsP: { a: 0.2, reg: 0.28, vib: 0.04, g: 1.15 } }, /* v1.549 deep chorus pad-strings */
-  polysix: { reg: 0.6, a: 0.18, ens: [0.6, 1], hsP: { a: 0.1, reg: 0.5, vib: 0.16, g: 1.4 } }, /* v1.549 fast shimmer swell */
-  violins: { reg: 0.29, a: 0.16, oct: 1, ens: [0.25, 0.4], hsP: { a: 0.08, reg: 0.31, vib: 0.3, g: 1.4 } }, /* v1.549 bowed vibrato bloom */
-  /* v1.0: the four special sounds are themselves in every move. g = level. swell(t, ci, secs, g): pizzicato and glass repeat and grow, the harp rolls up and back down */
-  pizz: {
-    reg: 0.5,
-    a: 0.14,
-    stab: (t, ci, n, g) => n.forEach((m, i) => pluckNote(t + i * 0.006, m, 0.55, 0.985, 0.45, 0.09 * g)),
-    line: (t, m, len, g) => pluckNote(t, m, 0.55, 0.985, 0.45, 0.12 * g),
-    swell: (t, ci, secs, g) => {
-      const n = strSwellNotes(ci),
-        st = Math.max(0.09, sd()),
-        k = Math.max(2, Math.round(secs / st));
-      for (let i = 0; i < k; i++)
-        n.forEach((m, j) =>
-          pluckNote(t + i * st + j * 0.004, m + 12, 0.5, 0.985, 0.3, 0.05 * g * (0.35 + (0.65 * i) / (k - 1)))
-        );
-    }
-  },
-  orch: { reg: 0.62, a: 0.14, stab: (t, ci, n, g) => orchHit(t, ci, g) },
-  /* v1.0 harp: a clean, exactly tuned pluck (was a noisy plucked-noise loop that went out of tune up high); the chord is a soft upward sweep over about 2 octaves */
-  harp: {
-    reg: 0.5,
-    a: 0.2,
-    stab: (t, ci, n, g) => {
-      const pcs = chordNotes(ci, 48, true).map(x => x % 12);
-      let k = 0;
-      for (let m = 60; m <= 84; m++) if (pcs.includes(m % 12)) harpNote(t + 0.055 * k++, m, 0.028 * g, 1.8);
-    },
-    line: (t, m, len, g) => harpNote(t, m, 0.04 * g, 2.2),
-    swell: (t, ci, secs, g) => {
-      const pcs = chordNotes(ci, 48, true).map(x => x % 12),
-        up = [];
-      for (let m = 57; m <= 88; m++) if (pcs.includes(m % 12)) up.push(m);
-      const seq = [...up, ...up.slice(1, -1).reverse()],
-        st = Math.max(0.05, secs / seq.length);
-      seq.forEach((m, i) =>
-        harpNote(t + i * st, m, 0.03 * g * (0.55 + 0.45 * Math.sin((Math.PI * i) / (seq.length - 1))), 1.6)
-      );
-    }
-  },
-  spicc: {
-    reg: 0.5,
-    a: 0.14,
-    /* a stab: the chord bowed short; a held chord or swell: bouncing 8ths on the chord tones, growing (the Philly ostinato) */
-    stab: (t, ci, n, g) => n.forEach((m, i) => spiccNote(t + i * 0.004, m, 0.05 * g, 0.16)),
-    line: (t, m, len, g) => spiccNote(t, m, 0.07 * g, Math.min(0.22, len || 0.15)),
-    swell: (t, ci, secs, g) => {
-      const n = strSwellNotes(ci),
-        st = Math.max(0.12, sd() * 2),
-        k = Math.max(2, Math.round(secs / st));
-      for (let i = 0; i < k; i++) spiccNote(t + i * st, n[i % n.length], 0.05 * g * (0.4 + (0.6 * i) / (k - 1)), 0.13);
-    }
-  },
-  marimba: {
-    reg: 0.5,
-    a: 0.14,
-    stab: (t, ci, n, g) => n.forEach((m, i) => marimbaNote(t + i * 0.012, m, 0.09 * g)),
-    line: (t, m, len, g) => marimbaNote(t, m, 0.12 * g),
-    /* a swell is a marimba roll: fast repeats on the chord tones, growing */
-    swell: (t, ci, secs, g) => {
-      const n = strSwellNotes(ci),
-        st = Math.max(0.1, sd()),
-        k = Math.max(2, Math.round(secs / st));
-      for (let i = 0; i < k; i++) marimbaNote(t + i * st, n[i % n.length], 0.07 * g * (0.3 + (0.7 * i) / (k - 1)));
-    }
-  },
-  celesta: {
-    reg: 0.6,
-    a: 0.14,
-    stab: (t, ci, n, g) => n.forEach((m, i) => celestaNote(t + i * 0.01, m, 0.05 * g)),
-    line: (t, m, len, g) => celestaNote(t, m, 0.07 * g),
-    swell: (t, ci, secs, g) => {
-      const n = strSwellNotes(ci),
-        st = Math.max(0.12, sd() * 2),
-        k = Math.max(2, Math.round(secs / st));
-      for (let i = 0; i < k; i++) celestaNote(t + i * st, n[i % n.length], 0.05 * g * (0.4 + (0.6 * i) / (k - 1)));
-    }
-  },
-  glass: {
-    reg: 0.6,
-    a: 0.14,
-    stab: (t, ci, n, g) => n.forEach(m => bellNote(t, m + 12, 0.05 * g)),
-    line: (t, m, len, g) => bellNote(t, m, 0.07 * g),
-    swell: (t, ci, secs, g) => {
-      const n = strSwellNotes(ci),
-        st = Math.max(0.18, sd() * 2),
-        k = Math.max(2, Math.round(secs / st));
-      for (let i = 0; i < k; i++) bellNote(t + i * st, n[i % n.length] + 12, 0.045 * g * (0.3 + (0.7 * i) / (k - 1)));
-    }
-  }
-};
+const STRP = sndView('hstr', 'rig');
 
 /* level trims in dB, measured so every preset sits at about the same loudness in its part */
 /* v0.195 levels re-matched: every sound measured on the same pattern, then set to the middle of its part */
@@ -413,64 +174,10 @@ const TRIM = {
     gclaps: 7,
     whistle: 2
   } /* v1.1 by ear: the guiro was too upfront. Measured: guiro, triangle, snaps, vibraslap and group claps peaked 6-8 dB over the conga sets (at full scale): guiro -5 dB, triangle -6, snaps -4, vibra -3.5, group claps -4, cabasa -3.7, whistle -3 */,
-  bass: {
-    seq: 2,
-    wobble: 2,
-    vabass: 1.6,
-    vasyncb: 4.5,
-    plfm: 4.5 /* v1.785 Wim: the fixed FM bass (weight moved low) is much better but too quiet: +2 dB */,
-    round: -1,
-    steel: 5.3 /* v1.433 Wim: the new PICK BASS sounded too loud (same measured level, brighter attack): -1.5 dB */,
-    slap: 6.7,
-    moog: 2,
-    saw: 4.6,
-    taurus: 1.5,
-    sub: -4.9,
-    boogie: 0.5,
-    sh101: 2,
-    obx: 2,
-    muted: 8.9,
-    mutedx: 8.9,
-    sync: 2.5,
-    odyssey: 4.6,
-    fm: -1.1
-  },
-  chank: {
-    wahphase: 3.0,
-    phasechorus: 2.2,
-    envphase: 3.5,
-    telephase: 4.3,
-    strat: 4.0,
-    /* v1.164 re-matched after each sound got its own speaker brightness */
-    tele: 7.1,
-    jazz: 6.2,
-    muted: 7.3,
-    wah: 6.1,
-    env: 4.7,
-    octave: 4.5,
-    phase: 3.2,
-    chorus: 5.6,
-    twelve: 4.2
-  },
+  bass: sndView('bass', 'trim'),
+  chank: sndView('chank', 'trim'),
   /* by ear (Dec 2026): chords were sometimes too loud. Measured on the same stabs, five sounds stood above the rest: CLAVINET -4, FM CLAV -3.5, SYNC STAB -2, M1 ORGAN -1.5, FM E.PIANO -1.2 dB */
-  keys: {
-    fmep: -7.6,
-    fmclav: 0.6,
-    vapoly: -0.4,
-    vasyncs: -3.8,
-    squelch: -9.5,
-    piano: 4,
-    m1piano: 7.3,
-    bitstr: 5.5,
-    organ: 7,
-    brass: 7,
-    pad: 3.3 /* v1.783 fix-keys: +6 dB, the pad was buried; kept by ear v1.785 */,
-    choir: -4.2 /* v1.554 CHOIR PAD 2.8 stars: sits behind, a colour not a layer */,
-    strings: 0.1 /* v1.785: +5 dB (the v1.783 fix-keys +9 was too loud by ear). Was -4.9:  v1.209 the brighter STRING MACHINE (v1.205) came out 2.8 dB hotter against the Rhodes than before: matched back */,
-    dxep: -3,
-    vibes: -2.3,
-    clav: 1.1
-  },
+  keys: sndView('keys', 'trim'),
   lead: {
     /* the hook sounds' own trims live on their entries (44f-entries.js trim); these are the old fallback sounds */
     wah: -4.5,
@@ -516,29 +223,7 @@ const TRIM = {
     fmorgan: 1.7,
     fmvibes: 3.8
   },
-  /* v0.191: re-levelled now that all of the strings go through the strings channel (they were up to 12 dB apart) */ hstr: {
-    solina: 3.2 /* v1.758 measured solina repair: parity with philly (was 1.3, part of why it read faint) */,
-    philly: 3.2,
-    obx: 0.7,
-    juno: 3.3,
-    polysix: 3.2,
-    violins: 2.6 /* v1.171 Wim: a bit too quiet */,
-    pizz: 7.4 /* v1.167 more forward */,
-    orch: 1.7,
-    harp: -1.5,
-    glass: 2.5,
-    pstr: 6.9,
-    pstrhi: 5.4,
-    pbrsec: 4.5,
-    pbrstab: 4.5,
-    porgstab: 4,
-    pgtrlick: 4.5,
-    parpsyn: 4,
-    pfmstr: 3.1,
-    spicc: 7 /* v1.169 measured */,
-    marimba: -1,
-    celesta: -1.5
-  }
+  /* v0.191: re-levelled now that all of the strings go through the strings channel (they were up to 12 dB apart) */ hstr: sndView('hstr', 'trim')
 };
 
 const HOOK_SYN = {

@@ -474,7 +474,7 @@ const rnd = a => a[Math.floor(Math.random() * a.length)];
    (21-hook-library.js), and the worlds that use it (French touch, cosmic). Never on a wild card from another world or a card made from the bassline */
 /* WARM_SND is a view now: the entries with warm (44f-entries.js, SOUND BANKS stage 2) */
 /* v0.185: guitar cards favour the effected sounds Wim kept */
-const GTR_FAV = ['wah', 'phase', 'wahphase', 'phasechorus', 'envphase', 'telephase'];
+const GTR_FAV = sndList('chank', 'fav');
 /* v1.0 chord cards deal their sounds by family, so four cards in a row are not four electric pianos: half of all chord cards used to keep the sound you already had,
    and 5 of the 14 chord sounds are mellow electric pianos. Now 1 card in 5 keeps your sound, the rest take a family that the last three cards did not use */
 const KEYS_FAM = [

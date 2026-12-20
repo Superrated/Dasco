@@ -535,7 +535,7 @@ function keysRhy(kk, l) {
   return l >= 1000 && four.length ? four[l % four.length] : lib[l % lib.length];
 }
 /* not dealt: the 9-hit clavinet bar (as busy as a guitar) and the single hit per bar of the brass family */
-const KEYS_SKIP = { clav: [7], fmclav: [7], brass: [6], vapoly: [6], vasyncs: [6] };
+const KEYS_SKIP = {};
 /* v1.780 not dealt as hook sounds: widestab and minilead (Wim rated both 2 stars in PATCH PREVIEW;
    their WARMER values stay baked into the patches — the patches themselves are what he rejected).
    Nothing is removed or renumbered: both stay in HOOK2, SOUNDS and every pool list, saved grooves
@@ -555,7 +555,7 @@ const KEYS_SKIP = { clav: [7], fmclav: [7], brass: [6], vapoly: [6], vasyncs: [6
    musically". Same rule as LEAD_SKIP: it stays in SOUNDS.hstr, LEADP and every world/pack pool,
    saved grooves keep playing it and the sound editor still offers it; DEAL_BAN folds this list in,
    so worldPick/pickSnd never deal it. */
-const HSTR_SKIP = ['pfmstr'];
+/* HSTR_SKIP is a view now: the hstr entries with nodeal (44f-entries.js) */
 /* v1.477 how much of a chord rhythm comps off the beat (hits not on a quarter note), 0..1 */
 function keysOffFrac(kk, l) {
   const q = keysRhy(kk, l) || '';

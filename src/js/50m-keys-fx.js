@@ -36,27 +36,7 @@ let KAMP_OFF = false,
    nodes). (1) The keys' SPACE default follows the sound: stab instruments drier and in front, pads and string machines wetter,
    electric pianos in between (a SPACE you set yourself still wins). (2) The keys' reverb send waits a 32nd (35-60 ms) before
    the reverb: the attack stays dry and in front, the tail blooms behind it. KSPACE_OFF = one 0.4 for every sound, no wait. */
-const KSPACE_DEF = {
-  piano: 0.25,
-  m1piano: 0.25,
-  clav: 0.2,
-  fmclav: 0.2,
-  brass: 0.3,
-  vasyncs: 0.25,
-  squelch: 0.2,
-  vapoly: 0.35,
-  rhodes: 0.4,
-  wurli: 0.35,
-  dxep: 0.4,
-  fmep: 0.4,
-  vibes: 0.45,
-  organ: 0.35,
-  meanorgan: 0.3,
-  bitstr: 0.5,
-  pad: 0.55,
-  choir: 0.6,
-  strings: 0.55
-};
+const KSPACE_DEF = sndView('keys', 'space');
 const kspaceDef = () => KSPACE_DEF[keysKind()] ?? 0.4;
 const kspacePre = () => (KSPACE_OFF ? 0 : clamp(sd() / 2, 0.035, 0.06));
 function kspacePreNode() {
@@ -65,21 +45,12 @@ function kspacePreNode() {
   (M.kfx || (M.kfx = {})).spPre = d;
   return d;
 }
-const KFX_EP = new Set(['rhodes', 'wurli', 'dxep', 'fmep']),
-  KFX_PIANO = new Set(['piano', 'm1piano']);
+const KFX_EP = new Set(sndList('keys', 'ep')),
+  KFX_PIANO = new Set(sndList('keys', 'piano'));
 /* AMP default per sound: [knob default, how much of the knob is trem (0..1), how much is drive (0..1)] */
-const KAMP_DEF = {
-  rhodes: [0.5, 1, 0.7],
-  wurli: [0.4, 0.45, 0.8] /* it has its own valve tremolo (tremBus): AMP adds less swing */,
-  dxep: [0.4, 1, 0.6],
-  fmep: [0.4, 1, 0.6],
-  piano: [0.3, 0, 0.6],
-  m1piano: [0.25, 0, 0.6],
-  fmclav: [0, 0, 0.8],
-  clav: [0, 0, 0.8]
-};
+const KAMP_DEF = sndView('keys', 'amp');
 /* the per-sound phaser depth (the table M.keysPh always had, 45-sounds.js) */
-const KPH_DEF = { strings: 0.75, pad: 0.4, rhodes: 0.3, wurli: 0.25, fmep: 1, fmclav: 0.2 };
+const KPH_DEF = sndView('keys', 'ph');
 const kampDef = () => (KAMP_DEF[keysKind()] || [0, 0, 0])[0];
 /* AMP shows a knob where it does something by ear: the electric pianos and the pianos */
 const kampKnob = () => !KAMP_OFF && (KFX_EP.has(keysKind()) || KFX_PIANO.has(keysKind()));
@@ -379,8 +350,8 @@ let KROLL_OFF = false,
   KREL_OFF = false,
   KSPLIT =
     null; /* while one chord is played note by note: { top, first } (the voices keep one hammer / octave per chord) */
-const KROLL_SET = new Set(['piano', 'm1piano', 'rhodes', 'wurli', 'dxep', 'fmep', 'clav', 'fmclav', 'vibes']),
-  KWIDE_SET = new Set(['piano', 'm1piano', 'rhodes']) /* the voices that honour M._dest per note */,
+const KROLL_SET = new Set(sndList('keys', 'roll')),
+  KWIDE_SET = new Set(sndList('keys', 'wide')) /* the voices that honour M._dest per note */,
   KREL_DEF = {
     piano: [300, 1.1, 0.012, 0.06],
     m1piano: [300, 1.1, 0.012, 0.06],

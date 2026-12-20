@@ -317,7 +317,7 @@ function setSnd(p, id) {
   else S.strSnd = id;
   applySounds();
 }
-const SUSTAIN = new Set(['pad', 'strings', 'choir']);
+const SUSTAIN = new Set(sndList('keys', 'sus'));
 
 /* ---------- guitar rigs: string brightness and damping, ring and mute lengths, pickup EQ, effects ---------- */
 const gtrP = () => GTRP[gtrKind()] || GTRP.strat;
@@ -356,11 +356,7 @@ const GTR_AMPS = {
 /* the amp: the one you picked, else the card's own (clean jazz and chorus cards a JAZZ CHORUS, the rest TUBE CRUNCH) */
 /* v1.161 Wim: "all guitar sounds too much alike, too clean". Each guitar sound now has its own amp: crunchy valve for the strat sounds,
    a breaking-up tweed for the tele and envelope sounds, the jazz chorus only for the clean jazz/chorus/12-string ones, and the amps hit harder */
-const GTR_AMP_RIG = {
-  jazz: 'jc', chorus: 'jc', phasechorus: 'jc', twelve: 'jc',
-  tele: 'tweed', telephase: 'tweed', env: 'tweed', envphase: 'tweed',
-  muted: 'desk'
-};
+const GTR_AMP_RIG = sndView('chank', 'amp');
 const gtrAmp = () => GTR_AMPS[S.gtrAmp] || GTR_AMPS[GTR_AMP_RIG[S.gtrSnd || ''] || 'tube'];
 let gtrTubeCurve = null;
 function gtrCurve(kind) {
@@ -394,29 +390,7 @@ const gPickV = () => kn('chank', 'pick', kn('chank', 'bright', 0.5));
 /* v1.0 LEVELS: every strings sound is matched per kind of move (dB, measured in the browser on the strings channel): sw = swells, li = lines, hi = hits and stabs */
 /* v1.479 re-matched per path (each sound alone on the same line / offbeat-hit / swell pattern, set toward the middle of
    that path; at most 4 dB a step). ORCH HIT's hits stay low on purpose; CELESTA and MARIMBA swells measured silent, left */
-const STR_LV = {
-  solina: { sw: -5.1, li: -2.7, hi: -1.7 },
-  philly: { sw: -5.7, li: -5.1, hi: -4.4 },
-  obx: { sw: -3, li: -1.2, hi: -2.7 },
-  juno: { sw: -4.4, li: -4.6, hi: -4.7 },
-  polysix: { sw: -4.9, li: -3.9, hi: -4.4 },
-  violins: { sw: -7.5, li: -5.1, hi: -6.3 },
-  pizz: { sw: 0.8, li: 6, hi: -3.2 },
-  orch: { sw: -4.4, li: -3.2, hi: -17.5 },
-  harp: { sw: 2.7, li: 9.3, hi: -1.2 },
-  glass: { sw: -0.6, li: -2.5, hi: -4.8 },
-  pstr: { sw: -6.6, li: 2.8, hi: -3.2 },
-  pstrhi: { sw: -5, li: 1.5, hi: -7.4 },
-  pbrsec: { sw: -2.5, li: 3.1, hi: -7 },
-  pbrstab: { sw: -2.5, li: 3.1, hi: -7 },
-  porgstab: { sw: -2.5, li: 3.1, hi: -7 },
-  pgtrlick: { sw: -2.5, li: 3.1, hi: -7 },
-  parpsyn: { sw: -2.5, li: 3.1, hi: -7 },
-  pfmstr: { sw: -6.3, li: 4.4, hi: -1.6 },
-  spicc: { sw: 0, li: 1.8, hi: -4 },
-  marimba: { sw: 0, li: 3.9, hi: -3.6 },
-  celesta: { sw: 0, li: 0, hi: 0 }
-};
+const STR_LV = sndView('hstr', 'lv');
 const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
 /* swell chords sit a little higher than before (less low-mid mud) */
 const strSwellNotes = ci => strSpread(strSwellRaw(ci), ci); /* v1.721 no half steps inside the swell */
@@ -474,7 +448,7 @@ const partGain = p =>
 /* push the current presets into the audio graph and the engine */
 /* v1.1 by ear: the guitar sat too far back (+2.5 dB on every guitar sound), some strings were in your face (all -1.5 dB, the brightest another -1 dB, the harp -5 dB, a softer body EQ) */
 /* the strings' wooden body: on for the orchestral strings, flat for the string machines and synths */
-const STR_BODY = ['philly', 'violins', 'pstr', 'pstrhi', 'pizz'];
+const STR_BODY = sndList('hstr', 'body');
 function strBody() {
   if (!M.hsBody) return;
   const on = STR_BODY.includes(sndId('hstr')),
