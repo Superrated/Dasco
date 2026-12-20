@@ -5556,35 +5556,39 @@ async def editor_keypad_v2(b, url):
 
 @test
 async def drum_tap_grid(b, url):
-    """THE TAP GRID (Wim 2026-12-20, "make the pattern editor visually more pleasing and easier to use", picked 1-3): the
-    drum writer opens on one bar large, a row of 16 cells per lane, tapped straight on (empty -> ACCENT -> mid -> soft
-    -> off); the 4-bar strip and the arrows pick the bar; IDEAS holds the helpers and STEP MODE (the keypad), and ▦ GRID
-    comes back; the sheet fills the space under the top bar and nothing scrolls."""
+    """THE GRID VIEW (Wim 2026-12-20): the drum writer opens on the keypad (thumb-sized pads — "this is why we went with
+    the calculator style editor"); ▦ GRID shows one bar large, a row of 16 cells per lane; a tap on a cell jumps the
+    keypad to that bar, step and lane and writes nothing; the strip and the arrows pick the bar; IDEAS holds the helpers
+    and the way back; a lane name mutes / solos, 🔁 loops the bar, closing clears the mutes; nothing scrolls."""
     pg = await page(b, url, 384, 832)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealPass('drums')[0]);goStep(WALK.indexOf('drums'));
-      S.wTweak=true;refreshWalk();await w(250);mineOpen('drums');for(let k=0;k<30&&!document.querySelector('.kpgrid');k++)await w(100);const o={};
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));
+      ensureAudio();applyCard(dealPass('drums')[0]);goStep(WALK.indexOf('drums'));
+      S.wTweak=true;refreshWalk();await w(250);mineOpen('drums');for(let k=0;k<30&&!document.querySelector('.kpdrum');k++)await w(100);const o={};
+      o.keysFirst=!!document.querySelector('.kpdrum')&&!document.querySelector('.kpgrid');
+      B('GRID').click();for(let k=0;k<30&&!document.querySelector('.kpgrid');k++)await w(100);
       o.grid=!!document.querySelector('.kpgrid');o.rows=document.querySelectorAll('.kpgrow').length;o.cells=document.querySelectorAll('.kpgrow:first-child .kpgc').length;
-      o.keys=!!document.querySelector('.kpdrum');const lv=()=>{const e=(MINE_W.drums.get().rows.k||[]).find(x=>x[0]===o.i);return e?e[1]:-1};
-      const c=()=>document.querySelectorAll('.kpgrow')[0].querySelectorAll('.kpgc');o.i=[...c()].findIndex(x=>!/lv/.test(x.className));
-      const cyc=[];for(let k=0;k<4;k++){c()[o.i].click();await w(30);cyc.push(lv())}o.cyc=cyc;
-      document.querySelector('.kpbarrow button:last-child').click();await w(30);o.bar=document.querySelector('.kpbarlab').textContent;
       const bx=document.querySelector('#sheet .box');o.fill=Math.round(bx.getBoundingClientRect().bottom)>=innerHeight-1;o.noScroll=bx.scrollHeight<=bx.clientHeight+2;
-      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('IDEAS')).click();await w(250);
-      o.ideas=['SAME','VARY ALL','FILL','MIRROR','STEP MODE'].every(t=>[...document.querySelectorAll('#box button')].some(x=>x.textContent.includes(t)));
-      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('STEP MODE')).click();for(let k=0;k<30&&!document.querySelector('.kpdrum');k++)await w(100);o.step=!!document.querySelector('.kpdrum');
-      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('GRID')).click();for(let k=0;k<30&&!document.querySelector('.kpgrid');k++)await w(100);o.back=!!document.querySelector('.kpgrid');
-      /* second pass: a lane name mutes / unmutes, 🔁 loops the bar, the sheet closing clears the mutes */
+      document.querySelector('.kpbarrow button:last-child').click();await w(30);o.bar=document.querySelector('.kpbarlab').textContent;
+      B('IDEAS').click();await w(250);o.ideas=['SAME','VARY ALL','FILL','MIRROR','BACK TO THE KEYPAD'].every(t=>!!B(t));B('BACK TO THE GRID').click();await w(250);
+      /* mute / solo / loop */
       const lab=i=>document.querySelectorAll('.kpglab')[i];lab(1).click();await w(30);o.mute=[...LANE_MUTE.drums];lab(1).click();await w(30);o.unmute=[...LANE_MUTE.drums];
       o.l0=S.barLoop;document.querySelector('.kploop').click();await w(30);o.loop=S.barLoop;document.querySelector('.kploop').click();await w(30);o.loopOff=S.barLoop;stop();
-      LANE_MUTE.drums.add('k');closeSheet();o.cleared=LANE_MUTE.drums.size;
+      /* a cell jumps the keypad there */
+      const before=JSON.stringify(MINE_W.drums.get().rows);o.kb0=kpCur('drums').bar;const lane=MINE_W.drums.get().rows?Object.keys(MINE_W.drums.get().rows)[0]:null;
+      document.querySelectorAll('.kpgrow')[1].querySelectorAll('.kpgc')[5].click();for(let k=0;k<30&&!document.querySelector('.kpdrum');k++)await w(100);
+      o.jumped=!!document.querySelector('.kpdrum');const KC=kpCur('drums');o.pos=KC.pos;o.kbar=KC.bar;o.row=S.mineRow;o.same=JSON.stringify(MINE_W.drums.get().rows)===before;
+      B('GRID').click();for(let k=0;k<30&&!document.querySelector('.kpgrid');k++)await w(100);
+      LANE_MUTE.drums.add('k');closeSheet();o.cleared=LANE_MUTE.drums.size;o.reset=KP_STEP;
       return o}''')
-    check(r['grid'] and r['rows'] == 6 and r['cells'] == 16 and not r['keys'], f"opens on the tap grid, 6 lanes x 16 cells, no pads: {r}")
-    check(r['cyc'] == [2, 1, 0, -1], f"a cell walks the press cycle accent, mid, soft, off: {r}")
-    check(r['bar'].startswith('BAR 2'), f"the arrow picks the next bar: {r}")
+    check(r['keysFirst'], f"the writer opens on the keypad: {r}")
+    check(r['grid'] and r['rows'] == 6 and r['cells'] == 16, f"▦ GRID shows 6 lanes x 16 cells: {r}")
     check(r['fill'] and r['noScroll'], f"the sheet fills the screen under the top bar, nothing scrolls: {r}")
-    check(r['ideas'] and r['step'] and r['back'], f"IDEAS holds the helpers and STEP MODE, GRID comes back: {r}")
+    check(r['bar'].startswith('BAR 2'), f"the arrow picks the next bar: {r}")
+    check(r['ideas'], f"IDEAS holds the helpers and the way back to the keypad: {r}")
     check(r['mute'] == ['sn'] and r['unmute'] == [] and r['cleared'] == 0, f"a lane name mutes and unmutes; closing clears the mutes: {r}")
     check((r['l0'] is None) != (r['loop'] is None) and (r['loopOff'] is None) == (r['l0'] is None), f"🔁 loops the bar and lets go: {r}")
+    check(r['jumped'] and r['pos'] == 5 and r['kbar'] == r['kb0'] and r['row'] == 'sn' and r['same'], f"a cell jumps the keypad to that bar, step 6, the snare lane, and writes nothing: {r}")
+    check(r['reset'] is True, f"closing: the writer opens on the keypad next time: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

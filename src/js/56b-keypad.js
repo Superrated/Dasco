@@ -220,17 +220,13 @@ let KP_REDO = { o: null, st: [] }; /* v1.866 (elevation): the drum writer's redo
    cleared when the writer closes (kpDone, closeSheet, leaving the write tab). PLAY.drums / PLAY.perc read it. */
 const LANE_MUTE = { drums: new Set(), perc: new Set() };
 const laneMuteClear = () => {
+  KP_STEP = true; /* leaving the writer: next time it opens on the keypad */
   LANE_MUTE.drums.clear();
   LANE_MUTE.perc.clear();
 };
-let KP_STEP = (() => {
-  /* 2026-12-20: the drum / perc writer opens on the tap grid; STEP MODE (the keypad) is one switch away and remembered */
-  try {
-    return localStorage.getItem('dd_kpstep') === '1';
-  } catch (x) {
-    return false;
-  }
-})();
+let KP_STEP = true; /* 2026-12-20 (Wim: "this is why we went with the calculator style editor"): the drum / perc writer
+   opens on the keypad, whose pads are thumb-sized; ▦ GRID is a view of the whole bar (mute / solo, where the hits are)
+   and a tap on a cell there jumps the keypad to that step. Not remembered: every visit opens on the keypad. */
 let KP_COPYBAR = null; /* v1.866 (elevation): the ⋯ menu's copied bar — {lane: [[stepInBar, level, 1], ...]} */
 /* v1.845 SHORT PATTERNS WRITTEN OUT (Wim: "that needs addressing first"): a 1-, 2- or 3-bar pattern (O.bars) repeats
    when it plays, but the keypads drew and typed only the bars it really holds — bars 3 and 4 sat empty in the picture
@@ -2259,11 +2255,6 @@ function drumKeypadWrite(b, p, O, W) {
     /* STEP MODE: the keypad as before (pads type where the cursor stands); ▦ GRID goes back to the tap grid */
     const gb = btn('▦ GRID', () => {
       KP_STEP = false;
-      try {
-        localStorage.removeItem('dd_kpstep');
-      } catch (x) {
-        quiet(x);
-      }
       mineSheet(p, 'write');
     });
     gb.classList.add('kpgridbtn');
@@ -2312,28 +2303,14 @@ function drumKeypadWrite(b, p, O, W) {
     })();
   };
   const tapCell = (l, i) => {
-    const st = K.bar * 16 + i,
-      arr = O.rows[l] || [],
-      old = arr.find(x => x[0] === st);
-    S.mineRow = l; /* the lane you work on arms EVERY and CLEAR LANE */
-    snap();
-    let placed = null;
-    if (!old) {
-      O.rows[l] = arr.concat([[st, 2, 1]]).sort((x, y) => x[0] - y[0]);
-      placed = 2;
-    } else if (old[1] >= 2) placed = old[1] = 1;
-    else if (old[1] === 1) placed = old[1] = 0;
-    else O.rows[l] = arr.filter(x => x !== old);
-    re();
-    if (ctx && placed != null)
-      try {
-        W.play([st, placed], 0);
-      } catch (x) {
-        quiet(x);
-      }
-    drawGrid();
-    drawPic();
+    /* the cells are too narrow to write with a thumb (16 across a phone, ~18 px): a tap takes you to the keypad on that
+       step and lane instead (Wim picked this 2026-12-20) */
+    S.mineRow = l;
+    K.pos = i;
+    KP_STEP = true;
+    mineSheet(p, 'write');
   };
+
   lanes.forEach((l, li) => {
     const r = el('div', 'kpgrow');
     r.style.setProperty('--lane', KP_LANE_COL[li % KP_LANE_COL.length]);
@@ -2433,7 +2410,7 @@ function drumKeypadWrite(b, p, O, W) {
       quiet(x);
     }
     if (force || !seen)
-      toast('Tap a cell: accent, then softer, then off. Tap a lane name to mute it, hold it to solo. 🔁 loops this bar.');
+      toast('The whole bar. Tap a cell to write there on the keypad. Tap a lane name to mute it, hold it to solo. 🔁 loops this bar.');
   };
   const barRow = el('div', 'kpbarrow');
   barRow.append(barL, barLab, loopB, helpB, barR);
@@ -2457,13 +2434,8 @@ function drumKeypadWrite(b, p, O, W) {
     sheet(b2 => {
       kpSheetUnderTopBar();
       b2.classList.add('minebox');
-      const stepBtn = btn('⌨ STEP MODE — the keypad', () => {
+      const stepBtn = btn('⌨ BACK TO THE KEYPAD', () => {
         KP_STEP = true;
-        try {
-          localStorage.setItem('dd_kpstep', '1');
-        } catch (x) {
-          quiet(x);
-        }
         mineSheet(p, 'write');
       });
       b2.append(
