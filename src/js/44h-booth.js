@@ -979,7 +979,9 @@ async function boothRunCheck() {
       BOOTH.gateState = 'fail';
       BOOTH.gate = null;
       boothStoreGate();
-      BOOTH.gateTiles = { bleed: '✗ BLEED — IN THE MIC', lag: 'LAG — ' + res.lagMs + ' MS' };
+      /* plain words (UI audit Phase 1, 2026-12-21): the check is about headphones and delay,
+         so the tiles say HEADPHONES and DELAY — never BLEED or LAG */
+      BOOTH.gateTiles = { bleed: '✗ HEADPHONES — NOT SEALED', lag: 'DELAY — ' + res.lagMs + ' MS' };
       BOOTH.gateMsg =
         'The groove\u2019s in your mic, darling — that\u2019s the speaker. Headphones on, then check again.';
       boothGateSheet();
@@ -991,14 +993,21 @@ async function boothRunCheck() {
     boothStoreGate();
     BOOTH.gateState = 'pass';
     BOOTH.gateTiles = {
-      bleed: res.found && res.bleedDb >= 3 ? '✓ BLEED — LOW' : '✓ BLEED — NONE',
-      lag: '✓ LAG — ' + (est ? '~' : '') + L + ' MS'
+      bleed: '✓ HEADPHONES — OK',
+      lag:
+        L > BOOTH_CFG.btWarnMs
+          ? 'DELAY — ' + L + ' MS (TOO BIG TO FIX)'
+          : '✓ DELAY — ' + (est ? '~' : '') + L + ' MS (FIXED FOR YOU)'
     };
     BOOTH.gateMsg = est
-      ? 'Too sealed for my clicks — good problem; nudge late takes in the review.'
+      ? 'Headphones OK. Delay: ~' +
+        L +
+        ' ms, fixed for you after every take. If a take still feels late, nudge it in the review.'
       : L > BOOTH_CFG.btWarnMs
-        ? 'Wireless lag: ' + L + ' ms — the beat feels late; wired sings tighter.'
-        : 'Sealed, darling.';
+        ? 'Headphones OK, but the delay is big: ' +
+          L +
+          ' ms — the beat will feel late, too big to fix. Wired headphones sing tighter.'
+        : 'Headphones OK. Delay: ' + L + ' ms, fixed for you.';
     boothGateSheet();
   } catch (e) {
     quiet(e);

@@ -883,9 +883,9 @@ function digShow(D, how) {
           ((DIG.kind || 'stab') === 'held' ? 'held chord' : DIG.kind || 'stab') +
           '; ' +
           ROLE_SAY[role] +
-          (pk ? '. Its 3 cuts are below: tap one to hear it, then KEEP THIS ONE' : '')
+          (pk ? '. Its 3 cuts are below: tap one to hear it, then KEEP' : '')
         : pk
-          ? 'Three cuts from it: tap one to hear it, then KEEP THIS ONE'
+          ? 'Three cuts from it: tap one to hear it, then KEEP'
           : 'Best cut is playing with the band; ' + ROLE_SAY[role]) +
       '.'
   );

@@ -9,7 +9,7 @@ const MARK_PARTS = [
   ['keys', 'CHORDS'],
   ['chank', 'GUITAR'],
   ['lead', 'HOOK'],
-  ['hstr', 'STRINGS'],
+  ['hstr', 'ANSWER'],
   ['vox', 'VOCALS'],
   ['mix', 'WHOLE MIX']
 ];

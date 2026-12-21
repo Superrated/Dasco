@@ -498,7 +498,7 @@ function cuesPanel(p) {
     free = DIG.cues ? [...Array(CUE_MAX).keys()].find(i => !DIG.cues[i]) : 0;
   r2.append(
     act(
-      now >= 0 ? '↻ SAVE HERE' : '＋ CUE HERE',
+      now >= 0 ? '↻ CUE HERE' : '＋ CUE HERE',
       () => {
         const i = now >= 0 ? now : free == null ? CUE_MAX - 1 : free;
         cueSet(i);

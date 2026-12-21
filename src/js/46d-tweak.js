@@ -573,7 +573,9 @@ function knobsFor(p) {
         v < 0.15 ? 'none' : v < 0.5 ? 'one run up' : v < 0.6 ? 'longer run' : v < 0.85 ? 'two runs' : 'runs + a fall'
     );
     add(
-      'WIDTH',
+      /* VOICING, not WIDTH (UI audit Phase 1, 2026-12-21): this knob voices the chord (close / open /
+         wide + octave); WIDTH is the percussion's stereo spread. The stored knob key stays 'width'. */
+      'VOICING',
       () => kn(p, 'width', 0.3),
       v => {
         setKn(p, 'width', v);
@@ -897,7 +899,7 @@ function tweakStateLine(p) {
             (followModeSet(p) ? ' (your setting)' : ' (how the card came)')
         );
     }
-    if (p === 'bass' && !bassFollows()) bits.push('the bass holds the root, not the chords');
+    if (p === 'bass' && !bassFollows()) bits.push('the bass stays on the root, not the chords');
     if (kn(p, 'oct', 0)) bits.push('OCTAVE ' + (kn(p, 'oct', 0) > 0 ? 'UP' : 'DOWN'));
     const lp = kn(p, 'loop', 32);
     if (lp === 33) bits.push('REPEATS 2 BARS');
@@ -1380,8 +1382,10 @@ function drawKnobs(p) {
     tools.append(
       kchip(
         'cyc',
-        'FOLLOWS',
-        !has ? 'HOME' : fo ? 'CHORDS' : 'ROOT',
+        /* one follow vocabulary (UI audit Phase 1, 2026-12-21): the chip is OVER CHORDS, its
+           states STAYS / ⇅ RIDES — the hook's words since v2.034, now the bass's and guitar's too */
+        'OVER CHORDS',
+        !has ? 'HOME CHORD' : fo ? '⇅ RIDES' : 'STAYS',
         () => {
           if (!has) {
             sgtSay('Pick chords first. Until then the bass stays on the home chord.');
@@ -1390,7 +1394,7 @@ function drawKnobs(p) {
           S.bassFollow = !fo;
           markSwap();
           dropCache('bass');
-          sgtSay(S.bassFollow ? 'The bass follows the chords.' : 'The bass holds the root. Hypnotic.');
+          sgtSay(S.bassFollow ? 'The bass rides the chords.' : 'The bass stays on the root. Hypnotic.');
           saveSoon();
           drawKnobs(p);
         },
@@ -1449,8 +1453,8 @@ function drawKnobs(p) {
       tools.append(
         kchip(
           'cyc',
-          'FOLLOWS',
-          dm === 'dbl' ? 'BASS' : dm === 'fol' ? 'CHORDS' : 'ONE CHORD',
+          'OVER CHORDS',
+          dm === 'dbl' ? 'DOUBLES BASS' : dm === 'fol' ? '⇅ RIDES' : 'STAYS',
           () => {
             if (dm === 'fol') {
               S.gtrFollow = false;
@@ -1471,8 +1475,8 @@ function drawKnobs(p) {
                     'Doubled riff. Make sure the bass line is a good one.'
                   ])
                 : S.gtrFollow
-                  ? 'The guitar moves with the chords.'
-                  : 'The guitar sits on one chord while the others move. Hypnotic.'
+                  ? 'The guitar rides the chords.'
+                  : 'The guitar stays on one chord while the others move. Hypnotic.'
             );
             saveSoon();
             drawKnobs(p);
@@ -1854,11 +1858,13 @@ function drawKnobs(p) {
     const t = el('div', 'seg smptabs ktabs'),
       cur = (S.kPg || {})[p] || 'notes';
     [
-      /* the first page is PLAY, not NOTES (Wim, 2026-12-14): it holds how the
+      /* the first page is MAIN, not NOTES (Wim, 2026-12-14 chose the page; the
+         name became MAIN in the UI audit Phase 1, 2026-12-21: PLAY is the
+         transport button and one word cannot do both jobs): it holds how the
          part plays (BUSY, PUSH) plus the FILTER and LEVEL he wants always at
          hand — and NOTES belongs to the note-length chip alone now. The
          internal key stays 'notes' so saved page choices survive. */
-      ['notes', 'PLAY'],
+      ['notes', 'MAIN'],
       /* the tab is PATTERN, not SOUND (Wim, 2026-12-14; renamed from SHAPE,
          2026-12-15 — SOUND ▾ beside it picks the instrument, and the two words
          were too easy to confuse): SOUND ▾ above already picks the instrument —
@@ -2078,7 +2084,9 @@ const FOLLOW_PLAIN = {
   reshape: 'FIXES CLASHES'
 };
 /* v1.851 knob names a beginner can guess (display only: lanes, defaults and saves keep the old name) */
-const KNAME = { WOW: 'WAH', LAYER: 'THICK', VARY: 'CHANGES', EVOLVE: 'DRIFT', CHOP: 'STUTTER', REGISTER: 'SPREAD' };
+/* WOW is not renamed any more (UI audit Phase 1, 2026-12-21): as WAH it collided with the guitar's
+   real WAH — the hook knob's own name is WOW (how far the filter jumps open on each note) */
+const KNAME = { LAYER: 'THICK', VARY: 'CHANGES', EVOLVE: 'DRIFT', CHOP: 'STUTTER', REGISTER: 'SPREAD' };
 /* v1.851 a knob at its card's own setting said 'as made' (Wim's tweak review: it tells you nothing). It now names
    what you get either way: 'calm ◂ ▸ busy' — the words the knob itself uses a turn down and a turn up. */
 function knobText(K, v) {
@@ -2172,8 +2180,8 @@ function followChip(p, who) {
         kset(b, label(), !!followModeSet(p));
         sgtSay(
           mode
-            ? 'FOLLOW ' + FOLLOW_N[mode] + ': ' + who + ' ' + FOLLOW_SAY[mode]
-            : 'FOLLOW as made: ' + who + ' plays the card exactly as made.'
+            ? 'OVER CHORDS · ' + (FOLLOW_PLAIN[mode] || FOLLOW_N[mode]) + ': ' + who + ' ' + FOLLOW_SAY[mode]
+            : 'OVER CHORDS · AS MADE: ' + who + ' plays the card exactly as made.'
         );
         dropCache(p);
         saveSoon();

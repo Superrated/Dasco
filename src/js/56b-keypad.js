@@ -339,7 +339,7 @@ function kpAutoName(p, O) {
         (reg ? reg + ' ' : '') +
         shape +
         ' ' +
-        (p === 'bass' ? 'BASS' : p === 'lead' ? 'HOOK' : 'STRINGS')
+        (p === 'bass' ? 'BASS' : p === 'lead' ? 'HOOK' : 'ANSWER')
       ).trim();
     }
     if (p === 'drums') {
@@ -846,8 +846,8 @@ function keypadWrite(b, p, O, W) {
   const kpLight = () => {
     const mode = bass
       ? S.bassFollow === false
-        ? 'HOLDS ITS LINE'
-        : 'FOLLOWS THE CHORD'
+        ? 'STAYS PUT'
+        : '⇅ RIDES THE CHORD'
       : p === 'lead' && !RIDES_OLD
         ? leadRides()
           ? '⇅ RIDES THE CHORD'
@@ -1365,7 +1365,7 @@ function keypadWrite(b, p, O, W) {
     return k;
   };
   acts.append(
-    mkAct('⌫ BACK', () => {
+    mkAct('DELETE', () => {
       if (K.pos === 0 && K.bar === 0) return;
       if (K.pos > 0) K.pos--;
       else {
@@ -2244,7 +2244,7 @@ function drumKeypadWrite(b, p, O, W) {
     return k;
   };
   acts.append(
-    mkAct('⌫ BACK', () => {
+    mkAct('DELETE', () => {
       disarmStack();
       if (K.pos === 0 && K.bar === 0) return toast('First step — there is nothing before it.');
       if (K.pos > 0) K.pos--;
@@ -2293,7 +2293,7 @@ function drumKeypadWrite(b, p, O, W) {
       drawPic();
       toast(lname[l] + ' lane cleared. UNDO goes back.');
     }),
-    mkAct('NEXT ⏭', () => {
+    mkAct('STEP ▸', () => {
       disarmStack();
       if (K.bar === 3 && K.pos === 15) return toast('Last step — the pattern loops from here.');
       K.pos = Math.floor(K.pos / 4) * 4 + 4;
@@ -2888,7 +2888,7 @@ function strokeKeypadWrite(b, p, O, W) {
     return k;
   };
   acts.append(
-    mkAct('⌫ BACK', () => {
+    mkAct('DELETE', () => {
       if (K.pos === 0 && K.bar === 0) return;
       if (K.pos > 0) K.pos--;
       else {
@@ -2913,7 +2913,7 @@ function strokeKeypadWrite(b, p, O, W) {
         drawPic();
       }
     }),
-    mkAct('NEXT ⏭', () => {
+    mkAct('STEP ▸', () => {
       K.pos = Math.floor(K.pos / 4) * 4 + 4;
       if (K.pos >= 16) {
         if (K.bar < 3) {
@@ -3358,7 +3358,7 @@ function chordKeypadWrite(b, p, O, W) {
     return k;
   };
   acts.append(
-    mkAct('⌫ BACK', () => {
+    mkAct('DELETE', () => {
       if (K.pos === 0 && K.bar === 0) return;
       if (K.pos > 0) K.pos--;
       else {
@@ -3389,7 +3389,7 @@ function chordKeypadWrite(b, p, O, W) {
       }
       advance();
     }),
-    mkAct('NEXT ⏭', () => {
+    mkAct('STEP ▸', () => {
       K.pos = Math.floor(K.pos / 4) * 4 + 4;
       if (K.pos >= 16) {
         if (K.bar < 3) {

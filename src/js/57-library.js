@@ -430,7 +430,7 @@ async function libItems(tab) {
       ['drums', 'BEAT'],
       ['perc', 'PERC'],
       ['chank', 'GUITAR'],
-      ['hstr', 'STRINGS']
+      ['hstr', 'ANSWER']
     ].forEach(([p, w]) => {
       const L = mineOwn(p).filter(O => !O.del);
       L.forEach(O =>

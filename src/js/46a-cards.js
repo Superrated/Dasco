@@ -308,7 +308,7 @@ VIBES.push(
   /* v1.568 underground progressions: bass-led, borrowed, pedal tension */
   { n: 'LOFT PEDAL', s: 'i – VI6 – i – iv', c: [0, 9, 0, 13] },
   { n: 'MUTANT WALK', s: 'i – ii – iv – V7', c: [0, 11, 13, 10] },
-  { n: 'SALSOUL TURN', s: 'iv – VI – ii – V7', c: [2, 4, 11, 10] },
+  { n: 'GOSPEL TURN', s: 'iv – VI – ii – V7', c: [2, 4, 11, 10] },
   { n: 'UNDERGROUND', s: 'i – iv – VI6 – ii', c: [0, 13, 9, 11] },
   { n: 'BASSLINE FIRST', s: 'i – i sus – iv – IV13', c: [0, 7, 2, 8] },
   { n: 'NIGHT BUS', s: 'VI6 – iv – i – V7', c: [9, 13, 0, 10] },

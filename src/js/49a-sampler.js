@@ -399,7 +399,7 @@ const SMP_SRC = [
   ['band', 'BAND'],
   ['keys', 'CHORDS'],
   ['chank', 'GUITAR'],
-  ['hstr', 'STRINGS'],
+  ['hstr', 'ANSWER'],
   ['lead', 'HOOK'],
   ['drums', 'DRUMS'],
   ['perc', 'PERC'],

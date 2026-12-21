@@ -70,6 +70,7 @@ const KNOB_D = {
   LAYER: 'A second layer under the main sound.',
   RUNS: 'Quick runs into the next phrase.',
   WIDTH: 'Narrow in the middle or wide across the speakers.',
+  VOICING: 'How open the chord sits: close together, open, or wide with the octave on top.',
   MOTION: 'Long string notes stay still, lean a step and back, or climb and come back.',
   HATS: 'How loud the hi-hats sit.',
   CONGAS: 'How loud the hand drums sit.',
@@ -112,8 +113,8 @@ const TWEAK_L = {
   ],
   hstr: [
     'Strings on the bench. STYLE ▾ for a different move.',
-    'Shape the strings. WIDTH spreads them across the speakers.',
-    'Keep the strings light. They should frame the hook, not fight it.'
+    'Shape the answer. VOICING opens the chord up, from close to wide with the octave.',
+    'Keep the answer light. It should frame the hook, not fight it.'
   ]
 };
 function tweakLine(p) {
@@ -157,9 +158,9 @@ function bandTip(p) {
     ]);
   if ((p === 'keys' || p === 'bass') && on('keys') && on('bass') && S.bassFollow === false)
     return rnd([
-      'The chords move, the bass holds the root. Hypnotic. Or switch CHORDS to FOLLOWS on the bass screen.',
+      'The chords move, the bass stays on the root. Hypnotic. Or set OVER CHORDS to ⇅ RIDES on the bass screen.',
       'Bass is staying put while the chords change. On purpose? Then keep it.',
-      'Chords are moving, the bass is not. Set CHORDS to FOLLOWS on the bass if it rubs.'
+      'Chords are moving, the bass is not. Set OVER CHORDS to ⇅ RIDES on the bass if it rubs.'
     ]);
   if (['vox', 'sample', 'feel', 'pack'].includes(p) && !cur.lead && !S.tipHook) {
     S.tipHook = 1;

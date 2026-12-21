@@ -535,7 +535,7 @@ const LIVE = [
   ['sweep', 'SWEEP', 8],
   ['dub', 'DUB THROW', 1],
   ['hook', 'HOOK', 8],
-  ['strings', 'STRINGS', 8],
+  ['strings', 'ANSWER', 8],
   ['vox', 'VOCALS', 4],
   ['groove', 'A/B', 8]
 ];

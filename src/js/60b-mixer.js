@@ -144,7 +144,7 @@ function mixBoard(box, o) {
       val.textContent = mxDbTxt(0);
     });
     const solo = PL.includes(p)
-        ? btn('S', () => {
+        ? btn('SOLO', () => {
             ensureAudio();
             walkSolo(S.walkSolo === p ? null : p);
             if (!S.playing) start();
@@ -152,9 +152,11 @@ function mixBoard(box, o) {
           })
         : el('span'),
       mu = mu0,
-      /* v1.737 in SONG the button names its tile: ON/OFF edits that one tile, playing or paused */
-      /* v1.815 the groove mixer says ON/OFF too (it said M), the same word as the song mixer */
-      m = btn((mu ? 'OFF' : 'ON') + (song ? ' · ' + tileNameOf(S.blk) : ''), () => mxMute(p, song, redraw));
+      /* the buttons say what they do (UI audit Phase 1, 2026-12-21): SOLO and MUTE in full, the
+         same words as the walk screen's SOLO. The state rides on the classes (mxon / mxm and the
+         row's muted), as it did when the word was ON/OFF (v1.815). In SONG the button names its
+         tile instead: IN · TILE / OUT · TILE — in or out of that one tile (audit §23.1). */
+      m = btn(song ? (mu ? 'OUT · ' : 'IN · ') + tileNameOf(S.blk) : 'MUTE', () => mxMute(p, song, redraw));
     if (S.walkSolo === p) solo.classList.add('on', 'mxs');
     if (!mu) m.classList.add('mxon');
     else m.classList.add('mxm');

@@ -273,7 +273,7 @@ function smpTop(p) {
           fix(() => (DIG.bpm = Math.min(220, DIG.bpm + 0.5)))
         ),
         act(
-          S.smpKey !== false ? 'KEY ✓' : 'KEY',
+          S.smpKey !== false ? 'KEY MATCH ✓' : 'KEY MATCH',
           () => {
             S.smpKey = S.smpKey === false;
             sgtSay(S.smpKey ? 'KEY MATCH on: tuned to your key.' : 'KEY MATCH off: in its own key.');
@@ -296,7 +296,7 @@ function smpTop(p) {
       ...fine,
       rowOf(
         'playrow',
-        act('✓ KEEP THIS ONE', keep, 'kgo'),
+        act('✓ KEEP', keep, 'kgo'),
         act(
           S.digging ? 'DIGGING…' : '💿 ANOTHER',
           async () => {

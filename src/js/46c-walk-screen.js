@@ -154,9 +154,9 @@ function buildWalk() {
     sgtSay(
       S.bassFollow !== false
         ? chordsPicked()
-          ? 'The bass follows the chords.'
-          : 'The bass will follow the chords as soon as you pick some.'
-        : 'The bass holds the root. Hypnotic.'
+          ? 'The bass rides the chords.'
+          : 'The bass will ride the chords as soon as you pick some.'
+        : 'The bass stays on the root. Hypnotic.'
     );
     saveSoon();
     refreshWalk();
@@ -550,7 +550,7 @@ function refreshWalkNow() {
           boothOpen()
         );
         card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'));
-        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG', 'a free a cappella, cut to a phrase', () => voxDig());
+        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
         card(
           'wvwords',
           '✍ WORDS',
@@ -606,7 +606,7 @@ function refreshWalkNow() {
             : 'all four used: the booth sings onto VOCAL ' + (singPad() + 1),
           () => boothOpen()
         );
-        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG', 'a free a cappella, cut to a phrase', () => voxDig());
+        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
         card('wvwhere', '📍 WHERE THEY PLAY', 'the song sections each vocal sings in', () => voxPlanSheet());
         card('wvwords', '✍ WORDS', lyricNow ? '“' + lyricNow.p + '”' : 'a lyric line that fits your hook', () => {
           const L = dealLyric();
@@ -782,13 +782,13 @@ function refreshWalkNow() {
        there is nothing to follow); on CHORDS always, where you pick them */ const fb = $('#wfollow'),
       fo = S.bassFollow !== false;
     fb.hidden = !((p === 'keys' || (p === 'bass' && chordsPicked())) && !T);
-    fb.textContent = fo ? 'BASS FOLLOWS CHORDS' : 'BASS STAYS ON ROOT';
+    fb.textContent = fo ? 'BASS ⇅ RIDES THE CHORDS' : 'BASS STAYS ON ROOT'; /* one follow vocabulary (UI audit Phase 1): STAYS / ⇅ RIDES */
     fb.classList.toggle('on', !fo); /* gold = changed by you: following the chords is the default */
     /* the same for the guitar: follows, holds one chord, or doubles the bass */ const gb = $('#wgfollow'),
       gm = S.gtrDbl ? 'dbl' : gtrFollows() ? 'fol' : 'hold';
     gb.hidden = !(p === 'chank' && !T);
     gb.textContent =
-      gm === 'dbl' ? 'GUITAR DOUBLES BASS' : gm === 'fol' ? 'GUITAR FOLLOWS CHORDS' : 'GUITAR HOLDS ONE CHORD';
+      gm === 'dbl' ? 'GUITAR DOUBLES BASS' : gm === 'fol' ? 'GUITAR ⇅ RIDES THE CHORDS' : 'GUITAR STAYS ON ONE CHORD';
     gb.classList.toggle('on', gm !== 'hold');
   }
   {
@@ -1190,7 +1190,7 @@ function strStyleSheet() {
   sheet(b => {
     b.classList.add('rhybox', 'strumbox', 'strbox');
     const cur = strStyleNow();
-    b.append(el('h2', '', 'STRINGS STYLE'), el('p', 'minehint', 'Same sound: only what the strings play changes.'));
+    b.append(el('h2', '', 'ANSWER STYLE'), el('p', 'minehint', 'Same sound: only what the answer plays changes.'));
     STR_GROUPS.forEach(([name, list]) => {
       b.append(el('h3', 'strgrp', name));
       const g = el('div', 'rhygrid rhy3');
@@ -1280,14 +1280,86 @@ function strumSheet() {
     );
   });
 }
+/* REAL NAMES for the chord rhythms (UI audit Phase 1, 2026-12-21): the old sheet numbered the
+   pick order inside a class (SYNCOPATED 1–9, BUSY 1–4, STABS 1) — a name that meant nothing and
+   moved when the list changed. Now the name describes the rhythm itself: where the hits land in
+   the bar (ONE / TWO / THREE / FOUR are the beats, AND is the off-beat eighth, E and A the
+   sixteenths around a beat; 9 = hard hit, 7 = soft). The table is keyed by the first bar's hit
+   steps + accents, so the same rhythm keeps the same name in every family. Patterns longer than
+   a bar whose bars differ are the four-bar comping rhythms: first bar's name + ' · 4 BARS'.
+   A pattern with no entry falls back to a plain description of its shape — never a number.
+   When the library grows, add the new rhythm's name here. */
+const RHY_NAMES = {
+  '14|H': 'LATE AND',
+  '0,12|HH': 'ONE AND FOUR',
+  '0,6|Hs': 'ONE + SOFT AND',
+  '0,6|HH': 'ONE + AND OF TWO',
+  '2,10|HH': 'TWO ANDS',
+  '5,13|HH': 'E STABS',
+  '6,14|HH': 'LATE ANDS',
+  '0,10,13|HHH': 'ONE + LATE PAIR',
+  '0,6,10|HsH': 'ONE + TWO ANDS',
+  '0,6,10|HHH': 'ONE + AND OF THREE',
+  '0,6,14|HHH': 'ONE + LATE ANDS',
+  '2,8,10|HHH': 'AND, THREE, AND',
+  '4,12,14|HHH': 'TWO + FOUR + AND',
+  '0,6,10,14|HHHs': 'ONE + EVERY AND',
+  '2,5,10,13|HsHs': 'AND THEN E',
+  '2,5,10,13|HHHH': 'AND THEN E',
+  '2,6,10,14|HHHH': 'PUSH ON THE AND',
+  '2,6,10,14|sHsH': 'SOFT PUSH ON THE AND',
+  '2,6,9,12|HHsH': 'PUSH, PUSH, FOUR',
+  '3,6,11,15|HHHH': 'DOTTED LATE',
+  '0,3,6,10,13|HHHHH': 'DOTTED PAIRS',
+  '0,4,7,10,14|HHHHH': 'TWO BEATS + ANDS',
+  '2,5,8,11,15|HHHHH': 'TRIPLET WALK',
+  '0,2,6,8,10,14|HHHHHH': 'BEATS AND ANDS',
+  '0,3,6,8,10,13|HsHsHs': 'DOTTED BOUNCE',
+  '1,3,6,9,11,14|HHHHHH': 'OFFBEAT WEAVE',
+  '2,3,6,10,11,14|HHHHHH': 'ANDS WITH DOUBLES',
+  '2,4,7,10,12,14|HsHHsH': 'WEAVE ANDS',
+  '2,4,8,10,14,15|HHHHHH': 'ANDS + LATE PAIR',
+  '2,5,6,10,13,14|HHHHHH': 'AND-E WEAVE',
+  '0,2,4,7,8,10,12,15|HHHHHHHH': 'RUNNING EIGHTHS',
+  '1,2,5,7,9,10,13,15|HHHHHHHH': 'OFFBEAT RUN',
+  '1,3,4,6,9,11,12,14|HsHHHsHH': 'CROSSED WEAVE',
+  '0,2,5,6,8,10,13,14,15|HsHsHsHsH': 'FULL WEAVE',
+  /* first bars that only occur in the four-bar comping patterns */
+  '2,8|HH': 'AND OF ONE + THREE',
+  '6,9|Hs': 'AND + E',
+  '0,3,10|HHH': 'ONE + A + AND',
+  '0,6,11|HHH': 'ONE + AND + A',
+  '0,7,10|HHH': 'ONE + A OF TWO + AND',
+  '2,10,12|HHH': 'ANDS + FOUR',
+  '2,10,13|HHH': 'ANDS + E OF FOUR',
+  '2,5,11|HHH': 'AND-E-A',
+  '2,6,13|HHH': 'TWO ANDS + E',
+  '3,6,12|HHH': 'A + AND + FOUR',
+  '3,6,14|HHH': 'A + TWO ANDS',
+  '6,10,13|HHs': 'ANDS + SOFT E',
+  '0,3,6,10|HHHH': 'DOTTED + AND',
+  '0,3,8,11|HHHH': 'DOTTED THREE',
+  '2,5,9,12|HHHH': 'AND, E, FOUR',
+  '2,5,7,12|HsHH': 'AND E A FOUR',
+  '3,5,8,14|HsHH': 'LATE START',
+  '0,2,6,8,10|HsHsH': 'ONE + ANDS + THREE',
+  '0,3,6,12,14|HsHHs': 'DOTTED + FOUR + AND',
+  '0,4,6,10,12|HHHHH': 'TWO, ANDS, FOUR'
+};
 function rhyName(L) {
   const b = L.slice(0, 16),
-    h = [...b].map((c, s) => (c !== '.' ? s : -1)).filter(s => s >= 0);
-  if (h.length <= 2) return 'SPARSE';
-  if (h.every(s => s % 4 === 2)) return 'OFFBEAT';
-  if (h.length >= 7) return 'BUSY';
-  if (h.some(s => s % 2 === 1)) return 'SYNCOPATED';
-  return 'STABS';
+    h = [...b].map((c, s) => (c !== '.' ? s : -1)).filter(s => s >= 0),
+    sig = h.join(',') + '|' + h.map(s => (b[s] === '9' ? 'H' : 's')).join('');
+  let n = RHY_NAMES[sig];
+  if (!n) {
+    if (h.length <= 2) n = 'SPARSE STABS';
+    else if (h.every(s => s % 4 === 2)) n = 'ON THE ANDS';
+    else if (h.length >= 7) n = 'FULL BAR';
+    else if (h.some(s => s % 2 === 1)) n = 'SYNCOPATED';
+    else n = 'STABS';
+  }
+  const varies = L.length > 16 && [1, 2, 3].some(i => L.slice(i * 16, i * 16 + 16) !== b);
+  return varies ? n + ' · 4 BARS' : n;
 }
 function rhythmSheet() {
   sheet(b => {
@@ -1296,13 +1368,11 @@ function rhythmSheet() {
       lib = keysAll(keysKind()),
       P = S.players.keys,
       pl = P.spec && !P.spec.heldN && !P.spec.own && P.spec.l != null ? P.spec.l : -1,
-      cur = pl < 0 ? -1 : lib.indexOf(keysRhy(keysKind(), pl)),
-      seen = {};
+      cur = pl < 0 ? -1 : lib.indexOf(keysRhy(keysKind(), pl));
     b.append(el('h2', '', 'CHORD RHYTHM'), el('p', 'minehint', 'Same chords, same sound: only the rhythm changes.'));
     const g = el('div', 'rhygrid');
     lib.forEach((L, i) => {
       const n0 = rhyName(L);
-      seen[n0] = (seen[n0] || 0) + 1;
       const x = el('button', i === cur ? 'on' : ''),
         v = el('span', 'rhyv');
       for (let s = 0; s < 16; s++) {
@@ -1310,7 +1380,7 @@ function rhythmSheet() {
         if (L[s] && L[s] !== '.') c.className = 'h';
         v.append(c);
       }
-      x.append(el('b', '', n0 + ' ' + seen[n0]), v);
+      x.append(el('b', '', n0), v);
       x.addEventListener('click', () => {
         ensureAudio();
         pushHist('keys');

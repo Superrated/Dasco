@@ -114,7 +114,7 @@ const LABEL = {
   chank: 'GUITAR',
   keys: 'CHORDS',
   lead: 'HOOK',
-  hstr: 'STRINGS',
+  hstr: 'ANSWER' /* one name for the strings layer everywhere (UI audit Phase 1, 2026-12-21): ANSWER, as on the step */,
   vox: 'VOCALS'
 };
 const COL = {
@@ -329,10 +329,12 @@ function nnFor(pc, k, sc) {
   return (flat ? NOTE_F : NOTE_S)[((pc % 12) + 12) % 12];
 }
 const nn = pc => nnFor(pc, S.key, S.scale);
+/* one key notation everywhere (UI audit Phase 1, 2026-12-21): "A min", "A dor", "A mix" —
+   the top bar, SETTINGS and the save sheet all read this one function */
 const keyLabel = () =>
   nn(S.key) +
-  ({ aeolian: 'm', ionian: ' maj', dorian: ' dor', phrygian: ' phr', harmonic: ' hm', mixolydian: ' MIXO' }[S.scale] ||
-    'm');
+  ({ aeolian: ' min', ionian: ' maj', dorian: ' dor', phrygian: ' phr', harmonic: ' harm', mixolydian: ' mix' }[S.scale] ||
+    ' min');
 const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
 /* v0.187: every chord root sits in the octave nearest the key's root (tonic between C2 and B2), so one chord never jumps an octave above the others */
 /* v1.0: the bass follows the chords only once you picked chords (and said FOLLOW); before that it stays on the home chord */

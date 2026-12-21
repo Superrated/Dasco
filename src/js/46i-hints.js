@@ -24,19 +24,19 @@ const SGT_HINTS = {
   ],
   bass: [
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
-    ['FOLLOWS', 'FOLLOWS: the bass follows the chords, or holds the root. Hypnotic.'],
+    ['OVER CHORDS', 'OVER CHORDS: the bass rides the chords, or STAYS on the root. Hypnotic.'],
     ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
     ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
     ['MINE', 'MINE has every bass line, and you can write your own.'],
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ picks the bass: fingers, pick, synth, organ.'],
-    ['PLAY', 'PLAY has the BUSY, PUSH and note-length knobs — and MUTATE, the happy-accidents dial.'],
+    ['MAIN', 'MAIN has the BUSY, PUSH and note-length knobs — and MUTATE, the happy-accidents dial.'],
     ['MIX', 'MIX: level, filter and grit for the bass.'],
     ['〜 LFO', '〜 LFO swings the bass filter up and down in time. The gold line on the roll shows it.']
   ],
   keys: [
-    ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass stays on one note under every chord. Hypnotic.'],
+    ['BASS ⇅ RIDES THE CHORDS', 'BASS ⇅ RIDES THE CHORDS: the bass rides every chord. BASS STAYS ON ROOT keeps it on one note under every chord. Hypnotic.'],
     ['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
     ['RATE', 'RATE: a chord every bar, or slower and deeper.'],
@@ -44,18 +44,18 @@ const SGT_HINTS = {
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
     ['PATTERN', 'PATTERN: attack, slide-ins, voicing and how each phrase ends.'],
     ['ROCKS', 'ROCKS: the hand rocks over the bass note, sus, the four, home. Piano house on the last chord, or every chord.'],
-    ['PLAY', 'PLAY has the BUSY, PUSH and CHOP knobs — and MUTATE, the happy-accidents dial.'],
+    ['MAIN', 'MAIN has the BUSY, PUSH and CHOP knobs — and MUTATE, the happy-accidents dial.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.'],
     ['〜 LFO', '〜 LFO swings the chords filter up and down in time. The gold line on the roll shows it.']
   ],
   chank: [
     ['✨ FLOURISH', '✨ FLOURISH: a slide or a little lick at the end of a phrase.'],
-    ['GUITAR FOLLOWS CHORDS', 'GUITAR FOLLOWS CHORDS off: one chord shape all the way.'],
+    ['GUITAR ⇅ RIDES THE CHORDS', 'GUITAR ⇅ RIDES THE CHORDS: the guitar rides every chord. It can also STAY on one chord, or DOUBLE the bass.'],
     ['MINE', 'MINE has every guitar part, and you can write your own.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck the chords sit.'],
     ['AMP', 'AMP: clean, crunchy or through a wah.'],
-    ['PLAY', 'PLAY has the BUSY, FILLS and RING knobs — and MUTATE, the happy-accidents dial.'],
+    ['MAIN', 'MAIN has the BUSY, FILLS and RING knobs — and MUTATE, the happy-accidents dial.'],
     ['✏ WRITE', '✏ WRITE: write your own strum, stroke by stroke.'],
     ['〜 LFO', '〜 LFO swings the guitar filter up and down in time. The gold line on the roll shows it.']
   ],
@@ -73,8 +73,8 @@ const SGT_HINTS = {
     ['MINE', 'MINE: every hook in the library, or write your own.'],
     ['♪ NEW NOTES', '♪ NEW NOTES: a whole fresh line, written for your chords. Tap again for another.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
-    ['PATTERN', 'PATTERN: octave, arp and doubling. PLAY has answer, repeats and how often it plays.'],
-    ['PLAY', 'PLAY has the BUSY, PUSH and VARY knobs — and MUTATE, the happy-accidents dial.'],
+    ['PATTERN', 'PATTERN: octave, arp and doubling. MAIN has answer, repeats and how often it plays.'],
+    ['MAIN', 'MAIN has the BUSY, PUSH and VARY knobs — and MUTATE, the happy-accidents dial.'],
     ['OVER CHORDS', 'OVER CHORDS: STAYS keeps the tune, the chords move under it. RIDES moves every note with the chord.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.'],
     ['〜 LFO', '〜 LFO swings the hook filter up and down in time. The gold line on the roll shows it.']
@@ -86,7 +86,7 @@ const SGT_HINTS = {
     ['MINE', 'MINE has every string part.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
     ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or play their own line.'],
-    ['PLAY', 'PLAY has the RUNS, WIDTH and MOTION knobs — and MUTATE, the happy-accidents dial.'],
+    ['MAIN', 'MAIN has the RUNS, VOICING and MOTION knobs — and MUTATE, the happy-accidents dial.'],
     ['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords.'],
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.'],
     ['〜 LFO', '〜 LFO swings the answer filter up and down in time. The gold line on the roll shows it.']
@@ -94,7 +94,7 @@ const SGT_HINTS = {
   vox: [
     ['🎙 THE BOOTH', '🎙 THE BOOTH: Lola\u2019s takes session. Headphones on, the groove loops, you sing take after take — she times every one and keeps the best. The keeper becomes the reference.'],
     ['📂 FILE', '📂 FILE: a vocal from your phone or your library instead of singing.'],
-    ['💿 DIG', '💿 DIG: a free a cappella from the crate, cut to a phrase that plays in your groove.'],
+    ['💿 DIG A VOCAL', '💿 DIG A VOCAL: a free a cappella from the crate, cut to a phrase that plays in your groove.'],
     ['✍ WORDS', '✍ WORDS: a lyric line that fits your hook and your world. Tap again for another.'],
     ['📦 VOCAL PACKAGE', '📦 VOCAL PACKAGE: one zip that sends the hook out to be sung — backing, the melody guide, the MIDI, the words and your takes. What comes back loads onto a pad.'],
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
@@ -131,7 +131,7 @@ const BAND_HINTS = {
     ['UNDO', 'UNDO. Last change, gone. Back one.']
   ],
   keys: [
-    ['BASS FOLLOWS CHORDS', 'BASS FOLLOWS CHORDS off: the bass holds one root under every chord. A pedal point, correctly used.'],
+    ['BASS ⇅ RIDES THE CHORDS', 'BASS ⇅ RIDES THE CHORDS: every chord, ridden. BASS STAYS ON ROOT holds one root under every chord. A pedal point, correctly used.'],
     ['↔ LENGTH', '↔ LENGTH: longer chords, up to a full hold. Mind the voicing.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords. The harmony still guides bass and hook — inaudibly, but correctly.'],
     ['RATE', 'RATE: a chord per bar, or slower. Harmony needs time to speak.'],
@@ -139,17 +139,17 @@ const BAND_HINTS = {
     ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
     ['PATTERN', 'PATTERN: slide-ins, voicing, endings. The details harmony deserves.'],
     ['ROCKS', 'ROCKS: sus, the four over the bass, home. A gospel cadence, darling, on one chord or all of them.'],
-    ['PLAY', 'PLAY: BUSY, PUSH, CHOP — and MUTATE. Accidents, but placed correctly.'],
+    ['MAIN', 'MAIN: BUSY, PUSH, CHOP — and MUTATE. Accidents, but placed correctly.'],
     ['SOUND ▾', 'SOUND ▾: piano, Rhodes — no relation — organ, strings.']
   ],
   chank: [
     ['✨ FLOURISH', '✨ FLOURISH: a slide, a little lick at the phrase end. My signature.'],
-    ['GUITAR FOLLOWS CHORDS', 'GUITAR FOLLOWS CHORDS off: one shape, all the way. Bold. I approve.'],
+    ['GUITAR ⇅ RIDES THE CHORDS', 'GUITAR ⇅ RIDES THE CHORDS: every chord, ridden. Or STAYS on one shape, all the way. Bold. I approve.'],
     ['MINE', 'MINE. Every guitar part we have. Write your own, darling.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum. It is all in the wrist.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck I play. Higher sings, lower growls.'],
     ['AMP', 'AMP: clean, crunchy, or through the wah. The wah is my favourite, obviously.'],
-    ['PLAY', 'PLAY: BUSY, FILLS, RING — and MUTATE. Happy accidents, on purpose, darling.'],
+    ['MAIN', 'MAIN: BUSY, FILLS, RING — and MUTATE. Happy accidents, on purpose, darling.'],
     ['✏ WRITE', '✏ WRITE: your own strum, stroke by stroke. Show me.']
   ],
   perc: [
@@ -166,8 +166,8 @@ const BAND_HINTS = {
     ['MINE', 'MINE: every hook in the library. Or write your own — I dare you.'],
     ['♪ NEW NOTES', '♪ NEW NOTES: a fresh line written for your chords, darling. Every tap, a new dance.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars and they become the hook. Go on, I am listening.'],
-    ['PATTERN', 'PATTERN: octave, arp, doubling. PLAY decides how often I get the spotlight.'],
-    ['PLAY', 'PLAY: BUSY, PUSH, VARY — and MUTATE. A happy accident can be the hook, honey.'],
+    ['PATTERN', 'PATTERN: octave, arp, doubling. MAIN decides how often I get the spotlight.'],
+    ['MAIN', 'MAIN: BUSY, PUSH, VARY — and MUTATE. A happy accident can be the hook, honey.'],
     ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD — like a star.'],
     ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.']
   ],
@@ -177,14 +177,14 @@ const BAND_HINTS = {
     ['MINE', 'MINE has every string part. Each one a different weather.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line. Choose how the air moves.'],
     ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or sing their own line beside it.'],
-    ['PLAY', 'PLAY: RUNS, WIDTH, MOTION — and MUTATE. A little graceful disorder in the air.'],
+    ['MAIN', 'MAIN: RUNS, VOICING, MOTION — and MUTATE. A little graceful disorder in the air.'],
     ['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords. Gently, always.'],
     ['SOUND ▾', 'SOUND ▾: lush, glassy, soft. The colour of the light in the room.']
   ],
   vox: [
     ['🎙 THE BOOTH', '🎙 THE BOOTH: my takes session, darling. Headphones on, the groove loops, take after take — I time every one, and the keeper becomes the reference.'],
     ['📂 FILE', '📂 FILE: a vocal from your phone or your library. Bring me a voice, I will place it.'],
-    ['💿 DIG', '💿 DIG: a free a cappella from the crate, cut to a phrase that sings in your groove.'],
+    ['💿 DIG A VOCAL', '💿 DIG A VOCAL: a free a cappella from the crate, cut to a phrase that sings in your groove.'],
     ['✍ WORDS', '✍ WORDS: a lyric line that fits your hook and your world. Tap again — I have more.'],
     ['📦 VOCAL PACKAGE', '📦 VOCAL PACKAGE: one zip that sends the hook out to be sung — backing, the melody guide, the MIDI, the words and your takes. What comes back loads onto a pad.'],
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them. I will wait in the wings.']

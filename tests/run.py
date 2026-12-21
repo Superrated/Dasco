@@ -561,7 +561,7 @@ async def sample_it_cuts_and_chops(b, url):
 
 @test
 async def dig_ahead_variety_and_stash(b, url):
-    """CRATE DIG (the record site is faked): a fresh find opens on its 3 cuts (soloed) and KEEP THIS ONE brings the band back, the next record is fetched ahead so ANOTHER is instant, no record comes twice, a record can be stashed and pulled back."""
+    """CRATE DIG (the record site is faked): a fresh find opens on its 3 cuts (soloed) and ✓ KEEP brings the band back, the next record is fetched ahead so ANOTHER is instant, no record comes twice, a record can be stashed and pulled back."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys','chank'])applyCard(deal(p)[0]);goStep(WALK.indexOf('sample'));S.smpPick='song';refreshWalk();sampleIt();for(let i=0;i<80&&!SMP;i++)await w(250);
       const L=SMP.buf.getChannelData(0),sr=SMP.buf.sampleRate,n=L.length,reps=12,u=new Uint8Array(44+n*reps*2),d=new DataView(u.buffer),W=(o,t)=>{for(let i=0;i<t.length;i++)u[o+i]=t.charCodeAt(i)};stop();
@@ -571,7 +571,7 @@ async def dig_ahead_variety_and_stash(b, url):
       window.fetch=x=>{x=String(x);if(x.includes('advancedsearch')){searches++;return J({response:{docs:Array.from({length:20},(_,i)=>({identifier:'rec'+i,title:'T'+i,creator:'C'+i}))}})}
         if(x.includes('/metadata/'))return J({files:[{name:'a.mp3',size:2e6}],metadata:{title:'T',creator:'C',year:'1978'}});if(x.includes('/download/')){loads.push(x.split('/download/')[1].split('/')[0]);return J({})}return real(x)};
       localStorage.removeItem('discodasco_dug');localStorage.removeItem('discodasco_stash');S.digG=0;
-      const ok1=await crateDig(),id1=DIG.id,first={pick:!!S.smpPicking,solo:!!S.smpSolo,on:!!S.smp.on,mono:DIG.buf.numberOfChannels,role:smpMix(),from:SMP.from};drawKnobs('sample');const cands=document.querySelectorAll('.cand').length;[...document.querySelectorAll('button')].find(x=>x.textContent.includes('KEEP THIS ONE')).click();const kept={pick:!!S.smpPicking,solo:!!S.smpSolo};drawKnobs('sample');const row=[...document.querySelectorAll('.sseg.digrow2 button')].map(x=>x.textContent);
+      const ok1=await crateDig(),id1=DIG.id,first={pick:!!S.smpPicking,solo:!!S.smpSolo,on:!!S.smp.on,mono:DIG.buf.numberOfChannels,role:smpMix(),from:SMP.from};drawKnobs('sample');const cands=document.querySelectorAll('.cand').length;[...document.querySelectorAll('button')].find(x=>x.textContent.includes('✓ KEEP')).click();const kept={pick:!!S.smpPicking,solo:!!S.smpSolo};drawKnobs('sample');const row=[...document.querySelectorAll('.sseg.digrow2 button')].map(x=>x.textContent);
       for(let i=0;i<120&&!(DIG_Q&&DIG_Q.done);i++)await w(100);const ahead=!!(DIG_Q&&DIG_Q.D),nLoads=loads.length;
       const t0=performance.now();const ok2=await crateDig();const fast=performance.now()-t0,id2=DIG.id,noNew=loads.length===nLoads;
       stashToggle();const st=stashAll().length;for(let i=0;i<120&&!(DIG_Q&&DIG_Q.done);i++)await w(100);await crateDig();const id3=DIG.id;
@@ -797,7 +797,7 @@ async def tweak_pages_coherence(b, url):
       o.drumsMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
       S.kPg={keys:'mix'};drawKnobs('keys');await w(120);
       o.keysMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);return o}''')
-    check(r['tabs'] == ['PLAY', 'PATTERN', 'MIX'], f"perc tabs: {r['tabs']}")
+    check(r['tabs'] == ['MAIN', 'PATTERN', 'MIX'], f"perc tabs: {r['tabs']}")
     check(r['percSound'] == ['PITCH', 'WIDTH'] and r['ptune'] > 0.9, f"perc SOUND page shows its own knobs and they write: {r}")
     check('PLATE' in r['drumsMix'] and 'ROOM' in r['drumsMix'] and 'SPACE' not in r['drumsMix'], f"drums MIX: PLATE next to ROOM, no SPACE: {r['drumsMix']}")
     check('SPACE' in r['keysMix'], f"other parts keep SPACE: {r['keysMix']}")
@@ -805,7 +805,7 @@ async def tweak_pages_coherence(b, url):
 
 @test
 async def navigation_fixes(b, url):
-    """v1.490 PHASE 5 (handoff): the step row shows an arrow where steps hide; BASS FOLLOWS CHORDS waits for chords on the BASS step (CHORDS
+    """v1.490 PHASE 5 (handoff): the step row shows an arrow where steps hide; BASS ⇅ RIDES THE CHORDS waits for chords on the BASS step (CHORDS
     always has it); the ARRANGE tiles carry their letters without a legend row (Wim); coming into SONG from BUILD always lands on ARRANGE (PACK without a pack)."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};goStep(0);await w(300);o.a0=$('#wsr').hidden===false&&$('#wsl').hidden;
@@ -815,14 +815,14 @@ async def navigation_fixes(b, url):
       S.pack=null;S.mode='walk';enterTrack();await w(100);o.p=S.songView;S.mode='walk';setPack('paris');S.songView='mix';enterTrack();await w(150);o.arr=S.songView;
       o.leg=document.querySelectorAll('#blkPanel .tilelegend i').length;S.mode='walk';return o}''')
     check(r['a0'] and r['a1'], f"step row arrows: {r}")
-    check(r['f0'] and r['fk'] and r['f1'], f"BASS FOLLOWS CHORDS after chords: {r}")
+    check(r['f0'] and r['fk'] and r['f1'], f"BASS follow toggle after chords: {r}")
     check(r['p'] == 'pack' and r['arr'] == 'arr' and r['leg'] == 0, f"SONG landing; legend row removed (Wim: letters stay, legend goes): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
 async def one_mixer(b, url):
     """v1.490 PHASE 5: FULL ends with a MIX step (SIMPLE keeps ten and leaves it when switched); the one mixer has a row per part with its
-    level in dB, S and M; a name opens that part's knobs with values; RESET asks twice and brings every level to 0 dB; it fits the phone."""
+    level in dB, SOLO and MUTE; a name opens that part's knobs with values; RESET asks twice and brings every level to 0 dB; it fits the phone."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const qa=s=>[...document.querySelectorAll(s)];ensureAudio();for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
       const o={last:WALK[WALK.length-1]};goStep(WALK.indexOf('mix'));await w(150);o.rows=qa('#wcards .mxrow').length;o.fin=$('#wnext').textContent.startsWith('FINISH');
@@ -1058,7 +1058,7 @@ async def booth_gate_passes_and_remembers(b, url):
       for(let i=0;i<100&&BOOTH.gateState!=='pass';i++)await w(200);
       o.state=BOOTH.gateState;
       const bt=document.querySelector('#box').textContent;
-      o.tiles=bt.includes('BLEED')&&bt.includes('LAG');
+      o.tiles=bt.includes('HEADPHONES')&&bt.includes('DELAY');
       o.stored=JSON.parse(localStorage.getItem('dd_boothgate')||'null');
       [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('ROLL THE BOOTH')).click();
       await w(600);
@@ -1101,7 +1101,7 @@ async def booth_gate_bleed_fails_and_bt_steers(b, url):
       [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('RUN THE CHECK')).click();
       for(let i=0;i<100&&BOOTH.gateState!=='fail';i++)await w(200);
       const o={state:BOOTH.gateState,gateStored:!!BOOTH.gate,
-        line:document.querySelector('#box').textContent.includes('IN THE MIC'),
+        line:document.querySelector('#box').textContent.includes('NOT SEALED'),
         rollOffered:document.querySelector('#box').textContent.includes('ROLL THE BOOTH')};
       boothMic.rateHz=8000;await boothRunCheck();o.narrow=BOOTH.gateState;
       boothMic.rateHz=0;
@@ -2426,7 +2426,7 @@ async def layer_sheet(b, url):
       const tiles=document.querySelectorAll('#sheet .ltile');
       out.icons=tiles[0].querySelector('img').src===document.querySelector('#tilesrc-style').src&&tiles[10].querySelector('img').src===document.querySelector('#tilesrc-mix').src&&tiles[8].querySelector('img').src===document.querySelector('#tilesrc-vox').src&&tiles[9].querySelector('img').src===document.querySelector('#tilesrc-sample').src&&tiles[6].querySelector('img').src===document.querySelector('#bandsrc-lead').src&&tiles[5].querySelector('img').src===document.querySelector('#bandsrc-perc').src&&tiles[0].querySelector('img').src!==document.querySelector('#bandsrc-bass').src;
       out.fit=document.querySelector('#sheet .box').scrollHeight<=innerHeight+40;
-      /* far jump in one tap from the sheet: BASS -> STRINGS */
+      /* far jump in one tap from the sheet: BASS -> ANSWER */
       document.querySelectorAll('#sheet .ltile')[7].click();await W(250);
       out.jump=WALK[S.walk.step]==='hstr'&&document.querySelector('#sheet').hidden;
       /* the header face is the second door */
@@ -2440,7 +2440,7 @@ async def layer_sheet(b, url):
     check(r['onTile'] == 'BASS', f"the current layer's tile is the gold one: {r}")
     check('BOOGIE BEAT' in r['state'].upper() or 'BEAT' in r['state'].upper(), f"a picked layer shows its card title on its tile: {r}")
     check(r['fit'], f"the layer sheet fits the phone without scrolling: {r}")
-    check(r['jump'], f"one tile tap jumps BASS -> STRINGS and closes the sheet: {r}")
+    check(r['jump'], f"one tile tap jumps BASS -> ANSWER and closes the sheet: {r}")
     check(r['faceDoor'], f"the header face opens the same sheet: {r}")
     check(r['icons'], f"STYLE, MIX, VOCALS and SAMPLE IT tiles carry their own icons; HOOK keeps Lola, PERC keeps Mambo: {r}")
     check(r['doneClosed'], f"DONE closes the sheet without moving: {r}")
@@ -3235,7 +3235,7 @@ async def song_master_finish(b, url):
       closeSheet();stop();return o}''')
     check(r['sliders'] == 'loud,pump,bass,air,width,tape,vint' and r['presets'] == 'undefined', f"master sliders, no presets: {r}")
     check(r['mst'] == [0.9, 0.1, 0.8, 0.5] and all(r['nodes']), f"sliders reach the chain, centre detent: {r}")
-    check('·' in r['chip'], f"ON/OFF names its tile: {r['chip']}")
+    check('·' in r['chip'], f"IN/OUT names its tile: {r['chip']}")
     check(len(r['moves']) >= 3 and any('DROP' in m for m in r['moves']), f"major moves listed: {r['moves']}")
     check(r['hm'][0] and r['hm'][1] and 'HEAR THE MOVES' not in r['hm'][2], f"hear moves plays named: {r['hm']}")
     check(r['hm2'][0] == 1 and r['hm2'][1] != r['hm'][2], f"label advances: {r['hm2']}")
@@ -3465,10 +3465,10 @@ async def tweak_page_honesty_batch(b, url):
       o.tweaked=partTweaked('lead')===true;
       setKn('lead','busy',knobDefs('lead').notes.BUSY);
       o.reset=partTweaked('lead')===false;
-      /* no MORE overflow anymore, the first tab reads PLAY, and the bubble
+      /* no MORE overflow anymore, the first tab reads MAIN, and the bubble
          can state the page's state (WAH RIFF brings FOLLOW HOME) */
       o.noMore=![...document.querySelectorAll('#wknobs .kchips button')].some(x=>x.textContent.includes('MORE'));
-      o.playTab=[...document.querySelectorAll('#wknobs .ktabs button')].some(x=>x.textContent.includes('PLAY'));
+      o.playTab=[...document.querySelectorAll('#wknobs .ktabs button')].some(x=>x.textContent.includes('MAIN'));
       /* v1.833 plain words: 'the hook stays in the key … (how the card came)' */
       o.stateLine=tweakStateLine('lead').includes('the hook')&&tweakStateLine('lead').includes('card');
       /* SOUND sheet solo preview: on inside the sheet, restored by DONE */
@@ -3499,7 +3499,7 @@ async def tweak_page_honesty_batch(b, url):
     check(r['chipCard'] and r['chipMine'], f"FOLLOW chip card-vs-mine: {r}")
     check(r['noTitle'] and r['keyTitle'], f"header titles: {r}")
     check(r['clean0'] and r['tweaked'] and r['reset'], f"tweak dot machinery: {r}")
-    check(r['noMore'] and r['playTab'] and r['stateLine'], f"no MORE, PLAY tab, state line: {r}")
+    check(r['noMore'] and r['playTab'] and r['stateLine'], f"no MORE, MAIN tab, state line: {r}")
     check(r['soloOn'] and r['soloOff'], f"sound-sheet solo preview: {r}")
     check(r['copyTold'], f"copy toast arms: {r}")
     check(r['octFound'] and r['octUp'] and r['octDown'] and r['octHome'], f"OCTAVE chip cycles -1/0/+1 with the roll following: {r}")
@@ -5593,7 +5593,7 @@ async def editor_keypad_v2(b, url):
       out.anchHeld=rollNotes('bass').filter(n=>n.s===16)[0].m;
       out.anchHome=rollNotes('bass').filter(n=>n.s===0)[0].m;
       /* B3: hstr + chank keypads type their own events */
-      MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^MY STRINGS/.test(o.n));
+      MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^(MY STRINGS|MY ANSWER)/.test(o.n));
       S.mineNew=true;mineSheet('hstr','write');await w(80);B('START EMPTY').click();await w(150);stop();
       tapKey('R');await w(60);out.hstrEv=MINE_W.hstr.get().ev.map(e=>e.slice(0,3));closeSheet();await w(60);
       MINE2.chank=(MINE2.chank||[]).filter(o=>!/^MY GUITAR/.test(o.n));
@@ -5701,7 +5701,7 @@ async def drum_editor_transport_and_jump(b, url):
     v1.866 (elevation, Wim 2026-12-16 03:37): CLEAR LANE wipes the armed lane;
     a SOLO chip toggles the walk-solo from inside the writer (DONE releases
     it); COPY THIS BAR / PASTE BAR in the ⋯ menu; REDO twins UNDO and any
-    fresh edit empties it; ⌫ BACK removes only the stack the last placement
+    fresh edit empties it; DELETE removes only the stack the last placement
     put down; the kit sheet's ▶ HEAR plays the armed lane in the CURRENT kit
     (a kit cannot be previewed before it is on — the voices read the current
     kit at call time) and says so; beats 2 and 4 are shaded in the picture."""
@@ -5908,7 +5908,7 @@ async def drum_editor_transport_and_jump(b, url):
     }''')
     check(r4['kitSteppers'] == 0 and r4['kitBtns'] == 1 and r4['soloChip'], f"the kit row is the list button alone, no steppers (plus the SOLO chip): {r4['kitSteppers']}/{r4['kitBtns']}")
     check(not r4['dice'] and not r4['magic'] and r4['vary'] == 1, f"one chance control (VARY ALL), no DICE or MAGIC in the drum writer: dice={r4['dice']} magic={r4['magic']} vary={r4['vary']}")
-    check(r4['acts'] == ['⌫ BACK', 'CLEAR STEP', 'CLEAR LANE', 'NEXT ⏭'], f"the action row reads BACK · CLEAR STEP · CLEAR LANE · NEXT: {r4['acts']}")
+    check(r4['acts'] == ['DELETE', 'CLEAR STEP', 'CLEAR LANE', 'STEP ▸'], f"the action row reads DELETE · CLEAR STEP · CLEAR LANE · STEP: {r4['acts']}")
     check(r4['every8'] == list(range(0, 64, 8)), f"EVERY 8 with no pad pressed stamps the kick at steps 0,8,…56: {r4['every8']}")
     check(r4['undo8'] == 0, f"one UNDO takes the whole stamp back: {r4['undo8']}")
     check(r4['every4'] == [[s, 2] for s in range(0, 64, 4)], f"EVERY 4 on the tapped kick stamps steps 0,4,…60, all accents: {r4['every4']}")
@@ -6031,13 +6031,13 @@ async def drum_editor_transport_and_jump(b, url):
       tapLane('KICK'); await w(50); /* a fresh edit (this tap cycles the stamped hit at the cursor) */
       B('↪ REDO').click(); await w(60);
       out.redoCleared = toastTxt();
-      /* ⌫ BACK scope: an old HAT sits on step 8; a fresh KICK+SNARE stack lands on it;
+      /* DELETE scope: an old HAT sits on step 8; a fresh KICK+SNARE stack lands on it;
          BACK removes only the new stack — the old hat survives */
       await fresh();
       tapPicStep(8); await w(50); tapLane('HAT'); await w(50);
       await w(500); /* the stack window lapses: the next taps are a new action */
       tapPicStep(8); await w(50); tapLane('KICK'); await w(50); tapLane('SNARE'); await w(50);
-      act('⌫ BACK').click(); await w(60);
+      act('DELETE').click(); await w(60);
       out.backScope = { k: (D().rows.k || []).length, sn: (D().rows.sn || []).length,
         ch8: (D().rows.ch || []).some(e => e[0] === 8), pos: S.kp.pos };
       /* the kit sheet's HEAR button: plays the armed lane in the CURRENT kit, switches nothing */
@@ -6250,7 +6250,7 @@ async def calm_hook_editor(b, url):
           o.frontTools=front.filter(t=>['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','⋯','⇅ RIDES'].includes(t));
           o.hasKeys=!!document.querySelector('.kpkeys');o.hasPlayIn=front.some(t=>t.includes('PLAY IN'));
           o.hasTools=front.some(t=>t.includes('TOOLS'));o.hasDone=front.includes('DONE');
-          o.hasActs=['⌫ BACK','— REST','⇥ LONGER'].every(t=>front.includes(t));
+          o.hasActs=['DELETE','— REST','⇥ LONGER'].every(t=>front.includes(t));
           const box=document.querySelector('#box');o.fitFront=box.scrollHeight<=box.clientHeight+1;
           B('🧰 TOOLS').click();await w(150);
           const sheet=[...document.querySelectorAll('#box button')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
@@ -6507,7 +6507,7 @@ async def strings_marks_creep_and_runup(b, url):
     r = await pg.evaluate("""async()=>{SPREAD.keys.on=SPREAD.hstr.on=SPREAD.bass.on=false;/* stage D: a pinned deal and its registers from before the part spread *//* stage C: a pinned deal, the deck from before */const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
       const tapKey=word=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
       const tapSlim=word=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k)k.click();};
-      MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^MY STRINGS/.test(o.n));
+      MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^(MY STRINGS|MY ANSWER)/.test(o.n));
       S.mineNew=true;mineSheet('hstr','write');await w(80);B('START EMPTY').click();await w(150);stop();
       tapKey('R');await w(60);
       S.kp.bar=0;S.kp.pos=0;
@@ -6532,7 +6532,7 @@ async def strings_marks_creep_and_runup(b, url):
     for (wd, ht) in [(412, 891), (360, 640)]:
         pg = await page(b, url, wd, ht)
         r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes(t));const out={};
-          MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^MY STRINGS/.test(o.n));
+          MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^(MY STRINGS|MY ANSWER)/.test(o.n));
           S.mineNew=true;mineSheet('hstr','write');await w(80);B('START EMPTY').click();await w(150);stop();
           out.keys=['CREEP','RUN-UP'].map(lab=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===lab);
             if(!k)return null;const r=k.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)]});
@@ -6915,8 +6915,8 @@ async def keypad_pictures_and_stacking(b, url):
 
 @test
 async def chord_keypad(b, url):
-    """v1.837 the chords type on a keypad like the bass: ACCENT · MID · GHOST keys, ⌫ BACK · — REST · ▸ HOLD ·
-    NEXT ⏭; HOLD makes a stab longer; PUSH moves the bar's stabs a 16th early (the first onto the bar before);
+    """v1.837 the chords type on a keypad like the bass: ACCENT · MID · GHOST keys, DELETE · — REST · ▸ HOLD ·
+    STEP ▸; HOLD makes a stab longer; PUSH moves the bar's stabs a 16th early (the first onto the bar before);
     DICE writes a rhythm from the book; VOICING cycles in place; the full grid stays behind ⋯; it fits a short
     phone and the picture draws."""
     for vw, vh in ((390, 844), (360, 640)):

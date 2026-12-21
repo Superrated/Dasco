@@ -106,7 +106,7 @@ function setSheet() {
       kv = el('span', 'val');
     const up = () => {
       bv.textContent = S.bpm + ' BPM';
-      kv.textContent = nn(S.key) + ' ' + (SCALES[S.scale] || SCALES.aeolian).n.toLowerCase();
+      kv.textContent = keyLabel(); /* one key notation (UI audit Phase 1): the same words as the top bar */
       setTempoNodes();
       saveSoon();
     };
@@ -1025,7 +1025,7 @@ async function perfLive(G0, G1, O) {
       ['CHORDS', () => applyCard(L.keys)],
       ['GUITAR', () => applyCard(L.chank)],
       ['HOOK', () => applyCard(L.lead)],
-      ['STRINGS', () => applyCard(L.hstr)],
+      ['ANSWER', () => applyCard(L.hstr)],
       ['KEY', () => pickKey(L.key, true)],
       ['TEMPO', () => pickBpm(L.bpm)],
       [

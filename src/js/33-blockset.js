@@ -9,7 +9,7 @@ const BS_PARTS = [
   ['chank', 'GUITAR'],
   ['keys', 'CHORDS'],
   ['lead', 'HOOK'],
-  ['hstr', 'STRINGS'],
+  ['hstr', 'ANSWER'],
   ['smp', 'SAMPLE'],
   ['vox', 'VOCALS']
 ];
@@ -519,7 +519,7 @@ const PART_NAME = {
   keys: 'chords',
   chank: 'guitar',
   lead: 'hook',
-  hstr: 'strings',
+  hstr: 'answer' /* the layer's one name (UI audit Phase 1): move lines read "answer in", "answer solo" */,
   perc: 'percussion',
   drums: 'drums'
 };

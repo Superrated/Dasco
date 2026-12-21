@@ -343,7 +343,7 @@ function drawRoll() {
         /* on a dark pill (the keys chord-name treatment) so high notes
            running under the legend stay readable */
         const lt = N.some(n => n.mv)
-          ? '◆ CREAM NOTES ARE MOVED BY FOLLOW'
+          ? '◆ CREAM NOTES RIDE THE CHORDS' /* the follow vocabulary (UI audit Phase 1): rides, as on the chips */
           : 'NO NOTE NEEDS TO MOVE OVER THESE CHORDS';
         g.font = `700 ${11 * d}px 'Barlow Condensed',sans-serif`;
         g.textAlign = 'left';

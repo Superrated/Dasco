@@ -1290,7 +1290,7 @@ Object.assign(MINE_W, {
     },
     make: from => {
       MINE2.hstr = MINE2.hstr || [];
-      const O = { n: 'MY STRINGS ' + (MINE2.hstr.length + 1), ev: [], v: 2 };
+      const O = { n: 'MY ANSWER ' + (MINE2.hstr.length + 1), ev: [], v: 2 };
       if (from) {
         const pat = regenPat('hstr');
         let conv = 0;

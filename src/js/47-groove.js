@@ -797,7 +797,7 @@ const TAG_RULES = [
   ],
   ['hook-space-arp', 'title', /SPACE ARP/],
   ['bass-tight-funk', 'title', /TIGHT FUNK/],
-  ['hook-written', 'title', /LOFT|SALSOUL|MUTANT|VELVET|PHILLY|HOUSE|FRENCH/],
+  ['hook-written', 'title', /LOFT|SOUL STAB|MUTANT|VELVET|PHILLY|HOUSE|FRENCH/],
   ['str-answer', 'title', /ANSWER|ECHO|STAB/],
   ['str-big-four', 'title', /HELD OCTAVES|^SWELL$|SWELL \+ DROP|SLOW BLOOM/],
   ['house-bass', 'title', /OFFBEAT|AFTER THE KICK|OCTAVE/],

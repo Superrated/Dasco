@@ -293,7 +293,9 @@ function songTilesBuild() {
   }
   songTilesTick();
 }
-/* v1.1 the parts a tile plays, as letters: D drums, P perc, B bass, G guitar, C chords, H hook, S strings, L loop, V vocals */
+/* v1.1 the parts a tile plays, as letters: D drums, P perc, B bass, G guitar, C chords, H hook, A answer, S sample, V vocals.
+   A is the answer's letter and S the sample's since the UI audit Phase 1 (2026-12-21) — before that S meant
+   strings, which said the wrong thing next to SAMPLE IT. */
 const TILE_L = [
   ['drums', 'D'],
   ['perc', 'P'],
@@ -301,8 +303,8 @@ const TILE_L = [
   ['chank', 'G'],
   ['keys', 'C'],
   ['lead', 'H'],
-  ['hstr', 'S'],
-  ['smp', 'L'],
+  ['hstr', 'A'],
+  ['smp', 'S'],
   ['vox', 'V']
 ];
 function tileParts(k) {
@@ -648,7 +650,7 @@ function packTags(id) {
   if (PACK_VAMP[id]) L.push('NEW CHORDS');
   if (PACK_BASSBRK[id]) L.push('BASS BREAK');
   if (PACK_STRIP[id]) L.push('KICK + HOOK');
-  if (PACK_STRDBL[id]) L.push('STRINGS FINISH');
+  if (PACK_STRDBL[id]) L.push('ANSWER FINISH');
   if (PACK_HAND[id]) L.push('FILTER RIDES');
   if (PACK_AIR[id]) L.push('BRIGHT');
   if (PACK_FLY[id]) L.push('FLY-IN');
