@@ -357,12 +357,13 @@ function kpHint(p, force) {
   if (!L || (!force && navigator.webdriver)) return '';
   const seen = hintGet(HINT_SEEN),
     key = lab =>
-      [...document.querySelectorAll('#sheet .kpkey')].find(k => {
+      [...document.querySelectorAll('#wknobs .kpkey')].find(k => {
         const b = k.querySelector('b');
         return b && b.textContent.trim().startsWith(lab);
       }) ||
-      /* ● PLAY IN sits in the footer since 2026-12-21: a plain button, matched by its words */
-      [...document.querySelectorAll('#sheet .minefoot button')].find(k => k.textContent.trim().startsWith(lab)),
+      /* ● PLAY IN sits in the writer's bottom row: a plain button, matched by its words.
+         (Phase 6: the keypad lives in the layer page — both lookups moved with it.) */
+      [...document.querySelectorAll('#wknobs .minefoot button')].find(k => k.textContent.trim().startsWith(lab)),
     hit = L.find(([lab]) => !seen['kp:' + lab] && key(lab));
   if (!hit) return '';
   const [lab, line] = hit;

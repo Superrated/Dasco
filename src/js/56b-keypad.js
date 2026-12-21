@@ -268,7 +268,7 @@ function kpKnobHits(p, O, lanes) {
 function kpGrowPic(pic, redraw) {
   requestAnimationFrame(() => {
     try {
-      const bx = pic.closest('.box');
+      const bx = pic.closest('.minebox'); /* Phase 6: the writer's box is the page wrap now (it keeps the minebox class) */
       if (!bx || !pic.isConnected) return;
       /* the room between the last row and the box's bottom edge (scrollHeight never drops below the box) */
       const last = bx.lastElementChild,
@@ -288,6 +288,11 @@ function kpPicH(base) {
   const h = window.innerHeight || 800;
   /* v1.843 short phones (Wim's re-rate: the notes became dots): never below 72px from 630px up — every keypad
      still fits there with room to spare; only a smaller screen drops to the old 56px */
+  /* UI audit Phase 6: in the layer page the writer shares the screen with the strip,
+     Sgt. Groove and the bar, where the sheet had it nearly alone — on tall phones the
+     picture gives back 40px to the page (the short-phone shrink below already did
+     its part there; the 100px floor at 360x640 is untouched) */
+  if (typeof S !== 'undefined' && S.mineMode && h >= 800) base = Math.min(base, 150);
   return h >= 800 ? base : Math.max(h >= 630 ? 72 : 56, base - (800 - h));
 }
 /* v1.866 (Wim: "maybe the app's top bar should stay instead") — the keypad
@@ -477,8 +482,9 @@ function keypadWrite(b, p, O, W) {
   /* v1.866 (the keypad family port, Wim's elevation plan): the pitched writers
      open UNDER the app's top bar too, like the drum writer — the header's own
      PLAY/STOP runs the groove while you write, and every edit re-applies the
-     pattern, so changes are heard live. One transport for the whole app. */
-  kpSheetUnderTopBar();
+     pattern, so changes are heard live. One transport for the whole app.
+     Phase 6: the writer is in the layer page now, so there is no sheet to push
+     under the top bar — the page itself sits under it, as the knobs did. */
   const K = kpCur(p),
     bass = p === 'bass',
     hstr = p === 'hstr';
@@ -645,7 +651,7 @@ function keypadWrite(b, p, O, W) {
         g.fillRect(X(k * 16) + 1, Y(m) - 0.5, w / 4 - 2, pc === root ? 1.5 : 1);
       }
     }
-    g.font = '700 10px sans-serif';
+    g.font = '700 10px "Barlow Condensed",sans-serif';
     for (let k = 0; k < 4; k++) {
       g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
       try {
@@ -722,7 +728,7 @@ function keypadWrite(b, p, O, W) {
           if (ev0 && typeof ev0[3] === 'string' && (ev0[3].includes('c') || ev0[3].includes('u'))) {
             g.globalAlpha = 1;
             g.fillStyle = '#f3e6d0';
-            g.font = '700 6px sans-serif';
+            g.font = '700 6px "Barlow Condensed",sans-serif';
             g.fillText(ev0[3].includes('c') ? 'CRP' : 'RUN', X(n.s) + 0.75, Y(n.m) + 11);
             markTags.push(n.s);
           }
@@ -930,33 +936,8 @@ function keypadWrite(b, p, O, W) {
      sound (sndId) and opens the whole list, every option named, the
      current one lit; picking one applies it (live, if the groove is
      playing from the top bar) and lands back on the keypad. */
-  const sndRow = el('div', 'kpsnd kppsnd'),
-    sndBtn = btn('', () => sndSheet());
-  sndBtn.classList.add('kpsndname');
-  const sndDraw = () => (sndBtn.textContent = sndName(p) + ' ▾');
-  const sndSheet = () => {
-    sheet(b2 => {
-      kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
-      const L = SOUNDS[p] || [],
-        list = pickRow('kpsndlist', L, sndId(p), id => {
-          setSnd(p, id);
-          saveSoon();
-          mineSheet(p, 'write');
-        });
-      b2.append(
-        el('h2', '', (WLABEL[p] || p).toUpperCase() + ' SOUND'),
-        el(
-          'p',
-          '',
-          'Every sound there is, named. Tap one and it plays in your groove — the notes stay, only the sound changes.'
-        ),
-        list,
-        row(btn('◂ BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
-      );
-    });
-  };
-  sndDraw();
-  sndRow.append(sndBtn);
+  /* Phase 6: the writer's own sound row is gone — the sound picker is the page head's
+     normal SOUND ▾ in its fixed spot, the same sheet the tweak page opens. */
   /* v1.846 AUTO ⚓ — the whole part keeps its notes over the chord changes and moves only what would sound wrong
      (autoPin in 50-sequencer.js); gold when on. In the picture a note that stays wears a thin gold ring, a note the
      rule moved a small arrow. ⚓ PIN still pins one note by hand. */
@@ -1671,8 +1652,10 @@ function keypadWrite(b, p, O, W) {
     sheet(b2 => {
       b2.append(
         el('h2', '', 'KEYPAD · TOOLS'),
-        el('p', '', 'The sound, the jobs for the bar you are on, and the extras. The keys stay on the keypad.'),
-        sndRow,
+        el('p', '', 'The jobs for the bar you are on, and the extras. The keys stay on the keypad — the sound is SOUND ▾ at the top of the page.'),
+        /* short phones: the slim row (OTHER WAY, ALL, the marks) and its legend live
+           here — the page has no room for them under the keys (Phase 6 compaction) */
+        ...(KP_SMALL ? [kpleg, slimRow] : []),
         ...(ghostRow ? [ghostRow] : []),
         jobs,
         tools,
@@ -1733,13 +1716,16 @@ function keypadWrite(b, p, O, W) {
       );
     });
   };
-  /* a waiting ghost suggestion says so on the button, so moving it behind the tap hides nothing */
-  const foot = row(
-    btn(ghostEv ? '🧰 TOOLS · 👻' : '🧰 TOOLS', toolsSheet),
-    kpLiveRef,
-    btn('DONE', () => kpDone(p, O), 'gold')
-  );
-  foot.classList.add('minefoot');
+  /* Phase 6: the writer's foot row is gone — UNDO · SOLO · TOOLS · KNOBS live on the
+     walk's bottom bar. A waiting ghost suggestion still says so on the TOOLS button
+     (the bar reads toolsLabel), so moving it behind the tap hides nothing. */
+  MINE_BAR = {
+    p,
+    undo: () => undoBtn.click(),
+    tools: toolsSheet,
+    toolsLabel: ghostEv ? '🧰 TOOLS · 👻' : '🧰 TOOLS',
+    done: () => kpDone(p, O)
+  };
   /* HOLD TO ERASE (Wim 2026-12-21): while recording, the step row is one wide key — hold it and every note the
      playhead passes is wiped, let go and it stops. */
   if (S.kpLive === p) {
@@ -1765,8 +1751,16 @@ function keypadWrite(b, p, O, W) {
   const kpleg = el('div', 'kplegend');
   kpleg.innerHTML =
     '<span class="kpmk-ct">● CHORD</span><span class="kpmk-col">○ COLOUR</span><span class="kpmk-rub">▲ RUB — MOVES OR STAYS OUT</span>';
-  b.append(pic, read, keys, kpleg, slimRow, acts, foot);
-  kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
+  /* Phase 6: PLAY IN shares the readout's row (in the sheet it sat in the foot
+     beside TOOLS and DONE; the bottom bar holds those two now, and the page is
+     shorter than the sheet was — the row is the compaction that pays for it).
+     On a short phone (<=700px) the slim row and its legend move under TOOLS:
+     they are per-note tools, and the keys need the room (see toolsSheet). */
+  const readRow = el('div', 'kpreadrow');
+  readRow.append(read, kpLiveRef);
+  const KP_SMALL = window.innerHeight <= 700;
+  b.append(pic, readRow, keys, ...(KP_SMALL ? [] : [kpleg, slimRow]), acts);
+  kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
   kpLight();
@@ -1927,7 +1921,7 @@ function drumKeypadWrite(b, p, O, W) {
     const X = s => KP_GX + (s / 64) * (w - KP_GX),
       top = 18;
     /* v1.835 the bar heads, then the counted grid, the lit step and the lanes */
-    g.font = '700 10px sans-serif';
+    g.font = '700 10px "Barlow Condensed",sans-serif';
     for (let k = 0; k < 4; k++) {
       g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
       try {
@@ -2011,8 +2005,8 @@ function drumKeypadWrite(b, p, O, W) {
      stands. (⌫ BACK stays a backspace: back one step, and take out only
      the stack your last placement put there — older hits on that step
      survive; see the acts row.) The tick below walks the playhead
-     through the picture while the groove plays. */
-  kpSheetUnderTopBar();
+     through the picture while the groove plays. Phase 6: in the layer
+     page now — no sheet to push under the top bar. */
   const walk = d => {
     disarmStack();
     const s = abs() + d;
@@ -2062,72 +2056,12 @@ function drumKeypadWrite(b, p, O, W) {
      too; the list button is the ONLY kit control. (The ‹ › flanking the
      readout above are the cursor walk — different arrows, his cursor
      spec, they stay.) */
-  const sndRow = el('div', 'kpsnd kpdsnd'),
-    sndBtn = btn('', () => kitSheet());
-  sndBtn.classList.add('kpsndname');
-  const sndDraw = () => (sndBtn.textContent = sndName(p) + ' ▾');
-  const kitSheet = () => {
-    sheet(b2 => {
-      kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
-      const L = SOUNDS[p] || [],
-        list = pickRow('kpsndlist', L, sndId(p), id => {
-          setSnd(p, id);
-          saveSoon();
-          mineSheet(p, 'write');
-        });
-      /* v1.866 (elevation) AUDITION, honestly scoped: every drum voice reads
-         its buffers from the CURRENT kit at call time (kit() in 41-drums.js)
-         — there is no per-call kit, so a kit cannot be played before it is
-         picked without faking the voice chains. What CAN be heard here is
-         the armed lane in the kit you are on, through the writer's own
-         preview path (W.play), writing nothing. The sheet says so. */
-      const hearBtn = btn('▶ HEAR ' + lname[armedLane()], () => {
-        if (!ctx) return toast('Press PLAY up top first — then this speaks.');
-        S.mineRow = armedLane();
-        try {
-          W.play([abs(), 2], 0);
-        } catch (x) {
-          quiet(x);
-        }
-      });
-      hearBtn.classList.add('kphear');
-      b2.append(
-        el('h2', '', p === 'drums' ? 'DRUM KIT' : 'PERCUSSION KIT'),
-        el(
-          'p',
-          '',
-          'Every ' +
-            (p === 'drums' ? 'kit' : 'sound set') +
-            ' there is, named. Tap one and it plays in your groove — the beat stays, only the sound changes. ' +
-            'A kit cannot be tried before it is on; ▶ HEAR plays your ' +
-            lname[armedLane()] +
-            ' in the kit you are on now.'
-        ),
-        list,
-        row(hearBtn),
-        row(btn('◂ BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
-      );
-    });
-  };
-  sndDraw();
-  /* v1.866 (elevation) SOLO in the writer: the walk screen's own solo
-     (walkSolo — it saves the band's mutes and restores them on release),
-     one tap away while you write, so the part can be heard alone, or the
-     band without it a tap later, without leaving the writer. Like the
-     walk screen, soloing starts the groove if it is stopped; and DONE
-     releases a solo on this part — leave the step, the band comes back. */
-  const soloBtn = btn('', () => {
-    walkSolo(S.walkSolo === p ? null : p);
-    if (S.walkSolo === p && !S.playing) start();
-    drawSolo();
-  });
-  soloBtn.classList.add('kpsolo');
-  const drawSolo = () => {
-    soloBtn.textContent = S.walkSolo === p ? 'SOLO ON' : 'SOLO';
-    soloBtn.classList.toggle('on', S.walkSolo === p);
-  };
-  drawSolo();
-  sndRow.append(sndBtn, soloBtn);
+  /* Phase 6: the writer's own sound row is gone. The kit picker is the page head's
+     normal SOUND ▾ in its fixed spot (the same sheet the tweak page opens, SHAPE THE
+     KIT included), and SOLO is on the walk's bottom bar. The old kit sheet's ▶ HEAR
+     went with the row: a lane is heard by tapping its key, which is how the writer
+     has always previewed. sndRow survives only as the IDEAS row of the tap grid. */
+  const sndRow = el('div', 'kpsnd kpdsnd');
   /* ---- bar jobs over all lanes ---- */
   const getBar = k => {
       const o = {};
@@ -2387,8 +2321,24 @@ function drumKeypadWrite(b, p, O, W) {
       redraw();
     })
   );
-  const foot = row(
-    btn('↩ UNDO', () => {
+  /* Phase 6: no foot row of its own — UNDO · TOOLS · KNOBS are on the bottom bar,
+     and REDO moved under TOOLS (the ⋯ sheet), as the phase prescribes. */
+  const redoAct = () => {
+    /* v1.866 (elevation) REDO: UNDO's twin — one UNDO too many after a big
+       stamp is no longer the end of it. Any fresh edit (snap) empties the
+       redo stack, so REDO only ever replays what UNDO just stepped over. */
+    const j = R.pop();
+    if (j == null) return toast('Nothing to redo.');
+    U.push(JSON.stringify(O.rows));
+    if (U.length > 40) U.shift();
+    forgetPlace();
+    O.rows = JSON.parse(j);
+    re();
+    redraw();
+  };
+  MINE_BAR = {
+    p,
+    undo: () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
       R.push(JSON.stringify(O.rows)); /* v1.866 (elevation): the state stepped away from becomes REDO's */
@@ -2396,21 +2346,8 @@ function drumKeypadWrite(b, p, O, W) {
       O.rows = JSON.parse(j);
       re();
       redraw();
-    }),
-    /* v1.866 (elevation) REDO: UNDO's twin — one UNDO too many after a big
-       stamp is no longer the end of it. Any fresh edit (snap) empties the
-       redo stack, so REDO only ever replays what UNDO just stepped over. */
-    btn('↪ REDO', () => {
-      const j = R.pop();
-      if (j == null) return toast('Nothing to redo.');
-      U.push(JSON.stringify(O.rows));
-      if (U.length > 40) U.shift();
-      forgetPlace();
-      O.rows = JSON.parse(j);
-      re();
-      redraw();
-    }),
-    btn('⋯', () =>
+    },
+    tools: () =>
       kpMoreSheet(
         p,
         'The all-lanes grid stays here for seeing every hit at once.',
@@ -2446,16 +2383,18 @@ function drumKeypadWrite(b, p, O, W) {
               mineSheet(p, 'write');
               toast('Pasted into bar ' + (K.bar + 1) + '. UNDO goes back.');
             })
-          )
+          ),
+          row(btn('↪ REDO', redoAct)),
+          /* short phones: the EVERY row lives here — the page has no room for it
+             under the keys (Phase 6 compaction, as the pitched slim row does) */
+          ...(window.innerHeight <= 700 ? [everyRow] : [])
         ]
-      )
-    ),
-    btn('DONE', () => {
+      ),
+    done: () => {
       if (S.walkSolo === p) walkSolo(null); /* v1.866 (elevation): leave the writer, the band comes back — the walk screen's rule */
       kpDone(p, O);
-    }, 'gold')
-  );
-  foot.classList.add('minefoot');
+    }
+  };
   if (KP_STEP) {
     /* STEP MODE: the keypad as before (pads type where the cursor stands); ▦ GRID goes back to the tap grid */
     const gb = btn('▦ GRID', () => {
@@ -2463,9 +2402,9 @@ function drumKeypadWrite(b, p, O, W) {
       mineSheet(p, 'write');
     });
     gb.classList.add('kpgridbtn');
-    sndRow.append(gb);
-    b.append(pic, nav, sndRow, jobs, keys, everyRow, acts, foot);
-    kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
+    jobs.append(gb);
+    b.append(pic, nav, jobs, keys, ...(window.innerHeight <= 700 ? [] : [everyRow]), acts);
+    kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
     requestAnimationFrame(drawPic);
     drawRead();
     return;
@@ -2672,7 +2611,7 @@ function drumKeypadWrite(b, p, O, W) {
   );
   ideas.classList.add('kpideas');
   sndRow.append(ideas);
-  b.append(pic, barRow, grid, sndRow, foot);
+  b.append(pic, barRow, grid, sndRow); /* Phase 6: the foot is the bottom bar now */
   drawLoop();
   setTimeout(() => gridHint(false), 600); /* the first time only: one hint instead of help text */
   drawGrid();
@@ -2763,7 +2702,7 @@ function strokeKeypadWrite(b, p, O, W) {
     const X = s => KP_GX + (s / 64) * (w - KP_GX),
       top = 18;
     /* v1.835 the bar heads, then the counted grid, the lit step and the lanes */
-    g.font = '700 10px sans-serif';
+    g.font = '700 10px "Barlow Condensed",sans-serif';
     for (let k = 0; k < 4; k++) {
       g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
       try {
@@ -2815,33 +2754,8 @@ function strokeKeypadWrite(b, p, O, W) {
      names the effective sound (sndId) and opens the whole list, every
      option named, the current one lit; picking applies it live and lands
      back on the keypad. */
-  const sndRow = el('div', 'kpsnd kppsnd'),
-    sndBtn = btn('', () => sndSheet());
-  sndBtn.classList.add('kpsndname');
-  const sndDraw = () => (sndBtn.textContent = sndName(p) + ' ▾');
-  const sndSheet = () => {
-    sheet(b2 => {
-      kpSheetUnderTopBar(); /* the picker is part of the writing session: the top bar stays here too */
-      const L = SOUNDS[p] || [],
-        list = pickRow('kpsndlist', L, sndId(p), id => {
-          setSnd(p, id);
-          saveSoon();
-          mineSheet(p, 'write');
-        });
-      b2.append(
-        el('h2', '', (WLABEL[p] || p).toUpperCase() + ' SOUND'),
-        el(
-          'p',
-          '',
-          'Every sound there is, named. Tap one and it plays in your groove — the notes stay, only the sound changes.'
-        ),
-        list,
-        row(btn('◂ BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
-      );
-    });
-  };
-  sndDraw();
-  sndRow.append(sndBtn);
+  /* Phase 6: the writer's own sound row is gone — the sound picker is the page head's
+     normal SOUND ▾ in its fixed spot, the same sheet the tweak page opens. */
   const getBar = k =>
       O.ev
         .filter(x => Math.floor(x[0] / 16) === k)
@@ -3005,28 +2919,18 @@ function strokeKeypadWrite(b, p, O, W) {
       redraw();
     })
   );
-  const foot = row(
-    btn('↩ UNDO', () => {
+  /* Phase 6: no foot row of its own — UNDO · TOOLS · KNOBS are on the bottom bar,
+     and MAGIC moved under TOOLS (the ⋯ sheet), as the phase prescribes. */
+  MINE_BAR = {
+    p,
+    undo: () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
       O.ev = JSON.parse(j);
       re();
       redraw();
-    }),
-    btn('✨ MAGIC', () => {
-      if (!O.ev.length) return toast('Write a few strokes first.');
-      snap();
-      O.ev = O.ev.map(e => {
-        if (Math.random() >= 0.2) return e;
-        const c = e.slice();
-        c[1] = Math.floor(Math.random() * GL.length);
-        return c;
-      });
-      re();
-      redraw();
-      toast('✨ Magic variation applied. UNDO goes back.');
-    }),
-    btn('⋯', () =>
+    },
+    tools: () =>
       kpMoreSheet(
         p,
         'The full grid stays here — it is also where a POP stroke picks its note.',
@@ -3043,14 +2947,29 @@ function strokeKeypadWrite(b, p, O, W) {
           re();
           mineSheet(p, 'write');
         },
-        [kpGridRow(p)]
-      )
-    ),
-    btn('DONE', () => kpDone(p, O), 'gold')
-  );
-  foot.classList.add('minefoot');
-  b.append(pic, read, sndRow, jobs, tools, keys, acts, foot);
-  kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
+        [
+          kpGridRow(p),
+          row(
+            btn('✨ MAGIC', () => {
+              if (!O.ev.length) return toast('Write a few strokes first.');
+              snap();
+              O.ev = O.ev.map(e => {
+                if (Math.random() >= 0.2) return e;
+                const c = e.slice();
+                c[1] = Math.floor(Math.random() * GL.length);
+                return c;
+              });
+              re();
+              mineSheet(p, 'write');
+              toast('✨ Magic variation applied. UNDO goes back.');
+            })
+          )
+        ]
+      ),
+    done: () => kpDone(p, O)
+  };
+  b.append(pic, read, jobs, tools, keys, acts);
+  kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
   drawRead();
@@ -3218,7 +3137,7 @@ function chordKeypadWrite(b, p, O, W) {
       hi = Math.max(...all) + 2;
     if (hi - lo < 14) hi = lo + 14;
     const Y = m => top + 3 + (1 - (m - lo) / (hi - lo)) * (bot - top - 6);
-    g.font = '700 10px sans-serif';
+    g.font = '700 10px "Barlow Condensed",sans-serif';
     for (let k = 0; k < 4; k++) {
       g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
       try {
@@ -3291,27 +3210,8 @@ function chordKeypadWrite(b, p, O, W) {
       ch +
       ' · TAP A STAB, ▸ HOLD MAKES IT LONGER';
   };
-  /* ---- sound ‹ name › ---- */
-  const sndRow = el('div', 'kpsnd'),
-    sndLab = el('b', '', sndName(p));
-  const sndStep = d => {
-    const L = SOUNDS[p] || [],
-      i = Math.max(
-        0,
-        L.findIndex(x => x[0] === sndId(p))
-      ),
-      n = L[(i + d + L.length) % L.length];
-    if (n) {
-      setSnd(p, n[0]);
-      sndLab.textContent = sndName(p);
-      saveSoon();
-    }
-  };
-  const cb1 = btn('‹', () => sndStep(-1)),
-    cb2 = btn('›', () => sndStep(1));
-  cb1.classList.add('kpnav');
-  cb2.classList.add('kpnav');
-  sndRow.append(cb1, sndLab, cb2);
+  /* ---- sound: Phase 6 — the blind ‹ › stepper is gone; the picker is the page
+     head's normal SOUND ▾ in its fixed spot, every option named ---- */
   /* ---- bar jobs ---- */
   const getBar = k =>
       O.ev
@@ -3481,30 +3381,18 @@ function chordKeypadWrite(b, p, O, W) {
       redraw();
     })
   );
-  const foot = row(
-    btn('↩ UNDO', () => {
+  /* Phase 6: no foot row of its own — UNDO · TOOLS · KNOBS are on the bottom bar,
+     and MAGIC moved under TOOLS (the ⋯ sheet), as the phase prescribes. */
+  MINE_BAR = {
+    p,
+    undo: () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
       O.ev = JSON.parse(j);
       re();
       redraw();
-    }),
-    btn('✨ MAGIC', () => {
-      if (!O.ev.length) return toast('Write a few stabs first.');
-      snap();
-      /* a light hand: one stab in five trades its loudness, one in eight slips a 16th late */
-      O.ev = O.ev.map(e => {
-        const c = e.slice();
-        if (Math.random() < 0.2) c[1] = [2, 1, 0][Math.floor(Math.random() * 3)];
-        if (Math.random() < 0.12 && c[0] % 16 < 15 && !O.ev.some(x => x[0] === c[0] + 1)) c[0]++;
-        return c;
-      });
-      O.ev.sort((x, y) => x[0] - y[0]);
-      re();
-      redraw();
-      toast('✨ Magic variation applied. UNDO goes back.');
-    }),
-    btn('⋯', () =>
+    },
+    tools: () =>
       kpMoreSheet(
         p,
         'The full grid and the LIVE pads stay here.',
@@ -3529,14 +3417,29 @@ function chordKeypadWrite(b, p, O, W) {
               ensureAudio();
               mineSheet(p, 'write');
             })
-          ])
+          ]),
+          row(
+            btn('✨ MAGIC', () => {
+              if (!O.ev.length) return toast('Write a few stabs first.');
+              snap();
+              /* a light hand: one stab in five trades its loudness, one in eight slips a 16th late */
+              O.ev = O.ev.map(e => {
+                const c = e.slice();
+                if (Math.random() < 0.2) c[1] = [2, 1, 0][Math.floor(Math.random() * 3)];
+                if (Math.random() < 0.12 && c[0] % 16 < 15 && !O.ev.some(x => x[0] === c[0] + 1)) c[0]++;
+                return c;
+              });
+              O.ev.sort((x, y) => x[0] - y[0]);
+              re();
+              mineSheet(p, 'write');
+              toast('✨ Magic variation applied. UNDO goes back.');
+            })
+          )
         ]
-      )
-    ),
-    btn('DONE', () => kpDone(p, O), 'gold')
-  );
-  foot.classList.add('minefoot');
-  b.append(pic, read, sndRow, jobs, tools, keys, acts, foot);
+      ),
+    done: () => kpDone(p, O)
+  };
+  b.append(pic, read, jobs, tools, keys, acts);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   drawRead();

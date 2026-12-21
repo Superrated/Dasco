@@ -636,23 +636,23 @@ async def mine_one_way_on_every_layer(b, url):
     """MINE: a tap in the LIBRARY is yours and UNDO brings back what you had; an empty pattern is not kept; drum hits select before they delete;
     COPY keeps loudness and takes all drum lanes; DONE never asks for a name (the copy is '<card> · YOURS'); MY OWN deletes; a hook from MINE switches the bass shadow off."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim().startsWith(t));ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(p)[0])}catch(e){};stop();const out={};localStorage.removeItem('dd_mine2');MINE2.bass=[];MINE2.drums=[];MINE2.hstr=[];
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#wknobs button, #wtools button, #wnav button, #box button')].find(x=>x.textContent.trim().startsWith(t));ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(p)[0])}catch(e){};stop();const out={};localStorage.removeItem('dd_mine2');MINE2.bass=[];MINE2.drums=[];MINE2.hstr=[];
  // library: tap = yours, UNDO restores
  goStep(WALK.indexOf('bass'));const sp0=JSON.stringify(S.players.bass.spec),lab0=S.walk.cur.bass.title;mineSheet('bass','lib');await w(80);document.querySelectorAll('.mineitem')[3].click();await w(150);stop();
- out.lib={label:S.walk.cur.bass.title,changed:JSON.stringify(S.players.bass.spec)!==sp0};B('↩ UNDO').click();await w(100);out.lib.undo=JSON.stringify(S.players.bass.spec)===sp0&&S.walk.cur.bass.title===lab0;
+ out.lib={label:S.walk.cur.bass.title,changed:JSON.stringify(S.players.bass.spec)!==sp0};document.querySelector('#wundo').click();await w(100);out.lib.undo=JSON.stringify(S.players.bass.spec)===sp0&&S.walk.cur.bass.title===lab0;
  document.querySelectorAll('.mineitem')[2].click();await w(120);stop();closeSheet();await w(60);out.lib.kept=S.walk.cur.bass.title;
  // start empty + close => nothing kept, old pattern back
  const hs0=JSON.stringify(S.players.hstr.spec);mineSheet('hstr','write');await w(60);B('START EMPTY').click();await w(120);stop();closeSheet();await w(80);out.empty={own:(MINE2.hstr||[]).length,back:JSON.stringify(S.players.hstr.spec)===hs0,notes:(S.players.hstr.pat||[]).filter(Boolean).length};
  // strings: start from what I have on a stab card
  S.players.hstr.spec={style:'twostabs'};dropCache('hstr');regen('hstr');mineSheet('hstr','write');await w(60);B('START FROM').click();await w(150);stop();const HS=MINE_W.hstr.get();out.strCopy=HS?HS.ev.length:null;
- out.copyName=HS&&HS.n;B('DONE').click();await w(100);out.nameAsked1=!!document.querySelector('.sname');out.tweak1=S.wTweak;
- mineSheet('hstr','write');await w(60);B('DONE').click();await w(80);out.nameAsked2=!!document.querySelector('.sname')&&!document.querySelector('#sheet').hidden;closeSheet();
+ out.copyName=HS&&HS.n;B('KNOBS').click();await w(100);out.nameAsked1=!!document.querySelector('.sname');out.tweak1=S.wTweak;
+ mineSheet('hstr','write');await w(60);B('KNOBS').click();await w(80);out.nameAsked2=!!document.querySelector('.sname')&&!document.querySelector('#sheet').hidden;closeSheet();
  // drums: tap selects, again deletes; LOUD; TO ALL all lanes; undo across lanes
  S.kpGrid=0;goStep(WALK.indexOf('drums'));S.kpGrid=1;mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();B('DISCO').click();await w(80);stop();const D=MINE_W.drums.get();const k0=D.rows.k.length;
  document.querySelector('.mtile.on').click();await w(60);stop();out.drum={afterTap1:D.rows.k.length===k0,sel:S.mineStep};B('🔊').click();await w(60);stop();out.drum.loud=MINE_W.drums.get().rows.k[0][1];
  document.querySelector('.mtile.sel').click();await w(60);stop();out.drum.afterTap2=MINE_W.drums.get().rows.k.length;
  B('COPY TO ALL').click();await w(60);stop();const D2=MINE_W.drums.get();out.drum.toAll={k:D2.rows.k.length,sn:(D2.rows.sn||[]).length,oh:(D2.rows.oh||[]).length};
- B('SNARE').click();await w(60);B('UNDO').click();await w(60);stop();out.drum.undoAcross=(MINE_W.drums.get().rows.sn||[]).length;closeSheet();await w(50);out.drum.kept=(MINE2.drums||[]).map(o=>[o.n,mineNotes(o)]);
+ B('SNARE').click();await w(60);document.querySelector('#wundo').click();await w(60);stop();out.drum.undoAcross=(MINE_W.drums.get().rows.sn||[]).length;closeSheet();await w(50);out.drum.kept=(MINE2.drums||[]).map(o=>[o.n,mineNotes(o)]);
  // bass copy keeps loudness
  goStep(WALK.indexOf('bass'));S.kpGrid=1;mineSheet('bass','write');await w(60);B('START EMPTY').click();await w(100);stop();const Bs=MINE_W.bass.get();Bs.ev=[[0,1,1,,,3],[4,5,2,,,0]];MINE_W.bass.store();mineSheet('bass','write');await w(60);B('COPY TO ALL').click();await w(60);stop();out.copyVel=MINE_W.bass.get().ev.map(e=>e[5]??null);S.kpGrid=0;closeSheet();
  // my own: delete
@@ -665,7 +665,8 @@ async def mine_one_way_on_every_layer(b, url):
     check(r['empty'] == {'own': 0, 'back': True, 'notes': r['empty']['notes']} and r['empty']['notes'] > 0, f"empty start then close: {r['empty']}")
     check(r['strCopy'] and r['strCopy'] > 0, f"strings START FROM WHAT I HAVE copied {r['strCopy']} notes")
     # v1.927 UI pass: DONE never asks for a name; the copy names itself '<card> · YOURS' and DONE lands on the tweak page
-    check(not r['nameAsked1'] and not r['nameAsked2'] and r['tweak1'], f"DONE asked for a name ({r['nameAsked1']}, {r['nameAsked2']}) or missed the tweak page ({r['tweak1']})")
+    # (Phase 6: the writer's DONE is the bottom bar's KNOBS — same kpDone path, same landing)
+    check(not r['nameAsked1'] and not r['nameAsked2'] and r['tweak1'], f"KNOBS (the writer's DONE) asked for a name ({r['nameAsked1']}, {r['nameAsked2']}) or missed the tweak page ({r['tweak1']})")
     check((r['copyName'] or '').endswith(' · YOURS'), f"the copy is not named after its card: {r['copyName']}")
     d = r['drum']
     check(d['afterTap1'] and d['sel'] == 0 and d['loud'] == 0 and d['afterTap2'] == 3, f"drum tap rule and LOUD: {d}")
@@ -1961,7 +1962,7 @@ async def mine_writes_what_the_cards_play(b, url):
     """MINE WRITE closes the gaps with the cards: bass slides and pops, a RIM lane, string moves (stab, swell, tremolo, fall), picked guitar notes,
     hooks in scale notes with figures, PASSING NOTES and ANSWER, SLIDE on hooks, and the ARP DESIGNER. START FROM WHAT I HAVE is a true copy. Everything fits."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim().startsWith(t)),fit=()=>{const bx=document.querySelector('#box');return [bx.scrollHeight,bx.clientHeight,[...bx.querySelectorAll('button')].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.textContent.trim())]};
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#wknobs button, #wtools button, #wnav button, #box button')].find(x=>x.textContent.trim().startsWith(t)),fit=()=>{const bx=document.querySelector('.minepage')||document.querySelector('#box');return [bx.scrollHeight,bx.clientHeight,[...bx.querySelectorAll('button')].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.textContent.trim())]};
  ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(p)[0])}catch(e){};stop();const out={fit:{}};MINE2.bass=[];MINE2.drums=[];MINE2.hstr=[];MINE2.chank=[];
  // bass: true copy of a card with slides/pops, SLIDE + POP written
  goStep(WALK.indexOf('bass'));const P=S.players.bass;let found=null;for(const st of BASS_STYLES)BASS_LIB[st].forEach((l,i)=>{if(l.includes('/')&&(!found||(!found[2]&&/ p(,|$)/.test(l))))found=[st,i,/ p(,|$)/.test(l)]});P.spec={style:found[0],line:found[1],kn:{busy:.5,push:0,walk:0,len:1,oct:0}};S.bassStyle=found[0];dropCache('bass');regen('bass');

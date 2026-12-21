@@ -2690,7 +2690,7 @@ details.adv summary {
 .wcard.wmine b {
   color: var(--gold);
 }
-#box.minebox h2 {
+.minebox h2 {
   margin: 0 0 6px;
 }
 .minetabs,
@@ -2724,7 +2724,7 @@ details.adv summary {
 #tileEd .bshead button.on,
 .rolegrid button.on,
 .marp button.on,
-#box.minebox .minelanelab.on {
+.minebox .minelanelab.on {
   background: var(--gold);
   color: var(--deep);
   border-color: var(--gold);
@@ -2817,7 +2817,7 @@ details.adv summary {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
 }
-#box.minebox .frow button {
+.minebox .frow button {
   font-size: var(--t-s);
   padding: 0 6px;
 }
@@ -2887,10 +2887,10 @@ details.adv summary {
 .mtile {
   min-height: 46px;
 }
-#box.minebox .frow {
+.minebox .frow {
   margin-top: 4px;
 }
-#box.minebox .frow button {
+.minebox .frow button {
   min-height: 44px; /* UI audit Phase 4: the writers' foot rows at the 44px floor (were 40) */
 }
 #wknobs .kchips:has(> .kfp) {
@@ -2906,16 +2906,16 @@ details.adv summary {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#box.minebox > * {
+.minebox > * {
   flex-shrink: 0;
 }
-#box.minebox.rowsmode .mtile {
+.minebox.rowsmode .mtile {
   min-height: 36px;
 }
-#box.minebox.rowsmode .frow button {
+.minebox.rowsmode .frow button {
   min-height: 36px;
 }
-#box.minebox.rowsmode h2 {
+.minebox.rowsmode h2 {
   margin: 0 0 4px;
 }
 #blkHead {
@@ -3525,7 +3525,7 @@ details.adv summary {
 .mladder.nosel button {
   opacity: 0.5;
 }
-#box.minebox.ladmode .mtile {
+.minebox.ladmode .mtile {
   min-height: 40px;
 }
 .mladder button {
@@ -4341,6 +4341,58 @@ details.adv summary {
 #wknobs:has(.kchips.srow) #roll {
   min-height: 44px;
 }
+/* UI audit Phase 6: the MINE page — the writer lives in #wknobs where the knobs were.
+   The wrap is a minebox (the writers' own rules key on that class, as they did in the
+   sheet) laid out as the sheet box was: a column of rows that never shrink, the whole
+   thing exactly the height the knobs had, so the strip above and the bar below do not
+   move when the middle swaps. The grid writer's modes (rowsmode/ladmode parallels
+   above) stretch their grid into the leftover height, as in the sheet. */
+.minepage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+/* the sheet-era .minebox is a full-height sheet (min-height: 100dvh) — the page
+   wrap must NOT inherit that: it is exactly as tall as the knobs were */
+.minepage.minebox {
+  min-height: 0;
+}
+.minepage .ktabs {
+  max-height: none !important;
+  min-height: 40px;
+}
+/* the sheet box was full-bleed (the whole viewport width); the page is the app's
+   padded width, 24px less. The grid's EDIT NOTE row is the one row that spent
+   those pixels: its two long labels (🔊 ACCENT, DELETE) overflowed their buttons
+   by 4px in the page. The row's buttons run 4px side padding here and fit. */
+.minepage .mtools button {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+/* Phase 6, landscape: on a wide screen the writer and the knobs stand side by side
+   in the same box (refreshWalkNow adds .minerow and the two columns). The app
+   widens only while the writer is open; phones in landscape are under the app's
+   own TURN ME UPRIGHT rule and never reach this. */
+#wknobs.minerow {
+  flex-direction: row;
+}
+#wknobs .minecol {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  body:has(#walk[data-mine]) #app {
+    max-width: 1120px;
+  }
+}
 #wbot {
   display: contents;
 }
@@ -4723,7 +4775,7 @@ small {
   #wknobs:has(.chopgrid) .chopgrid {
     grid-auto-rows: 34px;
   }
-  #box.minebox .minelane .mtile {
+  .minebox .minelane .mtile {
     font-size: 0;
   }
 }
@@ -9388,11 +9440,13 @@ header #bMenu {
    ladmode/rowsmode and are untouched. Tile min-heights stay as the floor. */
 #sheet .box.minebox.ladmode,
 #sheet .box.minebox.rowsmode,
+.minepage.minebox.ladmode,
+.minepage.minebox.rowsmode,
 #sheet #box.layerbox {
   display: flex !important;                                                    
   flex-direction: column;
 }
-#box.minebox .minegrid {
+.minebox .minegrid {
   flex: 1 1 auto;
   grid-template-rows: 1fr 1fr;
   min-height: 0;
@@ -9400,14 +9454,14 @@ header #bMenu {
 /* the generic .seg carries flex:1 (a header-row rule); in this flex column that
    stretched the tab bar to fill the sheet. The tabs keep their natural height —
    only the grid grows. */
-#box.minebox .minetabs {
+.minebox .minetabs {
   flex: 0 0 auto;
 }
 /* all drum/perc lanes at once (Wim, 2026-12-14): the rows-mode grid becomes a stack
    of lane rows — name cell at the left, that lane's 16 steps (8 over 8) beside it —
    sharing the sheet height the single-lane grid used to waste on 169px-tall tiles.
    The lane tiles' 36px floor goes away inside the stack; the stack flexes instead. */
-#box.minebox .minelanes {
+.minebox .minelanes {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -9415,35 +9469,35 @@ header #bMenu {
   min-height: 0;
   margin: 6px 0;
 }
-#box.minebox .minelane {
+.minebox .minelane {
   display: flex;
   gap: 4px;
   flex: 1 1 0;
   min-height: 0;
 }
-#box.minebox .mlanegrid {
+.minebox .mlanegrid {
   margin: 0;
 }
-#box.minebox .minelane .mtile {
+.minebox .minelane .mtile {
   min-height: 0;
 }
-#box.minebox .minelanelab {
+.minebox .minelanelab {
   flex: 0 0 46px;
   font-size: 9px;
   padding: 0;
   letter-spacing: 0;
   white-space: nowrap;
 }
-#box.minebox .minelanelab.has:not(.on) {
+.minebox .minelanelab.has:not(.on) {
   border-color: rgba(233, 185, 73, 0.6);
 }
 /* v1.822 on a short phone the lane names shrink with their lane instead of overlapping the next one */
-#box.minebox .minelanelab {
+.minebox .minelanelab {
   min-height: 0;
   height: auto;
   overflow: hidden;
 }
-#box.minebox .minelane > .mlanegrid {
+.minebox .minelane > .mlanegrid {
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -9571,30 +9625,44 @@ button.nowrap {
    for their own steppers and keep their geometry. */
 /* v1.866 (the keypad family port): the pitched writers' blind steppers are gone too —
    their sound name is the same button, in their own row (.kppsnd), same slimming. */
-#sheet .box .kpdsnd .kpsndname { min-height: 44px; padding: 0 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; } /* UI audit Phase 4: the drum writer's sound row at the 44px floor (was 40) */
-#sheet .box .kppsnd .kpsndname { min-height: 40px; padding: 0 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; }
+#sheet .box .kpdsnd .kpsndname,
+.minepage .kpdsnd .kpsndname
+{ min-height: 44px; padding: 0 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; } /* UI audit Phase 4: the drum writer's sound row at the 44px floor (was 40) */
+#sheet .box .kppsnd .kpsndname,
+.minepage .kppsnd .kpsndname
+{ min-height: 40px; padding: 0 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; }
 /* v1.866 (elevation) the writer's SOLO chip, beside the kit button: same height,
    its state carried by the shared gold button.on; the kit sheet's HEAR button
    keeps the sheet's plain button shape. */
-#sheet .box .kpdsnd .kpsolo { min-height: 44px; padding: 0 14px; font-size: 13px; font-weight: 700; letter-spacing: .05em; } /* UI audit Phase 4: ditto (was 40; the GRID button stretches with the row) */
+#sheet .box .kpdsnd .kpsolo,
+.minepage .kpdsnd .kpsolo
+{ min-height: 44px; padding: 0 14px; font-size: 13px; font-weight: 700; letter-spacing: .05em; } /* UI audit Phase 4: ditto (was 40; the GRID button stretches with the row) */
 /* v1.866 the kit list sheet: every option named in a two-column grid, the current one lit (.on) */
 .kpsndlist { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-#sheet .box .kpsndlist button { min-height: 44px; font-size: 14px; letter-spacing: .03em; padding: 0 6px; }
+#sheet .box .kpsndlist button,
+.minepage .kpsndlist button
+{ min-height: 44px; font-size: 14px; letter-spacing: .03em; padding: 0 6px; }
 /* v1.866 the drum/perc writer's cursor row: ‹ › walk the cursor, flanking the readout.
    (The v1.865 transport row is gone — the app's top bar stays over the writer instead.) */
 .kpnavrow { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
 .kpnavrow .kpread { flex: 1; margin: 0; }
 /* the readout shares its row with the walk buttons, so it sets smaller than a sheet <p> */
-#sheet .box .kpnavrow .kpread { font-size: 11px; line-height: 1.35; }
+#sheet .box .kpnavrow .kpread,
+.minepage .kpnavrow .kpread
+{ font-size: 11px; line-height: 1.35; }
 /* UI audit Phase 4: the note writers' status line at full opacity (the .minehint 70% stays for hints) */
 .kpread { opacity: 1; }
-#sheet .box .kpnavrow .kpwalk { min-width: 52px; min-height: 44px; font-size: 20px; padding-top: 6px; padding-bottom: 6px; } /* UI audit Phase 4: the ‹ › cursor keys at the 44px floor */
+#sheet .box .kpnavrow .kpwalk,
+.minepage .kpnavrow .kpwalk
+{ min-width: 52px; min-height: 44px; font-size: 20px; padding-top: 6px; padding-bottom: 6px; } /* UI audit Phase 4: the ‹ › cursor keys at the 44px floor */
 /* v1.866 the EVERY row (drum/perc writer): a small label + the 1·2·4·8 stamp chips.
    Compact by design — its height is funded by the same batch's removals (REST out of
    the action row, DICE/MAGIC merged into VARY) and by the picture's tall-screen growth. */
 .kpevery { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
 .kpeverylab { font-size: 12px; font-weight: 700; letter-spacing: .08em; opacity: .75; padding: 0 2px; }
-#sheet .box .kpevchip { flex: 1; min-height: 44px; font-size: 15px; font-weight: 700; } /* UI audit Phase 4: EVERY 1 2 4 8 at the 44px floor (were 36) — the drum roll picture pays */
+#sheet .box .kpevchip,
+.minepage .kpevchip
+{ flex: 1; min-height: 44px; font-size: 15px; font-weight: 700; } /* UI audit Phase 4: EVERY 1 2 4 8 at the 44px floor (were 36) — the drum roll picture pays */
 /* v1.866 a sheet in .topbar mode (the keypad writers and their sound pickers) starts under
    the app's header: the box gives up its full-viewport height (the 100dvh min/max above)
    and sizes to its content inside the shortened sheet, rounded top corners back on. */
@@ -9606,9 +9674,13 @@ button.nowrap {
 /* v1.855 the calmed melodic keypad (bass, hook, strings — the plain .kpkeys) gives the rows it
    freed to the keys themselves: the keys are the writing surface, so they grow. The drum, stroke
    and chord keypads (.kpdrum/.kpstroke/.kpchord) keep their own sizes. */
-#sheet .box .kpkeys:not(.kpdrum) .kpkey { min-height: 62px; } /* UI audit Phase 4: 22px of the keys' height pays for the shapes legend (84 -> 62, with the legend's own margin trimmed) — the writer sheets fit one screen again, the strings writer's taller slim row included */
+#sheet .box .kpkeys:not(.kpdrum) .kpkey,
+.minepage .kpkeys:not(.kpdrum) .kpkey
+{ min-height: 62px; } /* UI audit Phase 4: 22px of the keys' height pays for the shapes legend (84 -> 62, with the legend's own margin trimmed) — the writer sheets fit one screen again, the strings writer's taller slim row included */
 /* v1.898 UI pass A2: at 780-800px (the A56 as an installed app) 84px keys pushed the ACTION row under the sticky TOOLS / DONE foot; the keys give up height first (still well over 44px) */
-@media (max-height: 820px) { #sheet .box .kpkeys:not(.kpdrum) .kpkey { min-height: 60px; } }
+@media (max-height: 820px) { #sheet .box .kpkeys:not(.kpdrum) .kpkey,
+.minepage .kpkeys:not(.kpdrum) .kpkey
+{ min-height: 60px; } }
 .kpkey { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 64px; border-radius: 12px; background: var(--panel, #33222b); border: 1px solid var(--line, #4a3540); color: var(--ink, #f3e6d0); cursor: pointer; position: relative; }
 /* UI audit Phase 4: the key-class shapes (colour never carries meaning alone) + their legend.
    The keys give up a few px of height to pay for the legend line. */
@@ -9642,27 +9714,45 @@ button.nowrap {
    The toast now sits under the sheet's header rows (title, faces, tabs end at ~177px on a tall
    phone, ~150px on a short one), over the picture's top edge: measured clear of .minejump and
    .minetabs at 390x844 and 360x640, and the toast is pointer-events:none, so bar taps still land. */
-body:has(.kppic) #toast { top: 181px; bottom: auto; }
+/* UI audit Phase 6: one fixed toast spot while writing — just above the bottom bar.
+   The walk carries data-mine while the writer is open. Measured on the Phase 6
+   screenshots: the bar's top edge sits 56px above the viewport bottom at 390x844,
+   so 64px puts the toast's lower edge 8px clear of it. */
+body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
 /* v1.866 a keypad writer's toast rides a header lower: its sheet starts under the
    app's top bar, so the same seat over the picture's top edge sits ~69px further down.
    First drums/perc only; the keypad family port put the pitched writers under the
    bar too, so the rule keys on the state, not the part: a topbar sheet with a
    keypad picture in it. The sound pickers (no picture) keep the default seat. */
-body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
+/* (the sheet-era second toast seat went with the writer sheet — Phase 6) */
 /* v1.835 drum, perc and guitar keys wear their lane's colour from the picture: a coloured bar along the bottom */
 .kpdrum .kpkey { box-shadow: inset 0 -4px 0 var(--lane, transparent); }
 /* v1.837 the chord keypad has one row of three loudness keys: tall keys, so the writer fills the phone like the others */
-#sheet .box .kpchord .kpkey { min-height: 140px; }
-#sheet .box .kpchord .kpkey b { font-size: 26px; }
+#sheet .box .kpchord .kpkey,
+.minepage .kpchord .kpkey
+{ min-height: 140px; }
+#sheet .box .kpchord .kpkey b,
+.minepage .kpchord .kpkey b
+{ font-size: 26px; }
 /* v1.846 AUTO ⚓ (now STAYS / ⇅ RIDES) sits at the end of the sound row */
-#sheet .box .kpsnd .kpauto { flex: 0 0 auto; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+#sheet .box .kpsnd .kpauto,
+.minepage .kpsnd .kpauto
+{ flex: 0 0 auto; padding: 0 10px; font-size: 12px; white-space: nowrap; }
 /* v1.843 the guitar keypad's six keys (five strokes + POP NOTE) fill the tall phone; 66px since the sound row and
    the second jobs row joined the writer: at 88px the sheet scrolled by 38px on a 390x844 phone */
-#sheet .box .kpstroke .kpkey { min-height: 66px; }
+#sheet .box .kpstroke .kpkey,
+.minepage .kpstroke .kpkey
+{ min-height: 66px; }
 @media (max-height: 760px) {
-  #sheet .box .kpstroke .kpkey { min-height: 64px; }
-  #sheet .box .kpchord .kpkey { min-height: 118px; }
-  #sheet .box .kpchord .kpkey b { font-size: 22px; }
+  #sheet .box .kpstroke .kpkey,
+.minepage .kpstroke .kpkey
+{ min-height: 64px; }
+  #sheet .box .kpchord .kpkey,
+.minepage .kpchord .kpkey
+{ min-height: 118px; }
+  #sheet .box .kpchord .kpkey b,
+.minepage .kpchord .kpkey b
+{ font-size: 22px; }
 }
 .kpkey.loud { background: #57402a; }
 .kpkey:active { background: #46303c; }
@@ -9684,7 +9774,9 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
    without scrolling; the overview picture shrinks in kpPicH. #sheet .box prefix: the sheet-wide
    '#sheet .box button { min-height }' rule outranks plain class selectors. */
 @media (max-height: 760px) {
-  #sheet .box .minejump .jface {
+  #sheet .box .minejump .jface,
+.minepage .minejump .jface
+{
     /* UI audit Phase 4: the jump faces are 44px tall on short phones too (were 40) —
        the 4px is paid by the row margins trimmed in this block */
     min-height: 44px;
@@ -9692,113 +9784,178 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
     height: 44px;
     padding: 3px;
   }
-  #sheet .box .minejump {
+  #sheet .box .minejump,
+.minepage .minejump
+{
     margin: 1px 0 1px; /* UI audit Phase 4: pays for the 44px faces (with the row margins below) */
   }
-  #sheet .box .minetabs button {
+  #sheet .box .minetabs button,
+.minepage .minetabs button
+{
     min-height: 44px; /* UI audit Phase 4: the writer's three tabs at the floor on short phones */
     padding-top: 2px;
     padding-bottom: 2px;
   }
-  #sheet .box .kpsnd {
+  #sheet .box .kpsnd,
+.minepage .kpsnd
+{
     margin: 1px 0; /* UI audit Phase 4: 1px top and bottom back, toward the 44px faces */
   }
-  #sheet .box .kpnavrow {
+  #sheet .box .kpnavrow,
+.minepage .kpnavrow
+{
     margin: 1px 0; /* UI audit Phase 4: ditto */
   }
-  #sheet .box .kpnavrow .kpwalk {
+  #sheet .box .kpnavrow .kpwalk,
+.minepage .kpnavrow .kpwalk
+{
     min-height: 44px; /* UI audit Phase 4: the floor holds on short phones (the readout sets the row's height anyway) */
   }
-  #sheet .box .kpdsnd .kpsndname {
+  #sheet .box .kpdsnd .kpsndname,
+.minepage .kpdsnd .kpsndname
+{
     min-height: 32px;
   }
-  #sheet .box .kppsnd .kpsndname {
+  #sheet .box .kppsnd .kpsndname,
+.minepage .kppsnd .kpsndname
+{
     min-height: 32px;
   }
-  #sheet .box .kpdsnd .kpsolo {
+  #sheet .box .kpdsnd .kpsolo,
+.minepage .kpdsnd .kpsolo
+{
     min-height: 32px;
   }
-  #sheet .box .kpnav {
+  #sheet .box .kpnav,
+.minepage .kpnav
+{
     min-height: 36px;
   }
-  #sheet .box .kpjobs {
+  #sheet .box .kpjobs,
+.minepage .kpjobs
+{
     margin: 1px 0; /* UI audit Phase 4: 1px top and bottom back, toward the 44px faces */
   }
-  #sheet .box .kpjobs button {
+  #sheet .box .kpjobs button,
+.minepage .kpjobs button
+{
     min-height: 40px; /* UI audit Phase 4: up from 34 — the last 4px to 44 would eat the picture's lane floor, see the report */
   }
-  #sheet .box .kpevery {
+  #sheet .box .kpevery,
+.minepage .kpevery
+{
     margin: 1px 0; /* UI audit Phase 4: 1px top and bottom back, toward the 44px faces */
   }
-  #sheet .box .kpevchip {
+  #sheet .box .kpevchip,
+.minepage .kpevchip
+{
     min-height: 44px; /* UI audit Phase 4: EVERY 1 2 4 8 at the floor on short phones too — the roll picture pays */
   }
   #sheet .box .kpkey,
-  #sheet .box .kpdrum .kpkey {
+  #sheet .box .kpdrum .kpkey,
+.minepage .kpkey,
+.minepage .kpdrum .kpkey
+{
     min-height: 44px;
   }
   /* v1.866 the drum/perc pads give 4px back on short phones: their sheet now starts under the top bar.
      The assessment batch takes 4px more (34→30): with the merged MIRROR row it funds the
      picture's ~12px-a-lane floor at 640px tall. */
-  #sheet .box .kpdrum .kpkey {
+  #sheet .box .kpdrum .kpkey,
+.minepage .kpdrum .kpkey
+{
     min-height: 30px;
   }
   /* v1.866 the EVERY row's height on short phones comes out of the drum writer's own
      rows, a few px each — :has(.kpdrum) scopes it so the pitched writers keep theirs.
      The assessment batch takes a few px more the same way: together with the merged
      MIRROR row it funds the picture's ~12px-a-lane floor (see picH in 56b). */
-  #sheet .box:has(.kpdrum) .kpjobs {
+  #sheet .box:has(.kpdrum) .kpjobs,
+.minepage:has(.kpdrum) .kpjobs
+{
     margin: 0;
   }
-  #sheet .box:has(.kpdrum) .kpjobs button {
+  #sheet .box:has(.kpdrum) .kpjobs button,
+.minepage:has(.kpdrum) .kpjobs button
+{
     min-height: 30px;
   }
-  #sheet .box:has(.kpdrum) .kpevery {
+  #sheet .box:has(.kpdrum) .kpevery,
+.minepage:has(.kpdrum) .kpevery
+{
     margin: 0;
   }
-  #sheet .box:has(.kpdrum) .kpnavrow .kpwalk {
+  #sheet .box:has(.kpdrum) .kpnavrow .kpwalk,
+.minepage:has(.kpdrum) .kpnavrow .kpwalk
+{
     min-height: 44px; /* UI audit Phase 4: free here — the readout text already sets this row's height */
   }
-  #sheet .box:has(.kpdrum) .kpevchip {
+  #sheet .box:has(.kpdrum) .kpevchip,
+.minepage:has(.kpdrum) .kpevchip
+{
     min-height: 44px; /* UI audit Phase 4: EVERY at the floor — the roll picture pays (it keeps ~14px a lane) */
   }
-  #sheet .box:has(.kpdrum) .kpact {
+  #sheet .box:has(.kpdrum) .kpact,
+.minepage:has(.kpdrum) .kpact
+{
     min-height: 30px;
   }
-  #sheet .box:has(.kpdrum) .minefoot {
+  #sheet .box:has(.kpdrum) .minefoot,
+.minepage:has(.kpdrum) .minefoot
+{
     padding-top: 4px;
     padding-bottom: 4px;
   }
-  #sheet .box:has(.kpdrum) .minefoot button {
+  #sheet .box:has(.kpdrum) .minefoot button,
+.minepage:has(.kpdrum) .minefoot button
+{
     min-height: 30px;
   }
   /* v1.855 on a short phone the calmed keypad's keys still grow a little (84px would not fit) */
-  #sheet .box .kpkeys:not(.kpdrum) .kpkey {
+  #sheet .box .kpkeys:not(.kpdrum) .kpkey,
+.minepage .kpkeys:not(.kpdrum) .kpkey
+{
     min-height: 56px; /* UI audit Phase 4: the shapes legend's line comes out of the keys here too */
   }
-  #sheet .box .kpkey b {
+  #sheet .box .kpkey b,
+.minepage .kpkey b
+{
     font-size: 20px;
   }
   /* UI audit Phase 4: the strings row's seven equal keys are too narrow for the 20px
      worded labels (RUN-UP clipped to UN-UI) — they take the same 11-12px as on tall phones */
-  #sheet .box .kpslim.many .kpkey b {
+  #sheet .box .kpslim.many .kpkey b,
+.minepage .kpslim.many .kpkey b
+{
     font-size: max(11px, min(12px, 3.1vw));
   }
-  #sheet .box .kpslim .kpkey {
+  #sheet .box .kpslim .kpkey,
+.minepage .kpslim .kpkey
+{
     min-height: 44px; /* UI audit Phase 4: the slim keys at the floor on short phones — the picture pays */
   }
-  #sheet .box .kpact {
+  #sheet .box .kpact,
+.minepage .kpact
+{
     min-height: 44px; /* UI audit Phase 4: the action row at the floor on short phones */
   }
   #sheet .box .kpkeys,
   #sheet .box .kpslim,
-  #sheet .box .kpacts {
+  #sheet .box .kpacts,
+.minepage .kpkeys,
+.minepage .kpslim,
+.minepage .kpacts
+{
     margin-top: 0; /* UI audit Phase 4: the last 4px toward the 44px faces — the drum writer's sheet fits whole again */
   }
-  #sheet .box .minefoot button {
+  #sheet .box .minefoot button,
+.minepage .minefoot button
+{
     min-height: 44px; /* UI audit Phase 4: the writers' foot row at the floor on short phones */
   }
-  #sheet .box .kpread {
+  #sheet .box .kpread,
+.minepage .kpread
+{
     margin: 2px 0;
   }
 }
@@ -9806,21 +9963,31 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
    comes out of the sheet's own margins and the keys (56 -> 52, still over the 44 floor), never out of
    the picture, and only inside a keypad sheet */
 @media (max-height: 700px) {
-  #sheet .box:has(.kppic) h2 {
+  #sheet .box:has(.kppic) h2,
+.minepage:has(.kppic) h2
+{
     margin-bottom: 2px;
   }
-  #sheet .box:has(.kppic) .minetabs {
+  #sheet .box:has(.kppic) .minetabs,
+.minepage:has(.kppic) .minetabs
+{
     margin-bottom: 4px;
   }
-  #sheet .box:has(.kppic) .minefoot {
+  #sheet .box:has(.kppic) .minefoot,
+.minepage:has(.kppic) .minefoot
+{
     margin-top: 2px;
     padding-top: 4px;
     padding-bottom: 4px;
   }
-  #sheet .box:has(.kppic) .kplegend {
+  #sheet .box:has(.kppic) .kplegend,
+.minepage:has(.kppic) .kplegend
+{
     margin-top: 0;
   }
-  #sheet .box .kpkeys:not(.kpdrum) .kpkey {
+  #sheet .box .kpkeys:not(.kpdrum) .kpkey,
+.minepage .kpkeys:not(.kpdrum) .kpkey
+{
     min-height: 52px;
   }
 }
@@ -10326,12 +10493,14 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 #box.kpgridmode .minetabs { margin: 0; }
 #box.kpgridmode .minetabs button { min-height: 36px; font-size: 13px; padding: 2px 6px; }
 /* one gold fill per screen (UI pass): the tab you are on is outlined and tinted, DONE keeps the fill */
-#box.minebox .minetabs button.on {
+.minebox .minetabs button.on {
   background: rgba(233, 185, 73, .16); color: var(--gold, #e9b949); border-color: var(--gold, #e9b949);
 }
 /* step mode: ▦ GRID shares the kit row without wrapping it */
 #box .kpdsnd { flex-wrap: nowrap; }
-#sheet .box .kpdsnd .kpgridbtn { flex: 0 0 auto; min-width: 64px; min-height: 0; align-self: stretch; padding: 0 10px; font-size: 13px; font-weight: 700; }
+#sheet .box .kpdsnd .kpgridbtn,
+.minepage .kpdsnd .kpgridbtn
+{ flex: 0 0 auto; min-width: 64px; min-height: 0; align-self: stretch; padding: 0 10px; font-size: 13px; font-weight: 700; }
 /* 2026-12-20 SECOND PASS: muted lanes, loop and help, one height per row */
 #box.kpgridmode .kpgrow.muted .kpgc { opacity: .28; }
 #box.kpgridmode .kpgrow.muted .kpglab { opacity: .45; text-decoration: line-through; }
@@ -10455,4 +10624,113 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 #wknobs .cueslot.on {
   border-color: var(--gold);
   box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+/* ===== UI audit Phase 6: page-mode compaction =====
+   The writer shares the screen with the strip, Sgt. Groove and the bar, where the
+   sheet had it nearly alone (its box was up to 92% of the screen; the page box is
+   what is left of it). These rules pay the difference inside the page only: tighter
+   gaps, the acts at 48, the pitched keys a step shorter, the chord keys at their
+   short-phone height. Tap floors hold (44px) and the picture's 100px floor at
+   360x640 holds. At 700px and under the head's second line goes (the name and
+   SOUND ▾ stay) and the pitched keys reach the 44px floor. */
+.minepage {
+  gap: 5px;
+}
+.minepage .ktabs {
+  min-height: 40px;
+}
+.minepage .kpact {
+  min-height: 48px;
+}
+.minepage .kpkeys:not(.kpdrum) .kpkey {
+  min-height: 56px;
+}
+.minepage .kpchord .kpkey {
+  min-height: 118px;
+}
+.minepage .kpstroke .kpkey {
+  min-height: 56px;
+}
+@media (max-height: 700px) {
+  .minepage {
+    gap: 4px;
+  }
+  .minepage .khead small {
+    display: none;
+  }
+  .minepage .khead button {
+    min-height: 44px;
+  }
+  .minepage .kpkeys:not(.kpdrum) .kpkey {
+    min-height: 44px;
+  }
+}
+/* the readout and ● PLAY IN share one row in the page (the sheet's foot held
+   PLAY IN beside TOOLS and DONE; the bar holds those two now) */
+.kpreadrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kpreadrow .kpread {
+  flex: 1;
+  min-width: 0;
+}
+.kpreadrow .kpliv {
+  flex: 0 0 auto;
+}
+/* Phase 6 compaction, second pass (measured on the writer matrix): the keys'
+   own margin-top and PLAY IN's sheet-era 60px come out of the page, and on
+   short phones the chord/stroke keys take 96px — the last pixels that had
+   the acts row clipped at 360x640 */
+.minepage .kpkeys {
+  margin-top: 0;
+}
+.minepage .kpliv {
+  min-height: 44px;
+}
+@media (max-height: 700px) {
+  .minepage {
+    gap: 2px;
+  }
+  /* the chord keys are one row of three (96px); the stroke keys are two rows
+     of three, so they take the 44px floor instead */
+  .minepage .kpchord .kpkey {
+    min-height: 96px;
+  }
+  .minepage .kpstroke .kpkey {
+    min-height: 44px;
+  }
+  .minepage .kpact {
+    min-height: 44px;
+  }
+}
+/* the sheet gave every writer button 56px (#sheet .box button); the page's slim
+   keys fell back to their 34px base rule — under the 44px floor. They take the
+   floor here; the picture's grow gives the height back (it only grows into free
+   space), so the page still fits */
+.minepage .kpslim .kpkey {
+  min-height: 44px;
+}
+/* Phase 6 compaction, grid writer: in the sheet the ladder buttons were 60px and
+   the step grid's tiles 40px+; in the page the ladder takes the 44px floor, the
+   grid tiles a 24px floor (the grid still flexes taller when there is room — the
+   floor only stops the tiles forcing the page open), and the grid's own margins
+   go. The FULL GRID then fits the page at 390x844 like the keypads do. */
+.minepage .mladder button {
+  min-height: 44px;
+}
+.minepage .minegrid {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+.minepage .minegrid .mtile {
+  min-height: 24px;
+}
+/* the grid's section labels (EDIT NOTE / BAR) carry 16px margins from the sheet
+   days — in the page they take 6/2, which is the last of the grid's overflow */
+.minepage .bslab {
+  margin-top: 6px;
+  margin-bottom: 2px;
 }

@@ -1086,16 +1086,20 @@ function headSoundLine(p, cur) {
   if (tt && sn && tt.split(' · ').includes(sn)) return tt;
   return (tt ? tt + ' · ' : '') + sn;
 }
-function drawKnobs(p) {
+/* Phase 6 landscape: while the writer stands beside the knobs, the knobs' own
+   redraws (tab taps, chip changes) must land in their column, not the whole box.
+   refreshWalkNow owns this pointer; it is null everywhere else. */
+let KNOBS_TARGET = null;
+function drawKnobs(p, target) {
   try {
     markSwap();
   } catch (e) {
     quiet(e);
   }
   if (S.kPg && S.kPg[p] === 'move') S.kPg[p] = p === 'keys' ? 'sound' : 'notes'; /* v1.833 MOVE joined PATTERN (the tab then called SHAPE) */
-  const box = $('#wknobs');
+  const box = target || KNOBS_TARGET || $('#wknobs');
   box.textContent = '';
-  box.dataset.k = p + S.walk.step;
+  if (box === $('#wknobs')) box.dataset.k = p + S.walk.step;
   const cur = S.walk.cur[p];
   const head = el('div', 'khead'),
     kt = el('div', 'kt'),

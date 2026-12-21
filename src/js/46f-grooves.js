@@ -215,6 +215,7 @@ const SESSION_KEYS = [
   'visits',
   'keyLift',
   'mineNew',
+  'mineMode',
   'mineArp',
   'mineBar',
   'mineStep',

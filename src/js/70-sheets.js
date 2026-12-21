@@ -10,6 +10,11 @@ function sheet(build) {
   $('#sheet').hidden = false;
 }
 function closeSheet() {
+  /* UI audit Phase 6: MINE lives in the layer page now (S.mineMode), so a sheet can be open
+     OVER the writer (its TOOLS, a picker). Closing that sheet goes back to the writer — the
+     writing session stays. Only a closeSheet with no sheet up is the writer exit it always
+     was (the DONE paths and the tests call it so), and that still tidies like before. */
+  const sheetWasOpen = !$('#sheet').hidden;
   $('#sheet').hidden = true;
   S.singHear = null;
   S.barLoop = null;
@@ -23,13 +28,15 @@ function closeSheet() {
       quiet(e);
     }
   /* v1.0 MINE: leaving the sheet keeps your work and throws away a pattern without notes */ if (
-    typeof mineClosed === 'function'
+    typeof mineClosed === 'function' &&
+    !(S.mineMode && sheetWasOpen)
   )
     try {
       mineClosed();
     } catch (e) {
       quiet(e);
     }
+  if (S.mineMode && !sheetWasOpen) S.mineMode = null; /* the writer exit above ends the page mode */
   /* the booth: leaving its sheet ends the session (mic closed, gains restored) */ if (
     typeof boothClosed === 'function'
   )
