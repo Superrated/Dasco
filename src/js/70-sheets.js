@@ -1844,6 +1844,179 @@ async function perfSheet() {
   }
   sgtSay('Perf test done (copied).');
 }
+/* UI audit Phase 0 (2026-12-22): TAP TEST — the delay instrument (the measuring itself is Wim's:
+   second-device recording, his phones). One big pad; every tap plays a short click through the app's
+   own sound path — the app ctx from ensureAudio (the app's latencyHint), a buffer source started at
+   ctx.currentTime the way hit() starts a drum, into M.master, the node every bus feeds — and logs the
+   touch time, the time the sound was scheduled, and the browser's reported output delay
+   (outputLatency + baseLatency). Where getOutputTimestamp exists it also gives the browser's own
+   tap-to-heard estimate, which is then the headline number. DEV only; nothing here changes sound. */
+let TAPBUF = null;
+function tapBuf() {
+  if (TAPBUF && TAPBUF.sampleRate === ctx.sampleRate) return TAPBUF;
+  const sr = ctx.sampleRate,
+    len = Math.floor(sr * 0.04),
+    b = ctx.createBuffer(1, len, sr),
+    d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    const t = i / sr;
+    d[i] = (Math.sin(2 * Math.PI * 1900 * t) * 0.7 + (Math.random() * 2 - 1) * 0.3) * Math.exp(-t / 0.0035);
+  }
+  return (TAPBUF = b);
+}
+function tapTestSheet() {
+  ensureAudio();
+  if (!ctx || !M.master) {
+    toast('No audio yet — play something first');
+    return;
+  }
+  const taps = [];
+  const info = el('p', 'tapinfo', ''),
+    read = el('div', 'tapread', ''),
+    log = el('div', 'taplog'),
+    pad = el('button', 'tappad', 'TAP');
+  const head = () =>
+    ctx.sampleRate + ' Hz · buffer ' + latNow() + ' · ' + (S.playing ? 'GROOVE PLAYING' : 'STOPPED'),
+    ms = v => (v == null ? '—' : Math.round(v) + ' ms');
+  function draw() {
+    info.textContent = head();
+    const last = taps[taps.length - 1];
+    if (!last) {
+      read.textContent = 'TAP THE PAD';
+      log.textContent = '';
+      return;
+    }
+    const tot = taps.filter(x => x.total != null).map(x => x.total),
+      avg = tot.length ? tot.reduce((a, b) => a + b, 0) / tot.length : null;
+    read.textContent =
+      'LAST TAP → SOUND ≈ ' +
+      ms(last.total) +
+      ' · AVERAGE ≈ ' +
+      ms(avg) +
+      ' · ' +
+      taps.length +
+      (taps.length === 1 ? ' TAP' : ' TAPS');
+    log.textContent = '';
+    for (const x of taps.slice(-6))
+      log.append(
+        el(
+          'p',
+          'tapline',
+          '#' +
+            x.n +
+            ' · scheduled +' +
+            ms(x.sched) +
+            ' · output ' +
+            (x.outMs == null ? 'not reported by this browser' : ms(x.outMs)) +
+            ' · tap→sound ≈ ' +
+            ms(x.total)
+        )
+      );
+  }
+  pad.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const touch = e.timeStamp; /* the touch, on the performance.now() timeline */
+    if (ctx.state === 'suspended') ctx.resume();
+    const t = ctx.currentTime,
+      s = ctx.createBufferSource();
+    s.buffer = tapBuf();
+    s.connect(G(0.9)).connect(M.master);
+    s.start(t); /* scheduled exactly like a drum hit: on the app ctx, at ctx.currentTime, into the master */
+    /* performance.now() and ctx.currentTime read back to back give the offset between the two clocks */
+    const sched = t * 1000 + (performance.now() - ctx.currentTime * 1000) - touch,
+      outMs =
+        ctx.outputLatency == null && ctx.baseLatency == null
+          ? null
+          : ((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000;
+    let heard = null;
+    try {
+      if (ctx.getOutputTimestamp) {
+        const o = ctx.getOutputTimestamp();
+        if (o && o.contextTime > 0) heard = o.performanceTime + (t - o.contextTime) * 1000 - touch;
+      }
+    } catch (x) {
+      quiet(x);
+    }
+    taps.push({
+      n: taps.length + 1,
+      touch,
+      t,
+      sched,
+      outMs,
+      total: heard != null ? heard : outMs != null ? sched + outMs : null,
+      playing: !!S.playing
+    });
+    draw();
+    pad.classList.add('hit'); /* the flash marks the tap on a second-device recording */
+    setTimeout(() => pad.classList.remove('hit'), 90);
+  });
+  sheet(b => {
+    b.append(
+      el('h2', '', 'TAP TEST'),
+      el(
+        'p',
+        '',
+        'Tap the pad: a click plays through the app’s own sound path, and every tap logs when you touched, when the sound was scheduled, and the output delay this browser reports. Record with a second phone to measure the real delay — speaker, wired and Bluetooth, stopped and playing.'
+      ),
+      info,
+      read,
+      pad,
+      log,
+      row(
+        btn('CLEAR', () => {
+          taps.length = 0;
+          draw();
+        }),
+        btn(
+          'DONE',
+          () => {
+            if (taps.length) {
+              const tot = taps.filter(x => x.total != null).map(x => x.total),
+                avg = tot.length ? tot.reduce((a, b) => a + b, 0) / tot.length : null,
+                lines = [
+                  'TAP TEST · Disco Dasco ' + VERSION + ' · ' + new Date().toISOString(),
+                  navigator.userAgent,
+                  'sampleRate ' +
+                    ctx.sampleRate +
+                    ' Hz · buffer ' +
+                    latNow() +
+                    ' · outputLatency ' +
+                    ctx.outputLatency +
+                    ' · baseLatency ' +
+                    ctx.baseLatency
+                ];
+              for (const x of taps)
+                lines.push(
+                  '#' +
+                    x.n +
+                    (x.playing ? ' playing' : ' stopped') +
+                    ' · touch ' +
+                    x.touch.toFixed(1) +
+                    ' ms · ctx ' +
+                    x.t.toFixed(4) +
+                    ' s · scheduled +' +
+                    x.sched.toFixed(1) +
+                    ' ms · output ' +
+                    (x.outMs == null ? 'not reported' : x.outMs.toFixed(1) + ' ms') +
+                    ' · tap→sound ≈ ' +
+                    (x.total == null ? '—' : x.total.toFixed(1) + ' ms')
+                );
+              lines.push('average tap→sound ≈ ' + (avg == null ? '—' : avg.toFixed(1) + ' ms') + ' over ' + taps.length + ' taps');
+              try {
+                navigator.clipboard && navigator.clipboard.writeText(lines.join('\n'));
+              } catch (x) {
+                quiet(x);
+              }
+            }
+            closeSheet();
+          },
+          'gold'
+        )
+      )
+    );
+  });
+  draw();
+}
 /* v1.427 RESPONSE in SETTINGS > PHONE AUDIO: AUTO, FAST or SAFE (the audio buffer, 40-audio.js latPick). Kept per phone in localStorage */
 const latNow = () => (LAT_HINT === 'interactive' ? 'FAST' : 'SAFE') + ' (' + LAT_WHY + ')';
 function latSeg() {
@@ -2659,7 +2832,7 @@ function devAbout() {
       } catch (e) {
         quiet(e);
       }
-      toast(isDev() ? 'Dev mode on: TODAY, PERF TEST, RATE GROOVES and the ⚑ mark button' : 'Dev mode off');
+      toast(isDev() ? 'Dev mode on: TODAY, PERF TEST, TAP TEST, RATE GROOVES and the ⚑ mark button' : 'Dev mode off');
       try {
         markBtn();
       } catch (e) {
@@ -2758,6 +2931,7 @@ function menuSheet() {
              TODAY is the one listening review, used exclusively — REVIEW, LISTEN TEST, MIX LAB, COMPARE and the render
              sheets (50 LOOPS / PACK SONGS / 10 WAV / HOOK SNDS) were deleted from the menu and the code */,
         btn('PERF TEST', () => perfSheet()),
+        btn('TAP TEST', () => tapTestSheet()) /* UI audit Phase 0 (2026-12-22): the delay instrument — one pad, a click through the app's own sound path, the tap/schedule/output-delay log on screen */,
         btn('🎲 RATE GROOVES', () =>
           grateSheet()
         ) /* v1.871+ (Wim 2026-12-16): random-groove rating for fault hunting — a fresh deal every
