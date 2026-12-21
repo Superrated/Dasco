@@ -82,18 +82,24 @@ clashes elsewhere.
 | 4.5 | **Hooks from the bassline, four types**, generated in the same data format: **answer** (in the bass's gaps), **shared cell** (the bass's rhythm cell, stepwise and higher), **counter-line** (against the bass's direction), **unison stab** (doubles a few strong bass notes an octave or more up, sparingly). | one A/B per type |
 | 4.6 | **Hook editor**: the hook keypad counts from the key (1 = the key's root), the landing rule fits strong notes automatically, ⚓ stays for pedals; opening a card shows exactly what it plays. The bass keypad keeps counting from the chord. Update `SGT_HINTS`. | Wim tries it |
 
-**Two kinds of hook card (Wim, 2026-12-21).** Not every hook is a tune. "Nearest note that fits" squashes an arp's
-shape (A C E G over Am becomes about A C E F over F, where a real arp plays F A C E), so the card's role decides:
-- **TUNE cards** (RIFF, MELODY, LINE, PIANO, MOTIF; a CALL that sings): notes in the key, landing notes nudged by
-  the landing rule, the pin for pedals. The melody stays, the chords move under it.
-- **CHORD cards** (ARP, STAB, CHOP; a CALL that spells the chord): notes counted from the chord (R 2 3 4 5 6 7, as
-  today), so the shape moves whole onto every new chord.
-- The role sets it; the player can flip it with one chip (TUNE / CHORD). No other per-card follow setting; the six
-  OVER CHORDS modes retire once both kinds sound right (keep them behind a flag until Wim has rated).
-- **In the editor (4.6):** the keypad shows which kind it is. TUNE: keys are the key's note names (in-key only),
-  and the keys that fit the chord under the step being edited light up; a note the landing rule moved shows a small
-  mark. CHORD: the R 2 3 4 5 6 7 keypad of today, colour notes violet. One line on the chip says what it means:
-  "TUNE: stays put, the chords move under it" / "CHORD: moves with every chord". Update `SGT_HINTS`.
+**Stays or rides, per note — one editor for hook and bass (Wim, 2026-12-21; replaces the "two kinds of card" note
+of the same day and retires the pin).** "Nearest note that fits" squashes an arp's shape (A C E G over Am becomes
+about A C E F over F, where a real arp plays F A C E), so not every note can follow the landing rule. The difference
+lives on the NOTE, not on the card:
+- **STAYS:** the note keeps its pitch in the key while the chords move; on a strong beat or held long and clashing,
+  the landing rule nudges it to the nearest note that fits (colour notes count as fitting). For tunes.
+- **⇅ RIDES:** the note keeps its place in the chord and moves whole onto every new chord (stored relative to the
+  chord it was written over). For arps, stabs, chops and the bassline.
+- **The pin is retired.** A pedal on the key's root or 5th fits almost every chord as 3rd / 5th / 9th / 11th, so a
+  STAYS note is hardly ever nudged; a deliberately clashing pedal is rare in the genre. Saved pinned notes load as
+  STAYS. Add an escape later only if the ear finds a real case.
+- **Starting points from the role, so the player rarely taps:** bass, ARP, STAB, CHOP start all RIDES; RIFF, MELODY,
+  LINE, PIANO, MOTIF start all STAYS; a CALL by what it does. One chip flips the whole pattern: ALL STAYS / ALL RIDE.
+- **One editor (4.6), hook and bass the same:** one keypad of 7 keys, the key's notes by name; the keys of the chord
+  under the step being edited light up with a small R / 3 / 5 / 7 tag. Each note carries a tiny corner badge; one tap
+  switches STAYS ↔ RIDES. A note the landing rule moved shows a small mark. No hold gestures.
+- The six OVER CHORDS modes and the pin retire once STAYS / RIDES sound right (behind a flag until Wim has rated).
+  Update `SGT_HINTS`.
 
 Done when (lab): ≥ 90% of dealt hooks inside the peak band for steps, leaps, motif repetition and breathing, in every
 scale; in a session no more than 2 hook complaints.
