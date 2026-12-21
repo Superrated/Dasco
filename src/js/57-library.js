@@ -234,7 +234,7 @@ function grooveApply(x) {
   setTimeout(() => {
     if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
   }, 0);
-  Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(st) : st);
+  Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(knobV2(st)) : knobV2(st));
   /* 2026-12-15 a groove saved before the dealt snapshot existed carries none: the previous
      groove's snapshot must not linger, or its gold would be measured against the wrong card */
   if (st.dealt == null) delete S.dealt;

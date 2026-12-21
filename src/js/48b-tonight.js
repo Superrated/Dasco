@@ -239,6 +239,8 @@ function tnResetAB() {
   ARR_WANT = false;
   arrDiceOff();
   DXSTR_OLD = false; /* PATCH CUTOFF FIX 2: the only cutoff flag left (CLEANUP STAGE 2 folded VOXCUT_OLD / DWELL_OLD / HPIANO_OLD on Wim's 2026-12-17 picks) */
+  FILT_OLD = false; /* UI AUDIT PHASE 3: the new filter ranges ship (bass top ~5 kHz, drums bottom ~200 Hz); filtrange items flip it */
+  AIR_OLD = false; /* UI AUDIT PHASE 3: AIR's new −6..+4 dB curve ships (centre still the −5 dB reference); airrange items flip it */
   SPLITNCI_OLD = true; /* SPLIT NEXT-CHORD FIX: the shipped default stays the old push (Wim, slight preference, 2026-12-17) */
   patchCutSync(); /* land the reset on HOOK2/LPMUL and re-post the patch table */
   THICK_ON = false; /* THIN LEADS THICKENED: the shipped default is the patches as they were */
@@ -596,6 +598,14 @@ function tnSetup(x) {
     DXSTR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
     patchCutSync();
   }
+  /* UI AUDIT PHASE 3 (2026-12-21): the filter-range A/Bs — playback-time, read in lpfEff
+     (43-mi.js) whenever a filter lands; the item parks its part's FILTER where the old and
+     new ranges differ (x.filtPin, applied after the deal below). Every other item plays the
+     ranges as they now ship */
+  if (x.kind === 'filtrange') FILT_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  /* the master AIR A/B: AIR_OLD puts the old −10..0 curve back in applyMaster (60-ui.js);
+     the item parks the AIR slider near the top on both sides (x.mstAir, after the deal) */
+  if (x.kind === 'airrange') AIR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   /* BASICS FIX 1: deal-time A/B — the flag is set BEFORE the deal, like the colour items */
   if (x.kind === 'sndmatch') SNDMATCH_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   /* BASICS FIX 3: playback-time A/B — leadLineShift reads FOLD_OLD as the line plays */
@@ -735,6 +745,19 @@ function tnSetup(x) {
        that knob acts differs; set after the deal/cache on every setup, then applied to the channel and the ladder */
     S.lpf = Object.assign({}, S.lpf, { lead: Math.round(LPF_DEF.lead * x.lpfR) });
     if (ctx) setLPF('lead');
+  }
+  if (x.filtPin) {
+    /* UI AUDIT PHASE 3: park one part's FILTER at the effective Hz where the old and new
+       ranges differ, the same on both sides — the FILT_OLD flag is the only difference */
+    const fp = x.filtPin,
+      fm = ((LPMUL[fp.p] || {})[sndId(fp.p)] || 1) * packAir(fp.p);
+    S.lpf = Object.assign({}, S.lpf, { [fp.p]: Math.max(40, Math.round(fp.hz / Math.max(0.2, fm))) });
+    if (ctx) setLPF(fp.p);
+  }
+  if (x.mstAir != null) {
+    /* UI AUDIT PHASE 3: park MASTER AIR near the top, where the old and new curves differ */
+    S.mst = Object.assign({}, S.mst, { air: x.mstAir });
+    applyMaster();
   }
   if (x.kind === 'hooksnd') S.hookTone = x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'strsnd') S.strSnd = x.sides[TN && TN.side ? TN.side : 0]; /* STRING SOUND: two strings sounds on one saved groove */
@@ -957,6 +980,14 @@ function tnApply(x, side) {
        the side switches live on the playing groove like the other playback-time kinds */
     DXSTR_OLD = !v;
     patchCutSync();
+  } else if (x.kind === 'filtrange') {
+    /* UI AUDIT PHASE 3: lpfEff reads FILT_OLD live; re-land the pinned part's filter */
+    FILT_OLD = !v;
+    if (x.filtPin && ctx) setLPF(x.filtPin.p);
+  } else if (x.kind === 'airrange') {
+    /* UI AUDIT PHASE 3: applyMaster reads AIR_OLD, so the side switches live */
+    AIR_OLD = !v;
+    applyMaster();
   }
   dirty();
 }

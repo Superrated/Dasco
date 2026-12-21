@@ -359,14 +359,29 @@ function gtrCurve(kind) {
   return gtrTubeCurve;
 }
 /* v1.0 WAH knob: off, SWEEP (slow wah, more as you turn), SYNC (opens and closes with every stroke: wakka-wakka) */
+/* UI audit Phase 3 (2026-12-21): the one knob is two controls now — the sweep amount (store
+   'wah', 0..1) and a SYNC switch (store 'wahsync'). Old grooves are mapped on load (knobV2 in
+   46f-grooves.js); these readers also read an un-mapped store exactly as the old knob played
+   it (past 55% of the old turn = sync at full sweep, below it the sweep was value / 0.55) */
+const wahSync = () => {
+  const s = kn('chank', 'wahsync', null);
+  return s != null ? !!s : kn('chank', 'wah', 0) > 0.55;
+};
+const wahSweep = () => {
+  const s = kn('chank', 'wahsync', null),
+    w = kn('chank', 'wah', 0);
+  return s != null ? w : w > 0.55 ? 1 : Math.min(1, w / 0.55);
+};
 const wahMode = () => {
-  const w = kn('chank', 'wah', 0);
-  return S.wah ? 'step' : gtrP().wah || (w > 0.55 ? 'sync' : w > 0.04 ? 'step' : null);
+  if (S.wah) return 'step';
+  if (gtrP().wah) return gtrP().wah;
+  if (wahSync()) return 'sync';
+  /* the off gate: on a mapped store the sweep itself (the knob's own 'off' band), on an
+     un-mapped one the raw value, exactly where the old knob switched off (0.04) */
+  const gate = kn('chank', 'wahsync', null) != null ? wahSweep() : kn('chank', 'wah', 0);
+  return gate > 0.04 ? 'step' : null;
 };
-const wahAmt = () => {
-  const w = kn('chank', 'wah', 0);
-  return S.wah || gtrP().wah ? 1 : w > 0.55 ? 1 : Math.min(1, w / 0.55);
-};
+const wahAmt = () => (S.wah || gtrP().wah ? 1 : wahSync() ? 1 : Math.min(1, wahSweep()));
 const gPickV = () => kn('chank', 'pick', kn('chank', 'bright', 0.5));
 
 /* v1.0 LEVELS: every strings sound is matched per kind of move (dB, measured in the browser on the strings channel): sw = swells, li = lines, hi = hits and stabs */
