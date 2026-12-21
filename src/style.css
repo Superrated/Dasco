@@ -5288,6 +5288,39 @@ header #bMenu {
   text-align: left;
   font-size: var(--t-s);
 }
+/* UI audit Phase 0 (2026-12-22): TAP TEST — one big pad, the last-tap readout, the tap log */
+.tapinfo {
+  margin: 4px 0;
+  font-size: var(--t-s);
+  opacity: 0.7;
+}
+.tapread {
+  margin: 4px 0 8px;
+  font-size: var(--t-s);
+  text-align: left;
+}
+.tappad {
+  width: 100%;
+  min-height: 170px;
+  font-size: 28px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tappad.hit {
+  background: var(--gold);
+  color: #14100a;
+}
+.taplog {
+  margin-top: 8px;
+  min-height: 96px;
+  text-align: left;
+}
+.tapline {
+  margin: 2px 0;
+  font-size: var(--t-s);
+  line-height: 1.3;
+}
 /* v1.424 the bass clef on hooks made from the bassline */
 .wcard .bbadge {
   position: absolute;
