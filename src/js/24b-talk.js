@@ -324,11 +324,11 @@ let ARPSEAT_OFF = true;
 const ANS_SEATS = ['brass', 'keys', 'lick', 'arp'];
 const STR_HOOK_SEAT = ANS_SEATS;
 const ANS_WORLD = {
-  live: { ways: ['answer', 'brass', 'lick', 'hold', 'trade', 'keys', 'run', 'shadow', 'arp', 'counter'], rate: 0.5, notes: 4, third: 1 },
-  boogie: { ways: ['brass', 'lick', 'trade', 'answer', 'hold', 'keys', 'run', 'arp', 'stabs', 'shadow'], rate: 0.6, notes: 4, third: 1 },
-  italo: { ways: ['arp', 'shadow', 'answer', 'brass', 'run', 'hold', 'keys', 'trade', 'lick', 'counter'], rate: 0.5, notes: 3, third: 1 },
-  cosmic: { ways: ['shadow', 'arp', 'hold', 'with', 'answer', 'keys', 'brass', 'lick', 'counter'], rate: 0.35, notes: 5, third: 0 },
-  french: { ways: ['keys', 'hold', 'stabs', 'with', 'arp', 'brass', 'shadow', 'lick'], rate: 0.4, notes: 2, third: 0 },
+  live: { ways: ['answer', 'gram', 'brass', 'lick', 'hold', 'trade', 'keys', 'run', 'shadow', 'arp', 'counter'], rate: 0.5, notes: 4, third: 1 },
+  boogie: { ways: ['brass', 'gram', 'lick', 'trade', 'answer', 'hold', 'keys', 'run', 'arp', 'stabs', 'shadow'], rate: 0.6, notes: 4, third: 1 },
+  italo: { ways: ['arp', 'gram', 'shadow', 'answer', 'brass', 'run', 'hold', 'keys', 'trade', 'lick', 'counter'], rate: 0.5, notes: 3, third: 1 },
+  cosmic: { ways: ['shadow', 'arp', 'gram', 'hold', 'with', 'answer', 'keys', 'brass', 'lick', 'counter'], rate: 0.35, notes: 5, third: 0 },
+  french: { ways: ['keys', 'gram', 'hold', 'stabs', 'with', 'arp', 'brass', 'shadow', 'lick'], rate: 0.4, notes: 2, third: 0 },
   alias: { ny: 'live' },
   def: 'live'
 };
@@ -353,7 +353,7 @@ function ansGapsPick(G, rr) {
 }
 /* the ways the answer step deals, the world's first ways most often: n distinct kinds among those `has` allows */
 function ansWaysPick(n, has, r) {
-  const L = ansWorld().ways.filter(k => has(k) && !(BRASS_SEAT_OFF && k === 'brass') && !(SEATS_OFF && k !== 'brass' && ANS_SEATS.includes(k)) && !(ARPSEAT_OFF && k === 'arp' && S.world !== 'italo')),
+  const L = ansWorld().ways.filter(k => has(k) && !(GRAMANS_OFF && k === 'gram') && !(BRASS_SEAT_OFF && k === 'brass') && !(SEATS_OFF && k !== 'brass' && ANS_SEATS.includes(k)) && !(ARPSEAT_OFF && k === 'arp' && S.world !== 'italo')),
     out = [];
   while (out.length < n && L.length) {
     const w = L.map((_, i) => 1 / (i + 1)),
@@ -367,11 +367,11 @@ function ansWaysPick(n, has, r) {
 }
 /* bars 5-8 of the groove (no song track): an answer card made from the hook plays its second version there, so
    its last answer differs from bar 4's (makeB writes it). Song mode keeps its own A / B per block. */
-const ANS_HALF = ['answer', 'hold', 'shadow', 'trade', 'brass', 'keys', 'lick', 'arp'];
+const ANS_HALF = ['answer', 'hold', 'shadow', 'trade', 'brass', 'keys', 'lick', 'arp', 'gram'];
 /* a seat card plays the strings part now (its own sound, its own idiom: no string flourishes, no lane moves) */
 function ansSeatNow() {
   const P = S.players && S.players[TALK_ANS];
-  return !!(P && P.spec && ANS_SEATS.includes(P.spec.fromHook));
+  return !!(P && P.spec && (ANS_SEATS.includes(P.spec.fromHook) || P.spec.fromHook === 'gram')); /* the grammar answer plays on a seat's voice */
 }
 function ansHalfB(bar) {
   if (!isFinite(bar) || ((bar % 8) + 8) % 8 < 4) return false;

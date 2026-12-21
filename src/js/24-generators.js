@@ -2089,6 +2089,7 @@ function strFromHook(kind, r, space, half, opt) {
   const isB = half === 'B';
   if (kind === 'hold' || kind === 'trade') return strAnswerMix(kind, rr, isB);
   if (kind === 'shadow') return strShadow(o, isB, [0, 1, 2, 3]);
+  if (kind === 'gram') return strGram(o, rr, isB); /* THE GRAMMAR ANSWERS (21d-hook-gram-live.js) */
   if (STR_HOOK_SEAT.includes(kind)) return strSeat(kind, o, rr, half === 'B');
   if (kind === 'answer') {
     /* CALL AND RESPONSE (Wim, 2026-12-18: the response played by the strings, replacing the long notes ANSWERS played,

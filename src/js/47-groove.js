@@ -1710,7 +1710,19 @@ const STR_HOOK = {
   brass: { n: 'BRASS STABS', d: 'horn stabs answer your hook in its gaps', short: 1, snd: 'pbrstab', sndN: 'BRASS STAB' },
   keys: { n: 'ORGAN STABS', d: "organ stabs on the offbeats in your hook's gaps", short: 1, snd: 'porgstab', sndN: 'ORGAN STAB' },
   lick: { n: 'GUITAR LICK', d: "a single-note guitar lick in your hook's gaps", short: 1, snd: 'pgtrlick', sndN: 'GUITAR LICK' },
-  arp: { n: 'SYNTH ARP', d: "the chord broken up in 16ths in your hook's gaps", short: 1, snd: 'parpsyn', sndN: 'SYNTH ARP' }
+  arp: { n: 'SYNTH ARP', d: "the chord broken up in 16ths in your hook's gaps", short: 1, snd: 'parpsyn', sndN: 'SYNTH ARP' },
+  /* THE GRAMMAR ANSWERS (2026-12-21, 21d-hook-gram-live.js): its seat voice is the world's own */
+  gram: {
+    n: 'WRITES ITS OWN ANSWER',
+    d: "a phrase of its own in some of your hook's gaps",
+    short: 1,
+    get snd() {
+      return gramAnsSnd();
+    },
+    get sndN() {
+      return { pgtrlick: 'GUITAR', parpsyn: 'SYNTH', porgstab: 'ORGAN' }[gramAnsSnd()];
+    }
+  }
 };
 const partChosen = p => !!(S.players[p] && S.players[p].pat && S.players[p].pat.some(Boolean)) && (reached(p) || !!(S.walk && S.walk.cur && S.walk.cur[p]));
 function pairAvoid(c) {
@@ -1736,7 +1748,11 @@ function strCardSide(x, on) {
   if (!P || !P0) return;
   /* THE SEATS (stage 4): a seat's card brings its own sound (BRASS STABS: the brass section); the dealt side gets the
      groove's own sound back */
-  const seat = x.str && STR_HOOK[x.str.fromHook] && STR_HOOK[x.str.fromHook].snd;
+  /* THE GRAMMAR ANSWERS: its seat voice from the item's own world (the frozen groove's label) */
+  const seat =
+    x.str && x.str.fromHook === 'gram'
+      ? GRAM_ANS_SND[G.world] || gramAnsSnd()
+      : x.str && STR_HOOK[x.str.fromHook] && STR_HOOK[x.str.fromHook].snd;
   if (seat && typeof setSnd === 'function') setSnd('hstr', on ? seat : G.strSnd);
   if (on) {
     P.spec = { ...x.str };

@@ -285,8 +285,37 @@ function gramWriter(world, R) {
     return B[0] === B[1] || B[0] === B[2] || B[2] === B[3] || B[1] === B[3];
   }
   const landingOk = E => E.every(e => e[0] % 4 || !e[4] || (e[1] % 4 === 0 && e[4] === -1));
+  /* THE GRAMMAR ANSWERS (2026-12-21): a short phrase for one of the hook's gaps, st..end (16ths, end exclusive): the
+     grammar's own onset cells for every bar the gap touches, its lengths, its pitches over the chord (forward filter,
+     backward sample), at most nMax notes, the last one fixed on goal (4 = the fifth, open; 7 = the root, home).
+     Returns [[step, degree over the chord, length]] or null. */
+  const phrase = (fam, st, end, nMax, goal) => {
+    const on = [];
+    let prev = 'none';
+    for (let b = st >> 4; b <= (end - 1) >> 4; b++) {
+      const cells = cellsFor(fam, prev);
+      prev = cells[3];
+      onsetsOf(cells).forEach(x => {
+        const s = b * 16 + x;
+        if (s >= st && s < end - 1) on.push(s);
+      });
+    }
+    let O = on.slice(0, nMax);
+    /* at least three notes (two made a bare fifth-to-fifth): the grammar's onsets, topped up on the free 8ths */
+    for (let x = st; O.length < 3 && x < end - 1; x += 2) if (!O.includes(x)) O.push(x);
+    O.sort((x, y) => x - y);
+    if (O.length < 3) return null;
+    const len = O.map((s, i) => {
+      const nx = i + 1 < O.length ? O[i + 1] : end;
+      const l = pick(LVAL[draw(dist(fam, 'len', mpos(s)))] || [1], [1, 1, 1]);
+      return Math.max(1, Math.min(l, nx - s));
+    });
+    const notes = O.map((s, i) => ({ s, l: len[i], fresh: !i, last: i === O.length - 1 }));
+    const deg = sampleLine(fam, notes, 2, 11, O.map((_, i) => (i === O.length - 1 ? goal : null)));
+    return deg ? O.map((s, i) => [s, deg[i], len[i]]) : null;
+  };
   /* one checked card of the family (null when the dice gave nothing usable) */
-  return fam => {
+  const W = fam => {
     const g = card(fam);
     if (!g) return null;
     const E = g.ev.filter(e => e[0] >= 0 && e[0] < 64);
@@ -297,6 +326,8 @@ function gramWriter(world, R) {
     if (!landingOk(E)) return null;
     return { r, mode: 'chord', ev: E, form: g.form };
   };
+  W.phrase = phrase;
+  return W;
 }
 /* the family a fresh line comes from: riffs as often as gen.mjs HOOK_SHARE says per world, LIVE sung-style lines only
    (the LIVE riff lost its ear test, the line won) */
@@ -394,4 +425,53 @@ function gramRegrow(c) {
   applyCard(c);
   S.players.lead.kept = true;
   if (!S.playing) start();
+}
+
+/* ---------- THE GRAMMAR ANSWERS (2026-12-21, Wim: "Grammar strings answer first") ----------
+   A new way on the ANSWER step, WRITES ITS OWN ANSWER (STR_HOOK.gram, 47-groove.js): in some of the hook's gaps (the
+   gaps and the share as ANSWERS THE HOOK: a gap of six 16ths or more after a hook phrase, ansGapsPick) the records'
+   sung-line grammar writes a short phrase of its own: its rhythm cells, lengths and its pitches over the chord, the
+   world's note count (ANS_WORLD.notes) plus one. Bars 1-4 end open on the fifth, bars 5-8 come home on the root (makeB,
+   ANS_HALF), like every answer card. Not a string voice (Wim 2026-12-19: "the answer in a string like voice was a weak
+   choice"): it plays on a seat's voice, the world's own (GRAM_ANS_SND): the guitar in LIVE and BOOGIE, the synth in
+   ITALO and COSMIC, the organ in HOUSE; so the notes are seat notes (their own shape, no string lane, no flourishes).
+   GRAMANS_OFF = not dealt (the step as v2.030); the card stays buildable for its TODAY items. */
+let GRAMANS_OFF = false;
+const GRAM_ANS_SND = { live: 'pgtrlick', boogie: 'pgtrlick', ny: 'pgtrlick', italo: 'parpsyn', cosmic: 'parpsyn', french: 'porgstab' };
+const gramAnsSnd = () => GRAM_ANS_SND[(typeof worldId === 'function' && worldId()) || 'live'] || 'pgtrlick';
+const GRAM_BT = ['R', '2', '3', '4', '5', '6', '7'];
+/* o: hookOcc() (1 = a hook note starts, 2 = rings, 0 = silent); rr: the card's dice; isB: bars 5-8 */
+function strGram(o, rr, isB) {
+  const q = Array(64).fill(null);
+  if (!HOOKGRAM || !o.some(Boolean)) return q;
+  const W = gramWriter(gramWorld(), rr);
+  if (!W) return q;
+  const G = [];
+  for (let a = 0; a < 64; ) {
+    if (o[a]) {
+      a++;
+      continue;
+    }
+    let b = a;
+    while (b < 64 && !o[b]) b++;
+    if (a > 0 && b - a >= 6) G.push([a, b]);
+    a = b;
+  }
+  if (!G.length) return q;
+  const lastGap = G[G.length - 1],
+    nMax = (typeof ansWorld === 'function' ? ansWorld().notes : 4) + 1;
+  for (const [a, b] of ansGapsPick(G, rr)) {
+    const st = a + 1 + ((a + 1) % 2),
+      end = b === 64 ? 64 : b - 1;
+    if (end - st < 3) continue;
+    const home = isB && a === lastGap[0];
+    let P = null;
+    for (let t = 0; t < 4 && !P; t++) P = W.phrase('vocal', st, end, nMax, home ? 7 : 4);
+    if (!P) continue;
+    P.forEach(([s, d, l], k) => {
+      const bt = GRAM_BT[((d % 7) + 7) % 7] + '+'.repeat(Math.max(0, Math.floor(d / 7)));
+      q[s] = { t: 'line', bt, base: 55, len: Math.max(0.8, l * 0.9), resp: 1, seat: 1, gram: 1, v: k === 0 ? 0.9 : 0.75 };
+    });
+  }
+  return q;
 }

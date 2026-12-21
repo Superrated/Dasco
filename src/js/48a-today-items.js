@@ -2721,6 +2721,38 @@ const TODAY = [
     sides: [true, false],
     grv: 'f93',
     cand: 'GOLDEN LINE'
+  },
+  /* THE GRAMMAR ANSWERS (2026-12-21, Wim: "Grammar strings answer first"): WRITES ITS OWN ANSWER (21d-hook-gram-live.js,
+     GRAMANS_OFF) vs the strings card the groove was dealt; on the world's seat voice; fresh f115 f116 f108 */
+  {
+    id: 'gramans-f115-live',
+    g: 'THE GRAMMAR ANSWERS',
+    t: 'THE GRAMMAR ANSWERS · LIVE: A GUITAR WRITES ITS OWN ANSWER',
+    q: 'A fresh LIVE groove. Listen to at least eight bars. On one side the strings play the card it was dealt. On the other a guitar answers the hook in its gaps with a phrase of its own, written by the records\' grammar: open in bars 1 to 4, coming home in bars 5 to 8. Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f115',
+    str: { fromHook: 'gram' }
+  },
+  {
+    id: 'gramans-f116-italo',
+    g: 'THE GRAMMAR ANSWERS',
+    t: 'THE GRAMMAR ANSWERS · ITALO: A SYNTH WRITES ITS OWN ANSWER',
+    q: 'A fresh ITALO groove. Listen to at least eight bars. On one side the strings play the card it was dealt. On the other a synth answers the hook in its gaps with a phrase of its own, written by the records\' grammar. Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f116',
+    str: { fromHook: 'gram' }
+  },
+  {
+    id: 'gramans-f108-french',
+    g: 'THE GRAMMAR ANSWERS',
+    t: 'THE GRAMMAR ANSWERS · HOUSE: AN ORGAN WRITES ITS OWN ANSWER',
+    q: 'A fresh HOUSE groove. Listen to at least eight bars. On one side the strings play the card it was dealt. On the other an organ answers the hook in its gaps with a phrase of its own, written by the records\' grammar. Which groove would you rather hear again?',
+    kind: 'answay',
+    sides: [true, false],
+    grv: 'f108',
+    str: { fromHook: 'gram' }
   }
 ];
 
@@ -3003,7 +3035,10 @@ const TODAY_KEEP = [
   'gramdeal-f146-italo',
   'gramdeal-f128-italo',
   'gramdeal-f127-live',
-  'gramdeal-f93-french' /* GRAMMAR HOOKS DEALT (2026-12-21): f146 f128 f127 f93 */
+  'gramdeal-f93-french' /* GRAMMAR HOOKS DEALT (2026-12-21): f146 f128 f127 f93 */,
+  'gramans-f115-live',
+  'gramans-f116-italo',
+  'gramans-f108-french' /* THE GRAMMAR ANSWERS (2026-12-21): f115 f116 f108 */
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -3059,7 +3094,11 @@ const TODAY_NOW = [
   'gramdeal-f146-italo',
   'gramdeal-f128-italo',
   'gramdeal-f127-live',
-  'gramdeal-f93-french'
+  'gramdeal-f93-french',
+  /* THE GRAMMAR ANSWERS (2026-12-21): a grammar-written answer vs the dealt strings card */
+  'gramans-f115-live',
+  'gramans-f116-italo',
+  'gramans-f108-french'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',
