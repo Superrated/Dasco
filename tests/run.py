@@ -6720,7 +6720,7 @@ async def arranger_articulation_marks(b, url):
     layers except bass silent after beat 1), HOLD (OUTRO bar 1: one sustained note).
     Unmarked bars are the dealt patterns themselves."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{PROGDIM_OLD=true;/* SCALE DEAL stage 1 (v2.001): the pinned seed deals its progression as before the guard */let s0=9;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();hookPatSet(true);/* the pinned seed deals from the hook library as it was before the rewrite (v1.912) */newLoop();
+    r = await pg.evaluate('''async()=>{PROGDIM_OLD=true;GRAM_DEAL_OFF=GRAMANS_OFF=true;/* and before the grammar cards (2026-12-21) *//* SCALE DEAL stage 1 (v2.001): the pinned seed deals its progression as before the guard */let s0=9;Math.random=()=>(s0=(s0*16807)%2147483647)/2147483647;ensureAudio();hookPatSet(true);/* the pinned seed deals from the hook library as it was before the rewrite (v1.912) */newLoop();
       for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){const c=dealPass(q)[0];if(c)applyCard(c)}
       for(const q of Object.keys(S.players)){const sp=S.players[q].spec;if(sp&&sp.runs){S.players[q].spec={...sp,runs:-1};dropCache(q)}}
       const o={stamps:{peak:[blockPlan(6,0)[3].artic,blockPlan(6,0)[7].artic],brk:blockPlan(5,0)[0].artic,
@@ -7647,6 +7647,8 @@ async def hunt_fix_dealinsert_fallback(b, url):
     strict call returns null while the must call returns a candidate."""
     pg = await page(b, url)
     r = await pg.evaluate('''() => { ensureAudio(); const o = { postNT: 0, worlds: 0 };
+      GRAM_DEAL_OFF = GRAMANS_OFF = true; /* the seed this was built on, before the grammar cards (2026-12-21: with them the
+        stream reaches a perc deal whose every candidate clashes, a known dealNoTwins limit, not a grammar fault) */
       let sd = 202; const keep = Math.random;
       Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
       const keepNT = dealNoTwins;

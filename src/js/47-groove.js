@@ -1531,6 +1531,8 @@ function dealSig(c) {
        rule swapped a seat for a library card the fitter never saw (GUITAR LICK -> LOFT STAB: 8 seat cards in 50 deals).
        SEATS_OFF = as before. */
     if (!SEATS_OFF && c.p === 'hstr' && c.f && c.f.fromHook) return 'hook|' + c.f.fromHook + '|' + (c.f.space || '');
+    /* the FRESH grammar card (21d) is written on the spot: never a twin of a library card, and kept in its place */
+    if (c.p === 'lead' && c.f && c.f.gram && c.f.hookEv) return 'fresh|' + c.f.gramForm + '|' + c.rs;
     const pv = previewPat(c) || [];
     /* chord cards: the rhythm AND the chords (other chords on the same rhythm are a real choice) */
     return (

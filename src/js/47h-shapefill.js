@@ -36,12 +36,13 @@ const SHAPEFILL_ROLES = new Set(['MELODY', 'LINE', 'CALL', 'RIFF', 'CHOP']);
 function shapeFillCard() {
   const P = S.players && S.players.lead,
     sp = P && P.spec;
-  if (!sp || sp.hook == null || sp.hookEv || sp.kind !== 'riff' || sp.stay === 1) return null;
+  /* a stay riff is never filled, except a grammar card (fill: 1, ranked and heard filled; RIFF cards carry stay) */
+  if (!sp || sp.hook == null || sp.hookEv || sp.kind !== 'riff' || (sp.stay === 1 && !(hookOf(sp) || {}).fill)) return null;
   if (typeof followModeSet === 'function' && followModeSet('lead')) return null;
   if (typeof hookKind === 'function' && ['arp', 'stab'].includes(hookKind())) return null;
   if (typeof mayAlterPat === 'function' && !mayAlterPat('lead')) return null;
   const H = hookOf(sp);
-  if (!H || H.own || H.stay || H.mode !== 'chord' || !SHAPEFILL_ROLES.has(H.r) || !H.ev || !H.ev.length) return null;
+  if (!H || H.own || (H.stay && !H.fill) || H.mode !== 'chord' || !SHAPEFILL_ROLES.has(H.r) || !H.ev || !H.ev.length) return null;
   return H;
 }
 /* a pattern event the filler may re-pitch (the rest of the card's pitched events stay fixed) */
@@ -105,6 +106,8 @@ function shapeFill(pat) {
   const H = shapeFillCard();
   /* 2026-12-21 a grammar card (fill: 1) is always filled: it was ranked and heard that way */
   if (!H || !(SHAPEFILL_ON || H.fill)) return pat;
+  /* a REPEATS knob (loop under 4 bars, 33 = 2 bars) keeps the repeat as the player set it: no per-chord re-pitching */
+  if (typeof kn === 'function' && kn('lead', 'loop', 32) !== 32) return pat;
   const P = S.players.lead,
     fp = chtrackFingerprint() + '|' + H.n,
     M = P._sf || (P._sf = new WeakMap()),
