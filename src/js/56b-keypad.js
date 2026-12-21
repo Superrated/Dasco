@@ -421,6 +421,9 @@ function kpMoreSheet(p, say, bar, clearBar, clearAll, mid) {
    (the tweak roll's paint); the hook picture carries a faint bass
    contour; a long press on a degree key writes a LOUD note; the
    finished pattern names itself on DONE (B3, in mineNameSheet). */
+/* a note's length in plain words (NOTE LENGTH, 2026-12-21) */
+const kpLenWord = n =>
+  n === 1 ? 'a 16th' : n === 2 ? 'an 8th' : n === 3 ? 'a dotted 8th' : n === 4 ? 'a beat' : n === 6 ? 'a beat and a half' : n === 8 ? 'two beats' : n === 12 ? 'three beats' : n === 16 ? 'a bar' : n + ' 16ths';
 function kpCur(p) {
   if (!S.kp || S.kpP !== p) {
     S.kp = { bar: 0, pos: 0, arm: false };
@@ -772,10 +775,28 @@ function keypadWrite(b, p, O, W) {
     g.moveTo(cx - 4.5, 18);
     g.lineTo(cx + 4.5, 18);
     g.lineTo(cx, 25);
-    g.fill();
+    g.fill();    /* the length grip on the note under the cursor: three short bars at its end, drag them */
+    {
+      const ce = O.ev.find(q => q[0] === abs());
+      const n = ce && (sets[0].ns || []).find(q => q.s === ce[0]);
+      if (n) {
+        const gx = X(ce[0] + (ce[2] || 1)) - 1,
+          gy = Y(n.m);
+        g.fillStyle = '#e9b949';
+        g.beginPath();
+        g.roundRect(gx - 3, gy - 9, 8, 18, 3);
+        g.fill();
+        g.fillStyle = '#241a08';
+        for (const dx of [-1, 1, 3]) g.fillRect(gx + dx - 0.5, gy - 5, 1, 10);
+        pic._grip = [ce[0], ce[2] || 1];
+      } else pic._grip = null;
+    }
   };
-  /* v1.851 LONG-PRESS A NOTE IN THE PICTURE, THEN DRAG: its length follows your finger (up to the next note, at most
-     a bar). A short tap still jumps to that bar. */
+  /* NOTE LENGTH, THE EASY WAY (Wim 2026-12-21: "find an easy way to change note length"; no hold gestures).
+     v1.851 needed a long press on a note before a drag. Now:
+       - drag a note sideways: its length follows your finger at once, in 16ths (up to the next note, at most a bar);
+       - the note under the cursor wears a grip at its end — a fat target: drag anywhere near it, at any height;
+       - tap a note: the cursor jumps onto it (so ⇅ RIDE / ⚓ STAY and BACK act on that note); tap empty: its bar. */
   let picHit = [],
     lp = null,
     dragged = false;
@@ -784,40 +805,35 @@ function keypadWrite(b, p, O, W) {
     const r = pic.getBoundingClientRect();
     return Math.max(0, Math.min(63, Math.floor(((ev.clientX - r.left) / r.width) * 64)));
   };
+  const gripOf = () => {
+    const e = at(abs());
+    if (!e) return null;
+    const w = pic.clientWidth || 358;
+    return { e, x: ((e[0] + (e[2] || 1)) / 64) * w };
+  };
   pic.addEventListener('pointerdown', ev => {
     dragged = false;
     const r = pic.getBoundingClientRect(),
       x = ev.clientX - r.left,
       y = ev.clientY - r.top,
-      hit = picHit.find(n => x >= n.x0 - 6 && x <= Math.max(n.x1, n.x0 + 10) + 6 && Math.abs(y - n.y) <= 12),
-      e = hit && at(hit.s);
+      gr = gripOf(),
+      onGrip = gr && Math.abs(x - gr.x) <= 16,
+      hit = onGrip ? null : picHit.find(n => x >= n.x0 - 6 && x <= Math.max(n.x1, n.x0 + 10) + 6 && Math.abs(y - n.y) <= 14),
+      e = onGrip ? gr.e : hit && at(hit.s);
     if (!e) return;
-    const pid = ev.pointerId;
-    lp = {
-      e,
-      x0: ev.clientX,
-      on: false,
-      t: setTimeout(() => {
-        if (!lp) return;
-        lp.on = true;
-        snap();
-        try {
-          pic.setPointerCapture(pid);
-        } catch (x2) {
-          quiet(x2);
-        }
-        toast('Drag sideways to set the length.');
-      }, 380)
-    };
+    try {
+      pic.setPointerCapture(ev.pointerId);
+    } catch (x2) {
+      quiet(x2);
+    }
+    lp = { e, x0: ev.clientX, on: false, grip: !!onGrip };
   });
   pic.addEventListener('pointermove', ev => {
     if (!lp) return;
     if (!lp.on) {
-      if (Math.abs(ev.clientX - lp.x0) > 10) {
-        clearTimeout(lp.t);
-        lp = null;
-      }
-      return;
+      if (Math.abs(ev.clientX - lp.x0) < 7) return;
+      lp.on = true;
+      snap();
     }
     const st = picStep(ev),
       nxt = O.ev.filter(q => q[0] > lp.e[0]).reduce((a, q) => Math.min(a, q[0]), 64),
@@ -835,14 +851,21 @@ function keypadWrite(b, p, O, W) {
   });
   const lpEnd = () => {
     if (!lp) return;
-    clearTimeout(lp.t);
-    if (lp.on) {
+    const was = lp;
+    lp = null;
+    if (was.on) {
       dragged = true;
       re();
       drawPic();
-      toast('Length: ' + lp.e[2] + (lp.e[2] === 1 ? ' step.' : ' steps.'));
+      kpLight();
+      toast('Length: ' + kpLenWord(was.e[2]) + '.');
+      return;
     }
-    lp = null;
+    /* a tap on a note puts the cursor on it */
+    dragged = true;
+    K.bar = Math.floor(was.e[0] / 16);
+    K.pos = was.e[0] % 16;
+    redraw();
   };
   pic.addEventListener('pointerup', lpEnd);
   pic.addEventListener('pointercancel', lpEnd);
@@ -894,6 +917,7 @@ function keypadWrite(b, p, O, W) {
       /* v1.866 the readout names an anchored note under the cursor — its state is never a guess */
       (ce && kpAnch(p, ce) ? ' — ⚓ STAYS — HOLDS ITS PITCH' : '') +
       (ce && lead && (ce[3] || '').includes('v') ? ' — ⇅ RIDES THE CHORD' : '') +
+      (ce ? ' — ' + kpLenWord(ce[2] || 1).toUpperCase() + ' · DRAG THE GRIP' : '') +
       /* v1.880 the readout names a note's articulation marks too */
       (ce && hstr && typeof ce[3] === 'string' ? (ce[3].includes('c') ? ' — CREEP' : '') + (ce[3].includes('u') ? ' — RUN-UP' : '') : '');
     drawPic();
@@ -1242,6 +1266,21 @@ function keypadWrite(b, p, O, W) {
       redraw();
     });
     slimRow.append(pinBtn);
+    /* STAYS / RIDES on the keypad itself (it lived in TOOLS only): the whole pattern, one tap */
+    const allBtn = el('button', 'kpkey slim kpall' + (O.auto ? ' ct' : ''));
+    allBtn.append(el('b', '', 'ALL'), el('small', '', O.auto ? 'STAYS' : '⇅ RIDES'));
+    allBtn.addEventListener('click', () => {
+      snap();
+      O.auto = O.auto ? 0 : 1;
+      re();
+      toast(
+        O.auto
+          ? 'STAYS — your notes keep their pitch while the chords move; only a note that would clash is nudged.'
+          : '⇅ RIDES — every note moves with the chord.'
+      );
+      redraw();
+    });
+    if (!hstr) slimRow.append(allBtn); /* the strings' slim row is full (CREEP, RUN-UP): theirs stays in TOOLS */
   }
   if (hstr) {
     /* v1.880 CREEP / RUN-UP — articulation marks on the note under the cursor (strings only):

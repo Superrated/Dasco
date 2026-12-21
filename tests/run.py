@@ -5616,7 +5616,7 @@ async def editor_keypad_v2(b, url):
     check(r['bassEv'] == [[0, 1, 1], [1, 5, 1], [2, 3, 1], [3, 1, 2], [6, 7, 1]], f"typed bass bar (HOLD extended step 3, REST skipped 5): {r['bassEv']}")
     check(r['answer'] == {'first': 7, 'last': 1}, f"ANSWER starts on the question's last note and lands on the root: {r['answer']}")
     check(r['gridBack'], 'the full grid is still reachable from the keypad menu')
-    check(r['leadKp'] and r['leadKeys'] == 13, f"hook writer opens as the keypad (8 keys + 3 slim + the pin + v1.851 ● PLAY IN): {r['leadKeys']}")
+    check(r['leadKp'] and r['leadKeys'] == 14, f"hook writer opens as the keypad (8 keys + 3 slim + the pin + ALL STAYS / RIDES + v1.851 ● PLAY IN): {r['leadKeys']}")
     # v1.827: the hook keys are named by the chord note they play, so '5' is chord step 2 (the fifth);
     # before, the key labelled '5' was step 4 (the root an octave up)
     check(r['leadEv'] == [[0, 0, 1], [1, 2, 1], [2, 0, 1], [3, 2, 1]], f"typed hook notes on the chord ladder: {r['leadEv']}")
@@ -7227,7 +7227,7 @@ async def editor_rerate_fixes(b, url):
         check(r['voices'] == ['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES'] or sorted(r['voices']) == sorted(['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES']), f"{vw}: voicing in plain words: {r['voices']}")
         check(r['gtrKeys'][-1] == 'POP NOTE' and len(r['gtrKeys']) == 6, f"{vw}: guitar POP NOTE key fills the sixth slot: {r['gtrKeys']}")
         check(r['pops'] == [[0, 2, 1], [1, 2, 1]], f"{vw}: POP NOTE retunes the POP just typed and the next: {r['pops']}")
-        check(r['hint'].startswith('Sgt. Groove: →') and r['hint2'].startswith('Sgt. Groove: ⚓') and r['hint2b'].startswith('Sgt. Groove: ● PLAY IN') and r['hint3'] == '', f"{vw}: Sgt explains →, ⚓ then ● PLAY IN, once each: {r}")
+        check(r['hint'].startswith('Sgt. Groove: →') and r['hint2'].startswith('Sgt. Groove: ⚓') and r['hint2b'].startswith('Sgt. Groove: ● PLAY IN') and (r['hint3'] == '' or r['hint3'].startswith('Sgt. Groove: ALL')), f"{vw}: Sgt explains →, ⚓ then ● PLAY IN (then ALL), once each: {r}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

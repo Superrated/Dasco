@@ -33,7 +33,8 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   playback's notes as held) and `grooveApply` clears the band's running memory (`playMemClear`). **Editor batch on beta v2.038:** in a hook you wrote, the pattern STAYS (the old AUTO ⚓: typed pitch kept, a clash
   nudged) or ⇅ RIDES (every note moves with the chord; was: the home chord's pitch); one note does the other with the
   ⇅ RIDE / ⚓ STAY key (flag `v` = rides). Pitched keypads show the note name big, the degree small. The STAYS / ⇅ RIDES
-  switch sits in TOOLS (and the tweak page's OVER CHORDS chip flips it for a written hook). Hook AUTO is saved now
+  switch is the ALL key on the bass and hook keypads (v2.039; strings: TOOLS). Note length (v2.039): drag a note
+  sideways in the picture, or the gold grip on the note under the cursor; a tap on a note puts the cursor on it. Hook AUTO is saved now
   (`mineStore` dropped it). Open: bass and strings keep their stay-one-note key only (no per-note ride yet); the six
   OVER CHORDS modes and the pin retire after Wim's ear.
 - **SOUND TEN** (`docs/handoffs/sound-ten.md`, Wim 2026-12-20): ten sound improvements queued for the roadmap, none built — kick sub, bass weight, punchier bass notes, guitar level, FM 2-5 kHz, strings up high, hook trumpet, narrower mids, depth, loudness calibration. Start with 1, 2, 5.
