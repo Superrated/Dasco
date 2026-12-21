@@ -3621,6 +3621,37 @@ details.adv summary {
   white-space: normal;
   letter-spacing: 0.04em;
 }
+/* UI audit Phase 8: the MINE section of SOUND ▾ — your saved sounds, one row each */
+#box.sndbox .sndmineh {
+  margin: 10px 0 4px;
+  font-size: var(--t-xs);
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+#box.sndbox .sndminerow {
+  display: flex;
+  gap: 5px;
+  margin: 0 0 5px;
+}
+#box.sndbox .sndminerow > button:first-child {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  font-size: var(--t-xs);
+  letter-spacing: 0.04em;
+  white-space: normal;
+  line-height: 1.1;
+}
+#box.sndbox .sndminerow > button.on {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+#box.sndbox .sndminerow .sndminedel {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
 #box .mtools6 {
   gap: 4px;
 }
@@ -5923,6 +5954,61 @@ header #bMenu {
   display: block;
   width: 100%;
   margin: 0 auto 8px;
+}
+/* UI audit Phase 8: the song strip in the clip sheet — tiles, the clip's gold frame,
+   the drop tick, and the playhead that runs while the clip plays in the sheet */
+#box .clipstrip {
+  position: relative;
+  margin: 8px 0 2px;
+}
+#box .clipcells {
+  display: flex;
+  gap: 2px;
+  height: 36px;
+}
+#box .clipcell {
+  flex-basis: 0;
+  min-width: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 2px 3px;
+}
+#box .clipcell span {
+  font-size: 11px;
+  line-height: 1.1;
+  color: #101014;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#box .clipcell.now {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+#box .clipwin {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  pointer-events: none;
+}
+#box .clipdrop {
+  position: absolute;
+  top: -7px;
+  width: 2px;
+  height: 7px;
+  background: var(--gold);
+  pointer-events: none;
+}
+#box .cliphead {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #fff;
+  pointer-events: none;
 }
 .wcard.wdum {
   grid-column: 1 / -1;

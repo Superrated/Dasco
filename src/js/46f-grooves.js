@@ -254,6 +254,14 @@ function snapshot() {
   });
   o.key = (S.key - (S.keyLift || 0) + 12) % 12;
   o.chordsSet = chordsPicked();
+  /* UI audit Phase 8 (2026-12-22): the MINE sounds in use travel with the groove, so a
+     groove opened on another phone brings its saved sounds with it (46k-mysound.js) */
+  try {
+    const mu = mysndInUse();
+    if (Object.keys(mu).length) o.mysnd = mu;
+  } catch (e) {
+    quiet(e);
+  }
   return JSON.parse(JSON.stringify(o));
 }
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */

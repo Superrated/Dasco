@@ -3270,6 +3270,59 @@ async def backup_holds_groove_audio(b, url):
 # ---------------------------------------------------------------- runner
 
 @test
+async def save_my_sound_roundtrip(b, url):
+    """Phase 8 SAVE MY SOUND: dial a sound (patch + sound-page dials + filter + kit dials + amp), save it from the
+    real sheet, wreck it, and the MINE row in SOUND ▾ brings it back exactly. Then BACKUP, wipe the sound library
+    and the crate, RESTORE: the sounds are back with the same signature, the groove that used one loads, and its
+    seeded plan is the plan from before the wipe — a saved sound survives a backup and restore, as the same sound."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};ensureAudio();
+      for(const p of PL)applyCard(deal(p)[0]);stop();
+      /* dial three sounds: bass (patch + two sound-page dials + the filter store), drums (KIT SOUND dials), guitar (amp) */
+      setSnd('bass',SOUNDS.bass.find(x=>x[0]!==sndId('bass'))[0]);S.lpf.bass=900;
+      {const sv=S.kPg;S.kPg={...(sv||{}),bass:'sound'};const ks=knobsFor('bass').filter(K=>!K.hidden&&K.l!=='FILTER');ks[0].set(0.25);if(ks[1])ks[1].set(0.8);S.kPg=sv}
+      setKn('drums','tone_kick',0.2);setKn('drums','snap_sn',0.85);setKn('drums','dec_hat',0.7);S.gtrAmp='jc';
+      /* save the bass sound through the real sheet (name field + SAVE, nameCheck and all) */
+      mysndSaveSheet('bass');await w(200);const inp=document.querySelector('#box input');inp.value='TEST BASS';
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent==='SAVE').click();await w(200);
+      for(const p of ['drums','chank']){const d=mysndCapture(p);d.name='TEST '+p.toUpperCase();const a=mysndAll();(a[p]=a[p]||[]).unshift(d);mysndStore(a)}
+      o.saved={bass:(mysndList('bass')[0]||{}).name,drums:(mysndList('drums')[0]||{}).name,chank:(mysndList('chank')[0]||{}).name};
+      o.sigs={bass:mysndList('bass')[0].sig,drums:mysndList('drums')[0].sig,chank:mysndList('chank')[0].sig};
+      /* SOUND ▾ shows the MINE row, marked as the sound you are hearing (checked before any
+         navigation: picking a walk card re-deals the part and the mark would honestly go out) */
+      sndSheet('bass');await w(200);
+      o.mineRows=[...document.querySelectorAll('#box .sndminerow')].map(x=>x.textContent);
+      o.mineOn=!!document.querySelector('#box .sndminerow > button.on');closeSheet();
+      /* and the tweak head carries the button */
+      goStep(WALK.indexOf('bass'));await w(250);const bc=S.walk.cards.bass[0];pickCard(bc);await w(200);pickCard(bc);await w(300);
+      o.headBtn=[...document.querySelectorAll('#wknobs .khead button')].some(x=>x.textContent.includes('SAVE MY SOUND'));
+      /* a groove saved while the sound is in use carries it; capture its seeded plan */
+      crateSave('SndKeeper');await w(400);
+      const planSig=()=>{ARR_SEED=777;arrDice();const s=JSON.stringify([0,1,2,3,4,5,6,7].map(k=>blockPlan(k,0)));arrDiceOff();return s};
+      o.planBefore=planSig();
+      /* BACKUP, then wreck: library gone, crate gone, live sounds changed */
+      let zip=null;saveFile=async(blob)=>{zip=blob};await backupAll();const buf=await zip.arrayBuffer();
+      localStorage.removeItem(MYSND_KEY);localStorage.removeItem(CRATE_KEY);
+      setSnd('bass',SOUNDS.bass[0][0]);S.lpf.bass=4200;setKn('drums','tone_kick',0.95);S.gtrAmp='tube';
+      o.wiped={mine:mysndList('bass').length,crate:crateList().length};
+      /* RESTORE: the sounds return with their signatures, the groove returns */
+      await restoreFrom(buf,'t.zip');await w(300);
+      o.back={bass:(mysndList('bass')[0]||{}).sig,drums:(mysndList('drums')[0]||{}).sig,chank:(mysndList('chank')[0]||{}).sig,grooves:crateList().map(x=>x.name)};
+      /* load the groove and put the MINE sound back on: the same sound, and the same plan as before the wipe */
+      crateLoad(0);await w(400);stop();
+      mysndApply('bass',mysndList('bass').find(x=>x.name==='TEST BASS'));await w(150);
+      o.stateAfter={snd:sndId('bass'),lpf:S.lpf.bass,sig:mysndCapture('bass').sig};
+      o.planAfter=planSig();
+      return o}''')
+    check(r['saved'] == {'bass': 'TEST BASS', 'drums': 'TEST DRUMS', 'chank': 'TEST CHANK'}, f"saved: {r['saved']}")
+    check(r['headBtn'] and any('TEST BASS' in x for x in r['mineRows']) and r['mineOn'], f"sheet: head {r['headBtn']} rows {r['mineRows']} on {r['mineOn']}")
+    check(r['wiped'] == {'mine': 0, 'crate': 0}, f"wiped: {r['wiped']}")
+    check(r['back']['grooves'] == ['SndKeeper'] and all(r['back'][p] == r['sigs'][p] for p in ('bass', 'drums', 'chank')), f"restored: {r['back']} vs {r['sigs']}")
+    check(r['stateAfter']['sig'] == r['sigs']['bass'] and r['stateAfter']['lpf'] == 900, f"applied: {r['stateAfter']}")
+    check(r['planAfter'] == r['planBefore'], 'the groove plan changed across the backup/restore round trip')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def perc_cards(b, url):
     """Perc cards: pattern fits the sound, one main voice (+1 helper), cowbell rare, thinner congas."""
     pg = await page(b, url)
@@ -8325,7 +8378,7 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'song_starts_with_packs_and_moments', 'saved_groove_bass_follows_chords', 'parts_fit_together',
         'mine_writes_what_the_cards_play', 'today_batches_of_six', 'today_grooves_survive_a_reload',
         'style_card_deals_key_and_scale', 'libraries_have_their_sizes', 'skipped_sounds_never_dealt', 'phase5_fewer_taps',
-        'phase7_fast_step_changes']
+        'phase7_fast_step_changes', 'save_my_sound_roundtrip']
 
 
 def changed_names(base='origin/main'):

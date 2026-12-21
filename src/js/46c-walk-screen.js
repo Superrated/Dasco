@@ -1261,10 +1261,10 @@ function sndSheet(p, all, back) {
       g.append(kb);
     }
     const kitRow = '';
+    b.append(g, bRow || el('p', 'minehint', 'Tap a sound to hear it in your groove.'), kitRow);
+    /* UI audit Phase 8 (2026-12-22): your own saved sounds for this layer (46k-mysound.js) */
+    if (typeof mysndSection === 'function') mysndSection(b, p, all, back);
     b.append(
-      g,
-      bRow || el('p', 'minehint', 'Tap a sound to hear it in your groove.'),
-      kitRow,
       row(
         ab,
         btn(
