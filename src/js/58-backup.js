@@ -918,11 +918,21 @@ function exportAllAsk() {
     b.classList.add('smallbox');
     b.append(
       el('h2', '', 'EXPORT'),
-      el(
-        'p',
-        '',
-        'WHOLE SONG: the mix, the MIDI notes with sections and a chord guide, an info file, and project files for Ableton Live and Reaper. 8-BAR LOOP: the same, with a WAV per part (stems) always in. Every WAV is 48 kHz / 24-bit with the tempo inside it, so the parts land on the grid in Live and FL Studio. It renders faster than real time; if your phone cannot do that, it records in real time instead.'
-      ),
+      /* UI audit Phase 4: the export sheet's help is two lines; the rest sits behind ⓘ DETAILS */
+      el('p', '', 'Song: mix + MIDI + Live/Reaper project. Loop: the same plus one WAV per part.'),
+      (() => {
+        const d = el('details', 'expdet'),
+          sm = el('summary', '', 'ⓘ DETAILS');
+        d.append(
+          sm,
+          el(
+            'p',
+            '',
+            'The song export also carries an info file and the MIDI notes with sections and a chord guide. Every WAV is 48 kHz / 24-bit with the tempo inside it, so the parts land on the grid in Live and FL Studio. It renders faster than real time; if your phone cannot do that, it records in real time instead.'
+          )
+        );
+        return d;
+      })(),
       stSeg,
       el(
         'p',
@@ -1185,12 +1195,22 @@ function vocalPackAsk() {
     b.classList.add('smallbox');
     b.append(
       el('h2', '', '📦 VOCAL PACKAGE'),
-      el('p', '', 'One zip to send the hook out to be sung — by a singer, or by you:'),
-      el('p', '', '· BACKING.wav — the whole groove to sing over'),
-      el('p', '', '· GUIDE-hook.wav — the hook melody on its own, to copy'),
-      el('p', '', '· the groove as MIDI — the HOOK track is the melody, chords included'),
-      el('p', '', '· LYRICS.txt — the line on each pad, part by part'),
-      el('p', '', '· your own takes as WAV — your voice, exactly as you recorded it'),
+      /* UI audit Phase 4: two lines up front; the per-file list sits behind ⓘ DETAILS */
+      el('p', '', 'One zip to send the hook out to be sung — by a singer, or by you.'),
+      el('p', '', 'In the zip: the backing, the hook guide, the MIDI, the lyrics and your takes.'),
+      (() => {
+        const d = el('details', 'expdet'),
+          sm = el('summary', '', 'ⓘ DETAILS');
+        d.append(
+          sm,
+          el('p', '', '· BACKING.wav — the whole groove to sing over'),
+          el('p', '', '· GUIDE-hook.wav — the hook melody on its own, to copy'),
+          el('p', '', '· the groove as MIDI — the HOOK track is the melody, chords included'),
+          el('p', '', '· LYRICS.txt — the line on each pad, part by part'),
+          el('p', '', '· your own takes as WAV — your voice, exactly as you recorded it')
+        );
+        return d;
+      })(),
       el('p', 'minehint', 'It renders the groove (8 bars) and packs the stems too: about ' + mb + ' MB.'),
       btn(
         '⬇ MAKE THE PACKAGE',

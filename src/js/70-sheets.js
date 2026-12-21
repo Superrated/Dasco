@@ -148,7 +148,7 @@ function setSheet() {
         saveSoon();
         if (was !== t && ctx) resetAudio(true);
       },
-      { live: true, each: x => (x.style.minHeight = '42px') }
+      { live: true, each: x => (x.style.minHeight = '44px') } /* UI audit Phase 4: seg buttons at the 44px floor (were 42) */
     );
     /* BAND ENDING moved to the SONG LENGTH tab (34b-song-start.js bandEndBtn, Wim 2026-12-19: "it seems a bit lost here") */
     const keyCh = d => {
@@ -210,7 +210,6 @@ function setSheet() {
       ),
       row(ll, lr, swv),
       adv,
-      ...setInfo,
       /* UI audit Phase 2 (2026-12-21): START OVER on its own row, away from CLOSE — the destructive
          button must not sit one mis-tap from the exit */
       row(
@@ -252,7 +251,10 @@ function setSheet() {
           toast("Sgt. Groove's hints are back.");
         }),
         btn('CLOSE', closeSheet)
-      )
+      ),
+      /* UI audit (§28.3): the credits and about lines sit at the very bottom of SETTINGS,
+         under the controls — they are the sheet's footnote, not its middle (Phase 4) */
+      ...setInfo
     );
     up();
   });
@@ -1824,7 +1826,7 @@ function latSeg() {
       if (was !== LAT_HINT && ctx) resetAudio(true);
       sgtSay('Response: ' + latNow() + '.');
     },
-    { live: true, each: x => (x.style.minHeight = '42px') }
+    { live: true, each: x => (x.style.minHeight = '44px') } /* UI audit Phase 4: seg buttons at the 44px floor (were 42) */
   );
 }
 /* ---------- v1.176 the four fattening tricks' values (dd_mixlab in this browser). Tuned on the MIX page now;

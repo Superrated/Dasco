@@ -1134,6 +1134,11 @@ function keypadWrite(b, p, O, W) {
       lab = el('b', '', word(i)),
       sub = el('small', '', dup(i) ? 'SAME' : noteName(i));
     k.append(lab, sub);
+    /* UI audit Phase 4: colour never carries meaning alone — every key class also wears a
+       shape (● chord tone, ○ colour note, ▲ rub), named in the legend under the keys */
+    if (k.classList.contains('rub')) k.append(el('i', 'kpmk', '▲'));
+    else if (k.classList.contains('col')) k.append(el('i', 'kpmk', '○'));
+    else if (k.classList.contains('ct')) k.append(el('i', 'kpmk', '●'));
     let timer = null,
       fired = false;
     k.addEventListener('pointerdown', () => {
@@ -1684,7 +1689,11 @@ function keypadWrite(b, p, O, W) {
   /* ---- assemble ---- */
   /* v1.927 UI pass: a crowded slim row (strings: seven keys of ~43px) stacks name over label in smaller type, nothing cut */
   slimRow.classList.toggle('many', slimRow.children.length > 5);
-  b.append(pic, read, keys, slimRow, acts, foot);
+  /* UI audit Phase 4: the key shapes' legend — colour is never the only carrier */
+  const kpleg = el('div', 'kplegend');
+  kpleg.innerHTML =
+    '<span class="kpmk-ct">● CHORD</span><span class="kpmk-col">○ COLOUR</span><span class="kpmk-rub">▲ RUB — MOVES OR STAYS OUT</span>';
+  b.append(pic, read, keys, kpleg, slimRow, acts, foot);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */

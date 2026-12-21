@@ -772,7 +772,8 @@ function refreshWalkNow() {
   $('#wedit').hidden = p === 'keys' || !MINE_W[p] || !T;
   $('#wedit').classList.add('big');
   /* WRITE explains itself, the way FIT used to: the destination is the point */
-  $('#wedit').innerHTML = '<b>✏ WRITE</b><small>open the note writer</small>';
+  /* UI audit Phase 4: the line under WRITE is gone — WRITE is clear on its own */
+  $('#wedit').innerHTML = '<b>✏ WRITE</b>';
   /* UI audit Phase 2 (2026-12-21): one bottom bar on every tweak page — on CHORDS the writer has no
      page of its own (the progression IS the writer), so the WRITE slot stays, dimmed and dead,
      instead of vanishing and making the bar jump between layers */
@@ -1251,7 +1252,20 @@ function strumSheet() {
     const P = S.players.chank,
       cur = P.spec && P.spec.g != null && !P.spec.own && P.spec.line == null ? P.spec.g % GTR_LIB.length : -1;
     b.append(el('h2', '', 'STRUM'), el('p', 'minehint', 'Same chords, same sound: only the strum changes.'));
-    const g = el('div', 'rhygrid rhy3');
+    /* UI audit Phase 4: the strums sit under headings like the ANSWER STYLE sheet — grouped by
+       how full the first bar is (every pattern here is four bars; its name and sound stay its own) */
+    const strumGroups = [
+      ['FULL 16THS', L => L.slice(0, 16).split('').filter(c => c !== '.').length >= 13],
+      ['CHOPS', L => { const n = L.slice(0, 16).split('').filter(c => c !== '.').length; return n >= 8 && n < 13; }],
+      ['OPEN', L => L.slice(0, 16).split('').filter(c => c !== '.').length < 8]
+    ];
+    const strumGrids = strumGroups.map(([label, test]) => {
+      const h = el('h3', 'strgrp', label),
+        g = el('div', 'rhygrid rhy3');
+      g.dataset.grp = label;
+      b.append(h, g);
+      return { test, g };
+    });
     GTR_LIB.forEach((L, i) => {
       const x = el('button', i === cur ? 'on' : ''),
         v = el('span', 'rhyv');
@@ -1276,10 +1290,9 @@ function strumSheet() {
         saveSoon();
         strumSheet();
       });
-      g.append(x);
+      (strumGrids.find(gr => gr.test(L)) || strumGrids[1]).g.append(x);
     });
     b.append(
-      g,
       row(
         btn(
           'DONE',
@@ -1384,7 +1397,15 @@ function rhythmSheet() {
       pl = P.spec && !P.spec.heldN && !P.spec.own && P.spec.l != null ? P.spec.l : -1,
       cur = pl < 0 ? -1 : lib.indexOf(keysRhy(keysKind(), pl));
     b.append(el('h2', '', 'CHORD RHYTHM'), el('p', 'minehint', 'Same chords, same sound: only the rhythm changes.'));
-    const g = el('div', 'rhygrid');
+    /* UI audit Phase 4: the rhythms sit under headings like the ANSWER STYLE sheet — one-bar
+       patterns first, then the four-bar ones (the names' own "· 4 BARS" says which is which);
+       the held-chord specials keep their place at the end, unheaded */
+    const gOne = el('div', 'rhygrid'),
+      gFour = el('div', 'rhygrid');
+    gOne.dataset.grp = 'ONE BAR';
+    gFour.dataset.grp = 'FOUR BARS';
+    b.append(el('h3', 'strgrp', 'ONE BAR'), gOne, el('h3', 'strgrp', 'FOUR BARS'), gFour);
+    const g = gOne; /* the held specials append here, below both groups */
     lib.forEach((L, i) => {
       const n0 = rhyName(L);
       const x = el('button', i === cur ? 'on' : ''),
@@ -1412,7 +1433,7 @@ function rhythmSheet() {
         saveSoon();
         rhythmSheet();
       });
-      g.append(x);
+      (L.length > 16 ? gFour : gOne).append(x);
     });
     KEYS_HELD.forEach(h => {
       const x = el('button', P.spec && P.spec.heldN === h.n ? 'on' : ''),
@@ -1442,9 +1463,9 @@ function rhythmSheet() {
       });
       g.append(x);
     });
-    if (g.children.length > 14) g.classList.add('rhy3');
+    if (gOne.children.length > 14) gOne.classList.add('rhy3');
+    if (gFour.children.length > 14) gFour.classList.add('rhy3');
     b.append(
-      g,
       row(
         btn(
           'DONE',
