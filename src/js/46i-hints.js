@@ -54,7 +54,7 @@ const SGT_HINTS = {
     ['MINE', 'MINE has every guitar part, and you can write your own.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck the chords sit.'],
-    ['AMP', 'AMP: clean, crunchy or through a wah.'],
+    ['PATTERN', 'PATTERN holds the AMP knob: clean, crunchy or through a wah — with CHORUS, PICK and DRIVE beside it.'],
     ['MAIN', 'MAIN has the BUSY, FILLS and RING knobs — and MUTATE, the happy-accidents dial.'],
     ['✏ WRITE', '✏ WRITE: write your own strum, stroke by stroke.'],
     ['〜 LFO', '〜 LFO swings the guitar filter up and down in time. The gold line on the roll shows it.']
@@ -148,7 +148,7 @@ const BAND_HINTS = {
     ['MINE', 'MINE. Every guitar part we have. Write your own, darling.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum. It is all in the wrist.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck I play. Higher sings, lower growls.'],
-    ['AMP', 'AMP: clean, crunchy, or through the wah. The wah is my favourite, obviously.'],
+    ['PATTERN', 'PATTERN holds the AMP knob: clean, crunchy, or through the wah. The wah is my favourite, obviously.'],
     ['MAIN', 'MAIN: BUSY, FILLS, RING — and MUTATE. Happy accidents, on purpose, darling.'],
     ['✏ WRITE', '✏ WRITE: your own strum, stroke by stroke. Show me.']
   ],

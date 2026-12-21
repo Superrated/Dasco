@@ -783,7 +783,10 @@ async def tweak_finetunes(b, url):
 async def tweak_pages_coherence(b, url):
     """Tweak-page coherence (Wim's assessment, 2026-12-13): the percussion gets its SOUND page — PITCH and WIDTH existed in
     sndKnobs since v1.136 but no tab ever showed them (the PUNCH/ROOM disease) — and the drums MIX page calls the shared
-    plate send PLATE, because ROOM (the kit's own room) already sits next to it; every other part keeps SPACE."""
+    plate send PLATE, because ROOM (the kit's own room) already sits next to it; every other part keeps SPACE.
+    UI audit Phase 2 (2026-12-21): the drums get the same three tabs with KIT SOUND on their PATTERN page; pages are sorted
+    by knob job (bass: pattern knobs on MAIN with LEVEL last, WEIGHT home on PATTERN, MIX holds mix only); perc LEVEL last;
+    SOUND ▾ sits in the panel head on every layer."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealPass('perc')[0]);applyCard(dealPass('drums')[0]);
       goStep(WALK.indexOf('perc'));S.wTweak=true;refreshWalk();await w(200);
@@ -796,11 +799,32 @@ async def tweak_pages_coherence(b, url):
       S.kPg={drums:'mix'};drawKnobs('drums');await w(120);
       o.drumsMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
       S.kPg={keys:'mix'};drawKnobs('keys');await w(120);
-      o.keysMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);return o}''')
+      o.keysMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
+      S.kPg={drums:'notes'};drawKnobs('drums');await w(120);
+      o.dtabs=[...document.querySelectorAll('.ktabs button')].map(x=>x.textContent);
+      S.kPg={drums:'sound'};drawKnobs('drums');await w(120);
+      o.drumsSound=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
+      o.kitChip=[...document.querySelectorAll('#wknobs .kpgrow button')].map(x=>x.textContent).join(' ');
+      applyCard(dealPass('bass')[0]);S.kPg={bass:'notes'};drawKnobs('bass');await w(120);
+      o.bassMain=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
+      o.sndHead=(document.querySelector('#wknobs .khead button')||{}).textContent;
+      S.kPg={bass:'sound'};drawKnobs('bass');await w(120);
+      o.bassSound=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
+      S.kPg={bass:'mix'};drawKnobs('bass');await w(120);
+      o.bassMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
+      S.kPg={perc:'notes'};drawKnobs('perc');await w(120);
+      o.percMain=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);return o}''')
     check(r['tabs'] == ['MAIN', 'PATTERN', 'MIX'], f"perc tabs: {r['tabs']}")
     check(r['percSound'] == ['PITCH', 'WIDTH'] and r['ptune'] > 0.9, f"perc SOUND page shows its own knobs and they write: {r}")
     check('PLATE' in r['drumsMix'] and 'ROOM' in r['drumsMix'] and 'SPACE' not in r['drumsMix'], f"drums MIX: PLATE next to ROOM, no SPACE: {r['drumsMix']}")
     check('SPACE' in r['keysMix'], f"other parts keep SPACE: {r['keysMix']}")
+    check(r['dtabs'] == ['MAIN', 'PATTERN', 'MIX'], f"drums tabs (Phase 2: same three as everyone): {r['dtabs']}")
+    check(r['drumsSound'] == ['FILTER', 'PUNCH', 'ROOM', 'KICK PITCH'] and 'KIT SOUND' in r['kitChip'], f"drums PATTERN page + KIT SOUND chip: {r['drumsSound']} / {r['kitChip']}")
+    check(r['bassMain'][-1] == 'LEVEL' and 'WALK' in r['bassMain'] and 'OCTAVE' in r['bassMain'], f"bass MAIN holds the pattern knobs, LEVEL last: {r['bassMain']}")
+    check('WEIGHT' in r['bassSound'] and 'WALK' not in r['bassSound'] and 'OCTAVE' not in r['bassSound'], f"bass PATTERN page is tone only: {r['bassSound']}")
+    check(r['bassMix'] == ['PUMP', 'ECHO'], f"bass MIX is mix only (the bass never had SPACE here — its send lives on the board): {r['bassMix']}")
+    check(r['percMain'][-1] == 'LEVEL', f"perc LEVEL last (Phase 2): {r['percMain']}")
+    check(r['sndHead'] == 'SOUND ▾', f"SOUND in the head, one fixed spot: {r['sndHead']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -822,15 +846,19 @@ async def navigation_fixes(b, url):
 @test
 async def one_mixer(b, url):
     """v1.490 PHASE 5: FULL ends with a MIX step (SIMPLE keeps ten and leaves it when switched); the one mixer has a row per part with its
-    level in dB, SOLO and MUTE; a name opens that part's knobs with values; RESET asks twice and brings every level to 0 dB; it fits the phone."""
+    level in dB, SOLO and MUTE; a name opens that part's knobs with values; RESET asks twice and brings every level to 0 dB; it fits the phone.
+    UI audit Phase 2 (2026-12-21): the rows run in step order (drums, bass, keys, chank, perc, lead, hstr) and VOCALS + SAMPLE rows are
+    always there — nine rows, bass second."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const qa=s=>[...document.querySelectorAll(s)];ensureAudio();for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
       const o={last:WALK[WALK.length-1]};goStep(WALK.indexOf('mix'));await w(150);o.rows=qa('#wcards .mxrow').length;o.fin=$('#wnext').textContent.startsWith('FINISH');
+      o.names=qa('#wcards .mxname').map(x=>x.textContent);
       const lv=document.querySelector('#wcards .mxrow input');lv.value=-6;lv.dispatchEvent(new Event('input'));o.val=document.querySelector('#wcards .mxval').textContent==='-6 dB'&&kn('drums','db',0)===-6;
-      qa('#wcards .mxname')[2].click();await w(100);o.knobs=qa('#wcards .mxdetail small').map(x=>x.textContent.replace(/ \d+%/,'')).join(',');o.fit=document.scrollingElement.scrollHeight<=innerHeight+1;
+      qa('#wcards .mxname')[1].click();await w(100);o.knobs=qa('#wcards .mxdetail small').map(x=>x.textContent.replace(/ \d+%/,'')).join(',');o.fit=document.scrollingElement.scrollHeight<=innerHeight+1;
       const rs=qa('#wcards button').find(x=>/RESET/.test(x.textContent));rs.click();o.ask=kn('drums','db',0)===-6;qa('#wcards button').find(x=>/RESET/.test(x.textContent)).click();await w(100);o.reset=kn('drums','db',0)===0;
       o.simple=WALK[WALK.length-1]==='mix';return o}''')
-    check(r['last'] == 'mix' and r['rows'] == 7 and r['fin'] and r['val'], f"the MIX step and its rows: {r}")
+    check(r['last'] == 'mix' and r['rows'] == 9 and r['fin'] and r['val'], f"the MIX step and its rows: {r}")
+    check(r['names'] == ['DRUMS', 'BASS', 'CHORDS', 'GUITAR', 'PERC', 'HOOK', 'ANSWER', 'VOCALS', 'SAMPLE'], f"rows in step order, VOCALS and SAMPLE last: {r['names']}")
     check(r['knobs'] == 'FILTER,GRIT,ECHO' and r['fit'], f"a part's knobs, it fits: {r}")
     check(r['ask'] and r['reset'] and r['simple'], f"RESET asks first; MIX step present (SIMPLE dropped): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')

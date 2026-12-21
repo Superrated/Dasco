@@ -211,6 +211,8 @@ function setSheet() {
       row(ll, lr, swv),
       adv,
       ...setInfo,
+      /* UI audit Phase 2 (2026-12-21): START OVER on its own row, away from CLOSE — the destructive
+         button must not sit one mis-tap from the exit */
       row(
         /* v1.487 START OVER wipes the groove you are on: red, and a second tap to be sure (your saved grooves stay) */
         btn(
@@ -242,7 +244,9 @@ function setSheet() {
             sizeLater();
           },
           'danger'
-        ),
+        )
+      ),
+      row(
         btn('HINTS AGAIN', () => {
           hintsAgain();
           toast("Sgt. Groove's hints are back.");
