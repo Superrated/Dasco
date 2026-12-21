@@ -1,7 +1,46 @@
 /* ---------- UI ---------- */
 let tmo;
+let toastOnDone = null; /* set by toastAct: runs when its window closes without a tap */
+/* UI audit Phase 5 (2026-12-21): a toast with one tappable action (the one-tap save's UNDO).
+   It stays longer than a plain toast; a plain toast, a tap, or the timeout ends its window. */
+function toastAct(m, label, fn, onDone) {
+  const t = $('#toast');
+  if (toastOnDone) {
+    const d = toastOnDone;
+    toastOnDone = null;
+    d();
+  }
+  t.textContent = '';
+  const b = el('button', 'toastbtn', label);
+  b.addEventListener('click', () => {
+    toastOnDone = null;
+    clearTimeout(tmo);
+    t.classList.remove('show', 'act');
+    fn();
+  });
+  t.append(m + ' ', b);
+  t.style.top = '';
+  t.style.bottom = '';
+  t.classList.add('show', 'act');
+  toastOnDone = onDone || null;
+  clearTimeout(tmo);
+  tmo = setTimeout(() => {
+    t.classList.remove('show', 'act');
+    if (toastOnDone) {
+      const d = toastOnDone;
+      toastOnDone = null;
+      d();
+    }
+  }, 5000);
+}
 function toast(m, seat) {
   const t = $('#toast');
+  if (toastOnDone) {
+    const d = toastOnDone;
+    toastOnDone = null;
+    d();
+  }
+  t.classList.remove('act');
   t.textContent = m;
   t.classList.add('show');
   /* pattern editor review fix 4: a toast that asks for the 'keys' seat sits over the key area's top
@@ -369,6 +408,9 @@ function refresh() {
   $('#bRec').hidden = true;
   $('#bMix').hidden = true;
   $('#songTabs').hidden = !track;
+  /* UI audit Phase 5: UNDO lives on the SONG screens too (its stack is songUndo's) */
+  $('#bSongUndo').hidden = !track;
+  if (track) songUndoDraw();
   $('#bNew').hidden = true;
   songTabsUI();
   $('#deck').hidden = walk || track;
@@ -530,8 +572,11 @@ function refreshBlocks() {
   }
   $('#blkName').textContent = B.name;
   $('#blkInfo').dataset.pack = '';
+  /* UI audit Phase 5 (2026-12-21): the header names the pack in use — your pick, or the
+     default (it said PICK A PACK while a full arrangement already played, §22.1) */
+  const pkU = typeof packInUse === 'function' ? packInUse() : curPack();
   $('#blkInfo').textContent =
-    (curPack() ? curPack().n : 'PICK A PACK') +
+    (pkU ? pkU.n + (curPack() ? '' : ' · DEFAULT') : 'PICK A PACK') +
     (!S.auto && S.qBlk != null
       ? ' · next: ' + BLOCKS[S.qBlk].name
       : ''); /* v1.0: the pack name opens the pack sheet; the song strip shows where you are */
@@ -558,8 +603,10 @@ function enterTrack() {
   S.mode = 'track';
   /* v1.459 the song pack is picked here now (no PACK step on BUILD): a groove without one opens the pack picker on the way in */
   /* v1.485 the way into a song starts on the PACK tab. v1.490 (handoff: TO SONG landed on MIX, the SONG button on ARRANGE): coming in
-     from BUILD always lands the same way, on ARRANGE (or PACK without a pack) */
-  if (fresh) S.songView = S.pack ? 'arr' : 'pack';
+     from BUILD always lands the same way, on ARRANGE (or PACK without a pack).
+     UI audit Phase 5 (2026-12-21): with a default pack in use (packInUse) the song is whole
+     without a pick, so entering SONG always lands on ARRANGE; the PACK tab is one tap away. */
+  if (fresh) S.songView = 'arr';
   /* v1.0: coming into SONG always starts at the top: the first tile is selected, LOOP TILE is off, and if music was playing the song restarts cleanly from bar 1 of the intro */
   if (fresh) {
     try {
@@ -597,6 +644,7 @@ function enterTrack() {
   refresh();
   sizeLater();
   saveSoon();
+  if (fresh && typeof songHint === 'function') songHint(); /* UI audit Phase 5: one unseen song shortcut, said once */
 }
 /* the simple MIXER: mute, solo and level for every part */
 /* ---------- v0.234 SONG MODE: three tabs. ARRANGE (blocks + block settings), MIX (a level, ON/OFF and SOLO per part), MASTER (the sound of the whole track) ---------- */

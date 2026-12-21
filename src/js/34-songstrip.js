@@ -195,6 +195,8 @@ function songTileFit(g) {
     }
   });
 }
+let tileTapAt = 0,
+  tileTapPos = null; /* UI audit Phase 5: the last tile tap, for the double-tap loop */
 function songTilesBuild() {
   const g = $('#blocks');
   if (!g) return;
@@ -264,9 +266,20 @@ function songTilesBuild() {
     else if (r.k === sel.k) b.classList.add('twin');
     b.addEventListener('click', () => {
       ensureAudio();
+      /* UI audit Phase 5 (2026-12-21): double-tap a tile = loop it (the ↻ LOOP TILE button
+         in the panel stays — the visible way to the same switch) */
+      const now = Date.now(),
+        dbl = S.selAt === r.at && tileTapPos === r.at && now - tileTapAt < 320;
+      tileTapAt = now;
+      tileTapPos = r.at;
       if (S.selAt !== r.at) S.selJ = 0;
       S.selAt = r.at;
       S.selBlk = r.k;
+      if (dbl) {
+        loopBlkToggle();
+        songTilesBuild();
+        return;
+      }
       if (S.playing) songPlaySel();
       else pickBlock(r.k);
       songTilesBuild();
@@ -364,9 +377,16 @@ function songTilesTick() {
   }
   const L = $('#songLine');
   if (L) {
-    const pk = curPack(),
+    /* UI audit Phase 5 (2026-12-21): the strip's own line names the pack in use too — with
+       none picked it is the default pack, not PICK A PACK (§22.1, same fix as #blkInfo) */
+    const pk = packInUse(),
       f = formOf(),
-      t = (pk ? pk.n : 'PICK A PACK') + ' · ' + (FORMS.find(x => x[0] === f) || ['', 'SONG'])[1] + ' ' + formMins(f);
+      t =
+        (pk ? pk.n + (curPack() ? '' : ' · DEFAULT') : 'PICK A PACK') +
+        ' · ' +
+        (FORMS.find(x => x[0] === f) || ['', 'SONG'])[1] +
+        ' ' +
+        formMins(f);
     if (L.firstChild.textContent !== t) L.firstChild.textContent = t;
   }
 }

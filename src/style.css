@@ -470,6 +470,20 @@ audio {
 #toast.show {
   opacity: 1;
 }
+/* UI audit Phase 5: an action toast (Saved · UNDO) can be tapped */
+#toast.act {
+  pointer-events: auto;
+}
+#toast .toastbtn {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid var(--gold);
+  color: var(--gold);
+  font: inherit;
+  font-weight: 700;
+  padding: 2px 2px 0;
+  cursor: pointer;
+}
 #ghost {
   position: fixed;
   z-index: 7;
@@ -1123,6 +1137,18 @@ input[type='range'] {
   letter-spacing: 0.05em;
   line-height: 1.1;
   white-space: nowrap;
+}
+/* UI audit Phase 5 (2026-12-21): a muted part's face greys out in the strip (hold = mute);
+   the word stays at the 70% dimming floor, and a hold never pops a callout */
+#wsteps button.wstep {
+  -webkit-touch-callout: none;
+}
+#wsteps .wstep.muted .bandface {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+#wsteps .wstep.muted .wslab {
+  opacity: 0.7;
 }
 #wsteps button.done {
   color: var(--ink);
@@ -2313,6 +2339,23 @@ input.sname {
   display: flex;
   gap: 6px;
   align-items: stretch;
+}
+/* UI audit Phase 5 (2026-12-21): UNDO on the SONG screens, beside their tabs */
+#bSongUndo {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--floor);
+  color: var(--ink);
+  font-size: var(--t-m);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+#bSongUndo:disabled {
+  color: var(--dim);
+  opacity: 0.7;
 }
 #modes {
   flex: 1;

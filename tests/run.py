@@ -908,7 +908,8 @@ async def tweak_pages_coherence(b, url):
 @test
 async def navigation_fixes(b, url):
     """v1.490 PHASE 5 (handoff): the step row shows an arrow where steps hide; BASS ⇅ RIDES THE CHORDS waits for chords on the BASS step (CHORDS
-    always has it); the ARRANGE tiles carry their letters without a legend row (Wim); coming into SONG from BUILD always lands on ARRANGE (PACK without a pack)."""
+    always has it); the ARRANGE tiles carry their letters without a legend row (Wim); coming into SONG from BUILD always lands on ARRANGE —
+    since UI audit Phase 5 (2026-12-21) also without a pack: the default pack is in use, so ARRANGE is the landing either way."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};goStep(0);await w(300);o.a0=$('#wsr').hidden===false&&$('#wsl').hidden;
       goStep(WALK.length-1);await w(600);o.a1=$('#wsl').hidden===false;
@@ -918,7 +919,7 @@ async def navigation_fixes(b, url):
       o.leg=document.querySelectorAll('#blkPanel .tilelegend i').length;S.mode='walk';return o}''')
     check(r['a0'] and r['a1'], f"step row arrows: {r}")
     check(r['f0'] and r['fk'] and r['f1'], f"BASS follow toggle after chords: {r}")
-    check(r['p'] == 'pack' and r['arr'] == 'arr' and r['leg'] == 0, f"SONG landing; legend row removed (Wim: letters stay, legend goes): {r}")
+    check(r['p'] == 'arr' and r['arr'] == 'arr' and r['leg'] == 0, f"SONG landing (ARRANGE, pack or default pack); legend row removed (Wim: letters stay, legend goes): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -2471,6 +2472,8 @@ async def sgt_hints_point_at_real_buttons(b, url):
         if(cs&&cs[0]&&cs[0].p===p){
           try{tap(cs[0])}catch(e){pickErr.push(p+' first pick: '+(e&&e.message||e))}
           await waitFor(stepReady);stop();
+          /* UI audit Phase 5: the picked card's › TWEAK bar exists only after the first tap — read the buttons here too, not just before the picks and in the tweak view */
+          L=L.concat(vis());
           try{tap(cs[0])}catch(e){pickErr.push(p+' second pick: '+(e&&e.message||e))}
           /* v1.912: pickedReady is already true on the cards view, so the buttons were sometimes read before the tweak view had drawn (seen when the seed's first hook card changed with the hook rewrite). A picked card's second tap opens its tweak view: wait for that. */
           await waitFor(()=>pickedReady()&&(cs[0].p==='style'||S.wTweak));L=L.concat(vis());stop()}
@@ -8178,6 +8181,111 @@ async def name_sheet_shows_the_groove(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
+async def phase5_fewer_taps(b, url):
+    """UI audit Phase 5 (2026-12-21): fewer taps. The key chip opens one small sheet (tempo, key AND scale;
+    SETTINGS keeps app settings only) and CLASSIC passes through STYLE; after the first save SAVE is one tap
+    with a Saved · UNDO toast whose UNDO restores the saved entry exactly; MY GROOVES is first in the menu and
+    on the start screen; UNDO sits on the cards pages and on the SONG screens (a song stack: pack picks, tile
+    edits restore whole); holding a strip face mutes that part and greys it; the picked card wears › TWEAK;
+    a double-tap on a song tile loops it; LENGTH works without a pack (the default pack) and the ARRANGE
+    header names the pack in use, so entering SONG lands on ARRANGE."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      /* the key chip sheet: tempo, key, scale, swing — and SETTINGS without them */
+      document.querySelector('#bSet').click();await w(150);
+      o.keySheet=[...document.querySelectorAll('#box h2')].map(x=>x.textContent).join()+'|'+[...document.querySelectorAll('#box label')].map(x=>x.textContent).join();
+      o.keySwing=!!document.querySelector('#box #swingR');
+      const dor=[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim()==='DORIAN');dor.click();await w(150);
+      o.scale=S.scale;closeSheet();
+      setSheet();await w(120);
+      o.setSwing=!!document.querySelector('#box #swingR');
+      o.setStart=[...document.querySelectorAll('#box button')].some(x=>x.textContent==='START OVER');closeSheet();
+      /* CLASSIC passes through STYLE; MY GROOVES on the start screen and first in the menu */
+      startPick('classic');o.classic=S.walk.step===WALK.indexOf('style');
+      o.startBtn=!!document.querySelector('#stGrooves');
+      document.querySelector('#stGrooves').click();await w(200);o.libOpen=!document.querySelector('#sheet').hidden;closeSheet();
+      menuSheet();await w(120);
+      o.menuFirst=[...document.querySelectorAll('#box button')].map(x=>x.textContent.trim())[0];closeSheet();
+      /* one-tap save after the first save, with an exact UNDO */
+      S.loopName='P5 TEST';S.loopAuto=false;crateSave('P5 TEST');
+      const s0=JSON.stringify(crateList().find(x=>x.name==='P5 TEST').s);
+      S.bpm=99;S.bpmSet=true;
+      document.querySelector('#bSave').click();await w(80);
+      o.noSheet=document.querySelector('#sheet').hidden;
+      o.saved=crateList().find(x=>x.name==='P5 TEST').s.bpm===99;
+      o.toastBtn=[...document.querySelectorAll('#toast button')].map(x=>x.textContent).join();
+      document.querySelector('#toast button').click();await w(60);
+      o.saveUndone=JSON.stringify(crateList().find(x=>x.name==='P5 TEST').s)===s0;
+      crateWrite(crateList().filter(x=>x.name!=='P5 TEST'));S.bpm=118;
+      /* UNDO on the cards page; the picked card wears › TWEAK */
+      for(const q of ['drums','bass'])applyCard(dealPass(q)[0]);stop();
+      goStep(WALK.indexOf('drums'));await w(150);
+      const dc=S.walk.cards.drums;pickCard(dc[0]);await w(120);stop();
+      const onCard=[...document.querySelectorAll('#wcards .wcard')].find(c=>c.classList.contains('on'));
+      o.tweak=onCard?onCard.querySelector('.wtapbig').textContent:null;
+      o.tweakFirst=onCard?onCard.textContent.trim().startsWith('› TWEAK'):false;
+      goStep(WALK.indexOf('bass'));S.walk.cards.bass=dealPass('bass');S.walk.cur.bass=null;refreshWalk();await w(120);
+      const bc=S.walk.cards.bass;pickCard(bc[0]);await w(120);stop();const patA=JSON.stringify(S.players.bass.pat);
+      pickCard(bc[1]);await w(120);stop();
+      o.undoShown=!document.querySelector('#wundo').hidden&&!S.wTweak;
+      document.querySelector('#wundo').click();await w(120);stop();
+      o.undoWorked=JSON.stringify(S.players.bass.pat)===patA;
+      /* holding a strip face mutes the part (and the tap that ends the hold does not jump) */
+      const stepWas=S.walk.step,fb=document.querySelectorAll('#wsteps button')[WALK.indexOf('bass')];
+      fb.dispatchEvent(new PointerEvent('pointerdown',{clientX:5,clientY:5,bubbles:true}));await w(600);
+      fb.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));fb.click();await w(80);
+      o.muted=S.players.bass.mute===true&&fb.classList.contains('muted')&&S.walk.step===stepWas;
+      fb.dispatchEvent(new PointerEvent('pointerdown',{clientX:5,clientY:5,bubbles:true}));await w(600);
+      fb.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));fb.click();await w(80);
+      o.unmuted=S.players.bass.mute===false;
+      /* SONG: default pack, LENGTH without a pack, the header names the pack, song UNDO */
+      S.pack=null;S.mode='walk';enterTrack();await w(150);
+      o.landing=S.songView;
+      o.blkInfo=document.querySelector('#blkInfo').textContent;
+      o.songLine=document.querySelector('#songLine').textContent;
+      songStartSheet(2);await w(200);
+      o.lengths=document.querySelectorAll('#songView .sslength').length;
+      o.noPackCards=document.querySelectorAll('#songView .sscard').length;
+      S.songView='arr';songTabsUI();
+      const pkWas=S.pack,h0=(S.songHist||[]).length;
+      setPack('paris',true);
+      o.histPush=(S.songHist||[]).length===h0+1&&S.pack==='paris';
+      o.undoBtnOn=!document.querySelector('#bSongUndo').hidden&&!document.querySelector('#bSongUndo').disabled;
+      songUndo();o.packBack=S.pack===pkWas&&(S.songHist||[]).length===h0;
+      const ts0=JSON.stringify(S.tileSet||{}),h1=(S.songHist||[]).length;
+      mxMute('bass',true,()=>{});
+      o.tilePush=(S.songHist||[]).length===h1+1&&JSON.stringify(S.tileSet||{})!==ts0;
+      songUndo();o.tileBack=JSON.stringify(S.tileSet||{})===ts0;
+      /* double-tap a tile loops it; a second double-tap stops the loop */
+      S.loopBlk=false;const tq=()=>document.querySelector('#blocks .blk');
+      tq().click();await w(40);tq().click();await w(60);o.loop=S.loopBlk===true;
+      await w(420);tq().click();await w(40);tq().click();await w(60);o.loopOff=S.loopBlk===false;
+      S.mode='walk';refresh();
+      return o}''')
+    check('KEY & TEMPO' in r['keySheet'] and 'TEMPO' in r['keySheet'] and 'SCALE' in r['keySheet'], f"key chip sheet holds tempo, key and scale: {r['keySheet']}")
+    check(r['keySwing'] and not r['setSwing'], f"swing moved to the key sheet; SETTINGS keeps app settings: {r}")
+    check(r['scale'] == 'dorian', f"a scale chip in the key sheet sets the scale: {r['scale']}")
+    check(r['setStart'], f"SETTINGS still holds START OVER: {r}")
+    check(r['classic'], f"CLASSIC passes through STYLE: {r}")
+    check(r['startBtn'] and r['libOpen'], f"MY GROOVES on the start screen opens the library: {r}")
+    check(r['menuFirst'] == 'MY GROOVES', f"MY GROOVES first in the menu: {r['menuFirst']}")
+    check(r['noSheet'] and r['saved'], f"after the first save, SAVE saves in one tap (no sheet): {r}")
+    check(r['toastBtn'] == 'UNDO', f"the save toast offers UNDO: {r['toastBtn']}")
+    check(r['saveUndone'], f"the save UNDO restores the saved entry exactly: {r}")
+    check(r['tweak'] == '› TWEAK' and r['tweakFirst'], f"the picked card wears › TWEAK, first in its text: {r['tweak']}")
+    check(r['undoShown'] and r['undoWorked'], f"UNDO on the cards page takes back the last pick: {r}")
+    check(r['muted'] and r['unmuted'], f"holding a strip face mutes and unmutes the part, without jumping: {r}")
+    check(r['landing'] == 'arr', f"entering SONG lands on ARRANGE (default pack): {r['landing']}")
+    check('DEFAULT' in r['blkInfo'] and 'DEFAULT' in r['songLine'], f"the ARRANGE header names the pack in use (both lines): {r['blkInfo']} / {r['songLine']}")
+    check(r['lengths'] >= 4 and r['noPackCards'] == 0, f"LENGTH shows the lengths without a pack: {r}")
+    check(r['histPush'] and r['packBack'], f"a pack pick is a song edit, and song UNDO takes it back: {r}")
+    check(r['undoBtnOn'], f"the song UNDO button is live in track mode: {r}")
+    check(r['tilePush'] and r['tileBack'], f"a tile mute is a song edit, restored whole by song UNDO: {r}")
+    check(r['loop'] and r['loopOff'], f"double-tap a tile loops it, again stops it: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
 # --core: the fast set that guards what a user touches (start, walk, saving, layout, export, level, editor copy,
 # TODAY, dealing). ~2 minutes instead of ~15 for all. Run it before every push; add named tests for what you changed.
 CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload', 'every_setting_is_saved_or_session',
@@ -8185,7 +8293,7 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'recorder_wav_and_midi', 'limiter_ceiling', 'lufs_readout_measures_known_signals', 'export_lead_sheet',
         'song_starts_with_packs_and_moments', 'saved_groove_bass_follows_chords', 'parts_fit_together',
         'mine_writes_what_the_cards_play', 'today_batches_of_six', 'today_grooves_survive_a_reload',
-        'style_card_deals_key_and_scale', 'libraries_have_their_sizes', 'skipped_sounds_never_dealt']
+        'style_card_deals_key_and_scale', 'libraries_have_their_sizes', 'skipped_sounds_never_dealt', 'phase5_fewer_taps']
 
 
 def changed_names(base='origin/main'):

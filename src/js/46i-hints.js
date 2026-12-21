@@ -9,7 +9,7 @@
 const SGT_HINTS = {
   style: [
     ['‹', '‹ › moves the key down and up.'],
-    ['DORIAN', 'MINOR, DORIAN, MAJOR: the mood of the key.']
+    ['DORIAN', 'MINOR, DORIAN, MAJOR: the mood of the key. The tempo-and-key button at the top opens tempo, key and scale together, anywhere.']
   ],
   drums: [
     ['NEW CARDS', 'NEW CARDS deals four fresh beats.'],
@@ -20,7 +20,9 @@ const SGT_HINTS = {
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays. SHAPE THE KIT in there: every drum its own tone, snap and decay.'],
     ['✏ WRITE', '✏ WRITE lets you set every hit yourself.'],
-    ['UNDO', 'UNDO takes back your last change.']
+    ['UNDO', 'UNDO takes back your last change — it is on the cards page too, not just the knobs.'],
+    ['› TWEAK', '› TWEAK on the card you picked opens its knobs.'],
+    ['DRUMS', 'Hold a face in the strip up top to mute that part. Hold it again to bring the part back.']
   ],
   bass: [
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
@@ -101,6 +103,7 @@ const SGT_HINTS = {
   ],
   mix: [
     ['↺ RESET LEVELS', '↺ RESET LEVELS puts every level back to 0 dB and every sound back to how it came.'],
+    ['SAVE', 'SAVE keeps this groove in MY GROOVES. Once it has your name, one tap saves — and the toast offers UNDO.']
   ],
   sample: [
     ['💿 DIG', '💿 DIG pulls a loop from an old record. ✂ ALIGN lines it up, CUES keeps your spots.'],
@@ -377,6 +380,25 @@ function kpHint(p, force) {
     },
     force ? 0 : 2200
   );
+  return line;
+}
+/* UI audit Phase 5 (2026-12-21): the SONG screens' own hints, on the KP_HINTS pattern — the
+   layer hints skip the song screens (there is no Sgt. bubble there), so an unseen shortcut is
+   said once, as a toast, when you come into SONG. HINTS AGAIN brings them back. */
+const SONG_HINTS = [
+  ['↻ LOOP TILE', 'Sgt. Groove: double-tap a song tile to loop it — ↻ LOOP TILE does the same.'],
+  ['↶ UNDO', 'Sgt. Groove: ↶ UNDO up top takes back your last song change — a tile edit, a pack, a length.']
+];
+function songHint(force) {
+  if (!force && navigator.webdriver) return '';
+  const seen = hintGet(HINT_SEEN),
+    used = hintGet(HINT_USED),
+    ok = SONG_HINTS.filter(([lab]) => !seen['song:' + lab] && !used[lab] && hintBtn(lab));
+  if (!ok.length) return '';
+  const [lab, line] = ok[0];
+  seen['song:' + lab] = 1;
+  hintPut(HINT_SEEN, seen);
+  toast(line);
   return line;
 }
 function hintsAgain() {

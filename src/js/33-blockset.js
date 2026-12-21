@@ -648,6 +648,7 @@ function blkPanel() {
   const brow = el('div', 'bshead brow');
   brow.append(
     btn('B LIFT ' + Math.round(((S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1) * 100) + '%', () => {
+      songPushHist(); /* UI audit Phase 5: a song edit */
       const steps = [1, 0.75, 0.5, 0.25, 0],
         cur = (S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1,
         next = steps[(steps.indexOf(cur) + 1) % steps.length];
@@ -665,6 +666,7 @@ function blkPanel() {
         CHORDS: 'B CHANGES: ONLY CHORDS'
       }[S.bPartMode || 'ALL'],
       () => {
+        songPushHist(); /* UI audit Phase 5: a song edit */
         const m = ['ALL', 'DRUMS', 'BASS', 'CHORDS'];
         S.bPartMode = m[(m.indexOf(S.bPartMode || 'ALL') + 1) % m.length];
         S.bParts =
@@ -1069,6 +1071,7 @@ function tileEditor(box) {
     name = S.selName || B.name,
     plural = name.replace(/S$/, '') + 'S';
   const edit = fn => {
+    songPushHist(); /* UI audit Phase 5: every tile edit is undoable from the song bar */
     fn(tileEdit(pos));
     blkRedo();
   };
@@ -1393,6 +1396,78 @@ function tileEditor(box) {
     )
   );
   box.append(foot);
+}
+/* ---------- UI audit Phase 5 (2026-12-21): UNDO on the SONG screens ----------
+   The song's own shaping — pack, length, per-tile settings, the B-side settings and the
+   song end — gets the same one-tap way back the parts have on the walk. Every SONG-screen
+   action that changes the song pushes the state it is about to replace (songPushHist,
+   deduped against the top of the stack); UNDO in the song bar pops it back whole. Part
+   levels and knobs are NOT in here: they are the parts' own, undone on their pages. */
+const SONG_UNDO_KEYS = [
+  'pack',
+  'form',
+  'tileSet',
+  'blkSet',
+  'pump',
+  'swing',
+  'era',
+  'pumpSet',
+  'swingSet',
+  'fadeOut',
+  'turnaround',
+  'togEnd',
+  'keysLift',
+  'bLift',
+  'bLiftSaved',
+  'bPartMode',
+  'bParts'
+];
+function songSnap() {
+  const o = {};
+  SONG_UNDO_KEYS.forEach(k => {
+    if (S[k] !== undefined) o[k] = S[k];
+  });
+  return JSON.parse(JSON.stringify(o));
+}
+function songPushHist() {
+  const s = songSnap(),
+    H = (S.songHist = S.songHist || []);
+  if (H.length && JSON.stringify(H[H.length - 1]) === JSON.stringify(s)) return;
+  H.push(s);
+  if (H.length > 30) H.shift();
+  songUndoDraw();
+}
+function songUndoDraw() {
+  const b = $('#bSongUndo');
+  if (b) b.disabled = !(S.songHist && S.songHist.length);
+}
+function songUndo() {
+  const H = S.songHist || [];
+  if (!H.length) {
+    toast('Nothing to undo on the song.');
+    return;
+  }
+  const o = H.pop();
+  SONG_UNDO_KEYS.forEach(k => {
+    if (o[k] === undefined) delete S[k];
+    else S[k] = o[k];
+  });
+  for (const k in _poCache) delete _poCache[k]; /* the pack order follows the pack, as in setPack */
+  if (ctx) {
+    ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
+    try {
+      topLiftSet();
+    } catch (e) {
+      quiet(e);
+    }
+  }
+  S.plan = null;
+  songUndoDraw();
+  blkRedo();
+  songTabsUI();
+  refresh();
+  saveSoon();
+  toast('Undone.');
 }
 /* re-plan after a change: the block you hear picks it up at its next bar 1 */
 function blkRedo() {

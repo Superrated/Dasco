@@ -134,7 +134,7 @@ function wire() {
       S.mode === 'track' && typeof songPlaySel === 'function' ? songPlaySel() : start();
     });
   }); /* v1.0: on the SONG screen PLAY plays the song from the selected tile */
-  $('#bSet').addEventListener('click', setSheet);
+  $('#bSet').addEventListener('click', keySheet); /* UI audit Phase 5: the chip opens tempo/key/scale, not SETTINGS */
   $('#bMark').addEventListener('click', () => {
     const sn = markSnap();
     markP = null;
@@ -145,6 +145,11 @@ function wire() {
   /* v1.454 the start screen: HUM IT or CLASSIC (TWIST and SNAP moved into the MENU) */
   $('#stHum').addEventListener('click', () => startPick('hum'));
   $('#stClassic').addEventListener('click', () => startPick('classic'));
+  /* UI audit Phase 5: MY GROOVES on the start screen — reopening a saved groove is 2 taps */
+  $('#stGrooves').addEventListener('click', () => {
+    $('#start').hidden = true;
+    libSheet('grooves');
+  });
   $('#modes').addEventListener('click', e => {
     const m = e.target.dataset.m;
     if (!m) return;
@@ -158,7 +163,11 @@ function wire() {
   }); /* v1.0: MENU opens the menu */
 
   $('#bNew').addEventListener('click', () => newGrooveAsk());
-  $('#bSave').addEventListener('click', () => grooveSaveSheet()); /* v1.487 */
+  /* v1.487; UI audit Phase 5 (2026-12-21): after the first save one tap saves (with a
+     "Saved · UNDO" toast); the naming sheet opens only while the groove has no name of yours */
+  $('#bSave').addEventListener('click', () => {
+    if (!(S.loopName && !S.loopAuto && grooveQuickSave())) grooveSaveSheet();
+  });
   $('#songTabs').addEventListener('click', e => {
     const v = e.target.dataset.v;
     if (!v) return;
@@ -166,6 +175,7 @@ function wire() {
     songTabsUI();
     saveSoon();
   });
+  $('#bSongUndo').addEventListener('click', () => songUndo()); /* UI audit Phase 5 */
   $('#bForm').addEventListener('click', () => songStartSheet(2));
   $('#bLoop').addEventListener('click', () => {
     S.smpWhole = S.smpWhole === false;

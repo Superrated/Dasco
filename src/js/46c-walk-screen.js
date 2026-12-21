@@ -57,8 +57,71 @@ function stepsBuild() {
     const b = el('button', 'wstep');
     b.style.setProperty('--c', COL[p] || COL.vox);
     b.append(tileFace(p, 1), el('span', 'wslab', WLABEL[p]));
-    b.addEventListener('click', () => goStep(i));
+    b.addEventListener('click', () => {
+      if (stripHeld) {
+        stripHeld = false; /* the tap that ends a muting hold is not also a jump */
+        return;
+      }
+      goStep(i);
+    });
+    stripHold(b, p);
     st.append(b);
+  });
+}
+/* UI audit Phase 5 (2026-12-21): hold a player in the step strip = mute that part, and the
+   face greys out (markMute). A shortcut only, never the only way: the MIX step and the
+   MIXER keep their MUTE buttons. A hold that turns into a scroll cancels itself. */
+let stripHoldT = 0,
+  stripHeld = false;
+function stripHold(b, p) {
+  if (!PL.includes(p) && p !== 'vox' && p !== 'sample') return;
+  const mp = p === 'sample' ? 'smp' : p;
+  let x0 = 0,
+    y0 = 0;
+  const clear = () => {
+    clearTimeout(stripHoldT);
+    stripHoldT = 0;
+  };
+  b.addEventListener('pointerdown', e => {
+    x0 = e.clientX;
+    y0 = e.clientY;
+    clear();
+    stripHoldT = setTimeout(() => {
+      stripHoldT = 0;
+      stripHeld = true;
+      mxMute(mp, false, () => {
+        markMute();
+        refreshWalk();
+      });
+      sgtSay(
+        mxMuted(mp, false)
+          ? WLABEL[p] + ' is muted. Hold the face again to bring it back.'
+          : WLABEL[p] + ' is back in.'
+      );
+    }, 450);
+  });
+  b.addEventListener('pointermove', e => {
+    if (stripHoldT && (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10)) clear();
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, clear));
+  b.addEventListener('contextmenu', e => {
+    if (stripHoldT || stripHeld) e.preventDefault();
+  });
+}
+/* a muted part's face greys out in the strip (the same truth the mixer reads) */
+function markMute() {
+  const st = $('#wsteps');
+  if (!st) return;
+  [...st.children].forEach((b, k) => {
+    const p = WALK[k],
+      mp = p === 'sample' ? 'smp' : p;
+    let m = false;
+    try {
+      m = (PL.includes(p) || p === 'vox' || p === 'sample') && mxMuted(mp, false);
+    } catch (e) {
+      quiet(e);
+    }
+    b.classList.toggle('muted', !!m);
   });
 }
 /* ---------- THE BAND SHEET (Phase 3 layer selection, research Option A in ~/workspace/dasco-layer-selection):
@@ -269,6 +332,7 @@ function buildWalk() {
     const p = WALK[S.walk.step];
     undoPart(p);
     drawKnobs(p);
+    if (!S.wTweak) refreshWalk(); /* on the cards page the undone pick is what you see */
   });
   $('#wab').addEventListener('click', () => {
     const p = WALK[S.walk.step];
@@ -492,6 +556,7 @@ function refreshWalkNow() {
     b.classList.toggle('stale', k !== i && !!(S.walk.stale && S.walk.stale[WALK[k]])); /* worth a redeal (47d-redeal.js) */
   });
   markSwap();
+  markMute(); /* UI audit Phase 5: muted faces grey out */
   bandHead(); /* v1.751 BAND A: this step's player beside the bubble */
   {
     const st = $('#wsteps'),
@@ -681,9 +746,13 @@ function refreshWalkNow() {
                   ? c._pv || (c._pv = packPrev(c))
                   : c._pv || (c._pv = preview(c))
         );
-        /* v1.187 EDIT is big: the picked card gets a gold EDIT bar (same as tapping it again) */
+        /* v1.187 the picked card gets a gold bar (the same action as tapping it again).
+           UI audit Phase 5 (2026-12-21): the bar says › TWEAK — EDIT reads as the note
+           writer, while this tap opens the knobs. It is prepended in the DOM (its seat is
+           absolute, so nothing moves) so the card's text starts with it and Sgt. Groove's
+           hint can name the bar. */
         if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style')
-          b.append(el('em', 'wtap wtapbig', '✎ EDIT'));
+          b.prepend(el('em', 'wtap wtapbig', '› TWEAK'));
         /* the playing card wears a gold dot when the player has tweaked it
            away from the card as dealt — the same dot as on the tweak tabs */
         if (on && PL.includes(p) && typeof partTweaked === 'function' && partTweaked(p))
@@ -768,7 +837,10 @@ function refreshWalkNow() {
   /* v0.165: three ways to change things: DEAL AGAIN, SURPRISE ME, UNDO (IMPROVISE, A/B and MORPH are gone) */
   $('#wimp').hidden = true;
   $('#wab').hidden = true;
-  $('#wundo').hidden = !T || p === 'feel' || p === 'sample';
+  /* UI audit Phase 5 (2026-12-21): UNDO also on the cards pages, not only the tweak page —
+     a card pick is the change you most want back. Same parts as the tweak page (feel/sample
+     have no part history); the other steps have nothing to undo */
+  $('#wundo').hidden = (!T && !PL.includes(p)) || p === 'feel' || p === 'sample';
   $('#wedit').hidden = p === 'keys' || !MINE_W[p] || !T;
   $('#wedit').classList.add('big');
   /* WRITE explains itself, the way FIT used to: the destination is the point */

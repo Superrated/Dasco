@@ -241,8 +241,10 @@ function startPick(k) {
   $('#start').hidden = true;
   ensureAudio();
   if (k === 'classic') {
-    goStep(WALK.indexOf('drums'));
-    sgtSay('Classic! Pick a beat, recruit. Tempo and key: the button at the top.');
+    /* UI audit Phase 5 (2026-12-21): CLASSIC passes through STYLE — the world sets the scale
+       and the sound, so the walk starts there instead of skipping to the drums */
+    goStep(WALK.indexOf('style'));
+    sgtSay('Classic! Start with a world, recruit — it sets the scale and the sound. Tempo and key: the button at the top.');
     return;
   }
   goStep(WALK.indexOf('bass'));

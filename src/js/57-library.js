@@ -107,6 +107,9 @@ async function auGet(id) {
     return null;
   }
 }
+/* UI audit Phase 5 (2026-12-21): while a one-tap save's UNDO window is open, the entry it
+   would restore keeps its audio — the sweep must not eat what UNDO still points at */
+let SAVE_KEEP = null;
 /* forget audio no saved groove points at any more */
 async function auSweep() {
   try {
@@ -117,6 +120,7 @@ async function auSweep() {
         (x.au.vox || []).forEach(v => v && used.add(v));
       }
     });
+    if (SAVE_KEEP) SAVE_KEEP.forEach(id => used.add(id));
     const db = await smpDB(),
       t = db.transaction('audio', 'readwrite'),
       st = t.objectStore('audio'),
@@ -734,6 +738,41 @@ async function libDraw(tab, after) {
     nav.push(btn('CLOSE', () => libClose(after)));
     b.append(row(...nav));
   });
+}
+/* UI audit Phase 5 (2026-12-21): after the first save (the sheet, where the groove gets your
+   name) SAVE saves at once — one tap — and the toast offers UNDO. UNDO puts the saved copy
+   back exactly as it was before the tap (same entry, same place in the list, same audio:
+   SAVE_KEEP holds its audio ids against the sweep while the toast is up). The groove on
+   screen is not touched; the autosave keeps its own rhythm underneath. Returns false when
+   there is no named save yet, so the caller opens the naming sheet instead. */
+function grooveQuickSave() {
+  const name = S.loopName,
+    L = crateList(),
+    i = L.findIndex(x => x.name === name);
+  if (!name || i < 0) return false;
+  const before = JSON.parse(JSON.stringify(L[i]));
+  SAVE_KEEP = new Set();
+  if (before.au) {
+    if (before.au.loop) SAVE_KEEP.add(before.au.loop);
+    (before.au.vox || []).forEach(v => v && SAVE_KEEP.add(v));
+  }
+  crateSave(name);
+  toastAct(
+    'Saved "' + name + '" ·',
+    'UNDO',
+    () => {
+      const L2 = crateList().filter(x => x.name !== name);
+      L2.splice(Math.min(i, L2.length), 0, before);
+      crateWrite(L2);
+      SAVE_KEEP = null;
+      saveBtnDraw();
+      toast('Save undone — "' + name + '" is as it was.');
+    },
+    () => {
+      SAVE_KEEP = null;
+    }
+  );
+  return true;
 }
 /* MENU → SAVE THIS GROOVE */
 function grooveSaveSheet() {

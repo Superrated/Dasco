@@ -99,7 +99,12 @@ function pagerBtns(pg, pages, go) {
     btn('▶', () => go(Math.min(pages - 1, pg + 1)))
   ];
 }
-function setSheet() {
+/* UI audit Phase 5 (2026-12-21): the top-bar chip (118 · A min) opens this one small sheet —
+   tempo, key AND scale together (the scale used to live only on the STYLE step, §28.1), and
+   SETTINGS below keeps app settings only. SWING sits here too: it is a groove setting like
+   tempo, not a phone setting. Key/tempo behave exactly as they did inside SETTINGS; a scale
+   pick applies the scale and drops the part caches, the way the review patterns do. */
+function keySheet() {
   sheet(b => {
     b.classList.add('setbox');
     const bv = el('span', 'val'),
@@ -108,8 +113,37 @@ function setSheet() {
       bv.textContent = S.bpm + ' BPM';
       kv.textContent = keyLabel(); /* one key notation (UI audit Phase 1): the same words as the top bar */
       setTempoNodes();
+      modeChip();
       saveSoon();
     };
+    const keyCh = d => {
+      S.key = (S.key + d + 12) % 12;
+      if (ctx) setTimeout(kit, 300);
+      up();
+    };
+    const setScale = sc => {
+      if (S.scale === sc) return;
+      S.scale = sc;
+      applyScale();
+      PL.forEach(q => dropCache(q));
+      dirty();
+      saveSoon();
+      modeChip();
+      keySheet(); /* redraw with the new scale lit */
+    };
+    const chips = el('div', 'wkeychips');
+    [
+      ['aeolian', 'MINOR'],
+      ['dorian', 'DORIAN'],
+      ['phrygian', 'PHRYG'],
+      ['harmonic', 'HARM'],
+      ['mixolydian', 'MIXO'],
+      ['ionian', 'MAJOR']
+    ].forEach(([k, l]) => {
+      const x = btn(l, () => setScale(k));
+      if (S.scale === k) x.classList.add('on');
+      chips.append(x);
+    });
     const swv = el('span', 'val'),
       swu = () => {
         swv.textContent = kSwing(swing());
@@ -129,6 +163,33 @@ function setSheet() {
     const ll = lab('SWING');
     ll.htmlFor = 'swingR';
     swu();
+    b.append(
+      el('h2', '', 'KEY & TEMPO'),
+      row(
+        lab('TEMPO'),
+        btn('−', () => {
+          S.bpm = clamp(S.bpm - 1, 90, 134);
+          S.bpmSet = true; /* your tempo: a pack pick never nudges it */
+          up();
+        }),
+        bv,
+        btn('+', () => {
+          S.bpm = clamp(S.bpm + 1, 90, 134);
+          S.bpmSet = true;
+          up();
+        })
+      ),
+      row(lab('KEY'), btn('−', () => keyCh(-1)), kv, btn('+', () => keyCh(1))),
+      row(lab('SCALE'), chips),
+      row(ll, lr, swv),
+      row(btn('CLOSE', closeSheet, 'gold'))
+    );
+    up();
+  });
+}
+function setSheet() {
+  sheet(b => {
+    b.classList.add('setbox');
     /* v1.312 engines (40-audio.js ecoFx): RICH and LIGHT (every voice, lighter effects). Exports always render with the full engine.
        v1.427 LIGHTEST (no Mutable Instruments voices) is gone: it changed the sound a lot for little; a phone that had it plays LIGHT */
     const engNow = () => (ecoFx() ? 'LIGHT' : 'RICH');
@@ -151,12 +212,8 @@ function setSheet() {
       { live: true, each: x => (x.style.minHeight = '44px') } /* UI audit Phase 4: seg buttons at the 44px floor (were 42) */
     );
     /* BAND ENDING moved to the SONG LENGTH tab (34b-song-start.js bandEndBtn, Wim 2026-12-19: "it seems a bit lost here") */
-    const keyCh = d => {
-      S.key = (S.key + d + 12) % 12;
-      if (ctx) setTimeout(kit, 300);
-      up();
-    };
-    /* v0.165: the basics first; the sound tweaks fold away under ADVANCED */
+    /* UI audit Phase 5 (2026-12-21): TEMPO, KEY, SCALE and SWING moved to the key chip's own
+       sheet (keySheet, above) — SETTINGS keeps app settings only, as v1.0 already intended */
     /* v1.0: PUMP, GRIT, VINTAGE and DENSITY GUARD moved to SONG > MIX. Here only what is about your phone */
     const adv = el('details', 'adv'),
       sm = el('summary', '', 'PHONE AUDIO'),
@@ -188,27 +245,6 @@ function setSheet() {
     );
     b.append(
       el('h2', '', 'SETTINGS'),
-      row(
-        lab('TEMPO'),
-        btn('−', () => {
-          S.bpm = clamp(S.bpm - 1, 90, 134);
-          S.bpmSet = true; /* your tempo: a pack pick never nudges it */
-          up();
-        }),
-        bv,
-        btn('+', () => {
-          S.bpm = clamp(S.bpm + 1, 90, 134);
-          S.bpmSet = true;
-          up();
-        })
-      ),
-      row(
-        lab('KEY'),
-        btn('−', () => keyCh(-1)),
-        kv,
-        btn('+', () => keyCh(1))
-      ),
-      row(ll, lr, swv),
       adv,
       /* UI audit Phase 2 (2026-12-21): START OVER on its own row, away from CLOSE — the destructive
          button must not sit one mis-tap from the exit */
@@ -256,7 +292,6 @@ function setSheet() {
          under the controls — they are the sheet's footnote, not its middle (Phase 4) */
       ...setInfo
     );
-    up();
   });
 }
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
@@ -2718,9 +2753,11 @@ function menuSheet() {
       );
     b.append(
       el('h2', '', 'MENU'),
+      /* UI audit Phase 5 (2026-12-21): MY GROOVES first in the menu — reopening a groove
+         was 3–4 taps; it is also on the start screen now */
+      btn('MY GROOVES', () => libSheet('grooves')),
       btn('＋ NEW GROOVE', () => newGrooveAsk()),
       btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold'),
-      btn('MY GROOVES', () => libSheet('grooves')),
       btn('🎧 MAKE A CLIP', () => clipSheet()),
       btn('⬇ EXPORT', () => exportAllAsk()),
       btn('BACKUP', () => backupSheet()),

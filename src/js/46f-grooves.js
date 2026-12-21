@@ -156,6 +156,7 @@ const SESSION_KEYS = [
   'fxNow',
   'hintVisit',
   'hist',
+  'songHist' /* UI audit Phase 5: the SONG screens' undo stack — session only, like hist */,
   'hkOpen',
   'ctTop',
   'hookLenMul',

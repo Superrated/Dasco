@@ -100,6 +100,12 @@ function derivePackBy() {
   PACK_BY = Object.fromEntries(PACKS.map(p => [p.id, p]));
 }
 const curPack = () => (S.pack && (PACK_BY[S.pack] || PACK_BY[PACK_ALIAS[S.pack]])) || null;
+/* UI audit Phase 5 (2026-12-21): a song always has a pack in use — your pick, or the default
+   (the first pack offered for your style). The default only READS — the LENGTH shapes and the
+   ARRANGE header — it never calls setPack, so an unpicked groove keeps its own pump and swing
+   and the PACK tab still invites a real pick. */
+const defPackId = () => songPackChoices()[0];
+const packInUse = () => curPack() || PACK_BY[defPackId()] || null;
 /* the parts a block plays under the current pack (the pack can re-cast INTRO, RIDE, OUTRO and the BREAK) */
 function packParts(k) {
   const B = BLOCKS[k],
@@ -1290,6 +1296,7 @@ function packDealBpm(id) {
    radio edit is the default, your choice stays yours */
 function setPack(id, user) {
   prePlan(); /* v1.205 heavy: plan ahead first */
+  if (user && id !== S.pack && typeof songPushHist === 'function') songPushHist(); /* UI audit Phase 5: a pack pick is a song edit */
   S.pack = id;
   if (PACK_PUMP[id] != null && !S.pumpSet) S.pump = PACK_PUMP[id];
   if (PACK_BY[id] && !S.swingSet) S.swing = PACK_BY[id].swing; /* v1.731 pack swing wins over the drum card */

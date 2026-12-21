@@ -45,6 +45,7 @@ function mxMute(p, song, redraw) {
   const isP = PL.includes(p),
     P = isP ? S.players[p] : null;
   if (S.walkSolo) walkSolo(null);
+  if (song) songPushHist(); /* UI audit Phase 5: a tile mute on a SONG screen is a song edit */
   if (!song) {
     if (isP) P.mute = !P.mute;
     else if (p === 'smp') S.smp.on = !S.smp.on;
