@@ -36,7 +36,24 @@ function touchReset() {
   TOUCH_RS = 0x51ed27;
   for (const k in TOUCH_MEAN) delete TOUCH_MEAN[k];
 }
+/* BASS BODY and GUITAR DOWN (2026-12-21, Wim: "everything sounds pitched a bit too high"). Measured on f148 part by part:
+   the bass was almost a pure fundamental (250 Hz band -16 dB, 1 kHz -30 dB under its 63 Hz band) while the guitar's
+   loudest partial sat over an octave above its notes and keys and guitar peaked at 2 kHz: nothing in the low mids told
+   the ear where the bass line is, everything it could follow sat high.
+   BODY_OFF: every bass tone's filter sits 1.6x higher and the finger/flatwound string layer is louder (mi-worklet.js
+   BassVoice, this.bk), so the line's own overtones (200 Hz-1 kHz) speak; clean, no drive (Wim turned the growl down).
+   GDOWN_OFF: the guitar strings 20 % less bright and a softer pick click, so the chord's own pitch speaks, not the top. */
+let BODY_OFF = false;
+let GDOWN_OFF = false;
+/* the guitar strip's two GUITAR DOWN filters (built in 40-audio.js): set from the flag, live */
+function gdApply() {
+  if (!M.gdSh) return;
+  M.gdSh.gain.value = GDOWN_OFF ? 0 : -3.5;
+  M.gdLo.gain.value = GDOWN_OFF ? 0 : 2;
+}
 function touchNote(o) {
+  if (o.ev === 'bass' && !BODY_OFF) o.body = 1;
+  if (o.ev === 'chank' && !GDOWN_OFF) o.gd = 1;
   const k = TOUCH[o.ev];
   if (k == null || (TOUCH_OFF && NVAR_OFF) || !(o.vel > 0)) return;
   let br = 1;

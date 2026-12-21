@@ -444,6 +444,14 @@ function ensureAudio() {
             : 1.5; /* v1.166 hook +3 -> +1.5: it made the hooks hard and thin */ /* v1.105 guitar +1 (was +3): the three lifts stacked into a boxy bump at 1 kHz */
       n = n.connect(md);
     }
+    /* GUITAR DOWN (2026-12-21, 43b-touch.js GDOWN_OFF): the guitar's weight sat at 2 kHz, its loudest partial over an octave above
+       its notes. A shelf down above 1.8 kHz and a little body at 380 Hz, so the chord's own pitch speaks. gdApply sets the gains */
+    if (p === 'chank') {
+      M.gdSh = BQ('highshelf', 1800, 0.7);
+      M.gdLo = BQ('peaking', 380, 0.9);
+      n = n.connect(M.gdLo).connect(M.gdSh);
+      gdApply();
+    }
     /* v1.1 the deep sub (20-60 Hz) was our loudest band, in real tracks 60-120 Hz is: sub -3.5 dB on bass, -2.5 dB on the drums (kick). Drums +2.5 dB: they had 15% of the energy, real tracks 40% */ if (
       p === 'bass'
     ) {
@@ -772,7 +780,7 @@ function ensureAudio() {
       drums: 0.425,
       perc: 0.374 /* v1.457 Wim: perc +1 dB */,
       bass: 0.63 /* v1.335/406/407 Wim: bassline louder (+1.1, +0.5, +1.5 dB) */,
-      chank: 0.33 /* v1.617 */,
+      chank: 0.4 /* v1.617; 2026-12-21 Wim: the guitar a bit louder (+1.7 dB, was 0.33) */,
       keys: 0.69 /* v1.333/401 Wim: chords a bit less (-1.5 dB, then -1 dB) */,
       lead: 0.428 /* v1.457 Wim: hooks another 1 dB lower. v1.436 every hook 1.5 dB lower, so it sits in the band (was 0.57). v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
       hstr: 0.94 /* v1.433 Wim: a touch louder (+1.5 dB) */

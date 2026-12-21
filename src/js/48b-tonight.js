@@ -82,7 +82,7 @@ const TN_SIDE = {
   tune: v => (v ? 'DEAD IN TUNE' : 'AS SHIPPED'),
   hkwalk: v => (v ? 'NOTES WANDER' : 'AS IT WAS'),
   flad: v => (v ? 'THE SYNTH FILTER MOVES' : 'TONE FILTER ONLY'),
-  touch: v => (v ? 'PLAYED' : 'AS IT WAS') /* TOUCH (43b-touch.js) */,
+  touch: v => (v ? 'NEW' : 'AS IT WAS') /* TOUCH (43b-touch.js) */,
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
   hookgen: v => (v ? 'A NEW HOOK' : 'THE DEALT HOOK') /* THE HOOK GENERATOR */,
   mutate: v => (v ? 'MUTATE UP' : 'AS DEALT') /* FUN FIRST batch one: the MUTATE dial on one part (50n-mutate.js) */,
@@ -157,11 +157,22 @@ function tnProgh(x, on) {
 }
 /* TOUCH: one side of a touch item. x.only = 'vel' (velocity moves the tone) | 'var' (per-note variation) | none = both */
 function touchSide(x, on) {
+  if (x.only === 'body' || x.only === 'gdown') {
+    if (x.only === 'body') BODY_OFF = !on;
+    else {
+      GDOWN_OFF = !on;
+      gdApply();
+    }
+    return;
+  }
   TOUCH_OFF = !on || x.only === 'var';
   NVAR_OFF = !on || x.only === 'vel';
   touchReset();
 }
 function tnResetAB() {
+  BODY_OFF = false; /* BASS BODY (43b-touch.js): the bass's own overtones; beta, waits for Wim's ear (body-*) */
+  GDOWN_OFF = false;
+  if (typeof gdApply === 'function') gdApply(); /* GUITAR DOWN (43b-touch.js): the guitar less bright; beta, waits for Wim's ear (gdown-*) */
   TOUCH_OFF = false; /* TOUCH (43b-touch.js): velocity moves the tone; beta, waits for Wim's ear (touch-*) */
   NVAR_OFF = false; /* TOUCH: every note's brightness a little different; beta, waits for Wim's ear */
   RIDE_OLD = false; /* RIDE OUT (2026-12-20): Wim's decision, no listening item (a deal share and song-mode peaks) */

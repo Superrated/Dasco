@@ -2589,6 +2589,38 @@ const TODAY = [
     kind: 'touch',
     sides: [true, false],
     grv: 'f144'
+  },
+  /* BASS BODY + GUITAR DOWN (2026-12-21, 43b-touch.js; Wim: "everything sounds pitched a bit too high"). Playback-time A/B,
+     same notes both sides. */
+  {
+    id: 'body-f141-french',
+    g: 'SOUND · LOW END',
+    t: 'BASS BODY · THE STRING SPEAKS',
+    q: 'A fresh groove, the same notes on both sides. On one side the bass keeps its own overtones (a finger bass with a round sine body here), so you hear the bass line in the middle of the mix, not only as a low boom. Which one sits better, and does the whole groove sound less high-pitched?',
+    kind: 'touch',
+    only: 'body',
+    sides: [true, false],
+    grv: 'f141'
+  },
+  {
+    id: 'body-f151-live',
+    g: 'SOUND · LOW END',
+    t: 'BASS BODY · ON A SYNTH BASS',
+    q: 'A fresh groove, the same notes on both sides. On one side the synth bass keeps more of its overtones when its filter closes. Which one sits better? Listen on the speakers if you can.',
+    kind: 'touch',
+    only: 'body',
+    sides: [true, false],
+    grv: 'f151'
+  },
+  {
+    id: 'gdown-f152-italo',
+    g: 'SOUND · LOW END',
+    t: 'GUITAR DOWN · LESS TOP',
+    q: 'A fresh groove, the same notes on both sides. On one side the guitar is a little less bright with a softer pick, so its chord sounds instead of its sparkle. Which one sounds right, and does the groove still sound too high?',
+    kind: 'touch',
+    only: 'gdown',
+    sides: [true, false],
+    grv: 'f152'
   }
 ];
 
@@ -2860,7 +2892,10 @@ const TODAY_KEEP = [
   'mut-f117-hstr' /* FUN FIRST batch one (2026-12-20): MUTATE, one part's dial per item, f131 f88 f91 f113 f117 */,
   'touch-vel-f148-live',
   'touch-var-f143-italo',
-  'touch-both-f144-french' /* TOUCH (2026-12-21): velocity moves the tone, no two notes the same; f148 f143 f144 */
+  'touch-both-f144-french' /* TOUCH (2026-12-21): velocity moves the tone, no two notes the same; f148 f143 f144 */,
+  'body-f141-french',
+  'body-f151-live',
+  'gdown-f152-italo' /* BASS BODY + GUITAR DOWN (2026-12-21): f141 f151 f152 */
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -2907,7 +2942,11 @@ const TODAY_NOW = [
   /* TOUCH (2026-12-21): velocity moves the tone, no two notes the same */
   'touch-vel-f148-live',
   'touch-var-f143-italo',
-  'touch-both-f144-french'
+  'touch-both-f144-french',
+  /* BASS BODY + GUITAR DOWN (2026-12-21) */
+  'body-f141-french',
+  'body-f151-live',
+  'gdown-f152-italo'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

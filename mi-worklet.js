@@ -262,10 +262,11 @@ class BassStrings {
     return y; }
 }
 class BassVoice {
-  constructor() { this.tone = 'round'; this.osc2 = new VSO(); this.f2 = new Svf(); this.mph = 0; this.sv = new StringVoice(); this.osc = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 110; this.target = 110; this.sub = 0; this.mode = 'finger'; this.vel = 1; this.ghost = false; this.cnt = 0; this.bs = new BassStrings(); }
+  constructor() { this.bk = 1; this.tone = 'round'; this.osc2 = new VSO(); this.f2 = new Svf(); this.mph = 0; this.sv = new StringVoice(); this.osc = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 110; this.target = 110; this.sub = 0; this.mode = 'finger'; this.vel = 1; this.ghost = false; this.cnt = 0; this.bs = new BassStrings(); }
   v2() { const T = this.tone; return T === 'muted' ? !!this.strong : T === 'flat' || (T !== 'sub' && BASS_MODE > 0); }
-  on(m, vel, mode, slide, ghost, tone, br) {
-    this.br = br || 1; /* TOUCH (43b-touch.js): the note's brightness, 1 = as before */
+  on(m, vel, mode, slide, ghost, tone, br, body) {
+    this.br = br || 1;
+    this.bk = body ? 1.6 : 1; /* BASS BODY (43b-touch.js, BODY_OFF): every tone's filter sits 1.6x higher, so the string's own overtones (200 Hz-1 kHz) carry the line; 1 = as before */ /* TOUCH (43b-touch.js): the note's brightness, 1 = as before */
     if (tone) { this.strong = tone === 'mutedx' ? 1 : 0; this.tone = tone === 'mutedx' ? 'muted' : tone; } const P = BASSM[mode] || BASSM.finger; this.P = P; this.mode = mode; this.vel = vel; this.ghost = ghost; this.target = mtoh(m);
     if (slide && this.env.stage) { this.slide = true; return; }
     this.slide = false; this.wph = 0; this.hz = this.target; const T = this.tone, E = BENV[T] || BENV.round; this.env.on(E[0], ghost ? 0.04 : E[1], ghost ? 0 : E[2], 0.05, ghost ? 0.4 : 1); this.fenv.on(0.001, ghost ? 0.03 : E[3], 0, 0.05); this.mph = 0;
@@ -283,56 +284,56 @@ class BassVoice {
     const P = this.P || BASSM.finger, f0 = this.hz / SR, fe = this.fenv.tick() * (this.br || 1), e = this.env.tick();
     this.sub += f0; if (this.sub >= 1) this.sub -= 1; const sub = SINE[Math.floor(this.sub * 4096)];
     if (T === 'sh101') { /* Roland SH-101: saw with a square sub-oscillator an octave down, one resonant filter, snappy envelope */
-      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (1.6 + 13 * fe)), 2.4);
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * this.bk * (1.6 + 13 * fe)), 2.4);
       const x = this.osc.tick(f0, 0.5, 0.5) * 0.65 + this.osc2.tick(f0 * 0.5, 0.5, 1.0) * 0.45;
       return (this.f.lp(x) * 0.8 + sub * 0.25) * e * this.vel * 0.62; }
     if (T === 'boogie') { /* boogie Minimoog: three oscillators, 24 dB ladder-ish low-pass, rubbery filter envelope, a little drive */
-      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * (1.2 + 7.5 * fe)); this.f.set(c, 1.3); this.f2.set(c, 1.3); }
+      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * this.bk * (1.2 + 7.5 * fe)); this.f.set(c, 1.3); this.f2.set(c, 1.3); }
       const x = this.osc.tick(f0, 0.5, 0.5) + this.osc2.tick(f0 * 1.004, 0.5, 0.0) * 0.8 + sub * 0.5;
       return Math.tanh(this.f2.lp(this.f.lp(x)) * 1.4) * 0.8 * e * this.vel * 0.62; }
     if (T === 'obx') { /* Oberheim OB-X: two wide-detuned saws through a soft 12 dB filter that opens slowly, warm and fat */
-      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (2.6 + 4.5 * fe)), 0.75);
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * this.bk * (2.6 + 4.5 * fe)), 0.75);
       const x = this.osc.tick(f0 * 1.0035, 0.5, 0.5) + this.osc2.tick(f0 * 0.9965, 0.5, 0.5);
       return (Math.tanh(this.f.lp(x) * 0.9) * 0.7 + sub * 0.45) * e * this.vel * 0.6; }
     if (T === 'sync') { /* hard-sync growl: a slave saw reset by the root, its ratio swept by the envelope (space disco, Italo) */
       const pm = this.sub; if (this.lastM != null && pm < this.lastM) this.sp = 0; this.lastM = pm;
       this.sp += f0 * (1.4 + 2.8 * fe); this.sp -= Math.floor(this.sp); const sl = this.sp * 2 - 1;
-      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.42, f0 * 11), 0.8);
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.42, f0 * this.bk * 11), 0.8);
       return (this.f.lp(sl) * 0.5 + sub * 0.5) * e * this.vel * 0.7; }
     if (T === 'odyssey') { /* ARP Odyssey (Cerrone's Supernature synth): saw through a resonant 2-pole with a fast envelope and a breath of noise */
-      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (1.3 + 10 * fe)), 3.6);
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * this.bk * (1.3 + 10 * fe)), 3.6);
       const x = this.osc.tick(f0, 0.5, 0.5) + (Math.random() * 2 - 1) * 0.04 * fe;
       return (this.f.lp(x) * 0.55 + sub * 0.4) * e * this.vel * 0.65; }
     if (T === 'seq') { /* SEQUENCER BASS: a bright saw with a square an octave up through a 24 dB filter with a very fast envelope: every note clicks open and shuts again */
-      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * (1.2 + 16 * fe * fe)); this.f.set(c, 1.6); this.f2.set(c, 0.75); }
+      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * this.bk * (1.2 + 16 * fe * fe)); this.f.set(c, 1.6); this.f2.set(c, 0.75); }
       const x = this.osc.tick(f0, 0.5, 0.5) + this.osc2.tick(f0 * 2.004, 0.5, 1.0) * 0.3;
       return (this.f2.lp(this.f.lp(x)) * 0.7 + sub * 0.35) * e * this.vel * 0.55; }
     if (T === 'moog') { /* saw + square through a 24 dB low-pass with a filter envelope */
-      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * (1.4 + 9 * fe)); this.f.set(c, 0.75); this.f2.set(c, 0.75); }
+      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * this.bk * (1.4 + 9 * fe)); this.f.set(c, 0.75); this.f2.set(c, 0.75); }
       const x = this.osc.tick(f0, 0.5, 0.5) + this.osc2.tick(f0 * 1.003, 0.5, 1.0) * 0.6;
       return (this.f2.lp(this.f.lp(x)) * 0.75 + sub * 0.35) * e * this.vel * 0.55; }
     if (T === 'round') { /* finger-style electric bass body: sine + soft triangle, gently filtered */
-      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (2.2 + 3 * fe)), 0.6);
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * this.bk * (2.2 + 3 * fe)), 0.6);
       /* v1.429 BASS A/B: a soft finger-plucked string over the round body (the body stays as it was) */
-      return (sub * 0.75 + this.f.lp(this.osc.tick(f0, 0.5, 0.0)) * 0.45) * e * this.vel * 0.9 + (V2 ? this.bs.tick() * 0.2 * BS_MIX * this.vel : 0); }
+      return (sub * (this.bk > 1 ? 0.88 : 0.75) + this.f.lp(this.osc.tick(f0, 0.5, this.bk > 1 ? 0.4 : 0.0)) * 0.45) * e * this.vel * 0.9 + (V2 ? this.bs.tick() * 0.2 * (this.bk > 1 ? 2.5 : 1) * BS_MIX * this.vel : 0); } /* BASS BODY: the body morphs toward a saw (its 2nd-5th harmonics), the finger string 2.5x */
     if (T === 'flat') { /* v1.429 FLATWOUND: the round body, darker and shorter, with a dull flatwound string on it (the 70s soul and disco bass) */
-      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (1.8 + 2 * fe)), 0.6);
-      return (sub * 0.7 + this.f.lp(this.osc.tick(f0, 0.5, 0.0)) * 0.5) * e * this.vel * 0.88 + this.bs.tick() * 0.3 * BS_MIX * this.vel; }
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * this.bk * (1.8 + 2 * fe)), 0.6);
+      return (sub * 0.7 + this.f.lp(this.osc.tick(f0, 0.5, this.bk > 1 ? 0.3 : 0.0)) * 0.5) * e * this.vel * 0.88 + this.bs.tick() * 0.3 * (this.bk > 1 ? 2 : 1) * BS_MIX * this.vel; }
     if (T === 'fm') { /* plucky two-operator FM bass over a sine sub */
       this.mph += f0; if (this.mph >= 1) this.mph -= 1; const idx = 0.25 + 2.2 * fe;
       const mod = SINE[Math.floor(this.mph * 4096)] * idx; let ph = this.sub + mod / (2 * Math.PI); ph -= Math.floor(ph);
       return (SINE[Math.floor(ph * 4096)] * 0.7 + sub * 0.4) * e * this.vel * 0.85; }
     if (T === 'saw') { /* Italo: one bright saw through a 12 dB filter with a snappy envelope */
-      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (2 + 14 * fe)), 0.9);
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * this.bk * (2 + 14 * fe)), 0.9);
       return (this.f.lp(this.osc.tick(f0, 0.5, 0.5)) * 0.8 + sub * 0.3) * e * this.vel * 0.6; }
     if (T === 'juno') { /* Juno-style pulse with a square sub an octave down */
-      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (3 + 5 * fe)), 0.6);
+      if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * this.bk * (3 + 5 * fe)), 0.6);
       const x = this.osc.tick(f0, 0.35, 1.0) * 0.6 + this.osc2.tick(f0 * 0.5, 0.5, 1.0) * 0.5;
       return (this.f.lp(x) + sub * 0.25) * e * this.vel * 0.55; }
     if (T === 'wobble') { /* v1.0 WOBBLE: a saw with a square an octave down through a resonant filter that closes and opens again every 8th note, locked to the tempo.
          It starts open on every note (so short notes still speak) and wobbles while a note is held */
       this.wph = (this.wph || 0) + BPM / 30 / SR; const l = 0.5 + 0.5 * Math.cos(6.2831853 * this.wph);
-      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * (1.5 + 8 * l + 3 * fe)); this.f.set(c, 1.5); this.f2.set(c, 0.8); }
+      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * this.bk * (1.5 + 8 * l + 3 * fe)); this.f.set(c, 1.5); this.f2.set(c, 0.8); }
       const x = this.osc.tick(f0, 0.5, 0.5) * 0.8 + this.osc2.tick(f0 * 0.5, 0.5, 1.0) * 0.45;
       return (Math.tanh(this.f2.lp(this.f.lp(x)) * 1.5) * 0.7 + sub * 0.4) * e * this.vel * 0.6; }
     if (T === 'organ') { /* M1-style house organ bass: drawbar sines 1, 2, 3, 4 with a key click */
@@ -340,17 +341,17 @@ class BassVoice {
       for (let k = 0; k < 3; k++) { this.op[k] += f0 * (k + 2); this.op[k] -= Math.floor(this.op[k]); y += SINE[Math.floor(this.op[k] * 4096)] * dr[k]; }
       return Math.tanh(y * 0.9 + fe * 0.15 * (Math.random() * 2 - 1)) * e * this.vel * 0.7; }
     if (T === 'taurus') { /* Moog Taurus pedals: two detuned saws, deep, slow filter */
-      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * (1.6 + 4 * fe)); this.f.set(c, 1.1); this.f2.set(c, 1.1); }
+      if ((this.cnt++ & 15) === 0) { const c = Math.min(0.45, f0 * this.bk * (1.6 + 4 * fe)); this.f.set(c, 1.1); this.f2.set(c, 1.1); }
       const x = this.osc.tick(f0, 0.5, 0.5) + this.osc2.tick(f0 * 1.006, 0.5, 0.5);
       return (this.f2.lp(this.f.lp(x)) * 0.6 + sub * 0.55) * e * this.vel * 0.6; }
     if (T === 'sub') { /* deep house sub: sine with a touch of drive for small speakers */
       return Math.tanh(sub * 1.7) / Math.tanh(1.7) * e * this.vel * 0.9; }
     if (T === 'muted') { /* palm-muted pick bass: thumpy body, the string choked almost at once (nu-disco, Chic-style picking) */
-      if ((this.cnt++ & 15) === 0) { this.f.set(Math.min(0.45, f0 * (1.8 + 4 * fe)), 0.9); this.sv.f0 = f0; }
+      if ((this.cnt++ & 15) === 0) { this.f.set(Math.min(0.45, f0 * this.bk * (1.8 + 4 * fe)), 0.9); this.sv.f0 = f0; }
       const body = this.f.lp(this.osc.tick(f0, 0.5, 0.3)) * 0.7;
       return (body + sub * 0.6) * e * this.vel * 0.62 + (V2 ? this.bs.tick() * (this.strong ? 1.58 : Math.sqrt(BS_MIX)) : this.sv.tick()) * 0.32 * this.vel * (this.ghost ? 0.4 : 1); }
     /* steel: round body with the plucked steel string on top */
-    if ((this.cnt++ & 15) === 0) { this.f.set(Math.min(0.45, f0 * (2.2 + (P.open - 2.2) * fe)), P.q); this.sv.f0 = f0; }
+    if ((this.cnt++ & 15) === 0) { this.f.set(Math.min(0.45, f0 * this.bk * (2.2 + (P.open - 2.2) * fe)), P.q); this.sv.f0 = f0; }
     const body = this.f.lp(this.osc.tick(f0, 0.5, 0.5)) * 0.8;
     const top = V2 ? this.bs.tick() * (this.ghost ? 0.15 : P.top * 0.6) : this.sv.tick() * (this.ghost ? 0.15 : P.top * 0.6) + (this.sv.aux || 0) * 0.08;
     return (body + sub * 0.55) * e * this.vel * P.v + top * this.vel;
@@ -360,8 +361,8 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
   constructor() { this.st = []; for (let i = 0; i < 5; i++) { const v = new StringVoice(); v.bright = 0.85; v.structure = 0.27; v.damping = 0.72; v.plk = v.pl = new Plucker(); v.plk.rs = 777 + i * 9131; this.st.push(v); } this.q = []; this.cnt = 0; this.pan = [.22, .38, .5, .62, .78]; this.l = 0; this.r = 0;
     this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.pk = 0; this.pkA = 0; this.pkF = new Svf(); this.pkF.set(4300 / SR, 0.9); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27, pos: 0.2, pnz: 0.25, pgain: 0.42, bend: 1, tune: 1 }; this.cents = [-3, 2, -1.5, 3, -2]; /* no guitar is perfectly in tune with itself */ }
   rnd() { this.rs = (this.rs * 1664525 + 1013904223) >>> 0; return this.rs / 4294967296; }
-  strum(notes, kind, up, vel, frame, len, br) {
-    br = br || 1; /* TOUCH (43b-touch.js): this stroke's brightness, 1 = as before */
+  strum(notes, kind, up, vel, frame, len, br, gd) {
+    br = br || 1; const pkG = gd ? 0.85 : 1; /* GUITAR DOWN (43b-touch.js, GDOWN_OFF): strings 20 % less bright (br carries the 0.8), pick click about -3.4 dB */ /* TOUCH (43b-touch.js): this stroke's brightness, 1 = as before */
     kind = kind === true ? 'R' : kind === false ? 'm' : (kind || 'm'); vel = vel == null ? 1 : vel;
     /* v1.0 LINE note: one string that rings for its own length (single-note lines) */
     let ringT = null; if (kind === 'l') { notes = [notes[notes.length - 1]]; kind = 'R'; ringT = Math.max(0.06, Math.min(1.2, len || 0.2)); vel *= 1.6; }
@@ -379,7 +380,7 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
     ord.forEach((m, i) => { const sv = vel * (0.84 + 0.26 * this.rnd()) * (1 - i * (up ? 0.07 : 0.05)); this.q.push({ at: at + Math.round((i * base + (i ? (this.rnd() - 0.5) * 0.0022 : 0)) * SR), k: (up ? 4 - i : i + 1) % 5, m, kind, v: sv, ringT, up, br }); });
     this.nz = Math.round((kind === 'd' ? 0.022 : kind === 'R' ? 0.012 : 0.008) * SR); this.nzA = (kind === 'd' ? 0.5 : 0.22) * vel;
     /* v1.0 PICK: a 3 ms bright click of the plectrum on the strings, harder on full strums */
-    this.pk = Math.round(0.003 * SR); this.pkA = (kind === 'R' ? 0.42 : kind === 'd' ? 0.3 : 0.32) * vel * (this.G.pick != null ? this.G.pick : 1) * br;
+    this.pk = Math.round(0.003 * SR); this.pkA = (kind === 'R' ? 0.42 : kind === 'd' ? 0.3 : 0.32) * vel * (this.G.pick != null ? this.G.pick : 1) * br * pkG;
   }
   tick(frame) {
     if (this.q.length) for (let j = this.q.length - 1; j >= 0; j--) { const e = this.q[j]; if (frame >= e.at) { const v = this.st[e.k], hz = mtoh(e.m), R = e.kind === 'R', D = e.kind === 'd';
@@ -934,9 +935,9 @@ class DiscoEngine extends AudioWorkletProcessor {
   }
   apply(e) {
     const ev = e.ev;
-    if (ev === 'bass') { this.bass.on(e.m, e.vel, e.mode, e.slide, e.ghost, e.tone, e.br); this.bassOffAt = e.len != null ? this.frame + Math.round(e.len * SR) : 0; }
+    if (ev === 'bass') { this.bass.on(e.m, e.vel, e.mode, e.slide, e.ghost, e.tone, e.br, e.body); this.bassOffAt = e.len != null ? this.frame + Math.round(e.len * SR) : 0; }
     else if (ev === 'bassOff') { this.bass.off(); this.bassOffAt = 0; }
-    else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame, e.len, e.br);
+    else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame, e.len, (e.br || 1) * (e.gd ? 0.8 : 1), e.gd);
     else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus, e.sw, e.orc, e.id);
     /* v1.475 STRINGS MOVE WITH THE CHORDS: a held string note (str or Plaits strings) glides to a new note in e.g seconds, no new bow;
        e.i picks one voice of the chord (the gliding pad moves them one at a time), e.len (s) sets how much longer it holds */
