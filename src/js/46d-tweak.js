@@ -1836,6 +1836,16 @@ function drawKnobs(p, target) {
       ensureAudio();
       sndSheet(p);
     });
+    /* UI audit Phase 8 (2026-12-22): SAVE MY SOUND beside SOUND ▾ — the sound you dialled
+       (patch + sound dials) kept under MINE in SOUND ▾; see 46k-mysound.js */
+    if (PL.includes(p)) {
+      const mb = el('button', '', 'SAVE MY SOUND');
+      mb.addEventListener('click', () => {
+        ensureAudio();
+        mysndSaveSheet(p);
+      });
+      head.append(mb);
+    }
     /* UI audit Phase 2 (2026-12-21): SOUND ▾ in ONE fixed spot on every layer — top-right, next to
        the card name, as it already was on hook and answer. The v1.973 chips-seat shortcut moved it
        per layer (and hid it among the toggles), so it is gone: the head always carries it. */
