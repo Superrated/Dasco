@@ -1339,6 +1339,34 @@ function drawKnobs(p) {
       );
       tools.append(lb);
     }
+    /* ROCKS OVER THE BASS (2026-12-21, 50o-keys-rock.js): the hand rocks sus4 - IV - home over the chord's root */
+    {
+      const RV = ['OFF', 'LAST CHORD', 'FIRST CHORD', 'EVERY CHORD'],
+        RK = [null, 'last', 'first', 'all'],
+        cur = () => Math.max(0, RK.indexOf(S.keysRock || null));
+      const rb = kchip(
+        'cyc',
+        'ROCKS',
+        RV[cur()],
+        () => {
+          const n = (cur() + 1) % RV.length;
+          S.keysRock = RK[n];
+          kset(rb, RV[n], (S.keysRock || '') !== dealtOf('keys', 'rock', ''));
+          sgtSay(
+            n === 1
+              ? 'The last chord rocks: sus, the four over the bass, home. Gospel house, darling.'
+              : n === 2
+                ? 'The first chord rocks now: the hand leans out and comes home over the same bass note.'
+                : n === 3
+                  ? 'Every chord rocks over its own bass note. Church is open.'
+                  : 'The chords play as the card wrote them.'
+          );
+          saveSoon();
+        },
+        (S.keysRock || '') !== dealtOf('keys', 'rock', '')
+      );
+      tools.append(rb);
+    }
   }
   if (p === 'bass') {
     const has = chordsPicked(),
@@ -1994,6 +2022,7 @@ function dealtSnap(p) {
     col: p === 'keys' ? chordColour() : null,
     voicing: p === 'keys' ? (S.parallel ? 'par' : S.keysTop || '') : null,
     lift: p === 'keys' ? S.keysLift || '' : null,
+    rock: p === 'keys' ? S.keysRock || '' : null,
     pass: p === 'keys' ? !!S.passing : null,
     dbl: p === 'lead' ? S.leadDbl || 0 : null,
     ans: p === 'lead' ? !!S.hookAns : null

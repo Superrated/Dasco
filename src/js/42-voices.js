@@ -729,7 +729,7 @@ function keysNote(t, notes, len, o) {
     notes = secVoice(
       str ? 'hstr' : 'keys',
       t,
-      rubGuard(str ? 'hstr' : 'keys', t, notes, o && o.ci != null ? o.ci : S.ciNow)
+      rubGuard(str ? 'hstr' : 'keys', t, notes, o && o.ci != null ? o.ci : S.ciNow, !!(o && o.rock && o.rock !== 'H'))
     );
   }
   /* CHORDS BATCH 2 stage B, SINGLE NOTES (24-generators.js keysOneNotes): a one-note hit plays the chord's top voice as it

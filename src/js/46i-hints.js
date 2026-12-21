@@ -43,6 +43,7 @@ const SGT_HINTS = {
     ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
     ['PATTERN', 'PATTERN: attack, slide-ins, voicing and how each phrase ends.'],
+    ['ROCKS', 'ROCKS: the hand rocks over the bass note, sus, the four, home. Piano house on the last chord, or every chord.'],
     ['PLAY', 'PLAY has the BUSY, PUSH and CHOP knobs — and MUTATE, the happy-accidents dial.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.'],
     ['〜 LFO', '〜 LFO swings the chords filter up and down in time. The gold line on the roll shows it.']
@@ -137,6 +138,7 @@ const BAND_HINTS = {
     ['COLOUR', 'COLOUR: ninths, triads, six-nines, for the whole band at once. A ninth, if you please.'],
     ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
     ['PATTERN', 'PATTERN: slide-ins, voicing, endings. The details harmony deserves.'],
+    ['ROCKS', 'ROCKS: sus, the four over the bass, home. A gospel cadence, darling, on one chord or all of them.'],
     ['PLAY', 'PLAY: BUSY, PUSH, CHOP — and MUTATE. Accidents, but placed correctly.'],
     ['SOUND ▾', 'SOUND ▾: piano, Rhodes — no relation — organ, strings.']
   ],

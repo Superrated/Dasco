@@ -1107,6 +1107,8 @@ function card(p, free) {
         );
       /* v1.172 one card in five keeps a pedal note on top (the root or the fifth) */
       c.f.pedal = R() < 0.2 ? rnd([0, 7]) : null;
+      /* ROCKS OVER THE BASS (50o-keys-rock.js): on the card's own dice (rockDeal hashes c.rs), no other draw moves */
+      c.f.rock = rockDeal(c);
       /* and a little more life in the stab rhythms: one stab card in four comes busier */
       if (stab && !c.f.heldN && R() < 0.25) c.f.kn.busy = 0.62;
       c.f.tags = [
@@ -1116,7 +1118,8 @@ function card(p, free) {
           ? COLOUR_N[c.f.col].toLowerCase()
           : '',
         c.f.slash && c.f.slash.some(Boolean) ? 'slash bass' : '',
-        c.f.pedal != null ? 'pedal' : ''
+        c.f.pedal != null ? 'pedal' : '',
+        c.f.rock ? 'rocks over the bass' : ''
       ]
         .filter(Boolean)
         .join(' · ');
@@ -1340,6 +1343,7 @@ function applyCard(c) {
       S.passing = c.f.pass || false;
       S.keysLift = c.f.lift || null;
     }
+    S.keysRock = c.f.rock || null; /* ROCKS OVER THE BASS: the card's own (a card without it: off) */
   }
   if (c.p === 'lead') S.hookDbl = S.hookTop = S.hookOne = S.penta = false;
   if (c.p === 'lead' && c.f && c.f.hook != null) {

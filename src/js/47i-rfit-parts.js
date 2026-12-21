@@ -69,6 +69,7 @@ function rfitPutPart(p, c) {
       S.keysTop = c.f.top || null;
       S.passing = c.f.pass || false;
       S.keysLift = c.f.lift || null;
+      S.keysRock = c.f.rock || null;
     }
     S.keysSound = c.snd;
   }

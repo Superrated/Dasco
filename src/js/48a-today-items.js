@@ -2753,6 +2753,38 @@ const TODAY = [
     sides: [true, false],
     grv: 'f108',
     str: { fromHook: 'gram' }
+  },
+  /* ROCKS OVER THE BASS (2026-12-21, 50o-keys-rock.js; Wim's piano house clip): playback-time A/B, the groove's own
+     cards both sides, only S.keysRock differs; fresh f120 f121 f147 */
+  {
+    id: 'rock-last-f120-french',
+    g: 'ROCKS OVER THE BASS',
+    t: 'ROCKS OVER THE BASS · HOUSE: THE LAST CHORD',
+    q: 'A fresh HOUSE groove, the same notes everywhere but the chords. On one side, on the last chord of the four, the hand rocks over the bass note: sus, the four over the bass, home (the piano house clip). On the other the chords play as dealt. Which groove would you rather hear again?',
+    kind: 'rock',
+    sides: [true, false],
+    grv: 'f120',
+    rock: 'last'
+  },
+  {
+    id: 'rock-last-f121-live',
+    g: 'ROCKS OVER THE BASS',
+    t: 'ROCKS OVER THE BASS · LIVE: THE LAST CHORD',
+    q: 'A fresh LIVE groove. On one side the last chord of the four rocks over its bass note: sus, the four over the bass, home. On the other the chords play as dealt. Which groove would you rather hear again?',
+    kind: 'rock',
+    sides: [true, false],
+    grv: 'f121',
+    rock: 'last'
+  },
+  {
+    id: 'rock-all-f147-french',
+    g: 'ROCKS OVER THE BASS',
+    t: 'ROCKS OVER THE BASS · HOUSE: EVERY CHORD',
+    q: 'A fresh HOUSE groove. On one side every chord rocks over its own bass note. On the other the chords play as dealt. Is every chord too much, or is this the sound?',
+    kind: 'rock',
+    sides: [true, false],
+    grv: 'f147',
+    rock: 'all'
   }
 ];
 
@@ -3038,7 +3070,10 @@ const TODAY_KEEP = [
   'gramdeal-f93-french' /* GRAMMAR HOOKS DEALT (2026-12-21): f146 f128 f127 f93 */,
   'gramans-f115-live',
   'gramans-f116-italo',
-  'gramans-f108-french' /* THE GRAMMAR ANSWERS (2026-12-21): f115 f116 f108 */
+  'gramans-f108-french' /* THE GRAMMAR ANSWERS (2026-12-21): f115 f116 f108 */,
+  'rock-last-f120-french',
+  'rock-last-f121-live',
+  'rock-all-f147-french' /* ROCKS OVER THE BASS (2026-12-21): f120 f121 f147 */
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -3098,7 +3133,11 @@ const TODAY_NOW = [
   /* THE GRAMMAR ANSWERS (2026-12-21): a grammar-written answer vs the dealt strings card */
   'gramans-f115-live',
   'gramans-f116-italo',
-  'gramans-f108-french'
+  'gramans-f108-french',
+  /* ROCKS OVER THE BASS (2026-12-21) */
+  'rock-last-f120-french',
+  'rock-last-f121-live',
+  'rock-all-f147-french'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

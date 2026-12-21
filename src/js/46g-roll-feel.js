@@ -109,8 +109,10 @@ function rollNotes(p, src) {
         m: fm + 12 * kn('lead', 'oct', 0),
         v: 1
       });
-    } else if (p === 'keys')
-      voiceNotes(chordNotes(c, 55), e.inv, e.open).forEach(m => out.push({ s, len: e.len || 1, m, v: e.v || 0.8 }));
+    } else if (p === 'keys') {
+      if (!(S.keysRock && !src && rockOn(s >> 4)))
+        voiceNotes(chordNotes(c, 55), e.inv, e.open).forEach(m => out.push({ s, len: e.len || 1, m, v: e.v || 0.8 }));
+    }
     else if (p === 'chank' && e.ln != null)
       out.push({
         s,
@@ -148,6 +150,13 @@ function rollNotes(p, src) {
     const H = hookOf(S.players.lead && S.players.lead.f);
     if (H && H.shadow) return rollNotes('bass').map(n => ({ ...n, m: n.m + 24 })); /* v1.632 shadow roll */
   }
+  /* ROCKS OVER THE BASS (50o-keys-rock.js): a rocking bar shows the rock's own figure, as it plays */
+  if (p === 'keys' && S.keysRock && !src)
+    for (let b = 0; b < 4; b++)
+      if (rockOn(b))
+        rockFig().forEach(([st, sh, len]) =>
+          rockShape(slotAt(b), st === 15 && !rockOn(b + 1) ? 'H' : sh).forEach(m => out.push({ s: b * 16 + st, len, m, v: 0.8 }))
+        );
   return out;
 }
 let ROLL_MINE = null;

@@ -18,6 +18,7 @@ const GROOVE_FLAGS = [
   'gtrDbl',
   'strDbl',
   'keysLift',
+  'keysRock' /* ROCKS OVER THE BASS (50o-keys-rock.js) */,
   'turnaround',
   'passing',
   'parallel',
@@ -26,7 +27,7 @@ const GROOVE_FLAGS = [
 ];
 function flagsClear() {
   GROOVE_FLAGS.forEach(k => {
-    S[k] = k === 'keysLift' || k === 'keysTop' ? null : false;
+    S[k] = k === 'keysLift' || k === 'keysTop' || k === 'keysRock' ? null : false;
   });
   delete S.packMoves;
   delete S.pkKn; /* v1.485 the pack's dials belong to the groove (they were never saved with it) */

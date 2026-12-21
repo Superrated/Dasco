@@ -83,6 +83,7 @@ const TN_SIDE = {
   hkwalk: v => (v ? 'NOTES WANDER' : 'AS IT WAS'),
   flad: v => (v ? 'THE SYNTH FILTER MOVES' : 'TONE FILTER ONLY'),
   touch: v => (v ? 'NEW' : 'AS IT WAS') /* TOUCH (43b-touch.js) */,
+  rock: (v, x) => (v ? 'ROCKS · ' + ROCK_NAME[x.rock] : 'AS DEALT') /* ROCKS OVER THE BASS (50o-keys-rock.js) */,
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
   hookgen: v => (v ? 'A NEW HOOK' : 'THE DEALT HOOK') /* THE HOOK GENERATOR */,
   mutate: v => (v ? 'MUTATE UP' : 'AS DEALT') /* FUN FIRST batch one: the MUTATE dial on one part (50n-mutate.js) */,
@@ -225,7 +226,7 @@ function tnResetAB() {
   KONE_OFF = true; /* v1.979: single notes off by default (Wim: no gain) */
   KBED_OLD = KANCHOR_OFF = KDENS_OFF = false; /* CHORDS BATCH 2 stage B: beds per world, the bar anchor, keys density, single notes (beta, wait for Wim's ear) */
   SHAPEFILL_ON = false; /* PHASE 4b SHAPE FILLER (47h-shapefill.js): off until Wim has judged it; its items set their side */
-  GRAM_DEAL_OFF = GRAM_NEWNOTES_OFF = GRAMANS_OFF = false; /* 2026-12-21 GRAMMAR HOOKS dealt + NEW NOTES lines (21d-hook-gram-live.js), shipped on beta */
+  GRAM_DEAL_OFF = GRAM_NEWNOTES_OFF = GRAMANS_OFF = ROCK_DEAL_OFF = false; /* 2026-12-21 GRAMMAR HOOKS dealt + NEW NOTES lines (21d-hook-gram-live.js), shipped on beta */
   BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* THE GLUE: a bed in every groove, the band's shared pushes, the longer bass (beta, wait for Wim's ear) */
   STRVOX_OFF = HOOKOCT_OFF = false; /* RECORD FIT stage 2: string voicings, hook octaves (KEYS UP shipped, flag gone) */
   WIDE_OLD = false; /* CALL, AIR, RESPONSE: the answer card is dealt with a spacing (beta, waits for Wim's ear) */
@@ -373,7 +374,7 @@ const TN_TRANS = {
     brphys: 1
   } /* CHORDS BATCH 2 stage B kinds (and stage D's keysfx, PHYSICAL BRASS's brphys: judged on the band as it ships) */,
   TN_PART_KEYS = {
-    keys: ['keysSound', 'keysTop', 'keysLift', 'parallel', 'passing', 'slotBass'],
+    keys: ['keysSound', 'keysTop', 'keysLift', 'keysRock', 'parallel', 'passing', 'slotBass'],
     chank: ['gtrSnd', 'gtrDbl', 'wah'],
     hstr: ['strSnd'],
     lead: ['hookTone', 'hookKind', 'hookDbl', 'hookTop', 'hookOne', 'penta', 'leadDbl']
@@ -464,6 +465,7 @@ function tnSetup(x) {
   /* GRAMMAR HOOKS DEALT (2026-12-21): every seeded item deals its hook as it was built, without the 50 grammar cards and
      the FRESH card (their own gramdeal items swap the hook by hand on frozen grooves) */
   GRAM_DEAL_OFF = true;
+  ROCK_DEAL_OFF = true; /* ROCKS OVER THE BASS: every seeded item deals its chord cards as built (rock items set it by hand) */
   GRAMANS_OFF = true; /* THE GRAMMAR ANSWERS: every seeded item deals its answer step as built (gramans items set the card by hand) */
   if (TN_KB[x.kind]) {
     BED_OFF = PUSH_OFF = BASSHOLD_OFF = LOCKPASS_OFF = false;
@@ -530,6 +532,7 @@ function tnSetup(x) {
   S.passing = false;
   S.keysTop = null;
   S.keysLift = null;
+  S.keysRock = null;
   S.leadDbl = 0;
   S.hookDbl = false;
   S.hookTop = false;
@@ -777,6 +780,7 @@ function tnSetup(x) {
   if (x.bass || x.kind === 'basshold') tnBassRebuild();
   if (x.kind === 'domsoft') domSoftSet(x.sides[TN && TN.side ? TN.side : 0] || 0); /* the chords are built again for this side, the dealt cards stay */
   if (x.kind === 'strcard' || x.kind === 'answay') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  if (x.kind === 'rock') S.keysRock = x.sides[TN && TN.side ? TN.side : 0] ? x.rock : null; /* ROCKS OVER THE BASS, after the groove loads */
   if (x.kind === 'ansstep') strCardSide(x, true); /* the answer card on both sides: only ANSWER_OLD differs */
   if (x.kind === 'brphys') {
     strCardSide(x, true); /* PHYSICAL BRASS: the brass card on both sides, only the horn's voice differs */
@@ -926,6 +930,8 @@ function tnApply(x, side) {
   } else if (x.kind === 'basshold') {
     BASSHOLD_OFF = !v; /* THE GLUE piece 3: the bass rebuilt from its card with or without the held gaps, the rest stays */
     tnBassRebuild();
+  } else if (x.kind === 'rock') {
+    S.keysRock = v ? x.rock : null; /* ROCKS OVER THE BASS: read per step, so the side switches live */
   } else if (x.kind === 'touch') {
     touchSide(x, !!v); /* TOUCH: read at every note posted, so the side switches live */
   } else if (x.kind === 'tune') {

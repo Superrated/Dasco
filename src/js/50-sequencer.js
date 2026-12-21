@@ -2165,6 +2165,8 @@ const PLAY = {
         });
       return;
     }
+    /* ROCKS OVER THE BASS (50o-keys-rock.js): a rocking bar plays its own figure in place of the card's hits */
+    if (S.keysRock && rockStep(x)) return;
     /* chord push: in bar 4 the next chord arrives an 8th early */
     if (x.turn && stabby && x.bs >= 14 && pownMay('keys', x)) {
       if (x.bs === 14 && x.nci !== x.ci) {

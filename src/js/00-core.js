@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '2.032';
+const VERSION = '2.033';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -841,11 +841,12 @@ const kSwing = s => (s < 0.515 ? 'straight' : s < 0.545 ? 'a little' : s < 0.585
 /* ---------- v1.003 PARTS THAT FIT TOGETHER (measured on 200 grooves) ----------
    rubGuard: a chord part (chords, guitar, string stabs) leaves out a colour note (7th, 9th, 6th) that would sit a half step (or a 9th, or two
    octaves and a half step) UNDER a note another part is playing right now, or under a note of its own chord. Root, 3rd and 5th always stay. */
-function rubGuard(part, t, notes, ci) {
+function rubGuard(part, t, notes, ci, sus) {
   if (!Array.isArray(notes) || !notes.length || ci == null || !CH[ci]) return notes;
+  /* sus (ROCKS OVER THE BASS, 50o-keys-rock.js): a sus shape leaves its 3rd out on purpose, so its 4th is no avoid note */
   /* v1.451 AVOID NOTES (measured on every song pack: 0.9% of chord and guitar notes rubbed, nearly all one kind): a note that is not in the chord
      and sits a half step above one of its chord tones (the 4th over a major 3rd, the flat 6th over the 5th) slides down onto that chord tone */
-  {
+  if (!sus) {
     const rp0 = (S.key + CH[ci].off) % 12,
       T0 = CH[ci].t.map(x => (rp0 + x) % 12),
       in0 = new Set([...T0, ...(CH[ci].v || []).map(x => (rp0 + x) % 12)]),
