@@ -18,7 +18,8 @@ function mineStore() {
     localStorage.setItem(
       MINE_KEY,
       JSON.stringify(
-        HOOK_LIB.filter(H => H.own).map(({ n, r, d, mode, ev, snd, echo, del, bars, named, osw }) => ({
+        HOOK_LIB.filter(H => H.own).map(({ n, r, d, mode, ev, snd, echo, del, bars, named, osw, auto }) => ({
+          ...(auto ? { auto: 1 } : {}) /* STAYS (AUTO ⚓) is the hook's own setting: it was dropped on save before 2026-12-21 */,
           n,
           r,
           d,

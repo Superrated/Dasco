@@ -9525,6 +9525,13 @@ button.nowrap {
 .kpkey.col { border-color: rgba(162, 151, 224, .6); background: rgba(162, 151, 224, .1); }
 /* v1.834 sus chords: the 4 key plays the same note as the 3 key (the chord's 4th) — dimmed, still tappable */
 .kpkey.dup { opacity: .38; }
+/* STAYS / RIDES, one editor (Wim 2026-12-21): on the pitched keypads the key's note name is the big word and its
+   place in the chord (R 2 3 4 5 6 7) the small tag under it; chord notes gold, colour notes violet, as before */
+.kpkeys.nnfirst .kpkey { flex-direction: column-reverse; }
+.kpkeys.nnfirst .kpkey small { font-size: 22px; line-height: 1; opacity: 1; letter-spacing: 0; font-weight: 700; }
+.kpkeys.nnfirst .kpkey b { font-size: 12px; opacity: .8; }
+.kpkeys.nnfirst .kpkey.ct small { color: var(--gold, #e9b949); }
+.kpkeys.nnfirst .kpkey.col small { color: var(--violet, #a297e0); }
 /* v1.834 on a keypad the toast sits at the top, never over the keys or the step row.
    v1.855 (Wim's chosen five): top:64px sat ON the writer's face jump row (57–113px) and hid the
    faces — opening the hook editor put "Your copy — the card itself is untouched." right over them.
@@ -9543,7 +9550,7 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 /* v1.837 the chord keypad has one row of three loudness keys: tall keys, so the writer fills the phone like the others */
 #sheet .box .kpchord .kpkey { min-height: 140px; }
 #sheet .box .kpchord .kpkey b { font-size: 26px; }
-/* v1.846 AUTO ⚓ sits at the end of the sound row */
+/* v1.846 AUTO ⚓ (now STAYS / ⇅ RIDES) sits at the end of the sound row */
 #sheet .box .kpsnd .kpauto { flex: 0 0 auto; padding: 0 10px; font-size: 12px; white-space: nowrap; }
 /* v1.843 the guitar keypad's six keys (five strokes + POP NOTE) fill the tall phone; 66px since the sound row and
    the second jobs row joined the writer: at 88px the sheet scrolled by 38px on a 390x844 phone */
@@ -9868,6 +9875,7 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 /* v1.851 the third colour: a colour note that rubs (a half step above a chord note) */
 .kpkey.col.rub b { color: #ec8a5f; }
 .kpkey.col.rub { border-color: rgba(236, 138, 95, .65); background: rgba(236, 138, 95, .1); }
+.kpkeys.nnfirst .kpkey.col.rub small { color: #ec8a5f; }
 .kpkey.live { background: #5a2324; border-color: #e4572e; }
 .kpkey.live b, .kpkey.live small { color: #ffd9cc; }
 .kpslim .kpkey { white-space: nowrap; overflow: hidden; padding-left: 4px; padding-right: 4px; gap: 5px; }

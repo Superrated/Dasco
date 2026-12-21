@@ -2114,6 +2114,23 @@ function ridesChip() {
       lab(),
       () => {
         const want = !leadRides();
+        if (hookOwnCard()) {
+          /* a hook you wrote: the chip is the editor's STAYS / RIDES switch */
+          const H = hookOf(S.players.lead.spec);
+          H.auto = want ? 0 : 1;
+          try {
+            mineStore();
+          } catch (e) {
+            quiet(e);
+          }
+          dropCache('lead');
+          regen('lead');
+          kset(b, lab(), false);
+          sgtSay(want ? '⇅ RIDES: every hook note moves with the chord.' : 'STAYS: the hook keeps its tune, the chords move under it.');
+          saveSoon();
+          drawRoll();
+          return;
+        }
         S.follow = S.follow || {};
         delete S.follow.lead;
         if (leadRides() !== want) S.follow.lead = want ? 'rides' : 'stays';

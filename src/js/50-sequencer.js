@@ -3707,7 +3707,11 @@ function autoW(p, e, s, sl) {
    functions with the HOOKPASS_OLD restore — the pass judges at emission, and this is the only path. */
 function hookPitchOf(e, ci, s) {
   if (e.anch) return autoW('lead', e, s); /* ANCHOR: the pinned note holds the pitch it was written at */
-  if (e.auto) return autoPin(autoW('lead', e, s), ci, s % 4 === 0); /* v1.846 AUTO ⚓ */
+  if (e.auto) return autoPin(autoW('lead', e, s), ci, s % 4 === 0); /* v1.846 AUTO ⚓ = STAYS */
+  /* STAYS / RIDES, one editor (Wim 2026-12-21): in a hook you wrote, a note marked ⇅ rides the chords, and in a
+     pattern set to RIDES every note does (its place in the chord, on every new chord) — a ⚓ note still stays. A STAYS
+     pattern's notes are the AUTO notes above: they keep the pitch you typed, nudged only where they would clash. */
+  if (!RIDES_OLD && e.c != null && (e.ride || hookOwnCard())) return hookPitchRaw(e, ci, s);
   if (
     e.c != null &&
     (RIDES_OLD ? !followModeSet('lead') && !hookStayCard() && !['arp', 'stab'].includes(hookKind()) : !leadRides())

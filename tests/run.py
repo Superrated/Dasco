@@ -6246,14 +6246,14 @@ async def calm_hook_editor(b, url):
           for(let i=0;i<10;i++){applyCard(dealPass('lead')[0]);if(hookKind()!=='arp')break;}
           S.mineNew=true;mineSheet('lead','write');await w(80);B('START EMPTY').click();await w(150);stop();
           const front=[...document.querySelectorAll('#box button')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
-          o.frontTools=front.filter(t=>['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','⋯','AUTO ⚓'].includes(t));
+          o.frontTools=front.filter(t=>['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','⋯','⇅ RIDES'].includes(t));
           o.hasKeys=!!document.querySelector('.kpkeys');o.hasPlayIn=front.some(t=>t.includes('PLAY IN'));
           o.hasTools=front.some(t=>t.includes('TOOLS'));o.hasDone=front.includes('DONE');
           o.hasActs=['⌫ BACK','— REST','▸ HOLD'].every(t=>front.includes(t));
           const box=document.querySelector('#box');o.fitFront=box.scrollHeight<=box.clientHeight+1;
           B('🧰 TOOLS').click();await w(150);
           const sheet=[...document.querySelectorAll('#box button')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
-          o.sheetNeed=['AUTO ⚓','SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','▦ FULL GRID','CLEAR THIS BAR','CLEAR ALL BARS','BACK TO THE KEYPAD'];
+          o.sheetNeed=['⇅ RIDES','SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','▦ FULL GRID','CLEAR THIS BAR','CLEAR ALL BARS','BACK TO THE KEYPAD'];
           o.sheetMissing=o.sheetNeed.filter(t=>!sheet.includes(t));
           const sb=document.querySelector('.kppsnd .kpsndname');
           o.sndBtn=sb?sb.textContent.trim():null;o.sndCur=sndName('lead');
@@ -7283,7 +7283,7 @@ async def auto_pin(b, url):
           for(const q of ['bass','lead','hstr']){
             S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
             tapKey('R');await w(30);tapKey('2');await w(30);tapKey('3');await w(30);tapKey('5');await w(60);
-            const A=async()=>{let a=B('AUTO ⚓');if(!a){const T=B('🧰 TOOLS');if(T){T.click();await w(120);}a=B('AUTO ⚓');}return a;};const back=async()=>{const K=B('BACK TO THE KEYPAD');if(K){K.click();await w(120);}};const a=await A();o[q+'Btn']=!!a;a.click();await w(150);
+            const A=async()=>{let a=B('⇅ RIDES')||B('STAYS');if(!a){const T=B('🧰 TOOLS');if(T){T.click();await w(120);}a=B('⇅ RIDES')||B('STAYS');}return a;};const back=async()=>{const K=B('BACK TO THE KEYPAD');if(K){K.click();await w(120);}};const a=await A();o[q+'Btn']=!!a;a.click();await w(150);
             const O=MINE_W[q].get(),pat=S.players[q].pat.filter(Boolean);
             o[q+'Auto']=[O.auto||0,pat.filter(e=>e.auto).length,pat.length];
             o[q+'On']=(await A()).textContent;await back();
@@ -7301,7 +7301,7 @@ async def auto_pin(b, url):
         check(r['maj'] >= 0 and r['rule'] == [64, 64, 65, 62, 67], f"{vw}: the rule — chord note stays, rub resolves on the beat/stays between, key note stays, outside moves: {r['rule']}")
         for q in ('bass', 'lead', 'hstr'):
             a = r[q + 'Auto']
-            check(r[q + 'Btn'] and a[0] == 1 and a[1] == a[2] and a[2] >= 4 and r[q + 'On'] == 'AUTO ⚓ ON', f"{vw} {q}: AUTO ⚓ marks every note: {a} {r[q + 'On']}")
+            check(r[q + 'Btn'] and a[0] == 1 and a[1] == a[2] and a[2] >= 4 and r[q + 'On'] == 'STAYS', f"{vw} {q}: AUTO ⚓ marks every note: {a} {r[q + 'On']}")
             check(r[q + 'Off'] == [0, 0], f"{vw} {q}: AUTO off follows the chords again: {r[q + 'Off']}")
             check(r[q + 'Fit'], f"{vw} {q}: the keypad still fits {r.get(q+'Dim')}")
             if r['other'] is not None:
@@ -7349,8 +7349,8 @@ async def anchor_marks_match_the_engine(b, url):
             check(r[q + 'PicAnch'] == r[q + 'EvAnch'], f"{vw} {q}: the picture marks exactly the anchored steps: pic {r[q + 'PicAnch']} vs ev {r[q + 'EvAnch']}")
             check(r[q + 'GoldAnch'] >= 12, f"{vw} {q}: the pin head is painted gold on the anchored note: {r[q + 'GoldAnch']} px")
             check(0 <= r[q + 'GoldPlain'] <= 2, f"{vw} {q}: no pin head on the plain neighbour: {r[q + 'GoldPlain']} px")
-            check('⚓ ANCHORED' in r[q + 'ReadAnch'] and 'HOLDS ITS PITCH' in r[q + 'ReadAnch'], f"{vw} {q}: readout names the anchored note: {r[q + 'ReadAnch']}")
-            check('ANCHORED' not in r[q + 'ReadPlain'], f"{vw} {q}: readout stays plain on a plain note: {r[q + 'ReadPlain']}")
+            check('⚓ STAYS' in r[q + 'ReadAnch'] and 'HOLDS ITS PITCH' in r[q + 'ReadAnch'], f"{vw} {q}: readout names the anchored note: {r[q + 'ReadAnch']}")
+            check('⚓ STAYS' not in r[q + 'ReadPlain'], f"{vw} {q}: readout stays plain on a plain note: {r[q + 'ReadPlain']}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
@@ -7371,7 +7371,7 @@ async def written_over_and_progfit(b, url):
       for(const q of ['bass','lead','hstr']){
         S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
         S.kp.bar=1;S.kp.pos=0;
-        const pin=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>/PIN|ARMED/.test(x.textContent));pin.click();await w(40);
+        const pin=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>/STAY|ARMED/.test(x.textContent));pin.click();await w(40);
         tapKey('3');await w(80);
         const O=MINE_W[q].get(),e=O.ev.find(x=>x[0]===16),bc=mineCi(q,1);
         o[q+'Wc']=[e&&e[KP_WC[q]],bc];

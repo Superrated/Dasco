@@ -526,7 +526,7 @@ function keypadWrite(b, p, O, W) {
       /* the PIN was armed: this note is written anchored */
       if (bass) e[7] = 1;
       else if (hstr) e[8] = 1;
-      else e[3] = (e[3] || 'h') + 'k';
+      else e[3] = (e[3] || 'h') + (O.auto ? 'v' : 'k'); /* STAYS pattern: the armed note rides; RIDES: it stays */
       K.arm = false;
     }
     O.ev.push(e);
@@ -614,6 +614,8 @@ function keypadWrite(b, p, O, W) {
       anchMarks = [] /* the steps the pin head is painted on — read by the tests (pic._anch) */,
       markTags = [] /* v1.880 the steps wearing a CREEP / RUN-UP tag — read by the tests (pic._marks) */,
       anchored = new Set(O.ev.filter(e => (bass ? e[7] : hstr ? e[8] : (e[3] || '').includes('k'))).map(e => e[0])),
+      riding = new Set(lead ? O.ev.filter(e => (e[3] || '').includes('v')).map(e => e[0]) : []) /* ⇅ notes */,
+      rideMarks = [],
       colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0])) /* v1.833 colour notes stand out */,
       rub = new Set(O.ev.filter(e => kpTen(p, e) === 2).map(e => e[0])); /* v1.851 a rub in orange */
     sets.forEach(st => {
@@ -644,6 +646,22 @@ function keypadWrite(b, p, O, W) {
           g.arc(X(n.s) + 0.75, Y(n.m) - 4.5, 1.3, 0, 7);
           g.fill();
           anchMarks.push(n.s);
+        }
+        if (st.main && riding.has(n.s)) {
+          /* STAYS / RIDES: a note that rides wears a small up-down arrow over its start */
+          g.globalAlpha = 1;
+          g.fillStyle = '#f3e6d0';
+          const ax = X(n.s) + 2.5,
+            ay = Y(n.m) - 9;
+          g.beginPath();
+          g.moveTo(ax - 2.5, ay - 1);
+          g.lineTo(ax, ay - 4);
+          g.lineTo(ax + 2.5, ay - 1);
+          g.moveTo(ax - 2.5, ay + 1);
+          g.lineTo(ax, ay + 4);
+          g.lineTo(ax + 2.5, ay + 1);
+          g.fill();
+          rideMarks.push(n.s);
         }
         if (st.main && hstr) {
           /* v1.880 a marked note wears its mark under it: CRP for the creep, RUN for the run-up */
@@ -739,6 +757,7 @@ function keypadWrite(b, p, O, W) {
       g.globalAlpha = 1;
       pic._hit = picHit; /* read by the tests */
       pic._anch = anchMarks; /* the steps that wear the pin head — read by the tests */
+      pic._ride = rideMarks; /* the steps that wear the ⇅ mark */
       pic._marks = markTags; /* v1.880 the steps that wear a CREEP / RUN-UP tag — read by the tests */
     }
     const cx = X(abs());
@@ -873,7 +892,8 @@ function keypadWrite(b, p, O, W) {
       ' — ' +
       mode +
       /* v1.866 the readout names an anchored note under the cursor — its state is never a guess */
-      (ce && kpAnch(p, ce) ? ' — ⚓ ANCHORED — HOLDS ITS PITCH' : '') +
+      (ce && kpAnch(p, ce) ? ' — ⚓ STAYS — HOLDS ITS PITCH' : '') +
+      (ce && lead && (ce[3] || '').includes('v') ? ' — ⇅ RIDES THE CHORD' : '') +
       /* v1.880 the readout names a note's articulation marks too */
       (ce && hstr && typeof ce[3] === 'string' ? (ce[3].includes('c') ? ' — CREEP' : '') + (ce[3].includes('u') ? ' — RUN-UP' : '') : '');
     drawPic();
@@ -919,14 +939,17 @@ function keypadWrite(b, p, O, W) {
   /* v1.846 AUTO ⚓ — the whole part keeps its notes over the chord changes and moves only what would sound wrong
      (autoPin in 50-sequencer.js); gold when on. In the picture a note that stays wears a thin gold ring, a note the
      rule moved a small arrow. ⚓ PIN still pins one note by hand. */
-  const autoBtn = btn(O.auto ? 'AUTO ⚓ ON' : 'AUTO ⚓', () => {
+  /* STAYS / RIDES (Wim 2026-12-21, one editor): the whole pattern either STAYS (your notes keep the pitch you typed
+     while the chords move, only a note that would clash is nudged — the old AUTO ⚓) or ⇅ RIDES (every note keeps its
+     place in the chord and moves with it). One tap flips it; a single note can do the other with the ⇅ / STAY key. */
+  const autoBtn = btn(O.auto ? 'STAYS' : '⇅ RIDES', () => {
     snap();
     O.auto = O.auto ? 0 : 1;
     re();
     toast(
       O.auto
-        ? 'AUTO ⚓ on — your notes stay over the chord changes; only a note that would clash moves.'
-        : 'AUTO ⚓ off — the notes follow the chords again.'
+        ? 'STAYS — your notes keep their pitch while the chords move; only a note that would clash is nudged.'
+        : '⇅ RIDES — every note moves with the chord.'
     );
     redraw();
   });
@@ -1097,7 +1120,7 @@ function keypadWrite(b, p, O, W) {
         return false;
       }
     };
-  const keys = el('div', 'kpkeys');
+  const keys = el('div', 'kpkeys nnfirst'); /* STAYS / RIDES, one editor: the note's name big, its place in the chord small */
   /* v1.834 SUS CHORDS (Wim): a sus4 chord has no third — its own note there is the 4th. The 3 key plays that 4th
      and says so; the 4 key would play the very same note, so it dims (still works, marked SAME). */
   const sus = CH[c].t[1] === 5,
@@ -1176,12 +1199,24 @@ function keypadWrite(b, p, O, W) {
        the cursor to pin/unpin it, or tap on an empty step to arm the
        next note you type. */
     const isAnch = e => (bass ? !!e[7] : hstr ? !!e[8] : (e[3] || '').includes('k')),
+      isRide = e => lead && (e[3] || '').includes('v'),
+      /* STAYS / RIDES per note (the hook): in a STAYS pattern this key lets one note ride (⇅); in a RIDES pattern it
+         makes one note stay (the old pin). Bass and strings keep the stay-one-note key. */
+      rideKey = lead && !!O.auto,
       here = at(abs()),
-      pinBtn = el('button', 'kpkey slim' + (K.arm || (here && isAnch(here)) ? ' ct' : ''));
-    pinBtn.append(el('b', '', '⚓'), el('small', '', K.arm ? 'ARMED' : 'PIN'));
+      pinBtn = el(
+        'button',
+        'kpkey slim' + (K.arm || (here && (rideKey ? isRide(here) : isAnch(here))) ? ' ct' : '')
+      );
+    pinBtn.append(el('b', '', rideKey ? '⇅' : '⚓'), el('small', '', K.arm ? 'ARMED' : rideKey ? 'RIDE' : 'STAY'));
     pinBtn.addEventListener('click', () => {
       const e = at(abs());
-      if (e) {
+      if (e && rideKey) {
+        snap();
+        e[3] = isRide(e) ? (e[3] || '').replace('v', '') : (e[3] || 'h').replace('k', '') + 'v';
+        re();
+        toast(isRide(e) ? '⇅ This note rides — it moves with the chord.' : 'This note stays with the rest again.');
+      } else if (e) {
         snap();
         if (bass) e[7] = e[7] ? 0 : 1;
         else if (hstr) {
@@ -1192,11 +1227,17 @@ function keypadWrite(b, p, O, W) {
         else e[3] = isAnch(e) ? (e[3] || '').replace('k', '') : (e[3] || 'h') + 'k';
         re();
         toast(
-          isAnch(e) ? '⚓ Anchored — this note stays while the chords move.' : 'Anchor off — the note follows again.'
+          isAnch(e) ? '⚓ This note stays — it keeps its pitch while the chords move.' : 'This note rides with the rest again.'
         );
       } else {
         K.arm = !K.arm;
-        toast(K.arm ? '⚓ Armed — the next note you type is anchored.' : 'Anchor disarmed.');
+        toast(
+          K.arm
+            ? rideKey
+              ? '⇅ Armed — the next note you type rides.'
+              : '⚓ Armed — the next note you type stays.'
+            : 'Disarmed.'
+        );
       }
       redraw();
     });

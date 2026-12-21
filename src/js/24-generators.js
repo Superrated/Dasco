@@ -446,6 +446,7 @@ const GEN = {
         if (wc != null) e.wc = wc; /* v1.848 */
         if (fl && fl.includes('a')) e.acc = 1;
         if (fl && fl.includes('k')) e.anch = 1;
+        if (fl && fl.includes('v')) e.ride = 1; /* STAYS / RIDES: this note rides the chords */
         if (fl && fl.includes('s')) e.slide = 1;
         p[s] = e;
       });
@@ -469,7 +470,8 @@ const GEN = {
         if (H.osw) e.fix = 1;
         if (fl && fl.includes('r')) e.r = 1;
         if (fl && fl.includes('k')) e.anch = 1;
-        if (H.auto && H.mode === 'chord' && !e.anch) e.auto = 1; /* v1.846 AUTO ⚓ */
+        if (fl && fl.includes('v') && H.mode === 'chord') e.ride = 1; /* STAYS / RIDES: this note rides the chords */
+        if (H.auto && H.mode === 'chord' && !e.anch && !e.ride) e.auto = 1; /* v1.846 AUTO ⚓ = STAYS */
         if (fl && fl.includes('g')) e.g = 1;
         if (fl && fl.includes('s')) e.slide = 1;
         if (fl && fl.includes('a')) e.acc = 1;

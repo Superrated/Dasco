@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '2.037';
+const VERSION = '2.038';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -669,12 +669,25 @@ const hookReshapeCard = () => {
    RIDES_OLD = true: the six modes exactly as before (the TODAY stays-* items). The lead only; strings and bass keep
    their FOLLOW modes. */
 let RIDES_OLD = false;
+/* a hook written in the editor (a MINE card): its pattern's STAYS / RIDES is the editor's, not a role's */
+const hookOwnCard = () => {
+  try {
+    const H = hookOf(S.players.lead.spec);
+    return !!(H && H.own);
+  } catch (e) {
+    return false;
+  }
+};
 const RIDE_ROLES = ['ARP', 'STAB', 'CHOP'];
 const leadRidesSet = () => {
   const v = followModeSet('lead');
   return v ? ['rides', 'chord', 'scale'].includes(v) : null;
 };
 const leadRides = () => {
+  if (hookOwnCard()) {
+    const H = hookOf(S.players.lead.spec);
+    return !H.auto; /* a hook you wrote: the editor's STAYS / RIDES */
+  }
   const v = leadRidesSet();
   if (v != null) return v;
   try {
