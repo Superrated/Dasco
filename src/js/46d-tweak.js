@@ -881,7 +881,13 @@ function tweakStateLine(p) {
   if (!PL.includes(p)) return '';
   try {
     const bits = [];
-    if (p === 'lead' || p === 'hstr') {
+    if (p === 'lead' && !RIDES_OLD) {
+      /* STAYS / RIDES: one plain sentence, always (the hook does one or the other) */
+      bits.push(
+        (leadRides() ? 'the hook rides the chords: every note moves with the chord' : 'the hook stays put: the chords move under it') +
+          (followModeSet('lead') ? ' (your setting)' : ' (how the card came)')
+      );
+    } else if (p === 'lead' || p === 'hstr') {
       const fm = followMode(p);
       if (fm)
         /* v1.833 plain words (the panel review: 'FOLLOW RESHAPE — this card's way' was jargon) */
@@ -2098,7 +2104,35 @@ function knobText(K, v) {
     hi = near(1).replace(/^a bit /, '');
   return lo && hi ? lo + ' ◂ ▸ ' + hi : lo ? '◂ ' + lo : hi ? hi + ' ▸' : t;
 }
+/* STAYS / RIDES chip (Wim 2026-12-21): the hook's OVER CHORDS chip shows the one of two the hook does and flips it.
+   Gold = your setting (it differs from the card's own way); tapping back to the card's way clears it. */
+function ridesChip() {
+  const lab = () => (leadRides() ? '⇅ RIDES' : 'STAYS'),
+    b = kchip(
+      'cyc',
+      'OVER CHORDS',
+      lab(),
+      () => {
+        const want = !leadRides();
+        S.follow = S.follow || {};
+        delete S.follow.lead;
+        if (leadRides() !== want) S.follow.lead = want ? 'rides' : 'stays';
+        kset(b, lab(), !!followModeSet('lead'));
+        sgtSay(
+          want
+            ? '⇅ RIDES: every hook note moves with the chord, like an arp.'
+            : 'STAYS: the hook keeps its tune, the chords move under it.'
+        );
+        dropCache('lead');
+        saveSoon();
+        drawRoll();
+      },
+      !!followModeSet('lead')
+    );
+  return b;
+}
 function followChip(p, who) {
+  if (p === 'lead' && !RIDES_OLD) return ridesChip();
   const cur = () => Math.max(0, FOLLOW_MODES.indexOf(followMode(p))),
     /* the chip shows whose choice the mode is (Wim's tweak review): a mode the
        CARD brings (a riff's HOME, a melody's RESHAPE) reads plain + '· CARD';

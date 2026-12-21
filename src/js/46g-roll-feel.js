@@ -72,7 +72,9 @@ function rollNotes(p, src) {
     } else if (p === 'lead') {
       /* v1.833 chord notes the way they play (hookCPitch: the keypad's colour notes, ⚓ pinned notes on the home chord),
          drawn in the roll's own register (G below middle C) */
-      const cc = e.anch ? wcOf(e) : c,
+      /* STAYS / RIDES: a staying hook is drawn at the pitch it is scored at, over the home chord (the pass may still
+         land a strong note on the sounding chord; that is decided at emission, not drawn) */
+      const cc = e.anch ? wcOf(e) : !RIDES_OLD && !leadRides() ? S.slots[0] : c,
         rollC = (q, k) => hookCPitch(q, k) + chordTone(k, q.c, 55) - chordTone(k, q.c, 50);
       const m =
         e.c != null

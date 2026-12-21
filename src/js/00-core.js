@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '2.033';
+const VERSION = '2.034';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -659,8 +659,37 @@ const hookReshapeCard = () => {
     sp = P && (P.spec || P.f);
   return !!sp && sp.reshape === 1;
 };
+/* STAYS / RIDES (Wim 2026-12-21, docs/plan-of-attack.md stage 4): the hook's six OVER CHORDS modes become two.
+   STAYS = the default population's path since SIMPLIFICATION STEP 3: the note is scored as written over the home
+   chord (hookPitchOf) and the hook resolution pass (50h-hookpass.js) lands a note that does not fit the sounding
+   chord on the nearest one that does, passing notes left alone. RIDES = the note keeps its place in the chord and
+   moves whole onto every new chord (the arp/stab way). The role sets the start: ARP, STAB, CHOP cards and an arp or
+   stab sound ride, every other card stays — the stay riffs (HOME) and the reshape melodies (RESHAPE) join the
+   default path. A saved OVER CHORDS setting maps: CHORD, SCALE -> RIDES; OFF, HOME, SNAP, RESHAPE -> STAYS.
+   RIDES_OLD = true: the six modes exactly as before (the TODAY stays-* items). The lead only; strings and bass keep
+   their FOLLOW modes. */
+let RIDES_OLD = false;
+const RIDE_ROLES = ['ARP', 'STAB', 'CHOP'];
+const leadRidesSet = () => {
+  const v = followModeSet('lead');
+  return v ? ['rides', 'chord', 'scale'].includes(v) : null;
+};
+const leadRides = () => {
+  const v = leadRidesSet();
+  if (v != null) return v;
+  try {
+    return ['arp', 'stab'].includes(hookKind()) || RIDE_ROLES.includes(hookRole());
+  } catch (e) {
+    return false;
+  }
+};
 const followMode = p =>
-  followModeSet(p) || (p === 'lead' && hookStayCard() ? 'home' : p === 'lead' && hookReshapeCard() ? 'reshape' : null);
+  p === 'lead' && !RIDES_OLD
+    ? leadRidesSet()
+      ? 'rides'
+      : null
+    : followModeSet(p) ||
+      (p === 'lead' && hookStayCard() ? 'home' : p === 'lead' && hookReshapeCard() ? 'reshape' : null);
 function nearestPc(m, pcs) {
   const pc = x => ((x % 12) + 12) % 12;
   for (let d = 0; d <= 6; d++) {
@@ -692,6 +721,7 @@ function followPitch(p, m, ci, m0) {
   const mode = followMode(p);
   if (!mode || ci == null || !CH[ci] || !isFinite(m)) return m;
   if (mode === 'off') return m0 != null && isFinite(m0) ? m0 : m;
+  if (mode === 'rides') return m; /* STAYS / RIDES: the chord-relative pitch as written */
   const rp = CH[ci].off % 12;
   /* STAY FIX (2026-12-18): a `stay` line keeps the pitch it was written at over the HOME chord (m0) and only snaps that
      into the key. It used to snap the pitch worked out over the CURRENT chord (m), so the 18 stay riffs followed the

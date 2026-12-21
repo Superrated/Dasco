@@ -83,6 +83,7 @@ const TN_SIDE = {
   hkwalk: v => (v ? 'NOTES WANDER' : 'AS IT WAS'),
   flad: v => (v ? 'THE SYNTH FILTER MOVES' : 'TONE FILTER ONLY'),
   touch: v => (v ? 'NEW' : 'AS IT WAS') /* TOUCH (43b-touch.js) */,
+  stays: v => (v ? 'STAYS / RIDES' : 'AS IT WAS') /* STAYS / RIDES (00-core.js) */,
   rock: (v, x) => (v ? 'ROCKS · ' + ROCK_NAME[x.rock] : 'AS DEALT') /* ROCKS OVER THE BASS (50o-keys-rock.js) */,
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
   hookgen: v => (v ? 'A NEW HOOK' : 'THE DEALT HOOK') /* THE HOOK GENERATOR */,
@@ -175,6 +176,7 @@ function tnResetAB() {
   BODY_OFF = false; /* BASS BODY (43b-touch.js): the bass's own overtones; beta, waits for Wim's ear (body-*) */
   GDOWN_OFF = false;
   if (typeof gdApply === 'function') gdApply(); /* GUITAR DOWN (43b-touch.js): the guitar less bright; beta, waits for Wim's ear (gdown-*) */
+  RIDES_OLD = false; /* STAYS / RIDES (00-core.js): the hook's two ways over the chords; beta, waits for Wim's ear (stays-*) */
   TOUCH_OFF = false; /* TOUCH (43b-touch.js): velocity moves the tone; beta, waits for Wim's ear (touch-*) */
   NVAR_OFF = false; /* TOUCH: every note's brightness a little different; beta, waits for Wim's ear */
   RIDE_OLD = false; /* RIDE OUT (2026-12-20): Wim's decision, no listening item (a deal share and song-mode peaks) */
@@ -581,6 +583,8 @@ function tnSetup(x) {
   vapolySet(x.kind === 'vapoly' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* VA POLY IN TUNE: as shipped elsewhere */
   keysLvSet(x.kind === 'keyslv' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* KEYS LOUDER: every other item plays the keys as shipped (+4 dB) */
   if (x.kind === 'touch') touchSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  /* STAYS / RIDES: set before the groove loads; every older item plays its hook as it was built and rated (RIDES_OLD) */
+  RIDES_OLD = x.kind === 'stays' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   if (x.kind === 'tune') {
     /* TUNING TEST: playback-time A/B — drift() reads TUNE_TIGHT per note, and the flag rides miCfg into the worklet */
     TUNE_TIGHT = !!x.sides[TN && TN.side ? TN.side : 0];
@@ -932,6 +936,13 @@ function tnApply(x, side) {
     tnBassRebuild();
   } else if (x.kind === 'rock') {
     S.keysRock = v ? x.rock : null; /* ROCKS OVER THE BASS: read per step, so the side switches live */
+  } else if (x.kind === 'stays') {
+    RIDES_OLD = !v; /* STAYS / RIDES: the hook's pitches are read per note; the cached line is rebuilt */
+    try {
+      dropCache('lead');
+    } catch (e) {
+      quiet(e);
+    }
   } else if (x.kind === 'touch') {
     touchSide(x, !!v); /* TOUCH: read at every note posted, so the side switches live */
   } else if (x.kind === 'tune') {

@@ -75,7 +75,7 @@ const SGT_HINTS = {
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
     ['PATTERN', 'PATTERN: octave, arp and doubling. PLAY has answer, repeats and how often it plays.'],
     ['PLAY', 'PLAY has the BUSY, PUSH and VARY knobs — and MUTATE, the happy-accidents dial.'],
-    ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD.'],
+    ['OVER CHORDS', 'OVER CHORDS: STAYS keeps the tune, the chords move under it. RIDES moves every note with the chord.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.'],
     ['〜 LFO', '〜 LFO swings the hook filter up and down in time. The gold line on the roll shows it.']
   ],

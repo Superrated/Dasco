@@ -2785,6 +2785,26 @@ const TODAY = [
     sides: [true, false],
     grv: 'f147',
     rock: 'all'
+  },
+  /* STAYS / RIDES (2026-12-21, 00-core.js; plan stage 4): the six OVER CHORDS modes become two. Playback A/B, the
+     groove's own cards both sides, only RIDES_OLD differs; fresh f156 f167 (f153..f176 appended in 48e-fresh-grooves-153.js) */
+  {
+    id: 'stays-riff-f156-french',
+    g: 'STAYS / RIDES',
+    t: 'STAYS / RIDES · HOUSE: A RIFF THAT STAYS PUT',
+    q: 'A fresh HOUSE groove with a wah riff that keeps its tune while the chords move. On one side a riff note on a strong beat that clashes with the chord lands on a note that fits. On the other the riff plays its notes exactly as written. Which groove would you rather hear again?',
+    kind: 'stays',
+    sides: [true, false],
+    grv: 'f156'
+  },
+  {
+    id: 'stays-chop-f167-italo',
+    g: 'STAYS / RIDES',
+    t: 'STAYS / RIDES · ITALO: A CHOP THAT RIDES THE CHORDS',
+    q: 'A fresh ITALO groove with a ping-pong chop hook. On one side every note rides the chords: the figure moves whole onto each new chord, like an arp. On the other it keeps its notes while the chords move under it (as before). Which groove would you rather hear again?',
+    kind: 'stays',
+    sides: [true, false],
+    grv: 'f167'
   }
 ];
 
@@ -3073,7 +3093,9 @@ const TODAY_KEEP = [
   'gramans-f108-french' /* THE GRAMMAR ANSWERS (2026-12-21): f115 f116 f108 */,
   'rock-last-f120-french',
   'rock-last-f121-live',
-  'rock-all-f147-french' /* ROCKS OVER THE BASS (2026-12-21): f120 f121 f147 */
+  'rock-all-f147-french' /* ROCKS OVER THE BASS (2026-12-21): f120 f121 f147 */,
+  'stays-riff-f156-french',
+  'stays-chop-f167-italo' /* STAYS / RIDES (2026-12-21): f156 f167 */
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -3137,7 +3159,10 @@ const TODAY_NOW = [
   /* ROCKS OVER THE BASS (2026-12-21) */
   'rock-last-f120-french',
   'rock-last-f121-live',
-  'rock-all-f147-french'
+  'rock-all-f147-french',
+  /* STAYS / RIDES (2026-12-21) */
+  'stays-riff-f156-french',
+  'stays-chop-f167-italo'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

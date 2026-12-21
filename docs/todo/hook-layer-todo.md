@@ -1,5 +1,7 @@
 # Hook layer to-do
 
+- [ ] 2026-12-21 beta v2.034 STAYS / RIDES engine batch 1 (`RIDES_OLD`): TODAY stays-riff-f156-french, stays-chop-f167-italo wait for Wim's ear. Batch 2: the one editor (STAYS/RIDES per note, pin retired).
+
 - [ ] 2026-12-20 HOOK GRAMMAR first ear test (beta v2.009): 6 TODAY items `gram-f124-live-*`, `gram-f125-italo-*`, `gram-f132-french-*`, the best grammar card per family per world (weighted re-rank, `tools/hookgram/out/ranked-weighted-*.json` on main) vs the groove's own premade hook card (OPEN WINDOW, LATE SUMMER, ARCH MOTIF), both through the shape filler (`fill: true`), same sound. Cards in `src/js/21c-hook-gram.js` (HOOK_GEN, never dealt). Lane: `docs/handoffs/hook-grammar.md` on main.
 
 - [x] JUNO lane stage 1 (2026-12-20, beta, `docs/handoffs/juno.md`): Juno features on HookVoice (PWM, shared LFO, one ADSR / gate, 4-step HPF, chorus I/II/I+II, filter release) + 3 undealt Juno patches; TODAY `juno-*`.

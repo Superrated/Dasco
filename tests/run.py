@@ -3249,6 +3249,7 @@ async def song_master_finish(b, url):
 async def palette_follow_colour(b, url):
     """v1.736: appended chords (15-18, scratch 14 hidden), FOLLOW modes, band COLOUR, slash bass, old saves."""
     pg = await page(b, url)
+    await pg.evaluate('RIDES_OLD=true')  # STAYS / RIDES (2026-12-21): this test guards the six old OVER CHORDS modes, kept behind RIDES_OLD until Wim has rated stays-*
     r = await pg.evaluate('''()=>{ensureAudio();S.scale='aeolian';S.key=9;applyScale();S.slots=[0,4,18,10];
       const shown=CH.map((c,i)=>i).filter(i=>chordShown(i));
       const e={c:1,len:2}, fol={};
@@ -3426,6 +3427,7 @@ async def tweak_page_honesty_batch(b, url):
     player's own setting, no TWEAK THIS title on part pages, the SOUND sheet
     can solo-preview, and tweaked parts wear the gold dot."""
     pg = await page(b, url)
+    await pg.evaluate('RIDES_OLD=true')  # STAYS / RIDES (2026-12-21): this test guards the six old OVER CHORDS modes, kept behind RIDES_OLD until Wim has rated stays-*
     # 2026-12-18: key and scale pinned (the boot picks them at random; G ionian gave vamp marks)
     r = await pg.evaluate('''()=>{ensureAudio();const o={};S.key=9;S.scale='aeolian';applyScale();
       let a=1>>>0;Math.random=()=>{a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
@@ -3505,6 +3507,31 @@ async def tweak_page_honesty_batch(b, url):
 
 
 @test
+async def stays_and_rides(b, url):
+    """STAYS / RIDES (Wim 2026-12-21, plan stage 4): the hook's six OVER CHORDS modes become two. A staying hook is
+    scored over the home chord (the pass lands strong misfits at emission); a riding one keeps its place in each
+    chord. The role sets the start (ARP/STAB/CHOP ride, the rest stay); saved CHORD/SCALE map to RIDES, every other
+    old mode to STAYS; the chip flips it and tapping back to the card's way clears the setting."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const o={};S.key=9;S.scale='aeolian';applyScale();S.slots=[0,4,2,5];
+      const put=n=>{const i=HOOK_LIB.findIndex(h=>h.n===n&&!h.del),H=HOOK_LIB[i];const c=card('lead',true);c.f.hook=i;c.f.hookN=H.n;
+        if(H.stay)c.f.stay=1;else delete c.f.stay;if(H.reshape)c.f.reshape=1;else delete c.f.reshape;applyCard(c);S.follow={};dropCache('lead');};
+      const e={c:1,len:2};
+      put('WAH RIFF');o.riff=[leadRides(),hookPitchOf(e,0,0),hookPitchOf(e,4,0)];
+      const arp=HOOK_LIB.find(h=>h.r==='ARP'&&!h.del);put(arp.n);o.arpInfo=[arp.n,hookRole(),hookKind()];o.arp=[leadRides(),hookPitchOf(e,0,0),hookPitchOf(e,4,0)];
+      put('WAH RIFF');S.follow={lead:'chord'};o.savedChord=leadRides();S.follow={lead:'home'};o.savedHome=leadRides();
+      S.follow={lead:'rides'};o.mode=followMode('lead');S.follow={};o.modeNone=followMode('lead');
+      RIDES_OLD=true;o.old=followMode('lead');RIDES_OLD=false;
+      return o;}''')
+    check(r['riff'][0] is False and r['riff'][1] == r['riff'][2], f"a RIFF stays: one pitch over every chord: {r['riff']}")
+    check(r['arp'][0] is True and r['arp'][1] != r['arp'][2], f"an ARP rides: its note moves with the chord: {r['arp']} {r['arpInfo']}")
+    check(r['savedChord'] is True and r['savedHome'] is False, f"old settings map: CHORD rides, HOME stays: {r}")
+    check(r['mode'] == 'rides' and r['modeNone'] is None, f"followMode: rides or the default path: {r}")
+    check(r['old'] == 'home', f"RIDES_OLD keeps the stay card's HOME: {r['old']}")
+    await pg.close()
+
+
+@test
 async def hook_reshape_and_breathing(b, url):
     """HOOK RESHAPE + BREATHING HOOKS (2026-12-14, the corpus's third lead
     behaviour and its rest gap): MELODY/LINE cards carry reshape: 1 and bake
@@ -3513,6 +3540,7 @@ async def hook_reshape_and_breathing(b, url):
     are MELODY phrases with whole bars of air (the library rested ~18% of
     bars and almost never a whole one; the records rest 32-78%)."""
     pg = await page(b, url)
+    await pg.evaluate('RIDES_OLD=true')  # STAYS / RIDES (2026-12-21): this test guards the six old OVER CHORDS modes, kept behind RIDES_OLD until Wim has rated stays-*
     o = await pg.evaluate('''async()=>{const o={};
       const idx=n=>HOOK_LIB.findIndex(H=>H.n===n&&!H.del);
       o.flags=HOOK_LIB.filter(H=>!H.del).every(H=>
@@ -4698,6 +4726,7 @@ async def hook_rule_register_and_cut(b, url):
     contour ceiling stays as the safety net above the rule: a line still
     crossing C6 after the drop takes a second octave."""
     pg = await page(b, url)
+    await pg.evaluate('RIDES_OLD=true')  # STAYS / RIDES (2026-12-21): this test guards the six old OVER CHORDS modes, kept behind RIDES_OLD until Wim has rated stays-*
     r = await pg.evaluate('''async()=>{ensureAudio();if(!window.REV)REV={open:false};
       const o={};
       /* CLEANUP STAGE 2: hookPitchOf IS the shipped scoring now (the HOOKPASS_OLD restore is deleted), so the lever reads the shipped line as-is */
@@ -7105,13 +7134,15 @@ async def wrongness_hooktrue_arch(b, url):
     hooktrue-arch vehicle in WR_FLOW_JS (same seed, pack, pin and bed)."""
     # Re-scored 2026-12-20 (CLEANUP stage 1): the vehicle no longer forces STAY_OLD, so ARCH MOTIF (a stay riff)
     # keeps its home pitches in bars 2 and 4 as the app plays it (the STAY FIX, shipped 2026-12-18).
+    # Re-scored 2026-12-21 (STAYS / RIDES): a stay riff now takes the default path, so the hook resolution pass lands
+    # its strong misfits on the sounding chord: 28 and 92 66 (was 65), 58 70 (was 66), 122 65 (was 66).
     golden = [[0, 66], [2, 70], [4, 73], [10, 73], [12, 78], [16, 82], [20, 78],
-              [22, 73], [26, 70], [28, 65], [32, 66], [34, 70], [36, 73], [42, 73],
-              [44, 78], [48, 82], [52, 78], [54, 73], [56, 70], [58, 66], [63, 70],
+              [22, 73], [26, 70], [28, 66], [32, 66], [34, 70], [36, 73], [42, 73],
+              [44, 78], [48, 82], [52, 78], [54, 73], [56, 70], [58, 70], [63, 70],
               [63, 73], [64, 77], [64, 66], [66, 70], [68, 73], [74, 73], [76, 78],
-              [80, 82], [84, 78], [86, 73], [90, 70], [92, 65], [96, 66], [98, 70],
+              [80, 82], [84, 78], [86, 73], [90, 70], [92, 66], [96, 66], [98, 70],
               [100, 73], [106, 73], [108, 78], [112, 82], [116, 78], [118, 73],
-              [120, 70], [122, 66]]
+              [120, 70], [122, 65]]
     pg = await page(b, url)
     new = await pg.evaluate(WR_FLOW_JS, {'id': 'hooktrue-arch', 'side': 0, 'parts': ['lead']})
     check(new['__hookN'] == 'ARCH MOTIF', f"item pins ARCH MOTIF: {new['__hookN']}")

@@ -3703,7 +3703,10 @@ function autoW(p, e, s, sl) {
 function hookPitchOf(e, ci, s) {
   if (e.anch) return autoW('lead', e, s); /* ANCHOR: the pinned note holds the pitch it was written at */
   if (e.auto) return autoPin(autoW('lead', e, s), ci, s % 4 === 0); /* v1.846 AUTO ⚓ */
-  if (!followModeSet('lead') && !hookStayCard() && e.c != null && !['arp', 'stab'].includes(hookKind()))
+  if (
+    e.c != null &&
+    (RIDES_OLD ? !followModeSet('lead') && !hookStayCard() && !['arp', 'stab'].includes(hookKind()) : !leadRides())
+  )
     /* SIMPLIFICATION STEP 3 + CLEANUP STAGE 2: the scored pitch is the
        written pitch over the home chord, with no judgement applied here;
        the hook resolution pass (50h-hookpass.js) judges it at emission

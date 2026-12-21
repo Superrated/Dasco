@@ -847,7 +847,11 @@ function keypadWrite(b, p, O, W) {
       ? S.bassFollow === false
         ? 'HOLDS ITS LINE'
         : 'FOLLOWS THE CHORD'
-      : 'FOLLOW ' + (FOLLOW_N[followMode(p)] || 'AS WRITTEN');
+      : p === 'lead' && !RIDES_OLD
+        ? leadRides()
+          ? '⇅ RIDES THE CHORD'
+          : 'STAYS PUT'
+        : 'FOLLOW ' + (FOLLOW_N[followMode(p)] || 'AS WRITTEN');
     let ch = '';
     try {
       ch = chordName(S.slots[K.bar]);
