@@ -241,12 +241,12 @@ class BassStrings {
     if (T === 'muted') Object.assign(R, { b: 0.3, st: 0.28, damp: 0.42, sus: 0.12 });
     if (T === 'flat') Object.assign(R, { b: 0.22, st: 0.25, damp: 0.5, pos: 0.36, nz: 0.06, hold: 0.005, sus: 0.4, puD: 0.4, puG: 0.34 });
     return R; }
-  on(m, hz, vel, T, P, ghost) {
+  on(m, hz, vel, T, P, ghost, br) {
     const k = this.string(m), v = this.st[k], R = this.rig(T, P);
     if (this.cur >= 0 && this.cur !== k) { const o = this.st[this.cur]; o.lossT = Math.exp(-1 / (0.025 * (o.hzN || 60))); }
     this.cur = k; this.puD = Math.max(1, R.puD * SR / 1000); this.puG = R.puG;
     const fret = m - BS_OPEN[k];
-    v.bright = Math.min(0.95, R.b * (0.88 + 0.04 * k) + fret * 0.006); v.damping = ghost ? 0.3 : R.damp; v.structure = R.st;
+    v.bright = Math.min(0.95, (R.b * (0.88 + 0.04 * k) + fret * 0.006) * (br || 1)); v.damping = ghost ? 0.3 : R.damp; v.structure = R.st;
     v.pos = R.pos; v.pnz = R.nz; v.phold = R.hold; v.pgain = BS_PG; v.hzN = hz;
     v.s.loss = 1; v.lossT = ghost ? 0.9 : Math.exp(-1 / (R.sus * hz));
     v.fb = hz / SR; v.bend = ghost ? 0 : vel > 1 ? 0.0045 : 0.0018;
@@ -264,12 +264,13 @@ class BassStrings {
 class BassVoice {
   constructor() { this.tone = 'round'; this.osc2 = new VSO(); this.f2 = new Svf(); this.mph = 0; this.sv = new StringVoice(); this.osc = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 110; this.target = 110; this.sub = 0; this.mode = 'finger'; this.vel = 1; this.ghost = false; this.cnt = 0; this.bs = new BassStrings(); }
   v2() { const T = this.tone; return T === 'muted' ? !!this.strong : T === 'flat' || (T !== 'sub' && BASS_MODE > 0); }
-  on(m, vel, mode, slide, ghost, tone) {
+  on(m, vel, mode, slide, ghost, tone, br) {
+    this.br = br || 1; /* TOUCH (43b-touch.js): the note's brightness, 1 = as before */
     if (tone) { this.strong = tone === 'mutedx' ? 1 : 0; this.tone = tone === 'mutedx' ? 'muted' : tone; } const P = BASSM[mode] || BASSM.finger; this.P = P; this.mode = mode; this.vel = vel; this.ghost = ghost; this.target = mtoh(m);
     if (slide && this.env.stage) { this.slide = true; return; }
     this.slide = false; this.wph = 0; this.hz = this.target; const T = this.tone, E = BENV[T] || BENV.round; this.env.on(E[0], ghost ? 0.04 : E[1], ghost ? 0 : E[2], 0.05, ghost ? 0.4 : 1); this.fenv.on(0.001, ghost ? 0.03 : E[3], 0, 0.05); this.mph = 0;
-    this.sv.bright = P.b; this.sv.structure = P.st; this.sv.damping = ghost ? 0.3 : P.damp; this.sv.lossT = ghost ? 0.9 : 1; this.sv.s.loss = 1; if (T === 'muted') { this.sv.damping = 0.42; this.sv.bright = 0.3; this.sv.structure = 0.28; } this.sv.pluck(this.hz / SR, ghost ? 0.2 : 0.8); this.sv.f0 = this.hz / SR; this.sv.setup(64); this.sp = 0;
-    if (this.v2() && T !== 'sub') this.bs.on(m, this.hz, vel, T, P, ghost);
+    this.sv.bright = Math.min(0.95, P.b * this.br); this.sv.structure = P.st; this.sv.damping = ghost ? 0.3 : P.damp; this.sv.lossT = ghost ? 0.9 : 1; this.sv.s.loss = 1; if (T === 'muted') { this.sv.damping = 0.42; this.sv.bright = 0.3 * this.br; this.sv.structure = 0.28; } this.sv.pluck(this.hz / SR, ghost ? 0.2 : 0.8); this.sv.f0 = this.hz / SR; this.sv.setup(64); this.sp = 0;
+    if (this.v2() && T !== 'sub') this.bs.on(m, this.hz, vel, T, P, ghost, this.br);
   }
   off() { this.env.off(); this.sv.lossT = Math.exp(-1 / (0.03 * this.hz)); if (this.v2()) this.bs.off(); }
   setup(n) { if (this.v2()) { this.bs.glide(this.hz / SR); this.bs.setup(n); return; } if (this.tone === 'steel' || this.tone === 'muted') { this.sv.f0 = this.hz / SR; this.sv.setup(n); } }
@@ -279,7 +280,7 @@ class BassVoice {
     if (T !== 'steel' && T !== 'muted' && !this.env.stage && !(V2 && !this.bs.quiet())) return 0;
     if ((T === 'steel' || T === 'muted') && !this.env.stage && this.env.v === 0 && (V2 ? this.bs.quiet() : Math.abs(this.sv.s.o0) < 1e-5)) return 0;
     if (this.hz !== this.target) { this.hz += (this.target - this.hz) * 0.004; if (Math.abs(this.hz - this.target) < 0.05) this.hz = this.target; }
-    const P = this.P || BASSM.finger, f0 = this.hz / SR, fe = this.fenv.tick(), e = this.env.tick();
+    const P = this.P || BASSM.finger, f0 = this.hz / SR, fe = this.fenv.tick() * (this.br || 1), e = this.env.tick();
     this.sub += f0; if (this.sub >= 1) this.sub -= 1; const sub = SINE[Math.floor(this.sub * 4096)];
     if (T === 'sh101') { /* Roland SH-101: saw with a square sub-oscillator an octave down, one resonant filter, snappy envelope */
       if ((this.cnt++ & 15) === 0) this.f.set(Math.min(0.45, f0 * (1.6 + 13 * fe)), 2.4);
@@ -359,7 +360,8 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
   constructor() { this.st = []; for (let i = 0; i < 5; i++) { const v = new StringVoice(); v.bright = 0.85; v.structure = 0.27; v.damping = 0.72; v.plk = v.pl = new Plucker(); v.plk.rs = 777 + i * 9131; this.st.push(v); } this.q = []; this.cnt = 0; this.pan = [.22, .38, .5, .62, .78]; this.l = 0; this.r = 0;
     this.nz = 0; this.nzA = 0; this.nzF = new Svf(); this.nzF.set(2600 / SR, 1.4); this.pk = 0; this.pkA = 0; this.pkF = new Svf(); this.pkF.set(4300 / SR, 0.9); this.rs = 1234567; this.G = { b: 0.88, mb: 0.7, damp: 0.78, ring: 0.16, mute: 0.035, st: 0.27, pos: 0.2, pnz: 0.25, pgain: 0.42, bend: 1, tune: 1 }; this.cents = [-3, 2, -1.5, 3, -2]; /* no guitar is perfectly in tune with itself */ }
   rnd() { this.rs = (this.rs * 1664525 + 1013904223) >>> 0; return this.rs / 4294967296; }
-  strum(notes, kind, up, vel, frame, len) {
+  strum(notes, kind, up, vel, frame, len, br) {
+    br = br || 1; /* TOUCH (43b-touch.js): this stroke's brightness, 1 = as before */
     kind = kind === true ? 'R' : kind === false ? 'm' : (kind || 'm'); vel = vel == null ? 1 : vel;
     /* v1.0 LINE note: one string that rings for its own length (single-note lines) */
     let ringT = null; if (kind === 'l') { notes = [notes[notes.length - 1]]; kind = 'R'; ringT = Math.max(0.06, Math.min(1.2, len || 0.2)); vel *= 1.6; }
@@ -373,15 +375,15 @@ class ChankVoice { // Chic-style rhythm guitar on 5 Rings strings. Strokes: R ri
        a ringing downstroke first brushes a muted low string, like a real rhythm player */
     const base = (kind === 'R' ? 0.0085 : kind === 'm' ? 0.0055 : 0.0035) * (up ? 0.72 : 1) * (1.2 - 0.35 * Math.min(1, vel));
     let at = frame;
-    if (kind === 'R' && !up && notes.length) { this.q.push({ at, k: 0, m: notes[0] - 5, kind: 'd', v: vel * 0.28 }); at += Math.round(base * 0.9 * SR); }
-    ord.forEach((m, i) => { const sv = vel * (0.84 + 0.26 * this.rnd()) * (1 - i * (up ? 0.07 : 0.05)); this.q.push({ at: at + Math.round((i * base + (i ? (this.rnd() - 0.5) * 0.0022 : 0)) * SR), k: (up ? 4 - i : i + 1) % 5, m, kind, v: sv, ringT, up }); });
+    if (kind === 'R' && !up && notes.length) { this.q.push({ at, k: 0, m: notes[0] - 5, kind: 'd', v: vel * 0.28, br }); at += Math.round(base * 0.9 * SR); }
+    ord.forEach((m, i) => { const sv = vel * (0.84 + 0.26 * this.rnd()) * (1 - i * (up ? 0.07 : 0.05)); this.q.push({ at: at + Math.round((i * base + (i ? (this.rnd() - 0.5) * 0.0022 : 0)) * SR), k: (up ? 4 - i : i + 1) % 5, m, kind, v: sv, ringT, up, br }); });
     this.nz = Math.round((kind === 'd' ? 0.022 : kind === 'R' ? 0.012 : 0.008) * SR); this.nzA = (kind === 'd' ? 0.5 : 0.22) * vel;
     /* v1.0 PICK: a 3 ms bright click of the plectrum on the strings, harder on full strums */
-    this.pk = Math.round(0.003 * SR); this.pkA = (kind === 'R' ? 0.42 : kind === 'd' ? 0.3 : 0.32) * vel * (this.G.pick != null ? this.G.pick : 1);
+    this.pk = Math.round(0.003 * SR); this.pkA = (kind === 'R' ? 0.42 : kind === 'd' ? 0.3 : 0.32) * vel * (this.G.pick != null ? this.G.pick : 1) * br;
   }
   tick(frame) {
     if (this.q.length) for (let j = this.q.length - 1; j >= 0; j--) { const e = this.q[j]; if (frame >= e.at) { const v = this.st[e.k], hz = mtoh(e.m), R = e.kind === 'R', D = e.kind === 'd';
-      const G = this.G; v.structure = G.st; v.bright = R ? G.b : D ? 0.95 : G.mb * 0.86; v.damping = R ? G.damp : 0.52; /* v1.0: palm mutes are darker and thud more */ v.s.loss = 1;
+      const G = this.G; v.structure = G.st; v.bright = Math.min(0.98, (R ? G.b : D ? 0.95 : G.mb * 0.86) * (e.br || 1)); v.damping = R ? G.damp : 0.52; /* v1.0: palm mutes are darker and thud more */ v.s.loss = 1;
       /* PICK (Rings plucker + Elements plectrum): where the pick lands moves a little on every stroke and sits nearer the bridge on upstrokes; muted and dead strokes are scrapier and let go sooner. pos 0 = the old noise-burst pluck */
       v.pl = G.pos > 0 ? v.plk : null; if (v.pl) { v.pos = clamp(G.pos + (this.rnd() - 0.5) * 0.06 - (e.up ? 0.03 : 0), 0.05, 0.6); v.pnz = (G.pnz != null ? G.pnz : 0.25) * (R ? 1 : D ? 2.6 : 1.5); v.phold = R ? 0.002 : D ? 0.0006 : 0.0012; v.pgain = (G.pgain != null ? G.pgain : 1) * (D ? 0.7 : 1); }
       v.lossT = Math.exp(-1 / ((R ? (G.sus || 0.9) : D ? 0.006 : 0.04) * hz)); /* v1.0: a ringing string sustains like an electric guitar */
@@ -600,7 +602,7 @@ class PhysBrass {
 }
 class LeadVoice {
   constructor() { this.o1 = new VSO(); this.o2 = new VSO(); this.f = new Svf(); this.env = new Env(); this.fenv = new Env(); this.hz = 440; this.target = 440; this.age = 0; this.vibPh = 0; this.cnt = 0; this.kind = 'brass'; this.scoop = 0; }
-  on(m, vel, kind, slide, cut) { const P = LEADP[kind] || LEADP.brass; this.P = P; this.kind = kind; this.vel = vel; this.target = mtoh(m); this.cm = cut || 1;
+  on(m, vel, kind, slide, cut, tb) { const P = LEADP[kind] || LEADP.brass; this.P = P; this.kind = kind; this.vel = vel; this.target = mtoh(m); this.cm = cut || 1; this.tb = tb ? 0.3 * Math.log(tb) : 0; /* TOUCH (43b-touch.js): how hard the note was played opens the engine's timbre too */
     if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((kind === 'acid' ? 0.04 : 0.025) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
     this.glide = 1; this.hz = this.target; this.age = 0; this.m = m; if (P.phys) { this.cnt = 0; (this.pb || (this.pb = new PhysBrass())).reset(); this.pb.cf = -1; } this.scoop = kind === 'brass' ? -0.35 : 0; this.env.on(P.a, P.d, P.sus, 0.12); if (P.fa) this.fenv.on(P.fa, 0.4, 0.6, 0.2); else this.fenv.on(kind === 'brass' ? 0.06 : kind === 'wah' ? 0.035 : 0.001, kind === 'pluck' ? 0.15 : 0.3, kind === 'pluck' ? 0 : 0.35, 0.2); }
   off() { this.env.off(); this.fenv.off(); }
@@ -613,7 +615,7 @@ class LeadVoice {
     const f0 = this.f0;
     let x;
     if (P.phys) { const pb = this.pb; if (pb.cf !== f0) { pb.setup(f0, this.m, P.bell, P.buzz, true); pb.g = P.g * Math.pow(10, pbTab(PB_LVL, this.m) / 20); } x = pb.tick(Math.max(0, Math.min(1, P.t + P.tE * fe + P.bv * (this.vel - 1)))) * pb.g; }
-    else if (P.va || P.pfm) { const mv = this.mv || 0, tt = Math.max(0, Math.min(1, P.t + P.tE * fe + 0.24 * mv)); x = P.va ? (this.va || (this.va = new PlVA())).tick(f0, P.h, tt, Math.max(0, Math.min(1, P.m + 0.18 * mv))) : (this.pf || (this.pf = new PlFM())).tick(f0, P.h, tt, P.m, P.rt) * 0.9; }
+    else if (P.va || P.pfm) { const mv = this.mv || 0, tt = Math.max(0, Math.min(1, P.t + P.tE * fe + 0.24 * mv + (this.tb || 0))); x = P.va ? (this.va || (this.va = new PlVA())).tick(f0, P.h, tt, Math.max(0, Math.min(1, P.m + 0.18 * mv))) : (this.pf || (this.pf = new PlFM())).tick(f0, P.h, tt, P.m, P.rt) * 0.9; }
     else if (P.fm) { this.mp = (this.mp || 0) + f0 * 3.5; this.mp -= Math.floor(this.mp); this.cp = (this.cp || 0) + f0; this.cp -= Math.floor(this.cp); const idx = 0.2 + 3 * fe; let ph = this.cp + SINE[Math.floor(this.mp * 4096)] * idx / 6.283; ph -= Math.floor(ph); x = SINE[Math.floor(ph * 4096)] * 0.9; }
     else x = this.o1.tick(f0, 0.5, P.s1) + this.o2.tick(f0 * P.dt, 0.4, P.s2) * P.m2;
     return this.f.lp(x) * this.env.tick() * 0.32 * this.vel; }
@@ -932,17 +934,17 @@ class DiscoEngine extends AudioWorkletProcessor {
   }
   apply(e) {
     const ev = e.ev;
-    if (ev === 'bass') { this.bass.on(e.m, e.vel, e.mode, e.slide, e.ghost, e.tone); this.bassOffAt = e.len != null ? this.frame + Math.round(e.len * SR) : 0; }
+    if (ev === 'bass') { this.bass.on(e.m, e.vel, e.mode, e.slide, e.ghost, e.tone, e.br); this.bassOffAt = e.len != null ? this.frame + Math.round(e.len * SR) : 0; }
     else if (ev === 'bassOff') { this.bass.off(); this.bassOffAt = 0; }
-    else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame, e.len);
+    else if (ev === 'chank') this.chank.strum(e.notes, e.kind != null ? e.kind : e.acc, e.up, e.vel, this.frame, e.len, e.br);
     else if (ev === 'str') this.strOn(e.notes, e.a, e.d, e.s, e.r, e.reg, e.gain, Math.round(e.len * SR), e.fall, 0, e.bus, e.sw, e.orc, e.id);
     /* v1.475 STRINGS MOVE WITH THE CHORDS: a held string note (str or Plaits strings) glides to a new note in e.g seconds, no new bow;
        e.i picks one voice of the chord (the gliding pad moves them one at a time), e.len (s) sets how much longer it holds */
     else if (ev === 'strMv') { const mv = v => { if (v.sid !== e.id || !v.env.stage || v.env.stage === 3 || (e.i != null && v.si !== e.i)) return; v.target = mtoh(e.m); v.glide = 1 - Math.exp(-1 / (Math.max(0.002, e.g || 0.03) * SR)); if (e.len != null) v.ttl = v.age + Math.max(1, Math.round(e.len * SR)); }; this.str.forEach(mv); this.ps.forEach(mv); }
     else if (ev === 'strOff') { const off = v => { if (v.sid === e.id && v.env.stage) { v.ttl = 0; v.off(); } }; this.str.forEach(off); this.ps.forEach(off); }
-    else if (ev === 'ps') { let si = 0; for (const m of e.notes) { if (m > this.hsNote) this.hsNote = m; /* v1.783: the strings filter follows the line's register */ const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, e.cm || 1); v.sid = e.id; v.si = si++; if (e.a) { /* swell: slow bow, the filter opens with it */ v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
+    else if (ev === 'ps') { let si = 0; for (const m of e.notes) { if (m > this.hsNote) this.hsNote = m; /* v1.783: the strings filter follows the line's register */ const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, (e.cm || 1) * (e.br || 1), e.br); v.sid = e.id; v.si = si++; if (e.a) { /* swell: slow bow, the filter opens with it */ v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
     else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
-    else if (ev === 'hs') { this.hsNote = e.oct ? e.m + 12 : e.m; /* v1.783: the section's top note sets the register */ const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; const orc = STR_V2 && e.orc; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, e.reg != null ? e.reg : H.reg, H.g * 0.8 * (e.vel != null ? e.vel : 1), true, orc); this.hs.bow(orc ? 0.08 * (e.vel != null ? e.vel : 1) : 0); this.hs.vibDepth = H.vib * (e.vs || 1) * (VIBTAP_ON ? VIBTAP(e.m) : 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
+    else if (ev === 'hs') { this.hsNote = e.oct ? e.m + 12 : e.m; /* v1.783: the section's top note sets the register */ const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; const orc = STR_V2 && e.orc; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, clamp((e.reg != null ? e.reg : H.reg) + 0.4 * Math.log(e.br || 1), 0, 1), H.g * 0.8 * (e.vel != null ? e.vel : 1), true, orc); this.hs.bow(orc ? 0.08 * (e.vel != null ? e.vel : 1) : 0); this.hs.vibDepth = H.vib * (e.vs || 1) * (VIBTAP_ON ? VIBTAP(e.m) : 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
       /* v1.0 SECTION: 4 more players, each a little out of tune (a new random few cents every note), a little late (0-30 ms), with its own vibrato speed and depth and its own seat left to right */
       for (let k = 0, KH = this.lpStr ? 1 : 4; k < KH; k++) { const v = this.hsx[k], a0 = e.a != null ? e.a : H.a, ks = k % 2, was = v.env.stage; /* v1.748 L2: LIGHT prototype plays 2 section players instead of 5 (hs + 1 hsx) */ v.on(e.m, a0 * (1.4 + 0.35 * k) + 0.012 * (k + 1), 0.4, 0.85, 0.36 + 0.05 * k, Math.max(0.05, (e.reg != null ? e.reg : H.reg) - 0.05 * (k + 1)), H.g * 0.36 * (e.vel != null ? e.vel : 1), true, orc); v.vibDepth = H.vib * (e.vs || 1) * (0.7 + 0.5 * Math.random()) * (VIBTAP_ON ? VIBTAP(e.m) : 1); v.vibRate = 4.4 + 1.6 * Math.random(); v.vibPh = Math.random(); v.det = TUNE_TIGHT ? 0 : (ks ? -1 : 1) * (0.03 + 0.06 * Math.random()); v.pan = [0.4, 0.88, 0.15, 0.72][k]; v.wait = was ? 0 : Math.floor(Math.random() * 0.03 * SR); v.ttl = this.hs.ttl; }
       if (e.oct) { this.hs2.on(e.m + 12, 0.07, 0.4, 0.85, 0.35, 0.8, 0.7, true, orc); this.hs2.vibDepth = 0.18 * (VIBTAP_ON ? VIBTAP(e.m + 12) : 1); this.hs2.pan = 0.4; this.hs2.ttl = this.hs.ttl; } }
@@ -965,8 +967,8 @@ class DiscoEngine extends AudioWorkletProcessor {
         if (!v2) { v2 = pool2[this[ik2]] === v ? pool2[(this[ik2] + 1) % 6] : pool2[this[ik2]]; this[ik2] = (this[ik2] + 1) % 6; }
         v2.on(e.m + (e.dbl || 0), e.vel * (e.dl || 0.55), P2, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
       if (e.id != null) { const arr = v2 ? [v, v2] : [v]; if (vt) arr.push(vt); this.ids[e.id] = arr.length > 1 ? arr : v; } }
-    else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
-    else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, 1); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
+    else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, e.br || 1, e.br); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
+    else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, e.br || 1, e.br); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
     else if (ev === 'leadOff') { const v = this.ids[e.id]; if (v) { (Array.isArray(v) ? v : [v]).forEach(x => x.off()); delete this.ids[e.id]; } }
     else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.hv.forEach(v => v.off()); this.dxv.forEach(v => v.off()); this.str.forEach(v => v.off()); this.ps.forEach(v => v.off()); this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
   }

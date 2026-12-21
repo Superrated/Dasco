@@ -2557,6 +2557,38 @@ const TODAY = [
     mutPart: 'hstr',
     spark: 1,
     grv: 'f117'
+  },
+  /* TOUCH (2026-12-21, 43b-touch.js; Wim: "a little too clean, a bit like a bad GM MIDI player"). Playback-time A/B, same
+     notes both sides. TOUCH: a harder note is brighter, a softer one darker, on bass, guitar, keys and strings (the hook
+     already did it). NOTE VARIATION: every note's brightness a few per cent different. Pitch and level are not touched. */
+  {
+    id: 'touch-vel-f148-live',
+    g: 'SOUND · TOUCH',
+    t: 'TOUCH · HOW HARD A NOTE IS PLAYED',
+    q: 'A fresh groove, the same notes on both sides. On one side the bass, guitar, keys and strings get brighter when a note is played harder and darker when it is soft, like a real player. Which sounds more played, less like a MIDI file?',
+    kind: 'touch',
+    only: 'vel',
+    sides: [true, false],
+    grv: 'f148'
+  },
+  {
+    id: 'touch-var-f143-italo',
+    g: 'SOUND · TOUCH',
+    t: 'TOUCH · NO TWO NOTES THE SAME',
+    q: 'A fresh groove, the same notes on both sides. On one side every note of the bass, guitar, keys and strings comes out a little brighter or darker than the last, like a real instrument. Which sounds less stamped out?',
+    kind: 'touch',
+    only: 'var',
+    sides: [true, false],
+    grv: 'f143'
+  },
+  {
+    id: 'touch-both-f144-french',
+    g: 'SOUND · TOUCH',
+    t: 'TOUCH · BOTH TOGETHER',
+    q: 'A fresh groove, the same notes on both sides. One side has both: harder notes brighter, and no two notes quite the same. Which sounds more like a band and less like a MIDI player?',
+    kind: 'touch',
+    sides: [true, false],
+    grv: 'f144'
   }
 ];
 
@@ -2868,7 +2900,11 @@ const TODAY_NOW = [
   'mut-f91-chank',
   'mut-f113-lead',
   'mut-f91-lead',
-  'mut-f117-hstr'
+  'mut-f117-hstr',
+  /* TOUCH (2026-12-21): velocity moves the tone, no two notes the same */
+  'touch-vel-f148-live',
+  'touch-var-f143-italo',
+  'touch-both-f144-french'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

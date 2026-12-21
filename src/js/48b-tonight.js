@@ -82,6 +82,7 @@ const TN_SIDE = {
   tune: v => (v ? 'DEAD IN TUNE' : 'AS SHIPPED'),
   hkwalk: v => (v ? 'NOTES WANDER' : 'AS IT WAS'),
   flad: v => (v ? 'THE SYNTH FILTER MOVES' : 'TONE FILTER ONLY'),
+  touch: v => (v ? 'PLAYED' : 'AS IT WAS') /* TOUCH (43b-touch.js) */,
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
   hookgen: v => (v ? 'A NEW HOOK' : 'THE DEALT HOOK') /* THE HOOK GENERATOR */,
   mutate: v => (v ? 'MUTATE UP' : 'AS DEALT') /* FUN FIRST batch one: the MUTATE dial on one part (50n-mutate.js) */,
@@ -154,7 +155,15 @@ function tnProgh(x, on) {
   S.chordRate = on ? 1 : TN_PROG0.rate;
   PL.forEach(q => dropCache(q));
 }
+/* TOUCH: one side of a touch item. x.only = 'vel' (velocity moves the tone) | 'var' (per-note variation) | none = both */
+function touchSide(x, on) {
+  TOUCH_OFF = !on || x.only === 'var';
+  NVAR_OFF = !on || x.only === 'vel';
+  touchReset();
+}
 function tnResetAB() {
+  TOUCH_OFF = false; /* TOUCH (43b-touch.js): velocity moves the tone; beta, waits for Wim's ear (touch-*) */
+  NVAR_OFF = false; /* TOUCH: every note's brightness a little different; beta, waits for Wim's ear */
   RIDE_OLD = false; /* RIDE OUT (2026-12-20): Wim's decision, no listening item (a deal share and song-mode peaks) */
   MUTATE_OFF = false; /* FUN FIRST (50n-mutate.js): the shipped default is MUTATE live; mutate items set their side below */
   MUT_TODAY = null; /* FUN FIRST: no TODAY override outside a mutate item */
@@ -542,6 +551,7 @@ function tnSetup(x) {
   if (x.kind === 'hharm') harmHouseSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   vapolySet(x.kind === 'vapoly' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* VA POLY IN TUNE: as shipped elsewhere */
   keysLvSet(x.kind === 'keyslv' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* KEYS LOUDER: every other item plays the keys as shipped (+4 dB) */
+  if (x.kind === 'touch') touchSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'tune') {
     /* TUNING TEST: playback-time A/B — drift() reads TUNE_TIGHT per note, and the flag rides miCfg into the worklet */
     TUNE_TIGHT = !!x.sides[TN && TN.side ? TN.side : 0];
@@ -861,6 +871,8 @@ function tnApply(x, side) {
   } else if (x.kind === 'basshold') {
     BASSHOLD_OFF = !v; /* THE GLUE piece 3: the bass rebuilt from its card with or without the held gaps, the rest stays */
     tnBassRebuild();
+  } else if (x.kind === 'touch') {
+    touchSide(x, !!v); /* TOUCH: read at every note posted, so the side switches live */
   } else if (x.kind === 'tune') {
     /* TUNING TEST: read per note; re-post the cfg so the worklet switches live too */
     TUNE_TIGHT = !!v;

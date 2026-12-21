@@ -45,6 +45,7 @@ const miPost = o => {
       else ((miLast[k] = miSeq), miPlug(k));
     }
   }
+  if (typeof touchNote === 'function') touchNote(o); /* TOUCH (43b-touch.js): velocity and per-note brightness */
   MI.port.postMessage(o);
 };
 function miQuiet(m) {
