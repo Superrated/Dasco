@@ -2120,6 +2120,22 @@ input.sname {
 .chgrid button b {
   font-size: 14px;
 }
+/* NEXT CHORD: the chords that flow best into this slot */
+.chgrid button.flow {
+  position: relative;
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.chgrid button.flow::after {
+  content: '✦';
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  font-size: 11px;
+  color: var(--gold);
+}
+.chgrid button.flow.on::after {
+  color: var(--floor);
+}
 .chgrid button small {
   font-size: var(--t-s);
   opacity: 0.7;

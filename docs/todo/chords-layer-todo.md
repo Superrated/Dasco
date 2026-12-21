@@ -1,5 +1,7 @@
 # Chords layer to-do
 
+- [x] main v1.970 (Wim 2026-12-21, after Klimper): NEXT CHORD hints in the chord-slot picker (`slotHints`/`chordFlow` in `48-rolledit.js`): the three chords that flow best from the slot before into the slot after (slot 4 wraps to slot 1) glow gold with a ✦. Hint only, UI only, no sound change. Not yet on beta.
+
 - [x] main v1.964: KEYS ABOVE THE GUITAR shipped (`KEYSUP_OFF` deleted; Wim LIVE strong, ITALO slight for as before).
 
 - [ ] 2026-12-19 beta v1.958, THE GLUE (`docs/handoffs/glue.md`): every keys deal holds two cards that hold a chord (`bedStep`, `BED_OFF`); the keys land the lines into bars 2 and 3 with the guitar as a shared push (`PUSH_OFF`, the talk map's push track); a keys card no longer deals its own PUSH. 200 deals: keys sounding 31 -> 55 % (records 59). TODAY `glue-push-*`. Waits for Wim's ear. FOUND: one seeded deal (7000, LIVE) applied a keys card whose pattern was empty; not chased.

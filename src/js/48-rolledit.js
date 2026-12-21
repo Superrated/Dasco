@@ -61,12 +61,51 @@ const CH_MOOD = [
 /* v1.737 grouped picker: IN KEY / BORROWED / PULLS TO, roman numeral + mood, tap to hear.
    Borrowed chords bring a note or two from outside the key on purpose; pulls-to chords
    lean into the next chord. Slash bass for this slot sits under the grid. */
+/* NEXT CHORD (Wim 2026-12-21, after Klimper): the picker glows the chords that flow best into this slot from the
+   chord before it and on into the chord after it (slot 4 leads back to slot 1, the loop wraps). A hint only: every
+   chord stays pickable, nothing is changed for you. Flow = root motion (down a fifth best, then a step or a third)
+   plus shared notes; borrowed chords lose a little so the key's own come first; a pulls-to chord scores its pull. */
+function chordFlow(a, b) {
+  if (a == null || b == null || !CH[a] || !CH[b]) return 0;
+  const ra = CH[a].off % 12,
+    rb = CH[b].off % 12,
+    d = (((rb - ra) % 12) + 12) % 12;
+  if (a === b) return -6;
+  let s = { 0: -2, 5: 3, 7: 1.5, 2: 2, 10: 2, 3: 1.5, 4: 1.5, 8: 1.5, 9: 1.5, 1: 0.5, 11: 0.5, 6: 0 }[d];
+  const pa = CH[a].t.map(t => (ra + t) % 12),
+    pb = CH[b].t.map(t => (rb + t) % 12);
+  s += Math.min(3, pa.filter(x => pb.includes(x)).length) * 0.8;
+  return s;
+}
+function slotHints(k) {
+  const sl = S.slots || [],
+    prev = sl[(k + 3) % 4],
+    next = sl[(k + 1) % 4];
+  if (prev == null && next == null) return [];
+  return CH.map((c, i) => i)
+    .filter(i => chordShown(i) && i !== prev)
+    .map(i => {
+      let s = chordFlow(prev, i) + 0.8 * chordFlow(i, next);
+      const g = chordGroup(i);
+      if (g === 'borrowed') s -= 1.5;
+      if (g === 'pulls' && next != null && ![5, 11].includes((((CH[next].off - CH[i].off) % 12) + 12) % 12)) s -= 3;
+      return [i, s];
+    })
+    .sort((x, y) => y[1] - x[1])
+    .slice(0, 3)
+    .map(x => x[0]);
+}
 function slotSheet(k, after) {
   ensureAudio();
+  const flow = slotHints(k);
   sheet(b => {
     b.append(
       el('h2', '', 'CHORD ' + (k + 1)),
-      el('p', 'chsub', 'Tap a chord to hear it and put it in slot ' + (k + 1) + '.')
+      el(
+        'p',
+        'chsub',
+        'Tap a chord to hear it and put it in slot ' + (k + 1) + '.' + (flow.length ? ' ✦ flows best here.' : '')
+      )
     );
     const all = [];
     for (const [grp, label] of [
@@ -94,6 +133,7 @@ function slotSheet(k, after) {
         });
         x.append(el('b', '', chordName(i)), el('small', '', chordRoman(i) + ' · ' + (CH_MOOD[i] || '')));
         if (S.slots[k] === i) x.classList.add('on');
+        if (flow.includes(i)) x.classList.add('flow');
         all.push([x, i]);
         g.append(x);
       });
