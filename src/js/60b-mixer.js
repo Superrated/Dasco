@@ -6,7 +6,10 @@
    In SONG the M is the ON/OFF of one named tile (the button says which; the next block keeps its own). Samples and vocals get a row once there
    is one. Never scrolls: one line per part, the knobs open for one part at a time. */
 const MXB = { open: null };
-const mxParts = () => MIXP.filter(p => (p === 'smp' ? !!SMP : p === 'vox' ? S.vox.some(v => v.buf) : true));
+/* UI audit Phase 2 (2026-12-21): VOCALS and SAMPLE rows are always on the board — both are walk
+   steps with their own sound, so the row exists even before a take or a dig (the level/mute still
+   read the layer's own stores; with nothing recorded the row is simply quiet) */
+const mxParts = () => MIXP.slice();
 const mxDbTxt = v => (v <= -24 ? 'OFF' : (v > 0 ? '+' : '') + (Math.round(v * 2) / 2).toFixed(v % 1 ? 1 : 0) + ' dB');
 function mxKnobs(p) {
   const was = (S.kPg || {})[p];

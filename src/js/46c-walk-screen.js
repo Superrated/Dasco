@@ -508,6 +508,9 @@ function refreshWalkNow() {
   if (!$('#wsay').textContent) sgtSay(sgtText || bandHi(p), sgtBtns);
   const col = COL[p] || COL.vox;
   $('#walk').style.setProperty('--c', col);
+  /* UI audit Phase 2: the walk carries its step name so step-specific bar rules (SAMPLE IT's
+     BACK ⅓ / NEXT ⅔ split) can be written without guessing from the DOM */
+  $('#walk').dataset.step = p;
   /* BACK FROM MIX (Wim 2026-12-21: "when you go back from mixer to the sampler the screen is scrambled"): the MIX board
      lives in #wcards with display-setting classes, which beat the hidden attribute — on SAMPLE IT (a knobs screen, so
      #wcards is only hidden, never redrawn) the old board stayed on screen over the sampler. Leaving MIX takes it down. */
@@ -770,6 +773,17 @@ function refreshWalkNow() {
   $('#wedit').classList.add('big');
   /* WRITE explains itself, the way FIT used to: the destination is the point */
   $('#wedit').innerHTML = '<b>✏ WRITE</b><small>open the note writer</small>';
+  /* UI audit Phase 2 (2026-12-21): one bottom bar on every tweak page — on CHORDS the writer has no
+     page of its own (the progression IS the writer), so the WRITE slot stays, dimmed and dead,
+     instead of vanishing and making the bar jump between layers */
+  if (T && p === 'keys') {
+    $('#wedit').hidden = false;
+    $('#wedit').disabled = true;
+    $('#wedit').classList.add('dimslot');
+  } else {
+    $('#wedit').disabled = false;
+    $('#wedit').classList.remove('dimslot');
+  }
   $('#wplayb').hidden = true;
   S.wPlay = false;
   $('#wtap').hidden = p !== 'drums' || T;

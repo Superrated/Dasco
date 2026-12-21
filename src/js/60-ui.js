@@ -621,7 +621,9 @@ function songViewDraw() {
   else if (S.songView === 'mst') masterView(box);
   else if (S.songView !== 'arr') mixView(box);
 }
-const MIXP = [...PL, 'smp', 'vox'];
+/* UI audit Phase 2 (2026-12-21): the MIX board lists the layers in step order (the walk's order),
+   VOCALS and SAMPLE last — not the band-list order, which put percussion second */
+const MIXP = ['drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'smp'];
 const MIXL = { smp: 'SAMPLE', vox: 'VOCALS' };
 function mixDb(p) {
   return p === 'smp'

@@ -8206,6 +8206,11 @@ header #modes button.on {
   gap: 1px;
   padding: 4px 2px;
 }
+/* UI audit Phase 2: the dimmed WRITE slot on the chords tweak page — the bar keeps its shape,
+   the button is visibly not a button */
+#wtools #wedit.dimslot {
+  opacity: 0.35;
+}
 #wtools #wedit b,
 #wtools #wloop b {
   font-size: var(--t-s);
@@ -10013,6 +10018,17 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
   #walk:has(#wknobs:not([hidden])) #wnext .nxp {
     display: none;
   }
+}
+/* UI audit Phase 2 (2026-12-21): SAMPLE IT's bar matches every other step — BACK one third,
+   NEXT two thirds, and NEXT names its destination (NEXT: MIX) instead of hiding it */
+#walk[data-step='sample']:has(#wknobs:not([hidden])) #wback {
+  flex: 1 1 0;
+}
+#walk[data-step='sample']:has(#wknobs:not([hidden])) #wnext {
+  flex: 2 1 0;
+}
+#walk[data-step='sample']:has(#wknobs:not([hidden])) #wnext .nxp {
+  display: inline;
 }
 #box.lfosheet .lfodone {
   width: 100%;

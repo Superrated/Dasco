@@ -42,6 +42,8 @@ function knobsFor(p) {
      the two pattern knobs they push out move to the SOUND page (in FILTER's old place) and the MIX page (in LEVEL's old place) */
   /* v1.421 Wim: LEVEL first on the percussion's first page (NOTES = LEVEL, BUSY, CONGAS, TAMB). The COWBELL level moves to the MIX page.
      The drums keep their eight knobs: BUSY, KICK, SNARE, CLAP, GHOSTS, OPEN HATS, FILLS, HATS */
+  /* UI audit Phase 2 (2026-12-21, Wim ordered the audit fixed as written): LEVEL sits LAST on every
+     layer's first page, percussion included — this reverses the v1.421 perc exception above */
   if (p === 'perc' && !knobsFor.inner && !KN_MIXER) {
     const pg = S.kPg,
       cur = (pg || {})[p] || 'notes',
@@ -61,7 +63,7 @@ function knobsFor(p) {
     }
     const l = C.find(k => k.l === 'LEVEL') || C[C.length - 1],
       hats = A.find(k => k.l === 'COWBELL');
-    if (l && cur === 'notes') return [l, ...A.filter(k => k !== hats)];
+    if (l && cur === 'notes') return [...A.filter(k => k !== hats), l];
     if (l && cur === 'mix')
       return C.filter(k => k !== l)
         .concat(hats || [])
@@ -94,21 +96,29 @@ function knobsFor(p) {
       if (cur === 'notes') return [...A.slice(0, 4), ...(mut ? [mut] : [])];
       if (cur === 'sound') return [A[4], A[5], f, ...B.filter(k => k !== f)].slice(0, 4);
       if (cur === 'mix')
-        return C.filter(k => k !== f && !B.includes(k))
+        /* Phase 2 note: CHORUS rides along from B — it reached this page through the old
+           SND_TO_MIX import, and the arp's sliced PATTERN page has no seat left for it */
+        return B.filter(k => k.l === 'CHORUS')
+          .concat(C.filter(k => k !== f && !B.includes(k)))
           .concat(A.slice(6).filter(k => k !== mut))
           .slice(0, 5);
     }
     if (f && l) {
-      const rest = A.filter(k => k !== A[0] && k !== A[1] && k !== mut);
-      if (cur === 'notes') return [f, A[0], A[1], ...(mut ? [mut] : []), l];
-      if (cur === 'sound')
-        return B.filter(k => k !== f)
-          .concat(rest.slice(0, 1))
-          .slice(0, 4);
-      if (cur === 'mix')
-        return C.filter(k => k !== l && k !== f)
-          .concat(rest.slice(1))
-          .slice(0, 5);
+      /* UI audit Phase 2 (2026-12-21): the pages are sorted by what the knob DOES. The v1.405
+         reshuffle above pushed the pattern knobs past the second onto the SOUND and MIX pages
+         (WALK and OCTAVE on MIX, VARY on PATTERN), which is how tone knobs ended up under MIX
+         and pattern knobs under PATTERN-the-sound-page. Now: MAIN = FILTER, every pattern knob,
+         MUTATE, LEVEL — FILTER and LEVEL stay at hand (Wim's rule, untouched) and LEVEL is last.
+         PATTERN = the sound list whole, plus the guitar's RING and WAH (amp-side effects that are
+         written in its pattern list). MIX = the mix list only (PUMP/GRIT, ECHO, SPACE). One
+         carve-out stands: the keys' REGISTER stays on MIX — deliberate, outside this phase.
+         Only the page a knob is drawn on changes; every store and value is untouched. */
+      const toneA = p === 'chank' ? A.filter(k => k.l === 'RING' || k.l === 'WAH') : [],
+        reg = p === 'keys' ? A.filter(k => k.l === 'REGISTER') : [],
+        patA = A.filter(k => k !== mut && !toneA.includes(k) && !reg.includes(k));
+      if (cur === 'notes') return [f, ...patA, ...(mut ? [mut] : []), l];
+      if (cur === 'sound') return B.filter(k => k !== f).concat(toneA);
+      if (cur === 'mix') return C.filter(k => k !== l && k !== f).concat(reg);
     }
   }
   const P = S.players[p],
@@ -213,10 +223,10 @@ function knobsFor(p) {
     }
     filt();
     sndKnobs(p, add);
-    const i = K.findIndex(
-      k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE'))
-    );
-    if (i > 0) K.splice(i, 1);
+    /* UI audit Phase 2 (2026-12-21): the sound list is whole again. The old SND_TO_MIX swap cut one
+       tone knob (WEIGHT / TONE / CHORUS) out of this page and parked it on MIX to make room for
+       FILTER; FILTER lives on MAIN now, so the knob is home with its own kind. SND_TO_MIX itself
+       stays defined above — the mix build below no longer imports it either */
     return K;
   }
   /* v1.1 MOVE page (chords only): PHASER and TREMOLO for electric pianos, WAH for clavinets, each off at zero */
@@ -501,14 +511,31 @@ function knobsFor(p) {
     );
   } else if (p === 'perc') {
     busy();
-    lvl('conga', 'CONGAS');
+    /* UI audit Phase 2 (2026-12-21): a lane knob shows only when the dealt card uses its lanes —
+       CONGAS rides the high/low drum lanes, COWBELL the bell lane; a card that never plays them
+       doesn't offer their levels (the stored values stay, and the knobs return with a card that
+       uses the lanes). TAMB always stays: the sequencer lays a soft generated tambourine under
+       every perc card, driven by that knob, so its lane is never unused. No pattern read (a card
+       not dealt yet) = every knob shows, as before */
+    const pu = (() => {
+      const pat = (S.players.perc || {}).pat;
+      if (!Array.isArray(pat)) return null;
+      const u = { conga: false, cow: false };
+      for (const e of pat) {
+        if (!e) continue;
+        if (e.hi || e.lo) u.conga = true;
+        if (e.cb) u.cow = true;
+      }
+      return u;
+    })();
+    if (!pu || pu.conga) lvl('conga', 'CONGAS');
     add(
       'TAMB',
       () => kn(p, 'tamb', 0.55),
       v => setKn(p, 'tamb', v),
       v => (v < 0.03 ? 'off' : v < 0.4 ? 'soft' : v < 0.75 ? 'shaking' : 'loud')
     );
-    lvl('cow', 'COWBELL');
+    if (!pu || pu.cow) lvl('cow', 'COWBELL');
   } else if (p === 'lead' && hookKind() === 'arp') {
     /* v1.429 the six arp controls (24-generators.js): each knob steps through its options; RHYTHM rebuilds the pattern, the rest act at once */
     const ak = (lab, k, n, cur, names, re) =>
@@ -607,11 +634,17 @@ function knobsFor(p) {
   if (kpg === 'mix' && !KN_MIXER) {
     const T = [];
     sndKnobs(p, (l, get, set, show) => T.push({ l, get, set, show }));
-    const m = T.find(
-      k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE'))
-    );
-    if (m) K.push(m);
-    else filt();
+    /* UI audit Phase 2 (2026-12-21): the SND_TO_MIX import is gone for the five shaped parts —
+       their tone knob stays on the sound page (see the 'sound' branch), and FILTER is not
+       re-added here either: it lives on MAIN. Drums and percussion keep the old shape (their
+       pages are composed by their own passes) */
+    if (!SND_SHAPE[p]) {
+      const m = T.find(
+        k => k.l === SND_TO_MIX[p] || (SND_TO_MIX[p] === 'TONE' && (k.l === 'GRAIN' || k.l === 'SPARKLE'))
+      );
+      if (m) K.push(m);
+      else filt();
+    }
     /* the kit-wide pair from the drums sound list joins the MIX page (PUNCH and ROOM were unreachable before) */
     if (p === 'drums')
       ['PUNCH', 'ROOM'].forEach(l => {
@@ -1027,6 +1060,17 @@ function drawKnobs(p) {
       })
     );
   /* v1.833 KIT SOUND ▸ moved into the SOUND ▾ list (one sound button per panel) */
+  /* UI audit Phase 2 (2026-12-21): the drums' PATTERN page also carries KIT SOUND as its own chip —
+     the per-piece TONE / SNAP / DECAY sheet is the drums' sound-tab content, one tap from the page
+     it belongs to instead of only inside the SOUND ▾ list */
+  if (p === 'drums') {
+    const kc = kchip('menu', '', 'KIT SOUND', () => {
+      ensureAudio();
+      kitSoundSheet();
+    });
+    kc.dataset.pg = 'sound';
+    tools.append(kc);
+  }
   if (
     p === 'lead' &&
     !(typeof hookOf === 'function' && hookOf(S.players.lead && S.players.lead.f) && hookOf(S.players.lead.f).shadow)
@@ -1422,7 +1466,7 @@ function drawKnobs(p) {
       })()
     );
   }
-  /* GUITAR: STRUM ▾ (all strums in a list), CHORD SHAPES, AMP and WITH THE CHORDS */
+  /* GUITAR: STRUM ▾ (all strums in a list), CHORD SHAPES and WITH THE CHORDS (AMP is a knob since Phase 2) */
   if (p === 'chank') {
     tools.append(
       kchip('menu', '', 'STRUM', () => {
@@ -1438,15 +1482,8 @@ function drawKnobs(p) {
         drawRoll();
       });
     tools.append(vb);
-    const amv = () => gtrAmp().n.replace(/^AMP: /, ''),
-      ab = kchip('cyc', 'AMP', amv(), () => {
-        const K = Object.keys(GTR_AMPS);
-        S.gtrAmp = K[(K.indexOf(S.gtrAmp || GTR_AMP_RIG[S.gtrSnd || ''] || 'tube') + 1) % K.length];
-        kset(ab, amv());
-        if (ctx) applySounds();
-        saveSoon();
-      });
-    tools.append(ab);
+    /* UI audit Phase 2: the AMP chip is gone — AMP is a knob on this page now (sndKnobs, beside
+       DRIVE), the same control kind as the chords' AMP knob */
     {
       const fo = gtrFollows(),
         dm = S.gtrDbl ? 'dbl' : fo ? 'fol' : 'hold';
@@ -1622,10 +1659,10 @@ function drawKnobs(p) {
   const pgChips = [];
   if (band && KPAGED(p)) {
     const PG = TAB_CHIPS[p] || {},
-      hasPg = pg => pg === 'notes' || pg === 'mix' || (pg === 'sound' && (SND_SHAPE[p] || p === 'perc'));
+      hasPg = pg => pg === 'notes' || pg === 'mix' || (pg === 'sound' && (SND_SHAPE[p] || p === 'perc' || p === 'drums'));
     [...tools.children].forEach(c => {
       const cap = c.querySelector('small') ? c.querySelector('small').textContent.trim() : '',
-        pg = PG[cap];
+        pg = c.dataset.pg || PG[cap];
       if (pg && hasPg(pg)) {
         pgChips.push({ pg, el: c });
         c.remove();
@@ -1700,15 +1737,10 @@ function drawKnobs(p) {
       ensureAudio();
       sndSheet(p);
     });
-    /* v1.973 SPACE (Wim: "optimize this screen for space and spacing"): when the chip rows have a free seat, SOUND ▾
-       takes it and the head shrinks to the card's name line */
-    if (band && chips.children.length % 3) {
-      sb.classList.add('ksnd');
-      chips.append(sb);
-      head.classList.add('kslim');
-      chips.classList.remove('kc1', 'kc2');
-      chips.classList.add('kc3');
-    } else head.append(sb);
+    /* UI audit Phase 2 (2026-12-21): SOUND ▾ in ONE fixed spot on every layer — top-right, next to
+       the card name, as it already was on hook and answer. The v1.973 chips-seat shortcut moved it
+       per layer (and hid it among the toggles), so it is gone: the head always carries it. */
+    head.append(sb);
   }
   box.append(head);
   if (smpRows) smpRows.forEach(r => box.append(r));
@@ -1870,7 +1902,9 @@ function drawKnobs(p) {
          were too easy to confuse): SOUND ▾ above already picks the instrument —
          this page shapes the pattern it plays. One word, one job.
          (TONE was taken: a MIX knob on keys/strings wears it.) */
-      ...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'PATTERN']] : []),
+      /* UI audit Phase 2 (2026-12-21): the drums get the same three tabs as everyone — their
+         PATTERN page holds the kit's tone knobs and the KIT SOUND chip (the per-piece sheet) */
+      ...(SND_SHAPE[p] || p === 'perc' || p === 'drums' ? [['sound', 'PATTERN']] : []),
       /* v1.833 MOVE (phaser / tremolo / wah) joined PATTERN: every panel has PLAY / PATTERN / MIX */
       ['mix', 'MIX']
     ].forEach(([k, l]) => {

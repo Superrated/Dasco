@@ -239,6 +239,21 @@ function sndKnobs(p, add) {
     k('pick', 'PICK', kn(p, 'bright', 0.5), v => (v < 0.3 ? 'fingers' : v < 0.65 ? 'pick' : 'hard pick'));
     /* v1.165 DRIVE took DOUBLE's place (still four knobs; each sound keeps its own double): how hard the guitar hits its amp, clean to dirty, the level stays put */
     k('drive', 'DRIVE', 0.5, v => (v < 0.15 ? 'clean' : v < 0.4 ? 'warm' : v < 0.6 ? 'as made' : v < 0.85 ? 'crunch' : 'dirty'));
+    /* UI audit Phase 2 (2026-12-21): AMP is a knob, like the chords' AMP knob — the guitar wore it
+       as a chip while the chords wore a knob for the same job. Same store (S.gtrAmp), same four
+       rigs, stepped; the panel chip is gone */
+    const AK = Object.keys(GTR_AMPS),
+      ampK = add(
+        'AMP',
+        () => Math.max(0, AK.indexOf(S.gtrAmp || GTR_AMP_RIG[S.gtrSnd || ''] || 'tube')) / (AK.length - 1),
+        v => {
+          S.gtrAmp = AK[Math.round(v * (AK.length - 1))];
+          if (ctx) applySounds();
+          saveSoon();
+        },
+        () => (GTR_AMPS[S.gtrAmp] || GTR_AMPS[GTR_AMP_RIG[S.gtrSnd || ''] || 'tube']).n.replace(/^AMP: /, '')
+      );
+    if (ampK && typeof ampK === 'object') ampK.steps = AK.length;
     return;
   }
   if (p === 'bass') {
