@@ -351,13 +351,13 @@ function knobsFor(p) {
         return st === 0 ? 'original' : (st > 0 ? '+' : '') + st + ' st';
       }
     );
-    pg('groove');
+    pg('sound'); /* v2.024 one home: everything that changes how the loop SOUNDS is on SOUND (PITCH and PUMP came from RHYTHM); RHYTHM keeps what is played */
     sk(
       'pump',
       'PUMP',
       0.5,
       v => (v <= 0.52 ? kWord(v, KW.pump) : v < 0.8 ? 'pump + squash' : 'squashed hard'),
-      'groove'
+      'sound'
     );
     return K;
   }

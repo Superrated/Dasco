@@ -166,6 +166,36 @@ function alignAuto() {
   S.alignLast = msg.charAt(0).toUpperCase() + msg.slice(1);
   return S.alignLast;
 }
+/* v2.024 every cut arrives aligned: right after a cut is picked the hits are measured and, when they sit more than a hair off the grid, the cut is
+   moved (at most 45 ms, tempo at most 2 %: more than that is a different problem and stays yours: ◂ BEAT ▸ / HALF / DOUBLE). A cue keeps its
+   aligned place. Wim: "easy to use": nobody should have to open ALIGN for a normal record. */
+function alignQuiet() {
+  if (ALIGN_OFF || !DIG || !SMP || SMP.from !== 'rec' || (DIG.kind || 'loop') !== 'loop') return false;
+  const R = alignRead();
+  if (!R || R.none) return false;
+  if (Math.abs(R.medMs) < 6 && Math.abs(R.slope) < 0.003) return false;
+  const sr = DIG.buf.sampleRate,
+    st0 = DIG.st,
+    bpm0 = DIG.bpm,
+    cue = cueNow(),
+    msg = alignAuto();
+  if (Math.abs(DIG.st - st0) > sr * 0.045 || Math.abs(DIG.bpm / bpm0 - 1) > 0.02) {
+    DIG.st = st0;
+    DIG.bpm = bpm0;
+    if (DIG.cands) DIG.candsBpm = bpm0;
+    digCut();
+    if (SMP) SMP.mangled = null;
+    S.alignLast = 'This cut sits far off the grid: try ◂ BEAT ▸, or HALF / DOUBLE.';
+    return false;
+  }
+  S.alignLast = 'Auto-aligned: ' + msg.charAt(0).toLowerCase() + msg.slice(1);
+  if (cue >= 0 && DIG.cues && DIG.cues[cue]) {
+    DIG.cues[cue].s = DIG.st;
+    DIG.cues[cue].bpm = DIG.bpm;
+    if (DIG.id && cueStore()[DIG.id]) cuesSave();
+  }
+  return true;
+}
 /* tap a hit on the wave: the nearest line takes it (the whole cut moves with it; a beat out is the ◂ BEAT ▸ buttons' job) */
 function alignTap(pos) {
   const R = alignRead();
@@ -327,13 +357,21 @@ function cueJump(i) {
   DIG.krSt = c.kr == null ? null : c.s;
   DIG.ci = c.ci == null ? -1 : c.ci;
   alignMoved();
+  /* a cue seeded from the dig's cuts is aligned the first time it is jumped to, then keeps that place */
+  if (c.ci != null && !c.aligned) {
+    c.aligned = true;
+    if (alignQuiet()) {
+      c.s = DIG.st;
+      c.bpm = DIG.bpm;
+    }
+  }
   return true;
 }
 function cueSet(i) {
   if (!DIG) return false;
   DIG.cues = DIG.cues || [];
   while (DIG.cues.length < CUE_MAX) DIG.cues.push(null);
-  DIG.cues[i] = { s: DIG.st, bpm: DIG.bpm, kind: DIG.kind || 'loop', kr: DIG.kr, ci: DIG.ci };
+  DIG.cues[i] = { s: DIG.st, bpm: DIG.bpm, kind: DIG.kind || 'loop', kr: DIG.kr, ci: null, aligned: true }; /* your own cue keeps exactly the place you gave it */
   cuesSave();
   return true;
 }

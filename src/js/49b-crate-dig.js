@@ -319,7 +319,14 @@ function digPick(i) {
   DIG.kind = c.kind;
   DIG.kr = c.kr;
   DIG.krSt = c.s;
-  return digCut();
+  const ok = digCut();
+  /* v2.024 the cut arrives aligned (49h-align-cues.js); the seeded cue A-C of this cut keeps the aligned place */
+  if (ok && typeof alignQuiet === 'function' && alignQuiet() && DIG.cues && DIG.cues[i] && DIG.cues[i].ci === i) {
+    DIG.cues[i].s = DIG.st;
+    DIG.cues[i].bpm = DIG.bpm;
+    DIG.cues[i].aligned = true;
+  }
+  return ok;
 }
 /* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
 function digCut() {
@@ -375,10 +382,22 @@ function digCut() {
       }
     }
   }
-  let pk = 0;
-  for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+  let pk = 0,
+    ss = 0;
+  for (let i = 0; i < N; i++) {
+    pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+    ss += L[i] * L[i];
+  }
   if (pk > 1e-3) {
-    const g = 0.9 / pk;
+    /* v2.024 LOUDNESS MATCH (LOUDM_OFF): the peak sets the level, so a sparse record (a few loud hits) sat far below a dense one. The level now follows the
+       loudness (RMS) too: a typical dense disco cut (RMS about 0.22 at a 0.9 peak) stays as it was, quiet ones come up and over-compressed ones come down,
+       by at most 6 dB, and the peak never goes past 0.95. */
+    let g = 0.9 / pk;
+    if (!LOUDM_OFF && kind === 'loop') {
+      const rms = Math.sqrt(ss / N) * g,
+        m = clamp(0.22 / Math.max(rms, 1e-4), 0.5, 2);
+      g = Math.min(g * m, 0.95 / pk);
+    }
     for (let i = 0; i < N; i++) {
       L[i] *= g;
       R[i] *= g;
@@ -416,6 +435,7 @@ function digCut() {
    digAhead fetches the next one in the background while you listen, so ANOTHER answers at once.
    The app remembers every record it served (never twice), the tempo of every record it touched (misfits are skipped without a download,
    known fits come first) and where it last looked (a shuffled bag of search pages and orders, so two finds in a row come from different corners). */
+let LOUDM_OFF = false;
 const DUG_KEY = 'discodasco_dug',
   DUGBPM_KEY = 'discodasco_dugbpm',
   STASH_KEY = 'discodasco_stash',

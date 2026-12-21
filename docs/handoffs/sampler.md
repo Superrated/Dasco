@@ -20,6 +20,12 @@ resampling his own groove). Code: `49h-align-cues.js` (new), `46h-sample-screen.
   (same place inside the cue's own two bars, tempo-stretched to the loop, 2 ms fades at the joins); an empty slot plays the current cut;
   ✕ BACK TO ONE CUT clears. `cuesBuild` is called from `digCut` (49b) when `DIG.slots` is set; slots live on `DIG` only (the built loop itself is
   stored like any loop). Loop records only (beatless records keep one cut). ALIGN's nudge moves only the empty slots (a cue keeps its own alignment).
+- v2.024 EASY + GOOD-SOUNDING (Wim: "easy to use and sounding good a priority"): (1) every cut arrives aligned: `alignQuiet` runs after a cut is picked
+  (`digPick`, and the first jump to a seeded cue A-C) and moves it when the hits sit more than 6 ms off the grid (max 45 ms, tempo max 2 %; further
+  off stays yours, the ALIGN tab says so); your own cues keep their exact place. (2) LOUDNESS MATCH (`LOUDM_OFF`, in `digCut`): the cut's level follows its
+  loudness (RMS, target 0.22 at a 0.9 peak), not only its peak: sparse records come up, over-compressed ones come down, at most 6 dB, peak <= 0.95. The
+  target is an estimate from typical dense disco cuts: judge it by ear on real records and move the 0.22. (3) PITCH and PUMP moved from RHYTHM to SOUND:
+  everything that changes how the loop sounds is on SOUND. Not A/B-able in TODAY (no record loops there).
 - MY SONG is now RESAMPLE (it already records the band or one layer: FROM: BAND ▸).
 - Tests: `sampler_align_and_cues` (Chrome), the ADJUST strings in `dig_ahead_variety_and_stash` and `song_file_cut_like_a_record`.
 

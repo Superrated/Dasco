@@ -864,7 +864,8 @@ async def sampler_align_and_cues(b, url):
       DIG={buf:rec,title:'Rec',id:'rec-align',genre:'DISCO & FUNK',credit:{artist:'A',title:'T',url:'u'}};digAnalyse(DIG);
       for(let i=0;i<40&&!(DIG&&DIG.cands===null||true);i++)await w(50);
       digShow(DIG,'dig');for(let i=0;i<40&&!(SMP&&SMP.from==='rec');i++)await w(50);
-      const o={beatless:DIG.beatless,cues0:DIG.cues.filter(Boolean).length,w0:alignWords()};
+      const o={beatless:DIG.beatless,cues0:DIG.cues.filter(Boolean).length,w0:alignWords(),initial:Math.round(alignRead().medMs)};
+      {const a=SMP.buf.getChannelData(0);let pk=0,ss=0;for(let i=0;i<a.length;i++){pk=Math.max(pk,Math.abs(a[i]));ss+=a[i]*a[i]}o.pk=pk;o.rms=Math.sqrt(ss/a.length)}
       alignNudge(Math.round(sr*0.045));o.off=Math.round(alignRead().medMs);o.wOff=alignWords();
       o.auto=alignAuto();o.after=Math.round(alignRead().medMs);
       DIG.bpm=S.bpm*1.02;DIG.candsBpm=DIG.bpm;alignMoved();o.slope0=alignRead().slope;alignAuto();o.bpmBack=Math.abs(DIG.bpm-S.bpm)<0.8;o.afterDrift=Math.round(alignRead().medMs);
@@ -881,6 +882,7 @@ async def sampler_align_and_cues(b, url):
       cueSlotsClear();o.unbuilt=!DIG.slots&&SMP.buf.length===nPlain;
       S.smpPage='cues';S.cueBuild=true;drawKnobs('sample');o.slotBtns=document.querySelectorAll('#wknobs .cueslot').length;o.buildFit=document.scrollingElement.scrollHeight<=innerHeight+1;S.cueBuild=false;drawKnobs('sample');o.pads=document.querySelectorAll('#wknobs .cuepad').length;o.fit=document.scrollingElement.scrollHeight<=innerHeight+1;stop();return o}''')
     check(not r['beatless'] and r['cues0'] == 3, f"3 cuts are cues A-C: {r}")
+    check(abs(r['initial']) <= 8 and r['pk'] <= 0.951 and 0.05 < r['rms'] < 0.45, f"the cut arrives aligned ({r['initial']} ms) and level-matched (peak {r['pk']:.2f}, rms {r['rms']:.2f}): {r}")
     check(r['off'] <= -35 and abs(r['after']) <= 8, f"45 ms off is read ({r['off']} ms) and put back ({r['after']} ms): {r}")
     check(r['bpmBack'] and abs(r['afterDrift']) <= 10, f"a tempo 2 % off is bent back: {r}")
     check(r['tabs'] == 'SOUND,RHYTHM,ALIGN,CUES,TOOLS' and abs(r['tap']) <= 8, f"tabs and tap-to-snap: {r}")
