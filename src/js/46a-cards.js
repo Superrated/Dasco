@@ -1193,16 +1193,23 @@ function card(p, free) {
           return 0.35 + 0.65 * (g >= lo ? 1 : Math.exp(-Math.pow((lo - g) / 0.2, 2)));
         };
       /* v1.424 the hooks made from the bassline come from bassCard (47-groove.js), one in every deal that fits the bass */
+      /* GRAMMAR CARDS (2026-12-21, Wim: "add 50 hooks"): the grammar-written cards only deal in their own world
+         (gramDealOk) and together come round about one deal in four there (GRAM_SHARE), the rest as before */
       const ok = HOOK_LIB.map((H, i) => i).filter(
-          i => hookDealOk(i) && !HOOK_LIB[i].shadow
+          i => hookDealOk(i) && !HOOK_LIB[i].shadow && gramDealOk(HOOK_LIB[i])
         ),
-        wt = i => {
+        wt0 = i => {
           const H = HOOK_LIB[i],
             n = (H.ev || []).length || 12;
           /* batch 2: MELODY/LINE were 4.5% of candidates; LINE hooks rated +0.41 stars */
           const rw = { MELODY: 0.75, LINE: 0.9, ARP: 0.45, CHOP: 0.65, STAB: 0.8, CALL: 0.9, PIANO: 0.8 }[H.r] ?? 1;
           return (rw / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * landFit(H);
         },
+        W0 = new Map(ok.map(i => [i, wt0(i)])),
+        gSum = ok.reduce((a, i) => a + (HOOK_LIB[i].gram ? W0.get(i) : 0), 0),
+        oSum = ok.reduce((a, i) => a + (HOOK_LIB[i].gram ? 0 : W0.get(i)), 0),
+        gK = gSum > 0 && oSum > 0 ? (GRAM_SHARE / (1 - GRAM_SHARE)) * (oSum / gSum) : 1,
+        wt = i => W0.get(i) * (HOOK_LIB[i].gram ? gK : 1),
         tw = ok.reduce((a, i) => a + wt(i), 0);
       let rr = Math.random() * tw,
         h = ok[ok.length - 1];
@@ -1353,7 +1360,7 @@ function applyCard(c) {
   regen(c.p);
   /* strings made from the hook are made again from the new hook */
   if (c.p === 'lead' && S.players.hstr && S.players.hstr.spec && S.players.hstr.spec.fromHook && !S.players.hstr.kept) regen('hstr');
-  if (c.p === 'lead' && c.f && c.f.grown) P.kept = true; /* editable/save-own like a written hook */
+  if (c.p === 'lead' && c.f && (c.f.grown || c.f.gram)) P.kept = true; /* editable/save-own like a written hook (FRESH grammar cards too) */
   if (false) {
   } else {
     S.walk.cur[c.p] = c;
@@ -1436,6 +1443,11 @@ function pickCard(c) {
   }
   if (again && c.f && c.f.grown && !S.wTweak) {
     grownRegrow(c);
+    return;
+  }
+  /* 2026-12-21 a second tap on the playing FRESH grammar card writes another line */
+  if (again && c.f && c.f.gram && c.f.hookEv && !S.wTweak) {
+    gramRegrow(c);
     return;
   }
   if (again) {

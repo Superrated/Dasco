@@ -2678,6 +2678,49 @@ const TODAY = [
     only: 'gdown',
     sides: [true, false],
     grv: 'f152'
+  },
+  /* GRAMMAR HOOKS DEALT (2026-12-21, Wim: "Do both. Add 50 hooks." / "in all genres"): 50 grammar cards joined HOOK_LIB
+     and deal in every world about one hook pick in four (21d-hook-gram-live.js, GRAM_DEAL_OFF). Each item: one of the
+     new library cards (it fills itself, fill: 1) vs the groove's own dealt hook, fresh f146 f128 f127 f93. */
+  {
+    id: 'gramdeal-f146-italo',
+    g: 'GRAMMAR HOOKS',
+    t: 'GRAMMAR CARD · ITALO: CHROME RIFF',
+    q: 'A fresh ITALO groove. One side plays its own dealt hook; the other one of the 50 new grammar cards, a riff that comes back with a few notes slipping. Same sound, same band. Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f146',
+    cand: 'CHROME RIFF'
+  },
+  {
+    id: 'gramdeal-f128-italo',
+    g: 'GRAMMAR HOOKS',
+    t: 'GRAMMAR CARD · ITALO: CASSETTE LINE',
+    q: 'A fresh ITALO groove. One side plays its own dealt hook; the other a new grammar card, a sung-style line. Same sound, same band. Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f128',
+    cand: 'CASSETTE LINE'
+  },
+  {
+    id: 'gramdeal-f127-live',
+    g: 'GRAMMAR HOOKS',
+    t: 'GRAMMAR CARD · LIVE: VELVET LINE',
+    q: 'A fresh LIVE groove. One side plays its own dealt hook; the other a new grammar card, a sung-style line. Same sound, same band. Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f127',
+    cand: 'VELVET LINE'
+  },
+  {
+    id: 'gramdeal-f93-french',
+    g: 'GRAMMAR HOOKS',
+    t: 'GRAMMAR CARD · HOUSE: GOLDEN LINE',
+    q: 'A fresh HOUSE groove (the grammar cards now deal in every style). One side plays its own dealt hook; the other a new grammar card written for live disco, a sung-style line. Same sound, same band. Which groove would you rather hear again?',
+    kind: 'hookgen',
+    sides: [true, false],
+    grv: 'f93',
+    cand: 'GOLDEN LINE'
   }
 ];
 
@@ -2956,7 +2999,11 @@ const TODAY_KEEP = [
   'touch-both-f144-french' /* TOUCH (2026-12-21): velocity moves the tone, no two notes the same; f148 f143 f144 */,
   'body-f141-french',
   'body-f151-live',
-  'gdown-f152-italo' /* BASS BODY + GUITAR DOWN (2026-12-21): f141 f151 f152 */
+  'gdown-f152-italo' /* BASS BODY + GUITAR DOWN (2026-12-21): f141 f151 f152 */,
+  'gramdeal-f146-italo',
+  'gramdeal-f128-italo',
+  'gramdeal-f127-live',
+  'gramdeal-f93-french' /* GRAMMAR HOOKS DEALT (2026-12-21): f146 f128 f127 f93 */
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -3007,7 +3054,12 @@ const TODAY_NOW = [
   /* BASS BODY + GUITAR DOWN (2026-12-21) */
   'body-f141-french',
   'body-f151-live',
-  'gdown-f152-italo'
+  'gdown-f152-italo',
+  /* GRAMMAR HOOKS DEALT (2026-12-21): a new grammar card vs the dealt hook */
+  'gramdeal-f146-italo',
+  'gramdeal-f128-italo',
+  'gramdeal-f127-live',
+  'gramdeal-f93-french'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

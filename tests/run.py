@@ -243,9 +243,10 @@ async def libraries_have_their_sizes(b, url):
     # BASS_LIB (BASS_CLOSE) and this expectation was never updated; 124 is the census
     # of the shipped library (literal + BASS_ADD + BASS_CLOSE), verified on v1.820.
     # v1.826: lead 86 -> 94 — v1.825 appended 8 breathing MELODY cards (50–75% rest) on purpose.
+    # 2026-12-21: lead 94 -> 144 — GRAMMAR HOOKS: 50 grammar cards appended (25 ITALO, 25 LIVE; dealt only in their world).
     # v1.828: keys 70 -> 72 — SUS VAMP and FUNK VAMP appended (progression steering).
     # 2026-12-18: bass 124 -> 126 — THE BASS CARD REWRITE appended two pinned pumps to ITALO OCTAVES.
-    want = {'drums': 41, 'keys': 82, 'perc': 27, 'lead': 94, 'hstr': 62, 'bass': 126, 'packs': 11}  # keys 74: v1.982 TWO-FIVE HOME and DEEP DESCENT appended (stage C2); 82: SCALE DEAL stage 2, eight major-home cards
+    want = {'drums': 41, 'keys': 82, 'perc': 27, 'lead': 144, 'hstr': 62, 'bass': 126, 'packs': 11}  # keys 74: v1.982 TWO-FIVE HOME and DEEP DESCENT appended (stage C2); 82: SCALE DEAL stage 2, eight major-home cards
     check(r == want, f'library sizes {r} != {want}')
 
 @test

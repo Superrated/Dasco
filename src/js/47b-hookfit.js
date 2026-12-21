@@ -8,6 +8,7 @@
 const dealHookRole = c => {
   if (!c || c.p !== 'lead') return null;
   if (c.f && c.f.grown) return 'LINE';
+  if (c.f && c.f.gram && c.f.gramR) return c.f.gramR;
   if (c.f && c.f.kind === 'arp') return 'ARP';
   const H = c.f && hookOf(c.f);
   return H ? H.r : null;
@@ -49,7 +50,7 @@ function dealQuotaFix(p, out, C) {
   const role = dealHookRole,
     isMel = c => ['MELODY', 'LINE'].includes(role(c)),
     isMelEq = c => ['MELODY', 'LINE', 'PIANO', 'CHOP'].includes(role(c)),
-    swappable = c => c && !c.mine && !c.mem && !(c.f && c.f.grown),
+    swappable = c => c && !c.mine && !c.mem && !(c.f && (c.f.grown || (c.f.gram && c.f.hookEv))),
     sndFree = c => !out.some(o => o !== c && o.snd === c.snd);
   /* v1.751 ENGINE CONFLICTS 5: presence is an invariant of this repair, not a hope.
      A candidate the dealer vetoed (busyClash) never comes back through the pool branch

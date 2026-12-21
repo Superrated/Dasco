@@ -1029,7 +1029,7 @@ function drawKnobs(p) {
         ensureAudio();
         hookNewNotes();
         if (!S.playing) start();
-        sgtSay('Same rhythm, new notes.');
+        sgtSay(gramWorld() && !GRAM_NEWNOTES_OFF ? 'A fresh line, written for your chords.' : 'Same rhythm, new notes.');
       }),
       kchip('act', '', '🎤 HUM IT', () => {
         ensureAudio();

@@ -280,7 +280,7 @@ function rfitPutHook(c) {
   S.hookTone = c.snd;
   if (S.walk && S.walk.cur) S.walk.cur.lead = c;
   regen('lead');
-  if (c.f && c.f.grown) P.kept = true;
+  if (c.f && (c.f.grown || c.f.gram)) P.kept = true;
 }
 /* the judge's hook score for card c in the band as it stands (null: no score) */
 function rfitHookScore(c) {

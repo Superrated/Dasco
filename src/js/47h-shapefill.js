@@ -101,9 +101,10 @@ function shapeRub(s, m) {
 }
 /* THE FILL. pat: patFor's finished lead pattern (64 steps). Returns pat itself when nothing applies. */
 function shapeFill(pat) {
-  if (!SHAPEFILL_ON || !pat || pat.length < 64 || typeof chordAt !== 'function') return pat;
+  if (!pat || pat.length < 64 || typeof chordAt !== 'function') return pat;
   const H = shapeFillCard();
-  if (!H) return pat;
+  /* 2026-12-21 a grammar card (fill: 1) is always filled: it was ranked and heard that way */
+  if (!H || !(SHAPEFILL_ON || H.fill)) return pat;
   const P = S.players.lead,
     fp = chtrackFingerprint() + '|' + H.n,
     M = P._sf || (P._sf = new WeakMap()),

@@ -146,6 +146,8 @@ function slotSheet(k, after) {
    bar repeats the first bar's notes: a hook is short and repeats.
    HUM IT: four clicks and your starting note, then you hum or sing two bars. Every 16th is pitch-tracked, snapped to the key and turned into hook notes. */
 function hookNewNotes() {
+  /* 2026-12-21 in ITALO and LIVE a whole new grammar line (21d-hook-gram-live.js); elsewhere the old way below */
+  if (typeof gramNewNotes === 'function' && gramNewNotes()) return;
   const P = S.players.lead;
   if (!P) return;
   pushHist('lead');

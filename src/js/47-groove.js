@@ -158,7 +158,8 @@ function patFor(p, which) {
 }
 /* PHASE 4b SHAPE FILLER (47h-shapefill.js): the hook's finished pattern, its pitches written for this groove's own
    scale and chords when SHAPEFILL_ON (cached against the chord track there); every other part passes through */
-const shapeOut = (p, out) => (p === 'lead' && typeof SHAPEFILL_ON !== 'undefined' && SHAPEFILL_ON ? shapeFill(out) : out);
+/* 2026-12-21 shapeFill decides itself: SHAPEFILL_ON for every card, or a card marked fill (the 50 grammar cards) */
+const shapeOut = (p, out) => (p === 'lead' && typeof shapeFill === 'function' ? shapeFill(out) : out);
 const dropCache = p => {
   if (S.players[p]) S.players[p]._c = null;
 };
@@ -1759,11 +1760,15 @@ function hookGenSide(x, on) {
   const P = S.players && S.players.lead,
     G = typeof TODAY_GROOVES !== 'undefined' && TODAY_GROOVES[x.grv],
     P0 = G && G.players && G.players.lead,
-    H = on && HOOK_GEN.find(c => c.n === x.cand);
+    H = on && (HOOK_GEN.find(c => c.n === x.cand) || HOOK_LIB.find(c => c.gram && c.n === x.cand));
   if (!P || !P0 || (on && !H)) return;
   if (on) {
     const kn = (P0.spec && P0.spec.kn) || {};
-    P.spec = { kind: 'riff', hook: 0, hookN: H.n, hookGen: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0, kn: { ...kn } };
+    const li = H.gram ? HOOK_LIB.indexOf(H) : -1;
+    P.spec =
+      li >= 0
+        ? { kind: 'riff', hook: li, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0, kn: { ...kn } }
+        : { kind: 'riff', hook: 0, hookN: H.n, hookGen: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0, kn: { ...kn } };
     P.kept = false;
     P.mor = null;
     dropCache('lead');
@@ -2085,6 +2090,13 @@ function dealPass(p) {
       );
       if (gc) out[gSlot] = gc;
     }
+    /* 2026-12-21 FRESH (Wim: "I want a generated grammar hook card"): one card written on the spot by the grammar in
+       every hook deal (21d-hook-gram-live.js), in the second card's place, never over a GROWN card */
+    if (p === 'lead' && out.length >= 2 && typeof gramCard === 'function') {
+      const fSlot = out[1] && out[1].f && out[1].f.grown ? 0 : 1,
+        fc = gramCard(out.map(c => c.snd));
+      if (fc) out[fSlot] = fc;
+    }
     dealQuotaFix(p, out, C);
     /* v1.462 MADE FROM THE BASSLINE, for guitar and strings too: every deal holds one card that plays off your bass (in the third card's place).
        Guitar: DOUBLES THE BASS (the bassline as single notes, two octaves up, the classic disco unison) or BASS CHOPS (muted strokes on the bass's
@@ -2255,7 +2267,7 @@ function dealPass(p) {
          after this point can undo it. */
       for (const c of out) {
         if (!HOOKCORP_OLD) break; /* v1.787: no stamped rest bars — written hooks play as written */
-        if (!c.f || c.mine || c.mem || c.f.grown || fromBass(c) || c.f.kind === 'arp') continue;
+        if (!c.f || c.mine || c.mem || c.f.grown || c.f.gram || fromBass(c) || c.f.kind === 'arp') continue;
         if (perBar(c) < 3) continue;
         {
           /* v1.778 CORPUS FIX: hook rest bars were the single biggest gap in the app — 3-18%

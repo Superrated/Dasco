@@ -9,7 +9,7 @@ export const files = ['00-core.js']; /* the runner needs a declared prefix; the 
 export const expose = [];
 
 /* deal a groove, find a chord change, and return the pieces every test needs (as JSON) */
-const SETUP = `(()=>{BED_OFF=true;/* the deal this test was built on, before THE GLUE's bed */let rs=777;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
+const SETUP = `(()=>{BED_OFF=true;/* the deal this test was built on, before THE GLUE's bed */GRAM_DEAL_OFF=true;/* and before the grammar cards */let rs=777;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
   for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
   S.strFollowOff=false;S.follow=S.follow||{};delete S.follow.hstr;
   buildChordTrack();
