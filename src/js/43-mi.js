@@ -230,7 +230,14 @@ const PACK_AIR = packTab('air'),
     S.pack && PACK_AIR[S.pack] && (p === 'keys' || p === 'lead' || p === 'hstr' || p === 'chank')
       ? PACK_AIR[S.pack]
       : 1;
-const lpfEff = p => Math.round(Math.min(18000, lpfHz(p) * ((LPMUL[p] || {})[sndId(p)] || 1) * packAir(p)));
+/* UI audit Phase 3 (2026-12-21): FILT_OLD is the TODAY A/B switch (filtrange items in
+   48b-tonight.js) — it clamps the effective cutoff back to the old ranges (bass top 2.5 kHz,
+   drums bottom 500 Hz) so Wim can judge the new extremes against them. Off in the app */
+let FILT_OLD = false;
+const lpfEff = p => {
+  const hz = Math.round(Math.min(18000, lpfHz(p) * ((LPMUL[p] || {})[sndId(p)] || 1) * packAir(p)));
+  return FILT_OLD ? (p === 'bass' ? Math.min(hz, 2500) : p === 'drums' ? Math.max(hz, 500) : hz) : hz;
+};
 /* FILTER MOVES THE LADDER (2026-12-18, Wim: "Yes that seems like the way to go"; TODAY flad). On a hook sound that plays
    through the worklet's ladder, the TWEAK FILTER knob now moves the ladder's own cutoff (the Moog-style sweep: the
    resonance and the filter envelope ride along) instead of only the channel low-pass after the voice. The knob still

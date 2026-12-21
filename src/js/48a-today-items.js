@@ -2805,6 +2805,47 @@ const TODAY = [
     kind: 'stays',
     sides: [true, false],
     grv: 'f167'
+  },
+  /* UI AUDIT PHASE 3 (2026-12-21): the knob ranges grew — the bass FILTER opens to ~5 kHz
+     (was 2.5 kHz), the drums FILTER closes to ~200 Hz (was 500 Hz) and master AIR reaches
+     +4 dB (was 0). Playback-time A/Bs: the item parks the control where the ranges differ
+     (x.filtPin / x.mstAir, applied in tnSetup) and FILT_OLD / AIR_OLD clamps it back to the
+     old range on the other side. Wim's ear decides whether the new extremes stay */
+  {
+    id: 'filt-bass-top',
+    g: 'BASS',
+    t: 'BASS FILTER · WIDE OPEN',
+    q: 'Same groove both sides, the bass FILTER parked wide open for the whole play. On one side it opens to 5 kHz — the click and string top on the bass. On the other it stops where it used to, at 2.5 kHz. Listen to the top of the bass: which side sits better?',
+    kind: 'filtrange',
+    sides: [true, false],
+    sideNames: ['OPEN TO 5K', 'STOPS AT 2.5K'],
+    seed: 4242,
+    pack: 'french',
+    filtPin: { p: 'bass', hz: 5000 }
+  },
+  {
+    id: 'filt-drums-bottom',
+    g: 'DRUMS',
+    t: 'DRUM FILTER · UNDERWATER',
+    q: 'Same groove both sides, the drum FILTER parked at the very bottom for the whole play. On one side it closes to 200 Hz — the filter-house underwater kit. On the other it stops where it used to, at 500 Hz. Listen to the kit sink: which side would you use?',
+    kind: 'filtrange',
+    sides: [true, false],
+    sideNames: ['DOWN TO 200', 'STOPS AT 500'],
+    seed: 5151,
+    pack: 'paris',
+    filtPin: { p: 'drums', hz: 200 }
+  },
+  {
+    id: 'air-top',
+    g: 'MASTER',
+    t: 'MASTER AIR · PAST THE REFERENCE',
+    q: 'Same groove both sides, MASTER AIR pushed near the top for the whole play. On one side AIR can add sparkle past the reference tune, up to +4 dB. On the other it stops at the reference, as it used to. Listen over the whole mix: which top end do you want?',
+    kind: 'airrange',
+    sides: [true, false],
+    sideNames: ['ADDS AIR', 'AS BEFORE'],
+    seed: 4113,
+    pack: 'philly',
+    mstAir: 0.92
   }
 ];
 
@@ -3095,7 +3136,10 @@ const TODAY_KEEP = [
   'rock-last-f121-live',
   'rock-all-f147-french' /* ROCKS OVER THE BASS (2026-12-21): f120 f121 f147 */,
   'stays-riff-f156-french',
-  'stays-chop-f167-italo' /* STAYS / RIDES (2026-12-21): f156 f167 */
+  'stays-chop-f167-italo' /* STAYS / RIDES (2026-12-21): f156 f167 */,
+  'filt-bass-top',
+  'filt-drums-bottom',
+  'air-top' /* UI AUDIT PHASE 3 (2026-12-21): the new filter / AIR extremes */
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
@@ -3162,7 +3206,11 @@ const TODAY_NOW = [
   'rock-all-f147-french',
   /* STAYS / RIDES (2026-12-21) */
   'stays-riff-f156-french',
-  'stays-chop-f167-italo'
+  'stays-chop-f167-italo',
+  /* UI AUDIT PHASE 3 (2026-12-21): the new filter and AIR extremes, Wim's ear */
+  'filt-bass-top',
+  'filt-drums-bottom',
+  'air-top'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

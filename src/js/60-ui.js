@@ -706,10 +706,17 @@ function mixFoot() {
    Every slider shows its value and snaps to centre. v1.751: centre is the REFERENCE TUNE,
    not neutral — applyMaster deliberately runs BASS -2 dB and AIR -5 dB at centre (the v1.0
    mastering match), and the readouts now show the dB actually applied instead of 0.0 */
+/* UI audit Phase 3 (2026-12-21): AIR runs −6 to +4 dB — it could only darken before (its top
+   was the reference itself). The centre stays the reference tune (−5 dB), so the scale is
+   kinked at the middle: 1 dB of travel below centre, 9 dB above. Old grooves are mapped on
+   load (knobV2 in 46f-grooves.js) so their saved dB survives; AIR_OLD is the TODAY A/B
+   switch (airrange items) that puts the old curve back */
+let AIR_OLD = false;
+const airDb = v => (v <= 0.5 ? -5 - (0.5 - v) * 2 : -5 + (v - 0.5) * 18);
 const MST_SLIDERS = [
   ['loud', 'LOUDNESS', v => ((v - 0.5) * 12).toFixed(1) + ' dB', 0.5],
   ['bass', 'BASS', v => ((v - 0.5) * 12 - 2).toFixed(1) + ' dB', 0.5],
-  ['air', 'AIR', v => ((v - 0.5) * 10 - 5).toFixed(1) + ' dB', 0.5],
+  ['air', 'AIR', v => airDb(v).toFixed(1) + ' dB', 0.5],
   ['width', 'WIDTH', v => Math.round(v * 100) + '%', 0.5],
   ['pump', 'PUMP', v => Math.round(v * 100) + '%', 0.2],
   ['tape', 'GRIT', v => Math.round(v * 100) + '%', 0.3],
@@ -1025,8 +1032,10 @@ function applyMaster() {
   );
   if (M.mBass) M.mBass.gain.setTargetAtTime((mst('bass') - 0.5) * 12 - 2 + mixc('bassShelf'), t, 0.05);
   /* v1.0 reference check (23 songs): the top end measured hot, so AIR runs -5 dB at centre
-     (the readout shows the applied value; an old comment here claimed centre was 0 dB) */ if (M.air)
-    M.air.gain.setTargetAtTime((mst('air') - 0.5) * 10 - 5, t, 0.05);
+     (the readout shows the applied value; an old comment here claimed centre was 0 dB).
+     UI audit Phase 3: airDb stretches the top to +4 (see MST_SLIDERS); AIR_OLD is the TODAY
+     A/B switch and restores the old −10..0 curve for its items only */ if (M.air)
+    M.air.gain.setTargetAtTime(AIR_OLD ? (mst('air') - 0.5) * 10 - 5 : airDb(mst('air')), t, 0.05);
   if (M.widen) M.widen.gain.setTargetAtTime((0.3 * mst('width')) / 0.5, t, 0.05);
 }
 /* v0.237: one list of everything a song keeps (SONG_KEYS) plus a few app settings, saved and restored the same way */

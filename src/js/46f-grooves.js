@@ -62,6 +62,7 @@ const SONG_KEYS = [
   'follow',
   'gtrShape',
   'gtrAmp',
+  'knV' /* UI audit Phase 3: the knob-value mapping stamp (knobV2 above) */,
   'mst',
   'voxDb',
   'blkSet',
@@ -323,6 +324,41 @@ function strKeepOld(o) {
   k.v1 = 1;
   if (k.runs == null) k.runs = 0.2;
   if (k.db == null) k.db = 5;
+  return o;
+}
+/* UI AUDIT PHASE 3 (2026-12-21) knobV2: the knob stores whose meaning moved with the knob
+   fixes, mapped on load so a groove saved before them sounds the same. Stamped knV
+   (SONG_KEYS), so the mapping runs once per groove. Two stores moved:
+   - the guitar WAH split into a sweep amount ('wah') and a SYNC switch ('wahsync'): the old
+     single value was off up to 0.04, a sweep of value / 0.55 up to 0.55, sync at full past it.
+   - master AIR's slider scale: −10..0 dB became −6..+4 dB with the centre still at −5 dB;
+     the saved dB is kept (below −6 the new scale cannot reach, so the darkest old masters
+     land on −6).
+   Everything else in Phase 3 keeps its stored meaning by design: switches write mid-band
+   values into the same stores, the centre-home stores are signed amounts whose old 0..1 is
+   the adding half, and RING stores the multiplier / LEVEL the dB themselves */
+function knobV2(o) {
+  if (!o || o.knV === 2) return o;
+  o.knV = 2;
+  const c = o.kn && o.kn.chank;
+  if (c && c.wah != null && c.wahsync == null) {
+    const w = c.wah;
+    if (w > 0.55) {
+      c.wahsync = 1;
+      c.wah = 1;
+    } else if (w > 0.04) {
+      c.wahsync = 0;
+      c.wah = Math.round((w / 0.55) * 100) / 100;
+    } else {
+      c.wahsync = 0;
+      c.wah = 0;
+    }
+  }
+  if (o.mst && o.mst.air != null) {
+    const db = (o.mst.air - 0.5) * 10 - 5;
+    o.mst.air =
+      Math.round((db <= -5 ? clamp(0.5 - (-5 - db) / 2, 0, 0.5) : clamp(0.5 + (db + 5) / 18, 0.5, 1)) * 1000) / 1000;
+  }
   return o;
 }
 function crateLoad(i) {

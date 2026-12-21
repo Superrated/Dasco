@@ -668,7 +668,7 @@ function bringBack() {
     quiet(e);
   }
   if (!x) return;
-  Object.assign(S, strKeepOld(JSON.parse(JSON.stringify(x.s))));
+  Object.assign(S, strKeepOld(knobV2(JSON.parse(JSON.stringify(x.s)))));
   if (x.s.dealt == null) delete S.dealt; /* 2026-12-15 as grooveApply: a parked groove without a dealt snapshot clears the one on screen */
   S.loopName = x.name;
   try {

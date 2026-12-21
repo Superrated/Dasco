@@ -11,8 +11,10 @@
      (hook/strings/keys/guitar) moves or drops one. The guitar pass's log (__gpassLog) is
      drained too: its call sites gate on mayAlter(e) like the others, and this test is the
      proof that the gate holds for chank accidents (added 2026-12-20, step-5 verification).
-   - THE KNOB: the PLAY (notes) page of each pitched layer carries exactly [.., MUTATE, ..]
-     as its fifth knob; drums/perc have none; the knob round-trips through S.kn. */
+   - THE KNOB: the MAIN (notes) page of each pitched layer carries MUTATE once, just before
+     LEVEL; drums/perc have none; the knob round-trips through S.kn. (The page lists below are
+     the Phase 2 sort — FILTER first, pattern knobs, MUTATE, LEVEL last; the count of five this
+     test once asserted was the pre-Phase-2 page and went stale at v2.043.) */
 import assert from 'node:assert/strict';
 import { loadWholeApp, evalIn } from '../harness.mjs';
 
@@ -236,9 +238,16 @@ export function register(t) {
           return JSON.stringify(out)})()`
       )
     );
+    const MAIN = {
+      bass: ['FILTER', 'BUSY', 'PUSH', 'WALK', 'OCTAVE', 'MUTATE', 'LEVEL'],
+      keys: ['FILTER', 'BUSY', 'PUSH', 'CHOP', 'MUTATE', 'LEVEL'],
+      chank: ['FILTER', 'BUSY', 'FILLS', 'MUTATE', 'LEVEL'],
+      lead: ['FILTER', 'BUSY', 'PUSH', 'VARY', 'OCTAVE', 'MUTATE', 'LEVEL'],
+      hstr: ['FILTER', 'RUNS', 'VOICING', 'MOTION', 'OCTAVE', 'MUTATE', 'LEVEL']
+    };
     for (const p of PARTS) {
-      assert.equal(r[p].filter(l => l === 'MUTATE').length, 1, p + ' PLAY page carries MUTATE once: ' + r[p].join(','));
-      assert.equal(r[p].length, 5, p + ' PLAY page has five knobs: ' + r[p].join(','));
+      assert.equal(r[p].filter(l => l === 'MUTATE').length, 1, p + ' MAIN page carries MUTATE once: ' + r[p].join(','));
+      assert.deepEqual(r[p], MAIN[p], p + ' MAIN page is the Phase 2 sort: ' + r[p].join(','));
       assert.equal(r[p][r[p].length - 1], 'LEVEL', p + ' LEVEL stays last: ' + r[p].join(','));
     }
     assert.ok(!r.drums.includes('MUTATE') && !r.perc.includes('MUTATE'), 'no MUTATE on drums/perc');

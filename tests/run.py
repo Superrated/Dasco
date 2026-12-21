@@ -733,8 +733,9 @@ async def kit_sound_screen(b, url):
 @test
 async def tweak_finetunes(b, url):
     """Tweak fine-tunes (Wim's picks, v1.792): double-tap returns a dial to its AS-MADE value — the knob's own default,
-    not a blanket 0.5 (LEVEL's home is 0.8 = 0 dB) — with a soft detent there while dragging; stepped knobs (OCTAVE,
-    perc PITCH) land on their steps; a gold dot marks changed knobs, on the knob and on its page tab; KIT SOUND dials
+    not a blanket 0.5 (LEVEL's home is 0.75 = 0 dB since UI audit Phase 3) — with a soft detent there while dragging;
+    stepped knobs (perc PITCH) land on their steps; OCTAVE is a 3-way switch since Phase 3 (a tap steps it, and it
+    always lands on a step); a gold dot marks changed knobs, on the knob and on its page tab; KIT SOUND dials
     follow the same rules with 0.5 as home."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
@@ -756,8 +757,11 @@ async def tweak_finetunes(b, url):
       const L=knobEl('LEVEL');o.lDot=dot(L);
       tap2(L.querySelector('.dial'));await w(60);
       o.lHome=Math.abs(kn('bass','db',0))<0.01&&!dot(knobEl('LEVEL'));
-      S.kPg={bass:'mix'};drawKnobs('bass');await w(120);
-      drag(knobEl('OCTAVE').querySelector('.dial'),-30);await w(60);
+      S.kPg={bass:'notes'};drawKnobs('bass');await w(120);
+      /* UI audit Phase 3: OCTAVE is a switch on MAIN (Phase 2 moved it there; it was a dial on
+         MIX when this test was written) — one tap steps it to the next of low / mid / high */
+      const oc=knobEl('OCTAVE');o.octSw=!!(oc&&oc.querySelector('.swbox'));
+      if(oc)oc.querySelector('.swbox').click();await w(60);
       o.oct=(kn('bass','oct',0)+1)/2;
       S.kPg={perc:'sound'};drawKnobs('perc');await w(120);
       drag(knobEl('PITCH').querySelector('.dial'),-45);await w(60);
@@ -773,9 +777,83 @@ async def tweak_finetunes(b, url):
     check(r['fClean'] and r['fDot'] and r['fTab'] and r['fMoved'], f"FILTER: clean at rest, dot + tab dot after a drag: {r}")
     check(r['fHome'], f"FILTER double-tap returns to as made: {r}")
     check(r['lDot'] and r['lHome'], f"LEVEL double-tap lands on 0 dB (its home), not 0.5: {r}")
-    check(r['oct'] in (0, 0.5, 1), f"OCTAVE lands on a step: {r}")
+    check(r['octSw'] and r['oct'] in (0, 0.5, 1), f"OCTAVE is a switch and lands on a step: {r}")
     check(abs(r['pt'] * 8 - round(r['pt'] * 8)) < 0.02, f"perc PITCH lands on the semitone grid: {r}")
     check(r['kDot'] and r['kHome'], f"KIT SOUND: dot after a drag, double-tap home: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def knob_value_mapping(b, url):
+    """UI audit Phase 3 (2026-12-21): the knob stores whose meaning moved are mapped on load
+    (knobV2) so old grooves sound the same — the WAH split and the master AIR scale — and the
+    stores that kept their meaning (the signed centre-home amounts, RING's multiplier, LEVEL's
+    dB) round-trip through their new dials. The filter ranges are the dial's reach only, and
+    FILT_OLD (the TODAY A/B switch) clamps the effective cutoff back to the old ranges."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      const o={};
+      /* WAH: the load mapping (the old single value -> sweep amount + SYNC switch) */
+      const m1=knobV2({kn:{chank:{wah:0.8}}});o.wahSync=m1.kn.chank.wahsync===1&&m1.kn.chank.wah===1;
+      const m2=knobV2({kn:{chank:{wah:0.3}}});o.wahSweep=m2.kn.chank.wahsync===0&&Math.abs(m2.kn.chank.wah-0.3/0.55)<0.01;
+      const m3=knobV2({kn:{chank:{wah:0.02}}});o.wahOff=m3.kn.chank.wahsync===0&&m3.kn.chank.wah===0;
+      o.wahStamp=knobV2(m1)===m1&&m1.knV===2;
+      /* the engine reads an un-mapped store exactly as the old knob played it */
+      S.kn={chank:{wah:0.8}};o.rawSync=wahSync()===true&&wahAmt()===1;
+      S.kn={chank:{wah:0.3}};o.rawSweep=wahSync()===false&&Math.abs(wahAmt()-0.3/0.55)<0.001;
+      S.kn={chank:{wah:0.3,wahsync:0}};o.newSweep=Math.abs(wahAmt()-0.3)<0.001;
+      /* AIR: the saved dB survives the new scale; the centre does not move; the bottom clamps */
+      const a1=knobV2({mst:{air:0.75}});o.airDb=Math.abs(airDb(a1.mst.air)-(-2.5))<0.06;
+      const a2=knobV2({mst:{air:0.5}});o.airCtr=a2.mst.air===0.5&&airDb(0.5)===-5;
+      const a3=knobV2({mst:{air:0}});o.airClamp=a3.mst.air===0&&airDb(0)===-6&&airDb(1)===4;
+      /* LEVEL: the store is the dB; the dial now runs -18..+6 with 0 dB at 0.75 */
+      applyCard(dealPass('bass')[0]);
+      const LV=knobsFor('bass').find(k=>k.l==='LEVEL');
+      LV.set(0.75);o.lvHome=kn('bass','db',0)===0;
+      LV.set(1);o.lvTop=kn('bass','db',0)===6;
+      LV.set(0);o.lvOff=kn('bass','db',0)===-60;
+      setKn('bass','db',-12);o.lvPos=Math.abs(LV.get()-0.25)<0.001;
+      /* centre-home drums: the store is a signed amount, the dial centres on as made */
+      const GH=knobsFor('drums').find(k=>k.l==='GHOSTS');
+      setKn('drums','ghost',0);o.ghHome=GH.get()===0.5;
+      GH.set(0.75);o.ghAdd=kn('drums','ghost',0)===0.5;
+      GH.set(0);o.ghNone=kn('drums','ghost',0)===-1;
+      o.thinAll=[...Array(64).keys()].every(s=>dThin(-1,s,7));
+      const th=[...Array(64).keys()].filter(s=>dThin(-0.5,s,7)).length;o.thinHalf=th>16&&th<48;
+      o.thinPos=![...Array(64).keys()].some(s=>dThin(0.5,s,7));
+      /* switches write the middle of the old band; the word follows the stored value */
+      const BP=knobsFor('bass').find(k=>k.l==='PUSH');
+      o.swPush=!!BP.sw&&BP.sw.length===3;BP.set(BP.sw[2].v);o.swPushV=kn('bass','push',0)===0.75&&BP.show(0.75)==='syncopated';
+      const HV=knobsFor('hstr').find(k=>k.l==='VOICING');o.swVoic=!!HV.sw&&HV.sw.length===3;
+      const VA=knobsFor('lead').find(k=>k.l==='VARY');o.swVary=!!VA.sw&&VA.sw.length===4;
+      /* RING + the WAH pair live on the guitar's PATTERN page */
+      S.kPg={chank:'sound'};
+      const SY=knobsFor('chank').find(k=>k.l==='SYNC');o.swSync=!!SY.sw&&SY.sw.length===2&&!!knobsFor('chank').find(k=>k.l==='WAH');
+      const RG=knobsFor('chank').find(k=>k.l==='RING');
+      setKn('chank','ring',1);o.ringCtr=Math.abs(RG.get()-0.5)<0.001;
+      RG.set(0);o.ringLo=Math.abs(kn('chank','ring',1)-0.4)<0.001;
+      RG.set(1);o.ringHi=Math.abs(kn('chank','ring',1)-4)<0.001;
+      /* GLIDE: the dial centres on the role's own glide; its ends are none and full */
+      S.kPg={lead:'sound'};applyCard(dealPass('lead')[0]);
+      const GL=knobsFor('lead').find(k=>k.l==='GLIDE'),home=(HOOK_GLIDE[hookRole()]||0);
+      GL.set(0.5);o.glHome=Math.abs(kn('lead','glide',0)-home)<0.01;
+      GL.set(0);o.glNone=kn('lead','glide',0)===0;
+      GL.set(1);o.glFull=kn('lead','glide',0)===1;
+      /* ATTACK: a signed amount; the strings' bow shortens below centre, the swell is as before */
+      S.kPg={keys:'sound'};applyCard(dealPass('keys')[0]);
+      const AT=knobsFor('keys').find(k=>k.l==='ATTACK');
+      AT.set(0.5);o.atHome=kn('keys','att',0)===0;
+      AT.set(0);o.atNeg=kn('keys','att',0)===-1&&attSecs('keys')===0;
+      setKn('hstr','att',-1);o.strShort=Math.abs(strAtt(0.2)-0.04)<0.001;
+      setKn('hstr','att',0);o.strHome=strAtt(0.2)===0.2;
+      /* FILTER ranges: the dial's reach only; FILT_OLD clamps the effective Hz back */
+      S.kPg={bass:'notes'};const BF=knobsFor('bass').find(k=>k.l==='FILTER');
+      BF.set(1);o.bassTop=lpfEff('bass')>4900;FILT_OLD=true;o.bassOld=lpfEff('bass')===2500;FILT_OLD=false;
+      S.kPg={drums:'sound'};applyCard(dealPass('drums')[0]);const DF=knobsFor('drums').find(k=>k.l==='FILTER');
+      DF.set(0);o.drumsBot=lpfEff('drums')<210;FILT_OLD=true;o.drumsOld=lpfEff('drums')===500;FILT_OLD=false;
+      return o}''')
+    for k, v in r.items():
+        check(v, f"knob mapping {k}: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

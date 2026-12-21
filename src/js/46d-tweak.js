@@ -24,13 +24,17 @@ const step3 = (v, a) => a[Math.min(a.length - 1, Math.floor(v * a.length))];
 let CHORD_ROW = false;
 const ROLL_CHORD_STRIP = 30;
 const FILT_RANGE = {
-  bass: [150, 2500],
+  /* UI audit Phase 3 (2026-12-21): the bass top opens to ~5 kHz (a slap or pick bass gets its
+     click back) and the drums bottom drops to ~200 Hz (filter-house underwater). The store is
+     Hz (S.lpf), so old grooves keep their exact cutoff — only the dial's reach moves. Wim
+     judges the new extremes in TODAY (filt-bass-top, filt-drums-bottom) */
+  bass: [150, 5000],
   chank: [1200, 16000],
   hstr: [1000, 16000],
   lead: [300, 16000] /* v1.433 Wim: TAPE KEYS could not go dark enough (was 900 Hz) */,
   keys: [400, 16000],
   perc: [1200, 16000],
-  drums: [500, 18000]
+  drums: [200, 18000]
 };
 const SND_TO_MIX = { bass: 'WEIGHT', lead: 'CHORUS', chank: 'CHORUS', keys: 'TONE', hstr: 'TONE' };
 let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in it */
@@ -113,7 +117,7 @@ function knobsFor(p) {
          written in its pattern list). MIX = the mix list only (PUMP/GRIT, ECHO, SPACE). One
          carve-out stands: the keys' REGISTER stays on MIX — deliberate, outside this phase.
          Only the page a knob is drawn on changes; every store and value is untouched. */
-      const toneA = p === 'chank' ? A.filter(k => k.l === 'RING' || k.l === 'WAH') : [],
+      const toneA = p === 'chank' ? A.filter(k => k.l === 'RING' || k.l === 'WAH' || k.l === 'SYNC') : [],
         reg = p === 'keys' ? A.filter(k => k.l === 'REGISTER') : [],
         patA = A.filter(k => k !== mut && !toneA.includes(k) && !reg.includes(k));
       if (cur === 'notes') return [f, ...patA, ...(mut ? [mut] : []), l];
@@ -147,7 +151,13 @@ function knobsFor(p) {
       v => setKn(p, 'oct', step3(v, [-1, 0, 1])),
       v => ['low', 'mid', 'high'][Math.min(2, Math.floor(v * 3))]
     );
-    o.steps = 3; /* a stepped knob: the dial snaps to its three positions while dragging */
+    /* UI audit Phase 3: three states spread over a whole turn was a knob lying about itself —
+       OCTAVE is a 3-way switch now (tap cycles low / mid / high; the store stays −1 / 0 / +1) */
+    o.sw = [
+      { v: 0, w: 'low' },
+      { v: 0.5, w: 'mid' },
+      { v: 1, w: 'high' }
+    ];
     return o;
   };
   const len = () =>
@@ -206,8 +216,9 @@ function knobsFor(p) {
         if (ctx) setLPF(p);
       },
       () => {
+        /* UI audit Phase 3: five positions, five words (75% and 100% both read 'open' before) */
         const v = toV(lpfEff(p));
-        return v < 0.2 ? 'dark' : v < 0.45 ? 'warm' : v < 0.7 ? 'bright' : 'open';
+        return v < 0.2 ? 'dark' : v < 0.4 ? 'warm' : v < 0.6 ? 'bright' : v < 0.8 ? 'open' : 'wide open';
       }
     );
   if (kpg === 'sound') {
@@ -422,24 +433,26 @@ function knobsFor(p) {
       v => setKn('drums', 'clap', v),
       v => (v < 0.3 ? 'short + dark' : v < 0.45 ? 'tight' : v < 0.6 ? 'as made' : v < 0.8 ? 'open' : 'long + bright')
     );
-    /* v1.421 three pattern knobs next to CLAP (all read while playing, off at zero): ghost snares, open hats on the offbeats, a fill every 4 or 2 bars */
-    add(
-      'GHOSTS',
-      () => kn('drums', 'ghost', 0),
-      v => setKn('drums', 'ghost', v),
-      v => (v < 0.04 ? 'off' : v < 0.35 ? 'a few' : v < 0.7 ? 'rolling' : 'busy ghosts')
+    /* v1.421 three pattern knobs next to CLAP (all read while playing): ghost snares, open hats on the offbeats, a fill every 4 or 2 bars */
+    /* UI audit Phase 3 (2026-12-21): centre = as made on all three. The store is a signed amount:
+       0 = the card as made, 0..1 adds more (the old meaning — old grooves sound the same),
+       −1..0 takes away (the sequencer thins the card's own ghosts / open hats / groove fills).
+       The dial position is (amount + 1) / 2, so as made sits in the middle of the turn */
+    const ctr = (k, l, words) =>
+      add(
+        l,
+        () => (kn('drums', k, 0) + 1) / 2,
+        v => setKn('drums', k, clamp(v * 2 - 1, -1, 1)),
+        v => words(v * 2 - 1)
+      );
+    ctr('ghost', 'GHOSTS', a =>
+      a < -0.65 ? 'none' : a < -0.15 ? 'fewer' : a < 0.04 ? 'as made' : a < 0.35 ? 'a few' : a < 0.7 ? 'rolling' : 'busy ghosts'
     );
-    add(
-      'OPEN HATS',
-      () => kn('drums', 'ohat', 0),
-      v => setKn('drums', 'ohat', v),
-      v => (v < 0.04 ? 'as made' : v < 0.35 ? 'offbeats' : v < 0.7 ? 'house' : 'washy')
+    ctr('ohat', 'OPEN HATS', a =>
+      a < -0.65 ? 'none' : a < -0.15 ? 'fewer' : a < 0.04 ? 'as made' : a < 0.35 ? 'offbeats' : a < 0.7 ? 'house' : 'washy'
     );
-    add(
-      'FILLS',
-      () => kn('drums', 'fills', 0),
-      v => setKn('drums', 'fills', v),
-      v => (v < 0.04 ? 'as made' : v < 0.35 ? 'every 8' : v < 0.7 ? 'every 4' : 'every 2')
+    ctr('fills', 'FILLS', a =>
+      a < -0.65 ? 'none' : a < -0.15 ? 'fewer' : a < 0.04 ? 'as made' : a < 0.35 ? 'every 8' : a < 0.7 ? 'every 4' : 'every 2'
     );
     lvl('hat', 'HATS');
   } else if (p === 'bass') {
@@ -457,10 +470,25 @@ function knobsFor(p) {
       sh('busy', 'BUSY', 0.5, v =>
         v < 0.2 ? 'sparse' : v < 0.42 ? 'calm' : v < 0.58 ? 'as made' : v < 0.8 ? 'busy' : 'very busy'
       );
-      sh('push', 'PUSH', 0, v => (v < 0.05 ? 'on the beat' : v < 0.5 ? 'pushed' : 'syncopated'));
+      /* UI audit Phase 3: PUSH (3 states) and WALK (3 states) are switches, not knobs. A switch
+         writes the middle of the old band, so its sound is one the knob could already make;
+         an old groove's stored value in between keeps its exact sound and shows its band */
+      const bpush = sh('push', 'PUSH', 0, v => (v < 0.05 ? 'on the beat' : v < 0.5 ? 'pushed' : 'syncopated'));
+      bpush.sw = [
+        { v: 0, w: 'on the beat' },
+        { v: 0.25, w: 'pushed' },
+        { v: 0.75, w: 'syncopated' }
+      ];
       if (['evolve', 'pulse', 'held'].includes(bassStyle()))
         sh('move', 'MOVE', 0.5, v => (v < 0.25 ? 'still' : v < 0.55 ? 'drifting' : 'evolving'));
-      else sh('walk', 'WALK', 0, v => (v < 0.05 ? 'roots' : v < 0.5 ? 'moving' : 'walking'));
+      else {
+        const bw = sh('walk', 'WALK', 0, v => (v < 0.05 ? 'roots' : v < 0.5 ? 'moving' : 'walking'));
+        bw.sw = [
+          { v: 0, w: 'roots' },
+          { v: 0.3, w: 'moving' },
+          { v: 0.8, w: 'walking' }
+        ];
+      }
     }
     oct();
   } else if (p === 'keys') {
@@ -477,7 +505,12 @@ function knobsFor(p) {
     sh('busy', 'BUSY', 0.5, v =>
       v < 0.2 ? 'one hit' : v < 0.42 ? 'calm' : v < 0.58 ? 'as made' : v < 0.8 ? 'comping' : 'busy'
     );
-    sh('push', 'PUSH', 0, v => (v < 0.05 ? 'on the beat' : 'pushed'));
+    /* UI audit Phase 3: the chords' PUSH only ever had two sounds — an ON/OFF switch now */
+    const kpush = sh('push', 'PUSH', 0, v => (v < 0.05 ? 'on the beat' : 'pushed'));
+    kpush.sw = [
+      { v: 0, w: 'on the beat' },
+      { v: 0.5, w: 'pushed' }
+    ];
     sh('chop', 'CHOP', 0, v => (v < 0.05 ? 'off' : v < 0.35 ? 'doubles' : v < 0.65 ? 'triplets' : 'stutter'));
     sh('voice', 'REGISTER', 0.15, v =>
       v < 0.2 ? 'close' : v < 0.45 ? 'inversions' : v < 0.7 ? 'open' : 'high & wide'
@@ -485,30 +518,60 @@ function knobsFor(p) {
   } else if (p === 'chank') {
     busy();
     /* v1.483 NOTES: BUSY and FILLS (what it plays); RING goes to SOUND, WAH to MIX */
-    add(
+    /* UI audit Phase 3: the guitar's FILLS had three stops on one turn — a 3-way switch now */
+    const gfl = add(
       'FILLS',
       () => kn(p, 'fills', 0.4),
       v => setKn(p, 'fills', v),
       v => (v < 0.2 ? 'off' : v < 0.6 ? 'every 8 bars' : 'every 4 bars')
     );
+    gfl.sw = [
+      { v: 0, w: 'off' },
+      { v: 0.4, w: 'every 8 bars' },
+      { v: 0.8, w: 'every 4 bars' }
+    ];
     add(
       'RING',
-      () => (kn(p, 'ring', 1) - 0.4) / 3.6,
+      /* UI audit Phase 3: the store is the ring-time multiplier itself (0.4× to 4×) and stays
+         untouched — only the dial's curve changes, to a log scale with the card's own ×1 in
+         the centre (it sat at 17% of the turn, so 83% of the turn was longer than the card) */
+      () => {
+        const m = kn(p, 'ring', 1);
+        return clamp(m <= 1 ? 0.5 * (1 + Math.log(m) / Math.log(2.5)) : 0.5 + 0.5 * (Math.log(m) / Math.log(4)), 0, 1);
+      },
       v => {
-        setKn(p, 'ring', 0.4 + v * 3.6);
+        setKn(p, 'ring', Math.round((v <= 0.5 ? Math.pow(0.4, 1 - 2 * v) : Math.pow(4, 2 * v - 1)) * 100) / 100);
         applySounds();
       },
-      v => (v < 0.08 ? 'choked' : v < 0.25 ? 'as made' : v < 0.6 ? 'ringing' : 'long')
+      v => (v < 0.2 ? 'choked' : v < 0.4 ? 'short' : v < 0.6 ? 'as made' : v < 0.8 ? 'ringing' : 'long')
     );
+    /* UI audit Phase 3: the WAH knob was two controls in one (a sweep up to 55% of the turn,
+       then "sync"). Split: the sweep knob (the store is the sweep amount 0..1) and a SYNC
+       switch beside it (store 'wahsync'). Old grooves are mapped on load (knobV2,
+       46f-grooves.js); wahSweep/wahSync in 45-sounds.js also read an un-mapped store exactly */
     add(
       'WAH',
-      () => kn(p, 'wah', 0),
+      () => wahSweep(),
       v => {
+        if (kn(p, 'wahsync', null) == null) setKn(p, 'wahsync', wahSync() ? 1 : 0);
         setKn(p, 'wah', v);
         setWah();
       },
-      v => (v < 0.05 ? 'off' : v <= 0.55 ? 'sweep ' + Math.round((v / 0.55) * 100) + '%' : 'sync')
+      v => (v < 0.05 ? 'off' : 'sweep ' + Math.round(v * 100) + '%')
     );
+    const wsy = add(
+      'SYNC',
+      () => (wahSync() ? 1 : 0),
+      v => {
+        setKn(p, 'wahsync', v > 0.5 ? 1 : 0);
+        setWah();
+      },
+      v => (v > 0.5 ? 'on' : 'off')
+    );
+    wsy.sw = [
+      { v: 0, w: 'off' },
+      { v: 1, w: 'on' }
+    ];
   } else if (p === 'perc') {
     busy();
     /* UI audit Phase 2 (2026-12-21): a lane knob shows only when the dealt card uses its lanes —
@@ -584,8 +647,20 @@ function knobsFor(p) {
         show
       );
     sh('busy', 'BUSY', 0.5, v => (v < 0.2 ? 'bare' : v < 0.42 ? 'calm' : v < 0.58 ? 'as made' : 'ornate'));
-    sh('push', 'PUSH', 0, v => (v < 0.05 ? 'on the beat' : 'pushed'));
-    sh('vary', 'VARY', 0.3, v => (v < 0.2 ? 'repeat' : v < 0.6 ? 'answer' : v < 0.8 ? 'lift' : 'turn around'));
+    /* UI audit Phase 3: the hook's PUSH is ON/OFF, and VARY (CHANGES) is a 4-way switch —
+       its four stops are named modes, not an amount. Switch writes sit mid-band, as on the bass */
+    const lpush = sh('push', 'PUSH', 0, v => (v < 0.05 ? 'on the beat' : 'pushed'));
+    lpush.sw = [
+      { v: 0, w: 'on the beat' },
+      { v: 0.5, w: 'pushed' }
+    ];
+    const lvar = sh('vary', 'VARY', 0.3, v => (v < 0.2 ? 'repeat' : v < 0.6 ? 'answer' : v < 0.8 ? 'lift' : 'turn around'));
+    lvar.sw = [
+      { v: 0.1, w: 'repeat' },
+      { v: 0.4, w: 'answer' },
+      { v: 0.7, w: 'lift' },
+      { v: 0.9, w: 'turn around' }
+    ];
     oct();
   } else if (p === 'hstr') {
     /* v1.0: STYLE is a tap list now (STYLE ▾), it was 32 styles on one knob */
@@ -599,7 +674,10 @@ function knobsFor(p) {
       v =>
         v < 0.15 ? 'none' : v < 0.5 ? 'one run up' : v < 0.6 ? 'longer run' : v < 0.85 ? 'two runs' : 'runs + a fall'
     );
-    add(
+    /* UI audit Phase 3: VOICING and MOTION are 3-way switches (three voicings, three motions);
+       a switch writes the middle of the old band, the engine's own thresholds (0.33 / 0.66 for
+       the voicing, 0.34 / 0.75 for the moves) are untouched */
+    const svo = add(
       /* VOICING, not WIDTH (UI audit Phase 1, 2026-12-21): this knob voices the chord (close / open /
          wide + octave); WIDTH is the percussion's stereo spread. The stored knob key stays 'width'. */
       'VOICING',
@@ -610,13 +688,24 @@ function knobsFor(p) {
       },
       v => (v < 0.33 ? 'close' : v < 0.66 ? 'open + octave' : 'wide + octave')
     );
-    add(
+    svo.sw = [
+      { v: 0.16, w: 'close' },
+      { v: 0.5, w: 'open + octave' },
+      { v: 0.83, w: 'wide + octave' }
+    ];
+    const smo = add(
       'MOTION',
       () => kn(p, 'motion', 0.3),
       v => setKn(p, 'motion', v),
       v => (v < 0.3 ? 'still' : v < 0.65 ? 'moving' : 'big gestures')
     );
-    /* v1.0 a fourth knob: the whole section an octave down or up */ add(
+    smo.sw = [
+      { v: 0.15, w: 'still' },
+      { v: 0.5, w: 'moving' },
+      { v: 0.85, w: 'big gestures' }
+    ];
+    /* v1.0 a fourth knob: the whole section an octave down or up (a 3-way switch since Phase 3) */
+    const soc = add(
       'OCTAVE',
       () => (kn(p, 'oct', 0) + 1) / 2,
       v => {
@@ -625,6 +714,11 @@ function knobsFor(p) {
       },
       v => ['low', 'mid', 'high'][Math.min(2, Math.floor(v * 3))]
     );
+    soc.sw = [
+      { v: 0, w: 'low' },
+      { v: 0.5, w: 'mid' },
+      { v: 1, w: 'high' }
+    ];
   }
   /* FUN FIRST: MUTATE joins the pitched layers' pattern knobs (the outer pass places it) */
   if (SND_SHAPE[p]) mutKnob();
@@ -716,33 +810,34 @@ function knobsFor(p) {
   add(
     'LEVEL',
     /* v1.433 Wim: not low enough. -24 to +6 dB now (was -12), and all the way down is off */
-    () => (kn(p, 'db', 0) <= -60 ? 0 : (kn(p, 'db', 0) + 24) / 30),
+    /* UI audit Phase 3 (2026-12-21): −18 to +6 dB, with 0 dB at 75% of the turn (the useful
+       −12..+3 band was a small part of a −24..+6 turn, and a quarter of it read the same word).
+       The store is the dB itself, so an old groove's level sounds exactly as saved; only the
+       dial's position curve moves (a stored −24..−19 still plays, drawn at the bottom stop) */
+    () => (kn(p, 'db', 0) <= -60 ? 0 : clamp((kn(p, 'db', 0) + 18) / 24, 0, 1)),
     v => {
-      setKn(p, 'db', v < 0.02 ? -60 : Math.round(-24 + v * 30));
+      setKn(p, 'db', v < 0.02 ? -60 : Math.round(-18 + v * 24));
       if (ctx) applySounds();
     },
     /* v1.851 the word follows the dial position (knobText probes either side of it) */
-    v => kDb(v < 0.02 ? -60 : Math.round(-24 + v * 30))
+    v => kDb(v < 0.02 ? -60 : Math.round(-18 + v * 24))
   );
-  K.push({
-    l: 'MORPH',
-    hidden: 1,
-    get: () => (S.players[p].mor ? S.players[p].mor.m : 0),
-    set: v => setMorph(p, v),
-    show: v => ''
-  });
+  /* UI audit Phase 3 (2026-12-21): the hidden MORPH knob is gone — it was built for every page
+     and never shown (SHOW_MORPH was false). The morph itself is untouched: a player's mor state
+     still travels with the groove and patFor still blends it; only the dead knob went */
   return K;
 }
-const SHOW_MORPH = false;
 const keysMoves = () => KM_EP.has(keysKind()) || KM_CLAV.has(keysKind()) || kampKnob(); /* stage D: the pianos' AMP */
 /* KIT SOUND: one row per drum in the kit — TONE, SNAP and DECAY for every drum (SNAP was kick and snare only until 2026-12-20). The kick gets no tune
    knob: kickRate() already tunes it to the key. Centre on every dial is the kit as made. Entry: the KIT SOUND chip on the
    drums tweak page. The wiring lives in 41-drums.js (ksToneNode / ksSnap / ksDecay) and reads these knobs at hit time. */
 function kitSoundSheet() {
+  /* UI audit Phase 3: the centre word is a direction pair, not 'as made' (the rest of the app
+     dropped 'as made' for direction words in v1.851; the dial's dot still marks off-centre) */
   const KW2 = {
-    tone: ['deep', 'warm', 'as made', 'bright', 'hard'],
-    snap: ['soft', 'round', 'as made', 'snappy', 'click'],
-    dec: ['cut', 'short', 'as made', 'long', 'ringing']
+    tone: ['deep', 'warm', 'deep ◂▸ bright', 'bright', 'hard'],
+    snap: ['soft', 'round', 'soft ◂▸ click', 'snappy', 'click'],
+    dec: ['cut', 'short', 'cut ◂▸ ringing', 'long', 'ringing']
   };
   const KSROWS = [
     [
@@ -1789,36 +1884,8 @@ function drawKnobs(p) {
       });
     requestAnimationFrame(sizeRoll);
   }
-  if (p !== 'key' && p !== 'feel' && p !== 'sample' && S.walk.cards[p] && S.walk.cards[p].length > 1) {
-    const P = S.players[p],
-      mr = el('div', 'kmorph'),
-      inp = el('input');
-    inp.type = 'range';
-    inp.min = 0;
-    inp.max = 100;
-    inp.value = Math.round((P.mor ? P.mor.m : 0) * 100);
-    const tb = el('button', '', P.mor ? '→ ' + dispName(P.mor.title) + ' ▸' : '→ NEXT CARD ▸');
-    tb.addEventListener('click', () => {
-      const c = morphTarget(p, true);
-      if (c) {
-        tb.textContent = '→ ' + dispName(c.title) + ' ▸';
-        setMorph(p, inp.value / 100);
-      }
-    });
-    inp.addEventListener('pointerdown', () => pushHist(p));
-    inp.addEventListener('input', () => {
-      ensureAudio();
-      if (!P.mor) {
-        const c = morphTarget(p);
-        if (c) tb.textContent = '→ ' + dispName(c.title) + ' ▸';
-      }
-      const v = inp.value / 100;
-      setMorph(p, v);
-      recWrite(p, 'MORPH', v);
-    });
-    mr.append(el('b', '', 'MORPH'), inp, tb);
-    if (SHOW_MORPH) box.append(mr);
-  }
+  /* UI audit Phase 3: the MORPH slider row that used to be built here was never appended
+     (SHOW_MORPH = false) — the whole block is gone with the hidden knob above */
   if (p === 'sample') {
     if (smpView() === 'get') return;
     if (S.smpPicking && DIG && SMP && SMP.from === 'rec') return;
@@ -1978,6 +2045,64 @@ function drawKnobs(p) {
   )
     .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
     .forEach(K => {
+      /* UI audit Phase 3 (2026-12-21): a knob with 2–4 real states is a SWITCH, not a dial —
+         a box showing the state, tap to step to the next, double-tap back to the card's own
+         value (the same reset the dials have). K.sw lists the states as {v, w}: the value a
+         state writes (the middle of the band the dial used to show) and its word. The state a
+         stored value shows is the one whose word the knob's own show() gives it, so an old
+         groove's in-between value keeps its sound and reads as its band */
+      if (K.sw) {
+        const w = el('div', 'knob sw'),
+          box = el('button', 'swbox'),
+          val = el('small'),
+          dot = el('i', 'kdot');
+        let v = clamp(K.get(), 0, 1);
+        const def = pageDefs[K.l];
+        const idx = () => {
+          const word = K.show(v),
+            i = K.sw.findIndex(s => s.w === word);
+          if (i >= 0) return i;
+          let bi = 0,
+            bd = 9;
+          K.sw.forEach((s, j) => {
+            const d = Math.abs(s.v - v);
+            if (d < bd) {
+              bd = d;
+              bi = j;
+            }
+          });
+          return bi;
+        };
+        const show = () => {
+          const i = idx();
+          box.textContent = K.sw[i].w;
+          val.textContent = K.sw.map((s, j) => (j === i ? '●' : '○')).join(' ');
+          dot.style.display = def != null && Math.abs(v - def) > 0.01 ? '' : 'none';
+          const tb = tabBtns[curPage];
+          if (tb) tb.querySelector('.tdot').style.display = pageHasDiff(p, curPage, defs) ? '' : 'none';
+        };
+        if (S.lanes && S.lanes[p] && S.lanes[p][K.l]) w.classList.add('auto');
+        let lastTap = 0;
+        box.addEventListener('click', () => {
+          ensureAudio();
+          pushHist(p);
+          const now = performance.now();
+          if (now - lastTap < 300) K.set(def != null ? def : K.sw[0].v);
+          else K.set(K.sw[(idx() + 1) % K.sw.length].v);
+          lastTap = now;
+          v = clamp(K.get(), 0, 1);
+          recWrite(p, K.l, v);
+          if (S.recMv) w.classList.add('auto');
+          show();
+          saveSoon();
+          if (PL.includes(p)) sgtSay(knobLine(p, K.l, K.show(v)));
+        });
+        dot.style.display = 'none';
+        w.append(box, el('b', '', KNAME[K.l] || K.l), val, dot);
+        show();
+        grid.append(w);
+        return;
+      }
       const w = el('div', 'knob'),
         dial = el('div', 'dial'),
         val = el('small'),
@@ -2003,7 +2128,7 @@ function drawKnobs(p) {
         v0 = v;
         const now = performance.now();
         if (now - lastTap < 300) {
-          /* double-tap: back to AS MADE — the knob's own default, not a blanket 0.5 (LEVEL's home is 0.8, PUSH's is 0) */
+          /* double-tap: back to AS MADE — the knob's own default, not a blanket 0.5 (LEVEL's home is 0.75, PUSH's is 0) */
           K.set(def != null ? def : 0.5);
           v = clamp(K.get(), 0, 1);
           show();

@@ -1730,6 +1730,11 @@ function laneMutePerc(e) {
   LANE_MUTE.perc.forEach(f => delete c[f]);
   return c;
 }
+/* UI audit Phase 3 (2026-12-21): the drums pattern knobs take away as well as add (centre =
+   as made, 46d-tweak.js). Below centre the sequencer thins the card's own hits of that kind;
+   the hash is fixed per step, so a loop thins the same way every time it comes round */
+const dHash = (n, k) => ((Math.imul(n * 31 + k * 131, 2654435761) >>> 0) % 1000) / 1000;
+const dThin = (amt, n, k) => amt < 0 && dHash(n, k) < -amt;
 const PLAY = {
   drums(x) {
     if (smpOn()) {
@@ -1742,10 +1747,10 @@ const PLAY = {
       on = x.on('drums');
     /* fills: in the Track step only when the plan asks; in the Hook step every 8 / 16 bars */
     /* PHRASE ENDS, ONE OWNER: in the groove the drummer fills only at a phrase end the drums own */
-    const tomFill = b ? b.tomFill : bar % 8 === 7 && pownMay('drums', x),
-      snFill = b ? false : bar % 16 === 15 && pownMay('drums', x),
-      /* v1.421 FILLS knob: a small snare fill at the end of every 8, 4 or 2 bars (only where the beat plays by itself) */
-      fl = kn('drums', 'fills', 0),
+    let tomFill = b ? b.tomFill : bar % 8 === 7 && pownMay('drums', x),
+      snFill = b ? false : bar % 16 === 15 && pownMay('drums', x);
+    /* v1.421 FILLS knob: a small snare fill at the end of every 8, 4 or 2 bars (only where the beat plays by itself) */
+    const fl = kn('drums', 'fills', 0),
       miniFill =
         !b &&
         fl >= 0.04 &&
@@ -1753,6 +1758,12 @@ const PLAY = {
         !snFill &&
         bar % (fl < 0.35 ? 8 : fl < 0.7 ? 4 : 2) === (fl < 0.35 ? 3 : fl < 0.7 ? 3 : 1),
       pick = x.turn && !tomFill && !snFill;
+    /* UI audit Phase 3: FILLS left of centre thins the drummer's own groove fills. A song's
+       block-plan fills (b.tomFill) are the arrangement's, not this knob's — they stay */
+    if (!b && fl < 0) {
+      if (dThin(fl, bar % 16, 3)) tomFill = false;
+      if (dThin(fl, bar % 16, 5)) snFill = false;
+    }
     if (on) {
       /* v0.221 drum moves: thin (no snare/clap/open hats), hatsOnly, halfTime, crash4 (a crash on every beat before the drop) */ const hT =
         b && b.halfTime;
@@ -1767,7 +1778,7 @@ const PLAY = {
         /* v1.1 hats -2 dB */ sk = kn('drums', 'sn', 1);
       const fh = x.f('hat'),
         fs = x.f('sn');
-      if (e.oh && !(b && b.thin))
+      if (e.oh && !(b && b.thin) && !dThin(kn('drums', 'ohat', 0), s, 11))
         hat(t + fh + x.sw * 0.5 + x.jit(), true, hk * e.oh * (kname === '808' ? 0.8 : 1) * x.hv());
       if (e.ch) hat(t + fh + x.sw + x.jit(), false, hk * e.ch * x.hv());
       if (kname === '707' && e.ch && S.players.perc.dens > 0.5) tamb(t + x.sw + x.jit(), 0.5 * x.hv());
@@ -1787,7 +1798,7 @@ const PLAY = {
           M.bassDuck.gain.setTargetAtTime(0.84, t + fs, 0.003);
           M.bassDuck.gain.setTargetAtTime(1, t + fs + 0.02, 0.06);
         }
-        if (e.gh) snare(t + fs + x.jit(), e.gh);
+        if (e.gh && !dThin(kn('drums', 'ghost', 0), s, 7)) snare(t + fs + x.jit(), e.gh);
         /* v1.421 GHOSTS knob: quiet snares on the 16ths around the backbeats, where the beat has no snare or clap */
         const gk = kn('drums', 'ghost', 0);
         if (gk >= 0.04 && !e.sn && !e.cp && !e.gh && !x.kickOnly && !LANE_MUTE.drums.has('sn')) {
