@@ -2857,7 +2857,10 @@ const TODAY_KEEP = [
   'mut-f91-chank',
   'mut-f113-lead',
   'mut-f91-lead',
-  'mut-f117-hstr' /* FUN FIRST batch one (2026-12-20): MUTATE, one part's dial per item, f131 f88 f91 f113 f117 */
+  'mut-f117-hstr' /* FUN FIRST batch one (2026-12-20): MUTATE, one part's dial per item, f131 f88 f91 f113 f117 */,
+  'touch-vel-f148-live',
+  'touch-var-f143-italo',
+  'touch-both-f144-french' /* TOUCH (2026-12-21): velocity moves the tone, no two notes the same; f148 f143 f144 */
 ];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
