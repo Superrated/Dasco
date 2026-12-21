@@ -9642,6 +9642,10 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 .kpkey:active { background: #46303c; }
 .kpslim { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
 .kpslim .kpkey { min-height: 34px; flex-direction: row; gap: 8px; }
+/* pattern editor review fixes 1+2: play-along keys wear a thin outline; the stacked slim keys
+   (OTHER WAY, ALL) put symbol over word so the one word fits the slim row at 360px too */
+.kpkeys.along .kpkey { outline: 1px solid rgba(243, 230, 208, .55); outline-offset: -1px; }
+.kpslim .kpkey.kpstack { flex-direction: column; gap: 0; line-height: 1.05; }
 .kpslim .kpkey b { font-size: 16px; }
 .kpacts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
 .kpact { min-height: 48px; border-radius: 12px; font-weight: 700; letter-spacing: .03em; }
@@ -9770,6 +9774,28 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
   }
   #sheet .box .kpread {
     margin: 2px 0;
+  }
+}
+/* pattern editor review fix 6: the pitched writers' picture keeps 100px on short phones — the room
+   comes out of the sheet's own margins and the keys (56 -> 52, still over the 44 floor), never out of
+   the picture, and only inside a keypad sheet */
+@media (max-height: 700px) {
+  #sheet .box:has(.kppic) h2 {
+    margin-bottom: 2px;
+  }
+  #sheet .box:has(.kppic) .minetabs {
+    margin-bottom: 4px;
+  }
+  #sheet .box:has(.kppic) .minefoot {
+    margin-top: 2px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  #sheet .box:has(.kppic) .kplegend {
+    margin-top: 0;
+  }
+  #sheet .box .kpkeys:not(.kpdrum) .kpkey {
+    min-height: 52px;
   }
 }
 /* v1.833 SMALL PHONES (360×640 and alike): the knobs used to slide under the bottom bar on every
@@ -9975,7 +10001,8 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 .kpkey.live { background: #5a2324; border-color: #e4572e; }
 /* PLAY IN in the footer (Wim 2026-12-21: make it obvious), red while recording; HOLD TO ERASE fills the step row */
 .minefoot .kpliv { flex: 1 1 0; border-radius: 12px; font-weight: 700; letter-spacing: .03em; color: #ffd9cc; background: #4a2226; border: 1px solid #e4572e; }
-.minefoot .kpliv.live { background: #e4572e; color: #fff; animation: blink 1.2s steps(2) infinite; }
+/* pattern editor review fix 4: recording reads as recording — a bright SOLID red (the blink to 45% opacity read as disabled) */
+.minefoot .kpliv.live { background: #e4572e; color: #fff; }
 .kpacts .kperase { grid-column: 1 / -1; background: #3a2226; border: 1px solid #e4572e; color: #ffd9cc; }
 .kpacts .kperase.on { background: #e4572e; color: #fff; }
 .kpacts .kplen { color: var(--gold, #e9b949); }

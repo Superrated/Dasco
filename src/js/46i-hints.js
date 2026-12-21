@@ -332,17 +332,17 @@ function sgtHint(p, force) {
 const KP_HINTS = {
   bass: [
     ['→', "Sgt. Groove: → plays the next chord's root a step early — a pickup into the change."],
-    ['⚓', 'Sgt. Groove: ⚓ STAY keeps one note still while the chords move. ⇅ RIDE lets one note move with them.'],
+    ['⚓', 'Sgt. Groove: OTHER WAY flips one note: ⚓ STAY keeps it still while the chords move, ⇅ RIDE lets it move with them.'],
     ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.'],
     ['ALL', 'Sgt. Groove: ALL flips the whole line: STAYS keeps your notes, ⇅ RIDES moves them with the chords.']
   ],
   lead: [
-    ['⚓', 'Sgt. Groove: ⚓ STAY keeps one note still while the chords move. ⇅ RIDE lets one note move with them.'],
+    ['⚓', 'Sgt. Groove: OTHER WAY flips one note: ⚓ STAY keeps it still while the chords move, ⇅ RIDE lets it move with them.'],
     ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.'],
     ['ALL', 'Sgt. Groove: ALL flips the whole hook: STAYS keeps your tune while the chords move, ⇅ RIDES moves every note with them.']
   ],
   hstr: [
-    ['⚓', 'Sgt. Groove: ⚓ STAY keeps a string note still while the chords move — the held-note trick.'],
+    ['⚓', 'Sgt. Groove: ⚓ OTHER WAY keeps a string note still while the chords move — the held-note trick.'],
     ['CREEP', 'Sgt. Groove: CREEP marks a note — its last stretch lifts a half step, then the line comes home. Tap it with the cursor on a note.'],
     ['RUN-UP', 'Sgt. Groove: RUN-UP marks a note — four half steps climb into it, counted back from the pitch it lands on.'],
     ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.']

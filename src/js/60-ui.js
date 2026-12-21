@@ -1,12 +1,20 @@
 /* ---------- UI ---------- */
 let tmo;
-function toast(m) {
+function toast(m, seat) {
   const t = $('#toast');
   t.textContent = m;
   t.classList.add('show');
+  /* pattern editor review fix 4: a toast that asks for the 'keys' seat sits over the key area's top
+     edge — never over the picture or the TOOLS buttons (the PLAY IN start toast) */
+  const keysEl = seat === 'keys' ? document.querySelector('.kpkeys') : null;
   /* v1.898 UI pass A8: over a note-writer picture the toast sits on the picture's lower edge, never over the bar labels at its top */
   const pic = document.querySelector('.kppic');
-  if (pic && pic.offsetParent) {
+  if (keysEl && keysEl.offsetParent) {
+    const r = keysEl.getBoundingClientRect();
+    t.style.bottom = 'auto';
+    /* over the keys' top edge, and clear of the picture above them when there is one */
+    t.style.top = Math.max(0, r.top - t.offsetHeight - 6, pic && pic.offsetParent ? pic.getBoundingClientRect().bottom + 2 : 0) + 'px';
+  } else if (pic && pic.offsetParent) {
     const r = pic.getBoundingClientRect();
     t.style.bottom = 'auto';
     t.style.top = Math.max(0, r.bottom - t.offsetHeight - 10) + 'px';

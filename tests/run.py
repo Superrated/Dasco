@@ -6356,11 +6356,11 @@ async def calm_hook_editor(b, url):
           o.frontTools=front.filter(t=>['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','⋯','⇅ RIDES'].includes(t));
           o.hasKeys=!!document.querySelector('.kpkeys');o.hasPlayIn=front.some(t=>t.includes('PLAY IN'));
           o.hasTools=front.some(t=>t.includes('TOOLS'));o.hasDone=front.includes('DONE');
-          o.hasActs=['DELETE','— REST','⇥ LONGER'].every(t=>front.includes(t));
+          o.hasActs=['DELETE','⇥ LONGER'].every(t=>front.includes(t))&&front.some(t=>t.startsWith('REST'));
           const box=document.querySelector('#box');o.fitFront=box.scrollHeight<=box.clientHeight+1;
           B('🧰 TOOLS').click();await w(150);
           const sheet=[...document.querySelectorAll('#box button')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
-          o.sheetNeed=['⇅ RIDES','SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','▦ FULL GRID','CLEAR THIS BAR','CLEAR ALL BARS','BACK TO THE KEYPAD'];
+          o.sheetNeed=['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','ACCENT','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','▦ FULL GRID','CLEAR THIS BAR','CLEAR ALL BARS','BACK TO THE KEYPAD'];
           o.sheetMissing=o.sheetNeed.filter(t=>!sheet.includes(t));
           const sb=document.querySelector('.kppsnd .kpsndname');
           o.sndBtn=sb?sb.textContent.trim():null;o.sndCur=sndName('lead');
@@ -7328,7 +7328,7 @@ async def editor_rerate_fixes(b, url):
         if vh == 640:
             check(all(h >= 72 for q, (ok, h) in r['fits'].items() if h), f"short phone: pictures at 72px: {r['fits']}")
         check(r['strLabels'] == ['R', '2', '3', '4', '5', '6', '7', 'R↑'] and r['strCol'] == ['2', '4', '6'], f"{vw}: strings keys like the hook: {r['strLabels']} {r['strCol']}")
-        check(r['strSlim'] == ['2↑', '3↑', '5↑', '⚓', 'CREEP', 'RUN-UP'], f"{vw}: strings slim row + pin + the v1.880 CREEP / RUN-UP marks (play in: the footer): {r['strSlim']}")
+        check(r['strSlim'] == ['2↑', '3↑', '5↑', '⚓', 'ALL', 'CREEP', 'RUN-UP'], f"{vw}: strings slim row + pin + ALL (pattern editor review fix 3: the STAYS / RIDES switch lives on the keypad, not in TOOLS) + the v1.880 CREEP / RUN-UP marks (play in: the footer): {r['strSlim']}")
         check(r['strEv'] == [[0, 'R', 0], [1, '5', 1]] and r['strPat'] == ['R', '5', 1], f"{vw}: string keys stored and played (pinned 5): {r['strEv']} {r['strPat']}")
         check(r['rootPc'] == r['chordRootPc'] and r['pinStays'], f"{vw}: R is the chord's root, a pinned note stays: {r}")
         check(r['voices'] == ['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES'] or sorted(r['voices']) == sorted(['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES']), f"{vw}: voicing in plain words: {r['voices']}")
@@ -7390,10 +7390,10 @@ async def auto_pin(b, url):
           for(const q of ['bass','lead','hstr']){
             S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
             tapKey('R');await w(30);tapKey('2');await w(30);tapKey('3');await w(30);tapKey('5');await w(60);
-            const A=async()=>{let a=B('⇅ RIDES')||B('STAYS');if(!a){const T=B('🧰 TOOLS');if(T){T.click();await w(120);}a=B('⇅ RIDES')||B('STAYS');}return a;};const back=async()=>{const K=B('BACK TO THE KEYPAD');if(K){K.click();await w(120);}};const a=await A();o[q+'Btn']=!!a;a.click();await w(150);
+            const A=async()=>document.querySelector('.kpall');const back=async()=>{const K=B('BACK TO THE KEYPAD');if(K){K.click();await w(120);}};const a=await A();o[q+'Btn']=!!a;a.click();await w(150);
             const O=MINE_W[q].get(),pat=S.players[q].pat.filter(Boolean);
             o[q+'Auto']=[O.auto||0,pat.filter(e=>e.auto).length,pat.length];
-            o[q+'On']=(await A()).textContent;await back();
+            o[q+'On']=(await A()).querySelector('small').textContent;await back();
             const bx=document.querySelector('#box');o[q+'Fit']=bx.scrollHeight<=bx.clientHeight+2;o[q+'Dim']=[bx.scrollHeight,bx.clientHeight,[...bx.children[0]?bx.querySelectorAll('.box > *'):[]].map(x=>x.className+':'+x.offsetHeight).join(' ')];
             if(other!=null){const P=S.players[q].pat;const ok=[];
               for(let s=0;s<4;s++){const e=P[s];if(!e)continue;
@@ -7478,7 +7478,7 @@ async def written_over_and_progfit(b, url):
       for(const q of ['bass','lead','hstr']){
         S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
         S.kp.bar=1;S.kp.pos=0;
-        const pin=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>/STAY|ARMED/.test(x.textContent));pin.click();await w(40);
+        const pin=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>/OTHER WAY/.test(x.textContent));pin.click();await w(40);
         tapKey('3');await w(80);
         const O=MINE_W[q].get(),e=O.ev.find(x=>x[0]===16),bc=mineCi(q,1);
         o[q+'Wc']=[e&&e[KP_WC[q]],bc];
@@ -7544,7 +7544,7 @@ async def play_in_colours_length(b, url):
           for(const q of ['bass','lead','hstr']){
             S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
             slim('PLAY IN').click();await w(150);
-            o[q+'On']=[S.kpLive,!!S.playing,(slim('PLAY')||{}).className];
+            o[q+'On']=[S.kpLive,!!S.playing,(document.querySelector('.kpliv')||{}).className];
             window.mineLiveStep=()=>21;
             const k=key('3');k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
             S.kpHeld.t=ctx.currentTime-3*sd();
@@ -7555,7 +7555,7 @@ async def play_in_colours_length(b, url):
             o[q+'Bar']=S.kp.bar;
             const bx=document.querySelector('#box');o[q+'Fit']=bx.scrollHeight<=bx.clientHeight+2;o[q+'Dim']=[bx.scrollHeight,bx.clientHeight,[...bx.children[0]?bx.querySelectorAll('.box > *'):[]].map(x=>x.className+':'+x.offsetHeight).join(' ')];
             window.mineLiveStep=realStep;
-            slim('PLAY').click();await w(100);o[q+'Off']=S.kpLive;stop();
+            document.querySelector('.kpliv').click();await w(100);o[q+'Off']=S.kpLive;stop();
             closeSheet();await w(60)}
           /* the third colour, on the hook over a major chord (bar 2) */
           S.mineNew=true;S.kpGrid=0;mineSheet('lead','write');await w(60);B('START EMPTY').click();await w(120);stop();

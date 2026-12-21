@@ -419,11 +419,15 @@ function kpMoreSheet(p, say, bar, clearBar, clearAll, mid) {
    Wim's five additions (2026-12-14 14:41): the keys light up with the
    chord you are typing over; the picture paints FOLLOW's moves cream
    (the tweak roll's paint); the hook picture carries a faint bass
-   contour; a long press on a degree key writes a LOUD note; the
+   contour; an accented note comes from the ACCENT toggle in TOOLS (the
+   long-press accent is gone — pattern editor review fix 7); the
    finished pattern names itself on DONE (B3, in mineNameSheet). */
-/* a note's length in plain words (NOTE LENGTH, 2026-12-21) */
-const kpLenWord = n =>
-  n === 1 ? 'a 16th' : n === 2 ? 'an 8th' : n === 3 ? 'a dotted 8th' : n === 4 ? 'a beat' : n === 6 ? 'a beat and a half' : n === 8 ? 'two beats' : n === 12 ? 'three beats' : n === 16 ? 'a bar' : n + ' 16ths';
+/* a note's length in plain words (NOTE LENGTH, 2026-12-21). A stored length can be a float
+   (a dealt card's exact span) — the readout rounds it, never prints 11.399999999999999 */
+const kpLenWord = n => {
+  n = Math.round(n);
+  return n === 1 ? 'a 16th' : n === 2 ? 'an 8th' : n === 3 ? 'a dotted 8th' : n === 4 ? 'a beat' : n === 6 ? 'a beat and a half' : n === 8 ? 'two beats' : n === 12 ? 'three beats' : n === 16 ? 'a bar' : n + ' 16ths';
+};
 function kpCur(p) {
   if (!S.kp || S.kpP !== p) {
     S.kp = { bar: 0, pos: 0, arm: false };
@@ -478,6 +482,8 @@ function keypadWrite(b, p, O, W) {
   const K = kpCur(p),
     bass = p === 'bass',
     hstr = p === 'hstr';
+  /* pattern editor review fix 6: small phones get the short forms of the slim-row and NEW labels */
+  const KP_SM = window.innerWidth <= 380;
   let ghostEv = null; /* the Sergeant's suggested bar, drawn outlined until kept */
   if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
   const U = MINE_UNDO.st,
@@ -571,7 +577,9 @@ function keypadWrite(b, p, O, W) {
      v1.855 CALM KEYPAD: the suggestion row lives in the TOOLS sheet now and takes no room here; the
      rows the calming freed (sound, jobs, tools) go to the picture instead — kpPicH still shrinks
      it on short phones, so the keypad fits there exactly as before. */
-  const picH = () => Math.max(56, kpPicH(190)) + (pic._grow || 0); /* + the sheet's free height (kpGrowPic, 2026-12-20) */
+  /* pattern editor review fix 6: on a short phone (640 and up) the picture keeps 100px —
+     the old 72px floor made the notes dots; below 630 the old 56px floor stands */
+  const picH = () => Math.max(window.innerHeight >= 630 ? 100 : 56, kpPicH(190)) + (pic._grow || 0); /* + the sheet's free height (kpGrowPic, 2026-12-20) */
   pic.style.height = picH() + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
@@ -615,9 +623,12 @@ function keypadWrite(b, p, O, W) {
       tight = h < 100,
       Y = m => (tight ? 19 : 22) + (1 - (m - lo) / (hi - lo)) * (h - (tight ? 27 : 40));
     kpGrid(g, 0, w, 18, h - 8, abs()); /* v1.835 the grid you can count, the step you type on lit */
-    /* CHORD LANES (Wim 2026-12-21): in every bar a faint line at each note of its chord, the root a little brighter (no gold: gold marks pins), so a note on
-       a lane fits the chord and a note between lanes is a colour note. Drawn under the notes; no stabs, no clutter. */
+    /* CHORD LANES (Wim 2026-12-21): a faint line at each note of the chord, the root a little brighter (no gold: gold marks pins), so a note on
+       a lane fits the chord and a note between lanes is a colour note. Drawn under the notes; no stabs, no clutter.
+       Pattern editor review fix 9: stronger (alpha ~0.2) and only in the bar under the cursor — at phone size the
+       four-bar wash drowned in the bass guide notes. */
     for (let k = 0; k < 4; k++) {
+      if (k !== K.bar) continue;
       let cc = null;
       try {
         cc = mineCi(p, k);
@@ -630,7 +641,7 @@ function keypadWrite(b, p, O, W) {
       for (let m = Math.ceil(lo); m <= hi; m++) {
         const pc = ((m % 12) + 12) % 12;
         if (!pcs.includes(pc)) continue;
-        g.fillStyle = pc === root ? 'rgba(243,230,208,.26)' : 'rgba(243,230,208,.12)';
+        g.fillStyle = pc === root ? 'rgba(243,230,208,.34)' : 'rgba(243,230,208,.2)';
         g.fillRect(X(k * 16) + 1, Y(m) - 0.5, w / 4 - 2, pc === root ? 1.5 : 1);
       }
     }
@@ -659,10 +670,14 @@ function keypadWrite(b, p, O, W) {
     sets.forEach(st => {
       st.ns.forEach(n => {
         const nw = Math.max(3, X(n.len || 1) - 1.5);
+        /* pattern editor review fix 10: your own written notes bigger and fully opaque; the other parts'
+           guide notes at half height, so a first note of your own stands out from the guides at a glance */
+        const own = st.main && written.has(n.s),
+          nh = st.main ? (own ? 11 : 9) : 4.5;
         g.fillStyle = st.main && n.mv ? '#f3e6d0' : st.main && rub.has(n.s) ? KP_TEN_COL[2] : st.main && colour.has(n.s) ? '#a297e0' : st.col;
-        g.globalAlpha = st.main ? (written.has(n.s) ? 0.95 : 0.4) : 1;
+        g.globalAlpha = st.main ? (own ? 1 : 0.4) : 1;
         g.beginPath();
-        g.roundRect(X(n.s) + 0.75, Y(n.m) - 4.5, nw, 9, 3);
+        g.roundRect(X(n.s) + 0.75, Y(n.m) - nh / 2, nw, nh, 3);
         g.fill();
         if (st.main && anchored.has(n.s)) {
           g.globalAlpha = 1;
@@ -690,7 +705,7 @@ function keypadWrite(b, p, O, W) {
           g.globalAlpha = 1;
           g.fillStyle = '#f3e6d0';
           const ax = X(n.s) + 2.5,
-            ay = Y(n.m) - 9;
+            ay = Y(n.m) - 10.5; /* over the taller own note (fix 10) */
           g.beginPath();
           g.moveTo(ax - 2.5, ay - 1);
           g.lineTo(ax, ay - 4);
@@ -745,14 +760,14 @@ function keypadWrite(b, p, O, W) {
         if (r === m0) {
           g.lineWidth = 1;
           g.beginPath();
-          g.roundRect(x - 1, y - 5.5, nw + 2, 11, 4);
+          g.roundRect(x - 1, y - 6.5, nw + 2, 13, 4);
           g.stroke();
         } else {
           const up = r > m0;
           g.beginPath();
-          g.moveTo(x + nw / 2 - 3, up ? y - 6 : y + 6);
-          g.lineTo(x + nw / 2 + 3, up ? y - 6 : y + 6);
-          g.lineTo(x + nw / 2, up ? y - 10 : y + 10);
+          g.moveTo(x + nw / 2 - 3, up ? y - 7 : y + 7);
+          g.lineTo(x + nw / 2 + 3, up ? y - 7 : y + 7);
+          g.lineTo(x + nw / 2, up ? y - 11 : y + 11);
           g.fill();
         }
       });
@@ -774,7 +789,7 @@ function keypadWrite(b, p, O, W) {
         const gs = K.bar * 16 + e[0],
           nw = Math.max(3, X(e[2] || 1) - 1.5);
         g.beginPath();
-        g.roundRect(X(gs) + 0.75, Y(m) - 4.5, nw, 9, 3);
+        g.roundRect(X(gs) + 0.75, Y(m) - 5.5, nw, 11, 3); /* a would-be own note wears the own notes' height (fix 10) */
         g.stroke();
       });
     }
@@ -844,6 +859,15 @@ function keypadWrite(b, p, O, W) {
   /* ---- readout ---- */
   const read = el('p', 'minehint kpread');
   const kpLight = () => {
+    /* pattern editor review fix 1: playing with PLAY IN off, the keys only sound — the readout says so
+       (a tap that writes nothing must not look like a bug) and the keys wear a thin outline */
+    if (S.playing && S.kpLive !== p) {
+      read.textContent = 'PLAYING · KEYS ONLY SOUND · ● PLAY IN TO RECORD';
+      keys.classList.add('along');
+      drawPic();
+      return;
+    }
+    keys.classList.remove('along');
     const mode = bass
       ? S.bassFollow === false
         ? 'STAYS PUT'
@@ -852,14 +876,21 @@ function keypadWrite(b, p, O, W) {
         ? leadRides()
           ? '⇅ RIDES THE CHORD'
           : 'STAYS PUT'
-        : 'FOLLOW ' + (FOLLOW_N[followMode(p)] || 'AS WRITTEN');
+        : /* pattern editor review fix 5: one STAYS / ⇅ RIDES vocabulary on all three readouts — the strings'
+             FOLLOW modes map by the stage-4 rule (CHORD and SCALE ride; OFF, HOME, SNAP, RESHAPE and
+             as-written stay) */
+          followMode(p) === 'scale' || followMode(p) === 'chord'
+          ? '⇅ RIDES THE CHORD'
+          : 'STAYS PUT';
     let ch = '';
     try {
       ch = chordName(S.slots[K.bar]);
     } catch (x) {
       quiet(x);
     }
-    const ce = at(abs());
+    const ce = at(abs()),
+      /* pattern editor review fix 8: the cursor inside a held note (or at its end) — DELETE steps back into it and trims it */
+      held = O.ev.find(x => x[0] < abs() && abs() <= x[0] + (x[2] || 1) && (x[2] || 1) > 1);
     read.textContent =
       'BAR ' +
       (K.bar + 1) +
@@ -876,9 +907,16 @@ function keypadWrite(b, p, O, W) {
       /* v1.866 the readout names an anchored note under the cursor — its state is never a guess */
       (ce && kpAnch(p, ce) ? ' — ⚓ STAYS — HOLDS ITS PITCH' : '') +
       (ce && lead && (ce[3] || '').includes('v') ? ' — ⇅ RIDES THE CHORD' : '') +
+      /* pattern editor review fix 2: on an unmarked note the readout says what the OTHER WAY key would do to it */
+      (ce && !kpAnch(p, ce) && !(lead && (ce[3] || '').includes('v'))
+        ? lead && O.auto
+          ? ' — OTHER WAY ⇅: RIDES'
+          : ' — OTHER WAY ⚓: STAYS'
+        : '') +
       (ce ? ' — ' + kpLenWord(ce[2] || 1).toUpperCase() : '') +
       /* v1.880 the readout names a note's articulation marks too */
-      (ce && hstr && typeof ce[3] === 'string' ? (ce[3].includes('c') ? ' — CREEP' : '') + (ce[3].includes('u') ? ' — RUN-UP' : '') : '');
+      (ce && hstr && typeof ce[3] === 'string' ? (ce[3].includes('c') ? ' — CREEP' : '') + (ce[3].includes('u') ? ' — RUN-UP' : '') : '') +
+      (held ? ' — DELETE TRIMS THIS NOTE' : '');
     drawPic();
   };
   /* ---- sound picker ----
@@ -924,21 +962,9 @@ function keypadWrite(b, p, O, W) {
      rule moved a small arrow. ⚓ PIN still pins one note by hand. */
   /* STAYS / RIDES (Wim 2026-12-21, one editor): the whole pattern either STAYS (your notes keep the pitch you typed
      while the chords move, only a note that would clash is nudged — the old AUTO ⚓) or ⇅ RIDES (every note keeps its
-     place in the chord and moves with it). One tap flips it; a single note can do the other with the ⇅ / STAY key. */
-  const autoBtn = btn(O.auto ? 'STAYS' : '⇅ RIDES', () => {
-    snap();
-    O.auto = O.auto ? 0 : 1;
-    re();
-    toast(
-      O.auto
-        ? 'STAYS — your notes keep their pitch while the chords move; only a note that would clash is nudged.'
-        : '⇅ RIDES — every note moves with the chord.'
-    );
-    redraw();
-  });
-  autoBtn.classList.add('kpauto');
-  if (O.auto) autoBtn.classList.add('gold');
-  sndRow.append(autoBtn);
+     place in the chord and moves with it). One tap flips it; a single note can do the other with the OTHER WAY key.
+     Pattern editor review fix 3: the switch itself lives in ONE place — the ALL key on the keypad (the tweak
+     page's OVER CHORDS chip is the other) — it no longer also sits here in TOOLS. */
   /* ---- bar jobs + tools ---- */
   const getBar = k =>
       O.ev
@@ -1076,7 +1102,34 @@ function keypadWrite(b, p, O, W) {
       );
       re();
       redraw();
-    })
+    }),
+    /* pattern editor review fix 7: the accent the long-press used to hide, as a plain toggle on the note
+       under the cursor (or the one just typed — the cursor sits at its end). One accent in all three
+       writers: the hook's 'a' flag, the bass's and the strings' level 3 — VEL_GAIN[3], the 1.15 the
+       hook's acc plays at. Off removes the level again (a plain typed note carries none). */
+    (() => {
+      const tgt = () => {
+          const s = abs();
+          return at(s) || O.ev.find(x => x[0] < s && s <= x[0] + (x[2] || 1)) || null;
+        },
+        isAcc = e => (lead ? (e[3] || '').includes('a') : e[5] === 3),
+        here = tgt(),
+        b = btn('ACCENT', () => {
+          const e = tgt();
+          if (!e) return toast('Put the cursor on a note first — ACCENT sits on a note.');
+          snap();
+          if (lead) {
+            const f = e[3] || 'h';
+            e[3] = f.includes('a') ? f.replace('a', '') : f + 'a';
+          } else if (e[5] === 3) delete e[5];
+          else e[5] = 3;
+          re();
+          toast(isAcc(e) ? 'ACCENT on — the note plays loud.' : 'Accent off — the note plays plain.');
+          redraw();
+        });
+      if (here && isAcc(here)) b.classList.add('gold');
+      return b;
+    })()
   );
   tools.classList.add('kpjobs');
   /* ---- the degree keys: light up with the chord ---- */
@@ -1139,8 +1192,7 @@ function keypadWrite(b, p, O, W) {
     if (k.classList.contains('rub')) k.append(el('i', 'kpmk', '▲'));
     else if (k.classList.contains('col')) k.append(el('i', 'kpmk', '○'));
     else if (k.classList.contains('ct')) k.append(el('i', 'kpmk', '●'));
-    let timer = null,
-      fired = false;
+    let fired = false;
     k.addEventListener('pointerdown', () => {
       fired = false;
       if (S.playing && S.kpLive !== p) {
@@ -1174,19 +1226,13 @@ function keypadWrite(b, p, O, W) {
         S.kpHeld = { e, t: ctx.currentTime, O, W };
         return;
       }
-      timer = setTimeout(() => {
-        fired = true;
-        k.classList.add('loud');
-        writeNote(i, true);
-      }, 450);
+      /* pattern editor review fix 7: no long-press accent any more (hold gestures are dropped, and in
+         PLAY IN a hold means length) — a tap writes a plain note; the accent lives on the ACCENT
+         toggle in TOOLS, on the note under the cursor */
     });
     k.addEventListener('pointerup', () => {
-      if (timer) clearTimeout(timer);
       if (!fired) writeNote(i, false);
       fired = false;
-    });
-    k.addEventListener('pointerleave', () => {
-      if (timer) clearTimeout(timer);
     });
     return k;
   };
@@ -1206,13 +1252,13 @@ function keypadWrite(b, p, O, W) {
       here = at(abs()),
       pinBtn = el(
         'button',
-        'kpkey slim' + (K.arm || (here && (rideKey ? isRide(here) : isAnch(here))) ? ' ct' : '')
+        'kpkey slim kpstack' + (K.arm || (here && (rideKey ? isRide(here) : isAnch(here))) ? ' ct' : '')
       );
     const liveNow = S.kpLive === p;
-    pinBtn.append(
-      el('b', '', rideKey ? '⇅' : '⚓'),
-      el('small', '', liveNow ? 'HOLD' : K.arm ? 'ARMED' : rideKey ? 'RIDE' : 'STAY')
-    );
+    /* pattern editor review fix 2: one symbol per pattern (⇅ in a STAYS pattern, ⚓ in a RIDES one — the
+       symbol is what the note becomes) and ONE word, OTHER WAY; the readout says what it does. While
+       recording the key is a hold-shift — the start toast says so (fix 4). */
+    pinBtn.append(el('b', '', rideKey ? '⇅' : '⚓'), el('small', '', 'OTHER WAY'));
     if (liveNow) {
       /* while recording the key is a SHIFT: hold it with one finger, play with the others — those notes do the other
          thing (⇅ ride in a STAYS hook, ⚓ stay otherwise). Let go and the keys play plain notes again. */
@@ -1264,9 +1310,12 @@ function keypadWrite(b, p, O, W) {
       redraw();
     });
     slimRow.append(pinBtn);
-    /* STAYS / RIDES on the keypad itself (it lived in TOOLS only): the whole pattern, one tap */
-    const allBtn = el('button', 'kpkey slim kpall' + (O.auto ? ' ct' : ''));
-    allBtn.append(el('b', '', 'ALL'), el('small', '', O.auto ? 'STAYS' : '⇅ RIDES'));
+    /* STAYS / RIDES on the keypad itself: the whole pattern, one tap. Pattern editor review fix 3: this ALL key
+       (and the tweak page's chip) is where the switch lives — for the strings too now; their slim row's 'many'
+       grid is built for seven keys, so ALL takes the seventh seat and TOOLS loses its copy. Fix 6: on a small
+       phone the RIDES state shortens to the symbol alone, so nothing is cut at the edge. */
+    const allBtn = el('button', 'kpkey slim kpall kpstack' + (O.auto ? ' ct' : ''));
+    allBtn.append(el('b', '', 'ALL'), el('small', '', O.auto ? 'STAYS' : KP_SM ? '⇅' : '⇅ RIDES'));
     allBtn.addEventListener('click', () => {
       snap();
       O.auto = O.auto ? 0 : 1;
@@ -1278,7 +1327,7 @@ function keypadWrite(b, p, O, W) {
       );
       redraw();
     });
-    if (!hstr) slimRow.append(allBtn); /* the strings' slim row is full (CREEP, RUN-UP): theirs stays in TOOLS */
+    slimRow.append(allBtn);
   }
   if (hstr) {
     /* v1.880 CREEP / RUN-UP — articulation marks on the note under the cursor (strings only):
@@ -1315,7 +1364,9 @@ function keypadWrite(b, p, O, W) {
        counted from the chord under it, the length how long you hold. Every round adds to what is there (overdub),
        UNDO takes back a note at a time. Tap again to stop writing; the groove keeps playing. */
     const on = S.kpLive === p,
-      liveBtn = el('button', 'kpliv' + (on ? ' live' : ''), on ? '■ PLAY IN' : '● PLAY IN');
+      /* pattern editor review fix 4: while recording the button is a bright solid red ■ STOP
+         (the old dark red + blink read as disabled) */
+      liveBtn = el('button', 'kpliv' + (on ? ' live' : ''), on ? '■ STOP' : '● PLAY IN');
     kpLiveRef = liveBtn;
     liveBtn.addEventListener('click', () => {
       ensureAudio();
@@ -1324,8 +1375,9 @@ function keypadWrite(b, p, O, W) {
       if (S.kpLive && !S.playing) start();
       toast(
         S.kpLive
-          ? '● Play in: tap the keys in time — each note lands where the playhead is, hold for longer. Hold ' + (lead && O.auto ? '⇅' : '⚓') + ' with one finger for notes that ' + (lead && O.auto ? 'ride.' : 'stay.')
-          : 'Play in off — the keys write step by step again.'
+          ? 'Recording · hold ' + (lead && O.auto ? '⇅' : '⚓') + ' for ' + (lead && O.auto ? 'ride notes' : 'stay notes')
+          : 'Play in off — the keys write step by step again.',
+        S.kpLive ? 'keys' : undefined
       );
       redraw();
     });
@@ -1362,6 +1414,21 @@ function keypadWrite(b, p, O, W) {
     };
     requestAnimationFrame(tick);
   }
+  /* pattern editor review fix 1: the play-along state follows the transport — when the groove starts or
+     stops under an open keypad, the readout and the keys' outline change with it, not on the next edit */
+  {
+    let lastAlong = S.playing && S.kpLive !== p;
+    const alongTick = () => {
+      if (!document.body.contains(pic)) return;
+      const a = S.playing && S.kpLive !== p;
+      if (a !== lastAlong) {
+        lastAlong = a;
+        kpLight();
+      }
+      requestAnimationFrame(alongTick);
+    };
+    requestAnimationFrame(alongTick);
+  }
   /* ---- step actions ---- */
   const acts = el('div', 'kpacts');
   const mkAct = (label, fn) => {
@@ -1369,6 +1436,11 @@ function keypadWrite(b, p, O, W) {
     k.addEventListener('click', fn);
     return k;
   };
+  /* pattern editor review fix 8: REST shows its size (it steps by the NEW length); fix 6: on a small
+     phone the NEW chip shortens to ♬ 16TH so it stays on one line */
+  const lenShort = n => ({ 1: '16TH', 2: '8TH', 4: 'BEAT', 8: '2 BEATS', 16: 'BAR' })[n] || n + '/16',
+    newLab = () => (KP_SM ? '♬ ' : 'NEW: ') + lenShort(K.len),
+    restBtn = mkAct('REST ' + lenShort(K.len), () => advance(K.len || 1));
   acts.append(
     mkAct('DELETE', () => {
       if (K.pos === 0 && K.bar === 0) return;
@@ -1388,15 +1460,15 @@ function keypadWrite(b, p, O, W) {
       }
       redraw();
     }),
-    mkAct('— REST', () => advance(K.len || 1)),
+    restBtn,
     /* NOTE LENGTH (Wim 2026-12-21): NEW sets the length the next notes get (tap to step through), LONGER steps the note
        under the cursor — or the one just typed before it — through the same lengths. No dragging in the picture. */
     (() => {
       const LENS = [1, 2, 4, 8, 16],
-        short = n => ({ 1: '16TH', 2: '8TH', 4: 'BEAT', 8: '2 BEATS', 16: 'BAR' })[n] || n + '/16',
-        b2 = mkAct('NEW: ' + short(K.len), () => {
+        b2 = mkAct(newLab(), () => {
           K.len = LENS[(LENS.indexOf(K.len) + 1) % LENS.length];
-          b2.textContent = 'NEW: ' + short(K.len);
+          b2.textContent = newLab();
+          restBtn.textContent = 'REST ' + lenShort(K.len); /* REST steps by the NEW length — its label follows */
           toast('New notes: ' + kpLenWord(K.len) + ' each.');
         });
       b2.classList.add('kplen');
