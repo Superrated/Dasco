@@ -1,16 +1,24 @@
 /* RECORD FIT ON THE OTHER PARTS' REDEAL (record-fit lane, stage 4 step 3, 2026-12-20; the hook was step 2, 47g).
    REDEAL ON RETURN (47d-redeal.js) deals three new cards for a layer you go back to, ranked by fitScore's preview
    against the whole band. Now the corpus judge plays them too, as it already does for the hook: on a redeal of the
-   keys, guitar or strings, the best few candidates are put on the part one by one inside rfitCapture (47g)
+   keys, guitar, strings or bass, the best few candidates are put on the part one by one inside rfitCapture (47g)
    with the whole band standing, scored by rfitScore (47e), and their rank moves by w x (score - the judged mean).
-   THE BASS IS NOT JUDGED (2026-12-21): fitScoreIn's register-lane table (47-groove.js) has no bass entry, so
-   every bass candidate's deal score is NaN and a boost added to NaN moves nothing — measured: a judged bass
-   redeal changed the top card in 0 of 40 grooves (the seed finder: 1 in 570) while burning ~450 ms a redeal.
-   The bass joins this list when that NaN is fixed and the bass re-measured; until then its redeal is exactly
-   the blind one and costs no judge time. Census (tools/lab/rfredeal.mjs, 40 grooves, fresh app per arm):
+   THE BASS JOINS, REDEAL ONLY (2026-12-21, Wim: "add the bass to judged redeal only — leave first deals as
+   they are"): fitScoreIn's register-lane table (47-groove.js) has no bass entry, so a bass candidate's deal
+   score is NaN and a boost added to NaN moves nothing. The wider repair (a working bass score on first deals
+   too) was measured in the bass-lane prep and declined by Wim — it changes nearly every first deal — so the
+   lane exists only inside a judged bass redeal: stepCandidates lends it (38, the dealt and candidate
+   median) for the mint and stepRank for the final re-score of the four offered, each restoring it after,
+   and this judge ranks the pool between them. A first deal's bass
+   score stays NaN byte-for-byte, and a blind redeal is exactly as before. One honesty note: for the bass the
+   judged side is a bundle — the whole fitScoreIn stack (density, melodic, the rub against the standing band)
+   ranks the pool for the first time AND the records judge the best few — where the other parts' judged side
+   is the judge alone on an already-ranked pool; the rfredeal-bass TODAY item says so on its face.
+   Census (tools/lab/rfredeal.mjs, 40 grooves, fresh app per arm):
    keys score 0.597 -> 0.778, clash 0.096 -> 0.081, top changed 29/40; guitar 0.562 -> 0.680, clash
-   0.116 -> 0.111, 20/39; strings 0.503 -> 0.552, clash 0.071 -> 0.084, 13/39; rank ~460 ms a part on the
-   bench (the hook judge ~400), live deals capped by the budget below.
+   0.116 -> 0.111, 20/39; strings 0.503 -> 0.552, clash 0.071 -> 0.084, 13/39; bass (2026-12-21, the
+   redeal-only lane) 0.564 -> 0.673, clash 0.103 -> 0.090, top changed 36/40; rank ~460-485 ms a part on
+   the bench (the hook judge ~400-510), live deals capped by the budget below.
    The budget is the redeal's own (you pressed NEW CARDS for it): the top 12 candidates, 1.5 s on a live deal —
    the same numbers redealReturn lends the hook judge. A part's FIRST deal is not judged (stage 3's dealer rules
    steer that; the lane file keeps full deals out of scope), and the hook keeps its own judge (47g).
@@ -24,7 +32,7 @@ const RFIT_REDEAL = {
   budget: 1500 /* ms, live deals only: stop planning more candidates past this (you pressed for it) */
 };
 let RFIT_REDEAL_MS = 0; /* how long the last ranking took (dev / lab) */
-const RFIT_REDEAL_PARTS = ['keys', 'chank', 'hstr']; /* bass held: its deal score is NaN (see header) */
+const RFIT_REDEAL_PARTS = ['keys', 'chank', 'hstr', 'bass']; /* the bass with its redeal-only lane (see header) */
 /* the part's player as applyCard (46a-cards.js) leaves it for card c, without the screen, the sound engine or
    the save — rfitPutHook's pattern, per part; the tone vars are setSnd's (45-sounds.js), set directly so no
    audio work happens. Planning reads them (the bass's ghost notes follow its tone, the keys' sustain class

@@ -48,8 +48,9 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   layers, stereo by register, release; each with its `K*_OFF`/`_OLD` flag) on beta; keys +4 dB shipped. Next: Wim's ear.
 - **RECORD FIT** (`docs/handoffs/record-fit.md`): the judge in JS (`47e-record-fit.js`), the hook deal judged
   (`RFIT_HOOK_OFF`, `47g-rfit-hook.js`), REDEAL only on NEW CARDS (v1.970), and the other parts' redeals judged
-  (`RFIT_REDEAL_OFF`, `47i-rfit-parts.js`, beta 2026-12-21; TODAY `rfredeal-*`). Bass held: its deal score is NaN
-  (register-lane table has no bass entry) — a fix is its own lane. Next: Wim's ear.
+  (`RFIT_REDEAL_OFF`, `47i-rfit-parts.js`, beta 2026-12-21; TODAY `rfredeal-*`). The bass joins the judged
+  redeal only (2026-12-21, Wim: first deals untouched — its deal score is NaN elsewhere; the lane is lent
+  inside the redeal by `RFIT_BASS_LANE`, `47-groove.js`). The wider bass-score repair stays declined. Next: Wim's ear.
 - **ANSWER step** (`docs/handoffs/answer-step.md`): stages 1-5 on beta (talk map, fitter, the step, the seats, THE VOCAL HAS
   THE FLOOR `VOXFLOOR_OFF`). Next: Wim's ear; CALL & RESPONSE EDITOR queued in the master plan.
 - **THE HOOK GENERATOR / SHAPE CARDS** (`docs/handoffs/hook-generator.md`): raw generated cards stay off the library; the

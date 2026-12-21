@@ -984,6 +984,11 @@ function rfit3Terms(p, mineN, pat, pitched) {
   }
   return x;
 }
+/* the register lane a bass candidate is scored against: null (no lane, the score NaN) everywhere except
+   inside a judged bass redeal, whose mint (stepCandidates) and final re-score (stepRank) lend it 38 and
+   restore it after (see there and 47i-rfit-parts.js). Wim (2026-12-21): the bass joins the judged redeal
+   only — a first deal keeps scoring the bass exactly as it has since v1.722. */
+let RFIT_BASS_LANE = null;
 function fitScoreIn(c, pat) {
   const base = fitScore0(c, pat);
   if (!['bass', 'keys', 'chank', 'lead', 'hstr', 'perc'].includes(c.p) || !pat || !pat.length) return base;
@@ -1104,8 +1109,11 @@ function fitScoreIn(c, pat) {
      part's lane. Guitar against chords was 594 rub step-pairs in the test, 320 of them close. */
   if (['bass', 'keys', 'chank', 'lead', 'hstr'].includes(c.p)) {
     const mineN = dealNotes(c.p, pat, c),
-      myMed = dealMedian(mineN),
-      lane = { keys: 64, chank: 70, lead: 74, hstr: 79 }[c.p];
+      myMed = dealMedian(mineN);
+    let lane = { keys: 64, chank: 70, lead: 74, hstr: 79 }[c.p];
+    /* the bass has no lane of its own: only a judged redeal's mint lends it one (RFIT_BASS_LANE), so the
+       whole score below runs for that redeal pool and nowhere else */
+    if (lane == null && c.p === 'bass' && RFIT_BASS_LANE != null) lane = RFIT_BASS_LANE;
     if (myMed != null) x -= Math.min(0.35, 0.025 * Math.abs(myMed - lane));
     /* STAGE F: a hook card pays for its own leaps past one move in five and for a span past an octave */
     if (c.p === 'lead') {
@@ -1926,21 +1934,32 @@ function dealPass(p) {
 
   /* (1) CANDIDATES: 22 cards minted, previewed and scored; a busy-clashing card is vetoed, and if enough cards fit, only the fit ones stay in the pool */
   const stepCandidates = () => {
-    for (let k = 0; k < 22; k++) {
-      const c = card(p, k >= 10);
-      const pv = previewPat(c);
-      c._fit = fitScore(c, pv);
-      c._pers = pickPersonal(c);
-      /* GUITAR VARIETY (stage G): the guitar's cards take turns. Its top three used to be the three best fits plus a
-         quarter point of dice, so the same few cards won nearly every deal (five cards carried 45% of 200 deals). The
-         dice now weigh like the fit does: a card is drawn with a chance that falls off with its distance from the
-         best fit (GTRVAR.T), from the same single random number. A clashing card is still vetoed below. */
-      const u = Math.random();
-      c._score = c._fit + (p === 'chank' ? -GTRVAR.T * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, u)))) : u * 0.25) + pickBonus(c);
-      /* v1.441 SYNERGY: only cards that fit are dealt (a busy card on another busy part's 16ths goes to the back, never shown if there are enough) */
-      if (busyClash(c, pv)) c._clash = 1;
-      if (pairAvoid(c)) c._avoid = 1;
-      C.push(c);
+    /* RECORD FIT, the bass joins the judged redeal (2026-12-21, Wim: redeal only — first deals stay as
+       they are): a judged bass redeal mints its 22 candidates with the register lane in place
+       (RFIT_BASS_LANE in fitScoreIn), so their deal scores are real numbers the judge in 47i can rank.
+       The lane is restored the moment the mint ends; a first deal, and a blind redeal, never see it. */
+    const bassLane = REACH_ALL && p === 'bass' && (typeof RFIT_REDEAL_OFF === 'undefined' || !RFIT_REDEAL_OFF);
+    const laneKeep = RFIT_BASS_LANE;
+    if (bassLane) RFIT_BASS_LANE = 38; /* the dealt and candidate median (bass-lane prep, 2026-12-21) */
+    try {
+      for (let k = 0; k < 22; k++) {
+        const c = card(p, k >= 10);
+        const pv = previewPat(c);
+        c._fit = fitScore(c, pv);
+        c._pers = pickPersonal(c);
+        /* GUITAR VARIETY (stage G): the guitar's cards take turns. Its top three used to be the three best fits plus a
+           quarter point of dice, so the same few cards won nearly every deal (five cards carried 45% of 200 deals). The
+           dice now weigh like the fit does: a card is drawn with a chance that falls off with its distance from the
+           best fit (GTRVAR.T), from the same single random number. A clashing card is still vetoed below. */
+        const u = Math.random();
+        c._score = c._fit + (p === 'chank' ? -GTRVAR.T * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, u)))) : u * 0.25) + pickBonus(c);
+        /* v1.441 SYNERGY: only cards that fit are dealt (a busy card on another busy part's 16ths goes to the back, never shown if there are enough) */
+        if (busyClash(c, pv)) c._clash = 1;
+        if (pairAvoid(c)) c._avoid = 1;
+        C.push(c);
+      }
+    } finally {
+      RFIT_BASS_LANE = laneKeep;
     }
     const fit = C.filter(c => !c._clash);
     if (fit.length >= 4) C.splice(0, C.length, ...fit);
@@ -2417,7 +2436,17 @@ function dealPass(p) {
        BOLD changes the pitch set after the rub score, off-beat changes the rhythm after
        the stab score. Re-score every dealt card now, on the card as it will actually
        play, before the best-first ranking reads _score. */
-    for (const c of out) if (c && !c.mine && !c.mem) dealScore(c);
+    /* the bass's redeal lane covers this re-score too (stepCandidates lent it for the mint): a judged
+       bass redeal ranks its four offered cards by real scores here, exactly as the other parts do.
+       Everywhere else the lane is null at this point and a bass re-score stays NaN, as dealt. */
+    const bassLane = REACH_ALL && p === 'bass' && (typeof RFIT_REDEAL_OFF === 'undefined' || !RFIT_REDEAL_OFF);
+    const laneKeep = RFIT_BASS_LANE;
+    if (bassLane) RFIT_BASS_LANE = 38;
+    try {
+      for (const c of out) if (c && !c.mine && !c.mem) dealScore(c);
+    } finally {
+      RFIT_BASS_LANE = laneKeep;
+    }
     /* v1.503 BEST CARD FIRST: the fit cards are dealt best-first (the wild card stays last), so the first card a
        beginner taps is the safest coherent choice, not an arbitrary one */
     if (out.length > 2) {

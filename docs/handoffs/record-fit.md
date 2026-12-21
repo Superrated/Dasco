@@ -186,7 +186,7 @@ judged). Only in walk mode with drums and bass picked.
   `rfhook-french` (paris 23). A strings card made from the hook follows whichever hook plays (said in the question).
 
 **Step 3, DONE on beta (2026-12-21): REDEAL ON RETURN, judged for the other parts** (`47i-rfit-parts.js`,
-`RFIT_REDEAL_OFF`): on a NEW CARDS redeal of the keys, guitar or strings, the top 12 candidates are put on the part
+`RFIT_REDEAL_OFF`): on a NEW CARDS redeal of the keys, guitar, strings or bass, the top 12 candidates are put on the part
 inside `rfitCapture` with the whole band standing (`rfitPutPart`: applyCard's state per part, tone vars included),
 scored by `rfitScore`, and their rank moves by 6 x (score - the judged mean) — the hook's shape, the redeal's own
 budget (12 / 1500 ms, live deals only; seeded deals plan all). First deals are NOT judged for these parts (stage 3
@@ -203,16 +203,23 @@ steers those). A kept, pinned, locked or written part is never redealt, and no n
   guard compares both sides restored from their caches (a restored-vs-live diff re-plans parts the deal never
   touched). The followers a single change may carry are named in the guard: a keys card brings the progression (the
   hook and strings play their cards over it), and the keys are planned answering the guitar.
-- **THE BASS IS HELD — its deal score is NaN.** `fitScoreIn`'s register-lane table (`47-groove.js`) reads
-  `{keys:64, chank:70, lead:74, hstr:79}[c.p]` for bass too, so every bass candidate's `_fit`/`_score` is NaN: the
-  bass pool has not been ranked by fit at all, and a judge boost added to NaN moves nothing (judged bass redeal:
-  top card changed 0/40; the TODAY seed finder flipped 1 in 570). The bass joins `RFIT_REDEAL_PARTS` when the NaN
-  is fixed — its own lane: a bass lane value changes every bass deal in the app and needs measuring + Wim's ear.
-  The guard pins the hold (a bass redeal judges no card; its capture is still proven clean).
+- **THE BASS JOINS, REDEAL ONLY (2026-12-21, Wim: "add the bass to judged redeal only — leave first deals as
+  they are").** Its deal score is NaN: `fitScoreIn`'s register-lane table (`47-groove.js`) has no bass entry, so
+  a judge boost added to NaN moved nothing (judged bass redeal before: top changed 0/40). The wider repair (a
+  working bass score on first deals too) was measured in the bass-lane prep — it changes nearly every first
+  deal (35/36 tops) — and Wim declined it. So the lane exists only inside a judged bass redeal: `RFIT_BASS_LANE`
+  in `47-groove.js`, lent by `stepCandidates` for the mint and by `stepRank` for the final re-score (38, the
+  dealt and candidate median), restored after each; `bass` joins `RFIT_REDEAL_PARTS`. Proof: first deals
+  byte-identical to v2.028 (60 seeded deals, offers + picks for every part, diffed against a base tree);
+  census bass judge score 0.564 -> 0.673, clash 0.103 -> 0.090, top changed 36/40, rank ~484 ms (keys / guitar /
+  strings re-measured unchanged). The guard pins the scope (first-deal bass scores stay NaN, the lane is null
+  after any deal). Honesty note: the bass's judged side is a bundle — the whole `fitScoreIn` stack ranks the
+  redeal pool for the first time AND the judge scores the best few; the other parts isolate the judge alone.
 - **TODAY** group RECORD FIT, kind `rfredeal` (side A judged, side B blind; both sides mint the same candidates,
   only the ranking differs): `rfredeal-keys` (munich 4, FRENCH: TENSION -> MOODY), `rfredeal-chank` (philly 5,
-  COSMIC: ON THE AND -> STAB & SPACE), `rfredeal-hstr` (philly 2, ITALO: BORROWED -> COUNTERS THE HOOK). Seeds by
-  `tools/lab/rfredeal-find.mjs` through the real tnSetup. Next: Wim's ear.
+  COSMIC: ON THE AND -> STAB & SPACE), `rfredeal-hstr` (philly 2, ITALO: BORROWED -> COUNTERS THE HOOK),
+  `rfredeal-bass` (munich 5, COSMIC: TIGHT FUNK 8 -> STRUT GROOVE 13; its question names the bundle above).
+  Seeds by `tools/lab/rfredeal-find.mjs` through the real tnSetup. Next: Wim's ear.
 
 ## Later
 

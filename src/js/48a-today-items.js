@@ -1369,9 +1369,11 @@ const TODAY = [
      against the whole band, side B blind. Seeds where the judge changes the top new card and nothing else, every part
      sounding (tools/lab/rfredeal-find.mjs through the real tnSetup; guard record-fit-redeal.test.mjs): KEYS munich 4 FRENCH
      (TENSION -> MOODY), GUITAR philly 5 COSMIC (ON THE AND -> STAB & SPACE), STRINGS philly 2 ITALO (BORROWED ->
-     COUNTERS THE HOOK). NO BASS ITEM: a judged bass redeal cannot change the pick while the bass deal score is NaN
-     (fitScoreIn's register-lane table has no bass entry — found 2026-12-21, see 47i-rfit-parts.js); 570 finder combos
-     flipped the bass top once. The bass item joins when that is fixed and re-measured. They deal from a neutral desk
+     COUNTERS THE HOOK), BASS munich 5 COSMIC (TIGHT FUNK 8 -> STRUT GROOVE 13). THE BASS ITEM IS A BUNDLE
+     (2026-12-21, Wim: judged redeal only, first deals untouched): a bass deal score is NaN everywhere else
+     (fitScoreIn's register-lane table has no bass entry), so the bass's judged side is the fit ranking of the
+     redeal pool AND the records judge together, where the other three items isolate the judge alone — the
+     item's question says so. They deal from a neutral desk
      (tnSetup), so the same cards come back on every visit.
      A dealt item, not a saved groove: the fresh-groove rule does not apply. */
   {
@@ -1406,6 +1408,17 @@ const TODAY = [
     seed: 2,
     pack: 'philly',
     part: 'hstr'
+  },
+  {
+    id: 'rfredeal-bass',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · COSMIC: THE RECORDS REDEAL THE BASS',
+    q: 'A new COSMIC groove, and its bass was dealt again, the way NEW CARDS deals it when you go back to a part. On one side the first new bass card was dealt as before — a blind pick, the way the bass is always dealt. On the other the dealer first scored its bass cards for how they fit this band — a fit score the bass only ever gets here, on a redeal, never on a first deal — and let the records judge the best few. Only the bass differs. Which groove would you rather hear again?',
+    kind: 'rfredeal',
+    sides: [true, false],
+    seed: 5,
+    pack: 'munich',
+    part: 'bass'
   },
   /* THE VOCAL HAS THE FLOOR (2026-12-19, ANSWER lane stage 5; 24b-talk.js voxFloorRest, playStr's hold, VOXFLOOR_OFF). A
      playback-time A/B over YOUR vocal pads (S.vox is session state, not part of the groove; as BIG MIC): record or dig a
@@ -2826,9 +2839,10 @@ const TODAY_KEEP = [
   'rfhook-boogie',
   'rfhook-italo',
   'rfhook-french',
-  'rfredeal-keys' /* RECORD FIT stage 4 step 3 (2026-12-21): the judge redeals the other parts (bass held, see 47i) */,
+  'rfredeal-keys' /* RECORD FIT stage 4 step 3 (2026-12-21): the judge redeals the other parts */,
   'rfredeal-chank',
   'rfredeal-hstr',
+  'rfredeal-bass' /* the bass joins the judged redeal only (2026-12-21, Wim: first deals untouched; see 47i) */,
   'hookgen-f34-live-172', /* THE HOOK GENERATOR batch 1 (2026-12-19) */
   'hookgen-f34-live-208',
   'hookgen-f37-live-210',
