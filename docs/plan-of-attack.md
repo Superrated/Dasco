@@ -100,6 +100,14 @@ lives on the NOTE, not on the card:
   switches STAYS ↔ RIDES. A note the landing rule moved shows a small mark. No hold gestures.
 - The six OVER CHORDS modes and the pin retire once STAYS / RIDES sound right (behind a flag until Wim has rated).
   Update `SGT_HINTS`.
+- **Riding passing notes move by scale step** (the old EACH SCALE way): a chord note rides to the same chord note of the
+  new chord, a note between chord notes keeps its scale-step distance from it — so a riding melody stays smooth.
+- **Conversion of what exists (nothing deleted; old reading behind the flag until rated):**
+  ARP / STAB / CHOP cards and basslines → RIDES, note for note the same. RIFF (stay cards) → STAYS, the same except
+  a rare clashing strong note. MELODY / LINE (reshape cards) → STAYS, slightly more bite (only strong notes fit now).
+  CALL / PIANO / MOTIF → STAYS on purpose (they followed the chord): their own TODAY items; a card that sounds better
+  riding flips. MINE hooks typed on the R 2 3 4 5 6 7 keys → RIDES (as made); pinned notes → STAYS. Saved OVER CHORDS
+  settings: KEY ONLY, ONE CHORD, LANDS ON CHORD, FIXES CLASHES → STAYS; CHORD TONES, EACH SCALE → RIDES.
 
 Done when (lab): ≥ 90% of dealt hooks inside the peak band for steps, leaps, motif repetition and breathing, in every
 scale; in a session no more than 2 hook complaints.
