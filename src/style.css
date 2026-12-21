@@ -9877,6 +9877,12 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 .kpkey.col.rub { border-color: rgba(236, 138, 95, .65); background: rgba(236, 138, 95, .1); }
 .kpkeys.nnfirst .kpkey.col.rub small { color: #ec8a5f; }
 .kpkey.live { background: #5a2324; border-color: #e4572e; }
+/* PLAY IN in the footer (Wim 2026-12-21: make it obvious), red while recording; HOLD TO ERASE fills the step row */
+.minefoot .kpliv { flex: 1 1 0; border-radius: 12px; font-weight: 700; letter-spacing: .03em; color: #ffd9cc; background: #4a2226; border: 1px solid #e4572e; }
+.minefoot .kpliv.live { background: #e4572e; color: #fff; animation: blink 1.2s steps(2) infinite; }
+.kpacts .kperase { grid-column: 1 / -1; background: #3a2226; border: 1px solid #e4572e; color: #ffd9cc; }
+.kpacts .kperase.on { background: #e4572e; color: #fff; }
+.kpacts .kplen { color: var(--gold, #e9b949); }
 .kpkey.live b, .kpkey.live small { color: #ffd9cc; }
 .kpslim .kpkey { white-space: nowrap; overflow: hidden; padding-left: 4px; padding-right: 4px; gap: 5px; }
 .kpslim .kpkey small { font-size: 10px; letter-spacing: 0; }

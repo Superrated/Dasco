@@ -334,12 +334,12 @@ const KP_HINTS = {
     ['→', "Sgt. Groove: → plays the next chord's root a step early — a pickup into the change."],
     ['⚓', 'Sgt. Groove: ⚓ STAY keeps one note still while the chords move. ⇅ RIDE lets one note move with them.'],
     ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.'],
-    ['ALL', 'Sgt. Groove: ALL flips the whole line: STAYS keeps your notes, ⇅ RIDES moves them with the chords. Drag a note sideways for its length.']
+    ['ALL', 'Sgt. Groove: ALL flips the whole line: STAYS keeps your notes, ⇅ RIDES moves them with the chords.']
   ],
   lead: [
     ['⚓', 'Sgt. Groove: ⚓ STAY keeps one note still while the chords move. ⇅ RIDE lets one note move with them.'],
     ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.'],
-    ['ALL', 'Sgt. Groove: ALL flips the whole hook: STAYS keeps your tune while the chords move, ⇅ RIDES moves every note with them. Drag a note sideways for its length.']
+    ['ALL', 'Sgt. Groove: ALL flips the whole hook: STAYS keeps your tune while the chords move, ⇅ RIDES moves every note with them.']
   ],
   hstr: [
     ['⚓', 'Sgt. Groove: ⚓ STAY keeps a string note still while the chords move — the held-note trick.'],
@@ -357,7 +357,9 @@ function kpHint(p, force) {
       [...document.querySelectorAll('#sheet .kpkey')].find(k => {
         const b = k.querySelector('b');
         return b && b.textContent.trim().startsWith(lab);
-      }),
+      }) ||
+      /* ● PLAY IN sits in the footer since 2026-12-21: a plain button, matched by its words */
+      [...document.querySelectorAll('#sheet .minefoot button')].find(k => k.textContent.trim().startsWith(lab)),
     hit = L.find(([lab]) => !seen['kp:' + lab] && key(lab));
   if (!hit) return '';
   const [lab, line] = hit;

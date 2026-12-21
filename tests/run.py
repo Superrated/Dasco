@@ -3529,7 +3529,7 @@ async def stays_and_rides(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''()=>{ensureAudio();const o={};S.key=9;S.scale='aeolian';applyScale();S.slots=[0,4,2,5];
       const put=n=>{const i=HOOK_LIB.findIndex(h=>h.n===n&&!h.del),H=HOOK_LIB[i];const c=card('lead',true);c.f.hook=i;c.f.hookN=H.n;
-        if(H.stay)c.f.stay=1;else delete c.f.stay;if(H.reshape)c.f.reshape=1;else delete c.f.reshape;applyCard(c);S.follow={};dropCache('lead');};
+        if(H.stay)c.f.stay=1;else delete c.f.stay;if(H.reshape)c.f.reshape=1;else delete c.f.reshape;applyCard(c);S.hookKind=H.r==='ARP'?'arp':'riff';/* the dealt sound's kind is dice: an arp or stab sound rides */S.follow={};dropCache('lead');};
       const e={c:1,len:2};
       put('WAH RIFF');o.riff=[leadRides(),hookPitchOf(e,0,0),hookPitchOf(e,4,0)];
       const arp=HOOK_LIB.find(h=>h.r==='ARP'&&!h.del);put(arp.n);o.arpInfo=[arp.n,hookRole(),hookKind()];o.arp=[leadRides(),hookPitchOf(e,0,0),hookPitchOf(e,4,0)];
@@ -5551,7 +5551,7 @@ async def editor_keypad_v2(b, url):
         &&!!B('🧰 TOOLS')&&!!B('DONE');
       out.ctR=document.querySelector('.kpkeys .kpkey').classList.contains('ct');
       tapKey('R');tapKey('5');tapKey('3');tapKey('R');await w(60);
-      [...document.querySelectorAll('.kpact')].find(x=>x.textContent.includes('HOLD')).click();
+      [...document.querySelectorAll('.kpact')].find(x=>x.textContent.includes('LONGER')).click();
       [...document.querySelectorAll('.kpact')].find(x=>x.textContent.includes('REST')).click();
       tapKey('7');await w(80);
       out.bassEv=MINE_W.bass.get().ev.map(e=>e.slice(0,3));
@@ -5616,7 +5616,7 @@ async def editor_keypad_v2(b, url):
     check(r['bassEv'] == [[0, 1, 1], [1, 5, 1], [2, 3, 1], [3, 1, 2], [6, 7, 1]], f"typed bass bar (HOLD extended step 3, REST skipped 5): {r['bassEv']}")
     check(r['answer'] == {'first': 7, 'last': 1}, f"ANSWER starts on the question's last note and lands on the root: {r['answer']}")
     check(r['gridBack'], 'the full grid is still reachable from the keypad menu')
-    check(r['leadKp'] and r['leadKeys'] == 14, f"hook writer opens as the keypad (8 keys + 3 slim + the pin + ALL STAYS / RIDES + v1.851 ● PLAY IN): {r['leadKeys']}")
+    check(r['leadKp'] and r['leadKeys'] == 13, f"hook writer opens as the keypad (8 keys + 3 slim + the pin + ALL STAYS / RIDES; ● PLAY IN moved to the footer): {r['leadKeys']}")
     # v1.827: the hook keys are named by the chord note they play, so '5' is chord step 2 (the fifth);
     # before, the key labelled '5' was step 4 (the root an octave up)
     check(r['leadEv'] == [[0, 0, 1], [1, 2, 1], [2, 0, 1], [3, 2, 1]], f"typed hook notes on the chord ladder: {r['leadEv']}")
@@ -6196,7 +6196,8 @@ async def pitched_keypad_topbar_and_sound_list(b, url):
       k.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       k.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
       await w(80);
-      out.editLands = (MINE_W.bass.get().ev || []).length >= 1 && S.playing === true;
+      /* PLAY ALONG (Wim 2026-12-21): while the groove plays and PLAY IN is off, a key only sounds, it writes nothing */
+      out.editLands = (MINE_W.bass.get().ev || []).length === 0 && S.playing === true;
       /* changing the sound from the list while the groove plays: applied, still playing */
       [...document.querySelectorAll('#box button')].find(x => x.textContent.includes('🧰 TOOLS')).click(); await w(140);
       document.querySelector('.kppsnd .kpsndname').click(); await w(140);
@@ -6205,7 +6206,7 @@ async def pitched_keypad_topbar_and_sound_list(b, url):
       return out;
     }''')
     check(r2['playing'], "the top bar's PLAY starts the groove with the bass writer open")
-    check(r2['editLands'], 'a typed note lands while the groove plays from the top bar')
+    check(r2['editLands'], 'a key tapped while the groove plays from the top bar only sounds (PLAY ALONG): nothing written, still playing')
     check(r2['sndLive'] == {'tone': 'moog', 'playing': True, 'back': True}, f"a sound picked mid-play applies and playback continues: {r2['sndLive']}")
     await pg.click('#bPlay')
     await pg.wait_for_timeout(500)
@@ -6216,7 +6217,7 @@ async def pitched_keypad_topbar_and_sound_list(b, url):
       k.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       k.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
       await w(80);
-      out.writerAlive = (MINE_W.bass.get().ev || []).length >= 2;
+      out.writerAlive = (MINE_W.bass.get().ev || []).length >= 1; /* one: the note tapped while playing only sounded (PLAY ALONG) */
       closeSheet();
       return out;
     }''')
@@ -6249,7 +6250,7 @@ async def calm_hook_editor(b, url):
           o.frontTools=front.filter(t=>['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','⋯','⇅ RIDES'].includes(t));
           o.hasKeys=!!document.querySelector('.kpkeys');o.hasPlayIn=front.some(t=>t.includes('PLAY IN'));
           o.hasTools=front.some(t=>t.includes('TOOLS'));o.hasDone=front.includes('DONE');
-          o.hasActs=['⌫ BACK','— REST','▸ HOLD'].every(t=>front.includes(t));
+          o.hasActs=['⌫ BACK','— REST','⇥ LONGER'].every(t=>front.includes(t));
           const box=document.querySelector('#box');o.fitFront=box.scrollHeight<=box.clientHeight+1;
           B('🧰 TOOLS').click();await w(150);
           const sheet=[...document.querySelectorAll('#box button')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
@@ -7221,7 +7222,7 @@ async def editor_rerate_fixes(b, url):
         if vh == 640:
             check(all(h >= 72 for q, (ok, h) in r['fits'].items() if h), f"short phone: pictures at 72px: {r['fits']}")
         check(r['strLabels'] == ['R', '2', '3', '4', '5', '6', '7', 'R↑'] and r['strCol'] == ['2', '4', '6'], f"{vw}: strings keys like the hook: {r['strLabels']} {r['strCol']}")
-        check(r['strSlim'] == ['2↑', '3↑', '5↑', '⚓', 'CREEP', 'RUN-UP', '●'], f"{vw}: strings slim row + pin + the v1.880 CREEP / RUN-UP marks + play in: {r['strSlim']}")
+        check(r['strSlim'] == ['2↑', '3↑', '5↑', '⚓', 'CREEP', 'RUN-UP'], f"{vw}: strings slim row + pin + the v1.880 CREEP / RUN-UP marks (play in: the footer): {r['strSlim']}")
         check(r['strEv'] == [[0, 'R', 0], [1, '5', 1]] and r['strPat'] == ['R', '5', 1], f"{vw}: string keys stored and played (pinned 5): {r['strEv']} {r['strPat']}")
         check(r['rootPc'] == r['chordRootPc'] and r['pinStays'], f"{vw}: R is the chord's root, a pinned note stays: {r}")
         check(r['voices'] == ['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES'] or sorted(r['voices']) == sorted(['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES']), f"{vw}: voicing in plain words: {r['voices']}")
@@ -7430,7 +7431,7 @@ async def play_in_colours_length(b, url):
           const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
           const key=t=>[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);
           const tapKey=t=>{const k=key(t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));};
-          const slim=t=>[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.textContent.includes(t));
+          const slim=t=>[...document.querySelectorAll('.kpslim .kpkey, .minefoot button')].find(x=>x.textContent.includes(t));
           for(const q of ['drums','bass','keys','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
           S.scale='aeolian';applyScale();/* a major chord whose scale 4 is a plain 4th (over some, the scale's 4 is a #11 that does not rub) */const maj=CH.findIndex((c,i)=>{if(i===14||c.t[1]!==4||c.t[2]!==7)return false;try{return bassOff('4',i)===5}catch(e){return false}});S.slots=[0,maj,0,maj];S.chordRate=1;
           const realStep=mineLiveStep;
@@ -7456,15 +7457,18 @@ async def play_in_colours_length(b, url):
           o.keyCls=['2','3','4'].map(t=>key(t).className);
           const O=MINE_W.lead.get();
           o.ten=[1,2,3].map(k=>kpTen('lead',kpHkSet([16,0,1,'h'],k)));
-          /* long-press drag: notes on steps 16 and 24, drag the first to step 21 */
+          /* NOTE LENGTH (2026-12-21): the picture is view only; ⇥ LONGER steps the note under the cursor 1 → 2 → 4 →
+             8, never past the next note (notes on steps 16 and 24: 8 is the cap); a drag on the picture changes nothing */
           S.kp.pos=0;tapKey('R');await w(40);S.kp.bar=1;S.kp.pos=8;mineSheet('lead','write');await w(80);tapKey('5');await w(120);
           const pic=document.querySelector('.kppic'),rc=pic.getBoundingClientRect();
           await w(80);const h=(pic._hit||[]).find(n=>n.s===16);o.hit=!!h;
           if(h){const P=(x,y,t)=>pic.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:rc.left+x,clientY:rc.top+y,pointerId:1}));
             P(h.x0+2,h.y,'pointerdown');await w(450);P((21.5/64)*rc.width,h.y,'pointermove');P((21.5/64)*rc.width,h.y,'pointerup');await w(60);
-            o.len=MINE_W.lead.get().ev.find(x=>x[0]===16)[2];
-            P(h.x0+2,h.y,'pointerdown');await w(450);P((30.5/64)*rc.width,h.y,'pointermove');P((30.5/64)*rc.width,h.y,'pointerup');await w(60);
-            o.lenCap=MINE_W.lead.get().ev.find(x=>x[0]===16)[2]}
+            o.dragLen=MINE_W.lead.get().ev.find(x=>x[0]===16)[2];
+            S.kp.bar=1;S.kp.pos=0;mineSheet('lead','write');await w(60);
+            const L=()=>[...document.querySelectorAll('.kpact')].find(x=>x.textContent.includes('LONGER'));
+            L().click();await w(40);L().click();await w(40);o.len=MINE_W.lead.get().ev.find(x=>x[0]===16)[2];
+            L().click();await w(40);o.lenCap=MINE_W.lead.get().ev.find(x=>x[0]===16)[2]}
           closeSheet();
           return o}''')
         for q in ('bass', 'lead', 'hstr'):
@@ -7476,7 +7480,7 @@ async def play_in_colours_length(b, url):
             check(r[q + 'Off'] is None, f"{vw} {q}: PLAY IN turns off")
         check(r['ten'] == [1, 0, 2], f"{vw}: 2 soft colour, 3 chord note, 4 a rub over a major chord: {r['ten']}")
         check('rub' in r['keyCls'][2] and 'rub' not in r['keyCls'][0] and 'col' in r['keyCls'][0], f"{vw}: the 4 key is orange, the 2 key violet: {r['keyCls']}")
-        check(r['hit'] and r.get('len') == 6 and r.get('lenCap') == 8, f"{vw}: long-press + drag sets the length, never past the next note: {r.get('len')} {r.get('lenCap')}")
+        check(r['hit'] and r.get('dragLen') == 1 and r.get('len') == 4 and r.get('lenCap') == 8, f"{vw}: the picture is view only, ⇥ LONGER steps the length, never past the next note: {r.get('len')} {r.get('lenCap')}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

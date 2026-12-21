@@ -502,11 +502,19 @@ function keypadWrite(b, p, O, W) {
     /* one new note on key k, the part's own way */
     newNote = (s, k, len) =>
       bass ? [s, k, len || 1] : hstr ? kpStrSet([s, 0, len || 2], k, ci()) : kpHkSet([s, 0, len || 1, 'h'], k);
-  const advance = () => {
-    if (K.pos < 15) K.pos++;
-    else if (K.bar < 3) {
-      K.bar++;
-      K.pos = 0;
+  /* NOTE LENGTH (Wim 2026-12-21): the length new notes get, picked on the NEW chip; typing moves the cursor that far */
+  if (!K.len) K.len = 1;
+  const advance = (n = 1) => {
+    const b0 = K.bar,
+      a = Math.min(63, abs() + n);
+    if (abs() + n > 63) {
+      K.bar = 3;
+      K.pos = 15;
+    } else {
+      K.bar = Math.floor(a / 16);
+      K.pos = a % 16;
+    }
+    if (K.bar !== b0) {
       redraw();
       return;
     }
@@ -519,7 +527,9 @@ function keypadWrite(b, p, O, W) {
     const span = O.ev.find(e => e[0] < s && s < e[0] + (e[2] || 1));
     if (span) span[2] = s - span[0];
     O.ev = O.ev.filter(e => e[0] !== s);
-    const e = bass ? [s, idx, 1] : hstr ? kpStrSet([s, 0, 2], idx, ci()) : kpHkSet([s, 0, 1, loud ? 'ha' : 'h'], idx);
+    const nx = O.ev.filter(q => q[0] > s).reduce((a, q) => Math.min(a, q[0]), 64),
+      L = Math.max(1, Math.min(live ? (hstr ? 2 : 1) : hstr && K.len === 1 ? 2 : K.len || 1, live ? 64 : nx - s)); /* a string note is 2 steps at least, as before */
+    const e = bass ? [s, idx, L] : hstr ? kpStrSet([s, 0, L], idx, ci()) : kpHkSet([s, 0, L, loud ? 'ha' : 'h'], idx);
     if (bass && loud) e[5] = 3;
     {
       const c = ci(); /* v1.848 the chord this note is written over */
@@ -546,7 +556,7 @@ function keypadWrite(b, p, O, W) {
       kpLight();
       return e;
     }
-    advance();
+    advance(K.len || 1);
     return e;
   };
   /* ---- the picture: view only, tap a bar to jump ---- */
@@ -599,6 +609,25 @@ function keypadWrite(b, p, O, W) {
       tight = h < 100,
       Y = m => (tight ? 19 : 22) + (1 - (m - lo) / (hi - lo)) * (h - (tight ? 27 : 40));
     kpGrid(g, 0, w, 18, h - 8, abs()); /* v1.835 the grid you can count, the step you type on lit */
+    /* CHORD LANES (Wim 2026-12-21): in every bar a faint line at each note of its chord, the root a little brighter (no gold: gold marks pins), so a note on
+       a lane fits the chord and a note between lanes is a colour note. Drawn under the notes; no stabs, no clutter. */
+    for (let k = 0; k < 4; k++) {
+      let cc = null;
+      try {
+        cc = mineCi(p, k);
+      } catch (x) {
+        cc = S.slots[k];
+      }
+      if (cc == null || !CH[cc]) continue;
+      const root = (S.key + CH[cc].off) % 12,
+        pcs = CH[cc].t.map(t => (root + t) % 12);
+      for (let m = Math.ceil(lo); m <= hi; m++) {
+        const pc = ((m % 12) + 12) % 12;
+        if (!pcs.includes(pc)) continue;
+        g.fillStyle = pc === root ? 'rgba(243,230,208,.26)' : 'rgba(243,230,208,.12)';
+        g.fillRect(X(k * 16) + 1, Y(m) - 0.5, w / 4 - 2, pc === root ? 1.5 : 1);
+      }
+    }
     g.font = '700 10px sans-serif';
     for (let k = 0; k < 4; k++) {
       g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
@@ -775,100 +804,24 @@ function keypadWrite(b, p, O, W) {
     g.moveTo(cx - 4.5, 18);
     g.lineTo(cx + 4.5, 18);
     g.lineTo(cx, 25);
-    g.fill();    /* the length grip on the note under the cursor: three short bars at its end, drag them */
-    {
-      const ce = O.ev.find(q => q[0] === abs());
-      const n = ce && (sets[0].ns || []).find(q => q.s === ce[0]);
-      if (n) {
-        const gx = X(ce[0] + (ce[2] || 1)) - 1,
-          gy = Y(n.m);
-        g.fillStyle = '#e9b949';
-        g.beginPath();
-        g.roundRect(gx - 3, gy - 9, 8, 18, 3);
-        g.fill();
-        g.fillStyle = '#241a08';
-        for (const dx of [-1, 1, 3]) g.fillRect(gx + dx - 0.5, gy - 5, 1, 10);
-        pic._grip = [ce[0], ce[2] || 1];
-      } else pic._grip = null;
-    }
-  };
-  /* NOTE LENGTH, THE EASY WAY (Wim 2026-12-21: "find an easy way to change note length"; no hold gestures).
-     v1.851 needed a long press on a note before a drag. Now:
-       - drag a note sideways: its length follows your finger at once, in 16ths (up to the next note, at most a bar);
-       - the note under the cursor wears a grip at its end — a fat target: drag anywhere near it, at any height;
-       - tap a note: the cursor jumps onto it (so ⇅ RIDE / ⚓ STAY and BACK act on that note); tap empty: its bar. */
+    g.fill();  };
+  /* THE PICTURE IS VIEW ONLY (Wim 2026-12-21: "no editing on the note roll"): no drag, no long press. A tap on a note
+     puts the cursor on it (so the keys act on that note); a tap on empty space jumps to that bar. */
   let picHit = [],
-    lp = null,
     dragged = false;
-  pic.style.touchAction = 'none';
-  const picStep = ev => {
-    const r = pic.getBoundingClientRect();
-    return Math.max(0, Math.min(63, Math.floor(((ev.clientX - r.left) / r.width) * 64)));
-  };
-  const gripOf = () => {
-    const e = at(abs());
-    if (!e) return null;
-    const w = pic.clientWidth || 358;
-    return { e, x: ((e[0] + (e[2] || 1)) / 64) * w };
-  };
   pic.addEventListener('pointerdown', ev => {
     dragged = false;
     const r = pic.getBoundingClientRect(),
       x = ev.clientX - r.left,
       y = ev.clientY - r.top,
-      gr = gripOf(),
-      onGrip = gr && Math.abs(x - gr.x) <= 16,
-      hit = onGrip ? null : picHit.find(n => x >= n.x0 - 6 && x <= Math.max(n.x1, n.x0 + 10) + 6 && Math.abs(y - n.y) <= 14),
-      e = onGrip ? gr.e : hit && at(hit.s);
+      hit = picHit.find(n => x >= n.x0 - 6 && x <= Math.max(n.x1, n.x0 + 10) + 6 && Math.abs(y - n.y) <= 14),
+      e = hit && at(hit.s);
     if (!e) return;
-    try {
-      pic.setPointerCapture(ev.pointerId);
-    } catch (x2) {
-      quiet(x2);
-    }
-    lp = { e, x0: ev.clientX, on: false, grip: !!onGrip };
-  });
-  pic.addEventListener('pointermove', ev => {
-    if (!lp) return;
-    if (!lp.on) {
-      if (Math.abs(ev.clientX - lp.x0) < 7) return;
-      lp.on = true;
-      snap();
-    }
-    const st = picStep(ev),
-      nxt = O.ev.filter(q => q[0] > lp.e[0]).reduce((a, q) => Math.min(a, q[0]), 64),
-      len = Math.max(1, Math.min(16, Math.min(nxt, st + 1) - lp.e[0]));
-    if (len !== lp.e[2]) {
-      lp.e[2] = len;
-      dragged = true;
-      try {
-        W.apply(O);
-      } catch (x) {
-        quiet(x);
-      }
-      drawPic();
-    }
-  });
-  const lpEnd = () => {
-    if (!lp) return;
-    const was = lp;
-    lp = null;
-    if (was.on) {
-      dragged = true;
-      re();
-      drawPic();
-      kpLight();
-      toast('Length: ' + kpLenWord(was.e[2]) + '.');
-      return;
-    }
-    /* a tap on a note puts the cursor on it */
     dragged = true;
-    K.bar = Math.floor(was.e[0] / 16);
-    K.pos = was.e[0] % 16;
+    K.bar = Math.floor(e[0] / 16);
+    K.pos = e[0] % 16;
     redraw();
-  };
-  pic.addEventListener('pointerup', lpEnd);
-  pic.addEventListener('pointercancel', lpEnd);
+  });
   pic.addEventListener('click', ev => {
     if (dragged) {
       dragged = false;
@@ -917,7 +870,7 @@ function keypadWrite(b, p, O, W) {
       /* v1.866 the readout names an anchored note under the cursor — its state is never a guess */
       (ce && kpAnch(p, ce) ? ' — ⚓ STAYS — HOLDS ITS PITCH' : '') +
       (ce && lead && (ce[3] || '').includes('v') ? ' — ⇅ RIDES THE CHORD' : '') +
-      (ce ? ' — ' + kpLenWord(ce[2] || 1).toUpperCase() + ' · DRAG THE GRIP' : '') +
+      (ce ? ' — ' + kpLenWord(ce[2] || 1).toUpperCase() : '') +
       /* v1.880 the readout names a note's articulation marks too */
       (ce && hstr && typeof ce[3] === 'string' ? (ce[3].includes('c') ? ' — CREEP' : '') + (ce[3].includes('u') ? ' — RUN-UP' : '') : '');
     drawPic();
@@ -1179,6 +1132,18 @@ function keypadWrite(b, p, O, W) {
       fired = false;
     k.addEventListener('pointerdown', () => {
       fired = false;
+      if (S.playing && S.kpLive !== p) {
+        /* PLAY ALONG (Wim 2026-12-21): while the groove plays and ● PLAY IN is off, a key only sounds — over the chord
+           under the playhead — and writes nothing. Stopped, the keys write step by step; recording, at the playhead. */
+        fired = true;
+        try {
+          const st = mineLiveStep();
+          W.play(newNote(0, i), st == null ? ci() : mineCi(p, Math.floor(st / 16)));
+        } catch (x) {
+          quiet(x);
+        }
+        return;
+      }
       if (S.kpLive === p) {
         /* v1.851 PLAY IN: the note lands on the step under the playhead, now, and its length is how long you hold */
         fired = true;
@@ -1311,13 +1276,14 @@ function keypadWrite(b, p, O, W) {
       mkTog('RUN-UP', 'MARK', 'u', 'RUN-UP on — four half steps climb into this note.', 'Run-up off.')
     );
   }
+  let kpLiveRef = null;
   {
     /* v1.851 ● PLAY IN (back, on the keypad itself): the groove plays and the keys write where the playhead is —
        counted from the chord under it, the length how long you hold. Every round adds to what is there (overdub),
        UNDO takes back a note at a time. Tap again to stop writing; the groove keeps playing. */
     const on = S.kpLive === p,
-      liveBtn = el('button', 'kpkey slim' + (on ? ' live' : ''));
-    liveBtn.append(el('b', '', '●'), el('small', '', 'PLAY IN')); /* red while on */
+      liveBtn = el('button', 'kpliv' + (on ? ' live' : ''), on ? '■ PLAY IN' : '● PLAY IN');
+    kpLiveRef = liveBtn;
     liveBtn.addEventListener('click', () => {
       ensureAudio();
       S.kpLive = on ? null : p;
@@ -1329,7 +1295,7 @@ function keypadWrite(b, p, O, W) {
       );
       redraw();
     });
-    slimRow.append(liveBtn);
+    /* PLAY IN goes in the footer now (Wim 2026-12-21: make it obvious) */
   }
   if (S.kpLive === p) {
     /* the playhead drives the cursor; at a new bar the keys are rebuilt for its chord (not while a key is held) */
@@ -1339,6 +1305,14 @@ function keypadWrite(b, p, O, W) {
       const st = mineLiveStep();
       if (st != null && st !== lastSt) {
         lastSt = st;
+        if (S.kpErase === p) {
+          const gone = O.ev.find(q => q[0] === st);
+          if (gone) {
+            snap();
+            O.ev = O.ev.filter(q => q !== gone);
+            re();
+          }
+        }
         const bar = Math.floor(st / 16);
         if (bar !== K.bar && !S.kpHeld) {
           K.bar = bar;
@@ -1380,27 +1354,45 @@ function keypadWrite(b, p, O, W) {
       }
       redraw();
     }),
-    mkAct('— REST', () => advance()),
-    mkAct('▸ HOLD', () => {
+    mkAct('— REST', () => advance(K.len || 1)),
+    /* NOTE LENGTH (Wim 2026-12-21): NEW sets the length the next notes get (tap to step through), LONGER steps the note
+       under the cursor — or the one just typed before it — through the same lengths. No dragging in the picture. */
+    (() => {
+      const LENS = [1, 2, 4, 8, 16],
+        short = n => ({ 1: '16TH', 2: '8TH', 4: 'BEAT', 8: '2 BEATS', 16: 'BAR' })[n] || n + '/16',
+        b2 = mkAct('NEW: ' + short(K.len), () => {
+          K.len = LENS[(LENS.indexOf(K.len) + 1) % LENS.length];
+          b2.textContent = 'NEW: ' + short(K.len);
+          toast('New notes: ' + kpLenWord(K.len) + ' each.');
+        });
+      b2.classList.add('kplen');
+      return b2;
+    })(),
+    mkAct('⇥ LONGER', () => {
       const s = abs(),
-        e = O.ev.find(x => x[0] < s && x[0] + (x[2] || 1) === s);
-      if (e) {
-        snap();
-        e[2] = Math.min((e[2] || 1) + 1, 64 - e[0]);
-        re();
-        drawPic();
+        e = at(s) || O.ev.filter(q => q[0] < s).sort((a, b) => b[0] - a[0])[0];
+      if (!e) return toast('Type a note first.');
+      const LENS = [1, 2, 4, 8, 16],
+        nx = O.ev.filter(q => q[0] > e[0]).reduce((a, q) => Math.min(a, q[0]), 64),
+        room = nx - e[0],
+        cur = e[2] || 1;
+      let nl = LENS.find(n => n > cur && n <= room);
+      if (nl == null) nl = 1;
+      snap();
+      e[2] = nl;
+      re();
+      /* the note just typed (behind the cursor): the cursor moves to its end, so typing carries on after it */
+      if (e[0] < s) {
+        const end = Math.min(63, e[0] + nl);
+        if (Math.floor(end / 16) !== K.bar) {
+          K.bar = Math.floor(end / 16);
+          K.pos = end % 16;
+          redraw();
+        } else K.pos = end % 16;
       }
-      advance();
-    }),
-    mkAct('NEXT ⏭', () => {
-      K.pos = Math.floor(K.pos / 4) * 4 + 4;
-      if (K.pos >= 16) {
-        if (K.bar < 3) {
-          K.bar++;
-          K.pos = 0;
-        } else K.pos = 15;
-      }
-      redraw();
+      drawPic();
+      kpLight();
+      toast(nl === 1 && cur > 1 ? 'Back to a 16th (the next note is in the way of longer).' : 'Now ' + kpLenWord(nl) + '.');
     })
   );
   /* ---- borrow / tap-in / mood (the ⋯ menu's extras) ---- */
@@ -1638,9 +1630,28 @@ function keypadWrite(b, p, O, W) {
   /* a waiting ghost suggestion says so on the button, so moving it behind the tap hides nothing */
   const foot = row(
     btn(ghostEv ? '🧰 TOOLS · 👻' : '🧰 TOOLS', toolsSheet),
+    kpLiveRef,
     btn('DONE', () => kpDone(p, O), 'gold')
   );
   foot.classList.add('minefoot');
+  /* HOLD TO ERASE (Wim 2026-12-21): while recording, the step row is one wide key — hold it and every note the
+     playhead passes is wiped, let go and it stops. */
+  if (S.kpLive === p) {
+    acts.textContent = '';
+    const er = el('button', 'kpact kperase', '✋ HOLD TO ERASE');
+    er.addEventListener('pointerdown', () => {
+      S.kpErase = p;
+      er.classList.add('on');
+    });
+    const off = () => {
+      S.kpErase = null;
+      er.classList.remove('on');
+    };
+    er.addEventListener('pointerup', off);
+    er.addEventListener('pointerleave', off);
+    er.addEventListener('pointercancel', off);
+    acts.append(er);
+  }
   /* ---- assemble ---- */
   /* v1.927 UI pass: a crowded slim row (strings: seven keys of ~43px) stacks name over label in smaller type, nothing cut */
   slimRow.classList.toggle('many', slimRow.children.length > 5);
