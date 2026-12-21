@@ -1,15 +1,17 @@
 /* RECORD FIT, stage 4 step 3 (2026-12-20; lane docs/handoffs/record-fit.md; src/js/47i-rfit-parts.js): the judge on
    a redeal of the other pitched parts. On a redeal (REDEAL ON RETURN, 47d) the keys / guitar / strings
    candidates are planned silently with the whole band standing and scored; RFIT_REDEAL_OFF = the blind redeal.
-   BASS IS HELD (2026-12-21): fitScoreIn's register-lane table has no bass entry, so every bass candidate's deal
-   score is NaN and a judge boost added to NaN moves nothing (570 seed-finder combos flipped the bass top once).
-   The bass capture is still proven clean here; the ranking tests pin the hold (a bass redeal judges no card)
-   until the NaN is fixed and the bass is re-measured.
+   THE BASS JOINS, REDEAL ONLY (2026-12-21, Wim: first deals untouched): fitScoreIn's register-lane table has
+   no bass entry, so a bass deal score is NaN anywhere else; stepCandidates lends the bass a lane (38) for the
+   mint of a judged bass redeal only (RFIT_BASS_LANE in 47-groove.js), so the judge can rank that pool. The
+   scope is pinned here: a first deal's bass scores stay NaN and the lane is null again after any deal.
    Covering tests:
    - the per-part captures leave no trace: S, the deal's random stream and the band's next 8 bars are exactly
      what they were without them (the guard's pattern from record-fit-hook.test.mjs, per part, bass included);
    - a judged redeal shows a top card the judge scores higher than a blind redeal's, and a blind redeal judges
      nothing (flag off = the redeal as before: no card carries a judge score);
+   - the bass scope: first-deal bass _fit/_score all NaN, RFIT_BASS_LANE null before and after, and a judged
+     bass redeal judges cards like the other parts;
    - the TODAY items (kind rfredeal): side A judged, side B blind, only the item's part changes card (a
      keys item's new progression carries the hook's and strings' playing with it, and the keys are planned
      answering the guitar, so those players follow — as in the app; their cards are the same), every part
@@ -25,7 +27,7 @@ export const expose = [];
 const DEAL = seed => `NOTE_ONLY=true;var sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
   newLoop(false);{const st=STYLES[Math.floor(Math.random()*STYLES.length)];pickStyle({w:st.w});}`;
 const PARTS = ['bass', 'keys', 'chank', 'hstr'];
-const SHIPPED = ['keys', 'chank', 'hstr']; /* the parts the judge ranks (bass held: NaN deal score, see header) */
+const SHIPPED = ['keys', 'chank', 'hstr', 'bass']; /* the parts the judge ranks (the bass on a redeal only, see header) */
 
 export function register(t) {
   t.test('record_fit_redeal_capture_leaves_no_trace', async () => {
@@ -103,12 +105,43 @@ export function register(t) {
       onAll = onAll.concat(per[p].on);
       offAll = offAll.concat(per[p].off);
     }
-    assert.equal(per.bass.blindCards, 0, 'bass: a blind redeal judges no card');
-    assert.equal(per.bass.judgedCards, 0, 'bass: held — a redeal ranks nothing while its deal score is NaN');
     assert.ok(
       mean(onAll) > mean(offAll),
       `the redealt top cards score higher with the judge (${mean(offAll).toFixed(3)} -> ${mean(onAll).toFixed(3)})`
     );
+  });
+
+  t.test('record_fit_redeal_bass_scope_first_deals_untouched', async () => {
+    /* Wim's scope (2026-12-21): the lane exists only inside a judged bass redeal's mint. A first deal
+       scores the bass exactly as it has since v1.722 (every offered card NaN), the lane variable is null
+       before and after, and the judged redeal itself judges cards and restores the lane. */
+    const app = await loadWholeApp();
+    const r = JSON.parse(
+      evalIn(
+        app,
+        `(()=>{${DEAL(1000)}
+        const lane0=RFIT_BASS_LANE;
+        S.walk.step=WALK.indexOf('drums');applyCard(dealPass('drums')[0]);
+        S.walk.step=WALK.indexOf('bass');
+        const D=dealPass('bass');
+        const first={lane:RFIT_BASS_LANE,fitNaN:D.every(c=>Number.isNaN(c._fit)),scoreNaN:D.every(c=>Number.isNaN(c._score))};
+        applyCard(D[0]);
+        for(const q of ['keys','chank','perc','lead','hstr']){S.walk.step=WALK.indexOf(q);applyCard(dealPass(q)[0])}
+        S.walk.step=WALK.length-1;
+        S.walk.cards=S.walk.cards||{};if(!S.walk.cards.bass)S.walk.cards.bass=[S.walk.cur.bass];
+        RFIT_REDEAL_OFF=false;
+        let s=5000+1000*3+WALK.indexOf('bass')*131;Math.random=()=>(s=(s*1103515245+12345)%2147483648)/2147483648;
+        const offers=redealReturn('bass')||[];
+        return JSON.stringify({lane0,first,laneAfter:RFIT_BASS_LANE,judged:offers.filter(c=>c&&c._rfit!=null).length,finite:offers.filter(c=>c&&isFinite(c._score)).length})})()`
+      )
+    );
+    assert.equal(r.lane0, null, 'the bass lane starts null');
+    assert.equal(r.first.lane, null, 'a first deal mints with no bass lane');
+    assert.ok(r.first.fitNaN, "a first deal's bass fits stay NaN, as dealt since v1.722");
+    assert.ok(r.first.scoreNaN, "a first deal's bass scores stay NaN");
+    assert.ok(r.judged > 0, 'a judged bass redeal judges cards');
+    assert.ok(r.finite >= r.judged, 'the judged bass cards carry finite scores');
+    assert.equal(r.laneAfter, null, 'the bass lane is restored after the judged redeal');
   });
 
   t.test('record_fit_redeal_today_items', async () => {
@@ -121,11 +154,15 @@ export function register(t) {
       keys: ['keys', 'lead', 'hstr'],
       /* the keys are planned answering the guitar, so their player follows a new guitar card */
       chank: ['chank', 'keys'],
-      hstr: ['hstr']
+      hstr: ['hstr'],
+      /* a new bass card: the keys and the hook keep their cards but are planned against the bassline,
+         so their players follow (measured on the item: the side diff is bass + keys + lead); the other
+         layers keep their cards and their playing */
+      bass: ['bass', 'keys', 'lead']
     };
     const app0 = await loadWholeApp();
     const ids = JSON.parse(evalIn(app0, `JSON.stringify(TODAY.filter(x=>x.kind==='rfredeal').map(x=>x.id))`));
-    assert.equal(ids.length, 3, 'three rfredeal items (bass held: NaN deal score)');
+    assert.equal(ids.length, 4, 'four rfredeal items (the bass joined, redeal only)');
     for (const id of ids) {
       const app = await loadWholeApp();
       const x = JSON.parse(
