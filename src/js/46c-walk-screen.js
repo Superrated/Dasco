@@ -508,6 +508,13 @@ function refreshWalkNow() {
   if (!$('#wsay').textContent) sgtSay(sgtText || bandHi(p), sgtBtns);
   const col = COL[p] || COL.vox;
   $('#walk').style.setProperty('--c', col);
+  /* BACK FROM MIX (Wim 2026-12-21: "when you go back from mixer to the sampler the screen is scrambled"): the MIX board
+     lives in #wcards with display-setting classes, which beat the hidden attribute — on SAMPLE IT (a knobs screen, so
+     #wcards is only hidden, never redrawn) the old board stayed on screen over the sampler. Leaving MIX takes it down. */
+  if (p !== 'mix' && $('#wcards').classList.contains('wmix')) {
+    $('#wcards').classList.remove('wmix', 'mxboard');
+    $('#wcards').textContent = '';
+  }
   $('#wcards').hidden = T;
   $('#wknobs').hidden = !T;
   $('#wtweaks').hidden = true;

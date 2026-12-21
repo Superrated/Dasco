@@ -3507,6 +3507,20 @@ async def tweak_page_honesty_batch(b, url):
 
 
 @test
+async def back_from_mix_to_sample_is_clean(b, url):
+    """Wim 2026-12-21: going back from the MIX step to SAMPLE IT left the mixer board over the sampler (its display
+    classes beat the hidden attribute). Leaving MIX takes the board down."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();S.full=true;
+      goStep(WALK.indexOf('mix'));await w(250);const onMix=!!document.querySelector('#wcards.wmix .mxrow');
+      goStep(WALK.indexOf('sample'));await w(250);const c=document.querySelector('#wcards');
+      return {onMix,left:document.querySelectorAll('#wcards .mxrow').length,vis:c.offsetHeight>0&&!c.hidden?1:0,cls:c.className}}''')
+    check(r['onMix'], f"the MIX step shows the board: {r}")
+    check(r['left'] == 0 and 'wmix' not in r['cls'], f"back on SAMPLE IT no mixer row is left: {r}")
+    await pg.close()
+
+
+@test
 async def stays_and_rides(b, url):
     """STAYS / RIDES (Wim 2026-12-21, plan stage 4): the hook's six OVER CHORDS modes become two. A staying hook is
     scored over the home chord (the pass lands strong misfits at emission); a riding one keeps its place in each

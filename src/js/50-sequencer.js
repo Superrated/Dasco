@@ -58,6 +58,11 @@ function start() {
      Only a load arms the gate: a start() that did not come from a load (the scorecard's stop → start,
      a plain PLAY tap) keeps its old contract and is never held. */
   if (kitGateBlock()) return;
+  /* NOTHING SOUNDS YET (2026-12-21, the STAYS / RIDES open point): SOUNDING kept the notes of the last playback, and a
+     plan that restarts its clock at 0 (an offline render, the lab, the TODAY planners) saw them as held — the hook pass
+     stepped its landings around another groove's keys, so the first loop after a groove change differed from every
+     later one. A start begins with nothing held. */
+  SOUNDING.length = 0;
   if (typeof arrAtStart === 'function') arrAtStart(); /* SCORE ENGINE prototype: an arranged item plans its groove here, once the kits are in */
   if (typeof arrDice === 'function') arrDice(); /* SCORE ENGINE prototype: the plan and playback roll the same dice (52-arranger.js) */
   /* KEEP PITCH: stretch the loop before the first beat, not during it */ try {
