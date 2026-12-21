@@ -1363,6 +1363,50 @@ const TODAY = [
     seed: 23,
     pack: 'paris'
   },
+  /* RECORD FIT stage 4 step 3 (2026-12-21; 47i-rfit-parts.js): the judge on a REDEAL of the other parts. The dealt groove
+     stands; each item then redeals one part exactly as NEW CARDS does (the real redealReturn, dice reseeded from the item,
+     so both sides mint the same candidates) and plays the top new card: side A with the judge ranking the candidates
+     against the whole band, side B blind. Seeds where the judge changes the top new card and nothing else, every part
+     sounding (tools/lab/rfredeal-find.mjs through the real tnSetup; guard record-fit-redeal.test.mjs): KEYS munich 4 FRENCH
+     (TENSION -> MOODY), GUITAR philly 5 COSMIC (ON THE AND -> STAB & SPACE), STRINGS philly 2 ITALO (BORROWED ->
+     COUNTERS THE HOOK). NO BASS ITEM: a judged bass redeal cannot change the pick while the bass deal score is NaN
+     (fitScoreIn's register-lane table has no bass entry — found 2026-12-21, see 47i-rfit-parts.js); 570 finder combos
+     flipped the bass top once. The bass item joins when that is fixed and re-measured. They deal from a neutral desk
+     (tnSetup), so the same cards come back on every visit.
+     A dealt item, not a saved groove: the fresh-groove rule does not apply. */
+  {
+    id: 'rfredeal-keys',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · FRENCH: THE RECORDS REDEAL THE CHORDS',
+    q: 'A new FRENCH groove, and its chords were dealt again, the way NEW CARDS deals them when you go back to a part. On one side the first new chords card was dealt as before; on the other the dealer first played its best few chords cards with your band and asked the records which one sits most like a real record. Only the chords card differs — the rest of the band plays its own cards over whichever chords come up, as it does in the app. Which groove would you rather hear again?',
+    kind: 'rfredeal',
+    sides: [true, false],
+    seed: 4,
+    pack: 'munich',
+    part: 'keys'
+  },
+  {
+    id: 'rfredeal-chank',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · COSMIC: THE RECORDS REDEAL THE GUITAR',
+    q: 'A new COSMIC groove, and its guitar was dealt again, the way NEW CARDS deals it when you go back to a part. On one side the first new guitar card was dealt as before; on the other the dealer first played its best few guitar cards with your band and asked the records which one sits most like a real record. Only the guitar differs. Which groove would you rather hear again?',
+    kind: 'rfredeal',
+    sides: [true, false],
+    seed: 5,
+    pack: 'philly',
+    part: 'chank'
+  },
+  {
+    id: 'rfredeal-hstr',
+    g: 'RECORD FIT',
+    t: 'RECORD FIT · ITALO: THE RECORDS REDEAL THE STRINGS',
+    q: 'A new ITALO groove, and its strings were dealt again, the way NEW CARDS deals them when you go back to a part. On one side the first new strings card was dealt as before; on the other the dealer first played its best few strings cards with your band and asked the records which one sits most like a real record. Only the strings differ. Which groove would you rather hear again?',
+    kind: 'rfredeal',
+    sides: [true, false],
+    seed: 2,
+    pack: 'philly',
+    part: 'hstr'
+  },
   /* THE VOCAL HAS THE FLOOR (2026-12-19, ANSWER lane stage 5; 24b-talk.js voxFloorRest, playStr's hold, VOXFLOOR_OFF). A
      playback-time A/B over YOUR vocal pads (S.vox is session state, not part of the groove; as BIG MIC): record or dig a
      vocal first. Fresh groove f29 (ITALO, its strings card HOLDS, THEN ANSWERS). */
@@ -2782,6 +2826,9 @@ const TODAY_KEEP = [
   'rfhook-boogie',
   'rfhook-italo',
   'rfhook-french',
+  'rfredeal-keys' /* RECORD FIT stage 4 step 3 (2026-12-21): the judge redeals the other parts (bass held, see 47i) */,
+  'rfredeal-chank',
+  'rfredeal-hstr',
   'hookgen-f34-live-172', /* THE HOOK GENERATOR batch 1 (2026-12-19) */
   'hookgen-f34-live-208',
   'hookgen-f37-live-210',

@@ -1954,6 +1954,9 @@ function dealPass(p) {
     }
     /* RECORD FIT stage 4 step 2 (47g-rfit-hook.js): the best few hook cards are planned with the band and judged */
     if (p === 'lead' && typeof rfitHookRank === 'function') rfitHookRank(C);
+    /* RECORD FIT stage 4 step 3 (47i-rfit-parts.js): on a redeal (REACH_ALL, from redealReturn) the other pitched
+       parts' candidates are planned with the whole band and judged the same way; a first deal is not judged */
+    if (p !== 'lead' && REACH_ALL && typeof rfitPartRank === 'function') rfitPartRank(p, C);
   };
   /* (2) SELECT: a favourite is only nudged when it fits nearly as well as the best; three cards by rank (quotas and the no-repeat memory hold in the early passes), then the wild card */
   const stepSelect = () => {

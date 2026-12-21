@@ -95,6 +95,7 @@ const TN_SIDE = {
   hookoct: v => (v ? 'HOOK IN OCTAVES' : 'WITH ITS PARTNER'),
   rfdeal: v => (v ? 'LOCKS WITH THE BAND' : 'AS DEALT BEFORE'),
   rfhook: v => (v ? 'HOOK JUDGED BY THE RECORDS' : 'HOOK AS DEALT BEFORE'),
+  rfredeal: v => (v ? 'REDEALT BY THE RECORDS' : 'REDEALT AS BEFORE') /* RECORD FIT stage 4 step 3 */,
   glupush: v => (v ? 'THE BAND PUSHES TOGETHER' : 'AS DEALT') /* THE GLUE piece 2 */,
   basshold: v => (v ? 'THE BASS HOLDS ON' : 'AS DEALT') /* THE GLUE piece 3 */,
   lockpass: v => (v ? 'THE BAND LOCKS' : 'AS DEALT') /* THE LOCK PASS */,
@@ -183,6 +184,7 @@ function tnResetAB() {
   SCALEW_OLD = false; /* SCALE DEAL stage 2: one weighted scale table per world (46a-cards.js SCALE_W); beta, waits for Wim's ear */
   MAJHOME_OFF = false; /* SCALE DEAL stage 2: the eight major-home progression cards deal in ionian / mixolydian; beta */
   RFIT_HOOK_OFF = false; /* RECORD FIT stage 4 step 2 (47g-rfit-hook.js): the judge ranks the hook deal; beta, waits for Wim's ear */
+  RFIT_REDEAL_OFF = false; /* RECORD FIT stage 4 step 3 (47i-rfit-parts.js): the judge ranks a redeal of the other parts; beta, waits for Wim's ear */
   VOXFLOOR_OFF = false; /* THE VOCAL HAS THE FLOOR (24b-talk.js): beta, waits for Wim's ear */
   STRCH_OFF = false;
   STRWIN_BOTH = false; /* the turn-window third option: off = TURN SEAM FIX 2 as shipped */
@@ -419,7 +421,7 @@ function tnSetup(x) {
   HARM_OLD = x.kind !== 'harm';
   HARM_ONLY = HARM_COLFORCE = null;
   /* these items are judged on the band as it ships today: every switch above back to its shipped setting */
-  if (x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'shapefill' || x.kind === 'rfhook' || TN_RFIT[x.kind] || TN_KB[x.kind]) tnResetAB();
+  if (x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'shapefill' || x.kind === 'rfhook' || x.kind === 'rfredeal' || TN_RFIT[x.kind] || TN_KB[x.kind]) tnResetAB();
   /* THE FITTER: every item from before it plays its strings as they were; its own items set their side */
   ANSFIT_OFF = x.kind === 'ansfit' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep' && x.kind !== 'brphys';
   /* THE ANSWER STEP shipped (main publish 2026-12-19): every item plays the step as it ships; the old step is gone */
@@ -445,6 +447,14 @@ function tnSetup(x) {
   /* THE LOCK PASS: every item from before plays without it; its own items set their side (read per step) */
   LOCKPASS_OFF = x.kind === 'lockpass' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   if (x.kind === 'rfhook') BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* the judge's items: the glue as it ships */
+  /* RECORD FIT stage 4 step 3 (the judge on a redeal of the other parts): its own items set their side before the
+     deal and are dealt on the band as it ships, like the hook judge's; the flag is read after the deal, when the
+     item redeals its part (below). Every other item never redeals, so the flag is inert for them. */
+  RFIT_REDEAL_OFF = x.kind === 'rfredeal' ? !x.sides[TN && TN.side ? TN.side : 0] : false;
+  if (x.kind === 'rfredeal') {
+    RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = false;
+    BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* the judge's items: the glue as it ships */
+  }
   /* CHORDS BATCH 2 stage B: every item from before deals and plays its keys as it was built; its own items play the band
      as it ships (the glue, the lock pass and the record-fit rules on, the other stage B pieces on) with their own side set */
   KBED_OLD = KANCHOR_OFF = KDENS_OFF = !TN_KB[x.kind];
@@ -582,7 +592,7 @@ function tnSetup(x) {
   if (x.kind === 'bigmic') BIGMIC_AB = !!x.sides[TN && TN.side ? TN.side : 0];
   /* THE VOCAL HAS THE FLOOR: playback-time A/B over your own vocal pads; every other item plays the floor as it ships */
   VOXFLOOR_OFF = x.kind === 'voxfloor' ? !x.sides[TN && TN.side ? TN.side : 0] : false;
-  const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' || x.kind === 'scalew' ? (TN && TN.side ? TN.side : 0) : '');
+  const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' || x.kind === 'rfredeal' || x.kind === 'scalew' ? (TN && TN.side ? TN.side : 0) : '');
   let cached = tnSnapGet(x, cacheKey);
   if (cached) {
     /* this item was already dealt this session: put that exact groove back */
@@ -605,8 +615,9 @@ function tnSetup(x) {
       else {
         /* RECORD FIT stage 4 step 2: the judge plans the hook cards with the band as it stands, so its items deal from a
            neutral desk (no loop of 8, no follow mode, no knobs, no cards or no-repeat memory left by the last groove):
-           the same cards on every visit, whatever was open before */
-        if (x.kind === 'rfhook') {
+           the same cards on every visit, whatever was open before. Stage 4 step 3 (rfredeal): the same desk — one
+           side's redeal must not leave its no-repeat memory in the other side's deal */
+        if (x.kind === 'rfhook' || x.kind === 'rfredeal') {
           S.loop8 = false;
           S.follow = {};
           S.kn = {};
@@ -652,6 +663,34 @@ function tnSetup(x) {
         const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
         S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
       });
+    if (!x.grv && x.kind === 'rfredeal') {
+      /* RECORD FIT stage 4 step 3: the dealt groove stands; this side now redeals the item's part exactly as the
+         NEW CARDS button does (redealReturn, 47d) and plays the top new card. The dice are reseeded from the
+         item first, so both sides mint the same candidates from the same band and only the judge's ranking
+         (RFIT_REDEAL_OFF, set per side above) differs — a rating compares one change. The redeal's own captures
+         draw from their seeded stream, so the same cards come back on every visit. */
+      const p = x.part,
+        cur = S.walk && S.walk.cur ? S.walk.cur[p] : null;
+      if (cur && cur.title) {
+        S.walk.cards = S.walk.cards || {};
+        if (!S.walk.cards[p]) S.walk.cards[p] = [cur];
+        const _tips2 = [bandTip, sgtHint, theoryBite];
+        bandTip = sgtHint = theoryBite = () => '';
+        const r0 = Math.random;
+        let s = 5000 + (x.seed % 100000) * 7919 + WALK.indexOf(p) * 131;
+        Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+        try {
+          const offers = redealReturn(p);
+          const top = offers && offers.find(c => c && c.title !== cur.title);
+          if (top) applyCard(top);
+        } catch (e) {
+          quiet(e);
+        } finally {
+          Math.random = r0;
+          [bandTip, sgtHint, theoryBite] = _tips2;
+        }
+      }
+    }
   }
   /* v1.813: side B = side A's groove + B's judged part (see tnMerge). Side A is dealt (or
      taken from the cache) by a nested setup with TN.side 0; then this side's flags go back. */
