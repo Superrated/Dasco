@@ -387,16 +387,33 @@ input[type='range'] {
   font-size: 12.5px;
   line-height: 1.4;
   color: var(--dim);
-  font-family: system-ui, sans-serif;
+  /* UI audit Phase 4 (2026-12-21): one typeface — sheet texts speak the app font, the
+     system-ui second typeface is gone (this was the "D pass" the A9 note waited for) */
+  font-family: var(--body);
 }
-/* v1.898 UI pass A9: the SING sheet's status line (it carries the mic-blocked message) in the app's own font.
-   The other sheet paragraphs keep the system font until the D pass (their wrapping sets the editors' fill heights) */
+/* v1.898 UI pass A9: the SING sheet's status line (it carries the mic-blocked message) in the app's own font. */
 #sheet p.singst {
   font-family: inherit;
 }
 #sheet .frow button,
 #sheet .frow .fbtn {
-  min-height: 42px;
+  min-height: 44px; /* UI audit Phase 4: sheet row buttons at the 44px floor (were 42) */
+}
+/* UI audit Phase 4: the ⓘ DETAILS fold on the export sheets — a plain tappable line in the app font */
+#sheet details.expdet summary {
+  cursor: pointer;
+  font-size: var(--t-s);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+  padding: 10px 2px;
+  list-style: none;
+}
+#sheet details.expdet summary::-webkit-details-marker {
+  display: none;
+}
+#sheet details.expdet p {
+  margin-top: 2px;
 }
 #sheet .frow label {
   width: 64px;
@@ -1101,7 +1118,8 @@ input[type='range'] {
   height: 26px;
 }
 #wsteps .wstep .wslab {
-  font-size: 9px;
+  /* UI audit Phase 4: step strip labels at the 11px floor (were 9px) */
+  font-size: 11px;
   letter-spacing: 0.05em;
   line-height: 1.1;
   white-space: nowrap;
@@ -1734,7 +1752,9 @@ input[type='range'] {
   font-size: 11.5px;
 }
 .khead button {
-  min-height: 40px;
+  /* UI audit Phase 4: the SOUND ▾ head button is a full 44px target (the compact-walk
+     pass had cut it to 40) */
+  min-height: 44px;
 }
 .kgrid {
   grid-auto-rows: auto;
@@ -1914,7 +1934,9 @@ input[type='range'] {
 }
 .kchips button {
   flex: 1;
-  min-height: 34px;
+  /* UI audit Phase 4: the tweak chips (ANOTHER, HUM IT, the ON/OFF toggles) are full
+     44px targets (were 34) — the roll and the knob grid flex to pay for it */
+  min-height: 44px;
   font-size: var(--t-xs);
   padding: 0 6px;
 }
@@ -2940,7 +2962,7 @@ details.adv summary {
   margin-top: 4px;
 }
 #box.minebox .frow button {
-  min-height: 40px;
+  min-height: 44px; /* UI audit Phase 4: the writers' foot rows at the 44px floor (were 40) */
 }
 #wknobs .kchips:has(> .kfp) {
   flex-wrap: nowrap;
@@ -3986,9 +4008,17 @@ details.adv summary {
 }
 .fitl {
   display: grid;
-  grid-template-columns: 44px 1fr;
+  /* UI audit Phase 4: a third column for the percentage — the bar never carries the meaning alone */
+  grid-template-columns: 44px 1fr 32px;
   align-items: center;
   gap: 4px;
+}
+.fitl em {
+  font-style: normal;
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+  text-align: right;
 }
 .fitl small {
   font-size: var(--t-xs);
@@ -4170,10 +4200,12 @@ details.adv summary {
 #box.strbox {
   gap: 4px;
 }
-#box.strbox .strgrp {
+#box .strgrp {
+  /* UI audit Phase 4: the group heading now serves STRUM and CHORD RHYTHM too, not only
+     ANSWER STYLE — and no dimming under 70%: headings sit at 85% */
   font-size: var(--t-xs);
   letter-spacing: 0.14em;
-  opacity: 0.6;
+  opacity: 0.85;
   margin: 2px 0 0;
   font-weight: 700;
 }
@@ -4190,7 +4222,8 @@ details.adv summary {
   gap: 0;
 }
 #box.rhybox.strbox .rhygrid.rhy3 b {
-  font-size: 10px;
+  /* UI audit Phase 4: style names at 12px like the RHYTHM sheet (were 10px) */
+  font-size: 12px;
   line-height: 1.05;
 }
 #box.strbox .minehint {
@@ -4257,6 +4290,11 @@ details.adv summary {
   gap: 5px;
   line-height: 1.1;
   min-height: 34px;
+}
+/* UI audit Phase 4: every tweak chip (cycle toggles, actions, menu openers) is a full 44px
+   target — one rule for the shared .kevery family, after their own rules so it holds */
+#wknobs .ktools .kevery {
+  min-height: 44px;
 }
 #wknobs .ktools .kcyc small {
   font-size: var(--t-xs);
@@ -4496,7 +4534,7 @@ details.adv summary {
   text-decoration: line-through;
 }
 .ltile .lstate {
-  font-size: 10px;
+  font-size: 11px; /* UI audit Phase 4: tile state lines at the floor */
   line-height: 1.25;
   color: var(--dim);
   max-width: 100%;
@@ -4777,7 +4815,9 @@ header #modes,
   min-width: 0;
 }
 header #modes button {
-  min-width: 0;
+  /* UI audit Phase 4: GROOVE / SONG keep the 44px floor even on a 360px phone —
+     the room comes out of the header's gaps and chrome (see the 400px block below) */
+  min-width: 44px;
   padding: 0 4px;
 }
 #bMenu {
@@ -4803,10 +4843,15 @@ header #modes button {
 }
 @media (max-width: 400px) {
   #bSet {
-    padding: 0 6px;
+    padding: 0 4px;
   }
   #bPlay {
-    min-width: 50px;
+    min-width: 44px; /* UI audit Phase 4: 44 is the floor — the old 50px went to GROOVE / SONG */
+  }
+  /* UI audit Phase 4: the header pays for the 44px GROOVE / SONG pair out of its gaps
+     (the ball's share is in the later 400px block, beside the modes-button trims) */
+  header {
+    gap: 4px;
   }
 }
 header:has(#bMark:not([hidden])) #ball {
@@ -5007,7 +5052,8 @@ header:has(#bMark:not([hidden])) #ball {
   overflow: hidden;
 }
 .pkmini span {
-  font-size: 8.5px !important;
+  /* UI audit Phase 4: the pack cards' trick chips at the 11px floor (were 8.5px) */
+  font-size: 11px !important;
   padding: 1px 5px !important;
   white-space: nowrap;
 }
@@ -5642,7 +5688,7 @@ header #bMenu {
   }
   .booth-fitseg {
     padding: 3px 2px;
-    font-size: 10px;
+    font-size: 11px; /* UI audit Phase 4: the 11px floor holds on short phones */
   }
   .booth-trow {
     padding: 5px 8px;
@@ -6145,7 +6191,8 @@ button.danger.libsure {
 }
 .mxrow {
   display: grid;
-  grid-template-columns: 30px 74px minmax(0, 1fr) 50px 36px 40px;
+  /* UI audit Phase 4: SOLO and MUTE are 44px columns (were 36/40) — the name column pays */
+  grid-template-columns: 30px 70px minmax(0, 1fr) 48px 44px 44px;
   gap: 6px;
   align-items: center;
 }
@@ -6196,7 +6243,7 @@ button.danger.libsure {
   gap: 2px;
 }
 .mxdetail small {
-  font-size: 10px;
+  font-size: 11px; /* UI audit Phase 4: the open mix row's knob labels at the floor */
   letter-spacing: 0.05em;
   opacity: 0.85;
 }
@@ -6504,7 +6551,7 @@ input[type='range'] {
   margin-top: 6px;
 }
 .ssv .sscard .pkmini span {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   padding: 3px 7px;
   border: 1px solid var(--line);
@@ -7423,7 +7470,9 @@ button.on {
   color: var(--gold);
 }
 #tileEd .bscard.bsoff {
-  opacity: 0.55;
+  /* UI audit Phase 4: no dimming under 70% — an OFF card still reads as off
+     (its say line names the state), it just stays legible */
+  opacity: 0.7;
   text-decoration: none;
 }
 #tileEd .bsmvrow {
@@ -7497,7 +7546,7 @@ button.on {
     font-size: var(--t-xs);
   }
   #tileEd .bssay {
-    font-size: 9.5px;
+    font-size: 11px; /* UI audit Phase 4: the 11px floor holds on short phones */
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -7513,7 +7562,7 @@ button.on {
   grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
 }
 #tileEd .bsdoors button {
-  font-size: 10.5px !important;
+  font-size: 11px !important; /* UI audit Phase 4: the tile editor's scope doors at the floor */
   padding: 0 1px;
   letter-spacing: 0.02em;
 }
@@ -7561,10 +7610,10 @@ button.on {
     height: 14px;
   }
   #tileEd .bscompact .bsname {
-    font-size: 10.5px;
+    font-size: 11px; /* UI audit Phase 4: the 11px floor holds in the compact tile cards */
   }
   #tileEd .bscompact .bssay {
-    font-size: 8.5px;
+    font-size: 11px;
   }
 }
 @media (max-height: 720px) and (max-width: 560px) {
@@ -7636,7 +7685,7 @@ button.on {
   line-height: 1.15;
 }
 #sheet .pktile small {
-  font-size: 10px;
+  font-size: 11px; /* UI audit Phase 4: pack tile sentences at the floor */
   line-height: 1.3;
   color: var(--dim);
   text-transform: none;
@@ -7674,7 +7723,8 @@ button.on {
   min-height: 0;
 }
 #songView .mxrows.mxsong .mxrow {
-  grid-template-columns: 30px 66px minmax(0, 1fr) 44px 34px 96px;
+  /* UI audit Phase 4: the SONG board's SOLO column is 44px (was 34) — the slider pays */
+  grid-template-columns: 30px 62px minmax(0, 1fr) 44px 44px 92px;
 }
 #songView .mxrow button {
   height: 100%;
@@ -7695,12 +7745,14 @@ button.on {
   color: var(--gold);
   font-weight: 800;
 }
-#songView .mxrow.muted input[type='range'],
-#songView .mxrow.muted .mxval {
-  opacity: 0.35;
+/* UI audit Phase 4: a muted row dims to 70% and no further, on every board (the board is one
+   component — walk, sheet and SONG alike), and its value reads OFF (60b-mixer.js) */
+.mxrow.muted input[type='range'],
+.mxrow.muted .mxval {
+  opacity: 0.7;
 }
-#songView .mxrow.muted .mxname {
-  opacity: 0.55;
+.mxrow.muted .mxname {
+  opacity: 0.7;
 }
 .mxresetrow {
   display: flex;
@@ -7941,21 +7993,21 @@ button.on {
     margin: 0;
   }
   #sheet .pktile b {
-    font-size: 10.5px;
+    font-size: 11px; /* UI audit Phase 4: the 11px floor holds on short phones */
   }
   #sheet .pktile .pkshape svg {
     height: 14px;
   }
   #sheet .pktile small {
-    font-size: 9px;
+    font-size: 11px;
     line-height: 1.15;
   }
   #sheet .packbox .pkshape-say {
-    font-size: 9.5px;
+    font-size: 11px;
     line-height: 1.25;
   }
   #sheet .packbox .hearmoves small {
-    font-size: 10px;
+    font-size: 11px;
   }
 }
 @media (max-height: 720px) and (max-width: 560px) {
@@ -8039,13 +8091,14 @@ header #modes button.on {
   white-space: nowrap;
 }
 #wstepswrap {
-  padding-right: 40px;
+  padding-right: 48px;
 }
 #wstepswrap:has(#wsl:not([hidden])) {
-  padding-left: 40px;
+  padding-left: 48px;
 }
 #wstepswrap .wsarr {
-  width: 36px;
+  /* UI audit Phase 4: the strip's ‹ › steppers are full 44px targets (were 36 wide) */
+  width: 44px;
   height: 44px;
   min-height: 44px;
   background: var(--floor);
@@ -8146,8 +8199,8 @@ header #modes button.on {
 }
 @media (max-width: 400px) {
   header #ball {
-    width: 34px;
-    height: 34px;
+    width: 28px; /* UI audit Phase 4: 6px of the ball's 34 go to the GROOVE / SONG pair's 44px floor */
+    height: 28px;
   }
   header #modes button {
     padding: 0 2px;
@@ -8160,12 +8213,12 @@ header #modes button.on {
     letter-spacing: 0.02em;
   }
   header #bPlay {
-    min-width: 48px;
+    min-width: 44px; /* UI audit Phase 4: PLAY and SAVE sit exactly on the 44px floor (were 48/50) — their old spare width pays for GROOVE / SONG */
     padding: 0 4px;
     font-size: var(--t-m);
   }
   header #bSave {
-    min-width: 50px;
+    min-width: 44px;
     font-size: var(--t-m);
   }
 }
@@ -8216,7 +8269,8 @@ header #modes button.on {
 }
 #wtools #wedit small,
 #wtools #wloop small {
-  font-size: 9.5px;
+  /* UI audit Phase 4: the bottom bar's sub-lines at the 11px floor (were 9.5px) */
+  font-size: 11px;
   line-height: 1.15;
   color: var(--dim);
   letter-spacing: 0.01em;
@@ -8373,7 +8427,7 @@ header #modes button.on {
     line-height: 1.15;
   }
   #songView.ssv .ssfoot .hearmoves small {
-    font-size: 9px;
+    font-size: 11px; /* UI audit Phase 4: the 11px floor holds on narrow phones */
     text-align: center;
     line-height: 1.15;
   }
@@ -8385,7 +8439,7 @@ header #modes button.on {
 }
 #wtools #wedit small,
 #wtools #wloop small {
-  font-size: 9px;
+  font-size: 11px; /* UI audit Phase 4: later override aligned to the same floor */
 }
 /* Honesty II finish: sample source buttons keep the 44px floor (beats the old 34px !important) */
 #wknobs .orow .ksmall {
@@ -8615,7 +8669,7 @@ body.banddoze #wfacebox img {
   justify-self: center;
 }
 .mxrow.muted .mxface {
-  opacity: 0.35;
+  opacity: 0.7; /* UI audit Phase 4: the 70% dimming floor */
 }
 /* welcome: the whole band in a row */
 /* ===== v1.779 THE SWEEP: STYLE flagship first — the F card, Shrikhand titles, a calm top,
@@ -8822,11 +8876,16 @@ header .seg button,
 #songTabs button {
   border: 1px solid transparent;
   border-radius: 7px;
-  min-height: 36px;
+  /* UI audit Phase 4: GROOVE / SONG and the SONG tabs are full 44px targets
+     (were 36 tall; the header pair also gets a 44px width floor for 360px phones) */
+  min-height: 44px;
   font-size: var(--t-m);
   font-weight: 700;
   letter-spacing: 0.06em;
   background: transparent;
+}
+header .seg button {
+  min-width: 44px;
 }
 header .seg button.on,
 #songTabs button.on,
@@ -8869,7 +8928,8 @@ header #bMenu {
   box-shadow: inset 0 0 0 1px var(--gold);
 }
 #wstepswrap .wsarr {
-  width: 32px;
+  /* UI audit Phase 4: full 44px wide too (this later rule had quietly re-cut the width to 32) */
+  width: 44px;
   height: 44px;
   min-height: 44px;
   border-radius: var(--r-m);
@@ -8888,7 +8948,7 @@ header #bMenu {
 }
 @media (max-width: 400px) {
   header {
-    gap: 5px;
+    gap: 4px; /* UI audit Phase 4: 1px back toward the GROOVE / SONG pair's 44px floor */
   }
   header #modes button,
   header #bSet {
@@ -8898,7 +8958,7 @@ header #bMenu {
   }
   header #bPlay {
     font-size: var(--t-m);
-    min-width: 50px;
+    min-width: 44px; /* UI audit Phase 4: PLAY sits exactly on the floor (was 50) — the spare goes to GROOVE / SONG */
   }
   header #bSave {
     font-size: var(--t-m);
@@ -8931,7 +8991,7 @@ header #bMenu {
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
-  min-height: 36px;
+  min-height: 44px; /* UI audit Phase 4: the tweak tabs are full 44px targets (were 36) */
   font-size: var(--t-m);
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -9034,7 +9094,8 @@ header #bMenu {
   letter-spacing: 0.1em;
 }
 .msthelp {
-  font-size: 10.5px;
+  /* UI audit Phase 4: MASTER slider descriptions at 12px (were 10.5px) */
+  font-size: 12px;
   line-height: 1.15;
   color: var(--dim);
   white-space: nowrap;
@@ -9072,10 +9133,10 @@ header #bMenu {
 }
 .vubar i {
   font-style: normal;
-  font-size: 10px;
+  font-size: 12px; /* UI audit Phase 4: the LUFS meter's L / R labels at the floor */
   font-weight: 700;
   color: var(--dim);
-  width: 9px;
+  width: 11px;
   text-align: center;
 }
 .vutrack {
@@ -9170,7 +9231,7 @@ header #bMenu {
     height: 24px;
   }
   .msthelp {
-    font-size: 10px;
+    font-size: 12px; /* UI audit Phase 4: the 12px floor holds on short phones too */
   }
   .mstmeter {
     padding: 5px 10px;
@@ -9272,13 +9333,15 @@ header #bMenu {
 #songView .mstgrid {
   min-height: 0;
 }
-/* v1.818 a long key name ("118 A dor") no longer squeezes GROOVE on a narrow phone: the tempo button gives way first */
+/* v1.818 a long key name ("118 A dor") no longer squeezes GROOVE on a narrow phone: the tempo button gives way first.
+   UI audit Phase 4: the pair's floor is 44px, not max-content ("SONG" in the condensed face is only ~33px) —
+   the tempo button still gives way first (its min-width is 0 below), and PLAY/SAVE sit on the same 44. */
 @media (max-width: 400px) {
   header #modes {
     min-width: max-content;
   }
   header #modes button {
-    min-width: max-content;
+    min-width: 44px;
   }
   header #bSet {
     min-width: 0;
@@ -9460,6 +9523,7 @@ button.nowrap {
   background: var(--panel);
   line-height: 0;
   min-height: 0;
+  min-width: 44px; /* UI audit Phase 4: the layer-jump faces are 44px wide on tall phones (short phones keep 40 — seven faces cannot fit 360px at 44) */
 }
 .minejump .jface.on {
   border-color: var(--gold);
@@ -9481,12 +9545,12 @@ button.nowrap {
    for their own steppers and keep their geometry. */
 /* v1.866 (the keypad family port): the pitched writers' blind steppers are gone too —
    their sound name is the same button, in their own row (.kppsnd), same slimming. */
-#sheet .box .kpdsnd .kpsndname { min-height: 40px; padding: 0 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; }
+#sheet .box .kpdsnd .kpsndname { min-height: 44px; padding: 0 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; } /* UI audit Phase 4: the drum writer's sound row at the 44px floor (was 40) */
 #sheet .box .kppsnd .kpsndname { min-height: 40px; padding: 0 16px; font-size: 16px; font-weight: 700; letter-spacing: .04em; }
 /* v1.866 (elevation) the writer's SOLO chip, beside the kit button: same height,
    its state carried by the shared gold button.on; the kit sheet's HEAR button
    keeps the sheet's plain button shape. */
-#sheet .box .kpdsnd .kpsolo { min-height: 40px; padding: 0 14px; font-size: 13px; font-weight: 700; letter-spacing: .05em; }
+#sheet .box .kpdsnd .kpsolo { min-height: 44px; padding: 0 14px; font-size: 13px; font-weight: 700; letter-spacing: .05em; } /* UI audit Phase 4: ditto (was 40; the GRID button stretches with the row) */
 /* v1.866 the kit list sheet: every option named in a two-column grid, the current one lit (.on) */
 .kpsndlist { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #sheet .box .kpsndlist button { min-height: 44px; font-size: 14px; letter-spacing: .03em; padding: 0 6px; }
@@ -9496,13 +9560,15 @@ button.nowrap {
 .kpnavrow .kpread { flex: 1; margin: 0; }
 /* the readout shares its row with the walk buttons, so it sets smaller than a sheet <p> */
 #sheet .box .kpnavrow .kpread { font-size: 11px; line-height: 1.35; }
-#sheet .box .kpnavrow .kpwalk { min-width: 52px; min-height: 40px; font-size: 20px; padding-top: 6px; padding-bottom: 6px; }
+/* UI audit Phase 4: the note writers' status line at full opacity (the .minehint 70% stays for hints) */
+.kpread { opacity: 1; }
+#sheet .box .kpnavrow .kpwalk { min-width: 52px; min-height: 44px; font-size: 20px; padding-top: 6px; padding-bottom: 6px; } /* UI audit Phase 4: the ‹ › cursor keys at the 44px floor */
 /* v1.866 the EVERY row (drum/perc writer): a small label + the 1·2·4·8 stamp chips.
    Compact by design — its height is funded by the same batch's removals (REST out of
    the action row, DICE/MAGIC merged into VARY) and by the picture's tall-screen growth. */
 .kpevery { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
 .kpeverylab { font-size: 12px; font-weight: 700; letter-spacing: .08em; opacity: .75; padding: 0 2px; }
-#sheet .box .kpevchip { flex: 1; min-height: 36px; font-size: 15px; font-weight: 700; }
+#sheet .box .kpevchip { flex: 1; min-height: 44px; font-size: 15px; font-weight: 700; } /* UI audit Phase 4: EVERY 1 2 4 8 at the 44px floor (were 36) — the drum roll picture pays */
 /* v1.866 a sheet in .topbar mode (the keypad writers and their sound pickers) starts under
    the app's header: the box gives up its full-viewport height (the 100dvh min/max above)
    and sizes to its content inside the shortened sheet, rounded top corners back on. */
@@ -9514,10 +9580,20 @@ button.nowrap {
 /* v1.855 the calmed melodic keypad (bass, hook, strings — the plain .kpkeys) gives the rows it
    freed to the keys themselves: the keys are the writing surface, so they grow. The drum, stroke
    and chord keypads (.kpdrum/.kpstroke/.kpchord) keep their own sizes. */
-#sheet .box .kpkeys:not(.kpdrum) .kpkey { min-height: 84px; }
+#sheet .box .kpkeys:not(.kpdrum) .kpkey { min-height: 62px; } /* UI audit Phase 4: 22px of the keys' height pays for the shapes legend (84 -> 62, with the legend's own margin trimmed) — the writer sheets fit one screen again, the strings writer's taller slim row included */
 /* v1.898 UI pass A2: at 780-800px (the A56 as an installed app) 84px keys pushed the ACTION row under the sticky TOOLS / DONE foot; the keys give up height first (still well over 44px) */
 @media (max-height: 820px) { #sheet .box .kpkeys:not(.kpdrum) .kpkey { min-height: 60px; } }
-.kpkey { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 64px; border-radius: 12px; background: var(--panel, #33222b); border: 1px solid var(--line, #4a3540); color: var(--ink, #f3e6d0); cursor: pointer; }
+.kpkey { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 64px; border-radius: 12px; background: var(--panel, #33222b); border: 1px solid var(--line, #4a3540); color: var(--ink, #f3e6d0); cursor: pointer; position: relative; }
+/* UI audit Phase 4: the key-class shapes (colour never carries meaning alone) + their legend.
+   The keys give up a few px of height to pay for the legend line. */
+.kpkey .kpmk { position: absolute; top: 3px; right: 6px; font-style: normal; font-size: 11px; line-height: 1; }
+.kpkey.ct .kpmk { color: var(--gold); }
+.kpkey.col .kpmk { color: #c9a7ff; }
+.kpkey.col.rub .kpmk { color: #ec8a5f; }
+.kplegend { display: flex; gap: 14px; justify-content: center; margin-top: 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+.kplegend .kpmk-ct { color: var(--gold); }
+.kplegend .kpmk-col { color: #c9a7ff; }
+.kplegend .kpmk-rub { color: #ec8a5f; }
 .kpkey b { font-size: 23px; line-height: 1; }
 .kpkey small { font-size: 11px; opacity: .72; letter-spacing: .06em; }
 .kpkey.ct b { color: var(--gold, #e9b949); }
@@ -9579,24 +9655,29 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
    '#sheet .box button { min-height }' rule outranks plain class selectors. */
 @media (max-height: 760px) {
   #sheet .box .minejump .jface {
-    min-height: 0;
+    /* UI audit Phase 4: the jump faces are 44px tall on short phones too (were 40) —
+       the 4px is paid by the row margins trimmed in this block */
+    min-height: 44px;
     width: 40px;
-    height: 40px;
+    height: 44px;
     padding: 3px;
   }
+  #sheet .box .minejump {
+    margin: 1px 0 1px; /* UI audit Phase 4: pays for the 44px faces (with the row margins below) */
+  }
   #sheet .box .minetabs button {
-    min-height: 40px;
+    min-height: 44px; /* UI audit Phase 4: the writer's three tabs at the floor on short phones */
     padding-top: 2px;
     padding-bottom: 2px;
   }
   #sheet .box .kpsnd {
-    margin: 2px 0;
+    margin: 1px 0; /* UI audit Phase 4: 1px top and bottom back, toward the 44px faces */
   }
   #sheet .box .kpnavrow {
-    margin: 2px 0;
+    margin: 1px 0; /* UI audit Phase 4: ditto */
   }
   #sheet .box .kpnavrow .kpwalk {
-    min-height: 36px;
+    min-height: 44px; /* UI audit Phase 4: the floor holds on short phones (the readout sets the row's height anyway) */
   }
   #sheet .box .kpdsnd .kpsndname {
     min-height: 32px;
@@ -9611,16 +9692,16 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
     min-height: 36px;
   }
   #sheet .box .kpjobs {
-    margin: 2px 0;
+    margin: 1px 0; /* UI audit Phase 4: 1px top and bottom back, toward the 44px faces */
   }
   #sheet .box .kpjobs button {
-    min-height: 34px;
+    min-height: 40px; /* UI audit Phase 4: up from 34 — the last 4px to 44 would eat the picture's lane floor, see the report */
   }
   #sheet .box .kpevery {
-    margin: 2px 0;
+    margin: 1px 0; /* UI audit Phase 4: 1px top and bottom back, toward the 44px faces */
   }
   #sheet .box .kpevchip {
-    min-height: 30px;
+    min-height: 44px; /* UI audit Phase 4: EVERY 1 2 4 8 at the floor on short phones too — the roll picture pays */
   }
   #sheet .box .kpkey,
   #sheet .box .kpdrum .kpkey {
@@ -9646,10 +9727,10 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
     margin: 0;
   }
   #sheet .box:has(.kpdrum) .kpnavrow .kpwalk {
-    min-height: 30px;
+    min-height: 44px; /* UI audit Phase 4: free here — the readout text already sets this row's height */
   }
   #sheet .box:has(.kpdrum) .kpevchip {
-    min-height: 28px;
+    min-height: 44px; /* UI audit Phase 4: EVERY at the floor — the roll picture pays (it keeps ~14px a lane) */
   }
   #sheet .box:has(.kpdrum) .kpact {
     min-height: 30px;
@@ -9663,24 +9744,29 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
   }
   /* v1.855 on a short phone the calmed keypad's keys still grow a little (84px would not fit) */
   #sheet .box .kpkeys:not(.kpdrum) .kpkey {
-    min-height: 64px;
+    min-height: 56px; /* UI audit Phase 4: the shapes legend's line comes out of the keys here too */
   }
   #sheet .box .kpkey b {
     font-size: 20px;
   }
+  /* UI audit Phase 4: the strings row's seven equal keys are too narrow for the 20px
+     worded labels (RUN-UP clipped to UN-UI) — they take the same 11-12px as on tall phones */
+  #sheet .box .kpslim.many .kpkey b {
+    font-size: max(11px, min(12px, 3.1vw));
+  }
   #sheet .box .kpslim .kpkey {
-    min-height: 34px;
+    min-height: 44px; /* UI audit Phase 4: the slim keys at the floor on short phones — the picture pays */
   }
   #sheet .box .kpact {
-    min-height: 40px;
+    min-height: 44px; /* UI audit Phase 4: the action row at the floor on short phones */
   }
   #sheet .box .kpkeys,
   #sheet .box .kpslim,
   #sheet .box .kpacts {
-    margin-top: 4px;
+    margin-top: 0; /* UI audit Phase 4: the last 4px toward the 44px faces — the drum writer's sheet fits whole again */
   }
   #sheet .box .minefoot button {
-    min-height: 40px;
+    min-height: 44px; /* UI audit Phase 4: the writers' foot row at the floor on short phones */
   }
   #sheet .box .kpread {
     margin: 2px 0;
@@ -9703,12 +9789,20 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
   #wknobs .kpgrow button {
     min-height: 30px;
   }
-  #wknobs .ktabs,
+  /* UI audit Phase 4: the tweak tabs stay 44px on small phones too — the space comes out of
+     the knob cells below (tighter dials), not out of the targets */
   #wknobs .ktabs button {
-    min-height: 34px;
+    min-height: 44px;
   }
   #wknobs .kchips.srow button {
     min-height: 32px;
+  }
+  /* the 44px tabs and chips above are paid for here: smaller dials, shorter cells */
+  #wknobs .knob {
+    min-height: 100px;
+  }
+  #wknobs .dial {
+    width: 54px;
   }
 }
 /* v1.833 a page with five knobs (the chords' SHAPE page with the electric piano's PHASER and
@@ -9887,12 +9981,12 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
 .kpacts .kplen { color: var(--gold, #e9b949); }
 .kpkey.live b, .kpkey.live small { color: #ffd9cc; }
 .kpslim .kpkey { white-space: nowrap; overflow: hidden; padding-left: 4px; padding-right: 4px; gap: 5px; }
-.kpslim .kpkey small { font-size: 10px; letter-spacing: 0; }
+.kpslim .kpkey small { font-size: 12px; letter-spacing: 0; } /* UI audit Phase 4: the slim keys' note names at 12px (were 10px) */
 /* v1.927 UI pass: seven slim keys (strings) stack name over label so CREEP / RUN-UP / PLAY IN are not cut */
-.kpslim.many { gap: 4px; grid-template-columns: repeat(4, minmax(0, 0.8fr)) repeat(3, minmax(0, 1.25fr)); } /* three notes + PIN narrow, the worded keys wide */
+.kpslim.many { gap: 2px; grid-template-columns: repeat(7, minmax(0, 1fr)); } /* UI audit Phase 4: seven equal keys — the old 0.8fr note keys measured 35-38px wide, under the 44px floor; equal shares put every key at ~44px or more (the worded keys stack name over label, so they read fine at the same width) */
 .kpslim.many .kpkey { flex-direction: column; gap: 0; padding-left: 1px; padding-right: 1px; line-height: 1.05; }
-.kpslim.many .kpkey b { font-size: min(12px, 2.75vw); letter-spacing: 0; }
-.kpslim.many .kpkey small { font-size: 9px; }
+.kpslim.many .kpkey b { font-size: max(11px, min(12px, 3.1vw)); letter-spacing: 0; } /* UI audit Phase 4: the old min(12px, 2.75vw) computed to 10.7px on a 390px phone — under the 11px floor */
+.kpslim.many .kpkey small { font-size: 12px; } /* UI audit Phase 4: ditto (were 9px) */
 /* v1.851 the invisible chip row that keeps the PLAY / PATTERN / MIX tabs in place */
 #wknobs .kpgrow .kfill {
   visibility: hidden;

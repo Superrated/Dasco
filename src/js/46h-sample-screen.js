@@ -226,9 +226,11 @@ function smpTop(p) {
         ['GROOVE', c.fit.groove]
       ].forEach(([l, v]) => {
         const ln = el('span', 'fitl'),
-          bar = el('i');
-        bar.style.setProperty('--v', Math.round(clamp(v, 0, 1) * 100) + '%');
-        ln.append(el('small', '', l), bar);
+          bar = el('i'),
+          pct = Math.round(clamp(v, 0, 1) * 100);
+        bar.style.setProperty('--v', pct + '%');
+        /* UI audit Phase 4: the fit bars carry their number — a bar's length alone is not the meaning */
+        ln.append(el('small', '', l), bar, el('em', '', pct + '%'));
         m.append(ln);
       });
       b.append(

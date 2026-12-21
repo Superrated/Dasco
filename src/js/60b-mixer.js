@@ -128,7 +128,8 @@ function mixBoard(box, o) {
         redraw();
       }),
       lv = el('input'),
-      val = el('span', 'mxval', mxDbTxt(mixDb(p)));
+      /* UI audit Phase 4: a muted row's value reads OFF, not a number under a dimmed slider */
+      val = el('span', 'mxval', mu0 ? 'OFF' : mxDbTxt(mixDb(p)));
     nm.className = 'mxname';
     lv.type = 'range';
     lv.min = -24;
@@ -139,12 +140,13 @@ function mixBoard(box, o) {
     lv.addEventListener('input', () => {
       ensureAudio();
       mixSet(p, +lv.value);
-      val.textContent = mxDbTxt(+lv.value);
+      /* UI audit Phase 4: while the row is muted the value stays OFF (the level still moves) */
+      val.textContent = r.classList.contains('muted') ? 'OFF' : mxDbTxt(+lv.value);
     });
     lv.addEventListener('dblclick', () => {
       lv.value = 0;
       mixSet(p, 0);
-      val.textContent = mxDbTxt(0);
+      val.textContent = r.classList.contains('muted') ? 'OFF' : mxDbTxt(0);
     });
     const solo = PL.includes(p)
         ? btn('SOLO', () => {
