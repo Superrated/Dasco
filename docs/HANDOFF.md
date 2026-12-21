@@ -37,7 +37,7 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   note roll): the picture is view only (a tap on a note puts the cursor on it); NEW: 16TH/8TH/BEAT/2 BEATS/BAR sets the
   length of typed notes (the cursor moves that far), ⇥ LONGER steps the note under or just behind the cursor. ● PLAY IN
   is in the footer; while the groove plays and PLAY IN is off a key only SOUNDS (play along); recording overdubs loop
-  after loop, ✋ HOLD TO ERASE wipes what the playhead passes. CHORD LANES: faint lines at the chord notes per bar. Hook AUTO is saved now
+  after loop, ✋ HOLD TO ERASE wipes what the playhead passes; the ⇅ / ⚓ key is a SHIFT while recording (v2.041: held, the notes played do the other thing). CHORD LANES: faint lines at the chord notes per bar. Hook AUTO is saved now
   (`mineStore` dropped it). Open: bass and strings keep their stay-one-note key only (no per-note ride yet); the six
   OVER CHORDS modes and the pin retire after Wim's ear.
 - **SOUND TEN** (`docs/handoffs/sound-ten.md`, Wim 2026-12-20): ten sound improvements queued for the roadmap, none built — kick sub, bass weight, punchier bass notes, guitar level, FM 2-5 kHz, strings up high, hook trumpet, narrower mids, depth, loudness calibration. Start with 1, 2, 5.

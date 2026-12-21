@@ -535,7 +535,13 @@ function keypadWrite(b, p, O, W) {
       const c = ci(); /* v1.848 the chord this note is written over */
       if (KP_WC[p] != null && c != null && c !== 14 && CH[c] && !(bass && idx === BLEAD)) e[KP_WC[p]] = c;
     }
-    if (K.arm) {
+    if (live && K.shift) {
+      /* SHIFT while recording (Wim 2026-12-21): a note played with the ⇅ / ⚓ key held does the other thing — rides in a
+         STAYS hook, stays in a RIDES one (bass and strings: stays) */
+      if (bass) e[7] = 1;
+      else if (hstr) e[8] = 1;
+      else e[3] = (e[3] || 'h') + (O.auto ? 'v' : 'k');
+    } else if (K.arm) {
       /* the PIN was armed: this note is written anchored */
       if (bass) e[7] = 1;
       else if (hstr) e[8] = 1;
@@ -1197,8 +1203,30 @@ function keypadWrite(b, p, O, W) {
         'button',
         'kpkey slim' + (K.arm || (here && (rideKey ? isRide(here) : isAnch(here))) ? ' ct' : '')
       );
-    pinBtn.append(el('b', '', rideKey ? '⇅' : '⚓'), el('small', '', K.arm ? 'ARMED' : rideKey ? 'RIDE' : 'STAY'));
+    const liveNow = S.kpLive === p;
+    pinBtn.append(
+      el('b', '', rideKey ? '⇅' : '⚓'),
+      el('small', '', liveNow ? 'HOLD' : K.arm ? 'ARMED' : rideKey ? 'RIDE' : 'STAY')
+    );
+    if (liveNow) {
+      /* while recording the key is a SHIFT: hold it with one finger, play with the others — those notes do the other
+         thing (⇅ ride in a STAYS hook, ⚓ stay otherwise). Let go and the keys play plain notes again. */
+      pinBtn.classList.add('kpshift');
+      const on = () => {
+          K.shift = true;
+          pinBtn.classList.add('ct');
+        },
+        off = () => {
+          K.shift = false;
+          pinBtn.classList.remove('ct');
+        };
+      pinBtn.addEventListener('pointerdown', on);
+      pinBtn.addEventListener('pointerup', off);
+      pinBtn.addEventListener('pointercancel', off);
+      pinBtn.addEventListener('pointerleave', off);
+    }
     pinBtn.addEventListener('click', () => {
+      if (liveNow) return; /* a shift, not a toggle, while recording */
       const e = at(abs());
       if (e && rideKey) {
         snap();
@@ -1287,10 +1315,11 @@ function keypadWrite(b, p, O, W) {
     liveBtn.addEventListener('click', () => {
       ensureAudio();
       S.kpLive = on ? null : p;
+      K.shift = false;
       if (S.kpLive && !S.playing) start();
       toast(
         S.kpLive
-          ? '● Play in: tap the keys in time — each note lands where the playhead is. Hold for longer notes.'
+          ? '● Play in: tap the keys in time — each note lands where the playhead is, hold for longer. Hold ' + (lead && O.auto ? '⇅' : '⚓') + ' with one finger for notes that ' + (lead && O.auto ? 'ride.' : 'stay.')
           : 'Play in off — the keys write step by step again.'
       );
       redraw();
