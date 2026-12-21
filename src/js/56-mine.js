@@ -136,6 +136,10 @@ function mineDoneLand(p, O) {
 }
 /* v1.0: chords have no writer: pick chords in SLOTS and a feel in RHYTHM ▾ (chord rhythms you saved earlier stay under MY OWN) */
 const mineCanWrite = p => !!MINE_W[p];
+/* UI audit Phase 6: the writer's seat on the walk's one bottom bar. Each writer render
+   registers its own UNDO / TOOLS / DONE here; the bar (46c-walk-screen.js) reads it.
+   The library tabs register UNDO (the MINE snapshot) and DONE (back to the knobs). */
+let MINE_BAR = null;
 let MINE_BACK = null,
   MINE_PRE = null,
   MINE_UNDO = { o: null, st: [] },
@@ -250,6 +254,13 @@ function mineOpen(p, from) {
       quiet(e);
     }
 }
+/* UI audit Phase 6: MINE is a mode of the layer page, not a sheet. mineSheet is still the
+   one entry and redraw call for everything MINE (the writers redraw through it after every
+   structural edit), but it now points the walk at the layer and lets refreshWalkNow draw
+   the writer into #wknobs — the step strip and Sgt. Groove stay at the top, the middle
+   swaps knobs for pads, and the walk's bottom bar becomes the writer's bar. A sheet that
+   is open over the page (a picker, the TOOLS sheet) is put away first, raw: closing it
+   must not run closeSheet's session-end path, the session is the page now. */
 function mineSheet(p, tab) {
   tab = tab || S.mineTab || 'lib';
   if (tab === 'pick') tab = 'lib';
@@ -259,66 +270,171 @@ function mineSheet(p, tab) {
   if (tab === 'own' && !can && !own.length) tab = 'lib';
   S.mineTab = tab;
   if (!MINE_BACK || MINE_BACK.p !== p) MINE_BACK = mineSnap(p);
-  sheet(b => {
-    b.classList.add('minebox');
-    const T = [['lib', '📂 LOAD CARD']];
-    if (can || own.length) T.push(['own', '⭐ MY CARDS' + (own.length ? ' · ' + own.length : '')]);
-    if (can) T.push(['write', '✏ WRITE PATTERN']);
-    const seg = pickRow('seg minetabs', T, tab, k => {
-      S.mineNew = false;
-      S.mineArp = false;
-      S.mineDelAsk = null;
-      if (k === 'write') mineOpen(p);
-      else mineSheet(p, k);
+  /* Phase 6, one exception: the ARP DESIGNER is the tallest writer there is (three
+     seg rows, the preset stamps, the step grid, its own footer). On a short phone
+     (<=700px) it does not fit the page the strip and bar leave — it keeps its sheet
+     there, over the keypad page, and its DONE lands back on that page like any
+     writer sheet. On tall phones it is a page like every other writer. */
+  if (tab === 'write' && p === 'lead' && S.mineArp && window.innerHeight <= 700) {
+    sheet(b2 => {
+      b2.classList.add('minebox');
+      mineArp(b2, true);
     });
-    b.append(el('h2', '', (can ? 'MINE · ' : 'MORE · ') + (WLABEL[p] || p).toUpperCase()));
-    /* part jump (layer browsing C, Wim 2026-12-14): the writer is where
-       revisits happen, and it used to cost 6–8 taps to reach another part
-       from here. One tap on a face opens that part's sheet on the same
-       tab — edits in the writer apply live and autosave, so leaving
-       mid-write loses nothing. Faces only, the same pictures as the
-       LAYERS sheet; keys has no writer, so it is not in the row. */
-    const jump = el('div', 'minejump');
-    WALK.filter(q => PL.includes(q) && mineCanWrite(q)).forEach(q => {
-      const jb = el('button', 'jface' + (q === p ? ' on' : ''));
-      jb.append(tileFace(q, 1));
-      jb.title = WLABEL[q];
-      jb.addEventListener('click', () => {
-        if (q !== p) tab === 'write' ? mineOpen(q) : mineSheet(q, tab);
-      });
-      jump.append(jb);
-    });
-    if (jump.children.length > 1) b.append(jump);
-    if (T.length > 1) b.append(seg);
-    if (tab !== 'write') {
-      laneMuteClear(); /* the drum / perc writer's lane mutes end when you leave the write tab */
-      if (S.mineWriting) mineWritingEnd();
-      if (S.walkSolo === p && S.mineSolo) walkSolo(null);
-      S.mineSolo = false;
-      S.barLoop = null;
-      S.mineLive = false;
-      S.kpLive = null; /* v1.851 play-in ends with the writer */
-      S.mineRec = false;
-      mineTidy(p);
-    }
-    if (tab === 'lib') mineLib(b, p);
-    else if (tab === 'own') mineMy(b, p);
-    else mineWrite(b, p);
-  });
+    return;
+  }
+  const sh = $('#sheet');
+  if (sh && !sh.hidden) {
+    sh.hidden = true;
+    sh.style.top = '';
+    sh.classList.remove('topbar');
+  }
+  const i = WALK.indexOf(p);
+  if (i >= 0 && S.walk.step !== i) {
+    if (S.walkSolo && S.walkSolo !== p) walkSolo(null);
+    S.walk.step = i;
+    S.wPlay = false;
+  }
+  S.mineMode = p;
+  const kb = $('#wknobs');
+  if (kb) kb.dataset.k = ''; /* force the redraw below even if the key would match */
+  refreshWalk();
 }
-const mineUndoBtn = (p, tab) =>
-  btn('↩ UNDO', () => {
-    if (!MINE_BACK) return;
-    mineRestore(MINE_BACK);
-    S.mineSel = null;
-    if (S.mineArp && hookKind() !== 'arp') {
-      S.mineArp = false;
-      tab = 'lib';
+/* what the walk redraw keys the MINE page on: a different key is a different writer state */
+const minePageKey = p =>
+  'M' +
+  p +
+  '|' +
+  (S.mineTab || 'lib') +
+  '|' +
+  (S.kpGrid ? 'g' : '') +
+  (S.mineLive ? 'l' : '') +
+  (S.mineArp ? 'a' : '') +
+  (S.mineNew ? 'n' : '') +
+  (typeof KP_STEP !== 'undefined' && !KP_STEP ? 't' : '');
+function drawMine(p, target) {
+  const box = target || $('#wknobs');
+  box.textContent = '';
+  const wrap = el('div', 'minepage minebox');
+  box.append(wrap);
+  minePage(wrap, p);
+  /* Phase 6 compaction, short phones (<=700px): the FULL GRID's EDIT NOTE and BAR
+     rows and its idea stamps do not fit the page under the grid — they move under
+     the bottom bar's TOOLS, which the grid view otherwise leaves empty (the same
+     fold as the keypads' slim row). The elements keep their handlers; a tap that
+     redraws rebuilds the page, and this fold, as usual. */
+  if (window.innerHeight <= 700 && wrap.querySelector('.minegrid') && wrap.querySelector('.mtools')) {
+    const stash = [...wrap.children].filter(
+      c => c.classList.contains('mstamps') || c.classList.contains('mtools') || c.classList.contains('bslab')
+    );
+    if (stash.length) {
+      stash.forEach(c => c.remove());
+      MINE_BAR = {
+        ...(MINE_BAR || { p }),
+        tools: () =>
+          sheet(b2 => {
+            b2.append(
+              el('h2', '', 'GRID · TOOLS'),
+              el('p', '', 'The note and bar tools for the grid — on a short phone they live here, so the grid keeps its room.')
+            );
+            stash.forEach(c => {
+              if (c.classList.contains('mstamps')) b2.append(el('p', 'bslab', 'IDEAS'));
+              b2.append(c);
+            });
+          })
+      };
     }
-    refreshWalk();
-    sgtSay('Back to what you had.');
-    mineSheet(p, tab);
+  }
+}
+/* the MINE frame on the page: the tweak page's own head (card name line, SOUND ▾ top-right
+   in its fixed spot) with a small ✏ MINE tag, the three tabs as the app's normal pill tabs,
+   then the tab's content — the writers build into the same wrap, so their rows and the
+   grid's rowsMode classes land where they always did, one box down. */
+function minePage(b, p) {
+  const tab = S.mineTab || 'lib',
+    can = mineCanWrite(p),
+    own = mineOwn(p).filter(O => !O.del);
+  MINE_BAR = null;
+  const head = el('div', 'khead'),
+    kt = el('div', 'kt');
+  const cur = S.walk.cur[p];
+  let name = cur ? dispName(cur.title) : (WLABEL[p] || p).toUpperCase();
+  if (tab === 'write' && can) {
+    const O = MINE_W[p].get();
+    if (O && O.n) name = O.n;
+  }
+  kt.append(el('b', '', name), el('small', '', '✏ MINE · ' + headSoundLine(p, cur)));
+  head.append(kt);
+  const sb = el('button', '', 'SOUND ▾');
+  sb.addEventListener('click', () => {
+    ensureAudio();
+    sndSheet(p, false, () => mineSheet(p, S.mineTab));
   });
+  head.append(sb);
+  b.append(head);
+  const T = [['lib', '📂 LOAD CARD']];
+  if (can || own.length) T.push(['own', '⭐ MY CARDS' + (own.length ? ' · ' + own.length : '')]);
+  if (can) T.push(['write', '✏ WRITE']);
+  if (T.length > 1) {
+    const tabs = el('div', 'ktabs');
+    T.forEach(([k, label]) => {
+      const x = el('button', k === tab ? 'on' : '', label);
+      x.addEventListener('click', () => {
+        S.mineNew = false;
+        S.mineArp = false;
+        S.mineDelAsk = null;
+        if (k === 'write') mineOpen(p);
+        else mineSheet(p, k);
+      });
+      tabs.append(x);
+    });
+    b.append(tabs);
+  }
+  if (tab !== 'write') {
+    laneMuteClear(); /* the drum / perc writer's lane mutes end when you leave the write tab */
+    if (S.mineWriting) mineWritingEnd();
+    if (S.walkSolo === p && S.mineSolo) walkSolo(null);
+    S.mineSolo = false;
+    S.barLoop = null;
+    S.mineLive = false;
+    S.kpLive = null; /* v1.851 play-in ends with the writer */
+    S.mineRec = false;
+    mineTidy(p);
+  }
+  if (tab === 'lib') mineLib(b, p);
+  else if (tab === 'own') mineMy(b, p);
+  else mineWrite(b, p);
+  if (!MINE_BAR)
+    MINE_BAR =
+      tab === 'write'
+        ? {
+            p,
+            done: () => {
+              S.wTweak = true;
+              closeSheet();
+            }
+          }
+        : {
+            p,
+            undo: () => mineUndoAct(p, tab),
+            done: () => {
+              S.wTweak = true; /* KNOBS lands on the knobs, whichever page MINE was opened from */
+              closeSheet();
+            }
+          };
+}
+function mineUndoAct(p, tab) {
+  if (!MINE_BACK) return;
+  mineRestore(MINE_BACK);
+  S.mineSel = null;
+  if (S.mineArp && hookKind() !== 'arp') {
+    S.mineArp = false;
+    tab = 'lib';
+  }
+  refreshWalk();
+  sgtSay('Back to what you had.');
+  mineSheet(p, tab);
+}
+const mineUndoBtn = (p, tab) => btn('↩ UNDO', () => mineUndoAct(p, tab));
 
 /* ---------- LIBRARY: every pattern of the part, in groups where there are many (hook roles, bass styles, chords / rhythms). Pages, no scrolling ---------- */
 function mineLib(b, p) {
@@ -397,17 +513,17 @@ function mineLib(b, p) {
     list.append(it);
   });
   b.append(list);
-  b.append(el('p', 'minehint', 'Tap one: it plays and it is yours. ↩ UNDO: back to what you had.'));
-  const r = row(
-    ...pagerBtns(pg, pages, n => {
-      S.minePg = n;
-      mineSheet(p, 'lib');
-    }),
-    mineUndoBtn(p, 'lib'),
-    btn('DONE', closeSheet, 'gold')
-  );
-  r.classList.add('minefoot');
-  b.append(r);
+  b.append(el('p', 'minehint', 'Tap one: it plays and it is yours. ↩ UNDO below: back to what you had.'));
+  /* Phase 6: UNDO and the way out (KNOBS) live on the walk's bottom bar now */
+  const pgBtns = pagerBtns(pg, pages, n => {
+    S.minePg = n;
+    mineSheet(p, 'lib');
+  });
+  if (pgBtns.length) {
+    const r = row(...pgBtns);
+    r.classList.add('minefoot');
+    b.append(r);
+  }
 }
 
 /* ---------- MY OWN: what you wrote. Tap = it plays. The row under the list works on the one that plays: EDIT, RENAME, DELETE (tap twice). ＋ NEW starts another ---------- */
@@ -531,9 +647,8 @@ function mineMy(b, p) {
             own.length ? '' : 'gold'
           )
         ]
-      : []),
-    mineUndoBtn(p, 'own'),
-    btn('DONE', closeSheet, 'gold')
+      : [])
+    /* Phase 6: UNDO and KNOBS are on the bottom bar */
   );
   f.classList.add('minefoot');
   b.append(f);
@@ -1977,10 +2092,7 @@ function mineWrite(b, p) {
         )
       );
     }
-    /* v1.815 the write tab closes like the library tabs: the same gold DONE, bottom right */
-    const df = row(btn('DONE', closeSheet, 'gold'));
-    df.classList.add('minefoot', 'minedone');
-    b.append(df);
+    /* Phase 6: no DONE row of its own — KNOBS on the bottom bar is the way out */
     return;
   }
   /* EDITOR V2 (Wim, 2026-12-14): the keypad is the writer for bass and for
@@ -2076,10 +2188,28 @@ function mineWrite(b, p) {
       } else O.ev = place(O.ev, k, cl);
     },
     barEmpty = k => (rows ? lanes.every(l => !inB(O.rows[l], k).length) : !inB(O.ev, k).length);
+  let gridUndo = null; /* the BAR row's undo, registered on the bottom bar below */
   const bottom = () => {
-    const solo = S.walkSolo === p,
-      lp = S.barLoop != null;
+    const lp = S.barLoop != null;
     if (lp) S.barLoop = bar;
+    /* Phase 6: SOLO and the way out (KNOBS) live on the walk's bottom bar; the sound
+       picker is the page head's SOUND ▾. The grid is the keypad's tools view, so the
+       bar's TOOLS stays hidden here — MAGIC keeps its seat in this row. */
+    MINE_BAR = {
+      p,
+      /* the LIVE view returns before the BAR row exists — it never had an undo, the bar hides it there */
+      undo: gridUndo ? () => gridUndo() : undefined,
+      done: () => {
+        if (S.walkSolo) walkSolo(null);
+        S.mineSolo = false;
+        S.barLoop = null;
+        S.mineRec = false;
+        S.mineLive = false;
+        S.kpLive = null; /* v1.851 play-in ends with the writer */
+        mineWritingEnd();
+        mineDoneLand(p, O);
+      }
+    };
     b.append(
       row(
         /* v1.196 FIT: notes that rub against the chords move onto them (hook and bass) */
@@ -2103,17 +2233,6 @@ function mineWrite(b, p) {
               )
             ]
           : []),
-        btn(
-          solo ? 'SOLO ON' : 'SOLO',
-          () => {
-            ensureAudio();
-            S.mineSolo = !solo;
-            walkSolo(solo ? null : p);
-            if (!S.playing) start();
-            redraw();
-          },
-          solo ? 'on' : ''
-        ),
         btn(
           lp ? '🔁 BAR ' + (bar + 1) + ' ON' : '🔁 LOOP BAR',
           () => {
@@ -2140,7 +2259,6 @@ function mineWrite(b, p) {
               })
             ]
           : []),
-        btn('🔊 SOUND', () => sndSheet(p, false, () => mineSheet(p, 'write'))),
         /* hum scope (audit 2026-12-14): humming writes one line of notes — only the bass
            and hook writers offer it, as the start screen already did (v1.815). Everywhere
            else this button opened HUM YOUR HOOK and left the user in the hook writer. */
@@ -2160,21 +2278,7 @@ function mineWrite(b, p) {
           re();
           redraw();
           toast('✨ Magic variation applied. UNDO goes back.');
-        }),
-        btn(
-          'DONE',
-          () => {
-            if (S.walkSolo) walkSolo(null);
-            S.mineSolo = false;
-            S.barLoop = null;
-            S.mineRec = false;
-            S.mineLive = false;
-            S.kpLive = null; /* v1.851 play-in ends with the writer */
-            mineWritingEnd();
-            mineDoneLand(p, O);
-          },
-          'gold'
-        )
+        })
       )
     );
   };
@@ -2604,25 +2708,25 @@ function mineWrite(b, p) {
     if (!E) r.classList.add('nosel');
     b.append(el('p', 'bslab', 'EDIT NOTE'), r);
   }
-  /* the bar: UNDO, CLEAR, COPY, PASTE, TO ALL, and the length of the line (4, 2 or 1 bar; a shorter line repeats, later bars are kept but not played) */
+  /* the bar: CLEAR, COPY, PASTE, TO ALL, and the length of the line (4, 2 or 1 bar; a shorter line repeats, later bars are kept but not played). UNDO sits on the bottom bar (Phase 6) */
   {
+    gridUndo = () => {
+      const u = U.pop();
+      if (!u) {
+        toast('Nothing to undo');
+        return;
+      }
+      const v = JSON.parse(u);
+      if (rows) {
+        O.rows = v;
+        O.ev = O.rows[rw] || (O.rows[rw] = []);
+      } else O.ev = v;
+      S.mineStep = null;
+      re();
+      redraw();
+    };
     const clip = MINE_CLIP && MINE_CLIP.o === O ? MINE_CLIP : null,
       r = row(
-        btn('UNDO', () => {
-          const u = U.pop();
-          if (!u) {
-            toast('Nothing to undo');
-            return;
-          }
-          const v = JSON.parse(u);
-          if (rows) {
-            O.rows = v;
-            O.ev = O.rows[rw] || (O.rows[rw] = []);
-          } else O.ev = v;
-          S.mineStep = null;
-          re();
-          redraw();
-        }),
         btn('CLEAR', () => {
           if (barEmpty(bar)) return;
           snap();
@@ -2696,7 +2800,7 @@ const ARP_PRE = {
   SPARSE: ['8', 3, 2, 'x...x.x...x.x...'],
   RAIN: ['trip', 1, 3, 'xxxxxxxxxxxxxxxx']
 };
-function mineArp(b) {
+function mineArp(b, inSheet) {
   const P = S.players.lead,
     redraw = () => mineSheet('lead', 'write');
   S.mineArp = true;
@@ -2803,13 +2907,33 @@ function mineArp(b) {
     }
     b.append(g);
   }
+  /* Phase 6: in the page, UNDO and KNOBS are on the bottom bar (UNDO is the MINE
+     snapshot, as the footer button was; DONE was a plain closeSheet, which is the
+     bar's exit too). In the short-phone sheet there is no bar, so the sheet keeps
+     its own UNDO and DONE beside WRITE NOTES, as before Phase 6. */
+  if (!inSheet)
+    MINE_BAR = {
+      p: 'lead',
+      undo: () => mineUndoAct('lead', 'write'),
+      done: () => {
+        S.wTweak = true;
+        closeSheet();
+      }
+    };
   const f = row(
     btn('✎ WRITE NOTES', () => {
       S.mineArp = false;
       mineStart('lead', false);
     }),
-    mineUndoBtn('lead', 'write'),
-    btn('DONE', closeSheet, 'gold')
+    ...(inSheet
+      ? [
+          btn('↩ UNDO', () => mineUndoAct('lead', 'write')),
+          btn('DONE', () => {
+            S.wTweak = true;
+            closeSheet();
+          })
+        ]
+      : [])
   );
   f.classList.add('minefoot');
   b.append(f);

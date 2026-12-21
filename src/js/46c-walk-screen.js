@@ -278,13 +278,27 @@ function buildWalk() {
     ensureAudio();
     walkSolo(S.walkSolo === p ? null : p);
     if (S.walkSolo && !S.playing) start();
+    if (S.mineMode) S.mineSolo = S.walkSolo === p; /* Phase 6: a writer solo is released when the writer closes (mineClosed reads mineSolo) */
     refreshWalk();
+  });
+  /* UI audit Phase 6: the writer's TOOLS button on the one bottom bar (the writers register
+     their tools sheet in MINE_BAR; outside the writer it stays hidden) */
+  $('#wmtools').addEventListener('click', () => {
+    ensureAudio();
+    if (typeof MINE_BAR !== 'undefined' && MINE_BAR && MINE_BAR.tools) MINE_BAR.tools();
   });
   /* v1.0: one place to write notes: MINE → WRITE (grid + LIVE pads). Every part has a
      writer (the old EDIT grid fallback was deleted 2026-12-16 — it had become unreachable) */
   $('#wedit').addEventListener('click', () => {
     const p = WALK[S.walk.step];
     ensureAudio();
+    /* UI audit Phase 6: in the writer this same slot is KNOBS — the way back to the knobs,
+       running the writer's own DONE path (the pattern is named and lands on the tweak page) */
+    if (S.mineMode) {
+      if (typeof MINE_BAR !== 'undefined' && MINE_BAR && MINE_BAR.done) MINE_BAR.done();
+      else closeSheet();
+      return;
+    }
     if (MINE_W[p]) mineOpen(p); /* v1.927 UI pass: straight into the writer with what you hear, no chooser */
   });
   $('#wplayb').addEventListener('click', () => {
@@ -330,6 +344,13 @@ function buildWalk() {
   });
   $('#wundo').addEventListener('click', () => {
     const p = WALK[S.walk.step];
+    /* UI audit Phase 6: in the writer, UNDO is the writer's own (its note stack, or the
+       MINE snapshot on the library tabs) — the part-history undo stays for the pages */
+    if (S.mineMode) {
+      if (typeof MINE_BAR !== 'undefined' && MINE_BAR && MINE_BAR.undo) MINE_BAR.undo();
+      else toast('Nothing to undo.');
+      return;
+    }
     undoPart(p);
     drawKnobs(p);
     if (!S.wTweak) refreshWalk(); /* on the cards page the undone pick is what you see */
@@ -417,6 +438,19 @@ function goStep(i) {
   } catch (e) {
     quiet(e);
   }
+  /* UI audit Phase 6: the writer is a mode of the layer page — stepping away from its layer
+     closes it the way closing its sheet did (mineClosed tidies); stepping to another layer
+     that has a MINE re-opens the same tab there, the old jump faces' behaviour on the strip */
+  let mineFollowTab = null;
+  if (S.mineMode && i !== S.walk.step) {
+    mineFollowTab = MINE_W[WALK[i]] ? S.mineTab : null;
+    try {
+      mineClosed();
+    } catch (e) {
+      quiet(e);
+    }
+    S.mineMode = null;
+  }
   if (S.walkSolo) walkSolo(null);
   /* REDEAL ON RETURN: a bass changed on this visit flags the layers dealt to the old one (47d-redeal.js) */
   if (WALK[S.walk.step] === 'bass' && i !== S.walk.step)
@@ -475,6 +509,10 @@ function goStep(i) {
     if (h && !yayLive) sgtSay(h);
   }
   saveSoon();
+  if (mineFollowTab != null) {
+    if (mineFollowTab === 'write') mineOpen(WALK[i]);
+    else mineSheet(WALK[i], mineFollowTab);
+  }
 }
 /* v1.193 one tap used to rebuild the card screen 4 times: the first call draws right away, any further calls in the same moment become one redraw at the end */
 let rwBusy = false,
@@ -543,11 +581,29 @@ function voxWave(buf) {
 }
 function refreshWalkNow() {
   if (S.mode !== 'walk') return;
+  /* UI audit Phase 6 safety: if the step moved off the writer's layer without goStep
+     (a mode switch, a song jump), the page mode ends the way closing the sheet did */
+  if (S.mineMode && WALK[S.walk.step] !== S.mineMode) {
+    try {
+      mineClosed();
+    } catch (e) {
+      quiet(e);
+    }
+    S.mineMode = null;
+  }
+  /* the landscape knobs column exists only while the writer is open on a wide screen */
+  const wideMine =
+    !!S.mineMode &&
+    S.mineMode === WALK[S.walk.step] &&
+    window.matchMedia &&
+    matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
+  if (!wideMine && typeof KNOBS_TARGET !== 'undefined') KNOBS_TARGET = null;
   const i = S.walk.step,
     p = WALK[i],
     T =
       p === 'feel' ||
       p === 'sample' ||
+      S.mineMode === p ||
       (!!S.wTweak && p !== 'vox' && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style' && p !== 'mix');
   [...$('#wsteps').children].forEach((b, k) => {
     if (k >= WALK.length) return;
@@ -587,7 +643,29 @@ function refreshWalkNow() {
   $('#wknobs').hidden = !T;
   $('#wtweaks').hidden = true;
   if (T) {
-    if ($('#wknobs').dataset.k !== p + i) drawKnobs(p);
+    if (S.mineMode === p) {
+      /* UI audit Phase 6: the writer draws where the knobs were — same box, same place.
+         In a wide landscape the knobs stay beside the writer (the phase's side-by-side):
+         two columns in the same box; strip and bar do not move either way. */
+      const mk = minePageKey(p) + (wideMine ? '|W' + p + i : '');
+      if ($('#wknobs').dataset.k !== mk) {
+        const kb = $('#wknobs');
+        if (wideMine) {
+          kb.classList.add('minerow');
+          const colA = el('div', 'minecol'),
+            colB = el('div', 'minecol');
+          kb.textContent = '';
+          kb.append(colA, colB);
+          KNOBS_TARGET = colA;
+          drawKnobs(p, colA);
+          drawMine(p, colB);
+        } else {
+          kb.classList.remove('minerow');
+          drawMine(p);
+        }
+        kb.dataset.k = mk;
+      }
+    } else if ($('#wknobs').dataset.k !== p + i) drawKnobs(p);
   } else {
     $('#wknobs').dataset.k = '';
     const box = $('#wcards');
@@ -917,6 +995,34 @@ function refreshWalkNow() {
     if (i < WALK.length - 1) {
       nx.append('NEXT', el('span', 'nxp', ': ' + WLABEL[WALK[i + 1]]), ' ▸');
     } else nx.textContent = 'FINISH ▸';
+  }
+  /* UI audit Phase 6: ONE bottom bar — in the writer it reads UNDO · SOLO · TOOLS · KNOBS ·
+     NEXT ▸ and sits exactly where the tweak page's bar sits (the same #wbot, the same rows).
+     REDO, MAGIC and DICE live under TOOLS, in the writers' own sheets. KNOBS is the WRITE
+     slot relabelled; its click runs the writer's DONE path (see buildWalk's #wedit). */
+  if (S.mineMode === p) {
+    const MB = typeof MINE_BAR !== 'undefined' ? MINE_BAR : null;
+    $('#wundo').hidden = !(MB && MB.undo);
+    $('#wmtools').hidden = !(MB && MB.tools);
+    if (MB && MB.tools) $('#wmtools').textContent = MB.toolsLabel || '🧰 TOOLS';
+    const we = $('#wedit');
+    we.hidden = false;
+    we.disabled = false;
+    we.classList.remove('dimslot');
+    we.innerHTML = '<b>KNOBS</b>';
+    $('#wdice').hidden = !PL.includes(p);
+    $('#wdeal').hidden = true;
+    $('#wfollow').hidden = true;
+    $('#wgfollow').hidden = true;
+    $('#wloop').hidden = true;
+    $('#wtap').hidden = true;
+    $('#wdrummer').hidden = true;
+    $('#wback').hidden = true;
+    $('#walk').dataset.mine = p;
+  } else {
+    $('#wmtools').hidden = true;
+    $('#wback').hidden = false;
+    delete $('#walk').dataset.mine;
   }
 }
 /* ---------- KEY step: key and scale cards, each plays an arpeggio of its scale ---------- */
@@ -1626,4 +1732,17 @@ function pickKey(c, silent) {
   sgtSay(c.title + '. ' + rnd(SGT.key.ok));
   refresh();
   saveSoon();
+}
+/* UI audit Phase 6: rotating into or out of the wide landscape layout re-seats the
+   writer page (the redraw key no longer matches, so the next refresh rebuilds it
+   in the new shape — columns beside each other, or the writer alone) */
+if (window.matchMedia) {
+  const mqWideP6 = matchMedia('(min-width: 900px) and (orientation: landscape)');
+  const onWideFlipP6 = () => {
+    const kb = $('#wknobs');
+    if (kb) kb.dataset.k = '';
+    if (S.mineMode) refreshWalk();
+  };
+  if (mqWideP6.addEventListener) mqWideP6.addEventListener('change', onWideFlipP6);
+  else if (mqWideP6.addListener) mqWideP6.addListener(onWideFlipP6);
 }

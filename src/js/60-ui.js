@@ -48,7 +48,13 @@ function toast(m, seat) {
   const keysEl = seat === 'keys' ? document.querySelector('.kpkeys') : null;
   /* v1.898 UI pass A8: over a note-writer picture the toast sits on the picture's lower edge, never over the bar labels at its top */
   const pic = document.querySelector('.kppic');
-  if (keysEl && keysEl.offsetParent) {
+  if (S.mineMode) {
+    /* UI audit Phase 6: in the writer the toast has ONE fixed spot — just above the
+       bottom bar, set in style.css (body:has(#walk[data-mine]) #toast). The picture
+       and keys seats belonged to the sheet writer; the inline seat stays clear. */
+    t.style.top = '';
+    t.style.bottom = '';
+  } else if (keysEl && keysEl.offsetParent) {
     const r = keysEl.getBoundingClientRect();
     t.style.bottom = 'auto';
     /* over the keys' top edge, and clear of the picture above them when there is one */
