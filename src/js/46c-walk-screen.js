@@ -674,6 +674,9 @@ function refreshWalkNow() {
             : 'all four used: the booth sings onto VOCAL ' + (singPad() + 1),
           () => boothOpen()
         );
+        /* UI audit Phase 7: FILE keeps its place — on the empty step it sits right after THE BOOTH,
+           and it used to vanish once a vocal existed; same card, same neighbours, both ways */
+        card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'));
         card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
         card('wvwhere', '📍 WHERE THEY PLAY', 'the song sections each vocal sings in', () => voxPlanSheet());
         card('wvwords', '✍ WORDS', lyricNow ? '“' + lyricNow.p + '”' : 'a lyric line that fits your hook', () => {

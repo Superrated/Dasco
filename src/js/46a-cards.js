@@ -55,8 +55,11 @@ function cardFeel(c) {
               : avg >= 3
                 ? 'long notes'
                 : kinds.size >= 4
-                  ? 'walks around'
+                  ? 'many different notes'
                   : 'root and fifth';
+    /* UI audit Phase 7 (2026-12-21): the >= 4 branch used to say 'walks around'. Measured over the whole
+       BASS_LIB (126 lines): those lines really do play four or more different tones — mostly the chord's own
+       root, third, fifth and seventh plus the octave — so the caption now says that plainly. */
     return (c._feel = [perBar <= 3 ? 'lots of space' : perBar <= 5.5 ? 'steady' : perBar <= 8.5 ? 'busy' : 'very busy', bw].join(', '));
   }
   return (c._feel = [room, second].filter(Boolean).join(', '));

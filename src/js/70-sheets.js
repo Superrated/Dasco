@@ -423,7 +423,9 @@ async function micPickId() {
 /* MIC RECORDER: stops the music, records the microphone (raw, no phone processing), up to 12 s.
    Claude may block the microphone inside artifacts; then it says so and the file / camera buttons remain. */
 let micRec = null;
-async function micStart(onTick, onLevel) {
+/* onChunk (optional, Phase 7): each captured chunk as it lands, with the ctx time the chunk
+   STARTS at — HUM IT's live roll draws the notes while you hum, from these */
+async function micStart(onTick, onLevel, onChunk) {
   /* v1.1: the whole song cuts out before you record (echo, reverb and loop tails too) and stays off, so you hear your take clean */ const wasPlaying = false;
   if (S.playing) stop();
   S.vox.forEach(q => {
@@ -473,6 +475,7 @@ async function micStart(onTick, onLevel) {
     if (n >= max) return;
     const a = new Float32Array(e.inputBuffer.getChannelData(0));
     if (t0c == null) t0c = ctx.currentTime - a.length / ctx.sampleRate;
+    if (onChunk) onChunk(a, t0c + n / ctx.sampleRate);
     parts.push(a);
     n += a.length;
     let pk = 0;
@@ -567,13 +570,16 @@ async function voxGuided(st, ball, done, bars, takes, o) {
   let dead = false,
     raf = 0,
     tm = 0;
-  await micStart(null, o.level || null);
+  await micStart(null, o.level || null, o.chunk || null);
   if (!micRec) return;
   let ducked = false;
   const t0 = ctx.currentTime + 0.3,
     tS = t0 + 4 * bl,
     pass = BARS * 4 * bl,
     tE = tS + NT * pass;
+  /* Phase 7: a live listener (HUM IT's roll) gets the count-in and sing times, so it can place
+     the chunks it hears on the step grid */
+  if (o.times) o.times(t0, tS);
   let m = 60 + (((S.key % 12) + 12) % 12);
   if (m > 67) m -= 12;
   for (let k = 0; k < 4; k++) voxBeep(t0 + k * bl, k === 0 ? 1600 : 1100, 0.035, 0.22);

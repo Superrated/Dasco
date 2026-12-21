@@ -213,31 +213,8 @@ function wire() {
     if (ctx) applyScene(curScene(), 0.1);
   }
   $('#bRec').addEventListener('click', toggleRec);
-  $('#tabs').addEventListener('click', e => {
-    const t = e.target.dataset.t;
-    if (!t) return;
-    S.tab = t;
-    buildPads();
-  });
-  $('#tgt').addEventListener('click', e => {
-    const g = e.target.dataset.g;
-    if (!g) return;
-    curScene().target = g;
-    setTarget(g);
-    refresh();
-    saveSoon();
-  });
-  $('#bLatch').addEventListener('click', () => {
-    S.latch = !S.latch;
-    refresh();
-  });
-  $('#bClr').addEventListener('click', () => {
-    const sc = curScene();
-    FXN.forEach(n => (sc[n] = 0));
-    if (ctx) applyScene(sc, 0.05);
-    drawFx();
-    saveSoon();
-  });
+  /* UI audit Phase 7: the #tabs / #tgt / #bLatch / #bClr handlers went with the deck view they served —
+     those elements are gone from shell.html, and wiring listeners to them would throw at startup */
   ['touchend', 'click', 'pointerup'].forEach(n =>
     document.addEventListener(
       n,

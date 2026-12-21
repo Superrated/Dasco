@@ -273,85 +273,7 @@ input[type='range'] {
   border-color: rgba(45, 226, 230, 0.5);
   touch-action: none;
 }
-/* deck */
-#deck {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-#deckbar {
-  display: flex;
-  gap: 5px;
-}
-#deckbar .seg {
-  flex: none;
-  width: 112px;
-}
-#fxopts {
-  display: flex;
-  gap: 5px;
-  flex: 1;
-}
-#fxopts .seg {
-  flex: 1;
-  width: auto;
-}
-#fxopts button {
-  min-height: 32px;
-  font-size: var(--t-xs);
-}
-#pads {
-  display: flex;
-  gap: 5px;
-  height: clamp(60px, 12vh, 96px);
-}
-.fx {
-  flex: 1;
-  position: relative;
-  border-radius: var(--r-m);
-  overflow: hidden;
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
-  background: rgba(10, 2, 22, 0.6);
-  touch-action: none;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  font-size: var(--t-xs);
-  letter-spacing: 0.06em;
-  padding-bottom: 4px;
-}
-.fx .lvl {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 0;
-  background: linear-gradient(180deg, var(--c), transparent);
-  opacity: 0.75;
-  pointer-events: none;
-}
-.fx span {
-  position: relative;
-  pointer-events: none;
-  text-shadow: 0 0 4px #000;
-}
-.vx {
-  flex: 1;
-  border-radius: var(--r-m);
-  font-size: var(--t-xs);
-  padding: 0;
-  min-height: 0;
-  background: linear-gradient(180deg, #5a1040, #2a0a25);
-  border-color: rgba(255, 46, 151, 0.5);
-  line-height: 1.3;
-  touch-action: none;
-}
-.vx small {
-  display: block;
-  font-size: var(--t-xs);
-  color: #ffd0ea;
-  opacity: 0.9;
-}
+/* UI audit Phase 7: the #deck pads view and its .fx/.vx pad styles are removed (unreachable) */
 /* sheets */
 #sheet {
   position: fixed;
@@ -585,21 +507,6 @@ h1 small {
     inset 0 -2px 0 var(--cyan),
     0 0 10px rgba(45, 226, 230, 0.5);
 }
-.fx {
-  border-radius: var(--r-s);
-  border: 1px solid rgba(255, 235, 200, 0.14);
-  background: #0c0516;
-  font-weight: 600;
-  font-size: 11.5px;
-  letter-spacing: 0.14em;
-  box-shadow: inset 0 -2px 0 var(--c);
-}
-.vx {
-  border-radius: var(--r-s);
-  background: linear-gradient(180deg, #2b1a3f, #170b26);
-  border-color: rgba(255, 46, 151, 0.35);
-  text-transform: uppercase;
-}
 .fbtn {
   border-radius: var(--r-s);
   font-weight: 600;
@@ -795,32 +702,6 @@ input[type='range'] {
   background: var(--cyan);
   color: var(--paper);
   box-shadow: none;
-}
-.fx {
-  background: var(--night2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-m);
-  box-shadow: inset 0 -3px 0 var(--c);
-}
-.fx .lvl {
-  opacity: 0.45;
-}
-.fx.hold {
-  border-color: var(--c);
-  box-shadow: inset 0 -3px 0 var(--c);
-}
-.vx {
-  background: var(--panel);
-  border-color: var(--line);
-}
-.vx.full {
-  background: var(--pink);
-  border-color: var(--pink);
-  color: var(--floor);
-  box-shadow: none;
-}
-.vx.full small {
-  color: var(--floor);
 }
 #sheet {
   background: rgba(20, 13, 16, 0.78);
@@ -2012,6 +1893,25 @@ input[type='range'] {
 .vball.sing {
   background: var(--red);
 }
+/* UI audit Phase 7 (§29/§30): HUM IT's live roll and the arrows' value readout */
+.humroll {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 4px 0 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+}
+.humval {
+  text-align: center;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: var(--t-xs);
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  margin: 2px 0 6px;
+}
 .vmeter {
   height: 8px;
   background: rgba(255, 255, 255, 0.08);
@@ -2214,28 +2114,14 @@ input.sname {
   max-width: 100%;
 }
 @media (max-width: 400px) {
-  #deckbar,
   #wknobs .kchips:not(.srow) {
     flex-wrap: wrap;
     row-gap: 5px;
-  
-  }
-  #fxopts {
-    flex-basis: 100%;
-  }
-  #tabs {
-    flex: 1;
   }
   #wknobs .kchips:not(.srow) button {
     flex: 1 1 auto;
     min-width: 68px;
     white-space: nowrap;
-  }
-  #deckbar #tabs {
-    flex: 1 1 100%;
-  }
-  #deckbar #tabs button {
-    flex: 1;
   }
 }
 .blk b {
@@ -4100,6 +3986,68 @@ details.adv summary {
 .fitw.l {
   color: #e8743b;
 }
+/* UI audit Phase 7 (§33): the reason under a cut's fit bars, and the nudge amount on the pick page */
+.cand .fitwhy {
+  font-style: normal;
+  font-size: var(--t-xs);
+  color: var(--paper);
+  opacity: 0.85;
+  letter-spacing: 0.02em;
+  white-space: normal;
+  line-height: 1.15;
+}
+#wknobs .nudgeval {
+  flex: 0 0 auto;
+  align-self: center;
+  min-width: 64px;
+  text-align: center;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: var(--t-xs);
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+/* the dig's one progress row: spinning disc, three stage segments, the stage word */
+.digprog {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: rgba(255, 255, 255, 0.03);
+}
+.digprog .digdisc {
+  font-size: 20px;
+  line-height: 1;
+  animation: digspin 1.6s linear infinite;
+}
+@keyframes digspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.digprog .dsegs {
+  display: flex;
+  gap: 4px;
+}
+.digprog .dseg {
+  width: 22px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(243, 230, 208, 0.18);
+}
+.digprog .dseg.on {
+  background: var(--gold);
+}
+.digprog .dstage {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: var(--t-s);
+  letter-spacing: 0.08em;
+  color: var(--paper);
+}
 .sseg {
   display: grid !important;
   gap: 4px;
@@ -4825,14 +4773,15 @@ small {
   color: var(--gold);
 }
 .sseg.digrow2 {
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) 40px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) 84px;
 }
-/* v1.493 with CRATE in the row: ANOTHER, CRATE, 3 CUTS, ADJUST, stash, all on one line, no scrolling */
+/* v1.493 with CRATE in the row: ANOTHER, CRATE, 3 CUTS, ADJUST, stash, all on one line, no scrolling.
+   Phase 7 (§34): the last column held a bare star in 40 px — it is wide enough for ☆ STASH now */
 .sseg.digrow2.crate {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr) minmax(0, 0.85fr) minmax(0, 0.95fr) 40px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.9fr) minmax(0, 0.8fr) minmax(0, 0.9fr) 84px;
 }
 .sseg.digrow2 button:last-child {
-  font-size: 16px !important;
+  font-size: 11px !important;
 }
 .sseg.digrow2 button:last-child {
   border-color: var(--line) !important;
@@ -5718,10 +5667,44 @@ header #bMenu {
   height: 26px;
   display: block;
 }
+/* UI audit Phase 7 (§32): the take list in the roll sheet's lower half — display only,
+   one compact row per take, the served take starred */
+.booth-takelist {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+  max-height: 132px;
+  overflow-y: auto;
+}
+.booth-tlrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 8px;
+  border-radius: var(--r-s);
+  background: rgba(243, 230, 208, 0.05);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--paper);
+}
+.booth-tlrow.sel {
+  border: 1px solid var(--gold);
+  color: var(--gold);
+}
+.booth-tlrow.dim {
+  justify-content: center;
+  color: var(--dim);
+}
 /* short phones: the comp screen slimlines so every take row stays reachable (no scroll) */
 @media (max-height: 700px) {
   .booth-wrap {
     gap: 6px;
+  }
+  /* Phase 7: the roll sheet's take list slims with the rest on short phones */
+  .booth-takelist {
+    max-height: 80px;
+    margin-top: 4px;
   }
   .booth-bubble {
     font-size: 15px;
@@ -10196,6 +10179,11 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
   min-height: 48px;
   margin-top: 6px;
 }
+/* UI audit Phase 7 (§19): the LFO's SHAPE / SPEED / DEPTH rows dim while it is OFF
+   (never under the 70% floor Phase 4 set); the buttons stay tappable — a tap turns it on */
+#box.lfosheet .lfodim {
+  opacity: 0.72;
+}
 /* v1.973 SPACE AND SPACING on the part tweak screens (Wim: "optimize this screen for space and spacing"): one 6 px rhythm
    between every row (the tabs had 6 px margins on top of the 8 px gap), the head is the card's name line when SOUND ▾
    sits in the chip rows, and Sgt. Groove's row is the compact one up to 860 px high. The room goes to the roll. */
@@ -10357,6 +10345,13 @@ body:has(#sheet.topbar):has(.kppic) #toast { top: 249px; }
   flex-direction: column;
   gap: 6px;
   flex: none;
+}
+/* UI audit Phase 7 (§35): the label over a panel waveform, naming which wave it is */
+#wknobs .alpanel .alab {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--gold);
 }
 #wknobs .alinfo {
   display: flex;

@@ -8286,6 +8286,36 @@ async def phase5_fewer_taps(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
+async def phase7_fast_step_changes(b, url):
+    """UI audit Phase 7 (states): fast step changes must not draw two screens at once. The named
+    instance — the mixer left drawn over SAMPLE IT — was fixed in v2.035 (refreshWalkNow clears the
+    mixer when the step leaves MIX); this guards the invariant behind it: after any burst of step
+    changes, exactly one screen is up, it belongs to the current step, and no mixer rides along."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
+      const snap=()=>{const wc=document.querySelector('#wcards'),wk=document.querySelector('#wknobs');
+        return {step:WALK[S.walk.step],cards:!wc.hidden,knobs:!wk.hidden,
+          mixClass:wc.classList.contains('wmix'),kdata:wk.dataset.k||null}};
+      goStep(WALK.indexOf('mix'));goStep(WALK.indexOf('sample'));goStep(WALK.indexOf('bass'));
+      goStep(WALK.indexOf('mix'));goStep(WALK.indexOf('sample'));
+      await w(350);o.burst=snap();
+      S.wTweak=true;refreshWalk();await w(80);
+      goStep(WALK.indexOf('mix'));goStep(WALK.indexOf('drums'));await w(350);o.tweakOut=snap();
+      goStep(WALK.indexOf('mix'));await w(350);o.mix=snap();
+      goStep(WALK.indexOf('sample'));await w(350);o.sample=snap();
+      return o}''')
+    for k in ('burst', 'tweakOut', 'mix', 'sample'):
+        s = r[k]
+        check(s['cards'] != s['knobs'], f'{k}: exactly one of cards/panel is up: {s}')
+        check(not s['mixClass'] or s['step'] == 'mix', f'{k}: no mixer drawn over another step: {s}')
+        check(not s['knobs'] or (s['kdata'] or '').startswith(s['step']), f'{k}: the panel belongs to the current step: {s}')
+    check(r['burst']['step'] == 'sample' and not r['burst']['mixClass'], f"the burst ends on SAMPLE IT, mixer gone: {r['burst']}")
+    check(r['mix']['mixClass'], f"the MIX step itself still draws the mixer: {r['mix']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
 # --core: the fast set that guards what a user touches (start, walk, saving, layout, export, level, editor copy,
 # TODAY, dealing). ~2 minutes instead of ~15 for all. Run it before every push; add named tests for what you changed.
 CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload', 'every_setting_is_saved_or_session',
@@ -8293,7 +8323,8 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'recorder_wav_and_midi', 'limiter_ceiling', 'lufs_readout_measures_known_signals', 'export_lead_sheet',
         'song_starts_with_packs_and_moments', 'saved_groove_bass_follows_chords', 'parts_fit_together',
         'mine_writes_what_the_cards_play', 'today_batches_of_six', 'today_grooves_survive_a_reload',
-        'style_card_deals_key_and_scale', 'libraries_have_their_sizes', 'skipped_sounds_never_dealt', 'phase5_fewer_taps']
+        'style_card_deals_key_and_scale', 'libraries_have_their_sizes', 'skipped_sounds_never_dealt', 'phase5_fewer_taps',
+        'phase7_fast_step_changes']
 
 
 def changed_names(base='origin/main'):

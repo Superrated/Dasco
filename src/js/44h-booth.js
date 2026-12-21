@@ -1684,6 +1684,14 @@ function boothFinishPass() {
     boothToGate('The setup changed, darling — check again.');
     return;
   }
+  if (ses.stopAfterPass) {
+    /* UI audit Phase 7 (§32): I'M DONE was pressed mid-pass — this pass is the last one,
+       no next pass is scheduled (boothDone draws the DONE sheet over it) */
+    ses.stopAfterPass = false;
+    ses.firstPassDone = true;
+    boothVerdictShow();
+    return;
+  }
   ses.passStart = ses.passEnd + (turn ? ses.barDur : 0);
   ses.firstPassDone = true;
   boothSchedPass(false);
@@ -1831,13 +1839,18 @@ function boothRollSheet() {
       row(
         freeBtn,
         guideBtn,
-        btn('✎ NEW LINE', () => boothNewLine()),
-        btn('✎ LINE', () => boothLineEdit())
+        /* UI audit Phase 7 (§32): NEW LINE and LINE read as the same button. One DEALS you a line,
+           the other is your own words — the labels say which is which */
+        btn('🎲 NEW LINE', () => boothNewLine()),
+        btn('✎ MY OWN WORDS', () => boothLineEdit())
       ),
       row(
         punchBtn,
         btn('■ I\u2019M DONE', () => boothDone(), 'gold')
-      )
+      ),
+      /* UI audit Phase 7 (§32): the takes so far, under the buttons in the sheet's empty lower
+         half — the singer watches the list grow without leaving the roll screen */
+      (BOOTH.el.takelist = el('div', 'booth-takelist'))
     );
     b.append(wrap);
     boothGuideBtn();
@@ -1845,6 +1858,28 @@ function boothRollSheet() {
     boothPunchBtn();
     boothShowLine(0);
     boothVerdictShow();
+    boothTakeListDraw();
+  });
+}
+/* the roll sheet's take list: one row per take, a star on the one that would be served */
+function boothTakeListDraw() {
+  const box = BOOTH.el.takelist,
+    ses = BOOTH.ses;
+  if (!box || !ses) return;
+  box.textContent = '';
+  const sel = ses.takes[boothSel(ses)];
+  if (!ses.takes.length) {
+    box.append(el('div', 'booth-tlrow dim', 'NO TAKES YET — YOUR PASSES LAND HERE'));
+    return;
+  }
+  ses.takes.forEach((t, i) => {
+    const r = el('div', 'booth-tlrow' + (t === sel ? ' sel' : ''));
+    r.append(
+      el('b', '', 'TAKE ' + (i + 1) + (t === sel ? ' ★' : '')),
+      /* the tag's own leading star (the judge's best) would double the row's served star — drop it */
+      el('span', '', (t.punchBar != null ? '✂ BAR ' + (t.punchBar + 1) + ' · ' : '') + boothTagShort(t).replace(/^★ /, ''))
+    );
+    box.append(r);
   });
 }
 /* ================= punch-in (§4.3) =================
@@ -1988,6 +2023,7 @@ function boothVerdictShow() {
   if (v && v.say && BOOTH.el.bub) BOOTH.el.bub.textContent = v.say;
   if (BOOTH.el.recheck) BOOTH.el.recheck.style.display = ses.recheck ? '' : 'none';
   boothDrawPocket();
+  boothTakeListDraw(); /* Phase 7: the roll sheet's take list follows every pass */
 }
 /* the pocket strip (§4.5): the pass's onsets against the 8th-note grid, the ±window band shaded */
 function boothDrawPocket() {
@@ -2542,6 +2578,24 @@ function boothCellTm(ses, b) {
 function boothDone() {
   const ses = BOOTH.ses;
   if (!ses) return;
+  /* UI audit Phase 7 (§32): stopping mid-pass used to throw away the part already sung. When a pass
+     is in flight, finish it first — the sung part lands as a take (the unsung bars are silence,
+     which the verdict already skips) — and only then show the takes */
+  if (
+    BOOTH.open &&
+    BOOTH.view === 'roll' &&
+    ctx &&
+    ses.cx === ctx &&
+    ses.state !== 'done' &&
+    ses.passStart != null &&
+    ctx.currentTime >= ses.passStart &&
+    ctx.currentTime < ses.passEnd
+  ) {
+    ses.stopAfterPass = true;
+    boothFinishPass();
+    if (BOOTH.routeDirty) return; /* the finish sent us back to the gate instead */
+    if (!BOOTH.open || BOOTH.view !== 'roll') return;
+  }
   ses.state = 'done';
   if (ses.barLoopSet) {
     S.barLoop = null;

@@ -1404,7 +1404,6 @@ function applyScene(sc, tc) {
     if (!held[n]) setFx(n, sc[n] || 0, tc);
   });
   setTarget(sc.target);
-  drawFx();
 }
 
 function noiseSrc(t, dur) {

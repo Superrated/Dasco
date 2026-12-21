@@ -112,6 +112,31 @@ function vocalSpot(buf, N, bpm) {
    Each candidate carries three scores from 0 to 1: tempo (how little it must be stretched), key (how little it must be shifted,
    measured on its own two bars) and groove (how firmly its hits sit on the beat). */
 const fitWord = f => (f >= 0.72 ? 'GREAT FIT' : f >= 0.5 ? 'GOOD FIT' : 'LOOSE FIT');
+/* UI audit Phase 7 (§33): the three cuts are ranked by fit and each says WHY in a few words —
+   its strongest and its weakest measured aspect, in the same plain bands as the fit bars */
+const fitWhy = f => {
+  if (!f) return '';
+  const W = {
+    tempo: v => (v >= 0.85 ? 'tempo exact' : v >= 0.6 ? 'tempo close' : v >= 0.4 ? 'tempo stretched' : 'tempo far off'),
+    key: v => (v >= 0.85 ? 'key exact' : v >= 0.6 ? 'key close' : v >= 0.4 ? 'key a shift away' : 'key far off'),
+    groove: v => (v >= 0.85 ? 'groove tight' : v >= 0.6 ? 'groove steady' : v >= 0.4 ? 'groove loose' : 'groove all over')
+  };
+  const A = ['tempo', 'key', 'groove']
+    .map(k => [k, f[k] || 0])
+    .sort((a, b) => b[1] - a[1]);
+  return W[A[0][0]](A[0][1]) + ' · ' + W[A[2][0]](A[2][1]);
+};
+/* the dig's stage, shown once on the SAMPLE IT screen while it works (the get view's progress row
+   reads it; digStage also patches the row live when it is already on screen) */
+let DIGSTAGE = '';
+function digStage(s) {
+  DIGSTAGE = s;
+  const row = document.querySelector('.digprog');
+  if (!row) return;
+  row.querySelectorAll('.dseg').forEach(x => x.classList.toggle('on', x.dataset.s === s));
+  const t = row.querySelector('.dstage');
+  if (t) t.textContent = s + '…';
+}
 function keyShift(kr) {
   let d = grooveRoot() - kr;
   return (((d % 12) + 18) % 12) - 6;
@@ -326,6 +351,8 @@ function digPick(i) {
     DIG.cues[i].bpm = DIG.bpm;
     DIG.cues[i].aligned = true;
   }
+  /* Phase 7 (§33): the pick page's nudge readout measures from the cut as it landed when picked */
+  DIG.st0 = DIG.st;
   return ok;
 }
 /* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
@@ -623,6 +650,7 @@ async function digFindExt(src, terms) {
     .filter(Boolean);
 }
 async function digLoad(id, fname, gname, title, ext) {
+  digStage('LOADING');
   if (/^(loc|ccm):/.test(id)) return digLoadExt(id, fname, gname, title, ext);
   const meta = await digTO(fetch('https://archive.org/metadata/' + encodeURIComponent(id)), 15000).then(r => r.json()),
     F = meta.files || [],
@@ -842,6 +870,7 @@ const ROLE_SAY = {
 };
 /* put a judged record in the groove: the best cut plays with the band straight away, on the part it suits */
 function digShow(D, how) {
+  digStage('FITTING');
   prePlan(); /* v1.205 heavy: plan ahead first */
   /* v1.148 a new record always starts with KEY MATCH on */
   S.smpKey = true;
@@ -938,6 +967,7 @@ async function crateDig() {
     }
   }
   if (!D) {
+    digStage('SEARCHING');
     sgtSay('Digging through the ' + (S.digG === -1 ? 'crates' : digCrateName().toLowerCase() + ' crate') + '...');
     /* v1.144 a busy record shop (a slow answer, a dropped connection) gets two more tries before the crate counts as locked */
     let err = null;

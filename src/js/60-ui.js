@@ -283,104 +283,13 @@ function buildUI() {
   /* v0.237: the live moves are gone from song mode (block settings replace them) */
   buildBlocks();
   buildWalk();
-  buildPads();
 }
 const FXN = ['fl', 'ph', 'fi', 'ec', 'rv'];
-const FXL = { fl: 'FLANGER', ph: 'PHASER', fi: 'FILTER', ec: 'ECHO', rv: 'REVERB' };
-const FXC = { fl: '#2fa89a', ph: '#a297e0', fi: '#e9b949', ec: '#e4572e', rv: '#a7c957' };
-function buildPads() {
-  const pads = $('#pads');
-  pads.textContent = '';
-  if (S.tab === 'fx') {
-    FXN.forEach(n => {
-      const p = el('div', 'fx');
-      p.dataset.n = n;
-      p.style.setProperty('--c', FXC[n]);
-      p.append(el('div', 'lvl'), el('span', '', FXL[n]));
-      const val = e => {
-        const r = p.getBoundingClientRect();
-        const y = clamp(1 - (e.clientY - r.top) / r.height, 0, 1);
-        if (n === 'fi') {
-          const v = (y - 0.5) * 2;
-          return Math.abs(v) < 0.1 ? 0 : v;
-        }
-        return y;
-      };
-      p.addEventListener('pointerdown', e => {
-        ensureAudio();
-        p.setPointerCapture(e.pointerId);
-        held[n] = true;
-        p.classList.add('hold');
-        setFx(n, val(e));
-        drawFx();
-      });
-      p.addEventListener('pointermove', e => {
-        if (held[n]) {
-          setFx(n, val(e));
-          drawFx();
-        }
-      });
-      const up = e => {
-        if (!held[n]) return;
-        held[n] = false;
-        p.classList.remove('hold');
-        const sc = curScene();
-        if (S.latch) {
-          sc[n] = val(e);
-          saveSoon();
-        }
-        setFx(n, sc[n] || 0, 0.06);
-        drawFx();
-      };
-      p.addEventListener('pointerup', up);
-      p.addEventListener('pointercancel', up);
-      pads.append(p);
-    });
-  } else {
-    S.vox.forEach((v, i) => {
-      const b = el('button', 'vx');
-      b.dataset.i = i;
-      let lp, long;
-      b.addEventListener('pointerdown', () => {
-        long = false;
-        lp = setTimeout(() => {
-          long = true;
-          voxSheet(i);
-        }, 520);
-        if (v.buf) {
-          ensureAudio();
-          const t = S.playing ? S.nextT + ((4 - (S.vstep % 4)) % 4) * sd() : ctx.currentTime + 0.01;
-          playVox(i, t);
-        }
-      });
-      const end = () => {
-        clearTimeout(lp);
-      };
-      b.addEventListener('pointerup', () => {
-        end();
-        if (!v.buf && !long) voxSheet(i);
-      });
-      b.addEventListener('pointercancel', end);
-      b.addEventListener('pointerleave', end);
-      b.addEventListener('contextmenu', e => e.preventDefault());
-      pads.append(b);
-    });
-  }
-  refresh();
-}
-function drawFx() {
-  if (S.tab !== 'fx') return;
-  const sc = curScene();
-  document.querySelectorAll('.fx').forEach(p => {
-    const n = p.dataset.n;
-    const v = held[n] ? (S.fxNow && S.fxNow[n]) || 0 : sc[n] || 0;
-    const l = p.firstChild;
-    if (n === 'fi') {
-      l.style.height = Math.abs(v) * 50 + '%';
-      l.style.bottom = v >= 0 ? '50%' : 50 - Math.abs(v) * 50 + '%';
-    } else l.style.height = v * 100 + '%';
-  });
-}
+/* UI audit Phase 7 (2026-12-21): the pads/deck view is REMOVED. It was unreachable — S.mode is only ever
+   'walk' or 'track' (refresh() rewrites even the 'hook' state default to 'walk', and the mode buttons offer
+   only walk/track), so refresh() always hid #deck, and buildPads had no other caller. The performance STRIP
+   (55-strip.js) is a different, live thing and stays; FXN stays because applyScene (audio) walks the five
+   scene effects by name. S.fx / S.tab / S.latch state stays too — saved grooves carry it. */
 /* PERF STAGE 2 (S2): stop()'s refresh, deferred to the end of the moment — the refreshWalk coalescing
    pattern (v1.193) one level up. Stage 1 measured stop → apply → start rebuilding the walk screen twice:
    stop's refresh drew the old groove, then start's redrew the new one, all inside one tap. Now stop's
@@ -413,7 +322,6 @@ function refresh() {
   if (track) songUndoDraw();
   $('#bNew').hidden = true;
   songTabsUI();
-  $('#deck').hidden = walk || track;
   /* v0.231: song mode shapes the arrangement, no live pads */ $('#bar2').hidden = false;
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
   if (walk) refreshWalk();
@@ -426,22 +334,7 @@ function refresh() {
     hb.src = document.getElementById('tilesrc-style').src; /* v1.796 the header ball wears the new ball art */
   }
 
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
-  $('#fxopts').style.visibility = S.tab === 'fx' ? 'visible' : 'hidden';
-  $('#bLatch').classList.toggle('on', S.latch);
-  document.querySelectorAll('#tgt button').forEach(b => b.classList.toggle('on', b.dataset.g === curScene().target));
   refreshBlocks();
-  if (S.tab === 'vox')
-    document.querySelectorAll('.vx').forEach(b => {
-      const v = S.vox[+b.dataset.i];
-      b.classList.toggle('full', !!v.buf);
-      b.textContent = '';
-      b.append(
-        document.createTextNode('HOOK ' + (+b.dataset.i + 1)),
-        el('small', '', v.buf ? (v.loop ? 'loops ' + v.loop + ' bar' : 'tap to fire') : 'record or load')
-      );
-    });
-  drawFx();
 }
 
 function sizeCanvases() {

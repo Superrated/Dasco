@@ -299,9 +299,11 @@ function lfoSheet(p) {
           ' filter up and down in time. The gold line on the roll is the filter.'
       )
     );
-    const rows = [];
+    const rows = [],
+      dimEls = [];
     const row = (label, items, key) => {
-      b.append(el('div', 'chgrp', label));
+      const lab = el('div', 'chgrp', label);
+      b.append(lab);
       const g = el('div', 'lforow');
       items.forEach(([v, l]) => {
         const x = btn(l, () => {
@@ -314,6 +316,9 @@ function lfoSheet(p) {
         rows.push(x);
       });
       b.append(g);
+      /* UI audit Phase 7 (§19): SHAPE / SPEED / DEPTH dim while the LFO is OFF — they still
+         work (a tap switches the LFO on, as the audit allows), they just stop shouting */
+      if (key !== 'on') dimEls.push(lab, g);
     };
     row(
       'LFO',
@@ -331,6 +336,7 @@ function lfoSheet(p) {
       rows.forEach(x =>
         x.classList.toggle('on', String(c[x.dataset.k] ?? (x.dataset.k === 'on' ? 0 : '')) === x.dataset.v)
       );
+      dimEls.forEach(x => x.classList.toggle('lfodim', !c.on));
     };
     const done = btn('DONE', () => {
       closeSheet();

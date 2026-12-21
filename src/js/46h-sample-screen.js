@@ -108,6 +108,24 @@ function smpTop(p) {
         el('small', '', 'from the ' + digCrateName() + ' crate')
       );
       R.push(rowOf('digrow' + (SMP ? '' : ' nosmp'), big));
+      /* UI audit Phase 7 (§38): while the dig works, ONE progress row under the button says where it is —
+         a spinning disc and the stage (crateDig/digLoad/digShow move it via digStage). This replaces the
+         second, static 'DIGGING…' that used to sit in the empty wave box below */
+      if (S.digging) {
+        const pr = el('div', 'digprog'),
+          segs = el('span', 'dsegs');
+        ['SEARCHING', 'LOADING', 'FITTING'].forEach(s => {
+          const x = el('i', 'dseg' + ((DIGSTAGE || 'SEARCHING') === s ? ' on' : ''), '');
+          x.dataset.s = s;
+          segs.append(x);
+        });
+        pr.append(
+          el('span', 'digdisc', '💿'),
+          segs,
+          el('span', 'dstage', (DIGSTAGE || 'SEARCHING') + '…')
+        );
+        R.push(pr);
+      }
       R.push(
         rowOf(
           'optrow craterow',
@@ -217,7 +235,11 @@ function smpTop(p) {
   if (dug && S.smpPicking) {
     const C = digCands(),
       cr = el('div', 'srow2 candrow');
-    C.forEach((c, i) => {
+    /* UI audit Phase 7 (§33): the cuts stand in FIT order and say so — rank on the fit word
+       (1ST / 2ND / 3RD), the best one starred, and a short reason under the bars (fitWhy) */
+    const order = C.map((c, i) => i).sort((a, b) => (C[b].fit ? C[b].fit.all : 0) - (C[a].fit ? C[a].fit.all : 0));
+    order.forEach((i, rank) => {
+      const c = C[i];
       const b = el('button', 'ksmp cand' + (DIG.ci === i ? ' on' : '')),
         m = el('span', 'fitm');
       [
@@ -236,9 +258,17 @@ function smpTop(p) {
       b.append(
         el('b', '', c.name),
         m,
-        el('em', 'fitw ' + (c.fit.all >= 0.72 ? 'g' : c.fit.all >= 0.5 ? 'o' : 'l'), fitWord(c.fit.all))
+        el(
+          'em',
+          'fitw ' + (c.fit.all >= 0.72 ? 'g' : c.fit.all >= 0.5 ? 'o' : 'l'),
+          (rank === 0 ? '★ ' : '') + ['1ST · ', '2ND · ', '3RD · '][rank] + fitWord(c.fit.all)
+        ),
+        el('small', 'fitwhy', fitWhy(c.fit))
       );
-      b.setAttribute('aria-label', c.name + ', ' + fitWord(c.fit.all).toLowerCase());
+      b.setAttribute(
+        'aria-label',
+        c.name + ', ' + ['first', 'second', 'third'][rank] + ' of three, ' + fitWord(c.fit.all).toLowerCase()
+      );
       b.addEventListener('click', () => {
         ensureAudio();
         if (DIG.ci === i && S.playing) keep();
@@ -267,7 +297,8 @@ function smpTop(p) {
           fix(() => (DIG.bpm = Math.max(50, DIG.bpm - 0.5)))
         ),
         act(
-          DIG.bpm.toFixed(1) + ' ⇄',
+          /* UI audit Phase 7 (§33): ⇄ said nothing — the button now names what the tap does next */
+          DIG.bpm.toFixed(1) + (DIG.bpm > 110 ? ' ⇄ HALF' : ' ⇄ DOUBLE'),
           fix(() => (DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2))
         ),
         act(
@@ -289,6 +320,16 @@ function smpTop(p) {
         'playrow',
         act('◂ BEAT', () => mv(-beat())()),
         act('◂ NUDGE', mv(-DIG.buf.sampleRate * 0.01)),
+        /* UI audit Phase 7 (§33): the nudge shows its amount — how far the start sits from the cut as found */
+        el(
+          'span',
+          'nudgeval',
+          (() => {
+            const base = DIG.st0 != null ? DIG.st0 : (DIG.cands && DIG.cands[DIG.ci] && DIG.cands[DIG.ci].s) || 0,
+              ms = Math.round(((DIG.st - base) / DIG.buf.sampleRate) * 1000);
+            return Math.abs(ms) < 1 ? 'ON THE CUT' : (ms > 0 ? '+' : '−') + Math.abs(ms) + ' MS';
+          })()
+        ),
         act('NUDGE ▸', mv(DIG.buf.sampleRate * 0.01)),
         act('BEAT ▸', () => mv(beat())())
       )
@@ -432,7 +473,8 @@ function smpTop(p) {
           ? []
           : [
               [
-                has ? '★' : '☆',
+                /* UI audit Phase 7 (§34): a bare star said nothing — the button carries its word */
+                has ? '★ STASHED' : '☆ STASH',
                 has,
                 () => {
                   stashToggle();

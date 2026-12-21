@@ -1852,7 +1852,11 @@ function drawKnobs(p) {
     });
     box.append(sr);
   }
-  if (p !== 'key') {
+  /* UI audit Phase 7 (§13/§38): on SAMPLE IT's get view with the record pick and nothing dug yet, the
+     roll canvas under the buttons was an EMPTY BOX (drawSample has nothing to draw but a blank) — it is
+     not built at all now; while a dig runs, the progress row in smpTop says where it is instead */
+  const smpEmptyBox = p === 'sample' && smpView() === 'get' && !SMP && smpPick() === 'rec';
+  if (p !== 'key' && !smpEmptyBox) {
     const rc = el('canvas');
     rc.id = 'roll';
     box.append(rc);

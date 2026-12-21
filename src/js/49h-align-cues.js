@@ -269,7 +269,7 @@ function alignPanel(p) {
         alignMoved();
         redo();
       }),
-      act(DIG.bpm.toFixed(1) + ' ⇄', () => {
+      act(DIG.bpm.toFixed(1) + (DIG.bpm > 110 ? ' ⇄ HALF' : ' ⇄ DOUBLE'), () => {
         DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2;
         alignMoved();
         redo();
@@ -452,7 +452,9 @@ function cuesPanel(p) {
     cv = el('canvas', 'dview cueview');
   cv.width = 600;
   cv.height = 64;
-  box.append(cv);
+  /* UI audit Phase 7 (§35): two waveforms live on this screen — the record here, the loop on the wave
+     above (which drawSample now labels YOUR LOOP on this page) */
+  box.append(el('small', 'alab', 'THE WHOLE RECORD — TAP TO MOVE THE CUT'), cv);
   drawCueView(cv);
   cv.addEventListener('click', e => {
     const r = cv.getBoundingClientRect(),
