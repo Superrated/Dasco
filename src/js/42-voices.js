@@ -1,3 +1,8 @@
+/* 2026-12-20 PHYSICAL BRASS (beta, TODAY brphys): BRASS STAB plays on the physical horn (PhysBrass, mi-worklet.js,
+   after Rubato Lab's Plaits Palette Brass engine) instead of the VA stab. BRPHYS_OLD = the VA stab as before, reset by
+   tnResetAB(). Only the worklet voice changes: the card, its notes, the sound's name, TRIM and fall stay BRASS STAB's. */
+let BRPHYS_OLD = false;
+const psKind = k => (k === 'pbrstab' && !BRPHYS_OLD ? 'pbrphys' : k);
 /* plucked string (Karplus-Strong), rendered once per note and cached */
 const ksCache = new Map();
 function ks(midi, bright, loss, secs) {
@@ -137,7 +142,7 @@ function bassNote(t, m, len, o) {
   return bassVoice(t, chordFix(m, S.ciNow), len, o);
 }
 /* one bass note, sounded: the floor, the note record (MT) and the voice. bassNote above owns the legality (the
-   bass pass, or chordFix on BASSPASS_OLD and for the notes the pass leaves alone). */
+   bass pass, or chordFix for the notes the pass leaves alone). */
 function bassVoice(t, m, len, o) {
   if (M.bassBite) M.bassBite.gain.setTargetAtTime(biteFor(), t, 0.02);
   o = o || {};
@@ -568,11 +573,12 @@ function cachedVoice(key, dur, t, gain, dest, build) {
 const ncPitch = m => Math.round(m * 25) / 25;
 const ncLen = len => (len = Math.min(len, 4)) < 0.5 ? Math.round(len * 40) / 40 : len < 2 ? Math.round(len * 10) / 10 : Math.round(len * 4) / 4;
 function pianoChord(t, notes, len, vel) {
-  const pk = (vel || 0.07) * 0.5;
+  const pk = (vel || 0.07) * 0.5,
+    ly = kvLayer(vel); /* CHORDS stage D, VELOCITY LAYERS: -1 soft (darker), 0 as made, 1 hard (brighter) */
   len = ncLen(len);
   notes.forEach(m0 => {
     const m = ncPitch(m0);
-    cachedVoice('pn|' + m + '|' + len, len + 0.65, t, pk, M._dest || M.keys, (t, out) => {
+    cachedVoice('pn|' + m + '|' + len + (ly ? '|' + ly : ''), len + 0.65, t, pk, M._dest || M.keys, (t, out) => {
     const f0 = mtof(m),
       g = G(0),
       pk = 1;
@@ -584,10 +590,11 @@ function pianoChord(t, notes, len, vel) {
       const n = i + 1,
         fr = f0 * n * (1 + 0.00008 * n * n); /* v1.412 same too-strong stretch as the house piano: 7th partial was +34 cents */
       if (fr > 15000) return;
+      const lv = kvPartial(ly, n, 7);
       [1, 1.0011].forEach((dt, j) => {
         const o = osc('sine', fr * (j ? dt : 1 / dt), t),
-          og = G(amp * 0.55);
-        og.gain.setTargetAtTime(0, t + 0.002, 0.6 / n);
+          og = G(amp * 0.55 * lv.a);
+        og.gain.setTargetAtTime(0, t + 0.002, (0.6 / n) * lv.d);
         o.connect(og).connect(g);
         o.start(t);
         o.stop(t + len + 0.6);
@@ -596,6 +603,7 @@ function pianoChord(t, notes, len, vel) {
     g.connect(out);
   });
   });
+  if (KSPLIT && !KSPLIT.first) return; /* CHORDS stage D, a rolled chord: one hammer noise per chord */
   const n = noiseSrc(t, 0.03),
     nb = BQ('bandpass', 2500, 1),
     ng = G(0);
@@ -652,11 +660,12 @@ function m1PianoChord(t, notes, len, vel) {
   const pk = (vel || 0.07) * 0.42,
     top = Math.max(...notes),
     out = M._dest || M.keys,
-    L = [1, 0.8, 0.62, 0.22, 0.4, 0.3, 0.2]; /* v1.182 7 partials (was 12): half the work, the top partials were barely audible */
+    L = [1, 0.8, 0.62, 0.22, 0.4, 0.3, 0.2], /* v1.182 7 partials (was 12): half the work, the top partials were barely audible */
+    ly = kvLayer(vel); /* CHORDS stage D, VELOCITY LAYERS */
   len = ncLen(len);
   const voice = (m, lev, pan) => (
     (m = ncPitch(m)),
-    cachedVoice('m1|' + m + '|' + pan + '|' + len, len + 0.55, t, pk * lev, out, (t, out) => {
+    cachedVoice('m1|' + m + '|' + pan + '|' + len + (ly ? '|' + ly : ''), len + 0.55, t, pk * lev, out, (t, out) => {
     const f0 = mtof(m),
       pk = 1,
       lev = 1,
@@ -671,9 +680,10 @@ function m1PianoChord(t, notes, len, vel) {
       const n = i + 1,
         fr = f0 * n * (1 + 0.00008 * n * n); /* v1.411 Wim: out of tune against the guitar. The piano stretch was 6x too strong (8th partial +55 cents); now a real piano's (+9 cents) */
       if (fr > 16000) return;
-      const o = osc('sine', fr * (pan < 0 ? 0.9988 : 1.0012), t), /* v1.411 the two sides ±2 cents (was ±4) */
-        og = G(amp * 0.5);
-      og.gain.setTargetAtTime(amp * 0.5 * 0.35, t + 0.003, 1.4 / n);
+      const lv = kvPartial(ly, n, 7),
+        o = osc('sine', fr * (pan < 0 ? 0.9988 : 1.0012), t), /* v1.411 the two sides ±2 cents (was ±4) */
+        og = G(amp * 0.5 * lv.a);
+      og.gain.setTargetAtTime(amp * 0.5 * 0.35 * lv.a, t + 0.003, (1.4 / n) * lv.d);
       o.connect(og).connect(g);
       o.start(t);
       o.stop(t + len + 0.5);
@@ -689,7 +699,8 @@ function m1PianoChord(t, notes, len, vel) {
   });
   /* SPARKLE (the TONE knob): the octave on top and the hammer, from none to ringing */
   const sp = kn('keys', 'tone', 0.5);
-  if (sp > 0.08) voice(top + 12, 0.6 * sp, 0);
+  if (sp > 0.08 && (!KSPLIT || KSPLIT.top === top)) voice(top + 12, 0.6 * sp, 0); /* a rolled chord: the octave on its top note only */
+  if (KSPLIT && !KSPLIT.first) return; /* ... and one hammer noise per chord */
   const n = noiseSrc(t, 0.02),
     nb = BQ('bandpass', 3800, 0.8),
     ng = G(0);
@@ -698,7 +709,7 @@ function m1PianoChord(t, notes, len, vel) {
   n.connect(nb).connect(ng).connect(out);
 }
 /* keys: disco string section, space pad, or house piano, all through a three-voice ensemble */
-const PKEYS = { fmep: 'kfmep', fmclav: 'kfmclav', vapoly: 'kvapoly', vasyncs: 'kdeep', squelch: 'ksquelch' },
+const PKEYS = {},
   PBASS = { vabass: 'bva', vasyncb: 'bvasync', plfm: 'bfm' };
 /* v1.108 the time of the last chord stab: the guitar (which now plays after the chords) answers it with a muted chop */
 let keysStabT = -1;
@@ -718,9 +729,12 @@ function keysNote(t, notes, len, o) {
     notes = secVoice(
       str ? 'hstr' : 'keys',
       t,
-      rubGuard(str ? 'hstr' : 'keys', t, notes, o && o.ci != null ? o.ci : S.ciNow)
+      rubGuard(str ? 'hstr' : 'keys', t, notes, o && o.ci != null ? o.ci : S.ciNow, !!(o && o.rock && o.rock !== 'H'))
     );
   }
+  /* CHORDS BATCH 2 stage B, SINGLE NOTES (24-generators.js keysOneNotes): a one-note hit plays the chord's top voice as it
+     would sound, after the funnel (under the hook, under the guitar's cap, the rub guard) */
+  if (o && o.one && !KONE_OFF && Array.isArray(notes) && notes.length > 1) notes = [notes[notes.length - 1]];
   {
     const str = o && (o.forceStr || o.swell);
     len = (len || 0.3) * kn(str ? 'hstr' : 'keys', 'len', 1) * bloomLen(t, str ? 1 : 1.2);
@@ -731,7 +745,7 @@ function keysNote(t, notes, len, o) {
   }
   /* SIMPLIFICATION STEP 2: the resolution pass (50g-keypass.js) re-judges
      every keys tone at every step it sounds and may re-voice this emission
-     into segments; null = emit exactly as dealt (always, when KEYPASS_OLD) */
+     into segments; null = emit exactly as dealt */
   /* SIMPLIFICATION STEP 4 part 2: a held strings chord rides the strings pass (50i-strpass.js, THE CHORD VOICES) */
   if (o && (o.forceStr || o.swell)) {
     const splan = strChordPlan(t, notes, len, o, false);
@@ -774,7 +788,7 @@ function keysVoice(t, notes, len, o) {
   const E = o.forceStr ? 'strings' : keysKind(),
     stab = !!o.stab;
   if (E === 'piano') {
-    pianoChord(t, notes, stab ? Math.max(len, 0.18) : len, o.vel);
+    kPlay(pianoChord, E, t, notes, stab ? Math.max(len, 0.18) : len, o.vel, stab); /* kPlay: CHORDS stage D, rolled / spread / released */
     return;
   }
   if (E === 'bitstr') {
@@ -782,11 +796,11 @@ function keysVoice(t, notes, len, o) {
     return;
   }
   if (E === 'm1piano') {
-    m1PianoChord(t, notes, stab ? Math.max(len, 0.2) : len, o.vel);
+    kPlay(m1PianoChord, E, t, notes, stab ? Math.max(len, 0.2) : len, o.vel, stab);
     return;
   }
   if (E === 'rhodes') {
-    rhodesChord(t, notes, Math.max(len, stab ? 0.22 : len), o.vel);
+    kPlay(rhodesChord, E, t, notes, Math.max(len, stab ? 0.22 : len), o.vel, stab);
     return;
   }
   /* v0.191 Plaits strings on the strings layer */
@@ -798,7 +812,7 @@ function keysVoice(t, notes, len, o) {
         id: o.sid ? o.sid + 'h' : undefined /* v1.475 */,
         notes: notes.map(m => m + 12),
         len,
-        kind: strP().pk,
+        kind: psKind(strP().pk),
         vel: 0.75 * (o.lv || 1) * strP().sh,
         a: o.a,
         cm: strCm()
@@ -809,7 +823,7 @@ function keysVoice(t, notes, len, o) {
       id: o.sid /* v1.475 */,
       notes,
       len: Math.max(len, stab ? 0.16 : len),
-      kind: strP().pk,
+      kind: psKind(strP().pk),
       vel: Math.min(1.6, (o.vel || 0.07) / 0.07) * (stab ? 0.9 : 0.75) * (o.lv || 1),
       a: o.swell ? o.a : o.trem ? 0 : attSecs('hstr'),
       cm: strCm()
@@ -818,18 +832,13 @@ function keysVoice(t, notes, len, o) {
   }
   /* v0.185 Plaits FM / VA keys, played polyphonically in the voice engine */
   if (PKEYS[E] && MI) {
-    miPost({
-      t,
-      ev: 'pk',
-      notes,
-      len: Math.max(len, stab ? 0.18 : len),
-      kind: PKEYS[E],
-      vel: Math.min(1.6, (o.vel || 0.07) / 0.07) * 0.42
-    });
+    const pkv = (tt, nn, ll, vv) =>
+      miPost({ t: tt, ev: 'pk', notes: nn, len: ll, kind: PKEYS[E], vel: Math.min(1.6, (vv || 0.07) / 0.07) * 0.42 });
+    kPlay(pkv, E, t, notes, Math.max(len, stab ? 0.18 : len), o.vel, stab); /* CHORDS stage D: the EPs and clavs roll */
     return;
   }
   if (KEYFN[E]) {
-    KEYFN[E](t, notes, Math.max(len, stab ? 0.2 : len), o.vel || 0.07);
+    kPlay(KEYFN[E], E, t, notes, Math.max(len, stab ? 0.2 : len), o.vel || 0.07, stab);
     return;
   }
   if (MI) {
@@ -1123,13 +1132,12 @@ function voiceOct(p) {
 /* the strings' automatic octave: CARD ROOM (clear the hook) + THE PART SPREAD (the card's home on the records). STRINGS LOWER:
    together never more than one octave down (CARD ROOM -1 plus the spread -1 made CELLO ANSWER two octaves low, "just noise") */
 function strLift() {
-  const v = strRoom() + spreadStrOct();
-  return STRLOW_OFF ? v : Math.max(-1, v);
+  return Math.max(-1, strRoom() + spreadStrOct());
 }
 /* STRINGS LOWER: the section's chords (pads, swells, stabs, voiced around C4 by strNotes) never take the spread's octave down:
    an octave under C4 a string chord is mud (stage D's "just noise"). Only the lines and held notes come down. */
 function voiceOctChord() {
-  return 12 * (kn('hstr', 'oct', 0) + (STRLOW_OFF ? strLift() : strRoom()));
+  return 12 * (kn('hstr', 'oct', 0) + strRoom());
 }
 function voiceFloor(m, lo) {
   while (m < lo) m += 12;
@@ -1239,38 +1247,12 @@ function voiceStrLineLane(m, hm) {
   if (!spreadStrLanes()) return m; /* THE PART SPREAD: strings and hook share a register, as on the records */
   return hm != null && Math.abs(m - hm) < 7 && m + 12 <= 93 ? m + 12 : m;
 }
-/* v1.168 per-sound register and layer partner (see leadNote) */
-const LEAD_OCT = { dxstrings: -12, dxfullstr: -12 },
-  LEAD_LAYER = {
-    dxbrass: [-12, 0.32], dxtrumpet: [-12, 0.28], p5brass: [-12, 0.3], obbrass: [-12, 0.3], dxstrings: [12, 0.22], dxfullstr: [12, 0.2],
-    solinalead: [-12, 0.3], dxhammond: [-12, 0.35], minilead: [-12, 0.3], italosq: [-12, 0.16], frenchfilter: [-12, 0.32],
-    supersaw: [-12, 0.3], sublead: [-12, 0.25], spacelead: [-12, 0.28], widestab: [-12, 0.3], polystab: [-12, 0.3],
-    junopluck: [12, 0.22], nupluck: [12, 0.2], pluckbell: [12, 0.18], lofisq: [-12, 0.3], flute: [-12, 0.22], talkbox: [-12, 0.28],
-    dxclav: [-12, 0.3], dxclav3: [-12, 0.3], voxsynth: [-12, 0.3], garageorgan: [-12, 0.3]
-  };
+/* v1.168 per-sound register (LEAD_OCT) and layer double (LEAD_LAYER): on the sound entries, 44f-entries.js */
 /* v1.323 CONTRAST PARTNERS: instead of a quiet copy of itself, a hook sound brings a different second layer that fills what it lacks
    (the layering research: contrast, not copies; its own range and envelope; the main sound in the middle, the support wide).
    [partner patch, semitones, level]: brass get a slow string tail behind them, plucks and bells a soft sine body under them, leads a pair
-   of wide detuned saws, organs and pianos a pluck front, strings a bell of air on top */
-const LEAD_PARTNER = {
-  dxbrass: ['pStr', 12, 0.2], dxtrumpet: ['pStr', 0, 0.22], p5brass: ['pStr', 12, 0.22], obbrass: ['pStr', 12, 0.2], hornens: ['pStr', 12, 0.22],
-  dxstrings: ['pBell', 12, 0.12], dxfullstr: ['pBell', 12, 0.12], solinalead: ['pBell', 12, 0.1],
-  dxhammond: ['pSub', -12, 0.28], garageorgan: ['pClick', 0, 0.2], m1organ: ['pClick', 12, 0.18], dxepiano: ['pSub', -12, 0.3], glasskeys: ['pSub', -12, 0.3], tapekeys: ['pSub', -12, 0.28],
-  junopluck: ['pSub', -12, 0.35], nupluck: ['pSub', -12, 0.35], junopoly: ['pSub', -12, 0.2], dxbell: ['pSub', -12, 0.35],
-  polystab: ['pWide', 0, 0.3], widestab: ['pSub', -12, 0.3], lofistab: ['pSub', -12, 0.3],
-  minilead: ['pWide', 0, 0.28], odyssey: ['pWide', 0, 0.28], italosq: ['pWide', 0, 0.25], frenchfilter: ['pWide', 0, 0.25], supersaw: ['pSub', -12, 0.3],
-  pluckbell: ['pSub', -12, 0.3], kalimba: ['pSub', -12, 0.3], spacelead: ['pBell', 12, 0.1], voxsynth: ['pStr', 0, 0.2],
-  lofisq: ['pWide', 0, 0.25],
-  dxclav3: ['pSub', -12, 0.28] /* v1.328 harsh and thin: body underneath */,
-  silkpoly: ['pBell', 12, 0.1], glowkeys: ['pSub', -12, 0.22], breathlead: ['pStr', 0, 0.18], softhorns: ['pStr', 12, 0.2],
-  synclead: ['pWide', 0, 0.22], steelpan: ['pSub', -12, 0.2], quack: ['pSub', -12, 0.25],
-  sublead: ['pWide', 12, 0.18], talkbox: ['pWide', 0, 0.22], flute: ['pStr', 0, 0.15], moroder: ['pSub', -12, 0.3],
-  /* v1.429 the warm family */
-  warmbrass: ['pStr', 12, 0.18],
-  velvetstab: ['pSub', -12, 0.25],
-  samplerpoly: ['pSub', -12, 0.25],
-  ridestab: ['pSub', -12, 0.25]
-};
+   of wide detuned saws, organs and pianos a pluck front, strings a bell of air on top. Each sound's partner is on its entry
+   (44f-entries.js partner; LEAD_PARTNER is the view). */
 /* HOOK OCTAVES (RECORD FIT stage 2, 2026-12-18; lane docs/handoffs/record-fit.md): on the records a hook is often
    played in octaves; a Dasco hook card without a double of its own plays one line with a quiet contrast partner
    (LEAD_PARTNER / LEAD_LAYER above). With this on, a hook whose card and player chose no double (S.leadDbl 0) plays
@@ -1296,15 +1278,7 @@ function hookOctAuto(hk, m) {
    only (accents + timing, no vibrato/twin/chorus); organ = accents +
    timing, NO pitch vibrato. Unlisted = off (bells, pads, chord sounds,
    string sections, bass keep the shipped behaviour). */
-const PERF_PROF = {
-  dxtrumpet: 'full', dxbrass: 'brass', fmsax: 'full', dxstrings: 'full', dxfullstr: 'full',
-  flute: 'full', breathlead: 'full', solinalead: 'full', voxsynth: 'full', talkbox: 'full',
-  fatsoft: 'full', glowkeys: 'full',
-  hornens: 'brass', p5brass: 'brass', obbrass: 'brass', warmbrass: 'brass',
-  dxclav: 'line', dxclav3: 'line', fmpluck: 'line', nupluck: 'line', glasskeys: 'line',
-  dxepiano: 'line', frenchfilter: 'line', supersaw: 'line', odyssey: 'line',
-  dxhammond: 'organ', garageorgan: 'organ'
-};
+/* each sound's profile is on its entry (44f-entries.js prof; PERF_PROF is the view) */
 /* The layer's two rules, read off the played line itself (bench B5-M/B4,
    ported unchanged). Returns {a: accent, off: ms offset, prof} or null.
    ACCENTS (B5-M): placed by the MELODY, not the metre — a new high for the
@@ -1368,9 +1342,10 @@ function leadNote(t, m, len, slide, op) {
      repairing a scored pitch is exactly the re-voicing the hunt caught
      (stay-arch's Ab played as A; the repair path for scored pitches was
      deleted with HOOKTRUE_OLD's retirement, Wim's verdicts, 2026-12-15).
-     HOOKPASS_OLD restores the v1.893 hook path whole. */
+     CLEANUP STAGE 2 (2026-12-20): HOOKPASS_OLD and the v1.893 hook path it
+     restored are deleted — the pass below is the only path. */
   if (!op.hpass) {
-    if (!HOOKPASS_OLD && !['off', 'home'].includes(followMode('lead'))) {
+    if (!['off', 'home'].includes(followMode('lead'))) {
       const hsegs = hookPassSegs(t, m, len, op);
       if (hsegs) {
         hsegs.forEach((sg, j) => leadNote(t + sg.off * sd(), sg.m, sg.len, j === 0 ? slide : 0, { ...op, hpass: 1 }));
@@ -1384,12 +1359,15 @@ function leadNote(t, m, len, slide, op) {
   if (len != null) len *= bloomLen(t, 0.6);
   if (window.NLOG) NLOG.push(['lead', m, S.ciNow, S.bsNow]);
   MT('lead', t, m, len || 0.3, op.vel ?? 0.9);
+  /* STAGE 3: a bench that installs window.__arpTopLog hears exactly the arp-on-top notes
+     that sounded (post-pass segments included), the hpassLog pattern */
+  if (op.top && Array.isArray(window.__arpTopLog)) window.__arpTopLog.push([t, m, len || 0.3, op.vel ?? 0.9]);
   /* What the hook played, for the parts that answer it: written HERE, on the note path, so the NOTE_ONLY planners
      (Node lab, REVIEW, song MIDI) and playback make the same later decisions. Until ARND's batch these lines sat
      after the NOTE_ONLY return, and M.lastLead was set inside some voices only (with drift, and not for the
      HOOK_SYN / HOOK_INST / strings sounds): the planners' flourishes, arps and answers read stale state. */
   const prevLead = M.lastLead;
-  if (isFinite(m)) M.lastLead = m;
+  if (isFinite(m) && !op.top) M.lastLead = m; /* STAGE 3: the arp on top is not the line — the parts that read the hook's last note (flourishes, answers) keep reading the written hook */
   /* v1.107 HOOK RIGHT OF WAY: the chords read this and play a stab on the same 16th softer */
   if (!op.ghost) leadHitT = t;
   /* v1.452 the hook's last notes, for the strings' or the guitar's answer (synAnswer) */
@@ -1430,23 +1408,9 @@ function leadNote(t, m, len, slide, op) {
   const gap = t - (leadNote.lastT ?? -9) > sd() * 2.5;
   if (!op.ghost) leadNote.lastT = t;
   const live = (gap ? 1.12 : 1) * (0.93 + ARND() * 0.12);
-  /* v1.170 HOUSE PIANO (Wim: not a good house piano): the hook now plays the real M1-style house piano, in octaves like on the records,
-     through the hook's channel. Lighter than the chord piano: 7 partials, one voice per note */
-  /* v1.173 the two FM clavs (Wim: cheesy, abrasive, boring) are now a real clavinet: FUNK CLAV (auto-wah) and CLAV PHASE */
-  if ((hk === 'dxclav' || hk === 'dxclav3') && ctx) {
-    /* v1.807 the clavs play off the worklet path, so the layer reaches them
-       here instead: the same timing offset, the accent as a velocity tilt
-       (accents only add — the tilt never goes below the shipped level) */
-    const ct = perf ? t + perf.off / 1000 : t,
-      cv = perf ? 1 + 0.1 * Math.max(0, perf.a) : 1;
-    clavHookNote(ct, m, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live * cv), hk === 'dxclav3');
-    if (dbl) clavHookNote(ct, m + dbl, Math.max(0.12, len || 0.2), Math.min(1, (op.vel || 0.9) * live) * (lay ? lay[1] : 0.55), hk === 'dxclav3');
-    return { stop() {} };
-  }
-  if (hk === 'housepiano' && ctx) {
-    housePianoNote(t, m, Math.max(0.25, len || 0.3), Math.min(1, (op.vel || 0.9) * live));
-    return { stop() {} };
-  }
+  /* a page-side engine (the clavinet, the house piano: SOUND_ENGINES in 44f-entries.js) plays the note itself */
+  const eng = SND[hk] && SOUND_ENGINES[SND[hk].e];
+  if (eng && eng.play && ctx) return eng.play(hk, t, m, len, op, { perf, dbl, lay, live });
   /* v1.0: the new two-layer hook engine; without the audio worklet the old sound closest to it plays */
   if (MI && HOOK2[hk]) {
     const id = ++miId;
@@ -1589,7 +1553,7 @@ function hsPitch(e, ci, nci) {
   if (!mode || e.auto) return hsPitchRaw(e, ci, nci); /* v1.846 an AUTO ⚓ note already decided where it goes */
   if (mode === 'off') return hsPitchRaw(e, S.slots[0], S.slots[0]);
   if (mode === 'home')
-    return e.bt ? hsPitchRaw(e, S.slots[0], S.slots[0]) : pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7);
+    return e.bt ? hsPitchRaw(e, S.slots[0], S.slots[0]) : pcNear(S.key, e.pk ? 61 : 64) + SCALE[((e.i % 7) + 7) % 7] + 12 * Math.floor(e.i / 7);
   return followPitch('hstr', hsPitchRaw(e, ci, nci), ci);
 }
 /* SHADOWS THE HOOK (the ANSWER step, 24b-talk.js): the written shadow note was planned from the hook's plan, which
@@ -1639,7 +1603,7 @@ function hsPitchRaw(e, ci, nci) {
     const sh = shadowPitch(e, ci);
     if (sh != null) return sh;
   }
-  const m = pcNear(S.key, e.pk ? 61 : 64) + SCALE[e.i % 7] + 12 * Math.floor(e.i / 7),
+  const m = pcNear(S.key, e.pk ? 61 : 64) + SCALE[((e.i % 7) + 7) % 7] + 12 * Math.floor(e.i / 7),
     pc = x => ((x % 12) + 12) % 12,
     tones = c => chordNotes(c, 60, true).map(pc);
   /* ped: a true pedal. The note stays where it is through the chord changes (the fifth of the key fits almost every chord of the key as its root, fifth, seventh, ninth,
@@ -1713,7 +1677,7 @@ function hsNote(t, m, len, slide, vel, raw) {
   hsVoice(t, m, len, slide, vel, false);
 }
 /* one high-line string note, sounded: the pedal rule, the note record (MT) and the voice. hsNote above owns the
-   legality (the strings pass, or chordFix on STRPASS_OLD); cont = a continuation segment the pass re-voiced at a
+   legality (the strings pass, or chordFix for the notes it leaves alone); cont = a continuation segment the pass re-voiced at a
    chord change, exempt from the pedal rule (that rule is for new written long notes, not corrections). */
 function hsVoice(t, m, len, slide, vel, cont) {
   /* FAULT HUNT 2026-12-15 — PEDAL VS PEDAL (ear-proof pair 1, Wim: corrected is
@@ -1755,7 +1719,7 @@ function hsVoice(t, m, len, slide, vel, cont) {
       ev: 'ps',
       notes: wd ? [m, m + 12] : [m],
       len: len || 0.4,
-      kind: SP.pk,
+      kind: psKind(SP.pk),
       vel: 0.85 * (vel ?? 1) * LI * (wd ? 0.8 : 1),
       a: attSecs('hstr'),
       cm: strCm()
@@ -1830,7 +1794,7 @@ function pullDown(t, ci) {
 /* Rhodes: two-operator FM tine with a velocity "bark", a detuned second tine for width, and the tone bar */
 function rhodesChord(t, notes, len, vel) {
   const pk = (vel || 0.07) * 0.8,
-    bark = clamp((vel || 0.07) / 0.07, 0.5, 1.5);
+    RB = rhodesBark(vel); /* CHORDS stage D: RHODES BARK (50m-keys-fx.js; KBARK_OLD = 1.4 + 1.3 x, ping 0.05 x) */
   notes.forEach((m, k) => {
     const f = mtof(m),
       end = t + len + 0.9;
@@ -1841,7 +1805,7 @@ function rhodesChord(t, notes, len, vel) {
       const c = osc('sine', f * dt, t),
         mo = osc('sine', f * dt, t),
         mg = G(0);
-      mg.gain.setValueAtTime(f * (1.4 + 1.3 * bark), t);
+      mg.gain.setValueAtTime(f * RB.idx, t);
       mg.gain.setTargetAtTime(f * 0.12, t + 0.002, 0.18);
       mo.connect(mg).connect(c.frequency);
       const g = G(0),
@@ -1865,7 +1829,7 @@ function rhodesChord(t, notes, len, vel) {
     tb.stop(end);
     const b = osc('sine', f * 7.1, t),
       bg = G(0);
-    bg.gain.setValueAtTime(pk * 0.05 * bark, t);
+    bg.gain.setValueAtTime(pk * RB.ping, t);
     bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
     b.connect(bg).connect(M._dest || M.rhodes);
     b.start(t);

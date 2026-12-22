@@ -28,7 +28,7 @@ function strVoxRubs(E, q) {
 }
 /* the under tones (written pitches, like m) for a line note at t, lenSec long; [] when none fits */
 function strVoxUnder(t, m, lenSec) {
-  if (STRVOX_OFF || STRPASS_OLD || !KPASSCTX || !isFinite(m) || !mayAlterPat('hstr')) return [];
+  if (STRVOX_OFF || !KPASSCTX || !isFinite(m) || !mayAlterPat('hstr')) return [];
   if (['off', 'home'].includes(followMode('hstr'))) return [];
   const ctx = KPASSCTX,
     d = ctx.d;

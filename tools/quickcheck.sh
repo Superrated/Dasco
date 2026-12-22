@@ -3,11 +3,20 @@
 # compared with the baseline. Low CPU priority so it can run beside other work.
 #   sh tools/quickcheck.sh            (everything; the scorecard is the Node one now, ~15 s)
 #   sh tools/quickcheck.sh fast       (skip the scorecard)
+#   sh tools/quickcheck.sh beta       (a beta push, Wim 2026-12-19 "speed up test runs": Node harness + Node scorecard only,
+#                                      ~1.5 min; the Chrome tests run on GitHub on every push (tests.yml: core gate + the
+#                                      full suite in 4 shards). Read them after pushing: sh tools/ci.sh)
 cd "$(dirname "$0")/.." || exit 1
 set -e
 nice -n 10 python3 build.py >/dev/null
 echo "== Node harness (whole-app deal + plan, pure-logic suites; seconds)"
 node tools/harness/run.mjs | tail -1
+if [ "$1" = "beta" ]; then
+  echo "== note scorecard, Node: this tree vs origin/beta"
+  nice -n 10 python3 tools/note-faults/scorecard.py vs origin/beta | sed -n '/=== this tree/,$p'
+  echo "   Chrome tests: on GitHub after the push (sh tools/ci.sh)"
+  exit 0
+fi
 echo "== tests for what you changed"
 # --changed compares with origin/main by default. On beta (far ahead of main) that picks ~117 tests (~13 min), so
 # when TEST_BASE is not set, compare with whichever of origin/main and origin/beta HEAD is fewer commits ahead of.

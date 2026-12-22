@@ -901,11 +901,13 @@ function kickRate(b) {
   });
   return Math.pow(2, best / 12) * kt;
 }
-/* KIT SOUND: every kit drum has its own TONE, SNAP and DECAY (knobs tone_/snap_/dec_<id> on the drums part, centre 0.5 = the kit
+/* KIT SOUND: every kit drum has its own TONE, SNAP and DECAY (SNAP on clap, hats and ride since 2026-12-20) (knobs tone_/snap_/dec_<id> on the drums part, centre 0.5 = the kit
    as made). At centre every path below is a no-op, so a groove that never opened KIT SOUND sounds exactly as before. The kick is
    never retuned here: kickRate() keeps it on the key, so its DECAY past centre only lets it ring a touch longer (the snare trick,
    v1.410, kept small so the pitch barely moves). */
-const KS_HIT = { kick: 'kick', snare: 'sn', clap: 'clap', rd: 'ride' };
+const KS_HIT = { kick: 'kick', snare: 'sn', clap: 'clap', rd: 'ride', rim: 'rim' }; /* rim since 2026-12-20 (it took the ride's row) */
+/* SNAP's click per drum (v2.0xx, Wim 2026-12-20: a 3rd knob for clap, hats and ride): kick and snare as before */
+const KS_CLICK = { kick: 3800, sn: 5200, clap: 1800, hat: 8500, ohat: 8000, ride: 7000, rim: 3200 };
 const ksVal = (id, kind) => {
   try {
     return kn('drums', kind + '_' + id, 0.5);
@@ -953,7 +955,7 @@ function ksSnap(g, t, vel, id) {
     cs.buffer = M.noise;
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.value = id === 'kick' ? 3800 : 5200;
+    bp.frequency.value = KS_CLICK[id] || 5200; /* the click sits where each drum's own attack lives */
     bp.Q.value = 1.1;
     const cg = G(vel * (v - 0.5) * 1.1);
     cs.connect(bp).connect(cg).connect(M.drums);
@@ -961,11 +963,13 @@ function ksSnap(g, t, vel, id) {
     cs.stop(t + 0.03);
   }
 }
-function ksChain(g, s, b, t, id) {
+function ksChain(g, s, b, t, id, vel) {
   ksDecay(g, s, b, t, id, false);
+  if (vel != null) ksSnap(g, t, vel, id); /* the hats' SNAP (2026-12-20) */
   return ksToneNode(g, id);
 }
 function hit(name, t, vel, pan, bus, room) {
+  if (name === 'rim' && LANE_MUTE.drums.has('rim')) return; /* the drum writer's lane mute */
   if (MREC && !hit.inner && GM_DRUM[name]) MT(PERC_GM.has(name) ? 'perc' : 'drums', t, GM_DRUM[name], 0.1, vel);
   if (NOTE_ONLY) return;
   /* v1.414 Wim: stutter in song mode on block changes. A block that changes the kit (pack kits per block, MORPH, a key change) built the new kit
@@ -1046,13 +1050,14 @@ function hit(name, t, vel, pan, bus, room) {
     if (v > 1) s.playbackRate.value /= 1 + (v - 1) * 0.15;
   }
   /* KIT SOUND on the way out: DECAY for the kick and ride (snare and clap fold theirs into their tail cuts above),
-     SNAP for kick and snare, TONE as a filter the hit plays through. All no-ops at centre. */
+     SNAP for every drum (it was kick and snare), TONE as a filter the hit plays through. All no-ops at centre. */
   let ksNode = null;
   const ksId = !isP && typeof kn === 'function' ? KS_HIT[name] : null;
   if (ksId) {
     if (name === 'kick') ksDecay(g, s, b, t, 'kick', true);
     if (name === 'rd') ksDecay(g, s, b, t, 'ride', false);
-    if (name === 'kick' || name === 'snare') ksSnap(g, t, vel, ksId);
+    if (name === 'rim') ksDecay(g, s, b, t, 'rim', false);
+    ksSnap(g, t, vel, ksId); /* every kit drum has SNAP since 2026-12-20 (it was kick and snare) */
     const tn = ksToneNode(g, ksId);
     if (tn !== g) ksNode = tn;
   }
@@ -1095,10 +1100,12 @@ function hit(name, t, vel, pan, bus, room) {
 }
 /* wrappers used across the app */
 /* g: the KICK knob (the pump still follows the kick as written) */ function kick(t, vel, g) {
+  if (LANE_MUTE.drums.has('k')) return; /* the drum writer's lane mute */
   hit('kick', t, vel * (g == null ? 1 : g), 0, M.kickHP);
   if (vel > 0.7) pumpAt(t);
 }
 function hat(t, open, vel) {
+  if (LANE_MUTE.drums.has(open ? 'oh' : 'ch')) return; /* the drum writer's lane mute */
   MT('drums', t, open ? 46 : 42, 0.1, vel);
   if (NOTE_ONLY) return;
   if (M.oh) {
@@ -1129,12 +1136,13 @@ function hat(t, open, vel) {
   s.playbackRate.value = RR[rr++ % 5][0];
   const g = G(vel * 0.8 * (open ? 0.84 : 1) * (KITGAIN[kitName()] || 1));
   s.connect(g);
-  ksChain(g, s, b, t, open ? 'ohat' : 'hat').connect(open && M.ohIn ? M.ohIn : M.hatIn || M.hatBus);
+  ksChain(g, s, b, t, open ? 'ohat' : 'hat', vel).connect(open && M.ohIn ? M.ohIn : M.hatIn || M.hatBus);
   s.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
   if (open) M.oh = g;
 }
 /* pedal hat, half-open hat (it chokes and is choked like the open one), ride, and a reversed snare that swells INTO time t */
 function hatX(t, kind, vel) {
+  if (LANE_MUTE.drums.has(kind === 'ho' ? 'oh' : 'ch')) return; /* the drum writer's lane mute */
   MT('drums', t, kind === 'ph' ? 44 : 46, 0.1, vel);
   if (NOTE_ONLY) return;
   if (M.oh) {
@@ -1152,7 +1160,7 @@ function hatX(t, kind, vel) {
   s.playbackRate.value = RR[rr++ % 5][0];
   const g = G(vel * 0.8 * (kind === 'ho' ? 0.84 : 1) * (KITGAIN[kitName()] || 1));
   s.connect(g);
-  ksChain(g, s, b, t, kind === 'ho' ? 'ohat' : 'hat').connect(M.hatIn || M.hatBus);
+  ksChain(g, s, b, t, kind === 'ho' ? 'ohat' : 'hat', vel).connect(M.hatIn || M.hatBus);
   s.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
   if (kind === 'ho') M.oh = g;
 }
@@ -1221,6 +1229,7 @@ const kitBack = i => {
 };
 /* v1.448 Wim: the snare was too present: -2.5 dB (0.64 -> 0.48), and the clap leads where both play (see PLAY.drums) */
 function snare(t, vel) {
+  if (LANE_MUTE.drums.has('sn')) return; /* the drum writer's lane mute (2026-12-20): every snare, fills included */
   vel *= kitBack(0);
   hit('snare', t, vel * 0.48, 0, M.drums, true);
   if (M.snSend && vel > 0.3) {
@@ -1234,6 +1243,7 @@ function snare(t, vel) {
 }
 /* v0.178 genre doc: a doubled clap a hair after the beat (flam), a little to one side, and the backbeat gets its own big reverb against the dry kick */
 function clap(t, vel, pan) {
+  if (LANE_MUTE.drums.has('cp')) return; /* the drum writer's lane mute */
   vel *= kitBack(1);
   hit('clap', t, vel * 0.6, pan || 0, M.drums, true);
   hit.inner = 1;

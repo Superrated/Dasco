@@ -9,3 +9,4 @@ __pycache__/
 /dist/data/
 /lazy.js
 /dist/lazy.js
+/tools/juno/tal-mapped.json

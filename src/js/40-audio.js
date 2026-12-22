@@ -23,7 +23,7 @@ const M = {};
 /* v1.011 how loud the bass overtones are (see BASS BITE in ensureAudio) */
 let BASS_BITE = 0.52; /* v1.528 bass reads on small speakers */ /* v1.101: was 0.65, the growl was too much */
 /* the deep sub basses keep most of their purity: less bite; the basses that already have midrange (pick, slap, FM) need less too */
-const BITE_SND = { sub: 0.3, juno: 0.4, taurus: 0.5, pick: 0.35, slap: 0.25, plfm: 0.3 };
+const BITE_SND = {};
 const biteFor = () => BASS_BITE * (BITE_SND[sndId('bass')] ?? 1);
 /* MIX VOICING FROM THE ANALYZER CORPUS (2026-12-18, docs/mix-corpus-2026-12-18.md). The 20 frozen grooves rendered and measured
    the Song Analyzer's way against its 28 records: the kick's deep sub (20-60 Hz) was the loudest band and the bass's own octave
@@ -395,7 +395,7 @@ function ensureAudio() {
     M.drv[p] = ctx.createWaveShaper();
     M.drvOut[p] = G(1);
     setDrive(p);
-    M.lpf[p] = BQ('lowpass', lpfChan(p), 0.62);
+    M.lpf[p] = BQ('lowpass', lpfChan(p), lpfQ(p)); /* v1.979 PEAK (32-shape.js): 0.62 until the knob turns */
     /* v1.425 the slow filter drift is stepped once a beat from the sequencer (driftStep), not an LFO: a filter moved by an LFO is recomputed
        every sample (about 7 times the work), a step every beat is inaudible on a drift this slow */
     if (DRIFT[p]) (M.drift = M.drift || {})[p] = { f: DRIFT[p][0], depth: DRIFT[p][1], ph: 0, t: 0 };
@@ -413,6 +413,7 @@ function ensureAudio() {
        50c-synergy.js drives these nodes; the drums use DRUM_DYN) */
     if (p === 'bass' || p === 'keys' || p === 'chank' || p === 'perc')
       n = n.connect(((M.bdyn = M.bdyn || {})[p] = G(1)));
+    if (p === 'keys') n = kfxDrive(n); /* CHORDS stage D: AMP's drive (50m-keys-fx.js) */
     n = n.connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
     if (SND_SHAPE[p]) n = shapeNodes(p, n);
     if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
@@ -425,6 +426,7 @@ function ensureAudio() {
       const hk = BQ('peaking', 3000, 1);
       hk.gain.value = -1.5;
       n = n.connect(dp).connect(M.keysBody).connect(hk).connect(M.keysDuck);
+      n = kfxComp(n); /* CHORDS stage D: the house piano compressor */
     }
     /* v1.1 the renders came out dark and woolly: a gentle lift above 4.5 kHz brings guitar, chords and hook forward (strings stay as they are) */ if (
       ['chank', 'keys', 'lead'].includes(p)
@@ -441,6 +443,14 @@ function ensureAudio() {
             ? 1
             : 1.5; /* v1.166 hook +3 -> +1.5: it made the hooks hard and thin */ /* v1.105 guitar +1 (was +3): the three lifts stacked into a boxy bump at 1 kHz */
       n = n.connect(md);
+    }
+    /* GUITAR DOWN (2026-12-21, 43b-touch.js GDOWN_OFF): the guitar's weight sat at 2 kHz, its loudest partial over an octave above
+       its notes. A shelf down above 1.8 kHz and a little body at 380 Hz, so the chord's own pitch speaks. gdApply sets the gains */
+    if (p === 'chank') {
+      M.gdSh = BQ('highshelf', 1800, 0.7);
+      M.gdLo = BQ('peaking', 380, 0.9);
+      n = n.connect(M.gdLo).connect(M.gdSh);
+      gdApply();
     }
     /* v1.1 the deep sub (20-60 Hz) was our loudest band, in real tracks 60-120 Hz is: sub -3.5 dB on bass, -2.5 dB on the drums (kick). Drums +2.5 dB: they had 15% of the energy, real tracks 40% */ if (
       p === 'bass'
@@ -556,12 +566,15 @@ function ensureAudio() {
         n = W;
       }
     }
+    if (p === 'keys') n = kfxPhase(n); /* CHORDS stage D: the phaser in tempo */
     if (PAN[p] != null && ctx.createStereoPanner) {
       const pn = ctx.createStereoPanner();
       pn.pan.value = PAN[p];
       n = n.connect(pn);
+      if (p === 'keys') kfxPan(pn); /* CHORDS stage D: AMP's tremolo swings this panner */
     }
     M.post[p] = n;
+    if (p === 'keys') kfxEcho(n, M.pump); /* CHORDS stage D: the keys' own echo */
     if (p === 'drums') n.connect(M.drumParIn);
     /* v1.0 the hook has a pump of its own on top of the band's (its PUMP knob): it ducks a little deeper under every kick */ if (
       PUMP_OWN[p] != null
@@ -767,7 +780,7 @@ function ensureAudio() {
       drums: 0.425,
       perc: 0.374 /* v1.457 Wim: perc +1 dB */,
       bass: 0.63 /* v1.335/406/407 Wim: bassline louder (+1.1, +0.5, +1.5 dB) */,
-      chank: 0.33 /* v1.617 */,
+      chank: 0.4 /* v1.617; 2026-12-21 Wim: the guitar a bit louder (+1.7 dB, was 0.33) */,
       keys: 0.69 /* v1.333/401 Wim: chords a bit less (-1.5 dB, then -1 dB) */,
       lead: 0.428 /* v1.457 Wim: hooks another 1 dB lower. v1.436 every hook 1.5 dB lower, so it sits in the band (was 0.57). v1.166 the HUGE pass (drive + width) made the hook 4 dB louder: matched back */,
       hstr: 0.94 /* v1.433 Wim: a touch louder (+1.5 dB) */
@@ -805,6 +818,7 @@ function ensureAudio() {
       l.connect(lg).connect(kRate(rp.pan));
       l.start();
       M.rhodesLfo = l;
+      M.rhodesLfoDep = lg; /* CHORDS stage D: AMP's trem takes over (kfxRhodesPan) */
     }
     M.rhodes.connect(rp);
   }
@@ -1101,7 +1115,9 @@ function ensureAudio() {
       if (p === 'bass') return;
       M.plSend[p] = G(0);
       M.ecSend[p] = G(0);
-      M.post[p].connect(M.plSend[p]).connect(M.plate);
+      /* CHORDS stage D, KEYS SPACE: the keys' reverb send goes through a short pre-delay (kspacePre, 50m-keys-fx.js) */
+      if (p === 'keys') M.post[p].connect(M.plSend[p]).connect(kspacePreNode()).connect(M.plate);
+      else M.post[p].connect(M.plSend[p]).connect(M.plate);
     });
     setSpace();
     M.hkPl = G(0);
@@ -1388,7 +1404,6 @@ function applyScene(sc, tc) {
     if (!held[n]) setFx(n, sc[n] || 0, tc);
   });
   setTarget(sc.target);
-  drawFx();
 }
 
 function noiseSrc(t, dur) {
@@ -1489,26 +1504,7 @@ const SPACE_DEF = { drums: 0.08, perc: 0.25, bass: 0, chank: 0.3, keys: 0.4, lea
 const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: [0.05, 350] };
 /* v1.161 Wim's chord sound check ("tame, too clean, needs drive and body"): every chord sound gets its own warm drive and low-mid body.
    [drive, body dB at 230 Hz]. The pad stays as it was (great), 8-BIT STRINGS gets less crunch */
-const KEYS_CHAR = {
-  rhodes: [0.38, 1],
-  wurli: [0.48, 1.5],
-  dxep: [0.45, 2],
-  piano: [0.42, 2.5],
-  m1piano: [0.48, 2.5],
-  bitstr: [0.05, 0],
-  clav: [0.52, 1],
-  organ: [0.52, 1.5],
-  vibes: [0.32, 1],
-  brass: [0.3, 0],
-  pad: [0.15, 0],
-  choir: [0.12, -2] /* v1.305 less low-mid body: it sat on the bass and the guitar */,
-  strings: [0.12, -2.5] /* v1.205 STRING MACHINE less Juno: thinner body, cleaner, like a divide-down string machine */,
-  fmep: [0.62, 1.5],
-  fmclav: [0.85, 3],
-  vapoly: [0.48, 1],
-  vasyncs: [0.4, 1],
-  squelch: [0.55, 0]
-};
+const KEYS_CHAR = {};
 const gritOf = p =>
   S.pgrit && S.pgrit[p] != null
     ? S.pgrit[p]
@@ -1526,7 +1522,12 @@ function keysBodySet() {
   M.keysBody.gain.setTargetAtTime(c ? c[1] : 0, ctx.currentTime, 0.05);
   setDrive('keys');
 }
-const spaceOf = p => (S.pspace && S.pspace[p] != null ? S.pspace[p] : SPACE_DEF[p]);
+const spaceOf = p =>
+  S.pspace && S.pspace[p] != null
+    ? S.pspace[p]
+    : p === 'keys' && !KSPACE_OFF
+      ? kspaceDef()
+      : SPACE_DEF[p]; /* CHORDS stage D: the keys' SPACE default per sound (50m-keys-fx.js) */
 function setDrive(p) {
   if (!M.drv || !M.drv[p]) return;
   const g = gritOf(p),
@@ -1873,9 +1874,9 @@ function monoLows(dest) {
 
 /* DIRT OVERSAMPLED (2026-12-18, TODAY ovs): the two drive stages that alias most, the bass bite (a high-passed copy of the bass
    driven into tanh) and the master tape stage, run 2x oversampled on the RICH engine. Exports render RICH, so they get it too.
-   OVS_OLD = the stages at 'none' as before; ovsSync re-applies it to the live nodes when the A/B side switches. */
+   ovsSync re-applies it to the live nodes when the engine switches. */
 function ovsMode() {
-  return OVS_OLD || ecoFx() ? 'none' : '2x';
+  return ecoFx() ? 'none' : '2x';
 }
 function ovsSync() {
   if (!ctx) return;

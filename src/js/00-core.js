@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '1.970';
+const VERSION = '2.065';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -114,7 +114,7 @@ const LABEL = {
   chank: 'GUITAR',
   keys: 'CHORDS',
   lead: 'HOOK',
-  hstr: 'STRINGS',
+  hstr: 'ANSWER' /* one name for the strings layer everywhere (UI audit Phase 1, 2026-12-21): ANSWER, as on the step */,
   vox: 'VOCALS'
 };
 const COL = {
@@ -329,10 +329,12 @@ function nnFor(pc, k, sc) {
   return (flat ? NOTE_F : NOTE_S)[((pc % 12) + 12) % 12];
 }
 const nn = pc => nnFor(pc, S.key, S.scale);
+/* one key notation everywhere (UI audit Phase 1, 2026-12-21): "A min", "A dor", "A mix" —
+   the top bar, SETTINGS and the save sheet all read this one function */
 const keyLabel = () =>
   nn(S.key) +
-  ({ aeolian: 'm', ionian: ' maj', dorian: ' dor', phrygian: ' phr', harmonic: ' hm', mixolydian: ' MIXO' }[S.scale] ||
-    'm');
+  ({ aeolian: ' min', ionian: ' maj', dorian: ' dor', phrygian: ' phr', harmonic: ' harm', mixolydian: ' mix' }[S.scale] ||
+    ' min');
 const chordName = i => nn((S.key + CH[i].off) % 12) + CH[i].n;
 /* v0.187: every chord root sits in the octave nearest the key's root (tonic between C2 and B2), so one chord never jumps an octave above the others */
 /* v1.0: the bass follows the chords only once you picked chords (and said FOLLOW); before that it stays on the home chord */
@@ -428,15 +430,20 @@ const homeCiIn = sl => {
    (older patterns, dealt cards) reads the home chord as before. In the editor events wc sits at KP_WC[part]. */
 const wcOf = (e, sl) => (e && e.wc != null && e.wc !== 14 && CH[e.wc] ? e.wc : homeCiIn(sl || S.slots));
 const KP_WC = { bass: 8, lead: 7, hstr: 9 };
+/* COPY STAYS A CARD (Wim, 2026-12-20: "B"): a START FROM WHAT I HAVE copy you have not edited yet (spec.ownCopy) still
+   plays like the card: the band's play-time passes (lock pass, phrase ends, eight bars, pushes, the bass pass, pedal
+   bars) keep working on it. Your first edit makes the whole copy yours and they stand down, as for any written line.
+   ownHeld(sp) = "these notes are the player's: leave them". COPYCARD_OLD = every copy is yours at once (as before). */
+let COPYCARD_OLD = false;
+const ownHeld = sp => !!(sp && (sp.own || sp.ownN || sp.ownEv) && (COPYCARD_OLD || !sp.ownCopy));
 const bassPedalBar = bar => {
   if (!bassFollows() || VB || (S.turnaround && bar % 8 === 7) || S.flTurn === bar) return false;
   const P = S.players && S.players.bass,
     sp = P && (P.spec || P.f);
-  if (!sp || sp.pedal !== 1 || sp.own || sp.ownN) return false;
+  if (!sp || sp.pedal !== 1 || ownHeld(sp)) return false;
   /* THE BASS CARD REWRITE (2026-12-18): LIVE records hold a pedal bar in 17% of sections (0.27 bars in 8) and the dealt
-     pedal styles held ~5x that (tools/lab/bass_pedal.py), so LIVE has no automatic pedal bar; the other worlds keep it
-     (BASSPAT_OLD = as before, every world) */
-  if (typeof BASSPAT_OLD !== 'undefined' && !BASSPAT_OLD && typeof worldId === 'function' && worldId() === 'live')
+     pedal styles held ~5x that (tools/lab/bass_pedal.py), so LIVE has no automatic pedal bar; the other worlds keep it */
+  if (typeof worldId === 'function' && worldId() === 'live')
     return false;
   const home = S.slots[0],
     ci = slotAt(bar),
@@ -654,8 +661,50 @@ const hookReshapeCard = () => {
     sp = P && (P.spec || P.f);
   return !!sp && sp.reshape === 1;
 };
+/* STAYS / RIDES (Wim 2026-12-21, docs/plan-of-attack.md stage 4): the hook's six OVER CHORDS modes become two.
+   STAYS = the default population's path since SIMPLIFICATION STEP 3: the note is scored as written over the home
+   chord (hookPitchOf) and the hook resolution pass (50h-hookpass.js) lands a note that does not fit the sounding
+   chord on the nearest one that does, passing notes left alone. RIDES = the note keeps its place in the chord and
+   moves whole onto every new chord (the arp/stab way). The role sets the start: ARP, STAB, CHOP cards and an arp or
+   stab sound ride, every other card stays — the stay riffs (HOME) and the reshape melodies (RESHAPE) join the
+   default path. A saved OVER CHORDS setting maps: CHORD, SCALE -> RIDES; OFF, HOME, SNAP, RESHAPE -> STAYS.
+   RIDES_OLD = true: the six modes exactly as before (the TODAY stays-* items). The lead only; strings and bass keep
+   their FOLLOW modes. */
+let RIDES_OLD = false;
+/* a hook written in the editor (a MINE card): its pattern's STAYS / RIDES is the editor's, not a role's */
+const hookOwnCard = () => {
+  try {
+    const H = hookOf(S.players.lead.spec);
+    return !!(H && H.own);
+  } catch (e) {
+    return false;
+  }
+};
+const RIDE_ROLES = ['ARP', 'STAB', 'CHOP'];
+const leadRidesSet = () => {
+  const v = followModeSet('lead');
+  return v ? ['rides', 'chord', 'scale'].includes(v) : null;
+};
+const leadRides = () => {
+  if (hookOwnCard()) {
+    const H = hookOf(S.players.lead.spec);
+    return !H.auto; /* a hook you wrote: the editor's STAYS / RIDES */
+  }
+  const v = leadRidesSet();
+  if (v != null) return v;
+  try {
+    return ['arp', 'stab'].includes(hookKind()) || RIDE_ROLES.includes(hookRole());
+  } catch (e) {
+    return false;
+  }
+};
 const followMode = p =>
-  followModeSet(p) || (p === 'lead' && hookStayCard() ? 'home' : p === 'lead' && hookReshapeCard() ? 'reshape' : null);
+  p === 'lead' && !RIDES_OLD
+    ? leadRidesSet()
+      ? 'rides'
+      : null
+    : followModeSet(p) ||
+      (p === 'lead' && hookStayCard() ? 'home' : p === 'lead' && hookReshapeCard() ? 'reshape' : null);
 function nearestPc(m, pcs) {
   const pc = x => ((x % 12) + 12) % 12;
   for (let d = 0; d <= 6; d++) {
@@ -664,18 +713,14 @@ function nearestPc(m, pcs) {
   }
   return m;
 }
-let STAY_OLD = false;
 /* STAGE F, THE HOOK MOVES BY STEP (align-to-corpus plan, 2026-12-18). Dealt hooks leap a fourth or more on 34% of their
    moves (records 17%, Wim's 4-star grooves 20%) and span 13 semitones (records 11.6, his 4 stars 12). Three levers, one
    switch: the arp grown from the bassline climbs neighbouring chord notes inside about an octave (it skipped every
    other one over two octaves and more); the line grown from the bassline leaps only on its leap dice; and the dealer
-   weighs a hook card's own leaps and span (fitScoreIn). No card's notes change. HOOKSTEP_OLD = true: as before. */
-let HOOKSTEP_OLD = false;
+   weighs a hook card's own leaps and span (fitScoreIn). No card's notes change. */
 const HOOKSTEP = { leapW: 1.1, leapFree: 0.2, rngW: 0.5, rngFree: 12, growLeapW: 2.5 };
 /* GUITAR VARIETY (align-to-corpus stage G, 2026-12-18). Two random grooves share as much rhythm as two records do in
-   every part but the guitar (35% alike against 28%). GTRVAR_OLD = true: the guitar is dealt as before. */
-let GTRVAR_OLD = false;
-let CHANK_OLD = false; /* THE DENSE CHANK COUNTS (fitScoreIn / pickBonus in 47-groove.js): true = the scratch cards wait as before */
+   every part but the guitar (35% alike against 28%): the guitar's cards take turns in the deal (GTRVAR.T). */
 const GTRVAR = { T: 0.4 };
 /* a hook card's own contour from its dealt notes (one array of pitches per 16th): the share of moves of a fourth or
    more along its top line, and its span in semitones */
@@ -691,13 +736,14 @@ function followPitch(p, m, ci, m0) {
   const mode = followMode(p);
   if (!mode || ci == null || !CH[ci] || !isFinite(m)) return m;
   if (mode === 'off') return m0 != null && isFinite(m0) ? m0 : m;
+  if (mode === 'rides') return m; /* STAYS / RIDES: the chord-relative pitch as written */
   const rp = CH[ci].off % 12;
   /* STAY FIX (2026-12-18): a `stay` line keeps the pitch it was written at over the HOME chord (m0) and only snaps that
      into the key. It used to snap the pitch worked out over the CURRENT chord (m), so the 18 stay riffs followed the
-     chord after all. STAY_OLD = as before (TODAY stay-riff); a caller without a home pitch (the strings) is unchanged. */
+     chord after all. A caller without a home pitch (the strings) is unchanged. */
   if (mode === 'home')
     return nearestPc(
-      !STAY_OLD && m0 != null && isFinite(m0) ? m0 : m,
+      m0 != null && isFinite(m0) ? m0 : m,
       SCALE.map(x => (x + S.key) % 12)
     );
   /* RESHAPE (2026-12-14, the corpus's third lead behaviour — stay 41%,
@@ -777,8 +823,11 @@ const GM_DRUM = {
   PERC_GM = new Set(['cb', 'sh', 'tb', 'congaH', 'congaL']);
 /* v1.003 SOUNDING: the pitched notes every part has just started, so a chord part can check what the others play (rubGuard) */
 const SOUNDING = [];
+/* MT_NOSND: a note logged for the export and the lab but left out of SOUNDING, so no other part's guard steps around it
+   (the keys bed, 50l-keys-bed.js). A global, not a parameter: the lab's note capture wraps MT with five arguments */
+let MT_NOSND = false;
 function MT(part, t, notes, len, vel) {
-  if (part !== 'drums' && part !== 'perc') {
+  if (part !== 'drums' && part !== 'perc' && !MT_NOSND) {
     const a = Array.isArray(notes) ? notes : [notes];
     for (const m of a) if (isFinite(m)) SOUNDING.push([part, t, t + Math.max(0.05, len || 0.2), m]);
     if (SOUNDING.length > 480) SOUNDING.splice(0, SOUNDING.length - 320);
@@ -837,11 +886,12 @@ const kSwing = s => (s < 0.515 ? 'straight' : s < 0.545 ? 'a little' : s < 0.585
 /* ---------- v1.003 PARTS THAT FIT TOGETHER (measured on 200 grooves) ----------
    rubGuard: a chord part (chords, guitar, string stabs) leaves out a colour note (7th, 9th, 6th) that would sit a half step (or a 9th, or two
    octaves and a half step) UNDER a note another part is playing right now, or under a note of its own chord. Root, 3rd and 5th always stay. */
-function rubGuard(part, t, notes, ci) {
+function rubGuard(part, t, notes, ci, sus) {
   if (!Array.isArray(notes) || !notes.length || ci == null || !CH[ci]) return notes;
+  /* sus (ROCKS OVER THE BASS, 50o-keys-rock.js): a sus shape leaves its 3rd out on purpose, so its 4th is no avoid note */
   /* v1.451 AVOID NOTES (measured on every song pack: 0.9% of chord and guitar notes rubbed, nearly all one kind): a note that is not in the chord
      and sits a half step above one of its chord tones (the 4th over a major 3rd, the flat 6th over the 5th) slides down onto that chord tone */
-  {
+  if (!sus) {
     const rp0 = (S.key + CH[ci].off) % 12,
       T0 = CH[ci].t.map(x => (rp0 + x) % 12),
       in0 = new Set([...T0, ...(CH[ci].v || []).map(x => (rp0 + x) % 12)]),

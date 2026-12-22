@@ -9,7 +9,7 @@ const MARK_PARTS = [
   ['keys', 'CHORDS'],
   ['chank', 'GUITAR'],
   ['lead', 'HOOK'],
-  ['hstr', 'STRINGS'],
+  ['hstr', 'ANSWER'],
   ['vox', 'VOCALS'],
   ['mix', 'WHOLE MIX']
 ];
@@ -121,7 +121,7 @@ const markName = p => (MARK_PARTS.find(x => x[0] === p) || [0, p])[1];
 const markWord = w => (MARK_WHAT.find(x => x[0] === w) || [0, w])[1];
 function markText() {
   const L = markList();
-  let out = 'DISCO DASCO MARKS (' + L.length + ')\n';
+  let out = 'GROOVE MARKS (' + L.length + ')\n';
   L.forEach((m, i) => {
     out += '\n' + (i + 1) + '. ' + markName(m.p) + ': ' + markWord(m.what) + '\n   ';
     const b = [];

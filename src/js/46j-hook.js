@@ -24,6 +24,13 @@ function bandWalkIn() {
         quiet(e);
       }
     });
+  /* STAGE 3: the dealer may put an arp on top of the fresh hook (50q-arptop.js fences:
+     italo/cosmic/house worlds only, and only where the hook has air) */
+  try {
+    arpTopAutoDeal();
+  } catch (e) {
+    quiet(e);
+  }
   S.walkIn = { n: 0 };
 }
 /* is this part in yet? (W.order: HUM IT brings the band in around your bassline) */
@@ -126,7 +133,70 @@ function clipWindow() {
   const n = Math.max(4, Math.min(total, Math.round(20 / bar))),
     st = clamp(d * 8 - Math.round(n * 0.4), 0, Math.max(0, total - n)),
     pos = Math.max(0, Math.floor(st / 8) - (st % 8 ? 0 : 1));
-  return { pos, pre: (st - pos * 8) * bar, len: n * bar, bars: n, dropAt: (d * 8 - st) * bar };
+  return { pos, pre: (st - pos * 8) * bar, len: n * bar, bars: n, dropAt: (d * 8 - st) * bar, st, dropBar: d * 8 };
+}
+/* UI audit Phase 8 (2026-12-22): the song strip in the clip sheet — the song as its tiles,
+   the clip's window framed in gold, the drop ticked, and a playhead that runs along while
+   the clip plays here. The shared file stays the WAV (Wim's v1.482 call: the video goes);
+   the strip animating is the sheet's own playback picture. */
+let CLIPVIEW = null;
+function clipStrip(W) {
+  const wrap = el('div', 'clipstrip'),
+    cells = el('div', 'clipcells'),
+    runs = songRuns(),
+    names = runNames(runs),
+    total = Math.max(1, songOrder().length * 8);
+  runs.forEach((r, j) => {
+    const c = el('div', 'clipcell');
+    c.style.flexGrow = r.n * 8;
+    c.style.background = BLK_HUE[BLOCKS[r.k].id] || '#555';
+    c.append(el('span', '', names[j] || ''));
+    cells.append(c);
+  });
+  const win = el('div', 'clipwin');
+  win.style.left = (W.st / total) * 100 + '%';
+  win.style.width = (W.bars / total) * 100 + '%';
+  const drop = el('div', 'clipdrop');
+  drop.style.left = (W.dropBar / total) * 100 + '%';
+  const head = el('div', 'cliphead');
+  head.hidden = true;
+  wrap.append(cells, win, drop, head);
+  CLIPVIEW = { W, head, cells: [...cells.children], runs, total, bar: (60 / S.bpm) * 4 };
+  return wrap;
+}
+function clipPlayhead(au) {
+  if (!CLIPVIEW) return;
+  const { W, head, cells, runs, total, bar } = CLIPVIEW;
+  let raf = 0,
+    lastBar = -1;
+  const tick = () => {
+    if (au.paused || au.ended) {
+      head.hidden = au.ended;
+      return;
+    }
+    const b = W.st + (au.currentTime - W.pre) / bar,
+      pct = Math.max(0, Math.min(100, (b / total) * 100));
+    head.hidden = false;
+    head.style.left = pct + '%';
+    const bi = Math.floor(b);
+    if (bi !== lastBar) {
+      lastBar = bi;
+      let acc = 0,
+        cur = -1;
+      runs.forEach((r, j) => {
+        if (bi >= acc && bi < acc + r.n * 8) cur = j;
+        acc += r.n * 8;
+      });
+      cells.forEach((c, j) => c.classList.toggle('now', j === cur));
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  au.addEventListener('play', () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+  });
+  au.addEventListener('pause', () => cancelAnimationFrame(raf));
+  au.addEventListener('ended', () => cancelAnimationFrame(raf));
 }
 let clipBusy = false;
 function clipSheet() {
@@ -135,10 +205,15 @@ function clipSheet() {
     const st = el('p', '', '20 seconds of your song: the build into the drop. A WAV file to share.'),
       out = el('div', 'clipout'),
       go = btn('🎧 MAKE THE CLIP', () => clipMake(st, out, go), 'gold');
+    b.append(el('h2', '', 'SHOW IT OFF'), el('div', 'singbig', '🎧'), st);
+    /* the strip: your song as its tiles, the clip framed — it plays along once the clip is made */
+    try {
+      b.append(clipStrip(clipWindow()), el('p', 'minehint', 'Your song in tiles; the gold frame is the clip. Make it, then play it here and watch the strip.'));
+    } catch (e) {
+      quiet(e);
+      CLIPVIEW = null;
+    }
     b.append(
-      el('h2', '', 'SHOW IT OFF'),
-      el('div', 'singbig', '🎧'),
-      st,
       out,
       row(
         go,
@@ -155,7 +230,7 @@ async function clipMake(st, out, go) {
   const keep = { mode: S.mode, auto: S.auto, blk: S.blk, live: S.live },
     W = clipWindow(),
     name =
-      (S.loopName || 'disco dasco')
+      (S.loopName || 'groove')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '') + '-clip.wav';
@@ -184,6 +259,7 @@ async function clipMake(st, out, go) {
     au = el('audio');
   au.src = URL.createObjectURL(blob);
   au.controls = true;
+  clipPlayhead(au); /* the strip in the sheet plays along */
   out.textContent = '';
   out.append(au);
   go.textContent = '↻ AGAIN';
@@ -204,7 +280,7 @@ async function clipMake(st, out, go) {
           try {
             const file = new File([blob], name, { type: 'audio/wav' });
             if (navigator.canShare && navigator.canShare({ files: [file] }))
-              await navigator.share({ files: [file], title: 'Disco Dasco' });
+              await navigator.share({ files: [file], title: 'Groove' });
             else st.textContent = 'Sharing is not possible in this browser. Use SAVE.';
           } catch (e) {
             if (e && e.name !== 'AbortError') st.textContent = 'Could not share here. Use SAVE.';
@@ -241,8 +317,10 @@ function startPick(k) {
   $('#start').hidden = true;
   ensureAudio();
   if (k === 'classic') {
-    goStep(WALK.indexOf('drums'));
-    sgtSay('Classic! Pick a beat, recruit. Tempo and key: the button at the top.');
+    /* UI audit Phase 5 (2026-12-21): CLASSIC passes through STYLE — the world sets the scale
+       and the sound, so the walk starts there instead of skipping to the drums */
+    goStep(WALK.indexOf('style'));
+    sgtSay('Classic! Start with a world, recruit — it sets the scale and the sound. Tempo and key: the button at the top.');
     return;
   }
   goStep(WALK.indexOf('bass'));
@@ -261,6 +339,12 @@ function humBand() {
         quiet(e);
       }
     });
+    /* STAGE 3: the same dealer fence as the walk-in (50q-arptop.js) */
+    try {
+      arpTopAutoDeal();
+    } catch (e) {
+      quiet(e);
+    }
   } finally {
     S.walk.step = st0;
   }

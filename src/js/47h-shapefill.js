@@ -32,16 +32,23 @@ let SHAPEFILL_ON = false;
 /* how hard the line is pulled toward steps where the card skipped (0 = the card's own contour sizes, 1 = mostly steps; 0.5 measured best 2026-12-19: trouble halved, steps 34-44 % like the records, ~40 % of notes moved) */
 let SHAPEFILL_STEP = 0.5;
 const SHAPEFILL_ROLES = new Set(['MELODY', 'LINE', 'CALL', 'RIFF', 'CHOP']);
+/* the fill memo, keyed by the pattern object. Runtime-only state, so it lives OUTSIDE the saved
+   state like every other cache in the app (PHRASE8_CACHE, TALK_OCC_MEMO): it used to sit on the
+   lead player as players.lead._sf, where a snapshot serialised the WeakMap as {} and the restored
+   groove threw 'M.get is not a function' on its next fill (2026-12-22; grooves saved by those
+   versions carry the dead {} — nothing reads it now, and grooveApply drops it on load) */
+const SHAPE_FILL_CACHE = new WeakMap();
 /* the card the lead plays, when the filler may write it (else null) */
 function shapeFillCard() {
   const P = S.players && S.players.lead,
     sp = P && P.spec;
-  if (!sp || sp.hook == null || sp.hookEv || sp.kind !== 'riff' || sp.stay === 1) return null;
+  /* a stay riff is never filled, except a grammar card (fill: 1, ranked and heard filled; RIFF cards carry stay) */
+  if (!sp || sp.hook == null || sp.hookEv || sp.kind !== 'riff' || (sp.stay === 1 && !(hookOf(sp) || {}).fill)) return null;
   if (typeof followModeSet === 'function' && followModeSet('lead')) return null;
   if (typeof hookKind === 'function' && ['arp', 'stab'].includes(hookKind())) return null;
   if (typeof mayAlterPat === 'function' && !mayAlterPat('lead')) return null;
   const H = hookOf(sp);
-  if (!H || H.own || H.stay || H.mode !== 'chord' || !SHAPEFILL_ROLES.has(H.r) || !H.ev || !H.ev.length) return null;
+  if (!H || H.own || (H.stay && !H.fill) || H.mode !== 'chord' || !SHAPEFILL_ROLES.has(H.r) || !H.ev || !H.ev.length) return null;
   return H;
 }
 /* a pattern event the filler may re-pitch (the rest of the card's pitched events stay fixed) */
@@ -101,12 +108,14 @@ function shapeRub(s, m) {
 }
 /* THE FILL. pat: patFor's finished lead pattern (64 steps). Returns pat itself when nothing applies. */
 function shapeFill(pat) {
-  if (!SHAPEFILL_ON || !pat || pat.length < 64 || typeof chordAt !== 'function') return pat;
+  if (!pat || pat.length < 64 || typeof chordAt !== 'function') return pat;
   const H = shapeFillCard();
-  if (!H) return pat;
-  const P = S.players.lead,
-    fp = chtrackFingerprint() + '|' + H.n,
-    M = P._sf || (P._sf = new WeakMap()),
+  /* 2026-12-21 a grammar card (fill: 1) is always filled: it was ranked and heard that way */
+  if (!H || !(SHAPEFILL_ON || H.fill)) return pat;
+  /* a REPEATS knob (loop under 4 bars, 33 = 2 bars) keeps the repeat as the player set it: no per-chord re-pitching */
+  if (typeof kn === 'function' && kn('lead', 'loop', 32) !== 32) return pat;
+  const fp = chtrackFingerprint() + '|' + H.n,
+    M = SHAPE_FILL_CACHE,
     hit = M.get(pat);
   if (hit && hit.fp === fp) return hit.out;
   let out = pat;

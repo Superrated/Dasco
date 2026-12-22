@@ -1,12 +1,65 @@
 /* ---------- UI ---------- */
 let tmo;
-function toast(m) {
+let toastOnDone = null; /* set by toastAct: runs when its window closes without a tap */
+/* UI audit Phase 5 (2026-12-21): a toast with one tappable action (the one-tap save's UNDO).
+   It stays longer than a plain toast; a plain toast, a tap, or the timeout ends its window. */
+function toastAct(m, label, fn, onDone) {
   const t = $('#toast');
+  if (toastOnDone) {
+    const d = toastOnDone;
+    toastOnDone = null;
+    d();
+  }
+  t.textContent = '';
+  const b = el('button', 'toastbtn', label);
+  b.addEventListener('click', () => {
+    toastOnDone = null;
+    clearTimeout(tmo);
+    t.classList.remove('show', 'act');
+    fn();
+  });
+  t.append(m + ' ', b);
+  t.style.top = '';
+  t.style.bottom = '';
+  t.classList.add('show', 'act');
+  toastOnDone = onDone || null;
+  clearTimeout(tmo);
+  tmo = setTimeout(() => {
+    t.classList.remove('show', 'act');
+    if (toastOnDone) {
+      const d = toastOnDone;
+      toastOnDone = null;
+      d();
+    }
+  }, 5000);
+}
+function toast(m, seat) {
+  const t = $('#toast');
+  if (toastOnDone) {
+    const d = toastOnDone;
+    toastOnDone = null;
+    d();
+  }
+  t.classList.remove('act');
   t.textContent = m;
   t.classList.add('show');
+  /* pattern editor review fix 4: a toast that asks for the 'keys' seat sits over the key area's top
+     edge — never over the picture or the TOOLS buttons (the PLAY IN start toast) */
+  const keysEl = seat === 'keys' ? document.querySelector('.kpkeys') : null;
   /* v1.898 UI pass A8: over a note-writer picture the toast sits on the picture's lower edge, never over the bar labels at its top */
   const pic = document.querySelector('.kppic');
-  if (pic && pic.offsetParent) {
+  if (S.mineMode) {
+    /* UI audit Phase 6: in the writer the toast has ONE fixed spot — just above the
+       bottom bar, set in style.css (body:has(#walk[data-mine]) #toast). The picture
+       and keys seats belonged to the sheet writer; the inline seat stays clear. */
+    t.style.top = '';
+    t.style.bottom = '';
+  } else if (keysEl && keysEl.offsetParent) {
+    const r = keysEl.getBoundingClientRect();
+    t.style.bottom = 'auto';
+    /* over the keys' top edge, and clear of the picture above them when there is one */
+    t.style.top = Math.max(0, r.top - t.offsetHeight - 6, pic && pic.offsetParent ? pic.getBoundingClientRect().bottom + 2 : 0) + 'px';
+  } else if (pic && pic.offsetParent) {
     const r = pic.getBoundingClientRect();
     t.style.bottom = 'auto';
     t.style.top = Math.max(0, r.bottom - t.offsetHeight - 10) + 'px';
@@ -16,6 +69,16 @@ function toast(m) {
   }
   clearTimeout(tmo);
   tmo = setTimeout(() => t.classList.remove('show'), 2400);
+}
+/* FIX BATCH 3 (test drive, 2026-12-22): end the current toast now. A long job that opens with a
+   progress toast (the backup's 'Packing your backup...') calls this when it finishes — its
+   dismissal used to ride only on the timer set when the job STARTED, so completion itself
+   never took the toast down. */
+function toastHide() {
+  const t = $('#toast');
+  if (!t) return;
+  clearTimeout(tmo);
+  t.classList.remove('show', 'act');
 }
 let saveT;
 /* v1.193 work that can wait (saving) runs when the phone is idle, at most 1.5 s later */
@@ -32,6 +95,7 @@ function saveSoon() {
         try {
           const o = {
             lpf: S.lpf,
+            lfo: S.lfo,
             bassTone: S.bassTone,
             hookTone: S.hookTone,
             kit: S.kit,
@@ -170,6 +234,7 @@ function load() {
       'bassTone',
       'hookTone',
       'lpf',
+      'lfo',
       ...PERSIST_X()
     ].forEach(k => {
       if (o[k] != null) S[k] = o[k];
@@ -234,104 +299,13 @@ function buildUI() {
   /* v0.237: the live moves are gone from song mode (block settings replace them) */
   buildBlocks();
   buildWalk();
-  buildPads();
 }
 const FXN = ['fl', 'ph', 'fi', 'ec', 'rv'];
-const FXL = { fl: 'FLANGER', ph: 'PHASER', fi: 'FILTER', ec: 'ECHO', rv: 'REVERB' };
-const FXC = { fl: '#2fa89a', ph: '#a297e0', fi: '#e9b949', ec: '#e4572e', rv: '#a7c957' };
-function buildPads() {
-  const pads = $('#pads');
-  pads.textContent = '';
-  if (S.tab === 'fx') {
-    FXN.forEach(n => {
-      const p = el('div', 'fx');
-      p.dataset.n = n;
-      p.style.setProperty('--c', FXC[n]);
-      p.append(el('div', 'lvl'), el('span', '', FXL[n]));
-      const val = e => {
-        const r = p.getBoundingClientRect();
-        const y = clamp(1 - (e.clientY - r.top) / r.height, 0, 1);
-        if (n === 'fi') {
-          const v = (y - 0.5) * 2;
-          return Math.abs(v) < 0.1 ? 0 : v;
-        }
-        return y;
-      };
-      p.addEventListener('pointerdown', e => {
-        ensureAudio();
-        p.setPointerCapture(e.pointerId);
-        held[n] = true;
-        p.classList.add('hold');
-        setFx(n, val(e));
-        drawFx();
-      });
-      p.addEventListener('pointermove', e => {
-        if (held[n]) {
-          setFx(n, val(e));
-          drawFx();
-        }
-      });
-      const up = e => {
-        if (!held[n]) return;
-        held[n] = false;
-        p.classList.remove('hold');
-        const sc = curScene();
-        if (S.latch) {
-          sc[n] = val(e);
-          saveSoon();
-        }
-        setFx(n, sc[n] || 0, 0.06);
-        drawFx();
-      };
-      p.addEventListener('pointerup', up);
-      p.addEventListener('pointercancel', up);
-      pads.append(p);
-    });
-  } else {
-    S.vox.forEach((v, i) => {
-      const b = el('button', 'vx');
-      b.dataset.i = i;
-      let lp, long;
-      b.addEventListener('pointerdown', () => {
-        long = false;
-        lp = setTimeout(() => {
-          long = true;
-          voxSheet(i);
-        }, 520);
-        if (v.buf) {
-          ensureAudio();
-          const t = S.playing ? S.nextT + ((4 - (S.vstep % 4)) % 4) * sd() : ctx.currentTime + 0.01;
-          playVox(i, t);
-        }
-      });
-      const end = () => {
-        clearTimeout(lp);
-      };
-      b.addEventListener('pointerup', () => {
-        end();
-        if (!v.buf && !long) voxSheet(i);
-      });
-      b.addEventListener('pointercancel', end);
-      b.addEventListener('pointerleave', end);
-      b.addEventListener('contextmenu', e => e.preventDefault());
-      pads.append(b);
-    });
-  }
-  refresh();
-}
-function drawFx() {
-  if (S.tab !== 'fx') return;
-  const sc = curScene();
-  document.querySelectorAll('.fx').forEach(p => {
-    const n = p.dataset.n;
-    const v = held[n] ? (S.fxNow && S.fxNow[n]) || 0 : sc[n] || 0;
-    const l = p.firstChild;
-    if (n === 'fi') {
-      l.style.height = Math.abs(v) * 50 + '%';
-      l.style.bottom = v >= 0 ? '50%' : 50 - Math.abs(v) * 50 + '%';
-    } else l.style.height = v * 100 + '%';
-  });
-}
+/* UI audit Phase 7 (2026-12-21): the pads/deck view is REMOVED. It was unreachable — S.mode is only ever
+   'walk' or 'track' (refresh() rewrites even the 'hook' state default to 'walk', and the mode buttons offer
+   only walk/track), so refresh() always hid #deck, and buildPads had no other caller. The performance STRIP
+   (55-strip.js) is a different, live thing and stays; FXN stays because applyScene (audio) walks the five
+   scene effects by name. S.fx / S.tab / S.latch state stays too — saved grooves carry it. */
 /* PERF STAGE 2 (S2): stop()'s refresh, deferred to the end of the moment — the refreshWalk coalescing
    pattern (v1.193) one level up. Stage 1 measured stop → apply → start rebuilding the walk screen twice:
    stop's refresh drew the old groove, then start's redrew the new one, all inside one tap. Now stop's
@@ -359,9 +333,11 @@ function refresh() {
   $('#bRec').hidden = true;
   $('#bMix').hidden = true;
   $('#songTabs').hidden = !track;
+  /* UI audit Phase 5: UNDO lives on the SONG screens too (its stack is songUndo's) */
+  $('#bSongUndo').hidden = !track;
+  if (track) songUndoDraw();
   $('#bNew').hidden = true;
   songTabsUI();
-  $('#deck').hidden = walk || track;
   /* v0.231: song mode shapes the arrangement, no live pads */ $('#bar2').hidden = false;
   document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
   if (walk) refreshWalk();
@@ -374,22 +350,7 @@ function refresh() {
     hb.src = document.getElementById('tilesrc-style').src; /* v1.796 the header ball wears the new ball art */
   }
 
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
-  $('#fxopts').style.visibility = S.tab === 'fx' ? 'visible' : 'hidden';
-  $('#bLatch').classList.toggle('on', S.latch);
-  document.querySelectorAll('#tgt button').forEach(b => b.classList.toggle('on', b.dataset.g === curScene().target));
   refreshBlocks();
-  if (S.tab === 'vox')
-    document.querySelectorAll('.vx').forEach(b => {
-      const v = S.vox[+b.dataset.i];
-      b.classList.toggle('full', !!v.buf);
-      b.textContent = '';
-      b.append(
-        document.createTextNode('HOOK ' + (+b.dataset.i + 1)),
-        el('small', '', v.buf ? (v.loop ? 'loops ' + v.loop + ' bar' : 'tap to fire') : 'record or load')
-      );
-    });
-  drawFx();
 }
 
 function sizeCanvases() {
@@ -520,8 +481,11 @@ function refreshBlocks() {
   }
   $('#blkName').textContent = B.name;
   $('#blkInfo').dataset.pack = '';
+  /* UI audit Phase 5 (2026-12-21): the header names the pack in use — your pick, or the
+     default (it said PICK A PACK while a full arrangement already played, §22.1) */
+  const pkU = typeof packInUse === 'function' ? packInUse() : curPack();
   $('#blkInfo').textContent =
-    (curPack() ? curPack().n : 'PICK A PACK') +
+    (pkU ? pkU.n + (curPack() ? '' : ' · DEFAULT') : 'PICK A PACK') +
     (!S.auto && S.qBlk != null
       ? ' · next: ' + BLOCKS[S.qBlk].name
       : ''); /* v1.0: the pack name opens the pack sheet; the song strip shows where you are */
@@ -548,8 +512,10 @@ function enterTrack() {
   S.mode = 'track';
   /* v1.459 the song pack is picked here now (no PACK step on BUILD): a groove without one opens the pack picker on the way in */
   /* v1.485 the way into a song starts on the PACK tab. v1.490 (handoff: TO SONG landed on MIX, the SONG button on ARRANGE): coming in
-     from BUILD always lands the same way, on ARRANGE (or PACK without a pack) */
-  if (fresh) S.songView = S.pack ? 'arr' : 'pack';
+     from BUILD always lands the same way, on ARRANGE (or PACK without a pack).
+     UI audit Phase 5 (2026-12-21): with a default pack in use (packInUse) the song is whole
+     without a pick, so entering SONG always lands on ARRANGE; the PACK tab is one tap away. */
+  if (fresh) S.songView = 'arr';
   /* v1.0: coming into SONG always starts at the top: the first tile is selected, LOOP TILE is off, and if music was playing the song restarts cleanly from bar 1 of the intro */
   if (fresh) {
     try {
@@ -587,6 +553,7 @@ function enterTrack() {
   refresh();
   sizeLater();
   saveSoon();
+  if (fresh && typeof songHint === 'function') songHint(); /* UI audit Phase 5: one unseen song shortcut, said once */
 }
 /* the simple MIXER: mute, solo and level for every part */
 /* ---------- v0.234 SONG MODE: three tabs. ARRANGE (blocks + block settings), MIX (a level, ON/OFF and SOLO per part), MASTER (the sound of the whole track) ---------- */
@@ -598,6 +565,8 @@ function songTabsUI() {
   const arr = v === 'arr' || S.mode !== 'track';
   $('#blocks').hidden = !arr;
   $('#blkPanel').hidden = !arr;
+  const pp = $('#patPanel');
+  if (pp) pp.hidden = !arr;
   /* v1.485 PACK and MOMENTS are full screen: no block header there */
   /* v1.818 the pack bar sits on every song tab once there is a pack (it was ARRANGE and MIX only) */
   $('#blkHead').classList.toggle('sshide', !arr && v !== 'mix' && !S.pack);
@@ -619,7 +588,9 @@ function songViewDraw() {
   else if (S.songView === 'mst') masterView(box);
   else if (S.songView !== 'arr') mixView(box);
 }
-const MIXP = [...PL, 'smp', 'vox'];
+/* UI audit Phase 2 (2026-12-21): the MIX board lists the layers in step order (the walk's order),
+   VOCALS and SAMPLE last — not the band-list order, which put percussion second */
+const MIXP = ['drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'smp'];
 const MIXL = { smp: 'SAMPLE', vox: 'VOCALS' };
 function mixDb(p) {
   return p === 'smp'
@@ -702,10 +673,17 @@ function mixFoot() {
    Every slider shows its value and snaps to centre. v1.751: centre is the REFERENCE TUNE,
    not neutral — applyMaster deliberately runs BASS -2 dB and AIR -5 dB at centre (the v1.0
    mastering match), and the readouts now show the dB actually applied instead of 0.0 */
+/* UI audit Phase 3 (2026-12-21): AIR runs −6 to +4 dB — it could only darken before (its top
+   was the reference itself). The centre stays the reference tune (−5 dB), so the scale is
+   kinked at the middle: 1 dB of travel below centre, 9 dB above. Old grooves are mapped on
+   load (knobV2 in 46f-grooves.js) so their saved dB survives; AIR_OLD is the TODAY A/B
+   switch (airrange items) that puts the old curve back */
+let AIR_OLD = false;
+const airDb = v => (v <= 0.5 ? -5 - (0.5 - v) * 2 : -5 + (v - 0.5) * 18);
 const MST_SLIDERS = [
   ['loud', 'LOUDNESS', v => ((v - 0.5) * 12).toFixed(1) + ' dB', 0.5],
   ['bass', 'BASS', v => ((v - 0.5) * 12 - 2).toFixed(1) + ' dB', 0.5],
-  ['air', 'AIR', v => ((v - 0.5) * 10 - 5).toFixed(1) + ' dB', 0.5],
+  ['air', 'AIR', v => airDb(v).toFixed(1) + ' dB', 0.5],
   ['width', 'WIDTH', v => Math.round(v * 100) + '%', 0.5],
   ['pump', 'PUMP', v => Math.round(v * 100) + '%', 0.2],
   ['tape', 'GRIT', v => Math.round(v * 100) + '%', 0.3],
@@ -1005,18 +983,26 @@ function mstSet(k, v) {
   applyMaster();
   saveSoon();
 }
+/* the master volume applyMaster aims at. The exports scale their stems by it; they must not read M.master.gain.value, which on
+   a fresh offline engine is still the node's construction value (0.31) until the render runs the ramp: that made the fast
+   export's stems ~2.5 dB hotter than the mix and than a real-time export (test fast_export_matches_real_time, 2026-12-19) */
+function masterGainWant() {
+  return 0.28 * Math.pow(10, ((mst('loud') - 0.5) * 12 + mixc('trim')) / 20) /* MIX VOICING: loudness-matched to the mix as it was */;
+}
 function applyMaster() {
   if (!ctx || !M.master) return;
   const t = ctx.currentTime;
   /* v1.0 mastering (matched to the reference songs): 3 dB more into the limiter, the lows 2 dB and the air 5 dB down at the knobs' centre */ M.master.gain.setTargetAtTime(
-    0.28 * Math.pow(10, ((mst('loud') - 0.5) * 12 + mixc('trim')) / 20) /* MIX VOICING: loudness-matched to the mix as it was */,
+    masterGainWant(),
     t,
     0.05
   );
   if (M.mBass) M.mBass.gain.setTargetAtTime((mst('bass') - 0.5) * 12 - 2 + mixc('bassShelf'), t, 0.05);
   /* v1.0 reference check (23 songs): the top end measured hot, so AIR runs -5 dB at centre
-     (the readout shows the applied value; an old comment here claimed centre was 0 dB) */ if (M.air)
-    M.air.gain.setTargetAtTime((mst('air') - 0.5) * 10 - 5, t, 0.05);
+     (the readout shows the applied value; an old comment here claimed centre was 0 dB).
+     UI audit Phase 3: airDb stretches the top to +4 (see MST_SLIDERS); AIR_OLD is the TODAY
+     A/B switch and restores the old −10..0 curve for its items only */ if (M.air)
+    M.air.gain.setTargetAtTime(AIR_OLD ? (mst('air') - 0.5) * 10 - 5 : airDb(mst('air')), t, 0.05);
   if (M.widen) M.widen.gain.setTargetAtTime((0.3 * mst('width')) / 0.5, t, 0.05);
 }
 /* v0.237: one list of everything a song keeps (SONG_KEYS) plus a few app settings, saved and restored the same way */

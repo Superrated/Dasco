@@ -36,6 +36,8 @@ const SGT_OPEN = {
 };
 const KNOB_D = {
   BUSY: 'More notes, more motion; fewer notes, more room for the others.',
+  MUTATE:
+    'Happy accidents on purpose: a dropped beat, a moved note, an odd accent — higher up, a passing note off the line that lands back on the chord. Same setting, same accident every loop; back to zero and the card plays as written.',
   PUSH: 'Pushed notes land just before the beat and pull the groove forward.',
   WALK: 'Walking notes step between the chord tones.',
   OCTAVE: 'Lower sits under the band, higher cuts through.',
@@ -54,9 +56,10 @@ const KNOB_D = {
   VOICE: 'How the chord notes are spread: close and warm, or wide and open.',
   ATTACK: 'How fast each note starts: soft swell or sharp hit.',
   TONE: 'The colour of the sound.',
-  EVOLVE: 'The sound slowly changes over the song.',
+  PEAK: 'A ring at the edge of the filter. Turn it up, then move FILTER or the LFO for a filter sweep.',
   RING: 'How long the strings ring after each stroke.',
-  WAH: 'The wah opens and closes with the strokes.',
+  WAH: 'How far the wah sweeps open as the guitar plays.',
+  SYNC: 'The wah opens and closes with every stroke: wakka-wakka.',
   FILLS: 'Little runs at the end of a phrase.',
   CHORUS: 'Thickens the sound, slightly wobbly.',
   PHASER: 'That swirling 70s whoosh.',
@@ -68,6 +71,7 @@ const KNOB_D = {
   LAYER: 'A second layer under the main sound.',
   RUNS: 'Quick runs into the next phrase.',
   WIDTH: 'Narrow in the middle or wide across the speakers.',
+  VOICING: 'How open the chord sits: close together, open, or wide with the octave on top.',
   MOTION: 'Long string notes stay still, lean a step and back, or climb and come back.',
   HATS: 'How loud the hi-hats sit.',
   CONGAS: 'How loud the hand drums sit.',
@@ -110,8 +114,8 @@ const TWEAK_L = {
   ],
   hstr: [
     'Strings on the bench. STYLE ▾ for a different move.',
-    'Shape the strings. WIDTH spreads them across the speakers.',
-    'Keep the strings light. They should frame the hook, not fight it.'
+    'Shape the answer. VOICING opens the chord up, from close to wide with the octave.',
+    'Keep the answer light. It should frame the hook, not fight it.'
   ]
 };
 function tweakLine(p) {
@@ -155,9 +159,9 @@ function bandTip(p) {
     ]);
   if ((p === 'keys' || p === 'bass') && on('keys') && on('bass') && S.bassFollow === false)
     return rnd([
-      'The chords move, the bass holds the root. Hypnotic. Or switch CHORDS to FOLLOWS on the bass screen.',
+      'The chords move, the bass stays on the root. Hypnotic. Or set OVER CHORDS to ⇅ RIDES on the bass screen.',
       'Bass is staying put while the chords change. On purpose? Then keep it.',
-      'Chords are moving, the bass is not. Set CHORDS to FOLLOWS on the bass if it rubs.'
+      'Chords are moving, the bass is not. Set OVER CHORDS to ⇅ RIDES on the bass if it rubs.'
     ]);
   if (['vox', 'sample', 'feel', 'pack'].includes(p) && !cur.lead && !S.tipHook) {
     S.tipHook = 1;

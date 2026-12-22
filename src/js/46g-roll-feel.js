@@ -6,13 +6,14 @@ const ROLL_ROWS = {
     ['CLAP', e => e.cp],
     ['HAT', e => e.ch || e.ph],
     ['OPEN', e => e.oh || e.ho],
-    ['RIDE', e => e.rd || e.rim]
+    ['RIM', e => e.rim || e.rd] /* RIDE OUT (2026-12-20): this row is the rim; an old saved ride shows here too and the label says so */
   ],
+  /* 2026-12-20: the editor's lane names and order (MINE_W.perc), so the two pictures read alike */
   perc: [
-    ['HI', e => e.hi],
-    ['LO', e => e.lo],
+    ['HIGH', e => e.hi],
+    ['LOW', e => e.lo],
+    ['SHAKER', e => e.sh],
     ['BELL', e => e.cb],
-    ['SHAKE', e => e.sh],
     ['TAMB', e => e.tb]
   ]
 };
@@ -71,7 +72,9 @@ function rollNotes(p, src) {
     } else if (p === 'lead') {
       /* v1.833 chord notes the way they play (hookCPitch: the keypad's colour notes, ⚓ pinned notes on the home chord),
          drawn in the roll's own register (G below middle C) */
-      const cc = e.anch ? wcOf(e) : c,
+      /* STAYS / RIDES: a staying hook is drawn at the pitch it is scored at, over the home chord (the pass may still
+         land a strong note on the sounding chord; that is decided at emission, not drawn) */
+      const cc = e.anch ? wcOf(e) : !RIDES_OLD && !leadRides() ? S.slots[0] : c,
         rollC = (q, k) => hookCPitch(q, k) + chordTone(k, q.c, 55) - chordTone(k, q.c, 50);
       const m =
         e.c != null
@@ -108,8 +111,10 @@ function rollNotes(p, src) {
         m: fm + 12 * kn('lead', 'oct', 0),
         v: 1
       });
-    } else if (p === 'keys')
-      voiceNotes(chordNotes(c, 55), e.inv, e.open).forEach(m => out.push({ s, len: e.len || 1, m, v: e.v || 0.8 }));
+    } else if (p === 'keys') {
+      if (!(S.keysRock && !src && rockOn(s >> 4)))
+        voiceNotes(chordNotes(c, 55), e.inv, e.open).forEach(m => out.push({ s, len: e.len || 1, m, v: e.v || 0.8 }));
+    }
     else if (p === 'chank' && e.ln != null)
       out.push({
         s,
@@ -147,9 +152,49 @@ function rollNotes(p, src) {
     const H = hookOf(S.players.lead && S.players.lead.f);
     if (H && H.shadow) return rollNotes('bass').map(n => ({ ...n, m: n.m + 24 })); /* v1.632 shadow roll */
   }
+  /* ROCKS OVER THE BASS (50o-keys-rock.js): a rocking bar shows the rock's own figure, as it plays */
+  if (p === 'keys' && S.keysRock && !src)
+    for (let b = 0; b < 4; b++)
+      if (rockOn(b))
+        rockFig().forEach(([st, sh, len]) =>
+          rockShape(slotAt(b), st === 15 && !rockOn(b + 1) ? 'H' : sh).forEach(m => out.push({ s: b * 16 + st, len, m, v: 0.8 }))
+        );
   return out;
 }
 let ROLL_MINE = null;
+/* The drums roll also shows what the knobs add at play time (PLAY.drums, 50-sequencer.js), dimmed: the UI pass rule, written
+   notes solid, knob-added notes faint (Wim 2026-12-20: ghosts, open hats and fills did not show). Same rules as the player:
+   GHOSTS quiet snares around the backbeats, OPEN HATS on the offbeats (and between them when washy), FILLS the last three
+   16ths of every 8th / 4th / 2nd bar. Only where the written beat has none. Returns { rowIndex: [[step, velocity]] }. */
+function drumKnobHits(pat) {
+  const out = { 1: [], 4: [] },
+    gk = kn('drums', 'ghost', 0),
+    ok = kn('drums', 'ohat', 0),
+    fl = kn('drums', 'fills', 0),
+    fN = fl < 0.35 ? 8 : fl < 0.7 ? 4 : 2,
+    fR = fN === 2 ? 1 : 3;
+  for (let s = 0; s < 64; s++) {
+    const e = pat[s] || {},
+      bs = s % 16,
+      bar = s >> 4;
+    if (fl >= 0.04 && bar % fN === fR && bs >= 13 && !e.sn) {
+      out[1].push([s, 0.45 + 0.1 * (bs - 12)]);
+      continue;
+    }
+    if (gk >= 0.04 && !e.sn && !e.cp && !e.gh) {
+      const gs = bs === 3 || bs === 11 ? 1 : bs === 7 || bs === 15 ? 0.7 : bs === 14 || bs === 6 ? 0.5 : 0,
+        need = gs === 1 ? 0.04 : gs === 0.7 ? 0.35 : 0.7;
+      if (gs && gk >= need) out[1].push([s, (0.1 + 0.12 * gk) * gs]);
+    }
+  }
+  if (ok >= 0.04)
+    for (let s = 0; s < 64; s++) {
+      const e = pat[s] || {},
+        bs = s % 16;
+      if (!e.oh && !e.ho && (bs % 4 === 2 || (ok >= 0.7 && bs % 4 === 3))) out[4].push([s, bs % 4 === 2 ? 0.3 + 0.55 * ok : 0.25]);
+    }
+  return out;
+}
 function drawRoll() {
   const cv = $('#roll');
   if (!cv || !cv.width) return;
@@ -185,17 +230,30 @@ function drawRoll() {
   if (ROLL_ROWS[p]) {
     const R = ROLL_ROWS[p],
       rh = H / R.length,
-      pat = patFor(p, 'A');
+      pat = patFor(p, 'A'),
+      extra = p === 'drums' ? drumKnobHits(pat) : {};
     ROLLV = { p, rows: R.length };
     R.forEach(([l, f], i) => {
-      g.fillStyle = '#bfae9a';
-      g.fillText(l, 3 * d, (i + 0.5) * rh);
+      g.fillStyle = typeof KP_LANE_COL !== 'undefined' ? KP_LANE_COL[i % KP_LANE_COL.length] : '#bfae9a';
+      g.fillText(l === 'RIM' && pat.some(e => e && e.rd) ? (pat.some(e => e && e.rim) ? 'RIM/RD' : 'RIDE') : l, 3 * d, (i + 0.5) * rh);
+      /* knob-added hits (drums): faint fill and a thin outline, under the written ones */
+      const lc = typeof KP_LANE_COL !== 'undefined' ? KP_LANE_COL[i % KP_LANE_COL.length] : col; /* the editor's lane colour */
+      for (const [s, v] of extra[i] || []) {
+        g.globalAlpha = 0.18 + 0.3 * v;
+        g.fillStyle = lc;
+        g.fillRect(X(s) + d, i * rh + rh * 0.3, sw - 2 * d, rh * 0.4);
+        g.globalAlpha = 0.55;
+        g.strokeStyle = lc;
+        g.lineWidth = d;
+        g.strokeRect(X(s) + d, i * rh + rh * 0.3, sw - 2 * d, rh * 0.4);
+      }
+      g.globalAlpha = 1;
       for (let s = 0; s < N64; s++) {
         const e = pat[s],
           v = e ? f(e) || 0 : 0;
         if (!v) continue;
         g.globalAlpha = 0.35 + 0.65 * v;
-        g.fillStyle = col;
+        g.fillStyle = lc;
         g.fillRect(X(s) + d, i * rh + rh * 0.18, sw - 2 * d, rh * 0.64);
         if (e.lock) {
           g.globalAlpha = 1;
@@ -285,7 +343,7 @@ function drawRoll() {
         /* on a dark pill (the keys chord-name treatment) so high notes
            running under the legend stay readable */
         const lt = N.some(n => n.mv)
-          ? '◆ CREAM NOTES ARE MOVED BY FOLLOW'
+          ? '◆ CREAM NOTES RIDE THE CHORDS' /* the follow vocabulary (UI audit Phase 1): rides, as on the chips */
           : 'NO NOTE NEEDS TO MOVE OVER THESE CHORDS';
         g.font = `700 ${11 * d}px 'Barlow Condensed',sans-serif`;
         g.textAlign = 'left';
@@ -313,18 +371,29 @@ function drawRoll() {
   }
   /* v1.0: the chords' roll names each bar's chord */
   if (p === 'keys') {
-    g.font = `700 ${11 * d}px 'Barlow Condensed',sans-serif`;
+    /* v1.974 with the CHORDS row gone these names are the chord buttons: bigger pills with a ▾ */
+    const tap = typeof CHORD_ROW !== 'undefined' && !CHORD_ROW;
+    g.font = `700 ${(tap ? 13 : 11) * d}px 'Barlow Condensed',sans-serif`;
     g.textAlign = 'left';
     g.textBaseline = 'top';
     for (let k = 0; k < 4; k++) {
-      const n = chordName(slotAt(k)) + (S.chordRate === 2 ? ' / ' + chShort(slotAt(k + 4)) : '');
-      g.fillStyle = 'rgba(29,20,24,.75)';
-      g.fillRect(X(k * 16) + 2 * d, 2 * d, g.measureText(n).width + 6 * d, 13 * d);
+      const n = chordName(slotAt(k)) + (S.chordRate === 2 ? ' / ' + chShort(slotAt(k + 4)) : '') + (tap ? ' ▾' : '');
+      g.fillStyle = tap ? 'rgba(29,20,24,.88)' : 'rgba(29,20,24,.75)';
+      const pw = Math.min(g.measureText(n).width + (tap ? 10 : 6) * d, 16 * sw - 4 * d),
+        ph = (tap ? 18 : 13) * d;
+      g.fillRect(X(k * 16) + 2 * d, 2 * d, pw, ph);
+      if (tap) {
+        g.strokeStyle = 'rgba(243,230,208,.35)';
+        g.lineWidth = 1 * d;
+        g.strokeRect(X(k * 16) + 2.5 * d, 2.5 * d, pw - 1 * d, ph - 1 * d);
+      }
       g.fillStyle = '#f3e6d0';
-      g.fillText(n, X(k * 16) + 5 * d, 3 * d);
+      g.fillText(n, X(k * 16) + (tap ? 7 : 5) * d, (tap ? 4 : 3) * d);
     }
     g.textBaseline = 'middle';
   }
+  /* v1.972 FILTER LFO: its curve over the notes, the filter you hear */
+  lfoDrawOver(g, W, H, L, X, d, p);
   if (S.playing && S.ui.s >= 0) {
     g.fillStyle = '#f3e6d0';
     g.fillRect(X(S.ui.s % 64), 0, Math.max(2, 1.5 * d), H);

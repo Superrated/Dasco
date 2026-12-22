@@ -198,7 +198,7 @@ function smpWav() {
         .replace(/[^a-z0-9 _-]+/gi, '')
         .trim()
         .slice(0, 32) || 'loop';
-    saveFile(makeWav([i16(L)], [i16(R)], sr), 'disco-dasco-' + nm + '.wav')
+    saveFile(makeWav([i16(L)], [i16(R)], sr), 'groove-' + nm + '.wav')
       .then(() => sgtSay('Saved: ' + nm + '.wav'))
       .catch(e => sgtSay(e && e.code === 'declined' ? 'Not saved.' : 'Could not save the file here.'));
   };

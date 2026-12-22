@@ -22,7 +22,7 @@ export function register(t) {
         app,
         `(()=>{${SETUP}${PLAN}const out=[];
           for(const id of ['f40','f56','f30']){grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES[id])),name:''});stop();S.walk.step=WALK.length-1;tnResetAB();
-            LOCKPASS_OFF=true;const a=plan();LOCKPASS_OFF=false;const b=plan();
+            /* both sides start from the same cold band memory (the guitar's last chord, the last lead note ...): since start() empties SOUNDING (2026-12-21) nothing else carries over, so a and b differ by the lock pass alone */LOCKPASS_OFF=true;rfitMemLoad(rfitMemCold());const a=plan();LOCKPASS_OFF=false;rfitMemLoad(rfitMemCold());const b=plan();
             const D=S.players.drums.pat,kick=s=>!!(D[s%D.length]&&D[s%D.length].k);
             const row={id,parts:{}};
             for(const p of Object.keys(LOCK_PULL)){const A=a[p]||[],B=b[p]||[];

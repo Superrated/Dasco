@@ -185,10 +185,41 @@ judged). Only in walk mode with drums and bass picked.
   ships: the stage 3 rules, the glue): `rfhook-live` (philly 11), `rfhook-boogie` (philly 32), `rfhook-italo` (philly 13),
   `rfhook-french` (paris 23). A strings card made from the hook follows whichever hook plays (said in the question).
 
-**Step 3, next: REDEAL ON RETURN** (`47d-redeal.js`): on a return to a layer the dealer makes ~12 candidates, the judge
-scores each against all the other chosen layers (`rfitCapture` with the card put on; a per-part `rfitPut*` like
-`rfitPutHook`), the best 3 show, the chosen card stays 4th (Wim). The hook first; the other parts need their own put
-(applyCard's state for that part) and a check that the capture stays clean for them (the guard's pattern).
+**Step 3, DONE on beta (2026-12-21): REDEAL ON RETURN, judged for the other parts** (`47i-rfit-parts.js`,
+`RFIT_REDEAL_OFF`): on a NEW CARDS redeal of the keys, guitar, strings or bass, the top 12 candidates are put on the part
+inside `rfitCapture` with the whole band standing (`rfitPutPart`: applyCard's state per part, tone vars included),
+scored by `rfitScore`, and their rank moves by 6 x (score - the judged mean) — the hook's shape, the redeal's own
+budget (12 / 1500 ms, live deals only; seeded deals plan all). First deals are NOT judged for these parts (stage 3
+steers those). A kept, pinned, locked or written part is never redealt, and no note is rewritten.
+- **Numbers** (`tools/lab/rfredeal.mjs`, 40 grooves, a fresh app per arm — see the method note below): keys judge
+  score 0.597 -> 0.778, semitone-clash share 0.096 -> 0.081, top card changed 29/40; guitar 0.562 -> 0.680, clash
+  0.116 -> 0.111, 20/39; strings 0.503 -> 0.552, clash 0.071 -> 0.084, 13/39. Rank time ~460 ms a part on the bench
+  (hook judge ~400 ms), the whole redeal ~500-580 ms. Scorecard vs v2.019: +0.0 everywhere (redeals are not dealt
+  grooves). Guard `tools/harness/tests/record-fit-redeal.test.mjs`: captures leave no trace (all four parts), judged
+  tops outscore blind tops, the TODAY items single-change.
+- **Method note (verify the checker)**: the first census restored a snapshot between arms in one app; a blind-vs-blind
+  control still changed the top card 8/8 per part with score deltas up to +0.21 — a redeal mutates deal memory a
+  snapshot does not put back. The census and the guard's ranking test now run one fresh app per arm, and the TODAY
+  guard compares both sides restored from their caches (a restored-vs-live diff re-plans parts the deal never
+  touched). The followers a single change may carry are named in the guard: a keys card brings the progression (the
+  hook and strings play their cards over it), and the keys are planned answering the guitar.
+- **THE BASS JOINS, REDEAL ONLY (2026-12-21, Wim: "add the bass to judged redeal only — leave first deals as
+  they are").** Its deal score is NaN: `fitScoreIn`'s register-lane table (`47-groove.js`) has no bass entry, so
+  a judge boost added to NaN moved nothing (judged bass redeal before: top changed 0/40). The wider repair (a
+  working bass score on first deals too) was measured in the bass-lane prep — it changes nearly every first
+  deal (35/36 tops) — and Wim declined it. So the lane exists only inside a judged bass redeal: `RFIT_BASS_LANE`
+  in `47-groove.js`, lent by `stepCandidates` for the mint and by `stepRank` for the final re-score (38, the
+  dealt and candidate median), restored after each; `bass` joins `RFIT_REDEAL_PARTS`. Proof: first deals
+  byte-identical to v2.028 (60 seeded deals, offers + picks for every part, diffed against a base tree);
+  census bass judge score 0.564 -> 0.673, clash 0.103 -> 0.090, top changed 36/40, rank ~484 ms (keys / guitar /
+  strings re-measured unchanged). The guard pins the scope (first-deal bass scores stay NaN, the lane is null
+  after any deal). Honesty note: the bass's judged side is a bundle — the whole `fitScoreIn` stack ranks the
+  redeal pool for the first time AND the judge scores the best few; the other parts isolate the judge alone.
+- **TODAY** group RECORD FIT, kind `rfredeal` (side A judged, side B blind; both sides mint the same candidates,
+  only the ranking differs): `rfredeal-keys` (munich 4, FRENCH: TENSION -> MOODY), `rfredeal-chank` (philly 5,
+  COSMIC: ON THE AND -> STAB & SPACE), `rfredeal-hstr` (philly 2, ITALO: BORROWED -> COUNTERS THE HOOK),
+  `rfredeal-bass` (munich 5, COSMIC: TIGHT FUNK 8 -> STRUT GROOVE 13; its question names the bundle above).
+  Seeds by `tools/lab/rfredeal-find.mjs` through the real tnSetup. Next: Wim's ear.
 
 ## Later
 

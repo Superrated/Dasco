@@ -513,7 +513,7 @@ function dbgReport() {
     phone = (ua.match(/\(([^)]+)\)/) || [0, ua])[1].slice(0, 70),
     A = ctx;
   return [
-    'DISCO DASCO v' + VERSION + ' · ' + new Date().toLocaleString(),
+    'GROOVE v' + VERSION + ' · ' + new Date().toLocaleString(),
     'Phone: ' + phone,
     'Screen: ' + innerWidth + '×' + innerHeight + ' @' + (devicePixelRatio || 1).toFixed(1),
     'Engine: ' +

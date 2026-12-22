@@ -68,7 +68,7 @@ export function register(t) {
           let sd=777;const keep=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;
           let ways=0,n=0,ans=0,spaced=0,br=0,brOk=0;try{for(let k=0;k<6;k++){const D=dealPass('hstr');n++;ways+=D.filter(c=>c.f&&['answer','hold','shadow','trade','run','stabs','with','counter','brass','keys','lick','arp'].includes(c.f.fromHook)).length;
             D.forEach(c=>{if(c.f&&c.f.fromHook==='brass'){br++;if(c.snd==='pbrstab')brOk++}if(c.f&&c.f.fromHook==='answer'){ans++;if(c.f.space&&TALK_SPACE[c.f.space])spaced++}})}}finally{Math.random=keep}
-          const it=TODAY.filter(x=>(x.kind==='answay'||x.kind==='ansstep')&&!x.id.startsWith('seat-')&&!x.id.startsWith('glue-')).map(x=>({id:x.id,grv:!!TODAY_GROOVES[x.grv],fresh:TODAY_FRESH_USED.includes(x.grv),off:x.off||null,way:x.str.fromHook}));
+          const it=TODAY.filter(x=>(x.kind==='answay'||x.kind==='ansstep')&&!x.id.startsWith('seat-')&&!x.id.startsWith('glue-')&&!x.id.startsWith('gramans-')).map(x=>({id:x.id,grv:!!TODAY_GROOVES[x.grv],fresh:TODAY_FRESH_USED.includes(x.grv),off:x.off||null,way:x.str.fromHook}));
           const seats=TODAY.filter(x=>x.id.startsWith('seat-')).map(x=>({id:x.id,ok:(!x.off||x.off==='parked')&&!!TODAY_GROOVES[x.grv]&&TODAY_FRESH_USED.includes(x.grv)&&ANS_SEATS.includes(x.str.fromHook)}));
           const every=Object.keys(ANS_WORLD).filter(w=>ANS_WORLD[w].ways).filter(w=>w!=='cosmic').map(w=>ANS_SEATS.every(k=>ANS_WORLD[w].ways.includes(k)));
           const snds=ANS_SEATS.map(k=>!!STRP[STR_HOOK[k].snd]);
@@ -80,7 +80,7 @@ export function register(t) {
     );
     assert.equal(r.label, 'ANSWER');
     /* THE SEATS (stage 4): BRASS STABS brings its own sound, on the strings' voices; the dealt side gets the groove's back */
-    assert.deepEqual(r.seats.map(x => x.id), ['seat-brass-f25-live', 'seat-brass-f32-italo', 'seat-keys-f27-french', 'seat-lick-f4-live', 'seat-arp-f31-live']);
+    assert.deepEqual(r.seats.map(x => x.id).sort(), ['seat-arp-f107-italo', 'seat-arp-f110-italo', 'seat-arp-f31-live', 'seat-brass-f25-live', 'seat-brass-f32-italo', 'seat-keys-f27-french', 'seat-lick-f4-live']); /* sorted: TODAY puts the queued items first, so the order moves with TODAY_NOW */
     assert.ok(r.seats.every(x => x.ok), 'the seat items play fresh grooves listed as used');
     assert.ok(r.br > 0 && r.brOk === r.br, `BRASS STABS is dealt in LIVE and always with its own sound (${r.brOk} of ${r.br})`);
     assert.ok(r.every.every(Boolean), 'every seat can be dealt in every style');

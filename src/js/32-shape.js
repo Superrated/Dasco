@@ -138,7 +138,12 @@ function attOn(p, t) {
   }
 }
 /* strings: attack, length and tone go into each note */
-const strAtt = base => Math.max(base, attSecs('hstr'));
+/* UI audit Phase 3: a negative ATTACK amount (the dial left of centre) shortens the bow below
+   the sound's own attack, down to a fifth of it; a positive one raises the floor to the swell */
+const strAtt = base => {
+  const a = kn('hstr', 'att', 0);
+  return a < 0 ? base * (1 + 0.8 * a) : Math.max(base, attSecs('hstr'));
+};
 const strReg = base => clamp(base + 0.3 * toneT('hstr') + 0.25 * ((S.evoNow && S.evoNow.hstr) || 0), 0.05, 0.98);
 
 /* ---------- EVOLVE, every bar ---------- */
@@ -174,7 +179,9 @@ function storyCents(p, pr, st) {
 }
 /* the knob's own movement, in cents */
 function knobCents(p, bar) {
-  const m = p === 'bass' || p === 'chank' ? 'off' : evoMode(p);
+  /* v1.979: the EVOLVE / DRIFT knob is folded into the FILTER LFO (46j-lfo.js evoMigrate); a groove still carrying it is
+     moved there on load, so this stays silent */
+  const m = 'off';
   if (m === 'off') return 0;
   if (m === 'breathe') return 1100 * Math.sin((2 * Math.PI * bar) / 4) - 250;
   if (m === 'open up') {
@@ -194,6 +201,9 @@ function evoTick(t, barDur) {
     if (p === 'drums' || !M.lpf[p]) return;
     const c = knobCents(p, bar) + storyCents(p, pr, st);
     S.evoNow[p] = clamp(c / 2400, -1, 1);
+    /* PEAK: a knob value restored without its knob (undo, ANOTHER, a groove's settings) lands by the next bar */
+    const q = lpfQ(p);
+    if (Math.abs(M.lpf[p].Q.value - q) > 0.01) M.lpf[p].Q.setTargetAtTime(q, t, 0.03);
     const d = M.lpf[p].detune;
     try {
       d.cancelScheduledValues(t);
@@ -234,6 +244,21 @@ function sndKnobs(p, add) {
     k('pick', 'PICK', kn(p, 'bright', 0.5), v => (v < 0.3 ? 'fingers' : v < 0.65 ? 'pick' : 'hard pick'));
     /* v1.165 DRIVE took DOUBLE's place (still four knobs; each sound keeps its own double): how hard the guitar hits its amp, clean to dirty, the level stays put */
     k('drive', 'DRIVE', 0.5, v => (v < 0.15 ? 'clean' : v < 0.4 ? 'warm' : v < 0.6 ? 'as made' : v < 0.85 ? 'crunch' : 'dirty'));
+    /* UI audit Phase 2 (2026-12-21): AMP is a knob, like the chords' AMP knob — the guitar wore it
+       as a chip while the chords wore a knob for the same job. Same store (S.gtrAmp), same four
+       rigs, stepped; the panel chip is gone */
+    const AK = Object.keys(GTR_AMPS),
+      ampK = add(
+        'AMP',
+        () => Math.max(0, AK.indexOf(S.gtrAmp || GTR_AMP_RIG[S.gtrSnd || ''] || 'tube')) / (AK.length - 1),
+        v => {
+          S.gtrAmp = AK[Math.round(v * (AK.length - 1))];
+          if (ctx) applySounds();
+          saveSoon();
+        },
+        () => (GTR_AMPS[S.gtrAmp] || GTR_AMPS[GTR_AMP_RIG[S.gtrSnd || ''] || 'tube']).n.replace(/^AMP: /, '')
+      );
+    if (ampK && typeof ampK === 'object') ampK.steps = AK.length;
     return;
   }
   if (p === 'bass') {
@@ -253,7 +278,8 @@ function sndKnobs(p, add) {
       'SLIDE',
       () => kn(p, 'glide', 0),
       v => setKn(p, 'glide', v),
-      v => (v < 0.03 ? 'off' : v < 0.45 ? 'a few' : v < 0.8 ? 'some' : 'lots')
+      /* UI audit Phase 3: the words are evened out (50% and 75% both read 'some' before) */
+      v => (v < 0.03 ? 'off' : v < 0.3 ? 'a few' : v < 0.55 ? 'some' : v < 0.8 ? 'lots' : 'loads')
     );
     add(
       'WEIGHT',
@@ -349,32 +375,83 @@ function sndKnobs(p, add) {
     k('wow', 'WOW', 0.5, v =>
       v < 0.05 ? 'flat' : v < 0.4 ? 'soft' : v < 0.6 ? 'as made' : v < 0.85 ? 'bouncy' : 'wah'
     );
-    k('glide', 'GLIDE', 0, v => (v < 0.03 ? 'as made' : v < 0.4 ? 'a slide' : v < 0.75 ? 'slidey' : 'big swoops'));
-    k('layer', 'LAYER', 1, v => (v < 0.05 ? 'off' : v < 0.5 ? 'a little' : v < 0.9 ? 'blended' : 'full'));
+    /* UI audit Phase 3: GLIDE's home sits in the middle of the turn. The store stays the glide
+       amount itself (0..1; the engine reads it exactly as before, so old grooves sound the
+       same) — the dial centres on the hook role's own glide (HOOK_GLIDE: lines and melodies
+       slide as made), the left half takes glide away down to none, the right half adds to full.
+       A role with no glide of its own (home 0) keeps as made across its left half: there is
+       nothing to take away */
+    const gHome = () => (typeof HOOK_GLIDE !== 'undefined' && HOOK_GLIDE[hookRole()]) || 0,
+      gAmt = v => {
+        const h = gHome();
+        return v <= 0.5 ? h * (v * 2) : h + (1 - h) * (v * 2 - 1);
+      };
+    add(
+      'GLIDE',
+      () => {
+        const h = gHome(),
+          a = kn(p, 'glide', h);
+        return a <= h ? (h > 0 ? (0.5 * a) / h : 0.5) : 0.5 + (0.5 * (a - h)) / (1 - h || 1);
+      },
+      v => {
+        setKn(p, 'glide', Math.round(gAmt(v) * 1000) / 1000);
+        hookFx();
+      },
+      v => {
+        const h = gHome(),
+          a = gAmt(v);
+        return a <= 0.001
+          ? h > 0.001
+            ? 'none'
+            : 'as made'
+          : a < h * 0.8
+            ? 'a little'
+            : a <= Math.max(h * 1.25, 0.03)
+              ? 'as made'
+              : a < 0.4
+                ? 'a slide'
+                : a < 0.75
+                  ? 'slidey'
+                  : 'big swoops';
+      }
+    );
+    /* UI audit Phase 3: THICK's words evened out (the middle half of the turn read 'blended') */
+    k('layer', 'LAYER', 1, v => (v < 0.05 ? 'off' : v < 0.35 ? 'a little' : v < 0.65 ? 'blended' : v < 0.9 ? 'thick' : 'full'));
     k('chorus', 'CHORUS', P.cho || 0, v => (v < 0.03 ? 'off' : v < 0.35 ? 'subtle' : v < 0.65 ? 'Juno' : 'deep'));
     return;
   }
   if (p !== 'chank' || true)
     add(
       'ATTACK',
-      () => kn(p, 'att', 0),
-      v => setKn(p, 'att', v),
-      v =>
-        p === 'hstr'
-          ? v < 0.04
-            ? 'as made'
-            : v < 0.35
-              ? 'soft bow'
-              : v < 0.7
-                ? 'slow bow'
-                : 'big swell'
-          : v < 0.04
+      /* UI audit Phase 3 (2026-12-21): centre = as made. The store is a signed amount: 0 = the
+         sound's own attack, 0..1 adds the swell (attSecs — the old meaning, so old grooves
+         sound the same), −1..0 takes attack away: the strings' bow really shortens (strAtt
+         below); the chords' own hit is already instant, so their left half changes nothing
+         and honestly reads 'hard hit' all the way */
+      () => (kn(p, 'att', 0) + 1) / 2,
+      v => setKn(p, 'att', clamp(v * 2 - 1, -1, 1)),
+      v => {
+        const a = v * 2 - 1;
+        return p === 'hstr'
+          ? a < -0.6
+            ? 'snappy bow'
+            : a < -0.05
+              ? 'fast bow'
+              : a < 0.04
+                ? 'as made'
+                : a < 0.35
+                  ? 'soft bow'
+                  : a < 0.7
+                    ? 'slow bow'
+                    : 'big swell'
+          : a < 0.04
             ? 'hard hit'
-            : v < 0.35
+            : a < 0.35
               ? 'soft'
-              : v < 0.7
+              : a < 0.7
                 ? 'slow'
-                : 'big swell'
+                : 'big swell';
+      }
     );
   if (p !== 'chank')
     add(
@@ -399,10 +476,18 @@ function sndKnobs(p, add) {
     },
     v => (v < 0.38 ? TW[0] : v > 0.62 ? TW[1] : 'as made')
   );
+  /* v1.979 PEAK replaces EVOLVE (DRIFT is the FILTER LFO now; Wim: "find a fitting new knob to place instead"): the
+     resonance of the part's own filter (M.lpf[p].Q, 0.62 as before up to about 7.4). With FILTER or the LFO moving the
+     cutoff it gives the filter-house sweep; a biquad's Q costs nothing extra */
   add(
-    'EVOLVE',
-    () => kn(p, 'evo', 0),
-    v => setKn(p, 'evo', v),
-    v => EVO_MODES[Math.min(3, Math.floor(v * 4))]
+    'PEAK',
+    () => kn(p, 'reso', 0),
+    v => {
+      setKn(p, 'reso', v);
+      if (ctx && M.lpf && M.lpf[p]) M.lpf[p].Q.setTargetAtTime(lpfQ(p), ctx.currentTime, 0.03);
+    },
+    v => (v < 0.15 ? 'smooth' : v < 0.45 ? 'a hint' : v < 0.75 ? 'peaky' : 'squelchy')
   );
 }
+/* the part filter's resonance from the PEAK knob */
+const lpfQ = p => 0.62 * Math.pow(12, kn(p, 'reso', 0));

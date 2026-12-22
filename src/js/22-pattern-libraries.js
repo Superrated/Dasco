@@ -33,8 +33,6 @@ let PERC_T = null,
   PERC_G = null,
   PERC_FIT = null,
   BASS_LIB = null,
-  BASS_LIB_OLD = null,
-  BASS_LIB_NEW = null,
   GTR_LIB = null,
   GTR_LINES = null,
   KEYS_LIB = null,
@@ -47,11 +45,8 @@ function loadPatterns(d) {
   PERC_MAIN = d.PERC_MAIN;
   PERC_G = d.PERC_G;
   PERC_FIT = d.PERC_FIT;
-  /* THE BASS CARD REWRITE (2026-12-18): data/patterns.json carries the library as it was (BASS_LIB) and as rewritten
-     (BASS_LIB2); bassPatSet picks one (BASSPAT_OLD) */
-  BASS_LIB_OLD = d.BASS_LIB;
-  BASS_LIB_NEW = d.BASS_LIB2 || d.BASS_LIB;
-  BASS_LIB = BASSPAT_OLD ? BASS_LIB_OLD : BASS_LIB_NEW;
+  /* THE BASS CARD REWRITE (2026-12-18, Wim kept it): data/patterns.json's BASS_LIB is the rewritten library */
+  BASS_LIB = d.BASS_LIB;
   GTR_LIB = d.GTR_LIB;
   GTR_LINES = d.GTR_LINES;
   KEYS_LIB = d.KEYS_LIB;
@@ -62,7 +57,7 @@ function loadPatterns(d) {
 /* ---------- THE BASS CARD REWRITE (2026-12-18, Wim: fix all four leans, look at pinned notes for pedal bass) ----------
    Measured against the records (docs/listening/bass-cards-vs-corpus-2026-12-18.md) the cards leaned four ways: too many
    octave moves in LIVE, lines that never play beat one dealt in LIVE and ITALO, LIVE too root-heavy, ITALO too sparse and
-   long. The rewrite (BASS_LIB2 in data/patterns.json, same indexes, two lines appended to ITALO OCTAVES):
+   long. The rewrite (BASS_LIB in data/patterns.json, same indexes, two lines appended to ITALO OCTAVES):
    - STRUT GROOVE 1-12 and TIGHT FUNK 1, 3-10, 12-13: the rhythm cells stay, the octaves become fifths and sevenths below
      the root, thirds and passing notes, mostly off the beat (a slap line keeps one pop a bar or less);
    - OCTAVE DISCO 1, 5, 6, 11-14 and ONE-NOTE PUMP 2, 4, 6, 8: 8th-note pulses (about 8 short notes a bar), the octave on
@@ -70,22 +65,16 @@ function loadPatterns(d) {
    - AFTER THE KICK 2, 5, 8, 10, 15, OFFBEAT HOUSE 3, 9, 11, HOUSE BOUNCE 2, 5, 9: a short root on each downbeat (the
      "one and the offbeats" cell); the other kick-avoiding lines stay as they were, for HOUSE;
    - ITALO OCTAVES 10-11 (new, rest pool): the pump with its offbeats pinned to the home root (flag k, below).
-   The deal changes with it (BASS_WORLD_NEW, BASS_ONE_W) and LIVE has no automatic pedal bar any more (bassPedalBar,
-   00-core.js). BASSPAT_OLD = everything as it was; reset by tnResetAB. Old saved grooves need not keep
-   playing (Wim, 2026-12-17): a saved style + line plays the rewritten line. */
-let BASSPAT_OLD = false;
+   The deal changes with it (BASS_WORLD, BASS_ONE_W) and LIVE has no automatic pedal bar any more (bassPedalBar,
+   00-core.js). Wim kept the rewrite (2026-12-18); the library as it was and its switch went 2026-12-20. Old saved
+   grooves need not keep playing (Wim, 2026-12-17): a saved style + line plays the rewritten line. */
 /* the pin in a card (flag k): a SAFE pin — the note keeps its home-chord pitch while the chords move, and moves only
-   where it would rub (a half step above a chord note, on any beat, or out of the key; autoPin). BASSPIN_OFF plays a k
-   note as an ordinary note that follows the chord (the TODAY A/B of the pinned pump) */
-/* Wim's ear (2026-12-18, docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt): the pinned octave pump lost strongly,
-   the pinned root pulse a draw — pins in cards are OFF; the k notes follow the chords. BASSPIN_OFF = false = the pins again */
-let BASSPIN_OFF = true;
+   where it would rub (a half step above a chord note, on any beat, or out of the key; autoPin). Wim's ear (2026-12-18,
+   docs/listening/today-2026-12-18-v1.939-bass-cards-air.txt): the pinned octave pump lost strongly, the pinned root
+   pulse a draw, so a k note in a card is an ordinary note that follows the chords (the pin was removed). */
 /* ITALO AIR (GEN.bass, 24-generators.js): in ITALO an 8th-pulse bass note that moves to another note (the octave pump)
    holds BASS_AIR_LEN 16ths instead of one; a repeated note stays clipped (Wim's ear, v1.939: the octave pump fuller, the
-   one-note root pump clipped, strongly). BASSAIR_ALL = the v1.939 rule (every pulse note longer);
-   BASSAIR_OFF = the short pump as before (the TODAY A/B) */
-let BASSAIR_OFF = false,
-  BASSAIR_ALL = false;
+   one-note root pump clipped, strongly). */
 const BASS_AIR_LEN = 1.5;
 /* THE GLUE, piece 3: THE BASS HOLDS LONGER (2026-12-19, docs/handoffs/glue.md). On 200 lab grooves the bass was silent on
    39 % of the 16ths in every world (records: LIVE 30, BOOGIE 25, ITALO 25, HOUSE 20); only ITALO AIR had touched it.
@@ -145,11 +134,11 @@ const BASS_SKIP = {
    by tools/bass-deck-gen.py and checked in; the dealer's classes are unchanged by construction, the
    generator now deals the same decks. If you append a line to a library, extend its string here in the
    same commit — bass_deck_one_definition and libraries_have_their_sizes guard the lengths. */
-const BASS_DECK_OLD = {
+const BASS_DECK = {
   chic: 'MMMMMMMMMRRRMMM',
   funk: 'MMMMMMMMMMRRRMMM',
   octave: 'MSSSMMSSSSMMMM',
-  italo: 'MSSSMMMMM',
+  italo: 'MSSSMMMMMRR' /* the rewrite's two pinned pumps, in the rest pool */,
   one: 'MMMMMMSM',
   moog: 'MSSMSSMM',
   offbeat: 'SMMMRSRSMMMMM',
@@ -158,12 +147,7 @@ const BASS_DECK_OLD = {
   after: 'MMSMMSMMMMMRRRMM',
   bounce: 'MMMMMMMMMM'
 };
-/* the rewrite's decks: the same, plus the two pinned pumps appended to ITALO OCTAVES — in the rest pool (one deal in
-   five) until Wim has heard the pin: the TODAY items play them on purpose */
-const BASS_DECK_NEW = { ...BASS_DECK_OLD, italo: BASS_DECK_OLD.italo + 'RR' };
-/* the deck in use (bassPatSet fills it in place, so every reader keeps the same object) */
-const BASS_DECK = { ...(BASSPAT_OLD ? BASS_DECK_OLD : BASS_DECK_NEW) };
-/* the two pools of each style, split from BASS_DECK (again on every bassPatSet) */
+/* the two pools of each style, split from BASS_DECK */
 const BASS_POOLS = {};
 function bassPoolsBuild() {
   for (const st in BASS_DECK) {
@@ -192,7 +176,7 @@ const BASS_STYLE_W = { chic: 9, funk: 10, octave: 10, italo: 6, one: 8, moog: 6,
    bounce, density and colour are world traits — italo bounces, the live worlds stay low — but the base
    weights alone dealt every style everywhere. These multipliers bend the style weights per sound world;
    a bias, never a ban */
-const BASS_WORLD_OLD = {
+const BASS_WORLD_V1754 = {
   live: {
     chic: 2,
     funk: 2,
@@ -276,9 +260,9 @@ const BASS_WORLD_OLD = {
    pedal) less; ITALO: the 8th-pulse styles (ITALO OCTAVES, MOOG, OCTAVE DISCO, ONE-NOTE PUMP) more, the sparse and
    kick-avoiding ones less; COSMIC (the sunset and cosmic packs): the kick-avoiding styles less. BOOGIE is parked and
    HOUSE (french, ny) is not steered on the corpus: both as they were. */
-const BASS_WORLD_NEW = {
-  ...BASS_WORLD_OLD,
-  live: { ...BASS_WORLD_OLD.live, one: 0.35, offbeat: 0.35, after: 0.4, bounce: 0.35 },
+const BASS_WORLD = {
+  ...BASS_WORLD_V1754,
+  live: { ...BASS_WORLD_V1754.live, one: 0.35, offbeat: 0.35, after: 0.4, bounce: 0.35 },
   italo: {
     chic: 0.4,
     funk: 0.4,
@@ -292,10 +276,8 @@ const BASS_WORLD_NEW = {
     after: 0.3,
     bounce: 0.3
   },
-  cosmic: { ...BASS_WORLD_OLD.cosmic, offbeat: 0.3, after: 0.3, bounce: 0.3 }
+  cosmic: { ...BASS_WORLD_V1754.cosmic, offbeat: 0.3, after: 0.3, bounce: 0.3 }
 };
-/* the vote in use (filled in place by bassPatSet: tools/brute-force bends it in place too) */
-const BASS_WORLD = JSON.parse(JSON.stringify(BASSPAT_OLD ? BASS_WORLD_OLD : BASS_WORLD_NEW));
 /* BEAT ONE (the rewrite): records play beat one in nearly every bar outside house (LIVE p10 37%, ITALO p10 76%). A line
    that leaves beat one out in some bars is dealt less in these worlds, by the share of bars it leaves out: weight x
    (f + (1 - f) x the share of bars that play beat one). HOUSE (french, ny): offbeat bass is the house idiom, no bend. */
@@ -315,22 +297,6 @@ function bassLineOne(st, i) {
     BASS_ONE_C[K] = Math.min(1, on.size / bars);
   }
   return BASS_ONE_C[K];
-}
-/* switch the whole rewrite: the library, the decks and pools, the world vote, and every cache decoded from the lines.
-   force (the TODAY item only): the playing bass is rebuilt from its card, the rest of the groove stays. */
-function bassPatSet(old, force) {
-  BASSPAT_OLD = !!old;
-  if (BASS_LIB_OLD) BASS_LIB = BASSPAT_OLD ? BASS_LIB_OLD : BASS_LIB_NEW;
-  const D = BASSPAT_OLD ? BASS_DECK_OLD : BASS_DECK_NEW,
-    W = BASSPAT_OLD ? BASS_WORLD_OLD : BASS_WORLD_NEW;
-  for (const st in D) BASS_DECK[st] = D[st];
-  bassPoolsBuild();
-  for (const w in W) BASS_WORLD[w] = { ...W[w] };
-  for (const C of [BASS_JUMPS, BASS_DENS_C, BASS_ONE_C]) for (const k in C) delete C[k];
-  if (force && typeof regen === 'function' && typeof S !== 'undefined' && S.players && S.players.bass && S.players.bass.spec) {
-    if (typeof dropCache === 'function') dropCache('bass');
-    regen('bass');
-  }
 }
 /* v1.754 each style's record octave-jump rate (main bars, jumps a bar) and every line's own rate, decoded once:
    within a style, a line that bounces over its own world's rate is dealt less, in any world */
@@ -415,7 +381,7 @@ function bassLineW(st, i, T, wid) {
   const ex = Math.max(0, bassLineJumps(st, i) - Math.max(BASS_JUMP_T[st] || 0, T ? T[1] : 0));
   let w = 1 / (1 + ex) / (1 + ex);
   if (T) w *= (0.3 + 0.7 * kern(bassLineDens(st, i), T[0], 1.7)) * (0.3 + 0.7 * kern(bassLineJumps(st, i), T[1], 1.0));
-  const f = BASSPAT_OLD ? null : BASS_ONE_W[wid === undefined && typeof worldId === 'function' ? worldId() : wid];
+  const f = BASS_ONE_W[wid === undefined && typeof worldId === 'function' ? worldId() : wid];
   if (f != null) w *= f + (1 - f) * bassLineOne(st, i);
   return w;
 }
@@ -455,60 +421,27 @@ const keysAll = k => (KEYS_LIB[k] || KEYS_LIB.piano).concat(KEYS_NEW[k] || KEYS_
    GTR_LIB (a guitar index never wraps), so every saved groove plays as before. The deal then leans toward rhythms that state the beat, per world:
    weight = exp(tilt x (beat share - "and" share)) over the whole deck, so every rhythm stays in it. HOUSE is not tilted
    (decision 4: its records are not the target); the new rhythms are dealt there at their plain share.
-   CARDC_OLD = the deal as before (the new rhythms never dealt, no tilt); reset by tnResetAB. */
-let CARDC_OLD = true; /* Wim's ear, 2026-12-18 (docs/listening/today-2026-12-18-v1.928-part-spread.txt): its own rhythm 4 of 5, so stage C is OFF (plan rule 2); false = the beat-leaning deal */
-/* GUITAR VARIETY (stage G): three rhythms appended after stage C's (indexes 33-35). GTRNEW_ON = they are dealt and shown
-   in the STRUM sheet. Wim's ear, 2026-12-18 (docs/listening/today-2026-12-18-v1.932-hook-step-guitar.txt): each the
-   same as the groove's own rhythm, blind: good enough to be dealt, so ON. false = the deck as before. */
-let GTRNEW_ON = true;
-const GTR_N1 = 33; /* GTR_LIB entries before stage G */
-/* may the dealer (and the STRUM sheet) reach guitar rhythm i? */
-const gtrReach = i => i < GTR_N0 || (i < GTR_N1 ? !CARDC_OLD : GTRNEW_ON);
+   Wim's ear, 2026-12-18 (docs/listening/today-2026-12-18-v1.928-part-spread.txt): its own rhythm 4 of 5, so stage C is
+   OFF and its deal was removed: the new rhythms stay in the libraries (saved grooves and the writers can use them) but
+   are never dealt, and the deal has no lean. */
+/* GUITAR VARIETY (stage G): three rhythms appended after stage C's (indexes 33-35), dealt and shown in the STRUM sheet.
+   Wim's ear, 2026-12-18 (docs/listening/today-2026-12-18-v1.932-hook-step-guitar.txt): each the same as the groove's own
+   rhythm, blind: good enough to be dealt. */
 const GTR_N0 = 26 /* GTR_LIB entries before stage C */,
-  CARDC_TILT = { keys: { live: 3, boogie: 0.5, italo: 1, cosmic: 1 }, chank: { live: 2.4, boogie: 2.6, italo: 3, cosmic: 2 } };
-/* a rhythm's lean: (starts on the beat - starts on the "and") / starts; the guitar's muted and dead strokes count half */
-function cardcLean(q) {
-  let n = 0,
-    b = 0,
-    a = 0;
-  for (let i = 0; i < q.length; i++) {
-    const c = q[i];
-    if (!c || c === '.' || c === ' ') continue;
-    const w = c === 'm' || c === 'd' ? 0.5 : 1;
-    n += w;
-    if (i % 4 === 0) b += w;
-    else if (i % 4 === 2) a += w;
-  }
-  return n ? (b - a) / n : 0;
-}
-const cardcTilt = part => {
-  if (CARDC_OLD) return 0;
-  const w = typeof worldId === 'function' ? worldId() : null;
-  return (w && CARDC_TILT[part][w]) || 0;
-};
-/* a held-chord card for a new deal, from the given KEYS_HELD entries: under CARDC_OLD exactly the pick from before (the first
-   nine entries, a plain rnd), otherwise every entry, leaned toward the beat per world like the rhythms */
+  GTR_N1 = 33; /* GTR_LIB entries before stage G */
+/* may the dealer (and the STRUM sheet) reach guitar rhythm i? Not stage C's (26-32) */
+const gtrReach = i => i < GTR_N0 || i >= GTR_N1;
+/* a held-chord card for a new deal, from the given KEYS_HELD entries: the first nine entries (stage C's are not dealt) */
 const KEYS_HELD_N0 = 9;
 function keysHeldPick(list) {
-  if (CARDC_OLD) return rnd(list.filter(x => KEYS_HELD.indexOf(x) < KEYS_HELD_N0));
-  const t = cardcTilt('keys');
-  if (!t) return rnd(list);
-  const W = list.map(x => Math.exp(t * cardcLean(x.own)));
-  let r = Math.random() * W.reduce((a, b) => a + b, 0);
-  for (let j = 0; j < list.length; j++) if ((r -= W[j]) < 0) return list[j];
-  return list[list.length - 1];
+  return rnd(list.filter(x => KEYS_HELD.indexOf(x) < KEYS_HELD_N0));
 }
 const keysBeat = k => KEYS_BEAT[k] || KEYS_BEAT.piano || [];
-/* the guitar's rhythm for a new card: every pattern but the skipped ones, leaned toward the beat per world */
+/* the guitar's rhythm for a new card: every pattern the dealer may reach but the skipped ones */
 function gtrDealG() {
   const ok = [];
   for (let i = 0; i < GTR_LIB.length; i++) if (!GTR_SKIP.includes(i) && gtrReach(i)) ok.push(i);
-  const t = cardcTilt('chank');
-  if (!t) return ok[Math.floor(Math.random() * ok.length)];
-  const W = ok.map(i => Math.exp(t * cardcLean(GTR_LIB[i])));
-  let r = Math.random() * W.reduce((x, y) => x + y, 0);
-  for (let j = 0; j < ok.length; j++) if ((r -= W[j]) < 0) return ok[j];
-  return ok[ok.length - 1];
+  return ok[Math.floor(Math.random() * ok.length)];
 }
 /* v1.005 can PUSH move anything in this rhythm? It needs a chord on the one of a bar with a free (or soft) 16th before it */
 function keysPushable(kk, l) {
@@ -535,14 +468,14 @@ function keysRhy(kk, l) {
   return l >= 1000 && four.length ? four[l % four.length] : lib[l % lib.length];
 }
 /* not dealt: the 9-hit clavinet bar (as busy as a guitar) and the single hit per bar of the brass family */
-const KEYS_SKIP = { clav: [7], fmclav: [7], brass: [6], vapoly: [6], vasyncs: [6] };
+const KEYS_SKIP = {};
 /* v1.780 not dealt as hook sounds: widestab and minilead (Wim rated both 2 stars in PATCH PREVIEW;
    their WARMER values stay baked into the patches — the patches themselves are what he rejected).
    Nothing is removed or renumbered: both stay in HOOK2, SOUNDS and every pool list, saved grooves
    keep playing them and the sound editor still offers them; only the dealers skip them — card()'s
    lead branch and bassCard() filter on this list, and DEAL_BAN (46a-cards.js) folds it in so
    worldPick/pickSnd never deal them either. */
-const LEAD_SKIP = ['widestab', 'minilead', 'synclead'];
+/* LEAD_SKIP is a view now: the entries with nodeal (44f-entries.js, SOUND BANKS stage 2) */
 /* synclead (Wim 2026-12-14 21:25, the wrongness-fixes batch): DELETED as a dealt/offered sound —
    his ear verdict on the perf-line exhibit ("I really dont like the sound of the lead"; the patch
    layers a sub-octave square at written-note level). It is also excluded from SOUNDS.lead (the
@@ -555,7 +488,7 @@ const LEAD_SKIP = ['widestab', 'minilead', 'synclead'];
    musically". Same rule as LEAD_SKIP: it stays in SOUNDS.hstr, LEADP and every world/pack pool,
    saved grooves keep playing it and the sound editor still offers it; DEAL_BAN folds this list in,
    so worldPick/pickSnd never deal it. */
-const HSTR_SKIP = ['pfmstr'];
+/* HSTR_SKIP is a view now: the hstr entries with nodeal (44f-entries.js) */
 /* v1.477 how much of a chord rhythm comps off the beat (hits not on a quarter note), 0..1 */
 function keysOffFrac(kk, l) {
   const q = keysRhy(kk, l) || '';
@@ -576,12 +509,10 @@ function keysDealOff(snd) {
   return ok.length ? 3000 + ok[Math.floor(Math.random() * ok.length)] : null;
 }
 function keysDealL(snd) {
-  /* the deck as rhythm indexes: 3000 + i (keysAll), and with stage C 4000 + j (KEYS_BEAT) */
+  /* the deck as rhythm indexes: 3000 + i (keysAll) */
   const A0 = keysAll(snd),
     skip = KEYS_SKIP[snd] || [],
-    ok = A0.map((_, i) => 3000 + i)
-      .filter(l => !skip.includes(l - 3000))
-      .concat(CARDC_OLD ? [] : keysBeat(snd).map((_, j) => 4000 + j)),
+    ok = A0.map((_, i) => 3000 + i).filter(l => !skip.includes(l - 3000)),
     A = l => keysRhy(snd, l),
     four = ok.filter(l => A(l).length > 32),
     one = ok.filter(l => A(l).length <= 32),
@@ -590,9 +521,6 @@ function keysDealL(snd) {
      while the app under-dealt them (10.3) — in the live world the rhythm pick now leans
      toward the denser comping rhythms (a kernel on the rhythm's own hits/bar, blended with
      the uniform pick; every rhythm stays in the deck). Other worlds keep the plain pick. */
-  /* ON THE BEAT (stage C): the tilt toward rhythms that state the beat, per world; it multiplies the live kernel below */
-  const tilt = cardcTilt('keys'),
-    lean = l => (tilt ? Math.exp(tilt * cardcLean(A(l))) : 1);
   if (typeof worldId === 'function' && worldId() === 'live' && P.length > 1) {
     const hits = l => {
         const q = A(l);
@@ -601,10 +529,9 @@ function keysDealL(snd) {
         return n / (q.length / 16);
       },
       K = P.map(i => Math.exp(-0.5 * Math.pow((hits(i) - 4.3) / 1.1, 2)));
-    let tw = 0,
-      j0 = 0;
+    let tw = 0;
     const W = K.map(k => {
-      const w = (0.35 + 0.65 * k) * lean(P[j0++]);
+      const w = 0.35 + 0.65 * k;
       tw += w;
       return w;
     });
@@ -613,11 +540,6 @@ function keysDealL(snd) {
       r -= W[j];
       if (r < 0) return P[j];
     }
-  }
-  if (tilt && P.length > 1) {
-    const W = P.map(lean);
-    let r = Math.random() * W.reduce((x, y) => x + y, 0);
-    for (let j = 0; j < P.length; j++) if ((r -= W[j]) < 0) return P[j];
   }
   return P[Math.floor(Math.random() * P.length)];
 }

@@ -134,7 +134,7 @@ function wire() {
       S.mode === 'track' && typeof songPlaySel === 'function' ? songPlaySel() : start();
     });
   }); /* v1.0: on the SONG screen PLAY plays the song from the selected tile */
-  $('#bSet').addEventListener('click', setSheet);
+  $('#bSet').addEventListener('click', keySheet); /* UI audit Phase 5: the chip opens tempo/key/scale, not SETTINGS */
   $('#bMark').addEventListener('click', () => {
     const sn = markSnap();
     markP = null;
@@ -145,6 +145,11 @@ function wire() {
   /* v1.454 the start screen: HUM IT or CLASSIC (TWIST and SNAP moved into the MENU) */
   $('#stHum').addEventListener('click', () => startPick('hum'));
   $('#stClassic').addEventListener('click', () => startPick('classic'));
+  /* UI audit Phase 5: MY GROOVES on the start screen — reopening a saved groove is 2 taps */
+  $('#stGrooves').addEventListener('click', () => {
+    $('#start').hidden = true;
+    libSheet('grooves');
+  });
   $('#modes').addEventListener('click', e => {
     const m = e.target.dataset.m;
     if (!m) return;
@@ -153,12 +158,18 @@ function wire() {
       goStep(S.walk.step || 0);
       refresh();
       sizeLater();
-    } else if (m === 'track') enterTrack();
-    else menuSheet();
+    } else if (m === 'track') {
+      if (typeof landQueuedCard === 'function') landQueuedCard(); /* a pick still waiting for its bar line lands before the song reads the band */
+      enterTrack();
+    } else menuSheet();
   }); /* v1.0: MENU opens the menu */
 
   $('#bNew').addEventListener('click', () => newGrooveAsk());
-  $('#bSave').addEventListener('click', () => grooveSaveSheet()); /* v1.487 */
+  /* v1.487; UI audit Phase 5 (2026-12-21): after the first save one tap saves (with a
+     "Saved · UNDO" toast); the naming sheet opens only while the groove has no name of yours */
+  $('#bSave').addEventListener('click', () => {
+    if (!(S.loopName && !S.loopAuto && grooveQuickSave())) grooveSaveSheet();
+  });
   $('#songTabs').addEventListener('click', e => {
     const v = e.target.dataset.v;
     if (!v) return;
@@ -166,6 +177,7 @@ function wire() {
     songTabsUI();
     saveSoon();
   });
+  $('#bSongUndo').addEventListener('click', () => songUndo()); /* UI audit Phase 5 */
   $('#bForm').addEventListener('click', () => songStartSheet(2));
   $('#bLoop').addEventListener('click', () => {
     S.smpWhole = S.smpWhole === false;
@@ -203,31 +215,8 @@ function wire() {
     if (ctx) applyScene(curScene(), 0.1);
   }
   $('#bRec').addEventListener('click', toggleRec);
-  $('#tabs').addEventListener('click', e => {
-    const t = e.target.dataset.t;
-    if (!t) return;
-    S.tab = t;
-    buildPads();
-  });
-  $('#tgt').addEventListener('click', e => {
-    const g = e.target.dataset.g;
-    if (!g) return;
-    curScene().target = g;
-    setTarget(g);
-    refresh();
-    saveSoon();
-  });
-  $('#bLatch').addEventListener('click', () => {
-    S.latch = !S.latch;
-    refresh();
-  });
-  $('#bClr').addEventListener('click', () => {
-    const sc = curScene();
-    FXN.forEach(n => (sc[n] = 0));
-    if (ctx) applyScene(sc, 0.05);
-    drawFx();
-    saveSoon();
-  });
+  /* UI audit Phase 7: the #tabs / #tgt / #bLatch / #bClr handlers went with the deck view they served —
+     those elements are gone from shell.html, and wiring listeners to them would throw at startup */
   ['touchend', 'click', 'pointerup'].forEach(n =>
     document.addEventListener(
       n,
@@ -252,6 +241,7 @@ function bootApp() {
     S.walk = { step: 0, cards: {}, cur: {} };
     S.chordsSet = false;
   }
+  evoMigrate(); /* v1.979 an old DRIFT setting becomes the FILTER LFO lane */
   applyScale();
   refreshB();
   if (S.hookKind && !HOOK_KINDS.includes(S.hookKind)) S.hookKind = null;
@@ -338,7 +328,7 @@ function installRow() {
     }
     sheet(x => {
       x.append(
-        el('h2', '', 'INSTALL DISCO DASCO'),
+        el('h2', '', 'INSTALL GROOVE'),
         el(
           'p',
           '',
@@ -361,7 +351,7 @@ function installRow() {
 try {
   if (navigator.serviceWorker && navigator.serviceWorker.controller)
     navigator.serviceWorker.addEventListener('controllerchange', () =>
-      toast('A new version of Disco Dasco is ready. Reopen the app to use it.')
+      toast('A new version of Groove is ready. Reopen the app to use it.')
     );
 } catch (e) {
   quiet(e);
@@ -502,6 +492,6 @@ loadData()
     if (window.__ddData && window.__ddShowDog) {
       (window.__ddErr || []).push('boot: ' + String((err && (err.stack || err.message)) || err).slice(0, 600));
       window.__ddShowDog();
-    } else document.body.innerHTML = '<div class="loadhalt">Disco Dasco could not load its card library.<br>Check your connection and reload.</div>';
+    } else document.body.innerHTML = '<div class="loadhalt">Groove could not load its card library.<br>Check your connection and reload.</div>';
     throw err;
   });

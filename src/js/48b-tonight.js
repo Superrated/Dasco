@@ -44,7 +44,13 @@
    2026-12-16 (later): strturn joined the queue, then the four PATCH CUTOFF
    items (voxcut, dxstr, dwell, hpiano) — playback-time A/Bs on their *_OLD
    flags, landed by patchCutSync (45-sounds.js); their setups pin the judged
-   hook sound (x.tone in 48a), a property of those items. */
+   hook sound (x.tone in 48a), a property of those items.
+   2026-12-20: CLEANUP STAGE 2 deleted the strpass / basspass / gtrpass items
+   and the voxcut / dwell / hpiano items with the flags they A/B'd (the five
+   resolution passes are the only paths; Wim's 2026-12-17 cutoff picks are
+   the only values). dxstr remains — its item is still open. The kpass kind
+   and its item stay: that kind is the keys passing chord (v1.182), not the
+   keys resolution pass, and its guard tests pin it as parked, not deleted. */
 const TN_KEY = 'dd_tonight'; /* legacy store, migrated into dd_today on load */
 const TN3_KEY = 'dd_tonight3'; /* legacy store, migrated into dd_today on load */
 const TD_KEY = 'dd_today';
@@ -71,44 +77,45 @@ const TN_SIDE = {
   seamcut: v => (v ? 'SEAM CUT' : 'AS SHIPPED'),
   colour: v => (v ? 'IN KEY' : 'OLD COLOURS'),
   kpass: v => (v ? 'NO PASSING' : 'KEYS SLIDE IN'),
-  feel: v => (v ? 'LOOSER BAND' : 'TIGHT (OLD)'),
-  hookfix: v => (v ? 'HOOK IN KEY' : 'HOOK (OLD)'),
-  strturn: v => (v ? 'NOTES KEPT' : 'AS SHIPPED'),
-  vibtap: v => (v ? 'VIBRATO TAPERED' : 'AS SHIPPED'),
-  strpass: v => (v ? 'CHECKED AT EVERY STEP' : 'AS SHIPPED'),
   strwin: v => (v ? 'FITS BOTH CHORDS' : 'KEEPS THE BAR CHORD'),
-  basspass: v => (v ? 'CHECKED AGAINST THE CHORD' : 'AS SHIPPED'),
-  gtrpass: v => (v ? 'RING CHECKED AT THE CHANGE' : 'AS SHIPPED'),
   arr: v => (v ? 'ARRANGED TOGETHER' : 'AS DEALT'),
   tune: v => (v ? 'DEAD IN TUNE' : 'AS SHIPPED'),
-  hookroom: v => (v ? 'QUIETER, ON THE BEAT, DRY' : 'AS IT WAS'),
-  hkzdf: v => (v ? 'NEW HOOK FILTER' : 'AS IT WAS'),
   hkwalk: v => (v ? 'NOTES WANDER' : 'AS IT WAS'),
-  ovs: v => (v ? 'CLEAN DRIVE' : 'AS IT WAS'),
   flad: v => (v ? 'THE SYNTH FILTER MOVES' : 'TONE FILTER ONLY'),
+  touch: v => (v ? 'NEW' : 'AS IT WAS') /* TOUCH (43b-touch.js) */,
+  stays: v => (v ? 'STAYS / RIDES' : 'AS IT WAS') /* STAYS / RIDES (00-core.js) */,
+  rock: (v, x) => (v ? 'ROCKS · ' + ROCK_NAME[x.rock] : 'AS DEALT') /* ROCKS OVER THE BASS (50o-keys-rock.js) */,
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
   hookgen: v => (v ? 'A NEW HOOK' : 'THE DEALT HOOK') /* THE HOOK GENERATOR */,
-  basspat: v => (v ? 'REWRITTEN LINE' : 'AS IT WAS'),
-  basspin: v => (v ? 'HELD AT HOME' : 'FOLLOWS THE CHORDS'),
-  bassair: v => (v ? 'A FULLER PUMP' : 'CLIPPED SHORT'),
-  strlow: v => (v ? 'AN OCTAVE LOWER' : 'WHERE THEY WERE'),
+  mutate: v => (v ? 'MUTATE UP' : 'AS DEALT') /* FUN FIRST batch one: the MUTATE dial on one part (50n-mutate.js) */,
   ansfit: v => (v ? 'AROUND THE HOOK' : 'AS BEFORE'),
   answay: (v, x) => (v ? (STR_HOOK[x.str.fromHook] || {}).n || 'THE ANSWER' : 'AS DEALT') /* THE ANSWER STEP */,
   ansstep: v => (v ? 'OPEN, THEN HOME' : 'AS BEFORE'),
+  brphys: v => (v ? 'PHYSICAL HORN' : 'SYNTH BRASS') /* PHYSICAL BRASS (2026-12-20) */,
   keysup: v => (v ? 'KEYS ABOVE THE GUITAR' : 'AS BEFORE'),
   strvox: v => (v ? 'LINE IN PARTS' : 'ONE NOTE'),
   hookoct: v => (v ? 'HOOK IN OCTAVES' : 'WITH ITS PARTNER'),
   rfdeal: v => (v ? 'LOCKS WITH THE BAND' : 'AS DEALT BEFORE'),
   rfhook: v => (v ? 'HOOK JUDGED BY THE RECORDS' : 'HOOK AS DEALT BEFORE'),
+  rfredeal: v => (v ? 'REDEALT BY THE RECORDS' : 'REDEALT AS BEFORE') /* RECORD FIT stage 4 step 3 */,
   glupush: v => (v ? 'THE BAND PUSHES TOGETHER' : 'AS DEALT') /* THE GLUE piece 2 */,
   basshold: v => (v ? 'THE BASS HOLDS ON' : 'AS DEALT') /* THE GLUE piece 3 */,
   lockpass: v => (v ? 'THE BAND LOCKS' : 'AS DEALT') /* THE LOCK PASS */,
   shapefill: v => (v ? 'NOTES WRITTEN FOR THIS GROOVE' : 'NOTES AS ON THE CARD') /* PHASE 4b SHAPE FILLER */,
-  grownmel: v => (v ? 'WALKS THROUGH THE KEY' : 'AS IT WAS'),
+  kanchor: v => (v ? 'THE CHORDS LAND ON THE ONE' : 'AS DEALT BEFORE') /* CHORDS BATCH 2 stage B */,
+  kdens: v => (v ? 'FOUR HITS A BAR' : 'THINNED AS BEFORE'),
+  kone: v => (v ? 'SOME SINGLE NOTES' : 'CHORDS ONLY'),
+  kbedsnd: v => (v ? 'A PAD UNDER THE STABS' : 'STABS ALONE'),
+  keysfx: (v, x) => (v ? x.on : 'AS BEFORE') /* CHORDS stage D: one keys effect (50m-keys-fx.js) */,
+  keyslv: v => (v ? 'KEYS +4 DB' : 'KEYS AS BEFORE'),
+  vapoly: v => (v ? 'VA POLY IN TUNE' : 'VA POLY AS BEFORE'),
+  progh: (v, x) => (v ? x.prog : 'ITS OWN CHORDS'),
+  hharm: (v, x) => (v ? (x.only === 'dom' ? 'THE PULL CHORD PLAIN' : 'M7 / MAJ7 STABS') : 'HOUSE AS BEFORE'),
+  progdim: v => (v ? 'CHORDS THAT FIT THE SCALE' : 'AS DEALT') /* SCALE DEAL stage 1 */,
+  scalew: v => (v ? 'THE WORLD DEALS ITS SCALES' : 'AS DEALT BEFORE') /* SCALE DEAL stage 2: two whole grooves, one seed */,
+  majhome: v => (v ? 'A MAJOR-HOME PROGRESSION' : 'AS DEALT BEFORE') /* SCALE DEAL stage 2 */,
   strcard: (v, x) => (v ? x.strName : 'AS DEALT'),
   grownflav: (v, x) => (v ? x.flavName : 'THE LINE'),
-  hookstep: v => (v ? 'MOVES BY STEP' : 'AS IT WAS'),
-  gtrnew: v => (v ? 'A NEW RHYTHM' : 'ITS OWN RHYTHM'),
   strroom: v => (v ? 'STRINGS AN OCTAVE AWAY' : 'AS IT WAS'),
   triad: v => (v ? 'PLAIN TRIADS' : '7TH + 9TH CHORDS'),
   domsoft: v => (v === 'sus' ? 'SUS CHORDS' : v ? 'NO 7TH' : 'DOMINANT 9THS'),
@@ -116,16 +123,10 @@ const TN_SIDE = {
   pickup: v => (v ? 'NO PICKUP GHOST' : 'PICKUP GHOST (AS SHIPPED)'),
   eight: v => (v ? 'EIGHT BARS' : 'TWO BARS OVER AND OVER'),
   eighthook: v => (v ? 'THE HOOK ANSWERS' : 'THE HOOK AS WRITTEN'),
-  cardc: v => (v ? 'ON THE BEAT' : 'ITS OWN RHYTHM'),
-  spread: v => (v ? 'SPREAD' : 'AS IT WAS'),
-  stayfix: v => (v ? 'THE RIFF STAYS' : 'FOLLOWS THE CHORD'),
   echostack: v => (v ? 'ONE ANSWER' : 'ANSWER PLUS ECHO'),
   strsnd: v => (SOUNDS.hstr.find(s => s[0] === v) || [0, String(v).toUpperCase()])[1],
   harm: v => (v ? 'THE LAYERS AGREE' : 'AS IT WAS'),
-  voxcut: v => (v ? 'FILTER IN FAMILY' : 'AS SHIPPED (OPEN)'),
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
-  dwell: v => (v ? 'PEAK SETTLES' : 'AS SHIPPED'),
-  hpiano: v => (v ? 'BRIGHTNESS DECAYS' : 'AS SHIPPED (FIXED)'),
   sndmatch: v => (v ? 'SOUND THAT HOLDS' : 'AS DEALT'),
   ceilfold: v => (v ? 'WHOLE LINE DOWN' : 'AS SHIPPED'),
   hooksnd: v => (HOOK2[v] && HOOK2[v].n) || v,
@@ -144,70 +145,108 @@ let TN = null;
    snapshot does NOT carry, so clearing it in tnSetup would otherwise leak out of the
    sheet and reset the dealer's anti-repeat memory for the rest of the session. */
 let TN_SEEN = null;
+/* CHORDS BATCH 2 stage C2: a HOUSE groove with its own progression (side A) or one of the house cards (x.prog): the slots
+   and the keys card's chords change, every part reads them at play, nothing else moves */
+let TN_PROG0 = null;
+function tnProgh(x, on) {
+  const K = S.players.keys && S.players.keys.spec;
+  if (!TN_PROG0) TN_PROG0 = { slots: S.slots.slice(), ch: K && K.chords ? K.chords.slice() : null, rate: S.chordRate };
+  const v = VIBES.find(q => q.n === x.prog),
+    c = on && v ? v.c.slice() : TN_PROG0.slots.slice();
+  S.slots = c;
+  if (K) K.chords = on && v ? c.slice() : TN_PROG0.ch ? TN_PROG0.ch.slice() : c.slice();
+  S.chordRate = on ? 1 : TN_PROG0.rate;
+  PL.forEach(q => dropCache(q));
+}
+/* TOUCH: one side of a touch item. x.only = 'vel' (velocity moves the tone) | 'var' (per-note variation) | none = both */
+function touchSide(x, on) {
+  if (x.only === 'body' || x.only === 'gdown') {
+    if (x.only === 'body') BODY_OFF = !on;
+    else {
+      GDOWN_OFF = !on;
+      gdApply();
+    }
+    return;
+  }
+  TOUCH_OFF = !on || x.only === 'var';
+  NVAR_OFF = !on || x.only === 'vel';
+  touchReset();
+}
 function tnResetAB() {
+  BODY_OFF = false; /* BASS BODY (43b-touch.js): the bass's own overtones; beta, waits for Wim's ear (body-*) */
+  GDOWN_OFF = false;
+  if (typeof gdApply === 'function') gdApply(); /* GUITAR DOWN (43b-touch.js): the guitar less bright; beta, waits for Wim's ear (gdown-*) */
+  RIDES_OLD = false; /* STAYS / RIDES (00-core.js): the hook's two ways over the chords; beta, waits for Wim's ear (stays-*) */
+  TOUCH_OFF = false; /* TOUCH (43b-touch.js): velocity moves the tone; beta, waits for Wim's ear (touch-*) */
+  NVAR_OFF = false; /* TOUCH: every note's brightness a little different; beta, waits for Wim's ear */
+  RIDE_OLD = false; /* RIDE OUT (2026-12-20): Wim's decision, no listening item (a deal share and song-mode peaks) */
+  MUTATE_OFF = false; /* FUN FIRST (50n-mutate.js): the shipped default is MUTATE live; mutate items set their side below */
+  MUT_TODAY = null; /* FUN FIRST: no TODAY override outside a mutate item */
+  BRPHYS_OLD = false; /* PHYSICAL BRASS (42-voices.js): BRASS STAB on the physical horn (beta, waits for Wim's ear) */
+  PROGDIM_OLD = false; /* SCALE DEAL stage 1: progressions that would loop a half-diminished chord are not dealt; beta, waits for Wim's ear */
+  SCALEW_OLD = false; /* SCALE DEAL stage 2: one weighted scale table per world (46a-cards.js SCALE_W); beta, waits for Wim's ear */
+  MAJHOME_OFF = false; /* SCALE DEAL stage 2: the eight major-home progression cards deal in ionian / mixolydian; beta */
   RFIT_HOOK_OFF = false; /* RECORD FIT stage 4 step 2 (47g-rfit-hook.js): the judge ranks the hook deal; beta, waits for Wim's ear */
-  FEEL_OLD = false; /* v1.860 BAND FEEL: the shipped default is the looser band */
+  RFIT_REDEAL_OFF = false; /* RECORD FIT stage 4 step 3 (47i-rfit-parts.js): the judge ranks a redeal of the other parts; beta, waits for Wim's ear */
   VOXFLOOR_OFF = false; /* THE VOCAL HAS THE FLOOR (24b-talk.js): beta, waits for Wim's ear */
-  HOOKFIX_OLD = false; /* v1.862 HOOK IN KEY: the shipped default keeps the hook in key */
-  STRTURN_OLD = false; /* TURN SEAM FIX 2: the shipped default keeps the strings' written notes at the turn */
-  HKZDF_OLD = OVS_OLD = false; /* HOOK FILTER 2, DIRT OVERSAMPLED (2026-12-18): on (HOOK WANDER and FILTER LADDER shipped, flags gone) */
-  VIBTAP_OLD = false; /* STRINGS VIBRATO TAPER: the shipped default tapers the strings vibrato at the top */
-  STRPASS_OLD = false; /* STRINGS MIGRATION: the shipped default is the strings resolution pass (50i-strpass.js) */
   STRCH_OFF = false;
   STRWIN_BOTH = false; /* the turn-window third option: off = TURN SEAM FIX 2 as shipped */
-  BASSPASS_OLD = false; /* BASS MIGRATION: the shipped default is the bass resolution pass (50j-basspass.js) */
-  GTRPASS_OLD = false; /* GUITAR MIGRATION: the shipped default is the guitar resolution pass (50k-gtrpass.js) */
   TRIAD_TEST = false; /* CHORD QUALITY TEST: the shipped default is today's 7th + 9th chords */
   HARM_OLD = false; /* THE LAYERS AGREE (align-to-corpus stage E): on beta for Wim's ear, the old chords stay reachable */
   HARM_ONLY = HARM_COLFORCE = null;
   domSoftSet(0); /* DOMINANT CHORDS SOFTENED by hand: off; the world's default (stage E) re-applies with the scale */
   STRROOM_OLD = true; /* CARD ROOM: off by default until Wim has judged it */
-  HOOKDB_OLD = HOOKGRID_OLD = false; /* HOOK ROOM: the shipped hook is 3 dB down and on the grid (echoes kept) */
   hookPatSet(false); /* HOOK PATTERNS REWRITTEN: the shipped default is the rewritten card */
-  GROWN_OLD = false; /* GROWN MELODIC: the shipped default grows stepwise lines */
-  HOOKSTEP_OLD = false; /* THE HOOK MOVES BY STEP (align-to-corpus stage F): on beta for Wim's ear, the old leaps stay reachable */
-  GTRVAR_OLD = false; /* GUITAR VARIETY (stage G): the guitar's cards take turns in the deal; the old deal stays reachable */
-  CHANK_OLD = false; /* THE DENSE CHANK COUNTS (Wim, 2026-12-18): the scratch cards are dealt like the ring cards */
-  GTRNEW_ON = true; /* ... and its three new rhythms are dealt (Wim's ear, 2026-12-18: the same as the grooves' own) */
   PHRASE_OWN_OLD = false; /* PHRASE ENDS, ONE OWNER (align-to-corpus stage A): on beta for Wim's ear, the old phrase ends stay reachable */
   PICKUP_OLD = true; /* THE SOFT SNARE PICKUP: stays until Wim has judged it (ghost notes are not steered on the corpus) */
   EIGHT_OLD = false; /* EIGHT BARS (align-to-corpus stage B): on beta for Wim's ear, the bars as before stay reachable */
-  SPREAD_OLD = false; /* THE PART SPREAD (align-to-corpus stage D): on beta for Wim's ear, the old registers stay reachable */
-  SPREAD_ONLY = null; /* ... and a TODAY item may spread one part only */
-  STAY_OLD = false; /* STAY FIX: the shipped stay riffs keep their home pitch; the old following stays reachable */
-  CARDC_OLD = true; /* ON THE BEAT (align-to-corpus stage C): switched off by Wim's ear (2026-12-18), the new deal stays reachable */
   EB_HOOK = true;
   ANSWERS_OLD = false; /* CALL AND RESPONSE: the strings' answer phrase is dealt (beta, waits for Wim's ear) */
   ECHO_STACK_OLD = false; /* THE TALK MAP (24b-talk.js): the live echo stays out of a gap the strings card answers */
-  BASSPIN_OFF = true; /* PINNED BASS: off by Wim's ear (2026-12-18); the k notes follow the chords */
-  STRLOW_OFF = false; /* STRINGS LOWER: a high card one octave down, never under C4 (beta, waits for Wim's ear) */
-  ARPSEAT_OFF = true; /* SYNTH ARP seat not dealt (Wim's ear, seat-arp-f31-live: AS DEALT strong); its card stays buildable */
+  ARPSEAT_OFF = true; /* SYNTH ARP seat not dealt outside ITALO (Wim's ear: LIVE lost strong, ITALO kept 2026-12-20) */
   ANSFIT_OFF = false; /* THE FITTER (24b-talk.js): every answer card fits around the hook (beta, waits for Wim's ear) */
   RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = false; /* RECORD FIT stage 3: the dealer rules on */
   RFIT_HARM_OFF = true; /* ... strict harmony built and measured inert (the parts already sit on chord tones): off */
   LOCKPASS_OFF = false; /* THE LOCK PASS (24b-talk.js): each new layer adapts the earlier ones (beta, waits for Wim's ear) */
+  VAPOLY_OLD = false; /* VA POLY IN TUNE (45-sounds.js) */
+  PROGH_OFF = false; /* CHORDS BATCH 2 stage C2: the house progressions (46a-cards.js) */
+  HARM_HOUSE_OFF = false; /* stage C2: the HOUSE colour palette and softened dominant (00c-harmony.js) */
+  KEYSDB_OLD = false; /* KEYS LOUDER (45-sounds.js): the chords +4 dB, shipped on beta; TODAY keyslv */
+  KBEDSND = true; /* CHORDS BATCH 2 stage C: the bed sound under stab keys, on since Wim's ear 2026-12-20 (50l-keys-bed.js) */
+  KECHO_OFF = true; /* the chords' echo lost (Wim's ear 2026-12-20): off by default */
+  KAMP_OFF =
+    KCOMP_OFF =
+    KPHASE_OLD =
+    KBARK_OLD =
+    KPEDAL_OFF =
+    KSPACE_OFF =
+    KROLL_OFF =
+    KVEL_OFF =
+    KWIDE_OFF =
+    KREL_OFF =
+      false; /* CHORDS stage D: the keys' feel and effects (50m-keys-fx.js; beta, wait for Wim's ear) */
+  KONE_OFF = true; /* v1.979: single notes off by default (Wim: no gain) */
+  KBED_OLD = KANCHOR_OFF = KDENS_OFF = false; /* CHORDS BATCH 2 stage B: beds per world, the bar anchor, keys density, single notes (beta, wait for Wim's ear) */
   SHAPEFILL_ON = false; /* PHASE 4b SHAPE FILLER (47h-shapefill.js): off until Wim has judged it; its items set their side */
+  GRAM_DEAL_OFF = GRAM_NEWNOTES_OFF = GRAMANS_OFF = ROCK_DEAL_OFF = false; /* 2026-12-21 GRAMMAR HOOKS dealt + NEW NOTES lines (21d-hook-gram-live.js), shipped on beta */
   BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* THE GLUE: a bed in every groove, the band's shared pushes, the longer bass (beta, wait for Wim's ear) */
   STRVOX_OFF = HOOKOCT_OFF = false; /* RECORD FIT stage 2: string voicings, hook octaves (KEYS UP shipped, flag gone) */
-  BASSAIR_OFF = BASSAIR_ALL = false; /* ITALO AIR: a moving ITALO pulse holds a dotted 16th, a repeat stays clipped (Wim's ear, v1.939) */
-  bassPatSet(false); /* ... and the rewritten bass library, decks and world vote are dealt (beta, waits for Wim's ear) */
   WIDE_OLD = false; /* CALL, AIR, RESPONSE: the answer card is dealt with a spacing (beta, waits for Wim's ear) */
-  PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = false; /* HOOK x STRINGS BY THE CARD, STRINGS FROM THE HOOK, GROWN CALL: Wim rated them 2026-12-18, shipped on */
   if (typeof hookEchoSet === 'function') hookEchoSet();
   TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */
   ARR_ON = false; /* SCORE ENGINE prototype (52-arranger.js): the shipped default plays as dealt */
   ARR_MAP = null;
   ARR_WANT = false;
   arrDiceOff();
-  VOXCUT_OLD = true; /* PATCH CUTOFF FIXES: Wim rated 2026-12-17 — the old VOX SYNTH and BREATH LEAD sounds stay (strong picks); the house piano fix stays */
-  DXSTR_OLD = false;
-  DWELL_OLD = true;
+  DXSTR_OLD = false; /* PATCH CUTOFF FIX 2: the only cutoff flag left (CLEANUP STAGE 2 folded VOXCUT_OLD / DWELL_OLD / HPIANO_OLD on Wim's 2026-12-17 picks) */
+  FILT_OLD = false; /* UI AUDIT PHASE 3: the new filter ranges ship (bass top ~5 kHz, drums bottom ~200 Hz); filtrange items flip it */
+  AIR_OLD = false; /* UI AUDIT PHASE 3: AIR's new −6..+4 dB curve ships (centre still the −5 dB reference); airrange items flip it */
   SPLITNCI_OLD = true; /* SPLIT NEXT-CHORD FIX: the shipped default stays the old push (Wim, slight preference, 2026-12-17) */
-  HPIANO_OLD = false;
   patchCutSync(); /* land the reset on HOOK2/LPMUL and re-post the patch table */
   THICK_ON = false; /* THIN LEADS THICKENED: the shipped default is the patches as they were */
   thickSync();
   SNDMATCH_OLD = false; /* BASICS FIX 1: sustain matching is the shipped dealing */
+  COPYCARD_OLD = false; /* COPY STAYS A CARD (2026-12-20): an unedited copy still plays like the card */
   FOLD_OLD = false; /* BASICS FIX 3: the whole-line ceiling shift is the shipped behaviour */
   BIGMIC_AB = null; /* BIG MIC: each pad's own setting again */
   if (typeof miCfg === 'function') miCfg(); /* re-post the worklet state (strings snap, vibrato taper) with the reset */
@@ -327,10 +366,19 @@ const TN_TRANS = {
     colour: ['keys', 'chank'],
     sndmatch: ['hstr'] /* BASICS FIX 1: the deal's strings part alone carries the matched sound */,
     rfdeal: ['chank'] /* RECORD FIT stage 3: the guitar the dealer picks with or without the interlock / syncopation rules */,
-    rfhook: ['lead'] /* RECORD FIT stage 4 step 2: the hook the dealer picks with or without the judge (47g-rfit-hook.js) */
+    rfhook: ['lead'] /* RECORD FIT stage 4 step 2: the hook the dealer picks with or without the judge (47g-rfit-hook.js) */,
+    kanchor: ['keys'] /* CHORDS BATCH 2 stage B: the keys the dealer picks with or without the bar anchor */
   },
+  TN_KB = {
+    kanchor: 1,
+    kdens: 1,
+    kone: 1,
+    kbedsnd: 1,
+    keysfx: 1,
+    brphys: 1
+  } /* CHORDS BATCH 2 stage B kinds (and stage D's keysfx, PHYSICAL BRASS's brphys: judged on the band as it ships) */,
   TN_PART_KEYS = {
-    keys: ['keysSound', 'keysTop', 'keysLift', 'parallel', 'passing', 'slotBass'],
+    keys: ['keysSound', 'keysTop', 'keysLift', 'keysRock', 'parallel', 'passing', 'slotBass'],
     chank: ['gtrSnd', 'gtrDbl', 'wah'],
     hstr: ['strSnd'],
     lead: ['hookTone', 'hookKind', 'hookDbl', 'hookTop', 'hookOne', 'penta', 'leadDbl']
@@ -347,24 +395,25 @@ function tnMerge(A, B, parts) {
   });
   return o;
 }
+/* the playing bass rebuilt from its card (a TODAY side that changes how a bass card is read), the rest of the groove stays */
+function tnBassRebuild() {
+  if (S.players && S.players.bass && S.players.bass.spec) {
+    dropCache('bass');
+    regen('bass');
+  }
+}
 function tnSetup(x) {
   tnResetAB();
   /* HOOK REWRITE (v1.912): the dealer scores hooks by their notes, so the rewritten cards re-deal most seeded
      grooves. Every item from before the rewrite therefore deals from the hook library as it was (old patterns, the
      three dropped hooks, the old grown lines): it keeps playing the groove it was built to show. tnResetAB puts the
      rewritten library back on leaving. The two rewrite items set their own sides below. */
-  if (x.kind !== 'hookpat' && x.kind !== 'grownmel' && x.kind !== 'grownflav' && x.kind !== 'hookstep') {
-    hookPatSet(true);
-    GROWN_OLD = true;
-  }
-  /* v1.915: every item so far was built before the avoid list, the hook-made strings cards and GROWN CALL were
-     dealt, so it deals as it was (its own sides set these where they judge them). */
-  PAIRAVOID_OLD = HOOKSTR_OLD = GROWNVAR_OLD = true;
+  if (x.kind !== 'hookpat' && x.kind !== 'grownflav') hookPatSet(true);
   ANSWERS_OLD = true; /* CALL AND RESPONSE: no item before it dealt the answer phrase */
   /* THE TALK MAP: every item from before it plays the live echo as it did when it was built. Two exceptions: the
      echostack items set their own side, and the unrated CALL AND RESPONSE items play ONE answer (their question is the
      answer card; the echo on top of it was a fault, measured on r1 and g1141336: six echoes on six answer phrases) */
-  ECHO_STACK_OLD = x.kind === 'echostack' ? !x.sides[TN && TN.side ? TN.side : 0] : !(x.kind === 'strsnd' || x.kind === 'answay' || x.kind === 'ansstep' || (x.kind === 'strcard' && x.str && x.str.fromHook === 'answer'));
+  ECHO_STACK_OLD = x.kind === 'echostack' ? !x.sides[TN && TN.side ? TN.side : 0] : !(x.kind === 'strsnd' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'brphys' || (x.kind === 'strcard' && x.str && x.str.fromHook === 'answer'));
   /* PHRASE ENDS, ONE OWNER: every item from before it plays its phrase ends as they were when it was built; the
      pown items set their own side */
   PHRASE_OWN_OLD = x.kind === 'pown' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'pickup';
@@ -374,32 +423,13 @@ function tnSetup(x) {
   if (x.kind === 'eight' || x.kind === 'eighthook') PHRASE_OWN_OLD = false;
   EIGHT_OLD = x.kind === 'eight' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'eighthook';
   EB_HOOK = x.kind === 'eighthook' ? !!x.sides[TN && TN.side ? TN.side : 0] : true;
-  /* ON THE BEAT: every item deals as it did when it was built (the cardc items swap one rhythm on a saved groove) */
-  CARDC_OLD = true;
-  /* THE PART SPREAD and the STAY FIX: every item from before them plays its registers and its stay riff as they were
-     when it was built; the spread and stayfix items set their own side below */
-  if (x.kind !== 'spread' && x.kind !== 'stayfix') SPREAD_OLD = STAY_OLD = true;
   /* THE LAYERS AGREE (stage E): every item from before it plays its chords as they were when it was built */
   HARM_OLD = x.kind !== 'harm';
   HARM_ONLY = HARM_COLFORCE = null;
-  /* THE HOOK MOVES BY STEP (stage F): every item from before it deals and grows as it did when it was built. Its own
-     items are judged on the band as it ships today, so every switch above goes back to its shipped setting first. */
-  if (x.kind === 'hookstep' || x.kind === 'gtrnew') tnResetAB();
-  HOOKSTEP_OLD = x.kind === 'hookstep' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'gtrnew';
-  /* GUITAR VARIETY (stage G): every item from before it deals its guitar as it did when it was built */
-  GTRVAR_OLD = CHANK_OLD = x.kind !== 'gtrnew'; /* ... and its dense chank cards wait as they did */
-  GTRNEW_ON = x.kind === 'gtrnew' || x.kind === 'hookstep';
-  /* THE BASS CARD REWRITE: every item from before it deals its bass as it did when it was built. Its own items are judged
-     on the band as it ships today (every switch above back to its shipped setting); each sets its own side below. */
-  if (x.kind === 'basspat' || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'strlow' || x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'shapefill' || x.kind === 'rfhook' || TN_RFIT[x.kind]) tnResetAB();
-  else {
-    bassPatSet(true);
-    BASSAIR_OFF = true; /* ITALO AIR came after them too */
-  }
-  /* STRINGS LOWER: every item from before it plays its strings where they were; its own items set their side */
-  STRLOW_OFF = x.kind === 'strlow' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep';
+  /* these items are judged on the band as it ships today: every switch above back to its shipped setting */
+  if (x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'shapefill' || x.kind === 'rfhook' || x.kind === 'rfredeal' || x.kind === 'vlsong' || x.kind === 'vlghost' || TN_RFIT[x.kind] || TN_KB[x.kind]) tnResetAB();
   /* THE FITTER: every item from before it plays its strings as they were; its own items set their side */
-  ANSFIT_OFF = x.kind === 'ansfit' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep';
+  ANSFIT_OFF = x.kind === 'ansfit' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep' && x.kind !== 'brphys';
   /* THE ANSWER STEP shipped (main publish 2026-12-19): every item plays the step as it ships; the old step is gone */
   /* RECORD FIT stage 2: every item from before it plays as it was built; its own items set their side (all read per note) */
   STRVOX_OFF = x.kind === 'strvox' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
@@ -423,12 +453,51 @@ function tnSetup(x) {
   /* THE LOCK PASS: every item from before plays without it; its own items set their side (read per step) */
   LOCKPASS_OFF = x.kind === 'lockpass' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   if (x.kind === 'rfhook') BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* the judge's items: the glue as it ships */
+  /* RECORD FIT stage 4 step 3 (the judge on a redeal of the other parts): its own items set their side before the
+     deal and are dealt on the band as it ships, like the hook judge's; the flag is read after the deal, when the
+     item redeals its part (below). Every other item never redeals, so the flag is inert for them. */
+  RFIT_REDEAL_OFF = x.kind === 'rfredeal' ? !x.sides[TN && TN.side ? TN.side : 0] : false;
+  if (x.kind === 'rfredeal') {
+    RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = false;
+    BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* the judge's items: the glue as it ships */
+  }
+  /* CHORDS BATCH 2 stage B: every item from before deals and plays its keys as it was built; its own items play the band
+     as it ships (the glue, the lock pass and the record-fit rules on, the other stage B pieces on) with their own side set */
+  KBED_OLD = KANCHOR_OFF = KDENS_OFF = !TN_KB[x.kind];
+  KONE_OFF = true; /* v1.979 single notes ship off: only the kone items switch them on (below) */
+  KBEDSND = false;
+  /* GRAMMAR HOOKS DEALT (2026-12-21): every seeded item deals its hook as it was built, without the 50 grammar cards and
+     the FRESH card (their own gramdeal items swap the hook by hand on frozen grooves) */
+  GRAM_DEAL_OFF = true;
+  ROCK_DEAL_OFF = true; /* ROCKS OVER THE BASS: every seeded item deals its chord cards as built (rock items set it by hand) */
+  GRAMANS_OFF = true; /* THE GRAMMAR ANSWERS: every seeded item deals its answer step as built (gramans items set the card by hand) */
+  if (TN_KB[x.kind]) {
+    BED_OFF = PUSH_OFF = BASSHOLD_OFF = LOCKPASS_OFF = false;
+    RFIT_SYNC_OFF = RFIT_LOCK_OFF = RFIT_PENTA_OFF = RFIT_HOOK_OFF = false;
+    const off = !x.sides[TN && TN.side ? TN.side : 0];
+    if (x.kind === 'kanchor') KANCHOR_OFF = off;
+    if (x.kind === 'kdens') KDENS_OFF = off;
+    if (x.kind === 'kone') KONE_OFF = off;
+    if (x.kind === 'kbedsnd') KBEDSND = !off; /* stage C: read per step, the side switches live */
+  }
+  /* CHORDS stage D: every item plays the keys' effects as tnResetAB leaves them (on); a keysfx item sets its one piece */
+  if (x.kind === 'keysfx') keysFxSet(x.fx, !!x.sides[TN && TN.side ? TN.side : 0]);
   /* PHASE 4b SHAPE FILLER: every item from before plays its hook as written; its own items set their side (patFor re-fills) */
   SHAPEFILL_ON = x.kind === 'shapefill' ? !!x.sides[TN && TN.side ? TN.side : 0] : false;
+  MUT_TODAY = x.kind === 'mutate' ? { p: x.mutPart, v: x.sides[TN && TN.side ? TN.side : 0] } : null; /* FUN FIRST: one part's MUTATE dial, set by the side */
   /* THE HOOK GENERATOR: its items judge a frozen groove's hook against a lab candidate on the band as it ships */
+  /* SCALE DEAL stage 1: every seeded item from before deals its progression as it was built (saved grooves keep theirs) */
+  PROGDIM_OLD = true;
+  RIDE_OLD = true; /* RIDE OUT: likewise their beats and peaks */
+  /* SCALE DEAL stage 2: every seeded item from before deals its scale (dealKeys) and progression as it was built */
+  SCALEW_OLD = MAJHOME_OFF = true;
+  if (x.kind === 'progdim' || x.kind === 'scalew' || x.kind === 'majhome') tnResetAB(); /* SCALE DEAL: judged on the band as it ships */
   if (x.kind === 'hookgen') {
     tnResetAB();
     LOCKPASS_OFF = true; /* built before THE LOCK PASS: a swapped hook would re-adapt the keys and guitar too */
+    /* HOOK GRAMMAR (2026-12-20): x.fill = both sides through the shape filler (the grammar cards are shapes, ranked filled),
+       so the two hook cards are the one change */
+    if (x.fill) SHAPEFILL_ON = true;
   }
   /* the deal must be the same every open (Wim caught an item changing between opens).
      Four things made the same seed deal a different groove the second time, all canonicalised
@@ -467,6 +536,7 @@ function tnSetup(x) {
   S.passing = false;
   S.keysTop = null;
   S.keysLift = null;
+  S.keysRock = null;
   S.leadDbl = 0;
   S.hookDbl = false;
   S.hookTop = false;
@@ -501,65 +571,41 @@ function tnSetup(x) {
   });
   S.seed.fill(false);
   DEFSEED.forEach(s => (S.seed[s] = true));
-  if (x.kind === 'hookfix')
-    /* v1.862 HOOK IN KEY: playback-time A/B — hookPitchOf reads HOOKFIX_OLD per note */
-    HOOKFIX_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'spread') {
-    /* THE PART SPREAD: playback-time A/B, every register is read per note; x.only = one part only */
-    SPREAD_ONLY = x.only || null;
-    SPREAD_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  }
-  if (x.kind === 'stayfix') STAY_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* STAY FIX: followPitch reads it per note */
   if (x.kind === 'harm') harmSide(x, x.sides[TN && TN.side ? TN.side : 0]); /* THE LAYERS AGREE: before the groove loads */
-  if (x.kind === 'feel')
-    /* v1.860 BAND FEEL: playback-time A/B — the step reads FEEL_OLD for every note's timing and loudness */
-    FEEL_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'strturn')
-    /* TURN SEAM FIX 2: playback-time A/B — PLAY.hstr and strChordAhead read STRTURN_OLD per step */
-    STRTURN_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'strwin')
     /* the turn-window third option: playback-time A/B, strPassLine / strChordPlan read STRWIN_BOTH per emission */
     STRWIN_BOTH = !!x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'strpass')
-    /* STRINGS MIGRATION: playback-time A/B — strPassLine / strChordPlan read STRPASS_OLD at every strings emission */
-    STRPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'basspass')
-    /* BASS MIGRATION: playback-time A/B — bassPassSegs reads BASSPASS_OLD at every bass emission */
-    BASSPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'gtrpass')
-    /* GUITAR MIGRATION: playback-time A/B — the dealt strokes read GTRPASS_OLD at every guitar emission */
-    GTRPASS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'triad') TRIAD_TEST = !!x.sides[TN && TN.side ? TN.side : 0]; /* CHORD QUALITY TEST: read at every chord voice */
   if (x.kind === 'domsoft') DOMSOFT = x.sides[TN && TN.side ? TN.side : 0] || 0; /* DOMINANT CHORDS SOFTENED: set before the groove loads (applyScale reads it) */
   if (x.kind === 'strroom') STRROOM_OLD = !x.sides[TN && TN.side ? TN.side : 0]; /* CARD ROOM: read at every strings note */
-  if (x.kind === 'hookroom') hookRoomSet(!!x.sides[TN && TN.side ? TN.side : 0]); /* HOOK ROOM: level, grid, echo together */
-  if (x.kind === 'hkzdf' || x.kind === 'ovs') {
-    /* HOOK FILTER 2 / DIRT OVERSAMPLED (2026-12-18): playback-time A/B, same notes; the hook flags ride miCfg */
-    const on = !!x.sides[TN && TN.side ? TN.side : 0];
-    if (x.kind === 'hkzdf') HKZDF_OLD = !on;
-    if (x.kind === 'ovs') OVS_OLD = !on;
-    if (typeof miCfg === 'function') miCfg();
-    ovsSync();
-  }
+  TN_PROG0 = null;
+  PROGH_OFF = true; /* stage C2: every seeded item deals its chords as it was built (the progh items swap them by hand) */
+  if (x.kind === 'progh') tnProgh(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  if (x.kind === 'hharm') harmHouseSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  vapolySet(x.kind === 'vapoly' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* VA POLY IN TUNE: as shipped elsewhere */
+  keysLvSet(x.kind === 'keyslv' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* KEYS LOUDER: every other item plays the keys as shipped (+4 dB) */
+  if (x.kind === 'touch') touchSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  /* STAYS / RIDES: set before the groove loads; every older item plays its hook as it was built and rated (RIDES_OLD) */
+  RIDES_OLD = x.kind === 'stays' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
   if (x.kind === 'tune') {
     /* TUNING TEST: playback-time A/B — drift() reads TUNE_TIGHT per note, and the flag rides miCfg into the worklet */
     TUNE_TIGHT = !!x.sides[TN && TN.side ? TN.side : 0];
     if (typeof miCfg === 'function') miCfg();
   }
-  if (x.kind === 'vibtap') {
-    /* STRINGS VIBRATO TAPER: playback-time A/B — the flag rides miCfg into the worklet, which reads VIBTAP_ON at every strings note-on */
-    VIBTAP_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-    if (typeof miCfg === 'function') miCfg();
-  }
-  if (x.kind === 'voxcut' || x.kind === 'dxstr' || x.kind === 'dwell' || x.kind === 'hpiano') {
-    /* PATCH CUTOFF FIXES: playback-time A/B — the side's flag goes on, then patchCutSync lands
+  if (x.kind === 'dxstr') {
+    /* PATCH CUTOFF FIX 2: playback-time A/B — the side's flag goes on, then patchCutSync lands
        it on the patch table and the lead bus before anything plays */
-    if (x.kind === 'voxcut') VOXCUT_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-    if (x.kind === 'dxstr') DXSTR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-    if (x.kind === 'dwell') DWELL_OLD = !x.sides[TN && TN.side ? TN.side : 0];
-    if (x.kind === 'hpiano') HPIANO_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+    DXSTR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
     patchCutSync();
   }
+  /* UI AUDIT PHASE 3 (2026-12-21): the filter-range A/Bs — playback-time, read in lpfEff
+     (43-mi.js) whenever a filter lands; the item parks its part's FILTER where the old and
+     new ranges differ (x.filtPin, applied after the deal below). Every other item plays the
+     ranges as they now ship */
+  if (x.kind === 'filtrange') FILT_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  /* the master AIR A/B: AIR_OLD puts the old −10..0 curve back in applyMaster (60-ui.js);
+     the item parks the AIR slider near the top on both sides (x.mstAir, after the deal) */
+  if (x.kind === 'airrange') AIR_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   /* BASICS FIX 1: deal-time A/B — the flag is set BEFORE the deal, like the colour items */
   if (x.kind === 'sndmatch') SNDMATCH_OLD = !x.sides[TN && TN.side ? TN.side : 0];
   /* BASICS FIX 3: playback-time A/B — leadLineShift reads FOLD_OLD as the line plays */
@@ -568,7 +614,7 @@ function tnSetup(x) {
   if (x.kind === 'bigmic') BIGMIC_AB = !!x.sides[TN && TN.side ? TN.side : 0];
   /* THE VOCAL HAS THE FLOOR: playback-time A/B over your own vocal pads; every other item plays the floor as it ships */
   VOXFLOOR_OFF = x.kind === 'voxfloor' ? !x.sides[TN && TN.side ? TN.side : 0] : false;
-  const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' ? (TN && TN.side ? TN.side : 0) : '');
+  const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' || x.kind === 'rfredeal' || x.kind === 'scalew' || x.kind === 'vlsong' || x.kind === 'vlghost' ? (TN && TN.side ? TN.side : 0) : '');
   let cached = tnSnapGet(x, cacheKey);
   if (cached) {
     /* this item was already dealt this session: put that exact groove back */
@@ -585,13 +631,15 @@ function tnSetup(x) {
     bandTip = sgtHint = theoryBite = () => '';
     try {
       if (x.grv && typeof TODAY_GROOVES !== 'undefined' && TODAY_GROOVES[x.grv])
-        /* a saved groove (48d-today-grooves.js): replayed exactly, never re-dealt */
-        grooveApply({ s: JSON.parse(JSON.stringify(TODAY_GROOVES[x.grv])), name: '' });
+        /* a saved groove (48d-today-grooves.js): replayed exactly, never re-dealt. SCALE DEAL stage 2 (scalew): side false
+           replays x.grvA, the same seed dealt with SCALEW_OLD and MAJHOME_OFF (two whole grooves, one seed) */
+        grooveApply({ s: JSON.parse(JSON.stringify(TODAY_GROOVES[x.grvA && !x.sides[TN && TN.side ? TN.side : 0] ? x.grvA : x.grv])), name: '' });
       else {
         /* RECORD FIT stage 4 step 2: the judge plans the hook cards with the band as it stands, so its items deal from a
            neutral desk (no loop of 8, no follow mode, no knobs, no cards or no-repeat memory left by the last groove):
-           the same cards on every visit, whatever was open before */
-        if (x.kind === 'rfhook') {
+           the same cards on every visit, whatever was open before. Stage 4 step 3 (rfredeal): the same desk — one
+           side's redeal must not leave its no-repeat memory in the other side's deal */
+        if (x.kind === 'rfhook' || x.kind === 'rfredeal') {
           S.loop8 = false;
           S.follow = {};
           S.kn = {};
@@ -628,7 +676,7 @@ function tnSetup(x) {
       if (S.kn && S.kn.lead) for (const k of ARP_KEYS.concat(['arpShape', 'arpRate', 'arpRange'])) delete S.kn.lead[k];
       regen('lead');
     }
-    if (!x.grv && (x.kind === 'pedalguard' || x.kind === 'strturn' || x.kind === 'vibtap' || x.kind === 'strpass'))
+    if (!x.grv && x.kind === 'pedalguard')
       /* a flourish needs a ✨ FLOURISH run card: force runs on the judged parts, rests off,
          so the vocabulary is actually heard inside the preview loop (the deal of
          ear-proof pair 1). strturn and vibtap replay that same diagnosed deal (italo 5151),
@@ -637,6 +685,34 @@ function tnSetup(x) {
         const on = x.xf === 'band' ? q !== 'lead' : q === 'lead';
         S.players[q].spec = { ...(S.players[q].spec || {}), runs: on ? 1 : -1 };
       });
+    if (!x.grv && x.kind === 'rfredeal') {
+      /* RECORD FIT stage 4 step 3: the dealt groove stands; this side now redeals the item's part exactly as the
+         NEW CARDS button does (redealReturn, 47d) and plays the top new card. The dice are reseeded from the
+         item first, so both sides mint the same candidates from the same band and only the judge's ranking
+         (RFIT_REDEAL_OFF, set per side above) differs — a rating compares one change. The redeal's own captures
+         draw from their seeded stream, so the same cards come back on every visit. */
+      const p = x.part,
+        cur = S.walk && S.walk.cur ? S.walk.cur[p] : null;
+      if (cur && cur.title) {
+        S.walk.cards = S.walk.cards || {};
+        if (!S.walk.cards[p]) S.walk.cards[p] = [cur];
+        const _tips2 = [bandTip, sgtHint, theoryBite];
+        bandTip = sgtHint = theoryBite = () => '';
+        const r0 = Math.random;
+        let s = 5000 + (x.seed % 100000) * 7919 + WALK.indexOf(p) * 131;
+        Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+        try {
+          const offers = redealReturn(p);
+          const top = offers && offers.find(c => c && c.title !== cur.title);
+          if (top) applyCard(top);
+        } catch (e) {
+          quiet(e);
+        } finally {
+          Math.random = r0;
+          [bandTip, sgtHint, theoryBite] = _tips2;
+        }
+      }
+    }
   }
   /* v1.813: side B = side A's groove + B's judged part (see tnMerge). Side A is dealt (or
      taken from the cache) by a nested setup with TN.side 0; then this side's flags go back. */
@@ -670,6 +746,19 @@ function tnSetup(x) {
     S.lpf = Object.assign({}, S.lpf, { lead: Math.round(LPF_DEF.lead * x.lpfR) });
     if (ctx) setLPF('lead');
   }
+  if (x.filtPin) {
+    /* UI AUDIT PHASE 3: park one part's FILTER at the effective Hz where the old and new
+       ranges differ, the same on both sides — the FILT_OLD flag is the only difference */
+    const fp = x.filtPin,
+      fm = ((LPMUL[fp.p] || {})[sndId(fp.p)] || 1) * packAir(fp.p);
+    S.lpf = Object.assign({}, S.lpf, { [fp.p]: Math.max(40, Math.round(fp.hz / Math.max(0.2, fm))) });
+    if (ctx) setLPF(fp.p);
+  }
+  if (x.mstAir != null) {
+    /* UI AUDIT PHASE 3: park MASTER AIR near the top, where the old and new curves differ */
+    S.mst = Object.assign({}, S.mst, { air: x.mstAir });
+    applyMaster();
+  }
   if (x.kind === 'hooksnd') S.hookTone = x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'strsnd') S.strSnd = x.sides[TN && TN.side ? TN.side : 0]; /* STRING SOUND: two strings sounds on one saved groove */
   if (x.kind === 'thick') {
@@ -681,9 +770,32 @@ function tnSetup(x) {
      grooveApply does not move the walk — opened from a fresh app (walk step 0) a saved-groove item played with
      most of its parts silent. revDeal sets the same for dealt items; leaving the sheet puts the step back (revGive). */
   if (x.grv && S.walk && typeof WALK !== 'undefined') S.walk.step = WALK.length - 1;
+  /* CHORDS stage D: an item may play its groove's keys on a named sound, both sides (x.ks: the effect it judges lives on
+     that sound; fresh grooves rarely deal a Rhodes or a piano) */
+  if (x.ks) {
+    S.keysSound = x.ks;
+    if (ctx)
+      try {
+        applySounds();
+      } catch (e) {
+        quiet(e);
+      }
+  }
   /* HOOK PATTERNS REWRITTEN: after the groove is in, this side's card pattern is set and the hook rebuilt from it */
   if (x.kind === 'hookpat') hookPatSet(!x.sides[TN && TN.side ? TN.side : 0], true);
   if (x.kind === 'hookgen') hookGenSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  /* SCALE DEAL stage 1: the saved groove's progression (it loops a half-diminished chord in its scale) vs the one the guard
+     deals in its place (x.prog, a seeded vibePick under the guard); everything else as saved */
+  if (x.kind === 'progdim') {
+    x._s0 = S.slots.slice();
+    progDimSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  }
+  /* SCALE DEAL stage 2: the fresh groove's own major-home progression (side true) vs the one today's dealer gave the same
+     seed (x.prog, side false); everything else as saved */
+  if (x.kind === 'majhome') {
+    x._s0 = S.slots.slice();
+    progDimSide(x, !x.sides[TN && TN.side ? TN.side : 0]);
+  }
   /* THE BASS CARD REWRITE: an item may put a named line on its groove (x.bass = [style, line]); then this side's library
      (basspat) or pins (basspin) are set and the bass rebuilt from its card, the rest of the groove stays */
   if (x.bass) {
@@ -692,19 +804,18 @@ function tnSetup(x) {
     delete P.spec.own;
     S.bassStyle = x.bass[0];
   }
-  if (x.kind === 'basspin') BASSPIN_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'bassair') BASSAIR_OFF = !x.sides[TN && TN.side ? TN.side : 0];
-  if (x.kind === 'basspat') bassPatSet(!x.sides[TN && TN.side ? TN.side : 0], true);
-  else if (x.bass || x.kind === 'basspin' || x.kind === 'bassair' || x.kind === 'basshold') bassPatSet(BASSPAT_OLD, true);
+  if (x.bass || x.kind === 'basshold') tnBassRebuild();
   if (x.kind === 'domsoft') domSoftSet(x.sides[TN && TN.side ? TN.side : 0] || 0); /* the chords are built again for this side, the dealt cards stay */
-  if (x.kind === 'grownmel') grownSide(!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'strcard' || x.kind === 'answay') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  if (x.kind === 'rock') S.keysRock = x.sides[TN && TN.side ? TN.side : 0] ? x.rock : null; /* ROCKS OVER THE BASS, after the groove loads */
   if (x.kind === 'ansstep') strCardSide(x, true); /* the answer card on both sides: only ANSWER_OLD differs */
+  if (x.kind === 'brphys') {
+    strCardSide(x, true); /* PHYSICAL BRASS: the brass card on both sides, only the horn's voice differs */
+    BRPHYS_OLD = !x.sides[TN && TN.side ? TN.side : 0];
+  }
   if (x.kind === 'echostack') strCardSide(x, true); /* the answer card on both sides: only the live echo differs */
-  if (x.kind === 'cardc') rhySwapSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
-  if (x.kind === 'grownflav') grownSide(false, x.sides[TN && TN.side ? TN.side : 0] ? x.flav : 0);
-  if (x.kind === 'hookstep') grownSide(false, x.flav);
-  if (x.kind === 'gtrnew') rhySwapSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
+  if (x.kind === 'grownflav') grownSide(x.sides[TN && TN.side ? TN.side : 0] ? x.flav : 0);
+  if (x.kind === 'kdens' || x.kind === 'kone') keysRebuild(); /* CHORDS BATCH 2 stage B: the keys rebuilt from their card for this side */
   S.loop8 = false;
   S.follow = {};
   if (x.follow) S.follow = { lead: x.follow }; /* an item may pin the hook's follow mode */
@@ -712,10 +823,24 @@ function tnSetup(x) {
   S.packMoves = true;
   PL.forEach(q => (S.players[q].mute = false));
   /* only the BIG MIC item plays your vocal pads; every other item judges the band alone
-     (set here, not only by revNeutral: a cached groove skips the deal) */
-  S.voxSilent = x.kind !== 'bigmic' && x.kind !== 'voxfloor';
-  if ((x.kind === 'bigmic' || x.kind === 'voxfloor') && !S.vox.some(q => q.buf))
+     (set here, not only by revNeutral: a cached groove skips the deal). STAGE 2: the
+     verse-vocal B item (vlsong/voxfloor) plays them too — its question is about the take. */
+  S.voxSilent = x.kind !== 'bigmic' && x.kind !== 'voxfloor' && !(x.kind === 'vlsong' && x.variant === 'voxfloor');
+  if ((x.kind === 'bigmic' || x.kind === 'voxfloor' || (x.kind === 'vlsong' && x.variant === 'voxfloor')) && !S.vox.some(q => q.buf))
     sgtSay('No vocal yet — record a take on a pad (THE BOOTH or SING), then come back to this one.');
+  if (x.kind === 'vlsong' || x.kind === 'vlghost') {
+    /* STAGE 1 B LAYERS: the verse pair is dealt on this side's groove BEFORE the snapshot,
+       so the cached groove carries it and every open deals the same pair; the fragment's
+       two-block order (VERSE, then HOOK) is pinned on both paths (50p-vlayer.js) */
+    if (!cached) vlTnSetup(x);
+    else {
+      vlTnOrder();
+      /* the pair and the ghost switch ride in the cached groove, but the writing task's
+         focus + ghost toggles are session state — a cached restore lands on A, so the
+         B-writer context is re-applied here (50p-vlayer.js) */
+      if (x.kind === 'vlghost' && typeof vlTnContext === 'function') vlTnContext();
+    }
+  }
   if (!cached) {
     try {
       tnSnapPut(x, cacheKey, snapshot());
@@ -737,11 +862,23 @@ function tnSetup(x) {
   TN.cur = cur;
 }
 
+/* SCALE DEAL stage 1: this side's progression on the playing groove (the saved one, or the guard's pick), chord track
+   rebuilt and every part's plan dropped so bass, keys, guitar, hook and strings follow it */
+function progDimSide(x, on) {
+  if (!x._s0) x._s0 = S.slots.slice();
+  S.slots = (on ? x.prog : x._s0).slice();
+  try {
+    buildChordTrack();
+  } catch (e) {
+    quiet(e);
+  }
+  PL.forEach(q => dropCache(q));
+}
 function tnApply(x, side) {
   const cur = TN.cur;
   if (!cur || cur.id !== x.id) tnSetup(x);
   const v = x.sides[side];
-  if (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook') {
+  if (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' || x.kind === 'kanchor' || x.kind === 'scalew' || x.kind === 'vlsong' || x.kind === 'vlghost') {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
@@ -760,52 +897,30 @@ function tnApply(x, side) {
   } else if (x.kind === 'voxfloor') {
     /* THE VOCAL HAS THE FLOOR: the next hook phrase and answer note play the side */
     VOXFLOOR_OFF = !v;
-  } else if (x.kind === 'spread') {
-    SPREAD_ONLY = x.only || null;
-    SPREAD_OLD = !v; /* THE PART SPREAD: read per note, so the side switches live */
   } else if (x.kind === 'strsnd') {
     setSnd('hstr', v); /* STRING SOUND: the strings sound swaps live */
   } else if (x.kind === 'echostack') {
     ECHO_STACK_OLD = !v; /* THE TALK MAP: synAnswer reads it in every gap, so the side switches live */
-  } else if (x.kind === 'stayfix') {
-    STAY_OLD = !v; /* STAY FIX: read per hook note, so the side switches live */
   } else if (x.kind === 'harm') {
     harmSide(x, v); /* THE LAYERS AGREE: the scale is re-applied and the plans dropped, so the side switches live */
-  } else if (x.kind === 'hookfix') {
-    HOOKFIX_OLD = !v;
-  } else if (x.kind === 'feel') {
-    /* v1.860 BAND FEEL: read per step, so the side switches live on the playing groove */
-    FEEL_OLD = !v;
-  } else if (x.kind === 'strturn') {
-    /* TURN SEAM FIX 2: read per step by PLAY.hstr, so the side switches live on the playing groove */
-    STRTURN_OLD = !v;
-  } else if (x.kind === 'strpass') {
-    /* STRINGS MIGRATION: read at every strings emission, so the side switches live on the playing groove */
-    STRPASS_OLD = !v;
-  } else if (x.kind === 'basspass') {
-    /* BASS MIGRATION: read at every bass emission, so the side switches live on the playing groove */
-    BASSPASS_OLD = !v;
+  } else if (x.kind === 'progdim') {
+    progDimSide(x, !!v); /* SCALE DEAL stage 1: the progression swaps, the plans are dropped, so the side switches live */
+  } else if (x.kind === 'majhome') {
+    progDimSide(x, !v); /* SCALE DEAL stage 2: x.prog is today's pick, the groove's own slots the major-home card */
   } else if (x.kind === 'triad') {
     TRIAD_TEST = !!v; /* CHORD QUALITY TEST: read at every chord voice, so the side switches live */
   } else if (x.kind === 'strroom') {
     STRROOM_OLD = !v; /* CARD ROOM: read at every strings note, so the side switches live */
   } else if (x.kind === 'grownflav') {
-    grownSide(false, v ? x.flav : 0); /* MORE KINDS OF GROWN HOOK: the hook is grown again, the rest of the groove stays */
+    grownSide(v ? x.flav : 0); /* MORE KINDS OF GROWN HOOK: the hook is grown again, the rest of the groove stays */
   } else if (x.kind === 'strcard' || x.kind === 'answay') {
     strCardSide(x, !!v); /* THE ANSWER STEP's answay: the same swap, the card a way of responding */
+  } else if (x.kind === 'brphys') {
+    BRPHYS_OLD = !v; /* PHYSICAL BRASS: read at every strings note, so the side switches live */
   } else if (x.kind === 'ansstep') {
     strCardSide(x, true); /* HOOK x STRINGS: the strings card swaps, the rest of the groove stays */
-  } else if (x.kind === 'hookstep') {
-    HOOKSTEP_OLD = !v; /* THE HOOK MOVES BY STEP: the hook is grown again from the same dice, the rest of the groove stays */
-    grownSide(false, x.flav);
-  } else if (x.kind === 'grownmel') {
-    grownSide(!v); /* GROWN MELODIC: the line is grown again from the same dice, old way or new */
   } else if (x.kind === 'pickup') {
     PICKUP_OLD = !v; /* THE SOFT SNARE PICKUP: read at the drums' pattern fetch, so the side switches live */
-  } else if (x.kind === 'gtrnew') {
-    rhySwapSide(x, !!v); /* A NEW GUITAR RHYTHM: the guitar's rhythm swaps, the rest of the groove stays */
-  } else if (x.kind === 'cardc') {
-    rhySwapSide(x, !!v); /* ON THE BEAT: one part's rhythm swaps, the rest of the groove stays */
   } else if (x.kind === 'eight') {
     EIGHT_OLD = !v; /* EIGHT BARS: read at the pattern fetch, so the side switches live at the next bar */
   } else if (x.kind === 'eighthook') {
@@ -818,10 +933,6 @@ function tnApply(x, side) {
     hookGenSide(x, !!v); /* THE HOOK GENERATOR: the hook card swaps (its strings answer made again), the rest of the groove stays */
   } else if (x.kind === 'hookpat') {
     hookPatSet(!v, true); /* HOOK PATTERNS REWRITTEN: the card's notes swap and the hook is rebuilt, the rest of the groove stays */
-  } else if (x.kind === 'basspat') {
-    bassPatSet(!v, true); /* THE BASS CARD REWRITE: the line as it was or as rewritten, the bass rebuilt, the rest stays */
-  } else if (x.kind === 'strlow') {
-    STRLOW_OFF = !v; /* STRINGS LOWER: read per note (voiceOct), so the side switches live */
   } else if (TN_RFIT[x.kind]) {
     /* RECORD FIT stage 2: keys up / string voicings / hook octaves, read per note: the side switches live */
     if (x.kind === 'strvox') STRVOX_OFF = !v;
@@ -829,6 +940,26 @@ function tnApply(x, side) {
   } else if (x.kind === 'ansfit') {
     ANSFIT_OFF = !v; /* THE FITTER: the strings pattern is fitted again (patFor) and the pass reads the flag per note */
     dropCache('hstr');
+  } else if (x.kind === 'hharm') {
+    harmHouseSide(x, !!v); /* stage C2: the HOUSE palette / dominant, live */
+  } else if (x.kind === 'progh') {
+    tnProgh(x, !!v); /* stage C2: the groove's own progression or the house card, live */
+  } else if (x.kind === 'vapoly') {
+    vapolySet(!!v); /* VA POLY IN TUNE: the patch, live */
+  } else if (x.kind === 'keyslv') {
+    keysLvSet(!!v); /* KEYS LOUDER: the channel gain, live */
+  } else if (x.kind === 'keysfx') {
+    keysFxSet(
+      x.fx,
+      !!v
+    ); /* CHORDS stage D: one keys effect, live (the sound settings re-applied, the pedal and bark read per note) */
+  } else if (x.kind === 'kbedsnd') {
+    KBEDSND = !!v; /* CHORDS BATCH 2 stage C: the bed is read per step (kbedStep), so the side switches live */
+  } else if (x.kind === 'kdens' || x.kind === 'kone') {
+    /* CHORDS BATCH 2 stage B: the keys rebuilt from their card with or without the piece, the rest of the groove stays */
+    if (x.kind === 'kdens') KDENS_OFF = !v;
+    if (x.kind === 'kone') KONE_OFF = !v;
+    keysRebuild();
   } else if (x.kind === 'glupush') {
     PUSH_OFF = !v; /* THE GLUE piece 2: the push track is read per step, so the side switches live */
   } else if (x.kind === 'lockpass') {
@@ -839,21 +970,18 @@ function tnApply(x, side) {
     dropCache('hstr');
   } else if (x.kind === 'basshold') {
     BASSHOLD_OFF = !v; /* THE GLUE piece 3: the bass rebuilt from its card with or without the held gaps, the rest stays */
-    bassPatSet(BASSPAT_OLD, true);
-  } else if (x.kind === 'bassair') {
-    BASSAIR_OFF = !v; /* ITALO AIR: the bass rebuilt from its card with short or fuller pulse notes, the rest stays */
-    bassPatSet(BASSPAT_OLD, true);
-  } else if (x.kind === 'basspin') {
-    BASSPIN_OFF = !v; /* PINNED BASS: the card is parsed again with or without its pins, the rest of the groove stays */
-    bassPatSet(BASSPAT_OLD, true);
-  } else if (x.kind === 'hkzdf' || x.kind === 'ovs') {
-    /* HOOK FILTER 2 / DIRT OVERSAMPLED: re-post the cfg / re-set the shapers, so the side switches live */
-    if (x.kind === 'hkzdf') HKZDF_OLD = !v;
-    if (x.kind === 'ovs') OVS_OLD = !v;
-    if (typeof miCfg === 'function') miCfg();
-    ovsSync();
-  } else if (x.kind === 'hookroom') {
-    hookRoomSet(!!v); /* HOOK ROOM: read per note / per bar, the level and echo sends land at once */
+    tnBassRebuild();
+  } else if (x.kind === 'rock') {
+    S.keysRock = v ? x.rock : null; /* ROCKS OVER THE BASS: read per step, so the side switches live */
+  } else if (x.kind === 'stays') {
+    RIDES_OLD = !v; /* STAYS / RIDES: the hook's pitches are read per note; the cached line is rebuilt */
+    try {
+      dropCache('lead');
+    } catch (e) {
+      quiet(e);
+    }
+  } else if (x.kind === 'touch') {
+    touchSide(x, !!v); /* TOUCH: read at every note posted, so the side switches live */
   } else if (x.kind === 'tune') {
     /* TUNING TEST: read per note; re-post the cfg so the worklet switches live too */
     TUNE_TIGHT = !!v;
@@ -861,22 +989,21 @@ function tnApply(x, side) {
   } else if (x.kind === 'arr') {
     /* SCORE ENGINE prototype: read at every keys / strings / guitar / hook note, so the side switches live */
     ARR_ON = !!v;
-  } else if (x.kind === 'gtrpass') {
-    /* GUITAR MIGRATION: read at every dealt guitar stroke, so the side switches live on the playing groove */
-    GTRPASS_OLD = !v;
-  } else if (x.kind === 'vibtap') {
-    /* STRINGS VIBRATO TAPER: re-post the cfg so the side switches live on the playing groove */
-    VIBTAP_OLD = !v;
-    if (typeof miCfg === 'function') miCfg();
-  } else if (x.kind === 'voxcut' || x.kind === 'dxstr' || x.kind === 'dwell' || x.kind === 'hpiano') {
-    /* PATCH CUTOFF FIXES: patchCutSync re-posts the patch table and re-sets the lead bus, so
+  } else if (x.kind === 'dxstr') {
+    /* PATCH CUTOFF FIX 2: patchCutSync re-posts the patch table and re-sets the lead bus, so
        the side switches live on the playing groove like the other playback-time kinds */
-    if (x.kind === 'voxcut') VOXCUT_OLD = !v;
-    if (x.kind === 'dxstr') DXSTR_OLD = !v;
-    if (x.kind === 'dwell') DWELL_OLD = !v;
-    if (x.kind === 'hpiano') HPIANO_OLD = !v;
+    DXSTR_OLD = !v;
     patchCutSync();
+  } else if (x.kind === 'filtrange') {
+    /* UI AUDIT PHASE 3: lpfEff reads FILT_OLD live; re-land the pinned part's filter */
+    FILT_OLD = !v;
+    if (x.filtPin && ctx) setLPF(x.filtPin.p);
+  } else if (x.kind === 'airrange') {
+    /* UI AUDIT PHASE 3: applyMaster reads AIR_OLD, so the side switches live */
+    AIR_OLD = !v;
+    applyMaster();
   }
+  if (x.kind === 'vlsong' || x.kind === 'vlghost') vlTnArm(x); /* STAGE 1: (re)start the 16-bar fragment at the verse */
   dirty();
 }
 function tnPlay(x, side) {
@@ -895,11 +1022,15 @@ function tnPlay(x, side) {
     } catch (e) {
       quiet(e);
     }
-    setTimeout(() => tnApply(x, side), 55);
+    setTimeout(() => REV && REV.open && REV.playing === x.id && tnApply(x, side), 55);
     return;
   }
   REV.playing = x.id;
   revFadeStop(() => {
+    /* the fade takes ~100 ms: a DONE (closeSheet -> revClosed put your groove back) or another item tapped in that
+       window must win, or this callback dealt the TODAY groove over your session and started it (2026-12-19, the
+       today_listening_sheet flake) */
+    if (!REV || !REV.open || REV.playing !== x.id) return;
     tnSetup(x);
     tnApply(x, side);
     revStart();
@@ -952,6 +1083,7 @@ function tdText() {
         x.q +
         (r.pick ? ' | picked: ' + r.pick + ' (' + r.how + ', blind)' : '') +
         (r.side ? ' | heard last: ' + r.side : '') +
+        (r.spark ? ' | sparked an idea: ' + r.spark : '') +
         (r.c ? ' | ' + r.c : '')
     );
   });
@@ -968,6 +1100,16 @@ function todaySheet() {
   tdDraw();
 }
 function tdDraw() {
+  /* an empty queue (every item rated and parked, 2026-12-20): a short note instead of a parked item drawn as "0 / 0" */
+  if (!tdOrder().length)
+    return sheet(b => {
+      b.classList.add('revbox', 'tnbox');
+      b.append(el('h2', '', '🌙 TODAY'), el('p', 'note', 'Nothing to rate right now. New listening tests land here.'));
+      const nav = row(btn('📋 COPY RESULTS', () => revCopy(tdText(), t => ((TN.say = t), tdDraw())), 'gold'), btn('DONE', closeSheet));
+      nav.classList.add('revnav');
+      b.append(nav);
+      if (TN.say) b.append(el('p', 'note', TN.say));
+    });
   sheet(b => {
     b.classList.add('revbox', 'tnbox');
     const R = tdLoad(),
@@ -1133,6 +1275,25 @@ function tdDraw() {
         starRow.append(bt);
       });
     b.append(starRow);
+    /* FUN FIRST: the lane's own metric — did the accident spark an idea? Saved on the
+       rating like the pick, and read back in tdText as "sparked an idea: yes/maybe/no" */
+    if (x.spark) {
+      const sparkRow = el('div', 'frow revstars');
+      sparkRow.append(el('span', 'revq', 'DID IT SPARK AN IDEA?'));
+      [
+        ['YES', 'yes'],
+        ['MAYBE', 'maybe'],
+        ['NO', 'no']
+      ].forEach(([t, v]) => {
+        const bt = btn(t, () => {
+          put({ spark: v });
+          tdDraw();
+        });
+        if (r.spark === v) bt.classList.add('on');
+        sparkRow.append(bt);
+      });
+      b.append(sparkRow);
+    }
     const cm = el('textarea', 'revcm');
     cm.rows = 2;
     cm.maxLength = 300;

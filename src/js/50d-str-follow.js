@@ -41,7 +41,7 @@ function strChordAhead(x, k) {
      V (chord 10) for bass and chords, and the strings keep their written chord
      there (the same exemption PLAY.hstr applies to the current step), so a stab
      never pushes onto the turn chord and a swell never jumps early for it. */
-  if (!STRTURN_OLD && S.flTurn === y.bar && y.bs >= 8 && !S.turnaround) return slotAt(y.bar);
+  if (S.flTurn === y.bar && y.bs >= 8 && !S.turnaround) return slotAt(y.bar);
   return y.ci;
 }
 /* the notes of a chord nearest to each note, each voice on its own note where it can (voice leading) */
@@ -142,10 +142,10 @@ function strFollow(x, t, d) {
         const mv = nn.map((m, i) => [i, m, Math.abs(m - h.notes[i])]).filter(a => a[2]).sort((a, b) => a[2] - b[2]);
         mv.forEach(([i, m], k) => miPost({ t: t + k * 2 * d, ev: 'strMv', id: h.id, i, m, g: 0.09 }));
       } else nn.forEach((m, i) => m !== h.notes[i] && miPost({ t, ev: 'strMv', id: h.id, i, m, g: 0.025 }));
-    } else if (h.kind === 'hs' && strfOn() && STRPASS_OLD)
-      nn.forEach((m, i) => m !== h.notes[i] && hsNote(t, m, h.end - t, 1, (h.vels || [])[i]));
-    /* SIMPLIFICATION STEP 4: with the strings pass on, a high-line note was judged at every step it rings when it
-       was posted (50i-strpass.js) and re-voiced at the changes there — re-posting it here would double it */
+    }
+    /* SIMPLIFICATION STEP 4 + CLEANUP STAGE 2 (2026-12-20): a high-line note was judged at every step it rings
+       when it was posted (50i-strpass.js) and re-voiced at the changes there. The strFollow re-post that used to
+       move it here (the STRPASS_OLD restore path) is deleted with the flag — re-posting it would double it */
     h.notes = nn;
   }
   if (P && P.end > t) P.notes = (STRF.held.find(h => h.id === P.id) || P).notes;

@@ -399,7 +399,7 @@ const SMP_SRC = [
   ['band', 'BAND'],
   ['keys', 'CHORDS'],
   ['chank', 'GUITAR'],
-  ['hstr', 'STRINGS'],
+  ['hstr', 'ANSWER'],
   ['lead', 'HOOK'],
   ['drums', 'DRUMS'],
   ['perc', 'PERC'],
@@ -554,6 +554,7 @@ function smpSet(L, R, sr, bpm, kroot, keepClean) {
     rev,
     bpm: bpm || S.bpm,
     kroot: kroot == null ? null : kroot,
+    _kd: SMP && SMP._kd /* the key match's octave (smpSemi) survives a re-cut: ADJUST makes a new loop on every tap */,
     clean: cl,
     title: (keepClean && SMP && SMP.title) || '',
     src: (keepClean && SMP && SMP.src) || null,
@@ -561,6 +562,15 @@ function smpSet(L, R, sr, bpm, kroot, keepClean) {
     credit: (keepClean && SMP && SMP.credit) || null
   };
   smpChain();
+  /* FIT TO THE CHORDS: read the new loop's notes and tuning now, not inside the first sequencer tick */
+  if (typeof bandFitScores === 'function')
+    setTimeout(() => {
+      try {
+        bandFitScores();
+      } catch (e) {
+        quiet(e);
+      }
+    }, 0);
 }
 
 /* played every 16th by the sequencer: runs of following slices play as one piece, so a straight loop is seamless */
@@ -613,6 +623,7 @@ function smpSweep(x) {
 }
 function smpStep(x) {
   if (!S.smp.on || !SMP) return;
+  if (S.smpClick && S.smpPage === 'align' && S.mode === 'walk') alignClick(x); /* v2.022 ALIGN's click on the beats */
   smpChain();
   smpSweep(x);
   if (S.smpBuild && x.s % 16 === 0) smpBuildBar();
@@ -979,11 +990,19 @@ function drawSample(g, W, H, L, d) {
     g.fillRect(x, H / 2 - h / 2, 1, Math.max(1, h));
   }
   g.globalAlpha = 1;
+  /* UI audit Phase 7 (§33): the beat grid was drawn but too faint to read — beats and bars stand
+     out now, and every beat carries its number along the bottom */
   for (let s = 0; s < 32; s++) {
     g.fillStyle =
-      s % 16 === 0 ? 'rgba(243,230,208,.35)' : s % 4 === 0 ? 'rgba(243,230,208,.15)' : 'rgba(243,230,208,.05)';
-    g.fillRect((s / 32) * W, 0, Math.max(1, d * 0.6), H);
+      s % 16 === 0 ? 'rgba(243,230,208,.6)' : s % 4 === 0 ? 'rgba(243,230,208,.32)' : 'rgba(243,230,208,.06)';
+    g.fillRect((s / 32) * W, 0, s % 4 === 0 ? Math.max(1, d * 0.6) : 1, H);
   }
+  g.font = `${10 * d}px 'Barlow Condensed',sans-serif`;
+  g.fillStyle = 'rgba(243,230,208,.55)';
+  g.textAlign = 'left';
+  g.textBaseline = 'alphabetic';
+  for (let s = 0; s < 32; s += 4) g.fillText(String((s / 4) % 4 + 1), (s / 32) * W + 3 * d, H - 4 * d);
+  alignOverlay(g, W, H, d);
   if (smpLen() < 32) {
     const a0 = smpStart(),
       LN = smpLen();
@@ -1013,7 +1032,10 @@ function drawSample(g, W, H, L, d) {
     g.fillText(t, W - tw - 7 * d, 9 * d);
   }
   {
+    /* UI audit Phase 7 (§35): on the CUES page this wave is the LOOP — the panel under it is the whole
+       record and says so; the label here keeps the two waveforms from looking like duplicates */
     const t2 =
+      (S.smpPage === 'cues' ? 'YOUR LOOP · ' : '') +
       smpLenName() +
       (smpLen() < 32
         ? ' · from beat ' +

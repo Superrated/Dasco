@@ -21,6 +21,7 @@ const S = {
   grit: 0.3,
   pgrit: {},
   pspace: {},
+  lfo: {} /* v1.972 FILTER LFO per part (46j-lfo.js) */,
   players: {},
   bassMode: 'finger',
   wah: false,
@@ -40,6 +41,10 @@ const S = {
   bassV: 2,
   scale: 'aeolian',
   hookEvery: 4,
+  /* A/B PATTERNS (50p-vlayer.js): the pattern context is session state (module-held,
+     never saved); vGhost = the song's strings-ghost rule in B verses
+     ('on' keeps the ghost under a B hook; anything else: the ghost steps aside) */
+  vGhost: null,
   swing: null,
   vamp: 0,
   blk: 0,

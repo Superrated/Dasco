@@ -6,7 +6,10 @@
    In SONG the M is the ON/OFF of one named tile (the button says which; the next block keeps its own). Samples and vocals get a row once there
    is one. Never scrolls: one line per part, the knobs open for one part at a time. */
 const MXB = { open: null };
-const mxParts = () => MIXP.filter(p => (p === 'smp' ? !!SMP : p === 'vox' ? S.vox.some(v => v.buf) : true));
+/* UI audit Phase 2 (2026-12-21): VOCALS and SAMPLE rows are always on the board — both are walk
+   steps with their own sound, so the row exists even before a take or a dig (the level/mute still
+   read the layer's own stores; with nothing recorded the row is simply quiet) */
+const mxParts = () => MIXP.slice();
 const mxDbTxt = v => (v <= -24 ? 'OFF' : (v > 0 ? '+' : '') + (Math.round(v * 2) / 2).toFixed(v % 1 ? 1 : 0) + ' dB');
 function mxKnobs(p) {
   const was = (S.kPg || {})[p];
@@ -42,6 +45,7 @@ function mxMute(p, song, redraw) {
   const isP = PL.includes(p),
     P = isP ? S.players[p] : null;
   if (S.walkSolo) walkSolo(null);
+  if (song) songPushHist(); /* UI audit Phase 5: a tile mute on a SONG screen is a song edit */
   if (!song) {
     if (isP) P.mute = !P.mute;
     else if (p === 'smp') S.smp.on = !S.smp.on;
@@ -116,6 +120,19 @@ function mixBoard(box, o) {
   box.classList.add('mxboard');
   const rows = el('div', 'mxrows' + (song ? ' mxsong' : ''));
   mxParts().forEach(p => {
+    /* A/B PATTERNS: in SONG, a part's row binds to the pattern the context is in while
+       stopped, and to the pattern actually sounding while the song plays (vlMixTarget).
+       When that is not the live pattern, the row is built and its value edits run inside
+       the exchange, so each pattern keeps its own values on the one seat (50p-vlayer.js). */
+    const vlTgt =
+        song && typeof vlMixTarget === 'function' && typeof pbOn === 'function' && pbOn()
+          ? vlMixTarget(p)
+          : null,
+      vlSw = !!(vlTgt && vlTgt !== (PB_LIVE[p] || 'A') && vlSwap(p)),
+      vlDo = fn => {
+        if (vlTgt && vlTgt !== (PB_LIVE[p] || 'A')) vlWithFocus(p, vlTgt, fn);
+        else fn();
+      };
     const mu0 = mxMuted(p, song),
       r = el('div', 'mxrow' + (MXB.open === p ? ' open' : '') + (mu0 ? ' muted' : ''));
     r.style.setProperty('--c', COL[p] || COL.vox);
@@ -125,7 +142,8 @@ function mixBoard(box, o) {
         redraw();
       }),
       lv = el('input'),
-      val = el('span', 'mxval', mxDbTxt(mixDb(p)));
+      /* UI audit Phase 4: a muted row's value reads OFF, not a number under a dimmed slider */
+      val = el('span', 'mxval', mu0 ? 'OFF' : mxDbTxt(mixDb(p)));
     nm.className = 'mxname';
     lv.type = 'range';
     lv.min = -24;
@@ -135,16 +153,17 @@ function mixBoard(box, o) {
     lv.setAttribute('aria-label', name + ' level');
     lv.addEventListener('input', () => {
       ensureAudio();
-      mixSet(p, +lv.value);
-      val.textContent = mxDbTxt(+lv.value);
+      vlDo(() => mixSet(p, +lv.value));
+      /* UI audit Phase 4: while the row is muted the value stays OFF (the level still moves) */
+      val.textContent = r.classList.contains('muted') ? 'OFF' : mxDbTxt(+lv.value);
     });
     lv.addEventListener('dblclick', () => {
       lv.value = 0;
-      mixSet(p, 0);
-      val.textContent = mxDbTxt(0);
+      vlDo(() => mixSet(p, 0));
+      val.textContent = r.classList.contains('muted') ? 'OFF' : mxDbTxt(0);
     });
     const solo = PL.includes(p)
-        ? btn('S', () => {
+        ? btn('SOLO', () => {
             ensureAudio();
             walkSolo(S.walkSolo === p ? null : p);
             if (!S.playing) start();
@@ -152,9 +171,11 @@ function mixBoard(box, o) {
           })
         : el('span'),
       mu = mu0,
-      /* v1.737 in SONG the button names its tile: ON/OFF edits that one tile, playing or paused */
-      /* v1.815 the groove mixer says ON/OFF too (it said M), the same word as the song mixer */
-      m = btn((mu ? 'OFF' : 'ON') + (song ? ' · ' + tileNameOf(S.blk) : ''), () => mxMute(p, song, redraw));
+      /* the buttons say what they do (UI audit Phase 1, 2026-12-21): SOLO and MUTE in full, the
+         same words as the walk screen's SOLO. The state rides on the classes (mxon / mxm and the
+         row's muted), as it did when the word was ON/OFF (v1.815). In SONG the button names its
+         tile instead: IN · TILE / OUT · TILE — in or out of that one tile (audit §23.1). */
+      m = btn(song ? (mu ? 'OUT · ' : 'IN · ') + tileNameOf(S.blk) : 'MUTE', () => mxMute(p, song, redraw));
     if (S.walkSolo === p) solo.classList.add('on', 'mxs');
     if (!mu) m.classList.add('mxon');
     else m.classList.add('mxm');
@@ -177,7 +198,7 @@ function mixBoard(box, o) {
         i.setAttribute('aria-label', name + ' ' + k.l);
         i.addEventListener('input', () => {
           ensureAudio();
-          k.set(+i.value);
+          vlDo(() => k.set(+i.value));
           t.textContent = k.l + ' ' + Math.round(+i.value * 100) + '%';
           saveSoon();
         });
@@ -186,6 +207,7 @@ function mixBoard(box, o) {
       });
       rows.append(d);
     }
+    if (vlSw) vlSwap(p); /* STAGE 1: the row is built — the live layer is the focus again */
   });
   box.append(
     rows,

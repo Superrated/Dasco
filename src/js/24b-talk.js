@@ -136,7 +136,21 @@ function talkWritten(x, gap) {
    with it; a locked or MINE answer part plays as written. ANSFIT_OFF = as before. */
 let ANSFIT_OFF = false;
 /* the hook's occupancy for one pattern version (1 start, 2 sounding, 0 silence), with a spacing's rest bars silent */
+/* v1.969 speed: memo per pattern array (patFor hands out the same cached array until its sources change; the
+   readers only read). Keyed by the array and the spacing; the step planner asks this hundreds of times per bar. */
+const TALK_OCC_MEMO = new WeakMap();
 function talkOccOf(P) {
+  if (P && typeof P === 'object') {
+    const T = talkSpace(),
+      m = TALK_OCC_MEMO.get(P);
+    if (m && m.T === T && m.n === P.length) return m.o;
+    const o = talkOccCalc(P, T);
+    TALK_OCC_MEMO.set(P, { T, n: P.length, o });
+    return o;
+  }
+  return talkOccCalc(P, talkSpace());
+}
+function talkOccCalc(P, T) {
   const o = Array(64).fill(0);
   if (!P || !P.length) return o;
   for (let s = 0; s < 64; s++) {
@@ -146,7 +160,6 @@ function talkOccOf(P) {
     o[s] = 1;
     for (let k = 1; k < l && s + k < 64; k++) if (!o[s + k]) o[s + k] = 2;
   }
-  const T = talkSpace();
   if (T && T.per !== 8) for (let s = 0; s < 64; s++) if (!T.call.includes(Math.floor(s / 16))) o[s] = 0;
   if (T && T.per === 8) o.fill(0); /* FOUR AND FOUR: the two halves never sound together */
   return o;
@@ -156,7 +169,7 @@ function ansFitOn(p) {
   const A = S.players[p],
     L = S.players.lead;
   if (!A || !L || !L.pat || !mayAlterPat(p)) return false;
-  return !(A.spec && (A.spec.own || A.spec.ownEv));
+  return !ownHeld(A.spec);
 }
 /* which notes the timing part fits: the ENTRIES that sound like a second melody or a new held voice (a line note,
    the counter melody, a swell, a held chord note of an 8th or more). The short accompaniment figures keep their
@@ -304,17 +317,18 @@ let BRASS_SEAT_OFF = false;
    ITALO arp), the others lower. Their sounds (mi-worklet.js) are on the strings' voices too: ORGAN STAB (porgstab),
    GUITAR LICK (pgtrlick), SYNTH ARP (parpsyn). */
 let SEATS_OFF = false;
-/* ARPSEAT_OFF (main publish 2026-12-19) = the SYNTH ARP seat is not dealt: Wim, blind, seat-arp-f31-live, AS DEALT strong.
-   Its card stays buildable (TODAY, MY CARDS). */
+/* ARPSEAT_OFF (main publish 2026-12-19) = the SYNTH ARP seat is not dealt outside ITALO: Wim, blind, seat-arp-f31-live
+   (LIVE), AS DEALT strong. ITALO deals it again (Wim, 2026-12-20, after the ITALO blind pairs, a split: "Leave the arp
+   its good"; docs/listening/chat-2026-12-20-italo-synth-arp-blind.txt). Its card stays buildable everywhere. */
 let ARPSEAT_OFF = true;
 const ANS_SEATS = ['brass', 'keys', 'lick', 'arp'];
 const STR_HOOK_SEAT = ANS_SEATS;
 const ANS_WORLD = {
-  live: { ways: ['answer', 'brass', 'lick', 'hold', 'trade', 'keys', 'run', 'shadow', 'arp', 'counter'], rate: 0.5, notes: 4, third: 1 },
-  boogie: { ways: ['brass', 'lick', 'trade', 'answer', 'hold', 'keys', 'run', 'arp', 'stabs', 'shadow'], rate: 0.6, notes: 4, third: 1 },
-  italo: { ways: ['arp', 'shadow', 'answer', 'brass', 'run', 'hold', 'keys', 'trade', 'lick', 'counter'], rate: 0.5, notes: 3, third: 1 },
-  cosmic: { ways: ['shadow', 'arp', 'hold', 'with', 'answer', 'keys', 'brass', 'lick', 'counter'], rate: 0.35, notes: 5, third: 0 },
-  french: { ways: ['keys', 'hold', 'stabs', 'with', 'arp', 'brass', 'shadow', 'lick'], rate: 0.4, notes: 2, third: 0 },
+  live: { ways: ['answer', 'gram', 'brass', 'lick', 'hold', 'trade', 'keys', 'run', 'shadow', 'arp', 'counter'], rate: 0.5, notes: 4, third: 1 },
+  boogie: { ways: ['brass', 'gram', 'lick', 'trade', 'answer', 'hold', 'keys', 'run', 'arp', 'stabs', 'shadow'], rate: 0.6, notes: 4, third: 1 },
+  italo: { ways: ['arp', 'gram', 'shadow', 'answer', 'brass', 'run', 'hold', 'keys', 'trade', 'lick', 'counter'], rate: 0.5, notes: 3, third: 1 },
+  cosmic: { ways: ['shadow', 'arp', 'gram', 'hold', 'with', 'answer', 'keys', 'brass', 'lick', 'counter'], rate: 0.35, notes: 5, third: 0 },
+  french: { ways: ['keys', 'gram', 'hold', 'stabs', 'with', 'arp', 'brass', 'shadow', 'lick'], rate: 0.4, notes: 2, third: 0 },
   alias: { ny: 'live' },
   def: 'live'
 };
@@ -339,7 +353,7 @@ function ansGapsPick(G, rr) {
 }
 /* the ways the answer step deals, the world's first ways most often: n distinct kinds among those `has` allows */
 function ansWaysPick(n, has, r) {
-  const L = ansWorld().ways.filter(k => has(k) && !(BRASS_SEAT_OFF && k === 'brass') && !(SEATS_OFF && k !== 'brass' && ANS_SEATS.includes(k)) && !(ARPSEAT_OFF && k === 'arp')),
+  const L = ansWorld().ways.filter(k => has(k) && !(GRAMANS_OFF && k === 'gram') && !(BRASS_SEAT_OFF && k === 'brass') && !(SEATS_OFF && k !== 'brass' && ANS_SEATS.includes(k)) && !(ARPSEAT_OFF && k === 'arp' && S.world !== 'italo')),
     out = [];
   while (out.length < n && L.length) {
     const w = L.map((_, i) => 1 / (i + 1)),
@@ -353,11 +367,11 @@ function ansWaysPick(n, has, r) {
 }
 /* bars 5-8 of the groove (no song track): an answer card made from the hook plays its second version there, so
    its last answer differs from bar 4's (makeB writes it). Song mode keeps its own A / B per block. */
-const ANS_HALF = ['answer', 'hold', 'shadow', 'trade', 'brass', 'keys', 'lick', 'arp'];
+const ANS_HALF = ['answer', 'hold', 'shadow', 'trade', 'brass', 'keys', 'lick', 'arp', 'gram'];
 /* a seat card plays the strings part now (its own sound, its own idiom: no string flourishes, no lane moves) */
 function ansSeatNow() {
   const P = S.players && S.players[TALK_ANS];
-  return !!(P && P.spec && ANS_SEATS.includes(P.spec.fromHook));
+  return !!(P && P.spec && (ANS_SEATS.includes(P.spec.fromHook) || P.spec.fromHook === 'gram')); /* the grammar answer plays on a seat's voice */
 }
 function ansHalfB(bar) {
   if (!isFinite(bar) || ((bar % 8) + 8) % 8 < 4) return false;
@@ -431,8 +445,13 @@ function pushMovable(p, e) {
   if (p === 'bass') return false; /* the bass keeps beat one (records: a bass start on the one in nearly every bar; the first lab run of
      the track moved it and bs_on_one fell from +0.18 to -0.97 sd): it joins a push only when it already plays that 16th */
   if (p === 'chank') return e.ln == null && e.k !== 'd' && e.k !== 'g';
+  /* CHORDS BATCH 2 stage B, THE BAR ANCHOR (KANCHOR_OFF): a held keys card or a pad is the part that anchors the bar, so
+     it keeps its one like the bass and joins a push only where it already plays that 16th (the pushes had taken step 0
+     from held cards 63 -> 43 % and pads 100 -> 75 % in LIVE). Stab keys still push; the bass anchors under them. */
+  if (p === 'keys' && keysAnchors()) return false;
   return true;
 }
+const keysAnchors = () => !KANCHOR_OFF && typeof bedCov === 'function' && bedCov(patFor('keys', 'A')) >= BED.T;
 const pushHere = p => {
   const P = S.players && S.players[p];
   if (!P || !P.pat || !P.pat.some(Boolean) || P.lock || !mayAlterPat(p)) return false;
@@ -446,7 +465,7 @@ const PUSH_MEMO = { src: null, out: [] };
 function talkPushes(x) {
   if (PUSH_OFF || !x || x.track) return [];
   const A = PUSH_PARTS.map(p => (pushHere(p) ? patFor(p, 'A') : null));
-  if (PUSH_MEMO.src && A.every((L, i) => PUSH_MEMO.src[i] === L)) return PUSH_MEMO.out;
+  if (PUSH_MEMO.src && PUSH_MEMO.ka === KANCHOR_OFF && A.every((L, i) => PUSH_MEMO.src[i] === L)) return PUSH_MEMO.out;
   /* how many parts land the line at s (0 when none of them would move: nothing to push) */
   const lands = s => {
     const n = s + 1;
@@ -467,6 +486,7 @@ function talkPushes(x) {
   if (lands(15)) out.push(15);
   if (lands(31)) out.push(31);
   PUSH_MEMO.src = A;
+  PUSH_MEMO.ka = KANCHOR_OFF;
   PUSH_MEMO.out = out;
   return out;
 }
@@ -480,7 +500,7 @@ function pushPat(p, L, x) {
     add = lb < 3 && P.includes(sAdd),
     drop = lb > 0 && P.includes(sDrop);
   if (!add && !drop) return L;
-  const k = (add ? 'a' + sAdd : '') + (drop ? 'd' + sDrop : '');
+  const k = (add ? 'a' + sAdd : '') + (drop ? 'd' + sDrop : '') + (KANCHOR_OFF ? '' : 'k');
   let V = PUSH_VIEW.get(L);
   if (V && V[k]) return V[k];
   let out = L;
@@ -536,12 +556,15 @@ function lockStarts(q) {
   if (!pushHere(q)) return null;
   const P = patFor(q, 'A');
   if (!P || P.length < 64) return null;
-  if (q === 'lead') {
-    const o = talkOccOf(P);
-    return o.map(x => x === 1);
-  }
-  return Array.from({ length: 64 }, (_, s) => pushOnset(P[s]));
+  /* v1.969 speed: one reading per pattern array (and, for the hook, per occupancy reading); same arrays back */
+  const o = q === 'lead' ? talkOccOf(P) : null,
+    m = LOCK_STARTS_MEMO.get(P);
+  if (m && m.o === o) return m.st;
+  const st = o ? o.map(x => x === 1) : Array.from({ length: 64 }, (_, s) => pushOnset(P[s]));
+  LOCK_STARTS_MEMO.set(P, { o, st });
+  return st;
 }
+const LOCK_STARTS_MEMO = new WeakMap();
 function lockMovable(p, e) {
   if (!pushOnset(e) || e.fix || e.anch || e.lock || e.gpush) return false;
   if (p === 'bass') return e.tone !== 'x' && e.ap == null && !e.ln && e.lnTo == null;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Disco Dasco</title>
+<title>Groove</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Dasco">
+<meta name="apple-mobile-web-app-title" content="Groove">
 <style>
 /*@CSS*/
 </style>
@@ -27,7 +27,7 @@ function show(){if(window.__ddBooted||document.getElementById('dd-dog'))return;
  var d=document.createElement('div');d.id='dd-dog';
  d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#1d1519;color:#f3e6d0;font:14px/1.45 sans-serif;padding:24px;overflow:auto';
  var st=document.readyState!=='complete'?'The page is still downloading (slow connection?).':window.__ddData?'The card library loaded, but the app did not start.':'The card library has not arrived yet.';
- d.innerHTML='<b style="font-size:18px;color:#e9b949">Disco Dasco is not starting</b><p>'+st+'</p><p style="opacity:.7">'+(Math.round((Date.now()-T0)/1000))+' s · '+(navigator.onLine?'online':'offline')+' · sw '+(navigator.serviceWorker&&navigator.serviceWorker.controller?'on':'off')+'</p>'+
+ d.innerHTML='<b style="font-size:18px;color:#e9b949">Groove is not starting</b><p>'+st+'</p><p style="opacity:.7">'+(Math.round((Date.now()-T0)/1000))+' s · '+(navigator.onLine?'online':'offline')+' · sw '+(navigator.serviceWorker&&navigator.serviceWorker.controller?'on':'off')+'</p>'+
   (E.length?'<p><b>Errors</b> (screenshot this):</p><pre style="white-space:pre-wrap;font-size:11px;background:#000;padding:8px;border-radius:6px">'+E.join('\n').replace(/</g,'&lt;')+'</pre>':'')+
   '<p><button id="dd-r" style="padding:12px 18px;margin:4px;border-radius:10px;background:#e9b949;border:0;font-weight:700">RELOAD</button>'+
   '<button id="dd-c" style="padding:12px 18px;margin:4px;border-radius:10px;background:#3a2c32;color:#f3e6d0;border:0;font-weight:700">RESET OFFLINE CACHE</button></p>'+
@@ -41,21 +41,23 @@ setTimeout(show,12000);window.__ddShowDog=show;})();</script>
 <div id="app">
   <header>
     <img id="ball" alt="">
-    <h1>DISCO DASCO<small id="ver" hidden></small></h1>
+    <h1>GROOVE<small id="ver" hidden></small></h1>
     <div class="seg" id="modes"><button data-m="walk">GROOVE</button><button data-m="track">SONG</button></div>
-    <button id="bMark" aria-label="Mark what you hear" hidden>⚑</button><button id="bSet" aria-label="Tempo, key and help">118 Am</button>
+    <button id="bMark" aria-label="Mark what you hear" hidden>⚑</button><button id="bSet" aria-label="Tempo, key and scale">118 Am</button>
     <button id="bPlay" class="gold">PLAY</button>
     <button id="bSave" aria-label="Save this groove">SAVE</button>
     <button id="bMenu" data-m="save" aria-label="Menu">☰</button>
   </header>
   <div id="start" hidden>
-    <h2>DISCO DASCO</h2>
+    <h2>GROOVE</h2>
     <p>How do you want to start?</p>
     <button id="stHum" class="gold"><b>🎤 HUM IT</b><small>Hum a bassline. Your voice sets the key, and the band joins you.</small></button>
     <button id="stClassic"><b>🃏 CLASSIC</b><small>Pick drums, bass, chords and more, card by card.</small></button>
+    <button id="stGrooves"><b>💾 MY GROOVES</b><small>Open a groove you saved before.</small></button>
   </div>
   <div id="bar2">
     <div class="seg" id="songTabs" hidden><button data-v="pack">PACK</button><button data-v="mom">LENGTH</button><button data-v="arr">ARRANGE</button><button data-v="mix">MIX</button><button data-v="mst">MASTER</button></div>
+    <button id="bSongUndo" hidden disabled>↶ UNDO</button>
     <button id="bNew" title="Start a new groove" hidden>＋ NEW</button>
     <button id="bMix" hidden>MIXER</button>
     <button id="bRec" hidden>● REC SONG</button>
@@ -65,15 +67,17 @@ setTimeout(show,12000);window.__ddShowDog=show;})();</script>
     <section id="walk" hidden>
       <div id="wstepsrow"><div id="wstepswrap"><div id="wsteps"></div><button id="wsl" class="wsarr" aria-label="Earlier steps" hidden>‹</button><button id="wsr" class="wsarr" aria-label="Later steps" hidden>›</button></div><span id="wcount" aria-label="Step">1 / 13</span><button id="wband" title="All layers">BAND</button></div>
       <div id="wsgtrow"><div id="wface" hidden title="All layers"><span class="bandface" id="wfacebox"><img id="wfaceimg" alt=""></span><span id="wfacename"></span></div><div id="wsay"></div></div>
+      <div id="wvl" hidden></div>
       <div id="wcards"></div>
       <div id="wknobs" hidden></div>
       <div id="wplay" hidden><div id="playrow"><div id="strip"></div></div></div>
       <div id="wtweaks"></div>
-      <div id="wbot"><div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">NEW CARDS</button><button id="wdice">SOLO</button><button id="wfollow" hidden>BASS FOLLOWS CHORDS</button><button id="wgfollow" hidden>GUITAR FOLLOWS CHORDS</button><button id="wloop" hidden>LOOP: 4 BARS</button><button id="wedit">✏ WRITE</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wdrummer" hidden>DRUMMER</button><button id="wcardsb">◂ CARDS</button></div>
+      <div id="wbot"><div id="wtools"><button id="wimp">IMPROVISE</button><button id="wundo">UNDO</button><button id="wab">A / B</button><button id="wdeal">NEW CARDS</button><button id="wdice">SOLO</button><button id="wfollow" hidden>BASS ⇅ RIDES THE CHORDS</button><button id="wgfollow" hidden>GUITAR ⇅ RIDES THE CHORDS</button><button id="wloop" hidden>LOOP: 4 BARS</button><button id="wedit">✏ WRITE</button><button id="wmtools" hidden>🧰 TOOLS</button><button id="wplayb">PLAY IT</button><button id="wtap">TAP A RHYTHM</button><button id="wdrummer" hidden>DRUMMER</button><button id="wcardsb">◂ CARDS</button></div>
       <div id="wnav"><button id="wback">◂ BACK</button><button id="wnext" class="gold">NEXT ▸</button></div></div>
     </section>
     <section id="track" hidden>
       <div id="blkHead"><button id="songLine" aria-label="Pack and song length"><span>CHOOSE A PACK</span><i>›</i></button><span id="blkName">GROOVE A</span><span id="blkInfo" data-pack="NO PACK YET">bar 1 / 8</span><button id="bForm">LENGTH</button><button id="bLoop" hidden>LOOP</button><button id="bAuto">PLAY SONG</button></div>
+      <div id="patPanel" hidden></div>
       <div id="blocks"></div>
       <div id="moves" hidden></div>
       <div id="blkPanel"></div>
@@ -81,13 +85,7 @@ setTimeout(show,12000);window.__ddShowDog=show;})();</script>
       <div id="punch" hidden></div>
     </section>
   </div>
-  <section id="deck">
-    <div id="deckbar">
-      <div class="seg" id="tabs"><button data-t="fx" class="on">FX</button><button data-t="vox">VOCALS</button></div>
-      <div id="fxopts"><div class="seg" id="tgt"><button data-g="drums">DRUMS</button><button data-g="music">MUSIC</button><button data-g="all" class="on">ALL</button></div><button id="bLatch">LATCH</button><button id="bClr">CLEAR</button></div>
-    </div>
-    <div id="pads"></div>
-  </section>
+  <!-- UI audit Phase 7: the #deck pads view is removed — unreachable (S.mode is only walk/track) -->
 </div>
 <div id="sheet" hidden><div class="box" id="box"></div></div>
 <div id="reveal" hidden><div id="rays"></div><div id="revstage"></div><img id="stagesrc-plate" hidden src="stage-plate.webp"><img id="stagesrc-bass" hidden src="stage-bass.webp"><img id="stagesrc-drums" hidden src="stage-drums.webp"><img id="stagesrc-perc" hidden src="stage-perc.webp"><img id="stagesrc-keys" hidden src="stage-keys.webp"><img id="stagesrc-chank" hidden src="stage-chank.webp"><img id="stagesrc-lead" hidden src="stage-lead.webp"><img id="stagesrc-hstr" hidden src="stage-hstr.webp"><div id="revbox"></div></div>

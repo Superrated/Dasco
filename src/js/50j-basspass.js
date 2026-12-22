@@ -36,13 +36,12 @@
      - pedal bars (bassPedalBar: the bass plays the home chord under the moving chords on purpose), and the last
        beat of the bar before one;
      - emissions outside a scheduled step (previews, PLAY IN, the strip): KPASSCTX is armed per step.
-   BASSPASS_OLD restores chordFix: the v1.901 bass, note for note.
+   CLEANUP STAGE 2 (2026-12-20): BASSPASS_OLD and the chordFix-only path it restored are deleted — the pass is the only bass path (chordFix remains the funnel fallback for the notes the pass leaves alone).
 
    THE DOUBLES. The guitar double, UNISON RIFF and the bass-made hooks read the bass pitch from PLAY.bass, not
    from the funnel. The pass reports the attack move in BPASS_MV, and PLAY.bass hands the moved pitch on, so a
    double never plays the note the bass just left.
    Deterministic: no dice are drawn here. */
-let BASSPASS_OLD = false;
 let BPASS_MV = 0; /* semitones the pass moved the attack of the last judged emission (0: as dealt) */
 function bpassLog(rec) {
   try {
@@ -65,16 +64,16 @@ function bpassLanding(A, cur) {
   return null;
 }
 /* THE PASS for one bass emission. t: attack time; m: the pitch that will sound; lenSec: its sounding length; o:
-   bassNote's options (the pattern event itself for a line note). Returns null (the old path decides) or segments
+   bassNote's options (the pattern event itself for a line note). Returns null (the funnel fallback decides) or segments
    [{off (steps), m, len (seconds)}]. */
 function bassPassSegs(t, m, lenSec, o) {
-  if (BASSPASS_OLD || !KPASSCTX || !isFinite(m) || !(lenSec > 0)) return null;
+  if (!KPASSCTX || !isFinite(m) || !(lenSec > 0)) return null;
   o = o || {};
   if (o.raw || o.ghost || o.auto || o.ap != null || o.ln || o.lnTo != null || !mayAlter(o)) return null;
   if (!mayAlterPat('bass') || ['off', 'home'].includes(followMode('bass'))) return null;
   if (!bassFollows() && !VB) return null;
   const sp = S.players.bass && S.players.bass.spec;
-  if (sp && (sp.own || sp.ownN)) return null;
+  if (ownHeld(sp)) return null;
   const ctx = KPASSCTX,
     d = ctx.d;
   if (!(d > 0)) return null;

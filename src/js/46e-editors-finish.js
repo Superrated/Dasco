@@ -81,6 +81,7 @@ function finish() {
       () => {
         ov.hidden = true;
         S.plan = null;
+        if (typeof landQueuedCard === 'function') landQueuedCard(); /* a pick still waiting for its bar line lands before the song reads the band */
         enterTrack();
         sizeLater();
       },
@@ -144,6 +145,9 @@ function newLoop(startup) {
     dealBpm = S.bpm;
   const keepEra = S.era;
   flagsClear();
+  /* A/B PATTERNS: pattern B belongs to the groove being left — a new groove starts
+     with none (50p-vlayer.js pbClear) */
+  if (typeof pbClear === 'function') pbClear();
   if (typeof smpForget === 'function') smpForget(startup);
   S.bpmSet = false;
   delete S.form; /* a new groove starts at the radio-edit default length */
@@ -183,7 +187,9 @@ function newLoop(startup) {
     const W = [['dorian',28],['aeolian',28],['ionian',18],['mixolydian',14],['harmonic',7],['phrygian',5]];
     let t = Math.random() * 100;
     S.scale = 'aeolian';
-    for (const [sc, w] of W) { t -= w; if (t < 0) { S.scale = sc; break; } }
+    /* SCALE DEAL stage 2: the one table (46a-cards.js), the four worlds pooled (no world yet); same one random number */
+    if (!SCALEW_OLD) S.scale = scaleDraw(null, t / 100);
+    else for (const [sc, w] of W) { t -= w; if (t < 0) { S.scale = sc; break; } }
     S.key = Math.random() < 0.75 ? rnd([4, 5, 7, 9, 9, 2]) : rnd([0, 1, 3, 6, 8, 10, 11]);
   }
   /* the world deals the tempo (Wim, 2026-12-16): a fresh deal draws its bpm from the home

@@ -1,9 +1,25 @@
-const SPLITS = ['1 CHORD / BAR', 'SPLIT BAR 4', 'SPLIT 2 + 4', 'SPLIT ALL'];
 /* ---------- transport and sequencer ----------
    Every 16th note schedStep() builds a small context (x) and asks each part in PLAY to play its step.
    Hook step: all unmuted parts loop the hook; chords change per bar over 4 bars, bar 4 is the turnaround.
    Track step: the current block (30-blocks.js) decides, bar by bar, which parts play; live moves ride on top.
-   To add a part: add a generator in GEN (24-generators.js), a player in PLAY here, and a row in PL (00-core.js). */
+   To add a part: add a generator in GEN (24-generators.js), a player in PLAY here, and a row in PL (00-core.js).
+
+   THE RESOLUTION PASSES — one pipeline list (CLEANUP STAGE 2, 2026-12-20: the *_PASS_OLD restores are deleted;
+   each pass is the only path for its part). schedStep arms one shared context per step (KPASSCTX, and HPASSCTX
+   for the hook) after setCi resolves the step's chord, and advance() clears it; a pass therefore only ever
+   judges emissions of the step being scheduled, against the chord track (50f-chordtrack.js: chordAt + legal).
+   Each part's funnel asks its pass first; null from the pass means the funnel's own fallback decides (chordFix
+   for bass/strings, emit-as-dealt for keys, chordFix for the hook's off/home population only).
+
+   | Part    | Pass file        | Pass entry      | Funnel (42-voices.js) | Judges |
+   |---------|------------------|-----------------|-----------------------|--------|
+   | keys    | 50g-keypass.js   | keysPassSegs    | keysNote              | every keys tone at every step it sounds |
+   | hook    | 50h-hookpass.js  | hookPassSegs    | leadNote              | every hook tone (following/reshaping population) |
+   | strings | 50i-strpass.js   | strPassLine / strChordPlan | hsNote / keysNote (forceStr) | the high line per emission; held chords per chord |
+   | bass    | 50j-basspass.js  | bassPassSegs    | bassNote              | the bass pitch at every step it rings |
+   | guitar  | 50k-gtrpass.js   | gtrPassStroke   | chankHit (here)       | every tone of a dealt stroke at every step it rings |
+   Strings voicings (50i2-strvox.js strVoxSegs) ride the strings pass's context. mayAlter / mayAlterPat gate
+   every pass: user material is never judged. */
 const sd = () => 60 / S.bpm / 4;
 const SEQ_BASS = ['moog', 'pulse'];
 /* PENTA: the hook avoids the 2nd and 6th of the scale (minor/major pentatonic), the safest notes over any chord */
@@ -42,6 +58,11 @@ function start() {
      Only a load arms the gate: a start() that did not come from a load (the scorecard's stop → start,
      a plain PLAY tap) keeps its old contract and is never held. */
   if (kitGateBlock()) return;
+  /* NOTHING SOUNDS YET (2026-12-21, the STAYS / RIDES open point): SOUNDING kept the notes of the last playback, and a
+     plan that restarts its clock at 0 (an offline render, the lab, the TODAY planners) saw them as held — the hook pass
+     stepped its landings around another groove's keys, so the first loop after a groove change differed from every
+     later one. A start begins with nothing held. */
+  SOUNDING.length = 0;
   if (typeof arrAtStart === 'function') arrAtStart(); /* SCORE ENGINE prototype: an arranged item plans its groove here, once the kits are in */
   if (typeof arrDice === 'function') arrDice(); /* SCORE ENGINE prototype: the plan and playback roll the same dice (52-arranger.js) */
   /* KEEP PITCH: stretch the loop before the first beat, not during it */ try {
@@ -131,6 +152,8 @@ function stop() {
   fadeReset();
   VB = null;
   handReset();
+  lfoReset();
+  KBED.cur = null; /* the keys bed (50l-keys-bed.js): the panic ended its voices, the next play bows a new one */
   if (S.keyLift) keyLift(false);
   S.landDrop = null;
   keepAwake(false);
@@ -211,8 +234,8 @@ function timpRoll(t, dur) {
   }
 }
 /* v1.1 A10 MOVING KEYS: a phaser and a tremolo for the electric pianos, a wah for the clavinets */
-const KM_EP = new Set(['rhodes', 'wurli', 'dxep', 'fmep']),
-  KM_CLAV = new Set(['clav', 'fmclav']);
+const KM_EP = new Set(sndList('keys', 'ep')),
+  KM_CLAV = new Set(sndList('keys', 'clav'));
 function keysMove(t) {
   if (!ctx || !M.post || !M.post.keys || !M.keys) return;
   const kk = keysKind(),
@@ -248,7 +271,10 @@ function keysMove(t) {
     wl.connect(wd).connect(bp.frequency);
     M.post.keys.connect(bp);
     bp.connect(wW).connect(dest);
-    M.kmv = { phW, tl, tg, wl, wW };
+    /* FIX (stage D): the tremolo and wah LFOs were built but never started, so TREMOLO and WAH stood still */
+    tl.start();
+    wl.start();
+    M.kmv = { phW, tl, tg, wl, wW, lfo, dep }; /* lfo, dep: CHORDS stage D, the PHASER in tempo (kfxBar) */
   }
   const K = M.kmv,
     tt = t || ctx.currentTime;
@@ -313,8 +339,9 @@ function fxBar(b, t) {
 const FLY_PARTS = ['bass', 'keys', 'chank', 'perc', 'lead', 'hstr'];
 function partIn(b, p) {
   if (b.mute && b.mute[p]) return false;
-  if (p === 'lead') return !!b.hook;
-  if (p === 'hstr') return !!b.strings;
+  /* STAGE 1: a verse bar flagged vLead / vAns carries the pair's B layer (50p-vlayer.js) */
+  if (p === 'lead') return !!b.hook || !!b.vLead;
+  if (p === 'hstr') return !!b.strings || !!b.vAns;
   if (p === 'bass') return (b.parts || []).includes(p) && !b.bassOut;
   return (b.parts || []).includes(p);
 }
@@ -348,6 +375,7 @@ function barStart(t, x) {
   evoTick(t, 16 * x.d);
   try {
     keysMove(t);
+    kfxBar(t); /* CHORDS stage D: the keys' trem and phaser restart in tempo on the bar */
   } catch (e) {
     quiet(e);
   }
@@ -397,11 +425,19 @@ function barStart(t, x) {
     /* VARIATION: count how often this block has played in this song; from the second time on it changes a few details */
     if (!S.visits || (S.auto && S.songPos === 0)) S.visits = {};
     S.visits[S.blk] = (S.visits[S.blk] || 0) + 1;
+    const PP = S.plan;
     S.plan = blockPlan(S.blk, S.visits[S.blk] - 1);
     try {
       packStagger(S.prevBlk, S.plan);
     } catch (e) {
       quiet(e);
+    }
+    /* STAGE 0 R6 (pack fences, 2026-12-22): the outgoing block's plan already decided this
+       transition at plan time (planTransBuild in 31-packs.js) — take its landing and its
+       epic ride unless a manual jump (the qBlk path at bar 3) already set a landing */
+    if (PP && !S.landDrop) {
+      if (PP._landNext) S.landDrop = PP._landNext;
+      if (PP._landEpic && !S.landEpic) S.landEpic = PP._landEpic;
     }
     S.blockFresh = true;
     /* v1.142 REVIEW SONGS: every block plays only its last 4 bars (where its fills, teases and transitions are) */
@@ -487,16 +523,21 @@ function barStart(t, x) {
           b.hush = true;
         }
       } else if (up > 0) {
-        packBuild(PK, b, r);
-        /* v1.751 ENGINE CONFLICTS 3: packBuild writes bars 4-7 after coherencePass already
-           separated the moves; re-apply the same one-move rule (claims win) so a build
-           cannot re-stack a bar the plan had settled. packDown needs no re-check: it
-           clears its own conflicts (tomFill/fill/dub) before setting its move */
-        try {
-          for (let i = 4; i < 8; i++) if (S.plan[i]) oneMovePerBar(S.plan[i]);
-          oneMovePerBar(b);
-        } catch (e) {
-          quiet(e);
+        /* STAGE 0 R6: a plan settled at plan time (planTransBuild) already carries its
+           transition — the playback build does not run again over it. A queued jump
+           (qBlk) still builds live: its target was never in the plan */
+        if (!(S.plan && S.plan._ptb) || S.qBlk != null) {
+          packBuild(PK, b, r);
+          /* v1.751 ENGINE CONFLICTS 3: packBuild writes bars 4-7 after coherencePass already
+             separated the moves; re-apply the same one-move rule (claims win) so a build
+             cannot re-stack a bar the plan had settled. packDown needs no re-check: it
+             clears its own conflicts (tomFill/fill/dub) before setting its move */
+          try {
+            for (let i = 4; i < 8; i++) if (S.plan[i]) oneMovePerBar(S.plan[i]);
+            oneMovePerBar(b);
+          } catch (e) {
+            quiet(e);
+          }
         }
       } else if (up < 0) packDown(PK, b, r);
     }
@@ -758,10 +799,10 @@ const SIB_PARTS = ['bass', 'lead', 'keys', 'chank', 'hstr'];
    skipped anch/ap/ghost. Every SHAPE-stage transform consults mayAlter per
    event (and mayAlterPat for a part whose whole pattern is the player's own:
    a locked part, or a MINE pattern — spec.ownN — outside the writer). */
-const mayAlter = e => !(e && (e.fix || e.anch || e.lock));
+const mayAlter = e => !(e && (e.fix || e.anch || e.lock || e.mut)); /* FUN FIRST: a MUTATE accident (mut, 50n-mutate.js) is the player's too — no transform moves it */
 const mayAlterPat = p => {
   const P = S.players[p];
-  return !(P && (P.lock || (typeof mineOwnSpecAny === 'function' && mineOwnSpecAny(p))));
+  return !(P && (P.lock || (typeof mineOwnSpecAny === 'function' && mineOwnSpecAny(p) && ownHeld(P.spec))));
 };
 const SIB_CACHE = new WeakMap();
 function sibSeed(p, visit) {
@@ -1023,10 +1064,8 @@ const PLAY_ORDER = [
    once per step from schedStep at the exact point where these fields were
    built inline before the merge. Fixed order: (1) swing offset, (2) the
    step's HUMAN amount, (3) pocket + per-note looseness, (4) drum/perc
-   jitter, (5) velocity humanisation. FEEL_OLD branches inside the pass,
-   exactly where the code branched before; both behaviours are preserved
-   bit for bit (the closure bodies and their dice draws are unchanged, so
-   the random-draw sequence through a step is unchanged). The stage's data
+   jitter, (5) velocity humanisation. The dice draws keep their order, so
+   the random-draw sequence through a step is unchanged. The stage's data
    — the pocket (feelMs/feelT), the DRUMMERS table, human() — stays in
    47-groove.js: the FEEL page's pocket picture reads it too. */
 function feelPass(x, d) {
@@ -1038,20 +1077,16 @@ function feelPass(x, d) {
      shipped feel as too small to hear): the pitched parts had NO per-note looseness (only the drummer's fixed
      push/lay-back), drums ±3.5 ms, and the loudness wobble only ever went softer. Now every pitched note
      wanders a few ms (disco ≈ ±5 ms), drums/perc ≈ ±8 ms, and the loudness wobble goes both ways. The kick
-     never moves (it reads no feel). FEEL_OLD = before. */
+     never moves (it reads no feel). */
   /* its own dice (feelRnd): a per-note draw from Math.random would shift every later deal's random stream */
   /* HOOK ROOM: the hook plays on the grid (no pocket, no looseness); its looseness draw is still made, so the
-     other parts' dice are unchanged. HOOKGRID_OLD = the hook in the pocket. */
-  const f0 = FEEL_OLD ? feelT : k => feelT(k) + (feelRnd() * 2 - 1) * (0.002 + hu * 0.012);
-  x.f = HOOKGRID_OLD ? f0 : k => (k === 'lead' ? (FEEL_OLD || feelRnd(), 0) : f0(k));
+     other parts' dice are unchanged. */
+  const f0 = k => feelT(k) + (feelRnd() * 2 - 1) * (0.002 + hu * 0.012);
+  x.f = k => (k === 'lead' ? (feelRnd(), 0) : f0(k));
   /* (4) drum/perc jitter */
-  x.jit = FEEL_OLD
-    ? () => (Math.random() * 2 - 1) * (0.0012 + hu * 0.009)
-    : () => (Math.random() * 2 - 1) * (0.003 + hu * 0.02);
+  x.jit = () => (Math.random() * 2 - 1) * (0.003 + hu * 0.02);
   /* (5) velocity humanisation */
-  x.hv = FEEL_OLD
-    ? () => 1 - (0.06 + hu * 0.25) * Math.random()
-    : () => 1 + (0.05 + hu * 0.2) * (Math.random() * 2 - 1);
+  x.hv = () => 1 + (0.05 + hu * 0.2) * (Math.random() * 2 - 1);
 }
 /* ---------- SHAPE STAGE PASSES, per-step domain (Tier 3 stage 3: SHAPE) ----------
    The playback-time transforms enter through three named passes with a
@@ -1125,7 +1160,11 @@ function shapePatPass(p, x) {
   }
   /* ARRANGER BATCH: sibling + articulation transforms on the track path (walk
      mode and the display copies in rollNotes keep the dealt patterns) */
-  return track ? arrPat(p, L, x) : L;
+  const shaped = track ? arrPat(p, L, x) : L;
+  /* FUN FIRST (50n-mutate.js): MUTATE runs last, on what will actually play —
+     the accidents are marked mut and mayAlter (above) keeps every later
+     transform and pass off them */
+  return typeof mutApply === 'function' ? mutApply(p, shaped, x) : shaped;
 }
 function shapeStepSetup(x) {
   /* v1.452 SYNERGY 2: the bar's energy and pocket map, then the band hit's place */
@@ -1175,8 +1214,10 @@ function shapeStepPlay(x, rest) {
     } catch (e) {
       quiet(e);
     }
-  /* v1.430 VERSE LINE: in the verses, while the hook waits, the strings play a simple line made from it (hookSimple) */
-  if (!rest && track && b && b.verseLine && !b.hook && !b.strings)
+  /* v1.430 VERSE LINE: in the verses, while the hook waits, the strings play a simple line made from it (hookSimple).
+     STAGE 1: where the bar carries a B hook the ghost steps aside (the B hook holds the line) —
+     unless the song keeps the ghost on (S.vGhost, both behaviours shipped for the ear pair) */
+  if (!rest && track && b && b.verseLine && !b.hook && !b.strings && (typeof vlGhostPlays !== 'function' || vlGhostPlays(b)))
     try {
       verseLine(x);
     } catch (e) {
@@ -1205,9 +1246,14 @@ function shapeStepPlay(x, rest) {
    outside a step and never held back. */
 let TALK_REST = false;
 function schedStep(t) {
+  /* STAGE 1: the B-layer exchange is scoped to the step — schedStepPlan swaps the pair's
+     layers in once the step's bar is settled (after barStart), and the swap is undone here
+     when the step ends (50p-vlayer.js). Every note path (live, REVIEW, the arranger,
+     exports) drives schedStep, so they all agree. */
   try {
     return schedStepPlan(t);
   } finally {
+    if (typeof vlStepEnd === 'function') vlStepEnd();
     TALK_REST = false;
   }
 }
@@ -1224,6 +1270,7 @@ function schedStepPlan(t) {
   }
   const x = { t, d, track, s: S.vstep % 64, bs: S.vstep % 16, bar: Math.floor(S.vstep / 16) };
   if (x.bs % 4 === 0) driftStep(t); /* v1.425 the filter drift, one step a beat */
+  lfoStep(t, x); /* v1.972 FILTER LFO (46j-lfo.js): a ramp a 16th, only for parts that have it on */
   setCi(x);
   /* SIMPLIFICATION STEP 2: the keys resolution pass (50g-keypass.js) may only
      run on this step's plan emissions — arm its context now that the step's
@@ -1255,6 +1302,10 @@ function schedStepPlan(t) {
       quiet(e);
     }
   }
+  /* STAGE 1: with the bar settled (barStart has run on bar lines and set S.curBar), exchange
+     the pair's layers for this step when the bar carries the B pair (50p-vlayer.js) — before
+     playLanes and the part loop post the step's notes; undone in schedStep's finally */
+  if (typeof vlStepBegin === 'function') vlStepBegin();
   playLanes(x.s);
   smpStep(x);
   /* v1.1 fix: right after a block is picked or a groove is loaded the current bar can still be empty for a step; the plan's own bar is used then (it threw "cannot read 'parts' of null" and that step was lost) */
@@ -1297,7 +1348,7 @@ function schedStepPlan(t) {
   if (b && b.timp && x.bs === 0) timpRoll(t, 16 * d * 0.97);
   /* v1.460 Wim: the ride did not fit most of the time. Now only on the PEAK, only with a live drummer (disco, boogie), and 4 dB quieter */
   const rideOk = () => S.blk === 6 && ['disco', 'boogie'].includes(drummerOf());
-  if (b && b.ridePk && !b.hush && rideOk()) {
+  if (RIDE_OLD && b && b.ridePk && !b.hush && rideOk()) {
     const [v, pan] = rideV(x.bs);
     if (v) hit('rd', t + (x.bs % 2 ? (2 * swing() - 1) * d : 0), v * 0.63, pan, M.drums);
   } /* v1.1 fix: this used the swing before it was set for the step (not a number), so the ride threw an error and the step was lost; the ride only plays on even steps, which never swing */
@@ -1358,8 +1409,8 @@ function schedStepPlan(t) {
     if (!track) return mus ? true : S.solo ? S.solo === p : !S.players[p].mute;
     if (!mus && S.players[p].mute) return false;
     if (!b) return true;
-    if (p === 'lead') return !!b.hook;
-    if (p === 'hstr') return !!b.strings;
+    if (p === 'lead') return !!b.hook || !!b.vLead;
+    if (p === 'hstr') return !!b.strings || !!b.vAns;
     if (p === 'bass') return b.parts.includes(p) && !b.bassOut;
     return b.parts.includes(p);
   };
@@ -1488,6 +1539,9 @@ const RIDE_STYLE = {
 /* v1.323 the ride on the PEAK only where it fits (Wim's ratings: SUNSET 10, MODERN 9, ITALO 9, JACK 8, ROLLER BOOGIE 8; PHILLY 5, MUNICH 4,
    COSMIC 4 and GARAGE 7 play their peak without it) */
 const RIDE_PACKS = packTab('ridePk');
+/* RIDE OUT (Wim 2026-12-20): no ride on the peak any more (song packs' ridePk, EPIC landings, disco packs' PEAK ride);
+   RIDE_OLD = as before. A written ride in a saved beat still plays. */
+let RIDE_OLD = false;
 function rideV(bs) {
   const [p, pan] = RIDE_STYLE[S.pack] || [[0.4, 0, 0.55, 0], 0.3];
   return [p[bs % p.length], pan];
@@ -1605,7 +1659,7 @@ function bassApproachTakes(x, occ) {
   if (x.bs !== 14 || x.shadowOnly || VB || S.bassAnswer) return false;
   if (x.track && x.b && x.b.bassLock) return false;
   const sp = S.players.bass && S.players.bass.spec;
-  if (sp && (sp.own || sp.ownN)) return false;
+  if (ownHeld(sp)) return false;
   if (!CH[bassCiEff(x)] || !CH[bassNciEff(x)] || CH[bassCiEff(x)].off === CH[bassNciEff(x)].off) return false;
   const B = x.pat('bass'),
     b0 = x.s - x.bs;
@@ -1687,6 +1741,25 @@ function strRunup(x, t, d) {
     strHeldLine(t, [m - back], L, [undefined]);
   }
 }
+/* 2026-12-20: the writer's lane mutes (LANE_MUTE, 56b-keypad.js) — a muted lane's hits leave the step as it plays */
+const LANE_FIELDS = { k: ['k'], sn: ['sn', 'gh', 'rs'], cp: ['cp'], ch: ['ch', 'ph'], oh: ['oh', 'ho'], rim: ['rim'] };
+function laneMuteDrums(e) {
+  if (!LANE_MUTE.drums.size) return e;
+  const c = { ...e };
+  LANE_MUTE.drums.forEach(l => (LANE_FIELDS[l] || [l]).forEach(f => delete c[f]));
+  return c;
+}
+function laneMutePerc(e) {
+  if (!LANE_MUTE.perc.size) return e;
+  const c = { ...e };
+  LANE_MUTE.perc.forEach(f => delete c[f]);
+  return c;
+}
+/* UI audit Phase 3 (2026-12-21): the drums pattern knobs take away as well as add (centre =
+   as made, 46d-tweak.js). Below centre the sequencer thins the card's own hits of that kind;
+   the hash is fixed per step, so a loop thins the same way every time it comes round */
+const dHash = (n, k) => ((Math.imul(n * 31 + k * 131, 2654435761) >>> 0) % 1000) / 1000;
+const dThin = (amt, n, k) => amt < 0 && dHash(n, k) < -amt;
 const PLAY = {
   drums(x) {
     if (smpOn()) {
@@ -1694,15 +1767,15 @@ const PLAY = {
     }
     if (x.b && x.b.kickOnly) x.kickOnly = true;
     const { t, s, bs, bar, b, d } = x,
-      e = (x.kickOnly ? { k: (x.pat('drums')[s] || {}).k } : x.pat('drums')[s]) || {},
+      e = laneMuteDrums((x.kickOnly ? { k: (x.pat('drums')[s] || {}).k } : x.pat('drums')[s]) || {}),
       kname = kitName(),
       on = x.on('drums');
     /* fills: in the Track step only when the plan asks; in the Hook step every 8 / 16 bars */
     /* PHRASE ENDS, ONE OWNER: in the groove the drummer fills only at a phrase end the drums own */
-    const tomFill = b ? b.tomFill : bar % 8 === 7 && pownMay('drums', x),
-      snFill = b ? false : bar % 16 === 15 && pownMay('drums', x),
-      /* v1.421 FILLS knob: a small snare fill at the end of every 8, 4 or 2 bars (only where the beat plays by itself) */
-      fl = kn('drums', 'fills', 0),
+    let tomFill = b ? b.tomFill : bar % 8 === 7 && pownMay('drums', x),
+      snFill = b ? false : bar % 16 === 15 && pownMay('drums', x);
+    /* v1.421 FILLS knob: a small snare fill at the end of every 8, 4 or 2 bars (only where the beat plays by itself) */
+    const fl = kn('drums', 'fills', 0),
       miniFill =
         !b &&
         fl >= 0.04 &&
@@ -1710,6 +1783,12 @@ const PLAY = {
         !snFill &&
         bar % (fl < 0.35 ? 8 : fl < 0.7 ? 4 : 2) === (fl < 0.35 ? 3 : fl < 0.7 ? 3 : 1),
       pick = x.turn && !tomFill && !snFill;
+    /* UI audit Phase 3: FILLS left of centre thins the drummer's own groove fills. A song's
+       block-plan fills (b.tomFill) are the arrangement's, not this knob's — they stay */
+    if (!b && fl < 0) {
+      if (dThin(fl, bar % 16, 3)) tomFill = false;
+      if (dThin(fl, bar % 16, 5)) snFill = false;
+    }
     if (on) {
       /* v0.221 drum moves: thin (no snare/clap/open hats), hatsOnly, halfTime, crash4 (a crash on every beat before the drop) */ const hT =
         b && b.halfTime;
@@ -1724,7 +1803,7 @@ const PLAY = {
         /* v1.1 hats -2 dB */ sk = kn('drums', 'sn', 1);
       const fh = x.f('hat'),
         fs = x.f('sn');
-      if (e.oh && !(b && b.thin))
+      if (e.oh && !(b && b.thin) && !dThin(kn('drums', 'ohat', 0), s, 11))
         hat(t + fh + x.sw * 0.5 + x.jit(), true, hk * e.oh * (kname === '808' ? 0.8 : 1) * x.hv());
       if (e.ch) hat(t + fh + x.sw + x.jit(), false, hk * e.ch * x.hv());
       if (kname === '707' && e.ch && S.players.perc.dens > 0.5) tamb(t + x.sw + x.jit(), 0.5 * x.hv());
@@ -1744,10 +1823,10 @@ const PLAY = {
           M.bassDuck.gain.setTargetAtTime(0.84, t + fs, 0.003);
           M.bassDuck.gain.setTargetAtTime(1, t + fs + 0.02, 0.06);
         }
-        if (e.gh) snare(t + fs + x.jit(), e.gh);
+        if (e.gh && !dThin(kn('drums', 'ghost', 0), s, 7)) snare(t + fs + x.jit(), e.gh);
         /* v1.421 GHOSTS knob: quiet snares on the 16ths around the backbeats, where the beat has no snare or clap */
         const gk = kn('drums', 'ghost', 0);
-        if (gk >= 0.04 && !e.sn && !e.cp && !e.gh && !x.kickOnly) {
+        if (gk >= 0.04 && !e.sn && !e.cp && !e.gh && !x.kickOnly && !LANE_MUTE.drums.has('sn')) {
           const gs = bs === 3 || bs === 11 ? 1 : bs === 7 || bs === 15 ? 0.7 : bs === 14 || bs === 6 ? 0.5 : 0,
             need = gs === 1 ? 0.04 : gs === 0.7 ? 0.35 : 0.7;
           if (gs && gk >= need) snare(t + fs + x.jit(), sk * (0.1 + 0.12 * gk) * gs);
@@ -1756,7 +1835,7 @@ const PLAY = {
       /* v1.421 OPEN HATS knob: open hats on the offbeats (and the 16ths between them when washy), only where the beat has none */
       {
         const ok = kn('drums', 'ohat', 0);
-        if (ok >= 0.04 && !e.oh && !(b && b.thin)) {
+        if (ok >= 0.04 && !e.oh && !(b && b.thin) && !LANE_MUTE.drums.has('oh')) {
           const off = bs % 4 === 2,
             between = bs % 4 === 3;
           if (off || (ok >= 0.7 && between))
@@ -1770,7 +1849,7 @@ const PLAY = {
         const sec = (BLOCKS[S.blk] || {}).id,
           disco = DRUM_DISCO[S.pack];
         if (sec === 'peak') {
-          if (disco && !b.ridePk && RIDE_PACKS[S.pack] && ['disco', 'boogie'].includes(drummerOf())) {
+          if (RIDE_OLD && disco && !b.ridePk && RIDE_PACKS[S.pack] && ['disco', 'boogie'].includes(drummerOf())) {
             const [v, pan] = rideV(bs);
             if (v) hit('rd', t + fh + x.sw, v * 0.57, pan, M.drums);
           }
@@ -1816,7 +1895,7 @@ const PLAY = {
         snare(t + fs + x.sw + x.jit(), sk * (0.12 + 0.06 * Math.random()));
       if (b && b.fill) packFill(b.fill, t, bs, d);
       if (snFill && bs >= 13) snare(t, 0.6 + 0.13 * (bs - 12));
-      else if (miniFill && bs >= 13) snare(t, 0.45 + 0.1 * (bs - 12));
+      else if (miniFill && bs >= 13 && !LANE_MUTE.drums.has('sn')) snare(t, 0.45 + 0.1 * (bs - 12));
       /* v1.438 where no song pack chooses, the drummer plays the fill of their style */ else if (
         tomFill &&
         bs >= 10 &&
@@ -1836,7 +1915,7 @@ const PLAY = {
   perc(x) {
     if (SYN('energy') && (S.synE ?? 1) < 0.42 && x.s % 2 === 1)
       return; /* v1.458 low energy: the perc only on the 8ths */
-    const e = x.pat('perc')[x.s] || {},
+    const e = laneMutePerc(x.pat('perc')[x.s] || {}),
       tp = x.t + x.f('perc') + x.sw + x.jit();
     /* the 16th tambourine: accents on the 8ths, heaviest on 2 and 4 */
     {
@@ -2015,8 +2094,8 @@ const PLAY = {
         fe = fv < 0.2 ? 0 : fv < 0.6 ? 8 : 4;
       if (fe && x.bs >= 12 && x.bar % fe === fe - 1 && S.mineWriting !== 'chank' && pownMay('chank', x)) {
         const ci = x.ci,
-          gp = mayAlterPat('chank') && gtrPassOn() ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6: the guitar pass, in chankHit */,
-          v = mayAlterPat('chank') && !gp ? gtrVoicing(ci).map(m => gtrGuard(m, ci)) : gtrVoicing(ci) /* CHANK CHORD GUARD */,
+          gp = mayAlterPat('chank') ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6: the guitar pass, in chankHit */,
+          v = gtrVoicing(ci) /* the pass judges the stroke in chankHit; gtrGuard no longer pre-fixes the voicing (CLEANUP STAGE 2) */,
           t = x.t + x.f('chank') + x.sw,
           h = x.hv();
         if (x.bs < 14) {
@@ -2054,7 +2133,7 @@ const PLAY = {
       const cl = x.turn && x.bs >= 14 ? x.nci : x.ci;
       chankHit(
         x.t + x.f('chank') + x.sw + x.jit() * 0.4,
-        mayAlter(e) && !gtrPassOn() ? [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)].map(m => gtrGuard(m, cl)) : [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)] /* CHANK CHORD GUARD: a dealt line/pedal note is re-checked against the chord that actually sounds (cl); mayAlter keeps user notes untouched */,
+        [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)] /* a dealt line/pedal note is posted as written; the guitar pass judges dealt strokes in chankHit, and gtrGuard still re-checks the band devices' own posts (CLEANUP STAGE 2 deleted the gtrGuard arm that used to sit here on GTRPASS_OLD) */,
         'l',
         e.up,
         (e.v || 1) *
@@ -2063,7 +2142,7 @@ const PLAY = {
             ? 0.6
             : 1) /* v1.108 a line note on a chord stab steps back */,
         (e.len || 1) * x.d * 0.95 * kn('chank', 'ring', 1),
-        mayAlter(e) && mayAlterPat('chank') && gtrPassOn() ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6 */
+        mayAlter(e) && mayAlterPat('chank') ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6 */
       );
       return;
     }
@@ -2088,7 +2167,7 @@ const PLAY = {
     if (SYN('lock') && x.on('drums')) vg *= hat ? (dh.oh ? 1.1 : 0.9 + 0.2 * Math.min(1, hat)) : 0.86;
     const tg = x.t + (hat ? x.f('hat') : x.f('chank')) + x.sw + x.jit() * (hat ? 0.25 : 0.5),
       gv0 = gtrVoicing(ci, sus),
-      gpS = mayAlterPat('chank') && mayAlter(e) && gtrPassOn() ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6: the guitar pass, in chankHit */,
+      gpS = mayAlterPat('chank') && mayAlter(e) ? { pass: 1 } : undefined /* SIMPLIFICATION STEP 6: the guitar pass, in chankHit */,
       gv = mayAlterPat('chank') && !gpS ? gv0.map(m => gtrGuard(m, ci)) : gv0; /* CHANK CHORD GUARD: strokes are pitched from the follow chord; the sounding chord (ci, incl. the turn window) is the law */
     if (
       (k === 'R' || k === 'r') &&
@@ -2127,6 +2206,8 @@ const PLAY = {
         });
       return;
     }
+    /* ROCKS OVER THE BASS (50o-keys-rock.js): a rocking bar plays its own figure in place of the card's hits */
+    if (S.keysRock && rockStep(x)) return;
     /* chord push: in bar 4 the next chord arrives an 8th early */
     if (x.turn && stabby && x.bs >= 14 && pownMay('keys', x)) {
       if (x.bs === 14 && x.nci !== x.ci) {
@@ -2164,6 +2245,11 @@ const PLAY = {
       if (!own && mel && x.s % 2 === 1 && x.bs !== 15) return;
       syv = e.fv || 1;
       if (mel && !own) syl = 0.7;
+      /* SINGLE NOTES: an ITALO in-between note rests where the hook plays a note */
+      if (e.fill && x.on && x.on('lead', 1)) {
+        const L = x.pat('lead');
+        if (L && L[x.s % (L.length || 64)]) return;
+      }
     }
     if (e) {
       const kv = kn('keys', 'vel', 1) * syv;
@@ -2194,7 +2280,7 @@ const PLAY = {
             if (lift === 'up' && x.bs >= 8 && v.at(-1) <= 72) v = v.map(m => m + 12);
             return keysFloor(pedalTop(v, cc));
           })()),
-          e.len * x.d * syl,
+          pedalLen(x, e, e.len * x.d * syl) /* CHORDS stage D: the piano pedal (50m-keys-fx.js) */,
           {
             ci: cc,
             ...e,
@@ -2209,6 +2295,8 @@ const PLAY = {
         ));
       /* CHORD TOP reads the top note of the last stab */
       if (x.kv && x.kv.length) S.kvLast = { ci: cc, n: x.kv.slice() };
+      /* CHORDS BATCH 2 stage C: the swell under the stabs starts with a stab, at the stab's own time (50l-keys-bed.js) */
+      if (e.stab && keysStabT >= x.t - 0.001) kbedStep(x, keysStabT, cc);
     }
   },
   lead(x) {
@@ -2238,6 +2326,14 @@ const PLAY = {
     return this._leadBody(x);
   },
   _leadBody(x) {
+    /* STAGE 3: ARP ON TOP (50q-arptop.js) — the generated second voice reads the lead's
+       air for this step before the lead's own dispatch, so it also sounds on the steps
+       the dispatch below rests on. It rests itself whenever its layer has no arp on top. */
+    try {
+      arpTopStep(x);
+    } catch (e) {
+      quiet(e);
+    }
     if (x.bs === 0) oneNoteSweep(x);
     /* CHORD TOP (a hook card): the card's own rhythm, every note the top of the chord that sounds (the last stab's voicing, or the chord itself) */
     if (S.hookTop) {
@@ -2287,7 +2383,8 @@ const PLAY = {
     if (!e.acc && hookDodge() && x.on && x.on('keys', 1)) {
       const K = x.pat('keys'),
         n = (K && K.length) || 64;
-      if (K && (K[x.s % n] || K[(x.s + n - 1) % n])) return;
+      const kh = q => q && !q.fill; /* an ITALO in-between note (SINGLE NOTES) rests for the hook, not the other way round */
+      if (K && (kh(K[x.s % n]) || kh(K[(x.s + n - 1) % n]))) return;
     }
     /* SKETCH: the first time the hook is heard it leaves out its in-between 16ths (only when most of it sits on the 8ths, so a syncopated hook stays whole) */ if (
       x.b &&
@@ -2553,7 +2650,7 @@ const PLAY = {
       }
     } else {
       let m = leadPitch(e) - (e.i != null ? 12 : 0);
-      /* v0.177: written hooks sit an octave lower */ if (!e.fix && (bs % 4 === 0 || (e.len || 1) >= 3)) {
+      /* v0.177: written hooks sit an octave lower */ if (!e.fix && !e.mut && (bs % 4 === 0 || (e.len || 1) >= 3)) {
         const ct = chordNotes(ci, 48, true).map(q => q % 12);
         let best = m,
           bd = 9;
@@ -2585,9 +2682,8 @@ const PLAY = {
        of the window (the Eb6–E6–Eb6 semitone lurch). So in the turn window the
        strings play under the bar's own slot chord — in their step context and in
        S.ciNow alike — the hook's exemption mirrored exactly. Bass and chords
-       still turn; strFollow at genuine chord changes is untouched. STRTURN_OLD
-       (the TODAY str-turn-landing item) restores the pre-fix reading. */
-    if (!STRTURN_OLD && S.flTurn === x.bar && x.bs >= 8 && !S.turnaround) {
+       still turn; strFollow at genuine chord changes is untouched. */
+    if (S.flTurn === x.bar && x.bs >= 8 && !S.turnaround) {
       const keepCi = S.ciNow,
         sx = Object.create(x);
       sx.ci = slotAt(x.bar);
@@ -3045,7 +3141,7 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
     m = bassDn(e, bassRoot(cc) + bassOff(e.tone, shp));
     if (e.tone === '2' || e.tone === '6') m = snap(m);
     /* v1.004 a 2nd or 6th is a passing note: between the beats it stays, on the beat it moves to the nearest chord note */
-    if ((e.tone === '2' || e.tone === '6') && bs % 4 === 0 && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
+    if ((e.tone === '2' || e.tone === '6') && bs % 4 === 0 && !(S.players.bass.spec && S.players.bass.spec.ownN && ownHeld(S.players.bass.spec))) {
       const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12);
       for (let dd = 1; dd <= 2; dd++) {
         if (ct.includes((((m - dd) % 12) + 12) % 12)) {
@@ -3064,7 +3160,7 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
     m += slashDelta(cc, push ? nslot : slot);
     /* v1.757 CONFLICTS 19: the slash tone is checked against the sounding chord and
        the scale (same exemptions as the strong-beat guard below). */
-    if (!e.fix && e.ap == null && !e.ln && !(S.players.bass.spec && S.players.bass.spec.ownN)) {
+    if (!e.fix && e.ap == null && !e.ln && !(S.players.bass.spec && S.players.bass.spec.ownN && ownHeld(S.players.bass.spec))) {
       const pc = ((m % 12) + 12) % 12,
         inChord = chordPcs(cc).includes((((pc - S.key) % 12) + 12) % 12),
         inScale = SCALE.map(q => (q + S.key) % 12).includes(pc);
@@ -3082,7 +3178,7 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
     e.ap == null &&
     !e.ln &&
     e.lnTo == null &&
-    !(S.players.bass.spec && S.players.bass.spec.ownN)
+    !(S.players.bass.spec && S.players.bass.spec.ownN && ownHeld(S.players.bass.spec))
   ) {
     /* v1.0: a line you wrote keeps the notes you picked (the orange dot warns you) */
     const ct = chordNotes(cc, 48, true).map(q => ((q % 12) + 12) % 12),
@@ -3092,39 +3188,6 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
   /* wrongness-fixes (Wim 2026-12-14): the bass's approach/figure tones play FREE —
      Wim's ear rejected the chord check in both exhibits (2026-12-15), so no check
      is applied here; the colour tones read as colour. */
-  return m;
-}
-/* wrongness-fixes (Wim 2026-12-14): one chord check for the bass's approach/figure
-   tones — a pattern event resolved by bassPitchAt, or the play-time generated
-   approach (bassApproach), which never passes through bassPitchAt; the hunt's nine
-   measured rubs on the perf-line deal included the generated step-14 approaches.
-   Deliberately NOT covered: the synergy band hit and the turnaround walk — both are
-   whole-band/next-chord anticipation devices (the hit's keys/chank/strings play the
-   next chord too), and the clean control deals carry them unchanged; re-voicing the
-   bass alone there would contradict the chord the rest of the band is playing.
-   Degrees are read against the SOUNDING chord ci: the rub is against what sounds. The
-   hunt measured the unchecked vocabulary on that deal — a held Eb over Em9, a flat-5
-   degree, a flat-9-class approach and a 4th-over-major figure — while the clean
-   controls' leading-tone / 9th / 6th approaches are legal and stay. A contradiction
-   re-voices UP to the nearest full chord tone (the confirmation render's spec: all
-   nine measured substitutions moved up). */
-function bassChkTone(m, ci, len, isAp, bs) {
-  const tones = CH[ci] && CH[ci].t ? CH[ci].t : [],
-    minor = tones.includes(3),
-    major = tones.includes(4),
-    d = (((Math.round(m) - (((bassRoot(ci) % 12) + 12) % 12)) % 12) + 12) % 12;
-  const bad =
-    d === 6 /* flat-5 degree against the chord */ ||
-    (d === 1 && !(bs === 15 && len <= 1)) /* flat-9 class — a one-step tail flick at the bar's end is tolerated (stay-gap control) */ ||
-    (minor && d === 4) /* natural 3rd over a minor chord */ ||
-    (major && (d === 3 || d === 5 || d === 8)) /* flat 3rd / 4th / flat 6th over a major chord */ ||
-    (major && d === 10 && tones.includes(11) && !tones.includes(10)) /* flat 7th where the chord carries the major 7th */ ||
-    (d === 11 && !isAp && len >= 3); /* a HELD major-7th-class figure tone: the root's semitone neighbour held against the chord (the held Eb over Em9). Short leading-tone approaches (ap events, len < 3) are the legal class and stay. */
-  if (bad) {
-    const ct = chordNotes(ci, 48, true).map(q => ((q % 12) + 12) % 12);
-    for (let dd = 1; dd <= 12; dd++)
-      if (ct.includes((((Math.round(m) + dd) % 12) + 12) % 12)) return m + dd;
-  }
   return m;
 }
 /* v1.424 which hook made from the bassline plays: 1 (BASS SHADOW, also old grooves), 'stab', 'high', 'answer', 'glow', 'twinkle', 'echo' */
@@ -3197,105 +3260,6 @@ function shadowKind() {
     return 1;
   }
 }
-/* v1.424 the hooks made from the bassline that do not double it note by note: worked out every 16th from the bass note that sounds */
-function bassDerived(x) {
-  const k = shadowKind();
-  if (SHADOW_DBL.has(k)) return;
-  const ev = S.mode === 'walk' && WALK[S.walk.step] === 'lead' ? 2 : S.hookEvery || 4;
-  if (ev > 2 && x.bar % ev >= 2 && !hook4()) return;
-  const B = BASS_NOW;
-  if (!B || S.abs - B.abs > 32) return;
-  const up = (m, min) => {
-      while (m < min) m += 12;
-      /* v1.478 MORE MELODIC (100 grooves: these hooks leapt with the bass): the bass note's octave nearest the hook's last note, within the
-         hook's range, so the line moves by step instead of copying the bass's jumps */
-      const L = HKD.m != null && S.abs - HKD.abs < 32 ? HKD.m : null;
-      if (L != null) {
-        while (m + 12 <= min + 14 && Math.abs(m + 12 - L) < Math.abs(m - L)) m += 12;
-        while (m - 12 >= min - 5 && Math.abs(m - 12 - L) < Math.abs(m - L)) m -= 12;
-      }
-      return m + voiceOct('lead') + (x.b && x.b.hookOct ? 12 : 0);
-    },
-    t = x.t + x.f('lead'),
-    L = kn('lead', 'len', 1),
-    op = { kind: hookTone(), nodbl: 1 };
-  if (k === 'answer') {
-    /* UPSTAIRS PUMP: the offbeat 8ths, where a pulse bass leaves its gaps */
-    if (x.s % 4 === 2) hkdNote(x, t + x.sw, up(B.m + 24, 69), x.d * 1.1 * L, 0, op);
-  } else if (k === 'glow') {
-    /* BASS GLOW: one long note when the bass moves (a step late in a strip-down, where the bass is worked out after the hook) */
-    if (S.abs - B.abs <= 1 && !B.glow) {
-      B.glow = 1;
-      hkdNote(x, t, up(B.m + 24, 64), Math.min(B.len, 16) * x.d * 0.95 * L, 0, op);
-    }
-  } else if (k === 'twinkle') {
-    /* BASS TWINKLE: root, octave, fifth, octave in 16ths, the in-between ones softer */
-    hkdNote(x, t + (x.s % 2 ? x.sw : 0), up(B.m + 24, 64) + [0, 12, 7, 12][x.s % 4], x.d * 0.7 * L, 0, {
-      ...op,
-      vel: x.s % 2 ? 0.55 : 0.85
-    });
-  } else if (k === 'third') {
-    /* v1.468 Wim: BASS HARMONY did not sound good as a pattern. It hit a note on every bass note (a choppy copy of the riff) and always
-       added a major third, so over a minor chord it played a note out of the key. Now it is a real second voice: a chord tone a third or so
-       above the bass, only on the 8ths, it moves to the nearest chord tone (a smooth line) and holds instead of repeating the same note */
-    if (B.abs === S.abs && x.s % 2 === 0) {
-      const H = HARM_NOW,
-        base = up(B.m + 24, 64),
-        ch = CH[x.ci],
-        pc = q => ((q % 12) + 12) % 12;
-      let m = base + 3;
-      if (ch) {
-        const rp = S.key + ch.off,
-          tones = ch.t.map(v => pc(rp + v)),
-          c = [];
-        for (let q = base + 2; q <= base + 9; q++) if (tones.includes(pc(q))) c.push(q);
-        if (c.length) {
-          const want = H && S.abs - H.abs < 32 ? H.m : base + 3.5;
-          c.sort(
-            (a, b) => Math.abs(a - want) - Math.abs(b - want) || Math.abs(a - base - 3.5) - Math.abs(b - base - 3.5)
-          );
-          m = c[0];
-        }
-      }
-      const len = Math.min(8, Math.max(2, B.len));
-      if (!(H && H.m === m && S.abs < H.end && x.s % 16 !== 0)) {
-        HARM_NOW = { m, abs: S.abs, end: S.abs + len };
-        hkdNote(x, t, m, len * x.d * 0.92 * L, 0, { ...op, vel: x.s % 4 === 0 ? 0.8 : 0.68 });
-      } else H.end = Math.max(H.end, S.abs + len);
-    }
-  } else if (k === 'gaps') {
-    /* v1.463 IN THE GAPS: on the 8ths where no bass note starts and the last one has ended */
-    if (x.s % 2 === 0 && S.abs - B.abs >= Math.max(1, Math.round(B.len)) && S.abs - B.abs <= 8)
-      hkdNote(x, t, up(B.m + 24, 66), x.d * 0.9 * L, 0, { ...op, vel: x.s % 4 === 0 ? 0.85 : 0.7 });
-  } else if (k === 'octpop') {
-    /* v1.463 OCTAVE POP: the bass note up high on every new bass note on the 8ths, low and high octave in turn */
-    if (B.abs === S.abs && x.s % 2 === 0)
-      hkdNote(x, t, up(B.m + 24, 62) + (x.s % 4 === 2 ? 12 : 0), x.d * 0.8 * L, 0, op);
-  } else if (k === 'call') {
-    /* v1.477 BASS CALL answers in the gaps (100 grooves test: it doubled the bass's rhythm up high, so it was never in the gaps and hard
-       to hear). Every second bar plays the notes of the bar before back, one by one, on the 8ths where the bass rests (at most four) */
-    if (x.bar % 2 === 1 && x.s % 2 === 0 && S.abs - B.abs >= Math.max(1, Math.round(B.len))) {
-      const bar0 = S.abs - x.bs;
-      if (!CALL_Q || CALL_Q.bar !== bar0) {
-        const list = [];
-        for (let a = bar0 - 16; a < bar0; a++) {
-          const m = BASS_HIST.get(a);
-          if (m != null && m !== list.at(-1)) list.push(m);
-        }
-        CALL_Q = { bar: bar0, list: list.slice(0, 4), i: 0 };
-      }
-      const m = CALL_Q.list[CALL_Q.i];
-      if (m != null) {
-        CALL_Q.i++;
-        hkdNote(x, t, up(m + 24, 64), x.d * 1.8 * L, 0, op);
-      }
-    }
-  } else if (k === 'echo') {
-    /* BASS ECHO: the second half of every second bar repeats the bass of the half bar before */
-    const m = x.bar % 2 === 1 && x.bs >= 8 ? BASS_HIST.get(S.abs - 8) : null;
-    if (m != null) hkdNote(x, t + (x.s % 2 ? x.sw : 0), up(m + 24, 64), x.d * 0.9 * L, 0, op);
-  }
-}
 /* v1.437 YIELDING: is the hook (or a vocal) heard in this bar? Then the chords and strings make room, and they come back in its gaps */
 function yieldBar(x, t) {
   /* v1.438 TIMING THAT BREATHES: the drummer leans ahead in the bars that build into the next section, and sits back a little in the groove */
@@ -3314,7 +3278,7 @@ function yieldBar(x, t) {
       !L.mute &&
       S.walk.cur.lead &&
       (b
-        ? b.hook && b.parts.includes('lead')
+        ? (b.hook && b.parts.includes('lead')) || !!b.vLead /* STAGE 1: a B hook in a verse claims the floor like the hook does */
         : !((S.hookEvery || 4) > 2 && x.bar % (S.hookEvery || 4) >= 2 && !hook4()) && (talkHookBar(x.bar) || !(x.on && x.on(TALK_ANS, 1)))),
     vox = b && ((b.vox && S.vox.some(q => q.buf)) || (typeof voxFires === 'function' && voxFires(b).length > 0)),
     y = (hookOn || vox) && S.dense !== false;
@@ -3781,40 +3745,26 @@ function autoW(p, e, s, sl) {
   if (p === 'hstr') return e.bt ? hookBtPitch(e.bt, wc, e.base || 76) : null;
   return hookPitchRaw(e, wc, s);
 }
-/* v1.862 HOOK IN KEY (Wim 2026-12-15: "check if the hook gets shifted half a note"; Claude measured it, Wim: "fix
-   them now"). Reshape judged a hook note against a FIXED scale per chord type that ignores the song's key (in C minor
-   the home 7sus4 got C mixolydian), so in-key notes were pushed a half step every bar and some moves landed OUT of key;
-   and hooks with no follow mode were transposed with every chord. Now: the written note (over the home chord) stays
-   when it is in the key or a chord tone, unless it is an avoid note (a semitone above a chord tone) that is held or on
-   the beat — short passing notes between beats keep the spice. A misfit moves to the nearest note that fits both the
-   key and the chord. Hooks without a follow mode reshape this way too; arp and stab hooks keep following the chords.
-   An explicit FOLLOW setting still wins. HOOKFIX_OLD = the pre-v1.862 behaviour (TODAY hook-stays-in-key). */
-function hookFitSet(ci) {
-  const key = SCALE.map(x => (((x + S.key) % 12) + 12) % 12),
-    ct = chordPcs(ci).map(x => (((S.key + x) % 12) + 12) % 12),
-    ok = [...new Set([...key, ...ct])].filter(pc => ct.includes(pc) || !ct.some(c => (pc - c + 12) % 12 === 1));
-  return { key, ct, ok: ok.length ? ok : ct };
-}
-function hookReshape(e, ci, s) {
-  const base = hookPitchRaw(e, S.slots[0], s),
-    pc = ((base % 12) + 12) % 12,
-    F = hookFitSet(ci);
-  if (F.ct.includes(pc)) return base;
-  const avoid = F.ct.some(c => (pc - c + 12) % 12 === 1),
-    passing = (e.len || 1) <= 1 && s % 4 !== 0;
-  if (F.key.includes(pc) && (!avoid || passing)) return base;
-  return nearestPc(base, F.ok);
-}
+/* v1.862 HOOK IN KEY lived here: hookFitSet + hookReshape judged a hook note against a fixed scale per chord
+   type. SIMPLIFICATION STEP 3 (2026-12-17) retired that judgement into the hook resolution pass
+   (50h-hookpass.js), leaving hookReshape's un-judged base below; CLEANUP STAGE 2 (2026-12-20) deleted both
+   functions with the HOOKPASS_OLD restore — the pass judges at emission, and this is the only path. */
 function hookPitchOf(e, ci, s) {
   if (e.anch) return autoW('lead', e, s); /* ANCHOR: the pinned note holds the pitch it was written at */
-  if (e.auto) return autoPin(autoW('lead', e, s), ci, s % 4 === 0); /* v1.846 AUTO ⚓ */
-  if (!HOOKFIX_OLD && !followModeSet('lead') && !hookStayCard() && e.c != null && !['arp', 'stab'].includes(hookKind()))
-    /* SIMPLIFICATION STEP 3: hookReshape's judgement retired into the hook
-       resolution pass (50h-hookpass.js). Under the pass the scored pitch is
-       hookReshape's own base — the written pitch over the home chord — with
-       no judgement applied here; the pass judges it at emission against the
-       chord track. HOOKPASS_OLD restores hookReshape's judgement (v1.893). */
-    return HOOKPASS_OLD ? hookReshape(e, ci, s) : hookPitchRaw(e, S.slots[0], s);
+  if (e.auto) return autoPin(autoW('lead', e, s), ci, s % 4 === 0); /* v1.846 AUTO ⚓ = STAYS */
+  /* STAYS / RIDES, one editor (Wim 2026-12-21): in a hook you wrote, a note marked ⇅ rides the chords, and in a
+     pattern set to RIDES every note does (its place in the chord, on every new chord) — a ⚓ note still stays. A STAYS
+     pattern's notes are the AUTO notes above: they keep the pitch you typed, nudged only where they would clash. */
+  if (!RIDES_OLD && e.c != null && (e.ride || hookOwnCard())) return hookPitchRaw(e, ci, s);
+  if (
+    e.c != null &&
+    (RIDES_OLD ? !followModeSet('lead') && !hookStayCard() && !['arp', 'stab'].includes(hookKind()) : !leadRides())
+  )
+    /* SIMPLIFICATION STEP 3 + CLEANUP STAGE 2: the scored pitch is the
+       written pitch over the home chord, with no judgement applied here;
+       the hook resolution pass (50h-hookpass.js) judges it at emission
+       against the chord track. */
+    return hookPitchRaw(e, S.slots[0], s);
   const m = hookPitchRaw(e, ci, s);
   if (!followMode('lead')) return m;
   return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));

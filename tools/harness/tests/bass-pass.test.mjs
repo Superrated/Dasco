@@ -1,8 +1,9 @@
 /* BASS MIGRATION (50j-basspass.js bassPassSegs): the bass pass judges the pitch that SOUNDS at every step it rings.
    Covering tests: a long illegal attack moves to a chord tone proper, a short figure tone is free, a pushed note is
-   an anticipation, a note held over a change is re-voiced at the change, the absolute gates, the flag identity, and
-   the two saved grooves the TODAY items replay (note-judging tests use saved grooves, never fresh deals). Plain
-   Node, no audio: a dealt groove, its chord track, KPASSCTX armed by hand the way schedStep arms it for one step. */
+   an anticipation, a note held over a change is re-voiced at the change, the absolute gates, and the saved
+   grooves the TODAY items replayed (the items are deleted with BASSPASS_OLD in CLEANUP STAGE 2; the grooves
+   still pin the pass's verdicts). Note-judging tests use saved grooves, never fresh deals. Plain Node, no
+   audio: a dealt groove, its chord track, KPASSCTX armed by hand the way schedStep arms it for one step. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -86,8 +87,7 @@ export function register(t) {
   t.test('bass_pass_gates_are_absolute', async () => {
     const { app, a, m } = await prep('attackBad');
     const nul = (o, pre) => assert.equal(call(app, a, m, 1.72, { tone: '3', len: 2, ...o }, pre).r, null, JSON.stringify(o) + (pre || ''));
-    nul({}, 'BASSPASS_OLD=true;');
-    evalIn(app, 'BASSPASS_OLD=false');
+    assert.equal(evalIn(app, 'typeof BASSPASS_OLD'), 'undefined', 'BASSPASS_OLD is deleted (CLEANUP STAGE 2): the pass is the only bass path');
     for (const o of [{ raw: 1 }, { ghost: 1 }, { ap: '0' }, { ln: 1 }, { lnTo: 0 }, { fix: 1 }, { anch: 1 }, { lock: 1 }, { auto: 1 }]) nul(o);
     nul({}, 'S.players.bass.lock=true;');
     evalIn(app, 'S.players.bass.lock=false');
@@ -99,31 +99,28 @@ export function register(t) {
     assert.notEqual(call(app, a, m, 1.72, { tone: '3', len: 2 }).r, null, 'and with every gate open the pass judges');
   });
 
-  /* the saved grooves the TODAY items replay: the two sides differ in the bass where the items say, and nowhere else */
+  /* the saved grooves the TODAY items replayed: with the pass the only path (CLEANUP STAGE 2) the plan is
+     captured once, and the pass's verdicts are pinned directly — they are the new sides the A/B tests diffed */
   const saved = async (file, seed) => {
     const g = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/note-faults/fixtures', file), 'utf8')).find(x => x.seed === seed);
-    const plan = async old => {
-      const app = await loadWholeApp();
-      /* the bass-pass items replay their grooves with the phrase ends as they were when the items were built
-         (tnSetup pins PHRASE_OWN_OLD for every older item), and so do these counts */
-      evalIn(app, `BASSPASS_OLD=${old};PHRASE_OWN_OLD=true`);
-      return JSON.parse(evalIn(app, PLAN_JS(JSON.stringify(g.snap)))).notes;
-    };
-    const [o, n] = [await plan(true), await plan(false)];
-    const bass = N => N.filter(x => x[0] === 'bass').map(x => [x[5], x[3]]);
-    assert.deepEqual(o.filter(x => x[0] !== 'bass'), n.filter(x => x[0] !== 'bass'), 'every other part is note-identical');
-    const [bo, bn] = [bass(o), bass(n)];
-    assert.equal(bo.length, bn.length);
-    return bo.map((x, i) => [x[0], x[1], bn[i][1]]).filter(x => x[1] !== x[2]);
+    const app = await loadWholeApp();
+    /* the bass-pass items replayed their grooves with the phrase ends as they were when the items were built
+       (tnSetup pins PHRASE_OWN_OLD for every older item), and so do these counts */
+    evalIn(app, `PHRASE_OWN_OLD=true`);
+    const N = JSON.parse(evalIn(app, PLAN_JS(JSON.stringify(g.snap)))).notes;
+    return N.filter(x => x[0] === 'bass').map(x => [x[5], x[3]]);
   };
   t.test('bass_pass_saved_groove_7393_the_root_stays_the_root', async () => {
-    const diff = await saved('grooves.json', 7393);
-    assert.equal(diff.length, 9, 'nine bass notes differ');
-    assert.ok(diff.every(x => x[0] >= 32 && x[0] < 64 && x[1] === 35 && x[2] === 36), 'bars 3-4: B on the old side, the root C with the pass');
+    const bass = await saved('grooves.json', 7393);
+    assert.equal(bass.length, 88, 'the bass line keeps all its notes');
+    for (const st of [32, 33, 36, 39, 42, 47, 48, 49, 52])
+      assert.deepEqual(bass.filter(x => x[0] === st), [[st, 36]], `step ${st}: the root C — the old path left a B there`);
+    for (const st of [38, 40, 54, 60])
+      assert.deepEqual(bass.filter(x => x[0] === st), [[st, 35]], `step ${st}: a short B the pass's law leaves free stays B`);
   });
   t.test('bass_pass_saved_groove_italo_23_keeps_the_chords_third', async () => {
-    const diff = await saved('test-grooves.json', 390032);
-    assert.deepEqual(diff, [[24, 38, 39], [88, 38, 39]], 'bars 2 and 6: D on the old side, E flat with the pass');
+    const bass = await saved('test-grooves.json', 390032);
+    assert.deepEqual(bass.filter(x => x[0] === 24 || x[0] === 88), [[24, 39], [88, 39]], 'bars 2 and 6: the chord own third (E flat) — the old path pulled them to D');
   });
   t.test('bass_pass_today_grooves_are_the_fixtures', async () => {
     const app = await loadWholeApp();
@@ -131,20 +128,15 @@ export function register(t) {
     const same = (id, snap) => assert.deepEqual(JSON.parse(evalIn(app, `JSON.stringify(TODAY_GROOVES[${JSON.stringify(id)}])`)), snap, id);
     same('s7393', fx('grooves.json').find(x => x.seed === 7393).snap);
     same('r23', fx('test-grooves.json').find(x => x.seed === 390032).snap);
-    const items = JSON.parse(evalIn(app, `JSON.stringify(TODAY.filter(x=>x.kind==='basspass').map(x=>[x.id,x.grv,x.off||null]))`));
-    assert.deepEqual(items, [['bass-pass-root', 's7393', 'parked'], ['bass-pass-italo', 'r23', 'parked'], ['bass-pass-moog', 'm238570', 'parked']] /* 2026-12-18: parked with the rest of the queue (TODAY_NOW), still defined */);
-    /* the MOOG specimen is frozen from a lab deal (no fixture file): both sides planned from the app's own copy */
+    assert.deepEqual(JSON.parse(evalIn(app, `JSON.stringify(TODAY.filter(x=>x.kind==='basspass').map(x=>x.id))`)), [], 'CLEANUP STAGE 2: the bass-pass TODAY items are deleted with BASSPASS_OLD — the pass is the only path');
+    /* the MOOG specimen is frozen from a lab deal (no fixture file): planned from the app's own copy */
     const snap = evalIn(app, `JSON.stringify(TODAY_GROOVES.m238570)`);
-    const plan = async old => {
-      const a2 = await loadWholeApp();
-      evalIn(a2, `BASSPASS_OLD=${old};PHRASE_OWN_OLD=true`);
-      return JSON.parse(evalIn(a2, PLAN_JS(snap))).notes;
-    };
-    const [o, n] = [await plan(true), await plan(false)];
-    assert.deepEqual(o.filter(x => x[0] !== 'bass'), n.filter(x => x[0] !== 'bass'), 'moog specimen: every other part is note-identical');
-    const [bo, bn] = [o, n].map(N => N.filter(x => x[0] === 'bass').map(x => [x[5], x[3]]));
-    const diff = bo.map((x, i) => [x[0], x[1], bn[i][1]]).filter(x => x[1] !== x[2]);
-    assert.deepEqual(diff, [[38, 48, 49], [46, 48, 49], [54, 48, 49], [56, 41, 42], [102, 48, 49], [110, 48, 49], [118, 48, 49], [120, 41, 42]], 'eight notes: C -> C sharp, F -> F sharp');
-    assert.equal(evalIn(app, `(()=>{BASSPASS_OLD=true;tnResetAB();return BASSPASS_OLD})()`), false, 'tnResetAB restores the shipped default');
+    const a2 = await loadWholeApp();
+    evalIn(a2, `PHRASE_OWN_OLD=true`);
+    const N = JSON.parse(evalIn(a2, PLAN_JS(snap))).notes;
+    const bass = N.filter(x => x[0] === 'bass').map(x => [x[5], x[3]]);
+    assert.equal(bass.length, 64, 'the moog bass line keeps all its notes');
+    for (const [st, pt] of [[38, 49], [46, 49], [54, 49], [56, 42], [102, 49], [110, 49], [118, 49], [120, 42]])
+      assert.deepEqual(bass.filter(x => x[0] === st), [[st, pt]], `step ${st}: the sequence takes the chord's own tone (C sharp / F sharp)`);
   });
 }

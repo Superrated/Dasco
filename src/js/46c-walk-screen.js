@@ -11,9 +11,12 @@ function stepFade() {
   if (L) L.hidden = !st.classList.contains('fl');
   if (R) R.hidden = !st.classList.contains('fr');
 }
-/* v0.202: the part a loop replaces is crossed out in the step tabs, with a LOOP badge */
+/* v0.202: the part a loop replaces is crossed out in the step tabs, with a LOOP badge.
+   While a fresh dig's cuts are still being chosen (smpPicking) the loop is only auditioning —
+   digShow turns it on and gives it its role before any KEEP, so nothing here may claim a part
+   is replaced until KEEP lands (test drive, 2026-12-22) */
 function markSwap() {
-  const on0 = typeof smpOn === 'function' && smpOn();
+  const on0 = typeof smpOn === 'function' && smpOn() && !S.smpPicking;
   [...$('#wsteps').children].forEach((b, k) => {
     const on = on0 && PL.includes(WALK[k]) && !smpPartOn(WALK[k]);
     b.classList.toggle('swapped', on);
@@ -57,8 +60,71 @@ function stepsBuild() {
     const b = el('button', 'wstep');
     b.style.setProperty('--c', COL[p] || COL.vox);
     b.append(tileFace(p, 1), el('span', 'wslab', WLABEL[p]));
-    b.addEventListener('click', () => goStep(i));
+    b.addEventListener('click', () => {
+      if (stripHeld) {
+        stripHeld = false; /* the tap that ends a muting hold is not also a jump */
+        return;
+      }
+      goStep(i);
+    });
+    stripHold(b, p);
     st.append(b);
+  });
+}
+/* UI audit Phase 5 (2026-12-21): hold a player in the step strip = mute that part, and the
+   face greys out (markMute). A shortcut only, never the only way: the MIX step and the
+   MIXER keep their MUTE buttons. A hold that turns into a scroll cancels itself. */
+let stripHoldT = 0,
+  stripHeld = false;
+function stripHold(b, p) {
+  if (!PL.includes(p) && p !== 'vox' && p !== 'sample') return;
+  const mp = p === 'sample' ? 'smp' : p;
+  let x0 = 0,
+    y0 = 0;
+  const clear = () => {
+    clearTimeout(stripHoldT);
+    stripHoldT = 0;
+  };
+  b.addEventListener('pointerdown', e => {
+    x0 = e.clientX;
+    y0 = e.clientY;
+    clear();
+    stripHoldT = setTimeout(() => {
+      stripHoldT = 0;
+      stripHeld = true;
+      mxMute(mp, false, () => {
+        markMute();
+        refreshWalk();
+      });
+      sgtSay(
+        mxMuted(mp, false)
+          ? WLABEL[p] + ' is muted. Hold the face again to bring it back.'
+          : WLABEL[p] + ' is back in.'
+      );
+    }, 450);
+  });
+  b.addEventListener('pointermove', e => {
+    if (stripHoldT && (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10)) clear();
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, clear));
+  b.addEventListener('contextmenu', e => {
+    if (stripHoldT || stripHeld) e.preventDefault();
+  });
+}
+/* a muted part's face greys out in the strip (the same truth the mixer reads) */
+function markMute() {
+  const st = $('#wsteps');
+  if (!st) return;
+  [...st.children].forEach((b, k) => {
+    const p = WALK[k],
+      mp = p === 'sample' ? 'smp' : p;
+    let m = false;
+    try {
+      m = (PL.includes(p) || p === 'vox' || p === 'sample') && mxMuted(mp, false);
+    } catch (e) {
+      quiet(e);
+    }
+    b.classList.toggle('muted', !!m);
   });
 }
 /* ---------- THE BAND SHEET (Phase 3 layer selection, research Option A in ~/workspace/dasco-layer-selection):
@@ -118,7 +184,8 @@ function layerSheet() {
     );
     const g = el('div', 'lgrid');
     WALK.forEach((p, i) => {
-      const swapped = typeof smpOn === 'function' && smpOn() && PL.includes(p) && !smpPartOn(p),
+      const swapped =
+          typeof smpOn === 'function' && smpOn() && !S.smpPicking && PL.includes(p) && !smpPartOn(p) /* !smpPicking: no "replaced" claim before KEEP (see markSwap) */,
         t = el('button', 'ltile' + (i === S.walk.step ? ' on' : '') + (swapped ? ' swapped' : ''));
       t.style.setProperty('--c', COL[p] || COL.vox);
       t.append(
@@ -154,9 +221,9 @@ function buildWalk() {
     sgtSay(
       S.bassFollow !== false
         ? chordsPicked()
-          ? 'The bass follows the chords.'
-          : 'The bass will follow the chords as soon as you pick some.'
-        : 'The bass holds the root. Hypnotic.'
+          ? 'The bass rides the chords.'
+          : 'The bass will ride the chords as soon as you pick some.'
+        : 'The bass stays on the root. Hypnotic.'
     );
     saveSoon();
     refreshWalk();
@@ -193,6 +260,18 @@ function buildWalk() {
   });
   $('#wdeal').addEventListener('click', () => {
     const p = WALK[S.walk.step];
+    /* REDEAL ON RETURN on the button (Wim, 2026-12-19): back on a picked layer with later layers picked, NEW CARDS
+       deals three cards that fit the whole band as it is now, your pick as the fourth */
+    if (redealBand(p, S.walk.step)) {
+      try {
+        S.walk.cards[p] = redealReturn(p);
+        sgtSay('Three new cards that fit the band you have now. Yours is the last one.');
+        refreshWalk();
+        return;
+      } catch (e) {
+        quiet(e);
+      }
+    }
     S.walk.cards[p] = dealFor(p);
     refreshWalk();
   });
@@ -203,13 +282,27 @@ function buildWalk() {
     ensureAudio();
     walkSolo(S.walkSolo === p ? null : p);
     if (S.walkSolo && !S.playing) start();
+    if (S.mineMode) S.mineSolo = S.walkSolo === p; /* Phase 6: a writer solo is released when the writer closes (mineClosed reads mineSolo) */
     refreshWalk();
+  });
+  /* UI audit Phase 6: the writer's TOOLS button on the one bottom bar (the writers register
+     their tools sheet in MINE_BAR; outside the writer it stays hidden) */
+  $('#wmtools').addEventListener('click', () => {
+    ensureAudio();
+    if (typeof MINE_BAR !== 'undefined' && MINE_BAR && MINE_BAR.tools) MINE_BAR.tools();
   });
   /* v1.0: one place to write notes: MINE → WRITE (grid + LIVE pads). Every part has a
      writer (the old EDIT grid fallback was deleted 2026-12-16 — it had become unreachable) */
   $('#wedit').addEventListener('click', () => {
     const p = WALK[S.walk.step];
     ensureAudio();
+    /* UI audit Phase 6: in the writer this same slot is KNOBS — the way back to the knobs,
+       running the writer's own DONE path (the pattern is named and lands on the tweak page) */
+    if (S.mineMode) {
+      if (typeof MINE_BAR !== 'undefined' && MINE_BAR && MINE_BAR.done) MINE_BAR.done();
+      else closeSheet();
+      return;
+    }
     if (MINE_W[p]) mineOpen(p); /* v1.927 UI pass: straight into the writer with what you hear, no chooser */
   });
   $('#wplayb').addEventListener('click', () => {
@@ -242,6 +335,16 @@ function buildWalk() {
   });
   $('#wback').addEventListener('click', () => {
     const p = WALK[S.walk.step];
+    /* a fresh dig's pick page is a room inside SAMPLE IT: BACK leaves the room first (back to
+       the SAMPLE IT home, solo handed back as KEEP would) and only a second BACK leaves the
+       step — it used to walk straight out to VOCALS (test drive, 2026-12-22) */
+    if (p === 'sample' && S.smpPicking) {
+      S.smpPicking = false;
+      S.smpSolo = !!S.smpSoloWas;
+      S.smpView = 'get';
+      drawKnobs(p);
+      return;
+    }
     if (S.wTweak && p !== 'vox' && p !== 'feel' && p !== 'sample') {
       S.wTweak = false;
       refreshWalk();
@@ -255,8 +358,16 @@ function buildWalk() {
   });
   $('#wundo').addEventListener('click', () => {
     const p = WALK[S.walk.step];
+    /* UI audit Phase 6: in the writer, UNDO is the writer's own (its note stack, or the
+       MINE snapshot on the library tabs) — the part-history undo stays for the pages */
+    if (S.mineMode) {
+      if (typeof MINE_BAR !== 'undefined' && MINE_BAR && MINE_BAR.undo) MINE_BAR.undo();
+      else toast('Nothing to undo.');
+      return;
+    }
     undoPart(p);
     drawKnobs(p);
+    if (!S.wTweak) refreshWalk(); /* on the cards page the undone pick is what you see */
   });
   $('#wab').addEventListener('click', () => {
     const p = WALK[S.walk.step];
@@ -323,23 +434,50 @@ function dealFor(p) {
   return c;
 }
 /* v1.0: in BUILD the sample loop joins like any layer: only once you have reached SAMPLE IT */
+/* v1.898 UI pass A1: a card picked a moment ago waits for the bar line; leaving the layer now lands it first, so the
+   pick is not lost (and pickCommit below sees it as the card you kept). The same landing belongs to every
+   other way out that goes on to READ the pick — going to the song (the SONG tab, TO SONG) and the verse-pair
+   deal: song mode never lands the queue (the sequencer's landing is fenced to groove bars), so a hook picked
+   while the music played could sit unapplied and the pair deal answered "no A hook yet" (test drive, 2026-12-22) */
+function landQueuedCard() {
+  if (!S.qCard) return;
+  const qc = S.qCard;
+  S.qCard = null;
+  try {
+    applyCard(qc);
+  } catch (e) {
+    quiet(e);
+  }
+}
 function goStep(i) {
   nextGlow(false);
-  /* v1.898 UI pass A1: a card picked a moment ago waits for the bar line; leaving the layer now lands it first, so the
-     pick is not lost (and pickCommit below sees it as the card you kept) */
-  if (S.qCard) {
-    const qc = S.qCard;
-    S.qCard = null;
-    try {
-      applyCard(qc);
-    } catch (e) {
-      quiet(e);
-    }
-  }
+  landQueuedCard();
+  /* A/B PATTERNS: pattern B's pages are the layer pages and the mixer. Stepping to
+     anything else (style, vocals, the sampler) leaves the pattern context first —
+     those pages are the song's, and they must never edit B by accident. */
+  if (
+    typeof pbCtx === 'function' &&
+    pbCtx() === 'B' &&
+    !['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr', 'mix'].includes(WALK[i])
+  )
+    pbEnter('A');
   try {
     pickCommit(); /* v1.719 the card you leave a layer with is the one you kept */
   } catch (e) {
     quiet(e);
+  }
+  /* UI audit Phase 6: the writer is a mode of the layer page — stepping away from its layer
+     closes it the way closing its sheet did (mineClosed tidies); stepping to another layer
+     that has a MINE re-opens the same tab there, the old jump faces' behaviour on the strip */
+  let mineFollowTab = null;
+  if (S.mineMode && i !== S.walk.step) {
+    mineFollowTab = MINE_W[WALK[i]] ? S.mineTab : null;
+    try {
+      mineClosed();
+    } catch (e) {
+      quiet(e);
+    }
+    S.mineMode = null;
   }
   if (S.walkSolo) walkSolo(null);
   /* REDEAL ON RETURN: a bass changed on this visit flags the layers dealt to the old one (47d-redeal.js) */
@@ -370,7 +508,7 @@ function goStep(i) {
   const p = WALK[i];
   let redealt = false;
   if (p !== 'vox' && p !== 'feel' && p !== 'sample' && !S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
-  else if (redealDue(p, i)) {
+  else if (REDEAL_AUTO && redealDue(p, i)) {
     /* REDEAL ON RETURN: three new cards that fit the whole band as it is now, your pick as the fourth */
     try {
       S.walk.cards[p] = redealReturn(p);
@@ -382,15 +520,27 @@ function goStep(i) {
   if (p === 'bass') REDEAL_ARR = pickSig(S.walk.cur.bass);
   /* while a ★ celebration holds the header, the celebrating member keeps the bubble too — the greeting waits */
   const yayLive = S._yay && Date.now() < S._yay.until;
-  if (!yayLive) sgtSay(redealt ? 'Three new cards that fit the band you have now. Yours is the last one.' : bandHi(p));
+  const staleHere = !redealt && !!(S.walk.stale && S.walk.stale[p]);
+  if (!yayLive)
+    sgtSay(
+      redealt
+        ? 'Three new cards that fit the band you have now. Yours is the last one.'
+        : staleHere
+          ? 'New bassline since these cards. Tap NEW CARDS for three that fit it, yours stays as the fourth.'
+          : bandHi(p)
+    );
   S.hintVisit = null;
   refreshWalk();
   /* back on a layer you already picked: now and then a hint about a button you have not tried */
-  if (!redealt && S.walk.cur[p] || p === 'vox' || p === 'sample' || p === 'feel') {
+  if ((!redealt && !staleHere && S.walk.cur[p]) || p === 'vox' || p === 'sample' || p === 'feel') {
     const h = sgtHint(p);
     if (h && !yayLive) sgtSay(h);
   }
   saveSoon();
+  if (mineFollowTab != null) {
+    if (mineFollowTab === 'write') mineOpen(WALK[i]);
+    else mineSheet(WALK[i], mineFollowTab);
+  }
 }
 /* v1.193 one tap used to rebuild the card screen 4 times: the first call draws right away, any further calls in the same moment become one redraw at the end */
 let rwBusy = false,
@@ -459,11 +609,29 @@ function voxWave(buf) {
 }
 function refreshWalkNow() {
   if (S.mode !== 'walk') return;
+  /* UI audit Phase 6 safety: if the step moved off the writer's layer without goStep
+     (a mode switch, a song jump), the page mode ends the way closing the sheet did */
+  if (S.mineMode && WALK[S.walk.step] !== S.mineMode) {
+    try {
+      mineClosed();
+    } catch (e) {
+      quiet(e);
+    }
+    S.mineMode = null;
+  }
+  /* the landscape knobs column exists only while the writer is open on a wide screen */
+  const wideMine =
+    !!S.mineMode &&
+    S.mineMode === WALK[S.walk.step] &&
+    window.matchMedia &&
+    matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
+  if (!wideMine && typeof KNOBS_TARGET !== 'undefined') KNOBS_TARGET = null;
   const i = S.walk.step,
     p = WALK[i],
     T =
       p === 'feel' ||
       p === 'sample' ||
+      S.mineMode === p ||
       (!!S.wTweak && p !== 'vox' && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style' && p !== 'mix');
   [...$('#wsteps').children].forEach((b, k) => {
     if (k >= WALK.length) return;
@@ -472,7 +640,9 @@ function refreshWalkNow() {
     b.classList.toggle('stale', k !== i && !!(S.walk.stale && S.walk.stale[WALK[k]])); /* worth a redeal (47d-redeal.js) */
   });
   markSwap();
+  markMute(); /* UI audit Phase 5: muted faces grey out */
   bandHead(); /* v1.751 BAND A: this step's player beside the bubble */
+  if (typeof pbDrawBar === 'function') pbDrawBar(); /* A/B PATTERNS: the PATTERN B bar, only while pattern B is open */
   {
     const st = $('#wsteps'),
       b = st.children[i];
@@ -488,11 +658,43 @@ function refreshWalkNow() {
   if (!$('#wsay').textContent) sgtSay(sgtText || bandHi(p), sgtBtns);
   const col = COL[p] || COL.vox;
   $('#walk').style.setProperty('--c', col);
+  /* UI audit Phase 2: the walk carries its step name so step-specific bar rules (SAMPLE IT's
+     BACK ⅓ / NEXT ⅔ split) can be written without guessing from the DOM */
+  $('#walk').dataset.step = p;
+  /* BACK FROM MIX (Wim 2026-12-21: "when you go back from mixer to the sampler the screen is scrambled"): the MIX board
+     lives in #wcards with display-setting classes, which beat the hidden attribute — on SAMPLE IT (a knobs screen, so
+     #wcards is only hidden, never redrawn) the old board stayed on screen over the sampler. Leaving MIX takes it down. */
+  if (p !== 'mix' && $('#wcards').classList.contains('wmix')) {
+    $('#wcards').classList.remove('wmix', 'mxboard');
+    $('#wcards').textContent = '';
+  }
   $('#wcards').hidden = T;
   $('#wknobs').hidden = !T;
   $('#wtweaks').hidden = true;
   if (T) {
-    if ($('#wknobs').dataset.k !== p + i) drawKnobs(p);
+    if (S.mineMode === p) {
+      /* UI audit Phase 6: the writer draws where the knobs were — same box, same place.
+         In a wide landscape the knobs stay beside the writer (the phase's side-by-side):
+         two columns in the same box; strip and bar do not move either way. */
+      const mk = minePageKey(p) + (wideMine ? '|W' + p + i : '');
+      if ($('#wknobs').dataset.k !== mk) {
+        const kb = $('#wknobs');
+        if (wideMine) {
+          kb.classList.add('minerow');
+          const colA = el('div', 'minecol'),
+            colB = el('div', 'minecol');
+          kb.textContent = '';
+          kb.append(colA, colB);
+          KNOBS_TARGET = colA;
+          drawKnobs(p, colA);
+          drawMine(p, colB);
+        } else {
+          kb.classList.remove('minerow');
+          drawMine(p);
+        }
+        kb.dataset.k = mk;
+      }
+    } else if ($('#wknobs').dataset.k !== p + i) drawKnobs(p);
   } else {
     $('#wknobs').dataset.k = '';
     const box = $('#wcards');
@@ -523,7 +725,7 @@ function refreshWalkNow() {
           boothOpen()
         );
         card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'));
-        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG', 'a free a cappella, cut to a phrase', () => voxDig());
+        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
         card(
           'wvwords',
           '✍ WORDS',
@@ -579,7 +781,10 @@ function refreshWalkNow() {
             : 'all four used: the booth sings onto VOCAL ' + (singPad() + 1),
           () => boothOpen()
         );
-        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG', 'a free a cappella, cut to a phrase', () => voxDig());
+        /* UI audit Phase 7: FILE keeps its place — on the empty step it sits right after THE BOOTH,
+           and it used to vanish once a vocal existed; same card, same neighbours, both ways */
+        card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'));
+        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
         card('wvwhere', '📍 WHERE THEY PLAY', 'the song sections each vocal sings in', () => voxPlanSheet());
         card('wvwords', '✍ WORDS', lyricNow ? '“' + lyricNow.p + '”' : 'a lyric line that fits your hook', () => {
           const L = dealLyric();
@@ -601,6 +806,23 @@ function refreshWalkNow() {
     } else {
       if (!S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
       if (p === 'key' && !S.walk.cards.key.some(c => c.own)) S.walk.cards.key.push(ownKeyCard());
+      /* A/B PATTERNS (from the Stage 1 test drive, 2026-12-22): in pattern B the hand is
+         still A's deal, and the outline test below compares B's current card against it —
+         a verse card born with the pattern was never in any hand, so no card wore the
+         outline and the page seemed to have no pick. Like the key step's own card above,
+         the live pattern's card joins the hand when it is missing, so B's pick is
+         marked too. */
+      if (
+        PL.includes(p) &&
+        typeof pbCtx === 'function' &&
+        pbCtx() === 'B' &&
+        S.walk.cur[p] &&
+        !S.walk.cards[p].some(c => {
+          const cur = S.walk.cur[p];
+          return cur.mine ? c.mine && c.mn === cur.mn : !c.mine && c.title === cur.title && c.sub === cur.sub && c.rs === cur.rs;
+        })
+      )
+        S.walk.cards[p].push(S.walk.cur[p]);
       /* v1.855 card faces read dispName (no database numbers) — unless two cards in THIS deal
          would read the same without their numbers; telling the deal apart wins, they keep them */
       const dispTitles = S.walk.cards[p].map(c => dispName(c.title)),
@@ -651,9 +873,13 @@ function refreshWalkNow() {
                   ? c._pv || (c._pv = packPrev(c))
                   : c._pv || (c._pv = preview(c))
         );
-        /* v1.187 EDIT is big: the picked card gets a gold EDIT bar (same as tapping it again) */
+        /* v1.187 the picked card gets a gold bar (the same action as tapping it again).
+           UI audit Phase 5 (2026-12-21): the bar says › TWEAK — EDIT reads as the note
+           writer, while this tap opens the knobs. It is prepended in the DOM (its seat is
+           absolute, so nothing moves) so the card's text starts with it and Sgt. Groove's
+           hint can name the bar. */
         if ((on || S.qCard === c) && p !== 'key' && p !== 'pack' && p !== 'bpm' && p !== 'style')
-          b.append(el('em', 'wtap wtapbig', '✎ EDIT'));
+          b.prepend(el('em', 'wtap wtapbig', '› TWEAK'));
         /* the playing card wears a gold dot when the player has tweaked it
            away from the card as dealt — the same dot as on the tweak tabs */
         if (on && PL.includes(p) && typeof partTweaked === 'function' && partTweaked(p))
@@ -738,11 +964,26 @@ function refreshWalkNow() {
   /* v0.165: three ways to change things: DEAL AGAIN, SURPRISE ME, UNDO (IMPROVISE, A/B and MORPH are gone) */
   $('#wimp').hidden = true;
   $('#wab').hidden = true;
-  $('#wundo').hidden = !T || p === 'feel' || p === 'sample';
+  /* UI audit Phase 5 (2026-12-21): UNDO also on the cards pages, not only the tweak page —
+     a card pick is the change you most want back. Same parts as the tweak page (feel/sample
+     have no part history); the other steps have nothing to undo */
+  $('#wundo').hidden = (!T && !PL.includes(p)) || p === 'feel' || p === 'sample';
   $('#wedit').hidden = p === 'keys' || !MINE_W[p] || !T;
   $('#wedit').classList.add('big');
   /* WRITE explains itself, the way FIT used to: the destination is the point */
-  $('#wedit').innerHTML = '<b>✏ WRITE</b><small>open the note writer</small>';
+  /* UI audit Phase 4: the line under WRITE is gone — WRITE is clear on its own */
+  $('#wedit').innerHTML = '<b>✏ WRITE</b>';
+  /* UI audit Phase 2 (2026-12-21): one bottom bar on every tweak page — on CHORDS the writer has no
+     page of its own (the progression IS the writer), so the WRITE slot stays, dimmed and dead,
+     instead of vanishing and making the bar jump between layers */
+  if (T && p === 'keys') {
+    $('#wedit').hidden = false;
+    $('#wedit').disabled = true;
+    $('#wedit').classList.add('dimslot');
+  } else {
+    $('#wedit').disabled = false;
+    $('#wedit').classList.remove('dimslot');
+  }
   $('#wplayb').hidden = true;
   S.wPlay = false;
   $('#wtap').hidden = p !== 'drums' || T;
@@ -755,13 +996,13 @@ function refreshWalkNow() {
        there is nothing to follow); on CHORDS always, where you pick them */ const fb = $('#wfollow'),
       fo = S.bassFollow !== false;
     fb.hidden = !((p === 'keys' || (p === 'bass' && chordsPicked())) && !T);
-    fb.textContent = fo ? 'BASS FOLLOWS CHORDS' : 'BASS STAYS ON ROOT';
+    fb.textContent = fo ? 'BASS ⇅ RIDES THE CHORDS' : 'BASS STAYS ON ROOT'; /* one follow vocabulary (UI audit Phase 1): STAYS / ⇅ RIDES */
     fb.classList.toggle('on', !fo); /* gold = changed by you: following the chords is the default */
     /* the same for the guitar: follows, holds one chord, or doubles the bass */ const gb = $('#wgfollow'),
       gm = S.gtrDbl ? 'dbl' : gtrFollows() ? 'fol' : 'hold';
     gb.hidden = !(p === 'chank' && !T);
     gb.textContent =
-      gm === 'dbl' ? 'GUITAR DOUBLES BASS' : gm === 'fol' ? 'GUITAR FOLLOWS CHORDS' : 'GUITAR HOLDS ONE CHORD';
+      gm === 'dbl' ? 'GUITAR DOUBLES BASS' : gm === 'fol' ? 'GUITAR ⇅ RIDES THE CHORDS' : 'GUITAR STAYS ON ONE CHORD';
     gb.classList.toggle('on', gm !== 'hold');
   }
   {
@@ -801,6 +1042,34 @@ function refreshWalkNow() {
       nx.append('NEXT', el('span', 'nxp', ': ' + WLABEL[WALK[i + 1]]), ' ▸');
     } else nx.textContent = 'FINISH ▸';
   }
+  /* UI audit Phase 6: ONE bottom bar — in the writer it reads UNDO · SOLO · TOOLS · KNOBS ·
+     NEXT ▸ and sits exactly where the tweak page's bar sits (the same #wbot, the same rows).
+     REDO, MAGIC and DICE live under TOOLS, in the writers' own sheets. KNOBS is the WRITE
+     slot relabelled; its click runs the writer's DONE path (see buildWalk's #wedit). */
+  if (S.mineMode === p) {
+    const MB = typeof MINE_BAR !== 'undefined' ? MINE_BAR : null;
+    $('#wundo').hidden = !(MB && MB.undo);
+    $('#wmtools').hidden = !(MB && MB.tools);
+    if (MB && MB.tools) $('#wmtools').textContent = MB.toolsLabel || '🧰 TOOLS';
+    const we = $('#wedit');
+    we.hidden = false;
+    we.disabled = false;
+    we.classList.remove('dimslot');
+    we.innerHTML = '<b>KNOBS</b>';
+    $('#wdice').hidden = !PL.includes(p);
+    $('#wdeal').hidden = true;
+    $('#wfollow').hidden = true;
+    $('#wgfollow').hidden = true;
+    $('#wloop').hidden = true;
+    $('#wtap').hidden = true;
+    $('#wdrummer').hidden = true;
+    $('#wback').hidden = true;
+    $('#walk').dataset.mine = p;
+  } else {
+    $('#wmtools').hidden = true;
+    $('#wback').hidden = false;
+    delete $('#walk').dataset.mine;
+  }
 }
 /* ---------- KEY step: key and scale cards, each plays an arpeggio of its scale ---------- */
 function dealKeys() {
@@ -816,9 +1085,16 @@ function dealKeys() {
       ['phrygian', 5]
     ],
     /* v1.184 the sound world leans the scales too: three parts world, one part the usual mix */
-    wid = typeof worldId === 'function' ? worldId() : null,
-    WS = WORLD_SCALES[wid];
-  if (WS) W.forEach(x => (x[1] = 0.75 * (WS[x[0]] || 0) + 0.25 * x[1]));
+    wid = typeof worldId === 'function' ? worldId() : null;
+  let WS = WORLD_SCALES[wid];
+  if (SCALEW_OLD) {
+    if (WS) W.forEach(x => (x[1] = 0.75 * (WS[x[0]] || 0) + 0.25 * x[1]));
+  } else {
+    /* SCALE DEAL stage 2: the one table (46a-cards.js, SCALE_W): the STYLE card's world first, else the pack's world.
+       Harmonic minor and phrygian weigh 0 here: never dealt, still pills */
+    WS = scaleWeights(SCALE_W[S.world] ? S.world : wid); /* the keep-your-scale and sunny-card rules below read it too */
+    W.forEach(x => (x[1] = WS[x[0]] || 0));
+  }
   const pickSc = () => {
     let t = Math.random() * 100;
     for (const [s, w] of W) {
@@ -830,7 +1106,7 @@ function dealKeys() {
   const ROOTS = [4, 5, 6, 7, 8, 9, 9, 2, 0, 10, 11, 1];
   let guard = 0;
   while (out.length < 5 && guard++ < 200) {
-    const sc = out.length === 0 && !used.size && (!WS || WS[S.scale] >= 20) ? S.scale : pickSc(),
+    const sc = out.length === 0 && !used.size && (!WS || (WS[S.scale] || 0) >= 20) ? S.scale : pickSc(),
       k = out.length === 0 ? S.key : Math.random() < 0.75 ? rnd([4, 5, 7, 9, 9, 2]) : rnd(ROOTS),
       id = k + sc;
     if (used.has(id)) continue;
@@ -905,8 +1181,8 @@ function sndSheet(p, all, back) {
     b.classList.add('sndbox');
     b.append(el('h2', '', 'SOUND · ' + (WLABEL[p] || p).toUpperCase()));
     const L = SOUNDS[p];
-    const g = pickRow('sndgrid', L, sndId(p), id => {
-      const n = L.find(q => q[0] === id)[1];
+    const choose = id => {
+      const n = (L.find(q => q[0] === id) || [0, (HOOK2[id] || {}).n || id])[1]; /* a BANK B sound is not in SOUNDS */
       ensureAudio();
       pushHist(p);
       setSnd(p, id);
@@ -921,8 +1197,86 @@ function sndSheet(p, all, back) {
           sgtDJ() ? 'Ah, ' + n + '. Lovely.' : n + '. Good choice, recruit.'
         ])
       );
-      sndSheet(p, all);
-    });
+      sndSheet(p, all, back);
+    };
+    /* SOUND BANKS stage 4 (2026-12-20): a layer with a bank shows it like a synth's patch bank: the groups by role on
+       top (8 at most), the chosen group's 8 slots below, each with its address (A-2-1); a free slot is a dim dash. No
+       scrolling: at most 8 + 8 buttons. Drums and percussion keep the plain list. */
+    /* stage 5: the hook has a second bank, BANK B (LOAD BANK, 56c-load-bank.js): your own loaded patches, never dealt */
+    sndSheet.bk = sndSheet.bk || {};
+    const useB = p === 'lead' && sndSheet.bk.lead === 'B' && typeof BANKS !== 'undefined' && BANKS.hookB,
+      bank = typeof BANKS !== 'undefined' && (useB ? BANKS.hookB : BANKS[p === 'lead' ? 'hook' : p]),
+      bid = k => (k && p !== 'lead' ? k.slice(p.length + 1) : k),
+      bl = useB ? 'B' : 'A';
+    let g, bRow = null;
+    if (p === 'lead' && typeof BANKS !== 'undefined' && BANKS.hookB) {
+      const sw = el('div', 'sndbanks');
+      ['A', 'B'].forEach(x => {
+        const t = btn('BANK ' + x + (x === 'B' ? ' · YOURS' : ''), () => {
+          sndSheet.bk.lead = x;
+          if (sndSheet.grp) delete sndSheet.grp.lead;
+          sndSheet(p, all, back);
+        });
+        if (x === bl) t.classList.add('on');
+        sw.append(t);
+      });
+      b.append(sw);
+      if (useB) {
+        const inp = el('input');
+        inp.type = 'file';
+        inp.multiple = true;
+        inp.accept = '.pjunoxl,.pref,.xml';
+        inp.style.display = 'none';
+        inp.onchange = async () => {
+          const n = await bankBLoadFiles([...inp.files]);
+          sgtSay(n ? n + ' patch' + (n > 1 ? 'es' : '') + ' in your bank. Tap one to hear it.' : 'No TAL-U-NO-LX presets in those files.');
+          sndSheet(p, all, back);
+        };
+        bRow = row(
+          btn('LOAD FILES ▸', () => inp.click()),
+          btn('CLEAR BANK B', () => {
+            if (!bankB.order.length || !confirm('Empty BANK B? Grooves that use one of its sounds get the default hook sound.')) return;
+            bankBClear();
+            sndSheet(p, all, back);
+          })
+        );
+        bRow.append(inp);
+      }
+    }
+    if (bank) {
+      const cur = sndId(p),
+        hi = bank.findIndex(gr => gr[1].some(k => bid(k) === cur)),
+        home = Math.max(0, hi);
+      sndSheet.grp = sndSheet.grp || {};
+      if (sndSheet.grp[p] == null || sndSheet.grp[p] >= bank.length) sndSheet.grp[p] = home;
+      const gi = sndSheet.grp[p],
+        tabs = el('div', 'sndgroups');
+      bank.forEach((gr, i) => {
+        const t = btn(gr[0] + (i === hi ? ' •' : ''), () => {
+          sndSheet.grp[p] = i;
+          sndSheet(p, all, back);
+        });
+        if (i === gi) t.classList.add('on');
+        tabs.append(t);
+      });
+      g = el('div', 'sndgrid sndbank');
+      bank[gi][1].forEach((k, n) => {
+        const id = bid(k),
+          adr = bl + '-' + (gi + 1) + '-' + (n + 1);
+        if (!id) {
+          const x = btn('—', () => {});
+          x.disabled = true;
+          x.classList.add('free');
+          g.append(x);
+          return;
+        }
+        const x = btn('', () => choose(id));
+        x.append(el('span', 'sndn', SND[k] ? SND[k].n || (SND[k].v || {}).n || id : id), el('span', 'sndadr', adr));
+        if (id === cur) x.classList.add('on');
+        g.append(x);
+      });
+      b.append(tabs);
+    } else g = pickRow('sndgrid', L, sndId(p), choose);
     /* hear it alone: Sgt. Groove says "with the band, not alone" — but
        isolating a sound is how you tell sounds apart (Wim caught the arp
        bug exactly that way), so the choice belongs to the player */
@@ -953,10 +1307,10 @@ function sndSheet(p, all, back) {
       g.append(kb);
     }
     const kitRow = '';
+    b.append(g, bRow || el('p', 'minehint', 'Tap a sound to hear it in your groove.'), kitRow);
+    /* UI audit Phase 8 (2026-12-22): your own saved sounds for this layer (46k-mysound.js) */
+    if (typeof mysndSection === 'function') mysndSection(b, p, all, back);
     b.append(
-      g,
-      el('p', 'minehint', 'Tap a sound to hear it in your groove.'),
-      kitRow,
       row(
         ab,
         btn(
@@ -1078,7 +1432,7 @@ function strStyleSheet() {
   sheet(b => {
     b.classList.add('rhybox', 'strumbox', 'strbox');
     const cur = strStyleNow();
-    b.append(el('h2', '', 'STRINGS STYLE'), el('p', 'minehint', 'Same sound: only what the strings play changes.'));
+    b.append(el('h2', '', 'ANSWER STYLE'), el('p', 'minehint', 'Same sound: only what the answer plays changes.'));
     STR_GROUPS.forEach(([name, list]) => {
       b.append(el('h3', 'strgrp', name));
       const g = el('div', 'rhygrid rhy3');
@@ -1125,9 +1479,21 @@ function strumSheet() {
     const P = S.players.chank,
       cur = P.spec && P.spec.g != null && !P.spec.own && P.spec.line == null ? P.spec.g % GTR_LIB.length : -1;
     b.append(el('h2', '', 'STRUM'), el('p', 'minehint', 'Same chords, same sound: only the strum changes.'));
-    const g = el('div', 'rhygrid rhy3');
+    /* UI audit Phase 4: the strums sit under headings like the ANSWER STYLE sheet — grouped by
+       how full the first bar is (every pattern here is four bars; its name and sound stay its own) */
+    const strumGroups = [
+      ['FULL 16THS', L => L.slice(0, 16).split('').filter(c => c !== '.').length >= 13],
+      ['CHOPS', L => { const n = L.slice(0, 16).split('').filter(c => c !== '.').length; return n >= 8 && n < 13; }],
+      ['OPEN', L => L.slice(0, 16).split('').filter(c => c !== '.').length < 8]
+    ];
+    const strumGrids = strumGroups.map(([label, test]) => {
+      const h = el('h3', 'strgrp', label),
+        g = el('div', 'rhygrid rhy3');
+      g.dataset.grp = label;
+      b.append(h, g);
+      return { test, g };
+    });
     GTR_LIB.forEach((L, i) => {
-      if (i >= GTR_N1 && !GTRNEW_ON && i !== cur) return; /* stage G's candidate rhythms: not offered until they are dealt */
       const x = el('button', i === cur ? 'on' : ''),
         v = el('span', 'rhyv');
       for (let s = 0; s < 16; s++) {
@@ -1151,10 +1517,9 @@ function strumSheet() {
         saveSoon();
         strumSheet();
       });
-      g.append(x);
+      (strumGrids.find(gr => gr.test(L)) || strumGrids[1]).g.append(x);
     });
     b.append(
-      g,
       row(
         btn(
           'DONE',
@@ -1169,14 +1534,86 @@ function strumSheet() {
     );
   });
 }
+/* REAL NAMES for the chord rhythms (UI audit Phase 1, 2026-12-21): the old sheet numbered the
+   pick order inside a class (SYNCOPATED 1–9, BUSY 1–4, STABS 1) — a name that meant nothing and
+   moved when the list changed. Now the name describes the rhythm itself: where the hits land in
+   the bar (ONE / TWO / THREE / FOUR are the beats, AND is the off-beat eighth, E and A the
+   sixteenths around a beat; 9 = hard hit, 7 = soft). The table is keyed by the first bar's hit
+   steps + accents, so the same rhythm keeps the same name in every family. Patterns longer than
+   a bar whose bars differ are the four-bar comping rhythms: first bar's name + ' · 4 BARS'.
+   A pattern with no entry falls back to a plain description of its shape — never a number.
+   When the library grows, add the new rhythm's name here. */
+const RHY_NAMES = {
+  '14|H': 'LATE AND',
+  '0,12|HH': 'ONE AND FOUR',
+  '0,6|Hs': 'ONE + SOFT AND',
+  '0,6|HH': 'ONE + AND OF TWO',
+  '2,10|HH': 'TWO ANDS',
+  '5,13|HH': 'E STABS',
+  '6,14|HH': 'LATE ANDS',
+  '0,10,13|HHH': 'ONE + LATE PAIR',
+  '0,6,10|HsH': 'ONE + TWO ANDS',
+  '0,6,10|HHH': 'ONE + AND OF THREE',
+  '0,6,14|HHH': 'ONE + LATE ANDS',
+  '2,8,10|HHH': 'AND, THREE, AND',
+  '4,12,14|HHH': 'TWO + FOUR + AND',
+  '0,6,10,14|HHHs': 'ONE + EVERY AND',
+  '2,5,10,13|HsHs': 'AND THEN E',
+  '2,5,10,13|HHHH': 'AND THEN E',
+  '2,6,10,14|HHHH': 'PUSH ON THE AND',
+  '2,6,10,14|sHsH': 'SOFT PUSH ON THE AND',
+  '2,6,9,12|HHsH': 'PUSH, PUSH, FOUR',
+  '3,6,11,15|HHHH': 'DOTTED LATE',
+  '0,3,6,10,13|HHHHH': 'DOTTED PAIRS',
+  '0,4,7,10,14|HHHHH': 'TWO BEATS + ANDS',
+  '2,5,8,11,15|HHHHH': 'TRIPLET WALK',
+  '0,2,6,8,10,14|HHHHHH': 'BEATS AND ANDS',
+  '0,3,6,8,10,13|HsHsHs': 'DOTTED BOUNCE',
+  '1,3,6,9,11,14|HHHHHH': 'OFFBEAT WEAVE',
+  '2,3,6,10,11,14|HHHHHH': 'ANDS WITH DOUBLES',
+  '2,4,7,10,12,14|HsHHsH': 'WEAVE ANDS',
+  '2,4,8,10,14,15|HHHHHH': 'ANDS + LATE PAIR',
+  '2,5,6,10,13,14|HHHHHH': 'AND-E WEAVE',
+  '0,2,4,7,8,10,12,15|HHHHHHHH': 'RUNNING EIGHTHS',
+  '1,2,5,7,9,10,13,15|HHHHHHHH': 'OFFBEAT RUN',
+  '1,3,4,6,9,11,12,14|HsHHHsHH': 'CROSSED WEAVE',
+  '0,2,5,6,8,10,13,14,15|HsHsHsHsH': 'FULL WEAVE',
+  /* first bars that only occur in the four-bar comping patterns */
+  '2,8|HH': 'AND OF ONE + THREE',
+  '6,9|Hs': 'AND + E',
+  '0,3,10|HHH': 'ONE + A + AND',
+  '0,6,11|HHH': 'ONE + AND + A',
+  '0,7,10|HHH': 'ONE + A OF TWO + AND',
+  '2,10,12|HHH': 'ANDS + FOUR',
+  '2,10,13|HHH': 'ANDS + E OF FOUR',
+  '2,5,11|HHH': 'AND-E-A',
+  '2,6,13|HHH': 'TWO ANDS + E',
+  '3,6,12|HHH': 'A + AND + FOUR',
+  '3,6,14|HHH': 'A + TWO ANDS',
+  '6,10,13|HHs': 'ANDS + SOFT E',
+  '0,3,6,10|HHHH': 'DOTTED + AND',
+  '0,3,8,11|HHHH': 'DOTTED THREE',
+  '2,5,9,12|HHHH': 'AND, E, FOUR',
+  '2,5,7,12|HsHH': 'AND E A FOUR',
+  '3,5,8,14|HsHH': 'LATE START',
+  '0,2,6,8,10|HsHsH': 'ONE + ANDS + THREE',
+  '0,3,6,12,14|HsHHs': 'DOTTED + FOUR + AND',
+  '0,4,6,10,12|HHHHH': 'TWO, ANDS, FOUR'
+};
 function rhyName(L) {
   const b = L.slice(0, 16),
-    h = [...b].map((c, s) => (c !== '.' ? s : -1)).filter(s => s >= 0);
-  if (h.length <= 2) return 'SPARSE';
-  if (h.every(s => s % 4 === 2)) return 'OFFBEAT';
-  if (h.length >= 7) return 'BUSY';
-  if (h.some(s => s % 2 === 1)) return 'SYNCOPATED';
-  return 'STABS';
+    h = [...b].map((c, s) => (c !== '.' ? s : -1)).filter(s => s >= 0),
+    sig = h.join(',') + '|' + h.map(s => (b[s] === '9' ? 'H' : 's')).join('');
+  let n = RHY_NAMES[sig];
+  if (!n) {
+    if (h.length <= 2) n = 'SPARSE STABS';
+    else if (h.every(s => s % 4 === 2)) n = 'ON THE ANDS';
+    else if (h.length >= 7) n = 'FULL BAR';
+    else if (h.some(s => s % 2 === 1)) n = 'SYNCOPATED';
+    else n = 'STABS';
+  }
+  const varies = L.length > 16 && [1, 2, 3].some(i => L.slice(i * 16, i * 16 + 16) !== b);
+  return varies ? n + ' · 4 BARS' : n;
 }
 function rhythmSheet() {
   sheet(b => {
@@ -1185,13 +1622,19 @@ function rhythmSheet() {
       lib = keysAll(keysKind()),
       P = S.players.keys,
       pl = P.spec && !P.spec.heldN && !P.spec.own && P.spec.l != null ? P.spec.l : -1,
-      cur = pl < 0 ? -1 : lib.indexOf(keysRhy(keysKind(), pl)),
-      seen = {};
+      cur = pl < 0 ? -1 : lib.indexOf(keysRhy(keysKind(), pl));
     b.append(el('h2', '', 'CHORD RHYTHM'), el('p', 'minehint', 'Same chords, same sound: only the rhythm changes.'));
-    const g = el('div', 'rhygrid');
+    /* UI audit Phase 4: the rhythms sit under headings like the ANSWER STYLE sheet — one-bar
+       patterns first, then the four-bar ones (the names' own "· 4 BARS" says which is which);
+       the held-chord specials keep their place at the end, unheaded */
+    const gOne = el('div', 'rhygrid'),
+      gFour = el('div', 'rhygrid');
+    gOne.dataset.grp = 'ONE BAR';
+    gFour.dataset.grp = 'FOUR BARS';
+    b.append(el('h3', 'strgrp', 'ONE BAR'), gOne, el('h3', 'strgrp', 'FOUR BARS'), gFour);
+    const g = gOne; /* the held specials append here, below both groups */
     lib.forEach((L, i) => {
       const n0 = rhyName(L);
-      seen[n0] = (seen[n0] || 0) + 1;
       const x = el('button', i === cur ? 'on' : ''),
         v = el('span', 'rhyv');
       for (let s = 0; s < 16; s++) {
@@ -1199,7 +1642,7 @@ function rhythmSheet() {
         if (L[s] && L[s] !== '.') c.className = 'h';
         v.append(c);
       }
-      x.append(el('b', '', n0 + ' ' + seen[n0]), v);
+      x.append(el('b', '', n0), v);
       x.addEventListener('click', () => {
         ensureAudio();
         pushHist('keys');
@@ -1217,7 +1660,7 @@ function rhythmSheet() {
         saveSoon();
         rhythmSheet();
       });
-      g.append(x);
+      (L.length > 16 ? gFour : gOne).append(x);
     });
     KEYS_HELD.forEach(h => {
       const x = el('button', P.spec && P.spec.heldN === h.n ? 'on' : ''),
@@ -1247,9 +1690,9 @@ function rhythmSheet() {
       });
       g.append(x);
     });
-    if (g.children.length > 14) g.classList.add('rhy3');
+    if (gOne.children.length > 14) gOne.classList.add('rhy3');
+    if (gFour.children.length > 14) gFour.classList.add('rhy3');
     b.append(
-      g,
       row(
         btn(
           'DONE',
@@ -1335,4 +1778,17 @@ function pickKey(c, silent) {
   sgtSay(c.title + '. ' + rnd(SGT.key.ok));
   refresh();
   saveSoon();
+}
+/* UI audit Phase 6: rotating into or out of the wide landscape layout re-seats the
+   writer page (the redraw key no longer matches, so the next refresh rebuilds it
+   in the new shape — columns beside each other, or the writer alone) */
+if (window.matchMedia) {
+  const mqWideP6 = matchMedia('(min-width: 900px) and (orientation: landscape)');
+  const onWideFlipP6 = () => {
+    const kb = $('#wknobs');
+    if (kb) kb.dataset.k = '';
+    if (S.mineMode) refreshWalk();
+  };
+  if (mqWideP6.addEventListener) mqWideP6.addEventListener('change', onWideFlipP6);
+  else if (mqWideP6.addListener) mqWideP6.addListener(onWideFlipP6);
 }

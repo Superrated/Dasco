@@ -719,7 +719,7 @@ async function smpSongFile(au, name) {
     credit: { artist: '', title: name, file: 1 }
   };
   await digJudge(D);
-  digShow(D, 'file');
+  await digShow(D, 'file');
   S.smpView = 'play';
   smpStore();
   if (!S.playing) start();

@@ -3,149 +3,177 @@
 Short on purpose: every session reads this first. Keep it under ~15 KB: replace lines, never add a per-version
 section — batch reports go in commit messages and `docs/todo/`. History: `docs/handoff-archive/`
 (`HANDOFF-until-2026-12-15.md`, `HANDOFF-until-2026-12-17.md` = PRIORITY 1 notes + every "Now" up to v1.895,
-`HANDOFF-until-2026-12-18.md` = every beta batch v1.897-v1.953 with its flags, numbers and Wim's ear).
+`HANDOFF-until-2026-12-18.md` = every beta batch v1.897-v1.953 with its flags, numbers and Wim's ear,
+`HANDOFF-until-2026-12-20.md` = this file before the 2026-12-20 trim: the old Who does what, the TODAY gate history,
+the measurement infrastructure notes, the v1.978-v1.983 TODAY lines).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
-## Now (main v1.964 = beta v1.964)
+## Direction (Wim, 2026-12-20): FUN FIRST
+
+**Dasco is a groovebox first: fun first, happy accidents, an idea generator.** This sits above "consistently awesome"
+(`docs/master-plan.md`, top). Wim chose four things: (1) a MUTATE dial per layer (as dealt -> wild, landing back on the
+chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) keep an accident as a card (MY CARDS),
+(5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
+Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
+
+## Now (main v2.066, beta v2.065)
+
+**MAIN PUBLISH (2026-12-22, Wim's word): main = beta v2.065, merged, plus main's own v1.969/v1.970.** Everything below
+is on main now: the band q92 art, MUTATE, SCALE DEAL, judged redeal, the UI audit programme, the GROOVE rename,
+song-mode Stages 0–3, the three test-drive fix batches, the dig-overwrite fix and the A/B pattern build. Main-only
+survivors of the merge: the booth RANGE CHECK fix (v1.969, `44h-booth.js`), the NEXT CHORD picker glow (v1.970,
+`48-rolledit.js`), the stage-4 plan docs in `docs/plan-of-attack.md`, the SCALE DEAL / HOOK GRAMMAR lane docs and
+`tools/hookgram/`. Beta continues from v2.065.
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
 `docs/music-guide.md`. Per-batch detail lives in the lane files and commit messages; older batches in the archive.
 
-**Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first)**
-- **MAIN PUBLISH: done, v1.964** (`docs/handoffs/main-publish.md`, `docs/todo/main-publish-v1.964.md`): main = beta.
-  Shipped as defaults, old paths deleted: MIX VOICED TO THE RECORDS (`MIXC_OLD`, `mixcSet`), KEYS ABOVE THE GUITAR
-  (`KEYSUP_OFF`), THE HOOK WANDERS (`HKWALK_OLD`, worklet `HK_WALK`), the FILTER knob on the synth voice's own ladder only
-  (`FLAD_OLD`; the channel low-pass stays at the sound's home cutoff), THE ANSWER STEP (`ANSWER_OLD`). The SYNTH ARP seat
-  is no longer dealt (`ARPSEAT_OFF`, card still buildable). Undecided pieces stay on and switchable. Their items are retired.
-- **TAP THE HOOK** (`docs/handoffs/tap-hook.md`, Wim 2026-12-19): **next.** You tap the hook's rhythm and shape,
-  the shape filler writes the notes for the groove; hum later.
-- **THE GLUE: closed** (Wim 2026-12-19, v1.961 export in `docs/listening/`): bed, pushes, longer bass and the lock pass all
-  rated draws; Wim unsure per piece, so all four stay on as shipped on beta, undecided (`BED_OFF`, `PUSH_OFF`,
-  `BASSHOLD_OFF`, `LOCKPASS_OFF` kept with their items). Next: the hook (Phase 4b SHAPE CARDS, the records-judged hook deal
-  `rfhook-*` won 3 of 4 slight). Lane file `docs/handoffs/glue.md`.
-- **THE HOOK GENERATOR** (`docs/handoffs/hook-generator.md`, `tools/hookgen/`): batch 1 rated (dealt hook 13, generated 3,
-  5 draws), so raw generated cards stay off the library. **Phase 4b SHAPE CARDS step 1 on beta v1.962:** the shape filler
-  (`47h-shapefill.js`, `SHAPEFILL_ON` off by default) writes an eligible library card's pitches for the groove's own scale
-  and chords, rhythm and contour kept: hook trouble roughly halved in every world, HOUSE portability no longer the
-  bottleneck, ruler hook chord-tone-on-beat 79.8 -> 88.8, rub 5.9 -> 2.9. Wim's ear (v1.962): f69 HOUSE filled slight, f41 and
-  f65 ITALO same, f67 unrated: not yet a win. Next: see the lane file.
-- **SCALE DEAL** (`docs/handoffs/scale-deal.md`, Wim 2026-12-20): stage 1 the progression guard on beta v2.001 (`PROGDIM_OLD`, 81 -> 0 of 400
-  deals; TODAY `progdim-*`); **next:** stage 2 per-world scale weights + major-home
-  progressions (harmonic minor and phrygian buttons only), stage 3 the lab's six-scale test weighted by the deal.
-- **HOOK GRAMMAR** (`docs/handoffs/hook-grammar.md`, `tools/hookgram/`, Wim 2026-12-20: its own lane): a second hook-card
-  generator learned from the records (Impro-Visor-style grammar: rhythm cells, then degrees over the chord; Marbles-style
-  lock and slip for varied repeats), judged by hookgen's planning / filters. Lab only: filled survivors LIVE 27, ITALO 40,
-  HOUSE 43 of 300; records' phrase shape and steps matched better than batch 3 except HOUSE's long loop. Next: shortlist +
-  TODAY items.
-- **ANSWER step** (`docs/handoffs/answer-step.md`): the strings step is ANSWER: one responder, the newest lead has the floor.
-  Stages 1-4 on beta: talk map, fitter (`ANSFIT_OFF`), the step (`ANSWER_OLD`), the seats BRASS STABS (v1.952,
-  `BRASS_SEAT_OFF`) and ORGAN STABS / GUITAR LICK / SYNTH ARP (v1.953, `strSeat`, `SEATS_OFF`): every seat can be dealt in
-  all four styles (Wim), each style's home seat first; a seat plays no strings flourish or strings echo (v1.954), ORGAN
-  STABS in the 3-3-2 figure; seat cards are never twins (v1.955). Stage 5 on beta v1.956: THE VOCAL HAS THE FLOOR
-  (`VOXFLOOR_OFF`, `voxFloorRest`): the hook rests or plays whole phrases around a vocal (answering in its gaps), an answer
-  card holds one note under it. Test vocals Wim generates: `docs/vocal-test-pack.md`. **Next: Wim's ear, then the later ideas.**
-- **RECORD FIT** (`docs/handoffs/record-fit.md`): the corpus-trained judge `tools/lab/recordfit.py` (diagnostic). Stage 2
-  (v1.951: `KEYSUP_OFF`, `STRVOX_OFF`, `HOOKOCT_OFF`) and stage 3 (v1.955: the dealer's interlock `RFIT_LOCK_OFF` and
-  whole-groove syncopation `RFIT_SYNC_OFF` and the hook's looser pentatonic rule `RFIT_PENTA_OFF` on; strict harmony
-  `RFIT_HARM_OFF` built, measured inert, off). Stage 4: the judge in JS (v1.959, `47e-record-fit.js`, = Python); step 2 on beta v1.961: the hook deal judged
-  (`RFIT_HOOK_OFF`, `47g-rfit-hook.js`: the top 8 hook cards planned silently with the band, never stopping it, and scored;
-  shown cards 0.57 -> 0.67, lab hook median 0.64 -> 0.73, hook clash median 9.3 -> 5.1 %; 4 `rfhook-*` items; not timed on
-  the A56 yet). Next: REDEAL ON RETURN with the same capture.
-- **Bass cards** (`docs/handoffs/bass-cards.md`): rewrite kept (v1.940), pins off, ITALO AIR on moving pulses.
-- **Align-to-corpus** (`docs/align-to-corpus-plan.md`, stages A-G, ended v1.932): A one owner per phrase end, B eight
-  bars, E the layers agree (`HARM`), F the hook moves by step, G guitar variety on; C off by Wim's ear; D bass/chords spread
-  on, strings lowered since v1.942 (`STRLOW_OFF`). Gate tool `sh tools/lab/board.sh` (needs Dascopriv).
-- **Wrong-notes programme** (simplification spec): every part on its resolution pass (keys, hook, strings, bass, guitar;
-  `*PASS_OLD` flags). The score engine is parked; Wim's ear follows sound and balance more than note fixes.
-- Sound (main v1.964): hook filter 2 and oversampled dirt switchable (`HKZDF_OLD`, `OVS_OLD`: slight / same), wander,
-  FILTER on the ladder and the mix voicing shipped without flags; hook patch upgrades (`THICK_WON`), BIG MIC (v1.924).
+**Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first; full per-batch detail in the lane files and the 2026-12-20 archive)**
+- **FIX BATCH** (2026-12-22, beta v2.061): the hands-on test-drive defects in one grouped publish — VERSE B tiles read the
+  vLead/vAns flags the sequencer sounds; the A|B state line is readable (was painted in the background colour); a hook
+  picked while playing lands before the pair deal / SONG tab / TO SONG; B focus marks its card and the tweak page follows
+  a focus swap; the A CHANGED signature is built from saved state only; the ARP TOP refusal toasts at the control; dig
+  fit words are capped by the weakest aspect; BACK leaves the dig pick page first; the sample-replacement claim waits for
+  KEEP. Detail: the v2.061 commit + the FIX BATCH entry in `docs/todo/song-mode-todo.md`. The two unseeded-deal core
+  flakes were pinned by the test-hardening batch (beta v2.060).
+- **FIX BATCH 2** (2026-12-22, beta v2.062): the second test drive's defects — a ＋ NEW card is marked yours
+  (X.made) and mineTidy no longer deletes it silently when its first notes were only played along; the first
+  play-along key tap of a playing stretch now says via the Sergeant that the keys only sound. The drive's TOOLS
+  and kept-sample findings did not reproduce in-tree (full path matrix in the commit + the todo entry). Detail:
+  the v2.062 commit + the FIX BATCH 2 entry in `docs/todo/song-mode-todo.md`.
+- **DIG OVERWRITE FIX** (2026-12-22, beta v2.063): a new dig no longer silently destroys the kept loop —
+  digShow puts a settled kept loop aside in MY LOOPS first (full audio + recipe, loopLoad restores it) and the
+  Sergeant line says so; auditions still being picked are fenced out (smpPicking). CORE 46/46, harness 149/149,
+  scorecard +0.0 vs v2.062. Detail: the v2.063 commit + the DIG OVERWRITE entry in `docs/todo/song-mode-todo.md`.
+- **FIX BATCH 3** (2026-12-22, beta v2.064): the third test drive's (italo run) defects — the four keypad writers'
+  readout drops the beat.sub element that duplicated STEP as a second bar·step pair (one position now); LOOP TILE
+  reads '↻ LOOPING' when on and the looping tile wears a ↻ badge (a CSS override was washing the 'on' gold out to
+  a 10% tint); UNDO says 'Nothing to rewind.' when the popped snapshot is identical to the current state, and the
+  gold-dot/double-tap reset line is standing text under the knob grid instead of a once-per-session toast; the
+  backup progress toast is dismissed by completion, not only by its start timer; the ARP DESIGNER opens as one
+  copy in the sheet on short phones (its ≤700px branch keyed on state only set during the first draw, so it drew
+  in-page under the bottom bar, then forked a second copy) and its step squares say what they are, with dead steps
+  toasting why. The drive's GROOVE/SONG-switch and KEY & TEMPO first-tap findings did not reproduce in-tree (real
+  hit-tested clicks; likely the drive browser's tap pipeline); the drum GRID's tap-to-keypad jump is Wim's
+  2026-12-20 pick — the grid now says so in a standing hint line. Six CORE tests fixbatch3_* (verified failing on
+  the base build, passing here); CORE 52/52, harness 149/149, scorecard +0.0 vs v2.063. Detail: the v2.064 commit +
+  the FIX BATCH 3 entry in `docs/todo/song-mode-todo.md`.
+- **A/B PATTERNS** (2026-12-22, beta v2.065): Wim's evening redesign — B is a PATTERN, not a mode (design
+  `~/workspace/dasco-b-pattern/DESIGN.md`; replaces the Stage 1–3 focus model of v2.054–v2.058). B is a full
+  pattern object: `S.patB {born, aSig}` + a per-part slot on all seven players (`vLayer` = payload | 'ref');
+  accompaniment is born as exact copies of A stored copy-on-write ('ref' until first edited on B's side; entering
+  B materialises the refs; BACK TO A'S per part drops the slot to 'ref'). Progression/key/scale/tempo/pack are
+  locked at song level — no pattern state carries them. The default birth is DERIVATION (`vlDerivePair`: the A
+  hook's written events transformed — reflect/drop/neighbour/thin/answerback, arp hooks by mask rotation —
+  candidates judged by the RECORD FIT pair score, hard fences peakB < peakA and similarity < 0.85, rub census as
+  tiebreak, the answer re-derived from the new hook); DEAL NEW stays as the alternative birth. One-way: A changed
+  after birth only raises a DERIVE AGAIN offer on the panel — the A-CHANGED banner is gone. The focus model is
+  DELETED (S.vFocus, the A|B row, vlAChanged — grep: zero vFocus in src/js); B's pages are the ordinary layer
+  pages bound by navigation from the song board's new PATTERNS panel, with a PATTERN B bar while B is open; the
+  payload exchange stays as plumbing under one pattern context (PB_CTX/PB_LIVE). Old-model saves read forward
+  (patB synthesised 'dealt'); no other migration (compatibility suspended). Six derivation specimens appended at
+  the END of TODAY (pb-derive-*; derived vs dealt on the same fragment — Wim's ear decides). CORE 55/55, harness
+  149/149, scorecard +0.0 vs v2.064. Detail: the v2.065 commit + the A/B PATTERNS entry in
+  `docs/todo/song-mode-todo.md`.
+- **STAYS / RIDES** (plan stage 4, Wim 2026-12-21; engine batch 1 on beta v2.034): the hook's six OVER CHORDS modes are two
+  (`RIDES_OLD` = the six as before; strings and bass keep FOLLOW). STAYS = the default population's path (scored over the
+  home chord, the hook pass lands strong misfits); RIDES = the chord-relative pitch. The role sets the start (ARP/STAB/CHOP
+  and an arp/stab sound ride; RIFF stay cards and MELODY/LINE reshape cards now take the STAYS path); saved CHORD/SCALE ->
+  RIDES, the rest -> STAYS; the OVER CHORDS chip shows STAYS / ⇅ RIDES. Scorecard: hook chord tone on beat 79.8 -> 83.1.
+  TODAY `stays-riff-f156-french`, `stays-chop-f167-italo` (fresh batch f153..f176); every older item plays RIDES_OLD.
+  The first-loop difference is fixed (v2.035): `start()` empties SOUNDING (a plan restarting its clock at 0 saw the last
+  playback's notes as held) and `grooveApply` clears the band's running memory (`playMemClear`). **Editor batch on beta v2.038:** in a hook you wrote, the pattern STAYS (the old AUTO ⚓: typed pitch kept, a clash
+  nudged) or ⇅ RIDES (every note moves with the chord; was: the home chord's pitch); one note does the other with the
+  ⇅ RIDE / ⚓ STAY key (flag `v` = rides). Pitched keypads show the note name big, the degree small. The STAYS / ⇅ RIDES
+  switch is the ALL key on the bass and hook keypads (v2.039; strings: TOOLS). Note length (v2.040; Wim: no editing on the
+  note roll): the picture is view only (a tap on a note puts the cursor on it); NEW: 16TH/8TH/BEAT/2 BEATS/BAR sets the
+  length of typed notes (the cursor moves that far), ⇥ LONGER steps the note under or just behind the cursor. ● PLAY IN
+  is in the footer; while the groove plays and PLAY IN is off a key only SOUNDS (play along); recording overdubs loop
+  after loop, ✋ HOLD TO ERASE wipes what the playhead passes; the ⇅ / ⚓ key is a SHIFT while recording (v2.041: held, the notes played do the other thing). CHORD LANES: faint lines at the chord notes per bar. Hook AUTO is saved now
+  (`mineStore` dropped it). Open: bass and strings keep their stay-one-note key only (no per-note ride yet); the six
+  OVER CHORDS modes and the pin retire after Wim's ear.
+- **SOUND TEN** (`docs/handoffs/sound-ten.md`, Wim 2026-12-20): ten sound improvements queued for the roadmap, none built — kick sub, bass weight, punchier bass notes, guitar level, FM 2-5 kHz, strings up high, hook trumpet, narrower mids, depth, loudness calibration. Start with 1, 2, 5.
+- **FUN FIRST** (`docs/handoffs/fun-first.md`, Wim 2026-12-20): **batch one (MUTATE) on beta v2.011** — the accidents
+  dial on the pitched layers' PLAY page (`50n-mutate.js`, flag `MUTATE_OFF`), TODAY `mut-*` items ask the pick plus
+  "did it spark an idea?". Next: Wim's ear, then batch two (SURPRISE ME, keep an accident as a card).
+- **SCALE DEAL** (`docs/handoffs/scale-deal.md`, Wim 2026-12-20): stage 1 (the progression guard `PROGDIM_OLD`, won 3/3),
+  stage 2 on beta v2.007: one weighted scale table per world (`SCALE_W`, 46a-cards.js; `SCALEW_OLD`) for the STYLE card,
+  dealKeys and newLoop, and eight major-home progression cards dealt only in ionian / mixolydian (`MAJHOME_OFF`). TODAY
+  `scalew-*` (two whole grooves, one seed), `majhome-f142-live`. Next: Wim's ear, then stage 3 (the lab's portability test).
+- **CLEANUP** (`docs/handoffs/cleanup.md`, Wim 2026-12-20): note-identical code cleanup for faster iterating. Stage 1 on beta
+  v1.999 (22 decided flags, their old paths and 29 rated TODAY items gone; 6 dead functions), 1b v2.000 (SPREAD_OLD, BASSPAT_OLD and
+  the old bass library gone), stage 2 on v2.019 (the five *PASS_OLD restores + VOXCUT_OLD / DWELL_OLD / HPIANO_OLD folded, 12 TODAY
+  items gone; the kpass kind stays — it is the passing chord, not the keys pass). Next: stage 3 (faster, steadier Chrome tests).
+- **SOUND BANKS** (`docs/handoffs/sound-banks.md`, Wim 2026-12-20): one entry per sound, one bank per layer (up to 64 entry
+  keys), engines as adapters, no percussion. **Stage 1 on beta v1.993:** the 75 hook sounds are entries (`44f-entries.js`
+  `SND`; HOOK2 / LEAD_PARTNER / PERF_PROF ... are views), sound bit-identical. **Stage 2 v1.994:** `BANKS.hook` (8 x 8 by role) is the offered list. **Stage 3 v1.995:** strings, guitar, bass, keys as entries `'part/id'` with their banks; 41 tables are views. **Stage 4 v1.996:** the SOUND sheet shows the bank (groups + 8 slots). **Stage 5 v1.997:** LOAD BANK: TAL presets into the hook's BANK B (yours, never dealt). **Left:** stage 6 waits for the `juno-up-*` ratings.
+- **JUNO** (`docs/handoffs/juno.md`): stage 1/1+ (the hook voice's Juno features: PWM, LFO `jl`, `jenv`, HPF, chorus, `dco`)
+  and 2b (TAL reader `tools/juno/tal.mjs`, 11 hook sounds upgraded `<id>T`, entries with `cand: 1` in `44f-entries.js`, undealt) on beta; TODAY
+  `juno-*`. Next: Wim's ear.
+- **PHYSICAL BRASS** (v1.990): BRASS STAB on `PhysBrass` (mi-worklet.js), `BRPHYS_OLD` = the VA stab; TODAY `brphys-*`. Next: Wim's ear.
+- **CHORDS BATCH 2** (`docs/handoffs/chords-batch2.md`): stages B (beds per world, bar anchor, density; `KONE_OFF` true by
+  Wim's ear), C (the soft swell bed `KBEDSND`, off by default), C2 (HOUSE colours `HARM_HOUSE_OFF`, house progressions
+  `PROGH_OFF`) and D (keys FX `50m-keys-fx.js`: AMP, ECHO, compression, phaser, bark, pedal, SPACE, rolled chords, velocity
+  layers, stereo by register, release; each with its `K*_OFF`/`_OLD` flag) on beta; keys +4 dB shipped. Next: Wim's ear.
+- **RECORD FIT** (`docs/handoffs/record-fit.md`): the judge in JS (`47e-record-fit.js`), the hook deal judged
+  (`RFIT_HOOK_OFF`, `47g-rfit-hook.js`), REDEAL only on NEW CARDS (v1.970), and the other parts' redeals judged
+  (`RFIT_REDEAL_OFF`, `47i-rfit-parts.js`, beta 2026-12-21; TODAY `rfredeal-*`). The bass joins the judged
+  redeal only (2026-12-21, Wim: first deals untouched — its deal score is NaN elsewhere; the lane is lent
+  inside the redeal by `RFIT_BASS_LANE`, `47-groove.js`). The wider bass-score repair stays declined. Next: Wim's ear.
+- **ANSWER step** (`docs/handoffs/answer-step.md`): stages 1-5 on beta (talk map, fitter, the step, the seats, THE VOCAL HAS
+  THE FLOOR `VOXFLOOR_OFF`). Next: Wim's ear; CALL & RESPONSE EDITOR queued in the master plan.
+- **THE HOOK GENERATOR / SHAPE CARDS** (`docs/handoffs/hook-generator.md`): raw generated cards stay off the library; the
+  shape filler (`47h-shapefill.js`, `SHAPEFILL_ON` off) not yet a win by ear.
+- **SAMPLER** (`docs/handoffs/sampler.md`, Wim 2026-12-21): beta v2.022: ALIGN tab (hit report, nudge, AUTO-ALIGN, click, tap-to-snap) and CUES tab
+  (A-H start points per record) on the SAMPLE IT screen; RESAMPLE rename. Waits for Wim's ear on real records; next: his picks from the lane file.
+- **TAP THE HOOK** (`docs/handoffs/tap-hook.md`): **parked** (Wim 2026-12-19 afternoon: "leave it for now").
+- **Closed or done:** MAIN PUBLISH v1.964 (`docs/handoffs/main-publish.md`); THE GLUE (bed, pushes, longer bass, lock pass:
+  draws, on as shipped, flags kept); bass cards (rewrite kept v1.940); align-to-corpus A-G (C off, D strings lowered
+  `STRLOW_OFF`); wrong-notes programme (every part on its resolution pass, `*PASS_OLD`). Guitar pass re-verified on
+  v2.011 (2026-12-20): census ring-held 18 -> 0 over 200 grooves, action catalogue cuts-only (26/200 grooves), warm-page
+  session same signature; MUTATE `mut` notes proven untouchable by the guitar pass (forced-case test, mutate.test.mjs).
+
+**Test speed** (`docs/handoffs/test-speed.md`, Wim 2026-12-19): beta pushes run `sh tools/quickcheck.sh beta` (Node only) and
+read GitHub's Chrome run with `sh tools/ci.sh`; batch small fixes. Open: replace fixed waits in Chrome tests with polls.
 
 **Records through Dasco (2026-12-19, `docs/listening/records-through-dasco-2026-12-19.md`):** real records' notes on Dasco's
 sounds and mix sound good; Dasco's own notes are picked out blind three of three. Wim: the give-away is **the hook and the parts
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
 
-**Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js)**
-**Cleared** (Wim, 2026-12-19 11:43, beta v1.963): every item parked after the v1.962 export
-(`docs/listening/today-2026-12-19-v1.962-shape-cards.txt`, 95/97 rated; `shape-f67-live` and `seat-lick-f4-live` left
-unrated). Definitions, flags and ratings stay; add an id to `TODAY_NOW` to bring an item back. The sheet tests bring back
-the v1.962 queue inside their own page when the queue is empty (`TD_FIX` in tests/run.py).
+**Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js):** the four SCALE DEAL stage 2
+items (v2.007: `scalew-f145-live`, `scalew-f149-italo`, `scalew-f150-french`, `majhome-f142-live`). The v2.002 forty were rated 40/40 on 2026-12-20 (`docs/listening/today-2026-12-20-v2.002-chords-juno-brass.txt`)
+and acted on in v2.004: wins stay or became defaults (VA POLY in tune strong; pad under the stabs `KBEDSND` now ON; DEEP DESCENT;
+m7/maj7 house stabs; AMP; bark; phaser in tempo strong; SPACE both; rolled chords; piano velocity layers; JUNO PLUCK = the
+106 pluck now; PHYSICAL BRASS x3; SCALE DEAL x3), losses switched off (the chords' echo `KECHO_OFF` true, lost strongly;
+TWO-FIVE HOME and MIDNIGHT RUN no longer added to HOUSE), the TAL upgrades lost 7 of 11 to the originals (they stay `cand`,
+undealt; Wim on WARM BRASS: "too much tremolo"; ITALO SQUARE: "in between would be good"), draws stay as shipped (softened
+dominant, compression, pedal, spread wide, clav release, JUNO POLY/LEAD 106).
 
 **Tools (fast testing, v1.949)**: `sh tools/quickcheck.sh` (harness, changed tests, core, Node scorecard vs origin/beta);
 `scorecard.py ab 'FLAG=true'`; strings deal gate `node tools/lab/strdeal.mjs --n=50 | python3 tools/lab/fitgate.py`; deal lab
 `node tools/lab/deal.mjs --n=200` + `scoreboard.py` / `recordfit.py score` / `rfit3.py`; `tools/lab/pick_fresh.py` picks TODAY
-grooves; `tools/lab/notes.mjs saved:fN` = any groove's note roll. Fresh grooves left: f13, f19, f58, f61, f64, f70 (LIVE),
-f59, f62, f68, f71 (ITALO), f54, f57, f60, f63, f66 (FRENCH); append a batch (`fresh_grooves.mjs --seed0 --from`, `--pre=` deals with flags set).
+grooves; `tools/lab/notes.mjs saved:fN` = any groove's note roll. Fresh grooves left: f13, f58, f61, f64, f70 (LIVE),
+f59, f62, f68 (ITALO), f54, f57, f60, f66 (FRENCH); append a batch (`fresh_grooves.mjs --seed0 --from`, `--pre=` deals with flags set).
 
-**Known gaps (not fixed):** the audio voices draw from the same `Math.random` as the note decisions, so NOTE_ONLY plans re-dice
-notes vs playback (Chrome scorecard is the ruler for a main publish; at v1.964 it equalled beta's and `parity.py` gave 23/24 on both); a re-applied saved groove rewrites perc/hook bars 5-8
-once (`grooveApply`), so TODAY's cache is what keeps an item identical. Failing on beta before v1.953 too (not these lanes):
-`today_listening_sheet` (resume at first unrated), `warmer_values_are_the_defaults`, `honesty_batch`,
-`magic_button_varies_written_notes`, `hunt_fix_editor_copy_identity`, `chank_chord_guard_moves_only_unspelled_neighbours`
-(checked on beta v1.963 too); `written_over_and_progfit` is flaky (unseeded deals).
+**Known gaps (checked 2026-12-20 on beta v1.992):**
+- The audio has its own dice (`ARND`, 00-core.js, since 2026-12-17): `parity.py` gives 23/24 grooves equal Node vs Chrome; the
+  one gap is a single hook note one step apart (seed 8179, steps 67/68), not the shared-random problem.
+- A re-applied saved groove rewrites perc/hook bars 5-8 once (`grooveApply`), so TODAY's cache keeps an item identical.
+- **COPY STAYS A CARD (v1.998, Wim 2026-12-20 "B and fix"):** an unedited START FROM WHAT I HAVE copy carries `spec.ownCopy`
+  (56-mine.js `copyEv` / `mineCopyUntouched`) and plays like the card: `ownHeld()` (00-core.js) lets the lock pass, phrase
+  ends, eight bars, pushes, the bass pass, approaches and pedal bars keep working on it; the first edit drops the mark.
+  Not for the strings (their copy is another representation; the passes made it worse). `COPYCARD_OLD` = as before.
+  Test `copy_stays_a_card_until_edited`. `hunt_fix_editor_copy_identity` is still red on a residue: bass copies went from
+  0 of 15 identical to 13 of 15; what is left is 1-4 notes on ONE-NOTE PUMP / a few cards at step-14 approaches next to
+  pedal bars and phrase ends (62/126). Its card set also changes run to run (the boot key is random).
+  Flaky, not reds: `no_strong_beat_clashes` (fresh random deals by design, about 1
+  run in 2 locally), and on CI only `today_listening_sheet` and `editor_keypad_v2` (both pass 2/2 locally on v1.993).
 
 ## Who does what
 
-**Change 2026-12-13 15:55 (Wim): the musical engine is back with
-Knipoog (Muse).** Claude stopped its engine session and handed over —
-see "Claude → Muse handover (2026-12-13)" below.
-
-Two workforces share this repo. One owner per item; no simultaneous
-pushes; whoever ships updates this handoff and the relevant
-`docs/todo/` list in the same push.
-
-- **Knipoog (workspace side):** UI for now (the lane above), Band
-  Batch B (shipped v1.791, spec in `docs/band-batch-b.md`), performance
-  / the LIGHT engine, musical engine work gated on RENDER 50 + the
-  corpus, vocals, and the final gating of pushes (diff-0 renders,
-  file-by-file tree checks). **Not** listening tests or the TODAY queue
-  for now — those are Claude's, below.
-- **Claude (repo side):** the listening test with Wim — he works through
-  the TODAY queue with you; his ratings are compiled into the single
-  listening-tests document in his workspace, so do NOT start a second
-  results document in this repo — also the Phase 8 code-cleanup passes,
-  score export, groove links / Web MIDI — and
-  the brute-force study:
-  - **Brute-force study — handed to Claude to run.** Package:
-    `tools/brute-force/` (harness + analysers, the study document, and
-    `partA.jsonl` with Part A at 160 of 2,000 deals; Parts B and C not
-    started; no conclusions yet). Before resuming, the cross-check in
-    `tools/brute-force/README.md` is mandatory: re-run the first 160
-    deals on the v1.766 tree and confirm they reproduce `partA.jsonl`
-    exactly — if they don't, stop and report the mismatch. Parts A/B
-    are measurement; Part C is measurement only and must never become
-    dealer training (rejected below). Results return as a report;
-    changes are decided with Wim against full renders and his ears.
-- **Who does what (updated 2026-12-14):** Claude owns the post-cleanup
-  queue end to end — applying the packaged builds, re-running their
-  gates, publishing, and keeping HANDOFF + the todo lists current in
-  the same pushes. Claude also keeps: the TODAY listening rounds with
-  Wim, score export, groove links / Web MIDI, and Packages A–C from
-  the addendum. Knipoog keeps: strategy and measurement counsel in the
-  main chat, the ear-round benches, and whatever Wim newly assigns
-  there. The earlier division ("prepared builds are Knipoog's; Claude
-  must not duplicate") is superseded by Wim's 2026-12-14 decision —
-  the packaged builds ARE the handover, not a duplication risk.
-- **Knipoog additionally holds (2026-12-14):** the perf/latency audits and their design, CALIBRATE (specced — see In flight), the LUFS-meter bug fix (rides the next 60-ui.js touch), and the pattern-editor audit lane. The first-start calibration BUILD is Claude's (Package C — see In flight); the delta's line giving Knipoog the publisher queue is superseded by the ownership update above.
-
-
-## The TODAY queue is the gate
-
-- The queue on `beta` (v1.915) is 43 items in batches of six; Wim rated 42 on 2026-12-18 (export above); only
-  `str-room-above` is unrated. Earlier exports: `docs/listening/`; the 2026-12-13 chat ratings: `docs/handoff-archive/`.
-- **The queue on `beta` (v1.924) is 10 items** (Wim 2026-12-18: "remove everything except this and the edited sounds"):
-  group PHRASE ENDS (five `pown-*`, `drum-pickup-ghost`, all rated), the three unrated sound upgrades, and
-  `vox-big-mic` (BIG MIC, v1.924: needs a recorded vocal on a pad; it plays Wim's own pads). The twelve rated
-  sound items are retired (`TODAY_DECIDED`); every other item is PARKED by `TODAY_NOW` (48a-today-items.js): definition,
-  flag, ratings and tests stay.
-  Parked and unrated: the six `hook-snd-*` calibration pairs, the `dom-*` chord items, `str-room-above`. The 42 items
-  rated on 2026-12-18: `docs/listening/today-2026-12-18-v1.914.txt`. Earlier exports: `docs/listening/`.
-- Rules (also in CLAUDE.md): one unified TODAY sheet; every batch that
-  changes dealt or generated sound adds its items in the same commit,
-  append-only ids, A/B built from a flag with the old behaviour reachable
-  until Wim has rated it. Listening results and ratings live in
-  `docs/listening/` (public since 2026-12-17, Wim's call).
-
+Claude works the repo with Wim (Knipoog/Muse may also push). One owner per item; whoever ships updates this handoff and
+the relevant `docs/todo/` list in the same push. The 2026-12-13/14 ownership notes: the 2026-12-20 archive.
 
 ## Working to-do lists
 
@@ -227,21 +255,8 @@ the same round of work.
 
 ## Measurement infrastructure
 
-- **Node RENDER 50 harness**: renders 50 pinned deals headlessly in
-  plain Node with a pinned RNG stream; byte-identical across runs and
-  proven note-equivalent to the Chromium render. It measures NOTE PLANS
-  only, never audio — clash/held/density gates come from it.
-- **Patch audit harness**: every patch rendered solo on one fixed phrase
-  per family and measured against its family's median (loudness,
-  harsh-band share, low-band share, wash proxy). Method and ranked
-  results: `docs/patch-audit.md`; every patch judged against the
-  research rubric: `docs/patch-assessment.md`; the rubric itself:
-  `docs/synth-patch-research.md`; the engine's signal flow:
-  `docs/engine-map.md`.
-- **Corpus**: 271 admitted disco MIDI files, measured for grammar and
-  distributions only — never copy melodies, and review files before
-  admitting them. `docs/corpus-report.md` and `docs/corpus-genre.md`.
-
+Node lab and scorecard (`tools/lab/README.md`, CLAUDE.md "one ruler"), patch audit (`docs/patch-audit.md`,
+`docs/patch-assessment.md`, `docs/engine-map.md`), the corpus (`docs/corpus-report.md`, private in Dascopriv).
 
 ## Not in this repo, on purpose
 

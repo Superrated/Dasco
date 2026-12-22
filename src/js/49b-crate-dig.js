@@ -112,6 +112,37 @@ function vocalSpot(buf, N, bpm) {
    Each candidate carries three scores from 0 to 1: tempo (how little it must be stretched), key (how little it must be shifted,
    measured on its own two bars) and groove (how firmly its hits sit on the beat). */
 const fitWord = f => (f >= 0.72 ? 'GREAT FIT' : f >= 0.5 ? 'GOOD FIT' : 'LOOSE FIT');
+/* the word on a cut may not outrun its weakest measured aspect: the weighted fit.all let a cut
+   read GOOD FIT beside a KEY 37% bar and a "key far off" reason (test drive, 2026-12-22) — the
+   bars and fitWhy already told the truth, so the word is capped by the worst of the three.
+   Ranking still uses fit.all; only the spoken word is fenced. */
+const fitCapOf = f => Math.min(f.all || 0, f.tempo || 0, f.key || 0, f.groove || 0);
+const fitWordOf = f => fitWord(fitCapOf(f));
+/* UI audit Phase 7 (§33): the three cuts are ranked by fit and each says WHY in a few words —
+   its strongest and its weakest measured aspect, in the same plain bands as the fit bars */
+const fitWhy = f => {
+  if (!f) return '';
+  const W = {
+    tempo: v => (v >= 0.85 ? 'tempo exact' : v >= 0.6 ? 'tempo close' : v >= 0.4 ? 'tempo stretched' : 'tempo far off'),
+    key: v => (v >= 0.85 ? 'key exact' : v >= 0.6 ? 'key close' : v >= 0.4 ? 'key a shift away' : 'key far off'),
+    groove: v => (v >= 0.85 ? 'groove tight' : v >= 0.6 ? 'groove steady' : v >= 0.4 ? 'groove loose' : 'groove all over')
+  };
+  const A = ['tempo', 'key', 'groove']
+    .map(k => [k, f[k] || 0])
+    .sort((a, b) => b[1] - a[1]);
+  return W[A[0][0]](A[0][1]) + ' · ' + W[A[2][0]](A[2][1]);
+};
+/* the dig's stage, shown once on the SAMPLE IT screen while it works (the get view's progress row
+   reads it; digStage also patches the row live when it is already on screen) */
+let DIGSTAGE = '';
+function digStage(s) {
+  DIGSTAGE = s;
+  const row = document.querySelector('.digprog');
+  if (!row) return;
+  row.querySelectorAll('.dseg').forEach(x => x.classList.toggle('on', x.dataset.s === s));
+  const t = row.querySelector('.dstage');
+  if (t) t.textContent = s + '…';
+}
 function keyShift(kr) {
   let d = grooveRoot() - kr;
   return (((d % 12) + 18) % 12) - 6;
@@ -319,7 +350,16 @@ function digPick(i) {
   DIG.kind = c.kind;
   DIG.kr = c.kr;
   DIG.krSt = c.s;
-  return digCut();
+  const ok = digCut();
+  /* v2.024 the cut arrives aligned (49h-align-cues.js); the seeded cue A-C of this cut keeps the aligned place */
+  if (ok && typeof alignQuiet === 'function' && alignQuiet() && DIG.cues && DIG.cues[i] && DIG.cues[i].ci === i) {
+    DIG.cues[i].s = DIG.st;
+    DIG.cues[i].bpm = DIG.bpm;
+    DIG.cues[i].aligned = true;
+  }
+  /* Phase 7 (§33): the pick page's nudge readout measures from the cut as it landed when picked */
+  DIG.st0 = DIG.st;
+  return ok;
 }
 /* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
 function digCut() {
@@ -339,6 +379,14 @@ function digCut() {
     DIG.st = Math.max(0, Math.min(buf.length - N, Math.round(DIG.st)));
     L = A.slice(DIG.st, DIG.st + N);
     R = B.slice(DIG.st, DIG.st + N);
+    /* v2.023 a loop built from cues: each half bar comes from the cue in its slot (49h-align-cues.js) */
+    if (DIG.slots && DIG.slots.some(x => x >= 0)) {
+      const bl = cuesBuild(A, B, sr, N);
+      if (bl) {
+        L = bl.L;
+        R = bl.R;
+      }
+    }
   } else {
     /* no beat to fit: the sound keeps its own speed. Two bars at YOUR tempo are filled with it: a short hit on beat 1 of each bar (STAB), or one long piece (HELD CHORD, PHRASE) */
     N = Math.round(((8 * 60) / S.bpm) * sr);
@@ -367,17 +415,33 @@ function digCut() {
       }
     }
   }
-  let pk = 0;
-  for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+  let pk = 0,
+    ss = 0;
+  for (let i = 0; i < N; i++) {
+    pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+    ss += L[i] * L[i];
+  }
   if (pk > 1e-3) {
-    const g = 0.9 / pk;
+    /* v2.024 LOUDNESS MATCH (LOUDM_OFF): the peak sets the level, so a sparse record (a few loud hits) sat far below a dense one. The level now follows the
+       loudness (RMS) too: a typical dense disco cut (RMS about 0.22 at a 0.9 peak) stays as it was, quiet ones come up and over-compressed ones come down,
+       by at most 6 dB, and the peak never goes past 0.95. */
+    let g = 0.9 / pk;
+    if (!LOUDM_OFF && kind === 'loop') {
+      const rms = Math.sqrt(ss / N) * g,
+        m = clamp(0.22 / Math.max(rms, 1e-4), 0.5, 2);
+      g = Math.min(g * m, 0.95 / pk);
+    }
     for (let i = 0; i < N; i++) {
       L[i] *= g;
       R[i] *= g;
     }
   }
-  /* v1.0: the key is measured on these two bars, not on the middle of the record */ let kr = DIG.kr;
-  if (kr == null || DIG.krSt !== DIG.st) {
+  /* v1.0: the key is measured on these two bars, not on the middle of the record.
+     2026-12-20 (Wim: "sometimes it does weird things to the pitch when adjusting a sample"): ADJUST's nudges and beat moves
+     re-measured the key on every tap, and a window 10 ms or one beat over can read another key (A minor vs C), which
+     shifted the whole loop by several semitones. The key now stays while the new cut still overlaps the one it was
+     measured on (moved less than the loop's length); a cut somewhere else on the record is measured again. */ let kr = DIG.kr;
+  if (kr == null || DIG.krSt == null || Math.abs(DIG.st - DIG.krSt) >= N) {
     try {
       kr = keyOfChroma(chromaOf(A, sr, DIG.st, DIG.st + N)).kr;
     } catch (e) {
@@ -404,6 +468,7 @@ function digCut() {
    digAhead fetches the next one in the background while you listen, so ANOTHER answers at once.
    The app remembers every record it served (never twice), the tempo of every record it touched (misfits are skipped without a download,
    known fits come first) and where it last looked (a shuffled bag of search pages and orders, so two finds in a row come from different corners). */
+let LOUDM_OFF = false;
 const DUG_KEY = 'discodasco_dug',
   DUGBPM_KEY = 'discodasco_dugbpm',
   STASH_KEY = 'discodasco_stash',
@@ -591,6 +656,7 @@ async function digFindExt(src, terms) {
     .filter(Boolean);
 }
 async function digLoad(id, fname, gname, title, ext) {
+  digStage('LOADING');
   if (/^(loc|ccm):/.test(id)) return digLoadExt(id, fname, gname, title, ext);
   const meta = await digTO(fetch('https://archive.org/metadata/' + encodeURIComponent(id)), 15000).then(r => r.json()),
     F = meta.files || [],
@@ -808,8 +874,67 @@ const ROLE_SAY = {
   lead: 'it takes over the hook',
   keys: 'it takes over the chords'
 };
+/* v2.063 DIG OVERWRITE (found by the fix-batch-2 lane): a new dig replaced the kept loop in silence —
+   digPick overwrote the live SMP and smpStore the browser's 'loop' slot, so a loop that was never
+   saved was gone for good, with nothing said. Before a new record lands, a SETTLED loop (kept, not
+   still being chosen between cuts) is put in MY LOOPS under its own name, and digShow's line says so.
+   A loop already in MY LOOPS, or saved with a groove, is left alone. The pack is taken synchronously:
+   by the time anything async resumes, SMP is the new record's cut. SMP_ASIDE is the name it went
+   under (null when nothing was put aside), read by digShow's spoken line below. */
+let SMP_ASIDE = null;
+async function smpKeepAside() {
+  SMP_ASIDE = null;
+  if (!SMP || S.smpPicking) return; /* still choosing cuts: that loop was never kept, nothing to lose */
+  try {
+    const pack = smpPack(),
+      recipe = smpRecipe(),
+      name0 = loopDefName();
+    /* saved with a groove? a groove's loop id is the hash of this very pack (grooveAudioSave, 57) */
+    if (typeof auHash === 'function' && typeof crateList === 'function') {
+      const gid = auHash(pack.L);
+      if (crateList().some(x => x.au && x.au.loop === gid)) return;
+    }
+    const all = (await loopAll()).filter(v => v.kind !== 'vox'),
+      dg = recipe.dig || {};
+    /* already in MY LOOPS: same name, same tempo, same length, and for a dug loop the same cut */
+    if (
+      all.some(
+        v =>
+          v.name === name0 &&
+          v.bpm === pack.bpm &&
+          v.L &&
+          v.L.length === pack.L.length &&
+          (((v.set || {}).dig || {}).st ?? null) === (dg.st ?? null) &&
+          (((v.set || {}).dig || {}).url ?? null) === (dg.url ?? null)
+      )
+    )
+      return;
+    pack.name = freeName(name0, all.map(x => x.name));
+    pack.genre = DIG ? DIG.genre : '';
+    pack.at = Date.now();
+    while (all.some(x => x.id === pack.at)) pack.at++;
+    pack.set = recipe;
+    const db = await smpDB();
+    await new Promise((res, rej) => {
+      const t = db.transaction('crate', 'readwrite');
+      t.objectStore('crate').put(pack, pack.at);
+      t.oncomplete = res;
+      t.onerror = () => rej(t.error);
+    });
+    SMP_ASIDE = pack.name;
+    try {
+      refreshLoops();
+    } catch (e) {
+      quiet(e);
+    }
+  } catch (e) {
+    quiet(e);
+  }
+}
 /* put a judged record in the groove: the best cut plays with the band straight away, on the part it suits */
-function digShow(D, how) {
+async function digShow(D, how) {
+  await smpKeepAside(); /* the loop this dig replaces is safe in MY LOOPS first (see above) */
+  digStage('FITTING');
   prePlan(); /* v1.205 heavy: plan ahead first */
   /* v1.148 a new record always starts with KEY MATCH on */
   S.smpKey = true;
@@ -825,8 +950,9 @@ function digShow(D, how) {
     DIG_RECENT.push(D.who);
     DIG_RECENT = DIG_RECENT.slice(-5);
   }
-  const C3 = digCands(),
-    /* v1.152 even a single cut opens the pick page, so the fine tuning (BPM, BEAT, NUDGE, KEY) is always there first */
+  const C3 = digCands();
+  cuesInit(); /* v2.022 CUES: your saved cues for this record, else the dig's cuts as A to C */
+  const /* v1.152 even a single cut opens the pick page, so the fine tuning (BPM, BEAT, NUDGE, KEY) is always there first */
     pk = how !== 'stash' && C3 && C3.length >= 1;
   /* v1.0: a fresh dig opens on its 3 cuts, soloed, so you choose first; a stashed one comes back as you kept it */ S.smpPicking =
     pk;
@@ -850,11 +976,12 @@ function digShow(D, how) {
           ((DIG.kind || 'stab') === 'held' ? 'held chord' : DIG.kind || 'stab') +
           '; ' +
           ROLE_SAY[role] +
-          (pk ? '. Its 3 cuts are below: tap one to hear it, then KEEP THIS ONE' : '')
+          (pk ? '. Its 3 cuts are below: tap one to hear it, then KEEP' : '')
         : pk
-          ? 'Three cuts from it: tap one to hear it, then KEEP THIS ONE'
+          ? 'Three cuts from it: tap one to hear it, then KEEP'
           : 'Best cut is playing with the band; ' + ROLE_SAY[role]) +
-      '.'
+      '.' +
+      (SMP_ASIDE ? ' Your last loop is safe in MY LOOPS as "' + SMP_ASIDE + '".' : '')
   );
   return true;
 }
@@ -905,6 +1032,7 @@ async function crateDig() {
     }
   }
   if (!D) {
+    digStage('SEARCHING');
     sgtSay('Digging through the ' + (S.digG === -1 ? 'crates' : digCrateName().toLowerCase() + ' crate') + '...');
     /* v1.144 a busy record shop (a slow answer, a dropped connection) gets two more tries before the crate counts as locked */
     let err = null;
@@ -932,7 +1060,7 @@ async function crateDig() {
     sgtSay('Nothing usable came out of that corner of the crate. Dig again.');
     return false;
   }
-  digShow(D);
+  await digShow(D);
   digAhead();
   return true;
 }
@@ -975,7 +1103,7 @@ async function stashDig(x) {
   try {
     const D = await digLoad(x.id, x.file, x.g, x.t, x.cr ? { ...x.cr, src: x.id.slice(0, 3) } : null);
     if (!D) throw new Error('gone');
-    digShow(D, 'stash');
+    await digShow(D, 'stash');
     return true;
   } catch (e) {
     digLocked();

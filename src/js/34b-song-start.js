@@ -36,7 +36,8 @@ const BRK_NAME = {
 /* v1.485 Wim: full-screen tabs, like the groove's layers: PACK and LENGTH are the first two SONG tabs (before ARRANGE and MIX) */
 function songStartSheet(step) {
   ensureAudio();
-  if (step === 2 && !S.pack) step = 1;
+  /* UI audit Phase 5 (2026-12-21): LENGTH no longer bounces to the pack picker without a
+     pack — it shows the lengths with the default pack (packInUse) */
   if (typeof closeSheet === 'function' && $('#sheet') && !$('#sheet').hidden) closeSheet();
   S.songView = step === 2 ? 'mom' : 'pack';
   if (S.mode !== 'track') enterTrack();
@@ -44,7 +45,6 @@ function songStartSheet(step) {
   saveSoon();
 }
 function songStartDraw(b, step) {
-  if (step === 2 && !S.pack) step = 1;
   b.classList.add('ssv');
   const redraw = () => songViewDraw();
   if (step !== 2) {
@@ -82,7 +82,8 @@ function songStartDraw(b, step) {
       },
       'gold'
     );
-    nx.disabled = !S.pack;
+    /* UI audit Phase 5: NEXT: SONG LENGTH works without a pack too (the default pack) —
+       it used to sit disabled until a pack was picked */
     const ft = el('div', 'ssfoot');
     ft.append(
       row(
@@ -94,8 +95,16 @@ function songStartDraw(b, step) {
     b.append(g, el('p', 'pkshape-say', PACK_SHAPE_SAY), ft);
     return;
   }
-  const pk = PACK_BY[S.pack];
-  b.append(el('p', 'sssay', 'How long should the song be?'));
+  const pk = packInUse(); /* UI audit Phase 5: the default pack when none is picked */
+  b.append(
+    el(
+      'p',
+      'sssay',
+      S.pack
+        ? 'How long should the song be?'
+        : 'How long should the song be? The shapes use ' + (pk ? pk.n : 'the default pack') + ' — the default until you pick a pack.'
+    )
+  );
   const mid = el('div', 'ssmid');
   /* v1.723 each length shows its song: the pack's order at that length as section-coloured
      columns (taller = fuller), its story in one line, and the time. Choose by shape, not name. */
@@ -105,7 +114,7 @@ function songStartDraw(b, step) {
     top.append(el('b', '', label), el('span', 'ssltime', formMins(id)));
     let strip = null;
     try {
-      const F = packOrder(curPack(), id),
+      const F = packOrder(packInUse(), id),
         W = 210,
         H = 26;
       let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
@@ -136,6 +145,7 @@ function songStartDraw(b, step) {
     if (strip) x.append(strip);
     x.append(el('small', '', desc));
     x.addEventListener('click', () => {
+      if (formOf() !== id) songPushHist(); /* UI audit Phase 5: a length pick is a song edit */
       S.form = id;
       S.plan = null;
       saveSoon();
@@ -154,17 +164,18 @@ function songStartDraw(b, step) {
   /* the ENDING lives here now (it was inside the old formSheet, the second length picker — deleted) */
   const endL2 = () =>
     S.fadeOut == null
-      ? 'ENDING: AS THE PACK (' + (packFades() ? 'FADES' : 'COLD') + ')'
+      ? 'SONG END: ' + (packFades() ? 'FADES' : 'COLD') + ' (PACK)'
       : S.fadeOut === false
-        ? 'ENDING: FULL OUTRO'
-        : 'ENDING: FADE OUT';
+        ? 'SONG END: FULL OUTRO'
+        : 'SONG END: FADE OUT';
   const endB2 = btn(endL2(), () => {
+    songPushHist(); /* UI audit Phase 5: the song end is a song edit */
     S.fadeOut = S.fadeOut == null ? true : S.fadeOut === true ? false : null;
     endB2.textContent = endL2();
     saveSoon();
   });
   ft.append(
-    row(endB2),
+    row(endB2, bandEndBtn()),
     row(
       btn('◂ PACKS', () => {
         hearMovesStop();
@@ -190,4 +201,31 @@ function songStartDraw(b, step) {
       )
     )
   );
+}
+
+/* BAND ENDING (moved from SETTINGS to the SONG LENGTH tab, Wim 2026-12-19: "it seems a bit lost here"): how the whole band
+   ends every 8th bar. NONE: each part's own phrase end (one owner, 50a-phrase-own.js); TURNAROUND: bass and chords pull
+   to the V in the second half of bar 8; TOGETHER: bass and hook walk up to the next chord side by side. Saved with the groove. */
+function bandEndBtn() {
+  const BV = ['8 BARS END: AS PLAYED', '8 BARS END: TURNAROUND', '8 BARS END: TOGETHER'],
+    cur = () => (S.togEnd || S.keysLift === 'tog' ? 2 : S.turnaround ? 1 : 0),
+    b = btn(BV[cur()], () => {
+      songPushHist(); /* UI audit Phase 5: the band ending is a song edit */
+      const n = (cur() + 1) % 3;
+      S.turnaround = n === 1;
+      S.togEnd = n === 2;
+      if (S.keysLift === 'tog') S.keysLift = null;
+      b.textContent = BV[n];
+      b.classList.toggle('on', n > 0);
+      toast(
+        n === 1
+          ? 'Every 8th bar the V chord pulls the band back to the top'
+          : n === 2
+            ? 'Every 8th bar bass and hook walk up together'
+            : 'Every 8th bar each part plays its own ending'
+      );
+      saveSoon();
+    });
+  if (cur() > 0) b.classList.add('on');
+  return b;
 }

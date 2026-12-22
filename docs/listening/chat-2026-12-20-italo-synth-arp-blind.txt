@@ -1,0 +1,7 @@
+THE SYNTH ARP IN ITALO: blind WAV pairs in the chat, 2026-12-20, beta v2.002 (Wim)
+8 bars, 118 BPM, rendered with tools/metrics/chat-listen/render.py; sides shuffled with a seeded coin.
+
+seat-arp-f107-italo (MUNICH)     picked A = SYNTH ARP          (strength not given)
+seat-arp-f110-italo (ITALO pack) picked B = AS DEALT (strings) (strength not given)
+
+Result: 1-1, a split. Earlier: seat-arp-f31-live (LIVE) AS DEALT strong.

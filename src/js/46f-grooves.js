@@ -18,6 +18,7 @@ const GROOVE_FLAGS = [
   'gtrDbl',
   'strDbl',
   'keysLift',
+  'keysRock' /* ROCKS OVER THE BASS (50o-keys-rock.js) */,
   'turnaround',
   'passing',
   'parallel',
@@ -26,7 +27,7 @@ const GROOVE_FLAGS = [
 ];
 function flagsClear() {
   GROOVE_FLAGS.forEach(k => {
-    S[k] = k === 'keysLift' || k === 'keysTop' ? null : false;
+    S[k] = k === 'keysLift' || k === 'keysTop' || k === 'keysRock' ? null : false;
   });
   delete S.packMoves;
   delete S.pkKn; /* v1.485 the pack's dials belong to the groove (they were never saved with it) */
@@ -59,8 +60,11 @@ const SONG_KEYS = [
   'chordRate',
   'slotBass',
   'follow',
+  'vGhost' /* A/B PATTERNS: the song's strings-ghost rule in B verses (50p-vlayer.js) */,
+  'patB' /* A/B PATTERNS: the pattern object {born, aSig} — the per-part payloads ride in 'players' (50p-vlayer.js) */,
   'gtrShape',
   'gtrAmp',
+  'knV' /* UI audit Phase 3: the knob-value mapping stamp (knobV2 above) */,
   'mst',
   'voxDb',
   'blkSet',
@@ -93,6 +97,7 @@ const SONG_KEYS = [
   'hookEvery',
   'pgrit',
   'pspace',
+  'lfo' /* v1.972 FILTER LFO (46j-lfo.js) */,
   'bassFollow',
   'bassAnswer',
   'chorusLift',
@@ -132,6 +137,8 @@ const SONG_KEYS = [
    device settings kept elsewhere. Every key of S must be in SONG_KEYS (saved) or here; the test every_setting_is_saved_or_session fails otherwise,
    so a new setting can no longer be forgotten when a groove is saved. A new key: put it in SONG_KEYS if it is part of the music, here if it is not. */
 const SESSION_KEYS = [
+  'ghOn',
+  'ghParts' /* STAGE 1: the writers' ghost-note toggles (Feature 3) */,
   'strFollowOff' /* v1.475 dev A/B of the strings following the chords */,
   '_bloomWas',
   'abs',
@@ -153,6 +160,7 @@ const SESSION_KEYS = [
   'fxNow',
   'hintVisit',
   'hist',
+  'songHist' /* UI audit Phase 5: the SONG screens' undo stack — session only, like hist */,
   'hkOpen',
   'ctTop',
   'hookLenMul',
@@ -211,6 +219,7 @@ const SESSION_KEYS = [
   'visits',
   'keyLift',
   'mineNew',
+  'mineMode',
   'mineArp',
   'mineBar',
   'mineStep',
@@ -243,13 +252,28 @@ const SESSION_KEYS = [
   'auto'
 ];
 function snapshot() {
+  /* A/B PATTERNS: a save always stores the patterns canonical — A in the main fields,
+     B in the slots — whichever pattern the pages happen to be in (50p-vlayer.js) */
+  const unc = typeof vlCanon === 'function' ? vlCanon() : [];
   const o = {};
   SONG_KEYS.forEach(k => {
     if (S[k] !== undefined) o[k] = S[k];
   });
   o.key = (S.key - (S.keyLift || 0) + 12) % 12;
   o.chordsSet = chordsPicked();
-  return JSON.parse(JSON.stringify(o));
+  /* UI audit Phase 8 (2026-12-22): the MINE sounds in use travel with the groove, so a
+     groove opened on another phone brings its saved sounds with it (46k-mysound.js) */
+  try {
+    const mu = mysndInUse();
+    if (Object.keys(mu).length) o.mysnd = mu;
+  } catch (e) {
+    quiet(e);
+  }
+  const out = JSON.parse(JSON.stringify(o));
+  /* A/B PATTERNS: a B payload still identical to A's is written as 'ref' (copy-on-write) */
+  if (typeof pbRefCanon === 'function') pbRefCanon(out);
+  if (unc.length) vlUncanon(unc); /* the clone is taken: the pages get their pattern back */
+  return out;
 }
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
 function freeName(n, names) {
@@ -323,6 +347,41 @@ function strKeepOld(o) {
   if (k.db == null) k.db = 5;
   return o;
 }
+/* UI AUDIT PHASE 3 (2026-12-21) knobV2: the knob stores whose meaning moved with the knob
+   fixes, mapped on load so a groove saved before them sounds the same. Stamped knV
+   (SONG_KEYS), so the mapping runs once per groove. Two stores moved:
+   - the guitar WAH split into a sweep amount ('wah') and a SYNC switch ('wahsync'): the old
+     single value was off up to 0.04, a sweep of value / 0.55 up to 0.55, sync at full past it.
+   - master AIR's slider scale: −10..0 dB became −6..+4 dB with the centre still at −5 dB;
+     the saved dB is kept (below −6 the new scale cannot reach, so the darkest old masters
+     land on −6).
+   Everything else in Phase 3 keeps its stored meaning by design: switches write mid-band
+   values into the same stores, the centre-home stores are signed amounts whose old 0..1 is
+   the adding half, and RING stores the multiplier / LEVEL the dB themselves */
+function knobV2(o) {
+  if (!o || o.knV === 2) return o;
+  o.knV = 2;
+  const c = o.kn && o.kn.chank;
+  if (c && c.wah != null && c.wahsync == null) {
+    const w = c.wah;
+    if (w > 0.55) {
+      c.wahsync = 1;
+      c.wah = 1;
+    } else if (w > 0.04) {
+      c.wahsync = 0;
+      c.wah = Math.round((w / 0.55) * 100) / 100;
+    } else {
+      c.wahsync = 0;
+      c.wah = 0;
+    }
+  }
+  if (o.mst && o.mst.air != null) {
+    const db = (o.mst.air - 0.5) * 10 - 5;
+    o.mst.air =
+      Math.round((db <= -5 ? clamp(0.5 - (-5 - db) / 2, 0, 0.5) : clamp(0.5 + (db + 5) / 18, 0.5, 1)) * 1000) / 1000;
+  }
+  return o;
+}
 function crateLoad(i) {
   const x = crateList()[i];
   if (!x) return;
@@ -337,4 +396,3 @@ function crateLoad(i) {
   toast('Loaded "' + x.name + '"');
   saveSoon();
 }
-/* crateSheet: see 57-library.js */

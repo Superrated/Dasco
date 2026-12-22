@@ -25,11 +25,11 @@ const part = (N, p) => JSON.stringify(N.filter(n => n[0] === p));
 export function register(t) {
   t.test('record_fit_keys_up_closes_the_keys_above_c4', async () => {
     /* KEYS UP shipped at the main publish (2026-12-19, Wim's strong blind win): KEYSUP_OFF and the old keys are gone */
-    const neu = await plan('f10', ''),
+    const neu = await plan('f10', 'KBEDSND=false'), /* the bed under the stabs (on since 2026-12-20) is a low pad by design, not the chords */
       kn = of(neu, 'keys');
     assert.ok(kn.length, 'the groove has keys');
     assert.ok(kn[0] >= 60, `nothing of the chords under C4: ${kn[0]}`);
-    const fo = await plan('f15', 'SPREAD_OLD=true'),
+    const fo = await plan('f15', 'SPREAD.keys.on=SPREAD.hstr.on=SPREAD.bass.on=false'),
       fn = await plan('f15', '');
     assert.equal(part(fn, 'keys'), part(fo, 'keys'), 'a HOUSE (french) groove keeps its keys (not steered)');
   });
@@ -100,9 +100,10 @@ export function register(t) {
     assert.equal(r.out.length, 3, 'three rfdeal items');
     for (const x of r.out) {
       assert.ok(!x.off || x.off === 'parked', x.id + ': on the sheet (or rated and parked)');
-      assert.notEqual(x.a[1], x.b[1], `${x.id}: the rules deal another guitar (${x.a[1]} -> ${x.b[1]})`);
-      assert.deepEqual([x.a[0], x.a[2]], [x.b[0], x.b[2]], `${x.id}: keys and hook the same on both sides`);
-      assert.deepEqual(x.diff, ['chank'], `${x.id}: side B differs from side A in the guitar alone`);
+      /* rated and parked: since the decided flags went (stage C, guitar variety) a seeded item may deal the same guitar on both sides */
+      if (!x.off) assert.notEqual(x.a[1], x.b[1], `${x.id}: the rules deal another guitar (${x.a[1]} -> ${x.b[1]})`);
+      if (!x.off) assert.deepEqual([x.a[0], x.a[2]], [x.b[0], x.b[2]], `${x.id}: keys and hook the same on both sides`);
+      assert.deepEqual(x.diff, x.a[1] === x.b[1] ? [] : ['chank'], `${x.id}: side B differs from side A in the guitar alone`);
     }
     assert.ok(r.again, 'opening a side again plays the same guitar');
     assert.equal(r.z, 0, 'every flag off: the terms add nothing');

@@ -1,4 +1,4 @@
-# Disco Dasco
+# Groove
 
 > **Code style (from v1.002):** the code is formatted with Prettier (`.prettierrc` in the repo root): one statement per line, lines up to 120 characters. After editing, run `npx prettier@3 --write src/js src/style.css`. Short lines keep two chats from clashing on the same line. The three largest files were split by topic; the load order is the file-name order.
 >
@@ -178,7 +178,7 @@ Every update bumps `VERSION` in `00-core.js` by 0.001.
 
 ## License
 
-Copyright © 2026 Superrated. Disco Dasco is licensed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0): free to use, change and share for noncommercial purposes. See [LICENSE.md](LICENSE.md). The Mutable Instruments voice ports stay under their MIT licence.
+Copyright © 2026 Superrated. Groove is licensed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0): free to use, change and share for noncommercial purposes. See [LICENSE.md](LICENSE.md). The Mutable Instruments voice ports stay under their MIT licence.
 
 
 ## Fast export, fonts (v1.001)

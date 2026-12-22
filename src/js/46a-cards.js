@@ -55,8 +55,11 @@ function cardFeel(c) {
               : avg >= 3
                 ? 'long notes'
                 : kinds.size >= 4
-                  ? 'walks around'
+                  ? 'many different notes'
                   : 'root and fifth';
+    /* UI audit Phase 7 (2026-12-21): the >= 4 branch used to say 'walks around'. Measured over the whole
+       BASS_LIB (126 lines): those lines really do play four or more different tones — mostly the chord's own
+       root, third, fifth and seventh plus the octave — so the caption now says that plainly. */
     return (c._feel = [perBar <= 3 ? 'lots of space' : perBar <= 5.5 ? 'steady' : perBar <= 8.5 ? 'busy' : 'very busy', bw].join(', '));
   }
   return (c._feel = [room, second].filter(Boolean).join(', '));
@@ -184,8 +187,20 @@ function progRate(v) {
   if (!v || new Set(v.c).size < 3 || v.c.some((x, i) => x === v.c[(i + 1) % 4])) return 1;
   return Math.random() < PROG_RATE2 ? 2 : 1;
 }
+/* CHORDS BATCH 2 stage C2 (Wim's house checklist, 2026-12-19): HOUSE also deals i-VI-III-VII (MIDNIGHT DRIVE, an ITALO card
+   until now), i-VII-VI-VII (MIDNIGHT RUN, in no world's list) and the two new house cards. The records' shares per shape
+   (progTargets) still rule: house packs deal few 4-chord cards (garage 4 %, jack 1 %, paris 18 % of blocks). PROGH_OFF = as before */
+let PROGH_OFF = false;
+/* Wim's ear 2026-12-20 (v2.002 export, slight, blind): DEEP DESCENT beat the dealt chords, TWO-FIVE HOME and MIDNIGHT RUN lost
+   to them: those two are no longer added to HOUSE (their cards stay for SONG packs and the TODAY items) */
+const PROGH = ['MIDNIGHT DRIVE', 'DEEP DESCENT'];
+const proghOn = () => !PROGH_OFF && S.world === 'french';
+/* SCALE DEAL stage 1: true when a progression loops a half-diminished chord in the dealt scale (the iiø turnaround,
+   index 18, is spice on purpose and does not count) */
+let PROGDIM_OLD = false;
+const progDim = c => c.some(i => i !== 18 && CH[i] && CH[i].n === 'm7♭5');
 function vibePick() {
-  const WV = (worldNow() || {}).vibes || [];
+  const WV = ((worldNow() || {}).vibes || []).concat(proghOn() ? PROGH : []);
   const W = VIBES.map(v => {
     const k = v.c.filter(i => CH[i].t[1] === 3 && CH[i].t[3] === 10).length;
     /* v1.132 the colour chords (VI6, major V7, ii m9 ...) are fixed minor-key shapes: a card whose colour chords put 2+ notes outside
@@ -199,6 +214,15 @@ function vibePick() {
        one-chord card deals only where its chord is fully in the scale (FUNK VAMP's major third
        over a minor key rubbed the hook and strings in RENDER 50 — the worst groove went 33 -> 38) */
     if (new Set(v.c).size === 1 && chordOutside(v.c[0]) > 0) return 0;
+    if (v.house && !proghOn()) return 0; /* stage C2: the house cards deal only in HOUSE */
+    /* SCALE DEAL stage 1 (Wim, 2026-12-20, docs/handoffs/scale-deal.md): the cards are written from a minor home and
+       applyScale builds each degree's chord from the dealt scale, so in dorian (the 6th), major (the 7th) and mixolydian
+       (the 3rd) a card can loop a half-diminished chord: 1 dealt groove in 6 did. A card is not dealt where any slot
+       chord but the deliberate ii half-diminished turnaround (index 18) is half-diminished in this scale.
+       PROGDIM_OLD = as before (fitScore's soft penalty only). */
+    if (!PROGDIM_OLD && progDim(v.c)) return 0;
+    /* SCALE DEAL stage 2: the cards written from a major home deal only in ionian and mixolydian (MAJHOME_OFF = not at all) */
+    if (v.maj && (MAJHOME_OFF || !majHomeScale())) return 0;
     /* v1.737 corpus: records stay — same root 28% of moves, median 3 chords per 4 bars.
        Two-chord shuttles deal a little more often than four-chord journeys */
     const stay = new Set(v.c).size <= 2 ? 1.25 : 1;
@@ -287,7 +311,7 @@ VIBES.push(
   /* v1.568 underground progressions: bass-led, borrowed, pedal tension */
   { n: 'LOFT PEDAL', s: 'i – VI6 – i – iv', c: [0, 9, 0, 13] },
   { n: 'MUTANT WALK', s: 'i – ii – iv – V7', c: [0, 11, 13, 10] },
-  { n: 'SALSOUL TURN', s: 'iv – VI – ii – V7', c: [2, 4, 11, 10] },
+  { n: 'GOSPEL TURN', s: 'iv – VI – ii – V7', c: [2, 4, 11, 10] },
   { n: 'UNDERGROUND', s: 'i – iv – VI6 – ii', c: [0, 13, 9, 11] },
   { n: 'BASSLINE FIRST', s: 'i – i sus – iv – IV13', c: [0, 7, 2, 8] },
   { n: 'NIGHT BUS', s: 'VI6 – iv – i – V7', c: [9, 13, 0, 10] },
@@ -316,8 +340,50 @@ VIBES.push(
    always the same i chord (appended: indices never move) */
 VIBES.push(
   { n: 'SUS VAMP', s: 'i sus all night', c: [7, 7, 7, 7] },
-  { n: 'FUNK VAMP', s: 'I9 all night', c: [16, 16, 16, 16] }
+  { n: 'FUNK VAMP', s: 'I9 all night', c: [16, 16, 16, 16] },
+  /* CHORDS BATCH 2 stage C2, HOUSE PROGRESSIONS (Wim 2026-12-19, his house checklist: "ii7-V7-Imaj7, often stretched
+     across 4 bars" and "Moody deep house VI-v7-i7"). In a minor key the ii-V-I is the relative major's: iv - VII - III.
+     Dealt only in HOUSE (PROGH, below) */
+  { n: 'TWO-FIVE HOME', s: 'iv – VII – III – III', c: [2, 5, 1, 1], house: 1 },
+  { n: 'DEEP DESCENT', s: 'VI – v – i – i', c: [4, 3, 0, 0], house: 1 }
 );
+/* SCALE DEAL stage 2 (Wim, 2026-12-20: "filter AND add major-home cards"): every card above is written from a minor home,
+   so once the guard (progDim) leaves out the cards that would loop a half-diminished chord, a major or mixolydian groove
+   had few cards of its own. Eight cards written from a MAJOR home, dealt only in ionian and mixolydian (maj), the guard
+   still deciding where each lives. Degrees as applyScale builds them in a major scale: CH 0 = I, 1 = iii, 2 = IV,
+   3 = V, 4 = vi, 5 = vii (half-diminished in ionian, so BACK PORCH's bVII lives in mixolydian only), 11 = ii.
+   In mixolydian I is a dominant 9, iii half-diminished (ROYAL ROAD ionian only), v minor, bVII major.
+   w = the pack worlds whose vibes lists take the card. Appended: saved grooves keep their indices. */
+let MAJHOME_OFF = false;
+const majHomeScale = () => S.scale === 'ionian' || S.scale === 'mixolydian';
+VIBES.push(
+  {
+    n: 'SUNNY SIDE',
+    s: 'I – I – IV – IV, plain triads',
+    c: [0, 0, 2, 2],
+    col: 'triad',
+    maj: 1,
+    w: ['live', 'boogie', 'cosmic']
+  },
+  { n: 'BACK PORCH', s: 'I – ♭VII – IV – IV', c: [0, 5, 2, 2], maj: 1, w: ['live', 'boogie', 'cosmic'] },
+  {
+    n: 'GLIDE HOME',
+    s: 'Imaj7 – IVmaj7, 2 bars each',
+    c: [0, 2, 0, 2],
+    rate: 2,
+    maj: 1,
+    w: ['live', 'cosmic', 'french', 'ny']
+  },
+  { n: 'RADIO DAYS', s: 'I – vi – IV – V', c: [0, 4, 2, 3], maj: 1, w: ['live', 'boogie', 'italo', 'cosmic'] },
+  { n: 'FILTER TURN', s: 'I – vi – ii – V', c: [0, 4, 11, 3], maj: 1, w: ['french', 'ny'] },
+  { n: 'HOME TWO-FIVE', s: 'ii – V – I – I', c: [11, 3, 0, 0], maj: 1, w: ['live', 'french', 'ny'] },
+  { n: 'STEP SHUTTLE', s: 'I – ii', c: [0, 11, 0, 11], maj: 1, w: ['live', 'boogie', 'french', 'ny'] },
+  { n: 'ROYAL ROAD', s: 'IV – V – iii – vi', c: [2, 3, 1, 4], maj: 1, w: ['boogie', 'italo', 'cosmic'] }
+);
+VIBES.filter(v => v.maj).forEach(v => {
+  v.w.forEach(w => WORLDS[w] && WORLDS[w].vibes && WORLDS[w].vibes.push(v.n));
+  if (!VIBE_TAGS[v.n]) VIBE_TAGS[v.n] = v.rate === 2 ? ['bass-sparse'] : [];
+});
 const BASS_NAMES = {
   chic: 'STRUT GROOVE',
   funk: 'TIGHT FUNK',
@@ -370,7 +436,7 @@ const GTR_NAMES = [
   'BEAT POPS',
   'BACKBEAT RAKE',
   /* GUITAR VARIETY (stage G, 2026-12-18): three rhythms with skeletons the deck did not have; dealt since Wim
-     rated them the same as the grooves' own (GTRNEW_ON) */
+     rated them the same as the grooves' own */
   'BROKEN SIXTEENTHS',
   'OFFBEAT BURSTS',
   'HALF-BAR ANSWER'
@@ -460,9 +526,9 @@ const MEM_TAGS = {
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 /* v1.429 THE WARM FAMILY (45-sounds.js) comes only with the cards that fit it: the WARM cards, a fourth choice on stab, chop, call and line hooks
    (21-hook-library.js), and the worlds that use it (French touch, cosmic). Never on a wild card from another world or a card made from the bassline */
-const WARM_SND = ['warmbrass', 'velvetstab', 'samplerpoly', 'fatsoft', 'ridestab'];
+/* WARM_SND is a view now: the entries with warm (44f-entries.js, SOUND BANKS stage 2) */
 /* v0.185: guitar cards favour the effected sounds Wim kept */
-const GTR_FAV = ['wah', 'phase', 'wahphase', 'phasechorus', 'envphase', 'telephase'];
+const GTR_FAV = sndList('chank', 'fav');
 /* v1.0 chord cards deal their sounds by family, so four cards in a row are not four electric pianos: half of all chord cards used to keep the sound you already had,
    and 5 of the 14 chord sounds are mellow electric pianos. Now 1 card in 5 keeps your sound, the rest take a family that the last three cards did not use */
 const KEYS_FAM = [
@@ -903,7 +969,9 @@ function card(p, free) {
   const c = { p, rs: rint(), snd: pickSnd(p, !free), f: {} };
   const sn = id => (SOUNDS[p].find(x => x[0] === id) || [0, id])[1];
   if (p === 'drums') {
-    const pool = DRUM_ALL.map((T, i) => [T, i]).filter(([T]) => free || T.era === S.era),
+    /* RIDE OUT (Wim 2026-12-20: the ride is not really a disco or house sound): a beat with a ride (RIDE DISCO) is no longer
+       dealt; it stays in DRUM_ALL so saved grooves keep it. RIDE_OLD = as before. */
+    const pool = DRUM_ALL.map((T, i) => [T, i]).filter(([T]) => (free || T.era === S.era) && (RIDE_OLD || !T.rd)),
       /* v1.778: the free (wild) candidates read the world kernel too — half the candidate
          pool used to bypass it with a uniform pick, which halved the vote before scoring */
       [T, i] = drumWorldPick(pool);
@@ -1042,6 +1110,8 @@ function card(p, free) {
         );
       /* v1.172 one card in five keeps a pedal note on top (the root or the fifth) */
       c.f.pedal = R() < 0.2 ? rnd([0, 7]) : null;
+      /* ROCKS OVER THE BASS (50o-keys-rock.js): on the card's own dice (rockDeal hashes c.rs), no other draw moves */
+      c.f.rock = rockDeal(c);
       /* and a little more life in the stab rhythms: one stab card in four comes busier */
       if (stab && !c.f.heldN && R() < 0.25) c.f.kn.busy = 0.62;
       c.f.tags = [
@@ -1051,7 +1121,8 @@ function card(p, free) {
           ? COLOUR_N[c.f.col].toLowerCase()
           : '',
         c.f.slash && c.f.slash.some(Boolean) ? 'slash bass' : '',
-        c.f.pedal != null ? 'pedal' : ''
+        c.f.pedal != null ? 'pedal' : '',
+        c.f.rock ? 'rocks over the bass' : ''
       ]
         .filter(Boolean)
         .join(' · ');
@@ -1069,7 +1140,7 @@ function card(p, free) {
       c.tags = GTR_LINE_TAGS[c.title] || [];
       c.sub = 'single notes · ' + sn(c.snd);
     } else {
-      const g = gtrDealG(); /* ON THE BEAT (stage C): leaned toward the beat per world; CARDC_OLD = the plain deal */
+      const g = gtrDealG();
       c.f = { g };
       c.dens = 0.7;
       c.title = GTR_NAMES[g];
@@ -1128,16 +1199,23 @@ function card(p, free) {
           return 0.35 + 0.65 * (g >= lo ? 1 : Math.exp(-Math.pow((lo - g) / 0.2, 2)));
         };
       /* v1.424 the hooks made from the bassline come from bassCard (47-groove.js), one in every deal that fits the bass */
+      /* GRAMMAR CARDS (2026-12-21, Wim: "add 50 hooks"): the grammar-written cards only deal in their own world
+         (gramDealOk) and together come round about one deal in four there (GRAM_SHARE), the rest as before */
       const ok = HOOK_LIB.map((H, i) => i).filter(
-          i => hookDealOk(i) && !HOOK_LIB[i].shadow
+          i => hookDealOk(i) && !HOOK_LIB[i].shadow && gramDealOk(HOOK_LIB[i])
         ),
-        wt = i => {
+        wt0 = i => {
           const H = HOOK_LIB[i],
             n = (H.ev || []).length || 12;
           /* batch 2: MELODY/LINE were 4.5% of candidates; LINE hooks rated +0.41 stars */
           const rw = { MELODY: 0.75, LINE: 0.9, ARP: 0.45, CHOP: 0.65, STAB: 0.8, CALL: 0.9, PIANO: 0.8 }[H.r] ?? 1;
           return (rw / (1 + n / 10)) * Math.pow(hookCatchAt(i), 4) * landFit(H);
         },
+        W0 = new Map(ok.map(i => [i, wt0(i)])),
+        gSum = ok.reduce((a, i) => a + (HOOK_LIB[i].gram ? W0.get(i) : 0), 0),
+        oSum = ok.reduce((a, i) => a + (HOOK_LIB[i].gram ? 0 : W0.get(i)), 0),
+        gK = gSum > 0 && oSum > 0 ? (GRAM_SHARE / (1 - GRAM_SHARE)) * (oSum / gSum) : 1,
+        wt = i => W0.get(i) * (HOOK_LIB[i].gram ? gK : 1),
         tw = ok.reduce((a, i) => a + wt(i), 0);
       let rr = Math.random() * tw,
         h = ok[ok.length - 1];
@@ -1268,6 +1346,7 @@ function applyCard(c) {
       S.passing = c.f.pass || false;
       S.keysLift = c.f.lift || null;
     }
+    S.keysRock = c.f.rock || null; /* ROCKS OVER THE BASS: the card's own (a card without it: off) */
   }
   if (c.p === 'lead') S.hookDbl = S.hookTop = S.hookOne = S.penta = false;
   if (c.p === 'lead' && c.f && c.f.hook != null) {
@@ -1288,7 +1367,7 @@ function applyCard(c) {
   regen(c.p);
   /* strings made from the hook are made again from the new hook */
   if (c.p === 'lead' && S.players.hstr && S.players.hstr.spec && S.players.hstr.spec.fromHook && !S.players.hstr.kept) regen('hstr');
-  if (c.p === 'lead' && c.f && c.f.grown) P.kept = true; /* editable/save-own like a written hook */
+  if (c.p === 'lead' && c.f && (c.f.grown || c.f.gram)) P.kept = true; /* editable/save-own like a written hook (FRESH grammar cards too) */
   if (false) {
   } else {
     S.walk.cur[c.p] = c;
@@ -1319,6 +1398,7 @@ function applyCard(c) {
 function pickCard(c) {
   ensureAudio();
   autoArm(); /* v1.487 from the first pick the groove saves itself */
+  if (typeof vlTouch === 'function') vlTouch(c.p); /* STAGE 1: a card picked on a focused B layer makes B MINE */
   walkInEnd();
   if (c.p === 'bpm') {
     pickBpm(c);
@@ -1371,6 +1451,11 @@ function pickCard(c) {
   }
   if (again && c.f && c.f.grown && !S.wTweak) {
     grownRegrow(c);
+    return;
+  }
+  /* 2026-12-21 a second tap on the playing FRESH grammar card writes another line */
+  if (again && c.f && c.f.gram && c.f.hookEv && !S.wTweak) {
+    gramRegrow(c);
     return;
   }
   if (again) {
@@ -1471,6 +1556,40 @@ const STYLE_SCALES = {
   french: ['aeolian', 'dorian']
 };
 const STYLE_KEYS = { live: [3, 10, 8, 5], boogie: [4, 9, 7, 2], italo: [9, 2, 7, 4], french: [9, 6, 7, 2] };
+/* SCALE DEAL stage 2 (Wim, 2026-12-20, docs/scale-deal-research-2026-12-20.md): ONE table deals the scale everywhere —
+   the STYLE card, the old KEY step (dealKeys: REVIEW, the sheets, the test deals) and a new groove's first draw (newLoop).
+   Out of 100 per Sound World, from the records' rough scale count with the dorian / mixolydian share tipped up where the
+   genre docs name modal loops. Harmonic minor and phrygian are never dealt: they stay scale pills the user can tap
+   (ITALO's drama is the borrowed major V in aeolian). A pack whose world is not a STYLE (cosmic, ny) deals as the style it
+   sits under. SCALEW_OLD = as before (STYLE_SCALES two-scale pick, WORLD_SCALES, the flat newLoop draw). */
+let SCALEW_OLD = false;
+const SCALE_W = {
+    live: { ionian: 35, mixolydian: 25, dorian: 20, aeolian: 20 },
+    boogie: { ionian: 15, mixolydian: 25, dorian: 30, aeolian: 30 },
+    italo: { ionian: 10, mixolydian: 5, dorian: 15, aeolian: 70 },
+    french: { ionian: 25, mixolydian: 5, dorian: 30, aeolian: 40 }
+  },
+  SCALE_W_ALIAS = { cosmic: 'italo', ny: 'french' };
+/* the world's weights; no world (a new groove before its STYLE card) = the four worlds pooled */
+function scaleWeights(w) {
+  const t = SCALE_W[w] || SCALE_W[SCALE_W_ALIAS[w]];
+  if (t) return t;
+  const o = {};
+  Object.values(SCALE_W).forEach(x => Object.entries(x).forEach(([s, n]) => (o[s] = (o[s] || 0) + n / 4)));
+  return o;
+}
+/* one draw (r in 0..1) from the table: exactly one random number per scale, as every path it replaced drew */
+function scaleDraw(w, r) {
+  const t = scaleWeights(w),
+    E = Object.entries(t),
+    sum = E.reduce((a, x) => a + x[1], 0);
+  let x = r * sum;
+  for (const [s, n] of E) {
+    x -= n;
+    if (x < 0) return s;
+  }
+  return E[E.length - 1][0];
+}
 function styleDealKeyScale(w, R) {
   const rand = R || Math.random,
     sc = STYLE_SCALES[w] || ['aeolian', 'dorian'],
@@ -1480,7 +1599,9 @@ function styleDealKeyScale(w, R) {
     bag.push(k);
     if (fav.includes(k)) bag.push(k);
   }
-  return { key: bag[Math.floor(rand() * bag.length)], scale: rand() < 2 / 3 ? sc[0] : sc[1] };
+  const key = bag[Math.floor(rand() * bag.length)],
+    r = rand();
+  return { key, scale: SCALEW_OLD ? (r < 2 / 3 ? sc[0] : sc[1]) : scaleDraw(w, r) };
 }
 /* deal this family's key and scale onto the groove (silent: no scale run over the style preview) */
 function styleDealApply(w, R) {

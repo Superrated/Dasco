@@ -45,6 +45,7 @@ const miPost = o => {
       else ((miLast[k] = miSeq), miPlug(k));
     }
   }
+  if (typeof touchNote === 'function') touchNote(o); /* TOUCH (43b-touch.js): velocity and per-note brightness */
   MI.port.postMessage(o);
 };
 function miQuiet(m) {
@@ -112,6 +113,7 @@ async function initMI() {
   }
 }
 function dropMI() {
+  if (typeof KBED !== 'undefined') KBED.cur = null; /* the keys bed's voices go with the engine */
   if (MI) {
     try {
       MI.port.postMessage({ t: 0, ev: 'panic' });
@@ -154,11 +156,11 @@ function miCfg() {
     Object.assign(
       {
         ev: 'cfg',
+        leadP: vapolyP() /* v1.981 VA POLY in tune (45-sounds.js VAPOLY_OLD) */,
         /* wrongness-fixes: the strings voice starts on pitch (hsSnap) — VOICE sounding-pitch funnel: this flag is the page's single application point; StrVoice.on in mi-worklet.js consumes it */
         hsSnap: true,
-        /* STRINGS VIBRATO TAPER: VIBTAP_OLD is the page's single application point; the worklet's VIBTAP_ON consumes it at every strings note-on */
-        vibTap: !VIBTAP_OLD,
-        hkZdf: !HKZDF_OLD /* HOOK FILTER 2: the worklet's HK_ZDF */,
+        vibTap: true /* STRINGS VIBRATO TAPER: the worklet's VIBTAP_ON */,
+        hkZdf: true /* HOOK FILTER 2: the worklet's HK_ZDF */,
         tight: typeof TUNE_TIGHT !== 'undefined' && TUNE_TIGHT /* TUNING TEST: the voices' deliberate detune off (mi-worklet.js TUNE_TIGHT) */,
         bpm: S.bpm,
         lead: ERA[S.era].lead,
@@ -192,9 +194,9 @@ const lpfHz = p => (S.lpf && S.lpf[p]) || (p === 'hstr' && S.kn && S.kn.hstr && 
 const LPMUL = {
   drums: { 909: 0.8, CR78: 0.8, 606: 0.85, SP12: 0.9 },
   perc: { agogo: 0.8, claves: 0.8, tamb: 0.85 },
-  bass: { saw: 0.7, steel: 0.85, slap: 0.9, fm: 0.85 },
-  chank: { tele: 0.8, twelve: 0.85, env: 1.2, wah: 1.2 },
-  keys: { m1piano: 2.4, bitstr: 2, brass: 0.6, clav: 0.8, dxep: 0.8, organ: 0.75, wurli: 0.9 },
+  bass: {},
+  chank: {},
+  keys: {},
   lead: {
     saw: 0.6,
     square: 0.6,
@@ -220,7 +222,7 @@ const LPMUL = {
     ravesaw: 1.8,
     fmbrass: 2.2
   },
-  hstr: { obx: 0.75, polysix: 0.85, glass: 0.9, orch: 0.9 }
+  hstr: {}
 };
 /* v1.013 AIR: the contemporary packs sound brighter than the classic ones (the 2019-2023 disco and house hits are shinier): chords, hook, strings and guitar open their filters further */
 const PACK_AIR = packTab('air'),
@@ -228,7 +230,14 @@ const PACK_AIR = packTab('air'),
     S.pack && PACK_AIR[S.pack] && (p === 'keys' || p === 'lead' || p === 'hstr' || p === 'chank')
       ? PACK_AIR[S.pack]
       : 1;
-const lpfEff = p => Math.round(Math.min(18000, lpfHz(p) * ((LPMUL[p] || {})[sndId(p)] || 1) * packAir(p)));
+/* UI audit Phase 3 (2026-12-21): FILT_OLD is the TODAY A/B switch (filtrange items in
+   48b-tonight.js) — it clamps the effective cutoff back to the old ranges (bass top 2.5 kHz,
+   drums bottom 500 Hz) so Wim can judge the new extremes against them. Off in the app */
+let FILT_OLD = false;
+const lpfEff = p => {
+  const hz = Math.round(Math.min(18000, lpfHz(p) * ((LPMUL[p] || {})[sndId(p)] || 1) * packAir(p)));
+  return FILT_OLD ? (p === 'bass' ? Math.min(hz, 2500) : p === 'drums' ? Math.max(hz, 500) : hz) : hz;
+};
 /* FILTER MOVES THE LADDER (2026-12-18, Wim: "Yes that seems like the way to go"; TODAY flad). On a hook sound that plays
    through the worklet's ladder, the TWEAK FILTER knob now moves the ladder's own cutoff (the Moog-style sweep: the
    resonance and the filter envelope ride along) instead of only the channel low-pass after the voice. The knob still
@@ -260,6 +269,11 @@ function hkCutPost(t) {
   }
 }
 function setLPF(p) {
+  /* v1.973 with its FILTER LFO on, the knob moves the LFO's centre (lfoKnob re-plans the scheduled swing) */
+  if (typeof lfoKnob === 'function' && lfoKnob(p)) {
+    if (p === 'lead' && ctx) hkCutPost();
+    return;
+  }
   if (M.lpf && M.lpf[p]) M.lpf[p].frequency.setTargetAtTime(lpfChan(p), ctx.currentTime, 0.03);
   if (p === 'lead' && ctx) hkCutPost(); /* FILTER MOVES THE LADDER */
 }

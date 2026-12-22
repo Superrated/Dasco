@@ -1,5 +1,17 @@
 # Drums UI + sound editing
 
+- [x] 2026-12-20 KEYPAD FIRST again (beta): Wim worried the grid is too narrow on a phone (16 cells in ~290 px, ~18 px a step) — "this is why we went with the calculator style editor". The writer opens on the keypad every time; ▦ GRID is the whole-bar view (mute / solo, loop, where the hits are) and a tap on a cell jumps the keypad to that bar, step and lane, writing nothing.
+
+- [x] 2026-12-20 TAP GRID second pass (beta): a lane name mutes / unmutes its lane, a hold solos it (a listening aid: LANE_MUTE, gated at the drum voices so fills and knob hits go quiet too, cleared when the writer closes; test `lane_mute_silences_the_lane`); a one-time hint replaces help text, ? shows it again; the grid follows the playhead, 🔁 loops the bar, picking a bar while playing loops it; one height per row.
+
+- [x] 2026-12-20 THE TAP GRID (beta, Wim: "make the pattern editor visually more pleasing and easier to use", picked 1-3): the drum / perc writer opens on one bar large, a row of 16 cells per lane tapped straight on (the press cycle accent -> mid -> soft -> off), the 4-bar picture a slim strip that picks the bar, ‹ BAR n · chord ›; IDEAS ▾ holds SAME / VARY ALL / FILL / MIRROR, EVERY, CLEAR LANE / BAR and STEP MODE (the keypad, remembered in dd_kpstep; ▦ GRID goes back); compact top (smaller title, faces and tabs; the tab you are on outlined, DONE the one gold fill). Test `drum_tap_grid`; the keypad tests run in STEP MODE. Next (Wim's list 4-7): lane names mute / solo / sound, a first-time hint instead of help text, follow the playhead + loop the bar, one visual language pass; and the same grid for the guitar strokes.
+
+- [x] 2026-12-20 EDITOR LOOK (beta, Wim: "the editor does not use the whole screen; the tweak screen and the pattern editor are not aligned"): every keypad writer fills the space under the top bar (it sat at the bottom with the app dimmed above it) and its picture takes the free height (`kpGrowPic`, at most +160 px); lane pictures show full lane names (KICK, SNARE, CLAP, HAT, OPEN, RIM; gutter 38 px); the drum writer shows the GHOSTS / OPEN HATS / FILLS hits dimmed and dashed like the roll; the tweak roll takes the editor's lane colours and, for perc, its names and order (HIGH LOW SHAKER BELL TAMB). Next (Wim's list): tap the roll to open the editor at that step.
+
+- [x] 2026-12-20 RIDE OUT (beta, Wim: the ride is not really a disco or house sound): RIDE DISCO is no longer dealt (600 test deals: 10 -> 0; it stays for saved grooves), no ride on the song-mode peak (song packs, EPIC landings, disco packs), flag `RIDE_OLD`; the roll row and the KIT SOUND row are RIM now (the old roll row showed rim shots labelled RIDE; an old saved ride is labelled RIDE / RIM/RD there). No TODAY item: a deal share and song-mode peaks, Wim decided by ear.
+
+- [x] 2026-12-20 (beta v2.012, Wim): KIT SOUND gets SNAP on clap, hat, open hat and ride (every drum TONE / SNAP / DECAY, 18 dials; the click pitched per drum, `KS_CLICK`); the tweak roll shows what GHOSTS, OPEN HATS and FILLS add at play time, dimmed (`drumKnobHits`, test `drum_roll_shows_knob_hits`).
+
 ## Phase 1 UI
 - [x] Editor lanes clear, busy audit browser
 - [x] Plain labels, group order (v1.700)

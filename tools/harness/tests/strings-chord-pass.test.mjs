@@ -9,7 +9,7 @@ export const files = ['00-core.js']; /* the runner needs a declared prefix; the 
 export const expose = [];
 
 /* deal a groove, find a chord change, and return the pieces every test needs (as JSON) */
-const SETUP = `(()=>{BED_OFF=true;/* the deal this test was built on, before THE GLUE's bed */let rs=777;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
+const SETUP = `(()=>{BED_OFF=true;/* the deal this test was built on, before THE GLUE's bed */GRAM_DEAL_OFF=true;/* and before the grammar cards */let rs=777;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
   for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
   S.strFollowOff=false;S.follow=S.follow||{};delete S.follow.hstr;
   buildChordTrack();
@@ -143,12 +143,12 @@ export function register(t) {
     assert.notEqual(r[1][2][0], r[0][2][0]);
   });
 
-  t.test('strings_chord_pass_flag_off_identity', async () => {
+  t.test('strings_chord_pass_keeps_its_gates', async () => {
     const { app, A } = await prep();
     const P = JSON.parse(evalIn(app, PITCHES(A)));
     const m = P.oldOnly[0];
-    assert.ok(JSON.parse(evalIn(app, PLAN(A, [m]))), 'sanity: the pass plans with the flags off');
-    assert.equal(JSON.parse(evalIn(app, PLAN(A, [m], {}, 'STRPASS_OLD=true;'))), null, 'STRPASS_OLD restores the old path');
+    assert.ok(JSON.parse(evalIn(app, PLAN(A, [m]))), 'sanity: the pass plans');
+    assert.equal(evalIn(app, 'typeof STRPASS_OLD'), 'undefined', 'STRPASS_OLD is deleted (CLEANUP STAGE 2): the pass is the only strings path');
     assert.equal(JSON.parse(evalIn(app, PLAN(A, [m], {}, 'STRCH_OFF=true;'))), null, 'STRCH_OFF is part 1 only');
     assert.equal(JSON.parse(evalIn(app, PLAN(A, [m], {}, 'S.strFollowOff=true;'))), null, 'FOLLOW OFF keeps the old path');
     assert.equal(JSON.parse(evalIn(app, PLAN(A, [m], {}, "S.follow={hstr:'home'};"))), null, 'FOLLOW HOME keeps the old path');

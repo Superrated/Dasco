@@ -19,7 +19,8 @@ const DATA_FILES = {
   lyrics: 'data/lyrics.json',
   patterns: 'data/patterns.json',
   strings: 'data/strings.json',
-  hooks: 'data/hooks.json'
+  hooks: 'data/hooks.json',
+  hookgram: 'data/hookgram.json' /* 2026-12-21 the records' hook grammar (numbers only), read by NEW NOTES (21d-hook-gram-live.js) */
 };
 let DATA_READY = null;
 function loadData() {
@@ -78,6 +79,8 @@ function loadData() {
     if (!STR_TAKES || !STR_TAKES.size) throw new Error('a derivation did not run');
     /* phase 4: the hook cards (21-hook-library.js) land the same way */
     loadHooks(got.hooks);
+    HOOKGRAM = got.hookgram;
+    if (!HOOKGRAM || !HOOKGRAM.hook || !HOOKGRAM.vocal) throw new Error('the hook grammar data is missing its tables');
     if (!Array.isArray(HOOK_LIB) || !HOOK_LIB.length || !HOOK_SND || !HOOK_TAGS || !HOOK_OLD || !HOOK_NEW)
       throw new Error('the hooks data is missing its tables');
     /* DERIVATIONS (cards-out-of-code phase 2, step 1): the indexes and merged

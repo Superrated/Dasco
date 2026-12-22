@@ -10,9 +10,15 @@ function sheet(build) {
   $('#sheet').hidden = false;
 }
 function closeSheet() {
+  /* UI audit Phase 6: MINE lives in the layer page now (S.mineMode), so a sheet can be open
+     OVER the writer (its TOOLS, a picker). Closing that sheet goes back to the writer — the
+     writing session stays. Only a closeSheet with no sheet up is the writer exit it always
+     was (the DONE paths and the tests call it so), and that still tidies like before. */
+  const sheetWasOpen = !$('#sheet').hidden;
   $('#sheet').hidden = true;
   S.singHear = null;
   S.barLoop = null;
+  if (typeof laneMuteClear === 'function') laneMuteClear(); /* the writer's lane mutes end with the sheet */
   if (S.mineWriting) mineWritingEnd();
   /* v1.480 leaving REVIEW puts the groove back */
   if (typeof revClosed === 'function')
@@ -22,13 +28,15 @@ function closeSheet() {
       quiet(e);
     }
   /* v1.0 MINE: leaving the sheet keeps your work and throws away a pattern without notes */ if (
-    typeof mineClosed === 'function'
+    typeof mineClosed === 'function' &&
+    !(S.mineMode && sheetWasOpen)
   )
     try {
       mineClosed();
     } catch (e) {
       quiet(e);
     }
+  if (S.mineMode && !sheetWasOpen) S.mineMode = null; /* the writer exit above ends the page mode */
   /* the booth: leaving its sheet ends the session (mic closed, gains restored) */ if (
     typeof boothClosed === 'function'
   )
@@ -98,17 +106,51 @@ function pagerBtns(pg, pages, go) {
     btn('▶', () => go(Math.min(pages - 1, pg + 1)))
   ];
 }
-function setSheet() {
+/* UI audit Phase 5 (2026-12-21): the top-bar chip (118 · A min) opens this one small sheet —
+   tempo, key AND scale together (the scale used to live only on the STYLE step, §28.1), and
+   SETTINGS below keeps app settings only. SWING sits here too: it is a groove setting like
+   tempo, not a phone setting. Key/tempo behave exactly as they did inside SETTINGS; a scale
+   pick applies the scale and drops the part caches, the way the review patterns do. */
+function keySheet() {
   sheet(b => {
     b.classList.add('setbox');
     const bv = el('span', 'val'),
       kv = el('span', 'val');
     const up = () => {
       bv.textContent = S.bpm + ' BPM';
-      kv.textContent = nn(S.key) + ' ' + (SCALES[S.scale] || SCALES.aeolian).n.toLowerCase();
+      kv.textContent = keyLabel(); /* one key notation (UI audit Phase 1): the same words as the top bar */
       setTempoNodes();
+      modeChip();
       saveSoon();
     };
+    const keyCh = d => {
+      S.key = (S.key + d + 12) % 12;
+      if (ctx) setTimeout(kit, 300);
+      up();
+    };
+    const setScale = sc => {
+      if (S.scale === sc) return;
+      S.scale = sc;
+      applyScale();
+      PL.forEach(q => dropCache(q));
+      dirty();
+      saveSoon();
+      modeChip();
+      keySheet(); /* redraw with the new scale lit */
+    };
+    const chips = el('div', 'wkeychips');
+    [
+      ['aeolian', 'MINOR'],
+      ['dorian', 'DORIAN'],
+      ['phrygian', 'PHRYG'],
+      ['harmonic', 'HARM'],
+      ['mixolydian', 'MIXO'],
+      ['ionian', 'MAJOR']
+    ].forEach(([k, l]) => {
+      const x = btn(l, () => setScale(k));
+      if (S.scale === k) x.classList.add('on');
+      chips.append(x);
+    });
     const swv = el('span', 'val'),
       swu = () => {
         swv.textContent = kSwing(swing());
@@ -128,6 +170,33 @@ function setSheet() {
     const ll = lab('SWING');
     ll.htmlFor = 'swingR';
     swu();
+    b.append(
+      el('h2', '', 'KEY & TEMPO'),
+      row(
+        lab('TEMPO'),
+        btn('−', () => {
+          S.bpm = clamp(S.bpm - 1, 90, 134);
+          S.bpmSet = true; /* your tempo: a pack pick never nudges it */
+          up();
+        }),
+        bv,
+        btn('+', () => {
+          S.bpm = clamp(S.bpm + 1, 90, 134);
+          S.bpmSet = true;
+          up();
+        })
+      ),
+      row(lab('KEY'), btn('−', () => keyCh(-1)), kv, btn('+', () => keyCh(1))),
+      row(lab('SCALE'), chips),
+      row(ll, lr, swv),
+      row(btn('CLOSE', closeSheet, 'gold'))
+    );
+    up();
+  });
+}
+function setSheet() {
+  sheet(b => {
+    b.classList.add('setbox');
     /* v1.312 engines (40-audio.js ecoFx): RICH and LIGHT (every voice, lighter effects). Exports always render with the full engine.
        v1.427 LIGHTEST (no Mutable Instruments voices) is gone: it changed the sound a lot for little; a phone that had it plays LIGHT */
     const engNow = () => (ecoFx() ? 'LIGHT' : 'RICH');
@@ -147,34 +216,11 @@ function setSheet() {
         saveSoon();
         if (was !== t && ctx) resetAudio(true);
       },
-      { live: true, each: x => (x.style.minHeight = '42px') }
+      { live: true, each: x => (x.style.minHeight = '44px') } /* UI audit Phase 4: seg buttons at the 44px floor (were 42) */
     );
-    /* BAND ENDING: how the whole band ends a phrase every 8th bar (it used to hide under the chords) */
-    const BV = ['NONE', 'TURNAROUND', 'TOGETHER'],
-      beCur = () => (S.togEnd || S.keysLift === 'tog' ? 2 : S.turnaround ? 1 : 0),
-      be = btn(BV[beCur()], () => {
-        const n = (beCur() + 1) % 3;
-        S.turnaround = n === 1;
-        S.togEnd = n === 2;
-        if (S.keysLift === 'tog') S.keysLift = null;
-        be.textContent = BV[n];
-        be.classList.toggle('on', n > 0);
-        toast(
-          n === 1
-            ? 'Every 8th bar the V chord pulls the band back to the top'
-            : n === 2
-              ? 'Every 8th bar bass and hook walk up together'
-              : 'No band ending'
-        );
-        saveSoon();
-      });
-    if (beCur() > 0) be.classList.add('on');
-    const keyCh = d => {
-      S.key = (S.key + d + 12) % 12;
-      if (ctx) setTimeout(kit, 300);
-      up();
-    };
-    /* v0.165: the basics first; the sound tweaks fold away under ADVANCED */
+    /* BAND ENDING moved to the SONG LENGTH tab (34b-song-start.js bandEndBtn, Wim 2026-12-19: "it seems a bit lost here") */
+    /* UI audit Phase 5 (2026-12-21): TEMPO, KEY, SCALE and SWING moved to the key chip's own
+       sheet (keySheet, above) — SETTINGS keeps app settings only, as v1.0 already intended */
     /* v1.0: PUMP, GRIT, VINTAGE and DENSITY GUARD moved to SONG > MIX. Here only what is about your phone */
     const adv = el('details', 'adv'),
       sm = el('summary', '', 'PHONE AUDIO'),
@@ -192,7 +238,7 @@ function setSheet() {
     adv.append(
       sm,
       row(lab('ENGINE'), eng),
-      el('p', '', 'Runs best on a recent phone. On older phones Dasco switches to its lighter sound by itself.'),
+      el('p', '', 'Runs best on a recent phone. On older phones Groove switches to its lighter sound by itself.'),
       el('p', '', 'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'),
       row(lab('RESPONSE'), latSeg()),
       el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after one hiccup. Now ' + latNow() + '.'),
@@ -206,35 +252,9 @@ function setSheet() {
     );
     b.append(
       el('h2', '', 'SETTINGS'),
-      row(
-        lab('TEMPO'),
-        btn('−', () => {
-          S.bpm = clamp(S.bpm - 1, 90, 134);
-          S.bpmSet = true; /* your tempo: a pack pick never nudges it */
-          up();
-        }),
-        bv,
-        btn('+', () => {
-          S.bpm = clamp(S.bpm + 1, 90, 134);
-          S.bpmSet = true;
-          up();
-        })
-      ),
-      row(
-        lab('KEY'),
-        btn('−', () => keyCh(-1)),
-        kv,
-        btn('+', () => keyCh(1))
-      ),
-      row(ll, lr, swv),
-      row(lab('BAND ENDING'), be),
-      el(
-        'p',
-        'minehint',
-        'How the band ends every 8th bar: a turnaround pull, bass and hook walking up together, or nothing.'
-      ),
       adv,
-      ...setInfo,
+      /* UI audit Phase 2 (2026-12-21): START OVER on its own row, away from CLOSE — the destructive
+         button must not sit one mis-tap from the exit */
       row(
         /* v1.487 START OVER wipes the groove you are on: red, and a second tap to be sure (your saved grooves stay) */
         btn(
@@ -266,15 +286,19 @@ function setSheet() {
             sizeLater();
           },
           'danger'
-        ),
+        )
+      ),
+      row(
         btn('HINTS AGAIN', () => {
           hintsAgain();
           toast("Sgt. Groove's hints are back.");
         }),
         btn('CLOSE', closeSheet)
-      )
+      ),
+      /* UI audit (§28.3): the credits and about lines sit at the very bottom of SETTINGS,
+         under the controls — they are the sheet's footnote, not its middle (Phase 4) */
+      ...setInfo
     );
-    up();
   });
 }
 /* get the sound out of an audio or video file: decode it directly, or else play it silently and capture it (up to 10 s) */
@@ -406,7 +430,9 @@ async function micPickId() {
 /* MIC RECORDER: stops the music, records the microphone (raw, no phone processing), up to 12 s.
    Claude may block the microphone inside artifacts; then it says so and the file / camera buttons remain. */
 let micRec = null;
-async function micStart(onTick, onLevel) {
+/* onChunk (optional, Phase 7): each captured chunk as it lands, with the ctx time the chunk
+   STARTS at — HUM IT's live roll draws the notes while you hum, from these */
+async function micStart(onTick, onLevel, onChunk) {
   /* v1.1: the whole song cuts out before you record (echo, reverb and loop tails too) and stays off, so you hear your take clean */ const wasPlaying = false;
   if (S.playing) stop();
   S.vox.forEach(q => {
@@ -456,6 +482,7 @@ async function micStart(onTick, onLevel) {
     if (n >= max) return;
     const a = new Float32Array(e.inputBuffer.getChannelData(0));
     if (t0c == null) t0c = ctx.currentTime - a.length / ctx.sampleRate;
+    if (onChunk) onChunk(a, t0c + n / ctx.sampleRate);
     parts.push(a);
     n += a.length;
     let pk = 0;
@@ -550,13 +577,16 @@ async function voxGuided(st, ball, done, bars, takes, o) {
   let dead = false,
     raf = 0,
     tm = 0;
-  await micStart(null, o.level || null);
+  await micStart(null, o.level || null, o.chunk || null);
   if (!micRec) return;
   let ducked = false;
   const t0 = ctx.currentTime + 0.3,
     tS = t0 + 4 * bl,
     pass = BARS * 4 * bl,
     tE = tS + NT * pass;
+  /* Phase 7: a live listener (HUM IT's roll) gets the count-in and sing times, so it can place
+     the chunks it hears on the step grid */
+  if (o.times) o.times(t0, tS);
   let m = 60 + (((S.key % 12) + 12) % 12);
   if (m > 67) m -= 12;
   for (let k = 0; k < 4; k++) voxBeep(t0 + k * bl, k === 0 ? 1600 : 1100, 0.035, 0.22);
@@ -1049,7 +1079,7 @@ async function perfLive(G0, G1, O) {
       ['CHORDS', () => applyCard(L.keys)],
       ['GUITAR', () => applyCard(L.chank)],
       ['HOOK', () => applyCard(L.lead)],
-      ['STRINGS', () => applyCard(L.hstr)],
+      ['ANSWER', () => applyCard(L.hstr)],
       ['KEY', () => pickKey(L.key, true)],
       ['TEMPO', () => pickBpm(L.bpm)],
       [
@@ -1814,6 +1844,179 @@ async function perfSheet() {
   }
   sgtSay('Perf test done (copied).');
 }
+/* UI audit Phase 0 (2026-12-22): TAP TEST — the delay instrument (the measuring itself is Wim's:
+   second-device recording, his phones). One big pad; every tap plays a short click through the app's
+   own sound path — the app ctx from ensureAudio (the app's latencyHint), a buffer source started at
+   ctx.currentTime the way hit() starts a drum, into M.master, the node every bus feeds — and logs the
+   touch time, the time the sound was scheduled, and the browser's reported output delay
+   (outputLatency + baseLatency). Where getOutputTimestamp exists it also gives the browser's own
+   tap-to-heard estimate, which is then the headline number. DEV only; nothing here changes sound. */
+let TAPBUF = null;
+function tapBuf() {
+  if (TAPBUF && TAPBUF.sampleRate === ctx.sampleRate) return TAPBUF;
+  const sr = ctx.sampleRate,
+    len = Math.floor(sr * 0.04),
+    b = ctx.createBuffer(1, len, sr),
+    d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    const t = i / sr;
+    d[i] = (Math.sin(2 * Math.PI * 1900 * t) * 0.7 + (Math.random() * 2 - 1) * 0.3) * Math.exp(-t / 0.0035);
+  }
+  return (TAPBUF = b);
+}
+function tapTestSheet() {
+  ensureAudio();
+  if (!ctx || !M.master) {
+    toast('No audio yet — play something first');
+    return;
+  }
+  const taps = [];
+  const info = el('p', 'tapinfo', ''),
+    read = el('div', 'tapread', ''),
+    log = el('div', 'taplog'),
+    pad = el('button', 'tappad', 'TAP');
+  const head = () =>
+    ctx.sampleRate + ' Hz · buffer ' + latNow() + ' · ' + (S.playing ? 'GROOVE PLAYING' : 'STOPPED'),
+    ms = v => (v == null ? '—' : Math.round(v) + ' ms');
+  function draw() {
+    info.textContent = head();
+    const last = taps[taps.length - 1];
+    if (!last) {
+      read.textContent = 'TAP THE PAD';
+      log.textContent = '';
+      return;
+    }
+    const tot = taps.filter(x => x.total != null).map(x => x.total),
+      avg = tot.length ? tot.reduce((a, b) => a + b, 0) / tot.length : null;
+    read.textContent =
+      'LAST TAP → SOUND ≈ ' +
+      ms(last.total) +
+      ' · AVERAGE ≈ ' +
+      ms(avg) +
+      ' · ' +
+      taps.length +
+      (taps.length === 1 ? ' TAP' : ' TAPS');
+    log.textContent = '';
+    for (const x of taps.slice(-6))
+      log.append(
+        el(
+          'p',
+          'tapline',
+          '#' +
+            x.n +
+            ' · scheduled +' +
+            ms(x.sched) +
+            ' · output ' +
+            (x.outMs == null ? 'not reported by this browser' : ms(x.outMs)) +
+            ' · tap→sound ≈ ' +
+            ms(x.total)
+        )
+      );
+  }
+  pad.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const touch = e.timeStamp; /* the touch, on the performance.now() timeline */
+    if (ctx.state === 'suspended') ctx.resume();
+    const t = ctx.currentTime,
+      s = ctx.createBufferSource();
+    s.buffer = tapBuf();
+    s.connect(G(0.9)).connect(M.master);
+    s.start(t); /* scheduled exactly like a drum hit: on the app ctx, at ctx.currentTime, into the master */
+    /* performance.now() and ctx.currentTime read back to back give the offset between the two clocks */
+    const sched = t * 1000 + (performance.now() - ctx.currentTime * 1000) - touch,
+      outMs =
+        ctx.outputLatency == null && ctx.baseLatency == null
+          ? null
+          : ((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000;
+    let heard = null;
+    try {
+      if (ctx.getOutputTimestamp) {
+        const o = ctx.getOutputTimestamp();
+        if (o && o.contextTime > 0) heard = o.performanceTime + (t - o.contextTime) * 1000 - touch;
+      }
+    } catch (x) {
+      quiet(x);
+    }
+    taps.push({
+      n: taps.length + 1,
+      touch,
+      t,
+      sched,
+      outMs,
+      total: heard != null ? heard : outMs != null ? sched + outMs : null,
+      playing: !!S.playing
+    });
+    draw();
+    pad.classList.add('hit'); /* the flash marks the tap on a second-device recording */
+    setTimeout(() => pad.classList.remove('hit'), 90);
+  });
+  sheet(b => {
+    b.append(
+      el('h2', '', 'TAP TEST'),
+      el(
+        'p',
+        '',
+        'Tap the pad: a click plays through the app’s own sound path, and every tap logs when you touched, when the sound was scheduled, and the output delay this browser reports. Record with a second phone to measure the real delay — speaker, wired and Bluetooth, stopped and playing.'
+      ),
+      info,
+      read,
+      pad,
+      log,
+      row(
+        btn('CLEAR', () => {
+          taps.length = 0;
+          draw();
+        }),
+        btn(
+          'DONE',
+          () => {
+            if (taps.length) {
+              const tot = taps.filter(x => x.total != null).map(x => x.total),
+                avg = tot.length ? tot.reduce((a, b) => a + b, 0) / tot.length : null,
+                lines = [
+                  'TAP TEST · Groove ' + VERSION + ' · ' + new Date().toISOString(),
+                  navigator.userAgent,
+                  'sampleRate ' +
+                    ctx.sampleRate +
+                    ' Hz · buffer ' +
+                    latNow() +
+                    ' · outputLatency ' +
+                    ctx.outputLatency +
+                    ' · baseLatency ' +
+                    ctx.baseLatency
+                ];
+              for (const x of taps)
+                lines.push(
+                  '#' +
+                    x.n +
+                    (x.playing ? ' playing' : ' stopped') +
+                    ' · touch ' +
+                    x.touch.toFixed(1) +
+                    ' ms · ctx ' +
+                    x.t.toFixed(4) +
+                    ' s · scheduled +' +
+                    x.sched.toFixed(1) +
+                    ' ms · output ' +
+                    (x.outMs == null ? 'not reported' : x.outMs.toFixed(1) + ' ms') +
+                    ' · tap→sound ≈ ' +
+                    (x.total == null ? '—' : x.total.toFixed(1) + ' ms')
+                );
+              lines.push('average tap→sound ≈ ' + (avg == null ? '—' : avg.toFixed(1) + ' ms') + ' over ' + taps.length + ' taps');
+              try {
+                navigator.clipboard && navigator.clipboard.writeText(lines.join('\n'));
+              } catch (x) {
+                quiet(x);
+              }
+            }
+            closeSheet();
+          },
+          'gold'
+        )
+      )
+    );
+  });
+  draw();
+}
 /* v1.427 RESPONSE in SETTINGS > PHONE AUDIO: AUTO, FAST or SAFE (the audio buffer, 40-audio.js latPick). Kept per phone in localStorage */
 const latNow = () => (LAT_HINT === 'interactive' ? 'FAST' : 'SAFE') + ' (' + LAT_WHY + ')';
 function latSeg() {
@@ -1844,7 +2047,7 @@ function latSeg() {
       if (was !== LAT_HINT && ctx) resetAudio(true);
       sgtSay('Response: ' + latNow() + '.');
     },
-    { live: true, each: x => (x.style.minHeight = '42px') }
+    { live: true, each: x => (x.style.minHeight = '44px') } /* UI audit Phase 4: seg buttons at the 44px floor (were 42) */
   );
 }
 /* ---------- v1.176 the four fattening tricks' values (dd_mixlab in this browser). Tuned on the MIX page now;
@@ -2447,7 +2650,7 @@ function makeMidi(ev, t0, bpm, marks, chords) {
       255,
       3,
       ...vlq(11),
-      ...str('Disco Dasco'),
+      ...str('Groove'),
       0,
       255,
       89,
@@ -2541,7 +2744,7 @@ function takeSheet(wav, mid, nNotes) {
     a.controls = true;
     a.src = URL.createObjectURL(wav);
     const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, ''),
-      base = 'disco-dasco-' + stamp;
+      base = 'groove-' + stamp;
     const msg = el(
       'p',
       '',
@@ -2594,7 +2797,7 @@ function takeSheet(wav, mid, nNotes) {
   });
 }
 
-/* v0.224 DEV MODE: rating is for the maker only. Secret: tap the 'Disco Dasco 0.xxx' line in SETTINGS 7 times (or open the app with ?dev in the address) */
+/* v0.224 DEV MODE: rating is for the maker only. Secret: tap the 'Groove 2.xxx' line in SETTINGS 7 times (or open the app with ?dev in the address) */
 const isDev = () => {
   try {
     return localStorage.getItem('dd_dev') === '1';
@@ -2611,7 +2814,7 @@ function devAbout() {
   const p = el(
     'p',
     'devline',
-    'Disco Dasco ' +
+    'Groove ' +
       VERSION +
       ' by Superrated. PolyForm Noncommercial License 1.0.0: free to use, change and share for noncommercial purposes.' +
       (isDev() ? ' · DEV' : '')
@@ -2629,7 +2832,7 @@ function devAbout() {
       } catch (e) {
         quiet(e);
       }
-      toast(isDev() ? 'Dev mode on: TODAY, PERF TEST, RATE GROOVES and the ⚑ mark button' : 'Dev mode off');
+      toast(isDev() ? 'Dev mode on: TODAY, PERF TEST, TAP TEST, RATE GROOVES and the ⚑ mark button' : 'Dev mode off');
       try {
         markBtn();
       } catch (e) {
@@ -2728,6 +2931,7 @@ function menuSheet() {
              TODAY is the one listening review, used exclusively — REVIEW, LISTEN TEST, MIX LAB, COMPARE and the render
              sheets (50 LOOPS / PACK SONGS / 10 WAV / HOOK SNDS) were deleted from the menu and the code */,
         btn('PERF TEST', () => perfSheet()),
+        btn('TAP TEST', () => tapTestSheet()) /* UI audit Phase 0 (2026-12-22): the delay instrument — one pad, a click through the app's own sound path, the tap/schedule/output-delay log on screen */,
         btn('🎲 RATE GROOVES', () =>
           grateSheet()
         ) /* v1.871+ (Wim 2026-12-16): random-groove rating for fault hunting — a fresh deal every
@@ -2736,9 +2940,11 @@ function menuSheet() {
       );
     b.append(
       el('h2', '', 'MENU'),
+      /* UI audit Phase 5 (2026-12-21): MY GROOVES first in the menu — reopening a groove
+         was 3–4 taps; it is also on the start screen now */
+      btn('MY GROOVES', () => libSheet('grooves')),
       btn('＋ NEW GROOVE', () => newGrooveAsk()),
       btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold'),
-      btn('MY GROOVES', () => libSheet('grooves')),
       btn('🎧 MAKE A CLIP', () => clipSheet()),
       btn('⬇ EXPORT', () => exportAllAsk()),
       btn('BACKUP', () => backupSheet()),

@@ -25,10 +25,17 @@ function bandSig(p) {
 function redealMark(p) {
   (S.walk.dealSig = S.walk.dealSig || {})[p] = bandSig(p);
 }
-/* due: a picked band layer, some layer after it picked too, and the band around it changed since its deal */
-function redealDue(p, i) {
+/* v1.970 (Wim, 2026-12-19: "leave redeal for when you press the redeal button"): going back no longer redeals by
+   itself (REDEAL_AUTO = true brings that back); NEW CARDS on such a layer is the redeal (redealBand) */
+let REDEAL_AUTO = false;
+/* a picked band layer with some layer after it picked too: NEW CARDS deals for the whole band */
+function redealBand(p, i) {
   if (REDEAL_OFF || !REDEAL_PARTS.includes(p) || !bandPicked(p) || !S.walk.cards[p]) return false;
-  if (!WALK.slice(i + 1).some(q => REDEAL_PARTS.includes(q) && bandPicked(q))) return false;
+  return WALK.slice(i + 1).some(q => REDEAL_PARTS.includes(q) && bandPicked(q));
+}
+/* due: as redealBand, and the band around it changed since its deal */
+function redealDue(p, i) {
+  if (!redealBand(p, i)) return false;
   return !S.walk.dealSig || S.walk.dealSig[p] !== bandSig(p);
 }
 function redealReturn(p) {
@@ -36,10 +43,14 @@ function redealReturn(p) {
   if (typeof prePlan === 'function') prePlan();
   let fresh;
   REACH_ALL = true;
+  /* v1.970: you pressed for it, so the hook judge may take longer: 12 candidates judged with the whole band, 1.5 s cap */
+  const rh = typeof RFIT_HOOK !== 'undefined' ? { top: RFIT_HOOK.top, budget: RFIT_HOOK.budget } : null;
+  if (rh) Object.assign(RFIT_HOOK, { top: 12, budget: 1500 });
   try {
     fresh = dealPass(p);
   } finally {
     REACH_ALL = false;
+    if (rh) Object.assign(RFIT_HOOK, rh);
   }
   const same = c => c && c.title === cur.title && (c.sub || '') === (cur.sub || '') && c.rs === cur.rs;
   let L = fresh.filter(c => c && !same(c) && c.title !== cur.title);

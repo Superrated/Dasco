@@ -415,7 +415,7 @@ const VIBE_TAGS = {
   'DORIAN TURN': [],
   'LOFT PEDAL': ['hook-cull-hard', 'hook-cull', 'hook-written'],
   'MUTANT WALK': ['hook-cull-hard', 'hook-cull', 'hook-written'],
-  'SALSOUL TURN': ['hook-cull-hard', 'hook-cull', 'hook-written'],
+  'GOSPEL TURN': ['hook-cull-hard', 'hook-cull', 'hook-written'],
   UNDERGROUND: ['hook-cull-hard', 'hook-cull'],
   'BASSLINE FIRST': [],
   'NIGHT BUS': ['hook-cull-hard', 'hook-cull'],

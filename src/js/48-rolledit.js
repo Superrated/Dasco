@@ -186,6 +186,8 @@ function slotSheet(k, after) {
    bar repeats the first bar's notes: a hook is short and repeats.
    HUM IT: four clicks and your starting note, then you hum or sing two bars. Every 16th is pitch-tracked, snapped to the key and turned into hook notes. */
 function hookNewNotes() {
+  /* 2026-12-21 in ITALO and LIVE a whole new grammar line (21d-hook-gram-live.js); elsewhere the old way below */
+  if (typeof gramNewNotes === 'function' && gramNewNotes()) return;
   const P = S.players.lead;
   if (!P) return;
   pushHist('lead');
@@ -303,6 +305,48 @@ function fitHookPat() {
    humNotes: the hummed notes as [16th, midi, length], read from the recording (pitch per 10 ms, a new note on a pitch change or a new push of breath).
    Timing clean-up: only what is clearly late moves: a long note (3+ 16ths) that starts just after an 8th with silence before it slides onto that 8th.
    Short off-beat notes stay where they are: that is your syncopation, not a mistake. */
+/* UI audit Phase 7 (§29): one frame of voxPitch's ear, for the LIVE roll — the same downsample,
+   40 ms window, lag search and shortest-period preference, run on a short slice while you hum.
+   Returns Hz, or 0 for silence/no pitch. The take itself is still read by humNotes afterwards;
+   this only draws, it never decides a note */
+function liveF0(x, sr, maxHz) {
+  const ds = 2,
+    d = [];
+  for (let i = 0; i < x.length; i += ds) d.push(x[i]);
+  const r = sr / ds,
+    W = Math.round(r * 0.04),
+    lo = Math.floor(r / (maxHz || 1000)),
+    hi = Math.ceil(r / 70);
+  if (d.length < W + hi) return 0;
+  let e = 0;
+  for (let i = 0; i < W; i++) e += d[i] * d[i];
+  if (e / W < 1e-5) return 0;
+  let best = 0,
+    bl = 0;
+  const V = [];
+  for (let l = lo; l <= hi; l++) {
+    let c = 0,
+      n1 = 0,
+      n2 = 0;
+    for (let i = 0; i < W; i += 2) {
+      c += d[i] * d[i + l];
+      n1 += d[i] * d[i];
+      n2 += d[i + l] * d[i + l];
+    }
+    const v = c / Math.sqrt(n1 * n2 + 1e-12);
+    V[l] = v;
+    if (v > best) {
+      best = v;
+      bl = l;
+    }
+  }
+  for (let l = lo + 1; l < bl; l++)
+    if (V[l] >= best * 0.9 && V[l] >= V[l - 1] && V[l] >= (V[l + 1] ?? 0)) {
+      bl = l;
+      break;
+    }
+  return best > 0.55 ? r / bl : 0;
+}
 function humNotes(buf, steps) {
   const f0 = voxPitch(buf, 1000),
     sd = 60 / S.bpm / 4,
@@ -585,8 +629,15 @@ function humSheet(part, o) {
     humKeyDone = false,
     humKeyWas = null,
     humKeyMsg = '';
+  /* Phase 7 (§30): the ◂ ▸ ▲ ▼ arrows show their value — how far the take has been moved from
+     as-hummed, in beats and in steps. put() re-puts the take as it came in, so it zeroes this */
+  const humOff = { t: 0, p: 0 };
+  let humMvSay = null;
   /* v1.446 the bass: a take is put in as MY HUM, MIX (your notes, a bass card's groove) or CARD (the bass card closest to your hum) */
   const put = t => {
+    humOff.t = 0;
+    humOff.p = 0;
+    if (humMvSay) humMvSay();
     if (p !== 'bass' || mix === 'hum') return humPut(p, t.pat);
     if (!t.cd) t.cd = humCards(t.pat);
     if (!t.cd) return humPut(p, t.pat);
@@ -610,6 +661,132 @@ function humSheet(part, o) {
     tk.hidden = true;
     tools.hidden = true;
     let busy = false;
+    /* ---- Phase 7 (§29): the LIVE roll — your notes appear while you hum. micStart feeds chunks
+       (voxGuided passes them through), each finished step is pitch-read once with liveF0 and
+       cached; the canvas redraws on a timer. Display only: humNotes still reads the real take */
+    const rollCv = el('canvas', 'humroll');
+    rollCv.width = 720;
+    rollCv.height = 208;
+    rollCv.hidden = true;
+    const live = { x: new Float32Array(0), xn: 0, t0c: 0, tS: 0, timer: 0, steps: {}, take: -1 };
+    const liveReset = () => {
+      live.x = new Float32Array(0);
+      live.xn = 0;
+      live.t0c = 0;
+      live.tS = 0;
+      live.steps = {};
+      live.take = -1;
+    };
+    const liveChunk = (a, at) => {
+      if (!live.xn) live.t0c = at;
+      if (live.xn + a.length > live.x.length) {
+        const nx = new Float32Array(Math.max(live.x.length * 2, live.xn + a.length + 48000));
+        nx.set(live.x.subarray(0, live.xn));
+        live.x = nx;
+      }
+      live.x.set(a, live.xn);
+      live.xn += a.length;
+    };
+    const liveStep = (absStep, sd, sr) => {
+      const tA = live.tS + absStep * sd,
+        i0 = Math.max(0, Math.round((tA - live.t0c) * sr)),
+        i1 = Math.min(live.xn, Math.round((tA + sd - live.t0c) * sr));
+      if (i1 - i0 < sr * 0.05) return null;
+      let e = 0,
+        cnt = 0;
+      for (let i = i0; i < i1; i += 7) {
+        e += live.x[i] * live.x[i];
+        cnt++;
+      }
+      if (!cnt || e / cnt < 1e-5) return null;
+      const fs = [];
+      for (let t = i0; t < i1; t += Math.round(sr * 0.01)) {
+        const f = liveF0(live.x.subarray(t, Math.min(live.xn, t + Math.round(sr * 0.09))), sr, 1000);
+        if (f) fs.push(hzMidi(f));
+      }
+      if (!fs.length) return null;
+      fs.sort((a, b2) => a - b2);
+      return fs[Math.floor(fs.length / 2)];
+    };
+    const liveDraw = () => {
+      if (!rollCv.isConnected) {
+        liveStop();
+        return;
+      }
+      if (!live.tS || !ctx) return;
+      const sd = 60 / S.bpm / 4,
+        sr = ctx.sampleRate,
+        STEPS = BARS * 16,
+        total = Math.max(0, Math.floor((ctx.currentTime - live.tS) / sd)),
+        take = Math.floor(total / STEPS),
+        cur = total % STEPS;
+      if (take !== live.take) {
+        live.take = take;
+        live.steps = {};
+      }
+      for (let s = 0; s < cur; s++) if (!(s in live.steps)) live.steps[s] = liveStep(take * STEPS + s, sd, sr);
+      const runs = [];
+      for (let s = 0; s < cur; s++) {
+        const m = live.steps[s];
+        if (m == null) continue;
+        const L = runs[runs.length - 1];
+        if (L && s === L.s + L.n && Math.abs(m - L.m) <= 0.7) {
+          L.n++;
+          L.m += (m - L.m) / L.n;
+        } else runs.push({ s, n: 1, m });
+      }
+      const X = rollCv.getContext('2d'),
+        W = rollCv.width,
+        H = rollCv.height;
+      X.clearRect(0, 0, W, H);
+      let m0 = 60 + (((S.key % 12) + 12) % 12);
+      if (m0 > 67) m0 -= 12;
+      let lo = m0 - 6,
+        hi = m0 + 6;
+      runs.forEach(r2 => {
+        lo = Math.min(lo, Math.floor(r2.m) - 1);
+        hi = Math.max(hi, Math.ceil(r2.m) + 1);
+      });
+      const span = Math.max(12, hi - lo),
+        rh = H / span;
+      X.fillStyle = 'rgba(243,230,208,.16)';
+      for (let s = 0; s <= STEPS; s += 4) X.fillRect((s / STEPS) * W, 0, s % 16 === 0 ? 2 : 1, H);
+      runs.forEach(r2 => {
+        X.fillStyle = '#e9b949';
+        const y = (hi - Math.round(r2.m)) * rh;
+        X.beginPath();
+        X.roundRect((r2.s / STEPS) * W + 1, y + 1, Math.max(4, (r2.n / STEPS) * W - 2), Math.max(3, rh - 2), 3);
+        X.fill();
+      });
+      X.fillStyle = 'rgba(8,2,16,.35)';
+      X.fillRect((cur / STEPS) * W, 0, W - (cur / STEPS) * W, H);
+      X.fillStyle = 'rgba(255,255,255,.85)';
+      X.fillRect((cur / STEPS) * W, 0, 2, H);
+    };
+    const liveStop = () => {
+      if (live.timer) clearInterval(live.timer);
+      live.timer = 0;
+    };
+    const liveGo = (t0, tS) => {
+      live.tS = tS;
+      liveStop();
+      live.timer = setInterval(liveDraw, 180);
+      liveDraw();
+    };
+    /* §30: the arrows' readout — how far this take now sits from as-hummed */
+    const mvVal = el('p', 'humval', 'AS YOU HUMMED IT');
+    mvVal.hidden = true;
+    humMvSay = () => {
+      const parts = [];
+      if (humOff.t) {
+        const bt = Math.abs(humOff.t) / 4,
+          bs = bt === 0.5 ? '½' : bt === 1.5 ? '1½' : bt === 2.5 ? '2½' : String(bt);
+        parts.push(bs + (bt === 1 ? ' BEAT' : ' BEATS') + (humOff.t > 0 ? ' LATE' : ' EARLY'));
+      }
+      if (humOff.p)
+        parts.push(Math.abs(humOff.p) + (Math.abs(humOff.p) === 1 ? ' STEP' : ' STEPS') + (humOff.p > 0 ? ' UP' : ' DOWN'));
+      mvVal.textContent = parts.length ? parts.join(' · ') : 'AS YOU HUMMED IT';
+    };
     const showTakes = () => {
       tk.innerHTML = '';
       tk.hidden = takes.length < 2;
@@ -644,6 +821,8 @@ function humSheet(part, o) {
         }
         busy = true;
         rb.textContent = '■ STOP';
+        liveReset();
+        rollCv.hidden = false;
         try {
           if (S.playing) stop();
           await voxGuided(
@@ -651,6 +830,7 @@ function humSheet(part, o) {
             ball,
             (buf, cancelled, segs) => {
               busy = false;
+              liveStop();
               rb.textContent = '🎤 AGAIN';
               if (cancelled) {
                 st.textContent = 'Cancelled. Tap HUM to try again.';
@@ -706,6 +886,7 @@ function humSheet(part, o) {
               put(takes[pick]);
               showTakes();
               tools.hidden = false;
+              mvVal.hidden = false;
               mixRow.hidden = p !== 'bass';
               st.textContent =
                 (takes.length > 1
@@ -724,10 +905,12 @@ function humSheet(part, o) {
               if (!S.playing) start();
             },
             BARS,
-            3
+            3,
+            { chunk: liveChunk, times: liveGo }
           );
         } catch (e) {
           busy = false;
+          liveStop();
           rb.textContent = '🎤 HUM';
           st.textContent = 'The microphone is blocked here.';
         }
@@ -812,20 +995,28 @@ function humSheet(part, o) {
       };
     mixRow.hidden = true;
     mixDraw();
+    const move = (dt, dp) => {
+      humMove(p, dt, dp);
+      humOff.t += dt;
+      humOff.p += dp;
+      humMvSay();
+    };
     tools.append(
-      btn('◂', () => humMove(p, -2, 0)),
-      btn('▸', () => humMove(p, 2, 0)),
-      btn('▲', () => humMove(p, 0, 1)),
-      btn('▼', () => humMove(p, 0, -1)),
+      btn('◂', () => move(-2, 0)),
+      btn('▸', () => move(2, 0)),
+      btn('▲', () => move(0, 1)),
+      btn('▼', () => move(0, -1)),
       raw
     );
     b.append(
       el('h2', '', p === 'bass' ? 'HUM YOUR BASSLINE' : 'HUM YOUR HOOK'),
       st,
       ball,
+      rollCv,
       tk,
       mixRow,
       tools,
+      mvVal,
       row(
         rb,
         ...(p === 'lead' ? [fb] : []),
@@ -836,14 +1027,12 @@ function humSheet(part, o) {
           if (typeof mineSheet === 'function') mineSheet(p, 'write');
           if (!S.playing) start();
         }),
-        btn(
-          '▶ PLAY LOOP',
-          () => {
-            ensureAudio();
-            if (!S.playing) start();
-          },
-          'gold'
-        )
+        /* Phase 7 (§29): ONE gold button at a time — the record button is the gold one here;
+           PLAY LOOP is an ordinary button now */
+        btn('▶ PLAY LOOP', () => {
+          ensureAudio();
+          if (!S.playing) start();
+        })
       )
     );
     /* v1.454 from the start screen: straight in, no extra tap */

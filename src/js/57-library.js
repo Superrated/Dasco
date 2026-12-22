@@ -24,9 +24,6 @@ function libSheet(tab, after) {
   S.libMore = null;
   libDraw(tab, after);
 }
-function crateSheet() {
-  libSheet('grooves');
-}
 function loopSheet(after) {
   libSheet('loops', after);
 }
@@ -110,6 +107,9 @@ async function auGet(id) {
     return null;
   }
 }
+/* UI audit Phase 5 (2026-12-21): while a one-tap save's UNDO window is open, the entry it
+   would restore keeps its audio — the sweep must not eat what UNDO still points at */
+let SAVE_KEEP = null;
 /* forget audio no saved groove points at any more */
 async function auSweep() {
   try {
@@ -120,6 +120,7 @@ async function auSweep() {
         (x.au.vox || []).forEach(v => v && used.add(v));
       }
     });
+    if (SAVE_KEEP) SAVE_KEEP.forEach(id => used.add(id));
     const db = await smpDB(),
       t = db.transaction('audio', 'readwrite'),
       st = t.objectStore('audio'),
@@ -237,15 +238,41 @@ function grooveApply(x) {
   setTimeout(() => {
     if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
   }, 0);
-  Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(st) : st);
+  Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(knobV2(st)) : knobV2(st));
+  /* A/B PATTERNS: a loaded groove always lands on pattern A — the pattern context is
+     session state and must never claim B is live over a freshly loaded A. The pattern
+     object itself is resolved from the SAVE, not from whatever groove was on screen:
+     a save with patB keeps it (Object.assign above); a save without one either carries
+     old-model pair payloads — read forward: the object is synthesised around them,
+     born 'dealt' (saved-groove compatibility is suspended in general; this keeps those
+     songs' B playing) — or it has no B at all, and a stale patB must not survive. */
+  if (typeof pbResetCtx === 'function') pbResetCtx();
+  if (st.patB == null && typeof pbPayload === 'function') {
+    if (pbPayload('lead') || pbPayload('hstr'))
+      S.patB = { born: 'dealt', aSig: typeof vlASig === 'function' ? vlASig('lead') : '' };
+    else S.patB = null;
+  }
+  /* UI audit Phase 8 (2026-12-22): MINE sounds that travelled with the groove join this
+     phone's library (ones already here by name stay as they are) */
+  if (st.mysnd)
+    try {
+      mysndMerge(st.mysnd);
+    } catch (e) {
+      quiet(e);
+    }
   /* 2026-12-15 a groove saved before the dealt snapshot existed carries none: the previous
      groove's snapshot must not linger, or its gold would be measured against the wrong card */
   if (st.dealt == null) delete S.dealt;
   if (st.boothComp == null) delete S.boothComp; /* same rule for the booth's comp map: a groove without one must not inherit the last groove's */
+  /* 2026-12-22: a groove saved while the shape-fill memo lived on the player carries _sf (the
+     WeakMap serialised as {}); the memo has moved out of the saved state, so the field is dead —
+     drop it rather than let it ride along and be saved again */
+  if (S.players) for (const q in S.players) if (S.players[q]) delete S.players[q]._sf;
   if (st.bpmSet == null) S.bpmSet = true; /* an older groove's tempo is its own: it loads as a hand-set tempo, never re-dealt */
   /* v1.005: grooves saved before chordsSet existed had their chords picked (a groove is saved from the walk) */ S.chordsSet =
     st.chordsSet !== false;
   S.loopName = x.name;
+  evoMigrate(); /* v1.979 an old DRIFT setting becomes the FILTER LFO lane */
   applyScale();
   refreshB();
   setTempoNodes();
@@ -432,7 +459,7 @@ async function libItems(tab) {
       ['drums', 'BEAT'],
       ['perc', 'PERC'],
       ['chank', 'GUITAR'],
-      ['hstr', 'STRINGS']
+      ['hstr', 'ANSWER']
     ].forEach(([p, w]) => {
       const L = mineOwn(p).filter(O => !O.del);
       L.forEach(O =>
@@ -736,6 +763,41 @@ async function libDraw(tab, after) {
     nav.push(btn('CLOSE', () => libClose(after)));
     b.append(row(...nav));
   });
+}
+/* UI audit Phase 5 (2026-12-21): after the first save (the sheet, where the groove gets your
+   name) SAVE saves at once — one tap — and the toast offers UNDO. UNDO puts the saved copy
+   back exactly as it was before the tap (same entry, same place in the list, same audio:
+   SAVE_KEEP holds its audio ids against the sweep while the toast is up). The groove on
+   screen is not touched; the autosave keeps its own rhythm underneath. Returns false when
+   there is no named save yet, so the caller opens the naming sheet instead. */
+function grooveQuickSave() {
+  const name = S.loopName,
+    L = crateList(),
+    i = L.findIndex(x => x.name === name);
+  if (!name || i < 0) return false;
+  const before = JSON.parse(JSON.stringify(L[i]));
+  SAVE_KEEP = new Set();
+  if (before.au) {
+    if (before.au.loop) SAVE_KEEP.add(before.au.loop);
+    (before.au.vox || []).forEach(v => v && SAVE_KEEP.add(v));
+  }
+  crateSave(name);
+  toastAct(
+    'Saved "' + name + '" ·',
+    'UNDO',
+    () => {
+      const L2 = crateList().filter(x => x.name !== name);
+      L2.splice(Math.min(i, L2.length), 0, before);
+      crateWrite(L2);
+      SAVE_KEEP = null;
+      saveBtnDraw();
+      toast('Save undone — "' + name + '" is as it was.');
+    },
+    () => {
+      SAVE_KEEP = null;
+    }
+  );
+  return true;
 }
 /* MENU → SAVE THIS GROOVE */
 function grooveSaveSheet() {

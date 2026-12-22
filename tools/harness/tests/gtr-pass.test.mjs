@@ -1,7 +1,8 @@
 /* GUITAR MIGRATION (50k-gtrpass.js gtrPassStroke): the guitar pass judges every tone of a dealt stroke at every step
    it rings. Covering tests: a ring held over a change is muted at the change, a chop is not, an illegal attack steps
-   onto a spelled tone, a pushed stroke is an anticipation, the gates, the flag identity, and the two saved grooves
-   the TODAY items replay (note-judging tests use saved grooves, never fresh deals). Plain Node, no audio. */
+   onto a spelled tone, a pushed stroke is an anticipation, the gates, and the two saved grooves the TODAY items
+   replayed (the items are deleted with GTRPASS_OLD in CLEANUP STAGE 2; the grooves still pin the pass's verdicts).
+   Note-judging tests use saved grooves, never fresh deals. Plain Node, no audio. */
 import assert from 'node:assert/strict';
 import { loadWholeApp, evalIn } from '../harness.mjs';
 import { PLAN_JS } from '../../fastlane/plan.mjs';
@@ -70,52 +71,46 @@ export function register(t) {
 
   t.test('gtr_pass_gates', async () => {
     const { app, a, m } = await prep('oldOnly');
-    assert.equal(call(app, a - 2, [m], 'R', 4, 'GTRPASS_OLD=true;'), null, 'GTRPASS_OLD switches the pass off');
-    assert.equal(evalIn(app, 'gtrPassOn()'), false, 'and the call sites go back to gtrGuard');
-    evalIn(app, 'GTRPASS_OLD=false');
+    assert.equal(evalIn(app, 'typeof GTRPASS_OLD'), 'undefined', 'GTRPASS_OLD is deleted (CLEANUP STAGE 2): the pass is the only path for dealt strokes');
+    assert.equal(evalIn(app, 'typeof gtrPassOn'), 'undefined', 'the call-site switch went with the flag');
     assert.equal(call(app, a - 2, [m], 'g', 4), null, 'a ghost scratch is never judged');
     assert.equal(evalIn(app, `(()=>{KPASSCTX=null;return JSON.stringify(gtrPassStroke(0,[${m}],'R',0.5))})()`), 'null', 'outside a scheduled step');
-    assert.equal(evalIn(app, `(()=>{GTRPASS_OLD=true;tnResetAB();return GTRPASS_OLD})()`), false, 'tnResetAB restores the shipped default');
   });
 
-  /* the saved grooves the TODAY items replay */
+  /* the saved grooves the TODAY items replayed: with the pass the only path (CLEANUP STAGE 2) the plan is
+     captured once — with the items' own build state pinned, as tnSetup pinned it — and the verdicts pinned */
   const saved = async (id, pre = '') => {
     const base = await loadWholeApp();
     const snap = evalIn(base, `JSON.stringify(TODAY_GROOVES[${JSON.stringify(id)}])`);
-    const plan = async old => {
-      const app = await loadWholeApp();
-      evalIn(app, `GTRPASS_OLD=${old};EIGHT_OLD=true;SPREAD_OLD=true;HARM_OLD=true`); /* and its chords (tnSetup pins HARM_OLD too) */ /* and its registers (tnSetup pins SPREAD_OLD too) */ /* the item's groove plays its bars as when it was built (tnSetup pins EIGHT_OLD for every older item) */
-      const js = pre ? PLAN_JS(snap).replace('NOTE_ONLY=true;', 'NOTE_ONLY=true;' + pre) : PLAN_JS(snap);
-      return JSON.parse(evalIn(app, js));
-    };
-    const [o, n] = [await plan(true), await plan(false)];
+    const app = await loadWholeApp();
+    evalIn(app, `EIGHT_OLD=true;SPREAD.keys.on=SPREAD.hstr.on=SPREAD.bass.on=false;HARM_OLD=true`); /* and its chords (tnSetup pins HARM_OLD too) */ /* and its registers (tnSetup pins SPREAD_OLD too) */ /* the item's groove plays its bars as when it was built (tnSetup pins EIGHT_OLD for every older item) */
+    const js = pre ? PLAN_JS(snap).replace('NOTE_ONLY=true;', 'NOTE_ONLY=true;' + pre) : PLAN_JS(snap);
+    const N = JSON.parse(evalIn(app, js));
     const d = 60 / JSON.parse(snap).bpm / 4;
-    const rows = (N, f) => N.notes.filter(f).map(x => [x[0], x[5], x[3], Math.round(((x[2] - x[1]) / d) * 10) / 10]);
-    const diff = (A, B) => { const s = new Set(B.map(String)); return A.filter(x => !s.has(String(x))); };
-    const g = x => x[0] === 'chank', ng = x => x[0] !== 'chank';
-    return { gOut: diff(rows(o, g), rows(n, g)), gIn: diff(rows(n, g), rows(o, g)), oOut: diff(rows(o, ng), rows(n, ng)), oIn: diff(rows(n, ng), rows(o, ng)) };
+    const rows = f => N.notes.filter(f).map(x => [x[0], x[5], x[3], Math.round(((x[2] - x[1]) / d) * 10) / 10]);
+    return { g: rows(x => x[0] === 'chank'), o: rows(x => x[0] !== 'chank') };
   };
   t.test('gtr_pass_saved_groove_1077984_the_ring_stops_on_the_one', async () => {
     const r = await saved('g1077984');
-    assert.deepEqual(r.gOut.map(x => [x[1], x[2], x[3]]), [[14, 58, 4], [14, 61, 4], [78, 58, 4], [78, 61, 4]], 'old: the rings last four steps');
-    assert.ok(r.gIn.length === 4 && r.gIn.every((x, i) => x[1] === r.gOut[i][1] && x[2] === r.gOut[i][2] && x[3] >= 1.9 && x[3] <= 2.2), 'new: the same tones, muted at the bar line');
-    assert.deepEqual([r.oOut, r.oIn], [[], []], 'every other part is note-identical');
+    const rings = r.g.filter(x => x[1] === 14 || x[1] === 78);
+    assert.deepEqual(rings.map(x => [x[1], x[2]]), [[14, 58], [14, 61], [78, 58], [78, 61]], 'the rings strike their tones at the last 8th of bars 1 and 5');
+    assert.ok(rings.every(x => x[3] >= 1.9 && x[3] <= 2.2), 'muted at the bar line (~2 steps) — the old path let them ring four');
   });
   t.test('gtr_pass_saved_groove_1141336_the_other_parts_stop_dodging', async () => {
     const r = await saved('g1141336');
-    assert.deepEqual(r.gOut.map(x => [x[1], x[2], x[3]]), [[30, 60, 4], [30, 63, 4], [94, 60, 4], [94, 63, 4]]);
-    assert.ok(r.gIn.every(x => x[3] >= 1.9 && x[3] <= 2.1) && r.gIn.length === 4, 'the ring is muted at the change');
-    assert.deepEqual(r.oOut.filter(x => x[0] === 'lead').map(x => [x[1], x[2]]), [[33, 84], [97, 84]], 'old: the hook lands a tone low');
-    assert.deepEqual(r.oIn.filter(x => x[0] === 'lead').map(x => [x[1], x[2]]), [[33, 86], [97, 86]], 'new: the hook lands where it aimed');
-    assert.deepEqual(r.oIn.filter(x => x[0] === 'keys').map(x => [x[1], x[2]]), [[32, 60], [96, 60]], 'new: the keys keep their chord tone');
+    const rings = r.g.filter(x => x[1] === 30 || x[1] === 94);
+    assert.deepEqual(rings.map(x => [x[1], x[2]]), [[30, 60], [30, 63], [94, 60], [94, 63]]);
+    assert.ok(rings.every(x => x[3] >= 1.9 && x[3] <= 2.1), 'the ring is muted at the change');
+    assert.deepEqual(r.o.filter(x => x[0] === 'lead' && (x[1] === 33 || x[1] === 97)).map(x => [x[1], x[2]]), [[33, 86], [97, 86]], 'the hook lands where it aimed (the old path dodged a tone low)');
+    assert.deepEqual([...new Set(r.o.filter(x => x[0] === 'keys' && x[2] === 60 && (x[1] === 32 || x[1] === 96)).map(x => x[1]))], [32, 96], 'the keys keep their chord tone');
   });
   t.test('gtr_pass_a_locked_guitar_is_never_judged', async () => {
     const r = await saved('g1077984', 'S.players.chank.lock=true;');
-    assert.deepEqual([r.gOut, r.gIn, r.oOut, r.oIn], [[], [], [], []], 'locked: both flag arms play the same notes');
+    assert.deepEqual(r.g.filter(x => x[1] === 14 || x[1] === 78).map(x => [x[1], x[2], x[3]]), [[14, 58, 4], [14, 61, 4], [78, 58, 4], [78, 61, 4]], 'locked: the rings ring out their full four steps — the pass never touches a locked part');
   });
   t.test('gtr_pass_today_items', async () => {
     const app = await loadWholeApp();
-    const items = JSON.parse(evalIn(app, `JSON.stringify(TODAY.filter(x=>x.kind==='gtrpass').map(x=>[x.id,x.grv,x.off||null,!!TODAY_GROOVES[x.grv]]))`));
-    assert.deepEqual(items, [['gtr-pass-ring', 'g1077984', 'parked', true], ['gtr-pass-knock', 'g1141336', 'parked', true]] /* 2026-12-18: parked with the rest of the queue (TODAY_NOW), still defined */);
+    assert.deepEqual(JSON.parse(evalIn(app, `JSON.stringify(TODAY.filter(x=>x.kind==='gtrpass').map(x=>x.id))`)), [], 'CLEANUP STAGE 2: the guitar-pass TODAY items are deleted with GTRPASS_OLD — the pass is the only path');
+    assert.deepEqual(JSON.parse(evalIn(app, `JSON.stringify([!!TODAY_GROOVES.g1077984, !!TODAY_GROOVES.g1141336])`)), [true, true], 'their grooves stay in 48d for the other items that replay them');
   });
 }

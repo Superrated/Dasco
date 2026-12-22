@@ -174,7 +174,7 @@ async function backupAll(only) {
         return g + '.wav';
       };
     const meta = {
-        app: 'Disco Dasco',
+        app: 'Groove',
         version: VERSION,
         date: new Date().toISOString(),
         grooves: only ? crateList().filter(x => x.name === only) : crateList(),
@@ -184,6 +184,7 @@ async function backupAll(only) {
               hooks: JSON.parse(localStorage.getItem(MINE_KEY) || '[]'),
               more: JSON.parse(localStorage.getItem(MINE2_KEY) || '{}')
             },
+        sounds: only ? {} : mysndAll() /* UI audit Phase 8: your saved sounds (46k-mysound.js) */,
         ratings: only ? {} : revLoad() /* v1.480 REVIEW ratings (RATE ALL's are gone) */,
         stash: only ? [] : stashAll(),
         loops: [],
@@ -239,7 +240,7 @@ async function backupAll(only) {
     files.push({
       name: 'CREDITS.txt',
       data: enc.encode(
-        'Disco Dasco backup, ' +
+        'Groove backup, ' +
           new Date().toLocaleString() +
           '\n\nSamples from records, with their artists and licences:\n\n' +
           (credits.length ? credits.join('\n') : '(none)') +
@@ -247,8 +248,9 @@ async function backupAll(only) {
       )
     });
     const stamp = new Date().toISOString().slice(0, 10),
-      name = only ? 'disco-dasco-' + safeName(only) + '.zip' : 'disco-dasco-backup-' + stamp + '.zip';
+      name = only ? 'groove-' + safeName(only) + '.zip' : 'groove-backup-' + stamp + '.zip';
     await saveFile(makeZip(files), name);
+    toastHide(); /* FIX BATCH 3: the 'Packing...' toast ends with the job, not with its start timer */
     if (only) {
       sgtSay('Shared "' + only + '" as ' + name + '. Send it on; ☰ MENU → BACKUP → RESTORE on the other phone adds it.');
       return;
@@ -315,6 +317,13 @@ async function restoreFrom(zipBuf, fname, after) {
       })
     );
     mine2Store();
+    /* UI audit Phase 8: your saved sounds come back too (ones you already have stay as they are) */
+    if (meta.sounds)
+      try {
+        n += mysndMerge(meta.sounds);
+      } catch (e) {
+        quiet(e);
+      }
     /* v1.480 REVIEW ratings come back too (old RATE ALL ratings in a backup are words, not records: left out) */
     const R = revLoad();
     Object.entries(meta.ratings || {}).forEach(([k, v]) => {
@@ -385,7 +394,7 @@ async function restoreFrom(zipBuf, fname, after) {
     sgtSay('Restored ' + n + ' things from ' + file.name + '. What you already had stayed as it was.');
     after && after();
   } catch (e) {
-    sgtSay('That file is not a Disco Dasco backup (or it is damaged).');
+    sgtSay('That file is not a Groove backup (or it is damaged).');
   }
 }
 
@@ -604,7 +613,7 @@ function expAcid(kind, len) {
 }
 /* v1.750 the name every file in the pack shares: the groove's name, its tempo and its key */
 function expPrefix() {
-  const base = safeName(S.loopName || '') || 'disco-dasco',
+  const base = safeName(S.loopName || '') || 'groove',
     key = keyLabel().replace(/\s+/g, '').replace('#', 's');
   return base + '-' + S.bpm + 'bpm-' + key;
 }
@@ -803,7 +812,7 @@ function makeAlsXml(o) {
     .join('');
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<Ableton MajorVersion="5" MinorVersion="11.0_433" SchemaChangeCount="3" Creator="Disco Dasco" Revision="">' +
+    '<Ableton MajorVersion="5" MinorVersion="11.0_433" SchemaChangeCount="3" Creator="Groove" Revision="">' +
     '<LiveSet><NextPointeeId Value="' +
     (id + 100) +
     '"/><OverwriteProtectionNumber Value="1"/>' +
@@ -918,11 +927,21 @@ function exportAllAsk() {
     b.classList.add('smallbox');
     b.append(
       el('h2', '', 'EXPORT'),
-      el(
-        'p',
-        '',
-        'WHOLE SONG: the mix, the MIDI notes with sections and a chord guide, an info file, and project files for Ableton Live and Reaper. 8-BAR LOOP: the same, with a WAV per part (stems) always in. Every WAV is 48 kHz / 24-bit with the tempo inside it, so the parts land on the grid in Live and FL Studio. It renders faster than real time; if your phone cannot do that, it records in real time instead.'
-      ),
+      /* UI audit Phase 4: the export sheet's help is two lines; the rest sits behind ⓘ DETAILS */
+      el('p', '', 'Song: mix + MIDI + Live/Reaper project. Loop: the same plus one WAV per part.'),
+      (() => {
+        const d = el('details', 'expdet'),
+          sm = el('summary', '', 'ⓘ DETAILS');
+        d.append(
+          sm,
+          el(
+            'p',
+            '',
+            'The song export also carries an info file and the MIDI notes with sections and a chord guide. Every WAV is 48 kHz / 24-bit with the tempo inside it, so the parts land on the grid in Live and FL Studio. It renders faster than real time; if your phone cannot do that, it records in real time instead.'
+          )
+        );
+        return d;
+      })(),
       stSeg,
       el(
         'p',
@@ -1033,7 +1052,7 @@ async function exportPack(taps, t0, len, kind) {
   }
   EXP_SCORE = score ? score.stats : null;
   const info =
-    'Disco Dasco ' +
+    'Groove ' +
     VERSION +
     ' export\n' +
     new Date().toLocaleString() +
@@ -1097,7 +1116,7 @@ async function exportPack(taps, t0, len, kind) {
   if (tabs) files.push(fileOf('tabs.pdf', tabs.pdf), fileOf('tabs.txt', enc.encode(tabs.txt)));
   if (score) files.push(fileOf(P + '-leadsheet.musicxml', enc.encode(score.xml)));
   const readme =
-    'Disco Dasco export — ' +
+    'Groove export — ' +
     P +
     '\n' +
     'Tempo ' +
@@ -1185,12 +1204,22 @@ function vocalPackAsk() {
     b.classList.add('smallbox');
     b.append(
       el('h2', '', '📦 VOCAL PACKAGE'),
-      el('p', '', 'One zip to send the hook out to be sung — by a singer, or by you:'),
-      el('p', '', '· BACKING.wav — the whole groove to sing over'),
-      el('p', '', '· GUIDE-hook.wav — the hook melody on its own, to copy'),
-      el('p', '', '· the groove as MIDI — the HOOK track is the melody, chords included'),
-      el('p', '', '· LYRICS.txt — the line on each pad, part by part'),
-      el('p', '', '· your own takes as WAV — your voice, exactly as you recorded it'),
+      /* UI audit Phase 4: two lines up front; the per-file list sits behind ⓘ DETAILS */
+      el('p', '', 'One zip to send the hook out to be sung — by a singer, or by you.'),
+      el('p', '', 'In the zip: the backing, the hook guide, the MIDI, the lyrics and your takes.'),
+      (() => {
+        const d = el('details', 'expdet'),
+          sm = el('summary', '', 'ⓘ DETAILS');
+        d.append(
+          sm,
+          el('p', '', '· BACKING.wav — the whole groove to sing over'),
+          el('p', '', '· GUIDE-hook.wav — the hook melody on its own, to copy'),
+          el('p', '', '· the groove as MIDI — the HOOK track is the melody, chords included'),
+          el('p', '', '· LYRICS.txt — the line on each pad, part by part'),
+          el('p', '', '· your own takes as WAV — your voice, exactly as you recorded it')
+        );
+        return d;
+      })(),
       el('p', 'minehint', 'It renders the groove (8 bars) and packs the stems too: about ' + mb + ' MB.'),
       btn(
         '⬇ MAKE THE PACKAGE',
@@ -1260,7 +1289,7 @@ async function exportVoxPack() {
   for (const [t, , , nm] of chords) if (t >= t0 && t < t0 + len && prog[prog.length - 1] !== nm) prog.push(nm);
   const roleName = i => ({ hook: 'LEAD', answer: 'ANSWER', drop: 'CHANT', break: 'SPOKEN', intro: 'INTRO', every: 'EXTRA' })[voxRole(i)] || 'EXTRA';
   let lyr =
-    'DISCO DASCO — LYRICS FOR THE SINGER\n' +
+    'GROOVE — LYRICS FOR THE SINGER\n' +
     P +
     '\nTempo ' +
     S.bpm +
@@ -1277,7 +1306,7 @@ async function exportVoxPack() {
   if (!S.vox.some(v => v.buf)) lyr += '\nNo takes are recorded yet: every part above is open. Sing them from the GUIDE melody.\n';
   files.push(fileOf('LYRICS.txt', enc.encode(lyr)));
   const readme =
-    'Disco Dasco — VOCAL PACKAGE\n' +
+    'Groove — VOCAL PACKAGE\n' +
     P +
     '\nTempo ' +
     S.bpm +
@@ -1308,7 +1337,7 @@ async function exportVoxPack() {
     'One DRY WAV per part (no reverb, no echo), the full length of the backing, starting exactly at bar 1 — the same start as BACKING.wav.\n' +
     '48 kHz / 24-bit if you can; a clean 44.1 kHz file works too.\n\n' +
     'PUT IT IN THE SONG\n' +
-    'In Disco Dasco, open the VOCALS step, tap a free pad, then GET and load the file. Set the pad role to the part (LEAD / ANSWER / CHANT / SPOKEN) and it plays inside the arrangement.\n\n' +
+    'In Groove, open the VOCALS step, tap a free pad, then GET and load the file. Set the pad role to the part (LEAD / ANSWER / CHANT / SPOKEN) and it plays inside the arrangement.\n\n' +
     'stems/ holds every part of the groove as its own WAV: mute the hook stem when the real vocal goes on top.\n';
   files.push(fileOf('README.txt', enc.encode(readme)));
   const zip = makeZipParts(files);
@@ -1441,7 +1470,7 @@ async function exportFast(kind, clip) {
               ...(SMP ? [['loop', M.smpOut]] : [])
             ]
       ).filter(x => x[1]);
-    const mg = M.master.gain.value;
+    const mg = masterGainWant(); /* not M.master.gain.value: the offline engine's ramp has not run yet */
     taps = src.map(([n, node]) => {
       if (n !== 'mix') {
         const g = G(mg);
@@ -1606,7 +1635,7 @@ function exportSlow(kind) {
             ]
       ).filter(x => x[1]);
     /* stems are tapped before the master volume: give them the same volume so they don't clip and add up like the mix */ const mg =
-        M.master.gain.value,
+        masterGainWant(),
       NF = Math.round(len * sr),
       taps = src.map(([n, node]) => {
         if (n !== 'mix') {
@@ -1907,7 +1936,7 @@ function exportDone(zip, name, mix, lv, mixName) {
       try {
         const f = new File([blob], nm, { type: blob.type || 'application/octet-stream' });
         if (navigator.canShare && navigator.canShare({ files: [f] })) {
-          await navigator.share({ files: [f], title: 'Disco Dasco' });
+          await navigator.share({ files: [f], title: 'Groove' });
           msg.textContent = 'Shared.';
         } else msg.textContent = 'Sharing files is not possible in this browser. Use SAVE.';
       } catch (e) {

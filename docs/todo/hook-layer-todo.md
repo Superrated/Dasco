@@ -1,5 +1,15 @@
 # Hook layer to-do
 
+- [ ] 2026-12-21 beta v2.038 ONE EDITOR batch: STAYS / ⇅ RIDES per pattern and per note in the hook writer, note names on the keys. Bass/strings per-note ride still to do.
+
+- [ ] 2026-12-21 beta v2.034 STAYS / RIDES engine batch 1 (`RIDES_OLD`): TODAY stays-riff-f156-french, stays-chop-f167-italo wait for Wim's ear. Batch 2: the one editor (STAYS/RIDES per note, pin retired).
+
+- [ ] 2026-12-20 HOOK GRAMMAR first ear test (beta v2.009): 6 TODAY items `gram-f124-live-*`, `gram-f125-italo-*`, `gram-f132-french-*`, the best grammar card per family per world (weighted re-rank, `tools/hookgram/out/ranked-weighted-*.json` on main) vs the groove's own premade hook card (OPEN WINDOW, LATE SUMMER, ARCH MOTIF), both through the shape filler (`fill: true`), same sound. Cards in `src/js/21c-hook-gram.js` (HOOK_GEN, never dealt). Lane: `docs/handoffs/hook-grammar.md` on main.
+
+- [x] JUNO lane stage 1 (2026-12-20, beta, `docs/handoffs/juno.md`): Juno features on HookVoice (PWM, shared LFO, one ADSR / gate, 4-step HPF, chorus I/II/I+II, filter release) + 3 undealt Juno patches; TODAY `juno-*`.
+- [x] JUNO lane stage 2b (2026-12-20, beta v1.989): TAL reader + 11 hook sounds upgraded from TAL references (`<id>T`), TODAY `juno-up-*`.
+- [ ] JUNO lane: after the juno-up ratings, winners replace the old values (same ids); then .syx reader and LOAD BANK.
+
 - [x] main v1.964: the hook wanders and the FILTER knob moves the synth voice's own ladder only (both shipped, flags deleted); the shape filler stays off (`SHAPEFILL_ON`), the records-judged hook deal stays on (3 of 4 slight).
 
 - [x] HOOK GRAMMAR stages 1-2 (2026-12-20, lab only, `tools/hookgram/`): grammar learned from 35 records' hooks + 125 sung melodies, cards via joint sampling + lock-and-slip; filled survivors LIVE 27 / ITALO 40 / HOUSE 43 of 300 (batch 3: 101 / 45 / 65), steps and phrase shape closer to the records except HOUSE's long loop.
@@ -124,3 +134,5 @@
 - [x] 2026-12-18 beta v1.951, RECORD FIT HOOK OCTAVES (`HOOKOCT_OFF`, `hookOctAuto` 42-voices.js): a hook without a double plays itself an octave up (down from C5), level-matched, audio only. TODAY hookoct-f14-italo, hookoct-f24-french. If kept: move to the deal (applyCard) so TWEAK DOUBLED NO works again.
 
 - [x] 2026-12-19 beta v1.961, RECORD FIT ON THE HOOK DEAL (`RFIT_HOOK_OFF`, 47g-rfit-hook.js): the dealer plans its best 8 hook cards silently with the band and lets the corpus judge move their rank (w 6). Shown cards' judge mean 0.57 -> 0.67; lab hook clash median 9.3 -> 5.1 %. TODAY rfhook-live / -boogie / -italo / -french. Check on the A56 that the hook step does not stutter while the band plays.
+
+- 2026-12-20 SOUND BANKS stage 1 (beta v1.993): hook sounds are entries in `src/js/44f-entries.js` (`SND`); edit a hook sound there (patch values, trim, partner, layer, oct, perf profile). Next: the HOOK bank list (stage 2, `docs/handoffs/sound-banks.md`).

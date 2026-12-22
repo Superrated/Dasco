@@ -47,7 +47,7 @@ function smpSSGet(rev, semi) {
   if (!SMP || !ssOk() || !smpKeep()) return null;
   const src = SMP.buf,
     want = smpSpan(),
-    sm = Math.round(semi * 4) / 4,
+    sm = Math.round(semi * 20) / 20 /* 5 cents (was a quarter semitone): the tuning pull of FIT TO THE CHORDS is in 10-cent steps */,
     key = want.toFixed(3) + '|' + sm;
   if (!SMP.ss || SMP.ss.src !== src) SMP.ss = { src, m: new Map() };
   const hit = SMP.ss.m.get(key);

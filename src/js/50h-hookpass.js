@@ -54,9 +54,10 @@
    device — a stayed hook is the home key's, not the sounding chord's)
    keep their v1.893 behaviour exactly, chordFix included: leadNote only
    dispatches the pass for the following/reshaping population chordFix
-   used to guard. HOOKPASS_OLD switches the pass off and restores both
-   retired mechanisms; with it set, the hook path is v1.893's, note for
-   note. Emissions outside a scheduled step (MINE previews, tasters) never
+   used to guard. CLEANUP STAGE 2 (2026-12-20): HOOKPASS_OLD and the two
+   retired mechanisms it restored (hookReshape's judgement in hookPitchOf,
+   chordFix at the lead funnel) are deleted — the pass is the only hook
+   path for the following/reshaping population. Emissions outside a scheduled step (MINE previews, tasters) never
    see the pass: schedStep arms HPASSCTX for exactly the step it schedules
    and advance() clears it, the step-2 pattern.
 
@@ -99,7 +100,6 @@
        judged steps, ×0.5 on the warm frenchfilter and ×0.35 on
        glasskeys) from its post-polish base, through hookCutSync(), the
        patchCutSync() pattern. */
-let HOOKPASS_OLD = false;
 let HOOKDOWN_OLD = false;
 /* the step being scheduled right now ({v: absolute step, t: its time, d:
    step seconds}); armed by schedStep after setCi, cleared by advance() —
@@ -173,7 +173,7 @@ function hpassNeighbourAt(tX, m) {
    Deterministic: no dice are drawn here, so a flag flip never shifts a
    deal's random stream. */
 function hookPassSegs(t, m, len, op) {
-  if (HOOKPASS_OLD || !HPASSCTX || !isFinite(m)) return null;
+  if (!HPASSCTX || !isFinite(m)) return null;
   if (!mayAlterPat('lead')) return null; /* a locked / MINE-owned lead part is never judged */
   if (!mayAlter(op)) return null; /* an op carrying fix/anch/lock itself is user material */
   const ev = op && op.ev;
@@ -191,6 +191,12 @@ function hookPassSegs(t, m, len, op) {
   const e0 = chordAt(s0);
   if (!e0 || e0.ci == null) return null;
   if (t < HPASSLINE.t - 0.05) HPASSLINE = { t: -9, m: null, ok: false }; /* a new pass restarts the line */
+  /* FUN FIRST (50n-mutate.js): a registered MUTATE accident is the player's, not a fault — the pass
+     stands down for exactly that emission and the line settles on it like any written tone */
+  if (typeof mutRegistered === 'function' && mutRegistered('lead', s0, m)) {
+    HPASSLINE = { t, m, ok: true, s: s0 };
+    return null;
+  }
   const prev = HPASSLINE.m,
     prevOk = HPASSLINE.ok && prev != null && s0 - HPASSLINE.s <= 16;
   const lastA = Math.ceil(s0 + L) - 1; /* the last step the tone sounds in */

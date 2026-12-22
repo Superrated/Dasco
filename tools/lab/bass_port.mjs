@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-/* EVERY BASS LINE IN EVERY SCALE AND PROGRESSION (bass card lane, 2026-12-18; Wim's rule: every card must sound good in all
+/* FINISHED STUDY: the library as it was and bassPatSet were removed 2026-12-20 (CLEANUP); run it on a checkout from
+   before that (git log -- data/patterns.json).
+   EVERY BASS LINE IN EVERY SCALE AND PROGRESSION (bass card lane, 2026-12-18; Wim's rule: every card must sound good in all
    scales and chord progressions). Each BASS_LIB line (both libraries: as it was, BASSPAT_OLD = true, and as rewritten) is
    put on a fixed drums + bass bed in each of the six scales over several progressions per world (dealt the way the chord
    cards deal them, vibePick), planned for 8 bars, and every bass note that SOUNDS is judged by the one legality law

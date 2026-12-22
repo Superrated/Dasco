@@ -218,13 +218,13 @@ const GEN = {
     /* ITALO AIR (2026-12-18, Wim: "fix ITALO air"): ITALO's 8th-note pump lines played every 8th as a 16th, so the bass
        was silent on half the bar (bs_rest ~50% in those lines, records 25%; tools/lab/board.sh). In ITALO a dealt pulse
        note (a 16th followed by the next note one 8th later) holds for a dotted 16th: the same notes, a fuller pump.
-       BASSAIR_OFF = as before; reset by tnResetAB. */
-    if (!(sp && sp.own) && !BASSAIR_OFF && typeof worldId === 'function' && worldId() === 'italo')
+       A repeated note stays clipped (Wim's ear, v1.939). */
+    if (!(sp && sp.own) && typeof worldId === 'function' && worldId() === 'italo')
       for (let s = 0; s < p.length; s++) {
         const e = p[s],
           nx = p[(s + 2) % p.length];
         if (!e || e.ghost || (e.len || 1) > 1 || p[(s + 1) % p.length] || !nx) continue;
-        if (!BASSAIR_ALL && nx.tone === e.tone && !nx.dn === !e.dn && nx.ap == null) continue; /* a repeat stays clipped */
+        if (nx.tone === e.tone && !nx.dn === !e.dn && nx.ap == null) continue; /* a repeat stays clipped */
         e.len = BASS_AIR_LEN;
       }
     if (!(sp && sp.own) && !BASSHOLD_OFF) bassHold(p, st);
@@ -385,6 +385,7 @@ const GEN = {
         if (u < 0.24) e.len = Math.max(e.len || 1, Math.min(u < 0.12 ? 3 : 2, gap));
       }
     }
+    if (!(sp && sp.own)) keysOneNotes(p);
     return p;
   },
   lead(seed, d, r) {
@@ -445,6 +446,7 @@ const GEN = {
         if (wc != null) e.wc = wc; /* v1.848 */
         if (fl && fl.includes('a')) e.acc = 1;
         if (fl && fl.includes('k')) e.anch = 1;
+        if (fl && fl.includes('v')) e.ride = 1; /* STAYS / RIDES: this note rides the chords */
         if (fl && fl.includes('s')) e.slide = 1;
         p[s] = e;
       });
@@ -468,7 +470,8 @@ const GEN = {
         if (H.osw) e.fix = 1;
         if (fl && fl.includes('r')) e.r = 1;
         if (fl && fl.includes('k')) e.anch = 1;
-        if (H.auto && H.mode === 'chord' && !e.anch) e.auto = 1; /* v1.846 AUTO ⚓ */
+        if (fl && fl.includes('v') && H.mode === 'chord') e.ride = 1; /* STAYS / RIDES: this note rides the chords */
+        if (H.auto && H.mode === 'chord' && !e.anch && !e.ride) e.auto = 1; /* v1.846 AUTO ⚓ = STAYS */
         if (fl && fl.includes('g')) e.g = 1;
         if (fl && fl.includes('s')) e.slide = 1;
         if (fl && fl.includes('a')) e.acc = 1;
@@ -503,7 +506,7 @@ const GEN = {
   },
   hstr(seed, d, r) {
     if (spec('hstr') && spec('hstr').fromBass) return strFromBass(); /* v1.462 made from the bassline */
-    if (spec('hstr') && spec('hstr').fromHook) return strFromHook(spec('hstr').fromHook, r, spec('hstr').space); /* made from the hook */
+    if (spec('hstr') && spec('hstr').fromHook) return strFromHookOwn(spec('hstr').fromHook, r, spec('hstr').space); /* made from the hook (its own layer's hook, stage 2) */
     {
       const so = spec('hstr');
       if (so && so.ownEv) {
@@ -783,10 +786,8 @@ function parseBass(line, d, ceil) {
     }
     if (f.includes('n')) e.nx = 1;
     if (f.includes('a')) e.anch = 1; /* ANCHOR (editor v2): this note holds its home pitch while the chords move */
-    /* THE BASS CARD REWRITE (2026-12-18): k = a SAFE pin in a card — the note holds its home pitch while the chords move
-       and moves only where it would rub, on any beat (e.kp: autoPin judges it as a strong beat). BASSPIN_OFF = an
-       ordinary note that follows the chord (the TODAY A/B of the pinned pump) */
-    if (f.includes('k') && !e.anch && typeof BASSPIN_OFF !== 'undefined' && !BASSPIN_OFF) e.auto = e.kp = 1;
+    /* THE BASS CARD REWRITE (2026-12-18): k marked a pin in a card; the pinned pump lost Wim's ear, so a k note is an
+       ordinary note that follows the chord */
     if (wcT && /^c\d+$/.test(wcT)) e.wc = +wcT.slice(1); /* v1.848 the chord it was written over */
     if (f.includes('d')) e.dn = 1; /* v1.812 CLOSE BASS: this note an octave down (a fifth or seventh BELOW the root) */
     const dg = /[1-9]/.exec(f);
@@ -1326,8 +1327,100 @@ function toggleArp() {
   saveSoon();
 }
 
+/* ---------- CHORDS BATCH 2 stage B, SINGLE NOTES (KONE_OFF; 2026-12-19, docs/handoffs/chords-batch2.md) ----------
+   On records about 36 % of the keys' hits are one or two notes (54-70 % in the arp worlds); Dasco wrote none (0.1-0.3 %
+   1-note groups at every layer of the path: no library figure, generator or voicing wrote one). A one-note hit is
+   marked e.one: it plays the top voice of the chord as it would sound (keysNote keeps the top note after the funnel).
+     ITALO (and its cosmic pack): the top voice alone on the empty 8th-grid 16ths between two chords of a bar, up to two
+     a bar (e.fill: it rests where the hook plays a note, and the hook's dodge ignores it).
+     LIVE: half the stab cards (by the player's own seed, so a groove keeps its figure) answer their chords with the top
+     note alone: every second off-8th hit of a bar (the 2nd and 4th) plays a single note, the rest stay chords.
+   Dealt library rhythms only (never a card you wrote). Read in GEN.keys: the stored pattern carries it. */
+let KONE_OFF = true; /* v1.979 Wim's ear (docs/listening/today-2026-12-19-v1.978-chords.txt): ITALO same, LIVE chords only slightly: off by default */
+const KONE = { max: 2 };
+function keysOneNotes(p) {
+  if (KONE_OFF || !p || !p.length) return;
+  const w = S.world,
+    hit = s => p[s] && p[s].stab && !p[s].one;
+  if (w === 'italo' || w === 'cosmic') {
+    for (let b = 0; b < p.length; b += 16) {
+      let n = 0;
+      for (let s = b + 2; s < b + 16 && n < KONE.max; s += 2) {
+        if (p[s]) continue;
+        let a = -1;
+        for (let q = s - 1; q >= Math.max(b, s - 3); q--)
+          if (p[q]) {
+            a = q;
+            break;
+          }
+        if (a < 0 || !hit(a) || (p[a].len || 1) > s - a) continue;
+        let z = false;
+        for (let q = s + 1; q < b + 16; q++)
+          if (hit(q)) {
+            z = true;
+            break;
+          }
+        if (!z) continue;
+        p[s] = { len: 1, stab: 1, v: p[a].v, one: 1, fill: 1 };
+        n++;
+      }
+    }
+    return;
+  }
+  if (w !== 'live') return;
+  let h = ((S.players.keys.rs || 1) ^ 0x5bd1e995) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+  if ((h ^ (h >>> 12)) % 2) return;
+  for (let b = 0; b < p.length; b += 16) {
+    let k = 0;
+    for (let s = b + 1; s < b + 16; s += 2) if (hit(s) && k++ % 2 === 1) p[s] = { ...p[s], one: 1, len: 1 };
+  }
+}
 /* interlock and busyness: parts make room for each other; at most 4 busy parts at once */
 const hits = pat => (pat || []).filter(e => e && Object.keys(e).length).length;
+/* ---------- CHORDS BATCH 2 stage B, KEYS DENSITY (KDENS_OFF) ----------
+   The records' keys play a median of 4 hits a bar; balance() thinned dealt stab cards from 4 to 2-3 (any keys part of 9
+   or more hits counted busy, and a thinned part kept only steps 0/4/8/12 and 6/14). Now the keys count as busy only
+   above 4 hits a bar, and when they are thinned they keep at least 4 a bar: the 0/4/8/12 and 6/14 hits first, then
+   the rest back in order (8th-grid hits before the 16ths, a single note last). KDENS_OFF = as before. */
+let KDENS_OFF = false;
+const KDENS = { bar: 4 };
+/* an ITALO in-between single note (e.fill) is an extra that rests under the hook: it never makes the keys busy, and a
+   thinned part drops it first */
+const keysBusy = pat => {
+  const n = (pat || []).filter(e => e && Object.keys(e).length && !e.fill).length;
+  return KDENS_OFF ? n >= BUSY_AT.keys : n > KDENS.bar * Math.max(1, Math.round((pat || []).length / 16));
+};
+function keysThin(pat) {
+  const core = (e, s) => e && !e.fill && (s % 4 === 0 || s % 8 === 6);
+  if (KDENS_OFF) return pat.map((e, s) => (core(e, s) ? e : null));
+  const o = pat.slice();
+  for (let b = 0; b < o.length; b += 16) {
+    const idx = [];
+    for (let s = b; s < Math.min(b + 16, o.length); s++) if (o[s] && Object.keys(o[s]).length) idx.push(s);
+    const keep = new Set(idx.filter(s => core(o[s], s))),
+      rank = s => (o[s].fill ? 3 : o[s].one ? 2 : s % 2 ? 1 : 0);
+    idx
+      .filter(s => !keep.has(s))
+      .sort((a, c) => rank(a) - rank(c) || a - c)
+      .forEach(s => keep.size < KDENS.bar && keep.add(s));
+    idx.forEach(s => !keep.has(s) && (o[s] = null));
+  }
+  return o;
+}
+/* the keys rebuilt from their card on the band as it stands (a TODAY side): GEN, the card's knobs, and the busy-part
+   thinning of the keys alone (balance() with the keys free would also thin the perc and the hook again) */
+function keysRebuild() {
+  const P = S.players.keys;
+  if (!P || !P.spec || P.lock || P.kept) return;
+  if (typeof dropCache === 'function') dropCache('keys');
+  P.pat = GEN.keys(S.seed, P.dens, rng(P.rs));
+  P.patB = makeB('keys');
+  shapeIt('keys');
+  const busy = PL.filter(p => p !== 'drums' && (p === 'keys' ? keysBusy(P.pat) : hits(S.players[p].pat) >= BUSY_AT[p]));
+  if (busy.length > 4 && (KDENS_OFF || keysBusy(P.pat))) P.pat = keysThin(P.pat);
+  dirty();
+}
 const BUSY_AT = { drums: 99, perc: 20, bass: 14, chank: 14, keys: 9, lead: 9, hstr: 5 };
 /* v1.119 SILENT HOOK fix: thinning a busy hook kept only notes on the beat or the third 8th, and a hook written on the off-16ths
    (HIGH WHISTLE, GAP FILLER) lost every note. Now: keep the accents and the first note of every phrase, keep at least half
@@ -1386,12 +1479,16 @@ function balance(pk) {
   /* busyness: thin perc, then keys, then lead until only 4 parts are busy.
      FAULT HUNT 2026-12-15 (mute door 5a): busyness counts the patterns as
      written, mute or not — muting a part must not thin the others. */
-  const busy = () => PL.filter(p => p !== 'drums' && hits(P[p].pat) >= BUSY_AT[p]);
+  const busy = () => PL.filter(p => p !== 'drums' && (p === 'keys' ? keysBusy(P[p].pat) : hits(P[p].pat) >= BUSY_AT[p]));
   for (const p of ['perc', 'keys', 'lead']) {
     if (busy().length <= 4) break;
     if (!free(p)) continue;
     if (p === 'lead') {
       P.lead.pat = thinHook(P.lead.pat);
+      continue;
+    }
+    if (p === 'keys') {
+      if (KDENS_OFF || keysBusy(P.keys.pat)) P.keys.pat = keysThin(P.keys.pat);
       continue;
     }
     P[p].pat = P[p].pat.map((e, s) =>
@@ -1478,7 +1575,7 @@ function makeB(p) {
   /* THE ANSWER STEP (24b-talk.js): bars 5-8 of an answer card end differently from bars 1-4 (home, not open) */
   const ansB = p === 'hstr' && P.spec && ANS_HALF.includes(P.spec.fromHook) && S.players.lead;
   if (ansB && S.players.lead.pat)
-    return strFromHook(P.spec.fromHook, rng(P.rs), P.spec.space, 'B');
+    return strFromHookOwn(P.spec.fromHook, rng(P.rs), P.spec.space, 'B');
   if (B_LIFT[p] && P.pat && P.pat.length) return B_LIFT[p](P.pat, lift, S.bSeed || 0);
   if (p === 'lead' || p === 'hstr') return P.pat;
   const dens = clamp(P.dens + (p === 'perc' ? 0.15 : p === 'drums' ? 0.08 : 0), 0, 1);
@@ -1984,6 +2081,12 @@ function strClassic(st, r) {
 function hookOcc() {
   return talkOcc('lead'); /* the talk map (24b-talk.js): one reading of who speaks where */
 }
+/* STAGE 2: every derivation of a made-from-the-hook answer goes through the pair's own hook
+   (50p-vlayer.js vlDerive: the lead layer that belongs to the answer's layer). Without B
+   layers vlDerive is not there / does nothing, and this is strFromHook on the live hook,
+   exactly as before. */
+const strFromHookOwn = (kind, r, space, half) =>
+  typeof vlDerive === 'function' ? vlDerive(() => strFromHook(kind, r, space, half)) : strFromHook(kind, r, space, half);
 function strFromHook(kind, r, space, half, opt) {
   /* half: 'B' = the version bars 5-8 play (makeB); opt.notes caps an answer phrase (HOLDS, THEN ANSWERS) */
   const o = hookOcc(),
@@ -1994,6 +2097,7 @@ function strFromHook(kind, r, space, half, opt) {
   const isB = half === 'B';
   if (kind === 'hold' || kind === 'trade') return strAnswerMix(kind, rr, isB);
   if (kind === 'shadow') return strShadow(o, isB, [0, 1, 2, 3]);
+  if (kind === 'gram') return strGram(o, rr, isB); /* THE GRAMMAR ANSWERS (21d-hook-gram-live.js) */
   if (STR_HOOK_SEAT.includes(kind)) return strSeat(kind, o, rr, half === 'B');
   if (kind === 'answer') {
     /* CALL AND RESPONSE (Wim, 2026-12-18: the response played by the strings, replacing the long notes ANSWERS played,

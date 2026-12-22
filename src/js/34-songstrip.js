@@ -73,8 +73,8 @@ function tileSky(k, at, cls, plan) {
   let svg = '<svg viewBox="0 0 80 30" preserveAspectRatio="none" aria-hidden="true">';
   P.forEach((b, i) => {
     const base = Math.min(5, b.parts.length),
-      hk = b.hook ? 1 : 0,
-      st = b.strings ? 1 : 0,
+      hk = b.hook || b.vLead ? 1 : 0,
+      st = b.strings || b.vAns ? 1 : 0,
       unit = 30 / 7.4,
       x = (i * 10 + 1.5).toFixed(1);
     let y = 30;
@@ -195,9 +195,12 @@ function songTileFit(g) {
     }
   });
 }
+let tileTapAt = 0,
+  tileTapPos = null; /* UI audit Phase 5: the last tile tap, for the double-tap loop */
 function songTilesBuild() {
   const g = $('#blocks');
   if (!g) return;
+  if (typeof pbPanelDraw === 'function') pbPanelDraw(); /* A/B PATTERNS: the pattern panel rides the board's build */
   g.textContent = '';
   const runs = songRuns(),
     names = runNames(runs),
@@ -230,8 +233,11 @@ function songTilesBuild() {
     /* v1.847 plain words instead of 'level A..D' (Wim's app review: the card text was technical) */
     if (P && P.length && P[0].lvl) say = { A: 'soft', B: 'warmer', C: 'stronger', D: 'full power' }[P[0].lvl] || '';
     if (P && P.length) {
-      const hk = P.filter(x => x.hook).length,
-        st = P.filter(x => x.strings).length,
+      /* a verse bar's B hook / B answer are stamped vLead / vAns (vlStamp, 50p-vlayer.js) and the
+         sequencer sounds them on exactly those flags (50-sequencer.js) — the tile reads the same
+         flags the player does, or a VERSE B tile could never say its hook plays */
+      const hk = P.filter(x => x.hook || x.vLead).length,
+        st = P.filter(x => x.strings || x.vAns).length,
         full = P.reduce((a, x) => a + x.parts.length, 0) / P.length;
       const what =
         hk >= 6 && st >= 6
@@ -262,11 +268,25 @@ function songTilesBuild() {
     for (let q = 0; q < r.n; q++) if (tileChanged(r.at + q)) b.classList.add('bsset');
     if (r.at === S.selAt) b.classList.add('bssel');
     else if (r.k === sel.k) b.classList.add('twin');
+    /* FIX BATCH 3: the looping tile wears the ↻ (style.css .bsloop) — the state lives on the
+       tile itself, not only in the panel under it */
+    if (S.loopBlk && r.at === S.selAt) b.classList.add('bsloop');
     b.addEventListener('click', () => {
       ensureAudio();
+      /* UI audit Phase 5 (2026-12-21): double-tap a tile = loop it (the ↻ LOOP TILE button
+         in the panel stays — the visible way to the same switch) */
+      const now = Date.now(),
+        dbl = S.selAt === r.at && tileTapPos === r.at && now - tileTapAt < 320;
+      tileTapAt = now;
+      tileTapPos = r.at;
       if (S.selAt !== r.at) S.selJ = 0;
       S.selAt = r.at;
       S.selBlk = r.k;
+      if (dbl) {
+        loopBlkToggle();
+        songTilesBuild();
+        return;
+      }
       if (S.playing) songPlaySel();
       else pickBlock(r.k);
       songTilesBuild();
@@ -293,7 +313,9 @@ function songTilesBuild() {
   }
   songTilesTick();
 }
-/* v1.1 the parts a tile plays, as letters: D drums, P perc, B bass, G guitar, C chords, H hook, S strings, L loop, V vocals */
+/* v1.1 the parts a tile plays, as letters: D drums, P perc, B bass, G guitar, C chords, H hook, A answer, S sample, V vocals.
+   A is the answer's letter and S the sample's since the UI audit Phase 1 (2026-12-21) — before that S meant
+   strings, which said the wrong thing next to SAMPLE IT. */
 const TILE_L = [
   ['drums', 'D'],
   ['perc', 'P'],
@@ -301,8 +323,8 @@ const TILE_L = [
   ['chank', 'G'],
   ['keys', 'C'],
   ['lead', 'H'],
-  ['hstr', 'S'],
-  ['smp', 'L'],
+  ['hstr', 'A'],
+  ['smp', 'S'],
   ['vox', 'V']
 ];
 function tileParts(k) {
@@ -316,9 +338,9 @@ function tileParts(k) {
   const any = f => !!(P && P.some(f));
   return TILE_L.filter(([q]) =>
     q === 'lead'
-      ? any(b => b.hook)
+      ? any(b => b.hook || b.vLead)
       : q === 'hstr'
-        ? any(b => b.strings)
+        ? any(b => b.strings || b.vAns)
         : q === 'smp'
           ? any(b => b.smp) && typeof smpOn === 'function' && !!SMP
           : q === 'vox'
@@ -362,9 +384,16 @@ function songTilesTick() {
   }
   const L = $('#songLine');
   if (L) {
-    const pk = curPack(),
+    /* UI audit Phase 5 (2026-12-21): the strip's own line names the pack in use too — with
+       none picked it is the default pack, not PICK A PACK (§22.1, same fix as #blkInfo) */
+    const pk = packInUse(),
       f = formOf(),
-      t = (pk ? pk.n : 'PICK A PACK') + ' · ' + (FORMS.find(x => x[0] === f) || ['', 'SONG'])[1] + ' ' + formMins(f);
+      t =
+        (pk ? pk.n + (curPack() ? '' : ' · DEFAULT') : 'PICK A PACK') +
+        ' · ' +
+        (FORMS.find(x => x[0] === f) || ['', 'SONG'])[1] +
+        ' ' +
+        formMins(f);
     if (L.firstChild.textContent !== t) L.firstChild.textContent = t;
   }
 }
@@ -391,6 +420,7 @@ function loopBlkToggle() {
   else S.auto = false;
   try {
     blkPanel();
+    songTilesBuild(); /* FIX BATCH 3: the tile badge follows the button too, not only the double-tap */
     refresh();
   } catch (e) {
     quiet(e);
@@ -409,6 +439,7 @@ function hushThen(fn) {
   g.setTargetAtTime(0, t, 0.015);
   try {
     if (MI) MI.port.postMessage({ t: 0, ev: 'panic' });
+    KBED.cur = null; /* the keys bed bows again after a panic */
   } catch (e) {
     quiet(e);
   }
@@ -647,7 +678,7 @@ function packTags(id) {
   if (PACK_VAMP[id]) L.push('NEW CHORDS');
   if (PACK_BASSBRK[id]) L.push('BASS BREAK');
   if (PACK_STRIP[id]) L.push('KICK + HOOK');
-  if (PACK_STRDBL[id]) L.push('STRINGS FINISH');
+  if (PACK_STRDBL[id]) L.push('ANSWER FINISH');
   if (PACK_HAND[id]) L.push('FILTER RIDES');
   if (PACK_AIR[id]) L.push('BRIGHT');
   if (PACK_FLY[id]) L.push('FLY-IN');

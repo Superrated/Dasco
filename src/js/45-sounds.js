@@ -1,140 +1,8 @@
-/* v1.323 POLISH, from the research on what makes a synth hook sound expensive: every synth hook gets some chorus (a pure single oscillator
-   sounds thin: its harmonics are sharp spikes), slow drift (no two notes the same), louder = brighter where it has a filter, and on the
-   sustained sounds a vibrato that only comes in late on a held note. Partner layers and the even-velocity house piano are left alone */
-Object.entries(HOOK2).forEach(([k, P]) => {
-  if (/^p[A-Z]/.test(k)) return;
-  if (P.dx64) {
-    P.cho = Math.max(P.cho || 0, k === 'dxtrumpet' ? 0.2 : 0.28);
-    return;
-  }
-  if (P.ev) return;
-  P.cho = Math.max(P.cho || 0, k === 'moroder' ? 0.15 : 0.25);
-  P.drift = Math.max(P.drift || 0, 0.3);
-  if (P.cut && P.vel == null) P.vel = 0.6;
-  if ((P.s || 0) >= 0.5 && !P.vib && !/organ|piano/.test(k)) {
-    P.vib = 0.08;
-    P.vd = 0.4;
-  }
-  /* v1.325 analysis against records: the hooks sat dark (centroid 500-1000 Hz, almost nothing at 2-5 kHz). Open the voice filter
-     and give it more envelope, so each note bites on the attack and settles; not a bus boost (that made them thin in v1.166) */
-  if (P.cut && !/organ/.test(k)) {
-    P.cut = Math.min(9000, P.cut * 1.35);
-    P.fe = (P.fe || 0) + 0.4;
-    if (P.fd != null && P.fd < 0.15) P.fd = 0.15;
-  }
-});
-/* v1.327 Wim's 1-5 run: HARSH a bit darker, TOO DARK brighter, MUDDY less body */
-['pluckbell', 'spacelead', 'odyssey'].forEach(k => HOOK2[k] && (HOOK2[k].cut *= 0.75, (HOOK2[k].res = (HOOK2[k].res || 0) * 0.7)));
-['flute', 'talkbox', 'voxsynth'].forEach(k => HOOK2[k] && HOOK2[k].cut && (HOOK2[k].cut *= 1.5));
-['sublead', 'garageorgan'].forEach(k => HOOK2[k] && HOOK2[k].L.forEach(Ly => (Ly.o || 0) < 0 && (Ly.g *= 0.5)));
-/* v1.328 Wim's 1-5 run, part 1. FM STRINGS too dark: a brighter bus filter (they have no voice filter). THIN analog sounds:
-   a sine body an octave down and a wider unison */
-['dxstrings', 'dxfullstr'].forEach(k => (HOOK2[k].lp = 5.5));
-HOOK2.dxclav3.lp = (HOOK2.dxclav3.lp || 3.5) * 0.75; /* HARSH */
-HOOK2.dxtrumpet.lp = (HOOK2.dxtrumpet.lp || 3.5) * 0.7; /* v1.338 Wim: too bright */
-['minilead', 'p5brass', 'polystab', 'widestab'].forEach(k => {
-  const P = HOOK2[k];
-  if (!P || !P.L.length) return;
-  P.L[0].det = (P.L[0].det || 6) * 1.3;
-  if (P.L.reduce((n, Ly) => n + (Ly.u || 1), 0) < 11) P.L.push({ w: 'sin', o: -12, g: 0.22 });
-  P.drv = Math.min(0.6, (P.drv || 0) + 0.15);
-});
-/* v1.329 Wim: ITALO SQUARE and BIG SUPERSAW rated CHEAP. Cheap here = static, fizzy, over-detuned. Italo square: tighter detune,
-   a snappier filter pluck on each note. Supersaw: less fizz up top, warmer filter that opens on the attack and settles */
-Object.assign(HOOK2.italosq, { res: 0.2, fe: 2.4, fd: 0.28, fs: 0.3, cho: 0.3 });
-Object.assign(HOOK2.italosq.L[0], { det: 6, pwm: 0.08 });
-Object.assign(HOOK2.italosq.L[1], { det: 7 });
-Object.assign(HOOK2.supersaw, { cut: 2400, res: 0.15, drv: 0.35, fe: 1.4, fa: 0.006, fd: 0.35, fs: 0.45, vel: 0.7 });
-Object.assign(HOOK2.supersaw.L[0], { det: 14 });
-Object.assign(HOOK2.supersaw.L[1], { det: 18, g: 0.25 });
-/* v1.330 Wim: some hook sounds are too much alike. Push each look-alike group apart, one clear trait each:
-   plucks: JUNO POLY = the lush chorus one, NU PLUCK = dry, short and resonant, JUNO PLUCK = hollow and narrow
-   leads: ODYSSEY = expressive (glide + vibrato), MINI LEAD = squelchy resonance, SAW + SUB = smooth and round
-   stabs: WIDE STAB = huge and roomy, LO-FI STAB = gritty and dark, POLY STAB = tight and dry */
-const hkSet = (k, o) => HOOK2[k] && Object.assign(HOOK2[k], o);
-hkSet('nupluck', { cho: 0.1, pl: 0.15, d: 0.25, res: 0.42 });
-hkSet('junopluck', { res: 0.1, cho: 0.35 });
-HOOK2.junopluck && HOOK2.junopluck.L[0].w === 'sq' && (HOOK2.junopluck.L[0].pw = 0.22);
-hkSet('odyssey', { gl: 0.1, vib: 0.2, vd: 0.3 });
-hkSet('minilead', { res: 0.375, fe: 2.9 }); /* v1.758 res/fe = the rated WARMER values (were 0.5 / fe + 0.6) */
-hkSet('sublead', { res: 0.05, cho: 0.35, vib: 0.06 });
-hkSet('widestab', { pl: 0.6, cho: 0.5 });
-hkSet('lofistab', { drv: 0.6 });
-HOOK2.lofistab && HOOK2.lofistab.cut && (HOOK2.lofistab.cut *= 0.8);
-hkSet('polystab', { pl: 0.15, cho: 0.15, r: 0.08 });
-/* v1.545 Wim hook-sound ratings: TOO CLEAN / BORING is the theme (20x 2-star), character wins
-   (FM SAX/FAT SOFT/FM STRINGS/HOUSE PIANO/GLOW KEYS/BREATH LEAD 5-star). Add drive/chorus movement
-   to the clean ones, tame the bright clavs, lift flute/breath, ease FM sax distortion. */
-['velvetstab','samplerpoly','ridestab','nupluck','widestab','glasskeys','odyssey','junopoly','m1organ','silkpoly','softhorns','synclead','steelpan','supersaw','frenchfilter'].forEach(k =>
-  hkSet(k, { drv: Math.min(0.65, (HOOK2[k] && HOOK2[k].drv || 0) + 0.25), cho: Math.max(0.3, (HOOK2[k] && HOOK2[k].cho) || 0) })
-);
-['dxclav','dxclav3','quack'].forEach(k => HOOK2[k] && (HOOK2[k].lp = (HOOK2[k].lp || 3.5) * 0.7));
-['flute','breathlead'].forEach(k => HOOK2[k] && (HOOK2[k].out *= 1.5));
-HOOK2.fmsax && (HOOK2.fmsax.drv = Math.max(0, (HOOK2.fmsax.drv || 0.4) - 0.15));
-/* v1.546 Wim: boring patches = ADSR curves. Flat high sustain reads static; give the boring set a
-   shaped envelope: quicker decay to a lower sustain, filter opens on attack and settles (fe/fd/fs). */
-['velvetstab','samplerpoly','ridestab','widestab','junopoly','m1organ','silkpoly','softhorns','odyssey','glasskeys','nupluck','synclead','steelpan','supersaw','frenchfilter','garageorgan'].forEach(k => {
-  const P = HOOK2[k];
-  if (!P) return;
-  P.a = Math.min(P.a || 0.01, 0.008);
-  P.d = Math.min(P.d || 0.4, 0.28);
-  P.s = Math.min(P.s != null ? P.s : 0.7, 0.45);
-  P.r = Math.max(P.r || 0.15, 0.18);
-  P.fe = Math.max(P.fe || 0, 1.2);
-  P.fd = P.fd || 0.3;
-  P.fs = Math.min(P.fs != null ? P.fs : 0.5, 0.35);
-});
-/* v1.547 REIMAGINED DISCO PATCHES (Wim: do better than drive+chorus). Each boring patch gets a disco job:
-   VELVET STAB = Philly string stab, RIDE STAB = muted funk chop, JUNO POLY = lush chorus pad-lead,
-   SILK POLY = string-machine shimmer, SOFT HORNS = section swell with breath, WIDE STAB = arena disco hit,
-   GLASS KEYS = bell-piano sparkle, ODYSSEY = expressive glide lead, NU PLUCK = dry resonant pluck,
-   SYNC LEAD = hard-sync tear, STEEL DRUM = inharmonic ring, SUPERSAW = warm anthem, FRENCH FILTER = pumping sweep. */
-hkSet('velvetstab', { cut: 2800, res: 0.25, fe: 1.8, fd: 0.18, fs: 0.25, a: 0.004, d: 0.22, s: 0.3, r: 0.25, cho: 0.55, pl: 0.35, vel: 0.9 });
-hkSet('ridestab', { cut: 1600, res: 0.4, fe: 2.2, fd: 0.12, fs: 0.2, a: 0.003, d: 0.14, s: 0.15, r: 0.12, cho: 0.1, pl: 0.1, vel: 1 });
-hkSet('junopoly', { cut: 2400, res: 0.15, fe: 0.7, fd: 0.5, fs: 0.55, a: 0.03, d: 0.5, s: 0.65, r: 0.45, cho: 0.85, pl: 0.5, drift: 0.5 });
-hkSet('silkpoly', { cut: 3400, res: 0.1, fe: 0.5, fd: 0.7, fs: 0.6, a: 0.04, d: 0.7, s: 0.7, r: 0.35, cho: 0.35, pl: 0.35, vib: 0.08, vd: 0.4 }); /* v1.786: r/cho/pl = the v1.783 fix-wash trims, kept by ear v1.785 (was r .6 cho .8 pl .55) */
-hkSet('softhorns', { cut: 1300, res: 0.2, fe: 1.4, fa: 0.06, fd: 0.45, fs: 0.5, a: 0.05, d: 0.45, s: 0.75, r: 0.35, cho: 0.35, pl: 0.45, vib: 0.1, vd: 0.35, vel: 0.9 });
-hkSet('widestab', { cut: 2496, res: 0.225, drv: 0.52, fe: 1.7, fd: 0.25, fs: 0.3, a: 0.004, d: 0.35, s: 0.35, r: 0.5, cho: 0.6, pl: 0.7, vel: 0.95 }); /* v1.758 cut/res/drv/fe = the rated WARMER values (3200/0.3/0.65/2 through the recipe) */
-hkSet('glasskeys', { cut: 5200, res: 0.1, fe: 1, fd: 0.4, fs: 0.3, a: 0.003, d: 0.6, s: 0.25, r: 0.5, cho: 0.4, pl: 0.5, vel: 0.8 });
-hkSet('odyssey', { cut: 1404, res: 0.3375, drv: 0.4, fe: 1.3, fd: 0.35, fs: 0.4, a: 0.01, d: 0.4, s: 0.55, r: 0.3, gl: 0.12, vib: 0.22, vd: 0.3, cho: 0.25, pl: 0.3 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
-hkSet('nupluck', { cut: 1560, res: 0.4125, drv: 0.36, fe: 2.3, fd: 0.16, fs: 0.15, a: 0.003, d: 0.2, s: 0.1, r: 0.15, cho: 0.08, pl: 0.12, vel: 1 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
-hkSet('synclead', { cut: 2028, res: 0.375, drv: 0.48, fe: 2.1, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.5, r: 0.25, cho: 0.15, pl: 0.2, vel: 0.9 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
-hkSet('steelpan', { cut: 4200, res: 0.15, fe: 0.8, fd: 0.5, fs: 0.3, a: 0.003, d: 0.7, s: 0.15, r: 0.35, cho: 0.18, pl: 0.3, vel: 0.85 }); /* v1.786: r/cho/pl = the v1.783 fix-wash trims, kept by ear v1.785 (was r .6 cho .3 pl .45) */
-hkSet('supersaw', { cut: 2200, res: 0.2, fe: 1.2, fd: 0.4, fs: 0.45, a: 0.02, d: 0.45, s: 0.6, r: 0.4, cho: 0.65, pl: 0.5, drift: 0.4 });
-hkSet('frenchfilter', { cut: 1092, res: 0.4875, drv: 0.52, fe: 2.7, fd: 0.45, fs: 0.3, a: 0.006, d: 0.4, s: 0.4, r: 0.3, cho: 0.35, pl: 0.4, vel: 0.95 }); /* v1.758 cut/res/drv/fe = the rated WARMER values */
-hkSet('m1organ', { cut: 2600, res: 0.2, fe: 1, fd: 0.2, fs: 0.4, a: 0.004, d: 0.25, s: 0.5, r: 0.2, cho: 0.45, pl: 0.3, vel: 0.9 });
-hkSet('garageorgan', { cut: 1800, res: 0.35, fe: 1.6, fd: 0.25, fs: 0.35, a: 0.004, d: 0.3, s: 0.45, r: 0.2, cho: 0.3, pl: 0.35, vel: 0.95 });
-hkSet('samplerpoly', { cut: 3000, res: 0.25, fe: 1.5, fd: 0.3, fs: 0.35, a: 0.005, d: 0.35, s: 0.4, r: 0.35, cho: 0.5, pl: 0.45, vel: 0.85 });
-/* v1.763 BRASS FIX (Wim, TONIGHT TWO on v1.756): the VA brass family kept ruining grooves — hornens dealt
-   into wgate-philly, appr-bass and curate-deals ("lead patch horrible again"), obbrass into appr-bass,
-   softhorns into levels-peak. Measured lead-only on the wgate hook line: the whole family sits at a
-   550-780 Hz centroid with 71-85% of its energy in 200-800 Hz and only 2-5% in the 2-5 kHz presence
-   band (frenchfilter, rated 4 stars: 985 Hz, 8%), held at a flat 0.75-0.9 sustain behind a filter that
-   barely opens — a boxy, muffled honk with no bite and no settle; obbrass/p5brass add ~10% sub-200 boom
-   from the sub saw. The fix is values only, at the patch: open the base filter, let the filter envelope
-   speak on the attack and settle, shape the amp envelope down from its flat top, pull the sub layer back.
-   RETIRED 2026-12-15: Wim confirmed the retune by ear (brass-fix item, A = FIXED, both exhibits), so
-   the pre-fix values and the BRASS_OLD toggle are deleted — the values below are simply the patches,
-   applied once at load exactly where brassApply(false) used to land them. Rider on the same verdict:
-   hornens vel 0.92 -> 0.80 ("Lower the volume of the brass patch though"). */
-const BRASS_FIX = {
-  hornens: { cut: 1500, kt: 0.6, drv: 0.3, fe: 2.6, fa: 0.03, fd: 0.35, fs: 0.38, a: 0.025, d: 0.3, s: 0.72, r: 0.22, vel: 0.8 },
-  obbrass: { cut: 1650, drv: 0.38, fe: 2.8, fd: 0.38, fs: 0.34, d: 0.35, s: 0.72, drift: 0.6 },
-  softhorns: { cut: 1750, drv: 0.38, fe: 2, fd: 0.35, fs: 0.38, d: 0.35, s: 0.66 },
-  p5brass: { cut: 1750, fe: 2.8, fd: 0.38, fs: 0.28, d: 0.38, s: 0.7 },
-  warmbrass: { cut: 1350, fe: 2.2, fd: 0.5, fs: 0.4, d: 0.45, s: 0.74 }
-};
-const BRASS_FIX_L = { hornens: { 1: { g: 0.26 } }, obbrass: { 1: { g: 0.27 } }, p5brass: { 1: { g: 0.17 } }, warmbrass: { 0: { g: 0.72 } } };
-for (const id in BRASS_FIX) {
-  const p = HOOK2[id];
-  if (!p) continue;
-  Object.assign(p, BRASS_FIX[id]);
-  for (const li in BRASS_FIX_L[id] || {}) if (p.L[+li]) Object.assign(p.L[+li], BRASS_FIX_L[id][li]);
-}
-/* v1.118: FM patches arrive as base64; the audio engine gets plain bytes (an audio worklet has no atob) */
-Object.values(HOOK2).forEach(P => {
-  if (P.dx64) P.dx = Array.from(atob(P.dx64), c => c.charCodeAt(0));
-});
+/* The v1.323-v1.763 hook polish passes (chorus/drift/vibrato for every synth hook, the v1.325 filter opening, Wim's
+   1-5 runs v1.327-v1.330, the v1.545-v1.547 drive/envelope/reimagined patches, the v1.763 BRASS FIX) and the DX7
+   base64 decode used to run here at load. SOUND BANKS stage 1 (2026-12-20) baked their result into the sound entries
+   (44f-entries.js; tools/sound-bank/bake.mjs is the record, the code is in git before beta v1.993). Only the passes
+   tied to live A/B flags stay below: the patch-cut fixes, the hook rule's x0.7 and THICK. */
 const hkMap = id => HOOK_DROPPED[id] || (HOOK2[id] ? id : HOOK_DROPPED[HOOK_MAP[id]] || HOOK_MAP[id] || 'minilead');
 Object.keys(HOOK2).forEach(k => {
   LPMUL.lead[k] = Math.min(5.5, HOOK2[k].lp * 1.4);
@@ -144,38 +12,30 @@ Object.keys(HOOK2).forEach(k => {
    THEORY / COMPARE / PEAKS (workspace dasco-cutoff-check): the system is honest, five patches
    deviate from the real devices they imitate, and one mechanism (the v1.325 opening, left
    unclosed on two held-note patches) holds attack peaks open far too long. Wim approved the
-   four fixes below ("Ok do the proposed patch fixes", 2026-12-16). Each fix sits behind its
-   own *_OLD flag (declared with the other TODAY flags in 47-groove.js) so TODAY can A/B it by
-   ear; a flag flip lands through patchCutSync(), which rewrites the values below, re-posts the
-   patch table to the worklet (miCfg) and re-sets the lead bus. Nothing else moves: the v1.325
-   pass and its other 22 carriers keep their values, and the brass/stab attack peaks — the era's
-   own signature, to the hardware's own ceiling — are untouched. */
+   four fixes below ("Ok do the proposed patch fixes", 2026-12-16). Each fix sat behind its
+   own *_OLD flag so TODAY could A/B it by ear; a flag flip lands through patchCutSync(), which
+   rewrites the values below, re-posts the patch table to the worklet (miCfg) and re-sets the
+   lead bus. Nothing else moves: the v1.325 pass and its other 22 carriers keep their values,
+   and the brass/stab attack peaks — the era's own signature, to the hardware's own ceiling —
+   are untouched. CLEANUP STAGE 2 (2026-12-20): Wim rated all four items on 2026-12-17, so three
+   flags are folded — VOXCUT_OLD and DWELL_OLD deleted with the OLD (as-shipped) values kept,
+   HPIANO_OLD deleted with the fix kept; only DXSTR_OLD remains, its item still open. The tables
+   below now hold only the values that can still change. */
 const PATCHCUT_NEW = {
-    /* 1) VOX + TALKBOX INTO THE FAMILY (VOXCUT_OLD): the real voice machines are formant-bound —
-       a VP-330's analysis bands end at 7 kHz, a talkbox driver is rated to 8 kHz and what the
-       mouth radiates lives under ~3.5 kHz. These two sustained at 18.4 / 14.9 kHz at C4: a filter
-       that never closes. cut is set so the SUSTAIN lands in family at C4 (fe/fs untouched):
-       voxsynth 4500 / 2^(1.2*0.5) = 2970, talkbox 5000 / 2^(1.4*0.4) = 3392. */
-    voxsynth: { cut: 2970 },
-    talkbox: { cut: 3392 },
+    /* 1) VOX + TALKBOX INTO THE FAMILY — REJECTED by Wim's ear (2026-12-17, blind, STRONG: the old
+       open filters stay). The fix's values (voxsynth 2970, talkbox 3392) are deleted with VOXCUT_OLD
+       in CLEANUP STAGE 2; the shipped values live in PATCHCUT_OLD below, now the only values. */
     /* 2) FM STRINGS AT THE STRINGS' OWN CEILING (DXSTR_OLD): no voice filter by design (the DX7
        has none either), so the bus is the patch's only filter. v1.328 raised lp to 5.5 — a bus of
        11 kHz, 2.3x the strings part's own twice-lowered 4.8 kHz cap, where the real string
        machines live under ~4-6 kHz. lp 1.7 -> LPMUL 2.38 -> bus 4760 Hz, these two patches only. */
     dxstrings: { lp: 1.7 },
     dxfullstr: { lp: 1.7 },
-    /* 3) THE DWELLERS SETTLE (DWELL_OLD): breathlead and glowkeys are the two patches whose attack
-       peak never leaves — 315 / 196 ms above 9 kHz per note at C5, duty ~1 at stab rates — because
-       both still carry the raw v1.325 opening (cut x1.35, fe +0.4) in held-note roles. The fix
-       lands the HALVED opening as the pass output for these two patches only (x1.35 -> x1.175,
-       +0.4 -> +0.2, computed from the raw table): breathlead cut 3000x1.175, fe 0.6+0.2; glowkeys
-       cut 4000x1.175, fe 0.5+0.2. Predicted (PEAKS remedy A): the dwell above 9 kHz at C5 falls
-       to ~0 / ~17 ms, C6 peaks drop ~1.5-3 kHz, sustains keep their shape (fs untouched). The
-       pass itself and its other 22 carriers are NOT edited — this decision and its date are
-       recorded here, as the values are produced by that pass at load time. */
-    breathlead: { cut: 3525, fe: 0.8 },
-    glowkeys: { cut: 4700, fe: 0.7 },
-    /* 4) HOUSE PIANO GETS ITS ENVELOPE (HPIANO_OLD): the M1's Piano 16' acquits the brightness
+    /* 3) THE DWELLERS SETTLE — REJECTED by Wim's ear (2026-12-17, blind, STRONG: BREATH LEAD keeps
+       its held peak). The fix's values (breathlead 3525 / fe 0.8, glowkeys 4700 / fe 0.7 — the halved
+       v1.325 opening) are deleted with DWELL_OLD in CLEANUP STAGE 2; the shipped values live in
+       PATCHCUT_OLD below, now the only values. */
+    /* 4) HOUSE PIANO GETS ITS ENVELOPE (the fix HPIANO_OLD A/B'd; CLEANUP STAGE 2 folded the flag, the fix is the only path): the M1's Piano 16' acquits the brightness
        (VDF ~60/99, genuinely bright when hit) and convicts the fixity — the real cutoff is driven
        by a filter envelope and velocity, and this was the only hook patch whose filter never
        moved at all (fe 0). Now cut 2250 with fe 2 / fs 0.5: the attack peak lands exactly where
@@ -186,22 +46,26 @@ const PATCHCUT_NEW = {
     housepiano: { cut: 2250, fe: 2, fs: 0.5, fd: 0.5 }
   },
   PATCHCUT_OLD = {
-    /* the values the load-time passes above produce on v1.879, kept so each *_OLD flag restores
-       its fix exactly — the TODAY B side, and the control for the scorecard proof */
+    /* the values the load-time passes produce on v1.879. After CLEANUP STAGE 2 this table is the
+       ONLY source for voxsynth / talkbox / breathlead / glowkeys (Wim kept the old sounds), and
+       DXSTR_OLD's B side for the two FM strings patches. housepiano's old values are deleted with
+       HPIANO_OLD: the fix in PATCHCUT_NEW is the only house piano. */
     voxsynth: { cut: 12150 },
     talkbox: { cut: 10125 },
     dxstrings: { lp: 5.5 },
     dxfullstr: { lp: 5.5 },
     breathlead: { cut: 4050, fe: 1 },
-    glowkeys: { cut: 5400, fe: 0.9 },
-    housepiano: { cut: 9000, fe: 0, fs: 0, fd: 0.22 }
+    glowkeys: { cut: 5400, fe: 0.9 }
   };
-function patchCutApply(voxOld, dxOld, dwellOld, hpOld) {
+function patchCutApply(dxOld) {
+  /* CLEANUP STAGE 2: vox/talkbox and breathlead/glowkeys always take the OLD table (Wim kept the
+     old sounds), housepiano always takes the NEW table (the fix is kept); only the FM strings
+     still switch, on DXSTR_OLD. */
   const T = [
-    [voxOld, ['voxsynth', 'talkbox']],
+    [true, ['voxsynth', 'talkbox']],
     [dxOld, ['dxstrings', 'dxfullstr']],
-    [dwellOld, ['breathlead', 'glowkeys']],
-    [hpOld, ['housepiano']]
+    [true, ['breathlead', 'glowkeys']],
+    [false, ['housepiano']]
   ];
   for (const [old, ids] of T)
     for (const id of ids) {
@@ -214,7 +78,7 @@ function patchCutApply(voxOld, dxOld, dwellOld, hpOld) {
 /* TODAY flips a flag, then calls this: the worklet gets the patch table again (miCfg posts hkP)
    and the lead bus is re-set for the sound playing now (fix 2 IS the bus) */
 function patchCutSync() {
-  patchCutApply(VOXCUT_OLD, DXSTR_OLD, DWELL_OLD, HPIANO_OLD);
+  patchCutApply(DXSTR_OLD);
   /* v1.918: the flip used to leave these patches' cuts without the hook rule's tad (HOOKCUT_MUL) until the
      next hookCutSync. The fresh values are the new base and the tad is put back at once, so a patch plays
      the same after a TODAY visit as after a reload. */
@@ -236,11 +100,11 @@ function patchCutSync() {
     quiet(e);
   }
 }
-/* v1.918: the load-time call follows Wim's 2026-12-17 picks (VOXCUT_OLD and DWELL_OLD true in 47-groove.js,
-   which loads after this file, so the literals are repeated here): the old open VOX SYNTH / TALK BOX and the
-   old BREATH LEAD / GLOW KEYS, the FM strings ceiling and the house piano envelope on. Until now a fresh app
-   started on the four fixes and only played the picked sounds after a visit to TODAY. */
-patchCutApply(true, false, true, false);
+/* v1.918 + CLEANUP STAGE 2: the load-time call applies Wim's 2026-12-17 picks, which are now the only
+   values (see the tables above): the old open VOX SYNTH / TALK BOX and the old BREATH LEAD / GLOW KEYS,
+   the FM strings ceiling and the house piano envelope on. The literal is DXSTR_OLD's shipped default
+   (false — 47-groove.js, which declares it, loads after this file). */
+patchCutApply(false);
 /* WIM'S HOOK RULE, the filter half (2026-12-16; the register half is in
    42-voices.js, the design in 50h-hookpass.js): the hook patch's cutoff a
    tad lower, at the same time as the register rule (re-cut 2026-12-17:
@@ -261,21 +125,6 @@ const HOOKCUT_BASE = {};
 for (const id of Object.keys(HOOK2)) if (isFinite(HOOK2[id].cut)) HOOKCUT_BASE[id] = HOOK2[id].cut;
 function hookCutApply(old) {
   for (const id of Object.keys(HOOKCUT_BASE)) HOOK2[id].cut = old ? HOOKCUT_BASE[id] : HOOKCUT_BASE[id] * HOOKCUT_MUL;
-}
-/* a flag flip lands through here: the worklet gets the patch table again
-   (miCfg posts hkP) and the lead bus is re-set for the sound playing now */
-function hookCutSync() {
-  hookCutApply(HOOKDOWN_OLD);
-  try {
-    miCfg();
-  } catch (e) {
-    quiet(e);
-  }
-  try {
-    if (ctx) setLPF('lead');
-  } catch (e) {
-    quiet(e);
-  }
 }
 hookCutApply(false); /* the shipped default: the rule on (HOOKDOWN_OLD starts false) */
 /* HOOK SOUNDS UPGRADED (behind THICK_ON, off by default; TODAY kind 'thick', one item per sound).
@@ -345,8 +194,9 @@ function thickApply(on, boot) {
     for (const k of Object.keys(v)) {
       if (k === 'cut') HOOKCUT_BASE[id] = v.cut;
       else if (k === 'partner') {
-        if (v.partner) LEAD_PARTNER[id] = thickCopy(v.partner);
-        else delete LEAD_PARTNER[id];
+        /* the entry holds what plays (SOUND BANKS): its partner and the view change together */
+        if (v.partner) LEAD_PARTNER[id] = SND[id].partner = thickCopy(v.partner);
+        else delete LEAD_PARTNER[id], delete SND[id].partner;
       } else if (v[k] === undefined) delete P[k];
       else P[k] = thickCopy(v[k]);
     }
@@ -373,6 +223,7 @@ function thickSync() {
   }
 }
 /* chorus, plate and LAYER for the hook sound playing now */
+const JUNO_CHO = { 1: [0.4, 1], 2: [0.6, 1.45], 3: [8, 0.2] };
 function hookFx() {
   const P = HOOK2[hookTone()];
   if (!P || !ctx) return;
@@ -389,8 +240,11 @@ function hookFx() {
   if (M.hkChoLfo) {
     const prof = PERF_PROF[hookTone()];
     const wide = prof === 'full' || prof === 'brass';
-    M.hkChoLfo.frequency.setTargetAtTime(wide ? 0.3 : 0.5, t, 0.05);
-    (M.hkChoSw || []).forEach(([g, sg]) => g.gain.setTargetAtTime(0.0017 * sg * (wide ? 1.6 : 1), t, 0.05));
+    /* JUNO LANE (2026-12-20): a sound with chm picks the Juno's chorus button: 1 = I (0.4 Hz), 2 = II (0.6 Hz, deeper),
+       3 = I+II (a fast shallow shimmer). Rates of I and II as published for the Juno-60; the depths are by ear. */
+    const JC = P.chm ? JUNO_CHO[P.chm] : null;
+    M.hkChoLfo.frequency.setTargetAtTime(JC ? JC[0] : wide ? 0.3 : 0.5, t, 0.05);
+    (M.hkChoSw || []).forEach(([g, sg]) => g.gain.setTargetAtTime(0.0017 * sg * (JC ? JC[1] : wide ? 1.6 : 1), t, 0.05));
   }
   if (M.hkPl) M.hkPl.gain.setTargetAtTime((hookTone() === 'dxtrumpet' ? 0.4 : P.pl) * 0.5, t, 0.05);
   miPost({
@@ -426,10 +280,12 @@ const sndName = p => {
     const h = Object.values(STR_HOOK).find(x => x.snd === sndId(p)); /* a seat's sound, not in the list */
     if (h) return h.sndN;
   }
+  if (!e && p === 'lead' && HOOK2[sndId(p)]) return HOOK2[sndId(p)].n; /* a BANK B sound (LOAD BANK) is not in the list */
   return e ? e[1] : sndId(p);
 };
 function setSnd(p, id) {
   prePlan(); /* v1.205 heavy: plan ahead first */
+  if (typeof vlTouch === 'function') vlTouch(p); /* STAGE 1: a sound picked on a focused B layer makes B MINE */
   if (p === 'drums') {
     S.kit = id;
     if (ctx) OFFCTX ? kit() : kitSoon();
@@ -444,7 +300,7 @@ function setSnd(p, id) {
   else S.strSnd = id;
   applySounds();
 }
-const SUSTAIN = new Set(['pad', 'strings', 'choir']);
+const SUSTAIN = new Set(sndList('keys', 'sus'));
 
 /* ---------- guitar rigs: string brightness and damping, ring and mute lengths, pickup EQ, effects ---------- */
 const gtrP = () => GTRP[gtrKind()] || GTRP.strat;
@@ -483,11 +339,7 @@ const GTR_AMPS = {
 /* the amp: the one you picked, else the card's own (clean jazz and chorus cards a JAZZ CHORUS, the rest TUBE CRUNCH) */
 /* v1.161 Wim: "all guitar sounds too much alike, too clean". Each guitar sound now has its own amp: crunchy valve for the strat sounds,
    a breaking-up tweed for the tele and envelope sounds, the jazz chorus only for the clean jazz/chorus/12-string ones, and the amps hit harder */
-const GTR_AMP_RIG = {
-  jazz: 'jc', chorus: 'jc', phasechorus: 'jc', twelve: 'jc',
-  tele: 'tweed', telephase: 'tweed', env: 'tweed', envphase: 'tweed',
-  muted: 'desk'
-};
+const GTR_AMP_RIG = sndView('chank', 'amp');
 const gtrAmp = () => GTR_AMPS[S.gtrAmp] || GTR_AMPS[GTR_AMP_RIG[S.gtrSnd || ''] || 'tube'];
 let gtrTubeCurve = null;
 function gtrCurve(kind) {
@@ -508,42 +360,35 @@ function gtrCurve(kind) {
   return gtrTubeCurve;
 }
 /* v1.0 WAH knob: off, SWEEP (slow wah, more as you turn), SYNC (opens and closes with every stroke: wakka-wakka) */
+/* UI audit Phase 3 (2026-12-21): the one knob is two controls now — the sweep amount (store
+   'wah', 0..1) and a SYNC switch (store 'wahsync'). Old grooves are mapped on load (knobV2 in
+   46f-grooves.js); these readers also read an un-mapped store exactly as the old knob played
+   it (past 55% of the old turn = sync at full sweep, below it the sweep was value / 0.55) */
+const wahSync = () => {
+  const s = kn('chank', 'wahsync', null);
+  return s != null ? !!s : kn('chank', 'wah', 0) > 0.55;
+};
+const wahSweep = () => {
+  const s = kn('chank', 'wahsync', null),
+    w = kn('chank', 'wah', 0);
+  return s != null ? w : w > 0.55 ? 1 : Math.min(1, w / 0.55);
+};
 const wahMode = () => {
-  const w = kn('chank', 'wah', 0);
-  return S.wah ? 'step' : gtrP().wah || (w > 0.55 ? 'sync' : w > 0.04 ? 'step' : null);
+  if (S.wah) return 'step';
+  if (gtrP().wah) return gtrP().wah;
+  if (wahSync()) return 'sync';
+  /* the off gate: on a mapped store the sweep itself (the knob's own 'off' band), on an
+     un-mapped one the raw value, exactly where the old knob switched off (0.04) */
+  const gate = kn('chank', 'wahsync', null) != null ? wahSweep() : kn('chank', 'wah', 0);
+  return gate > 0.04 ? 'step' : null;
 };
-const wahAmt = () => {
-  const w = kn('chank', 'wah', 0);
-  return S.wah || gtrP().wah ? 1 : w > 0.55 ? 1 : Math.min(1, w / 0.55);
-};
+const wahAmt = () => (S.wah || gtrP().wah ? 1 : wahSync() ? 1 : Math.min(1, wahSweep()));
 const gPickV = () => kn('chank', 'pick', kn('chank', 'bright', 0.5));
 
 /* v1.0 LEVELS: every strings sound is matched per kind of move (dB, measured in the browser on the strings channel): sw = swells, li = lines, hi = hits and stabs */
 /* v1.479 re-matched per path (each sound alone on the same line / offbeat-hit / swell pattern, set toward the middle of
    that path; at most 4 dB a step). ORCH HIT's hits stay low on purpose; CELESTA and MARIMBA swells measured silent, left */
-const STR_LV = {
-  solina: { sw: -5.1, li: -2.7, hi: -1.7 },
-  philly: { sw: -5.7, li: -5.1, hi: -4.4 },
-  obx: { sw: -3, li: -1.2, hi: -2.7 },
-  juno: { sw: -4.4, li: -4.6, hi: -4.7 },
-  polysix: { sw: -4.9, li: -3.9, hi: -4.4 },
-  violins: { sw: -7.5, li: -5.1, hi: -6.3 },
-  pizz: { sw: 0.8, li: 6, hi: -3.2 },
-  orch: { sw: -4.4, li: -3.2, hi: -17.5 },
-  harp: { sw: 2.7, li: 9.3, hi: -1.2 },
-  glass: { sw: -0.6, li: -2.5, hi: -4.8 },
-  pstr: { sw: -6.6, li: 2.8, hi: -3.2 },
-  pstrhi: { sw: -5, li: 1.5, hi: -7.4 },
-  pbrsec: { sw: -2.5, li: 3.1, hi: -7 },
-  pbrstab: { sw: -2.5, li: 3.1, hi: -7 },
-  porgstab: { sw: -2.5, li: 3.1, hi: -7 },
-  pgtrlick: { sw: -2.5, li: 3.1, hi: -7 },
-  parpsyn: { sw: -2.5, li: 3.1, hi: -7 },
-  pfmstr: { sw: -6.3, li: 4.4, hi: -1.6 },
-  spicc: { sw: 0, li: 1.8, hi: -4 },
-  marimba: { sw: 0, li: 3.9, hi: -3.6 },
-  celesta: { sw: 0, li: 0, hi: 0 }
-};
+const STR_LV = sndView('hstr', 'lv');
 const strLv = k => Math.pow(10, ((STR_LV[strKind()] || {})[k] || 0) / 20);
 /* swell chords sit a little higher than before (less low-mid mud) */
 const strSwellNotes = ci => strSpread(strSwellRaw(ci), ci); /* v1.721 no half steps inside the swell */
@@ -588,33 +433,12 @@ function knobComp(p) {
   if (p === 'lead') return (kn('lead', 'wow', 0.5) - 0.5) * 3.5;
   return 0;
 }
-/* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back to where Wim set them */
-const LEAD_TRIM_323 = {
-  dxclav: -2,
-  dxclav3: -2,
-  dxtrumpet: -3,
-  solinalead: 0.7,
-  dxbell: -2.5,
-  flute: 2,
-  voxsynth: 0,
-  kalimba: -3.5,
-  spacelead: -3.5,
-  italosq: 4.3,
-  moroder: 4.9,
-  talkbox: 4.7,
-  nupluck: 1.8,
-  sublead: -4.9,
-  widestab: -4.2,
-  frenchfilter: -2.3,
-  glasskeys: -2.3,
-  junopluck: -1.5,
-  tapekeys: -5 /* v1.433 Wim: still too loud */,
-  junopoly: -1 /* v1.433 Wim: a hint less loud */,
-  steelpan: -4 /* v1.468 Wim: STEEL DRUM too loud */
-};
+/* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back
+   to where Wim set them. Each hook sound's trim (with its old TRIM.lead share and the TAL upgrades' copy of their old sound's
+   trim) is on its entry now (44f-entries.js trim); LEAD_TRIM_323 is the view. */
 const partGain = p =>
   M.BG[p] *
-  Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p) + (p === 'lead' && !HOOKDB_OLD ? -3 : 0)) / 20);
+  Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p) + (p === 'lead' ? -3 : 0) + (p === 'keys' && !KEYSDB_OLD ? KEYS_UP_DB : 0)) / 20);
 /* v1.783 PATCH FIX LANE (the 2026-12-13 patch audit, docs/patch-assessment.md): the fixes were judged by Wim
    in blind A/B (2026-12-13) and v1.786 baked the decided values into the patches themselves — HOOK2
    (dxclav/dxclav3 rg+rc, synclead sy/sye, the wash trio r/cho/pl), TRIM (keys pad/strings, perc triangle)
@@ -622,7 +446,7 @@ const partGain = p =>
 /* push the current presets into the audio graph and the engine */
 /* v1.1 by ear: the guitar sat too far back (+2.5 dB on every guitar sound), some strings were in your face (all -1.5 dB, the brightest another -1 dB, the harp -5 dB, a softer body EQ) */
 /* the strings' wooden body: on for the orchestral strings, flat for the string machines and synths */
-const STR_BODY = ['philly', 'violins', 'pstr', 'pstrhi', 'pizz'];
+const STR_BODY = sndList('hstr', 'body');
 function strBody() {
   if (!M.hsBody) return;
   const on = STR_BODY.includes(sndId('hstr')),
@@ -667,11 +491,25 @@ function hookEcho() {
   const e = HOOK_ECHO[h && h.r] || [1, 0.5, 0.75];
   return e;
 }
-/* HOOK ROOM A/B (TODAY kind 'hookroom'): v = the shipped side (3 dB down, on the grid; echoes kept, Wim 2026-12-17: dry is out); lands live */
-function hookRoomSet(v) {
-  HOOKDB_OLD = HOOKGRID_OLD = !v;
-  if (ctx && M.lead) M.lead.gain.setTargetAtTime(partGain('lead'), ctx.currentTime, 0.05);
-  hookEchoSet();
+/* VA POLY IN TUNE (Wim 2026-12-19 on fresh f71, ITALO, keys VA POLY: "Keys sound wrong notes", on both sides of the item).
+   Every keys note on f71 is a chord tone, but the VA POLY patch (mi-worklet.js LEADP.kvapoly) sets the Plaits VA's
+   HARMONICS to .53, which is the second oscillator's detune: plDetune(.53) = +43.5 cents, close to a quarter tone, so every
+   note sounds with a sour twin (the curve is steep there: .52 = 10 cents, .55 = 213). Now .521 = +12 cents, a normal analog
+   detune. VAPOLY_OLD = as before; TODAY kind 'vapoly', live (a cfg override of the patch). */
+let VAPOLY_OLD = false;
+const vapolyP = () => ({ kvapoly: { h: VAPOLY_OLD ? 0.53 : 0.521 } });
+function vapolySet(v) {
+  VAPOLY_OLD = !v;
+  if (MI) MI.port.postMessage({ ev: 'cfg', leadP: vapolyP() });
+}
+/* KEYS LOUDER (Wim 2026-12-19 21:56, after the chords batch 2 items: "keys too silent in the mix. Cant really judge
+   anything"): the chords +4 dB on their channel (M.BG.keys 0.69 had come down 2.5 dB in v1.333/401, before KEYS UP moved
+   them above the guitar and the glue added the band around them). KEYSDB_OLD = as before; TODAY kind 'keyslv', live. */
+let KEYSDB_OLD = false;
+const KEYS_UP_DB = 2; /* v1.979: Wim rated +4 vs before "in between the two" (keyslv-f57-french) */
+function keysLvSet(v) {
+  KEYSDB_OLD = !v;
+  if (ctx && M.keys) M.keys.gain.setTargetAtTime(partGain('keys'), ctx.currentTime, 0.05);
 }
 /* the hook's echo sends now (a flag switch lands without a full applySounds) */
 function hookEchoSet(t) {
@@ -697,6 +535,7 @@ function applySounds() {
   if (!ctx || !M.gHP) return;
   const t = ctx.currentTime,
     P = gtrP();
+  if (M.lpf) PL.forEach(p => M.lpf[p] && M.lpf[p].Q.setTargetAtTime(lpfQ(p), t, 0.03)); /* v1.979 PEAK, per groove */
   hookFx();
   strBody();
   try {
@@ -717,6 +556,11 @@ function applySounds() {
     const v = { strings: 0.75, pad: 0.4, rhodes: 0.3, wurli: 0.25, fmep: 1, fmclav: 0.2 }[keysKind()] || 0;
     fxGateSet('keysPh', v, t, 0.05);
     M.keysPh.gain.setTargetAtTime(v, t, 0.05);
+  }
+  try {
+    kfxApply(t); /* CHORDS stage D: AMP, echo, house piano compression, the phaser in tempo (50m-keys-fx.js) */
+  } catch (e) {
+    quiet(e);
   }
   PL.forEach(p => {
     M[p].gain.setTargetAtTime(partGain(p), t, 0.05);

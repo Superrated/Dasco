@@ -5,6 +5,16 @@ The map for the 5-stage merge (Claude's Priority-1 plan, step 3). Rebuilt
 pipeline census (`~/workspace/dasco-note-pipeline/MAP.md`, workspace-only):
 mechanisms the 42-flag deletion and v1.860–862 removed are gone from the
 tables and listed at the end; mechanisms those versions rewrote are corrected.
+**Refreshed 2026-12-20 (CLEANUP STAGE 2):** the five resolution passes
+(keys 50g, hook 50h, strings 50i, bass 50j, guitar 50k) are now the ONLY
+paths for their parts — their `*_PASS_OLD` restore flags and the paths
+behind them (`hookReshape`/`hookFitSet`, `gtrGuard` at the dealt call
+sites, the `strFollow` high-line re-posts) are deleted, and the pass rows
+in FIT below are corrected and completed. The patch-cutoff flags
+`VOXCUT_OLD` / `DWELL_OLD` / `HPIANO_OLD` are folded the same way (Wim's
+2026-12-17 picks are the only values; `DXSTR_OLD` remains). Everything
+else below still describes v1.863 unless a row says otherwise. The pass
+order lives in one place: the table at the top of 50-sequencer.js.
 
 **Stages** (fixed order — a note passes through them in this sequence):
 
@@ -215,12 +225,15 @@ input unchanged, and deep-compares patterns + snapshot across
 |---|---|---|---|
 | Chord context: `setCi(x)` — split bars, band turnaround (`S.flTurn`), the CH[14] passing-chord scratch slot, VERSE B leans, substitute chord. Decides which chord every resolver below sees | 50-sequencer.js | No | — |
 | The band colour: `chordColour()`/`colourIntervals()`/`keysChord(ci)` — the keys card's colour defines every part's chord-tone set; added colour notes are built from the chord's own tones and snapped into the scale (`colourSnap`) | 00-core.js | No | — (flag deleted v1.865) |
-| Hook stays in key: `hookReshape(e, ci, s)` (v1.862) — a written hook note stays when in key or a chord tone, unless a held/on-beat avoid note; no-follow hooks reshape too; arp/stab keep following; explicit FOLLOW/STAY wins | 50-sequencer.js | Guarded (written pitch is the base) | `HOOKFIX_OLD` |
+| Hook stays in key: `hookReshape(e, ci, s)` (v1.862) — **DELETED in CLEANUP STAGE 2 (2026-12-20)** with `hookFitSet` and the `HOOKPASS_OLD` restore: `hookPitchOf` returns the un-judged written pitch over the home chord, and the hook resolution pass (below) judges it at emission | 50-sequencer.js | Guarded (written pitch is the base) | — (was `HOOKFIX_OLD`, deleted v1.865) |
+| Keys resolution pass: `keysPassSegs` (keysNote's funnel, step 2 of the simplification) — judges every keys tone at every step it sounds against the chord track; a tone that turns illegal mid-life is re-voiced at the change (spelled M2 / colour M3) or its continuation drops; an anticipation held against a semitone neighbour drops (M1); a tone illegal at its attack is observed, never acted on | 50g-keypass.js, 42-voices.js | Guarded (mayAlter / mayAlterPat absolute) | — (`KEYPASS_OLD` deleted in cleanup stage 2; the pass is the only path) |
+| Hook resolution pass: `hookPassSegs` (leadNote's funnel, step 3) — judges every hook tone of the following/reshaping population at every step it sounds against the chord track; a tone illegal at its attack is re-voiced to the nearest legal tone keeping the line's contour, a short stepwise note off a settled legal tone is the passing class and stays, a tone that turns illegal mid-life is re-voiced at the change or ends there | 50h-hookpass.js, 42-voices.js | Guarded (mayAlter / mayAlterPat absolute; FOLLOW OFF/HOME keep chordFix) | — (`HOOKPASS_OLD` deleted in cleanup stage 2; the pass is the only path) |
+| Strings resolution pass: `strPassLine` / `strChordPlan` (hsNote's and keysNote's funnels, step 4) — judges the high line per emission and held chords per chord against the chord track; a held tone that turns wrong at a change moves exactly there, a legal colour tone stays; voicings ride it (`strVoxSegs`, 50i2) | 50i-strpass.js, 50i2-strvox.js, 42-voices.js | Guarded (mayAlter / mayAlterPat absolute; raw figures and FOLLOW OFF/HOME keep the funnel fallback) | — (`STRPASS_OLD` deleted in cleanup stage 2; the pass is the only path) |
 | FOLLOW: `followMode(p)`/`followPitch(p, m, ci, m0)` — off/home/scale/snap/chord/reshape per part; STAY cards force home, RESHAPE cards force reshape | 00-core.js, 50-sequencer.js | Guarded | — (player setting; A/B flags deleted v1.863) |
 | AUTO ⚓ family: `autoPin`/`autoW`/`wcOf`/`autoHeld` — editor notes remember their written-at chord; ⚓ keeps the pitch, AUTO keeps it unless a held/on-beat avoid note or outside key+chord; held AUTO notes split at chord changes | 50-sequencer.js, 00-core.js | User | — |
 | Lead resolution: `hookPitchOf(e, ci, s)` — chord-mode `hookCPitch`, `arpPitch`, motive snap, `leadPitch` | 50-sequencer.js | Guarded | — |
 | Bass resolution: `bassPitchAt` — next-chord resolution for pushed/approach/leading events, tone snapping, **strong-beat rub drop** (semitone above a chord tone drops 1 at bs % 4 == 0), slash-bass membership check | 50-sequencer.js | Guarded (fixed/anchored/approach/leading/written exempt from the drop) | — |
-| Bass resolution pass: `bassPassSegs` (bassNote's funnel, step 5 of the simplification) — judges the SOUNDED bass pitch at every step it rings against the chord track; a long illegal attack moves to the nearest chord tone proper, a note held over a change is re-voiced there, a pushed note is an anticipation, one-step figure tones stay FREE; replaces `chordFix` in `bassNote`; reports the attack move to the doubles (`BPASS_MV`) | 50j-basspass.js, 42-voices.js | Guarded (locked / MINE / own-written / fixed / anchored / AUTO, approach vocabulary, ghosts, raw band devices, pedal bars, FOLLOW OFF/HOME) | `BASSPASS_OLD` |
+| Bass resolution pass: `bassPassSegs` (bassNote's funnel, step 5 of the simplification) — judges the SOUNDED bass pitch at every step it rings against the chord track; a long illegal attack moves to the nearest chord tone proper, a note held over a change is re-voiced there, a pushed note is an anticipation, one-step figure tones stay FREE; replaces `chordFix` in `bassNote`; reports the attack move to the doubles (`BPASS_MV`) | 50j-basspass.js, 42-voices.js | Guarded (locked / MINE / own-written / fixed / anchored / AUTO, approach vocabulary, ghosts, raw band devices, pedal bars, FOLLOW OFF/HOME) | — (`BASSPASS_OLD` deleted in cleanup stage 2; the pass is the only path) |
 | Bass pedal bars: `bassPedalBar` + `bassCiEff`/`bassNciEff` — the bass resolves against the home chord; the pedal engages only if the home root fits the sounding chord (in scale, no semitone rub) | 00-core.js, 50-sequencer.js | No | — (off flag deleted v1.863) |
 | Pentatonic snap: `pentaSnap(m)` — degrees 2 and 6 snap when `S.penta` is on | 50-sequencer.js | Guarded (tp notes skip) | — (player setting) |
 | Playback rub repair: `chordFix(m, ci)` — a scale note a semitone from an outside-scale chord tone becomes that chord note; applied in `leadNote`, `hsNote`, to synergy answers | 00-core.js | Guarded (tp notes and FOLLOW-off skip) | — |
@@ -229,10 +242,10 @@ input unchanged, and deep-compares patterns + snapshot across
 | Strings pedal-vs-pedal guard (v1.859): in `hsNote`, a new long strings note does not start while a ringing long note sits a semitone away | 42-voices.js | No | — (flag deleted v1.865) |
 | Strings chord chain guards (run last, on final pitches): `strNotes` keys filter (a strings note a semitone from an unshared keys note is dropped if ≥2 remain), `strSpread` internal-semitone guard, `rubGuard`, `secVoice` | 50-sequencer.js | No | — |
 | Strings seam cut (v1.859): in `playStr`, a long-gate strings note is cut at the phrase seam when the next bar starts a semitone away | 50-sequencer.js | Guarded (AUTO ⚓ exempt) | — (flag deleted v1.865) |
-| Strings follow: `strFollow`/`strLeadTo` — held strings voices glide to the new chord at a change; `strCiFor` pushes (hit/stab within 2 steps plays the new chord); `strSwellEarly` | 50d-str-follow.js | No | `S.strFollowOff` (dev switch) |
+| Strings follow: `strFollow`/`strLeadTo` — held strings CHORD voices glide to the new chord at a change; `strCiFor` pushes (hit/stab within 2 steps plays the new chord); `strSwellEarly`. The high-line (hs) re-post was the `STRPASS_OLD` restore path — **deleted in CLEANUP STAGE 2**; the strings pass re-voices the line at posting | 50d-str-follow.js | No | `S.strFollowOff` (dev switch) |
 | Keys voicing construction: `keysChord(ci)` → `voiceNotes` → `pedalTop` (a pedal top a semitone from a chord tone moves to the nearest chord tone) — chord tones by construction | 50-sequencer.js, 00-core.js | No | — |
 | Guitar voicing: `gtrVoicing(ci)`; line notes via `chordTone` (follow) or `gtrHoldFix` (home) | 50-sequencer.js, 42-voices.js | No | — (register flag deleted v1.863) |
-| Guitar resolution pass: `gtrPassStroke` (chankHit's funnel, step 6 of the simplification) — judges every tone of a dealt stroke at every step it rings against the chord track; an illegal attack steps onto a spelled tone (gtrGuard's move), a ring or held line note is muted at the change it turns illegal on, a pushed stroke is an anticipation; replaces `gtrGuard` at the PLAY.chank call sites (strokes, fills, the single-note figure) | 50k-gtrpass.js, 42-voices.js, 50-sequencer.js | Guarded (the call sites ask behind mayAlterPat / mayAlter; band hit, flourish, synergy answer, bass double and ghosts keep gtrGuard / their old path) | `GTRPASS_OLD` |
+| Guitar resolution pass: `gtrPassStroke` (chankHit's funnel, step 6 of the simplification) — judges every tone of a dealt stroke at every step it rings against the chord track; an illegal attack steps onto a spelled tone (gtrGuard's move), a ring or held line note is muted at the change it turns illegal on, a pushed stroke is an anticipation; replaces `gtrGuard` at the PLAY.chank call sites (strokes, fills, the single-note figure) | 50k-gtrpass.js, 42-voices.js, 50-sequencer.js | Guarded (the call sites ask behind mayAlterPat / mayAlter; band hit, flourish, synergy answer, bass double and ghosts keep gtrGuard / their old path) | — (`GTRPASS_OLD` deleted in cleanup stage 2; the pass is the only path for dealt strokes) |
 | Passing chord gate: `x.kci` is never set — no part plays the passing chord and the keys stay on the band's chord (the v1.182 keys-only slide-in was retired by the fix; its A/B flag was deleted in v1.865) | 50-sequencer.js `setCi` | No | — (flag deleted v1.865) |
 
 ## VOICE — octave/register, and sounding pitch in the engine
@@ -381,3 +394,14 @@ Sounding pitch (the plan never changes; what the ear gets can) — documented fu
   held-plan + the safety net — live on `work/three-rules` only, **not in
   this tree**; the branch is parked for re-scope over v1.862's
   `hookReshape`. When it lands, its rows join FIT here.
+- **CLEANUP STAGE 2 (2026-12-20)** — the flag-fold: `KEYPASS_OLD`,
+  `HOOKPASS_OLD`, `STRPASS_OLD`, `BASSPASS_OLD`, `GTRPASS_OLD` deleted
+  with the paths they restored (`hookReshape` + `hookFitSet`, `gtrGuard`
+  at the dealt call sites and the `gtrPassOn` switch, the `strFollow`
+  high-line re-posts; `chordFix` remains the funnel fallback where a pass
+  returns null). Their TODAY items went too (kinds strpass / basspass /
+  gtrpass) — the kind `kpass` is NOT among them: it is the v1.182 keys
+  passing chord, a different mechanism whose item and guard tests stay.
+  Same treatment for the patch cutoffs `VOXCUT_OLD` / `DWELL_OLD`
+  (old sounds kept) and `HPIANO_OLD` (fix kept); `DXSTR_OLD` remains.
+  Note-identical by the frozen-groove plan diff and the scorecard.

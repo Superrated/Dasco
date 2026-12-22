@@ -7,7 +7,8 @@
    sides (the band's loose timing re-dices by a fraction of a 16th from one pass to the next, so starts are compared on
    the grid); going back to side A gives the
    dealt hook note for note; the candidates are never in HOOK_LIB, so the library numbering and the deal are untouched.
-   Plain Node. */
+   The GRAMMAR HOOKS DEALT items (2026-12-21) play a library grammar card (c.gram) instead: those deal in every
+   world, so any world matches. Plain Node. */
 import assert from 'node:assert/strict';
 import { loadWholeApp, evalIn } from '../harness.mjs';
 
@@ -27,10 +28,10 @@ export function register(t) {
             return cap};
           const W={live:'LIVE',italo:'ITALO',french:'FRENCH'},out=[];
           const items=TODAY.filter(x=>x.kind==='hookgen');
-          for(const x of items){const G=TODAY_GROOVES[x.grv],H=HOOK_GEN.find(c=>c.n===x.cand);
-            const o={id:x.id,grv:!!G,cand:!!H,world:!!(G&&H&&H.n.startsWith('GEN '+W[G.world]+' ')),fresh:TODAY_FRESH_USED.includes(x.grv),now:TODAY_NOW.includes(x.id),off:x.off||null};
+          for(const x of items){const G=TODAY_GROOVES[x.grv],H=HOOK_GEN.find(c=>c.n===x.cand)||HOOK_LIB.find(c=>c.gram&&c.n===x.cand);
+            const o={id:x.id,grv:!!G,cand:!!H,world:!!(G&&H&&(H.gram||H.n.startsWith('GEN '+W[G.world]+' ')||H.n.startsWith('GRAM '+W[G.world]+' '))),fresh:TODAY_FRESH_USED.includes(x.grv),now:TODAY_NOW.includes(x.id),off:x.off||null};
             if(G&&H){let rs=1;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
-              tnResetAB();LOCKPASS_OFF=true;/* as tnSetup plays the hookgen items: built before THE LOCK PASS */grooveApply({s:G,name:'lab'});stop();S.walk.step=WALK.length-1;const a=plan();
+              tnResetAB();LOCKPASS_OFF=true;RIDES_OLD=true;/* as tnSetup plays the hookgen items: built before THE LOCK PASS and before STAYS / RIDES */grooveApply({s:G,name:'lab'});stop();S.walk.step=WALK.length-1;const a=plan();
               hookGenSide(x,true);const b=plan();hookGenSide(x,false);const a2=plan();
               const same=p=>JSON.stringify(a[p]||[])===JSON.stringify(b[p]||[]);
               o.hookChanged=!same('lead');const keepOut=v=>{const st=+v.split(':')[0];return !((st>=48&&st<64)||(st>=112&&st<128))};

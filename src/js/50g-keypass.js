@@ -49,8 +49,9 @@
    pass off entirely. Emissions outside a scheduled step (MINE card previews,
    pack tasters) never see it: schedStep arms KPASSCTX for exactly the step
    it schedules and advance() clears it, so the pass can only ever run on
-   plan emissions. KEYPASS_OLD switches the pass off; with it set, the keys
-   path is step 1's behaviour exactly.
+   plan emissions. CLEANUP STAGE 2 (2026-12-20): KEYPASS_OLD and the
+   step-1 restore it switched to are deleted — the pass is the only keys
+   path (Wim judged the pass itself in chat; it never had a TODAY item).
 
    THE FLOURISH WINDOW — the stated rule. The track cannot know S.flTurn at
    finalisation: flBar chooses the bar-8 turnaround (the second half of every
@@ -71,7 +72,6 @@
    What the pass SUBSUMES is the thing that did not exist: any chord-law
    judgement of a keys tone after its attack step. No keys guard retires in
    this step, because the keys never had one to retire. */
-let KEYPASS_OLD = false;
 /* the step being scheduled right now ({v: absolute step, t: its time, d: step
    seconds}); armed by schedStep after setCi, cleared by advance() — so it is
    live exactly while one step's emissions happen, and null everywhere else */
@@ -143,7 +143,7 @@ function kpassNeighbourSpan(t0, t1, m) {
    single emission. Deterministic: no dice are drawn here, so a flag flip
    never shifts a deal's random stream. */
 function keysPassSegs(t, notes, lenSec, o) {
-  if (KEYPASS_OLD || !KPASSCTX || !Array.isArray(notes) || !notes.length) return null;
+  if (!KPASSCTX || !Array.isArray(notes) || !notes.length) return null;
   if (o && (o.forceStr || o.swell)) return null; /* strings ride the funnel; they have strFollow */
   if (!mayAlterPat('keys') || !mayAlter(o)) return null; /* user / MINE material is never touched */
   const ctx = KPASSCTX,

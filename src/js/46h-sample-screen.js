@@ -108,6 +108,24 @@ function smpTop(p) {
         el('small', '', 'from the ' + digCrateName() + ' crate')
       );
       R.push(rowOf('digrow' + (SMP ? '' : ' nosmp'), big));
+      /* UI audit Phase 7 (§38): while the dig works, ONE progress row under the button says where it is —
+         a spinning disc and the stage (crateDig/digLoad/digShow move it via digStage). This replaces the
+         second, static 'DIGGING…' that used to sit in the empty wave box below */
+      if (S.digging) {
+        const pr = el('div', 'digprog'),
+          segs = el('span', 'dsegs');
+        ['SEARCHING', 'LOADING', 'FITTING'].forEach(s => {
+          const x = el('i', 'dseg' + ((DIGSTAGE || 'SEARCHING') === s ? ' on' : ''), '');
+          x.dataset.s = s;
+          segs.append(x);
+        });
+        pr.append(
+          el('span', 'digdisc', '💿'),
+          segs,
+          el('span', 'dstage', (DIGSTAGE || 'SEARCHING') + '…')
+        );
+        R.push(pr);
+      }
       R.push(
         rowOf(
           'optrow craterow',
@@ -133,7 +151,7 @@ function smpTop(p) {
       rowOf(
         'optrow orow',
         el('span', 'olab', 'or use:'),
-        other('song', 'MY SONG'),
+        other('song', 'RESAMPLE'),
         other('file', 'FILE'),
         other('lib', 'MY LOOPS')
       )
@@ -143,7 +161,7 @@ function smpTop(p) {
         rowOf(
           'optrow',
           act(
-            S.smpRec ? '● RECORDING…' : '● SAMPLE ' + progBars() + ' BARS',
+            S.smpRec ? '● RECORDING…' : '● RESAMPLE ' + progBars() + ' BARS',
             () => {
               sampleIt();
               redo();
@@ -217,26 +235,43 @@ function smpTop(p) {
   if (dug && S.smpPicking) {
     const C = digCands(),
       cr = el('div', 'srow2 candrow');
-    C.forEach((c, i) => {
+    /* UI audit Phase 7 (§33): the cuts stand in FIT order and say so — rank on the fit word
+       (1ST / 2ND / 3RD), the best one starred, and a short reason under the bars (fitWhy) */
+    const order = C.map((c, i) => i).sort((a, b) => (C[b].fit ? C[b].fit.all : 0) - (C[a].fit ? C[a].fit.all : 0));
+    order.forEach((i, rank) => {
+      const c = C[i];
       const b = el('button', 'ksmp cand' + (DIG.ci === i ? ' on' : '')),
-        m = el('span', 'fitm');
+        m = el('span', 'fitm'),
+        /* the spoken word is capped by the weakest aspect (fitCapOf, 49b): word, colour and
+           aria all read the same capped value, so none of them can praise what a bar condemns */
+        fw = fitCapOf(c.fit);
       [
         ['TEMPO', c.fit.tempo],
         ['KEY', c.fit.key],
         ['GROOVE', c.fit.groove]
       ].forEach(([l, v]) => {
         const ln = el('span', 'fitl'),
-          bar = el('i');
-        bar.style.setProperty('--v', Math.round(clamp(v, 0, 1) * 100) + '%');
-        ln.append(el('small', '', l), bar);
+          bar = el('i'),
+          pct = Math.round(clamp(v, 0, 1) * 100);
+        bar.style.setProperty('--v', pct + '%');
+        /* UI audit Phase 4: the fit bars carry their number — a bar's length alone is not the meaning */
+        ln.append(el('small', '', l), bar, el('em', '', pct + '%'));
         m.append(ln);
       });
       b.append(
         el('b', '', c.name),
         m,
-        el('em', 'fitw ' + (c.fit.all >= 0.72 ? 'g' : c.fit.all >= 0.5 ? 'o' : 'l'), fitWord(c.fit.all))
+        el(
+          'em',
+          'fitw ' + (fw >= 0.72 ? 'g' : fw >= 0.5 ? 'o' : 'l'),
+          (rank === 0 ? '★ ' : '') + ['1ST · ', '2ND · ', '3RD · '][rank] + fitWord(fw)
+        ),
+        el('small', 'fitwhy', fitWhy(c.fit))
       );
-      b.setAttribute('aria-label', c.name + ', ' + fitWord(c.fit.all).toLowerCase());
+      b.setAttribute(
+        'aria-label',
+        c.name + ', ' + ['first', 'second', 'third'][rank] + ' of three, ' + fitWord(fw).toLowerCase()
+      );
       b.addEventListener('click', () => {
         ensureAudio();
         if (DIG.ci === i && S.playing) keep();
@@ -265,7 +300,8 @@ function smpTop(p) {
           fix(() => (DIG.bpm = Math.max(50, DIG.bpm - 0.5)))
         ),
         act(
-          DIG.bpm.toFixed(1) + ' ⇄',
+          /* UI audit Phase 7 (§33): ⇄ said nothing — the button now names what the tap does next */
+          DIG.bpm.toFixed(1) + (DIG.bpm > 110 ? ' ⇄ HALF' : ' ⇄ DOUBLE'),
           fix(() => (DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2))
         ),
         act(
@@ -273,7 +309,7 @@ function smpTop(p) {
           fix(() => (DIG.bpm = Math.min(220, DIG.bpm + 0.5)))
         ),
         act(
-          S.smpKey !== false ? 'KEY ✓' : 'KEY',
+          S.smpKey !== false ? 'KEY MATCH ✓' : 'KEY MATCH',
           () => {
             S.smpKey = S.smpKey === false;
             sgtSay(S.smpKey ? 'KEY MATCH on: tuned to your key.' : 'KEY MATCH off: in its own key.');
@@ -287,6 +323,16 @@ function smpTop(p) {
         'playrow',
         act('◂ BEAT', () => mv(-beat())()),
         act('◂ NUDGE', mv(-DIG.buf.sampleRate * 0.01)),
+        /* UI audit Phase 7 (§33): the nudge shows its amount — how far the start sits from the cut as found */
+        el(
+          'span',
+          'nudgeval',
+          (() => {
+            const base = DIG.st0 != null ? DIG.st0 : (DIG.cands && DIG.cands[DIG.ci] && DIG.cands[DIG.ci].s) || 0,
+              ms = Math.round(((DIG.st - base) / DIG.buf.sampleRate) * 1000);
+            return Math.abs(ms) < 1 ? 'ON THE CUT' : (ms > 0 ? '+' : '−') + Math.abs(ms) + ' MS';
+          })()
+        ),
         act('NUDGE ▸', mv(DIG.buf.sampleRate * 0.01)),
         act('BEAT ▸', () => mv(beat())())
       )
@@ -296,7 +342,7 @@ function smpTop(p) {
       ...fine,
       rowOf(
         'playrow',
-        act('✓ KEEP THIS ONE', keep, 'kgo'),
+        act('✓ KEEP', keep, 'kgo'),
         act(
           S.digging ? 'DIGGING…' : '💿 ANOTHER',
           async () => {
@@ -416,13 +462,22 @@ function smpTop(p) {
             redo();
           }
         ],
-        ['✂ ADJUST', false, () => adjustSheet(redo)],
+        /* v2.022 one home for aligning: the ALIGN tab (the whole-record sheet is a button in it) */
+        [
+          '✂ ALIGN',
+          false,
+          () => {
+            S.smpPage = 'align';
+            redo();
+          }
+        ],
         /* v1.492 a file has no stash (the stash fetches its records again from the web) */
         ...(DIG.mine
           ? []
           : [
               [
-                has ? '★' : '☆',
+                /* UI audit Phase 7 (§34): a bare star said nothing — the button carries its word */
+                has ? '★ STASHED' : '☆ STASH',
                 has,
                 () => {
                   stashToggle();
@@ -450,6 +505,8 @@ function smpTabs(p) {
     [
       ['sound', 'SOUND'],
       ['groove', 'RHYTHM'],
+      ...(smpAlignOk() ? [['align', 'ALIGN']] : []),
+      ...(smpCuesOk() ? [['cues', 'CUES']] : []),
       ['tools', 'TOOLS']
     ],
     S.smpPage || 'sound',
@@ -472,15 +529,19 @@ function smpTools(p) {
   S.smpPadOn = false;
   const head = t => g.append(el('h4', 'toolh', t));
   head('CHANGE THE LOOP');
-  if (SMP.kroot != null)
+  if (SMP.kroot != null || !FITKEY_OLD)
     a(
       S.smpKey !== false ? 'KEY MATCH ✓' : 'KEY MATCH',
       () => {
         S.smpKey = S.smpKey === false;
         sgtSay(
-          S.smpKey
-            ? 'Loop tuned from ' + keyMatchName() + ' to your key.'
-            : 'Loop in its own key (' + keyMatchName() + ').'
+          !FITKEY_OLD
+            ? S.smpKey
+              ? 'Loop moved to where it fits your chords best.'
+              : 'Loop in its own key.'
+            : S.smpKey
+              ? 'Loop tuned from ' + keyMatchName() + ' to your key.'
+              : 'Loop in its own key (' + keyMatchName() + ').'
         );
         redo();
         saveSoon();
@@ -654,7 +715,7 @@ function bringBack() {
     quiet(e);
   }
   if (!x) return;
-  Object.assign(S, strKeepOld(JSON.parse(JSON.stringify(x.s))));
+  Object.assign(S, strKeepOld(knobV2(JSON.parse(JSON.stringify(x.s)))));
   if (x.s.dealt == null) delete S.dealt; /* 2026-12-15 as grooveApply: a parked groove without a dealt snapshot clears the one on screen */
   S.loopName = x.name;
   try {

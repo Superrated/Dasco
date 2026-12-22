@@ -9,7 +9,7 @@ export const files = ['00-core.js']; /* the runner needs a declared prefix; the 
 export const expose = [];
 
 const SETUP = seed =>
-  `(()=>{BED_OFF=BASSHOLD_OFF=PUSH_OFF=true;/* the deal this test was built on, before THE GLUE */let rs=${seed};Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
+  `(()=>{BED_OFF=BASSHOLD_OFF=PUSH_OFF=GRAM_DEAL_OFF=true;/* the deal this test was built on, before THE GLUE and the grammar cards */let rs=${seed};Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
   for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
   S.strFollowOff=false;S.follow=S.follow||{};delete S.follow.hstr;S.turnaround=false;SPASSLINE={t:-9,m:null,ok:false,s:-99};
   SOUNDING.length=0;buildChordTrack();return 1})()`;
@@ -87,12 +87,12 @@ export function register(t) {
     assert.equal(JSON.parse(r), null, 'mayAlterPat: the player\'s own part keeps the old path');
   });
 
-  t.test('strings_line_pass_flag_off_identity', async () => {
+  t.test('strings_line_pass_keeps_its_gates', async () => {
     const { app, a, m } = await prep('oldOnly');
     const run = (extra, raw = 'undefined', fol = 'false') =>
       JSON.parse(evalIn(app, `(()=>{${ARM(a - 3)}${extra}const r=strPassLine(0,${m},8*d,${raw},${fol});KPASSCTX=null;return JSON.stringify(r)})()`));
-    assert.ok(run(''), 'sanity: the pass acts with the flags off');
-    assert.equal(run('STRPASS_OLD=true;'), null, 'STRPASS_OLD restores the old path');
+    assert.ok(run(''), 'sanity: the pass acts');
+    assert.equal(evalIn(app, 'typeof STRPASS_OLD'), 'undefined', 'STRPASS_OLD is deleted (CLEANUP STAGE 2): the pass is the only strings path');
     assert.equal(run('', 'true'), null, 'a raw figure keeps its old path');
     assert.equal(run('', 'undefined', 'true'), null, 'FOLLOW OFF/HOME keeps the old path');
     assert.ok(run('CREEPLIFT_LAND=false;', "'lift'") === null, 'the CREEP lift is kept as dealt (parked)');
