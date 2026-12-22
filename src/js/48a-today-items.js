@@ -2846,6 +2846,56 @@ const TODAY = [
     seed: 4113,
     pack: 'philly',
     mstAir: 0.92
+  },
+  /* STAGE 1 B LAYERS (2026-12-22): the ear gates judge 16-bar SONG FRAGMENTS (a verse block,
+     then the hook), never isolated grooves — B only exists where sections exist. The pair is
+     dealt per side inside tnSetup (kind vlsong, 48b-tonight.js + 50p-vlayer.js). */
+  {
+    id: 'vl-arrival-french',
+    g: 'B LAYERS',
+    t: 'B LAYERS · THE HOOK ARRIVES',
+    q: 'A 16-bar song fragment: a verse, then the hook. On one side the verse has its own hook and answer — a B pair, dealt as a pair to sit under the main hook — and the main hook arrives over them. On the other the verse has no hook of its own: the strings ghost the main hook, as songs play today. Listen to Lola in the verse, then to the moment the hook lands: which arrival works?',
+    kind: 'vlsong',
+    variant: 'arrival',
+    sides: [true, false],
+    sideNames: ['VERSE HOOK', 'GHOST ONLY'],
+    seed: 6121,
+    pack: 'french'
+  },
+  {
+    id: 'vl-distance-italo',
+    g: 'B LAYERS',
+    t: 'B LAYERS · HOW FAR SHOULD B STAND FROM A?',
+    q: 'The same 16-bar fragment both sides, each with its own verse pair. On one side the verse hook is a VARIATION of the main hook — the same figure, moved. On the other it is a NEW figure that only shares the band. Both sit under the main hook. Listen to the verse hook against the hook you know is coming: which distance feels right?',
+    kind: 'vlsong',
+    variant: 'distance',
+    sides: [true, false],
+    sideNames: ['VARIATION', 'NEW FIGURE'],
+    seed: 7231,
+    pack: 'italo'
+  },
+  {
+    id: 'vl-ghost-live',
+    g: 'B LAYERS',
+    t: 'B LAYERS · THE STRINGS GHOST UNDER B',
+    q: 'The same fragment, the same verse pair both sides. On one side the strings ALSO keep ghosting the main hook through the verse, under the verse hook. On the other the ghost steps aside and the verse hook has the line alone. Listen to Odette in the verse: does the ghost help the verse, or crowd it?',
+    kind: 'vlsong',
+    variant: 'ghost',
+    sides: [true, false],
+    sideNames: ['GHOST ON', 'GHOST OFF'],
+    seed: 8341,
+    pack: 'live'
+  },
+  {
+    id: 'vl-ghostnotes-write',
+    g: 'B LAYERS',
+    t: 'GHOST NOTES · WRITE AGAINST THE BAND',
+    q: 'A writing task, not a listen. This item deals a verse pair and opens the context: go to Lola’s page, B · VERSE, WRITE — the picture shows the band’s real notes under yours, each part in its own colour, with GHOSTS on. Write a few notes of a verse hook against them. Then say it plainly: did seeing the band’s notes change a note you wrote?',
+    kind: 'vlghost',
+    sides: [true, false],
+    sideNames: ['CHANGED A NOTE', 'CHANGED NOTHING'],
+    seed: 9451,
+    pack: 'french'
   }
 ];
 
@@ -3210,7 +3260,12 @@ const TODAY_NOW = [
   /* UI AUDIT PHASE 3 (2026-12-21): the new filter and AIR extremes, Wim's ear */
   'filt-bass-top',
   'filt-drums-bottom',
-  'air-top'
+  'air-top',
+  /* STAGE 1 B LAYERS (2026-12-22): song-fragment ear gates + the ghost-notes writing task */
+  'vl-arrival-french',
+  'vl-distance-italo',
+  'vl-ghost-live',
+  'vl-ghostnotes-write'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

@@ -1398,6 +1398,7 @@ function applyCard(c) {
 function pickCard(c) {
   ensureAudio();
   autoArm(); /* v1.487 from the first pick the groove saves itself */
+  if (typeof vlTouch === 'function') vlTouch(c.p); /* STAGE 1: a card picked on a focused B layer makes B MINE */
   walkInEnd();
   if (c.p === 'bpm') {
     pickBpm(c);

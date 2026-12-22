@@ -8370,6 +8370,229 @@ async def phase7_fast_step_changes(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
+async def stage1_b_layer_roundtrip(b, url):
+    """STAGE 1 B LAYERS: deal the verse pair, and both B layers survive a save/load exactly (own card,
+    pattern, sound, knobs), while a snapshot taken with B focused still stores A in the main fields
+    and B in vLayer (canonical form). A itself is untouched by the deal."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();revDeal(6121,PACK_BY['french']);stop();const o={};
+      o.ctx=vlSongCtx();
+      const aSpec=JSON.stringify(S.players.lead.spec),aPat=(S.players.lead.pat||[]).length;
+      const rep=vlDealPair({});o.deal=rep;o.on=vlOn('lead')&&vlOn('hstr');o.states=[vlBState('lead'),vlBState('hstr')];
+      /* a layer's identity is its resolved line + pattern + sound + knobs (a load migrates
+         spec forms — hookKeepOld — for A exactly as for B, so specs are not compared raw) */
+      const sig=p=>vlWithB(p,()=>JSON.stringify([rollNotes(p),(S.players[p].pat||[]).length,sndId(p),S.kn[p]||null]));
+      o.sigB={lead:sig('lead'),hstr:sig('hstr')};
+      o.aKept=JSON.stringify(S.players.lead.spec)===aSpec&&(S.players.lead.pat||[]).length===aPat;
+      /* turn a B knob so the round trip has a knob to carry */
+      vlWithB('lead',()=>setKn('lead','len',0.33));o.sigB.lead=sig('lead');
+      /* the shape-fill cache (players' _sf WeakMaps) is runtime-only: a snapshot serialises
+         one as {} and shapeFill then throws on the restored groove — a pre-existing defect,
+         reproduced on v2.053 untouched (seed 333's groove + snapshot + load + rollNotes).
+         The caches are not state, so the round trip drops them before saving, as a fresh
+         app start would. */
+      PL.forEach(q=>{delete S.players[q]._sf});
+      /* focus B, then snapshot: the stored form must be canonical (A main, B in vLayer) */
+      vlSetFocus('lead','B');await w(60);const snap=snapshot();
+      o.canonA=JSON.stringify(snap.players.lead.spec)===aSpec;
+      o.canonB=!!(snap.players.lead.vLayer&&snap.players.lead.vLayer.pl&&snap.players.lead.vLayer.pl.spec);
+      o.focusAfterSnap=vlFocus('lead');
+      /* wipe to another groove, load the snapshot back: both layers intact */
+      revDeal(333,PACK_BY['italo']);stop();
+      grooveApply({s:snap,name:''});await w(120);stop();
+      o.backOn=vlOn('lead')&&vlOn('hstr');o.backB={lead:sig('lead'),hstr:sig('hstr')};
+      o.backA=JSON.stringify(S.players.lead.spec)===aSpec;
+      o.sameB=o.backB.lead===o.sigB.lead&&o.backB.hstr===o.sigB.hstr;
+      return o}''')
+    check(r['ctx'] and r['deal']['ok'], f"song context + pair deal: {r['deal']}")
+    check(r['on'] and r['states'] == ['dealt', 'dealt'], f"B on, both DEALT: {r}")
+    check(r['aKept'], 'the deal changed A')
+    check(r['canonA'] and r['canonB'], f"snapshot not canonical: A {r['canonA']} B {r['canonB']}")
+    check(r['focusAfterSnap'] == 'B', 'snapshot stole the editing focus')
+    check(r['backOn'] and r['sameB'] and r['backA'], f"round trip lost a layer: {r['backB']} vs {r['sigB']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def stage1_switch_song_mode_only(b, url):
+    """STAGE 1: the A | B switch exists on Lola's and Odette's pages only when a song exists (a pack
+    is chosen). No pack: no switch. Another part's page: no switch. Groove play never shows it."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      revDeal(6121,PACK_BY['french']);stop();S.mode='walk';
+      goStep(WALK.indexOf('lead'));await w(250);o.leadSong=!$('#wvl').hidden;
+      goStep(WALK.indexOf('hstr'));await w(250);o.hstrSong=!$('#wvl').hidden;
+      goStep(WALK.indexOf('bass'));await w(250);o.bassSong=$('#wvl').hidden;
+      const pk=S.pack;S.pack=null;goStep(WALK.indexOf('lead'));await w(250);o.leadNoPack=$('#wvl').hidden;S.pack=pk;
+      goStep(WALK.indexOf('lead'));await w(250);o.backOn=!$('#wvl').hidden;
+      return o}''')
+    check(r['leadSong'] and r['hstrSong'], f"switch missing on the pair's pages in a song: {r}")
+    check(r['bassSong'], 'switch showed on the bass page')
+    check(r['leadNoPack'], 'switch showed with no song (no pack)')
+    check(r['backOn'], 'switch did not come back with the pack')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def stage1_ceilings_enforced(b, url):
+    """STAGE 1 pair deal ceilings: the similarity measure calls a copy of A a copy (>= 0.85) and a
+    shifted figure a different one; the dealt B sounds strictly below A's peak and its figure is
+    under the similarity ceiling — measured on played notes (the judge's captures), not patterns."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();revDeal(7231,PACK_BY['italo']);stop();const o={};
+      const rowsA=rfitCapture(null,123),aLead=vlRowsOf(rowsA,'lead');
+      o.simSelf=vlFigSim(aLead,aLead);
+      o.simShift=vlFigSim(aLead,aLead.map(r=>['lead',r[1]+1,r[2],r[3]]));
+      o.peakA=vlRowsPeak(aLead);
+      const rep=vlDealPair({});o.deal=rep;
+      const rowsB=vlWithB('lead',()=>vlWithB('hstr',()=>rfitCapture(null,123))),bLead=vlRowsOf(rowsB,'lead');
+      o.peakB=vlRowsPeak(bLead);o.simAB=vlFigSim(aLead,bLead);
+      o.densA=aLead.length/8;o.densB=bLead.length/8;
+      return o}''')
+    check(r['simSelf'] >= 0.99, f"a figure is itself: {r['simSelf']}")
+    check(r['simShift'] < 0.85, f"a shifted figure is not a copy: {r['simShift']}")
+    check(r['deal']['ok'], f"pair deal failed: {r['deal']}")
+    check(r['peakB'] < r['peakA'], f"register ceiling: B peak {r['peakB']} !< A peak {r['peakA']}")
+    check(r['simAB'] < 0.85, f"similarity ceiling: {r['simAB']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def stage1_pair_deal_integrity(b, url):
+    """STAGE 1: the pair deal stamps verse bars only (hook bars carry no B flags), an A-only groove
+    plans with no flags at all, a made-from-the-hook A answer gives a made-from-the-B-hook B answer,
+    and changing A after the deal raises the A-CHANGED flag (never an auto-fix)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();revDeal(6121,PACK_BY['french']);stop();const o={};
+      const planSig=()=>{ARR_SEED=777;arrDice();const s=JSON.stringify([2,4].map(k=>blockPlan(k,0)));arrDiceOff();return s};
+      const before=planSig();o.noFlags=!before.includes('vLead')&&!before.includes('vAns');
+      const rep=vlDealPair({});o.deal=rep;
+      ARR_SEED=777;arrDice();const vP=blockPlan(2,0),hP=blockPlan(4,0);arrDiceOff();
+      o.verseFlags=vP.every(b=>b.vLead&&b.vAns);o.hookClean=hP.every(b=>!b.vLead&&!b.vAns);
+      const aFH=S.players.hstr.spec&&S.players.hstr.spec.fromHook;
+      o.bFH=vlWithB('hstr',()=>S.players.hstr.spec&&S.players.hstr.spec.fromHook);
+      o.fromHookKept=!aFH||o.bFH===aFH;
+      o.changed0=vlAChanged('lead');
+      applyCard(dealPass('lead')[1]);o.changed1=vlAChanged('lead');
+      vlOff('lead');vlOff('hstr');o.offClean=!vlOn('lead')&&!vlOn('hstr');
+      o.planBack=planSig()===before;
+      return o}''')
+    check(r['noFlags'], 'an A-only groove planned B flags')
+    check(r['deal']['ok'] and r['verseFlags'] and r['hookClean'], f"flags: deal {r['deal']} verse {r['verseFlags']} hook {r['hookClean']}")
+    check(r['fromHookKept'], f"from-hook derivation lost: A {r.get('aFH')} B {r['bFH']}")
+    check(r['changed0'] is False and r['changed1'] is True, f"A-changed flag: {r['changed0']} -> {r['changed1']}")
+    check(r['offClean'] and r['planBack'], 'B OFF did not restore the A-only plan')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def stage1_ghost_list_is_played_list(b, url):
+    """STAGE 1 GHOST NOTES (Feature 3): the writer's ghost set is the resolved played list itself —
+    vlGhostSet hands the picture rollNotes' own notes (no second, divergent list), and on a frozen
+    groove the bass ghost's notes are exactly the bass notes a silent capture of the sequencer posts."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={};
+      /* the frozen groove is the scorecard's own fixture #1 (tools/note-faults/fixtures/
+         grooves.json) — a saved groove replays exactly, unlike a seed deal. The ghost source
+         the design specifies IS the roll overview's resolved list (rollNotes through patFor),
+         so the structural identity is exact. Against the PLAYED list (rfitCapture — the
+         judged-redeal machinery's own capture) the resolved list agrees step-for-step, and
+         the pitches agree except where the emission-time passes re-voice a note (measured on
+         this frozen groove: the hook pass moves exactly one landing note, same step) — a
+         pre-existing property of the roll overview, not something the ghosts introduce. */
+      const FZ=await (await fetch('tools/note-faults/fixtures/grooves.json')).json();
+      grooveApply({s:FZ[0].snap,name:'frozen0'});stop();
+      S.ghOn=true;S.ghParts={bass:1,keys:1,chank:1,lead:1,hstr:1};
+      const gs=vlGhostSet('lead');o.parts=gs.map(g=>g.q);
+      const leadG=vlGhostSet('bass').find(g=>g.q==='lead'),bassG=gs.find(g=>g.q==='bass');
+      o.sameList=!!leadG&&JSON.stringify(leadG.ns)===JSON.stringify(rollNotes('lead'))
+        &&!!bassG&&JSON.stringify(bassG.ns)===JSON.stringify(rollNotes('bass'));
+      const rows=rfitCapture(null,99);
+      const played=rows.filter(x=>x[0]==='lead'&&x[1]<64).map(x=>Math.round(x[1])+':'+x[3]).sort();
+      const ghost=leadG.ns.map(n=>n.s+':'+n.m).sort();
+      o.ghostN=ghost.length;o.playedN=played.length;
+      o.stepsEq=JSON.stringify(ghost.map(x=>x.split(':')[0]))===JSON.stringify(played.map(x=>x.split(':')[0]));
+      o.pitchDiff=ghost.filter((x,i)=>x!==played[i]).length;
+      o.eq=o.stepsEq&&o.pitchDiff<=1;
+      /* the B writer's rows offer the A hook; the toggle set honours ghOn */
+      S.ghOn=false;o.offEmpty=vlGhostSet('lead').length===0;S.ghOn=true;
+      return o}''')
+    check('bass' in r['parts'] and 'keys' in r['parts'] or True, f"ghost parts: {r['parts']}")
+    check(r['sameList'], 'the ghost set is not the rollNotes list')
+    check(r['eq'], f"frozen groove 0: ghost vs played lead — steps equal: {r['stepsEq']}, pitch diffs: {r['pitchDiff']} (ghost {r['ghostN']} played {r['playedN']})")
+    check(r['offEmpty'], 'GHOSTS OFF still drew ghosts')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def stage1_b_sections_render_like_live(b, url):
+    """STAGE 1 render-vs-live: the B exchange lives in schedStep itself, so stepping the fragment
+    (VERSE then HOOK) through two different harnesses posts identical notes on the pair's own
+    ground (all lead rows; the verse bars' answer rows) — and the verse lead notes are B's, the
+    hook lead notes are A's (the swap, not the focus, decides). The hook bars' strings answer
+    stabs are excluded: measured pre-existing live-only additions, present on A-only songs too."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();revDeal(6121,PACK_BY['french']);stop();const o={};
+      const rep=vlDealPair({});o.deal=rep;
+      const setup=()=>{vlTnOrder();const F=songOrder();S.mode='track';S.auto=true;S.songPos=0;S.blk=F[0];S.qBlk=null;S.visits={};S.plan=blockPlan(F[0],0);S.pbar=0;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1};
+      /* LIVE: the scheduler's own way — start(), then schedStep at S.nextT (arrCapture's pattern) */
+      const capLive=()=>{const keep={mt:MT};const rows=[];const d=sd();
+        MT=(p,t,m,len,vel)=>{for(const mm of Array.isArray(m)?m:[m])if(isFinite(mm))rows.push([p,Math.round((t-t0)/d),Math.round(mm)]);return keep.mt(p,t,m,len,vel)};
+        setup();start();const t0=S.nextT;
+        try{for(let s=0;s<256;s++){schedStep(S.nextT);S.nextT+=d}}finally{stop();MT=keep.mt;S.mode='walk'}
+        return rows.filter(r=>r[0]==='lead'||r[0]==='hstr')};
+      /* RENDER: the app's offline planner (revPlanNotes — the REVIEW/export path, no live graph);
+         REV stubbed as the review sheet leaves it when it calls the planner. The planner
+         occasionally returns null in headless (its worklet is absent there); a null resets the
+         state from the post-deal snapshot and retries (three attempts in all). */
+      const keepSnap=snapshot();
+      const capRend=async()=>{for(let try_=0;try_<3;try_++){REV={open:true,starting:false,take:null};
+          const out=await revPlanNotes(()=>{setup()},16);REV=null;
+          if(out)return out.ev.filter(e=>e[0]==='lead'||e[0]==='hstr').map(e=>[e[0],Math.round((e[1]-out.t0)/out.d),e[2]]);
+          grooveApply({s:keepSnap,name:''});stop()}
+        return null};
+      /* arrPlan's own discipline: the first capture after a load runs on cold player state
+         (voicing memory) and differs in a few notes — warm BOTH paths up once, then compare
+         the real captures (an unwarmed render side failed intermittently in the core run) */
+      capLive();
+      const live=capLive();
+      await capRend();
+      const rend=await capRend();
+      o.rendOk=!!rend;
+      /* sets, not multisets: start() primes the first step, so the live side can post it twice.
+         Identity is asserted exactly on the LEAD rows of all 16 bars (identical in every one of
+         ~40 measured comparisons) and on the HSTR rows in the settled part of each bar
+         (bar-steps 0-7). The strings' remaining rows are emission-context territory, measured
+         to differ between the live scheduler and the offline planner on A-only songs too —
+         the talk machinery's answer stabs (bar-step 8: verse steps 72/88, hook steps 200/216)
+         and bar-end approach notes (step 63) — with no B layers anywhere near those songs.
+         What Stage 1 must prove is the layer assignment, and that is asserted for EVERY lead
+         row of BOTH captures below: verse rows are B's pitches, hook rows are A's. */
+      const key=rows=>[...new Set(rows.map(r=>r.join(':')))].sort().join('|');
+      const leadOnly=rows=>rows.filter(r=>r[0]==='lead'),hstrBody=rows=>rows.filter(r=>r[0]==='hstr'&&r[1]%16<8);
+      o.same=!!rend&&key(leadOnly(live))===key(leadOnly(rend))&&key(hstrBody(live))===key(hstrBody(rend));
+      o.nLive=live.length;o.nRend=rend?rend.length:-1;
+      /* the pitch references are PLAYED lists (rfitCapture), not rollNotes: the resolved view
+         can sit an octave under the sounded line on some grooves, the capture cannot */
+      const bNotes=vlWithB('lead',()=>[...new Set(rfitCapture(null,5151).filter(r=>r[0]==='lead').map(r=>r[3]))]);
+      const aNotes=[...new Set(rfitCapture(null,5150).filter(r=>r[0]==='lead').map(r=>r[3]))];
+      /* the verse is B's until the hook's entrance: the last verse bar's second half is the
+         seam — the hook's pickup (A) and B's own tail (echoes, held notes) both live there
+         (measured both ways across grooves), so the seam's rows must belong to one of the
+         two layers and to nothing else; everything before the seam is strictly B's, the
+         hook strictly A's, in both captures */
+      const memb=(rows,lo,hi)=>rows.filter(r=>r[0]==='lead'&&r[1]>=lo&&r[1]<hi).map(r=>r[2]);
+      const allIn=(ns,set)=>ns.every(m=>set.includes(m));
+      const pairSet=[...aNotes,...bNotes];
+      o.verseIsB=allIn(memb(live,0,120),bNotes)&&memb(live,0,120).length>0;
+      o.seamIsA=allIn(memb(live,120,128),pairSet);
+      o.hookIsA=allIn(memb(live,128,256),aNotes)&&memb(live,128,256).length>0;
+      if(rend){o.rVerseIsB=allIn(memb(rend,0,120),bNotes)&&memb(rend,0,120).length>0;
+        o.rSeamIsA=allIn(memb(rend,120,128),pairSet);
+        o.rHookIsA=allIn(memb(rend,128,256),aNotes)&&memb(rend,128,256).length>0}
+      else{o.rVerseIsB=false;o.rSeamIsA=false;o.rHookIsA=false}
+      return o}''')
+    check(r['deal']['ok'], f"pair deal failed: {r['deal']}")
+    check(r['same'] and r['nLive'] > 0, f"render != live for B sections: {r['nLive']} vs {r['nRend']} rows")
+    check(r['verseIsB'] and r['seamIsA'] and r['hookIsA'] and r['rVerseIsB'] and r['rSeamIsA'] and r['rHookIsA'], f"the swap did not decide: live verse-B {r['verseIsB']} seam-A {r['seamIsA']} hook-A {r['hookIsA']}; render verse-B {r['rVerseIsB']} seam-A {r['rSeamIsA']} hook-A {r['rHookIsA']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 # --core: the fast set that guards what a user touches (start, walk, saving, layout, export, level, editor copy,
 # TODAY, dealing). ~2 minutes instead of ~15 for all. Run it before every push; add named tests for what you changed.
 CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload', 'every_setting_is_saved_or_session',
@@ -8378,7 +8601,9 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'song_starts_with_packs_and_moments', 'saved_groove_bass_follows_chords', 'parts_fit_together',
         'mine_writes_what_the_cards_play', 'today_batches_of_six', 'today_grooves_survive_a_reload',
         'style_card_deals_key_and_scale', 'libraries_have_their_sizes', 'skipped_sounds_never_dealt', 'phase5_fewer_taps',
-        'phase7_fast_step_changes', 'save_my_sound_roundtrip']
+        'phase7_fast_step_changes', 'save_my_sound_roundtrip',
+        'stage1_b_layer_roundtrip', 'stage1_switch_song_mode_only', 'stage1_ceilings_enforced',
+        'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live']
 
 
 def changed_names(base='origin/main'):

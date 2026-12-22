@@ -1209,6 +1209,15 @@ function tileEditor(box) {
       opts.append(x);
     });
     box.append(opts);
+    /* STAGE 1 B LAYERS: a verse tile shows the pair's B state and opens the part's page with
+       B active — the verses are where B lives (50p-vlayer.js) */
+    if ((B.id === 'grvA' || B.id === 'grvB') && typeof vlTileSeat === 'function') {
+      box.append(el('p', 'bslab', 'THE VERSE PAIR'));
+      const seats = el('div', 'bsopts bs2');
+      vlTileSeat(seats, 'lead');
+      vlTileSeat(seats, 'hstr');
+      box.append(seats);
+    }
   } else if (g === 'solo') {
     /* SOLO: the band as dots — soloist ringed in gold, vamp behind, rest dim */
     box.append(el('p', 'bslab', 'WHO STEPS FORWARD?'));

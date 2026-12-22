@@ -239,6 +239,9 @@ function grooveApply(x) {
     if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
   }, 0);
   Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(knobV2(st)) : knobV2(st));
+  /* STAGE 1: a loaded groove always lands on its A layers — the editing focus is a session
+     pointer and must never claim B is live over a freshly loaded A (50p-vlayer.js) */
+  S.vFocus = {};
   /* UI audit Phase 8 (2026-12-22): MINE sounds that travelled with the groove join this
      phone's library (ones already here by name stay as they are) */
   if (st.mysnd)

@@ -614,6 +614,7 @@ function refreshWalkNow() {
   markSwap();
   markMute(); /* UI audit Phase 5: muted faces grey out */
   bandHead(); /* v1.751 BAND A: this step's player beside the bubble */
+  if (typeof vlDrawRow === 'function') vlDrawRow(); /* STAGE 1: the A | B switch on the pair's pages, song mode only */
   {
     const st = $('#wsteps'),
       b = st.children[i];

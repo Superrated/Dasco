@@ -60,6 +60,7 @@ const SONG_KEYS = [
   'chordRate',
   'slotBass',
   'follow',
+  'vGhost' /* STAGE 1: the song's strings-ghost rule in B verses (50p-vlayer.js) */,
   'gtrShape',
   'gtrAmp',
   'knV' /* UI audit Phase 3: the knob-value mapping stamp (knobV2 above) */,
@@ -135,6 +136,9 @@ const SONG_KEYS = [
    device settings kept elsewhere. Every key of S must be in SONG_KEYS (saved) or here; the test every_setting_is_saved_or_session fails otherwise,
    so a new setting can no longer be forgotten when a groove is saved. A new key: put it in SONG_KEYS if it is part of the music, here if it is not. */
 const SESSION_KEYS = [
+  'vFocus' /* STAGE 1: which pair layer the pages edit (50p-vlayer.js) */,
+  'ghOn',
+  'ghParts' /* STAGE 1: the writers' ghost-note toggles (Feature 3) */,
   'strFollowOff' /* v1.475 dev A/B of the strings following the chords */,
   '_bloomWas',
   'abs',
@@ -248,6 +252,9 @@ const SESSION_KEYS = [
   'auto'
 ];
 function snapshot() {
+  /* STAGE 1: a save always stores the pair canonical — A in the main fields, B in vLayer —
+     whichever layer the pages happen to be editing (50p-vlayer.js) */
+  const unc = typeof vlCanon === 'function' ? vlCanon() : [];
   const o = {};
   SONG_KEYS.forEach(k => {
     if (S[k] !== undefined) o[k] = S[k];
@@ -262,7 +269,9 @@ function snapshot() {
   } catch (e) {
     quiet(e);
   }
-  return JSON.parse(JSON.stringify(o));
+  const out = JSON.parse(JSON.stringify(o));
+  if (unc.length) vlUncanon(unc); /* the clone is taken: the pages get their focus back */
+  return out;
 }
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */
 function freeName(n, names) {

@@ -339,8 +339,9 @@ function fxBar(b, t) {
 const FLY_PARTS = ['bass', 'keys', 'chank', 'perc', 'lead', 'hstr'];
 function partIn(b, p) {
   if (b.mute && b.mute[p]) return false;
-  if (p === 'lead') return !!b.hook;
-  if (p === 'hstr') return !!b.strings;
+  /* STAGE 1: a verse bar flagged vLead / vAns carries the pair's B layer (50p-vlayer.js) */
+  if (p === 'lead') return !!b.hook || !!b.vLead;
+  if (p === 'hstr') return !!b.strings || !!b.vAns;
   if (p === 'bass') return (b.parts || []).includes(p) && !b.bassOut;
   return (b.parts || []).includes(p);
 }
@@ -1213,8 +1214,10 @@ function shapeStepPlay(x, rest) {
     } catch (e) {
       quiet(e);
     }
-  /* v1.430 VERSE LINE: in the verses, while the hook waits, the strings play a simple line made from it (hookSimple) */
-  if (!rest && track && b && b.verseLine && !b.hook && !b.strings)
+  /* v1.430 VERSE LINE: in the verses, while the hook waits, the strings play a simple line made from it (hookSimple).
+     STAGE 1: where the bar carries a B hook the ghost steps aside (the B hook holds the line) —
+     unless the song keeps the ghost on (S.vGhost, both behaviours shipped for the ear pair) */
+  if (!rest && track && b && b.verseLine && !b.hook && !b.strings && (typeof vlGhostPlays !== 'function' || vlGhostPlays(b)))
     try {
       verseLine(x);
     } catch (e) {
@@ -1243,9 +1246,14 @@ function shapeStepPlay(x, rest) {
    outside a step and never held back. */
 let TALK_REST = false;
 function schedStep(t) {
+  /* STAGE 1: the B-layer exchange is scoped to the step — schedStepPlan swaps the pair's
+     layers in once the step's bar is settled (after barStart), and the swap is undone here
+     when the step ends (50p-vlayer.js). Every note path (live, REVIEW, the arranger,
+     exports) drives schedStep, so they all agree. */
   try {
     return schedStepPlan(t);
   } finally {
+    if (typeof vlStepEnd === 'function') vlStepEnd();
     TALK_REST = false;
   }
 }
@@ -1294,6 +1302,10 @@ function schedStepPlan(t) {
       quiet(e);
     }
   }
+  /* STAGE 1: with the bar settled (barStart has run on bar lines and set S.curBar), exchange
+     the pair's layers for this step when the bar carries the B pair (50p-vlayer.js) — before
+     playLanes and the part loop post the step's notes; undone in schedStep's finally */
+  if (typeof vlStepBegin === 'function') vlStepBegin();
   playLanes(x.s);
   smpStep(x);
   /* v1.1 fix: right after a block is picked or a groove is loaded the current bar can still be empty for a step; the plan's own bar is used then (it threw "cannot read 'parts' of null" and that step was lost) */
@@ -1397,8 +1409,8 @@ function schedStepPlan(t) {
     if (!track) return mus ? true : S.solo ? S.solo === p : !S.players[p].mute;
     if (!mus && S.players[p].mute) return false;
     if (!b) return true;
-    if (p === 'lead') return !!b.hook;
-    if (p === 'hstr') return !!b.strings;
+    if (p === 'lead') return !!b.hook || !!b.vLead;
+    if (p === 'hstr') return !!b.strings || !!b.vAns;
     if (p === 'bass') return b.parts.includes(p) && !b.bassOut;
     return b.parts.includes(p);
   };
@@ -3258,7 +3270,7 @@ function yieldBar(x, t) {
       !L.mute &&
       S.walk.cur.lead &&
       (b
-        ? b.hook && b.parts.includes('lead')
+        ? (b.hook && b.parts.includes('lead')) || !!b.vLead /* STAGE 1: a B hook in a verse claims the floor like the hook does */
         : !((S.hookEvery || 4) > 2 && x.bar % (S.hookEvery || 4) >= 2 && !hook4()) && (talkHookBar(x.bar) || !(x.on && x.on(TALK_ANS, 1)))),
     vox = b && ((b.vox && S.vox.some(q => q.buf)) || (typeof voxFires === 'function' && voxFires(b).length > 0)),
     y = (hookOn || vox) && S.dense !== false;

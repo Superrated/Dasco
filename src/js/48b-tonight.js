@@ -427,7 +427,7 @@ function tnSetup(x) {
   HARM_OLD = x.kind !== 'harm';
   HARM_ONLY = HARM_COLFORCE = null;
   /* these items are judged on the band as it ships today: every switch above back to its shipped setting */
-  if (x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'shapefill' || x.kind === 'rfhook' || x.kind === 'rfredeal' || TN_RFIT[x.kind] || TN_KB[x.kind]) tnResetAB();
+  if (x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'shapefill' || x.kind === 'rfhook' || x.kind === 'rfredeal' || x.kind === 'vlsong' || x.kind === 'vlghost' || TN_RFIT[x.kind] || TN_KB[x.kind]) tnResetAB();
   /* THE FITTER: every item from before it plays its strings as they were; its own items set their side */
   ANSFIT_OFF = x.kind === 'ansfit' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep' && x.kind !== 'brphys';
   /* THE ANSWER STEP shipped (main publish 2026-12-19): every item plays the step as it ships; the old step is gone */
@@ -614,7 +614,7 @@ function tnSetup(x) {
   if (x.kind === 'bigmic') BIGMIC_AB = !!x.sides[TN && TN.side ? TN.side : 0];
   /* THE VOCAL HAS THE FLOOR: playback-time A/B over your own vocal pads; every other item plays the floor as it ships */
   VOXFLOOR_OFF = x.kind === 'voxfloor' ? !x.sides[TN && TN.side ? TN.side : 0] : false;
-  const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' || x.kind === 'rfredeal' || x.kind === 'scalew' ? (TN && TN.side ? TN.side : 0) : '');
+  const cacheKey = x.id + '|' + (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' || x.kind === 'rfredeal' || x.kind === 'scalew' || x.kind === 'vlsong' || x.kind === 'vlghost' ? (TN && TN.side ? TN.side : 0) : '');
   let cached = tnSnapGet(x, cacheKey);
   if (cached) {
     /* this item was already dealt this session: put that exact groove back */
@@ -827,6 +827,19 @@ function tnSetup(x) {
   S.voxSilent = x.kind !== 'bigmic' && x.kind !== 'voxfloor';
   if ((x.kind === 'bigmic' || x.kind === 'voxfloor') && !S.vox.some(q => q.buf))
     sgtSay('No vocal yet — record a take on a pad (THE BOOTH or SING), then come back to this one.');
+  if (x.kind === 'vlsong' || x.kind === 'vlghost') {
+    /* STAGE 1 B LAYERS: the verse pair is dealt on this side's groove BEFORE the snapshot,
+       so the cached groove carries it and every open deals the same pair; the fragment's
+       two-block order (VERSE, then HOOK) is pinned on both paths (50p-vlayer.js) */
+    if (!cached) vlTnSetup(x);
+    else {
+      vlTnOrder();
+      /* the pair and the ghost switch ride in the cached groove, but the writing task's
+         focus + ghost toggles are session state — a cached restore lands on A, so the
+         B-writer context is re-applied here (50p-vlayer.js) */
+      if (x.kind === 'vlghost' && typeof vlTnContext === 'function') vlTnContext();
+    }
+  }
   if (!cached) {
     try {
       tnSnapPut(x, cacheKey, snapshot());
@@ -864,7 +877,7 @@ function tnApply(x, side) {
   const cur = TN.cur;
   if (!cur || cur.id !== x.id) tnSetup(x);
   const v = x.sides[side];
-  if (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' || x.kind === 'kanchor' || x.kind === 'scalew') {
+  if (x.kind === 'colour' || x.kind === 'sndmatch' || x.kind === 'rfdeal' || x.kind === 'rfhook' || x.kind === 'kanchor' || x.kind === 'scalew' || x.kind === 'vlsong' || x.kind === 'vlghost') {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
@@ -989,6 +1002,7 @@ function tnApply(x, side) {
     AIR_OLD = !v;
     applyMaster();
   }
+  if (x.kind === 'vlsong' || x.kind === 'vlghost') vlTnArm(x); /* STAGE 1: (re)start the 16-bar fragment at the verse */
   dirty();
 }
 function tnPlay(x, side) {

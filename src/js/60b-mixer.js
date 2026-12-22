@@ -120,6 +120,19 @@ function mixBoard(box, o) {
   box.classList.add('mxboard');
   const rows = el('div', 'mxrows' + (song ? ' mxsong' : ''));
   mxParts().forEach(p => {
+    /* STAGE 1 B LAYERS: in SONG, the pair's row binds to the layer the switch has active while
+       stopped, and to the layer actually sounding while the song plays (vlMixTarget). When that
+       is not the live layer, the row is built and its value edits run inside the exchange, so
+       each layer keeps its own values on the one seat (50p-vlayer.js). */
+    const vlTgt =
+        song && typeof vlMixTarget === 'function' && typeof VL_PAIR !== 'undefined' && VL_PAIR.includes(p) && vlOn(p)
+          ? vlMixTarget(p)
+          : null,
+      vlSw = !!(vlTgt && vlTgt !== vlFocus(p) && vlSwap(p)),
+      vlDo = fn => {
+        if (vlTgt && vlTgt !== vlFocus(p)) vlWithFocus(p, vlTgt, fn);
+        else fn();
+      };
     const mu0 = mxMuted(p, song),
       r = el('div', 'mxrow' + (MXB.open === p ? ' open' : '') + (mu0 ? ' muted' : ''));
     r.style.setProperty('--c', COL[p] || COL.vox);
@@ -140,13 +153,13 @@ function mixBoard(box, o) {
     lv.setAttribute('aria-label', name + ' level');
     lv.addEventListener('input', () => {
       ensureAudio();
-      mixSet(p, +lv.value);
+      vlDo(() => mixSet(p, +lv.value));
       /* UI audit Phase 4: while the row is muted the value stays OFF (the level still moves) */
       val.textContent = r.classList.contains('muted') ? 'OFF' : mxDbTxt(+lv.value);
     });
     lv.addEventListener('dblclick', () => {
       lv.value = 0;
-      mixSet(p, 0);
+      vlDo(() => mixSet(p, 0));
       val.textContent = r.classList.contains('muted') ? 'OFF' : mxDbTxt(0);
     });
     const solo = PL.includes(p)
@@ -185,7 +198,7 @@ function mixBoard(box, o) {
         i.setAttribute('aria-label', name + ' ' + k.l);
         i.addEventListener('input', () => {
           ensureAudio();
-          k.set(+i.value);
+          vlDo(() => k.set(+i.value));
           t.textContent = k.l + ' ' + Math.round(+i.value * 100) + '%';
           saveSoon();
         });
@@ -194,6 +207,7 @@ function mixBoard(box, o) {
       });
       rows.append(d);
     }
+    if (vlSw) vlSwap(p); /* STAGE 1: the row is built — the live layer is the focus again */
   });
   box.append(
     rows,

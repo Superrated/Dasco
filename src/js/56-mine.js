@@ -1606,6 +1606,7 @@ function mineSpec(p, O) {
   return { ...(P.spec || {}), own: W.line(O), ownN: O.n };
 }
 function mineApply(p, O) {
+  if (typeof vlTouch === 'function') vlTouch(p); /* STAGE 1: notes written on a focused B layer make B MINE */
   const P = S.players[p],
     W = MINE_W[p];
   P.mute = false;

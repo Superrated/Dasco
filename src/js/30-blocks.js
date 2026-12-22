@@ -414,6 +414,10 @@ function blockPlan(k, v) {
   }
   if (B.id === 'break' && P[0]) P[0].artic = 'cut';
   if (B.id === 'outro' && P[0]) P[0].artic = 'hold';
+  /* STAGE 1 B LAYERS: verse bars carry the B pair when the layers exist (50p-vlayer.js).
+     Stamped last, after the tile edits, so nothing arbitrates it away; A-only songs get
+     no flags and plan exactly as before. */
+  if (typeof vlStamp === 'function') vlStamp(P, B.id);
   return P;
 }
 /* v1.747 VARIATION LEVELS at plan time (the level itself lives in 50c-synergy.js, with the section energy):

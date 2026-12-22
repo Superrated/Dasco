@@ -285,6 +285,7 @@ const sndName = p => {
 };
 function setSnd(p, id) {
   prePlan(); /* v1.205 heavy: plan ahead first */
+  if (typeof vlTouch === 'function') vlTouch(p); /* STAGE 1: a sound picked on a focused B layer makes B MINE */
   if (p === 'drums') {
     S.kit = id;
     if (ctx) OFFCTX ? kit() : kitSoon();

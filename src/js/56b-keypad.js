@@ -602,21 +602,30 @@ function keypadWrite(b, p, O, W) {
     g.fillStyle = '#241a1e';
     g.fillRect(0, 0, w, h);
     const sets = [{ ns: rollNotes(p), col: COL[p] || '#e9b949', main: 1 }];
-    if (!bass) {
+    /* STAGE 1 GHOST NOTES (Feature 3): the other pitched parts' real notes under your own —
+       resolved played notes (the same rollNotes list), each in its own app colour at one
+       shared alpha, full height. The set is yours to choose (the GHOSTS button in TOOLS);
+       the old picture ghosted the bass alone, one flat gold at half height. */
+    if (typeof vlGhostSet === 'function')
       try {
-        sets.push({ ns: rollNotes('bass'), col: 'rgba(233,185,73,.34)', main: 0 });
+        vlGhostSet(p).forEach(gs => sets.push({ ns: gs.ns, col: gs.col, main: 0, ghost: 1, q: gs.q }));
       } catch (x) {
         quiet(x);
       }
-    }
+    /* the frame is the writer's own part and the bass, as it was when the bass alone was
+       ghosted (Feature 3: "ghosts never move the frame — computed from your part (and the
+       bass) as today"); every other ghost clips at the frame's edges rather than stretch it */
     let lo = 127,
       hi = 0;
-    sets.forEach(st =>
-      st.ns.forEach(n => {
-        lo = Math.min(lo, n.m);
-        hi = Math.max(hi, n.m);
-      })
-    );
+    sets
+      .filter(st => st.main || st.q === 'bass')
+      .forEach(st =>
+        st.ns.forEach(n => {
+          lo = Math.min(lo, n.m);
+          hi = Math.max(hi, n.m);
+        })
+      );
+    pic._ghosts = [];
     if (hi <= lo) {
       lo = 40;
       hi = 64;
@@ -673,15 +682,23 @@ function keypadWrite(b, p, O, W) {
       rideMarks = [],
       colour = new Set(O.ev.filter(e => kpColour(p, e)).map(e => e[0])) /* v1.833 colour notes stand out */,
       rub = new Set(O.ev.filter(e => kpTen(p, e) === 2).map(e => e[0])); /* v1.851 a rub in orange */
-    sets.forEach(st => {
+    sets
+      .slice()
+      .sort((a, b) => (a.main ? 1 : 0) - (b.main ? 1 : 0)) /* ghosts first: your own notes draw over them */
+      .forEach(st => {
       st.ns.forEach(n => {
+        /* ghost notes clip at the picture's own range instead of stretching it */
+        if (st.ghost && (n.m < lo || n.m > hi)) return;
         const nw = Math.max(3, X(n.len || 1) - 1.5);
-        /* pattern editor review fix 10: your own written notes bigger and fully opaque; the other parts'
-           guide notes at half height, so a first note of your own stands out from the guides at a glance */
+        /* pattern editor review fix 10: your own written notes bigger and fully opaque.
+           STAGE 1: ghost notes (Feature 3) draw at full height in their own colour at a
+           shared ~0.3 alpha — under yours, never mistaken for them (yours keep size,
+           opacity and the fit paint) */
         const own = st.main && written.has(n.s),
-          nh = st.main ? (own ? 11 : 9) : 4.5;
+          nh = st.main ? (own ? 11 : 9) : 9;
         g.fillStyle = st.main && n.mv ? '#f3e6d0' : st.main && rub.has(n.s) ? KP_TEN_COL[2] : st.main && colour.has(n.s) ? '#a297e0' : st.col;
-        g.globalAlpha = st.main ? (own ? 1 : 0.4) : 1;
+        g.globalAlpha = st.main ? (own ? 1 : 0.4) : 0.3;
+        if (st.ghost) pic._ghosts.push({ q: st.q, s: n.s, m: n.m });
         g.beginPath();
         g.roundRect(X(n.s) + 0.75, Y(n.m) - nh / 2, nw, nh, 3);
         g.fill();
@@ -922,7 +939,18 @@ function keypadWrite(b, p, O, W) {
       (ce ? ' — ' + kpLenWord(ce[2] || 1).toUpperCase() : '') +
       /* v1.880 the readout names a note's articulation marks too */
       (ce && hstr && typeof ce[3] === 'string' ? (ce[3].includes('c') ? ' — CREEP' : '') + (ce[3].includes('u') ? ' — RUN-UP' : '') : '') +
-      (held ? ' — DELETE TRIMS THIS NOTE' : '');
+      (held ? ' — DELETE TRIMS THIS NOTE' : '') +
+      /* STAGE 1 (Feature 3): the readout names the ghost set, so the state is visible
+         without opening the GHOSTS sheet */
+      (typeof vlGhostWant === 'function' && typeof vlGhostRows === 'function'
+        ? S.ghOn === false
+          ? ' · GHOSTS OFF'
+          : ' · GHOSTS: ' +
+            (vlGhostRows(p)
+              .filter(([k]) => vlGhostWant(p)[k])
+              .map(([, l]) => l)
+              .join(' · ') || 'NONE')
+        : '');
     drawPic();
   };
   /* ---- sound picker ----
@@ -1648,6 +1676,67 @@ function keypadWrite(b, p, O, W) {
       redraw();
       toast('✨ Magic variation applied. UNDO goes back.');
     });
+  /* STAGE 1 GHOST NOTES (Feature 3): whose real notes show under yours in the picture —
+     one shared alpha, each part in its own colour; drums and percussion never ghost */
+  const ghostSheet = () => {
+    sheet(b2 => {
+      const want = typeof vlGhostWant === 'function' ? vlGhostWant(p) : {};
+      b2.append(
+        el('h2', '', 'GHOST NOTES'),
+        el(
+          'p',
+          '',
+          'The other parts’ real notes, drawn under yours in their own colours — so you can write against what the band actually plays. They are the played notes, not the card’s sketch.'
+        ),
+        row(
+          btn('GHOSTS ' + (S.ghOn === false ? 'OFF' : 'ON'), () => {
+            S.ghOn = S.ghOn === false ? true : false;
+            saveSoon();
+            drawPic();
+            ghostSheet();
+          }, 'gold')
+        ),
+        /* the design's one-tap presets: the floor only, the two leads, all of them */
+        row(
+          btn('THE FLOOR', () => {
+            S.ghParts = Object.fromEntries((typeof vlGhostRows === 'function' ? vlGhostRows(p) : []).map(([k]) => [k, ['bass', 'keys', 'chank'].includes(k) ? 1 : 0]));
+            S.ghOn = true;
+            saveSoon();
+            drawPic();
+            ghostSheet();
+          }),
+          btn('THE TWO LEADS', () => {
+            S.ghParts = Object.fromEntries((typeof vlGhostRows === 'function' ? vlGhostRows(p) : []).map(([k]) => [k, ['lead', 'leadA', 'leadB', 'hstr'].includes(k) ? 1 : 0]));
+            S.ghOn = true;
+            saveSoon();
+            drawPic();
+            ghostSheet();
+          }),
+          btn('ALL', () => {
+            S.ghParts = Object.fromEntries((typeof vlGhostRows === 'function' ? vlGhostRows(p) : []).map(([k]) => [k, 1]));
+            S.ghOn = true;
+            saveSoon();
+            drawPic();
+            ghostSheet();
+          })
+        )
+      );
+      (typeof vlGhostRows === 'function' ? vlGhostRows(p) : []).forEach(([key, label]) => {
+        const on = !!want[key];
+        b2.append(
+          row(
+            btn(label + (on ? ' · SHOWN' : ' · HIDDEN'), () => {
+              S.ghParts = { ...want, [key]: on ? 0 : 1 };
+              saveSoon();
+              drawPic();
+              ghostSheet();
+            })
+          )
+        );
+      });
+      b2.append(row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold')));
+    });
+  };
   const toolsSheet = () => {
     sheet(b2 => {
       b2.append(
@@ -1660,6 +1749,7 @@ function keypadWrite(b, p, O, W) {
         jobs,
         tools,
         row(btn('🎁 BORROW A RHYTHM', borrowSheet), btn('👆 TAP IT IN', tapSheet)),
+        row(btn('👻 GHOSTS' + (S.ghOn === false ? ' · OFF' : ''), ghostSheet)),
         /* v1.927 UI pass: the hook's other starts, which lived on the START chooser (gone), sit behind ✨ NEW HOOK beside MOOD
            (no extra row: the sheet must fit a 360x640 phone). Starting empty is CLEAR ALL BARS below */
         row(

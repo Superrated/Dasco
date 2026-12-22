@@ -1049,6 +1049,43 @@ input[type='range'] {
   border-radius: 50%;
   background: var(--gold);
 }
+/* STAGE 1 B LAYERS: the A | B (VERSE) switch row on Lola's and Odette's pages (song mode only) */
+#wvl {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: none;
+  padding: 6px 2px 2px;
+}
+#wvl[hidden] {
+  display: none;
+}
+#wvl .vlseg {
+  display: flex;
+  gap: 0;
+}
+#wvl .vlseg button {
+  border-radius: 0;
+}
+#wvl .vlseg button:first-child {
+  border-radius: var(--r-m) 0 0 var(--r-m);
+}
+#wvl .vlseg button:last-child {
+  border-radius: 0 var(--r-m) var(--r-m) 0;
+}
+#wvl .vlseg button.on {
+  background: var(--c, var(--gold));
+  color: var(--ink);
+  font-weight: 700;
+}
+#wvl .vlstate {
+  font-size: var(--t-s);
+  color: var(--floor);
+  opacity: 0.85;
+  flex: 1;
+  min-width: 120px;
+}
 #wsgtrow {
   display: flex;
   gap: 10px;

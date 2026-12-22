@@ -2141,6 +2141,7 @@ function drawKnobs(p, target) {
       dial.addEventListener('pointerdown', e => {
         ensureAudio();
         pushHist(p);
+        if (typeof vlTouch === 'function') vlTouch(p); /* STAGE 1: a knob turned on a focused B layer makes B MINE */
         dial.setPointerCapture(e.pointerId);
         y0 = e.clientY;
         v0 = v;
