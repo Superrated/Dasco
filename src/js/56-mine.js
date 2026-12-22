@@ -173,7 +173,11 @@ function mineRestore(B) {
   dirty();
   saveSoon();
 }
-/* a pattern without a single note is not kept; if it was the one playing, what you had before comes back */
+/* a pattern without a single note is not kept — unless you asked for the card yourself
+   (＋ NEW / START EMPTY sets X.made in mineStart): that one is yours, empty or not, and
+   only your own DELETE in MY CARDS throws it away. Fix batch 2 (2026-12-22): a ＋ NEW card
+   whose first notes were tapped while the groove played (playing along writes nothing)
+   still had 0 notes at this point and vanished without a word on the way out. */
 function mineTidy(p) {
   if (!mineCanWrite(p)) return;
   const W = MINE_W[p],
@@ -182,7 +186,7 @@ function mineTidy(p) {
        either: tapping MINE to look around must not fill MY CARDS with copies of the card */
     auto = S.mineAuto && S.mineAuto.p === p ? S.mineAuto : null,
     untouched = O => auto && O === auto.O && JSON.stringify(O) === auto.sig,
-    empty = mineOwn(p).filter(O => !O.del && (mineNotes(O) === 0 || untouched(O)));
+    empty = mineOwn(p).filter(O => !O.del && ((mineNotes(O) === 0 && !O.made) || untouched(O)));
   if (auto) S.mineAuto = null;
   if (!empty.length) return;
   const was = cur && empty.includes(cur);
@@ -2007,6 +2011,9 @@ function mineStart(p, from) {
   const wasOwn = mineOwnSpecAny(p);
   const src = S.walk.cur[p] && S.walk.cur[p].title ? dispName(S.walk.cur[p].title) : '';
   const X = W.make(from);
+  /* fix batch 2 (2026-12-22): a card you start on purpose (＋ NEW / START EMPTY) is marked
+     yours, so mineTidy never throws it away behind your back — see mineTidy */
+  if (from === false) X.made = 1;
   if (from === true) mineCopyBars(p, X);
   if (from === true && mineNotes(X)) X.copyEv = mineEvKey(X);
   if (from === true && src && !wasOwn && mineNotes(X)) X.n = mineFreeName(p, X, src.replace(/ · YOURS( \d+)?$/, '') + ' · YOURS');

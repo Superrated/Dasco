@@ -9153,6 +9153,77 @@ async def fixbatch_dig_words_back_strip(b, url):
     check(r['claimKept']['cls'] is True and r['claimKept']['title'] == 'Replaced by the sample loop',
           f"the kept claim is gone: {r['claimKept']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
+@test
+async def fixbatch2_new_card_survives_step_away(b, url):
+    """FIX BATCH 2 (2026-12-22) defect 1: a card started with ＋ NEW is the user's on purpose, so it
+    survives leaving the writer even with no notes in it yet. The reported loss: ＋ NEW starts the
+    groove playing, keys tapped while playing only sound (play-along writes nothing, by design), and
+    mineTidy then silently threw the still-empty card away on step-away. The untouched auto-copy MINE
+    makes when a writer opens is still tidied (v1.839) — looking around stays free."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+     ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(dealPass(p)[0])}catch(e){}
+     const out={};
+     goStep(WALK.indexOf('bass'));mineSheet('bass','own');await w(250);
+     [...document.querySelectorAll('button')].filter(e=>e.getClientRects().length).find(e=>e.textContent.trim()==='＋ NEW').click();await w(300);
+     out.made=(MINE_W.bass.get()||{}).made||0;out.playing=S.playing;return out}''')
+    check(r['made'] == 1 and r['playing'], f"＋ NEW did not start a marked card with the groove playing: {r}")
+    for i in (1, 2, 3):
+        await pg.click(f'.kpkeys .kpkey >> nth={i}')
+        await pg.wait_for_timeout(150)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const out={};
+     out.notes=mineNotes(MINE_W.bass.get());
+     goStep(WALK.indexOf('drums'));await w(300);
+     out.afterStepAway=mineOwn('bass').filter(O=>!O.del).map(O=>O.n);
+     out.keysBefore=mineOwn('keys').filter(O=>!O.del).length;
+     mineOpen('keys');await w(300);out.keysIn=mineOwn('keys').filter(O=>!O.del).length;
+     goStep(WALK.indexOf('drums'));await w(300);
+     out.keysAfter=mineOwn('keys').filter(O=>!O.del).length;
+     stop();return out}''')
+    check(r['notes'] == 0, f"play-along taps wrote notes: {r}")
+    check(len(r['afterStepAway']) == 1, f"the ＋ NEW card vanished on step-away: {r}")
+    check(r['keysIn'] == r['keysBefore'] + 1 and r['keysAfter'] == r['keysBefore'],
+          f"the untouched auto-copy is no longer tidied: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def fixbatch2_play_along_tap_says_so(b, url):
+    """FIX BATCH 2 (2026-12-22) defect 4: while the groove plays and ● PLAY IN is off, a keypad key
+    only sounds (the Group 5 play-along design) — the first such tap of a playing stretch now says
+    so out loud via the Sergeant instead of reading as a dead key; a second tap in the same stretch
+    does not repeat it; stopping re-arms the line; stopped, the same tap writes a note as always."""
+    pg = await page(b, url)
+    await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+     ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(dealPass(p)[0])}catch(e){}
+     goStep(WALK.indexOf('bass'));mineSheet('bass','own');await w(250);
+     [...document.querySelectorAll('button')].filter(e=>e.getClientRects().length).find(e=>e.textContent.trim()==='＋ NEW').click();await w(300);
+     sgtText='';}''')
+    await pg.click('.kpkeys .kpkey >> nth=2')
+    await pg.wait_for_timeout(200)
+    r = await pg.evaluate("() => ({ n: mineNotes(MINE_W.bass.get()), sgt: sgtText })")
+    check(r['n'] == 0, f"a play-along tap wrote a note: {r}")
+    check('only sound' in r['sgt'], f"the play-along tap said nothing: {r}")
+    await pg.evaluate("sgtText = 'SENTINEL'")
+    await pg.click('.kpkeys .kpkey >> nth=3')
+    await pg.wait_for_timeout(200)
+    r = await pg.evaluate("() => sgtText")
+    check(r == 'SENTINEL', f"the play-along line repeated within one playing stretch: {r}")
+    await pg.evaluate("stop()")
+    await pg.wait_for_timeout(300)
+    await pg.click('.kpkeys .kpkey >> nth=2')
+    await pg.wait_for_timeout(200)
+    r = await pg.evaluate("() => mineNotes(MINE_W.bass.get())")
+    check(r == 1, f"the stopped tap did not write exactly one note: {r}")
+    await pg.evaluate("sgtText = ''; start()")
+    await pg.wait_for_timeout(300)
+    await pg.click('.kpkeys .kpkey >> nth=4')
+    await pg.wait_for_timeout(200)
+    r = await pg.evaluate("() => sgtText")
+    check('only sound' in r, f"a new playing stretch did not re-arm the play-along line: {r}")
+    await pg.evaluate("stop()")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 
 # --core: the fast set that guards what a user touches (start, walk, saving, layout, export, level, editor copy,
 # TODAY, dealing). ~2 minutes instead of ~15 for all. Run it before every push; add named tests for what you changed.
@@ -9170,7 +9241,8 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',
         'stage3_dealer_fences',
         'fixbatch_roundtrip_sound_knobs_tiles', 'fixbatch_ab_row_queued_pick_and_outline',
-        'fixbatch_arptop_refusal_toast', 'fixbatch_dig_words_back_strip']
+        'fixbatch_arptop_refusal_toast', 'fixbatch_dig_words_back_strip',
+        'fixbatch2_new_card_survives_step_away', 'fixbatch2_play_along_tap_says_so']
 
 
 def changed_names(base='origin/main'):

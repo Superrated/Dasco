@@ -1208,6 +1208,15 @@ function keypadWrite(b, p, O, W) {
         /* PLAY ALONG (Wim 2026-12-21): while the groove plays and ● PLAY IN is off, a key only sounds — over the chord
            under the playhead — and writes nothing. Stopped, the keys write step by step; recording, at the playhead. */
         fired = true;
+        /* fix batch 2 (2026-12-22): the readout has always said this, but a tap that lands nothing still
+           reads as a dead key — so the first play-along tap of a playing stretch says it out loud, at the
+           tap itself. alongTick re-arms the line when the transport stops or PLAY IN takes over. */
+        if (!K.alongSaid) {
+          K.alongSaid = true;
+          sgtSay(
+            'Playing along — the keys only sound now, nothing is written. ● PLAY IN records at the playhead; stop the groove to write step by step.'
+          );
+        }
         try {
           const st = mineLiveStep();
           W.play(newNote(0, i), st == null ? ci() : mineCi(p, Math.floor(st / 16)));
@@ -1432,6 +1441,7 @@ function keypadWrite(b, p, O, W) {
       const a = S.playing && S.kpLive !== p;
       if (a !== lastAlong) {
         lastAlong = a;
+        if (!a) K.alongSaid = false; /* fix batch 2: a new playing stretch may say the play-along line again */
         kpLight();
       }
       requestAnimationFrame(alongTick);
