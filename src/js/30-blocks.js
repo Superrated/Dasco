@@ -28,6 +28,10 @@ const BLOCKS = [
     sweep: [0.7, 1],
     moves: [
       [3, 'dub'],
+      /* BLOCK-DESIGN (c)/(d) FLAGGED EXCEPTION: the written last-bar bass-out is a
+         phrase-end breath — retiming it to the seam would gut the ride (four bassless
+         bars) and deleting it removes the shape's point. It stays as written; the
+         walk's material gate names and counts it (27 in the 66-song walk) */
       [7, 'bassOut', 1]
     ]
   },
@@ -187,8 +191,19 @@ function blockPlanRaw(k) {
    keep their whole-block states (a re-cast, a bar-0 state — boundary facts) but their
    inside-the-block steps are flattened back to the standing material. The block's own
    written moves (the base trajectory) are never arbitrated. blkApply (user tile edits)
-   runs after this pass and still wins over everything. */
-const MAT_TIER = [2, 3, 1, 1]; /* per blockPlan stage transition: pack, design, coherence, level */
+   runs after this pass and still wins over everything.
+   AMENDED by BLOCK-DESIGN (c)/(d) (Wim, 2026-12-22, after the block-design measurement):
+   the arbitrated material is the CORE only (the strings state left the signature — the
+   topping is a gesture class, capped per block by stringsGestureCap), and a stage's step
+   stands only at the halfway seam (bar 4): the corpus discipline is rate and who — one
+   change, the core band stays put — not the join's address, and the seam is an ordinary
+   join in the records. The named inside-phrase shapes were retimed to the seam at the
+   source (see 31-packs.js: bassBreak, hookRest, chordsOut, the break's hook entry). Two
+   last-bar shapes are flagged exceptions, left as written: the RIDE's written bass-out
+   on bar 8 (the base trajectory, never arbitrated) and the garage/rink bar-8 solo bars
+   (packWild) — phrase-end punctuation the retiming would destroy; the solo bars stand
+   through the mechanical form of the exception (matLastBarStrip: a last-bar change
+   that only takes away), and the walk's material gate names and counts both. */
 function matSnap(P) {
   return P.map(b => ({
     parts: b.parts.slice(),
@@ -200,28 +215,45 @@ function matSnap(P) {
     bassOut: !!b.bassOut
   }));
 }
-function matSig(s) {
+/* BLOCK-DESIGN (c)/(d) (Wim, 2026-12-22): the signature the claims arbitrate is the CORE
+   material only — parts sounding, groove, hook, hook stage. The strings state is no longer
+   material: it is the topping, and the corpus lets the topping come and go inside a section
+   while the core band stays put. A strings-only change is a GESTURE — it claims nothing,
+   it is never flattened here, and it is fenced separately by stringsGestureCap below
+   (phrase period: at most one excursion — two state changes — per block). */
+function matEffParts(s) {
   const ps = new Set(s.parts);
   if (s.mute)
     Object.keys(s.mute).forEach(p => {
       if (s.mute[p]) ps.delete(p);
     });
   if (s.bassOut) ps.delete('bass');
-  return (
-    [...ps].sort().join(',') +
-    '|' +
-    s.groove +
-    '|' +
-    (s.hook ? 1 : 0) +
-    '|' +
-    (s.hookDev || '') +
-    '|' +
-    (s.strings || '')
-  );
+  return ps;
+}
+function matSigCore(s) {
+  return [...matEffParts(s)].sort().join(',') + '|' + s.groove + '|' + (s.hook ? 1 : 0) + '|' + (s.hookDev || '');
+}
+/* BLOCK-DESIGN (c)/(d) FLAGGED EXCEPTION, mechanical form: a change on the block's LAST
+   bar that only takes away — the sounding parts shrink (or hold), the hook may switch
+   off, the groove and hook stage hold. That is phrase-end punctuation, the family the
+   two flagged shapes belong to (garage's and rink's written bar-8 solo bars in
+   packWild); a stage may write it without claiming the block's one material change.
+   Anything that ADDS a part, switches the hook on, or changes groove/stage on the last
+   bar is material and arbitrates as usual. */
+function matLastBarStrip(fin, i, cur) {
+  if (i !== 7) return false;
+  const a = fin[cur],
+    b = fin[i];
+  if (b.groove !== a.groove || (b.hookDev || '') !== (a.hookDev || '')) return false;
+  if (b.hook && !a.hook) return false;
+  const pa = matEffParts(a),
+    pb = matEffParts(b);
+  for (const p of pb) if (!pa.has(p)) return false;
+  return true;
 }
 function materialClaims(P, snaps) {
   const T = snaps.length - 1,
-    sigs = snaps.map(s => s.map(matSig)),
+    sigs = snaps.map(s => s.map(matSigCore)),
     claims = [];
   for (let t = 0; t < T; t++) {
     const c = new Set(),
@@ -232,23 +264,24 @@ function materialClaims(P, snaps) {
         c.add(i);
     claims.push(c);
   }
-  let winT = -1,
-    winTier = -1;
-  claims.forEach((c, t) => {
-    if (c.size && MAT_TIER[t] > winTier) {
-      winTier = MAT_TIER[t];
-      winT = t;
-    }
-  });
+  /* BLOCK-DESIGN (c): a stage's inside-the-block step stands only at a LEGAL JOIN — the
+     block boundary (a bar-0 state, never arbitrated) or the halfway seam (bar 4, where the
+     block's two 4-bar halves join). Stage 0 let the winning stage's steps stand wherever
+     they landed; the block-design measurement showed the surviving inside-phrase steps
+     were a handful of named shapes, each retimed to the seam at the source (the BREAK
+     staircase, hookRest, chordsOut, the break's hook entry). A step claimed inside a
+     phrase half now flattens like any losing step — the seam is the one inside join, and
+     a legal join outranks a higher-tier inside step. The block's own written trajectory
+     (snaps[0]) is still never arbitrated. */
   const allowed = new Set();
   for (let i = 1; i < 8; i++) if (sigs[0][i] !== sigs[0][i - 1]) allowed.add(i);
-  if (winT >= 0) claims[winT].forEach(i => allowed.add(i));
+  if (claims.some(c => c.has(4))) allowed.add(4);
   const fin = snaps[T],
     finSig = sigs[T];
   let cur = 0;
   for (let i = 1; i < 8; i++) {
     if (finSig[i] === finSig[cur]) continue;
-    if (allowed.has(i)) {
+    if (allowed.has(i) || matLastBarStrip(fin, i, cur)) {
       cur = i;
       continue;
     }
@@ -259,10 +292,29 @@ function materialClaims(P, snaps) {
     b.hook = src.hook;
     if (src.hookDev) b.hookDev = src.hookDev;
     else delete b.hookDev;
-    b.strings = src.strings || false;
+    /* strings NOT restored: the strings state is a gesture (see matSigCore) and passes
+       through as the last writer left it, fenced by stringsGestureCap */
     if (src.mute) b.mute = { ...src.mute };
     else delete b.mute;
     b.bassOut = src.bassOut;
+  }
+}
+/* BLOCK-DESIGN (d): the topping allowance, enforced. The strings may change state inside
+   a block at phrase period — one excursion (out and back, or one step that stays) — which
+   is two state changes per block at most. The post-fence walk never exceeds two; anything
+   beyond flattens to the standing strings state, so the topping can breathe but not strobe. */
+function stringsGestureCap(P) {
+  let prev = P[0].strings || '',
+    n = 0;
+  for (let i = 1; i < 8; i++) {
+    const s = P[i].strings || '';
+    if (s === prev) continue;
+    if (n >= 2) {
+      P[i].strings = prev || false;
+      continue;
+    }
+    n++;
+    prev = s;
   }
 }
 function blockPlan(k, v) {
@@ -332,8 +384,12 @@ function blockPlan(k, v) {
   coherencePass(P, k);
   const ms3 = matSnap(P);
   lvlPlan(P, k, v || 0);
-  /* STAGE 0 R3: one material change per block — the claims arbitration (see materialClaims) */
+  /* STAGE 0 R3: one material change per block — the claims arbitration (see materialClaims).
+     BLOCK-DESIGN (c)/(d): the arbitration now runs on the core material only, a stage step
+     stands only at the halfway seam, and the strings (the topping, a gesture class) are
+     fenced by their own per-block cap */
   materialClaims(P, [ms0, ms1, ms2, ms3, matSnap(P)]);
+  stringsGestureCap(P);
   /* STAGE 0 R6: the transition build into the next block is decided HERE, at plan time,
      rationed to the song's two biggest steps (planTransBuild in 31-packs.js) — so the plan
      the tiles show is the plan that plays. User tile edits below still win over it. */
@@ -560,7 +616,9 @@ function coherencePass(P, k) {
        bar 7 of every hook block (960 of the walk's remaining strings changes were PEAK's
        two dips alone). In HOOK and VERSE B the one dip is bar 3's; PEAK's one dip is its
        bar-7 answer (out at 7, back at 8), the landing gesture P2 keeps for PEAK only.
-       materialClaims arbitrates the dip as the block's claimed change. */
+       BLOCK-DESIGN (c)/(d): the dip is a strings-only change — a gesture, not material —
+       so it no longer claims the block's one material change; stringsGestureCap fences
+       it to the one excursion per block the arc already writes. */
     if (((i === 2 && id !== 'peak') || (i === 6 && id === 'peak')) && b.hook && (id === 'hook' || id === 'peak' || id === 'grvB') && b.pkStrings === b.blkStrings)
       b.strings = false;
     /* v1.563 Wim arrangement/transitions: packs keep distinct shapes (arc = guardrails only),

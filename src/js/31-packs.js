@@ -409,6 +409,10 @@ function packWild(P, k, v) {
        from the block's third statement onward, and on every statement after that. The old
        odd-visit parity put it on the first repeat and took it away again on the second. */
     if (grv && v >= 2) solo(b7, ['drums', 'bass']);
+    /* BLOCK-DESIGN (c)/(d) FLAGGED EXCEPTION: the bar-8 solo is the pack's signature
+       phrase-end punctuation (see the pack list above) — retiming it to the seam would
+       stretch a one-bar strip into a half-block. It stays as written; the walk's
+       material gate names and counts it (6 in the 66-song walk). */
   } else if (id === 'jack') {
     if (grv && odd) b7.stutter = true;
     if (k === 6) {
@@ -416,7 +420,9 @@ function packWild(P, k, v) {
       P[3].whistle = true;
     }
   } else if (id === 'rink') {
-    if ((grv || k === 4) && v >= 2) solo(b7, ['bass', 'perc']); /* STAGE 0 R1: as garage above */
+    if ((grv || k === 4) && v >= 2) solo(b7, ['bass', 'perc']); /* STAGE 0 R1: as garage above.
+       BLOCK-DESIGN (c)/(d) FLAGGED EXCEPTION: as garage's — the bar-8 bass solo is a
+       phrase-end signature; it stays, named and counted by the walk's material gate (6). */
   } else if (id === 'plateau') {
     /* the intro is chords and cymbals only; strings play through every VERSE B and stay out of VERSE A */ if (k === 0)
       P.forEach(b => {
@@ -620,7 +626,12 @@ function packMove(P, k, v) {
     if (P[3]) P[3].sweep = Math.min(P[3].sweep, 0.72);
     if (P[4]) P[4].sweep = Math.min(P[4].sweep, 0.58);
   } else if (m === 'hookRest') {
-    if (mat && k !== 6) for (let i = 4; i < 6; i++) P[i].hook = false;
+    /* BLOCK-DESIGN (c) RETIME (2026-12-22): the hook used to rest on bars 5-6 and return
+       at bar 7 — a return inside the phrase (27 of the walk's 108 inside-phrase material
+       changes). A rest can only end on a legal join, so the breath is now the whole
+       second half: the hook rests from the seam and returns at the next block boundary.
+       The rest doubles (2 bars to 4); that is the recorded cost of the retime. */
+    if (mat && k !== 6) for (let i = 4; i < 8; i++) P[i].hook = false;
   } else if (m === 'hookOct') {
     if (odd) for (let i = 4; i < 8; i++) if (P[i].hook) P[i].hookOct = true;
   } else if (m === 'percJoin') {
@@ -628,7 +639,10 @@ function packMove(P, k, v) {
   } else if (m === 'hatDrop') {
     if (!P[4].tomFill) P[4].noHat = true;
   } else if (m === 'chordsOut') {
-    if (mat && k !== 6) for (let i = 0; i < 2; i++) cut(P[i], 'keys');
+    /* BLOCK-DESIGN (c) RETIME (2026-12-22): no chords for the first HALF (was: the first
+       2 bars) — the chords' return used to land at bar 3, inside the phrase (9 of the
+       walk's 108); it now lands on the halfway seam, the same join percJoin already used. */
+    if (mat && k !== 6) for (let i = 0; i < 4; i++) cut(P[i], 'keys');
   }
 }
 /* plan time: the pack re-casts the block (parts, filter), remakes the BREAK with its own way out, lets the beat breathe on repeats and places its fills */
@@ -685,7 +699,14 @@ function bassBreak(P) {
   const n = P.length,
     steps = [['bass'], ['bass', 'drums'], ['bass', 'drums', 'chank', 'keys'], ['bass', 'drums', 'chank', 'keys']];
   P.forEach((b, i) => {
-    const st = Math.min(3, Math.floor((i * 4) / n));
+    /* BLOCK-DESIGN (c) RETIME (2026-12-22): the staircase used to climb in three steps —
+       bass, then drums at bar 3, then the band at the seam. The drums' join landed inside
+       the phrase (21 of the walk's 108 inside-phrase material changes). The steps now
+       land on the block's joins only: the bass opens alone for the first half, the whole
+       band lands on the halfway seam. The middle step (hats only) goes with the join it
+       belonged to; the kick still waits for the band (st < 2 covered bars 0-3 before,
+       and covers the same bars now). */
+    const st = i < n / 2 ? 0 : 2;
     b.parts = steps[st].slice();
     if (st >= 1 && curPack() && curPack().id === 'jack') b.parts.push('perc');
     b.hatsOnly = st === 1;
@@ -873,8 +894,12 @@ function packPlan(P, k, v) {
     P.forEach((b, i) => {
       b.parts = BRK_PARTS[pk.brk].slice();
       /* v1.731 break identity: the hook carries the whole break only where that IS the pack
-         (italo melody); modern's hook break lets it in for the last two bars into the drop */
-      if (b.parts.includes('lead')) b.hook = pk.brk === 'melody' || i >= 6;
+         (italo melody); modern's hook break lets it in for the last half into the drop.
+         BLOCK-DESIGN (c) RETIME (2026-12-22): the entry used to land at bar 7 (i >= 6),
+         inside the phrase (12 of the walk's 108 inside-phrase material changes, the keys
+         dropping with it); it now lands on the halfway seam (i >= 4), so the hook plays
+         the break's whole second half and the entry is the block's one claimed change. */
+      if (b.parts.includes('lead')) b.hook = pk.brk === 'melody' || i >= 4;
       if (pk.brk === 'beatless') b.strings = b.strings || 'swell';
       if (pk.brk === 'topsOnly' || pk.brk === 'tomBreak') b.noKick = true;
       /* the block's stock riser + snare roll make way for the pack's own big build */ b.riser = 0;
