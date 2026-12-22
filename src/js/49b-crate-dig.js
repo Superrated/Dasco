@@ -874,8 +874,66 @@ const ROLE_SAY = {
   lead: 'it takes over the hook',
   keys: 'it takes over the chords'
 };
+/* v2.063 DIG OVERWRITE (found by the fix-batch-2 lane): a new dig replaced the kept loop in silence —
+   digPick overwrote the live SMP and smpStore the browser's 'loop' slot, so a loop that was never
+   saved was gone for good, with nothing said. Before a new record lands, a SETTLED loop (kept, not
+   still being chosen between cuts) is put in MY LOOPS under its own name, and digShow's line says so.
+   A loop already in MY LOOPS, or saved with a groove, is left alone. The pack is taken synchronously:
+   by the time anything async resumes, SMP is the new record's cut. SMP_ASIDE is the name it went
+   under (null when nothing was put aside), read by digShow's spoken line below. */
+let SMP_ASIDE = null;
+async function smpKeepAside() {
+  SMP_ASIDE = null;
+  if (!SMP || S.smpPicking) return; /* still choosing cuts: that loop was never kept, nothing to lose */
+  try {
+    const pack = smpPack(),
+      recipe = smpRecipe(),
+      name0 = loopDefName();
+    /* saved with a groove? a groove's loop id is the hash of this very pack (grooveAudioSave, 57) */
+    if (typeof auHash === 'function' && typeof crateList === 'function') {
+      const gid = auHash(pack.L);
+      if (crateList().some(x => x.au && x.au.loop === gid)) return;
+    }
+    const all = (await loopAll()).filter(v => v.kind !== 'vox'),
+      dg = recipe.dig || {};
+    /* already in MY LOOPS: same name, same tempo, same length, and for a dug loop the same cut */
+    if (
+      all.some(
+        v =>
+          v.name === name0 &&
+          v.bpm === pack.bpm &&
+          v.L &&
+          v.L.length === pack.L.length &&
+          (((v.set || {}).dig || {}).st ?? null) === (dg.st ?? null) &&
+          (((v.set || {}).dig || {}).url ?? null) === (dg.url ?? null)
+      )
+    )
+      return;
+    pack.name = freeName(name0, all.map(x => x.name));
+    pack.genre = DIG ? DIG.genre : '';
+    pack.at = Date.now();
+    while (all.some(x => x.id === pack.at)) pack.at++;
+    pack.set = recipe;
+    const db = await smpDB();
+    await new Promise((res, rej) => {
+      const t = db.transaction('crate', 'readwrite');
+      t.objectStore('crate').put(pack, pack.at);
+      t.oncomplete = res;
+      t.onerror = () => rej(t.error);
+    });
+    SMP_ASIDE = pack.name;
+    try {
+      refreshLoops();
+    } catch (e) {
+      quiet(e);
+    }
+  } catch (e) {
+    quiet(e);
+  }
+}
 /* put a judged record in the groove: the best cut plays with the band straight away, on the part it suits */
-function digShow(D, how) {
+async function digShow(D, how) {
+  await smpKeepAside(); /* the loop this dig replaces is safe in MY LOOPS first (see above) */
   digStage('FITTING');
   prePlan(); /* v1.205 heavy: plan ahead first */
   /* v1.148 a new record always starts with KEY MATCH on */
@@ -922,7 +980,8 @@ function digShow(D, how) {
         : pk
           ? 'Three cuts from it: tap one to hear it, then KEEP'
           : 'Best cut is playing with the band; ' + ROLE_SAY[role]) +
-      '.'
+      '.' +
+      (SMP_ASIDE ? ' Your last loop is safe in MY LOOPS as "' + SMP_ASIDE + '".' : '')
   );
   return true;
 }
@@ -1001,7 +1060,7 @@ async function crateDig() {
     sgtSay('Nothing usable came out of that corner of the crate. Dig again.');
     return false;
   }
-  digShow(D);
+  await digShow(D);
   digAhead();
   return true;
 }
@@ -1044,7 +1103,7 @@ async function stashDig(x) {
   try {
     const D = await digLoad(x.id, x.file, x.g, x.t, x.cr ? { ...x.cr, src: x.id.slice(0, 3) } : null);
     if (!D) throw new Error('gone');
-    digShow(D, 'stash');
+    await digShow(D, 'stash');
     return true;
   } catch (e) {
     digLocked();

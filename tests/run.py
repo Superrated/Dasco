@@ -972,7 +972,7 @@ async def sampler_align_and_cues(b, url):
       localStorage.removeItem('discodasco_cues');
       DIG={buf:rec,title:'Rec',id:'rec-align',genre:'DISCO & FUNK',credit:{artist:'A',title:'T',url:'u'}};digAnalyse(DIG);
       for(let i=0;i<40&&!(DIG&&DIG.cands===null||true);i++)await w(50);
-      digShow(DIG,'dig');for(let i=0;i<40&&!(SMP&&SMP.from==='rec');i++)await w(50);
+      await digShow(DIG,'dig');for(let i=0;i<40&&!(SMP&&SMP.from==='rec');i++)await w(50);
       const o={beatless:DIG.beatless,cues0:DIG.cues.filter(Boolean).length,w0:alignWords(),initial:Math.round(alignRead().medMs)};
       {const a=SMP.buf.getChannelData(0);let pk=0,ss=0;for(let i=0;i<a.length;i++){pk=Math.max(pk,Math.abs(a[i]));ss+=a[i]*a[i]}o.pk=pk;o.rms=Math.sqrt(ss/a.length)}
       alignNudge(Math.round(sr*0.045));o.off=Math.round(alignRead().medMs);o.wOff=alignWords();
@@ -983,7 +983,7 @@ async def sampler_align_and_cues(b, url):
       alignNudge(Math.round(sr*0.03));const h=alignRead().hits.find(x=>x.w>.6);alignTap(h.pos);o.tap=Math.round(alignRead().medMs);
       const st0=DIG.st;cueSet(3);cueJump(1);const st1=DIG.st;cueJump(3);o.cueBack=Math.abs(DIG.st-st0)<2;o.cueMoved=Math.abs(st1-st0)>1000;
       o.saved=(cueStore()['rec-align']||[]).filter(Boolean).length;cueClear(3);o.cleared=!DIG.cues[3];cueSet(5);
-      digShow(DIG,'stash');o.reshow=DIG.cues.map(c=>c?1:0).join('');
+      await digShow(DIG,'stash');o.reshow=DIG.cues.map(c=>c?1:0).join('');
       /* BUILD: slots 1 and 3 from cue A (0), slots 2 and 4 from cue B (1): a loop of the same length that differs from the plain cut */
       const plain=SMP.buf.getChannelData(0).slice(),nPlain=plain.length;cueSlotSet(0,0);cueSlotSet(1,1);cueSlotSet(2,0);cueSlotSet(3,1);
       const bl=SMP.buf.getChannelData(0);let diff=0,bad=0;for(let i=0;i<bl.length;i++){if(!isFinite(bl[i]))bad++;diff+=Math.abs(bl[i]-(plain[i]||0))}
@@ -9153,6 +9153,45 @@ async def fixbatch_dig_words_back_strip(b, url):
     check(r['claimKept']['cls'] is True and r['claimKept']['title'] == 'Replaced by the sample loop',
           f"the kept claim is gone: {r['claimKept']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def dig_overwrite_keeps_old_loop(b, url):
+    """DIG OVERWRITE (2026-12-22, found by fix batch 2): a new dig replaced the kept loop in silence —
+    digShow -> digPick overwrote the live SMP and smpStore the browser's 'loop' slot, so a loop that
+    was never saved was unrecoverable. Now a settled loop (kept, not still being chosen) is put in
+    MY LOOPS under its own name before the new record lands, and the dig's line names it (SMP_ASIDE).
+    A loop still being auditioned (smpPicking) is NOT put aside — it was never kept."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
+      for(const p of ['drums','bass','keys','chank'])applyCard(deal(p)[0]);
+      const mkRec=(freq,tag)=>{const sr=44100,rec=ctx.createBuffer(2,sr*24,sr);
+        for(let c=0;c<2;c++){const d=rec.getChannelData(c);let ph=0;
+          for(let i=0;i<d.length;i++){const t=i/sr,bt=(t*2)%1;ph+=2*Math.PI*freq/sr;
+            d[i]=.3*Math.sin(ph)*(bt<.5?1:.55)+.18*Math.sin(2*Math.PI*(freq*1.5)*t)*(bt<.25?1:0)+.1*Math.sin(2*Math.PI*55*t)}};
+        return {buf:rec,id:'rec'+tag,title:'Rec '+tag,genre:'DISCO & FUNK',credit:{artist:'A'+tag,title:'Rec '+tag,url:'u'+tag,year:'1978'}}};
+      const o={};
+      /* dig record A, cut it, KEEP it (picking off = settled) */
+      DIG=mkRec(110,'A');digAnalyse(DIG);digPick(0);S.smpPicking=false;
+      o.keptA=SMP.title;o.crate0=(await loopAll()).map(v=>v.name);
+      /* dig record B: the overwrite moment */
+      await digShow(mkRec(165,'B'),'dig');
+      o.now=SMP.title;o.aside=typeof SMP_ASIDE==='undefined'?null:SMP_ASIDE;
+      const all=await loopAll();o.crate1=all.map(v=>v.name);
+      const saved=all.find(v=>v.name===o.aside);
+      /* record B is only being auditioned now (picking): digging C must NOT put it aside */
+      o.picking=!!S.smpPicking;
+      await digShow(mkRec(196,'C'),'dig');
+      o.nowC=SMP.title;o.crate2=(await loopAll()).map(v=>v.name);o.aside2=typeof SMP_ASIDE==='undefined'?null:SMP_ASIDE;
+      /* the aside entry really is loop A, and it loads back */
+      if(saved){loopLoad(saved);await w(120);o.back=SMP.title}
+      stop();return o}''')
+    check(r['keptA'] == 'Rec A' and r['crate0'] == [], f"premise: loop A kept, crate empty: {r}")
+    check(r['now'] == 'Rec B', f"the new dig did not land: {r}")
+    check(r['aside'] == 'Rec A' and 'Rec A' in r['crate1'], f"loop A was not put aside in MY LOOPS: {r}")
+    check(r['picking'] and r['nowC'] == 'Rec C' and r['aside2'] is None and 'Rec B' not in r['crate2'],
+          f"an auditioned (un-kept) loop was put aside: {r}")
+    check(r.get('back') == 'Rec A', f"the aside loop does not load back: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 @test
 async def fixbatch2_new_card_survives_step_away(b, url):
     """FIX BATCH 2 (2026-12-22) defect 1: a card started with ＋ NEW is the user's on purpose, so it
@@ -9242,7 +9281,8 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'stage3_dealer_fences',
         'fixbatch_roundtrip_sound_knobs_tiles', 'fixbatch_ab_row_queued_pick_and_outline',
         'fixbatch_arptop_refusal_toast', 'fixbatch_dig_words_back_strip',
-        'fixbatch2_new_card_survives_step_away', 'fixbatch2_play_along_tap_says_so']
+        'fixbatch2_new_card_survives_step_away', 'fixbatch2_play_along_tap_says_so',
+        'dig_overwrite_keeps_old_loop']
 
 
 def changed_names(base='origin/main'):
