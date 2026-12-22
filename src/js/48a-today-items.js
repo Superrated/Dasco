@@ -3331,6 +3331,16 @@ const TODAY_NOW = [
      (docs/listening/today-2026-12-20-v2.002-chords-juno-brass.txt) and parked */
   /* THE SYNTH ARP IN ITALO (2026-12-20): judged as blind WAV pairs in the chat instead (1-1 split,
      docs/listening/chat-2026-12-20-italo-synth-arp-blind.txt): parked */
+  /* WIM'S EAR ORDER (2026-12-22): the six gates of the B-layer / ARP ON TOP programme first —
+     the hook's arrival, B's distance from A, the strings ghost under B, the verse-pair talk
+     spacing, the arp on the airy main hook, the dealer's own arp pick. Everything else keeps
+     its order behind them. */
+  'vl-arrival-french',
+  'vl-distance-italo',
+  'vl-ghost-live',
+  'vl-talk-close-munich',
+  'arptop-a-airy-cosmic',
+  'arpdeal-cosmic',
   /* SCALE DEAL stage 2: the scale table (whole grooves, one seed) and a major-home progression */
   'scalew-f145-live',
   'scalew-f149-italo',
@@ -3378,21 +3388,18 @@ const TODAY_NOW = [
   'filt-bass-top',
   'filt-drums-bottom',
   'air-top',
-  /* STAGE 1 B LAYERS (2026-12-22): song-fragment ear gates + the ghost-notes writing task */
-  'vl-arrival-french',
-  'vl-distance-italo',
-  'vl-ghost-live',
+  /* STAGE 1 B LAYERS (2026-12-22): the ghost-notes writing task (the three fragment gates
+     sit at the front of the queue) */
   'vl-ghostnotes-write',
-  /* STAGE 2 (2026-12-22): the B pair's conversation — two spacing items + the verse-vocal item */
-  'vl-talk-close-munich',
+  /* STAGE 2 (2026-12-22): the B pair's conversation — the long-spacing item + the verse-vocal
+     item (the close-spacing item sits at the front of the queue) */
   'vl-talk-long-italo',
   'vl-vox-verse-philly',
-  /* STAGE 3 (2026-12-22): ARP ON TOP — airy and busy hooks on both layers + the dealer's pick */
-  'arptop-a-airy-cosmic',
+  /* STAGE 3 (2026-12-22): ARP ON TOP — busy hooks on both layers + the B-side airy hook
+     (the airy A hook and the dealer's pick sit at the front of the queue) */
   'arptop-a-busy-italo',
   'arptop-b-airy-italo',
-  'arptop-b-busy-french',
-  'arpdeal-cosmic'
+  'arptop-b-busy-french'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',
