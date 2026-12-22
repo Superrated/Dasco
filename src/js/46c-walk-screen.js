@@ -959,6 +959,8 @@ function refreshWalkNow() {
           box.insertBefore(km, box.lastElementChild);
         }
       }
+      /* seven cards (a pick that is not in the deal joins the hand) get their own rows: style.css .wseven. */
+      box.classList.toggle('wseven', PL.includes(p) && box.children.length === 7);
     }
   }
   /* v0.165: three ways to change things: DEAL AGAIN, SURPRISE ME, UNDO (IMPROVISE, A/B and MORPH are gone) */

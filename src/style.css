@@ -1052,44 +1052,44 @@ input[type='range'] {
 /* A/B PATTERNS: the PATTERN B bar on the walk screens, while pattern B is open (50p-vlayer.js) */
 #wvl {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
-  flex-wrap: wrap;
   flex: none;
-  padding: 6px 2px 2px;
+  padding: 2px;
 }
 #wvl[hidden] {
   display: none;
 }
 #wvl .vlseg {
   display: flex;
-  gap: 0;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--c, var(--gold));
+  line-height: 1.1;
 }
-#wvl .vlseg button {
-  border-radius: 0;
-}
-#wvl .vlseg button:first-child {
-  border-radius: var(--r-m) 0 0 var(--r-m);
-}
-#wvl .vlseg button:last-child {
-  border-radius: 0 var(--r-m) var(--r-m) 0;
-}
-#wvl .vlseg button.on {
-  background: var(--c, var(--gold));
-  color: var(--ink);
-  font-weight: 700;
-}
-#wvl .vlseg .vllab {
-  background: var(--c, var(--gold));
-  color: var(--ink);
-  font-weight: 700;
-  padding: 8px 12px;
-  border-radius: var(--r-m);
+#wvl .vllab {
+  color: var(--c, var(--gold));
   font-size: var(--t-s);
+  letter-spacing: 0.06em;
+}
+#wvl .vlstate {
+  font-size: var(--t-xs);
+  color: var(--dim);
+}
+#wvl button {
+  flex: none;
+  min-height: 42px;
+  padding: 0 9px;
+  font-size: var(--t-s);
+  letter-spacing: 0.04em;
 }
 /* A/B PATTERNS: the song board's PATTERN panel (50p-vlayer.js pbPanelDraw) */
 #patPanel {
-  padding: 8px 2px 2px;
+  flex: none;
+  padding: 0 2px;
 }
 #patPanel[hidden] {
   display: none;
@@ -1097,16 +1097,46 @@ input[type='range'] {
 #patPanel .pbstate {
   font-size: var(--t-s);
   color: var(--dim);
-  margin: 2px 0 6px;
+  margin: 0 0 4px;
 }
-#wvl .vlstate {
+#patPanel button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 42px;
+  padding: 2px 4px;
   font-size: var(--t-s);
-  /* the state line was painted in --floor — the background colour itself — so it sat between
-     the buttons as a faint ghost, half-unreadable (test drive, 2026-12-22). --dim is the app's
-     muted-text colour, made for lines like this. */
-  color: var(--dim);
-  flex: 1;
-  min-width: 120px;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  white-space: normal;
+}
+/* a picked card that is not in the deal (your own, a derived hook) is a fifth card: it takes a
+   full-width row, and NONE / MINE share a low one. Unruled, the fourth row grew over UNDO. */
+@media (orientation: portrait) {
+  #walk #wcards.wseven {
+    grid-template-rows: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.75fr) minmax(0, 0.6fr);
+  }
+  #walk #wcards.wseven > .wcard {
+    min-height: 0 !important;
+  }
+  #walk #wcards.wseven > .wcard:nth-child(5) {
+    grid-column: 1 / -1 !important;
+    padding-right: 40%;
+    padding-bottom: 6px;
+  }
+  #walk #wcards.wseven > .wcard:nth-child(5) .wtapbig {
+    left: auto;
+    right: 10px;
+    top: 50%;
+    bottom: auto;
+    width: 34%;
+    padding: 8px 0;
+    transform: translateY(-50%);
+  }
+}
+@media (orientation: portrait) and (max-height: 720px) {
+  #walk #wcards.wseven > :is(.wnone, .wmine) small {
+    display: none;
+  }
 }
 #wsgtrow {
   display: flex;

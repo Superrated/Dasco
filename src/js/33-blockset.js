@@ -1440,6 +1440,16 @@ function songSnap() {
   });
   return JSON.parse(JSON.stringify(o));
 }
+/* pattern B's births, re-deals and B OFF replace a whole pattern (a hand-written verse hook
+   included), so they are song changes too: the entry carries pattern B as it was (pbSnap),
+   and UNDO puts it back. Entries from the other song changes carry no pattern, so undoing a
+   pack or a length never rewinds work done inside B. */
+function songPushPatB(before) {
+  const H = (S.songHist = S.songHist || []);
+  H.push({ ...songSnap(), _patB: before });
+  if (H.length > 30) H.shift();
+  songUndoDraw();
+}
 function songPushHist() {
   const s = songSnap(),
     H = (S.songHist = S.songHist || []);
@@ -1463,6 +1473,7 @@ function songUndo() {
     if (o[k] === undefined) delete S[k];
     else S[k] = o[k];
   });
+  if (o._patB) pbRestore(o._patB);
   for (const k in _poCache) delete _poCache[k]; /* the pack order follows the pack, as in setPack */
   if (ctx) {
     ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));

@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.969, beta v2.065)
+## Now (main v1.969, beta v2.066)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -69,6 +69,10 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   the END of TODAY (pb-derive-*; derived vs dealt on the same fragment — Wim's ear decides). CORE 55/55, harness
   149/149, scorecard +0.0 vs v2.064. Detail: the v2.065 commit + the A/B PATTERNS entry in
   `docs/todo/song-mode-todo.md`.
+- **PATTERN B FIXES** (2026-12-22, beta v2.066): B OFF / DEAL NEW / DERIVE are undoable from the song bar (`pbSnap` /
+  `pbRestore`, entry `_patB` on songHist); B's replies show as toasts on the song board (`pbSay`; they went to the hidden walk
+  bubble); the B bar and the PATTERNS panel are one row each; a seven-card hand has its own rows (`.wseven`), so MINE no
+  longer covers UNDO on short phones. No sound change. CORE test `abpattern_undo_and_short_phone_fit`.
 - **STAYS / RIDES** (plan stage 4, Wim 2026-12-21; engine batch 1 on beta v2.034): the hook's six OVER CHORDS modes are two
   (`RIDES_OLD` = the six as before; strings and bass keep FOLLOW). STAYS = the default population's path (scored over the
   home chord, the hook pass lands strong misfits); RIDES = the chord-relative pitch. The role sets the start (ARP/STAB/CHOP

@@ -8460,6 +8460,44 @@ async def abpattern_entry_and_pages(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def abpattern_undo_and_short_phone_fit(b, url):
+    """A/B PATTERNS (2026-12-22): B OFF and DEAL NEW threw a hand-written verse hook away with no way
+    back — the song bar's UNDO restores pattern B whole now, and undoing another song change leaves
+    B alone. On a 360x640 phone B's extra card used to grow over UNDO / NEW CARDS."""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      revDeal(6121,PACK_BY['french']);stop();S.songHist=[];enterTrack();songTilesBuild();await w(100);
+      const tap=t=>[...document.querySelectorAll('#patPanel button')].find(x=>x.textContent===t).click();
+      /* a hook may honestly have no derivation (about 1 in 40): then the other birth. Either way the
+         answer must be SEEN on the board (it went to the walk screen's hidden bubble) */
+      const birth=async()=>{tap('DERIVE B FROM A');await w(60);if(!pbOn()){tap('DEAL NEW B');await w(60)}};
+      document.querySelector('#toast').classList.remove('show');await birth();o.born=pbOn();
+      o.said=document.querySelector('#toast').classList.contains('show');
+      /* a hand on B's hook */
+      vlWithB('lead',()=>{S.players.lead.mute=true});vlSetBState('lead','mine');
+      const sig=()=>JSON.stringify(pbSnap()),mine=sig();
+      tap('B OFF');await w(60);o.off=!pbOn();songUndo();o.offBack=sig()===mine;
+      tap('DEAL NEW');await w(60);o.dealt=sig()!==mine;songUndo();o.dealBack=sig()===mine;
+      songPushHist();S.fadeOut=!S.fadeOut;vlSetBState('hstr','mine');const later=sig();songUndo();o.kept=sig()===later;
+      songUndo();o.unborn=!pbOn();
+      await birth();
+      o.tiles=[...document.querySelectorAll('#blocks .blk')].filter(x=>x.getBoundingClientRect().height<50).length;
+      tap('OPEN PATTERN B');await w(150);o.over=[];
+      for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){goStep(WALK.indexOf(p));await w(80);
+        const top=document.querySelector('#wtools').getBoundingClientRect().top,
+          low=Math.max(...[...document.querySelectorAll('#wcards .wcard')].map(x=>x.getBoundingClientRect().bottom));
+        if(low>top+1)o.over.push([p,Math.round(low-top)])}
+      return o}''')
+    check(r['born'] and r['off'] and r['offBack'], f"UNDO after B OFF: {r}")
+    check(r['dealt'] and r['dealBack'], f"UNDO after DEAL NEW: {r}")
+    check(r['said'], 'the birth answered on a hidden page')
+    check(r['kept'], 'undoing another song change rewound pattern B')
+    check(r['unborn'], 'UNDO did not take the birth back')
+    check(r['tiles'] == 0, f"{r['tiles']} song tiles squashed under the PATTERNS panel")
+    check(not r['over'], f"cards over the tool row: {r['over']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def stage1_ceilings_enforced(b, url):
     """STAGE 1 pair deal ceilings: the similarity measure calls a copy of A a copy (>= 0.85) and a
     shifted figure a different one; the dealt B sounds strictly below A's peak and its figure is
@@ -9598,7 +9636,7 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'phase7_fast_step_changes', 'save_my_sound_roundtrip',
         'stage1_b_layer_roundtrip', 'abpattern_entry_and_pages', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
-        'abpattern_copy_on_write', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
+        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',
