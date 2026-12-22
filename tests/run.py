@@ -5136,7 +5136,7 @@ async def ratings_compact_export_is_small_and_snapshot_free(b, url):
       closeSheet();await w(250);
       return o}''')
     check(any(t.startswith('📋 COPY LOG') for t in r['btns']) and any(t.startswith('📋 COPY SMALL') for t in r['btns']), f"the sheet offers both exports side by side: {r['btns']}")
-    check(r['small']['app'] == 'Disco Dasco' and r['small']['v'] and r['small']['exported'], f"compact export keeps the envelope: {sorted(r['small'].keys())}")
+    check(r['small']['app'] == 'Groove' and r['small']['v'] and r['small']['exported'], f"compact export keeps the envelope: {sorted(r['small'].keys())}")
     check(len(r['small']['ratings']) == r['n'] == 23, f"compact count matches the store: {len(r['small']['ratings'])} of {r['n']}")
     check(not r['hasSnap'], "no 'snap' key at any depth of the compact export")
     check(not r['hasSpec'], "no card 'spec' at any depth of the compact export")

@@ -147,7 +147,7 @@ function welcomeShow() {
   };
   const top = el('div', 'wltop');
   const ttl = el('h1', 'wltitle');
-  ttl.append('DISCO ', el('span', '', 'DASCO'));
+  ttl.append(el('span', '', 'GROOVE'));
   top.append(ttl, el('p', 'wllead', 'Make a disco song.'), el('p', 'wlgold', 'No experience needed.'));
   W.append(
     top,
@@ -170,7 +170,7 @@ function installOffer() {
     installOffer.done = 1;
     sheet(b => {
       b.append(
-        el('h2', '', 'GET DISCO DASCO AS AN APP'),
+        el('h2', '', 'GET GROOVE AS AN APP'),
         el('p', '', 'Its own icon, full screen, works offline. Free, no store needed.'),
         installRow(),
         row(

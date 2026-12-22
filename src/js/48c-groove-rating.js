@@ -101,7 +101,7 @@ function grateCommit() {
 
 /* the whole log as JSON — the hand-over format for pattern mining */
 function grateLogText() {
-  return JSON.stringify({ app: 'Disco Dasco', v: VERSION, exported: new Date().toISOString(), ratings: grateLoad().list }, null, 1);
+  return JSON.stringify({ app: 'Groove', v: VERSION, exported: new Date().toISOString(), ratings: grateLoad().list }, null, 1);
 }
 
 /* the small log: the same envelope, each rating cut down to the facts a reader
@@ -131,7 +131,7 @@ function grateSmallText() {
       cards
     };
   });
-  return JSON.stringify({ app: 'Disco Dasco', v: VERSION, exported: new Date().toISOString(), ratings }, null, 1);
+  return JSON.stringify({ app: 'Groove', v: VERSION, exported: new Date().toISOString(), ratings }, null, 1);
 }
 
 function grateSheet() {

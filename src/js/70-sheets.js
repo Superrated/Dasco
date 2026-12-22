@@ -238,7 +238,7 @@ function setSheet() {
     adv.append(
       sm,
       row(lab('ENGINE'), eng),
-      el('p', '', 'Runs best on a recent phone. On older phones Dasco switches to its lighter sound by itself.'),
+      el('p', '', 'Runs best on a recent phone. On older phones Groove switches to its lighter sound by itself.'),
       el('p', '', 'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'),
       row(lab('RESPONSE'), latSeg()),
       el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after one hiccup. Now ' + latNow() + '.'),
@@ -1974,7 +1974,7 @@ function tapTestSheet() {
               const tot = taps.filter(x => x.total != null).map(x => x.total),
                 avg = tot.length ? tot.reduce((a, b) => a + b, 0) / tot.length : null,
                 lines = [
-                  'TAP TEST · Disco Dasco ' + VERSION + ' · ' + new Date().toISOString(),
+                  'TAP TEST · Groove ' + VERSION + ' · ' + new Date().toISOString(),
                   navigator.userAgent,
                   'sampleRate ' +
                     ctx.sampleRate +
@@ -2650,7 +2650,7 @@ function makeMidi(ev, t0, bpm, marks, chords) {
       255,
       3,
       ...vlq(11),
-      ...str('Disco Dasco'),
+      ...str('Groove'),
       0,
       255,
       89,
@@ -2744,7 +2744,7 @@ function takeSheet(wav, mid, nNotes) {
     a.controls = true;
     a.src = URL.createObjectURL(wav);
     const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, ''),
-      base = 'disco-dasco-' + stamp;
+      base = 'groove-' + stamp;
     const msg = el(
       'p',
       '',
@@ -2797,7 +2797,7 @@ function takeSheet(wav, mid, nNotes) {
   });
 }
 
-/* v0.224 DEV MODE: rating is for the maker only. Secret: tap the 'Disco Dasco 0.xxx' line in SETTINGS 7 times (or open the app with ?dev in the address) */
+/* v0.224 DEV MODE: rating is for the maker only. Secret: tap the 'Groove 2.xxx' line in SETTINGS 7 times (or open the app with ?dev in the address) */
 const isDev = () => {
   try {
     return localStorage.getItem('dd_dev') === '1';
@@ -2814,7 +2814,7 @@ function devAbout() {
   const p = el(
     'p',
     'devline',
-    'Disco Dasco ' +
+    'Groove ' +
       VERSION +
       ' by Superrated. PolyForm Noncommercial License 1.0.0: free to use, change and share for noncommercial purposes.' +
       (isDev() ? ' · DEV' : '')

@@ -218,13 +218,13 @@ function makeLeadSheet(ev, chords, marks, t0, nbars, barLen, kind) {
   }
   const rehearsal = new Map();
   if (songMode) for (const [t, n] of marks) rehearsal.set(Math.max(0, Math.round((t - t0) / sd / 16)), n);
-  const title = S.loopName || 'Disco Dasco';
+  const title = S.loopName || 'Groove';
   let xml =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n' +
     '<score-partwise version="4.0"><work><work-title>' +
     lsEsc(title) +
-    '</work-title></work><identification><creator type="composer">Disco Dasco</creator><encoding><software>Disco Dasco ' +
+    '</work-title></work><identification><creator type="composer">Groove</creator><encoding><software>Groove ' +
     VERSION +
     '</software></encoding></identification><part-list>';
   used.forEach(([p, nm]) => (xml += '<score-part id="P_' + p + '"><part-name>' + nm + '</part-name></score-part>'));

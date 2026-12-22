@@ -326,7 +326,7 @@ function installRow() {
     }
     sheet(x => {
       x.append(
-        el('h2', '', 'INSTALL DISCO DASCO'),
+        el('h2', '', 'INSTALL GROOVE'),
         el(
           'p',
           '',
@@ -349,7 +349,7 @@ function installRow() {
 try {
   if (navigator.serviceWorker && navigator.serviceWorker.controller)
     navigator.serviceWorker.addEventListener('controllerchange', () =>
-      toast('A new version of Disco Dasco is ready. Reopen the app to use it.')
+      toast('A new version of Groove is ready. Reopen the app to use it.')
     );
 } catch (e) {
   quiet(e);
@@ -490,6 +490,6 @@ loadData()
     if (window.__ddData && window.__ddShowDog) {
       (window.__ddErr || []).push('boot: ' + String((err && (err.stack || err.message)) || err).slice(0, 600));
       window.__ddShowDog();
-    } else document.body.innerHTML = '<div class="loadhalt">Disco Dasco could not load its card library.<br>Check your connection and reload.</div>';
+    } else document.body.innerHTML = '<div class="loadhalt">Groove could not load its card library.<br>Check your connection and reload.</div>';
     throw err;
   });

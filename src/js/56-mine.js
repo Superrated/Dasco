@@ -3211,7 +3211,7 @@ function mineNameSheet(p, O, back) {
         'p',
         '',
         O.__sug
-          ? 'Dasco named it from how it plays. Keep it, or type your own — this name shows on the card, under MY CARDS and in the LIBRARY.'
+          ? 'Groove named it from how it plays. Keep it, or type your own — this name shows on the card, under MY CARDS and in the LIBRARY.'
           : 'This name shows on the card, under MY CARDS and in the LIBRARY.'
       ),
       sum,

@@ -223,7 +223,7 @@ async function clipMake(st, out, go) {
   const keep = { mode: S.mode, auto: S.auto, blk: S.blk, live: S.live },
     W = clipWindow(),
     name =
-      (S.loopName || 'disco dasco')
+      (S.loopName || 'groove')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '') + '-clip.wav';
@@ -273,7 +273,7 @@ async function clipMake(st, out, go) {
           try {
             const file = new File([blob], name, { type: 'audio/wav' });
             if (navigator.canShare && navigator.canShare({ files: [file] }))
-              await navigator.share({ files: [file], title: 'Disco Dasco' });
+              await navigator.share({ files: [file], title: 'Groove' });
             else st.textContent = 'Sharing is not possible in this browser. Use SAVE.';
           } catch (e) {
             if (e && e.name !== 'AbortError') st.textContent = 'Could not share here. Use SAVE.';

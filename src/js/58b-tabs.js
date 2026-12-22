@@ -412,7 +412,7 @@ function tabPdfBuild(pages, title, meta) {
     let top;
     if (first) {
       ops.push(col('red'));
-      drawText(ops, 'shrikhand', 11, 'red', M, H - M - 4, 'Disco Dasco');
+      drawText(ops, 'shrikhand', 11, 'red', M, H - M - 4, 'Groove');
       ops.push(col('night'));
       let ts = 25;
       while (ts > 13 && tabTextW('shrikhand', title, ts) > W - 2 * M) ts -= 1;
@@ -432,7 +432,7 @@ function tabPdfBuild(pages, title, meta) {
       top = H - 108;
     } else {
       ops.push(col('night'));
-      drawText(ops, 'shrikhand', 12, 'night', M, H - M - 2, 'Disco Dasco — ' + title);
+      drawText(ops, 'shrikhand', 12, 'night', M, H - M - 2, 'Groove — ' + title);
       const y = H - M - 12,
         seg = (W - 2 * M) / 6;
       TAB_STRIPE.forEach((hexC, i) => {
@@ -478,7 +478,7 @@ function tabPdfBuild(pages, title, meta) {
       y -= size * lf;
     }
     ops.push(col('taupe'));
-    drawText(ops, 'barlowb', 8, 'taupe', M, M - 8, 'DISCO DASCO · TABS', 1.8);
+    drawText(ops, 'barlowb', 8, 'taupe', M, M - 8, 'GROOVE · TABS', 1.8);
     const right = title + ' — page ' + (pi + 1) + ' of ' + pages.length;
     drawText(ops, 'barlow', 9, 'taupe', W - M - tabTextW('barlow', right, 9), M - 8, right);
     const content = ops.join('\n');
@@ -494,7 +494,7 @@ function tabPdfBuild(pages, title, meta) {
   });
   objs[pagesId - 1] = `<< /Type /Pages /Kids [${kidIds.map(i => i + ' 0 R').join(' ')}] /Count ${kidIds.length} >>`;
   const infoId = addObj(
-    `<< /Title <FEFF${[...title].map(c => c.codePointAt(0).toString(16).padStart(4, '0')).join('')}> /Creator (Disco Dasco) >>`
+    `<< /Title <FEFF${[...title].map(c => c.codePointAt(0).toString(16).padStart(4, '0')).join('')}> /Creator (Groove) >>`
   );
   objs[catId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
   /* serialize */
@@ -623,7 +623,7 @@ function makeTabs(ev, chords, marks, t0, nbars, barLen, kind) {
   const songMode = kind === 'song';
   const { parts, stats } = makeTabParts(ev, chords, marks, t0, nbars, barLen, songMode);
   if (!parts.length) return null;
-  const title = S.loopName || 'Disco Dasco',
+  const title = S.loopName || 'Groove',
     meta = S.bpm + ' BPM · ' + (songMode ? nbars + ' bars' : nbars + '-bar loop') + ' · bass & guitar';
   const pages = tabPlanPages(parts, songMode);
   return { pdf: tabPdfBuild(pages, title, meta), txt: tabTxt(parts, songMode), stats };
