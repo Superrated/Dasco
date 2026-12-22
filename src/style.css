@@ -3061,6 +3061,18 @@ details.adv summary {
   background: var(--gold);
   z-index: 2;
 }
+/* FIX BATCH 3 (test drive, 2026-12-22): the looping tile wears a ↻ on its face — the loop
+   state was only a faint tint on the panel button under the tiles */
+.blk.bsloop::after {
+  content: '↻';
+  position: absolute;
+  left: 7px;
+  bottom: 5px;
+  color: var(--gold);
+  font-size: var(--t-s);
+  line-height: 1;
+  z-index: 2;
+}
 .blk.bssel,
 #tileEd .bsrepstrip i.sel {
   outline: 2px solid var(--gold);
@@ -10155,6 +10167,16 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
 @media (max-height: 700px) {
   #wknobs:has(.ktools) #roll {
     min-height: 44px;
+  }
+  /* FIX BATCH 3: the gold-dot line under the knobs is paid for by the roll, like every
+     squeeze on this page (v1.833: the roll gives up height first — it is a picture,
+     the knobs are the controls) */
+  #wknobs:has(.kdotline) #roll {
+    min-height: 20px;
+  }
+  #wknobs .kdotline {
+    margin-top: 2px;
+    margin-bottom: 0;
   }
   #wknobs .kgrid {
     row-gap: 4px;

@@ -267,6 +267,9 @@ function songTilesBuild() {
     for (let q = 0; q < r.n; q++) if (tileChanged(r.at + q)) b.classList.add('bsset');
     if (r.at === S.selAt) b.classList.add('bssel');
     else if (r.k === sel.k) b.classList.add('twin');
+    /* FIX BATCH 3: the looping tile wears the ↻ (style.css .bsloop) — the state lives on the
+       tile itself, not only in the panel under it */
+    if (S.loopBlk && r.at === S.selAt) b.classList.add('bsloop');
     b.addEventListener('click', () => {
       ensureAudio();
       /* UI audit Phase 5 (2026-12-21): double-tap a tile = loop it (the ↻ LOOP TILE button
@@ -416,6 +419,7 @@ function loopBlkToggle() {
   else S.auto = false;
   try {
     blkPanel();
+    songTilesBuild(); /* FIX BATCH 3: the tile badge follows the button too, not only the double-tap */
     refresh();
   } catch (e) {
     quiet(e);

@@ -279,7 +279,12 @@ function mineSheet(p, tab) {
      (<=700px) it does not fit the page the strip and bar leave — it keeps its sheet
      there, over the keypad page, and its DONE lands back on that page like any
      writer sheet. On tall phones it is a page like every other writer. */
-  if (tab === 'write' && p === 'lead' && S.mineArp && window.innerHeight <= 700) {
+  /* FIX BATCH 3 (test drive, 2026-12-22): the same routing predicate mineWrite uses. Keyed on
+     S.mineArp alone, the branch missed the FIRST entry — that flag is only set during the first
+     draw — so on a short phone the designer first drew in the page, too tall for it: its step
+     grid slid under the bottom bar (taps landed on SOLO / KNOBS), and the first redraw then
+     forked a second copy into this sheet over the stale page copy. */
+  if (tab === 'write' && p === 'lead' && !S.mineNew && (S.mineArp || hookKind() === 'arp') && window.innerHeight <= 700) {
     sheet(b2 => {
       b2.classList.add('minebox');
       mineArp(b2, true);
@@ -2885,6 +2890,9 @@ function mineArp(b, inSheet) {
   segRow('RANGE', ['1 OCT', '2 OCT', '3 OCT', '1 HIGH', '2 HIGH'], arpRngI(), i => set('arpRng', i, 5));
   /* which steps play: tap a square to rest it. With 8ths only every other square counts */
   {
+    /* FIX BATCH 3: the squares are steps, and the designer says so at the grid itself — they
+       were unlabelled, and read as tone buttons that ejected you */
+    b.append(el('p', 'minehint', 'Steps: tap a square to rest it, tap again to bring it back. Dim squares do not sound at this rhythm.'));
     const m = mask(),
       live = new Set(arpSteps(rate).map(x => x[0])),
       g = el('div', 'minegrid');
@@ -2900,7 +2908,7 @@ function mineArp(b, inSheet) {
         t.append(f);
       }
       t.addEventListener('click', () => {
-        if (dead) return;
+        if (dead) return toast('That step does not sound at this rhythm.'); /* FIX BATCH 3: a dim square says why it ignores the tap */
         ensureAudio();
         const a = [...mask()];
         a[k] = a[k] === '.' ? 'x' : '.';

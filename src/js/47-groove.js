@@ -2608,6 +2608,15 @@ function undoPart(p) {
     sgtSay('Nothing to undo, soldier.');
     return;
   }
+  /* FIX BATCH 3 (test drive, 2026-12-22): a knob touch pushes a snapshot on pointerdown
+     (46d-tweak.js), even when the touch changed nothing — and UNDO answered such a snapshot
+     'Rewind!' over a state that never moved. When the snapshot on top IS the current state,
+     the honest line is that there is nothing to rewind. */
+  if (JSON.stringify(H[H.length - 1]) === JSON.stringify(snapPart(p))) {
+    H.pop();
+    sgtSay('Nothing to rewind.');
+    return;
+  }
   S.alt[p] = snapPart(p);
   restorePart(p, H.pop());
   sgtSay(rnd(['Back it up!', 'As you were.', 'Rewind!']));

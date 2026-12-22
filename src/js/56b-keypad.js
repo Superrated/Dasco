@@ -914,15 +914,15 @@ function keypadWrite(b, p, O, W) {
     const ce = at(abs()),
       /* pattern editor review fix 8: the cursor inside a held note (or at its end) — DELETE steps back into it and trims it */
       held = O.ev.find(x => x[0] < abs() && abs() <= x[0] + (x[2] || 1) && (x[2] || 1) > 1);
+    /* FIX BATCH 3 (test drive, 2026-12-22): one position only — BAR and STEP. The old third
+       number (beat.16th within the bar) said the same step again in a notation that reads as a
+       second bar·step pair, so the line looked like three positions arguing. All four keypad
+       writers share this readout shape; none carries the extra number anymore. */
     read.textContent =
       'BAR ' +
       (K.bar + 1) +
       ' · STEP ' +
       (K.pos + 1) +
-      ' · ' +
-      (Math.floor(K.pos / 4) + 1) +
-      '.' +
-      ((K.pos % 4) + 1) +
       ' — ' +
       ch +
       ' — ' +
@@ -2086,10 +2086,6 @@ function drumKeypadWrite(b, p, O, W) {
       (K.bar + 1) +
       ' · STEP ' +
       (K.pos + 1) +
-      ' · ' +
-      (Math.floor(K.pos / 4) + 1) +
-      '.' +
-      ((K.pos % 4) + 1) +
       ' — TAP PICTURE = JUMP · TAP = ACCENT, THEN SOFTER, THEN OFF · 2 AT ONCE = 1 STEP';
   };
   /* ---- the top bar stays + cursor walk (v1.865, Wim's editor review:
@@ -2510,9 +2506,10 @@ function drumKeypadWrite(b, p, O, W) {
     return;
   }
   /* ---- GRID MODE (Wim 2026-12-20: "make it visually more pleasing and easier to use", picked 1-3): one bar large,
-     every lane a row of 16 cells you tap straight on — no cursor, no pads. A tap walks the press cycle Wim chose
-     (2026-12-15): empty -> ACCENT -> mid -> soft -> off. The 4-bar picture above becomes a slim strip that picks the
-     bar; the pattern helpers live behind IDEAS; the keypad stays one switch away (STEP MODE in IDEAS). ---- */
+     every lane a row of 16 cells — no cursor, no pads. The cells are too narrow to write on (see tapCell):
+     a tap jumps the keypad to that step and lane; the press cycle itself lives on the keypad. The 4-bar
+     picture above becomes a slim strip that picks the bar; the pattern helpers live behind IDEAS; the
+     keypad stays one switch away (STEP MODE in IDEAS). ---- */
   b.classList.add('kpgridmode');
   pic._fixedH = 46;
   const grid = el('div', 'kpgrid'),
@@ -2658,6 +2655,14 @@ function drumKeypadWrite(b, p, O, W) {
   };
   const barRow = el('div', 'kpbarrow');
   barRow.append(barL, barLab, loopB, helpB, barR);
+  /* FIX BATCH 3 (test drive, 2026-12-22): the grid's one explanation was a first-visit toast —
+     after that, a tap bouncing to the keypad read as being thrown out of an editor. The tap's job
+     now stands in the view, in the hint style, where the ? button's line always belonged. */
+  const gridHintLine = el(
+    'p',
+    'minehint',
+    'The whole bar at a glance. Tap a cell to type it on the keypad. Tap a lane name to mute it, hold it to solo.'
+  );
   /* a tap on the strip picks that bar (no redraw of the whole sheet) */
   pic.addEventListener(
     'click',
@@ -2711,7 +2716,7 @@ function drumKeypadWrite(b, p, O, W) {
   );
   ideas.classList.add('kpideas');
   sndRow.append(ideas);
-  b.append(pic, barRow, grid, sndRow); /* Phase 6: the foot is the bottom bar now */
+  b.append(pic, barRow, gridHintLine, grid, sndRow); /* Phase 6: the foot is the bottom bar now */
   drawLoop();
   setTimeout(() => gridHint(false), 600); /* the first time only: one hint instead of help text */
   drawGrid();
@@ -2840,10 +2845,6 @@ function strokeKeypadWrite(b, p, O, W) {
       (K.bar + 1) +
       ' · STEP ' +
       (K.pos + 1) +
-      ' · ' +
-      (Math.floor(K.pos / 4) + 1) +
-      '.' +
-      ((K.pos % 4) + 1) +
       ' — TAP A STROKE';
   };
   /* ---- sound picker ----
@@ -3302,10 +3303,6 @@ function chordKeypadWrite(b, p, O, W) {
       (K.bar + 1) +
       ' · STEP ' +
       (K.pos + 1) +
-      ' · ' +
-      (Math.floor(K.pos / 4) + 1) +
-      '.' +
-      ((K.pos % 4) + 1) +
       ' — ' +
       ch +
       ' · TAP A STAB, ▸ HOLD MAKES IT LONGER';

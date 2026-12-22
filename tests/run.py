@@ -9264,6 +9264,167 @@ async def fixbatch2_play_along_tap_says_so(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
+async def fixbatch3_writer_readout_one_position(b, url):
+    """FIX BATCH 3 (test drive, 2026-12-22) defect 1: the keypad writers' readout printed the
+    cursor three ways at once — 'BAR 3 · STEP 1 · 1.1' — the third number being the same step
+    again in beat.16th notation, which reads as a second bar·step pair arguing with the first.
+    The readout now shows ONE position (BAR · STEP, the family's shared shape, all four writers)
+    and it tracks the write cursor as it walks."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(dealPass(p)[0])}catch(e){}
+      const head=()=>document.querySelector('.kpread').textContent.split(' — ')[0];
+      goStep(WALK.indexOf('drums'));mineOpen('drums');await w(250);
+      o.drum0=head();
+      document.querySelector('.kpnavrow').lastElementChild.click();await w(120);
+      o.drum1=head();
+      goStep(WALK.indexOf('bass'));mineOpen('bass');stop();mineSheet('bass','write');await w(250);
+      o.bass0=head();
+      return o}''')
+    check(r['drum0'] == 'BAR 1 · STEP 1', f"the drum readout is not one plain position: {r['drum0']}")
+    check(r['drum1'] == 'BAR 1 · STEP 2', f"the drum readout does not track the cursor: {r['drum1']}")
+    check(r['bass0'] == 'BAR 1 · STEP 1', f"the melodic readout is not one plain position: {r['bass0']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def fixbatch3_loop_tile_shows_its_state(b, url):
+    """FIX BATCH 3 (test drive, 2026-12-22) defect 2: LOOP TILE's only state was the button's 'on'
+    class, whose gold in this panel is overridden to a 10% tint (style.css) — at a glance the
+    loop looked off when it was on, and the tile itself showed nothing. The button now says
+    LOOPING in words and the looping tile wears a ↻ on its face; both clear when it stops."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      revDeal(6121,PACK_BY['italo']);stop();
+      enterTrack();songTilesBuild();await w(200);
+      const lp=()=>[...document.querySelectorAll('#blkPanel button')].find(x=>x.textContent.includes('LOOP'));
+      const sel=()=>document.querySelector('#blocks .blk.bssel');
+      o.offBtn=lp().textContent;
+      lp().click();await w(200);
+      o.on={btn:lp().textContent,loopBlk:S.loopBlk,cls:sel().className,after:getComputedStyle(sel(),'::after').content};
+      lp().click();await w(200);
+      o.off={btn:lp().textContent,cls:sel().className};
+      return o}''')
+    check(r['offBtn'] == '↻ LOOP TILE', f"the resting label changed: {r['offBtn']}")
+    check(r['on']['btn'] == '↻ LOOPING' and r['on']['loopBlk'] is True,
+          f"the button does not say the loop is on: {r['on']}")
+    check('bsloop' in r['on']['cls'] and '↻' in r['on']['after'],
+          f"the looping tile wears no mark: {r['on']}")
+    check(r['off']['btn'] == '↻ LOOP TILE' and 'bsloop' not in r['off']['cls'],
+          f"the state does not clear: {r['off']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def fixbatch3_drum_grid_says_what_a_tap_does(b, url):
+    """FIX BATCH 3 (test drive, 2026-12-22) defect 4: the drum writer's ▦ GRID looks like a
+    tap-to-edit grid, but a cell tap jumps to the keypad on that step (Wim's 2026-12-20 pick —
+    the cells are too narrow to write on). The only word about it was a first-visit toast; once
+    seen, the bounce read as being thrown out of an editor. The tap's job now stands in the view
+    itself, and the jump still lands on the tapped step. (The FULL GRID edits in place and stays
+    open — verified apart, not this test.)"""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(dealPass(p)[0])}catch(e){}
+      goStep(WALK.indexOf('drums'));mineOpen('drums');await w(250);
+      const vis=t=>[...document.querySelectorAll('button')].filter(e=>e.getClientRects().length).find(e=>e.textContent.trim()===t);
+      vis('▦ GRID').click();await w(250);
+      o.cells=document.querySelectorAll('.kpgc').length;
+      o.line=[...document.querySelectorAll('#wknobs .minehint')].map(e=>e.textContent).join(' ');
+      const cell=document.querySelectorAll('.kpgrow')[0].querySelectorAll('.kpgc')[5];
+      cell.click();await w(200);
+      o.afterTap={cells:document.querySelectorAll('.kpgc').length,
+                  read:document.querySelector('.kpread')?document.querySelector('.kpread').textContent.split(' — ')[0]:null};
+      return o}''')
+    check(r['cells'] == 96, f"the drum grid did not open: {r}")
+    check('Tap a cell to type it on the keypad' in r['line'],
+          f"the grid view itself never says what a tap does: {r['line']!r}")
+    check(r['afterTap']['cells'] == 0 and r['afterTap']['read'] == 'BAR 1 · STEP 6',
+          f"the tap no longer lands on the keypad at the tapped step: {r['afterTap']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def fixbatch3_undo_never_claims_an_empty_rewind(b, url):
+    """FIX BATCH 3 (test drive, 2026-12-22) defect 5: every knob touch pushes a part snapshot on
+    pointerdown — even a touch that changed nothing — and UNDO answered such a snapshot with
+    'Rewind!' over a state that never moved (the drive: MUTATE dragged to 'wild' twice, UNDO
+    chirped Rewind! and the dial still read 'wild'). UNDO now says 'Nothing to rewind.' when the
+    snapshot on top IS the current state; a real change still rewinds and still says so. And the
+    gold-dot reset (double-tap a knob) — before, a toast said once per session — stands as text
+    under the knobs where it belongs."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      revDeal(6121,PACK_BY['italo']);stop();
+      S.hist.lead=[];pushHist('lead');pushHist('lead');
+      undoPart('lead');o.dupLine=sgtText;o.dupHist=(S.hist.lead||[]).length;
+      pushHist('lead');setKn('lead','mut',0.9);undoPart('lead');
+      o.realLine=sgtText;o.realMut=(S.kn.lead||{}).mut;
+      S.mode='walk';goStep(WALK.indexOf('lead'));S.wTweak=true;refreshWalk();await w(200);
+      o.dotLine=[...document.querySelectorAll('#wknobs .minehint')].map(e=>e.textContent).join(' ');
+      return o}''')
+    check(r['dupLine'] == 'Nothing to rewind.', f"UNDO claimed a rewind over an unchanged state: {r['dupLine']}")
+    check(r['dupHist'] == 1, f"the duplicate snapshot was not consumed: {r}")
+    check(r['realLine'] != 'Nothing to rewind.' and r['realMut'] is None,
+          f"a real knob change no longer rewinds: {r}")
+    check('gold dot' in r['dotLine'] and 'Double-tap a knob' in r['dotLine'],
+          f"the reset line does not stand with the knobs: {r['dotLine']!r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def fixbatch3_backup_toast_ends_with_the_job(b, url):
+    """FIX BATCH 3 (test drive, 2026-12-22) defect 6: the backup's 'Packing your backup...' toast
+    was dismissed only by the 2.4 s timer set when packing STARTED — completion itself never took
+    it down (on the drive it outlived the whole session; in-tree the stick does not reproduce,
+    but the dismissal-on-completion weakness is the same code path). backupAll now hides the
+    toast the moment the job ends, and the Sergeant carries the confirmation as before."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={};
+      await backupAll();
+      o.cls=document.querySelector('#toast').className;
+      o.sgt=sgtText;
+      return o}''')
+    check('show' not in (r['cls'] or ''), f"the packing toast is still up after the backup finished: {r}")
+    check(r['sgt'].startswith('Backup saved'), f"the confirmation line changed: {r['sgt']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
+async def fixbatch3_arp_designer_sheet_on_short_phones(b, url):
+    """FIX BATCH 3 (test drive, 2026-12-22) defect 7: on a short phone (<=700 px) the ARP DESIGNER
+    is a sheet by design, but mineSheet's sheet branch keyed on S.mineArp — a flag only set
+    DURING the first draw — so the designer first drew in the page, too tall for it (its step
+    grid slid under the bottom bar; taps landed on the bar's buttons), and the first redraw
+    forked a second copy into a sheet over the stale one. The branch now uses mineWrite's own
+    routing predicate: one designer, in the sheet, from the first tap. Its squares are steps —
+    the designer says so at the grid — and a tap rests the step without leaving."""
+    pg = await page(b, url, 390, 640)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(dealPass(p)[0])}catch(e){}
+      if(hookKind()!=='arp')toggleArp();
+      goStep(WALK.indexOf('lead'));mineOpen('lead');await w(300);
+      o.inSheet=document.querySelectorAll('#sheet .minegrid .mtile').length;
+      o.total=document.querySelectorAll('.minegrid .mtile').length;
+      o.stepsLine=[...document.querySelectorAll('.minehint')].map(e=>e.textContent).join(' ');
+      const tiles=[...document.querySelectorAll('#sheet .minegrid .mtile')];
+      const t=tiles.find(x=>!x.classList.contains('dead'));
+      o.maskBefore=(S.players.lead.spec||{}).mask||null;
+      if(t)t.click();await w(250);
+      o.after={inSheet:document.querySelectorAll('#sheet .minegrid .mtile').length,
+               total:document.querySelectorAll('.minegrid .mtile').length,
+               mask:(S.players.lead.spec||{}).mask||null};
+      return o}''')
+    check(r['inSheet'] == 16 and r['total'] == 16,
+          f"the designer is not one copy in the sheet on a short phone: {r}")
+    check('Steps: tap a square to rest it' in r['stepsLine'],
+          f"the designer never says its squares are steps: {r['stepsLine']!r}")
+    check(r['after']['inSheet'] == 16 and r['after']['mask'] != r['maskBefore'],
+          f"a step tap left the designer or changed nothing: {r['after']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
 # --core: the fast set that guards what a user touches (start, walk, saving, layout, export, level, editor copy,
 # TODAY, dealing). ~2 minutes instead of ~15 for all. Run it before every push; add named tests for what you changed.
 CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload', 'every_setting_is_saved_or_session',
@@ -9282,7 +9443,10 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'fixbatch_roundtrip_sound_knobs_tiles', 'fixbatch_ab_row_queued_pick_and_outline',
         'fixbatch_arptop_refusal_toast', 'fixbatch_dig_words_back_strip',
         'fixbatch2_new_card_survives_step_away', 'fixbatch2_play_along_tap_says_so',
-        'dig_overwrite_keeps_old_loop']
+        'dig_overwrite_keeps_old_loop',
+        'fixbatch3_writer_readout_one_position', 'fixbatch3_loop_tile_shows_its_state',
+        'fixbatch3_drum_grid_says_what_a_tap_does', 'fixbatch3_undo_never_claims_an_empty_rewind',
+        'fixbatch3_backup_toast_ends_with_the_job', 'fixbatch3_arp_designer_sheet_on_short_phones']
 
 
 def changed_names(base='origin/main'):

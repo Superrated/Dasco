@@ -250,6 +250,7 @@ async function backupAll(only) {
     const stamp = new Date().toISOString().slice(0, 10),
       name = only ? 'groove-' + safeName(only) + '.zip' : 'groove-backup-' + stamp + '.zip';
     await saveFile(makeZip(files), name);
+    toastHide(); /* FIX BATCH 3: the 'Packing...' toast ends with the job, not with its start timer */
     if (only) {
       sgtSay('Shared "' + only + '" as ' + name + '. Send it on; ☰ MENU → BACKUP → RESTORE on the other phone adds it.');
       return;

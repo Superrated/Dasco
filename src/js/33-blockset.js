@@ -627,7 +627,9 @@ function blkPanel() {
     B = BLOCKS[k];
   if (!B) return;
   const head = el('div', 'bshead'),
-    lp = btn('↻ LOOP TILE', () => loopBlkToggle()),
+    /* FIX BATCH 3 (test drive, 2026-12-22): the state in words — the button's 'on' tint in this
+       panel is a 10% wash (style.css), which read as no state at all; the word carries it now */
+    lp = btn(S.loopBlk ? '↻ LOOPING' : '↻ LOOP TILE', () => loopBlkToggle()),
     ed = btn('✎ EDIT TILE', () => tileSheet(), 'gold');
   if (S.loopBlk) lp.classList.add('on');
   let ch = false;

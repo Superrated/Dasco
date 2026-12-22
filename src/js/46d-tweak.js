@@ -2270,12 +2270,12 @@ function drawKnobs(p, target) {
   for (const [k, b] of Object.entries(tabBtns))
     b.querySelector('.tdot').style.display =
       pageHasDiff(p, k, defs) || pgChips.some(c => c.pg === k && c.el.classList.contains('on')) ? '' : 'none';
-  /* the dots were never explained anywhere — say it once, the first time a
-     changed page is on screen */
-  if (!S.__dotTold && KPAGED(p) && Object.keys(tabBtns).some(k => pageHasDiff(p, k, defs))) {
-    S.__dotTold = 1;
-    toast('A gold dot means you changed it from the card. Double-tap a knob to put it back.');
-  }
+  /* FIX BATCH 3 (test drive, 2026-12-22): the dots' explanation was a toast said once per
+     session — gone before it could be used, and the way back (double-tap) undiscoverable
+     beside the knobs it belongs to. It stands under the knobs now, in the hint style. */
+  box.append(
+    el('p', 'minehint kdotline', 'A gold dot means you changed it from the card. Double-tap a knob to put it back.')
+  );
 }
 /* v1.1 a tool button: 'act' does something now, 'cyc' is a setting (name above its value, gold when on), 'menu' opens a list */
 /* v1.833 gold = changed by you: the chords card brings its own slide-ins (f.pass) */

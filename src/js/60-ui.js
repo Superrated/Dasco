@@ -70,6 +70,16 @@ function toast(m, seat) {
   clearTimeout(tmo);
   tmo = setTimeout(() => t.classList.remove('show'), 2400);
 }
+/* FIX BATCH 3 (test drive, 2026-12-22): end the current toast now. A long job that opens with a
+   progress toast (the backup's 'Packing your backup...') calls this when it finishes — its
+   dismissal used to ride only on the timer set when the job STARTED, so completion itself
+   never took the toast down. */
+function toastHide() {
+  const t = $('#toast');
+  if (!t) return;
+  clearTimeout(tmo);
+  t.classList.remove('show', 'act');
+}
 let saveT;
 /* v1.193 work that can wait (saving) runs when the phone is idle, at most 1.5 s later */
 const idleRun = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 0));
