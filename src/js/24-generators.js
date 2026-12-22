@@ -437,8 +437,10 @@ const GEN = {
       p.fill(null);
       /* v1.778 corpus fix: rest BARS (plural) — the dealer stamps one to three empty bars
          per world (47-groove.js); the single restBar of the older deals still reads */
-      const restSet = sp.restBars ? new Set(sp.restBars) : sp.restBar != null ? new Set([sp.restBar]) : null;
-      sp.hookEv.forEach(([s, i, len, fl, sd, , bt, wc]) => {
+      /* CALL & ANSWER did nothing on a grown or generated hook until 2026-12-22; with it on, the air is its own rest bars */
+      const airy = S.hookAns && !HOOKAIR_OLD,
+        restSet = airy ? null : sp.restBars ? new Set(sp.restBars) : sp.restBar != null ? new Set([sp.restBar]) : null;
+      (airy ? hookAnswer(sp.hookEv, { mode: 'chord' }) : sp.hookEv).forEach(([s, i, len, fl, sd, , bt, wc]) => {
         if (s < 0 || s >= 64 || (restSet && restSet.has(Math.floor(s / 16)))) return;
         const e = { c: i, len: len || 1 };
         if (sd) e.sd = sd;
@@ -477,7 +479,7 @@ const GEN = {
         if (fl && fl.includes('a')) e.acc = 1;
         p[s] = e;
       });
-      const restSet2 = sp.restBars ? new Set(sp.restBars) : sp.restBar != null ? new Set([sp.restBar]) : null;
+      const restSet2 = S.hookAns && !HOOKAIR_OLD && H.r !== 'ARP' ? null : sp.restBars ? new Set(sp.restBars) : sp.restBar != null ? new Set([sp.restBar]) : null;
       if (restSet2) {
         if (p.length < 64) {
           const q = Array(64).fill(null);
@@ -887,16 +889,38 @@ function hookShape(H) {
 }
 /* ANSWER (the hook chip): bars 3 and 4 play bars 1 and 2 again, but bar 2 ends on an open note (the third or the fifth: a question) and bar 4 comes home
    to the root (the answer). Arps keep their own shape */
+/* CALL, AIR, RESPONSE for the hook itself (Wim, 2026-12-22: "hook call and response timing is too dense as well"; his timing
+   of 2026-12-18 for the answer cards: the call, a bar nothing, the response in bar 3). The two asking bars played on without a
+   breath, so nothing sounded like a question. Now the call is one bar (it may land on the next downbeat), the bar after it
+   rests, and the answer does the same from bar 3. A hook that enters in bar 2 calls there. HOOKAIR_OLD = two full bars each. */
+let HOOKAIR_OLD = false;
+/* the hook is written as call, air, answer, air */
+const hookAirOn = () => {
+  const P = S.players.lead;
+  return !!S.hookAns && !HOOKAIR_OLD && !!(P && P.spec && (P.spec.hookEv || P.spec.hook != null)) && hookKind() !== 'arp';
+};
+function hookCallBar(ev) {
+  const inBar = b => ev.filter(e => e[0] >= b * 16 && e[0] < b * 16 + 16).length,
+    b = inBar(0) >= 2 || inBar(1) < 2 ? 0 : 1,
+    z = b * 16 + 16;
+  return ev
+    .filter(e => e[0] >= b * 16 && (e[0] < z || (b === 0 && e[0] === z)))
+    .map(e => {
+      const c = e.slice();
+      c[2] = Math.max(1, Math.min(c[2] || 1, z + 4 - c[0]));
+      return c;
+    });
+}
 function hookAnswer(ev, H) {
   if (!S.hookAns || H.r === 'ARP' || !ev.length) return ev;
-  const A = ev.filter(e => e[0] < 32).map(e => e.slice()),
+  const A = HOOKAIR_OLD ? ev.filter(e => e[0] < 32).map(e => e.slice()) : hookCallBar(ev),
     out = A.concat(A.map(e => [e[0] + 32, ...e.slice(1)])),
     chord = H.mode === 'chord',
     lastIn = (a, z) => out.filter(e => e[0] >= a && e[0] < z).at(-1);
   /* the two note moves below are the shipped stack's own (the v1.782 phraseEnd merge
      that briefly owned them was deleted in v1.821, after the pend verdicts). */
-  const q = lastIn(16, 32),
-    r = lastIn(48, 64);
+  const q = lastIn(HOOKAIR_OLD ? 16 : 0, 32),
+    r = lastIn(HOOKAIR_OLD ? 48 : 32, 64);
   /* chord mode: 1 = third, 2 = fifth, 0 = root (4 = root an octave up); scale mode: the value + 3 is a scale step, so 1 / -1 are third / fifth, and 4 is the root an octave up */
   if (q) q[1] = chord ? (q[1] >= 4 ? 5 : 1) : q[1] + 3 >= 7 ? 6 : 1;
   /* v1.833 a keypad note (bt) names its key: the moved note is the third (or the third an octave up), plain */
@@ -1887,7 +1911,7 @@ const SHAPE = {
        v1.483 every pair of bars (bars 3-4 of a 4-bar hook too; the dials used to stop after bar 2) */
     const N = o.length;
     const varied = !!(S.kn && S.kn.lead && S.kn.lead.vary != null); /* as dealt, bars 3-4 stay as the card made them */
-    for (let q = 0; q + 32 <= N; q += varied ? 32 : N) {
+    for (let q = 0; q + 32 <= N && !hookAirOn(); q += varied ? 32 : N) {
       const b1 = o.slice(q, q + 16),
         has1 = b1.some(Boolean),
         has2 = o.slice(q + 16, q + 32).some(Boolean);

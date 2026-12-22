@@ -758,8 +758,8 @@ async def tweak_finetunes(b, url):
       const L=knobEl('LEVEL');o.lDot=dot(L);
       tap2(L.querySelector('.dial'));await w(60);
       o.lHome=Math.abs(kn('bass','db',0))<0.01&&!dot(knobEl('LEVEL'));
-      S.kPg={bass:'notes'};drawKnobs('bass');await w(120);
-      /* UI audit Phase 3: OCTAVE is a switch on MAIN (Phase 2 moved it there; it was a dial on
+      S.kPg={bass:'sound'};drawKnobs('bass');await w(120);
+      /* 2026-12-22: on PATTERN. UI audit Phase 3: OCTAVE is a switch on MAIN (Phase 2 moved it there; it was a dial on
          MIX when this test was written) — one tap steps it to the next of low / mid / high */
       const oc=knobEl('OCTAVE');o.octSw=!!(oc&&oc.querySelector('.swbox'));
       if(oc)oc.querySelector('.swbox').click();await w(60);
@@ -823,25 +823,26 @@ async def knob_value_mapping(b, url):
       const th=[...Array(64).keys()].filter(s=>dThin(-0.5,s,7)).length;o.thinHalf=th>16&&th<48;
       o.thinPos=![...Array(64).keys()].some(s=>dThin(0.5,s,7));
       /* switches write the middle of the old band; the word follows the stored value */
+      S.kPg={bass:'sound',hstr:'sound',lead:'sound'};/* 2026-12-22: the pattern knobs are on PATTERN */
       const BP=knobsFor('bass').find(k=>k.l==='PUSH');
       o.swPush=!!BP.sw&&BP.sw.length===3;BP.set(BP.sw[2].v);o.swPushV=kn('bass','push',0)===0.75&&BP.show(0.75)==='syncopated';
       const HV=knobsFor('hstr').find(k=>k.l==='VOICING');o.swVoic=!!HV.sw&&HV.sw.length===3;
       const VA=knobsFor('lead').find(k=>k.l==='VARY');o.swVary=!!VA.sw&&VA.sw.length===4;
-      /* RING + the WAH pair live on the guitar's PATTERN page */
-      S.kPg={chank:'sound'};
+      /* the WAH pair is an effect (MIX), RING the guitar's decay (MAIN) since 2026-12-22 */
+      S.kPg={chank:'mix'};
       const SY=knobsFor('chank').find(k=>k.l==='SYNC');o.swSync=!!SY.sw&&SY.sw.length===2&&!!knobsFor('chank').find(k=>k.l==='WAH');
-      const RG=knobsFor('chank').find(k=>k.l==='RING');
+      S.kPg={chank:'notes'};const RG=knobsFor('chank').find(k=>k.l==='RING');
       setKn('chank','ring',1);o.ringCtr=Math.abs(RG.get()-0.5)<0.001;
       RG.set(0);o.ringLo=Math.abs(kn('chank','ring',1)-0.4)<0.001;
       RG.set(1);o.ringHi=Math.abs(kn('chank','ring',1)-4)<0.001;
       /* GLIDE: the dial centres on the role's own glide; its ends are none and full */
-      S.kPg={lead:'sound'};applyCard(dealPass('lead')[0]);
+      S.kPg={lead:'mix'};applyCard(dealPass('lead')[0]);
       const GL=knobsFor('lead').find(k=>k.l==='GLIDE'),home=(HOOK_GLIDE[hookRole()]||0);
       GL.set(0.5);o.glHome=Math.abs(kn('lead','glide',0)-home)<0.01;
       GL.set(0);o.glNone=kn('lead','glide',0)===0;
       GL.set(1);o.glFull=kn('lead','glide',0)===1;
       /* ATTACK: a signed amount; the strings' bow shortens below centre, the swell is as before */
-      S.kPg={keys:'sound'};applyCard(dealPass('keys')[0]);
+      S.kPg={keys:'notes'};applyCard(dealPass('keys')[0]);
       const AT=knobsFor('keys').find(k=>k.l==='ATTACK');
       AT.set(0.5);o.atHome=kn('keys','att',0)===0;
       AT.set(0);o.atNeg=kn('keys','att',0)===-1&&attSecs('keys')===0;
@@ -899,11 +900,11 @@ async def tweak_pages_coherence(b, url):
     check('SPACE' in r['keysMix'], f"other parts keep SPACE: {r['keysMix']}")
     check(r['dtabs'] == ['MAIN', 'PATTERN', 'MIX'], f"drums tabs (Phase 2: same three as everyone): {r['dtabs']}")
     check(r['drumsSound'] == ['FILTER', 'PUNCH', 'ROOM', 'KICK PITCH'] and 'KIT SOUND' in r['kitChip'], f"drums PATTERN page + KIT SOUND chip: {r['drumsSound']} / {r['kitChip']}")
-    check(r['bassMain'][-1] == 'LEVEL' and 'WALK' in r['bassMain'] and 'OCTAVE' in r['bassMain'], f"bass MAIN holds the pattern knobs, LEVEL last: {r['bassMain']}")
-    check('WEIGHT' in r['bassSound'] and 'WALK' not in r['bassSound'] and 'OCTAVE' not in r['bassSound'], f"bass PATTERN page is tone only: {r['bassSound']}")
+    check(r['bassMain'] == ['FILTER', 'DECAY', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'], f"bass MAIN is the sound, LEVEL last (Wim 2026-12-22): {r['bassMain']}")
+    check('WEIGHT' not in r['bassSound'] and 'WALK' in r['bassSound'] and 'OCTAVE' in r['bassSound'], f"bass PATTERN page is what it plays: {r['bassSound']}")
     check(r['bassMix'] == ['PUMP', 'ECHO'], f"bass MIX is mix only (the bass never had SPACE here — its send lives on the board): {r['bassMix']}")
     check(r['percMain'][-1] == 'LEVEL', f"perc LEVEL last (Phase 2): {r['percMain']}")
-    check(r['sndHead'] == 'SOUND ▾', f"SOUND in the head, one fixed spot: {r['sndHead']}")
+    check(r['sndHead'] in ('SOUND ▾', 'SAVE MY SOUND'), f"SOUND in the head, one fixed spot: {r['sndHead']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -3626,7 +3627,7 @@ async def tweak_page_honesty_batch(b, url):
       o.clean0=partTweaked('lead')===false;
       setKn('lead','busy',0.9);
       o.tweaked=partTweaked('lead')===true;
-      setKn('lead','busy',knobDefs('lead').notes.BUSY);
+      setKn('lead','busy',knobDefs('lead').sound.BUSY);
       o.reset=partTweaked('lead')===false;
       /* no MORE overflow anymore, the first tab reads MAIN, and the bubble
          can state the page's state (WAH RIFF brings FOLLOW HOME) */
@@ -3645,7 +3646,7 @@ async def tweak_page_honesty_batch(b, url):
       /* the copy toast arms once */
       copyToast();o.copyTold=S.__copyTold===1;
       /* OCTAVE chip (v1.833: on the SHAPE page, above its knobs): UP shifts the roll +12, DOWN -12 */
-      S.kPg={...(S.kPg||{}),lead:'sound'};drawKnobs('lead');
+      S.kPg={...(S.kPg||{}),lead:'notes'};drawKnobs('lead');
       const m0=rollNotes('lead').map(n=>n.m);
       const oct=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('OCTAVE'));
       o.octFound=!!oct;
@@ -8504,6 +8505,59 @@ async def abpattern_undo_and_short_phone_fit(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def tweak_pages_fit_a_short_phone(b, url):
+    """Wim, 2026-12-22 (his 360x702 phone): the last knobs were cut off on every pitched part, the filter and the note
+    length were nowhere to be found, and the strings' note picture was empty. MAIN carries FILTER, DECAY and LEVEL on
+    every pitched part, no knob's words end below the page, and a counter melody or a doubled hook is drawn."""
+    for w, h in ((360, 702), (360, 640)):
+        pg = await page(b, url, w, h)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={cut:[],miss:[]};
+          revDeal(6121,PACK_BY['italo']);stop();S.mode='walk';refresh();
+          for(const p of ['bass','keys','chank','lead','hstr','drums','perc'])for(const g of ['notes','sound','mix']){
+            goStep(WALK.indexOf(p));S.wTweak=true;S.kPg={...S.kPg,[p]:g};refreshWalk();drawKnobs(p);await w(60);
+            const b=document.querySelector('#wknobs').getBoundingClientRect().bottom,T=[...document.querySelectorAll('#wknobs .knob b,#wknobs .knob small')].filter(x=>x.offsetParent);
+            if(T.some(x=>x.getBoundingClientRect().bottom>b+1))o.cut.push(p+' '+g);
+            const L=T.map(x=>x.textContent);
+            if(g==='notes'&&['bass','keys','lead','hstr'].includes(p)&&!['FILTER','DECAY','LEVEL'].every(l=>L.includes(l)))o.miss.push(p)}
+          S.players.hstr.spec={fromHook:'counter'};S.players.hstr.kept=false;S.strDbl=false;regen('hstr');o.cm=(strRollHeard()||[]).length;
+          S.strDbl=true;o.dbl=(strRollHeard()||[]).length;
+          return o}''')
+        check(not r['cut'], f"{w}x{h}: knobs cut off on {r['cut']}")
+        check(not r['miss'], f"no FILTER / DECAY / LEVEL on MAIN: {r['miss']}")
+        check(r['cm'] > 0 and r['dbl'] > 0, f"empty strings picture: counter {r['cm']}, doubled hook {r['dbl']}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def vocal_trim_moves_only_what_you_drag(b, url):
+    """Wim, 2026-12-22: "really hard to select the beginning or end. It kind of does random things". A line moves by the
+    finger's travel, a touch away from both lines moves nothing, and a cancelled touch lets go."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const sr=ctx.sampleRate,b=ctx.createBuffer(1,sr*4,sr);b.getChannelData(0).fill(.3);
+      S.vox[0]={...(S.vox[0]||{}),buf:b};voxTrimSheet(0);await w(150);const inf=()=>document.querySelector('#box .val').textContent.match(/[\\d.]+/g).map(Number),A=document.querySelector('.trimall'),R=A.getBoundingClientRect(),
+        ev=(t,x,y,id)=>A.dispatchEvent(new PointerEvent(t,{pointerId:id||7,clientX:x,clientY:y,bubbles:true})),o={};
+      ev('pointerdown',R.left+25,R.top+10);o.down=inf();ev('pointermove',R.left+25+R.width/8,R.top+10);ev('pointerup',R.left+25+R.width/8,R.top+10);o.drag=inf();
+      ev('pointerdown',R.left+R.width*.6,R.top+10);ev('pointermove',R.left+R.width*.8,R.top+10);ev('pointerup',R.left+R.width*.8,R.top+10);o.mid=inf();
+      ev('pointerdown',R.left+R.width/8+10,R.top+10);ev('pointercancel',R.left+R.width/8+10,R.top+10);ev('pointermove',R.left+R.width*.7,R.top+10);o.cancel=inf();
+      o.fit=document.querySelector('#box').scrollHeight<=innerHeight;[...document.querySelectorAll('#box button')].find(x=>x.textContent==='KEEP').click();o.kept=S.vox[0].buf.duration;return o}''')
+    check(r['down'] == [0, 4], f"touching START's tab moved it: {r}")
+    check(abs(r['drag'][0] - 0.5) < 0.03 and r['mid'] == r['drag'] and r['cancel'] == r['drag'], f"trim drags: {r}")
+    check(r['fit'] and abs(r['kept'] - 3.5) < 0.05, f"fit / KEEP: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def call_and_answer_leaves_a_bar_of_air(b, url):
+    """CALL, AIR, RESPONSE on the hook (Wim, 2026-12-22): with CALL & ANSWER on, bars 2 and 4 hold at most the note that lands
+    the phrase, for library, grown and generated hooks alike."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const o={};for(const g of ['f158','f169','f153','f155']){grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES[g])),name:''});stop();tnHookAir(true);
+      const b=[0,0,0,0];S.players.lead.pat.forEach((e,s)=>{if(e&&s<64){const x=s>>4;if(!(s%16===0&&x%2===1))b[x]++}});o[g]=b}HOOKAIR_OLD=false;return o}''')
+    for g, x in r.items():
+        air = x[1] == 0 and x[3] == 0 and x[0] >= 2 and x[2] >= 2
+        late = x[0] == 0 and x[2] == 0 and x[1] >= 2 and x[3] >= 2
+        check(air or late, f"{g}: notes per bar {x}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def stage1_ceilings_enforced(b, url):
     """STAGE 1 pair deal ceilings: the similarity measure calls a copy of A a copy (>= 0.85) and a
     shifted figure a different one; the dealt B sounds strictly below A's peak and its figure is
@@ -9642,7 +9696,7 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'phase7_fast_step_changes', 'save_my_sound_roundtrip',
         'stage1_b_layer_roundtrip', 'abpattern_entry_and_pages', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
-        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
+        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'vocal_trim_moves_only_what_you_drag', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',

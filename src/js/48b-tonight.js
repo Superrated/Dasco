@@ -83,6 +83,7 @@ const TN_SIDE = {
   hkwalk: v => (v ? 'NOTES WANDER' : 'AS IT WAS'),
   flad: v => (v ? 'THE SYNTH FILTER MOVES' : 'TONE FILTER ONLY'),
   touch: v => (v ? 'NEW' : 'AS IT WAS') /* TOUCH (43b-touch.js) */,
+  hookair: v => (v ? 'A BAR OF AIR' : 'NO PAUSE') /* CALL, AIR, RESPONSE for the hook */,
   stays: v => (v ? 'STAYS / RIDES' : 'AS IT WAS') /* STAYS / RIDES (00-core.js) */,
   rock: (v, x) => (v ? 'ROCKS · ' + ROCK_NAME[x.rock] : 'AS DEALT') /* ROCKS OVER THE BASS (50o-keys-rock.js) */,
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
@@ -177,6 +178,7 @@ function tnResetAB() {
   GDOWN_OFF = false;
   if (typeof gdApply === 'function') gdApply(); /* GUITAR DOWN (43b-touch.js): the guitar less bright; beta, waits for Wim's ear (gdown-*) */
   RIDES_OLD = false; /* STAYS / RIDES (00-core.js): the hook's two ways over the chords; beta, waits for Wim's ear (stays-*) */
+  HOOKAIR_OLD = false; /* CALL, AIR, RESPONSE for the hook (24-generators.js hookAnswer); beta, waits for Wim's ear (hookair-*) */
   TOUCH_OFF = false; /* TOUCH (43b-touch.js): velocity moves the tone; beta, waits for Wim's ear (touch-*) */
   NVAR_OFF = false; /* TOUCH: every note's brightness a little different; beta, waits for Wim's ear */
   RIDE_OLD = false; /* RIDE OUT (2026-12-20): Wim's decision, no listening item (a deal share and song-mode peaks) */
@@ -396,6 +398,14 @@ function tnMerge(A, B, parts) {
   return o;
 }
 /* the playing bass rebuilt from its card (a TODAY side that changes how a bass card is read), the rest of the groove stays */
+/* CALL, AIR, RESPONSE for the hook: CALL & ANSWER on, the same card, only the timing differs */
+function tnHookAir(air) {
+  HOOKAIR_OLD = !air;
+  S.hookAns = true;
+  S.players.lead.kept = false;
+  dropCache('lead');
+  regen('lead');
+}
 function tnBassRebuild() {
   if (S.players && S.players.bass && S.players.bass.spec) {
     dropCache('bass');
@@ -587,6 +597,7 @@ function tnSetup(x) {
   if (x.kind === 'touch') touchSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   /* STAYS / RIDES: set before the groove loads; every older item plays its hook as it was built and rated (RIDES_OLD) */
   RIDES_OLD = x.kind === 'stays' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
+  HOOKAIR_OLD = x.kind !== 'hookair'; /* every older item plays CALL & ANSWER as it was built; the hookair items set theirs after the groove */
   if (x.kind === 'tune') {
     /* TUNING TEST: playback-time A/B — drift() reads TUNE_TIGHT per note, and the flag rides miCfg into the worklet */
     TUNE_TIGHT = !!x.sides[TN && TN.side ? TN.side : 0];
@@ -805,6 +816,7 @@ function tnSetup(x) {
     S.bassStyle = x.bass[0];
   }
   if (x.bass || x.kind === 'basshold') tnBassRebuild();
+  if (x.kind === 'hookair') tnHookAir(!!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'domsoft') domSoftSet(x.sides[TN && TN.side ? TN.side : 0] || 0); /* the chords are built again for this side, the dealt cards stay */
   if (x.kind === 'strcard' || x.kind === 'answay') strCardSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   if (x.kind === 'rock') S.keysRock = x.sides[TN && TN.side ? TN.side : 0] ? x.rock : null; /* ROCKS OVER THE BASS, after the groove loads */
@@ -980,6 +992,8 @@ function tnApply(x, side) {
     } catch (e) {
       quiet(e);
     }
+  } else if (x.kind === 'hookair') {
+    tnHookAir(!!v); /* CALL, AIR, RESPONSE: the hook is rebuilt from its card with or without the bar of air */
   } else if (x.kind === 'touch') {
     touchSide(x, !!v); /* TOUCH: read at every note posted, so the side switches live */
   } else if (x.kind === 'tune') {

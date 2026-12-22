@@ -30,7 +30,7 @@ const FILT_RANGE = {
      judges the new extremes in TODAY (filt-bass-top, filt-drums-bottom) */
   bass: [150, 5000],
   chank: [1200, 16000],
-  hstr: [1000, 16000],
+  hstr: [250, 16000] /* 2026-12-22 (Wim: no way to change the filter): the dial stopped at 1 kHz, still a bright section; the store is Hz, so saved grooves keep their cutoff */,
   lead: [300, 16000] /* v1.433 Wim: TAPE KEYS could not go dark enough (was 900 Hz) */,
   keys: [400, 16000],
   perc: [1200, 16000],
@@ -41,6 +41,18 @@ let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in i
 /* v1.0: drums and perc have knob pages too (NOTES and MIX, 4 knobs each), like every other part */ const KPAGED = p =>
   !!SND_SHAPE[p] || p === 'drums' || p === 'perc';
 /* v1.743 one FULL interface: the old two-view plumbing (VIEW/setView and the short chip list) is deleted */
+/* ONE JOB PER PAGE (Wim, 2026-12-22: "no way to change the sound filter or decay", and the last knobs cut off on his 360x702
+   phone). The strings' ATTACK, note length and TONE stood under PATTERN while RUNS, VOICING and MOTION crowded MAIN. Every
+   pitched part now: MAIN = the sound (FILTER, DECAY and LEVEL at hand), PATTERN = what it plays, MIX = effects. Six knobs a
+   page at most (an arp hook's own controls make seven). Page keys ('notes', 'sound', 'mix') and every store as before. */
+const TAB_MAIN = {
+    bass: ['FILTER', 'NOTES', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'],
+    keys: ['FILTER', 'NOTES', 'ATTACK', 'TONE', 'GRAIN', 'SPARKLE', 'PEAK', 'LEVEL'],
+    chank: ['FILTER', 'RING', 'PICK', 'DRIVE', 'AMP', 'LEVEL'],
+    lead: ['FILTER', 'NOTES', 'WOW', 'LAYER', 'CHORUS', 'LEVEL'],
+    hstr: ['FILTER', 'NOTES', 'ATTACK', 'TONE', 'PEAK', 'LEVEL']
+  },
+  TAB_MIX = { chank: ['CHORUS', 'PHASER', 'WAH', 'SYNC'], lead: ['GLIDE'], keys: ['REGISTER'] };
 function knobsFor(p) {
   /* v1.405 Wim: FILTER and LEVEL on the first page in FULL view too. NOTES page = FILTER, the two main pattern knobs, LEVEL;
      the two pattern knobs they push out move to the SOUND page (in FILTER's old place) and the MIX page (in LEVEL's old place) */
@@ -97,38 +109,16 @@ function knobsFor(p) {
       S.kPg = pg;
       knobsFor.inner = 0;
     }
-    const f = B.find(k => k.l === 'FILTER') || C.find(k => k.l === 'FILTER'),
-      l = C.find(k => k.l === 'LEVEL') || C[C.length - 1],
-      mut = A.find(k => k.l === 'MUTATE'); /* FUN FIRST: rides the PLAY page as the fifth knob, never SOUND/MIX */
-    /* v1.429 the arp has six controls: NOTES gets four of them, SOUND starts with GATE and TONES, OCTAVE goes to MIX */
-    if (f && l && p === 'lead' && hookKind() === 'arp' && A.length >= 6) {
-      if (cur === 'notes') return [...A.slice(0, 4), ...(mut ? [mut] : [])];
-      if (cur === 'sound') return [A[4], A[5], f, ...B.filter(k => k !== f)].slice(0, 4);
-      if (cur === 'mix')
-        /* Phase 2 note: CHORUS rides along from B — it reached this page through the old
-           SND_TO_MIX import, and the arp's sliced PATTERN page has no seat left for it */
-        return B.filter(k => k.l === 'CHORUS')
-          .concat(C.filter(k => k !== f && !B.includes(k)))
-          .concat(A.slice(6).filter(k => k !== mut))
-          .slice(0, 5);
-    }
-    if (f && l) {
-      /* UI audit Phase 2 (2026-12-21): the pages are sorted by what the knob DOES. The v1.405
-         reshuffle above pushed the pattern knobs past the second onto the SOUND and MIX pages
-         (WALK and OCTAVE on MIX, VARY on PATTERN), which is how tone knobs ended up under MIX
-         and pattern knobs under PATTERN-the-sound-page. Now: MAIN = FILTER, every pattern knob,
-         MUTATE, LEVEL — FILTER and LEVEL stay at hand (Wim's rule, untouched) and LEVEL is last.
-         PATTERN = the sound list whole, plus the guitar's RING and WAH (amp-side effects that are
-         written in its pattern list). MIX = the mix list only (PUMP/GRIT, ECHO, SPACE). One
-         carve-out stands: the keys' REGISTER stays on MIX — deliberate, outside this phase.
-         Only the page a knob is drawn on changes; every store and value is untouched. */
-      const toneA = p === 'chank' ? A.filter(k => k.l === 'RING' || k.l === 'WAH' || k.l === 'SYNC') : [],
-        reg = p === 'keys' ? A.filter(k => k.l === 'REGISTER') : [],
-        patA = A.filter(k => k !== mut && !toneA.includes(k) && !reg.includes(k));
-      if (cur === 'notes') return [f, ...patA, ...(mut ? [mut] : []), l];
-      if (cur === 'sound') return B.filter(k => k !== f).concat(toneA);
-      if (cur === 'mix') return C.filter(k => k !== l && k !== f).concat(reg);
-    }
+    const all = [],
+      M1 = TAB_MAIN[p],
+      M3 = TAB_MIX[p] || [];
+    [A, B, C].forEach((L, i) =>
+      L.forEach(K => {
+        if (!all.some(x => x.K.l === K.l)) all.push({ K, pg: M1.includes(K.l) ? 'notes' : i === 2 || M3.includes(K.l) ? 'mix' : 'sound' });
+      })
+    );
+    const L = all.filter(x => x.pg === cur).map(x => x.K);
+    return cur === 'notes' ? L.sort((x, y) => M1.indexOf(x.l) - M1.indexOf(y.l)) : L;
   }
   const P = S.players[p],
     K = [];
@@ -1301,41 +1291,7 @@ function drawKnobs(p, target) {
     );
     tools.append(fb);
   }
-  /* v1.2 LENGTH in one tap (the same as the LENGTH knob under SOUND): SHORT, AS MADE, LONG, HELD (notes ring into the next one) */
-  if (['bass', 'keys', 'lead', 'hstr'].includes(p)) {
-    const LV = [
-        ['SHORT', 0.5],
-        ['NORMAL', 1],
-        ['LONG', 1.6],
-        ['HELD', 2.5]
-      ],
-      ix = (v = kn(p, 'len', 1)) => {
-        let b = 1;
-        LV.forEach(([, x], i) => Math.abs(x - v) < Math.abs(LV[b][1] - v) && (b = i));
-        return b;
-      };
-    const lb2 = kchip(
-      'cyc',
-      '↔ LENGTH',
-      LV[ix()][0],
-      () => {
-        const n = (ix() + 1) % LV.length;
-        setKn(p, 'len', LV[n][1]);
-        kset(lb2, LV[n][0], n !== ix(dealtOf(p, 'len', 1)));
-        sgtSay(
-          [
-            'Short and tight.',
-            'Notes as the card made them.',
-            'Longer notes.',
-            'Held: every note rings into the next.'
-          ][n]
-        );
-        saveSoon();
-      },
-      ix() !== ix(dealtOf(p, 'len', 1))
-    );
-    tools.append(lb2);
-  }
+  /* the LENGTH chip is gone (2026-12-22): the note length is the DECAY knob on MAIN, a dial instead of four stops */
   if (p === 'lead' && hookKind() !== 'arp') {
     const ab = kchip(
       'cyc',
@@ -1346,7 +1302,7 @@ function drawKnobs(p, target) {
         dropCache('lead');
         regenKeep('lead');
         kset(ab, S.hookAns ? 'ON' : 'OFF', !!S.hookAns !== dealtOf('lead', 'ans', false));
-        sgtSay(S.hookAns ? 'Bar 2 asks, bar 4 answers.' : 'The hook plays as written.');
+        sgtSay(S.hookAns ? 'Bar 1 calls, bar 2 rests, bar 3 answers.' : 'The hook plays as written.');
         saveSoon();
         drawRoll();
       },
@@ -1730,6 +1686,29 @@ function drawKnobs(p, target) {
     );
     tools.append(dh);
     tools.append(followChip('hstr', 'the string line'));
+    /* ANSWER AFTER (2026-12-22): the answer card's spacing was the deal's dice only; the five timings of TALK_SPACE
+       (24b-talk.js) and the answer straight in the hook's gaps, one tap each */
+    if ((S.players.hstr.spec || {}).fromHook === 'answer') {
+      const SK = [null, 'one', 'bar', 'two', 'last', 'eight'],
+        word = k => (k ? TALK_SPACE[k].n : 'RIGHT AWAY'),
+        cur = () => (S.players.hstr.spec || {}).space || null,
+        sb = kchip('cyc', 'ANSWER COMES', word(cur()), () => {
+          pushHist('hstr');
+          const P = S.players.hstr,
+            sp = { ...P.spec },
+            nx = SK[(SK.indexOf(cur()) + 1) % SK.length];
+          if (nx) sp.space = nx;
+          else delete sp.space;
+          P.spec = sp;
+          regenKeep('hstr');
+          dropCache('lead');
+          kset(sb, word(nx), true);
+          sgtSay(nx ? TALK_SPACE[nx].d.replace(/^./, c => c.toUpperCase()) + '.' : 'The answer jumps into the first gap the hook leaves.');
+          saveSoon();
+          drawRoll();
+        });
+      tools.append(sb);
+    }
   }
   if (
     (p === 'keys' && keysKind() === 'brass') ||
@@ -2137,9 +2116,8 @@ function drawKnobs(p, target) {
     }
   }
   KL.filter(
-    /* v1.833 one place per setting: the NOTES chip is the note length (the same store as the
-       PATTERN page's NOTES knob), the hook's OCTAVE chip is the same store as its OCTAVE dial */
-    K => !((K.l === 'NOTES' && NOTE_CHIP.includes(p)) || (K.l === 'OCTAVE' && p === 'lead'))
+    /* v1.833 one place per setting: the hook's OCTAVE chip is the same store as its OCTAVE dial */
+    K => !(K.l === 'OCTAVE' && p === 'lead')
   )
     .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
     .forEach(K => {
@@ -2310,18 +2288,17 @@ function cardPass() {
 /* v1.833 which chips live on which tab page (captions as on the chip) */
 const TAB_CHIPS = {
     lead: {
-      'CALL & ANSWER': 'notes',
-      REPEATS: 'notes',
-      'HOOK EVERY': 'notes',
-      OCTAVE: 'sound',
-      ARP: 'sound',
-      DOUBLED: 'sound',
-      BRASS: 'sound'
+      'CALL & ANSWER': 'sound',
+      REPEATS: 'sound',
+      'HOOK EVERY': 'sound',
+      OCTAVE: 'notes',
+      ARP: 'notes',
+      DOUBLED: 'notes',
+      BRASS: 'mix'
     },
-    bass: { 'TAKES TURNS': 'notes', REPEATS: 'notes' },
+    bass: { 'TAKES TURNS': 'sound', REPEATS: 'sound' },
     keys: { 'SLIDE-INS': 'sound', 'TOP NOTE': 'sound', ENDINGS: 'sound' }
-  },
-  NOTE_CHIP = ['bass', 'keys', 'lead', 'hstr'];
+  };
 function kchip(kind, cap, val, fn, on) {
   const b = el('button', 'kevery k' + kind + (on ? ' on' : ''));
   if (kind === 'act') b.textContent = val;
@@ -2344,7 +2321,7 @@ const FOLLOW_PLAIN = {
 /* v1.851 knob names a beginner can guess (display only: lanes, defaults and saves keep the old name) */
 /* WOW is not renamed any more (UI audit Phase 1, 2026-12-21): as WAH it collided with the guitar's
    real WAH — the hook knob's own name is WOW (how far the filter jumps open on each note) */
-const KNAME = { LAYER: 'THICK', VARY: 'CHANGES', EVOLVE: 'DRIFT', CHOP: 'STUTTER', REGISTER: 'SPREAD' };
+const KNAME = { NOTES: 'DECAY', LAYER: 'THICK', VARY: 'CHANGES', EVOLVE: 'DRIFT', CHOP: 'STUTTER', REGISTER: 'SPREAD' };
 /* v1.851 a knob at its card's own setting said 'as made' (Wim's tweak review: it tells you nothing). It now names
    what you get either way: 'calm ◂ ▸ busy' — the words the knob itself uses a turn down and a turn up. */
 function knobText(K, v) {

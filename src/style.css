@@ -10935,3 +10935,120 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
   margin-top: 6px;
   margin-bottom: 2px;
 }
+
+/* TRIM VOCAL (44-vocals.js voxTrimSheet): the whole take, then a close-up per cut. touch-action none: the page must not steal the drag */
+.trimcv {
+  display: block;
+  width: 100%;
+  border-radius: var(--r-m);
+  touch-action: none;
+}
+.trimall {
+  height: 22dvh;
+}
+.trimz {
+  height: 17dvh;
+}
+.trimzs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 4px 0 12px;
+}
+.trimpane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.trimpane > b {
+  color: var(--gold);
+  font-size: var(--t-s);
+  letter-spacing: 0.06em;
+}
+.trimpane .frow {
+  margin: 0;
+}
+#sheet .box button.trimplay {
+  width: 100%;
+  min-height: 52px;
+}
+
+/* THE TWEAK PAGE ON A SHORT PHONE (Wim, 2026-12-22, 360x702: "text cutoff below, options difficult to read"). The compact rules
+   stopped at 700px, two short of his screen, and two rows of knobs never fitted. The page's rows get fixed, smaller shares; the roll
+   takes what is left. The filler rows that keep the tabs still are dropped here: a knob you cannot see is worse than a tab that moves. */
+#wknobs:has(.ktabs) .swbox {
+  font-size: 12px;
+  line-height: 1.1;
+}
+#wknobs:has(.ktabs) .kcyc small,
+#wknobs:has(.ktabs) .knob small {
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+}
+@media (max-height: 780px) and (orientation: portrait) {
+  #wknobs:has(.ktabs):has(.ktools) {
+    gap: 5px;
+  }
+  #wknobs:has(.ktabs) .kpgrow:has(.kfeel),
+  #wknobs:has(.ktabs) .kdotline {
+    display: none !important;
+  }
+  #wknobs:has(.ktabs) .khead button,
+  #wknobs:has(.ktabs) .kchips button {
+    min-height: 38px;
+    height: 38px;
+  }
+  #wknobs:has(.ktabs) .ktabs button {
+    min-height: 40px;
+    height: 40px;
+  }
+  #wknobs:has(.ktabs) .ktabs {
+    padding: 2px;
+    min-height: 0;
+  }
+  #wknobs:has(.ktabs) .kgrid {
+    gap: 5px;
+  }
+  #wknobs:has(.ktabs) .kgrid .knob {
+    min-height: 0;
+    padding: 5px 2px 4px;
+    gap: 2px;
+  }
+  #wknobs:has(.ktabs) .kgrid .dial {
+    width: 42px;
+    height: 42px;
+  }
+  #wknobs:has(.ktabs) .kgrid .swbox {
+    width: min(100% - 6px, 84px);
+    height: 42px;
+  }
+  #wknobs:has(.ktabs) #roll {
+    min-height: 40px;
+  }
+}
+@media (max-height: 690px) and (orientation: portrait) {
+  #wknobs:has(.ktabs) #roll {
+    min-height: 26px;
+  }
+  #wknobs:has(.ktabs) .kchips button,
+  #wknobs:has(.ktabs) .ktabs button {
+    min-height: 32px;
+    height: 32px;
+  }
+  #wknobs:has(.ktabs) .kgrid .knob {
+    padding: 2px;
+  }
+  #wknobs:has(.ktabs) .kgrid .dial,
+  #wknobs:has(.ktabs) .kgrid .swbox {
+    height: 36px;
+  }
+  #wknobs:has(.ktabs) .kgrid .dial {
+    width: 36px;
+  }
+}
+#wknobs #lfobtn.inrow {
+  position: static;
+  min-width: 0;
+  border-radius: var(--r-m);
+  background: var(--panel2);
+}

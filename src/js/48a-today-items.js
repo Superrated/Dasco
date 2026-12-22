@@ -3014,6 +3014,26 @@ const TODAY = [
     seed: 2024,
     pack: 'cosmic'
   },
+  /* CALL, AIR, RESPONSE for the hook (2026-12-22, 24-generators.js hookAnswer): Wim: "hook call and response timing is too
+     dense as well". Fresh f169 f158 */
+  {
+    id: 'hookair-f169-live',
+    g: 'CALL AND RESPONSE',
+    t: 'THE HOOK CALLS, THEN BREATHES · LIVE',
+    q: "A fresh LIVE groove with the hook's CALL & ANSWER on. On one side the hook calls in bar 1, leaves bar 2 empty, answers in bar 3 and leaves bar 4 empty. On the other it plays two full bars for the call and two for the answer, no pause (as before). Which one feels like a question and an answer?",
+    kind: 'hookair',
+    sides: [true, false],
+    grv: 'f169'
+  },
+  {
+    id: 'hookair-f158-italo',
+    g: 'CALL AND RESPONSE',
+    t: 'THE HOOK CALLS, THEN BREATHES · ITALO',
+    q: "A fresh ITALO groove with the hook's CALL & ANSWER on. On one side the hook calls in bar 1, leaves bar 2 empty, answers in bar 3 and leaves bar 4 empty. On the other it plays two full bars for the call and two for the answer, no pause (as before). Which one feels like a question and an answer?",
+    kind: 'hookair',
+    sides: [true, false],
+    grv: 'f158'
+  },
   /* A/B PATTERNS (2026-12-22): the two births of pattern B, judged on the same 16-bar
      fragments. One side's verse pair is DERIVED from the main hook (the new default birth:
      same rhythm skeleton, new pitches, sitting under the hook); the other's is DEALT NEW
@@ -3379,6 +3399,8 @@ const TODAY_KEEP = [
   'rock-last-f120-french',
   'rock-last-f121-live',
   'rock-all-f147-french' /* ROCKS OVER THE BASS (2026-12-21): f120 f121 f147 */,
+  'hookair-f169-live',
+  'hookair-f158-italo' /* CALL, AIR, RESPONSE for the hook (2026-12-22): f169 f158 */,
   'stays-riff-f156-french',
   'stays-chop-f167-italo' /* STAYS / RIDES (2026-12-21): f156 f167 */,
   'filt-bass-top',
@@ -3458,6 +3480,9 @@ const TODAY_NOW = [
   'rock-last-f120-french',
   'rock-last-f121-live',
   'rock-all-f147-french',
+  /* CALL, AIR, RESPONSE for the hook (2026-12-22) */
+  'hookair-f169-live',
+  'hookair-f158-italo',
   /* STAYS / RIDES (2026-12-21) */
   'stays-riff-f156-french',
   'stays-chop-f167-italo',

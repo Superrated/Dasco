@@ -276,6 +276,13 @@ function lfoButton(p, rc, box) {
     b = btn(on ? '〜 LFO ON' : '〜 LFO', () => lfoSheet(p));
   b.id = 'lfobtn';
   b.classList.toggle('on', on);
+  /* 2026-12-22 (Wim: the notes were hard to see): with a free seat in the chip rows it sits there, off the picture */
+  const row = box.querySelector('.ktools:not(.kpgrow)');
+  if (row && row.children.length % 3) {
+    b.classList.add('kevery', 'inrow');
+    row.append(b);
+    return;
+  }
   box.append(b);
   requestAnimationFrame(() => lfoPlace(rc, b));
 }

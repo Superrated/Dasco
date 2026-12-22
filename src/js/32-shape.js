@@ -372,6 +372,13 @@ function sndKnobs(p, add) {
           },
           show
         );
+    /* the hook's note length: a chip with four stops until 2026-12-22, the DECAY dial now, like the other parts */
+    add(
+      'NOTES',
+      () => (kn(p, 'len', 1) <= 1 ? ((kn(p, 'len', 1) - 0.3) / 0.7) * 0.55 : 0.55 + ((kn(p, 'len', 1) - 1) / 1.5) * 0.45),
+      v => setKn(p, 'len', v <= 0.55 ? 0.3 + (v / 0.55) * 0.7 : 1 + ((v - 0.55) / 0.45) * 1.5),
+      v => (v < 0.2 ? 'short' : v < 0.4 ? 'tight' : v < 0.6 ? 'as made' : v < 0.8 ? 'long' : 'held')
+    );
     k('wow', 'WOW', 0.5, v =>
       v < 0.05 ? 'flat' : v < 0.4 ? 'soft' : v < 0.6 ? 'as made' : v < 0.85 ? 'bouncy' : 'wah'
     );

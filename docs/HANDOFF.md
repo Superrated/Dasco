@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.969, beta v2.067)
+## Now (main v1.969, beta v2.068)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -73,6 +73,15 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   `pbRestore`, entry `_patB` on songHist); B's replies show as toasts on the song board (`pbSay`; they went to the hidden walk
   bubble); the B bar and the PATTERNS panel are one row each; B has its own hand (`pbHands`) and its pick
   takes the fourth seat (v2.067, Wim), so the cards keep their size and never cover UNDO. No sound change. CORE test `abpattern_undo_and_short_phone_fit`.
+- **ONE JOB PER PAGE** (2026-12-22, beta v2.068, Wim on his 360x702 phone): every pitched part's tweak page is MAIN = the sound
+  (FILTER, DECAY, LEVEL always there), PATTERN = what it plays, MIX = effects (`TAB_MAIN` / `TAB_MIX`, 46d-tweak.js; reverses the audit's
+  Phase 2 "pattern knobs on MAIN"); the LENGTH chip is the DECAY dial; strings FILTER opens down to 250 Hz; compact rows up to 780px high,
+  nothing cut off at 360x640 / 360x702 / 390x844; the strings' roll shows what really plays (`strRollHeard`: counter melody, DOUBLES HOOK);
+  the LFO button sits in the chip row when a seat is free. TRIM VOCAL rebuilt (drag by travel, close-ups, nudge). CORE tests
+  `tweak_pages_fit_a_short_phone`, `vocal_trim_moves_only_what_you_drag`.
+- **CALL, AIR, RESPONSE ON THE HOOK** (same push; `HOOKAIR_OLD`, 24-generators.js): CALL & ANSWER = call in bar 1, bar 2 empty, answer in
+  bar 3, bar 4 empty; it did nothing on GROWN / generated hooks and HOOK EVERY 4 BARS silenced the answer, both fixed. Answer cards got
+  ANSWER COMES (the five `TALK_SPACE` timings). TODAY `hookair-f169-live`, `hookair-f158-italo`. Next: Wim's ear.
 - **STAYS / RIDES** (plan stage 4, Wim 2026-12-21; engine batch 1 on beta v2.034): the hook's six OVER CHORDS modes are two
   (`RIDES_OLD` = the six as before; strings and bass keep FOLLOW). STAYS = the default population's path (scored over the
   home chord, the hook pass lands strong misfits); RIDES = the chord-relative pitch. The role sets the start (ARP/STAB/CHOP

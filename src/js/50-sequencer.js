@@ -3611,6 +3611,7 @@ function vlead(n, noRot) {
 /* v0.173 groove: only one part drives the 16ths. When the guitar (on) or the shaker already run 16ths, the tambourine plays 8ths. */
 /* v0.175: a written 4-bar hook plays its whole phrase (its rests are written in) */
 function hook4() {
+  if (hookAirOn()) return true; /* CALL & ANSWER: the answer is bar 3, HOOK EVERY 4 BARS must not rest it (24-generators.js) */
   const sp = S.players.lead && S.players.lead.spec;
   return !!(sp && sp.kind === 'riff' && sp.hook != null && hookOf(sp).ev.some(e => e[0] >= 32));
 }

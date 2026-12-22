@@ -133,3 +133,4 @@
 - [x] 2026-12-19 beta v1.961, RECORD FIT ON THE HOOK DEAL (`RFIT_HOOK_OFF`, 47g-rfit-hook.js): the dealer plans its best 8 hook cards silently with the band and lets the corpus judge move their rank (w 6). Shown cards' judge mean 0.57 -> 0.67; lab hook clash median 9.3 -> 5.1 %. TODAY rfhook-live / -boogie / -italo / -french. Check on the A56 that the hook step does not stutter while the band plays.
 
 - 2026-12-20 SOUND BANKS stage 1 (beta v1.993): hook sounds are entries in `src/js/44f-entries.js` (`SND`); edit a hook sound there (patch values, trim, partner, layer, oct, perf profile). Next: the HOOK bank list (stage 2, `docs/handoffs/sound-banks.md`).
+- [x] v2.068 (2026-12-22) CALL, AIR, RESPONSE on the hook: CALL & ANSWER leaves bars 2 and 4 empty (`HOOKAIR_OLD`), works on GROWN and generated hooks, HOOK EVERY 4 BARS no longer rests the answer; DECAY dial on MAIN. Wim's ear: hookair-*.
