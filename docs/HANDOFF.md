@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.969, beta v2.064)
+## Now (main v1.969, beta v2.065)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -52,6 +52,23 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   2026-12-20 pick — the grid now says so in a standing hint line. Six CORE tests fixbatch3_* (verified failing on
   the base build, passing here); CORE 52/52, harness 149/149, scorecard +0.0 vs v2.063. Detail: the v2.064 commit +
   the FIX BATCH 3 entry in `docs/todo/song-mode-todo.md`.
+- **A/B PATTERNS** (2026-12-22, beta v2.065): Wim's evening redesign — B is a PATTERN, not a mode (design
+  `~/workspace/dasco-b-pattern/DESIGN.md`; replaces the Stage 1–3 focus model of v2.054–v2.058). B is a full
+  pattern object: `S.patB {born, aSig}` + a per-part slot on all seven players (`vLayer` = payload | 'ref');
+  accompaniment is born as exact copies of A stored copy-on-write ('ref' until first edited on B's side; entering
+  B materialises the refs; BACK TO A'S per part drops the slot to 'ref'). Progression/key/scale/tempo/pack are
+  locked at song level — no pattern state carries them. The default birth is DERIVATION (`vlDerivePair`: the A
+  hook's written events transformed — reflect/drop/neighbour/thin/answerback, arp hooks by mask rotation —
+  candidates judged by the RECORD FIT pair score, hard fences peakB < peakA and similarity < 0.85, rub census as
+  tiebreak, the answer re-derived from the new hook); DEAL NEW stays as the alternative birth. One-way: A changed
+  after birth only raises a DERIVE AGAIN offer on the panel — the A-CHANGED banner is gone. The focus model is
+  DELETED (S.vFocus, the A|B row, vlAChanged — grep: zero vFocus in src/js); B's pages are the ordinary layer
+  pages bound by navigation from the song board's new PATTERNS panel, with a PATTERN B bar while B is open; the
+  payload exchange stays as plumbing under one pattern context (PB_CTX/PB_LIVE). Old-model saves read forward
+  (patB synthesised 'dealt'); no other migration (compatibility suspended). Six derivation specimens appended at
+  the END of TODAY (pb-derive-*; derived vs dealt on the same fragment — Wim's ear decides). CORE 55/55, harness
+  149/149, scorecard +0.0 vs v2.064. Detail: the v2.065 commit + the A/B PATTERNS entry in
+  `docs/todo/song-mode-todo.md`.
 - **STAYS / RIDES** (plan stage 4, Wim 2026-12-21; engine batch 1 on beta v2.034): the hook's six OVER CHORDS modes are two
   (`RIDES_OLD` = the six as before; strings and bass keep FOLLOW). STAYS = the default population's path (scored over the
   home chord, the hook pass lands strong misfits); RIDES = the chord-relative pitch. The role sets the start (ARP/STAB/CHOP
