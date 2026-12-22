@@ -254,6 +254,10 @@ function grooveApply(x) {
      groove's snapshot must not linger, or its gold would be measured against the wrong card */
   if (st.dealt == null) delete S.dealt;
   if (st.boothComp == null) delete S.boothComp; /* same rule for the booth's comp map: a groove without one must not inherit the last groove's */
+  /* 2026-12-22: a groove saved while the shape-fill memo lived on the player carries _sf (the
+     WeakMap serialised as {}); the memo has moved out of the saved state, so the field is dead —
+     drop it rather than let it ride along and be saved again */
+  if (S.players) for (const q in S.players) if (S.players[q]) delete S.players[q]._sf;
   if (st.bpmSet == null) S.bpmSet = true; /* an older groove's tempo is its own: it loads as a hand-set tempo, never re-dealt */
   /* v1.005: grooves saved before chordsSet existed had their chords picked (a groove is saved from the walk) */ S.chordsSet =
     st.chordsSet !== false;

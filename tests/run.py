@@ -8387,12 +8387,9 @@ async def stage1_b_layer_roundtrip(b, url):
       o.aKept=JSON.stringify(S.players.lead.spec)===aSpec&&(S.players.lead.pat||[]).length===aPat;
       /* turn a B knob so the round trip has a knob to carry */
       vlWithB('lead',()=>setKn('lead','len',0.33));o.sigB.lead=sig('lead');
-      /* the shape-fill cache (players' _sf WeakMaps) is runtime-only: a snapshot serialises
-         one as {} and shapeFill then throws on the restored groove — a pre-existing defect,
-         reproduced on v2.053 untouched (seed 333's groove + snapshot + load + rollNotes).
-         The caches are not state, so the round trip drops them before saving, as a fresh
-         app start would. */
-      PL.forEach(q=>{delete S.players[q]._sf});
+      /* the shape-fill memo is runtime-only state held outside the players (SHAPE_FILL_CACHE),
+         so this save happens with the filler live and no cache can reach the snapshot —
+         guarded by shapefill_cache_never_saved */
       /* focus B, then snapshot: the stored form must be canonical (A main, B in vLayer) */
       vlSetFocus('lead','B');await w(60);const snap=snapshot();
       o.canonA=JSON.stringify(snap.players.lead.spec)===aSpec;
@@ -8593,6 +8590,47 @@ async def stage1_b_sections_render_like_live(b, url):
     check(r['verseIsB'] and r['seamIsA'] and r['hookIsA'] and r['rVerseIsB'] and r['rSeamIsA'] and r['rHookIsA'], f"the swap did not decide: live verse-B {r['verseIsB']} seam-A {r['seamIsA']} hook-A {r['hookIsA']}; render verse-B {r['rVerseIsB']} seam-A {r['rSeamIsA']} hook-A {r['rHookIsA']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+
+@test
+async def shapefill_cache_never_saved(b, url):
+    """SHAPE FILL CACHE (regression, 2026-12-22): the filler's memo is runtime-only state. It used to
+    live on the lead player as a WeakMap (_sf); a snapshot serialised it as {} and the restored groove
+    threw 'M.get is not a function' on its next fill (reproduced on v2.053: seed 333 + snapshot + load
+    + rollNotes). A groove saved with the filler live must carry no cache, load without throwing and
+    play the line it saved — and a groove saved by the buggy versions (players.lead._sf = {}) must
+    load clean too: that file is exactly the case that matters."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      SHAPEFILL_ON=true; /* the filler's gate: every eligible card fills, so the memo is exercised */
+      /* deals are not seed-reproducible, so deal until the filler actually engages (an eligible
+         card under the lead) instead of trusting one seed to deal one */
+      o.dealt=null;
+      for(const sd of [333,6121,5151,1234,555,777,4242,2024,31337,2718]){
+        revDeal(sd,PACK_BY['italo']);stop();
+        if(shapeFillCard()){o.dealt=sd;break}
+      }
+      if(!o.dealt) return o;
+      o.before=JSON.stringify(rollNotes('lead'));
+      const snap=snapshot();
+      o.savedCache=!!(snap.players&&snap.players.lead&&'_sf' in snap.players.lead);
+      /* wipe to another groove, load the snapshot back: no throw, same lead line */
+      revDeal(777,PACK_BY['french']);stop();
+      try{grooveApply({s:snap,name:''});await w(120);stop();o.back=JSON.stringify(rollNotes('lead'))}catch(e){o.err=String(e)}
+      /* a buggy version's save: the same snapshot with the dead {} the old code wrote */
+      const bad=JSON.parse(JSON.stringify(snap));bad.players.lead._sf={};
+      try{grooveApply({s:bad,name:''});await w(120);stop();o.backBad=JSON.stringify(rollNotes('lead'))}catch(e){o.errBad=String(e)}
+      o.junkLeft=!!(S.players.lead&&S.players.lead._sf);
+      SHAPEFILL_ON=false;
+      return o}''')
+    check(r['dealt'], 'no fill-eligible deal found in ten seeds — the test exercised nothing')
+    check(not r['savedCache'], 'the snapshot carries the shape-fill cache (_sf)')
+    check(not r.get('err'), f"loading the saved groove threw: {r.get('err')}")
+    check(r['back'] == r['before'], 'the loaded groove plays a different lead line than it saved')
+    check(not r.get('errBad'), f"a buggy version's groove threw on load: {r.get('errBad')}")
+    check(r['backBad'] == r['before'], "a buggy version's groove plays a different lead line after load")
+    check(not r['junkLeft'], "the buggy save's dead _sf rode along onto the live player")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 # --core: the fast set that guards what a user touches (start, walk, saving, layout, export, level, editor copy,
 # TODAY, dealing). ~2 minutes instead of ~15 for all. Run it before every push; add named tests for what you changed.
 CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload', 'every_setting_is_saved_or_session',
@@ -8603,7 +8641,8 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'style_card_deals_key_and_scale', 'libraries_have_their_sizes', 'skipped_sounds_never_dealt', 'phase5_fewer_taps',
         'phase7_fast_step_changes', 'save_my_sound_roundtrip',
         'stage1_b_layer_roundtrip', 'stage1_switch_song_mode_only', 'stage1_ceilings_enforced',
-        'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live']
+        'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
+        'shapefill_cache_never_saved']
 
 
 def changed_names(base='origin/main'):
