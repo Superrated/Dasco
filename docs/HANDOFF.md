@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.969, beta v2.062)
+## Now (main v1.969, beta v2.064)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -39,6 +39,19 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   digShow puts a settled kept loop aside in MY LOOPS first (full audio + recipe, loopLoad restores it) and the
   Sergeant line says so; auditions still being picked are fenced out (smpPicking). CORE 46/46, harness 149/149,
   scorecard +0.0 vs v2.062. Detail: the v2.063 commit + the DIG OVERWRITE entry in `docs/todo/song-mode-todo.md`.
+- **FIX BATCH 3** (2026-12-22, beta v2.064): the third test drive's (italo run) defects — the four keypad writers'
+  readout drops the beat.sub element that duplicated STEP as a second bar·step pair (one position now); LOOP TILE
+  reads '↻ LOOPING' when on and the looping tile wears a ↻ badge (a CSS override was washing the 'on' gold out to
+  a 10% tint); UNDO says 'Nothing to rewind.' when the popped snapshot is identical to the current state, and the
+  gold-dot/double-tap reset line is standing text under the knob grid instead of a once-per-session toast; the
+  backup progress toast is dismissed by completion, not only by its start timer; the ARP DESIGNER opens as one
+  copy in the sheet on short phones (its ≤700px branch keyed on state only set during the first draw, so it drew
+  in-page under the bottom bar, then forked a second copy) and its step squares say what they are, with dead steps
+  toasting why. The drive's GROOVE/SONG-switch and KEY & TEMPO first-tap findings did not reproduce in-tree (real
+  hit-tested clicks; likely the drive browser's tap pipeline); the drum GRID's tap-to-keypad jump is Wim's
+  2026-12-20 pick — the grid now says so in a standing hint line. Six CORE tests fixbatch3_* (verified failing on
+  the base build, passing here); CORE 52/52, harness 149/149, scorecard +0.0 vs v2.063. Detail: the v2.064 commit +
+  the FIX BATCH 3 entry in `docs/todo/song-mode-todo.md`.
 - **STAYS / RIDES** (plan stage 4, Wim 2026-12-21; engine batch 1 on beta v2.034): the hook's six OVER CHORDS modes are two
   (`RIDES_OLD` = the six as before; strings and bass keep FOLLOW). STAYS = the default population's path (scored over the
   home chord, the hook pass lands strong misfits); RIDES = the chord-relative pitch. The role sets the start (ARP/STAB/CHOP
