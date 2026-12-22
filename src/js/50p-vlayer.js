@@ -215,6 +215,7 @@ function pbRestore(o) {
       if (P.vMeta) delete P.vMeta.stB;
     }
   });
+  PB_HAND_B = null;
   if (o.patB) S.patB = o.patB;
   else delete S.patB;
   vlKnobsInvalidate();
@@ -279,8 +280,24 @@ function pbClear() {
 let PB_CTX = 'A';
 const pbCtx = () => PB_CTX;
 function pbResetCtx() {
+  PB_HAND_A = PB_HAND_B = null;
   PB_CTX = 'A';
   PB_LIVE = {};
+}
+/* each pattern has its own hand of cards: B starts from a copy of A's, so a verse card taking a
+   seat in B never shows up on A's page. Session state, like the hands themselves. */
+let PB_HAND_A = null,
+  PB_HAND_B = null;
+function pbHands(f) {
+  if (!S.walk) return;
+  if (f === 'B') {
+    PB_HAND_A = S.walk.cards || {};
+    S.walk.cards = PB_HAND_B || Object.fromEntries(Object.entries(PB_HAND_A).map(([p, c]) => [p, Array.isArray(c) ? c.slice() : c]));
+  } else {
+    PB_HAND_B = S.walk.cards;
+    if (PB_HAND_A) S.walk.cards = PB_HAND_A;
+    PB_HAND_A = null;
+  }
 }
 function pbEnter(f) {
   if (f === PB_CTX) return true;
@@ -291,11 +308,13 @@ function pbEnter(f) {
       if (PB_LIVE[p] !== 'B' && pbPayload(p)) vlSwap(p);
     });
     PB_CTX = 'B';
+    pbHands('B');
   } else {
     PB_PARTS.forEach(p => {
       if (PB_LIVE[p] === 'B') vlSwap(p);
     });
     PB_CTX = 'A';
+    pbHands('A');
   }
   vlKnobsInvalidate();
   try {
@@ -439,6 +458,7 @@ function vlStamp(P, secId) {
    is what the re-derive offer later compares against (it lives on the pattern, and the
    offer lives on the song board's pattern panel; there is no banner anywhere). */
 function pbBirth(born) {
+  PB_HAND_B = null; /* a new B deals its own hand */
   if (!S.patB) {
     S.patB = { born, aSig: '' };
     PB_PARTS.forEach(p => {
@@ -1072,6 +1092,7 @@ function pbPanelDraw() {
     (pbAChanged() ? ' · A CHANGED SINCE B WAS BORN' : '');
   const r = row(
     btn('OPEN PATTERN B', () => {
+      $('#toast').classList.remove('show'); /* the birth line would sit over the cards */
       if (pbEnter('B')) {
         S.mode = 'walk';
         goStep(WALK.indexOf('lead'));

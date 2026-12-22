@@ -1109,35 +1109,6 @@ input[type='range'] {
   line-height: 1.15;
   white-space: normal;
 }
-/* a picked card that is not in the deal (your own, a derived hook) is a fifth card: it takes a
-   full-width row, and NONE / MINE share a low one. Unruled, the fourth row grew over UNDO. */
-@media (orientation: portrait) {
-  #walk #wcards.wseven {
-    grid-template-rows: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.75fr) minmax(0, 0.6fr);
-  }
-  #walk #wcards.wseven > .wcard {
-    min-height: 0 !important;
-  }
-  #walk #wcards.wseven > .wcard:nth-child(5) {
-    grid-column: 1 / -1 !important;
-    padding-right: 40%;
-    padding-bottom: 6px;
-  }
-  #walk #wcards.wseven > .wcard:nth-child(5) .wtapbig {
-    left: auto;
-    right: 10px;
-    top: 50%;
-    bottom: auto;
-    width: 34%;
-    padding: 8px 0;
-    transform: translateY(-50%);
-  }
-}
-@media (orientation: portrait) and (max-height: 720px) {
-  #walk #wcards.wseven > :is(.wnone, .wmine) small {
-    display: none;
-  }
-}
 #wsgtrow {
   display: flex;
   gap: 10px;

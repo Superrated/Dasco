@@ -811,7 +811,8 @@ function refreshWalkNow() {
          a verse card born with the pattern was never in any hand, so no card wore the
          outline and the page seemed to have no pick. Like the key step's own card above,
          the live pattern's card joins the hand when it is missing, so B's pick is
-         marked too. */
+         marked too. It takes the fourth seat, where NEW CARDS keeps your pick as well: a fifth
+         card made all the others small (Wim, 2026-12-22). The hand is B's own (pbEnter). */
       if (
         PL.includes(p) &&
         typeof pbCtx === 'function' &&
@@ -822,7 +823,7 @@ function refreshWalkNow() {
           return cur.mine ? c.mine && c.mn === cur.mn : !c.mine && c.title === cur.title && c.sub === cur.sub && c.rs === cur.rs;
         })
       )
-        S.walk.cards[p].push(S.walk.cur[p]);
+        S.walk.cards[p].splice(3, 1, S.walk.cur[p]);
       /* v1.855 card faces read dispName (no database numbers) — unless two cards in THIS deal
          would read the same without their numbers; telling the deal apart wins, they keep them */
       const dispTitles = S.walk.cards[p].map(c => dispName(c.title)),
@@ -959,8 +960,6 @@ function refreshWalkNow() {
           box.insertBefore(km, box.lastElementChild);
         }
       }
-      /* seven cards (a pick that is not in the deal joins the hand) get their own rows: style.css .wseven. */
-      box.classList.toggle('wseven', PL.includes(p) && box.children.length === 7);
     }
   }
   /* v0.165: three ways to change things: DEAL AGAIN, SURPRISE ME, UNDO (IMPROVISE, A/B and MORPH are gone) */

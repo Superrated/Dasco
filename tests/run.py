@@ -8463,7 +8463,7 @@ async def abpattern_entry_and_pages(b, url):
 async def abpattern_undo_and_short_phone_fit(b, url):
     """A/B PATTERNS (2026-12-22): B OFF and DEAL NEW threw a hand-written verse hook away with no way
     back — the song bar's UNDO restores pattern B whole now, and undoing another song change leaves
-    B alone. On a 360x640 phone B's extra card used to grow over UNDO / NEW CARDS."""
+    B alone. On a 360x640 phone B's extra card used to squeeze the others and grow over UNDO / NEW CARDS."""
     pg = await page(b, url, 360, 640)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
       revDeal(6121,PACK_BY['french']);stop();S.songHist=[];enterTrack();songTilesBuild();await w(100);
@@ -8486,7 +8486,12 @@ async def abpattern_undo_and_short_phone_fit(b, url):
       for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){goStep(WALK.indexOf(p));await w(80);
         const top=document.querySelector('#wtools').getBoundingClientRect().top,
           low=Math.max(...[...document.querySelectorAll('#wcards .wcard')].map(x=>x.getBoundingClientRect().bottom));
-        if(low>top+1)o.over.push([p,Math.round(low-top)])}
+        if(low>top+1)o.over.push([p,Math.round(low-top)]);
+        /* B's pick takes a seat in the hand: never a fifth card that makes the others small */
+        o.n=Math.max(o.n||0,document.querySelectorAll('#wcards .wcard:not(.wnone):not(.wmine)').length);
+        if(p==='lead')o.lit=document.querySelectorAll('#wcards .wcard.on').length}
+      const der=S.walk.cur.lead.title;pbEnter('A');goStep(WALK.indexOf('lead'));await w(80);
+      o.leak=S.walk.cards.lead.some(c=>c.title===der&&/^DERIVED/.test(der));
       return o}''')
     check(r['born'] and r['off'] and r['offBack'], f"UNDO after B OFF: {r}")
     check(r['dealt'] and r['dealBack'], f"UNDO after DEAL NEW: {r}")
@@ -8494,6 +8499,7 @@ async def abpattern_undo_and_short_phone_fit(b, url):
     check(r['kept'], 'undoing another song change rewound pattern B')
     check(r['unborn'], 'UNDO did not take the birth back')
     check(r['tiles'] == 0, f"{r['tiles']} song tiles squashed under the PATTERNS panel")
+    check(r['n'] == 4 and r['lit'] == 1 and not r['leak'], f"B's hand: {r}")
     check(not r['over'], f"cards over the tool row: {r['over']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
