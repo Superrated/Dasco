@@ -3,6 +3,9 @@
 **Done.** Main = beta = v1.964. Report: `docs/todo/main-publish-v1.964.md`. Open for Wim: `rfdeal-gtr-boogie` (left at
 the beta default, see the report). Next lane: TAP THE HOOK (`docs/handoffs/tap-hook.md`).
 
+**Re-run 2026-12-22 (Wim: "Ok publish to main"): shipped as main v2.066.** The whole beta line (v1.971–v2.065)
+merged into main; main's own v1.969/v1.970 and docs preserved. Report: `docs/todo/main-publish-v2.066.md`.
+
 ---
 
 (The brief this lane was run from, kept for reference:)
