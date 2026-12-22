@@ -171,7 +171,7 @@ let ROLL_HEARD = null;
 function strRollHeard() {
   const pat = patFor('hstr', 'A') || [],
     lead = patFor('lead', 'A');
-  if (!S.strDbl && !pat.some(e => e && ROLL_BLIND.has(e.t))) return null;
+  if (!(S.strDbl && hookCanDouble()) && !pat.some(e => e && ROLL_BLIND.has(e.t))) return null;
   const k = [S.key, S.scale, S.slots.join(), S.chordRate, S.strDbl, S.hookEvery, S.world, JSON.stringify((S.kn && S.kn.hstr) || 0), JSON.stringify((S.follow && [S.follow.hstr, S.follow.lead]) || 0), kn('lead', 'oct', 0)].join('|');
   if (ROLL_HEARD && ROLL_HEARD.k === k && ROLL_HEARD.pat === pat && ROLL_HEARD.lead === lead) return ROLL_HEARD.n;
   const ra = REACH_ALL;

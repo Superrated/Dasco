@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.969, beta v2.068)
+## Now (main v1.969, beta v2.069)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -79,7 +79,8 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   nothing cut off at 360x640 / 360x702 / 390x844; the strings' roll shows what really plays (`strRollHeard`: counter melody, DOUBLES HOOK);
   the LFO button sits in the chip row when a seat is free. TRIM VOCAL rebuilt (drag by travel, close-ups, nudge). CORE tests
   `tweak_pages_fit_a_short_phone`, `vocal_trim_moves_only_what_you_drag`.
-- **CALL, AIR, RESPONSE ON THE HOOK** (same push; `HOOKAIR_OLD`, 24-generators.js): CALL & ANSWER = call in bar 1, bar 2 empty, answer in
+  v2.069: DOUBLES HOOK over an arp or shadow hook silenced the strings; they play their own part now (`hookCanDouble`).
+- **CALL, AIR, RESPONSE ON THE HOOK** (v2.068; `HOOKAIR_OLD`, 24-generators.js): CALL & ANSWER = call in bar 1, bar 2 empty, answer in
   bar 3, bar 4 empty; it did nothing on GROWN / generated hooks and HOOK EVERY 4 BARS silenced the answer, both fixed. Answer cards got
   ANSWER COMES (the five `TALK_SPACE` timings). TODAY `hookair-f169-live`, `hookair-f158-italo`. Next: Wim's ear.
 - **STAYS / RIDES** (plan stage 4, Wim 2026-12-21; engine batch 1 on beta v2.034): the hook's six OVER CHORDS modes are two

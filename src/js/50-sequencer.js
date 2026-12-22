@@ -2697,7 +2697,7 @@ const PLAY = {
     return this._hstrBody(x);
   },
   _hstrBody(x) {
-    if (S.strDbl || (x.b && x.b.strDbl)) return;
+    if ((S.strDbl && hookCanDouble()) || (x.b && x.b.strDbl)) return;
     const { d, ci, b } = x,
       t = x.t + x.sw;
     if (b && !b.strings) return;
@@ -3610,6 +3610,12 @@ function vlead(n, noRot) {
 }
 /* v0.173 groove: only one part drives the 16ths. When the guitar (on) or the shaker already run 16ths, the tambourine plays 8ths. */
 /* v0.175: a written 4-bar hook plays its whole phrase (its rests are written in) */
+/* an arp or a shadow of the bass is never doubled (nodbl in PLAY.lead): with DOUBLES HOOK on, the strings went silent there.
+   They play their own part instead (2026-12-22); a song pack's own doubling (b.strDbl) is the arrangement's and stays as it was */
+function hookCanDouble() {
+  const sp = S.players.lead && S.players.lead.spec;
+  return hookKind() !== 'arp' && !(sp && typeof hookOf === 'function' && (hookOf(sp) || {}).shadow);
+}
 function hook4() {
   if (hookAirOn()) return true; /* CALL & ANSWER: the answer is bar 3, HOOK EVERY 4 BARS must not rest it (24-generators.js) */
   const sp = S.players.lead && S.players.lead.spec;

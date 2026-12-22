@@ -24,23 +24,27 @@ function mysndStore(m) {
 }
 const mysndList = p => mysndAll()[p] || [];
 const MYSND_KITK = /^(tone|snap|dec)_/;
-/* one page's knob values by label (the knobDefs pattern: the page is selected through
-   S.kPg, values are read through each knob's own get()). FILTER is skipped: its store is
-   the raw cutoff in S.lpf, saved as-is below, so no dial conversion can blur it. */
-function mysndPageVals(p, pg) {
+/* the dials that ARE the sound, by name, whatever tab they stand on (they were 'the sound page' until the tabs were
+   re-sorted on 2026-12-22: a saved sound must not follow the layout). FILTER is not listed: its store is the raw cutoff in
+   S.lpf, saved as-is below, so no dial conversion can blur it. LEVEL is the mix's. */
+const MYSND_DIALS = {
+  bass: ['PLUCK', 'NOTES', 'SLIDE', 'WEIGHT'],
+  keys: ['ATTACK', 'NOTES', 'TONE', 'GRAIN', 'SPARKLE', 'PEAK'],
+  chank: ['CHORUS', 'PHASER', 'PICK', 'DRIVE', 'AMP', 'RING', 'WAH', 'SYNC'],
+  lead: ['NOTES', 'WOW', 'GLIDE', 'LAYER', 'CHORUS'],
+  hstr: ['ATTACK', 'NOTES', 'TONE', 'PEAK'],
+  perc: ['PITCH', 'WIDTH']
+};
+function mysndKnobs(p) {
   const save = S.kPg,
-    out = {};
+    out = [];
   try {
-    S.kPg = { ...(save || {}), [p]: pg };
-    knobsFor(p)
-      .filter(K => !K.hidden && K.l !== 'FILTER')
-      .forEach(K => {
-        try {
-          out[K.l] = Math.round(clamp(K.get(), 0, 1) * 1000) / 1000;
-        } catch (e) {
-          quiet(e);
-        }
+    for (const pg of ['notes', 'sound', 'mix']) {
+      S.kPg = { ...(save || {}), [p]: pg };
+      knobsFor(p).forEach(K => {
+        if (!K.hidden && (MYSND_DIALS[p] || []).includes(K.l) && !out.some(x => x.l === K.l)) out.push(K);
       });
+    }
   } catch (e) {
     quiet(e);
   } finally {
@@ -48,33 +52,34 @@ function mysndPageVals(p, pg) {
   }
   return out;
 }
-function mysndApplyPageVals(p, pg, vals) {
+function mysndVals(p) {
+  const out = {};
+  mysndKnobs(p).forEach(K => {
+    try {
+      out[K.l] = Math.round(clamp(K.get(), 0, 1) * 1000) / 1000;
+    } catch (e) {
+      quiet(e);
+    }
+  });
+  return out;
+}
+function mysndApplyVals(p, vals) {
   if (!vals) return;
-  const save = S.kPg;
-  try {
-    S.kPg = { ...(save || {}), [p]: pg };
-    knobsFor(p)
-      .filter(K => !K.hidden && K.l !== 'FILTER')
-      .forEach(K => {
-        if (vals[K.l] != null)
-          try {
-            K.set(vals[K.l]);
-          } catch (e) {
-            quiet(e);
-          }
-      });
-  } catch (e) {
-    quiet(e);
-  } finally {
-    S.kPg = save;
-  }
+  mysndKnobs(p).forEach(K => {
+    if (vals[K.l] != null)
+      try {
+        K.set(vals[K.l]);
+      } catch (e) {
+        quiet(e);
+      }
+  });
 }
 /* the layer's sound as it stands now, unnamed. sig is the canonical form: two captures of
    the same sound share it, so a groove can recognise the MINE sound it is using. */
 function mysndCapture(p) {
   const def = {
     snd: sndId(p),
-    vals: p === 'drums' ? {} : mysndPageVals(p, 'sound'),
+    vals: p === 'drums' ? {} : mysndVals(p),
     lpf: S.lpf && S.lpf[p] != null ? S.lpf[p] : null,
     kit: null,
     amp: null
@@ -126,7 +131,7 @@ function mysndApply(p, def) {
     });
     Object.assign(d, JSON.parse(JSON.stringify(def.kit)));
   }
-  mysndApplyPageVals(p, 'sound', def.vals);
+  mysndApplyVals(p, def.vals);
   if (ctx) applySounds();
   saveSoon();
 }

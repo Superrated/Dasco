@@ -3281,7 +3281,7 @@ async def save_my_sound_roundtrip(b, url):
       for(const p of PL)applyCard(deal(p)[0]);stop();
       /* dial three sounds: bass (patch + two sound-page dials + the filter store), drums (KIT SOUND dials), guitar (amp) */
       setSnd('bass',SOUNDS.bass.find(x=>x[0]!==sndId('bass'))[0]);S.lpf.bass=900;
-      {const sv=S.kPg;S.kPg={...(sv||{}),bass:'sound'};const ks=knobsFor('bass').filter(K=>!K.hidden&&K.l!=='FILTER');ks[0].set(0.25);if(ks[1])ks[1].set(0.8);S.kPg=sv}
+      {const sv=S.kPg;S.kPg={...(sv||{}),bass:'notes'};const ks=knobsFor('bass').filter(K=>!K.hidden&&K.l!=='FILTER');ks[0].set(0.25);if(ks[1])ks[1].set(0.8);S.kPg=sv}
       setKn('drums','tone_kick',0.2);setKn('drums','snap_sn',0.85);setKn('drums','dec_hat',0.7);S.gtrAmp='jc';
       /* save the bass sound through the real sheet (name field + SAVE, nameCheck and all) */
       mysndSaveSheet('bass');await w(200);const inp=document.querySelector('#box input');inp.value='TEST BASS';
@@ -3320,6 +3320,8 @@ async def save_my_sound_roundtrip(b, url):
     check(r['wiped'] == {'mine': 0, 'crate': 0}, f"wiped: {r['wiped']}")
     check(r['back']['grooves'] == ['SndKeeper'] and all(r['back'][p] == r['sigs'][p] for p in ('bass', 'drums', 'chank')), f"restored: {r['back']} vs {r['sigs']}")
     check(r['stateAfter']['sig'] == r['sigs']['bass'] and r['stateAfter']['lpf'] == 900, f"applied: {r['stateAfter']}")
+    check('"PLUCK"' in r['sigs']['bass'] and '"BUSY"' not in r['sigs']['bass'] and '"DRIVE"' in r['sigs']['chank'] and '"BUSY"' not in r['sigs']['chank'],
+          f"a saved sound holds the sound's dials, never the pattern's: {r['sigs']}")
     check(r['planAfter'] == r['planBefore'], 'the groove plan changed across the backup/restore round trip')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -8520,10 +8522,13 @@ async def tweak_pages_fit_a_short_phone(b, url):
             const L=T.map(x=>x.textContent);
             if(g==='notes'&&['bass','keys','lead','hstr'].includes(p)&&!['FILTER','DECAY','LEVEL'].every(l=>L.includes(l)))o.miss.push(p)}
           S.players.hstr.spec={fromHook:'counter'};S.players.hstr.kept=false;S.strDbl=false;regen('hstr');o.cm=(strRollHeard()||[]).length;
-          S.strDbl=true;o.dbl=(strRollHeard()||[]).length;
+          /* a riff is doubled; an arp cannot be: the strings keep their own part instead of falling silent */
+          grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.f158)),name:''});stop();S.strDbl=true;o.dbl=(strRollHeard()||[]).length;
+          let i=0;while(hookKind()!=='arp'&&i++<9)toggleArp();const ra=REACH_ALL;REACH_ALL=true;o.arp=hookKind()==='arp'?rfitCapture(null,7).filter(q=>q[0]==='hstr').length:-1;REACH_ALL=ra;
           return o}''')
         check(not r['cut'], f"{w}x{h}: knobs cut off on {r['cut']}")
         check(not r['miss'], f"no FILTER / DECAY / LEVEL on MAIN: {r['miss']}")
+        check(r['arp'] > 0, f"DOUBLES HOOK over an arp hook: the strings are silent ({r['arp']})")
         check(r['cm'] > 0 and r['dbl'] > 0, f"empty strings picture: counter {r['cm']}, doubled hook {r['dbl']}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
