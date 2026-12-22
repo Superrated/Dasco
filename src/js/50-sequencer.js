@@ -2326,6 +2326,14 @@ const PLAY = {
     return this._leadBody(x);
   },
   _leadBody(x) {
+    /* STAGE 3: ARP ON TOP (50q-arptop.js) — the generated second voice reads the lead's
+       air for this step before the lead's own dispatch, so it also sounds on the steps
+       the dispatch below rests on. It rests itself whenever its layer has no arp on top. */
+    try {
+      arpTopStep(x);
+    } catch (e) {
+      quiet(e);
+    }
     if (x.bs === 0) oneNoteSweep(x);
     /* CHORD TOP (a hook card): the card's own rhythm, every note the top of the chord that sounds (the last stab's voicing, or the chord itself) */
     if (S.hookTop) {

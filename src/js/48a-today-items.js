@@ -2938,6 +2938,81 @@ const TODAY = [
     sideNames: ['IN YOUR GAPS', 'RESTS THROUGHOUT'],
     seed: 5151,
     pack: 'philly'
+  },
+  /* STAGE 3 (2026-12-22): ARP ON TOP on both layers — a quiet generated arp voice above the
+     melodic hook, playing only in the hook's own air (nobody's floor: not the lead's steps,
+     not the answer's, not the vocal's). Judged per layer on the same 16-bar fragments: the
+     A items play the main hook through verse and hook (no verse pair — the A arp is the
+     subject); the B items pair-deal and the arp lives on the verse hook only. Seeds probed
+     in-page over repeated loads for their character (deals vary per load): the airy seeds
+     gave the arp room on most loads, the busy ones almost none — which is the design. */
+  {
+    id: 'arptop-a-airy-cosmic',
+    g: 'ARP ON TOP',
+    t: 'ARP ON TOP · THE MAIN HOOK, WITH AIR',
+    q: 'A 16-bar song fragment, the main hook playing through verse and hook. On one side a quiet arp voice plays above Lola’s hook, only in the gaps her line leaves. On the other the hook plays alone, as today. Listen to Lola’s line: does the sparkle on top add life without changing her shape?',
+    kind: 'vlsong',
+    variant: 'arptop',
+    layer: 'A',
+    topV: [2, 1, 1, 0, 0, 2],
+    sides: [true, false],
+    sideNames: ['ARP ON', 'ARP OFF'],
+    seed: 6121,
+    pack: 'cosmic'
+  },
+  {
+    id: 'arptop-a-busy-italo',
+    g: 'ARP ON TOP',
+    t: 'ARP ON TOP · THE MAIN HOOK, BUSY',
+    q: 'The same idea on a busy main hook: Lola’s line leaves almost no gaps. On one side the arp on top is switched on anyway — it may only use what little air there is. On the other it is off. Listen to the hook: does the busy line stay clean, or does the decoration crowd it?',
+    kind: 'vlsong',
+    variant: 'arptop',
+    layer: 'A',
+    topV: [2, 1, 1, 0, 0, 2],
+    sides: [true, false],
+    sideNames: ['ARP ON', 'ARP OFF'],
+    seed: 7231,
+    pack: 'italo'
+  },
+  {
+    id: 'arptop-b-airy-italo',
+    g: 'ARP ON TOP',
+    t: 'ARP ON TOP · THE VERSE HOOK, WITH AIR',
+    q: 'A 16-bar fragment with its own verse pair. In the verse, on one side a quiet arp voice plays above the VERSE hook, in its gaps; the main hook arrives plain. On the other the verse hook plays alone. Listen to the verse hook, then to the join: does the verse gain sparkle without stealing the hook’s entrance?',
+    kind: 'vlsong',
+    variant: 'arptop',
+    layer: 'B',
+    topV: [2, 1, 1, 0, 0, 2],
+    sides: [true, false],
+    sideNames: ['ARP ON', 'ARP OFF'],
+    seed: 7231,
+    pack: 'italo'
+  },
+  {
+    id: 'arptop-b-busy-french',
+    g: 'ARP ON TOP',
+    t: 'ARP ON TOP · THE VERSE HOOK, BUSY',
+    q: 'A verse pair whose verse hook is busy — it leaves the arp only a few gaps. On one side the arp on top is on for the verse hook; on the other it is off. The main hook plays the same both sides. Listen to the verse: does the little the arp plays sit right, or should a busy verse hook be left alone?',
+    kind: 'vlsong',
+    variant: 'arptop',
+    layer: 'B',
+    topV: [2, 1, 1, 0, 0, 2],
+    sides: [true, false],
+    sideNames: ['ARP ON', 'ARP OFF'],
+    seed: 6121,
+    pack: 'french'
+  },
+  {
+    id: 'arpdeal-cosmic',
+    g: 'ARP ON TOP',
+    t: 'ARP ON TOP · THE DEALER’S PICK',
+    q: 'This groove is one the dealer itself chose to put an arp on top of — the switch and its settings are the dealer’s, in a world where it is allowed to deal them. On one side you hear its pick as dealt. On the other the arp is taken back off. Listen to the whole groove: does the dealer’s pick belong on this one?',
+    kind: 'vlsong',
+    variant: 'arpdeal',
+    sides: [true, false],
+    sideNames: ['DEALT ON', 'LEFT OFF'],
+    seed: 2024,
+    pack: 'cosmic'
   }
 ];
 
@@ -3311,7 +3386,13 @@ const TODAY_NOW = [
   /* STAGE 2 (2026-12-22): the B pair's conversation — two spacing items + the verse-vocal item */
   'vl-talk-close-munich',
   'vl-talk-long-italo',
-  'vl-vox-verse-philly'
+  'vl-vox-verse-philly',
+  /* STAGE 3 (2026-12-22): ARP ON TOP — airy and busy hooks on both layers + the dealer's pick */
+  'arptop-a-airy-cosmic',
+  'arptop-a-busy-italo',
+  'arptop-b-airy-italo',
+  'arptop-b-busy-french',
+  'arpdeal-cosmic'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

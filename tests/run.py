@@ -8379,7 +8379,7 @@ async def stage1_b_layer_roundtrip(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();revDeal(6121,PACK_BY['french']);stop();const o={};
       o.ctx=vlSongCtx();
       const aSpec=JSON.stringify(S.players.lead.spec),aPat=(S.players.lead.pat||[]).length;
-      const rep=vlDealPair({});o.deal=rep;o.on=vlOn('lead')&&vlOn('hstr');o.states=[vlBState('lead'),vlBState('hstr')];
+      const rep=vlDealPair({arpTop:false});o.deal=rep;o.on=vlOn('lead')&&vlOn('hstr');o.states=[vlBState('lead'),vlBState('hstr')];
       /* a layer's identity is its resolved line + pattern + sound + knobs (a load migrates
          spec forms — hookKeepOld — for A exactly as for B, so specs are not compared raw) */
       const sig=p=>vlWithB(p,()=>JSON.stringify([rollNotes(p),(S.players[p].pat||[]).length,sndId(p),S.kn[p]||null]));
@@ -8440,7 +8440,7 @@ async def stage1_ceilings_enforced(b, url):
       o.simSelf=vlFigSim(aLead,aLead);
       o.simShift=vlFigSim(aLead,aLead.map(r=>['lead',r[1]+1,r[2],r[3]]));
       o.peakA=vlRowsPeak(aLead);
-      const rep=vlDealPair({});o.deal=rep;
+      const rep=vlDealPair({arpTop:false});o.deal=rep;
       const rowsB=vlWithB('lead',()=>vlWithB('hstr',()=>rfitCapture(null,123))),bLead=vlRowsOf(rowsB,'lead');
       o.peakB=vlRowsPeak(bLead);o.simAB=vlFigSim(aLead,bLead);
       o.densA=aLead.length/8;o.densB=bLead.length/8;
@@ -8461,7 +8461,7 @@ async def stage1_pair_deal_integrity(b, url):
     r = await pg.evaluate('''async()=>{ensureAudio();revDeal(6121,PACK_BY['french']);stop();const o={};
       const planSig=()=>{ARR_SEED=777;arrDice();const s=JSON.stringify([2,4].map(k=>blockPlan(k,0)));arrDiceOff();return s};
       const before=planSig();o.noFlags=!before.includes('vLead')&&!before.includes('vAns');
-      const rep=vlDealPair({});o.deal=rep;
+      const rep=vlDealPair({arpTop:false});o.deal=rep;
       ARR_SEED=777;arrDice();const vP=blockPlan(2,0),hP=blockPlan(4,0);arrDiceOff();
       o.verseFlags=vP.every(b=>b.vLead&&b.vAns);o.hookClean=hP.every(b=>!b.vLead&&!b.vAns);
       const aFH=S.players.hstr.spec&&S.players.hstr.spec.fromHook;
@@ -8526,7 +8526,7 @@ async def stage1_b_sections_render_like_live(b, url):
     stabs are excluded: measured pre-existing live-only additions, present on A-only songs too."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();revDeal(6121,PACK_BY['french']);stop();const o={};
-      const rep=vlDealPair({});o.deal=rep;
+      const rep=vlDealPair({arpTop:false});o.deal=rep;
       const setup=()=>{vlTnOrder();const F=songOrder();S.mode='track';S.auto=true;S.songPos=0;S.blk=F[0];S.qBlk=null;S.visits={};S.plan=blockPlan(F[0],0);S.pbar=0;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1};
       /* LIVE: the scheduler's own way — start(), then schedStep at S.nextT (arrCapture's pattern) */
       const capLive=()=>{const keep={mt:MT};const rows=[];const d=sd();
@@ -8603,7 +8603,7 @@ async def stage2_talk_fed_per_section(b, url):
     per section (deal noise measured across 24 song-runs: verse max 1, hook max 0)."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();revDeal(6121,PACK_BY['french']);stop();S.voxSilent=false;const o={};
-      o.deal=vlDealPair({});
+      o.deal=vlDealPair({arpTop:false});
       const setup=()=>{vlTnOrder();const F=songOrder();S.mode='track';S.auto=true;S.songPos=0;S.blk=F[0];S.qBlk=null;S.visits={};S.plan=blockPlan(F[0],0);S.pbar=0;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1};
       const cap=()=>{const keep={mt:MT};const rows=[];const d=sd();
         MT=(p,t,m,len,vel)=>{for(const mm of Array.isArray(m)?m:[m])if(isFinite(mm))rows.push([p,Math.round((t-t0)/d),Math.round(mm),Math.max(1,Math.round(len/d))]);return keep.mt(p,t,m,len,vel)};
@@ -8638,7 +8638,7 @@ async def stage2_derivation_follows_the_pair(b, url):
       const sig=pat=>pat.map(e=>e?JSON.stringify(e):'.').join('|');
       for(const [sd,pk] of [[6121,'french'],[7231,'italo'],[4242,'munich'],[5151,'philly'],[987,'paris'],[3141,'cosmic'],[2024,'french'],[888,'italo']]){
         revDeal(sd,PACK_BY[pk]);stop();
-        if(!vlDealPair({}).ok) continue;
+        if(!vlDealPair({arpTop:false}).ok) continue;
         const fh=(S.players.hstr.spec||{}).fromHook;
         if(!fh) continue;
         o.found={sd,pk,fh};
@@ -8670,7 +8670,7 @@ async def stage2_vocal_floor_on_b_pair(b, url):
     nothing in the floor machinery touches S.vox."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();revDeal(6121,PACK_BY['french']);stop();S.voxSilent=false;const o={};
-      o.deal=vlDealPair({});
+      o.deal=vlDealPair({arpTop:false});
       const beat=60/S.bpm,cyc=16*beat,sr=ctx.sampleRate,buf=ctx.createBuffer(1,Math.ceil(cyc*sr),sr),ch=buf.getChannelData(0),stepSec=beat/4;
       for(let i=0;i<ch.length;i++){const st=Math.floor(i/sr/stepSec)%64;ch[i]=st<32?0.3:0}
       S.vox[0]={buf,name:'FAKE TAKE',liveEnd:0,liveT:0,liveRate:1,tune:0,stut:false,echo:false,loop:0,worn:0,nudge:0,lvl:1};
@@ -8740,6 +8740,180 @@ async def shapefill_cache_never_saved(b, url):
     check(not r['junkLeft'], "the buggy save's dead _sf rode along onto the live player")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+@test
+async def stage3_top_pattern_floors_and_register(b, url):
+    """STAGE 3 (ARP ON TOP, A layer, groove play): with the top switched on over a melodic hook,
+    the generated arp starts only in nobody's air — never inside a sounding lead note, never on a
+    step the answer sounds on — every arp note sits above the lead's last sounded note, no more
+    than an octave-and-a-bit over it and never above the arp ceiling (84); combined lead+arp
+    PATTERN starts per bar stay at the BUSY lead cap (9 — the cap counts pattern starts, as BUSY
+    itself does; the hook's echo repeats are the lead's own effect and are switched off here so
+    the MT count reads pattern starts); and no arp note rubs (a semitone over a chord tone)
+    against the chord sounding at any step of its length, long gates included — the hook pass
+    judges the generated notes, and where it cannot (lead locked) the shorter-gate fallback caps
+    them at the chord boundary. Deals are not seed-reproducible: deal until the premise (a hook
+    with air) holds, then measure."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={tries:0};
+      const V=[2,1,1,0,2,2]; /* 16ths, long gates: the chord-change stress case */
+      const cap=(lock)=>{window.__arpTopLog=[];const blog=[];
+        const keepPlan=arpTopPlanBar;
+        arpTopPlanBar=(lp,ap,cfg,vox,barIdx,nBase,anchorIn,echoIn)=>{const r=keepPlan(lp,ap,cfg,vox,barIdx,nBase,anchorIn,echoIn);
+          const lo=talkOccCalc(lp,talkSpace());let ls=0;for(let s=barIdx*16;s<barIdx*16+16;s++)if(lo[s]===1)ls++;
+          blog.push(ls+r.map.size);return r};
+        const keep={mt:MT};const rows=[];const d=sd();
+        MT=(p,t,m,len,vel)=>{for(const mm of Array.isArray(m)?m:[m])if(isFinite(mm))rows.push([p,Math.round((t-t0)/d),mm,Math.max(1,Math.round((len||0.3)/d))]);return keep.mt(p,t,m,len,vel)};
+        if(lock)S.players.lead.lock=1;
+        S.mode='walk';start();const t0=S.nextT;
+        try{for(let s=0;s<256;s++){schedStep(S.nextT);S.nextT+=d}}finally{stop();MT=keep.mt;arpTopPlanBar=keepPlan;S.players.lead.lock=0}
+        const arp=window.__arpTopLog.map(([t,m,len])=>[Math.round((t-t0)/d),m,Math.max(1,Math.round(len/d))]);
+        /* the arp's own notes are lead rows too: take them out of the lead's intervals
+           (multiset subtraction on step+pitch), or every arp start sits inside itself */
+        const bag={};arp.forEach(([s,m])=>{const k=s+':'+m;bag[k]=(bag[k]||0)+1});
+        const iv=(p)=>{const out=[];for(const [pp,s,m,l] of rows){if(pp!==p)continue;
+          if(p==='lead'){const k=s+':'+m;if(bag[k]){bag[k]--;continue}}
+          out.push([s,s+l,m])}return out};
+        const LI=iv('lead'),AI=iv('hstr');
+        let floorLead=0,floorAns=0,regBad=0;
+        for(const [s,m] of arp){
+          if(LI.some(([a,b2])=>s>=a&&s<b2))floorLead++;
+          if(AI.some(([a,b2])=>s>=a&&s<b2))floorAns++;
+          let anchor=null;for(const [a,b2,mm] of LI)if(a<=s)anchor=mm;
+          if(anchor==null||!(m>anchor&&m<=Math.min(anchor+19,84)))regBad++}
+        const sl=S.slots&&S.slots.length?S.slots:[0];
+        const rubsAt=(m,ci)=>{const tones=new Set(chordNotes(ci,60).map(n=>((n%12)+12)%12));const pc=((m%12)+12)%12;
+          if(tones.has(pc))return false;for(const t of tones)if(((pc-t)%12+12)%12===1)return true;return false};
+        let rub=0;
+        for(const [s,m,l] of arp)for(let k=0;k<l&&s+k<256;k++){if(rubsAt(m,sl[Math.floor((s+k)/16)%sl.length])){rub++;break}}
+        return{arpN:arp.length,floorLead,floorAns,regBad,rub,maxComb:Math.max(0,...blog),ceil:arp.length?Math.max(...arp.map(([,m])=>m)):0}};
+      let base=null;
+      for(let i=0;i<14&&!base;i++){revDeal(6121+i*7,PACK_BY[['italo','cosmic'][i%2]]);stop();o.tries++;
+        const P=S.players.lead;if(hookKind()==='arp')continue;
+        P.spec={...(P.spec||{}),arpTop:{on:1,v:V}};
+        if(arpTopAirCount(arpTopCfgOf({on:1,v:V}))<8)continue;
+        if(S.kn&&S.kn.lead)S.kn.lead.echo=0;
+        base=cap(false)}
+      o.base=base;
+      if(base)o.locked=cap(true);
+      return o}''')
+    check(r['base'], f"no airy melodic-hook deal in fourteen tries — the test exercised nothing (tries={r['tries']})")
+    if r['base']:
+        b0 = r['base']
+        check(b0['arpN'] > 0, f"the arp never sounded on an airy hook: {b0}")
+        check(b0['floorLead'] == 0, f"arp starts inside sounding lead notes: {b0}")
+        check(b0['floorAns'] == 0, f"arp starts on steps the answer sounds on: {b0}")
+        check(b0['regBad'] == 0, f"arp notes outside the register rule (above the lead, <= +19, <= 84): {b0}")
+        check(b0['rub'] == 0, f"arp notes rubbing across chord changes after the hook pass: {b0}")
+        check(b0['maxComb'] <= 9, f"combined lead+arp pattern starts over the BUSY lead cap: {b0}")
+        lk = r['locked']
+        check(lk['rub'] == 0, f"arp notes rubbing with the pass unable to judge (fallback must cap them): {lk}")
+        check(lk['floorLead'] == 0 and lk['floorAns'] == 0, f"floors broken in the fallback path: {lk}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def stage3_both_layers_fenced(b, url):
+    """STAGE 3 (fencing): in a pair-dealt song's VERSE -> HOOK fragment, an arp switched on for
+    the B layer only sounds in the verse sections and never in the hook sections; switched on
+    for A only it sounds in the hook sections and never in the verse (the B layer plays there);
+    off on both layers it never sounds. The engine reads whichever layer is playing — these are
+    the two live paths of the combined 3a+3b publish. Deal until both layers have air."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={tries:0};
+      const V=[2,1,1,0,0,2];
+      const setTop=(layer,on)=>{const put=()=>{const P=S.players.lead;P.spec={...(P.spec||{}),arpTop:{on:on?1:0,v:V}}};
+        if(layer==='B')vlWithB('lead',put);else put()};
+      const cap=()=>{window.__arpTopLog=[];
+        vlTnOrder();const F=songOrder();S.mode='track';S.auto=true;S.songPos=0;S.blk=F[0];S.qBlk=null;S.visits={};S.plan=blockPlan(F[0],0);S.pbar=0;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1;
+        const d=sd();start();const t0=S.nextT;
+        try{for(let s=0;s<256;s++){schedStep(S.nextT);S.nextT+=d}}finally{stop();S.mode='walk'}
+        const arp=window.__arpTopLog.map(([t])=>Math.round((t-t0)/d));
+        return{verse:arp.filter(s=>s<128).length,hook:arp.filter(s=>s>=128).length}};
+      for(let i=0;i<30&&!o.ready;i++){revDeal(7231+i*7,PACK_BY[['italo','french','munich','paris'][i%4]]);stop();S.voxSilent=false;o.tries++;
+        const d=vlDealPair({arpTop:false});if(!d.ok)continue;
+        setTop('A',0);setTop('B',1);o.bOnly=cap();
+        setTop('B',0);setTop('A',1);o.aOnly=cap();
+        if(o.bOnly.verse>=2&&o.aOnly.hook>=2)o.ready=true}
+      if(o.ready){setTop('A',0);o.bothOff=cap()}
+      return o}''')
+    check(r.get('ready'), f"no pair deal gave both layers air in thirty tries (tries={r['tries']}, last={r.get('bOnly')}/{r.get('aOnly')})")
+    if r.get('ready'):
+        check(r['bOnly']['hook'] == 0, f"B arp sounded in hook sections: {r['bOnly']}")
+        check(r['aOnly']['verse'] == 0, f"A arp sounded in verse sections (the B layer plays there): {r['aOnly']}")
+        check(r['bothOff']['verse'] == 0 and r['bothOff']['hook'] == 0, f"arp sounded with both layers off: {r['bothOff']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def stage3_vocal_politeness(b, url):
+    """STAGE 3 (vocals): with a fake take placed (singing the first half of every four bars), the
+    arp on EITHER layer never starts on a step where the vocal sounds — it follows its hook
+    version's floor — and in the HOOK sections it also stays out of the vocal's open bars
+    entirely (the singer's air is not the decoration's). The arp still plays where it may:
+    the test is void if it never sounds at all."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={tries:0};
+      const V=[2,1,1,0,0,2];
+      const setTop=(layer,on)=>{const put=()=>{const P=S.players.lead;P.spec={...(P.spec||{}),arpTop:{on:on?1:0,v:V}}};
+        if(layer==='B')vlWithB('lead',put);else put()};
+      for(let i=0;i<20&&!o.ready;i++){revDeal(7231+i*7,PACK_BY[['italo','french'][i%2]]);stop();S.voxSilent=false;o.tries++;
+        const d=vlDealPair({arpTop:false});if(!d.ok)continue;
+        setTop('A',1);setTop('B',1);
+        const beat=60/S.bpm,cyc=16*beat,sr=ctx.sampleRate,buf=ctx.createBuffer(1,Math.ceil(cyc*sr),sr),ch=buf.getChannelData(0),stepSec=beat/4;
+        for(let k=0;k<ch.length;k++){const st=Math.floor(k/sr/stepSec)%64;ch[k]=st<32?0.3:0}
+        S.vox[0]={buf,name:'FAKE TAKE',liveEnd:0,liveT:0,liveRate:1,tune:0,stut:false,echo:false,loop:0,worn:0,nudge:0,lvl:1};
+        S.voxManual=[true];S.voxPlan=['every'];
+        window.__arpTopLog=[];const dd=sd();
+        vlTnOrder();const F=songOrder();S.mode='track';S.auto=true;S.songPos=0;S.blk=F[0];S.qBlk=null;S.visits={};S.plan=blockPlan(F[0],0);S.pbar=0;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1;
+        start();const t0=S.nextT;const sing=new Set();
+        try{for(let s=0;s<256;s++){if(voxSinging(S.nextT))sing.add(s);schedStep(S.nextT);S.nextT+=dd}}finally{stop();S.mode='walk'}
+        const arp=window.__arpTopLog.map(([t])=>Math.round((t-t0)/dd));
+        let openBarArp=0,openBars=0;
+        for(let bIdx=8;bIdx<16;bIdx++){let sings=false;for(let k=0;k<16;k++)if(sing.has(bIdx*16+k))sings=true;
+          if(!sings){openBars++;openBarArp+=arp.filter(s=>Math.floor(s/16)===bIdx).length}}
+        o.res={arpN:arp.length,onSinging:arp.filter(s=>sing.has(s)).length,openBarArp,openBars,anySinging:sing.size>0};
+        if(o.res.arpN>0&&o.res.anySinging)o.ready=true}
+      return o}''')
+    check(r.get('ready'), f"no pair deal gave the arp air under a take in twenty tries (tries={r['tries']}, last={r.get('res')})")
+    if r.get('ready'):
+        v = r['res']
+        check(v['onSinging'] == 0, f"arp started on steps where the vocal sounds: {v}")
+        check(v['openBars'] > 0 and v['openBarArp'] == 0, f"arp played in the vocal's open hook-section bars: {v}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def stage3_dealer_fences(b, url):
+    """STAGE 3 (dealer): arpTopAutoDeal deals the top on only inside the arp worlds (italo /
+    cosmic / house), only on a melodic hook (never on the arp hook itself — there is no line to
+    top), and only where the hook has air (never a silent no-op); outside them it writes
+    nothing. The pair dealer auto-deals the B layer under the same fences and deals nothing
+    when the caller suppresses it (the shipped TODAY fragments rely on that)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={};
+      o.philly=null;
+      {revDeal(6121,PACK_BY['philly']);stop();const P=S.players.lead;delete (P.spec||{}).arpTop;
+       o.philly={worldOk:arpTopWorldOk(),deal:arpTopAutoDeal(),spec:(P.spec||{}).arpTop||null}}
+      o.arpKind=null;
+      {revDeal(6121,PACK_BY['italo']);stop();const P=S.players.lead;delete (P.spec||{}).arpTop;
+       const keep=S.hookKind;S.hookKind='arp';
+       o.arpKind={deal:arpTopAutoDeal(),spec:(P.spec||{}).arpTop||null};S.hookKind=keep}
+      o.italo=null;
+      for(let i=0;i<12&&!o.italo;i++){revDeal(6121+i*11,PACK_BY['italo']);stop();
+        const P=S.players.lead;if(hookKind()==='arp')continue;delete (P.spec||{}).arpTop;
+        if(arpTopAutoDeal())o.italo={spec:P.spec.arpTop}}
+      o.bSupp=null;
+      for(let i=0;i<10&&!o.bSupp;i++){revDeal(7231+i*19,PACK_BY['italo']);stop();S.voxSilent=false;
+        const d=vlDealPair({arpTop:false});if(!d.ok)continue;
+        o.bSupp={bSpec:vlWithB('lead',()=>(S.players.lead.spec||{}).arpTop||null)}}
+      return o}''')
+    check(r['philly']['worldOk'] is False and r['philly']['deal'] is False and r['philly']['spec'] is None,
+          f"the dealer dealt (or could deal) an arp top outside the arp worlds: {r['philly']}")
+    check(r['arpKind']['deal'] is False and r['arpKind']['spec'] is None,
+          f"the dealer dealt an arp top onto the arp hook itself: {r['arpKind']}")
+    check(r['italo'] and r['italo']['spec'] and r['italo']['spec']['on'] == 1,
+          f"the dealer never dealt an arp top in italo in twelve tries: {r['italo']}")
+    check(r['bSupp'] is not None and r['bSupp']['bSpec'] is None,
+          f"a suppressed pair deal still wrote a B arp top: {r['bSupp']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 # --core: the fast set that guards what a user touches (start, walk, saving, layout, export, level, editor copy,
 # TODAY, dealing). ~2 minutes instead of ~15 for all. Run it before every push; add named tests for what you changed.
 CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload', 'every_setting_is_saved_or_session',
@@ -8752,7 +8926,9 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'stage1_b_layer_roundtrip', 'stage1_switch_song_mode_only', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
-        'shapefill_cache_never_saved']
+        'shapefill_cache_never_saved',
+        'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',
+        'stage3_dealer_fences']
 
 
 def changed_names(base='origin/main'):

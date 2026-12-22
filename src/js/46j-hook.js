@@ -24,6 +24,13 @@ function bandWalkIn() {
         quiet(e);
       }
     });
+  /* STAGE 3: the dealer may put an arp on top of the fresh hook (50q-arptop.js fences:
+     italo/cosmic/house worlds only, and only where the hook has air) */
+  try {
+    arpTopAutoDeal();
+  } catch (e) {
+    quiet(e);
+  }
   S.walkIn = { n: 0 };
 }
 /* is this part in yet? (W.order: HUM IT brings the band in around your bassline) */
@@ -332,6 +339,12 @@ function humBand() {
         quiet(e);
       }
     });
+    /* STAGE 3: the same dealer fence as the walk-in (50q-arptop.js) */
+    try {
+      arpTopAutoDeal();
+    } catch (e) {
+      quiet(e);
+    }
   } finally {
     S.walk.step = st0;
   }

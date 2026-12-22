@@ -1359,12 +1359,15 @@ function leadNote(t, m, len, slide, op) {
   if (len != null) len *= bloomLen(t, 0.6);
   if (window.NLOG) NLOG.push(['lead', m, S.ciNow, S.bsNow]);
   MT('lead', t, m, len || 0.3, op.vel ?? 0.9);
+  /* STAGE 3: a bench that installs window.__arpTopLog hears exactly the arp-on-top notes
+     that sounded (post-pass segments included), the hpassLog pattern */
+  if (op.top && Array.isArray(window.__arpTopLog)) window.__arpTopLog.push([t, m, len || 0.3, op.vel ?? 0.9]);
   /* What the hook played, for the parts that answer it: written HERE, on the note path, so the NOTE_ONLY planners
      (Node lab, REVIEW, song MIDI) and playback make the same later decisions. Until ARND's batch these lines sat
      after the NOTE_ONLY return, and M.lastLead was set inside some voices only (with drift, and not for the
      HOOK_SYN / HOOK_INST / strings sounds): the planners' flourishes, arps and answers read stale state. */
   const prevLead = M.lastLead;
-  if (isFinite(m)) M.lastLead = m;
+  if (isFinite(m) && !op.top) M.lastLead = m; /* STAGE 3: the arp on top is not the line — the parts that read the hook's last note (flourishes, answers) keep reading the written hook */
   /* v1.107 HOOK RIGHT OF WAY: the chords read this and play a stab on the same 16th softer */
   if (!op.ghost) leadHitT = t;
   /* v1.452 the hook's last notes, for the strings' or the guitar's answer (synAnswer) */

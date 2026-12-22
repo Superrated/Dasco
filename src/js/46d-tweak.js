@@ -85,6 +85,11 @@ function knobsFor(p) {
       C = [];
     knobsFor.inner = 1;
     try {
+      /* STAGE 3: the hook's ARP TOP page is its own group (the switch + the six arp controls,
+         bound to the layer's spec.arpTop) — it is not sliced from the three lists below, and
+         it must be taken INSIDE this guard: page() recurses into knobsFor, and only the
+         inner flag keeps that recursion out of this wrapper. */
+      if (cur === 'top' && p === 'lead' && hookKind() !== 'arp') return page('top');
       A = page('notes');
       B = SND_SHAPE[p] ? page('sound') : [];
       C = page('mix');
@@ -276,6 +281,66 @@ function knobsFor(p) {
         },
         v => (v < 0.03 ? 'clean' : v < 0.35 ? 'warm' : v < 0.65 ? 'suitcase' : v < 0.85 ? 'swinging' : 'cooking')
       );
+    return K;
+  }
+  /* STAGE 3: ARP ON TOP (50q-arptop.js) — the hook's fourth page: the switch and the six
+     arp controls as one group, bound to the LAYER's own store (spec.arpTop indices), not
+     the lead knobs (those belong to the arp hook kind, which has no page here: an arp hook
+     IS an arp). The page shows the focused layer — in song context with B focused, every
+     value below is B's. A hook with no air says so on the switch itself ("no gaps")
+     instead of switching on a silent no-op. */
+  if (kpg === 'top' && p === 'lead' && hookKind() !== 'arp') {
+    const P = S.players.lead,
+      store = () => (P.spec && P.spec.arpTop) || null,
+      vals = () => {
+        const t = store();
+        return t && t.v ? t.v.slice() : [2, 1, 1, 0, 0, 2];
+      },
+      put = t => {
+        if (typeof vlTouch === 'function') vlTouch('lead'); /* an edit on a focused B layer makes B MINE */
+        P.spec = { ...(P.spec || {}), arpTop: t };
+        saveSoon();
+      },
+      air = () => arpTopAirCount(arpTopCfgOf({ v: vals() })),
+      swOff = () => (air() <= 0 ? 'no gaps' : 'off');
+    const sw = add(
+      'ARP ON TOP',
+      () => (store() && store().on ? 0.5 : 0),
+      v => {
+        if (v >= 0.25) {
+          if (air() <= 0) {
+            sgtSay('No gaps in this hook — an arp on top would have nowhere to play.');
+            return;
+          }
+          put({ on: 1, v: vals() });
+        } else put({ on: 0, v: vals() });
+      },
+      () => (store() && store().on ? 'on' : swOff())
+    );
+    sw.sw = [
+      { v: 0, w: swOff() },
+      { v: 0.5, w: 'on' }
+    ];
+    const tk = (lab, ix, list) => {
+      const o = add(
+        lab,
+        () => arpV(vals()[ix], list.length),
+        v => {
+          const nv = vals();
+          nv[ix] = Math.max(0, Math.min(list.length - 1, Math.floor(v * list.length)));
+          put({ on: store() && store().on ? 1 : 0, v: nv });
+        },
+        v => list[Math.max(0, Math.min(list.length - 1, Math.floor(v * list.length)))] || ''
+      );
+      o.steps = list.length;
+      return o;
+    };
+    tk('ORDER', 0, ARP_ORD);
+    tk('RHYTHM', 1, ARP_RHY);
+    tk('RANGE', 2, ARP_RNG.map(r => r[2]));
+    tk('PHRASE', 3, ARP_PHR);
+    tk('GATE', 4, ARP_GATE);
+    tk('TONES', 5, ARP_TONES);
     return K;
   }
   /* v1.001 FEEL: each part is dragged ahead or back in the picture itself. The knobs are SWING (it used to hide in SETTINGS), HUMAN and BAND (the whole band earlier or later together) */
@@ -979,7 +1044,7 @@ function knobDefs(p) {
     S.lpf = {};
     S.pspace = {};
     S.pgrit = {};
-    for (const pg of ['notes', 'sound', 'mix']) {
+    for (const pg of ['notes', 'sound', 'mix', ...(p === 'lead' ? ['top'] : [])]) {
       S.kPg = { ...(save.kPg || {}), [p]: pg };
       out[pg] = {};
       knobsFor(p)
@@ -1028,6 +1093,12 @@ function tweakStateLine(p) {
         );
     }
     if (p === 'bass' && !bassFollows()) bits.push('the bass stays on the root, not the chords');
+    if (p === 'lead' && typeof arpTopSpec === 'function') {
+      /* STAGE 3: the arp on top, in the page's state line (both layers: the focused one) */
+      const at = arpTopSpec();
+      if (at && at.on) bits.push('arp on top: on');
+      else if (hookKind() !== 'arp' && arpTopAirCount(arpTopCfgOf(at || {})) <= 0) bits.push('no gaps in this hook for an arp on top');
+    }
     if (kn(p, 'oct', 0)) bits.push('OCTAVE ' + (kn(p, 'oct', 0) > 0 ? 'UP' : 'DOWN'));
     const lp = kn(p, 'loop', 32);
     if (lp === 33) bits.push('REPEATS 2 BARS');
@@ -1047,7 +1118,7 @@ function partTweaked(p) {
   try {
     if (KPAGED(p)) {
       const defs = knobDefs(p);
-      if (['notes', 'sound', 'mix', 'move'].some(pg => pageHasDiff(p, pg, defs))) return true;
+      if (['notes', 'sound', 'mix', 'move', 'top'].some(pg => pageHasDiff(p, pg, defs))) return true;
     }
     const sp = (S.players[p] && S.players[p].spec) || {};
     return (
@@ -1097,6 +1168,7 @@ function drawKnobs(p, target) {
     quiet(e);
   }
   if (S.kPg && S.kPg[p] === 'move') S.kPg[p] = p === 'keys' ? 'sound' : 'notes'; /* v1.833 MOVE joined PATTERN (the tab then called SHAPE) */
+  if (S.kPg && S.kPg[p] === 'top' && (p !== 'lead' || hookKind() === 'arp')) S.kPg[p] = 'notes'; /* STAGE 3: the ARP TOP page exists only on a melodic hook */
   const box = target || KNOBS_TARGET || $('#wknobs');
   box.textContent = '';
   if (box === $('#wknobs')) box.dataset.k = p + S.walk.step;
@@ -1991,7 +2063,10 @@ function drawKnobs(p, target) {
          PATTERN page holds the kit's tone knobs and the KIT SOUND chip (the per-piece sheet) */
       ...(SND_SHAPE[p] || p === 'perc' || p === 'drums' ? [['sound', 'PATTERN']] : []),
       /* v1.833 MOVE (phaser / tremolo / wah) joined PATTERN: every panel has PLAY / PATTERN / MIX */
-      ['mix', 'MIX']
+      ['mix', 'MIX'],
+      /* STAGE 3: the hook's ARP ON TOP group gets its own page (switch + six controls);
+         an arp-kind hook has no such page — it IS an arp */
+      ...(p === 'lead' && hookKind() !== 'arp' ? [['top', 'ARP TOP']] : [])
     ].forEach(([k, l]) => {
       const b = btn(l, () => {
         S.kPg = { ...(S.kPg || {}), [p]: k };

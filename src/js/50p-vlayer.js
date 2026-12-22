@@ -379,6 +379,16 @@ function vlDealPair(opts) {
   );
   vlSetBState('lead', 'dealt');
   vlSetBState('hstr', 'dealt');
+  /* STAGE 3: the dealer may put an arp on top of the new B hook (the fences live in
+     50q-arptop.js: arp worlds only, and only where the B hook has air). TODAY's
+     pre-Stage-3 setups pass arpTop:false so their shipped fragments never change. */
+  if (opts.arpTop !== false) {
+    try {
+      vlWithB('lead', () => vlWithB('hstr', () => arpTopAutoDeal()));
+    } catch (e) {
+      quiet(e);
+    }
+  }
   /* A has not changed since this deal (the flag the design asks for when it later does) */
   VL_PAIR.forEach(p => {
     S.players[p].vMeta = S.players[p].vMeta || {};
@@ -557,13 +567,13 @@ function vlTnSetup(x) {
   const side = x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'vlghost') {
     /* the context for the writing task: a B pair dealt, B focused, the A hook ghosted */
-    vlDealPair({});
+    vlDealPair({ arpTop: false });
     vlTnContext();
   } else if (x.variant === 'ghost') {
-    vlDealPair({});
+    vlDealPair({ arpTop: false });
     S.vGhost = side ? 'on' : null;
   } else if (x.variant === 'distance') {
-    vlDealPair({ mode: side ? 'new' : 'variation' });
+    vlDealPair({ mode: side ? 'new' : 'variation', arpTop: false });
   } else if (x.variant === 'talkspace') {
     /* STAGE 2: the talk lane's spacing, dealt on the verse pair. The B hook is pair-dealt as
        usual; the B answer is then re-made as the talk lane's own answer card (made from the
@@ -571,7 +581,7 @@ function vlTnSetup(x) {
        both-pair context so the derivation reads the B hook. The A pair keeps its own deal:
        the spacing lives on the B spec, and the per-step swap feeds it to the talk readers
        in verse bars only. */
-    vlDealPair({});
+    vlDealPair({ arpTop: false });
     const sp = x.spaces[TN && TN.side ? 1 : 0];
     vlWithB('lead', () =>
       vlWithB('hstr', () => {
@@ -589,14 +599,46 @@ function vlTnSetup(x) {
        muted, so Odette rests for the whole verse and answers only when the hook (A) arrives.
        On the GAPS side she plays her floor behaviour under the take. The take itself is the
        player's own pad (tnSetup un-silences the pads for this variant). */
-    vlDealPair({});
+    vlDealPair({ arpTop: false });
     if (!side)
       vlWithB('hstr', () => {
         S.players.hstr.mute = true;
       });
+  } else if (x.variant === 'arptop') {
+    /* STAGE 3: ARP ON TOP judged per layer on the same fragments. The item names its layer
+       (x.layer 'A' | 'B') and its six values (x.topV); the sides differ ONLY in the switch.
+       The B items pair-deal first (arpTop suppressed in the deal itself, then set by hand);
+       the A items need no pair — the verse plays A when no B exists, and the A arp sounds
+       through verse and hook alike, which is the point of judging it on a fragment. */
+    if (x.layer === 'B') vlDealPair({ arpTop: false });
+    const put = () => {
+      const P = S.players.lead;
+      P.spec = { ...(P.spec || {}), arpTop: { on: side ? 1 : 0, v: (x.topV || [2, 1, 1, 0, 0, 2]).slice() } };
+    };
+    if (x.layer === 'B') vlWithB('lead', put);
+    else put();
+  } else if (x.variant === 'arpdeal') {
+    /* STAGE 3: the dealer item — the ON side is whatever the dealer itself did with this
+       groove (arpTopAutoDeal, the walk-in's own fence); the OFF side takes it back off.
+       Judged as a world fit: is this a groove the arp belongs on? */
+    let dealt = false;
+    try {
+      dealt = arpTopAutoDeal();
+    } catch (e) {
+      quiet(e);
+    }
+    if (!side) {
+      const P = S.players.lead;
+      if (P.spec && P.spec.arpTop) {
+        const sp = { ...P.spec };
+        delete sp.arpTop;
+        P.spec = sp;
+      }
+    }
+    x._dealt = dealt;
   } else {
     /* hook arrival: one side with the verse pair, one without */
-    if (side) vlDealPair({});
+    if (side) vlDealPair({ arpTop: false });
   }
   vlTnOrder();
 }

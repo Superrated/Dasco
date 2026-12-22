@@ -584,7 +584,7 @@ const ORN = [
    from the whole table. */
 function flOrnament(t, m, len, slide, op) {
   const d = sd();
-  if (op.orn || slide || !flCard('lead') || !(len > d * 2.5) || Math.random() >= (S.flForce && S.flForce.k === 'orn' ? 0.6 : 0.22)) return false;
+  if (op.orn || op.top || slide || !flCard('lead') || !(len > d * 2.5) || Math.random() >= (S.flForce && S.flForce.k === 'orn' ? 0.6 : 0.22)) return false;
   const o = { ...op, orn: 1, nodbl: 1, vel: (op.vel || 0.9) * 0.7 },
     pool = ORN;
   let tot = 0;
