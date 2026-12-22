@@ -35,6 +35,10 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   play-along key tap of a playing stretch now says via the Sergeant that the keys only sound. The drive's TOOLS
   and kept-sample findings did not reproduce in-tree (full path matrix in the commit + the todo entry). Detail:
   the v2.062 commit + the FIX BATCH 2 entry in `docs/todo/song-mode-todo.md`.
+- **DIG OVERWRITE FIX** (2026-12-22, beta v2.063): a new dig no longer silently destroys the kept loop —
+  digShow puts a settled kept loop aside in MY LOOPS first (full audio + recipe, loopLoad restores it) and the
+  Sergeant line says so; auditions still being picked are fenced out (smpPicking). CORE 46/46, harness 149/149,
+  scorecard +0.0 vs v2.062. Detail: the v2.063 commit + the DIG OVERWRITE entry in `docs/todo/song-mode-todo.md`.
 - **STAYS / RIDES** (plan stage 4, Wim 2026-12-21; engine batch 1 on beta v2.034): the hook's six OVER CHORDS modes are two
   (`RIDES_OLD` = the six as before; strings and bass keep FOLLOW). STAYS = the default population's path (scored over the
   home chord, the hook pass lands strong misfits); RIDES = the chord-relative pitch. The role sets the start (ARP/STAB/CHOP
