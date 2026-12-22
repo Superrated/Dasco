@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.969, beta v2.061)
+## Now (main v1.969, beta v2.062)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -30,6 +30,11 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   fit words are capped by the weakest aspect; BACK leaves the dig pick page first; the sample-replacement claim waits for
   KEEP. Detail: the v2.061 commit + the FIX BATCH entry in `docs/todo/song-mode-todo.md`. The two unseeded-deal core
   flakes were pinned by the test-hardening batch (beta v2.060).
+- **FIX BATCH 2** (2026-12-22, beta v2.062): the second test drive's defects — a ＋ NEW card is marked yours
+  (X.made) and mineTidy no longer deletes it silently when its first notes were only played along; the first
+  play-along key tap of a playing stretch now says via the Sergeant that the keys only sound. The drive's TOOLS
+  and kept-sample findings did not reproduce in-tree (full path matrix in the commit + the todo entry). Detail:
+  the v2.062 commit + the FIX BATCH 2 entry in `docs/todo/song-mode-todo.md`.
 - **STAYS / RIDES** (plan stage 4, Wim 2026-12-21; engine batch 1 on beta v2.034): the hook's six OVER CHORDS modes are two
   (`RIDES_OLD` = the six as before; strings and bass keep FOLLOW). STAYS = the default population's path (scored over the
   home chord, the hook pass lands strong misfits); RIDES = the chord-relative pitch. The role sets the start (ARP/STAB/CHOP
