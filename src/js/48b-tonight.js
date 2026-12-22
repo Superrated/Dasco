@@ -823,9 +823,10 @@ function tnSetup(x) {
   S.packMoves = true;
   PL.forEach(q => (S.players[q].mute = false));
   /* only the BIG MIC item plays your vocal pads; every other item judges the band alone
-     (set here, not only by revNeutral: a cached groove skips the deal) */
-  S.voxSilent = x.kind !== 'bigmic' && x.kind !== 'voxfloor';
-  if ((x.kind === 'bigmic' || x.kind === 'voxfloor') && !S.vox.some(q => q.buf))
+     (set here, not only by revNeutral: a cached groove skips the deal). STAGE 2: the
+     verse-vocal B item (vlsong/voxfloor) plays them too — its question is about the take. */
+  S.voxSilent = x.kind !== 'bigmic' && x.kind !== 'voxfloor' && !(x.kind === 'vlsong' && x.variant === 'voxfloor');
+  if ((x.kind === 'bigmic' || x.kind === 'voxfloor' || (x.kind === 'vlsong' && x.variant === 'voxfloor')) && !S.vox.some(q => q.buf))
     sgtSay('No vocal yet — record a take on a pad (THE BOOTH or SING), then come back to this one.');
   if (x.kind === 'vlsong' || x.kind === 'vlghost') {
     /* STAGE 1 B LAYERS: the verse pair is dealt on this side's groove BEFORE the snapshot,

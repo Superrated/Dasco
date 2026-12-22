@@ -2896,6 +2896,48 @@ const TODAY = [
     sideNames: ['CHANGED A NOTE', 'CHANGED NOTHING'],
     seed: 9451,
     pack: 'french'
+  },
+  /* STAGE 2 (2026-12-22): the B pair's conversation, judged on the same 16-bar fragments.
+     The talk lane's spacing, dealt on the VERSE pair only: Odette's verse answers are made
+     from Lola's verse hook on both sides; only the spacing changes (vlTnSetup 'talkspace').
+     The hook sections play the A pair exactly as dealt — the spacing is the verse pair's. */
+  {
+    id: 'vl-talk-close-munich',
+    g: 'B LAYERS',
+    t: 'B LAYERS · THE VERSE PAIR TALKS: CLOSE OR FAR APART',
+    q: 'A 16-bar song fragment: a verse, then the hook. The verse has its own hook and answer both sides, and Odette’s verse answers are made from Lola’s verse hook both sides. On one side the answer comes a beat after the call, twice in every four bars. On the other the hook plays a bar, leaves a bar of air, and the answer takes the third bar. Listen to Odette against Lola in the verse: which distance makes the verse feel like one conversation?',
+    kind: 'vlsong',
+    variant: 'talkspace',
+    spaces: ['one', 'bar'],
+    sides: [true, false],
+    sideNames: ['A BEAT LATER', 'A BAR LATER'],
+    seed: 4242,
+    pack: 'munich'
+  },
+  {
+    id: 'vl-talk-long-italo',
+    g: 'B LAYERS',
+    t: 'B LAYERS · THE VERSE PAIR TALKS: SHORT OR LONG RANGE',
+    q: 'The same fragment idea, a different song. Odette’s verse answers are made from Lola’s verse hook both sides. On one side the pair swaps every two bars: two bars of hook, then two bars of answer. On the other the hook holds the verse for three bars and the answer takes the last bar alone. Listen to the verse only: which range keeps the verse moving?',
+    kind: 'vlsong',
+    variant: 'talkspace',
+    spaces: ['two', 'last'],
+    sides: [true, false],
+    sideNames: ['TWO AND TWO', 'THE LAST BAR'],
+    seed: 7231,
+    pack: 'italo'
+  },
+  {
+    id: 'vl-vox-verse-philly',
+    g: 'B LAYERS',
+    t: 'B LAYERS · ODETTE UNDER YOUR VERSE VOCAL',
+    q: 'Put a vocal on a pad first (THE BOOTH or SING) and set it to sing through the song (EVERY). Same fragment and same vocal both sides. In the verse, on one side Odette answers in your gaps and holds one note under your voice, the way she already does under the hook. On the other she plays no answers in the verse at all — her first answer comes with the hook. Listen to the verse: which side serves the take?',
+    kind: 'vlsong',
+    variant: 'voxfloor',
+    sides: [true, false],
+    sideNames: ['IN YOUR GAPS', 'RESTS THROUGHOUT'],
+    seed: 5151,
+    pack: 'philly'
   }
 ];
 
@@ -3265,7 +3307,11 @@ const TODAY_NOW = [
   'vl-arrival-french',
   'vl-distance-italo',
   'vl-ghost-live',
-  'vl-ghostnotes-write'
+  'vl-ghostnotes-write',
+  /* STAGE 2 (2026-12-22): the B pair's conversation — two spacing items + the verse-vocal item */
+  'vl-talk-close-munich',
+  'vl-talk-long-italo',
+  'vl-vox-verse-philly'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

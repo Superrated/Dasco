@@ -8592,6 +8592,115 @@ async def stage1_b_sections_render_like_live(b, url):
 
 
 @test
+async def stage2_talk_fed_per_section(b, url):
+    """STAGE 2 (Part 1): the talk map is fed per section. Stepping a VERSE -> HOOK fragment of a
+    pair-dealt song, the answer onsets that land INSIDE a sounding hook note (pairtime.py's ontop —
+    the number that follows Wim's stars) stay at the fitted floor in BOTH section types: the verse
+    bars converse B hook <-> B answer, the hook bars A hook <-> A answer, because Stage 1's per-step
+    swap puts the sounding pair in front of the fitter (ansFit) and the talk readers. A misfeed in
+    exactly one section type — the failure this gate exists to catch — would show as a pile of
+    inside-starts there (an unfitted pair runs 30-70% ontop at pattern level). Tolerance: one onset
+    per section (deal noise measured across 24 song-runs: verse max 1, hook max 0)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();revDeal(6121,PACK_BY['french']);stop();S.voxSilent=false;const o={};
+      o.deal=vlDealPair({});
+      const setup=()=>{vlTnOrder();const F=songOrder();S.mode='track';S.auto=true;S.songPos=0;S.blk=F[0];S.qBlk=null;S.visits={};S.plan=blockPlan(F[0],0);S.pbar=0;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1};
+      const cap=()=>{const keep={mt:MT};const rows=[];const d=sd();
+        MT=(p,t,m,len,vel)=>{for(const mm of Array.isArray(m)?m:[m])if(isFinite(mm))rows.push([p,Math.round((t-t0)/d),Math.round(mm),Math.max(1,Math.round(len/d))]);return keep.mt(p,t,m,len,vel)};
+        setup();start();const t0=S.nextT;
+        try{for(let s=0;s<256;s++){schedStep(S.nextT);S.nextT+=d}}finally{stop();MT=keep.mt;S.mode='walk'}
+        return rows};
+      cap(); /* warm-up: cold voicing memory differs (the Stage 1 render test's discipline) */
+      const rows=cap();
+      const ontop=(lo,hi)=>{const H=rows.filter(x=>x[0]==='lead'&&x[1]>=lo&&x[1]<hi),A=rows.filter(x=>x[0]==='hstr'&&x[1]>=lo&&x[1]<hi);
+        let on=0;for(const a of A)for(const h of H){if(a[1]>h[1]&&a[1]<h[1]+h[3]){on++;break}}
+        return{on,ans:A.length}};
+      o.verse=ontop(0,128);o.hook=ontop(128,256);
+      return o}''')
+    check(r['deal']['ok'], f"pair deal failed: {r['deal']}")
+    check(r['verse']['ans'] >= 2 and r['hook']['ans'] >= 2, f"too few answer onsets to judge: {r}")
+    check(r['verse']['on'] <= 1, f"verse (B pair) answers inside hook notes: {r['verse']}")
+    check(r['hook']['on'] <= 1, f"hook (A pair) answers inside hook notes: {r['hook']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def stage2_derivation_follows_the_pair(b, url):
+    """STAGE 2 (Part 2): a made-from-the-hook answer derives from the hook of ITS OWN layer.
+    On the base build, regen('hstr') read whichever hook was live: with split focuses (hook page
+    on B, answer page on A — the state a plain hook-card apply leaves behind, 46a-cards.js's
+    follow-the-hook regen) the A answer was silently re-derived from the B hook (measured 3/3
+    fromHook deals). vlDerive (50p) now runs every derivation with the lead swapped to the
+    answer's layer. This test deals until the A answer is a fromHook card, then checks both
+    mirror directions leave both answers byte-identical, and the correct-context regen still
+    reproduces the dealt B answer exactly (the derivation itself is untouched)."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={found:null};
+      const sig=pat=>pat.map(e=>e?JSON.stringify(e):'.').join('|');
+      for(const [sd,pk] of [[6121,'french'],[7231,'italo'],[4242,'munich'],[5151,'philly'],[987,'paris'],[3141,'cosmic'],[2024,'french'],[888,'italo']]){
+        revDeal(sd,PACK_BY[pk]);stop();
+        if(!vlDealPair({}).ok) continue;
+        const fh=(S.players.hstr.spec||{}).fromHook;
+        if(!fh) continue;
+        o.found={sd,pk,fh};
+        const sigA0=sig(S.players.hstr.pat),sigB0=sig(S.players.hstr.vLayer.pl.pat);
+        vlSetFocus('lead','B');vlSetFocus('hstr','B');regen('hstr');
+        o.correctStable=sig(S.players.hstr.pat)===sigB0;
+        vlSetFocus('hstr','A');regen('hstr');
+        o.aWrong=sig(S.players.hstr.pat)!==sigA0;
+        vlSetFocus('lead','A');vlSetFocus('hstr','B');regen('hstr');
+        o.bWrong=sig(S.players.hstr.pat)!==sigB0;
+        vlSetFocus('hstr','A');regen('hstr');
+        break;
+      }
+      return o}''')
+    check(r['found'], 'no fromHook pair deal found in eight seeds — the test exercised nothing')
+    check(r['correctStable'], f"the B-context regen no longer reproduces the dealt B answer: {r['found']}")
+    check(r['aWrong'] is False, f"the A answer moved under a B-live regen: {r['found']}")
+    check(r['bWrong'] is False, f"the B answer moved under an A-live regen: {r['found']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def stage2_vocal_floor_on_b_pair(b, url):
+    """STAGE 2 (Part 3): the vocal floor rules land on the B pair. A fake take (loud for the first
+    two bars of every four, silent for the rest — voxAct reads the real activity) is placed on
+    every block of a pair-dealt song. In the VERSE sections the B pair must obey the same floor
+    the A pair obeys in hook sections: no lead phrase may start under the singing vocal
+    (voxFloorRest's phrase rule, decided per sounding phrase), and the B answer posts ZERO notes
+    at singing steps (playStr rests the answer under the take). The take is never re-harmonised:
+    nothing in the floor machinery touches S.vox."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();revDeal(6121,PACK_BY['french']);stop();S.voxSilent=false;const o={};
+      o.deal=vlDealPair({});
+      const beat=60/S.bpm,cyc=16*beat,sr=ctx.sampleRate,buf=ctx.createBuffer(1,Math.ceil(cyc*sr),sr),ch=buf.getChannelData(0),stepSec=beat/4;
+      for(let i=0;i<ch.length;i++){const st=Math.floor(i/sr/stepSec)%64;ch[i]=st<32?0.3:0}
+      S.vox[0]={buf,name:'FAKE TAKE',liveEnd:0,liveT:0,liveRate:1,tune:0,stut:false,echo:false,loop:0,worn:0,nudge:0,lvl:1};
+      S.voxManual=[true];S.voxPlan=['every'];
+      const setup=()=>{vlTnOrder();const F=songOrder();S.mode='track';S.auto=true;S.songPos=0;S.blk=F[0];S.qBlk=null;S.visits={};S.plan=blockPlan(F[0],0);S.pbar=0;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1};
+      const cap=()=>{const keep={mt:MT};const rows=[];const d=sd();
+        MT=(p,t,m,len,vel)=>{const sg=voxSinging(t)?1:0;for(const mm of Array.isArray(m)?m:[m])if(isFinite(mm))rows.push([p,Math.round((t-t0)/d),sg]);return keep.mt(p,t,m,len,vel)};
+        setup();start();const t0=S.nextT;
+        try{for(let s=0;s<256;s++){schedStep(S.nextT);S.nextT+=d}}finally{stop();MT=keep.mt;S.mode='walk'}
+        return rows};
+      cap();
+      const rows=cap();
+      const sec=(lo,hi)=>{const L=rows.filter(x=>x[0]==='lead'&&x[1]>=lo&&x[1]<hi),Hs=rows.filter(x=>x[0]==='hstr'&&x[1]>=lo&&x[1]<hi);
+        /* phrases by the tracker's own definition: a new phrase starts after a >3-step gap
+           (the section start is a boundary). The phrase rule rests a whole phrase whose start
+           falls under the vocal, so a phrase START at a singing step is the violation. */
+        let phrases=0,bad=0,prev=-99;
+        for(const x of L){if(x[1]-prev>3){phrases++;if(x[2])bad++}prev=x[1]}
+        return{lead:L.length,hstr:Hs.length,phrases,bad,hSing:Hs.filter(x=>x[2]).length}};
+      o.verse=sec(0,128);o.hook=sec(128,256);
+      o.anySinging=rows.some(x=>x[2]);
+      return o}''')
+    check(r['deal']['ok'], f"pair deal failed: {r['deal']}")
+    check(r['anySinging'], 'the fake take never registered as singing — the test exercised nothing')
+    check(r['verse']['bad'] == 0, f"B lead phrases starting under the vocal in verse sections: {r['verse']}")
+    check(r['verse']['hSing'] == 0, f"B answer notes at singing steps in verse sections: {r['verse']}")
+    check(r['hook']['bad'] == 0, f"A lead phrases starting under the vocal in hook sections: {r['hook']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def shapefill_cache_never_saved(b, url):
     """SHAPE FILL CACHE (regression, 2026-12-22): the filler's memo is runtime-only state. It used to
     live on the lead player as a WeakMap (_sf); a snapshot serialised it as {} and the restored groove
@@ -8642,6 +8751,7 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'phase7_fast_step_changes', 'save_my_sound_roundtrip',
         'stage1_b_layer_roundtrip', 'stage1_switch_song_mode_only', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
+        'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved']
 
 

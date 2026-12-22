@@ -506,7 +506,7 @@ const GEN = {
   },
   hstr(seed, d, r) {
     if (spec('hstr') && spec('hstr').fromBass) return strFromBass(); /* v1.462 made from the bassline */
-    if (spec('hstr') && spec('hstr').fromHook) return strFromHook(spec('hstr').fromHook, r, spec('hstr').space); /* made from the hook */
+    if (spec('hstr') && spec('hstr').fromHook) return strFromHookOwn(spec('hstr').fromHook, r, spec('hstr').space); /* made from the hook (its own layer's hook, stage 2) */
     {
       const so = spec('hstr');
       if (so && so.ownEv) {
@@ -1575,7 +1575,7 @@ function makeB(p) {
   /* THE ANSWER STEP (24b-talk.js): bars 5-8 of an answer card end differently from bars 1-4 (home, not open) */
   const ansB = p === 'hstr' && P.spec && ANS_HALF.includes(P.spec.fromHook) && S.players.lead;
   if (ansB && S.players.lead.pat)
-    return strFromHook(P.spec.fromHook, rng(P.rs), P.spec.space, 'B');
+    return strFromHookOwn(P.spec.fromHook, rng(P.rs), P.spec.space, 'B');
   if (B_LIFT[p] && P.pat && P.pat.length) return B_LIFT[p](P.pat, lift, S.bSeed || 0);
   if (p === 'lead' || p === 'hstr') return P.pat;
   const dens = clamp(P.dens + (p === 'perc' ? 0.15 : p === 'drums' ? 0.08 : 0), 0, 1);
@@ -2081,6 +2081,12 @@ function strClassic(st, r) {
 function hookOcc() {
   return talkOcc('lead'); /* the talk map (24b-talk.js): one reading of who speaks where */
 }
+/* STAGE 2: every derivation of a made-from-the-hook answer goes through the pair's own hook
+   (50p-vlayer.js vlDerive: the lead layer that belongs to the answer's layer). Without B
+   layers vlDerive is not there / does nothing, and this is strFromHook on the live hook,
+   exactly as before. */
+const strFromHookOwn = (kind, r, space, half) =>
+  typeof vlDerive === 'function' ? vlDerive(() => strFromHook(kind, r, space, half)) : strFromHook(kind, r, space, half);
 function strFromHook(kind, r, space, half, opt) {
   /* half: 'B' = the version bars 5-8 play (makeB); opt.notes caps an answer phrase (HOLDS, THEN ANSWERS) */
   const o = hookOcc(),

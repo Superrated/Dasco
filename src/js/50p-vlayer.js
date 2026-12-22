@@ -564,6 +564,36 @@ function vlTnSetup(x) {
     S.vGhost = side ? 'on' : null;
   } else if (x.variant === 'distance') {
     vlDealPair({ mode: side ? 'new' : 'variation' });
+  } else if (x.variant === 'talkspace') {
+    /* STAGE 2: the talk lane's spacing, dealt on the verse pair. The B hook is pair-dealt as
+       usual; the B answer is then re-made as the talk lane's own answer card (made from the
+       B hook, strCardSide's synthetic-spec pattern) with this side's spacing, inside the
+       both-pair context so the derivation reads the B hook. The A pair keeps its own deal:
+       the spacing lives on the B spec, and the per-step swap feeds it to the talk readers
+       in verse bars only. */
+    vlDealPair({});
+    const sp = x.spaces[TN && TN.side ? 1 : 0];
+    vlWithB('lead', () =>
+      vlWithB('hstr', () => {
+        const P = S.players.hstr;
+        P.spec = { fromHook: 'answer', space: sp };
+        P.kept = false;
+        P.mor = null;
+        P.rs = 20261222;
+        dropCache('hstr');
+        regen('hstr');
+      })
+    );
+  } else if (x.variant === 'voxfloor') {
+    /* STAGE 2: the verse vocal. The pair is dealt; on the RESTS side the B answer's layer is
+       muted, so Odette rests for the whole verse and answers only when the hook (A) arrives.
+       On the GAPS side she plays her floor behaviour under the take. The take itself is the
+       player's own pad (tnSetup un-silences the pads for this variant). */
+    vlDealPair({});
+    if (!side)
+      vlWithB('hstr', () => {
+        S.players.hstr.mute = true;
+      });
   } else {
     /* hook arrival: one side with the verse pair, one without */
     if (side) vlDealPair({});
@@ -664,4 +694,16 @@ function vlWithFocus(p, foc, fn) {
   } finally {
     vlSwap(p);
   }
+}
+/* STAGE 2 — the derivation follows the pair. A made-from-the-hook answer is derived from
+   the hook of the layer the ANSWER belongs to: strFromHook reads the live lead, so a plain
+   regen('hstr') with split focuses (the answer on B, the hook page left on A — or a new
+   hook card applied on the B page, whose follow-the-hook regen at 46a-cards.js then ran
+   with the B hook live over the A answer) derived the live answer from the WRONG hook and
+   stored it in its layer (measured on the base: the A answer changed under a B-live regen
+   in 3/3 fromHook deals). vlDerive runs a derivation with the lead swapped to the answer's
+   own layer; with no B layers, or matching focuses, it is the live hook exactly as before.
+   The pair deal's own vlWithB('lead') wrapper now simply agrees with it. */
+function vlDerive(fn) {
+  return vlWithFocus('lead', vlFocus('hstr'), fn);
 }
