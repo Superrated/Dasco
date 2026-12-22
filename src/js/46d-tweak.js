@@ -309,7 +309,12 @@ function knobsFor(p) {
       v => {
         if (v >= 0.25) {
           if (air() <= 0) {
+            /* the refusal must land where the finger is: the Sergeant line alone was not
+               enough — the switch's own click handler speaks the generic knob line right
+               after this and overwrites it, so the tap looked unanswered (test drive,
+               2026-12-22). The toast is the fixed spot and survives. */
             sgtSay('No gaps in this hook — an arp on top would have nowhere to play.');
+            toast('No gaps in this hook — an arp on top would have nowhere to play.');
             return;
           }
           put({ on: 1, v: vals() });

@@ -73,8 +73,8 @@ function tileSky(k, at, cls, plan) {
   let svg = '<svg viewBox="0 0 80 30" preserveAspectRatio="none" aria-hidden="true">';
   P.forEach((b, i) => {
     const base = Math.min(5, b.parts.length),
-      hk = b.hook ? 1 : 0,
-      st = b.strings ? 1 : 0,
+      hk = b.hook || b.vLead ? 1 : 0,
+      st = b.strings || b.vAns ? 1 : 0,
       unit = 30 / 7.4,
       x = (i * 10 + 1.5).toFixed(1);
     let y = 30;
@@ -232,8 +232,11 @@ function songTilesBuild() {
     /* v1.847 plain words instead of 'level A..D' (Wim's app review: the card text was technical) */
     if (P && P.length && P[0].lvl) say = { A: 'soft', B: 'warmer', C: 'stronger', D: 'full power' }[P[0].lvl] || '';
     if (P && P.length) {
-      const hk = P.filter(x => x.hook).length,
-        st = P.filter(x => x.strings).length,
+      /* a verse bar's B hook / B answer are stamped vLead / vAns (vlStamp, 50p-vlayer.js) and the
+         sequencer sounds them on exactly those flags (50-sequencer.js) — the tile reads the same
+         flags the player does, or a VERSE B tile could never say its hook plays */
+      const hk = P.filter(x => x.hook || x.vLead).length,
+        st = P.filter(x => x.strings || x.vAns).length,
         full = P.reduce((a, x) => a + x.parts.length, 0) / P.length;
       const what =
         hk >= 6 && st >= 6
@@ -331,9 +334,9 @@ function tileParts(k) {
   const any = f => !!(P && P.some(f));
   return TILE_L.filter(([q]) =>
     q === 'lead'
-      ? any(b => b.hook)
+      ? any(b => b.hook || b.vLead)
       : q === 'hstr'
-        ? any(b => b.strings)
+        ? any(b => b.strings || b.vAns)
         : q === 'smp'
           ? any(b => b.smp) && typeof smpOn === 'function' && !!SMP
           : q === 'vox'

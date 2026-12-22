@@ -81,6 +81,7 @@ function finish() {
       () => {
         ov.hidden = true;
         S.plan = null;
+        if (typeof landQueuedCard === 'function') landQueuedCard(); /* a pick still waiting for its bar line lands before the song reads the band */
         enterTrack();
         sizeLater();
       },

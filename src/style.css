@@ -1081,8 +1081,10 @@ input[type='range'] {
 }
 #wvl .vlstate {
   font-size: var(--t-s);
-  color: var(--floor);
-  opacity: 0.85;
+  /* the state line was painted in --floor — the background colour itself — so it sat between
+     the buttons as a faint ghost, half-unreadable (test drive, 2026-12-22). --dim is the app's
+     muted-text colour, made for lines like this. */
+  color: var(--dim);
   flex: 1;
   min-width: 120px;
 }

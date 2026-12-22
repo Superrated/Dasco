@@ -241,7 +241,10 @@ function smpTop(p) {
     order.forEach((i, rank) => {
       const c = C[i];
       const b = el('button', 'ksmp cand' + (DIG.ci === i ? ' on' : '')),
-        m = el('span', 'fitm');
+        m = el('span', 'fitm'),
+        /* the spoken word is capped by the weakest aspect (fitCapOf, 49b): word, colour and
+           aria all read the same capped value, so none of them can praise what a bar condemns */
+        fw = fitCapOf(c.fit);
       [
         ['TEMPO', c.fit.tempo],
         ['KEY', c.fit.key],
@@ -260,14 +263,14 @@ function smpTop(p) {
         m,
         el(
           'em',
-          'fitw ' + (c.fit.all >= 0.72 ? 'g' : c.fit.all >= 0.5 ? 'o' : 'l'),
-          (rank === 0 ? '★ ' : '') + ['1ST · ', '2ND · ', '3RD · '][rank] + fitWord(c.fit.all)
+          'fitw ' + (fw >= 0.72 ? 'g' : fw >= 0.5 ? 'o' : 'l'),
+          (rank === 0 ? '★ ' : '') + ['1ST · ', '2ND · ', '3RD · '][rank] + fitWord(fw)
         ),
         el('small', 'fitwhy', fitWhy(c.fit))
       );
       b.setAttribute(
         'aria-label',
-        c.name + ', ' + ['first', 'second', 'third'][rank] + ' of three, ' + fitWord(c.fit.all).toLowerCase()
+        c.name + ', ' + ['first', 'second', 'third'][rank] + ' of three, ' + fitWord(fw).toLowerCase()
       );
       b.addEventListener('click', () => {
         ensureAudio();

@@ -158,8 +158,10 @@ function wire() {
       goStep(S.walk.step || 0);
       refresh();
       sizeLater();
-    } else if (m === 'track') enterTrack();
-    else menuSheet();
+    } else if (m === 'track') {
+      if (typeof landQueuedCard === 'function') landQueuedCard(); /* a pick still waiting for its bar line lands before the song reads the band */
+      enterTrack();
+    } else menuSheet();
   }); /* v1.0: MENU opens the menu */
 
   $('#bNew').addEventListener('click', () => newGrooveAsk());

@@ -8973,6 +8973,187 @@ async def stage3_dealer_fences(b, url):
           f"a suppressed pair deal still wrote a B arp top: {r['bSupp']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+@test
+async def fixbatch_roundtrip_sound_knobs_tiles(b, url):
+    """FIX BATCH (test drive, 2026-12-22): a save -> load round trip keeps the picked bass sound and the
+    FILTER knob, the B hook's own sound (set on the focused B layer) and A's sound — and the VERSE B
+    tile names its hook. The tile's line and part letters read the same vLead / vAns flags the
+    sequencer sounds; before the fix they counted only hook / strings, so a verse tile could never
+    say its hook plays, before OR after saving (the B state itself always survived — the tile was
+    recomputed wrong, in every state). The sound/knob assertions passed on the base build too (the
+    reported loss did not reproduce there — every load path carried the vLayer sound slot); the
+    tile assertions fail on it."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      revDeal(6121,PACK_BY['philly']);stop();
+      o.deal=vlDealPair({arpTop:false}).ok;
+      setSnd('bass','slap');S.lpf.bass=4800;applySounds();
+      vlSetFocus('lead','B');setSnd('lead','dxstrings');vlSetFocus('lead','A');
+      o.aSndBefore=sndId('lead');
+      crateSave('fixbatch');const e=crateList().find(x=>x.name==='fixbatch');
+      revDeal(333,PACK_BY['italo']);stop();setSnd('bass','moog');
+      groovePreview(e);grooveOpen(e);await w(150);stop();
+      o.snd=sndId('bass');o.lpf=S.lpf.bass;o.vl=vlOn('lead')&&vlOn('hstr');
+      o.bSndAfter=vlWithB('lead',()=>sndId('lead'));o.aSndAfter=sndId('lead');
+      enterTrack();songTilesBuild();await w(80);
+      const kB=BLOCKS.findIndex(x=>x.id==='grvB');
+      const t=[...document.querySelectorAll('#blocks .blk')].find(x=>+x.dataset.k===kB);
+      o.say=t?t.querySelector('.blksay').textContent:null;
+      o.letters=t?[...t.querySelectorAll('.bp i')].map(i=>i.textContent):[];
+      return o}''')
+    check(r['deal'], f"the pair deal failed on the seeded groove: {r}")
+    check(r['snd'] == 'slap' and r['lpf'] == 4800, f"the round trip lost the sound or the knob: {r}")
+    check(r['vl'], f"the round trip lost the B layers: {r}")
+    check(r['bSndAfter'] == 'dxstrings' and r['aSndAfter'] == r['aSndBefore'],
+          f"the round trip lost a layer's sound: B {r['bSndAfter']} A {r['aSndAfter']} (was {r['aSndBefore']})")
+    check(r['say'] and ('hook plays' in r['say'] or 'hook + strings' in r['say']),
+          f"the VERSE B tile does not name its hook: {r['say']}")
+    check('H' in r['letters'] and 'A' in r['letters'], f"the VERSE B tile's part letters miss the pair: {r['letters']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def fixbatch_ab_row_queued_pick_and_outline(b, url):
+    """FIX BATCH (test drive, 2026-12-22), the A|B row on Lola's page: (a) the row's state line is
+    painted in the app's muted-text colour — it was var(--floor), the background colour itself, so
+    the line sat between the buttons as a faint ghost; (b) a hook picked while the music plays is
+    only QUEUED for the bar line, and neither going to the song nor the pair deal landed it — the
+    deal answered 'no A hook yet' over a picked hook; the deal now lands the queue first;
+    (c) in B focus the hand is still A's deal, so B's own card (dealt by the pair deal, never in a
+    hand) wore no outline — the live layer's card now joins the hand, like the key step's own card;
+    (d) the tweak page is cached by part + step, which a focus swap does not change, so the page
+    kept showing the layer just left (its card and sound) under the newly lit tab — a swap now
+    invalidates the cache; (e) the A CHANGED signature included S.walk.cur's title, session state
+    that never travels with the groove, so a fresh-session load flagged an untouched A — the
+    signature is built from the saved layer alone, and a load lands on A (by design) while the
+    verses still play B."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      revDeal(6121,PACK_BY['french']);stop();
+      o.deal=vlDealPair({arpTop:false}).ok;
+      S.mode='walk';goStep(WALK.indexOf('lead'));refresh();await w(120);
+      const stEl=document.querySelector('#wvl .vlstate');
+      o.vlColor=stEl?getComputedStyle(stEl).color:null;
+      /* (c) B focus: B's card wears the outline */
+      vlSetFocus('lead','B');await w(150);
+      o.bCur=(S.walk.cur.lead||{}).title||null;
+      o.bCurDisp=o.bCur?dispName(o.bCur):null;
+      o.onTitles=[...document.querySelectorAll('#wcards .wcard.on')].map(x=>x.querySelector('b').textContent.replace(/^★ /,''));
+      vlSetFocus('lead','A');await w(80);
+      /* (d) the tweak page follows a focus swap */
+      vlSetFocus('lead','B');setSnd('lead','dxstrings');vlSetFocus('lead','A');setSnd('lead','kalimba');
+      S.wTweak=true;refreshWalk();await w(120);
+      vlSetFocus('lead','B');await w(120);
+      o.panelB=document.querySelector('#wknobs').textContent.replace(/\\s+/g,' ');
+      vlSetFocus('lead','A');await w(120);
+      o.panelA=document.querySelector('#wknobs').textContent.replace(/\\s+/g,' ');
+      S.wTweak=false;
+      /* (b) a queued pick lands for the pair deal */
+      revDeal(5151,PACK_BY['italo']);stop();
+      S.players.lead.spec=null;S.players.lead.pat=[];S.walk.cur.lead=null;S.qCard=null;S.walk.cards={};
+      setPack('philly',true);S.mode='walk';goStep(WALK.indexOf('lead'));await w(100);
+      const c=S.walk.cards.lead.find(x=>!x.mine&&!x.loop);
+      start();await w(100);pickCard(c);o.queued=!!S.qCard;o.picked=c.title;stop();
+      const rep=vlDealPair({arpTop:false});
+      o.why=rep.why||null;o.specAfter=!!S.players.lead.spec;o.curAfter=(S.walk.cur.lead||{}).title||null;
+      /* (e) a pair groove saved for the fresh-session load below */
+      revDeal(6121,PACK_BY['french']);stop();
+      o.dealE=vlDealPair({arpTop:false}).ok;
+      if(o.dealE)crateSave('fixbatch ab');
+      return o}''')
+    check(r['deal'], f"the pair deal failed on the seeded groove: {r}")
+    check(r['vlColor'] == 'rgb(191, 174, 154)', f"the A|B state line is not painted in --dim: {r['vlColor']}")
+    check(r['bCur'] and (r['bCur'] in r['onTitles'] or r['bCurDisp'] in r['onTitles']),
+          f"no card wears the outline in B focus (B is {r['bCur']}): {r['onTitles']}")
+    check('FM STRINGS' in r['panelB'] and 'KALIMBA' not in r['panelB'],
+          f"the tweak page did not follow the swap to B: {r['panelB'][:140]}")
+    check('KALIMBA' in r['panelA'] and 'FM STRINGS' not in r['panelA'],
+          f"the tweak page did not follow the swap back to A: {r['panelA'][:140]}")
+    check(r['queued'], f"the premise failed — the pick was not queued: {r}")
+    check(r['specAfter'] and r['curAfter'] == r['picked'] and r['why'] != 'no A hook yet',
+          f"the queued pick never landed for the pair deal: {r}")
+    check(r['dealE'], f"the fresh-session premise deal failed: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    # (e) reload the page (a fresh session: the walk is empty) and load the saved pair groove
+    await pg.reload(); await pg.wait_for_timeout(700)
+    r2 = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      const L=crateList(),ix=L.findIndex(x=>x.name==='fixbatch ab');
+      o.found=ix>=0;
+      if(ix>=0){crateLoad(ix);await w(150);stop();}
+      o.changedLead=vlAChanged('lead');o.changedHstr=vlAChanged('hstr');o.focus=vlFocus('lead');
+      return o}''')
+    check(r2['found'], 'the saved pair groove is not in the crate after a reload')
+    check(r2['changedLead'] is False and r2['changedHstr'] is False,
+          f"a fresh-session load flags an untouched A as changed: {r2}")
+    check(r2['focus'] == 'A', f"a load must land on A (the verses still play B): {r2}")
+    check(not pg.errs, f'page errors after reload: {pg.errs[:3]}')
+
+@test
+async def fixbatch_arptop_refusal_toast(b, url):
+    """FIX BATCH (test drive, 2026-12-22): on a hook with no gaps, tapping the ARP ON TOP switch
+    refused in the Sergeant line only — and the switch's own click handler overwrote that line
+    with the generic knob line in the same tap, so the tap looked unanswered. The refusal now
+    also lands at the fixed toast spot, in the same words. When it refuses is unchanged."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={tries:0};
+      const cfg=arpTopCfgOf({v:[2,1,1,0,0,2]});
+      let ok=false;
+      for(let i=0;i<60&&!ok;i++){o.tries++;for(const p of ['drums','bass','keys','chank','lead','hstr'])applyCard(dealPass(p)[0]);
+        if(hookKind()!=='arp'&&arpTopAirCount(cfg)<=0)ok=true;}
+      o.found=ok;stop();
+      S.mode='walk';S.wTweak=true;S.kPg=S.kPg||{};S.kPg.lead='top';
+      goStep(WALK.indexOf('lead'));drawKnobs('lead');await w(120);
+      const sw=[...document.querySelectorAll('#wknobs .knob.sw')].find(x=>x.textContent.includes('ARP ON TOP'));
+      o.hasSw=!!sw;
+      if(sw){sw.querySelector('.swbox').click();await w(150);}
+      o.toast=document.querySelector('#toast').textContent;
+      o.on=!!(S.players.lead.spec&&S.players.lead.spec.arpTop&&S.players.lead.spec.arpTop.on);
+      return o}''')
+    check(r['found'], f"no no-gap melodic hook dealt in 60 tries: {r}")
+    check(r['hasSw'], f"the ARP ON TOP switch is not on its page: {r}")
+    check('No gaps in this hook' in (r['toast'] or ''), f"the refusal never reached the toast: {r['toast']!r}")
+    check(r['on'] is False, f"the switch turned on over a hook with no gaps: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def fixbatch_dig_words_back_strip(b, url):
+    """FIX BATCH (test drive, 2026-12-22), SAMPLE IT -> DIG: (a) a cut's fit word may not outrun its
+    weakest aspect — fit.all (a weighted mean) read GOOD FIT beside a KEY 37% bar and a 'key far
+    off' reason; the word is capped by the worst of tempo/key/groove; (b) BACK on the dig pick
+    page walked straight out of the step to VOCALS — it now leaves the pick page to the SAMPLE IT
+    home first, like every other sub-view's BACK; (c) digShow turns the loop on and gives it its
+    role before any KEEP (the audition), and the step strip / layer tiles claimed 'replaced by
+    the sample loop' from that — no claim stands while the cuts are still being chosen, and the
+    claim returns the moment KEEP lands."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      o.wordFar=fitWordOf({tempo:1,key:0.37,groove:0.9,all:0.71});
+      o.wordOld=fitWord(0.71); /* the premise: the uncapped mean called this very cut GOOD FIT */
+      o.wordGood=fitWordOf({tempo:0.9,key:0.9,groove:0.9,all:0.9});
+      o.wordMid=fitWordOf({tempo:0.9,key:0.8,groove:0.62,all:0.78});
+      /* (b) BACK out of the pick page */
+      S.mode='walk';goStep(WALK.indexOf('sample'));await w(80);
+      S.smpPicking=true;S.smpSoloWas=false;S.smpSolo=true;
+      document.querySelector('#wback').click();await w(80);
+      o.backStep=WALK[S.walk.step];o.backPicking=S.smpPicking;o.backView=S.smpView;
+      /* (c) the strip's claim, fenced while choosing */
+      SMP={from:'rec'};S.smp.on=true;S.smpSolo=false;S.walk.smpOk=true;smpMixSet('lead');
+      const leadBtn=()=>[...document.querySelector('#wsteps').children][WALK.indexOf('lead')];
+      S.smpPicking=true;markSwap();
+      o.claimPicking={cls:leadBtn().classList.contains('swapped'),title:leadBtn().title};
+      S.smpPicking=false;markSwap();
+      o.claimKept={cls:leadBtn().classList.contains('swapped'),title:leadBtn().title};
+      return o}''')
+    check(r['wordFar'] == 'LOOSE FIT', f"a key-far cut still reads {r['wordFar']}")
+    check(r['wordOld'] == 'GOOD FIT', f"the premise changed — the uncapped mean no longer says GOOD FIT: {r['wordOld']}")
+    check(r['wordGood'] == 'GREAT FIT' and r['wordMid'] == 'GOOD FIT', f"honest cuts mislabelled: {r}")
+    check(r['backStep'] == 'sample' and r['backPicking'] is False and r['backView'] == 'get',
+          f"BACK out of the pick page went wrong: {r}")
+    check(r['claimPicking']['cls'] is False and r['claimPicking']['title'] != 'Replaced by the sample loop',
+          f"the strip claims a replacement before KEEP: {r['claimPicking']}")
+    check(r['claimKept']['cls'] is True and r['claimKept']['title'] == 'Replaced by the sample loop',
+          f"the kept claim is gone: {r['claimKept']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
 # --core: the fast set that guards what a user touches (start, walk, saving, layout, export, level, editor copy,
 # TODAY, dealing). ~2 minutes instead of ~15 for all. Run it before every push; add named tests for what you changed.
 CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload', 'every_setting_is_saved_or_session',
@@ -8987,7 +9168,9 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',
-        'stage3_dealer_fences']
+        'stage3_dealer_fences',
+        'fixbatch_roundtrip_sound_knobs_tiles', 'fixbatch_ab_row_queued_pick_and_outline',
+        'fixbatch_arptop_refusal_toast', 'fixbatch_dig_words_back_strip']
 
 
 def changed_names(base='origin/main'):

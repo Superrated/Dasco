@@ -11,9 +11,12 @@ function stepFade() {
   if (L) L.hidden = !st.classList.contains('fl');
   if (R) R.hidden = !st.classList.contains('fr');
 }
-/* v0.202: the part a loop replaces is crossed out in the step tabs, with a LOOP badge */
+/* v0.202: the part a loop replaces is crossed out in the step tabs, with a LOOP badge.
+   While a fresh dig's cuts are still being chosen (smpPicking) the loop is only auditioning —
+   digShow turns it on and gives it its role before any KEEP, so nothing here may claim a part
+   is replaced until KEEP lands (test drive, 2026-12-22) */
 function markSwap() {
-  const on0 = typeof smpOn === 'function' && smpOn();
+  const on0 = typeof smpOn === 'function' && smpOn() && !S.smpPicking;
   [...$('#wsteps').children].forEach((b, k) => {
     const on = on0 && PL.includes(WALK[k]) && !smpPartOn(WALK[k]);
     b.classList.toggle('swapped', on);
@@ -181,7 +184,8 @@ function layerSheet() {
     );
     const g = el('div', 'lgrid');
     WALK.forEach((p, i) => {
-      const swapped = typeof smpOn === 'function' && smpOn() && PL.includes(p) && !smpPartOn(p),
+      const swapped =
+          typeof smpOn === 'function' && smpOn() && !S.smpPicking && PL.includes(p) && !smpPartOn(p) /* !smpPicking: no "replaced" claim before KEEP (see markSwap) */,
         t = el('button', 'ltile' + (i === S.walk.step ? ' on' : '') + (swapped ? ' swapped' : ''));
       t.style.setProperty('--c', COL[p] || COL.vox);
       t.append(
@@ -331,6 +335,16 @@ function buildWalk() {
   });
   $('#wback').addEventListener('click', () => {
     const p = WALK[S.walk.step];
+    /* a fresh dig's pick page is a room inside SAMPLE IT: BACK leaves the room first (back to
+       the SAMPLE IT home, solo handed back as KEEP would) and only a second BACK leaves the
+       step — it used to walk straight out to VOCALS (test drive, 2026-12-22) */
+    if (p === 'sample' && S.smpPicking) {
+      S.smpPicking = false;
+      S.smpSolo = !!S.smpSoloWas;
+      S.smpView = 'get';
+      drawKnobs(p);
+      return;
+    }
     if (S.wTweak && p !== 'vox' && p !== 'feel' && p !== 'sample') {
       S.wTweak = false;
       refreshWalk();
@@ -420,19 +434,24 @@ function dealFor(p) {
   return c;
 }
 /* v1.0: in BUILD the sample loop joins like any layer: only once you have reached SAMPLE IT */
+/* v1.898 UI pass A1: a card picked a moment ago waits for the bar line; leaving the layer now lands it first, so the
+   pick is not lost (and pickCommit below sees it as the card you kept). The same landing belongs to every
+   other way out that goes on to READ the pick — going to the song (the SONG tab, TO SONG) and the verse-pair
+   deal: song mode never lands the queue (the sequencer's landing is fenced to groove bars), so a hook picked
+   while the music played could sit unapplied and the pair deal answered "no A hook yet" (test drive, 2026-12-22) */
+function landQueuedCard() {
+  if (!S.qCard) return;
+  const qc = S.qCard;
+  S.qCard = null;
+  try {
+    applyCard(qc);
+  } catch (e) {
+    quiet(e);
+  }
+}
 function goStep(i) {
   nextGlow(false);
-  /* v1.898 UI pass A1: a card picked a moment ago waits for the bar line; leaving the layer now lands it first, so the
-     pick is not lost (and pickCommit below sees it as the card you kept) */
-  if (S.qCard) {
-    const qc = S.qCard;
-    S.qCard = null;
-    try {
-      applyCard(qc);
-    } catch (e) {
-      quiet(e);
-    }
-  }
+  landQueuedCard();
   try {
     pickCommit(); /* v1.719 the card you leave a layer with is the one you kept */
   } catch (e) {
@@ -778,6 +797,21 @@ function refreshWalkNow() {
     } else {
       if (!S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
       if (p === 'key' && !S.walk.cards.key.some(c => c.own)) S.walk.cards.key.push(ownKeyCard());
+      /* STAGE 1 follow-up (test drive, 2026-12-22): in B focus the hand is still A's deal, and the outline
+         test below compares B's current card against it — a verse card dealt by the pair deal was never in
+         any hand, so no card wore the outline and the page seemed to have no pick. Like the key step's own
+         card above, the live layer's card joins the hand when it is missing, so B's pick is marked too. */
+      if (
+        (p === 'lead' || p === 'hstr') &&
+        typeof vlFocus === 'function' &&
+        vlFocus(p) === 'B' &&
+        S.walk.cur[p] &&
+        !S.walk.cards[p].some(c => {
+          const cur = S.walk.cur[p];
+          return cur.mine ? c.mine && c.mn === cur.mn : !c.mine && c.title === cur.title && c.sub === cur.sub && c.rs === cur.rs;
+        })
+      )
+        S.walk.cards[p].push(S.walk.cur[p]);
       /* v1.855 card faces read dispName (no database numbers) — unless two cards in THIS deal
          would read the same without their numbers; telling the deal apart wins, they keep them */
       const dispTitles = S.walk.cards[p].map(c => dispName(c.title)),

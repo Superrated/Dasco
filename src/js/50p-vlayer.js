@@ -118,6 +118,13 @@ function vlWithB(p, fn) {
     vlSwap(p);
   }
 }
+/* the tweak page is cached by part + step (the #wknobs dataset key in refreshWalkNow), which
+   a focus swap does not change — invalidate it, or the page keeps showing the layer just left
+   (its card and its sound) under the newly lit tab (test drive, 2026-12-22) */
+function vlKnobsInvalidate() {
+  const kb = typeof document !== 'undefined' && document.querySelector('#wknobs');
+  if (kb) kb.dataset.k = '';
+}
 /* the switch itself: focus A or B for editing. B must exist. Playback is unaffected (it swaps
    per bar on its own); this only chooses which layer the pages show. */
 function vlSetFocus(p, f) {
@@ -127,6 +134,7 @@ function vlSetFocus(p, f) {
   if (vlSwap(p)) {
     S.vFocus = S.vFocus || {};
     S.vFocus[p] = f;
+    vlKnobsInvalidate();
     /* a kept vocal keeps the floor rules per layer; the talk map is fed per section at plan
        time, so nothing else moves: the pages simply show the other layer now */
     try {
@@ -160,6 +168,7 @@ function vlOff(p) {
   if (S.players[p].vMeta) delete S.players[p].vMeta.stB;
   S.vFocus = S.vFocus || {};
   S.vFocus[p] = 'A';
+  vlKnobsInvalidate(); /* the page may be showing the B layer that just went away */
   S.plan = null;
   try {
     buildBlocks();
@@ -274,6 +283,10 @@ function vlPutAnswerFor() {
    (no candidate under both ceilings) nothing is installed and report.ok is false. */
 function vlDealPair(opts) {
   opts = opts || {};
+  /* a hook picked a moment ago may still be waiting for its bar line (it only queues while
+     the music plays) — land it first, or the deal judges a hook the player never picked and
+     answers "no A hook yet" over a hook that is sitting right there (test drive, 2026-12-22) */
+  if (typeof landQueuedCard === 'function') landQueuedCard();
   const rep = { ok: false };
   if (!S.players.lead.spec || !(S.players.lead.pat || []).length) {
     rep.why = 'no A hook yet';
@@ -404,12 +417,16 @@ function vlDealPair(opts) {
   return { ok: true, peakA, peakB: best.peakB, sim: best.sim, densA, densB: best.densB, pair: best.pair, title: best.c.title };
 }
 /* a light signature of A's figure, so a later A change can be flagged against the B deal
-   (design open call: flag it and offer a re-deal — never auto-fix) */
+   (design open call: flag it and offer a re-deal — never auto-fix). Built ONLY from what a
+   save carries — the layer's own spec and pattern. It used to include S.walk.cur's title,
+   but the walk is session state that never travels with the groove, so after a load in a
+   fresh session the title was missing and the flag fired on an A nobody had touched
+   (test drive, 2026-12-22: the banner was back after reload behind a fresh NEW PAIR) */
 function vlASig(p) {
   const P = S.players[p];
   if (!P) return '';
   const pay = vlFocus(p) === 'B' && P.vLayer ? P.vLayer : vlGrab(p);
-  return JSON.stringify([pay.pl.spec, (pay.pl.pat || []).length, pay.cur && pay.cur.title]);
+  return JSON.stringify([pay.pl.spec, (pay.pl.pat || []).length, pay.pl.rs || 0]);
 }
 const vlAChanged = p => vlOn(p) && S.players[p].vMeta && S.players[p].vMeta.aSig && S.players[p].vMeta.aSig !== vlASig(p);
 /* re-deal B for one pair part (the pair deal always deals both: they are one conversation) */

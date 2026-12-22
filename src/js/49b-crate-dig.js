@@ -112,6 +112,12 @@ function vocalSpot(buf, N, bpm) {
    Each candidate carries three scores from 0 to 1: tempo (how little it must be stretched), key (how little it must be shifted,
    measured on its own two bars) and groove (how firmly its hits sit on the beat). */
 const fitWord = f => (f >= 0.72 ? 'GREAT FIT' : f >= 0.5 ? 'GOOD FIT' : 'LOOSE FIT');
+/* the word on a cut may not outrun its weakest measured aspect: the weighted fit.all let a cut
+   read GOOD FIT beside a KEY 37% bar and a "key far off" reason (test drive, 2026-12-22) — the
+   bars and fitWhy already told the truth, so the word is capped by the worst of the three.
+   Ranking still uses fit.all; only the spoken word is fenced. */
+const fitCapOf = f => Math.min(f.all || 0, f.tempo || 0, f.key || 0, f.groove || 0);
+const fitWordOf = f => fitWord(fitCapOf(f));
 /* UI audit Phase 7 (§33): the three cuts are ranked by fit and each says WHY in a few words —
    its strongest and its weakest measured aspect, in the same plain bands as the fit bars */
 const fitWhy = f => {
