@@ -1049,7 +1049,7 @@ input[type='range'] {
   border-radius: 50%;
   background: var(--gold);
 }
-/* STAGE 1 B LAYERS: the A | B (VERSE) switch row on Lola's and Odette's pages (song mode only) */
+/* A/B PATTERNS: the PATTERN B bar on the walk screens, while pattern B is open (50p-vlayer.js) */
 #wvl {
   display: flex;
   gap: 8px;
@@ -1078,6 +1078,26 @@ input[type='range'] {
   background: var(--c, var(--gold));
   color: var(--ink);
   font-weight: 700;
+}
+#wvl .vlseg .vllab {
+  background: var(--c, var(--gold));
+  color: var(--ink);
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: var(--r-m);
+  font-size: var(--t-s);
+}
+/* A/B PATTERNS: the song board's PATTERN panel (50p-vlayer.js pbPanelDraw) */
+#patPanel {
+  padding: 8px 2px 2px;
+}
+#patPanel[hidden] {
+  display: none;
+}
+#patPanel .pbstate {
+  font-size: var(--t-s);
+  color: var(--dim);
+  margin: 2px 0 6px;
 }
 #wvl .vlstate {
   font-size: var(--t-s);

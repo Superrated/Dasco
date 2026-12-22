@@ -200,6 +200,7 @@ let tileTapAt = 0,
 function songTilesBuild() {
   const g = $('#blocks');
   if (!g) return;
+  if (typeof pbPanelDraw === 'function') pbPanelDraw(); /* A/B PATTERNS: the pattern panel rides the board's build */
   g.textContent = '';
   const runs = songRuns(),
     names = runNames(runs),

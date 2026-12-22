@@ -324,7 +324,7 @@ function arpTopAirCount(cfg) {
   try {
     const lp = patFor('lead', 'A'),
       ap = patFor('hstr', 'A');
-    const sig = JSON.stringify([cfg.ord, cfg.rhy, cfg.rng, cfg.phr, cfg.gate, cfg.tones]) + '|' + (typeof vlFocus === 'function' ? vlFocus('lead') : 'A');
+    const sig = JSON.stringify([cfg.ord, cfg.rhy, cfg.rng, cfg.phr, cfg.gate, cfg.tones]) + '|' + (typeof pbCtx === 'function' ? pbCtx() : 'A');
     if (ARPTOP_AIR && ARPTOP_AIR.lp === lp && ARPTOP_AIR.ap === ap && ARPTOP_AIR.sig === sig) return ARPTOP_AIR.n;
     let n = 0,
       nBase = 0,

@@ -1211,10 +1211,10 @@ function tileEditor(box) {
       opts.append(x);
     });
     box.append(opts);
-    /* STAGE 1 B LAYERS: a verse tile shows the pair's B state and opens the part's page with
-       B active — the verses are where B lives (50p-vlayer.js) */
+    /* A/B PATTERNS: a verse tile plays pattern B — the seats say so plainly and open
+       B's own pages for the pair (50p-vlayer.js) */
     if ((B.id === 'grvA' || B.id === 'grvB') && typeof vlTileSeat === 'function') {
-      box.append(el('p', 'bslab', 'THE VERSE PAIR'));
+      box.append(el('p', 'bslab', 'PATTERN B PLAYS THE VERSES'));
       const seats = el('div', 'bsopts bs2');
       vlTileSeat(seats, 'lead');
       vlTileSeat(seats, 'hstr');

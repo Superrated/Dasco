@@ -120,17 +120,17 @@ function mixBoard(box, o) {
   box.classList.add('mxboard');
   const rows = el('div', 'mxrows' + (song ? ' mxsong' : ''));
   mxParts().forEach(p => {
-    /* STAGE 1 B LAYERS: in SONG, the pair's row binds to the layer the switch has active while
-       stopped, and to the layer actually sounding while the song plays (vlMixTarget). When that
-       is not the live layer, the row is built and its value edits run inside the exchange, so
-       each layer keeps its own values on the one seat (50p-vlayer.js). */
+    /* A/B PATTERNS: in SONG, a part's row binds to the pattern the context is in while
+       stopped, and to the pattern actually sounding while the song plays (vlMixTarget).
+       When that is not the live pattern, the row is built and its value edits run inside
+       the exchange, so each pattern keeps its own values on the one seat (50p-vlayer.js). */
     const vlTgt =
-        song && typeof vlMixTarget === 'function' && typeof VL_PAIR !== 'undefined' && VL_PAIR.includes(p) && vlOn(p)
+        song && typeof vlMixTarget === 'function' && typeof pbOn === 'function' && pbOn()
           ? vlMixTarget(p)
           : null,
-      vlSw = !!(vlTgt && vlTgt !== vlFocus(p) && vlSwap(p)),
+      vlSw = !!(vlTgt && vlTgt !== (PB_LIVE[p] || 'A') && vlSwap(p)),
       vlDo = fn => {
-        if (vlTgt && vlTgt !== vlFocus(p)) vlWithFocus(p, vlTgt, fn);
+        if (vlTgt && vlTgt !== (PB_LIVE[p] || 'A')) vlWithFocus(p, vlTgt, fn);
         else fn();
       };
     const mu0 = mxMuted(p, song),

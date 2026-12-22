@@ -239,9 +239,19 @@ function grooveApply(x) {
     if (ctx) ['keys', 'lead', 'hstr', 'chank'].forEach(p => setLPF(p));
   }, 0);
   Object.assign(S, typeof strKeepOld === 'function' ? strKeepOld(knobV2(st)) : knobV2(st));
-  /* STAGE 1: a loaded groove always lands on its A layers — the editing focus is a session
-     pointer and must never claim B is live over a freshly loaded A (50p-vlayer.js) */
-  S.vFocus = {};
+  /* A/B PATTERNS: a loaded groove always lands on pattern A — the pattern context is
+     session state and must never claim B is live over a freshly loaded A. The pattern
+     object itself is resolved from the SAVE, not from whatever groove was on screen:
+     a save with patB keeps it (Object.assign above); a save without one either carries
+     old-model pair payloads — read forward: the object is synthesised around them,
+     born 'dealt' (saved-groove compatibility is suspended in general; this keeps those
+     songs' B playing) — or it has no B at all, and a stale patB must not survive. */
+  if (typeof pbResetCtx === 'function') pbResetCtx();
+  if (st.patB == null && typeof pbPayload === 'function') {
+    if (pbPayload('lead') || pbPayload('hstr'))
+      S.patB = { born: 'dealt', aSig: typeof vlASig === 'function' ? vlASig('lead') : '' };
+    else S.patB = null;
+  }
   /* UI audit Phase 8 (2026-12-22): MINE sounds that travelled with the groove join this
      phone's library (ones already here by name stay as they are) */
   if (st.mysnd)

@@ -2890,7 +2890,7 @@ const TODAY = [
     id: 'vl-ghostnotes-write',
     g: 'B LAYERS',
     t: 'GHOST NOTES · WRITE AGAINST THE BAND',
-    q: 'A writing task, not a listen. This item deals a verse pair and opens the context: go to Lola’s page, B · VERSE, WRITE — the picture shows the band’s real notes under yours, each part in its own colour, with GHOSTS on. Write a few notes of a verse hook against them. Then say it plainly: did seeing the band’s notes change a note you wrote?',
+    q: 'A writing task, not a listen. This item deals a verse pair and opens pattern B: go to Lola’s page in pattern B (the song board’s PATTERNS panel opens it), WRITE — the picture shows the band’s real notes under yours, each part in its own colour, with GHOSTS on. Write a few notes of a verse hook against them. Then say it plainly: did seeing the band’s notes change a note you wrote?',
     kind: 'vlghost',
     sides: [true, false],
     sideNames: ['CHANGED A NOTE', 'CHANGED NOTHING'],
@@ -3013,6 +3013,83 @@ const TODAY = [
     sideNames: ['DEALT ON', 'LEFT OFF'],
     seed: 2024,
     pack: 'cosmic'
+  },
+  /* A/B PATTERNS (2026-12-22): the two births of pattern B, judged on the same 16-bar
+     fragments. One side's verse pair is DERIVED from the main hook (the new default birth:
+     same rhythm skeleton, new pitches, sitting under the hook); the other's is DEALT NEW
+     (the old pair deal). The question on every item: does the derived verse feel like it
+     belongs to THIS song — and which birth serves the verse better? */
+  {
+    id: 'pb-derive-french',
+    g: 'A/B PATTERNS',
+    t: 'A/B PATTERNS · FRENCH — THE VERSE HOOK (LOLA): DERIVED B OR DEALT B?',
+    q: 'A 16-bar song fragment: a verse, then the hook. Both sides have their own verse hook and answer. On one side the verse hook is DERIVED from the main hook — same rhythm, new pitches, sitting under it. On the other it is DEALT NEW, a stranger judged to fit under the hook. Listen to Lola in the verse, then to the moment the main hook lands: which verse hook belongs to this song?',
+    kind: 'vlsong',
+    variant: 'derivebirth',
+    sides: [true, false],
+    sideNames: ['DERIVED FROM A', 'DEALT NEW'],
+    seed: 6121,
+    pack: 'french'
+  },
+  {
+    id: 'pb-derive-italo',
+    g: 'A/B PATTERNS',
+    t: 'A/B PATTERNS · ITALO — THE VERSE HOOK (LOLA): DERIVED B OR DEALT B?',
+    q: 'A 16-bar song fragment: a verse, then the hook. Both sides have their own verse hook and answer. On one side the verse hook is DERIVED from the main hook — same rhythm, new pitches, sitting under it. On the other it is DEALT NEW, a stranger judged to fit under the hook. Listen to Lola in the verse, then to the moment the main hook lands: which verse hook belongs to this song?',
+    kind: 'vlsong',
+    variant: 'derivebirth',
+    sides: [true, false],
+    sideNames: ['DERIVED FROM A', 'DEALT NEW'],
+    seed: 7231,
+    pack: 'italo'
+  },
+  {
+    id: 'pb-derive-munich',
+    g: 'A/B PATTERNS',
+    t: 'A/B PATTERNS · MUNICH — THE VERSE ANSWER (ODETTE): DERIVED B OR DEALT B?',
+    q: 'A 16-bar song fragment: a verse, then the hook. Both sides have their own verse hook and answer. On one side the verse answer is DERIVED — made from the derived verse hook, the way answers are made from hooks. On the other the pair is DEALT NEW together. Listen to Odette answering Lola in the verse: which answer converses better?',
+    kind: 'vlsong',
+    variant: 'derivebirth',
+    sides: [true, false],
+    sideNames: ['DERIVED FROM A', 'DEALT NEW'],
+    seed: 4242,
+    pack: 'munich'
+  },
+  {
+    id: 'pb-derive-philly',
+    g: 'A/B PATTERNS',
+    t: 'A/B PATTERNS · PHILLY — THE VERSE HOOK (LOLA): DERIVED B OR DEALT B?',
+    q: 'A 16-bar song fragment: a verse, then the hook. Both sides have their own verse hook and answer. On one side the verse hook is DERIVED from the main hook — same rhythm, new pitches, sitting under it. On the other it is DEALT NEW, a stranger judged to fit under the hook. Listen to Lola in the verse, then to the moment the main hook lands: which verse hook belongs to this song?',
+    kind: 'vlsong',
+    variant: 'derivebirth',
+    sides: [true, false],
+    sideNames: ['DERIVED FROM A', 'DEALT NEW'],
+    seed: 5151,
+    pack: 'philly'
+  },
+  {
+    id: 'pb-derive-cosmic',
+    g: 'A/B PATTERNS',
+    t: 'A/B PATTERNS · COSMIC — THE WHOLE VERSE (LOLA + ODETTE): DERIVED B OR DEALT B?',
+    q: 'A 16-bar song fragment: a verse, then the hook. Both sides have their own verse hook and answer. On one side the whole verse pair is DERIVED from the main hook; on the other it is DEALT NEW. Listen to the verse as a whole — hook, answer, and how the hook section lands after it: which birth makes the song feel like one song?',
+    kind: 'vlsong',
+    variant: 'derivebirth',
+    sides: [true, false],
+    sideNames: ['DERIVED FROM A', 'DEALT NEW'],
+    seed: 3141,
+    pack: 'cosmic'
+  },
+  {
+    id: 'pb-derive-live',
+    g: 'A/B PATTERNS',
+    t: 'A/B PATTERNS · LIVE — THE VERSE HOOK (LOLA): DERIVED B OR DEALT B?',
+    q: 'A 16-bar song fragment: a verse, then the hook. Both sides have their own verse hook and answer. On one side the verse hook is DERIVED from the main hook — same rhythm, new pitches, sitting under it. On the other it is DEALT NEW, a stranger judged to fit under the hook. Listen to Lola in the verse, then to the moment the main hook lands: which verse hook belongs to this song?',
+    kind: 'vlsong',
+    variant: 'derivebirth',
+    sides: [true, false],
+    sideNames: ['DERIVED FROM A', 'DEALT NEW'],
+    seed: 8341,
+    pack: 'live'
   }
 ];
 
@@ -3399,7 +3476,15 @@ const TODAY_NOW = [
      (the airy A hook and the dealer's pick sit at the front of the queue) */
   'arptop-a-busy-italo',
   'arptop-b-airy-italo',
-  'arptop-b-busy-french'
+  'arptop-b-busy-french',
+  /* A/B PATTERNS (2026-12-22): the two births of pattern B — derived vs dealt, six packs.
+     Appended at the END at Wim's standing order: the six gates at the front stay first. */
+  'pb-derive-french',
+  'pb-derive-italo',
+  'pb-derive-munich',
+  'pb-derive-philly',
+  'pb-derive-cosmic',
+  'pb-derive-live'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

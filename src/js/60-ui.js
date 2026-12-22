@@ -565,6 +565,8 @@ function songTabsUI() {
   const arr = v === 'arr' || S.mode !== 'track';
   $('#blocks').hidden = !arr;
   $('#blkPanel').hidden = !arr;
+  const pp = $('#patPanel');
+  if (pp) pp.hidden = !arr;
   /* v1.485 PACK and MOMENTS are full screen: no block header there */
   /* v1.818 the pack bar sits on every song tab once there is a pack (it was ARRANGE and MIX only) */
   $('#blkHead').classList.toggle('sshide', !arr && v !== 'mix' && !S.pack);

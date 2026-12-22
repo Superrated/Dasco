@@ -41,10 +41,9 @@ const S = {
   bassV: 2,
   scale: 'aeolian',
   hookEvery: 4,
-  /* STAGE 1 B LAYERS (50p-vlayer.js): vFocus = which of the pair layers the pages edit
-     (session pointer, per part); vGhost = the song's strings-ghost rule in B verses
+  /* A/B PATTERNS (50p-vlayer.js): the pattern context is session state (module-held,
+     never saved); vGhost = the song's strings-ghost rule in B verses
      ('on' keeps the ghost under a B hook; anything else: the ghost steps aside) */
-  vFocus: {},
   vGhost: null,
   swing: null,
   vamp: 0,

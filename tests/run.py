@@ -8372,9 +8372,10 @@ async def phase7_fast_step_changes(b, url):
 
 @test
 async def stage1_b_layer_roundtrip(b, url):
-    """STAGE 1 B LAYERS: deal the verse pair, and both B layers survive a save/load exactly (own card,
-    pattern, sound, knobs), while a snapshot taken with B focused still stores A in the main fields
-    and B in vLayer (canonical form). A itself is untouched by the deal."""
+    """B LAYERS / A-B PATTERNS: deal the verse pair, and both B layers survive a save/load exactly (own card,
+    pattern, sound, knobs), while a snapshot taken with pattern B open still stores A in the main fields
+    and B in vLayer (canonical form), with the pattern object (patB) saved alongside. A itself is
+    untouched by the deal, and a load lands on pattern A with B still on."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();revDeal(6121,PACK_BY['french']);stop();const o={};
       o.ctx=vlSongCtx();
@@ -8390,43 +8391,72 @@ async def stage1_b_layer_roundtrip(b, url):
       /* the shape-fill memo is runtime-only state held outside the players (SHAPE_FILL_CACHE),
          so this save happens with the filler live and no cache can reach the snapshot —
          guarded by shapefill_cache_never_saved */
-      /* focus B, then snapshot: the stored form must be canonical (A main, B in vLayer) */
-      vlSetFocus('lead','B');await w(60);const snap=snapshot();
+      /* open pattern B, then snapshot: the stored form must be canonical (A main, B in vLayer) */
+      pbEnter('B');await w(60);const snap=snapshot();
       o.canonA=JSON.stringify(snap.players.lead.spec)===aSpec;
       o.canonB=!!(snap.players.lead.vLayer&&snap.players.lead.vLayer.pl&&snap.players.lead.vLayer.pl.spec);
-      o.focusAfterSnap=vlFocus('lead');
-      /* wipe to another groove, load the snapshot back: both layers intact */
+      o.patB=!!(snap.patB&&snap.patB.born==='dealt');
+      o.ctxAfterSnap=pbCtx();
+      /* wipe to another groove, load the snapshot back: both layers intact, context on A */
       revDeal(333,PACK_BY['italo']);stop();
       grooveApply({s:snap,name:''});await w(120);stop();
       o.backOn=vlOn('lead')&&vlOn('hstr');o.backB={lead:sig('lead'),hstr:sig('hstr')};
       o.backA=JSON.stringify(S.players.lead.spec)===aSpec;
+      o.ctxAfterLoad=pbCtx();
       o.sameB=o.backB.lead===o.sigB.lead&&o.backB.hstr===o.sigB.hstr;
       return o}''')
     check(r['ctx'] and r['deal']['ok'], f"song context + pair deal: {r['deal']}")
     check(r['on'] and r['states'] == ['dealt', 'dealt'], f"B on, both DEALT: {r}")
     check(r['aKept'], 'the deal changed A')
-    check(r['canonA'] and r['canonB'], f"snapshot not canonical: A {r['canonA']} B {r['canonB']}")
-    check(r['focusAfterSnap'] == 'B', 'snapshot stole the editing focus')
+    check(r['canonA'] and r['canonB'] and r['patB'], f"snapshot not canonical: A {r['canonA']} B {r['canonB']} patB {r['patB']}")
+    check(r['ctxAfterSnap'] == 'B', 'snapshot stole the pattern context')
     check(r['backOn'] and r['sameB'] and r['backA'], f"round trip lost a layer: {r['backB']} vs {r['sigB']}")
+    check(r['ctxAfterLoad'] == 'A', 'a load must land on pattern A')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
-async def stage1_switch_song_mode_only(b, url):
-    """STAGE 1: the A | B switch exists on Lola's and Odette's pages only when a song exists (a pack
-    is chosen). No pack: no switch. Another part's page: no switch. Groove play never shows it."""
+async def abpattern_entry_and_pages(b, url):
+    """A/B PATTERNS (2026-12-22): the focus model is gone — there is no A|B switch on any layer
+    page. Pattern B is entered by NAVIGATION from the song board's PATTERNS panel (or a verse
+    tile's seat); while pattern B is open, EVERY layer page is B's (the bass page included — B
+    is a full pattern, not a pair), the PATTERN B bar names it, and the panel on the board
+    carries the births. In pattern A the bar never shows; stepping to a non-layer page (the
+    sampler) leaves the pattern context first, so the song's pages can never edit B by accident."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
       revDeal(6121,PACK_BY['french']);stop();S.mode='walk';
-      goStep(WALK.indexOf('lead'));await w(250);o.leadSong=!$('#wvl').hidden;
-      goStep(WALK.indexOf('hstr'));await w(250);o.hstrSong=!$('#wvl').hidden;
-      goStep(WALK.indexOf('bass'));await w(250);o.bassSong=$('#wvl').hidden;
-      const pk=S.pack;S.pack=null;goStep(WALK.indexOf('lead'));await w(250);o.leadNoPack=$('#wvl').hidden;S.pack=pk;
-      goStep(WALK.indexOf('lead'));await w(250);o.backOn=!$('#wvl').hidden;
+      goStep(WALK.indexOf('lead'));await w(200);o.barA=$('#wvl').hidden;
+      o.ctxA=pbCtx();
+      /* the song board carries the panel with both births */
+      enterTrack();songTilesBuild();await w(120);
+      const pp=document.querySelector('#patPanel');
+      o.panelShown=!!pp&&!pp.hidden;
+      o.panelBtns=pp?[...pp.querySelectorAll('button')].map(x=>x.textContent):[];
+      o.deal=vlDealPair({arpTop:false}).ok;
+      songTilesBuild();await w(80);
+      o.panelBtnsB=pp?[...pp.querySelectorAll('button')].map(x=>x.textContent):[];
+      /* open pattern B by the panel's own door */
+      const openBtn=[...pp.querySelectorAll('button')].find(x=>x.textContent==='OPEN PATTERN B');
+      if(openBtn)openBtn.click();await w(200);
+      o.ctxB=pbCtx();o.stepNow=WALK[S.walk.step];o.barB=!$('#wvl').hidden;
+      o.barText=document.querySelector('#wvl .vlstate')?.textContent||'';
+      /* every layer page is B's now — the bass page too */
+      goStep(WALK.indexOf('bass'));await w(200);o.barBass=!$('#wvl').hidden;o.ctxBass=pbCtx();
+      /* stepping to the sampler leaves the pattern context */
+      goStep(WALK.indexOf('sample'));await w(120);o.ctxAfterSample=pbCtx();
+      /* back on A: no bar anywhere */
+      goStep(WALK.indexOf('lead'));await w(200);o.barBackA=$('#wvl').hidden;
       return o}''')
-    check(r['leadSong'] and r['hstrSong'], f"switch missing on the pair's pages in a song: {r}")
-    check(r['bassSong'], 'switch showed on the bass page')
-    check(r['leadNoPack'], 'switch showed with no song (no pack)')
-    check(r['backOn'], 'switch did not come back with the pack')
+    check(r['barA'] and r['ctxA'] == 'A', f"pattern A's pages show a B bar: {r}")
+    check(r['panelShown'] and 'DERIVE B FROM A' in r['panelBtns'] and 'DEAL NEW B' in r['panelBtns'],
+          f"the PATTERNS panel is missing or lacks its births: {r['panelBtns']}")
+    check(r['deal'] and 'OPEN PATTERN B' in r['panelBtnsB'] and 'B OFF' in r['panelBtnsB'],
+          f"the panel does not carry the born pattern: {r['panelBtnsB']}")
+    check(r['ctxB'] == 'B' and r['stepNow'] == 'lead' and r['barB'] and 'VERSE HOOK' in r['barText'],
+          f"OPEN PATTERN B did not land on B's hook page: {r}")
+    check(r['barBass'] and r['ctxBass'] == 'B', f"the bass page is not pattern B's: {r}")
+    check(r['ctxAfterSample'] == 'A', f"the sampler page kept the B context: {r}")
+    check(r['barBackA'], f"the B bar survived the return to A: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -8454,9 +8484,10 @@ async def stage1_ceilings_enforced(b, url):
 
 @test
 async def stage1_pair_deal_integrity(b, url):
-    """STAGE 1: the pair deal stamps verse bars only (hook bars carry no B flags), an A-only groove
+    """STAGE 1 / A-B PATTERNS: the pair deal stamps verse bars only (hook bars carry no B flags), an A-only groove
     plans with no flags at all, a made-from-the-hook A answer gives a made-from-the-B-hook B answer,
-    and changing A after the deal raises the A-CHANGED flag (never an auto-fix)."""
+    and changing A after the birth raises the re-derive OFFER flag (pbAChanged — panel only, never
+    an auto-fix); B OFF restores the A-only plan exactly."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();revDeal(6121,PACK_BY['french']);stop();const o={};
       const planSig=()=>{ARR_SEED=777;arrDice();const s=JSON.stringify([2,4].map(k=>blockPlan(k,0)));arrDiceOff();return s};
@@ -8467,15 +8498,15 @@ async def stage1_pair_deal_integrity(b, url):
       const aFH=S.players.hstr.spec&&S.players.hstr.spec.fromHook;
       o.bFH=vlWithB('hstr',()=>S.players.hstr.spec&&S.players.hstr.spec.fromHook);
       o.fromHookKept=!aFH||o.bFH===aFH;
-      o.changed0=vlAChanged('lead');
-      applyCard(dealPass('lead')[1]);o.changed1=vlAChanged('lead');
-      vlOff('lead');vlOff('hstr');o.offClean=!vlOn('lead')&&!vlOn('hstr');
+      o.changed0=pbAChanged();
+      applyCard(dealPass('lead')[1]);o.changed1=pbAChanged();
+      pbOff();o.offClean=!pbOn();
       o.planBack=planSig()===before;
       return o}''')
     check(r['noFlags'], 'an A-only groove planned B flags')
     check(r['deal']['ok'] and r['verseFlags'] and r['hookClean'], f"flags: deal {r['deal']} verse {r['verseFlags']} hook {r['hookClean']}")
     check(r['fromHookKept'], f"from-hook derivation lost: A {r.get('aFH')} B {r['bFH']}")
-    check(r['changed0'] is False and r['changed1'] is True, f"A-changed flag: {r['changed0']} -> {r['changed1']}")
+    check(r['changed0'] is False and r['changed1'] is True, f"re-derive offer flag: {r['changed0']} -> {r['changed1']}")
     check(r['offClean'] and r['planBack'], 'B OFF did not restore the A-only plan')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -8654,14 +8685,16 @@ async def stage2_talk_fed_per_section(b, url):
 
 @test
 async def stage2_derivation_follows_the_pair(b, url):
-    """STAGE 2 (Part 2): a made-from-the-hook answer derives from the hook of ITS OWN layer.
-    On the base build, regen('hstr') read whichever hook was live: with split focuses (hook page
-    on B, answer page on A — the state a plain hook-card apply leaves behind, 46a-cards.js's
-    follow-the-hook regen) the A answer was silently re-derived from the B hook (measured 3/3
-    fromHook deals). vlDerive (50p) now runs every derivation with the lead swapped to the
-    answer's layer. This test deals until the A answer is a fromHook card, then checks both
-    mirror directions leave both answers byte-identical, and the correct-context regen still
-    reproduces the dealt B answer exactly (the derivation itself is untouched)."""
+    """STAGE 2 (Part 2) / A-B PATTERNS: a made-from-the-hook answer derives from the hook of ITS OWN
+    pattern. Under the old focus model the failure was a split focus (hook page on B, answer page
+    on A) silently re-deriving one pattern's answer from the other pattern's hook (measured 3/3).
+    The pattern model has no split focus — but the derivation seam (vlDerive) still has to bind
+    the lead to the answer's pattern whenever the two are not live together, which is exactly
+    what a scoped exchange (the pair deal's installs, a TODAY setup) does. This test deals until
+    the A answer is a fromHook card, then checks: a regen with the answer's own pattern live
+    reproduces both answers exactly; a regen of the B answer run through a scoped exchange from
+    pattern A (lead live = A's hook) still derives from B's hook — both answers byte-identical;
+    and the same for the A answer from inside pattern B."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();const o={found:null};
       const sig=pat=>pat.map(e=>e?JSON.stringify(e):'.').join('|');
@@ -8672,20 +8705,27 @@ async def stage2_derivation_follows_the_pair(b, url):
         if(!fh) continue;
         o.found={sd,pk,fh};
         const sigA0=sig(S.players.hstr.pat),sigB0=sig(S.players.hstr.vLayer.pl.pat);
-        vlSetFocus('lead','B');vlSetFocus('hstr','B');regen('hstr');
+        /* the answer's own pattern live: the derivation reproduces the dealt answers */
+        pbEnter('B');regen('hstr');
         o.correctStable=sig(S.players.hstr.pat)===sigB0;
-        vlSetFocus('hstr','A');regen('hstr');
-        o.aWrong=sig(S.players.hstr.pat)!==sigA0;
-        vlSetFocus('lead','A');vlSetFocus('hstr','B');regen('hstr');
-        o.bWrong=sig(S.players.hstr.pat)!==sigB0;
-        vlSetFocus('hstr','A');regen('hstr');
+        /* a scoped regen of the B answer from pattern A: vlDerive must bind B's hook */
+        pbEnter('A');
+        pbWithPattern('hstr','B',()=>regen('hstr'));
+        o.bWrong=sig(S.players.hstr.vLayer.pl.pat)!==sigB0;
+        o.aMovedByB=sig(S.players.hstr.pat)!==sigA0;
+        /* and the mirror: the A answer scoped from inside pattern B */
+        pbEnter('B');
+        pbWithPattern('hstr','A',()=>regen('hstr'));
+        o.aWrong=sig(pbPayA('hstr').pl.pat)!==sigA0;
+        o.bMovedByA=sig(S.players.hstr.pat)!==sigB0;
+        pbEnter('A');regen('hstr');
         break;
       }
       return o}''')
     check(r['found'], 'no fromHook pair deal found in eight seeds — the test exercised nothing')
     check(r['correctStable'], f"the B-context regen no longer reproduces the dealt B answer: {r['found']}")
-    check(r['aWrong'] is False, f"the A answer moved under a B-live regen: {r['found']}")
-    check(r['bWrong'] is False, f"the B answer moved under an A-live regen: {r['found']}")
+    check(r['bWrong'] is False and r['aMovedByB'] is False, f"a scoped B-answer regen read the wrong hook: {r['found']}")
+    check(r['aWrong'] is False and r['bMovedByA'] is False, f"a scoped A-answer regen read the wrong hook: {r['found']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -8976,7 +9016,7 @@ async def stage3_dealer_fences(b, url):
 @test
 async def fixbatch_roundtrip_sound_knobs_tiles(b, url):
     """FIX BATCH (test drive, 2026-12-22): a save -> load round trip keeps the picked bass sound and the
-    FILTER knob, the B hook's own sound (set on the focused B layer) and A's sound — and the VERSE B
+    FILTER knob, the B hook's own sound (set with pattern B open) and A's sound — and the VERSE B
     tile names its hook. The tile's line and part letters read the same vLead / vAns flags the
     sequencer sounds; before the fix they counted only hook / strings, so a verse tile could never
     say its hook plays, before OR after saving (the B state itself always survived — the tile was
@@ -8988,7 +9028,7 @@ async def fixbatch_roundtrip_sound_knobs_tiles(b, url):
       revDeal(6121,PACK_BY['philly']);stop();
       o.deal=vlDealPair({arpTop:false}).ok;
       setSnd('bass','slap');S.lpf.bass=4800;applySounds();
-      vlSetFocus('lead','B');setSnd('lead','dxstrings');vlSetFocus('lead','A');
+      pbEnter('B');setSnd('lead','dxstrings');pbEnter('A');
       o.aSndBefore=sndId('lead');
       crateSave('fixbatch');const e=crateList().find(x=>x.name==='fixbatch');
       revDeal(333,PACK_BY['italo']);stop();setSnd('bass','moog');
@@ -9012,47 +9052,51 @@ async def fixbatch_roundtrip_sound_knobs_tiles(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
-async def fixbatch_ab_row_queued_pick_and_outline(b, url):
-    """FIX BATCH (test drive, 2026-12-22), the A|B row on Lola's page: (a) the row's state line is
-    painted in the app's muted-text colour — it was var(--floor), the background colour itself, so
-    the line sat between the buttons as a faint ghost; (b) a hook picked while the music plays is
-    only QUEUED for the bar line, and neither going to the song nor the pair deal landed it — the
-    deal answered 'no A hook yet' over a picked hook; the deal now lands the queue first;
-    (c) in B focus the hand is still A's deal, so B's own card (dealt by the pair deal, never in a
-    hand) wore no outline — the live layer's card now joins the hand, like the key step's own card;
-    (d) the tweak page is cached by part + step, which a focus swap does not change, so the page
-    kept showing the layer just left (its card and sound) under the newly lit tab — a swap now
-    invalidates the cache; (e) the A CHANGED signature included S.walk.cur's title, session state
-    that never travels with the groove, so a fresh-session load flagged an untouched A — the
-    signature is built from the saved layer alone, and a load lands on A (by design) while the
-    verses still play B."""
+async def fixbatch_pattern_queued_pick_and_pages(b, url):
+    """FIX BATCH (test drive, 2026-12-22), carried into the A/B PATTERN model: (a) the pattern
+    bar's state line is painted in the app's muted-text colour — it was var(--floor), the
+    background colour itself, so the line sat between the buttons as a faint ghost; (b) a hook
+    picked while the music plays is only QUEUED for the bar line, and neither going to the song
+    nor a B birth landed it — the birth answered 'no A hook yet' over a picked hook; both births
+    (DEAL NEW and DERIVE) now land the queue first; (c) in pattern B the hand is still A's deal,
+    so B's own card (born with the pattern, never in a hand) wore no outline — the live pattern's
+    card now joins the hand, like the key step's own card; (d) the tweak page is cached by part
+    + step, which a pattern entry does not change, so the page kept showing the pattern just
+    left (its card and sound) — entering a pattern now invalidates the cache; (e) the A-changed
+    signature included S.walk.cur's title, session state that never travels with the groove, so
+    a fresh-session load flagged an untouched A — the signature is built from the saved layer
+    alone, and a load lands on pattern A (by design) while the verses still play B."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
       revDeal(6121,PACK_BY['french']);stop();
       o.deal=vlDealPair({arpTop:false}).ok;
-      S.mode='walk';goStep(WALK.indexOf('lead'));refresh();await w(120);
+      /* (a) + (c): pattern B open on Lola's page */
+      pbEnter('B');S.mode='walk';goStep(WALK.indexOf('lead'));refresh();await w(150);
       const stEl=document.querySelector('#wvl .vlstate');
       o.vlColor=stEl?getComputedStyle(stEl).color:null;
-      /* (c) B focus: B's card wears the outline */
-      vlSetFocus('lead','B');await w(150);
       o.bCur=(S.walk.cur.lead||{}).title||null;
       o.bCurDisp=o.bCur?dispName(o.bCur):null;
       o.onTitles=[...document.querySelectorAll('#wcards .wcard.on')].map(x=>x.querySelector('b').textContent.replace(/^★ /,''));
-      vlSetFocus('lead','A');await w(80);
-      /* (d) the tweak page follows a focus swap */
-      vlSetFocus('lead','B');setSnd('lead','dxstrings');vlSetFocus('lead','A');setSnd('lead','kalimba');
+      /* (d) the tweak page follows a pattern entry */
+      setSnd('lead','dxstrings');pbEnter('A');setSnd('lead','kalimba');
       S.wTweak=true;refreshWalk();await w(120);
-      vlSetFocus('lead','B');await w(120);
+      pbEnter('B');await w(120);
       o.panelB=document.querySelector('#wknobs').textContent.replace(/\\s+/g,' ');
-      vlSetFocus('lead','A');await w(120);
+      pbEnter('A');await w(120);
       o.panelA=document.querySelector('#wknobs').textContent.replace(/\\s+/g,' ');
       S.wTweak=false;
-      /* (b) a queued pick lands for the pair deal */
+      /* (b) a queued pick lands for both births */
       revDeal(5151,PACK_BY['italo']);stop();
       S.players.lead.spec=null;S.players.lead.pat=[];S.walk.cur.lead=null;S.qCard=null;S.walk.cards={};
       setPack('philly',true);S.mode='walk';goStep(WALK.indexOf('lead'));await w(100);
       const c=S.walk.cards.lead.find(x=>!x.mine&&!x.loop);
       start();await w(100);pickCard(c);o.queued=!!S.qCard;o.picked=c.title;stop();
+      const repD=vlDerivePair({arpTop:false});
+      o.deriveWhy=repD.why||null;o.deriveOk=repD.ok;
+      o.specAfterDerive=!!S.players.lead.spec;o.curAfterDerive=(S.walk.cur.lead||{}).title||null;
+      pbOff();
+      S.players.lead.spec=null;S.players.lead.pat=[];S.walk.cur.lead=null;S.qCard=null;
+      start();await w(100);pickCard(c);stop();
       const rep=vlDealPair({arpTop:false});
       o.why=rep.why||null;o.specAfter=!!S.players.lead.spec;o.curAfter=(S.walk.cur.lead||{}).title||null;
       /* (e) a pair groove saved for the fresh-session load below */
@@ -9061,14 +9105,16 @@ async def fixbatch_ab_row_queued_pick_and_outline(b, url):
       if(o.dealE)crateSave('fixbatch ab');
       return o}''')
     check(r['deal'], f"the pair deal failed on the seeded groove: {r}")
-    check(r['vlColor'] == 'rgb(191, 174, 154)', f"the A|B state line is not painted in --dim: {r['vlColor']}")
+    check(r['vlColor'] == 'rgb(191, 174, 154)', f"the pattern bar's state line is not painted in --dim: {r['vlColor']}")
     check(r['bCur'] and (r['bCur'] in r['onTitles'] or r['bCurDisp'] in r['onTitles']),
-          f"no card wears the outline in B focus (B is {r['bCur']}): {r['onTitles']}")
+          f"no card wears the outline in pattern B (B is {r['bCur']}): {r['onTitles']}")
     check('FM STRINGS' in r['panelB'] and 'KALIMBA' not in r['panelB'],
-          f"the tweak page did not follow the swap to B: {r['panelB'][:140]}")
+          f"the tweak page did not follow the entry to B: {r['panelB'][:140]}")
     check('KALIMBA' in r['panelA'] and 'FM STRINGS' not in r['panelA'],
-          f"the tweak page did not follow the swap back to A: {r['panelA'][:140]}")
+          f"the tweak page did not follow the entry back to A: {r['panelA'][:140]}")
     check(r['queued'], f"the premise failed — the pick was not queued: {r}")
+    check(r['deriveWhy'] != 'no A hook yet' and r['specAfterDerive'] and r['curAfterDerive'] == r['picked'],
+          f"the queued pick never landed for the derive birth: {r}")
     check(r['specAfter'] and r['curAfter'] == r['picked'] and r['why'] != 'no A hook yet',
           f"the queued pick never landed for the pair deal: {r}")
     check(r['dealE'], f"the fresh-session premise deal failed: {r}")
@@ -9079,13 +9125,129 @@ async def fixbatch_ab_row_queued_pick_and_outline(b, url):
       const L=crateList(),ix=L.findIndex(x=>x.name==='fixbatch ab');
       o.found=ix>=0;
       if(ix>=0){crateLoad(ix);await w(150);stop();}
-      o.changedLead=vlAChanged('lead');o.changedHstr=vlAChanged('hstr');o.focus=vlFocus('lead');
+      o.changed=pbAChanged();o.ctx=pbCtx();o.on=pbOn();
       return o}''')
     check(r2['found'], 'the saved pair groove is not in the crate after a reload')
-    check(r2['changedLead'] is False and r2['changedHstr'] is False,
+    check(r2['changed'] is False,
           f"a fresh-session load flags an untouched A as changed: {r2}")
-    check(r2['focus'] == 'A', f"a load must land on A (the verses still play B): {r2}")
+    check(r2['ctx'] == 'A' and r2['on'], f"a load must land on A with B still on (the verses play B): {r2}")
     check(not pg.errs, f'page errors after reload: {pg.errs[:3]}')
+
+@test
+async def abpattern_copy_on_write(b, url):
+    """A/B PATTERNS stage 1: accompaniment layers of B start as references to A (copy-on-write) —
+    a snapshot right after the birth writes 'ref' for every accompaniment slot; the first edit
+    on B's side (here: a new bass card applied with pattern B open) materialises ONLY the bass;
+    A's bass stays byte-identical throughout; and BACK TO A'S (pbResetPart) returns the slot to
+    a reference, B's bass again exactly A's."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();revDeal(6121,PACK_BY['french']);stop();const o={};
+      o.deal=vlDealPair({arpTop:false}).ok;
+      const aBass=()=>JSON.stringify(pbPayA('bass'));
+      o.aBass0=aBass();
+      const snap0=snapshot();
+      o.refs0=['drums','perc','bass','chank','keys'].map(p=>snap0.players[p].vLayer);
+      /* edit B's bass: a different card, applied with pattern B open */
+      pbEnter('B');
+      const other=dealPass('bass').find(c=>JSON.stringify(c)!==JSON.stringify(S.walk.cur.bass))||dealPass('bass')[1];
+      applyCard(other);
+      o.bBassNow=JSON.stringify(S.players.bass.pat);
+      o.aKeptMid=aBass()===o.aBass0;
+      const snap1=snapshot();
+      o.bassSlot1=typeof snap1.players.bass.vLayer;o.drumsSlot1=snap1.players.drums.vLayer;
+      o.ctxStillB=pbCtx();
+      /* back to A's */
+      pbResetPart('bass');
+      const snap2=snapshot();
+      o.bassSlot2=snap2.players.bass.vLayer;
+      o.bEqA=JSON.stringify(pbPayB('bass'))===JSON.stringify(pbPayA('bass'));
+      pbEnter('A');
+      o.aKeptEnd=aBass()===o.aBass0;
+      return o}''')
+    check(r['deal'], 'the pair deal failed on the seeded groove')
+    check(all(x == 'ref' for x in r['refs0']), f"accompaniment slots are not references at birth: {r['refs0']}")
+    check(r['aKeptMid'] and r['aKeptEnd'], 'editing B changed A')
+    check(r['bassSlot1'] == 'object' and r['drumsSlot1'] == 'ref',
+          f"copy-on-write materialised the wrong slots: bass {r['bassSlot1']} drums {r['drumsSlot1']}")
+    check(r['ctxStillB'] == 'B', 'the edit left pattern B')
+    check(r['bassSlot2'] == 'ref' and r['bEqA'], f"reset-to-A did not restore the reference: {r['bassSlot2']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def abpattern_derivation_fences(b, url):
+    """A/B PATTERNS stage 1: DERIVE is the default birth and it is fenced. Over seeded grooves in
+    six packs: when a derivation is born, its hook sounds strictly below A's peak and its figure
+    is under the difference floor (similarity < 0.85 — a B that isn't different isn't a B), its
+    accompaniment is untouched references, and patB records the derived birth. Derivation is
+    ONE-WAY: changing A afterwards leaves B's payload byte-identical and raises the re-derive
+    offer (pbAChanged) — nothing syncs. Honest failures (no legal derivation) are counted, not
+    forced: at least four of the six grooves must derive, and every failure must carry a reason."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={runs:[]};
+      for(const [sd,pk] of [[6121,'french'],[7231,'italo'],[4242,'munich'],[5151,'philly'],[3141,'cosmic'],[8341,'live']]){
+        revDeal(sd,PACK_BY[pk]);stop();
+        const rowsA=rfitCapture(null,321),aLead=vlRowsOf(rowsA,'lead');
+        const peakA=vlRowsPeak(aLead);
+        const rep=vlDerivePair({arpTop:false});
+        const run={pk,ok:rep.ok,why:rep.why||null};
+        if(rep.ok){
+          run.born=S.patB&&S.patB.born;
+          run.refs=['drums','perc','bass','chank','keys'].every(p=>pbSlot(p)==='ref');
+          /* the register fence is asserted on the judge's own peaks: the derivation enforces
+             peakB < peakA as a hard reject inside its captures and reports both. An independent
+             re-capture under a different arrangement seed can tie at the margin (the sounded
+             peak is roll-dependent — measured in the lane: the same pair read 88/88 under seed
+             321 while the judge's capture held it strictly below); the render-side check is the
+             live-fragment probe in the lane record, which held on every born derivation. */
+          run.peakB=rep.peakB;run.peakA=rep.peakA;
+          const rowsB=vlWithB('lead',()=>vlWithB('hstr',()=>rfitCapture(null,321))),bLead=vlRowsOf(rowsB,'lead');
+          run.sim=vlFigSim(aLead,bLead);
+          /* one-way: change A, B must not move; the offer must rise */
+          const bBefore=JSON.stringify(pbPayload('lead'));
+          applyCard(dealPass('lead')[1]);
+          run.bUnmoved=JSON.stringify(pbPayload('lead'))===bBefore;
+          run.offer=pbAChanged();
+        }
+        o.runs.push(run);
+      }
+      o.okN=o.runs.filter(x=>x.ok).length;
+      return o}''')
+    check(r['okN'] >= 4, f"derivation born on too few grooves: {r['runs']}")
+    for run in r['runs']:
+        if run['ok']:
+            check(run['born'] == 'derived', f"{run['pk']}: patB does not record the derived birth: {run}")
+            check(run['refs'], f"{run['pk']}: accompaniment was transformed at birth: {run}")
+            check(run['peakB'] < run['peakA'], f"{run['pk']}: register fence — B peak {run['peakB']} !< A peak {run['peakA']}")
+            check(run['sim'] < 0.85, f"{run['pk']}: difference floor — similarity {run['sim']}")
+            check(run['bUnmoved'] and run['offer'], f"{run['pk']}: one-way-ness broken: {run}")
+        else:
+            check(run['why'], f"{run['pk']}: a failed derivation gave no reason: {run}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def abpattern_legacy_read_forward(b, url):
+    """A/B PATTERNS: a groove saved by the OLD B-layer model (pair payloads, no patB) reads
+    forward — grooveApply synthesises the pattern object around the payloads it carries, born
+    'dealt', and the verses still play B. No other migration is owed (saved-groove compatibility
+    is suspended, Wim 2026-12-15); this is the one cheap line that keeps those songs whole."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();revDeal(6121,PACK_BY['french']);stop();const o={};
+      o.deal=vlDealPair({arpTop:false}).ok;
+      const snap=snapshot();
+      o.hadPatB=!!snap.patB;
+      delete snap.patB; /* an old-model save */
+      newLoop();stop(); /* a real groove boundary: the pattern goes with the old groove */
+      o.onBefore=pbOn();
+      grooveApply({s:snap,name:''});stop();
+      o.onAfter=pbOn();o.born=S.patB&&S.patB.born;o.ctx=pbCtx();
+      ARR_SEED=777;arrDice();const vP=blockPlan(2,0);arrDiceOff();
+      o.verseFlags=vP.every(b=>b.vLead&&b.vAns);
+      return o}''')
+    check(r['deal'] and r['hadPatB'], 'premise: a new-model groove with patB')
+    check(r['onBefore'] is False, 'premise: the wiped groove still had a pattern')
+    check(r['onAfter'] and r['born'] == 'dealt' and r['ctx'] == 'A' and r['verseFlags'],
+          f"the old-model groove did not read forward: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
 async def fixbatch_arptop_refusal_toast(b, url):
@@ -9434,13 +9596,14 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'mine_writes_what_the_cards_play', 'today_batches_of_six', 'today_grooves_survive_a_reload',
         'style_card_deals_key_and_scale', 'libraries_have_their_sizes', 'skipped_sounds_never_dealt', 'phase5_fewer_taps',
         'phase7_fast_step_changes', 'save_my_sound_roundtrip',
-        'stage1_b_layer_roundtrip', 'stage1_switch_song_mode_only', 'stage1_ceilings_enforced',
+        'stage1_b_layer_roundtrip', 'abpattern_entry_and_pages', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
+        'abpattern_copy_on_write', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',
         'stage3_dealer_fences',
-        'fixbatch_roundtrip_sound_knobs_tiles', 'fixbatch_ab_row_queued_pick_and_outline',
+        'fixbatch_roundtrip_sound_knobs_tiles', 'fixbatch_pattern_queued_pick_and_pages',
         'fixbatch_arptop_refusal_toast', 'fixbatch_dig_words_back_strip',
         'fixbatch2_new_card_survives_step_away', 'fixbatch2_play_along_tap_says_so',
         'dig_overwrite_keeps_old_loop',

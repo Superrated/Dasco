@@ -452,6 +452,15 @@ function landQueuedCard() {
 function goStep(i) {
   nextGlow(false);
   landQueuedCard();
+  /* A/B PATTERNS: pattern B's pages are the layer pages and the mixer. Stepping to
+     anything else (style, vocals, the sampler) leaves the pattern context first —
+     those pages are the song's, and they must never edit B by accident. */
+  if (
+    typeof pbCtx === 'function' &&
+    pbCtx() === 'B' &&
+    !['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr', 'mix'].includes(WALK[i])
+  )
+    pbEnter('A');
   try {
     pickCommit(); /* v1.719 the card you leave a layer with is the one you kept */
   } catch (e) {
@@ -633,7 +642,7 @@ function refreshWalkNow() {
   markSwap();
   markMute(); /* UI audit Phase 5: muted faces grey out */
   bandHead(); /* v1.751 BAND A: this step's player beside the bubble */
-  if (typeof vlDrawRow === 'function') vlDrawRow(); /* STAGE 1: the A | B switch on the pair's pages, song mode only */
+  if (typeof pbDrawBar === 'function') pbDrawBar(); /* A/B PATTERNS: the PATTERN B bar, only while pattern B is open */
   {
     const st = $('#wsteps'),
       b = st.children[i];
@@ -797,14 +806,16 @@ function refreshWalkNow() {
     } else {
       if (!S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
       if (p === 'key' && !S.walk.cards.key.some(c => c.own)) S.walk.cards.key.push(ownKeyCard());
-      /* STAGE 1 follow-up (test drive, 2026-12-22): in B focus the hand is still A's deal, and the outline
-         test below compares B's current card against it — a verse card dealt by the pair deal was never in
-         any hand, so no card wore the outline and the page seemed to have no pick. Like the key step's own
-         card above, the live layer's card joins the hand when it is missing, so B's pick is marked too. */
+      /* A/B PATTERNS (from the Stage 1 test drive, 2026-12-22): in pattern B the hand is
+         still A's deal, and the outline test below compares B's current card against it —
+         a verse card born with the pattern was never in any hand, so no card wore the
+         outline and the page seemed to have no pick. Like the key step's own card above,
+         the live pattern's card joins the hand when it is missing, so B's pick is
+         marked too. */
       if (
-        (p === 'lead' || p === 'hstr') &&
-        typeof vlFocus === 'function' &&
-        vlFocus(p) === 'B' &&
+        PL.includes(p) &&
+        typeof pbCtx === 'function' &&
+        pbCtx() === 'B' &&
         S.walk.cur[p] &&
         !S.walk.cards[p].some(c => {
           const cur = S.walk.cur[p];

@@ -145,6 +145,9 @@ function newLoop(startup) {
     dealBpm = S.bpm;
   const keepEra = S.era;
   flagsClear();
+  /* A/B PATTERNS: pattern B belongs to the groove being left — a new groove starts
+     with none (50p-vlayer.js pbClear) */
+  if (typeof pbClear === 'function') pbClear();
   if (typeof smpForget === 'function') smpForget(startup);
   S.bpmSet = false;
   delete S.form; /* a new groove starts at the radio-edit default length */
