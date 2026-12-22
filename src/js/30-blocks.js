@@ -172,6 +172,99 @@ function blockPlanRaw(k) {
   B.moves.forEach(([at, mv, n, opt]) => MOVES[mv](P, at, n, opt));
   return P;
 }
+/* ---------- STAGE 0 R3 — ONE MATERIAL CHANGE PER BLOCK (pack fences, 2026-12-22) ----------
+   A bar's MATERIAL is what the pack walk measures: the parts actually sounding (parts minus
+   mutes and bassOut), the groove, the hook on/off, the hook's development stage, the strings
+   state. Fills, dubs, rolls and the other one-bar gestures are phrase events, not material.
+   The measured fault: six independent systems each chose "halfway" to change material, so
+   88.2% of a song's material changes landed mid-section. blockPlan snapshots the material
+   after each writing stage; a stage CLAIMS an inside-the-block change when its output
+   changes material at a bar where its input didn't (or changed it differently). Per block,
+   only the winning stage's claims stand. Priority, per the design: the block's own design
+   first (the warm-up join, the bass break's staircase, the hook tease — one named design,
+   however many bars it spans), then the pack layer (packPlan / packMove / packWild / run
+   shaping), then the tidy passes (coherence, then the level's density step). Losing stages
+   keep their whole-block states (a re-cast, a bar-0 state — boundary facts) but their
+   inside-the-block steps are flattened back to the standing material. The block's own
+   written moves (the base trajectory) are never arbitrated. blkApply (user tile edits)
+   runs after this pass and still wins over everything. */
+const MAT_TIER = [2, 3, 1, 1]; /* per blockPlan stage transition: pack, design, coherence, level */
+function matSnap(P) {
+  return P.map(b => ({
+    parts: b.parts.slice(),
+    groove: b.groove,
+    hook: !!b.hook,
+    hookDev: b.hookDev || null,
+    strings: b.strings || null,
+    mute: b.mute ? { ...b.mute } : null,
+    bassOut: !!b.bassOut
+  }));
+}
+function matSig(s) {
+  const ps = new Set(s.parts);
+  if (s.mute)
+    Object.keys(s.mute).forEach(p => {
+      if (s.mute[p]) ps.delete(p);
+    });
+  if (s.bassOut) ps.delete('bass');
+  return (
+    [...ps].sort().join(',') +
+    '|' +
+    s.groove +
+    '|' +
+    (s.hook ? 1 : 0) +
+    '|' +
+    (s.hookDev || '') +
+    '|' +
+    (s.strings || '')
+  );
+}
+function materialClaims(P, snaps) {
+  const T = snaps.length - 1,
+    sigs = snaps.map(s => s.map(matSig)),
+    claims = [];
+  for (let t = 0; t < T; t++) {
+    const c = new Set(),
+      inp = sigs[t],
+      out = sigs[t + 1];
+    for (let i = 1; i < 8; i++)
+      if (out[i] !== out[i - 1] && !(inp[i] !== inp[i - 1] && inp[i] === out[i] && inp[i - 1] === out[i - 1]))
+        c.add(i);
+    claims.push(c);
+  }
+  let winT = -1,
+    winTier = -1;
+  claims.forEach((c, t) => {
+    if (c.size && MAT_TIER[t] > winTier) {
+      winTier = MAT_TIER[t];
+      winT = t;
+    }
+  });
+  const allowed = new Set();
+  for (let i = 1; i < 8; i++) if (sigs[0][i] !== sigs[0][i - 1]) allowed.add(i);
+  if (winT >= 0) claims[winT].forEach(i => allowed.add(i));
+  const fin = snaps[T],
+    finSig = sigs[T];
+  let cur = 0;
+  for (let i = 1; i < 8; i++) {
+    if (finSig[i] === finSig[cur]) continue;
+    if (allowed.has(i)) {
+      cur = i;
+      continue;
+    }
+    const src = fin[cur],
+      b = P[i];
+    b.parts = src.parts.slice();
+    b.groove = src.groove;
+    b.hook = src.hook;
+    if (src.hookDev) b.hookDev = src.hookDev;
+    else delete b.hookDev;
+    b.strings = src.strings || false;
+    if (src.mute) b.mute = { ...src.mute };
+    else delete b.mute;
+    b.bassOut = src.bassOut;
+  }
+}
 function blockPlan(k, v) {
   const B = BLOCKS[k],
     P = [];
@@ -195,6 +288,8 @@ function blockPlan(k, v) {
     b.blkClaim = MOVE_PRIO.filter(m => b[m]);
     b.blkStrings = b.strings;
   });
+  /* STAGE 0 R3: material snapshots per writing stage, arbitrated by materialClaims below */
+  const ms0 = matSnap(P);
   packPlan(P, k, v || 0);
   try {
     packMove(P, k, v || 0);
@@ -202,9 +297,12 @@ function blockPlan(k, v) {
   } catch (e) {
     quiet(e);
   }
-  /* v1.185 B: the warm-up blocks (INTRO, RIDE, GROOVE IN) never stand still for 8 bars: halfway, the next part joins */
+  const ms1 = matSnap(P);
+  /* v1.185 B: the warm-up blocks (INTRO, RIDE, GROOVE IN) never stand still for 8 bars: halfway, the next part joins.
+     STAGE 0 R2: the join fires on the block's FIRST visit only — a RIDE block late in the song
+     no longer "warms up" again (99 measured bar-4 joins on repeat visits alone). */
   /* v1.731 plateau's intro is chords + cymbals for its whole length: no part joins halfway */
-  if ((k === 0 || k === 1 || k === 8) && P[4] && !P[4].kickOnly && !P[4].hush && !(k === 0 && curPack() && curPack().id === 'plateau')) {
+  if ((v || 0) === 0 && (k === 0 || k === 1 || k === 8) && P[4] && !P[4].kickOnly && !P[4].hush && !(k === 0 && curPack() && curPack().id === 'plateau')) {
     const nx = ['bass', 'perc', 'keys', 'chank'].find(
       q => !P[4].parts.includes(q) && !(S.players[q] && S.players[q].mute)
     );
@@ -230,8 +328,20 @@ function blockPlan(k, v) {
     b.pkClaim = MOVE_PRIO.filter(m => b[m]);
     b.pkStrings = b.strings;
   });
+  const ms2 = matSnap(P);
   coherencePass(P, k);
+  const ms3 = matSnap(P);
   lvlPlan(P, k, v || 0);
+  /* STAGE 0 R3: one material change per block — the claims arbitration (see materialClaims) */
+  materialClaims(P, [ms0, ms1, ms2, ms3, matSnap(P)]);
+  /* STAGE 0 R6: the transition build into the next block is decided HERE, at plan time,
+     rationed to the song's two biggest steps (planTransBuild in 31-packs.js) — so the plan
+     the tiles show is the plan that plays. User tile edits below still win over it. */
+  try {
+    if (typeof planTransBuild === 'function') planTransBuild(P, k, v || 0);
+  } catch (e) {
+    quiet(e);
+  }
   try {
     blkApply(P, k); /* the user's tile edits still win over the level pass */
   } catch (e) {
@@ -286,15 +396,17 @@ function lvlPlan(P, k, v) {
      stacked, perc could sound in only 3 of 8 bars. Count the bars already perc-less
      (not in parts, or already muted), keep counting this pass's own mutes, and add
      no level mutes once half the block is without perc. */
+  /* STAGE 0 R4 (pack fences, 2026-12-22): the density step lands at phrase period, not bar
+     period. Level A used to mute perc on every odd bar and B on bar 5 alone — the perc left
+     and returned inside the block (the walk's biggest flicker source, and 681 of its mid-block
+     material changes). Now the step is one move: A thins the block's second half, B its last
+     three bars. The ledger below still caps the total: never more than half the block without
+     perc from this pass. The step is a material change like any other — materialClaims in
+     blockPlan arbitrates it against the block's other claims. */
   let percOut = P.filter(b => !b.parts.includes('perc') || (b.mute && b.mute.perc)).length;
   P.forEach((b, i) => {
     if (percOut >= 4) return;
-    if (lv === 'A' && i % 2 === 1 && b.parts.includes('perc')) {
-      b.mute = b.mute || {};
-      b.mute.perc = true;
-      percOut++;
-    }
-    if (lv === 'B' && i === 5 && b.parts.includes('perc')) {
+    if (((lv === 'A' && i >= 4) || (lv === 'B' && i >= 5)) && b.parts.includes('perc')) {
       b.mute = b.mute || {};
       b.mute.perc = true;
       percOut++;
@@ -351,7 +463,10 @@ function coherencePass(P, k) {
       b.hook = false;
       b.strings = false;
     }
-    if (id === 'grvA' && i < 4) b.hook = false;
+    /* STAGE 0 R2 (pack fences, 2026-12-22): the old line here — VERSE A's hook waits for the
+       second half — is deleted. It was the other half of the mid-block hook switch: verseHook
+       now applies from bar 0 of a verse block or not at all, so nothing may cut the hook
+       halfway through the block either. */
     /* v1.518 coherence 4-6 (pack-songs v1.516): VERSE B was denser than HOOK, and runShape 'add' switched the
        whole block to groove B (repeat variation 0.99: a section sharing nothing with itself).
        Verse B ceiling: strings sit out the first half, so HOOK is where the band steps forward.
@@ -397,18 +512,22 @@ function coherencePass(P, k) {
           else add('keys');
           b.sweep = Math.min(b.sweep, 0.55 + (0.45 * i) / 7);
         } else if (fam === 'live') {
-          /* fuller band answers, tempered so B stays under HOOK: perc returns bar 3, guitar stays
-             under the hook, strings answer in the last bar only */
-          if (i >= 2) add('perc');
+          /* fuller band answers, tempered so B stays under HOOK: perc returns at the halfway
+             bar (STAGE 0 R4: family part moves land on bar 0 or bar 4, claimed under R3 — the
+             old bar-3 return was a mid-phrase entry), guitar stays under the hook, strings
+             answer in the last bar only */
+          if (i >= 4) add('perc');
           add('chank');
           if (i === 7) b.strings = 'line';
         } else if (fam === 'space') {
-          /* spacier: no guitar, perc thins to every other bar, strings swell in the second half;
-             plateau also thins the chords in the second half (patient) */
+          /* spacier: no guitar, perc thins as one step (STAGE 0 R4: the old every-other-bar
+             thinning strobed the perc in and out — now it steps out for the second half),
+             strings swell in the second half; plateau also thins the chords in the second
+             half (patient — one step at bar 4, not odd bars) */
           drop('chank');
-          if (i % 2 === 1) drop('perc');
-          if (S.pack === 'plateau' && i >= 4 && i % 2 === 1) drop('keys');
-          if (i >= 4 && i !== 6 && !b.hook) b.strings = 'swell';
+          if (i >= 4) drop('perc');
+          if (S.pack === 'plateau' && i >= 4) drop('keys');
+          if (i >= 4 && !b.hook) b.strings = 'swell';
         } else if (fam === 'machine') {
           /* sequencer variation: bass + drums carry the first half, chords/hook answer late */
           drop('chank');
@@ -416,21 +535,33 @@ function coherencePass(P, k) {
           else add('keys');
           if (i === 7 && b.hook) b.hookOct = true;
         } else if (fam === 'boogie') {
-          /* bass-led: perc returns bar 3, guitar waits for the second half */
-          if (i >= 2) add('perc');
+          /* bass-led: perc returns at the halfway bar (STAGE 0 R4, as 'live' above), guitar
+             waits for the second half */
+          if (i >= 4) add('perc');
           if (i < 4) drop('chank');
           else add('chank');
         }
       }
     }
     /* v1.723 HOOK steps forward: strings were peak-only in practice (HOOK 18% of bars, all in
-       the first half; VERSE B and BREAK 0%). They join the hook's second half (bar 7 keeps the
-       phrase-arc space), so HOOK is fuller than the verses and PEAK still adds the rest. */
-    if (id === 'hook' && i >= 4 && i !== 6 && b.hook && !b.strings) b.strings = 'line';
-    if (b.run === 'add' && i < 4) b.groove = 'A';
+       the first half; VERSE B and BREAK 0%). They join the hook's second half, so HOOK is
+       fuller than the verses and PEAK still adds the rest. STAGE 0 R4: the old bar-7
+       exclusion (the phrase-arc space) is gone here — the arc below no longer fires at bar 7
+       outside PEAK, so the join runs through the whole second half instead of blinking out
+       for one bar. */
+    if (id === 'hook' && i >= 4 && b.hook && !b.strings) b.strings = 'line';
+    /* STAGE 0 R2: the rule that forced an 'add' block's first half back to groove A is
+       DELETED. It was the mechanism that split 114 blocks into groove A in one half and
+       groove B in the other; run shaping now picks one groove per block and the block
+       plays it whole. */
     /* v1.522 PHRASE ARC: bar 3 of each 4 strips the strings under the hook, bar 4 answers (flourish).
-       The loop breathes: statement, statement, space, answer. */
-    if (i % 4 === 2 && b.hook && (id === 'hook' || id === 'peak' || id === 'grvB') && b.pkStrings === b.blkStrings)
+       The loop breathes: statement, statement, space, answer.
+       STAGE 0 R4 + P2: the arc fires ONCE per block — the old code fired it at bar 3 AND
+       bar 7 of every hook block (960 of the walk's remaining strings changes were PEAK's
+       two dips alone). In HOOK and VERSE B the one dip is bar 3's; PEAK's one dip is its
+       bar-7 answer (out at 7, back at 8), the landing gesture P2 keeps for PEAK only.
+       materialClaims arbitrates the dip as the block's claimed change. */
+    if (((i === 2 && id !== 'peak') || (i === 6 && id === 'peak')) && b.hook && (id === 'hook' || id === 'peak' || id === 'grvB') && b.pkStrings === b.blkStrings)
       b.strings = false;
     /* v1.563 Wim arrangement/transitions: packs keep distinct shapes (arc = guardrails only),
        peak count follows track length (form), fills consistent per pack at phrase ends only,
@@ -492,14 +623,17 @@ const VARY = {
    details only (ghosts, fills, rolls, the hats, the hook's octave); groove B keeps its own blocks */
 const VARY_IDS = Object.keys(VARY).filter(id => id !== 'flip');
 function varyPlan(P, k, v) {
-  const r = rng(k * 977 + v * 131 + 7),
+  /* STAGE 0 R1 (pack fences, 2026-12-22): ONE named variation per block per song. The old
+     ladder picked a fresh gesture per visit (and two of them from the third statement), so a
+     block never came back as itself. Now the pick is seeded by the block and the groove —
+     the same variation on every repeat of that block in this song. The set is gesture-only
+     (ghosts, fills, rolls, hats, the hook's octave): a repeat's MATERIAL is fenced elsewhere
+     (packMove, runShape, the hook ladder, the level), and this set never touches it. */
+  const r = rng(k * 977 + ((S.seed && S.seed[0]) || 0) * 131 + 7),
     ids = VARY_IDS.filter(id => id !== 'hookUp' || P.some(b => b.hook)),
     a = ids[Math.floor(r() * ids.length)];
-  let b = a;
-  while (b === a) b = ids[Math.floor(r() * ids.length)];
-  /* v1.522 REPETITION LADDER: first repeat changes ONE thing, later repeats two. Same, same, same-but-one. */
-  (v >= 2 ? [a, b] : [a]).forEach(id => VARY[id](P));
-  P.forEach(x => (x.vary = a + '+' + b));
+  VARY[a](P);
+  P.forEach(x => (x.vary = a));
 }
 /* DENSITY GUARD (research: rarely more than 4 elements at once, 3 often best).
    Elements: the rhythm section (drums, perc, bass) = 1, comping (guitar or stab keys) = 1, a pad (sustained keys), the lead (hook OR vocal), the strings.

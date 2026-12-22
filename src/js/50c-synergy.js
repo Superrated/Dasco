@@ -55,7 +55,11 @@ const LVL_NAMES = ['A', 'B', 'C', 'D'],
   };
 const lvlIdx = (k, v) => {
     const b = LVL_BASE[k];
-    return b == null ? -1 : Math.min(3, b + (v > 0 && (k === 2 || k === 3) ? 1 : 0));
+    /* STAGE 0 R1 (pack fences, 2026-12-22): the level is the block's role in the song, not a
+       property of the visit — the old +1 escalation on verse repeats was one of the five stacked
+       systems that made repeats differ from their first statement. The A<B<C<D ladder across
+       blocks (the song's energy shape) is untouched; a repeat keeps its level. */
+    return b == null ? -1 : b;
   },
   lvlOf = (k, v) => {
     const i = lvlIdx(k, v || 0);

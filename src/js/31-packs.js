@@ -132,9 +132,20 @@ function packOrder(pk, form) {
   if (!pk || !pk.map) return base;
   const key = pk.id + '|' + form;
   if (_poCache[key]) return _poCache[key];
+  /* STAGE 0 R5 (pack fences, 2026-12-22): the map's hard rule starts here — a step written
+     in a pack's map may not be fitted away. Lowercase segments used to carry min 0, so the
+     proportional fit could round a named step down to nothing and the song silently lost
+     it. When the form has room for every segment (segment count <= song length), every
+     segment keeps at least one block. Longer maps at short forms keep the old fitting. */
+  const segN = pk.map.split(' ').length,
+    segMin = segN <= base.length ? 1 : null;
   let segs = pk.map
     .split(' ')
-    .map(x => ({ k: MAP_CODE[x[0].toUpperCase()], n: +x.slice(1), min: x[0] === x[0].toUpperCase() ? 1 : 0 }));
+    .map(x => ({
+      k: MAP_CODE[x[0].toUpperCase()],
+      n: +x.slice(1),
+      min: segMin != null ? segMin : x[0] === x[0].toUpperCase() ? 1 : 0
+    }));
   /* TWO BREAKS tells the story twice (unless the pack already has two breaks); the DJ lengths get long ends to mix in and out */
   if (form === 'twobreak' && segs.filter(x => x.k === 5).length < 2) {
     const body = segs.slice(1, -1);
@@ -176,20 +187,30 @@ function packOrder(pk, form) {
       const moved = [];
       for (let i = p - 1; i > 0; i--) if (out[i] === 1 || out[i] === 2) moved.unshift(...out.splice(i, 1));
       const q = out.indexOf(6);
-      /* v1.430 the RIDE (drums, percussion and bass alone) straight after the first PEAK sounded like a mistake: it comes back as VERSE B */
-      out.splice(q + 1, 0, ...moved.map(k => (k === 1 ? 3 : k)));
+      /* v1.430 the RIDE (drums, percussion and bass alone) straight after the first PEAK sounded like a mistake: it comes back as VERSE B.
+         STAGE 0 R5: only where VERSE B is in the pack's map — the conversion may not introduce a block type the map doesn't have. */
+      const hasB = pk.map.split(' ').some(x => x[0].toUpperCase() === 'B');
+      out.splice(q + 1, 0, ...moved.map(k => (k === 1 && hasB ? 3 : k)));
     }
   }
-  return (_poCache[key] = peakCap(breakRuns(quickStart(out, form), form, pk)));
+  return (_poCache[key] = peakCap(breakRuns(quickStart(out, form), form, pk), pk));
 }
 /* v1.731 PEAK CAP (measured 11 packs x 3 seeds, CLASSIC): map fitting inflated PEAK to 8-9 of 21 blocks
    (paris, sunset), so the peak stopped being a peak and sunset peaked at block 3. No pack now peaks
    more than 6 blocks in 21 at any length (cap is a share). Excess peaks breathe as HOOK; a peak that
    comes before any HOOK in the first third becomes VERSE B instead, so the hook is not spent early
    and the first real peak lands later. The last peak (the finish) and a sane first peak are kept. */
-function peakCap(out) {
+function peakCap(out, pk) {
   const o = out.slice(),
     cap = Math.max(2, Math.floor((o.length * 6) / 21));
+  /* STAGE 0 R5 + P3 (pack fences, 2026-12-22): an excess peak becomes VERSE B, never HOOK.
+     The old conversion to HOOK is what put HOOK blocks into SUNSET and PLATEAU, whose maps
+     contain none (their story is the hook saved for the peak) — the absent-type rule wins
+     over the early-peak rescue too, so the pre-hook conversion is VERSE B as well. If a
+     pack's map has no VERSE B either, fall back to HOOK where the map has one; if it has
+     neither, the peak stays (nothing legal to convert it to). */
+  const types = pk && pk.map ? new Set(pk.map.split(' ').map(x => MAP_CODE[x[0].toUpperCase()])) : null,
+    conv = !types || types.has(3) ? 3 : types.has(4) ? 4 : null;
   let peaks = o.filter(k => k === 6).length,
     guard = 60;
   while (peaks > cap && guard-- > 0) {
@@ -209,8 +230,8 @@ function peakCap(out) {
         best = i;
       }
     });
-    if (best < 0) break;
-    o[best] = best < o.length / 3 && !o.slice(0, best).includes(4) ? 3 : 4;
+    if (best < 0 || conv == null) break;
+    o[best] = conv;
     peaks--;
   }
   return o;
@@ -223,7 +244,7 @@ function peakCap(out) {
    changes every 16 bars: the 1st as it is; the 2nd strips back (the hook rests for 4 bars while the strings play, or in a VERSE the
    percussion sits out and the second half switches groove); the 3rd adds (GROOVE B the whole block, strings on); a 4th strips again.
    The build into what comes next stays the pack's own */
-function runShape(P, k) {
+function runShape(P, k, v) {
   if (![2, 3, 4, 6].includes(k)) return;
   const F = songOrder(),
     i = S.songPos || 0;
@@ -234,20 +255,23 @@ function runShape(P, k) {
   while (z + 1 < F.length && F[z + 1] === k) z++;
   const n = z - a + 1,
     j = i - a;
-  if (n < 2 || j === 0) return;
+  /* STAGE 0 R1+R2 (pack fences, 2026-12-22): shaping now starts at the run's THIRD statement
+     (j >= 2) — a run's first repeat comes back exactly as it left, per the repeat rule. The
+     shape is ONE per block per song (seeded by the block and the groove), not the old
+     position parity that alternated ADD/STRIP down the run. And STRIP no longer flips the
+     groove halfway through the block: one block, one groove. */
+  if (n < 2 || j < 2) return;
+  const shape = rng(k * 331 + ((S.seed && S.seed[0]) || 0))() < 0.5 ? 'strip' : 'add';
   const hookBlk = k === 4 || k === 6;
-  P.forEach(b => (b.run = j % 2 ? 'strip' : 'add'));
-  if (j % 2) {
+  P.forEach(b => (b.run = shape));
+  if (shape === 'strip') {
     if (hookBlk)
       for (let q = 0; q < 4; q++) {
         if (!P[q].hook) continue;
         P[q].hook = false;
         P[q].strings = P[q].strings || 'line';
       }
-    else {
-      for (let q = 0; q < 4; q++) P[q].parts = P[q].parts.filter(p => p !== 'perc');
-      for (let q = 4; q < 8; q++) P[q].groove = P[q].groove === 'A' ? 'B' : 'A';
-    }
+    else for (let q = 0; q < 4; q++) P[q].parts = P[q].parts.filter(p => p !== 'perc');
   } else
     P.forEach(b => {
       b.groove = 'B';
@@ -258,11 +282,21 @@ const RUN_MATE = { 2: 4, 3: 2, 4: 2, 6: 4 };
 function breakRuns(out, form, pk) {
   const cap = form === 'dj' || form === 'djcut' || form === 'hypnotic' ? 4 : 3,
     o = out.slice();
+  /* STAGE 0 R5 (pack fences, 2026-12-22): the run-mate must be a type the pack's map has —
+     the fixed mate table could replace a block with a type the map never wrote. Fall back
+     through VERSE B / VERSE A / HOOK in that order; if none is in the map, the run stands
+     uncapped rather than inventing a section. */
+  const types = pk && pk.map ? new Set(pk.map.split(' ').map(x => MAP_CODE[x[0].toUpperCase()])) : null,
+    mateFor = k => {
+      if (!types) return RUN_MATE[k];
+      for (const m of [RUN_MATE[k], 3, 2, 4]) if (m != null && m !== k && types.has(m)) return m;
+      return null;
+    };
   for (let i = 0; i < o.length; ) {
     let j = i;
     while (j < o.length && o[j] === o[i]) j++;
     const n = j - i,
-      mate = RUN_MATE[o[i]];
+      mate = mateFor(o[i]);
     if (n > cap && mate != null) {
       /* one partner block for every cap blocks, spread evenly */
       const cuts = Math.floor(n / (cap + 1)) || 1;
@@ -284,6 +318,13 @@ function quickStart(out, form) {
     warm = pre.slice(1).find(k => k === 1 || k === 8);
   if (pre.lastIndexOf(2) > 0) keep.push(2);
   else if (warm != null) keep.push(warm);
+  /* STAGE 0 R5 (pack fences, 2026-12-22): quickStart may shorten a warm-up RUN but may not
+     delete a distinct map step — a warm-up type dropped here that appears nowhere else in
+     the song (RIDE and GROOVE IN vanished from 7 of 11 packs this way) keeps one block. */
+  const restAll = out.slice(p);
+  [...new Set(pre)].forEach(t => {
+    if (!keep.includes(t) && !restAll.includes(t)) keep.push(t);
+  });
   /* the song keeps its length: each dropped warm-up block makes a later HOOK, VERSE or PEAK run one block longer, spread over the song */
   const rest = out.slice(p);
   let extra = pre.length - keep.length,
@@ -363,7 +404,11 @@ function packWild(P, k, v) {
     if (k === 5) b7.powerDown = true;
   } else if (id === 'garage') {
     if (k === 4 || k === 6) P[0].boom = true;
-    if (grv && odd) solo(b7, ['drums', 'bass']);
+    /* STAGE 0 R1 (pack fences, 2026-12-22): the signature solo bar is MATERIAL (the band
+       drops to two parts), so it follows the repeat rule like packMove's material moves —
+       from the block's third statement onward, and on every statement after that. The old
+       odd-visit parity put it on the first repeat and took it away again on the second. */
+    if (grv && v >= 2) solo(b7, ['drums', 'bass']);
   } else if (id === 'jack') {
     if (grv && odd) b7.stutter = true;
     if (k === 6) {
@@ -371,7 +416,7 @@ function packWild(P, k, v) {
       P[3].whistle = true;
     }
   } else if (id === 'rink') {
-    if ((grv || k === 4) && odd) solo(b7, ['bass', 'perc']);
+    if ((grv || k === 4) && v >= 2) solo(b7, ['bass', 'perc']); /* STAGE 0 R1: as garage above */
   } else if (id === 'plateau') {
     /* the intro is chords and cymbals only; strings play through every VERSE B and stay out of VERSE A */ if (k === 0)
       P.forEach(b => {
@@ -436,7 +481,11 @@ function packEpic(at) {
   if (!E) return;
   const x7 = at(7);
   if (!x7) return;
-  S.landEpic = 'ride';
+  /* STAGE 0 R6: at plan time the epic landing is sunk onto the plan being written (PTB),
+     so the sequencer can apply it when the NEXT block starts; at playback time it keeps
+     going to S.landEpic as before */
+  if (typeof PTB !== 'undefined' && PTB) PTB._landEpic = 'ride';
+  else S.landEpic = 'ride';
   for (let i = 4; i < 8; i++) {
     const x = at(i);
     if (!x) continue;
@@ -560,19 +609,26 @@ function packMove(P, k, v) {
     cut = (b, p) => {
       b.parts = b.parts.filter(q => q !== p);
     };
+  /* STAGE 0 R1 (pack fences, 2026-12-22): the pack's move IS its one named variation, so its
+     MATERIAL moves (the hook resting, the perc joining late, the chords dropping) apply from
+     the block's third statement onward and on every statement after that — the old visit
+     parity made the same block alternate between two materials forever, so no repeat ever
+     came back as itself. The gesture moves (filter dip, hat drop, hook octave) keep their
+     old rhythm: they are phrase colour, not material. */
+  const mat = v >= 2;
   if (m === 'filterDip') {
     if (P[3]) P[3].sweep = Math.min(P[3].sweep, 0.72);
     if (P[4]) P[4].sweep = Math.min(P[4].sweep, 0.58);
   } else if (m === 'hookRest') {
-    if (odd && k !== 6) for (let i = 4; i < 6; i++) P[i].hook = false;
+    if (mat && k !== 6) for (let i = 4; i < 6; i++) P[i].hook = false;
   } else if (m === 'hookOct') {
     if (odd) for (let i = 4; i < 8; i++) if (P[i].hook) P[i].hookOct = true;
   } else if (m === 'percJoin') {
-    if (!odd && k !== 6) for (let i = 0; i < 4; i++) cut(P[i], 'perc');
+    if (mat && k !== 6) for (let i = 0; i < 4; i++) cut(P[i], 'perc');
   } else if (m === 'hatDrop') {
     if (!P[4].tomFill) P[4].noHat = true;
   } else if (m === 'chordsOut') {
-    if (odd && k !== 6) for (let i = 0; i < 2; i++) cut(P[i], 'keys');
+    if (mat && k !== 6) for (let i = 0; i < 2; i++) cut(P[i], 'keys');
   }
 }
 /* plan time: the pack re-casts the block (parts, filter), remakes the BREAK with its own way out, lets the beat breathe on repeats and places its fills */
@@ -731,6 +787,13 @@ function packPlan(P, k, v) {
       b.vb = 1;
       b.smp = false;
     }); /* THE HOOK DEVELOPS over the song (every pack): the first block that carries it plays a sketch (the notes on the 8ths only), the last PEAK blocks add a quiet harmony a third above the long notes */
+  /* STAGE 0 R1 (pack fences, 2026-12-22): the ladder keeps its two ends — the sketch on the
+     first hook statement, the harmony on the final peak — and loses its middle step as a
+     MATERIAL stage. 'grow' was never read for notes (the sequencer reads only sketch and
+     harm); it survives here as a local that drives the hand-filter rise and the arp's rise
+     below, so the second hook statement sounds through a filter move — a gesture — instead
+     of being stamped a different material from its neighbours. */
+  let devGrow = false;
   if (S.packMoves !== false && S.auto && P.some(b => b.hook) && on('hook')) {
     const F = songOrder(),
       i = S.songPos || 0,
@@ -746,7 +809,7 @@ function packPlan(P, k, v) {
       P.forEach(b => {
         if (b.hook) b.hookDev = 'harm';
       });
-    else if (HB(k) && n === 2) P.forEach(b => b.hook && (b.hookDev = 'grow'));
+    else if (HB(k) && n === 2) devGrow = true;
   }
   /* v1.429 the arp follows the song (arpFx in 24-generators.js reads arpE) */
   if (S.packMoves !== false && S.auto && on('arp')) {
@@ -755,15 +818,15 @@ function packPlan(P, k, v) {
       toPeak = k !== 6 && F[i + 1] === 6,
       E = { 0: 'thin', 1: 'thin', 8: 'thin', 5: 'hold', 6: 'peak', 7: 'fade' }[k];
     P.forEach(b => {
-      const e = b.hookDev === 'sketch' ? 'thin' : b.hookDev === 'grow' ? 'rise' : toPeak && b.i >= 4 ? 'rise' : E;
+      const e = b.hookDev === 'sketch' ? 'thin' : devGrow ? 'rise' : toPeak && b.i >= 4 ? 'rise' : E;
       if (e) b.arpE = e;
     });
   }
-  if (S.packMoves !== false && S.auto && on('run')) runShape(P, k);
+  if (S.packMoves !== false && S.auto && on('run')) runShape(P, k, v);
   /* v1.430 VERSE LINE: the verses get the strings playing the hook, simplified (verseLine in 50-sequencer.js), where neither the hook nor the strings play */
   if (S.packMoves !== false && S.auto && (k === 2 || k === 3) && on('verse')) P.forEach(b => (b.verseLine = true));
   if (on('hand')) handPlan(P, k, pk);
-  if (P.some(b => b.hookDev === 'grow') && !P.some(b => b.hand) && on('hand')) {
+  if (devGrow && !P.some(b => b.hand) && on('hand')) {
     const N = P.length;
     P.forEach((b, j) => {
       const at = q => 0.3 * Math.pow(1 / 0.3, q);
@@ -817,24 +880,20 @@ function packPlan(P, k, v) {
       /* the block's stock riser + snare roll make way for the pack's own big build */ b.riser = 0;
       b.roll = 0;
     });
-    /* what comes after this break? Another break block: nothing happens yet. The HOOK or the PEAK: the pack's big build.
-      Anything smaller (the band coming back one part at a time): no build, just a fill into it. */
-    const nx = S.auto && S.playing && typeof peekNext === 'function' ? peekNext() : 6,
-      own = blkSet(B.id).build;
+    /* what comes after this break? Another break block: nothing happens yet. Anything smaller
+      (the band coming back one part at a time): no build, just a fill into it.
+      STAGE 0 R6 (pack fences, 2026-12-22): the HOOK/PEAK case no longer applies the pack's big
+      build HERE. Builds are decided once, at plan time, by planTransBuild (below) and rationed
+      to the song's two biggest steps — the break's exit keeps its build only when it is the
+      song's rationed break exit. Applying it in this branch as well would double it and would
+      keep the shown plan different from the played one. */
+    const nx = S.auto && S.playing && typeof peekNext === 'function' ? peekNext() : 6;
     if (nx === 5) {
       P[7].hush = false;
       P.forEach(b => (b.pkBuild = 'none'));
     } else if (nx !== 6 && nx !== 4) {
       P[7].hush = false;
       P[7].tomFill = true;
-    } else if ((!own || own === 'auto') && tileInOn()) {
-      const id = tileInSw() || pk.build[1] || pk.build[0];
-      applyBuild(id, i => P[i]);
-      packOpen(i => P[i], pk);
-      packStages(i => P[i], true, true, true);
-      packTame(i => P[i], pk);
-      markBloom(i => P[i]);
-      P.forEach(b => (b.pkBuild = id));
     }
     /* v1.435 HOOK TEASE: into the HOOK or the PEAK, the break's last bar is the hook alone behind a closed filter, so the drop lands on
        something you already know */
@@ -861,7 +920,9 @@ function packPlan(P, k, v) {
       P[3].fdRoll = 1;
       P[4] && (P[4].noKick = true);
     }
-    if (k === 3 && v >= 1 && PACK_SOLO[pk.id] && on('solo')) P.forEach(b => (b.soloLead = PACK_SOLO[pk.id]));
+    /* STAGE 0 R1: the VERSE B solo lead is a repeat variation — it starts at the third
+       statement (v >= 2), not the first repeat, and stays from then on */
+    if (k === 3 && v >= 2 && PACK_SOLO[pk.id] && on('solo')) P.forEach(b => (b.soloLead = PACK_SOLO[pk.id]));
   }
   /* v1.124 BREAK knob: SHORT keeps bass and guitar in, DEEP drops the percussion, EMPTY leaves only chords, strings and the melody */
   if (k === 5 && S.packMoves !== false) {
@@ -1003,6 +1064,115 @@ function packBuild(pk, b, r) {
           x.fxAmt = 0.25 * (i - 3);
         }
       }
+  }
+}
+/* STAGE 0 R6 — BUILDS AT PLAN TIME (pack fences, 2026-12-22)
+   The staged build used to exist only at playback: packBuild rewrote bars 4-7 of the live
+   plan four bars before every step up, decided while playing — so the plan the song tiles
+   showed was never the plan that played, and a ten-entry song got ten staged builds where
+   the pack headers intend about two. Now blockPlan calls this pass for the block at the
+   current song position: the outgoing transition is computed from the order, and the FULL
+   staged build (the pack's build, the filter opening, the epic stages, the bloom) is written
+   into the plan for exactly two transitions per song — into the FIRST peak, and out of the
+   BREAK into a hook or peak for the last time. Every other step up gets the drop gap alone
+   (v1.441: the band lands on the one together). The landing (the drop onto the next block)
+   and the epic ride are sunk onto the plan as _landNext / _landEpic; the sequencer applies
+   them at the block switch and skips packBuild for any plan this pass already settled
+   (P._ptb). The pack's own named transition extras (the strip pack's kickHook into the last
+   peak, the tease, the reverse/stop) keep their own conditions — they are separate systems,
+   not the staged build. The way DOWN (packDown) writes gestures on bar 7 only and stays at
+   playback time, as does packStagger (the next block's entrance, not a build). */
+let PTB = null;
+function planTransBuild(P, k, v) {
+  if (!S.auto || S.mode !== 'track') return;
+  const pk = curPack();
+  if (!pk) return;
+  const F = songOrder(),
+    i = S.songPos || 0;
+  if (F[i] !== k) return; /* plans for other positions (display, pre-planning) carry no transition */
+  P._ptb = true;
+  const nk = F[(i + 1) % F.length];
+  if (nk === k) return;
+  const up =
+    nk === 6 && k !== 5
+      ? Math.max(1, blockEnergy(nk) - blockEnergy(k))
+      : blockEnergy(nk) - blockEnergy(k);
+  if (up <= 0) return;
+  const at = q => P[q],
+    bu = S.packMoves === false ? 2 : pkKn('build');
+  let tA = -1,
+    tB = -1;
+  for (let q = 0; q + 1 < F.length; q++) {
+    if (tA < 0 && F[q] !== 6 && F[q + 1] === 6) tA = q;
+    if (F[q] === 5 && (F[q + 1] === 4 || F[q + 1] === 6)) tB = q;
+  }
+  const big = i === tA || i === tB;
+  P._landNext = tileLand((big && pk.drop[1]) || pk.drop[0]);
+  const own = blkSet(BLOCKS[k].id).build;
+  if (own && own !== 'auto') return; /* the block's own BUILD-UP choice wins, as in packBuild */
+  if (P[0] && P[0].pkBuild) {
+    if (P[0].pkBuild === 'none' || nk === 5) P._landNext = null;
+    return;
+  } /* the BREAK already settled this transition */
+  if (PACK_STRIP[pk.id] && S.packMoves !== false && nk === 6 && k !== 5 && lastPeakNext()) {
+    applyBuild('kickHook', at);
+    P.forEach((b, q) => q >= 4 && (b._built = 1));
+    return;
+  }
+  if (bu === 0 || !tileInOn()) {
+    if (!tileInOn()) P._landNext = tileLand(null);
+    return;
+  }
+  if (PACK_TEASE[pk.id] && bu >= 2 && nk === 6 && k !== 5)
+    [6, 7].forEach(q => at(q) && (at(q).bassTease = true));
+  {
+    const tr = PACK_TRANS[pk.id],
+      x7 = at(7);
+    if (tr && x7 && nk === 6 && bu >= 2 && pkKn('moves') >= 2) {
+      if (tr.includes('rev')) x7.revCrash = true;
+      if (tr.includes('stop') && !x7.bassTease) x7.bandStop = true;
+    }
+  }
+  if (!big) {
+    if ((nk === 4 || nk === 6) && at(7)) at(7).dropGap = true;
+    return;
+  }
+  const id = tileInSw() || pk.build[1] || pk.build[0];
+  applyBuild(id, at);
+  P.forEach((b, q) => q >= 4 && (b._built = 1)); /* the walk reads this stamp: build bars are transition property, not block identity */
+  if ((nk === 4 || nk === 6) && at(7)) at(7).dropGap = true;
+  packOpen(at, pk);
+  PTB = P;
+  packStages(at, true, bu !== 1, true);
+  PTB = null;
+  packTame(at, pk);
+  markBloom(at);
+  {
+    const Fx = PACK_FX[pk.id] || {},
+      bx = blkSet(BLOCKS[k].id).fx;
+    if ((PACK_PARTY[pk.id] || {}).whistle) {
+      const x = at(7);
+      if (x) x.whistle = true;
+    }
+    const Z = PACK_A11[pk.id] || {},
+      x = at(7);
+    if (x && Z.chime) x.chime = true;
+    if (x && Z.timp) x.timp = true;
+    if (Fx.build === 'flanger' && (!bx || bx === 'auto'))
+      for (let q = 4; q < 8; q++) {
+        const y = at(q);
+        if (y) {
+          y.fx = 'flanger';
+          y.fxAmt = 0.25 * (q - 3);
+        }
+      }
+  }
+  /* the build writes bars 4-7 after the claims passes, exactly as packBuild did at playback:
+     re-apply the one-move rule so the build cannot re-stack a settled bar */
+  try {
+    for (let q = 4; q < 8; q++) if (P[q]) oneMovePerBar(P[q]);
+  } catch (e) {
+    quiet(e);
   }
 }
 /* the song goes DOWN: one move into the BREAK, one into the OUTRO */
@@ -1258,7 +1428,39 @@ function packPrev(c) {
     .forEach(t => tg.append(el('span', '', t)));
   if (!tg.childNodes.length) tg.append(el('span', '', STORY_NAME[st]));
   box.append(tg);
+  /* STAGE 0 R7 (pack fences, 2026-12-22): the fit read. Two measured facts about THIS groove
+     under this pack's story, counted from the dealt patterns: how busy the verse's groove
+     runs against the hook's (the v1.723 gap — a verse denser than its hook reads as the song
+     going down at the chorus), and whether this hook can be sketched (the pack's first hook
+     statement plays the sketch only when the hook is slow enough). A read, not a verdict:
+     nothing is rejected or re-dealt on it. */
+  try {
+    const gd = grooveDensity();
+    if (gd)
+      box.append(
+        el(
+          'span',
+          'packtags pkmini',
+          'VERSE ' + gd.verse + ' · HOOK ' + gd.hook + ' NOTES/BAR · HOOK SKETCH ' + (hookSlow() ? 'YES' : 'NO')
+        )
+      );
+  } catch (e) {
+    quiet(e);
+  }
   return box;
+}
+/* R7's instrument: pattern onsets per bar of the dealt patterns — the core band on groove B
+   (what VERSE B plays) against the core band plus the hook on groove A (what HOOK plays).
+   The same count, run over dealt grooves in the pack walk, is the standing density gate. */
+function grooveDensity() {
+  if (!S.players || !S.players.lead) return null;
+  const count = (part, which) => {
+    const P = patFor(part, which);
+    if (!P || !P.length) return 0;
+    return P.filter(Boolean).length / (P.length / 16);
+  };
+  const core = g => CORE.reduce((a, p) => a + count(p, g), 0);
+  return { verse: Math.round(core('B')), hook: Math.round(core('A') + count('lead', 'A')) };
 }
 const PACK_ERA = Object.fromEntries(PACKS.map(p => [p.id, p.era]));
 /* each pack's home tempo range: corpus dance median 116 [108-124], filter house 120-131,
@@ -1581,11 +1783,17 @@ function packTame(at, pk) {
 /* v1.011 with no vocal loaded the hook carries part of the verses (on records the singer is there): VERSE B plays it in its second half,
    VERSE A from its second time on plays a sketch of it. SUNSET and PLATEAU save the full hook for the drop: their verses only get the sketch */
 function verseHook(P, k, v, pk) {
-  if (S.packMoves === false || !S.auto || (k !== 2 && k !== 3) || (k === 2 && !v)) return;
+  /* STAGE 0 R2 (pack fences, 2026-12-22): the verse hook now runs from bar 0 of the block or
+     not at all — the old second-half-only application was the mid-block hook switch (402
+     measured mid-block hook changes) — and VERSE A gets it from its first statement too,
+     like VERSE B always did: the corpus says the verse has its own lead figure, and the
+     sketch is that figure's quiet form. Song mode only (S.auto), as before; a recorded
+     vocal still owns the verse outright. */
+  if (S.packMoves === false || !S.auto || (k !== 2 && k !== 3)) return;
   if (S.vox && S.vox.some(q => q.buf)) return;
   const loop = typeof SMP !== 'undefined' && SMP && S.smp && S.smp.on,
     save = pk.id === 'sunset' || pk.id === 'plateau';
-  for (let i = 4; i < 8; i++) {
+  for (let i = 0; i < 8; i++) {
     const b = P[i];
     if (!b || b.hook || (loop && b.smp) || !b.parts.includes('drums')) continue;
     b.hook = true;

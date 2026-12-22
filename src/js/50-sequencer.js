@@ -424,11 +424,19 @@ function barStart(t, x) {
     /* VARIATION: count how often this block has played in this song; from the second time on it changes a few details */
     if (!S.visits || (S.auto && S.songPos === 0)) S.visits = {};
     S.visits[S.blk] = (S.visits[S.blk] || 0) + 1;
+    const PP = S.plan;
     S.plan = blockPlan(S.blk, S.visits[S.blk] - 1);
     try {
       packStagger(S.prevBlk, S.plan);
     } catch (e) {
       quiet(e);
+    }
+    /* STAGE 0 R6 (pack fences, 2026-12-22): the outgoing block's plan already decided this
+       transition at plan time (planTransBuild in 31-packs.js) — take its landing and its
+       epic ride unless a manual jump (the qBlk path at bar 3) already set a landing */
+    if (PP && !S.landDrop) {
+      if (PP._landNext) S.landDrop = PP._landNext;
+      if (PP._landEpic && !S.landEpic) S.landEpic = PP._landEpic;
     }
     S.blockFresh = true;
     /* v1.142 REVIEW SONGS: every block plays only its last 4 bars (where its fills, teases and transitions are) */
@@ -514,16 +522,21 @@ function barStart(t, x) {
           b.hush = true;
         }
       } else if (up > 0) {
-        packBuild(PK, b, r);
-        /* v1.751 ENGINE CONFLICTS 3: packBuild writes bars 4-7 after coherencePass already
-           separated the moves; re-apply the same one-move rule (claims win) so a build
-           cannot re-stack a bar the plan had settled. packDown needs no re-check: it
-           clears its own conflicts (tomFill/fill/dub) before setting its move */
-        try {
-          for (let i = 4; i < 8; i++) if (S.plan[i]) oneMovePerBar(S.plan[i]);
-          oneMovePerBar(b);
-        } catch (e) {
-          quiet(e);
+        /* STAGE 0 R6: a plan settled at plan time (planTransBuild) already carries its
+           transition — the playback build does not run again over it. A queued jump
+           (qBlk) still builds live: its target was never in the plan */
+        if (!(S.plan && S.plan._ptb) || S.qBlk != null) {
+          packBuild(PK, b, r);
+          /* v1.751 ENGINE CONFLICTS 3: packBuild writes bars 4-7 after coherencePass already
+             separated the moves; re-apply the same one-move rule (claims win) so a build
+             cannot re-stack a bar the plan had settled. packDown needs no re-check: it
+             clears its own conflicts (tomFill/fill/dub) before setting its move */
+          try {
+            for (let i = 4; i < 8; i++) if (S.plan[i]) oneMovePerBar(S.plan[i]);
+            oneMovePerBar(b);
+          } catch (e) {
+            quiet(e);
+          }
         }
       } else if (up < 0) packDown(PK, b, r);
     }
