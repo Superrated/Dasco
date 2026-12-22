@@ -8523,9 +8523,35 @@ async def stage1_b_sections_render_like_live(b, url):
     (VERSE then HOOK) through two different harnesses posts identical notes on the pair's own
     ground (all lead rows; the verse bars' answer rows) — and the verse lead notes are B's, the
     hook lead notes are A's (the swap, not the focus, decides). The hook bars' strings answer
-    stabs are excluded: measured pre-existing live-only additions, present on A-only songs too."""
+    stabs are excluded: measured pre-existing live-only additions, present on A-only songs too.
+    FIXTURE (2026-12-22, test-hardening): the deal is canonicalised the way TODAY's tnSetup
+    canonicalises its own (48b-tonight.js documents why: dealPass reads S.dealSeen, which grows
+    with every deal in the session; fitScore and GEN read the incumbent groove's patterns, specs,
+    knobs, scale and era; applyCard's Sgt-tip chain draws a variable number of randoms and bends
+    revDeal's seeded sequence). Stash + clear dealSeen, silence the tips for the deal window,
+    reset the incumbent reads to fresh-app values, pin Math.random (the suite's LCG) across the
+    pair deal and the captures, clear dealSeen again before the pair deal (a redeal must not
+    inherit the first deal's no-repeat memory). The unpinned test dealt a different song on
+    every load and flaked with 'the swap did not decide' whenever the drawn pair's pitch sets
+    broke the membership references; the canonical fixture deals the same pair on every run
+    (measured identical deal metrics across repeated fresh pages), and a premise check fails
+    loudly if the pair ever degenerates (each layer must own pitches the other lacks, or the
+    membership checks would prove nothing)."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();revDeal(6121,PACK_BY['french']);stop();const o={};
+    r = await pg.evaluate('''async()=>{ensureAudio();
+      let __sd=24681357;const __keepR=Math.random;Math.random=()=>(__sd=(__sd*16807)%2147483647)/2147483647;
+      const __seen=S.dealSeen;S.dealSeen={};
+      const __tips=[bandTip,sgtHint,theoryBite];bandTip=sgtHint=theoryBite=()=>'';
+      S.key=9;S.scale='aeolian';S.era='disco';S.kn={};S.bassStyle=null;S.hookKind=null;
+      S.slotBass=[null,null,null,null];S.parallel=false;S.passing=false;S.keysTop=null;S.keysLift=null;S.keysRock=null;
+      S.leadDbl=0;S.hookDbl=false;S.hookTop=false;S.hookOne=false;S.penta=false;
+      S.kit=null;S.percSnd=null;S.bassTone=null;S.gtrSnd=null;S.keysSound=null;S.hookTone=null;S.strSnd=null;
+      keysFamLast=[];if(S.walk)S.walk.cur={};
+      try{applyScale()}catch(e){}
+      PL.forEach(p=>{S.players[p].pat=[];S.players[p].spec=null;S.players[p].mute=false});
+      S.seed.fill(false);DEFSEED.forEach(s=>(S.seed[s]=true));
+      revDeal(6121,PACK_BY['french']);stop();const o={};
+      S.dealSeen={};
       const rep=vlDealPair({arpTop:false});o.deal=rep;
       const setup=()=>{vlTnOrder();const F=songOrder();S.mode='track';S.auto=true;S.songPos=0;S.blk=F[0];S.qBlk=null;S.visits={};S.plan=blockPlan(F[0],0);S.pbar=0;S.vstep=0;S.abs=0;S.voff=0;S.fillEnd=-1};
       /* LIVE: the scheduler's own way — start(), then schedStep at S.nextT (arrCapture's pattern) */
@@ -8569,6 +8595,7 @@ async def stage1_b_sections_render_like_live(b, url):
          can sit an octave under the sounded line on some grooves, the capture cannot */
       const bNotes=vlWithB('lead',()=>[...new Set(rfitCapture(null,5151).filter(r=>r[0]==='lead').map(r=>r[3]))]);
       const aNotes=[...new Set(rfitCapture(null,5150).filter(r=>r[0]==='lead').map(r=>r[3]))];
+      o.onlyA=aNotes.filter(m=>!bNotes.includes(m)).length;o.onlyB=bNotes.filter(m=>!aNotes.includes(m)).length;
       /* the verse is B's until the hook's entrance: the last verse bar's second half is the
          seam — the hook's pickup (A) and B's own tail (echoes, held notes) both live there
          (measured both ways across grooves), so the seam's rows must belong to one of the
@@ -8584,8 +8611,10 @@ async def stage1_b_sections_render_like_live(b, url):
         o.rSeamIsA=allIn(memb(rend,120,128),pairSet);
         o.rHookIsA=allIn(memb(rend,128,256),aNotes)&&memb(rend,128,256).length>0}
       else{o.rVerseIsB=false;o.rSeamIsA=false;o.rHookIsA=false}
+      [bandTip,sgtHint,theoryBite]=__tips;S.dealSeen=__seen;Math.random=__keepR;
       return o}''')
     check(r['deal']['ok'], f"pair deal failed: {r['deal']}")
+    check(r['onlyA'] > 0 and r['onlyB'] > 0, f"the fixture pair is degenerate — A-only pitches {r['onlyA']}, B-only pitches {r['onlyB']} (membership would prove nothing)")
     check(r['same'] and r['nLive'] > 0, f"render != live for B sections: {r['nLive']} vs {r['nRend']} rows")
     check(r['verseIsB'] and r['seamIsA'] and r['hookIsA'] and r['rVerseIsB'] and r['rSeamIsA'] and r['rHookIsA'], f"the swap did not decide: live verse-B {r['verseIsB']} seam-A {r['seamIsA']} hook-A {r['hookIsA']}; render verse-B {r['rVerseIsB']} seam-A {r['rSeamIsA']} hook-A {r['rHookIsA']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -8751,12 +8780,40 @@ async def stage3_top_pattern_floors_and_register(b, url):
     the MT count reads pattern starts); and no arp note rubs (a semitone over a chord tone)
     against the chord sounding at any step of its length, long gates included — the hook pass
     judges the generated notes, and where it cannot (lead locked) the shorter-gate fallback caps
-    them at the chord boundary. Deals are not seed-reproducible: deal until the premise (a hook
-    with air) holds, then measure."""
+    them at the chord boundary.
+    FIXTURE (2026-12-22, test-hardening): the unpinned test hunted revDeal seeds on a live
+    session and flaked three ways — some loads found no premise deal in fourteen tries, and the
+    accepted deal (and its regBad count) changed per load. The hunt now runs under the suite's
+    pinned LCG with the deal canonicalised the way TODAY's tnSetup canonicalises its own
+    (dealSeen stashed + cleared, and cleared again before every try — a try must not inherit
+    the last try's no-repeat memory; the Sgt-tip chain silenced for the deal window, since its
+    variable random draws bend revDeal's seeded sequence; the incumbent reads tnSetup names
+    reset to fresh-app values). Measured: the hunt converges on the same dealt groove on every
+    fresh page. Two checker corrections came with it, both verified against the engine's own
+    terms: the register anchor is the lead's last sounded note AS PLAYED (M.lastLead, the
+    engine's own anchor — it is continuous across pattern loops, so the measured capture is
+    preceded by a warm-up capture whose last lead pitch seeds the anchor, the same warm-up
+    discipline the Stage 1/2 capture tests use); and a note's rub is judged against the chord
+    the sequencer actually sounds at each step of its length (S.ciNow, recorded by this test's
+    own stepping loop — cross-checked equal to the ci arpTopPitch receives on every arp start
+    of the fixture deal), not against slotAt(bar): split bars, turnarounds and substitute
+    chords all sound a different chord than the bar's slot, and the old model flagged those
+    notes as phantom rubs."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{ensureAudio();const o={tries:0};
+      let __sd=1357911;const __keepR=Math.random;Math.random=()=>(__sd=(__sd*16807)%2147483647)/2147483647;
+      const __seen=S.dealSeen;S.dealSeen={};
+      const __tips=[bandTip,sgtHint,theoryBite];bandTip=sgtHint=theoryBite=()=>'';
+      S.key=9;S.scale='aeolian';S.era='disco';S.kn={};S.bassStyle=null;S.hookKind=null;
+      S.slotBass=[null,null,null,null];S.parallel=false;S.passing=false;S.keysTop=null;S.keysLift=null;S.keysRock=null;
+      S.leadDbl=0;S.hookDbl=false;S.hookTop=false;S.hookOne=false;S.penta=false;
+      S.kit=null;S.percSnd=null;S.bassTone=null;S.gtrSnd=null;S.keysSound=null;S.hookTone=null;S.strSnd=null;
+      keysFamLast=[];if(S.walk)S.walk.cur={};
+      try{applyScale()}catch(e){}
+      PL.forEach(p=>{S.players[p].pat=[];S.players[p].spec=null;S.players[p].mute=false});
+      S.seed.fill(false);DEFSEED.forEach(s=>(S.seed[s]=true));
       const V=[2,1,1,0,2,2]; /* 16ths, long gates: the chord-change stress case */
-      const cap=(lock)=>{window.__arpTopLog=[];const blog=[];
+      const cap=(lock,anchor0)=>{window.__arpTopLog=[];const blog=[];
         const keepPlan=arpTopPlanBar;
         arpTopPlanBar=(lp,ap,cfg,vox,barIdx,nBase,anchorIn,echoIn)=>{const r=keepPlan(lp,ap,cfg,vox,barIdx,nBase,anchorIn,echoIn);
           const lo=talkOccCalc(lp,talkSpace());let ls=0;for(let s=barIdx*16;s<barIdx*16+16;s++)if(lo[s]===1)ls++;
@@ -8764,8 +8821,8 @@ async def stage3_top_pattern_floors_and_register(b, url):
         const keep={mt:MT};const rows=[];const d=sd();
         MT=(p,t,m,len,vel)=>{for(const mm of Array.isArray(m)?m:[m])if(isFinite(mm))rows.push([p,Math.round((t-t0)/d),mm,Math.max(1,Math.round((len||0.3)/d))]);return keep.mt(p,t,m,len,vel)};
         if(lock)S.players.lead.lock=1;
-        S.mode='walk';start();const t0=S.nextT;
-        try{for(let s=0;s<256;s++){schedStep(S.nextT);S.nextT+=d}}finally{stop();MT=keep.mt;arpTopPlanBar=keepPlan;S.players.lead.lock=0}
+        S.mode='walk';start();const t0=S.nextT;const cis=[];
+        try{for(let s=0;s<256;s++){schedStep(S.nextT);cis.push(S.ciNow);S.nextT+=d}}finally{stop();MT=keep.mt;arpTopPlanBar=keepPlan;S.players.lead.lock=0}
         const arp=window.__arpTopLog.map(([t,m,len])=>[Math.round((t-t0)/d),m,Math.max(1,Math.round(len/d))]);
         /* the arp's own notes are lead rows too: take them out of the lead's intervals
            (multiset subtraction on step+pitch), or every arp start sits inside itself */
@@ -8778,25 +8835,27 @@ async def stage3_top_pattern_floors_and_register(b, url):
         for(const [s,m] of arp){
           if(LI.some(([a,b2])=>s>=a&&s<b2))floorLead++;
           if(AI.some(([a,b2])=>s>=a&&s<b2))floorAns++;
-          let anchor=null;for(const [a,b2,mm] of LI)if(a<=s)anchor=mm;
+          let anchor=anchor0;for(const [a,b2,mm] of LI)if(a<=s)anchor=mm;
           if(anchor==null||!(m>anchor&&m<=Math.min(anchor+19,84)))regBad++}
-        const sl=S.slots&&S.slots.length?S.slots:[0];
         const rubsAt=(m,ci)=>{const tones=new Set(chordNotes(ci,60).map(n=>((n%12)+12)%12));const pc=((m%12)+12)%12;
           if(tones.has(pc))return false;for(const t of tones)if(((pc-t)%12+12)%12===1)return true;return false};
         let rub=0;
-        for(const [s,m,l] of arp)for(let k=0;k<l&&s+k<256;k++){if(rubsAt(m,sl[Math.floor((s+k)/16)%sl.length])){rub++;break}}
-        return{arpN:arp.length,floorLead,floorAns,regBad,rub,maxComb:Math.max(0,...blog),ceil:arp.length?Math.max(...arp.map(([,m])=>m)):0}};
+        for(const [s,m,l] of arp)for(let k=0;k<l&&s+k<256;k++){if(rubsAt(m,cis[s+k])){rub++;break}}
+        const lastLead=LI.length?LI[LI.length-1][2]:anchor0;
+        return{arpN:arp.length,floorLead,floorAns,regBad,rub,maxComb:Math.max(0,...blog),ceil:arp.length?Math.max(...arp.map(([,m])=>m)):0,lastLead}};
       let base=null;
-      for(let i=0;i<14&&!base;i++){revDeal(6121+i*7,PACK_BY[['italo','cosmic'][i%2]]);stop();o.tries++;
+      for(let i=0;i<40&&!base;i++){S.dealSeen={};revDeal(6121+i*7,PACK_BY[['italo','cosmic'][i%2]]);stop();o.tries++;
         const P=S.players.lead;if(hookKind()==='arp')continue;
         P.spec={...(P.spec||{}),arpTop:{on:1,v:V}};
         if(arpTopAirCount(arpTopCfgOf({on:1,v:V}))<8)continue;
         if(S.kn&&S.kn.lead)S.kn.lead.echo=0;
-        base=cap(false)}
+        const warm=cap(false,null);
+        base=cap(false,warm.lastLead)}
       o.base=base;
-      if(base)o.locked=cap(true);
+      if(base)o.locked=cap(true,base.lastLead);
+      [bandTip,sgtHint,theoryBite]=__tips;S.dealSeen=__seen;Math.random=__keepR;
       return o}''')
-    check(r['base'], f"no airy melodic-hook deal in fourteen tries — the test exercised nothing (tries={r['tries']})")
+    check(r['base'], f"no airy melodic-hook deal in forty tries — the test exercised nothing (tries={r['tries']})")
     if r['base']:
         b0 = r['base']
         check(b0['arpN'] > 0, f"the arp never sounded on an airy hook: {b0}")
