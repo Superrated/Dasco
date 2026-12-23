@@ -53,3 +53,9 @@ TEST 9  hook cleaned, two arps
   -> no overdrive as character: tape grit 0.85 -> 0.15, part drive to about 0 (drums 0.2), bass bite off, drum crush 0.62 -> 0.38; the crest came back from
   8.3 to 10.2 dB. Character from resonant filters: hook on a clean two-saw synth with a filter envelope (was FAT SOFT, which has its own drive), synth
   stab, arp, and the part filters while they open. Test 10: A = a dash (6 dB), B = twice that (12 dB).
+
+TEST 10  resonance instead of overdrive: A = 6 dB, B = 12 dB
+  "In between" (9 dB from now on). Overdrive "still somewhere yes". Still dirty enough. "There is this not fitting synth sound occasionally. What is this?"
+  Found by soloing: the arp + strings channel sat at -11.1 LUFS (hook -16.7, bass -18.1) and was squashed 3.3 dB by its drive stage: the arp was far too
+  hot. The odd sound is probably the dealt strings card (TWO STABS on PHILLY-type strings): on beat 1 of every bar, two more in bars 4 and 8 (steps 6, 12).
+  Test 11: arp to -17.6, every part's drive stage bypassed except the drums', tape off, strings out. Crest 10.1 -> 11.5 dB, 3 dB quieter.
