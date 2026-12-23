@@ -2553,7 +2553,39 @@ function dealPassAll(p) {
   stepSustain();
   stepNames();
   stepRank();
+  if (p === 'drums') drumPicTwins(out);
   return out;
+}
+/* v2.127 (Wim's drums review): two drum cards of a hand never draw the same picture (56 % of the hands had such a pair). The later one gets another
+   beat with the same kind of kick (four on the floor or not), its kit stays. Off with DRUMWAYS_OFF: the older listening items deal as they were built */
+const drumPicKey = pat =>
+  [...Array(16).keys()].map(s => ((e = pat[s] || {}) => (e.k ? 'k' : '') + (e.sn || e.gh ? 's' : '') + (e.cp ? 'c' : '') + (e.oh || e.ho ? 'o' : e.ch || e.ph || e.rd ? 'h' : ''))()).join('.');
+function drumPicTwins(out) {
+  if (DRUMWAYS_OFF) return;
+  const four = P => [0, 4, 8, 12].every(s => P[s] && P[s].k),
+    seen = new Set();
+  out.forEach((c, i) => {
+    const P = previewPat(c),
+      k = drumPicKey(P);
+    if (seen.has(k) && !c.mem && !c.mine)
+      for (let t = 0; t < 40; t++) {
+        const n = card('drums', false),
+          Q = previewPat(n),
+          q = drumPicKey(Q);
+        if (seen.has(q) || four(Q) !== four(P) || out.some((o, j) => j !== i && o.title === n.title)) continue;
+        c.f = n.f;
+        c.rs = n.rs;
+        c.dens = n.dens;
+        c.title = n.title;
+        c.sub = 'on a ' + (SOUNDS.drums.find(x => x[0] === c.snd) || [0, c.snd])[1];
+        delete c.tag;
+        delete c._pv;
+        delete c._dens;
+        seen.add(q);
+        return;
+      }
+    seen.add(k);
+  });
 }
 
 /* ---------- undo and A/B, per part, for this session ---------- */

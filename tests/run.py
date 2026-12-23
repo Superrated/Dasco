@@ -966,6 +966,24 @@ async def kit_sound_screen(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def drum_cards_tell_apart_and_clap_is_a_volume(b, url):
+    """Wim's drums review (2026-12-23): no two drum cards of a hand draw the same picture (56 % of the hands did), claps and open hats have a colour of
+    their own; CLAP is a volume that follows the snare in old grooves and stays put once SNARE is turned; the writer's message leaves LOAD CARD free."""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={twins:0};
+      for(let i=0;i<25;i++){newLoop(false);const K=dealPass('drums').slice(0,4).map(c=>drumPicKey(previewPat(c)));if(new Set(K).size<K.length)o.twins++}
+      const pv=preview({...dealPass('drums')[0]});o.rows=pv.querySelectorAll('.wrow').length;
+      applyCard(dealPass('drums')[0]);S.kn.drums={sn:0.8};const k=l=>knobsFor('drums').find(x=>x.l===l);o.follow=Math.abs(k('CLAP').get()-0.5)<0.01;
+      k('SNARE').set(0.1);o.stays=Math.abs(k('CLAP').get()-0.5)<0.01;k('CLAP').set(0.25);o.own=Math.abs(kn('drums','cp',9)-0.4)<0.01&&Math.abs(kn('drums','sn',9)-0.16)<0.01;
+      goStep(WALK.indexOf('drums'));S.wTweak=true;refreshWalk();S.__copyTold=0;
+      const vis=t=>[...document.querySelectorAll('button')].find(x=>x.offsetParent&&x.textContent.includes(t));document.querySelectorAll('#welcome,.welcome').forEach(e=>e.remove());for(let i=0;i<30&&!vis('WRITE');i++)await w(100);vis('WRITE').click();for(let i=0;i<30&&!vis('LOAD CARD');i++)await w(100);
+      toast('This is your copy. The card stays as it was.');await w(60);const t=document.querySelector('#toast').getBoundingClientRect(),l=vis('LOAD CARD').getBoundingClientRect();o.free=t.bottom<=l.top+1;o.t=[t.bottom,l.top];return o}""")
+    check(r['twins'] == 0 and r['rows'] == 3, f"no twin pictures in 25 hands: {r}")
+    check(r['follow'] and r['stays'] and r['own'], f"CLAP follows, stays, and is its own: {r}")
+    check(r['free'], f"the message leaves LOAD CARD free: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def kit_dials_all_do_something(b, url):
     """Every KIT SOUND TONE and SNAP dial changes its own drum, both ways (Wim 2026-12-23, "check out the dials": the kick's TONE and the clap's SNAP did
     nothing, the hats' TONE was a volume knob and the rim's SNAP silenced it). TONE moves the balance around the drum's middle by 1.5 dB or more (a coarse one-pole split; 6-16 dB on the spectrum) and the

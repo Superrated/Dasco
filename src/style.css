@@ -9871,7 +9871,7 @@ button.nowrap {
    The walk carries data-mine while the writer is open. Measured on the Phase 6
    screenshots: the bar's top edge sits 56px above the viewport bottom at 390x844,
    so 64px puts the toast's lower edge 8px clear of it. */
-body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !important; } /* over the LOAD CARD row: at the bottom it lay on the writing keys (2026-12-23) */
+body:has(#walk[data-mine]) #toast { top: 80px !important; bottom: auto !important; width: max-content; max-width: 96%; } /* over the band's faces: at the bottom it lay on the writing keys, at 128 px on LOAD CARD (2026-12-24) */
 /* v1.866 a keypad writer's toast rides a header lower: its sheet starts under the
    app's top bar, so the same seat over the picture's top edge sits ~69px further down.
    First drums/perc only; the keypad family port put the pitched writers under the
@@ -12282,3 +12282,8 @@ body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !importa
   text-align: center;
   color: var(--gold);
 }
+
+/* v2.127 the drum card's picture tells a clap and an open hat apart, in the editor's colours */
+.wcard .wrow i.dcp { background: #f7d774; }
+.wcard .wrow i.dboth { background: linear-gradient(var(--c) 50%, #f7d774 50%); }
+.wcard .wrow i.doh { background: #a7c957; }

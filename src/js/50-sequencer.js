@@ -1828,7 +1828,7 @@ const PLAY = {
         if (e.cp)
           clap(
             t + fs + clapOff() + x.jit() * 0.3,
-            sk * e.cp,
+            kn('drums', 'cp', sk) * e.cp,
             kname === '909' ? Math.random() * 0.16 - 0.08 : 0
           ); /* v1.436 the 909 clap wandered ±0.3: too wide (Wim), now ±0.08 */
         if ((e.cp || e.sn) && M.bassDuck && bassStyle() !== 'pulse') {
@@ -1841,7 +1841,7 @@ const PLAY = {
         if (gk >= 0.04 && !e.sn && !e.cp && !e.gh && !x.kickOnly && !LANE_MUTE.drums.has('sn')) {
           const gs = bs === 3 || bs === 11 ? 1 : bs === 7 || bs === 15 ? 0.7 : bs === 14 || bs === 6 ? 0.5 : 0,
             need = gs === 1 ? 0.04 : gs === 0.7 ? 0.35 : 0.7;
-          if (gs && gk >= need) snare(t + fs + x.jit(), sk * (0.1 + 0.12 * gk) * gs);
+          if (gs && gk >= need) snare(t + fs + x.jit(), sk * ghostVel(gk) * gs);
         }
       }
       /* v1.421 OPEN HATS knob: open hats on the offbeats (and the 16ths between them when washy), only where the beat has none */

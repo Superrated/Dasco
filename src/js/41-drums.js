@@ -984,9 +984,34 @@ function ksSnap(g, t, vel, id) {
   cs.stop(t + 0.03);
   return e;
 }
+/* PUNCH (v2.127, Wim's drums review): the knob turned up a squashed copy of the drums, which lifts what is between the hits and leaves the hits where
+   they were. Now it shapes the hits: right, the first milliseconds jump out and the body steps back; left, the hit leans in softly. The squashed copy
+   stays where the groove has it (knob store 'punch'). PUNCH_OLD = the old knob, until Wim has judged the two (punch-*) */
+let PUNCH_OLD = true,
+  GHOST_OLD = true;
+const ghostVel = a => 0.1 + 0.12 * a + (GHOST_OLD ? 0 : 0.38 * a * a); /* the GHOSTS knob's loudness; fully open 0.6 of a snare (was 0.22) */
+const PUN_HOLD = { kick: 0.022, snare: 0.012, clap: 0.036, hat: 0.005 };
+function drPunch(g, t, id) {
+  if (PUNCH_OLD || !PUN_HOLD[id]) return g;
+  const x = (kn('drums', 'pun', 0.5) - 0.5) * 2;
+  if (!x) return g;
+  const e = G(1),
+    t0 = Math.max(0, t),
+    h = PUN_HOLD[id];
+  g.connect(e);
+  if (x < 0) {
+    e.gain.setValueAtTime(1 + 0.6 * x, t0);
+    e.gain.linearRampToValueAtTime(1, t0 + h * 1.6);
+  } else {
+    e.gain.setValueAtTime(1 + 0.5 * x, t0);
+    e.gain.setValueAtTime(1 + 0.5 * x, t0 + h);
+    e.gain.exponentialRampToValueAtTime(1 - 0.4 * x, t0 + h + 0.03);
+  }
+  return e;
+}
 function ksChain(g, s, b, t, id, vel) {
   ksDecay(g, s, b, t, id, false);
-  return ksToneNode(vel != null ? ksSnap(g, t, vel, id) : g, id); /* the hats' SNAP (2026-12-20) */
+  return ksToneNode(drPunch(vel != null ? ksSnap(g, t, vel, id) : g, t, 'hat'), id); /* the hats' SNAP (2026-12-20) */
 }
 function hit(name, t, vel, pan, bus, room) {
   if (name === 'rim' && LANE_MUTE.drums.has('rim')) return; /* the drum writer's lane mute */
@@ -1077,7 +1102,7 @@ function hit(name, t, vel, pan, bus, room) {
     if (name === 'kick') ksDecay(g, s, b, t, 'kick', true);
     if (name === 'rd') ksDecay(g, s, b, t, 'ride', false);
     if (name === 'rim') ksDecay(g, s, b, t, 'rim', false);
-    const tn = ksToneNode(ksSnap(g, t, vel, ksId), ksId); /* every kit drum has SNAP since 2026-12-20 (it was kick and snare) */
+    const tn = ksToneNode(drPunch(ksSnap(g, t, vel, ksId), t, name), ksId); /* every kit drum has SNAP since 2026-12-20 (it was kick and snare) */
     if (tn !== g) ksNode = tn;
   }
   const B = bus || M.drums;

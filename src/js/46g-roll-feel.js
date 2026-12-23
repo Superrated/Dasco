@@ -216,7 +216,7 @@ function drumKnobHits(pat) {
     if (gk >= 0.04 && !e.sn && !e.cp && !e.gh) {
       const gs = bs === 3 || bs === 11 ? 1 : bs === 7 || bs === 15 ? 0.7 : bs === 14 || bs === 6 ? 0.5 : 0,
         need = gs === 1 ? 0.04 : gs === 0.7 ? 0.35 : 0.7;
-      if (gs && gk >= need) out[1].push([s, (0.1 + 0.12 * gk) * gs]);
+      if (gs && gk >= need) out[1].push([s, ghostVel(gk) * gs]);
     }
   }
   if (ok >= 0.04)

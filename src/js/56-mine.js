@@ -232,7 +232,7 @@ function mineClosed() {
 function copyToast() {
   if (S.__copyTold) return;
   S.__copyTold = 1;
-  toast('Your copy — the card itself is untouched.');
+  toast('This is your copy. The card stays as it was.');
 }
 /* v1.839 MINE goes straight to the writer (Wim's screen review: four taps before you could edit):
    the part's own pattern if it plays one, otherwise a copy of what you hear now, ready to edit.

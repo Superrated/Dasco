@@ -494,13 +494,23 @@ function knobsFor(p) {
   if (p === 'drums') {
     busy();
     lvl('kick', 'KICK');
-    lvl('sn', 'SNARE');
-    /* v1.414 Wim: one knob for the clap's length and tone. Left: short and dark, middle: as the kit made it, right: long and bright */
+    add(
+      'SNARE',
+      () => kn(p, 'sn', 1) / 1.6,
+      v => {
+        /* until v2.127 this knob carried the clap along: the clap stays where it was and has its own knob */
+        if (kn(p, 'cp', null) == null) setKn(p, 'cp', kn(p, 'sn', 1));
+        setKn(p, 'sn', v * 1.6);
+      },
+      kLvl
+    );
+    /* v2.127 (Wim's drums review): CLAP is a volume like KICK, SNARE and HATS. It was the clap's length and tone (v1.414), which KIT SOUND has a
+       dial each for; the old store ('clap') still plays in grooves that carry it. Unset it follows the snare, as every groove did */
     add(
       'CLAP',
-      () => kn('drums', 'clap', 0.5),
-      v => setKn('drums', 'clap', v),
-      v => (v < 0.3 ? 'short + dark' : v < 0.45 ? 'tight' : v < 0.6 ? 'as made' : v < 0.8 ? 'open' : 'long + bright')
+      () => kn(p, 'cp', kn(p, 'sn', 1)) / 1.6,
+      v => setKn(p, 'cp', v * 1.6),
+      v => ((S.players.drums.pat || []).some(e => e && e.cp) ? kLvl(v) : 'no clap in this beat')
     );
     /* v1.421 three pattern knobs next to CLAP (all read while playing): ghost snares, open hats on the offbeats, a fill every 4 or 2 bars */
     /* UI audit Phase 3 (2026-12-21): centre = as made on all three. The store is a signed amount:
@@ -1008,6 +1018,7 @@ function kitSoundSheet() {
             if (now - lastTap < 300) {
               v = 0.5; /* double-tap: back to as made (0.5 is every kit knob's home) */
               setKn('drums', key, v);
+              if (k[2] === 'clap' && k[1] !== 'snap') setKn('drums', 'clap', 0.5); /* the old CLAP knob's length and tone go home too */
               show();
               saveSoon();
             }
@@ -2245,10 +2256,12 @@ function preview(c) {
         )
       : [
           ['KICK', e => e.k],
-          ['SNARE', e => e.sn || e.cp || e.gh],
-          ['HATS', e => e.oh || e.ch || e.ph || e.ho || e.rd]
+          /* v2.127 (Wim's drums review: cards that play differently drew the same picture): a clap and an open hat have the editor's colours,
+             a snare and a clap together share the block */
+          pat.slice(0, 16).some(e => e && (e.sn || e.gh)) ? ['SNARE', e => e.sn || e.cp || e.gh, 'sn'] : ['CLAP', e => e.sn || e.cp || e.gh, 'sn'],
+          ['HATS', e => e.oh || e.ch || e.ph || e.ho || e.rd, 'ch']
         ]
-    ).forEach(([l, f]) => {
+    ).forEach(([l, f, dk]) => {
       const row = el('span', 'wrow'),
         /* v1.433 Wim: percussion cards showed too little. Their parts are two or four bars and only bar 1 was drawn; now two bars */
         N = c.p === 'perc' ? 32 : 16;
@@ -2258,6 +2271,11 @@ function preview(c) {
         const v = pat[s] ? f(pat[s]) || 0 : 0,
           i = el('i');
         i.style.opacity = v ? 0.35 + 0.65 * v : 0.1;
+        if (v && dk) {
+          const e = pat[s];
+          if (dk === 'sn' && e.cp) i.className = e.sn || e.gh ? 'dboth' : 'dcp';
+          if (dk === 'ch' && (e.oh || e.ho)) i.className = 'doh';
+        }
         if (s === 16) i.style.marginLeft = '4px';
         row.append(i);
       }

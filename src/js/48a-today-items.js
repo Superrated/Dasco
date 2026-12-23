@@ -2669,6 +2669,52 @@ const TODAY = [
     sides: [true, false],
     grv: 'f151'
   },
+  /* PUNCH and GHOSTS (v2.127, the drums review of 2026-12-23) */
+  {
+    id: 'punch-f163-live',
+    g: 'DRUMS',
+    t: 'THE PUNCH KNOB, FULLY OPEN · LIVE',
+    q: 'The same groove, the drums\' PUNCH knob fully open on both sides. One side is the knob as it was (a squashed copy of the drums underneath), the other shapes the hits themselves. Which one punches?',
+    kind: 'punch',
+    sides: [true, false],
+    grv: 'f163'
+  },
+  {
+    id: 'punch-f164-italo',
+    g: 'DRUMS',
+    t: 'THE PUNCH KNOB, FULLY OPEN · ITALO',
+    q: 'The same groove, the drums\' PUNCH knob fully open on both sides. One side is the knob as it was (a squashed copy of the drums underneath), the other shapes the hits themselves. Which one punches?',
+    kind: 'punch',
+    sides: [true, false],
+    grv: 'f164'
+  },
+  {
+    id: 'punch-f162-french',
+    g: 'DRUMS',
+    t: 'THE PUNCH KNOB, FULLY OPEN · HOUSE',
+    q: 'The same groove, the drums\' PUNCH knob fully open on both sides. One side is the knob as it was (a squashed copy of the drums underneath), the other shapes the hits themselves. Which one punches?',
+    kind: 'punch',
+    sides: [true, false],
+    grv: 'f162'
+  },
+  {
+    id: 'ghosts-f82-live',
+    g: 'DRUMS',
+    t: 'THE GHOSTS KNOB, FULLY OPEN · LIVE',
+    q: 'The same groove, the drums\' GHOSTS knob fully open on both sides; on one side the little snares are louder. Which one would you keep?',
+    kind: 'ghosts',
+    sides: [true, false],
+    grv: 'f82'
+  },
+  {
+    id: 'ghosts-f171-french',
+    g: 'DRUMS',
+    t: 'THE GHOSTS KNOB, FULLY OPEN · HOUSE',
+    q: 'The same groove, the drums\' GHOSTS knob fully open on both sides; on one side the little snares are louder. Which one would you keep?',
+    kind: 'ghosts',
+    sides: [true, false],
+    grv: 'f171'
+  },
   /* DRUM WAYS (v2.110, 2026-12-23) */
   {
     id: 'drumways-f157-live',
@@ -3231,6 +3277,11 @@ TODAY_LATE.forEach(id => {
    dd_today, untouched and never shown. TODAY_KEEP remains as the sheet's guard: a future item that
    is not listed here is switched off ('reset') until it is added. */
 const TODAY_KEEP = [
+  'punch-f163-live',
+  'punch-f164-italo',
+  'punch-f162-french',
+  'ghosts-f82-live',
+  'ghosts-f171-french',
   'drumways-f157-live',
   'drumways-f170-italo',
   'drumways-f174-french',
