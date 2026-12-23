@@ -920,6 +920,28 @@ async def kit_sound_screen(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def kit_dials_all_do_something(b, url):
+    """Every KIT SOUND TONE and SNAP dial changes its own drum, both ways (Wim 2026-12-23, "check out the dials": the kick's TONE and the clap's SNAP did
+    nothing, the hats' TONE was a volume knob and the rim's SNAP silenced it). TONE moves the balance around the drum's middle by 1.5 dB or more (a coarse one-pole split; 6-16 dB on the spectrum) and the
+    loudness by less than 8 on the bare drum (the hat bus takes most of the hats' off again: +1 / -2 in the mix); SNAP moves the attack by 0.7 dB or more and never takes more than 9 dB; the middle is the sound as made."""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{ensureAudio();newLoop(false);stop();setSnd('drums','909');for(let k=0;k<40&&!KITS[kitName()+'|'+S.key];k++)await new Promise(r=>setTimeout(r,100));
+      const K=KITS[kitName()+'|'+S.key],live=ctx,D=M.drums,out={},one=x=>Array.isArray(x)?x[0]:x;
+      const ren=async(id,b)=>{const O=new OfflineAudioContext(1,14400,48000);ctx=O;M.drums=G(1);M.drums.connect(O.destination);let d;
+        try{const s=O.createBufferSource(),g=G(1);s.buffer=b;s.connect(g);ksToneNode(ksSnap(g,0,0.8,id),id).connect(M.drums);s.start(0);d=(await O.startRendering()).getChannelData(0)}finally{ctx=live;M.drums=D}
+        const m=KS_MID[id],a=1-Math.exp(-2*Math.PI*m/48000);let y=0,lo=0,hi=0,at=0,all=0;const n=id==='clap'?1350:480;
+        for(let i=0;i<d.length;i++){y+=a*(d[i]-y);lo+=y*y;hi+=(d[i]-y)**2;all+=d[i]*d[i];if(i<n)at+=d[i]*d[i]}const L=x=>10*Math.log10(x+1e-12);return {br:L(hi)-L(lo),all:L(all),at:L(at)}};
+      for(const [id,n] of [['kick','kick'],['sn','snare'],['clap','clap'],['hat','ch'],['ohat','oh'],['rim','rim']]){const b=one(K[n]);
+        const go=async(k,v)=>{setKn('drums',k+'_'+id,v);const x=await ren(id,b);setKn('drums',k+'_'+id,0.5);return x},b0=await ren(id,b),q=out[id]={};
+        for(const v of [0,1]){const t=await go('tone',v),s=await go('snap',v);q['t'+v]=[t.br-b0.br,t.all-b0.all];q['s'+v]=[s.at-b0.at,s.all-b0.all]}}
+      return out}""")
+    for d, q in r.items():
+        print('   ', d, {k: [round(x, 1) for x in v] for k, v in q.items()})
+        check(q['t0'][0] < -1.5 and q['t1'][0] > 1.5 and max(abs(q['t0'][1]), abs(q['t1'][1])) < 8, f"{d} TONE goes deep and hard, not just loud: {q}")
+        check(q['s0'][0] < -0.7 and q['s1'][0] > 0.7 and q['s0'][1] > -9, f"{d} SNAP softens and sharpens: {q}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def tweak_finetunes(b, url):
     """Tweak fine-tunes (Wim's picks, v1.792): double-tap returns a dial to its AS-MADE value — the knob's own default,
     not a blanket 0.5 (LEVEL's home is 0.75 = 0 dB since UI audit Phase 3) — with a soft detent there while dragging;

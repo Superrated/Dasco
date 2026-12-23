@@ -907,7 +907,7 @@ function kickRate(b) {
    v1.410, kept small so the pitch barely moves). */
 const KS_HIT = { kick: 'kick', snare: 'sn', clap: 'clap', rd: 'ride', rim: 'rim' }; /* rim since 2026-12-20 (it took the ride's row) */
 /* SNAP's click per drum (v2.0xx, Wim 2026-12-20: a 3rd knob for clap, hats and ride): kick and snare as before */
-const KS_CLICK = { kick: 3800, sn: 5200, clap: 1800, hat: 8500, ohat: 8000, ride: 7000, rim: 3200 };
+const KS_CLICK = { kick: 3800, rim: 3200 };
 const ksVal = (id, kind) => {
   try {
     return kn('drums', kind + '_' + id, 0.5);
@@ -917,21 +917,26 @@ const ksVal = (id, kind) => {
   }
 };
 const ksDecF = v => (v <= 0.5 ? 0.5 + v : 1 + (v - 0.5) * 1.2); /* multiplies the snare/clap tail cuts; exactly 1 at centre */
+/* TONE tilts the drum around its own middle (2026-12-23, measured: the kick's did nothing, its filter sat above everything a kick has; the hats' was a
+   volume knob, -13 / +5 dB): what is under KS_MID goes down as what is above it comes up. KS_TLEV evens the loudness out, [left, right] in dB */
+const KS_MID = { kick: 170, sn: 1500, clap: 1700, hat: 7500, ohat: 7500, ride: 6000, rim: 1200 },
+  KS_TILT = { kick: 12, sn: 8, clap: 9, hat: 12, ohat: 12, ride: 10, rim: 9 },
+  KS_TLEV = { kick: [-1.5, 0], sn: [3, -4.5], clap: [-3.4, -4.8], hat: [-1.5, 1.5], ohat: [-1.5, 1.7], ride: [-3.5, -2], rim: [-1, -2.6] };
 function ksToneNode(g, id) {
   const v = ksVal(id, 'tone');
   if (v === 0.5) return g;
-  const f = ctx.createBiquadFilter();
-  if (v < 0.5) {
-    f.type = 'lowpass';
-    f.frequency.value = 2500 * Math.pow(5.6, v * 2);
-    f.Q.value = 0.4;
-  } else {
-    f.type = 'highshelf';
-    f.frequency.value = 3200;
-    f.gain.value = (v - 0.5) * 14;
-  }
-  g.connect(f);
-  return f;
+  const x = (v - 0.5) * 2,
+    lo = ctx.createBiquadFilter(),
+    hi = ctx.createBiquadFilter(),
+    m = KS_TLEV[id] || [0, 0];
+  lo.type = 'lowshelf';
+  hi.type = 'highshelf';
+  lo.frequency.value = hi.frequency.value = KS_MID[id] || 2000;
+  lo.gain.value = -x * (KS_TILT[id] || 9) * (id === 'kick' ? 0.25 : x < 0 && (id === 'hat' || id === 'ohat') ? 0.4 : 1); /* a kick keeps its bottom where it is (it eats the mix's room), a soft hat does not grow */
+  hi.gain.value = x * (KS_TILT[id] || 9) * (id === 'kick' && x < 0 ? 1.6 : 1);
+  const even = G(Math.pow(10, ((x < 0 ? m[0] : m[1]) * Math.abs(x)) / 20));
+  g.connect(lo).connect(hi).connect(even);
+  return even;
 }
 function ksDecay(g, s, b, t, id, strong) {
   const v = ksVal(id, 'dec');
@@ -943,30 +948,45 @@ function ksDecay(g, s, b, t, id, strong) {
   } else if (strong) s.playbackRate.value /= 1 + (v - 0.5) * 0.2;
   else s.playbackRate.value /= 1 + (v - 0.5) * 0.8;
 }
+/* SNAP: to the left the attack fades in, over a time that fits the drum (one length for all silenced the rim and the hat); to the right the first
+   milliseconds jump out. The kick and the rim, whose own attack is dull, get a click on top as well (on snare, clap and hats it drowned in their noise) */
+const KS_SOFT = { kick: 0.03, sn: 0.022, clap: 0.045, hat: 0.01, ohat: 0.03, ride: 0.02, rim: 0.006 },
+  KS_JUMP = { kick: 0.4, sn: 1, clap: 1.1, hat: 0.8, ohat: 1.6, ride: 1.6, rim: 0.2 },
+  KS_HOLD = { clap: 0.032 }; /* a clap is a flurry of hands, ~28 ms of it, before the clap itself: that flurry is its snap */
 function ksSnap(g, t, vel, id) {
   const v = ksVal(id, 'snap');
-  if (v === 0.5 || !M.noise) return;
+  if (v === 0.5 || !M.noise) return g;
+  /* its own gain, so DECAY's fade on the hit itself is never in its way */
+  const e = G(1),
+    x = Math.abs(v - 0.5) * 2,
+    t0 = Math.max(0, t);
+  g.connect(e);
   if (v < 0.5) {
-    const gv = g.gain.value;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gv), t + (0.5 - v) * 0.07);
-  } else {
-    const cs = ctx.createBufferSource();
-    cs.buffer = M.noise;
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = KS_CLICK[id] || 5200; /* the click sits where each drum's own attack lives */
-    bp.Q.value = 1.1;
-    const cg = G(vel * (v - 0.5) * 1.1);
-    cs.connect(bp).connect(cg).connect(M.drums);
-    cs.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
-    cs.stop(t + 0.03);
+    e.gain.setValueAtTime(1 - 0.95 * x, t0);
+    e.gain.linearRampToValueAtTime(1, t0 + (KS_SOFT[id] || 0.015) * (0.4 + 0.6 * x));
+    return e;
   }
+  const j = 1 + x * (KS_JUMP[id] || 1);
+  e.gain.setValueAtTime(j, t0);
+  const hold = KS_HOLD[id] || 0.004;
+  e.gain.setValueAtTime(j, t0 + hold);
+  e.gain.exponentialRampToValueAtTime(1, t0 + hold + 0.014);
+  if (id !== 'kick' && id !== 'rim') return e;
+  const cs = ctx.createBufferSource(),
+    bp = ctx.createBiquadFilter(),
+    cg = G(vel * (v - 0.5) * 1.1);
+  cs.buffer = M.noise;
+  bp.type = 'bandpass';
+  bp.frequency.value = KS_CLICK[id]; /* the click sits where the drum's own attack lives */
+  bp.Q.value = 1.1;
+  cs.connect(bp).connect(cg).connect(M.drums);
+  cs.start(Math.max(0, t)); /* a humanised hit on the very first step can fall before 0 */
+  cs.stop(t + 0.03);
+  return e;
 }
 function ksChain(g, s, b, t, id, vel) {
   ksDecay(g, s, b, t, id, false);
-  if (vel != null) ksSnap(g, t, vel, id); /* the hats' SNAP (2026-12-20) */
-  return ksToneNode(g, id);
+  return ksToneNode(vel != null ? ksSnap(g, t, vel, id) : g, id); /* the hats' SNAP (2026-12-20) */
 }
 function hit(name, t, vel, pan, bus, room) {
   if (name === 'rim' && LANE_MUTE.drums.has('rim')) return; /* the drum writer's lane mute */
@@ -1057,8 +1077,7 @@ function hit(name, t, vel, pan, bus, room) {
     if (name === 'kick') ksDecay(g, s, b, t, 'kick', true);
     if (name === 'rd') ksDecay(g, s, b, t, 'ride', false);
     if (name === 'rim') ksDecay(g, s, b, t, 'rim', false);
-    ksSnap(g, t, vel, ksId); /* every kit drum has SNAP since 2026-12-20 (it was kick and snare) */
-    const tn = ksToneNode(g, ksId);
+    const tn = ksToneNode(ksSnap(g, t, vel, ksId), ksId); /* every kit drum has SNAP since 2026-12-20 (it was kick and snare) */
     if (tn !== g) ksNode = tn;
   }
   const B = bus || M.drums;
