@@ -82,3 +82,9 @@ TEST 13  less growl, the arp higher and plucky
   Test 14: the piano AND the synth stab (the guitar's seat) out; a pad of two bars a chord, common tones held (F and C), slow in and out, opening over
   the 16 bars, under the hook in level. A = analog saws (4 per note, wide, resonant low-pass), B = choir-like (saws through vowel bands, ooh to aah).
   Arp filter top 2.6 -> 1.95, its second low-pass 7.5 -> 4.8 kHz.
+
+TEST 14  the pad
+  "A better but both good. Both have a bit of a harsh digital sound from the resonance of the filter".
+  Two resonant filters stood in a row (the pad's own and the part's sweep), and hook and arp peaked 12 dB. Test 15: no resonance on the pad's part filter,
+  two gentle stages in the pad with a slow drift, hook at 24 dB per octave with half the peak, arp half the peak; 1-4 kHz down about 2 dB.
+  A = the analog pad alone, B = with the choir quietly under it from bar 9.
