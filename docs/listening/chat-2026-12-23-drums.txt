@@ -15,5 +15,5 @@ TEST 2  the same groove, v2.113, the snare on both sides (-11.9 / -12.4 LUFS): A
 TEST 3  drumways-f174-french (CHAMPAGNE, 909, 124, both -10.9 LUFS): A = like the records (every offbeat open), B = as before
   picked B = as before ("3b fits better").
   Three of three for the old hats, twice with fewer open hats against them and once with more. By chance the old way was side B every time, so a habit for B cannot be
-  ruled out; his words were specific, and he decides. v2.115: the old hats are the home hats again (three dealt cards in four), the ways of the records the fourth.
+  ruled out; his words were specific, and he decides. v2.116: the old hats are the home hats again (three dealt cards in four), the ways of the records the fourth.
   The kick pickups also differed in test 3 (bar 4) and stay; the 13 new beats, BUSY and ROOM were not part of these tests. Next time: put the old way on side A at least once.
