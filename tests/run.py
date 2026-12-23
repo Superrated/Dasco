@@ -8266,8 +8266,8 @@ async def phase5_fewer_taps(b, url):
       /* the key chip sheet: tempo, key, scale, swing — and SETTINGS without them */
       document.querySelector('#bSet').click();await w(150);
       o.keySheet=[...document.querySelectorAll('#box h2')].map(x=>x.textContent).join()+'|'+[...document.querySelectorAll('#box label')].map(x=>x.textContent).join();
-      o.keySwing=!!document.querySelector('#box #swingR');
-      const dor=[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim()==='DORIAN');dor.click();await w(150);
+      o.keySwing=!!document.querySelector('#box #swingR');o.keyScales=document.querySelectorAll('#box .wkeychips button').length;
+      const dor=[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim().startsWith('DORIAN'));dor.click();await w(150);
       o.scale=S.scale;closeSheet();
       setSheet();await w(120);
       o.setSwing=!!document.querySelector('#box #swingR');
@@ -8334,7 +8334,7 @@ closeSheet();
       await w(420);tq().click();await w(40);tq().click();await w(60);o.loopOff=S.loopBlk===false;
       S.mode='walk';refresh();
       return o}''')
-    check('KEY & TEMPO' in r['keySheet'] and 'TEMPO' in r['keySheet'] and 'SCALE' in r['keySheet'], f"key chip sheet holds tempo, key and scale: {r['keySheet']}")
+    check('KEY & TEMPO' in r['keySheet'] and 'TEMPO' in r['keySheet'] and r['keyScales'] == 6, f"key chip sheet holds tempo, key and scale: {r['keySheet']}")
     check(r['keySwing'] and not r['setSwing'], f"swing moved to the key sheet; SETTINGS keeps app settings: {r}")
     check(r['scale'] == 'dorian', f"a scale chip in the key sheet sets the scale: {r['scale']}")
     check(r['classic'], f"CLASSIC passes through STYLE: {r}")
