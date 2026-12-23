@@ -730,7 +730,7 @@ async def dig_ahead_variety_and_stash(b, url):
       window.fetch=x=>{x=String(x);if(x.includes('advancedsearch')){searches++;return J({response:{docs:Array.from({length:20},(_,i)=>({identifier:'rec'+i,title:'T'+i,creator:'C'+i}))}})}
         if(x.includes('/metadata/'))return J({files:[{name:'a.mp3',size:2e6}],metadata:{title:'T',creator:'C',year:'1978'}});if(x.includes('/download/')){loads.push(x.split('/download/')[1].split('/')[0]);return J({})}return real(x)};
       localStorage.removeItem('discodasco_dug');localStorage.removeItem('discodasco_stash');S.digG=0;
-      const ok1=await crateDig(),id1=DIG.id,first={pick:!!S.smpPicking,solo:!!S.smpSolo,on:!!S.smp.on,mono:DIG.buf.numberOfChannels,role:smpMix(),from:SMP.from};drawKnobs('sample');const cands=document.querySelectorAll('.cutrow').length;[...document.querySelectorAll('button')].find(x=>x.textContent.includes('✓ KEEP')).click();const kept={pick:!!S.smpPicking,solo:!!S.smpSolo};drawKnobs('sample');const row=[...document.querySelectorAll('.sseg.digrow2 button')].map(x=>x.textContent);
+      const ok1=await crateDig(),id1=DIG.id,first={pick:!!S.smpPicking,solo:!!S.smpSolo,on:!!S.smp.on,mono:DIG.buf.numberOfChannels,role:smpMix(),from:SMP.from};drawKnobs('sample');const cands=document.querySelectorAll('.cutrow').length;[...document.querySelectorAll('button')].find(x=>x.textContent.includes('✓ KEEP')).click();const kept={pick:!!S.smpPicking,solo:!!S.smpSolo};drawKnobs('sample');const row=[...document.querySelectorAll('.digrow2 button')].map(x=>x.textContent);document.querySelector('.digrow2 button').click();row.push(S.smpPicking,...['ANOTHER','CRATE','STASH','OTHER SOURCE'].filter(t=>[...document.querySelectorAll('#wknobs button')].some(x=>x.textContent.includes(t))));S.smpPicking=false;S.smpSolo=false;
       for(let i=0;i<120&&!(DIG_Q&&DIG_Q.done);i++)await w(100);const ahead=!!(DIG_Q&&DIG_Q.D),nLoads=loads.length;
       const t0=performance.now();const ok2=await crateDig();const fast=performance.now()-t0,id2=DIG.id,noNew=loads.length===nLoads;
       stashToggle();const st=stashAll().length;for(let i=0;i<120&&!(DIG_Q&&DIG_Q.done);i++)await w(100);await crateDig();const id3=DIG.id;
@@ -739,7 +739,7 @@ async def dig_ahead_variety_and_stash(b, url):
     f = r['first']
     check(r['ok1'] and f == {'pick': True, 'solo': True, 'on': True, 'mono': 1, 'role': f['role'], 'from': 'rec'} and f['role'] in ('full', 'lead', 'keys'), f"first find: {f}")
     check(r['cands'] == 3 and r['kept'] == {'pick': False, 'solo': False}, f"a fresh dig opens on its 3 cuts, KEEP brings the band back: {r['cands']} {r['kept']}")
-    check(len(r['row']) == 5 and 'ANOTHER' in r['row'][0] and 'CRATE' in r['row'][1] and 'CUTS' in r['row'][2] and 'ALIGN' in r['row'][3] and r['row'][4][0] in '☆★', f"row {r['row']}")
+    check(r['row'] == ['↺ NEW LOOP', '⋯', True, 'ANOTHER', 'CRATE', 'STASH', 'OTHER SOURCE'], f"NEW LOOP opens the 3 loops, with every way to another one: {r['row']}")
     check(r['ahead'] and r['ok2'] and r['noNew'] and r['fast'] < 1500, f"dig ahead: ready {r['ahead']}, second dig took {r['fast']:.0f} ms, no new download {r['noNew']}")
     ids = r['ids']
     check(len(set(ids[:3])) == 3 and r['seen'] >= 3, f"records repeat: {ids}")

@@ -1709,7 +1709,7 @@ let ANSWERS_OLD = false; /* CALL AND RESPONSE (2026-12-18): true = the answer ph
    sound fits; the long-note kinds take a sound that holds) */
 const STR_HOOK = {
   answer: { n: 'ANSWERS THE HOOK', d: 'a phrase back in every gap your hook leaves' } /* call and response, 2026-12-18 */,
-  with: { n: 'WITH THE HOOK', d: 'held under each hook phrase' },
+  with: { n: 'WITH THE HOOK', d: 'under each hook phrase' },
   counter: { n: 'COUNTERS THE HOOK', d: 'a slow line by step, moving against your hook' },
   stabs: { n: 'STABS IN THE GAPS', d: 'offbeat stabs only where your hook is silent', short: 1 },
   run: { n: 'RUNS BACK TO THE HOOK', d: 'silent, then a run up to where your hook returns', short: 1 },

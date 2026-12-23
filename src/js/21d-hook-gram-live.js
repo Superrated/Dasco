@@ -393,7 +393,7 @@ function gramFreshSnd(used) {
 }
 const gramFreshTitle = L => (L.r === 'RIFF' ? 'FRESH RIFF' : 'FRESH LINE');
 const gramFreshSub = (L, snd) =>
-  (L.r === 'RIFF' ? 'a riff' : 'a sung-style line') +
+  (L.r === 'RIFF' ? 'a riff' : 'a sung line') +
   ' written just now for your chords · tap again for another · ' +
   ((SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1]);
 function gramCard(used) {
