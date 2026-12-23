@@ -432,7 +432,7 @@ function boothCompAssemble(srcs, barN, preN, xf) {
    the record path, and if it cannot keep up it thins its rate instead of touching the audio.
    boothPitchWindow is the pure core (autocorrelation, voxPitch's rule: the shortest period that
    fits almost as well wins — that is what kills the octave-down error), tested on synthetic tones.
-   v2.131 (Wim: "couldn't get my highest voice registered"): it stopped at 500 Hz, just under C5, so a head
+   v2.135 (Wim: "couldn't get my highest voice registered"): it stopped at 500 Hz, just under C5, so a head
    voice read an octave low; and 2048 samples hold no low note at 48 kHz (only G4 to B4 was heard there).
    Now 70 to 1200 Hz, on boothPitchLen samples, and only a real peak counts as a note.
    Display honesty: the line trails the voice by the analysis window (~46 ms) — a mirror, not a
@@ -1031,7 +1031,7 @@ async function boothRunCheck() {
    during a range check left its prompts over the gate's pass screen; one run token now lets the
    gate check (or a second tap on the button) cancel it cleanly, and try/finally always clears it.
    (3) the result line is shown (it was set after the bubble had stopped reading it).
-   v2.131: each half waits (up to 10 s) for a note that is really held, about half a second, shows the note it
+   v2.135: each half waits (up to 10 s) for a note that is really held, about half a second, shows the note it
    hears, and keeps the lowest and the highest held one: the slide up to your top note no longer counts as it. */
 const boothHeld = a => {
   const N = 6,
@@ -2090,7 +2090,7 @@ function boothPitchStep(now) {
   const thin =
     (typeof isLightRate === 'function' && isLightRate(ctx.sampleRate) ? 0.066 : 0.033) + ses.pitchBackoff / 1000;
   if (boothMic.t0 == null) return;
-  /* v2.131: only samples the mic has delivered (it hands them over a block at a time; the window used to end at
+  /* v2.135: only samples the mic has delivered (it hands them over a block at a time; the window used to end at
      "now" and was part silence), and every step of the block, so the line has no holes */
   const t1 = performance.now(),
     sr = ctx.sampleRate,

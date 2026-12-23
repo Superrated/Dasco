@@ -1419,7 +1419,7 @@ async def booth_range_check_hears_and_yields(b, url):
 
 @test
 async def booth_hears_high_and_low_voice(b, url):
-    """v2.131 (Wim: "couldn't get my highest voice registered"): the booth's ear hears E2 to D6 at every rate a phone uses,
+    """v2.135 (Wim: "couldn't get my highest voice registered"): the booth's ear hears E2 to D6 at every rate a phone uses,
     chest and head voice; RANGE CHECK keeps a head-voice top note, reached late and by a slide; the live line follows it."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={bad:[]};
