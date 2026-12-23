@@ -1,4 +1,5 @@
 # Bass layer to-do (to 9/10)
+- [x] 2026-12-23 beta v2.072, ROOM FOR THE NOTES (Wim): OVER CHORDS off the tweak page (switch stays on the CHORDS cards), LFO on MIX, FLOURISH in the menu
 - [x] 2026-12-23 beta v2.071, REAL DECAY (Wim): DECAY is an envelope (left closes the channel and the sub, right rings on in the engine, `bsDec`); note length is LENGTH, beside it on MAIN
 
 - [x] 2026-12-20 beta v1.998, COPY STAYS A CARD (`ownCopy`, `ownHeld`, `COPYCARD_OLD`): an unedited editor copy keeps the band's play-time passes and pedal bars (copy = card 0/15 -> 13/15 on the test cards); the first edit makes it yours. Left: 1-4 notes at step-14 approaches by pedal bars / phrase ends on a few ONE-NOTE PUMP cards.

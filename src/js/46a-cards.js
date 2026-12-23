@@ -1315,6 +1315,8 @@ function card(p, free) {
 function applyCard(c) {
   nextGlow(true); /* v1.442 the next move glows */
   const P = S.players[c.p];
+  /* a new hook or answer card brings its own way over the chords (OVER CHORDS left the screen, 2026-12-23) */
+  if ((c.p === 'lead' || c.p === 'hstr') && S.follow) delete S.follow[c.p];
   if ((c.p === 'drums' || c.p === 'perc') && c.snd) kitWarm(c.p === 'drums' ? 'd' : 'p', c.snd);
   P.mor = null;
   dropCache(c.p);

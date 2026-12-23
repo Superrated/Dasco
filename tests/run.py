@@ -397,25 +397,35 @@ async def dealt_snapshot_travels_with_the_groove(b, url):
 
 
 @test
-async def chipless_pages_carry_the_feel_line(b, url):
-    """2026-12-15 the chip band that keeps PLAY / PATTERN / MIX in place (v1.851) is no longer dead air on a page
-    with no chips of its own: it carries the card's feel line over the invisible fillers. The band keeps its
-    height and the tabs their place — a chipped page and a chipless page measure the same."""
-    pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
-      applyCard(dealPass('keys')[0]);goStep(WALK.indexOf('keys'));S.wTweak=true;refreshWalk();await w(200);
-      const meas=pg=>{S.kPg={keys:pg};drawKnobs('keys');const band=document.querySelector('#wknobs .kpgrow'),
-        tabs=document.querySelector('#wknobs .ktabs'),feel=document.querySelector('#wknobs .kfeel');
-        return {tabY:Math.round(tabs.getBoundingClientRect().top),bandH:band?Math.round(band.getBoundingClientRect().height):0,
-          feel:feel?feel.textContent:'',chips:band?band.querySelectorAll('button:not(.kfill)').length:-1}};
-      return {play:meas('notes'),shape:meas('sound'),mix:meas('mix')}}''')
-    check(r['play']['chips'] == 0 and r['play']['feel'], f"the chords' PLAY page band carries the feel line: {r}")
-    check(r['mix']['chips'] == 0 and r['mix']['feel'], f"the chords' MIX page band carries the feel line: {r}")
-    check(r['shape']['chips'] == 3 and not r['shape']['feel'], f"the PATTERN page keeps its chips and no line: {r}")
-    check(abs(r['play']['tabY'] - r['shape']['tabY']) <= 1 and abs(r['play']['tabY'] - r['mix']['tabY']) <= 1, f"tabs in the same place on every page: {r}")
-    check(abs(r['play']['bandH'] - r['shape']['bandH']) <= 1 and abs(r['play']['bandH'] - r['mix']['bandH']) <= 1 and r['play']['bandH'] > 0, f"the band keeps its height: {r}")
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
-
+async def the_note_picture_has_room(b, url):
+    """Wim, 2026-12-23: "how little place there is left for the piano roll". No buttons above the roll: the dice stands beside
+    SOUND, MAIN is knobs only, the rest sit on PATTERN and the LFO on MIX. The roll keeps a real height on every tab while the
+    band plays or not, the tabs never move, nothing falls off; NEW NOTES, FLOURISH, OVER CHORDS and DOUBLED left the screen."""
+    for vw, vh, floor in ((360, 702, 130), (360, 640, 95), (390, 844, 190)):
+        pg = await page(b, url, vw, vh)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();const o={rolls:{},moved:[],off:[],gone:[],above:[],lfo:[],dice:[]};
+          for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){const y=[];goStep(WALK.indexOf(p));S.wTweak=true;
+            for(const g of ['notes','sound','mix']){S.kPg={...S.kPg,[p]:g};refreshWalk();drawKnobs(p);await w(60);
+              const R=document.querySelector('#roll').getBoundingClientRect(),K=document.querySelector('#wknobs').getBoundingClientRect(),T=document.querySelector('#wknobs .ktabs').getBoundingClientRect(),B=[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent);
+              o.rolls[p+' '+g]=Math.round(R.height);y.push(Math.round(T.top));
+              if([...document.querySelectorAll('#wknobs .kgrid>*,#wknobs .kchips button')].some(x=>x.offsetParent&&x.getBoundingClientRect().bottom>K.bottom+1))o.off.push(p+' '+g);
+              if(B.some(x=>x.closest('.kchips')&&x.getBoundingClientRect().top<R.top))o.above.push(p+' '+g);
+              if(g==='notes'&&document.querySelector('#wknobs .kchips'))o.above.push(p+' chips on MAIN');
+              if(B.some(x=>/NEW NOTES|FLOURISH|OVER CHORDS|DOUBLED/.test(x.textContent)))o.gone.push(p+' '+g);
+              if(B.filter(x=>/ANOTHER/.test(x.textContent)&&x.closest('.khead')).length!==1)o.dice.push(p+' '+g);
+              if(LFO_PARTS.includes(p)&&!!document.querySelector('#lfobtn')!==(g==='mix'))o.lfo.push(p+' '+g)}
+            if(new Set(y).size>1)o.moved.push(p+' '+y)}
+          menuSheet();await w(150);const x=document.querySelector('#box');o.menu=x.scrollHeight<=x.clientHeight+1;
+          const fb=[...x.querySelectorAll('button')].find(q=>/FLOURISHES/.test(q.textContent));fb.click();await w(150);
+          const on=[...document.querySelectorAll('#box .seg')][2].querySelectorAll('button');on[1].click();o.runs=[S.players.lead.spec.runs];on[2].click();o.runs.push(S.players.lead.spec.runs);on[0].click();o.runs.push(S.players.lead.spec.runs);closeSheet();
+          return o}''')
+        check(min(r['rolls'].values()) >= floor, f"{vw}x{vh}: the note picture is too small: {r['rolls']}")
+        for k in ('moved', 'off', 'gone', 'above', 'lfo', 'dice'):
+            check(not r[k], f"{vw}x{vh} {k}: {r[k]}")
+        check(r['menu'], f"{vw}x{vh}: the menu does not fit")
+        check(r['runs'] == [1, -1, 0], f"FLOURISHES sets the hook's runs: {r['runs']}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
 
 @test
 async def settings_survive_a_reload(b, url):
@@ -887,7 +897,7 @@ async def tweak_pages_coherence(b, url):
       o.kitChip=[...document.querySelectorAll('#wknobs .kpgrow button')].map(x=>x.textContent).join(' ');
       applyCard(dealPass('bass')[0]);S.kPg={bass:'notes'};drawKnobs('bass');await w(120);
       o.bassMain=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
-      o.sndHead=(document.querySelector('#wknobs .khead button')||{}).textContent;
+      o.sndHead=(document.querySelector('#wknobs .khead button:last-child')||{}).textContent;
       S.kPg={bass:'sound'};drawKnobs('bass');await w(120);
       o.bassSound=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
       S.kPg={bass:'mix'};drawKnobs('bass');await w(120);
@@ -2478,7 +2488,9 @@ async def sgt_hints_point_at_real_buttons(b, url):
           L=L.concat(vis());
           try{tap(cs[0])}catch(e){pickErr.push(p+' second pick: '+(e&&e.message||e))}
           /* v1.912: pickedReady is already true on the cards view, so the buttons were sometimes read before the tweak view had drawn (seen when the seed's first hook card changed with the hook rewrite). A picked card's second tap opens its tweak view: wait for that. */
-          await waitFor(()=>pickedReady()&&(cs[0].p==='style'||S.wTweak));L=L.concat(vis());stop()}
+          await waitFor(()=>pickedReady()&&(cs[0].p==='style'||S.wTweak));L=L.concat(vis());stop();
+          /* 2026-12-23: each button stands on its own tab now */
+          if(S.wTweak&&PL.includes(p))for(const g of ['sound','mix','notes']){S.kPg={...S.kPg,[p]:g};drawKnobs(p);await W(40);L=L.concat(vis())}}
         return L};
       for(const p of Object.keys(SGT_HINTS)){goStep(WALK.indexOf(p));await waitFor(stepReady);const L=await picks(p);
         SGT_HINTS[p].forEach(([lab])=>{if(!L.some(t=>t.startsWith(lab.toUpperCase())))miss.push(p+': '+lab)})}
@@ -3556,15 +3568,7 @@ async def tweak_page_honesty_batch(b, url):
       S.slots=[0,0,0,0];dropCache('lead');
       o.mvVamp=rollNotes('lead').filter(n=>n.mv).length;
       S.slots=[0,18,12,3];dropCache('lead');
-      /* FOLLOW chip: the riff's HOME is the card's (plain — v1.833 without the '· CARD' suffix that
-         ran off small phones); a set mode is gold */
       drawKnobs('lead');
-      const chip=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('OVER CHORDS'));
-      o.chipCard=!!chip&&!chip.classList.contains('on')&&!!followMode('lead')&&!followModeSet('lead');
-      S.follow={lead:'snap'};drawKnobs('lead');
-      const chip2=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('OVER CHORDS'));
-      o.chipMine=!!chip2&&chip2.classList.contains('on')&&!chip2.textContent.includes('· CARD');
-      delete S.follow.lead;drawKnobs('lead');
       /* no TWEAK THIS on a part page; the settings page keeps its title */
       o.noTitle=![...document.querySelectorAll('#wknobs .kt b')].some(x=>x.textContent==='TWEAK THIS');
       drawKnobs('key');
@@ -3607,7 +3611,6 @@ async def tweak_page_honesty_batch(b, url):
     check(r['fitGone'], f"FIT button gone, engine fn kept: {r}")
     check(r['tile2'], f"REPEATS 2 BARS tiles bars 1-2 over 3-4: {r}")
     check(r['mvMoved'] > 0 and r['mvVamp'] == 0, f"roll mv marks: moved {r['mvMoved']}, vamp {r['mvVamp']}")
-    check(r['chipCard'] and r['chipMine'], f"FOLLOW chip card-vs-mine: {r}")
     check(r['noTitle'] and r['keyTitle'], f"header titles: {r}")
     check(r['clean0'] and r['tweaked'] and r['reset'], f"tweak dot machinery: {r}")
     check(r['noMore'] and r['playTab'] and r['stateLine'], f"no MORE, MAIN tab, state line: {r}")
@@ -7597,7 +7600,7 @@ async def play_in_colours_length(b, url):
 
 @test
 async def one_dice_tweak(b, url):
-    """v1.854 ONE DICE on the tweak page (Wim: "only one dice button in total"): every band part's tools row has one
+    """v1.854 ONE DICE on the tweak page (Wim: "only one dice button in total"): every band part has one
     🎲 ANOTHER and no ↻ RE-ROLL / LIKE THIS; a press always changes the pattern — a new take or a sibling card of the
     same family (the bass keeps its style) — while the sound, the knobs and the progression stay; a second press finds
     yet another; the walk screen's UNDO takes one press back; nothing scrolls on either phone."""
@@ -7606,7 +7609,7 @@ async def one_dice_tweak(b, url):
         await pg.set_viewport_size({'width': vw, 'height': vh})
         r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
           for(const q of PL)try{S.walk.step=WALK.indexOf(q);applyCard(dealPass(q)[0])}catch(e){};stop();
-          const dice=()=>[...document.querySelectorAll('#wknobs .ktools button')].filter(x=>/🎲|↻|LIKE THIS/.test(x.textContent));
+          const dice=()=>[...document.querySelectorAll('#wknobs .khead button,#wknobs .ktools button')].filter(x=>/🎲|↻|LIKE THIS/.test(x.textContent));
           for(const q of PL){
             goStep(WALK.indexOf(q));S.wTweak=true;refreshWalk();await w(200);stop();
             const D=dice();
@@ -8519,14 +8522,14 @@ async def hook_and_answer_sound_dials(b, url):
       try{S.kn={};S.hookTone='minilead';S.strSnd='solina';hookFx();strFx();o.rest=[last('hkMod'),last('stMod'),last('ens2')];
         for(const [l,v] of [['ATTACK',0],['DECAY',0],['PEAK',1]])K('lead',l).set(v);o.hook=last('hkMod');
         for(const [l,v] of [['ATTACK',0],['DECAY',1]])K('hstr',l).set(v);o.str=last('stMod');
-        o.lead=L('lead').map(k=>k.l);S.hookTone='housepiano';o.piano=L('lead').map(k=>k.l);S.strSnd='harp';o.harp=L('hstr').map(k=>k.l);
+        const M=()=>{S.kPg={...S.kPg,lead:'mix'};return knobsFor('lead').map(k=>k.l)};o.lead=L('lead').map(k=>k.l);o.leadMix=M();S.hookTone='housepiano';o.piano=L('lead').map(k=>k.l);o.pianoMix=M();S.strSnd='harp';o.harp=L('hstr').map(k=>k.l);
       }finally{port.postMessage=keep}
       o.save=[...document.querySelectorAll('button')].some(x=>/SAVE MY SOUND/.test(x.textContent))||typeof mysndSaveSheet!=='undefined';return o}''')
     h, st, en = r['rest']
     check(h['att'] == 0 and h['dec'] == 0 and h['rz'] == 0 and st == {'att': 0, 'dec': 0} and abs(en[0] - .6) < 1e-6 and abs(en[1] - .6) < 1e-6, f"at rest: {r['rest']}")
     check(r['hook']['att'] == -1 and r['hook']['dec'] == -1 and r['hook']['rz'] == 1, f"hook dials: {r['hook']}")
     check(r['str'] == {'att': -1, 'dec': 1}, f"strings dials: {r['str']}")
-    check('WOW' in r['lead'] and 'WOW' not in r['piano'] and 'LAYER' not in r['piano'] and 'DECAY' in r['piano'] and 'CHORUS' not in r['harp'], f"dials per sound: {r}")
+    check('WOW' in r['leadMix'] and 'WOW' not in r['pianoMix'] and 'LAYER' not in r['piano'] and 'DECAY' in r['piano'] and 'CHORUS' not in r['harp'], f"dials per sound: {r}")
     check(not r['save'], 'SAVE MY SOUND is still there')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -9692,7 +9695,7 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'phase7_fast_step_changes',
         'stage1_b_layer_roundtrip', 'abpattern_entry_and_pages', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
-        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
+        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',

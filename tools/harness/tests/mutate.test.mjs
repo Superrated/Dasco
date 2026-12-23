@@ -244,14 +244,14 @@ export function register(t) {
         bass: ['FILTER', 'DECAY', 'NOTES', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'],
         keys: ['FILTER', 'DECAY', 'NOTES', 'ATTACK', 'TONE', 'PEAK', 'LEVEL'],
         chank: ['FILTER', 'RING', 'PICK', 'DRIVE', 'AMP', 'LEVEL'],
-        lead: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'WOW', 'LAYER', 'CHORUS', 'LEVEL'],
+        lead: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'LAYER', 'CHORUS', 'LEVEL'],
         hstr: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'TONE', 'CHORUS', 'LEVEL']
       },
       PAT = {
         bass: ['BUSY', 'PUSH', 'WALK', 'OCTAVE', 'MUTATE'],
         keys: ['BUSY', 'PUSH', 'CHOP', 'MUTATE'],
         chank: ['BUSY', 'FILLS', 'MUTATE'],
-        lead: ['BUSY', 'PUSH', 'VARY', 'OCTAVE', 'MUTATE', 'NOTES'],
+        lead: ['BUSY', 'PUSH', 'VARY', 'OCTAVE', 'MUTATE'],
         hstr: ['RUNS', 'VOICING', 'MOTION', 'OCTAVE', 'MUTATE']
       };
     for (const p of PARTS) {

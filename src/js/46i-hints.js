@@ -26,8 +26,6 @@ const SGT_HINTS = {
   ],
   bass: [
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
-    ['OVER CHORDS', 'OVER CHORDS: the bass rides the chords, or STAYS on the root. Hypnotic.'],
-    ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
     ['MINE', 'MINE has every bass line, and you can write your own.'],
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
@@ -49,7 +47,6 @@ const SGT_HINTS = {
     ['〜 LFO', '〜 LFO swings the chords filter up and down in time. The gold line on the roll shows it.']
   ],
   chank: [
-    ['✨ FLOURISH', '✨ FLOURISH: a slide or a little lick at the end of a phrase.'],
     ['GUITAR ⇅ RIDES THE CHORDS', 'GUITAR ⇅ RIDES THE CHORDS: the guitar rides every chord. It can also STAY on one chord, or DOUBLE the bass.'],
     ['MINE', 'MINE has every guitar part, and you can write your own.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum.'],
@@ -68,24 +65,19 @@ const SGT_HINTS = {
   lead: [
     ['LOOP', 'LOOP: 4 bars to build fast, 8 bars for the phrase to breathe.'],
 
-    ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes on the hook.'],
     ['MINE', 'MINE: every hook in the library, or write your own.'],
-    ['♪ NEW NOTES', '♪ NEW NOTES: a whole fresh line, written for your chords. Tap again for another.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
-    ['PATTERN', 'PATTERN: call and answer, repeats, how often it plays, and MUTATE for happy accidents.'],
-    ['MAIN', 'MAIN is the sound: FILTER, PEAK, ATTACK, DECAY. Octave, arp and doubling sit above the knobs.'],
-    ['OVER CHORDS', 'OVER CHORDS: STAYS keeps the tune, the chords move under it. RIDES moves every note with the chord.'],
+    ['PATTERN', 'PATTERN: hum it, octave, arp, call and answer, repeats, and MUTATE for happy accidents.'],
+    ['MAIN', 'MAIN is the sound: FILTER, PEAK, ATTACK, DECAY. WOW, GLIDE and the LFO are on MIX.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.'],
     ['〜 LFO', '〜 LFO swings the hook filter up and down in time. The gold line on the roll shows it.']
   ],
   hstr: [
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
-    ['✨ FLOURISH', '✨ FLOURISH: a string run or a harp sweep into the next chord.'],
     ['MINE', 'MINE has every string part.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
     ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or play their own line.'],
     ['MAIN', 'MAIN is the sound: FILTER, DECAY, ATTACK. RUNS, VOICING and MOTION are on PATTERN.'],
-    ['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords.'],
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.'],
     ['〜 LFO', '〜 LFO swings the answer filter up and down in time. The gold line on the roll shows it.']
   ],
@@ -141,7 +133,6 @@ const BAND_HINTS = {
     ['SOUND ▾', 'SOUND ▾: piano, Rhodes — no relation — organ, strings.']
   ],
   chank: [
-    ['✨ FLOURISH', '✨ FLOURISH: a slide, a little lick at the phrase end. My signature.'],
     ['GUITAR ⇅ RIDES THE CHORDS', 'GUITAR ⇅ RIDES THE CHORDS: every chord, ridden. Or STAYS on one shape, all the way. Bold. I approve.'],
     ['MINE', 'MINE. Every guitar part we have. Write your own, darling.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum. It is all in the wrist.'],
@@ -159,22 +150,17 @@ const BAND_HINTS = {
   lead: [
     ['LOOP', 'LOOP: 4 bars to build fast, 8 for the phrase to breathe. Singers need air, honey.'],
 
-    ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes. A little sparkle never hurt a hook.'],
     ['MINE', 'MINE: every hook in the library. Or write your own — I dare you.'],
-    ['♪ NEW NOTES', '♪ NEW NOTES: a fresh line written for your chords, darling. Every tap, a new dance.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars and they become the hook. Go on, I am listening.'],
     ['PATTERN', 'PATTERN: call and answer, repeats, and how often I get the spotlight.'],
     ['MAIN', 'MAIN: FILTER, ATTACK, DECAY. That is my voice, honey.'],
-    ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD — like a star.'],
     ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.']
   ],
   hstr: [
-    ['✨ FLOURISH', '✨ FLOURISH: a string run, a harp sweep into the next chord. A breath, rising.'],
     ['MINE', 'MINE has every string part. Each one a different weather.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line. Choose how the air moves.'],
     ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or sing their own line beside it.'],
     ['MAIN', 'MAIN: FILTER, DECAY, ATTACK. How the breath begins, and how it fades.'],
-    ['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords. Gently, always.'],
     ['SOUND ▾', 'SOUND ▾: lush, glassy, soft. The colour of the light in the room.']
   ],
   vox: [

@@ -1,4 +1,5 @@
 # Guitar editor usable
+- [x] 2026-12-23 beta v2.072, ROOM FOR THE NOTES (Wim): OVER CHORDS off the tweak page (switch stays on the GUITAR cards), LFO on MIX, FLOURISH in the menu
 
 - [ ] OPEN for Wim (main v1.964): `rfdeal-gtr-boogie` AS DEALT BEFORE strong (LIVE, ITALO same). The interlock/syncopation rules stay on: switching them off (everywhere or BOOGIE only) cost the hook judge its gain and broke the glue's bed guarantee. See `docs/todo/main-publish-v1.964.md`.
 

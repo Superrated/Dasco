@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.969, beta v2.071)
+## Now (main v1.969, beta v2.072)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -79,7 +79,11 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   hooks, THICK turns the layer partner, a dial that can do nothing on a sound is hidden. At rest every hook and strings voice is
   sample-identical to v2.069. SAVE MY SOUND dropped (Wim). CORE test `hook_and_answer_sound_dials`. v2.071: bass and chords too (left = the
   channel closes, sub included via `M.subDec`; right = the engine rings, `bsDec` / `kyDec`; page-played pianos only close); LENGTH beside it on MAIN.
-  Waiting for Wim: which chips leave MAIN to give the note picture room (mockup sent: chips move to PATTERN, roll 46 -> 181px on the hook).
+- **ROOM FOR THE NOTES** (2026-12-23, beta v2.072, Wim): the tweak page is head (🎲 ANOTHER, SOUND ▾) / tabs / roll / that tab's chips / knobs.
+  MAIN = knobs only, every chip stands on PATTERN, LFO and BRASS (and the hook's WOW) on MIX; roll 46 -> 181px on the hook at 360x702. Gone from
+  the screen: NEW NOTES (a face of the dice now, `anotherOne`), DOUBLED (cards still bring `S.leadDbl`), FLOURISH (MENU › FLOURISHES), OVER CHORDS
+  (Wim: the auto pin replaced it; the card decides, bass and guitar keep their switch on the CHORDS / GUITAR cards; a new hook or answer card clears
+  `S.follow`). LENGTH on MAIN for every pitched layer. CORE test `the_note_picture_has_room`.
 - **ONE JOB PER PAGE** (2026-12-22, beta v2.068, Wim on his 360x702 phone): every pitched part's tweak page is MAIN = the sound
   (FILTER, DECAY, LEVEL always there), PATTERN = what it plays, MIX = effects (`TAB_MAIN` / `TAB_MIX`, 46d-tweak.js; reverses the audit's
   Phase 2 "pattern knobs on MAIN"); strings FILTER opens down to 250 Hz; compact rows up to 780px high,
@@ -94,7 +98,7 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   (`RIDES_OLD` = the six as before; strings and bass keep FOLLOW). STAYS = the default population's path (scored over the
   home chord, the hook pass lands strong misfits); RIDES = the chord-relative pitch. The role sets the start (ARP/STAB/CHOP
   and an arp/stab sound ride; RIFF stay cards and MELODY/LINE reshape cards now take the STAYS path); saved CHORD/SCALE ->
-  RIDES, the rest -> STAYS; the OVER CHORDS chip shows STAYS / ⇅ RIDES. Scorecard: hook chord tone on beat 79.8 -> 83.1.
+  RIDES, the rest -> STAYS. Scorecard: hook chord tone on beat 79.8 -> 83.1.
   TODAY `stays-riff-f156-french`, `stays-chop-f167-italo` (fresh batch f153..f176); every older item plays RIDES_OLD.
   The first-loop difference is fixed (v2.035): `start()` empties SOUNDING (a plan restarting its clock at 0 saw the last
   playback's notes as held) and `grooveApply` clears the band's running memory (`playMemClear`). **Editor batch on beta v2.038:** in a hook you wrote, the pattern STAYS (the old AUTO ⚓: typed pitch kept, a clash

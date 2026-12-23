@@ -49,10 +49,10 @@ const TAB_MAIN = {
     bass: ['FILTER', 'DECAY', 'NOTES', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'],
     keys: ['FILTER', 'DECAY', 'NOTES', 'ATTACK', 'TONE', 'GRAIN', 'SPARKLE', 'PEAK', 'LEVEL'],
     chank: ['FILTER', 'RING', 'PICK', 'DRIVE', 'AMP', 'LEVEL'],
-    lead: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'WOW', 'LAYER', 'CHORUS', 'LEVEL'],
+    lead: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'LAYER', 'CHORUS', 'LEVEL'],
     hstr: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'TONE', 'CHORUS', 'LEVEL']
   },
-  TAB_MIX = { chank: ['CHORUS', 'PHASER', 'WAH', 'SYNC'], lead: ['GLIDE'], keys: ['REGISTER'] };
+  TAB_MIX = { chank: ['CHORUS', 'PHASER', 'WAH', 'SYNC'], lead: ['WOW', 'GLIDE'], keys: ['REGISTER'] };
 function knobsFor(p) {
   /* v1.405 Wim: FILTER and LEVEL on the first page in FULL view too. NOTES page = FILTER, the two main pattern knobs, LEVEL;
      the two pattern knobs they push out move to the SOUND page (in FILTER's old place) and the MIX page (in LEVEL's old place) */
@@ -1217,7 +1217,8 @@ function drawKnobs(p, target) {
   const ownHere = S.walk.cur[p] && (S.walk.cur[p].mine || S.walk.cur[p].sub === 'yours'),
     takesHere = ROLL_EDIT.has(p) || (p === 'hstr' && STR_TAKES.has(strStyleNow()));
   if (band && (takesHere || (S.walk.cur[p] && !ownHere)))
-    tools.append(
+    /* 2026-12-23 (Wim: the note picture was too small): the dice stands in the head beside SOUND ▾, on every tab */
+    head.append(
       kchip('act', '', '🎲 ANOTHER', () => {
         ensureAudio();
         anotherOne(p);
@@ -1243,12 +1244,6 @@ function drawKnobs(p, target) {
   )
     /* v1.633 no hum on shadow hooks */
     tools.append(
-      kchip('act', '', '♪ NEW NOTES', () => {
-        ensureAudio();
-        hookNewNotes();
-        if (!S.playing) start();
-        sgtSay(gramWorld() && !GRAM_NEWNOTES_OFF ? 'A fresh line, written for your chords.' : 'Same rhythm, new notes.');
-      }),
       kchip('act', '', '🎤 HUM IT', () => {
         ensureAudio();
         humSheet();
@@ -1262,35 +1257,6 @@ function drawKnobs(p, target) {
         humSheet('bass');
       })
     );
-  /* v1.2 FLOURISH: the runs and embellishments at phrase ends (50b-flourish.js). AUTO = the card and the sound world decide, ON = at most phrase ends, OFF = never */
-  if (FL_PARTS.includes(p) && S.players[p]) {
-    const F = ['AUTO', 'ON', 'OFF'],
-      cur = () => {
-        const r = (S.players[p].spec || {}).runs;
-        return r === -1 ? 'OFF' : r ? 'ON' : 'AUTO';
-      };
-    const fb = kchip(
-      'cyc',
-      '✨ FLOURISH',
-      cur(),
-      () => {
-        const nx = F[(F.indexOf(cur()) + 1) % 3],
-          P = S.players[p];
-        P.spec = { ...(P.spec || {}), runs: nx === 'ON' ? 1 : nx === 'OFF' ? -1 : 0 };
-        kset(fb, nx, (P.spec.runs || 0) !== dealtOf(p, 'runs', 0));
-        sgtSay(
-          nx === 'ON'
-            ? 'Little runs and fills at the end of most phrases.'
-            : nx === 'OFF'
-              ? 'No runs or fills on this part.'
-              : 'Runs now and then, when the card or the style asks for them.'
-        );
-        saveSoon();
-      },
-      ((S.players[p].spec || {}).runs || 0) !== dealtOf(p, 'runs', 0)
-    );
-    tools.append(fb);
-  }
   /* the LENGTH chip is gone (2026-12-22): the note length is the DECAY knob on MAIN, a dial instead of four stops */
   if (p === 'lead' && hookKind() !== 'arp') {
     const ab = kchip(
@@ -1310,7 +1276,6 @@ function drawKnobs(p, target) {
     );
     tools.append(ab);
   }
-  if (p === 'lead') tools.append(followChip('lead', 'the hook'));
   if (p === 'lead') {
     /* OCTAVE chip (Wim, 2026-12-14): the hook's register was baked into the
        card — bass and keys have a register knob, the hook had none (an arp
@@ -1553,29 +1518,7 @@ function drawKnobs(p, target) {
     }
   }
   if (p === 'bass') {
-    const has = chordsPicked(),
-      fo = S.bassFollow !== false;
     tools.append(
-      kchip(
-        'cyc',
-        /* one follow vocabulary (UI audit Phase 1, 2026-12-21): the chip is OVER CHORDS, its
-           states STAYS / ⇅ RIDES — the hook's words since v2.034, now the bass's and guitar's too */
-        'OVER CHORDS',
-        !has ? 'HOME CHORD' : fo ? '⇅ RIDES' : 'STAYS',
-        () => {
-          if (!has) {
-            sgtSay('Pick chords first. Until then the bass stays on the home chord.');
-            return;
-          }
-          S.bassFollow = !fo;
-          markSwap();
-          dropCache('bass');
-          sgtSay(S.bassFollow ? 'The bass rides the chords.' : 'The bass stays on the root. Hypnotic.');
-          saveSoon();
-          drawKnobs(p);
-        },
-        has && !fo /* v1.833 gold = changed by you: following the chords is the default */
-      ),
       /* v1.215 ANSWERS HOOK: while the hook plays, the bass keeps only its notes on the beat; in the hook's gaps it plays its full line */
       (() => {
         const ab = kchip(
@@ -1598,7 +1541,7 @@ function drawKnobs(p, target) {
       })()
     );
   }
-  /* GUITAR: STRUM ▾ (all strums in a list), CHORD SHAPES and WITH THE CHORDS (AMP is a knob since Phase 2) */
+  /* GUITAR: STRUM ▾ (all strums in a list) and CHORD SHAPES (AMP is a knob since Phase 2) */
   if (p === 'chank') {
     tools.append(
       kchip('menu', '', 'STRUM', () => {
@@ -1616,45 +1559,6 @@ function drawKnobs(p, target) {
     tools.append(vb);
     /* UI audit Phase 2: the AMP chip is gone — AMP is a knob on this page now (sndKnobs, beside
        DRIVE), the same control kind as the chords' AMP knob */
-    {
-      const fo = gtrFollows(),
-        dm = S.gtrDbl ? 'dbl' : fo ? 'fol' : 'hold';
-      tools.append(
-        kchip(
-          'cyc',
-          'OVER CHORDS',
-          dm === 'dbl' ? 'DOUBLES BASS' : dm === 'fol' ? '⇅ RIDES' : 'STAYS',
-          () => {
-            if (dm === 'fol') {
-              S.gtrFollow = false;
-              markSwap();
-              S.gtrDbl = false;
-            } else if (dm === 'hold') {
-              S.gtrDbl = true;
-            } else {
-              S.gtrDbl = false;
-              S.gtrFollow = true;
-              markSwap();
-            }
-            sgtSay(
-              S.gtrDbl
-                ? rnd([
-                    'The guitar plays the bass riff, up high. Boogie unison!',
-                    'Guitar and bass in unison. Tight as a drum.',
-                    'Doubled riff. Make sure the bass line is a good one.'
-                  ])
-                : S.gtrFollow
-                  ? 'The guitar rides the chords.'
-                  : 'The guitar stays on one chord while the others move. Hypnotic.'
-            );
-            saveSoon();
-            drawKnobs(p);
-            drawRoll();
-          },
-          dm !== 'fol' /* v1.833 gold = changed by you (following the chords is the default) */
-        )
-      );
-    }
   }
   /* STRINGS: STYLE ▾ (all moves in a list); RE-ROLL (first) brings another written line for the styles that have them */
   if (p === 'hstr') {
@@ -1685,7 +1589,6 @@ function drawKnobs(p, target) {
       S.strDbl
     );
     tools.append(dh);
-    tools.append(followChip('hstr', 'the string line'));
     /* ANSWER AFTER (2026-12-22): the answer card's spacing was the deal's dice only; the five timings of TALK_SPACE
        (24b-talk.js) and the answer straight in the hook's gaps, one tap each */
     if ((S.players.hstr.spec || {}).fromHook === 'answer') {
@@ -1759,31 +1662,7 @@ function drawKnobs(p, target) {
         arp
       )
     );
-    const DB = [0, 12, 7, 5, -12],
-      DN = { 0: 'NO', 12: '+ OCTAVE', 7: '+ FIFTH', 5: '+ FOURTH', '-12': '+ LOW OCTAVE' },
-      db = kchip(
-        'cyc',
-        'DOUBLED',
-        DN[S.leadDbl || 0],
-        () => {
-          S.leadDbl = DB[(DB.indexOf(S.leadDbl || 0) + 1) % DB.length];
-          kset(db, DN[S.leadDbl], (S.leadDbl || 0) !== dealtOf('lead', 'dbl', 0));
-          sgtSay(
-            S.leadDbl === -12
-              ? 'Low octave. On piano hooks the left hand plays the root.'
-              : S.leadDbl === 5
-                ? 'Parallel fourths. Gritty French riff energy!'
-                : S.leadDbl === 7
-                  ? 'Fifths. Big and bold.'
-                  : S.leadDbl === 12
-                    ? 'Octaves. Fat and clear.'
-                    : 'Single line. Clean.'
-          );
-          saveSoon();
-        },
-        (S.leadDbl || 0) !== dealtOf('lead', 'dbl', 0)
-      );
-    tools.append(db);
+    /* DOUBLED is gone (2026-12-23, Wim: THICK or DOUBLED, one is enough): a card still brings its own S.leadDbl */
     const eb = kchip('cyc', 'HOOK EVERY', (S.hookEvery || 4) + ' BARS', () => {
       const e = S.hookEvery || 4;
       S.hookEvery = e === 2 ? 4 : e === 4 ? 8 : 2;
@@ -1799,6 +1678,8 @@ function drawKnobs(p, target) {
     });
     tools.append(eb);
   }
+  const lfoB = band && lfoChip(p);
+  if (lfoB) tools.append(lfoB);
   /* actions first, settings after (Wim, 2026-12-14: a dozen chips in one
      undifferentiated block is a bit much) — tap-to-do chips keep their tall
      buttons; the cyc setting chips cluster into slim one-line rows (the
@@ -1807,18 +1688,17 @@ function drawKnobs(p, target) {
     [...tools.children].forEach(c => {
       if (c.classList.contains('kcyc')) tools.append(c);
     });
-  /* v1.833 ONE PLACE PER SETTING, AT MOST SIX ON TOP (the panel review: the hook had 12 chips,
-     3 tabs and 4 knobs on one screen, and small phones lost the knobs under the bottom bar).
-     The everyday chips stay above the roll; the rest move onto the tab page they belong to and
-     sit above that page's knobs. Nothing is hidden behind a MORE: each tab shows its own. */
+  /* ROOM FOR THE NOTES (Wim, 2026-12-23: "how little place there is left for the piano roll"): no buttons above the roll any
+     more. Each stands on the one tab it belongs to, under the roll: what the part plays on PATTERN, the LFO and BRASS on MIX,
+     MAIN is knobs only. The tabs moved above the roll, so they stay put while the roll takes whatever a page leaves. */
   const pgChips = [];
   if (band && KPAGED(p)) {
     const PG = TAB_CHIPS[p] || {},
       hasPg = pg => pg === 'notes' || pg === 'mix' || (pg === 'sound' && (SND_SHAPE[p] || p === 'perc' || p === 'drums'));
     [...tools.children].forEach(c => {
       const cap = c.querySelector('small') ? c.querySelector('small').textContent.trim() : '',
-        pg = c.dataset.pg || PG[cap];
-      if (pg && hasPg(pg)) {
+        pg = c.dataset.pg || PG[cap] || 'sound';
+      if (hasPg(pg)) {
         pgChips.push({ pg, el: c });
         c.remove();
       }
@@ -1900,6 +1780,45 @@ function drawKnobs(p, target) {
   box.append(head);
   if (smpRows) smpRows.forEach(r => box.append(r));
   else if (chips.children.length) box.append(chips);
+  const tabBtns = {};
+  if (KPAGED(p)) {
+    const t = el('div', 'seg smptabs ktabs'),
+      cur = (S.kPg || {})[p] || 'notes';
+    [
+      /* the first page is MAIN, not NOTES (Wim, 2026-12-14 chose the page; the
+         name became MAIN in the UI audit Phase 1, 2026-12-21: PLAY is the
+         transport button and one word cannot do both jobs): it holds how the
+         part plays (BUSY, PUSH) plus the FILTER and LEVEL he wants always at
+         hand — and NOTES belongs to the note-length chip alone now. The
+         internal key stays 'notes' so saved page choices survive. */
+      ['notes', 'MAIN'],
+      /* the tab is PATTERN, not SOUND (Wim, 2026-12-14; renamed from SHAPE,
+         2026-12-15 — SOUND ▾ beside it picks the instrument, and the two words
+         were too easy to confuse): SOUND ▾ above already picks the instrument —
+         this page shapes the pattern it plays. One word, one job.
+         (TONE was taken: a MIX knob on keys/strings wears it.) */
+      /* UI audit Phase 2 (2026-12-21): the drums get the same three tabs as everyone — their
+         PATTERN page holds the kit's tone knobs and the KIT SOUND chip (the per-piece sheet) */
+      ...(SND_SHAPE[p] || p === 'perc' || p === 'drums' ? [['sound', 'PATTERN']] : []),
+      /* v1.833 MOVE (phaser / tremolo / wah) joined PATTERN: every panel has PLAY / PATTERN / MIX */
+      ['mix', 'MIX'],
+      /* STAGE 3: the hook's ARP ON TOP group gets its own page (switch + six controls);
+         an arp-kind hook has no such page — it IS an arp */
+      ...(p === 'lead' && hookKind() !== 'arp' ? [['top', 'ARP TOP']] : [])
+    ].forEach(([k, l]) => {
+      const b = btn(l, () => {
+        S.kPg = { ...(S.kPg || {}), [p]: k };
+        drawKnobs(p);
+      });
+      if (cur === k) b.classList.add('on');
+      const td = el('i', 'tdot');
+      td.style.display = 'none';
+      b.append(td);
+      tabBtns[k] = b;
+      t.append(b);
+    });
+    box.append(t);
+  }
   /* v1.974 (Wim): the chord names on the roll are the chord buttons now (tap one, its sheet opens), so the CHORDS row
      is gone and the roll has its height. CHORD_ROW = true brings the row back. */
   if (p === 'keys' && CHORD_ROW) {
@@ -1920,7 +1839,6 @@ function drawKnobs(p, target) {
     const rc = el('canvas');
     rc.id = 'roll';
     box.append(rc);
-    lfoButton(p, rc, box); /* v1.972 FILTER LFO (46j-lfo.js) */
     if (p === 'feel') {
       rc.style.height = 'min(34vh,260px)';
       feelDrag(rc);
@@ -2016,82 +1934,15 @@ function drawKnobs(p, target) {
   /* every chip in sight (Wim, 2026-12-14): the \u22ef MORE overflow is gone \u2014
      what was behind it (OCTAVE, REPEATS, ANSWER \u2026) sits on the page like
      everything else, and the roll flexes around the extra row. */
-  const tabBtns = {};
-  if (KPAGED(p)) {
-    const t = el('div', 'seg smptabs ktabs'),
-      cur = (S.kPg || {})[p] || 'notes';
-    [
-      /* the first page is MAIN, not NOTES (Wim, 2026-12-14 chose the page; the
-         name became MAIN in the UI audit Phase 1, 2026-12-21: PLAY is the
-         transport button and one word cannot do both jobs): it holds how the
-         part plays (BUSY, PUSH) plus the FILTER and LEVEL he wants always at
-         hand — and NOTES belongs to the note-length chip alone now. The
-         internal key stays 'notes' so saved page choices survive. */
-      ['notes', 'MAIN'],
-      /* the tab is PATTERN, not SOUND (Wim, 2026-12-14; renamed from SHAPE,
-         2026-12-15 — SOUND ▾ beside it picks the instrument, and the two words
-         were too easy to confuse): SOUND ▾ above already picks the instrument —
-         this page shapes the pattern it plays. One word, one job.
-         (TONE was taken: a MIX knob on keys/strings wears it.) */
-      /* UI audit Phase 2 (2026-12-21): the drums get the same three tabs as everyone — their
-         PATTERN page holds the kit's tone knobs and the KIT SOUND chip (the per-piece sheet) */
-      ...(SND_SHAPE[p] || p === 'perc' || p === 'drums' ? [['sound', 'PATTERN']] : []),
-      /* v1.833 MOVE (phaser / tremolo / wah) joined PATTERN: every panel has PLAY / PATTERN / MIX */
-      ['mix', 'MIX'],
-      /* STAGE 3: the hook's ARP ON TOP group gets its own page (switch + six controls);
-         an arp-kind hook has no such page — it IS an arp */
-      ...(p === 'lead' && hookKind() !== 'arp' ? [['top', 'ARP TOP']] : [])
-    ].forEach(([k, l]) => {
-      const b = btn(l, () => {
-        S.kPg = { ...(S.kPg || {}), [p]: k };
-        drawKnobs(p);
-      });
-      if (cur === k) b.classList.add('on');
-      const td = el('i', 'tdot');
-      td.style.display = 'none';
-      b.append(td);
-      tabBtns[k] = b;
-      t.append(b);
-    });
-    box.append(t);
-  }
   const grid = el('div', 'kgrid');
   const defs = KPAGED(p) ? knobDefs(p) : {},
     curPage = (S.kPg || {})[p] || 'notes',
     pageDefs = defs[curPage] || {};
   /* v1.833 the chips that live on this page, above its knobs */
   const here = pgChips.filter(c => c.pg === curPage);
-  /* v1.851 the tabs stay put (Wim's tweak review: PLAY / PATTERN / MIX jumped 40px between pages, because the pages
-     carry chip rows of different heights and the roll above took up the difference): every page's chip area is as
-     many rows high as the fullest page's, padded with invisible buttons */
-  if (pgChips.length) {
-    const cnt = {};
-    pgChips.forEach(c => (cnt[c.pg] = (cnt[c.pg] || 0) + 1));
-    const rowsOf = n => (n ? Math.ceil(n / Math.min(3, n)) : 0),
-      maxRows = Math.max(...Object.values(cnt).map(rowsOf)),
-      cols = here.length ? Math.min(3, here.length) : 1,
-      r = el('div', 'kchips ktools kpgrow kc' + cols);
+  if (here.length) {
+    const r = el('div', 'kchips ktools kpgrow kc' + Math.min(3, here.length));
     here.forEach(c => r.append(c.el));
-    for (let n = here.length; Math.ceil(n / cols) < maxRows || n === 0; n++) {
-      const f = el('button', 'kevery kcyc kfill', ' ');
-      f.tabIndex = -1;
-      r.append(f);
-      if (n === 0 && maxRows <= 1) break;
-    }
-    /* 2026-12-15 a page with no chips of its own (the chords' PLAY and MIX, the bass's
-       PATTERN and MIX, the hook's MIX) does not leave the band empty: it carries the
-       card's own feel line (cardFeel, 46a-cards.js) over the invisible fillers, or the
-       page's state line when the card has no feel to give. The fillers underneath keep
-       the height, so the tabs and the knobs stay exactly where they were. */
-    if (!here.length) {
-      let ft = '';
-      try {
-        ft = cardFeel(cur) || tweakStateLine(p).replace(/^Right now: /, '');
-      } catch (e) {
-        quiet(e);
-      }
-      if (ft) r.append(el('div', 'kfeel', ft));
-    }
     box.append(r);
   }
   let KL = knobsFor(p);
@@ -2275,20 +2126,8 @@ function cardPass() {
   const P = S.players && S.players.keys;
   return !!(P && P.f && P.f.pass);
 }
-/* v1.833 which chips live on which tab page (captions as on the chip) */
-const TAB_CHIPS = {
-    lead: {
-      'CALL & ANSWER': 'sound',
-      REPEATS: 'sound',
-      'HOOK EVERY': 'sound',
-      OCTAVE: 'notes',
-      ARP: 'notes',
-      DOUBLED: 'notes',
-      BRASS: 'mix'
-    },
-    bass: { 'TAKES TURNS': 'sound', REPEATS: 'sound' },
-    keys: { 'SLIDE-INS': 'sound', 'TOP NOTE': 'sound', ENDINGS: 'sound' }
-  };
+/* the chips that do not live on PATTERN (captions as on the chip) */
+const TAB_CHIPS = { lead: { BRASS: 'mix' }, keys: { BRASS: 'mix' }, hstr: { BRASS: 'mix' } };
 function kchip(kind, cap, val, fn, on) {
   const b = el('button', 'kevery k' + kind + (on ? ' on' : ''));
   if (kind === 'act') b.textContent = val;
@@ -2297,17 +2136,6 @@ function kchip(kind, cap, val, fn, on) {
   b.addEventListener('click', fn);
   return b;
 }
-/* v1.737 FOLLOW chip: AS WRITTEN (the old sound) then OFF/HOME/SCALE/SNAP/CHORD, one tap each,
-   Sgt. Groove says what changed so you hear the difference while it plays */
-/* v1.851 plain words for what the line does over the chord changes (Wim's tweak review: RESHAPE, SNAP, SCALE) */
-const FOLLOW_PLAIN = {
-  off: 'ONE CHORD',
-  home: 'KEY ONLY',
-  scale: 'EACH SCALE',
-  snap: 'LANDS ON CHORD',
-  chord: 'CHORD TONES',
-  reshape: 'FIXES CLASHES'
-};
 /* v1.851 knob names a beginner can guess (display only: lanes, defaults and saves keep the old name) */
 /* WOW is not renamed any more (UI audit Phase 1, 2026-12-21): as WAH it collided with the guitar's
    real WAH — the hook knob's own name is WOW (how far the filter jumps open on each note) */
@@ -2337,86 +2165,6 @@ function knobText(K, v) {
   const lo = near(-1).replace(/^a bit /, ''),
     hi = near(1).replace(/^a bit /, '');
   return lo && hi ? lo + ' ◂ ▸ ' + hi : lo ? '◂ ' + lo : hi ? hi + ' ▸' : t;
-}
-/* STAYS / RIDES chip (Wim 2026-12-21): the hook's OVER CHORDS chip shows the one of two the hook does and flips it.
-   Gold = your setting (it differs from the card's own way); tapping back to the card's way clears it. */
-function ridesChip() {
-  const lab = () => (leadRides() ? '⇅ RIDES' : 'STAYS'),
-    b = kchip(
-      'cyc',
-      'OVER CHORDS',
-      lab(),
-      () => {
-        const want = !leadRides();
-        if (hookOwnCard()) {
-          /* a hook you wrote: the chip is the editor's STAYS / RIDES switch */
-          const H = hookOf(S.players.lead.spec);
-          H.auto = want ? 0 : 1;
-          try {
-            mineStore();
-          } catch (e) {
-            quiet(e);
-          }
-          dropCache('lead');
-          regen('lead');
-          kset(b, lab(), false);
-          sgtSay(want ? '⇅ RIDES: every hook note moves with the chord.' : 'STAYS: the hook keeps its tune, the chords move under it.');
-          saveSoon();
-          drawRoll();
-          return;
-        }
-        S.follow = S.follow || {};
-        delete S.follow.lead;
-        if (leadRides() !== want) S.follow.lead = want ? 'rides' : 'stays';
-        kset(b, lab(), !!followModeSet('lead'));
-        sgtSay(
-          want
-            ? '⇅ RIDES: every hook note moves with the chord, like an arp.'
-            : 'STAYS: the hook keeps its tune, the chords move under it.'
-        );
-        dropCache('lead');
-        saveSoon();
-        drawRoll();
-      },
-      !!followModeSet('lead')
-    );
-  return b;
-}
-function followChip(p, who) {
-  if (p === 'lead' && !RIDES_OLD) return ridesChip();
-  const cur = () => Math.max(0, FOLLOW_MODES.indexOf(followMode(p))),
-    /* the chip shows whose choice the mode is (Wim's tweak review): a mode the
-       CARD brings (a riff's HOME, a melody's RESHAPE) reads plain + '· CARD';
-       gold is reserved for a setting the player made */
-    fromCard = () => !!followMode(p) && !followModeSet(p),
-    label = () =>
-      /* v1.833 no '· CARD' suffix (it pushed the word off a small phone): plain = the card's way, gold = yours */
-      (FOLLOW_MODES[cur()] ? FOLLOW_PLAIN[FOLLOW_MODES[cur()]] || FOLLOW_N[FOLLOW_MODES[cur()]] : 'AS MADE') +
-      (fromCard() ? '' : ''),
-    b = kchip(
-      'cyc',
-      'OVER CHORDS',
-      label(),
-      () => {
-        const n = (cur() + 1) % FOLLOW_MODES.length,
-          mode = FOLLOW_MODES[n];
-        S.follow = S.follow || {};
-        if (mode) S.follow[p] = mode;
-        else delete S.follow[p];
-        kset(b, label(), !!followModeSet(p));
-        sgtSay(
-          mode
-            ? 'OVER CHORDS · ' + (FOLLOW_PLAIN[mode] || FOLLOW_N[mode]) + ': ' + who + ' ' + FOLLOW_SAY[mode]
-            : 'OVER CHORDS · AS MADE: ' + who + ' plays the card exactly as made.'
-        );
-        dropCache(p);
-        saveSoon();
-        drawRoll();
-      },
-      !!followModeSet(p)
-    );
-  /* hold-to-preview removed (Wim, 2026-12-14): no hold gestures. */
-  return b;
 }
 function sgtTip(kind, p, x) {
   try {
@@ -2775,8 +2523,25 @@ function anotherOne(p) {
     return false;
   };
   const sibling = () => !own && !!likeThis(p);
-  const first = takes && (own || Math.random() < 0.5) ? newTake : sibling,
-    second = first === newTake ? sibling : takes ? newTake : () => false;
-  if (first() || second()) return;
+  /* NEW NOTES went into the dice (2026-12-23, Wim): on a hook that is no arp and no bass shadow, a third face writes a new
+     melody. A hook you made yourself gets it only when nothing else changes; UNDO goes back */
+  const newNotes = () => {
+    if (p !== 'lead' || hookKind() === 'arp' || S.hookDbl) return false;
+    const before = sig(),
+      h0 = (S.hist.lead || []).length;
+    hookNewNotes();
+    if (sig() !== before) {
+      sgtSay(gramWorld() && !GRAM_NEWNOTES_OFF ? 'A fresh line, written for your chords.' : 'Same rhythm, new notes.');
+      return true;
+    }
+    if ((S.hist.lead || []).length > h0) S.hist.lead.pop();
+    return false;
+  };
+  const faces = [];
+  if (takes) faces.push(newTake);
+  if (!own) faces.push(sibling, newNotes);
+  faces.sort(() => Math.random() - 0.5);
+  if (own) faces.push(newNotes);
+  if (faces.some(f => f())) return;
   sgtSay(own ? 'Same take — this pattern has one shape.' : 'Nothing else like this right now.');
 }

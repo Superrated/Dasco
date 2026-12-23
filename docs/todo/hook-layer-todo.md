@@ -1,4 +1,5 @@
 # Hook layer to-do
+- [x] 2026-12-23 beta v2.072, ROOM FOR THE NOTES (Wim): ANOTHER writes new melodies too (NEW NOTES gone), DOUBLED and OVER CHORDS off the screen, WOW and LFO on MIX, FLOURISH in the menu
 
 - [ ] 2026-12-21 beta v2.038 ONE EDITOR batch: STAYS / ⇅ RIDES per pattern and per note in the hook writer, note names on the keys. Bass/strings per-note ride still to do.
 

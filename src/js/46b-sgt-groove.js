@@ -109,7 +109,7 @@ const TWEAK_L = {
   ],
   lead: [
     'The hook is yours. PLAYS sets how often it comes round.',
-    'Shape the hook. DOUBLED makes it fatter, ARP turns it into a run.',
+    'Shape the hook. THICK makes it fatter, ARP turns it into a run.',
     'Hook shop. Keep it short and sweet.'
   ],
   hstr: [
@@ -159,9 +159,9 @@ function bandTip(p) {
     ]);
   if ((p === 'keys' || p === 'bass') && on('keys') && on('bass') && S.bassFollow === false)
     return rnd([
-      'The chords move, the bass stays on the root. Hypnotic. Or set OVER CHORDS to ⇅ RIDES on the bass screen.',
+      'The chords move, the bass stays on the root. Hypnotic. Or tap BASS STAYS on the CHORDS cards, then it rides.',
       'Bass is staying put while the chords change. On purpose? Then keep it.',
-      'Chords are moving, the bass is not. Set OVER CHORDS to ⇅ RIDES on the bass if it rubs.'
+      'Chords are moving, the bass is not. If it rubs, tap BASS STAYS on the CHORDS cards.'
     ]);
   if (['vox', 'sample', 'feel', 'pack'].includes(p) && !cur.lead && !S.tipHook) {
     S.tipHook = 1;

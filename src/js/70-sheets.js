@@ -2910,6 +2910,40 @@ function helpSheet(i) {
   });
 }
 /* MENU: one clean list, one button beneath another (Wim: not tiles filling the screen) */
+/* FLOURISHES (2026-12-23, Wim: off the tweak page, into the menu): the runs and fills at phrase ends (50b-flourish.js), per part.
+   AUTO = the card and the sound world decide, ON = at most phrase ends, OFF = never */
+function flourishSheet() {
+  const N = { bass: 'BASS', chank: 'GUITAR', lead: 'HOOK', hstr: 'ANSWER' },
+    runs = p => (S.players[p].spec || {}).runs || 0;
+  sheet(b => {
+    b.classList.add('setbox', 'flbox');
+    b.append(el('h2', '', 'FLOURISHES'), el('p', 'chsub', 'Little runs and fills at the end of a phrase. AUTO: the card decides.'));
+    for (const p of ['bass', 'chank', 'lead', 'hstr']) {
+      if (!S.players[p]) continue;
+      b.append(
+        row(
+          lab(N[p]),
+          pickRow(
+            'seg',
+            [
+              [0, 'AUTO'],
+              [1, 'ON'],
+              [-1, 'OFF']
+            ],
+            () => runs(p),
+            v => {
+              const P = S.players[p];
+              P.spec = { ...(P.spec || {}), runs: v };
+              saveSoon();
+            },
+            { live: true, each: x => (x.style.minHeight = '44px') }
+          )
+        )
+      );
+    }
+    b.append(row(btn('CLOSE', closeSheet)));
+  });
+}
 function menuSheet() {
   sheet(b => {
     const prev = (() => {
@@ -2957,7 +2991,7 @@ function menuSheet() {
           ]
         : []),
       btn('HOW IT WORKS', () => helpSheet(0)),
-      btn('SETTINGS', () => setSheet()),
+      row(btn('✨ FLOURISHES', () => flourishSheet()), btn('SETTINGS', () => setSheet())),
       ...(isDev() ? [dev] : []),
       btn('🐞 REPORT', () => reportSheet()),
       btn('CLOSE', closeSheet, 'menuclose')
