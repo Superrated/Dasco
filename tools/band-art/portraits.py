@@ -26,6 +26,7 @@ def clean(a, p):
     if p in ('drums', 'perc', 'hstr', 'lead'):
         core = N.binary_opening(on & (l < 48), np.ones((5, 5)))
         patch = N.binary_dilation(core, E8, 3) & on & (l < 60)
+        patch[:{'drums': 84, 'perc': 88, 'lead': 80, 'hstr': 30}[p] if h == 192 else 128] = False   # never the pupils
         if p == 'perc':   # between Mambo's arms: a plain shadow
             c[N.binary_dilation(patch, E8, 3) & on & ((s < .3) | (l < 60))] = [64, 34, 24]; s, l = sl(c)
         else: on = on & ~patch

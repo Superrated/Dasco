@@ -2725,8 +2725,8 @@ async def band_batch_b(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const out={};
       out.bandHints=typeof BAND_HINTS==='object'&&['drums','keys','chank','perc','lead','hstr','vox','sample'].every(p=>BAND_HINTS[p]&&BAND_HINTS[p].length);
-      /* six frames per character: every strip is a 768x128 six-cell strip */
-      out.strips6=['drums','bass','keys','chank','perc','lead','hstr'].every(f=>{const i=document.getElementById('bandsrc-'+f);return i&&i.naturalWidth===768&&i.naturalHeight===128});
+      /* six square frames per character */
+      out.strips6=['drums','bass','keys','chank','perc','lead','hstr'].every(f=>{const i=document.getElementById('bandsrc-'+f);return i&&i.naturalHeight>=128&&i.naturalWidth===6*i.naturalHeight});
       /* the bubble follows the face: on the drums step the greeting is Otto's, not the Sergeant's drill */
       goStep(WALK.indexOf('drums'));await W(150);
       out.greetOtto=document.querySelector('#wsay').textContent===BAND_GREET.drums.hi;
@@ -2763,7 +2763,7 @@ async def band_batch_b(b, url):
     check(r['bandHints'], f"BAND_HINTS tables present: {r}")
     check(r['ottoVoice'], f"drums hint speaks in Otto's voice: {r}")
     check(r['yay'], f"star earned celebrates the owner: {r}")
-    check(r['strips6'], f"all seven strips are six frames (768x128): {r}")
+    check(r['strips6'], f"all seven strips are six square frames: {r}")
     check(r['greetOtto'] and r['greetRhodes'], f"step greetings speak in the owner's voice: {r}")
     check(r['yayBubble'], f"the celebration bubble speaks the celebrating member's line: {r}")
     check(r['noSecondYay'], f"no celebration on the third keep: {r}")

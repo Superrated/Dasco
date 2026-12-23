@@ -1409,7 +1409,7 @@ input[type='range'] {
 #revstage {
   position: relative;
   width: min(94vw, 460px);
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
   border-radius: var(--r-l);
   border: 1px solid var(--line);
   overflow: hidden;
@@ -9563,7 +9563,7 @@ header #bMenu {
 #welcome .wlstage {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
   border-radius: var(--r-l);
   border: 1px solid var(--line);
   background: var(--night);
@@ -9582,6 +9582,18 @@ header #bMenu {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.stgrise {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  top: 63.5%;
+  height: 13%;
+  background-size: auto 654.5%;
+  background-position: 50% 89%;
+  image-rendering: pixelated;
+  border-radius: 3px 3px 0 0;
+  box-shadow: 0 4px 0 rgba(10, 4, 12, 0.55);
 }
 .stm {
   position: absolute;
