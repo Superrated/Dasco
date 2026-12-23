@@ -71,3 +71,8 @@ TEST 11  arp down, drive stages out, strings out
   Test 12, 16 bars: 1-4 drums, bass, stab / 5-8 the hook / 9-12 arp and piano / 13-16 the answer (the line ends high on F instead of Bb), filters open
   slowly, half-bar kick drops after 8 and 12, arp at about -15 LUFS solo. The bass keeps the line and adds soft short notes between the kicks:
   A = rolling 16ths, B = off-beat 8ths. Rendered on v2.107 (before the new drum deck and LOW MIDS).
+
+TEST 12  dark hypnotic, 16 bars, two bass grooves
+  picked A, the rolling 16ths. "There is a bit too much growl on it. Arp should be an octave up higher." Then: "Arp sound more plucky, close down the decay".
+  The growl sits at 120-500 Hz (JUNO SUB's own harmonics plus the bass shaper). Test 13: arp +12, amp decay 50 ms, filter closing in 85 ms; bass
+  A = JUNO SUB without the shaper, low-pass at 190 Hz (250-500 Hz share -13 -> -15.5 dB), B = DEEP SUB (-22 dB).
