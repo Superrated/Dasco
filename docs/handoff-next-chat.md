@@ -1,11 +1,11 @@
-# Handoff for the next agent (2026-12-23, main v2.088)
+# Handoff for the next agent (2026-12-23, main v2.090)
 
 Read in this order: `CLAUDE.md`, this file, `docs/HANDOFF.md`. Everything is pushed; no half-finished work, no open branches.
 The app is called **Groove** on screen (repo: Dasco).
 
 ## State
 
-- **main v2.088 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
+- **main v2.090 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
 - beta (/beta/) stands at the same commit and is not used for now. It has its own phone storage: grooves saved there are not in the main app
   (BACKUP there, restore here).
 
@@ -17,16 +17,33 @@ The app is called **Groove** on screen (repo: Dasco).
    and the band's drawings restored (`tools/band-art/restore.py`: the background removal had eaten the black; nothing is redrawn, and the rule
    "never code-drawn" in band-batch-b.md stands). v2.082: the portraits now come out of the full-body stage figures (`tools/band-art/portraits.py`, after restore.py). v2.084: the four step icons (`tools/band-art/icons.py`) and a looser stage (`STAGE_LAYOUT`, 05-band.js). v2.085: the silent phone test at first start (`70e-phone-test.js`, the quality half of package C; the latency half is not built).
    His A56 on v2.086 (PERF TEST): RICH 838, LIGHT 418, PEAK 854, 0 stutters, 0 stalls, one 460 ms freeze when 7 cards are tapped in a second. The lines
-   900 / 850 stand; a second phone is still wanted. Next screen: the tweak page. Then screen by screen; lowest scores left: tile editor (six tabs, texts cut with "…"),
+   900 / 850 stand; a second phone is still wanted. The tweak page is done (v2.090). Next, screen by screen; lowest scores left: tile editor (six tabs, texts cut with "…"),
    small text (about 70% of a tweak page is under 12px), SAMPLE IT half empty, HUM's five buttons in a row.
 
-1. **The old failing tests.** He chose this ("1") on 22 Dec, and it kept getting pushed back by screen work. The list and first guesses are below.
+1. **The old failing tests.** 15 of the 30 are done (v2.090); the 15 left in `tests/known-reds.txt` are editor and layout tests that drive screens
+   from before the writers moved into the page (`.minepage`; closeSheet() no longer closes them). Do not call them outdated unread: the others
+   hid real faults (18 TODAY items never shown, the drum GRID without its styles, toasts on the writing keys, a function defined twice).
 2. (Main publish: done, v2.086.)
 3. **His ear:** the TODAY queue (`TODAY_NOW`, 48a-today-items.js). Newest: `hookair-f169-live`, `hookair-f158-italo`. When he exports ratings:
    save them in `docs/listening/`, act on them, park the items.
 4. Small open points, mentioned to him or seen, not asked for:
    - PHRYGIAN: only 39% of its progressions contain the note that makes it phrygian. Idea: a few cards of its own.
    - A 6/9 chord gives two identical keys on the pitched writers (6 and 7 show the same note).
+
+## Harmony and screens (v2.089, v2.090, Wim: "Fix all", 2026-12-23)
+
+- **Chords before bass** (`WALK`, 46a-cards.js). TODAY items dealt from a seed keep the old order (`WALKORD_OLD`).
+- **Two chords in a bar**: `S.half[slot]`, chosen in the chord sheet (SPLIT THIS BAR / JOIN). Use `slotAtS(bar, bs)`, not `slotAt(bar)`, for "the chord at this
+  step". Old `S.split` still plays; `halfOwn()` converts it. CHORD LASTS = 1 or 2 bars.
+- **The home anchor**: staying parts hang on the key (`ancCi` for the hook, `holdCi` for the rest). `S.ancV` 2 = new grooves; without it slot 1, as saved.
+- **The long rub** (`seamRub`, `heldAvoid`, 00-core.js): a held colour note gives way to what another part holds. Clashing grooves 51 -> 23 of 450.
+- **Tweak pages**: knob names 13 px, the value shows while you turn; MORE on the chords' and hook's PATTERN (`chipsMore`), his yes to the plan replaces
+  "every chip in sight" of 14 Dec; KEY button on the chords step; BASS ⇅ RIDES only on the bass step.
+- The build stops when one function name is defined in two files. PERF TEST's RAPID freeze was the test's own dealing. The slow buffer expires (`latFallback`).
+- Open: on one seeded groove 2 of 20 ARP TOP starts sit on a string note's tail; a copied bass card can still differ from the card in 1-5 of ~50 notes.
+- Waits for his ear: `anckey-f104-italo`, `anckey-f139-live`, `seamrub-f155-italo`, and 18 items that never showed before.
+
+His A56 on v2.088: RICH 672 (838 on v2.086), PEAK 696 (854), LIGHT 393 (418), 0 stutters.
 
 ## Performance (v2.088)
 

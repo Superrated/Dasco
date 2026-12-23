@@ -139,6 +139,13 @@ js=''.join('/* ===== vendor/'+os.path.basename(f)+' ===== */\n'+open(f).read() f
 # lazy.js, loaded after the app has started (bootApp), so a slow phone gets the app first.
 LAZY=re.compile(r'^(48d-|48e-|58c-tabfonts)')
 jsfiles=sorted(glob.glob(os.path.join(here,'src','js','*.js')))
+# one scope for every file: a second top-level function of the same name silently replaces the first (mutSeed, v2.011 to v2.089: pattern B of an
+# empty part got a number for its seed and a groove could fail to load)
+_fn={}
+for f in jsfiles:
+  for m in re.finditer(r'^(?:async )?function\*? (\w+)\s*\(',open(f).read(),re.M):
+    if m.group(1) in _fn: sys.exit('build stopped: function '+m.group(1)+' is defined in '+_fn[m.group(1)]+' and in '+os.path.basename(f))
+    _fn[m.group(1)]=os.path.basename(f)
 js+=''.join(strip_js(open(f).read())+'\n' for f in jsfiles if not LAZY.match(os.path.basename(f)))
 lazy=''.join(strip_js(open(f).read())+'\n' for f in jsfiles if LAZY.match(os.path.basename(f)))
 # --beta: the experiment build served at /beta/ by the Pages workflow (branch `beta`). It keeps its own phone

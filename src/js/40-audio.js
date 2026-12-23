@@ -101,13 +101,32 @@ let PERF_LEV = null;
 /* v1.427 your choice in SETTINGS (dd_latpref: auto, fast, safe) decides; AUTO is fast unless the phone has 4 cores or fewer or has had to fall
    back (dd_lat). The memory check (WEAK_DEV) no longer counts here: Chrome rounds the memory down, so strong phones were treated as weak.
    Returns [buffer, why] */
+/* one hiccup used to keep a phone on the slow buffer for good (Wim's: 64 ms where 29 ran clean, his sheet of 2026-12-23). Now it keeps
+   it for 2 days, a second time for 4, then 8, up to 30; an old flag ('playback') has served its time */
+function latFallback() {
+  try {
+    const f = JSON.parse(localStorage.getItem('dd_latfb') || 'null');
+    return !!(f && f.at && Date.now() - f.at < Math.min(30, Math.pow(2, f.n || 1)) * 864e5);
+  } catch (e) {
+    return false;
+  }
+}
+function latHiccup() {
+  let n = 0;
+  try {
+    n = (JSON.parse(localStorage.getItem('dd_latfb') || 'null') || {}).n || 0;
+  } catch (e) {
+    n = 0;
+  }
+  localStorage.setItem('dd_latfb', JSON.stringify({ n: n + 1, at: Date.now() }));
+}
 function latPick() {
   let pref = 'auto',
     fb = false;
   try {
     pref = localStorage.getItem('dd_latpref') || 'auto';
     /* v1.428 a new key: the first watcher (v1.426-1.427) also fired when the engine was restarted while playing, so old flags are ignored */
-    fb = localStorage.getItem('dd_latfb') === 'playback';
+    fb = latFallback();
   } catch (e) {
     quiet(e);
   }
@@ -176,7 +195,7 @@ function latWatch() {
           LAT_HINT = 'playback';
           LAT_WHY = 'auto, after a hiccup';
           try {
-            localStorage.setItem('dd_latfb', 'playback');
+            latHiccup();
           } catch (e) {
             quiet(e);
           }

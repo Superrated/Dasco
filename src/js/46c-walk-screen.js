@@ -223,6 +223,10 @@ function buildWalk() {
     saveSoon();
     refreshWalk();
   });
+  $('#wkey').addEventListener('click', () => {
+    ensureAudio();
+    keySheet();
+  });
   $('#wgfollow').addEventListener('click', () => {
     const gm = S.gtrDbl ? 'dbl' : gtrFollows() ? 'fol' : 'hold';
     if (gm === 'fol') {
@@ -980,15 +984,21 @@ function refreshWalkNow() {
     /* v1.1 BASS FOLLOWS CHORDS on the BASS and CHORDS card screens. v1.490 (handoff): on BASS only once chords are picked (before that
        there is nothing to follow); on CHORDS always, where you pick them */ const fb = $('#wfollow'),
       fo = S.bassFollow !== false;
-    fb.hidden = !((p === 'keys' || (p === 'bass' && chordsPicked())) && !T);
-    fb.textContent = fo ? 'BASS ⇅ RIDES THE CHORDS' : 'BASS STAYS ON ROOT'; /* one follow vocabulary (UI audit Phase 1): STAYS / ⇅ RIDES */
+    fb.hidden = !(p === 'bass' && chordsPicked() && !T); /* 2026-12-23: the bass comes after the chords now, so its button lives on its own step */
+    {
+      /* ONE HARMONY PLACE (Wim 2026-12-23): key, scale and chords on the chords step */
+      const kb = $('#wkey');
+      kb.hidden = !(p === 'keys' && !T);
+      kb.textContent = 'KEY: ' + keyLabel();
+    }
+    fb.textContent = fo ? 'BASS ⇅ RIDES' : 'BASS STAYS'; /* one follow vocabulary (UI audit Phase 1): STAYS / ⇅ RIDES */
     fb.classList.toggle('on', !fo); /* gold = changed by you: following the chords is the default */
     /* the same for the guitar: follows, holds one chord, or doubles the bass */ const gb = $('#wgfollow'),
       gm = S.gtrDbl ? 'dbl' : gtrFollows() ? 'fol' : 'hold';
     gb.hidden = !(p === 'chank' && !T);
     gb.textContent =
-      gm === 'dbl' ? 'GUITAR DOUBLES BASS' : gm === 'fol' ? 'GUITAR ⇅ RIDES THE CHORDS' : 'GUITAR STAYS ON ONE CHORD';
-    gb.classList.toggle('on', gm !== 'hold');
+      gm === 'dbl' ? 'DOUBLES BASS' : gm === 'fol' ? 'GUITAR ⇅ RIDES' : 'GUITAR STAYS';
+    gb.classList.toggle('on', gm !== 'fol'); /* gold = changed by you, as the bass's */
   }
   {
     /* FIT TO BASS button removed (Wim, 2026-12-14): measured on 20 dealt
@@ -1040,6 +1050,7 @@ function refreshWalkNow() {
     $('#wdeal').hidden = true;
     $('#wfollow').hidden = true;
     $('#wgfollow').hidden = true;
+    $('#wkey').hidden = true;
     $('#wloop').hidden = true;
     $('#wtap').hidden = true;
     $('#wdrummer').hidden = true;

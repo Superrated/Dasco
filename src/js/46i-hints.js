@@ -25,6 +25,7 @@ const SGT_HINTS = {
     ['DRUMS', 'Hold a face in the strip up top to mute that part. Hold it again to bring the part back.']
   ],
   bass: [
+    ['BASS ⇅ RIDES', 'BASS ⇅ RIDES: the bass rides every chord. BASS STAYS keeps it on one note under every chord. Hypnotic.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
     ['MINE', 'MINE has every bass line, and you can write your own.'],
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
@@ -35,19 +36,18 @@ const SGT_HINTS = {
     ['〜 LFO', '〜 LFO swings the bass filter up and down in time. The gold line on the roll shows it.']
   ],
   keys: [
-    ['BASS ⇅ RIDES THE CHORDS', 'BASS ⇅ RIDES THE CHORDS: the bass rides every chord. BASS STAYS ON ROOT keeps it on one note under every chord. Hypnotic.'],
+    ['KEY', 'KEY: the key, the scale and the tempo of the whole groove. The chords and every part move along.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
     ['CHORD LASTS', 'CHORD LASTS: a new chord every bar, or every two. For two in one bar, tap a chord name on the picture.'],
-    ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
+    ['MORE ▾', 'MORE ▾: the chord colour, slide-ins, top note, endings and ROCKS (the hand rocks over the bass note, piano house).'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
     ['PATTERN', 'PATTERN: BUSY, PUSH, slide-ins, voicing, endings, and MUTATE for happy accidents.'],
-    ['ROCKS', 'ROCKS: the hand rocks over the bass note, sus, the four, home. Piano house on the last chord, or every chord.'],
     ['MAIN', 'MAIN is the sound: FILTER, DECAY, LENGTH, ATTACK and TONE.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.'],
     ['〜 LFO', '〜 LFO swings the chords filter up and down in time. The gold line on the roll shows it.']
   ],
   chank: [
-    ['GUITAR ⇅ RIDES THE CHORDS', 'GUITAR ⇅ RIDES THE CHORDS: the guitar rides every chord. It can also STAY on one chord, or DOUBLE the bass.'],
+    ['GUITAR ⇅ RIDES', 'GUITAR ⇅ RIDES: the guitar rides every chord. It can also STAY on one chord, or DOUBLE the bass.'],
     ['MINE', 'MINE has every guitar part, and you can write your own.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck the chords sit.'],
@@ -122,18 +122,17 @@ const BAND_HINTS = {
     ['UNDO', 'UNDO. Last change, gone. Back one.']
   ],
   keys: [
-    ['BASS ⇅ RIDES THE CHORDS', 'BASS ⇅ RIDES THE CHORDS: every chord, ridden. BASS STAYS ON ROOT holds one root under every chord. A pedal point, correctly used.'],
+    ['KEY', 'KEY: the key, the scale and the tempo of the whole groove. The chords and every part move along.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords. The harmony still guides bass and hook — inaudibly, but correctly.'],
     ['CHORD LASTS', 'CHORD LASTS: one bar or two. Harmony needs time to speak. Tap a chord name to split its bar.'],
-    ['COLOUR', 'COLOUR: ninths, triads, six-nines, for the whole band at once. A ninth, if you please.'],
+    ['MORE ▾', 'MORE ▾: the chord colour, slide-ins, top note, endings and ROCKS (the hand rocks over the bass note, piano house).'],
     ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
     ['PATTERN', 'PATTERN: BUSY, PUSH, slide-ins, voicing, endings. The details harmony deserves.'],
-    ['ROCKS', 'ROCKS: sus, the four over the bass, home. A gospel cadence, darling, on one chord or all of them.'],
     ['MAIN', 'MAIN: FILTER, DECAY, ATTACK, TONE. The touch of the hand, precisely.'],
     ['SOUND ▾', 'SOUND ▾: piano, Rhodes — no relation — organ, strings.']
   ],
   chank: [
-    ['GUITAR ⇅ RIDES THE CHORDS', 'GUITAR ⇅ RIDES THE CHORDS: every chord, ridden. Or STAYS on one shape, all the way. Bold. I approve.'],
+    ['GUITAR ⇅ RIDES', 'GUITAR ⇅ RIDES: every chord, ridden. Or STAYS on one shape, all the way. Bold. I approve.'],
     ['MINE', 'MINE. Every guitar part we have. Write your own, darling.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum. It is all in the wrist.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck I play. Higher sings, lower growls.'],
@@ -313,6 +312,7 @@ function sgtHint(p, force) {
    it (and you never tapped it), Sgt. Groove says what it does once, and the key glows. HINTS AGAIN brings them back. */
 const KP_HINTS = {
   bass: [
+    ['BASS ⇅ RIDES', 'BASS ⇅ RIDES: every chord, ridden. BASS STAYS holds one root under every chord. A pedal point, correctly used.'],
     ['→', "Sgt. Groove: → plays the next chord's root a step early — a pickup into the change."],
     ['⚓', 'Sgt. Groove: OTHER WAY flips one note: ⚓ STAY keeps it still while the chords move, ⇅ RIDE lets it move with them.'],
     ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.'],

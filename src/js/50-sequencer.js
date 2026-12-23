@@ -896,6 +896,7 @@ function articPat(p, pat, b, bar) {
       cp();
       const n = { ...e, len: Math.min(e.len || 1, cap) };
       if (e.ring != null) n.ring = Math.min(e.ring, cap); /* a RING stroke's sustain is its ring field, not len */
+      if (e.t === 'cm') n.cap = 1.5;
       if (typeof e.v === 'number') n.v = Math.min(1.25, e.v * 1.3);
       else if (p === 'lead' || p === 'bass') n.acc = 1;
       out[s] = n;
@@ -913,6 +914,9 @@ function articPat(p, pat, b, bar) {
       } else if ((e.len || 1) > 4 - sb) {
         cp();
         out[s] = { ...e, len: 4 - sb };
+      } else if (e.t === 'cm') {
+        cp();
+        out[s] = { ...e, cap: 4 - sb }; /* the counter melody holds a bar by itself: it stops with the band */
       }
     }
   } else if (kind === 'hold') {
@@ -2946,7 +2950,7 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
     hsNote(t, m, L, 0);
     strHeldLine(t, [m], L, [undefined]);
   } else if (e.t === 'gpad') strGlidePad(t, d, ci); /* v1.475 GLIDING PAD */
-  else if (e.t === 'cm') strCounter(t, d, ci, !!e.strong, !!e.clear); /* v1.475 COUNTER MELODY */
+  else if (e.t === 'cm') strCounter(t, d, ci, !!e.strong, !!e.clear, e.cap || 0); /* v1.475 COUNTER MELODY */
   else if (e.t === 'run')
     hsNote(
       t,

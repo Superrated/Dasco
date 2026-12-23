@@ -1409,7 +1409,7 @@ function drawKnobs(p, target) {
         S.passing ? 'ON' : 'OFF',
         () => {
           S.passing = !S.passing;
-          kset(ps, S.passing ? 'ON' : 'OFF', S.passing !== cardPass());
+          kset(ps, S.passing ? 'ON' : 'OFF', !!S.passing !== cardPass());
           sgtSay(
             S.passing
               ? rnd([
@@ -1420,7 +1420,7 @@ function drawKnobs(p, target) {
           );
           saveSoon();
         },
-        S.passing !== cardPass()
+        !!S.passing !== cardPass()
       );
       tools.append(ps);
     }
@@ -1939,8 +1939,12 @@ function drawKnobs(p, target) {
   /* v1.833 the chips that live on this page, above its knobs */
   const here = pgChips.filter(c => c.pg === curPage);
   if (here.length) {
-    const r = el('div', 'kchips ktools kpgrow kc' + Math.min(3, here.length));
-    here.forEach(c => r.append(c.el));
+    const L = chipsMore(
+        p,
+        here.map(c => c.el)
+      ),
+      r = el('div', 'kchips ktools kpgrow kc' + Math.min(3, L.length));
+    L.forEach(c => r.append(c));
     box.append(r);
   }
   let KL = knobsFor(p);
@@ -2040,6 +2044,8 @@ function drawKnobs(p, target) {
         pushHist(p);
         if (typeof vlTouch === 'function') vlTouch(p); /* STAGE 1: a knob turned on a focused B layer makes B MINE */
         dial.setPointerCapture(e.pointerId);
+        clearTimeout(w._tt);
+        w.classList.add('turn'); /* while you turn (or just touch) a knob its name shows the value */
         y0 = e.clientY;
         v0 = v;
         const now = performance.now();
@@ -2068,6 +2074,7 @@ function drawKnobs(p, target) {
       const up = () => {
         if (y0 == null) return;
         y0 = null;
+        w._tt = setTimeout(() => w.classList.remove('turn'), 1300);
         v = clamp(K.get(), 0, 1);
         show();
         saveSoon();
@@ -2093,6 +2100,61 @@ function drawKnobs(p, target) {
   box.append(
     el('p', 'minehint kdotline', 'A gold dot means you changed it from the card. Double-tap a knob to put it back.')
   );
+}
+/* MORE ▾ (Wim 2026-12-23, "fix all" on "where can we simplify"; it replaces his 2026-12-14 "every chip in sight", when the row was shorter):
+   the chords had 7 chips on PATTERN and the hook 6, and the note picture 135 px. The two you use first stay, the rest open in one sheet.
+   The button is gold when one behind it is. */
+const CHIPS_FRONT = { keys: ['RHYTHM', 'CHORD LASTS'], lead: ['HUM IT', 'CALL & ANSWER'] };
+function chipsMore(p, L) {
+  const F = CHIPS_FRONT[p];
+  if (!F || L.length <= 3) return L;
+  const isF = c => F.some(f => c.textContent.includes(f)),
+    front = L.filter(isF),
+    rest = L.filter(c => !isF(c));
+  if (rest.length < 2) return L;
+  const b = kchip('menu', '', 'MORE', () => chipsMoreSheet(p));
+  if (rest.some(c => c.classList.contains('on'))) b.classList.add('on');
+  b._rest = rest;
+  b.classList.add('kmoreb');
+  return [...front, b];
+}
+/* the chips themselves move into the sheet, so each works as on the page; a chip that redraws the page behind it brings the fresh set back */
+function chipsMoreSheet(p) {
+  const get = () => {
+    const b = $('#wknobs .kmoreb');
+    return (b && b._rest) || [];
+  };
+  sheet(b => {
+    const g = el('div', 'kchips ktools kmore'),
+      fill = L => {
+        g.textContent = '';
+        L.forEach(c => g.append(c));
+      };
+    fill(get());
+    g.addEventListener('click', () =>
+      setTimeout(() => {
+        if (!g.isConnected) return;
+        drawKnobs(p);
+        const L = get();
+        if (L.length) fill(L);
+        else closeSheet();
+      }, 0)
+    );
+    b.append(
+      el('h2', '', 'MORE · ' + (WLABEL[p] || '')),
+      g,
+      row(
+        btn(
+          'DONE',
+          () => {
+            closeSheet();
+            drawKnobs(p);
+          },
+          'gold'
+        )
+      )
+    );
+  });
 }
 /* v1.1 a tool button: 'act' does something now, 'cyc' is a setting (name above its value, gold when on), 'menu' opens a list */
 /* v1.833 gold = changed by you: the chords card brings its own slide-ins (f.pass) */

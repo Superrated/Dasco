@@ -9791,7 +9791,7 @@ button.nowrap {
    The walk carries data-mine while the writer is open. Measured on the Phase 6
    screenshots: the bar's top edge sits 56px above the viewport bottom at 390x844,
    so 64px puts the toast's lower edge 8px clear of it. */
-body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
+body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !important; } /* over the LOAD CARD row: at the bottom it lay on the writing keys (2026-12-23) */
 /* v1.866 a keypad writer's toast rides a header lower: its sheet starts under the
    app's top bar, so the same seat over the picture's top edge sits ~69px further down.
    First drums/perc only; the keypad family port put the pitched writers under the
@@ -10502,38 +10502,38 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
 #sheet.topbar .box.minebox:has(.kppic) { min-height: 100%; }
 
 /* ===== 2026-12-20 THE TAP GRID (drum / perc writer, grid mode): one bar large, a row of 16 cells per lane ===== */
-#box.kpgridmode .kpgrid { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; margin: 4px 0 6px; min-height: 0; }
-#box.kpgridmode .kpgrow { flex: 1 1 0; display: flex; gap: 5px; min-height: 30px; }
-#box.kpgridmode .kpglab {
+:is(#box, .minepage).kpgridmode .kpgrid { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; margin: 4px 0 6px; min-height: 0; }
+:is(#box, .minepage).kpgridmode .kpgrow { flex: 1 1 0; display: flex; gap: 5px; min-height: 30px; }
+:is(#box, .minepage).kpgridmode .kpglab {
   flex: 0 0 58px; min-height: 0; padding: 0 4px; border-radius: 8px; font-size: 13px; letter-spacing: .04em;
   color: var(--lane); background: transparent; border: 1px solid rgba(243, 230, 208, .12); text-align: left;
   box-shadow: inset 3px 0 0 var(--lane);
 }
-#box.kpgridmode .kpglab.on { border-color: var(--lane); background: color-mix(in srgb, var(--lane) 16%, transparent); }
-#box.kpgridmode .kpgcells { flex: 1 1 auto; display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; min-width: 0; }
-#box.kpgridmode .kpgc {
+:is(#box, .minepage).kpgridmode .kpglab.on { border-color: var(--lane); background: color-mix(in srgb, var(--lane) 16%, transparent); }
+:is(#box, .minepage).kpgridmode .kpgcells { flex: 1 1 auto; display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; min-width: 0; }
+:is(#box, .minepage).kpgridmode .kpgc {
   min-height: 0; min-width: 0; padding: 0; border-radius: 4px; border: 1px solid rgba(243, 230, 208, .07);
   background: rgba(243, 230, 208, .045); position: relative;
 }
-#box.kpgridmode .kpgc.alt { background: rgba(243, 230, 208, .09); }
-#box.kpgridmode .kpgc.beat { border-left-color: rgba(243, 230, 208, .28); }
-#box.kpgridmode .kpgc.lv2 { background: var(--lane); border-color: var(--lane); }
-#box.kpgridmode .kpgc.lv1 { background: color-mix(in srgb, var(--lane) 62%, transparent); border-color: var(--lane); }
-#box.kpgridmode .kpgc.lv0 { background: color-mix(in srgb, var(--lane) 30%, transparent); border-color: color-mix(in srgb, var(--lane) 70%, transparent); }
-#box.kpgridmode .kpgc.knob { border: 1px dashed color-mix(in srgb, var(--lane) 70%, transparent); background: color-mix(in srgb, var(--lane) 10%, transparent); }
-#box.kpgridmode .kpgc.ph { outline: 2px solid rgba(243, 230, 208, .8); outline-offset: -2px; }
-#box.kpgridmode .kpbarrow { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; }
-#box.kpgridmode .kpbarlab { flex: 1; text-align: center; font-weight: 700; letter-spacing: .08em; color: var(--gold, #e9b949); font-size: 14px; }
-#box.kpgridmode .kpbarrow .kpwalk { min-width: 52px; min-height: 36px; font-size: 20px; padding: 4px 0; }
-#box.kpgridmode .kpsnd { display: flex; gap: 6px; }
-#box.kpgridmode .kpsnd button { flex: 1; min-height: 44px; }
-#box.kpgridmode .minefoot button { min-height: 48px; }
+:is(#box, .minepage).kpgridmode .kpgc.alt { background: rgba(243, 230, 208, .09); }
+:is(#box, .minepage).kpgridmode .kpgc.beat { border-left-color: rgba(243, 230, 208, .28); }
+:is(#box, .minepage).kpgridmode .kpgc.lv2 { background: var(--lane); border-color: var(--lane); }
+:is(#box, .minepage).kpgridmode .kpgc.lv1 { background: color-mix(in srgb, var(--lane) 62%, transparent); border-color: var(--lane); }
+:is(#box, .minepage).kpgridmode .kpgc.lv0 { background: color-mix(in srgb, var(--lane) 30%, transparent); border-color: color-mix(in srgb, var(--lane) 70%, transparent); }
+:is(#box, .minepage).kpgridmode .kpgc.knob { border: 1px dashed color-mix(in srgb, var(--lane) 70%, transparent); background: color-mix(in srgb, var(--lane) 10%, transparent); }
+:is(#box, .minepage).kpgridmode .kpgc.ph { outline: 2px solid rgba(243, 230, 208, .8); outline-offset: -2px; }
+:is(#box, .minepage).kpgridmode .kpbarrow { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; }
+:is(#box, .minepage).kpgridmode .kpbarlab { flex: 1; text-align: center; font-weight: 700; letter-spacing: .08em; color: var(--gold, #e9b949); font-size: 14px; }
+:is(#box, .minepage).kpgridmode .kpbarrow .kpwalk { min-width: 52px; min-height: 36px; font-size: 20px; padding: 4px 0; }
+:is(#box, .minepage).kpgridmode .kpsnd { display: flex; gap: 6px; }
+:is(#box, .minepage).kpgridmode .kpsnd button { flex: 1; min-height: 44px; }
+:is(#box, .minepage).kpgridmode .minefoot button { min-height: 48px; }
 /* the top of the writer, compact (Wim's 2: the grid gets the room) */
-#box.kpgridmode h2 { font-size: 17px; margin: 0; }
-#box.kpgridmode .minejump { gap: 4px; margin: 0; }
-#box.kpgridmode .minejump .jface { width: 34px; height: 34px; min-height: 0; padding: 0; }
-#box.kpgridmode .minetabs { margin: 0; }
-#box.kpgridmode .minetabs button { min-height: 36px; font-size: 13px; padding: 2px 6px; }
+:is(#box, .minepage).kpgridmode h2 { font-size: 17px; margin: 0; }
+:is(#box, .minepage).kpgridmode .minejump { gap: 4px; margin: 0; }
+:is(#box, .minepage).kpgridmode .minejump .jface { width: 34px; height: 34px; min-height: 0; padding: 0; }
+:is(#box, .minepage).kpgridmode .minetabs { margin: 0; }
+:is(#box, .minepage).kpgridmode .minetabs button { min-height: 36px; font-size: 13px; padding: 2px 6px; }
 /* one gold fill per screen (UI pass): the tab you are on is outlined and tinted, DONE keeps the fill */
 .minebox .minetabs button.on {
   background: rgba(233, 185, 73, .16); color: var(--gold, #e9b949); border-color: var(--gold, #e9b949);
@@ -10544,11 +10544,11 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
 .minepage .kpdsnd .kpgridbtn
 { flex: 0 0 auto; min-width: 64px; min-height: 0; align-self: stretch; padding: 0 10px; font-size: 13px; font-weight: 700; }
 /* 2026-12-20 SECOND PASS: muted lanes, loop and help, one height per row */
-#box.kpgridmode .kpgrow.muted .kpgc { opacity: .28; }
-#box.kpgridmode .kpgrow.muted .kpglab { opacity: .45; text-decoration: line-through; }
-#box.kpgridmode .kpbarrow .kploop, #box.kpgridmode .kpbarrow .kphelp { min-width: 40px; min-height: 36px; padding: 4px 0; font-size: 16px; }
-#box.kpgridmode .kpbarrow .kploop.on { background: rgba(233, 185, 73, .16); border-color: var(--gold, #e9b949); color: var(--gold, #e9b949); }
-#box.kpgridmode .kpsnd button, #box.kpgridmode .minefoot button { min-height: 46px; }
+:is(#box, .minepage).kpgridmode .kpgrow.muted .kpgc { opacity: .28; }
+:is(#box, .minepage).kpgridmode .kpgrow.muted .kpglab { opacity: .45; text-decoration: line-through; }
+:is(#box, .minepage).kpgridmode .kpbarrow .kploop, :is(#box, .minepage).kpgridmode .kpbarrow .kphelp { min-width: 40px; min-height: 36px; padding: 4px 0; font-size: 16px; }
+:is(#box, .minepage).kpgridmode .kpbarrow .kploop.on { background: rgba(233, 185, 73, .16); border-color: var(--gold, #e9b949); color: var(--gold, #e9b949); }
+:is(#box, .minepage).kpgridmode .kpsnd button, :is(#box, .minepage).kpgridmode .minefoot button { min-height: 46px; }
 
 /* v2.022 SAMPLER: ALIGN tab (hit report + nudge rows) and CUES tab (record overview + eight pads) */
 #wknobs .alpanel {
@@ -11430,4 +11430,53 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
 @keyframes pxbob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-7%); }
+}
+
+/* READABLE KNOBS (Wim 2026-12-23): bigger names; the 'calm ◂ ▸ busy' line under every knob is gone at rest. Touch or turn a knob and its name
+   shows the value. The height goes to the note picture. MORE ▾ = chipsMoreSheet (46d-tweak.js) */
+#wknobs:has(> .ktabs) .knob b {
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+#wknobs:has(> .ktabs) .knob:not(.sw) small {
+  display: none;
+}
+#wknobs:has(> .ktabs) .knob.turn b {
+  display: none;
+}
+#wknobs:has(> .ktabs) .knob.turn small {
+  display: block;
+  font-size: 13px;
+  line-height: normal;
+  color: var(--gold);
+}
+#wknobs:has(> .ktabs) .kchips button small,
+.kmore button small {
+  font-size: 12px;
+}
+#wknobs:has(> .ktabs) .kchips button b,
+.kmore button b {
+  font-size: 14px;
+}
+#wknobs:has(> .ktabs) .swbox {
+  font-size: 13px;
+}
+.kmore {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.kmore button {
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+#wtools #wgfollow,
+#wtools #wfollow {
+  letter-spacing: 0;
 }

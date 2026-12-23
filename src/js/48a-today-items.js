@@ -3440,9 +3440,6 @@ const TODAY_KEEP = [
   'filt-drums-bottom',
   'air-top' /* UI AUDIT PHASE 3 (2026-12-21): the new filter / AIR extremes */
 ];
-TODAY.forEach(x => {
-  if (!TODAY_KEEP.includes(x.id) && !x.off) x.off = 'reset';
-});
 /* THE QUEUE NOW (2026-12-18): the three CALL AND RESPONSE items, then THE BASS CARD REWRITE (seven old-line vs new-line
    items, two pinned-pump items). The six v1.932 items (THE HOOK MOVES BY STEP, A NEW GUITAR
    RHYTHM) are rated (docs/listening/today-2026-12-18-v1.932-hook-step-guitar.txt) and parked. Before: stages F and G; BIG MIC parked. The five THE LAYERS AGREE
@@ -3552,6 +3549,9 @@ const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-f
   /* main publish (2026-12-19): Wim's strong blind wins, shipped as defaults with their old paths deleted (MIXC_OLD,
      KEYSUP_OFF, HKWALK_OLD, FLAD_OLD, ANSWER_OLD); both sides of these items now play the same */
   'mixc-live', 'mixc-italo', 'mixc-french', 'keysup-f10-live', 'keysup-f17-italo', 'snd-hkwalk', 'snd-flad-dark', 'snd-flad-open', 'ansstep-f15-french'];
+TODAY.forEach(x => {
+  if (!TODAY_KEEP.includes(x.id) && !TODAY_NOW.includes(x.id) && !x.off) x.off = 'reset'; /* 2026-12-23: 18 items of TODAY_NOW were missing from the sheet, never added to TODAY_KEEP */
+});
 TODAY.forEach(x => {
   if (!x.off && TODAY_DECIDED.includes(x.id)) x.off = 'retired';
 });

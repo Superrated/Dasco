@@ -1,40 +1,25 @@
 # Tests that already failed on beta v2.085 (2026-12-23). A push is red on GitHub only when something NOT listed here fails.
 # Fixing one? Take its line out in the same commit. Never add a line to get a push through.
 anchor_marks_match_the_engine
-arranger_articulation_marks
 auto_pin
 calm_hook_editor
 chord_keypad
 dig_ahead_variety_and_stash
 drum_editor_transport_and_jump
-drum_tap_grid
 editor_hum_scope_and_grid_fill
 editor_keypad_v2
 editor_rerate_fixes
-engine_conflicts2_fixed
-engine_conflicts_fixed
 hunt_fix_editor_copy_identity
-hunt_fix_retired_sheet_items
-keypad_sus_fifth_and_toast
 layer_browsing_faces
 layout_four_phones
-mine_one_way_on_every_layer
-modes_mixer_library
 pitched_keypad_topbar_and_sound_list
 play_in_colours_length
-song_master_finish
 strings_marks_creep_and_runup
-toast_clears_the_face_row
-today_queue_reset
-today_snap_guard
-variation_levels_assign_and_escalate
-wrongness_hooktrue_arch
 
 # coin flips on random deals (docs/handoff-next-chat.md)
 stage2_talk_fed_per_section
 no_strong_beat_clashes
 honesty2_deals
 sustain_match_deals_sustaining_sounds
-wrongness_mute_isolation
 fit_report_only_never_moves_a_note
 hunt_fix_mayalter_written_notes

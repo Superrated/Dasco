@@ -247,7 +247,7 @@ function strFarFromHook(t, ci, m0) {
 /* clear (COUNTERS THE HOOK, the card made from the hook): the line also keeps a third or more away from the hook
    note that is sounding. Lab: the library COUNTER MELODY starts within a tone of a sounding hook note in 15% of
    its notes, the most of any strings card; its timing is already clear of the hook. The library card is unchanged. */
-function strCounter(t, d, ci, strong, clear) {
+function strCounter(t, d, ci, strong, clear, hit) {
   const cm = STRF.cm || (STRF.cm = { m: null, end: 0, dir: -1 }),
     pcs = [...new Set(chordNotes(ci, 60, true).map(strPc))],
     sc = (SCALES[S.scale] || SCALES.aeolian).s.map(q => (q + S.key) % 12),
@@ -298,7 +298,7 @@ function strCounter(t, d, ci, strong, clear) {
   }
   if (!play && cm.end - t < 2 * d) play = true; /* the held note is about to end: bowed again, smoothly */
   if (!play) return;
-  const len = 16 * d;
+  const len = (hit || 16) * d; /* a HIT bar (articPat, 50-sequencer.js): the counter melody stabs with the band; it held on through the hits until 2026-12-23 */
   hsNote(t, m, len, cm.m != null ? 1 : 0, strong ? 0.9 : 0.8);
   cm.m = m;
   cm.end = t + len * 0.9 * Math.min(1, kn('hstr', 'len', 1));

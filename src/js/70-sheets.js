@@ -1067,6 +1067,7 @@ async function perfLive(G0, G1, O) {
     }
     say('tapping through cards');
     const L2 = perfLoads(9002);
+    await wait(300); /* dealing these 28 cards is the test's own work: it read as a 446 ms freeze of RAPID, and a TIGHT verdict */
     R.rapid = await P.burst(
       'RAPID',
       ['drums', 'bass', 'keys', 'chank', 'lead', 'hstr', 'perc'].map(p => () => applyCard(L2[p])),

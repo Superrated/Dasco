@@ -60,7 +60,7 @@ const mutAmt = p =>
 /* the groove seed for a part's accidents: the sibSeed recipe (part + card
    identity + the part's own deal seed), so a re-deal re-rolls the accidents
    and a kept groove keeps its own */
-function mutSeed(p) {
+function mutateSeed(p) {
   const P = S.players[p],
     sp = (P && P.spec) || {};
   let h = 2166136261;
@@ -204,7 +204,7 @@ function mutApply(p, pat, x) {
 }
 function mutBuild(p, pat, amt, bar) {
   mutRegReset();
-  const r = rng(mutSeed(p)),
+  const r = rng(mutateSeed(p)),
     share = Math.pow(amt, 1.5) * 0.55,
     L = pat.length;
   /* fixed draws per event index, taken before anything is applied, so the

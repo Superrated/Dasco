@@ -159,9 +159,9 @@ function bandTip(p) {
     ]);
   if ((p === 'keys' || p === 'bass') && on('keys') && on('bass') && S.bassFollow === false)
     return rnd([
-      'The chords move, the bass stays on the root. Hypnotic. Or tap BASS STAYS on the CHORDS cards, then it rides.',
+      'The chords move, the bass stays on the root. Hypnotic. Or tap BASS STAYS on the BASS cards, then it rides.',
       'Bass is staying put while the chords change. On purpose? Then keep it.',
-      'Chords are moving, the bass is not. If it rubs, tap BASS STAYS on the CHORDS cards.'
+      'Chords are moving, the bass is not. If it rubs, tap BASS STAYS on the BASS cards.'
     ]);
   if (['vox', 'sample', 'feel', 'pack'].includes(p) && !cur.lead && !S.tipHook) {
     S.tipHook = 1;
