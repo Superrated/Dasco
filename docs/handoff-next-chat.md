@@ -57,7 +57,7 @@ The app is called **Groove** on screen (repo: Dasco).
   "every chip in sight" of 14 Dec; KEY button on the chords step; BASS ⇅ RIDES only on the bass step.
 - The build stops when one function name is defined in two files. PERF TEST's RAPID freeze was the test's own dealing. The slow buffer expires (`latFallback`).
 - Open: on one seeded groove 2 of 20 ARP TOP starts sit on a string note's tail; a copied bass card can still differ from the card in 1-5 of ~50 notes.
-- Waits for his ear: `anckey-f104-italo`, `anckey-f139-live`, `seamrub-f155-italo`, and 18 items that never showed before.
+- Waits for his ear: the 12 items of `TODAY_NOW` (filtered 2026-12-23 late evening, see HANDOFF.md).
 
 His A56 on v2.088: RICH 672 (838 on v2.086), PEAK 696 (854), LIGHT 393 (418), 0 stutters.
 

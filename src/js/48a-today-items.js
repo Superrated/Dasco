@@ -3521,97 +3521,26 @@ const TODAY_KEEP = [
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
    by adding it here. */
 const TODAY_NOW = [
-  /* CLEARED (Wim, 2026-12-19 11:43: "Please clear today list"): every item is parked after the v1.962 export
-     (docs/listening/today-2026-12-19-v1.962-shape-cards.txt, 95/97 rated; shape-f67-live and seat-lick-f4-live left
-     unrated). Definitions, flags, ratings and tests stay; add an id here to bring an item back. */
-  /* the v1.978 seven are rated (docs/listening/today-2026-12-19-v1.978-chords.txt) and parked */
-  /* the v2.002 forty (chords, HOUSE harmony, keys FX, JUNO, PHYSICAL BRASS, SCALE DEAL) are rated, 40/40
-     (docs/listening/today-2026-12-20-v2.002-chords-juno-brass.txt) and parked */
-  /* THE SYNTH ARP IN ITALO (2026-12-20): judged as blind WAV pairs in the chat instead (1-1 split,
-     docs/listening/chat-2026-12-20-italo-synth-arp-blind.txt): parked */
-  /* WIM'S EAR ORDER (2026-12-22): the six gates of the B-layer / ARP ON TOP programme first —
-     the hook's arrival, B's distance from A, the strings ghost under B, the verse-pair talk
-     spacing, the arp on the airy main hook, the dealer's own arp pick. Everything else keeps
-     its order behind them. */
-  'vl-arrival-french',
-  'vl-distance-italo',
-  'vl-ghost-live',
-  'vl-talk-close-munich',
-  'arptop-a-airy-cosmic',
-  'arpdeal-cosmic',
-  /* SCALE DEAL stage 2: the scale table (whole grooves, one seed) and a major-home progression */
-  'scalew-f145-live',
-  'scalew-f149-italo',
-  'scalew-f150-french',
-  'majhome-f142-live',
-  /* HOOK GRAMMAR: grammar card vs premade hook */
-  'gram-f124-live-252',
-  'gram-f124-live-219',
-  'gram-f125-italo-099',
-  'gram-f125-italo-200',
-  'gram-f132-french-070',
-  'gram-f132-french-040',
-  /* FUN FIRST batch one (2026-12-20): MUTATE — the pick plus "did it spark an idea?" */
-  'mut-f131-bass',
-  'mut-f88-keys',
-  'mut-f91-chank',
-  'mut-f113-lead',
-  'mut-f91-lead',
-  'mut-f117-hstr',
-  /* TOUCH (2026-12-21): velocity moves the tone, no two notes the same */
-  'touch-vel-f148-live',
-  'touch-var-f143-italo',
-  'touch-both-f144-french',
-  /* BASS BODY + GUITAR DOWN (2026-12-21) */
-  'body-f141-french',
-  'body-f151-live',
-  'gdown-f152-italo',
-  /* GRAMMAR HOOKS DEALT (2026-12-21): a new grammar card vs the dealt hook */
-  'gramdeal-f146-italo',
-  'gramdeal-f128-italo',
+  /* FILTERED (Wim, 2026-12-23 23:27: "Filter the still relevant ones"): 60 open items -> 12, one or two per question that is still open. Parked, not
+     deleted: repeats of a question kept here, HOUSE items from before DARK HOUSE (v2.122) and tonight's house picks, bass / guitar / filter / AIR items
+     overtaken by the balance he picked (v2.112, v2.120), hookair-* (heard in the chat), stays-riff-f156-french (both sides play the same notes now).
+     Older history: v1.962, v1.978, v2.002 exports in docs/listening. Add an id here to bring an item back. */
+  /* the hook written by the grammar: in 57 of 200 dealt grooves (seed 70000), never judged */
   'gramdeal-f127-live',
-  'gramdeal-f93-french',
-  /* THE GRAMMAR ANSWERS (2026-12-21): a grammar-written answer vs the dealt strings card */
-  'gramans-f115-live',
-  'gramans-f116-italo',
-  'gramans-f108-french',
-  /* ROCKS OVER THE BASS (2026-12-21) */
-  'rock-last-f120-french',
-  'rock-last-f121-live',
-  'rock-all-f147-french',
-  /* CALL, AIR, RESPONSE for the hook (2026-12-22) */
-  'anckey-f104-italo',
-  'anckey-f139-live',
+  'gramdeal-f146-italo',
+  /* held notes that step aside for another part: live, and the clash test of the same evening went the other way */
   'seamrub-f155-italo',
-  'hookair-f169-live',
-  'hookair-f158-italo',
-  /* STAYS / RIDES (2026-12-21) */
-  'stays-riff-f156-french',
+  'touch-vel-f148-live',
+  'anckey-f104-italo',
   'stays-chop-f167-italo',
-  /* UI AUDIT PHASE 3 (2026-12-21): the new filter and AIR extremes, Wim's ear */
-  'filt-bass-top',
-  'filt-drums-bottom',
-  'air-top',
-  /* STAGE 1 B LAYERS (2026-12-22): the ghost-notes writing task (the three fragment gates
-     sit at the front of the queue) */
-  'vl-ghostnotes-write',
-  /* STAGE 2 (2026-12-22): the B pair's conversation — the long-spacing item + the verse-vocal
-     item (the close-spacing item sits at the front of the queue) */
-  'vl-talk-long-italo',
-  'vl-vox-verse-philly',
-  /* STAGE 3 (2026-12-22): ARP ON TOP — busy hooks on both layers + the B-side airy hook
-     (the airy A hook and the dealer's pick sit at the front of the queue) */
-  'arptop-a-busy-italo',
-  'arptop-b-airy-italo',
-  'arptop-b-busy-french',
-  /* A/B PATTERNS (2026-12-22): the two births of pattern B — derived vs dealt, six packs.
-     Appended at the END at Wim's standing order: the six gates at the front stay first. */
-  'pb-derive-french',
+  'rock-last-f121-live',
+  'gramans-f116-italo',
+  /* FUN FIRST: his verdict on MUTATE opens batch two (SURPRISE ME) */
+  'mut-f131-bass',
+  /* SONG MODE, for when he works on it again: one per question */
+  'vl-arrival-french',
   'pb-derive-italo',
-  'pb-derive-munich',
-  'pb-derive-philly',
-  'pb-derive-cosmic',
-  'pb-derive-live'
+  'arptop-a-airy-cosmic'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

@@ -99,9 +99,9 @@ read GitHub's Chrome run with `sh tools/ci.sh`; batch small fixes. Open: replace
 sounds and mix sound good; Dasco's own notes are picked out blind three of three. Wim: the give-away is **the hook and the parts
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
 
-**Waiting for Wim's ear (TODAY queue, MENU › DEV › TODAY; `TODAY_NOW` in 48a-today-items.js):** the four SCALE DEAL stage 2
-items (v2.007: `scalew-f145-live`, `scalew-f149-italo`, `scalew-f150-french`, `majhome-f142-live`). The rest of the queue: `TODAY_NOW`. The v2.002 forty were rated and acted on in v2.004
-(`docs/listening/today-2026-12-20-v2.002-chords-juno-brass.txt`).
+**Waiting for Wim's ear** (`TODAY_NOW` in 48a-today-items.js; filtered 2026-12-23 late evening on his ask, 60 -> 12; he listens in the chat, one at a time):
+the grammar hook (`gramdeal-*`, in 29 % of dealt grooves), a held note stepping aside (`seamrub-f155-italo`; doubtful since the clash test), TOUCH, the home
+anchor, STAYS / RIDES (`stays-chop-f167-italo`), rocking chords, the grammar answer, MUTATE; song mode, when he works on it: three items.
 
 **Tools (fast testing, v1.949)**: `sh tools/quickcheck.sh` (harness, changed tests, core, Node scorecard vs origin/beta);
 `scorecard.py ab 'FLAG=true'`; strings deal gate `node tools/lab/strdeal.mjs --n=50 | python3 tools/lab/fitgate.py`; deal lab
