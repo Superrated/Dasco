@@ -904,7 +904,7 @@ async def tweak_pages_coherence(b, url):
     check('WEIGHT' not in r['bassSound'] and 'WALK' in r['bassSound'] and 'OCTAVE' in r['bassSound'], f"bass PATTERN page is what it plays: {r['bassSound']}")
     check(r['bassMix'] == ['PUMP', 'ECHO'], f"bass MIX is mix only (the bass never had SPACE here — its send lives on the board): {r['bassMix']}")
     check(r['percMain'][-1] == 'LEVEL', f"perc LEVEL last (Phase 2): {r['percMain']}")
-    check(r['sndHead'] in ('SOUND ▾', 'SAVE MY SOUND'), f"SOUND in the head, one fixed spot: {r['sndHead']}")
+    check(r['sndHead'] == 'SOUND ▾', f"SOUND in the head, one fixed spot: {r['sndHead']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -3269,61 +3269,6 @@ async def backup_holds_groove_audio(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 # ---------------------------------------------------------------- runner
-
-@test
-async def save_my_sound_roundtrip(b, url):
-    """Phase 8 SAVE MY SOUND: dial a sound (patch + sound-page dials + filter + kit dials + amp), save it from the
-    real sheet, wreck it, and the MINE row in SOUND ▾ brings it back exactly. Then BACKUP, wipe the sound library
-    and the crate, RESTORE: the sounds are back with the same signature, the groove that used one loads, and its
-    seeded plan is the plan from before the wipe — a saved sound survives a backup and restore, as the same sound."""
-    pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};ensureAudio();
-      for(const p of PL)applyCard(deal(p)[0]);stop();
-      /* dial three sounds: bass (patch + two sound-page dials + the filter store), drums (KIT SOUND dials), guitar (amp) */
-      setSnd('bass',SOUNDS.bass.find(x=>x[0]!==sndId('bass'))[0]);S.lpf.bass=900;
-      {const sv=S.kPg;S.kPg={...(sv||{}),bass:'notes'};const ks=knobsFor('bass').filter(K=>!K.hidden&&K.l!=='FILTER');ks[0].set(0.25);if(ks[1])ks[1].set(0.8);S.kPg=sv}
-      setKn('drums','tone_kick',0.2);setKn('drums','snap_sn',0.85);setKn('drums','dec_hat',0.7);S.gtrAmp='jc';
-      /* save the bass sound through the real sheet (name field + SAVE, nameCheck and all) */
-      mysndSaveSheet('bass');await w(200);const inp=document.querySelector('#box input');inp.value='TEST BASS';
-      [...document.querySelectorAll('#box button')].find(x=>x.textContent==='SAVE').click();await w(200);
-      for(const p of ['drums','chank']){const d=mysndCapture(p);d.name='TEST '+p.toUpperCase();const a=mysndAll();(a[p]=a[p]||[]).unshift(d);mysndStore(a)}
-      o.saved={bass:(mysndList('bass')[0]||{}).name,drums:(mysndList('drums')[0]||{}).name,chank:(mysndList('chank')[0]||{}).name};
-      o.sigs={bass:mysndList('bass')[0].sig,drums:mysndList('drums')[0].sig,chank:mysndList('chank')[0].sig};
-      /* SOUND ▾ shows the MINE row, marked as the sound you are hearing (checked before any
-         navigation: picking a walk card re-deals the part and the mark would honestly go out) */
-      sndSheet('bass');await w(200);
-      o.mineRows=[...document.querySelectorAll('#box .sndminerow')].map(x=>x.textContent);
-      o.mineOn=!!document.querySelector('#box .sndminerow > button.on');closeSheet();
-      /* and the tweak head carries the button */
-      goStep(WALK.indexOf('bass'));await w(250);const bc=S.walk.cards.bass[0];pickCard(bc);await w(200);pickCard(bc);await w(300);
-      o.headBtn=[...document.querySelectorAll('#wknobs .khead button')].some(x=>x.textContent.includes('SAVE MY SOUND'));
-      /* a groove saved while the sound is in use carries it; capture its seeded plan */
-      crateSave('SndKeeper');await w(400);
-      const planSig=()=>{ARR_SEED=777;arrDice();const s=JSON.stringify([0,1,2,3,4,5,6,7].map(k=>blockPlan(k,0)));arrDiceOff();return s};
-      o.planBefore=planSig();
-      /* BACKUP, then wreck: library gone, crate gone, live sounds changed */
-      let zip=null;saveFile=async(blob)=>{zip=blob};await backupAll();const buf=await zip.arrayBuffer();
-      localStorage.removeItem(MYSND_KEY);localStorage.removeItem(CRATE_KEY);
-      setSnd('bass',SOUNDS.bass[0][0]);S.lpf.bass=4200;setKn('drums','tone_kick',0.95);S.gtrAmp='tube';
-      o.wiped={mine:mysndList('bass').length,crate:crateList().length};
-      /* RESTORE: the sounds return with their signatures, the groove returns */
-      await restoreFrom(buf,'t.zip');await w(300);
-      o.back={bass:(mysndList('bass')[0]||{}).sig,drums:(mysndList('drums')[0]||{}).sig,chank:(mysndList('chank')[0]||{}).sig,grooves:crateList().map(x=>x.name)};
-      /* load the groove and put the MINE sound back on: the same sound, and the same plan as before the wipe */
-      crateLoad(0);await w(400);stop();
-      mysndApply('bass',mysndList('bass').find(x=>x.name==='TEST BASS'));await w(150);
-      o.stateAfter={snd:sndId('bass'),lpf:S.lpf.bass,sig:mysndCapture('bass').sig};
-      o.planAfter=planSig();
-      return o}''')
-    check(r['saved'] == {'bass': 'TEST BASS', 'drums': 'TEST DRUMS', 'chank': 'TEST CHANK'}, f"saved: {r['saved']}")
-    check(r['headBtn'] and any('TEST BASS' in x for x in r['mineRows']) and r['mineOn'], f"sheet: head {r['headBtn']} rows {r['mineRows']} on {r['mineOn']}")
-    check(r['wiped'] == {'mine': 0, 'crate': 0}, f"wiped: {r['wiped']}")
-    check(r['back']['grooves'] == ['SndKeeper'] and all(r['back'][p] == r['sigs'][p] for p in ('bass', 'drums', 'chank')), f"restored: {r['back']} vs {r['sigs']}")
-    check(r['stateAfter']['sig'] == r['sigs']['bass'] and r['stateAfter']['lpf'] == 900, f"applied: {r['stateAfter']}")
-    check('"PLUCK"' in r['sigs']['bass'] and '"BUSY"' not in r['sigs']['bass'] and '"DRIVE"' in r['sigs']['chank'] and '"BUSY"' not in r['sigs']['chank'],
-          f"a saved sound holds the sound's dials, never the pattern's: {r['sigs']}")
-    check(r['planAfter'] == r['planBefore'], 'the groove plan changed across the backup/restore round trip')
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
 async def perc_cards(b, url):
@@ -8563,6 +8508,29 @@ async def call_and_answer_leaves_a_bar_of_air(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def hook_and_answer_sound_dials(b, url):
+    """Wim, 2026-12-23: "have a look at the parameters for sound editing on hook and answer". ATTACK, DECAY and PEAK reach the
+    voice engine on both layers, rest at zero (a groove without them sounds as before), and a sound the page plays itself shows
+    no dial that does nothing. SAVE MY SOUND is gone."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(let i=0;i<60&&!MI;i++)await w(100);
+      revDeal(6121,PACK_BY['italo']);stop();S.mode='walk';refresh();const o={},P=[],port=MI.port,keep=port.postMessage;port.postMessage=function(m,...x){(Array.isArray(m)?m:[m]).forEach(q=>q&&q.ev==='cfg'&&P.push(JSON.parse(JSON.stringify(q))));return keep.call(port,m,...x)};
+      const L=p=>{S.kPg={...S.kPg,[p]:'notes'};return knobsFor(p)},K=(p,l)=>L(p).find(k=>k.l===l),last=q=>P.filter(m=>m[q]).pop()[q];
+      try{S.kn={};S.hookTone='minilead';S.strSnd='solina';hookFx();strFx();o.rest=[last('hkMod'),last('stMod'),last('ens2')];
+        for(const [l,v] of [['ATTACK',0],['DECAY',0],['PEAK',1]])K('lead',l).set(v);o.hook=last('hkMod');
+        for(const [l,v] of [['ATTACK',0],['DECAY',1]])K('hstr',l).set(v);o.str=last('stMod');
+        o.lead=L('lead').map(k=>k.l);S.hookTone='housepiano';o.piano=L('lead').map(k=>k.l);S.strSnd='harp';o.harp=L('hstr').map(k=>k.l);
+      }finally{port.postMessage=keep}
+      o.save=[...document.querySelectorAll('button')].some(x=>/SAVE MY SOUND/.test(x.textContent))||typeof mysndSaveSheet!=='undefined';return o}''')
+    h, st, en = r['rest']
+    check(h['att'] == 0 and h['dec'] == 0 and h['rz'] == 0 and st == {'att': 0, 'dec': 0} and abs(en[0] - .6) < 1e-6 and abs(en[1] - .6) < 1e-6, f"at rest: {r['rest']}")
+    check(r['hook']['att'] == -1 and r['hook']['dec'] == -1 and r['hook']['rz'] == 1, f"hook dials: {r['hook']}")
+    check(r['str'] == {'att': -1, 'dec': 1}, f"strings dials: {r['str']}")
+    check('WOW' in r['lead'] and 'WOW' not in r['piano'] and 'LAYER' not in r['piano'] and 'DECAY' in r['piano'] and 'CHORUS' not in r['harp'], f"dials per sound: {r}")
+    check(not r['save'], 'SAVE MY SOUND is still there')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def stage1_ceilings_enforced(b, url):
     """STAGE 1 pair deal ceilings: the similarity measure calls a copy of A a copy (>= 0.85) and a
     shifted figure a different one; the dealt B sounds strictly below A's peak and its figure is
@@ -9698,10 +9666,10 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'song_starts_with_packs_and_moments', 'saved_groove_bass_follows_chords', 'parts_fit_together',
         'mine_writes_what_the_cards_play', 'today_batches_of_six', 'today_grooves_survive_a_reload',
         'style_card_deals_key_and_scale', 'libraries_have_their_sizes', 'skipped_sounds_never_dealt', 'phase5_fewer_taps',
-        'phase7_fast_step_changes', 'save_my_sound_roundtrip',
+        'phase7_fast_step_changes',
         'stage1_b_layer_roundtrip', 'abpattern_entry_and_pages', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
-        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'vocal_trim_moves_only_what_you_drag', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
+        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',

@@ -372,14 +372,35 @@ function sndKnobs(p, add) {
           },
           show
         );
-    /* the hook's note length: a chip with four stops until 2026-12-22, the DECAY dial now, like the other parts */
+    /* 2026-12-23 (Wim: "have a look at the parameters for sound editing on hook and answer"): the hook had no attack, no decay and
+       no resonance of its own; what was called DECAY was the note's LENGTH, which does nothing to a pluck. Length is on PATTERN now */
     add(
+      'ATTACK',
+      () => (kn(p, 'att', 0) + 1) / 2,
+      v => {
+        setKn(p, 'att', clamp(v * 2 - 1, -1, 1));
+        hookFx();
+      },
+      v => (v < 0.46 && (pagePlayed(p) || (P.a || 0) <= 0.02) && !P.dx64 ? 'as made' : v < 0.2 ? 'hard' : v < 0.46 ? 'faster' : v < 0.54 ? 'as made' : v < 0.7 ? 'soft' : v < 0.88 ? 'slow' : 'big swell')
+    );
+    addDecay(p, add, hookFx);
+    add(
+      'PEAK',
+      () => kn(p, 'reso', 0),
+      v => {
+        setKn(p, 'reso', v);
+        hookFx();
+      },
+      v => (v < 0.05 ? 'as made' : v < 0.35 ? 'a hint' : v < 0.7 ? 'peaky' : 'squelchy')
+    );
+    if (hookKind() !== 'arp') add(
       'NOTES',
       () => (kn(p, 'len', 1) <= 1 ? ((kn(p, 'len', 1) - 0.3) / 0.7) * 0.55 : 0.55 + ((kn(p, 'len', 1) - 1) / 1.5) * 0.45),
       v => setKn(p, 'len', v <= 0.55 ? 0.3 + (v / 0.55) * 0.7 : 1 + ((v - 0.55) / 0.45) * 1.5),
       v => (v < 0.2 ? 'short' : v < 0.4 ? 'tight' : v < 0.6 ? 'as made' : v < 0.8 ? 'long' : 'held')
     );
-    k('wow', 'WOW', 0.5, v =>
+    /* the clavinet and the house piano have no filter that jumps and no second layer: a dial that does nothing is not shown */
+    if (!pagePlayed(p)) k('wow', 'WOW', 0.5, v =>
       v < 0.05 ? 'flat' : v < 0.4 ? 'soft' : v < 0.6 ? 'as made' : v < 0.85 ? 'bouncy' : 'wah'
     );
     /* UI audit Phase 3: GLIDE's home sits in the middle of the turn. The store stays the glide
@@ -423,7 +444,7 @@ function sndKnobs(p, add) {
       }
     );
     /* UI audit Phase 3: THICK's words evened out (the middle half of the turn read 'blended') */
-    k('layer', 'LAYER', 1, v => (v < 0.05 ? 'off' : v < 0.35 ? 'a little' : v < 0.65 ? 'blended' : v < 0.9 ? 'thick' : 'full'));
+    if (!pagePlayed(p) && (LEAD_PARTNER[hookTone()] || (P.L || []).length > 1)) k('layer', 'LAYER', 1, v => (v < 0.05 ? 'off' : v < 0.35 ? 'a little' : v < 0.65 ? 'blended' : v < 0.9 ? 'thick' : 'full'));
     k('chorus', 'CHORUS', P.cho || 0, v => (v < 0.03 ? 'off' : v < 0.35 ? 'subtle' : v < 0.65 ? 'Juno' : 'deep'));
     return;
   }
@@ -436,20 +457,23 @@ function sndKnobs(p, add) {
          below); the chords' own hit is already instant, so their left half changes nothing
          and honestly reads 'hard hit' all the way */
       () => (kn(p, 'att', 0) + 1) / 2,
-      v => setKn(p, 'att', clamp(v * 2 - 1, -1, 1)),
+      v => {
+        setKn(p, 'att', clamp(v * 2 - 1, -1, 1));
+        if (p === 'hstr') strFx();
+      },
       v => {
         const a = v * 2 - 1;
         return p === 'hstr'
           ? a < -0.6
-            ? 'snappy bow'
+            ? 'snappy'
             : a < -0.05
-              ? 'fast bow'
+              ? 'faster'
               : a < 0.04
                 ? 'as made'
                 : a < 0.35
-                  ? 'soft bow'
+                  ? 'soft'
                   : a < 0.7
-                    ? 'slow bow'
+                    ? 'slow'
                     : 'big swell'
           : a < 0.04
             ? 'hard hit'
@@ -460,6 +484,19 @@ function sndKnobs(p, add) {
                 : 'big swell';
       }
     );
+  if (p === 'hstr') {
+    addDecay(p, add, strFx);
+    if (!strP().line)
+      add(
+        'CHORUS',
+        () => kn(p, 'ens', 0.5),
+        v => {
+          setKn(p, 'ens', v);
+          strFx();
+        },
+        v => (v < 0.06 ? 'dry' : v < 0.44 ? 'less' : v < 0.56 ? 'as made' : v < 0.85 ? 'wider' : 'deep')
+      );
+  }
   if (p !== 'chank')
     add(
       'NOTES',
@@ -496,5 +533,40 @@ function sndKnobs(p, add) {
     v => (v < 0.15 ? 'smooth' : v < 0.45 ? 'a hint' : v < 0.75 ? 'peaky' : 'squelchy')
   );
 }
-/* the part filter's resonance from the PEAK knob */
-const lpfQ = p => 0.62 * Math.pow(12, kn(p, 'reso', 0));
+/* the part filter's resonance from the PEAK knob. The hook's analog voices have a ladder of their own, and it sits below this
+   filter: PEAK turns that one (hkMod.rz) and leaves this at rest; the FM, clavinet and piano hooks have only this one */
+const hookEng = () => (SND[hookTone()] || {}).e || 'hook';
+const lpfQ = p => (p === 'lead' && hookEng() === 'hook' ? 0.62 : 0.62 * Math.pow(12, kn(p, 'reso', 0)));
+/* DECAY of the hook and the strings: the store is the dial (0.5 = as made); -1..1 for the engine */
+const decAmt = p => (kn(p, 'dec', 0.5) - 0.5) * 2;
+/* sounds played by the page itself (clavinet, house piano, the plucked and struck strings) have no envelope the engine can
+   bend: ATTACK swells their channel (attOn), DECAY's left half closes it after each note */
+const pagePlayed = p => (p === 'lead' ? !['hook', 'dx'].includes(hookEng()) : p === 'hstr' ? !!strP().line : false);
+function decOn(p, t) {
+  const x = -Math.min(0, decAmt(p));
+  if (!M.att || !M.att[p] || (!x && !M.att[p]._dec)) return;
+  M.att[p]._dec = x > 0;
+  const g = M.att[p].gain,
+    a = attSecs(p);
+  try {
+    if (!a) {
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(1, t);
+    }
+    if (x) g.setTargetAtTime(0, t + a + 0.02, 0.09 / (x * x));
+  } catch (e) {
+    quiet(e);
+  }
+}
+/* CHORDS KEEP THEIR OWN; the hook's and the strings' ATTACK / DECAY / PEAK dials are the same three */
+function addDecay(p, add, post) {
+  add(
+    'DECAY',
+    () => kn(p, 'dec', 0.5),
+    v => {
+      setKn(p, 'dec', v);
+      post();
+    },
+    v => (v < 0.12 ? 'pluck' : v < 0.3 ? 'short' : v < 0.46 ? 'tighter' : v < 0.54 || pagePlayed(p) ? 'as made' : v < 0.72 ? 'longer' : v < 0.9 ? 'rings on' : 'washes out')
+  );
+}

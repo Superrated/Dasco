@@ -244,15 +244,15 @@ export function register(t) {
         bass: ['FILTER', 'NOTES', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'],
         keys: ['FILTER', 'NOTES', 'ATTACK', 'TONE', 'PEAK', 'LEVEL'],
         chank: ['FILTER', 'RING', 'PICK', 'DRIVE', 'AMP', 'LEVEL'],
-        lead: ['FILTER', 'NOTES', 'WOW', 'LAYER', 'CHORUS', 'LEVEL'],
-        hstr: ['FILTER', 'NOTES', 'ATTACK', 'TONE', 'PEAK', 'LEVEL']
+        lead: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'WOW', 'LAYER', 'CHORUS', 'LEVEL'],
+        hstr: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'TONE', 'CHORUS', 'LEVEL']
       },
       PAT = {
         bass: ['BUSY', 'PUSH', 'WALK', 'OCTAVE', 'MUTATE'],
         keys: ['BUSY', 'PUSH', 'CHOP', 'MUTATE'],
         chank: ['BUSY', 'FILLS', 'MUTATE'],
-        lead: ['BUSY', 'PUSH', 'VARY', 'OCTAVE', 'MUTATE'],
-        hstr: ['RUNS', 'VOICING', 'MOTION', 'OCTAVE', 'MUTATE']
+        lead: ['BUSY', 'PUSH', 'VARY', 'OCTAVE', 'MUTATE', 'NOTES'],
+        hstr: ['RUNS', 'VOICING', 'MOTION', 'OCTAVE', 'MUTATE', 'NOTES']
       };
     for (const p of PARTS) {
       /* the keys' TONE wears a sound's own name on two sounds (GRAIN, SPARKLE) */

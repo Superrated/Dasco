@@ -134,3 +134,4 @@
 
 - 2026-12-20 SOUND BANKS stage 1 (beta v1.993): hook sounds are entries in `src/js/44f-entries.js` (`SND`); edit a hook sound there (patch values, trim, partner, layer, oct, perf profile). Next: the HOOK bank list (stage 2, `docs/handoffs/sound-banks.md`).
 - [x] v2.068 (2026-12-22) CALL, AIR, RESPONSE on the hook: CALL & ANSWER leaves bars 2 and 4 empty (`HOOKAIR_OLD`), works on GROWN and generated hooks, HOOK EVERY 4 BARS no longer rests the answer; DECAY dial on MAIN. Wim's ear: hookair-*.
+- [x] v2.070 (2026-12-23) ATTACK, DECAY (envelope), PEAK (ladder) on MAIN; LENGTH on PATTERN; WOW on FM hooks, THICK on the layer partner.

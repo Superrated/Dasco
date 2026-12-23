@@ -49,8 +49,8 @@ const TAB_MAIN = {
     bass: ['FILTER', 'NOTES', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'],
     keys: ['FILTER', 'NOTES', 'ATTACK', 'TONE', 'GRAIN', 'SPARKLE', 'PEAK', 'LEVEL'],
     chank: ['FILTER', 'RING', 'PICK', 'DRIVE', 'AMP', 'LEVEL'],
-    lead: ['FILTER', 'NOTES', 'WOW', 'LAYER', 'CHORUS', 'LEVEL'],
-    hstr: ['FILTER', 'NOTES', 'ATTACK', 'TONE', 'PEAK', 'LEVEL']
+    lead: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'WOW', 'LAYER', 'CHORUS', 'LEVEL'],
+    hstr: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'TONE', 'CHORUS', 'LEVEL']
   },
   TAB_MIX = { chank: ['CHORUS', 'PHASER', 'WAH', 'SYNC'], lead: ['GLIDE'], keys: ['REGISTER'] };
 function knobsFor(p) {
@@ -1892,16 +1892,6 @@ function drawKnobs(p, target) {
       ensureAudio();
       sndSheet(p);
     });
-    /* UI audit Phase 8 (2026-12-22): SAVE MY SOUND beside SOUND ▾ — the sound you dialled
-       (patch + sound dials) kept under MINE in SOUND ▾; see 46k-mysound.js */
-    if (PL.includes(p)) {
-      const mb = el('button', '', 'SAVE MY SOUND');
-      mb.addEventListener('click', () => {
-        ensureAudio();
-        mysndSaveSheet(p);
-      });
-      head.append(mb);
-    }
     /* UI audit Phase 2 (2026-12-21): SOUND ▾ in ONE fixed spot on every layer — top-right, next to
        the card name, as it already was on hook and answer. The v1.973 chips-seat shortcut moved it
        per layer (and hid it among the toggles), so it is gone: the head always carries it. */
@@ -2174,7 +2164,7 @@ function drawKnobs(p, target) {
           if (PL.includes(p)) sgtSay(knobLine(p, K.l, K.show(v)));
         });
         dot.style.display = 'none';
-        w.append(box, el('b', '', KNAME[K.l] || K.l), val, dot);
+        w.append(box, el('b', '', kName(p, K.l)), val, dot);
         show();
         grid.append(w);
         return;
@@ -2240,7 +2230,7 @@ function drawKnobs(p, target) {
       dial.addEventListener('pointerup', up);
       dial.addEventListener('pointercancel', up);
       dot.style.display = 'none';
-      w.append(dial, el('b', '', KNAME[K.l] || K.l), val, dot);
+      w.append(dial, el('b', '', kName(p, K.l)), val, dot);
       show();
       grid.append(w);
     });
@@ -2321,6 +2311,8 @@ const FOLLOW_PLAIN = {
 /* v1.851 knob names a beginner can guess (display only: lanes, defaults and saves keep the old name) */
 /* WOW is not renamed any more (UI audit Phase 1, 2026-12-21): as WAH it collided with the guitar's
    real WAH — the hook knob's own name is WOW (how far the filter jumps open on each note) */
+/* the hook and the strings have a real DECAY dial, so their note length is called what it is */
+const kName = (p, l) => (l === 'NOTES' && (p === 'lead' || p === 'hstr') ? 'LENGTH' : KNAME[l] || l);
 const KNAME = { NOTES: 'DECAY', LAYER: 'THICK', VARY: 'CHANGES', EVOLVE: 'DRIFT', CHOP: 'STUTTER', REGISTER: 'SPREAD' };
 /* v1.851 a knob at its card's own setting said 'as made' (Wim's tweak review: it tells you nothing). It now names
    what you get either way: 'calm ◂ ▸ busy' — the words the knob itself uses a turn down and a turn up. */

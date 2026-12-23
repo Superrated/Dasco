@@ -165,3 +165,4 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
   `BRPHYS_OLD` and the `pbrstab` worklet entry's use by the seat. Loss: delete `PhysBrass`, `pbrphys`, `psKind`.
   Known: breath above ~0.75 cracks notes 44-54 sharp (kept below); notes above ~95 are clamped by the model (2 kHz).
 - [x] v2.068 (2026-12-22) roll shows the counter melody and DOUBLES HOOK; FILTER / DECAY / ATTACK / TONE on MAIN, RUNS / VOICING / MOTION / OCTAVE on PATTERN; FILTER down to 250 Hz; ANSWER COMES chip on answer cards.
+- [x] v2.070 (2026-12-23) DECAY (envelope), CHORUS, ATTACK's left half on the melody notes; LENGTH on PATTERN.

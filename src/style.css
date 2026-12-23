@@ -3694,36 +3694,6 @@ details.adv summary {
   letter-spacing: 0.04em;
 }
 /* UI audit Phase 8: the MINE section of SOUND ▾ — your saved sounds, one row each */
-#box.sndbox .sndmineh {
-  margin: 10px 0 4px;
-  font-size: var(--t-xs);
-  letter-spacing: 0.08em;
-  color: var(--gold);
-}
-#box.sndbox .sndminerow {
-  display: flex;
-  gap: 5px;
-  margin: 0 0 5px;
-}
-#box.sndbox .sndminerow > button:first-child {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  font-size: var(--t-xs);
-  letter-spacing: 0.04em;
-  white-space: normal;
-  line-height: 1.1;
-}
-#box.sndbox .sndminerow > button.on {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-#box.sndbox .sndminerow .sndminedel {
-  flex: none;
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-}
 #box .mtools6 {
   gap: 4px;
 }

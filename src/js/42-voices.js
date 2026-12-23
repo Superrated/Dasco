@@ -1383,7 +1383,10 @@ function leadNote(t, m, len, slide, op) {
     H[pc] += 1;
   }
   if (NOTE_ONLY) return;
-  if (!slide) attOn('lead', t);
+  if (!slide && pagePlayed('lead')) {
+    attOn('lead', t);
+    decOn('lead', t);
+  }
   const hk = hkMap(op.kind || hookTone());
   if (ARR_ON) {
     m = arrLook('lead', t, m); /* SCORE ENGINE prototype: the arranged pitch sounds (after the NOTE_ONLY return above) */
@@ -1709,6 +1712,7 @@ function hsVoice(t, m, len, slide, vel, cont) {
   /* v1.0: WIDTH doubles a line an octave up from 'open' on, MOTION sets how much the players shake the note, and ATTACK, TONE and EVOLVE now reach every strings sound */
   if (SP.line) {
     attOn('hstr', t);
+    decOn('hstr', t);
     SP.line(t, m, len, (vel ?? 1) * LI);
     if (wd) SP.line(t, m + 12, len, (vel ?? 1) * LI * 0.6);
     return;
