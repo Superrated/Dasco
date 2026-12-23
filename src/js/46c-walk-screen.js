@@ -452,12 +452,13 @@ function goStep(i) {
   nextGlow(false);
   landQueuedCard();
   /* A/B PATTERNS: pattern B's pages are the layer pages and the mixer. Stepping to
-     anything else (style, vocals, the sampler) leaves the pattern context first —
-     those pages are the song's, and they must never edit B by accident. */
+     anything else (style, vocals) leaves the pattern context first —
+     those pages are the song's, and they must never edit B by accident. v2.099: SAMPLE IT
+     stays, the loop has a card per pattern (slotGo, 49i-basics-flips.js). */
   if (
     typeof pbCtx === 'function' &&
     pbCtx() === 'B' &&
-    !['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr', 'mix'].includes(WALK[i])
+    !['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr', 'sample', 'mix'].includes(WALK[i])
   )
     pbEnter('A');
   try {

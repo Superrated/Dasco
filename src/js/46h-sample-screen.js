@@ -6,6 +6,7 @@ function smpPick() {
   return S.smpPick || (SMP && SMP.from) || 'rec';
 }
 function smpTop(p) {
+  slotGo(pbCtx()); /* a groove saved while B was open comes back on A */
   const R = [],
     redo = () => drawKnobs(p),
     act = (t, f, c) => {
@@ -455,6 +456,11 @@ function smpTop(p) {
   }
   /* v2.097 one way to another loop: a dug record opens its 3 loops (ANOTHER, CRATE, STASH and OTHER SOURCE are there), the rest the start page. ⋯ holds the now-and-then */
   if (smpPg() === 'tweak') return R; /* inside a card: only the card */
+  if (pbCtx() === 'B') {
+    /* the loop itself is the same in A and B: choose another one from pattern A */
+    if (smpPg() === 'basic') R.push(volRow());
+    return R;
+  }
   R.push(
     rowOf(
       'digrow2 own',

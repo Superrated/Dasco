@@ -23,7 +23,7 @@ function smpKnSet(o) {
 
 /* ---- PLAYS: the whole loop, or only a piece of it round and round (one bar, two beats, one beat) ---- */
 const smpHasBeat = () => !!SMP && !(SMP.from === 'rec' && SMP.kind && SMP.kind !== 'loop');
-const smpEvery2 = () => !!(S.kn && S.kn.sample && S.kn.sample.every2);
+const smpEvery2 = () => !!smpKN().every2;
 /* a STAB (one hit on beat 1 of each bar, from a record without a beat): on every bar, or once every 2 bars. A switched one keeps its row
    after a reload too, when the app no longer knows it was a stab */
 function smpHits(redo) {
@@ -125,12 +125,12 @@ const smpLowAuto = () =>
     !(S.players.bass && S.players.bass.mute) &&
     !(SMP && SMP.src && SMP.src !== 'band'),
   smpEq = k => {
-    const v = S.kn && S.kn.sample ? S.kn.sample['eq' + k] : null;
+    const v = smpKN()['eq' + k];
     return v == null ? (k === 'L' ? smpLowAuto() : false) : !!v;
   };
 function smpEqApply(t) {
   if (!M.smpEqL) return;
-  const own = S.kn && S.kn.sample && S.kn.sample.eqL === 1;
+  const own = smpKN().eqL === 1;
   M.smpEqL.gain.setTargetAtTime(own ? -30 : 0, t, 0.03);
   M.smpEqM.gain.setTargetAtTime(smpEq('M') ? -20 : 0, t, 0.03);
   M.smpEqH.gain.setTargetAtTime(smpEq('H') ? -30 : 0, t, 0.03);
@@ -452,6 +452,15 @@ function ordSound(ord, noLow) {
   const all = B.reduce((x, y) => x + y.e, 0) / 16 || 1e-9;
   return on.reduce((x, i) => x + (noLow ? B[i >> 1].hp : B[i >> 1].e), 0) / on.length / all;
 }
+/* a card that would come to nothing on this loop is not dealt: stabs from a loop that is all bass, a filter move or a wah on one with no top to open */
+function cardWorks(c) {
+  const B = smpBits8();
+  if (!B) return true;
+  const share = Math.max(...B.map(x => x.share));
+  if (c[4].eqL) return share > 0.12;
+  if (c[1] === 'WAH CLUB' || c[1] === 'SLOW OPEN') return share > 0.05;
+  return true;
+}
 /* deal one card of the list: its pieces are chosen here, for this loop and these chords */
 function flipMake(c) {
   const o = { fam: c[0], n: c[1], say: c[2], chop: c[3], set: c[4] };
@@ -464,6 +473,45 @@ function flipMake(c) {
   }
   return o;
 }
+/* ---- v2.099 THE LOOP'S CARD BELONGS TO THE PATTERN (Wim: "That can be done with pattern a and b?") ----
+   Pattern B (50p-vlayer.js) plays the verses. Open it, and SAMPLE IT shows B's card: a copy of A's until you pick another. The card that is not on the screen waits in
+   S.smpOther; S.smpSlot says which pattern the one on the screen is. PITCH, volume, the MID and HIGH cut and the every-2-bars switch belong to the loop: they count for both. ---- */
+const CARD_KEYS = ['filter', 'res', 'ftype', 'phaser', 'phSlow', 'vinyl', 'pump', 'sweep', 'soft', 'cardDb', 'cardEq', 'eqL', 'card', 'chopN', 'chop', 'chopTurn', 'flip', 'flipOct', 'cells', 'cellsLen'],
+  slotNow = () => S.smpSlot || 'A';
+/* at every bar: does this bar play the other pattern? */
+function smpView2(off) {
+  const b = S.mode === 'track' && S.curBar,
+    want = !off && b && S.smpOther && (b.vPat ? 'B' : 'A') !== slotNow() ? S.smpOther : null;
+  if ((SMP_VIEW && SMP_VIEW.of) === want) return;
+  if (want) {
+    const k = { ...((S.kn && S.kn.sample) || {}) };
+    CARD_KEYS.forEach(q => (want.kn[q] == null ? delete k[q] : (k[q] = want.kn[q])));
+    SMP_VIEW = { of: want, kn: k, len: want.len, st: want.st };
+  } else SMP_VIEW = null;
+  S._swLab = null;
+  S.smpRun = 0;
+  if (ctx) smpApply();
+}
+/* the pages went to the other pattern (pbEnter): its card comes on the screen */
+function slotGo(to) {
+  if (slotNow() === to) return;
+  SMP_HIST = [];
+  const K = { ...((S.kn && S.kn.sample) || {}) },
+    now = { kn: {}, len: S.smpLen || 32, st: S.smpStart || 0 },
+    o = S.smpOther || now;
+  CARD_KEYS.forEach(q => K[q] != null && (now.kn[q] = K[q]));
+  if (S.smpOther) CARD_KEYS.forEach(q => (o.kn[q] == null ? delete K[q] : (K[q] = o.kn[q])));
+  S.kn = S.kn || {};
+  S.kn.sample = K;
+  S.smpLen = o.len;
+  S.smpStart = o.st;
+  S.smpOther = now;
+  S.smpSlot = to;
+  S._swLab = null;
+  S.smpNow = true;
+  if (ctx) smpApply();
+  saveSoon();
+}
 let SMP_DECK = null; /* {id, L: the four cards, seen} */
 const smpDeckId = () => (SMP ? (SMP.title || '') + '|' + Math.round(SMP.buf.length / 2000) + '|' + (SMP.from === 'rec' && DIG ? Math.round(DIG.st / 2000) : '') + '|' + S.key + S.scale + (S.slots || []).join() : ''); /* other chords: other pieces, so new cards */
 function flipDeck(fresh) {
@@ -471,7 +519,8 @@ function flipDeck(fresh) {
   if (!fresh && SMP_DECK && SMP_DECK.id === id) return SMP_DECK.L;
   const seen = SMP_DECK && SMP_DECK.id === id ? SMP_DECK.seen : [];
   const L = ['move', 'loop', 'flip', 'gate'].map(fam => {
-    const all = FLIP_CARDS.filter(c => c[0] === fam),
+    const fits = FLIP_CARDS.filter(c => c[0] === fam && cardWorks(c)),
+      all = fits.length ? fits : FLIP_CARDS.filter(c => c[0] === fam),
       left = all.filter(c => !seen.includes(c[1])),
       c = (left.length ? left : all)[Math.floor(Math.random() * (left.length || all.length))];
     if (!left.length) all.forEach(x => seen.splice(seen.indexOf(x[1]), 1));
@@ -522,6 +571,7 @@ function flipUse(c) {
   S.smpLen = s.len || 32;
   S.smpStart = s.len ? c.start || 0 : 0;
   S._swLab = null;
+  S.smpNow = true;
   ensureAudio();
   if (!S.smp.on) S.smp.on = true;
   if (!S.playing) start();
@@ -635,6 +685,7 @@ function smpUndo() {
   const o = JSON.parse(x);
   S.kn = S.kn || {};
   S.kn.sample = o.kn;
+  S.smpNow = true;
   S.smpLen = o.len;
   S.smpStart = o.st;
   S.smpKey = o.key;
@@ -689,6 +740,7 @@ function tweakCells() {
   return { cells: flipCells(ord.length === 64 ? ord : ord.concat(chopTurn() ? [] : ord), stab), len: chopTurn() ? 32 : 64 };
 }
 function tweakPut(T) {
+  S.smpNow = true;
   const ord = cellsOrd(T.cells, T.len);
   smpKnSet({ cells: T.cells, cellsLen: T.len, flip: ord, flipOct: Array(8).fill(0), chopN: 'flip' });
   const c = SMP_DECK && SMP_DECK.L.find(q => q.n === S.kn.sample.card);

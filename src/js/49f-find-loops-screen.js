@@ -1,5 +1,6 @@
 /* ---------- v1.0 FIND LOOPS: scan the whole dug record for the 3 steadiest 2-bar stretches ----------
    A good loop has its strongest hits on the beat grid and no gaps or breakdowns inside. */
+let SURE_HIT = 2.2;
 let PHASE_W = [1, 1, 0.3];
 function findLoops() {
   if (!DIG) return [];
@@ -44,11 +45,14 @@ function findLoops() {
       }
       return v;
     };
+  /* v2.099 a slow half-time beat hits on two or three of the eight beats only: when the pulse itself is clear, that is enough */
   const cands = [];
   /* v1.0 fix: the beat of a record does not start at sample 0. Each stretch is first slid along (up to one beat) until its 8 beat lines
      sit on the hits; before, only two fixed positions were tried, so most real loops were missed. Stretches with no hits at all no longer count */
   let gmax = 0;
   for (let f = 0; f < F; f++) if (E[f] > gmax) gmax = E[f];
+  /* a held chord that swells has a pulse too, but no hits: a real beat jumps out by far more */
+  const sure = !TEMPO_OLD && (DIG.conf || 0) > 4 && gmax > SURE_HIT;
   for (let s0 = 0; s0 + N + beat < a.length; s0 += Math.round(beat)) {
     let bd = 0,
       bon = -1;
@@ -76,7 +80,7 @@ function findLoops() {
     }
     const hits = [...Array(8)].map((_, b) => pk(f0 + b * bf)),
       hm = Math.max(...hits);
-    if (hm < gmax * 0.08 || hits.filter(h => h >= hm * 0.25).length < (TEMPO_OLD ? 7 : 4)) continue;
+    if (hm < gmax * 0.08 || hits.filter(h => h >= hm * 0.25).length < (TEMPO_OLD ? 7 : sure ? 2 : 4)) continue;
     const grid = on / 8 / (all / Math.max(1, cnt) + 1e-9);
     let mn = 1e9,
       mx = 0;
@@ -87,7 +91,7 @@ function findLoops() {
       mx = Math.max(mx, e);
     }
     const steady = mx > 0 ? mn / mx : 0;
-    if (steady < (TEMPO_OLD ? 0.25 : 0.06) || mx < 1e-6) continue;
+    if (steady < (TEMPO_OLD ? 0.25 : sure ? 0.005 : 0.06) || mx < 1e-6) continue;
     cands.push({ s, score: grid * (0.5 + steady) });
   }
   cands.sort((x, y) => y.score - x.score);

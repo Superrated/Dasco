@@ -1,12 +1,106 @@
 /* ---------- the crate: saved loops in this browser ---------- */
 const CRATE_KEY = 'discodasco_crate';
+/* v2.099 PACKED GROOVES (Wim's phone: "Storage is full"): a groove is ~24,000 characters of JSON and a browser gives an app ~5 million, so ~200 grooves filled it, and then
+   the autosave of what you are working on failed too, in silence. Each groove is now stored packed (lz-string), about a tenth of the size, under a new key; the old
+   plain list is read once, packed, read back and compared, and only then removed. A groove is unpacked when someone asks for its `s`. */
+const CRATE_PK = 'discodasco_crate2';
+const packOk = () => typeof LZString !== 'undefined' && !!LZString.compressToUTF16;
+const PACK_MEMO = new Map(); /* json -> packed, for grooves that were opened but not changed */
+function grooveLazy(e) {
+  const { z, ...x } = e;
+  if (z == null) return x;
+  Object.defineProperty(x, '_z', { value: z, enumerable: false });
+  Object.defineProperty(x, 's', {
+    enumerable: true,
+    configurable: true,
+    get() {
+      const js = LZString.decompressFromUTF16(z),
+        v = JSON.parse(js);
+      if (PACK_MEMO.size > 60) PACK_MEMO.clear();
+      PACK_MEMO.set(js, z);
+      Object.defineProperty(x, 's', { value: v, enumerable: true, configurable: true, writable: true });
+      return v;
+    },
+    set(v) {
+      Object.defineProperty(x, 's', { value: v, enumerable: true, configurable: true, writable: true });
+    }
+  });
+  return x;
+}
+function groovePack(x) {
+  const d = Object.getOwnPropertyDescriptor(x, 's');
+  if (d && d.get && x._z != null) return { ...Object.fromEntries(Object.keys(x).filter(k => k !== 's').map(k => [k, x[k]])), z: x._z };
+  const { s, ...o } = x,
+    js = JSON.stringify(s);
+  if (js === undefined) return o;
+  let z = PACK_MEMO.get(js);
+  if (z == null) {
+    z = LZString.compressToUTF16(js);
+    /* never trust a copy nobody has read back */
+    if (LZString.decompressFromUTF16(z) !== js) return x;
+    if (PACK_MEMO.size > 60) PACK_MEMO.clear();
+    PACK_MEMO.set(js, z);
+  }
+  return { ...o, z };
+}
 function crateList() {
+  const get = k => {
+    try {
+      const v = JSON.parse(localStorage.getItem(k) || 'null');
+      return Array.isArray(v) ? v : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const old = get(CRATE_KEY),
+    P = packOk() ? get(CRATE_PK) : null;
+  if (!P) return old || [];
+  const L = P.map(grooveLazy);
+  /* an older version of the app may have saved in the plain list meanwhile: those come first */
+  if (old) {
+    const at = new Map(L.map((x, i) => [x.name, i])),
+      add = [];
+    old.forEach(x => {
+      const i = at.get(x.name);
+      if (i == null) add.push(x);
+      else if ((x.date || 0) > (L[i].date || 0)) L[i] = x;
+    });
+    return add.concat(L);
+  }
+  return L;
+}
+/* the list goes back to the phone. true when it is safely stored */
+function cratePut(L) {
+  if (!packOk()) {
+    localStorage.setItem(CRATE_KEY, JSON.stringify(L));
+    return;
+  }
+  const js = JSON.stringify(L.map(groovePack)),
+    old = localStorage.getItem(CRATE_KEY);
   try {
-    return JSON.parse(localStorage.getItem(CRATE_KEY)) || [];
+    localStorage.setItem(CRATE_PK, js);
   } catch (e) {
-    return [];
+    /* full: the plain list itself is what takes the room. Swap them, and put the old one back if even that fails */
+    if (old == null) throw e;
+    localStorage.removeItem(CRATE_KEY);
+    try {
+      localStorage.setItem(CRATE_PK, js);
+    } catch (e2) {
+      localStorage.setItem(CRATE_KEY, old);
+      throw e2;
+    }
+  }
+  if (localStorage.getItem(CRATE_PK) === js) localStorage.removeItem(CRATE_KEY);
+}
+/* once, when the app is idle: the plain list of before becomes a packed one */
+function cratePackOld() {
+  try {
+    if (packOk() && localStorage.getItem(CRATE_KEY) != null) cratePut(crateList());
+  } catch (e) {
+    quiet(e);
   }
 }
+setTimeout(cratePackOld, 4000);
 /* everything a song needs (the same list load() restores), minus the step you were on */
 /* switches a groove carries that are not card settings: saved with the groove, and cleared for a new groove or an older groove that never had them */
 const GROOVE_FLAGS = [
@@ -78,6 +172,8 @@ const SONG_KEYS = [
   'smpBlk',
   'smpLen',
   'smpStart',
+  'smpOther',
+  'smpSlot',
   'smpSrc',
   'digVox',
   'pack',

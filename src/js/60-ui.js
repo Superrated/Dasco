@@ -904,6 +904,7 @@ function mstMeterRow() {
     FLOOR = -30,
     SPAN = 33; /* the scale runs -30..+3 */
   let seen = false,
+    shown = null,
     frames = 0,
     nl = FLOOR,
     nr = FLOOR,
@@ -945,17 +946,24 @@ function mstMeterRow() {
     draw(br, nr, pkr);
     if (++frames % 30) return;
     lufsTap(); /* an engine rebuild while this page is open must not leave the meter dead */
-    if (S.playing && !MSTL.wasPlaying) MSTL.st = null; /* a fresh play, a fresh measurement */
+    if (S.playing && !MSTL.wasPlaying) {
+      MSTL.st = null; /* a fresh play, a fresh measurement */
+      shown = null;
+    }
     MSTL.wasPlaying = !!S.playing;
     if (MSTL.st) {
       const d = loudDone(MSTL.st);
-      if (isFinite(d.lufs)) {
-        big.textContent = d.lufs.toFixed(1) + ' LUFS';
+      /* v2.099 (Wim: "the lufs meter did some jumps"): the norm averages the whole song and drops its quiet parts as soon as something louder comes in, so the
+         figure leapt when the hook entered. While it plays the display waits for 3 seconds of music and then walks to the figure; on STOP it is the exact one */
+      const heard = MSTL.st.totN / MSTL.st.hopLen >= 30;
+      if (isFinite(d.lufs) && (heard || !S.playing)) {
+        shown = shown == null || !S.playing ? d.lufs : shown + clamp((d.lufs - shown) * 0.3, -0.4, 0.4);
+        big.textContent = shown.toFixed(1) + ' LUFS';
         sub.textContent =
           'true peak ' +
           (isFinite(d.tp) ? (20 * Math.log10(Math.max(d.tp, 1e-6))).toFixed(1) : '—') +
           ' dB' +
-          (S.playing ? ' · measuring…' : ' · final');
+          (S.playing ? ' · so far' : ' · final');
       } else {
         big.textContent = '— LUFS';
         sub.textContent = 'measuring…';

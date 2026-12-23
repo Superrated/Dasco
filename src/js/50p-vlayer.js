@@ -188,7 +188,7 @@ function pbResetPart(p) {
 /* pattern B whole, as data, for the song's UNDO (33-blockset songPushPatB); taken with A live */
 function pbSnap() {
   const sw = vlCanon(),
-    o = { patB: S.patB || null, slots: {} };
+    o = { patB: S.patB || null, slots: {}, smp: S.smpOther || null };
   try {
     PB_PARTS.forEach(p => {
       const P = S.players[p];
@@ -215,6 +215,7 @@ function pbRestore(o) {
       if (P.vMeta) delete P.vMeta.stB;
     }
   });
+  if ('smp' in o) S.smpOther = o.smp;
   PB_HAND_B = null;
   if (o.patB) S.patB = o.patB;
   else delete S.patB;
@@ -238,6 +239,7 @@ function pbOff() {
     if (S.players[p].vMeta) delete S.players[p].vMeta.stB;
   });
   delete S.patB;
+  S.smpOther = null;
   S.plan = null;
   try {
     buildBlocks();
@@ -316,6 +318,7 @@ function pbEnter(f) {
     PB_CTX = 'A';
     pbHands('A');
   }
+  slotGo(PB_CTX); /* v2.099 the sample loop's card goes along */
   vlKnobsInvalidate();
   try {
     refreshWalk();
@@ -550,12 +553,24 @@ function pbBirthContext(fn) {
   const wasB = PB_CTX === 'B';
   if (wasB) pbEnter('A');
   const keepMode = S.mode,
-    keepPlan = S.plan;
+    keepPlan = S.plan,
+    /* v2.099 (Wim's phone: "derive from a or deal new b … didn't work"): the sample loop REPLACES THE HOOK, so with it on the band was judged without its hook
+       and every birth was refused ("the A hook is silent in the capture"). The loop, a muted hook and a SOLO step aside while the birth listens */
+    L = S.players.lead,
+    keepOn = S.smp.on,
+    keepMute = L && L.mute,
+    keepSolo = S.walkSolo;
   S.mode = 'walk';
   S.plan = null;
+  S.smp.on = false;
+  if (L) L.mute = false;
+  S.walkSolo = null;
   try {
     return fn();
   } finally {
+    S.smp.on = keepOn;
+    S.walkSolo = keepSolo;
+    if (S.players.lead) S.players.lead.mute = keepMute;
     S.mode = keepMode;
     /* the pre-birth plan was built without the pattern that was just born — drop it;
        the sequencer re-plans the current block on its next step (50-sequencer.js) */
@@ -698,6 +713,35 @@ function vlDealPairInA(opts, rep) {
   saveSoon();
   return { ok: true, peakA, peakB: best.peakB, sim: best.sim, densA, densB: best.densB, pair: best.pair, title: best.c.title };
 }
+/* v2.099 the two buttons never come back empty-handed: when no variation of this hook passes, a dealt pair; when that fails too (or there is no hook at all), B is
+   simply A, ready to be changed. born: which button. Gives {ok, via: 'derived' | 'dealt' | 'copy'} */
+function pbBirthAny(born) {
+  const first = born === 'dealt' ? () => vlDealPair({}) : () => vlDerivePair({}),
+    second = born === 'dealt' ? () => vlDerivePair({}) : () => vlDealPair({});
+  let rep = first();
+  if (rep.ok) return { ...rep, via: born };
+  const why = rep.why;
+  rep = second();
+  if (rep.ok) return { ...rep, via: born === 'dealt' ? 'derived' : 'dealt' };
+  pbBirth(born);
+  PB_PARTS.forEach(p => pbMaterialise(p));
+  vlSetBState('lead', 'mine');
+  vlSetBState('hstr', 'mine');
+  S.plan = null;
+  try {
+    buildBlocks();
+  } catch (e) {
+    quiet(e);
+  }
+  saveSoon();
+  return { ok: true, via: 'copy', why };
+}
+const pbBornSay = v =>
+  v === 'copy'
+    ? 'Pattern B is a copy of A for now. OPEN it and change what you like.'
+    : v === 'dealt'
+      ? 'Pattern B is dealt: a new verse hook and answer. OPEN it to work on it.'
+      : 'Pattern B is born from your hook. OPEN it to work on it.';
 /* re-deal B (the pair deal always deals both: they are one conversation) */
 function vlRedealPair() {
   const rep = vlDealPair({});
@@ -1061,21 +1105,11 @@ function pbPanelDraw() {
       st,
       row(
         btn('DERIVE B FROM A', () => {
-          const rep = pbUndoable(() => vlDerivePair({}));
-          pbSay(
-            rep.ok
-              ? 'Pattern B is born from your hook. OPEN it to work on it.'
-              : 'This hook has no good variation to derive. Try DEAL NEW instead.'
-          );
+          pbSay(pbBornSay(pbUndoable(() => pbBirthAny('derived')).via));
           pbPanelRefresh();
         }, 'gold'),
         btn('DEAL NEW B', () => {
-          const rep = pbUndoable(() => vlDealPair({}));
-          pbSay(
-            rep.ok
-              ? 'Pattern B is dealt: a new verse hook and answer. OPEN it to work on it.'
-              : 'No verse pair fits under this hook — ' + (rep.why || 'try again') + '.'
-          );
+          pbSay(pbBornSay(pbUndoable(() => pbBirthAny('dealt')).via));
           pbPanelRefresh();
         })
       )
@@ -1160,6 +1194,7 @@ function pbDrawBar() {
   box.append(seg);
   const st = el('span', 'vlstate');
   if (p === 'lead') st.textContent = 'THE VERSE HOOK · ' + pbStateWord('lead');
+  else if (p === 'sample') st.textContent = 'THE LOOP IN THE VERSES';
   else if (p === 'hstr') st.textContent = 'THE VERSE ANSWER · ' + pbStateWord('hstr');
   else if (PB_PARTS.includes(p))
     st.textContent = pbPayload(p) && vlBDiverged(p) ? 'THIS ' + p.toUpperCase() + " IS B'S OWN" : "THIS " + p.toUpperCase() + " IS A'S — TOUCH IT TO MAKE IT B'S";

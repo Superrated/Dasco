@@ -3,7 +3,10 @@
    chopped into 32 slices (16ths), through a resonant 24 dB filter, a phaser and a kick pump. Live drums can stay on top.
    The sample is kept in this browser (IndexedDB) so it survives a reload. Knobs live in knobsFor('sample') (46d-tweak.js). */
 S.smp = S.smp || { on: false };
-const smpK = (k, d) => kn('sample', k, d);
+/* v2.099 the settings the loop plays with. Usually the ones on the screen; in a song the other part of the song can have a card of its own (smpView2, 49i-basics-flips.js) */
+let SMP_VIEW = null;
+const smpKN = () => (SMP_VIEW && SMP_VIEW.kn) || (S.kn && S.kn.sample) || {},
+  smpK = (k, d) => (smpKN()[k] != null ? smpKN()[k] : d);
 let SMP = null; /* {buf, rev, bars} */
 /* FLIP (v1.008): the beats of the loop dealt in a new order, the way a sampled disco loop is flipped into a new riff: beat 1 stays where it is,
    the other beats come from anywhere in the two bars, sometimes the last half-beat stutters and sometimes one beat jumps an octave up (an octave stays in key).
@@ -26,8 +29,8 @@ function flipDeal() {
   return ord;
 }
 /* 32 sixteenths, or 64 (v2.096: four bars) */
-const flipOrd = () => (S.kn && S.kn.sample && S.kn.sample.flip) || Array.from({ length: 32 }, (_, i) => i),
-  flipSemi = s => (S.kn && S.kn.sample && S.kn.sample.flipOct ? S.kn.sample.flipOct[(s / 4) | 0] || 0 : 0);
+const flipOrd = () => smpKN().flip || Array.from({ length: 32 }, (_, i) => i),
+  flipSemi = s => (smpKN().flipOct ? smpKN().flipOct[(s / 4) | 0] || 0 : 0);
 const CHOPS = [
   ['straight', b => Array.from({ length: 32 }, (_, i) => i)],
   ['half-bar repeat', b => [...r8(0), ...r8(0), ...r8(16), ...r8(16)]],
@@ -109,12 +112,12 @@ const CHOPS = [
 /* v2.097 the picker with the twelve chops is gone (the flip cards do it, on your chords); every chop stays playable, for the grooves that use one */
 CHOPS.push(['flip', b => flipOrd()]); /* at the end, so the old CHOP knob still finds its chops */
 /* WHEN the chop plays: all the time, or only at the turn (the last 2 bars of every 8). On records the stutter edit is punctuation: the loop runs untouched and the chop marks the end of the phrase */
-const chopTurn = () => !!(S.kn && S.kn.sample && S.kn.sample.chopTurn),
+const chopTurn = () => !!smpKN().chopTurn,
   /* 1: the last 2 bars of every 8. 2 (flip cards): only the last bar */
-  chopNow = s => !chopTurn() || (Math.floor((S.abs || 0) / 32) % 4 === 3 && (S.kn.sample.chopTurn !== 2 || s == null || s >= 16));
+  chopNow = s => !chopTurn() || (Math.floor((S.abs || 0) / 32) % 4 === 3 && (smpKN().chopTurn !== 2 || s == null || s >= 16));
 const CHOP_OLD = 17; /* how many chops the old CHOP knob stepped through */
 const chopIdx = () => {
-    const n = S.kn && S.kn.sample && S.kn.sample.chopN;
+    const n = smpKN().chopN;
     if (n) {
       const i = CHOPS.findIndex(c => c[0] === n);
       if (i >= 0) return i;
@@ -294,7 +297,7 @@ function smpApply() {
       });
   }
   {
-    /* v1.0: the loop loses its low end whenever your bass plays with it (it used to only when the loop sat on top of the whole band) */ const full = smpLowAuto() && !(S.kn && S.kn.sample && S.kn.sample.eqL === 0);
+    /* v1.0: the loop loses its low end whenever your bass plays with it (it used to only when the loop sat on top of the whole band) */ const full = smpLowAuto() && smpKN().eqL !== 0;
     smpEqApply(t);
     if (!M.smpLC) {
       M.smpLC = BQ('highpass', 20, 0.7);
@@ -312,7 +315,7 @@ function smpApply() {
   {
     const v = smpK('phaser', 0),
       st = v < 0.35 ? 0 : v < 0.7 ? 1 : 2;
-    if (M.smpPhL) M.smpPhL.frequency.setTargetAtTime(S.bpm / 60 / (S.kn && S.kn.sample && S.kn.sample.phSlow ? 16 : [8, 4, 2][st]), t, 0.05);
+    if (M.smpPhL) M.smpPhL.frequency.setTargetAtTime(S.bpm / 60 / (smpKN().phSlow ? 16 : [8, 4, 2][st]), t, 0.05);
     if (M.smpPhD) M.smpPhD.gain.setTargetAtTime([1500, 2200, 2700][st], t, 0.05);
     if (M.smpPhFb) M.smpPhFb.gain.setTargetAtTime([0, 0.35, 0.62][st] * (v > 0.02 ? 1 : 0), t, 0.05);
   }
@@ -567,14 +570,14 @@ const SMP_LEN = [
   [4, '1 BEAT']
 ];
 function smpLen() {
-  return S.smpLen || 32;
+  return (SMP_VIEW ? SMP_VIEW.len : S.smpLen) || 32;
 }
 function smpLenName() {
   const n = smpLen() * (SMP && SMP.bars === 4 ? 2 : 1);
   return n >= 64 ? '4 BARS' : n >= 32 ? '2 BARS' : n >= 16 ? '1 BAR' : n >= 8 ? '2 BEATS' : '1 BEAT';
 }
 function smpStart() {
-  return smpLen() >= 32 ? 0 : (((S.smpStart || 0) % 32) + 32) % 32;
+  return smpLen() >= 32 ? 0 : ((((SMP_VIEW ? SMP_VIEW.st : S.smpStart) || 0) % 32) + 32) % 32;
 }
 /* v1.148 SWEEP, refined: locked to the bars. Each period the filter starts closed, opens smoothly (log-shaped, like a hand on the knob)
    up to where FILTER is set at the middle, and closes again. LOW PASS opens from about 200 Hz, HIGH PASS thins out and comes back, BAND PASS travels. */
@@ -627,6 +630,7 @@ function smpStep(x) {
   if (!S.smp.on || !SMP) return;
   if (S.smpClick && S.smpPage === 'align' && S.mode === 'walk') alignClick(x); /* v2.022 ALIGN's click on the beats */
   smpChain();
+  if (x.s % 16 === 0) smpView2();
   smpSweep(x);
   if (S.smpBuild && x.s % 16 === 0) smpBuildBar();
   /* v1.1 LOOP SHRINKS (a build): the loop's first bar repeats in shorter and shorter pieces: 1 bar, 1/2, 1/4, 1/8 */
@@ -703,6 +707,11 @@ function smpStep(x) {
   } else if (!ssb0) S.smpUseSS = false;
   const ssb = S.smpUseSS ? ssb0 : null,
     cut = Math.abs(semi) > 0.05 && !ssb ? 4 : 16;
+  /* v2.099 a card or a piece you just tapped comes in on the next beat, not after the bar */
+  if (S.smpNow && s % 4 === 0) {
+    S.smpNow = false;
+    S.smpRun = 0;
+  }
   if (s > 0 && Q(s) === Q(s - 1) + 1 && S.smpRun > 0) {
     S.smpRun--;
     return;
@@ -721,7 +730,7 @@ function smpStep(x) {
   const off = (rev ? 31 - Q(s) - (k - 1) : Q(s)) * sl;
   g.gain.setValueAtTime(0, x.t);
   g.gain.linearRampToValueAtTime(1, x.t + 0.002);
-  g.gain.setValueAtTime(1, x.t + dur - Math.min(dur * 0.5, (cn && S.kn.sample && S.kn.sample.soft) || 0.003));
+  g.gain.setValueAtTime(1, x.t + dur - Math.min(dur * 0.5, (cn && smpKN().soft) || 0.003));
   g.gain.linearRampToValueAtTime(0, x.t + dur);
   if (M.smpWowG) M.smpWowG.connect(src.detune);
   src.connect(g).connect(M.smpIn);
@@ -875,6 +884,8 @@ function smpStore() {
 /* v1.0 NEW GROOVE starts without a sample loop; the old one is kept aside so BRING BACK can return it */
 let SMP_PREV = null;
 async function smpForget(startup) {
+  S.smpOther = null;
+  S.smpSlot = null;
   SMP_PREV = { buf: SMP, on: S.smp.on, vox: S.vox.map(v => ({ ...v })) };
   SMP = null;
   S.smp.on = false;

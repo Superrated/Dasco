@@ -961,6 +961,8 @@ async function digShow(D, how) {
     S.smpLen = 32;
     S.smpStart = 0;
     S.smpFix = false;
+    S.smpOther = null;
+    S.smpSlot = null;
     if (S.kn && S.kn.sample) S.kn.sample = { ...S.kn.sample, chopN: 'straight', chopTurn: false, card: null, every2: 0, soft: 0, phSlow: 0 };
   }
   S.smpSoloWas = false;

@@ -11931,3 +11931,19 @@ body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !importa
     min-height: 34px !important;
   }
 }
+/* a card of pattern B on a short phone: the B bar takes a row, the pieces and the repeat give a little */
+@media (max-height: 680px) {
+  #walk:has(#wvl:not([hidden])) #wknobs .cell,
+  #walk:has(#wvl:not([hidden])) #wknobs .srow2.cellpick {
+    height: 29px;
+  }
+  #walk:has(#wvl:not([hidden])) #wknobs .smpk .knob {
+    padding: 0 1px;
+  }
+  #walk:has(#wvl:not([hidden])) #wknobs:has(.smptweak) #roll {
+    display: none;
+  }
+}
+#walk:has(.smptweak) #wsgtrow {
+  display: none;
+}

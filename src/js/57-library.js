@@ -66,7 +66,7 @@ function grooveCol(x) {
 }
 function crateWrite(L) {
   try {
-    localStorage.setItem(CRATE_KEY, JSON.stringify(L));
+    cratePut(L);
     return true;
   } catch (e) {
     toast('Storage is full. ☰ MENU → BACKUP, then delete a few grooves.');

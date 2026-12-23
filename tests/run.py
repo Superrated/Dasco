@@ -1140,7 +1140,7 @@ async def sampler_align_and_cues(b, url):
       DIG.bpm=S.bpm*1.02;DIG.candsBpm=DIG.bpm;alignMoved();o.slope0=alignRead().slope;alignAuto();o.bpmBack=Math.abs(DIG.bpm-S.bpm)<0.8;o.afterDrift=Math.round(alignRead().medMs);
       S.smpPicking=false;S.smpPage='align';drawKnobs('sample');
       o.tabs=[...document.querySelectorAll('#wknobs .smptabs button')].map(x=>x.textContent).join(',');
-      alignNudge(Math.round(sr*0.03));const h=alignRead().hits.find(x=>x.w>.6);alignTap(h.pos);o.tap=Math.round(alignRead().medMs);
+      alignNudge(Math.round(sr*0.03));const h=alignRead().hits.find(x=>x.w>.6&&x.pos>1);alignTap(h.pos);o.tap=Math.round(alignRead().medMs);
       const st0=DIG.st;cueSet(3);cueJump(1);const st1=DIG.st;cueJump(3);o.cueBack=Math.abs(DIG.st-st0)<2;o.cueMoved=Math.abs(st1-st0)>1000;
       o.saved=(cueStore()['rec-align']||[]).filter(Boolean).length;cueClear(3);o.cleared=!DIG.cues[3];cueSet(5);
       await digShow(DIG,'stash');o.reshow=DIG.cues.map(c=>c?1:0).join('');
@@ -3599,6 +3599,50 @@ async def sampler_reads_tempo_and_stays_close(b, url):
     check(r['fits'] and r['steps'][-1] == 12 and len(set(r['steps'])) < 12, f"PITCH steps stay in the chords: {r['steps']}")
     check(r['vinyl'] == [False, False, True] and r['back'] == [True, True], f"VINYL SPEED takes IN KEY off, the stretch brings it back: {r['vinyl']} {r['back']}")
     check(r['hp'] == ['highpass', .35] and r['lp'] == ['lowpass', 1], f"TYPE starts open: {r['hp']} {r['lp']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def loop_card_follows_pattern_b(b, url):
+    """v2.099 (Wim's phone: DERIVE B FROM A and DEAL NEW B did nothing, "the A hook is silent in the capture"; "that can be done with pattern a and b?"): with a loop that replaces the
+    hook both buttons give a B, the loop's settings are untouched by it, SAMPLE IT stays open in B with a card of its own, the hook plays A's card and the verses B's, and it all fits."""
+    for h in (640, 702):
+        pg = await page(b, url)
+        await pg.set_viewport_size({'width': 360, 'height': h})
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])applyCard(deal(p)[0]);stop();
+          const o={};const sr=ctx.sampleRate,N=Math.round(480/S.bpm*sr),L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=.3*(Math.sin(6.283*220*i/sr)+Math.sin(6.283*880*i/sr))*Math.exp(-((i/sr)%(60/S.bpm))*4);
+          goStep(WALK.indexOf('sample'));smpSet(L,L.slice(),sr,S.bpm,null);SMP.bars=2;S.smp.on=true;S.smpView='play';smpMixSet('lead');smpApply();
+          const press=t=>{pbOff();setPack('paris');enterTrack();S.songView='arr';songTabsUI();refresh();pbPanelRefresh();[...document.querySelectorAll('#patPanel button')].find(x=>x.textContent.startsWith(t)).click();stop();return !!S.patB&&!!pbPayload('lead')&&S.smp.on&&smpMix()==='lead'};
+          o.born=[press('DERIVE'),press('DEAL')];S.players.lead.mute=true;o.muted=[press('DERIVE'),S.players.lead.mute];S.players.lead.mute=false;
+          const C=n=>flipMake(FLIP_CARDS.find(c=>c[1]===n));flipUse(C('TIDE'));stop();pbEnter('B');S.mode='walk';goStep(WALK.indexOf('sample'));o.copy=[pbCtx(),S.kn.sample.card];flipUse(C('STUCK GROOVE'));setKn('sample','pitch',.75);stop();
+          const nx=()=>[...document.querySelectorAll('button')].find(q=>q.offsetParent&&q.textContent.startsWith('NEXT: MIX')).getBoundingClientRect().top;
+          o.low=[];for(const g of ['basic','tweak','flip']){S.smpPage=g;drawKnobs('sample');await w(40);o.low.push(...[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().bottom>nx()+1).map(x=>g+':'+x.textContent))}
+          pbEnter('A');o.a=[S.kn.sample.card,smpK('pitch',.5)];const snap=JSON.parse(JSON.stringify(snapshot()));o.saved=[snap.smpOther.kn.card,(snap.smpSlot||'A')];
+          /* the plan itself: which card each bar of the song plays */
+          enterTrack();S.mode='track';const seen={};songOrder().forEach((k,i)=>{const P=blockPlan(k);const b=P[0];S.curBar=b;smpView2();(seen[b.secId]??=new Set()).add(smpKN().card+(smpK('pitch',.5)===.75?'':'!'))});smpView2(true);
+          o.song=Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v].join()]));o.off=smpKN().card;pbOff();o.gone=S.smpOther;return o}''')
+        check(r['born'] == [True, True] and r['muted'] == [True, True], f"both buttons give a B with a loop over the hook or a muted one: {r['born']} {r['muted']}")
+        check(r['copy'] == ['B', 'TIDE'] and r['a'] == ['TIDE', .75] and r['saved'] == ['STUCK GROOVE', 'A'], f"B starts as A's card, gets its own, pitch is shared: {r}")
+        check(all(v == ('STUCK GROOVE' if k.startswith('grv') else 'TIDE') for k, v in r['song'].items()) and any(k.startswith('grv') for k in r['song']) and r['off'] == 'TIDE', f"the verses play B's card: {r['song']}")
+        check(not r['low'] and not r['gone'], f"{h}: fits, B OFF clears it: {r['low']} {r['gone']}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
+
+@test
+async def full_storage_packs_the_grooves(b, url):
+    """v2.099 (Wim's phone: "Storage is full"): a phone filled to the brim by the plain list saves one more groove, every old groove comes back identical, an older version of the app
+    saving beside it is merged, and the plain list goes only after the packed one is read back."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{stop();ensureAudio();const o={},L=[];for(let i=0;i<6;i++){for(const p of ['drums','bass','keys','lead','hstr'])applyCard(deal(p)[0]);L.push({name:'G'+i,date:1000+i,s:snapshot(),au:{loop:'x'+i}})}stop();localStorage.removeItem(CRATE_PK);
+      const full=[];let n=0;for(;;){for(let k=0;k<20;k++)full.push({...L[n%6],name:'G'+n++});try{localStorage.setItem(CRATE_KEY,JSON.stringify(full))}catch(e){full.splice(-20);break}}
+      const plain=localStorage.getItem(CRATE_KEY);o.n=full.length;let k=0;try{for(;;k++)localStorage.setItem('zz'+k,'x'.repeat(20000))}catch(e){}
+      const l=crateList();l.unshift({name:'NEW',date:9e9,s:snapshot()});o.saved=crateWrite(l);o.size=localStorage.getItem(CRATE_PK).length/plain.length;o.gone=localStorage.getItem(CRATE_KEY)===null;
+      const B=crateList(),P=JSON.parse(plain);o.same=P.every((x,i)=>B[i+1].name===x.name&&JSON.stringify(B[i+1].s)===JSON.stringify(x.s)&&B[i+1].au.loop===x.au.loop);
+      const c=crateList();c[3].name='REN';c[4].s.bpm=77;crateWrite(c);const d=crateList();o.edit=[d[3].name,d[4].s.bpm,d.length===B.length];
+      localStorage.setItem(CRATE_KEY,JSON.stringify([{name:'OLDAPP',date:5,s:{a:1}},{name:'G7',date:9e12,s:{b:2}}]));const e=crateList();o.merge=[e[0].name,e.length-d.length,e.find(x=>x.name==='G7').s.b];
+      for(let i=0;i<=k;i++)localStorage.removeItem('zz'+i);localStorage.removeItem(CRATE_PK);localStorage.removeItem(CRATE_KEY);return o}''')
+    check(r['n'] > 100 and r['saved'] and r['gone'] and r['size'] < .25, f"a full phone saves again: {r}")
+    check(r['same'] and r['edit'] == ['REN', 77, True], f"every groove identical, edits kept: {r}")
+    check(r['merge'] == ['OLDAPP', 1, 2], f"an older version's saves are merged: {r['merge']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -8309,7 +8353,7 @@ async def abpattern_entry_and_pages(b, url):
       /* stepping to the sampler leaves the pattern context */
       goStep(WALK.indexOf('sample'));await w(120);o.ctxAfterSample=pbCtx();
       /* back on A: no bar anywhere */
-      goStep(WALK.indexOf('lead'));await w(200);o.barBackA=$('#wvl').hidden;
+      pbEnter('A');goStep(WALK.indexOf('lead'));await w(200);o.barBackA=$('#wvl').hidden;
       return o}''')
     check(r['barA'] and r['ctxA'] == 'A', f"pattern A's pages show a B bar: {r}")
     check(r['panelShown'] and 'DERIVE B FROM A' in r['panelBtns'] and 'DEAL NEW B' in r['panelBtns'],
@@ -8319,7 +8363,7 @@ async def abpattern_entry_and_pages(b, url):
     check(r['ctxB'] == 'B' and r['stepNow'] == 'lead' and r['barB'] and 'VERSE HOOK' in r['barText'],
           f"OPEN PATTERN B did not land on B's hook page: {r}")
     check(r['barBass'] and r['ctxBass'] == 'B', f"the bass page is not pattern B's: {r}")
-    check(r['ctxAfterSample'] == 'A', f"the sampler page kept the B context: {r}")
+    check(r['ctxAfterSample'] == 'B', f"SAMPLE IT stays in B, the loop has a card per pattern (v2.099): {r}")
     check(r['barBackA'], f"the B bar survived the return to A: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
