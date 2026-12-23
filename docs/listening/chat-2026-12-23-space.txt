@@ -33,3 +33,10 @@ TEST 6  HOUSE, two directions, open (not blind): A = piano house (Fm9 / Bbm9, of
   A: "better but too boring". B: "also better but too clean as well".
   -> keep: minor home, pump, the synth seat (no complaint). Missing: dirt (both) and events (A). Test 7 = the same two with SP12 kit, tape grit 0.85,
   more drive per part and drum crush, swing 56 %, the music filter opening over 4 bars, a half-bar kick drop before the drop, A's hook entering there.
+
+TEST 7  the same two with dirt and movement
+  "Test 7a is going in the right direction. Dirt seems gold. I am missing a nice slow hook bassline doubled hook". Then: "A slow arp on tom [read as: on
+  top] would also be golden".
+  -> HOUSE recipe so far: minor home (i i iv iv), SP12 kit, tape grit 0.85 + part drive, pump 0.62, swing 56 %, synth stab for the guitar, piano, filter
+  opening over 4 bars, half-bar kick drop. Test 8 adds: one slow line for bass (JUNO) and hook (FAT SOFT) in octaves, chords thinned to 2 a bar, and a
+  dotted-8th arp on top. A and B = two different lines. The scripts: tools/metrics/chat-listen/house-2026-12-23/ (prototypes, nothing in the app).
