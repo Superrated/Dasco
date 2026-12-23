@@ -1037,11 +1037,11 @@ function card(p, free) {
   if (p === 'drums') {
     /* RIDE OUT (Wim 2026-12-20: the ride is not really a disco or house sound): a beat with a ride (RIDE DISCO) is no longer
        dealt; it stays in DRUM_ALL so saved grooves keep it. RIDE_OLD = as before. */
-    const pool = DRUM_ALL.map((T, i) => [T, i]).filter(([T]) => (free || T.era === S.era) && (RIDE_OLD || !T.rd)),
+    const pool = DRUM_ALL.map((T, i) => [T, i]).filter(([T]) => (free || T.era === S.era) && (RIDE_OLD || !T.rd) && (!T.only || T.only === worldId()) && !(DRUMWAYS_OFF && DRUM_REC.some(x => x[1].n === T.n))),
       /* v1.778: the free (wild) candidates read the world kernel too — half the candidate
          pool used to bypass it with a uniform pick, which halved the vote before scoring */
       [T, i] = drumWorldPick(pool);
-    c.f = { tpl: i, oh: true, cs: 'both', gh: true };
+    c.f = { tpl: i, oh: true, cs: 'both', gh: true, ...(DRUMWAYS_OFF ? {} : { vary: 1 }) };
     c.dens = 0.6;
     c.title = T.n + ' BEAT';
     c.sub = 'on a ' + sn(c.snd);

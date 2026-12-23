@@ -1632,6 +1632,9 @@ function setDrive(p) {
   M.drv[p].curve = c;
   M.drvOut[p].gain.value = 2 / (1 + g * 0.4);
 }
+/* ROOM of the drums (2026-12-23: fully open it stood 23 dB under the snare, nobody heard it). Up to where it was made (0.32) it is what it was,
+   above that the send climbs evenly in dB: fully open it stands about 7 dB under the snare */
+const roomGain = v => (v <= 0.32 ? v * 0.5 : 0.16 * Math.pow(10, ((v - 0.32) / 0.68) * 1.3));
 function setSpace() {
   if (!M.plSend) return;
   const t = ctx.currentTime;

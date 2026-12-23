@@ -123,6 +123,7 @@ const TN_SIDE = {
   triad: v => (v ? 'PLAIN TRIADS' : '7TH + 9TH CHORDS'),
   domsoft: v => (v === 'sus' ? 'SUS CHORDS' : v ? 'NO 7TH' : 'DOMINANT 9THS'),
   pown: v => (v ? 'ONE OWNER' : 'EVERYONE (OLD)'),
+  drumways: v => (v ? 'LIKE THE RECORDS' : 'AS BEFORE'),
   pickup: v => (v ? 'NO PICKUP GHOST' : 'PICKUP GHOST (AS SHIPPED)'),
   eight: v => (v ? 'EIGHT BARS' : 'TWO BARS OVER AND OVER'),
   eighthook: v => (v ? 'THE HOOK ANSWERS' : 'THE HOOK AS WRITTEN'),
@@ -181,9 +182,19 @@ function touchSide(x, on) {
   NVAR_OFF = !on || x.only === 'vel';
   touchReset();
 }
+/* DRUM WAYS: the same beat number, only the way it is played changes */
+function drumWaySide(v) {
+  DRUMWAYS_OFF = false;
+  const P = S.players.drums;
+  P.spec = { ...P.spec, vary: v ? 1 : 0 };
+  P.kept = false;
+  dropCache('drums');
+  regen('drums');
+}
 function tnResetAB() {
   KSUB_OLD = BWGT_OLD = true; /* SOUND TEN 1 + 2 (40-audio.js): the kick's sub and the bass's weight; parked by Wim 2026-12-23, off */
   lowApply();
+  DRUMWAYS_OFF = false;
   BODY_OFF = false; /* BASS BODY (43b-touch.js): the bass's own overtones; beta, waits for Wim's ear (body-*) */
   GDOWN_OFF = false;
   if (typeof gdApply === 'function') gdApply(); /* GUITAR DOWN (43b-touch.js): the guitar less bright; beta, waits for Wim's ear (gdown-*) */
@@ -432,7 +443,8 @@ function tnSetup(x) {
      three dropped hooks, the old grown lines): it keeps playing the groove it was built to show. tnResetAB puts the
      rewritten library back on leaving. The two rewrite items set their own sides below. */
   if (x.kind !== 'hookpat' && x.kind !== 'grownflav') hookPatSet(true);
-  ANSWERS_OLD = true; /* CALL AND RESPONSE: no item before it dealt the answer phrase */
+  ANSWERS_OLD = true;
+  DRUMWAYS_OFF = true; /* DRUM WAYS (v2.109): every item deals the drum deck it was built on; the drumways items play a frozen groove and set the mark themselves */ /* CALL AND RESPONSE: no item before it dealt the answer phrase */
   /* THE TALK MAP: every item from before it plays the live echo as it did when it was built. Two exceptions: the
      echostack items set their own side, and the unrated CALL AND RESPONSE items play ONE answer (their question is the
      answer card; the echo on top of it was a fault, measured on r1 and g1141336: six echoes on six answer phrases) */
@@ -451,6 +463,7 @@ function tnSetup(x) {
   HARM_ONLY = HARM_COLFORCE = null;
   /* these items are judged on the band as it ships today: every switch above back to its shipped setting */
   if (x.kind === 'ansfit' || x.kind === 'answay' || x.kind === 'ansstep' || x.kind === 'glupush' || x.kind === 'basshold' || x.kind === 'lockpass' || x.kind === 'shapefill' || x.kind === 'rfhook' || x.kind === 'rfredeal' || x.kind === 'vlsong' || x.kind === 'vlghost' || TN_RFIT[x.kind] || TN_KB[x.kind]) tnResetAB();
+  DRUMWAYS_OFF = x.kind !== 'drumways';
   /* THE FITTER: every item from before it plays its strings as they were; its own items set their side */
   ANSFIT_OFF = x.kind === 'ansfit' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'answay' && x.kind !== 'ansstep' && x.kind !== 'brphys';
   /* THE ANSWER STEP shipped (main publish 2026-12-19): every item plays the step as it ships; the old step is gone */
@@ -950,6 +963,8 @@ function tnApply(x, side) {
     BRPHYS_OLD = !v; /* PHYSICAL BRASS: read at every strings note, so the side switches live */
   } else if (x.kind === 'ansstep') {
     strCardSide(x, true); /* HOOK x STRINGS: the strings card swaps, the rest of the groove stays */
+  } else if (x.kind === 'drumways') {
+    drumWaySide(!!v);
   } else if (x.kind === 'pickup') {
     PICKUP_OLD = !v; /* THE SOFT SNARE PICKUP: read at the drums' pattern fetch, so the side switches live */
   } else if (x.kind === 'eight') {

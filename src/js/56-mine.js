@@ -324,8 +324,7 @@ const minePageKey = p =>
   (S.kpGrid ? 'g' : '') +
   (S.mineLive ? 'l' : '') +
   (S.mineArp ? 'a' : '') +
-  (S.mineNew ? 'n' : '') +
-  (typeof KP_STEP !== 'undefined' && !KP_STEP ? 't' : '');
+  (S.mineNew ? 'n' : '');
 function drawMine(p, target) {
   const box = target || $('#wknobs');
   box.textContent = '';
@@ -2167,7 +2166,7 @@ function mineWrite(b, p) {
       p === 'chank' ||
       p === 'keys' ||
       (p === 'lead' && W === MINE_W.lead)) &&
-    !S.kpGrid
+    (!S.kpGrid || p === 'drums' || p === 'perc')
   ) {
     if (p === 'keys') chordKeypadWrite(b, p, O, W); /* v1.837 the chords type on a keypad too */
     else if (p === 'drums' || p === 'perc') drumKeypadWrite(b, p, O, W);
@@ -2175,7 +2174,7 @@ function mineWrite(b, p) {
     else keypadWrite(b, p, O, W);
     return;
   }
-  if (S.kpGrid && (p === 'bass' || p === 'lead' || p === 'drums' || p === 'perc' || p === 'hstr' || p === 'chank'))
+  if (S.kpGrid && (p === 'bass' || p === 'lead' || p === 'hstr' || p === 'chank'))
     b.append(
       row(
         btn('⌨ BACK TO THE KEYPAD', () => {

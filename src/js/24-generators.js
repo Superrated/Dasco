@@ -56,7 +56,9 @@ function gtrThin(p) {
 const GEN = {
   drums(seed, d, r) {
     const sp = spec('drums'),
-      T = sp && sp.ownT ? sp.ownT : sp && sp.tpl != null ? DRUM_ALL[sp.tpl] : pick(r, DRUM_T[S.era]),
+      ways = !!(sp && sp.vary && !sp.ownT && !DRUMWAYS_OFF) /* DRUM WAYS (24a-drum-ways.js): a dealt card plays its beat one of the ways of the records */,
+      T0 = sp && sp.ownT ? sp.ownT : sp && sp.tpl != null ? DRUM_ALL[sp.tpl] : pick(r, DRUM_T[S.era]),
+      T = ways ? drumWays(T0, r) : T0,
       own = !!(sp && sp.ownT),
       a = accents(seed),
       p = [],
@@ -72,7 +74,13 @@ const GEN = {
         [...Array(ohLen).keys()].some(s => s % 8 === 2 && ohAt(s)) &&
         ![...Array(ohLen).keys()].some(s => s % 8 === 6 && ohAt(s)),
       ohNone = !own && !T.oh;
-    for (let s = 0; s < N4; s++) {
+    for (let s = 0; s < N4 && ways; s++) {
+      const e = drumWayStep(T, s, d);
+      if (sp.gh !== false && !e.k && !e.sn && !e.gh && s % 32 === 31 && d >= 0.5) e.gh = 0.3; /* one ghost into the next loop, as before */
+      for (const k in e) if (!e[k]) delete e[k];
+      p.push(e);
+    }
+    for (let s = 0; s < N4 && !ways; s++) {
       const e = { k: vel(T.k, s) };
       if (T.sn) e.sn = vel(T.sn, s);
       if (T.cp) e.cp = vel(T.cp, s);

@@ -2669,6 +2669,34 @@ const TODAY = [
     sides: [true, false],
     grv: 'f151'
   },
+  /* DRUM WAYS (v2.110, 2026-12-23) */
+  {
+    id: 'drumways-f157-live',
+    g: 'DRUMS',
+    t: 'THE SAME BEAT, PLAYED LIKE THE RECORDS · LIVE',
+    q: 'A fresh groove, the same cards, the same beat by name. One side plays the hats every beat got until now, the other the hats, kick pickups and claps the records use (24a-drum-ways.js). Which drums would you keep?',
+    kind: 'drumways',
+    sides: [true, false],
+    grv: 'f157'
+  },
+  {
+    id: 'drumways-f170-italo',
+    g: 'DRUMS',
+    t: 'THE SAME BEAT, PLAYED LIKE THE RECORDS · ITALO',
+    q: 'A fresh groove, the same cards, the same beat by name. One side plays the hats every beat got until now, the other the hats, kick pickups and claps the records use (24a-drum-ways.js). Which drums would you keep?',
+    kind: 'drumways',
+    sides: [true, false],
+    grv: 'f170'
+  },
+  {
+    id: 'drumways-f174-french',
+    g: 'DRUMS',
+    t: 'THE SAME BEAT, PLAYED LIKE THE RECORDS · HOUSE',
+    q: 'A fresh groove, the same cards, the same beat by name. One side plays the hats every beat got until now, the other the hats, kick pickups and claps the records use (24a-drum-ways.js). Which drums would you keep?',
+    kind: 'drumways',
+    sides: [true, false],
+    grv: 'f174'
+  },
   {
     id: 'gdown-f152-italo',
     g: 'SOUND · LOW END',
@@ -3203,6 +3231,9 @@ TODAY_LATE.forEach(id => {
    dd_today, untouched and never shown. TODAY_KEEP remains as the sheet's guard: a future item that
    is not listed here is switched off ('reset') until it is added. */
 const TODAY_KEEP = [
+  'drumways-f157-live',
+  'drumways-f170-italo',
+  'drumways-f174-french',
   'str-pedal-guard',
   'str-seam-cut',
   'chord-colours-inkey',
@@ -3580,7 +3611,10 @@ const TODAY_NOW = [
   'pb-derive-munich',
   'pb-derive-philly',
   'pb-derive-cosmic',
-  'pb-derive-live'
+  'pb-derive-live',
+  'drumways-f157-live',
+  'drumways-f170-italo',
+  'drumways-f174-french'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

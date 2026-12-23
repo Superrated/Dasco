@@ -12261,3 +12261,24 @@ body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !importa
 #box .lanenow i {
   height: 22px;
 }
+
+/* KIT SOUND: the kick's pitch as a stepper above the dials */
+#box .kpitch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#box .kpitch > b:first-child {
+  flex: 1;
+  font-size: 14px;
+}
+#box .kpitch button {
+  flex: 0 0 64px;
+  min-height: 44px;
+  font-size: 20px;
+}
+#box .kpitch .kpval {
+  flex: 0 0 70px;
+  text-align: center;
+  color: var(--gold);
+}

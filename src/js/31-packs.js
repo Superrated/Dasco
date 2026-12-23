@@ -1343,7 +1343,7 @@ function washBuild(t, dur) {
     base = M.roomBase ?? (M.roomBase = g.value);
   g.cancelScheduledValues(t);
   g.setValueAtTime(base, t);
-  g.linearRampToValueAtTime(Math.min(0.9, base + 0.5), t + dur);
+  g.linearRampToValueAtTime(Math.max(base, Math.min(0.9, base + 0.5)), t + dur);
   g.setTargetAtTime(base, t + dur, 0.35);
 }
 /* a string run up the scale on the last two beats */

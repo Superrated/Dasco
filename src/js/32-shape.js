@@ -343,8 +343,8 @@ function sndKnobs(p, add) {
       v => {
         setKn('drums', 'room', v);
         if (M.roomSend && ctx) {
-          M.roomBase0 = v * 0.5;
-          M.roomSend.gain.setTargetAtTime(v * 0.5, ctx.currentTime, 0.05);
+          M.roomBase0 = roomGain(v);
+          M.roomSend.gain.setTargetAtTime(roomGain(v), ctx.currentTime, 0.05);
         }
       },
       v => (v < 0.1 ? 'dry' : v < 0.4 ? 'studio' : v < 0.75 ? 'room' : 'hall')

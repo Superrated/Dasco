@@ -501,7 +501,7 @@ async def drum_writer_extras_live_in_tools(b, url):
             for(const t of ['pointerdown','pointerup','click'])pad().dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:1}));await w(700);const lane=S.mineRow,st=()=>O().rows[lane].map(e=>e[0]).sort((a,b)=>a-b);o.placed=st().length;
             [...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.deleted=st().length;
             S.kp.bar=0;S.kp.pos=0;mineSheet(q,'write');const lane1=async(...T)=>{const c=document.querySelector('.kppic'),g=c.getBoundingClientRect(),n=MINE_W[q].rows.length,i=MINE_W[q].rows.findIndex(x=>x[0]===lane);c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:g.left+14,clientY:g.top+18+(i+.5)/n*(g.height-22)}));await w(80);for(const t of [...T,'DONE']){const x=document.querySelector('#box');o.fit=(o.fit!==false)&&x.scrollHeight<=x.clientHeight+1;[...x.querySelectorAll('button')].find(z=>z.textContent.includes(t)).click();await w(60)}};await lane1('EVERY BEAT');o.every=st().length===16&&st().every((s,i)=>s===i*4);
-            mineSheet(q,'write');await w(40);[...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.step=st().length===15&&st()[0]===4;await tool('⇆ MIRROR');o.mirror=st().length>0;await lane1('EMPTY');o.lane=st().length;
+            mineSheet(q,'write');await w(40);[...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.step=st().length===15&&st()[0]===4;{const mb=[...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='MIRROR');mb.click();await w(60)}await tool('⧉ COPY THIS BAR');o.mirror=st().length>0;await lane1('EMPTY');o.lane=st().length;
             document.querySelector('#wedit').click();for(let k=0;k<20&&document.querySelector('.minepage');k++)await w(100)}
           return out}''')
         for q, x in r.items():
@@ -1060,7 +1060,7 @@ async def tweak_pages_coherence(b, url):
     """Tweak-page coherence (Wim's assessment, 2026-12-13): the percussion gets its SOUND page — PITCH and WIDTH existed in
     sndKnobs since v1.136 but no tab ever showed them (the PUNCH/ROOM disease) — and the drums MIX page calls the shared
     plate send PLATE, because ROOM (the kit's own room) already sits next to it; every other part keeps SPACE.
-    UI audit Phase 2 (2026-12-21): the drums get the same three tabs with KIT SOUND on their PATTERN page; pages are sorted
+    UI audit Phase 2 (2026-12-21): the drums have MAIN and MIX (their PATTERN page went 2026-12-23, KICK PITCH is in KIT SOUND); pages are sorted
     by knob job (bass: pattern knobs on MAIN with LEVEL last, WEIGHT home on PATTERN, MIX holds mix only); perc LEVEL last;
     SOUND ▾ sits in the panel head on every layer."""
     pg = await page(b, url)
@@ -1094,8 +1094,8 @@ async def tweak_pages_coherence(b, url):
     check(r['percSound'] == ['PITCH', 'WIDTH'] and r['ptune'] > 0.9, f"perc SOUND page shows its own knobs and they write: {r}")
     check('PLATE' in r['drumsMix'] and 'ROOM' in r['drumsMix'] and 'SPACE' not in r['drumsMix'], f"drums MIX: PLATE next to ROOM, no SPACE: {r['drumsMix']}")
     check('SPACE' in r['keysMix'], f"other parts keep SPACE: {r['keysMix']}")
-    check(r['dtabs'] == ['MAIN', 'PATTERN', 'MIX'], f"drums tabs (Phase 2: same three as everyone): {r['dtabs']}")
-    check(r['drumsSound'] == ['KICK PITCH'] and 'KIT SOUND' in r['kitChip'], f"drums PATTERN page + KIT SOUND chip: {r['drumsSound']} / {r['kitChip']}")
+    check(r['dtabs'] == ['MAIN', 'MIX'], f"the drums have no PATTERN page (Wim 2026-12-23): {r['dtabs']}")
+    check(r['drumsSound'][0] == 'BUSY' and r['kitChip'] == '', f"a groove saved on that page opens on MAIN: {r['drumsSound']} / {r['kitChip']}")
     check(r['bassMain'] == ['FILTER', 'DECAY', 'LENGTH', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'], f"bass MAIN is the sound, LEVEL last (Wim 2026-12-22): {r['bassMain']}")
     check('WEIGHT' not in r['bassSound'] and 'WALK' in r['bassSound'] and 'OCTAVE' in r['bassSound'], f"bass PATTERN page is what it plays: {r['bassSound']}")
     check(r['bassMix'] == ['PUMP', 'ECHO'], f"bass MIX is mix only (the bass never had SPACE here — its send lives on the board): {r['bassMix']}")
@@ -2462,11 +2462,11 @@ async def drum_weights_match_the_records(b, url):
       S.percSnd='cabasa';o.cbCabasa=bellNote();
       S.percSnd='congas';o.cbCongas=bellNote();
       return o}''')
-    check(0.45 < r['live'] < 0.68, f"live four-floor share (Wim 2026-12-14: leave as is, ~.56 per card; records .30): {r['live']}")
+    check(0.25 < r['live'] < 0.68, f"live four-floor share (per card .36 since the record kicks joined the deck, v2.110; records .30): {r['live']}")
     check(0.10 < r['cosmic'] < 0.36, f"cosmic four-floor share (target .22): {r['cosmic']}")
     check(0.72 < r['italo'] < 0.97, f"italo four-floor share (target .85): {r['italo']}")
     check(0.72 < r['french'] < 0.97, f"french four-floor share (target .85): {r['french']}")
-    check(r['deck'] == 41 and r['first'] == 'PHILLY' and r['at27'] == 'NEBULA' and r['at32'] == 'ROLLER' and r['at37'] == 'TRIBAL' and r['newNames'] == ['PHILLY ONE-THREE', 'SUNSET ONE-THREE', 'GARAGE SYNC'], f"deck appended, indices stable: {r['deck']} {r['at27']} {r['at32']} {r['at37']} {r['newNames']}")
+    check(r['deck'] == 54 and r['first'] == 'PHILLY' and r['at27'] == 'NEBULA' and r['at32'] == 'ROLLER' and r['at37'] == 'TRIBAL' and r['newNames'][:4] == ['PHILLY ONE-THREE', 'SUNSET ONE-THREE', 'GARAGE SYNC', 'PUSH INTO THREE'], f"deck appended, indices stable: {r['deck']} {r['at27']} {r['at32']} {r['at37']} {r['newNames']}")
     check(r['fills'] == {'house': 'tom', 'italo': 'tom', 'disco': 'tom', 'boogie': 'pickup'}, f"drummer fills: {r['fills']}")
     check(r['pocket'] == [3, 1, 0.35, 5, 0.55, 2, 2, 0.2], f"v1.746 pocket untouched: {r['pocket']}")
     check(r['lvl'] == sorted(r['lvl']) and r['lvl'][0] < 0.25 and r['lvl'][3] < 1, f"LVL fill shares tightened, monotonic: {r['lvl']}")
@@ -3346,7 +3346,7 @@ async def editor_hum_scope_and_grid_fill(b, url):
     And the writer's grid fills the full-height sheet: tiles well above their old 40px
     floor, the last row near the bottom of the screen, no scrolling."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#box button,.minepage button,#wtools button')].find(x=>x.textContent.trim().startsWith(t));
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),B=t=>[...document.querySelectorAll('#box button,.minepage button,#wtools button')].find(x=>x.textContent.trim().startsWith(t));
       ensureAudio();for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(p)[0])}catch(e){};stop();const out={};
       for(const p of ['drums','keys','hstr','bass','lead']){goStep(WALK.indexOf(p));mineSheet(p,'write');await w(80);const s=B('START FROM WHAT I HAVE')||B('START EMPTY');if(s){s.click();await w(120);}stop();{const bx0=(document.querySelector('.minepage')||document.querySelector('#box'));for(let k=0;k<30&&bx0&&bx0.scrollHeight>bx0.clientHeight+2;k++)await w(100);} /* 2026-12-20: poll for the settled layout (CI's slower machines read it mid-layout) */
         const t=document.querySelector('.mtile, .kpkey'),bx=(document.querySelector('.minepage')||document.querySelector('#box')),last=bx.children[bx.children.length-1].getBoundingClientRect();
@@ -3800,6 +3800,32 @@ async def move_puts_the_one_on_the_one(b, url):
     check(abs(r['jump'] - .7) <= .02 and (r['jumpOn'] <= .05 or r['jumpOn'] >= .95) and r['end'] and r['start'], f"the small wave jumps on the beat, the ends hold: {r}")
     check(r['kept'] and r['found'] and r['btn'] and r['click'] and r['closed'] and r['wave'], f"it keeps its place, comes back, and works after KEEP: {r}")
     check(r['fit'] and r['fit2'] and r['big'] >= 88 and r['big2'] >= 88, f"it fits 360x640 with a wave you can grab: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def drum_cards_play_like_the_records(b, url):
+    """v2.110 DRUM WAYS (750 dealt cards held 39 beats, 75 % of the bars one hat pattern): cards of one name differ, no hat pattern rules, every offbeat open is dealt, ANOTHER changes the
+    beat and keeps its name, BUSY adds and takes hits step by step, the 13 new beats are in the deck and TWO-STEP stays in its world, a groove without the mark plays as before;
+    ROOM opens to a room you hear and its as-made place did not move; KICK PITCH steps in KIT SOUND; no PATTERN tab, no grids in the writer."""
+    pg = await page(b, url)
+    await pg.set_viewport_size({'width': 360, 'height': 640})
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();let sd=4242;const R0=Math.random;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;const o={};
+      const m=(P,b,k)=>[...Array(16).keys()].map(i=>P[b+i]&&P[b+i][k]?1:0).join(''),n=(P,k)=>P.reduce((a,e)=>a+(e&&e[k]?1:0),0)/(P.length/16);
+      const S0={p:S.pack,w:S.world,e:S.era};S.pack=null;S.world='live';S.era=WORLD_ERA.live;const all=new Set(),C={},O={};let bars=0,cards=0;const by={};
+      for(let i=0;i<60;i++)for(const c of deal('drums')){const P=previewPat(c);cards++;const g=JSON.stringify(P);all.add(g);(by[c.title]=by[c.title]||new Set()).add(g);if(/TWO-STEP/.test(c.title))o.two=1;for(let b=0;b+16<=P.length;b+=16){bars++;C[m(P,b,'ch')]=(C[m(P,b,'ch')]||0)+1;O[m(P,b,'oh')]=(O[m(P,b,'oh')]||0)+1}}
+      o.share=all.size/cards;o.top=Math.max(...Object.values(C))/bars;o.off=(O['0010001000100010']||0)/bars;o.names=DRUM_REC.map(x=>x[1].n);o.deck=DRUM_REC.every(([e,T],i)=>DRUM_ALL[41+i].n===T.n);
+      const f={tpl:0,oh:true,cs:'both',gh:true};S.players.drums.spec={...f};const a=JSON.stringify(GEN.drums(S.seed,.6,rng(5)));S.players.drums.spec={...f,vary:1};DRUMWAYS_OFF=true;o.old=JSON.stringify(GEN.drums(S.seed,.6,rng(5)))===a;DRUMWAYS_OFF=false;
+      applyCard(deal('drums')[0]);stop();const t0=S.walk.cur.drums&&S.walk.cur.drums.title,p0=JSON.stringify(S.players.drums.pat),seen=new Set([p0]);for(let i=0;i<6;i++){reRoll('drums');seen.add(JSON.stringify(S.players.drums.pat))}o.takes=seen.size;
+      goStep(WALK.indexOf('drums'));S.wTweak=true;S.kPg={drums:'notes'};refreshWalk();drawKnobs('drums');await w(60);const k=knobsFor('drums').find(x=>x.l==='BUSY');o.busy=[0,.25,.6,.85,1].map(v=>{k.set(v);const P=S.players.drums.pat;return +(['k','sn','cp','ch','oh','gh','rim'].reduce((a,q)=>a+n(P,q),0)).toFixed(1)});k.set(.6);
+      o.room=[0,.32,1].map(v=>+roomGain(v).toFixed(2));o.tabs=[...document.querySelectorAll('.ktabs button')].map(x=>x.textContent).join();
+      kitSoundSheet();const B=t=>[...document.querySelectorAll('#box button')].find(x=>x.textContent===t);B('+').click();B('+').click();o.pitch=[kn('drums','ktune',.5),document.querySelector('.kpitch .kpval').textContent];B('−').click();B('−').click();o.home=document.querySelector('.kpitch .kpval').textContent;const x=document.querySelector('#box');o.fit=x.scrollHeight<=x.clientHeight+1;closeSheet();
+      mineOpen('drums');for(let i=0;i<30&&!document.querySelector('.kpdrum');i++)await w(50);o.grid=[...document.querySelectorAll('.minepage button')].some(x=>/GRID/.test(x.textContent));document.querySelector('#wmtools').click();await w(60);o.grid2=/GRID/.test(document.querySelector('#box').textContent);closeSheet();Math.random=R0;Object.assign(S,{pack:S0.p,world:S0.w,era:S0.e});stop();return o}''')
+    check(r['share'] > .75 and r['top'] < .35 and r['off'] > .15 and not r.get('two'), f"many beats, no ruling hat, offbeat opens, TWO-STEP not in LIVE: {r}")
+    check(r['deck'] and len(r['names']) == 13 and r['old'] and r['takes'] >= 4, f"13 new beats at the end of the deck, old grooves as before, new takes differ: {r}")
+    check(all(a <= c + .01 for a, c in zip(r['busy'], r['busy'][1:])) and r['busy'][4] > r['busy'][0] + 4, f"BUSY climbs: {r['busy']}")
+    check(r['room'][0] == 0 and r['room'][1] == .16 and r['room'][2] > 3, f"ROOM: {r['room']}")
+    check(r['pitch'] == [.75, '+2'] and r['home'] == 'IN KEY' and r['fit'], f"KICK PITCH in KIT SOUND: {r}")
+    check(r['tabs'] == 'MAIN,MIX' and not r['grid'] and not r['grid2'], f"no PATTERN tab, no grids: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -6153,7 +6179,7 @@ async def editor_keypad_v2(b, url):
     v1.855: the menu is the TOOLS sheet (the calm keypad) — ANSWER and FULL
     GRID are reached through it, and the front itself carries no tool rows."""
     pg = await page(b, url)
-    r = await pg.evaluate("""async()=>{KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button,.minepage button,#wtools button')].find(x=>x.textContent.includes(t));const out={};
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button,.minepage button,#wtools button')].find(x=>x.textContent.includes(t));const out={};
       const tapKey=word=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
       const tapSlim=word=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
       S.slots=[0,18,12,3];S.chordsSet=true;
@@ -6331,43 +6357,6 @@ async def popups_mixer_and_library_fit_his_phone(b, url):
         check(r['hint'], 'the song mixer names its tile once')
         await pg.close()
 
-
-@test
-async def drum_tap_grid(b, url):
-    """THE GRID VIEW (Wim 2026-12-20): the drum writer opens on the keypad (thumb-sized pads — "this is why we went with
-    the calculator style editor"); ▦ GRID shows one bar large, a row of 16 cells per lane; a tap on a cell jumps the
-    keypad to that bar, step and lane and writes nothing; the strip and the arrows pick the bar; IDEAS holds the helpers
-    and the way back; a lane name mutes / solos, 🔁 loops the bar, closing clears the mutes; nothing scrolls."""
-    pg = await page(b, url, 384, 832)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button,.minepage button')].find(x=>x.textContent.includes(t));
-      ensureAudio();applyCard(dealPass('drums')[0]);goStep(WALK.indexOf('drums'));
-      S.wTweak=true;refreshWalk();await w(250);mineOpen('drums');for(let k=0;k<30&&!document.querySelector('.kpdrum');k++)await w(100);const o={};
-      o.keysFirst=!!document.querySelector('.kpdrum')&&!document.querySelector('.kpgrid');
-      B('GRID').click();for(let k=0;k<30&&!document.querySelector('.kpgrid');k++)await w(100);
-      o.grid=!!document.querySelector('.kpgrid');o.rows=document.querySelectorAll('.kpgrow').length;o.cells=document.querySelectorAll('.kpgrow:first-child .kpgc').length;
-      const bx=(document.querySelector('.minepage')||document.querySelector('#sheet .box'));o.fill=Math.round(bx.getBoundingClientRect().bottom)<=Math.round(document.querySelector('#wbot').getBoundingClientRect().top)+1&&document.querySelectorAll('.kpgrow').length===[...document.querySelectorAll('.kpgrow')].filter(x=>{const q=x.getBoundingClientRect();return q.height>=30&&q.bottom<=innerHeight-60}).length;/* the grid is on the page now: every lane in view above the bottom bar */o.noScroll=bx.scrollHeight<=bx.clientHeight+2;
-      document.querySelector('.kpbarrow button:last-child').click();await w(30);o.bar=document.querySelector('.kpbarlab').textContent;
-      B('IDEAS').click();await w(250);o.ideas=['SAME','VARY ALL','FILL','MIRROR','BACK TO THE KEYPAD'].every(t=>!!B(t));B('BACK TO THE GRID').click();await w(250);
-      /* mute / solo / loop */
-      const lab=i=>document.querySelectorAll('.kpglab')[i];lab(1).click();await w(30);o.mute=[...LANE_MUTE.drums];lab(1).click();await w(30);o.unmute=[...LANE_MUTE.drums];
-      o.l0=S.barLoop;document.querySelector('.kploop').click();await w(30);o.loop=S.barLoop;document.querySelector('.kploop').click();await w(30);o.loopOff=S.barLoop;stop();
-      /* a cell jumps the keypad there */
-      const before=JSON.stringify(MINE_W.drums.get().rows);o.kb0=kpCur('drums').bar;const lane=MINE_W.drums.get().rows?Object.keys(MINE_W.drums.get().rows)[0]:null;
-      document.querySelectorAll('.kpgrow')[1].querySelectorAll('.kpgc')[5].click();for(let k=0;k<30&&!document.querySelector('.kpdrum');k++)await w(100);
-      o.jumped=!!document.querySelector('.kpdrum');const KC=kpCur('drums');o.pos=KC.pos;o.kbar=KC.bar;o.row=S.mineRow;o.same=JSON.stringify(MINE_W.drums.get().rows)===before;
-      B('GRID').click();for(let k=0;k<30&&!document.querySelector('.kpgrid');k++)await w(100);
-      LANE_MUTE.drums.add('k');closeSheet();o.cleared=LANE_MUTE.drums.size;o.reset=KP_STEP;
-      return o}''')
-    check(r['keysFirst'], f"the writer opens on the keypad: {r}")
-    check(r['grid'] and r['rows'] == 6 and r['cells'] == 16, f"▦ GRID shows 6 lanes x 16 cells: {r}")
-    check(r['fill'] and r['noScroll'], f"the sheet fills the screen under the top bar, nothing scrolls: {r}")
-    check(r['bar'].startswith('BAR 2'), f"the arrow picks the next bar: {r}")
-    check(r['ideas'], f"IDEAS holds the helpers and the way back to the keypad: {r}")
-    check(r['mute'] == ['sn'] and r['unmute'] == [] and r['cleared'] == 0, f"a lane name mutes and unmutes; closing clears the mutes: {r}")
-    check((r['l0'] is None) != (r['loop'] is None) and (r['loopOff'] is None) == (r['l0'] is None), f"🔁 loops the bar and lets go: {r}")
-    check(r['jumped'] and r['pos'] == 5 and r['kbar'] == r['kb0'] and r['row'] == 'sn' and r['same'], f"a cell jumps the keypad to that bar, step 6, the snare lane, and writes nothing: {r}")
-    check(r['reset'] is True, f"closing: the writer opens on the keypad next time: {r}")
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
 async def drum_editor_transport_and_jump(b, url):
@@ -7118,7 +7107,7 @@ async def keypad_pictures_and_stacking(b, url):
     for vw, vh in ((390, 844), (360, 640)):
         pg = await page(b, url)
         await pg.set_viewport_size({'width': vw, 'height': vh})
-        r = await pg.evaluate('''async()=>{KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
           const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
           const tap=word=>{const k=[...document.querySelectorAll('.kpdrum .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));};
           MINE2.drums=(MINE2.drums||[]).filter(x=>!/^MY BEAT/.test(x.n));
@@ -7414,7 +7403,7 @@ async def editor_rerate_fixes(b, url):
     for vw, vh in ((390, 844), (360, 640)):
         pg = await page(b, url)
         await pg.set_viewport_size({'width': vw, 'height': vh})
-        r = await pg.evaluate('''async()=>{KP_STEP=true;/* STEP MODE: this test drives the drum keypad (the tap grid has its own test) */const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
           const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
           const tapKey=t=>{const k=[...document.querySelectorAll('.kpkeys .kpkey, .kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));k.click&&0;};
           for(const q of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
@@ -9690,35 +9679,6 @@ async def fixbatch3_loop_tile_shows_its_state(b, url):
           f"the looping tile wears no mark: {r['on']}")
     check(r['off']['btn'] == '↻ LOOP TILE' and 'bsloop' not in r['off']['cls'],
           f"the state does not clear: {r['off']}")
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
-
-
-@test
-async def fixbatch3_drum_grid_says_what_a_tap_does(b, url):
-    """FIX BATCH 3 (test drive, 2026-12-22) defect 4: the drum writer's ▦ GRID looks like a
-    tap-to-edit grid, but a cell tap jumps to the keypad on that step (Wim's 2026-12-20 pick —
-    the cells are too narrow to write on). The only word about it was a first-visit toast; once
-    seen, the bounce read as being thrown out of an editor. The tap's job now stands in the view
-    itself, and the jump still lands on the tapped step. (The FULL GRID edits in place and stays
-    open — verified apart, not this test.)"""
-    pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
-      for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(dealPass(p)[0])}catch(e){}
-      goStep(WALK.indexOf('drums'));mineOpen('drums');await w(250);
-      const vis=t=>[...document.querySelectorAll('button')].filter(e=>e.getClientRects().length).find(e=>e.textContent.trim()===t);
-      vis('▦ GRID').click();await w(250);
-      o.cells=document.querySelectorAll('.kpgc').length;
-      o.line=[...document.querySelectorAll('#wknobs .minehint')].map(e=>e.textContent).join(' ');
-      const cell=document.querySelectorAll('.kpgrow')[0].querySelectorAll('.kpgc')[5];
-      cell.click();await w(200);
-      o.afterTap={cells:document.querySelectorAll('.kpgc').length,
-                  read:document.querySelector('.kpread')?document.querySelector('.kpread').title.split(' — ')[0]:null};
-      return o}''')
-    check(r['cells'] == 96, f"the drum grid did not open: {r}")
-    check('Tap a cell to type it on the keypad' in r['line'],
-          f"the grid view itself never says what a tap does: {r['line']!r}")
-    check(r['afterTap']['cells'] == 0 and r['afterTap']['read'] == 'BAR 1 · STEP 6',
-          f"the tap no longer lands on the keypad at the tapped step: {r['afterTap']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 

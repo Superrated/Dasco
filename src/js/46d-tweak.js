@@ -227,12 +227,7 @@ function knobsFor(p) {
       if (pk) pk.steps = 9; /* this page wraps sndKnobs' add, so the semitone snap is marked here instead */
       return T.filter(k => k.l === 'PITCH' || k.l === 'WIDTH');
     }
-    if (p === 'drums') {
-      /* FILTER, PUNCH and ROOM stood here and on MIX (2026-12-23, Wim: keep them on MIX) */
-      const T = [];
-      sndKnobs(p, (l, get, set, show) => (T.push({ l, get, set, show }), T[T.length - 1]));
-      return T.filter(k => k.l === 'KICK PITCH');
-    }
+    if (p === 'drums') return []; /* FILTER, PUNCH and ROOM are on MIX, KICK PITCH in KIT SOUND */
     filt();
     sndKnobs(p, add);
     /* UI audit Phase 2 (2026-12-21): the sound list is whole again. The old SND_TO_MIX swap cut one
@@ -965,9 +960,24 @@ function kitSoundSheet() {
   ];
   sheet(b => {
     b.append(
-      el('h2', '', 'KIT SOUND'),
-      el('p', '', 'Every drum in the kit, its own character. The kick stays tuned to the key.')
+      el('h2', '', 'KIT SOUND')
     );
+    /* KICK PITCH: half steps around the pitch that fits the key */
+    {
+      const st = () => Math.round((kn('drums', 'ktune', 0.5) - 0.5) * 8),
+        v = el('b', 'kpval', ''),
+        show = () => (v.textContent = st() === 0 ? 'IN KEY' : (st() > 0 ? '+' : '−') + Math.abs(st())),
+        mv = d => () => {
+          ensureAudio();
+          setKn('drums', 'ktune', 0.5 + clamp(st() + d, -4, 4) / 8);
+          show();
+          saveSoon();
+        },
+        r = el('div', 'kpitch');
+      show();
+      r.append(el('b', '', 'KICK PITCH'), btn('−', mv(-1)), v, btn('+', mv(1)));
+      b.append(r);
+    }
     KSROWS.forEach(([name, ks]) => {
       const r = el('div', 'ksrow');
       r.append(el('b', 'ksname', name));
@@ -1025,7 +1035,7 @@ function kitSoundSheet() {
       el(
         'p',
         'minehint',
-        'TONE is the brightness, SNAP the attack click, DECAY how long it rings. Centre is the kit as made.'
+        'The middle is the kit as made. Tap a dial twice to go back.'
       ),
       row(btn('DONE', closeSheet, 'gold'))
     );
@@ -1177,6 +1187,7 @@ function drawKnobs(p, target) {
     quiet(e);
   }
   if (S.kPg && S.kPg[p] === 'move') S.kPg[p] = p === 'keys' ? 'sound' : 'notes'; /* v1.833 MOVE joined PATTERN (the tab then called SHAPE) */
+  if (p === 'drums' && S.kPg && S.kPg.drums === 'sound') S.kPg.drums = 'notes'; /* the drums' PATTERN page is gone */
   if (S.kPg && S.kPg[p] === 'top' && (p !== 'lead' || hookKind() === 'arp')) S.kPg[p] = 'notes'; /* STAGE 3: the ARP TOP page exists only on a melodic hook */
   const box = target || KNOBS_TARGET || $('#wknobs');
   box.textContent = '';
@@ -1241,17 +1252,6 @@ function drawKnobs(p, target) {
       })
     );
   /* v1.833 KIT SOUND ▸ moved into the SOUND ▾ list (one sound button per panel) */
-  /* UI audit Phase 2 (2026-12-21): the drums' PATTERN page also carries KIT SOUND as its own chip —
-     the per-piece TONE / SNAP / DECAY sheet is the drums' sound-tab content, one tap from the page
-     it belongs to instead of only inside the SOUND ▾ list */
-  if (p === 'drums') {
-    const kc = kchip('menu', '', 'KIT SOUND', () => {
-      ensureAudio();
-      kitSoundSheet();
-    });
-    kc.dataset.pg = 'sound';
-    tools.append(kc);
-  }
   if (
     p === 'lead' &&
     !(typeof hookOf === 'function' && hookOf(S.players.lead && S.players.lead.f) && hookOf(S.players.lead.f).shadow)
@@ -1803,9 +1803,8 @@ function drawKnobs(p, target) {
          were too easy to confuse): SOUND ▾ above already picks the instrument —
          this page shapes the pattern it plays. One word, one job.
          (TONE was taken: a MIX knob on keys/strings wears it.) */
-      /* UI audit Phase 2 (2026-12-21): the drums get the same three tabs as everyone — their
-         PATTERN page holds the kit's tone knobs and the KIT SOUND chip (the per-piece sheet) */
-      ...(SND_SHAPE[p] || p === 'perc' || p === 'drums' ? [['sound', 'PATTERN']] : []),
+      /* the drums have no PATTERN page (Wim, 2026-12-23): one knob stood on it, KICK PITCH, now in KIT SOUND */
+      ...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'PATTERN']] : []),
       /* v1.833 MOVE (phaser / tremolo / wah) joined PATTERN: every panel has PLAY / PATTERN / MIX */
       ['mix', 'MIX'],
       /* STAGE 3: the hook's ARP ON TOP group gets its own page (switch + six controls);
