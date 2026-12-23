@@ -382,7 +382,13 @@ function bandFitScores() {
 /* v2.095 every half step has to earn its place (Wim: "the indie vocal was pitched too high"): that song fitted your chords at 0.58 as it was and at 0.63 five half
    steps up, and went up. A voice or a guitar sounds wrong long before the notes do, and sooner going up than down. SHIFTCOST_OFF = the best fit at any price */
 let SHIFTCOST_OFF = false;
-const shiftCost = k => (SHIFTCOST_OFF ? 0 : k < 6 ? 0.04 * k : 0.025 * (12 - k)),
+const shiftCost = k => {
+    if (SHIFTCOST_OFF) return 0;
+    const up = k < 6,
+      n = up ? k : 12 - k;
+    /* past three half steps it adds up twice as fast: on real records one in six was still moved 5 or 6 down */
+    return (up ? 0.04 : 0.025) * n + 0.05 * Math.max(0, n - 3);
+  },
   bandFitShift = () => {
     const sc = bandFitScores();
     if (!sc) return 0;

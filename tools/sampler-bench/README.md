@@ -7,3 +7,4 @@ Real free records: https://github.com/librosa/data (`audio/*.hq.ogg`), converted
 - `python3 bench.py disco,indie basic|cards [card numbers] [bars]`: records the loop in real time; `lev.py` = loudness of every flip card against the clean loop;
   `notes_and_timing.py` = notes in key, cents off, where the kick lands.
 - `node cards.mjs`: how well every flip card sits on the chords, old chops against new.
+- `mkdir -p /tmp/rec/real; python3 dig.py 0,1,2 5`: real digs with the app itself, 5 per crate (needs archive.org and *.archive.org open). 2026-12-23: 117 digs, none failed; tempo as the referee on every loop with a clear pulse.

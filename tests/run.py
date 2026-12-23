@@ -3646,6 +3646,23 @@ async def full_storage_packs_the_grooves(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def crates_dig_free_music(b, url):
+    """v2.100 (64 real digs): the music crates ask only the netlabels and Jamendo and leave the read-aloud books out, SPEECH still asks everywhere; a record without a beat is passed over
+    while there are others (the shop is faked); a loop is hardly ever moved more than 3 half steps."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();stop();S.bpm=118;const o={urls:[]},f0=window.fetch,sr=22050,mk=beat=>{const x=ctx.createBuffer(1,sr*30,sr),d=x.getChannelData(0),b=60/118;for(let i=0;i<d.length;i++){const t=i/sr,u=t%b;d[i]=beat?.6*Math.exp(-u*18)*Math.sin(6.283*60*u)+.2*Math.exp(-((t+b/2)%b)*40)*(Math.random()-.5):.1*(1+Math.sin(t))*Math.sin(6.283*220*t)}return x};
+      window.fetch=async u=>{u=String(u);if(/advancedsearch/.test(u)){o.urls.push(decodeURIComponent(u));return {json:async()=>({response:{docs:['p1','p2','b1','p3','b2','p4','p5'].map(i=>({identifier:i+'_'+o.urls.length,title:i,creator:i,licenseurl:'http://creativecommons.org/licenses/by/3.0/'}))}})}}
+        if(/metadata/.test(u))return {json:async()=>({metadata:{title:'t',licenseurl:'http://creativecommons.org/licenses/by/3.0/'},files:[{name:u.split('/').pop()+'.mp3',size:2e6}]})};return {ok:true,arrayBuffer:async()=>({name:u})}};
+      const dec=ctx.decodeAudioData;ctx.decodeAudioData=(a,ok)=>{const v=mk(/b[12]_/.test(a.name));if(ok)ok(v);return Promise.resolve(v)};
+      try{let beats=0;for(let i=0;i<5;i++){const D=await digFetch(1,true);if(D&&!D.beatless)beats++}o.beats=beats;const n=o.urls.length;await digFetch(7,true);o.speech=o.urls[n]}finally{window.fetch=f0;ctx.decodeAudioData=dec}
+      o.cost=[0,3,5,7,9,10].map(k=>+shiftCost(k).toFixed(2));o.urls=[o.urls[0]];return o}''')
+    check('netlabels OR jamendo-albums' in r['urls'][0] and 'librivox' in r['urls'][0], f"music crates ask the free labels: {r['urls'][0][:300]}")
+    check('jamendo' not in r['speech'], f"SPEECH asks the whole archive: {r['speech'][:200]}")
+    check(r['beats'] == 5, f"a record with a beat comes first: {r['beats']} of 5")
+    check(r['cost'] == [0, .12, .3, .23, .08, .05], f"far shifts cost more: {r['cost']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def stab_every_two_bars(b, url):
     """v2.094 a STAB cut has HITS: EVERY BAR / EVERY 2 BARS, on the pick page and on LOOP: the second bar rests; a loop with a beat has no such row and a new record starts on every bar."""
     pg = await page(b, url)

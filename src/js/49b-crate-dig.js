@@ -10,9 +10,9 @@ const DIG_GENRES = [
     ['FUNK & SOUL', 'funk OR soul OR "p-funk" OR motown OR "rhythm and blues" OR "r&b"'],
     ['JAZZ-FUNK', 'jazz OR fusion OR "jazz funk" OR "jazz-funk" OR "soul jazz" OR "acid jazz"'],
     ['LATIN & AFRO', 'latin OR salsa OR samba OR bossa OR afrobeat OR highlife OR afro OR "latin jazz"'],
-    ['GOSPEL', 'gospel OR spiritual OR "gospel music"'],
+    ['GOSPEL', 'gospel OR "gospel music"'],
     ['STRINGS & FILM', 'orchestra OR strings OR soundtrack OR "library music" OR "easy listening" OR "film music"'],
-    ['SYNTH & ITALO', 'synth OR synthpop OR italo OR electro OR "new wave" OR synthwave OR electronic'],
+    ['SYNTH & ITALO', 'italo OR "italo disco" OR synthpop OR "synth pop" OR synthwave OR "new wave" OR electropop OR synth'],
     ['SPEECH', 'spoken OR speech OR radio OR poetry OR sermon'],
     ['CHOIR', 'choir OR choral OR chorale OR chorus OR acappella OR chant'],
     /* v1.138 two crates from other free sources (a third field names the source):
@@ -720,13 +720,23 @@ async function digLoad(id, fname, gname, title, ext) {
   return D;
 }
 /* find one fitting record in crate gi. quiet = in the background (Sgt. Groove stays silent). Returns the record, or the closest miss marked .loose */
+let DIGOPEN_OLD = false;
 async function digFetch(gi, bg) {
   const [gname, terms, src] = DIG_GENRES[gi],
     say = t => {
       if (!bg) sgtSay(t);
     },
     who = d => String(Array.isArray(d.creator) ? d.creator[0] : d.creator || '').toLowerCase();
-  let q = 'mediatype:audio AND subject:(' + terms + ') AND licenseurl:(*creativecommons* OR *publicdomain*)';
+  /* v2.100 WHERE THE MUSIC CRATES DIG (64 real digs, 2026-12-23): anyone can upload to the archive under any licence and any subject, so GOSPEL gave audiobooks and church services
+     (4 of 5), FUNK & SOUL "Has a Frog a Soul" read aloud, and DISCO a chart hit someone had marked free. The music crates now dig in the two collections where the artists and
+     their labels put the music up themselves: the netlabels and Jamendo (965 to 69,000 records a crate). SPEECH and CHOIR keep the whole archive, minus the commercial radio.
+     DIGOPEN_OLD = everywhere, as before */
+  const music = gi < DIG_MUSIC;
+  let q =
+    'mediatype:audio AND subject:(' +
+    terms +
+    ') AND licenseurl:(*creativecommons* OR *publicdomain*)' +
+    (music && !DIGOPEN_OLD ? ' AND collection:(netlabels OR jamendo-albums) AND NOT subject:(audiobook OR librivox OR podcast OR sermon OR "spoken word" OR speech)' : '');
   const find = async (sort, pg) => {
       const u =
         'https://archive.org/advancedsearch.php?q=' +
@@ -821,12 +831,14 @@ async function digFetch(gi, bg) {
               if (!D) return;
               loaded++;
               D.who = who(d);
-              if (digFits(D)) {
+              /* v2.100 a music crate wants a beat: the first six records get the chance to have one, a chord or a phrase is what is left over */
+              if (digFits(D) && !(D.beatless && music && !DIGOPEN_OLD && gi !== 5 && t < 6)) {
                 res(D);
                 return;
               }
               if (!fallback || D.score > fallback.score) fallback = D;
-              miss(D);
+              if (!D.beatless || !music) miss(D);
+              else say('Nice sound, but no beat to it. Digging on...');
             },
             e => {
               err = e;
@@ -840,7 +852,7 @@ async function digFetch(gi, bg) {
     if (hit) return hit;
   }
   if (!fallback && !loaded && err) throw err;
-  if (fallback) fallback.loose = true;
+  if (fallback) fallback.loose = !fallback.beatless;
   return fallback;
 }
 /* which part the cut takes over, heard from the cut itself: a stab or held chord is CHORDS, a phrase is the HOOK; a loop with no clear notes goes

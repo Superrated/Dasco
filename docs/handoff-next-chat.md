@@ -1,11 +1,11 @@
-# Handoff for the next agent (2026-12-23, main v2.099)
+# Handoff for the next agent (2026-12-23, main v2.100)
 
 Read in this order: `CLAUDE.md`, this file, `docs/HANDOFF.md`. Everything is pushed; no half-finished work, no open branches.
 The app is called **Groove** on screen (repo: Dasco).
 
 ## State
 
-- **main v2.099 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
+- **main v2.100 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
 - beta (/beta/) stands at the same commit and is not used for now. It has its own phone storage: grooves saved there are not in the main app
   (BACKUP there, restore here).
 
@@ -26,6 +26,7 @@ The app is called **Groove** on screen (repo: Dasco).
    v2.096 the flip cards play to the chords: `FLIP_MAKE` picks the pieces for the four bars (chord fit, kick on kick, snare on snare); check with `tools/sampler-bench/cards.mjs`. Wim: "Don't over complicate though".
    v2.099: the loop's card belongs to pattern A / B (`slotGo`, `smpView2`, 49i); B's pages now include SAMPLE IT. DERIVE / DEAL NEW B never come back empty (`pbBirthAny`; the loop
    is off while a birth listens). Grooves are stored packed (`discodasco_crate2`, lz-string, 46f-grooves.js; always go through `crateList` / `crateWrite`). LUFS display eased.
+   v2.100 after 117 real digs (`tools/sampler-bench/dig.py`): the music crates dig in the netlabels and Jamendo only (`DIGOPEN_OLD`): no audiobooks, no chart hits marked free; a beat first.
    Wim's answers: no pads, cutting on the hits maybe later, stem separation: offered a test page (Demucs in the browser, ~84 MB) to hear on his phone.
 
 1. (The old failing tests: all 30 done, v2.091. `tests/known-reds.txt` holds only six coin flips on random deals.) Some of the last 15 hid real faults:
