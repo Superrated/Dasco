@@ -150,6 +150,7 @@ function stop() {
     } catch (e) {
       quiet(e);
     }
+  smpHush(); /* v2.095 the sample loop too: it rang on to the end of its bar, and a quick new PLAY put a second one on top */
   fadeReset();
   VB = null;
   handReset();

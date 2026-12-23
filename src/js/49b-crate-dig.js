@@ -299,7 +299,7 @@ function cutFit(buf, st, bpm) {
       s0 = Math.round(st - pad - 2 * hop),
       s1 = Math.ceil(st + 8 * beat * 1.036 + pad + 2 * hop);
     if (s0 < 0 || s1 > a.length) return { st, bpm };
-    const env = onsetEnv(a, s0, s1, hop),
+    const env = TEMPO_OLD ? onsetEnv(a, s0, s1, hop) : onsetEnvAll(a, s0, s1, hop, sr),
       ix = x => Math.round((x - s0) / hop),
       at = x => {
         const i = ix(x);

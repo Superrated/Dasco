@@ -1,5 +1,6 @@
 /* ---------- v1.0 FIND LOOPS: scan the whole dug record for the 3 steadiest 2-bar stretches ----------
    A good loop has its strongest hits on the beat grid and no gaps or breakdowns inside. */
+let PHASE_W = [1, 1, 0.3];
 function findLoops() {
   if (!DIG) return [];
   if (DIG.found && DIG.foundBpm === DIG.bpm) return DIG.found;
@@ -10,7 +11,7 @@ function findLoops() {
     beat = (60 / DIG.bpm) * sr,
     N = Math.round(8 * beat);
   if (buf.length < N * 1.2) return [];
-  const E = onsetEnv(a, 0, a.length, hop),
+  const E = TEMPO_OLD ? onsetEnv(a, 0, a.length, hop) : onsetEnvAll(a, 0, a.length, hop, sr),
     F = E.length,
     bf = beat / hop,
     R = new Float32Array(Math.ceil(a.length / hop));
@@ -28,6 +29,21 @@ function findLoops() {
     }
     return m;
   };
+  /* v2.095 where the beat falls: judged over 16 beats around the stretch (one bar of syncopation fools eight), on the beats against the spots halfway */
+  const E0 = TEMPO_OLD ? null : onsetEnvAll(a, 0, a.length, hop, sr, PHASE_W),
+    pk0 = f => {
+      let m = 0;
+      for (let d = -2; d <= 2; d++) m = Math.max(m, E0[Math.round(f) + d] || 0);
+      return m;
+    },
+    phase = (f0, d) => {
+      let v = 0;
+      for (let b = -4; b < 12; b++) {
+        const f = f0 + d + b * bf;
+        if (f >= 0 && f < F) v += pk0(f);
+      }
+      return v;
+    };
   const cands = [];
   /* v1.0 fix: the beat of a record does not start at sample 0. Each stretch is first slid along (up to one beat) until its 8 beat lines
      sit on the hits; before, only two fixed positions were tried, so most real loops were missed. Stretches with no hits at all no longer count */
@@ -38,11 +54,16 @@ function findLoops() {
       bon = -1;
     for (let d = 0; d < bf; d += 2) {
       let on = 0;
-      for (let b = 0; b < 8; b++) on += pk(s0 / hop + d + b * bf);
+      if (TEMPO_OLD) for (let b = 0; b < 8; b++) on += pk(s0 / hop + d + b * bf);
+      else on = phase(s0 / hop, d);
       if (on > bon) {
         bon = on;
         bd = d;
       }
+    }
+    if (!TEMPO_OLD) {
+      bon = 0;
+      for (let b = 0; b < 8; b++) bon += pk(s0 / hop + bd + b * bf);
     }
     const s = Math.round(s0 + bd * hop),
       f0 = s / hop;
@@ -55,7 +76,7 @@ function findLoops() {
     }
     const hits = [...Array(8)].map((_, b) => pk(f0 + b * bf)),
       hm = Math.max(...hits);
-    if (hm < gmax * 0.08 || hits.filter(h => h >= hm * 0.25).length < 7) continue;
+    if (hm < gmax * 0.08 || hits.filter(h => h >= hm * 0.25).length < (TEMPO_OLD ? 7 : 4)) continue;
     const grid = on / 8 / (all / Math.max(1, cnt) + 1e-9);
     let mn = 1e9,
       mx = 0;
@@ -66,7 +87,7 @@ function findLoops() {
       mx = Math.max(mx, e);
     }
     const steady = mx > 0 ? mn / mx : 0;
-    if (steady < 0.25 || mx < 1e-6) continue;
+    if (steady < (TEMPO_OLD ? 0.25 : 0.06) || mx < 1e-6) continue;
     cands.push({ s, score: grid * (0.5 + steady) });
   }
   cands.sort((x, y) => y.score - x.score);

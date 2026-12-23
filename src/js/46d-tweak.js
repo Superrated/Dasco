@@ -407,9 +407,35 @@ function knobsFor(p) {
       pg = x => {
         K[K.length - 1].pg = x;
       };
-    sk('filter', 'FILTER', 1, v => kWord(v, KW.filt), 'sound');
+    sk(
+      'filter',
+      'FILTER',
+      1,
+      v => {
+        const ty = smpFT()[0];
+        return ty === 'highpass'
+          ? v < 0.4 ? 'full' : v < 0.6 ? 'no lows' : v < 0.8 ? 'thin' : 'only the top'
+          : ty === 'bandpass'
+            ? v < 0.35 ? 'deep' : v < 0.55 ? 'warm' : v < 0.75 ? 'telephone' : 'tinny'
+            : kWord(v, KW.filt);
+      },
+      'sound'
+    );
     sk('res', 'RES', 0.3, v => kWord(v, KW.res), 'sound');
     sk('ftype', 'TYPE', 0, () => smpFT()[1], 'sound');
+    {
+      /* v2.095 a new TYPE starts from its own open position: HIGH PASS at a full FILTER left only the hiss, BAND PASS nearly nothing */
+      const T = K[K.length - 1],
+        set0 = T.set;
+      T.set = v => {
+        const was = smpFT()[0];
+        set0(v);
+        const now = smpFT()[0];
+        if (now === was) return;
+        setKn('sample', 'filter', { lowpass: 1, bandpass: 0.6, highpass: 0.35 }[now]);
+        if (ctx) smpApply();
+      };
+    }
     sk('sweep', 'SWEEP', 0, () => smpSW()[1], 'sound');
     sk('phaser', 'PHASER', 0, v => (v < 0.02 ? 'off' : v < 0.35 ? 'soft' : v < 0.7 ? 'deep' : 'jet'), 'sound');
     sk(

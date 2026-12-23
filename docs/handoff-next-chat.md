@@ -1,11 +1,11 @@
-# Handoff for the next agent (2026-12-23, main v2.094)
+# Handoff for the next agent (2026-12-23, main v2.095)
 
 Read in this order: `CLAUDE.md`, this file, `docs/HANDOFF.md`. Everything is pushed; no half-finished work, no open branches.
 The app is called **Groove** on screen (repo: Dasco).
 
 ## State
 
-- **main v2.094 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
+- **main v2.095 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
 - beta (/beta/) stands at the same commit and is not used for now. It has its own phone storage: grooves saved there are not in the main app
   (BACKUP there, restore here).
 
@@ -21,6 +21,8 @@ The app is called **Groove** on screen (repo: Dasco).
    small text (about 70% of a tweak page is under 12px), HUM's five buttons in a row (plan told to Wim: big HUM first, tools after a take; he has not answered it yet).
    SAMPLE IT (v2.093, `49i-basics-flips.js`): tabs LOOP / FLIPS / SOUND / RHYTHM / MORE. LOOP = pitch, the loop's BPM, PLAYS (2 bars to 1 beat + PIECE), EQ CUT, TIMESTRETCH.
    FLIPS = four dealt cards (`FLIP_CARDS`, one per family), `flipBest` picks of 30 orders by chords + kick (`FLIPBEST_OFF`). The 3 cuts have PLAYS too; timing behind FIX TIMING.
+   v2.095 after a test with real records (`tools/sampler-bench/`): new tempo finder (`TEMPO_OLD`), bar line from chord changes (`HALF_BIAS`), a key shift costs
+   something per half step (`shiftCost`: a vocal went up 5 for nothing), flip cards retuned and level (`db`), VINYL SPEED takes IN KEY off, PITCH steps fit the chords, STOP stops the loop (`smpHush`).
    Wim's answers: no pads, cutting on the hits maybe later, stem separation: offered a test page (Demucs in the browser, ~84 MB) to hear on his phone.
 
 1. (The old failing tests: all 30 done, v2.091. `tests/known-reds.txt` holds only six coin flips on random deals.) Some of the last 15 hid real faults:

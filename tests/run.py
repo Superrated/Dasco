@@ -3550,7 +3550,7 @@ async def sample_basics_and_flip_cards(b, url):
           const sc=f=>{let v=0;for(let i=0;i<60;i++){const q=f();v+=flipScore([...Array(8).keys()].map(b=>q[b*4]>>2))/60}return v};o.ears=[sc(flipDeal),sc(flipBest)];
           o.names=FLIP_CARDS.filter(c=>!CHOPS.some(x=>x[0]===c[3])).length;return o}''')
         check(r['crates'] == 12, f"all crates in view: {r['crates']}")
-        check(r['pitch'] == [1, 0], f"pitch up and back: {r['pitch']}")
+        check(0 < r['pitch'][0] <= 7 and r['pitch'][1] == 0, f"pitch up to the next step that fits, and back: {r['pitch']}")
         check(r['bpm'][0] > 1.01 and r['bpm'][1], f"BPM up shortens the window, RESET is exact: {r['bpm']}")
         check(r['piece'] == [8, 16], f"two beats, piece 3: {r['piece']}")
         check(r['low'] == [True, False, True] and r['high'] < -20, f"LOW: by itself, in, cut; HIGH cuts: {r['low']} {r['high']}")
@@ -3560,6 +3560,36 @@ async def sample_basics_and_flip_cards(b, url):
         check(not r['fit'], f"{h}: every page fits [cut, under the bar]: {r['fit']}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
         await pg.close()
+
+@test
+async def sampler_reads_tempo_and_stays_close(b, url):
+    """v2.095 (Wim: "Fix all 4"; "the indie vocal was pitched too high"): a syncopated kick-snare-hats record is read at its tempo (TEMPO_OLD reads it wrong or beatless) and its first
+    cut starts on beat 1; the key match leaves a loop alone when it already fits; VINYL SPEED takes IN KEY off and gives it back; PITCH steps stay in your chords; TYPE starts open."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();stop();S.bpm=118;S.key=5;S.scale='dorian';applyScale();S.slots=[0,6,0,3];const o={},sr=32000,bpm=136,T=26,st=60/bpm/4,x=new Float32Array(sr*T);
+      let sd0=9;const rnd=()=>(sd0=(sd0*16807)%2147483647)/2147483647*2-1;const add=(t,d,f)=>{const i0=Math.round(t*sr);for(let i=0;i<d*sr&&i0+i<x.length;i++)x[i0+i]+=f(i/sr)};
+      const root=[45,50,43,41];let n=0;for(let t=.8;t<T-.3;t+=st,n++){const p=n%16,m=root[(n>>4)%4],hz=k=>440*Math.pow(2,(k-69)/12);
+        if('k..k..k...k.....'[p]==='k')add(t,.2,q=>.6*Math.exp(-q*16)*Math.sin(6.283*(50*q+3*(1-Math.exp(-q*40)))));
+        if(p===4||p===12)add(t,.2,q=>.35*Math.exp(-q*22)*(rnd()*.7+Math.sin(6.283*190*q)));if(p%2===0)add(t,.05,q=>.08*Math.exp(-q*60)*rnd());
+        if('b..b..b...b..bb.'[p]==='b')add(t,.16,q=>.2*Math.exp(-q*6)*Math.sin(6.283*hz(m)*q));if(p===0||p===6)[12,15,19].forEach(k=>add(t,.25,q=>.05*Math.exp(-q*5)*Math.sin(6.283*hz(m+k)*q)))}
+      const B=ctx.createBuffer(1,x.length,sr);B.copyToChannel(x,0);const go=old=>{TEMPO_OLD=old;DIG={buf:B,title:'t',id:'x'+old,genre:'FUNK & SOUL',credit:{artist:'a',title:'t',url:'u'}};digAnalyse(DIG);return [DIG.bpm,DIG.beatless]};
+      o.old=go(true);o.now=go(false);const c=digCands()[0];o.kind=c.kind;const bt=60/bpm;const q=((c.s/sr-.8)/bt)%4;o.off=Math.round(Math.min(q,4-q)*bt*1000);
+      /* a loop of the band's own notes, with one that would fit a hair better far up */
+      const L=new Float32Array(Math.round(480/S.bpm*sr));[60,63,65,67,70,72].forEach(k=>{for(let i=0;i<L.length;i++)L[i]+=.1*Math.sin(6.283*440*Math.pow(2,(k-69)/12)*i/sr)});
+      smpSet(L,L.slice(),sr,S.bpm,null);SMP.bars=2;S.smpKey=true;S.smpKeep=true;S.kn.sample={};bandFitScores();o.shift=smpSemi();const big=SMP._fit.sc.slice();SMP._fit.sc=big.map((v,k)=>k===5?big[0]+.05:k?big[0]-.3:v);o.close=bandFitShift();
+      SMP._fit.sc=big.map((v,k)=>k===5?big[0]+.5:v);o.far=bandFitShift();SMP._fit=null;
+      goStep(WALK.indexOf('sample'));S.smp.on=true;S.smpView='play';S.smpPage='basic';drawKnobs('sample');const btn=t=>[...document.querySelectorAll('#wknobs button')].find(x=>x.offsetParent&&x.textContent.startsWith(t));
+      const steps=[];for(let i=0;i<9;i++){btn('+').click();steps.push(Math.round(smpK('pitch',.5)*24-12))}o.steps=steps;o.fits=steps.every(pitchFits);S.kn.sample={};drawKnobs('sample');
+      btn('TIMESTRETCH').click();o.vinyl=[S.smpKey,smpKeep(),!!btn('VINYL SPEED')];btn('VINYL SPEED').click();o.back=[S.smpKey,smpKeep()];
+      const K=knobsFor('sample').find(k=>k.l==='TYPE');K.set(.9);o.hp=[smpFT()[0],smpK('filter',1)];K.set(0);o.lp=[smpFT()[0],smpK('filter',1)];
+      return o}''')
+    check(abs(r['now'][0] / 136 - 1) < .02 or abs(r['now'][0] / 68 - 1) < .02, f"136 BPM read: {r['now']} (old way: {r['old']})")
+    check(not r['now'][1] and r['kind'] == 'loop' and r['off'] <= 40, f"a loop from beat 1 ({r['off']} ms off): {r}")
+    check(r['shift'] == 0 and r['close'] == 0 and r['far'] == 5, f"a small gain is not worth five half steps, a big one is: {r['shift']} {r['close']} {r['far']}")
+    check(r['fits'] and r['steps'][-1] == 12 and len(set(r['steps'])) < 12, f"PITCH steps stay in the chords: {r['steps']}")
+    check(r['vinyl'] == [False, False, True] and r['back'] == [True, True], f"VINYL SPEED takes IN KEY off, the stretch brings it back: {r['vinyl']} {r['back']}")
+    check(r['hp'] == ['highpass', .35] and r['lp'] == ['lowpass', 1], f"TYPE starts open: {r['hp']} {r['lp']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
 async def stab_every_two_bars(b, url):

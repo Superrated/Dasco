@@ -129,7 +129,8 @@ const CHOP_PICK = [
 ];
 /* WHEN the chop plays: all the time, or only at the turn (the last 2 bars of every 8). On records the stutter edit is punctuation: the loop runs untouched and the chop marks the end of the phrase */
 const chopTurn = () => !!(S.kn && S.kn.sample && S.kn.sample.chopTurn),
-  chopNow = () => !chopTurn() || Math.floor((S.abs || 0) / 32) % 4 === 3;
+  /* 1: the last 2 bars of every 8. 2 (flip cards): only the last bar */
+  chopNow = s => !chopTurn() || (Math.floor((S.abs || 0) / 32) % 4 === 3 && (S.kn.sample.chopTurn !== 2 || s == null || s >= 16));
 const CHOP_OLD = 17; /* how many chops the old CHOP knob stepped through */
 const chopIdx = () => {
     const n = S.kn && S.kn.sample && S.kn.sample.chopN;
@@ -284,7 +285,8 @@ function smpApply() {
   if (!M.smpIn) return;
   const t = ctx.currentTime,
     ft = smpFT()[0],
-    q = 0.7 + smpK('res', 0.3) * 14;
+    /* v2.095 RES: gentle in the first half, ringing only at the top (the middle of the knob already whistled under a SWEEP) */
+    q = 0.7 + Math.pow(smpK('res', 0.3), 1.6) * 10;
   let hz = 80 * Math.pow(2, smpK('filter', 1) * 8);
   if (ft === 'highpass') hz = Math.max(30, hz / 16);
   [M.smpF1, M.smpF2].forEach((f, i) => {
@@ -392,7 +394,8 @@ function smpApply() {
     const v = smpK('phaser', 0);
     M.smpPhW.gain.setTargetAtTime(v * 0.9 * (v < 0.35 ? 1 : v < 0.7 ? 0.8 : 0.55), t, 0.03);
   }
-  M.smpOut.gain.setTargetAtTime(1.15 * Math.pow(10, ((smpK('level', 0.6) - 0.6) * 30) / 20), t, 0.03);
+  /* cardDb: a flip card's own make-up, so every card is about as loud as the clean loop */
+  M.smpOut.gain.setTargetAtTime(1.15 * Math.pow(10, ((smpK('level', 0.6) - 0.6) * 30 + smpK('cardDb', 0)) / 20), t, 0.03);
 }
 
 /* record 2 bars of the band, starting on the next bar */
@@ -605,7 +608,7 @@ function smpSweep(x) {
     per = sw * (60 / S.bpm) * (1 - f0),
     top = Math.min(20000, 80 * Math.pow(2, smpK('filter', 1) * 8)),
     dep =
-      ft === 'lowpass' ? Math.min(5400, Math.max(1200, 1200 * Math.log2(top / 200))) : ft === 'highpass' ? 3600 : 3000,
+      ft === 'lowpass' ? Math.min(5400, Math.max(1200, 1200 * Math.log2(top / 300))) : ft === 'highpass' ? 3600 : 3000,
     N = shp === 'steps' ? 128 : 64,
     sh = SW_SHAPE[shp] || SW_SHAPE.wave,
     c = new Float32Array(N);
@@ -621,6 +624,23 @@ function smpSweep(x) {
       quiet(e);
     }
   });
+}
+/* v2.095 the piece of the loop that is sounding: it ends when a new piece starts (a flip card tapped halfway the bar), at a rest, and on STOP */
+let smpCur = null;
+function smpHush(t) {
+  const c = smpCur;
+  smpCur = null;
+  if (!c || !ctx) return;
+  t = Math.max(t || 0, ctx.currentTime);
+  if (c.end < t + 0.006) return;
+  try {
+    c.g.gain.cancelScheduledValues(t);
+    c.g.gain.setValueAtTime(t < c.t + 0.002 ? 0 : 1, t);
+    c.g.gain.linearRampToValueAtTime(0, t + 0.005);
+    c.src.stop(t + 0.01);
+  } catch (e) {
+    quiet(e);
+  }
 }
 function smpStep(x) {
   if (!S.smp.on || !SMP) return;
@@ -675,9 +695,10 @@ function smpStep(x) {
   /* v2.094 STAB every 2 bars (Wim): the second bar rests */
   if (s >= 16 && smpEvery2()) {
     S.smpRun = 0;
+    smpHush(x.t);
     return;
   }
-  const cn = chopNow(),
+  const cn = chopNow(s),
     ord = cn ? CHOPS[chopIdx()][1]() : CHOPS[0][1](),
     rev = cn && chopRev(),
     LN = smpLen(),
@@ -685,6 +706,7 @@ function smpStep(x) {
     Q = i => (ord[i] < 0 ? -1 : (ST + (ord[i] % LN)) % 32);
   if (ord[s] < 0) {
     S.smpRun = 0;
+    smpHush(x.t);
     return;
   }
   const semi = smpSemi() + (cn && CHOPS[chopIdx()][0] === 'flip' ? flipSemi(s) : 0),
@@ -721,6 +743,8 @@ function smpStep(x) {
   src.connect(g).connect(M.smpIn);
   src.start(x.t, Math.max(0, off), dur * rate + 0.01);
   src.stop(x.t + dur + 0.02);
+  smpHush(x.t);
+  smpCur = { src, g, t: x.t, end: x.t + dur };
   /* v0.214: the loop's pump is triggered by the kick itself (see pumpAt), the same sidechain as the band */
 }
 /* v0.190: the BAND knob decides what plays with the loop (default: the whole band, on top) */

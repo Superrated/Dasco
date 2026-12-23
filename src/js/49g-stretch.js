@@ -44,10 +44,13 @@ function ssRender(chans, sr, ratio, plan, formant, timed) {
 
 /* ---------- SAMPLE IT: KEEP PITCH loops in the groove's key, stretched to the groove's tempo ---------- */
 function smpSSGet(rev, semi) {
-  if (!SMP || !ssOk() || !smpKeep()) return null;
+  if (!SMP || !ssOk()) return null;
+  /* v2.095 VINYL SPEED with a PITCH (or an old groove's IN KEY) on it: rendered too, the turntable's own pitch included. It used to be played in quarter-note
+     pieces at another speed, and the hits inside each piece came early or late (up to 90 ms) */
+  if (!smpKeep() && Math.abs(semi) < 0.05) return null;
   const src = SMP.buf,
     want = smpSpan(),
-    sm = Math.round(semi * 20) / 20 /* 5 cents (was a quarter semitone): the tuning pull of FIT TO THE CHORDS is in 10-cent steps */,
+    sm = Math.round((semi + (smpKeep() ? 0 : 12 * Math.log2(src.duration / want))) * 20) / 20 /* 5 cents (was a quarter semitone): the tuning pull of FIT TO THE CHORDS is in 10-cent steps */,
     key = want.toFixed(3) + '|' + sm;
   if (!SMP.ss || SMP.ss.src !== src) SMP.ss = { src, m: new Map() };
   const hit = SMP.ss.m.get(key);

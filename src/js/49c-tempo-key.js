@@ -23,7 +23,119 @@ function onsetEnv(a, s0, s1, hop) {
   }
   return env;
 }
+/* onset strength over the whole range: three bands, each against its own loudness, so a snare or a piano counts as well as a kick */
+function onsetEnvAll(a, s0, s1, hop, sr, W) {
+  W = W || [1, 0.8, 0.7];
+  const n = Math.max(0, Math.floor((s1 - s0) / hop)),
+    E = [new Float32Array(n), new Float32Array(n), new Float32Array(n)],
+    k1 = 1 - Math.exp((-2 * Math.PI * 150) / sr),
+    k2 = 1 - Math.exp((-2 * Math.PI * 1500) / sr);
+  let l1 = 0,
+    l2 = 0,
+    m1 = 0;
+  for (let f = 0, i = s0; f < n; f++) {
+    let x = 0,
+      y = 0,
+      z = 0;
+    for (let j = 0; j < hop; j++, i++) {
+      const v = a[i];
+      l1 += k1 * (v - l1);
+      l2 += k1 * (l1 - l2);
+      m1 += k2 * (v - m1);
+      const m = m1 - l1,
+        h = v - m1;
+      x += l2 * l2;
+      y += m * m;
+      z += h * h;
+    }
+    E[0][f] = Math.sqrt(x / hop);
+    E[1][f] = Math.sqrt(y / hop);
+    E[2][f] = Math.sqrt(z / hop);
+  }
+  const out = new Float32Array(n);
+  E.forEach((e, b) => {
+    let mean = 0;
+    for (let f = 0; f < n; f++) mean += e[f];
+    mean = mean / Math.max(1, n) + 1e-6;
+    const back = Math.max(3, Math.round((0.03 * sr) / hop)),
+      v = new Float32Array(n);
+    for (let f = 0; f < n; f++) {
+      v[f] = Math.log(1 + (3 * e[f]) / mean);
+      let p = 0;
+      for (let k = 1; k <= back; k++) if (f - k >= 0) p = Math.max(p, v[f - k]);
+      if (f >= back && v[f] > p) out[f] += (v[f] - p) * W[b];
+    }
+  });
+  return out;
+}
+/* v2.095 THE TEMPO FINDER, new (Wim: "Fix all 4"): the old one listened to the kick only and took one and two beats back, so a jazz trio at 129 read as 86 and drum and
+   bass at 136 as 90, and the dig then said "no steady beat". This one hears the whole range and asks 1, 2, 4 and 8 beats back: 85 of 85 test records right
+   (old: 49). TEMPO_OLD = the old way. conf: how steadily the pulse comes back, times 10 (a band 2.4 to 9, strings 0.7, speech 1.1). */
+let TEMPO_OLD = false;
 function detectBpm(buf) {
+  if (TEMPO_OLD) {
+    const r = detectBpmOld(buf);
+    detectBpm.conf = detectBpmOld.conf;
+    return r;
+  }
+  const sr = buf.sampleRate,
+    a = buf.getChannelData(0),
+    hop = Math.round(sr * 0.01),
+    fr = sr / hop,
+    s0 = Math.floor(Math.max(0, a.length / 2 - 15 * sr)),
+    s1 = Math.min(a.length, s0 + 30 * sr),
+    env = onsetEnvAll(a, s0, s1, hop, sr),
+    n = env.length;
+  let mean = 0;
+  for (let i = 0; i < n; i++) mean += env[i];
+  mean /= Math.max(1, n);
+  /* spread each hit over a few hundredths, so a band that breathes still lines up with itself */
+  const e = new Float32Array(n);
+  for (let i = 0; i < n; i++) e[i] = 0.25 * (env[i - 1] || 0) + 0.5 * env[i] + 0.25 * (env[i + 1] || 0) - mean;
+  const M = Math.min(Math.floor(n * 0.6), Math.ceil(16 * 0.8 * fr)),
+    ac = new Float32Array(M + 2);
+  for (let l = 0; l <= M; l++) {
+    let c = 0;
+    for (let i = 0; i + l < n; i++) c += e[i] * e[i + l];
+    ac[l] = c / (n - l);
+  }
+  const z = ac[0] || 1,
+    at = (x, w) => {
+      let m = -1;
+      for (let k = Math.max(0, Math.floor(x - w)); k <= Math.ceil(x + w); k++) if (k <= M) m = Math.max(m, ac[k] / z);
+      return m > -1 ? m : 0;
+    },
+    score = b => {
+      const L = (60 / b) * fr;
+      return (at(L, 0.5) + at(2 * L, 1) + 1.4 * at(4 * L, 1.5) + 0.8 * at(8 * L, 2) + 0.5 * at(L / 2, 0.5)) / 4.7;
+    },
+    prior = b => Math.exp(-0.5 * Math.pow(Math.log2(b / 112) / 0.75, 2));
+  let best = -9,
+    bpm = 120,
+    raw = 0;
+  for (let b = 75; b <= 165; b += 0.5) {
+    const s = score(b);
+    if (s * prior(b) > best) {
+      best = s * prior(b);
+      bpm = b;
+      raw = s;
+    }
+  }
+  /* to a tenth: over eight and sixteen beats a small error shows */
+  let fb = bpm,
+    fv = -9;
+  for (let b = bpm - 1.2; b <= bpm + 1.21; b += 0.1) {
+    const L = (60 / b) * fr,
+      lin = x => { const k = Math.floor(x), u = x - k; return k + 1 <= M ? (ac[k] * (1 - u) + ac[k + 1] * u) / z : 0; },
+      v = lin(4 * L) + lin(8 * L) + 0.7 * lin(16 * L);
+    if (v > fv) { fv = v; fb = b; }
+  }
+  bpm = Math.round(fb * 10) / 10;
+  detectBpm.conf = raw * 10;
+  const far = x => Math.abs(Math.log(x / S.bpm)) + (detectBpm.old && x > 132 ? 0.22 : 0);
+  return [bpm, bpm * 2, bpm / 2].sort((x, y) => far(x) - far(y))[0];
+}
+function detectBpmOld(buf) {
   const sr = buf.sampleRate,
     a = buf.getChannelData(0),
     hop = Math.round(sr * 0.01),
@@ -65,7 +177,7 @@ function detectBpm(buf) {
       n = 0;
     for (let i = 0; i + lag + 1 < env.length; i += 2, n++)
       c += env[i] * Math.max(env[Math.floor(i + lag)], env[Math.ceil(i + lag)]);
-    detectBpm.conf = sum > 0 ? c / Math.max(1, n) / (sum / cnt) : 0;
+    detectBpmOld.conf = sum > 0 ? c / Math.max(1, n) / (sum / cnt) : 0;
   }
   /* v1.148 old records (78s, jazz, gospel, film strings, anything before 1965) are more likely 75 BPM than 150: a fast reading counts as further away */
   const far = x => Math.abs(Math.log(x / S.bpm)) + (detectBpm.old && x > 132 ? 0.22 : 0);
@@ -148,6 +260,7 @@ function detectKey(a, sr, s0, s1) {
 }
 /* v1.0 BEAT 1: a cut that starts on a beat can still start on beat 2, 3 or 4. The bar line is where the harmony changes and the low end hits hardest:
    try the four possible starts and keep the one whose two bar lines show the biggest change of notes plus the strongest low hit */
+let HALF_BIAS = 1.07;
 function downbeatShift(buf, st, beat) {
   const a = buf.getChannelData(0),
     sr = buf.sampleRate,
@@ -166,19 +279,23 @@ function downbeatShift(buf, st, beat) {
     for (let i = 0; i < 12; i++) d += Math.abs(x[i] / (sx + 1e-9) - y[i] / (sy + 1e-9));
     return d;
   };
-  for (let k = 0; k < 4; k++) {
+  /* v2.095 half beats too: when the music hits hardest between the beats (funk, latin), the chord change tells where the bar really starts */
+  for (let k = 0; k < 4; k += TEMPO_OLD ? 1 : 0.5) {
     const s = Math.round(st + k * beat);
     if (s + N > a.length) break;
-    let sc = 0;
-    for (const j of [0, 4]) {
+    let sc = 0,
+      nj = 0;
+    for (const j of TEMPO_OLD ? [0, 4] : [-8, -4, 0, 4, 8, 12]) {
       const t = Math.round(s + j * beat);
-      if (t - beat < 0) continue;
+      if (t - beat < 0 || t + beat > a.length) continue;
+      nj++;
       sc += dist(chromaOf(a, sr, t - beat, t), chromaOf(a, sr, t, t + beat));
       const e = onsetEnv(a, Math.max(0, t - hop * 6), Math.min(a.length, t + hop * 10), hop),
         all = onsetEnv(a, Math.max(0, t - Math.round(beat * 2)), Math.min(a.length, t + Math.round(beat * 2)), hop);
       sc += (0.5 * Math.max(0, ...e)) / Math.max(1e-9, ...all);
     }
-    if (sc > best * 1.08) {
+    if (!TEMPO_OLD) sc /= Math.max(1, nj);
+    if (sc > best * (k % 1 ? HALF_BIAS : 1.08)) {
       best = sc;
       bk = k;
     }
@@ -262,10 +379,25 @@ function bandFitScores() {
   SMP._fit = { sig, ch: SMP._ch, sc };
   return sc;
 }
-const bandFitShift = () => {
-  const sc = bandFitScores();
-  return sc ? sc.indexOf(Math.max(...sc)) : 0;
-};
+/* v2.095 every half step has to earn its place (Wim: "the indie vocal was pitched too high"): that song fitted your chords at 0.58 as it was and at 0.63 five half
+   steps up, and went up. A voice or a guitar sounds wrong long before the notes do, and sooner going up than down. SHIFTCOST_OFF = the best fit at any price */
+let SHIFTCOST_OFF = false;
+const shiftCost = k => (SHIFTCOST_OFF ? 0 : k < 6 ? 0.04 * k : 0.025 * (12 - k)),
+  bandFitShift = () => {
+    const sc = bandFitScores();
+    if (!sc) return 0;
+    let b = 0;
+    for (let k = 1; k < 12; k++) if (sc[k] - shiftCost(k) > sc[b] - shiftCost(b)) b = k;
+    return b;
+  },
+  /* the PITCH steps that still fit your chords while IN KEY is on: a whole octave always, the rest when they fit nearly as well as the best */
+  pitchFits = st => {
+    if (st % 12 === 0) return true;
+    const sc = bandFitScores();
+    if (!sc) return true;
+    const k = (((bandFitShift() + st) % 12) + 12) % 12;
+    return sc[k] >= Math.max(...sc) - 0.22;
+  };
 function smpSemi() {
   let s = Math.round(smpK('pitch', 0.5) * 24 - 12);
   if (SMP && S.smpKey !== false && (!FITKEY_OLD || SMP.kroot != null)) {
