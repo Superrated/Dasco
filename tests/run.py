@@ -3082,6 +3082,29 @@ async def hum_screen_takes_and_edit(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def low_end_and_fm_edge_switch_live(b, url):
+    """SOUND TEN 1, 2, 5: the TODAY items move the running desk (kick shelf, bass compressor and level, FM patches), leave nothing behind,
+    and a desk built with a flag on equals one switched to it."""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();tnResetAB();await w(400);
+      const near=v=>Math.round(v*100)/100,look=()=>[M.kickLo.gain.value,M.bassOut.gain.value,M.bassCp.threshold.value,M.bassCp.ratio.value,M.master.gain.value].map(near).concat(HOOK2.dxstrings.rg||0,TRIM.keys.fmep,vapolyP().kfmep.cut);
+      const settle=async()=>{let p='';for(let k=0;k<40;k++){await w(100);const q=JSON.stringify(look());if(q===p&&k>4)break;p=q}return look()};
+      const o={now:await settle()};
+      touchSide({only:'ksub'},true);o.ksub=await settle();tnResetAB();
+      touchSide({only:'bwgt'},true);o.bwgt=await settle();
+      resetAudio(true,true);o.built=await settle();tnResetAB();
+      touchSide({only:'fmedge'},false);o.fm=await settle();tnResetAB();o.back=await settle();
+      o.items=['ksub-f172-live','bwgt-f173-italo','bwgt-f159-french','fmedge-f166-live'].filter(i=>TODAY_NOW.includes(i)).join();return o}""")
+    n = r['now']
+    diff = lambda k: [i for i in range(8) if r[k][i] != n[i]]
+    check(diff('ksub') == [0] and r['ksub'][0] == -7 and n[0] == -4, f"kick sub alone: {r}")
+    check(diff('bwgt') == [1, 2, 3, 4] and r['bwgt'][2:4] == [-17, 3] and n[2:4] == [-20, 4], f"bass weight alone, loudness matched: {r}")
+    check(r['built'] == r['bwgt'], f"a desk built with the flag: {r}")
+    check(diff('fm') == [5, 6, 7], f"FM patches alone: {r}")
+    check(r['back'] == n and r['items'] == 'fmedge-f166-live', f"back to shipped, the level pair off and parked: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def ios_audio_session_hands_back_for_the_mic(b, url):
     """v1.821 iOS: the engine takes the playback session at start (Safari's ambient session is muted by the
     Ring/Silent switch); micStart hands it back ('auto') before asking for the mic — holding 'playback'

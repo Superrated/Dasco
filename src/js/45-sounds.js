@@ -504,10 +504,40 @@ function hookEcho() {
    note sounds with a sour twin (the curve is steep there: .52 = 10 cents, .55 = 213). Now .521 = +12 cents, a normal analog
    detune. VAPOLY_OLD = as before; TODAY kind 'vapoly', live (a cfg override of the patch). */
 let VAPOLY_OLD = false;
-const vapolyP = () => ({ kvapoly: { h: VAPOLY_OLD ? 0.53 : 0.521 } });
+const vapolyP = () => ({ kvapoly: { h: VAPOLY_OLD ? 0.53 : 0.521 }, ...FMEDGE[FMEDGE_OLD ? 'was' : 'now'].keys });
 function vapolySet(v) {
   VAPOLY_OLD = !v;
   if (MI) MI.port.postMessage({ ev: 'cfg', leadP: vapolyP() });
+}
+/* FM EDGE (SOUND TEN 5, 2026-12-23, docs/handoffs/sound-ten.md). All 114 sounds measured again, solo, for their 2-5 kHz share: the note
+   "every FM sound is hot" was out of date (the FM strings layer and the basses are clean since v1.786). In the patches themselves, no filter
+   on top: the PHASER E.PIANO gets a smaller FM index that shrinks up the keyboard (rt) and a lower filter; the DX hook sounds lose modulation
+   per octave above middle C (rg), so the top stops turning to glass while the body stays (a ceiling, rc, took the body and left the edge).
+   DIRTY CLAV stays: its bite is the drive (char), which is the point of it. FMEDGE_OLD = as it was. */
+let FMEDGE_OLD = false;
+const FMEDGE = {
+  now: {
+    keys: { kfmep: { t: 0.39, tE: 0.4, cut: 7.5, rt: 0.8 } },
+    trim: -8.1,
+    lead: { dxstrings: { rg: 0.7 }, dxfullstr: { rg: 0.7 }, dxepiano: { rg: 0.5 } }
+  },
+  was: {
+    keys: { kfmep: { t: 0.42, tE: 0.45, cut: 10, rt: 0 } },
+    trim: -7.6,
+    lead: { dxstrings: { rg: 0 }, dxfullstr: { rg: 0 }, dxepiano: { rg: 0 } }
+  }
+};
+function fmEdgeApply() {
+  const v = FMEDGE[FMEDGE_OLD ? 'was' : 'now'];
+  for (const id in v.lead) Object.assign(HOOK2[id], v.lead[id]);
+  TRIM.keys.fmep = v.trim; /* level matched */
+}
+fmEdgeApply();
+function fmEdgeSet(on) {
+  if (FMEDGE_OLD === !on) return;
+  FMEDGE_OLD = !on;
+  fmEdgeApply();
+  if (MI) miCfg();
 }
 /* KEYS LOUDER (Wim 2026-12-19 21:56, after the chords batch 2 items: "keys too silent in the mix. Cant really judge
    anything"): the chords +4 dB on their channel (M.BG.keys 0.69 had come down 2.5 dB in v1.333/401, before KEYS UP moved

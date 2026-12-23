@@ -163,6 +163,13 @@ function tnProgh(x, on) {
 }
 /* TOUCH: one side of a touch item. x.only = 'vel' (velocity moves the tone) | 'var' (per-note variation) | none = both */
 function touchSide(x, on) {
+  if (x.only === 'ksub' || x.only === 'bwgt') {
+    if (x.only === 'ksub') KSUB_OLD = !on;
+    else BWGT_OLD = !on;
+    lowApply();
+    return;
+  }
+  if (x.only === 'fmedge') return fmEdgeSet(on);
   if (x.only === 'body' || x.only === 'gdown') {
     if (x.only === 'body') BODY_OFF = !on;
     else {
@@ -176,6 +183,9 @@ function touchSide(x, on) {
   touchReset();
 }
 function tnResetAB() {
+  KSUB_OLD = BWGT_OLD = true; /* SOUND TEN 1 + 2 (40-audio.js): the kick's sub and the bass's weight; parked by Wim 2026-12-23, off */
+  lowApply();
+  fmEdgeSet(true); /* SOUND TEN 5 (45-sounds.js FMEDGE_OLD): the FM sounds' glassy top; waits for Wim's ear (fmedge-*) */
   BODY_OFF = false; /* BASS BODY (43b-touch.js): the bass's own overtones; beta, waits for Wim's ear (body-*) */
   GDOWN_OFF = false;
   if (typeof gdApply === 'function') gdApply(); /* GUITAR DOWN (43b-touch.js): the guitar less bright; beta, waits for Wim's ear (gdown-*) */

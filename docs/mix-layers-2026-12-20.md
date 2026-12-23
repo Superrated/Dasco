@@ -91,3 +91,7 @@ Sources (read 2026-12-23):
 - [D] https://stealifysounds.com/blogs/news/in-depth-mixdown-levels-for-edm (search excerpt only; absolute ranges turned into offsets by us)
 - [E] De Man et al., ISMIR 2014, https://archives.ismir.net/ismir2014/paper/000293.pdf
 - [F] `docs/mix-corpus-2026-12-18.md`
+
+**Trap (2026-12-23):** `render.py` is not repeatable for the bass: the worklet starts each note's phase with its own `Math.random`, so one groove's bass
+stem moves up to 2.5 LU between two renders of the SAME build (sd up to 1.0 over five). Compare medians of 20 grooves, or put a seeded `Math.random` in front of
+`class BassStrings` in both builds' dist (then two builds agree within 0.1-0.3).

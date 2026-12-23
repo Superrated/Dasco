@@ -1,4 +1,4 @@
-# SOUND TEN — ten ways to improve the sound (lane file, queued 2026-12-20, not started)
+# SOUND TEN — ten ways to improve the sound (lane file, queued 2026-12-20; 5 on main, 1 and 2 built but off, 2026-12-23)
 
 Wim 2026-12-20 23:42: "wrap this up in an item for the roadmap to build". Ten sound improvements, each grounded in a
 measurement or a note of Wim's. Nothing is built yet. Every stage: a flag for the old side, `tnResetAB()` resets it, a
@@ -9,12 +9,12 @@ the scorecard must stay identical (`scorecard.py vs origin/beta`); stages 3 and 
 
 ## NEXT CHAT STARTS HERE
 
-**PARKED by Wim, 2026-12-23: "drop the level adjustments for now".** Stages 1, 2 and 4 (kick sub, bass weight, guitar level) and any other layer level wait
-until he brings them up. The reference levels stay in `docs/mix-layers-2026-12-20.md`.
+**1, 2 and 4 are PARKED by Wim, 2026-12-23 19:59: "drop the level adjustments for now".** They wait until he brings them up.
+1 and 2 were being built in another chat at that moment: they are in the code, measured, and OFF (`KSUB_OLD = BWGT_OLD = true`, 40-audio.js), so
+nothing sounds different. Items `ksub-f172-live`, `bwgt-f173-italo`, `bwgt-f159-french` are defined and parked. If he asks: render those three.
+5 (FM edge) is a tone change, on main since 2026-12-23, waits for his ear: `fmedge-f166-live`, blind in the chat (CLAUDE.md).
+The reference levels are in `docs/mix-layers-2026-12-20.md`.
 
-Build in this order (the biggest measured gaps first): 1, 2, 5, then ask Wim. Read `docs/mix-corpus-2026-12-18.md`
-(the whole-mix targets), `docs/mix-layers-2026-12-20.md` (where each layer sits), `docs/patch-audit.md` +
-`docs/patch-assessment.md` (the sound defects), `docs/engine-map.md` (where each stage lives).
 
 ## The ten
 
@@ -34,5 +34,17 @@ Build in this order (the biggest measured gaps first): 1, 2, 5, then ask Wim. Re
 Notes: 7 and 10 are not A/B stages (one trim; a feature with its own spec). 9 is the most taste-driven: build it last.
 2 and 3 both touch the bass: never in the same TODAY item.
 
-## Done
-(nothing yet)
+## Done (2026-12-23, by meter; the ear decides). 1 and 2 are OFF
+
+Measured on the 20 frozen grooves, before -> after (records in brackets), loudness the same on both sides (-10.3 LUFS):
+
+- **1 KICK SUB** (`KSUB_OLD`, 40-audio.js): `kickLo` -4 -> -7 dB under 55 Hz. Per layer all the extra sub was the kick's (bass 10 dB under it there).
+- **2 BASS WEIGHT** (`BWGT_OLD`): bass compressor -20 dB 4:1 -> -17 dB 3:1, level after it +0.8 dB, master -0.4 dB. Together with 1: bass share
+  0.24 -> 0.31 (0.46), drums 0.56 -> 0.49 (0.40), 60-120 Hz -2.7 -> -2.2, 120-250 Hz -3.4 -> -2.9, bass vs drums -3.0 -> -1.2 dB (leaves its
+  baseline band on purpose). +1.5 dB gave share 0.41 but put the bass over the drums (+0.5): too far.
+  20-60 Hz stays at +1.0: the bass's own low notes (F1-E2 = 44-82 Hz) fill what the kick gave up.
+- **5 FM EDGE** (`FMEDGE_OLD`, 45-sounds.js): all 114 sounds re-measured solo. The audit's "every FM family" is out of date: bass and strings FM
+  are clean. 2-5 kHz share, was -> now: FM STRINGS 0.14 -> 0.09, FM FULL STRINGS 0.08 -> 0.05, FM E.PIANO 0.11 -> 0.10, PHASER E.PIANO 0.14 -> 0.08.
+  `rg` (less modulation per octave) works; `rc` (a ceiling) made FM STRINGS worse (0.19 -> 0.38): it eats the body. DIRTY CLAV left alone: its
+  edge is its drive. FUNK CLAV / CLAV PHASE (0.24 / 0.30) are no FM any more but a string model with a wah: their bite is the wah. Hot and not
+  FM: PIZZ strings 0.42.

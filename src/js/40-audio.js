@@ -40,8 +40,49 @@ const biteFor = () => BASS_BITE * (BITE_SND[sndId('bass')] ?? 1);
    (60-120) 4.7 dB under it (records: 60-120 loudest, the sub 1 dB under), 120-250 5.8 dB thin, 250 Hz-1 kHz ~3 dB thick, the top
    octave ~2.5 dB bright, the sides 0.21 wide at 1-4 kHz (records 0.14). Offsets in dB on the existing stages. Steered toward the records,
    not onto them. Shipped (Wim, blind, strong in all three worlds, 2026-12-19); the old mix and its A/B (mixcSet) are gone. */
-const MIXC = { bassShelf: 2.5, sub: -2.5, loMid: -1, mid: 0, pres: 0.5, top: -1, kickLo: -4, bass: 2.5, bassLM: 1.5, warm: 3, side: -1.5, trim: -1.6 };
-const mixc = k => ((typeof window !== 'undefined' && window.MIXC_TRY && k in window.MIXC_TRY) ? window.MIXC_TRY[k] : MIXC[k]);
+const MIXC = {
+  bassShelf: 2.5,
+  sub: -2.5,
+  loMid: -1,
+  mid: 0,
+  pres: 0.5,
+  top: -1,
+  kickLo: -7,
+  bass: 3.3,
+  bassThr: -17,
+  bassRat: 3,
+  bassLM: 1.5,
+  warm: 3,
+  side: -1.5,
+  trim: -2
+};
+/* SOUND TEN 1 and 2 (2026-12-23, docs/handoffs/sound-ten.md). Measured per layer: all of the extra 20-60 Hz was the KICK's (the bass 10 dB
+   under it), all of the missing 60-250 Hz the BASS's.
+   KICK SUB: its shelf under 55 Hz -4 -> -7 dB. KSUB_OLD = as it was.
+   BASS WEIGHT: its compressor held every note to one size and ate what was put in, so it lets go a little (-20 dB 4:1 -> -17 dB 3:1) and
+   the level after it is +0.8 dB; the master comes down 0.4 dB so both sides are as loud. BWGT_OLD = as it was. */
+/* BOTH OFF (true = as it was): Wim parked the level adjustments on 2026-12-23, after these were built. Turn on only when he asks */
+let KSUB_OLD = true;
+let BWGT_OLD = true;
+const MIXC_KSUB = { kickLo: -4 },
+  MIXC_BWGT = { bass: 2.5, bassThr: -20, bassRat: 4, trim: -1.6 };
+const mixc = k => {
+  if (typeof window !== 'undefined' && window.MIXC_TRY && k in window.MIXC_TRY) return window.MIXC_TRY[k];
+  if (KSUB_OLD && k in MIXC_KSUB) return MIXC_KSUB[k];
+  if (BWGT_OLD && k in MIXC_BWGT) return MIXC_BWGT[k];
+  return MIXC[k];
+};
+const bassOutG = () => 0.62 * Math.pow(10, mixc('bass') / 20);
+/* the running desk follows the two flags (TODAY switches sides while it plays) */
+function lowApply() {
+  if (!ctx || !M.kickLo || !M.bassCp) return;
+  const t = ctx.currentTime;
+  M.kickLo.gain.setTargetAtTime(mixc('kickLo'), t, 0.02);
+  M.bassOut.gain.setTargetAtTime(bassOutG(), t, 0.02);
+  M.bassCp.threshold.setTargetAtTime(mixc('bassThr'), t, 0.02);
+  M.bassCp.ratio.setTargetAtTime(mixc('bassRat'), t, 0.02);
+  applyMaster();
+}
 function G(v) {
   const g = ctx.createGain();
   g.gain.value = v;
@@ -537,8 +578,9 @@ function ensureAudio() {
       /* v0.174 IN-BETWEEN balance: less bass growl at 700 Hz (it was as loud as the keys there), bass and kick 1 dB down, guitar 1 dB up */ M.bassPr =
         pr;
       M.bassLo = lo;
-      cp.threshold.value = -20;
-      cp.ratio.value = 4;
+      cp.threshold.value = mixc('bassThr');
+      cp.ratio.value = mixc('bassRat');
+      M.bassCp = cp;
       cp.attack.value = 0.006;
       cp.release.value = 0.14;
       cp.knee.value = 6;
@@ -578,7 +620,7 @@ function ensureAudio() {
         .connect(M.bassMove)
         .connect(M.bassDuck)
         .connect(
-          (M.bassOut = G(0.62 * Math.pow(10, mixc('bass') / 20)))
+          (M.bassOut = G(bassOutG()))
         ); /* MIX VOICING (2026-12-18): the bass level lives after its compressor (a lift before it was squashed to +0.3 dB) */ /* v1.528 Wim: basslines too in the back (+1.4 dB) */ /* v1.1 stem balance (the analyzer's own measure, rebuilt and averaged over 4 grooves): held bass notes carried 60-72% of the energy, real tracks 48%: bass another 2.4 dB down */ /* v1.1 bass -2 dB: it held 76-79% of the energy, real tracks 48% */
     }
     /* v1.105 the hook: a second high-pass (24 dB/oct from ~170 Hz), so low hook sounds stay off the bass; then HOOK LIFT, which keeps the hook at least as loud as the chords (hookRide) */
