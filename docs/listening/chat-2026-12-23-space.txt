@@ -63,3 +63,7 @@ TEST 10  resonance instead of overdrive: A = 6 dB, B = 12 dB
 BALANCE TEST 1 (another chat, same evening), blind, LIVE groove, same notes, -14 LUFS both: A = the mix as it was, B = LOW MIDS (less 380 Hz on chords,
   strings, hook and guitar, chord sounds levelled)
   picked B, no size given. Shipped on main as the only mix. Numbers: docs/mix-corpus-2026-12-18.md, LOW MIDS.
+
+TEST 11  arp down, drive stages out, strings out
+  The suspect clip (dealt strings, TWO STABS) confirmed: "That sound doesnt belong there". "Arp a little too in the back" (so between -11 and -17.6 LUFS solo,
+  try -15). "Overdrive nearly gone". "Its the start of a good track but not quite there yet. Think with me" -> talking it through before test 12.
