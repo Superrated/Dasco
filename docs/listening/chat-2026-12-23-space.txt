@@ -46,3 +46,10 @@ TEST 8  two slow lines (hook + bass in octaves) and a slow arp
   is good but now [read as: not] awesome. We are onto something here."
   Found: hook drive was 0.8, and the old hook's flourishes sounded over the new line a tone or two away (a rub). Test 9: hook drive 0.12, bass 0.35, those
   flourishes out, dirt kept on drums, chords and synth. A = glassy FM arp, B = analog arp; same shape (rests, octave leaps, ping-pong echo, opening up).
+
+TEST 9  hook cleaned, two arps
+  picked B, the analog arp. "Almost there. Still too much overdrive. The sounds themselves should provide the awesomeness with a dash of resonance on
+  their filters."
+  -> no overdrive as character: tape grit 0.85 -> 0.15, part drive to about 0 (drums 0.2), bass bite off, drum crush 0.62 -> 0.38; the crest came back from
+  8.3 to 10.2 dB. Character from resonant filters: hook on a clean two-saw synth with a filter envelope (was FAT SOFT, which has its own drive), synth
+  stab, arp, and the part filters while they open. Test 10: A = a dash (6 dB), B = twice that (12 dB).
