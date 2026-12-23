@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.969, beta v2.078)
+## Now (main v1.969, beta v2.079)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -84,7 +84,8 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   second UNDO and three rows less. **Scale switch:** `scaleFitSlots` (46a-cards.js) swaps a slot chord that a tapped scale turns half-diminished or
   3+ notes outside for the in-key chord sharing the most notes, and remembers the old progression (harness `scale_switch_leaves_no_sour_chord`:
   547 of 3600 switches before, 0 now). MIX, KIT SOUND and the SONG screens fit from 640 to 844px (`nothing_lies_over_anything_on_his_phone`).
-  Open: grouping the long lists (62 string styles, 36 strums, 31 rhythms), Wim picks the groups; phrygian shows its own note in 39% of its cards.
+  v2.079: string styles, strums and chord rhythms open as groups + a short list (`groupSheet`, `STR_FAMS`, `STRUM_FAMS`, 46c-walk-screen.js; CORE test
+  `long_lists_in_groups`). `STR_GROUPS` still weighs the deal (`strBaseW`): do not regroup it. Open: phrygian shows its own note in 39% of its cards.
 - **WRITERS: ONE TOP, BARS, ARROWS** (2026-12-23, beta v2.074, Wim): every writer = one row (LOAD CARD / MY CARDS / WRITE / SOUND), picture, then ONE
   row (v2.075): ‹ BAR n STEP n › · n BARS (tap: 4, 2, 1) · ● PLAY IN, then the keys. The long readout is only `title` now (`kpSay`).
   Exceptions: arps (designer) and scale-note hook cards (`MINE_WS`, the old grid with its own ◀ ▶ and BARS). Sgt. Groove's row hides there unless he asks something. `O.rep` (1 / 2) = the short pattern: notes stay

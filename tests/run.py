@@ -100,18 +100,17 @@ async def strings_conversational_cards(b, url):
     check(r['worlds'] == ['boogie', 'cosmic', 'french', 'italo', 'live', 'ny'] and r['worldOk'], f"STR_WORLD: {r['worlds']}")
     check(len(r['dealtConv']) >= 3 and r['dealtN'] >= 12, f"dealing in philly world: {len(r['dealtConv'])} conversational of {r['dealtN']} styles")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
-    # the sheet walk itself: all five groups render, tapping a CONVERSATIONS style picks it, DONE leaves
+    # the sheet walk itself (2026-12-23: groups on top, a short list under them): VIOLIN RISE is picked from its group, DONE leaves
     r2 = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));strStyleSheet();await w(150);
-      const o={groups:[...document.querySelectorAll('#box h3.strgrp')].map(e=>e.textContent),
-        btns:document.querySelectorAll('#box .rhygrid button').length,pageFit:document.scrollingElement.scrollHeight<=innerHeight+1};
+      const o={groups:document.querySelectorAll('#box .sndgroups button').length,pageFit:document.scrollingElement.scrollHeight<=innerHeight+1};
+      [...document.querySelectorAll('#box .sndgroups button')].find(x=>x.textContent.startsWith('RUNS')).click();await w(60);
       const bt=[...document.querySelectorAll('#box .rhygrid button')].find(x=>x.textContent.trim()==='VIOLIN RISE');
       o.hasConv=!!bt;if(bt)bt.click();await w(250);
       o.picked=strStyleNow();o.stillOpen=!!document.querySelector('#box h2');
       const done=[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim()==='DONE');
       if(done)done.click();await w(150);o.closed=document.querySelector('#sheet').hidden;
       return o}''')
-    check(r2['groups'] == ['SWELLS', 'HITS', 'LINES', 'MOVING', 'CONVERSATIONS'] and r2['btns'] == 62,
-          f"style sheet groups/buttons: {r2}")
+    check(r2['groups'] == 7, f"style sheet groups: {r2}")
     check(r2['hasConv'] and r2['picked'] == 'violinrise' and r2['stillOpen'], f"sheet picks a conversational style: {r2}")
     check(r2['closed'] and r2['pageFit'], f"sheet DONE leaves, page does not scroll: {r2}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -516,6 +515,31 @@ async def nothing_lies_over_anything_on_his_phone(b, url):
         check(r['mix'], f"{vw}x{vh}: RESET LEVELS lies over the mixer: {r}")
         check(r['kit'], f"{vw}x{vh}: KIT SOUND does not fit: {r}")
         check(not r['tabs'] and r['packs'] == 0, f"{vw}x{vh}: cut text in SONG: {r}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
+
+@test
+async def long_lists_in_groups(b, url):
+    """Wim, 2026-12-23: the string styles, strums and chord rhythms come in groups. Nothing is lost or listed twice, no group scrolls
+    or cuts a name, a pick changes what plays, stays on your group, and the sheet opens on the group of what plays now."""
+    for vw, vh in ((360, 702), (360, 640), (390, 844)):
+        pg = await page(b, url, vw, vh)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out={};ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
+          const q=s=>[...document.querySelectorAll('#box '+s)],T=x=>x.textContent.trim(),now=p=>JSON.stringify([S.players[p].spec,S.players[p].pat]);
+          for(const [id,p,fn,want] of [['style','hstr',strStyleSheet,Object.keys(STR_NAMES).length],['strum','chank',strumSheet,GTR_LIB.length],['rhythm','keys',rhythmSheet,keysAll(keysKind()).length+KEYS_HELD.length]]){
+            goStep(WALK.indexOf(p));const o=out[id]={want,n:0,scroll:[],cut:[],same:[],left:[],groups:[]};fn();const N=q('.sndgroups button').length;
+            for(let g=0;g<N;g++){fn(g);await w(20);const B=document.querySelector('#box'),L=q('.rhygrid button');o.n+=L.length;const G=T(q('.sndgroups button')[g]);o.groups.push(G+' '+L.length);
+              if(B.scrollHeight>B.clientHeight+1)o.scroll.push(G+' '+B.scrollHeight+'/'+B.clientHeight);
+              [...L.map(x=>x.querySelector('b')),...q('.sndgroups button')].forEach(x=>{if(x.scrollWidth>x.clientWidth+1)o.cut.push(T(x))});
+              const k=L.findIndex(x=>!x.classList.contains('on')),a=now(p);L[k].click();stop();await w(20);if(now(p)===a)o.same.push(G);
+              if(!q('.rhygrid button')[k].classList.contains('on')||!q('.sndgroups button')[g].classList.contains('on'))o.left.push(G);
+              fn();if(!q('.sndgroups button')[g].classList.contains('on')||!/•$/.test(T(q('.sndgroups button')[g])))o.left.push('home '+G)}
+            closeSheet()}
+          return out}''')
+        for q, x in r.items():
+            check(x['n'] == x['want'], f"{vw}x{vh} {q}: items lost or doubled: {x}")
+            check(not x['scroll'] and not x['cut'], f"{vw}x{vh} {q}: scrolls or cuts a name: {x}")
+            check(not x['same'] and not x['left'], f"{vw}x{vh} {q}: a pick changes the part and keeps its group: {x}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
         await pg.close()
 
@@ -9817,7 +9841,7 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'phase7_fast_step_changes',
         'stage1_b_layer_roundtrip', 'abpattern_entry_and_pages', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
-        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'writer_keys_all_visible', 'writers_share_bars_and_arrows', 'drum_writer_extras_live_in_tools', 'writer_zoom_and_one_bar_loop', 'nothing_lies_over_anything_on_his_phone', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
+        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'writer_keys_all_visible', 'writers_share_bars_and_arrows', 'drum_writer_extras_live_in_tools', 'writer_zoom_and_one_bar_loop', 'nothing_lies_over_anything_on_his_phone', 'long_lists_in_groups', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',

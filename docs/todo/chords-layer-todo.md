@@ -1,4 +1,5 @@
 # Chords layer to-do
+- [x] 2026-12-23 beta v2.079, the long list (styles / strums / rhythms) opens as groups with a short list (Wim)
 - [x] 2026-12-23 beta v2.078, SCALE TAPPED AFTER THE CHORDS (`scaleFitSlots`): no sour chord left looping, tapping back restores the progression
 - [x] 2026-12-23 beta v2.071, REAL DECAY (Wim): DECAY is an envelope (left closes the channel, right rings on for engine sounds, `kyDec`; page-played pianos only close); LENGTH beside it on MAIN
 

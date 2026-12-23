@@ -3767,37 +3767,6 @@ details.adv summary {
 #box.rhybox .rhygrid button.on .rhyv i.hl {
   background: rgba(29, 19, 22, 0.45);
 }
-#box.strumbox h2 {
-  margin-bottom: 2px;
-}
-#box.strumbox .rhygrid {
-  gap: 4px;
-  margin: 6px 0 8px;
-}
-#box.strumbox .rhygrid button {
-  min-height: 38px;
-  gap: 3px;
-  padding: 2px 3px;
-}
-#box.strumbox .rhyv {
-  height: 7px;
-}
-#box.strumbox .rhygrid b {
-  font-size: var(--t-xs);
-  line-height: 1.05;
-}
-/* v1.933: 36 strums are 12 rows; on a short phone the rows tighten so the sheet still fits without scrolling */
-@media (max-height: 700px) {
-  #box.rhybox.strumbox .rhygrid.rhy3 {
-    gap: 2px;
-  }
-  #box.rhybox.strumbox .rhygrid.rhy3 button {
-    min-height: 36px;
-    height: 36px;
-    gap: 2px;
-    padding: 1px 3px;
-  }
-}
 
 /* v1.0 SONG SCREEN: the tiles are the song, in playing order. One line (pack · length) above them opens the pack + length sheet */
 #blkHead {
@@ -4261,9 +4230,6 @@ details.adv summary {
 }
 /* strings style list: four groups, no pattern strip, fits a 360 px phone without scrolling
    (v1.475: 41 styles, four to a row, compact; it had grown past the screen) */
-#box.strbox {
-  gap: 4px;
-}
 #box .strgrp {
   /* UI audit Phase 4: the group heading now serves STRUM and CHORD RHYTHM too, not only
      ANSWER STYLE — and no dimming under 70%: headings sit at 85% */
@@ -4272,26 +4238,6 @@ details.adv summary {
   opacity: 0.85;
   margin: 2px 0 0;
   font-weight: 700;
-}
-#box.strbox .rhygrid,
-#box.strbox .rhygrid.rhy3 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
-  margin: 2px 0 3px;
-}
-#box.rhybox.strbox .rhygrid.rhy3 button {
-  min-height: 0;
-  height: 32px;
-  padding: 1px 2px;
-  gap: 0;
-}
-#box.rhybox.strbox .rhygrid.rhy3 b {
-  /* UI audit Phase 4: style names at 12px like the RHYTHM sheet (were 10px) */
-  font-size: 12px;
-  line-height: 1.05;
-}
-#box.strbox .minehint {
-  margin: 0 0 2px;
 }
 
 /* v1.0 MY GROOVES: one name button and one ⋯ per row; ask rows for rename and delete */
@@ -11090,4 +11036,35 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
   #wcards.wmix .mxreset {
     min-height: 40px;
   }
+}
+/* the grouped lists (groupSheet, 46c-walk-screen.js): groups on top, a short list of full-size buttons under them */
+#box.grpbox .sndgroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+  gap: 6px;
+  margin: 6px 0 0;
+  flex: none;
+}
+#box.grpbox .sndgroups button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 2px 3px;
+  font-size: var(--t-xs);
+  line-height: 1.1;
+  white-space: normal;
+  letter-spacing: 0.02em;
+}
+#box.grpbox .sndgroups button.on {
+  border-color: var(--gold);
+  background: rgba(214, 168, 70, 0.16);
+  color: var(--gold);
+}
+#box.grpbox .rhygrid button {
+  min-height: 46px;
+}
+#box.grpbox .rhygrid b {
+  line-height: 1.1;
+}
+#box.grpbox .sndgroups:has(> :nth-child(5):last-child) {
+  grid-template-columns: repeat(3, 1fr);
 }

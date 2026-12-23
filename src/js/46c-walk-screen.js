@@ -1409,37 +1409,46 @@ function strStyleNow() {
   if (k != null) return strByK(k);
   return P.spec.style || null;
 }
-function strStyleSheet() {
+/* ONE SCREEN FOR THE LONG LISTS (2026-12-23, Wim): 62 string styles, 36 strums and up to 33 chord rhythms scrolled on his phone. Pick a
+   group, then from a short list, the way the sounds work. The groups follow what the patterns play, not their names. The sheet
+   opens on the group of what plays now (a dot marks it) and stays on yours while you try.
+   groups = [[name, [{ n, on, v (the 16 small bars), tap }]]]; gi = the open group, null = the playing one */
+function groupSheet(title, hint, groups, gi, again) {
+  groups = groups.filter(g => g[1].length);
+  const home = groups.findIndex(g => g[1].some(x => x.on)),
+    at = gi != null && groups[gi] ? gi : Math.max(0, home);
   sheet(b => {
-    b.classList.add('rhybox', 'strumbox', 'strbox');
-    const cur = strStyleNow();
-    b.append(el('h2', '', 'ANSWER STYLE'), el('p', 'minehint', 'Same sound: only what the answer plays changes.'));
-    STR_GROUPS.forEach(([name, list]) => {
-      b.append(el('h3', 'strgrp', name));
-      const g = el('div', 'rhygrid rhy3');
-      list.forEach(st => {
-        const x = el('button', st === cur ? 'on' : '');
-        x.append(el('b', '', STR_NAMES[st].toUpperCase()));
-        x.addEventListener('click', () => {
-          ensureAudio();
-          const P = S.players.hstr;
-          pushHist('hstr');
-          if (S.kn && S.kn.hstr) delete S.kn.hstr.style;
-          P.spec = { style: st };
-          P.mor = null;
-          P.kept = false;
-          dropCache('hstr');
-          regen('hstr');
-          dirty();
-          if (!S.playing) start();
-          saveSoon();
-          strStyleSheet();
-        });
-        g.append(x);
+    b.classList.add('rhybox', 'grpbox');
+    b.append(el('h2', '', title), el('p', 'minehint', hint));
+    const tabs = el('div', 'sndgroups');
+    groups.forEach(([name], i) => {
+      const t = btn(name + (i === home ? ' •' : ''), () => again(i));
+      if (i === at) t.classList.add('on');
+      tabs.append(t);
+    });
+    const g = el('div', 'rhygrid');
+    g.dataset.grp = groups[at][0];
+    groups[at][1].forEach(o => {
+      const x = el('button', o.on ? 'on' : '');
+      x.append(el('b', '', o.n));
+      if (o.v) {
+        const v = el('span', 'rhyv');
+        o.v.forEach(c => v.append(el('i', c)));
+        x.append(v);
+      }
+      x.addEventListener('click', () => {
+        ensureAudio();
+        o.tap();
+        dirty();
+        if (!S.playing) start();
+        saveSoon();
+        again(at);
       });
-      b.append(g);
+      g.append(x);
     });
     b.append(
+      tabs,
+      g,
       row(
         btn(
           'DONE',
@@ -1454,66 +1463,81 @@ function strStyleSheet() {
     );
   });
 }
-function strumSheet() {
-  sheet(b => {
-    b.classList.add('rhybox', 'strumbox');
-    const P = S.players.chank,
-      cur = P.spec && P.spec.g != null && !P.spec.own && P.spec.line == null ? P.spec.g % GTR_LIB.length : -1;
-    b.append(el('h2', '', 'STRUM'), el('p', 'minehint', 'Same chords, same sound: only the strum changes.'));
-    /* UI audit Phase 4: the strums sit under headings like the ANSWER STYLE sheet — grouped by
-       how full the first bar is (every pattern here is four bars; its name and sound stay its own) */
-    const strumGroups = [
-      ['FULL 16THS', L => L.slice(0, 16).split('').filter(c => c !== '.').length >= 13],
-      ['CHOPS', L => { const n = L.slice(0, 16).split('').filter(c => c !== '.').length; return n >= 8 && n < 13; }],
-      ['OPEN', L => L.slice(0, 16).split('').filter(c => c !== '.').length < 8]
-    ];
-    const strumGrids = strumGroups.map(([label, test]) => {
-      const h = el('h3', 'strgrp', label),
-        g = el('div', 'rhygrid rhy3');
-      g.dataset.grp = label;
-      b.append(h, g);
-      return { test, g };
-    });
-    GTR_LIB.forEach((L, i) => {
-      const x = el('button', i === cur ? 'on' : ''),
-        v = el('span', 'rhyv');
-      for (let s = 0; s < 16; s++) {
-        const c = el('i'),
-          k = L[s % L.length];
-        if (k === 'R' || k === 'r') c.className = 'h';
-        else if (k && k !== '.') c.className = 'hl';
-        v.append(c);
-      }
-      x.append(el('b', '', GTR_NAMES[i] || 'STRUM ' + (i + 1)), v);
-      x.addEventListener('click', () => {
-        ensureAudio();
+/* the picker's own groups: STR_GROUPS above also weighs the deal (strBaseW), so it stays as it is */
+const STR_FAMS = [
+  ['SWELLS', ['swell', 'bloom', 'susrep', 'swellhit', 'swelldrop', 'callswell', 'glidepad']],
+  ['STABS + HITS', ['stab', 'twostabs', 'offbeat', 'pushed', 'dotted', 'clave', 'quarter', 'roll', 'loftstab', 'salsoul', 'offentry']],
+  ['HELD NOTES', ['onenote', 'highhold', 'held', 'longfirst', 'octlift', 'trill', 'sigh', 'seesaw', 'creep']],
+  ['RUNS + RISES', ['runs', 'phraseruns', 'climb', 'violinrise', 'chromup', 'soar', 'octwalk']],
+  [
+    'ANSWERS + MELODIES',
+    ['answer', 'octanswer', 'celloanswer', 'tremanswer', 'line', 'counter', 'countermel', 'contrary', 'unison', 'pedal', 'mutant', 'chopped', 'borrowed']
+  ],
+  ['PULSES + TREMOLO', ['discooct', 'octpulse', 'ost', 'fastost', 'slowost', 'pizzost', 'strarp', 'trem', 'tremrise', 'tremgate']],
+  ['FALLS', ['falls', 'offfalls', 'rain', 'descend', 'answerfall']]
+];
+function strStyleSheet(gi) {
+  const cur = strStyleNow();
+  groupSheet(
+    'ANSWER STYLE',
+    'Same sound: only what the answer plays changes.',
+    STR_FAMS.map(([name, list]) => [
+      name,
+      list.map(st => ({
+        n: STR_NAMES[st].toUpperCase(),
+        on: st === cur,
+        tap: () => {
+          const P = S.players.hstr;
+          pushHist('hstr');
+          if (S.kn && S.kn.hstr) delete S.kn.hstr.style;
+          P.spec = { style: st };
+          P.mor = null;
+          P.kept = false;
+          dropCache('hstr');
+          regen('hstr');
+        }
+      }))
+    ]),
+    gi,
+    strStyleSheet
+  );
+}
+/* the strums by how the hand plays them (GTR_LIB indices): a ringing chord between steady mutes, a few short stabs with air,
+   chords left ringing, mostly dead strings, one string at a time */
+const STRUM_FAMS = [
+  ['CHOPS', [0, 26, 7, 33, 9, 27, 28, 29]],
+  ['STABS', [3, 4, 11, 12, 13, 20, 24, 25, 34]],
+  ['RINGING', [1, 5, 8, 15, 16, 19, 22, 30]],
+  ['SCRATCH + MUTED', [2, 6, 23, 10, 18, 32, 35]],
+  ['SINGLE NOTES', [14, 17, 31, 21]]
+];
+function strumSheet(gi) {
+  const P = S.players.chank,
+    cur = P.spec && P.spec.g != null && !P.spec.own && P.spec.line == null ? P.spec.g % GTR_LIB.length : -1,
+    seen = STRUM_FAMS.flatMap(f => f[1]),
+    item = i => ({
+      n: GTR_NAMES[i] || 'STRUM ' + (i + 1),
+      on: i === cur,
+      v: [...Array(16).keys()].map(s => {
+        const k = GTR_LIB[i][s % GTR_LIB[i].length];
+        return k === 'R' || k === 'r' ? 'h' : k && k !== '.' ? 'hl' : '';
+      }),
+      tap: () => {
         pushHist('chank');
         P.spec = { g: i };
         P.mor = null;
         P.kept = false;
         dropCache('chank');
         regen('chank');
-        dirty();
-        if (!S.playing) start();
-        saveSoon();
-        strumSheet();
-      });
-      (strumGrids.find(gr => gr.test(L)) || strumGrids[1]).g.append(x);
+      }
     });
-    b.append(
-      row(
-        btn(
-          'DONE',
-          () => {
-            closeSheet();
-            $('#wknobs').dataset.k = '';
-            refreshWalk();
-          },
-          'gold'
-        )
-      )
-    );
-  });
+  groupSheet(
+    'STRUM',
+    'Same chords, same sound: only the strum changes.',
+    [...STRUM_FAMS.map(([n, l]) => [n, l.filter(i => GTR_LIB[i]).map(item)]), ['MORE', GTR_LIB.map((_, i) => i).filter(i => !seen.includes(i)).map(item)]],
+    gi,
+    strumSheet
+  );
 }
 /* REAL NAMES for the chord rhythms (UI audit Phase 1, 2026-12-21): the old sheet numbered the
    pick order inside a class (SYNCOPATED 1–9, BUSY 1–4, STABS 1) — a name that meant nothing and
@@ -1596,97 +1620,58 @@ function rhyName(L) {
   const varies = L.length > 16 && [1, 2, 3].some(i => L.slice(i * 16, i * 16 + 16) !== b);
   return varies ? n + ' · 4 BARS' : n;
 }
-function rhythmSheet() {
-  sheet(b => {
-    b.classList.add('rhybox');
-    const lib0 = KEYS_LIB[keysKind()] || KEYS_LIB.piano,
-      lib = keysAll(keysKind()),
-      P = S.players.keys,
-      pl = P.spec && !P.spec.heldN && !P.spec.own && P.spec.l != null ? P.spec.l : -1,
-      cur = pl < 0 ? -1 : lib.indexOf(keysRhy(keysKind(), pl));
-    b.append(el('h2', '', 'CHORD RHYTHM'), el('p', 'minehint', 'Same chords, same sound: only the rhythm changes.'));
-    /* UI audit Phase 4: the rhythms sit under headings like the ANSWER STYLE sheet — one-bar
-       patterns first, then the four-bar ones (the names' own "· 4 BARS" says which is which);
-       the held-chord specials keep their place at the end, unheaded */
-    const gOne = el('div', 'rhygrid'),
-      gFour = el('div', 'rhygrid');
-    gOne.dataset.grp = 'ONE BAR';
-    gFour.dataset.grp = 'FOUR BARS';
-    b.append(el('h3', 'strgrp', 'ONE BAR'), gOne, el('h3', 'strgrp', 'FOUR BARS'), gFour);
-    const g = gOne; /* the held specials append here, below both groups */
-    lib.forEach((L, i) => {
-      const n0 = rhyName(L);
-      const x = el('button', i === cur ? 'on' : ''),
-        v = el('span', 'rhyv');
-      for (let s = 0; s < 16; s++) {
-        const c = el('i');
-        if (L[s] && L[s] !== '.') c.className = 'h';
-        v.append(c);
-      }
-      x.append(el('b', '', n0), v);
-      x.addEventListener('click', () => {
-        ensureAudio();
-        pushHist('keys');
+function rhythmSheet(gi) {
+  const lib0 = KEYS_LIB[keysKind()] || KEYS_LIB.piano,
+    lib = keysAll(keysKind()),
+    P = S.players.keys,
+    pl = P.spec && !P.spec.heldN && !P.spec.own && P.spec.l != null ? P.spec.l : -1,
+    cur = pl < 0 ? -1 : lib.indexOf(keysRhy(keysKind(), pl)),
+    set = f => () => {
+      pushHist('keys');
+      f();
+      P.mor = null;
+      P.kept = false;
+      dropCache('keys');
+      regen('keys');
+    },
+    item = (L, i) => ({
+      n: rhyName(L).replace(' · 4 BARS', ''),
+      on: i === cur,
+      four: L.length > 16,
+      v: [...Array(16).keys()].map(s => (L[s] && L[s] !== '.' ? 'h' : '')),
+      tap: set(() => {
         P.spec = { ...(P.spec || {}), l: i < lib0.length ? i : 3000 + i };
         delete P.spec.own;
         delete P.spec.ownN;
         delete P.spec.ownLen;
         delete P.spec.heldN;
-        P.mor = null;
-        P.kept = false;
-        dropCache('keys');
-        regen('keys');
-        dirty();
-        if (!S.playing) start();
-        saveSoon();
-        rhythmSheet();
-      });
-      (L.length > 16 ? gFour : gOne).append(x);
-    });
-    KEYS_HELD.forEach(h => {
-      const x = el('button', P.spec && P.spec.heldN === h.n ? 'on' : ''),
-        v = el('span', 'rhyv');
-      for (let s = 0; s < 16; s++) {
-        const c = el('i'),
-          on = h.own[s] !== '.',
-          hold = h.len.some(([a, l]) => s > a && s < a + l);
-        if (on) c.className = 'h';
-        else if (hold) c.className = 'hl';
-        v.append(c);
-      }
-      x.append(el('b', '', h.n), v);
-      x.addEventListener('click', () => {
-        ensureAudio();
-        pushHist('keys');
+      })
+    }),
+    heldItem = h => ({
+      n: h.n,
+      on: !!P.spec && P.spec.heldN === h.n,
+      /* only held chords, or stabs among them: a stab is a hit no length was written for */
+      stabs: [...h.own].some((c, s) => c !== '.' && !h.len.some(([a]) => a === s)),
+      v: [...Array(16).keys()].map(s => (h.own[s] !== '.' ? 'h' : h.len.some(([a, l]) => s > a && s < a + l) ? 'hl' : '')),
+      tap: set(() => {
         P.spec = { ...(P.spec || {}), own: h.own, ownLen: h.len, heldN: h.n };
         delete P.spec.ownN;
-        P.mor = null;
-        P.kept = false;
-        dropCache('keys');
-        regen('keys');
-        dirty();
-        if (!S.playing) start();
-        saveSoon();
-        rhythmSheet();
-      });
-      g.append(x);
-    });
-    if (gOne.children.length > 14) gOne.classList.add('rhy3');
-    if (gFour.children.length > 14) gFour.classList.add('rhy3');
-    b.append(
-      row(
-        btn(
-          'DONE',
-          () => {
-            closeSheet();
-            $('#wknobs').dataset.k = '';
-            refreshWalk();
-          },
-          'gold'
-        )
-      )
-    );
-  });
+      })
+    }),
+    all = lib.map(item),
+    held = KEYS_HELD.map(heldItem);
+  groupSheet(
+    'CHORD RHYTHM',
+    'Same chords, same sound: only the rhythm changes.',
+    [
+      ['SHORT STABS', all.filter(x => !x.four)],
+      ['HELD', held.filter(x => !x.stabs)],
+      ['STAB + HOLD', held.filter(x => x.stabs)],
+      ['4-BAR PATTERNS', all.filter(x => x.four)]
+    ],
+    gi,
+    rhythmSheet
+  );
 }
 function ownKeyCard() {
   return { p: 'key', own: 1, key: S.key, scale: S.scale, title: '✋ MY OWN', sub: 'any key, any scale', rs: -7 };
