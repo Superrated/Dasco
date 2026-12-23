@@ -489,7 +489,7 @@ async def writers_share_bars_and_arrows(b, url):
 @test
 async def drum_writer_extras_live_in_tools(b, url):
     """Wim, 2026-12-23, on the EVERY and CLEAR rows: "what does this do? And it takes up too much space". The drum and percussion
-    writers end at the pads; EVERY, CLEAR STEP, CLEAR LANE and MIRROR work from TOOLS and land back on the keypad, DELETE stands above
+    writers end at the pads; EVERY, EMPTY (one button per drum) and MIRROR work from TOOLS and land back on the keypad, DELETE (this step) stands above
     the pads, the TOOLS sheet fits."""
     for vw, vh in ((360, 702), (360, 640), (390, 844)):
         pg = await page(b, url, vw, vh)
@@ -501,12 +501,12 @@ async def drum_writer_extras_live_in_tools(b, url):
             for(const t of ['pointerdown','pointerup','click'])pad().dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:1}));await w(700);const lane=S.mineRow,st=()=>O().rows[lane].map(e=>e[0]).sort((a,b)=>a-b);o.placed=st().length;
             [...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.deleted=st().length;
             S.kp.bar=0;S.kp.pos=0;mineSheet(q,'write');await tool('4');o.every=st().length===16&&st().every((s,i)=>s===i*4);
-            await tool('CLEAR STEP');o.step=st().length===15&&st()[0]===4;await tool('⇆ MIRROR');o.mirror=st().length>0;await tool('CLEAR LANE');o.lane=st().length;
+            mineSheet(q,'write');await w(40);[...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.step=st().length===15&&st()[0]===4;await tool('⇆ MIRROR');o.mirror=st().length>0;await tool(MINE_W[q].rows.find(x=>x[0]===lane)[1]);o.lane=st().length;
             document.querySelector('#wedit').click();for(let k=0;k<20&&document.querySelector('.minepage');k++)await w(100)}
           return out}''')
         for q, x in r.items():
             check(x['last'] and x['keyH'] >= 30, f"{vw}x{vh} {q}: the page ends at the pads: {x}")
-            check(x['placed'] == 1 and x['deleted'] == 0, f"{vw}x{vh} {q}: DELETE takes the last hit back: {x}")
+            check(x['placed'] == 1 and x['deleted'] == 0, f"{vw}x{vh} {q}: DELETE empties the step: {x}")
             check(x['every'] and x['step'] and x['mirror'] and x['lane'] == 0, f"{vw}x{vh} {q}: the tools do their job: {x}")
             check(x['fit'] and x['back'], f"{vw}x{vh} {q}: TOOLS fits and lands back on the keypad: {x}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -6219,7 +6219,7 @@ async def editor_keypad_v2(b, url):
     check(r['playPc'] == r['typedPc'], f"the groove plays what was typed: {r['playPc']} vs {r['typedPc']}")
     check(r['drumKp'], 'drums writer opens as the sound keypad')
     check(r['drumK'] == [[0, 2], [4, 2]], f"first tap places an ACCENT at steps 0 and 4 (Wim 2026-12-15: first press = accent): {r['drumK']}")
-    check(r['drumK2'] == [[0, 1], [4, 2]], f"re-tapping an accent walks it down to mid: {r['drumK2']}")
+    check(r['drumK2'] == [[4, 2]], f"a tap on a hit takes it away (Wim 2026-12-23): {r['drumK2']}")
     check(r['anchHeld'] == r['anchHome'] and r['anchPlain'] != r['anchHome'], f"anchored bass root holds home ({r['anchHome']}) over chord 18 while the plain one follows ({r['anchPlain']}): held {r['anchHeld']}")
     check(r['hstrEv'] == [[0, 5, 2]], f"hstr keypad types the root at ladder 5, length 2: {r['hstrEv']}")
     check(r['chankEv'] == [[0, 2, 1]], f"chank keypad types a POP stroke: {r['chankEv']}")
@@ -6351,8 +6351,8 @@ async def drum_tap_grid(b, url):
 async def drum_editor_transport_and_jump(b, url):
     """THE DRUM WRITER, rewritten 2026-12-23 for the page writer (it had 90 checks on the old pop-up; the kit sheet's HEAR, its SOLO chip and
     the kit steppers are gone, SOLO and SOUND are the app's own buttons now). What it still guards: the top bar's PLAY / STOP run the groove
-    while you write; a tap on the picture jumps and never writes; ‹ › walk; a pad cycles accent, mid, soft, off; and in 🧰 TOOLS: EVERY stamps
-    from the cursor's phase and names its lane, CLEAR STEP / LANE, COPY / PASTE a bar, REDO; DELETE takes only the last stack; FILL says when
+    while you write; a tap on the picture jumps and never writes; ‹ › walk; a pad is on or off, hold makes it softer, the cursor stays; and in 🧰 TOOLS: EVERY stamps
+    from the cursor's phase and names its lane, EMPTY takes one drum out, COPY / PASTE a bar, REDO; DELETE empties the step; FILL says when
     it replaced hits; UNDO is one step each time."""
     pg = await page(b, url, 384, 832)
     await pg.evaluate("""async()=>{ensureAudio();stop();const w=ms=>new Promise(r=>setTimeout(r,ms));
@@ -6370,25 +6370,28 @@ async def drum_editor_transport_and_jump(b, url):
     await pg.click('#bPlay'); await pg.wait_for_timeout(500)
     r = await pg.evaluate("""async()=>{const o={stopped:S.playing===false},w=DW.w;await DW.pad('SNARE');o.alive=DW.st('sn').length>=1;
       await DW.fresh();const b0=JSON.stringify(DW.rows());await DW.at(37);o.jump=[S.kp.bar,S.kp.pos,JSON.stringify(DW.rows())===b0];
-      const wk=()=>[...document.querySelectorAll('.minepage button.kpwalk')];o.walks=wk().length;wk()[1].click();await w(50);o.w1=[S.kp.bar,S.kp.pos];
+      const wk=()=>[...document.querySelectorAll('.minepage button.kpwalk')];o.walks=wk().length;wk()[1].click();await w(50);o.w1=[S.kp.bar,S.kp.pos];o.wide=Math.round(wk()[0].getBoundingClientRect().width);
       o.cyc=[];for(let i=0;i<4;i++){await DW.at(37);await DW.pad('KICK');o.cyc.push(DW.lv('k',37))}
       await DW.at(0);o.lab=await DW.tool('8');o.e8=DW.st('k');DW.B('UNDO').click();await w(60);o.u8=DW.st('k').length;await DW.tool('↪ REDO');o.redo=DW.st('k');
       await DW.fresh();await DW.at(1);await DW.pad('HAT');await DW.at(1);o.lab2=await DW.tool('2');o.odd=DW.st('ch');
-      await DW.fresh();await DW.at(8);await DW.pad('KICK');await DW.pad('SNARE');await w(500);await DW.at(8);await DW.tool('CLEAR STEP');o.cs=[DW.st('k'),DW.st('sn'),S.kp.pos];
-      await DW.at(0);await DW.pad('KICK');await w(500);await DW.at(4);await DW.pad('HAT');await DW.tool('CLEAR LANE');o.cl=[DW.st('ch').length,DW.st('k').length];
+      await DW.fresh();await DW.at(8);await DW.pad('KICK');await DW.pad('SNARE');o.two=[DW.st('k'),DW.st('sn')];DW.B('DELETE').click();await w(60);o.cs=[DW.st('k'),DW.st('sn'),S.kp.pos];
+      await DW.at(0);await DW.pad('KICK');await w(500);await DW.at(4);await DW.pad('HAT');await DW.tool('HAT');o.cl=[DW.st('ch').length,DW.st('k').length];
       await DW.fresh();await DW.at(0);await DW.pad('KICK');await w(500);await DW.at(4);await DW.pad('SNARE');await DW.tool('⧉ COPY THIS BAR');await DW.at(48);await DW.tool('PASTE BAR');o.cp=[DW.st('k'),DW.st('sn')];
-      await DW.fresh();await DW.at(8);await DW.pad('HAT');await w(500);await DW.at(8);await DW.pad('KICK');await DW.pad('SNARE');DW.B('DELETE').click();await w(60);o.del=[DW.st('k'),DW.st('sn'),DW.st('ch')];
+      await DW.fresh();await DW.at(8);{const k=[...document.querySelectorAll('.kpdrum .kpkey')].find(x=>x.textContent.trim()==='HAT'),hold=async()=>{k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await w(520);k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));await w(40);return DW.lv('ch',8)};await DW.pad('HAT');o.hold=[DW.lv('ch',8),await hold(),await hold(),await hold(),S.kp.pos]}
+      document.querySelector('.kpzoom').click();await w(200);{const pt=async(i,li,ms)=>{const c=document.querySelector('.kppic'),q=c.getBoundingClientRect(),e={bubbles:true,clientX:q.left+KP_GX+(i+.5)/16*(q.width-KP_GX),clientY:q.top+18+(li+.5)/6*(q.height-22)};c.dispatchEvent(new PointerEvent('pointerdown',e));await w(ms||20);c.dispatchEvent(new PointerEvent('pointerup',e));c.dispatchEvent(new MouseEvent('click',e));await w(40)};
+        await pt(3,0);o.pic=[DW.lv('k',3),S.kp.pos];await pt(3,0,520);o.pic.push(DW.lv('k',3));await pt(3,0);o.pic.push(DW.lv('k',3));await pt(8,3);o.pic.push(DW.lv('ch',8))}document.querySelector('.kpzoom').click();await w(200);
       await DW.fresh();await DW.at(13);await DW.pad('SNARE');DW.B('FILL').click();await w(60);o.fill=DW.toast();await DW.at(32);DW.B('FILL').click();await w(60);o.fill2=DW.toast();
       const m=document.querySelector('.minepage');o.fit=m.scrollHeight<=m.clientHeight+2;
       stop();closeSheet();return o}""")
     check(r['stopped'] and r['alive'], f"the top bar's STOP stops it and the writer still writes: {r}")
     check(r['jump'] == [2, 5, True] and r['walks'] == 2 and r['w1'] == [2, 6], f"a tap on the picture jumps without writing, › walks one step: {r['jump']} {r['walks']} {r['w1']}")
-    check(r['cyc'] == [2, 1, 0, -1], f"a pad cycles accent, mid, soft, off: {r['cyc']}")
+    check(r['cyc'] == [2, -1, 2, -1] and r['wide'] >= 70, f"a pad is on or off, the arrows are wide: {r['cyc']} {r['wide']}")
+    check(r['hold'] == [2, 1, 0, 2, 8], f"hold makes it softer, the cursor stays: {r['hold']}")
+    check(r['pic'] == [2, 3, 1, -1, -1], f"zoomed in, a tap in the picture puts a hit or takes it away, hold = softer: {r['pic']}")
     check('KICK' in (r['lab'] or '') and r['e8'] == list(range(0, 64, 8)) and r['u8'] == 0 and r['redo'] == r['e8'], f"EVERY 8 stamps the kick, one UNDO takes it back, REDO returns it: {r['lab']} {r['e8']} {r['u8']} {r['redo']}")
     check('HAT' in (r['lab2'] or '') and r['odd'] == list(range(1, 64, 2)), f"EVERY 2 from step 2 stamps the offbeats on the tapped lane: {r['lab2']} {r['odd'][:4]}")
-    check(r['cs'] == [[], [], 8] and r['cl'] == [0, 1], f"CLEAR STEP empties the step, CLEAR LANE only its lane: {r['cs']} {r['cl']}")
+    check(r['two'] == [[8], [8]] and r['cs'] == [[], [], 8] and r['cl'] == [0, 1], f"two pads land on one step, DELETE empties it, EMPTY HAT only the hat: {r['cs']} {r['cl']}")
     check(r['cp'] == [[0, 48], [4, 52]], f"COPY bar 1, PASTE in bar 4: {r['cp']}")
-    check(r['del'] == [[], [], [8]], f"DELETE takes the last stack, the older hat stays: {r['del']}")
     check('replaced' in r['fill'] and 'bar 3' in r['fill2'] and 'replaced' not in r['fill2'], f"FILL says when it replaced hits: {r['fill']} / {r['fill2']}")
     check(r['fit'], 'the writer fits without scrolling')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -7084,9 +7087,8 @@ async def arranger_substitute_chord(b, url):
 
 @test
 async def keypad_pictures_and_stacking(b, url):
-    """v1.835 picture pass + two sounds at once: on the drum keypad a different sound tapped right after another
-    lands on the same step (kick + hat), the same sound again types the next step (HAT HAT = two 16ths), a pause
-    moves on; the drum and guitar keys wear their lane colours; the pictures draw (lit step column) on a tall and a
+    """v1.835 picture pass; on the drum keypad sounds tapped one after another land on the same step, the same sound again takes it away,
+    the cursor stays (2026-12-23); the drum and guitar keys wear their lane colours; the pictures draw (lit step column) on a tall and a
     short phone."""
     out = {}
     for vw, vh in ((390, 844), (360, 640)):
@@ -7108,7 +7110,7 @@ async def keypad_pictures_and_stacking(b, url):
           o.fit=document.scrollingElement.scrollHeight<=innerHeight+1;
           closeSheet();return o}''')
         out[vw] = r
-        check(r['k'] == [0] and r['ch'] == [0, 1, 2] and r['pos'] == 3, f"{vw}: kick+hat share step 1, HAT HAT types two steps: {r}")
+        check(r['k'] == [0] and r['ch'] == [0] and r['pos'] == 0, f"{vw}: kick+hat share step 1, HAT HAT is off and on: {r}")
         check(len(set(r['lanes'])) == 6 and all(r['lanes']), f"{vw}: drum keys wear six lane colours: {r['lanes']}")
         check(r['gtrLanes'] == 6, f"{vw}: guitar keys (5 strokes + POP NOTE) wear their lane colours: {r['gtrLanes']}")
         check(r['drumPicLit'] > 50 and r['fit'], f"{vw}: the drum picture draws and the screen fits: {r}")

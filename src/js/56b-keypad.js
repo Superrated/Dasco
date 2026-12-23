@@ -213,8 +213,6 @@ function kpLanes(g, w, h, top, names, hits) {
   });
   g.globalAlpha = 1;
 }
-let KP_STACK = { p: null, t: 0, s: -1, lanes: [] }; /* v1.835 the drum keypad's last hit, for two sounds at once */
-let KP_PLACE = null; /* v1.866 (elevation): the drum writer's last PLACEMENT action — {p, o, s, lanes} — so ⌫ BACK removes only the stack that action placed, never older hits sharing the step */
 let KP_REDO = { o: null, st: [] }; /* v1.866 (elevation): the drum writer's redo stack, twin of MINE_UNDO, keyed to the same card */
 /* 2026-12-20 SECOND PASS: lane mutes in the drum / perc writer — a listening aid, never written into the pattern and
    cleared when the writer closes (kpDone, closeSheet, leaving the write tab). PLAY.drums / PLAY.perc read it. */
@@ -324,7 +322,7 @@ function kpZoom(p, K) {
   K.zoom = !K.zoom;
   S.barLoop = K.zoom ? K.bar : null;
   mineSheet(p, 'write');
-  toast(K.zoom ? 'Bar ' + (K.bar + 1) + ' loops' + (S.playing ? '.' : ' when you press PLAY.') : 'The whole pattern again.', 'keys');
+  toast(K.zoom ? 'Bar ' + (K.bar + 1) + ' loops' + (S.playing ? '.' : ' when you press PLAY.') + (p === 'drums' || p === 'perc' ? ' Tap the blocks: on or off.' : '') : 'The whole pattern again.', 'keys');
 }
 function kpNavRow(p, O, K, W, read, moved, before, live) {
   const r = el('div', 'kpnavrow'),
@@ -2029,10 +2027,9 @@ function keypadWrite(b, p, O, W) {
 
 /* ================= THE DRUM KEYPAD (drums + perc) =================
    Same typer, sound keys instead of degree keys: one key per lane.
-   The press cycle (Wim, 2026-12-15): the FIRST tap on an empty step
-   places the hit WITH ACCENT — the disco default — further taps walk
-   it down through the levels (mid, soft) and then off; the accent
-   toggles on and off along the way. Hold = an accent straight away.
+   ON OR OFF (Wim, 2026-12-23: "when there is a note present it should go to note off instead of lighter note first", "it shouldn't auto
+   jump"): a tap puts a full hit, a tap on a hit takes it away, HOLD makes it softer (full, plain, ghost, full). The cursor stays where it
+   is, so kick + hat + clap are three taps on one step; ‹ › move on.
    The picture is the lane grid — a hit's brightness IS its loudness.
    The writer opens under the app's top bar (v1.866), so the app's own
    PLAY/STOP runs the groove while you write; the playhead walks the
@@ -2054,9 +2051,7 @@ function drumKeypadWrite(b, p, O, W) {
       U.push(JSON.stringify(O.rows));
       if (U.length > 40) U.shift();
       R.length = 0; /* v1.866 (elevation): any fresh edit empties the redo stack */
-      KP_PLACE = null; /* ...and ends the last placement action (hit() re-marks after its own snap, below) */
     },
-    forgetPlace = () => (KP_PLACE = null), /* any edit that is not a pad placement ends the last placement action */
     re = () => {
       kpTile(O);
       W.store();
@@ -2064,81 +2059,34 @@ function drumKeypadWrite(b, p, O, W) {
     },
     redraw = () => mineSheet(p, 'write'),
     abs = () => K.bar * 16 + K.pos;
-  const advance = () => {
-    if (K.pos < 15) K.pos++;
-    else if (K.bar < (O.rep || 4) - 1) {
-      K.bar++;
-      K.pos = 0;
-      redraw();
-      return;
-    }
-    drawPic();
-    drawRead();
-  };
-  /* v1.866 (assessment fix 1): navigation disarms the two-sounds-at-once stack
-     window — a picture tap, a ‹ › walk, NEXT or BACK between hits means the
-     next pad tap types where the cursor STANDS, never back on the last hit's
-     step. Stacking stays for true near-simultaneous pad taps only. */
-  const disarmStack = () => {
-    KP_STACK = { p: null, t: 0, s: -1, lanes: [] };
-  };
   let drawEveryLab = () => {}; /* the EVERY row's lane label — the real one is wired where the row is built */
-  const hit = (lane, loud) => {
-    /* v1.835 TWO SOUNDS AT ONCE (Wim's editor review: drums are stacked, the typer was one sound per step):
-       a different sound tapped within 0.4 s of the last lands on the SAME step — kick + hat, snare + clap —
-       and the cursor moves on once. The same sound again is a new step, so HAT HAT HAT still types 16ths. */
-    const now = performance.now(),
-      stack = KP_STACK.p === p && now - KP_STACK.t < 400 && KP_STACK.s >= 0 && !KP_STACK.lanes.includes(lane),
-      s = stack ? KP_STACK.s : abs();
-    KP_STACK = stack ? { ...KP_STACK, t: now, lanes: [...KP_STACK.lanes, lane] } : { p, t: now, s, lanes: [lane] };
-    S.mineRow = lane; /* the app's own "row being worked on" — the EVERY stamp reads it, so it survives this writer's redraws */
+  /* `soft`: the hold. `at`: a step tapped in the picture, the cursor goes there */
+  const hit = (lane, soft, at) => {
+    if (at != null) K.pos = at;
+    const s = abs(),
+      old = O.rows[lane].find(e => e[0] === s);
+    S.mineRow = lane; /* the app's own "row being worked on": the EVERY stamp reads it, so it survives this writer's redraws */
     drawEveryLab(); /* the EVERY row names this lane from now on */
-    const rowArr = O.rows[lane],
-      old = rowArr.find(e => e[0] === s),
-      had = !!old, /* a tap that finds a hit here CYCLES it — see the cursor rule at the end */
-      prevPlace = KP_PLACE; /* snap() ends the last placement action; a stacking tap carries its own stack's mark over the snap */
     snap();
-    /* the press cycle (Wim, 2026-12-15 23:36): first press = ACCENT, then onward
-       through the levels — mid, soft — then off. placed = the level the step
-       ends on (null = erased), and the preview plays exactly that level. */
-    let placed = null;
-    if (old && !loud) {
-      if (old[1] >= 2) {
-        old[1] = 1;
-        placed = 1;
-      } else if (old[1] === 1) {
-        old[1] = 0;
-        placed = 0;
-      } else O.rows[lane] = rowArr.filter(e => e !== old);
-    } else {
-      O.rows[lane] = rowArr.filter(e => e[0] !== s);
-      O.rows[lane].push([s, 2, 1]);
-      O.rows[lane].sort((x, y) => x[0] - y[0]);
-      placed = 2;
+    let now = null; /* the level it ends on, null = gone */
+    if (old && soft) now = old[1] = old[1] >= 2 ? 1 : old[1] === 1 ? 0 : 2;
+    else {
+      O.rows[lane] = O.rows[lane].filter(e => e[0] !== s);
+      if (!old) {
+        now = soft ? 1 : 2;
+        O.rows[lane].push([s, now, 1]);
+        O.rows[lane].sort((x, y) => x[0] - y[0]);
+      }
     }
-    /* v1.866 (elevation): remember what this tap PLACED — a fresh hit, or a
-       hold that re-placed one — as the last placement action, merging the
-       lanes of one stack. A tap that only cycled a level (or removed a hit)
-       ends the action. ⌫ BACK removes exactly this stack, nothing older. */
-    if (placed != null && (!had || loud)) {
-      if (stack && prevPlace && prevPlace.o === O && prevPlace.s === s) {
-        KP_PLACE = prevPlace;
-        if (!KP_PLACE.lanes.includes(lane)) KP_PLACE.lanes.push(lane);
-      } else KP_PLACE = { p, o: O, s, lanes: [lane] };
-    } else forgetPlace();
     re();
-    if (ctx && placed != null)
+    if (ctx && now != null)
       try {
-        W.play([s, placed], 0);
+        W.play([s, now], 0);
       } catch (x) {
         quiet(x);
       }
-    /* v1.866 (assessment fix 2): the cursor advances only when a tap PLACES a
-       new hit. A tap that cycles an existing hit (the level walk, or the tap
-       that removes it) leaves the cursor standing, so repeated taps on the
-       same pad walk that hit's level down — what hands expect. */
-    if (stack || had) drawPic();
-    else advance();
+    drawPic();
+    drawRead();
   };
   /* ---- picture: the lane grid, brightness = loudness ---- */
   /* v1.865 the picture takes the tall phone's leftover height (Wim's editor
@@ -2224,18 +2172,46 @@ function drumKeypadWrite(b, p, O, W) {
     kpBeats(g, X, K, w, w0);
     kpGutter(g, dpr, w, w0, h, top, W.rows.map(x => x[1]));
   };
-  /* v1.865 tap the picture to JUMP the cursor to that step (Wim: "you cannot
-     get left and right on the grid" — the tap used to change only the bar and
-     reset the step to 0). The picture stays view-only: a tap never writes,
-     raises or erases a hit, it only moves where the keys will type. */
-  pic.addEventListener('click', ev => {
-    disarmStack(); /* a picture tap is navigation: the next pad tap types HERE, not on the last hit's step */
+  /* THE PICTURE. All four bars: a tap jumps there and writes nothing (a step is 5 px wide). Zoomed in to one bar the blocks are big enough
+     (Wim, 2026-12-23: "make the notes tappable themselves"): a tap puts a hit or takes it away, hold = softer, as on the pads */
+  const laneAt = ev => {
     const r = pic.getBoundingClientRect(),
-      zs = kpTapStep(ev, pic, K, KP_GX),
-      s = zs != null ? K.bar * 16 + zs : Math.max(
-        0,
-        Math.min(63, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 64))
-      ),
+      li = Math.floor(((ev.clientY - r.top - 18) / (r.height - 22)) * lanes.length);
+    return ev.clientX - r.left >= KP_GX && li >= 0 && li < lanes.length ? lanes[li] : null;
+  };
+  let picHold = null,
+    picHeld = false,
+    picFrom = null;
+  const picOff = () => {
+    clearTimeout(picHold);
+    picHold = null;
+  };
+  pic.addEventListener('pointerdown', ev => {
+    picHeld = false;
+    picFrom = [ev.clientX, ev.clientY];
+    const zs = kpTapStep(ev, pic, K, KP_GX),
+      l = laneAt(ev);
+    if (zs == null || !l) return;
+    picHold = setTimeout(() => {
+      picHeld = true;
+      hit(l, true, zs);
+    }, 450);
+  });
+  pic.addEventListener('pointermove', ev => {
+    if (picFrom && Math.hypot(ev.clientX - picFrom[0], ev.clientY - picFrom[1]) > 10) picOff();
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => pic.addEventListener(t, picOff));
+  pic.addEventListener('contextmenu', ev => ev.preventDefault());
+  pic.addEventListener('click', ev => {
+    if (picHeld) return (picHeld = false); /* this click ends a hold */
+    const r = pic.getBoundingClientRect(),
+      zs = kpTapStep(ev, pic, K, KP_GX);
+    if (zs != null) {
+      const l = laneAt(ev);
+      if (l) hit(l, false, zs);
+      return;
+    }
+    const s = Math.max(0, Math.min(63, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 64))),
       bar = Math.floor(s / 16) % (O.rep || 4);
     if (bar === K.bar && s % 16 === K.pos) return;
     const barChanged = bar !== K.bar;
@@ -2247,7 +2223,8 @@ function drumKeypadWrite(b, p, O, W) {
       drawRead();
     }
   });
-  const read = el('p', 'minehint kpread');
+  const read = el('p', 'minehint kpread'),
+    keys = el('div', 'kpkeys kpdrum');
   const drawRead = () => {
     kpSay(
       read,
@@ -2256,8 +2233,16 @@ function drumKeypadWrite(b, p, O, W) {
       (K.bar + 1) +
       ' · STEP ' +
       (K.pos + 1) +
-      ' — TAP PICTURE = JUMP · TAP = ACCENT, THEN SOFTER, THEN OFF · 2 AT ONCE = 1 STEP'
+      ' — TAP = ON / OFF · HOLD = SOFTER · 🔍 = ONE BAR, TAP THE BLOCKS'
     );
+    /* the pads show what stands on this step */
+    lanes.forEach((l, i) => {
+      const e = (O.rows[l] || []).find(x => x[0] === abs()),
+        k = keys.children[i];
+      if (!k) return;
+      k.classList.toggle('here', !!e);
+      k.lastChild.textContent = !e || (e[1] || 0) >= 2 ? '' : e[1] === 1 ? 'softer' : 'ghost';
+    });
   };
   /* ---- the top bar stays + cursor walk (v1.865, Wim's editor review:
      "No play pause button" — you wrote drums deaf; and "you cannot get
@@ -2286,8 +2271,7 @@ function drumKeypadWrite(b, p, O, W) {
           drawPic();
           drawRead();
         }
-      },
-      () => disarmStack()
+      }
     );
   {
     let lastPlay = -2;
@@ -2440,7 +2424,6 @@ function drumKeypadWrite(b, p, O, W) {
   );
   jobs.classList.add('kpjobs');
   /* ---- the sound keys ---- */
-  const keys = el('div', 'kpkeys kpdrum');
   lanes.forEach((l, li) => {
     const k = el('button', 'kpkey'),
       lab = el('b', '', lname[l]),
@@ -2453,7 +2436,6 @@ function drumKeypadWrite(b, p, O, W) {
       fired = false;
       timer = setTimeout(() => {
         fired = true;
-        k.classList.add('loud');
         hit(l, true);
       }, 450);
     });
@@ -2517,52 +2499,28 @@ function drumKeypadWrite(b, p, O, W) {
   /* THE DRUMS' TWO BOTTOM ROWS ARE GONE (2026-12-23, Wim: "what does this do? And it takes up too much space"): EVERY, CLEAR STEP,
      CLEAR LANE and MIRROR live under TOOLS, DELETE stands in the row above the pads; the pads and the picture take the room */
   const delBtn = btn('DELETE', () => {
-      disarmStack();
-      if (K.pos === 0 && K.bar === 0) return toast('First step — there is nothing before it.');
-      if (K.pos > 0) K.pos--;
-      else {
-        K.bar--;
-        K.pos = 15;
-      }
-      /* v1.866 (elevation) BACK SCOPE: the backspace takes out only the
-         stack your last placement action put on the step it lands on —
-         hits that were already there, or came from jobs and stamps,
-         survive. With no placement waiting on that step, BACK just
-         steps back. */
-      const s = abs();
-      if (KP_PLACE && KP_PLACE.o === O && KP_PLACE.s === s) {
-        const hitLanes = KP_PLACE.lanes.filter(l => (O.rows[l] || []).some(e => e[0] === s));
-        if (hitLanes.length) {
-          snap();
-          hitLanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
-          re();
-        }
-        KP_PLACE = null;
-      }
-      redraw();
-    });
-  const clearRow = row(
-    btn('CLEAR STEP', () => {
-      const s = abs();
-      if (lanes.some(l => (O.rows[l] || []).some(e => e[0] === s))) {
-        snap();
-        lanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
-        re();
-        redraw();
-      } else toast('Nothing on this step to clear.');
-    }),
-    /* v1.866 (elevation) CLEAR LANE: CLEAR STEP's scope sibling — the armed
-       lane (the EVERY row's lane), all four bars, under one snapshot. */
-    btn('CLEAR LANE', () => {
-      const l = armedLane();
-      if (!(O.rows[l] || []).length) return toast('The ' + lname[l] + ' lane is already empty.');
+    const s = abs();
+    if (!lanes.some(l => (O.rows[l] || []).some(e => e[0] === s))) return toast('Nothing on this step.');
+    snap();
+    lanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
+    re();
+    redraw();
+  });
+  /* CLEAR LANE said nothing about which lane (Wim, 2026-12-23: "clear lane is confusing"): one button per drum, by name */
+  const clearRow = el('div', 'kpevery kpempty');
+  clearRow.append(el('span', 'kpeverylab', 'EMPTY'));
+  lanes.forEach(l => {
+    const c = btn(lname[l], () => {
+      if (!(O.rows[l] || []).length) return toast('There is no ' + lname[l] + ' to take out.');
       snap();
       O.rows[l] = [];
       re();
       redraw();
-      toast(lname[l] + ' lane cleared. UNDO goes back.');
-    })
-  );
+      toast('Every ' + lname[l] + ' is gone. UNDO brings it back.');
+    });
+    c.classList.add('kpevchip');
+    clearRow.append(c);
+  });
   /* Phase 6: no foot row of its own — UNDO · TOOLS · KNOBS are on the bottom bar,
      and REDO moved under TOOLS (the ⋯ sheet), as the phase prescribes. */
   const redoAct = () => {
@@ -2573,7 +2531,6 @@ function drumKeypadWrite(b, p, O, W) {
     if (j == null) return toast('Nothing to redo.');
     U.push(JSON.stringify(O.rows));
     if (U.length > 40) U.shift();
-    forgetPlace();
     O.rows = JSON.parse(j);
     re();
     redraw();
@@ -2584,7 +2541,6 @@ function drumKeypadWrite(b, p, O, W) {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
       R.push(JSON.stringify(O.rows)); /* v1.866 (elevation): the state stepped away from becomes REDO's */
-      forgetPlace();
       O.rows = JSON.parse(j);
       re();
       redraw();
@@ -2840,16 +2796,8 @@ function drumKeypadWrite(b, p, O, W) {
         el('p', 'minehint', 'SAME copies the bar before, FILL and MIRROR work on this bar, VARY ALL nudges all four. EVERY stamps the ' + lname[armedLane()] + ' lane (tap a lane name to pick another).'),
         jobs,
         everyRow,
+        clearRow,
         row(
-          btn('CLEAR LANE · ' + lname[armedLane()], () => {
-            const l = armedLane();
-            if (!(O.rows[l] || []).length) return toast('The ' + lname[l] + ' lane is already empty.');
-            snap();
-            O.rows[l] = [];
-            re();
-            mineSheet(p, 'write');
-            toast(lname[l] + ' lane cleared. UNDO goes back.');
-          }),
           btn('CLEAR BAR ' + (K.bar + 1), () => {
             snap();
             putBar(K.bar, {});

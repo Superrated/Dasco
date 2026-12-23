@@ -1,4 +1,6 @@
 # Drums UI + sound editing
+- [x] 2026-12-23 v2.106 WRITER (Wim): a tap is on or off, hold = softer, the cursor stays on its step; zoomed in the blocks in the picture are tapped themselves; arrows 76 px; pads show what stands on the step; CLEAR LANE is EMPTY + one button per drum, CLEAR STEP is DELETE.
+- [ ] Measured 2026-12-23 (one beat, TR-909, 8-bar renders): ROOM full = reverb 23 dB under the snare, no level or band moves; PLATE full +0.3 dB; BUSY +0.4 / 0.0 dB; PUNCH within 1.4 dB. 750 dealt cards = 39 different beats (one hit map per name). 17 kits within 2.8 dB of each other.
 - [x] 2026-12-23 beta v2.076, WRITER (Wim): ends at bigger pads; EVERY, CLEAR STEP, CLEAR LANE, MIRROR in TOOLS, DELETE above the pads; 1 / 2 / 4 BARS button
 
 - [x] 2026-12-20 KEYPAD FIRST again (beta): Wim worried the grid is too narrow on a phone (16 cells in ~290 px, ~18 px a step) — "this is why we went with the calculator style editor". The writer opens on the keypad every time; ▦ GRID is the whole-bar view (mute / solo, loop, where the hits are) and a tap on a cell jumps the keypad to that bar, step and lane, writing nothing.

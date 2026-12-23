@@ -12185,3 +12185,25 @@ body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !importa
   text-transform: none;
   letter-spacing: 0;
 }
+
+/* the drum and percussion writers (2026-12-23, Wim: the left and right buttons are too small): wide arrows, and pads that show what stands on this step */
+.minepage:has(.kpdrum) .kpnavrow:not(:has(.kpliv)) .kpwalk {
+  flex: 0 0 76px !important;
+  font-size: 28px;
+}
+.minepage:has(.kpdrum) .kpnavrow:not(:has(.kpliv)) button {
+  height: 52px;
+  min-height: 52px !important;
+}
+.minepage:has(.kpdrum) .kpnavrow .kpbarsb {
+  flex-basis: 66px;
+}
+.minepage .kpdrum .kpkey.here {
+  background: color-mix(in srgb, var(--lane) 38%, var(--panel));
+  border-color: var(--lane);
+}
+#box .kpempty .kpevchip {
+  padding: 0 2px;
+  font-size: 13px;
+  min-width: 0;
+}
