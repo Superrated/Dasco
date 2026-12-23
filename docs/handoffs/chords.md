@@ -2,7 +2,7 @@
 
 Read first: CLAUDE.md, `docs/HANDOFF.md` "Now", `docs/premise-faults.md` (#2: the 7th + 9th on every chord),
 `docs/music-guide.md` (per-world harmony), `docs/todo/chords-layer-todo.md`. Runs beside the hook rewrite
-(`work/hook-rewrite`, `docs/handoff-next-chat.md`): do not touch `data/hooks.json` or the hook dealer.
+(`work/hook-rewrite`, `docs/handoff-archive/handoff-next-chat-2026-12-18.md`): do not touch `data/hooks.json` or the hook dealer.
 
 **Wim's decision (2026-12-17):** chord qualities reflect the Sound Worlds, not always a 7th + 9th. Set per world, not
 per song pack. Palettes: LIVE jazzy 7ths, ITALO triads with a major V, HOUSE m7/m9 stabs. Each A/B'd against today's

@@ -135,4 +135,4 @@ the keys card, or swap to a progression that fits this bassline". Not built.
 
 The chord track and `legal()`; the lab, the frozen grooves, parity; the per-instrument policies in 50g-50k (bass
 lands on chord tones proper, strings slide, guitar mutes), which become the arranger's "how a part yields"; the
-TODAY items. Known faults in the passes to fix on the way are listed in `docs/handoff-next-chat.md`.
+TODAY items. Known faults in the passes to fix on the way are listed in `docs/handoff-archive/handoff-next-chat-2026-12-18.md`.
