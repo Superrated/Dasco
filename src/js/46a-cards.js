@@ -198,6 +198,34 @@ const proghOn = () => !PROGH_OFF && S.world === 'french';
 /* SCALE DEAL stage 1: true when a progression loops a half-diminished chord in the dealt scale (the iiø turnaround,
    index 18, is spice on purpose and does not count) */
 let PROGDIM_OLD = false;
+/* A SCALE TAPPED AFTER THE CHORDS (2026-12-23, Wim: "does the scale selection make sense with chord progressions?"): applyScale
+   rebuilds every chord on the new scale, and the deal's guard (progDim) was not there for it: minor -> dorian left a
+   half-diminished chord looping in 29 of 100 progressions. A slot chord that turns half-diminished, or lands 3+ notes outside,
+   goes to the scale's own chord that shares the most notes with it. SCALE_FROM remembers the progression you had, so tapping
+   through the scales and back loses nothing. Returns how many slots changed. */
+let SCALE_FROM = null;
+const scaleSour = i => i !== 18 && !!CH[i] && (CH[i].n === 'm7♭5' || (chordGroup(i) !== 'pulls' && chordOutside(i) >= 3));
+function scaleFitSlots() {
+  if (!Array.isArray(S.slots) || !S.slots.length) return 0;
+  const now = S.slots.join(),
+    from = SCALE_FROM && SCALE_FROM.out === now ? SCALE_FROM.from : S.slots.slice(),
+    pcs = i => CH[i].t.map(t => (CH[i].off + t) % 12),
+    pool = [0, 2, 4, 5, 3, 1, 11].filter(i => !scaleSour(i) && chordOutside(i) === 0),
+    out = from.map((i, k) => {
+      if (!scaleSour(i) || !pool.length) return i;
+      const want = pcs(i),
+        near = [from[(k + from.length - 1) % from.length], from[(k + 1) % from.length]];
+      return pool
+        .map((c, n) => [c, pcs(c).filter(x => want.includes(x)).length - (near.includes(c) ? 0.5 : 0) - n * 0.01])
+        .sort((a, b) => b[1] - a[1])[0][0];
+    });
+  S.slots = out;
+  SCALE_FROM = { from, out: out.join() };
+  return out.filter((c, k) => c !== from[k]).length;
+}
+function scaleFitSay(n) {
+  if (n) sgtSay(SCALES[S.scale].n + '. ' + (n > 1 ? n + ' chords' : 'One chord') + ' would turn sour here, so I swapped ' + (n > 1 ? 'them.' : 'it.'));
+}
 const progDim = c => c.some(i => i !== 18 && CH[i] && CH[i].n === 'm7♭5');
 function vibePick() {
   const WV = ((worldNow() || {}).vibes || []).concat(proghOn() ? PROGH : []);
@@ -1719,7 +1747,12 @@ function styleKeyRow() {
       ['ionian', 'MAJOR']
     ],
     setK = (key, scale) => {
+      const was = S.scale;
       pickKey({ p: 'key', key, scale, title: nnFor(key, key, scale) + ' ' + SCALES[scale].n, rs: 1 }, true);
+      if (was !== scale) {
+        PL.forEach(q => dropCache(q));
+        scaleFitSay(scaleFitSlots());
+      }
       refresh();
       refreshWalk();
       saveSoon();

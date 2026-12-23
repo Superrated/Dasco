@@ -132,6 +132,7 @@ function keySheet() {
       if (S.scale === sc) return;
       S.scale = sc;
       applyScale();
+      scaleFitSay(scaleFitSlots());
       PL.forEach(q => dropCache(q));
       dirty();
       saveSoon();
@@ -253,41 +254,7 @@ function setSheet() {
     b.append(
       el('h2', '', 'SETTINGS'),
       adv,
-      /* UI audit Phase 2 (2026-12-21): START OVER on its own row, away from CLOSE — the destructive
-         button must not sit one mis-tap from the exit */
-      row(
-        /* v1.487 START OVER wipes the groove you are on: red, and a second tap to be sure (your saved grooves stay) */
-        btn(
-          'START OVER',
-          function () {
-            if (!this.classList.contains('libsure')) {
-              this.classList.add('libsure');
-              this.textContent = 'SURE? TAP AGAIN';
-              return;
-            }
-            try {
-              localStorage.removeItem('discodasco1');
-            } catch (e) {
-              quiet(e);
-            }
-            S.plan = null;
-            S.pbar = 0;
-            S.blk = 0;
-            S.auto = false;
-            S.live = {};
-            S.swing = null;
-            S.swingSet = false;
-            S.bpmSet = false;
-            delete S.form; /* back to the radio-edit default */
-            S.slots = [0, 2, 0, 2];
-            initState();
-            S.mode = 'hook';
-            closeSheet();
-            sizeLater();
-          },
-          'danger'
-        )
-      ),
+      /* START OVER is gone (2026-12-23, Wim): ＋ NEW GROOVE in the menu does it, and asks first */
       row(
         btn('HINTS AGAIN', () => {
           hintsAgain();
@@ -2978,7 +2945,6 @@ function menuSheet() {
          was 3–4 taps; it is also on the start screen now */
       btn('MY GROOVES', () => libSheet('grooves')),
       btn('＋ NEW GROOVE', () => newGrooveAsk()),
-      btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold'),
       btn('🎧 MAKE A CLIP', () => clipSheet()),
       btn('⬇ EXPORT', () => exportAllAsk()),
       btn('BACKUP', () => backupSheet()),
@@ -2991,7 +2957,8 @@ function menuSheet() {
           ]
         : []),
       btn('HOW IT WORKS', () => helpSheet(0)),
-      row(btn('✨ FLOURISHES', () => flourishSheet()), btn('SETTINGS', () => setSheet())),
+      btn('✨ FLOURISHES', () => flourishSheet()),
+      btn('SETTINGS', () => setSheet()),
       ...(isDev() ? [dev] : []),
       btn('🐞 REPORT', () => reportSheet()),
       btn('CLOSE', closeSheet, 'menuclose')

@@ -209,16 +209,9 @@ function mixBoard(box, o) {
     }
     if (vlSw) vlSwap(p); /* STAGE 1: the row is built — the live layer is the focus again */
   });
-  box.append(
-    rows,
-    el(
-      'p',
-      'mxhint',
-      song
-        ? 'ON / OFF changes only the tile named on the button. Tap a name for its knobs.'
-        : 'Tap a name for its filter, grit and space.'
-    )
-  );
+  box.append(rows);
+  /* the groove's mixer says it in the bubble (the line lay over the VOCALS row on a 702px phone, 2026-12-23) */
+  if (song) box.append(el('p', 'mxhint', 'ON / OFF changes only the tile named on the button. Tap a name for its knobs.'));
   if (!o.noReset) {
     const rr = el('div', 'mxresetrow');
     rr.append(mxResetBtn(redraw));

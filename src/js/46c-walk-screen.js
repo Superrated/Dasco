@@ -5,11 +5,7 @@ function stepFade() {
   if (!st) return;
   st.classList.toggle('fl', st.scrollLeft > 4);
   st.classList.toggle('fr', st.scrollLeft + st.clientWidth < st.scrollWidth - 4);
-  /* v1.490 (handoff: steps were cut off with no hint) an arrow on the side where more steps hide; it scrolls the row */
-  const L = $('#wsl'),
-    R = $('#wsr');
-  if (L) L.hidden = !st.classList.contains('fl');
-  if (R) R.hidden = !st.classList.contains('fr');
+  /* the arrows and the "3 / 11" are gone (2026-12-23, Wim): a cut-off face says there is more, a swipe or BAND goes there */
 }
 /* v0.202: the part a loop replaces is crossed out in the step tabs, with a LOOP badge.
    While a fresh dig's cuts are still being chosen (smpPicking) the loop is only auditioning —
@@ -211,8 +207,6 @@ function buildWalk() {
   $('#wband').addEventListener('click', layerSheet);
   $('#wface').addEventListener('click', layerSheet);
   st.addEventListener('scroll', stepFade, { passive: true });
-  $('#wsl').addEventListener('click', () => st.scrollBy({ left: -st.clientWidth * 0.7, behavior: 'smooth' }));
-  $('#wsr').addEventListener('click', () => st.scrollBy({ left: st.clientWidth * 0.7, behavior: 'smooth' }));
 
   $('#wfollow').addEventListener('click', () => {
     S.bassFollow = S.bassFollow === false;
@@ -651,8 +645,6 @@ function refreshWalkNow() {
       st.scrollTo({ left: Math.max(0, x), behavior: st._seen ? 'smooth' : 'auto' });
       st._seen = 1;
     }
-    const wc = $('#wcount');
-    if (wc) wc.textContent = i + 1 + ' / ' + WALK.length;
     setTimeout(stepFade, 350);
   }
   if (!$('#wsay').textContent) sgtSay(sgtText || bandHi(p), sgtBtns);
@@ -1707,7 +1699,12 @@ function keyOwnSheet(c) {
       c.scale = sc;
       c.sub = nnFor(k, k, sc) + ' ' + SCALES[sc].n + ' · ' + camelot(k, sc);
       delete c._pv;
+      const was = S.scale;
       pickKey(c);
+      if (was !== sc) {
+        PL.forEach(q => dropCache(q));
+        scaleFitSay(scaleFitSlots());
+      }
       keyOwnSheet(c);
     };
     b.append(el('h2', '', 'MY OWN KEY'), el('p', 'minehint', 'Tap a note, then a scale. You hear it right away.'));

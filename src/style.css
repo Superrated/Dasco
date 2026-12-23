@@ -3872,7 +3872,7 @@ details.adv summary {
   border-color: var(--gold);
   color: var(--gold);
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #songStrip {
     height: 52px;
   }
@@ -4210,7 +4210,7 @@ details.adv summary {
   font-size: var(--t-xs);
 }
 /* short phones: the loop's switches, the wave and a whole knob page must fit without scrolling */
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #wknobs:has(.sseg) #roll {
     flex: 1 1 30px;
     min-height: 30px;
@@ -4555,15 +4555,6 @@ details.adv summary {
 #wsteps.fl.fr {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
   mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
-}
-#wcount {
-  flex: none;
-  font-size: var(--t-s);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--dim);
-  white-space: nowrap;
-  padding: 0 2px 0 4px;
 }
 /* the BAND button: the layer sheet's obvious door, beside the step counter */
 #wband {
@@ -6492,38 +6483,12 @@ button.danger.libsure {
   font-size: var(--t-xs);
   opacity: 0.75;
 }
-/* v1.490 the step row's arrows */
+/* the step row: faces, then BAND (the arrows and the counter went 2026-12-23) */
 #wstepswrap {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
   display: flex;
-}
-#wstepswrap .wsarr {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 24px;
-  min-width: 0;
-  height: 28px;
-  min-height: 0;
-  padding: 0;
-  border-radius: var(--r-l);
-  font-size: 16px;
-  line-height: 1;
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  z-index: 2;
-}
-#wstepswrap #wsl {
-  left: 0;
-}
-#wstepswrap #wsr {
-  right: 0;
-}
-#wstepswrap .wsarr[hidden] {
-  display: none;
 }
 /* v1.540 UI audit P1: sheet footers stick, song view scrolls as fallback */
 #box {
@@ -7381,7 +7346,7 @@ button.on {
   letter-spacing: 0.06em;
 }
 /* short phones: same language, tighter rhythm, still no scrolling */
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #blkPanel .bshead button {
     min-height: 44px;
   }
@@ -7400,7 +7365,7 @@ button.on {
   flex: 1;
   grid-auto-rows: 1fr;
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #blocks .blk .bpl {
     flex-wrap: nowrap;
     overflow: hidden;
@@ -7581,7 +7546,7 @@ button.on {
   font-size: 12.5px;
 }
 /* short phones: same list, tighter rhythm, still no scrolling */
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #sheet .box.menubox,
   #sheet .box.setbox,
   #sheet .box.libbox,
@@ -7626,7 +7591,7 @@ button.on {
   min-height: 48px;
   font-size: var(--t-m);
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #sheet .box.menubox:has(.menudev) {
     gap: 5px;
   }
@@ -7637,7 +7602,7 @@ button.on {
     min-height: 44px;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #sheet .box.menubox:has(.menudev) > button {
     min-height: 39px;
   }
@@ -7770,7 +7735,7 @@ button.on {
   opacity: 1;
 }
 /* short phones: same pictures, tighter rhythm, still no scrolling */
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #tileEd .bspic svg {
     height: 23px;
   }
@@ -7823,13 +7788,13 @@ button.on {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #tileEd .minehint {
     font-size: var(--t-xs);
     padding: 5px 10px;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #tileEd .bshead b {
     font-size: var(--t-l);
     white-space: nowrap;
@@ -7855,7 +7820,7 @@ button.on {
     font-size: 11px;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #tileEd:has(.bscompact) .minehint {
     display: none;
   }
@@ -7866,7 +7831,7 @@ button.on {
 #tileEd .bssolo .bspic svg {
   height: 52px;
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #tileEd .bssolo .bspic svg {
     height: 34px;
   }
@@ -8099,7 +8064,7 @@ button.on {
   min-height: 52px;
 }
 /* short phones: same screens, tighter, targets stay >= 44px where this batch touches them */
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #songTabs button {
     min-height: 44px;
   }
@@ -8155,7 +8120,7 @@ button.on {
     line-height: 1.25;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   /* MIX fits 360x640: rows share what's left, master stays whole */
   #songView .mxrow input[type='range'] {
     height: 30px;
@@ -8219,7 +8184,7 @@ button.on {
     display: none;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #songView.ssv .ssfoot button {
     white-space: nowrap;
     font-size: var(--t-xs);
@@ -8249,7 +8214,7 @@ button.on {
     font-size: 11px;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #sheet .packbox .packtags {
     display: none;
   }
@@ -8276,7 +8241,7 @@ button.on {
     min-height: 48px;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #tileEd .bscard .bspic svg {
     height: 20px;
   }
@@ -8284,7 +8249,7 @@ button.on {
     gap: 6px;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #sheet .packbox .frow button {
     min-height: 48px;
     height: 48px;
@@ -8293,7 +8258,7 @@ button.on {
 #songView.ssv .sscard .wprev svg {
   height: 92px;
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #songView.ssv .sscard .wprev svg {
     height: 52px;
   }
@@ -8328,20 +8293,6 @@ header #modes button.on {
   min-height: 44px;
   padding: 0 11px;
   white-space: nowrap;
-}
-#wstepswrap {
-  padding-right: 48px;
-}
-#wstepswrap:has(#wsl:not([hidden])) {
-  padding-left: 48px;
-}
-#wstepswrap .wsarr {
-  /* UI audit Phase 4: the strip's ‹ › steppers are full 44px targets (were 36 wide) */
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  background: var(--floor);
-  border: 1px solid var(--line);
 }
 #wtools button,
 #wtweaks button {
@@ -8569,7 +8520,7 @@ header #modes button.on {
   bottom: 6px;
 }
 /* arrange on short phones: name one line, chips one row, skyline readable */
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #blocks .blk {
     padding: 5px 6px 3px;
     gap: 2px;
@@ -8641,7 +8592,7 @@ header #modes button.on {
 #songLine {
   min-height: 44px;
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #blkPanel .brow button {
     flex: 1 1 0;
     height: 44px;
@@ -9163,18 +9114,6 @@ header #bMenu {
   border-color: var(--gold);
   box-shadow: inset 0 0 0 1px var(--gold);
 }
-#wstepswrap .wsarr {
-  /* UI audit Phase 4: full 44px wide too (this later rule had quietly re-cut the width to 32) */
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  border-radius: var(--r-m);
-  font-size: var(--t-m);
-  background: var(--floor);
-}
-#wcount {
-  font-size: var(--t-m);
-}
 #wband {
   border-radius: var(--r-m);
   border-width: 1.5px;
@@ -9460,7 +9399,7 @@ header #bMenu {
   border-bottom: 1px solid color-mix(in srgb, var(--gc, var(--gold)) 35%, transparent);
   padding-bottom: 3px;
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   /* the full-width master still fits a short phone: slimmer strips, the
      page's own say line steps aside (the group helpers stay) */
   .mstcell input[type='range'] {
@@ -11092,4 +11031,63 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
 .minepage .kpnavrow .kpzoom.on {
   border-color: var(--gold, #e9b949);
   background: rgba(233, 185, 73, 0.16);
+}
+/* THREE SCREENS ON A 702px PHONE (2026-12-23): the short-phone rules stop at 700, so RESET LEVELS lay over the SAMPLE row, the kit
+   sheet's DONE fell off and a pack card's last line was cut */
+@media (min-height: 641px) and (max-height: 780px) and (orientation: portrait) {
+  #wcards.wmix .mxrows {
+    gap: 4px;
+  }
+  #wcards.wmix .mxrow,
+  #wcards.wmix .mxrow .mxname,
+  #wcards.wmix .mxrow button,
+  #wcards.wmix .mxrow input[type='range'] {
+    min-height: 38px;
+    height: 38px;
+  }
+  #wcards.wmix {
+    gap: 6px;
+  }
+  .ksrow {
+    padding: 4px 0;
+  }
+  .ksrow .dial {
+    width: 42px;
+    height: 42px;
+  }
+}
+@media (max-width: 400px) {
+  #songTabs button {
+    flex: 1 1 auto;
+    padding: 0 3px;
+    letter-spacing: 0;
+  }
+}
+@media (max-height: 880px) and (orientation: portrait) {
+  .ssgrid .sscard .pkdens {
+    display: none;
+  }
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  .ksrow {
+    padding: 2px 0;
+  }
+  .ksrow .dial {
+    width: 36px;
+    height: 36px;
+  }
+  #songView.ssv .sscard .wprev svg {
+    height: 40px;
+  }
+  #songView.ssv .sscard {
+    padding: 8px 10px;
+  }
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  #wcards.wmix {
+    gap: 4px;
+  }
+  #wcards.wmix .mxreset {
+    min-height: 40px;
+  }
 }

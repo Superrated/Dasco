@@ -1920,10 +1920,10 @@ function keypadWrite(b, p, O, W) {
         jobs,
         tools,
         row(btn('🎁 BORROW A RHYTHM', borrowSheet), btn('👆 TAP IT IN', tapSheet)),
-        row(btn('👻 GHOSTS' + (S.ghOn === false ? ' · OFF' : ''), ghostSheet)),
         /* v1.927 UI pass: the hook's other starts, which lived on the START chooser (gone), sit behind ✨ NEW HOOK beside MOOD
            (no extra row: the sheet must fit a 360x640 phone). Starting empty is CLEAR ALL BARS below */
         row(
+          btn('👻 GHOSTS' + (S.ghOn === false ? ' · OFF' : ''), ghostSheet),
           btn('🎚 MOOD', moodSheet),
           ...(p === 'lead'
             ? [
@@ -1950,9 +1950,10 @@ function keypadWrite(b, p, O, W) {
               ]
             : [])
         ),
-        row(undoBtn, ...(humBtn ? [humBtn] : []), magicBtn),
-        el('p', '', 'The full grid writer stays here for seeing every note at once.'),
+        /* no second UNDO here (2026-12-23, Wim): it is in the bottom bar */
         row(
+          ...(humBtn ? [humBtn] : []),
+          magicBtn,
           btn('▦ FULL GRID', () => {
             S.kpGrid = 1;
             mineSheet(p, 'write');

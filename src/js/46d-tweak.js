@@ -227,6 +227,12 @@ function knobsFor(p) {
       if (pk) pk.steps = 9; /* this page wraps sndKnobs' add, so the semitone snap is marked here instead */
       return T.filter(k => k.l === 'PITCH' || k.l === 'WIDTH');
     }
+    if (p === 'drums') {
+      /* FILTER, PUNCH and ROOM stood here and on MIX (2026-12-23, Wim: keep them on MIX) */
+      const T = [];
+      sndKnobs(p, (l, get, set, show) => (T.push({ l, get, set, show }), T[T.length - 1]));
+      return T.filter(k => k.l === 'KICK PITCH');
+    }
     filt();
     sndKnobs(p, add);
     /* UI audit Phase 2 (2026-12-21): the sound list is whole again. The old SND_TO_MIX swap cut one

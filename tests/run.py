@@ -502,6 +502,24 @@ async def writer_zoom_and_one_bar_loop(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def nothing_lies_over_anything_on_his_phone(b, url):
+    """2026-12-23, found while listing what can go: RESET LEVELS lay over the SAMPLE row, the kit sheet's DONE fell off, ARRANGE and the
+    pack cards were cut. MIX, KIT SOUND, the SONG tabs and the pack cards fit at six phone sizes."""
+    for vw, vh in ((360, 640), (360, 702), (360, 740), (360, 780), (384, 805), (390, 844)):
+        pg = await page(b, url, vw, vh)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={},R=x=>x.getBoundingClientRect();ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
+          goStep(WALK.indexOf('mix'));refreshWalk();await w(300);const rows=[...document.querySelectorAll('#wcards .mxrow')],rs=R(document.querySelector('#wcards .mxreset'));o.mix=rows.length===9&&rows.every(x=>R(x).bottom<=rs.top+1)&&rs.bottom<=R(document.querySelector('#wnext')).top+1;
+          kitSoundSheet();await w(200);const B=document.querySelector('#box');o.kit=B.scrollHeight<=B.clientHeight+1;closeSheet();
+          [...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='SONG').click();await w(400);o.tabs=[...document.querySelectorAll('#songTabs button')].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.textContent).join();
+          [...document.querySelectorAll('#songTabs button')].find(x=>x.textContent==='PACK').click();await w(400);
+          o.packs=[...document.querySelectorAll('.ssgrid .sscard')].filter(c=>[...c.querySelectorAll('span,small,b')].some(x=>x.textContent.trim()&&!x.children.length&&R(x).height&&R(x).bottom>R(c).bottom+1)).length;return o}''')
+        check(r['mix'], f"{vw}x{vh}: RESET LEVELS lies over the mixer: {r}")
+        check(r['kit'], f"{vw}x{vh}: KIT SOUND does not fit: {r}")
+        check(not r['tabs'] and r['packs'] == 0, f"{vw}x{vh}: cut text in SONG: {r}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
+
+@test
 async def the_note_picture_has_room(b, url):
     """Wim, 2026-12-23: "how little place there is left for the piano roll". No buttons above the roll: the dice stands beside
     SOUND, MAIN is knobs only, the rest sit on PATTERN and the LFO on MIX. The roll keeps a real height on every tab while the
@@ -1014,7 +1032,7 @@ async def tweak_pages_coherence(b, url):
     check('PLATE' in r['drumsMix'] and 'ROOM' in r['drumsMix'] and 'SPACE' not in r['drumsMix'], f"drums MIX: PLATE next to ROOM, no SPACE: {r['drumsMix']}")
     check('SPACE' in r['keysMix'], f"other parts keep SPACE: {r['keysMix']}")
     check(r['dtabs'] == ['MAIN', 'PATTERN', 'MIX'], f"drums tabs (Phase 2: same three as everyone): {r['dtabs']}")
-    check(r['drumsSound'] == ['FILTER', 'PUNCH', 'ROOM', 'KICK PITCH'] and 'KIT SOUND' in r['kitChip'], f"drums PATTERN page + KIT SOUND chip: {r['drumsSound']} / {r['kitChip']}")
+    check(r['drumsSound'] == ['KICK PITCH'] and 'KIT SOUND' in r['kitChip'], f"drums PATTERN page + KIT SOUND chip: {r['drumsSound']} / {r['kitChip']}")
     check(r['bassMain'] == ['FILTER', 'DECAY', 'LENGTH', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'], f"bass MAIN is the sound, LEVEL last (Wim 2026-12-22): {r['bassMain']}")
     check('WEIGHT' not in r['bassSound'] and 'WALK' in r['bassSound'] and 'OCTAVE' in r['bassSound'], f"bass PATTERN page is what it plays: {r['bassSound']}")
     check(r['bassMix'] == ['PUMP', 'ECHO'], f"bass MIX is mix only (the bass never had SPACE here — its send lives on the board): {r['bassMix']}")
@@ -1024,17 +1042,17 @@ async def tweak_pages_coherence(b, url):
 
 @test
 async def navigation_fixes(b, url):
-    """v1.490 PHASE 5 (handoff): the step row shows an arrow where steps hide; BASS ⇅ RIDES THE CHORDS waits for chords on the BASS step (CHORDS
+    """the step row shows at least five whole faces, no arrows and no counter (Wim 2026-12-23); BASS ⇅ RIDES THE CHORDS waits for chords on the BASS step (CHORDS
     always has it); the ARRANGE tiles carry their letters without a legend row (Wim); coming into SONG from BUILD always lands on ARRANGE —
     since UI audit Phase 5 (2026-12-21) also without a pack: the default pack is in use, so ARRANGE is the landing either way."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};goStep(0);await w(300);o.a0=$('#wsr').hidden===false&&$('#wsl').hidden;
-      goStep(WALK.length-1);await w(600);o.a1=$('#wsl').hidden===false;
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};goStep(0);await w(400);const full=()=>{const r=$('#wsteps').getBoundingClientRect();return [...$('#wsteps').children].filter(b=>{const q=b.getBoundingClientRect();return q.left>=r.left-1&&q.right<=r.right+1}).length};o.a0=!$('#wsr')&&!$('#wcount')&&$('#wsteps').classList.contains('fr')&&full()>=5;
+      goStep(WALK.length-1);await w(700);o.a1=$('#wsteps').classList.contains('fl')&&full()>=5;
       for(const q of ['drums','bass'])applyCard(dealPass(q)[0]);S.chordsSet=false;goStep(WALK.indexOf('bass'));await w(80);o.f0=$('#wfollow').hidden;goStep(WALK.indexOf('keys'));await w(80);o.fk=!$('#wfollow').hidden;
       applyCard(dealPass('keys')[0]);S.chordsSet=true;goStep(WALK.indexOf('bass'));await w(80);o.f1=!$('#wfollow').hidden;
       S.pack=null;S.mode='walk';enterTrack();await w(100);o.p=S.songView;S.mode='walk';setPack('paris');S.songView='mix';enterTrack();await w(150);o.arr=S.songView;
       o.leg=document.querySelectorAll('#blkPanel .tilelegend i').length;S.mode='walk';return o}''')
-    check(r['a0'] and r['a1'], f"step row arrows: {r}")
+    check(r['a0'] and r['a1'], f"step row faces: {r}")
     check(r['f0'] and r['fk'] and r['f1'], f"BASS follow toggle after chords: {r}")
     check(r['p'] == 'arr' and r['arr'] == 'arr' and r['leg'] == 0, f"SONG landing (ARRANGE, pack or default pack); legend row removed (Wim: letters stay, legend goes): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -1924,7 +1942,7 @@ async def booth_fit_strip_fits(b, url):
 @test
 async def first_start_and_autosave(b, url):
     """v1.487 PHASE 3: the welcome fits the phone (one FULL interface, no fake I'M NEW / I PRODUCE choice); from the first pick the groove keeps
-    itself in MY GROOVES (💾 gets its check); naming it replaces the automatic name; NEW GROOVE is then one question; START OVER asks twice."""
+    itself in MY GROOVES (💾 gets its check); naming it replaces the automatic name; NEW GROOVE is then one question; START OVER and the menu's second SAVE are gone (Wim 2026-12-23)."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];ensureAudio();const o={};
       welcomeShow();await w(200);const W=q('#welcome');o.fit=W.scrollHeight<=W.clientHeight+1;o.noChoice=!qa('#welcome .wlch').length&&!W.textContent.includes('I PRODUCE');q('#welcome .wlgo').click();await w(100);
@@ -1934,11 +1952,11 @@ async def first_start_and_autosave(b, url):
       q('#bSave').click();await w(150);q('#box .sname').value='Test Disco';qa('#box button').find(x=>x.textContent==='SAVE').click();await w(300);
       o.named=crateList().some(x=>x.name==='Test Disco')&&!crateList().some(x=>x.name===auto)&&crateList().length===n0+1;
       newGrooveAsk();await w(100);o.ask=qa('#box button').map(x=>x.textContent).join(',')==='CANCEL,START NEW';closeSheet();
-      setSheet();await w(100);const so=qa('#box button').find(x=>x.textContent==='START OVER');o.danger=so.classList.contains('danger');so.click();o.sure=so.textContent==='SURE? TAP AGAIN'&&!!q('#sheet:not([hidden])');closeSheet();
+      setSheet();await w(100);o.noOver=!qa('#box button').some(x=>x.textContent==='START OVER');closeSheet();menuSheet();await w(100);o.menu=qa('#box button').some(x=>/NEW GROOVE/.test(x.textContent))&&!qa('#box button').some(x=>/SAVE THIS/.test(x.textContent));closeSheet();
       return o}''')
     check(r['fit'] and r['full'] and r['noChoice'], f"welcome fits, no fake choice, START enters: {r}")
     check(r['auto'] and r['named'], f"autosave and naming: {r}")
-    check(r['ask'] and r['danger'] and r['sure'], f"confirmations: {r}")
+    check(r['ask'] and r['noOver'] and r['menu'], f"NEW GROOVE asks, no second start over or save: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -8310,7 +8328,7 @@ async def phase5_fewer_taps(b, url):
       o.scale=S.scale;closeSheet();
       setSheet();await w(120);
       o.setSwing=!!document.querySelector('#box #swingR');
-      o.setStart=[...document.querySelectorAll('#box button')].some(x=>x.textContent==='START OVER');closeSheet();
+closeSheet();
       /* CLASSIC passes through STYLE; MY GROOVES on the start screen and first in the menu */
       startPick('classic');o.classic=S.walk.step===WALK.indexOf('style');
       o.startBtn=!!document.querySelector('#stGrooves');
@@ -8376,7 +8394,6 @@ async def phase5_fewer_taps(b, url):
     check('KEY & TEMPO' in r['keySheet'] and 'TEMPO' in r['keySheet'] and 'SCALE' in r['keySheet'], f"key chip sheet holds tempo, key and scale: {r['keySheet']}")
     check(r['keySwing'] and not r['setSwing'], f"swing moved to the key sheet; SETTINGS keeps app settings: {r}")
     check(r['scale'] == 'dorian', f"a scale chip in the key sheet sets the scale: {r['scale']}")
-    check(r['setStart'], f"SETTINGS still holds START OVER: {r}")
     check(r['classic'], f"CLASSIC passes through STYLE: {r}")
     check(r['startBtn'] and r['libOpen'], f"MY GROOVES on the start screen opens the library: {r}")
     check(r['menuFirst'] == 'MY GROOVES', f"MY GROOVES first in the menu: {r['menuFirst']}")
@@ -9800,7 +9817,7 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'phase7_fast_step_changes',
         'stage1_b_layer_roundtrip', 'abpattern_entry_and_pages', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
-        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'writer_keys_all_visible', 'writers_share_bars_and_arrows', 'drum_writer_extras_live_in_tools', 'writer_zoom_and_one_bar_loop', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
+        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'writer_keys_all_visible', 'writers_share_bars_and_arrows', 'drum_writer_extras_live_in_tools', 'writer_zoom_and_one_bar_loop', 'nothing_lies_over_anything_on_his_phone', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',
