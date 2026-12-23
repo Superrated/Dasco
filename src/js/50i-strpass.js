@@ -36,6 +36,41 @@
    log (MT), strFollow skips the entries the pass planned. STRCH_OFF = part 1 only (the A/B for part 2).
    Deterministic: no dice are drawn here. */
 let CREEPLIFT_LAND = false;
+/* THE HELD RUB (2026-12-23, Wim's loops #5 and #17; 39 of 200 dealt grooves had a string note a half step or a 9th from another part). Two gaps:
+   (1) heldAvoid was asked at the attack only: a long note that was fine in bar 1 rang on as an avoid note once the chord changed under it (a C# over
+       a chord with a C, bars 3 and 7). Now it is asked again at every chord change the note rings through.
+   (2) a string note of half a bar or longer on the ROOT of a chord with a major 7th: the bass and the chords keep stepping onto the 7th right
+       under it. It takes another chord tone (the bass has the root).
+   (3) a held note that is not in the chord as the band voices it, a half step UNDER one of its notes (the major 7th over a 6th chord): the guitar and
+       the chords play that note right above it. At the attack and at every chord change.
+   STRHOLD_OLD = as before. Written, pinned, locked and MUTATE notes never reach this (the pass's own gates). */
+let STRHOLD_OLD = false;
+function strRootRub(m, ci, L) {
+  if (ci == null || !CH[ci] || !(L >= 8)) return false;
+  const pc = ((Math.round(m) % 12) + 12) % 12;
+  return pc === (((S.key + CH[ci].off) % 12) + 12) % 12 && chordNotes(ci, 48, true).some(q => (((q % 12) + 12) % 12) === (pc + 11) % 12);
+}
+function strUnderRub(m, ci, L) {
+  if (ci == null || !CH[ci] || !(L >= 3.4)) return false;
+  const pc = ((Math.round(m) % 12) + 12) % 12,
+    ct = chordNotes(ci, 48, true).map(q => ((q % 12) + 12) % 12);
+  return !ct.includes(pc) && ct.includes((pc + 1) % 12);
+}
+const strHoldBad = (A, m, ci, L) => !STRHOLD_OLD && (heldAvoid(m, ci, A, L) || strRootRub(m, ci, L) || strUnderRub(m, ci, L));
+/* the nearest tone that is spelled in the chord, no avoid note, no root rub, free of the other parts and of the hook's plan */
+function strHoldLand(A, cur, tA, L, taken) {
+  const root = strRootRub(cur, (spassEntry(A) || {}).ci, L); /* off the root: onto the 3rd or the 5th */
+  const e = spassEntry(A),
+    alt = hpassWindow(A) ? chtrackEntry(slotAt(Math.floor(A / 16))) : null;
+  for (let dist = 1; dist <= 7; dist++)
+    for (const q of [cur - dist, cur + dist]) {
+      if (hpassIn(e, q) !== 'spelled' || (alt && hpassIn(alt, q) === 'illegal') || (taken && taken.has(q))) continue;
+      if (root && seamColour(q, e.ci)) continue;
+      if (strHoldBad(A, q, e.ci, L) || spassNeighbourAt(tA, q, false) != null || ansFitClash(A, q)) continue;
+      return q;
+    }
+  return null;
+}
 /* the line so far: the last settled high-line tone (for the passing rule); reset when time runs backwards */
 let SPASSLINE = { t: -9, m: null, ok: false, s: -99 };
 function spassLog(rec) {
@@ -156,11 +191,24 @@ function strPassLine(t, m, lenSec, raw, fol) {
     cur = q;
     acted = true;
   }
+  if (held && spassVerdict(s0, cur) !== 'window' && !STRHOLD_OLD && (strRootRub(cur, e0.ci, L) || strUnderRub(cur, e0.ci, L))) {
+    const q = strHoldLand(s0, cur, t, L);
+    if (q != null) {
+      spassLog({ kind: 'move', cls: 'rub', step: s0, from: cur, to: q });
+      cur = q;
+      acted = true;
+    }
+  }
   const segs = [];
   let segK = 0;
   for (let A = s0 + 1; A <= lastA; A++) {
-    if (!bad(A, cur, true)) continue;
-    const q = landing(A, cur);
+    let q = null;
+    if (!bad(A, cur, true)) {
+      const e = spassEntry(A);
+      if (e.ci === spassEntry(A - 1).ci || hpassWindow(A) || !strHoldBad(A, cur, e.ci, s0 + L - A)) continue;
+      q = strHoldLand(A, cur, t + (A - s0) * d, s0 + L - A);
+      if (q == null) continue; /* no better tone near: it rings on, as before */
+    } else q = landing(A, cur);
     segs.push({ k0: segK, k1: A - s0, m: cur });
     if (q == null) {
       spassLog({ kind: 'drop', cls: 'held', step: A, from: cur });
@@ -265,8 +313,13 @@ function strChordPlan(t, notes, lenSec, o, cont) {
     /* the answer fitter judges the attack too: a voice that would start against a held hook note lands at once */
     const atk = first || (fromK === 0 && ansFitClash(s0, m0));
     for (let A = s0 + fromK + (atk ? 0 : 1); A <= lastA; A++) {
-      if (!spassHeldBad(A, cur) && !ansFitClash(A, cur)) continue;
-      const q = landing(A, cur, i);
+      let q = null;
+      if (!spassHeldBad(A, cur) && !ansFitClash(A, cur)) {
+        const e = spassEntry(A);
+        if (STRHOLD_OLD || A === s0 || e.ci === spassEntry(A - 1).ci || hpassWindow(A) || !(heldAvoid(cur, e.ci, A, s0 + L - A) || strUnderRub(cur, e.ci, s0 + L - A))) continue;
+        q = strHoldLand(A, cur, t + (A - s0) * d, s0 + L - A, takenAt(i, A));
+        if (q == null) continue;
+      } else q = landing(A, cur, i);
       /* zero-length when it moves at the very first step: the stagger needs it */
       segs.push({ k0: segK, k1: A - s0, m: cur });
       moved = true;

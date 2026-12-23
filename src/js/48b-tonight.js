@@ -206,6 +206,7 @@ function tnResetAB() {
   BODY_OFF = false; /* BASS BODY (43b-touch.js): the bass's own overtones; beta, waits for Wim's ear (body-*) */
   GDOWN_OFF = false;
   if (typeof gdApply === 'function') gdApply(); /* GUITAR DOWN (43b-touch.js): the guitar less bright; beta, waits for Wim's ear (gdown-*) */
+  STRHOLD_OLD = false; /* THE HELD RUB (50i-strpass.js): held strings re-checked at a chord change */
   SEAMRUB_OFF = false; /* THE LONG RUB (00-core.js); waits for Wim's ear (seamrub-*) */
   ANCKEY_OFF = ANCKEY_ALL = false; /* THE HOME ANCHOR (00-core.js); waits for Wim's ear (anckey-*) */
   WALKORD_OLD = false; /* chords before bass: Wim's decision, no listening item (the order of the steps) */

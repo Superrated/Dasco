@@ -19,7 +19,7 @@ const FIND = kind =>
   `(()=>{for(let a=20;a<120;a++){if(a%16>=8&&Math.floor(a/16)%8===7)continue;const o=spassEntry(a-1),n=spassEntry(a);
     if(!o||!n||o.ci==null||n.ci==null||o.ci===n.ci)continue;
     for(let m=58;m<=86;m++){const x=hpassIn(o,m)!=='illegal',y=hpassIn(n,m)!=='illegal';
-      if(${JSON.stringify(kind)}==='oldOnly'?x&&!y:${JSON.stringify(kind)}==='attackBad'?!y&&!x:${JSON.stringify(kind)}==='both'?x&&y:0)return JSON.stringify({a,m})}}return 'null'})()`;
+      if(${JSON.stringify(kind)}==='oldOnly'?x&&!y:${JSON.stringify(kind)}==='attackBad'?!y&&!x:${JSON.stringify(kind)}==='both'?x&&y&&!strHoldBad(a-3,m,o.ci,8)&&!strHoldBad(a,m,n.ci,5):${JSON.stringify(kind)}==='rubAfter'?x&&y&&!strHoldBad(a-3,m,o.ci,8)&&strHoldBad(a,m,n.ci,5)&&strHoldLand(a,m,3*sd(),5)!=null:0)return JSON.stringify({a,m})}}return 'null'})()`;
 
 export function register(t) {
   const prep = async (kind, seeds = [31, 32, 33, 34, 35, 36]) => {
@@ -68,6 +68,16 @@ export function register(t) {
     const { app, a, m } = await prep('both');
     const r = JSON.parse(evalIn(app, `(()=>{${ARM(a - 3)}const r=strPassLine(0,${m},8*d,undefined,false);KPASSCTX=null;return JSON.stringify(r)})()`));
     assert.deepEqual(r.map(x => [x.off, x.m]), [[0, m]], 'a note legal at every step it rings is emitted as dealt');
+  });
+
+  t.test('strings_line_pass_asks_again_at_the_change_when_a_held_note_rubs_the_new_chord', async () => {
+    const { app, a, m } = await prep('rubAfter', [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42]);
+    const run = old =>
+      JSON.parse(evalIn(app, `(()=>{STRHOLD_OLD=${old};SPASSLINE={t:-9,m:null,ok:false,s:-99};${ARM(a - 3)}const r=strPassLine(0,${m},8*d,undefined,false);KPASSCTX=null;STRHOLD_OLD=false;return JSON.stringify(r)})()`));
+    assert.deepEqual(run(true).map(x => x.m), [m], 'before: it rang on, a half step from a chord note');
+    const r = run(false);
+    assert.deepEqual([r.length, r[0].m, r[1].off], [2, m, 3], 'starts as written, moves at the change: ' + JSON.stringify(r));
+    assert.equal(evalIn(app, `strHoldBad(${a},${r[1].m},spassEntry(${a}).ci,5)`), false, 'and lands on a clean note');
   });
 
   t.test('strings_line_pass_the_hook_seam_moves_a_held_note_a_semitone_from_a_scheduled_hook_tone', async () => {

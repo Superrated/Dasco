@@ -66,7 +66,9 @@ export function register(t) {
     const { app, A } = await prep();
     const P = JSON.parse(evalIn(app, PITCHES(A)));
     assert.ok(P.both.length > 0, 'no pitch is legal under both chords');
-    const r = JSON.parse(evalIn(app, PLAN(A, [P.both[0]])));
+    const clean = P.both.filter(m => !evalIn(app, `strHoldBad(${A - 4},${m},spassEntry(${A - 1}).ci,8)||strHoldBad(${A},${m},spassEntry(${A}).ci,4)`));
+    assert.ok(clean.length > 0, 'no tone is clean over both chords'); /* THE HELD RUB: legal alone is not enough for a held tone */
+    const r = JSON.parse(evalIn(app, PLAN(A, [clean[0]])));
     assert.equal(r, null, 'a tone legal at every step it rings is emitted exactly as dealt (no plan)');
   });
 
