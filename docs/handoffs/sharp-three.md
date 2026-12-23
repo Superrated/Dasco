@@ -2,6 +2,9 @@
 
 Wim said yes to PIZZICATO, FUNK CLAV and CLAV PHASE after picking the softer FM strings blind.
 
+**His ear** (`docs/listening/chat-2026-12-23-sharp-three.txt`): PIZZICATO won 2026-12-23 (the flag `PIZZ_OLD` and the old path can go, together with the clavs' outcome);
+FUNK CLAV sent, not answered yet; CLAV PHASE after that.
+
 **State:** built, on main, new side on. Waits for his ear, blind MP3 pairs in the chat, one at a time, in this order:
 `sharp-pizz-f160`, `sharp-funkclav-f175`, `sharp-clavphase-f135`. Flags `PIZZ_OLD` (45-sounds.js), `CLAVHK_OLD` (42-voices.js), reset by
 `tnResetAB()`. A win: the flag and the old path go. A loss: the old path becomes the only one.
