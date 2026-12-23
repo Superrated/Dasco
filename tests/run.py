@@ -397,6 +397,23 @@ async def dealt_snapshot_travels_with_the_groove(b, url):
 
 
 @test
+async def writer_keys_all_visible(b, url):
+    """2026-12-23: on Wim's 360x702 phone DELETE, REST and LONGER of the writers fell under the bottom bar (the short-phone rules
+    stop at 700px). Every key of every writer stands inside its page at three phone sizes."""
+    for vw, vh in ((360, 702), (360, 640), (390, 844)):
+        pg = await page(b, url, vw, vh)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),bad=[];ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
+          for(const q of ['drums','bass','keys','chank','lead','hstr']){goStep(WALK.indexOf(q));S.wTweak=true;refreshWalk();
+            for(let k=0;k<30&&!document.querySelector('.minepage .kpkeys');k++){if(k%5===0)document.querySelector('#wedit').click();await w(100)}
+            const m=document.querySelector('.minepage');if(!m||!m.querySelector('.kpkeys')){bad.push(q+': no writer');continue}await w(150);
+            const B=document.querySelector('#wknobs').getBoundingClientRect().bottom;
+            [...m.querySelectorAll('button')].forEach(x=>{const r=x.getBoundingClientRect();if(r.height>1&&r.bottom>B+1)bad.push(q+': '+x.textContent.trim())});
+            document.querySelector('#wedit').click();for(let k=0;k<20&&document.querySelector('.minepage');k++)await w(100)}
+          return bad}''')
+        check(not r, f"{vw}x{vh}: writer keys under the bottom bar: {r}")
+        await pg.close()
+
+@test
 async def the_note_picture_has_room(b, url):
     """Wim, 2026-12-23: "how little place there is left for the piano roll". No buttons above the roll: the dice stands beside
     SOUND, MAIN is knobs only, the rest sit on PATTERN and the LFO on MIX. The roll keeps a real height on every tab while the
@@ -9695,7 +9712,7 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'phase7_fast_step_changes',
         'stage1_b_layer_roundtrip', 'abpattern_entry_and_pages', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
-        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
+        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'writer_keys_all_visible', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',
