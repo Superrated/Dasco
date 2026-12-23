@@ -1035,8 +1035,8 @@ function clavPhaser() {
   return inp;
 }
 /* SHARP THREE (2026-12-23, docs/handoffs/sharp-three.md): FUNK CLAV had 25 % and CLAV PHASE 20 % of itself at 2-5 kHz: driven 3.2x into the
-   valve curve, the wah up to 2.6 kHz, and the phase one with no filter at all. Now the drive only warms (1.4x), the wah peaks at 1.9 kHz over
-   a dry clav without its fizz, and CLAV PHASE gets a resonant filter that opens on the note (Wim the same evening: "still too much overdrive",
+   valve curve, the wah up to 2.6 kHz, and the phase one with no filter at all. Now FUNK CLAV sits halfway (Wim, blind: "In between. Original
+   too shrill" after a 1.4x drive and a 1.9 kHz wah): 1.7x, the wah at 2.05 kHz, the dry clav without its top fizz; and CLAV PHASE gets a resonant filter that opens on the note (Wim the same evening: "still too much overdrive",
    "a dash of resonance on their filters"): 13 % and 9 %. CLAVHK_OLD = as it was */
 let CLAVHK_OLD = false;
 function clavHookNote(t, m, len, vel, phase) {
@@ -1053,9 +1053,9 @@ function clavHookNote(t, m, len, vel, phase) {
   s.connect(sum);
   s.connect(dl).connect(cm).connect(sum);
   /* not clean (Wim): the clav goes through a valve curve, like a clav through an amp */
-  const pre = G(old ? 3.2 : 1.4),
+  const pre = G(old ? 3.2 : phase ? 1.4 : 1.7),
     sh = ctx.createWaveShaper(),
-    post = G(old ? 0.31 : phase ? 0.45 : 0.64) /* level matched to the other hooks */;
+    post = G(old ? 0.31 : phase ? 0.45 : 0.54) /* level matched to the other hooks */;
   sh.curve = gtrCurve('tube');
   const amp = n => n.connect(pre).connect(sh).connect(post),
     wah = n => {
@@ -1063,10 +1063,10 @@ function clavHookNote(t, m, len, vel, phase) {
         dry = G(old ? 0.35 : 0.45),
         mix = G(1);
       w.frequency.setValueAtTime(450, t);
-      w.frequency.exponentialRampToValueAtTime(old ? 2600 : 1900, t + 0.05);
+      w.frequency.exponentialRampToValueAtTime(old ? 2600 : 2050, t + 0.05);
       w.frequency.setTargetAtTime(old ? 800 : 750, t + 0.06, 0.12);
       n.connect(w).connect(mix);
-      (old ? n : n.connect(BQ('lowpass', 2200, 0.7))).connect(dry).connect(mix);
+      (old ? n : n.connect(BQ('lowpass', 2600, 0.7))).connect(dry).connect(mix);
       return mix;
     };
   let n = sum.connect(hp);

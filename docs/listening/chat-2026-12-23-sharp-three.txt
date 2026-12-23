@@ -2,3 +2,8 @@ LISTENING IN THE CHAT, 2026-12-23 (Wim), SHARP THREE (docs/handoffs/sharp-three.
 
 TEST 1  PIZZICATO, fresh groove f160: A = the new rounder pluck, B = as it was
   picked A, the new one.
+
+TEST 2  FUNK CLAV, fresh groove f175: A = as it was, B = drive 1.4x, wah to 1.9 kHz
+  his words: "In between. Original too shrill".
+  -> shipped halfway, by measurement (share at 2-5 kHz, four grooves: was 28 %, the version he heard 14 %, now 19 %): drive 1.7x, wah to 2.05 kHz,
+  dry path to 2.6 kHz. Sent back to him as a clip, not a test.
