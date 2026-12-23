@@ -956,6 +956,13 @@ function boothProbeAnalyse(x, sr, t0, clicks) {
         pi = i;
       }
     if (pi < 0) continue;
+    /* the FIRST loud return, not the loudest (v2.138): above some 100 bpm the next click's return falls in this window too,
+       equally loud, so the lags disagreed, no pattern was found and a speaker passed as headphones */
+    for (let i = i0; i < pi; i++)
+      if (E[i] >= pk * 0.6) {
+        pi = i;
+        break;
+      }
     const db = 20 * Math.log10(pk / floor);
     if (db >= BOOTH_CFG.retDb) rets.push({ lag: (pi * hop) / sr + t0 - ct, db });
   }
