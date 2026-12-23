@@ -12,7 +12,7 @@ the scorecard must stay identical (`scorecard.py vs origin/beta`); stages 3 and 
 **1, 2 and 4 are PARKED by Wim, 2026-12-23 19:59: "drop the level adjustments for now".** They wait until he brings them up.
 1 and 2 were being built in another chat at that moment: they are in the code, measured, and OFF (`KSUB_OLD = BWGT_OLD = true`, 40-audio.js), so
 nothing sounds different. Items `ksub-f172-live`, `bwgt-f173-italo`, `bwgt-f159-french` are defined and parked. If he asks: render those three.
-5 (FM edge) is a tone change, on main since 2026-12-23, waits for his ear: `fmedge-f166-live`, blind in the chat (CLAUDE.md).
+5 (FM edge): Wim picked it blind on 2026-12-23 (`docs/listening/chat-2026-12-23-fm-edge.txt`); its flag and old values are gone.
 The reference levels are in `docs/mix-layers-2026-12-20.md`.
 
 
@@ -43,7 +43,7 @@ Measured on the 20 frozen grooves, before -> after (records in brackets), loudne
   0.24 -> 0.31 (0.46), drums 0.56 -> 0.49 (0.40), 60-120 Hz -2.7 -> -2.2, 120-250 Hz -3.4 -> -2.9, bass vs drums -3.0 -> -1.2 dB (leaves its
   baseline band on purpose). +1.5 dB gave share 0.41 but put the bass over the drums (+0.5): too far.
   20-60 Hz stays at +1.0: the bass's own low notes (F1-E2 = 44-82 Hz) fill what the kick gave up.
-- **5 FM EDGE** (`FMEDGE_OLD`, 45-sounds.js): all 114 sounds re-measured solo. The audit's "every FM family" is out of date: bass and strings FM
+- **5 FM EDGE** (`rg` in 44f-entries.js, `kfmep` in mi-worklet.js): all 114 sounds re-measured solo. The audit's "every FM family" is out of date: bass and strings FM
   are clean. 2-5 kHz share, was -> now: FM STRINGS 0.14 -> 0.09, FM FULL STRINGS 0.08 -> 0.05, FM E.PIANO 0.11 -> 0.10, PHASER E.PIANO 0.14 -> 0.08.
   `rg` (less modulation per octave) works; `rc` (a ceiling) made FM STRINGS worse (0.19 -> 0.38): it eats the body. DIRTY CLAV left alone: its
   edge is its drive. FUNK CLAV / CLAV PHASE (0.24 / 0.30) are no FM any more but a string model with a wah: their bite is the wah. Hot and not

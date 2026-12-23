@@ -513,7 +513,7 @@ const LEADP = { brass: { s1: .5, s2: .5, dt: 1.004, m2: .9, cut: 1.25, env: 3.5,
   fmbell: { pfm: 1, h: .764, t: .38, m: .5, tE: .3, cut: 9, env: 0, q: .5, a: .002, d: 1.4, sus: 0, vib: 0 },
   fmstab: { pfm: 1, h: .48, t: .5, m: .72, tE: .3, cut: 5, env: 3, q: .6, a: .002, d: .22, sus: .25, vib: 0 },
   /* v0.185 keys (polyphonic) and bass voices on the same Plaits engines */
-  kfmep: { pfm: 1, h: .235, t: .42, m: .56, tE: .45, cut: 10, env: 0, q: .5, a: .002, d: 1.1, sus: .22, vib: 0 },
+  kfmep: { pfm: 1, h: .235, t: .39, m: .56, tE: .4, cut: 7.5, env: 0, q: .5, a: .002, d: 1.1, sus: .22, vib: 0, rt: .8 }, /* 2026-12-23 FM EDGE: less glass up high (was t .42 tE .45 cut 10); the DX hooks' side is rg in 44f-entries.js */
   kfmclav: { pfm: 1, h: .48, t: .58, m: .78, tE: .35, cut: 5, env: 2, q: .7, a: .001, d: .28, sus: .12, vib: 0 }, /* Wim 2026-12-15: DIRTY CLAV too bright — filter cut 7 -> 5 (the sweep now peaks at 7x the note instead of 9x) */
   kvapoly: { va: 1, h: .53, t: .12, m: .1, tE: .1, cut: 1.9, env: 4, q: .8, a: .005, d: .35, sus: .6, vib: 0 },
   kvasync: { va: 1, h: .5, t: .74, m: .4, tE: .2, cut: 4, env: 3, q: .6, a: .002, d: .22, sus: .3, vib: 0 },

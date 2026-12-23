@@ -1,0 +1,6 @@
+LISTENING IN THE CHAT, 2026-12-23 (Wim), blind MP3 pair, loudness matched, v2.109
+
+FM EDGE (SOUND TEN 5)  FM STRINGS hook alone, same notes: A = as it was, B = less modulation per octave (rg 0.7; 2-5 kHz -2.8 dB, 5-10 kHz -8.1 dB)
+  picked B, the new one: "B better".
+  Judged on one sound, solo. The same treatment, smaller, is on FM FULL STRINGS, FM E.PIANO and PHASER E.PIANO: not heard apart. In a full
+  groove (f166) the difference was 0.2 dB, too small to test there.

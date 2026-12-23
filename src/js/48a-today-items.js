@@ -2714,16 +2714,6 @@ const TODAY = [
     sides: [true, false],
     grv: 'f159'
   },
-  {
-    id: 'fmedge-f166-live',
-    g: 'SOUND · TOP END',
-    t: 'FM STRINGS HOOK · SOFTER TOP',
-    q: 'A fresh LIVE groove with an FM strings hook, the same notes on both sides. On one side its high notes are less glassy. Which one sounds more expensive?',
-    kind: 'touch',
-    only: 'fmedge',
-    sides: [true, false],
-    grv: 'f166'
-  },
   /* GRAMMAR HOOKS DEALT (2026-12-21, Wim: "Do both. Add 50 hooks." / "in all genres"): 50 grammar cards joined HOOK_LIB
      and deal in every world about one hook pick in four (21d-hook-gram-live.js, GRAM_DEAL_OFF). Each item: one of the
      new library cards (it fills itself, fill: 1) vs the groove's own dealt hook, fresh f146 f128 f127 f93. */
@@ -3466,8 +3456,7 @@ const TODAY_KEEP = [
   'gdown-f152-italo' /* BASS BODY + GUITAR DOWN (2026-12-21): f141 f151 f152 */,
   'ksub-f172-live',
   'bwgt-f173-italo',
-  'bwgt-f159-french',
-  'fmedge-f166-live' /* SOUND TEN 1, 2, 5 (2026-12-23): f172 f173 f159 f166 */,
+  'bwgt-f159-french' /* SOUND TEN 1, 2 (2026-12-23, parked): f172 f173 f159 */,
   'gramdeal-f146-italo',
   'gramdeal-f128-italo',
   'gramdeal-f127-live',
@@ -3501,8 +3490,6 @@ const TODAY_KEEP = [
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
    by adding it here. */
 const TODAY_NOW = [
-  /* SOUND TEN 5 (2026-12-23): the FM sounds' top; 1 and 2 (ksub, bwgt) are parked */
-  'fmedge-f166-live',
   /* CLEARED (Wim, 2026-12-19 11:43: "Please clear today list"): every item is parked after the v1.962 export
      (docs/listening/today-2026-12-19-v1.962-shape-cards.txt, 95/97 rated; shape-f67-live and seat-lick-f4-live left
      unrated). Definitions, flags, ratings and tests stay; add an id here to bring an item back. */

@@ -1,6 +1,6 @@
 # Mix layer
 
-- [ ] SOUND TEN (`docs/handoffs/sound-ten.md`): 5 FM edge on main 2026-12-23, waits for Wim's ear (`fmedge-f166-live`, in the chat). 1 kick sub and 2 bass weight are built, measured and OFF: level adjustments parked by Wim 2026-12-23.
+- [x] SOUND TEN 5 FM edge: Wim picked it blind 2026-12-23, permanent. [ ] 1 kick sub and 2 bass weight (`docs/handoffs/sound-ten.md`): built, measured, OFF, parked by Wim.
 
 - [x] 2026-12-20 LAYER BASELINE: where each layer sits today (stem loudness vs the drums, 20 frozen grooves): `docs/mix-layers-2026-12-20.md`, tool `tools/mix-corpus/layers.py`. Open: a per-world split on fresh grooves; Wim to say which rows are targets.
 - [ ] 2026-12-19 beta v1.979: DRIFT folded into the FILTER LFO (WANDER shape added, old settings migrate on load); PEAK (resonance) replaces the knob. Wim's ear: is PEAK's top end (Q 7.4) too much on any sound?
