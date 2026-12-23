@@ -103,6 +103,43 @@ function cardSub(c) {
   }
   return c.sub;
 }
+/* the line a card SHOWS (2026-12-23, Wim: shorter card text): what it is in a few words, then its sound. The picture under
+   it shows the rhythm, so "steady, offbeat" and the like go. Display only: c.sub keeps the full text, picks are matched on it. */
+const cardSpark = c => (/✨|flourish/.test(c.sub || '') || (c.f && c.f.runs) ? ' ✨' : '');
+function sayShort(d) {
+  let t = String(d || '').replace(/^(a|an|the)\s+/i, '');
+  if (t.length > 34) t = t.split(/[,:;(]| that | whose | where /)[0];
+  t = t.trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function cardSay(c, on) {
+  const F = c.f || {},
+    snd = String(cardSndName(c) || '').replace(/ /g, '\u00a0') /* a sound's name stays on one line */,
+    say = (...x) => x.filter(Boolean).join(' · ') + cardSpark(c);
+  if (c.mine || c.mem) return cardSub(c);
+  if (c.p === 'drums') {
+    const x = String(c.sub || '').split(' · '),
+      kit = x.find(q => /^on a /.test(q)),
+      feel = x[x.length - 1];
+    return kit ? say(kit.slice(5), feel === kit ? '' : feel.toLowerCase()) : cardSub(c);
+  }
+  if (c.p === 'keys' && Array.isArray(F.chords))
+    return say((new Set(F.chords).size === 1 ? chShort(F.chords[0]) + ' all the way' : F.chords.map(chShort).join(' · ')), snd);
+  if (c.p === 'bass' || c.p === 'chank') {
+    if (fromBass(c)) return cardSub(c);
+    return say(snd, /single notes/.test(c.sub || '') ? 'single notes' : '');
+  }
+  if (c.p === 'lead' || c.p === 'hstr') {
+    const x = String(c.sub || '').split(' · ').filter(q => !/flourish|tap again|^grammar /.test(q)),
+      d = x.filter(q => q !== cardSndName(c) && q.toLowerCase() !== (((c.hk || F).r || '') + '').toLowerCase()),
+      role = c.p === 'lead' && d.length > 1 && /^[a-z]+$/.test(d[0]) ? d.slice(1) : d;
+    if (on && (F.grown || F.gram)) return say('Tap again for another', snd);
+    if (F.grown) return say('From your bassline', snd);
+    if (/^FRESH /.test(c.title)) return say('Made for your chords', snd);
+    return say(role[0] === 'rewrite' ? '' : sayShort(role[0]), snd);
+  }
+  return cardSub(c);
+}
 const WLABEL = {
   style: 'STYLE',
   mix: 'MIX',

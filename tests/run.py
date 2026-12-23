@@ -1066,12 +1066,12 @@ async def tweak_pages_coherence(b, url):
 
 @test
 async def navigation_fixes(b, url):
-    """the step row shows at least five whole faces, no arrows and no counter (Wim 2026-12-23); BASS ⇅ RIDES THE CHORDS waits for chords on the BASS step (CHORDS
+    """the step row shows all eleven faces, no arrows and no counter (Wim 2026-12-23); BASS ⇅ RIDES THE CHORDS waits for chords on the BASS step (CHORDS
     always has it); the ARRANGE tiles carry their letters without a legend row (Wim); coming into SONG from BUILD always lands on ARRANGE —
     since UI audit Phase 5 (2026-12-21) also without a pack: the default pack is in use, so ARRANGE is the landing either way."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};goStep(0);await w(400);const full=()=>{const r=$('#wsteps').getBoundingClientRect();return [...$('#wsteps').children].filter(b=>{const q=b.getBoundingClientRect();return q.left>=r.left-1&&q.right<=r.right+1}).length};o.a0=!$('#wsr')&&!$('#wcount')&&$('#wsteps').classList.contains('fr')&&full()>=5;
-      goStep(WALK.length-1);await w(700);o.a1=$('#wsteps').classList.contains('fl')&&full()>=5;
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};goStep(0);await w(400);const full=()=>{const r=$('#wsteps').getBoundingClientRect();return [...$('#wsteps').children].filter(b=>{const q=b.getBoundingClientRect();return q.left>=r.left-1&&q.right<=r.right+1}).length};o.a0=!$('#wsr')&&!$('#wcount')&&full()===11;
+      goStep(WALK.length-1);await w(700);o.a1=full()===11;
       for(const q of ['drums','bass'])applyCard(dealPass(q)[0]);S.chordsSet=false;goStep(WALK.indexOf('bass'));await w(80);o.f0=$('#wfollow').hidden;goStep(WALK.indexOf('keys'));await w(80);o.fk=!$('#wfollow').hidden;
       applyCard(dealPass('keys')[0]);S.chordsSet=true;goStep(WALK.indexOf('bass'));await w(80);o.f1=!$('#wfollow').hidden;
       S.pack=null;S.mode='walk';enterTrack();await w(100);o.p=S.songView;S.mode='walk';setPack('paris');S.songView='mix';enterTrack();await w(150);o.arr=S.songView;
@@ -2680,14 +2680,15 @@ async def layer_browsing_faces(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
 async def layer_sheet(b, url):
-    """THE BAND SHEET (Phase 3 layer selection, research Option A): the BAND button and the header face both open a
+    """THE BAND SHEET (Phase 3 layer selection, research Option A): the header face opens a
     sheet of 11 layer tiles (owner face + layer word + picked state); a tile tap jumps straight there and closes;
     the current layer's tile is gold; DONE closes without moving; the sheet fits a short phone without scrolling."""
     pg = await page(b, url)
     r = await pg.evaluate("""async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const out={};
       applyCard(dealPass('drums')[0]);goStep(WALK.indexOf('bass'));await W(200);
-      document.querySelector('#wband').click();await W(250);
+      document.querySelector('#wface').click();await W(250);
       out.tiles=document.querySelectorAll('#sheet .ltile').length;
       out.open=!document.querySelector('#sheet').hidden;
       out.onTile=document.querySelectorAll('#sheet .ltile.on .lword')[0]?.textContent;
@@ -2703,10 +2704,10 @@ async def layer_sheet(b, url):
       document.querySelector('#wface').click();await W(250);
       out.faceDoor=!document.querySelector('#sheet').hidden&&document.querySelectorAll('#sheet .ltile').length===11;
       /* DONE closes without moving */
-      [...document.querySelectorAll('#sheet button')].find(x=>x.textContent==='DONE').click();await W(150);
+      [...document.querySelectorAll('#sheet button')].find(x=>x.textContent==='CLOSE').click();await W(150);
       out.doneClosed=document.querySelector('#sheet').hidden&&WALK[S.walk.step]==='hstr';
       return out}""")
-    check(r['tiles'] == 11 and r['open'], f"the BAND button opens a sheet of 11 layer tiles: {r}")
+    check(r['tiles'] == 11 and r['open'], f"the header face opens a sheet of 11 layer tiles: {r}")
     check(r['onTile'] == 'BASS', f"the current layer's tile is the gold one: {r}")
     check('BOOGIE BEAT' in r['state'].upper() or 'BEAT' in r['state'].upper(), f"a picked layer shows its card title on its tile: {r}")
     check(r['fit'], f"the layer sheet fits the phone without scrolling: {r}")
@@ -5897,6 +5898,27 @@ async def editor_keypad_v2(b, url):
     check(r['ghostTools'], 'v1.855: the TOOLS button wears a 👻 while a ghost suggestion waits')
     await pg.close()
 
+
+
+@test
+async def cards_short_and_all_steps_in_view(b, url):
+    """v2.081 (Wim 2026-12-23): all eleven steps side by side, only the current one named and its name whole; a dealt card says
+    what it is and its sound in at most two lines, never the old asides; the full text stays on the card (picks match on it)."""
+    for W, H in ((360, 702), (360, 640), (412, 840)):
+        pg = await page(b, url, W, H)
+        r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),R=x=>x.getBoundingClientRect(),o={steps:[],text:[],sub:0};
+          ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';S.wTweak=false;refresh();
+          for(const p of WALK){goStep(WALK.indexOf(p));await w(60);const st=[...document.querySelectorAll('#wsteps button')];
+            const n=st.filter(x=>getComputedStyle(x.querySelector('.wslab')).display!=='none'),l=n[0]&&n[0].querySelector('.wslab');
+            if(st.length!==11||st.some(x=>R(x).left<0||R(x).right>innerWidth)||n.length!==1||R(l).left<0||R(l).right>innerWidth||getComputedStyle(n[0]).overflow!=='visible')o.steps.push(p)}
+          for(let k=0;k<6;k++)for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){S.walk.cards[p]=dealPass(p);goStep(WALK.indexOf(p));refreshWalk();
+            document.querySelectorAll('#wcards .dealt small').forEach(x=>{if(!x.textContent.trim()||x.scrollHeight>x.clientHeight+2||/tap again|grammar|undefined/.test(x.textContent))o.text.push(p+': '+x.textContent)});
+            o.sub+=S.walk.cards[p].filter(c=>c.sub).length}
+          return o}""")
+        check(not r['steps'], f'{W}x{H}: eleven steps in view, one whole name {r["steps"]}')
+        check(not r['text'], f'{W}x{H}: short card lines {r["text"][:5]}')
+        check(r['sub'] > 100, 'the full text is still on the cards')
+        await pg.close()
 
 
 @test

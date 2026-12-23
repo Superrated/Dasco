@@ -11190,3 +11190,92 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
   margin: 0;
   padding: 4px 0 0;
 }
+
+/* ===== 2026-12-23: THE CARDS (Wim) =====
+   All eleven steps in one row, faces only; the step you are on wears its name under it (it may run past its own
+   seat: its neighbours have no word there). Nothing changes size, so a face is always in the same place. */
+#wsteps {
+  gap: 2px;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+#wsteps button.wstep {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 50px;
+  padding: 2px 0 15px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+#wsteps .wstep .bandface.ltface {
+  width: 100%;
+  max-width: 32px;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 9px;
+  border: 1.5px solid transparent;
+}
+#wsteps button.wstep:not(.on):not(.done) .bandface {
+  opacity: 0.6;
+}
+#wsteps button.wstep.done:not(.on) {
+  background: linear-gradient(var(--c), var(--c)) center bottom 9px / 56% 3px no-repeat; /* picked: a bar in the part's colour (::after is the link and LOOP badge) */
+}
+#wsteps button.wstep.on .bandface.ltface {
+  border-color: var(--gold);
+  background: rgba(233, 185, 73, 0.2);
+}
+#wsteps .wstep .wslab {
+  display: none;
+}
+#wsteps .wstep.on .wslab {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold);
+}
+#wsteps .wstep.on:first-child .wslab {
+  left: 0;
+  transform: none;
+}
+#wsteps .wstep.on:last-child .wslab {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+#wsteps button.wstep.stale::before {
+  top: 0;
+  right: 0;
+}
+/* the band's drawings shrink smoothly at small sizes (nearest-pixel shrinking dropped eyes and outlines) */
+.bandface.ltface img,
+.bandface.pxface img,
+.mxrow .mxface img,
+.bsface img {
+  image-rendering: auto;
+}
+/* dealt cards: a short line, one size bigger */
+#wcards .wcard.dealt small {
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: var(--ink);
+  opacity: 0.86;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#wsteps button.linked::after {
+  top: 0;
+  right: -3px;
+  font-size: 9px;
+}

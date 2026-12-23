@@ -5,7 +5,7 @@ function stepFade() {
   if (!st) return;
   st.classList.toggle('fl', st.scrollLeft > 4);
   st.classList.toggle('fr', st.scrollLeft + st.clientWidth < st.scrollWidth - 4);
-  /* the arrows and the "3 / 11" are gone (2026-12-23, Wim): a cut-off face says there is more, a swipe or BAND goes there */
+  /* the arrows and the "3 / 11" are gone (2026-12-23, Wim): all eleven fit, on a very narrow screen a swipe still works */
 }
 /* v0.202: the part a loop replaces is crossed out in the step tabs, with a LOOP badge.
    While a fresh dig's cuts are still being chosen (smpPicking) the loop is only auditioning —
@@ -48,7 +48,8 @@ function bassBadge() {
    for STYLE/MIX/VOCALS/SAMPLE IT (tileFace, same pictures, same rule: a
    face appears only on its owner's layer) over a small word, so a revisit
    is recognised at a glance instead of hunted among near-identical words.
-   The strip still scrolls and re-centres; the BAND sheet stays the map. */
+   2026-12-23 (Wim): all eleven fit side by side, only the step you are on wears its
+   name; the LAYERS sheet (tap the big face) says what is picked where. */
 function stepsBuild() {
   const st = $('#wsteps');
   st.textContent = '';
@@ -56,6 +57,7 @@ function stepsBuild() {
     const b = el('button', 'wstep');
     b.style.setProperty('--c', COL[p] || COL.vox);
     b.append(tileFace(p, 1), el('span', 'wslab', WLABEL[p]));
+    b.setAttribute('aria-label', WLABEL[p]);
     b.addEventListener('click', () => {
       if (stripHeld) {
         stripHeld = false; /* the tap that ends a muting hold is not also a jump */
@@ -124,8 +126,8 @@ function markMute() {
   });
 }
 /* ---------- THE BAND SHEET (Phase 3 layer selection, research Option A in ~/workspace/dasco-layer-selection):
-   every layer on one sheet, as the band member who owns it — any layer in two taps (BAND button or the header
-   face, then the tile), from the cards and from the tweak view. The strip and NEXT/BACK stay untouched underneath:
+   every layer on one sheet, as the band member who owns it — any layer in two taps (the header
+   face, then the tile; the BAND button went 2026-12-23, the strip shows all eleven steps now), from the cards and from the tweak view. The strip and NEXT/BACK stay untouched underneath:
    the sheet is a shortcut on top of the walk, never a replacement, and its numbered grid teaches the walk order.
    Faces are never alone (Sergeant owns STYLE/BASS/MIX, Lola HOOK/VOCALS, Mambo PERC/SAMPLE IT) — the word under
    the face is what names the layer. Tile state: the picked card's title, or what is true instead. ---------- */
@@ -204,7 +206,6 @@ function layerSheet() {
 function buildWalk() {
   const st = $('#wsteps');
   stepsBuild();
-  $('#wband').addEventListener('click', layerSheet);
   $('#wface').addEventListener('click', layerSheet);
   st.addEventListener('scroll', stepFade, { passive: true });
 
@@ -845,6 +846,7 @@ function refreshWalkNow() {
           b.title = 'Made from your bassline';
           b.append(bassBadge());
         }
+        if (PL.includes(p)) b.classList.add('dealt');
         b.append(
           el('b', '', (c.fav ? '★ ' : '') + faceTitle(c)),
           el(
@@ -854,7 +856,7 @@ function refreshWalkNow() {
               ? p === 'style'
                 ? c.short /* the line under the title is the description only */
                 : c.short
-              : cardSub(c)
+              : cardSay(c, on)
           ),
           p === 'style'
             ? stylePrev(c)
@@ -996,12 +998,7 @@ function refreshWalkNow() {
        auditions; a saved groove with fitAmt keeps its fitted pattern. */
     const lb = $('#wloop');
     lb.hidden = p !== 'lead' || !!T;
-    lb.innerHTML =
-      '<b>LOOP: ' +
-      (S.loop8 ? '8 BARS' : '4 BARS') +
-      '</b><small>' +
-      (S.loop8 ? 'phrase breathes · tap for 4' : 'tap for an 8-bar phrase') +
-      '</small>';
+    lb.textContent = 'LOOP: ' + (S.loop8 ? '8 BARS' : '4 BARS'); /* one short button (2026-12-23); the hint and the Sergeant say what 8 bars do */
     lb.classList.toggle('on', !!S.loop8);
   }
   $('#wdice').classList.toggle('on', S.walkSolo === p);
