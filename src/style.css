@@ -11279,3 +11279,28 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
   right: -3px;
   font-size: 9px;
 }
+
+/* each part's own colour, the same as COL in 00-core.js */
+:root {
+  --bl-drums: #e8895a;
+  --bl-bass: #e4572e;
+  --bl-keys: #a297e0;
+  --bl-chank: #2fa89a;
+  --bl-perc: #f3a712;
+  --bl-lead: #a7c957;
+  --bl-hstr: #e889a8;
+}
+/* the band's portraits stand in a light of their part's colour (2026-12-23): the dark outlines need something to stand out against */
+.bandface[data-bp='drums'] { --bl: var(--bl-drums); }
+.bandface[data-bp='bass'] { --bl: var(--bl-bass); }
+.bandface[data-bp='keys'] { --bl: var(--bl-keys); }
+.bandface[data-bp='chank'] { --bl: var(--bl-chank); }
+.bandface[data-bp='perc'],
+.bandface[data-bp='smp'] { --bl: var(--bl-perc); }
+.bandface[data-bp='lead'],
+.bandface[data-bp='vox'] { --bl: var(--bl-lead); }
+.bandface[data-bp='hstr'] { --bl: var(--bl-hstr); }
+.bandface[data-bp]:not([data-bp='style'], [data-bp='mix'], [data-bp='sample']):not(.wlface),
+#wsteps button.wstep.on .bandface.pxface {
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--bl, var(--gold)) 62%, var(--panel)), color-mix(in srgb, var(--bl, var(--gold)) 14%, var(--panel)) 78%);
+}
