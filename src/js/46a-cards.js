@@ -107,9 +107,22 @@ function cardSub(c) {
 /* the line a card SHOWS (2026-12-23, Wim: shorter card text): what it is in a few words, then its sound. The picture under
    it shows the rhythm, so "steady, offbeat" and the like go. Display only: c.sub keeps the full text, picks are matched on it. */
 const cardSpark = c => (/✨|flourish/.test(c.sub || '') || (c.f && c.f.runs) ? ' ✨' : '');
-function sayShort(d) {
-  let t = String(d || '').replace(/^(a|an|the)\s+/i, '');
-  if (t.length > 34) t = t.split(/[,:;(]| that | whose | where /)[0];
+/* lines with nothing to split on, short by hand */
+const SAY_HAND = {
+  'rolling three-against-four piano': 'rolling piano',
+  'chords just before and after the kick': 'chords around the kick',
+  'up an octave and a half and back down': 'up and back down',
+  'hook plays the top note of every chord stab': 'top note of every stab'
+};
+/* room = the letters that fit beside this card's sound name (two lines on a small phone) */
+function sayShort(d, room) {
+  room = Math.min(34, room || 34);
+  let t = String(d || '')
+    .replace(/^(a|an|the)\s+/i, '')
+    .replace(/ in (every gap your hook leaves|some of your hook's gaps|your hook's gaps|its gaps)$/, ' in the gaps');
+  if (t.length > room) t = SAY_HAND[t.toLowerCase()] || t;
+  if (t.length > room) t = t.split(/[,:;(]| that | whose | where | with /)[0];
+  if (t.length > room) t = t.split(/ (?:on|in|over|under|from|around|between|into) /)[0];
   t = t.trim();
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
@@ -137,7 +150,7 @@ function cardSay(c, on) {
     if (on && (F.grown || F.gram)) return say('Tap again for another', snd);
     if (F.grown) return say('From your bassline', snd);
     if (/^FRESH /.test(c.title)) return say('Made for your chords', snd);
-    return say(role[0] === 'rewrite' ? '' : sayShort(role[0]), snd);
+    return say(role[0] === 'rewrite' ? '' : sayShort(role[0], 39 - snd.length), snd);
   }
   return cardSub(c);
 }

@@ -3116,6 +3116,17 @@ async def sharp_three_switch_and_sound(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def long_card_lines_fit(b, url):
+    """The line on a hook / strings card fits beside its sound name on a small phone, for every description there is (a random deal showed
+    "Organ stabs on the offbeats in your hook's gaps" cut off, 2026-12-23)."""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate("""()=>{const D=[...HOOK_LIB.map(h=>h.d),...Object.values(STR_HOOK).map(h=>h.d)].filter(Boolean),long=D.map(d=>sayShort(d,29)).filter(t=>t.length>29),empty=D.filter(d=>sayShort(d,29).length<3);
+      return {n:D.length,long,empty,keep:sayShort('it waits, then answers the beat',31),organ:sayShort("organ stabs on the offbeats in your hook's gaps",29)}}""")
+    check(r['n'] > 100 and not r['long'] and not r['empty'], f"{r}")
+    check(r['keep'] == 'It waits, then answers the beat' and r['organ'] == 'Organ stabs', f"short only when it must be: {r['keep']} / {r['organ']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def ios_audio_session_hands_back_for_the_mic(b, url):
     """v1.821 iOS: the engine takes the playback session at start (Safari's ambient session is muted by the
     Ring/Silent switch); micStart hands it back ('auto') before asking for the mic — holding 'playback'
