@@ -5,20 +5,6 @@ function sizeLater() {
     refresh();
   });
 }
-/* a tap on the seed pad: taps close together build one rhythm, a pause starts a new one */
-function seedTap() {
-  ensureAudio();
-  if (!S.playing) start();
-  const now = ctx.currentTime,
-    a = absNow(),
-    s = ((((a == null ? 0 : a) + S.voff) % 32) + 32) % 32;
-  if (now - (S.lastTap || 0) > sd() * 24) S.seed.fill(false);
-  S.lastTap = now;
-  S.seed[s] = true;
-  cowbell(now + 0.003, 0.8);
-  regenAll();
-  saveSoon();
-}
 /* keep the screen on while the groove plays: the Wake Lock API where allowed, else a silent looping video (the NoSleep trick) */
 let wakeLock = null,
   wakeVid = null;

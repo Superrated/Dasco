@@ -6331,7 +6331,7 @@ async def popups_mixer_and_library_fit_his_phone(b, url):
         pg = await page(b, url, W, H)
         r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),R=x=>x.getBoundingClientRect(),o={gap:[],lib:[],mix:[]};
           ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';S.wTweak=false;refresh();
-          for(const [n,f] of Object.entries({clip:()=>clipSheet(),exp:()=>exportAllAsk(),help:()=>helpSheet(0),set:()=>setSheet(),key:()=>keySheet(),lay:()=>layerSheet(),lfo:()=>lfoSheet('lead'),hum:()=>humSheet(),chord:()=>slotSheet(0),tap:()=>tapSheet(),crate:()=>digCrateSheet()})){
+          for(const [n,f] of Object.entries({clip:()=>clipSheet(),exp:()=>exportAllAsk(),help:()=>helpSheet(0),set:()=>setSheet(),key:()=>keySheet(),lay:()=>layerSheet(),lfo:()=>lfoSheet('lead'),hum:()=>humSheet(),chord:()=>slotSheet(0),crate:()=>digCrateSheet()})){
             f();await w(60);const bs=[...document.querySelectorAll('#box button')].filter(x=>x.offsetParent&&!x.closest('details:not([open])')),l=Math.max(...bs.map(x=>R(x).bottom)),t=R(document.querySelector('#box')).top;
             if(innerHeight-l>30||l>innerHeight||t<0)o.gap.push(n+':'+Math.round(innerHeight-l)+'/'+Math.round(t));closeSheet()}
           for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){S.minePg=0;S.mineRole=null;goStep(WALK.indexOf(p));S.wTweak=true;refreshWalk();mineSheet(p,'lib');await w(80);

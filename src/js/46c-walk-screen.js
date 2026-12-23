@@ -310,7 +310,6 @@ function buildWalk() {
     S.wPlay = !S.wPlay;
     refreshWalk();
   });
-  $('#wtap').addEventListener('click', tapSheet);
   /* v1.438 DRUMMER: the next drummer, the whole band follows */
   $('#wdrummer').addEventListener('click', () => {
     const i = DRUMMER_IDS.indexOf(drummerOf() || '');
@@ -979,7 +978,6 @@ function refreshWalkNow() {
   /* the chords have their keypad like everyone (2026-12-23): their WRITE is live */
   $('#wplayb').hidden = true;
   S.wPlay = false;
-  $('#wtap').hidden = p !== 'drums' || T;
   $('#wdeal').hidden = p === 'vox' || p === 'bpm' || p === 'style' || p === 'mix' || T;
   $('#wdice').hidden = !PL.includes(p);
   $('#wdrummer').hidden = p !== 'drums' || !!T;
@@ -1057,7 +1055,6 @@ function refreshWalkNow() {
     $('#wgfollow').hidden = true;
     $('#wkey').hidden = true;
     $('#wloop').hidden = true;
-    $('#wtap').hidden = true;
     $('#wdrummer').hidden = true;
     $('#wback').hidden = true;
     $('#walk').dataset.mine = p;

@@ -1,40 +1,6 @@
-/* ---------- tap-a-rhythm and the finish (the old EDIT grid lived here until
+/* ---------- the finish (TAP A RHYTHM went 2026-12-23, Wim: it only steered rims and congas, never the beat; the old EDIT grid lived here until
    2026-12-16: every part has a MINE writer, so editSheet and its EDIT table
    were unreachable and were deleted under the compatibility suspension) ---------- */
-/* tap a rhythm: optional, steers the cards (rim accents, congas, hook rhythm) */
-function tapSheet() {
-  ensureAudio();
-  sheet(b => {
-    const pad = el('div', 'tappad', 'TAP');
-    pad.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      seedTap();
-      pad.classList.remove('hit');
-      void pad.offsetWidth;
-      pad.classList.add('hit');
-    });
-    b.append(
-      el('h2', '', 'GOT A RHYTHM IN YOUR HEAD?'),
-      el(
-        'p',
-        '',
-        'Tap it on the pad in time with the loop. Pause for a few seconds to start over. The cards will follow your rhythm.'
-      ),
-      pad,
-      row(
-        btn(
-          'DONE',
-          () => {
-            S.walk.cards[WALK[S.walk.step]] = deal(WALK[S.walk.step]);
-            closeSheet();
-          },
-          'gold'
-        )
-      )
-    );
-  });
-}
-
 /* ---------- the finish: mirror ball reveal, then the crate ---------- */
 function finish() {
   ensureAudio();
