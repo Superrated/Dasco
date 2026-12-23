@@ -9,6 +9,9 @@ the scorecard must stay identical (`scorecard.py vs origin/beta`); stages 3 and 
 
 ## NEXT CHAT STARTS HERE
 
+**PARKED by Wim, 2026-12-23: "drop the level adjustments for now".** Stages 1, 2 and 4 (kick sub, bass weight, guitar level) and any other layer level wait
+until he brings them up. The reference levels stay in `docs/mix-layers-2026-12-20.md`.
+
 Build in this order (the biggest measured gaps first): 1, 2, 5, then ask Wim. Read `docs/mix-corpus-2026-12-18.md`
 (the whole-mix targets), `docs/mix-layers-2026-12-20.md` (where each layer sits), `docs/patch-audit.md` +
 `docs/patch-assessment.md` (the sound defects), `docs/engine-map.md` (where each stage lives).
