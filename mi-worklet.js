@@ -658,17 +658,20 @@ class Ladder {
    make-up, same drive inside the loop (on a linear estimate of the resolved feedback). HK_ZDF picks it; the page posts hkZdf. */
 let HK_ZDF = false;
 class Ladder2 {
-  constructor() { this.s1 = this.s2 = this.s3 = this.s4 = 0; this.G = 0.1; this.k = 0; this.dr = 1; this.sdr = 1; this.xp = 0; this.G4 = 1e-4; this.mk = 1; }
+  constructor() { this.s1 = this.s2 = this.s3 = this.s4 = 0; this.G = 0.1; this.k = 0; this.dr = 1; this.sdr = 1; this.xp = 0; this.G4 = 1e-4; this.mk = 1; this.iv = 1; this.id = 1; }
   set(fn, res, drive) { const g = Math.tan(Math.PI * Math.min(fn, 0.45) * 0.5); this.G = g / (1 + g); this.k = res * 3.9; this.dr = 1 + drive * 3; this.sdr = Math.sqrt(this.dr);
-    const G = this.G; this.G4 = G * G * G * G; this.mk = 1 + this.k * 0.45; }
-  step(x) { const G = this.G, a = 1 - G, k = this.k;
-    const S = a * (G * (G * (G * this.s1 + this.s2) + this.s3) + this.s4), y4e = (this.G4 * x + S) / (1 + k * this.G4);
-    const u = ftanh((x - k * y4e) * this.dr) / this.sdr;
-    let v = (u - this.s1) * G, y = v + this.s1; this.s1 = y + v;
-    v = (y - this.s2) * G; y = v + this.s2; this.s2 = y + v;
-    v = (y - this.s3) * G; y = v + this.s3; this.s3 = y + v;
-    v = (y - this.s4) * G; y = v + this.s4; this.s4 = y + v; return y; }
-  run(x) { const h = 0.5 * (this.xp + x); this.xp = x; return 0.5 * (this.step(h) + this.step(x)) * this.mk; }
+    const G = this.G; this.G4 = G * G * G * G; this.mk = 1 + this.k * 0.45; this.iv = 1 / (1 + this.k * this.G4); this.id = 1 / this.sdr; }
+  /* v2.088 both half-steps in one go: the state is read once and written once, the division by the loop gain is worked out in set() (it was
+     done at every half-step). Same filter, same numbers (to the last few bits) at under half the work */
+  run(x) { const G = this.G, a = 1 - G, k = this.k, G4 = this.G4, iv = this.iv, dr = this.dr, id = this.id; let s1 = this.s1, s2 = this.s2, s3 = this.s3, s4 = this.s4;
+    const h = 0.5 * (this.xp + x); this.xp = x;
+    let q = (h - k * (G4 * h + a * (G * (G * (G * s1 + s2) + s3) + s4)) * iv) * dr, q2 = q * q, u = (q > 3 ? 1 : q < -3 ? -1 : q * (27 + q2) / (27 + 9 * q2)) * id;
+    let v = (u - s1) * G, y = v + s1; s1 = y + v; v = (y - s2) * G; y = v + s2; s2 = y + v; v = (y - s3) * G; y = v + s3; s3 = y + v; v = (y - s4) * G; y = v + s4; s4 = y + v;
+    const y1 = y;
+    q = (x - k * (G4 * x + a * (G * (G * (G * s1 + s2) + s3) + s4)) * iv) * dr; q2 = q * q; u = (q > 3 ? 1 : q < -3 ? -1 : q * (27 + q2) / (27 + 9 * q2)) * id;
+    v = (u - s1) * G; y = v + s1; s1 = y + v; v = (y - s2) * G; y = v + s2; s2 = y + v; v = (y - s3) * G; y = v + s3; s3 = y + v; v = (y - s4) * G; y = v + s4; s4 = y + v;
+    this.s1 = s1; this.s2 = s2; this.s3 = s3; this.s4 = s4; return 0.5 * (y1 + y) * this.mk; }
+  copy(o) { this.s1 = o.s1; this.s2 = o.s2; this.s3 = o.s3; this.s4 = o.s4; this.xp = o.xp; this.G = o.G; this.k = o.k; this.dr = o.dr; this.sdr = o.sdr; this.G4 = o.G4; this.mk = o.mk; this.iv = o.iv; this.id = o.id; }
   clear() { this.s1 = this.s2 = this.s3 = this.s4 = this.xp = 0; }
 }
 /* HOOK WANDER (2026-12-18, TODAY hkwalk): a slow random walk of pitch and cutoff while a note is held (an analog voice
@@ -742,7 +745,7 @@ class HookVoice {
       /* v1.429 RIDE: the filter opens and closes slowly over 16 bars, on the song's clock (not per note), P.ride octaves deep */
       if (P.ride) lf *= Math.pow(2, P.ride * (0.5 - 0.5 * SINE[(Math.floor(((currentTime * BPM) / 3840) * 4096) + 1024) & 4095]));
       const md = this.mod, cut = md.cut * (P.cut || 2000) * Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt) * Math.pow(2, ((P.fe || 0) * md.fe + Math.max(0, md.fe - 1) * 0.75) * fe) * this.velCut * this.dcut * pcF * lf * wcut * this.jlG / SR;
-      const dv = Math.min(1, (P.drv || 0) + md.drv); const FS = HK_ZDF ? this.zl : this.fl; const rz = md.rz ? (P.res || 0) + md.rz * Math.max(0, (P.vow || P.jenv ? 0.55 : 0.88) - (P.res || 0)) : P.res || 0; /* PEAK dial; the vowel and Juno-envelope patches jumped 10 dB at the full reach */ FS.set(cut, rz, dv); if (!HK_LIGHT) (HK_ZDF ? this.zr : this.fr).set(cut, rz, dv); /* HOOK FILTER 2: the flag picks the ladder pair */ /* v1.748 L3: one shared ladder */
+      const dv = Math.min(1, (P.drv || 0) + md.drv); const FS = HK_ZDF ? this.zl : this.fl; const rz = md.rz ? (P.res || 0) + md.rz * Math.max(0, (P.vow || P.jenv ? 0.55 : 0.88) - (P.res || 0)) : P.res || 0; /* PEAK dial; the vowel and Juno-envelope patches jumped 10 dB at the full reach */ FS.set(cut, rz, dv); if (!HK_LIGHT && !(HK_ZDF && P.mono)) (HK_ZDF ? this.zr : this.fr).set(cut, rz, dv); /* HOOK FILTER 2: the flag picks the ladder pair */ /* v1.748 L3: one shared ladder */
       this.fmI = 1 + (P.L[0].fie || P.L[1] && P.L[1].fie || 0) * fe; this.syR = (P.sy || 1.5) * Math.pow(2, (P.sye || 0) * fe);
       if (P.hol) { this.n1.set(1250 / SR, 0.8); this.n2.set(1250 / SR, 0.8); }
       if (P.vow) { const A = VOWEL[P.vow[0]], B = VOWEL[P.vow[1]], m = Math.min(1, fe); this.v1.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v2.set((A[1] + (B[1] - A[1]) * m) / SR, 8); this.v3.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v4.set((A[1] + (B[1] - A[1]) * m) / SR, 8); this.v5.set((P.f3 || 2600) / SR, 4); this.v6.set((P.f3 || 2600) / SR, 4); }
@@ -757,7 +760,7 @@ class HookVoice {
       if (Ly.w === 'sq') { if (Ly.pws) { /* JUNO LANE: PWM from the Juno LFO ('lfo'), the envelope ('env') or a fixed width ('man'); pwd 0..1 narrows the pulse from 50 % towards 5 % (as the Juno's PWM slider) */
           const m = Ly.pws === 'lfo' ? this.pwJ : Ly.pws === 'env' ? Math.min(1, this.pwE || 0) : 1; Ly.pwN = 0.5 - 0.45 * (Ly.pwd || 0) * m; }
         else { const y = this.age / SR * 0.7 + li * 0.3; Ly.pwN = (Ly.pw || 0.5) + (Ly.pwm || 0) * SINE[Math.floor((y - Math.floor(y)) * 4096)]; } }
-      const ku = HK_LIGHT ? Math.min(Ly.u, 2) : Ly.u, gn = g * Math.sqrt(Ly.u / ku); /* v1.748 L3: unison capped at 2, level made up */
+      const ku = HK_LIGHT ? Math.min(Ly.u, 2) : Ly.u, gn = ku === Ly.u ? g : g * Math.sqrt(Ly.u / ku); /* v1.748 L3: unison capped at 2, level made up */
       /* v1.797 PERF: the common waves run in their own loops (no per-oscillator call or wave test each sample); the maths is osc()'s */
       const w = Ly.w, ph = this.ph, pl = Ly.pl, pr = Ly.pr;
       if (w === 'saw') { for (let k = 0; k < ku; k++) { const i = oi + k, f = F[i]; let t = ph[i] + f; if (t >= 1) t -= 1; ph[i] = t; let v = 2 * t - 1;
@@ -775,7 +778,8 @@ class HookVoice {
     let ol, or;
     const FL = HK_ZDF ? this.zl : this.fl, FR = HK_ZDF ? this.zr : this.fr;
     if (HK_LIGHT) ol = or = FL.run((L + R) * 0.5); /* v1.748 L3: the shared ladder runs the mono sum (the unison pan weights are symmetric, so the level holds) */
-    else { ol = FL.run(L); or = FR.run(R); }
+    else if (HK_ZDF && P.mono) { ol = or = FL.run(L); this.zrOld = true; } /* v2.088 a patch without spread is the same left and right: one ladder, not two */
+    else { if (this.zrOld) { this.zr.copy(this.zl); this.zrOld = false; } ol = FL.run(L); or = FR.run(R); }
     if (P.vow) { /* v1.114: a third formant (~2.6 kHz, P.f3g) and a little more of the dry sound: the voice speaks clearly on good speakers instead of sounding muffled */ const g3 = P.f3g == null ? 0.9 : P.f3g, dr = P.vdry == null ? 0.28 : P.vdry; ol = this.v1.bp(ol) * 1.6 + this.v2.bp(ol) * 1.1 + this.v5.bp(ol) * g3 + ol * dr; if (HK_LIGHT) or = ol; else or = this.v3.bp(or) * 1.6 + this.v4.bp(or) * 1.1 + this.v6.bp(or) * g3 + or * dr; }
     if (P.hol) { ol -= P.hol * this.n1.bp(ol); if (HK_LIGHT) or = ol; else or -= P.hol * this.n2.bp(or); } /* house piano: the hollow middle (less 800 Hz - 2 kHz) */
     /* v1.429 SAMPLER: hold every P.srd-th sample and round it to P.bits bits, the grain of an old 12-bit sampler */
@@ -937,7 +941,7 @@ class DXVoice {
 
 function hookPrep(P) { if (P.dx) { P.dxP = dxUnpack(P.dx); P.L = P.L || []; return P; } P.L.forEach(Ly => { Ly.u = Ly.u || 1; Ly.mul = Math.pow(2, (Ly.o || 0) / 12); const det = Ly.det || 0, w = (Ly.wid == null ? 0.7 : Ly.wid) * 0.6; /* v1.0: kept narrower so the mix stays as wide as the reference songs */
   const offs = Ly.u === 1 ? [0] : Ly.u === 2 ? [-0.5, 0.5] : [-1, 0, 1]; Ly.dm = offs.map(o => Math.pow(2, o * det / 1200));
-  Ly.pl = offs.map(o => Math.sqrt(0.5 * (1 - o * w)) / Math.sqrt(Ly.u)); Ly.pr = offs.map(o => Math.sqrt(0.5 * (1 + o * w)) / Math.sqrt(Ly.u)); }); return P; }
+  Ly.pl = offs.map(o => Math.sqrt(0.5 * (1 - o * w)) / Math.sqrt(Ly.u)); Ly.pr = offs.map(o => Math.sqrt(0.5 * (1 + o * w)) / Math.sqrt(Ly.u)); }); P.mono = P.L.every(Ly => Ly.u === 1); return P; }
 
 /* ---------- processor ---------- */
 class DiscoEngine extends AudioWorkletProcessor {

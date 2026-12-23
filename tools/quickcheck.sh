@@ -17,6 +17,8 @@ if [ "$1" = "push" ] || [ "$1" = "beta" ]; then
   B=origin/$(git rev-parse --abbrev-ref HEAD)
   echo "== note scorecard, Node: this tree vs $B"
   nice -n 10 python3 tools/note-faults/scorecard.py vs "$B" | sed -n '/=== this tree/,$p'
+  echo "== what the synths cost (mi-worklet.js), against $B"
+  node tools/lab/worklet-cost.mjs "$B" || true
   echo "   Chrome tests: on GitHub after the push (sh tools/ci.sh)"
   exit 0
 fi

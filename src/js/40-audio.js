@@ -47,13 +47,16 @@ function G(v) {
   g.gain.value = v;
   return g;
 }
+let ENG_BUILD = false; /* true while ensureAudio builds the desk */
 function BQ(type, f, q) {
   const b = ctx.createBiquadFilter();
   b.type = type;
   b.frequency.value = f;
   if (q) b.Q.value = q;
   /* v1.797 PERF, LIGHT only: a swept filter reads its settings once per 128 samples (2.7 ms), not every sample. RICH and exports unchanged */
-  if (ecoFx()) {
+  /* v2.088 on RICH too for the filters that are part of the desk (built once, moved by knobs and slow sweeps); a note's own filter, with its fast
+     envelope, keeps every sample. Exports unchanged */
+  if (ecoFx() || (ENG_BUILD && !offFull())) {
     kRate(b.frequency);
     kRate(b.Q);
     kRate(b.gain);
@@ -226,6 +229,7 @@ function ensureAudio() {
     if (!OFFCTX && ctx.state !== 'running') ctx.resume().catch(() => {});
     return;
   }
+  ENG_BUILD = true;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (OFFCTX) ctx = OFFCTX;
   else {
@@ -1204,6 +1208,7 @@ function ensureAudio() {
       PERF_CUT_ERR = PERF_OFF.cut + ': ' + e;
     }
   }
+  ENG_BUILD = false;
 }
 /* v1.1 PHASED HATS: the drums and percussion above 5 kHz through a 4-stage phaser that sweeps once per bar, added on top */
 function hatPhaserInit() {
@@ -1897,11 +1902,11 @@ function monoLows(dest) {
   return inp;
 }
 
-/* DIRT OVERSAMPLED (2026-12-18, TODAY ovs): the two drive stages that alias most, the bass bite (a high-passed copy of the bass
-   driven into tanh) and the master tape stage, run 2x oversampled on the RICH engine. Exports render RICH, so they get it too.
-   ovsSync re-applies it to the live nodes when the engine switches. */
+/* DIRT OVERSAMPLED (2026-12-18): the two drive stages that alias most, the bass bite (a high-passed copy of the bass driven into tanh)
+   and the master tape stage, at 2x. Wim rated it "same" by ear, and it cost 5 % of the whole engine on RICH, so since v2.088 only an
+   export gets it (nobody waits for that one in real time). ovsSync re-applies it to the live nodes when the engine switches. */
 function ovsMode() {
-  return ecoFx() ? 'none' : '2x';
+  return offFull() ? '2x' : 'none';
 }
 function ovsSync() {
   if (!ctx) return;

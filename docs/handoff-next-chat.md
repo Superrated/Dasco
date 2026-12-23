@@ -1,11 +1,11 @@
-# Handoff for the next agent (2026-12-23, main v2.087)
+# Handoff for the next agent (2026-12-23, main v2.088)
 
 Read in this order: `CLAUDE.md`, this file, `docs/HANDOFF.md`. Everything is pushed; no half-finished work, no open branches.
 The app is called **Groove** on screen (repo: Dasco).
 
 ## State
 
-- **main v2.087 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
+- **main v2.088 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
 - beta (/beta/) stands at the same commit and is not used for now. It has its own phone storage: grooves saved there are not in the main app
   (BACKUP there, restore here).
 
@@ -27,6 +27,14 @@ The app is called **Groove** on screen (repo: Dasco).
 4. Small open points, mentioned to him or seen, not asked for:
    - PHRYGIAN: only 39% of its progressions contain the note that makes it phrygian. Idea: a few cards of its own.
    - A 6/9 chord gives two identical keys on the pitched writers (6 and 7 show the same note).
+
+## Performance (v2.088)
+
+He saw it on his own PERF sheet. Same machine, RICH ms/s: v1.820 337, v1.964 381, v2.066 407, v2.087 404; song peak 329 -> 417. Not one cause: 2x oversampling on
+the bass bite and the tape (he had rated it "same"), HOOK FILTER 2, the chord bed (THE GLUE), a few more desk filters. v2.088 won back about half or more without
+changing the sound: the hook ladder in one pass (bit-identical on all 75 patches), one ladder for patches without spread, oversampling only in exports,
+the desk's filters k-rate on RICH. `tools/lab/worklet-cost.mjs` (in quickcheck push) now warns when the synths get over 6 % heavier.
+Left: the chord bed costs about 10 of 150 in the synths; idle desk about 200 of 360 here. His next PERF sheet is the judge.
 
 ## How Wim works
 
