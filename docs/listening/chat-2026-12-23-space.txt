@@ -103,3 +103,10 @@ CLASH TEST (the balance chat), blind, ITALO groove, same loudness: A = the held 
   rub of a held high string is not a fault by ear. Before counting such rubs as errors again, ask his ear first.
   The code waits on branch work/held-rub (STRHOLD_OLD, 50i-strpass.js; one of its own new tests is still red). Its two other cases (a long note on the root
   under a major 7th; a held note half a step under a chord note) were never heard apart. String rubs in 200 dealt grooves: 39 grooves, 30 with it.
+
+EVENTS TEST (the balance chat), blind, HOUSE groove (deep bed, 124), 8 bars twice, same loudness: A = events in bars 5-8 (kick out for the last 2 beats of
+  bar 4, crash on bar 5, guitar rests bars 5-6, music filtered down to 330 Hz on bar 7 and opening to the end of bar 8, kick out on the last beat),
+  B = the loop as it is
+  picked B, no reason given. Prototype render only, nothing built. All events were heard at once, so which one hurt is not known. Do not add events to the
+  8-bar loop because the meter says it is flat; test 6's "too boring" asked for something else (his picks there: a slow hook + bass line, an arp, a pad).
+  Same evening, the balance chat: both sound-balance changes won blind, both changes to the music itself (held note corrected, events) lost.
