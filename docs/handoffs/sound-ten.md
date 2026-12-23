@@ -20,7 +20,7 @@ Build in this order (the biggest measured gaps first): 1, 2, 5, then ask Wim. Re
 | 1 | KICK SUB RETUNE | 20-60 Hz still ~+2 dB vs the records, 60-250 Hz 1.3-2.9 dB short (mix-corpus, left for the ear) | kick tuning / `M.kickLo` shelf, per kit | bands within 1.5 dB; kick stays ~1.3 dB under drums |
 | 2 | MORE BASS WEIGHT | bass stem share 0.25 vs ~0.46 on the records; its compressor eats boosts (+2 dB in -> +0.3 out) | bass compressor threshold / ratio before `M.bassOut`, not the fader | bass share up, bass vs drums inside its band or moved on purpose |
 | 3 | PUNCHIER BASS NOTES | card notes ~30 % longer than the records (median 1.8 vs 1.4 16ths) | note length in the bass play path (gate) | **notes change**: scorecard + lab length median |
-| 4 | GUITAR LEVEL | guitar -12 dB vs drums, ~4 dB under the next layer | `M.BG.chank` +3 dB A/B (the stopped 2026-12-20 item) | layers.py |
+| 4 | GUITAR LEVEL | guitar -12 dB vs drums, ~4 dB under the next layer (v2.104: -10.2, so test +1 to +2, see the reference levels in mix-layers) | `M.BG.chank` +3 dB A/B (the stopped 2026-12-20 item) | layers.py |
 | 5 | FM 2-5 kHz | every FM family runs hot in 2-5 kHz (patch audit, engine suspect #1) | FM voice tone (modulator level / ratio tilt) or a 3.5 kHz dip on FM sounds | 2-5 kHz share per FM patch, audit renders |
 | 6 | STRINGS UP HIGH | strings' harsh-band share 11 % low -> 57 % high (audit suspect #2); hsReg slope v1.786 fixed part | stronger register slope / low-pass that follows pitch | harsh share low vs high phrase |
 | 7 | HOOK TRUMPET BACK | Wim, keysup-f10-live 2026-12-19: "a bit too forward" | that entry's trim | by ear (one sound) |
