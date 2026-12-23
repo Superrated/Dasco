@@ -198,7 +198,7 @@ function layerSheet() {
       });
       g.append(t);
     });
-    b.append(g, row(btn('DONE', closeSheet, 'gold')));
+    b.append(g, row(btn('CLOSE', closeSheet)));
   });
 }
 function buildWalk() {

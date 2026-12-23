@@ -5900,6 +5900,36 @@ async def editor_keypad_v2(b, url):
 
 
 @test
+async def popups_mixer_and_library_fit_his_phone(b, url):
+    """v2.080 (Wim 2026-12-23, "simplify without nerfing"): every pop-up ends at the bottom of the screen, by the thumb; the
+    mixer's sliders are long in GROOVE and SONG alike; no card of the MINE library hides behind the arrows, and every card
+    of the hook and bass libraries can be reached."""
+    for W, H in ((360, 702), (360, 640), (390, 844)):
+        pg = await page(b, url, W, H)
+        r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),R=x=>x.getBoundingClientRect(),o={gap:[],lib:[],mix:[]};
+          ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';S.wTweak=false;refresh();
+          for(const [n,f] of Object.entries({clip:()=>clipSheet(),exp:()=>exportAllAsk(),help:()=>helpSheet(0),set:()=>setSheet(),key:()=>keySheet(),lay:()=>layerSheet(),lfo:()=>lfoSheet('lead'),hum:()=>humSheet(),chord:()=>slotSheet(0),tap:()=>tapSheet(),crate:()=>digCrateSheet()})){
+            f();await w(60);const bs=[...document.querySelectorAll('#box button')].filter(x=>x.offsetParent&&!x.closest('details:not([open])')),l=Math.max(...bs.map(x=>R(x).bottom)),t=R(document.querySelector('#box')).top;
+            if(innerHeight-l>30||l>innerHeight||t<0)o.gap.push(n+':'+Math.round(innerHeight-l)+'/'+Math.round(t));closeSheet()}
+          for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){S.minePg=0;S.mineRole=null;goStep(WALK.indexOf(p));S.wTweak=true;refreshWalk();mineSheet(p,'lib');await w(80);
+            const end=()=>{const f=document.querySelector('#wknobs .minefoot');return f?R(f).top:R(document.querySelector('#wknobs')).bottom};
+            const roles=['lead','bass'].includes(p)?document.querySelectorAll('.mineroles button').length:1;let seen=0;
+            for(let i=0;i<roles;i++){if(roles>1){document.querySelectorAll('.mineroles button')[i].click();await w(20)}
+              for(let k=0;k<30;k++){const it=[...document.querySelectorAll('.mineitem')];seen+=it.length;if(!it.length||it.some(x=>R(x).bottom>end()+1))o.lib.push(p+' '+i+'/'+k);
+                const nx=[...document.querySelectorAll('.minefoot button')].at(-1),was=(document.querySelector('.minepg')||{}).textContent;if(!nx)break;nx.click();await w(20);if((document.querySelector('.minepg')||{}).textContent===was)break}}
+            if(roles>1){const all=libPatterns(p).filter(x=>p!=='lead'||(h=>h&&!h.del&&!h.own)(HOOK_LIB.find(h=>'lead/pat/'+h.n===x.id))).length;if(seen<all)o.lib.push(p+' shows '+seen+' of '+all)}}
+          const bad=sel=>[...document.querySelectorAll(sel+' .mxrow')].filter(x=>x.offsetParent).filter(x=>{const i=R(x.querySelector('input')),n=R(x.querySelector('.mxname')),v=R(x.querySelector('.mxval'));return i.width<110||n.width<60||i.left<n.right||v.bottom>n.bottom+2||v.top<n.top}).length;
+          closeSheet();S.mineMode=null;S.wTweak=false;goStep(WALK.indexOf('mix'));refreshWalk();for(let k=0;k<30&&!(document.querySelector('#wcards .mxrow')||{}).offsetParent;k++)await w(100);await w(60);o.mix.push(document.querySelectorAll('#wcards .mxrow').length,bad('#wcards'));
+          enterTrack();S.songView='mix';songTabsUI();await w(200);o.mix.push(document.querySelectorAll('#songView .mxrow').length,bad('#songView'));
+          o.hint=document.querySelector('#songView .mxhint').textContent.includes(tileNameOf(S.blk));return o}""")
+        check(not r['gap'], f'{W}x{H}: every pop-up ends by the thumb {r["gap"]}')
+        check(not r['lib'], f'{W}x{H}: every library card in reach {r["lib"]}')
+        check(r['mix'] == [9, 0, 9, 0], f'{W}x{H}: long sliders, name and level together, groove and song {r["mix"]}')
+        check(r['hint'], 'the song mixer names its tile once')
+        await pg.close()
+
+
+@test
 async def drum_tap_grid(b, url):
     """THE GRID VIEW (Wim 2026-12-20): the drum writer opens on the keypad (thumb-sized pads — "this is why we went with
     the calculator style editor"); ▦ GRID shows one bar large, a row of 16 cells per lane; a tap on a cell jumps the

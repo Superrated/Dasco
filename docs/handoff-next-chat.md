@@ -1,16 +1,21 @@
-# Handoff for the next agent (2026-12-23, beta v2.079, main v2.066)
+# Handoff for the next agent (2026-12-23, beta v2.080, main v2.066)
 
 Read in this order: `CLAUDE.md`, this file, `docs/HANDOFF.md`. Everything is pushed; no half-finished work, no open branches.
 The app is called **Groove** on screen (repo: Dasco).
 
 ## State
 
-- **beta v2.079 is live** at /beta/. CI on it: core green, 29 known reds in the full suite (list below), harness 150/150, scorecard +0.0.
-- **main is v2.066.** v2.067 to v2.079 wait on beta; Wim judged them mostly from screenshots in the chat, so ask what he
+- **beta v2.080 is live** at /beta/. CI on it: core green, 29 known reds in the full suite (list below), harness 150/150, scorecard +0.0.
+- **main is v2.066.** v2.067 to v2.080 wait on beta; Wim judged them mostly from screenshots in the chat, so ask what he
   has tried on the phone itself. A main publish is a separate, full check
   (CLAUDE.md) and his call: ask.
 
 ## What comes next (Wim's own order)
+
+0. **NOW (2026-12-23): the UI in order.** Wim: "Then we will go over each screen. Lets simplify without nerfing too much"; his ear tests wait.
+   v2.080 did pop-ups (all at the bottom; DONE / CLOSE / CANCEL rule in `sheet()`, 70-sheets.js), long mixer sliders, and the MINE library
+   (cards were unreachable behind its arrows). Next: screen by screen; lowest scores left: tile editor (six tabs, texts cut with "…"),
+   small text (about 70% of a tweak page is under 12px), SAMPLE IT half empty, HUM's five buttons in a row.
 
 1. **The old failing tests.** He chose this ("1") on 22 Dec, and it kept getting pushed back by screen work. The list and first guesses are below.
 2. **Main publish** of v2.067-v2.079, when he says so.
@@ -19,7 +24,6 @@ The app is called **Groove** on screen (repo: Dasco).
 4. Small open points, mentioned to him or seen, not asked for:
    - PHRYGIAN: only 39% of its progressions contain the note that makes it phrygian. Idea: a few cards of its own.
    - A 6/9 chord gives two identical keys on the pitched writers (6 and 7 show the same note).
-   - The mixer's sliders are short (70px) while there is empty room beside them.
 
 ## How Wim works
 

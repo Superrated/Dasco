@@ -1,5 +1,7 @@
 const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2, 3: -3, 8: -4 };
 /* ---------- sheets ---------- */
+/* The last button of a pop-up says what leaving does (2026-12-23): DONE (gold) = you set something here and it stays;
+   CLOSE = you only looked or picked where to go; CANCEL = the thing you started does not happen; ◂ BACK = to the pop-up before. */
 function sheet(build) {
   const b = $('#box');
   b.className = 'box'; /* one sheet, one look: the last sheet's classes never leak into this one */
@@ -190,7 +192,7 @@ function keySheet() {
       row(lab('KEY'), btn('−', () => keyCh(-1)), kv, btn('+', () => keyCh(1))),
       row(lab('SCALE'), chips),
       row(ll, lr, swv),
-      row(btn('CLOSE', closeSheet, 'gold'))
+      row(btn('DONE', closeSheet, 'gold'))
     );
     up();
   });
@@ -259,12 +261,12 @@ function setSheet() {
         btn('HINTS AGAIN', () => {
           hintsAgain();
           toast("Sgt. Groove's hints are back.");
-        }),
-        btn('CLOSE', closeSheet)
+        })
       ),
       /* UI audit (§28.3): the credits and about lines sit at the very bottom of SETTINGS,
          under the controls — they are the sheet's footnote, not its middle (Phase 4) */
-      ...setInfo
+      ...setInfo,
+      row(btn('DONE', closeSheet, 'gold')) /* the way out is the last button of every pop-up (2026-12-23) */
     );
   });
 }
@@ -2908,7 +2910,7 @@ function flourishSheet() {
         )
       );
     }
-    b.append(row(btn('CLOSE', closeSheet)));
+    b.append(row(btn('DONE', closeSheet, 'gold')));
   });
 }
 function menuSheet() {
