@@ -3507,7 +3507,26 @@ const TODAY_KEEP = [
   'stays-chop-f167-italo' /* STAYS / RIDES (2026-12-21): f156 f167 */,
   'filt-bass-top',
   'filt-drums-bottom',
-  'air-top' /* UI AUDIT PHASE 3 (2026-12-21): the new filter / AIR extremes */
+  'air-top' /* UI AUDIT PHASE 3 (2026-12-21): the new filter / AIR extremes */,
+  /* SONG MODE (2026-12-22): B layers, ARP ON TOP, A/B PATTERNS; most parked 2026-12-23 */
+  'vl-arrival-french',
+  'vl-distance-italo',
+  'vl-ghost-live',
+  'vl-ghostnotes-write',
+  'vl-talk-close-munich',
+  'vl-talk-long-italo',
+  'vl-vox-verse-philly',
+  'arptop-a-airy-cosmic',
+  'arptop-a-busy-italo',
+  'arptop-b-airy-italo',
+  'arptop-b-busy-french',
+  'arpdeal-cosmic',
+  'pb-derive-french',
+  'pb-derive-italo',
+  'pb-derive-munich',
+  'pb-derive-philly',
+  'pb-derive-cosmic',
+  'pb-derive-live'
 ];
 /* THE QUEUE NOW (2026-12-18): the three CALL AND RESPONSE items, then THE BASS CARD REWRITE (seven old-line vs new-line
    items, two pinned-pump items). The six v1.932 items (THE HOOK MOVES BY STEP, A NEW GUITAR
