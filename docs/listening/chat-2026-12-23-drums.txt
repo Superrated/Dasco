@@ -5,3 +5,9 @@ TEST 1  drumways-f157-live (PHILLY ONE-THREE, PDISCO kit, 116, -12.1 / -12.3 LUF
   Why, read from the notes: A had no snare. A rule dropped it on 1 card in 5 that has both and left this beat's soft clap (5 of 9) alone on 2 and 4. About 2 % of
   all dealt cards had a weak 2 and 4 through it (76 of 3600), 0 after the fix (v2.113). The other differences (no 8th hat at the end of the bar, one open hat
   instead of two, no rim) were not judged by this. Test 2 = the same groove with the snare on both sides.
+
+TEST 2  the same groove, v2.113, the snare on both sides (-11.9 / -12.4 LUFS): A = like the records, B = as before
+  picked B = as before again ("I like 2b").
+  What differed: closed hats 8ths without the last one / all 8ths; open hat once a bar (step 15) / twice (steps 7 and 15); a rim on step 11 of bars 2 and 4 only in B.
+  In both tests the new side had fewer open hats. 40-50 % of the new cards outside NY have none at all. Test 3 = drumways-f174-french, where the new side has MORE
+  (every offbeat against two a bar): tells whether it is the open hats he misses or the old way as a whole.
