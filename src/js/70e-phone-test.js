@@ -2,7 +2,7 @@
    The silent half of docs/packages/package-c-first-start-calibration.md. On a first start the welcome screen renders two bars of a fixed
    groove with the real engine, without a sound (perfRender, 70-sheets.js), and times it: ms of work per second of music, 1000 = the phone
    only just keeps up. That picks RICH or LIGHT instead of counting cores, and the screen says in words what the phone can do.
-   - Wim's Galaxy A56 reads 822 on RICH (703 another day) and plays it without a stutter, so RICH passes up to 900; near the line a second
+   - Wim's Galaxy A56 reads 838 on RICH (822, 703 on other days; LIGHT 418) and plays it without a stutter, so RICH passes up to 900; near the line a second
      render gets a fairer chance and the faster one counts. When RICH fails LIGHT is timed too, up to 850. Lines for other phones are
      still untested: SHED (latWatch, 40-audio.js) is the net under a wrong RICH.
    - The result never sets S.engSet: your own pick in SETTINGS always wins. Tapping START, leaving the app or an error stores nothing, and
@@ -30,7 +30,10 @@ async function phoneTest(o) {
   if (CAL.busy || OFFBUSY || typeof OfflineAudioContext === 'undefined') return null;
   CAL.busy = true;
   CAL.quit = false;
-  const quit = () => CAL.quit || document.hidden || !!(o.quit && o.quit()),
+  let away = false; /* the screen went off or another app came in front, even for a moment: these times mean nothing */
+  const gone = () => (away = away || document.hidden);
+  document.addEventListener('visibilitychange', gone);
+  const quit = () => CAL.quit || away || document.hidden || !!(o.quit && o.quit()),
     had = !!ctx,
     cur0 = { ...((S.walk && S.walk.cur) || {}) },
     step0 = S.walk && S.walk.step,
@@ -61,13 +64,25 @@ async function phoneTest(o) {
     await run(G, 'RICH', 1, 0.3); /* warm-up, not counted: it builds the drum kit and the sound caches */
     let rich = await run(G, 'RICH', 2, 0.4),
       light = null;
-    if (rich > CAL_RICH * 0.92 && rich < CAL_RICH * 1.3) rich = Math.min(rich, await run(G, 'RICH', 2, 0.15));
-    if (rich > CAL_RICH) light = await run(G, 'LIGHT', 2, 0.15);
+    /* a bad score is never believed at once: in Wim's own sheet (v2.086) three renders in a row took 15 s in place of 3.4, the phone was
+       saving power. After a breath the same render again, and the faster one counts, on RICH and on LIGHT */
+    const again = async (eng, was) => {
+      await new Promise(r => setTimeout(r, 500));
+      if (quit()) throw new Error('stopped');
+      return Math.min(was, await run(G, eng, 2, 0.1));
+    };
+    if (rich > CAL_RICH * 0.92) rich = await again('RICH', rich);
+    if (rich > CAL_RICH) {
+      light = await run(G, 'LIGHT', 2, 0.1);
+      if (light > CAL_LIGHT) light = await again('LIGHT', light);
+    }
     res = calJudge(rich, light);
   } catch (e) {
     if (!quit()) quiet(e);
     res = null;
   } finally {
+    document.removeEventListener('visibilitychange', gone);
+    if (quit()) res = null;
     latWatch.off = false;
     SHED = shed0;
     try {
@@ -86,6 +101,12 @@ async function phoneTest(o) {
         CAL_RES = { ...res, v: VERSION };
         localStorage.setItem('dd_engAuto', JSON.stringify(CAL_RES));
         localStorage.removeItem('dd_engDrops');
+        /* one old hiccup kept a phone on the slow sound buffer for good (Wim's: 64 ms from tap to sound, 29 on the fast one, no stutter on
+           either). A phone that passes on RICH gets the fast one back; the next hiccup still moves it to the safe one (latWatch) */
+        if (res.eng === 'RICH') {
+          localStorage.removeItem('dd_latfb');
+          [LAT_HINT, LAT_WHY] = latPick();
+        }
       }
       if (had) {
         ensureAudio();

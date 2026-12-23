@@ -5918,12 +5918,16 @@ async def phone_test_first_start(b, url):
       const a=JSON.stringify(snapshot()),cur=JSON.stringify(Object.keys(S.walk.cur));const res=await phoneTest({});
       o.res=!!res&&res.score>0&&['RICH','LIGHT'].includes(res.eng)&&JSON.parse(localStorage.getItem('dd_engAuto')).eng===res.eng;
       o.same=JSON.stringify(snapshot())===a&&JSON.stringify(Object.keys(S.walk.cur))===cur&&!S.engSet;o.said=dbgReport().includes('Phone test: '+res.tier);
+      {const keep=perfRender,seq=async(L)=>{const got=[];perfRender=async(G,eng,x,bars)=>{const v=bars===1?1:L.shift();got.push(eng[0]);return {wall:v,len:1}};const r=await phoneTest({});return (r&&r.eng+' '+r.tier)+' '+got.join('')};
+       localStorage.setItem('dd_latfb','playback');
+       o.fair=[await seq([5000,838]),localStorage.getItem('dd_latfb'),await seq([5000,1200,418]),await seq([5000,1200,3000,500]),await seq([5000,1200,3000,900])].join('|');perfRender=keep}
       ENG_AUTO='LIGHT';S.engSet=false;S.lite=false;const l=ecoFx();ENG_AUTO='RICH';const h=ecoFx();S.engSet=true;S.lite=true;o.pick=[l,h,ecoFx()].join();
       S.engSet=false;S.lite=false;start();await w(900);o.face=[...document.querySelectorAll('#wsteps .pxface')].every(f=>{const a=f.getBoundingClientRect(),i=f.querySelector('img').getBoundingClientRect();return Math.abs(a.left-i.left)<4});stop();return o}''')
     check(r['judge'] == 'RICH fast|RICH good||LIGHT light|LIGHT slow', f"the scores: {r['judge']}")
     check(r['noHear'] and r['ran'] and not r['live'], f'tests in silence, no HEAR button: {r}')
     check(r['out'] < 4000 and r['stopped'], f'START stops it, nothing stored: {r}')
     check(r['res'] and r['same'] and r['said'], f'a result, and the groove as it was: {r}')
+    check(r['fair'] == 'RICH good RRR||LIGHT light RRRL|LIGHT light RRRLL|LIGHT slow RRRLL', f"one bad render never decides, a pass frees the fast buffer: {r['fair']}")
     check(r['pick'] == 'true,false,true', f"the result picks, your own pick wins: {r['pick']}")
     check(r['face'], 'the small faces stay in their tiles')
 

@@ -1,11 +1,11 @@
-# Handoff for the next agent (2026-12-23, main v2.086)
+# Handoff for the next agent (2026-12-23, main v2.087)
 
 Read in this order: `CLAUDE.md`, this file, `docs/HANDOFF.md`. Everything is pushed; no half-finished work, no open branches.
 The app is called **Groove** on screen (repo: Dasco).
 
 ## State
 
-- **main v2.086 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
+- **main v2.087 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
 - beta (/beta/) stands at the same commit and is not used for now. It has its own phone storage: grooves saved there are not in the main app
   (BACKUP there, restore here).
 
@@ -16,7 +16,8 @@ The app is called **Groove** on screen (repo: Dasco).
    (cards were unreachable behind its arrows). v2.082: THE CARDS (short lines `cardSay`, 46a-cards.js; all 11 steps in view, BAND button gone, LAYERS opens from the big face)
    and the band's drawings restored (`tools/band-art/restore.py`: the background removal had eaten the black; nothing is redrawn, and the rule
    "never code-drawn" in band-batch-b.md stands). v2.082: the portraits now come out of the full-body stage figures (`tools/band-art/portraits.py`, after restore.py). v2.084: the four step icons (`tools/band-art/icons.py`) and a looser stage (`STAGE_LAYOUT`, 05-band.js). v2.085: the silent phone test at first start (`70e-phone-test.js`, the quality half of package C; the latency half is not built).
-   Ask Wim for his A56 score (SETTINGS › PHONE AUDIO › TEST NOW, then REPORT): the lines 900 / 850 rest on one phone. Next screen: the tweak page. Then screen by screen; lowest scores left: tile editor (six tabs, texts cut with "…"),
+   His A56 on v2.086 (PERF TEST): RICH 838, LIGHT 418, PEAK 854, 0 stutters, 0 stalls, one 460 ms freeze when 7 cards are tapped in a second. The lines
+   900 / 850 stand; a second phone is still wanted. Next screen: the tweak page. Then screen by screen; lowest scores left: tile editor (six tabs, texts cut with "…"),
    small text (about 70% of a tweak page is under 12px), SAMPLE IT half empty, HUM's five buttons in a row.
 
 1. **The old failing tests.** He chose this ("1") on 22 Dec, and it kept getting pushed back by screen work. The list and first guesses are below.
