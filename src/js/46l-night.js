@@ -22,7 +22,16 @@ const NIGHT_LINES = [
   { n: 'UNDERTOW', a: [[0, 0, 9], [10, 4, 5], [16, 2, 11], [32, 0, 9], [42, 4, 5], [48, 2, 6], [54, 0, 6]], b: [[42, 2, 5], [48, 4, 6], [54, 6, 8]] },
   { n: 'SLEEPWALK', a: [[0, 2, 6], [6, 0, 9], [16, 2, 6], [22, 1, 4], [28, 0, 4], [32, 2, 6], [38, 0, 9], [48, -1, 6], [54, 0, 8]], b: [[48, 4, 6], [54, 2, 4], [60, 0, 4]] },
   { n: 'NIGHT BUS', a: [[0, 0, 6], [8, 0, 3], [12, 2, 4], [18, 4, 9], [32, 0, 6], [40, 0, 3], [44, 2, 4], [50, 1, 9]], b: [[44, 4, 4], [50, 6, 6], [58, 4, 5]] },
-  { n: 'LAST LIGHT', a: [[0, 4, 9], [12, 2, 4], [16, 0, 11], [32, 4, 9], [44, 2, 4], [48, 1, 6], [54, -1, 6]], b: [[44, 6, 4], [48, 4, 11], [60, 2, 4]] }
+  { n: 'LAST LIGHT', a: [[0, 4, 9], [12, 2, 4], [16, 0, 11], [32, 4, 9], [44, 2, 4], [48, 1, 6], [54, -1, 6]], b: [[44, 6, 4], [48, 4, 11], [60, 2, 4]] },
+  /* the second batch (Wim, 2026-12-23: "Add some more cards as well"); always append, saved grooves keep the number */
+  { n: 'COAT CHECK', a: [[0, 0, 4], [6, 0, 4], [12, 2, 4], [16, 1, 10], [28, -1, 4], [32, 0, 4], [38, 0, 4], [44, 2, 4], [48, 1, 6], [54, 0, 8]], b: [[44, 4, 4], [48, 3, 6], [54, 2, 8]] },
+  { n: 'SMOKE BREAK', a: [[0, 0, 12], [20, 2, 4], [26, 1, 6], [32, 0, 12], [52, -1, 4], [58, 0, 5]], b: [[52, 4, 4], [58, 2, 5]] },
+  { n: 'TWO STEPS DOWN', a: [[0, 2, 6], [6, 1, 6], [12, 0, 10], [32, 2, 6], [38, 1, 6], [44, 0, 6], [54, -1, 6]], b: [[44, 1, 4], [48, 2, 6], [54, 4, 8]] },
+  { n: 'WET STREETS', a: [[0, 0, 6], [10, 6, 6], [16, 4, 8], [28, 2, 4], [32, 0, 6], [42, 6, 6], [48, 4, 10]], b: [[42, 4, 6], [48, 6, 6], [54, 4, 8]] },
+  { n: 'HEARTBEAT', a: [[0, 0, 3], [4, 0, 3], [12, 2, 4], [16, 0, 3], [20, 0, 3], [28, -1, 4], [32, 0, 3], [36, 0, 3], [44, 2, 4], [48, 1, 3], [52, 1, 3], [60, 0, 4]], b: [[44, 3, 4], [48, 4, 3], [52, 4, 3], [60, 2, 4]] },
+  { n: 'BACK DOOR', a: [[2, 0, 5], [8, 2, 4], [14, 0, 6], [24, -1, 6], [34, 0, 5], [40, 2, 4], [46, 0, 6], [56, 1, 6]], b: [[46, 4, 6], [56, 3, 6]] },
+  { n: 'EMPTY BAR', a: [[0, 0, 6], [6, 2, 4], [12, 4, 12], [32, 0, 6], [38, 2, 4], [44, 3, 12]], b: [[44, 4, 6], [50, 6, 10]] },
+  { n: 'LOW CEILING', a: [[0, 0, 8], [8, -1, 4], [12, 0, 8], [22, 1, 8], [32, 0, 8], [40, -1, 4], [44, 0, 8], [54, 2, 8]], b: [[44, 2, 8], [54, 4, 8]] }
 ];
 const nightLine = (i, ans) => {
   const L = NIGHT_LINES[i % NIGHT_LINES.length];
@@ -33,7 +42,9 @@ const NIGHT_ROLLS = [
   { n: 'rolling 16ths', g: [[3, 4], [5, 3], [10, 5], [11, 3, 1], [15, 4]], x: [[7, 3], [13, 4]] },
   { n: 'a soft gallop', g: [[3, 4], [7, 4], [11, 4], [15, 4]], x: [[10, 3]] },
   { n: 'offbeat notes', g: [[2, 5], [10, 5], [14, 4]], x: [[7, 3]] },
-  { n: 'just the line', g: [], x: [] }
+  { n: 'just the line', g: [], x: [] },
+  { n: 'heavy on the and', g: [[2, 5], [6, 4], [10, 5], [14, 4]], x: [[15, 3]] },
+  { n: 'octave drops', g: [[3, 4], [7, 4, 1], [10, 4], [15, 4, 1]], x: [[13, 3]] }
 ];
 /* a scale step as the bass's own letter: R, the chord's 3rd, 5th, 7th, the key's 2nd, the 4th; d = an octave down */
 const NIGHT_BT = ['0', '2', '3', '4', '5', '6', 'b'];
@@ -50,7 +61,15 @@ const NIGHT_HOOKS = [
   { n: 'TOGETHER', d: 'the bass line, two octaves up', f: L => L },
   { n: 'CALL', d: 'plays two bars, leaves two', f: (L, ans) => (ans ? L : L.filter(e => e[0] < 28)) },
   { n: 'HIGH ANSWER', d: 'its second half an octave up', f: L => L.map(([s, d, l]) => [s, s >= 32 ? d + 7 : d, l]) },
-  { n: 'FEWER NOTES', d: 'only the long notes', f: L => L.filter(e => e[2] >= 6) }
+  { n: 'FEWER NOTES', d: 'only the longest notes', f: L => [0, 32].flatMap(b => {
+    const H = L.filter(e => e[0] >= b && e[0] < b + 32),
+      m = H.map(e => e[2]).sort((x, y) => y - x)[1] || 0;
+    return H.filter(e => e[2] >= m).slice(0, 3);
+  }) },
+  { n: 'LATE REPLY', d: 'leaves a bar, then answers', f: L => L.filter(e => e[0] % 32 >= 12) },
+  { n: 'UP HIGH', d: 'the bass line, three octaves up', f: L => L.map(([s, d, l]) => [s, d + 7, l]) },
+  { n: 'FIRST WORDS', d: 'only the first two notes, again and again', f: L => [0, 32].flatMap(b => L.filter(e => e[0] >= b && e[0] < b + 32).slice(0, 2)) },
+  { n: 'CLIPPED', d: 'the same line in short notes', f: L => L.map(([s, d, l]) => [s, d, Math.min(l, 2)]) }
 ];
 const nightHookEv = (l, h, ans) => NIGHT_HOOKS[h % NIGHT_HOOKS.length].f(nightLine(l, ans), ans).map(([s, d, len]) => [s, 0, len, '', d]);
 
@@ -63,7 +82,13 @@ const NIGHT_ARPS = [
   { n: 'CIRCLES', d: 'three notes, turning', ev: nightGrid([0, 2, 3, 0, 2, 3, 0, 2, 4, 2, 3, 0, 2, 3, 0, 2, 3, 0, 2, 5, 4, 3]) },
   { n: 'STREET LAMPS', d: 'few notes, long echoes', ev: [[0, 2], [6, 3], [14, 4], [24, 3], [32, 2], [38, 5], [46, 4], [56, 1]] },
   { n: 'OFFBEATS', d: 'between the kicks', ev: [2, 6, 10, 14, 18, 22, 26, 34, 38, 42, 46, 50, 54].map((s, k) => [s, [0, 2, 3, 2, 1, 3, 4, 0, 2, 3, 5, 4, 3][k]]) },
-  { n: 'RAIN', d: 'busier, in bunches', ev: [[0, 0], [2, 2], [3, 3], [6, 4], [11, 3], [14, 2], [19, 3], [22, 4], [27, 2], [32, 1], [34, 2], [35, 3], [38, 5], [43, 4], [46, 3], [51, 2], [54, 3], [59, 1]] }
+  { n: 'RAIN', d: 'busier, in bunches', ev: [[0, 0], [2, 2], [3, 3], [6, 4], [11, 3], [14, 2], [19, 3], [22, 4], [27, 2], [32, 1], [34, 2], [35, 3], [38, 5], [43, 4], [46, 3], [51, 2], [54, 3], [59, 1]] },
+  { n: 'LONG WAY UP', d: 'dotted, climbs four bars', ev: nightGrid([0, -1, 1, -1, 2, -1, 3, -1, 2, 3, -1, 0, 1, -1, 2, 3, -1, 4, -1, 5, 4, -1]) },
+  { n: 'MORSE', d: 'one note, a code', ev: [[0, 2], [3, 2], [6, 2], [12, 2], [16, 3], [19, 3], [28, 2], [32, 2], [35, 2], [38, 2], [44, 2], [48, 4], [54, 3]] },
+  { n: 'PENDULUM', d: 'low and high in turn', ev: nightGrid([0, 4, 0, 3, 0, 4, 0, 3, 1, 5, -1, 0, 4, 0, 3, 0, 4, 0, 5, 4, 3, -1]) },
+  { n: 'AFTER THE CLAP', d: 'answers beats 2 and 4', ev: [[6, 2], [7, 3], [14, 4], [15, 3], [22, 2], [23, 3], [30, 5], [38, 2], [39, 3], [46, 4], [47, 3], [54, 3], [55, 2], [62, 0]] },
+  { n: 'STARS', d: 'very few, very high', ev: [[4, 4], [18, 5], [30, 3], [40, 4], [51, 5], [60, 4]] },
+  { n: 'SLOW WHEEL', d: 'quarter notes, round and round', ev: [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56].map((s, k) => [s + (k % 2 ? 2 : 0), [0, 2, 3, 2, 4, 3, 2, 1, 0, 2, 3, 5, 4, 3, 2][k]]) }
 ];
 
 /* ---------- the chords: minor home, few moves; a chord a bar, the pad holds as long as the chord stays ---------- */
@@ -74,7 +99,15 @@ const NIGHT_PROGS = [
   { n: 'CITY SLEEPS', c: [0, 0, 4, 5] },
   { n: 'NO MOON', c: [0, 0, 5, 5] },
   { n: 'EMPTY FLOOR', c: [4, 4, 0, 0] },
-  { n: 'COLD AIR', c: [0, 0, 3, 3] }
+  { n: 'COLD AIR', c: [0, 0, 3, 3] },
+  { n: 'STILL WATER', c: [0, 0, 0, 2] },
+  { n: 'LAST TRAIN', c: [0, 0, 0, 5] },
+  { n: 'NEON RAIN', c: [0, 0, 1, 5] },
+  { n: 'CELLAR STAIRS', c: [2, 2, 0, 0] },
+  { n: 'DISTANT CITY', c: [0, 0, 2, 4] },
+  { n: 'THE TUNNEL', c: [0, 4, 2, 2] },
+  { n: 'GLASS TOWER', c: [0, 0, 1, 1] },
+  { n: 'HOME BY DAWN', c: [4, 5, 0, 0] }
 ];
 
 /* ---------- the deal ---------- */
@@ -89,11 +122,20 @@ const nightShuf = L => {
 const NIGHT_DRUMS = ['JACK', 'JERSEY', 'GARAGE', 'DEEP', 'SHUFFLE HOUSE', 'JACKIN', 'LATE CLAP', 'GARAGE SYNC', 'TRIBAL', 'GHETTO', 'TRIPLET SHUFFLE', 'FILTER HOUSE', 'PARIS 909', 'TWO-STEP'],
   NIGHT_KITS = ['SP12', '909', 'SP12', 'MINIMAL'];
 /* the sounds of a deal: four different ones, the first of each list (the approved groove's) always among them */
+/* a deal takes cards you did not see in the last hands first (the pools hold 7 to 15) */
+const NIGHT_LAST = {};
+function nightFresh(p, L) {
+  const old = NIGHT_LAST[p] || [],
+    a = nightShuf(L),
+    got = [...a.filter(i => !old.includes(L[i].n)), ...a.filter(i => old.includes(L[i].n))];
+  NIGHT_LAST[p] = [...got.slice(0, 4).map(i => L[i].n), ...old].slice(0, Math.max(0, Math.min(8, L.length - 4)));
+  return got;
+}
 const NIGHT_SNDS = {
-  keys: ['nightpad', 'nightchoir', 'nightstr', 'nightglow'],
-  bass: ['sub', 'nightreese', 'nightround', 'nightknock', 'juno'],
-  lead: ['nightlead', 'nightreed', 'nightvox', 'nightorgan', 'nightglass'],
-  hstr: ['nightarp', 'nightbell', 'nightwood', 'nightpulse']
+  keys: ['nightpad', 'nightchoir', 'nightstr', 'nightglow', 'nightslow', 'nightbreath', 'nighthollow'],
+  bass: ['sub', 'nightreese', 'nightround', 'nightknock', 'nightpipe', 'nightrubber', 'juno'],
+  lead: ['nightlead', 'nightreed', 'nightvox', 'nightorgan', 'nightglass', 'nightbrass'],
+  hstr: ['nightarp', 'nightbell', 'nightwood', 'nightpulse', 'nightdrops', 'nightkeys']
 };
 function nightPool(p) {
   const L = NIGHT_SNDS[p],
@@ -104,22 +146,23 @@ function nightDeal(p) {
   const nm = s => (SOUNDS[p].find(x => x[0] === s) || [0, s])[1],
     mk = (title, sub, snd, f) => ({ p, rs: rint(), snd, title, sub, dens: DEFDENS[p], f });
   if (p === 'keys') {
-    const PADS = nightPool('keys');
-    return nightShuf(NIGHT_PROGS.filter(v => !progDim(v.c)))
+    const PADS = nightPool('keys'),
+      OK = NIGHT_PROGS.filter(v => !progDim(v.c));
+    return nightFresh('keys', OK)
       .slice(0, 4)
       .map((i, k) => {
-        const v = NIGHT_PROGS.filter(v => !progDim(v.c))[i],
+        const v = OK[i],
           s = PADS[k];
         return mk(v.n, nm(s), s, { chords: v.c.slice(), rate: 1, col: 'nine', night: { v: 1 } });
       });
   }
   if (p === 'bass') {
     const H = nightSpec('lead'),
-      L = nightShuf(NIGHT_LINES),
+      L = nightFresh('bass', NIGHT_LINES),
       T = nightPool('bass');
     if (H && S.walk.cur.lead) L.splice(L.indexOf(H.l), 1), L.unshift(H.l); /* the hook is there already: its own line comes first */
     return L.slice(0, 4).map((l, k) => {
-      const r = k === 0 ? 0 : k === 3 ? rnd([2, 3]) : rnd([0, 1]),
+      const r = k === 0 ? 0 : k === 3 ? rnd([2, 3, 4]) : rnd([0, 1, 5]),
         s = T[k],
         n = NIGHT_LINES[l].n;
       return mk(n, nm(s) + ' · ' + NIGHT_ROLLS[r].n, s, { style: 'chic', own: nightBassText(l, r), ownN: n, night: { l, r } });
@@ -128,11 +171,13 @@ function nightDeal(p) {
   if (p === 'lead') {
     const B = nightSpec('bass'),
       with1 = B && !S.players.bass.mute,
+      /* TOGETHER is always in the hand, the other ways take turns */
+      H = with1 ? [0, ...nightFresh('lead', NIGHT_HOOKS).filter(i => i > 0)] : null,
       L = nightShuf(NIGHT_LINES),
       T = nightPool('lead');
     return [0, 1, 2, 3].map(k => {
       const l = with1 ? B.l : L[k],
-        h = with1 ? k : 0;
+        h = with1 ? H[k] : 0;
       return mk(with1 ? NIGHT_HOOKS[h].n : NIGHT_LINES[l].n, 'line · ' + (with1 ? NIGHT_HOOKS[h].d : 'slow and low'), T[k], {
         kind: 'riff',
         hookEv: nightHookEv(l, h),
@@ -142,7 +187,7 @@ function nightDeal(p) {
   }
   if (p === 'hstr') {
     const T = nightPool('hstr');
-    return nightShuf(NIGHT_ARPS)
+    return nightFresh('hstr', NIGHT_ARPS)
       .slice(0, 4)
       .map((i, k) => {
         const A = NIGHT_ARPS[i];

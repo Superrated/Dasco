@@ -1376,7 +1376,10 @@ const KEYFN = {
   nightpad: (t, n, len, vel) => nightPadVoice(t, n, len, vel, false),
   nightchoir: (t, n, len, vel) => nightPadVoice(t, n, len, vel, true),
   nightstr: (t, n, len, vel) => nightStringsVoice(t, n, len, vel),
-  nightglow: (t, n, len, vel) => nightGlowVoice(t, n, len, vel)
+  nightglow: (t, n, len, vel) => nightGlowVoice(t, n, len, vel),
+  nightslow: (t, n, len, vel) => nightSlowVoice(t, n, len, vel),
+  nightbreath: (t, n, len, vel) => nightBreathVoice(t, n, len, vel),
+  nighthollow: (t, n, len, vel) => nightHollowVoice(t, n, len, vel)
 };
 
 /* ---------- one-shot voices for the string presets ---------- */

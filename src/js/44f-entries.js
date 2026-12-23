@@ -94,6 +94,7 @@ const SND = {
   nightvox: {e:"night",dark:1,nodeal:1,trim:11.5,v:{n:"DARK VOICE",era:"m",out:1,L:[{w:"saw",u:2,det:9,g:0.7},{w:"tri",o:-12,g:0.6}],cut:900,res:0.2,a:0.02,d:0.3,s:0.7,r:0.1,cho:0,pl:0,lp:3,fb:"saw"}},
   nightorgan: {e:"night",dark:1,nodeal:1,trim:6.6,v:{n:"DARK ORGAN",era:"m",out:1,L:[{w:"saw",u:2,det:9,g:0.7},{w:"tri",o:-12,g:0.6}],cut:900,res:0.2,a:0.02,d:0.3,s:0.7,r:0.1,cho:0,pl:0,lp:3,fb:"saw"}},
   nightglass: {e:"night",dark:1,nodeal:1,trim:10.5,v:{n:"DARK GLASS",era:"m",out:1,L:[{w:"saw",u:2,det:9,g:0.7},{w:"tri",o:-12,g:0.6}],cut:900,res:0.2,a:0.02,d:0.3,s:0.7,r:0.1,cho:0,pl:0,lp:3,fb:"saw"}},
+  nightbrass: {e:"night",dark:1,nodeal:1,trim:8.4,v:{n:"DARK BRASS",era:"m",out:1,L:[{w:"saw",u:2,det:9,g:0.7},{w:"tri",o:-12,g:0.6}],cut:900,res:0.2,a:0.02,d:0.3,s:0.7,r:0.1,cho:0,pl:0,lp:3,fb:"saw"}},
   junopolyT: {e:"hook",cand:1,trim:-1,v:{n:"JUNO POLY",era:"c",out:0.52,L:[{w:"sq",pws:"lfo",pwd:0.882,g:0.6},{w:"sq",o:-12,pw:0.5,g:0.251}],cut:3751.65,kt:1,res:0,drv:0.1,jenv:1,fe:0.4,a:0.022,d:0.002,s:1,r:0.02,drift:0.3,cho:0.8,pl:0.5,lp:3.5,fb:"juno",chm:2,hpf:1,jl:{r:3.39,d:0,p:0,f:0},vel:0.8,vib:0.08,vd:0.4}},
   junopluckT: {e:"hook",cand:1,trim:-1.5,v:{n:"JUNO PLUCK",era:"c",out:2.5,L:[{w:"saw",g:0.6}],cut:260.55,kt:1,res:0.495,drv:0.1,jenv:1,fe:4.804,a:0.017,d:0.283,s:0,r:0.065,drift:0.3,cho:0.8,pl:0.2,lp:3.5,fb:"juno",chm:1,hpf:1,jl:{r:1.52,d:0,p:0,f:0.477},vel:0.8}},
   polystabT: {e:"hook",cand:1,v:{n:"POLY STAB",era:"c",out:0.883,L:[{w:"sq",pw:0.5,g:0.6}],cut:27,kt:1,res:0.148,drv:0.1,jenv:1,fe:12.4,a:0.001,d:2.566,s:0,r:0.71,drift:0.3,cho:0.8,pl:0.15,lp:3.5,fb:"stab",chm:1,hph:204,vel:0.9}},
@@ -185,12 +186,12 @@ const BANKS = {
   hook: [
     ['PADS + POLYS', ['junopoly', 'silkpoly', 'solinalead', 'samplerpoly', 'supersaw', 'dxstrings', 'dxfullstr', 'junopoly2']],
     ['PLUCKS', ['junopluck', 'nupluck', 'fmpluck', 'pluckbell', 'junopluck2', 'moroder', 'nightglass', 'kalimba']],
-    ['STABS', ['velvetstab', 'ridestab', 'polystab', 'widestab', 'lofistab', 'frenchfilter', null, null]],
+    ['STABS + FX', ['velvetstab', 'ridestab', 'polystab', 'widestab', 'lofistab', 'frenchfilter', 'dxclav3', 'quack']],
     ['BRASS + REEDS', ['warmbrass', 'p5brass', 'obbrass', 'hornens', 'softhorns', 'dxbrass', 'dxtrumpet', 'fmsax']],
-    ['SAW LEADS', ['fatsoft', 'minilead', 'sublead', 'spacelead', 'odyssey', 'voxsynth', 'junolead', 'nightlead']],
+    ['SAW LEADS', ['fatsoft', 'minilead', 'sublead', 'spacelead', 'odyssey', 'voxsynth', 'junolead', null]],
     ['OTHER LEADS', ['italosq', 'lofisq', 'breathlead', 'flute', 'whistle', 'talkbox', 'fmgrowl', 'fmwah']],
     ['KEYS + BELLS', ['housepiano', 'dxepiano', 'glasskeys', 'glowkeys', 'tapekeys', 'dxbell', 'steelpan', 'dxclav']],
-    ['ORGANS + FX', ['m1organ', 'garageorgan', 'dxhammond', 'dxclav3', 'quack', 'nightorgan', 'nightreed', 'nightvox']]
+    ['ORGANS + DARK HOUSE', ['m1organ', 'garageorgan', 'dxhammond', 'nightlead', 'nightreed', 'nightvox', 'nightorgan', 'nightbrass']]
   ]
 };
 /* the keys of a layer's bank in page order (free slots left out) */
@@ -513,6 +514,26 @@ Object.assign(SND, {
     lv: { sw: 0, li: 0, hi: 0 },
     decay: 1
   },
+  'hstr/nightdrops': {
+    e: 'str',
+    n: "DARK DROPS",
+    dark: 1,
+    nodeal: 1,
+    rig: nightRig('nightdrops'),
+    trim: 3.6,
+    lv: { sw: 0, li: 0, hi: 0 },
+    decay: 1
+  },
+  'hstr/nightkeys': {
+    e: 'str',
+    n: "DARK KEYS",
+    dark: 1,
+    nodeal: 1,
+    rig: nightRig('nightkeys'),
+    trim: 3.4,
+    lv: { sw: 0, li: 0, hi: 0 },
+    decay: 1
+  },
   'hstr/pbrstab': {
     e: 'str',
     rig: { pk: 'pbrstab', a: 0.004, sh: 0.25 } /* BRASS STAB: the seat's sound (not in the sound list: the brass card brings it) */,
@@ -545,7 +566,7 @@ BANKS.hstr = [
   ["BRASS", ['hstr/pbrsec', null, null, null, null, null, null, null]],
   ["PLUCKED + SHORT", ['hstr/pizz', 'hstr/spicc', 'hstr/harp', null, null, null, null, null]],
   ["MALLETS + BELLS", ['hstr/marimba', 'hstr/celesta', null, null, null, null, null, null]],
-  ["DARK HOUSE", ['hstr/nightarp', 'hstr/nightbell', 'hstr/nightwood', 'hstr/nightpulse', null, null, null, null]]
+  ["DARK HOUSE", ['hstr/nightarp', 'hstr/nightbell', 'hstr/nightwood', 'hstr/nightpulse', 'hstr/nightdrops', 'hstr/nightkeys', null, null]]
 ];
 Object.assign(LPMUL.hstr, sndView('hstr', 'lpm'));
 const HSTR_SKIP = sndList('hstr', 'nodeal');
@@ -832,6 +853,22 @@ Object.assign(SND, {
     trim: 1,
     bite: 0
   },
+  'bass/nightpipe': {
+    e: 'bass',
+    n: "DARK PIPE",
+    dark: 1,
+    nodeal: 1,
+    trim: 2.4,
+    bite: 0
+  },
+  'bass/nightrubber': {
+    e: 'bass',
+    n: "DARK RUBBER",
+    dark: 1,
+    nodeal: 1,
+    trim: 1.2,
+    bite: 0
+  },
   'bass/nightround': {
     e: 'bass',
     n: "DARK ROUND",
@@ -866,7 +903,7 @@ BANKS.bass = [
   ["MINI + MOOG", ['bass/boogie', 'bass/moog', 'bass/odyssey', 'bass/taurus', null, null, null, null]],
   ["POLY + SAW", ['bass/obx', 'bass/sh101', 'bass/saw', 'bass/seq', 'bass/vabass', 'bass/wobble', null, null]],
   ["SUB + FM + ORGAN", ['bass/juno', 'bass/sub', 'bass/fm', 'bass/plfm', 'bass/organ', null, null, null]],
-  ["DARK HOUSE", ['bass/nightreese', 'bass/nightround', 'bass/nightknock', null, null, null, null, null]]
+  ["DARK HOUSE", ['bass/nightreese', 'bass/nightround', 'bass/nightknock', 'bass/nightpipe', 'bass/nightrubber', null, null, null]]
 ];
 Object.assign(LPMUL.bass, sndView('bass', 'lpm'));
 Object.assign(BITE_SND, sndView('bass', 'bite'));
@@ -1096,6 +1133,36 @@ Object.assign(SND, {
     space: 0.4,
     sus: 1
   },
+  'keys/nightslow': {
+    e: 'keys',
+    n: "SLOW ORGAN",
+    dark: 1,
+    nodeal: 1,
+    char: [0, 0],
+    trim: 13,
+    space: 0.4,
+    sus: 1
+  },
+  'keys/nightbreath': {
+    e: 'keys',
+    n: "DARK BREATH",
+    dark: 1,
+    nodeal: 1,
+    char: [0, 0],
+    trim: 13.5,
+    space: 0.4,
+    sus: 1
+  },
+  'keys/nighthollow': {
+    e: 'keys',
+    n: "DARK HOLLOW",
+    dark: 1,
+    nodeal: 1,
+    char: [0, 0],
+    trim: 12.4,
+    space: 0.4,
+    sus: 1
+  },
   'keys/squelch': {
     e: 'keys',
     n: "SQUELCH STAB",
@@ -1113,7 +1180,7 @@ BANKS.keys = [
   ["CLAVS + MALLETS", ['keys/clav', 'keys/fmclav', 'keys/vibes', null, null, null, null, null]],
   ["SYNTH STABS", ['keys/brass', 'keys/vapoly', 'keys/vasyncs', 'keys/squelch', null, null, null, null]],
   ["PADS + STRINGS", ['keys/pad', 'keys/strings', 'keys/bitstr', 'keys/choir', null, null, null, null]],
-  ["DARK HOUSE", ['keys/nightpad', 'keys/nightchoir', 'keys/nightstr', 'keys/nightglow', null, null, null, null]]
+  ["DARK HOUSE", ['keys/nightpad', 'keys/nightchoir', 'keys/nightstr', 'keys/nightglow', 'keys/nightslow', 'keys/nightbreath', 'keys/nighthollow', null]]
 ];
 Object.assign(KEYS_CHAR, sndView('keys', 'char'));
 Object.assign(LPMUL.keys, sndView('keys', 'lpm'));

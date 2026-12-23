@@ -96,6 +96,24 @@ const NIGHT_LEADS = {
     nightOsc([['sine', 0, 0.35, -12]], t, m, end, a);
   }
 };
+/* DARK BRASS: a horn behind a curtain: it swells into each note and never opens all the way */
+NIGHT_LEADS.nightbrass = (t, m, len, g) => {
+  const end = t + len + 0.6,
+    lp = BQ('lowpass', 360, 1.5),
+    l2 = BQ('lowpass', 1500, -2),
+    a = nightAmp(t, len, g * 0.95, 0.05, 0.3, 0.85, 0.09),
+    top = 950 + 900 * NIGHT_OP;
+  lp.frequency.setValueAtTime(300, t);
+  lp.frequency.linearRampToValueAtTime(top, t + 0.13);
+  lp.frequency.setTargetAtTime(top * 0.55, t + 0.15, 0.3);
+  lp.connect(l2).connect(a).connect(M.lead);
+  const os = nightOsc([['sawtooth', -7, 0.6], ['sawtooth', 7, 0.6], ['sawtooth', 0, 0.35, -12]], t, m, end, lp);
+  os.slice(0, 2).forEach((o, i) => {
+    o.detune.setValueAtTime(-45, t);
+    o.detune.linearRampToValueAtTime(i ? 7 : -7, t + 0.07);
+  });
+  nightVib(t, os, 4.6, 7, 0.35, end);
+};
 /* ---------- arp sounds: each goes to the part and to the ping-pong echo ---------- */
 const NIGHT_PLUCKS = {
   nightarp: (t, m, g) => nightArpVoice(t, m, g),
@@ -139,6 +157,37 @@ const NIGHT_PLUCKS = {
     a.connect(nightEcho(t));
     nightOsc([['square', -6, 0.6], ['square', 6, 0.6], ['square', 0, 0.3, -12]], t, m, t + 0.8, lp);
   }
+};
+/* DARK DROPS: a drop into a full glass: a sine that falls into its note */
+NIGHT_PLUCKS.nightdrops = (t, m, g) => {
+  const out = nightAmp(t, 0.01, g * 1.5, 0.003, 0.07, 0.4, 0.08),
+    f = mtof(m),
+    o = osc('sine', f, t);
+  o.frequency.setValueAtTime(f * 1.9, t);
+  o.frequency.exponentialRampToValueAtTime(f, t + 0.028);
+  o.connect(out);
+  o.start(t);
+  o.stop(t + 0.7);
+  nightOsc([['sine', 5, 0.18, 12]], t, m, t + 0.4, out);
+  out.connect(M.hstr);
+  out.connect(nightEcho(t));
+};
+/* DARK KEYS: an electric piano with the lid shut: a round tone, a small tine in front */
+NIGHT_PLUCKS.nightkeys = (t, m, g) => {
+  const out = nightAmp(t, 0.03, g * 1.2, 0.003, 0.16, 0.5, 0.16),
+    f = mtof(m),
+    o = osc('sine', f, t),
+    mo = osc('sine', f, t),
+    mg = G(0),
+    tine = nightAmp(t, 0.01, g * 0.22, 0.001, 0.05, 0.2, 0.05),
+    lp = BQ('lowpass', 2600 + 1200 * NIGHT_OP, 0.3);
+  mg.gain.setValueAtTime(f * (0.7 + 0.8 * NIGHT_OP), t);
+  mg.gain.setTargetAtTime(f * 0.15, t, 0.09);
+  mo.connect(mg).connect(o.frequency);
+  o.connect(lp).connect(out);
+  [o, mo].forEach(x => (x.start(t), x.stop(t + 1)));
+  nightOsc([['sine', 0, 1, 24]], t, m, t + 0.3, tine);
+  [out, tine].forEach(x => (x.connect(M.hstr), x.connect(nightEcho(t))));
 };
 /* ---------- pads: a long note each, slow in and out, muffled at first and open when the groove is ---------- */
 function nightHold(t, len, vel, lv, hpHz, top) {
@@ -192,6 +241,63 @@ function nightGlowVoice(t, notes, len, vel) {
     nightOsc([['triangle', -5, 0.8], ['triangle', 5, 0.8], ['sine', 0, 0.35, 12], ...(i > 2 ? [['sine', 6, 0.12, 24]] : [])], t, m, H.end, g);
   });
 }
+/* SLOW ORGAN: plain sines, the drawbars pulled one after the other, a slow turning speaker */
+function nightSlowVoice(t, notes, len, vel) {
+  if (PLAN_ONLY()) return;
+  const H = nightHold(t, len, vel, 0.06, 110, 1300);
+  [-0.55, 0.55].forEach((pan, j) => {
+    const p = ctx.createStereoPanner(),
+      trem = G(0.8),
+      v = osc('sine', 0.83 + 0.06 * j, t),
+      vg = G(j ? -0.18 : 0.18),
+      late = G(0);
+    p.pan.value = pan;
+    v.connect(vg).connect(trem.gain);
+    v.start(t);
+    v.stop(H.end);
+    late.gain.setValueAtTime(0, t);
+    late.gain.linearRampToValueAtTime(0.35 + 0.5 * NIGHT_OP, t + Math.min(2.5, len * 0.6));
+    trem.connect(p).connect(H.in);
+    late.connect(trem);
+    nightOsc(notes.map((m, i) => ['sine', j ? 3 : -3, i ? 0.3 : 0.42, m]), t, 0, H.end, trem);
+    nightOsc(notes.slice(1).flatMap(m => [['sine', j ? 4 : -4, 0.16, m + 12], ['sine', 0, 0.09, m + 19]]), t, 0, H.end, late);
+  });
+}
+/* DARK BREATH: air blown over the chord: noise through narrow bands on its notes, a faint tone inside */
+function nightBreathVoice(t, notes, len, vel) {
+  if (PLAN_ONLY()) return;
+  const H = nightHold(t, len, vel, 0.07, 120, 1500),
+    n = noiseSrc(t, H.end - t),
+    air = G(5.5);
+  n.connect(air);
+  notes.slice(1).forEach((m, i) => {
+    const p = ctx.createStereoPanner(),
+      b = BQ('bandpass', mtof(m), 45),
+      b2 = BQ('bandpass', mtof(m + 12), 60);
+    p.pan.value = (i % 2 ? 1 : -1) * (0.2 + 0.12 * i);
+    air.connect(b).connect(p);
+    air.connect(b2).connect(G(0.6)).connect(p);
+    p.connect(H.in);
+    nightOsc([['triangle', i % 2 ? 4 : -4, 0.24]], t, m, H.end, p);
+  });
+  nightOsc([['sine', 0, 0.5]], t, notes[0], H.end, H.in);
+}
+/* DARK HOLLOW: squares instead of saws, thin in the middle, a wide slow drift between the two sides */
+function nightHollowVoice(t, notes, len, vel) {
+  if (PLAN_ONLY()) return;
+  const H = nightHold(t, len, vel, 0.05, 140, 560);
+  [-0.65, 0.65].forEach((pan, j) => {
+    const p = ctx.createStereoPanner(),
+      v = osc('sine', 0.31 + 0.11 * j, t),
+      vg = G(j ? -8 : 8);
+    p.pan.value = pan;
+    p.connect(H.in);
+    v.connect(vg);
+    v.start(t);
+    v.stop(H.end);
+    nightOsc(notes.map((m, i) => ['square', j ? 6 : -6, i ? 0.26 : 0.32, m]), t, 0, H.end, p).forEach(o => vg.connect(o.detune));
+  });
+}
 /* ---------- bass sounds: one note at a time, a new one closes the last ---------- */
 const NIGHT_BASSES = {
   /* DARK REESE: two saws that beat slowly against each other, a plain sine underneath */
@@ -199,7 +305,11 @@ const NIGHT_BASSES = {
   /* DARK ROUND: a soft pluck, a triangle whose filter falls shut */
   nightround: { a: 0.004, d: 0.18, s: 0.5, r: 0.035, f: [190, 1300, 0.07], q: 3, o: [['triangle', 0, 0.7], ['sawtooth', 4, 0.22]], sub: 0.7 },
   /* DARK KNOCK: a sine with a short knock in front, all weight */
-  nightknock: { a: 0.003, d: 0.22, s: 0.6, r: 0.04, f: [240, 1300, 0.035], q: 0.5, o: [['sine', 0, 0.6, 12], ['triangle', 0, 0.3]], sub: 0.8 }
+  nightknock: { a: 0.003, d: 0.22, s: 0.6, r: 0.04, f: [240, 1300, 0.035], q: 0.5, o: [['sine', 0, 0.6, 12], ['triangle', 0, 0.3]], sub: 0.8 },
+  /* DARK PIPE: the house organ bass, three plain pipes */
+  nightpipe: { a: 0.005, d: 0.3, s: 0.8, r: 0.03, f: [520, 700, 0.1], q: 0, o: [['sine', 0, 0.5, 12], ['sine', 0, 0.2, 19]], sub: 0.7 },
+  /* DARK RUBBER: a square whose filter bounces once on every note */
+  nightrubber: { a: 0.004, d: 0.2, s: 0.6, r: 0.035, f: [170, 760, 0.11], q: 6, o: [['square', 0, 0.42]], sub: 0.62 }
 };
 function nightBassVoice(k, t, m, len, o) {
   const B = NIGHT_BASSES[k],

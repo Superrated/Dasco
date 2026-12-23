@@ -314,7 +314,7 @@ async def dark_packs_and_sounds(b, url):
       newLoop();styleApply(dealStyles()[3]);o.left=DARK_PACKS.some(p=>p.id===S.pack);return o}''')
     check(not r['bright'] and not r['left'] and r['ch'] == 'lateroom,blackout,afterhours,firstlight' and r['pk'] == 'lateroom', f"the packs on offer: {r}")
     check(not r['pad'], f"the break keeps the pad: {r['pad']}")
-    check(len(r['snd']) == 18 and not any(x.startswith('ERR') for x in r['snd']), f"every sound plays: {r['snd']}")
+    check(len(r['snd']) == 26 and not any(x.startswith('ERR') for x in r['snd']), f"every sound plays: {r['snd']}")
     check(r['tiles'] == 4 and r['over'] <= 2, f"the pack page: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
