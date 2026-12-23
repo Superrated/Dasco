@@ -7016,6 +7016,30 @@ async def keypad_sus_fifth_and_toast(b, url):
 
 
 @test
+async def keys_say_same(b, url):
+    """The bass, hook and strings writers, over every chord there is: two keys that play one note never look like two notes. The spare one
+    says SAME and dims (a sus chord's second 4; the 7 of a chord that has a 6 instead, or of a plain triad), it still types its note, and a
+    chord's own 6 lights like its other notes."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();revDeal(6121,PACK_BY['cosmic']); /* chords picked: before that the bass stays on the home chord */S.key=9;S.scale='aeolian';applyScale();stop();const bad=[],seen={};let n=0;
+      for(const p of ['bass','lead','hstr'])for(let i=0;i<CH.length;i++){S.slots=[i,i,i,i];S.half=[null,null,null,null];dropCache(p);mineStart(p,false);
+        let K=[];for(let k=0;k<30&&K.length<8;k++){await w(20);K=[...document.querySelectorAll('.kpkeys .kpkey')]}stop();
+        const L=K.map(k=>({w:k.querySelector('b').textContent,s:k.querySelector('small').textContent,dim:k.classList.contains('dup'),ct:k.classList.contains('ct')})).slice(0,7),
+          live=L.filter(k=>!k.dim);n++;
+        if(new Set(live.map(k=>k.s)).size!==live.length||new Set(live.map(k=>k.w)).size!==live.length||L.some(k=>k.dim!==(k.s==='SAME')))bad.push([p,CH[i].n,L.map(k=>k.w+k.s).join(' ')]);
+        L.filter(k=>k.dim).forEach(k=>seen[k.w]=(seen[k.w]||0)+1);
+        if(CH[i].t[3]%12===9){const six=L.find(k=>k.w==='6');if(!six.ct)bad.push([p,CH[i].n,'6 not lit'])}
+        closeSheet();S.mineMode=null}
+      const six=CH.findIndex(c=>c.t[3]===9);S.slots=[six,six,six,six];mineStart('lead',false);await w(150);stop();
+      const k7=[...document.querySelectorAll('.kpkeys .kpkey')].find(k=>k.querySelector('b').textContent==='7');k7.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k7.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));await w(60);
+      const typed=MINE_W.lead.get().ev.length;closeSheet();return {n,bad,seen,typed}}""")
+    check(r['n'] >= 57 and not r['bad'], f"doubles that look like two notes: {r['bad']}")
+    check(r['seen'].get('4', 0) >= 3 and r['seen'].get('7', 0) >= 3, f"both kinds are there: {r['seen']}")
+    check(r['typed'] == 1, 'a dimmed key still types its note')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+
+@test
 async def arranger_sibling_repeats(b, url):
     """ARRANGER #1 (from the JJazzLab / Band-in-a-Box deep dive): on a block's 2nd+ visit the pitched patterns
     play a deterministic sibling — same steps, same density, same anchors, a bounded
@@ -7495,7 +7519,8 @@ async def editor_rerate_fixes(b, url):
           for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
             const bx=(document.querySelector('.minepage')||document.querySelector('#box')),cv=document.querySelector('.kppic');fits[q]=[bx.scrollHeight<=bx.clientHeight+2,cv?Math.round(cv.getBoundingClientRect().height):0];closeSheet();await w(40)}
           o.fits=fits;
-          /* strings */
+          /* strings, over fixed chords: a dealt sus chord has two 4 keys, a 6 chord a dimmed 7 (test keys_say_same) */
+          S.slots=[0,1,0,1];S.half=[null,null,null,null];
           S.mineNew=true;mineSheet('hstr','write');await w(60);B('START EMPTY').click();await w(120);stop();
           o.strLabels=[...document.querySelectorAll('.kpkeys .kpkey b')].map(x=>x.textContent);
           o.strCol=[...document.querySelectorAll('.kpkeys .kpkey.col b')].map(x=>x.textContent);

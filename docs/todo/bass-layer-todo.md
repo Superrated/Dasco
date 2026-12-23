@@ -1,4 +1,5 @@
 # Bass layer to-do (to 9/10)
+- [x] 2026-12-23, KEYS SAY SAME (Wim): in the bass, hook and strings writers a key that plays the same note as another dims and says SAME (a sus chord's second 4 did; now also the 7 of a chord with a 6, and of a plain triad); a chord's own 6 lights gold. Test `keys_say_same` reads all 19 chords.
 - [x] 2026-12-23 main v2.102, HUM IT (Wim): one big HUM button, tools after a take; the ear rewritten (`humNotes`: late phone, flat singing, soft hums, vibrato, quick notes, half steps; `tools/hum-bench/`: 69 -> 98 of 100 on generated hums); takes 2 and 3 are recorded whole (the recorder stopped at 12 s); EDIT opens the hum, not the old card
 - [x] 2026-12-23 beta v2.072, ROOM FOR THE NOTES (Wim): OVER CHORDS off the tweak page (switch stays on the CHORDS cards), LFO on MIX, FLOURISH in the menu
 - [x] 2026-12-23 beta v2.071, REAL DECAY (Wim): DECAY is an envelope (left closes the channel and the sub, right rings on in the engine, `bsDec`); note length is LENGTH, beside it on MAIN

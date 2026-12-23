@@ -1330,20 +1330,29 @@ function keypadWrite(b, p, O, W) {
     },
     is3 = i => (bass ? BLAD[i] === '3' : i % 7 === 2),
     is4 = i => (bass ? BLAD[i] === '4' : i % 7 === 3),
-    dup = i => sus && is4(i) && keyPc(i) === keyPc(bass ? BLAD.indexOf('3') : i - 1),
+    is6 = i => (bass ? BLAD[i] === '6' : i % 7 === 5),
+    is7 = i => (bass ? BLADN[BLAD[i]] === '7' : i % 7 === 6),
+    /* 2026-12-23 (Wim: yes): a chord whose fourth note is a 6 (6/9, a softened dominant) has no 7: the 7 key plays that same 6. The 6 is then
+       the chord's own note and lights as one, the 7 dims; where the chord is a plain triad the 7 falls on the root and dims too */
+    key6 = i => (bass ? BLAD.indexOf('6') : i - 1),
+    keyR = i => (bass ? BLAD.indexOf('0') : i - 6),
+    dup = i =>
+      (sus && is4(i) && keyPc(i) === keyPc(bass ? BLAD.indexOf('3') : i - 1)) ||
+      (is7(i) && keyPc(i) != null && (keyPc(i) === keyPc(key6(i)) || keyPc(i) === keyPc(keyR(i)))),
+    own6 = i => is6(i) && chordPcs.includes(keyPc(i)),
     word = i => {
       const w0 = degWord(i);
       return sus && is3(i) ? w0.replace('3', '4') : w0;
     };
   const mkKey = (i, slim) => {
-    const colour = bass ? ['2', '4', '6'].includes(BLAD[i]) : [1, 3, 5].includes(i % 7),
+    const colour = (bass ? ['2', '4', '6'].includes(BLAD[i]) : [1, 3, 5].includes(i % 7)) && !own6(i),
       /* v1.851 a colour key that would rub over this chord (a half step above a chord note) is orange */
       rubK = colour && !(sus && is3(i)) && keyPc(i) != null && chordPcs.includes((keyPc(i) + 11) % 12) && !chordPcs.includes(keyPc(i)),
       k = el(
         'button',
         'kpkey' +
           (slim ? ' slim' : '') +
-          (dup(i) ? ' dup' : sus && is3(i) ? ' ct' : rubK ? ' col rub' : colour ? ' col' : isTone(i) ? ' ct' : '')
+          (dup(i) ? ' dup' : (sus && is3(i)) || own6(i) ? ' ct' : rubK ? ' col rub' : colour ? ' col' : isTone(i) ? ' ct' : '')
       ),
       lab = el('b', '', word(i)),
       sub = el('small', '', dup(i) ? 'SAME' : noteName(i));
