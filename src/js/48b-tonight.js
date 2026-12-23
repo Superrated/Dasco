@@ -164,6 +164,13 @@ function tnProgh(x, on) {
 }
 /* TOUCH: one side of a touch item. x.only = 'vel' (velocity moves the tone) | 'var' (per-note variation) | none = both */
 function touchSide(x, on) {
+  if (x.only === 'pizz' || x.only === 'clavhk') {
+    /* SHARP THREE: both sides play the judged sound on a fresh groove */
+    if (sndId(x.pin[0]) !== x.pin[1]) setSnd(x.pin[0], x.pin[1]);
+    if (x.only === 'pizz') PIZZ_OLD = !on;
+    else CLAVHK_OLD = !on;
+    return;
+  }
   if (x.only === 'ksub' || x.only === 'bwgt') {
     if (x.only === 'ksub') KSUB_OLD = !on;
     else BWGT_OLD = !on;
@@ -192,6 +199,7 @@ function drumWaySide(v) {
   regen('drums');
 }
 function tnResetAB() {
+  PIZZ_OLD = CLAVHK_OLD = false; /* SHARP THREE (45-sounds.js, 42-voices.js); wait for Wim's ear (sharp-*) */
   KSUB_OLD = BWGT_OLD = true; /* SOUND TEN 1 + 2 (40-audio.js): the kick's sub and the bass's weight; parked by Wim 2026-12-23, off */
   lowApply();
   DRUMWAYS_OFF = false;

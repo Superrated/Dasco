@@ -1397,15 +1397,39 @@ function harpNote(t, m, vel, secs) {
   o1.stop(t + secs);
   o2.stop(t + secs);
 }
+/* PIZZICATO. SHARP THREE (2026-12-23, Wim: yes to PIZZ, FUNK CLAV and CLAV PHASE; docs/handoffs/sharp-three.md): 40 % of it sat at
+   2-5 kHz (harp, spiccato, marimba: 0-4 %), because the pluck was a noise burst through one fixed 3.5 kHz filter whatever the note. Now the
+   filter belongs to the string: it opens on the pluck and falls to 3.5x the note, and a short wooden body sounds the pitch: 9 %.
+   PIZZ_OLD = as it was */
+let PIZZ_OLD = false;
 function pluckNote(t, m, bright, loss, secs, vel) {
   if (PLAN_ONLY()) return;
   const s = ctx.createBufferSource();
-  s.buffer = ks(m, bright, loss, secs);
-  const g = G(vel),
-    lp = BQ('lowpass', 3500, 0.6);
-  s.connect(lp).connect(g).connect(M.hstr);
+  if (PIZZ_OLD) {
+    s.buffer = ks(m, bright, loss, secs);
+    s.connect(BQ('lowpass', 3500, 0.6)).connect(G(vel)).connect(M.hstr);
+    s.start(t);
+    s.stop(t + secs);
+    return;
+  }
+  const fr = mtof(m),
+    top = Math.max(900, Math.min(2800, fr * 3.5)),
+    lp = BQ('lowpass', top, 0.6),
+    o = osc('triangle', fr, t),
+    e = G(0);
+  vel *= 0.92; /* as loud as it was (LUFS, four grooves) */
+  s.buffer = ks(m, 0.4, loss, secs);
+  lp.frequency.setValueAtTime(Math.min(4500, top * 1.8), t);
+  lp.frequency.setTargetAtTime(top, t + 0.004, 0.018);
+  s.connect(lp).connect(G(vel * 0.9)).connect(M.hstr);
   s.start(t);
   s.stop(t + secs);
+  e.gain.setValueAtTime(0, t);
+  e.gain.linearRampToValueAtTime(vel * 0.5, t + 0.003);
+  e.gain.setTargetAtTime(0, t + 0.006, 0.055);
+  o.connect(e).connect(M.hstr);
+  o.start(t);
+  o.stop(t + 0.4);
 }
 /* v1.169 three new played strings-layer sounds, like PIZZICATO and HARP. Light: a few oscillators per note, no samples */
 /* SPICCATO: a short, bouncing bow stroke: two slightly detuned saws through a wooden body band, a fast scrape at the start */

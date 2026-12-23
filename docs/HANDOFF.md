@@ -53,6 +53,7 @@ Direction: `docs/plan-of-attack.md`
 - **STAYS / RIDES** (v2.034-41, `RIDES_OLD`): a hook keeps its tune over the chords (STAYS) or moves with them (RIDES); the card's role picks, in the
   writer the ALL key flips it and OTHER WAY does one note. TODAY `stays-riff-f156-french`, `stays-chop-f167-italo`. After Wim's ear: the six old modes
   go. Bass and strings have no per-note ride yet.
+- **SHARP THREE** (`docs/handoffs/sharp-three.md`): PIZZICATO, FUNK CLAV, CLAV PHASE softer on main, wait for Wim's ear (blind pairs in the chat).
 - **SOUND TEN** (`docs/handoffs/sound-ten.md`): 5 FM edge won Wim's ear 2026-12-23, permanent. 1 kick sub and 2 bass weight are built but OFF (`KSUB_OLD` / `BWGT_OLD` true): level adjustments parked by Wim.
 - **FUN FIRST** (`docs/handoffs/fun-first.md`, Wim 2026-12-20): **batch one (MUTATE) on beta v2.011** — the accidents
   dial on the pitched layers' PLAY page (`50n-mutate.js`, flag `MUTATE_OFF`), TODAY `mut-*` items ask the pick plus
