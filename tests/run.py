@@ -3659,7 +3659,7 @@ async def crates_dig_free_music(b, url):
     check('netlabels OR jamendo-albums' in r['urls'][0] and 'librivox' in r['urls'][0], f"music crates ask the free labels: {r['urls'][0][:300]}")
     check('jamendo' not in r['speech'], f"SPEECH asks the whole archive: {r['speech'][:200]}")
     check(r['beats'] == 5, f"a record with a beat comes first: {r['beats']} of 5")
-    check(r['cost'] == [0, .12, .3, .23, .08, .05], f"far shifts cost more: {r['cost']}")
+    check(r['cost'] == [0, .12, .12, .12, .08, .05], f"every half step costs, up more than down, never more than a clear gain is worth: {r['cost']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -5170,7 +5170,7 @@ async def hook_resolution_pass_verdicts(b, url):
         pool.onViol+=viol(on.ev,on.trk,on.ventry);
         for(const e of on.log){
           if(e.kind==='move'||e.kind==='drop'){pool.actions++;
-            if(['attack','held'].includes(e.cls))pool.classes[e.cls]=(pool.classes[e.cls]||0)+1;
+            if(['attack','held','seam'].includes(e.cls))pool.classes[e.cls]=(pool.classes[e.cls]||0)+1;
             else pool.badCls++;}
           else if(e.kind==='passing')pool.classes.passing=(pool.classes.passing||0)+1;
           else pool.badCls++;}
