@@ -2019,7 +2019,7 @@ function keypadWrite(b, p, O, W) {
      On a short phone (<=700px) the slim row and its legend move under TOOLS:
      they are per-note tools, and the keys need the room (see toolsSheet). */
   const navRow = kpNavRow(p, O, K, W, read, ch => (ch ? redraw() : kpLight()), null, kpLiveRef);
-  const KP_SMALL = window.innerHeight <= 700;
+  const KP_SMALL = window.innerHeight < 620; /* was <= 700: since the writers' one top row (2026-12-23) a 640 px phone has the room, the note picture had taken it */
   b.append(pic, navRow, keys, ...(KP_SMALL ? [] : [kpleg, slimRow]), acts);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
   requestAnimationFrame(drawPic);

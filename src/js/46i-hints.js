@@ -312,7 +312,6 @@ function sgtHint(p, force) {
    it (and you never tapped it), Sgt. Groove says what it does once, and the key glows. HINTS AGAIN brings them back. */
 const KP_HINTS = {
   bass: [
-    ['BASS ⇅ RIDES', 'BASS ⇅ RIDES: every chord, ridden. BASS STAYS holds one root under every chord. A pedal point, correctly used.'],
     ['→', "Sgt. Groove: → plays the next chord's root a step early — a pickup into the change."],
     ['⚓', 'Sgt. Groove: OTHER WAY flips one note: ⚓ STAY keeps it still while the chords move, ⇅ RIDE lets it move with them.'],
     ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and you tap the keys in time. Each note lands where the playhead is; hold for a longer note.'],
@@ -340,9 +339,9 @@ function kpHint(p, force) {
         const b = k.querySelector('b');
         return b && b.textContent.trim().startsWith(lab);
       }) ||
-      /* ● PLAY IN sits in the writer's bottom row: a plain button, matched by its words.
+      /* ● PLAY IN sits beside BAR / STEP (its hint never came between 2026-12-22 and 23, it looked in the old bottom row): a plain button, matched by its words.
          (Phase 6: the keypad lives in the layer page — both lookups moved with it.) */
-      [...document.querySelectorAll('#wknobs .minefoot button')].find(k => k.textContent.trim().startsWith(lab)),
+      [...document.querySelectorAll('#wknobs .kpliv')].find(k => k.textContent.trim().startsWith(lab)),
     hit = L.find(([lab]) => !seen['kp:' + lab] && key(lab));
   if (!hit) return '';
   const [lab, line] = hit;

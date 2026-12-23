@@ -11480,3 +11480,72 @@ body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !importa
 #wtools #wfollow {
   letter-spacing: 0;
 }
+
+@media (max-height: 640px) and (orientation: portrait) {
+  .minepage .kpdrum:not(.kpchord):not(.kpstroke) .kpkey {
+    min-height: 48px !important;
+  }
+  .minepage .kplegend {
+    display: none;
+  }
+}
+
+.kpslim.many .kpkey.kpstack small {
+  white-space: normal;
+  line-height: 0.95;
+  text-align: center;
+} /* OTHER WAY was cut on the strings' seven keys */
+
+/* EDIT TILE (2026-12-23): four tabs in a readable size, captions in full on two lines, the picture in the middle of its frame */
+#tileEd .bsdoors {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+#tileEd .bsdoors button {
+  font-size: 13px !important;
+}
+#tileEd .bssub button {
+  font-size: 13px;
+  padding: 0 2px;
+}
+#tileEd .bsopts .bspic {
+  align-items: center;
+}
+#tileEd .bsopts:not(.bscompact) .bssay {
+  font-size: 12px;
+  line-height: 1.15;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#tileEd .bsfoot button {
+  white-space: nowrap;
+}
+/* the pack-move pictures stand in one column, the words start under each other */
+#tileEd .bsopts.bsmv .bsmvrow .bsmvpic {
+  flex: 0 0 76px;
+}
+#tileEd .bsmv .bsmvrow .bsmvbtn {
+  overflow: hidden;
+  justify-content: flex-start;
+}
+@media (max-height: 680px) {
+  #tileEd:has(.bssolo) .bslab {
+    display: none;
+  }
+  #tileEd .bs2 .bspic .soloface {
+    width: 28px;
+    height: 28px;
+  }
+}
+/* four buttons in the foot (copy, RESET, next, DONE): smaller letters, the copy button on two lines */
+#tileEd .bsfoot:has(button:nth-child(4)) button {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  padding: 0 4px;
+  white-space: normal;
+  line-height: 1.15;
+}

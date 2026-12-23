@@ -1,11 +1,11 @@
-# Handoff for the next agent (2026-12-23, main v2.090)
+# Handoff for the next agent (2026-12-23, main v2.091)
 
 Read in this order: `CLAUDE.md`, this file, `docs/HANDOFF.md`. Everything is pushed; no half-finished work, no open branches.
 The app is called **Groove** on screen (repo: Dasco).
 
 ## State
 
-- **main v2.090 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
+- **main v2.091 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
 - beta (/beta/) stands at the same commit and is not used for now. It has its own phone storage: grooves saved there are not in the main app
   (BACKUP there, restore here).
 
@@ -17,12 +17,12 @@ The app is called **Groove** on screen (repo: Dasco).
    and the band's drawings restored (`tools/band-art/restore.py`: the background removal had eaten the black; nothing is redrawn, and the rule
    "never code-drawn" in band-batch-b.md stands). v2.082: the portraits now come out of the full-body stage figures (`tools/band-art/portraits.py`, after restore.py). v2.084: the four step icons (`tools/band-art/icons.py`) and a looser stage (`STAGE_LAYOUT`, 05-band.js). v2.085: the silent phone test at first start (`70e-phone-test.js`, the quality half of package C; the latency half is not built).
    His A56 on v2.086 (PERF TEST): RICH 838, LIGHT 418, PEAK 854, 0 stutters, 0 stalls, one 460 ms freeze when 7 cards are tapped in a second. The lines
-   900 / 850 stand; a second phone is still wanted. The tweak page is done (v2.090). Next, screen by screen; lowest scores left: tile editor (six tabs, texts cut with "…"),
+   900 / 850 stand; a second phone is still wanted. The tweak page is done (v2.090). Next, screen by screen; the tile editor is done (v2.091: four tabs, `BS_DOORS`, every text whole, test `tile_editor_texts_fit`); lowest scores left:
    small text (about 70% of a tweak page is under 12px), SAMPLE IT half empty, HUM's five buttons in a row.
 
-1. **The old failing tests.** 15 of the 30 are done (v2.090); the 15 left in `tests/known-reds.txt` are editor and layout tests that drive screens
-   from before the writers moved into the page (`.minepage`; closeSheet() no longer closes them). Do not call them outdated unread: the others
-   hid real faults (18 TODAY items never shown, the drum GRID without its styles, toasts on the writing keys, a function defined twice).
+1. (The old failing tests: all 30 done, v2.091. `tests/known-reds.txt` holds only six coin flips on random deals.) Some of the last 15 hid real faults:
+   the ANCHOR row was gone on phones of 640-700 px, a PLAY IN hint pointed nowhere, and an unedited copy did not play the same notes as its card.
+   A copy now plays the original card (`X.src`, `ownCopy`, 56-mine.js) until the first edit.
 2. (Main publish: done, v2.086.)
 3. **His ear:** the TODAY queue (`TODAY_NOW`, 48a-today-items.js). Newest: `hookair-f169-live`, `hookair-f158-italo`. When he exports ratings:
    save them in `docs/listening/`, act on them, park the items.

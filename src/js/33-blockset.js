@@ -14,12 +14,15 @@ const BS_PARTS = [
   ['vox', 'VOCALS']
 ];
 /* v1.1 the ten groups sit behind four doors */
+/* EDIT TILE in four tabs (2026-12-23; six before, SOLO and REPEAT each had one for a single page): who plays, how it sounds, how it comes and goes,
+   and the rest. The pages and their names; PACK MOVES only stands there when the pack does something on this tile. */
 const BS_DOORS = [
-  ['who', 'WHO PLAYS', ['parts', 'vox', 'hook']],
-  ['snd', '🔊 SOUND', ['filt', 'fx', 'party', 'bass', 'drums']],
-  ['io', 'IN AND OUT', ['build', 'end', 'trans', 'key']],
-  ['rep', '🔁 REPEAT', ['rep']]
+  ['who', 'WHO PLAYS', ['main', 'solo', 'hook', 'vox']],
+  ['snd', 'SOUND', ['filt', 'fx', 'bass', 'drums']],
+  ['io', 'IN + OUT', ['build', 'end', 'trans']],
+  ['rep', 'EXTRAS', ['rep', 'key', 'party', 'moves']]
 ];
+const BS_PAGE = { main: 'PARTS', solo: '★ SOLO', moves: 'PACK MOVES', party: 'CLAPS' };
 const BS_GROUPS = [
   [
     'key',
@@ -111,7 +114,7 @@ const BS_GROUPS = [
       ['on', 'ON'],
       ['alt', 'EVERY OTHER BAR'],
       ['oct', 'OCTAVE UP'],
-      ['bloom', 'BLOOM: LONGER + OPENS + REVERB']
+      ['bloom', 'BLOOM']
     ]
   ],
   [
@@ -604,7 +607,7 @@ function tileMoves(pos) {
   if (has('soloLead')) add('solo', 'A solo instead of the hook');
   const hd = one('hand');
   if (hd) add('hand', 'Filter ride on the ' + (PART_NAME[hd.p] || hd.p));
-  if (has('fx')) add('fx', 'Effect: ' + mvName(one('fx')));
+  if (has('fx')) add('fx', 'Effect: ' + ((BS_GROUPS.find(q => q[0] === 'fx')[2].find(o => o[0] === one('fx')) || [])[1] || mvName(one('fx'))).toLowerCase());
   if (has('clapAlong') || has('clapLand')) add('party', 'Clap-along');
   if (has('midMv')) add('mid', 'The beat breathes once: ' + mvName(Array.isArray(pk.mid) ? pk.mid[0] : pk.mid));
   const va = one('vary');
@@ -1069,7 +1072,8 @@ function tileEditor(box) {
   if (!B) return;
   const X = blkSetAt(pos),
     T = tileAt(pos),
-    g = S.tileTab || 'main',
+    hasMoves = tileMoves(pos).length > 0,
+    g = !hasMoves && S.tileTab === 'moves' ? 'main' : S.tileTab || 'main',
     name = S.selName || B.name,
     plural = name.replace(/S$/, '') + 'S';
   const edit = fn => {
@@ -1126,15 +1130,7 @@ function tileEditor(box) {
         : id === 'solo'
           ? X.solo && X.solo !== 'none'
           : X[id] && X[id] !== 'auto';
-  const DOORS = [
-      ['main', 'PARTS', ['main', 'moves']],
-      ['solo', '★ SOLO', ['solo']],
-      ...BS_DOORS.map(d => [
-        d[0],
-        { who: 'VOCALS', snd: 'SOUND', io: 'IN/OUT', rep: 'REPEAT' }[d[0]] || d[1],
-        d[2].filter(q => q !== 'parts')
-      ])
-    ],
+  const DOORS = BS_DOORS.map(d => [d[0], d[1], d[2].filter(q => q !== 'moves' || hasMoves)]),
     D = DOORS.find(d => d[2].includes(g)) || DOORS[0],
     tabs = pickRow(
       'bstabs bsdoors',
@@ -1151,18 +1147,10 @@ function tileEditor(box) {
       }
     );
   box.append(tabs);
-  /* v1.628 hints. v1.818 one short line, and none where the page has its own heading (PARTS, PACK MOVES, SOLO) */
-  const hint = {
-    who: '↻ Looping. How the vocals and hook behave here.',
-    snd: '↻ Looping. Each picture: the sound over these 8 bars.',
-    io: '↻ Looping. How this tile builds, ends and hands over.',
-    rep: '↻ Looping. How many times this tile plays in a row.'
-  }[D[0]];
-  if (hint) box.append(el('p', 'minehint', hint));
   if (D[2].length > 1) {
     const sub = pickRow(
       'bstabs bssub',
-      D[2].map(id => [id, { main: 'PARTS', moves: 'PACK MOVES' }[id] || BS_GROUPS.find(x => x[0] === id)[1]]),
+      D[2].map(id => [id, BS_PAGE[id] || BS_GROUPS.find(x => x[0] === id)[1]]),
       g,
       id => {
         S.tileTab = id;
@@ -1224,7 +1212,7 @@ function tileEditor(box) {
     /* SOLO: the band as dots — soloist ringed in gold, vamp behind, rest dim */
     box.append(el('p', 'bslab', 'WHO STEPS FORWARD?'));
     const SOLOS = [
-        ['none', 'PACK', 'the whole band, as the pack plays it'],
+        ['none', 'PACK', 'the band as planned'],
         ['bass', 'SERGEANT GROOVE', 'bass solo, band vamps'],
         ['drums', 'OTTO', 'drums solo, fills + rolls'],
         ['chank', 'FOXY', 'guitar solo over the vamp'],
@@ -1368,30 +1356,11 @@ function tileEditor(box) {
     );
   /* v1.737 NEXT walks every door in order and names where it goes (it used to skip nine groups);
      DONE is the gold primary: it is the way out */
-  const order = [
-      'main',
-      'moves',
-      'solo',
-      'vox',
-      'hook',
-      'filt',
-      'fx',
-      'party',
-      'bass',
-      'drums',
-      'build',
-      'end',
-      'trans',
-      'key',
-      'rep'
-    ],
+  const order = DOORS.flatMap(d => d[2]),
     nxt = order[(order.indexOf(g) + 1) % order.length],
-    nxtName =
-      { main: 'PARTS', moves: 'PACK MOVES', solo: 'SOLO' }[nxt] ||
-      (BS_GROUPS.find(x => x[0] === nxt) || [])[1] ||
-      nxt.toUpperCase();
+    nxtName = (BS_PAGE[nxt] || BS_GROUPS.find(x => x[0] === nxt)[1]).replace('★ ', '');
   foot.append(
-    btn('NEXT: ' + nxtName + ' ▸', () => {
+    btn((foot.children.length ? '' : 'NEXT: ') + nxtName + ' ▸', () => {
       S.tileTab = nxt;
       tileEditor(box);
     })

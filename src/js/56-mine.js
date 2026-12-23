@@ -722,6 +722,10 @@ const MINE_W = {
     def: 4,
     get: () => {
       const sp = S.players.lead && S.players.lead.spec;
+      if (sp && sp.ownCopy && sp.ownN) {
+        const C = HOOK_LIB.find(h => h.own && !h.del && h.n === sp.ownN);
+        if (C) return C;
+      }
       const H = sp && sp.hook != null ? hookOf(sp) : null;
       return H && H.own ? H : null;
     },
@@ -1638,7 +1642,15 @@ function mineApply(p, O) {
      on it play further from the card than the copy as written (measured 2026-12-20: SLOW OSTINATO 2/2 -> 8/14 notes off) */
   if (p !== 'hstr' && mineCopyUntouched(O)) P.spec.ownCopy = 1;
   else delete P.spec.ownCopy; /* mineSpec spreads the old spec: an edited copy must not inherit the mark */
-  if (W.tpl) P.dens = 0.95;
+  /* THE COPY IS THE CARD (2026-12-23): written in the editor's own notation a copy read a little different to the band's rules (who owns the
+     phrase end, the lock pass, eight bars: 1 to 5 of 50 bass notes, up to 20 on a few cards). Until your first edit the part simply plays the
+     card it was copied from; the first edit switches to the written notes. */
+  const asCard = O.src && !COPYCARD_OLD && mineCopyUntouched(O);
+  if (asCard) {
+    P.spec = { ...JSON.parse(JSON.stringify(O.src.spec)), ownN: O.n, ownCopy: 1 };
+    P.dens = O.src.dens;
+    P.rs = O.src.rs;
+  } else if (W.tpl) P.dens = 0.95;
   S.walk.cur[p] = { p, title: O.n, sub: 'yours', rs: -1 };
   dropCache(p);
   regen(p);
@@ -1653,10 +1665,17 @@ function mineUse(H) {
   S.leadDbl = H.dbl || 0;
   P.spec = { kind: 'riff', hook: i, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0, ...(H.runs ? { runs: H.runs } : {}) };
   if (mineCopyUntouched(H)) P.spec.ownCopy = 1; /* COPY STAYS A CARD */
+  /* THE COPY IS THE CARD (mineApply below): the hook too, until your first edit; ownN is how the writer finds your copy */
+  const asCard = H.src && !COPYCARD_OLD && mineCopyUntouched(H);
+  if (asCard) {
+    P.spec = { ...JSON.parse(JSON.stringify(H.src.spec)), ownN: H.n, ownCopy: 1 };
+    P.dens = H.src.dens;
+    P.rs = H.src.rs;
+  }
   P.mute = false;
   P.mor = null;
   P.kept = false;
-  S.hookKind = 'riff';
+  S.hookKind = asCard ? H.src.kind : 'riff';
   S.kn = S.kn || {};
   S.kn.lead = { ...(S.kn.lead || {}), echo: H.echo ?? 0.2 };
   S.walk.cur.lead = { p: 'lead', title: H.n, sub: 'yours', rs: -1 };
@@ -2028,12 +2047,15 @@ function mineStart(p, from) {
   MINE_MSG = '';
   const wasOwn = mineOwnSpecAny(p);
   const src = S.walk.cur[p] && S.walk.cur[p].title ? dispName(S.walk.cur[p].title) : '';
+  const P0 = S.players[p],
+    src0 = from === true && !wasOwn && P0 && P0.spec ? { spec: JSON.parse(JSON.stringify(P0.spec)), dens: P0.dens, rs: P0.rs, ...(p === 'lead' ? { kind: S.hookKind } : {}) } : null;
   const X = W.make(from);
   /* fix batch 2 (2026-12-22): a card you start on purpose (＋ NEW / START EMPTY) is marked
      yours, so mineTidy never throws it away behind your back — see mineTidy */
   if (from === false) X.made = 1;
   if (from === true) mineCopyBars(p, X);
   if (from === true && mineNotes(X)) X.copyEv = mineEvKey(X);
+  if (src0 && mineNotes(X)) X.src = src0;
   if (from === true && src && !wasOwn && mineNotes(X)) X.n = mineFreeName(p, X, src.replace(/ · YOURS( \d+)?$/, '') + ' · YOURS');
   if (from === 'top' || from === 'one') mineStartShape(X, from);
   S.mineNew = false;

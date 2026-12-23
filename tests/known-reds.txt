@@ -1,20 +1,5 @@
 # Tests that already failed on beta v2.085 (2026-12-23). A push is red on GitHub only when something NOT listed here fails.
 # Fixing one? Take its line out in the same commit. Never add a line to get a push through.
-anchor_marks_match_the_engine
-auto_pin
-calm_hook_editor
-chord_keypad
-dig_ahead_variety_and_stash
-drum_editor_transport_and_jump
-editor_hum_scope_and_grid_fill
-editor_keypad_v2
-editor_rerate_fixes
-hunt_fix_editor_copy_identity
-layer_browsing_faces
-layout_four_phones
-pitched_keypad_topbar_and_sound_list
-play_in_colours_length
-strings_marks_creep_and_runup
 
 # coin flips on random deals (docs/handoff-next-chat.md)
 stage2_talk_fed_per_section
