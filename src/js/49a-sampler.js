@@ -234,7 +234,11 @@ function smpChain() {
   M.smpSqG = G(1);
   M.smpF2.connect(M.smpGrit).connect(M.smpGritLP).connect(M.smpSq).connect(M.smpSqG);
   M.smpSqG.connect(phIn);
-  M.smpIn.connect(M.smpF1).connect(M.smpF2);
+  /* v2.093 EQ CUT: three see-through bands in front of the filter (smpEqApply, 49i-basics-flips.js) */
+  M.smpEqL = BQ('lowshelf', 220, 0.7);
+  M.smpEqM = BQ('peaking', 900, 0.5);
+  M.smpEqH = BQ('highshelf', 3200, 0.7);
+  M.smpIn.connect(M.smpEqL).connect(M.smpEqM).connect(M.smpEqH).connect(M.smpF1).connect(M.smpF2);
   M.smpSqG.connect(M.smpPump);
   pr.connect(M.smpPhW).connect(M.smpPump);
   M.smpPump.connect(M.smpOut).connect(M.musicBus);
@@ -307,11 +311,8 @@ function smpApply() {
       });
   }
   {
-    /* v1.0: the loop loses its low end whenever your bass plays with it (it used to only when the loop sat on top of the whole band) */ const full =
-      !['bass', 'alone', 'dp', 'kick'].includes(smpMix()) &&
-      !S.smpSolo &&
-      !(S.players.bass && S.players.bass.mute) &&
-      !(SMP && SMP.src && SMP.src !== 'band');
+    /* v1.0: the loop loses its low end whenever your bass plays with it (it used to only when the loop sat on top of the whole band) */ const full = smpLowAuto() && !(S.kn && S.kn.sample && S.kn.sample.eqL === 0);
+    smpEqApply(t);
     if (!M.smpLC) {
       M.smpLC = BQ('highpass', 20, 0.7);
       try {
@@ -578,7 +579,7 @@ function smpSet(L, R, sr, bpm, kroot, keepClean) {
 const SMP_LEN = [
   [32, '2 BARS'],
   [16, '1 BAR'],
-  [8, '½ BAR'],
+  [8, '2 BEATS'],
   [4, '1 BEAT']
 ];
 function smpLen() {
@@ -586,7 +587,7 @@ function smpLen() {
 }
 function smpLenName() {
   const n = smpLen() * (SMP && SMP.bars === 4 ? 2 : 1);
-  return n >= 64 ? '4 BARS' : n >= 32 ? '2 BARS' : n >= 16 ? '1 BAR' : n >= 8 ? '½ BAR' : '1 BEAT';
+  return n >= 64 ? '4 BARS' : n >= 32 ? '2 BARS' : n >= 16 ? '1 BAR' : n >= 8 ? '2 BEATS' : '1 BEAT';
 }
 function smpStart() {
   return smpLen() >= 32 ? 0 : (((S.smpStart || 0) % 32) + 32) % 32;

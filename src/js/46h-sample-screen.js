@@ -92,15 +92,18 @@ function smpTop(p) {
         redo();
       }
     };
-    const other = (k, t) =>
-      act(
-        t,
+    const other = (k, t, say) => {
+      const b = act(
+        '',
         () => {
           S.smpPick = k;
           redo();
         },
-        'kset ksmall' + (pk === k ? ' on' : '')
+        'kset ksmall srcsay' + (pk === k ? ' on' : '')
       );
+      b.append(el('b', '', t), el('small', '', say));
+      return b;
+    };
     if (pk === 'rec') {
       const big = act('', digGo, 'kgo kbig kdig' + (SMP ? '' : ' nosmp'));
       big.append(
@@ -127,11 +130,7 @@ function smpTop(p) {
         R.push(pr);
       }
       R.push(
-        rowOf(
-          'optrow craterow',
-          el('span', 'olab', 'crate:'),
-          act(digCrateName() + ' ▾', () => digCrateSheet(redo), 'kset ksmall')
-        )
+        smpCrates(redo)
       );
     } else
       R.push(
@@ -150,10 +149,9 @@ function smpTop(p) {
     R.push(
       rowOf(
         'optrow orow',
-        el('span', 'olab', 'or use:'),
-        other('song', 'RESAMPLE'),
-        other('file', 'FILE'),
-        other('lib', 'MY LOOPS')
+        other('song', 'RESAMPLE', 'record your band'),
+        other('file', 'FILE', 'from your phone'),
+        other('lib', 'MY LOOPS', 'the ones you kept')
       )
     );
     if (pk === 'song')
@@ -209,13 +207,13 @@ function smpTop(p) {
           ob
         )
       );
-    if (SMP) R.push(volRow());
     return R;
   }
   /* v1.0: a dug record first shows its three cuts with a fit meter (tap to hear, tap again or KEEP to take it); then the loop's own controls */
   const dug = !!(DIG && SMP.from === 'rec'),
     keep = () => {
       S.smpPicking = false;
+      S.smpPage = 'flip'; /* v2.093 a kept cut goes straight to its flip cards */
       S.smpSolo = !!S.smpSoloWas;
       smpMixSet(digRole());
       try {
@@ -337,9 +335,22 @@ function smpTop(p) {
         act('BEAT ▸', () => mv(beat())())
       )
     ];
+    /* v2.093 the choice first: the three cuts and how much of one plays; the technician's buttons wait behind FIX TIMING */
     R.push(
       cr,
-      ...fine,
+      ...(smpHasBeat() && !S.smpFix ? smpPlays(redo) : []),
+      rowOf(
+        'playrow fixrow',
+        act(
+          S.smpFix ? '◂ TIMING IS FINE' : 'FIX TIMING ▾',
+          () => {
+            S.smpFix = !S.smpFix;
+            redo();
+          },
+          'kset' + (S.smpFix ? ' on' : '')
+        )
+      ),
+      ...(S.smpFix ? fine : []),
       rowOf(
         'playrow',
         act('✓ KEEP', keep, 'kgo'),
@@ -406,8 +417,8 @@ function smpTop(p) {
       redo();
       sgtSay(
         k === 'full'
-          ? 'The loop plays on top of the whole band. Last step: shape it with SOUND, RHYTHM and TOOLS.'
-          : 'The loop takes over that part. Last step: shape it with SOUND (filter), RHYTHM (chop it) and TOOLS (save it).'
+          ? 'The loop plays on top of the whole band. Last step: shape it with FLIPS, SOUND and RHYTHM.'
+          : 'The loop takes over that part. Last step: shape it: FLIPS has ready versions, SOUND and RHYTHM the knobs.'
       );
     },
     mx = smpMix(),
@@ -496,20 +507,21 @@ function smpTop(p) {
         has ? 'Stashed. Tap to take it out of the stash' : 'Stash this record'
       );
   } else R.push(seg('digrow2 own', [['↺ NEW LOOP', false, newLoop]]));
-  R.push(volRow());
+  if (smpPg() === 'basic') R.push(volRow());
   return R;
 }
 function smpTabs(p) {
   return pickRow(
     'seg smptabs',
     [
+      ['basic', 'LOOP'],
+      ['flip', 'FLIPS'],
       ['sound', 'SOUND'],
       ['groove', 'RHYTHM'],
-      ...(smpAlignOk() ? [['align', 'ALIGN']] : []),
-      ...(smpCuesOk() ? [['cues', 'CUES']] : []),
-      ['tools', 'TOOLS']
+      ['tools', 'MORE']
     ],
-    S.smpPage || 'sound',
+    /* ALIGN and CUES are rooms behind MORE */
+    ['align', 'cues'].includes(smpPg()) ? 'tools' : smpPg(),
     k => {
       S.smpPage = k;
       drawKnobs(p);
@@ -529,45 +541,18 @@ function smpTools(p) {
   S.smpPadOn = false;
   const head = t => g.append(el('h4', 'toolh', t));
   head('CHANGE THE LOOP');
-  if (SMP.kroot != null || !FITKEY_OLD)
-    a(
-      S.smpKey !== false ? 'KEY MATCH ✓' : 'KEY MATCH',
-      () => {
-        S.smpKey = S.smpKey === false;
-        sgtSay(
-          !FITKEY_OLD
-            ? S.smpKey
-              ? 'Loop moved to where it fits your chords best.'
-              : 'Loop in its own key.'
-            : S.smpKey
-              ? 'Loop tuned from ' + keyMatchName() + ' to your key.'
-              : 'Loop in its own key (' + keyMatchName() + ').'
-        );
-        redo();
-        saveSoon();
-      },
-      S.smpKey !== false
-    );
-  a(
-    smpKeep() ? 'KEEP PITCH ✓' : 'KEEP PITCH',
-    () => {
-      S.smpKeep = !smpKeep();
-      sgtSay(
-        smpKeep()
-          ? 'Keep pitch: the loop is stretched to your tempo and keeps its own pitch.'
-          : 'Vinyl style: the loop speeds up or slows down, and its pitch moves with it.'
-      );
-      redo();
-      saveSoon();
-    },
-    smpKeep()
-  );
+  const room = k => () => {
+    S.smpPage = k;
+    redo();
+  };
+  if (smpAlignOk()) a('✂ ALIGN', room('align'));
+  if (smpCuesOk()) a('CUES', room('cues'));
   a('CUT A VOCAL', () => vcutSheet());
   if (DIG && SMP.from === 'rec') {
     a('↺ OTHER SOURCE', () => {
       S.smpView = 'get';
       S.smpSolo = false;
-      S.smpPage = 'sound';
+      S.smpPage = 'basic';
       redo();
     });
   }

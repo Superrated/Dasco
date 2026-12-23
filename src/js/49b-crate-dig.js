@@ -956,6 +956,13 @@ async function digShow(D, how) {
     pk = how !== 'stash' && C3 && C3.length >= 1;
   /* v1.0: a fresh dig opens on its 3 cuts, soloed, so you choose first; a stashed one comes back as you kept it */ S.smpPicking =
     pk;
+  if (pk) {
+    /* a fresh record starts whole and clean: the last loop's piece and flip do not carry over */
+    S.smpLen = 32;
+    S.smpStart = 0;
+    S.smpFix = false;
+    if (S.kn && S.kn.sample) S.kn.sample = { ...S.kn.sample, chopN: 'straight', chopTurn: false, card: null };
+  }
   S.smpSoloWas = false;
   S.smpSolo = pk;
   S.smp.on = true;

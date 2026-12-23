@@ -420,25 +420,7 @@ function knobsFor(p) {
       'sound'
     );
     /* v1.0: CHOP is a picker with pictures now (chopGrid), REPLACES sits above the wave as a switch */
-    add(
-      'LENGTH',
-      () => SMP_LEN.findIndex(x => x[0] === smpLen()) / (SMP_LEN.length - 1),
-      v => {
-        S.smpLen = SMP_LEN[Math.round(v * (SMP_LEN.length - 1))][0];
-      },
-      () => smpLenName().toLowerCase()
-    );
-    pg('groove');
-    add(
-      'PITCH',
-      () => smpK('pitch', 0.5),
-      v => setKn('sample', 'pitch', v),
-      v => {
-        const st = Math.round(v * 24 - 12);
-        return st === 0 ? 'original' : (st > 0 ? '+' : '') + st + ' st';
-      }
-    );
-    pg('sound'); /* v2.024 one home: everything that changes how the loop SOUNDS is on SOUND (PITCH and PUMP came from RHYTHM); RHYTHM keeps what is played */
+    /* v2.093 LENGTH is PLAYS and PITCH a − / + row, both on the LOOP page (49i-basics-flips.js) */
     sk(
       'pump',
       'PUMP',
@@ -1832,7 +1814,7 @@ function drawKnobs(p, target) {
   /* UI audit Phase 7 (§13/§38): on SAMPLE IT's get view with the record pick and nothing dug yet, the
      roll canvas under the buttons was an EMPTY BOX (drawSample has nothing to draw but a blank) — it is
      not built at all now; while a dig runs, the progress row in smpTop says where it is instead */
-  const smpEmptyBox = p === 'sample' && smpView() === 'get' && !SMP && smpPick() === 'rec';
+  const smpEmptyBox = p === 'sample' && smpView() === 'get' && smpPick() === 'rec'; /* v2.093 with a loop too: the crates need the room */
   if (p !== 'key' && !smpEmptyBox) {
     const rc = el('canvas');
     rc.id = 'roll';
@@ -1870,8 +1852,12 @@ function drawKnobs(p, target) {
     if (smpView() === 'get') return;
     if (S.smpPicking && DIG && SMP && SMP.from === 'rec') return;
     /* v2.022 the ALIGN and CUES tabs exist only for a dug record or a song file */
-    if ((S.smpPage === 'align' && !smpAlignOk()) || (S.smpPage === 'cues' && !smpCuesOk())) S.smpPage = 'sound';
+    if ((S.smpPage === 'align' && !smpAlignOk()) || (S.smpPage === 'cues' && !smpCuesOk())) S.smpPage = 'basic';
     box.append(smpTabs(p));
+    if (smpPg() === 'basic' || smpPg() === 'flip') {
+      box.append(smpPg() === 'basic' ? smpBasics(p) : smpFlips(p));
+      return;
+    }
     if (S.smpPage === 'align') {
       box.append(alignPanel(p));
       return;
@@ -1880,7 +1866,7 @@ function drawKnobs(p, target) {
       box.append(cuesPanel(p));
       return;
     }
-    if ((S.smpPage || 'sound') === 'tools') {
+    if (smpPg() === 'tools') {
       box.append(smpTools(p));
       return;
     }
@@ -1962,7 +1948,7 @@ function drawKnobs(p, target) {
     /* v1.833 one place per setting: the hook's OCTAVE chip is the same store as its OCTAVE dial */
     K => !(K.l === 'OCTAVE' && p === 'lead')
   )
-    .filter(K => !K.hidden && (p !== 'sample' || K.pg === (S.smpPage || 'sound')))
+    .filter(K => !K.hidden && (p !== 'sample' || K.pg === smpPg()))
     .forEach(K => {
       /* UI audit Phase 3 (2026-12-21): a knob with 2–4 real states is a SWITCH, not a dial —
          a box showing the state, tap to step to the next, double-tap back to the card's own

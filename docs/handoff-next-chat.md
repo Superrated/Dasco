@@ -1,11 +1,11 @@
-# Handoff for the next agent (2026-12-23, main v2.092)
+# Handoff for the next agent (2026-12-23, main v2.093)
 
 Read in this order: `CLAUDE.md`, this file, `docs/HANDOFF.md`. Everything is pushed; no half-finished work, no open branches.
 The app is called **Groove** on screen (repo: Dasco).
 
 ## State
 
-- **main v2.092 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
+- **main v2.093 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
 - beta (/beta/) stands at the same commit and is not used for now. It has its own phone storage: grooves saved there are not in the main app
   (BACKUP there, restore here).
 
@@ -18,7 +18,10 @@ The app is called **Groove** on screen (repo: Dasco).
    "never code-drawn" in band-batch-b.md stands). v2.082: the portraits now come out of the full-body stage figures (`tools/band-art/portraits.py`, after restore.py). v2.084: the four step icons (`tools/band-art/icons.py`) and a looser stage (`STAGE_LAYOUT`, 05-band.js). v2.085: the silent phone test at first start (`70e-phone-test.js`, the quality half of package C; the latency half is not built).
    His A56 on v2.086 (PERF TEST): RICH 838, LIGHT 418, PEAK 854, 0 stutters, 0 stalls, one 460 ms freeze when 7 cards are tapped in a second. The lines
    900 / 850 stand; a second phone is still wanted. The tweak page is done (v2.090). Next, screen by screen; the tile editor is done (v2.091: four tabs, `BS_DOORS`, every text whole, test `tile_editor_texts_fit`); lowest scores left:
-   small text (about 70% of a tweak page is under 12px), SAMPLE IT half empty, HUM's five buttons in a row.
+   small text (about 70% of a tweak page is under 12px), HUM's five buttons in a row (plan told to Wim: big HUM first, tools after a take; he has not answered it yet).
+   SAMPLE IT (v2.093, `49i-basics-flips.js`): tabs LOOP / FLIPS / SOUND / RHYTHM / MORE. LOOP = pitch, the loop's BPM, PLAYS (2 bars to 1 beat + PIECE), EQ CUT, TIMESTRETCH.
+   FLIPS = four dealt cards (`FLIP_CARDS`, one per family), `flipBest` picks of 30 orders by chords + kick (`FLIPBEST_OFF`). The 3 cuts have PLAYS too; timing behind FIX TIMING.
+   Wim's answers: no pads, cutting on the hits maybe later, stem separation: offered a test page (Demucs in the browser, ~84 MB) to hear on his phone.
 
 1. (The old failing tests: all 30 done, v2.091. `tests/known-reds.txt` holds only six coin flips on random deals.) Some of the last 15 hid real faults:
    the ANCHOR row was gone on phones of 640-700 px, a PLAY IN hint pointed nowhere, and an unedited copy did not play the same notes as its card.

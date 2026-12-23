@@ -1111,12 +1111,12 @@ async def song_file_cut_like_a_record(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const q of ['drums','bass','keys','lead'])applyCard(dealPass(q)[0]);
       const sr=44100,au=ctx.createBuffer(2,sr*60,sr),bp=112;for(let c=0;c<2;c++){const d=au.getChannelData(c);for(let i=0;i<d.length;i++){const t=i/sr,ph=(t*bp/60)%1;d[i]=t<20?0.05*Math.sin(2*Math.PI*330*t):0.6*Math.sin(2*Math.PI*55*ph/(bp/60))*Math.exp(-ph*10)+0.15*Math.sin(2*Math.PI*110*t)}}
       goStep(WALK.indexOf('sample'));const D=await smpSongFile(au,'my song.mp3');await w(300);const o={bpm:D.bpm,st:D.st/sr,picking:!!S.smpPicking};
-      S.smpPicking=false;S.smpSolo=false;drawKnobs('sample');await w(100);o.top=[...document.querySelectorAll('#wknobs .digrow2 button')].map(x=>x.textContent).join('|');
+      S.smpPicking=false;S.smpSolo=false;S.smpPage='sound';drawKnobs('sample');await w(100);o.top=[...document.querySelectorAll('#wknobs .digrow2 button')].map(x=>x.textContent).join('|');
       o.fullTabs=document.querySelectorAll('#wknobs .smptabs button').length;o.fullKnobs=document.querySelectorAll('#wknobs .knob').length;
       drawKnobs('sample');await w(80);o.tabs=[...document.querySelectorAll('#wknobs .smptabs button')].map(x=>x.textContent).join(',');o.knobs=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent).join(',');return o}''')
     check(abs(r['bpm'] - 112) < 1.5 and r['st'] > 19 and r['picking'], f"tempo, past the intro, 3 cuts: {r}")
     check(r['top'] == '📂 OTHER FILE|◂ 3 CUTS|✂ ALIGN', f"the file's top row: {r}")
-    check(r['tabs'] == 'SOUND,RHYTHM,ALIGN,CUES,TOOLS' and r['fullTabs'] == 5 and r['fullKnobs'] >= 6, f"sample tabs (SIMPLE dropped): {r}")
+    check(r['tabs'] == 'LOOP,FLIPS,SOUND,RHYTHM,MORE' and r['fullTabs'] == 5 and r['fullKnobs'] >= 6, f"sample tabs (SIMPLE dropped): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -1154,7 +1154,7 @@ async def sampler_align_and_cues(b, url):
     check(abs(r['initial']) <= 8 and r['pk'] <= 0.951 and 0.05 < r['rms'] < 0.45, f"the cut arrives aligned ({r['initial']} ms) and level-matched (peak {r['pk']:.2f}, rms {r['rms']:.2f}): {r}")
     check(r['off'] <= -35 and abs(r['after']) <= 8, f"45 ms off is read ({r['off']} ms) and put back ({r['after']} ms): {r}")
     check(r['bpmBack'] and abs(r['afterDrift']) <= 10, f"a tempo 2 % off is bent back: {r}")
-    check(r['tabs'] == 'SOUND,RHYTHM,ALIGN,CUES,TOOLS' and abs(r['tap']) <= 8, f"tabs and tap-to-snap: {r}")
+    check(r['tabs'] == 'LOOP,FLIPS,SOUND,RHYTHM,MORE' and abs(r['tap']) <= 8, f"tabs and tap-to-snap: {r}")
     check(r['cueBack'] and r['cueMoved'] and r['saved'] == 4 and r['cleared'] and r['reshow'].startswith('111') and r['reshow'][5] == '1' and r['reshow'][3] == '0', f"cues: {r}")
     check(r['pads'] == 8 and r['fit'], f"eight pads and the screen fits the phone: {r}")
     check(r['build']['same'] and r['build']['bad'] == 0 and r['build']['diff'] and r['build']['slots'] == '0101' and r['unbuilt'], f"a loop built from cues: {r['build']} {r['unbuilt']}")
@@ -2640,6 +2640,9 @@ async def sgt_hints_point_at_real_buttons(b, url):
           await waitFor(()=>pickedReady()&&(cs[0].p==='style'||S.wTweak));L=L.concat(vis());stop();
           /* 2026-12-23: each button stands on its own tab now */
           if(S.wTweak&&PL.includes(p))for(const g of ['sound','mix','notes']){S.kPg={...S.kPg,[p]:g};drawKnobs(p);await W(40);L=L.concat(vis())}}
+        /* v2.093 the loop's own pages exist once there is a loop */
+        if(p==='sample'){const N=Math.round(480/S.bpm*ctx.sampleRate),a=new Float32Array(N).fill(.01);smpSet(a,a.slice(),ctx.sampleRate,S.bpm,null);SMP.bars=2;S.smpView='play';
+          for(const g of ['basic','flip','sound','groove','tools']){S.smpPage=g;drawKnobs(p);await W(30);L=L.concat(vis())}SMP=null;S.smpView='get';drawKnobs(p)}
         return L};
       for(const p of Object.keys(SGT_HINTS)){goStep(WALK.indexOf(p));await waitFor(stepReady);const L=await picks(p);
         SGT_HINTS[p].forEach(([lab])=>{if(!L.some(t=>t.startsWith(lab.toUpperCase())))miss.push(p+': '+lab)})}
@@ -3518,6 +3521,45 @@ async def song_master_finish(b, url):
     check(len(set(r['walk'][:r['doors']])) == r['doors'] and r['walk'][r['doors']] == 'main', f"NEXT walks every page (PACK MOVES only where the pack does something): {r['walk']}")
     check(r['done'] == 'gold', 'DONE is the gold primary')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def sample_basics_and_flip_cards(b, url):
+    """v2.093 SAMPLE IT: pitch and BPM step and step back, the loop can play two beats only, the EQ cuts take out their own band and LOW goes by itself
+    for the bass, four flip cards of four families deal and play, CLEAN LOOP puts everything back but your pitch, FLIP picks better than chance; every page fits."""
+    for h in (640, 702):
+        pg = await page(b, url)
+        await pg.set_viewport_size({'width': 360, 'height': h})
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));let sd0=77;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;ensureAudio();
+          for(const p of ['drums','bass','keys','lead'])applyCard(deal(p)[0]);stop();goStep(WALK.indexOf('sample'));await w(60);const o={fit:{}};
+          const B=(q,t)=>[...document.querySelectorAll('#wknobs '+q+' button')].find(x=>x.textContent.startsWith(t));
+          const fit=k=>{const cut=[...document.querySelectorAll('#wknobs button,#wknobs small,#wknobs b')].filter(x=>x.offsetParent&&x.clientWidth&&x.scrollWidth>x.clientWidth+1).map(x=>x.textContent);
+            const lo=[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().bottom>[...document.querySelectorAll('button')].find(q=>q.offsetParent&&q.textContent.startsWith('NEXT: MIX')).getBoundingClientRect().top+1).map(x=>x.textContent);
+            if(cut.length||lo.length||document.scrollingElement.scrollHeight>innerHeight+1)o.fit[k]=[cut,lo]};
+          S.smpView='get';S.smpPick='rec';drawKnobs('sample');await w(40);o.crates=document.querySelectorAll('.cratewall button').length;fit('get');
+          const sr=ctx.sampleRate,b=60/S.bpm,N=Math.round(8*b*sr),L=new Float32Array(N);for(let i=0;i<N;i++){const t=i/sr,q=Math.floor(t/b),u=(t%b)/b;L[i]=.4*Math.exp(-u*2)*Math.sin(6.2832*[175,220,262,196,233,262,349,220][q%8]*t)}
+          smpSet(L,L.slice(),sr,S.bpm,null);SMP.bars=2;S.smp.on=true;S.smpSolo=false;S.smpView='play';S.smpPage='basic';smpMixSet('lead');smpApply();drawKnobs('sample');await w(40);
+          const st=()=>Math.round(smpK('pitch',.5)*24-12);B('.steprow','+').click();const p1=st();B('.steprow','−').click();o.pitch=[p1,st()];
+          const n0=SMP.buf.length,rows=()=>document.querySelectorAll('#wknobs .steprow')[1].querySelectorAll('button');for(let i=0;i<4;i++)rows()[1].click();const n1=SMP.buf.length;rows()[2].click();o.bpm=[Math.round(n0/n1*1000)/1000,SMP.buf.length===n0];
+          B('.playsrow','2 BEATS').click();B('.piecerow','3').click();o.piece=[smpLen(),smpStart()];stop();fit('basic');
+          o.low=[smpEq('L')];B('.eqrow','LOW').click();o.low.push(smpEq('L'));B('.eqrow','LOW').click();o.low.push(smpEq('L'));B('.eqrow','HIGH').click();await w(400);o.high=M.smpEqH.gain.value;B('.eqrow','HIGH').click();stop();
+          S.smpPage='flip';S.kn.sample={pitch:.75};S.smpLen=32;SMP_DECK=null;drawKnobs('sample');await w(40);o.cards=[...document.querySelectorAll('.flipcard')].map(x=>x.className.match(/fam-(\\w+)/)[1]).join();fit('flip');
+          const c0=[...document.querySelectorAll('.flipcard b')].map(x=>x.textContent);document.querySelectorAll('.flipcard')[2].click();await w(300);o.played=[S.playing,document.querySelectorAll('.flipcard.on').length,document.querySelector('.flipcard.on b').textContent===c0[2]];
+          [...document.querySelectorAll('.fliprow button')][0].click();o.clean=[CHOPS[chopIdx()][0],smpK('pitch',.5),smpK('sweep',0),smpLen()];stop();
+          [...document.querySelectorAll('.fliprow button')][1].click();o.fresh=[...document.querySelectorAll('.flipcard b')].filter(x=>c0.includes(x.textContent)).length;
+          for(const q of ['sound','groove','tools']){S.smpPage=q;drawKnobs('sample');await w(30);fit(q)}
+          const sc=f=>{let v=0;for(let i=0;i<60;i++){const q=f();v+=flipScore([...Array(8).keys()].map(b=>q[b*4]>>2))/60}return v};o.ears=[sc(flipDeal),sc(flipBest)];
+          o.names=FLIP_CARDS.filter(c=>!CHOPS.some(x=>x[0]===c[3])).length;return o}''')
+        check(r['crates'] == 12, f"all crates in view: {r['crates']}")
+        check(r['pitch'] == [1, 0], f"pitch up and back: {r['pitch']}")
+        check(r['bpm'][0] > 1.01 and r['bpm'][1], f"BPM up shortens the window, RESET is exact: {r['bpm']}")
+        check(r['piece'] == [8, 16], f"two beats, piece 3: {r['piece']}")
+        check(r['low'] == [True, False, True] and r['high'] < -20, f"LOW: by itself, in, cut; HIGH cuts: {r['low']} {r['high']}")
+        check(r['cards'] == 'move,loop,flip,gate' and r['played'] == [True, 1, True], f"four cards, one plays and is lit: {r['cards']} {r['played']}")
+        check(r['clean'] == ['straight', 0.75, 0, 32] and r['fresh'] == 0, f"CLEAN keeps your pitch, NEW CARDS are new: {r['clean']} {r['fresh']}")
+        check(r['ears'][1] > r['ears'][0] and r['names'] == 0, f"FLIP picks better than chance: {r['ears']}")
+        check(not r['fit'], f"{h}: every page fits [cut, under the bar]: {r['fit']}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
 
 @test
 async def every_hook_card_copies_whole(b, url):

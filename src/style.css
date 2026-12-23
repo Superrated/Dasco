@@ -11555,3 +11555,205 @@ body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !importa
   padding-left: 2px;
   padding-right: 2px;
 }
+
+/* SAMPLE IT, the basics and the flip cards (v2.093, 49i-basics-flips.js) */
+#wknobs .smpbasic,
+#wknobs .smpflips {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#wknobs .smpbasic .srow2,
+#wknobs .srow2.playsrow,
+#wknobs .srow2.piecerow {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  margin: 0;
+  flex: 1 1 40px;
+  min-height: 34px;
+  max-height: 56px;
+}
+#wknobs .srow2 .olab {
+  flex: 0 0 52px;
+  align-self: center;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-align: left;
+}
+#wknobs .srow2.playsrow button,
+#wknobs .srow2.piecerow button,
+#wknobs .smpbasic .srow2 button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0 !important;
+  height: auto;
+  padding: 2px 3px;
+  font-size: 13px !important;
+  letter-spacing: 0.02em;
+}
+#wknobs .steprow button {
+  flex: 0 0 52px !important;
+  font-size: 22px !important;
+}
+#wknobs .steprow button:last-child {
+  flex: 0 0 74px !important;
+  font-size: 13px !important;
+}
+#wknobs .stepval {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+}
+#wknobs .stepval b {
+  font-size: 18px;
+  color: var(--gold);
+}
+#wknobs .stepval small,
+#wknobs .eqb small,
+#wknobs .stretchb small {
+  font-size: 11.5px;
+  color: var(--dim);
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.1;
+}
+#wknobs .eqb,
+#wknobs .stretchb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+#wknobs .eqb.cut {
+  border-color: #e4572e;
+  color: #f0835f;
+}
+#wknobs .eqb.cut b {
+  text-decoration: line-through;
+}
+#wknobs .flipgrid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+}
+#wknobs .flipcard {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+  padding: 8px 10px;
+  text-align: left;
+  overflow: hidden;
+  border-top: 3px solid #e2782f;
+  border-radius: var(--r-l);
+}
+#wknobs .flipcard.fam-move {
+  border-top-color: #e9b949;
+}
+#wknobs .flipcard.fam-loop {
+  border-top-color: #3fa7a0;
+}
+#wknobs .flipcard.fam-gate {
+  border-top-color: #9b86d8;
+}
+#wknobs .flipcard.on {
+  border-color: var(--gold);
+}
+#wknobs .flipcard b {
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+#wknobs .flipcard svg {
+  flex: 1 1 24px;
+  min-height: 14px;
+  max-height: 70px;
+  width: 100%;
+  color: #8d7f86;
+}
+#wknobs .flipcard small {
+  font-size: 13px;
+  line-height: 1.15;
+  color: var(--dim);
+  text-transform: none;
+  letter-spacing: 0;
+}
+#wknobs .srow2.fliprow {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+#wknobs .srow2.fliprow button {
+  flex: 1;
+  min-height: 42px;
+  font-size: 14px !important;
+}
+#wknobs .cratewall {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 7px;
+}
+#wknobs .cratewall button {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px;
+}
+#wknobs .cratewall i {
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1.1;
+}
+#wknobs .cratewall b {
+  font-size: 13px;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+}
+#wknobs .srow2 button.srcsay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px !important;
+}
+#wknobs .srcsay small {
+  font-size: 11.5px;
+  color: var(--dim);
+  text-transform: none;
+  letter-spacing: 0;
+}
+#wknobs:has(.cratewall) .kdig {
+  flex: none !important;
+  height: 84px !important;
+  min-height: 0 !important;
+}
+#wknobs .cratewall button {
+  min-height: 0 !important;
+}
+#wknobs .srow2.candrow {
+  flex: none;
+}
+#wknobs .srow2.fixrow button {
+  min-height: 36px !important;
+}
+#wknobs .digrow:has(+ .cratewall) {
+  display: flex;
+}
+#wknobs .digrow:has(+ .cratewall) .kdig {
+  flex: 1 1 auto !important;
+}

@@ -150,7 +150,7 @@ document.addEventListener('pointerdown', e => {
   const r = c.getBoundingClientRect();
   if (smpLen() >= 32) {
     S.smpLen = 16;
-    sgtSay('Loop cut to 1 bar. Tap LENGTH for other sizes.');
+    sgtSay('Only this bar plays now. PLAYS, on the LOOP page, has the other sizes.');
   }
   S.smpStart = Math.max(0, Math.min(31, Math.floor(((e.clientX - r.left) / r.width) * 32)));
   saveSoon();

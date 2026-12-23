@@ -265,7 +265,7 @@ function chopGrid(p) {
     b.append(el('b', '', n === 'flip' && cur === n ? '🎲 AGAIN' : l));
     b.addEventListener('click', () => {
       ensureAudio();
-      if (n === 'flip' && (cur === n || !(S.kn && S.kn.sample && S.kn.sample.flip))) flipDeal();
+      if (n === 'flip' && (cur === n || !(S.kn && S.kn.sample && S.kn.sample.flip))) flipBest();
       chopSet(n);
       if (!S.playing) start();
       if (CHOP_SAY[n]) sgtSay(CHOP_SAY[n]);
