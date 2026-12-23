@@ -124,7 +124,6 @@ const TN_SIDE = {
   domsoft: v => (v === 'sus' ? 'SUS CHORDS' : v ? 'NO 7TH' : 'DOMINANT 9THS'),
   pown: v => (v ? 'ONE OWNER' : 'EVERYONE (OLD)'),
   drumways: v => (v ? 'LIKE THE RECORDS' : 'AS BEFORE'),
-  punch: v => (v ? 'SHAPES THE HITS' : 'AS BEFORE'),
   ghosts: v => (v ? 'LOUDER GHOSTS' : 'AS BEFORE'),
   pickup: v => (v ? 'NO PICKUP GHOST' : 'PICKUP GHOST (AS SHIPPED)'),
   eight: v => (v ? 'EIGHT BARS' : 'TWO BARS OVER AND OVER'),
@@ -194,7 +193,7 @@ function drumWaySide(v) {
   regen('drums');
 }
 function tnResetAB() {
-  PUNCH_OLD = GHOST_OLD = true; /* PUNCH and GHOSTS (41-drums.js): the old knobs until Wim has judged them (punch-*, ghosts-*) */
+  GHOST_OLD = true; /* GHOSTS (41-drums.js): the old loudness until Wim has judged it (ghosts-*) */
   KSUB_OLD = BWGT_OLD = false; /* SOUND TEN 1 + 2 (40-audio.js): the kick's sub and the bass's weight; on since 2026-12-23 */
   lowApply();
   DRUMWAYS_OFF = false;
@@ -968,12 +967,6 @@ function tnApply(x, side) {
     strCardSide(x, true); /* HOOK x STRINGS: the strings card swaps, the rest of the groove stays */
   } else if (x.kind === 'drumways') {
     drumWaySide(!!v);
-  } else if (x.kind === 'punch') {
-    /* the knob fully open, the old way or the new (41-drums.js); read per hit, so the side switches live */
-    PUNCH_OLD = !v;
-    setKn('drums', 'pun', 1);
-    setKn('drums', 'punch', v ? 0.42 / 0.9 : 1);
-    if (M.drumPar && ctx) M.drumPar.gain.setTargetAtTime(kn('drums', 'punch', 0.42 / 0.9) * 0.9, ctx.currentTime, 0.02);
   } else if (x.kind === 'ghosts') {
     GHOST_OLD = !v;
     setKn('drums', 'ghost', 1);

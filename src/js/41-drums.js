@@ -986,13 +986,12 @@ function ksSnap(g, t, vel, id) {
 }
 /* PUNCH (v2.127, Wim's drums review): the knob turned up a squashed copy of the drums, which lifts what is between the hits and leaves the hits where
    they were. Now it shapes the hits: right, the first milliseconds jump out and the body steps back; left, the hit leans in softly. The squashed copy
-   stays where the groove has it (knob store 'punch'). PUNCH_OLD = the old knob, until Wim has judged the two (punch-*) */
-let PUNCH_OLD = true,
-  GHOST_OLD = true;
+   stays where the groove has it (knob store 'punch', no knob any more). Picked by Wim in two blind tests of two, 2026-12-24 */
+let GHOST_OLD = true;
 const ghostVel = a => 0.1 + 0.12 * a + (GHOST_OLD ? 0 : 0.38 * a * a); /* the GHOSTS knob's loudness; fully open 0.6 of a snare (was 0.22) */
 const PUN_HOLD = { kick: 0.022, snare: 0.012, clap: 0.036, hat: 0.005 };
 function drPunch(g, t, id) {
-  if (PUNCH_OLD || !PUN_HOLD[id]) return g;
+  if (!PUN_HOLD[id]) return g;
   const x = (kn('drums', 'pun', 0.5) - 0.5) * 2;
   if (!x) return g;
   const e = G(1),

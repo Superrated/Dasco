@@ -2,3 +2,7 @@ PUNCH and GHOSTS knobs, fully open, listened in the chat, one at a time, blind (
 
 TEST 1  punch-f163-live (LIVE, 116, -10.5 / -10.7 LUFS): A = the old knob (a squashed copy underneath), B = the new one (shapes the hits)
   picked B = the new one. B was also his pick in the three DRUM WAYS tests, so test 2 has the new one on side A.
+
+TEST 2  punch-f162-french (HOUSE, 124, both -11.8 LUFS after matching; the new knob full costs 0.9 LU here): A = the new knob, B = the old one
+  picked A = the new one. Two of two, once on each side: the new knob ships, the old one and the items are gone.
+  About the groove itself: "Horrible sounding groove" (f162, FRENCH / jack).

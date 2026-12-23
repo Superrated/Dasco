@@ -330,33 +330,9 @@ function sndKnobs(p, add) {
   if (p === 'drums') {
     add(
       'PUNCH',
-      () => (PUNCH_OLD ? kn('drums', 'punch', 0.42 / 0.9) : kn('drums', 'pun', 0.5)),
-      v => {
-        if (!PUNCH_OLD) {
-          setKn('drums', 'pun', v);
-          return;
-        }
-        setKn('drums', 'punch', v);
-        if (M.drumPar && ctx) M.drumPar.gain.setTargetAtTime(v * 0.9, ctx.currentTime, 0.05);
-      },
-      v =>
-        PUNCH_OLD
-          ? v < 0.15
-            ? 'natural'
-            : v < 0.45
-              ? 'firm'
-              : v < 0.75
-                ? 'punchy'
-                : 'slammed'
-          : v < 0.2
-            ? 'soft'
-            : v < 0.45
-              ? 'gentle'
-              : v < 0.55
-                ? 'as made'
-                : v < 0.8
-                  ? 'punchy'
-                  : 'hard-hitting'
+      () => kn('drums', 'pun', 0.5),
+      v => setKn('drums', 'pun', v),
+      v => (v < 0.2 ? 'soft' : v < 0.45 ? 'gentle' : v < 0.55 ? 'as made' : v < 0.8 ? 'punchy' : 'hard-hitting')
     );
     add(
       'ROOM',
