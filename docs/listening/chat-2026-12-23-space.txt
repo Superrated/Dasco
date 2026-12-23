@@ -96,3 +96,10 @@ BALANCE TEST 2 (the balance chat), blind, ITALO groove, same notes, -14 LUFS bot
 TEST 15  the resonance out, choir or no choir
   "B. Yes this goes": the analog pad with the choir quietly under it. This is the approved groove; built into the app as DARK HOUSE (46l-night.js), checked
   note for note (test dark_house_plays_the_approved_groove). The guitar: "Just off by default then" (HOUSE, both characters).
+
+CLASH TEST (the balance chat), blind, ITALO groove, same loudness: A = the held string note checked again at the chord change (C# steps down to C in bars 3
+  and 7), B = as it is (the C# is held on over the chord with a C)
+  picked B, the held note ("B i like better"). NOT shipped. A long high string note that stays put wins over one that moves to be "correct": a half-step
+  rub of a held high string is not a fault by ear. Before counting such rubs as errors again, ask his ear first.
+  The code waits on branch work/held-rub (STRHOLD_OLD, 50i-strpass.js; one of its own new tests is still red). Its two other cases (a long note on the root
+  under a major 7th; a held note half a step under a chord note) were never heard apart. String rubs in 200 dealt grooves: 39 grooves, 30 with it.

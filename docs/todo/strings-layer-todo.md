@@ -1,4 +1,6 @@
 # Strings editor plan
+
+- [x] 2026-12-23 THE HELD RUB: built, lost Wim's blind test (he prefers the held note that rubs over one that moves), not shipped. Branch work/held-rub, `docs/listening/chat-2026-12-23-space.txt`, CLASH TEST. Do not re-propose without new ears.
 - [ ] 2026-12-23: with stab keys every dealt strings card should hold (`glue_bed_in_every_deal`), but 1 to 5 of 48 seeded deals keep one card that does not (v2.105: 1, v2.115: 3, v2.116: 5; seeds `7000+i*7919`). Not the drums' doing: any change in the dice moves it.
 - [x] 2026-12-23 beta v2.079, the long list (styles / strums / rhythms) opens as groups with a short list (Wim)
 - [x] 2026-12-23 beta v2.072, ROOM FOR THE NOTES (Wim): OVER CHORDS off the screen, LFO on MIX, FLOURISH in the menu
