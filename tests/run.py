@@ -984,7 +984,7 @@ async def knob_value_mapping(b, url):
       /* FILTER ranges: the dial's reach only; FILT_OLD clamps the effective Hz back */
       S.kPg={bass:'notes'};const BF=knobsFor('bass').find(k=>k.l==='FILTER');
       BF.set(1);o.bassTop=lpfEff('bass')>4900;FILT_OLD=true;o.bassOld=lpfEff('bass')===2500;FILT_OLD=false;
-      S.kPg={drums:'sound'};applyCard(dealPass('drums')[0]);const DF=knobsFor('drums').find(k=>k.l==='FILTER');
+      S.kPg={drums:'mix'};applyCard(dealPass('drums')[0]);const DF=knobsFor('drums').find(k=>k.l==='FILTER');
       DF.set(0);o.drumsBot=lpfEff('drums')<210;FILT_OLD=true;o.drumsOld=lpfEff('drums')===500;FILT_OLD=false;
       return o}''')
     for k, v in r.items():
