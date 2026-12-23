@@ -37,7 +37,7 @@ JS="""async(R)=>{
   S.players.drums.pat=(b===3||b===7)&&s0>=8?DP.map(v=>v?{...v,k:0}:v):DP;
   S.players.lead.mute=false;
   
-  for(const [q,m,l] of R.riff)if(q===st%64){const dd=l*d*0.94;try{bassVoice(t,m,dd,{v:0.95,len:l});leadNote(t+0.006,m+24,dd,0,{riff:1,hpass:1,kind:R.snd.lead,nodbl:1,vel:0.95})}catch(e){window.__e=String(e.stack)}}
+  for(const [q,m,l] of R.riff)if(q===st%64){const dd=l*d*0.94;try{bassVoice(t,m,dd,{v:0.95,len:l});leadNote(t+0.006,m+24,dd,0,{riff:1,orn:1,hpass:1,kind:R.snd.lead,nodbl:1,vel:0.95})}catch(e){window.__e=String(e.stack)}}
 
   /* TEST 9: the slow arp, two ways. Dotted 8ths, a four-bar shape with rests and octave leaps, ping-pong echo */
   {const w=st%64,G3=[0,1,2,3,-1,2,4,3, 0,2,3,-1,5,3,2,1, 0,1,2,3,-1,4,5,3, 2,-1,3,4,2,1,0,-1],P2=w%32;
