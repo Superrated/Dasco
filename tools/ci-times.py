@@ -8,7 +8,7 @@ F = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 't
 br = subprocess.run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], capture_output=True, text=True).stdout.strip()
 run = sys.argv[1] if len(sys.argv) > 1 else gh(f'{R}/workflows/tests.yml/runs?branch={br}&status=success&per_page=1', '-q', '.workflow_runs[0].id').strip()
 T, new = json.load(open(F)), {}
-for j in gh(f'{R}/runs/{run}/jobs?per_page=50', '-q', '.jobs[].id').split():
+for j in gh(f'{R}/runs/{run}/jobs?per_page=50', '-q', '.jobs[]|select(.conclusion!="skipped")|.id').split():
     for n, s in re.findall(r'  (?:ok|FAIL) +(\w+).*?\(([\d.]+)s\)$', gh(f'{R}/jobs/{j}/logs').replace('\r', ''), re.M):
         new[n] = max(new.get(n, 0), float(s))
 T.update(new)
