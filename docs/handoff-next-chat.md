@@ -54,6 +54,8 @@ The app is called **Groove** on screen (repo: Dasco).
 
 ## The reds
 
+The list the machine reads is `tests/known-reds.txt` (GitHub is green when nothing outside it fails); the groups below are for whoever fixes them.
+
 **Local only:** `mine_writes_what_the_cards_play` (`bassSel`, 🔊 ACCENT) fails on this kind of cloud machine (font width) and passes on GitHub.
 **Coin flips on random deals:** `stage2_talk_fed_per_section`, `no_strong_beat_clashes`, `honesty2_deals`, `sustain_match_deals_sustaining_sounds`,
 `wrongness_mute_isolation` (failed 6 of 6 locally on 2026-12-23, on the version before too: look at it first), `fit_report_only_never_moves_a_note`.

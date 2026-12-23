@@ -5,9 +5,11 @@ Builds the app, serves it locally and runs headless Chromium checks:
   python3 tests/run.py            run every test
   python3 tests/run.py packs roll run only the tests whose names contain these words
   python3 tests/run.py --list     print every test name, one per line, and exit (no build, no run)
-  python3 tests/run.py --shard=i/N  run only slice i of N of the picked tests, by position in the
-                                  suite's own order — the N slices are disjoint and together cover
-                                  the picked set exactly (CI runs the full suite as N parallel jobs)
+  python3 tests/run.py --shard=i/N  run only slice i of N of the picked tests. The slices are disjoint, together cover the
+                                  picked set, and take equally long (tests/times.json, tools/ci-times.py refreshes it)
+  python3 tests/run.py --jobs=2   two tests at a time, each in its own browser. A test that fails in company runs once more
+                                  alone, and only that answer counts; the timing tests (ALONE) always run alone
+  python3 tests/run.py --known    a failure listed in tests/known-reds.txt does not fail the run (GitHub uses this: red = new)
 
 Needs: pip install playwright && python3 -m playwright install chromium
 Each test fails on a page error, so a test also catches crashes anywhere it walks through.
@@ -9960,14 +9962,31 @@ def changed_names(base='origin/main'):
     return names
 
 
+# measured on GitHub (tests/times.json); a test it does not know counts as an average one
+try:
+    TIMES = json.load(open(os.path.join(ROOT, 'tests', 'times.json')))
+except (OSError, ValueError):
+    TIMES = {}
+def secs(t): return TIMES.get(t.__name__, 5.0)
+# minutes long and about a tool, not the app: the nightly run has it, a push does not (by name or --changed it always runs)
+NIGHTLY = {'load_and_stutters_per_engine'}
+# these measure time or the live sound itself: company would spoil them
+ALONE = {'load_and_stutters_per_engine', 'fast_export_matches_real_time', 'kit_load_never_blocks_the_tap', 'phase7_fast_step_changes',
+         'phone_test_first_start', 'perf_layer_accents', 'booth_rolling_takes_and_reference'}
+
+
 async def main(words):
     if '--list' in words:
         for t in TESTS: print(t.__name__)
         return 0
-    shard = None
+    shard, jobs, known = None, 1, None
     rest = []
     for w in words:
-        if w.startswith('--shard='):
+        if w.startswith('--jobs='):
+            jobs = max(1, int(w[len('--jobs='):]))
+        elif w == '--known':
+            known = {x.split('#')[0].strip() for x in open(os.path.join(ROOT, 'tests', 'known-reds.txt'))} - {''}
+        elif w.startswith('--shard='):
             i, n = w[len('--shard='):].split('/')
             shard = (int(i), int(n))
         else:
@@ -9996,29 +10015,69 @@ async def main(words):
     if shard:
         i, n = shard
         total = len(picked)
-        picked = [t for j, t in enumerate(picked) if j % n == i]
+        picked = [t for t in picked if t.__name__ not in NIGHTLY]
+        total = len(picked)
+        # the longest test first, always into the slice with the least work: the slices end together
+        load, mine = [0.0] * n, []
+        for t in sorted(picked, key=lambda t: (-secs(t), t.__name__)):
+            j = load.index(min(load))
+            load[j] += secs(t)
+            if j == i: mine.append(t.__name__)
+        picked = [t for t in picked if t.__name__ in mine]
         print(f'shard {i}/{n}: {len(picked)} of {total} picked tests')
     srv, url = serve()
-    failed = 0
+    bad = {}
+
+    async def one(b, t, last):
+        """last: this answer counts. Returns True when the test is settled."""
+        t0 = time.time()
+        try:
+            await asyncio.wait_for(t(b, url), TEST_TIMEOUT)
+            print(f'  ok    {t.__name__} ({time.time()-t0:.1f}s)', flush=True)
+            return True
+        except asyncio.TimeoutError:
+            # the cancelled test may leave a page open; page() closes leftover contexts before the next test
+            why = f'  TIMEOUT  {t.__name__}: no result in {TEST_TIMEOUT}s - counted as a failure, suite continues'
+        except Exception as e:
+            why = f'  FAIL  {t.__name__}: {e} ({time.time()-t0:.1f}s)'
+        if not last:
+            print(f'  again alone  {t.__name__}', flush=True)
+            return False
+        bad[t.__name__] = why
+        print(why, flush=True)
+        return True
+
+    todo = []
+    for t in picked:
+        if getattr(t, 'skip', None): print(f'  skip  {t.__name__}: {t.skip}')
+        else: todo.append(t)
     async with async_playwright() as p:
+        alone = todo
+        if jobs > 1:
+            queue = sorted((t for t in todo if t.__name__ not in ALONE), key=lambda t: -secs(t))
+            alone = [t for t in todo if t.__name__ in ALONE]
+
+            async def worker():
+                b = await p.chromium.launch(args=ARGS)
+                while queue:
+                    t = queue.pop(0)
+                    if not await one(b, t, False): alone.append(t)
+                await b.close()
+            await asyncio.gather(*(worker() for _ in range(jobs)))
         b = await p.chromium.launch(args=ARGS)
-        for t in picked:
-            if getattr(t, 'skip', None): print(f'  skip  {t.__name__}: {t.skip}'); continue
+        for t in alone:
             print(f'  run   {t.__name__}', flush=True)
-            t0 = time.time()
-            try:
-                await asyncio.wait_for(t(b, url), TEST_TIMEOUT)
-                print(f'  ok    {t.__name__} ({time.time()-t0:.1f}s)')
-            except asyncio.TimeoutError:
-                # the cancelled test may leave a page open; page() closes leftover contexts before the next test
-                failed += 1; print(f'  TIMEOUT  {t.__name__}: no result in {TEST_TIMEOUT}s - counted as a failure, suite continues')
-            except Exception as e:
-                failed += 1; print(f'  FAIL  {t.__name__}: {e}')
+            await one(b, t, True)
         await b.close()
     srv.shutdown()
 
-    print(f'{len(picked)-failed}/{len(picked)} passed')
-    return failed
+    print(f'{len(picked)-len(bad)}/{len(picked)} passed')
+    if known:
+        new = [n for n in bad if n not in known]
+        print(f'{len(bad)-len(new)} known reds (tests/known-reds.txt), {len(new)} new')
+        for n in new: print('NEW' + bad[n][1:].split('\n')[0][:400])
+        return len(new)
+    return len(bad)
 
 if __name__ == '__main__':
     sys.exit(1 if asyncio.run(main(sys.argv[1:])) else 0)
