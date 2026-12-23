@@ -586,6 +586,11 @@ function stylePrev(c) {
   return box;
 }
 /* v1.724 vocal cards show a voice: bars like a sung line, in the vocals colour */
+/* FILE on the VOCALS step: just files and the library, no recorder on top (v2.138) */
+function voxLoad(free) {
+  S.voxQuick = null;
+  voxSheet(free >= 0 ? free : S.vox.length - 1, 'get');
+}
 function voxWave(buf) {
   const box = el('span', 'voxwave'),
     d = buf.getChannelData(0),
@@ -721,10 +726,10 @@ function refreshWalkNow() {
       if (!got.length) {
         /* the booth is the way in now (SPEC §2): SING absorbed into it, the wizard leaves
            this screen (still reachable from WORDS), the hint third-lines are gone */
-        card('wsing', '🎙 THE BOOTH', 'take after take over your groove, till it\u2019s right · headphones on', () =>
+        card('wsing', '🎙 SING', 'the groove loops, every round is a new take, you keep the best one', () =>
           boothOpen()
         );
-        card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'));
+        card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxLoad(free));
         card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
         card(
           'wvwords',
@@ -771,19 +776,19 @@ function refreshWalkNow() {
             ev.stopPropagation();
             voxSheet(k, 'style');
           });
-          x.append(ed);
+          const ft = el('span', 'wvfoot'); /* the wave and EDIT side by side: EDIT lay on top of the wave (v2.138) */
+          ft.append(x.querySelector('.voxwave'), ed);
+          x.append(ft);
         });
         card(
           'wvsing',
-          '🎙 THE BOOTH',
-          free >= 0
-            ? 'take after take over your groove · headphones on'
-            : 'all four used: the booth sings onto VOCAL ' + (singPad() + 1),
+          '🎙 SING ANOTHER',
+          free >= 0 ? 'a second voice, an answer or a shout' : 'all four are used: this replaces VOCAL ' + (singPad() + 1),
           () => boothOpen()
         );
-        /* UI audit Phase 7: FILE keeps its place — on the empty step it sits right after THE BOOTH,
+        /* UI audit Phase 7: FILE keeps its place — on the empty step it sits right after SING,
            and it used to vanish once a vocal existed; same card, same neighbours, both ways */
-        card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxSheet(Math.max(0, free), 'get'));
+        card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxLoad(free));
         card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
         card('wvwhere', '📍 WHERE THEY PLAY', 'the song sections each vocal sings in', () => voxPlanSheet());
         card('wvwords', '✍ WORDS', lyricNow ? '“' + lyricNow.p + '”' : 'a lyric line that fits your hook', () => {

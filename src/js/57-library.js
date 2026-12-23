@@ -1052,7 +1052,7 @@ async function voxLibPick(i, pg) {
     });
     b.append(
       list,
-      row(...pagerBtns(pg, pages, n => voxLibPick(i, n)), btn('BACK', () => voxSheet(i, 'get'), 'gold'))
+      row(...(pages > 1 ? pagerBtns(pg, pages, n => voxLibPick(i, n)) : []), btn('◂ BACK', () => voxSheet(i, 'get'), 'gold'))
     );
   });
 }
@@ -1254,7 +1254,7 @@ function voxPlans(i) {
     b.append(
       g,
       row(
-        btn('◂ BACK', () => voxSheet(i, 'get')),
+        btn('◂ BACK', () => voxSheet(i, 'when')),
         btn('DONE', closeSheet, 'gold')
       )
     );
@@ -1264,26 +1264,14 @@ function voxPlanSheet() {
   sheet(b => {
     b.classList.add('libbox');
     b.append(
-      el('h2', '', 'VOCALS IN THE SONG'),
-      el('p', '', 'Which vocal plays where. Tap one to pick its role. ▶ plays it.')
+      el('h2', '', 'WHERE THEY PLAY'),
+      el('p', '', 'Tap a vocal to pick its place in the song.')
     );
     const L = el('div', 'liblist');
     S.vox.forEach((q, k) => {
       const r = el('div', 'librow'),
         R = VOX_ROLES.find(x => x[0] === voxRole(k));
-      if (!q.buf) {
-        const ld = el('button', 'libname');
-        ld.append(
-          el('b', '', 'VOCAL ' + (k + 1) + ' · empty'),
-          el('small', '', 'tap to record, or load one from the library')
-        );
-        ld.addEventListener('click', () => voxSheet(k, 'get'));
-        const lib = btn('LIBRARY', () => voxLibPick(k));
-        lib.className = 'kset';
-        r.append(ld, lib);
-        L.append(r);
-        return;
-      }
+      if (!q.buf) return;
       const rb = el('button', 'libname');
       rb.append(el('b', '', (q.name || 'VOCAL ' + (k + 1)).slice(0, 22) + ' → ' + R[1]), el('small', '', R[2]));
       rb.addEventListener('click', () => voxSheet(k, 'when'));
@@ -1296,7 +1284,7 @@ function voxPlanSheet() {
     });
     b.append(
       L,
-      el('p', 'minehint', 'Tip: two vocals on HOOK and ANSWER talk to each other.'),
+      el('p', 'minehint', 'Tip: with two vocals, HOOK and ANSWER take turns.'),
       row(btn('DONE', closeSheet, 'gold'))
     );
   });

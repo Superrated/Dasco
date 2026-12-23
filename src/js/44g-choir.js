@@ -18,7 +18,7 @@ const CHOIR_CROWD = [
 const CHOIR_SIZES = [2, -2.5, -4];
 function choirCrowd(v) {
   if (v.name === 'CHANT' || v.name === 'SPOKEN') return true;
-  const f0 = voxPitch(v.buf),
+  const f0 = voxF0(v.buf),
     d = v.buf.getChannelData(0),
     hop = Math.round(v.buf.sampleRate * 0.01);
   let loud = 0,
@@ -46,7 +46,7 @@ function choirTone(ci, from, dir) {
 }
 /* three pitch plans: each sung note moves to the chord's note above, below and an octave down. The singer's own vibrato stays. */
 function choirPlans(v, cis) {
-  const f0 = voxPitch(v.buf),
+  const f0 = voxF0(v.buf),
     rate = Math.pow(2, (v.tune || 0) / 12),
     bar = 240 / S.bpm,
     plans = [[], [], []],

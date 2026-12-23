@@ -100,7 +100,7 @@ function smpSSWarm() {
 /* ---------- VOCALS: KEY FIX and TUNE keep the voice's own character ---------- */
 /* the same per-10 ms corrections as voxTuned, sent as a pitch plan; formant compensation keeps the vowels where they were */
 function voxSSPlan(buf, soft) {
-  const f0 = voxPitch(buf),
+  const f0 = voxF0(buf),
     plan = [];
   let cs = 0,
     last = null;

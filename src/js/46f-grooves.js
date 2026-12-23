@@ -313,6 +313,7 @@ const SESSION_KEYS = [
   'voff',
   'vox',
   'voxPhones',
+  'voxQuick',
   'voxGuide',
   'vstep',
   'wPlay',

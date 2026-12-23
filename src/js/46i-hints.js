@@ -81,7 +81,7 @@ const SGT_HINTS = {
     ['〜 LFO', '〜 LFO swings the answer filter up and down in time. The gold line on the roll shows it.']
   ],
   vox: [
-    ['🎙 THE BOOTH', '🎙 THE BOOTH: Lola\u2019s takes session. Headphones on, the groove loops, you sing take after take — she times every one and keeps the best. The keeper becomes the reference.'],
+    ['🎙 SING', '🎙 SING: headphones on, the groove loops and every round is a new take. Keep the best one, or the best bars of each.'],
     ['📂 FILE', '📂 FILE: a vocal from your phone or your library instead of singing.'],
     ['💿 DIG A VOCAL', '💿 DIG A VOCAL: a free a cappella from the crate, cut to a phrase that plays in your groove.'],
     ['✍ WORDS', '✍ WORDS: a lyric line that fits your hook and your world. Tap again for another.'],
@@ -166,7 +166,7 @@ const BAND_HINTS = {
     ['SOUND ▾', 'SOUND ▾: lush, glassy, soft. The colour of the light in the room.']
   ],
   vox: [
-    ['🎙 THE BOOTH', '🎙 THE BOOTH: my takes session, darling. Headphones on, the groove loops, take after take — I time every one, and the keeper becomes the reference.'],
+    ['🎙 SING', '🎙 SING: headphones on, darling. The groove loops, every round is a new take. We keep the best.'],
     ['📂 FILE', '📂 FILE: a vocal from your phone or your library. Bring me a voice, I will place it.'],
     ['💿 DIG A VOCAL', '💿 DIG A VOCAL: a free a cappella from the crate, cut to a phrase that sings in your groove.'],
     ['✍ WORDS', '✍ WORDS: a lyric line that fits your hook and your world. Tap again — I have more.'],
@@ -261,7 +261,7 @@ const BAND_GREET = {
     ok: ['Like silk over water.', 'Graceful. It floats.', 'A quiet shimmer. Yes.']
   },
   vox: {
-    hi: 'Your voice, darling. Tap THE BOOTH, headphones on — the groove loops and we take it till it\u2019s right.',
+    hi: 'Your voice, darling. Tap SING, headphones on. We go round and round till it\u2019s right.',
     ok: ['Beautiful take, darling.']
   },
   sample: {

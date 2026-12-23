@@ -184,8 +184,30 @@ function boothOnsets(buf) {
 }
 /* pocket statistics of an onset list against the 8th-note grid (§6.1). gridOffSec shifts the grid
    (the take's kept pre-roll); onsets outside the loop are ignored. Pure: synthetic sets are tested. */
-function boothPocketStats(onsets, beatSec, gridOffSec, loopDurSec) {
+/* hook (v2.138): the melody's note times in seconds. Sung along with it (7 of 10 onsets fit the melody at one and the same
+   lateness), every onset is timed against its own note; else against the 8ths, as before. On 8ths alone a quick hook sung
+   perfectly read as half off the beat */
+function boothHookFit(rel, hook) {
+  if (!hook || hook.length < 4 || rel.length < 4) return null;
+  const near = t => {
+    let b = hook[0];
+    for (const h of hook) if (Math.abs(t - h) < Math.abs(t - b)) b = h;
+    return b;
+  };
+  let best = null;
+  for (let a = 0; a <= 12; a++)
+    for (const d of a ? [a / 100, -a / 100] : [0]) {
+      const n = rel.filter(t => Math.abs(t - d - near(t - d)) <= 0.03).length;
+      if (!best || n > best.n) best = { d, n };
+    }
+  return best.n / rel.length >= 0.7 ? t => t - near(t - best.d) : null;
+}
+function boothPocketStats(onsets, beatSec, gridOffSec, loopDurSec, hook) {
   const g = beatSec / 2,
+    fit = boothHookFit(
+      (onsets || []).map(t => t - (gridOffSec || 0)).filter(t => t > -g / 2 && t < loopDurSec),
+      hook
+    ),
     winMs = Math.min(BOOTH_CFG.pocketMs, beatSec * 120),
     offs = [],
     pts = [],
@@ -193,8 +215,8 @@ function boothPocketStats(onsets, beatSec, gridOffSec, loopDurSec) {
   for (const t of onsets || []) {
     const rel = t - (gridOffSec || 0);
     if (rel < -g / 2 || rel >= loopDurSec) continue;
-    const k = Math.round(rel / g),
-      ms = (rel - k * g) * 1000;
+    const ms = (fit ? fit(rel) : rel - Math.round(rel / g) * g) * 1000;
+    if (fit && Math.abs(ms) > 150) continue; /* a breath or an extra word, not a late note */
     offs.push(ms);
     pts.push({ t: Math.max(0, rel), ms });
     const bar = Math.min(Math.floor(rel / (beatSec * 4)), Math.floor(loopDurSec / (beatSec * 4)) - 1);
@@ -226,34 +248,34 @@ function boothJudge(meas, opts) {
     med = meas.medMs == null ? 0 : Math.round(meas.medMs),
     head = 'TAKE ' + n + ' · ';
   if (meas.peakDb >= BOOTH_CFG.clipDb)
-    return { code: 'clip', tag: head + 'CLIPPED', say: 'Too hot — that one clipped. A step back from the mic.' };
+    return { code: 'clip', tag: head + 'TOO LOUD', say: 'Too loud for the mic. Take a step back.' };
   const missed = (meas.barsWithLine || []).findIndex((has, b) => has && !(meas.voicedBars || [])[b]);
   if (missed >= 0)
     return {
       code: 'missed',
       tag: head + 'BAR ' + (missed + 1) + ' EMPTY',
-      say: 'Bar ' + (missed + 1) + ' came up empty — the line was there. Once more?'
+      say: 'Bar ' + (missed + 1) + ' is empty. Once more?'
     };
   if (meas.stats.n < 2)
-    return { code: 'nomeas', tag: head + 'BY EAR', say: "Long notes — I can't time those; judge by ear." };
+    return { code: 'nomeas', tag: head + 'BY EAR', say: "Long notes: I can't time those. Listen and decide." };
   if (opts.calib)
     return {
       code: 'calib',
-      tag: head + 'MY RULER, NOT YOU',
+      tag: head + 'LINED UP',
       say:
-        'Every take sits ' +
+        'Every take sat ' +
         Math.abs(med) +
         ' ms ' +
         (med > 0 ? 'late' : 'early') +
-        ' by the same amount — that\u2019s my ruler, not you. Re-check?'
+        '. That\u2019s the phone, not you. I lined them all up.'
     };
   const st = meas.stats,
     hits = st.inPocket + '/' + st.n;
   if (st.pocket >= 0.7 && Math.abs(st.medMs) <= 30)
     return {
       code: 'pocket',
-      tag: head + '★ · IN THE POCKET · ' + hits,
-      say: 'Take ' + n + ' is in the pocket — ' + hits + ' hits right on the beat. Clear enough to learn from.'
+      tag: head + '★ ON THE BEAT · ' + hits,
+      say: 'Take ' + n + ' is right on the beat. Lovely.'
     };
   if (st.medMs >= 25 && st.medMs < 45 && st.pocket >= 0.7)
     return {
@@ -286,12 +308,12 @@ function boothJudge(meas, opts) {
     return {
       code: 'loose',
       tag: head + 'LOOSE · BAR ' + (wb + 1),
-      say: 'The feel is there but it wanders — bar ' + (wb + 1) + ' drifted. Punch bar ' + (wb + 1) + '?'
+      say: 'The feel is there but it wanders — bar ' + (wb + 1) + ' drifted. Sing just that bar again?'
     };
   }
   if (meas.peakDb < BOOTH_CFG.shyDb)
-    return { code: 'shy', tag: head + 'SHY', say: 'Sing out — that was shy. The groove can take it.' };
-  return { code: 'steady', tag: head + 'STEADY · ' + hits + ' IN', say: 'Steady — ' + hits + ' hits in the pocket.' };
+    return { code: 'shy', tag: head + 'TOO SOFT', say: 'Sing out, that was soft. The groove can take it.' };
+  return { code: 'steady', tag: head + 'STEADY · ' + hits + ' IN', say: 'Steady: ' + hits + ' on the beat.' };
 }
 
 /* ================= slice 2 pure helpers (covered directly by tests) ================= */
@@ -527,7 +549,9 @@ class BoothPitchTracker {
     if (this.hist.length > 3) this.hist.shift();
     const s = [...this.hist].sort((p, q) => p - q),
       target = s[Math.floor(s.length / 2)];
-    this.smooth = this.smooth == null ? target : this.smooth + 0.45 * (target - this.smooth);
+    /* a new note is a step, not a slope (v2.138): on LIGHT's slower readings the line never reached a short note */
+    this.smooth =
+      this.smooth == null || Math.abs(target - this.smooth) > 1.5 ? target : this.smooth + 0.45 * (target - this.smooth);
     this.lastAt = now;
     return this.value(now);
   }
@@ -828,7 +852,7 @@ async function boothTakeCap(gid, slot, takes) {
   if (!victim) return null;
   await boothTakeDel(victim.id);
   takes.splice(takes.indexOf(victim), 1);
-  return 'I binned take ' + victim.n + ' — unstarred, and it never found the pocket.';
+  return 'I binned take ' + victim.n + ': the oldest one without a ★.';
 }
 
 /* ================= the booth's state ================= */
@@ -988,33 +1012,34 @@ async function boothRunCheck() {
       boothStoreGate();
       /* plain words (UI audit Phase 1, 2026-12-21): the check is about headphones and delay,
          so the tiles say HEADPHONES and DELAY — never BLEED or LAG */
-      BOOTH.gateTiles = { bleed: '✗ HEADPHONES — NOT SEALED', lag: 'DELAY — ' + res.lagMs + ' MS' };
+      BOOTH.gateTiles = { bleed: '✗ HEADPHONES NOT HEARD', lag: 'THE MIC HEARS THE SPEAKER' };
       BOOTH.gateMsg =
-        'The groove\u2019s in your mic, darling — that\u2019s the speaker. Headphones on, then check again.';
+        'The band leaks into your mic. Put headphones on and check again, or sing without them.';
       boothGateSheet();
       return;
     }
+    /* v2.138 a mic that gives nothing at all (muted, or taken by another app) also "heard no speaker": say so.
+       Not a stop: a phone that gates a quiet room to pure silence is fine */
+    let any = 0;
+    for (let i = 0; i < x.length && !any; i += 5) any = Math.abs(x[i]) > 1e-7 ? 1 : 0;
     const est = !res.found,
       L = res.found ? res.lagMs : Math.round(((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000 || 0);
     BOOTH.gate = { fp: boothFp(), L, est, bleedDb: res.bleedDb, at: Date.now() };
     boothStoreGate();
     BOOTH.gateState = 'pass';
     BOOTH.gateTiles = {
-      bleed: '✓ HEADPHONES — OK',
+      bleed: '✓ HEADPHONES',
       lag:
         L > BOOTH_CFG.btWarnMs
-          ? 'DELAY — ' + L + ' MS (TOO BIG TO FIX)'
-          : '✓ DELAY — ' + (est ? '~' : '') + L + ' MS (FIXED FOR YOU)'
+          ? 'BIG DELAY: ' + L + ' MS'
+          : '✓ DELAY FIXED'
     };
-    BOOTH.gateMsg = est
-      ? 'Headphones OK. Delay: ~' +
-        L +
-        ' ms, fixed for you after every take. If a take still feels late, nudge it in the review.'
+    if (!any) BOOTH.gateTiles.bleed = '? MIC IS SILENT';
+    BOOTH.gateMsg = !any
+      ? 'I hear nothing yet. Say something: the line above should move. If not, pick another mic.'
       : L > BOOTH_CFG.btWarnMs
-        ? 'Headphones OK, but the delay is big: ' +
-          L +
-          ' ms — the beat will feel late, too big to fix. Wired headphones sing tighter.'
-        : 'Headphones OK. Delay: ' + L + ' ms, fixed for you.';
+        ? 'These headphones are ' + L + ' ms late. Wired ones sing much easier.'
+        : 'All good. The groove loops, you sing. Every round is a new take.';
     boothGateSheet();
   } catch (e) {
     quiet(e);
@@ -1103,20 +1128,71 @@ async function boothRangeCheck() {
   if (lo != null && hi != null && hi > lo + 2) {
     BOOTH.range = { lo: Math.round(lo * 10) / 10, hi: Math.round(hi * 10) / 10, at: Date.now() };
     boothStoreRange();
-    BOOTH.rangeMsg = 'Range kept: ' + boothNoteName(lo) + ' to ' + boothNoteName(hi) + '. Calibration, not a score.';
-  } else BOOTH.rangeMsg = 'Couldn\u2019t hear that clearly — range check skipped.';
+    BOOTH.rangeMsg = 'Got it: ' + boothNoteName(lo) + ' to ' + boothNoteName(hi) + '. The hook now sits in your range.';
+  } else BOOTH.rangeMsg = 'Couldn\u2019t hear that clearly. Try again, a bit louder.';
   BOOTH.gateMsg = BOOTH.rangeMsg; /* the bubble reads gateMsg once the run is over */
   if (BOOTH.open && BOOTH.view === 'gate') boothGateSheet();
 }
 const boothRangeText = () =>
   BOOTH.range ? boothNoteName(BOOTH.range.lo) + ' – ' + boothNoteName(BOOTH.range.hi) : null;
-/* the guide-octave rule (idea 4): the hook's top note outside the singer's range drops the
-   guide a whole octave, and Lola warns before takes burn */
+/* the guide-octave rule (idea 4), v2.138: the melody line is drawn, and its start note given, in the octave that
+   suits the voice: the one with the most notes inside MY RANGE, else around the middle of a voice (D4). It used to
+   drop one octave at most, and only with a range: a hook at A5-C6 stayed far above any man */
 function boothGuideOctave(ghost) {
-  if (!BOOTH.range || !ghost.length) return 0;
-  const top = Math.max(...ghost.map(g => g.midi));
-  return top > BOOTH.range.hi ? -12 : 0;
+  if (!ghost.length) return 0;
+  const R = BOOTH.range,
+    mid = R ? (R.lo + R.hi) / 2 + 2 : 62,
+    m = ghost.map(g => g.midi).sort((a, b) => a - b),
+    med = m[m.length >> 1];
+  let best = 0,
+    bs = -1e9;
+  for (const o of [0, -12, -24, 12]) {
+    const inside = R ? m.filter(q => q + o >= R.lo - 0.5 && q + o <= R.hi + 0.5).length / m.length : 0,
+      sc = inside * 100 - Math.abs(med + o - mid);
+    if (sc > bs) {
+      bs = sc;
+      best = o;
+    }
+  }
+  return best;
 }
+/* sung an octave under or over the line? Then the line moves to the voice, not the other way round */
+function boothFollowOctave(ses) {
+  const st = sd(),
+    D = [];
+  for (const p of ses.pitchPts) {
+    if (p.r == null) continue;
+    const g = ses.ghost.find(q => p.x >= q.step * st && p.x < (q.step + Math.max(1, q.len)) * st);
+    if (g) D.push(p.r - (g.midi + ses.gOct));
+  }
+  if (D.length < 8) return;
+  D.sort((a, b) => a - b);
+  const k = Math.round(D[D.length >> 1] / 12);
+  if (k) ses.gOct += 12 * k;
+}
+/* how many of the sung notes sit on a note of the key (within a third of a semitone). Cheap: it uses the live line's
+   own readings, nothing is analysed again while the band plays. {n, ok} */
+function boothInKey(pts) {
+  const notes = [];
+  let run = [],
+    last = null;
+  const end = () => {
+    if (run.length >= 2) {
+      const s = [...run].sort((a, b) => a - b);
+      notes.push(s[s.length >> 1]);
+    }
+    run = [];
+  };
+  for (const p of pts || []) {
+    if (p.r == null) continue;
+    if (last && (p.x - last.x > 0.15 || Math.abs(p.r - last.r) > 0.6)) end();
+    run.push(p.r);
+    last = p;
+  }
+  end();
+  return { n: notes.length, ok: notes.filter(m => Math.abs(m - snapScale(m)) <= 0.35).length };
+}
+const boothOffKey = v => !!(v && v.key && v.key.n >= 4 && v.key.ok / v.key.n < 0.6);
 
 function boothGateSheet() {
   BOOTH.view = 'gate';
@@ -1127,10 +1203,10 @@ function boothGateSheet() {
     const st = BOOTH.gateState;
     bub.textContent =
       st === 'running'
-        ? 'Headphones on, darling — stay quiet a moment.'
+        ? 'Checking. Stay quiet for a moment…'
         : BOOTH.rangeRun
           ? BOOTH.rangeMsg || ''
-          : BOOTH.gateMsg || 'Headphones on, darling — let me hear the room.';
+          : BOOTH.gateMsg || 'Put your headphones on, tap CHECK and stay quiet.';
     const mid = el('div', 'booth-grow');
     /* the live input strip (§4.5): the room tone, then the probe clicks landing as spikes */
     const cv = el('canvas', 'booth-wave booth-strip');
@@ -1138,6 +1214,7 @@ function boothGateSheet() {
     cv.height = 150;
     mid.append(cv);
     BOOTH.el.gateCv = cv;
+    if (!BOOTH.gateTiles) mid.append(el('p', 'booth-hint', 'your voice shows up here'));
     if (BOOTH.gateTiles) {
       const tiles = el('div', 'booth-grow');
       tiles.append(el('div', 'booth-vchip', BOOTH.gateTiles.bleed), el('div', 'booth-vchip', BOOTH.gateTiles.lag));
@@ -1150,13 +1227,13 @@ function boothGateSheet() {
       const lab = (boothMic.stream.getAudioTracks()[0] || {}).label || '';
       cur = BOOTH.devices.find(d => d.label === lab) || BOOTH.devices.find(d => !boothIsBtMic(d)) || BOOTH.devices[0];
     }
-    const micRow = btn('🎙 MIC · ' + (cur ? boothMicName(cur) : 'ROUTE\u2019S OWN') + ' ▾', () => boothMicSheet());
+    const micRow = btn('🎙 MIC · ' + (cur ? boothMicName(cur) : 'PHONE\u2019S OWN') + ' ▾', () => boothMicSheet());
     micRow.classList.add('booth-microw-btn');
     wrap.append(micRow);
     if (st === 'pass')
       wrap.append(
         row(
-          btn('● ROLL THE BOOTH', () => boothRollOpen(), 'gold'),
+          btn('● START SINGING', () => boothRollOpen(), 'gold'),
           btn('↻ CHECK AGAIN', () => boothRunCheck())
         )
       );
@@ -1165,15 +1242,26 @@ function boothGateSheet() {
     else
       wrap.append(
         row(
-          btn('▶ RUN THE CHECK', () => boothRunCheck(), 'gold'),
+          btn('▶ CHECK', () => boothRunCheck(), 'gold'),
           btn(
-            BOOTH.rangeRun ? '■ STOP RANGE' : BOOTH.range ? '♪ RANGE · ' + boothRangeText() : '♪ RANGE CHECK',
+            BOOTH.rangeRun ? '■ STOP' : BOOTH.range ? '♪ ' + boothRangeText() : '♪ MY RANGE',
             () => boothRangeCheck()
           )
         )
       );
     wrap.append(
       row(
+        /* v2.138 the way in without headphones: the simple recorder (the band stays quiet while you sing) */
+        ...(st === 'pass'
+          ? []
+          : [
+              btn('NO HEADPHONES', () => {
+                const k = BOOTH.pad;
+                boothClosed();
+                S.voxQuick = k;
+                voxSheet(k, 'get');
+              })
+            ]),
         btn('CLOSE', () => {
           boothClosed();
           closeSheet();
@@ -1336,7 +1424,7 @@ async function boothRollOpen() {
     BOOTH.gate = null;
     boothStoreGate();
     BOOTH.gateState = 'idle';
-    BOOTH.gateMsg = 'The setup changed, darling — check again.';
+    BOOTH.gateMsg = 'Your headphones or mic changed. Check again.';
     boothGateSheet();
     return;
   }
@@ -1362,7 +1450,6 @@ async function boothRollOpen() {
     streakCode: null,
     streakN: 0,
     goodStreak: 0,
-    calibShown: false,
     guideLvl: S.voxGuide ? 2 : 0,
     tracker: new BoothPitchTracker(),
     pitchPts: [],
@@ -1371,7 +1458,6 @@ async function boothRollOpen() {
     sel: -1,
     bestIdx: -1,
     binnedNote: null,
-    recheck: false,
     verdict: null,
     winShown: -1
   });
@@ -1434,9 +1520,9 @@ function boothSchedPass(first) {
     g = ses.turn || first ? 0.16 : 0.09;
   for (let k = 0; k < 4; k++) voxBeep(ses.countFrom + k * bl, k === 0 ? 1600 : 1100, 0.035, g);
   if (first) {
-    let m = 60 + (((S.key % 12) + 12) % 12);
-    if (m > 67) m -= 12;
-    if (BOOTH.range && m > BOOTH.range.hi) m -= 12;
+    /* v2.138 the melody line's first note (it was always the key's own note, wherever the line began) */
+    let m = ses.ghost.length ? ses.ghost[0].midi + ses.gOct : 60 + (((S.key % 12) + 12) % 12);
+    if (!ses.ghost.length && m > 67) m -= 12;
     voxBeep(ses.countFrom, 440 * Math.pow(2, (m - 69) / 12), bl * 3.5, 0.08, 'triangle');
     voxBeep(ses.countFrom, 440 * Math.pow(2, (m - 81) / 12), bl * 3.5, 0.045, 'sawtooth');
   }
@@ -1454,6 +1540,7 @@ function boothLastBar() {
     for (let k = 0; k < 4; k++) voxBeep(from + k * bl, k === 0 ? 1600 : 1100, 0.035, 0.09);
   }
 }
+const boothHookT = ses => (ses.ghost || []).map(g => g.step * sd());
 function boothMeasure(buf, ses) {
   const d = buf.getChannelData(0),
     sr = buf.sampleRate;
@@ -1464,7 +1551,7 @@ function boothMeasure(buf, ses) {
   }
   const peakDb = 20 * Math.log10(pk || 1e-6),
     beatSec = 60 / S.bpm,
-    stats = boothPocketStats(boothOnsets(buf), beatSec, BOOTH_CFG.prerollMs / 1000, ses.loopDur),
+    stats = boothPocketStats(boothOnsets(buf), beatSec, BOOTH_CFG.prerollMs / 1000, ses.loopDur, boothHookT(ses)),
     barN = Math.round(ses.barDur * sr),
     off = Math.round((BOOTH_CFG.prerollMs / 1000) * sr),
     rms = [];
@@ -1492,7 +1579,7 @@ function boothMeasure(buf, ses) {
    the onsets inside that bar alone — the whole-loop statistics would grade singing the
    punch never claimed. onsets are boothOnsets of the whole take buffer (buffer time);
    a bar's span starts after the kept pre-roll. Pure: synthetic sets are tested. */
-function boothBarStats(onsets, bar, barDurSec, beatSec, loopDurSec) {
+function boothBarStats(onsets, bar, barDurSec, beatSec, loopDurSec, hook) {
   const pre = BOOTH_CFG.prerollMs / 1000,
     a = pre + bar * barDurSec,
     b = a + barDurSec;
@@ -1500,7 +1587,8 @@ function boothBarStats(onsets, bar, barDurSec, beatSec, loopDurSec) {
     (onsets || []).filter(t => t >= a && t < b),
     beatSec,
     pre,
-    loopDurSec
+    loopDurSec,
+    hook && hook.filter(t => t >= bar * barDurSec - 0.001 && t < (bar + 1) * barDurSec - 0.001)
   );
 }
 /* a bar's own peak (dBFS) inside a take buffer — the punch's clip/dead judgements read the
@@ -1527,13 +1615,61 @@ function boothBest(ses) {
   ses.takes.forEach((t, i) => {
     if (t.punchBar != null) return;
     if (!t.verdict || t.verdict.pocket == null) return;
-    const sc = t.verdict.pocket * 1000 - Math.abs(t.verdict.medMs || 0);
+    const K = t.verdict.key,
+      sc = t.verdict.pocket * 1000 - Math.abs(t.verdict.medMs || 0) - (K && K.n >= 4 ? 600 * (1 - K.ok / K.n) : 0) -
+      (t.verdict.code === 'missed' ? 1000 : 0); /* a take stopped halfway is never the suggestion while a whole one is there */
     if (sc > bs) {
       bs = sc;
       bi = i;
     }
   });
   ses.bestIdx = bi;
+}
+/* v2.138: three takes late (or early) by the same amount are the phone's delay, which a check with sealed headphones can only
+   guess. It used to ask for a new check, which guessed the same again. Now the delay is learned here: the takes of
+   this session move by it, and every next pass is cut with it */
+function boothLineUp(ses, ms) {
+  const G0 = BOOTH.gate;
+  if (!G0) return;
+  const L0 = G0.L,
+    L1 = Math.max(0, Math.min(600, L0 + ms)),
+    d = L1 - L0;
+  if (!d) return;
+  G0.L = L1;
+  boothStoreGate();
+  ses.medHist = [];
+  for (const t of ses.takes) {
+    if (!t.buf || t.latUsed !== L0 || t.punchBar != null) continue;
+    const a = t.buf.getChannelData(0),
+      k = Math.round((d / 1000) * t.buf.sampleRate),
+      nb = ctx.createBuffer(1, a.length, t.buf.sampleRate),
+      o = nb.getChannelData(0);
+    if (k > 0) o.set(a.subarray(Math.min(a.length, k)));
+    else o.set(a.subarray(0, Math.max(0, a.length + k)), -k);
+    t.buf = nb;
+    t.latUsed = L1;
+    const c = Math.round((d / 1000 / t.buf.duration) * 240),
+      mv = (arr, w, fill) =>
+        arr.map((_, i) => {
+          const j = i + c * w;
+          return j >= 0 && j < arr.length ? arr[j] : fill;
+        });
+    if (t.peaks) t.peaks = mv(t.peaks, 2, 0);
+    if (t.trace) t.trace = { m: mv(t.trace.m, 1, -1), c: mv(t.trace.c, 1, 0) };
+    if (t.verdict) {
+      const m = boothMeasure(nb, ses),
+        j = boothJudge({ ...m, n: t.n }, {}),
+        pb = {};
+      for (const b in m.stats.perBar) pb[b] = Math.round(m.stats.perBar[b].medMs);
+      Object.assign(t.verdict, {
+        code: j.code,
+        medMs: m.medMs == null ? null : Math.round(m.medMs),
+        pocket: Math.round(m.stats.pocket * 100) / 100,
+        perBar: pb
+      });
+    }
+    boothTakePut(t, nb);
+  }
 }
 function boothFinishPass() {
   const ses = BOOTH.ses,
@@ -1554,7 +1690,6 @@ function boothFinishPass() {
   const n = ses.takes.filter(t => t.slot === 'lead').length + 1,
     meas = boothMeasure(buf, ses),
     dead = meas.peakDb < BOOTH_CFG.deadDb || !meas.voicedBars.some(Boolean);
-  ses.recheck = false;
   if (ses.passFree) {
     if (!dead) {
       const rec = boothTakeRec(ses, n, buf, peaks, null);
@@ -1563,8 +1698,8 @@ function boothFinishPass() {
       boothCapNote(ses);
       ses.verdict = {
         code: 'free',
-        tag: 'TAKE ' + n + ' · FREE PASS',
-        say: 'Take ' + n + ' is yours — free, unjudged.'
+        tag: 'TAKE ' + n + ' · JUST SUNG',
+        say: 'Take ' + n + ' is in. No marks, just singing.'
       };
     } else ses.verdict = { code: 'free', tag: '', say: '' };
   } else if (ses.punchBars && ses.punchBars.length) {
@@ -1581,7 +1716,7 @@ function boothFinishPass() {
       if (!meas.voicedBars[bar]) continue;
       const pkDb = boothSpanPeakDb(buf, bar, ses.barDur);
       if (pkDb < BOOTH_CFG.deadDb) continue;
-      const stats = boothBarStats(ons, bar, ses.barDur, ses.beat, ses.loopDur),
+      const stats = boothBarStats(ons, bar, ses.barDur, ses.beat, ses.loopDur, boothHookT(ses)),
         nB = ses.takes.filter(t => t.slot === 'lead').length + 1,
         jd = boothJudge(
           {
@@ -1643,12 +1778,13 @@ function boothFinishPass() {
       calib =
         h.length >= 3 &&
         Math.max(...h) - Math.min(...h) <= 10 &&
-        Math.abs(h.reduce((a, b) => a + b, 0) / 3) >= 40 &&
-        !ses.calibShown;
-    if (calib) ses.calibShown = true;
-    const jd = boothJudge({ ...meas, n }, { calib });
+        Math.abs(h.reduce((a, b) => a + b, 0) / 3) >= 40,
+      key = boothInKey(ses.pitchPts),
+      jd = boothJudge({ ...meas, n }, {});
     ses.verdict = jd;
-    ses.recheck = jd.code === 'calib';
+    if (['pocket', 'feel', 'steady'].includes(jd.code) && boothOffKey({ key }))
+      jd.say =
+        'On the beat, but ' + (key.n - key.ok) + ' of ' + key.n + ' notes are off the key. Listen for your start note.';
     /* the verdict stores the per-bar medians (the comp screen's timing sub-lines read them) and
        the pass leaves its X-RAY behind: the live pitch points, reduced onto the peaks' grid */
     const perBar = {};
@@ -1664,12 +1800,18 @@ function boothFinishPass() {
         pocket: Math.round(meas.stats.pocket * 100) / 100,
         voicedBars: meas.voicedBars,
         peakDb: Math.round(meas.peakDb * 10) / 10,
-        perBar
+        perBar,
+        key
       },
       boothTraceReduce(ses.pitchPts, L / 1000, BOOTH_CFG.prerollMs / 1000, ses.loopDur)
     );
     ses.takes.push(rec);
-    boothTakePut(rec, buf);
+    if (calib) {
+      const ms = Math.round(h.reduce((a, b) => a + b, 0) / 3);
+      boothLineUp(ses, ms);
+      ses.verdict = boothJudge({ ...meas, n, medMs: ms }, { calib: true });
+    } else boothTakePut(rec, buf);
+    boothFollowOctave(ses);
     boothCapNote(ses);
     boothBest(ses);
     /* direction dealing (§11.4): streaks deal the contrast; never on the first pass,
@@ -1708,7 +1850,7 @@ function boothFinishPass() {
   if (!(ses.punchBars && ses.punchBars.length)) ses.lastPocket = dead || ses.passFree ? null : meas.stats;
   boothMicDrop(ses.passStart - 0.25);
   if (BOOTH.routeDirty) {
-    boothToGate('The setup changed, darling — check again.');
+    boothToGate('Your headphones or mic changed. Check again.');
     return;
   }
   if (ses.stopAfterPass) {
@@ -1795,9 +1937,7 @@ function boothRollSheet() {
       lolaF = typeof bandFaceEl === 'function' ? bandFaceEl('lead', 'singface') : el('span'),
       bub = el('p', 'booth-bubble');
     bub.textContent =
-      ses.gOct === -12
-        ? 'That top note sits high for you — the guide drops an octave.'
-        : 'Listen: that note is your start.';
+      ses.ghost.length ? 'The beep is your first note. The white line is the hook: follow it, or sing your own.' : 'The beep is your start note.';
     BOOTH.el.bub = bub;
     const tr = el('div', 'booth-takerow'),
       ball = el('span', 'vball booth-ball'),
@@ -1834,9 +1974,6 @@ function boothRollSheet() {
     pock.style.display = 'none';
     BOOTH.el.verd = verd;
     BOOTH.el.pock = pock;
-    const reBtn = btn('↻ RE-CHECK THE GATE', () => boothToGate('Check the ruler, darling.'));
-    reBtn.style.display = 'none';
-    BOOTH.el.recheck = reBtn;
     const freeBtn = btn('', () => {
         ses.freeOn = !ses.freeOn;
         boothFreeBtn();
@@ -1862,18 +1999,17 @@ function boothRollSheet() {
       met,
       verd,
       pock,
-      reBtn,
       row(
         freeBtn,
         guideBtn,
         /* UI audit Phase 7 (§32): NEW LINE and LINE read as the same button. One DEALS you a line,
            the other is your own words — the labels say which is which */
         btn('🎲 NEW LINE', () => boothNewLine()),
-        btn('✎ MY OWN WORDS', () => boothLineEdit())
+        btn('✎ MY WORDS', () => boothLineEdit())
       ),
       row(
         punchBtn,
-        btn('■ I\u2019M DONE', () => boothDone(), 'gold')
+        btn('■ STOP · MY TAKES', () => boothDone(), 'gold')
       ),
       /* UI audit Phase 7 (§32): the takes so far, under the buttons in the sheet's empty lower
          half — the singer watches the list grow without leaving the roll screen */
@@ -1896,7 +2032,7 @@ function boothTakeListDraw() {
   box.textContent = '';
   const sel = ses.takes[boothSel(ses)];
   if (!ses.takes.length) {
-    box.append(el('div', 'booth-tlrow dim', 'NO TAKES YET — YOUR PASSES LAND HERE'));
+    box.append(el('div', 'booth-tlrow dim', 'YOUR TAKES COME HERE'));
     return;
   }
   ses.takes.forEach((t, i) => {
@@ -1918,12 +2054,12 @@ function boothPunchBtn() {
     b = BOOTH.el.punchBtn;
   if (!b || !ses) return;
   b.textContent = ses.punchPick
-    ? '✂ TAP A BAR'
+    ? '✂ TAP A DOT'
     : ses.punchArm == null
-      ? '✂ PUNCH'
+      ? '✂ REDO A BAR'
       : Array.isArray(ses.punchArm)
-        ? '✂ LINE ARMED'
-        : '✂ BAR ' + (ses.punchArm + 1) + ' ARMED';
+        ? '✂ REDO THIS LINE'
+        : '✂ REDO BAR ' + (ses.punchArm + 1);
   b.classList.toggle('gold', !!(ses.punchPick || ses.punchArm != null));
   const dc = BOOTH.el.dots && BOOTH.el.dots[0] && BOOTH.el.dots[0].parentElement;
   if (dc) dc.classList.toggle('picking', !!ses.punchPick);
@@ -1936,7 +2072,7 @@ function boothPunchTap() {
     ses.punchArm = null;
     ses.punchPick = false;
   } else ses.punchPick = !ses.punchPick;
-  if (ses.punchPick && BOOTH.el.bub) BOOTH.el.bub.textContent = 'Tap a bar — or the line — darling.';
+  if (ses.punchPick && BOOTH.el.bub) BOOTH.el.bub.textContent = 'Which bar? Tap a dot at the top, or the words.';
   boothPunchBtn();
 }
 function boothPunchDot(i) {
@@ -1958,12 +2094,12 @@ function boothPunchLine() {
 }
 function boothGuideBtn() {
   const ses = BOOTH.ses;
-  if (BOOTH.el.guideBtn && ses) BOOTH.el.guideBtn.textContent = '🎧 GUIDE · ' + ['OFF', 'GHOST', 'FULL'][ses.guideLvl];
+  if (BOOTH.el.guideBtn && ses) BOOTH.el.guideBtn.textContent = '🎧 HOOK ' + ['OFF', 'SOFT', 'LOUD'][ses.guideLvl];
 }
 function boothFreeBtn() {
   const ses = BOOTH.ses;
   if (BOOTH.el.freeBtn && ses) {
-    BOOTH.el.freeBtn.textContent = 'FREE PASS · ' + (ses.freeOn ? 'ON' : 'OFF');
+    BOOTH.el.freeBtn.textContent = 'WORDS ' + (ses.freeOn ? 'OFF' : 'ON');
     BOOTH.el.freeBtn.classList.toggle('gold', ses.freeOn);
   }
 }
@@ -1973,7 +2109,7 @@ function boothShowLine(win) {
   ses.winShown = win;
   const L = ses.lines[win];
   if (ses.passFree) {
-    BOOTH.el.lyr.textContent = 'FREE PASS';
+    BOOTH.el.lyr.textContent = 'JUST SING';
     BOOTH.el.lyr.classList.add('free');
     BOOTH.el.next.textContent = '';
     return;
@@ -2011,7 +2147,7 @@ function boothLineEdit() {
     inp.className = 'booth-linein';
     inp.value = ses.lines[win].p;
     inp.maxLength = 60;
-    wrap.append(el('p', 'booth-bubble', 'Your line, your words.'), inp);
+    wrap.append(el('p', 'booth-bubble', 'Type your own line.'), inp);
     const back = () => {
       boothRollSheet();
       cancelAnimationFrame(BOOTH.raf || 0);
@@ -2048,7 +2184,6 @@ function boothVerdictShow() {
   const v = ses.verdict;
   BOOTH.el.verd.textContent = v ? v.tag : '';
   if (v && v.say && BOOTH.el.bub) BOOTH.el.bub.textContent = v.say;
-  if (BOOTH.el.recheck) BOOTH.el.recheck.style.display = ses.recheck ? '' : 'none';
   boothDrawPocket();
   boothTakeListDraw(); /* Phase 7: the roll sheet's take list follows every pass */
 }
@@ -2101,7 +2236,7 @@ function boothPitchStep(now) {
     const res = boothPitchWindow(boothMicSlice(t - len, t), sr),
       centre = t - len / 2,
       v = ses.tracker.push(res ? res.midi : null, centre);
-    if (v && centre >= ses.passStart) ses.pitchPts.push({ x: centre - ses.passStart, midi: v.midi, a: v.a });
+    if (v && centre >= ses.passStart) ses.pitchPts.push({ x: centre - ses.passStart, midi: v.midi, a: v.a, r: res ? res.midi : null });
   }
   if (ses.pitchPts.length > 6000) ses.pitchPts.splice(0, 2000);
   const dt = performance.now() - t1;
@@ -2278,11 +2413,11 @@ function boothTick() {
   if (BOOTH.el.chip)
     BOOTH.el.chip.textContent =
       ses.punchArm != null
-        ? '✂ ' + (Array.isArray(ses.punchArm) ? 'LINE' : 'BAR ' + (ses.punchArm + 1)) + ' ARMED'
+        ? '✂ ' + (Array.isArray(ses.punchArm) ? 'THIS LINE' : 'BAR ' + (ses.punchArm + 1))
         : ses.dir
-          ? 'DIRECTED · ' + BOOTH_DIRS[ses.dir]
+          ? 'TRY: ' + BOOTH_DIRS[ses.dir]
           : ses.passFree
-            ? 'FREE PASS'
+            ? 'NO WORDS'
             : '';
   boothDrawWave(now);
   if (BOOTH.el.mfill) BOOTH.el.mfill.style.width = Math.round(Math.min(1, boothMic.level) * 100) + '%';
@@ -2297,21 +2432,22 @@ const boothSel = ses =>
   ses.sel >= 0 && ses.takes[ses.sel] ? ses.sel : ses.bestIdx >= 0 ? ses.bestIdx : ses.takes.length - 1;
 function boothTagShort(t) {
   const names = {
-      pocket: '★ IN THE POCKET',
+      pocket: '★ ON THE BEAT',
       feel: 'LAID-BACK',
       rush: 'AHEAD',
       drag: 'BEHIND',
       loose: 'LOOSE',
-      clip: 'CLIPPED',
+      clip: 'TOO LOUD',
       missed: 'A BAR EMPTY',
-      nomeas: 'BY EAR',
-      shy: 'SHY',
+      nomeas: 'LONG NOTES',
+      shy: 'TOO SOFT',
       steady: 'STEADY',
-      calib: 'RULER OFF'
+      calib: 'LINED UP'
     },
     v = t.verdict;
-  let s = t.free ? 'FREE PASS' : v ? names[v.code] || '' : '';
+  let s = t.free ? 'JUST SUNG' : v ? names[v.code] || '' : '';
   if (v && v.medMs != null && (v.code === 'rush' || v.code === 'drag')) s += ' · ' + v.medMs + ' MS';
+  if (v && v.key && v.key.n >= 4) s += (s ? ' · ' : '') + (boothOffKey(v) ? 'OFF KEY' : v.key.ok / v.key.n >= 0.8 ? 'IN KEY' : 'NEARLY IN KEY');
   if (t.dir) s += ' · ' + BOOTH_DIRS[t.dir];
   return s;
 }
@@ -2494,16 +2630,11 @@ async function boothCompRender(ses) {
   out.getChannelData(0).set(boothCompAssemble(srcs, barN, preN, xf));
   return out;
 }
-/* HEAR THE COMP: the render, looped from the next loop boundary while the groove runs —
-   the session pad itself stays muted in the sequencer (boothMutePad), so nothing doubles */
-async function boothCompAudition() {
+/* play a loop-long take in step with the band: it comes in at once, at the place where the groove is now
+   (v2.138: a tapped take started from its beginning at any moment, so a good take sounded out of time). pre = the
+   lead-in kept at a raw take's head; lv = its level, since raw takes are not levelled yet */
+function boothPlayLoop(buf, pre, lv) {
   const ses = BOOTH.ses;
-  if (!ses || !ses.comp) return;
-  const buf = await boothCompRender(ses);
-  if (!buf) {
-    sgtSay('A take\u2019s audio is gone — the comp can\u2019t be built.');
-    return;
-  }
   if (BOOTH.audSrc) {
     try {
       BOOTH.audSrc.stop();
@@ -2512,20 +2643,37 @@ async function boothCompAudition() {
     }
     BOOTH.audSrc = null;
   }
-  const s = ctx.createBufferSource();
+  if (!S.playing) start();
+  const s = ctx.createBufferSource(),
+    g = G(lv || 1),
+    len = Math.min(ses.loopDur, buf.duration - pre);
   s.buffer = buf;
   s.loop = true;
-  s.connect(M.vox || ctx.destination);
-  let when = ctx.currentTime;
-  if (S.playing && S.nextT && sd() > 0) {
+  s.loopStart = pre;
+  s.loopEnd = pre + len;
+  s.connect(g).connect(M.vox || ctx.destination);
+  const when = ctx.currentTime + 0.03;
+  let at = 0;
+  if (S.nextT && sd() > 0) {
     const per = ses.loopBars * 16,
-      nxt = (Math.floor((S.vstep || 0) / per) + 1) * per,
-      at = S.nextT + (nxt - (S.vstep || 0)) * sd();
-    if (at > when) when = at;
+      t0 = S.nextT - ((S.vstep || 0) % per) * sd();
+    at = (((when - t0) % ses.loopDur) + ses.loopDur) % ses.loopDur;
   }
-  s.start(when);
+  s.start(when, pre + Math.min(at, len - 0.01));
   BOOTH.audSrc = s;
 }
+async function boothCompAudition() {
+  const ses = BOOTH.ses;
+  if (!ses || !ses.comp) return;
+  const buf = await boothCompRender(ses);
+  if (!buf) {
+    sgtSay('The sound of one take is gone. Pick another for that bar.');
+    return;
+  }
+  boothPlayLoop(buf, 0, boothTakeLv(ses.takes.find(q => q.id === ses.comp.map[0])));
+}
+const boothTakeLv = t =>
+  t && t.verdict && t.verdict.peakDb != null ? Math.max(0.5, Math.min(8, Math.pow(10, (-5 - t.verdict.peakDb) / 20))) : 1;
 /* the X-RAY strip on a take's comp row: the dealt guide's ghost (cream) and the take's frozen
    trace (gold, fading with its confidence) on one pitch scale shared by both. Display only —
    no numbers. A slice-1 take has no trace and draws no strip. */
@@ -2568,13 +2716,16 @@ function boothDrawXray(cv, t, ses) {
   g.stroke();
   g.lineWidth = 1.5;
   let px = -1,
-    py = 0;
+    py = 0,
+    gap = 0;
   for (let ci = 0; ci < 240; ci++) {
     const v = t.trace.m[ci];
     if (v < 0) {
-      px = -1;
+      /* LIGHT reads the pitch every 66 ms, a column is 33: an empty column or two is not a silence (it drew loose dots) */
+      if (++gap > 3) px = -1;
       continue;
     }
+    gap = 0;
     const x = ((ci + 0.5) / 240) * W,
       y = Y(v / 10);
     if (px >= 0) {
@@ -2599,11 +2750,11 @@ function boothCellTm(ses, b) {
   if (off) {
     if (med == null) return (off > 0 ? '\u2212' : '+') + Math.abs(off) + ' MS';
     const eff = med - off;
-    if (Math.abs(eff) <= 2) return '\u25cf ON BEAT';
+    if (Math.abs(eff) <= 10) return '\u25cf ON BEAT';
     return Math.abs(eff) + (eff > 0 ? ' MS LATE' : ' MS EARLY');
   }
   if (med == null) return '\u2014';
-  if (Math.abs(med) <= 10) return '\u25cf ON BEAT';
+  if (Math.abs(med) <= 30) return '\u25cf ON BEAT';
   return Math.abs(med) + (med > 0 ? ' MS LATE' : ' MS EARLY');
 }
 function boothDone() {
@@ -2635,6 +2786,7 @@ function boothDone() {
   cancelAnimationFrame(BOOTH.raf || 0);
   boothCompLoad(ses);
   ses.armBar = null;
+  ses.donePg = null;
   boothDoneSheet();
 }
 /* the DONE sheet is the COMP screen (§5.2): the bar map on top, the takes beneath on the
@@ -2658,10 +2810,12 @@ function boothDoneSheet() {
         'p',
         'booth-bubble',
         anyRub
-          ? 'The chords moved, darling — a bar rubs now. Punch it?'
+          ? 'The chords changed, and a bar rubs now. Tap it to sing it again.'
+          : ses.armBar != null
+            ? 'Bar ' + (ses.armBar + 1) + ': tap the take that sang it best.'
           : ses.takes.length
-            ? 'Pick the one a singer could learn from, darling.'
-            : 'No takes yet — roll first.'
+            ? 'Tap a take to hear it in the groove. Happy? KEEP IT.'
+            : 'No takes yet. Sing first.'
       )
     );
     if (ses.takes.length) {
@@ -2680,7 +2834,7 @@ function boothDoneSheet() {
           strip.append(seg);
         });
         wrap.append(strip);
-      } else wrap.append(el('p', 'booth-hint', 'Tap a bar, then a take.'));
+      } else if (ses.armBar == null) wrap.append(el('p', 'booth-hint', 'Mix takes: tap a bar, then the take that sang it best.'));
       const grid = el('div', 'booth-comp');
       for (let bar = 0; bar < ses.loopBars; bar++) {
         const t = ses.takes.find(q => q.id === ses.comp.map[bar]),
@@ -2722,7 +2876,7 @@ function boothDoneSheet() {
         wrap.append(
           row(
             btn('\u25c2 EARLIER', () => nudge(5)),
-            btn('✂ PUNCH', () => {
+            btn('✂ REDO', () => {
               ses.punchArm = nb;
               boothRollAgain();
             }),
@@ -2732,11 +2886,16 @@ function boothDoneSheet() {
       }
     }
     const list = el('div', 'booth-grow booth-takes');
+    /* v2.138 a page of takes at a time: the list ran off the screen from the third take on */
+    const PER = innerHeight >= 780 ? 4 : ses.armBar != null && ses.takes.length > 3 ? 2 : 3,
+      pages = Math.max(1, Math.ceil(ses.takes.length / PER)),
+      pg = Math.min(pages - 1, ses.donePg == null ? Math.floor(Math.max(0, boothSel(ses)) / PER) : ses.donePg);
     ses.takes.forEach((t, i) => {
+      if (Math.floor(i / PER) !== pg) return;
       const r = el('div', 'booth-trow' + (i === boothSel(ses) ? ' sel' : '')),
         top = el('div', 'booth-trow-top');
       top.append(
-        el('span', 'booth-tn', (t.ref ? 'REFERENCE · ' : '') + 'TAKE ' + t.n),
+        el('span', 'booth-tn', (t.ref ? '✓ ' : '') + 'TAKE ' + t.n),
         el('span', 'booth-ttag', boothTagShort(t))
       );
       const cv = el('canvas', 'booth-twave');
@@ -2791,7 +2950,7 @@ function boothDoneSheet() {
         boothDoneSheet();
       });
       star.classList.add('booth-star');
-      r.append(star);
+      top.insertBefore(star, top.lastChild);
       r.onclick = () => {
         if (ses.armBar != null) {
           if (t.punchBar != null && t.punchBar !== ses.armBar) {
@@ -2804,6 +2963,13 @@ function boothDoneSheet() {
           ses.armBar = ses.armBar + 1 < ses.loopBars ? ses.armBar + 1 : null;
           boothDoneSheet();
         } else {
+          /* v2.138 the take you tap is the take KEEP keeps (KEEP read the bar map, which stayed on the suggested take).
+             A mix of takes is only replaced when you tap the same take a second time */
+          if (t.punchBar == null && (boothCompIsUniform(ses) || ses.sel === i)) {
+            ses.comp.map = ses.comp.map.map(() => t.id);
+            ses.comp.off = {};
+            boothCompSave(ses);
+          } else if (t.punchBar == null) sgtSay('Your mix stays. Tap this take again to use it whole.');
           ses.sel = i;
           boothDoneSheet();
           boothAudition(t);
@@ -2812,14 +2978,24 @@ function boothDoneSheet() {
       list.append(r);
     });
     wrap.append(list);
+    if (pages > 1) {
+      const pr = row(
+        ...pagerBtns(pg, pages, n => {
+          ses.donePg = n;
+          boothDoneSheet();
+        })
+      );
+      pr.classList.add('booth-pager');
+      wrap.append(pr);
+    }
     if (ses.takes.length)
       wrap.append(
         row(
-          btn('\u25b6 HEAR THE COMP', () => boothCompAudition()),
-          btn(boothCompIsUniform(ses) ? '\u2713 KEEP AS REFERENCE' : '\u2713 KEEP THE COMP', () => boothKeep(), 'gold')
+          btn('\u25b6 HEAR IT', () => boothCompAudition()),
+          btn('\u2713 KEEP IT', () => boothKeep(), 'gold')
         ),
         row(
-          btn('\u21bb ROLL MORE', () => boothRollAgain()),
+          btn('● SING MORE', () => boothRollAgain()),
           btn('CLOSE', () => {
             boothClosed();
             closeSheet();
@@ -2828,7 +3004,7 @@ function boothDoneSheet() {
       );
     else
       wrap.append(
-        row(btn('↻ ROLL', () => boothRollAgain(), 'gold')),
+        row(btn('● SING', () => boothRollAgain(), 'gold')),
         row(
           btn('CLOSE', () => {
             boothClosed();
@@ -2844,6 +3020,14 @@ async function boothTakeMetaPut(t) {
   if (buf) boothTakePut(t, buf);
 }
 async function boothAudition(t) {
+  const buf = t.buf || (await boothTakeBuf(t.id));
+  if (!buf || !BOOTH.ses) return;
+  t.buf = buf;
+  boothPlayLoop(buf, BOOTH_CFG.prerollMs / 1000, boothTakeLv(t));
+}
+function boothRollAgain() {
+  const ses = BOOTH.ses;
+  if (!ses) return;
   if (BOOTH.audSrc) {
     try {
       BOOTH.audSrc.stop();
@@ -2852,18 +3036,7 @@ async function boothAudition(t) {
     }
     BOOTH.audSrc = null;
   }
-  const buf = t.buf || (await boothTakeBuf(t.id));
-  if (!buf) return;
-  t.buf = buf;
-  const s = ctx.createBufferSource();
-  s.buffer = buf;
-  s.connect(M.vox || ctx.destination);
-  s.start();
-  BOOTH.audSrc = s;
-}
-function boothRollAgain() {
-  const ses = BOOTH.ses;
-  if (!ses) return;
+  if (!S.playing) start();
   ses.state = 'count';
   ses.verdict = null;
   boothRollSheet();
@@ -2889,12 +3062,19 @@ async function boothKeep() {
     if (!t) return;
     const buf = t.buf || (await boothTakeBuf(t.id));
     if (!buf) {
-      sgtSay('That take\u2019s audio is gone — pick another.');
+      sgtSay('The sound of that take is gone. Pick another.');
       return;
     }
-    let out = buf;
+    /* v2.138 the lead-in kept at a take's head goes off first: every kept take came in 30 ms late */
+    const pre = Math.round((BOOTH_CFG.prerollMs / 1000) * buf.sampleRate),
+      raw1 = ctx.createBuffer(1, Math.max(1, buf.length - pre), buf.sampleRate),
+      d1 = raw1.getChannelData(0),
+      f1 = Math.round(buf.sampleRate * 0.004);
+    d1.set(buf.getChannelData(0).subarray(pre));
+    for (let i = 0; i < f1 && i < d1.length; i++) d1[i] *= i / f1;
+    let out = raw1;
     try {
-      out = (await studioVox(buf)).buf || buf;
+      out = (await studioVox(raw1)).buf || raw1;
     } catch (e) {
       quiet(e);
     }
@@ -2910,16 +3090,16 @@ async function boothKeep() {
       comp.ref = false;
       boothCompSave(ses);
     }
-    singPut(ses.pad, out, 'REFERENCE TAKE ' + t.n);
+    singPut(ses.pad, out, 'MY TAKE ' + t.n);
     if (S.vox[ses.pad]) S.vox[ses.pad].ref = true;
     boothClosed();
     closeSheet();
-    sgtSay('That\u2019s the reference — a singer can learn the song from that take.');
+    sgtSay('You\u2019re in the groove. Tap ✎ EDIT to pick a sound for your voice.');
     return;
   }
   const raw = await boothCompRender(ses);
   if (!raw) {
-    sgtSay('A take\u2019s audio is gone — the comp can\u2019t be built.');
+    sgtSay('The sound of one take is gone. Pick another for that bar.');
     return;
   }
   let out = raw;
@@ -2943,7 +3123,7 @@ async function boothKeep() {
       comp.ref = false;
       boothCompSave(ses);
     }
-    singPut(ses.pad, out, 'REFERENCE TAKE ' + t.n);
+    singPut(ses.pad, out, 'MY TAKE ' + t.n);
   } else {
     for (const q of ses.takes)
       if (q.ref) {
@@ -2952,19 +3132,20 @@ async function boothKeep() {
       }
     comp.ref = true;
     boothCompSave(ses);
-    singPut(ses.pad, out, 'REFERENCE COMP');
+    singPut(ses.pad, out, 'MY BEST BARS');
   }
   if (S.vox[ses.pad]) S.vox[ses.pad].ref = true;
   boothClosed();
   closeSheet();
-  sgtSay('That\u2019s the reference — a singer can learn the song from that.');
+  sgtSay('You\u2019re in the groove. Tap ✎ EDIT to pick a sound for your voice.');
 }
 
 /* ================= entry + exit ================= */
-async function boothOpen() {
+async function boothOpen(pad) {
   ensureAudio();
   BOOTH.open = true;
-  BOOTH.pad = singPad();
+  BOOTH.pad = pad != null ? pad : singPad();
+  S.voxQuick = null;
   try {
     S.singPad = BOOTH.pad;
   } catch (e) {
@@ -3039,7 +3220,7 @@ if (navigator.mediaDevices && navigator.mediaDevices.addEventListener)
       if (BOOTH.open && BOOTH.view === 'gate') {
         BOOTH.gateState = 'idle';
         BOOTH.gateTiles = null;
-        BOOTH.gateMsg = 'The setup changed, darling — check again.';
+        BOOTH.gateMsg = 'Your headphones or mic changed. Check again.';
         boothGateSheet();
       }
     }

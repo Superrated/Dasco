@@ -740,7 +740,7 @@ const VOX_TIPS_PAGES = [
       "Don't cover the mic: it's at the bottom of the phone.",
       'Headphones ON: you hear the groove, and the band does not leak in.',
       'Sing out like on stage. A shy voice sounds thin on a phone.',
-      'Do three takes, keep the best. AGAIN costs nothing.'
+      'Do three takes, keep the best. Another round costs nothing.'
     ]
   ],
   [
@@ -757,11 +757,11 @@ const VOX_TIPS_PAGES = [
   [
     'THE 3 STEPS',
     [
-      '1  GET: tap REC and sing 2 bars, or load a FILE, or pick from LIBRARY.',
-      '2  STYLE: tap one sound card. It plays straight away.',
-      '   FINE TUNE: tuning, pitch, echo, space, start and end.',
-      '3  WHEN: where it sings in the song. AUTO is fine.',
-      'Four VOCAL pads: one for the hook line, one for a shout, one for the break...'
+      '1  SING: the groove loops, every round is a take. Keep the best one.',
+      '2  SOUND: tap a sound card. It plays straight away.',
+      '   FINE TUNE: tuning, pitch, timing, echo, space.',
+      '3  IN THE SONG: where it sings. AUTO is fine.',
+      'You can have four vocals: a hook line, a shout, one for the break...'
     ]
   ]
 ];
@@ -2050,8 +2050,8 @@ function voxTipsSheet(i, pg) {
 }
 /* Sgt. Groove's walk: the next step after each one, only the first few times (dd_voxguide counts) */
 const VOX_GUIDE = {
-  got: 'Nice take! Next step: tap STYLE and pick a sound card. Try TUNED or DIVA first.',
-  styled: 'Sounds good. Last step: WHEN picks where it sings in the song. AUTO already does a fine job.'
+  got: 'It\u2019s in. Next: tap SOUND and pick a card. Try TUNED or DIVA first.',
+  styled: 'Sounds good. Last step: IN THE SONG picks where it sings. AUTO already does a fine job.'
 };
 let voxTipN = 0;
 function voxGuideSay(what) {
@@ -2078,6 +2078,8 @@ function voxSheet(i, tab) {
   const v = S.vox[i];
   S.voxTab = tab || S.voxTab || (v.buf ? 'style' : 'get');
   if (!v.buf && S.voxTab !== 'get') S.voxTab = 'get';
+  /* v2.138 the simple recorder shows only when you came for it (NO HEADPHONES, on the SING screen); FILE is just files */
+  const quick = S.voxQuick === i;
   sheet(b => {
     const T = S.voxTab,
       go = t => {
@@ -2099,16 +2101,21 @@ function voxSheet(i, tab) {
       k => go(k),
       { disabled: k => k !== 'get' && !v.buf }
     );
-    b.append(el('h2', '', 'VOCAL ' + (i + 1) + (v.name ? ' · ' + v.name.toUpperCase().slice(0, 16) : '')), tabs);
+    b.append(
+      el('h2', '', v.buf ? (v.name || 'VOCAL ' + (i + 1)).toUpperCase().slice(0, 18) : quick ? 'NO HEADPHONES' : 'LOAD A VOCAL')
+    );
+    if (v.buf) b.append(tabs);
     if (T === 'get') {
       const st = el(
         'p',
         '',
         v.buf
           ? S.voxJust === i
-            ? 'Got it! You hear it in the groove. Not happy? Tap AGAIN.'
-            : 'Loaded, ' + v.buf.duration.toFixed(1) + ' s. Trimmed and set to the right loudness for you.'
-          : 'Tap REC. Four clicks and your starting note (low and high), then sing for 2 bars.'
+            ? 'You hear it in the groove. Not happy? Sing it again.'
+            : v.buf.duration.toFixed(1) + ' s, trimmed and set to the right loudness.'
+          : quick
+            ? 'Tap REC: four clicks and your start note, then sing 2 bars. The band stays quiet, the ball shows the beat.'
+            : 'A song, a voice memo or a video: only the sound is used.'
       );
       const got = (t, name, rec, noSave) => {
         v.buf = autoLoud(t);
@@ -2131,7 +2138,14 @@ function voxSheet(i, tab) {
           } catch (e) {
             quiet(e);
           }
-        if (rec && !S.playing) start();
+        if (rec) {
+          /* the engine is rebuilt a moment after the mic closes, which stops the groove: start it again then (v2.138, like singPut) */
+          const go = () => {
+            if (!micRec && !S.playing && v.buf) start();
+          };
+          go();
+          setTimeout(go, 700);
+        }
         else playVox(i, ctx.currentTime + 0.05);
         if (!rec) voxGuideSay('got');
         refresh();
@@ -2183,7 +2197,10 @@ function voxSheet(i, tab) {
             rb.classList.add('rec');
             /* v1.315 TAKES: keep singing over the loop, up to 3 passes; STOP when you have a good one. Every pass is a take,
                the fullest one plays first, and TAKE 1 / 2 / 3 under REC let you hear and pick the others */
-            await voxGuided(
+            /* no headphones here: the band always stays quiet, whatever an older switch says */
+            const ph0 = S.voxPhones;
+            S.voxPhones = false;
+            const run = voxGuided(
               st,
               ball,
               (buf, cancelled, segs) => {
@@ -2217,8 +2234,8 @@ function voxSheet(i, tab) {
                   return;
                 }
                 const nm =
-                  'Recording ' +
-                  new Date().toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+                  'My take ' +
+                  new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 /* v1.137 STUDIO: every take is cleaned up like a studio vocal; Sgt. Groove says what he heard */
                 st.textContent = 'Studio cleanup...';
                 Promise.all(T.map(x => studioVox(x.t, x.pk).catch(() => ({ buf: x.t, info: null }))))
@@ -2237,6 +2254,8 @@ function voxSheet(i, tab) {
               2,
               3
             );
+            S.voxPhones = ph0;
+            await run;
           } catch (e) {
             S.micBlocked = true;
             voxSheet(i, 'get');
@@ -2246,20 +2265,6 @@ function voxSheet(i, tab) {
         'gold'
       );
       rb.classList.add('vrec');
-      const hb = btn(S.voxPhones ? '🎧 HEADPHONES: ON' : '🎧 HEADPHONES: OFF', () => {
-        S.voxPhones = !S.voxPhones;
-        try {
-          localStorage.setItem('dd_phones', S.voxPhones ? '1' : '');
-        } catch (e) {
-          quiet(e);
-        }
-        hb.textContent = S.voxPhones ? '🎧 HEADPHONES: ON' : '🎧 HEADPHONES: OFF';
-        hb.classList.toggle('on', !!S.voxPhones);
-        st.textContent = S.voxPhones
-          ? 'With headphones the band plays along while you sing.'
-          : 'Without headphones the band stays quiet while you sing. The ball shows the beat.';
-      });
-      if (S.voxPhones) hb.classList.add('on');
       const mb = btn(MIC_NAME[micMode()], () => {
         const nx = MIC_MODES[(MIC_MODES.indexOf(micMode()) + 1) % MIC_MODES.length];
         try {
@@ -2289,24 +2294,22 @@ function voxSheet(i, tab) {
               )
             )
           : null;
-      b.append(
-        st,
-        row(rb, hb, mb),
-        ...(tk ? [tk] : []),
-        ball,
-        el('p', 'vlab', 'OTHER WAYS'),
-        row(
-          ...(S.micBlocked ? [mkIn('CAMERA', true, 'vxRec')] : []),
-          mkIn('FILE', false, 'vxFile'),
-          btn('LIBRARY', () => voxLibPick(i)),
-          btn('💡 TIPS', () => voxTipsSheet(i))
-        )
-      );
-      /* v1.141 no take yet: Sgt. Groove gives one recording tip each time (a new one every visit) */
-      if (!v.buf) voxGuideSay('tip');
+      /* v2.138 one screen, one job: record without headphones, OR load a file, OR look after the vocal you have */
+      const files = [mkIn('📂 FILE', false, 'vxFile'), btn('LIBRARY', () => voxLibPick(i))];
+      if (quick) b.append(st, row(rb, mb), ...(tk ? [tk] : []), ball, row(btn('💡 TIPS', () => voxTipsSheet(i)), ...(S.micBlocked ? [mkIn('CAMERA', true, 'vxRec')] : [])));
+      else if (!v.buf) b.append(st, row(...files));
+      if (v.buf && !quick) b.append(st, ...(tk ? [tk] : []));
       if (v.buf)
         b.append(
           row(
+            ...(quick
+              ? []
+              : [
+                  btn('🎙 SING AGAIN', () => {
+                    closeSheet();
+                    boothOpen(i);
+                  })
+                ]),
             btn('✂ TRIM', () => voxTrimSheet(i)),
             btn('CLEAR', () => {
               if (S.voxManual) S.voxManual[i] = false;
@@ -2317,11 +2320,14 @@ function voxSheet(i, tab) {
               v.bufT = null;
               v.name = null;
               refresh();
-              voxSheet(i, 'get');
-            }),
-            btn('★ PLAN', () => voxPlans(i), 'gold')
-          )
+              if (quick) voxSheet(i, 'get');
+              else closeSheet();
+            })
+          ),
+          ...(quick ? [] : [el('p', 'vlab', 'SWAP IT FOR'), row(...files)])
         );
+      /* v1.141 no take yet: Sgt. Groove gives one recording tip each time (a new one every visit) */
+      if (!v.buf && quick) voxGuideSay('tip');
     } else if (T === 'style') {
       /* v1.140 STYLE is 8 big sound cards, one tap each. FINE TUNE holds only TUNING, PITCH, TIMING, ECHO, SPACE and the start and end (TRIM) */
       const fine = !!S.voxMore;
@@ -2445,9 +2451,13 @@ function voxSheet(i, tab) {
           }
         );
       const R = VOX_ROLES.find(r => r[0] === cur) || VOX_ROLES[0];
-      b.append(g, el('p', 'vlab', (auto ? 'AUTO picks ' + R[1] + ': ' : R[1] + ': ') + R[2] + '.'));
+      b.append(
+        g,
+        el('p', 'vlab', (auto ? 'AUTO picks ' + R[1] + ': ' : R[1] + ': ') + R[2] + '.'),
+        row(btn('★ ONE-TAP PLANS', () => voxPlans(i)))
+      );
     }
-    b.append(row(btn('▶', play), btn('DONE', closeSheet, 'gold')));
+    b.append(row(...(v.buf ? [btn('▶ HEAR IT', play)] : []), btn('DONE', closeSheet, 'gold')));
   });
 }
 /* record the performance: REC captures the sound as a WAV file (the clean, uncompressed sound after the master limiter)

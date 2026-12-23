@@ -874,7 +874,7 @@ function tnSetup(x) {
      verse-vocal B item (vlsong/voxfloor) plays them too — its question is about the take. */
   S.voxSilent = x.kind !== 'bigmic' && x.kind !== 'voxfloor' && !(x.kind === 'vlsong' && x.variant === 'voxfloor');
   if ((x.kind === 'bigmic' || x.kind === 'voxfloor' || (x.kind === 'vlsong' && x.variant === 'voxfloor')) && !S.vox.some(q => q.buf))
-    sgtSay('No vocal yet — record a take on a pad (THE BOOTH or SING), then come back to this one.');
+    sgtSay('No vocal yet — record a take on a pad (SING), then come back to this one.');
   if (x.kind === 'vlsong' || x.kind === 'vlghost') {
     /* STAGE 1 B LAYERS: the verse pair is dealt on this side's groove BEFORE the snapshot,
        so the cached groove carries it and every open deals the same pair; the fragment's

@@ -1384,6 +1384,9 @@ window.__boothMic=(mode)=>{
   const dest=ctx.createMediaStreamDestination();
   const g=ctx.createGain();g.gain.value=1;g.connect(dest);
   window.__boothBus=g;
+  /* a real mic is never pure digital silence: a whisper of room noise */
+  {const nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()-.5)*2e-4;
+    const ns=ctx.createBufferSource();ns.buffer=nb;ns.loop=true;ns.connect(g);ns.start()}
   if(mode==='tone'){
     const o=ctx.createOscillator();o.frequency.value=220;const og=ctx.createGain();og.gain.value=0;
     o.connect(og);og.connect(g);o.start();
@@ -1410,20 +1413,20 @@ async def booth_range_check_hears_and_yields(b, url):
       osc.connect(og);og.connect(window.__boothBus);osc.start();
       localStorage.removeItem('dd_boothgate');localStorage.removeItem('dd_boothrange');BOOTH.gate=null;BOOTH.range=null;
       goStep(WALK.indexOf('vox'));refreshWalk();await w(150);
-      [...document.querySelectorAll('#wcards .wcard')].find(c=>c.textContent.includes('THE BOOTH')).click();
+      [...document.querySelectorAll('#wcards .wcard')].find(c=>c.textContent.includes('🎙 SING')).click();
       await w(500);
       const o={}, btns=()=>[...document.querySelectorAll('#box button')], bub=()=>document.querySelector('.booth-bubble').textContent;
-      btns().find(x=>x.textContent.includes('RANGE CHECK')).click();
+      btns().find(x=>x.textContent.includes('MY RANGE')).click();
       await w(300);
-      o.stopBtn=btns().some(x=>x.textContent.includes('STOP RANGE'));
+      o.stopBtn=btns().some(x=>x.textContent.includes('■ STOP'));
       for(let i=0;i<80&&!/highest/.test(BOOTH.rangeMsg||'');i++)await w(100);
       osc.frequency.value=400;
       for(let i=0;i<80&&BOOTH.rangeRun;i++)await w(100);
       o.range=BOOTH.range; o.bub=bub();
       /* cancel: start a range check, then run the gate check over it */
-      btns().find(x=>x.textContent.includes('RANGE')).click();
+      btns().find(x=>x.textContent.includes('♪')).click();
       await w(600);
-      btns().find(x=>x.textContent.includes('RUN THE CHECK')).click();
+      btns().find(x=>x.textContent.includes('▶ CHECK')).click();
       o.rrAfterRun=BOOTH.rangeRun;
       for(let i=0;i<100&&BOOTH.gateState!=='pass';i++)await w(200);
       await w(500);
@@ -1432,7 +1435,7 @@ async def booth_range_check_hears_and_yields(b, url):
     check(r['stopBtn'], f"the range button reads STOP while it runs: {r}")
     rg = r['range']
     check(rg and 47 <= rg['lo'] <= 53 and 64 <= rg['hi'] <= 70, f"150 Hz then 400 Hz kept as the range: {r}")
-    check('Range kept' in r['bub'], f"the result line is shown: {r['bub']}")
+    check('Got it' in r['bub'], f"the result line is shown: {r['bub']}")
     check(r['rrAfterRun'] is None, f"RUN THE CHECK cancels the range check: {r}")
     check(r['state'] == 'pass' and 'comfy' not in r['passBub'], f"the pass screen does not wear the range prompt: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -1475,6 +1478,71 @@ async def booth_hears_high_and_low_voice(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def vocal_sounds_follow_the_melody(b, url):
+    """v2.138: HARMONY, DIVA and TO HOOK move note by note (only the last entry of their plan was kept: the whole take moved by one
+    amount), for a chest voice and for a head voice above C5; the choir reads a head voice in its own octave."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{ensureAudio();latWatch.off=true;S.key=0;S.scale='ionian';applyScale();stop();S._hkPc=new Array(12).fill(0).map((_,k)=>[0,4,7,9].includes(k)?9:0);
+      const sr=ctx.sampleRate,mk=N=>{const b=ctx.createBuffer(1,sr*N.length*.7,sr),d=b.getChannelData(0);N.forEach((m,k)=>{let ph=0;for(let i=0;i<sr*.66;i++){ph+=2*Math.PI*440*2**((m-69)/12)/sr;const e=Math.min(1,i/900,(sr*.66-i)/2000);d[Math.round(k*.7*sr)+i]=e*(.2*Math.sin(ph)+.1*Math.sin(2*ph)+.05*Math.sin(3*ph))}});return b},
+        rd=b=>{const f=voxPitch(b,1400,true);return n=>Array.from({length:n},(_,k)=>{const v=f.slice(k*70+15,k*70+55).filter(Boolean).sort((a,c)=>a-c);return v.length?Math.round(10*hzMidi(v[v.length>>1]))/10:null})},
+        wait=async g=>{for(let i=0;i<300;i++){const x=g();if(x)return x;await new Promise(q=>setTimeout(q,60))}};
+      const o={};for(const [nm,N] of [['chest',[48,52,55,50,57]],['head',[72,76,79,74,77]]]){const v={buf:mk(N),tune:0};
+        for(const m of ['harm','diva','hook'])o[nm+m]=rd(await wait(()=>voxSSMode(v,m)))(5);
+        o[nm+'held']=choirPlans(v,[0,0]).map(p=>p.length)}
+      o.f0=rd({sampleRate:sr,getChannelData:mk([72,81]).getChannelData.bind(mk([72,81]))})(2);
+      const f=voxF0(mk([72,81]));o.head=[f[30],f[100]].map(x=>Math.round(hzMidi(x)));
+      return o}''')
+    want = {'harm': [4, 3, 4, 3, 3], 'diva': [5, 5, 5, 5, 5]}
+    for nm, N in (('chest', [48, 52, 55, 50, 57]), ('head', [72, 76, 79, 74, 77])):
+        up = {'chest': {'harm': [52, 55, 59, 53, 60], 'diva': [53, 57, 60, 55, 62]}, 'head': {'harm': [76, 79, 83, 77, 81], 'diva': [77, 81, 84, 79, 83]}}[nm]
+        for m in ('harm', 'diva'):
+            check(all(g is not None and abs(g - w) <= 0.4 for g, w in zip(r[nm + m], up[m])), f"{nm} {m} follows note by note: {r[nm + m]} wanted {up[m]}")
+        check(all(g is not None and min(abs((g - p + 6) % 12 - 6) for p in (0, 4, 7, 9)) <= 0.4 for g in r[nm + 'hook']), f"{nm} TO HOOK lands on hook notes: {r[nm + 'hook']}")
+    check(r['head'] == [72, 81], f"a head voice is read in its own octave: {r['head']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def vocal_takes_land_where_you_sang(b, url):
+    """v2.138: the take you tap is the one KEEP keeps, without the 30 ms lead-in that made it late; a tapped take plays in step with
+    the band; three takes late by the same amount are lined up; the melody line comes to the voice's octave; a quick hook is timed
+    against its own notes; off-key singing is told; a take stopped halfway is not the suggestion; FILE shows no recorder."""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      ''' + BOOTH_MIC + '''
+      __boothMic('silent');latWatch.off=true;goStep(WALK.indexOf('vox'));refreshWalk();await w(100);
+      const btns=()=>[...document.querySelectorAll('#box button,#box label')].filter(x=>x.offsetParent).map(x=>x.textContent);
+      [...document.querySelectorAll('#wcards .wcard')].find(c=>c.textContent.includes('FILE')).click();await w(150);o.file=btns();closeSheet();
+      S.bpm=120;await boothMicOpen(null);BOOTH.gate={fp:boothFp(),L:100,est:true,bleedDb:0,at:1};boothStoreGate();boothOpen();
+      for(let i=0;i<50&&!BOOTH.ses;i++)await w(100);const ses=BOOTH.ses;cancelAnimationFrame(BOOTH.raf);
+      const sr=ctx.sampleRate,LD=ses.loopDur;ses.ghost=[0,3,4,7,8,16,19,20,32,35,36,48,51,52].map(s=>({step:s,midi:81,len:1}));
+      const T=(late,n)=>{const b=ctx.createBuffer(1,Math.round((LD+.03)*sr),sr),d=b.getChannelData(0);ses.ghost.forEach(g=>{const a=Math.round((g.step*.125+late+.03)*sr);for(let i=0;i<sr*.09;i++)if(a+i<d.length)d[a+i]+=.4*Math.sin(2*Math.PI*n*i/sr)*Math.min(1,i/60,(sr*.09-i)/200)});return b};
+      const mkT=(n,late)=>{const b=T(late,220+n*40),m=boothMeasure(b,ses),t=boothTakeRec(ses,n,b,new Array(480).fill(0),{...boothJudge({...m,n},{}),medMs:Math.round(m.medMs),pocket:m.stats.pocket,perBar:{}},null);t.id='t'+n;return t};
+      ses.takes=[mkT(1,.0),mkT(2,.0),mkT(3,.0)];o.fast=ses.takes[0].verdict.code;
+      const half=mkT(4,0);half.verdict.code='missed';half.verdict.pocket=1;half.verdict.medMs=0;ses.takes.push(half);boothBest(ses);o.best=ses.bestIdx;
+      ses.takes.pop();const L=[mkT(1,.07),mkT(2,.07),mkT(3,.07)];o.lateCode=L[0].verdict.code;ses.takes=L;boothLineUp(ses,70);
+      o.lined=L.map(t=>[t.verdict.code,Math.abs(t.verdict.medMs)<=20]);o.L=BOOTH.gate.L;
+      ses.gOct=0;ses.pitchPts=ses.ghost.flatMap(g=>[0,.03,.06].map(k=>({x:g.step*.125+k,r:57,midi:57,a:1})));boothFollowOctave(ses);o.oct=ses.gOct;
+      BOOTH.range={lo:45,hi:62};o.ro=boothGuideOctave([{midi:76},{midi:81},{midi:84}]);BOOTH.range=null;
+      S.key=0;S.scale='ionian';applyScale();const P=a=>a.flatMap((m,k)=>[0,.05,.1].map(q=>({x:k*.4+q,r:m})));o.key=[boothInKey(P([60,62,64,65,67])),boothInKey(P([60.5,62.5,63.4,66.5,67.5]))];
+      ses.takes=[mkT(1,0),mkT(2,0),mkT(3,0)];ses.comp=null;S.boothComp=null;boothDone();await w(150);o.scroll=[document.querySelector('.booth-wrap').scrollHeight,document.querySelector('.booth-wrap').clientHeight];
+      let st=null;const os=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(t,off){if(this.loop&&this.loopStart>0&&this.buffer===ses.takes[1].buf){const per=ses.loopBars*16;st=[t,off-.03,(((t-(S.nextT-(S.vstep%per)*sd()))%LD)+LD)%LD]}return os.apply(this,arguments)};
+      if(!S.playing)start();await w(700);document.querySelectorAll('.booth-trow')[1].click();for(let i=0;i<20&&!st;i++)await w(50);o.step=st&&Math.abs(st[1]-st[2]);
+      const pad=BOOTH.pad;await boothKeep();AudioBufferSourceNode.prototype.start=os;const v=S.vox[pad];o.kept=v.name;const d=v.buf.getChannelData(0);let i0=0;while(i0<d.length&&Math.abs(d[i0])<.03)i0++;o.first=i0/sr;o.len=v.buf.duration-LD;
+      voxSheet(pad,'get');await w(120);o.take=btns();S.voxQuick=pad;voxSheet(pad,'get');await w(120);o.quick=btns();closeSheet();
+      return o}''')
+    check(not any('REC' in x for x in r['file']) and any('FILE' in x for x in r['file']) and any('LIBRARY' in x for x in r['file']), f"FILE is files and the library: {r['file']}")
+    check(r['fast'] == 'pocket' and r['lateCode'] == 'drag', f"a quick hook is timed on its own notes: {r['fast']} {r['lateCode']}")
+    check(r['best'] == 0, f"a half take is not the suggestion: {r['best']}")
+    check(all(c == 'pocket' and m for c, m in r['lined']) and r['L'] == 170, f"late by the same amount = lined up, and learned: {r['lined']} {r['L']}")
+    check(r['oct'] == -24 and r['ro'] == -24, f"the line comes to the voice: {r['oct']} {r['ro']}")
+    check(r['key'][0]['ok'] == 5 and r['key'][1]['ok'] <= 1, f"in key and off key told apart: {r['key']}")
+    check(r['scroll'][0] <= r['scroll'][1] + 2, f"the takes fit: {r['scroll']}")
+    check(r['step'] is not None and r['step'] < 0.03, f"a tapped take plays in step with the band: {r['step']}")
+    check(r['kept'] == 'MY TAKE 2' and r['first'] < 0.02 and abs(r['len']) < 0.02, f"the tapped take is kept, on time: {r['kept']} {r['first']} {r['len']}")
+    check(any('SING AGAIN' in x for x in r['take']) and not any('REC' in x for x in r['take']) and any('AGAIN' in x for x in r['quick']), f"one recorder per screen: {r['take']} / {r['quick']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def booth_gate_passes_and_remembers(b, url):
     """THE BOOTH slice 1: the VOCALS step is the cleaned surface (booth hero, FILE/DIG pair, no wizard, no hint lines);
     a silent room passes the gate (bleed + lag from one probe), the pass is remembered per route, re-entry skips
@@ -1490,28 +1558,28 @@ async def booth_gate_passes_and_remembers(b, url):
       goStep(WALK.indexOf('vox'));refreshWalk();await w(150);
       const cards=[...document.querySelectorAll('#wcards .wcard')].map(c=>c.querySelector('b').textContent);
       const o={cards,hints:document.querySelectorAll('#wcards .whint').length};
-      [...document.querySelectorAll('#wcards .wcard')].find(c=>c.textContent.includes('THE BOOTH')).click();
+      [...document.querySelectorAll('#wcards .wcard')].find(c=>c.textContent.includes('🎙 SING')).click();
       await w(500);
       o.gateWords=document.querySelector('#box').textContent.trim().split(/\\s+/).length;
       o.micRow=document.querySelector('#box').textContent.includes('USB MIC');
-      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('RUN THE CHECK')).click();
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('▶ CHECK')).click();
       for(let i=0;i<100&&BOOTH.gateState!=='pass';i++)await w(200);
       o.state=BOOTH.gateState;
       const bt=document.querySelector('#box').textContent;
       o.tiles=bt.includes('HEADPHONES')&&bt.includes('DELAY');
       o.stored=JSON.parse(localStorage.getItem('dd_boothgate')||'null');
-      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('ROLL THE BOOTH')).click();
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('START SINGING')).click();
       await w(600);
       o.rolling=BOOTH.view==='roll'&&!!BOOTH.ses&&S.playing&&!!boothMic.stream;
       o.ducked=M.out.gain.value<0.9;
-      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('DONE')).click();
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('MY TAKES')).click();
       await w(200);
       o.done=document.querySelector('#box').textContent.includes('No takes yet');
       [...document.querySelectorAll('#box button')].find(x=>x.textContent.trim()==='CLOSE').click();
       await w(300);
       o.closed=!BOOTH.open&&!boothMic.stream&&Math.abs(M.out.gain.value-1)<0.35;
       return o}''')
-    check(r['cards'][0].startswith('🎙 THE BOOTH') and not any('WIZARD' in c for c in r['cards']), f"the booth hero leads, the wizard left the first screen: {r['cards']}")
+    check(r['cards'][0].startswith('🎙 SING') and not any('WIZARD' in c for c in r['cards']), f"the booth hero leads, the wizard left the first screen: {r['cards']}")
     check(r['hints'] == 0, f"no hint third-lines on the vocals cards: {r['hints']}")
     check(r['gateWords'] <= 28, f"the gate stays on its word diet: {r['gateWords']}")
     check(r['micRow'], 'the mic picker names the chosen mic')
@@ -1538,11 +1606,11 @@ async def booth_gate_bleed_fails_and_bt_steers(b, url):
           og.gain.setValueAtTime(0.5,t+0.15);og.gain.setValueAtTime(0.5,t+0.19);og.gain.setValueAtTime(0,t+0.2);o.stop(t+0.22);}};
       localStorage.removeItem('dd_boothgate');BOOTH.gate=null;
       boothOpen();await w(500);
-      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('RUN THE CHECK')).click();
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('▶ CHECK')).click();
       for(let i=0;i<100&&BOOTH.gateState!=='fail';i++)await w(200);
       const o={state:BOOTH.gateState,gateStored:!!BOOTH.gate,
-        line:document.querySelector('#box').textContent.includes('NOT SEALED'),
-        rollOffered:document.querySelector('#box').textContent.includes('ROLL THE BOOTH')};
+        line:document.querySelector('#box').textContent.includes('HEADPHONES NOT HEARD'),
+        rollOffered:document.querySelector('#box').textContent.includes('START SINGING')};
       boothMic.rateHz=8000;await boothRunCheck();o.narrow=BOOTH.gateState;
       boothMic.rateHz=0;
       const devs=[{deviceId:'fakemic',kind:'audioinput',label:'USB Mic'},{deviceId:'btmic',kind:'audioinput',label:'AirPods Bluetooth'}];
@@ -1591,10 +1659,10 @@ async def booth_rolling_takes_and_reference(b, url):
       const atDead=BOOTH.ses.takes.length;
       for(let i=0;i<150&&BOOTH.ses&&BOOTH.ses.verdict===deadObj;i++)await w(200);
       o.deadNotSaved=BOOTH.ses.takes.length===atDead;
-      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('DONE')).click();
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('MY TAKES')).click();
       await w(300);
       o.rows=document.querySelectorAll('#box .booth-trow').length;
-      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('KEEP AS REFERENCE')).click();
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('KEEP IT')).click();
       for(let i=0;i<50&&!(S.vox[o.pad]&&S.vox[o.pad].buf);i++)await w(200);
       const v=S.vox[o.pad];
       o.kept={buf:!!v.buf,name:v.name,ref:!!v.ref};
@@ -1605,7 +1673,7 @@ async def booth_rolling_takes_and_reference(b, url):
     check(r['takes'] >= 1 and r['rec'] and r['rec']['v'] and r['rec']['peaks'] == 480 and r['rec']['hasDir'] and r['rec']['slot'] == 'lead', f"a pass became a take with verdict, peaks and the full record: {r}")
     check(r['dead'] and r['deadNotSaved'], 'a silent pass is a dead take: Lola says again, nothing is saved')
     check(r['rows'] >= 1, f"the takes are listed on the DONE screen: {r['rows']}")
-    check(r['kept']['buf'] and r['kept']['name'].startswith('REFERENCE') and r['kept']['ref'], f"KEEP lands the reference on the pad: {r['kept']}")
+    check(r['kept']['buf'] and r['kept']['name'].startswith('MY TAKE') and r['kept']['ref'], f"KEEP lands the reference on the pad: {r['kept']}")
     check(r['metas'] >= 1 and r['closed'], f"takes persist in the store and the booth closed: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -1760,7 +1828,7 @@ async def booth_comp_assigns_and_keeps(b, url):
       const hash=async id=>{const b=await boothTakeBuf(id);if(!b)return null;const d=b.getChannelData(0);let h=0;
         for(let i=0;i<d.length;i+=7)h=(h*31+Math.round(d[i]*1e6))>>>0;return h+':'+d.length};
       o.srcHash=await hash(ses.takes[0].id);
-      B('■ I’M DONE').click();await w(250);
+      B('MY TAKES').click();await w(250);
       o.cells=document.querySelectorAll('.booth-cell').length;
       o.xray=document.querySelectorAll('.booth-xray').length;
       let xblank=true;
@@ -1785,11 +1853,11 @@ async def booth_comp_assigns_and_keeps(b, url):
       const snap=snapshot();o.snapHas=!!(snap.boothComp&&snap.boothComp.map);
       S.boothComp=null;grooveApply({s:snap});await w(200);
       o.restored=!!(S.boothComp&&S.boothComp.map[1]===other.id&&S.boothComp.off[2]===25);
-      B('▶ HEAR THE COMP').click();await w(300);
+      B('▶ HEAR IT').click();await w(300);
       o.aud=!!(BOOTH.audSrc&&BOOTH.audSrc.buffer);
       o.keepLabel2=[...document.querySelectorAll('#box button')].map(x=>x.textContent.trim()).find(t=>t.includes('KEEP'))||'';
-      B('✓ KEEP THE COMP').click();
-      for(let i=0;i<50&&!(S.vox[BOOTH.pad]&&S.vox[BOOTH.pad].name==='REFERENCE COMP');i++)await w(200);
+      B('✓ KEEP IT').click();
+      for(let i=0;i<50&&!(S.vox[BOOTH.pad]&&S.vox[BOOTH.pad].name==='MY BEST BARS');i++)await w(200);
       o.pad=S.vox[BOOTH.pad]?{name:S.vox[BOOTH.pad].name,ref:!!S.vox[BOOTH.pad].ref}:null;
       o.compRef=!!(S.boothComp&&S.boothComp.ref);
       o.takeRefs=ses.takes.map(t=>t.ref);
@@ -1797,14 +1865,14 @@ async def booth_comp_assigns_and_keeps(b, url):
       return o}''')
     check(all(f['trace'] and f['perBar'] and f['sung'] and f['gOct'] for f in r['takeFacts']), f"rolled takes carry trace, per-bar verdicts, sung-against context and guide octave: {r['takeFacts']}")
     check(r['cells'] == 4 and r['xray'] >= 1 and not r['xrayBlank'], f"the comp screen shows the bar map and a drawn X-RAY strip: cells {r['cells']}, xray {r['xray']}")
-    check('KEEP AS REFERENCE' in r['keepLabel'], f"a uniform map keeps slice 1's KEEP label: {r['keepLabel']}")
+    check('KEEP IT' in r['keepLabel'], f"a uniform map keeps slice 1's KEEP label: {r['keepLabel']}")
     check(r['armed'] == 1 and r['map1'] and r['armNext'] == 2 and r['saved1'], f"tap bar, tap take: the bar is served and the arm advances, saved to the groove: {r}")
     check(r['off'] == 25 and r['savedOff'] == 25, f"the nudge clamps at ±25 ms and persists: off {r['off']}")
     check(r['snapHas'] and r['restored'], 'the comp map rides the groove snapshot and restores through grooveApply')
     check(r['gidBefore'] == r['gidAfter'], f"comp edits never move the groove id: {r['gidBefore']} vs {r['gidAfter']}")
     check(r['aud'], 'HEAR THE COMP starts the rendered comp in the groove')
-    check('KEEP THE COMP' in r['keepLabel2'], f"a mixed map offers KEEP THE COMP: {r['keepLabel2']}")
-    check(r['pad'] and r['pad']['name'] == 'REFERENCE COMP' and r['pad']['ref'], f"the comp lands on the pad as the reference: {r['pad']}")
+    check('KEEP IT' in r['keepLabel2'], f"a mixed map offers KEEP THE COMP: {r['keepLabel2']}")
+    check(r['pad'] and r['pad']['name'] == 'MY BEST BARS' and r['pad']['ref'], f"the comp lands on the pad as the reference: {r['pad']}")
     check(r['compRef'] and not any(r['takeRefs']), f"the designation moves to the comp itself: compRef {r['compRef']}, takes {r['takeRefs']}")
     check(r['srcHash'] and r['srcHash'] == r['srcHashAfter'], 'a source take\u2019s stored audio is untouched by the comp keep')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -2081,7 +2149,7 @@ async def booth_punch_and_fit_report(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const ses=BOOTH.ses,o={};
       const fab=ses.takes.find(t=>t.n===1),punchT=ses.takes.find(t=>t.punchBar===1);
       o.fabKept=!!fab; /* the replaced take is never destroyed: undo is a reassignment away */
-      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('DONE')).click();await w(250);
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('MY TAKES')).click();await w(250);
       const segs=[...document.querySelectorAll('.booth-fitseg')];
       o.stripAfter=segs.length?segs.map(s=>s.textContent.includes('RUBS')):null;
       /* undo: arm bar 2, tap the original take — it serves the bar again */

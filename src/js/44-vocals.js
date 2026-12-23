@@ -324,7 +324,7 @@ function voxSSMode(v, mode) {
     ck = 'ss_' + mode;
   if (v[ck] && v[ck]._src === buf && v[ck].tag === tag) return v[ck].b || null;
   const e = { _src: buf, tag, b: null },
-    f0 = voxPitch(buf),
+    f0 = voxF0(buf),
     plan = [];
   v[ck] = e;
   let last = null;
@@ -352,7 +352,9 @@ function voxSSMode(v, mode) {
       last = r;
     }
   }
-  ssRender([buf.getChannelData(0)], buf.sampleRate, 1, plan, true)
+  /* v2.138 timed, like KEY FIX since v1.882: without it only the last entry of the plan was kept, so HARMONY, DIVA and TO HOOK moved the
+     whole take by one amount instead of note by note */
+  ssRender([buf.getChannelData(0)], buf.sampleRate, 1, plan, true, true)
     .then(b => {
       if (v[ck] === e) e.b = b;
     })
@@ -382,6 +384,9 @@ function voxOnsets(buf) {
 /* maxHz: 500 for singing; HUM IT asks for 1000 (v1.311: a hook hummed above C5 was read an octave low) */
 /* fine (HUM IT, v2.102): the pitch between two samples (a lag is a whole sample: up to 40 cents a step up high) and only real peaks:
    room rumble has none and used to read as one very high note. The tuners keep the reading they were made with */
+/* v2.138 a sung take, for every sound that follows the voice (tune, harmony, diva, choir, talkbox): up to 1100 Hz (C6), read between
+   the samples. They read to 500 Hz: a head voice came out an octave low, and up high each note was up to 40 cents off */
+const voxF0 = buf => voxPitch(buf, 1100, true);
 function voxPitch(buf, maxHz, fine) {
   const ck = '_f0' + (fine ? 'x' : '') + (maxHz || 500);
   if (buf[ck]) return buf[ck];
@@ -493,7 +498,7 @@ function voxTuned(v, soft) {
   let cs = 0;
   const sr = buf.sampleRate,
     d = buf.getChannelData(0),
-    f0 = voxPitch(buf),
+    f0 = voxF0(buf),
     hop = Math.round(sr * 0.01),
     G2 = Math.round(sr * 0.04),
     out = new Float32Array(d.length + G2),
@@ -570,9 +575,7 @@ function voxCarrier(v, t, dur, talk) {
   const end = t + dur + 0.3,
     mix = G(talk ? 0.5 : 0.32);
   if (talk) {
-    /* v1.0 fatter talkbox synth: two detuned saws, a square an octave down, lightly driven */ const f0 = voxPitch(
-        v.buf
-      ),
+    /* v1.0 fatter talkbox synth: two detuned saws, a square an octave down, lightly driven */ const f0 = voxF0(v.buf),
       rate = Math.pow(2, (v.tune || 0) / 12),
       o = osc('sawtooth', 220, t),
       o3 = osc('sawtooth', 220, t),

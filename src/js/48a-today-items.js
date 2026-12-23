@@ -717,7 +717,7 @@ const TODAY = [
     id: 'vox-big-mic',
     g: 'VOCALS',
     t: 'VOCALS · BIG MIC',
-    q: 'Record a vocal on a pad first (THE BOOTH or SING). Same groove and same take both sides, same loudness. On one side your voice is as the phone heard it. On the other it is coloured like a big studio condenser: more body, more presence, a bit of air. Which sounds like a studio vocal?',
+    q: 'Record a vocal on a pad first (SING). Same groove and same take both sides, same loudness. On one side your voice is as the phone heard it. On the other it is coloured like a big studio condenser: more body, more presence, a bit of air. Which sounds like a studio vocal?',
     kind: 'bigmic',
     sides: [true, false],
     grv: 'r22'
@@ -1427,7 +1427,7 @@ const TODAY = [
     id: 'vox-floor-f29-italo',
     g: 'VOCALS',
     t: 'VOCALS · THE HOOK MAKES ROOM FOR YOUR VOCAL',
-    q: 'Put a vocal on a pad first (THE BOOTH, SING or the crate). Same groove and same vocal both sides. On one side the hook goes quiet note by note wherever you sing, and the strings keep answering over you. On the other the hook rests or plays whole phrases, answering you in your gaps, and the strings hold one note under your voice. Which sounds more like one band?',
+    q: 'Put a vocal on a pad first (SING or the crate). Same groove and same vocal both sides. On one side the hook goes quiet note by note wherever you sing, and the strings keep answering over you. On the other the hook rests or plays whole phrases, answering you in your gaps, and the strings hold one note under your voice. Which sounds more like one band?',
     kind: 'voxfloor',
     sides: [true, false],
     grv: 'f29'
@@ -3024,7 +3024,7 @@ const TODAY = [
     id: 'vl-vox-verse-philly',
     g: 'B LAYERS',
     t: 'B LAYERS · ODETTE UNDER YOUR VERSE VOCAL',
-    q: 'Put a vocal on a pad first (THE BOOTH or SING) and set it to sing through the song (EVERY). Same fragment and same vocal both sides. In the verse, on one side Odette answers in your gaps and holds one note under your voice, the way she already does under the hook. On the other she plays no answers in the verse at all — her first answer comes with the hook. Listen to the verse: which side serves the take?',
+    q: 'Put a vocal on a pad first (SING) and set it to sing through the song (EVERY). Same fragment and same vocal both sides. In the verse, on one side Odette answers in your gaps and holds one note under your voice, the way she already does under the hook. On the other she plays no answers in the verse at all — her first answer comes with the hook. Listen to the verse: which side serves the take?',
     kind: 'vlsong',
     variant: 'voxfloor',
     sides: [true, false],
