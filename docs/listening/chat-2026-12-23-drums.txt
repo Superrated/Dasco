@@ -1,0 +1,7 @@
+DRUM WAYS, listened in the chat, one at a time, blind (items drumways-*, 48a-today-items.js; made in 24a-drum-ways.js)
+
+TEST 1  drumways-f157-live (PHILLY ONE-THREE, PDISCO kit, 116, -12.1 / -12.3 LUFS): A = like the records (v2.112), B = as before
+  picked B = as before.
+  Why, read from the notes: A had no snare. A rule dropped it on 1 card in 5 that has both and left this beat's soft clap (5 of 9) alone on 2 and 4. About 2 % of
+  all dealt cards had a weak 2 and 4 through it (76 of 3600), 0 after the fix (v2.113). The other differences (no 8th hat at the end of the bar, one open hat
+  instead of two, no rim) were not judged by this. Test 2 = the same groove with the snare on both sides.

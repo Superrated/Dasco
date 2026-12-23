@@ -74,7 +74,7 @@ function drumWays(T, r) {
   if (T.sn && !T.cp) {
     if (clap < 0.18) out.cp = '....6.......6...';
     else if (clap < 0.3) out.cp = '............7...';
-  } else if (T.sn && T.cp && clap < 0.2) delete out.sn;
+  } /* the snare always stays (Wim, blind, 2026-12-23: a card that dropped it for a soft clap lost; 177 of the 223 records keep it on 2 and 4) */
   if (out.sn && last < 0.14) {
     const s = x16(out.sn, 64).split('');
     if (s[31] === '.') s[31] = '4';
