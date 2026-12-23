@@ -11,7 +11,7 @@ const G = JSON.parse(fs.readFileSync(file, 'utf8')), B = [], A = [];
 for (const g of G) {
   const app = await loadWholeApp();
   const r = JSON.parse(evalIn(app, `(()=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;
-    for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
+    for(const q of ['drums','keys','bass','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);stop();
     grooveApply({s:${JSON.stringify(g.snap)},name:'lab'});stop();rs=4242;
     let err=null,before=[],after=[],st=null;
     try{arrCapture();const sc=arrCapture();const row=n=>[n.p,n.s,n.l,n.m,n.v,0,[]];before=sc.map(row);

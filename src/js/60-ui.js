@@ -179,6 +179,8 @@ function load() {
     strKeepOld(o);
     S.strV = 2;
     S.bassV = 2;
+    S.ancV = o.ancV === 2 ? 2 : 0; /* the groove on your screen keeps the anchor it was made with */
+    S.half = o.half || null;
     [
       'pack',
       'digG',

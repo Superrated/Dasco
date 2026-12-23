@@ -898,7 +898,7 @@ const MINE_W = {
     fit: O => {
       let n = 0;
       O.ev.forEach(e => {
-        const ci = mineCi('bass', Math.floor(e[0] / 16)),
+        const ci = mineCi('bass', Math.floor(e[0] / 16), e[0] % 16),
           strong = e[0] % 4 === 0 || (e[2] || 1) >= 2;
         if ([2, 4, 6].includes(e[1]) && (strong || MINE_W.bass.spicy(e[1], ci))) {
           e[1] = e[1] === 2 ? 1 : 5;
@@ -1019,11 +1019,11 @@ const MINE_W = {
               const s = a[0],
                 bar = (s / 16) | 0,
                 bs = s % 16,
-                xCi = slotAt(bar),
-                xNci = slotAt(bar + 1),
+                xCi = halfCi(bar) != null ? slotAtS(bar, bs) : slotAt(bar),
+                xNci = bs < 8 && halfCi(bar) != null ? halfCi(bar) : slotAt(bar + 1),
                 fol = typeof bassFollows === 'function' && bassFollows() && !VB,
-                ci = fol ? bassCiEff({ bar, ci: xCi }) : S.slots[0],
-                nci = fol ? bassNciEff({ bar, nci: xNci }) : S.slots[0],
+                ci = fol ? bassCiEff({ bar, ci: xCi }) : holdCi(),
+                nci = fol ? bassNciEff({ bar, nci: xNci }) : holdCi(),
                 dealt = bassPitchAt(e, bs, ci, nci, bassPedalBar(bar) ? null : xCi, xNci),
                 sim = {
                   tone: BLAD[a[1]],
@@ -1038,8 +1038,8 @@ const MINE_W = {
                   slide: a[6] || 0
                 };
               P.spec = { ...spB, ownN: O.n };
-              const ci2 = fol ? bassCiEff({ bar, ci: xCi }) : S.slots[0],
-                nci2 = fol ? bassNciEff({ bar, nci: xNci }) : S.slots[0];
+              const ci2 = fol ? bassCiEff({ bar, ci: xCi }) : holdCi(),
+                nci2 = fol ? bassNciEff({ bar, nci: xNci }) : holdCi();
               let baked = null;
               try {
                 /* a[11] marks a placeholder for a tone outside the ladder
@@ -1436,7 +1436,7 @@ Object.assign(MINE_W, {
            instead of being clamped onto the ladder's top or bottom note. */
         const pinEv = (a, e, s) => {
           try {
-            const ci = slotAt(s >> 4),
+            const ci = halfCi(s >> 4) != null ? slotAtS(s >> 4, s % 16) : slotAt(s >> 4),
               /* an ostinato note is priced by the sequencer as chordTone(step
                  chord, degree) + 12 — hsPitch has no ost branch and priced
                  these as scale notes, so the pin never matched and degree 3+
@@ -1446,7 +1446,7 @@ Object.assign(MINE_W, {
               m =
                 e.t === 'ost'
                   ? chordTone(
-                      s % 16 >= 8 && typeof splitBar === 'function' && S.chordRate !== 2 && splitBar((s >> 4) % 4)
+                      s % 16 >= 8 && typeof splitBar === 'function' && S.chordRate !== 2 && splitOld((s >> 4) % 4) && halfCi(s >> 4) == null
                         ? slotAt((s >> 4) + 1)
                         : ci,
                       e.c || 0
@@ -1666,7 +1666,9 @@ function mineUse(H) {
 }
 /* the pitch class the bass really plays for a ladder step (same rule as the sequencer) */
 /* the chord a bar of this part is played over (the bass stays on the home chord until it follows the chords) */
-const mineCi = (p, bar) => (p === 'bass' ? bassCi(bar) : slotAt(bar));
+const mineCi = (p, bar, bs) => (p === 'bass' ? bassCi(bar, bs) : slotAtS(bar, bs));
+/* a bar's chord names as the pictures write them: both when the bar is split */
+const barChords = k => chordName(slotAt(k)) + (slotAtS(k, 8) !== slotAt(k) ? ' / ' + chShort(slotAtS(k, 8)) : '');
 /* with 2 bars per chord a 4-bar line plays twice per progression: the bar label shows both chords */
 const mineChordLab = (p, bar) =>
   chordName(mineCi(p, bar)) +
@@ -2181,7 +2183,7 @@ function mineWrite(b, p) {
       W.store();
       W.apply(O);
     },
-    ciAt = s => mineCi(p, Math.floor(s / 16)),
+    ciAt = s => mineCi(p, Math.floor(s / 16), s % 16),
     hear = s => {
       const e = at(s);
       if (e && ctx)
@@ -3043,7 +3045,7 @@ function mineLive(b, p, W, O, rw, snap) {
       x.classList.add('hit');
       let st = mineLiveStep();
       if (st != null) st %= LL();
-      const ci = mineCi(p, Math.floor((st == null ? 0 : st) / 16));
+      const ci = mineCi(p, Math.floor((st == null ? 0 : st) / 16), (st || 0) % 16);
       if (rows) {
         S.mineRow = k;
         try {

@@ -73,6 +73,8 @@ function chtrackFingerprint() {
     S.scale,
     (S.slots || []).join(','),
     S.chordRate,
+    S.split || 0,
+    (S.half || []).join(','),
     S.turnaround ? 1 : 0,
     S.passing || '',
     S.flTurn == null ? '' : S.flTurn,

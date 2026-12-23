@@ -1,4 +1,5 @@
 # Chords layer to-do
+- [x] 2026-12-23 main v2.089 (Wim: "fix all"): CHORDS BEFORE BASS (`WALK`); TWO CHORDS IN A BAR (`S.half`, `slotSheet` SPLIT THIS BAR; the old RATE splits became this, old grooves still play); THE HOME ANCHOR (`ancCi`/`holdCi`, `S.ancV`, 00-core.js: staying parts hang on the key; saved grooves keep slot 1; TODAY `anckey-*`); THE LONG RUB (`seamRub`, `heldAvoid`: clashing grooves 51 -> 23 of 450, wrong held hook notes 2.7 -> 0.5 %; TODAY `seamrub-f155-italo`)
 - [x] 2026-12-23 beta v2.079, the long list (styles / strums / rhythms) opens as groups with a short list (Wim)
 - [x] 2026-12-23 beta v2.078, SCALE TAPPED AFTER THE CHORDS (`scaleFitSlots`): no sour chord left looping, tapping back restores the progression
 - [x] 2026-12-23 beta v2.071, REAL DECAY (Wim): DECAY is an envelope (left closes the channel, right rings on for engine sounds, `kyDec`; page-played pianos only close); LENGTH beside it on MAIN

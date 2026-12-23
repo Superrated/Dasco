@@ -37,7 +37,7 @@ const SGT_HINTS = {
   keys: [
     ['BASS ⇅ RIDES THE CHORDS', 'BASS ⇅ RIDES THE CHORDS: the bass rides every chord. BASS STAYS ON ROOT keeps it on one note under every chord. Hypnotic.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
-    ['RATE', 'RATE: a chord every bar, or slower and deeper.'],
+    ['CHORD LASTS', 'CHORD LASTS: a new chord every bar, or every two. For two in one bar, tap a chord name on the picture.'],
     ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
     ['PATTERN', 'PATTERN: BUSY, PUSH, slide-ins, voicing, endings, and MUTATE for happy accidents.'],
@@ -124,7 +124,7 @@ const BAND_HINTS = {
   keys: [
     ['BASS ⇅ RIDES THE CHORDS', 'BASS ⇅ RIDES THE CHORDS: every chord, ridden. BASS STAYS ON ROOT holds one root under every chord. A pedal point, correctly used.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords. The harmony still guides bass and hook — inaudibly, but correctly.'],
-    ['RATE', 'RATE: a chord per bar, or slower. Harmony needs time to speak.'],
+    ['CHORD LASTS', 'CHORD LASTS: one bar or two. Harmony needs time to speak. Tap a chord name to split its bar.'],
     ['COLOUR', 'COLOUR: ninths, triads, six-nines, for the whole band at once. A ninth, if you please.'],
     ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
     ['PATTERN', 'PATTERN: BUSY, PUSH, slide-ins, voicing, endings. The details harmony deserves.'],

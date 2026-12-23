@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import { loadWholeApp, evalIn } from '../harness/harness.mjs';
 const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
 const N = +(arg('n') || 50), SEED0 = +(arg('seed0') || 1000), PRE = arg('pre') || '', WORLD = arg('world') || 'live';
-const ORDER = 'drums,bass,keys,chank,perc,lead,hstr'.split(',');
+const ORDER = 'drums,keys,bass,chank,perc,lead,hstr'.split(',');
 const JS = seed => `(()=>{NOTE_ONLY=true;${PRE};let sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
   newLoop(false);const st=STYLES.find(s=>s.w===${JSON.stringify(WORLD)});pickStyle({w:st.w});
   if(st.packs&&st.packs.length>1){try{setPack(st.packs[Math.floor(Math.random()*st.packs.length)])}catch(e){}}

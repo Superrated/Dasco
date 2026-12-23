@@ -38,15 +38,15 @@ function sizeRoll() {
 function rollNotes(p, src) {
   const pat = src || patFor(p, 'A'),
     out = [];
-  const ci = s => slotAt(s >> 4),
-    nci = s => slotAt((s >> 4) + 1);
+  const ci = s => slotAtS(s >> 4, s % 16),
+    nci = s => (s % 16 < 8 && halfCi(s >> 4) != null ? halfCi(s >> 4) : slotAt((s >> 4) + 1));
   for (let s = 0; s < 64; s++) {
     const e = pat[s];
     if (!e) continue;
     const c = ci(s),
       L0 = out.length;
     if (p === 'bass') {
-      const b = e.anch ? wcOf(e) : !bassFollows() ? S.slots[0] : c,
+      const b = e.anch ? wcOf(e) : !bassFollows() ? holdCi() : c,
         m =
           e.ap != null
             ? (() => {
@@ -74,7 +74,7 @@ function rollNotes(p, src) {
          drawn in the roll's own register (G below middle C) */
       /* STAYS / RIDES: a staying hook is drawn at the pitch it is scored at, over the home chord (the pass may still
          land a strong note on the sounding chord; that is decided at emission, not drawn) */
-      const cc = e.anch ? wcOf(e) : !RIDES_OLD && !leadRides() ? S.slots[0] : c,
+      const cc = e.anch ? wcOf(e) : !RIDES_OLD && !leadRides() ? ancCi() : c,
         rollC = (q, k) => hookCPitch(q, k) + chordTone(k, q.c, 55) - chordTone(k, q.c, 50);
       const m =
         e.c != null
@@ -91,14 +91,14 @@ function rollNotes(p, src) {
         /* RESHAPE reads the exact home pitch as its base, like hookPitchOf */
         followMode('lead') === 'reshape'
           ? e.c != null
-            ? rollC(e, S.slots[0])
+            ? rollC(e, ancCi())
             : e.arp != null
-              ? arpPitch(e, S.slots[0], s)
+              ? arpPitch(e, ancCi(), s)
               : e.mo != null
-                ? snap(pcNear((S.key + CH[S.slots[0]].off) % 12, 60) + e.mo)
+                ? snap(pcNear((S.key + CH[ancCi()].off) % 12, 60) + e.mo)
                 : m
           : e.c != null || e.mo != null
-            ? m - (CH[c].off - CH[S.slots[0]].off)
+            ? m - (CH[c].off - CH[ancCi()].off)
             : m
       );
       out.push({
@@ -119,7 +119,7 @@ function rollNotes(p, src) {
       out.push({
         s,
         len: e.len || 1,
-        m: gtrFollows() ? chordTone(c, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), c),
+        m: gtrFollows() ? chordTone(c, e.ln, 52) : gtrHoldFix(chordTone(holdCi(), e.ln, 52), c),
         v: 0.9
       });
     else if (p === 'chank')
@@ -408,19 +408,24 @@ function drawRoll() {
     g.font = `700 ${(tap ? 13 : 11) * d}px 'Barlow Condensed',sans-serif`;
     g.textAlign = 'left';
     g.textBaseline = 'top';
-    for (let k = 0; k < 4; k++) {
-      const n = chordName(slotAt(k)) + (S.chordRate === 2 ? ' / ' + chShort(slotAt(k + 4)) : '') + (tap ? ' ▾' : '');
+    const two = k => S.chordRate !== 2 && !VB && slotAtS(k, 8) !== slotAt(k);
+    for (let q = 0; q < 8; q++) {
+      const k = q >> 1,
+        h2 = q & 1;
+      if (h2 && !two(k)) continue;
+      const n = two(k) ? chShort(slotAtS(k, h2 ? 8 : 0)) : chordName(slotAt(k)) + (S.chordRate === 2 ? ' / ' + chShort(slotAt(k + 4)) : '') + (tap ? ' ▾' : '');
       g.fillStyle = tap ? 'rgba(29,20,24,.88)' : 'rgba(29,20,24,.75)';
-      const pw = Math.min(g.measureText(n).width + (tap ? 10 : 6) * d, 16 * sw - 4 * d),
+      const pw = Math.min(g.measureText(n).width + (tap ? 10 : 6) * d, (two(k) ? 8 : 16) * sw - (two(k) ? 3 : 4) * d),
+        x0 = X(k * 16 + 8 * h2),
         ph = (tap ? 18 : 13) * d;
-      g.fillRect(X(k * 16) + 2 * d, 2 * d, pw, ph);
+      g.fillRect(x0 + 2 * d, 2 * d, pw, ph);
       if (tap) {
         g.strokeStyle = 'rgba(243,230,208,.35)';
         g.lineWidth = 1 * d;
-        g.strokeRect(X(k * 16) + 2.5 * d, 2.5 * d, pw - 1 * d, ph - 1 * d);
+        g.strokeRect(x0 + 2.5 * d, 2.5 * d, pw - 1 * d, ph - 1 * d);
       }
       g.fillStyle = '#f3e6d0';
-      g.fillText(n, X(k * 16) + (tap ? 7 : 5) * d, (tap ? 4 : 3) * d);
+      g.fillText(two(k) ? n.replace(' ▾', '') : n, x0 + (two(k) ? 5 : tap ? 7 : 5) * d, (tap ? 4 : 3) * d);
     }
     g.textBaseline = 'middle';
   }

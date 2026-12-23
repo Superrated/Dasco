@@ -1344,25 +1344,17 @@ function drawKnobs(p, target) {
   }
   if (p === 'keys') {
     /* v1.833 short names that fit a small phone (the panel review: '1 CHORD / …' was cut off) */
-    const RT = ['EVERY BAR', 'SPLIT BAR 4', 'SPLIT 2 + 4', 'SPLIT ALL', 'EVERY 2 BARS'],
-      cur = () => (S.chordRate === 2 ? 4 : S.split || 0);
+    const RT = ['1 BAR', '2 BARS'], /* two chords in one bar: tap a chord name on the picture, SPLIT THIS BAR (slotSheet) */
+      cur = () => (S.chordRate === 2 ? 1 : 0);
     /* caption RATE (Wim, 2026-12-15): CHORDS belongs to the slot row — the two labels collided */
-    const sb = kchip('cyc', 'RATE', RT[cur()], () => {
+    const sb = kchip('cyc', 'CHORD LASTS', RT[cur()], () => {
       const n = (cur() + 1) % RT.length;
-      if (n === 4) {
-        S.chordRate = 2;
-        S.split = 0;
-      } else {
-        S.chordRate = 1;
-        S.split = n;
-      }
+      S.chordRate = n ? 2 : 1;
       kset(sb, RT[n]);
       sgtSay(
-        n === 4
+        n
           ? 'Each chord holds for 2 bars. An 8-bar journey, very deep.'
-          : n
-            ? 'Two chords in one bar. The harmony moves faster!'
-            : 'One chord per bar. Calm and hypnotic.'
+          : 'One chord per bar. Tap a chord name on the picture to split its bar in two.'
       );
       dropCache('keys');
       saveSoon();
@@ -1861,8 +1853,8 @@ function drawKnobs(p, target) {
            bar is its second chord when the chords change twice a bar) */
         if (p === 'keys' && !CHORD_ROW && e.clientY - r.top < ROLL_CHORD_STRIP) {
           const bar = Math.floor(f * 4),
-            k = S.slots.length > 4 && f * 4 - bar >= 0.5 ? bar + 4 : bar;
-          slotSheet(k, () => drawKnobs(p));
+            k = S.chordRate === 2 ? (bar + (f * 4 - bar >= 0.5 ? 4 : 0)) >> 1 : bar;
+          slotSheet(k, () => drawKnobs(p), f * 4 - bar >= 0.5);
           return;
         }
         mineOpen(p);

@@ -33,6 +33,8 @@ function flagsClear() {
   delete S.pkKn; /* v1.485 the pack's dials belong to the groove (they were never saved with it) */
   /* v1.737 slash bass + FOLLOW belong to the groove; an older groove without them loads as written */
   S.slotBass = [null, null, null, null];
+  S.half = null;
+  S.ancV = 0; /* a groove saved before the home anchor keeps slot 1 (its save brings ancV 2 otherwise) */
   S.follow = {};
   /* groove B belongs to the groove too; an older groove without it gets the full lift it always played */
   S.bLift = 1;
@@ -105,6 +107,8 @@ const SONG_KEYS = [
   'gtrFollow',
   'strV',
   'bassV',
+  'ancV',
+  'half',
   'percSnd',
   'gtrSnd',
   'strSnd',

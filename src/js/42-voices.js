@@ -327,7 +327,7 @@ function gtrBase(ci, sus) {
   if (gtrFollows()) return gtrFrag(ci, sus);
   const sv = gtrLast;
   gtrLast = null;
-  const h = gtrFrag(S.slots[0], sus);
+  const h = gtrFrag(holdCi(), sus);
   gtrLast = sv;
   return h.map(m => gtrHoldFix(m, ci));
 }
@@ -371,7 +371,7 @@ function gtrVoicing(ci, sus) {
   if (gv === 'sus' && (S.abs >> 2) & 1) sus = true;
   if (gv === '9th') {
     const n = gtrBase(ci, sus),
-      rp = (S.key + CH[gtrFollows() ? ci : S.slots[0]].off) % 12;
+      rp = (S.key + CH[gtrFollows() ? ci : holdCi()].off) % 12;
     let k = n.findIndex(m => ((m % 12) + 12) % 12 === rp);
     if (k < 0) k = 0;
     const o = n.slice();
@@ -1216,7 +1216,7 @@ function leadLineShift(hk) {
      fingerprint past float precision, and a term added at the end would
      round away to nothing */
   let fp = (HOOKDOWN_OLD ? 1 : 0) + (FOLD_OLD ? 2 : 0) + (hookDownExempt() ? 4 : 0) + 8 * (S.key * 1000 + (S.scale === 'ionian' ? 1 : 2) + (S.chordRate || 0) * 10 + (LEAD_OCT[hk] || 0));
-  for (let b = 0; b < 4; b++) fp = fp * 31 + (S.slots[b * (S.chordRate || 1)] || 0);
+  for (let b = 0; b < 4; b++) fp = fp * 31 + (S.slots[b * (S.chordRate || 1)] || 0) + 7 * ((halfCi(b) ?? -1) + 1);
   for (const e of lp.pat) fp = fp * 31 + ((e && e.c != null ? e.c : 0) * 3 + (e && e.i != null ? e.i : 0) + (e && e.mo ? 500 : 0) + (e && e.m ? 900 : 0) + (e && e.bt ? 1300 : 0));
   if (_ceilMemo.k === fp) return _ceilMemo.v;
   let mx = -1;
@@ -1560,9 +1560,9 @@ function hsPitch(e, ci, nci) {
   /* v1.737 FOLLOW for the string line: default is the written line below, unchanged */
   const mode = followMode('hstr');
   if (!mode || e.auto) return hsPitchRaw(e, ci, nci); /* v1.846 an AUTO ⚓ note already decided where it goes */
-  if (mode === 'off') return hsPitchRaw(e, S.slots[0], S.slots[0]);
+  if (mode === 'off') return hsPitchRaw(e, holdCi(), holdCi());
   if (mode === 'home')
-    return e.bt ? hsPitchRaw(e, S.slots[0], S.slots[0]) : pcNear(S.key, e.pk ? 61 : 64) + SCALE[((e.i % 7) + 7) % 7] + 12 * Math.floor(e.i / 7);
+    return e.bt ? hsPitchRaw(e, holdCi(), holdCi()) : pcNear(S.key, e.pk ? 61 : 64) + SCALE[((e.i % 7) + 7) % 7] + 12 * Math.floor(e.i / 7);
   return followPitch('hstr', hsPitchRaw(e, ci, nci), ci);
 }
 /* SHADOWS THE HOOK (the ANSWER step, 24b-talk.js): the written shadow note was planned from the hook's plan, which

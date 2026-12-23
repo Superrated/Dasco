@@ -39,6 +39,8 @@ const S = {
   bassFollow: true,
   strV: 2,
   bassV: 2,
+  ancV: 2,
+  half: null,
   scale: 'aeolian',
   hookEvery: 4,
   /* A/B PATTERNS (50p-vlayer.js): the pattern context is session state (module-held,

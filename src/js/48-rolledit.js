@@ -77,6 +77,18 @@ function chordFlow(a, b) {
   s += Math.min(3, pa.filter(x => pb.includes(x)).length) * 0.8;
   return s;
 }
+/* is slot k split, and with which chord (a groove from before S.half splits into the next bar's chord) */
+const slotSplit = k => (S.half && S.half[k] != null) || splitOld(k),
+  slotAtHalf = k => (S.half && S.half[k] != null ? S.half[k] : S.slots[(k + 1) % 4]);
+/* the chord a fresh split starts on: the one that flows best out of this bar and into the next */
+function slotSecond(k) {
+  const a = S.slots[k],
+    n = S.slots[(k + 1) % 4];
+  return CH.map((c, i) => i)
+    .filter(i => chordShown(i) && chordGroup(i) === 'inkey' && i !== a && i !== n && CH[i].n !== 'm7♭5')
+    .map(i => [i, chordFlow(a, i) + chordFlow(i, n)])
+    .sort((x, y) => y[1] - x[1])[0][0];
+}
 function slotHints(k) {
   const sl = S.slots || [],
     prev = sl[(k + 3) % 4],
@@ -95,18 +107,58 @@ function slotHints(k) {
     .slice(0, 3)
     .map(x => x[0]);
 }
-function slotSheet(k, after) {
+/* one bar's chord, or its two (Wim 2026-12-23): the second half of a bar is a chord you choose. two = the second half is on screen. */
+function slotSheet(k, after, two) {
   ensureAudio();
-  const flow = slotHints(k);
+  const canTwo = S.chordRate !== 2,
+    split = canTwo && slotSplit(k);
+  if (!split) two = false;
+  if (two) halfOwn();
+  const flow = two ? [] : slotHints(k),
+    curCh = () => (two ? S.half[k] : S.slots[k]),
+    again = t => {
+      closeSheet();
+      slotSheet(k, after, t);
+    };
   sheet(b => {
     b.append(
-      el('h2', '', 'CHORD ' + (k + 1)),
+      el('h2', '', 'BAR ' + (k + 1) + (split ? '' : ' · ' + chordName(S.slots[k]))),
       el(
         'p',
         'chsub',
-        'Tap a chord to hear it and put it in slot ' + (k + 1) + '.' + (flow.length ? ' ✦ flows best here.' : '')
+        'Tap a chord to hear it and use it.' + (flow.length ? ' ✦ flows best here.' : '')
       )
     );
+    if (canTwo) {
+      const tr = el('div', 'chtwo'),
+        one = btn(split ? '1ST · ' + chordName(S.slots[k]) : '1 CHORD', () => split && two && again(false)),
+        sec = btn(split ? '2ND · ' + chordName(slotAtHalf(k)) : '＋ SPLIT THIS BAR', () => {
+          if (!split) {
+            halfOwn()[k] = slotSecond(k);
+            dropCache('keys');
+            dirty();
+            saveSoon();
+            drawRoll();
+            sgtSay('Two chords in bar ' + (k + 1) + '. Now pick the second one.');
+          }
+          if (!two) again(true);
+        });
+      (two ? sec : one).classList.add('on');
+      tr.append(one, sec);
+      if (split)
+        tr.append(
+          btn('✕ JOIN', () => {
+            halfOwn()[k] = null;
+            dropCache('keys');
+            dirty();
+            saveSoon();
+            drawRoll();
+            sgtSay('One chord in bar ' + (k + 1) + ' again.');
+            again(false);
+          })
+        );
+      b.append(tr);
+    }
     const all = [];
     for (const [grp, label] of [
       ['inkey', 'IN KEY'],
@@ -119,7 +171,9 @@ function slotSheet(k, after) {
       const g = el('div', 'chgrid');
       idx.forEach(i => {
         const x = btn('', () => {
-          S.slots[k] = i;
+          if (two) S.half[k] = i;
+          else S.slots[k] = i;
+          dropCache('keys');
           try {
             pianoChord(ctx.currentTime + 0.02, chordNotes(i, 60), 0.9, 0.08);
           } catch (e) {
@@ -127,12 +181,13 @@ function slotSheet(k, after) {
           }
           dirty();
           saveSoon();
+          drawRoll();
           all.forEach(([y, j]) => y.classList.toggle('on', j === i));
           const meta = CH_META[i];
           if (meta) sgtSay(chordName(i) + ': ' + meta.say + '.');
         });
         x.append(el('b', '', chordName(i)), el('small', '', chordRoman(i) + ' · ' + (CH_MOOD[i] || '')));
-        if (S.slots[k] === i) x.classList.add('on');
+        if (curCh() === i) x.classList.add('on');
         if (flow.includes(i)) x.classList.add('flow');
         all.push([x, i]);
         g.append(x);
@@ -164,6 +219,7 @@ function slotSheet(k, after) {
       if (cur() === v) x.classList.add('on');
       sb.append(x);
     }
+    if (two) sb.hidden = true; /* the slash bass belongs to the first chord */
     b.append(
       sb,
       row(
@@ -264,7 +320,7 @@ function hookNewNotes() {
    k = scale step (0 = the hook's base note), s = 16th in the pattern. Returns the new step. */
 const fitPitchK = k => leadBase() + SCALE[((k % 7) + 7) % 7] + 12 * Math.floor(k / 7);
 function fitK(k, s, len, lo, hi) {
-  const ci = slotAt(Math.floor(s / 16)),
+  const ci = slotAtS(Math.floor(s / 16), s % 16),
     rp = (((S.key + CH[ci].off) % 12) + 12) % 12,
     ct = CH[ci].t.slice(0, 3).map(t => (rp + t) % 12),
     pc = m => ((m % 12) + 12) % 12,
@@ -443,7 +499,7 @@ function humApply(p, notes, bars) {
     phrase = Array(L).fill(null);
   if (p === 'bass') {
     notes.forEach(([s, m, len]) => {
-      const ci = slotAt(Math.floor(s / 16)),
+      const ci = slotAtS(Math.floor(s / 16), s % 16),
         rp = (((S.key + CH[ci].off) % 12) + 12) % 12,
         iv = (((Math.round(m) - rp) % 12) + 12) % 12,
         hi = m > med + 5;

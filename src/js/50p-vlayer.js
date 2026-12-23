@@ -728,7 +728,7 @@ function vlDeriveSrc() {
   if (!P || !P.pat || !P.spec || !S.slots) return null;
   const kind = (typeof hookKind === 'function' && hookKind()) || P.spec.kind || '';
   if (kind === 'arp') return { arp: true };
-  const home = S.slots[0],
+  const home = ancCi(),
     evs = [];
   let bad = false;
   P.pat.forEach((e, s) => {
@@ -820,7 +820,7 @@ function vlDeriveArpSpecs() {
    offset) for the pair whose written pitch is exactly the target, chord tones first.
    Null when the pitch cannot be spelled in the home chord's terms — the note drops. */
 function vlEncodeEv(e) {
-  const home = S.slots && S.slots[0];
+  const home = S.slots && ancCi();
   if (home == null) return null;
   for (const sd of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6]) {
     for (let c = -6; c <= 20; c++) {

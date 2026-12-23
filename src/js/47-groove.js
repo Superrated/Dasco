@@ -226,13 +226,17 @@ function shadowMat() {
       bs = s % 16;
     let ci = slotAt(bar),
       nci = slotAt(bar + 1);
-    if (!VB && S.chordRate !== 2 && typeof splitBar === 'function' && splitBar(bar % 4) && bs >= 8) {
+    const hc = typeof halfCi === 'function' ? halfCi(bar) : null;
+    if (hc != null) {
+      if (bs >= 8) ci = hc;
+      else nci = hc;
+    } else if (!VB && S.chordRate !== 2 && typeof splitOld === 'function' && splitOld(bar % 4) && bs >= 8) {
       ci = nci;
       nci = SPLITNCI_OLD ? slotAt(bar + 2) : slotAt(bar + 1); /* SPLIT NEXT-CHORD FIX: as setCi (50-sequencer.js) */
     }
     const slot =
         ci === slotAt(bar) || (typeof splitBar === 'function' && splitBar(bar % 4) && bs >= 8) ? slotIx(bar, bs) : null,
-      nslot = slotIx(bar + 1, 0),
+      nslot = hc != null && bs < 8 ? null : slotIx(bar + 1, 0),
       e = BP[s];
     /* bassApproach's step-14 takeover (PLAY.bass calls it before BASS_NOW and the
        doubling, and returns): a plain short note at step 14 — or an empty step — is
@@ -258,7 +262,7 @@ function shadowMat() {
           /* the doubling kinds shadow the bass note by note (SHADOW_DBL) */
           if (SHADOW_DBL.has(k) && !(k === 'stab' && s % 2)) {
             let sh = k === 'high' ? 24 : 12;
-            while (bassRoot(S.slots[0]) + sh < (k === 'high' ? 69 : 57)) sh += 12;
+            while (bassRoot(holdCi()) + sh < (k === 'high' ? 69 : 57)) sh += 12;
             out[s] = { m: bm + sh, len: k === 'stab' ? 0.9 : Math.min((e.len || 1) * 0.8, 4) };
           }
         }
@@ -532,7 +536,11 @@ const overlap = (a, b) => {
    later ones too, so the new cards fit the whole band and not only the layers before this step. Only true inside
    redealReturn's synchronous deal. */
 let REACH_ALL = false;
+/* the walk's order until 2026-12-23 (bass before chords): the TODAY items dealt from a seed were rated on it */
+let WALKORD_OLD = false;
+const WALK_WAS = ['style', 'drums', 'bass', 'keys'];
 const reached = p => {
+  if (WALKORD_OLD && !REACH_ALL && WALK_WAS.includes(p) && WALK_WAS.includes(WALK[S.walk.step])) return WALK_WAS.indexOf(p) < WALK_WAS.indexOf(WALK[S.walk.step]);
   const i = WALK.indexOf(p);
   return i < S.walk.step || (REACH_ALL && i !== S.walk.step && !!(S.walk.cur && S.walk.cur[p] && S.walk.cur[p].title));
 };
@@ -887,13 +895,14 @@ function progFit() {
 }
 function fitScore(c, pat) {
   if (c && c.p === 'keys' && c.f && Array.isArray(c.f.chords) && c.f.chords.length) {
-    const keep = [S.slots, S.slotBass];
+    const keep = [S.slots, S.slotBass, S.half];
+    S.half = c.f.half || null;
     S.slots = c.f.chords.slice();
     S.slotBass = (c.f.slash || [null, null, null, null]).slice();
     try {
       return fitScoreIn(c, pat) + progFit();
     } finally {
-      [S.slots, S.slotBass] = keep;
+      [S.slots, S.slotBass, S.half] = keep;
     }
   }
   return fitScoreIn(c, pat);
@@ -2231,6 +2240,7 @@ function dealPass(p) {
         .forEach(c => {
           c.f.chords = S.slots.slice();
           c.f.rate = S.chordRate || 1;
+          if (S.half) c.f.half = S.half.slice();
           c.keepChords = 1; /* named below, once sounds settle: KEEP · <sound>, never two SAME CHORDS */
           c.sub = 'keeps the bass chords · ' + c.sub.split(' · ').slice(1).join(' · ');
         });
@@ -2556,6 +2566,7 @@ function snapPart(p) {
       kn: (S.kn && S.kn[p]) || null,
       snd: sndId(p),
       slots: p === 'keys' ? S.slots : null,
+      harm: p === 'keys' ? { slotBass: S.slotBass, half: S.half || null, split: S.split || 0, chordRate: S.chordRate || 1 } : null,
       bassStyle: S.bassStyle,
       hookKind: S.hookKind,
       hookEvery: S.hookEvery,
@@ -2585,6 +2596,7 @@ function restorePart(p, x) {
   if (x.kn) S.kn[p] = x.kn;
   else delete S.kn[p];
   if (x.slots) S.slots = x.slots;
+  if (x.harm) Object.assign(S, x.harm); /* undo brings back the slash bass, the split bars and the rate too */
   if (p === 'bass') S.bassStyle = x.bassStyle;
   if (p === 'lead') {
     S.hookKind = x.hookKind;

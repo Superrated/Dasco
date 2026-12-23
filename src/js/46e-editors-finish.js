@@ -218,6 +218,9 @@ function newLoop(startup) {
   S.kn = {};
   S.strV = 2;
   S.bassV = 2;
+  S.ancV = 2; /* a new groove hangs on the key (ancCi, 00-core.js) */
+  S.half = null;
+  S.split = 0;
   S.loopName = '';
   S.loopAuto = false;
   if (typeof AUTO !== 'undefined' && AUTO) AUTO.on = false; /* v1.487 a new groove saves itself from its first pick */

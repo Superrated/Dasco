@@ -15,7 +15,7 @@ const N = +(arg('n') || 100), SEED0 = +(arg('seed0') || 7000), PRE = arg('pre') 
 const JS = seed => `(()=>{NOTE_ONLY=true;let sd0=${seed};const R=()=>(sd0=(sd0*16807)%2147483647)/2147483647;Math.random=R;
   newLoop(false);const st=STYLES[Math.floor(R()*STYLES.length)];pickStyle({w:st.w});
   if(st.packs&&st.packs.length>1){try{setPack(st.packs[Math.floor(R()*st.packs.length)])}catch(e){}}
-  for(const q of ['drums','bass','keys','chank','perc','lead']){S.walk.step=WALK.indexOf(q);const D=dealPass(q);applyCard(D[Math.floor(R()*D.length)]||D[0])}
+  for(const q of ['drums','keys','bass','chank','perc','lead']){S.walk.step=WALK.indexOf(q);const D=dealPass(q);applyCard(D[Math.floor(R()*D.length)]||D[0])}
   S.walk.step=WALK.indexOf('hstr');
   ${PRE};let s2=${seed}+77;Math.random=()=>(s2=(s2*16807)%2147483647)/2147483647;
   const D=dealPass('hstr'),d=sd(),PIT=new Set(['bass','keys','chank','lead','hstr']),H=hookOf(S.players.lead.spec);

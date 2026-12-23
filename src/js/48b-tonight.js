@@ -84,6 +84,8 @@ const TN_SIDE = {
   flad: v => (v ? 'THE SYNTH FILTER MOVES' : 'TONE FILTER ONLY'),
   touch: v => (v ? 'NEW' : 'AS IT WAS') /* TOUCH (43b-touch.js) */,
   hookair: v => (v ? 'A BAR OF AIR' : 'NO PAUSE') /* CALL, AIR, RESPONSE for the hook */,
+  anckey: v => (v ? 'HANGS ON THE KEY' : 'HANGS ON CHORD 1') /* THE HOME ANCHOR (00-core.js) */,
+  seamrub: v => (v ? 'PARTS STEP ASIDE' : 'AS IT WAS') /* THE LONG RUB (00-core.js) */,
   stays: v => (v ? 'STAYS / RIDES' : 'AS IT WAS') /* STAYS / RIDES (00-core.js) */,
   rock: (v, x) => (v ? 'ROCKS · ' + ROCK_NAME[x.rock] : 'AS DEALT') /* ROCKS OVER THE BASS (50o-keys-rock.js) */,
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
@@ -177,6 +179,9 @@ function tnResetAB() {
   BODY_OFF = false; /* BASS BODY (43b-touch.js): the bass's own overtones; beta, waits for Wim's ear (body-*) */
   GDOWN_OFF = false;
   if (typeof gdApply === 'function') gdApply(); /* GUITAR DOWN (43b-touch.js): the guitar less bright; beta, waits for Wim's ear (gdown-*) */
+  SEAMRUB_OFF = false; /* THE LONG RUB (00-core.js); waits for Wim's ear (seamrub-*) */
+  ANCKEY_OFF = ANCKEY_ALL = false; /* THE HOME ANCHOR (00-core.js); waits for Wim's ear (anckey-*) */
+  WALKORD_OLD = false; /* chords before bass: Wim's decision, no listening item (the order of the steps) */
   RIDES_OLD = false; /* STAYS / RIDES (00-core.js): the hook's two ways over the chords; beta, waits for Wim's ear (stays-*) */
   HOOKAIR_OLD = false; /* CALL, AIR, RESPONSE for the hook (24-generators.js hookAnswer); beta, waits for Wim's ear (hookair-*) */
   TOUCH_OFF = false; /* TOUCH (43b-touch.js): velocity moves the tone; beta, waits for Wim's ear (touch-*) */
@@ -499,6 +504,9 @@ function tnSetup(x) {
   /* SCALE DEAL stage 1: every seeded item from before deals its progression as it was built (saved grooves keep theirs) */
   PROGDIM_OLD = true;
   RIDE_OLD = true; /* RIDE OUT: likewise their beats and peaks */
+  WALKORD_OLD = true;
+  SEAMRUB_OFF = true;
+  ANCKEY_OFF = true; /* dealt and heard on the old anchor */
   /* SCALE DEAL stage 2: every seeded item from before deals its scale (dealKeys) and progression as it was built */
   SCALEW_OLD = MAJHOME_OFF = true;
   if (x.kind === 'progdim' || x.kind === 'scalew' || x.kind === 'majhome') tnResetAB(); /* SCALE DEAL: judged on the band as it ships */
@@ -596,7 +604,10 @@ function tnSetup(x) {
   keysLvSet(x.kind === 'keyslv' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* KEYS LOUDER: every other item plays the keys as shipped (+4 dB) */
   if (x.kind === 'touch') touchSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   /* STAYS / RIDES: set before the groove loads; every older item plays its hook as it was built and rated (RIDES_OLD) */
-  RIDES_OLD = x.kind === 'stays' ? !x.sides[TN && TN.side ? TN.side : 0] : true;
+  RIDES_OLD = x.kind === 'stays' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'anckey' && x.kind !== 'seamrub';
+  ANCKEY_ALL = x.kind === 'anckey';
+  SEAMRUB_OFF = x.kind === 'seamrub' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'anckey';
+  ANCKEY_OFF = x.kind === 'anckey' ? !x.sides[TN && TN.side ? TN.side : 0] : true; /* THE HOME ANCHOR: every older item on slot 1, as it was rated */
   HOOKAIR_OLD = x.kind !== 'hookair'; /* every older item plays CALL & ANSWER as it was built; the hookair items set theirs after the groove */
   if (x.kind === 'tune') {
     /* TUNING TEST: playback-time A/B — drift() reads TUNE_TIGHT per note, and the flag rides miCfg into the worklet */
@@ -710,7 +721,7 @@ function tnSetup(x) {
         const _tips2 = [bandTip, sgtHint, theoryBite];
         bandTip = sgtHint = theoryBite = () => '';
         const r0 = Math.random;
-        let s = 5000 + (x.seed % 100000) * 7919 + WALK.indexOf(p) * 131;
+        let s = 5000 + (x.seed % 100000) * 7919 + (WALK_WAS.includes(p) ? WALK_WAS : WALK).indexOf(p) * 131; /* the seed as rated: the old step order */
         Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
         try {
           const offers = redealReturn(p);
@@ -985,6 +996,15 @@ function tnApply(x, side) {
     tnBassRebuild();
   } else if (x.kind === 'rock') {
     S.keysRock = v ? x.rock : null; /* ROCKS OVER THE BASS: read per step, so the side switches live */
+  } else if (x.kind === 'seamrub') {
+    SEAMRUB_OFF = !v; /* THE LONG RUB: read per note */
+  } else if (x.kind === 'anckey') {
+    ANCKEY_OFF = !v; /* THE HOME ANCHOR: read per note */
+    try {
+      PL.forEach(q => dropCache(q));
+    } catch (e) {
+      quiet(e);
+    }
   } else if (x.kind === 'stays') {
     RIDES_OLD = !v; /* STAYS / RIDES: the hook's pitches are read per note; the cached line is rebuilt */
     try {

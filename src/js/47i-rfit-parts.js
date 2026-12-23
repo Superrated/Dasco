@@ -62,6 +62,7 @@ function rfitPutPart(p, c) {
   if (p === 'keys') {
     /* a keys card brings the progression: the band is judged against the chords this card deals */
     S.slots = c.f.chords.slice();
+    S.half = c.f.half ? c.f.half.slice() : null;
     S.slotBass = (c.f.slash || [null, null, null, null]).slice();
     S.chordRate = c.f.rate === 2 ? 2 : 1;
     S.parallel = !!c.f.par;

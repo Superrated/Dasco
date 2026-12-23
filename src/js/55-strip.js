@@ -22,11 +22,12 @@ function padPos() {
   return S.lastAbs + (ctx.currentTime - S.lastT) / sd();
 }
 function padChord(pos) {
-  if (pos == null) return [S.slots[0], S.slots[1]];
+  if (pos == null) return [S.slots[0], halfCi(0) ?? S.slots[1]];
   const vs = (((Math.round(pos) + S.voff) % 64) + 64) % 64,
-    c = S.slots[Math.floor(vs / 16) % 4],
-    n = S.slots[(Math.floor(vs / 16) + 1) % 4];
-  return !bassFollows() && S.sel === 'bass' ? [S.slots[0], S.slots[0]] : [c, n];
+    hb = halfCi(Math.floor(vs / 16)),
+    c = hb != null && vs % 16 >= 8 ? hb : S.slots[Math.floor(vs / 16) % 4],
+    n = hb != null && vs % 16 < 8 ? hb : S.slots[(Math.floor(vs / 16) + 1) % 4];
+  return !bassFollows() && S.sel === 'bass' ? [holdCi(), holdCi()] : [c, n];
 }
 /* the note a pad plays right now */
 function padPitch(i, pos) {

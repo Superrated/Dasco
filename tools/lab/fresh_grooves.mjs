@@ -20,7 +20,7 @@ const N = +(arg('n') || 24),
 const JS = (seed, w) => `(()=>{NOTE_ONLY=true;${PRE};bandTip=sgtHint=theoryBite=()=>'';let sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
   newLoop(false);const st=STYLES.find(x=>x.w==='${w}');pickStyle({w:st.w});
   if(st.packs&&st.packs.length>1){try{setPack(st.packs[Math.floor(Math.random()*st.packs.length)])}catch(e){}}
-  const titles={};for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){S.walk.step=WALK.indexOf(q);const D=dealPass(q);const c=D[Math.floor(Math.random()*D.length)]||D[0];titles[q]=c&&(c.title||c.name);applyCard(c)}
+  const titles={};for(const q of ['drums','keys','bass','chank','perc','lead','hstr']){S.walk.step=WALK.indexOf(q);const D=dealPass(q);const c=D[Math.floor(Math.random()*D.length)]||D[0];titles[q]=c&&(c.title||c.name);applyCard(c)}
   S.walk.step=WALK.length-1;try{buildChordTrack()}catch(e){}
   const s=snapshot();
   return JSON.stringify({version:VERSION,seed:${seed},world:S.world,pack:S.pack,bpm:S.bpm,key:S.key,titles,s})})()`;

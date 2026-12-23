@@ -17,7 +17,7 @@ const K = +arg('k', 4),
 const app = await loadWholeApp();
 const JS = (w, seed) => `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';let sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
   newLoop(false);pickStyle({w:'${w}'});
-  for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){S.walk.step=WALK.indexOf(q);const D=dealPass(q);applyCard(D[0])}
+  for(const q of ['drums','keys','bass','chank','perc','lead','hstr']){S.walk.step=WALK.indexOf(q);const D=dealPass(q);applyCard(D[0])}
   S.walk.step=WALK.length-1;const out=[];const base=JSON.parse(JSON.stringify(S.walk.cur.bass));
   const d=sd();let cap=[],live=false;const keep=MT,kk=kick;
   MT=(p,t,m,len,vel)=>{if(live){const ci=S.ciNow,ct=CH[ci]?chordNotes(ci,0,true).map(x=>((x%12)+12)%12):[];for(const x of (Array.isArray(m)?m:[m]))if(isFinite(x))cap.push([p,Math.round(t/d*100)/100,Math.round((len||0.2)/d*100)/100,Math.round(x),Math.round((vel??1)*100)/100,ci,ct])}return keep(p,t,m,len,vel)};

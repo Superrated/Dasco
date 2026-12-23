@@ -13,7 +13,7 @@ const N = +(arg('n') || 100), SEED0 = +(arg('seed0') || 1000), PRE = arg('pre') 
 const JS = seed => `(()=>{NOTE_ONLY=true;${PRE};let sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
   newLoop(false);const st=STYLES[Math.floor(Math.random()*STYLES.length)];pickStyle({w:st.w});
   if(st.packs&&st.packs.length>1){try{setPack(st.packs[Math.floor(Math.random()*st.packs.length)])}catch(e){}}
-  const titles={};for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){const D=dealPass(q);const c=D[Math.floor(Math.random()*D.length)]||D[0];titles[q]=c&&(c.title||c.name);applyCard(c)}
+  const titles={};for(const q of ['drums','keys','bass','chank','perc','lead','hstr']){const D=dealPass(q);const c=D[Math.floor(Math.random()*D.length)]||D[0];titles[q]=c&&(c.title||c.name);applyCard(c)}
   try{buildChordTrack()}catch(e){}
   NOTE_ONLY=true;const d=sd(),cap=[],keep=MT,keepC=chankHit;let cls='?';
   chankHit=(t,notes,kind,up,vel,len,o)=>{

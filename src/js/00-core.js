@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '2.088';
+const VERSION = '2.089';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -358,6 +358,40 @@ const chorusRot = () =>
     ? 2 * (S.chordRate === 2 ? 2 : 1)
     : 0;
 const slotAt = bar => (VB ? VB[((bar % 2) + 2) % 2] : slotRaw(bar + chorusRot()));
+/* TWO CHORDS IN A BAR (Wim 2026-12-23): S.half[slot] is the chord of that slot's second half, one you choose; null = one chord. The old
+   S.split (the second half plays the next bar's chord early) still plays in grooves saved with it; halfOwn() turns it into chosen chords. */
+const halfCi = bar => {
+  if (VB || S.chordRate === 2 || !S.half) return null;
+  const h = S.half[(((bar + chorusRot()) % 4) + 4) % 4];
+  return h != null && CH[h] ? h : null;
+};
+/* the chord at a bar and a 16th in it, both kinds of split */
+const slotAtS = (bar, bs) => {
+  if (!(bs >= 8)) return slotAt(bar);
+  const h = halfCi(bar);
+  if (h != null) return h;
+  return !VB && S.chordRate !== 2 && typeof splitOld === 'function' && splitOld(bar % 4) ? slotAt(bar + 1) : slotAt(bar);
+};
+function halfOwn() {
+  if (!S.half) S.half = [null, null, null, null];
+  if (S.split) for (let b = 0; b < 4; b++) if (S.half[b] == null && splitOld(b)) S.half[b] = S.slots[(b + 1) % 4];
+  S.split = 0;
+  if (S.chordRate === 2) S.chordRate = 1;
+  return S.half;
+}
+/* THE HOME ANCHOR (Wim 2026-12-23: "do we use the scale notes or better the first chord notes?"). A part that STAYS hung on slot 1:
+   changing chord 1 alone moved the tune in bars 2-4 of 48 of 54 dealt grooves, and 1 loop in 5 does not start at home. Now it hangs on
+   the key: the hook on the key's own chord, a holding bass, guitar or string line on the home chord as the loop spells it. S.ancV 2 = a
+   groove made since; a saved groove without it keeps slot 1, its saved sound. ANCKEY_OFF = everything on slot 1 (TODAY anckey-*). */
+let ANCKEY_OFF = false,
+  ANCKEY_ALL = false; /* a listening item: the new anchor on a saved groove */
+const ancKey = () => (S.ancV === 2 || ANCKEY_ALL) && !ANCKEY_OFF;
+const ancCi = () => (ancKey() ? 0 : S.slots[0]);
+const holdCi = () => {
+  if (!ancKey()) return S.slots[0];
+  const f = S.slots.find(c => CH[c] && ((CH[c].off % 12) + 12) % 12 === 0);
+  return f != null ? f : 0;
+};
 /* v1.737 SLASH BASS: S.slotBass[slot] is a chord-tone index (1 = 3rd, 2 = 5th, 3 = 7th) the bass
    sits on instead of the root, for descending-bass lines (15% of corpus bars are inversions).
    slotIx is which slot sounds at a bar/16th, so the bass knows whose slash it is. */
@@ -365,8 +399,9 @@ function slotIx(bar, bs) {
   if (VB) return null;
   const b = bar + chorusRot();
   if (S.chordRate === 2) return Math.floor(b / 2) % 4;
+  if (bs >= 8 && halfCi(bar) != null) return null; /* a chosen second chord has no slash of its own */
   let k = ((b % 4) + 4) % 4;
-  if (bs >= 8 && typeof splitBar === 'function' && splitBar(b % 4)) k = (k + 1) % 4;
+  if (bs >= 8 && typeof splitOld === 'function' && splitOld(b % 4)) k = (k + 1) % 4;
   return k;
 }
 function slashDelta(ci, slot) {
@@ -409,7 +444,7 @@ function vbPair() {
   if (!P.length) return [0, 0];
   return P.slice().sort((a, b) => sh(a) - sh(b))[0];
 }
-const bassCi = bar => (bassFollows() ? slotAt(bar) : S.slots[0]);
+const bassCi = (bar, bs) => (bassFollows() ? slotAtS(bar, bs) : holdCi());
 /* BASS PEDAL (2026-12-14): this bar pedals when the dealt bass card carries
    pedal: 1 (BASS_PEDAL styles, baked at deal time like the hook stay flag),
    the bar's own chord is not home, the NEXT bar comes home, and the home
@@ -445,10 +480,10 @@ const bassPedalBar = bar => {
      pedal styles held ~5x that (tools/lab/bass_pedal.py), so LIVE has no automatic pedal bar; the other worlds keep it */
   if (typeof worldId === 'function' && worldId() === 'live')
     return false;
-  const home = S.slots[0],
+  const home = holdCi(),
     ci = slotAt(bar),
     ni = slotAt(bar + 1);
-  if (!CH[home] || !CH[ci] || !CH[ni] || CH[ci].off === CH[home].off || CH[ni].off !== CH[home].off) return false;
+  if (halfCi(bar) != null || !CH[home] || !CH[ci] || !CH[ni] || CH[ci].off === CH[home].off || CH[ni].off !== CH[home].off) return false;
   const rp = (((S.key + CH[home].off) % 12) + 12) % 12,
     tones = CH[ci].v.concat(CH[ci].t).map(t => (((S.key + CH[ci].off + t) % 12) + 12) % 12);
   if (tones.some(t => [1, 11].includes((t - rp + 12) % 12))) return false;
@@ -886,6 +921,38 @@ const kSwing = s => (s < 0.515 ? 'straight' : s < 0.545 ? 'a little' : s < 0.585
 /* ---------- v1.003 PARTS THAT FIT TOGETHER (measured on 200 grooves) ----------
    rubGuard: a chord part (chords, guitar, string stabs) leaves out a colour note (7th, 9th, 6th) that would sit a half step (or a 9th, or two
    octaves and a half step) UNDER a note another part is playing right now, or under a note of its own chord. Root, 3rd and 5th always stay. */
+/* THE LONG RUB (2026-12-23, "are there still errors in the band engine?"): in 1 dealt groove in 10 two parts held a half step (or a 9th,
+   13 semitones) for half a beat or longer. Nearly always the chord's 7th or 9th in one part right under the root or 3rd another part was
+   holding: each legal alone. Every pass judged a note against the CHORD; this one asks about the note already sounding.
+   seamRub: the pitch of another part that the new note m would rub for 2 steps or more, or null. The parts' own passes act on it:
+   a colour note gives way (the hook and the strings step onto the other's note, the bass plays it short or takes the root, a chord part
+   leaves its root out). Written, pinned and locked notes are never touched. SEAMRUB_OFF = as before (TODAY seamrub-*). */
+let SEAMRUB_OFF = false;
+function seamRub(part, t, m, lenSec, d) {
+  if (SEAMRUB_OFF || !(d > 0) || !(lenSec >= 1.9 * d)) return null;
+  for (const o of SOUNDING) {
+    if (o[0] === part || o[0] === 'drums' || o[0] === 'perc' || o[0] === 'vox') continue;
+    if (o[1] > t + 0.03 || o[2] < t + 1.9 * d) continue;
+    const g = Math.abs(o[3] - m);
+    if (g === 1 || g === 13) return o[3];
+  }
+  return null;
+}
+/* a chord's own 1, 3 and 5 are its body: only a colour note gives way */
+function seamColour(m, ci) {
+  const C = CH[ci];
+  if (!C) return false;
+  const iv = (((Math.round(m) - S.key - C.off) % 12) + 12) % 12;
+  return !C.t.slice(0, 3).some(x => ((x % 12) + 12) % 12 === iv);
+}
+/* a held note a half step above a note of the chord AS THE BAND VOICES IT (the 4th over a major 3rd, the flat 6th over the 5th). legal() let
+   it pass on every chord, since a sus or quartal chord may carry it; on a chord that does not, a strong or long one is an avoid note */
+function heldAvoid(m, ci, s0, L) {
+  if (SEAMRUB_OFF || ci == null || !CH[ci] || !(L >= 3.4 || (((s0 % 4) + 4) % 4 === 0 && L >= 1.9))) return false;
+  const pc = ((Math.round(m) % 12) + 12) % 12,
+    ct = chordNotes(ci, 48, true).map(q => ((q % 12) + 12) % 12);
+  return !ct.includes(pc) && ct.includes((pc + 11) % 12);
+}
 function rubGuard(part, t, notes, ci, sus) {
   if (!Array.isArray(notes) || !notes.length || ci == null || !CH[ci]) return notes;
   /* sus (ROCKS OVER THE BASS, 50o-keys-rock.js): a sus shape leaves its 3rd out on purpose, so its 4th is no avoid note */
@@ -908,7 +975,14 @@ function rubGuard(part, t, notes, ci, sus) {
     other = SOUNDING.filter(o => o[0] !== part && o[1] <= t + 0.03 && o[2] > t + 0.005).map(o => o[3]),
     under = (n, m) => m - n > 0 && m - n <= 25 && (m - n) % 12 === 1;
   const keep = notes.filter(n => tri.has(pc(n)) || !(other.some(m => under(n, m)) || notes.some(m => under(n, m))));
-  return keep.length >= 2 ? keep : notes;
+  const out = keep.length >= 2 || (keep.length && part === 'chank' && !SEAMRUB_OFF) ? keep : notes; /* one clean guitar note beats two that rub */
+  /* the long rub: a root or 5th right above a 7th or 9th another part already holds stays out (the bass has the root) */
+  if (!SEAMRUB_OFF && out.length >= 3) {
+    const d = sd(),
+      free = out.filter(n => pc(n) === (rp + CH[ci].t[1]) % 12 || !tri.has(pc(n)) || !SOUNDING.some(o => o[0] !== part && o[1] <= t + 0.03 && o[2] > t + 1.9 * d && (n - o[3] === 1 || n - o[3] === 13)));
+    if (free.length >= 2) return free;
+  }
+  return out;
 }
 /* hookMid: the middle note of the hook as it plays now (null when there is no hook). The chords keep their top note at or under it */
 let HOOKMID = { k: null, v: null };
@@ -921,7 +995,7 @@ function hookMid() {
   } catch (e) {
     return null;
   }
-  const k = [S.key, S.scale, S.slots.join(), kn('lead', 'oct', 0), hookKind(), S.chordRate].join('|');
+  const k = [S.key, S.scale, S.slots.join(), kn('lead', 'oct', 0), hookKind(), S.chordRate, (S.half || []).join(), ancCi()].join('|');
   if (HOOKMID.pat === pat && HOOKMID.k === k) return HOOKMID.v;
   let v = null;
   try {

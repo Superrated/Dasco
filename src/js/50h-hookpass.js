@@ -223,6 +223,17 @@ function hookPassSegs(t, m, len, op) {
   let cur = m,
     acted = false;
   const v0 = hpassVerdict(s0, m);
+  /* THE LONG RUB (seamRub, 00-core.js): a held colour note a half step from a note another part holds takes the nearest clean one */
+  const av0 = v0 !== 'illegal' && v0 !== 'window' && heldAvoid(m, e0.ci, s0, L);
+  if (av0 || (v0 !== 'illegal' && seamColour(m, e0.ci) && seamRub('lead', t, m, lenSec, d) != null)) {
+    let q = landing(s0, m, null);
+    if (q != null && heldAvoid(q, e0.ci, s0, L)) q = hpassNeighbourAt(t, m - 1) == null ? m - 1 : null;
+    if (q != null && Math.abs(q - m) <= 2) {
+      hpassLog({ kind: 'move', cls: 'seam', step: s0, from: m, to: q, why: 'a held colour note rubbed another part' });
+      cur = q;
+      acted = true;
+    }
+  }
   if (v0 === 'illegal') {
     /* the index card's passing class: a short note that steps off the
        previous settled (legal) tone by a tone or less is left alone —

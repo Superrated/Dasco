@@ -2786,6 +2786,36 @@ const TODAY = [
     grv: 'f147',
     rock: 'all'
   },
+  /* THE HOME ANCHOR (Wim 2026-12-23: "do we use the scale notes or better the first chord notes?"), 00-core.js: a staying hook hangs on the key,
+     not on the loop's first chord. Playback A/B on saved grooves whose loop does not start at home */
+  {
+    id: 'anckey-f104-italo',
+    g: 'THE HOME ANCHOR',
+    t: 'THE HOME ANCHOR · ITALO: WHERE THE TUNE HANGS',
+    q: 'A fresh ITALO groove whose chords do not start on the home chord. On one side the tune hangs on the key. On the other it hangs on the first chord (as before). Which tune would you rather hear again?',
+    kind: 'anckey',
+    sides: [true, false],
+    grv: 'f104'
+  },
+  {
+    id: 'anckey-f139-live',
+    g: 'THE HOME ANCHOR',
+    t: 'THE HOME ANCHOR · LIVE: WHERE THE TUNE HANGS',
+    q: 'A fresh LIVE groove whose chords do not start on the home chord. On one side the tune hangs on the key. On the other it hangs on the first chord (as before). Which tune would you rather hear again?',
+    kind: 'anckey',
+    sides: [true, false],
+    grv: 'f139'
+  },
+  /* THE LONG RUB (2026-12-23, 00-core.js seamRub, heldAvoid): a held colour note gives way to the note another part already holds */
+  {
+    id: 'seamrub-f155-italo',
+    g: 'THE LONG RUB',
+    t: 'THE LONG RUB · ITALO: PARTS THAT STEP ASIDE',
+    q: 'A fresh ITALO groove, all parts. On one side a held note moves when it would rub against a note another part is holding. On the other both notes sound (as before). Which band sounds cleaner to you, or do you miss the rub?',
+    kind: 'seamrub',
+    sides: [true, false],
+    grv: 'f155'
+  },
   /* STAYS / RIDES (2026-12-21, 00-core.js; plan stage 4): the six OVER CHORDS modes become two. Playback A/B, the
      groove's own cards both sides, only RIDES_OLD differs; fresh f156 f167 (f153..f176 appended in 48e-fresh-grooves-153.js) */
   {
@@ -3401,6 +3431,9 @@ const TODAY_KEEP = [
   'rock-all-f147-french' /* ROCKS OVER THE BASS (2026-12-21): f120 f121 f147 */,
   'hookair-f169-live',
   'hookair-f158-italo' /* CALL, AIR, RESPONSE for the hook (2026-12-22): f169 f158 */,
+  'anckey-f104-italo',
+  'anckey-f139-live' /* THE HOME ANCHOR (2026-12-23): f104 f139 */,
+  'seamrub-f155-italo' /* THE LONG RUB (2026-12-23): f155 */,
   'stays-riff-f156-french',
   'stays-chop-f167-italo' /* STAYS / RIDES (2026-12-21): f156 f167 */,
   'filt-bass-top',
@@ -3481,6 +3514,9 @@ const TODAY_NOW = [
   'rock-last-f121-live',
   'rock-all-f147-french',
   /* CALL, AIR, RESPONSE for the hook (2026-12-22) */
+  'anckey-f104-italo',
+  'anckey-f139-live',
+  'seamrub-f155-italo',
   'hookair-f169-live',
   'hookair-f158-italo',
   /* STAYS / RIDES (2026-12-21) */

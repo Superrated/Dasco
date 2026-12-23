@@ -66,7 +66,7 @@ function kpStrOf(e, ci) {
 /* a colour note: a 2, 4 or 6 that is not one of the sounding chord's own notes (over a sus4 chord the 4 IS the
    chord's note) — on the bass (BLAD letters) and on the hook (ladder) */
 function kpColour(p, e) {
-  const ci0 = mineCi(p, Math.floor(e[0] / 16)),
+  const ci0 = mineCi(p, Math.floor(e[0] / 16), e[0] % 16),
     deg =
       p === 'bass'
         ? ['2', '4', '6'].includes(BLAD[e[1]])
@@ -98,7 +98,7 @@ const KP_TEN_COL = ['#e9b949', '#a297e0', '#ec8a5f'];
 function kpTen(p, e) {
   if (!kpColour(p, e)) return 0;
   try {
-    const ci0 = mineCi(p, Math.floor(e[0] / 16)),
+    const ci0 = mineCi(p, Math.floor(e[0] / 16), e[0] % 16),
       ci = e[8] && p === 'hstr' ? wcOf({ wc: e[9] }) : ci0,
       rp = (S.key + CH[ci].off) % 12,
       ct = CH[ci].t.map(t => (rp + t) % 12),
@@ -591,7 +591,7 @@ function kpStampWc(p, O) {
   if (ix == null || !O || !O.ev) return;
   O.ev.forEach(e => {
     if (e[ix] != null || (p === 'bass' && e[1] === BLEAD)) return;
-    const c = kpAnch(p, e) || O.auto ? homeCiIn(S.slots) : mineCi(p, Math.floor(e[0] / 16));
+    const c = kpAnch(p, e) || O.auto ? homeCiIn(S.slots) : mineCi(p, Math.floor(e[0] / 16), e[0] % 16);
     if (c != null && c !== 14 && CH[c]) e[ix] = c;
   });
 }
@@ -648,7 +648,7 @@ function keypadWrite(b, p, O, W) {
     },
     redraw = () => mineSheet(p, 'write'),
     abs = () => K.bar * 16 + K.pos,
-    ci = () => mineCi(p, K.bar),
+    ci = () => mineCi(p, K.bar, K.pos),
     /* v1.833 the bar jobs count keys: the bass's and the strings' own index, the hook's ladder (R 2 3 4 5 6 7 …) */
     lead = !bass && !hstr,
     /* v1.843 the strings count keys on the hook's ladder too (their bar jobs read the bar you are on) */
@@ -810,7 +810,7 @@ function keypadWrite(b, p, O, W) {
     for (let k = 0; k < 4; k++) {
       g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
       try {
-        g.fillText('BAR ' + (k + 1) + ' · ' + chordName(S.slots[k]), X(k * 16) + 4, 13);
+        g.fillText('BAR ' + (k + 1) + ' · ' + barChords(k), X(k * 16) + 4, 13);
       } catch (x) {
         quiet(x);
       }
@@ -919,7 +919,7 @@ function keypadWrite(b, p, O, W) {
           m0 = null;
         }
         if (m0 == null) return;
-        const ce = mineCi(p, Math.floor(e[0] / 16)),
+        const ce = mineCi(p, Math.floor(e[0] / 16), e[0] % 16),
           r = autoPin(m0, ce, e[0] % 4 === 0),
           x = X(e[0]) + 0.75,
           y = Y(n.m),
@@ -1062,7 +1062,7 @@ function keypadWrite(b, p, O, W) {
           : 'STAYS PUT';
     let ch = '';
     try {
-      ch = chordName(S.slots[K.bar]);
+      ch = chordName(slotAtS(K.bar, K.pos));
     } catch (x) {
       quiet(x);
     }
@@ -1378,7 +1378,7 @@ function keypadWrite(b, p, O, W) {
         }
         try {
           const st = mineLiveStep();
-          W.play(newNote(0, i), st == null ? ci() : mineCi(p, Math.floor(st / 16)));
+          W.play(newNote(0, i), st == null ? ci() : mineCi(p, Math.floor(st / 16), st % 16));
         } catch (x) {
           quiet(x);
         }
@@ -2189,7 +2189,7 @@ function drumKeypadWrite(b, p, O, W) {
     for (let k = 0; k < 4; k++) {
       g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
       try {
-        g.fillText('BAR ' + (k + 1) + (w > 330 ? ' · ' + chordName(S.slots[k]) : ''), X(k * 16) + 3, 12);
+        g.fillText('BAR ' + (k + 1) + (w > 330 ? ' · ' + barChords(k) : ''), X(k * 16) + 3, 12);
       } catch (x) {
         quiet(x);
       }
@@ -2684,7 +2684,7 @@ function drumKeypadWrite(b, p, O, W) {
     });
     barLab.textContent = 'BAR ' + (K.bar + 1) + ' · ' + (() => {
       try {
-        return chordName(S.slots[K.bar]);
+        return chordName(slotAtS(K.bar, K.pos));
       } catch (x) {
         return '';
       }
@@ -2931,7 +2931,7 @@ function strokeKeypadWrite(b, p, O, W) {
     re();
     if (ctx)
       try {
-        W.play(e, mineCi(p, K.bar));
+        W.play(e, mineCi(p, K.bar, K.pos));
       } catch (x) {
         quiet(x);
       }
@@ -2962,7 +2962,7 @@ function strokeKeypadWrite(b, p, O, W) {
     for (let k = 0; k < 4; k++) {
       g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
       try {
-        g.fillText('BAR ' + (k + 1) + (w > 330 ? ' · ' + chordName(S.slots[k]) : ''), X(k * 16) + 3, 12);
+        g.fillText('BAR ' + (k + 1) + (w > 330 ? ' · ' + barChords(k) : ''), X(k * 16) + 3, 12);
       } catch (x) {
         quiet(x);
       }
@@ -3132,7 +3132,7 @@ function strokeKeypadWrite(b, p, O, W) {
       re();
       if (ctx)
         try {
-          W.play(t, mineCi(p, Math.floor(t[0] / 16)));
+          W.play(t, mineCi(p, Math.floor(t[0] / 16), t[0] % 16));
         } catch (x) {
           quiet(x);
         }
@@ -3361,7 +3361,7 @@ function chordKeypadWrite(b, p, O, W) {
     re();
     if (ctx)
       try {
-        W.play([s, v, 2], mineCi(p, K.bar));
+        W.play([s, v, 2], mineCi(p, K.bar, K.pos));
       } catch (x) {
         quiet(x);
       }
@@ -3406,7 +3406,7 @@ function chordKeypadWrite(b, p, O, W) {
     for (let k = 0; k < 4; k++) {
       g.fillStyle = k === K.bar ? '#e9b949' : 'rgba(243,230,208,.55)';
       try {
-        g.fillText('BAR ' + (k + 1) + ' · ' + chordName(S.slots[k]), X(k * 16) + 3, 12);
+        g.fillText('BAR ' + (k + 1) + ' · ' + barChords(k), X(k * 16) + 3, 12);
       } catch (x) {
         quiet(x);
       }
@@ -3467,7 +3467,7 @@ function chordKeypadWrite(b, p, O, W) {
   const drawRead = () => {
     let ch = '';
     try {
-      ch = chordName(S.slots[K.bar]);
+      ch = chordName(slotAtS(K.bar, K.pos));
     } catch (x) {
       quiet(x);
     }

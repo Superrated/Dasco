@@ -129,7 +129,7 @@ function shapeFill(pat) {
   return out;
 }
 function shapeFillNotes(pat, H) {
-  const home = S.slots && S.slots.length ? S.slots[0] : 0,
+  const home = S.slots && S.slots.length ? ancCi() : 0,
     raw = (c, sd) => hookPitchRaw(sd ? { c, sd } : { c }, home, 0);
   /* the notes, in order, with their written (played) pitch */
   const N = [];

@@ -2152,6 +2152,23 @@ input.sname {
 .chsub {
   margin: 2px 0 6px;
 }
+.chtwo {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 6px;
+}
+.chtwo button {
+  flex: 1;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.chtwo button:nth-child(3) {
+  flex: 0 0 72px;
+}
+.chtwo button.on {
+  background: var(--gold);
+  color: #1d1418;
+}
 .chgrp {
   font-size: var(--t-xs);
   letter-spacing: 0.08em;

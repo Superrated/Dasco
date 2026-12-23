@@ -129,8 +129,8 @@ function mutPitch(p, e, s) {
       bs = ((s % 16) + 16) % 16;
     /* PLAY.bass's own effective chords: a pedal bar (and a non-following bass) plays the
        home slot, and the next-chord index aims at home before a pedalled bar */
-    const ciE = !bassFollows() && !VB ? S.slots[0] : bassPedalBar(bar) ? S.slots[0] : ci,
-      nciE = !bassFollows() && !VB ? S.slots[0] : bassPedalBar(bar + 1) ? S.slots[0] : chordAt((bar + 1) * 16).ci;
+    const ciE = !bassFollows() && !VB ? holdCi() : bassPedalBar(bar) ? holdCi() : ci,
+      nciE = !bassFollows() && !VB ? holdCi() : bs < 8 && halfCi(bar) != null ? halfCi(bar) : bassPedalBar(bar + 1) ? holdCi() : chordAt((bar + 1) * 16).ci;
     let slot = ci === slotAt(bar) || (splitBar(bar % 4) && bs >= 8) ? slotIx(bar, bs) : null;
     if (S.turnaround && bar % 8 === 7) slot = null;
     if (bassPedalBar(bar)) slot = null;

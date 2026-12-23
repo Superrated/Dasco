@@ -5,7 +5,8 @@
 /* v1.438 the FEEL step is gone: the drummer (DRUMMER on the DRUMS step) sets the feel */
 /* v1.459 Wim: the SONG PACK step moved to SONG mode (its taster played over the groove, right where the song starts): pick the pack there */
 /* v1.460 STYLE (the Sound World with tempo, key and scale) replaces the TEMPO and KEY steps */
-const WALK = ['style', 'drums', 'bass', 'keys', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample', 'mix'];
+/* Wim 2026-12-23: the chords before the bass, so you pick a bass while it plays your chords */
+const WALK = ['style', 'drums', 'keys', 'bass', 'chank', 'perc', 'lead', 'hstr', 'vox', 'sample', 'mix'];
 /* v1.490 the walk ends with an 11th step, MIX (the one mixer, 60b-mixer.js) */
 /* v1.0: chord cards show the chords by name in your key (Am · F · G · Am), not as Roman numerals */
 const chShort = i => {
@@ -1405,6 +1406,8 @@ function applyCard(c) {
   if (c.p === 'lead') S.hookKind = c.f.kind;
   if (c.p === 'keys') {
     S.slots = c.f.chords.slice();
+    S.half = c.f.half ? c.f.half.slice() : null; /* a card's own second chords; none = one chord a bar */
+    S.split = 0;
     S.slotBass = (c.f.slash || [null, null, null, null]).slice();
     S.chordRate = c.f.rate === 2 ? 2 : 1;
     S.parallel = !!c.f.par;

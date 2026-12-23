@@ -38,7 +38,8 @@ function clapOff() {
 }
 /* which bars get two chords: 0 none, 1 bar 4, 2 bars 2 and 4, 3 every bar */
 let SPLITNCI_OLD = true; /* SPLIT NEXT-CHORD FIX: true = the v1.908 next chord after a split half bar (see setCi). Default TRUE: Wim, blind, 2026-12-17, slightly preferred the old push on groove #18 — the fix stays one flag away, untested further */
-function splitBar(b) {
+const splitBar = b => halfCi(b) != null || splitOld(b);
+function splitOld(b) {
   const m = S.split || 0;
   return m === 3 || (m === 2 && b % 2 === 1) || (m === 1 && b === 3);
 }
@@ -997,7 +998,12 @@ function setCi(x) {
     x.subCh = true;
   }
   /* SPLIT: the second half of a bar already plays the next chord (two chords in one bar) */
-  if (!x.subCh && !VB && S.chordRate !== 2 && splitBar(x.bar % 4) && x.bs >= 8) {
+  const hc = x.subCh ? null : halfCi(x.bar);
+  if (hc != null) {
+    /* the bar's own second chord: the first half leans into it, the second half into the next bar */
+    if (x.bs >= 8) x.ci = hc;
+    else x.nci = hc;
+  } else if (!x.subCh && !VB && S.chordRate !== 2 && splitOld(x.bar % 4) && x.bs >= 8) {
     x.ci = x.nci;
     /* SPLIT NEXT-CHORD FIX (Wim's groove #18, 2026-12-17): the chord at the next bar line is the one this half bar
        already plays (slotAt(bar + 1)). The old value, the slot AFTER it, made every "lead into the next chord"
@@ -1030,7 +1036,7 @@ function setCi(x) {
   }
   /* v1.737 which slot sounds (for slash bass); turnaround/passing chords belong to no slot */
   x.slot = x.ci === slotAt(x.bar) || (splitBar(x.bar % 4) && x.bs >= 8) ? slotIx(x.bar, x.bs) : null;
-  x.nslot = slotIx(x.bar + 1, 0);
+  x.nslot = hc != null && x.bs < 8 ? null : slotIx(x.bar + 1, 0);
   if (S.turnaround && x.bar % 8 === 7) x.slot = null;
   S.ciNow = x.ci;
   S.bsNow = x.bs;
@@ -1653,8 +1659,8 @@ function breakMel(x) {
 /* BASS PEDAL: the bass's effective chords for a step — on a pedal bar the
    bass plays the home chord, and the bar before a pedal bar already aims
    at home (its pushed and approach notes belong to the pedalled bar) */
-const bassCiEff = x => (bassPedalBar(x.bar) ? S.slots[0] : x.ci),
-  bassNciEff = x => (bassPedalBar(x.bar + 1) ? S.slots[0] : x.nci);
+const bassCiEff = x => (bassPedalBar(x.bar) ? holdCi() : x.ci),
+  bassNciEff = x => (bassPedalBar(x.bar + 1) ? holdCi() : x.nci);
 function bassApproachTakes(x, occ) {
   if (x.bs !== 14 || x.shadowOnly || VB || S.bassAnswer) return false;
   if (x.track && x.b && x.b.bassLock) return false;
@@ -1942,8 +1948,8 @@ const PLAY = {
   bass(x) {
     const st = bassStyle(),
       pedal = bassPedalBar(x.bar),
-      ci = !bassFollows() && !VB ? S.slots[0] : bassCiEff(x),
-      nci = !bassFollows() && !VB ? S.slots[0] : bassNciEff(x);
+      ci = !bassFollows() && !VB ? holdCi() : bassCiEff(x),
+      nci = !bassFollows() && !VB ? holdCi() : bassNciEff(x);
     /* v1.444 SYNERGY BUILD: the bass drives 8ths into the next section (root on the beat, the octave on the and), with the kick */
     /* v1.445 the last hit is the band's shared pickup on beat 4 (the 12th 16th), then bass and chords hold their breath with the drums */
     if (x.b && x.b._bld && !x.shadowOnly && !togOn(x)) {
@@ -2133,7 +2139,7 @@ const PLAY = {
       const cl = x.turn && x.bs >= 14 ? x.nci : x.ci;
       chankHit(
         x.t + x.f('chank') + x.sw + x.jit() * 0.4,
-        [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(S.slots[0], e.ln, 52), cl)] /* a dealt line/pedal note is posted as written; the guitar pass judges dealt strokes in chankHit, and gtrGuard still re-checks the band devices' own posts (CLEANUP STAGE 2 deleted the gtrGuard arm that used to sit here on GTRPASS_OLD) */,
+        [gtrFollows() ? chordTone(cl, e.ln, 52) : gtrHoldFix(chordTone(holdCi(), e.ln, 52), cl)] /* a dealt line/pedal note is posted as written; the guitar pass judges dealt strokes in chankHit, and gtrGuard still re-checks the band devices' own posts (CLEANUP STAGE 2 deleted the gtrGuard arm that used to sit here on GTRPASS_OLD) */,
         'l',
         e.up,
         (e.v || 1) *
@@ -2418,7 +2424,7 @@ const PLAY = {
         let mm = (fwBy || tp ? m : pentaSnap(m)) + lo + (x.b && x.b.hookOct ? 12 : 0);
         /* v1.737 FOLLOW: transform the sounding pitch (the written pattern is untouched) */
         if (followMode('lead') && !tp) {
-          const rd = CH[x.ci].off - CH[S.slots[0]].off,
+          const rd = CH[x.ci].off - CH[ancCi()].off,
             m0 = e.c != null || e.mo != null || e.arp != null ? mm - rd : mm;
           /* RESHAPE (2026-12-14): a degree entry's pattern pitch already went
              through hookPitchOf, which reshapes from the exact home pitch —
@@ -3771,10 +3777,10 @@ function hookPitchOf(e, ci, s) {
        written pitch over the home chord, with no judgement applied here;
        the hook resolution pass (50h-hookpass.js) judges it at emission
        against the chord track. */
-    return hookPitchRaw(e, S.slots[0], s);
+    return hookPitchRaw(e, ancCi(), s);
   const m = hookPitchRaw(e, ci, s);
   if (!followMode('lead')) return m;
-  return followPitch('lead', m, ci, hookPitchRaw(e, S.slots[0], s));
+  return followPitch('lead', m, ci, hookPitchRaw(e, ancCi(), s));
 }
 /* v1.833 HOOK KEYS LIKE THE BASS (Wim 2026-12-14: "make bassline and hook editor coherent"): a hook note written on
    the keypad carries bt — the key it was typed on, named the bass's way: R 2 3 4 5 6 7 counted from the chord that

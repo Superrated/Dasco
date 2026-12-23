@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import { loadWholeApp, evalIn } from '../harness/harness.mjs';
 const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
-const ORDER = (arg('order') || 'drums,bass,keys,chank,perc,lead,hstr').split(',') /* deal order, e.g. --order=drums,bass,lead,keys,chank,perc,hstr with --pre='REACH_ALL=true' so every chosen part counts (hook-first test, 2026-12-19) */;
+const ORDER = (arg('order') || 'drums,keys,bass,chank,perc,lead,hstr').split(',') /* deal order, e.g. --order=drums,bass,lead,keys,chank,perc,hstr with --pre='REACH_ALL=true' so every chosen part counts (hook-first test, 2026-12-19) */;
 const N = +(arg('n') || 100), SEED0 = +(arg('seed0') || 1000), PRE = arg('pre') || '', POST = arg('post') || '', OLDWALK = process.argv.includes('--oldwalk');
 const JS = seed => `(()=>{NOTE_ONLY=true;${PRE};let sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
   newLoop(false);const st=STYLES[Math.floor(Math.random()*STYLES.length)];pickStyle({w:st.w});

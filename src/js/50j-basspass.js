@@ -110,6 +110,22 @@ function bassPassSegs(t, m, lenSec, o) {
       BPASS_MV = q - m;
     }
   }
+  /* THE LONG RUB (seamRub, 00-core.js): a held 7th under a root the band holds. A long one takes the root itself, a shorter one is played
+     short: it stays the passing note it is */
+  if (cur === m && seamColour(cur, e0.ci)) {
+    const o = seamRub('bass', t, cur, lenSec, d);
+    if (o != null) {
+      const up = cur + ((((o - cur) % 12) + 12) % 12 === 1 ? 1 : -1);
+      if (L > 3 && !seamColour(up, e0.ci)) {
+        bpassLog({ kind: 'move', cls: 'seam', step: s0, from: m, to: up });
+        cur = up;
+        BPASS_MV = up - m;
+      } else {
+        bpassLog({ kind: 'cut', cls: 'seam', step: s0, from: m });
+        return [{ off: 0, m, len: 1.4 * d }];
+      }
+    }
+  }
   const segs = [];
   let segK = 0;
   for (let A = Math.max(from, s0 + 1); A <= lastA; A++) {

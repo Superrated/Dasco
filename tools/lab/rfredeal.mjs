@@ -20,7 +20,7 @@ const PARTS = ['bass', 'keys', 'chank', 'hstr'];
 const ARM = (seed, p, off) => `(()=>{NOTE_ONLY=true;var sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
   newLoop(false);{const st=STYLES[Math.floor(Math.random()*STYLES.length)];pickStyle({w:st.w});
   if(st.packs&&st.packs.length>1){try{setPack(st.packs[Math.floor(Math.random()*st.packs.length)])}catch(e){}}}
-  for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){S.walk.step=WALK.indexOf(q);const D=dealPass(q);applyCard(D[Math.floor(Math.random()*D.length)]||D[0])}
+  for(const q of ['drums','keys','bass','chank','perc','lead','hstr']){S.walk.step=WALK.indexOf(q);const D=dealPass(q);applyCard(D[Math.floor(Math.random()*D.length)]||D[0])}
   S.walk.step=WALK.length-1;
   const world=S.world;
   let s=5000+${seed}*3+WALK.indexOf('${p}')*131;Math.random=()=>(s=(s*1103515245+12345)%2147483648)/2147483648;

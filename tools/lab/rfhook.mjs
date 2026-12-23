@@ -14,7 +14,7 @@ for (let i = 0; i < N; i++) {
   rows.push(JSON.parse(evalIn(app, `(()=>{NOTE_ONLY=true;let sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
   newLoop(false);const st=STYLES[Math.floor(Math.random()*STYLES.length)];pickStyle({w:st.w});
   if(st.packs&&st.packs.length>1){try{setPack(st.packs[Math.floor(Math.random()*st.packs.length)])}catch(e){}}
-  for(const q of ['drums','bass','keys','chank','perc']){S.walk.step=WALK.indexOf(q);const D=dealPass(q);applyCard(D[Math.floor(Math.random()*D.length)]||D[0])}
+  for(const q of ['drums','keys','bass','chank','perc']){S.walk.step=WALK.indexOf(q);const D=dealPass(q);applyCard(D[Math.floor(Math.random()*D.length)]||D[0])}
   S.walk.step=WALK.indexOf('lead');${PRE};const D=dealPass('lead');const ms=RFIT_HOOK_MS;RFIT_HOOK_OFF=false;
   const sc=D.map(c=>rfitHookScore(c)).filter(x=>x!=null);
   return JSON.stringify({seed:${seed},world:S.world,ms:Math.round(ms),titles:D.map(c=>c.title),sc:sc.map(x=>Math.round(x*1000)/1000)})})()`)));

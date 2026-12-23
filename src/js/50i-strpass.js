@@ -132,7 +132,16 @@ function strPassLine(t, m, lenSec, raw, fol) {
   let cur = m,
     acted = false;
   const held = L > 1;
-  if (bad(s0, m, held)) {
+  /* THE LONG RUB (seamRub, 00-core.js): as the hook's */
+  if (held && !bad(s0, m, held) && spassVerdict(s0, m) !== 'window' && (heldAvoid(m, e0.ci, s0, L) || (seamColour(m, e0.ci) && seamRub('hstr', t, m, lenSec, d) != null))) {
+    let q = landing(s0, m);
+    if (q != null && heldAvoid(q, e0.ci, s0, L)) q = spassNeighbourAt(t, m - 1, false) == null ? m - 1 : null;
+    if (q != null && Math.abs(q - m) <= 2) {
+      spassLog({ kind: 'move', cls: 'seam', step: s0, from: m, to: q });
+      cur = q;
+      acted = true;
+    }
+  } else if (bad(s0, m, held)) {
     if (!held && prevOk && Math.abs(m - prev) <= 2 && spassVerdict(s0, m) === 'illegal') {
       spassLog({ kind: 'passing', step: s0, from: m });
       SPASSLINE = { t, m: prev, ok: true, s: s0 };
