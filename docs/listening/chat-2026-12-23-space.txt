@@ -92,3 +92,7 @@ TEST 14  the pad
 BALANCE TEST 2 (the balance chat), blind, ITALO groove, same notes, -14 LUFS both: A = v2.120 (hook up, string channel fix, kick sub + bass weight), B = v2.118
   picked A, no size given. v2.120's balance stays. In this groove: hook -11.1 -> -6.6 dB against the drums, bass -7.1 -> -4.8, strings -3.7 -> -5.4.
   One groove, one world: the kick sub and bass weight have not been judged apart.
+
+TEST 15  the resonance out, choir or no choir
+  "B. Yes this goes": the analog pad with the choir quietly under it. This is the approved groove; built into the app as DARK HOUSE (46l-night.js), checked
+  note for note (test dark_house_plays_the_approved_groove). The guitar: "Just off by default then" (HOUSE, both characters).

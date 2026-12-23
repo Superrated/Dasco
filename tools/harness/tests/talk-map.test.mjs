@@ -144,7 +144,7 @@ export function register(t) {
           const it=TODAY.filter(x=>x.id.startsWith('wide-')),ss=TODAY.filter(x=>x.kind==='strsnd');
           return JSON.stringify({on,off,reset:WIDE_OLD,pick,ids:it.map(x=>x.id),sp:it.map(x=>x.str.space),ok:it.every(x=>(!x.off||x.off==='parked')&&TODAY_GROOVES[x.grv]&&x.kind==='strcard'),
             snd:ss.length,sndOk:ss.every(x=>(!x.off||x.off==='parked')&&TODAY_GROOVES[x.grv]&&x.sides.every(v=>SOUNDS.hstr.some(s=>s[0]===v))),
-            sndAll:SOUNDS.hstr.every(s=>ss.some(x=>x.sides.includes(s[0])))})})()`
+            sndAll:dealSnds('hstr').every(s=>ss.some(x=>x.sides.includes(s[0])))})})()`
       )
     );
     const spaced = (r.on.bar || 0) + (r.on.two || 0) + (r.on.last || 0);

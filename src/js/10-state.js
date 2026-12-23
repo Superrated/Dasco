@@ -19,6 +19,7 @@ const S = {
   bassTone: null,
   hookTone: null,
   grit: 0.3,
+  dark: false /* DARK HOUSE (46l-night.js) */,
   pgrit: {},
   pspace: {},
   lfo: {} /* v1.972 FILTER LFO per part (46j-lfo.js) */,

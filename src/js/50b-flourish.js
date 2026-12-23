@@ -29,6 +29,7 @@ function flBar(x) {
   S.flNow = null;
   S.flSmall = false;
   S.flTurn = null;
+  if (nightOn()) return; /* DARK HOUSE: nothing decorates the line */
   /* v1.757 CONFLICTS 12: seeded like the rest of the pipeline (was unseeded Math.random,
      so renders were not reproducible on flourish bars). Same bar, same choices. */
   let _fc = 0;

@@ -1221,7 +1221,7 @@ function shapeStepPlay(x, rest) {
       }
   if (!rest)
     try {
-      if (x.hitNow) bandHit(x);
+      if (x.hitNow && !nightOn()) bandHit(x);
       synAnswer(x);
     } catch (e) {
       quiet(e);
@@ -1422,7 +1422,7 @@ function schedStepPlan(t) {
     if (!mus && S.players[p].mute) return false;
     if (!b) return true;
     if (p === 'lead') return !!b.hook || !!b.vLead;
-    if (p === 'hstr') return !!b.strings || !!b.vAns;
+    if (p === 'hstr') return !!b.strings || !!b.vAns || nightArpOn(b); /* DARK HOUSE: the arp joins the hook halfway */
     if (p === 'bass') return b.parts.includes(p) && !b.bassOut;
     return b.parts.includes(p);
   };
@@ -1952,6 +1952,7 @@ const PLAY = {
     if (e.tb) tamb(tp, e.tb * x.hv());
   },
   bass(x) {
+    if (nightStep('bass', x)) return; /* DARK HOUSE (46l-night.js) */
     const st = bassStyle(),
       pedal = bassPedalBar(x.bar),
       ci = !bassFollows() && !VB ? holdCi() : bassCiEff(x),
@@ -2205,6 +2206,7 @@ const PLAY = {
     }
   },
   keys(x) {
+    if (nightStep('keys', x)) return;
     if (togOn(x)) return;
     const kk = keysKind(),
       stabby = !SUSTAIN.has(kk);
@@ -2312,6 +2314,7 @@ const PLAY = {
     }
   },
   lead(x) {
+    if (nightStep('lead', x)) return;
     /* v1.807 TURN SEAM FIX (TODAY, bench tree-seamfix): the band turnaround
        (flBar sets S.flTurn; setCi turns the step chord to the V, chord 10,
        from bs 8 of the turn bar) was designed for BASS AND CHORDS — but the
@@ -2681,6 +2684,7 @@ const PLAY = {
     }
   },
   hstr(x) {
+    if (nightStep('hstr', x)) return;
     /* TURN SEAM FIX 2 (fault hunt 2026-12-16; diagnosis: dasco-ear-prep/DIAGNOSIS.md):
        the v1.807 fix in lead() above exempts the HOOK from the band turnaround's
        chord — flBar deals the turn (S.flTurn) and setCi turns the step chord to

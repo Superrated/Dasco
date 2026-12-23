@@ -273,6 +273,33 @@ async def style_step_heard_kept_undone(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def dark_house_from_the_bubble(b, url):
+    """2026-12-23 DARK HOUSE (46l-night.js): HOUSE plays the bright one, the bubble's DARKER swaps to the dark one and BRIGHTER back; the
+    guitar is out in HOUSE until you pick a card; the dark steps deal their own cards, which play; everything fits 360x702 and 360x640."""
+    pg = await page(b, url)
+    await pg.set_viewport_size({'width': 360, 'height': 702})
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};ensureAudio();newLoop();S.mode='walk';goStep(0);refresh();
+      const until=async f=>{for(let k=0;k<60&&!f();k++)await w(100);return !!f()},H=()=>[...document.querySelectorAll('#wcards .wcard.sty')].find(x=>x.innerText.toUpperCase().includes('HOUSE')),
+        btn=()=>[...document.querySelectorAll('#wsay .wbtns button')].map(x=>x.innerText);
+      H().click();await until(()=>S.playing);o.first=[S.world,S.dark,btn().join(),S.players.chank.mute];
+      document.querySelector('#wsay .wbtns button').click();await until(()=>S.playing);o.dark=[S.dark,S.scale,btn().join(),M.tapeSh.curve===null,M.bassSh.curve===null,M.drv.lead.curve===null];o.say=document.querySelector('#wsay').innerText;
+      const box=()=>[...document.querySelectorAll('#wcards .wcard b,#wcards .wcard small,#wsay .wbtns button')].filter(x=>x.offsetParent&&(x.scrollWidth>x.clientWidth+1&&getComputedStyle(x).display!=='inline'||x.getBoundingClientRect().right>361)).map(x=>x.innerText);
+      o.cut=box();o.log=[];const seen=new Set(),mt=MT;MT=(p,...a)=>{seen.add(p);return mt(p,...a)};
+      for(const p of ['drums','keys','bass','chank','perc','lead','hstr']){goStep(WALK.indexOf(p));await w(60);o.cut.push(...box());if(p==='chank'){o.none=!!document.querySelector('.wnone.on');continue}
+        const c=S.walk.cards[p][0];o.log.push(c.title+'/'+c.snd);pickCard(c);await until(()=>!S.qCard)}
+      seen.clear();for(let k=0;k<160&&!['bass','lead','hstr','keys'].every(p=>seen.has(p));k++)await w(100);o.heard=[...seen].sort().join();MT=mt;
+      goStep(WALK.indexOf('chank'));pickCard(S.walk.cards.chank[0]);o.gtr=S.players.chank.mute;
+      goStep(0);await until(()=>H());if(!H())return {...o,txt:document.querySelector('#walk').innerText.slice(0,300),step:S.walk.step,tw:S.wTweak,mode:S.mode};H().click();o.stays=S.dark;document.querySelector('#wsay .wbtns button').click();o.back=[S.dark,S.grit,M.tapeSh.curve!==null,M.bassSh.curve!==null];o.keepG=S.players.chank.mute;
+      stop();return o}''')
+    check(r['first'] == ['french', False, 'DARKER', True], f"HOUSE first: {r}")
+    check(r['dark'] == [True, 'aeolian', 'BRIGHTER', True, True, True], f"the dark one, clean: {r}")
+    check(r['none'] and not r['gtr'] and not r['keepG'], f"the guitar is out until picked: {r}")
+    check(all(p in r['heard'] for p in ('bass', 'hstr', 'keys', 'lead')) and 'chank' not in r['heard'], f"its parts play: {r}")
+    check(r['stays'] and r['back'] == [False, 0.3, True, True], f"and back: {r}")
+    check(not r['cut'], f"nothing cut at 360: {r['cut']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)

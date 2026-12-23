@@ -630,6 +630,9 @@ function keysSndDeal() {
   return rnd(KEYS_FAM[i]);
 }
 /* may this sound be dealt? Hook sounds also go by old names (fmstab is widestab), so those are resolved first */
+/* the sounds a deal may draw from: DARK HOUSE's own (46l-night.js) come only with its cards */
+const DARK_SNDS = ['nightlead', 'nightarp', 'nightpad', 'nightchoir'],
+  dealSnds = p => SOUNDS[p].filter(x => !DARK_SNDS.includes(x[0]));
 const sndSkipped = (p, s) => DEAL_BAN.has(s) || (p === 'lead' && LEAD_SKIP.includes(hkMap(s)));
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
 const worldId = () =>
@@ -666,7 +669,7 @@ const pickSnd0 = (p, era) =>
       ? rnd(GTR_FAV)
       : era && Math.random() < 0.5
         ? sndId(p)
-        : rnd(SOUNDS[p])[0];
+        : rnd(dealSnds(p))[0];
 /* the world decides three times in four; a banned sound is swapped.
    v1.744: with a pack picked, its own pool decides most non-wild cards (era = not a wild card) */
 const pickSnd = (p, era) => {
@@ -678,7 +681,7 @@ const pickSnd = (p, era) => {
   return DEAL_BAN.has(s)
     ? worldPick(
         p,
-        SOUNDS[p].map(x => x[0])
+        dealSnds(p).map(x => x[0])
       )
     : s;
 };
@@ -1624,7 +1627,11 @@ const STYLES = [
 const styleNow = () =>
   STYLES.find(s => s.w === S.world) || (S.world === 'cosmic' ? STYLES[2] : S.world === 'ny' ? STYLES[3] : null);
 function dealStyles() {
-  return STYLES.map(s => ({ p: 'style', w: s.w, title: s.n, sub: s.bpm + ' BPM · ' + s.d, rs: s.bpm, short: s.d }));
+  return STYLES.map(s => {
+    const dk = s.w === 'french' && nightOn(),
+      d = dk ? 'the dark one: slow line, long pad' : s.d;
+    return { p: 'style', w: s.w, title: s.n, sub: s.bpm + ' BPM · ' + d, rs: s.bpm, short: d };
+  });
 }
 /* v1.779 THE STYLE CARD DEALS THE KEY AND SCALE (Wim, 2026-12-13): each family deals one of its
    two scales — the home scale twice as often as the variant — and a key weighted to the keys
@@ -1698,9 +1705,10 @@ function styleDealApply(w, R) {
 /* the STYLE card's state change, no audio and no screen (the Node harness deals worlds through
    this): world, era, tempo, pack, the dealt key and scale, the starting progression and the
    world's drummer. Returns { st, dealt }, or null for an unknown world. */
-function styleApply(c) {
+function styleApply(c, dark) {
   const st = STYLES.find(s => s.w === c.w);
   if (!st) return null;
+  if (dark || S.dark) nightMix(dark); /* DARK HOUSE (46l-night.js) */
   S.world = st.w;
   S.era = WORLD_ERA[st.w] || S.era;
   if (!S.bpmMine) S.bpm = st.bpm; /* a tempo you set yourself stays (46k-style-step.js) */
@@ -1722,6 +1730,7 @@ function styleApply(c) {
   const scWas = S.scale;
   try {
     dealt = styleDealApply(st.w);
+    if (dark && !S.keyMine && S.scale !== 'aeolian') pickKey({ p: 'key', key: S.key, scale: 'aeolian', title: '', rs: 1 }, true);
     /* chords you already picked are rebuilt on the new scale: the same guard as a scale tap (17 of 150 went sour) */
     if (S.walk.cur.keys || S.chordsSet) {
       if (scWas !== S.scale) PL.forEach(q => dropCache(q));
@@ -1734,9 +1743,9 @@ function styleApply(c) {
      world's own progressions (after its pack is set: the pack names the world), the way the chord cards pick them (vibePick), so the bass already moves through it */
   if (!S.walk.cur.keys) {
     try {
-      const v = vibePick();
+      const v = dark ? rnd(NIGHT_PROGS.filter(v => !progDim(v.c))) : vibePick();
       S.slots = v.c.slice();
-      S.chordRate = progRate(v);
+      S.chordRate = dark ? 1 : progRate(v);
     } catch (e) {
       quiet(e);
     }
@@ -1763,6 +1772,8 @@ function styleApply(c) {
     S.walk.step = st0;
   }
   ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'].forEach(p => delete S.walk.cards[p]);
+  delete S.walk.cards.style; /* the HOUSE card says which of the two it is */
+  nightGuitar(st.w);
   return { st, dealt, sour };
 }
 function pickStyle(c) {
@@ -1771,8 +1782,9 @@ function pickStyle(c) {
   styleSnap(true);
   pickStyleGo(c);
 }
-function pickStyleGo(c) {
-  const got = styleApply(c);
+/* dark: which HOUSE; a tap keeps the one you are in */
+function pickStyleGo(c, dark = c.w === 'french' && nightOn()) {
+  const got = styleApply(c, dark);
   if (!got) return;
   const { st, dealt, sour } = got;
   if (S.playing) stop();
@@ -1789,14 +1801,20 @@ function pickStyleGo(c) {
             /* one step back undoes the letting go as well: the snapshot holds the marks */
             styleSnap(true);
             S.bpmMine = S.keyMine = false;
-            pickStyleGo(c);
+            pickStyleGo(c, dark);
           }
-        ]
+        ],
+        ...(st.w === 'french' ? [nightBtn(c)] : [])
       ]);
     else
       sgtSay(
-        st.n + '! ' + S.bpm + ' BPM' + (dealt ? ', ' + name : '') + '. ' +
-          (sour ? 'I swapped a chord that would turn sour.' : 'Soft chords play along so you hear the key.')
+        (dark ? 'DARK ' : '') + st.n + '! ' + S.bpm + ' BPM' + (dealt ? ', ' + name : '') + '. ' +
+          (sour
+            ? 'I swapped a chord that would turn sour.'
+            : dark
+              ? 'One slow line, a long pad, lights low.'
+              : 'Soft chords play along so you hear the key.'),
+        st.w === 'french' ? [nightBtn(c)] : undefined
       );
   }
   refresh();

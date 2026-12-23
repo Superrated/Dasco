@@ -287,6 +287,7 @@ function bandHit(x) {
 }
 /* call and response: a hook gap of 6+ 16ths gets an answer, at most once every 4 bars (more got busy) */
 function synAnswer(x) {
+  if (nightOn()) return; /* DARK HOUSE: the hook's pause stays empty */
   if (!SYN('hits')) return;
   const P = S.pocket;
   if (!P || x.bs < 1 || x.bs > 9 || !P.hook[x.bs - 1] || P.hook[x.bs]) return;

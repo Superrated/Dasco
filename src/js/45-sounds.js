@@ -533,6 +533,7 @@ function lppTimes(t) {
   M.lppR.delayTime.setTargetAtTime(b * e[2], t || ctx.currentTime, 0.05);
 }
 function applySounds() {
+  nightSync();
   prePlan(); /* v1.205 heavy: plan ahead first */
   try {
     applyTone('hstr');
@@ -1371,7 +1372,9 @@ const KEYFN = {
   clav: clavChord,
   organ: organChord,
   vibes: vibesChord,
-  brass: brassChord
+  brass: brassChord,
+  nightpad: (t, n, len, vel) => nightPadVoice(t, n, len, vel, false),
+  nightchoir: (t, n, len, vel) => nightPadVoice(t, n, len, vel, true)
 };
 
 /* ---------- one-shot voices for the string presets ---------- */

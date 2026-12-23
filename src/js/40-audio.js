@@ -704,7 +704,7 @@ function ensureAudio() {
       const x = i / 511.5 - 1;
       c[i] = Math.tanh(1.8 * x) / Math.tanh(1.8);
     }
-    M.bassSh.curve = c;
+    M.bassSh.curve = M.bassShC = c;
   }
   M.bassIn.connect(M.bassSh).connect(M.bass);
   M.kickSh = ctx.createWaveShaper();
@@ -1462,7 +1462,7 @@ function setGrit() {
     const x = i / 511.5 - 1;
     c[i] = Math.tanh(dr * x + 0.08 * g * x * x) / Math.tanh(dr);
   }
-  M.tapeSh.curve = c;
+  M.tapeSh.curve = nightOn() && g < 0.005 ? null : c;
   M.tapeLP.frequency.setTargetAtTime(18500 - g * 5000, ctx.currentTime, 0.05);
   M.hiss.gain.setTargetAtTime(g * 0.006, ctx.currentTime, 0.1);
 }
@@ -1645,8 +1645,10 @@ function setDrive(p) {
       y = x + 0.18 * g * x * x;
     c[i] = Math.tanh(k * y) / Math.tanh(k);
   }
-  M.drv[p].curve = c;
-  M.drvOut[p].gain.value = 2 / (1 + g * 0.4);
+  const clean = nightClean(p); /* DARK HOUSE, dirt at zero: straight through, at the shaper's own small-signal level */
+  M.drv[p].curve = clean ? null : c;
+  M.drvOut[p].gain.value = clean ? 2.6 : 2 / (1 + g * 0.4);
+  if (p === 'bass') nightBus();
 }
 /* ROOM of the drums (2026-12-23: fully open it stood 23 dB under the snare, nobody heard it). Up to where it was made (0.32) it is what it was,
    above that the send climbs evenly in dB: fully open it stands about 7 dB under the snare */

@@ -123,6 +123,8 @@ function flagsClear() {
   GROOVE_FLAGS.forEach(k => {
     S[k] = k === 'keysLift' || k === 'keysTop' || k === 'keysRock' ? null : false;
   });
+  if (S.dark) nightMix(false); /* DARK HOUSE's mix leaves with it (46l-night.js) */
+  S.dark = false;
   S.bpmMine = S.keyMine = false; /* a tempo or key you set by hand (46k-style-step.js): a STYLE tap keeps it */
   delete S.packMoves;
   delete S.pkKn; /* v1.485 the pack's dials belong to the groove (they were never saved with it) */
@@ -151,6 +153,7 @@ const SONG_KEYS = [
   'smpPadPat',
   'pumpSet',
   'swingSet', /* v1.731 manual swing survives saving */
+  'dark' /* DARK HOUSE (46l-night.js) */,
   'bpmMine',
   'keyMine', /* set by your own tap: a STYLE tap keeps them (46k-style-step.js) */
   'bpmSet', /* manual tempo survives saving: a hand-set tempo is never re-dealt */

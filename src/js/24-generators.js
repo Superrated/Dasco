@@ -1627,6 +1627,7 @@ function regen(p) {
   if (P.kept) return;
   P.pat = GEN[p](S.seed, P.dens, rng(P.rs));
   P.patB = makeB(p);
+  if (nightSpec(p)) return nightSeal(p); /* DARK HOUSE: played as written (46l-night.js) */
   shapeRegenPass(p, { dials: 'fresh', balance: 1, shadow: 1 });
 }
 function regenAll(force) {
@@ -1635,7 +1636,8 @@ function regenAll(force) {
     if ((force || !P.lock) && !P.kept) {
       P.pat = GEN[p](S.seed, P.dens, rng(P.rs));
       P.patB = makeB(p);
-      shapeIt(p);
+      if (nightSpec(p)) nightSeal(p);
+      else shapeIt(p);
     }
   });
   balance();

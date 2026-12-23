@@ -1945,6 +1945,15 @@ function bedStep(p, out, C, setCardSnd) {
   }
 }
 function dealPass(p) {
+  if (nightOn()) {
+    /* DARK HOUSE deals its own lines, arps and chords; the drums and percussion are the ordinary deal */
+    const D = nightDeal(p);
+    if (D) return D;
+    if (p === 'drums') return nightDrums(dealPassAll(p));
+  }
+  return dealPassAll(p);
+}
+function dealPassAll(p) {
   const C = [],
     seen = (S.dealSeen = S.dealSeen || {})[p] || [];
   let out = null;
@@ -2137,10 +2146,10 @@ function dealPass(p) {
     ) {
       const kind = 'hold',
         used = out.map(c => c.snd),
-        L = SOUNDS[p].map(x => x[0]).filter(x => !used.includes(x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
+        L = dealSnds(p).map(x => x[0]).filter(x => !used.includes(x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
         W = worldNow(),
         wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
-        snd = rnd(wl.length ? wl : L.length ? L : SOUNDS[p].map(x => x[0]));
+        snd = rnd(wl.length ? wl : L.length ? L : dealSnds(p).map(x => x[0]));
       const hold = {
         p,
         rs: rint(),
@@ -2199,7 +2208,7 @@ function dealPass(p) {
         mk = (kind, slot) => {
           if (!kind) return;
           const used = out.filter((c, i) => i !== slot).map(c => c.snd),
-            all = SOUNDS[p].map(x => x[0]),
+            all = dealSnds(p).map(x => x[0]),
             L = (STR_HOOK[kind].short ? all : STR_SUSTAINING).filter(x => !used.includes(x) && !sndSkipped(p, x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
             W = worldNow(),
             wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
@@ -2379,7 +2388,7 @@ function dealPass(p) {
               ? WARM_BASS.slice()
               : p === 'bass'
                 ? ['organ', 'fm', 'juno', 'plfm']
-                : SOUNDS[p].map(x => x[0]);
+                : dealSnds(p).map(x => x[0]);
         const poolFree = typeof packPool === 'function' ? (packPool(p) || []).filter(x => pool.includes(x)) : [];
         if (poolFree.length && Math.random() < 0.85) pool = poolFree;
         const free = pool.filter(x => !others.has(x) && !sndSkipped(p, x));

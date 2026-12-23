@@ -334,7 +334,7 @@ function humBand() {
   try {
     ['drums', 'perc', 'keys', 'chank', 'lead', 'hstr'].forEach(p => {
       try {
-        if (!S.walk.cur[p]) applyCard(dealPass(p)[0]);
+        if (!S.walk.cur[p] && !(p === 'chank' && S.players.chank.mute)) /* HOUSE: no guitar unless you pick one */ applyCard(dealPass(p)[0]);
       } catch (e) {
         quiet(e);
       }
