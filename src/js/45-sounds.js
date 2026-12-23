@@ -1278,7 +1278,7 @@ function choirChord(t, notes, len, vel) {
 /* v1.468 MEAN ORGAN (Wim: a mean, aggressive organ chord): every drawbar out (16' to 1', one wave per note, so it stays light on the
    phone), a hard key click and the percussion on the third harmonic, driven through a tube-style overdrive into a fast-spinning speaker.
    Short chords are biting stabs; a held chord GROWLS: it starts darker and quieter and opens up over the first beats.
-   In HOUSE it is driven less (cleaner), in BOOGIE and LIVE DISCO all the way */
+   2026-12-23: driven a good deal less everywhere but HOUSE, at the same loudness */
 let MORG_WAVE = null;
 function meanOrganChord(t, notes, len, vel) {
   if (!MORG_WAVE || MORG_WAVE.ctx !== ctx) {
@@ -1313,10 +1313,13 @@ function meanOrganChord(t, notes, len, vel) {
         .connect(top)
         .connect(post)
         .connect(tremBus('morgLeslie', 6.7, 0.22, 0.6));
-      pre._g = pre;
+      pre._post = post;
       return pre;
     });
-  drive.gain.setValueAtTime(hard ? 1.6 : 0.75, t);
+  /* 2026-12-23 Wim, blind in the chat: "a bit too much distortion". A chord through the full drive (1.6) buzzed between its notes;
+     0.42 with the output lifted plays as loud with 8 dB less of that buzz. HOUSE was already driven less: as it was */
+  drive.gain.setValueAtTime(hard ? 0.42 : 0.75, t);
+  if (drive._post) drive._post.gain.setValueAtTime(0.15 * (hard ? 2.1 : 1), t);
   const growl = len > 0.6,
     lp = BQ('lowpass', growl ? 900 : 5200, 0.9),
     g = G(0),
