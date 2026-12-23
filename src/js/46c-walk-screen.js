@@ -493,7 +493,7 @@ function goStep(i) {
     typeof ctx !== 'undefined' &&
     ctx &&
     !SMP &&
-    smpPick() === 'rec'
+    /^(rec|radio)$/.test(smpPick())
   ) {
     try {
       digAhead();

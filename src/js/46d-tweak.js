@@ -1840,7 +1840,7 @@ function drawKnobs(p, target) {
   /* UI audit Phase 7 (§13/§38): on SAMPLE IT's get view with the record pick and nothing dug yet, the
      roll canvas under the buttons was an EMPTY BOX (drawSample has nothing to draw but a blank) — it is
      not built at all now; while a dig runs, the progress row in smpTop says where it is instead */
-  const smpEmptyBox = p === 'sample' && smpView() === 'get' && smpPick() === 'rec'; /* v2.093 with a loop too: the crates need the room */
+  const smpEmptyBox = p === 'sample' && smpView() === 'get' && /^(rec|radio)$/.test(smpPick()); /* v2.093 with a loop too: the crates need the room */
   /* the 3 loops show their own waves */
   if (p !== 'key' && !smpEmptyBox && !(p === 'sample' && S.smpPicking && DIG && SMP && SMP.from === 'rec' && smpView() !== 'get')) {
     const rc = el('canvas');

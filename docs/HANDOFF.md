@@ -17,6 +17,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
 ## Now (main v2.101; harmony and screen changes of 2026-12-23 afternoon: `docs/handoff-next-chat.md`)
+- **RADIO (v2.102, `src/js/49j-radio.js`)**: SAMPLE IT > RADIO: 9 styles, live stations from Radio Browser, GRAB = last 12-32 s through the dig machinery; station, time and song stay in `credit` (radio:1). Tested with faked stations only: the session blocks real streams, so how many stations let a browser record them is NOT known; wait for Wim's phone.
 
 **WORK HAPPENS ON MAIN AGAIN (Wim, 2026-12-23: "push everything to main branch and continue working on main").** Main has everything of
 beta v2.085 plus its own NEXT CHORD picker glow (`48-rolledit.js`), which beta never had. Beta stands at the same commit; use it only when

@@ -255,10 +255,12 @@ function licName(u) {
 function creditLine(c) {
   if (!c) return '';
   if (c.file) return 'Your file: ' + c.title;
+  if (c.radio) return '"' + c.title + '" on ' + c.artist + ', ' + c.when;
   return '"' + c.title + '" by ' + c.artist + (c.year ? ' (' + c.year + ')' : '');
 }
 function creditFull(c) {
   if (!c || c.file) return creditLine(c);
+  if (c.radio) return creditLine(c) + '. ' + c.url;
   return (
     creditLine(c) +
     (c.album && c.album !== c.title ? ', from "' + c.album + '"' : '') +
@@ -283,6 +285,13 @@ function creditSheet() {
           '',
           'From your file "' + c.title + '". If it is someone else\'s music, credit them when you share your song.'
         )
+      );
+    } else if (c.radio) {
+      b.append(
+        el('p', '', '"' + c.title + '"'),
+        el('p', '', 'heard on ' + c.artist),
+        el('p', '', c.when),
+        el('p', '', 'Keep this for clearing the sample when you release. No song title? The time and the station help you look it up.')
       );
     } else {
       b.append(

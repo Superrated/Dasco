@@ -133,8 +133,9 @@ function smpTop(p) {
       R.push(
         smpCrates(redo)
       );
-    } else
-      R.push(
+    } else {
+      if (pk === 'radio') R.push(...radioPage(redo, rowOf, act));
+      else R.push(
         rowOf(
           'optrow',
           act(
@@ -147,12 +148,14 @@ function smpTop(p) {
           )
         )
       );
+    }
     R.push(
       rowOf(
         'optrow orow',
-        other('song', 'RESAMPLE', 'record your band'),
-        other('file', 'FILE', 'from your phone'),
-        other('lib', 'MY LOOPS', 'the ones you kept')
+        pk === 'radio' ? other('rec', '💿 DIG', 'old records') : other('radio', 'RADIO', 'live now'),
+        other('song', 'RESAMPLE', 'your band'),
+        other('file', 'FILE', 'your phone'),
+        other('lib', 'MY LOOPS', 'kept')
       )
     );
     if (pk === 'song')
@@ -193,7 +196,7 @@ function smpTop(p) {
           act('PICK A SAVED LOOP ▸', () => loopSheet(redo), 'kgo')
         )
       );
-    if (SMP)
+    if (SMP && !(pk === 'radio' && (RADIO || RADIO_WAIT))) /* while the radio plays its own buttons need the row */
       R.push(
         rowOf(
           'optrow',
@@ -363,7 +366,20 @@ function smpTop(p) {
       rowOf(
         'playrow',
         act('✓ KEEP', keep, 'kgo'),
-        DIG.mine ? act('📂 OTHER FILE', () => smpImport(redo), 'kset') : act(
+        DIG.radio
+          ? act(
+              '📻 MORE RADIO',
+              () => {
+                const st = DIG.radio;
+                S.smpPicking = false;
+                S.smpSolo = false;
+                S.smpPick = 'radio';
+                S.smpView = 'get';
+                radioTune(redo, st);
+              },
+              'kset'
+            )
+          : DIG.mine ? act('📂 OTHER FILE', () => smpImport(redo), 'kset') : act(
           S.digging ? 'DIGGING…' : '💿 ANOTHER',
           async () => {
             if (S.digging) return;

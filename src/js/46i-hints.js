@@ -100,6 +100,7 @@ const SGT_HINTS = {
     ['LOW', 'EQ CUT takes the lows, mids or highs out of the loop. The lows go by themselves while I play bass.'],
     ['TIMESTRETCH', 'TIMESTRETCH keeps the pitch while the loop follows your tempo. Tap it for the old vinyl way.'],
     ['🎲 NEW CARDS', '🎲 NEW CARDS deals four new flips of the same loop. Tap one twice to get inside it.'],
+    ['RADIO', 'RADIO: listen to a live station and GRAB the last half minute. The station stays with the loop.'],
     ['RESAMPLE', 'RESAMPLE: sample your own groove, then flip it.'],
     ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ALIGN fine-tunes.'],
     ['MY LOOPS', 'MY LOOPS holds the loops you kept.']
@@ -177,6 +178,7 @@ const BAND_HINTS = {
   sample: [
     ['💿 DIG', '💿 DIG pulls a loop from an old record. Someone else did the work. ✂ ALIGN lines it up. Fine by me.'],
     ['🪩DISCO & BOOGIE', 'The crate button picks which records we dig in. All good crates, man.'],
+    ['RADIO', 'RADIO: a live station plays, you GRAB the last half minute. I just lie here and listen. Perfect.'],
     ['RESAMPLE', 'RESAMPLE: sample your own groove. Recycling. Very relaxed.'],
     ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ALIGN fine-tunes. Easy.'],
     ['MY LOOPS', 'MY LOOPS holds the loops you kept. Nice pile.']

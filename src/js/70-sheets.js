@@ -2748,7 +2748,7 @@ function takeSheet(wav, mid, nNotes) {
     };
     const cr = typeof SMP !== 'undefined' && SMP && SMP.credit && !SMP.credit.file && S.smp.on ? SMP.credit : null,
       crp = cr
-        ? el('p', 'kcredit', 'Uses a sample: ' + creditFull(cr) + ' Credit the artist when you share it.')
+        ? el('p', 'kcredit', 'Uses a sample: ' + creditFull(cr) + (cr.radio ? '' : ' Credit the artist when you share it.'))
         : null;
     b.append(
       el('h2', '', 'YOUR TAKE'),

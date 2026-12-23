@@ -3690,6 +3690,33 @@ async def crates_dig_free_music(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def radio_grabs_a_live_station(b, url):
+    """v2.102 RADIO: a station that refuses is skipped and remembered, one that sounds plays; GRAB keeps what was heard, cuts loops at its tempo and keeps the station
+    (and the song from the stream's label) with the loop; starting the band stops the radio; the page fits 360x640. The stations are faked."""
+    pg = await page(b, url)
+    await pg.set_viewport_size({'width': 360, 'height': 640})
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);stop();S.bpm=118;goStep(WALK.indexOf('sample'));
+      const sr=22050,n=sr*40,dv=new DataView(new ArrayBuffer(44+n*2)),W=(o,s)=>[...s].forEach((c,i)=>dv.setUint8(o+i,c.charCodeAt(0)));W(0,'RIFF');dv.setUint32(4,36+n*2,true);W(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);W(36,'data');dv.setUint32(40,n*2,true);
+      const bt=60/116;for(let i=0;i<n;i++){const t=i/sr,u=t%bt;dv.setInt16(44+i*2,20000*(.7*Math.exp(-u*18)*Math.sin(6.283*60*u)+.25*Math.exp(-((t+bt/2)%bt)*40)*(Math.random()-.5)+.05*Math.sin(6.283*220*t)),true)}
+      const good=URL.createObjectURL(new Blob([dv.buffer],{type:'audio/wav'})),badU=URL.createObjectURL(new Blob(['no'],{type:'audio/wav'})),f0=window.fetch,o={asked:[]};
+      const X=(id,name,u,m)=>({stationuuid:id,name,url_resolved:u,codec:'MP3',bitrate:128,hls:0,tags:'disco',homepage:'https://example.org/',...m});
+      window.fetch=async(u,i)=>{u=String(u);if(/radio-browser/.test(u)){o.asked.push(u);return {json:async()=>[X('a','Refuses',badU),X('b','__ Good FM',good),X('c','Chatter',good,{tags:'disco,talk'}),X('d','Old',good,{bitrate:32}),X('e','Hls',good,{hls:1})]}}
+        if(u===good){const tx=new TextEncoder().encode("StreamTitle='Somebody - A Song';"),k=Math.ceil(tx.length/16),z=new Uint8Array(100+1+k*16);z[100]=k;z.set(tx,101);return new Response(z,{headers:{'icy-metaint':'100'}})}return f0(u,i)};
+      const B=t=>[...document.querySelectorAll('#wknobs button')].find(x=>x.offsetParent&&x.textContent.includes(t)),until=async(f,k=150)=>{for(let i=0;i<k&&!f();i++)await w(100);return !!f()},fit=(m=40)=>document.scrollingElement.scrollHeight<=innerHeight+1&&[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent).every(x=>x.scrollWidth<=x.clientWidth+1&&x.scrollHeight<=x.clientHeight+2&&x.getBoundingClientRect().height>=m);
+      try{S.smpPick='rec';drawKnobs('sample');await until(()=>B('live now'),30);o.fit0=fit();B('live now').click();o.styles=document.querySelectorAll('#wknobs .cratewall button').length;o.fit1=fit();
+      B('TUNE IN').click();o.on=await until(()=>RADIO);o.name=RADIO&&RADIO.st.name;o.list=RADIO_LIST.DISCO.map(x=>x.id).sort().join('');await until(()=>radioBad().includes('a'),30);o.bad=radioBad().join();o.early=!!B('grab in');o.fit2=fit();
+      o.open=await until(()=>B('GRAB')&&radioSecs()>=14,250);o.count=radioSecs();B('GRAB').click();o.cut=await until(()=>SMP&&SMP.credit&&SMP.credit.radio&&!S.digging&&S.playing);o.off=!RADIO;
+      o.bpm=Math.round(DIG.bpm);o.len=Math.round(DIG.buf.duration);o.cuts=digCands().length;o.song=await until(()=>SMP.credit.title!=='Live radio',50);o.line=creditLine(SMP.credit);o.full=creditFull(SMP.credit);o.stash=!!B('STASH');o.more=!!B('MORE RADIO');o.fit3=fit(28);
+      B('MORE RADIO').click();o.again=await until(()=>RADIO);o.quiet=!S.playing;o.fit4=fit();start();o.self=await until(()=>!RADIO,30);stop()}finally{window.fetch=f0;radioStop()}return o}''')
+    check(r['on'] and r['name'] == 'Good FM' and r['list'] == 'ab' and r['bad'] == 'a', f"talk, thin and HLS stations are left out, a refusing one is skipped and remembered: {r}")
+    check(r['early'] and r['open'] and r['cut'] and r['off'], f"GRAB opens after enough seconds and cuts, the radio stops: {r}")
+    check(114 <= r['bpm'] <= 118 and r['len'] >= 13 and r['cuts'] >= 1, f"the loops come at the station's tempo: {r}")
+    check(r['song'] and 'Somebody - A Song' in r['line'] and 'Good FM' in r['full'] and 'example.org' in r['full'], f"station and song stay with the loop: {r}")
+    check(r['more'] and not r['stash'] and r['again'] and r['quiet'] and r['self'], f"MORE RADIO goes back, the band stops for the radio and the radio for the band: {r}")
+    check(r['styles'] == 9 and r['fit0'] and r['fit1'] and r['fit2'] and r['fit3'] and r['fit4'], f"everything fits: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def stab_every_two_bars(b, url):
     """v2.094 a STAB cut has HITS: EVERY BAR / EVERY 2 BARS, on the pick page and on LOOP: the second bar rests; a loop with a beat has no such row and a new record starts on every bar."""
     pg = await page(b, url)
