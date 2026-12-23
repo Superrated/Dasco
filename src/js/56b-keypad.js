@@ -496,7 +496,7 @@ function kpClearRows(p, bar, clearBar, clearAll) {
 function kpMoreSheet(p, say, bar, clearBar, clearAll, mid) {
   sheet(b2 => {
     b2.append(
-      el('h2', '', 'KEYPAD · MORE'),
+      el('h2', '', 'KEYPAD · TOOLS'),
       el('p', '', say),
       ...(mid || []),
       ...kpClearRows(p, bar, clearBar, clearAll)
@@ -2427,6 +2427,7 @@ function drumKeypadWrite(b, p, O, W) {
     everyLab = el('span', 'kpeverylab', '');
   drawEveryLab = () => (everyLab.textContent = 'EVERY · ' + lname[armedLane()]);
   drawEveryLab();
+  const mirrorBtn = [...jobs.children].find(x => /MIRROR/.test(x.textContent));
   const everyRow = el('div', 'kpevery');
   everyRow.append(everyLab);
   [1, 2, 4, 8].forEach(n => {
@@ -2448,14 +2449,9 @@ function drumKeypadWrite(b, p, O, W) {
     c.classList.add('kpevchip');
     everyRow.append(c);
   });
-  const acts = el('div', 'kpacts');
-  const mkAct = (label, fn) => {
-    const k = el('button', 'kpact', label);
-    k.addEventListener('click', fn);
-    return k;
-  };
-  acts.append(
-    mkAct('DELETE', () => {
+  /* THE DRUMS' TWO BOTTOM ROWS ARE GONE (2026-12-23, Wim: "what does this do? And it takes up too much space"): EVERY, CLEAR STEP,
+     CLEAR LANE and MIRROR live under TOOLS, DELETE stands in the row above the pads; the pads and the picture take the room */
+  const delBtn = btn('DELETE', () => {
       disarmStack();
       if (K.pos === 0 && K.bar === 0) return toast('First step — there is nothing before it.');
       if (K.pos > 0) K.pos--;
@@ -2479,29 +2475,26 @@ function drumKeypadWrite(b, p, O, W) {
         KP_PLACE = null;
       }
       redraw();
-    }),
-    /* v1.866 (Wim, 2026-12-16 00:34): REST is out of this writer — a rest is
-       not a thing you write on a drum grid (it stays on the pitched keypads,
-       where a written rest is real); and ✕ STEP is renamed in plain words:
-       CLEAR STEP wipes every voice on the cursor step, the cursor stays. */
-    mkAct('CLEAR STEP', () => {
+    });
+  const clearRow = row(
+    btn('CLEAR STEP', () => {
       const s = abs();
       if (lanes.some(l => (O.rows[l] || []).some(e => e[0] === s))) {
         snap();
         lanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
         re();
-        drawPic();
+        redraw();
       } else toast('Nothing on this step to clear.');
     }),
     /* v1.866 (elevation) CLEAR LANE: CLEAR STEP's scope sibling — the armed
        lane (the EVERY row's lane), all four bars, under one snapshot. */
-    mkAct('CLEAR LANE', () => {
+    btn('CLEAR LANE', () => {
       const l = armedLane();
       if (!(O.rows[l] || []).length) return toast('The ' + lname[l] + ' lane is already empty.');
       snap();
       O.rows[l] = [];
       re();
-      drawPic();
+      redraw();
       toast(lname[l] + ' lane cleared. UNDO goes back.');
     })
   );
@@ -2534,7 +2527,7 @@ function drumKeypadWrite(b, p, O, W) {
     tools: () =>
       kpMoreSheet(
         p,
-        'The all-lanes grid stays here for seeing every hit at once.',
+        'EVERY stamps the drum you tapped last on every 1st, 2nd, 4th or 8th step, counted from the step you are on.',
         () => K.bar,
         () => {
           snap();
@@ -2569,9 +2562,9 @@ function drumKeypadWrite(b, p, O, W) {
             })
           ),
           row(btn('↪ REDO', redoAct)),
-          /* short phones: the EVERY row lives here — the page has no room for it
-             under the keys (Phase 6 compaction, as the pitched slim row does) */
-          ...(window.innerHeight <= 700 ? [everyRow] : [])
+          everyRow,
+          clearRow,
+          ...(mirrorBtn ? [row(mirrorBtn)] : [])
         ]
       ),
     done: () => {
@@ -2586,8 +2579,9 @@ function drumKeypadWrite(b, p, O, W) {
       mineSheet(p, 'write');
     });
     gb.classList.add('kpgridbtn');
-    jobs.append(gb);
-    b.append(pic, nav, jobs, keys, ...(window.innerHeight <= 700 ? [] : [everyRow]), acts);
+    if (mirrorBtn) mirrorBtn.remove();
+    jobs.append(gb, delBtn);
+    b.append(pic, nav, jobs, keys);
     kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
     requestAnimationFrame(drawPic);
     drawRead();

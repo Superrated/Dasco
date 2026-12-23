@@ -1,4 +1,5 @@
 # Drums UI + sound editing
+- [x] 2026-12-23 beta v2.076, WRITER (Wim): ends at bigger pads; EVERY, CLEAR STEP, CLEAR LANE, MIRROR in TOOLS, DELETE above the pads; 1 / 2 / 4 BARS button
 
 - [x] 2026-12-20 KEYPAD FIRST again (beta): Wim worried the grid is too narrow on a phone (16 cells in ~290 px, ~18 px a step) — "this is why we went with the calculator style editor". The writer opens on the keypad every time; ▦ GRID is the whole-bar view (mute / solo, loop, where the hits are) and a tap on a cell jumps the keypad to that bar, step and lane, writing nothing.
 

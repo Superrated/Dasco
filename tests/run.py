@@ -449,6 +449,32 @@ async def writers_share_bars_and_arrows(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def drum_writer_extras_live_in_tools(b, url):
+    """Wim, 2026-12-23, on the EVERY and CLEAR rows: "what does this do? And it takes up too much space". The drum and percussion
+    writers end at the pads; EVERY, CLEAR STEP, CLEAR LANE and MIRROR work from TOOLS and land back on the keypad, DELETE stands above
+    the pads, the TOOLS sheet fits."""
+    for vw, vh in ((360, 702), (360, 640), (390, 844)):
+        pg = await page(b, url, vw, vh)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out={};ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
+          for(const q of ['drums','perc']){const o=out[q]={};goStep(WALK.indexOf(q));S.wTweak=true;refreshWalk();await w(300);document.querySelector('#wedit').click();for(let k=0;k<40&&!document.querySelector('.kpkeys');k++)await w(100);stop();
+            const O=()=>MINE_W[q].get(),pad=()=>document.querySelector('.kpkeys button'),tool=async l=>{document.querySelector('#wmtools').click();await w(60);const x=document.querySelector('#box');o.fit=(o.fit!==false)&&x.scrollHeight<=x.clientHeight+1;[...x.querySelectorAll('button')].find(z=>z.textContent.trim()===l).click();await w(80);o.back=(o.back!==false)&&!document.querySelector('#sheet.open')&&!!document.querySelector('.kpkeys')};
+            o.last=[...document.querySelectorAll('.minepage>*')].pop().classList.contains('kpkeys');o.keyH=Math.round(pad().getBoundingClientRect().height);
+            Object.keys(O().rows).forEach(l=>(O().rows[l]=[]));S.kp.bar=0;S.kp.pos=0;S.mineRow=null;mineSheet(q,'write');await w(60);
+            for(const t of ['pointerdown','pointerup','click'])pad().dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:1}));await w(700);const lane=S.mineRow,st=()=>O().rows[lane].map(e=>e[0]).sort((a,b)=>a-b);o.placed=st().length;
+            [...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.deleted=st().length;
+            S.kp.bar=0;S.kp.pos=0;mineSheet(q,'write');await tool('4');o.every=st().length===16&&st().every((s,i)=>s===i*4);
+            await tool('CLEAR STEP');o.step=st().length===15&&st()[0]===4;await tool('⇆ MIRROR');o.mirror=st().length>0;await tool('CLEAR LANE');o.lane=st().length;
+            document.querySelector('#wedit').click();for(let k=0;k<20&&document.querySelector('.minepage');k++)await w(100)}
+          return out}''')
+        for q, x in r.items():
+            check(x['last'] and x['keyH'] >= 30, f"{vw}x{vh} {q}: the page ends at the pads: {x}")
+            check(x['placed'] == 1 and x['deleted'] == 0, f"{vw}x{vh} {q}: DELETE takes the last hit back: {x}")
+            check(x['every'] and x['step'] and x['mirror'] and x['lane'] == 0, f"{vw}x{vh} {q}: the tools do their job: {x}")
+            check(x['fit'] and x['back'], f"{vw}x{vh} {q}: TOOLS fits and lands back on the keypad: {x}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
+
+@test
 async def the_note_picture_has_room(b, url):
     """Wim, 2026-12-23: "how little place there is left for the piano roll". No buttons above the roll: the dice stands beside
     SOUND, MAIN is knobs only, the rest sit on PATTERN and the LFO on MIX. The roll keeps a real height on every tab while the
@@ -9747,7 +9773,7 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'phase7_fast_step_changes',
         'stage1_b_layer_roundtrip', 'abpattern_entry_and_pages', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
-        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'writer_keys_all_visible', 'writers_share_bars_and_arrows', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
+        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'writer_keys_all_visible', 'writers_share_bars_and_arrows', 'drum_writer_extras_live_in_tools', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',
