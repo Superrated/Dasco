@@ -1,5 +1,6 @@
 # Mix layer
 
+- [x] 2026-12-23 CHOIR PAD and 8-BIT STRINGS +2.5 dB (`KEYS_LEVEL`): Wim "2.5db will be good", settled without a listening test.
 - [x] 2026-12-23 LOW MIDS shipped (Wim, blind in the chat): `LMID`, `KEYS_LEVEL` in 40-audio.js, 250-500 Hz +4.8 -> +2.8 dB over the records.
 - [x] 2026-12-23 BALANCE, the rest (Wim: "Fix all"): string stabs back on their own channel, hook up, kick sub + bass weight on, exports start on the beat. Numbers: docs/mix-corpus-2026-12-18.md, last section. Wim picked it blind in the chat (one ITALO groove).
 - [x] SOUND TEN 5 FM edge: Wim picked it blind 2026-12-23, permanent. [ ] 1 kick sub and 2 bass weight (`docs/handoffs/sound-ten.md`): built, measured, OFF, parked by Wim.
