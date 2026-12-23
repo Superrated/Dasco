@@ -123,11 +123,7 @@ function slotSheet(k, after, two) {
   sheet(b => {
     b.append(
       el('h2', '', 'BAR ' + (k + 1) + (split ? '' : ' · ' + chordName(S.slots[k]))),
-      el(
-        'p',
-        'chsub',
-        'Tap a chord to hear it and use it.' + (flow.length ? ' ✦ flows best here.' : '')
-      )
+      el('p', 'chsub', 'Tap a chord to hear it and use it.' + (flow.length ? ' ✦ flows best here.' : ''))
     );
     if (canTwo) {
       const tr = el('div', 'chtwo'),
@@ -403,91 +399,234 @@ function liveF0(x, sr, maxHz) {
     }
   return best > 0.55 ? r / bl : 0;
 }
+/* v2.102 THE EAR, rewritten after a test with 24 people humming and 39 generated hums (tools/hum-bench): the old one looked at one 16th
+   at a time, so a phone that is late, a quick line or a voice a quarter tone flat lost half its notes, and half steps were glued together.
+   Now: (1) the voice is followed every 10 ms, however soft the hum; (2) a note starts after silence, on a new push of breath or when the
+   pitch settles somewhere else; (3) your own tuning is taken out (nobody hums at exactly 440); (4) the whole take is slid by the one
+   delay that puts it best on the 16ths; (5) only then does it go on the grid. Notes come back as [16th, midi, length]. */
 function humNotes(buf, steps) {
-  const f0 = voxPitch(buf, 1000),
-    sd = 60 / S.bpm / 4,
-    d = buf.getChannelData(0),
+  const sd = 60 / S.bpm / 4,
+    d0 = buf.getChannelData(0),
     sr = buf.sampleRate,
-    lead0 = 0.12,
-    st = [];
-  for (let s = 0; s < steps; s++) {
-    const a = lead0 + s * sd,
-      fr = [];
-    for (let k = Math.floor(a / 0.01); k < Math.floor((a + sd) / 0.01); k++) if (f0[k]) fr.push(hzMidi(f0[k]));
+    hop = 0.01,
+    lead0 = 0.12;
+  let pk = 0;
+  for (let i = 0; i < d0.length; i += 3) pk = Math.max(pk, Math.abs(d0[i]));
+  if (pk < 0.002) return [];
+  /* a soft hum is lifted first, or the pitch reader calls it silence */
+  const g = Math.max(1, Math.min(40, 0.5 / pk)),
+    d = new Float32Array(d0.length),
+    /* two steps of high-pass at 65 Hz: rumble, handling noise and wind are not you */
+    hp = Math.exp((-2 * Math.PI * 65) / sr);
+  for (let i = 1, a = 0, b = 0, pa = 0; i < d0.length; i++) {
+    a = hp * (a + (d0[i] - d0[i - 1]) * g);
+    b = hp * (b + a - pa);
+    pa = a;
+    d[i] = b;
+  }
+  const f0 = voxPitch({ sampleRate: sr, getChannelData: () => d }, 1000, true),
+    n = f0.length,
+    H = Math.round(sr * hop),
+    E = [];
+  for (let k = 0; k < n; k++) {
     let e = 0;
-    const i0 = Math.floor(a * sr),
-      i1 = Math.min(d.length, Math.floor((a + sd) * sr));
-    for (let i = i0; i < i1; i++) e += d[i] * d[i];
-    fr.sort((x, y) => x - y);
-    const n = Math.max(1, Math.floor((a + sd) / 0.01) - Math.floor(a / 0.01));
-    st.push({ m: fr.length * 2 >= n ? fr[fr.length >> 1] : null, e: e / Math.max(1, i1 - i0) });
+    const a = k * H,
+      b = Math.min(d.length, a + 2 * H);
+    for (let i = a; i < b; i += 2) e += d[i] * d[i];
+    E.push(10 * Math.log10((2 * e) / Math.max(1, b - a) + 1e-10));
   }
-  const N = [];
-  let cur = null;
-  for (let s = 0; s < steps; s++) {
-    const x = st[s],
-      prev = s ? st[s - 1] : null;
-    if (x.m == null) {
-      cur = null;
-      continue;
+  /* what counts as singing: well above the room, and not 32 dB under your loudest moments */
+  const so = E.slice().sort((a, b) => a - b),
+    floor = so[Math.floor(n * 0.05)] || -100,
+    top = so[Math.floor(n * 0.95)] || -100,
+    gate = Math.max(top - 32, Math.min(floor + 4, top - 22)),
+    M = f0.map((f, k) => (f && E[k] > gate ? hzMidi(f) : null)),
+    med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+  /* one reading of a whole octave (or a twelfth) off between two that agree is the reader slipping */
+  for (let k = 0; k < n; k++) {
+    if (M[k] == null) continue;
+    const w = [];
+    for (let j = Math.max(0, k - 12); j <= Math.min(n - 1, k + 12); j++) if (M[j] != null) w.push(M[j]);
+    if (w.length < 9) continue;
+    const o = M[k] - med(w);
+    for (const q of [12, 19, 24]) if (Math.abs(Math.abs(o) - q) < 0.7) M[k] -= Math.sign(o) * q;
+  }
+  /* your tuning: how far your voice sits from the piano's as a whole (people sing flat sooner than sharp) */
+  let tx = 0,
+    ty = 0;
+  for (let k = 9; k < n - 9; k++) {
+    /* the middle of 190 ms: a vibrato swings around it */
+    let v = 0,
+      c = 0;
+    for (let j = k - 9; j <= k + 9; j++)
+      if (M[j] != null) {
+        v += M[j];
+        c++;
+      }
+    if (c < 17 || M[k] == null) continue;
+    v /= c;
+    if (Math.abs(M[k] - v) > 0.8) continue;
+    tx += Math.cos(2 * Math.PI * v);
+    ty += Math.sin(2 * Math.PI * v);
+  }
+  let tune = Math.atan2(ty, tx) / (2 * Math.PI);
+  if (tune > 0.4) tune -= 1;
+  humNotes.tune = tune;
+  /* the notes: per stretch of voice, the staircase of half steps that lies closest to the sung line, where every step costs something:
+     a vibrato or a slide is not worth a step, a real note is, however short. A push of breath starts a new note on the same pitch */
+  const N = [],
+    COST = 4,
+    CAP = 2.5;
+  for (let k = 0; k < n; k++) {
+    if (M[k] == null) continue;
+    let z = k,
+      gap = 0;
+    for (let j = k; j < n && gap <= 3; j++) {
+      if (M[j] == null) gap++;
+      else {
+        gap = 0;
+        z = j;
+      }
     }
-    if (!cur || Math.abs(x.m - cur.ms[cur.ms.length - 1]) > 0.7 || (prev && x.e > prev.e * 2.2)) {
-      cur = { s, ms: [x.m], len: 1 };
-      N.push(cur);
-    } else {
-      cur.ms.push(x.m);
-      cur.len++;
+    const fr = [];
+    let lo = 999,
+      hi = -999;
+    for (let j = k; j <= z; j++) {
+      const v = M[j] == null ? null : M[j] - tune;
+      fr.push(v);
+      if (v != null) {
+        lo = Math.min(lo, Math.round(v));
+        hi = Math.max(hi, Math.round(v));
+      }
     }
+    const W = hi - lo + 1,
+      back = [];
+    let c = new Float64Array(W);
+    fr.forEach(v => {
+      let mi = 0;
+      for (let u = 1; u < W; u++) if (c[u] < c[mi]) mi = u;
+      const c2 = new Float64Array(W),
+        bk = new Int16Array(W);
+      for (let u = 0; u < W; u++) {
+        const jump = c[mi] + COST < c[u];
+        bk[u] = jump ? mi : u;
+        c2[u] = (jump ? c[mi] + COST : c[u]) + (v == null ? 0 : Math.min(CAP, Math.abs(v - lo - u)));
+      }
+      back.push(bk);
+      c = c2;
+    });
+    let u = 0;
+    for (let j = 1; j < W; j++) if (c[j] < c[u]) u = j;
+    const path = Array(fr.length);
+    for (let j = fr.length - 1; j >= 0; j--) {
+      path[j] = u;
+      u = back[j][u];
+    }
+    let cur = null;
+    fr.forEach((v, j) => {
+      const at = k + j;
+      let push = false;
+      if (cur && at - cur.a >= 7) {
+        let l = 99;
+        for (let i = Math.max(cur.a + 3, at - 8); i < at; i++) l = Math.min(l, E[i]);
+        /* quick, over 30 ms: a vibrato swells too, but slowly */
+        push = E[at] - l > 5 && E[at] - E[Math.max(0, at - 3)] > 4;
+      }
+      if (!cur || path[j] !== cur.u || push) {
+        cur = { a: at, b: at, u: path[j], m: [] };
+        N.push(cur);
+      }
+      if (v != null) cur.m.push(v);
+      cur.b = at + 1;
+    });
+    k = z;
   }
-  const out = N.map(q => [q.s, q.ms.slice().sort((a, b) => a - b)[q.ms.length >> 1], q.len]);
-  /* the note-level clean-up: the tracker is good per step, but three mistakes survive into whole notes and are safe to repair here.
-     OCTAVE: a short note a full octave from both neighbours (which agree with each other) is the tracker jumping, not the singer.
-     BLIP: a lone step far from both neighbours, again with the neighbours agreeing, is a cough or a breath, not a note.
-     FRAGMENTS: neighbouring notes within a semitone and a half are one sung note the tracker split on a glide or a wide vibrato:
-     they merge (the pitch is the length-weighted middle), so the bass stops retriggering what was one held note. */
-  for (let i = 0; i < out.length; i++) {
-    const q = out[i],
-      pv = out[i - 1],
-      nx = out[i + 1];
-    if (q[2] > 2) continue;
-    if (pv && nx && Math.abs(pv[1] - nx[1]) <= 1.5) {
-      if (Math.abs(Math.abs(q[1] - pv[1]) - 12) <= 0.7) q[1] += pv[1] > q[1] ? 12 : -12;
-    } else if (!pv && nx && q[2] <= 2 && Math.abs(Math.abs(q[1] - nx[1]) - 12) <= 0.7) q[1] += nx[1] > q[1] ? 12 : -12;
-    else if (!nx && pv && q[2] <= 2 && Math.abs(Math.abs(q[1] - pv[1]) - 12) <= 0.7) q[1] += pv[1] > q[1] ? 12 : -12;
+  /* the pitch of a note is its settled part, not the slide into it */
+  let q = N.filter(x => x.m.length >= 4).map(x => {
+    const w = x.m.length > 12 ? x.m.slice(Math.min(6, x.m.length >> 2)) : x.m.slice(x.m.length >> 1);
+    return { a: x.a * hop, b: x.b * hop, m: med(w), n: x.m.length };
+  });
+  /* a scrap (a breath, a slide) under 60 ms is part of the note it leans on, or nothing */
+  for (let i = q.length - 1; i >= 0; i--) {
+    if (q[i].n >= 6) continue;
+    const nx = q[i + 1],
+      pv = q[i - 1];
+    if (nx && nx.a - q[i].b < 0.03) nx.a = q[i].a;
+    else if (pv && q[i].a - pv.b < 0.03) pv.b = q[i].b;
+    else if (q[i].n > 4) continue;
+    q.splice(i, 1);
   }
-  for (let i = out.length - 2; i >= 1; i--) {
-    const q = out[i],
-      pv = out[i - 1],
-      nx = out[i + 1];
+  /* the slide up into a note: a short half step under it, on the same breath */
+  for (let i = q.length - 2; i >= 0; i--) {
+    const x = q[i],
+      y = q[i + 1];
     if (
-      q[2] === 1 &&
-      Math.abs(pv[1] - nx[1]) <= 1 &&
-      Math.abs(q[1] - pv[1]) > 2.5 &&
-      q[0] === pv[0] + pv[2] &&
-      nx[0] <= q[0] + 2
+      y.a - x.b < 0.02 &&
+      x.b - x.a < Math.min(0.11, 0.8 * sd) &&
+      y.b - y.a > x.b - x.a &&
+      Math.abs(y.m - x.m) < 1.3
     ) {
-      pv[2] += q[2];
-      out.splice(i, 1);
+      y.a = x.a;
+      q.splice(i, 1);
     }
   }
-  for (let i = out.length - 2; i >= 0; i--) {
-    const q = out[i],
-      nx = out[i + 1];
-    if (nx[0] === q[0] + q[2] && Math.abs(nx[1] - q[1]) <= 1.5) {
-      const tot = q[2] + nx[2];
-      q[1] = (q[1] * q[2] + nx[1] * nx[2]) / tot;
-      q[2] = tot;
-      out.splice(i + 1, 1);
+  if (!q.length) return [];
+  /* the delay of the whole take (the phone, and you waiting for the click): the slide that puts most starts on the grid, the beat first */
+  let late = 0,
+    bs = -1;
+  for (let o = -0.06; o <= 0.1601; o += 0.005) {
+    let v = 0;
+    q.forEach(x => {
+      const p = (x.a - lead0 - o) / sd,
+        s = Math.round(p),
+        z = ((p - s) * sd) / 0.03;
+      v += Math.exp(-0.5 * z * z) * (s % 4 === 0 ? 1.25 : s % 2 === 0 ? 1.1 : 0.8) * Math.min(1, x.n / 12);
+    });
+    v *= 1 - Math.abs(o - 0.03) * 1.2;
+    if (v > bs) {
+      bs = v;
+      late = o;
     }
   }
-  out.forEach((q, i) => {
-    const free = i === 0 || out[i - 1][0] + out[i - 1][2] <= q[0] - 1;
-    if (q[0] % 2 === 1 && q[2] >= 3 && free) {
-      q[0]--;
-      q[2]++;
+  humNotes.late = late;
+  const out = [];
+  q.forEach(x => {
+    const s = Math.round((x.a - lead0 - late) / sd),
+      e = Math.max(s + 1, Math.round((x.b - lead0 - late) / sd + 0.2));
+    if (s < 0 || s >= steps) return;
+    const p = out[out.length - 1];
+    if (p && p[0] === s) {
+      /* two in one 16th: the longer one is the note, the other led into it */
+      if (x.b - x.a >= p.w) {
+        p[1] = x.m;
+        p.w = x.b - x.a;
+      }
+      p[2] = Math.max(p[2], Math.min(steps, e) - s);
+      return;
+    }
+    if (p) p[2] = Math.min(p[2], s - p[0]);
+    const r = [s, x.m, Math.min(steps, e) - s];
+    r.w = x.b - x.a;
+    out.push(r);
+  });
+  /* OCTAVE and BLIP: a short note a full octave from two neighbours that agree is folded back; a lone scrap far off between them goes */
+  for (let i = out.length - 2; i >= 1; i--) {
+    const x = out[i],
+      pv = out[i - 1],
+      nx = out[i + 1],
+      near = Math.abs(pv[1] - nx[1]) <= 1 && x[0] === pv[0] + pv[2] && nx[0] === x[0] + x[2];
+    if (!near || x[2] !== 1 || x.w > 0.8 * sd + 0.03) continue;
+    if (Math.abs(Math.abs(x[1] - pv[1]) - 12) <= 0.7) x[1] += pv[1] > x[1] ? 12 : -12;
+  }
+  /* a long note that starts just after an 8th, with silence before it, was meant on that 8th */
+  out.forEach((x, i) => {
+    const free = i === 0 || out[i - 1][0] + out[i - 1][2] <= x[0] - 1;
+    if (x[0] % 2 === 1 && x[2] >= 3 && free) {
+      x[0]--;
+      x[2]++;
     }
   });
-  return out;
+  return out.map(x => [x[0] + 0, x[1], x[2]]);
 }
 /* the bass reads every hummed note against the chord of its bar: root, 2nd, 3rd, 4th, 5th, 6th, 7th, and the high root or fifth when you went up */
 const HUM_BASS = ['0', '2', '2', '3', '3', '4', '5', '5', '6', '6', 'b', 'b'];
@@ -674,6 +813,17 @@ function humMove(p, dt, dp) {
     });
   humPut(p, out);
 }
+/* the take to play first: the best fit with the chords, but never a scrap: it needs most of the notes of your fullest take */
+function humBest(takes) {
+  const n = takes.map(t => t.pat.slice(0, 64).filter(Boolean).length),
+    full = Math.max(...n);
+  let a = -1;
+  takes.forEach((t, i) => {
+    if (n[i] < full * 0.7) return;
+    if (a < 0 || t.score > takes[a].score + 0.05 || (Math.abs(t.score - takes[a].score) <= 0.05 && n[i] > n[a])) a = i;
+  });
+  return Math.max(0, a);
+}
 function humSheet(part, o) {
   o = o || {};
   const p = part === 'bass' ? 'bass' : 'lead',
@@ -690,10 +840,7 @@ function humSheet(part, o) {
   const humOff = { t: 0, p: 0 };
   let humMvSay = null;
   /* v1.446 the bass: a take is put in as MY HUM, MIX (your notes, a bass card's groove) or CARD (the bass card closest to your hum) */
-  const put = t => {
-    humOff.t = 0;
-    humOff.p = 0;
-    if (humMvSay) humMvSay();
+  const putIn = t => {
     if (p !== 'bass' || mix === 'hum') return humPut(p, t.pat);
     if (!t.cd) t.cd = humCards(t.pat);
     if (!t.cd) return humPut(p, t.pat);
@@ -702,14 +849,19 @@ function humSheet(part, o) {
       S.players.bass.kept = true;
     } else humPut(p, humBlend(t.pat, t.cd.pv));
   };
+  const put = t => {
+    putIn(t);
+    humOff.t = 0;
+    humOff.p = 0;
+    if (humMvSay) humMvSay();
+  };
+  /* v2.102 (Wim: "1 and 2 yes"): one big HUM button first; what you can do with a take shows up when there is one.
+     view: 'idle' (nothing yet), 'rec' (the big button is STOP), 'done' (a take plays) */
+  const inWriter = S.mineMode === p;
   sheet(b => {
-    const st = el(
-        'p',
-        '',
-        'Tap HUM. Four clicks and your starting note, then hum your ' +
-          word +
-          ' (4 bars). Keep going for up to 3 takes; STOP when you have a good one.'
-      ),
+    b.classList.add('humbox');
+    const ASK = 'Four clicks and your starting note, then hum 4 bars. Keep going for up to 3 takes.',
+      st = el('p', 'humsay', ASK),
       ball = el('div', 'vball'),
       tk = el('div', 'frow humtakes'),
       tools = el('div', 'frow humtools');
@@ -829,38 +981,71 @@ function humSheet(part, o) {
       live.timer = setInterval(liveDraw, 180);
       liveDraw();
     };
+    /* after a take: the notes the band really got, not what the live ear drew */
+    const heardDraw = () => {
+      const t = takes[pick];
+      if (!t) return;
+      const own = p !== 'bass' || mix !== 'card' ? S.players[p].pat : null,
+        pat = own || (t.cd && t.cd.pv) || t.pat,
+        at = e => (p === 'bass' ? HUM_LADDER.indexOf(e.tone) : e.i),
+        N = [];
+      for (let k = 0; k < BARS * 16; k++) {
+        const e = pat[k % pat.length];
+        if (e && !e.ghost && at(e) >= 0) N.push([k, at(e), e.len || 1]);
+      }
+      const X = rollCv.getContext('2d'),
+        W = rollCv.width,
+        H = rollCv.height,
+        lo = Math.min(...N.map(q => q[1])) - 1,
+        hi = Math.max(lo + 8, ...N.map(q => q[1] + 1)),
+        rh = H / (hi - lo + 1);
+      X.clearRect(0, 0, W, H);
+      X.fillStyle = 'rgba(243,230,208,.16)';
+      for (let k = 0; k <= BARS * 16; k += 4) X.fillRect((k / BARS / 16) * W, 0, k % 16 === 0 ? 3 : 1, H);
+      X.fillStyle = '#e9b949';
+      N.forEach(([k, v, l]) => {
+        X.beginPath();
+        X.roundRect(
+          (k / BARS / 16) * W + 1,
+          (hi - v) * rh + 1,
+          Math.max(5, (Math.min(l, BARS * 16 - k) / BARS / 16) * W - 3),
+          Math.max(5, rh - 2),
+          3
+        );
+        X.fill();
+      });
+    };
     /* §30: the arrows' readout — how far this take now sits from as-hummed */
-    const mvVal = el('p', 'humval', 'AS YOU HUMMED IT');
+    const mvVal = el('p', 'humval');
+    let fitted = false;
     mvVal.hidden = true;
     humMvSay = () => {
       const parts = [];
       if (humOff.t) {
-        const bt = Math.abs(humOff.t) / 4,
-          bs = bt === 0.5 ? '½' : bt === 1.5 ? '1½' : bt === 2.5 ? '2½' : String(bt);
-        parts.push(bs + (bt === 1 ? ' BEAT' : ' BEATS') + (humOff.t > 0 ? ' LATE' : ' EARLY'));
+        const q = Math.abs(humOff.t),
+          bs = (q >= 4 ? String(q >> 2) : '') + ['', '¼', '½', '¾'][q % 4];
+        parts.push(bs + (q <= 4 ? ' BEAT' : ' BEATS') + (humOff.t > 0 ? ' LATE' : ' EARLY'));
       }
       if (humOff.p)
-        parts.push(Math.abs(humOff.p) + (Math.abs(humOff.p) === 1 ? ' STEP' : ' STEPS') + (humOff.p > 0 ? ' UP' : ' DOWN'));
-      mvVal.textContent = parts.length ? parts.join(' · ') : 'AS YOU HUMMED IT';
+        parts.push(
+          Math.abs(humOff.p) + (Math.abs(humOff.p) === 1 ? ' STEP' : ' STEPS') + (humOff.p > 0 ? ' UP' : ' DOWN')
+        );
+      mvVal.textContent = parts.join(' · ');
+      mvVal.hidden = !parts.length;
+      raw.hidden = !parts.length && !fitted;
+      heardDraw();
     };
     const showTakes = () => {
       tk.innerHTML = '';
       tk.hidden = takes.length < 2;
-      const best = takes.reduce(
-        (a, t, i) =>
-          t.score > takes[a].score + 0.05 ||
-          (Math.abs(t.score - takes[a].score) <= 0.05 &&
-            t.pat.filter(Boolean).length > takes[a].pat.filter(Boolean).length)
-            ? i
-            : a,
-        0
-      );
+      const best = humBest(takes);
       tk.append(
         ...pickBtns(
           takes.map((t, i) => [i, 'TAKE ' + (i + 1) + (i === best ? ' ★' : '')]),
           pick,
           i => {
             pick = i;
+            fitted = false;
             put(takes[i]);
             showTakes();
             st.textContent = 'Take ' + (i + 1) + ' is playing.';
@@ -869,16 +1054,16 @@ function humSheet(part, o) {
       );
     };
     const rb = btn(
-      '🎤 HUM',
+      '',
       async () => {
         if (busy) {
           if (voxRun) voxRun.stop();
           return;
         }
         busy = true;
-        rb.textContent = '■ STOP';
+        view('rec');
         liveReset();
-        rollCv.hidden = false;
+        rollCv.getContext('2d').clearRect(0, 0, rollCv.width, rollCv.height);
         try {
           if (S.playing) stop();
           await voxGuided(
@@ -887,9 +1072,9 @@ function humSheet(part, o) {
             (buf, cancelled, segs) => {
               busy = false;
               liveStop();
-              rb.textContent = '🎤 AGAIN';
               if (cancelled) {
-                st.textContent = 'Cancelled. Tap HUM to try again.';
+                view(takes.length ? 'done' : 'idle');
+                st.textContent = takes.length ? 'Stopped. Your last take is still here.' : ASK;
                 return;
               }
               /* v1.453 the bass hum decides the key and the scale first (from every take together), so the line is read in your key */
@@ -927,54 +1112,43 @@ function humSheet(part, o) {
                 if (pat) takes.push({ pat, score: humScore(p, pat) });
               });
               if (!takes.length) {
+                view('idle');
                 st.textContent = 'I could not hear a melody. Hum a bit louder, closer to the phone.';
                 return;
               }
-              pick = takes.reduce(
-                (a, t, i) =>
-                  t.score > takes[a].score + 0.05 ||
-                  (Math.abs(t.score - takes[a].score) <= 0.05 &&
-                    t.pat.filter(Boolean).length > takes[a].pat.filter(Boolean).length)
-                    ? i
-                    : a,
-                0
-              );
+              pick = humBest(takes);
+              fitted = false;
+              view('done');
               put(takes[pick]);
               showTakes();
-              tools.hidden = false;
-              mvVal.hidden = false;
-              mixRow.hidden = p !== 'bass';
               st.textContent =
+                (p === 'bass' ? humKeyMsg : '') +
                 (takes.length > 1
-                  ? takes.length +
-                    ' takes. Take ' +
-                    (pick + 1) +
-                    ' fits best (★), it is playing; tap a take to hear it. '
-                  : 'That is your ' + word + ' now. ') +
-                (p === 'bass' ? humKeyMsg + 'MIX: your notes, the groove of the closest bass card. ' : '') +
-                'Late or early? ◂ ▸. Too high or low? ▲ ▼. Or AGAIN for another take.';
+                  ? takes.length + ' takes. The ★ fits best and is playing.'
+                  : 'That is your ' + word + ' now.');
               /* v1.454 HUM IT from the start screen: the band walks in around your bassline */
               if (o.fresh && !o.banded) {
                 o.banded = true;
                 humBand();
               }
               if (!S.playing) start();
+              playSay();
             },
             BARS,
             3,
-            { chunk: liveChunk, times: liveGo }
+            { chunk: liveChunk, times: liveGo, lat: (ctx.outputLatency || 0) + (ctx.baseLatency || 0) }
           );
         } catch (e) {
           busy = false;
           liveStop();
-          rb.textContent = '🎤 HUM';
-          st.textContent = 'The microphone is blocked here.';
+          view(takes.length ? 'done' : 'idle');
+          st.textContent = 'The microphone is blocked. Allow it for this app in your browser settings, then tap HUM.';
         }
       },
-      'gold'
+      'humbig'
     );
     /* EDIT NOTES: straight into the pattern writer with the hummed notes loaded (the same as WRITE → START FROM WHAT I HAVE) */
-    const ed = btn('✎ EDIT', () => {
+    const toWriter = () => {
       const W = mineW(p, null);
       MINE_PRE = mineSnap(p);
       MINE_MSG = '';
@@ -990,10 +1164,13 @@ function humSheet(part, o) {
       S.mineLive = false;
       if (!S.playing) start();
       mineSheet(p, 'write');
-    });
+    };
+    const ed = btn('✎ EDIT', toWriter);
     /* v1.196 FIT: the hook notes that rub against the chords move to the nearest chord note */
-    const fb = btn('🎯 FIT', () => {
+    const fb = btn('🎯 FIT CHORDS', () => {
       const n = fitHookPat();
+      if (n) fitted = true;
+      humMvSay();
       st.textContent = n
         ? n + (n === 1 ? ' note moved' : ' notes moved') + ' onto the chords.'
         : 'Every note already fits the chords.';
@@ -1016,14 +1193,16 @@ function humSheet(part, o) {
       kb.hidden = true;
       takes.forEach(t => (t.cd = null));
       if (pick >= 0) put(takes[pick]);
-      st.textContent = 'Back in the old key.';
+      st.textContent = 'Back in the key you had.';
     });
     kb.hidden = true;
-    const raw = btn('↺ RAW', () => {
+    const raw = btn('↺ AS HUMMED', () => {
       if (pick < 0) return;
+      fitted = false;
       put(takes[pick]);
       st.textContent = 'Back to the take as it came in.';
     });
+    raw.hidden = true;
     const mixRow = el('div', 'frow humtakes'),
       mixDraw = () => {
         mixRow.textContent = '';
@@ -1057,40 +1236,74 @@ function humSheet(part, o) {
       humOff.p += dp;
       humMvSay();
     };
+    const arrow = (sign, name, dt, dp) => {
+      const x = btn('', () => move(dt, dp), 'humarr');
+      x.append(el('b', '', sign), el('span', '', name));
+      return x;
+    };
     tools.append(
-      btn('◂', () => move(-2, 0)),
-      btn('▸', () => move(2, 0)),
-      btn('▲', () => move(0, 1)),
-      btn('▼', () => move(0, -1)),
-      raw
+      arrow('◂', 'EARLIER', -1, 0),
+      arrow('▸', 'LATER', 1, 0),
+      arrow('▼', 'LOWER', 0, -1),
+      arrow('▲', 'HIGHER', 0, 1)
     );
+    const again = btn('🎤 AGAIN', () => rb.click()),
+      play = btn('▶ PLAY', () => {
+        ensureAudio();
+        if (S.playing) stop();
+        else start();
+        playSay();
+      }),
+      playSay = () => (play.textContent = S.playing ? '■ STOP' : '▶ PLAY'),
+      /* opened over the note writer: DONE lands back in it, with the hummed notes in */
+      done = btn(
+        'DONE',
+        () => {
+          if (inWriter) return toWriter();
+          closeSheet();
+          if (!S.playing) start();
+        },
+        'gold'
+      ),
+      close = btn('CLOSE', () => {
+        if (busy && voxRun) voxRun.cancel();
+        closeSheet();
+      }),
+      stage = el('div', 'humstage'),
+      extra = row(...(p === 'lead' ? [fb] : [kb]), raw),
+      foot = row(again, play, ...(inWriter ? [] : [ed]), done),
+      foot0 = row(close),
+      view = v => {
+        b.dataset.view = v;
+        rb.textContent = '';
+        rb.append(el('b', '', v === 'rec' ? '■' : '🎤'), el('span', '', v === 'rec' ? 'STOP' : 'HUM'));
+        stage.hidden = v === 'done';
+        rollCv.hidden = v === 'idle';
+        const d = v !== 'done';
+        tools.hidden = d;
+        extra.hidden = d;
+        foot.hidden = d;
+        foot0.hidden = !d;
+        mixRow.hidden = d || p !== 'bass';
+        tk.hidden = d || takes.length < 2;
+        if (d) mvVal.hidden = true;
+        playSay();
+      };
+    stage.append(ball, rb);
     b.append(
       el('h2', '', p === 'bass' ? 'HUM YOUR BASSLINE' : 'HUM YOUR HOOK'),
       st,
-      ball,
       rollCv,
+      mvVal,
+      stage,
       tk,
       mixRow,
       tools,
-      mvVal,
-      row(
-        rb,
-        ...(p === 'lead' ? [fb] : []),
-        ...(p === 'bass' ? [kb] : []),
-        ed,
-        btn('DONE', () => {
-          closeSheet();
-          if (typeof mineSheet === 'function') mineSheet(p, 'write');
-          if (!S.playing) start();
-        }),
-        /* Phase 7 (§29): ONE gold button at a time — the record button is the gold one here;
-           PLAY LOOP is an ordinary button now */
-        btn('▶ PLAY LOOP', () => {
-          ensureAudio();
-          if (!S.playing) start();
-        })
-      )
+      extra,
+      foot,
+      foot0
     );
+    view('idle');
     /* v1.454 from the start screen: straight in, no extra tap */
     if (o.fresh) {
       st.textContent = 'Four clicks and a note, then dum dum dum your bassline for 4 bars. Any key you like.';

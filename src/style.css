@@ -11947,3 +11947,101 @@ body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !importa
 #walk:has(.smptweak) #wsgtrow {
   display: none;
 }
+
+/* ===== v2.102 HUM IT: one big button, the tools after a take ===== */
+#sheet .humbox .humsay {
+  font-size: 14px;
+  min-height: 2.8em;
+}
+.humstage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 148px;
+}
+.humstage .vball {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 84px;
+  height: 84px;
+  background: rgba(233, 185, 73, 0.35);
+}
+.humstage .vball.sing {
+  background: rgba(226, 82, 47, 0.45);
+}
+#sheet .humbig {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin: 0;
+  border-radius: 50%;
+  border: 0;
+  background: var(--gold);
+  color: var(--floor);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.humbig b {
+  font-size: 36px;
+  line-height: 1.1;
+}
+.humbig span {
+  font-size: 18px;
+  font-weight: 700;
+}
+#sheet [data-view='rec'] .humbig {
+  background: var(--red);
+  color: #fff;
+}
+#sheet .humarr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0;
+}
+.humarr b {
+  font-size: 18px;
+  line-height: 1;
+}
+.humarr span {
+  font-size: 13px;
+}
+#sheet .humbox .frow button {
+  padding: 0 4px;
+  letter-spacing: 0.03em;
+}
+.humbox .humval {
+  font-size: 14px;
+}
+
+/* v2.102 SMALL TEXT on the tweak pages: 13px where there is room (the 11px !important of the old knob rule had been beating the
+   13px knob names since v2.090) */
+#wknobs .knob b,
+#wknobs:has(> .ktabs) .knob b {
+  font-size: 13px !important;
+}
+#wknobs .knob.sw small {
+  font-size: 13px !important;
+}
+#wundo,
+#wdice,
+#wback,
+#wedit,
+#wnext {
+  font-size: 13px !important;
+  letter-spacing: 0.02em;
+  padding: 0 4px;
+}
+#wknobs .khead .kevery {
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+#wfacename {
+  font-size: 12px;
+}

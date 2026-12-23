@@ -396,12 +396,12 @@ async function micPickId() {
     return null;
   }
 }
-/* MIC RECORDER: stops the music, records the microphone (raw, no phone processing), up to 12 s.
+/* MIC RECORDER: stops the music, records the microphone (raw, no phone processing), up to 12 s (secs: longer).
    Claude may block the microphone inside artifacts; then it says so and the file / camera buttons remain. */
 let micRec = null;
 /* onChunk (optional, Phase 7): each captured chunk as it lands, with the ctx time the chunk
    STARTS at — HUM IT's live roll draws the notes while you hum, from these */
-async function micStart(onTick, onLevel, onChunk) {
+async function micStart(onTick, onLevel, onChunk, secs) {
   /* v1.1: the whole song cuts out before you record (echo, reverb and loop tails too) and stays off, so you hear your take clean */ const wasPlaying = false;
   if (S.playing) stop();
   S.vox.forEach(q => {
@@ -444,7 +444,7 @@ async function micStart(onTick, onLevel, onChunk) {
   }
   const mute = G(0),
     parts = [],
-    max = ctx.sampleRate * 12;
+    max = ctx.sampleRate * Math.max(12, secs || 0);
   let n = 0,
     t0c = null;
   sp.onaudioprocess = e => {
@@ -546,7 +546,8 @@ async function voxGuided(st, ball, done, bars, takes, o) {
   let dead = false,
     raf = 0,
     tm = 0;
-  await micStart(null, o.level || null, o.chunk || null);
+  /* v2.102 the recorder stopped at 12 s: with takes, the second one was cut off after a bar */
+  await micStart(null, o.level || null, o.chunk || null, (4 + NT * BARS * 4) * bl + 2);
   if (!micRec) return;
   let ducked = false;
   const t0 = ctx.currentTime + 0.3,

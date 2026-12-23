@@ -1,4 +1,5 @@
 # Hook layer to-do
+- [x] 2026-12-23 main v2.102, HUM IT (Wim): one big HUM button, tools after a take; the ear rewritten (`humNotes`: late phone, flat singing, soft hums, vibrato, quick notes, half steps; `tools/hum-bench/`: 69 -> 98 of 100 on generated hums); takes 2 and 3 are recorded whole (the recorder stopped at 12 s); EDIT opens the hum, not the old card
 - [x] 2026-12-23 beta v2.072, ROOM FOR THE NOTES (Wim): ANOTHER writes new melodies too (NEW NOTES gone), DOUBLED and OVER CHORDS off the screen, WOW and LFO on MIX, FLOURISH in the menu
 
 - [ ] 2026-12-21 beta v2.038 ONE EDITOR batch: STAYS / ⇅ RIDES per pattern and per note in the hook writer, note names on the keys. Bass/strings per-note ride still to do.

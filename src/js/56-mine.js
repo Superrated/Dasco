@@ -761,7 +761,8 @@ const MINE_W = {
            time. P.pat is the fallback for kept grooves, whose base is gone. */
         /* a bar the card left empty and the band fills with a repeat (hookShape: FIRST BREATH, HALF LIGHT) is written out too:
            without it your first edit silenced that bar (2026-12-23) */
-        base0 = LP.base && LP.base.some(e => e) ? LP.base : null,
+        /* v2.102 kept = the pattern was replaced (a hum, NEW NOTES): the base is still the old card's, and EDIT opened that instead */
+        base0 = !LP.kept && LP.base && LP.base.some(e => e) ? LP.base : null,
         barHas = (P, s) => P.slice(s & ~15, (s & ~15) + 16).some(Boolean),
         patSrc =
           base0 && LP.pat && LP.pat.length === base0.length && !LP.pat.some(e => e && e.c == null && e.i == null)

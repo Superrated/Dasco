@@ -17,8 +17,9 @@ The app is called **Groove** on screen (repo: Dasco).
    and the band's drawings restored (`tools/band-art/restore.py`: the background removal had eaten the black; nothing is redrawn, and the rule
    "never code-drawn" in band-batch-b.md stands). v2.082: the portraits now come out of the full-body stage figures (`tools/band-art/portraits.py`, after restore.py). v2.084: the four step icons (`tools/band-art/icons.py`) and a looser stage (`STAGE_LAYOUT`, 05-band.js). v2.085: the silent phone test at first start (`70e-phone-test.js`, the quality half of package C; the latency half is not built).
    His A56 on v2.086 (PERF TEST): RICH 838, LIGHT 418, PEAK 854, 0 stutters, 0 stalls, one 460 ms freeze when 7 cards are tapped in a second. The lines
-   900 / 850 stand; a second phone is still wanted. The tweak page is done (v2.090). Next, screen by screen; the tile editor is done (v2.091: four tabs, `BS_DOORS`, every text whole, test `tile_editor_texts_fit`); lowest scores left:
-   small text (about 70% of a tweak page is under 12px), HUM's five buttons in a row (plan told to Wim: big HUM first, tools after a take; he has not answered it yet).
+   900 / 850 stand; a second phone is still wanted. The tweak page is done (v2.090). Next, screen by screen; the tile editor is done (v2.091: four tabs, `BS_DOORS`, every text whole, test `tile_editor_texts_fit`); done in v2.102:
+   small text (0% of a tweak page under 12px, was 43%) and HUM (one big button, tools after a take; the reader rewritten, `tools/hum-bench/`).
+   HUM left: his own voice on his A56 is the judge; words of the arrows are EARLIER / LATER (a 16th) / LOWER / HIGHER.
    SAMPLE IT (v2.093, `49i-basics-flips.js`): tabs LOOP / FLIPS / TWEAK (v2.097: a card tapped twice opens TWEAK: its pieces, OTHER PIECES, five knobs, UNDO; the rest behind ⋯; the 3 loops are waves with one word). LOOP = pitch, the loop's BPM, PLAYS (2 bars to 1 beat + PIECE), EQ CUT, TIMESTRETCH.
    FLIPS = four dealt cards (`FLIP_CARDS`, one per family), `flipBest` picks of 30 orders by chords + kick (`FLIPBEST_OFF`). The 3 cuts have PLAYS too; timing behind FIX TIMING.
    v2.095 after a test with real records (`tools/sampler-bench/`): new tempo finder (`TEMPO_OLD`), bar line from chord changes (`HALF_BIAS`), a key shift costs

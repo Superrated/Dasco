@@ -380,8 +380,10 @@ function voxOnsets(buf) {
   return (buf._on = on);
 }
 /* maxHz: 500 for singing; HUM IT asks for 1000 (v1.311: a hook hummed above C5 was read an octave low) */
-function voxPitch(buf, maxHz) {
-  const ck = '_f0' + (maxHz || 500);
+/* fine (HUM IT, v2.102): the pitch between two samples (a lag is a whole sample: up to 40 cents a step up high) and only real peaks:
+   room rumble has none and used to read as one very high note. The tuners keep the reading they were made with */
+function voxPitch(buf, maxHz, fine) {
+  const ck = '_f0' + (fine ? 'x' : '') + (maxHz || 500);
   if (buf[ck]) return buf[ck];
   const sr = buf.sampleRate,
     d = buf.getChannelData(0),
@@ -426,6 +428,19 @@ function voxPitch(buf, maxHz) {
         bl = l;
         break;
       }
+    if (fine) {
+      best = 0;
+      for (let l = lo + 1; l < hi; l++) if (V[l] > best && V[l] >= V[l - 1] && V[l] >= V[l + 1]) best = V[l];
+      bl = 0;
+      for (let l = lo + 1; l < hi && !bl; l++) if (V[l] >= best * 0.9 && V[l] >= V[l - 1] && V[l] >= V[l + 1]) bl = l;
+      if (bl && best > 0.55) {
+        const a = V[bl - 1],
+          b = V[bl],
+          c = V[bl + 1],
+          k = a - 2 * b + c;
+        bl += k < 0 ? Math.max(-0.5, Math.min(0.5, (0.5 * (a - c)) / k)) : 0;
+      } else best = 0;
+    }
     out.push(best > 0.55 ? r / bl : 0);
   }
   for (let i = 1; i < out.length - 1; i++) {

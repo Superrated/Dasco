@@ -2997,24 +2997,51 @@ async def hum_reads_a_melody(b, url):
     check(r['bass'] == '03h40b50', f"bass tones {r['bass']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
-@skip('KNOWN (2026-12-15): HUM cleanup output changed (octave fold / glide merge / blip drop expectations) - not investigated')
-async def hum_cleanup_repairs_tracker_mistakes(b, url):
-    """HUM IT refinement: the note-level clean-up in humNotes repairs what the per-step tracker gets wrong — a step tracked an
-    octave high inside one held note folds back and the note merges whole; a slow glide the tracker split into three notes
-    merges into one; a lone far-off step between two agreeing notes is dropped as a blip. And in humApply a hook note too
-    high for the writer's range folds down a scale octave instead of clamping flat onto the top step."""
+HUM_JS = """const sr=ctx.sampleRate,sd=60/S.bpm/4;
+      const hum=(N,o)=>{o=o||{};const buf=ctx.createBuffer(1,Math.ceil((0.12+64*sd+0.4)*sr),sr),d=buf.getChannelData(0);let ph=0,s0=999;const rnd=()=>(s0=(s0*16807)%2147483647)/2147483647;
+        N.forEach(([s,m,l])=>{const a=Math.floor((0.12+(o.late||0)+s*sd)*sr),e=Math.floor((0.12+(o.late||0)+(s+l)*sd-(o.gap||0.03))*sr);
+          for(let i=a;i<e&&i<d.length;i++){const t=(i-a)/sr,f=440*Math.pow(2,(m+(o.off||0)+(o.vib||0.1)*Math.sin(2*Math.PI*5.5*t)-69)/12),env=Math.min(1,t/0.02,(e-i)/sr/0.03);
+            ph+=2*Math.PI*f/sr;d[i]=(o.g||1)*env*(0.5*Math.sin(ph)+0.2*Math.sin(2*ph)+0.08*Math.sin(3*ph))}});
+        for(let i=0;i<d.length;i++)d[i]+=0.004*(o.g||1)*(rnd()-0.5)+(o.rumble||0)*Math.sin(2*Math.PI*30*i/sr);return buf};
+      const read=b=>humNotes(b,64).map(q=>[q[0],Math.round(q[1])].join('/')).join(' ');"""
+
+@test
+async def hum_reads_real_people(b, url):
+    """v2.102: what a hum is really like (tools/hum-bench): sung flat, on a phone that is late, softly over a rumbling room, with a wide
+    vibrato, in quick 16ths and in half steps. The old ear read one 16th at a time and lost up to 9 of 10 notes on these."""
     pg = await page(b, url)
-    r = await pg.evaluate('''()=>{ensureAudio();S.bpm=120;S.key=9;S.scale='aeolian';applyScale();S.slots=[0,0,0,0];
-      const sr=ctx.sampleRate,sd=60/S.bpm/4,SEG=[[0,69,4],[4,81,1],[5,69,3],[16,69,2],[18,70,2],[20,71,2],[32,69,4],[36,76,1],[37,69,3]],
-        buf=ctx.createBuffer(1,Math.ceil((0.12+64*sd+0.3)*sr),sr),d=buf.getChannelData(0);let ph=0,s0=999;const rnd=()=>(s0=(s0*16807)%2147483647)/2147483647;
-      SEG.forEach(([s,m,l])=>{const a=Math.floor((0.12+s*sd)*sr),e=Math.floor((0.12+(s+l)*sd-0.02)*sr);for(let i=a;i<e;i++){const t=(i-a)/sr,f=440*Math.pow(2,(m-69)/12)*(1+0.006*Math.sin(2*Math.PI*5.5*t)),env=Math.min(1,t/0.03,(e-i)/sr/0.03);
-        ph+=2*Math.PI*f/sr;d[i]=env*(0.5*Math.sin(ph)+0.2*Math.sin(2*ph)+0.08*Math.sin(3*ph))+0.01*(rnd()-0.5)}});
-      const H=humNotes(buf,64);
-      const wide=humApply('lead',[[0,57,2],[4,60,2],[8,62,2],[12,88,2]],4).slice(0,16).filter(Boolean);
-      return {on:H.map(q=>q[0]),m:H.map(q=>Math.round(q[1])),len:H.map(q=>q[2]),wide:wide.map(e=>e.i)}}''')
-    check(r['on'] == [0, 16, 32] and r['len'] == [8, 6, 8], f"octave fold, glide merge, blip drop: {r}")
-    check(r['m'] == [69, 70, 69], f"cleaned pitches: {r}")
-    check(r['wide'] == [7, 9, 10, 11], f"a note 31 semitones up folds down to the top neighbour step, never clamps flat: {r['wide']}")
+    r = await pg.evaluate("()=>{ensureAudio();S.bpm=118;" + HUM_JS + """
+      const A=[[0,57,2],[2,60,2],[4,64,3],[8,62,2],[10,60,2],[12,57,4],[16,57,2],[18,60,2],[20,64,3],[24,67,4],[32,57,2],[36,64,3],[44,57,4],[52,57,8]],
+        Q=[[0,55,1],[2,55,1],[3,58,1],[5,60,1],[6,62,2],[10,60,1],[11,58,1],[12,55,2],[16,55,1],[18,55,1],[19,58,1],[32,55,4]],
+        H=[[0,69,2],[2,70,2],[4,71,2],[8,72,4],[16,71,2],[18,70,2],[20,69,6]],L=[[0,67,8],[8,65,6],[16,63,12],[32,67,8],[48,60,14]],
+        w=N=>N.map(q=>q[0]+'/'+q[1]).join(' '),o={};
+      const T=(k,N,x)=>{const g=read(hum(N,x));if(g!==w(N))o[k]=[w(N),g]};
+      T('plain',A);T('flat',A,{off:-0.42});T('late phone',A,{late:0.13});T('soft and rumbling',A,{g:0.03,rumble:0.01});T('vibrato',L,{vib:0.7});T('quick',Q);T('half steps',H,{gap:0.01});
+      o.none=humNotes(ctx.createBuffer(1,sr*8,sr),64).length;return o}""")
+    check(r == {'none': 0}, f"[sung, read]: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def hum_screen_takes_and_edit(b, url):
+    """v2.102: HUM opens on one big button; three takes are recorded whole (the recorder stopped at 12 s, so take 2 was cut off) and a scrap
+    never gets the star; the tools come after a take; EDIT opens the hum, not the card from before; it all fits a short phone."""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate("async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.bpm=126;S.key=9;S.scale='aeolian';applyScale();S.mode='walk';refresh();goStep(WALK.indexOf('lead'));S.wTweak=true;refreshWalk();" + HUM_JS + """
+      const o={},vis=()=>[...document.querySelectorAll('#box button')].filter(x=>x.offsetParent).map(x=>x.textContent),N=[[0,57,2],[4,60,2],[8,64,4],[16,62,2],[20,60,2],[24,57,6],[32,57,2],[36,64,2],[40,60,4],[48,57,8]];
+      const src=hum(N);let D;navigator.mediaDevices.getUserMedia=async()=>{D=ctx.createMediaStreamDestination();return D.stream};
+      const vg=voxGuided;voxGuided=(st,ball,done,bars,takes,x)=>{const t=x.times;x.times=(t0,tS)=>{t(t0,tS);for(let k=0;k<takes;k++){const s=ctx.createBufferSource();s.buffer=src;s.connect(D);s.start(tS+k*bars*240/S.bpm-.12+(x.lat||0),0,.12+bars*240/S.bpm-.02)}};return vg(st,ball,(b2,c,segs)=>{o.secs=(segs||[]).map(q=>Math.round(q.duration));done(b2,c,segs)},bars,takes,x)};
+      humSheet('lead');await w(80);o.first=vis();document.querySelector('.humbig').click();
+      for(let k=0;k<350&&document.querySelector('#box').dataset.view!=='done';k++)await w(100);
+      o.after=vis();const bx=document.querySelector('#box').getBoundingClientRect();o.fits=bx.top>=0&&bx.bottom<=innerHeight+1&&document.querySelector('#box').scrollHeight<=document.querySelector('#box').clientHeight+1;
+      const at=()=>S.players.lead.pat.slice(0,64).map((e,i)=>e?i:-1).filter(i=>i>=0).join(' ');o.hum=at();o.want=N.map(q=>q[0]).join(' ');
+      [...document.querySelectorAll('#box button')].find(x=>x.textContent==='✎ EDIT').click();await w(300);o.edit=at();
+      const T=n=>({score:n<5?1:.6,pat:Array(64).fill(null).map((_,i)=>i<n?{i:7}:null)});o.star=humBest([T(12),T(4)]);voxGuided=vg;stop();return o}""")
+    check(r['first'] == ['🎤HUM', 'CLOSE'], f"one big button first: {r['first']}")
+    check(r['secs'] == [8, 8, 8], f"three whole takes: {r['secs']}")
+    check(r['after'][-1] == 'DONE' and '◂EARLIER' in r['after'] and '🎤HUM' not in r['after'], f"tools after a take: {r['after']}")
+    check(r['fits'], 'the sheet fits 360x640')
+    check(r['hum'] == r['want'] and r['edit'] == r['hum'], f"hum and EDIT: {r['hum']} / {r['edit']} / want {r['want']}")
+    check(r['star'] == 0, 'a four-note scrap never gets the star')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
