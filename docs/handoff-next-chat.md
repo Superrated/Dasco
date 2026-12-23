@@ -1,11 +1,11 @@
-# Handoff for the next agent (2026-12-23, main v2.091)
+# Handoff for the next agent (2026-12-23, main v2.092)
 
 Read in this order: `CLAUDE.md`, this file, `docs/HANDOFF.md`. Everything is pushed; no half-finished work, no open branches.
 The app is called **Groove** on screen (repo: Dasco).
 
 ## State
 
-- **main v2.091 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
+- **main v2.092 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
 - beta (/beta/) stands at the same commit and is not used for now. It has its own phone storage: grooves saved there are not in the main app
   (BACKUP there, restore here).
 
@@ -23,6 +23,9 @@ The app is called **Groove** on screen (repo: Dasco).
 1. (The old failing tests: all 30 done, v2.091. `tests/known-reds.txt` holds only six coin flips on random deals.) Some of the last 15 hid real faults:
    the ANCHOR row was gone on phones of 640-700 px, a PLAY IN hint pointed nowhere, and an unedited copy did not play the same notes as its card.
    A copy now plays the original card (`X.src`, `ownCopy`, 56-mine.js) until the first edit.
+   v2.092: GitHub's "new failure" there was real: ONE LOOK's copy lost bar 2, six more cards lost it at the first edit. Test `every_hook_card_copies_whole`.
+   Still random now and then (also before this change): `hook_resolution_pass_verdicts` (2 actions without a class), `editor_rerate_fixes`
+   (a sus chord gives two keys named 4 on the strings writer: same family as the 6/9 point below).
 2. (Main publish: done, v2.086.)
 3. **His ear:** the TODAY queue (`TODAY_NOW`, 48a-today-items.js). Newest: `hookair-f169-live`, `hookair-f158-italo`. When he exports ratings:
    save them in `docs/listening/`, act on them, park the items.

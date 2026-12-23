@@ -11549,3 +11549,9 @@ body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !importa
   white-space: normal;
   line-height: 1.15;
 }
+/* the note tools: the longest state (ACCENT) stays whole */
+.mtools button {
+  letter-spacing: 0;
+  padding-left: 2px;
+  padding-right: 2px;
+}

@@ -3520,6 +3520,25 @@ async def song_master_finish(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def every_hook_card_copies_whole(b, url):
+    """v2.091: START FROM WHAT I HAVE on 40 different hook cards: the copy plays on every step the card plays, and the writer
+    holds those steps too (ONE LOOK lost bar 2 in the copy; FIRST BREATH and HALF LIGHT lost it at the first edit). Arps have their own designer."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const q='lead',bad=[],seen={};let n=0;
+      let sd=4242;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;
+      const st=P=>[...Array(64).keys()].filter(s=>P[s%P.length]);
+      for(let i=0;i<2000&&n<40;i++){const c=deal(q)[0],t=c.title||'';if(seen[t]||/YOURS/.test(t))continue;seen[t]=1;
+        applyCard(c);stop();const P=S.players[q].pat;if(hookKind()==='arp'||!(P&&P.some(Boolean))||P.some(e=>e&&e.c==null&&e.i==null))continue;n++;
+        const card=st(P);S.mineNew=false;mineStart(q,true);await w(10);stop();
+        const A=st(S.players[q].pat||[]),O=MINE_W[q].get(),W=new Set((O.ev||[]).map(e=>e[0]%64));
+        const lost=card.filter(s=>!A.includes(s)),un=card.filter(s=>!W.has(s)&&!(O.bars&&W.has(s%(16*O.bars))));
+        if(lost.length||un.length)bad.push([t,lost.join(),un.join()]);closeSheet();await w(5)}
+      return {n,bad}}''')
+    check(r['n'] >= 30, f"enough hook cards: {r['n']}")
+    check(not r['bad'], f"[card, steps the copy lost, steps the writer lost]: {r['bad']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def tile_editor_texts_fit(b, url):
     """v2.091: EDIT TILE has four tabs and no text on any page is cut off, on a fresh and on a changed tile, on a short phone too."""
     for h in (640, 702):

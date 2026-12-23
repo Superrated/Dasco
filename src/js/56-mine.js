@@ -759,7 +759,14 @@ const MINE_W = {
            settings), so starting from the shaped pattern would shape the
            notes twice — VARY's bar-2 answer moved a copied note a second
            time. P.pat is the fallback for kept grooves, whose base is gone. */
-        patSrc = LP.base && LP.base.some(e => e) ? LP.base : LP.pat,
+        /* a bar the card left empty and the band fills with a repeat (hookShape: FIRST BREATH, HALF LIGHT) is written out too:
+           without it your first edit silenced that bar (2026-12-23) */
+        base0 = LP.base && LP.base.some(e => e) ? LP.base : null,
+        barHas = (P, s) => P.slice(s & ~15, (s & ~15) + 16).some(Boolean),
+        patSrc =
+          base0 && LP.pat && LP.pat.length === base0.length && !LP.pat.some(e => e && e.c == null && e.i == null)
+            ? base0.map((e, s) => (e || barHas(base0, s) ? e : LP.pat[s]))
+            : base0 || LP.pat,
         patEv =
           from && patSrc && patSrc.some(e => e) && patSrc.every(e => !e || e.c != null || e.i != null) ? patSrc : null,
         made = !!patEv,
@@ -1641,13 +1648,14 @@ function mineApply(p, O) {
      (ownEv: ostinato pins become line notes, counter-melody markers are composed at play time), so the card's passes
      on it play further from the card than the copy as written (measured 2026-12-20: SLOW OSTINATO 2/2 -> 8/14 notes off) */
   if (p !== 'hstr' && mineCopyUntouched(O)) P.spec.ownCopy = 1;
-  else delete P.spec.ownCopy; /* mineSpec spreads the old spec: an edited copy must not inherit the mark */
+  else delete P.spec.ownCopy;
+  delete P.spec.asCard; /* mineSpec spreads the old spec: an edited copy must not inherit the mark */
   /* THE COPY IS THE CARD (2026-12-23): written in the editor's own notation a copy read a little different to the band's rules (who owns the
      phrase end, the lock pass, eight bars: 1 to 5 of 50 bass notes, up to 20 on a few cards). Until your first edit the part simply plays the
      card it was copied from; the first edit switches to the written notes. */
   const asCard = O.src && !COPYCARD_OLD && mineCopyUntouched(O);
   if (asCard) {
-    P.spec = { ...JSON.parse(JSON.stringify(O.src.spec)), ownN: O.n, ownCopy: 1 };
+    P.spec = { ...JSON.parse(JSON.stringify(O.src.spec)), ownN: O.n, ownCopy: 1, asCard: 1 };
     P.dens = O.src.dens;
     P.rs = O.src.rs;
   } else if (W.tpl) P.dens = 0.95;
@@ -1668,9 +1676,13 @@ function mineUse(H) {
   /* THE COPY IS THE CARD (mineApply below): the hook too, until your first edit; ownN is how the writer finds your copy */
   const asCard = H.src && !COPYCARD_OLD && mineCopyUntouched(H);
   if (asCard) {
-    P.spec = { ...JSON.parse(JSON.stringify(H.src.spec)), ownN: H.n, ownCopy: 1 };
+    P.spec = { ...JSON.parse(JSON.stringify(H.src.spec)), ownN: H.n, ownCopy: 1, asCard: 1 };
     P.dens = H.src.dens;
     P.rs = H.src.rs;
+    /* a card's ONE NOTE / TOP / DOUBLE live beside its spec: without them ONE LOOK's copy lost its second bar */
+    S.hookOne = H.src.one;
+    S.hookTop = H.src.top;
+    S.hookDbl = H.src.dbl;
   }
   P.mute = false;
   P.mor = null;
@@ -2048,7 +2060,7 @@ function mineStart(p, from) {
   const wasOwn = mineOwnSpecAny(p);
   const src = S.walk.cur[p] && S.walk.cur[p].title ? dispName(S.walk.cur[p].title) : '';
   const P0 = S.players[p],
-    src0 = from === true && !wasOwn && P0 && P0.spec ? { spec: JSON.parse(JSON.stringify(P0.spec)), dens: P0.dens, rs: P0.rs, ...(p === 'lead' ? { kind: S.hookKind } : {}) } : null;
+    src0 = from === true && !wasOwn && P0 && P0.spec ? { spec: JSON.parse(JSON.stringify(P0.spec)), dens: P0.dens, rs: P0.rs, ...(p === 'lead' ? { kind: S.hookKind, one: S.hookOne, top: S.hookTop, dbl: S.hookDbl } : {}) } : null;
   const X = W.make(from);
   /* fix batch 2 (2026-12-22): a card you start on purpose (＋ NEW / START EMPTY) is marked
      yours, so mineTidy never throws it away behind your back — see mineTidy */

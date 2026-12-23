@@ -1649,7 +1649,7 @@ function nudge(p) {
 /* v1.0: while you write a part (MINE → WRITE is open) it plays exactly as written; once you close the writer, BUSY, PUSH and WALK work on it again */
 const mineOwnSpec = p => {
   const sp = S.players[p] && S.players[p].spec;
-  return !!(sp && sp.ownN) && S.mineWriting === p;
+  return !!(sp && sp.ownN && !sp.asCard) && S.mineWriting === p; /* asCard: an unedited copy plays the card, the writer open or not */
 };
 const mineOwnSpecAny = p => {
   const sp = S.players[p] && S.players[p].spec;
