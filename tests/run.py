@@ -1177,7 +1177,7 @@ async def sampler_align_and_cues(b, url):
       DIG.bpm=S.bpm*1.02;DIG.candsBpm=DIG.bpm;alignMoved();o.slope0=alignRead().slope;alignAuto();o.bpmBack=Math.abs(DIG.bpm-S.bpm)<0.8;o.afterDrift=Math.round(alignRead().medMs);
       S.smpPicking=false;S.smpPage='align';drawKnobs('sample');
       o.tabs=[...document.querySelectorAll('#wknobs .smptabs button')].map(x=>x.textContent).join(',');
-      alignNudge(Math.round(sr*0.03));const h=alignRead().hits.find(x=>x.w>.6&&x.pos>1);alignTap(h.pos);o.tap=Math.round(alignRead().medMs);
+      alignNudge(Math.round(sr*0.03));const h=alignRead().hits.find(x=>x.w>.6&&x.pos>1);mvOne(DIG.st+h.pos/32*8*mvBeat());o.tap=Math.round(alignRead().medMs);
       const st0=DIG.st;cueSet(3);cueJump(1);const st1=DIG.st;cueJump(3);o.cueBack=Math.abs(DIG.st-st0)<2;o.cueMoved=Math.abs(st1-st0)>1000;
       o.saved=(cueStore()['rec-align']||[]).filter(Boolean).length;cueClear(3);o.cleared=!DIG.cues[3];cueSet(5);
       await digShow(DIG,'stash');o.reshow=DIG.cues.map(c=>c?1:0).join('');
@@ -3751,6 +3751,33 @@ async def radio_grabs_a_live_station(b, url):
     check(r['song'] and 'Somebody - A Song' in r['line'] and 'Good FM' in r['full'] and 'example.org' in r['full'], f"station and song stay with the loop: {r}")
     check(r['more'] and not r['stash'] and r['again'] and r['quiet'] and r['self'], f"MORE RADIO goes back, the band stops for the radio and the radio for the band: {r}")
     check(r['styles'] == 9 and r['fit0'] and r['fit1'] and r['fit2'] and r['fit3'] and r['fit4'], f"everything fits: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def move_puts_the_one_on_the_one(b, url):
+    """v2.105 MOVE (Wim: "for when the one doesnt land on the one. And to scroll in the recording"): on the pick page and on a kept loop; the big wave drags in whole beats, a tap makes the
+    tapped hit the ONE, the small wave jumps, BEAT and NUDGE move a beat and 10 ms, the ends of the recording hold, a moved loop keeps its place when you look at another, AS FOUND brings it back."""
+    pg = await page(b, url)
+    await pg.set_viewport_size({'width': 360, 'height': 640})
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);stop();S.bpm=118;goStep(WALK.indexOf('sample'));
+      const sr=ctx.sampleRate,bt=60/118,x=ctx.createBuffer(1,sr*32,sr),d=x.getChannelData(0);for(let i=0;i<d.length;i++){const t=i/sr,u=t%bt,k=Math.floor(t/bt)%4;d[i]=(k===0?.9:.5)*Math.exp(-u*16)*Math.sin(6.283*(k===0?50:180)*u)+.1*Math.exp(-((t+bt/2)%bt)*40)*Math.sin(t*9e4)}
+      const D={buf:x,id:'radio:9',mine:1,radio:{},title:'Good FM',genre:'RADIO',credit:{radio:1,title:'Live radio',artist:'Good FM',when:'now',url:'u'}};await digJudge(D);await digShow(D,'radio');stop();drawKnobs('sample');
+      const B=t=>[...document.querySelectorAll('#wknobs button')].find(x=>x.offsetParent&&x.textContent.includes(t)),beats=(a,b)=>+((a-b)/mvBeat()).toFixed(2),o={},pad=async()=>{for(let i=0;i<30&&!(document.querySelector('.mvbig')&&document.querySelector('.mvbig').width>50);i++)await w(50)};
+      const fit=()=>{const m=document.querySelector('.mvpage'),n=m.nextElementSibling,z=m.lastElementChild.getBoundingClientRect().bottom,nav=[...document.querySelectorAll('button')].find(x=>x.offsetParent&&/^NEXT: MIX/.test(x.textContent));return m.scrollHeight<=m.clientHeight+1&&z<=nav.getBoundingClientRect().top&&(!n||z<=n.getBoundingClientRect().top+1)&&document.scrollingElement.scrollHeight<=innerHeight+1&&[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent).every(x=>x.scrollWidth<=x.clientWidth+1&&x.scrollHeight<=x.clientHeight+2)};
+      const pt=(c,t,f)=>{const r=c.getBoundingClientRect();c.dispatchEvent(new PointerEvent(t,{pointerId:1,clientX:r.left+f*r.width,clientY:r.top+9,bubbles:true}))};
+      B('MOVE THE LOOP').click();await pad();o.fit=fit();o.big=document.querySelector('.mvbig').clientHeight;mvTo(12*bt*sr);const s0=DIG.st;
+      B('BEAT ▸').click();o.beat=beats(DIG.st,s0);B('◂ BEAT').click();o.back=beats(DIG.st,s0);B('NUDGE ▸').click();o.nudge=Math.round((DIG.st-s0)/sr*1000);B('◂ NUDGE').click();
+      let c=document.querySelector('.mvbig');pt(c,'pointerdown',.8);pt(c,'pointermove',.7);pt(c,'pointermove',.545);pt(c,'pointerup',.545);o.drag=beats(DIG.st,s0);
+      mvTo(12*bt*sr+.03*sr);c=document.querySelector('.mvbig');const s1=DIG.st;pt(c,'pointerdown',.25+3/16);pt(c,'pointerup',.25+3/16);o.tap=beats(DIG.st,15*bt*sr);
+      let a=document.querySelector('.mvall');pt(a,'pointerdown',.7);pt(a,'pointerup',.7);o.jump=+((DIG.st/sr+4*bt)/32).toFixed(2);o.jumpOn=+(((DIG.st/sr)%bt)/bt).toFixed(2);
+      mvBeats(500);o.end=DIG.st<=mvMax()+1&&DIG.st>mvMax()-mvBeat()*1.1;mvBeats(-500);o.start=DIG.st>=0&&DIG.st<mvBeat()*1.1;mvTo(20*bt*sr);const s2=DIG.st,ci=DIG.ci;B('THE LOOPS').click();digPick(ci?0:1);digPick(ci);o.kept=DIG.st===s2;
+      drawKnobs('sample');B('KEEP').click();stop();S.smpPage='basic';drawKnobs('sample');o.btn=!!B('◂▸ MOVE');B('◂▸ MOVE').click();await pad();o.fit2=fit();o.big2=document.querySelector('.mvbig').clientHeight;o.wave=!document.querySelector('#roll');
+      B('↺ back').click();o.found=DIG.st===DIG.st0;S.smpClick=true;o.click=mvOpen();S.smpClick=false;B('◂▸ MOVE').click();o.closed=!document.querySelector('.mvbig');stop();return o}''')
+    check(r['beat'] == 1 and r['back'] == 0 and r['nudge'] == 10, f"BEAT and NUDGE: {r}")
+    check(r['drag'] == 4 and abs(r['tap']) <= .04, f"a drag moves whole beats, a tapped hit is the ONE: {r}")
+    check(abs(r['jump'] - .7) <= .02 and (r['jumpOn'] <= .05 or r['jumpOn'] >= .95) and r['end'] and r['start'], f"the small wave jumps on the beat, the ends hold: {r}")
+    check(r['kept'] and r['found'] and r['btn'] and r['click'] and r['closed'] and r['wave'], f"it keeps its place, comes back, and works after KEEP: {r}")
+    check(r['fit'] and r['fit2'] and r['big'] >= 88 and r['big2'] >= 88, f"it fits 360x640 with a wave you can grab: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

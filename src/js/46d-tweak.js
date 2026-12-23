@@ -1842,7 +1842,7 @@ function drawKnobs(p, target) {
      not built at all now; while a dig runs, the progress row in smpTop says where it is instead */
   const smpEmptyBox = p === 'sample' && smpView() === 'get' && /^(rec|radio)$/.test(smpPick()); /* v2.093 with a loop too: the crates need the room */
   /* the 3 loops show their own waves */
-  if (p !== 'key' && !smpEmptyBox && !(p === 'sample' && S.smpPicking && DIG && SMP && SMP.from === 'rec' && smpView() !== 'get')) {
+  if (p !== 'key' && !smpEmptyBox && !(p === 'sample' && S.smpPage === 'align' && smpAlignOk()) && !(p === 'sample' && S.smpPicking && DIG && SMP && SMP.from === 'rec' && smpView() !== 'get')) {
     const rc = el('canvas');
     rc.id = 'roll';
     box.append(rc);
@@ -1886,7 +1886,7 @@ function drawKnobs(p, target) {
       return;
     }
     if (S.smpPage === 'align') {
-      box.append(alignPanel(p));
+      box.append(movePage(() => drawKnobs(p)));
       return;
     }
     if (S.smpPage === 'cues') {

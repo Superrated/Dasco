@@ -267,70 +267,13 @@ function smpTop(p) {
       });
       cr.append(b);
     });
-    /* v1.148 FINE TUNE right on the pick page: record tempo, nudge the start, KEY MATCH */
-    const fix = f => () => {
-      f();
-      digCut();
-      SMP.mangled = null;
-      saveSoon();
-      redo();
-    };
-    const beat = () => (60 / DIG.bpm) * DIG.buf.sampleRate,
-      mv = d => fix(() => (DIG.st = clamp(DIG.st + d, 0, DIG.buf.length - 1)));
-    const fine = [
-      rowOf(
-        'playrow',
-        act(
-          '− BPM',
-          fix(() => (DIG.bpm = Math.max(50, DIG.bpm - 0.5)))
-        ),
-        act(
-          /* UI audit Phase 7 (§33): ⇄ said nothing — the button now names what the tap does next */
-          DIG.bpm.toFixed(1) + (DIG.bpm > 110 ? ' ⇄ HALF' : ' ⇄ DOUBLE'),
-          fix(() => (DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2))
-        ),
-        act(
-          '+ BPM',
-          fix(() => (DIG.bpm = Math.min(220, DIG.bpm + 0.5)))
-        ),
-        act(
-          S.smpKey !== false ? 'KEY MATCH ✓' : 'KEY MATCH',
-          () => {
-            S.smpKey = S.smpKey === false;
-            sgtSay(S.smpKey ? 'KEY MATCH on: tuned to your key.' : 'KEY MATCH off: in its own key.');
-            saveSoon();
-            redo();
-          },
-          S.smpKey !== false ? 'on' : ''
-        )
-      ),
-      rowOf(
-        'playrow',
-        act('◂ BEAT', () => mv(-beat())()),
-        act('◂ NUDGE', mv(-DIG.buf.sampleRate * 0.01)),
-        /* UI audit Phase 7 (§33): the nudge shows its amount — how far the start sits from the cut as found */
-        el(
-          'span',
-          'nudgeval',
-          (() => {
-            const base = DIG.st0 != null ? DIG.st0 : (DIG.cands && DIG.cands[DIG.ci] && DIG.cands[DIG.ci].s) || 0,
-              ms = Math.round(((DIG.st - base) / DIG.buf.sampleRate) * 1000);
-            return Math.abs(ms) < 1 ? 'ON THE CUT' : (ms > 0 ? '+' : '−') + Math.abs(ms) + ' MS';
-          })()
-        ),
-        act('NUDGE ▸', mv(DIG.buf.sampleRate * 0.01)),
-        act('BEAT ▸', () => mv(beat())())
-      )
-    ];
-    /* v2.093 the choice first: the three cuts and how much of one plays; the technician's buttons wait behind FIX TIMING */
+    /* v2.093 the choice first: the three cuts and how much of one plays; v2.105 ◂▸ MOVE turns the list into the recording itself */
     R.push(
-      cr,
-      ...smpHits(redo),
-      ...(smpHasBeat() && !S.smpFix ? smpPlays(redo) : []),
+      ...(S.smpFix ? [movePage(redo)] : [cr, ...smpHits(redo), ...(smpHasBeat() ? smpPlays(redo) : [])]),
       rowOf(
         'playrow fixrow',
         act(
-          S.smpFix ? '◂ TIMING IS FINE' : 'FIX TIMING ▾',
+          S.smpFix ? '◂ THE LOOPS' : '◂▸ MOVE THE LOOP',
           () => {
             S.smpFix = !S.smpFix;
             redo();
@@ -362,7 +305,6 @@ function smpTop(p) {
           'kset'
         )
       ),
-      ...(S.smpFix ? fine : []),
       rowOf(
         'playrow',
         act('✓ KEEP', keep, 'kgo'),
@@ -492,10 +434,22 @@ function smpTop(p) {
           : newLoop,
         'kset'
       ),
+      ...(smpAlignOk()
+        ? [
+            act(
+              '◂▸ MOVE',
+              () => {
+                S.smpPage = S.smpPage === 'align' ? 'basic' : 'align';
+                redo();
+              },
+              'kset' + (S.smpPage === 'align' ? ' on' : '')
+            )
+          ]
+        : []),
       act('⋯', () => smpMoreSheet(p), 'kset smpmore')
     )
   );
-  R[R.length - 1].lastChild.setAttribute('aria-label', 'More: align, cues, cut a vocal, save, my loops, WAV');
+  R[R.length - 1].lastChild.setAttribute('aria-label', 'More: cues, cut a vocal, save, my loops, WAV');
   if (smpPg() === 'basic') R.push(volRow());
   return R;
 }

@@ -628,7 +628,7 @@ function smpHush(t) {
 }
 function smpStep(x) {
   if (!S.smp.on || !SMP) return;
-  if (S.smpClick && S.smpPage === 'align' && S.mode === 'walk') alignClick(x); /* v2.022 ALIGN's click on the beats */
+  if (S.smpClick && mvOpen()) alignClick(x); /* v2.022 ALIGN's click on the beats */
   smpChain();
   if (x.s % 16 === 0) smpView2();
   smpSweep(x);
@@ -1027,7 +1027,6 @@ function drawSample(g, W, H, L, d) {
   g.textAlign = 'left';
   g.textBaseline = 'alphabetic';
   for (let s = 0; s < 32; s += 4) g.fillText(String((s / 4) % 4 + 1), (s / 32) * W + 3 * d, H - 4 * d);
-  alignOverlay(g, W, H, d);
   if (smpEvery2()) {
     g.fillStyle = 'rgba(0,0,0,.6)';
     g.fillRect(W / 2, 0, W / 2, H);

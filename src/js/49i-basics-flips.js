@@ -862,7 +862,6 @@ function smpMoreSheet(p) {
             f();
           })
         );
-    if (smpAlignOk()) a('✂ ALIGN', () => room('align'));
     if (smpCuesOk()) a('CUES', () => room('cues'));
     a('CUT A VOCAL', () => vcutSheet());
     a('SAVE LOOP', () => loopNameSheet(redo));

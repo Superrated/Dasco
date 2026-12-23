@@ -1,6 +1,6 @@
 /* ---------- v2.022 SAMPLER: ALIGN + CUES (Wim 2026-12-21: "samples not lining up right", "multiple cue points like DJ software") ----------
    ALIGN: the loop's hits are measured against the beat grid (the same onset envelope the cut fit uses), drawn on the main wave
-   (gold ticks: green on the line, amber a little off, red off) and put in words ("14 ms LATE"). AUTO-ALIGN moves the cut's start
+   and put in words ("14 ms LATE"). AUTO-ALIGN moves the cut's start
    (and bends the record tempo when the hits drift over the two bars) until the hits sit on the lines; ◂▸ NUDGE / BEAT do it by hand,
    a tap on a hit snaps it to the nearest line, and CLICK plays a click on the groove's beats so the ear can judge.
    CUES: up to eight start points (A to H) on the whole record. The three cuts the dig found are cues A to C; you add more
@@ -74,33 +74,6 @@ function alignWords(R) {
     d = Math.round(R.driftMs),
     t = Math.abs(m) <= 6 ? 'ON THE GRID' : Math.abs(m) + ' ms ' + (m > 0 ? 'LATE' : 'EARLY');
   return t + ' · ' + R.on + ' of ' + R.strong.length + ' main hits on a line' + (Math.abs(d) >= 25 ? ' · tempo drifts ' + Math.abs(d) + ' ms' : '');
-}
-/* the overlay on the main wave while the ALIGN tab is open */
-function alignOverlay(g, W, H, d) {
-  if (!SMP || S.smpPage !== 'align' || !smpAlignOk()) return;
-  for (let s = 0; s < 32; s += 4) {
-    g.fillStyle = s % 16 === 0 ? 'rgba(233,185,73,.95)' : 'rgba(233,185,73,.5)';
-    g.fillRect((s / 32) * W, 0, (s % 16 === 0 ? 2 : 1) * d, H);
-  }
-  const R = alignRead();
-  if (!R) return;
-  for (const h of R.hits) {
-    const x = (h.pos / 32) * W,
-      ms = Math.abs(h.off * R.slMs),
-      col = ms < 10 ? '#6fcf8f' : ms < 25 ? '#e9b949' : '#e0675a';
-    g.fillStyle = col;
-    g.globalAlpha = 0.35 + 0.65 * Math.min(1, h.w);
-    g.beginPath();
-    g.moveTo(x - 4 * d, 0);
-    g.lineTo(x + 4 * d, 0);
-    g.lineTo(x, 8 * d);
-    g.closePath();
-    g.fill();
-    /* the gap to its line, at the bottom */
-    const xl = (Math.round(h.pos) / 32) * W;
-    g.fillRect(Math.min(x, xl), H - 3 * d, Math.max(1, Math.abs(x - xl)), 3 * d);
-    g.globalAlpha = 1;
-  }
 }
 /* a click on the groove's beats (accent on the bar) so the ear can judge the loop against the grid; only while the ALIGN tab is open */
 function alignClick(x) {
@@ -195,119 +168,6 @@ function alignQuiet() {
     if (DIG.id && cueStore()[DIG.id]) cuesSave();
   }
   return true;
-}
-/* tap a hit on the wave: the nearest line takes it (the whole cut moves with it; a beat out is the ◂ BEAT ▸ buttons' job) */
-function alignTap(pos) {
-  const R = alignRead();
-  let best = null;
-  for (const h of (R && R.hits) || []) if (Math.abs(h.pos - pos) < 1.6 && (!best || h.w > best.w)) best = h;
-  if (!best) {
-    sgtSay('Tap on one of the little ticks at the top: a hit. It moves onto the nearest line.');
-    return false;
-  }
-  DIG.st = Math.max(0, DIG.st + (best.pos - Math.round(best.pos)) * (R.buf.length / 32));
-  alignMoved();
-  S.alignLast = 'That hit now sits on its line.';
-  try {
-    drawKnobs('sample');
-  } catch (err) {
-    quiet(err);
-  }
-  return true;
-}
-document.addEventListener(
-  'pointerdown',
-  e => {
-    const c = e.target;
-    if (!c || c.id !== 'roll' || S.mode !== 'walk' || WALK[S.walk.step] !== 'sample' || !SMP) return;
-    if (S.smpPage !== 'align' || !smpAlignOk()) return;
-    e.stopPropagation();
-    const r = c.getBoundingClientRect();
-    alignTap(((e.clientX - r.left) / r.width) * 32);
-  },
-  true
-);
-
-/* ---- the ALIGN tab ---- */
-function alignPanel(p) {
-  const redo = () => drawKnobs(p),
-    act = (t, f, c) => {
-      const b = el('button', 'ksmp ' + (c || ''), t);
-      b.addEventListener('click', f);
-      return b;
-    },
-    row = (...xs) => {
-      const r = el('div', 'srow2 playrow');
-      r.append(...xs);
-      return r;
-    },
-    sr = DIG.buf.sampleRate,
-    beat = () => (60 / DIG.bpm) * sr,
-    go = d => () => {
-      ensureAudio();
-      alignNudge(d());
-      S.alignLast = '';
-      redo();
-    },
-    box = el('div', 'alpanel');
-  const R = alignRead(),
-    info = el('div', 'alinfo' + (R && !R.none && Math.abs(R.medMs) <= 6 ? ' ok' : ''));
-  info.append(el('b', '', alignWords(R)), el('small', '', S.alignLast || 'Tap a hit (the ticks on the wave) to snap it to its line.'));
-  box.append(info);
-  box.append(
-    row(
-      act('◂ BEAT', go(() => -beat())),
-      act('◂ NUDGE', go(() => -sr * 0.005)),
-      act('NUDGE ▸', go(() => sr * 0.005)),
-      act('BEAT ▸', go(() => beat()))
-    )
-  );
-  box.append(
-    row(
-      act('− BPM', () => {
-        DIG.bpm = Math.max(50, DIG.bpm - 0.2);
-        alignMoved();
-        redo();
-      }),
-      act(DIG.bpm.toFixed(1) + (DIG.bpm > 110 ? ' ⇄ HALF' : ' ⇄ DOUBLE'), () => {
-        DIG.bpm = DIG.bpm > 110 ? DIG.bpm / 2 : DIG.bpm * 2;
-        alignMoved();
-        redo();
-      }),
-      act('+ BPM', () => {
-        DIG.bpm = Math.min(220, DIG.bpm + 0.2);
-        alignMoved();
-        redo();
-      }),
-      act(
-        S.smpClick ? '🔔 CLICK ✓' : '🔔 CLICK',
-        () => {
-          ensureAudio();
-          S.smpClick = !S.smpClick;
-          if (S.smpClick && !S.playing) start();
-          sgtSay(S.smpClick ? 'Click on the beats. The hits should sit right on it.' : 'Click off.');
-          redo();
-        },
-        S.smpClick ? 'on' : ''
-      )
-    )
-  );
-  box.append(
-    row(
-      act(
-        '✨ AUTO-ALIGN',
-        () => {
-          ensureAudio();
-          const m = alignAuto();
-          sgtSay(m);
-          redo();
-        },
-        'kgo'
-      ),
-      act('WHOLE RECORD ▸', () => adjustSheet(redo), 'kset')
-    )
-  );
-  return box;
 }
 
 /* ---- CUES ---- */

@@ -94,7 +94,7 @@ const SGT_HINTS = {
     ['SAVE', 'SAVE keeps this groove in MY GROOVES. Once it has your name, one tap saves — and the toast offers UNDO.']
   ],
   sample: [
-    ['💿 DIG', '💿 DIG pulls a loop from an old record. ✂ ALIGN and CUES are behind the ⋯ button.'],
+    ['💿 DIG', '💿 DIG pulls a loop from an old record. ◂▸ MOVE puts the ONE on the one.'],
     ['🪩DISCO & BOOGIE', 'Tap a crate to choose which records you dig in. Then DIG.'],
     ['2 BEATS', 'PLAYS: the whole loop, or two beats of it round and round. PIECE says which two.'],
     ['LOW', 'EQ CUT takes the lows, mids or highs out of the loop. The lows go by themselves while I play bass.'],
@@ -102,7 +102,7 @@ const SGT_HINTS = {
     ['🎲 NEW CARDS', '🎲 NEW CARDS deals four new flips of the same loop. Tap one twice to get inside it.'],
     ['RADIO', 'RADIO: listen to a live station and GRAB the last half minute. The station stays with the loop.'],
     ['RESAMPLE', 'RESAMPLE: sample your own groove, then flip it.'],
-    ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ALIGN fine-tunes.'],
+    ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ◂▸ MOVE fine-tunes.'],
     ['MY LOOPS', 'MY LOOPS holds the loops you kept.']
   ],
 };
@@ -176,11 +176,11 @@ const BAND_HINTS = {
     ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them. I will wait in the wings.']
   ],
   sample: [
-    ['💿 DIG', '💿 DIG pulls a loop from an old record. Someone else did the work. ✂ ALIGN lines it up. Fine by me.'],
+    ['💿 DIG', '💿 DIG pulls a loop from an old record. Someone else did the work. ◂▸ MOVE lines it up. Fine by me.'],
     ['🪩DISCO & BOOGIE', 'The crate button picks which records we dig in. All good crates, man.'],
     ['RADIO', 'RADIO: a live station plays, you GRAB the last half minute. I just lie here and listen. Perfect.'],
     ['RESAMPLE', 'RESAMPLE: sample your own groove. Recycling. Very relaxed.'],
-    ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ALIGN fine-tunes. Easy.'],
+    ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ◂▸ MOVE fine-tunes. Easy.'],
     ['MY LOOPS', 'MY LOOPS holds the loops you kept. Nice pile.']
   ]
 };

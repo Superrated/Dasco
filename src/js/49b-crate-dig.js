@@ -352,13 +352,15 @@ function digPick(i) {
   DIG.krSt = c.s;
   const ok = digCut();
   /* v2.024 the cut arrives aligned (49h-align-cues.js); the seeded cue A-C of this cut keeps the aligned place */
-  if (ok && typeof alignQuiet === 'function' && alignQuiet() && DIG.cues && DIG.cues[i] && DIG.cues[i].ci === i) {
+  if (ok && !c.moved && alignQuiet() && DIG.cues && DIG.cues[i] && DIG.cues[i].ci === i) {
     DIG.cues[i].s = DIG.st;
     DIG.cues[i].bpm = DIG.bpm;
     DIG.cues[i].aligned = true;
   }
   /* Phase 7 (§33): the pick page's nudge readout measures from the cut as it landed when picked */
-  DIG.st0 = DIG.st;
+  if (!c.moved) Object.assign(c, { st0: DIG.st, bpm0: DIG.bpm });
+  DIG.st0 = c.st0;
+  DIG.bpm0 = c.bpm0;
   return ok;
 }
 /* cut 2 bars (8 beats at the record's BPM) from DIG.st: used by DICE and by the manual ADJUST sheet */
