@@ -1,4 +1,4 @@
-/* ---------- v2.102 RADIO: sample a live station (Wim: "what about internet radio sampling?") ----------
+/* ---------- v2.104 RADIO: sample a live station (Wim: "what about internet radio sampling?") ----------
    Pick a style, TUNE IN, listen, GRAB: the last half minute you heard goes through the same machine as a dug record (three loops, flip cards).
    The stations come from Radio Browser (a free community list, no key). A browser may only record a station that allows it, and that can only be found
    out by trying: three stations are tried at once, the first that really sounds wins, and the ones that fail are remembered and skipped.

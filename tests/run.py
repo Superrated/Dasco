@@ -3728,7 +3728,7 @@ async def crates_dig_free_music(b, url):
 
 @test
 async def radio_grabs_a_live_station(b, url):
-    """v2.102 RADIO: a station that refuses is skipped and remembered, one that sounds plays; GRAB keeps what was heard, cuts loops at its tempo and keeps the station
+    """v2.104 RADIO: a station that refuses is skipped and remembered, one that sounds plays; GRAB keeps what was heard, cuts loops at its tempo and keeps the station
     (and the song from the stream's label) with the loop; starting the band stops the radio; the page fits 360x640. The stations are faked."""
     pg = await page(b, url)
     await pg.set_viewport_size({'width': 360, 'height': 640})

@@ -10380,6 +10380,9 @@ body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !importa
   font-size: var(--t-s, 13px);
   color: var(--ink);
   letter-spacing: 0.04em;
+  /* a long card name takes a second line beside the buttons instead of ending in dots */
+  white-space: normal;
+  line-height: 1.25;
 }
 /* v1.851 the 'calm ◂ ▸ busy' line under a knob at its card's setting stays on one line */
 #wknobs .knob small {
