@@ -1675,7 +1675,7 @@ function styleDealKeyScale(w, R) {
 }
 /* deal this family's key and scale onto the groove (silent: no scale run over the style preview) */
 function styleDealApply(w, R) {
-  const d = styleDealKeyScale(w, R);
+  const d = S.keyMine ? { key: S.key, scale: S.scale, kept: true } : styleDealKeyScale(w, R); /* a key you set yourself stays (46k-style-step.js) */
   pickKey(
     { p: 'key', key: d.key, scale: d.scale, title: nnFor(d.key, d.key, d.scale) + ' ' + SCALES[d.scale].n, rs: 1 },
     true
@@ -1690,13 +1690,13 @@ function styleApply(c) {
   if (!st) return null;
   S.world = st.w;
   S.era = WORLD_ERA[st.w] || S.era;
-  S.bpm = st.bpm;
+  if (!S.bpmMine) S.bpm = st.bpm; /* a tempo you set yourself stays (46k-style-step.js) */
   S.bpmSet = true;
   S.drummer = null;
   S.world = st.w;
   setTempoNodes();
   S.walk.cur.style = c;
-  S.walk.cur.bpm = { p: 'bpm', bpm: st.bpm, title: st.bpm + ' BPM', sub: st.n.toLowerCase(), rs: st.bpm };
+  S.walk.cur.bpm = { p: 'bpm', bpm: S.bpm, title: S.bpm + ' BPM', sub: st.n.toLowerCase(), rs: S.bpm };
   try {
     if (typeof setPack === 'function' && PACK_BY[st.packs[0]]) setPack(st.packs[0]);
   } catch (e) {
@@ -1704,9 +1704,16 @@ function styleApply(c) {
   }
   /* v1.779 the card deals the key and scale too (before the progression below is picked, so
      vibePick weighs it in the dealt scale). The row under the cards shows what was dealt. */
-  let dealt = null;
+  let dealt = null,
+    sour = 0;
+  const scWas = S.scale;
   try {
     dealt = styleDealApply(st.w);
+    /* chords you already picked are rebuilt on the new scale: the same guard as a scale tap (17 of 150 went sour) */
+    if (S.walk.cur.keys || S.chordsSet) {
+      if (scWas !== S.scale) PL.forEach(q => dropCache(q));
+      sour = scaleFitSlots();
+    }
   } catch (e) {
     quiet(e);
   }
@@ -1743,70 +1750,44 @@ function styleApply(c) {
     S.walk.step = st0;
   }
   ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'].forEach(p => delete S.walk.cards[p]);
-  return { st, dealt };
+  return { st, dealt, sour };
 }
 function pickStyle(c) {
   autoArm();
   ensureAudio();
+  styleSnap(true);
+  pickStyleGo(c);
+}
+function pickStyleGo(c) {
   const got = styleApply(c);
   if (!got) return;
-  const { st, dealt } = got;
+  const { st, dealt, sour } = got;
   if (S.playing) stop();
   start();
-  sgtSay(
-    dealt
-      ? st.n +
-          '! ' +
-          st.bpm +
-          ' BPM, ' +
-          st.d +
-          '. Dealt in ' +
-          nnFor(S.key, S.key, S.scale) +
-          ' ' +
-          SCALES[S.scale].n.toLowerCase() +
-          ' — key and scale under the cards are yours to change.'
-      : st.n + '! ' + st.bpm + ' BPM, ' + st.d + '. Key and scale are under the cards.'
-  );
+  kitGateNow();
+  {
+    const name = nnFor(S.key, S.key, S.scale) + ' ' + SCALES[S.scale].n.toLowerCase(),
+      kept = [S.bpmMine && S.bpm !== st.bpm ? S.bpm + ' BPM' : '', S.keyMine ? name : ''].filter(Boolean);
+    if (kept.length)
+      sgtSay('Kept your ' + kept.join(' and ') + '.', [
+        [
+          st.n + "'S OWN",
+          () => {
+            /* one step back undoes the letting go as well: the snapshot holds the marks */
+            styleSnap(true);
+            S.bpmMine = S.keyMine = false;
+            pickStyleGo(c);
+          }
+        ]
+      ]);
+    else
+      sgtSay(
+        st.n + '! ' + S.bpm + ' BPM' + (dealt ? ', ' + name : '') + '. ' +
+          (sour ? 'I swapped a chord that would turn sour.' : 'Soft chords play along so you hear the key.')
+      );
+  }
   refresh();
   refreshWalk();
   saveSoon();
 }
-/* the key row: KEY ‹ A › and the scale chips */
-function styleKeyRow() {
-  /* v1.898 UI pass A6: all six scales have a chip (a groove could start in harmonic minor or phrygian with none lit);
-     the key arrows sit on the first row, the scales on the second */
-  const r = el('div', 'wkeyrow'),
-    top = el('div', 'wkeytop'),
-    chips = el('div', 'wkeychips'),
-    sc = [
-      ['aeolian', 'MINOR'],
-      ['dorian', 'DORIAN'],
-      ['phrygian', 'PHRYG'],
-      ['harmonic', 'HARM'],
-      ['mixolydian', 'MIXO'],
-      ['ionian', 'MAJOR']
-    ],
-    setK = (key, scale) => {
-      const was = S.scale;
-      pickKey({ p: 'key', key, scale, title: nnFor(key, key, scale) + ' ' + SCALES[scale].n, rs: 1 }, true);
-      if (was !== scale) {
-        PL.forEach(q => dropCache(q));
-        scaleFitSay(scaleFitSlots());
-      }
-      refresh();
-      refreshWalk();
-      saveSoon();
-    };
-  top.append(
-    btn('‹', () => setK((S.key + 11) % 12, S.scale)),
-    el('b', 'wkeyname', 'KEY ' + nnFor(S.key, S.key, S.scale)),
-    btn('›', () => setK((S.key + 1) % 12, S.scale))
-  );
-  sc.forEach(([k, l]) => {
-    const b = btn(l, () => setK(S.key, k));
-    if (S.scale === k) b.classList.add('on');
-    chips.append(b);
-  });
-  r.append(top, chips);
-  return r;
-}
+/* the tempo, key and scale controls under the cards: styleKeyRow, 46k-style-step.js */

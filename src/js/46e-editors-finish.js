@@ -144,6 +144,7 @@ function newLoop(startup) {
     dealHand = !!S.bpmSet,
     dealBpm = S.bpm;
   const keepEra = S.era;
+  styleUndoClear();
   flagsClear();
   /* A/B PATTERNS: pattern B belongs to the groove being left — a new groove starts
      with none (50p-vlayer.js pbClear) */

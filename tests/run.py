@@ -236,6 +236,43 @@ async def style_card_deals_key_and_scale(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def style_step_heard_kept_undone(b, url):
+    """2026-12-23 the STYLE step's controls (46k-style-step.js): guide chords sound under the drums there and only
+    there; a tempo, key or scale you set stays when a style is tapped (USE ITS OWN lets go); UNDO takes each step
+    back; a style tapped after the chords leaves no sour chord; four taps set the tempo; it all fits 360x702 and 360x640."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};ensureAudio();newLoop();S.mode='walk';goStep(0);refresh();
+      const until=async f=>{for(let k=0;k<40&&!f();k++)await w(100);return !!f()},B=t=>[...document.querySelectorAll('#walk button')].find(x=>x.offsetParent&&x.innerText.toUpperCase().startsWith(t));
+      const st=()=>[S.key,S.scale,S.bpm].join();
+      pickStyle(dealStyles()[2]);o.plays=await until(()=>S.playing)||await until(()=>S.playing);GUIDE_LAST=null;o.chord=await until(()=>GUIDE_LAST&&GUIDE_LAST.notes.length>2);
+      const dealt=st();GUIDE_LAST=null;const other=S.scale==='harmonic'?'dorian':'harmonic';
+      B(SCALES[other].n).click();o.scale=S.scale===other;o.run=await until(()=>GUIDE_LAST&&GUIDE_LAST.run===7);
+      document.querySelector('[aria-label="Key up"]').click();const t0=5000;for(let i=0;i<5;i++)tapTempo(t0+i*500);
+      o.tap=S.bpm;o.face=document.querySelector('.wcard.on .bignum').innerText+'/'+document.querySelector('.tapbpm b').innerText;
+      const mine=st();pickStyle(dealStyles()[3]);o.kept=st()===mine&&S.world==='french';o.line=document.querySelector('#wsay').innerText;
+      B('UNDO').click();o.undoStyle=S.world==='italo'&&st()===mine;
+      for(let i=0;i<9&&STYLE_UNDO.length>1;i++)B('UNDO').click();o.undoAll=st()===dealt;o.marks=!S.bpmMine&&!S.keyMine;
+      setTempoMine(101);pickStyle(dealStyles()[3]);[...document.querySelectorAll('#wsay .wbtns button')][0].click();o.own=S.bpm===124&&!S.bpmMine;
+      goStep(1);GUIDE_LAST=null;await w(700);o.quiet=GUIDE_LAST===null;o.back=document.querySelector('#wback').innerText;o.cleared=STYLE_UNDO.length===0;stop();
+      let sour=0,n=0;for(let i=0;i<80;i++){newLoop();styleApply(dealStyles()[i%4]);const c=dealPass('keys').find(c=>!c.mine&&c.f&&c.f.chords);if(!c)continue;applyCard(c);n++;styleApply(dealStyles()[(i+1)%4]);if(S.slots.some(scaleSour))sour++}
+      o.sour=sour;o.n=n;return o}''')
+    check(r['chord'] and r['scale'] and r['run'], f"guide chords / scale run heard: {r}")
+    check(r['tap'] == 120 and r['face'] == '120/120', f"tap tempo and the card's number: {r}")
+    check(r['kept'] and 'Kept your' in r['line'] and r['own'], f"your settings stay, and can be let go: {r}")
+    check(r['undoStyle'] and r['undoAll'] and r['marks'], f"UNDO: {r}")
+    check(r['quiet'] and r['cleared'] and 'BACK' in r['back'], f"the guide and the UNDO end with the step: {r}")
+    check(r['n'] > 40 and r['sour'] == 0, f"a style after the chords leaves no sour chord: {r}")
+    for h in (702, 640):
+        await pg.set_viewport_size({'width': 360, 'height': h})
+        cut = await pg.evaluate('''async()=>{newLoop();goStep(0);setTempoMine(122);setKeyMine(6,'harmonic');pickStyle(dealStyles()[2]);stop();await new Promise(r=>setTimeout(r,200));
+          const c=[...document.querySelectorAll('.wkeyrow button,.wkeyrow b,.wkeyrow small,.wcard.sty b,.wcard.sty .bignum')].filter(x=>x.scrollWidth>x.clientWidth+1&&getComputedStyle(x).display!=='inline'||x.getBoundingClientRect().right>361).map(x=>x.innerText);
+          const n=document.querySelector('#wnext').getBoundingClientRect(),k=document.querySelector('.wkeyrow').getBoundingClientRect(),
+            d=[...document.querySelectorAll('.wcard.sty')].filter(x=>{const R=x.getBoundingClientRect(),q=x.querySelector('.bignum').getBoundingClientRect();return q.bottom>R.bottom||x.querySelector('small').getBoundingClientRect().bottom>q.top+6}).length;
+          return {cut:c,over:k.bottom>n.top||n.bottom>innerHeight,d,small:[...document.querySelectorAll('.wkeyrow button')].filter(x=>x.getBoundingClientRect().height<43.5).length}}''')
+        check(not cut['cut'] and not cut['over'] and not cut['d'] and not cut['small'], f"the STYLE step at 360x{h}: {cut}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)

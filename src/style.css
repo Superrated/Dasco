@@ -8920,7 +8920,33 @@ header .seg button {
 .wkeyrow button {
   border-radius: var(--r-l);
 }
-/* v1.898 UI pass A6: key arrows on one row, the six scale chips on the next */
+/* the STYLE step: the bubble's button stands beside the line, so the cards keep their height */
+#walk:has(.wkeyrow) #wsay:has(.wbtns) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+#walk:has(.wkeyrow) #wsay .wtxt {
+  flex: 1 1 0;
+}
+#walk:has(.wkeyrow) #wsay .wbtns {
+  flex: 0 0 38%;
+  margin-top: 0;
+}
+#walk:has(.wkeyrow) #wsay .wbtns button {
+  min-height: 44px;
+  padding: 0 6px;
+  line-height: 1.15;
+}
+/* four styles, two by two, on a wide screen as well */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 520px) {
+  #wcards:has(.wkeyrow) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* TEMPO and KEY side by side, the six scales under them (46k-style-step.js); the scales also sit in KEY & TEMPO */
 .wkeyrow {
   display: flex;
   flex-direction: column;
@@ -8928,25 +8954,79 @@ header .seg button {
   gap: 6px;
 }
 .wkeyrow .wkeytop {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.wkeyrow .wkeytop button {
-  flex: 1 1 0;
-}
-.wkeyrow .wkeytop .wkeyname {
-  flex: 3 1 0;
-}
-.wkeyrow .wkeychips {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.wkeyrow .wkeycell {
+  display: flex;
+  align-items: stretch;
   gap: 4px;
 }
+.wkeyrow .wkeycell > button {
+  flex: 0 0 44px;
+  min-height: 48px;
+  font-size: 22px;
+}
+.wkeyrow .wkeycell > .tapbpm,
+.wkeyrow .wkeyname {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tapbpm,
+.wkeyrow .wkeyname {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+  touch-action: manipulation;
+}
+.tapbpm {
+  flex-direction: column-reverse;
+}
+.tapbpm b,
+.wkeyrow .wkeyname b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 21px;
+  color: var(--gold);
+}
+.tapbpm small,
+.wkeyrow .wkeyname small {
+  font-family: var(--body, inherit);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+.wkeychips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.wkeychips button,
 .wkeyrow .wkeychips button {
-  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px;
+  line-height: 1.15;
+  border-radius: var(--r-l);
+  white-space: nowrap;
+}
+.wkeychips button b {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+.wkeychips button small {
+  font-size: 12px;
+  font-weight: 500;
   letter-spacing: 0;
-  padding: 0 1px;
+  text-transform: none;
+  color: var(--dim);
 }
 /* short phones: the F card tightens */
 @media (max-height: 700px) {

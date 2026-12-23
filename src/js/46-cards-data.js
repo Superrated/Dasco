@@ -3,7 +3,7 @@
 /* his lines go from drill sergeant (first steps) to laid-back DJ (last steps) */
 const SGT = {
   style: {
-    hi: 'Step one, recruit: pick your style. Tap a world to hear it, the key and the scale are under the cards!',
+    hi: 'Step one, recruit: pick your style. Tempo, key and scale are under the cards. Tap anything to hear it!',
     ok: ['That is the style. Hup!', 'Now we are talking.']
   },
   bpm: {

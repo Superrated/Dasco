@@ -3416,6 +3416,12 @@ function clockTick() {
       /* v1.205 RUNAWAY FIX: if planning one step took long (a heavy note, a slow phone), the next steps would land in the past and all play at once
          (the tempo "ran away"). Stop here; the next tick skips what was missed and comes back in on the beat */
       if (n && S.nextT < ctx.currentTime + 0.005) break;
+      if (!OFFCTX && !OFFBUSY && !NOTE_ONLY)
+        try {
+          guideStep(S.nextT); /* the STYLE step's guide chords (46k-style-step.js): live only, before the step moves on */
+        } catch (e) {
+          quiet(e);
+        }
       schedStep(S.nextT);
       S.nextT += sd();
       n++;

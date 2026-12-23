@@ -116,44 +116,13 @@ function pagerBtns(pg, pages, go) {
 function keySheet() {
   sheet(b => {
     b.classList.add('setbox');
-    const bv = el('span', 'val'),
-      kv = el('span', 'val');
-    const up = () => {
-      bv.textContent = S.bpm + ' BPM';
-      kv.textContent = keyLabel(); /* one key notation (UI audit Phase 1): the same words as the top bar */
-      setTempoNodes();
-      modeChip();
-      saveSoon();
+    const kv = el('span', 'val', keyLabel()); /* one key notation (UI audit Phase 1): the same words as the top bar */
+    const setK = (key, scale) => {
+      const re = S.scale !== scale;
+      setKeyMine(key, scale);
+      kv.textContent = keyLabel();
+      if (re) keySheet(); /* redraw with the new scale lit */
     };
-    const keyCh = d => {
-      S.key = (S.key + d + 12) % 12;
-      if (ctx) setTimeout(kit, 300);
-      up();
-    };
-    const setScale = sc => {
-      if (S.scale === sc) return;
-      S.scale = sc;
-      applyScale();
-      scaleFitSay(scaleFitSlots());
-      PL.forEach(q => dropCache(q));
-      dirty();
-      saveSoon();
-      modeChip();
-      keySheet(); /* redraw with the new scale lit */
-    };
-    const chips = el('div', 'wkeychips');
-    [
-      ['aeolian', 'MINOR'],
-      ['dorian', 'DORIAN'],
-      ['phrygian', 'PHRYG'],
-      ['harmonic', 'HARM'],
-      ['mixolydian', 'MIXO'],
-      ['ionian', 'MAJOR']
-    ].forEach(([k, l]) => {
-      const x = btn(l, () => setScale(k));
-      if (S.scale === k) x.classList.add('on');
-      chips.append(x);
-    });
     const swv = el('span', 'val'),
       swu = () => {
         swv.textContent = kSwing(swing());
@@ -177,24 +146,20 @@ function keySheet() {
       el('h2', '', 'KEY & TEMPO'),
       row(
         lab('TEMPO'),
-        btn('−', () => {
-          S.bpm = clamp(S.bpm - 1, 90, 134);
-          S.bpmSet = true; /* your tempo: a pack pick never nudges it */
-          up();
-        }),
-        bv,
-        btn('+', () => {
-          S.bpm = clamp(S.bpm + 1, 90, 134);
-          S.bpmSet = true;
-          up();
-        })
+        btn('−', () => setTempoMine(S.bpm - 1)),
+        tapBtn(),
+        btn('+', () => setTempoMine(S.bpm + 1))
       ),
-      row(lab('KEY'), btn('−', () => keyCh(-1)), kv, btn('+', () => keyCh(1))),
-      row(lab('SCALE'), chips),
+      row(
+        lab('KEY'),
+        btn('−', () => setK((S.key + 11) % 12, S.scale)),
+        kv,
+        btn('+', () => setK((S.key + 1) % 12, S.scale))
+      ),
+      scaleChips(k => setK(S.key, k)),
       row(ll, lr, swv),
       row(btn('DONE', closeSheet, 'gold'))
     );
-    up();
   });
 }
 function setSheet() {

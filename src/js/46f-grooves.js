@@ -123,6 +123,7 @@ function flagsClear() {
   GROOVE_FLAGS.forEach(k => {
     S[k] = k === 'keysLift' || k === 'keysTop' || k === 'keysRock' ? null : false;
   });
+  S.bpmMine = S.keyMine = false; /* a tempo or key you set by hand (46k-style-step.js): a STYLE tap keeps it */
   delete S.packMoves;
   delete S.pkKn; /* v1.485 the pack's dials belong to the groove (they were never saved with it) */
   /* v1.737 slash bass + FOLLOW belong to the groove; an older groove without them loads as written */
@@ -150,6 +151,8 @@ const SONG_KEYS = [
   'smpPadPat',
   'pumpSet',
   'swingSet', /* v1.731 manual swing survives saving */
+  'bpmMine',
+  'keyMine', /* set by your own tap: a STYLE tap keeps them (46k-style-step.js) */
   'bpmSet', /* manual tempo survives saving: a hand-set tempo is never re-dealt */
   'packMoves',
   'pkKn',

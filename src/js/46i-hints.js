@@ -8,8 +8,8 @@
    [layer, button label as it starts on screen, the line]. The test sgt_hints_point_at_real_buttons fails when a hint names a button that is gone. */
 const SGT_HINTS = {
   style: [
-    ['‹', '‹ › moves the key down and up.'],
-    ['DORIAN', 'MINOR, DORIAN, MAJOR: the mood of the key. The tempo-and-key button at the top opens tempo, key and scale together, anywhere.']
+    ['TAP', 'TAP the tempo number along to a beat, any beat. I will count.'],
+    ['DORIAN', 'Each scale is a mood. Tap one: I play it for you. The tempo-and-key button at the top opens tempo, key and scale together, anywhere.']
   ],
   drums: [
     ['NEW CARDS', 'NEW CARDS deals four fresh beats.'],

@@ -30,6 +30,12 @@ The app is called **Groove** on screen (repo: Dasco).
    v2.100 after 117 real digs (`tools/sampler-bench/dig.py`): the music crates dig in the netlabels and Jamendo only (`DIGOPEN_OLD`): no audiobooks, no chart hits marked free; a beat first.
    Wim's answers: no pads, cutting on the hits maybe later, stem separation: offered a test page (Demucs in the browser, ~84 MB) to hear on his phone.
 
+   **FINAL REFINEMENT PASS, layer by layer (Wim, 2026-12-23): he asks "rate this layer", gets scores + a ranked list, says go.** Layer 1 STYLE is done
+   (v2.103, `46k-style-step.js`): guide chords under the drums on that step only (`guideStep`, live only), your tempo / key / scale stays when a style is
+   tapped (`S.bpmMine`, `S.keyMine`; the bubble's button lets go), UNDO in BACK's seat, TAP tempo, six scales with full names (`scaleChips`, also in
+   KEY & TEMPO), sour-chord guard on a style tap, and a style tapped while a new groove's kits render no longer leaves the band silent (`kitGateNow`).
+   Next: DRUMS.
+
 1. (The old failing tests: all 30 done, v2.091. `tests/known-reds.txt` holds only six coin flips on random deals.) Some of the last 15 hid real faults:
    the ANCHOR row was gone on phones of 640-700 px, a PLAY IN hint pointed nowhere, and an unedited copy did not play the same notes as its card.
    A copy now plays the original card (`X.src`, `ownCopy`, 56-mine.js) until the first edit.

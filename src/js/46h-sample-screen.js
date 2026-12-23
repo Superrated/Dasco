@@ -540,6 +540,7 @@ function pickBpm(c) {
   ensureAudio();
   S.bpm = c.bpm;
   S.bpmSet = true;
+  S.bpmMine = true;
   /* v1.184 the tempo card's style sets the sound world for the cards that follow */
   try {
     worldFromBpm(c.bpm);

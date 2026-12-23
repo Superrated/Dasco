@@ -260,6 +260,8 @@ function grooveApply(x) {
      WeakMap serialised as {}); the memo has moved out of the saved state, so the field is dead —
      drop it rather than let it ride along and be saved again */
   if (S.players) for (const q in S.players) if (S.players[q]) delete S.players[q]._sf;
+  styleUndoClear();
+  if (st.keyMine == null) S.bpmMine = S.keyMine = true; /* a groove saved before the marks: its tempo and key are its own */
   if (st.bpmSet == null) S.bpmSet = true; /* an older groove's tempo is its own: it loads as a hand-set tempo, never re-dealt */
   /* v1.005: grooves saved before chordsSet existed had their chords picked (a groove is saved from the walk) */ S.chordsSet =
     st.chordsSet !== false;

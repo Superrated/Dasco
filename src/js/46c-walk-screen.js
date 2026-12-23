@@ -334,6 +334,7 @@ function buildWalk() {
   });
   $('#wback').addEventListener('click', () => {
     const p = WALK[S.walk.step];
+    if (p === 'style') return styleUndo();
     /* a fresh dig's pick page is a room inside SAMPLE IT: BACK leaves the room first (back to
        the SAMPLE IT home, solo handed back as KEEP would) and only a second BACK leaves the
        step — it used to walk straight out to VOCALS (test drive, 2026-12-22) */
@@ -487,6 +488,7 @@ function goStep(i) {
     } catch (e) {
       quiet(e);
     }
+  if (WALK[i] !== 'style') styleUndoClear(); /* its UNDO is for this visit only: later layers must never be undone from here */
   S.walk.step = i;
   /* v1.0 faster digs: opening SAMPLE IT with no loop yet already fetches a record, so the first DIG is (nearly) instant */ if (
     WALK[i] === 'sample' &&
@@ -575,7 +577,8 @@ function stylePrev(c) {
   if (!st) return box;
   const zone = el('span', 'spvF'),
     row = el('span', 'spvD'),
-    n = el('span', 'bignum', '' + st.bpm),
+    /* the lit card shows the tempo you hear, the others the tempo they bring */
+    n = el('span', 'bignum', '' + (styleNow() === st ? S.bpm : st.bpm)),
     l = el('span', 'biglab', 'BPM');
   n.style.color = SP_HUE[st.w];
   row.append(n, l);
@@ -1025,7 +1028,8 @@ function refreshWalkNow() {
     $('#strip').style.setProperty('--c', col);
     buildGrid();
   }
-  $('#wback').disabled = i === 0 && !T;
+  $('#wback').disabled = p === 'style' ? !STYLE_UNDO.length : i === 0 && !T;
+  if (p === 'style') $('#wback').textContent = 'UNDO'; /* no step before this one: BACK's seat takes this step's own UNDO */
   {
     const nx = $('#wnext');
     nx.textContent = '';
