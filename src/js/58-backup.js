@@ -1394,7 +1394,7 @@ async function exportFast(kind, clip) {
   /* v1.205 the lead-in only needs to cover the longest tail (hall, plate, echo): 4 bars (one turn of the pattern, 7-8 s) instead of 8,
      so a loop export renders a quarter less and still starts on bar 1 of the pattern */
   const pre = clip ? clip.pre : kind === 'song' || kind === 'devhook' ? 0 : Math.min(len, (4 * 4 * 60) / S.bpm),
-    t0 = 0.05 + pre;
+    t0 = 0.08 + pre; /* start() puts beat one 0.08 s in (50-sequencer.js); 0.05 made every file begin 30 ms before the beat */
   OFFBUSY = true;
   OFFSTOP = false;
   let halted = null;

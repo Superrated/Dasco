@@ -88,3 +88,15 @@ Owners of 250-500 Hz before: chords 33 %, strings 17, hook 16, bass 12, guitar 1
 Chord sounds on the same notes in three grooves, against the middle (before): JUNO PAD +4.6, PHASER E.PIANO +3.4, STRING MACHINE +2.9, M1 PIANO +2.1,
 MEAN ORGAN +1.5 ... VIBES -2.2, CHOIR PAD -3.4, 8-BIT STRINGS -3.7. Loudest chords against the drums: +4.6 -> +0.3 dB.
 Side effect to watch: hook and guitar about 1 dB lower against the drums.
+
+## BALANCE, the rest (2026-12-23 late evening, Wim: "Fix all")
+
+Same 20 fresh grooves, layer against the drums (LUFS), before (v2.112) -> after:
+- **Strings stabs went to the CHORDS channel** (a bug): `stringStab` and the long synergy answer posted `ev: 'str'` without `bus`, so SOLINA, JUNO, OB-X,
+  POLYSIX, PHILLY and VIOLINS stabs skipped the strings' fader, mute and EQ (11-15 dB under their own hits in the strings stem). Now `bus: 1`:
+  gap 2-4 dB. ORCH hits +8 dB (`lv.hi`), BRASS STAB +6 dB, PSTR -2.5, FM STRINGS -3.5 (`STR_LEVEL`). Quietest strings -20.5 -> -13.9, spread 4.3 -> 2.3 dB.
+- **Hook** +1 dB (`HOOK_UP_DB`), SPACE LEAD, TAPE KEYS, WHISTLE +2, WIDE STAB -1.5 (`HOOK_LEVEL`): median -4.8 -> -3.9, most buried -11.1 -> -7.4.
+  All 57 hook and 18 string sounds were played on the same notes first; the rest are within about 2 dB and stay.
+- **Deep bass**: SOUND TEN 1 and 2 on (`KSUB_OLD`, `BWGT_OLD` false), bass after its compressor +0.3 instead of +0.8 dB, master sub shelf -1.2 dB.
+  Bass against the drums -2.7 -> -1.2 dB. 20-60 Hz: +1.4 -> +0.8 dB over the records' median; 5 grooves still a few tenths over their range (was 6).
+- **Loop and song files began 30 ms before beat one** (`t0` 0.05 against start()'s 0.08, 58-backup.js): the kick now lands within 1.5 ms of the grid.

@@ -298,7 +298,7 @@ Object.assign(SND, {
     rig: { reg: 0.62, a: 0.14, stab: (t, ci, n, g) => orchHit(t, ci, g) },
     trim: 1.7,
     lpm: 0.9,
-    lv: { sw: -4.4, li: -3.2, hi: -17.5 },
+    lv: { sw: -4.4, li: -3.2, hi: -9.5 },
     sus: 1
   },
   'hstr/harp': {

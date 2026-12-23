@@ -1321,6 +1321,7 @@ function riser(t0, t1) {
   if (M.plate) g.connect(G(0.5)).connect(M.plate);
 }
 /* string stab with an echo throw: the signpost from the case studies */
+const STAB_GAIN = 1.5;
 function stringStab(t, ci, nn, ec) {
   /* v1.751: the default voicing is the player's own chain (lane, voice leading, spread),
      so a pack/band stab voices the chord the same way a hit does; rubGuard stays last */
@@ -1355,9 +1356,12 @@ function stringStab(t, ci, nn, ec) {
       s: 0.25,
       r: 0.22,
       reg: SP.reg ?? 0.62,
-      gain: 1.5 * HI,
+      gain: STAB_GAIN * HI,
       len: 0.16,
-      fall: 0
+      fall: 0,
+      bus: 1 /* 2026-12-23: the strings' own channel. Without it these stabs (SOLINA, JUNO, OB-X, POLYSIX, PHILLY, VIOLINS) came out of the
+                CHORDS channel: past the strings' fader, mute and EQ */,
+      orc: strOrc()
     });
   /* the voice only: the stab's notes were decided above (rubGuard, MT). keysNote here ran the keys funnel a
      second time on audio-only paths (LIGHT has no MI): it logged the stab again as 'keys' and moved keys state

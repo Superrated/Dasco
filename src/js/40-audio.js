@@ -42,28 +42,28 @@ const biteFor = () => BASS_BITE * (BITE_SND[sndId('bass')] ?? 1);
    not onto them. Shipped (Wim, blind, strong in all three worlds, 2026-12-19); the old mix and its A/B (mixcSet) are gone. */
 const MIXC = {
   bassShelf: 2.5,
-  sub: -2.5,
+  sub: -3.7 /* was -2.5; 2026-12-23: 20-60 Hz still over the records' range in 6 of 20 grooves */,
   loMid: -1,
   mid: 0,
   pres: 0.5,
   top: -1,
   kickLo: -7,
-  bass: 3.3,
+  bass: 2.8,
   bassThr: -17,
   bassRat: 3,
   bassLM: 1.5,
   warm: 3,
   side: -1.5,
-  trim: -2
+  trim: -1.7
 };
 /* SOUND TEN 1 and 2 (2026-12-23, docs/handoffs/sound-ten.md). Measured per layer: all of the extra 20-60 Hz was the KICK's (the bass 10 dB
    under it), all of the missing 60-250 Hz the BASS's.
    KICK SUB: its shelf under 55 Hz -4 -> -7 dB. KSUB_OLD = as it was.
    BASS WEIGHT: its compressor held every note to one size and ate what was put in, so it lets go a little (-20 dB 4:1 -> -17 dB 3:1) and
-   the level after it is +0.8 dB; the master comes down 0.4 dB so both sides are as loud. BWGT_OLD = as it was. */
-/* BOTH OFF (true = as it was): Wim parked the level adjustments on 2026-12-23, after these were built. Turn on only when he asks */
-let KSUB_OLD = true;
-let BWGT_OLD = true;
+   the level after it is +0.3 dB (Wim's loops: +0.8 put it over the drums); the master comes down 0.4 dB so both sides are as loud. BWGT_OLD = as it was. */
+/* ON since 2026-12-23 evening (Wim: "Fix all", after the deep bass was named as the next balance point); true = as it was */
+let KSUB_OLD = false;
+let BWGT_OLD = false;
 const MIXC_KSUB = { kickLo: -4 },
   MIXC_BWGT = { bass: 2.5, bassThr: -20, bassRat: 4, trim: -1.6 };
 /* LOW MIDS (2026-12-23, Wim picked it blind in the chat): 20 fresh grooves sat 4.8 dB over the 28 reference records at 250-500 Hz, bumps at
@@ -73,6 +73,10 @@ const MIXC_KSUB = { kickLo: -4 },
    Numbers: docs/mix-corpus-2026-12-18.md, LOW MIDS */
 const LMID = { keys: -4.5, hstr: -4, lead: -2.5, chank: -2, master: -1 };
 const KEYS_LEVEL = { pad: -3, fmep: -2, strings: -1.5, m1piano: -1.5, choir: 2.5, bitstr: 2.5, vibes: 1 };
+/* the same test for the hook and string sounds (57 + 18 sounds, same notes): only the far-off ones move. RIDE STAB stays (Wim's pick) */
+const HOOK_LEVEL = { spacelead: 2, widestab: -1.5, tapekeys: 2, whistle: 2 };
+const STR_LEVEL = { pstr: -2.5, pfmstr: -3.5, pbrstab: 6 }; /* the horn gets a different tone, not louder, from velocity: so its level is here */
+const HOOK_UP_DB = 1; /* the LOW MIDS cut took about 1 dB off the hook against the drums */
 const mixc = k => {
   if (typeof window !== 'undefined' && window.MIXC_TRY && k in window.MIXC_TRY) return window.MIXC_TRY[k];
   if (KSUB_OLD && k in MIXC_KSUB) return MIXC_KSUB[k];

@@ -200,7 +200,7 @@ function drumWaySide(v) {
 }
 function tnResetAB() {
   PIZZ_OLD = CLAVHK_OLD = false; /* SHARP THREE (45-sounds.js, 42-voices.js); wait for Wim's ear (sharp-*) */
-  KSUB_OLD = BWGT_OLD = true; /* SOUND TEN 1 + 2 (40-audio.js): the kick's sub and the bass's weight; parked by Wim 2026-12-23, off */
+  KSUB_OLD = BWGT_OLD = false; /* SOUND TEN 1 + 2 (40-audio.js): the kick's sub and the bass's weight; on since 2026-12-23 */
   lowApply();
   DRUMWAYS_OFF = false;
   BODY_OFF = false; /* BASS BODY (43b-touch.js): the bass's own overtones; beta, waits for Wim's ear (body-*) */

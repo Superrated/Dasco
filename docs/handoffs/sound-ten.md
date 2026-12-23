@@ -9,6 +9,8 @@ the scorecard must stay identical (`scorecard.py vs origin/beta`); stages 3 and 
 
 ## NEXT CHAT STARTS HERE
 
+**Update 2026-12-23 late evening: Wim asked for the balance ("Fix all"): 1 and 2 are ON (bass +0.3 instead of +0.8 dB). The lines below are from before.**
+
 **1, 2 and 4 are PARKED by Wim, 2026-12-23 19:59: "drop the level adjustments for now".** They wait until he brings them up.
 1 and 2 were being built in another chat at that moment: they are in the code, measured, and OFF (`KSUB_OLD = BWGT_OLD = true`, 40-audio.js), so
 nothing sounds different. Items `ksub-f172-live`, `bwgt-f173-italo`, `bwgt-f159-french` are defined and parked. If he asks: render those three.

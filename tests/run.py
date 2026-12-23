@@ -3075,24 +3075,35 @@ async def hum_screen_takes_and_edit(b, url):
 
 @test
 async def low_end_switches_live(b, url):
-    """SOUND TEN 1, 2: the parked items move the running desk (kick shelf, bass compressor and level), leave nothing behind,
+    """SOUND TEN 1, 2: on since 2026-12-23: the OLD sides move the running desk (kick shelf, bass compressor and level), leave nothing behind,
     and a desk built with a flag on equals one switched to it."""
     pg = await page(b, url)
     r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();tnResetAB();await w(400);
       const near=v=>Math.round(v*100)/100,look=()=>[M.kickLo.gain.value,M.bassOut.gain.value,M.bassCp.threshold.value,M.bassCp.ratio.value,M.master.gain.value].map(near);
       const settle=async()=>{let p='';for(let k=0;k<40;k++){await w(100);const q=JSON.stringify(look());if(q===p&&k>4)break;p=q}return look()};
       const o={now:await settle()};
-      touchSide({only:'ksub'},true);o.ksub=await settle();tnResetAB();
-      touchSide({only:'bwgt'},true);o.bwgt=await settle();
+      touchSide({only:'ksub'},false);o.ksub=await settle();tnResetAB();
+      touchSide({only:'bwgt'},false);o.bwgt=await settle();
       resetAudio(true,true);o.built=await settle();tnResetAB();
       o.back=await settle();
       o.items=['ksub-f172-live','bwgt-f173-italo','bwgt-f159-french'].filter(i=>TODAY_NOW.includes(i)).join();return o}""")
     n = r['now']
     diff = lambda k: [i for i in range(5) if r[k][i] != n[i]]
-    check(diff('ksub') == [0] and r['ksub'][0] == -7 and n[0] == -4, f"kick sub alone: {r}")
-    check(diff('bwgt') == [1, 2, 3, 4] and r['bwgt'][2:4] == [-17, 3] and n[2:4] == [-20, 4], f"bass weight alone, loudness matched: {r}")
+    check(diff('ksub') == [0] and r['ksub'][0] == -4 and n[0] == -7, f"kick sub alone: {r}")
+    check(diff('bwgt') == [1, 2, 3] and r['bwgt'][2:4] == [-20, 4] and n[2:4] == [-17, 3], f"bass weight alone, loudness matched: {r}")
     check(r['built'] == r['bwgt'], f"a desk built with the flag: {r}")
-    check(r['back'] == n and r['items'] == '', f"back to shipped, the level pair off and parked: {r}")
+    check(r['back'] == n and r['items'] == '', f"back to shipped, the level items parked: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def string_stabs_use_the_strings_channel(b, url):
+    """A string stab is posted to the strings' own bus (it came out of the chords' channel: 2026-12-23)."""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(let k=0;k<50&&!MI;k++)await w(100);
+      const o={},P=MI.port,km=P.postMessage.bind(P);for(const id of ['solina','juno','obx','polysix','philly','violins']){setSnd('hstr',id);const c=[];P.postMessage=m=>{c.push(...(Array.isArray(m)?m:[m]));km(m)};
+        try{stringStab(ctx.currentTime+.1,0);await w(150)}finally{P.postMessage=km}o[id]=c.filter(m=>m.ev==='str').map(m=>m.bus)}
+      return o}""")
+    check(all(v == [1] for v in r.values()), f"every ensemble stab on the strings' bus: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

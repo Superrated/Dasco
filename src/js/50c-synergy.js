@@ -335,7 +335,9 @@ function synAnswer(x) {
             /* v1.456 every field the voice engine needs: a missing reg / gain / fall made NaN and silenced the mix */
             reg: strP().reg ?? 0.62,
             gain: 1.1 * strLv('hi'),
-            fall: 0
+            fall: 0,
+            bus: 1 /* the strings' own channel, not the chords' (see stringStab) */,
+            orc: strOrc()
           });
         else stringStab(t, x.ci, [n - 12, n], 0.6); /* v1.458 louder (was 0.35) */
       } else {
