@@ -120,8 +120,8 @@ function sayShort(d, room) {
   let t = String(d || '')
     .replace(/^(a|an|the)\s+/i, '')
     .replace(/ in (every gap your hook leaves|some of your hook's gaps|your hook's gaps|its gaps)$/, ' in the gaps');
-  if (t.length > room) t = SAY_HAND[t.toLowerCase()] || t;
   if (t.length > room) t = t.split(/[,:;(]| that | whose | where | with /)[0];
+  if (t.length > room) t = SAY_HAND[t.trim().toLowerCase()] || t;
   if (t.length > room) t = t.split(/ (?:on|in|over|under|from|around|between|into) /)[0];
   t = t.trim();
   return t.charAt(0).toUpperCase() + t.slice(1);
