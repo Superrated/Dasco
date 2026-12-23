@@ -75,7 +75,7 @@ const GEN = {
         ![...Array(ohLen).keys()].some(s => s % 8 === 6 && ohAt(s)),
       ohNone = !own && !T.oh;
     for (let s = 0; s < N4 && ways; s++) {
-      const e = drumWayStep(T, s, d);
+      const e = drumWayStep(T, s, d, seed);
       if (sp.gh !== false && !e.k && !e.sn && !e.gh && s % 32 === 31 && d >= 0.5) e.gh = 0.3; /* one ghost into the next loop, as before */
       for (const k in e) if (!e[k]) delete e[k];
       p.push(e);

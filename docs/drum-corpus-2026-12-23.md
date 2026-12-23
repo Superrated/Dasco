@@ -18,3 +18,6 @@ bars play it. Transcriptions are quantised: this says where hits are, nothing ab
 The app before v2.111: 72-79 % of its bars one closed hat pattern, 78-90 % the open hat of those five records, 39 different beats in 750 cards.
 After: no hat pattern above about 45 % in any world (NY, where the records do the same), about 480 different beats in 750 cards.
 Code: `src/js/24a-drum-ways.js` (hats, pickups, claps, BUSY), `DRUM_REC` in `src/js/20-part-basics.js` (13 new beats). Listening items: `drumways-*`.
+
+Ears over counts: Wim preferred the old hats in three blind tests (`docs/listening/chat-2026-12-23-drums.txt`), so since v2.115 three dealt cards in four play those
+(`HAT_HOME`), the other fourth the hats above. Do not raise that share without a new listening test. About 330 different beats in 750 cards.

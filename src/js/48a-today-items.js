@@ -3661,6 +3661,7 @@ const TODAY_NOW = [
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',
   /* main publish (2026-12-19): Wim's strong blind wins, shipped as defaults with their old paths deleted (MIXC_OLD,
      KEYSUP_OFF, HKWALK_OLD, FLAD_OLD, ANSWER_OLD); both sides of these items now play the same */
+  'drumways-f157-live', 'drumways-f170-italo', 'drumways-f174-french' /* the old hats won, v2.115 */,
   'mixc-live', 'mixc-italo', 'mixc-french', 'keysup-f10-live', 'keysup-f17-italo', 'snd-hkwalk', 'snd-flad-dark', 'snd-flad-open', 'ansstep-f15-french'];
 TODAY.forEach(x => {
   if (!TODAY_KEEP.includes(x.id) && !TODAY_NOW.includes(x.id) && !x.off) x.off = 'reset'; /* 2026-12-23: 18 items of TODAY_NOW were missing from the sheet, never added to TODAY_KEEP */

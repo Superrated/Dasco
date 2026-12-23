@@ -6,7 +6,9 @@
    backbeat 2 and 4 in 177; a clap layer in 79, a clap on 4 only in 13, a soft snare on the last 16th in 8.
    The app dealt 75 % of its bars with one closed hat pattern and 80-90 % with the open hat of those five records: a rule from v1.1 overwrote what each
    beat had written. A dealt card now carries spec.vary: its own number (rs) picks the hats, the pickups and the clap layer, weighted per world, so
-   ANOTHER plays the same beat another way. Grooves saved before it, and beats you wrote, are untouched. DRUMWAYS_OFF = the old way. */
+   ANOTHER plays the same beat another way.
+   HOME HATS (Wim, blind, 2026-12-23, three tests of three in LIVE and HOUSE: docs/listening/chat-2026-12-23-drums.txt): the hats the app always had, 8ths with
+   the open hat on the and of 2 and 4 and a rim on step 11, are what three cards in four play (HAT_HOME); the ways of the records are the fourth. Grooves saved before it, and beats you wrote, are untouched. DRUMWAYS_OFF = the old way. */
 let DRUMWAYS_OFF = false;
 /* closed, open */
 const HAT_WAYS = {
@@ -21,6 +23,7 @@ const HAT_WAYS = {
   two: ['75..75..75..75..', ''],
   up: ['..7...7...7...7.', '']
 };
+const HAT_HOME = 0.75;
 const HAT_W = {
   live: { own: 3, e8l: 3, e8: 1.5, off: 3, s16: 1, s16l: 1, s16o: 0.7, gal: 0.7, two: 1, up: 0.5 },
   boogie: { own: 3, e8l: 3, e8: 2, off: 2.5, s16: 1.2, s16l: 0.8, s16o: 0.5, gal: 0.8, two: 1, up: 0.4 },
@@ -59,11 +62,14 @@ function drumWays(T, r) {
     W = HAT_W[wid] || HAT_W.live,
     out = { ...T },
     x16 = (s, n) => (s || '................').repeat(4).slice(0, n || 64),
-    hat = HAT_WAYS[wayPick(r, Object.keys(W), k => W[k])],
+    home = r() < HAT_HOME,
+    way = wayPick(r, Object.keys(W), k => W[k]),
+    hat = home ? null : HAT_WAYS[way],
     ends = KICK_ENDS[T.k.slice(0, 16)],
     kick = ends && r() < 0.6 ? wayPick(r, ends, e => e[2]) : (r(), null),
     clap = r(),
     last = r();
+  if (home) out.home = 1;
   if (hat) {
     out.ch = hat[0];
     out.oh = hat[1];
@@ -84,11 +90,25 @@ function drumWays(T, r) {
   return out;
 }
 /* one step of a beat played as written, with BUSY (the card sits at 0.6; pattern B plays 0.08 busier) */
-function drumWayStep(T, s, d) {
+/* the home hats on one step: the beat's own loudness where it wrote one */
+function homeHats(T, s, e, seed) {
+  const b = s % 16,
+    L = T.oh ? T.oh.length : 16,
+    on = m => [...Array(L).keys()].some(i => i % 8 === m && vel(T.oh, i)),
+    late = T.oh && on(2) && !on(6),
+    oh = !T.oh ? (b % 8 === 6 ? 0.65 : 0) : late ? (b % 8 === 6 ? vel(T.oh, s - 4) : 0) : b % 8 === 2 ? 0 : vel(T.oh, s),
+    c = vel(T.ch, s);
+  e.oh = oh;
+  e.ch = b % 2 ? 0 : c ? Math.min(1, Math.max(0.5, c * 1.2)) : oh ? 0 : b % 4 ? 0.5 : 0.6;
+  if (b % 8 === 2 && !late && vel(T.oh, s)) e.ch = Math.max(e.ch, 0.62);
+  if (!e.rim && b === 10 && seed && seed[s % 32] && !e.k && !e.sn && !e.cp) e.rim = 0.6;
+}
+function drumWayStep(T, s, d, seed) {
   const b = s % 16,
     e = { k: vel(T.k, s), sn: vel(T.sn, s), cp: vel(T.cp, s), oh: vel(T.oh, s), ph: vel(T.ph, s), ho: vel(T.ho, s), rd: vel(T.rd, s), rs: vel(T.rs, s), lz: vel(T.lz, s), rim: vel(T.rim, s) },
     c = vel(T.ch, s);
   if (c) e.ch = Math.min(1, Math.max(b % 2 ? 0.34 : 0.5, c * 1.2));
+  if (T.home) homeHats(T, s, e, seed);
   if (d > 0.6) e.gh = vel(T.gh, s);
   if (d < 0.5) {
     /* calm: no 16ths, no pushes, no extras; under 0.38 the hats keep the beats and the open hat the last offbeat */
