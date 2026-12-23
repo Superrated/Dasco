@@ -159,7 +159,7 @@ function nightDrums(D) {
     got = [],
     size = D.length;
   for (let k = 0; k < 10 && got.length < size; k++) {
-    (k ? dealPassAll('drums') : D).forEach(c => ok(c) && got.length < size && !got.some(g => g.title === c.title) && got.push(c));
+    (k ? dealPassAll('drums') : D).forEach(c => ok(c) && got.length < size && !got.some(g => g.title === c.title || (k < 7 && drumPicKey(previewPat(g)) === drumPicKey(previewPat(c)))) && got.push(c));
   }
   D = got.length ? got : D;
   D.filter(c => !c.mine).forEach((c, k) => {
