@@ -268,6 +268,7 @@ function sndKnobs(p, add) {
       v => setKn(p, 'pluck', v),
       v => (v < 0.03 ? 'off' : v < 0.35 ? 'soft' : v < 0.7 ? 'plucky' : 'squelch')
     );
+    addDecay(p, add, lowDecFx);
     add(
       'NOTES',
       () => (kn(p, 'len', 1) - 0.1) / 2.9,
@@ -484,6 +485,7 @@ function sndKnobs(p, add) {
                 : 'big swell';
       }
     );
+  if (p === 'keys') addDecay(p, add, lowDecFx);
   if (p === 'hstr') {
     addDecay(p, add, strFx);
     if (!strP().line)
@@ -542,23 +544,32 @@ const decAmt = p => (kn(p, 'dec', 0.5) - 0.5) * 2;
 /* sounds played by the page itself (clavinet, house piano, the plucked and struck strings) have no envelope the engine can
    bend: ATTACK swells their channel (attOn), DECAY's left half closes it after each note */
 const pagePlayed = p => (p === 'lead' ? !['hook', 'dx'].includes(hookEng()) : p === 'hstr' ? !!strP().line : false);
-function decOn(p, t) {
+function decOn(p, t, slide) {
   const x = -Math.min(0, decAmt(p));
   if (!M.att || !M.att[p] || (!x && !M.att[p]._dec)) return;
   M.att[p]._dec = x > 0;
-  const g = M.att[p].gain,
-    a = attSecs(p);
-  try {
-    if (!a) {
-      g.cancelScheduledValues(t);
-      g.setValueAtTime(1, t);
+  const a = attSecs(p);
+  for (const n of p === 'bass' ? [M.att.bass, M.subDec] : [M.att[p]]) {
+    if (!n) continue;
+    const g = n.gain;
+    try {
+      if (!a) {
+        g.cancelScheduledValues(t);
+        if (slide) g.setTargetAtTime(1, t, 0.002); /* a slid bass note opens again without a click */
+        else g.setValueAtTime(1, t);
+      }
+      if (x) g.setTargetAtTime(0, t + a + 0.02, 0.09 / (x * x));
+    } catch (e) {
+      quiet(e);
     }
-    if (x) g.setTargetAtTime(0, t + a + 0.02, 0.09 / (x * x));
-  } catch (e) {
-    quiet(e);
   }
 }
-/* CHORDS KEEP THEIR OWN; the hook's and the strings' ATTACK / DECAY / PEAK dials are the same three */
+/* bass and chords (2026-12-23, Wim: "real decay please"): the left half closes the channel after each note or chord, whatever plays
+   it (all their notes start together, so one gain does it); the right half lets the engine's voices ring (bsDec, kyDec) */
+const pageKeys = () => !PKEYS[keysKind()] && !['strings', 'pad'].includes(keysKind());
+function lowDecFx() {
+  miPost({ ev: 'cfg', bsDec: Math.max(0, decAmt('bass')), kyDec: Math.max(0, decAmt('keys')) });
+}
 function addDecay(p, add, post) {
   add(
     'DECAY',
@@ -567,6 +578,6 @@ function addDecay(p, add, post) {
       setKn(p, 'dec', v);
       post();
     },
-    v => (v < 0.12 ? 'pluck' : v < 0.3 ? 'short' : v < 0.46 ? 'tighter' : v < 0.54 || pagePlayed(p) ? 'as made' : v < 0.72 ? 'longer' : v < 0.9 ? 'rings on' : 'washes out')
+    v => (v < 0.12 ? 'pluck' : v < 0.3 ? 'short' : v < 0.46 ? 'tighter' : v < 0.54 || pagePlayed(p) || (p === 'keys' && pageKeys()) ? 'as made' : v < 0.72 ? 'longer' : v < 0.9 ? 'rings on' : 'washes out')
   );
 }

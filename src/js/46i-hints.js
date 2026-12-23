@@ -32,7 +32,7 @@ const SGT_HINTS = {
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ picks the bass: fingers, pick, synth, organ.'],
-    ['MAIN', 'MAIN is the sound: FILTER, DECAY, PLUCK. PATTERN is what it plays, with MUTATE for happy accidents.'],
+    ['MAIN', 'MAIN is the sound: FILTER, DECAY (how a note dies away), LENGTH. PATTERN is what it plays, with MUTATE for happy accidents.'],
     ['MIX', 'MIX: level, filter and grit for the bass.'],
     ['〜 LFO', '〜 LFO swings the bass filter up and down in time. The gold line on the roll shows it.']
   ],
@@ -44,7 +44,7 @@ const SGT_HINTS = {
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
     ['PATTERN', 'PATTERN: BUSY, PUSH, slide-ins, voicing, endings, and MUTATE for happy accidents.'],
     ['ROCKS', 'ROCKS: the hand rocks over the bass note, sus, the four, home. Piano house on the last chord, or every chord.'],
-    ['MAIN', 'MAIN is the sound: FILTER, DECAY, ATTACK and TONE.'],
+    ['MAIN', 'MAIN is the sound: FILTER, DECAY, LENGTH, ATTACK and TONE.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.'],
     ['〜 LFO', '〜 LFO swings the chords filter up and down in time. The gold line on the roll shows it.']
   ],

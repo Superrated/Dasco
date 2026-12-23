@@ -498,7 +498,8 @@ function ensureAudio() {
       M.bassMove = BQ('lowpass', 20000, 1.2);
       M.bassDuck = G(1);
       M.bassSub = G(1);
-      M.bassSub.connect(lo);
+      M.subDec = G(1); /* the sub joins after the channel's own envelope, so DECAY closes it here (32-shape.js decOn) */
+      M.bassSub.connect(M.subDec).connect(lo);
       const lm = BQ('peaking', 250, 1.1);
       lm.gain.value = -3 + mixc('bassLM');
       M.bassLM = lm;

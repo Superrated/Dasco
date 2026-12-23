@@ -623,6 +623,7 @@ function applySounds() {
   }
   setWah();
   strFx();
+  lowDecFx();
   const SP = strP();
   miPost({
     ev: 'cfg',

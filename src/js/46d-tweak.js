@@ -43,14 +43,14 @@ let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in i
 /* v1.743 one FULL interface: the old two-view plumbing (VIEW/setView and the short chip list) is deleted */
 /* ONE JOB PER PAGE (Wim, 2026-12-22: "no way to change the sound filter or decay", and the last knobs cut off on his 360x702
    phone). The strings' ATTACK, note length and TONE stood under PATTERN while RUNS, VOICING and MOTION crowded MAIN. Every
-   pitched part now: MAIN = the sound (FILTER, DECAY and LEVEL at hand), PATTERN = what it plays, MIX = effects. Six knobs a
-   page at most (an arp hook's own controls make seven). Page keys ('notes', 'sound', 'mix') and every store as before. */
+   pitched part now: MAIN = the sound (FILTER, DECAY and LEVEL at hand), PATTERN = what it plays, MIX = effects. MAIN's two
+   rows take up to eight; PATTERN stays at five, one row, so the note picture keeps its height (LENGTH stands beside DECAY). Page keys ('notes', 'sound', 'mix') and every store as before. */
 const TAB_MAIN = {
-    bass: ['FILTER', 'NOTES', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'],
-    keys: ['FILTER', 'NOTES', 'ATTACK', 'TONE', 'GRAIN', 'SPARKLE', 'PEAK', 'LEVEL'],
+    bass: ['FILTER', 'DECAY', 'NOTES', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'],
+    keys: ['FILTER', 'DECAY', 'NOTES', 'ATTACK', 'TONE', 'GRAIN', 'SPARKLE', 'PEAK', 'LEVEL'],
     chank: ['FILTER', 'RING', 'PICK', 'DRIVE', 'AMP', 'LEVEL'],
     lead: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'WOW', 'LAYER', 'CHORUS', 'LEVEL'],
-    hstr: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'TONE', 'CHORUS', 'LEVEL']
+    hstr: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'TONE', 'CHORUS', 'LEVEL']
   },
   TAB_MIX = { chank: ['CHORUS', 'PHASER', 'WAH', 'SYNC'], lead: ['GLIDE'], keys: ['REGISTER'] };
 function knobsFor(p) {
@@ -2311,9 +2311,8 @@ const FOLLOW_PLAIN = {
 /* v1.851 knob names a beginner can guess (display only: lanes, defaults and saves keep the old name) */
 /* WOW is not renamed any more (UI audit Phase 1, 2026-12-21): as WAH it collided with the guitar's
    real WAH — the hook knob's own name is WOW (how far the filter jumps open on each note) */
-/* the hook and the strings have a real DECAY dial, so their note length is called what it is */
-const kName = (p, l) => (l === 'NOTES' && (p === 'lead' || p === 'hstr') ? 'LENGTH' : KNAME[l] || l);
-const KNAME = { NOTES: 'DECAY', LAYER: 'THICK', VARY: 'CHANGES', EVOLVE: 'DRIFT', CHOP: 'STUTTER', REGISTER: 'SPREAD' };
+const kName = (p, l) => KNAME[l] || l;
+const KNAME = { NOTES: 'LENGTH', LAYER: 'THICK', VARY: 'CHANGES', EVOLVE: 'DRIFT', CHOP: 'STUTTER', REGISTER: 'SPREAD' };
 /* v1.851 a knob at its card's own setting said 'as made' (Wim's tweak review: it tells you nothing). It now names
    what you get either way: 'calm ◂ ▸ busy' — the words the knob itself uses a turn down and a turn up. */
 function knobText(K, v) {

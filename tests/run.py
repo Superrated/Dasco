@@ -900,7 +900,7 @@ async def tweak_pages_coherence(b, url):
     check('SPACE' in r['keysMix'], f"other parts keep SPACE: {r['keysMix']}")
     check(r['dtabs'] == ['MAIN', 'PATTERN', 'MIX'], f"drums tabs (Phase 2: same three as everyone): {r['dtabs']}")
     check(r['drumsSound'] == ['FILTER', 'PUNCH', 'ROOM', 'KICK PITCH'] and 'KIT SOUND' in r['kitChip'], f"drums PATTERN page + KIT SOUND chip: {r['drumsSound']} / {r['kitChip']}")
-    check(r['bassMain'] == ['FILTER', 'DECAY', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'], f"bass MAIN is the sound, LEVEL last (Wim 2026-12-22): {r['bassMain']}")
+    check(r['bassMain'] == ['FILTER', 'DECAY', 'LENGTH', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'], f"bass MAIN is the sound, LEVEL last (Wim 2026-12-22): {r['bassMain']}")
     check('WEIGHT' not in r['bassSound'] and 'WALK' in r['bassSound'] and 'OCTAVE' in r['bassSound'], f"bass PATTERN page is what it plays: {r['bassSound']}")
     check(r['bassMix'] == ['PUMP', 'ECHO'], f"bass MIX is mix only (the bass never had SPACE here — its send lives on the board): {r['bassMix']}")
     check(r['percMain'][-1] == 'LEVEL', f"perc LEVEL last (Phase 2): {r['percMain']}")
@@ -8528,6 +8528,29 @@ async def hook_and_answer_sound_dials(b, url):
     check(r['str'] == {'att': -1, 'dec': 1}, f"strings dials: {r['str']}")
     check('WOW' in r['lead'] and 'WOW' not in r['piano'] and 'LAYER' not in r['piano'] and 'DECAY' in r['piano'] and 'CHORUS' not in r['harp'], f"dials per sound: {r}")
     check(not r['save'], 'SAVE MY SOUND is still there')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def bass_and_chords_have_a_real_decay(b, url):
+    """Wim, 2026-12-23: "real decay please". DECAY on bass and chords is an envelope: left closes the channel after the note (the
+    sub bass too, which joins later), right lets the engine's voices ring, the middle touches nothing. LENGTH stands beside it on
+    MAIN, and a silent planning run leaves the live channel alone."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(let i=0;i<60&&!MI;i++)await w(100);
+      revDeal(6121,PACK_BY['italo']);stop();S.mode='walk';refresh();const o={},P=[],port=MI.port,keep=port.postMessage;port.postMessage=function(m,...x){(Array.isArray(m)?m:[m]).forEach(q=>q&&q.ev==='cfg'&&q.bsDec!=null&&P.push([q.bsDec,q.kyDec]));return keep.call(port,m,...x)};
+      const L=p=>{S.kPg={...S.kPg,[p]:'notes'};return knobsFor(p)},K=(p,l)=>L(p).find(k=>k.l===l),n={bass:0,keys:0,sub:0},spy=(g,k)=>{const f=g.setTargetAtTime;g.setTargetAtTime=function(v,...x){if(v===0)n[k]++;return f.call(this,v,...x)}};
+      try{S.kn={};lowDecFx();o.rest=P[P.length-1];o.bass=L('bass').map(k=>k.l);o.keys=L('keys').map(k=>k.l);
+        spy(M.att.bass.gain,'bass');spy(M.att.keys.gain,'keys');spy(M.subDec.gain,'sub');
+        const play=()=>{const t=ctx.currentTime+.05;bassVoice(t,38,.2,{v:1});keysNote(t,[60,64,67],.2,{vel:.07,ci:0})};
+        play();o.mid={...n};K('bass','DECAY').set(0);K('keys','DECAY').set(0);o.left=P[P.length-1];NOTE_ONLY=true;try{play()}finally{NOTE_ONLY=false}o.plan={...n};play();o.closed={...n};
+        K('bass','DECAY').set(1);K('keys','DECAY').set(1);o.right=P[P.length-1];
+      }finally{port.postMessage=keep}return o}''')
+    zero = {'bass': 0, 'keys': 0, 'sub': 0}
+    check(r['rest'] == [0, 0] and r['mid'] == zero and r['left'] == [0, 0], f"the middle touches nothing: {r}")
+    check(r['plan'] == zero, f"a planning run moved the live channel: {r['plan']}")
+    check(all(r['closed'].values()), f"the left half closes bass, sub and chords: {r['closed']}")
+    check(r['right'] == [1, 1], f"the right half reaches the engine: {r['right']}")
+    check(all('DECAY' in r[p] and 'NOTES' in r[p] for p in ('bass', 'keys')), f"DECAY and LENGTH on MAIN: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

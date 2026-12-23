@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.969, beta v2.070)
+## Now (main v1.969, beta v2.071)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -77,10 +77,12 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   `EMOD` in mi-worklet.js, FM hooks via `DXVoice.shape`, page-played sounds via `decOn`) and PEAK (the hook's own ladder, `hkMod.rz`); strings
   got CHORUS and their ATTACK's left half reaches the melody notes. The old DECAY there was note length: now LENGTH, on PATTERN. WOW works on FM
   hooks, THICK turns the layer partner, a dial that can do nothing on a sound is hidden. At rest every hook and strings voice is
-  sample-identical to v2.069. SAVE MY SOUND dropped (Wim). CORE test `hook_and_answer_sound_dials`. Bass and chords still call length DECAY.
+  sample-identical to v2.069. SAVE MY SOUND dropped (Wim). CORE test `hook_and_answer_sound_dials`. v2.071: bass and chords too (left = the
+  channel closes, sub included via `M.subDec`; right = the engine rings, `bsDec` / `kyDec`; page-played pianos only close); LENGTH beside it on MAIN.
+  Waiting for Wim: which chips leave MAIN to give the note picture room (mockup sent: chips move to PATTERN, roll 46 -> 181px on the hook).
 - **ONE JOB PER PAGE** (2026-12-22, beta v2.068, Wim on his 360x702 phone): every pitched part's tweak page is MAIN = the sound
   (FILTER, DECAY, LEVEL always there), PATTERN = what it plays, MIX = effects (`TAB_MAIN` / `TAB_MIX`, 46d-tweak.js; reverses the audit's
-  Phase 2 "pattern knobs on MAIN"); the LENGTH chip is the DECAY dial; strings FILTER opens down to 250 Hz; compact rows up to 780px high,
+  Phase 2 "pattern knobs on MAIN"); strings FILTER opens down to 250 Hz; compact rows up to 780px high,
   nothing cut off at 360x640 / 360x702 / 390x844; the strings' roll shows what really plays (`strRollHeard`: counter melody, DOUBLES HOOK);
   the LFO button sits in the chip row when a seat is free. TRIM VOCAL rebuilt (drag by travel, close-ups, nudge). CORE tests
   `tweak_pages_fit_a_short_phone`, `vocal_trim_moves_only_what_you_drag`.
