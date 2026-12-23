@@ -73,3 +73,18 @@ Exports and LIGHT use the same stages (LIGHT skips the mid/side path as before, 
 ## Listening (TODAY, group MIX)
 
 `mixc-live`, `mixc-italo`, `mixc-french` (fresh grooves f1, f11, f21, after SOUND QUALITY): same notes, same loudness, the mix as it was vs voiced to the records, switched live.
+
+## LOW MIDS (2026-12-23, main; Wim picked it blind in the chat)
+
+20 fresh grooves (LIVE 7, ITALO 7, HOUSE 6, 8 bars, RICH, same version both sides), gap to the records' median, dB:
+
+| | 20-60 | 60-120 | 120-250 | 250-500 | 500-1k | 1-2k | 2-4k | 4-8k | 8k+ |
+|---|---|---|---|---|---|---|---|---|---|
+| before | +1.0 | -1.9 | -1.7 | +4.8 | +2.1 | -0.7 | -0.8 | -1.3 | -0.8 |
+| after | +1.3 | -1.3 | -1.6 | +2.8 | +0.6 | -0.7 | -0.5 | -0.5 | -0.3 |
+
+Grooves over the records' 90th percentile at 250-500 Hz: 16 -> 7 (at 20-60 Hz: 3 -> 6, still open).
+Owners of 250-500 Hz before: chords 33 %, strings 17, hook 16, bass 12, guitar 12. Constants `LMID` and `KEYS_LEVEL` in 40-audio.js.
+Chord sounds on the same notes in three grooves, against the middle (before): JUNO PAD +4.6, PHASER E.PIANO +3.4, STRING MACHINE +2.9, M1 PIANO +2.1,
+MEAN ORGAN +1.5 ... VIBES -2.2, CHOIR PAD -3.4, 8-BIT STRINGS -3.7. Loudest chords against the drums: +4.6 -> +0.3 dB.
+Side effect to watch: hook and guitar about 1 dB lower against the drums.

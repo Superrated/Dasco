@@ -59,3 +59,7 @@ TEST 10  resonance instead of overdrive: A = 6 dB, B = 12 dB
   Found by soloing: the arp + strings channel sat at -11.1 LUFS (hook -16.7, bass -18.1) and was squashed 3.3 dB by its drive stage: the arp was far too
   hot. The odd sound is probably the dealt strings card (TWO STABS on PHILLY-type strings): on beat 1 of every bar, two more in bars 4 and 8 (steps 6, 12).
   Test 11: arp to -17.6, every part's drive stage bypassed except the drums', tape off, strings out. Crest 10.1 -> 11.5 dB, 3 dB quieter.
+
+BALANCE TEST 1 (another chat, same evening), blind, LIVE groove, same notes, -14 LUFS both: A = the mix as it was, B = LOW MIDS (less 380 Hz on chords,
+  strings, hook and guitar, chord sounds levelled)
+  picked B, no size given. Shipped on main as the only mix. Numbers: docs/mix-corpus-2026-12-18.md, LOW MIDS.

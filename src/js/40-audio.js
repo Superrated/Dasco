@@ -66,6 +66,13 @@ let KSUB_OLD = true;
 let BWGT_OLD = true;
 const MIXC_KSUB = { kickLo: -4 },
   MIXC_BWGT = { bass: 2.5, bassThr: -20, bassRat: 4, trim: -1.6 };
+/* LOW MIDS (2026-12-23, Wim picked it blind in the chat): 20 fresh grooves sat 4.8 dB over the 28 reference records at 250-500 Hz, bumps at
+   315 and 500 Hz, a third of it the chords, then strings and hook; now 2.8. The cut sits on the layers that cause it, not on the master (a
+   master cut thins the kick and bass too): dB at 380 Hz per layer, plus 1 dB at 500 Hz on the master (`master`).
+   KEYS_LEVEL: all 19 chord sounds played the same notes in three grooves; the ones far off the middle moved about two thirds of the way.
+   Numbers: docs/mix-corpus-2026-12-18.md, LOW MIDS */
+const LMID = { keys: -4.5, hstr: -4, lead: -2.5, chank: -2, master: -1 };
+const KEYS_LEVEL = { pad: -3, fmep: -2, strings: -1.5, m1piano: -1.5, choir: 2.5, bitstr: 2.5, vibes: 1 };
 const mixc = k => {
   if (typeof window !== 'undefined' && window.MIXC_TRY && k in window.MIXC_TRY) return window.MIXC_TRY[k];
   if (KSUB_OLD && k in MIXC_KSUB) return MIXC_KSUB[k];
@@ -399,7 +406,7 @@ function ensureAudio() {
     M.mMid = BQ('peaking', 900, 0.6);
     M.mMid.gain.value = 1.5 + mixc('mid');
     M.mLoMid = BQ('peaking', 500, 0.9);
-    M.mLoMid.gain.value = 1 + mixc('loMid');
+    M.mLoMid.gain.value = 1 + mixc('loMid') + LMID.master;
     M.mPres = BQ('peaking', 5000, 0.6);
     M.mPres.gain.value = 2.5 + mixc('pres');
     /* v1.561 LIGHT master chain: skip mid/side EQ path (Pixel 6 class phones); RICH/export keep it */
@@ -505,6 +512,11 @@ function ensureAudio() {
     n = n.connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
     if (SND_SHAPE[p]) n = shapeNodes(p, n);
     if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
+    if (p in LMID) {
+      const lq = BQ('peaking', 380, 0.8); /* LOW MIDS: see LMID */
+      lq.gain.value = LMID[p];
+      n = n.connect(lq);
+    }
     /* v1.1 chords -2 dB around 500 Hz: they buried guitar and bass in 400 Hz-1 kHz */ if (p === 'keys') {
       const dp = BQ('peaking', 500, 1);
       dp.gain.value = -2;
