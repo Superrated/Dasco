@@ -3597,7 +3597,7 @@ async def tweak_page_honesty_batch(b, url):
       /* the copy toast arms once */
       copyToast();o.copyTold=S.__copyTold===1;
       /* OCTAVE chip (v1.833: on the SHAPE page, above its knobs): UP shifts the roll +12, DOWN -12 */
-      S.kPg={...(S.kPg||{}),lead:'notes'};drawKnobs('lead');
+      S.kPg={...(S.kPg||{}),lead:'sound'};drawKnobs('lead');
       const m0=rollNotes('lead').map(n=>n.m);
       const oct=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('OCTAVE'));
       o.octFound=!!oct;
