@@ -445,3 +445,117 @@ const PACKS = [
   }
 ];
 /* v1.591 LOFT UNDERGROUND 12th pack appended at end (middle insertion broke saved pack index -> blank view) */
+
+/* DARK HOUSE's own packs (Wim, 2026-12-23): offered only for a dark groove, instead of the eleven above; kept apart so PACKS stays the list
+   every index and rotation counts on. In a dark song the arp joins the hook halfway (nightArpOn, 46l-night.js); the breaks belong to the pad. */
+const DARK_PACKS = [
+  {
+    id: 'lateroom',
+    end: 'fade',
+    x: { moves: { move: 'filterDip' }, hand: { wave: 'keys', dip: 'keys', close: 'keys' }, echoOut: 1, trans: 'stop', story: 'openMix', world: 'french' },
+    map: 'I1 R1 A2 H2 B1 K1 P2 a1 H2 P1 O1',
+    n: 'LATE ROOM',
+    d: 'hypnotic: one long groove that opens so slowly you miss it',
+    era: 'house',
+    pump: 0.62,
+    swing: 0.56,
+    fill: ['hatRoll', 'pickup'],
+    fillRate: 0.1,
+    build: ['sweepUp', 'sweepUp'],
+    drop: ['softLand', 'softLand'],
+    down: ['filterDown', 'filterDown'],
+    mid: 'none',
+    brk: 'deepBreak',
+    form: 'hypnotic',
+    blk: {
+      intro: { parts: ['drums', 'bass'], sweep: [0.4, 0.6] },
+      ride: { parts: ['drums', 'perc', 'bass'], sweep: [0.6, 0.75] },
+      grvA: { parts: ['drums', 'perc', 'bass', 'keys'], sweep: [0.75, 0.9] },
+      grvB: { parts: ['drums', 'perc', 'bass', 'keys'], sweep: [0.85, 1] },
+      outro: { parts: ['drums', 'bass'], sweep: [0.95, 0.4] }
+    }
+  },
+  {
+    id: 'blackout',
+    end: 'cold',
+    x: { moves: { leave: 'kick', gap: 1, rev: 1, move: 'hookRest' }, epic: { noRiser: 1, swell: 1, kickOut: 1, rev: 1 }, tease: 1, trans: 'stop+rev', story: 'creep', world: 'french' },
+    map: 'I1 R1 A1 H1 P1 K1 B1 H1 K1 P3 O1',
+    n: 'BLACKOUT',
+    d: 'tension: the kick is taken away, only the pad is left, then all of it at once',
+    era: 'house',
+    pump: 0.62,
+    swing: 0.55,
+    fill: ['pickup', 'hatRoll'],
+    fillRate: 0.2,
+    build: ['kickDrop', 'stripDown'],
+    drop: ['boom', 'boom'],
+    down: ['powerDown', 'filterDown'],
+    mid: 'kickDrop',
+    brk: 'beatless',
+    form: 'club',
+    blk: {
+      intro: { parts: ['drums', 'keys'], sweep: [0.35, 0.65] },
+      ride: { parts: ['drums', 'perc', 'bass'], sweep: [0.6, 0.8] },
+      grvA: { parts: ['drums', 'perc', 'bass', 'keys'] },
+      grvB: { parts: ['drums', 'bass', 'keys'] },
+      break: { sweep: [0.5, 1] },
+      outro: { parts: ['drums', 'bass'], sweep: [1, 0.5] }
+    }
+  },
+  {
+    id: 'afterhours',
+    end: 'fade',
+    x: { moves: { throw: 'dub', gap: 1, move: 'percJoin' }, epic: { noRiser: 1, swell: 1, wash: 1 }, echoOut: 1, bassBrk: 1, trans: 'rev', story: 'space', world: 'french' },
+    map: 'I1 R2 A1 H1 a1 K1 B2 H1 P1 k1 P1 O2',
+    n: 'AFTER HOURS',
+    d: 'dub: few parts, long echoes, the bass and the hats carry the floor',
+    era: 'house',
+    pump: 0.58,
+    swing: 0.58,
+    fill: ['rimRoll', 'hatRoll'],
+    fillRate: 0.2,
+    build: ['lighten', 'sweepUp'],
+    drop: ['dubDrop', 'dubDrop'],
+    down: ['dub', 'thinOut'],
+    mid: 'thin',
+    brk: 'percBass',
+    form: 'dj',
+    blk: {
+      intro: { parts: ['drums', 'perc'], sweep: [0.5, 0.7] },
+      ride: { parts: ['drums', 'perc', 'bass'], sweep: [0.65, 0.8] },
+      grvA: { parts: ['drums', 'perc', 'bass'], sweep: [0.8, 0.95] },
+      grvB: { parts: ['drums', 'bass', 'keys'], sweep: [0.8, 1] },
+      outro: { parts: ['drums', 'perc', 'bass'], sweep: [0.9, 0.4] }
+    }
+  },
+  {
+    id: 'firstlight',
+    end: 'fade',
+    x: { moves: { gap: 1, rev: 1, throw: 'hook', stagger: ['keys', 'bass', 'perc'], move: 'hookRest' }, epic: { filter: 1, rev: 1 }, hand: { rise: 'lead', dip: 'keys' }, strDbl: 1, trans: 'rev', story: 'brighten', world: 'french' },
+    map: 'I1 R1 A1 B1 H1 P1 K1 A1 H2 P2 O1',
+    n: 'FIRST LIGHT',
+    d: 'melodic: the arp leads, a long break with the pad, the sky opens at the end',
+    era: 'house',
+    pump: 0.6,
+    swing: 0.55,
+    fill: ['hatRoll', 'pickup'],
+    fillRate: 0.15,
+    build: ['sweepRiser', 'washBuild'],
+    drop: ['softLand', 'filterSlam'],
+    down: ['filterDown', 'filterDown'],
+    mid: 'none',
+    brk: 'beatless',
+    form: 'extended',
+    blk: {
+      intro: { parts: ['perc', 'keys'], sweep: [0.45, 0.75] },
+      ride: { parts: ['drums', 'bass', 'keys'], sweep: [0.6, 0.85] },
+      grvA: { parts: ['drums', 'perc', 'bass', 'keys'], sweep: [0.8, 1] },
+      grvB: { parts: ['drums', 'perc', 'bass', 'keys'] },
+      break: { sweep: [0.5, 1] },
+      outro: { parts: ['drums', 'keys'], sweep: [1, 0.45] }
+    }
+  }
+];
+const ALL_PACKS = [...PACKS, ...DARK_PACKS],
+  /* the packs on offer for this groove */
+  packsOn = () => (S.dark ? DARK_PACKS : PACKS);

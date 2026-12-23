@@ -61,7 +61,7 @@ function grooveInfo(x) {
 /* v1.309 the pack's colour, as a stripe on the groove's row */
 function grooveCol(x) {
   const s = x.s || {},
-    i = PACKS.findIndex(pk => pk.id === s.pack || pk.id === PACK_ALIAS[s.pack]);
+    i = ALL_PACKS.findIndex(pk => pk.id === s.pack || pk.id === PACK_ALIAS[s.pack]);
   return i < 0 ? '' : ['#e4572e', '#f3a712', '#e9b949', '#2fa89a', '#a297e0', '#e889a8'][i % 6];
 }
 function crateWrite(L) {

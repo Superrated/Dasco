@@ -38,9 +38,9 @@ export function register(t) {
   t.test('dark_house_holds_in_every_key_and_leaves_no_trace', async () => {
     const app = await loadWholeApp();
     const r = JSON.parse(evalIn(app, `(()=>{${SETUP}try{
-      const o={apart:0,low:99,hi:0,sour:0,arpHi:0,arpLo:200,n:0,padN:[9,0],titles:0,leak:[],snd:0},SN=DARK_SNDS;
+      const o={apart:0,low:99,hi:0,sour:0,arpHi:0,arpLo:200,n:0,padN:[9,0],titles:0,leak:[],snd:0},SN=DARK_SNDS,TONES=new Set();
       for(let key=0;key<12;key++)for(const scale of ['aeolian','dorian','phrygian'])for(let k=0;k<4;k++){newLoop(false);S.key=key;S.scale=scale;S.keyMine=true;applyScale();styleApply(HOUSE,true);
-        ['keys','bass','lead','hstr'].forEach(p=>{S.walk.step=W(p);const D=dealPass(p);if(D.length!==4||new Set(D.map(c=>c.title)).size!==4)o.titles++;applyCard(D[k])});
+        ['keys','bass','lead','hstr'].forEach(p=>{S.walk.step=W(p);const D=dealPass(p);if(D.length!==4||new Set(D.map(c=>c.title)).size!==4)o.titles++;D.forEach(c=>TONES.add(p+c.snd));if(p!=='lead'&&new Set(D.map(c=>c.snd)).size!==4)o.titles++;applyCard(D[k])});
         const b=run('bass',16).filter(e=>e[2]>.7),h=run('lead',16),a=run('hstr',4),K=run('keys',4),bs=new Map(b);
         const hv=S.players.lead.spec.night.h;o.n++;
         h.forEach(([s,m])=>{const up=hv===2&&s%64>=32?36:24;if((m-up-bs.get(s))%12||(up===24&&bs.get(s)!==m-24)){o.apart++;(o.ex=o.ex||[]).length<8&&o.ex.push([key,scale,S.players.lead.spec.night,s,bs.get(s),m-up,slotAt(s>>4)])}const pc=((m-S.key)%12+12)%12;if(!SCALE.includes(pc))o.sour++});
@@ -50,7 +50,7 @@ export function register(t) {
       const sn=snapshot(),pat=JSON.stringify(S.players.bass.pat);
       styleApply(dealStyles()[0]);o.off=[S.dark,S.grit,S.lpf&&S.lpf.bass,S.pgrit.lead,S.players.chank.mute];
       grooveApply({s:sn,name:""});o.back=[S.dark,S.grit,JSON.stringify(S.players.bass.pat)===pat,!!nightSpec('bass')];
-      newLoop(false);o.fresh=[S.dark,S.grit];
+      o.tones=TONES.size;styleApply(HOUSE,true);o.beats=[];for(let n=0;n<40;n++){const D=dealPass('drums');if(D.length<4||D.some(c=>!NIGHT_DRUMS.includes(c.title.replace(/ BEAT$/,''))))o.beats.push(D.map(c=>c.title).join())}newLoop(false);o.fresh=[S.dark,S.grit];
       for(const st of dealStyles()){newLoop(false);styleApply(st);for(let n=0;n<12;n++)for(const p of ['keys','lead','hstr'])dealPass(p).forEach(c=>{if(SN.includes(c.snd)||(c.f&&c.f.night))o.leak.push(c.snd)})}
       return JSON.stringify(o)
     }finally{Math.random=keepR}})()`));
@@ -64,6 +64,8 @@ export function register(t) {
     assert.deepEqual(r.off, [false, 0.3, null, null, false]);
     assert.deepEqual(r.back, [true, 0, true, true]);
     assert.deepEqual(r.fresh, [false, 0.3]);
+    assert.equal(r.tones, 18, 'all its sounds are dealt');
+    assert.deepEqual(r.beats, [], 'house beats only');
     assert.deepEqual(r.leak, [], 'none of it is dealt anywhere else');
   });
 }

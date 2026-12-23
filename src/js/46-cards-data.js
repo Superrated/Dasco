@@ -669,7 +669,7 @@ const WORLDS = {
   KIT_WORLD = {},
   /* v1.182 Wim keeps every hook sound: only the whistle, guiro and vibraslap are no longer dealt.
      v1.780 LEAD_SKIP (22-pattern-libraries.js) folds in: widestab and minilead are not dealt either */
-  DEAL_BAN = new Set(['whistle', 'guiro', 'vibra', ...LEAD_SKIP, ...HSTR_SKIP, 'nightpad', 'nightchoir']); /* v1.785 HSTR_SKIP: pfmstr */
+  DEAL_BAN = new Set(['whistle', 'guiro', 'vibra', ...LEAD_SKIP, ...HSTR_SKIP, ...DARK_SNDS]); /* v1.785 HSTR_SKIP: pfmstr */
 
 /* v1.744 PACK POOLS (packs audit 6): twin packs share a sound world, so their arrangements differed
    but their sounds came from the same pool three times in four. Each twin now deals mostly from its

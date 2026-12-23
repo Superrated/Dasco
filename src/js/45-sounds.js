@@ -1374,7 +1374,9 @@ const KEYFN = {
   vibes: vibesChord,
   brass: brassChord,
   nightpad: (t, n, len, vel) => nightPadVoice(t, n, len, vel, false),
-  nightchoir: (t, n, len, vel) => nightPadVoice(t, n, len, vel, true)
+  nightchoir: (t, n, len, vel) => nightPadVoice(t, n, len, vel, true),
+  nightstr: (t, n, len, vel) => nightStringsVoice(t, n, len, vel),
+  nightglow: (t, n, len, vel) => nightGlowVoice(t, n, len, vel)
 };
 
 /* ---------- one-shot voices for the string presets ---------- */

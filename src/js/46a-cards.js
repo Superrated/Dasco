@@ -631,8 +631,7 @@ function keysSndDeal() {
 }
 /* may this sound be dealt? Hook sounds also go by old names (fmstab is widestab), so those are resolved first */
 /* the sounds a deal may draw from: DARK HOUSE's own (46l-night.js) come only with its cards */
-const DARK_SNDS = ['nightlead', 'nightarp', 'nightpad', 'nightchoir'],
-  dealSnds = p => SOUNDS[p].filter(x => !DARK_SNDS.includes(x[0]));
+const dealSnds = p => SOUNDS[p].filter(x => !DARK_SNDS.includes(x[0]));
 const sndSkipped = (p, s) => DEAL_BAN.has(s) || (p === 'lead' && LEAD_SKIP.includes(hkMap(s)));
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
 const worldId = () =>
@@ -1719,7 +1718,8 @@ function styleApply(c, dark) {
   S.walk.cur.style = c;
   S.walk.cur.bpm = { p: 'bpm', bpm: S.bpm, title: S.bpm + ' BPM', sub: st.n.toLowerCase(), rs: S.bpm };
   try {
-    if (typeof setPack === 'function' && PACK_BY[st.packs[0]]) setPack(st.packs[0]);
+    const p0 = dark ? DARK_PACKS[0].id : st.packs[0];
+    if (typeof setPack === 'function' && PACK_BY[p0]) setPack(p0);
   } catch (e) {
     quiet(e);
   }

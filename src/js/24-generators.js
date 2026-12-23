@@ -20,7 +20,11 @@ const GTR_PACK_T = {
     jack: 8,
     rink: 7.5,
     sunset: 5,
-    plateau: 12
+    plateau: 12,
+    lateroom: 12,
+    blackout: 12,
+    afterhours: 12,
+    firstlight: 12
   },
   GTR_WORLD_T = { live: 8.5, boogie: 8, italo: 6, cosmic: 3, french: 12, ny: 10 };
 function gtrTarget() {

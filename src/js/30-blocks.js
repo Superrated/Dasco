@@ -639,7 +639,10 @@ function coherencePass(P, k) {
       if (!claimedM('roll')) b.roll = false;
       if (!claimedM('eroll')) b.eroll = false;
     }
-    if (id === 'break' && !b.teaseHook) {
+    if (id === 'break' && nightOn()) {
+      /* DARK HOUSE: the break belongs to the pad, all of it; the arp over it is what the pack says */
+      b.parts = [...b.parts.filter(p => p !== 'chank' && p !== 'keys'), ...(b.hush ? [] : ['keys'])];
+    } else if (id === 'break' && !b.teaseHook) {
       if (b.hook) {
         b.strings = false;
         b.parts = b.parts.filter(p => p !== 'chank' && p !== 'keys');

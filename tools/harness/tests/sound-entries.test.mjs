@@ -72,7 +72,7 @@ export function register(t) {
     assert.deepEqual(r.bad, []);
     assert.ok(r.n <= 64 && r.n >= 57, 'bank size ' + r.n);
     assert.equal(r.slot, 'A-2-1');
-    assert.deepEqual(r.skip, ['junopluck2', 'minilead', 'nightlead', 'synclead', 'widestab'], 'the not-dealt sounds as before (junopluck2: its patch is JUNO PLUCK since 2026-12-20)');
+    assert.deepEqual(r.skip.filter(k => !/^night/.test(k)) /* DARK HOUSE's own: only its cards bring them */, ['junopluck2', 'minilead', 'synclead', 'widestab'], 'the not-dealt sounds as before (junopluck2: its patch is JUNO PLUCK since 2026-12-20)');
     assert.deepEqual(r.warm, ['fatsoft', 'ridestab', 'samplerpoly', 'velvetstab', 'warmbrass'], 'the warm family as before');
   });
 

@@ -86,26 +86,41 @@ const nightShuf = L => {
   }
   return a;
 };
-const NIGHT_DRUMS = ['JACK', 'JERSEY', 'GARAGE'],
+const NIGHT_DRUMS = ['JACK', 'JERSEY', 'GARAGE', 'DEEP', 'SHUFFLE HOUSE', 'JACKIN', 'LATE CLAP', 'GARAGE SYNC', 'TRIBAL', 'GHETTO', 'TRIPLET SHUFFLE', 'FILTER HOUSE', 'PARIS 909', 'TWO-STEP'],
   NIGHT_KITS = ['SP12', '909', 'SP12', 'MINIMAL'];
+/* the sounds of a deal: four different ones, the first of each list (the approved groove's) always among them */
+const NIGHT_SNDS = {
+  keys: ['nightpad', 'nightchoir', 'nightstr', 'nightglow'],
+  bass: ['sub', 'nightreese', 'nightround', 'nightknock', 'juno'],
+  lead: ['nightlead', 'nightreed', 'nightvox', 'nightorgan', 'nightglass'],
+  hstr: ['nightarp', 'nightbell', 'nightwood', 'nightpulse']
+};
+function nightPool(p) {
+  const L = NIGHT_SNDS[p],
+    out = [L[0], ...nightShuf(L.slice(1)).map(i => L[i + 1])].slice(0, 4);
+  return nightShuf(out).map(i => out[i]);
+}
 function nightDeal(p) {
   const nm = s => (SOUNDS[p].find(x => x[0] === s) || [0, s])[1],
     mk = (title, sub, snd, f) => ({ p, rs: rint(), snd, title, sub, dens: DEFDENS[p], f });
-  if (p === 'keys')
+  if (p === 'keys') {
+    const PADS = nightPool('keys');
     return nightShuf(NIGHT_PROGS.filter(v => !progDim(v.c)))
       .slice(0, 4)
       .map((i, k) => {
         const v = NIGHT_PROGS.filter(v => !progDim(v.c))[i],
-          s = k % 2 ? 'nightchoir' : 'nightpad';
+          s = PADS[k];
         return mk(v.n, nm(s), s, { chords: v.c.slice(), rate: 1, col: 'nine', night: { v: 1 } });
       });
+  }
   if (p === 'bass') {
     const H = nightSpec('lead'),
-      L = nightShuf(NIGHT_LINES);
+      L = nightShuf(NIGHT_LINES),
+      T = nightPool('bass');
     if (H && S.walk.cur.lead) L.splice(L.indexOf(H.l), 1), L.unshift(H.l); /* the hook is there already: its own line comes first */
     return L.slice(0, 4).map((l, k) => {
       const r = k === 0 ? 0 : k === 3 ? rnd([2, 3]) : rnd([0, 1]),
-        s = k === 2 ? 'juno' : 'sub',
+        s = T[k],
         n = NIGHT_LINES[l].n;
       return mk(n, nm(s) + ' · ' + NIGHT_ROLLS[r].n, s, { style: 'chic', own: nightBassText(l, r), ownN: n, night: { l, r } });
     });
@@ -113,31 +128,40 @@ function nightDeal(p) {
   if (p === 'lead') {
     const B = nightSpec('bass'),
       with1 = B && !S.players.bass.mute,
-      L = nightShuf(NIGHT_LINES);
+      L = nightShuf(NIGHT_LINES),
+      T = nightPool('lead');
     return [0, 1, 2, 3].map(k => {
       const l = with1 ? B.l : L[k],
         h = with1 ? k : 0;
-      return mk(with1 ? NIGHT_HOOKS[h].n : NIGHT_LINES[l].n, 'line · ' + (with1 ? NIGHT_HOOKS[h].d : 'slow and low'), 'nightlead', {
+      return mk(with1 ? NIGHT_HOOKS[h].n : NIGHT_LINES[l].n, 'line · ' + (with1 ? NIGHT_HOOKS[h].d : 'slow and low'), T[k], {
         kind: 'riff',
         hookEv: nightHookEv(l, h),
         night: { l, h }
       });
     });
   }
-  if (p === 'hstr')
+  if (p === 'hstr') {
+    const T = nightPool('hstr');
     return nightShuf(NIGHT_ARPS)
       .slice(0, 4)
-      .map(i => {
+      .map((i, k) => {
         const A = NIGHT_ARPS[i];
-        return mk(A.n, 'arp · ' + A.d, 'nightarp', { ownEv: nightArpEv(i), ownV: 2, ownN: A.n, night: { a: i } });
+        return mk(A.n, 'arp · ' + A.d, T[k], { ownEv: nightArpEv(i), ownV: 2, ownN: A.n, night: { a: i } });
       });
+  }
   return null;
 }
 const nightArpEv = i =>
   NIGHT_ARPS[i % NIGHT_ARPS.length].ev.map(([s, k]) => [s, 0, 2, '', 0, null, 0, NIGHT_TONES[k]]);
-/* drums come from the ordinary deal, the house beats first, on the late kits */
+/* drums come from the ordinary deal, drawn again until it holds four house beats (no disco or funk beat in here), on the late kits */
 function nightDrums(D) {
-  D.sort((a, b) => NIGHT_DRUMS.some(n => (b.title || '').startsWith(n)) - NIGHT_DRUMS.some(n => (a.title || '').startsWith(n)));
+  const ok = c => !c.mine && NIGHT_DRUMS.some(n => c.title === n + ' BEAT'),
+    got = [],
+    size = D.length;
+  for (let k = 0; k < 10 && got.length < size; k++) {
+    (k ? dealPassAll('drums') : D).forEach(c => ok(c) && got.length < size && !got.some(g => g.title === c.title) && got.push(c));
+  }
+  D = got.length ? got : D;
   D.filter(c => !c.mine).forEach((c, k) => {
     const s = NIGHT_KITS[k % 4];
     c.snd = s;

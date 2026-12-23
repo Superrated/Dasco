@@ -6,7 +6,7 @@
 /* the 4 packs: your STYLE's own first, then the packs of the same era, then any */
 function songPackChoices() {
   const st = typeof styleNow === 'function' ? styleNow() : null,
-    L = ((st && st.packs) || []).filter(id => PACK_BY[id]);
+    L = (S.dark ? DARK_PACKS.map(p => p.id) : (st && st.packs) || []).filter(id => PACK_BY[id]);
   const era = L.length ? PACK_ERA[L[0]] : S.era || 'disco';
   PACKS.forEach(p => L.length < 4 && p.era === era && !L.includes(p.id) && L.push(p.id));
   PACKS.forEach(p => L.length < 4 && !L.includes(p.id) && L.push(p.id));

@@ -739,14 +739,15 @@ const PACK_SHAPE_SAY = 'Bars: how full each part is. Gold line: how bright and o
 function packSheet() {
   sheet(b => {
     b.classList.add('packbox');
-    const pk = curPack() || PACKS[0],
-      i = PACKS.indexOf(pk);
+    const PL_ = packsOn().includes(curPack()) || !curPack() ? packsOn() : (PACKS.includes(curPack()) ? PACKS : DARK_PACKS) /* an older song's pack brings its own shelf */,
+      pk = curPack() || PL_[0],
+      i = PL_.indexOf(pk);
     if (!curPack()) setPack(pk.id);
     const go = d => {
       hearMovesStop();
       clearTimeout(_audT);
       if (S.playing) stop();
-      setPack(PACKS[(i + d + PACKS.length) % PACKS.length].id, true);
+      setPack(PL_[(i + d + PL_.length) % PL_.length].id, true);
       if (S.plan)
         try {
           S.plan = blockPlan(S.blk, 0);
@@ -773,13 +774,13 @@ function packSheet() {
       el(
         'p',
         'pkdesc',
-        pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PACKS.length + '.'
+        pk.d.charAt(0).toUpperCase() + pk.d.slice(1) + '. Pack ' + (i + 1) + ' of ' + PL_.length + '.'
       )
     );
     /* v1.737 one grid of all 11 packs (the style row above it only duplicated these tiles);
        each tile shows its shape and says in plain words what kind of song it makes */
     const grid = el('div', 'packgrid');
-    PACKS.forEach((q, qi) => {
+    PL_.forEach((q, qi) => {
       const x = btn('', () => go(qi - i));
       x.classList.add('pktile');
       if (q.id === pk.id) x.classList.add('on');

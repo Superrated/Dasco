@@ -88,7 +88,12 @@ const SND = {
   junopluck2: {e:"hook",nodeal:1,v:{n:"JUNO PLUCK 106",era:"c",out:1.4,L:[{w:"sq",pws:"env",pwd:0.5,g:0.8},{w:"sq",o:-12,pw:0.5,g:0.6}],cut:1026,kt:0.7,res:0.36,drv:0.2,jenv:1,fe:4,a:0.001,d:0.3,s:0,r:0.18,vel:0.8,drift:0.3,hpf:2,chm:1,cho:0.7,pl:0.2,lp:3.5,fb:"juno"}}, /* the same patch now lives in junopluck: not dealt twice */
   junolead: {e:"hook",v:{n:"JUNO WARM LEAD",era:"c",out:0.58,L:[{w:"saw",g:0.6},{w:"sq",pws:"man",pwd:0.3,g:0.4},{w:"sq",o:-12,pw:0.5,g:0.35}],jl:{r:5.2,d:0.45,p:0.1},cut:702,kt:0.6,res:0.15,drv:0.3,jenv:1,fe:1.6,a:0.02,d:0.5,s:0.85,r:0.25,gl:0.06,drift:0.7,hpf:1,chm:2,cho:0.5,pl:0.25,lp:2.4,fb:"saw",vel:0.6,vib:0.08,vd:0.4}},
   /* DARK LEAD (Wim, blind in the chat 2026-12-23): played on the page by nightLeadVoice (46l-night.js); offered by hand, dealt only by DARK HOUSE's own cards */
-  nightlead: {e:"night",nodeal:1,trim:5.8,v:{n:"DARK LEAD",era:"m",out:1,L:[{w:"saw",u:2,det:9,g:0.7},{w:"tri",o:-12,g:0.6}],cut:900,res:0.3,a:0.014,d:0.3,s:0.7,r:0.1,cho:0,pl:0,lp:3,fb:"saw"}},
+  nightlead: {e:"night",dark:1,nodeal:1,trim:5.8,v:{n:"DARK LEAD",era:"m",out:1,L:[{w:"saw",u:2,det:9,g:0.7},{w:"tri",o:-12,g:0.6}],cut:900,res:0.3,a:0.014,d:0.3,s:0.7,r:0.1,cho:0,pl:0,lp:3,fb:"saw"}},
+  /* more of them (46m-night-sounds.js) */
+  nightreed: {e:"night",dark:1,nodeal:1,trim:7,v:{n:"DARK REED",era:"m",out:1,L:[{w:"saw",u:2,det:9,g:0.7},{w:"tri",o:-12,g:0.6}],cut:900,res:0.2,a:0.02,d:0.3,s:0.7,r:0.1,cho:0,pl:0,lp:3,fb:"saw"}},
+  nightvox: {e:"night",dark:1,nodeal:1,trim:11.5,v:{n:"DARK VOICE",era:"m",out:1,L:[{w:"saw",u:2,det:9,g:0.7},{w:"tri",o:-12,g:0.6}],cut:900,res:0.2,a:0.02,d:0.3,s:0.7,r:0.1,cho:0,pl:0,lp:3,fb:"saw"}},
+  nightorgan: {e:"night",dark:1,nodeal:1,trim:6.6,v:{n:"DARK ORGAN",era:"m",out:1,L:[{w:"saw",u:2,det:9,g:0.7},{w:"tri",o:-12,g:0.6}],cut:900,res:0.2,a:0.02,d:0.3,s:0.7,r:0.1,cho:0,pl:0,lp:3,fb:"saw"}},
+  nightglass: {e:"night",dark:1,nodeal:1,trim:10.5,v:{n:"DARK GLASS",era:"m",out:1,L:[{w:"saw",u:2,det:9,g:0.7},{w:"tri",o:-12,g:0.6}],cut:900,res:0.2,a:0.02,d:0.3,s:0.7,r:0.1,cho:0,pl:0,lp:3,fb:"saw"}},
   junopolyT: {e:"hook",cand:1,trim:-1,v:{n:"JUNO POLY",era:"c",out:0.52,L:[{w:"sq",pws:"lfo",pwd:0.882,g:0.6},{w:"sq",o:-12,pw:0.5,g:0.251}],cut:3751.65,kt:1,res:0,drv:0.1,jenv:1,fe:0.4,a:0.022,d:0.002,s:1,r:0.02,drift:0.3,cho:0.8,pl:0.5,lp:3.5,fb:"juno",chm:2,hpf:1,jl:{r:3.39,d:0,p:0,f:0},vel:0.8,vib:0.08,vd:0.4}},
   junopluckT: {e:"hook",cand:1,trim:-1.5,v:{n:"JUNO PLUCK",era:"c",out:2.5,L:[{w:"saw",g:0.6}],cut:260.55,kt:1,res:0.495,drv:0.1,jenv:1,fe:4.804,a:0.017,d:0.283,s:0,r:0.065,drift:0.3,cho:0.8,pl:0.2,lp:3.5,fb:"juno",chm:1,hpf:1,jl:{r:1.52,d:0,p:0,f:0.477},vel:0.8}},
   polystabT: {e:"hook",cand:1,v:{n:"POLY STAB",era:"c",out:0.883,L:[{w:"sq",pw:0.5,g:0.6}],cut:27,kt:1,res:0.148,drv:0.1,jenv:1,fe:12.4,a:0.001,d:2.566,s:0,r:0.71,drift:0.3,cho:0.8,pl:0.15,lp:3.5,fb:"stab",chm:1,hph:204,vel:0.9}},
@@ -139,7 +144,7 @@ const SOUND_ENGINES = {
   night: {
     hook: true,
     play(k, t, m, len, op, { live }) {
-      nightLeadVoice(t, m, Math.max(0.08, len || 0.3), 0.105 * Math.min(1.1, ((op.vel ?? 0.9) / 0.9) * Math.sqrt(live)));
+      NIGHT_LEADS[k](t, m, Math.max(0.08, len || 0.3), 0.105 * Math.min(1.1, ((op.vel ?? 0.9) / 0.9) * Math.sqrt(live)));
       return { stop() {} };
     }
   },
@@ -179,13 +184,13 @@ for (const [k, s] of Object.entries(SND)) {
 const BANKS = {
   hook: [
     ['PADS + POLYS', ['junopoly', 'silkpoly', 'solinalead', 'samplerpoly', 'supersaw', 'dxstrings', 'dxfullstr', 'junopoly2']],
-    ['PLUCKS', ['junopluck', 'nupluck', 'fmpluck', 'pluckbell', 'junopluck2', 'moroder', null, 'kalimba']],
+    ['PLUCKS', ['junopluck', 'nupluck', 'fmpluck', 'pluckbell', 'junopluck2', 'moroder', 'nightglass', 'kalimba']],
     ['STABS', ['velvetstab', 'ridestab', 'polystab', 'widestab', 'lofistab', 'frenchfilter', null, null]],
     ['BRASS + REEDS', ['warmbrass', 'p5brass', 'obbrass', 'hornens', 'softhorns', 'dxbrass', 'dxtrumpet', 'fmsax']],
     ['SAW LEADS', ['fatsoft', 'minilead', 'sublead', 'spacelead', 'odyssey', 'voxsynth', 'junolead', 'nightlead']],
     ['OTHER LEADS', ['italosq', 'lofisq', 'breathlead', 'flute', 'whistle', 'talkbox', 'fmgrowl', 'fmwah']],
     ['KEYS + BELLS', ['housepiano', 'dxepiano', 'glasskeys', 'glowkeys', 'tapekeys', 'dxbell', 'steelpan', 'dxclav']],
-    ['ORGANS + FX', ['m1organ', 'garageorgan', 'dxhammond', 'dxclav3', 'quack', null, null, null]]
+    ['ORGANS + FX', ['m1organ', 'garageorgan', 'dxhammond', 'dxclav3', 'quack', 'nightorgan', 'nightreed', 'nightvox']]
   ]
 };
 /* the keys of a layer's bank in page order (free slots left out) */
@@ -218,6 +223,18 @@ function sndView(p, f) {
 }
 const sndList = (p, f) => sndLayer(p).filter(k => SND[k][f]).map(k => k.slice(p.length + 1));
 const bankRows = p => sndLayer(p).filter(k => bankHas(p, k)).map(k => [k.slice(p.length + 1), SND[k].n]);
+/* DARK HOUSE's plucks (46m-night-sounds.js) as strings sounds: up here because the entries are read at load */
+const nightRig = k => ({
+  reg: 0.5,
+  a: 0.01,
+  stab: (t, ci, n, g) => n.forEach(m => NIGHT_PLUCKS[k](t, m, 0.03 * g)),
+  line: (t, m, len, g) => NIGHT_PLUCKS[k](t, m, 0.064 * g),
+  swell: (t, ci, secs, g) => {
+    const n = strSwellNotes(ci),
+      st = sd() * 3;
+    for (let i = 0, k2 = Math.max(2, Math.round(secs / st)); i < k2; i++) NIGHT_PLUCKS[k](t + i * st, n[i % n.length], 0.05 * g);
+  }
+});
 /* ===== STRINGS (hstr) sounds =====
    rig = the voice settings (was STRP), trim dB (TRIM.hstr), lpm = the filter multiplier (LPMUL.hstr), lv = level per
    kind of move (STR_LV), lean = the deal lean (DEAL_CUR.hstr), flags body (STR_BODY: the wooden body EQ), sus
@@ -455,23 +472,44 @@ Object.assign(SND, {
     lv: { sw: 0, li: 0, hi: 0 },
     decay: 1
   },
+  /* DARK HOUSE's plucks with their ping-pong echo (46l-night.js, 46m-night-sounds.js) */
   'hstr/nightarp': {
     e: 'str',
-    n: "DARK ARP" /* DARK HOUSE's pluck with its ping-pong echo (nightArpVoice, 46l-night.js) */,
+    n: "DARK ARP",
+    dark: 1,
     nodeal: 1,
-    rig: {
-    reg: 0.5,
-    a: 0.01,
-    stab: (t, ci, n, g) => n.forEach(m => nightArpVoice(t, m, 0.03 * g)),
-    line: (t, m, len, g) => nightArpVoice(t, m, 0.064 * g),
-    swell: (t, ci, secs, g) => {
-      const n = strSwellNotes(ci),
-        st = sd() * 3,
-        k = Math.max(2, Math.round(secs / st));
-      for (let i = 0; i < k; i++) nightArpVoice(t + i * st, n[i % n.length], 0.05 * g);
-    }
-  },
+    rig: nightRig('nightarp'),
     trim: 6.3,
+    lv: { sw: 0, li: 0, hi: 0 },
+    decay: 1
+  },
+  'hstr/nightbell': {
+    e: 'str',
+    n: "DARK BELL",
+    dark: 1,
+    nodeal: 1,
+    rig: nightRig('nightbell'),
+    trim: 4.6,
+    lv: { sw: 0, li: 0, hi: 0 },
+    decay: 1
+  },
+  'hstr/nightwood': {
+    e: 'str',
+    n: "DARK WOOD",
+    dark: 1,
+    nodeal: 1,
+    rig: nightRig('nightwood'),
+    trim: 4.8,
+    lv: { sw: 0, li: 0, hi: 0 },
+    decay: 1
+  },
+  'hstr/nightpulse': {
+    e: 'str',
+    n: "DARK PULSE",
+    dark: 1,
+    nodeal: 1,
+    rig: nightRig('nightpulse'),
+    trim: 7.3,
     lv: { sw: 0, li: 0, hi: 0 },
     decay: 1
   },
@@ -505,8 +543,9 @@ BANKS.hstr = [
   ["ORCHESTRA", ['hstr/philly', 'hstr/violins', 'hstr/pstr', 'hstr/pstrhi', 'hstr/orch', null, null, null]],
   ["SYNTH + FM STRINGS", ['hstr/pfmstr', 'hstr/glass', null, null, null, null, null, null]],
   ["BRASS", ['hstr/pbrsec', null, null, null, null, null, null, null]],
-  ["PLUCKED + SHORT", ['hstr/pizz', 'hstr/spicc', 'hstr/harp', 'hstr/nightarp', null, null, null, null]],
-  ["MALLETS + BELLS", ['hstr/marimba', 'hstr/celesta', null, null, null, null, null, null]]
+  ["PLUCKED + SHORT", ['hstr/pizz', 'hstr/spicc', 'hstr/harp', null, null, null, null, null]],
+  ["MALLETS + BELLS", ['hstr/marimba', 'hstr/celesta', null, null, null, null, null, null]],
+  ["DARK HOUSE", ['hstr/nightarp', 'hstr/nightbell', 'hstr/nightwood', 'hstr/nightpulse', null, null, null, null]]
 ];
 Object.assign(LPMUL.hstr, sndView('hstr', 'lpm'));
 const HSTR_SKIP = sndList('hstr', 'nodeal');
@@ -785,6 +824,30 @@ Object.assign(SND, {
     e: 'bass',
     n: "FLATWOUND" /* v1.429 the round body with a dull flatwound string (mi-worklet.js BassStrings) */
   },
+  'bass/nightknock': {
+    e: 'bass',
+    n: "DARK KNOCK",
+    dark: 1,
+    nodeal: 1,
+    trim: 1,
+    bite: 0
+  },
+  'bass/nightround': {
+    e: 'bass',
+    n: "DARK ROUND",
+    dark: 1,
+    nodeal: 1,
+    trim: 0,
+    bite: 0
+  },
+  'bass/nightreese': {
+    e: 'bass',
+    n: "DARK REESE",
+    dark: 1,
+    nodeal: 1,
+    trim: 0,
+    bite: 0
+  },
   'bass/vasyncb': {
     e: 'bass',
     trim: 4.5
@@ -802,7 +865,8 @@ BANKS.bass = [
   ["FINGER + PICK", ['bass/round', 'bass/flat', 'bass/steel', 'bass/muted', 'bass/mutedx', 'bass/slap', null, null]],
   ["MINI + MOOG", ['bass/boogie', 'bass/moog', 'bass/odyssey', 'bass/taurus', null, null, null, null]],
   ["POLY + SAW", ['bass/obx', 'bass/sh101', 'bass/saw', 'bass/seq', 'bass/vabass', 'bass/wobble', null, null]],
-  ["SUB + FM + ORGAN", ['bass/juno', 'bass/sub', 'bass/fm', 'bass/plfm', 'bass/organ', null, null, null]]
+  ["SUB + FM + ORGAN", ['bass/juno', 'bass/sub', 'bass/fm', 'bass/plfm', 'bass/organ', null, null, null]],
+  ["DARK HOUSE", ['bass/nightreese', 'bass/nightround', 'bass/nightknock', null, null, null, null, null]]
 ];
 Object.assign(LPMUL.bass, sndView('bass', 'lpm'));
 Object.assign(BITE_SND, sndView('bass', 'bite'));
@@ -995,6 +1059,7 @@ Object.assign(SND, {
   'keys/nightpad': {
     e: 'keys',
     n: "DARK PAD" /* DARK HOUSE's long pad (nightPadVoice, 46l-night.js); nodeal: only its own cards bring it */,
+    dark: 1,
     nodeal: 1,
     char: [0, 0],
     trim: 13.5,
@@ -1004,9 +1069,30 @@ Object.assign(SND, {
   'keys/nightchoir': {
     e: 'keys',
     n: "PAD + CHOIR",
+    dark: 1,
     nodeal: 1,
     char: [0, 0],
     trim: 13.5,
+    space: 0.4,
+    sus: 1
+  },
+  'keys/nightstr': {
+    e: 'keys',
+    n: "DARK STRINGS",
+    dark: 1,
+    nodeal: 1,
+    char: [0, 0],
+    trim: 13.5,
+    space: 0.4,
+    sus: 1
+  },
+  'keys/nightglow': {
+    e: 'keys',
+    n: "WARM GLOW",
+    dark: 1,
+    nodeal: 1,
+    char: [0, 0],
+    trim: 12.4,
     space: 0.4,
     sus: 1
   },
@@ -1026,10 +1112,13 @@ BANKS.keys = [
   ["ORGANS", ['keys/organ', 'keys/meanorgan', null, null, null, null, null, null]],
   ["CLAVS + MALLETS", ['keys/clav', 'keys/fmclav', 'keys/vibes', null, null, null, null, null]],
   ["SYNTH STABS", ['keys/brass', 'keys/vapoly', 'keys/vasyncs', 'keys/squelch', null, null, null, null]],
-  ["PADS + STRINGS", ['keys/pad', 'keys/strings', 'keys/bitstr', 'keys/choir', 'keys/nightpad', 'keys/nightchoir', null, null]]
+  ["PADS + STRINGS", ['keys/pad', 'keys/strings', 'keys/bitstr', 'keys/choir', null, null, null, null]],
+  ["DARK HOUSE", ['keys/nightpad', 'keys/nightchoir', 'keys/nightstr', 'keys/nightglow', null, null, null, null]]
 ];
 Object.assign(KEYS_CHAR, sndView('keys', 'char'));
 Object.assign(LPMUL.keys, sndView('keys', 'lpm'));
 Object.assign(PKEYS, sndView('keys', 'pk'));
 Object.assign(KEYS_SKIP, sndView('keys', 'skip'));
+/* the sounds only DARK HOUSE's own cards bring (46l-night.js), as the parts name them */
+const DARK_SNDS = Object.keys(SND).filter(k => SND[k].dark).map(k => k.replace(/^.*\//, ''));
 /* ===== LAYER ENTRIES END ===== */

@@ -77,7 +77,7 @@ const BRK_PARTS = {
 /* v1.430 one list of every pack's setting k, the way the code reads it (PACK_LOCK = packTab('lock') is { philly: 1, rink: 1, ... }) */
 function packTab(k) {
   const o = {};
-  PACKS.forEach(p => p.x && p.x[k] !== undefined && (o[p.id] = p.x[k]));
+  ALL_PACKS.forEach(p => p.x && p.x[k] !== undefined && (o[p.id] = p.x[k]));
   return o;
 }
 /* packs from before the rework live on as the pack that took over their style, so saved songs keep working */
@@ -97,7 +97,7 @@ const PACK_ALIAS = {
    same expression, so the index is unchanged. */
 let PACK_BY = null;
 function derivePackBy() {
-  PACK_BY = Object.fromEntries(PACKS.map(p => [p.id, p]));
+  PACK_BY = Object.fromEntries(ALL_PACKS.map(p => [p.id, p]));
 }
 const curPack = () => (S.pack && (PACK_BY[S.pack] || PACK_BY[PACK_ALIAS[S.pack]])) || null;
 /* UI audit Phase 5 (2026-12-21): a song always has a pack in use — your pick, or the default
@@ -439,6 +439,27 @@ function packWild(P, k, v) {
       P.forEach(b => {
         b.strings = null;
       });
+  } else if (id === 'lateroom') {
+    /* LATE ROOM: the last two bars of every other groove sink, and come back without a sign */
+    if (grv && odd) {
+      P[6].sweep = Math.min(P[6].sweep, 0.62);
+      b7.sweep = Math.min(b7.sweep, 0.42);
+    }
+  } else if (id === 'blackout') {
+    /* BLACKOUT: the lights go out: from the third groove on, its last bar is the pad alone; a low boom opens every PEAK */
+    if (grv && v >= 1) solo(b7, ['keys']);
+    if (k === 6) P[0].boom = true;
+    if (k === 5) P.forEach(b => (b.strings = null)); /* the pad alone in the BREAK */
+  } else if (id === 'afterhours') {
+    /* AFTER HOURS: every other groove empties to the hats in a growing room */
+    if (grv && odd) {
+      P[6].hatsOnly = b7.hatsOnly = true;
+      P[6].wash = 2;
+    }
+  } else if (id === 'firstlight') {
+    /* FIRST LIGHT: the arp plays the whole BREAK, every VERSE B and the second half of the intro */
+    if (k === 5 || k === 3) P.forEach(b => !b.hush && (b.strings = 'line'));
+    if (k === 0) P.slice(4).forEach(b => (b.strings = 'line'));
   } else if (id === 'sunset') {
     if (k === 0 || k === 6) P[0].stab = true;
     if (k === 5) {
@@ -1385,7 +1406,7 @@ function packFill(f, t, bs, d) {
 /* ---------- the PACK step of the walk: four cards, each a pack ---------- */
 function dealPacks() {
   const cur = curPack(),
-    pool = PACKS.filter(p => p !== cur),
+    pool = packsOn().filter(p => p !== cur),
     out = cur ? [cur] : [];
   /* v1.184 the packs of your groove's sound world come first */
   const wid = typeof worldId === 'function' ? worldId() : null,
@@ -1487,7 +1508,7 @@ function grooveDensity() {
   const core = g => CORE.reduce((a, p) => a + count(p, g), 0);
   return { verse: Math.round(core('B')), hook: Math.round(core('A') + count('lead', 'A')) };
 }
-const PACK_ERA = Object.fromEntries(PACKS.map(p => [p.id, p.era]));
+const PACK_ERA = Object.fromEntries(ALL_PACKS.map(p => [p.id, p.era]));
 /* each pack's home tempo range: corpus dance median 116 [108-124], filter house 120-131,
    classic live pace ~116, cosmic slow, warehouse peak-time. A fresh deal (startup, new groove) draws
    its tempo uniformly from the range of the pack in force (packDealBpm below, called by newLoop in
@@ -1505,7 +1526,11 @@ const PACK_TEMPO = {
   jack: [122, 126],
   rink: [112, 118],
   sunset: [114, 120],
-  plateau: [118, 124]
+  plateau: [118, 124],
+  lateroom: [120, 126],
+  blackout: [122, 127],
+  afterhours: [118, 124],
+  firstlight: [120, 125]
 };
 /* the tempo a world deals a fresh groove (Wim, 2026-12-16): a uniform integer draw over the
    pack's home range above, dealt by newLoop at startup and at every new groove — never a nudge
@@ -1669,7 +1694,7 @@ function packTaster(p) {
   }
 }
 
-const PACK_PUMP = Object.fromEntries(PACKS.map(p => [p.id, p.pump]));
+const PACK_PUMP = Object.fromEntries(ALL_PACKS.map(p => [p.id, p.pump]));
 
 /* v0.231: the build-up moves, shared by the packs and the block settings */
 function applyBuild(id, at) {

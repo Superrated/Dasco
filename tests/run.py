@@ -300,6 +300,25 @@ async def dark_house_from_the_bubble(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def dark_packs_and_sounds(b, url):
+    """2026-12-23 DARK HOUSE's own four packs (30b-pack-data.js DARK_PACKS) are the ones offered for a dark groove and never for another;
+    each plans a whole song whose break keeps the pad; every dark sound plays; the pack pages fit 360x640."""
+    pg = await page(b, url)
+    await pg.set_viewport_size({'width': 360, 'height': 640})
+    r = await pg.evaluate('''async()=>{const o={pad:[],snd:[],w:0};ensureAudio();newLoop();styleApply(dealStyles()[3]);o.bright=songPackChoices().some(x=>DARK_PACKS.some(p=>p.id===x));
+      S.mode='walk';styleApply(dealStyles()[3],true);['drums','keys','bass','perc','lead','hstr'].forEach(p=>{S.walk.step=WALK.indexOf(p);applyCard(dealPass(p)[0])});
+      o.ch=songPackChoices().join();o.pk=S.pack;
+      for(const p of DARK_PACKS){setPack(p.id,true);for(const f of ['radio','extended']){S.form=f;const n={};for(const k of packOrder()){n[k]=(n[k]??-1)+1;const P=blockPlan(k,n[k]);if(k===5&&!P.every(b=>b.hush||b.parts.includes('keys')))o.pad.push(p.id)}}}
+      for(const [q,L] of Object.entries(NIGHT_SNDS))for(const s of L){setSnd(q,s);const t=ctx.currentTime+.05;try{q==='bass'?bassVoice(t,33,.2,{v:.9}):q==='lead'?leadNote(t,60,.3,0,{hpass:1,riff:1}):q==='hstr'?hsVoice(t,77,.2,0,1,false):keysVoice(t,[41,53,60,63,67],1,{ci:0,vel:.07});o.snd.push(s)}catch(e){o.snd.push('ERR '+s+' '+e.message)}}
+      songStartSheet(1);packSheet();await new Promise(r=>setTimeout(r,400));o.tiles=[...document.querySelectorAll('.pktile')].length;const B=document.querySelector('.packbox')||document.querySelector('#box');o.over=B.scrollHeight-B.clientHeight;closeSheet();
+      newLoop();styleApply(dealStyles()[3]);o.left=DARK_PACKS.some(p=>p.id===S.pack);return o}''')
+    check(not r['bright'] and not r['left'] and r['ch'] == 'lateroom,blackout,afterhours,firstlight' and r['pk'] == 'lateroom', f"the packs on offer: {r}")
+    check(not r['pad'], f"the break keeps the pad: {r['pad']}")
+    check(len(r['snd']) == 18 and not any(x.startswith('ERR') for x in r['snd']), f"every sound plays: {r['snd']}")
+    check(r['tiles'] == 4 and r['over'] <= 2, f"the pack page: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)

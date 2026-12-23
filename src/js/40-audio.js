@@ -2260,6 +2260,10 @@ const PACK_SUB = {
   jack: -1.5,
   sunset: -2.5,
   plateau: -0.5,
+  lateroom: -0.5,
+  blackout: -0.5,
+  afterhours: -0.5,
+  firstlight: -0.5,
   loft: -1
 }; /* v1.538 sub trim from WAV render: garage 54% sub, italo/cosmic/sunset 46% */
 function topLiftSet(t) {

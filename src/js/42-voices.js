@@ -155,6 +155,7 @@ function bassVoice(t, m, len, o) {
   decOn('bass', t, o.slide);
   if (!o.ghost && !o.slide) pluckOn('bass', t);
   m = drift(m, t, 0.5);
+  if (NIGHT_BASSES[bassTone()]) return nightBassVoice(bassTone(), t, m, len, o); /* DARK HOUSE (46m-night-sounds.js) */
   if (MI && PBASS[bassTone()]) {
     miPost({
       t,
