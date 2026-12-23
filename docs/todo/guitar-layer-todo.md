@@ -1,4 +1,5 @@
 # Guitar editor usable
+- [ ] 2026-12-23: a few single guitar notes next to the chord (neither spelled, colour nor anticipation): `revDeal(1000+11*137, PACKS[0])` 7 of its notes, 1 in 28 grooves with that seed row, 0 in 28 with another; same with the old and the new drum deck. Seen by the scan in `chank_chord_guard_moves_only_unspelled_neighbours`, which stops before it.
 - [x] 2026-12-23 beta v2.079, the long list (styles / strums / rhythms) opens as groups with a short list (Wim)
 - [x] 2026-12-23 beta v2.072, ROOM FOR THE NOTES (Wim): OVER CHORDS off the tweak page (switch stays on the GUITAR cards), LFO on MIX, FLOURISH in the menu
 

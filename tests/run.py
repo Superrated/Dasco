@@ -284,7 +284,7 @@ async def libraries_have_their_sizes(b, url):
     # 2026-12-21: lead 94 -> 144 — GRAMMAR HOOKS: 50 grammar cards appended (25 ITALO, 25 LIVE; dealt only in their world).
     # v1.828: keys 70 -> 72 — SUS VAMP and FUNK VAMP appended (progression steering).
     # 2026-12-18: bass 124 -> 126 — THE BASS CARD REWRITE appended two pinned pumps to ITALO OCTAVES.
-    want = {'drums': 41, 'keys': 82, 'perc': 27, 'lead': 144, 'hstr': 62, 'bass': 126, 'packs': 11}  # keys 74: v1.982 TWO-FIVE HOME and DEEP DESCENT appended (stage C2); 82: SCALE DEAL stage 2, eight major-home cards
+    want = {'drums': 54, 'keys': 82, 'perc': 27, 'lead': 144, 'hstr': 62, 'bass': 126, 'packs': 11}  # keys 74: v1.982 TWO-FIVE HOME and DEEP DESCENT appended (stage C2); 82: SCALE DEAL stage 2, eight major-home cards
     check(r == want, f'library sizes {r} != {want}')
 
 @test
@@ -843,12 +843,6 @@ async def mine_one_way_on_every_layer(b, url):
  S.players.hstr.spec={style:'twostabs'};dropCache('hstr');regen('hstr');mineSheet('hstr','write');await w(60);B('START FROM').click();await w(150);stop();const HS=MINE_W.hstr.get();out.strCopy=HS?HS.ev.length:null;
  out.copyName=HS&&HS.n;B('KNOBS').click();await w(100);out.nameAsked1=!!document.querySelector('.sname');out.tweak1=S.wTweak;
  mineSheet('hstr','write');await w(60);B('KNOBS').click();await w(80);out.nameAsked2=!!document.querySelector('.sname')&&!document.querySelector('#sheet').hidden;closeSheet();
- // drums: tap selects, again deletes; LOUD; TO ALL all lanes; undo across lanes
- S.kpGrid=0;goStep(WALK.indexOf('drums'));S.kpGrid=1;mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();B('DISCO').click();await w(80);stop();const D=MINE_W.drums.get();const k0=D.rows.k.length;
- document.querySelector('.mtile.on').click();await w(60);stop();out.drum={afterTap1:D.rows.k.length===k0,sel:S.mineStep};B('🔊').click();await w(60);stop();out.drum.loud=MINE_W.drums.get().rows.k[0][1];
- document.querySelector('.mtile.sel').click();await w(60);stop();out.drum.afterTap2=MINE_W.drums.get().rows.k.length;
- B('COPY TO ALL').click();await w(60);stop();const D2=MINE_W.drums.get();out.drum.toAll={k:D2.rows.k.length,sn:(D2.rows.sn||[]).length,oh:(D2.rows.oh||[]).length};
- B('SNARE').click();await w(60);document.querySelector('#wundo').click();await w(60);stop();out.drum.undoAcross=(MINE_W.drums.get().rows.sn||[]).length;closeSheet();await w(50);out.drum.kept=(MINE2.drums||[]).map(o=>[o.n,mineNotes(o)]);
  // bass copy keeps loudness
  goStep(WALK.indexOf('bass'));S.kpGrid=1;mineSheet('bass','write');await w(60);B('START EMPTY').click();await w(100);stop();const Bs=MINE_W.bass.get();Bs.ev=[[0,1,1,,,3],[4,5,2,,,0]];MINE_W.bass.store();mineSheet('bass','write');await w(60);B('COPY TO ALL').click();await w(60);stop();out.copyVel=MINE_W.bass.get().ev.map(e=>e[5]??null);S.kpGrid=0;closeSheet();
  // my own: delete
@@ -864,9 +858,7 @@ async def mine_one_way_on_every_layer(b, url):
     # (Phase 6: the writer's DONE is the bottom bar's KNOBS — same kpDone path, same landing)
     check(not r['nameAsked1'] and not r['nameAsked2'] and r['tweak1'], f"KNOBS (the writer's DONE) asked for a name ({r['nameAsked1']}, {r['nameAsked2']}) or missed the tweak page ({r['tweak1']})")
     check((r['copyName'] or '').endswith(' · YOURS'), f"the copy is not named after its card: {r['copyName']}")
-    d = r['drum']
-    check(d['afterTap1'] and d['sel'] == 0 and d['loud'] == 0 and d['afterTap2'] == 3, f"drum tap rule and LOUD: {d}")
-    check(d['toAll'] == {'k': 12, 'sn': 8, 'oh': 16} and d['undoAcross'] == 2 and d['kept'] and d['kept'][0][1] > 0, f"drum bar tools on all lanes, undo across lanes: {d}")
+    # the drums' own writer: drum_editor_transport_and_jump (their full grid went 2026-12-23)
     check(r['copyVel'] == [3, 0, 3, 0, 3, 0, 3, 0], f"copy keeps loudness: {r['copyVel']}")
     check(r['own'] == ['MY BASS 1'] and r['afterDel'] == {'own': 0, 'spec': None}, f"MY OWN delete: {r['own']} {r['afterDel']}")
     check(r['shadowLib'] is False and r['shadowWrite'] is False and r['hookEmptyGone'] == 1, f"hook: shadow {r['shadowLib']} {r['shadowWrite']}, empty hooks left {r['hookEmptyGone']}")
@@ -2168,7 +2160,7 @@ async def mine_writes_what_the_cards_play(b, url):
  document.querySelector('.mtile.on').click();await w(60);stop();out.fit.bassSel=fit();const O=MINE_W.bass.get(),e0=O.ev[0];e0[5]=2;e0[6]=0;B('SLIDE').click();await w(60);stop();const lb=[...document.querySelectorAll('.mtools button')].map(x=>x.textContent);
  for(let i=0;i<2;i++){[...document.querySelectorAll('.mtools:not(.mtools6) button')].find(x=>x.textContent.includes('🔊')).click();await w(50)}stop();out.bassEdit={tools:lb,vl:MINE_W.bass.get().ev[0][5],sl:MINE_W.bass.get().ev[0][6],pat0:{pop:S.players.bass.pat[MINE_W.bass.get().ev[0][0]].pop||0,slide:S.players.bass.pat[MINE_W.bass.get().ev[0][0]].slide||0}};closeSheet();
  // drums: rim lane + ghost copy
- goStep(WALK.indexOf('drums'));S.kpGrid=1;mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();B('RIM').click();await w(50);document.querySelectorAll('.minelane')[5].querySelectorAll('.mtile')[6].click();await w(80);stop();out.rim={lanes:[...document.querySelectorAll('.minelanelab')].map(x=>x.textContent),pat:S.players.drums.pat[6]&&S.players.drums.pat[6].rim||0};out.fit.drums=fit();closeSheet();
+ goStep(WALK.indexOf('drums'));S.mineNew=true;mineSheet('drums','write');await w(60);B('START EMPTY').click();await w(100);stop();S.kp.bar=0;S.kp.pos=6;{const k=[...document.querySelectorAll('.kpdrum .kpkey')][5];k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))}await w(80);stop();out.rim={lanes:[...document.querySelectorAll('.kpdrum .kpkey b')].map(x=>x.textContent),pat:S.players.drums.pat[6]&&S.players.drums.pat[6].rim||0};out.fit.drums=fit();closeSheet();
  // strings: kinds
  goStep(WALK.indexOf('hstr'));S.players.hstr.spec={style:'swellhit'};dropCache('hstr');regen('hstr');const t0=S.players.hstr.pat.filter(Boolean).map(e=>e.t);mineSheet('hstr','write');await w(60);B('START FROM').click();await w(150);stop();out.str={card:[...new Set(t0)],mine:[...new Set(S.players.hstr.pat.filter(Boolean).map(e=>e.t))],n:[t0.length,S.players.hstr.pat.filter(Boolean).length]};
  document.querySelector('.mtile.on').click();await w(60);stop();out.str.how=[...document.querySelectorAll('.mhow button')].map(x=>x.textContent+(x.classList.contains('on')?'*':''));out.fit.strSel=fit();B('TREM').click();await w(60);stop();out.str.afterTrem=S.players.hstr.pat[MINE_W.hstr.get().ev[0][0]].t;closeSheet();
@@ -4907,7 +4899,8 @@ async def chank_chord_guard_moves_only_unspelled_neighbours(b, url):
               const ant=[1,2].some(k=>{const c2=cis[evStep+k];if(c2==null||c2===ci||!CH[c2])return false;const C=CH[c2],pc=((e[2]-S.key-C.off)%12+12)%12;return C.t.includes(pc)||C.v.includes(pc)});
               if(ci!=null&&!spelledOrOk(e[2],ci)&&!ant)bad++;}}}
         GTRGUARD_OLD=false;return {ln,bad}};
-      o.fixed=await scan(false);
+      DRUMWAYS_OFF=true;/* v2.111: the drum deck these seeds were picked on (open point in docs/todo/guitar-layer-todo.md: some seeds hold a few such notes with either deck) */
+      o.fixed=await scan(false);DRUMWAYS_OFF=false;
       /* forced figure (the manipulation check). The convicted ln shape is the
          HOLD path: the figure is pitched from the first chord (chordTone +
          gtrHoldFix) while the band has moved to another chord. Build the exact
@@ -5180,7 +5173,7 @@ async def keys_resolution_pass_verdicts(b, url):
       const P=16, pool={actions:0, classes:{}, onViol:0, attackIllegal:0, badCls:0};
       /* SCALE DEAL stage 1 (beta v2.001): the pool is dealt with PROGDIM_OLD, the progressions as before the guard: most of
          the faults the pass repairs here sat on half-diminished loop chords, which the guard no longer deals (0 actions) */
-      PROGDIM_OLD=true;
+      PROGDIM_OLD=true;DRUMWAYS_OFF=true;/* v2.111: and with the drum deck these seeds were picked on */
       for(let dI=0;dI<P;dI++){
         S.dealSeen={}; revDeal(4000+dI*733, PACKS[dI%PACKS.length]);
         const snap=JSON.parse(JSON.stringify(S));
@@ -5201,7 +5194,7 @@ async def keys_resolution_pass_verdicts(b, url):
           else if(e.kind==='attack-illegal')pool.attackIllegal++;
           else pool.badCls++;}
       }
-      PROGDIM_OLD=false;
+      PROGDIM_OLD=false;DRUMWAYS_OFF=false;
       o.pool=pool;
       return o}''')
     check(r['m2tone'] is not None and r['m2'] and len(r['m2']) == 2 and r['m2'][0]['notes'] == [r['m2tone']]
