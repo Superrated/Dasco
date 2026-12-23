@@ -76,3 +76,9 @@ TEST 12  dark hypnotic, 16 bars, two bass grooves
   picked A, the rolling 16ths. "There is a bit too much growl on it. Arp should be an octave up higher." Then: "Arp sound more plucky, close down the decay".
   The growl sits at 120-500 Hz (JUNO SUB's own harmonics plus the bass shaper). Test 13: arp +12, amp decay 50 ms, filter closing in 85 ms; bass
   A = JUNO SUB without the shaper, low-pass at 190 Hz (250-500 Hz share -13 -> -15.5 dB), B = DEEP SUB (-22 dB).
+
+TEST 13  less growl, the arp higher and plucky
+  picked B, DEEP SUB. "The chord stabs are not good here. A long majestic pad is needed. Arp plucky enough, lpf a tad lower."
+  Test 14: the piano AND the synth stab (the guitar's seat) out; a pad of two bars a chord, common tones held (F and C), slow in and out, opening over
+  the 16 bars, under the hook in level. A = analog saws (4 per note, wide, resonant low-pass), B = choir-like (saws through vowel bands, ooh to aah).
+  Arp filter top 2.6 -> 1.95, its second low-pass 7.5 -> 4.8 kHz.
