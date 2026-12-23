@@ -2862,9 +2862,19 @@ function strVoiceChain(ci) {
   return strSpread(strVoiceLead(strLane(strNotes(ci, w))), ci);
 }
 const strChain = (ci, t) => secVoice('hstr', t, rubGuard('hstr', t, strVoiceChain(ci), ci));
-/* A STRING RUN IS THE EVENT OF ITS HALF BAR (Wim, 2026-12-23, hook test B: "note runs are too low in volume"): it played at the level of the strings'
-   background lines, 5-6 dB under the hook. +6.4 dB into the channel, about +4.5 dB out of it (its drive holds the peaks) */
-const RUN_UP = 2.1;
+/* A STRING RUN IS THE EVENT OF ITS HALF BAR (Wim, 2026-12-23/24: "note runs are too low in volume", then "violin runs still too low"): it played at
+   the level of the strings' background lines, 4-5 dB under the hook. RUN_UP goes into the channel, where the drive holds the peaks (+6.4 dB in,
+   +4.5 out); RUN_LIFT rides the channel after the drive, for the run's notes only */
+const RUN_UP = 2.1,
+  RUN_LIFT = 1.7;
+function runLift(t, len) {
+  if (NOTE_ONLY || !M.strRun) return;
+  const g = M.strRun.gain,
+    a = Math.max(0, t - 0.01);
+  g.cancelScheduledValues(a); /* the note before planned the way down: this one keeps it up */
+  g.setTargetAtTime(RUN_LIFT, a, 0.006);
+  g.setTargetAtTime(1, t + len * 1.4, 0.05);
+}
 function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
   const SEC = strSec();
   const w = kn('hstr', 'width', 0.3),
@@ -2960,7 +2970,8 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
     strHeldLine(t, [m], L, [undefined]);
   } else if (e.t === 'gpad') strGlidePad(t, d, ci); /* v1.475 GLIDING PAD */
   else if (e.t === 'cm') strCounter(t, d, ci, !!e.strong, !!e.clear, e.cap || 0); /* v1.475 COUNTER MELODY */
-  else if (e.t === 'run')
+  else if (e.t === 'run') {
+    runLift(t, d);
     hsNote(
       t,
       scStepC(pcNear(S.key, 64), e.i, ci),
@@ -2968,7 +2979,7 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       0,
       RUN_UP
     ); /* v1.402 steps through the scale with the chord's notes swapped in */
-  else if (e.t === 'fall') pullDown(t, ci);
+  } else if (e.t === 'fall') pullDown(t, ci);
   /* drip: a short high note that falls to the note below, the classic disco string fall */ else if (e.t === 'drip') {
     const top = chordNotes(ci, 72).at(-1);
     hsNote(t, top, d * 0.9, 0);

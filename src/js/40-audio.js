@@ -521,6 +521,7 @@ function ensureAudio() {
       lq.gain.value = LMID[p];
       n = n.connect(lq);
     }
+    if (p === 'hstr') n = n.connect((M.strRun = G(1))); /* the string runs' own lift, after the drive (runLift, 50-sequencer.js) */
     /* v1.1 chords -2 dB around 500 Hz: they buried guitar and bass in 400 Hz-1 kHz */ if (p === 'keys') {
       const dp = BQ('peaking', 500, 1);
       dp.gain.value = -2;

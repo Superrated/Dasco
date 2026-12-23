@@ -319,6 +319,7 @@ const XFORM = [
         T0 = flTarget(x.nci, 74),
         T = SCALE.includes((((T0 - S.key) % 12) + 12) % 12) ? T0 : scStep(T0 - 1, 1);
       /* scale run up over the last beats into the next chord */
+      runLift(t, d); /* a string run is heard over the band (50-sequencer.js) */
       hsNote(t, scStepC(T, i - span, x.ci), d * 0.9, 0, 0.8 + 0.04 * i);
     }
   },
@@ -355,6 +356,7 @@ const XFORM = [
       const t = x.t + (x.sw || 0), d = x.d, i = x.bs - flFrom(p), span = 16 - flFrom(p),
         T0 = flTarget(x.nci, 74),
         T = SCALE.includes((((T0 - S.key) % 12) + 12) % 12) ? T0 : scStep(T0 - 1, 1);
+      runLift(t, d); /* a string run is heard over the band (50-sequencer.js) */
       hsNote(t, flSafe(T - (span - i), x.ci), d * 0.9, 0, 0.8 + 0.04 * i);
     }
   },

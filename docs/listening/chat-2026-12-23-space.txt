@@ -115,3 +115,5 @@ HOOK TEST (the balance chat), blind, gramdeal-f127-live, LIVE groove, 8 bars twi
   (ITALO TRIPLETS) with its strings card (RUNS BACK TO THE HOOK)
   "I like them both. A more dark and interesting. B more straight party". -> the grammar hooks stay dealt; the two are different moods, not better and worse.
   On B: "Note runs are too low in volume": the strings' six-note runs, 4-5 dB under the hook in the same groove. Now about 1 dB under (RUN_UP, 50-sequencer.js).
+  Second round (24 Dec, 00:12): "Violin runs still too low" at 1 dB under the hook. Now 3-4 dB over it, lifted after the strings' drive (RUN_LIFT), and the
+  strings' climbing flourishes too. Rule: a run is measured against the hook, not against the strings' own lines.
