@@ -40,3 +40,9 @@ TEST 7  the same two with dirt and movement
   -> HOUSE recipe so far: minor home (i i iv iv), SP12 kit, tape grit 0.85 + part drive, pump 0.62, swing 56 %, synth stab for the guitar, piano, filter
   opening over 4 bars, half-bar kick drop. Test 8 adds: one slow line for bass (JUNO) and hook (FAT SOFT) in octaves, chords thinned to 2 a bar, and a
   dotted-8th arp on top. A and B = two different lines. The scripts: tools/metrics/chat-listen/house-2026-12-23/ (prototypes, nothing in the app).
+
+TEST 8  two slow lines (hook + bass in octaves) and a slow arp
+  picked A: F Ab Eb F / Db C Ab Bb, on the beat (steps 0 6 12 16 / 32 38 44 48, pickup 60). "There is still too much distortion on the hook i think? The arp
+  is good but now [read as: not] awesome. We are onto something here."
+  Found: hook drive was 0.8, and the old hook's flourishes sounded over the new line a tone or two away (a rub). Test 9: hook drive 0.12, bass 0.35, those
+  flourishes out, dirt kept on drums, chords and synth. A = glassy FM arp, B = analog arp; same shape (rests, octave leaps, ping-pong echo, opening up).
