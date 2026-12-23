@@ -88,3 +88,7 @@ TEST 14  the pad
   Two resonant filters stood in a row (the pad's own and the part's sweep), and hook and arp peaked 12 dB. Test 15: no resonance on the pad's part filter,
   two gentle stages in the pad with a slow drift, hook at 24 dB per octave with half the peak, arp half the peak; 1-4 kHz down about 2 dB.
   A = the analog pad alone, B = with the choir quietly under it from bar 9.
+
+BALANCE TEST 2 (the balance chat), blind, ITALO groove, same notes, -14 LUFS both: A = v2.120 (hook up, string channel fix, kick sub + bass weight), B = v2.118
+  picked A, no size given. v2.120's balance stays. In this groove: hook -11.1 -> -6.6 dB against the drums, bass -7.1 -> -4.8, strings -3.7 -> -5.4.
+  One groove, one world: the kick sub and bass weight have not been judged apart.
