@@ -706,7 +706,7 @@ async def sample_it_cuts_and_chops(b, url):
     r = await pg.evaluate('''async()=>{let sd0=13;Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys','chank'])applyCard(deal(p)[0]);goStep(WALK.indexOf('sample'));S.smpPick='song';refreshWalk();sampleIt();for(let i=0;i<80&&!SMP;i++)await w(250);
       const B={L:SMP.buf.getChannelData(0).slice(),sr:SMP.buf.sampleRate},n=B.L.length;stop();
       const rec=ctx.createBuffer(2,n*12,Math.round(B.sr*1.04));for(let c=0;c<2;c++){const d=rec.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=B.L[(i+Math.round(n/8))%n]}
-      DIG={buf:rec,title:'t',genre:'DISCO & FUNK',credit:{artist:'a',title:'t',url:'u'}};digAnalyse(DIG);const C=digCands().map(c=>[c.kind,isFinite(c.fit.all)]);const beat=[DIG.beatless,Math.round(DIG.bpm),DIG.stretch<.08];S.smpPicking=true;digPick(0);drawKnobs('sample');const cards=document.querySelectorAll('.cand').length;
+      DIG={buf:rec,title:'t',genre:'DISCO & FUNK',credit:{artist:'a',title:'t',url:'u'}};digAnalyse(DIG);const C=digCands().map(c=>[c.kind,isFinite(c.fit.all)]);const beat=[DIG.beatless,Math.round(DIG.bpm),DIG.stretch<.08];S.smpPicking=true;digPick(0);drawKnobs('sample');const cards=document.querySelectorAll('.cutrow').length;
       S.smpPicking=false;S.smpPage='groove';drawKnobs('sample');const tiles=document.querySelectorAll('.choptile').length;document.querySelectorAll('.choptile')[4].click();const chop=CHOPS[chopIdx()][0];
       smpMixSet('lead');drawKnobs('sample');const rl=document.querySelector('.sseg .krole').textContent;document.querySelector('.sseg .krole').click();const role=[rl,...[...document.querySelectorAll('.rolegrid button')].map(x=>x.textContent)];document.querySelectorAll('.rolegrid button')[0].click();const mix=smpMix();stop();
       const sr=44100,pad=ctx.createBuffer(2,sr*30,sr);for(let c=0;c<2;c++){const d=pad.getChannelData(c);for(let i=0;i<d.length;i++){const t=i/sr;d[i]=.1*(.5+.5*Math.sin(t))*(Math.sin(2*Math.PI*220*t)+Math.sin(2*Math.PI*261.63*t)+Math.sin(2*Math.PI*329.63*t))}}
@@ -730,7 +730,7 @@ async def dig_ahead_variety_and_stash(b, url):
       window.fetch=x=>{x=String(x);if(x.includes('advancedsearch')){searches++;return J({response:{docs:Array.from({length:20},(_,i)=>({identifier:'rec'+i,title:'T'+i,creator:'C'+i}))}})}
         if(x.includes('/metadata/'))return J({files:[{name:'a.mp3',size:2e6}],metadata:{title:'T',creator:'C',year:'1978'}});if(x.includes('/download/')){loads.push(x.split('/download/')[1].split('/')[0]);return J({})}return real(x)};
       localStorage.removeItem('discodasco_dug');localStorage.removeItem('discodasco_stash');S.digG=0;
-      const ok1=await crateDig(),id1=DIG.id,first={pick:!!S.smpPicking,solo:!!S.smpSolo,on:!!S.smp.on,mono:DIG.buf.numberOfChannels,role:smpMix(),from:SMP.from};drawKnobs('sample');const cands=document.querySelectorAll('.cand').length;[...document.querySelectorAll('button')].find(x=>x.textContent.includes('✓ KEEP')).click();const kept={pick:!!S.smpPicking,solo:!!S.smpSolo};drawKnobs('sample');const row=[...document.querySelectorAll('.sseg.digrow2 button')].map(x=>x.textContent);
+      const ok1=await crateDig(),id1=DIG.id,first={pick:!!S.smpPicking,solo:!!S.smpSolo,on:!!S.smp.on,mono:DIG.buf.numberOfChannels,role:smpMix(),from:SMP.from};drawKnobs('sample');const cands=document.querySelectorAll('.cutrow').length;[...document.querySelectorAll('button')].find(x=>x.textContent.includes('✓ KEEP')).click();const kept={pick:!!S.smpPicking,solo:!!S.smpSolo};drawKnobs('sample');const row=[...document.querySelectorAll('.sseg.digrow2 button')].map(x=>x.textContent);
       for(let i=0;i<120&&!(DIG_Q&&DIG_Q.done);i++)await w(100);const ahead=!!(DIG_Q&&DIG_Q.D),nLoads=loads.length;
       const t0=performance.now();const ok2=await crateDig();const fast=performance.now()-t0,id2=DIG.id,noNew=loads.length===nLoads;
       stashToggle();const st=stashAll().length;for(let i=0;i<120&&!(DIG_Q&&DIG_Q.done);i++)await w(100);await crateDig();const id3=DIG.id;
@@ -1115,8 +1115,8 @@ async def song_file_cut_like_a_record(b, url):
       o.fullTabs=document.querySelectorAll('#wknobs .smptabs button').length;o.fullKnobs=document.querySelectorAll('#wknobs .knob').length;
       drawKnobs('sample');await w(80);o.tabs=[...document.querySelectorAll('#wknobs .smptabs button')].map(x=>x.textContent).join(',');o.knobs=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent).join(',');return o}''')
     check(abs(r['bpm'] - 112) < 1.5 and r['st'] > 19 and r['picking'], f"tempo, past the intro, 3 cuts: {r}")
-    check(r['top'] == '📂 OTHER FILE|◂ 3 CUTS|✂ ALIGN', f"the file's top row: {r}")
-    check(r['tabs'] == 'LOOP,FLIPS,SOUND,RHYTHM,MORE' and r['fullTabs'] == 5 and r['fullKnobs'] >= 6, f"sample tabs (SIMPLE dropped): {r}")
+    check(r['top'] == '', f"the file's top row: {r}")
+    check(r['tabs'] == 'LOOP,FLIPS,TWEAK' and r['fullTabs'] == 3 and r['fullKnobs'] == 5, f"sample tabs (SIMPLE dropped): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -1154,7 +1154,7 @@ async def sampler_align_and_cues(b, url):
     check(abs(r['initial']) <= 8 and r['pk'] <= 0.951 and 0.05 < r['rms'] < 0.45, f"the cut arrives aligned ({r['initial']} ms) and level-matched (peak {r['pk']:.2f}, rms {r['rms']:.2f}): {r}")
     check(r['off'] <= -35 and abs(r['after']) <= 8, f"45 ms off is read ({r['off']} ms) and put back ({r['after']} ms): {r}")
     check(r['bpmBack'] and abs(r['afterDrift']) <= 10, f"a tempo 2 % off is bent back: {r}")
-    check(r['tabs'] == 'LOOP,FLIPS,SOUND,RHYTHM,MORE' and abs(r['tap']) <= 8, f"tabs and tap-to-snap: {r}")
+    check(r['tabs'] == 'LOOP,FLIPS,TWEAK' and abs(r['tap']) <= 8, f"tabs and tap-to-snap: {r}")
     check(r['cueBack'] and r['cueMoved'] and r['saved'] == 4 and r['cleared'] and r['reshow'].startswith('111') and r['reshow'][5] == '1' and r['reshow'][3] == '0', f"cues: {r}")
     check(r['pads'] == 8 and r['fit'], f"eight pads and the screen fits the phone: {r}")
     check(r['build']['same'] and r['build']['bad'] == 0 and r['build']['diff'] and r['build']['slots'] == '0101' and r['unbuilt'], f"a loop built from cues: {r['build']} {r['unbuilt']}")
@@ -2642,7 +2642,7 @@ async def sgt_hints_point_at_real_buttons(b, url):
           if(S.wTweak&&PL.includes(p))for(const g of ['sound','mix','notes']){S.kPg={...S.kPg,[p]:g};drawKnobs(p);await W(40);L=L.concat(vis())}}
         /* v2.093 the loop's own pages exist once there is a loop */
         if(p==='sample'){const N=Math.round(480/S.bpm*ctx.sampleRate),a=new Float32Array(N).fill(.01);smpSet(a,a.slice(),ctx.sampleRate,S.bpm,null);SMP.bars=2;S.smpView='play';
-          for(const g of ['basic','flip','sound','groove','tools']){S.smpPage=g;drawKnobs(p);await W(30);L=L.concat(vis())}SMP=null;S.smpView='get';drawKnobs(p)}
+          for(const g of ['basic','flip','tweak']){S.smpPage=g;drawKnobs(p);await W(30);L=L.concat(vis())}SMP=null;S.smpView='get';drawKnobs(p)}
         return L};
       for(const p of Object.keys(SGT_HINTS)){goStep(WALK.indexOf(p));await waitFor(stepReady);const L=await picks(p);
         SGT_HINTS[p].forEach(([lab])=>{if(!L.some(t=>t.startsWith(lab.toUpperCase())))miss.push(p+': '+lab)})}
@@ -3545,8 +3545,14 @@ async def sample_basics_and_flip_cards(b, url):
           S.smpPage='flip';S.kn.sample={pitch:.75};S.smpLen=32;SMP_DECK=null;drawKnobs('sample');await w(40);o.cards=[...document.querySelectorAll('.flipcard')].map(x=>x.className.match(/fam-(\\w+)/)[1]).join();fit('flip');
           const c0=[...document.querySelectorAll('.flipcard b')].map(x=>x.textContent);document.querySelectorAll('.flipcard')[2].click();await w(300);o.played=[S.playing,document.querySelectorAll('.flipcard.on').length,document.querySelector('.flipcard.on b').textContent===c0[2]];
           [...document.querySelectorAll('.fliprow button')][0].click();o.clean=[CHOPS[chopIdx()][0],smpK('pitch',.5),smpK('sweep',0),smpLen()];stop();
-          [...document.querySelectorAll('.fliprow button')][1].click();o.fresh=[...document.querySelectorAll('.flipcard b')].filter(x=>c0.includes(x.textContent)).length;
-          for(const q of ['sound','groove','tools']){S.smpPage=q;drawKnobs('sample');await w(30);fit(q)}
+          [...document.querySelectorAll('.fliprow button')].pop().click();o.fresh=[...document.querySelectorAll('.flipcard b')].filter(x=>c0.includes(x.textContent)).length;
+          const deck=FLIP_CARDS.map(flipMake);for(const c of deck){SMP_DECK.L[0]=c;flipUse(c);S.smpPage='tweak';drawKnobs('sample');await w(20);fit('tweak '+c.n);if(c.n!=='BACKSPIN'&&!document.querySelector('.cell'))o.fit[c.n]='no pieces'}stop();
+          /* inside a card: another piece, silence, OTHER PIECES, and back */
+          {const c=SMP_DECK.L[0]=flipMake(FLIP_CARDS.find(q=>q[1]==='FRESH FLIP'));flipUse(c);S.smpPage='flip';drawKnobs('sample');document.querySelector('.flipcard.on').click();o.inside=[smpPg()];const f0=S.kn.sample.flip.join();
+           document.querySelectorAll('.cell')[2].click();const P=[...document.querySelectorAll('.cellpick button')];P.find(x=>!x.classList.contains('on')&&x.textContent!=='–').click();const f1=S.kn.sample.flip.join();
+           const other=f1.split(',').filter((v,i)=>v!==f0.split(',')[i]&&(i<8||i>11)).length;[...document.querySelectorAll('.cellpick button')].pop().click();const f2=S.kn.sample.flip.slice(8,12).join();
+           const un=()=>[...document.querySelectorAll('#wknobs button')].find(x=>x.offsetParent&&x.textContent.includes('UNDO')).click();un();un();o.inside.push(f1!==f0,other,f2,S.kn.sample.flip.join()===f0);
+           setKn('sample','filter',.4);flipUse(SMP_DECK.L[1]);flipUse(c);o.inside.push(smpK('filter',1));stop()}
           const sc=f=>{let v=0;for(let i=0;i<60;i++){const q=f();v+=flipScore([...Array(q.length/4).keys()].map(b=>q[b*4]>>2))/60}return v};
           const mk=FLIP_CARDS.filter(c=>c[4].make).map(c=>[c[1],flipMake(c).flip]);o.made=mk.filter(([n,f])=>![32,64].includes(f.length)||f.some(v=>!(v>=-1&&v<32))||f.filter(v=>v>=0).length<16).map(x=>x[0]);
           o.walk=mk.filter(([n])=>/FLIP|SWAP|LATE|HOLD|HALF|TRANCE/.test(n)).filter(([n,f])=>f.some((v,i)=>i%4===0&&((v>>2)%2)!==((i>>2)%2))).map(x=>x[0]);S.kn.sample.soft=.03;chopSet('straight');o.soft=S.kn.sample.soft;o.ears=[sc(flipDeal),sc(flipBest)];
@@ -3559,6 +3565,7 @@ async def sample_basics_and_flip_cards(b, url):
         check(r['cards'] == 'move,loop,flip,gate' and r['played'] == [True, 1, True], f"four cards, one plays and is lit: {r['cards']} {r['played']}")
         check(r['clean'] == ['straight', 0.75, 0, 32] and r['fresh'] == 0, f"CLEAN keeps your pitch, NEW CARDS are new: {r['clean']} {r['fresh']}")
         check(r['ears'][1] > r['ears'][0] and r['names'] == 0, f"FLIP picks better than chance: {r['ears']}")
+        check(r['inside'] == ['tweak', True, 0, '-1,-1,-1,-1', True, .4], f"a second tap opens the card, one place changes and nothing else, silence, UNDO twice, and the card keeps your knob: {r['inside']}")
         check(not r['made'] and not r['walk'] and not r['soft'], f"every card gives two or four bars, kicks stay on kicks and snares on snares, a chop by hand ends clean: {r['made']} {r['walk']} {r['soft']}")
         check(not r['fit'], f"{h}: every page fits [cut, under the bar]: {r['fit']}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')

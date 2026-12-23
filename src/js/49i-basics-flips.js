@@ -1,7 +1,8 @@
 /* ---------- v2.093 SAMPLE IT: the basics and the flip cards (Wim, 2026-12-23: "Start with basics first … Flip cards great idea") ----------
    LOOP page: pitch, the loop's own BPM, timestretch, how much of the loop plays, and three EQ cuts.
    FLIPS page: four ready versions of the loop (a chop, a filter move, a pump, a bit of dirt), dealt like the other layers' cards. */
-const smpPg = () => S.smpPage || 'basic';
+/* an older groove may still say 'sound', 'groove' or 'tools' */
+const smpPg = () => (['basic', 'flip', 'tweak', 'align', 'cues'].includes(S.smpPage) ? S.smpPage : ['sound', 'groove'].includes(S.smpPage) ? 'tweak' : 'basic');
 const smpBtn = (t, f, c) => {
     const b = el('button', 'ksmp ' + (c || 'kset'), t);
     b.addEventListener('click', f);
@@ -136,8 +137,9 @@ function smpEqApply(t) {
 }
 
 function smpBasics(p) {
-  const box = el('div', 'smpbasic'),
-    redo = () => drawKnobs(p),
+  const box = el('div', 'smpbasic');
+  box.addEventListener('click', smpMark, true);
+  const redo = () => drawKnobs(p),
     st = Math.round(smpK('pitch', 0.5) * 24 - 12),
     inKey = S.smpKey !== false && smpKeep(),
     /* v2.095 with IN KEY on, − and + go to the next step that still fits your chords */
@@ -481,6 +483,11 @@ function flipDeck(fresh) {
 }
 /* put a card on the loop. PITCH, IN KEY, BPM, volume, MID / HIGH and the part it replaces stay yours */
 function flipUse(c) {
+  smpMark();
+  /* a tweaked card keeps your changes when you try another one and come back */
+  const was = S.kn && S.kn.sample && S.kn.sample.card,
+    pd = SMP_DECK && SMP_DECK.L.find(q => q.n === was);
+  if (pd && pd !== c) pd.mine = JSON.parse(JSON.stringify(S.kn.sample));
   const s = (c && c.set) || {},
     K = { ...((S.kn && S.kn.sample) || {}) };
   for (const k of ['filter', 'res', 'ftype', 'phaser', 'vinyl', 'pump']) {
@@ -502,10 +509,14 @@ function flipUse(c) {
   if (db) K.cardDb = Math.round(db * 10) / 10;
   else delete K.cardDb;
   K.card = c ? c.n : 'CLEAN';
+  delete K.cells;
+  delete K.cellsLen;
   if (c && c.flip) {
     K.flip = c.flip;
     K.flipOct = c.flipOct;
   }
+  if (c && c.mine) for (const k of ['filter', 'res', 'ftype', 'phaser', 'vinyl', 'pump', 'sweep', 'chopN', 'chopTurn', 'flip', 'cells', 'cellsLen']) if (c.mine[k] != null) K[k] = c.mine[k];
+  TWEAK_SEL = 0;
   S.kn = S.kn || {};
   S.kn.sample = K;
   S.smpLen = s.len || 32;
@@ -553,9 +564,10 @@ function smpFlips(p) {
     const b = el('button', 'ksmp flipcard fam-' + c.fam + (cur === c.n ? ' on' : ''));
     b.innerHTML = flipPic(c);
     b.prepend(el('b', '', c.n));
-    b.append(el('small', '', c.say));
+    b.append(el('small', '', cur === c.n ? 'tap again to tweak ›' : c.say));
     b.addEventListener('click', () => {
-      flipUse(c);
+      if (cur === c.n && S.smp.on) S.smpPage = 'tweak';
+      else flipUse(c);
       redo();
     });
     g.append(b);
@@ -572,6 +584,7 @@ function smpFlips(p) {
         },
         'kset' + (!cur || cur === 'CLEAN' ? ' on' : '')
       ),
+      undoBtn(redo),
       smpBtn(
         '🎲 NEW CARDS',
         () => {
@@ -601,3 +614,235 @@ function smpCrates(redo) {
   });
   return g;
 }
+
+/* ---------- v2.097 THREE TABS: LOOP, FLIPS, TWEAK (Wim: "I'm good with your simplification if and only if you can tweak a flip card") ----------
+   A card tapped again opens TWEAK, as on every other layer: the inside of that card. On top its pieces (which part of the loop plays when), under them its knobs.
+   SOUND, RHYTHM and MORE are gone as tabs: the twelve blind chops made way for the cards, the rest sits behind ⋯. */
+/* one step back for everything on this screen: the card, its pieces, the knobs, PLAYS and PITCH */
+let SMP_HIST = [];
+const smpSnap = () => JSON.stringify({ kn: (S.kn && S.kn.sample) || {}, len: S.smpLen, st: S.smpStart, key: S.smpKey, keep: S.smpKeep });
+function smpMark() {
+  const x = smpSnap();
+  if (SMP_HIST[SMP_HIST.length - 1] !== x) SMP_HIST.push(x);
+  if (SMP_HIST.length > 30) SMP_HIST.shift();
+}
+function smpUndo() {
+  const now = smpSnap();
+  let x;
+  do x = SMP_HIST.pop();
+  while (x && x === now);
+  if (!x) return sgtSay('Nothing to undo here.');
+  const o = JSON.parse(x);
+  S.kn = S.kn || {};
+  S.kn.sample = o.kn;
+  S.smpLen = o.len;
+  S.smpStart = o.st;
+  S.smpKey = o.key;
+  S.smpKeep = o.keep;
+  S._swLab = null;
+  /* the card on the table shows the pieces it plays again */
+  const c = SMP_DECK && SMP_DECK.L.find(q => q.n === o.kn.card);
+  if (c && o.kn.flip && o.kn.chopN === 'flip') c.flip = o.kn.flip.slice();
+  if (ctx) smpApply();
+  saveSoon();
+}
+const undoBtn = redo =>
+  smpBtn(
+    '↶ UNDO',
+    () => {
+      smpUndo();
+      redo();
+    },
+    'kset' + (SMP_HIST.length ? '' : ' faint')
+  );
+
+/* the pieces of an order: for the stab cards every hit is one, for the rest every beat. [16th where it falls, how many 16ths, 16th of the loop it plays (-1 = silent)] */
+function flipCells(ord, stab) {
+  const L = [];
+  if (!stab) {
+    for (let i = 0; i < ord.length; i += 4) L.push([i, 4, ord[i]]);
+    return L;
+  }
+  for (let i = 0; i < ord.length; i++) {
+    if (ord[i] < 0) continue;
+    let n = 1;
+    while (n < (stab === 'air' ? 4 : 2) && i + n < ord.length && ord[i + n] === ord[i] + n) n++;
+    L.push([i, n, ord[i]]);
+    i += n - 1;
+  }
+  return L;
+}
+const cellsOrd = (cells, len) => {
+  const o = Array(len).fill(-1);
+  cells.forEach(([at, n, src]) => {
+    if (src >= 0) for (let k = 0; k < n; k++) o[at + k] = (src + k) % 32;
+  });
+  return o;
+};
+/* what TWEAK works on: the pieces that play now. They stay with the groove once you change one (kn.cells) */
+function tweakCells() {
+  const K = (S.kn && S.kn.sample) || {};
+  if (K.cells && K.cellsLen) return { cells: K.cells.map(c => c.slice()), len: K.cellsLen };
+  const def = FLIP_CARDS.find(c => c[1] === K.card),
+    stab = def && ['offbeat', 'pushed', 'air'].includes(def[4].make) ? def[4].make : null,
+    ord = CHOPS[chopIdx()][1]().slice();
+  return { cells: flipCells(ord.length === 64 ? ord : ord.concat(chopTurn() ? [] : ord), stab), len: chopTurn() ? 32 : 64 };
+}
+function tweakPut(T) {
+  const ord = cellsOrd(T.cells, T.len);
+  smpKnSet({ cells: T.cells, cellsLen: T.len, flip: ord, flipOct: Array(8).fill(0), chopN: 'flip' });
+  const c = SMP_DECK && SMP_DECK.L.find(q => q.n === S.kn.sample.card);
+  if (c) {
+    c.flip = ord;
+    c.chop = 'flip';
+  }
+}
+let TWEAK_SEL = 0;
+function smpTweak(p) {
+  const box = el('div', 'smptweak'),
+    redo = () => drawKnobs(p),
+    K = (S.kn && S.kn.sample) || {},
+    name = K.card && K.card !== 'CLEAN' ? K.card : 'CLEAN LOOP',
+    def = FLIP_CARDS.find(c => c[1] === K.card),
+    rev = CHOPS[chopIdx()][0] === 'reverse',
+    head = smpRow('tweakhead', el('b', '', name));
+  if (def && def[4].make)
+    head.append(
+      smpBtn('🎲 OTHER PIECES', () => {
+        smpMark();
+        const c = flipMake(def);
+        smpKnSet({ flip: c.flip, flipOct: c.flipOct, chopN: 'flip', cells: null });
+        const d = SMP_DECK && SMP_DECK.L.find(q => q.n === def[1]);
+        if (d) d.flip = c.flip;
+        TWEAK_SEL = 0;
+        if (!S.playing) start();
+        redo();
+      })
+    );
+  head.append(undoBtn(redo));
+  box.append(head);
+  if (rev) box.append(el('p', 'minehint', 'The last bar of every 8 runs backwards. Its sound is yours to change below.'));
+  else {
+    const T = tweakCells(),
+      turn = T.len === 32,
+      /* a card that only acts in the last bar of 8 shows just that bar */
+      show = T.cells.map((c, i) => i).filter(i => !turn || T.cells[i][0] >= 16),
+      sel = show.includes(TWEAK_SEL) ? TWEAK_SEL : show[0],
+      perBar = turn ? show.length : show.length / 4,
+      stab = T.cells[0] && (T.cells[0][1] < 4 || show.length < 16) && !turn,
+      g = el('div', 'cellgrid' + (perBar >= 6 && !turn ? ' tight' : ''));
+    g.style.gridTemplateColumns = 'repeat(' + (turn ? show.length : perBar * 2) + ',minmax(0,1fr))';
+    const lab = src => (src < 0 ? '–' : stab ? String((src >> 1) + 1) : String((src >> 2) + 1));
+    show.forEach(i => {
+      const [at, , src] = T.cells[i],
+        b = el('button', 'ksmp cell' + (i === sel ? ' on' : '') + (at % 16 === 0 ? ' bar' : '') + (src < 0 ? ' off' : ''), lab(src));
+      b.style.setProperty('--h', src < 0 ? '0%' : Math.round(12 + (src / 31) * 60) + '%');
+      b.setAttribute('aria-label', 'Bar ' + ((at >> 4) + 1) + ', beat ' + (((at % 16) >> 2) + 1) + ': ' + (src < 0 ? 'silent' : 'piece ' + lab(src)));
+      b.addEventListener('click', () => {
+        TWEAK_SEL = i;
+        redo();
+      });
+      g.append(b);
+    });
+    box.append(g);
+    /* the pieces to choose from, for the place you tapped. A gold dot: this one fits the chord there */
+    const [at, n, src] = T.cells[sel],
+      opts = stab ? Array.from({ length: 16 }, (_, k) => k * 2) : Array.from({ length: 8 }, (_, k) => k * 4),
+      fit = o => (stab ? bitFit(o >> 1, at) * 0.8 + smpBits8()[o >> 1].loud * 0.9 : beatFit(o >> 2, at >> 2)),
+      best = opts.slice().sort((x, y) => fit(y) - fit(x)).slice(0, 3),
+      /* sixteen eighths is too many: what plays now, the best fits, then the ones that ring loudest, eight in all */
+      rank = o => (o === src ? 9 : best.includes(o) ? 8 : smpBits8()[o >> 1].loud),
+      few = stab ? opts.slice().sort((x, y) => rank(y) - rank(x)).slice(0, 8).sort((x, y) => x - y) : opts,
+      pr = smpRow('piecerow cellpick');
+    [...few, -1].forEach(o => {
+      const b = smpBtn(
+        lab(o),
+        () => {
+          smpMark();
+          T.cells[sel][2] = o;
+          tweakPut(T);
+          if (!S.playing) start();
+          redo();
+        },
+        'kset' + (o === src ? ' on' : '') + (best.includes(o) ? ' fits' : '')
+      );
+      b.setAttribute('aria-label', o < 0 ? 'Silent here' : 'Piece ' + lab(o) + (best.includes(o) ? ', fits the chord' : ''));
+      pr.append(b);
+    });
+    box.append(el('p', 'cellhint', 'Tap a place, then the piece of the loop that plays there. A dot fits your chord.'), pr);
+  }
+  return box;
+}
+/* under the knobs: the repeat you play by hand */
+function smpRepeatRow(p) {
+  const RR = [
+      [2, '8THS'],
+      [1, '16THS'],
+      [0.5, '32NDS']
+    ],
+    ri = S.smpRptRate ?? 1,
+    rb = smpBtn('⟲ BEAT REPEAT', () => {
+      smpRepeatGo(ri);
+      rb.classList.add('on');
+    }, 'kset krpt' + (S.smpRpt ? ' on' : ''));
+  return smpRow(
+    'fliprow',
+    rb,
+    smpBtn(RR.find(x => x[0] === ri)[1] + ' ▸', () => {
+      S.smpRptRate = RR[(RR.findIndex(x => x[0] === ri) + 1) % 3][0];
+      drawKnobs(p);
+    })
+  );
+}
+/* ⋯: what you need now and then */
+function smpMoreSheet(p) {
+  const redo = () => drawKnobs(p),
+    room = k => {
+      S.smpPage = k;
+      redo();
+    };
+  sheet(b => {
+    const g = el('div', 'rolegrid'),
+      a = (t, f) =>
+        g.append(
+          btn(t, () => {
+            closeSheet();
+            f();
+          })
+        );
+    if (smpAlignOk()) a('✂ ALIGN', () => room('align'));
+    if (smpCuesOk()) a('CUES', () => room('cues'));
+    a('CUT A VOCAL', () => vcutSheet());
+    a('SAVE LOOP', () => loopNameSheet(redo));
+    a('MY LOOPS', () => loopSheet(redo));
+    a('⬇ WAV', () => smpWav());
+    b.append(el('h2', '', 'MORE · SAMPLE IT'), g, row(btn('CLOSE', closeSheet)));
+  });
+}
+
+/* the three loops as you see music: a wave each, and one honest word. The word is about the notes and the groove; a tempo the stretch can bridge does not count against it */
+function cutWave(c) {
+  if (c.svg && c.svgBpm === (c.bpm || DIG.bpm)) return c.svg;
+  const a = DIG.buf.getChannelData(0),
+    N = Math.round((480 / (c.kind === 'loop' ? c.bpm || DIG.bpm : S.bpm)) * DIG.buf.sampleRate),
+    W = 120,
+    v = [];
+  for (let x = 0; x < W; x++) {
+    let m = 0;
+    const i0 = Math.floor(c.s + (x / W) * N),
+      i1 = Math.floor(c.s + ((x + 1) / W) * N);
+    for (let i = i0; i < i1; i += 8) m = Math.max(m, Math.abs(a[i] || 0));
+    v.push(m);
+  }
+  const top = Math.max(...v, 1e-4);
+  c.svgBpm = c.bpm || DIG.bpm;
+  return (c.svg =
+    '<svg viewBox="0 0 ' + W + ' 40" preserveAspectRatio="none" aria-hidden="true">' +
+    v.map((m, x) => '<rect x="' + (x + 0.1) + '" y="' + (20 - (m / top) * 18).toFixed(1) + '" width=".8" height="' + ((m / top) * 36 + 0.6).toFixed(1) + '" fill="currentColor"/>').join('') +
+    '</svg>');
+}
+const cutWord = f => {
+  const far = DIG.beatless ? 0 : Math.max(0, DIG.stretch - 0.35),
+    v = 0.5 * f.key + 0.5 * f.groove - far;
+  return v >= 0.68 ? 'GREAT' : v >= 0.45 ? 'GOOD' : 'LOOSE';
+};

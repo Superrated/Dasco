@@ -106,28 +106,8 @@ const CHOPS = [
   /* v1.0: the loop started one beat later: same sound, another groove (the oldest sampler trick) */
   ['start on 2', b => Array.from({ length: 32 }, (_, i) => (i + 4) % 32)]
 ];
-/* the chop picker (RHYTHM page): the chops that are musically useful, in the order of the grid. [chop name, label on the tile] */
-/* Chosen against how disco and filter house records are really chopped (research, Dec 2026):
-   - the untouched loop is the default, and short loops of a beat or two are the main building block (row 1, LOOP IT);
-   - the famous flips work on whole beats: beats put in another order, a beat stuttered, the sample reversed (row 2, FLIP IT);
-   - the rest of the groove comes from silence: the loop gated to the offbeats, to stabs, to one hit per bar (row 3, GATE IT).
-   Chops that only shuffled 16ths around (they break the feel of the sample) are no longer offered. [chop name, label, family] */
+/* v2.097 the picker with the twelve chops is gone (the flip cards do it, on your chords); every chop stays playable, for the grooves that use one */
 CHOPS.push(['flip', b => flipOrd()]); /* at the end, so the old CHOP knob still finds its chops */
-const CHOP_PICK = [
-  ['straight', 'STRAIGHT', 'loop'],
-  ['half-bar repeat', 'HALF-BAR', 'loop'],
-  ['one-beat loop', 'ONE BEAT', 'loop'],
-  ['hold + release', 'HOLD+GO', 'loop'],
-  ['beat flip', 'BEAT SWAP', 'flip'],
-  ['beat stutter', 'STUTTER', 'flip'],
-  ['flip', '🎲 FLIP', 'flip'],
-  ['reverse', 'REVERSE', 'flip'],
-  /* v1.0 row 3: two more ways to turn the loop round (START ON 2, BAR SWAP) took the place of 3-3-2 and BAR HITS, which only cut holes in a full loop */
-  ['start on 2', 'START ON 2', 'flip'],
-  ['bar swap', 'BAR SWAP', 'flip'],
-  ['offbeat stabs', 'OFFBEATS', 'gate'],
-  ['end roll', 'END ROLL', 'gate']
-];
 /* WHEN the chop plays: all the time, or only at the turn (the last 2 bars of every 8). On records the stutter edit is punctuation: the loop runs untouched and the chop marks the end of the phrase */
 const chopTurn = () => !!(S.kn && S.kn.sample && S.kn.sample.chopTurn),
   /* 1: the last 2 bars of every 8. 2 (flip cards): only the last bar */

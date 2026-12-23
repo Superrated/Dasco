@@ -242,60 +242,6 @@ function digCrateSheet(after, again) {
 }
 
 /* ---------- v1.0 SAMPLE IT screen pieces ---------- */
-/* CHOP PICKER (RHYTHM page): one tile per chop with a small picture of it. Left to right is the two bars; the height of each bar is
-   which part of the loop plays there (a ramp = straight through, a sawtooth = a repeat, a gap = silence) */
-/* v1.1 what each chop does, said by Sgt. Groove when you tap it */
-const CHOP_SAY = {
-  'start on 2': 'Start on 2: the loop starts one beat later. Same sound, a whole new groove.',
-  'bar swap': 'Bar swap: the second bar plays first.',
-  straight: 'Straight: the loop plays as it is.',
-  'half-bar repeat': 'Half-bar: the first half of each bar repeats. Tighter, more hypnotic.',
-  'one-beat loop': 'One beat: a single beat loops round and round. Pure trance.',
-  'hold + release': 'Hold and go: it holds one beat, then lets the loop run.',
-  'beat flip': 'Beat swap: two beats trade places. Same sound, new groove.',
-  'beat stutter': 'Stutter: little repeats that hiccup at the end of the bar.',
-  'french chop': 'French chop: the loop is cut and rearranged, filter-house style.',
-  flip: 'Flip: the beats of the loop in a new order. Tap FLIP again for another one.',
-  reverse: 'Reverse: the loop plays backwards.',
-  'offbeat stabs': 'Offbeats: only short hits between the beats, like a house stab.',
-  '3-3-2 stabs': '3-3-2: three, three, two. The classic pushed rhythm.',
-  'bar hits': 'Bar hits: one hit at the start of each bar, lots of air.',
-  'end roll': 'End roll: the loop rolls faster at the end of the phrase.'
-};
-const FLIP_DEMO = [
-  0, 1, 2, 3, 20, 21, 22, 23, 8, 9, 10, 11, 4, 5, 6, 7, 16, 17, 18, 19, 28, 29, 30, 31, 12, 13, 14, 15, 12, 13, 12, 13
-];
-function chopGrid(p) {
-  const g = el('div', 'chopgrid'),
-    cur = CHOPS[chopIdx()][0];
-  CHOP_PICK.forEach(([n, l, fam]) => {
-    const C = CHOPS.find(c => c[0] === n);
-    if (!C) return;
-    /* FLIP: before your first flip the tile shows an example of one (it would look like STRAIGHT); once it plays, the tile says AGAIN */
-    const ord = n === 'flip' && !(S.kn && S.kn.sample && S.kn.sample.flip) ? FLIP_DEMO : C[1](),
-      b = el('button', 'ksmp choptile fam-' + fam + (cur === n ? ' on' : ''));
-    let svg = '<svg viewBox="0 0 32 8" preserveAspectRatio="none" aria-hidden="true">';
-    for (let i = 0; i < 32; i++) {
-      const o = ord[i];
-      if (o < 0) continue;
-      const v = n === 'reverse' ? 31 - o : o,
-        h = 1.2 + (v / 31) * 6.6;
-      svg += '<rect x="' + (i + 0.12) + '" y="' + (8 - h).toFixed(2) + '" width=".76" height="' + h.toFixed(2) + '"/>';
-    }
-    b.innerHTML = svg + '</svg>';
-    b.append(el('b', '', n === 'flip' && cur === n ? '🎲 AGAIN' : l));
-    b.addEventListener('click', () => {
-      ensureAudio();
-      if (n === 'flip' && (cur === n || !(S.kn && S.kn.sample && S.kn.sample.flip))) flipBest();
-      chopSet(n);
-      if (!S.playing) start();
-      if (CHOP_SAY[n]) sgtSay(CHOP_SAY[n]);
-      drawKnobs(p);
-    });
-    g.append(b);
-  });
-  return g;
-}
 /* what the loop does in the band: every choice of the old REPLACES knob, as a list */
 function smpRoleSheet(after) {
   sheet(b => {

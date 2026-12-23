@@ -1841,7 +1841,8 @@ function drawKnobs(p, target) {
      roll canvas under the buttons was an EMPTY BOX (drawSample has nothing to draw but a blank) — it is
      not built at all now; while a dig runs, the progress row in smpTop says where it is instead */
   const smpEmptyBox = p === 'sample' && smpView() === 'get' && smpPick() === 'rec'; /* v2.093 with a loop too: the crates need the room */
-  if (p !== 'key' && !smpEmptyBox) {
+  /* the 3 loops show their own waves */
+  if (p !== 'key' && !smpEmptyBox && !(p === 'sample' && S.smpPicking && DIG && SMP && SMP.from === 'rec' && smpView() !== 'get')) {
     const rc = el('canvas');
     rc.id = 'roll';
     box.append(rc);
@@ -1892,49 +1893,7 @@ function drawKnobs(p, target) {
       box.append(cuesPanel(p));
       return;
     }
-    if (smpPg() === 'tools') {
-      box.append(smpTools(p));
-      return;
-    }
-    if (S.smpPage === 'groove') {
-      box.append(chopGrid(p));
-      const RR = [
-          [2, '8THS'],
-          [1, '16THS'],
-          [0.5, '32NDS']
-        ],
-        ri = S.smpRptRate ?? 1,
-        rw = el('div', 'srow2'),
-        rb = el('button', 'ksmp kgo krpt' + (S.smpRpt ? ' on' : ''), '⟲ BEAT REPEAT');
-      rb.addEventListener('click', () => {
-        smpRepeatGo(ri);
-        rb.classList.add('on');
-      });
-      const rr = el('button', 'ksmp kset', RR.find(x => x[0] === ri)[1] + ' ▸');
-      rr.addEventListener('click', () => {
-        const i = RR.findIndex(x => x[0] === ri);
-        S.smpRptRate = RR[(i + 1) % 3][0];
-        drawKnobs(p);
-      });
-      const tw = el(
-        'button',
-        'ksmp kset' + (chopTurn() ? ' on' : ''),
-        chopTurn() ? 'CHOP: AT THE TURN' : 'CHOP: ALWAYS'
-      );
-      tw.addEventListener('click', () => {
-        S.kn = S.kn || {};
-        S.kn.sample = { ...(S.kn.sample || {}), chopTurn: !chopTurn() };
-        sgtSay(
-          chopTurn()
-            ? 'The loop plays straight; your chop only comes in on bars 7 and 8.'
-            : 'The chop plays all the time.'
-        );
-        saveSoon();
-        drawKnobs(p);
-      });
-      rw.append(tw, rb, rr);
-      box.append(rw);
-    }
+    if (smpPg() === 'tweak') box.append(smpTweak(p));
     /* v1.0: BUILD UP removed from the sampler (song blocks have their own build settings) */ S.smpBuild = null;
   }
   /* v1.206 FEWER BUTTONS on the hook: the everyday ones stay on the page, the rest (ANSWER, REPEATS, ARP, DOUBLED, PLAYS, BRASS) live under ⋯ MORE ▾.
@@ -1974,7 +1933,7 @@ function drawKnobs(p, target) {
     /* v1.833 one place per setting: the hook's OCTAVE chip is the same store as its OCTAVE dial */
     K => !(K.l === 'OCTAVE' && p === 'lead')
   )
-    .filter(K => !K.hidden && (p !== 'sample' || K.pg === smpPg()))
+    .filter(K => !K.hidden && (p !== 'sample' || (smpPg() === 'tweak' && !['RES', 'TYPE'].includes(K.l))))
     .forEach(K => {
       /* UI audit Phase 3 (2026-12-21): a knob with 2–4 real states is a SWITCH, not a dial —
          a box showing the state, tap to step to the next, double-tap back to the card's own
@@ -2102,6 +2061,12 @@ function drawKnobs(p, target) {
       show();
       grid.append(w);
     });
+  if (p === 'sample') {
+    grid.classList.add('smpk');
+    grid.addEventListener('pointerdown', smpMark, true);
+    box.append(grid, smpRepeatRow(p));
+    return;
+  }
   box.append(grid);
   for (const [k, b] of Object.entries(tabBtns))
     b.querySelector('.tdot').style.display =

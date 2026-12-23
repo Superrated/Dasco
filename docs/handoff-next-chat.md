@@ -1,11 +1,11 @@
-# Handoff for the next agent (2026-12-23, main v2.096)
+# Handoff for the next agent (2026-12-23, main v2.097)
 
 Read in this order: `CLAUDE.md`, this file, `docs/HANDOFF.md`. Everything is pushed; no half-finished work, no open branches.
 The app is called **Groove** on screen (repo: Dasco).
 
 ## State
 
-- **main v2.096 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
+- **main v2.097 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
 - beta (/beta/) stands at the same commit and is not used for now. It has its own phone storage: grooves saved there are not in the main app
   (BACKUP there, restore here).
 
@@ -19,7 +19,7 @@ The app is called **Groove** on screen (repo: Dasco).
    His A56 on v2.086 (PERF TEST): RICH 838, LIGHT 418, PEAK 854, 0 stutters, 0 stalls, one 460 ms freeze when 7 cards are tapped in a second. The lines
    900 / 850 stand; a second phone is still wanted. The tweak page is done (v2.090). Next, screen by screen; the tile editor is done (v2.091: four tabs, `BS_DOORS`, every text whole, test `tile_editor_texts_fit`); lowest scores left:
    small text (about 70% of a tweak page is under 12px), HUM's five buttons in a row (plan told to Wim: big HUM first, tools after a take; he has not answered it yet).
-   SAMPLE IT (v2.093, `49i-basics-flips.js`): tabs LOOP / FLIPS / SOUND / RHYTHM / MORE. LOOP = pitch, the loop's BPM, PLAYS (2 bars to 1 beat + PIECE), EQ CUT, TIMESTRETCH.
+   SAMPLE IT (v2.093, `49i-basics-flips.js`): tabs LOOP / FLIPS / TWEAK (v2.097: a card tapped twice opens TWEAK: its pieces, OTHER PIECES, five knobs, UNDO; the rest behind ⋯; the 3 loops are waves with one word). LOOP = pitch, the loop's BPM, PLAYS (2 bars to 1 beat + PIECE), EQ CUT, TIMESTRETCH.
    FLIPS = four dealt cards (`FLIP_CARDS`, one per family), `flipBest` picks of 30 orders by chords + kick (`FLIPBEST_OFF`). The 3 cuts have PLAYS too; timing behind FIX TIMING.
    v2.095 after a test with real records (`tools/sampler-bench/`): new tempo finder (`TEMPO_OLD`), bar line from chord changes (`HALF_BIAS`), a key shift costs
    something per half step (`shiftCost`: a vocal went up 5 for nothing), flip cards retuned and level (`db`), VINYL SPEED takes IN KEY off, PITCH steps fit the chords, STOP stops the loop (`smpHush`).

@@ -94,12 +94,12 @@ const SGT_HINTS = {
     ['SAVE', 'SAVE keeps this groove in MY GROOVES. Once it has your name, one tap saves — and the toast offers UNDO.']
   ],
   sample: [
-    ['💿 DIG', '💿 DIG pulls a loop from an old record. ✂ ALIGN and CUES are under MORE.'],
+    ['💿 DIG', '💿 DIG pulls a loop from an old record. ✂ ALIGN and CUES are behind the ⋯ button.'],
     ['🪩DISCO & BOOGIE', 'Tap a crate to choose which records you dig in. Then DIG.'],
     ['2 BEATS', 'PLAYS: the whole loop, or two beats of it round and round. PIECE says which two.'],
     ['LOW', 'EQ CUT takes the lows, mids or highs out of the loop. The lows go by themselves while I play bass.'],
     ['TIMESTRETCH', 'TIMESTRETCH keeps the pitch while the loop follows your tempo. Tap it for the old vinyl way.'],
-    ['🎲 NEW CARDS', '🎲 NEW CARDS deals four new flips of the same loop. CLEAN LOOP takes them all off.'],
+    ['🎲 NEW CARDS', '🎲 NEW CARDS deals four new flips of the same loop. Tap one twice to get inside it.'],
     ['RESAMPLE', 'RESAMPLE: sample your own groove, then flip it.'],
     ['FILE', 'FILE: a loop from your phone, or a whole song: I find its tempo and offer 3 cuts, ✂ ALIGN fine-tunes.'],
     ['MY LOOPS', 'MY LOOPS holds the loops you kept.']

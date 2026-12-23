@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v2.096; harmony and screen changes of 2026-12-23 afternoon: `docs/handoff-next-chat.md`)
+## Now (main v2.097; harmony and screen changes of 2026-12-23 afternoon: `docs/handoff-next-chat.md`)
 
 **WORK HAPPENS ON MAIN AGAIN (Wim, 2026-12-23: "push everything to main branch and continue working on main").** Main has everything of
 beta v2.085 plus its own NEXT CHORD picker glow (`48-rolledit.js`), which beta never had. Beta stands at the same commit; use it only when
@@ -82,7 +82,7 @@ Direction: `docs/plan-of-attack.md`
   THE FLOOR `VOXFLOOR_OFF`). Next: Wim's ear; CALL & RESPONSE EDITOR queued in the master plan.
 - **THE HOOK GENERATOR / SHAPE CARDS** (`docs/handoffs/hook-generator.md`): raw generated cards stay off the library; the
   shape filler (`47h-shapefill.js`, `SHAPEFILL_ON` off) not yet a win by ear.
-- **SAMPLER** (`docs/handoffs/sampler.md`, Wim 2026-12-21): beta v2.022: ALIGN tab (hit report, nudge, AUTO-ALIGN, click, tap-to-snap) and CUES tab
+- **SAMPLER** (`docs/handoffs/sampler.md`, Wim 2026-12-21): beta v2.022: ALIGN page, behind ⋯ (hit report, nudge, AUTO-ALIGN, click, tap-to-snap) and CUES tab
   (A-H start points per record) on the SAMPLE IT screen; RESAMPLE rename. Waits for Wim's ear on real records; next: his picks from the lane file.
 - **TAP THE HOOK** (`docs/handoffs/tap-hook.md`): **parked** (Wim 2026-12-19 afternoon: "leave it for now").
 - **Closed or done:** MAIN PUBLISH v1.964 (`docs/handoffs/main-publish.md`), THE GLUE, bass cards, align-to-corpus A-G, the wrong-notes programme

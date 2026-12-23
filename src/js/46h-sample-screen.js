@@ -232,44 +232,27 @@ function smpTop(p) {
     };
   if (dug && S.smpPicking) {
     const C = digCands(),
-      cr = el('div', 'srow2 candrow');
-    /* UI audit Phase 7 (§33): the cuts stand in FIT order and say so — rank on the fit word
-       (1ST / 2ND / 3RD), the best one starred, and a short reason under the bars (fitWhy) */
-    const order = C.map((c, i) => i).sort((a, b) => (C[b].fit ? C[b].fit.all : 0) - (C[a].fit ? C[a].fit.all : 0));
-    order.forEach((i, rank) => {
-      const c = C[i];
-      const b = el('button', 'ksmp cand' + (DIG.ci === i ? ' on' : '')),
-        m = el('span', 'fitm'),
-        /* the spoken word is capped by the weakest aspect (fitCapOf, 49b): word, colour and
-           aria all read the same capped value, so none of them can praise what a bar condemns */
-        fw = fitCapOf(c.fit);
-      [
-        ['TEMPO', c.fit.tempo],
-        ['KEY', c.fit.key],
-        ['GROOVE', c.fit.groove]
-      ].forEach(([l, v]) => {
-        const ln = el('span', 'fitl'),
-          bar = el('i'),
-          pct = Math.round(clamp(v, 0, 1) * 100);
-        bar.style.setProperty('--v', pct + '%');
-        /* UI audit Phase 4: the fit bars carry their number — a bar's length alone is not the meaning */
-        ln.append(el('small', '', l), bar, el('em', '', pct + '%'));
-        m.append(ln);
-      });
-      b.append(
-        el('b', '', c.name),
-        m,
-        el(
-          'em',
-          'fitw ' + (fw >= 0.72 ? 'g' : fw >= 0.5 ? 'o' : 'l'),
-          (rank === 0 ? '★ ' : '') + ['1ST · ', '2ND · ', '3RD · '][rank] + fitWord(fw)
-        ),
-        el('small', 'fitwhy', fitWhy(c.fit))
-      );
-      b.setAttribute(
-        'aria-label',
-        c.name + ', ' + ['first', 'second', 'third'][rank] + ' of three, ' + fitWord(fw).toLowerCase()
-      );
+      cr = el('div', 'cutlist');
+    /* v2.097 a wave each and one word, best first (it was a table: TEMPO 0% on a record the stretch handles without trouble) */
+    const val = c => (c.fit ? c.fit.key + c.fit.groove : 0),
+      order = C.map((c, i) => i).sort((a, b) => val(C[b]) - val(C[a]));
+    order.forEach(i => {
+      const c = C[i],
+        b = el('button', 'ksmp cutrow' + (DIG.ci === i ? ' on' : '')),
+        wd = cutWord(c.fit),
+        t = el('span', 'cutname');
+      t.append(el('b', '', c.name), el('em', 'fitw ' + { GREAT: 'g', GOOD: 'o', LOOSE: 'l' }[wd], wd));
+      const wv = el('span', 'cutwave');
+      wv.innerHTML = cutWave(c);
+      if (DIG.ci === i && smpLen() < 32) {
+        /* PLAYS: only this part */
+        const h = el('i', 'cutpart');
+        h.style.left = (smpStart() / 32) * 100 + '%';
+        h.style.width = (smpLen() / 32) * 100 + '%';
+        wv.append(h);
+      }
+      b.append(t, wv);
+      b.setAttribute('aria-label', c.name + ', ' + wd.toLowerCase() + ' fit');
       b.addEventListener('click', () => {
         ensureAudio();
         if (DIG.ci === i && S.playing) keep();
@@ -349,13 +332,37 @@ function smpTop(p) {
             redo();
           },
           'kset' + (S.smpFix ? ' on' : '')
+        ),
+        /* a file has no stash (the stash fetches its records again from the web) */
+        ...(DIG.mine
+          ? []
+          : [
+              act(
+                stashHas(DIG.id) ? '★ STASHED' : '☆ STASH',
+                () => {
+                  stashToggle();
+                  sgtSay(stashHas(DIG.id) ? 'Stashed. You find it under MY STASH in the crate list.' : 'Out of the stash.');
+                  redo();
+                },
+                'kset' + (stashHas(DIG.id) ? ' on' : '')
+              )
+            ]),
+        act(
+          'OTHER SOURCE',
+          () => {
+            S.smpPicking = false;
+            S.smpView = 'get';
+            S.smpSolo = false;
+            redo();
+          },
+          'kset'
         )
       ),
       ...(S.smpFix ? fine : []),
       rowOf(
         'playrow',
         act('✓ KEEP', keep, 'kgo'),
-        act(
+        DIG.mine ? act('📂 OTHER FILE', () => smpImport(redo), 'kset') : act(
           S.digging ? 'DIGGING…' : '💿 ANOTHER',
           async () => {
             if (S.digging) return;
@@ -372,7 +379,7 @@ function smpTop(p) {
         ),
         /* v1.493 CRATE right here too: after a dig there was no easy way to change crate (only TOOLS, OTHER SOURCE, then CRATE).
            ANOTHER stays one tap in the same crate; CRATE opens the crate list and tapping a crate digs from it straight away */
-        act('CRATE ▾', () => digCrateSheet(redo, true), 'kset'),
+        ...(DIG.mine ? [] : [act('CRATE ▾', () => digCrateSheet(redo, true), 'kset')]),
         /* v1.191 the pick page starts soloed (no band, no vocals); this button brings the band back to hear the cut in the groove, and back */
         act(
           S.smpSolo ? '🎧 SOLO' : '🎧 WITH BAND',
@@ -418,8 +425,8 @@ function smpTop(p) {
       redo();
       sgtSay(
         k === 'full'
-          ? 'The loop plays on top of the whole band. Last step: shape it with FLIPS, SOUND and RHYTHM.'
-          : 'The loop takes over that part. Last step: shape it: FLIPS has ready versions, SOUND and RHYTHM the knobs.'
+          ? 'The loop plays on top of the whole band. Last step: shape it with FLIPS. Tap a card twice to get inside it.'
+          : 'The loop takes over that part. Last step: shape it with FLIPS. Tap a card twice to get inside it.'
       );
     },
     mx = smpMix(),
@@ -446,68 +453,27 @@ function smpTop(p) {
     oo.append(rb);
     R.push(oo);
   }
-  if (dug) {
-    const go = async () => {
-        if (S.digging) return;
-        S.digging = true;
-        redo();
-        try {
-          await crateDig();
-        } finally {
-          S.digging = false;
-          redo();
-        }
-      },
-      has = stashHas(DIG.id);
-    R.push(
-      seg('digrow2' + (DIG.mine ? '' : ' crate'), [
-        DIG.mine ? ['📂 OTHER FILE', false, () => smpImport(redo)] : [S.digging ? 'DIGGING…' : '💿 ANOTHER', false, go],
-        /* v1.493 CRATE next to ANOTHER: change crate and dig from it in one tap on the crate list, without leaving this screen */
-        ...(DIG.mine ? [] : [['CRATE ▾', false, () => digCrateSheet(redo, true)]]),
-        [
-          '◂ 3 CUTS',
-          false,
-          () => {
-            S.smpPicking = true;
-            S.smpSoloWas = !!S.smpSolo;
-            S.smpSolo = true;
-            redo();
-          }
-        ],
-        /* v2.022 one home for aligning: the ALIGN tab (the whole-record sheet is a button in it) */
-        [
-          '✂ ALIGN',
-          false,
-          () => {
-            S.smpPage = 'align';
-            redo();
-          }
-        ],
-        /* v1.492 a file has no stash (the stash fetches its records again from the web) */
-        ...(DIG.mine
-          ? []
-          : [
-              [
-                /* UI audit Phase 7 (§34): a bare star said nothing — the button carries its word */
-                has ? '★ STASHED' : '☆ STASH',
-                has,
-                () => {
-                  stashToggle();
-                  sgtSay(
-                    stashHas(DIG.id) ? 'Stashed. You find it under MY STASH in the crate list.' : 'Out of the stash.'
-                  );
-                  redo();
-                }
-              ]
-            ])
-      ])
-    );
-    if (!DIG.mine)
-      R[R.length - 1].lastChild.setAttribute(
-        'aria-label',
-        has ? 'Stashed. Tap to take it out of the stash' : 'Stash this record'
-      );
-  } else R.push(seg('digrow2 own', [['↺ NEW LOOP', false, newLoop]]));
+  /* v2.097 one way to another loop: a dug record opens its 3 loops (ANOTHER, CRATE, STASH and OTHER SOURCE are there), the rest the start page. ⋯ holds the now-and-then */
+  if (smpPg() === 'tweak') return R; /* inside a card: only the card */
+  R.push(
+    rowOf(
+      'digrow2 own',
+      act(
+        '↺ NEW LOOP',
+        dug
+          ? () => {
+              S.smpPicking = true;
+              S.smpSoloWas = !!S.smpSolo;
+              S.smpSolo = true;
+              redo();
+            }
+          : newLoop,
+        'kset'
+      ),
+      act('⋯', () => smpMoreSheet(p), 'kset smpmore')
+    )
+  );
+  R[R.length - 1].lastChild.setAttribute('aria-label', 'More: align, cues, cut a vocal, save, my loops, WAV');
   if (smpPg() === 'basic') R.push(volRow());
   return R;
 }
@@ -517,51 +483,14 @@ function smpTabs(p) {
     [
       ['basic', 'LOOP'],
       ['flip', 'FLIPS'],
-      ['sound', 'SOUND'],
-      ['groove', 'RHYTHM'],
-      ['tools', 'MORE']
+      ['tweak', 'TWEAK']
     ],
-    /* ALIGN and CUES are rooms behind MORE */
-    ['align', 'cues'].includes(smpPg()) ? 'tools' : smpPg(),
+    smpPg(),
     k => {
       S.smpPage = k;
       drawKnobs(p);
     }
   );
-}
-function smpTools(p) {
-  const g = el('div', 'smptools'),
-    redo = () => drawKnobs(p),
-    a = (t, f, on) => {
-      const b = el('button', 'ksmp kset' + (on ? ' on' : ''), t);
-      b.addEventListener('click', f);
-      g.append(b);
-    };
-  /* v1.0: two groups. CHANGE THE LOOP (tuning and cutting) and KEEP THE LOOP (saving). MANGLE and CHOP PADS are gone; NEW above the wave picks another source */
-  if (SMP.mangled) cleanLoop();
-  S.smpPadOn = false;
-  const head = t => g.append(el('h4', 'toolh', t));
-  head('CHANGE THE LOOP');
-  const room = k => () => {
-    S.smpPage = k;
-    redo();
-  };
-  if (smpAlignOk()) a('✂ ALIGN', room('align'));
-  if (smpCuesOk()) a('CUES', room('cues'));
-  a('CUT A VOCAL', () => vcutSheet());
-  if (DIG && SMP.from === 'rec') {
-    a('↺ OTHER SOURCE', () => {
-      S.smpView = 'get';
-      S.smpSolo = false;
-      S.smpPage = 'basic';
-      redo();
-    });
-  }
-  head('KEEP THE LOOP');
-  a('SAVE LOOP', () => loopNameSheet(redo));
-  a('MY LOOPS', () => loopSheet(redo));
-  a('⬇ WAV', () => smpWav());
-  return g;
 }
 
 /* v0.232 TEMPO comes first: 8 tempos from slow boogie to peak-time house. Packs keep your tempo once you picked one */

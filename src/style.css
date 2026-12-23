@@ -11757,3 +11757,177 @@ body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !importa
 #wknobs .digrow:has(+ .cratewall) .kdig {
   flex: 1 1 auto !important;
 }
+
+/* SAMPLE IT, three tabs (v2.097): the loops as waves, the inside of a card */
+#wknobs .cutlist {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+#wknobs .cutrow {
+  flex: 1 1 0;
+  min-height: 44px;
+  max-height: 110px;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 6px 10px;
+  text-align: left;
+}
+#wknobs .cutname {
+  flex: 0 0 78px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+#wknobs .cutname b {
+  font-size: 14px;
+}
+#wknobs .cutname em {
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+}
+#wknobs .cutwave {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  color: #8d7f86;
+}
+#wknobs .cutrow.on .cutwave {
+  color: #f3e6d0;
+}
+#wknobs .cutwave svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#wknobs .cutpart {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  background: rgba(233, 185, 73, 0.16);
+}
+#wknobs .srow2.own {
+  display: flex;
+  gap: 6px;
+}
+#wknobs .srow2.own button {
+  flex: 1;
+}
+#wknobs .srow2.own button.smpmore {
+  flex: 0 0 64px;
+  font-size: 18px !important;
+}
+#wknobs .smptweak {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#wknobs .srow2.tweakhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+#wknobs .tweakhead b {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.05;
+  color: var(--gold);
+  letter-spacing: 0.03em;
+}
+#wknobs .tweakhead button {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 0 10px;
+  font-size: 13px !important;
+}
+#wknobs .cellgrid {
+  display: grid;
+  gap: 4px;
+}
+#wknobs .cell {
+  height: 38px;
+  min-height: 0;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 7px;
+  background: linear-gradient(to top, rgba(141, 127, 134, 0.42) var(--h), transparent var(--h));
+}
+#wknobs .cell.bar {
+  border-left: 3px solid #e2782f;
+}
+#wknobs .cell.off {
+  opacity: 0.55;
+}
+#wknobs .cell.on {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+#wknobs .cellhint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--dim);
+}
+#wknobs .srow2.cellpick {
+  flex: none;
+  height: 40px;
+}
+#wknobs .cellpick button {
+  position: relative;
+}
+#wknobs .cellpick button.fits::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+#wknobs .kgrid.smpk {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 5px;
+}
+#wknobs .smpk .knob {
+  padding: 6px 1px;
+}
+#wknobs .srow2 button.faint {
+  opacity: 0.45;
+}
+#wknobs .fliprow button {
+  padding: 0 4px;
+}
+#wknobs .srow2.own button {
+  min-height: 34px !important;
+  height: 34px;
+}
+#wknobs .cellgrid.tight {
+  gap: 2px;
+}
+#wknobs .cellgrid.tight .cell {
+  font-size: 13px;
+}
+@media (max-height: 680px) {
+  #wknobs .cellhint {
+    display: none;
+  }
+  #wknobs .cell,
+  #wknobs .srow2.cellpick {
+    height: 34px;
+  }
+  #wknobs .tweakhead button,
+  #wknobs .smpk + .fliprow button {
+    min-height: 34px !important;
+  }
+}
