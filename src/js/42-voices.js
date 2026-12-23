@@ -1034,52 +1034,42 @@ function clavPhaser() {
   M.clavPh = inp;
   return inp;
 }
-/* SHARP THREE (2026-12-23, docs/handoffs/sharp-three.md): FUNK CLAV had 25 % and CLAV PHASE 20 % of itself at 2-5 kHz: driven 3.2x into the
-   valve curve, the wah up to 2.6 kHz, and the phase one with no filter at all. Now FUNK CLAV sits halfway (Wim, blind: "In between. Original
-   too shrill" after a 1.4x drive and a 1.9 kHz wah): 1.7x, the wah at 2.05 kHz, the dry clav without its top fizz; and CLAV PHASE gets a resonant filter that opens on the note (Wim the same evening: "still too much overdrive",
-   "a dash of resonance on their filters"): 13 % and 9 %. CLAVHK_OLD = as it was */
-let CLAVHK_OLD = false;
+/* FUNK CLAV and CLAV PHASE (SHARP THREE, 2026-12-23, docs/handoffs/sharp-three.md): a plucked string with a pickup comb, warmed by a valve curve,
+   then a filter: FUNK CLAV an auto-wah over a little dry clav, CLAV PHASE a resonant low-pass that opens on the note. Wim judged both blind:
+   the old ones (3.2x drive, the wah to 2.6 kHz, no filter on the phase one) "too shrill", a first soft pair too far: these are halfway */
 function clavHookNote(t, m, len, vel, phase) {
-  const old = CLAVHK_OLD,
-    fr = mtof(m),
-    s = ctx.createBufferSource();
-  s.buffer = ks(m, 0.95, 0.994, 1.2);
-  const g = G(0),
+  const fr = mtof(m),
+    s = ctx.createBufferSource(),
+    g = G(0),
     dl = ctx.createDelay(0.02),
     cm = G(-0.65),
     sum = G(1),
-    hp = BQ('highpass', 160, 0.7);
+    sh = ctx.createWaveShaper(),
+    post = G(phase ? 0.39 : 0.54); /* level matched to the other hooks */
+  s.buffer = ks(m, 0.95, 0.994, 1.2);
   dl.delayTime.value = (1 / fr) * 0.14;
   s.connect(sum);
   s.connect(dl).connect(cm).connect(sum);
-  /* not clean (Wim): the clav goes through a valve curve, like a clav through an amp */
-  const pre = G(old ? 3.2 : phase ? 1.4 : 1.7),
-    sh = ctx.createWaveShaper(),
-    post = G(old ? 0.31 : phase ? 0.45 : 0.54) /* level matched to the other hooks */;
   sh.curve = gtrCurve('tube');
-  const amp = n => n.connect(pre).connect(sh).connect(post),
-    wah = n => {
-      const w = BQ('bandpass', 600, 3.2),
-        dry = G(old ? 0.35 : 0.45),
-        mix = G(1);
-      w.frequency.setValueAtTime(450, t);
-      w.frequency.exponentialRampToValueAtTime(old ? 2600 : 2050, t + 0.05);
-      w.frequency.setTargetAtTime(old ? 800 : 750, t + 0.06, 0.12);
-      n.connect(w).connect(mix);
-      (old ? n : n.connect(BQ('lowpass', 2600, 0.7))).connect(dry).connect(mix);
-      return mix;
-    };
-  let n = sum.connect(hp);
-  if (old) n = amp(phase ? n : wah(n));
-  else {
-    n = amp(n); /* the filter after the amp: what it closes stays closed */
-    if (!phase) n = wah(n);
-    else {
-      const l = BQ('lowpass', 600, 3);
-      l.frequency.setValueAtTime(Math.min(4200, Math.max(1400, fr * 7)), t);
-      l.frequency.setTargetAtTime(Math.min(2600, Math.max(800, fr * 3.5)), t + 0.01, 0.07);
-      n = n.connect(l);
-    }
+  let n = sum
+    .connect(BQ('highpass', 160, 0.7))
+    .connect(G(phase ? 1.9 : 1.7))
+    .connect(sh)
+    .connect(post);
+  if (phase) {
+    const l = BQ('lowpass', 600, 2.4);
+    l.frequency.setValueAtTime(Math.min(5600, Math.max(1400, fr * 9)), t);
+    l.frequency.setTargetAtTime(Math.min(3800, Math.max(800, fr * 5.5)), t + 0.01, 0.07);
+    n = n.connect(l);
+  } else {
+    const w = BQ('bandpass', 600, 3.2),
+      mix = G(1);
+    w.frequency.setValueAtTime(450, t);
+    w.frequency.exponentialRampToValueAtTime(2050, t + 0.05);
+    w.frequency.setTargetAtTime(750, t + 0.06, 0.12);
+    n.connect(w).connect(mix);
+    n.connect(BQ('lowpass', 2600, 0.7)).connect(G(0.45)).connect(mix);
+    n = mix;
   }
   n.connect(g).connect(phase ? clavPhaser() : M.lead);
   g.gain.setValueAtTime(vel * 0.55, t);

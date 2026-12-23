@@ -1402,19 +1402,10 @@ function harpNote(t, m, vel, secs) {
 }
 /* PIZZICATO. SHARP THREE (2026-12-23, Wim: yes to PIZZ, FUNK CLAV and CLAV PHASE; docs/handoffs/sharp-three.md): 40 % of it sat at
    2-5 kHz (harp, spiccato, marimba: 0-4 %), because the pluck was a noise burst through one fixed 3.5 kHz filter whatever the note. Now the
-   filter belongs to the string: it opens on the pluck and falls to 3.5x the note, and a short wooden body sounds the pitch: 9 %.
-   PIZZ_OLD = as it was */
-let PIZZ_OLD = false;
-function pluckNote(t, m, bright, loss, secs, vel) {
+   filter belongs to the string: it opens on the pluck and falls to 3.5x the note, and a short wooden body sounds the pitch: 11 %. Wim picked it blind */
+function pluckNote(t, m, loss, secs, vel) {
   if (PLAN_ONLY()) return;
   const s = ctx.createBufferSource();
-  if (PIZZ_OLD) {
-    s.buffer = ks(m, bright, loss, secs);
-    s.connect(BQ('lowpass', 3500, 0.6)).connect(G(vel)).connect(M.hstr);
-    s.start(t);
-    s.stop(t + secs);
-    return;
-  }
   const fr = mtof(m),
     top = Math.max(900, Math.min(2800, fr * 3.5)),
     lp = BQ('lowpass', top, 0.6),

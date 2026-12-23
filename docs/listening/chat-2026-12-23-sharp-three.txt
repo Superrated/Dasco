@@ -7,3 +7,11 @@ TEST 2  FUNK CLAV, fresh groove f175: A = as it was, B = drive 1.4x, wah to 1.9 
   his words: "In between. Original too shrill".
   -> shipped halfway, by measurement (share at 2-5 kHz, four grooves: was 28 %, the version he heard 14 %, now 19 %): drive 1.7x, wah to 2.05 kHz,
   dry path to 2.6 kHz. Sent back to him as a clip, not a test.
+
+TEST 3  CLAV PHASE, fresh groove f135: A = as it was, B = drive 1.4x and a resonant filter
+  his words: "In between".
+  -> shipped halfway, by measurement (share at 2-5 kHz, four grooves: was 29 %, B 16 %, now 23 %): drive 1.9x, the filter opens to 9x the note and
+  settles at 5.5x (Q 2.4).
+
+  What the three say together: he wants the shrill edge off, not the bite. A first try that halves the 2-5 kHz share of a bright, driven sound goes
+  too far; about a quarter to a third off is his middle.

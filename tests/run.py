@@ -3156,9 +3156,9 @@ async def string_stabs_use_the_strings_channel(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
-async def sharp_three_switch_and_sound(b, url):
-    """SHARP THREE: PIZZICATO, FUNK CLAV and CLAV PHASE keep less of themselves at 2-5 kHz than before, and are not silent; the items pin their
-    sound on both sides and leave no flag behind."""
+async def sharp_three_stay_soft(b, url):
+    """SHARP THREE: PIZZICATO, FUNK CLAV and CLAV PHASE sound, and keep their share at 2-5 kHz where Wim's
+    ear put it (blind, in the chat): well under the old ones (the same notes gave 33, 32 and 41 %)."""
     pg = await page(b, url)
     r = await pg.evaluate("""async()=>{ensureAudio();const live=ctx,mk=async f=>{const O=new OfflineAudioContext(1,48000*2.4,48000),L=M.lead,H=M.hstr,P=M.clavPh;let d;
         try{ctx=O;ksCache.clear();M.clavPh=null;M.lead=M.hstr=O.createGain();M.lead.connect(O.destination);[57,64,69,76,81].forEach((m,i)=>f(0.05+i*0.45,m));
@@ -3166,13 +3166,11 @@ async def sharp_three_switch_and_sound(b, url):
         const n=4096;let hot=0,all=0;for(let at=0;at+n<=d.length;at+=n)for(let k=6;k<700;k+=3){let re=0,im=0;const w=2*Math.PI*k/n;for(let i=0;i<n;i+=2){const h=d[at+i]*(0.5-0.5*Math.cos(2*Math.PI*i/n));re+=h*Math.cos(w*i);im-=h*Math.sin(w*i)}
           const e=re*re+im*im;all+=e;if(k*48000/n>=2000&&k*48000/n<5000)hot+=e}
         return [Math.round(100*hot/all),all>1]};
-      const S3={pizz:(t,m)=>pluckNote(t,m,.55,.985,.45,.12),funk:(t,m)=>clavHookNote(t,m,.25,.9,false),phase:(t,m)=>clavHookNote(t,m,.25,.9,true)},o={};
-      for(const k in S3){PIZZ_OLD=CLAVHK_OLD=true;const a=await mk(S3[k]);PIZZ_OLD=CLAVHK_OLD=false;o[k]=[a,await mk(S3[k])]}
-      TN={i:0,side:1,lineIx:0,cur:null,say:''};o.pins=[];for(const id of ['sharp-pizz-f160','sharp-funkclav-f175','sharp-clavphase-f135']){const x=TODAY.find(q=>q.id===id);TN.cur=null;tnSetup(x);tnApply(x,1);o.pins.push([sndId(x.pin[0])===x.pin[1],PIZZ_OLD,CLAVHK_OLD].join());tnResetAB()}
-      o.back=[PIZZ_OLD,CLAVHK_OLD].join();return o}""")
-    for k in ('pizz', 'funk', 'phase'):
-        check(r[k][1][0] < r[k][0][0] * 0.75 and r[k][0][1] and r[k][1][1], f"{k} [share 2-5 kHz, sounds] before / now: {r[k]}")
-    check(r['pins'] == ['true,true,false', 'true,false,true', 'true,false,true'] and r['back'] == 'false,false', f"items: {r}")
+      const S3={pizz:(t,m)=>pluckNote(t,m,.985,.45,.12),funk:(t,m)=>clavHookNote(t,m,.25,.9,false),phase:(t,m)=>clavHookNote(t,m,.25,.9,true)},o={};
+      for(const k in S3){o[k]=await mk(S3[k])}
+      return o}""")
+    for k, top in (('pizz', 15), ('funk', 24), ('phase', 36)):
+        check(r[k][1] and r[k][0] <= top, f"{k} [share 2-5 kHz, sounds]: {r[k]}, at most {top}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

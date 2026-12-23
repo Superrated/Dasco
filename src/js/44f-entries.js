@@ -285,15 +285,15 @@ Object.assign(SND, {
     rig: {
     reg: 0.5,
     a: 0.14,
-    stab: (t, ci, n, g) => n.forEach((m, i) => pluckNote(t + i * 0.006, m, 0.55, 0.985, 0.45, 0.09 * g)),
-    line: (t, m, len, g) => pluckNote(t, m, 0.55, 0.985, 0.45, 0.12 * g),
+    stab: (t, ci, n, g) => n.forEach((m, i) => pluckNote(t + i * 0.006, m, 0.985, 0.45, 0.09 * g)),
+    line: (t, m, len, g) => pluckNote(t, m, 0.985, 0.45, 0.12 * g),
     swell: (t, ci, secs, g) => {
       const n = strSwellNotes(ci),
         st = Math.max(0.09, sd()),
         k = Math.max(2, Math.round(secs / st));
       for (let i = 0; i < k; i++)
         n.forEach((m, j) =>
-          pluckNote(t + i * st + j * 0.004, m + 12, 0.5, 0.985, 0.3, 0.05 * g * (0.35 + (0.65 * i) / (k - 1)))
+          pluckNote(t + i * st + j * 0.004, m + 12, 0.985, 0.3, 0.05 * g * (0.35 + (0.65 * i) / (k - 1)))
         );
     }
   } /* v1.0: the four special sounds are themselves in every move. g = level. swell(t, ci, secs, g): pizzicato and glass repeat and grow, the harp rolls up and back down */,

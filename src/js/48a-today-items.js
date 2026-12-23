@@ -2742,40 +2742,6 @@ const TODAY = [
     sides: [true, false],
     grv: 'f159'
   },
-  /* SHARP THREE (2026-12-23, docs/handoffs/sharp-three.md): the three sharpest sounds that are not FM; judged in the chat, one at a time */
-  {
-    id: 'sharp-pizz-f160',
-    g: 'SOUND · TOP END',
-    t: 'PIZZICATO · ROUNDER PLUCK',
-    q: 'A fresh groove, the same notes and loudness on both sides. One side has a rounder pluck with some wood in it. Which one sounds better?',
-    kind: 'touch',
-    only: 'pizz',
-    pin: ['hstr', 'pizz'],
-    sides: [true, false],
-    grv: 'f160'
-  },
-  {
-    id: 'sharp-funkclav-f175',
-    g: 'SOUND · TOP END',
-    t: 'FUNK CLAV · CLEANER',
-    q: 'A fresh groove, the same notes and loudness on both sides. On one side the clav is driven less and its wah stays lower. Which one sounds better?',
-    kind: 'touch',
-    only: 'clavhk',
-    pin: ['lead', 'dxclav'],
-    sides: [true, false],
-    grv: 'f175'
-  },
-  {
-    id: 'sharp-clavphase-f135',
-    g: 'SOUND · TOP END',
-    t: 'CLAV PHASE · A FILTER INSTEAD OF DRIVE',
-    q: 'A fresh groove, the same notes and loudness on both sides. On one side the clav is driven less and a resonant filter opens on every note. Which one sounds better?',
-    kind: 'touch',
-    only: 'clavhk',
-    pin: ['lead', 'dxclav3'],
-    sides: [true, false],
-    grv: 'f135'
-  },
   /* GRAMMAR HOOKS DEALT (2026-12-21, Wim: "Do both. Add 50 hooks." / "in all genres"): 50 grammar cards joined HOOK_LIB
      and deal in every world about one hook pick in four (21d-hook-gram-live.js, GRAM_DEAL_OFF). Each item: one of the
      new library cards (it fills itself, fill: 1) vs the groove's own dealt hook, fresh f146 f128 f127 f93. */
@@ -3522,9 +3488,6 @@ const TODAY_KEEP = [
   'ksub-f172-live',
   'bwgt-f173-italo',
   'bwgt-f159-french' /* SOUND TEN 1, 2 (2026-12-23, parked): f172 f173 f159 */,
-  'sharp-pizz-f160',
-  'sharp-funkclav-f175',
-  'sharp-clavphase-f135' /* SHARP THREE (2026-12-23): f160 f175 f135 */,
   'gramdeal-f146-italo',
   'gramdeal-f128-italo',
   'gramdeal-f127-live',
@@ -3558,10 +3521,6 @@ const TODAY_KEEP = [
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
    by adding it here. */
 const TODAY_NOW = [
-  /* SHARP THREE (2026-12-23), judged in the chat */
-  'sharp-pizz-f160',
-  'sharp-funkclav-f175',
-  'sharp-clavphase-f135',
   /* CLEARED (Wim, 2026-12-19 11:43: "Please clear today list"): every item is parked after the v1.962 export
      (docs/listening/today-2026-12-19-v1.962-shape-cards.txt, 95/97 rated; shape-f67-live and seat-lick-f4-live left
      unrated). Definitions, flags, ratings and tests stay; add an id here to bring an item back. */
