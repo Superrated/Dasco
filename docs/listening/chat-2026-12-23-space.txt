@@ -27,3 +27,9 @@ TEST 5  HOUSE, fresh groove f132 (modern pack, D dorian, NUDISCO kit, ride disco
   Then: "Maybe a different sound instead of a guitar for house?"
   -> the material, not the space: a nu-disco kit and beat, light pump, i7sus-IV9-IV13 chords. Next: test 6, two housier directions (909, pump 0.62,
   minor with a minor home chord, a short saw stab in the guitar's seat). Prototype only, nothing in the app.
+
+TEST 6  HOUSE, two directions, open (not blind): A = piano house (Fm9 / Bbm9, offbeat bass, string stabs, no hook sounding), B = darker (Am9 / Fmaj9,
+  organ, filtered hook, string trill). Both 909, pump 0.62, a saw stab in the guitar's seat.
+  A: "better but too boring". B: "also better but too clean as well".
+  -> keep: minor home, pump, the synth seat (no complaint). Missing: dirt (both) and events (A). Test 7 = the same two with SP12 kit, tape grit 0.85,
+  more drive per part and drum crush, swing 56 %, the music filter opening over 4 bars, a half-bar kick drop before the drop, A's hook entering there.
