@@ -1,0 +1,7 @@
+LISTENING IN THE CHAT, 2026-12-23 (Wim), blind MP3 pairs, 8 bars, rendered with tools/metrics/chat-listen/render.py, v2.104
+
+TEST 1  hookair-f169-live   picked NO PAUSE, "a bit". His words: "There is too little space in both of them".
+  Why the paused side had no space either (notes counted from the render): the hook left bars 2 and 4 to its first two notes, and the strings
+  went into exactly those bars (7 and 10 notes, against 0-5 without the pause): the strings card and synAnswer's echo (50c-synergy.js), which
+  answers every hook gap of six 16ths. Guitar (5-7 strums) and chords (4 stabs) play the same rhythm in every bar on both sides.
+  So the item compared WHO fills the gap, not air against no air. Not a verdict against CALL, AIR, RESPONSE yet.
