@@ -16,7 +16,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 (5) listening tests also ask "did it spark an idea?", not only "which side is more record-like". **No performance pads.**
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
-## Now (main v1.969, beta v2.074)
+## Now (main v1.969, beta v2.075)
 
 Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everything below. Direction: `docs/plan-of-attack.md`
 (from "sometimes cool" to "consistently awesome"; the BUILD groove is the song's max moment), `docs/master-plan.md`,
@@ -79,8 +79,9 @@ Main publishes in batches; **beta** (/beta/, `build.py --beta`) carries everythi
   hooks, THICK turns the layer partner, a dial that can do nothing on a sound is hidden. At rest every hook and strings voice is
   sample-identical to v2.069. SAVE MY SOUND dropped (Wim). CORE test `hook_and_answer_sound_dials`. v2.071: bass and chords too (left = the
   channel closes, sub included via `M.subDec`; right = the engine rings, `bsDec` / `kyDec`; page-played pianos only close); LENGTH beside it on MAIN.
-- **WRITERS: ONE TOP, BARS, ARROWS** (2026-12-23, beta v2.074, Wim): every writer = one row (LOAD CARD / MY CARDS / WRITE / SOUND), picture, BARS 1 2 4
-  (● PLAY IN beside it), ‹ readout ›, keys. Sgt. Groove's row hides there unless he asks something. `O.rep` (1 / 2) = the short pattern: notes stay
+- **WRITERS: ONE TOP, BARS, ARROWS** (2026-12-23, beta v2.074, Wim): every writer = one row (LOAD CARD / MY CARDS / WRITE / SOUND), picture, then ONE
+  row (v2.075): ‹ BAR n STEP n › · n BARS (tap: 4, 2, 1) · ● PLAY IN, then the keys. The long readout is only `title` now (`kpSay`).
+  Exceptions: arps (designer) and scale-note hook cards (`MINE_WS`, the old grid with its own ◀ ▶ and BARS). Sgt. Groove's row hides there unless he asks something. `O.rep` (1 / 2) = the short pattern: notes stay
   written out over 4 bars, `kpTile` copies after each edit, `KP_FULL` brings hidden bars back on 4; the full grid turns it into `O.bars` and back.
   STEP ▸ and the empty RESTs are gone. CORE tests `writers_share_bars_and_arrows`, `writer_keys_all_visible`.
 - **ROOM FOR THE NOTES** (2026-12-23, beta v2.072, Wim): the tweak page is head (🎲 ANOTHER, SOUND ▾) / tabs / roll / that tab's chips / knobs.

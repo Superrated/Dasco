@@ -281,19 +281,15 @@ function kpSetBars(p, O, K, W, n) {
   mineSheet(p, 'write');
   toast(n === 4 ? 'Four bars: every bar its own.' : n === 1 ? 'One bar, round and round.' : 'Two bars, round and round.', 'keys');
 }
-/* THE SAME TWO ROWS IN EVERY WRITER: BARS 1 2 4 (● PLAY IN beside it where the part has one), then ‹ readout › */
-function kpBarsRow(p, O, K, W, extra) {
-  const r = el('div', 'kpbars');
-  r.append(el('span', 'kpbarslab', 'BARS'));
-  [1, 2, 4].forEach(n => {
-    const x = btn(String(n), () => kpSetBars(p, O, K, W, n));
-    if ((O.rep || 4) === n) x.classList.add('on');
-    r.append(x);
-  });
-  if (extra) r.append(extra);
-  return r;
+/* ONE ROW IN EVERY WRITER (2026-12-23, Wim: "bars can just be its own button ... too much info"): ‹ · BAR n STEP n · › · n BARS
+   (a tap steps 4, 2, 1) · ● PLAY IN where the part has one. The long state line is only the readout's title now: the picture and
+   the keys show the same things */
+function kpSay(read, K, more) {
+  read.textContent = '';
+  read.append(el('b', '', 'BAR ' + (K.bar + 1)), ' ', el('span', '', 'STEP ' + (K.pos + 1)));
+  read.title = more || '';
 }
-function kpNavRow(O, K, read, moved, before) {
+function kpNavRow(p, O, K, W, read, moved, before, live) {
   const r = el('div', 'kpnavrow'),
     walk = d => {
       if (before) before();
@@ -305,10 +301,15 @@ function kpNavRow(O, K, read, moved, before) {
       moved(K.bar !== b0);
     },
     l = btn('‹', () => walk(-1)),
-    x = btn('›', () => walk(1));
+    x = btn('›', () => walk(1)),
+    n = O.rep || 4,
+    bars = btn(n === 1 ? '1 BAR' : n + ' BARS', () => kpSetBars(p, O, K, W, n === 4 ? 2 : n === 2 ? 1 : 4));
   l.classList.add('kpwalk');
   x.classList.add('kpwalk');
-  r.append(l, read, x);
+  bars.classList.add('kpbarsb');
+  if (n < 4) bars.classList.add('on');
+  r.append(l, read, x, bars);
+  if (live) r.append(live);
   return r;
 }
 /* the bars that only repeat stand back in the picture */
@@ -980,7 +981,7 @@ function keypadWrite(b, p, O, W) {
     /* pattern editor review fix 1: playing with PLAY IN off, the keys only sound — the readout says so
        (a tap that writes nothing must not look like a bug) and the keys wear a thin outline */
     if (S.playing && S.kpLive !== p) {
-      read.textContent = 'PLAYING · KEYS ONLY SOUND · ● PLAY IN TO RECORD';
+      kpSay(read, K, 'PLAYING · KEYS ONLY SOUND · ● PLAY IN TO RECORD');
       keys.classList.add('along');
       drawPic();
       return;
@@ -1013,7 +1014,9 @@ function keypadWrite(b, p, O, W) {
        number (beat.16th within the bar) said the same step again in a notation that reads as a
        second bar·step pair, so the line looked like three positions arguing. All four keypad
        writers share this readout shape; none carries the extra number anymore. */
-    read.textContent =
+    kpSay(
+      read,
+      K,
       'BAR ' +
       (K.bar + 1) +
       ' · STEP ' +
@@ -1045,7 +1048,8 @@ function keypadWrite(b, p, O, W) {
               .filter(([k]) => vlGhostWant(p)[k])
               .map(([, l]) => l)
               .join(' · ') || 'NONE')
-        : '');
+        : '')
+    );
     drawPic();
   };
   /* ---- sound picker ----
@@ -1954,10 +1958,9 @@ function keypadWrite(b, p, O, W) {
      shorter than the sheet was — the row is the compaction that pays for it).
      On a short phone (<=700px) the slim row and its legend move under TOOLS:
      they are per-note tools, and the keys need the room (see toolsSheet). */
-  const barsRow = kpBarsRow(p, O, K, W, kpLiveRef),
-    navRow = kpNavRow(O, K, read, ch => (ch ? redraw() : kpLight()));
+  const navRow = kpNavRow(p, O, K, W, read, ch => (ch ? redraw() : kpLight()), null, kpLiveRef);
   const KP_SMALL = window.innerHeight <= 700;
-  b.append(pic, barsRow, navRow, keys, ...(KP_SMALL ? [] : [kpleg, slimRow]), acts);
+  b.append(pic, navRow, keys, ...(KP_SMALL ? [] : [kpleg, slimRow]), acts);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
@@ -2181,12 +2184,15 @@ function drumKeypadWrite(b, p, O, W) {
   });
   const read = el('p', 'minehint kpread');
   const drawRead = () => {
-    read.textContent =
+    kpSay(
+      read,
+      K,
       'BAR ' +
       (K.bar + 1) +
       ' · STEP ' +
       (K.pos + 1) +
-      ' — TAP PICTURE = JUMP · TAP = ACCENT, THEN SOFTER, THEN OFF · 2 AT ONCE = 1 STEP';
+      ' — TAP PICTURE = JUMP · TAP = ACCENT, THEN SOFTER, THEN OFF · 2 AT ONCE = 1 STEP'
+    );
   };
   /* ---- the top bar stays + cursor walk (v1.865, Wim's editor review:
      "No play pause button" — you wrote drums deaf; and "you cannot get
@@ -2203,10 +2209,11 @@ function drumKeypadWrite(b, p, O, W) {
      survive; see the acts row.) The tick below walks the playhead
      through the picture while the groove plays. Phase 6: in the layer
      page now — no sheet to push under the top bar. */
-  const barsRow = kpBarsRow(p, O, K, W),
-    nav = kpNavRow(
+  const nav = kpNavRow(
+      p,
       O,
       K,
+      W,
       read,
       ch => {
         if (ch) redraw();
@@ -2580,7 +2587,7 @@ function drumKeypadWrite(b, p, O, W) {
     });
     gb.classList.add('kpgridbtn');
     jobs.append(gb);
-    b.append(pic, barsRow, nav, jobs, keys, ...(window.innerHeight <= 700 ? [] : [everyRow]), acts);
+    b.append(pic, nav, jobs, keys, ...(window.innerHeight <= 700 ? [] : [everyRow]), acts);
     kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
     requestAnimationFrame(drawPic);
     drawRead();
@@ -2924,12 +2931,15 @@ function strokeKeypadWrite(b, p, O, W) {
   });
   const read = el('p', 'minehint kpread');
   const drawRead = () => {
-    read.textContent =
+    kpSay(
+      read,
+      K,
       'BAR ' +
       (K.bar + 1) +
       ' · STEP ' +
       (K.pos + 1) +
-      ' — TAP A STROKE';
+      ' — TAP A STROKE'
+    );
   };
   /* ---- sound picker ----
      v1.866 (the keypad family port): the drum writer's list, not the blind
@@ -3142,14 +3152,14 @@ function strokeKeypadWrite(b, p, O, W) {
       ),
     done: () => kpDone(p, O)
   };
-  const navRow = kpNavRow(O, K, read, ch => {
+  const navRow = kpNavRow(p, O, K, W, read, ch => {
     if (ch) redraw();
     else {
       drawPic();
       drawRead();
     }
   });
-  b.append(pic, kpBarsRow(p, O, K, W), navRow, jobs, tools, keys, acts);
+  b.append(pic, navRow, jobs, tools, keys, acts);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
@@ -3381,14 +3391,17 @@ function chordKeypadWrite(b, p, O, W) {
     } catch (x) {
       quiet(x);
     }
-    read.textContent =
+    kpSay(
+      read,
+      K,
       'BAR ' +
       (K.bar + 1) +
       ' · STEP ' +
       (K.pos + 1) +
       ' — ' +
       ch +
-      ' · TAP A STAB, ▸ HOLD MAKES IT LONGER';
+      ' · TAP A STAB, ▸ HOLD MAKES IT LONGER'
+    );
   };
   /* ---- sound: Phase 6 — the blind ‹ › stepper is gone; the picker is the page
      head's normal SOUND ▾ in its fixed spot, every option named ---- */
@@ -3608,14 +3621,14 @@ function chordKeypadWrite(b, p, O, W) {
       ),
     done: () => kpDone(p, O)
   };
-  const navRow = kpNavRow(O, K, read, ch => {
+  const navRow = kpNavRow(p, O, K, W, read, ch => {
     if (ch) redraw();
     else {
       drawPic();
       drawRead();
     }
   });
-  b.append(pic, kpBarsRow(p, O, K, W), navRow, jobs, tools, keys, acts);
+  b.append(pic, navRow, jobs, tools, keys, acts);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   drawRead();

@@ -15,7 +15,7 @@ Each test is announced ("run <name>") before it starts and gets at most TEST_TIM
 (DASCO_TEST_TIMEOUT env, default 180): a test that stalls fails by name as a TIMEOUT and the
 suite moves on, instead of the whole run hanging in silence on one stuck test.
 """
-import asyncio, base64, functools, json, http.server, os, socketserver, struct, subprocess, sys, threading, time
+import asyncio, base64, functools, json, http.server, os, re, socketserver, struct, subprocess, sys, threading, time
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -403,7 +403,7 @@ async def writer_keys_all_visible(b, url):
     for vw, vh in ((360, 702), (360, 640), (390, 844)):
         pg = await page(b, url, vw, vh)
         r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),bad=[];ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
-          for(const q of ['drums','bass','keys','chank','lead','hstr']){goStep(WALK.indexOf(q));S.wTweak=true;refreshWalk();
+          for(const q of ['drums','bass','keys','chank','lead','hstr']){goStep(WALK.indexOf(q));if(q==='lead'){S.hookKind='riff';mineStart('lead',false);closeSheet();await w(150)}/* a fixed hook: a scale-note card or an arp opens its own writer */S.wTweak=true;refreshWalk();
             const E=()=>document.querySelector('#wedit'),rdy=()=>E().getBoundingClientRect().height>1&&!E().disabled&&/WRITE/.test(E().textContent);for(let k=0;k<30&&!rdy();k++)await w(100);E().click();for(let k=0;k<40&&!document.querySelector('.minepage .kpkeys');k++)await w(100);
             const m=document.querySelector('.minepage');if(!m||!m.querySelector('.kpkeys')){bad.push(q+': no writer');continue}await w(150);
             const B=document.querySelector('#wknobs').getBoundingClientRect().bottom;
@@ -416,32 +416,32 @@ async def writer_keys_all_visible(b, url):
 @test
 async def writers_share_bars_and_arrows(b, url):
     """Wim, 2026-12-23: "make sure there is a left and right button in every writer, and they are consistent" and "an easy way to
-    switch pattern length between 1 2 and 4 bars". Every writer: one row on top, no Sgt. Groove row, BARS 1 2 4, then ‹ readout ›.
+    switch pattern length between 1 2 and 4 bars". Every writer: one row on top, no Sgt. Groove row, then one row: ‹ BAR n STEP n ›, one n BARS button, PLAY IN.
     A short pattern repeats bar 1 (2) over all four bars after every edit, the cursor loops inside it, 4 brings the old bars back,
     the length survives the full grid and saving."""
     pg = await page(b, url, 360, 702)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out={};ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
-      const vis=x=>x&&x.getBoundingClientRect().height>1,Q=q=>document.querySelector('.minepage '+q),bars=n=>[...document.querySelectorAll('.kpbars button')].find(x=>x.textContent===String(n)),rows=O=>O.rows?Object.values(O.rows):[O.ev],
+      const vis=x=>x&&x.getBoundingClientRect().height>1,Q=q=>document.querySelector('.minepage '+q),lab=()=>document.querySelector('.kpbarsb').textContent,bars=n=>({click:()=>{for(let k=0;k<3&&parseInt(lab())!==n;k++)document.querySelector('.kpbarsb').click()}}),rows=O=>O.rows?Object.values(O.rows):[O.ev],
         steps=O=>rows(O).map(a=>a.map(e=>e[0]).sort((x,y)=>x-y).join()).join('|'),rep=(O,n)=>rows(O).every(a=>{const L=n*16,own=a.filter(e=>e[0]<L).map(e=>e[0]);return a.length===own.length*(4/n)&&own.every(s=>{for(let k=0;k<64;k+=L)if(!a.some(e=>e[0]===s+k))return false;return true})});
-      for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){const o=out[q]={};goStep(WALK.indexOf(q));S.wTweak=true;refreshWalk();
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){const o=out[q]={};goStep(WALK.indexOf(q));if(q==='lead'){S.hookKind='riff';mineStart('lead',false);closeSheet();await w(150)}/* a fixed hook: a scale-note card or an arp opens its own writer */S.wTweak=true;refreshWalk();
         const E=()=>document.querySelector('#wedit'),rdy=()=>E().getBoundingClientRect().height>1&&!E().disabled&&/WRITE/.test(E().textContent);for(let k=0;k<30&&!rdy();k++)await w(100);o.write=rdy();E().click();for(let k=0;k<40&&!Q('.kpkeys');k++)await w(100);
         stop();mineSheet(q,'write');await w(80);const O=()=>MINE_W[q].get();
         if(!mineNotes(O())){Q('.kpkeys button').click();await w(60)}
         o.sgt=vis(document.querySelector('#wsgtrow'));o.head=document.querySelectorAll('.kwhead .ktabs button').length+':'+vis([...document.querySelectorAll('.kwhead>button')].pop());
-        const nv=Q('.kpnavrow');o.nav=[nv.firstElementChild.textContent,nv.lastElementChild.textContent,Math.round(nv.firstElementChild.getBoundingClientRect().width),Math.round(nv.lastElementChild.getBoundingClientRect().width)].join();
-        o.order=[...document.querySelectorAll('.minepage>*')].map(x=>x.classList[0]).slice(0,4).join();
-        const four=steps(O());bars(1).click();await w(80);o.one=rep(O(),1);o.on1=bars(1).classList.contains('on');
-        S.kp.bar=0;S.kp.pos=0;mineSheet(q,'write');await w(40);Q('.kpnavrow').firstElementChild.click();await w(40);o.wrap=S.kp.bar*16+S.kp.pos;Q('.kpnavrow').lastElementChild.click();await w(40);o.back=S.kp.bar*16+S.kp.pos;
+        const nv=Q('.kpnavrow');o.nav=[nv.firstElementChild.textContent,nv.children[2].textContent,Math.round(nv.children[0].getBoundingClientRect().width),Math.round(nv.children[2].getBoundingClientRect().width)].join();o.say=nv.children[1].textContent;o.live=nv.children.length;o.tall=Math.round(nv.getBoundingClientRect().height);
+        o.order=[...document.querySelectorAll('.minepage>*')].map(x=>x.classList[0]).slice(0,3).join();
+        const four=steps(O());bars(1).click();await w(80);o.one=rep(O(),1);o.on1=lab()==='1 BAR';
+        S.kp.bar=0;S.kp.pos=0;mineSheet(q,'write');await w(40);Q('.kpnavrow').firstElementChild.click();await w(40);o.wrap=S.kp.bar*16+S.kp.pos;Q('.kpnavrow').children[2].click();await w(40);o.back=S.kp.bar*16+S.kp.pos;
         const e0=rows(O())[0].length;S.kp.pos=7;mineSheet(q,'write');await w(40);Q('.kpkeys button').click();await w(60);o.edit=rep(O(),1);document.querySelector('#wundo').click();await w(60);
         bars(4).click();await w(80);o.four=steps(O())===four;bars(2).click();await w(80);o.two=rep(O(),2);
         o.saved=(q==='lead'?localStorage.getItem(MINE_KEY):localStorage.getItem(MINE2_KEY)).includes('"rep":2');
-        if(q!=='keys'&&q!=='drums'&&q!=='perc'){S.kpGrid=1;mineSheet(q,'write');await w(60);S.kpGrid=0;mineSheet(q,'write');await w(60);o.grid=bars(2)&&bars(2).classList.contains('on')&&rep(O(),2)}else o.grid=true;
+        if(q!=='keys'&&q!=='drums'&&q!=='perc'){S.kpGrid=1;mineSheet(q,'write');await w(60);S.kpGrid=0;mineSheet(q,'write');await w(60);o.grid=lab()==='2 BARS'&&rep(O(),2)}else o.grid=true;
         document.querySelector('#wedit').click();for(let k=0;k<20&&Q('.kpkeys');k++)await w(100)}
       return out}''')
     for q, x in r.items():
         check(x['write'], f"{q}: WRITE is live on the tweak page: {x}")
         check(not x['sgt'] and x['head'] == '3:true', f"{q}: one row on top: {x}")
-        check(x['nav'] == '‹,›,60,60' and x['order'] == 'khead,kppic,kpbars,kpnavrow', f"{q}: the same rows in the same place: {x}")
+        check(x['nav'] == '‹,›,52,52' and x['order'] == 'khead,kppic,kpnavrow' and x['tall'] == 44 and re.fullmatch(r'BAR \d STEP \d+', x['say']) and x['live'] == (5 if q in ('bass', 'lead', 'hstr') else 4), f"{q}: the same rows in the same place: {x}")
         check(x['one'] and x['on1'] and x['edit'] and x['two'], f"{q}: a short pattern repeats: {x}")
         check(x['wrap'] == 15 and x['back'] == 0, f"{q}: the cursor loops inside one bar: {x}")
         check(x['four'], f"{q}: 4 brings the old bars back: {x}")
@@ -6682,7 +6682,7 @@ async def strings_marks_creep_and_runup(b, url):
       tapSlim('RUN-UP');await w(60);
       out.evFlags=(MINE_W.hstr.get().ev[0]||[])[3]||'';
       out.picMarks=(document.querySelector('.kppic')||{})._marks||[];
-      out.readout=(document.querySelector('.kpread')||{}).textContent||'';
+      out.readout=(document.querySelector('.kpread')||{}).title||'';
       const O=MINE_W.hstr.get();MINE_W.hstr.apply(O);await w(60);
       const pev=(S.players.hstr.pat||[])[0]||{};
       out.patMark=[pev.creep||0,pev.runup||0,pev.cr==null?0:1];
@@ -7507,8 +7507,8 @@ async def anchor_marks_match_the_engine(b, url):
               for(let yy=Math.round(cy-3*dpr);yy<=cy+3*dpr;yy++)for(let xx=Math.round(cx-3*dpr);xx<=cx+3*dpr;xx++){const i=(yy*cv.width+xx)*4;if(d[i]>200&&d[i+1]>150&&d[i+2]<120&&far(xx,yy))n++}return n};
             o[q+'GoldAnch']=goldAt(2);o[q+'GoldPlain']=goldAt(1,2);
             /* the readout names the anchored note under the cursor, and not a plain one */
-            S.kp.bar=0;S.kp.pos=2;mineSheet(q,'write');await w(80);o[q+'ReadAnch']=document.querySelector('.kpread').textContent;
-            S.kp.bar=0;S.kp.pos=1;mineSheet(q,'write');await w(80);o[q+'ReadPlain']=document.querySelector('.kpread').textContent;
+            S.kp.bar=0;S.kp.pos=2;mineSheet(q,'write');await w(80);o[q+'ReadAnch']=document.querySelector('.kpread').title;
+            S.kp.bar=0;S.kp.pos=1;mineSheet(q,'write');await w(80);o[q+'ReadPlain']=document.querySelector('.kpread').title;
             closeSheet();await w(60)}
           return o}''')
         for q in ('bass', 'lead', 'hstr'):
@@ -9585,10 +9585,10 @@ async def fixbatch3_writer_readout_one_position(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
       for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(dealPass(p)[0])}catch(e){}
-      const head=()=>document.querySelector('.kpread').textContent.split(' — ')[0];
+      const head=()=>document.querySelector('.kpread').title.split(' — ')[0];
       goStep(WALK.indexOf('drums'));mineOpen('drums');await w(250);
       o.drum0=head();
-      document.querySelector('.kpnavrow').lastElementChild.click();await w(120);
+      document.querySelector('.kpnavrow').children[2].click();await w(120);
       o.drum1=head();
       goStep(WALK.indexOf('bass'));mineOpen('bass');stop();mineSheet('bass','write');await w(250);
       o.bass0=head();
@@ -9646,7 +9646,7 @@ async def fixbatch3_drum_grid_says_what_a_tap_does(b, url):
       const cell=document.querySelectorAll('.kpgrow')[0].querySelectorAll('.kpgc')[5];
       cell.click();await w(200);
       o.afterTap={cells:document.querySelectorAll('.kpgc').length,
-                  read:document.querySelector('.kpread')?document.querySelector('.kpread').textContent.split(' — ')[0]:null};
+                  read:document.querySelector('.kpread')?document.querySelector('.kpread').title.split(' — ')[0]:null};
       return o}''')
     check(r['cells'] == 96, f"the drum grid did not open: {r}")
     check('Tap a cell to type it on the keypad' in r['line'],

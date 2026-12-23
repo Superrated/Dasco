@@ -11009,45 +11009,51 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
   padding: 0 9px;
   font-size: 12px;
 }
-.kpbars {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.kpbarslab {
-  flex: none;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--dim);
-}
-.kpbars button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0;
-  font-weight: 700;
-}
-.kpbars button.on {
-  color: var(--gold, #e9b949);
-  border-color: var(--gold, #e9b949);
-  background: rgba(233, 185, 73, 0.16);
-}
-.kpbars .kpliv {
-  flex: 1.8 1 0;
-}
 .minepage .kpnavrow {
   margin: 0;
+  gap: 5px;
 }
 .minepage .kpnavrow .kpread {
+  flex: 1 1 0;
   min-width: 0;
   text-align: center;
+  line-height: 1.15;
+  font-size: 13px;
+  color: var(--dim);
+  letter-spacing: 0.03em;
 }
-.minepage .kpnavrow .kpwalk {
-  flex: 0 0 60px !important;
+.minepage .kpnavrow .kpread b,
+.minepage .kpnavrow .kpread span {
+  display: inline-block;
+  white-space: nowrap;
+}
+.minepage .kpnavrow .kpread b {
+  color: var(--gold, #e9b949);
+}
+.minepage .kpnavrow button {
   min-height: 44px !important;
   height: 44px;
+  white-space: nowrap;
+}
+.minepage .kpnavrow .kpwalk {
+  flex: 0 0 52px !important;
+  min-width: 0;
   font-size: 20px;
+}
+.minepage .kpnavrow .kpbarsb {
+  flex: 0 0 72px;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.minepage .kpnavrow .kpbarsb.on {
+  color: var(--gold, #e9b949);
+  border-color: var(--gold, #e9b949);
+}
+.minepage .kpnavrow .kpliv {
+  flex: 0 0 84px;
+  padding: 0 4px;
+  font-size: 13px;
 }
 .minepage .kpacts:has(> :nth-child(3):last-child) {
   grid-template-columns: repeat(3, 1fr);
