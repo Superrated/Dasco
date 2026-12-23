@@ -159,7 +159,12 @@ function nightDrums(D) {
     got = [],
     size = D.length;
   for (let k = 0; k < 10 && got.length < size; k++) {
-    (k ? dealPassAll('drums') : D).forEach(c => ok(c) && got.length < size && !got.some(g => g.title === c.title || (k < 7 && drumPicKey(previewPat(g)) === drumPicKey(previewPat(c)))) && got.push(c));
+    (k ? dealPassAll('drums') : D).forEach(c => ok(c) && got.length < size && !got.some(g => g.title === c.title || drumPicKey(previewPat(g)) === drumPicKey(previewPat(c))) && got.push(c));
+  }
+  /* a hand still short is filled with house beats drawn one by one: another picture first, then any other beat */
+  for (let t = 0; t < 400 && got.length < size; t++) {
+    const c = card('drums', true);
+    if (ok(c) && !got.some(g => g.title === c.title || (t < 300 && drumPicKey(previewPat(g)) === drumPicKey(previewPat(c))))) got.push(c);
   }
   D = got.length ? got : D;
   D.filter(c => !c.mine).forEach((c, k) => {
