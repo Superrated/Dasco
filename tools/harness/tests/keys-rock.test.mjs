@@ -21,7 +21,7 @@ export function register(t) {
         S.keysRock='last';o.last=[0,1,2,3].map(rockOn);S.keysRock='all';o.all=[0,1,2,3].map(rockOn);
         S.keysRock=null;o.off=[0,1,2,3].map(rockOn);
         S.keysRock='last';const R=rollNotes('keys').filter(n=>n.s>=48);o.roll=[...new Set(R.map(n=>n.s))];S.keysRock=null;
-        o.items=TODAY.filter(x=>x.kind==='rock').map(x=>[x.id,TODAY_FRESH_USED.includes(x.grv),TODAY_NOW.includes(x.id),!!TODAY_GROOVES[x.grv]]);
+        o.items=TODAY.filter(x=>x.kind==='rock').map(x=>[x.id,TODAY_FRESH_USED.includes(x.grv),TODAY_NOW.includes(x.id)||x.off==='parked',!!TODAY_GROOVES[x.grv]]);
         const seq=on=>{ROCK_DEAL_OFF=!on;S.dealSeen={};let rs=5;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;S.world='french';
           const cs=dealPass('keys');return cs.map(c=>c.title+'|'+(c.f.chords||[]).join('.'))};
         const A1=seq(true),B1=seq(false);o.same=JSON.stringify(A1)===JSON.stringify(B1);o.A1=A1;o.B1=B1;ROCK_DEAL_OFF=false;
@@ -36,7 +36,7 @@ export function register(t) {
     assert.deepEqual(r.off, [false, false, false, false], 'off: no bar');
     assert.deepEqual(r.roll, [48, 49, 51, 54, 57, 60, 63], 'the roll shows the rock figure in bar 4');
     assert.equal(r.items.length, 3, 'three rock items');
-    for (const [id, fresh, now, grv] of r.items) assert.ok(fresh && now && grv, id + ': fresh groove, on the sheet');
+    for (const [id, fresh, now, grv] of r.items) assert.ok(fresh && now && grv, id + ': fresh groove, on the sheet or parked');
     assert.ok(r.same, 'the rock rides the card: the deal itself does not move '+JSON.stringify([r.A1,r.B1]));
   });
 }

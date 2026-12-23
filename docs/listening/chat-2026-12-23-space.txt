@@ -110,3 +110,8 @@ EVENTS TEST (the balance chat), blind, HOUSE groove (deep bed, 124), 8 bars twic
   picked B, no reason given. Prototype render only, nothing built. All events were heard at once, so which one hurt is not known. Do not add events to the
   8-bar loop because the meter says it is flat; test 6's "too boring" asked for something else (his picks there: a slow hook + bass line, an arp, a pad).
   Same evening, the balance chat: both sound-balance changes won blind, both changes to the music itself (held note corrected, events) lost.
+
+HOOK TEST (the balance chat), blind, gramdeal-f127-live, LIVE groove, 8 bars twice, -14 LUFS: A = a hook written by the grammar, B = the dealt hook card
+  (ITALO TRIPLETS) with its strings card (RUNS BACK TO THE HOOK)
+  "I like them both. A more dark and interesting. B more straight party". -> the grammar hooks stay dealt; the two are different moods, not better and worse.
+  On B: "Note runs are too low in volume": the strings' six-note runs, 4-5 dB under the hook in the same groove. Now about 1 dB under (RUN_UP, 50-sequencer.js).

@@ -3565,8 +3565,7 @@ const TODAY_NOW = [
      deleted: repeats of a question kept here, HOUSE items from before DARK HOUSE (v2.122) and tonight's house picks, bass / guitar / filter / AIR items
      overtaken by the balance he picked (v2.112, v2.120), hookair-* (heard in the chat), stays-riff-f156-french (both sides play the same notes now).
      Older history: v1.962, v1.978, v2.002 exports in docs/listening. Add an id here to bring an item back. */
-  /* the hook written by the grammar: in 57 of 200 dealt grooves (seed 70000), never judged */
-  'gramdeal-f127-live',
+  /* the hook written by the grammar: f127-live heard in the chat (likes both sides), the ITALO one is left */
   'gramdeal-f146-italo',
   /* held notes that step aside for another part: live, and the clash test of the same evening went the other way */
   'seamrub-f155-italo',

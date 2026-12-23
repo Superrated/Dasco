@@ -2862,6 +2862,9 @@ function strVoiceChain(ci) {
   return strSpread(strVoiceLead(strLane(strNotes(ci, w))), ci);
 }
 const strChain = (ci, t) => secVoice('hstr', t, rubGuard('hstr', t, strVoiceChain(ci), ci));
+/* A STRING RUN IS THE EVENT OF ITS HALF BAR (Wim, 2026-12-23, hook test B: "note runs are too low in volume"): it played at the level of the strings'
+   background lines, 5-6 dB under the hook. +6.4 dB into the channel, about +4.5 dB out of it (its drive holds the peaks) */
+const RUN_UP = 2.1;
 function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
   const SEC = strSec();
   const w = kn('hstr', 'width', 0.3),
@@ -2962,7 +2965,8 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       t,
       scStepC(pcNear(S.key, 64), e.i, ci),
       d * 0.9,
-      0
+      0,
+      RUN_UP
     ); /* v1.402 steps through the scale with the chord's notes swapped in */
   else if (e.t === 'fall') pullDown(t, ci);
   /* drip: a short high note that falls to the note below, the classic disco string fall */ else if (e.t === 'drip') {

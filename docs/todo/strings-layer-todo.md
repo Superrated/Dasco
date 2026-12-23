@@ -1,4 +1,6 @@
 # Strings editor plan
+
+- [x] 2026-12-23 STRING RUNS LOUDER (Wim, hook test: "note runs are too low in volume"): `RUN_UP` in 50-sequencer.js, +4.5 dB on `t: 'run'` notes, all string sounds.
 - [x] 2026-12-23, KEYS SAY SAME (Wim): in the bass, hook and strings writers a key that plays the same note as another dims and says SAME (a sus chord's second 4 did; now also the 7 of a chord with a 6, and of a plain triad); a chord's own 6 lights gold. Test `keys_say_same` reads all 19 chords.
 
 - [x] 2026-12-23 THE HELD RUB: built, lost Wim's blind test (he prefers the held note that rubs over one that moves), not shipped. Branch work/held-rub, `docs/listening/chat-2026-12-23-space.txt`, CLASH TEST. Do not re-propose without new ears.

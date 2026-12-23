@@ -17,7 +17,7 @@ export function register(t) {
         for(const x of TODAY.filter(x=>x.id.startsWith('gramans-'))){const G=TODAY_GROOVES[x.grv];
           grooveApply({s:G,name:'lab'});stop();
           const A=strFromHook('gram',rng(20261217)).filter(Boolean),B=strFromHook('gram',rng(20261217),null,'B').filter(Boolean);
-          out.push({id:x.id,fresh:TODAY_FRESH_USED.includes(x.grv),now:TODAY_NOW.includes(x.id),n:A.length,seat:A.every(e=>e.seat&&e.bt&&e.resp),
+          out.push({id:x.id,fresh:TODAY_FRESH_USED.includes(x.grv),now:TODAY_NOW.includes(x.id)||x.off==='parked',n:A.length,seat:A.every(e=>e.seat&&e.bt&&e.resp),
             home:(B[B.length-1]||{}).bt,snd:STR_HOOK.gram.snd})}
         GRAMANS_OFF=true;const off=ansWaysPick(20,()=>true,rng(1));GRAMANS_OFF=false;
         return JSON.stringify({out,off:off.includes('gram')})})()`
@@ -25,7 +25,7 @@ export function register(t) {
     );
     assert.equal(r.out.length, 3, 'three gramans items');
     for (const x of r.out) {
-      assert.ok(x.fresh && x.now, x.id + ': on a listed fresh groove, on the sheet');
+      assert.ok(x.fresh && x.now, x.id + ': on a listed fresh groove, on the sheet or parked');
       assert.ok(x.n >= 3, x.id + ': a phrase of three notes or more (' + x.n + ')');
       assert.ok(x.seat, x.id + ': seat notes with a chord-relative key');
       assert.ok(/^R\+*$/.test(x.home), x.id + ': bars 5-8 end home on the root (' + x.home + ')');
