@@ -6,3 +6,6 @@ TEST 1  punch-f163-live (LIVE, 116, -10.5 / -10.7 LUFS): A = the old knob (a squ
 TEST 2  punch-f162-french (HOUSE, 124, both -11.8 LUFS after matching; the new knob full costs 0.9 LU here): A = the new knob, B = the old one
   picked A = the new one. Two of two, once on each side: the new knob ships, the old one and the items are gone.
   About the groove itself: "Horrible sounding groove" (f162, FRENCH / jack).
+
+GHOSTS TEST 1  ghosts-f82-live (LIVE, 116, both -10.2 LUFS): A = fully open 0.6 of a snare, B = as before (0.22)
+  first "B more subtle", a moment later "No a is better": picked A = the louder ghosts. They ship; the old loudness and the items are gone.

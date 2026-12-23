@@ -1,6 +1,6 @@
 # Drums UI + sound editing
 - [x] v2.131 PUNCH shapes the hits (`drPunch`, knob store `pun`), picked by Wim 2 of 2 in blind tests.
-- [ ] GHOSTS up to 0.6 of a snare (`ghostVel`): built behind `GHOST_OLD`, waits for ghosts-* in the chat.
+- [x] v2.134 GHOSTS fully open is 0.6 of a snare (was 0.22, `ghostVel`): picked by Wim in a blind test.
 - [x] v2.128 drums review (8.5): no two cards of a hand draw the same picture (was 56 % of the hands, `drumPicTwins`), claps yellow and open hats green on the cards; CLAP is a volume (store `cp`, unset it follows the snare as every groove did); the writer's messages sit over the top bar, not on LOAD CARD or the faces.
 - [x] 2026-12-23 v2.106 WRITER (Wim): a tap is on or off, hold = softer, the cursor stays on its step; zoomed in the blocks in the picture are tapped themselves; arrows 76 px; pads show what stands on the step; CLEAR STEP is DELETE. v2.108: EVERY and CLEAR LANE are gone; a tap on a name in front of the grid opens that drum (`laneSheet`): six ready rhythms, SHIFT, MUTE, SOLO, EMPTY.
 - [x] v2.110: beats played like the records (hats, pickups, claps), 13 new beats, BUSY in five steps, ROOM fully open 7 dB under the snare (was 23), PATTERN tab and both grids gone, KICK PITCH in KIT SOUND. PLATE was fine: +7 dB between the hits, the first measurement looked at the wrong thing.
