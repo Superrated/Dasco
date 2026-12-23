@@ -477,12 +477,12 @@ async def drum_writer_extras_live_in_tools(b, url):
 @test
 async def writer_zoom_and_one_bar_loop(b, url):
     """Wim, 2026-12-23: "make it possible to easily zoom in to 1 bar and a 1 bar loop". One tap on the readout in every writer: the
-    picture shows the cursor's bar, the band loops only that bar, a tap lands on the exact step, NEXT BAR moves picture and loop,
+    picture shows the cursor's bar, the band loops only that bar, a tap beside a note lands on the exact step, NEXT BAR moves picture and loop,
     a second tap shows all four again, and leaving the writer (KNOBS, another layer) always frees the loop."""
     pg = await page(b, url, 360, 702)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out={};ensureAudio();for(let i=0;i<60&&!MI;i++)await w(100);revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
       const Z=()=>document.querySelector('.kpzoom'),N=l=>[...document.querySelectorAll('.kpnavrow button')].find(x=>x.textContent===l),open=async q=>{if(document.querySelector('.minepage')){document.querySelector('#wedit').click();await w(300)}goStep(WALK.indexOf(q));if(q==='lead'){S.hookKind='riff';mineStart('lead',false);closeSheet();await w(150)}S.wTweak=true;refreshWalk();await w(250);document.querySelector('#wedit').click();for(let k=0;k<40&&!document.querySelector('.kpkeys');k++)await w(100);stop();mineSheet(q,'write');await w(60)},
-        tap=(f)=>{const c=document.querySelector('.kppic'),r=c.getBoundingClientRect(),g=['drums','perc','chank'].includes(S.kpP)?KP_GX:0,x=r.left+g+(r.width-g)*f;for(const t of ['pointerdown','pointerup','click'])c.dispatchEvent(new MouseEvent(t,{bubbles:true,clientX:x,clientY:r.top+24}))};
+        tap=(f)=>{const c=document.querySelector('.kppic'),r=c.getBoundingClientRect(),g=['drums','perc','chank'].includes(S.kpP)?KP_GX:0,x=r.left+g+(r.width-g)*f;for(const t of ['pointerdown','pointerup','click'])c.dispatchEvent(new MouseEvent(t,{bubbles:true,clientX:x,clientY:r.top+(g?24:1)}))/* above the notes: a tap ON a note selects that note's start */};
       for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){const o=out[q]={};await open(q);
         o.read=[...Z().querySelectorAll('b,span')].every(x=>{const a=x.getBoundingClientRect(),z=Z().getBoundingClientRect();return a.left>=z.left&&a.right<=z.right&&a.bottom<=z.bottom+1});
         Z().click();await w(60);o.on=[S.barLoop,Z().classList.contains('on'),!!N('NEXT BAR')].join();N('NEXT BAR').click();await w(60);o.next=[S.barLoop,S.kp.bar].join();
