@@ -319,6 +319,26 @@ async def dark_packs_and_sounds(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def today_dark_sounds(b, url):
+    """2026-12-24 the twenty DARK HOUSE sound items lead the TODAY sheet: each plays a dark groove, A and B swap only the judged layer's sound while
+    it plays (a ringing pad is cut and struck again), blind shows no names, and DONE gives your own groove back, clean mix included."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),until=async f=>{for(let k=0;k<80&&!f();k++)await w(100);return !!f()},o={bad:[]};ensureAudio();newLoop();styleApply(dealStyles()[0]);
+      await until(()=>typeof TODAY_GROOVES!=='undefined'&&TODAY_GROOVES.f177);const mine=[S.world,S.dark,S.grit,S.bpm,S.key].join();
+      o.first=TODAY_NOW.slice(0,20).every(i=>i.startsWith('dark-'));
+      for(const x of DARK_ITEMS){TN={i:TODAY.indexOf(x),side:0,lineIx:0,cur:null,say:''};const snd=()=>PL.map(q=>q==='hstr'?S.strSnd:q==='lead'?S.hookTone:q==='keys'?S.keysSound:q==='bass'?S.bassTone:''),pat=()=>JSON.stringify(PL.map(q=>S.players[q].pat));
+        tnSetup(x);tnApply(x,0);const a=snd(),pa=pat();tnApply(x,1);const c=snd(),d=a.filter((v,k)=>v!==c[k]).length;if(d!==1||!a.includes(x.sides[0])||!c.includes(x.sides[1])||!S.dark||pat()!==pa||S.players[x.part].mute||(S.players[x.part].pat||[]).filter(Boolean).length<(x.part==='keys'?1:4))o.bad.push([x.id,d,S.dark])}
+      tnResetAB();newLoop();styleApply(dealStyles()[0]);const mine2=[S.world,S.dark,S.grit,S.bpm,S.key].join();
+      todaySheet();o.txt=document.querySelector('.tnbox').innerText;TN.i=TODAY.findIndex(x=>x.id==='dark-nightglow');tdDraw();
+      const seen=new Set(),mt=MT;MT=(p,...a)=>{seen.add(p);return mt(p,...a)};tnPlay(TODAY[TN.i],0);await until(()=>S.playing&&seen.has('keys')&&seen.has('bass'));o.a=S.keysSound;seen.clear();tnPlay(TODAY[TN.i],1);await until(()=>S.keysSound==='nightchoir');o.re=await until(()=>seen.has('keys'));o.b=S.keysSound;MT=mt;o.clean=M.tapeSh.curve===null;TN.i=TODAY.findIndex(x=>x.id==='dark-nightreed');tnPlay(TODAY[TN.i],0);await until(()=>S.playing&&S.hookTone==='nightreed');await w(400);o.clean=o.clean&&M.tapeSh.curve===null&&M.bassSh.curve===null&&M.drv.lead.curve===null;
+      closeSheet();await until(()=>!S.dark);await w(300);o.back=[S.world,S.dark,S.grit,S.bpm,S.key].join()===mine2;o.tape=M.tapeSh.curve!==null&&M.bassSh.curve!==null;return o}''')
+    check(r['first'] and not r['bad'], f"twenty items, one sound apart: {r['bad'][:4]}")
+    check('REED' not in r['txt'] and 'DARK LEAD' not in r['txt'], f"blind: {r['txt'][:200]}")
+    check(r['a'] == 'nightglow' and r['b'] == 'nightchoir' and r['re'] and r['clean'], f"live swap: {r}")
+    check(r['back'] and r['tape'], f"your groove comes back: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def libraries_have_their_sizes(b, url):
     """Card libraries keep the sizes Wim asked for."""
     pg = await page(b, url)

@@ -240,6 +240,19 @@ const nightOpen = bar => {
   return b < 12 ? 0.12 + 0.073 * b : 1 - 0.22 * (b - 12);
 };
 let NIGHT_OP = 0.3;
+/* swap the pad's sound while it rings: the ringing one fades, the next beat starts a new one (the listening sheet) */
+let NIGHT_REPAD = false;
+function nightPadCut() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  (M.nightPads || []).forEach(g => {
+    g.gain.cancelScheduledValues(t);
+    g.gain.setTargetAtTime(0, t, 0.05);
+  });
+  M.nightPads = [];
+  NIGHT_REPAD = true;
+}
+const nightPadKeep = g => (M.nightPads = [...(M.nightPads || []).slice(-3), g]);
 /* the pad's chord: root and octave low, the notes two chords share stay where they are (C4 to C5) */
 function nightVoicing(ci) {
   const pcs = CH[ci].t.slice(1).map(t => (S.key + CH[ci].off + t) % 12),
@@ -286,9 +299,11 @@ function nightStep(p, x) {
     /* a new breath where the chord changes, and every two bars while it stays */
     const at = (b, s) => slotAtS(b, s),
       prev = x.bs >= 8 ? at(x.bar, x.bs - 1) : at(x.bar - 1, 15);
-    if (x.bs % 8 !== 0 || (x.bs === 8 && prev === ci)) return true;
-    if (x.bs === 0 && x.bar % 2 && prev === ci && !(x.b && x.b.i === 0)) return true;
-    let n = 8;
+    const fresh = NIGHT_REPAD && x.bs % 4 === 0;
+    if (!fresh && (x.bs % 8 !== 0 || (x.bs === 8 && prev === ci))) return true;
+    if (!fresh && x.bs === 0 && x.bar % 2 && prev === ci && !(x.b && x.b.i === 0)) return true;
+    NIGHT_REPAD = false;
+    let n = 8 - (x.bs % 8);
     while (n < 32 - ((x.bar % 2) * 16 + x.bs) && at(x.bar + ((x.bs + n) >> 4), (x.bs + n) % 16) === ci) n += 8;
     const V = nightVoicing(ci).map(m => m + voiceOct('keys'));
     keysVoice(t, V, n * x.d, { ci, vel: 0.07 * kn('keys', 'vel', 1) });
@@ -423,6 +438,7 @@ function nightPadVoice(t, notes, len, vel, choir) {
   o.gain.setValueAtTime(lv, t + Math.max(att, T - 0.35));
   o.gain.linearRampToValueAtTime(0, t + T + 1.1);
   o.connect(hp).connect(dp).connect(dest);
+  nightPadKeep(o);
   [[lp, 1], [l2, 1.7]].forEach(([f, k]) => {
     f.frequency.setValueAtTime(f0 * k, t);
     f.frequency.linearRampToValueAtTime(f0 * k * 1.75, t + T * 0.55);
@@ -492,9 +508,13 @@ function nightBus() {
 }
 /* a loaded or undone groove can change character while the audio runs */
 function nightSync() {
-  if (!ctx || !M.bassSh || M.nightIs === nightOn()) return;
-  M.nightIs = nightOn();
+  if (!ctx || !M.bassSh) return;
+  /* what the shapers were last set for: a groove loaded over another dark one must land too (2026-12-24: the tape stayed dirty) */
+  const sig = JSON.stringify([nightOn(), S.grit, S.pgrit]);
+  if (M.nightIs === sig || (M.nightIs == null && !nightOn())) return;
+  M.nightIs = sig;
   setGrit();
+  PL.forEach(p => setDrive(p));
   nightBus();
 }
 function nightMix(on) {
@@ -512,6 +532,7 @@ function nightMix(on) {
     Object.keys(NIGHT_MIX.pgrit).forEach(p => S.pgrit && delete S.pgrit[p]);
     if (S.lpf) delete S.lpf.bass;
   }
+  if (typeof M !== 'undefined') M.nightIs = ''; /* the next groove that lands sets the shapers again, also when it is as dark as the last */
   if (ctx) {
     setGrit();
     PL.forEach(p => {

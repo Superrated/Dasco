@@ -3539,26 +3539,46 @@ const TODAY_KEEP = [
    ratings and tests stay, the sheet skips it. The 42 items he rated on 2026-12-18 are in docs/listening/; the six
    hook-snd calibration pairs, the dominant-chord items and str-room-above are unrated: take an id out of the parking
    by adding it here. */
+/* DARK HOUSE SOUNDS (Wim, 2026-12-24: "add these sounds with context to the a/b listening queue"): each of the 20 new sounds against the
+   sound he approved on that layer, in a whole dark groove (f177-f181, every other layer on its approved sound), blind. Layer and groove change
+   with every item, so no two in a row feel the same. HOW TO READ IT: the approved sound strongly = the new one goes; anything else = it stays. */
+const DARK_LAYERS = [
+  ['lead', 'HOOK', 'nightlead', ['nightreed', 'nightvox', 'nightorgan', 'nightglass', 'nightbrass']],
+  ['hstr', 'ANSWER', 'nightarp', ['nightbell', 'nightwood', 'nightpulse', 'nightdrops', 'nightkeys']],
+  ['keys', 'CHORDS', 'nightchoir', ['nightstr', 'nightglow', 'nightslow', 'nightbreath', 'nighthollow']],
+  ['bass', 'BASS', 'sub', ['nightreese', 'nightround', 'nightknock', 'nightpipe', 'nightrubber']]
+];
+const DARK_ITEMS = Array.from({ length: 20 }, (_, n) => {
+  const [part, nm, ok, L] = DARK_LAYERS[n % 4],
+    k = Math.floor(n / 4);
+  return {
+    id: 'dark-' + L[k],
+    g: 'DARK HOUSE · ' + nm,
+    t: 'DARK HOUSE · ' + nm + ' SOUND ' + (k + 1) + ' OF 5',
+    q: 'A dark groove with the whole band. Only the ' + nm + ' sound changes, the notes stay the same: one side is a new sound, the other the one you approved. Which would you rather hear in this groove? A new sound goes only if it clearly loses.',
+    kind: 'darksnd',
+    part,
+    sides: [L[k], ok],
+    grv: 'f' + (177 + (n % 5))
+  };
+});
+TODAY.push(...DARK_ITEMS);
 const TODAY_NOW = [
-  /* FILTERED (Wim, 2026-12-23 23:27: "Filter the still relevant ones"): 60 open items -> 12, one or two per question that is still open. Parked, not
-     deleted: repeats of a question kept here, HOUSE items from before DARK HOUSE (v2.122) and tonight's house picks, bass / guitar / filter / AIR items
-     overtaken by the balance he picked (v2.112, v2.120), hookair-* (heard in the chat), stays-riff-f156-french (both sides play the same notes now).
-     Older history: v1.962, v1.978, v2.002 exports in docs/listening. Add an id here to bring an item back. */
-  /* the hook written by the grammar: f127-live heard in the chat (likes both sides), the ITALO one is left */
-  'gramdeal-f146-italo',
-  /* held notes that step aside for another part: live, and the clash test of the same evening went the other way */
+  /* DARK HOUSE SOUNDS first: twenty, a few seconds each */
+  ...DARK_ITEMS.map(x => x.id),
+  /* REASSESSED (Wim, 2026-12-24): kept only where his pick still changes the app. Parked today: gramdeal-f146-italo (he heard the grammar hook and likes
+     both kinds: they stay dealt), vl-arrival-french, pb-derive-italo and arptop-a-airy-cosmic (DERIVE B, DEAL NEW B and ARP ON TOP are his own buttons
+     now, off until he taps them: no pick would change a default). Filtered from 60 on 2026-12-23 23:27; an id added here brings an item back. */
+  /* held notes that step aside for another part: live, and the clash test went the other way */
   'seamrub-f155-italo',
   'touch-vel-f148-live',
   'anckey-f104-italo',
+  /* his pick lets the six old follow modes go */
   'stays-chop-f167-italo',
   'rock-last-f121-live',
   'gramans-f116-italo',
   /* FUN FIRST: his verdict on MUTATE opens batch two (SURPRISE ME) */
-  'mut-f131-bass',
-  /* SONG MODE, for when he works on it again: one per question */
-  'vl-arrival-french',
-  'pb-derive-italo',
-  'arptop-a-airy-cosmic'
+  'mut-f131-bass'
 ];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',

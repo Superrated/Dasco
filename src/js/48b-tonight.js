@@ -133,6 +133,7 @@ const TN_SIDE = {
   dxstr: v => (v ? 'CEILING 4.8K' : 'AS SHIPPED (11K)'),
   sndmatch: v => (v ? 'SOUND THAT HOLDS' : 'AS DEALT'),
   ceilfold: v => (v ? 'WHOLE LINE DOWN' : 'AS SHIPPED'),
+  darksnd: (v, x) => (SOUNDS[x.part].find(s => s[0] === v) || [0, v])[1] /* DARK HOUSE SOUNDS */,
   hooksnd: v => (HOOK2[v] && HOOK2[v].n) || v,
   thick: (v, x) => (v ? x.newName || 'THICKER' : 'AS SHIPPED'),
   bigmic: v => (v ? 'BIG MIC' : 'PHONE MIC'),
@@ -530,6 +531,7 @@ function tnSetup(x) {
   ANCKEY_OFF = true; /* dealt and heard on the old anchor */
   /* SCALE DEAL stage 2: every seeded item from before deals its scale (dealKeys) and progression as it was built */
   SCALEW_OLD = MAJHOME_OFF = true;
+  if (x.kind === 'darksnd') tnResetAB(); /* DARK HOUSE: judged on the band as it ships */
   if (x.kind === 'progdim' || x.kind === 'scalew' || x.kind === 'majhome') tnResetAB(); /* SCALE DEAL: judged on the band as it ships */
   if (x.kind === 'hookgen') {
     tnResetAB();
@@ -802,6 +804,7 @@ function tnSetup(x) {
     S.mst = Object.assign({}, S.mst, { air: x.mstAir });
     applyMaster();
   }
+  if (x.kind === 'darksnd') setSnd(x.part, x.sides[TN && TN.side ? TN.side : 0]); /* DARK HOUSE SOUNDS: one layer's sound, the notes stay */
   if (x.kind === 'hooksnd') S.hookTone = x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'strsnd') S.strSnd = x.sides[TN && TN.side ? TN.side : 0]; /* STRING SOUND: two strings sounds on one saved groove */
   if (x.kind === 'thick') {
@@ -926,6 +929,9 @@ function tnApply(x, side) {
     /* a deal-time A/B: the side is a fresh deal of the same seed with the flag set */
     TN.side = side;
     tnSetup(x);
+  } else if (x.kind === 'darksnd') {
+    setSnd(x.part, v); /* DARK HOUSE SOUNDS: swaps live */
+    if (x.part === 'keys') nightPadCut(); /* a pad rings for two bars: the old one goes, the new one starts on the next beat */
   } else if (x.kind === 'hooksnd') {
     /* HOOK SOUND PAIRS: the hook sound swaps live (setSnd lands the sound's chorus, plate and bus) */
     setSnd('lead', v);

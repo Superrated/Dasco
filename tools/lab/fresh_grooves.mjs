@@ -5,7 +5,7 @@
    which adds them to TODAY_GROOVES as f1, f2 ... A frozen groove replays note for note (grooveApply), so a TODAY item
    on it judges one change, like the saved grooves did. The worlds take turns: f1 LIVE, f2 ITALO, f3 FRENCH, ...
 
-     node tools/lab/fresh_grooves.mjs [--n=24] [--seed0=20261218] [--out=src/js/48e-fresh-grooves.js]
+     node tools/lab/fresh_grooves.mjs [--dark] [--n=24] [--seed0=20261218] [--out=src/js/48e-fresh-grooves.js]
    Seeds are fixed: running it again writes the same grooves only while the dealer is unchanged, so do NOT rerun it
    to "refresh" - append a new batch with a new --seed0 and --from instead (ids must stay stable for ratings). */
 import fs from 'node:fs';
@@ -16,7 +16,16 @@ const N = +(arg('n') || 24),
   FROM = +(arg('from') || 1),
   OUT = arg('out') || 'src/js/48e-fresh-grooves.js',
   PRE = arg('pre') || '' /* JS run before each deal, e.g. --pre='BED_OFF=PUSH_OFF=BASSHOLD_OFF=true' (deal as before a change) */,
+  DARK = process.argv.includes('--dark') /* DARK HOUSE grooves (46l-night.js) on the approved sounds, no guitar, the hook on the whole line: for the dark sound items */,
   WORLDS = ['live', 'italo', 'french'];
+const DARKJS = seed => `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';let sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
+  newLoop(false);S.walk.step=0;styleApply({p:'style',w:'french'},true);const titles={chank:'none'},FEW=['STARS','MORSE','AFTER THE CLAP'];
+  for(const q of ['drums','keys','bass','perc','lead','hstr']){S.walk.step=WALK.indexOf(q);const D=dealPass(q).filter(c=>!c.mine);
+    const L=q==='lead'?D.filter(c=>c.f.night.h===0):q==='hstr'?D.filter(c=>!FEW.includes(c.title)):q==='bass'?D.filter(c=>c.f.night.r!==3):q==='keys'?D.filter(c=>new Set(c.f.chords).size>1):D;
+    const c=(L.length?L:D)[Math.floor(Math.random()*(L.length||D.length))];applyCard(c);titles[q]=c.title}
+  setSnd('bass','sub');setSnd('lead','nightlead');setSnd('hstr','nightarp');setSnd('keys','nightchoir');
+  S.walk.step=WALK.length-1;try{buildChordTrack()}catch(e){}
+  return JSON.stringify({version:VERSION,seed:${seed},world:'dark house',pack:S.pack,bpm:S.bpm,key:S.key,titles,s:snapshot()})})()`;
 const JS = (seed, w) => `(()=>{NOTE_ONLY=true;${PRE};bandTip=sgtHint=theoryBite=()=>'';let sd0=${seed};Math.random=()=>(sd0=(sd0*16807)%2147483647)/2147483647;
   newLoop(false);const st=STYLES.find(x=>x.w==='${w}');pickStyle({w:st.w});
   if(st.packs&&st.packs.length>1){try{setPack(st.packs[Math.floor(Math.random()*st.packs.length)])}catch(e){}}
@@ -34,7 +43,7 @@ const rows = [];
 for (let i = 0; i < N; i++) {
   const app = await loadWholeApp();
   const w = WORLDS[(FROM - 1 + i) % WORLDS.length];
-  const r = JSON.parse(evalIn(app, JS(SEED0 + i * 7919, w)));
+  const r = JSON.parse(evalIn(app, DARK ? DARKJS(SEED0 + i * 7919) : JS(SEED0 + i * 7919, w)));
   const snap = JSON.stringify(r.s),
     p1 = evalIn(await loadWholeApp(), PLAY(snap)),
     p2 = evalIn(await loadWholeApp(), PLAY(snap));

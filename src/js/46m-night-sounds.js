@@ -205,6 +205,7 @@ function nightHold(t, len, vel, lv, hpHz, top) {
   lp.frequency.linearRampToValueAtTime(f * 1.6, t + T * 0.55);
   lp.frequency.linearRampToValueAtTime(f * 1.1, t + T + 1);
   lp.connect(BQ('highpass', hpHz, 0.6)).connect(o).connect(M._dest || M.keys);
+  nightPadKeep(o);
   return { in: lp, end: t + T + 1.3 };
 }
 /* DARK STRINGS: an old string machine under a blanket: saws at the note and the octave, three slow wobbles side by side */

@@ -100,9 +100,10 @@ read GitHub's Chrome run with `sh tools/ci.sh`; batch small fixes. Open: replace
 sounds and mix sound good; Dasco's own notes are picked out blind three of three. Wim: the give-away is **the hook and the parts
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
 
-**Waiting for Wim's ear** (`TODAY_NOW` in 48a-today-items.js; filtered 2026-12-23 late evening on his ask, 60 -> 12; he listens in the chat, one at a time):
-the grammar hook (`gramdeal-*`, in 29 % of dealt grooves), a held note stepping aside (`seamrub-f155-italo`; doubtful since the clash test), TOUCH, the home
-anchor, STAYS / RIDES (`stays-chop-f167-italo`), rocking chords, the grammar answer, MUTATE; song mode, when he works on it: three items.
+**Waiting for Wim's ear** (`TODAY_NOW` in 48a-today-items.js; reassessed 2026-12-24 on his ask): first the twenty DARK HOUSE sounds (`dark-*`, kind `darksnd`,
+each new sound against the approved one of its layer in a whole dark groove, f177-f181, within 0.7 dB; the approved one strongly = the new sound goes, anything
+else = it stays). Then seven older ones: a held note stepping aside (`seamrub-f155-italo`; doubtful since the clash test, 9 notes in 8 bars), TOUCH, the home
+anchor, STAYS / RIDES, rocking chords, the grammar answer, MUTATE. Parked: the grammar hook (he likes both kinds) and the three song mode items (his own buttons).
 
 **Tools (fast testing, v1.949)**: `sh tools/quickcheck.sh` (harness, changed tests, core, Node scorecard vs origin/beta);
 `scorecard.py ab 'FLAG=true'`; strings deal gate `node tools/lab/strdeal.mjs --n=50 | python3 tools/lab/fitgate.py`; deal lab
