@@ -5,3 +5,10 @@ TEST 1  hookair-f169-live   picked NO PAUSE, "a bit". His words: "There is too l
   went into exactly those bars (7 and 10 notes, against 0-5 without the pause): the strings card and synAnswer's echo (50c-synergy.js), which
   answers every hook gap of six 16ths. Guitar (5-7 strums) and chords (4 stabs) play the same rhythm in every bar on both sides.
   So the item compared WHO fills the gap, not air against no air. Not a verdict against CALL, AIR, RESPONSE yet.
+
+TEST 2  same groove; both sides: the hook pauses in bars 2 and 4, strings muted, synAnswer's echo off
+  A = guitar and chords as dealt; B = chords 2 stabs a bar (steps 2, 8), guitar offbeats only (2, 6, 10, 14)
+  picked B, "more space". He also heard: "The keys have a bit too much distortion or bit crush".
+  -> direction: when the hook pauses the band leaves the pause alone, and guitar + chords play about half as much. Not built yet; one groove, one world.
+  The keys sound is MEAN ORGAN (45-sounds.js, morgDrive): its overdrive, full in LIVE. Off-note energy of the solo chords (what chords through a
+  shaper add between the notes): as made -14.3 dB, drive 1.6 -> 0.42 at the same loudness -22.1 dB, ORGAN -27.2, RHODES -26.5. GRIT hardly matters.
