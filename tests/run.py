@@ -1418,6 +1418,43 @@ async def booth_range_check_hears_and_yields(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def booth_hears_high_and_low_voice(b, url):
+    """v2.131 (Wim: "couldn't get my highest voice registered"): the booth's ear hears E2 to D6 at every rate a phone uses,
+    chest and head voice; RANGE CHECK keeps a head-voice top note, reached late and by a slide; the live line follows it."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={bad:[]};
+      for(const sr of [48000,44100,32000,24000])for(let m=40;m<=86;m++){const f=440*2**((m-69)/12);
+        for(const H of [[1,.7,.6,.35,.25,.15],[1,.12,.04]]){const n=boothPitchLen(sr),x=new Float32Array(n);
+          for(let i=0;i<n;i++)H.forEach((a,h)=>{if(f*(h+1)<sr/2)x[i]+=.05*a*Math.sin(2*Math.PI*f*(h+1)*i/sr+h)});
+          const p=boothPitchWindow(x,sr);if(!p||Math.abs(p.midi-m)>.35)o.bad.push([sr,m,H.length,p&&p.midi])}}
+      ''' + BOOTH_MIC + '''
+      __boothMic('silent'); latWatch.off=true;
+      const osc=ctx.createOscillator(),og=ctx.createGain();og.gain.value=0.05;osc.frequency.value=98;
+      osc.connect(og);og.connect(window.__boothBus);osc.start();
+      localStorage.removeItem('dd_boothrange');BOOTH.range=null;BOOTH.open=true;BOOTH.view='gate';
+      boothRangeCheck();
+      for(let i=0;i<150&&!/highest/.test(BOOTH.rangeMsg||'');i++)await w(100);
+      og.gain.value=0;await w(4600);                       /* a long breath: it waits */
+      o.waits=!!BOOTH.rangeRun;
+      og.gain.value=0.05;osc.frequency.setValueAtTime(200,ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(698.46,ctx.currentTime+0.8);
+      for(let i=0;i<150&&BOOTH.rangeRun;i++)await w(100);
+      o.range=BOOTH.range;
+      const now=ctx.currentTime,ses={passFree:false,pitchBackoff:0,lastPitchT:0,passStart:now,pitchPts:[],tracker:new BoothPitchTracker()};
+      const keep=BOOTH.ses;BOOTH.ses=ses;
+      for(let i=0;i<30;i++){boothPitchStep(ctx.currentTime);await w(33)}
+      BOOTH.ses=keep;BOOTH.open=false;boothMicClose();
+      const P=ses.pitchPts;o.line={n:P.length,off:P.filter(p=>Math.abs(p.midi-77)>.5).length,
+        gap:Math.max(...P.slice(1).map((p,i)=>p.x-P[i].x))};
+      return o}''')
+    check(not r['bad'], f"every note E2-D6 heard right at every rate: {r['bad'][:6]}")
+    check(r['waits'], 'the check waits through a long breath before the high note')
+    rg = r['range']
+    check(rg and abs(rg['lo'] - 43) <= 0.5 and abs(rg['hi'] - 77) <= 0.5, f"G2 and F5 kept as the range: {rg}")
+    check(r['line']['n'] >= 10 and r['line']['off'] == 0 and r['line']['gap'] < 0.15, f"the live line follows the high note, no holes: {r['line']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def booth_gate_passes_and_remembers(b, url):
     """THE BOOTH slice 1: the VOCALS step is the cleaned surface (booth hero, FILE/DIG pair, no wizard, no hint lines);
     a silent room passes the gate (bleed + lag from one probe), the pass is remembered per route, re-entry skips

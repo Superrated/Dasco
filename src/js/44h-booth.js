@@ -432,8 +432,13 @@ function boothCompAssemble(srcs, barN, preN, xf) {
    the record path, and if it cannot keep up it thins its rate instead of touching the audio.
    boothPitchWindow is the pure core (autocorrelation, voxPitch's rule: the shortest period that
    fits almost as well wins — that is what kills the octave-down error), tested on synthetic tones.
+   v2.131 (Wim: "couldn't get my highest voice registered"): it stopped at 500 Hz, just under C5, so a head
+   voice read an octave low; and 2048 samples hold no low note at 48 kHz (only G4 to B4 was heard there).
+   Now 70 to 1200 Hz, on boothPitchLen samples, and only a real peak counts as a note.
    Display honesty: the line trails the voice by the analysis window (~46 ms) — a mirror, not a
    predictor — and it fades when the signal is unpitched (whisper, breath) instead of faking a trace. */
+/* the samples one reading needs: the 40 ms window plus the longest period (70 Hz) */
+const boothPitchLen = sr => 2 * (Math.round((sr / 2) * 0.04) + Math.ceil(sr / 2 / 70) + 4);
 function boothPitchWindow(x, sr) {
   const ds = 2,
     n = Math.floor(x.length / ds),
@@ -446,12 +451,10 @@ function boothPitchWindow(x, sr) {
   if (n < 256 || e0 / n < 6e-6) return null; // silence / room noise: no pitch to claim
   const r = sr / ds,
     W = Math.min(n - 1, Math.round(r * 0.04)),
-    lo = Math.floor(r / 500),
-    hi = Math.min(Math.ceil(r / 70), n - W - 1);
+    lo = Math.floor(r / 1200) - 1,
+    hi = Math.min(Math.ceil(r / 70) + 1, n - W - 1);
   if (hi <= lo) return null;
   const V = new Float32Array(hi + 2);
-  let best = 0,
-    bl = 0;
   for (let l = lo; l <= hi; l++) {
     let c = 0,
       n1 = 0,
@@ -461,23 +464,27 @@ function boothPitchWindow(x, sr) {
       n1 += a[i] * a[i];
       n2 += a[i + l] * a[i + l];
     }
-    const v = c / Math.sqrt(n1 * n2 + 1e-12);
-    V[l] = v;
-    if (v > best) {
-      best = v;
-      bl = l;
-    }
+    V[l] = c / Math.sqrt(n1 * n2 + 1e-12);
   }
-  if (!bl || best < 0.55) return null; // unpitched (noise, whisper): no trace, honestly
-  for (let l = lo + 1; l < bl; l++)
-    if (V[l] >= best * 0.9 && V[l] >= V[l - 1] && V[l] >= (V[l + 1] || 0)) {
-      bl = l;
-      break;
-    }
+  /* real peaks only: a low voice also scores high at the shortest lags, on the slope down from zero. A peak's
+     height is read between the samples: up high one period is only a dozen of them */
+  const peak = l => {
+    const y0 = V[l - 1],
+      y1 = V[l],
+      y2 = V[l + 1];
+    if (y1 < y0 || y1 < y2) return 0;
+    const k = y0 - 2 * y1 + y2;
+    return k < 0 ? y1 - ((y0 - y2) * (y0 - y2)) / (8 * k) : y1;
+  };
+  let best = 0,
+    bl = 0;
+  for (let l = lo + 1; l < hi; l++) best = Math.max(best, peak(l));
+  if (best < 0.55) return null; // unpitched (noise, whisper): no trace, honestly
+  for (let l = lo + 1; l < hi && !bl; l++) if (peak(l) >= best * 0.9) bl = l;
   /* parabolic peak for a smooth line */
-  const y0 = V[bl - 1] || best,
-    y1 = best,
-    y2 = V[bl + 1] || best,
+  const y0 = V[bl - 1],
+    y1 = V[bl],
+    y2 = V[bl + 1],
     den = y0 - 2 * y1 + y2,
     frac = den ? (0.5 * (y0 - y2)) / den : 0,
     hz = r / (bl + Math.max(-0.5, Math.min(0.5, frac)));
@@ -1023,7 +1030,18 @@ async function boothRunCheck() {
    heard zeros and always skipped; it now reads the newest CAPTURED samples. (2) RUN THE CHECK
    during a range check left its prompts over the gate's pass screen; one run token now lets the
    gate check (or a second tap on the button) cancel it cleanly, and try/finally always clears it.
-   (3) the result line is shown (it was set after the bubble had stopped reading it). */
+   (3) the result line is shown (it was set after the bubble had stopped reading it).
+   v2.131: each half waits (up to 10 s) for a note that is really held, about half a second, shows the note it
+   hears, and keeps the lowest and the highest held one: the slide up to your top note no longer counts as it. */
+const boothHeld = a => {
+  const N = 6,
+    out = [];
+  for (let i = 0; i + N <= a.length; i++) {
+    const w = a.slice(i, i + N).sort((x, y) => x - y);
+    if (w[N - 1] - w[0] <= 2) out.push((w[2] + w[3]) / 2);
+  }
+  return out;
+};
 async function boothRangeCheck() {
   if (BOOTH.rangeRun) {
     BOOTH.rangeRun = null; /* the button reads STOP while it runs */
@@ -1041,20 +1059,28 @@ async function boothRangeCheck() {
   }
   const run = {},
     live = () => BOOTH.rangeRun === run && !!boothMic.stream,
-    tr = new BoothPitchTracker(),
     got = { lo: [], hi: [] },
     phase = async (key, line) => {
       BOOTH.rangeMsg = line;
       if (BOOTH.open && BOOTH.view === 'gate') boothGateSheet();
-      const end = performance.now() + 4200;
-      while (performance.now() < end && live()) {
+      const t0 = performance.now(),
+        len = boothPitchLen(ctx.sampleRate);
+      let done = false,
+        said = '';
+      while (live() && performance.now() < t0 + (done ? 4200 : 10000)) {
         if (boothMic.t0 != null) {
           const tEnd = boothMic.t0 + boothMic.n / ctx.sampleRate,
             x = boothMicSlice(tEnd - 0.09, tEnd);
-          if (x.length >= 2048) {
-            const p = boothPitchWindow(x.subarray(x.length - 2048), ctx.sampleRate);
-            const v = tr.push(p ? p.midi : null, ctx.currentTime);
-            if (v && p) got[key].push(p.midi);
+          if (x.length >= len) {
+            const p = boothPitchWindow(x.subarray(x.length - len), ctx.sampleRate);
+            if (p) {
+              got[key].push(p.midi);
+              const h = boothHeld(got[key]);
+              done = key === 'lo' ? h.length > 0 : h.some(m => m > Math.min(...boothHeld(got.lo)) + 2);
+              const say = line + ' ' + boothNoteName(p.midi),
+                bub = document.querySelector('.booth-bubble');
+              if (say !== said && bub && BOOTH.open && BOOTH.view === 'gate') bub.textContent = said = say;
+            }
           }
         }
         await new Promise(r => setTimeout(r, 70));
@@ -1070,9 +1096,10 @@ async function boothRangeCheck() {
     if (BOOTH.rangeRun === run) BOOTH.rangeRun = null;
     else return; /* cancelled: the gate check or STOP owns the screen now */
   }
-  const pct = (a, q) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length * q)] : null),
-    lo = pct(got.lo, 0.25),
-    hi = pct(got.hi, 0.75);
+  const hl = boothHeld(got.lo),
+    hh = boothHeld(got.hi),
+    lo = hl.length ? Math.min(...hl) : null,
+    hi = hh.length ? Math.max(...hh) : null;
   if (lo != null && hi != null && hi > lo + 2) {
     BOOTH.range = { lo: Math.round(lo * 10) / 10, hi: Math.round(hi * 10) / 10, at: Date.now() };
     boothStoreRange();
@@ -2062,16 +2089,20 @@ function boothPitchStep(now) {
   if (ses.passFree) return;
   const thin =
     (typeof isLightRate === 'function' && isLightRate(ctx.sampleRate) ? 0.066 : 0.033) + ses.pitchBackoff / 1000;
-  if (now - ses.lastPitchT < thin) return;
-  ses.lastPitchT = now;
+  if (boothMic.t0 == null) return;
+  /* v2.131: only samples the mic has delivered (it hands them over a block at a time; the window used to end at
+     "now" and was part silence), and every step of the block, so the line has no holes */
   const t1 = performance.now(),
-    x = boothMicSlice(now - 0.06, now);
-  let res = null;
-  if (x.length >= 1024) res = boothPitchWindow(x.subarray(x.length - Math.min(2048, x.length)), ctx.sampleRate);
-  /* the line trails the voice by ~the analysis window — a mirror, not a predictor */
-  const centre = now - 0.03,
-    v = ses.tracker.push(res ? res.midi : null, centre);
-  if (v && centre >= ses.passStart) ses.pitchPts.push({ x: centre - ses.passStart, midi: v.midi, a: v.a });
+    sr = ctx.sampleRate,
+    len = boothPitchLen(sr) / sr,
+    cap = Math.min(now, boothMic.t0 + boothMic.n / sr);
+  for (let t = Math.max(ses.lastPitchT + thin, cap - 0.2); t <= cap; t += thin) {
+    ses.lastPitchT = t;
+    const res = boothPitchWindow(boothMicSlice(t - len, t), sr),
+      centre = t - len / 2,
+      v = ses.tracker.push(res ? res.midi : null, centre);
+    if (v && centre >= ses.passStart) ses.pitchPts.push({ x: centre - ses.passStart, midi: v.midi, a: v.a });
+  }
   if (ses.pitchPts.length > 6000) ses.pitchPts.splice(0, 2000);
   const dt = performance.now() - t1;
   ses.pitchBackoff = dt > 14 ? Math.min(66, ses.pitchBackoff + 17) : Math.max(0, ses.pitchBackoff - 3);
