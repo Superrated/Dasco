@@ -383,7 +383,7 @@ async def dealt_snapshot_travels_with_the_groove(b, url):
       crateLoad(0);
       o.back=JSON.parse(JSON.stringify(S.dealt.keys||null));
       o.backTweaked=partTweaked('keys');
-      const L=crateList(); delete L[0].s.dealt; localStorage.setItem(CRATE_KEY,JSON.stringify(L));
+      const L=crateList(); delete L[0].s.dealt; crateWrite(L);
       crateLoad(0);
       o.oldGone=typeof S.dealt==='undefined';
       o.oldFallback=dealtOf('keys','len',1)===1&&dealtOf('bass','loop',32)===32;
