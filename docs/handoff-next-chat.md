@@ -6,7 +6,8 @@ The app is called **Groove** on screen (repo: Dasco).
 ## State
 
 - **beta v2.079 is live** at /beta/. CI on it: core green, 29 known reds in the full suite (list below), harness 150/150, scorecard +0.0.
-- **main is v2.066.** v2.067 to v2.079 wait on beta: Wim has tried parts of it on his phone. A main publish is a separate, full check
+- **main is v2.066.** v2.067 to v2.079 wait on beta; Wim judged them mostly from screenshots in the chat, so ask what he
+  has tried on the phone itself. A main publish is a separate, full check
   (CLAUDE.md) and his call: ask.
 
 ## What comes next (Wim's own order)
