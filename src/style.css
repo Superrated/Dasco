@@ -11036,7 +11036,7 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
   white-space: nowrap;
 }
 .minepage .kpnavrow .kpwalk {
-  flex: 0 0 52px !important;
+  flex: 0 0 46px !important;
   min-width: 0;
   font-size: 20px;
 }
@@ -11069,4 +11069,27 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
 .minepage .kpjobs:has(+ .kpdrum:not(.kpchord):not(.kpstroke)) button {
   min-height: 40px;
   height: 40px;
+}
+/* the readout is the zoom button (2026-12-23) */
+.minepage .kpnavrow .kpzoom {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 3px;
+}
+.minepage .kpnavrow .kpzoom i {
+  font-style: normal;
+  font-size: 12px;
+}
+.minepage .kpnavrow .kpzoom .kpread {
+  flex: 0 1 auto;
+  white-space: normal;
+  pointer-events: none;
+}
+.minepage .kpnavrow .kpzoom.on {
+  border-color: var(--gold, #e9b949);
+  background: rgba(233, 185, 73, 0.16);
 }

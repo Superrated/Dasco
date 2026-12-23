@@ -206,6 +206,11 @@ function mineTidy(p) {
 function mineClosed() {
   const p = MINE_BACK && MINE_BACK.p;
   MINE_BACK = null;
+  if (S.kp && S.kp.zoom) {
+    /* the bar zoom and its loop end with the writer */
+    S.kp.zoom = false;
+    S.barLoop = null;
+  }
   S.mineNew = false;
   S.mineArp = false;
   S.mineDelAsk = null;
@@ -399,6 +404,7 @@ function minePage(b, p) {
     if (S.walkSolo === p && S.mineSolo) walkSolo(null);
     S.mineSolo = false;
     S.barLoop = null;
+    if (S.kp) S.kp.zoom = false;
     S.mineLive = false;
     S.kpLive = null; /* v1.851 play-in ends with the writer */
     S.mineRec = false;

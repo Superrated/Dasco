@@ -289,6 +289,43 @@ function kpSay(read, K, more) {
   read.append(el('b', '', 'BAR ' + (K.bar + 1)), ' ', el('span', '', 'STEP ' + (K.pos + 1)));
   read.title = more || '';
 }
+/* ZOOM TO ONE BAR (2026-12-23, Wim: "easily zoom in to 1 bar and a 1 bar loop"): the readout is the button. On: the picture shows
+   the cursor's bar over its full width, the band loops that bar (S.barLoop), a tap in the picture lands on the exact step and
+   NEXT BAR takes the seat of the length button; the loop follows the bar you are on. The pictures draw on a sheet four times as
+   wide and slide it, so every mark keeps its shape. */
+const kpWide = (K, pic, w0, gx) => (K.zoom && !pic._fixedH ? gx + 4 * (w0 - gx) : w0);
+const kpSlide = (K, w, w0, gx) => (w === w0 ? 0 : K.bar * (w0 - gx));
+function kpBeats(g, X, K, w, w0) {
+  if (w === w0) return;
+  g.font = '700 10px "Barlow Condensed",sans-serif';
+  g.fillStyle = 'rgba(243,230,208,.55)';
+  for (const b of [1, 2, 3]) g.fillText(String(b + 1), X(K.bar * 16 + b * 4) + 3, 12);
+}
+/* the lane names stay put while the zoomed bar slides under them */
+function kpGutter(g, dpr, w, w0, h, top, names) {
+  if (w === w0) return;
+  g.save();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.beginPath();
+  g.rect(0, 0, KP_GX, h);
+  g.clip();
+  g.fillStyle = '#241a1e';
+  g.fillRect(0, 0, KP_GX, h);
+  kpLanes(g, w0, h, top, names, []);
+  g.restore();
+}
+/* the step under a tap in the zoomed picture, null when the picture shows all four bars */
+function kpTapStep(ev, pic, K, gx) {
+  if (!K.zoom || pic._fixedH) return null;
+  const r = pic.getBoundingClientRect();
+  return Math.max(0, Math.min(15, Math.floor(((ev.clientX - r.left - gx) / (r.width - gx)) * 16)));
+}
+function kpZoom(p, K) {
+  K.zoom = !K.zoom;
+  S.barLoop = K.zoom ? K.bar : null;
+  mineSheet(p, 'write');
+  toast(K.zoom ? 'Bar ' + (K.bar + 1) + ' loops' + (S.playing ? '.' : ' when you press PLAY.') : 'The whole pattern again.', 'keys');
+}
 function kpNavRow(p, O, K, W, read, moved, before, live) {
   const r = el('div', 'kpnavrow'),
     walk = d => {
@@ -303,12 +340,25 @@ function kpNavRow(p, O, K, W, read, moved, before, live) {
     l = btn('‹', () => walk(-1)),
     x = btn('›', () => walk(1)),
     n = O.rep || 4,
-    bars = btn(n === 1 ? '1 BAR' : n + ' BARS', () => kpSetBars(p, O, K, W, n === 4 ? 2 : n === 2 ? 1 : 4));
+    hop = K.zoom && n > 1,
+    bars = hop
+      ? btn('NEXT BAR', () => {
+          if (before) before();
+          K.bar = (K.bar + 1) % n;
+          K.pos = 0;
+          moved(true);
+        })
+      : btn(n === 1 ? '1 BAR' : n + ' BARS', () => kpSetBars(p, O, K, W, n === 4 ? 2 : n === 2 ? 1 : 4)),
+    zoom = btn('', () => kpZoom(p, K));
+  if (K.zoom) S.barLoop = K.bar; /* the loop follows the bar you are on */
+  zoom.className = 'kpzoom' + (K.zoom ? ' on' : '');
+  zoom.setAttribute('aria-label', K.zoom ? 'Show the whole pattern' : 'Zoom in to this bar and loop it');
+  zoom.append(el('i', '', '🔍'), read);
   l.classList.add('kpwalk');
   x.classList.add('kpwalk');
   bars.classList.add('kpbarsb');
-  if (n < 4) bars.classList.add('on');
-  r.append(l, read, x, bars);
+  if (n < 4 && !hop) bars.classList.add('on');
+  r.append(l, zoom, x, bars);
   if (live) r.append(live);
   return r;
 }
@@ -683,11 +733,12 @@ function keypadWrite(b, p, O, W) {
   pic.style.height = picH() + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
-      w = pic.clientWidth || 358,
+      w0 = pic.clientWidth || 358,
+      w = kpWide(K, pic, w0, 0),
       h = picH();
     pic.style.height = h + 'px';
-    if (pic.width !== w * dpr) {
-      pic.width = w * dpr;
+    if (pic.width !== w0 * dpr) {
+      pic.width = w0 * dpr;
       pic.height = h * dpr;
     }
     const g = pic.getContext('2d');
@@ -695,6 +746,7 @@ function keypadWrite(b, p, O, W) {
     g.clearRect(0, 0, w, h);
     g.fillStyle = '#241a1e';
     g.fillRect(0, 0, w, h);
+    g.translate(-kpSlide(K, w, w0, 0), 0);
     const sets = [{ ns: rollNotes(p), col: COL[p] || '#e9b949', main: 1 }];
     /* STAGE 1 GHOST NOTES (Feature 3): the other pitched parts' real notes under your own —
        resolved played notes (the same rollNotes list), each in its own app colour at one
@@ -944,6 +996,7 @@ function keypadWrite(b, p, O, W) {
     g.lineTo(cx, 25);
     g.fill();
     kpDimRep(g, X, h, O);
+    kpBeats(g, X, K, w, w0);
   };
   /* THE PICTURE IS VIEW ONLY (Wim 2026-12-21: "no editing on the note roll"): no drag, no long press. A tap on a note
      puts the cursor on it (so the keys act on that note); a tap on empty space jumps to that bar. */
@@ -952,7 +1005,7 @@ function keypadWrite(b, p, O, W) {
   pic.addEventListener('pointerdown', ev => {
     dragged = false;
     const r = pic.getBoundingClientRect(),
-      x = ev.clientX - r.left,
+      x = ev.clientX - r.left + (K.zoom ? K.bar * r.width : 0),
       y = ev.clientY - r.top,
       hit = picHit.find(n => x >= n.x0 - 6 && x <= Math.max(n.x1, n.x0 + 10) + 6 && Math.abs(y - n.y) <= 14),
       e = hit && at(hit.s);
@@ -965,6 +1018,12 @@ function keypadWrite(b, p, O, W) {
   pic.addEventListener('click', ev => {
     if (dragged) {
       dragged = false;
+      return;
+    }
+    const zs = kpTapStep(ev, pic, K, 0);
+    if (zs != null) {
+      K.pos = zs;
+      redraw();
       return;
     }
     const r = pic.getBoundingClientRect(),
@@ -2108,11 +2167,12 @@ function drumKeypadWrite(b, p, O, W) {
   pic.style.height = picH() + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
-      w = pic.clientWidth || 358,
+      w0 = pic.clientWidth || 358,
+      w = kpWide(K, pic, w0, KP_GX),
       h = pic._fixedH || picH() + (pic._grow || 0); /* grid mode: the picture is the slim 4-bar strip (_fixedH) */
     pic.style.height = h + 'px';
-    if (pic.width !== w * dpr) {
-      pic.width = w * dpr;
+    if (pic.width !== w0 * dpr) {
+      pic.width = w0 * dpr;
       pic.height = h * dpr;
     }
     const g = pic.getContext('2d');
@@ -2120,6 +2180,7 @@ function drumKeypadWrite(b, p, O, W) {
     g.clearRect(0, 0, w, h);
     g.fillStyle = '#241a1e';
     g.fillRect(0, 0, w, h);
+    g.translate(-kpSlide(K, w, w0, KP_GX), 0);
     const X = s => KP_GX + (s / 64) * (w - KP_GX),
       top = 18;
     /* v1.835 the bar heads, then the counted grid, the lit step and the lanes */
@@ -2159,6 +2220,8 @@ function drumKeypadWrite(b, p, O, W) {
     g.lineWidth = 1.6;
     g.strokeRect(X(K.bar * 16) + 0.8, top - 1, (w - KP_GX) / 4 - 1.6, h - top - 2);
     kpDimRep(g, X, h, O);
+    kpBeats(g, X, K, w, w0);
+    kpGutter(g, dpr, w, w0, h, top, W.rows.map(x => x[1]));
   };
   /* v1.865 tap the picture to JUMP the cursor to that step (Wim: "you cannot
      get left and right on the grid" — the tap used to change only the bar and
@@ -2167,7 +2230,8 @@ function drumKeypadWrite(b, p, O, W) {
   pic.addEventListener('click', ev => {
     disarmStack(); /* a picture tap is navigation: the next pad tap types HERE, not on the last hit's step */
     const r = pic.getBoundingClientRect(),
-      s = Math.max(
+      zs = kpTapStep(ev, pic, K, KP_GX),
+      s = zs != null ? K.bar * 16 + zs : Math.max(
         0,
         Math.min(63, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 64))
       ),
@@ -2876,11 +2940,12 @@ function strokeKeypadWrite(b, p, O, W) {
   pic.style.height = kpPicH(150) + 'px';
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
-      w = pic.clientWidth || 358,
+      w0 = pic.clientWidth || 358,
+      w = kpWide(K, pic, w0, KP_GX),
       h = kpPicH(150) + (pic._grow || 0);
     pic.style.height = h + 'px';
-    if (pic.width !== w * dpr) {
-      pic.width = w * dpr;
+    if (pic.width !== w0 * dpr) {
+      pic.width = w0 * dpr;
       pic.height = h * dpr;
     }
     const g = pic.getContext('2d');
@@ -2888,6 +2953,7 @@ function strokeKeypadWrite(b, p, O, W) {
     g.clearRect(0, 0, w, h);
     g.fillStyle = '#241a1e';
     g.fillRect(0, 0, w, h);
+    g.translate(-kpSlide(K, w, w0, KP_GX), 0);
     const X = s => KP_GX + (s / 64) * (w - KP_GX),
       top = 18;
     /* v1.835 the bar heads, then the counted grid, the lit step and the lanes */
@@ -2913,8 +2979,17 @@ function strokeKeypadWrite(b, p, O, W) {
     g.lineWidth = 1.6;
     g.strokeRect(X(K.bar * 16) + 0.8, top - 1, (w - KP_GX) / 4 - 1.6, h - top - 2);
     kpDimRep(g, X, h, O);
+    kpBeats(g, X, K, w, w0);
+    kpGutter(g, dpr, w, w0, h, top, lanes.map(x => x[1]));
   };
   pic.addEventListener('click', ev => {
+    const zs = kpTapStep(ev, pic, K, KP_GX);
+    if (zs != null) {
+      K.pos = zs;
+      drawPic();
+      drawRead();
+      return;
+    }
     const r = pic.getBoundingClientRect(),
       k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 4))) % (O.rep || 4);
     if (k !== K.bar) {
@@ -3303,11 +3378,12 @@ function chordKeypadWrite(b, p, O, W) {
   };
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
-      w = pic.clientWidth || 358,
+      w0 = pic.clientWidth || 358,
+      w = kpWide(K, pic, w0, 0),
       h = kpPicH(150) + (pic._grow || 0);
     pic.style.height = h + 'px';
-    if (pic.width !== w * dpr) {
-      pic.width = w * dpr;
+    if (pic.width !== w0 * dpr) {
+      pic.width = w0 * dpr;
       pic.height = h * dpr;
     }
     const g = pic.getContext('2d');
@@ -3315,6 +3391,7 @@ function chordKeypadWrite(b, p, O, W) {
     g.clearRect(0, 0, w, h);
     g.fillStyle = '#241a1e';
     g.fillRect(0, 0, w, h);
+    g.translate(-kpSlide(K, w, w0, 0), 0);
     const X = s => (s / 64) * w,
       top = 18,
       bot = h - 4,
@@ -3367,8 +3444,16 @@ function chordKeypadWrite(b, p, O, W) {
     g.lineWidth = 1.6;
     g.strokeRect(X(K.bar * 16) + 0.8, top - 1, w / 4 - 1.6, bot - top + 2);
     kpDimRep(g, X, h, O);
+    kpBeats(g, X, K, w, w0);
   };
   pic.addEventListener('click', ev => {
+    const zs = kpTapStep(ev, pic, K, 0);
+    if (zs != null) {
+      K.pos = zs;
+      drawPic();
+      drawRead();
+      return;
+    }
     const r = pic.getBoundingClientRect(),
       k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4))) % (O.rep || 4);
     if (k !== K.bar) {

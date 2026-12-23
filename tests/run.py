@@ -441,7 +441,7 @@ async def writers_share_bars_and_arrows(b, url):
     for q, x in r.items():
         check(x['write'], f"{q}: WRITE is live on the tweak page: {x}")
         check(not x['sgt'] and x['head'] == '3:true', f"{q}: one row on top: {x}")
-        check(x['nav'] == '‹,›,52,52' and x['order'] == 'khead,kppic,kpnavrow' and x['tall'] == 44 and re.fullmatch(r'BAR \d STEP \d+', x['say']) and x['live'] == (5 if q in ('bass', 'lead', 'hstr') else 4), f"{q}: the same rows in the same place: {x}")
+        check(x['nav'] == '‹,›,46,46' and x['order'] == 'khead,kppic,kpnavrow' and x['tall'] == 44 and re.fullmatch(r'🔍BAR \d STEP \d+', x['say']) and x['live'] == (5 if q in ('bass', 'lead', 'hstr') else 4), f"{q}: the same rows in the same place: {x}")
         check(x['one'] and x['on1'] and x['edit'] and x['two'], f"{q}: a short pattern repeats: {x}")
         check(x['wrap'] == 15 and x['back'] == 0, f"{q}: the cursor loops inside one bar: {x}")
         check(x['four'], f"{q}: 4 brings the old bars back: {x}")
@@ -473,6 +473,33 @@ async def drum_writer_extras_live_in_tools(b, url):
             check(x['fit'] and x['back'], f"{vw}x{vh} {q}: TOOLS fits and lands back on the keypad: {x}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
         await pg.close()
+
+@test
+async def writer_zoom_and_one_bar_loop(b, url):
+    """Wim, 2026-12-23: "make it possible to easily zoom in to 1 bar and a 1 bar loop". One tap on the readout in every writer: the
+    picture shows the cursor's bar, the band loops only that bar, a tap lands on the exact step, NEXT BAR moves picture and loop,
+    a second tap shows all four again, and leaving the writer (KNOBS, another layer) always frees the loop."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out={};ensureAudio();for(let i=0;i<60&&!MI;i++)await w(100);revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
+      const Z=()=>document.querySelector('.kpzoom'),N=l=>[...document.querySelectorAll('.kpnavrow button')].find(x=>x.textContent===l),open=async q=>{if(document.querySelector('.minepage')){document.querySelector('#wedit').click();await w(300)}goStep(WALK.indexOf(q));if(q==='lead'){S.hookKind='riff';mineStart('lead',false);closeSheet();await w(150)}S.wTweak=true;refreshWalk();await w(250);document.querySelector('#wedit').click();for(let k=0;k<40&&!document.querySelector('.kpkeys');k++)await w(100);stop();mineSheet(q,'write');await w(60)},
+        tap=(f)=>{const c=document.querySelector('.kppic'),r=c.getBoundingClientRect(),g=['drums','perc','chank'].includes(S.kpP)?KP_GX:0,x=r.left+g+(r.width-g)*f;for(const t of ['pointerdown','pointerup','click'])c.dispatchEvent(new MouseEvent(t,{bubbles:true,clientX:x,clientY:r.top+24}))};
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){const o=out[q]={};await open(q);
+        o.read=[...Z().querySelectorAll('b,span')].every(x=>{const a=x.getBoundingClientRect(),z=Z().getBoundingClientRect();return a.left>=z.left&&a.right<=z.right&&a.bottom<=z.bottom+1});
+        Z().click();await w(60);o.on=[S.barLoop,Z().classList.contains('on'),!!N('NEXT BAR')].join();N('NEXT BAR').click();await w(60);o.next=[S.barLoop,S.kp.bar].join();
+        tap(8.5/16);await w(60);o.tap=[S.kp.bar,S.kp.pos].join();
+        if(q==='drums'||q==='bass'){start();const st=new Set();for(let i=0;i<34;i++){await w(100);const s=mineLiveStep();if(s!=null&&i>1)st.add(Math.floor(S.vstep%64/16))}o.heard=[...st].join();stop();mineSheet(q,'write');await w(40)}
+        Z().click();await w(60);o.off=[S.barLoop,Z().classList.contains('on'),!!N('4 BARS')].join();
+        Z().click();await w(60);document.querySelector('#wedit').click();await w(300);o.knobs=[S.barLoop,!!(S.kp&&S.kp.zoom),!!document.querySelector('.minepage')].join();
+        await open(q);if(!S.kp.zoom)Z().click();await w(60);goStep(WALK.indexOf(q==='drums'?'bass':'drums'));await w(300);o.leave=[S.barLoop,!!(S.kp&&S.kp.zoom)].join()}
+      return out}''')
+    for q, x in r.items():
+        check(x['read'], f"{q}: BAR and STEP fit their button: {x}")
+        check(x['on'] == '0,true,true' and x['next'] == '1,1', f"{q}: zoom loops the bar, NEXT BAR moves it: {x}")
+        check(x['tap'] == '1,8', f"{q}: a tap lands on the exact step: {x}")
+        check(x.get('heard', '1') == '1', f"{q}: only bar 2 plays: {x}")
+        check(x['off'] == ',false,true', f"{q}: a second tap shows the whole pattern: {x}")
+        check(x['knobs'] == ',false,false' and x['leave'] == ',false', f"{q}: leaving the writer frees the loop: {x}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
 async def the_note_picture_has_room(b, url):
@@ -9773,7 +9800,7 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'phase7_fast_step_changes',
         'stage1_b_layer_roundtrip', 'abpattern_entry_and_pages', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
-        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'writer_keys_all_visible', 'writers_share_bars_and_arrows', 'drum_writer_extras_live_in_tools', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
+        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'writer_keys_all_visible', 'writers_share_bars_and_arrows', 'drum_writer_extras_live_in_tools', 'writer_zoom_and_one_bar_loop', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',

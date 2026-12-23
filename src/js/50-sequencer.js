@@ -78,7 +78,7 @@ function start() {
     quiet(e);
   }
   S.nextT = (PLAN_ONLY() ? 0 : ctx.currentTime) + 0.08;
-  S.vstep = 0;
+  S.vstep = S.barLoop != null && S.mode !== 'track' && S.kp && S.kp.zoom ? S.barLoop * 16 : 0; /* zoomed in on a bar in a writer: PLAY starts on that bar */
   S.abs = 0;
   S.voff = 0;
   S.fillEnd = -1;

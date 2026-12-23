@@ -1352,6 +1352,7 @@ async function exportFast(kind, clip) {
   if (!window.OfflineAudioContext || !window.AudioWorkletNode) throw new Error('no offline audio');
   ensureAudio();
   if (rec) stopRec();
+  S.barLoop = null; /* an export is the whole pattern, never the bar a writer loops */
   if (S.playing) stop();
   /* v1.482 'clip': a window of the song (clipWindow), from song position clip.pos, clip.pre seconds of lead-in, then clip.len */
   if (kind === 'song' || kind === 'clip') {
