@@ -8,3 +8,4 @@ honesty2_deals
 sustain_match_deals_sustaining_sounds
 fit_report_only_never_moves_a_note
 hunt_fix_mayalter_written_notes
+pitched_keypad_topbar_and_sound_list
