@@ -103,6 +103,43 @@ function cardSub(c) {
   }
   return c.sub;
 }
+/* the line a card SHOWS (2026-12-23, Wim: shorter card text): what it is in a few words, then its sound. The picture under
+   it shows the rhythm, so "steady, offbeat" and the like go. Display only: c.sub keeps the full text, picks are matched on it. */
+const cardSpark = c => (/✨|flourish/.test(c.sub || '') || (c.f && c.f.runs) ? ' ✨' : '');
+function sayShort(d) {
+  let t = String(d || '').replace(/^(a|an|the)\s+/i, '');
+  if (t.length > 34) t = t.split(/[,:;(]| that | whose | where /)[0];
+  t = t.trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function cardSay(c, on) {
+  const F = c.f || {},
+    snd = String(cardSndName(c) || '').replace(/ /g, '\u00a0') /* a sound's name stays on one line */,
+    say = (...x) => x.filter(Boolean).join(' · ') + cardSpark(c);
+  if (c.mine || c.mem) return cardSub(c);
+  if (c.p === 'drums') {
+    const x = String(c.sub || '').split(' · '),
+      kit = x.find(q => /^on a /.test(q)),
+      feel = x[x.length - 1];
+    return kit ? say(kit.slice(5), feel === kit ? '' : feel.toLowerCase()) : cardSub(c);
+  }
+  if (c.p === 'keys' && Array.isArray(F.chords))
+    return say((new Set(F.chords).size === 1 ? chShort(F.chords[0]) + ' all the way' : F.chords.map(chShort).join(' · ')), snd);
+  if (c.p === 'bass' || c.p === 'chank') {
+    if (fromBass(c)) return cardSub(c);
+    return say(snd, /single notes/.test(c.sub || '') ? 'single notes' : '');
+  }
+  if (c.p === 'lead' || c.p === 'hstr') {
+    const x = String(c.sub || '').split(' · ').filter(q => !/flourish|tap again|^grammar /.test(q)),
+      d = x.filter(q => q !== cardSndName(c) && q.toLowerCase() !== (((c.hk || F).r || '') + '').toLowerCase()),
+      role = c.p === 'lead' && d.length > 1 && /^[a-z]+$/.test(d[0]) ? d.slice(1) : d;
+    if (on && (F.grown || F.gram)) return say('Tap again for another', snd);
+    if (F.grown) return say('From your bassline', snd);
+    if (/^FRESH /.test(c.title)) return say('Made for your chords', snd);
+    return say(role[0] === 'rewrite' ? '' : sayShort(role[0]), snd);
+  }
+  return cardSub(c);
+}
 const WLABEL = {
   style: 'STYLE',
   mix: 'MIX',
@@ -198,6 +235,34 @@ const proghOn = () => !PROGH_OFF && S.world === 'french';
 /* SCALE DEAL stage 1: true when a progression loops a half-diminished chord in the dealt scale (the iiø turnaround,
    index 18, is spice on purpose and does not count) */
 let PROGDIM_OLD = false;
+/* A SCALE TAPPED AFTER THE CHORDS (2026-12-23, Wim: "does the scale selection make sense with chord progressions?"): applyScale
+   rebuilds every chord on the new scale, and the deal's guard (progDim) was not there for it: minor -> dorian left a
+   half-diminished chord looping in 29 of 100 progressions. A slot chord that turns half-diminished, or lands 3+ notes outside,
+   goes to the scale's own chord that shares the most notes with it. SCALE_FROM remembers the progression you had, so tapping
+   through the scales and back loses nothing. Returns how many slots changed. */
+let SCALE_FROM = null;
+const scaleSour = i => i !== 18 && !!CH[i] && (CH[i].n === 'm7♭5' || (chordGroup(i) !== 'pulls' && chordOutside(i) >= 3));
+function scaleFitSlots() {
+  if (!Array.isArray(S.slots) || !S.slots.length) return 0;
+  const now = S.slots.join(),
+    from = SCALE_FROM && SCALE_FROM.out === now ? SCALE_FROM.from : S.slots.slice(),
+    pcs = i => CH[i].t.map(t => (CH[i].off + t) % 12),
+    pool = [0, 2, 4, 5, 3, 1, 11].filter(i => !scaleSour(i) && chordOutside(i) === 0),
+    out = from.map((i, k) => {
+      if (!scaleSour(i) || !pool.length) return i;
+      const want = pcs(i),
+        near = [from[(k + from.length - 1) % from.length], from[(k + 1) % from.length]];
+      return pool
+        .map((c, n) => [c, pcs(c).filter(x => want.includes(x)).length - (near.includes(c) ? 0.5 : 0) - n * 0.01])
+        .sort((a, b) => b[1] - a[1])[0][0];
+    });
+  S.slots = out;
+  SCALE_FROM = { from, out: out.join() };
+  return out.filter((c, k) => c !== from[k]).length;
+}
+function scaleFitSay(n) {
+  if (n) sgtSay(SCALES[S.scale].n + '. ' + (n > 1 ? n + ' chords' : 'One chord') + ' would turn sour here, so I swapped ' + (n > 1 ? 'them.' : 'it.'));
+}
 const progDim = c => c.some(i => i !== 18 && CH[i] && CH[i].n === 'm7♭5');
 function vibePick() {
   const WV = ((worldNow() || {}).vibes || []).concat(proghOn() ? PROGH : []);
@@ -1315,6 +1380,8 @@ function card(p, free) {
 function applyCard(c) {
   nextGlow(true); /* v1.442 the next move glows */
   const P = S.players[c.p];
+  /* a new hook or answer card brings its own way over the chords (OVER CHORDS left the screen, 2026-12-23) */
+  if ((c.p === 'lead' || c.p === 'hstr') && S.follow) delete S.follow[c.p];
   if ((c.p === 'drums' || c.p === 'perc') && c.snd) kitWarm(c.p === 'drums' ? 'd' : 'p', c.snd);
   P.mor = null;
   dropCache(c.p);
@@ -1717,7 +1784,12 @@ function styleKeyRow() {
       ['ionian', 'MAJOR']
     ],
     setK = (key, scale) => {
+      const was = S.scale;
       pickKey({ p: 'key', key, scale, title: nnFor(key, key, scale) + ' ' + SCALES[scale].n, rs: 1 }, true);
+      if (was !== scale) {
+        PL.forEach(q => dropCache(q));
+        scaleFitSay(scaleFitSlots());
+      }
       refresh();
       refreshWalk();
       saveSoon();

@@ -516,6 +516,7 @@ function dbgReport() {
     'GROOVE v' + VERSION + ' · ' + new Date().toLocaleString(),
     'Phone: ' + phone,
     'Screen: ' + innerWidth + '×' + innerHeight + ' @' + (devicePixelRatio || 1).toFixed(1),
+    'Phone test: ' + (CAL_RES ? CAL_RES.tier + ' ' + CAL_RES.eng + ' ' + CAL_RES.score + ' (v' + CAL_RES.v + ')' : 'not run') + ' · ' +
     'Engine: ' +
       (typeof ecoFx === 'function' && ecoFx() ? 'LIGHT' : 'RICH') +
       (A

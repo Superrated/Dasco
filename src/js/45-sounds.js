@@ -250,9 +250,16 @@ function hookFx() {
   miPost({
     ev: 'cfg',
     hkLayer: kn('lead', 'layer', 1),
-    hkMod: { cut: (S.hkOpen || 1) * fladMul() /* FILTER MOVES THE LADDER */, fe: kn('lead', 'wow', 0.5) * 2, drv: 0, gl: Math.pow(kn('lead', 'glide', HOOK_GLIDE[hookRole()] || 0), 1.5) * 0.3 }
+    hkMod: { cut: (S.hkOpen || 1) * fladMul() /* FILTER MOVES THE LADDER */, fe: kn('lead', 'wow', 0.5) * 2, drv: 0, gl: Math.pow(kn('lead', 'glide', HOOK_GLIDE[hookRole()] || 0), 1.5) * 0.3, att: kn('lead', 'att', 0), dec: decAmt('lead'), rz: kn('lead', 'reso', 0) }
   });
   setLPF('lead');
+  if (M.lpf && M.lpf.lead) M.lpf.lead.Q.setTargetAtTime(lpfQ('lead'), t, 0.03);
+}
+/* the strings' ATTACK (its left half), DECAY and CHORUS, in the voice engine (mi-worklet.js EMOD, ens2) */
+function strFx() {
+  if (!ctx) return;
+  const c = kn('hstr', 'ens', 0.5);
+  miPost({ ev: 'cfg', stMod: { att: Math.min(0, kn('hstr', 'att', 0)), dec: decAmt('hstr') }, ens2: [1.2 * c, 0.3 + 0.6 * c] });
 }
 
 /* v1.157 the GUIRO is gone (Wim): a saved groove that had it gets the cabasa */
@@ -615,6 +622,8 @@ function applySounds() {
     M.gChW.gain.setTargetAtTime(ch, t, 0.03);
   }
   setWah();
+  strFx();
+  lowDecFx();
   const SP = strP();
   miPost({
     ev: 'cfg',

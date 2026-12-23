@@ -443,7 +443,7 @@ document.addEventListener('click', e => {
 const NEW_13 = [
   ['DROPS', 'Every pack lands its drop its own way, with a breath of silence just before it.'],
   ['SONGS', 'The chorus lifts to new chords, the strings hold in the chorus, and a song ends on one big final hit.'],
-  ['FLOURISHES', 'Louder and clearer runs and fills at the end of a phrase (✨ FLOURISH on each part).'],
+  ['FLOURISHES', 'Louder and clearer runs and fills at the end of a phrase (MENU › ✨ FLOURISHES).'],
   ['BASS', 'New option ANSWERS HOOK: the bass plays in the gaps of the hook.'],
   ['DRUMS', 'Open hi-hats are back on every beat, and the hats sit forward in the mix.'],
   [

@@ -152,6 +152,7 @@ function bassVoice(t, m, len, o) {
   MT('bass', t, m, len || 0.2, o.v ?? 1);
   if (NOTE_ONLY) return { stop() {} };
   if (!o.slide) attOn('bass', t);
+  decOn('bass', t, o.slide);
   if (!o.ghost && !o.slide) pluckOn('bass', t);
   m = drift(m, t, 0.5);
   if (MI && PBASS[bassTone()]) {
@@ -738,8 +739,13 @@ function keysNote(t, notes, len, o) {
   {
     const str = o && (o.forceStr || o.swell);
     len = (len || 0.3) * kn(str ? 'hstr' : 'keys', 'len', 1) * bloomLen(t, str ? 1 : 1.2);
-    if (!str) attOn('keys', t);
-    else {
+    if (!str) {
+      if (!NOTE_ONLY) {
+        /* a planner's silent run must not move the live channel */
+        attOn('keys', t);
+        decOn('keys', t);
+      }
+    } else {
       o = { ...o, a: strAtt(o.a ?? (o.swell ? 0.35 : 0.14)), reg: strReg(o.reg ?? 0.42) };
     }
   }
@@ -1383,7 +1389,10 @@ function leadNote(t, m, len, slide, op) {
     H[pc] += 1;
   }
   if (NOTE_ONLY) return;
-  if (!slide) attOn('lead', t);
+  if (!slide && pagePlayed('lead')) {
+    attOn('lead', t);
+    decOn('lead', t);
+  }
   const hk = hkMap(op.kind || hookTone());
   if (ARR_ON) {
     m = arrLook('lead', t, m); /* SCORE ENGINE prototype: the arranged pitch sounds (after the NOTE_ONLY return above) */
@@ -1709,6 +1718,7 @@ function hsVoice(t, m, len, slide, vel, cont) {
   /* v1.0: WIDTH doubles a line an octave up from 'open' on, MOTION sets how much the players shake the note, and ATTACK, TONE and EVOLVE now reach every strings sound */
   if (SP.line) {
     attOn('hstr', t);
+    decOn('hstr', t);
     SP.line(t, m, len, (vel ?? 1) * LI);
     if (wd) SP.line(t, m + 12, len, (vel ?? 1) * LI * 0.6);
     return;

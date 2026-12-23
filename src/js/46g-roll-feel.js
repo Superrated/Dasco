@@ -162,6 +162,38 @@ function rollNotes(p, src) {
   return out;
 }
 let ROLL_MINE = null;
+/* THE STRINGS AS THEY PLAY (Wim, 2026-12-22: "no midi notes"). rollNotes draws an event's written pitch, but some strings have
+   none to draw: the counter melody chooses its notes against the hook while it plays, the gliding pad, the falls, the drips and
+   the bass unison likewise, and with DOUBLES HOOK on the part plays the hook. Those were an empty picture. For them the roll
+   shows a silent run of the band (rfitCapture, the judge's own), remembered until something they depend on changes. */
+const ROLL_BLIND = new Set(['cm', 'gpad', 'fall', 'drip', 'uni']);
+let ROLL_HEARD = null;
+function strRollHeard() {
+  const pat = patFor('hstr', 'A') || [],
+    lead = patFor('lead', 'A');
+  if (!(S.strDbl && hookCanDouble()) && !pat.some(e => e && ROLL_BLIND.has(e.t))) return null;
+  const k = [S.key, S.scale, S.slots.join(), S.chordRate, S.strDbl, S.hookEvery, S.world, JSON.stringify((S.kn && S.kn.hstr) || 0), JSON.stringify((S.follow && [S.follow.hstr, S.follow.lead]) || 0), kn('lead', 'oct', 0)].join('|');
+  if (ROLL_HEARD && ROLL_HEARD.k === k && ROLL_HEARD.pat === pat && ROLL_HEARD.lead === lead) return ROLL_HEARD.n;
+  const ra = REACH_ALL;
+  let rows = [];
+  REACH_ALL = true; /* the strings count on their own step too */
+  try {
+    rows = rfitCapture(() => {
+      S.players.hstr.mute = false;
+      S.mode = 'walk';
+    }, 77);
+  } catch (e) {
+    quiet(e);
+  } finally {
+    REACH_ALL = ra;
+  }
+  const n = rows
+    .filter(r => r[0] === 'hstr' && r[1] >= -0.5 && r[1] < 63.5)
+    .map(r => ({ s: Math.max(0, Math.round(r[1])), len: Math.max(0.6, Math.min(64 - Math.max(0, r[1]), r[2])), m: r[3], v: 0.9 }));
+  /* the capture drops the players' caches, so the patterns are read again for the key */
+  ROLL_HEARD = { k, pat: patFor('hstr', 'A') || [], lead: patFor('lead', 'A'), n };
+  return n;
+}
 /* The drums roll also shows what the knobs add at play time (PLAY.drums, 50-sequencer.js), dimmed: the UI pass rule, written
    notes solid, knob-added notes faint (Wim 2026-12-20: ghosts, open hats and fills did not show). Same rules as the player:
    GHOSTS quiet snares around the backbeats, OPEN HATS on the offbeats (and between them when washy), FILLS the last three
@@ -265,7 +297,7 @@ function drawRoll() {
       g.globalAlpha = 1;
     });
   } else {
-    const N = rollNotes(p);
+    const N = (p === 'hstr' && strRollHeard()) || rollNotes(p);
     {
       const base =
         p === 'bass'

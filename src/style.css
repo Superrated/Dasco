@@ -1052,44 +1052,44 @@ input[type='range'] {
 /* A/B PATTERNS: the PATTERN B bar on the walk screens, while pattern B is open (50p-vlayer.js) */
 #wvl {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
-  flex-wrap: wrap;
   flex: none;
-  padding: 6px 2px 2px;
+  padding: 2px;
 }
 #wvl[hidden] {
   display: none;
 }
 #wvl .vlseg {
   display: flex;
-  gap: 0;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--c, var(--gold));
+  line-height: 1.1;
 }
-#wvl .vlseg button {
-  border-radius: 0;
-}
-#wvl .vlseg button:first-child {
-  border-radius: var(--r-m) 0 0 var(--r-m);
-}
-#wvl .vlseg button:last-child {
-  border-radius: 0 var(--r-m) var(--r-m) 0;
-}
-#wvl .vlseg button.on {
-  background: var(--c, var(--gold));
-  color: var(--ink);
-  font-weight: 700;
-}
-#wvl .vlseg .vllab {
-  background: var(--c, var(--gold));
-  color: var(--ink);
-  font-weight: 700;
-  padding: 8px 12px;
-  border-radius: var(--r-m);
+#wvl .vllab {
+  color: var(--c, var(--gold));
   font-size: var(--t-s);
+  letter-spacing: 0.06em;
+}
+#wvl .vlstate {
+  font-size: var(--t-xs);
+  color: var(--dim);
+}
+#wvl button {
+  flex: none;
+  min-height: 42px;
+  padding: 0 9px;
+  font-size: var(--t-s);
+  letter-spacing: 0.04em;
 }
 /* A/B PATTERNS: the song board's PATTERN panel (50p-vlayer.js pbPanelDraw) */
 #patPanel {
-  padding: 8px 2px 2px;
+  flex: none;
+  padding: 0 2px;
 }
 #patPanel[hidden] {
   display: none;
@@ -1097,16 +1097,17 @@ input[type='range'] {
 #patPanel .pbstate {
   font-size: var(--t-s);
   color: var(--dim);
-  margin: 2px 0 6px;
+  margin: 0 0 4px;
 }
-#wvl .vlstate {
+#patPanel button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 42px;
+  padding: 2px 4px;
   font-size: var(--t-s);
-  /* the state line was painted in --floor — the background colour itself — so it sat between
-     the buttons as a faint ghost, half-unreadable (test drive, 2026-12-22). --dim is the app's
-     muted-text colour, made for lines like this. */
-  color: var(--dim);
-  flex: 1;
-  min-width: 120px;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  white-space: normal;
 }
 #wsgtrow {
   display: flex;
@@ -1408,7 +1409,7 @@ input[type='range'] {
 #revstage {
   position: relative;
   width: min(94vw, 460px);
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
   border-radius: var(--r-l);
   border: 1px solid var(--line);
   overflow: hidden;
@@ -3635,7 +3636,7 @@ details.adv summary {
   border-radius: 50%;
   background: #f08a3c;
 }
-#wknobs:has(.ktabs) .kgrid {
+#wknobs:has(> .ktabs) .kgrid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   flex: none;
@@ -3709,36 +3710,6 @@ details.adv summary {
   letter-spacing: 0.04em;
 }
 /* UI audit Phase 8: the MINE section of SOUND ▾ — your saved sounds, one row each */
-#box.sndbox .sndmineh {
-  margin: 10px 0 4px;
-  font-size: var(--t-xs);
-  letter-spacing: 0.08em;
-  color: var(--gold);
-}
-#box.sndbox .sndminerow {
-  display: flex;
-  gap: 5px;
-  margin: 0 0 5px;
-}
-#box.sndbox .sndminerow > button:first-child {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  font-size: var(--t-xs);
-  letter-spacing: 0.04em;
-  white-space: normal;
-  line-height: 1.1;
-}
-#box.sndbox .sndminerow > button.on {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-#box.sndbox .sndminerow .sndminedel {
-  flex: none;
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-}
 #box .mtools6 {
   gap: 4px;
 }
@@ -3811,37 +3782,6 @@ details.adv summary {
 }
 #box.rhybox .rhygrid button.on .rhyv i.hl {
   background: rgba(29, 19, 22, 0.45);
-}
-#box.strumbox h2 {
-  margin-bottom: 2px;
-}
-#box.strumbox .rhygrid {
-  gap: 4px;
-  margin: 6px 0 8px;
-}
-#box.strumbox .rhygrid button {
-  min-height: 38px;
-  gap: 3px;
-  padding: 2px 3px;
-}
-#box.strumbox .rhyv {
-  height: 7px;
-}
-#box.strumbox .rhygrid b {
-  font-size: var(--t-xs);
-  line-height: 1.05;
-}
-/* v1.933: 36 strums are 12 rows; on a short phone the rows tighten so the sheet still fits without scrolling */
-@media (max-height: 700px) {
-  #box.rhybox.strumbox .rhygrid.rhy3 {
-    gap: 2px;
-  }
-  #box.rhybox.strumbox .rhygrid.rhy3 button {
-    min-height: 36px;
-    height: 36px;
-    gap: 2px;
-    padding: 1px 3px;
-  }
 }
 
 /* v1.0 SONG SCREEN: the tiles are the song, in playing order. One line (pack · length) above them opens the pack + length sheet */
@@ -3917,7 +3857,7 @@ details.adv summary {
   border-color: var(--gold);
   color: var(--gold);
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #songStrip {
     height: 52px;
   }
@@ -4255,7 +4195,7 @@ details.adv summary {
   font-size: var(--t-xs);
 }
 /* short phones: the loop's switches, the wave and a whole knob page must fit without scrolling */
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #wknobs:has(.sseg) #roll {
     flex: 1 1 30px;
     min-height: 30px;
@@ -4306,9 +4246,6 @@ details.adv summary {
 }
 /* strings style list: four groups, no pattern strip, fits a 360 px phone without scrolling
    (v1.475: 41 styles, four to a row, compact; it had grown past the screen) */
-#box.strbox {
-  gap: 4px;
-}
 #box .strgrp {
   /* UI audit Phase 4: the group heading now serves STRUM and CHORD RHYTHM too, not only
      ANSWER STYLE — and no dimming under 70%: headings sit at 85% */
@@ -4317,26 +4254,6 @@ details.adv summary {
   opacity: 0.85;
   margin: 2px 0 0;
   font-weight: 700;
-}
-#box.strbox .rhygrid,
-#box.strbox .rhygrid.rhy3 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 3px;
-  margin: 2px 0 3px;
-}
-#box.rhybox.strbox .rhygrid.rhy3 button {
-  min-height: 0;
-  height: 32px;
-  padding: 1px 2px;
-  gap: 0;
-}
-#box.rhybox.strbox .rhygrid.rhy3 b {
-  /* UI audit Phase 4: style names at 12px like the RHYTHM sheet (were 10px) */
-  font-size: 12px;
-  line-height: 1.05;
-}
-#box.strbox .minehint {
-  margin: 0 0 2px;
 }
 
 /* v1.0 MY GROOVES: one name button and one ⋯ per row; ask rows for rename and delete */
@@ -4445,10 +4362,10 @@ details.adv summary {
   flex: 1 1 0 !important;
   min-width: 0 !important;
 }
-#wknobs:has(.ktools) > *:not(#roll) {
+#wknobs:has(> .ktabs) > *:not(#roll) {
   flex-shrink: 0;
 }
-#wknobs:has(.ktools) #roll {
+#wknobs:has(> .ktabs) #roll {
   flex: 1 1 0;
   height: auto;
   min-height: 100px;
@@ -4547,15 +4464,15 @@ details.adv summary {
   #walk:has(#wknobs:not([hidden])) #wnext .nxp {
     display: none;
   }
-  #wknobs:has(.ktools) .knob {
+  #wknobs:has(> .ktabs) .knob {
     min-height: 0;
     padding: 4px 2px 5px;
   }
-  #wknobs:has(.ktools) .dial {
+  #wknobs:has(> .ktabs) .dial {
     width: 38px;
     height: 38px;
   }
-  #wknobs:has(.ktools) {
+  #wknobs:has(> .ktabs) {
     gap: 6px;
   }
   #wknobs .ktools button,
@@ -4600,15 +4517,6 @@ details.adv summary {
 #wsteps.fl.fr {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
   mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
-}
-#wcount {
-  flex: none;
-  font-size: var(--t-s);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--dim);
-  white-space: nowrap;
-  padding: 0 2px 0 4px;
 }
 /* the BAND button: the layer sheet's obvious door, beside the step counter */
 #wband {
@@ -6432,27 +6340,6 @@ button.danger.libsure {
   font-weight: 800;
   color: var(--gold);
 }
-#welcome .wlhear {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 6px 12px;
-  text-align: left;
-}
-#welcome .wlplay {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--gold);
-  color: var(--deep);
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-#welcome .wlhear.on {
-  border-color: var(--gold);
-}
 #welcome .wlgo {
   min-height: 60px;
   font-size: 18px;
@@ -6537,38 +6424,12 @@ button.danger.libsure {
   font-size: var(--t-xs);
   opacity: 0.75;
 }
-/* v1.490 the step row's arrows */
+/* the step row: faces, then BAND (the arrows and the counter went 2026-12-23) */
 #wstepswrap {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
   display: flex;
-}
-#wstepswrap .wsarr {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 24px;
-  min-width: 0;
-  height: 28px;
-  min-height: 0;
-  padding: 0;
-  border-radius: var(--r-l);
-  font-size: 16px;
-  line-height: 1;
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  z-index: 2;
-}
-#wstepswrap #wsl {
-  left: 0;
-}
-#wstepswrap #wsr {
-  right: 0;
-}
-#wstepswrap .wsarr[hidden] {
-  display: none;
 }
 /* v1.540 UI audit P1: sheet footers stick, song view scrolls as fallback */
 #box {
@@ -7426,7 +7287,7 @@ button.on {
   letter-spacing: 0.06em;
 }
 /* short phones: same language, tighter rhythm, still no scrolling */
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #blkPanel .bshead button {
     min-height: 44px;
   }
@@ -7445,7 +7306,7 @@ button.on {
   flex: 1;
   grid-auto-rows: 1fr;
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #blocks .blk .bpl {
     flex-wrap: nowrap;
     overflow: hidden;
@@ -7626,7 +7487,7 @@ button.on {
   font-size: 12.5px;
 }
 /* short phones: same list, tighter rhythm, still no scrolling */
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #sheet .box.menubox,
   #sheet .box.setbox,
   #sheet .box.libbox,
@@ -7671,7 +7532,7 @@ button.on {
   min-height: 48px;
   font-size: var(--t-m);
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #sheet .box.menubox:has(.menudev) {
     gap: 5px;
   }
@@ -7682,7 +7543,7 @@ button.on {
     min-height: 44px;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #sheet .box.menubox:has(.menudev) > button {
     min-height: 39px;
   }
@@ -7815,7 +7676,7 @@ button.on {
   opacity: 1;
 }
 /* short phones: same pictures, tighter rhythm, still no scrolling */
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #tileEd .bspic svg {
     height: 23px;
   }
@@ -7868,13 +7729,13 @@ button.on {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #tileEd .minehint {
     font-size: var(--t-xs);
     padding: 5px 10px;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #tileEd .bshead b {
     font-size: var(--t-l);
     white-space: nowrap;
@@ -7900,7 +7761,7 @@ button.on {
     font-size: 11px;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #tileEd:has(.bscompact) .minehint {
     display: none;
   }
@@ -7911,7 +7772,7 @@ button.on {
 #tileEd .bssolo .bspic svg {
   height: 52px;
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #tileEd .bssolo .bspic svg {
     height: 34px;
   }
@@ -8144,7 +8005,7 @@ button.on {
   min-height: 52px;
 }
 /* short phones: same screens, tighter, targets stay >= 44px where this batch touches them */
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #songTabs button {
     min-height: 44px;
   }
@@ -8200,7 +8061,7 @@ button.on {
     line-height: 1.25;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   /* MIX fits 360x640: rows share what's left, master stays whole */
   #songView .mxrow input[type='range'] {
     height: 30px;
@@ -8264,7 +8125,7 @@ button.on {
     display: none;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #songView.ssv .ssfoot button {
     white-space: nowrap;
     font-size: var(--t-xs);
@@ -8294,7 +8155,7 @@ button.on {
     font-size: 11px;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #sheet .packbox .packtags {
     display: none;
   }
@@ -8321,7 +8182,7 @@ button.on {
     min-height: 48px;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #tileEd .bscard .bspic svg {
     height: 20px;
   }
@@ -8329,7 +8190,7 @@ button.on {
     gap: 6px;
   }
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #sheet .packbox .frow button {
     min-height: 48px;
     height: 48px;
@@ -8338,7 +8199,7 @@ button.on {
 #songView.ssv .sscard .wprev svg {
   height: 92px;
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #songView.ssv .sscard .wprev svg {
     height: 52px;
   }
@@ -8373,20 +8234,6 @@ header #modes button.on {
   min-height: 44px;
   padding: 0 11px;
   white-space: nowrap;
-}
-#wstepswrap {
-  padding-right: 48px;
-}
-#wstepswrap:has(#wsl:not([hidden])) {
-  padding-left: 48px;
-}
-#wstepswrap .wsarr {
-  /* UI audit Phase 4: the strip's ‹ › steppers are full 44px targets (were 36 wide) */
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  background: var(--floor);
-  border: 1px solid var(--line);
 }
 #wtools button,
 #wtweaks button {
@@ -8542,9 +8389,6 @@ header #modes button.on {
 }
 /* UI audit Phase 2: the dimmed WRITE slot on the chords tweak page — the bar keeps its shape,
    the button is visibly not a button */
-#wtools #wedit.dimslot {
-  opacity: 0.35;
-}
 #wtools #wedit b,
 #wtools #wloop b {
   font-size: var(--t-s);
@@ -8617,7 +8461,7 @@ header #modes button.on {
   bottom: 6px;
 }
 /* arrange on short phones: name one line, chips one row, skyline readable */
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #blocks .blk {
     padding: 5px 6px 3px;
     gap: 2px;
@@ -8689,7 +8533,7 @@ header #modes button.on {
 #songLine {
   min-height: 44px;
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   #blkPanel .brow button {
     flex: 1 1 0;
     height: 44px;
@@ -9211,18 +9055,6 @@ header #bMenu {
   border-color: var(--gold);
   box-shadow: inset 0 0 0 1px var(--gold);
 }
-#wstepswrap .wsarr {
-  /* UI audit Phase 4: full 44px wide too (this later rule had quietly re-cut the width to 32) */
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  border-radius: var(--r-m);
-  font-size: var(--t-m);
-  background: var(--floor);
-}
-#wcount {
-  font-size: var(--t-m);
-}
 #wband {
   border-radius: var(--r-m);
   border-width: 1.5px;
@@ -9508,7 +9340,7 @@ header #bMenu {
   border-bottom: 1px solid color-mix(in srgb, var(--gc, var(--gold)) 35%, transparent);
   padding-bottom: 3px;
 }
-@media (max-height: 720px) and (max-width: 560px) {
+@media (max-height: 860px) and (max-width: 560px) {
   /* the full-width master still fits a short phone: slimmer strips, the
      page's own say line steps aside (the group helpers stay) */
   .mstcell input[type='range'] {
@@ -9726,7 +9558,7 @@ header #bMenu {
 #welcome .wlstage {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
   border-radius: var(--r-l);
   border: 1px solid var(--line);
   background: var(--night);
@@ -9745,6 +9577,24 @@ header #bMenu {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.stgrise {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  top: 66.5%;
+  height: 11.5%;
+  background-size: auto 654.5%;
+  background-position: 50% 89%;
+  image-rendering: pixelated;
+  border-radius: 3px 3px 0 0;
+  box-shadow: 0 4px 0 rgba(10, 4, 12, 0.55);
+}
+/* Otto's own podium */
+.stgrise.pod {
+  left: 28%;
+  right: 34%;
+  top: 57%;
 }
 .stm {
   position: absolute;
@@ -10201,7 +10051,7 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
    panel. The roll gives up height first (it is a picture, the knobs are the controls), then the
    knobs get a little more compact. */
 @media (max-height: 700px) {
-  #wknobs:has(.ktools) #roll {
+  #wknobs:has(> .ktabs) #roll {
     min-height: 44px;
   }
   /* FIX BATCH 3: the gold-dot line under the knobs is paid for by the roll, like every
@@ -10423,29 +10273,6 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
 .kpslim.many .kpkey { flex-direction: column; gap: 0; padding-left: 1px; padding-right: 1px; line-height: 1.05; }
 .kpslim.many .kpkey b { font-size: max(11px, min(12px, 3.1vw)); letter-spacing: 0; } /* UI audit Phase 4: the old min(12px, 2.75vw) computed to 10.7px on a 390px phone — under the 11px floor */
 .kpslim.many .kpkey small { font-size: 12px; } /* UI audit Phase 4: ditto (were 9px) */
-/* v1.851 the invisible chip row that keeps the PLAY / PATTERN / MIX tabs in place */
-#wknobs .kpgrow .kfill {
-  visibility: hidden;
-}
-/* 2026-12-15 a chipless page's band carries the card's feel line over its invisible fillers */
-#wknobs .kpgrow {
-  position: relative;
-}
-#wknobs .kpgrow .kfeel {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 10px;
-  text-align: center;
-  pointer-events: none;
-  color: var(--dim);
-  font-size: var(--t-s, 13px);
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  overflow: hidden;
-}
 /* v1.851 a page with three knobs spreads them over the width; six knobs sit in two rows of three */
 #wknobs .kgrid:has(> .knob:nth-child(3):last-child),
 #wknobs .kgrid:has(> .knob:nth-child(6):last-child) {
@@ -10481,27 +10308,9 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
     line-height: 1;
   }
 }
-/* v1.972 FILTER LFO (46j-lfo.js): the lane's button on the roll's top-right corner, and its sheet */
+/* v1.972 FILTER LFO (46j-lfo.js): its sheet */
 #wknobs {
   position: relative;
-}
-#wknobs #lfobtn {
-  position: absolute;
-  z-index: 2;
-  min-height: 44px; /* a full touch target even on the 40 px roll of a 360x640 phone (it may stand 4 px above the roll) */
-  height: 44px;
-  min-width: 64px;
-  padding: 0 10px;
-  font-size: var(--t-xs, 12px);
-  letter-spacing: 0.06em;
-  border-radius: 12px 0 12px 0;
-  background: rgba(29, 20, 24, 0.88);
-  border: 1px solid var(--line);
-}
-#wknobs #lfobtn.on {
-  color: #e9b949;
-  border-color: #e9b949;
-  background: rgba(60, 44, 24, 0.92);
 }
 #box.lfosheet .lforow {
   display: flex;
@@ -10570,10 +10379,10 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
 /* v1.973 SPACE AND SPACING on the part tweak screens (Wim: "optimize this screen for space and spacing"): one 6 px rhythm
    between every row (the tabs had 6 px margins on top of the 8 px gap), the head is the card's name line when SOUND ▾
    sits in the chip rows, and Sgt. Groove's row is the compact one up to 860 px high. The room goes to the roll. */
-#wknobs:has(.ktools) {
+#wknobs:has(> .ktabs) {
   gap: 6px;
 }
-#wknobs:has(.ktools) .smptabs {
+#wknobs:has(> .ktabs) .smptabs {
   margin: 0;
 }
 #wknobs .khead.kslim {
@@ -10601,7 +10410,7 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
     padding-bottom: 6px;
   }
 }
-#wknobs:has(.ktools) .kchips {
+#wknobs:has(> .ktabs) .kchips {
   margin-top: 0;
   margin-bottom: 0;
 }
@@ -10949,4 +10758,659 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
 .minepage .bslab {
   margin-top: 6px;
   margin-bottom: 2px;
+}
+
+/* TRIM VOCAL (44-vocals.js voxTrimSheet): the whole take, then a close-up per cut. touch-action none: the page must not steal the drag */
+.trimcv {
+  display: block;
+  width: 100%;
+  border-radius: var(--r-m);
+  touch-action: none;
+}
+.trimall {
+  height: 22dvh;
+}
+.trimz {
+  height: 17dvh;
+}
+.trimzs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 4px 0 12px;
+}
+.trimpane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.trimpane > b {
+  color: var(--gold);
+  font-size: var(--t-s);
+  letter-spacing: 0.06em;
+}
+.trimpane .frow {
+  margin: 0;
+}
+#sheet .box button.trimplay {
+  width: 100%;
+  min-height: 52px;
+}
+
+/* THE TWEAK PAGE ON A SHORT PHONE (Wim, 2026-12-22, 360x702: "text cutoff below, options difficult to read"). The compact rules
+   stopped at 700px, two short of his screen, and two rows of knobs never fitted. The page's rows get fixed, smaller shares; the roll
+   takes what is left. The filler rows that keep the tabs still are dropped here: a knob you cannot see is worse than a tab that moves. */
+#wknobs:has(> .ktabs) .swbox {
+  font-size: 12px;
+  line-height: 1.1;
+}
+#wknobs:has(> .ktabs) .kcyc small,
+#wknobs:has(> .ktabs) .knob small {
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+}
+@media (max-height: 780px) and (orientation: portrait) {
+  #wknobs:has(> .ktabs) {
+    gap: 5px;
+  }
+  #wknobs:has(> .ktabs) .kdotline {
+    display: none !important;
+  }
+  #wknobs:has(> .ktabs) .khead button,
+  #wknobs:has(> .ktabs) .kchips button {
+    min-height: 38px;
+    height: 38px;
+  }
+  #wknobs:has(> .ktabs) .ktabs button {
+    min-height: 40px;
+    height: 40px;
+  }
+  #wknobs:has(> .ktabs) .ktabs {
+    padding: 2px;
+    min-height: 0;
+  }
+  #wknobs:has(> .ktabs) .kgrid {
+    gap: 5px;
+  }
+  #wknobs:has(> .ktabs) .kgrid .knob {
+    min-height: 0;
+    padding: 5px 2px 4px;
+    gap: 2px;
+  }
+  #wknobs:has(> .ktabs) .kgrid .dial {
+    width: 42px;
+    height: 42px;
+  }
+  #wknobs:has(> .ktabs) .kgrid .swbox {
+    width: min(100% - 6px, 84px);
+    height: 42px;
+  }
+  #wknobs:has(> .ktabs) #roll {
+    min-height: 40px;
+  }
+}
+@media (max-height: 690px) and (orientation: portrait) {
+  #wknobs:has(> .ktabs) #roll {
+    min-height: 26px;
+  }
+  #wknobs:has(> .ktabs) .kchips button,
+  #wknobs:has(> .ktabs) .ktabs button {
+    min-height: 32px;
+    height: 32px;
+  }
+  #wknobs:has(> .ktabs) .kgrid .knob {
+    padding: 2px;
+  }
+  #wknobs:has(> .ktabs) .kgrid .dial,
+  #wknobs:has(> .ktabs) .kgrid .swbox {
+    height: 36px;
+  }
+  #wknobs:has(> .ktabs) .kgrid .dial {
+    width: 36px;
+  }
+}
+#box.flbox .frow > label {
+  flex: 0 0 72px;
+  align-self: center;
+}
+#box.flbox .frow > .seg {
+  flex: 1;
+}
+/* THE WRITERS' TOP (2026-12-23, Wim: "this takes up too much space in the writers"): one row with the three doors and SOUND, no
+   Sgt. Groove row unless he asks something, his toasts at the top edge of the page so the action keys stay free */
+#walk:has(.minepage[data-tab='write']) #wsgtrow:not(:has(.wbtns)) {
+  display: none;
+}
+.minepage .kwhead {
+  gap: 5px;
+}
+.minepage .kwhead .ktabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px;
+  margin: 0;
+  gap: 2px;
+}
+.minepage .kwhead .ktabs button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.minepage .kwhead > button {
+  min-height: 48px;
+  height: 48px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.minepage .kpnavrow {
+  margin: 0;
+  gap: 5px;
+}
+.minepage .kpnavrow .kpread {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.15;
+  font-size: 13px;
+  color: var(--dim);
+  letter-spacing: 0.03em;
+}
+.minepage .kpnavrow .kpread b,
+.minepage .kpnavrow .kpread span {
+  display: inline-block;
+  white-space: nowrap;
+}
+.minepage .kpnavrow .kpread b {
+  color: var(--gold, #e9b949);
+}
+.minepage .kpnavrow button {
+  min-height: 44px !important;
+  height: 44px;
+  white-space: nowrap;
+}
+.minepage .kpnavrow .kpwalk {
+  flex: 0 0 46px !important;
+  min-width: 0;
+  font-size: 20px;
+}
+.minepage .kpnavrow .kpbarsb {
+  flex: 0 0 72px;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.minepage .kpnavrow .kpbarsb.on {
+  color: var(--gold, #e9b949);
+  border-color: var(--gold, #e9b949);
+}
+.minepage .kpnavrow .kpliv {
+  flex: 0 0 84px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.minepage .kpacts:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, 1fr);
+}
+.minepage .kpacts:has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(2, 1fr);
+}
+@media (min-height: 641px) and (max-height: 780px) and (orientation: portrait) {
+  .minepage .kpdrum:not(.kpchord):not(.kpstroke) .kpkey {
+    min-height: 60px !important;
+  }
+}
+.minepage .kpjobs:has(+ .kpdrum:not(.kpchord):not(.kpstroke)) button {
+  min-height: 40px;
+  height: 40px;
+}
+/* the readout is the zoom button (2026-12-23) */
+.minepage .kpnavrow .kpzoom {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 3px;
+}
+.minepage .kpnavrow .kpzoom i {
+  font-style: normal;
+  font-size: 12px;
+}
+.minepage .kpnavrow .kpzoom .kpread {
+  flex: 0 1 auto;
+  white-space: normal;
+  pointer-events: none;
+}
+.minepage .kpnavrow .kpzoom.on {
+  border-color: var(--gold, #e9b949);
+  background: rgba(233, 185, 73, 0.16);
+}
+/* THREE SCREENS ON A 702px PHONE (2026-12-23): the short-phone rules stop at 700, so RESET LEVELS lay over the SAMPLE row, the kit
+   sheet's DONE fell off and a pack card's last line was cut */
+@media (min-height: 641px) and (max-height: 780px) and (orientation: portrait) {
+  #wcards.wmix .mxrows {
+    gap: 4px;
+  }
+  #wcards.wmix .mxrow,
+  #wcards.wmix .mxrow .mxname,
+  #wcards.wmix .mxrow button,
+  #wcards.wmix .mxrow input[type='range'] {
+    min-height: 38px;
+    height: 38px;
+  }
+  #wcards.wmix {
+    gap: 6px;
+  }
+  .ksrow {
+    padding: 4px 0;
+  }
+  .ksrow .dial {
+    width: 42px;
+    height: 42px;
+  }
+}
+@media (max-width: 400px) {
+  #songTabs button {
+    flex: 1 1 auto;
+    padding: 0 3px;
+    letter-spacing: 0;
+  }
+}
+@media (max-height: 880px) and (orientation: portrait) {
+  .ssgrid .sscard .pkdens {
+    display: none;
+  }
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  .ksrow {
+    padding: 2px 0;
+  }
+  .ksrow .dial {
+    width: 36px;
+    height: 36px;
+  }
+  #songView.ssv .sscard .wprev svg {
+    height: 40px;
+  }
+  #songView.ssv .sscard {
+    padding: 8px 10px;
+  }
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  #wcards.wmix {
+    gap: 4px;
+  }
+  #wcards.wmix .mxreset {
+    min-height: 40px;
+  }
+}
+/* the grouped lists (groupSheet, 46c-walk-screen.js): groups on top, a short list of full-size buttons under them */
+#box.grpbox .sndgroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+  gap: 6px;
+  margin: 6px 0 0;
+  flex: none;
+}
+#box.grpbox .sndgroups button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 2px 3px;
+  font-size: var(--t-xs);
+  line-height: 1.1;
+  white-space: normal;
+  letter-spacing: 0.02em;
+}
+#box.grpbox .sndgroups button.on {
+  border-color: var(--gold);
+  background: rgba(214, 168, 70, 0.16);
+  color: var(--gold);
+}
+#box.grpbox .rhygrid button {
+  min-height: 46px;
+}
+#box.grpbox .rhygrid b {
+  line-height: 1.1;
+}
+#box.grpbox .sndgroups:has(> :nth-child(5):last-child) {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* ===== 2026-12-23 (Wim: "simplify without nerfing"): pop-ups, mixer, MINE library =====
+   POP-UPS: every one sits at the bottom, as tall as what is in it, its buttons by the thumb. Pages that fill the
+   phone on purpose (the sound lists, the booth, the writers) keep their own height rules. */
+#sheet .box {
+  min-height: 0;
+  max-height: 100dvh;
+}
+#sheet .box:not(.minebox, .sndbox, .setbox, .libbox, .packbox, .menubox, .markbox, .tnbox) > :is(.row, .frow):not(:first-child),
+#sheet .box:not(.minebox, .sndbox, .setbox, .libbox, .packbox, .menubox, .markbox, .tnbox) > * + button {
+  margin-top: 8px;
+}
+#sheet .box.minebox {
+  min-height: 100dvh;
+}
+#sheet #box.packbox {
+  min-height: 100dvh; /* its HEAR card takes what is left */
+}
+#sheet .box:not(.minebox):not(.sndbox) > h2 + p {
+  margin-top: 4px;
+}
+#sheet .box:not(.minebox, .sndbox, .setbox, .libbox, .packbox, .menubox, .markbox, .tnbox) > .row:last-child:not(:only-child) {
+  margin-top: 12px;
+}
+/* MIXER: the value sits under the name inside its button, the slider gets its column (70 -> 124px; SONG 34 -> 124px) */
+.mxrow,
+#songView .mxrows.mxsong .mxrow {
+  grid-template-columns: 30px 72px minmax(0, 1fr) 44px 44px;
+}
+.mxrow > * {
+  grid-row: 1;
+}
+.mxrow > .mxface {
+  grid-column: 1;
+}
+.mxrow > .mxname {
+  grid-column: 2;
+  padding-bottom: 15px;
+}
+.mxrow > input {
+  grid-column: 3;
+}
+.mxrow > .mxval {
+  grid-column: 2;
+  align-self: end;
+  justify-self: center;
+  padding-bottom: 6px;
+  line-height: 1;
+  pointer-events: none;
+}
+.mxrow > .mxval + * {
+  grid-column: 4;
+}
+.mxrow > .mxval + * + * {
+  grid-column: 5;
+}
+.mxdetail {
+  padding: 2px 4px 6px;
+  gap: 12px;
+}
+/* a part's knobs are open: RESET LEVELS steps aside, it lay over the SAMPLE row's MUTE */
+#wcards.mxboard:has(.mxrow.open) .mxresetrow {
+  display: none;
+}
+/* MINE LIBRARY: cards two by two, the group names in short rows */
+#wknobs .minelist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(54px, 72px);
+  align-content: start;
+  gap: 6px;
+}
+#wknobs .minepage[data-tab='lib'] .minelist {
+  flex: 1 1 0;
+  min-height: 0;
+}
+#wknobs .mineitem {
+  min-height: 0;
+  justify-content: center;
+  overflow: hidden;
+}
+#wknobs .mineitem b {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#wknobs .mineitem small {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.15;
+}
+#wknobs .mineroles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: row;
+  margin: 0;
+}
+#wknobs .mineroles button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 2px;
+}
+#wknobs .mineroles:has(> :nth-child(3)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#wknobs .mineroles:has(> :nth-child(9):last-child),
+#wknobs .mineroles:has(> :nth-child(10):last-child) {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#wknobs .mineroles:not(:has(> :nth-child(3))) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#wknobs .minepage[data-tab='lib'] .minefoot button {
+  min-height: 44px;
+}
+#wknobs .minepage[data-tab='lib'] .minefoot {
+  margin: 0;
+  padding: 4px 0 0;
+}
+
+/* ===== 2026-12-23: THE CARDS (Wim) =====
+   All eleven steps in one row, faces only; the step you are on wears its name under it (it may run past its own
+   seat: its neighbours have no word there). Nothing changes size, so a face is always in the same place. */
+#wsteps {
+  gap: 2px;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+#wsteps button.wstep {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 50px;
+  padding: 2px 0 15px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+#wsteps .wstep .bandface.ltface {
+  width: 100%;
+  max-width: 32px;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 9px;
+  border: 1.5px solid transparent;
+}
+#wsteps button.wstep:not(.on):not(.done) .bandface {
+  opacity: 0.6;
+}
+#wsteps button.wstep.done:not(.on) {
+  background: linear-gradient(var(--c), var(--c)) center bottom 9px / 56% 3px no-repeat; /* picked: a bar in the part's colour (::after is the link and LOOP badge) */
+}
+#wsteps button.wstep.on .bandface.ltface {
+  border-color: var(--gold);
+  background: rgba(233, 185, 73, 0.2);
+}
+#wsteps .wstep .wslab {
+  display: none;
+}
+#wsteps .wstep.on .wslab {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold);
+}
+#wsteps .wstep.on:first-child .wslab {
+  left: 0;
+  transform: none;
+}
+#wsteps .wstep.on:last-child .wslab {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+#wsteps button.wstep.stale::before {
+  top: 0;
+  right: 0;
+}
+/* the band's drawings shrink smoothly at small sizes (nearest-pixel shrinking dropped eyes and outlines) */
+.bandface.ltface img,
+.bandface.pxface img,
+.mxrow .mxface img,
+.bsface img {
+  image-rendering: auto;
+}
+/* dealt cards: a short line, one size bigger */
+#wcards .wcard.dealt small {
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: var(--ink);
+  opacity: 0.86;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+#wsteps button.linked::after {
+  top: 0;
+  right: -3px;
+  font-size: 9px;
+}
+
+/* each part's own colour, the same as COL in 00-core.js */
+:root {
+  --bl-drums: #e8895a;
+  --bl-bass: #e4572e;
+  --bl-keys: #a297e0;
+  --bl-chank: #2fa89a;
+  --bl-perc: #f3a712;
+  --bl-lead: #a7c957;
+  --bl-hstr: #e889a8;
+}
+/* the band's portraits stand in a light of their part's colour (2026-12-23): the dark outlines need something to stand out against */
+.bandface[data-bp='drums'] { --bl: var(--bl-drums); }
+.bandface[data-bp='bass'] { --bl: var(--bl-bass); }
+.bandface[data-bp='keys'] { --bl: var(--bl-keys); }
+.bandface[data-bp='chank'] { --bl: var(--bl-chank); }
+.bandface[data-bp='perc'],
+.bandface[data-bp='smp'] { --bl: var(--bl-perc); }
+.bandface[data-bp='lead'],
+.bandface[data-bp='vox'] { --bl: var(--bl-lead); }
+.bandface[data-bp='hstr'] { --bl: var(--bl-hstr); }
+.bandface[data-bp='sample'] { --bl: var(--bl-perc); }
+.bandface[data-bp='mix'] { --bl: var(--bl-keys); }
+.bandface[data-bp]:not(.wlface),
+#wsteps button.wstep.on .bandface.pxface {
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--bl, var(--gold)) 62%, var(--panel)), color-mix(in srgb, var(--bl, var(--gold)) 14%, var(--panel)) 78%);
+}
+/* the four step icons sit inside their light with a little air */
+.bandface.ltface:is([data-bp='style'], [data-bp='vox'], [data-bp='sample'], [data-bp='mix']) img {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 7%;
+}
+/* the phone test's card: four signal bars, a name, one line; a gold line fills while it runs */
+.calcard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--panel);
+  overflow: hidden;
+  text-align: left;
+}
+.calbars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 30px;
+  flex: none;
+}
+.calbars i {
+  width: 7px;
+  height: 8px;
+  border-radius: 2px;
+  background: rgba(243, 230, 208, 0.2);
+}
+.calbars i:nth-child(2) { height: 15px; }
+.calbars i:nth-child(3) { height: 22px; }
+.calbars i:nth-child(4) { height: 30px; }
+.calbars i.on { background: var(--gold); }
+.calcard[data-tier='slow'] .calbars i.on { background: var(--red); }
+.calcard.busy .calbars i { animation: calup 1.2s ease-in-out infinite; }
+.calcard.busy .calbars i:nth-child(2) { animation-delay: 0.15s; }
+.calcard.busy .calbars i:nth-child(3) { animation-delay: 0.3s; }
+.calcard.busy .calbars i:nth-child(4) { animation-delay: 0.45s; }
+@keyframes calup {
+  0%, 100% { background: rgba(243, 230, 208, 0.2); }
+  40% { background: var(--gold); }
+}
+.caltxt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.caltxt b {
+  font-size: 15px;
+  letter-spacing: 0.05em;
+}
+.caltxt small {
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--dim);
+}
+.calline {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 0;
+  background: var(--gold);
+  transition: width 0.3s linear;
+}
+.calcard:not(.busy) .calline { display: none; }
+.calrow {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.calrow .calcard {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  gap: 10px;
+}
+#sheet .box.setbox .calrow button {
+  flex: 0 0 88px;
+  padding: 0 6px;
+  font-size: var(--t-s);
+}
+/* a small face is one picture, not a strip of six: while its part plays it bobs (it used to slide out of its tile) */
+.bandface.pxface.live img {
+  animation: pxbob calc(var(--banddur, 1.5s) / 2) ease-in-out infinite;
+}
+@keyframes pxbob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7%); }
 }

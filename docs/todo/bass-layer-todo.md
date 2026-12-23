@@ -1,4 +1,6 @@
 # Bass layer to-do (to 9/10)
+- [x] 2026-12-23 beta v2.072, ROOM FOR THE NOTES (Wim): OVER CHORDS off the tweak page (switch stays on the CHORDS cards), LFO on MIX, FLOURISH in the menu
+- [x] 2026-12-23 beta v2.071, REAL DECAY (Wim): DECAY is an envelope (left closes the channel and the sub, right rings on in the engine, `bsDec`); note length is LENGTH, beside it on MAIN
 
 - [x] 2026-12-20 beta v1.998, COPY STAYS A CARD (`ownCopy`, `ownHeld`, `COPYCARD_OLD`): an unedited editor copy keeps the band's play-time passes and pedal bars (copy = card 0/15 -> 13/15 on the test cards); the first edit makes it yours. Left: 1-4 notes at step-14 approaches by pedal bars / phrase ends on a few ONE-NOTE PUMP cards.
 - [ ] 2026-12-19 beta v1.958, THE GLUE piece 3, THE BASS HOLDS LONGER (`bassHold`, `BASS_HOLD`, `BASSHOLD_OFF`): a dealt note before a gap of 1 16th (HOUSE 2) holds into the next, never across a bar line or split, never an approach/ghost/dead note, written line or HOUSE BOUNCE; 8th pumps follow ITALO AIR's rule in every world (moving = dotted 16th, repeat clipped). 200 deals: bass silent 39 -> 31 % (records 26). The bass keeps beat one under the shared pushes (piece 2). TODAY `glue-bass-f55-live`, `glue-bass-f38-italo`, `glue-bass-f51-french`. Waits for Wim's ear.

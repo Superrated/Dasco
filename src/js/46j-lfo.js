@@ -214,10 +214,7 @@ function lfoSet(p, patch) {
   }
   saveSoon();
   const lb = document.getElementById('lfobtn');
-  if (lb) {
-    lb.textContent = S.lfo[p].on ? '〜 LFO ON' : '〜 LFO';
-    lb.classList.toggle('on', !!S.lfo[p].on);
-  }
+  if (lb) kset(lb, S.lfo[p].on ? 'ON' : 'OFF', S.lfo[p].on);
   if (typeof drawRoll === 'function') drawRoll();
 }
 /* the curve over the roll: a gold line where the cutoff is, a soft fill under it, and the lane's name in the corner */
@@ -269,20 +266,14 @@ function lfoDrawOver(g, W, H, L0, X, d, p) {
   g.fill();
   g.restore();
 }
-/* the lane's button: sits on the roll's bottom-right corner, clear of the chord names (placed by lfoPlace after the screen is drawn) */
-function lfoButton(p, rc, box) {
-  if (!lfoOk(p)) return;
+/* the lane's button, on the MIX tab (2026-12-23, Wim) */
+function lfoChip(p) {
+  if (!lfoOk(p)) return null;
   const on = !!lfoOf(p),
-    b = btn(on ? '〜 LFO ON' : '〜 LFO', () => lfoSheet(p));
+    b = kchip('cyc', '〜 LFO', on ? 'ON' : 'OFF', () => lfoSheet(p), on);
   b.id = 'lfobtn';
-  b.classList.toggle('on', on);
-  box.append(b);
-  requestAnimationFrame(() => lfoPlace(rc, b));
-}
-function lfoPlace(rc, b) {
-  if (!rc.isConnected || !b.isConnected) return;
-  b.style.top = rc.offsetTop + rc.offsetHeight - b.offsetHeight + 'px';
-  b.style.right = (rc.offsetParent ? rc.offsetParent.clientWidth - rc.offsetLeft - rc.offsetWidth : 0) + 'px';
+  b.dataset.pg = 'mix';
+  return b;
 }
 function lfoSheet(p) {
   ensureAudio();

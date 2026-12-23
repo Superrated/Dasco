@@ -631,7 +631,12 @@ function voxCarrier(v, t, dur, talk) {
   return mix;
 }
 
-/* v1.0 TRIM a vocal: drag START and END on the waveform, hear it, keep it. UNDO brings the full take back */
+/* TRIM a vocal (rebuilt 2026-12-22, Wim: "really hard to select the beginning or end. It kind of does random things").
+   The old screen moved the nearest line to wherever the finger landed, and never let go when Android cancelled the
+   touch. Now a drag moves a line BY the finger's travel, never TO it: the whole take on top with two handles, and a
+   close-up of each cut under it (0.6 s wide, so a finger's width is about a twentieth of a second) with nudge buttons.
+   Letting go plays the cut you just moved. */
+const TRIM_ZOOM = 0.6;
 function voxTrimSheet(i) {
   const v = S.vox[i];
   if (!v || !v.buf) {
@@ -642,11 +647,17 @@ function voxTrimSheet(i) {
   const buf = v.bufOrig || v.buf,
     sr = buf.sampleRate,
     n = buf.length,
-    A = buf.getChannelData(0);
+    A = buf.getChannelData(0),
+    minL = Math.min(n, Math.round(sr * 0.05));
   const V = { s: v.trim ? v.trim[0] : 0, e: v.trim ? v.trim[1] : n };
-  let pv = null;
+  let pv = null,
+    pvAt = null,
+    raf = 0;
   const stopPv = () => {
+    cancelAnimationFrame(raf);
+    pvAt = null;
     if (pv) {
+      pv.onended = null;
       try {
         pv.stop();
       } catch (e) {
@@ -655,98 +666,204 @@ function voxTrimSheet(i) {
       pv = null;
     }
   };
+  /* one line moves, the other never does */
+  const put = (w, k) => {
+    k = Math.round(k);
+    if (w === 's') V.s = Math.max(0, Math.min(k, V.e - minL));
+    else V.e = Math.min(n, Math.max(k, V.s + minL));
+  };
+  const cut = (from, to) => {
+    const len = to - from,
+      o = ctx.createBuffer(1, len, sr),
+      d = o.getChannelData(0),
+      f = Math.min(len >> 2, Math.round(sr * 0.006));
+    d.set(A.subarray(from, to));
+    for (let k = 0; k < f; k++) {
+      d[k] *= k / f;
+      d[len - 1 - k] *= k / f;
+    }
+    return o;
+  };
   sheet(b => {
-    b.append(
-      el('h3', '', 'TRIM VOCAL ' + (i + 1)),
-      el('p', '', 'Drag the gold START and END lines. Tap ▶ to hear it.')
-    );
-    const cv = el('canvas', 'dview');
-    cv.width = 600;
-    cv.height = 150;
-    b.append(cv);
-    const info = el('p', 'val');
-    b.append(info);
-    const draw = () => {
-      const g = cv.getContext('2d'),
-        w = cv.width,
-        h = cv.height;
+    const mk = cls => {
+        const c = el('canvas', 'trimcv ' + cls);
+        return c;
+      },
+      all = mk('trimall'),
+      zs = mk('trimz'),
+      ze = mk('trimz'),
+      info = el('p', 'val'),
+      fit = c => {
+        const r = c.getBoundingClientRect(),
+          d = Math.min(2, devicePixelRatio || 1),
+          w = Math.max(1, Math.round(r.width * d)),
+          h = Math.max(1, Math.round(r.height * d));
+        if (c.width !== w) c.width = w;
+        if (c.height !== h) c.height = h;
+        return d;
+      };
+    /* the take between two sample positions; outside the cut it is dark, outside the take it is empty */
+    const wave = (c, k0, k1) => {
+      const d = fit(c),
+        g = c.getContext('2d'),
+        w = c.width,
+        h = c.height,
+        X = k => ((k - k0) / (k1 - k0)) * w;
       g.fillStyle = '#261a1f';
       g.fillRect(0, 0, w, h);
-      g.fillStyle = COL.vox;
       for (let x = 0; x < w; x++) {
-        const i0 = Math.floor((x / w) * n),
-          i1 = Math.floor(((x + 1) / w) * n);
+        const a = Math.floor(k0 + (x / w) * (k1 - k0)),
+          z = Math.max(a + 1, Math.floor(k0 + ((x + 1) / w) * (k1 - k0)));
+        if (z <= 0 || a >= n) continue;
         let m = 0;
-        for (let k = i0; k < i1; k += Math.max(1, (i1 - i0) >> 6)) m = Math.max(m, Math.abs(A[k]));
+        for (let k = Math.max(0, a); k < Math.min(n, z); k += Math.max(1, (z - a) >> 6)) m = Math.max(m, Math.abs(A[k]));
         const hh = Math.min(h, m * h * 1.1);
+        g.fillStyle = a >= V.s && a < V.e ? COL.vox : 'rgba(243,230,208,.25)';
         g.fillRect(x, h / 2 - hh / 2, 1, Math.max(1, hh));
       }
-      const X = k => (k / n) * w;
-      g.fillStyle = 'rgba(20,12,14,.62)';
-      g.fillRect(0, 0, X(V.s), h);
-      g.fillRect(X(V.e), 0, w - X(V.e), h);
-      g.fillStyle = '#e9b949';
-      g.fillRect(X(V.s) - 1, 0, 3, h);
-      g.fillRect(X(V.e) - 1, 0, 3, h);
-      g.font = 'bold 18px sans-serif';
-      g.fillText('START', Math.min(w - 60, X(V.s) + 5), 20);
-      g.fillText('END', Math.max(2, X(V.e) - 42), h - 8);
-      info.textContent = 'Start ' + (V.s / sr).toFixed(2) + ' s · length ' + ((V.e - V.s) / sr).toFixed(2) + ' s';
-    };
-    let drag = null;
-    const at = e => {
-      const r = cv.getBoundingClientRect();
-      return Math.max(0, Math.min(n, ((e.clientX - r.left) / r.width) * n));
-    };
-    const fix = () => {
-      V.s = Math.round(Math.max(0, Math.min(V.s, n - sr * 0.05)));
-      V.e = Math.round(Math.max(V.s + sr * 0.05, Math.min(n, V.e)));
-    };
-    cv.addEventListener('pointerdown', e => {
-      const k = at(e);
-      drag = Math.abs(k - V.s) < Math.abs(k - V.e) ? 's' : 'e';
-      V[drag] = k;
-      fix();
-      draw();
-      try {
-        cv.setPointerCapture(e.pointerId);
-      } catch (x) {
-        quiet(x);
+      if (pvAt != null) {
+        g.fillStyle = '#f3e6d0';
+        g.fillRect(X(pvAt) - d / 2, 0, 1.5 * d, h);
       }
-    });
-    cv.addEventListener('pointermove', e => {
-      if (!drag) return;
-      V[drag] = at(e);
-      fix();
-      draw();
-    });
-    cv.addEventListener('pointerup', () => {
-      drag = null;
-    });
-    const cut = () => {
-      const len = V.e - V.s,
-        o = ctx.createBuffer(1, len, sr),
-        d = o.getChannelData(0),
-        f = Math.min(len >> 2, Math.round(sr * 0.006));
-      d.set(A.subarray(V.s, V.e));
-      for (let k = 0; k < f; k++) {
-        d[k] *= k / f;
-        d[len - 1 - k] *= k / f;
-      }
-      return o;
+      return { g, d, w, h, X };
     };
-    const play = () => {
+    const draw = () => {
+      const { g, d, w, h, X } = wave(all, 0, n);
+      [
+        ['s', V.s, 'START'],
+        ['e', V.e, 'END']
+      ].forEach(([q, k, l]) => {
+        /* the handle: a gold tab hanging inside the cut, START at the top, END at the bottom, so they never cover each other */
+        const tw = 46 * d,
+          th = 24 * d,
+          x = q === 's' ? Math.min(X(k), w - tw) : Math.max(X(k) - tw, 0),
+          y = q === 's' ? 0 : h - th;
+        g.fillStyle = '#e9b949';
+        g.fillRect(Math.max(0, Math.min(w - 2 * d, X(k) - d)), 0, 2 * d, h);
+        g.fillRect(x, y, tw, th);
+        g.fillStyle = '#261a1f';
+        g.font = `700 ${13 * d}px 'Barlow Condensed',sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(l, x + tw / 2, y + th / 2);
+      });
+      const half = (TRIM_ZOOM / 2) * sr;
+      [
+        [zs, V.s],
+        [ze, V.e]
+      ].forEach(([c, k]) => {
+        const z = wave(c, k - half, k + half);
+        z.g.fillStyle = '#e9b949';
+        z.g.fillRect(z.w / 2 - z.d, 0, 2 * z.d, z.h);
+      });
+      info.textContent = 'Starts at ' + (V.s / sr).toFixed(2) + ' s · ' + ((V.e - V.s) / sr).toFixed(2) + ' s long';
+    };
+    const pb = btn('▶ PLAY', () => (pv ? (stopPv(), pbt(), draw()) : play(V.s, V.e)), 'trimplay'),
+      pbt = () => (pb.textContent = pv ? '■ STOP' : '▶ PLAY');
+    const play = (from, to) => {
       stopPv();
-      const s2 = ctx.createBufferSource();
-      s2.buffer = cut();
+      const s2 = ctx.createBufferSource(),
+        t0 = ctx.currentTime;
+      s2.buffer = cut(from, to);
       s2.connect(M.vox);
+      s2.onended = () => {
+        stopPv();
+        pbt();
+        draw();
+      };
       s2.start();
       pv = s2;
+      pbt();
+      const tick = () => {
+        if (!pv) return;
+        if (!all.isConnected) return stopPv(); /* the sheet was closed under the preview */
+        pvAt = Math.min(to, from + (ctx.currentTime - t0) * sr);
+        draw();
+        raf = requestAnimationFrame(tick);
+      };
+      tick();
     };
+    /* what you moved is what you hear: the first 1.2 s from START, or the last 1.2 s into END */
+    const hear = q => {
+      const L = Math.round(1.2 * sr);
+      if (q === 's') play(V.s, Math.min(V.e, V.s + L));
+      else play(Math.max(V.s, V.e - L), V.e);
+    };
+    const grab = (c, which, span, dir) => {
+      let g0 = null;
+      c.addEventListener('pointerdown', e => {
+        if (g0) return; /* a second finger does not take over */
+        e.preventDefault();
+        const r = c.getBoundingClientRect(),
+          q = which(e.clientX - r.left, e.clientY - r.top, r);
+        if (!q) return;
+        stopPv();
+        pbt();
+        g0 = { id: e.pointerId, q, x: e.clientX, k: q === 's' ? V.s : V.e, per: span() / r.width, moved: false };
+        try {
+          c.setPointerCapture(e.pointerId);
+        } catch (x) {
+          quiet(x);
+        }
+      });
+      c.addEventListener('pointermove', e => {
+        if (!g0 || e.pointerId !== g0.id) return;
+        g0.moved = true;
+        put(g0.q, g0.k + dir * (e.clientX - g0.x) * g0.per);
+        draw();
+      });
+      const up = e => {
+        if (!g0 || e.pointerId !== g0.id) return;
+        const { q, moved } = g0;
+        g0 = null;
+        if (moved && e.type === 'pointerup') hear(q);
+      };
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => c.addEventListener(t, up));
+    };
+    /* on the whole take: the line within a thumb's reach (32 px); between two close lines the half you touch decides
+       (START's tab is at the top, END's at the bottom). Anywhere else nothing moves */
+    grab(
+      all,
+      (x, y, r) => {
+        const tab = 46,
+          ds = Math.min(Math.abs(x - (V.s / n) * r.width), Math.abs(x - (V.s / n) * r.width - tab / 2)),
+          de = Math.min(Math.abs(x - (V.e / n) * r.width), Math.abs(x - (V.e / n) * r.width + tab / 2)),
+          okS = ds <= 32,
+          okE = de <= 32;
+        return okS && okE ? (y < r.height / 2 ? 's' : 'e') : okS ? 's' : okE ? 'e' : null;
+      },
+      () => n,
+      1
+    );
+    /* the close-ups: the line stays in the middle, you pull the sound past it */
+    grab(zs, () => 's', () => TRIM_ZOOM * sr, -1);
+    grab(ze, () => 'e', () => TRIM_ZOOM * sr, -1);
+    const pane = (q, c, l) => {
+      const p = el('div', 'trimpane'),
+        nd = (t, dir) => {
+          const x = btn(t, () => {
+            put(q, (q === 's' ? V.s : V.e) + dir * 0.02 * sr);
+            hear(q);
+          });
+          x.setAttribute('aria-label', l + (dir < 0 ? ' earlier' : ' later'));
+          return x;
+        };
+      p.append(el('b', '', l), c, row(nd('◀', -1), nd('▶', 1)));
+      return p;
+    };
+    const zr = el('div', 'trimzs');
+    zr.append(pane('s', zs, 'START'), pane('e', ze, 'END'));
     b.append(
+      el('h3', '', 'TRIM VOCAL ' + (i + 1)),
+      el('p', '', 'Drag START or END. Fine-tune in the close-ups: pull the sound past the gold line.'),
+      all,
+      info,
+      zr,
+      pb,
       row(
-        btn('▶', play),
-        btn('UNDO', () => {
+        btn('WHOLE TAKE', () => {
+          stopPv();
+          pbt();
           V.s = 0;
           V.e = n;
           draw();
@@ -765,7 +882,7 @@ function voxTrimSheet(i) {
               v.bufOrig = null;
               v.trim = null;
             } else {
-              v.buf = autoLoud(cut());
+              v.buf = autoLoud(cut(V.s, V.e));
               v.trim = [V.s, V.e];
             }
             v.bufR = null;
@@ -777,7 +894,7 @@ function voxTrimSheet(i) {
         )
       )
     );
-    draw();
+    requestAnimationFrame(draw); /* the canvases have their size once the sheet is up */
   });
 }
 

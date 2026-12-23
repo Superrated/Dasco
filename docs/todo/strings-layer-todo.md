@@ -1,4 +1,6 @@
 # Strings editor plan
+- [x] 2026-12-23 beta v2.079, the long list (styles / strums / rhythms) opens as groups with a short list (Wim)
+- [x] 2026-12-23 beta v2.072, ROOM FOR THE NOTES (Wim): OVER CHORDS off the screen, LFO on MIX, FLOURISH in the menu
 
 - [ ] 2026-12-21 beta v2.031, THE GRAMMAR ANSWERS (`strGram` in `21d-hook-gram-live.js`, `GRAMANS_OFF`): a new ANSWER-step way, WRITES ITS OWN ANSWER: in the gaps ANSWERS THE HOOK uses, the records' sung-line grammar writes a phrase of its own (3 to notes+1 notes, open on the fifth in bars 1-4, home on the root in bars 5-8), on the world's seat voice, never strings (guitar LIVE/BOOGIE, synth ITALO/COSMIC, organ HOUSE; answers Wim's "string-like voice was a weak choice"). Dealt second in every world's ways. TODAY `gramans-f115-live`, `gramans-f116-italo`, `gramans-f108-french`. Waits for Wim's ear.
 - [x] main v1.964: THE ANSWER STEP shipped (`ANSWER_OLD` deleted, Wim strong for OPEN, THEN HOME); the SYNTH ARP seat no longer dealt (`ARPSEAT_OFF`, AS DEALT strong); other seats, the fitter, call and response and spacings stay switchable (slight/same). `ANSWERS_OLD` also keeps the answer phrase out of the ANSWER step's ways.
@@ -165,3 +167,5 @@ Limits: fan transcriptions, automatic loop detection. Strings are 64 steps today
 - [ ] PHYSICAL BRASS (beta v1.990): Wim rates `brphys-*` (modelled horn vs the VA stab on the brass seat). Win: delete
   `BRPHYS_OLD` and the `pbrstab` worklet entry's use by the seat. Loss: delete `PhysBrass`, `pbrphys`, `psKind`.
   Known: breath above ~0.75 cracks notes 44-54 sharp (kept below); notes above ~95 are clamped by the model (2 kHz).
+- [x] v2.068 (2026-12-22) roll shows the counter melody and DOUBLES HOOK; FILTER / DECAY / ATTACK / TONE on MAIN, RUNS / VOICING / MOTION / OCTAVE on PATTERN; FILTER down to 250 Hz; ANSWER COMES chip on answer cards.
+- [x] v2.070 (2026-12-23) DECAY (envelope), CHORUS, ATTACK's left half on the melody notes; LENGTH on PATTERN.

@@ -1,5 +1,5 @@
 /* ---------- RE-ROLL, CHORD SLOTS AND HOOKS OF YOUR OWN ----------
-   The piano roll does not edit notes itself (that never worked reliably on a phone): since v1.303 a tap on it opens MINE › WRITE on that bar; NEW NOTES and HUM IT also change notes.
+   The piano roll does not edit notes itself (that never worked reliably on a phone): since v1.303 a tap on it opens MINE › WRITE on that bar; ANOTHER and HUM IT also change notes.
    RE-ROLL makes a new take of a part. ROLLV holds what the roll shows. */
 let ROLLV = {};
 const ROLL_EDIT = new Set(['drums', 'perc', 'bass', 'keys', 'chank', 'lead']);

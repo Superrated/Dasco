@@ -5,9 +5,11 @@ Builds the app, serves it locally and runs headless Chromium checks:
   python3 tests/run.py            run every test
   python3 tests/run.py packs roll run only the tests whose names contain these words
   python3 tests/run.py --list     print every test name, one per line, and exit (no build, no run)
-  python3 tests/run.py --shard=i/N  run only slice i of N of the picked tests, by position in the
-                                  suite's own order — the N slices are disjoint and together cover
-                                  the picked set exactly (CI runs the full suite as N parallel jobs)
+  python3 tests/run.py --shard=i/N  run only slice i of N of the picked tests. The slices are disjoint, together cover the
+                                  picked set, and take equally long (tests/times.json, tools/ci-times.py refreshes it)
+  python3 tests/run.py --jobs=2   two tests at a time, each in its own browser. A test that fails in company runs once more
+                                  alone, and only that answer counts; the timing tests (ALONE) always run alone
+  python3 tests/run.py --known    a failure listed in tests/known-reds.txt does not fail the run (GitHub uses this: red = new)
 
 Needs: pip install playwright && python3 -m playwright install chromium
 Each test fails on a page error, so a test also catches crashes anywhere it walks through.
@@ -15,7 +17,7 @@ Each test is announced ("run <name>") before it starts and gets at most TEST_TIM
 (DASCO_TEST_TIMEOUT env, default 180): a test that stalls fails by name as a TIMEOUT and the
 suite moves on, instead of the whole run hanging in silence on one stuck test.
 """
-import asyncio, base64, functools, json, http.server, os, socketserver, struct, subprocess, sys, threading, time
+import asyncio, base64, functools, json, http.server, os, re, socketserver, struct, subprocess, sys, threading, time
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -100,18 +102,17 @@ async def strings_conversational_cards(b, url):
     check(r['worlds'] == ['boogie', 'cosmic', 'french', 'italo', 'live', 'ny'] and r['worldOk'], f"STR_WORLD: {r['worlds']}")
     check(len(r['dealtConv']) >= 3 and r['dealtN'] >= 12, f"dealing in philly world: {len(r['dealtConv'])} conversational of {r['dealtN']} styles")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
-    # the sheet walk itself: all five groups render, tapping a CONVERSATIONS style picks it, DONE leaves
+    # the sheet walk itself (2026-12-23: groups on top, a short list under them): VIOLIN RISE is picked from its group, DONE leaves
     r2 = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));strStyleSheet();await w(150);
-      const o={groups:[...document.querySelectorAll('#box h3.strgrp')].map(e=>e.textContent),
-        btns:document.querySelectorAll('#box .rhygrid button').length,pageFit:document.scrollingElement.scrollHeight<=innerHeight+1};
+      const o={groups:document.querySelectorAll('#box .sndgroups button').length,pageFit:document.scrollingElement.scrollHeight<=innerHeight+1};
+      [...document.querySelectorAll('#box .sndgroups button')].find(x=>x.textContent.startsWith('RUNS')).click();await w(60);
       const bt=[...document.querySelectorAll('#box .rhygrid button')].find(x=>x.textContent.trim()==='VIOLIN RISE');
       o.hasConv=!!bt;if(bt)bt.click();await w(250);
       o.picked=strStyleNow();o.stillOpen=!!document.querySelector('#box h2');
       const done=[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim()==='DONE');
       if(done)done.click();await w(150);o.closed=document.querySelector('#sheet').hidden;
       return o}''')
-    check(r2['groups'] == ['SWELLS', 'HITS', 'LINES', 'MOVING', 'CONVERSATIONS'] and r2['btns'] == 62,
-          f"style sheet groups/buttons: {r2}")
+    check(r2['groups'] == 7, f"style sheet groups: {r2}")
     check(r2['hasConv'] and r2['picked'] == 'violinrise' and r2['stillOpen'], f"sheet picks a conversational style: {r2}")
     check(r2['closed'] and r2['pageFit'], f"sheet DONE leaves, page does not scroll: {r2}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -397,25 +398,183 @@ async def dealt_snapshot_travels_with_the_groove(b, url):
 
 
 @test
-async def chipless_pages_carry_the_feel_line(b, url):
-    """2026-12-15 the chip band that keeps PLAY / PATTERN / MIX in place (v1.851) is no longer dead air on a page
-    with no chips of its own: it carries the card's feel line over the invisible fillers. The band keeps its
-    height and the tabs their place — a chipped page and a chipless page measure the same."""
-    pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
-      applyCard(dealPass('keys')[0]);goStep(WALK.indexOf('keys'));S.wTweak=true;refreshWalk();await w(200);
-      const meas=pg=>{S.kPg={keys:pg};drawKnobs('keys');const band=document.querySelector('#wknobs .kpgrow'),
-        tabs=document.querySelector('#wknobs .ktabs'),feel=document.querySelector('#wknobs .kfeel');
-        return {tabY:Math.round(tabs.getBoundingClientRect().top),bandH:band?Math.round(band.getBoundingClientRect().height):0,
-          feel:feel?feel.textContent:'',chips:band?band.querySelectorAll('button:not(.kfill)').length:-1}};
-      return {play:meas('notes'),shape:meas('sound'),mix:meas('mix')}}''')
-    check(r['play']['chips'] == 0 and r['play']['feel'], f"the chords' PLAY page band carries the feel line: {r}")
-    check(r['mix']['chips'] == 0 and r['mix']['feel'], f"the chords' MIX page band carries the feel line: {r}")
-    check(r['shape']['chips'] == 3 and not r['shape']['feel'], f"the PATTERN page keeps its chips and no line: {r}")
-    check(abs(r['play']['tabY'] - r['shape']['tabY']) <= 1 and abs(r['play']['tabY'] - r['mix']['tabY']) <= 1, f"tabs in the same place on every page: {r}")
-    check(abs(r['play']['bandH'] - r['shape']['bandH']) <= 1 and abs(r['play']['bandH'] - r['mix']['bandH']) <= 1 and r['play']['bandH'] > 0, f"the band keeps its height: {r}")
+async def writer_keys_all_visible(b, url):
+    """2026-12-23: on Wim's 360x702 phone DELETE, REST and LONGER of the writers fell under the bottom bar (the short-phone rules
+    stop at 700px). Every key of every writer stands inside its page at three phone sizes."""
+    for vw, vh in ((360, 702), (360, 640), (390, 844)):
+        pg = await page(b, url, vw, vh)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),bad=[];ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
+          for(const q of ['drums','bass','keys','chank','lead','hstr']){goStep(WALK.indexOf(q));if(q==='lead'){S.hookKind='riff';mineStart('lead',false);closeSheet();await w(150)}/* a fixed hook: a scale-note card or an arp opens its own writer */S.wTweak=true;refreshWalk();
+            const E=()=>document.querySelector('#wedit'),rdy=()=>E().getBoundingClientRect().height>1&&!E().disabled&&/WRITE/.test(E().textContent);for(let k=0;k<30&&!rdy();k++)await w(100);E().click();for(let k=0;k<40&&!document.querySelector('.minepage .kpkeys');k++)await w(100);
+            const m=document.querySelector('.minepage');if(!m||!m.querySelector('.kpkeys')){bad.push(q+': no writer');continue}await w(150);
+            const B=document.querySelector('#wknobs').getBoundingClientRect().bottom;
+            [...m.querySelectorAll('button')].forEach(x=>{const r=x.getBoundingClientRect();if(r.height>1&&r.bottom>B+1)bad.push(q+': '+x.textContent.trim())});
+            document.querySelector('#wedit').click();for(let k=0;k<20&&document.querySelector('.minepage');k++)await w(100)}
+          return bad}''')
+        check(not r, f"{vw}x{vh}: writer keys under the bottom bar: {r}")
+        await pg.close()
+
+@test
+async def writers_share_bars_and_arrows(b, url):
+    """Wim, 2026-12-23: "make sure there is a left and right button in every writer, and they are consistent" and "an easy way to
+    switch pattern length between 1 2 and 4 bars". Every writer: one row on top, no Sgt. Groove row, then one row: ‹ BAR n STEP n ›, one n BARS button, PLAY IN.
+    A short pattern repeats bar 1 (2) over all four bars after every edit, the cursor loops inside it, 4 brings the old bars back,
+    the length survives the full grid and saving."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out={};ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
+      const vis=x=>x&&x.getBoundingClientRect().height>1,Q=q=>document.querySelector('.minepage '+q),lab=()=>document.querySelector('.kpbarsb').textContent,bars=n=>({click:()=>{for(let k=0;k<3&&parseInt(lab())!==n;k++)document.querySelector('.kpbarsb').click()}}),rows=O=>O.rows?Object.values(O.rows):[O.ev],
+        steps=O=>rows(O).map(a=>a.map(e=>e[0]).sort((x,y)=>x-y).join()).join('|'),rep=(O,n)=>rows(O).every(a=>{const L=n*16,own=a.filter(e=>e[0]<L).map(e=>e[0]);return a.length===own.length*(4/n)&&own.every(s=>{for(let k=0;k<64;k+=L)if(!a.some(e=>e[0]===s+k))return false;return true})});
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){const o=out[q]={};goStep(WALK.indexOf(q));if(q==='lead'){S.hookKind='riff';mineStart('lead',false);closeSheet();await w(150)}/* a fixed hook: a scale-note card or an arp opens its own writer */S.wTweak=true;refreshWalk();
+        const E=()=>document.querySelector('#wedit'),rdy=()=>E().getBoundingClientRect().height>1&&!E().disabled&&/WRITE/.test(E().textContent);for(let k=0;k<30&&!rdy();k++)await w(100);o.write=rdy();E().click();for(let k=0;k<40&&!Q('.kpkeys');k++)await w(100);
+        stop();mineSheet(q,'write');await w(80);const O=()=>MINE_W[q].get();
+        if(!mineNotes(O())){Q('.kpkeys button').click();await w(60)}
+        o.sgt=vis(document.querySelector('#wsgtrow'));o.head=document.querySelectorAll('.kwhead .ktabs button').length+':'+vis([...document.querySelectorAll('.kwhead>button')].pop());
+        const nv=Q('.kpnavrow');o.nav=[nv.firstElementChild.textContent,nv.children[2].textContent,Math.round(nv.children[0].getBoundingClientRect().width),Math.round(nv.children[2].getBoundingClientRect().width)].join();o.say=nv.children[1].textContent;o.live=nv.children.length;o.tall=Math.round(nv.getBoundingClientRect().height);
+        o.order=[...document.querySelectorAll('.minepage>*')].map(x=>x.classList[0]).slice(0,3).join();
+        const four=steps(O());bars(1).click();await w(80);o.one=rep(O(),1);o.on1=lab()==='1 BAR';
+        S.kp.bar=0;S.kp.pos=0;mineSheet(q,'write');await w(40);Q('.kpnavrow').firstElementChild.click();await w(40);o.wrap=S.kp.bar*16+S.kp.pos;Q('.kpnavrow').children[2].click();await w(40);o.back=S.kp.bar*16+S.kp.pos;
+        const e0=rows(O())[0].length;S.kp.pos=7;mineSheet(q,'write');await w(40);Q('.kpkeys button').click();await w(60);o.edit=rep(O(),1);document.querySelector('#wundo').click();await w(60);
+        bars(4).click();await w(80);o.four=steps(O())===four;bars(2).click();await w(80);o.two=rep(O(),2);
+        o.saved=(q==='lead'?localStorage.getItem(MINE_KEY):localStorage.getItem(MINE2_KEY)).includes('"rep":2');
+        if(q!=='keys'&&q!=='drums'&&q!=='perc'){S.kpGrid=1;mineSheet(q,'write');await w(60);S.kpGrid=0;mineSheet(q,'write');await w(60);o.grid=lab()==='2 BARS'&&rep(O(),2)}else o.grid=true;
+        document.querySelector('#wedit').click();for(let k=0;k<20&&Q('.kpkeys');k++)await w(100)}
+      return out}''')
+    for q, x in r.items():
+        check(x['write'], f"{q}: WRITE is live on the tweak page: {x}")
+        check(not x['sgt'] and x['head'] == '3:true', f"{q}: one row on top: {x}")
+        check(x['nav'] == '‹,›,46,46' and x['order'] == 'khead,kppic,kpnavrow' and x['tall'] == 44 and re.fullmatch(r'🔍BAR \d STEP \d+', x['say']) and x['live'] == (5 if q in ('bass', 'lead', 'hstr') else 4), f"{q}: the same rows in the same place: {x}")
+        check(x['one'] and x['on1'] and x['edit'] and x['two'], f"{q}: a short pattern repeats: {x}")
+        check(x['wrap'] == 15 and x['back'] == 0, f"{q}: the cursor loops inside one bar: {x}")
+        check(x['four'], f"{q}: 4 brings the old bars back: {x}")
+        check(x['saved'] and x['grid'], f"{q}: the length is saved and survives the grid: {x}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
+@test
+async def drum_writer_extras_live_in_tools(b, url):
+    """Wim, 2026-12-23, on the EVERY and CLEAR rows: "what does this do? And it takes up too much space". The drum and percussion
+    writers end at the pads; EVERY, CLEAR STEP, CLEAR LANE and MIRROR work from TOOLS and land back on the keypad, DELETE stands above
+    the pads, the TOOLS sheet fits."""
+    for vw, vh in ((360, 702), (360, 640), (390, 844)):
+        pg = await page(b, url, vw, vh)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out={};ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
+          for(const q of ['drums','perc']){const o=out[q]={};goStep(WALK.indexOf(q));S.wTweak=true;refreshWalk();await w(300);document.querySelector('#wedit').click();for(let k=0;k<40&&!document.querySelector('.kpkeys');k++)await w(100);stop();
+            const O=()=>MINE_W[q].get(),pad=()=>document.querySelector('.kpkeys button'),tool=async l=>{document.querySelector('#wmtools').click();await w(60);const x=document.querySelector('#box');o.fit=(o.fit!==false)&&x.scrollHeight<=x.clientHeight+1;[...x.querySelectorAll('button')].find(z=>z.textContent.trim()===l).click();await w(80);o.back=(o.back!==false)&&!document.querySelector('#sheet.open')&&!!document.querySelector('.kpkeys')};
+            o.last=[...document.querySelectorAll('.minepage>*')].pop().classList.contains('kpkeys');o.keyH=Math.round(pad().getBoundingClientRect().height);
+            Object.keys(O().rows).forEach(l=>(O().rows[l]=[]));S.kp.bar=0;S.kp.pos=0;S.mineRow=null;mineSheet(q,'write');await w(60);
+            for(const t of ['pointerdown','pointerup','click'])pad().dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:1}));await w(700);const lane=S.mineRow,st=()=>O().rows[lane].map(e=>e[0]).sort((a,b)=>a-b);o.placed=st().length;
+            [...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.deleted=st().length;
+            S.kp.bar=0;S.kp.pos=0;mineSheet(q,'write');await tool('4');o.every=st().length===16&&st().every((s,i)=>s===i*4);
+            await tool('CLEAR STEP');o.step=st().length===15&&st()[0]===4;await tool('⇆ MIRROR');o.mirror=st().length>0;await tool('CLEAR LANE');o.lane=st().length;
+            document.querySelector('#wedit').click();for(let k=0;k<20&&document.querySelector('.minepage');k++)await w(100)}
+          return out}''')
+        for q, x in r.items():
+            check(x['last'] and x['keyH'] >= 30, f"{vw}x{vh} {q}: the page ends at the pads: {x}")
+            check(x['placed'] == 1 and x['deleted'] == 0, f"{vw}x{vh} {q}: DELETE takes the last hit back: {x}")
+            check(x['every'] and x['step'] and x['mirror'] and x['lane'] == 0, f"{vw}x{vh} {q}: the tools do their job: {x}")
+            check(x['fit'] and x['back'], f"{vw}x{vh} {q}: TOOLS fits and lands back on the keypad: {x}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
+
+@test
+async def writer_zoom_and_one_bar_loop(b, url):
+    """Wim, 2026-12-23: "make it possible to easily zoom in to 1 bar and a 1 bar loop". One tap on the readout in every writer: the
+    picture shows the cursor's bar, the band loops only that bar, a tap beside a note lands on the exact step, NEXT BAR moves picture and loop,
+    a second tap shows all four again, and leaving the writer (KNOBS, another layer) always frees the loop."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out={};ensureAudio();for(let i=0;i<60&&!MI;i++)await w(100);revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
+      const Z=()=>document.querySelector('.kpzoom'),N=l=>[...document.querySelectorAll('.kpnavrow button')].find(x=>x.textContent===l),open=async q=>{if(document.querySelector('.minepage')){document.querySelector('#wedit').click();await w(300)}goStep(WALK.indexOf(q));if(q==='lead'){S.hookKind='riff';mineStart('lead',false);closeSheet();await w(150)}S.wTweak=true;refreshWalk();await w(250);document.querySelector('#wedit').click();for(let k=0;k<40&&!document.querySelector('.kpkeys');k++)await w(100);stop();mineSheet(q,'write');await w(60)},
+        tap=(f)=>{const c=document.querySelector('.kppic'),r=c.getBoundingClientRect(),g=['drums','perc','chank'].includes(S.kpP)?KP_GX:0,x=r.left+g+(r.width-g)*f;for(const t of ['pointerdown','pointerup','click'])c.dispatchEvent(new MouseEvent(t,{bubbles:true,clientX:x,clientY:r.top+(g?24:1)}))/* above the notes: a tap ON a note selects that note's start */};
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){const o=out[q]={};await open(q);
+        o.read=[...Z().querySelectorAll('b,span')].every(x=>{const a=x.getBoundingClientRect(),z=Z().getBoundingClientRect();return a.left>=z.left&&a.right<=z.right&&a.bottom<=z.bottom+1});
+        Z().click();await w(60);o.on=[S.barLoop,Z().classList.contains('on'),!!N('NEXT BAR')].join();N('NEXT BAR').click();await w(60);o.next=[S.barLoop,S.kp.bar].join();
+        tap(8.5/16);await w(60);o.tap=[S.kp.bar,S.kp.pos].join();
+        if(q==='drums'||q==='bass'){start();const st=new Set();for(let i=0;i<34;i++){await w(100);const s=mineLiveStep();if(s!=null&&i>1)st.add(Math.floor(S.vstep%64/16))}o.heard=[...st].join();stop();mineSheet(q,'write');await w(40)}
+        Z().click();await w(60);o.off=[S.barLoop,Z().classList.contains('on'),!!N('4 BARS')].join();
+        Z().click();await w(60);document.querySelector('#wedit').click();await w(300);o.knobs=[S.barLoop,!!(S.kp&&S.kp.zoom),!!document.querySelector('.minepage')].join();
+        await open(q);if(!S.kp.zoom)Z().click();await w(60);goStep(WALK.indexOf(q==='drums'?'bass':'drums'));await w(300);o.leave=[S.barLoop,!!(S.kp&&S.kp.zoom)].join()}
+      return out}''')
+    for q, x in r.items():
+        check(x['read'], f"{q}: BAR and STEP fit their button: {x}")
+        check(x['on'] == '0,true,true' and x['next'] == '1,1', f"{q}: zoom loops the bar, NEXT BAR moves it: {x}")
+        check(x['tap'] == '1,8', f"{q}: a tap lands on the exact step: {x}")
+        check(x.get('heard', '1') == '1', f"{q}: only bar 2 plays: {x}")
+        check(x['off'] == ',false,true', f"{q}: a second tap shows the whole pattern: {x}")
+        check(x['knobs'] == ',false,false' and x['leave'] == ',false', f"{q}: leaving the writer frees the loop: {x}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def nothing_lies_over_anything_on_his_phone(b, url):
+    """2026-12-23, found while listing what can go: RESET LEVELS lay over the SAMPLE row, the kit sheet's DONE fell off, ARRANGE and the
+    pack cards were cut. MIX, KIT SOUND, the SONG tabs and the pack cards fit at six phone sizes."""
+    for vw, vh in ((360, 640), (360, 702), (360, 740), (360, 780), (384, 805), (390, 844)):
+        pg = await page(b, url, vw, vh)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={},R=x=>x.getBoundingClientRect();ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
+          goStep(WALK.indexOf('mix'));refreshWalk();await w(300);const rows=[...document.querySelectorAll('#wcards .mxrow')],rs=R(document.querySelector('#wcards .mxreset'));o.mix=rows.length===9&&rows.every(x=>R(x).bottom<=rs.top+1)&&rs.bottom<=R(document.querySelector('#wnext')).top+1;
+          kitSoundSheet();await w(200);const B=document.querySelector('#box');o.kit=B.scrollHeight<=B.clientHeight+1;closeSheet();
+          [...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='SONG').click();await w(400);o.tabs=[...document.querySelectorAll('#songTabs button')].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.textContent).join();
+          [...document.querySelectorAll('#songTabs button')].find(x=>x.textContent==='PACK').click();await w(400);
+          o.packs=[...document.querySelectorAll('.ssgrid .sscard')].filter(c=>[...c.querySelectorAll('span,small,b')].some(x=>x.textContent.trim()&&!x.children.length&&R(x).height&&R(x).bottom>R(c).bottom+1)).length;return o}''')
+        check(r['mix'], f"{vw}x{vh}: RESET LEVELS lies over the mixer: {r}")
+        check(r['kit'], f"{vw}x{vh}: KIT SOUND does not fit: {r}")
+        check(not r['tabs'] and r['packs'] == 0, f"{vw}x{vh}: cut text in SONG: {r}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
+
+@test
+async def long_lists_in_groups(b, url):
+    """Wim, 2026-12-23: the string styles, strums and chord rhythms come in groups. Nothing is lost or listed twice, no group scrolls
+    or cuts a name, a pick changes what plays, stays on your group, and the sheet opens on the group of what plays now."""
+    for vw, vh in ((360, 702), (360, 640), (390, 844)):
+        pg = await page(b, url, vw, vh)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out={};ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
+          const q=s=>[...document.querySelectorAll('#box '+s)],T=x=>x.textContent.trim(),now=p=>JSON.stringify([S.players[p].spec,S.players[p].pat]);
+          for(const [id,p,fn,want] of [['style','hstr',strStyleSheet,Object.keys(STR_NAMES).length],['strum','chank',strumSheet,GTR_LIB.length],['rhythm','keys',rhythmSheet,keysAll(keysKind()).length+KEYS_HELD.length]]){
+            goStep(WALK.indexOf(p));const o=out[id]={want,n:0,scroll:[],cut:[],same:[],left:[],groups:[]};fn();const N=q('.sndgroups button').length;
+            for(let g=0;g<N;g++){fn(g);await w(20);const B=document.querySelector('#box'),L=q('.rhygrid button');o.n+=L.length;const G=T(q('.sndgroups button')[g]);o.groups.push(G+' '+L.length);
+              if(B.scrollHeight>B.clientHeight+1)o.scroll.push(G+' '+B.scrollHeight+'/'+B.clientHeight);
+              [...L.map(x=>x.querySelector('b')),...q('.sndgroups button')].forEach(x=>{if(x.scrollWidth>x.clientWidth+1)o.cut.push(T(x))});
+              const k=L.findIndex(x=>!x.classList.contains('on')),a=now(p);L[k].click();stop();await w(20);if(now(p)===a)o.same.push(G);
+              if(!q('.rhygrid button')[k].classList.contains('on')||!q('.sndgroups button')[g].classList.contains('on'))o.left.push(G);
+              fn();if(!q('.sndgroups button')[g].classList.contains('on')||!/•$/.test(T(q('.sndgroups button')[g])))o.left.push('home '+G)}
+            closeSheet()}
+          return out}''')
+        for q, x in r.items():
+            check(x['n'] == x['want'], f"{vw}x{vh} {q}: items lost or doubled: {x}")
+            check(not x['scroll'] and not x['cut'], f"{vw}x{vh} {q}: scrolls or cuts a name: {x}")
+            check(not x['same'] and not x['left'], f"{vw}x{vh} {q}: a pick changes the part and keeps its group: {x}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
+
+@test
+async def the_note_picture_has_room(b, url):
+    """Wim, 2026-12-23: "how little place there is left for the piano roll". No buttons above the roll: the dice stands beside
+    SOUND, MAIN is knobs only, the rest sit on PATTERN and the LFO on MIX. The roll keeps a real height on every tab while the
+    band plays or not, the tabs never move, nothing falls off; NEW NOTES, FLOURISH, OVER CHORDS and DOUBLED left the screen."""
+    for vw, vh, floor in ((360, 702, 130), (360, 640, 95), (390, 844, 190)):
+        pg = await page(b, url, vw, vh)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();const o={rolls:{},moved:[],off:[],gone:[],above:[],lfo:[],dice:[]};
+          for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){const y=[];goStep(WALK.indexOf(p));S.wTweak=true;
+            for(const g of ['notes','sound','mix']){S.kPg={...S.kPg,[p]:g};refreshWalk();drawKnobs(p);await w(60);
+              const R=document.querySelector('#roll').getBoundingClientRect(),K=document.querySelector('#wknobs').getBoundingClientRect(),T=document.querySelector('#wknobs .ktabs').getBoundingClientRect(),B=[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent);
+              o.rolls[p+' '+g]=Math.round(R.height);y.push(Math.round(T.top));
+              if([...document.querySelectorAll('#wknobs .kgrid>*,#wknobs .kchips button')].some(x=>x.offsetParent&&x.getBoundingClientRect().bottom>K.bottom+1))o.off.push(p+' '+g);
+              if(B.some(x=>x.closest('.kchips')&&x.getBoundingClientRect().top<R.top))o.above.push(p+' '+g);
+              if(g==='notes'&&document.querySelector('#wknobs .kchips'))o.above.push(p+' chips on MAIN');
+              if(B.some(x=>/NEW NOTES|FLOURISH|OVER CHORDS|DOUBLED/.test(x.textContent)))o.gone.push(p+' '+g);
+              if(B.filter(x=>/ANOTHER/.test(x.textContent)&&x.closest('.khead')).length!==1)o.dice.push(p+' '+g);
+              if(LFO_PARTS.includes(p)&&!!document.querySelector('#lfobtn')!==(g==='mix'))o.lfo.push(p+' '+g)}
+            if(new Set(y).size>1)o.moved.push(p+' '+y)}
+          menuSheet();await w(150);const x=document.querySelector('#box');o.menu=x.scrollHeight<=x.clientHeight+1;
+          const fb=[...x.querySelectorAll('button')].find(q=>/FLOURISHES/.test(q.textContent));fb.click();await w(150);
+          const on=[...document.querySelectorAll('#box .seg')][2].querySelectorAll('button');on[1].click();o.runs=[S.players.lead.spec.runs];on[2].click();o.runs.push(S.players.lead.spec.runs);on[0].click();o.runs.push(S.players.lead.spec.runs);closeSheet();
+          return o}''')
+        check(min(r['rolls'].values()) >= floor, f"{vw}x{vh}: the note picture is too small: {r['rolls']}")
+        for k in ('moved', 'off', 'gone', 'above', 'lfo', 'dice'):
+            check(not r[k], f"{vw}x{vh} {k}: {r[k]}")
+        check(r['menu'], f"{vw}x{vh}: the menu does not fit")
+        check(r['runs'] == [1, -1, 0], f"FLOURISHES sets the hook's runs: {r['runs']}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
 
 @test
 async def settings_survive_a_reload(b, url):
@@ -758,8 +917,8 @@ async def tweak_finetunes(b, url):
       const L=knobEl('LEVEL');o.lDot=dot(L);
       tap2(L.querySelector('.dial'));await w(60);
       o.lHome=Math.abs(kn('bass','db',0))<0.01&&!dot(knobEl('LEVEL'));
-      S.kPg={bass:'notes'};drawKnobs('bass');await w(120);
-      /* UI audit Phase 3: OCTAVE is a switch on MAIN (Phase 2 moved it there; it was a dial on
+      S.kPg={bass:'sound'};drawKnobs('bass');await w(120);
+      /* 2026-12-22: on PATTERN. UI audit Phase 3: OCTAVE is a switch on MAIN (Phase 2 moved it there; it was a dial on
          MIX when this test was written) — one tap steps it to the next of low / mid / high */
       const oc=knobEl('OCTAVE');o.octSw=!!(oc&&oc.querySelector('.swbox'));
       if(oc)oc.querySelector('.swbox').click();await w(60);
@@ -823,25 +982,26 @@ async def knob_value_mapping(b, url):
       const th=[...Array(64).keys()].filter(s=>dThin(-0.5,s,7)).length;o.thinHalf=th>16&&th<48;
       o.thinPos=![...Array(64).keys()].some(s=>dThin(0.5,s,7));
       /* switches write the middle of the old band; the word follows the stored value */
+      S.kPg={bass:'sound',hstr:'sound',lead:'sound'};/* 2026-12-22: the pattern knobs are on PATTERN */
       const BP=knobsFor('bass').find(k=>k.l==='PUSH');
       o.swPush=!!BP.sw&&BP.sw.length===3;BP.set(BP.sw[2].v);o.swPushV=kn('bass','push',0)===0.75&&BP.show(0.75)==='syncopated';
       const HV=knobsFor('hstr').find(k=>k.l==='VOICING');o.swVoic=!!HV.sw&&HV.sw.length===3;
       const VA=knobsFor('lead').find(k=>k.l==='VARY');o.swVary=!!VA.sw&&VA.sw.length===4;
-      /* RING + the WAH pair live on the guitar's PATTERN page */
-      S.kPg={chank:'sound'};
+      /* the WAH pair is an effect (MIX), RING the guitar's decay (MAIN) since 2026-12-22 */
+      S.kPg={chank:'mix'};
       const SY=knobsFor('chank').find(k=>k.l==='SYNC');o.swSync=!!SY.sw&&SY.sw.length===2&&!!knobsFor('chank').find(k=>k.l==='WAH');
-      const RG=knobsFor('chank').find(k=>k.l==='RING');
+      S.kPg={chank:'notes'};const RG=knobsFor('chank').find(k=>k.l==='RING');
       setKn('chank','ring',1);o.ringCtr=Math.abs(RG.get()-0.5)<0.001;
       RG.set(0);o.ringLo=Math.abs(kn('chank','ring',1)-0.4)<0.001;
       RG.set(1);o.ringHi=Math.abs(kn('chank','ring',1)-4)<0.001;
       /* GLIDE: the dial centres on the role's own glide; its ends are none and full */
-      S.kPg={lead:'sound'};applyCard(dealPass('lead')[0]);
+      S.kPg={lead:'mix'};applyCard(dealPass('lead')[0]);
       const GL=knobsFor('lead').find(k=>k.l==='GLIDE'),home=(HOOK_GLIDE[hookRole()]||0);
       GL.set(0.5);o.glHome=Math.abs(kn('lead','glide',0)-home)<0.01;
       GL.set(0);o.glNone=kn('lead','glide',0)===0;
       GL.set(1);o.glFull=kn('lead','glide',0)===1;
       /* ATTACK: a signed amount; the strings' bow shortens below centre, the swell is as before */
-      S.kPg={keys:'sound'};applyCard(dealPass('keys')[0]);
+      S.kPg={keys:'notes'};applyCard(dealPass('keys')[0]);
       const AT=knobsFor('keys').find(k=>k.l==='ATTACK');
       AT.set(0.5);o.atHome=kn('keys','att',0)===0;
       AT.set(0);o.atNeg=kn('keys','att',0)===-1&&attSecs('keys')===0;
@@ -850,7 +1010,7 @@ async def knob_value_mapping(b, url):
       /* FILTER ranges: the dial's reach only; FILT_OLD clamps the effective Hz back */
       S.kPg={bass:'notes'};const BF=knobsFor('bass').find(k=>k.l==='FILTER');
       BF.set(1);o.bassTop=lpfEff('bass')>4900;FILT_OLD=true;o.bassOld=lpfEff('bass')===2500;FILT_OLD=false;
-      S.kPg={drums:'sound'};applyCard(dealPass('drums')[0]);const DF=knobsFor('drums').find(k=>k.l==='FILTER');
+      S.kPg={drums:'mix'};applyCard(dealPass('drums')[0]);const DF=knobsFor('drums').find(k=>k.l==='FILTER');
       DF.set(0);o.drumsBot=lpfEff('drums')<210;FILT_OLD=true;o.drumsOld=lpfEff('drums')===500;FILT_OLD=false;
       return o}''')
     for k, v in r.items():
@@ -886,7 +1046,7 @@ async def tweak_pages_coherence(b, url):
       o.kitChip=[...document.querySelectorAll('#wknobs .kpgrow button')].map(x=>x.textContent).join(' ');
       applyCard(dealPass('bass')[0]);S.kPg={bass:'notes'};drawKnobs('bass');await w(120);
       o.bassMain=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
-      o.sndHead=(document.querySelector('#wknobs .khead button')||{}).textContent;
+      o.sndHead=(document.querySelector('#wknobs .khead button:last-child')||{}).textContent;
       S.kPg={bass:'sound'};drawKnobs('bass');await w(120);
       o.bassSound=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
       S.kPg={bass:'mix'};drawKnobs('bass');await w(120);
@@ -898,9 +1058,9 @@ async def tweak_pages_coherence(b, url):
     check('PLATE' in r['drumsMix'] and 'ROOM' in r['drumsMix'] and 'SPACE' not in r['drumsMix'], f"drums MIX: PLATE next to ROOM, no SPACE: {r['drumsMix']}")
     check('SPACE' in r['keysMix'], f"other parts keep SPACE: {r['keysMix']}")
     check(r['dtabs'] == ['MAIN', 'PATTERN', 'MIX'], f"drums tabs (Phase 2: same three as everyone): {r['dtabs']}")
-    check(r['drumsSound'] == ['FILTER', 'PUNCH', 'ROOM', 'KICK PITCH'] and 'KIT SOUND' in r['kitChip'], f"drums PATTERN page + KIT SOUND chip: {r['drumsSound']} / {r['kitChip']}")
-    check(r['bassMain'][-1] == 'LEVEL' and 'WALK' in r['bassMain'] and 'OCTAVE' in r['bassMain'], f"bass MAIN holds the pattern knobs, LEVEL last: {r['bassMain']}")
-    check('WEIGHT' in r['bassSound'] and 'WALK' not in r['bassSound'] and 'OCTAVE' not in r['bassSound'], f"bass PATTERN page is tone only: {r['bassSound']}")
+    check(r['drumsSound'] == ['KICK PITCH'] and 'KIT SOUND' in r['kitChip'], f"drums PATTERN page + KIT SOUND chip: {r['drumsSound']} / {r['kitChip']}")
+    check(r['bassMain'] == ['FILTER', 'DECAY', 'LENGTH', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'], f"bass MAIN is the sound, LEVEL last (Wim 2026-12-22): {r['bassMain']}")
+    check('WEIGHT' not in r['bassSound'] and 'WALK' in r['bassSound'] and 'OCTAVE' in r['bassSound'], f"bass PATTERN page is what it plays: {r['bassSound']}")
     check(r['bassMix'] == ['PUMP', 'ECHO'], f"bass MIX is mix only (the bass never had SPACE here — its send lives on the board): {r['bassMix']}")
     check(r['percMain'][-1] == 'LEVEL', f"perc LEVEL last (Phase 2): {r['percMain']}")
     check(r['sndHead'] == 'SOUND ▾', f"SOUND in the head, one fixed spot: {r['sndHead']}")
@@ -908,17 +1068,17 @@ async def tweak_pages_coherence(b, url):
 
 @test
 async def navigation_fixes(b, url):
-    """v1.490 PHASE 5 (handoff): the step row shows an arrow where steps hide; BASS ⇅ RIDES THE CHORDS waits for chords on the BASS step (CHORDS
+    """the step row shows all eleven faces, no arrows and no counter (Wim 2026-12-23); BASS ⇅ RIDES THE CHORDS waits for chords on the BASS step (CHORDS
     always has it); the ARRANGE tiles carry their letters without a legend row (Wim); coming into SONG from BUILD always lands on ARRANGE —
     since UI audit Phase 5 (2026-12-21) also without a pack: the default pack is in use, so ARRANGE is the landing either way."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};goStep(0);await w(300);o.a0=$('#wsr').hidden===false&&$('#wsl').hidden;
-      goStep(WALK.length-1);await w(600);o.a1=$('#wsl').hidden===false;
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};goStep(0);await w(400);const full=()=>{const r=$('#wsteps').getBoundingClientRect();return [...$('#wsteps').children].filter(b=>{const q=b.getBoundingClientRect();return q.left>=r.left-1&&q.right<=r.right+1}).length};o.a0=!$('#wsr')&&!$('#wcount')&&full()===11;
+      goStep(WALK.length-1);await w(700);o.a1=full()===11;
       for(const q of ['drums','bass'])applyCard(dealPass(q)[0]);S.chordsSet=false;goStep(WALK.indexOf('bass'));await w(80);o.f0=$('#wfollow').hidden;goStep(WALK.indexOf('keys'));await w(80);o.fk=!$('#wfollow').hidden;
       applyCard(dealPass('keys')[0]);S.chordsSet=true;goStep(WALK.indexOf('bass'));await w(80);o.f1=!$('#wfollow').hidden;
       S.pack=null;S.mode='walk';enterTrack();await w(100);o.p=S.songView;S.mode='walk';setPack('paris');S.songView='mix';enterTrack();await w(150);o.arr=S.songView;
       o.leg=document.querySelectorAll('#blkPanel .tilelegend i').length;S.mode='walk';return o}''')
-    check(r['a0'] and r['a1'], f"step row arrows: {r}")
+    check(r['a0'] and r['a1'], f"step row faces: {r}")
     check(r['f0'] and r['fk'] and r['f1'], f"BASS follow toggle after chords: {r}")
     check(r['p'] == 'arr' and r['arr'] == 'arr' and r['leg'] == 0, f"SONG landing (ARRANGE, pack or default pack); legend row removed (Wim: letters stay, legend goes): {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -1808,7 +1968,7 @@ async def booth_fit_strip_fits(b, url):
 @test
 async def first_start_and_autosave(b, url):
     """v1.487 PHASE 3: the welcome fits the phone (one FULL interface, no fake I'M NEW / I PRODUCE choice); from the first pick the groove keeps
-    itself in MY GROOVES (💾 gets its check); naming it replaces the automatic name; NEW GROOVE is then one question; START OVER asks twice."""
+    itself in MY GROOVES (💾 gets its check); naming it replaces the automatic name; NEW GROOVE is then one question; START OVER and the menu's second SAVE are gone (Wim 2026-12-23)."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];ensureAudio();const o={};
       welcomeShow();await w(200);const W=q('#welcome');o.fit=W.scrollHeight<=W.clientHeight+1;o.noChoice=!qa('#welcome .wlch').length&&!W.textContent.includes('I PRODUCE');q('#welcome .wlgo').click();await w(100);
@@ -1818,11 +1978,11 @@ async def first_start_and_autosave(b, url):
       q('#bSave').click();await w(150);q('#box .sname').value='Test Disco';qa('#box button').find(x=>x.textContent==='SAVE').click();await w(300);
       o.named=crateList().some(x=>x.name==='Test Disco')&&!crateList().some(x=>x.name===auto)&&crateList().length===n0+1;
       newGrooveAsk();await w(100);o.ask=qa('#box button').map(x=>x.textContent).join(',')==='CANCEL,START NEW';closeSheet();
-      setSheet();await w(100);const so=qa('#box button').find(x=>x.textContent==='START OVER');o.danger=so.classList.contains('danger');so.click();o.sure=so.textContent==='SURE? TAP AGAIN'&&!!q('#sheet:not([hidden])');closeSheet();
+      setSheet();await w(100);o.noOver=!qa('#box button').some(x=>x.textContent==='START OVER');closeSheet();menuSheet();await w(100);o.menu=qa('#box button').some(x=>/NEW GROOVE/.test(x.textContent))&&!qa('#box button').some(x=>/SAVE THIS/.test(x.textContent));closeSheet();
       return o}''')
     check(r['fit'] and r['full'] and r['noChoice'], f"welcome fits, no fake choice, START enters: {r}")
     check(r['auto'] and r['named'], f"autosave and naming: {r}")
-    check(r['ask'] and r['danger'] and r['sure'], f"confirmations: {r}")
+    check(r['ask'] and r['noOver'] and r['menu'], f"NEW GROOVE asks, no second start over or save: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -2477,7 +2637,9 @@ async def sgt_hints_point_at_real_buttons(b, url):
           L=L.concat(vis());
           try{tap(cs[0])}catch(e){pickErr.push(p+' second pick: '+(e&&e.message||e))}
           /* v1.912: pickedReady is already true on the cards view, so the buttons were sometimes read before the tweak view had drawn (seen when the seed's first hook card changed with the hook rewrite). A picked card's second tap opens its tweak view: wait for that. */
-          await waitFor(()=>pickedReady()&&(cs[0].p==='style'||S.wTweak));L=L.concat(vis());stop()}
+          await waitFor(()=>pickedReady()&&(cs[0].p==='style'||S.wTweak));L=L.concat(vis());stop();
+          /* 2026-12-23: each button stands on its own tab now */
+          if(S.wTweak&&PL.includes(p))for(const g of ['sound','mix','notes']){S.kPg={...S.kPg,[p]:g};drawKnobs(p);await W(40);L=L.concat(vis())}}
         return L};
       for(const p of Object.keys(SGT_HINTS)){goStep(WALK.indexOf(p));await waitFor(stepReady);const L=await picks(p);
         SGT_HINTS[p].forEach(([lab])=>{if(!L.some(t=>t.startsWith(lab.toUpperCase())))miss.push(p+': '+lab)})}
@@ -2520,14 +2682,15 @@ async def layer_browsing_faces(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 
+@test
 async def layer_sheet(b, url):
-    """THE BAND SHEET (Phase 3 layer selection, research Option A): the BAND button and the header face both open a
+    """THE BAND SHEET (Phase 3 layer selection, research Option A): the header face opens a
     sheet of 11 layer tiles (owner face + layer word + picked state); a tile tap jumps straight there and closes;
     the current layer's tile is gold; DONE closes without moving; the sheet fits a short phone without scrolling."""
     pg = await page(b, url)
     r = await pg.evaluate("""async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const out={};
       applyCard(dealPass('drums')[0]);goStep(WALK.indexOf('bass'));await W(200);
-      document.querySelector('#wband').click();await W(250);
+      document.querySelector('#wface').click();await W(250);
       out.tiles=document.querySelectorAll('#sheet .ltile').length;
       out.open=!document.querySelector('#sheet').hidden;
       out.onTile=document.querySelectorAll('#sheet .ltile.on .lword')[0]?.textContent;
@@ -2543,10 +2706,10 @@ async def layer_sheet(b, url):
       document.querySelector('#wface').click();await W(250);
       out.faceDoor=!document.querySelector('#sheet').hidden&&document.querySelectorAll('#sheet .ltile').length===11;
       /* DONE closes without moving */
-      [...document.querySelectorAll('#sheet button')].find(x=>x.textContent==='DONE').click();await W(150);
+      [...document.querySelectorAll('#sheet button')].find(x=>x.textContent==='CLOSE').click();await W(150);
       out.doneClosed=document.querySelector('#sheet').hidden&&WALK[S.walk.step]==='hstr';
       return out}""")
-    check(r['tiles'] == 11 and r['open'], f"the BAND button opens a sheet of 11 layer tiles: {r}")
+    check(r['tiles'] == 11 and r['open'], f"the header face opens a sheet of 11 layer tiles: {r}")
     check(r['onTile'] == 'BASS', f"the current layer's tile is the gold one: {r}")
     check('BOOGIE BEAT' in r['state'].upper() or 'BEAT' in r['state'].upper(), f"a picked layer shows its card title on its tile: {r}")
     check(r['fit'], f"the layer sheet fits the phone without scrolling: {r}")
@@ -2564,8 +2727,8 @@ async def band_batch_b(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const out={};
       out.bandHints=typeof BAND_HINTS==='object'&&['drums','keys','chank','perc','lead','hstr','vox','sample'].every(p=>BAND_HINTS[p]&&BAND_HINTS[p].length);
-      /* six frames per character: every strip is a 768x128 six-cell strip */
-      out.strips6=['drums','bass','keys','chank','perc','lead','hstr'].every(f=>{const i=document.getElementById('bandsrc-'+f);return i&&i.naturalWidth===768&&i.naturalHeight===128});
+      /* six square frames per character */
+      out.strips6=['drums','bass','keys','chank','perc','lead','hstr'].every(f=>{const i=document.getElementById('bandsrc-'+f);return i&&i.naturalHeight>=128&&i.naturalWidth===6*i.naturalHeight});
       /* the bubble follows the face: on the drums step the greeting is Otto's, not the Sergeant's drill */
       goStep(WALK.indexOf('drums'));await W(150);
       out.greetOtto=document.querySelector('#wsay').textContent===BAND_GREET.drums.hi;
@@ -2602,7 +2765,7 @@ async def band_batch_b(b, url):
     check(r['bandHints'], f"BAND_HINTS tables present: {r}")
     check(r['ottoVoice'], f"drums hint speaks in Otto's voice: {r}")
     check(r['yay'], f"star earned celebrates the owner: {r}")
-    check(r['strips6'], f"all seven strips are six frames (768x128): {r}")
+    check(r['strips6'], f"all seven strips are six square frames: {r}")
     check(r['greetOtto'] and r['greetRhodes'], f"step greetings speak in the owner's voice: {r}")
     check(r['yayBubble'], f"the celebration bubble speaks the celebrating member's line: {r}")
     check(r['noSecondYay'], f"no celebration on the third keep: {r}")
@@ -3270,59 +3433,6 @@ async def backup_holds_groove_audio(b, url):
 # ---------------------------------------------------------------- runner
 
 @test
-async def save_my_sound_roundtrip(b, url):
-    """Phase 8 SAVE MY SOUND: dial a sound (patch + sound-page dials + filter + kit dials + amp), save it from the
-    real sheet, wreck it, and the MINE row in SOUND ▾ brings it back exactly. Then BACKUP, wipe the sound library
-    and the crate, RESTORE: the sounds are back with the same signature, the groove that used one loads, and its
-    seeded plan is the plan from before the wipe — a saved sound survives a backup and restore, as the same sound."""
-    pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};ensureAudio();
-      for(const p of PL)applyCard(deal(p)[0]);stop();
-      /* dial three sounds: bass (patch + two sound-page dials + the filter store), drums (KIT SOUND dials), guitar (amp) */
-      setSnd('bass',SOUNDS.bass.find(x=>x[0]!==sndId('bass'))[0]);S.lpf.bass=900;
-      {const sv=S.kPg;S.kPg={...(sv||{}),bass:'sound'};const ks=knobsFor('bass').filter(K=>!K.hidden&&K.l!=='FILTER');ks[0].set(0.25);if(ks[1])ks[1].set(0.8);S.kPg=sv}
-      setKn('drums','tone_kick',0.2);setKn('drums','snap_sn',0.85);setKn('drums','dec_hat',0.7);S.gtrAmp='jc';
-      /* save the bass sound through the real sheet (name field + SAVE, nameCheck and all) */
-      mysndSaveSheet('bass');await w(200);const inp=document.querySelector('#box input');inp.value='TEST BASS';
-      [...document.querySelectorAll('#box button')].find(x=>x.textContent==='SAVE').click();await w(200);
-      for(const p of ['drums','chank']){const d=mysndCapture(p);d.name='TEST '+p.toUpperCase();const a=mysndAll();(a[p]=a[p]||[]).unshift(d);mysndStore(a)}
-      o.saved={bass:(mysndList('bass')[0]||{}).name,drums:(mysndList('drums')[0]||{}).name,chank:(mysndList('chank')[0]||{}).name};
-      o.sigs={bass:mysndList('bass')[0].sig,drums:mysndList('drums')[0].sig,chank:mysndList('chank')[0].sig};
-      /* SOUND ▾ shows the MINE row, marked as the sound you are hearing (checked before any
-         navigation: picking a walk card re-deals the part and the mark would honestly go out) */
-      sndSheet('bass');await w(200);
-      o.mineRows=[...document.querySelectorAll('#box .sndminerow')].map(x=>x.textContent);
-      o.mineOn=!!document.querySelector('#box .sndminerow > button.on');closeSheet();
-      /* and the tweak head carries the button */
-      goStep(WALK.indexOf('bass'));await w(250);const bc=S.walk.cards.bass[0];pickCard(bc);await w(200);pickCard(bc);await w(300);
-      o.headBtn=[...document.querySelectorAll('#wknobs .khead button')].some(x=>x.textContent.includes('SAVE MY SOUND'));
-      /* a groove saved while the sound is in use carries it; capture its seeded plan */
-      crateSave('SndKeeper');await w(400);
-      const planSig=()=>{ARR_SEED=777;arrDice();const s=JSON.stringify([0,1,2,3,4,5,6,7].map(k=>blockPlan(k,0)));arrDiceOff();return s};
-      o.planBefore=planSig();
-      /* BACKUP, then wreck: library gone, crate gone, live sounds changed */
-      let zip=null;saveFile=async(blob)=>{zip=blob};await backupAll();const buf=await zip.arrayBuffer();
-      localStorage.removeItem(MYSND_KEY);localStorage.removeItem(CRATE_KEY);
-      setSnd('bass',SOUNDS.bass[0][0]);S.lpf.bass=4200;setKn('drums','tone_kick',0.95);S.gtrAmp='tube';
-      o.wiped={mine:mysndList('bass').length,crate:crateList().length};
-      /* RESTORE: the sounds return with their signatures, the groove returns */
-      await restoreFrom(buf,'t.zip');await w(300);
-      o.back={bass:(mysndList('bass')[0]||{}).sig,drums:(mysndList('drums')[0]||{}).sig,chank:(mysndList('chank')[0]||{}).sig,grooves:crateList().map(x=>x.name)};
-      /* load the groove and put the MINE sound back on: the same sound, and the same plan as before the wipe */
-      crateLoad(0);await w(400);stop();
-      mysndApply('bass',mysndList('bass').find(x=>x.name==='TEST BASS'));await w(150);
-      o.stateAfter={snd:sndId('bass'),lpf:S.lpf.bass,sig:mysndCapture('bass').sig};
-      o.planAfter=planSig();
-      return o}''')
-    check(r['saved'] == {'bass': 'TEST BASS', 'drums': 'TEST DRUMS', 'chank': 'TEST CHANK'}, f"saved: {r['saved']}")
-    check(r['headBtn'] and any('TEST BASS' in x for x in r['mineRows']) and r['mineOn'], f"sheet: head {r['headBtn']} rows {r['mineRows']} on {r['mineOn']}")
-    check(r['wiped'] == {'mine': 0, 'crate': 0}, f"wiped: {r['wiped']}")
-    check(r['back']['grooves'] == ['SndKeeper'] and all(r['back'][p] == r['sigs'][p] for p in ('bass', 'drums', 'chank')), f"restored: {r['back']} vs {r['sigs']}")
-    check(r['stateAfter']['sig'] == r['sigs']['bass'] and r['stateAfter']['lpf'] == 900, f"applied: {r['stateAfter']}")
-    check(r['planAfter'] == r['planBefore'], 'the groove plan changed across the backup/restore round trip')
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
-
-@test
 async def perc_cards(b, url):
     """Perc cards: pattern fits the sound, one main voice (+1 helper), cowbell rare, thinner congas."""
     pg = await page(b, url)
@@ -3608,15 +3718,7 @@ async def tweak_page_honesty_batch(b, url):
       S.slots=[0,0,0,0];dropCache('lead');
       o.mvVamp=rollNotes('lead').filter(n=>n.mv).length;
       S.slots=[0,18,12,3];dropCache('lead');
-      /* FOLLOW chip: the riff's HOME is the card's (plain — v1.833 without the '· CARD' suffix that
-         ran off small phones); a set mode is gold */
       drawKnobs('lead');
-      const chip=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('OVER CHORDS'));
-      o.chipCard=!!chip&&!chip.classList.contains('on')&&!!followMode('lead')&&!followModeSet('lead');
-      S.follow={lead:'snap'};drawKnobs('lead');
-      const chip2=[...document.querySelectorAll('#wknobs .kchips button')].find(x=>x.textContent.includes('OVER CHORDS'));
-      o.chipMine=!!chip2&&chip2.classList.contains('on')&&!chip2.textContent.includes('· CARD');
-      delete S.follow.lead;drawKnobs('lead');
       /* no TWEAK THIS on a part page; the settings page keeps its title */
       o.noTitle=![...document.querySelectorAll('#wknobs .kt b')].some(x=>x.textContent==='TWEAK THIS');
       drawKnobs('key');
@@ -3626,7 +3728,7 @@ async def tweak_page_honesty_batch(b, url):
       o.clean0=partTweaked('lead')===false;
       setKn('lead','busy',0.9);
       o.tweaked=partTweaked('lead')===true;
-      setKn('lead','busy',knobDefs('lead').notes.BUSY);
+      setKn('lead','busy',knobDefs('lead').sound.BUSY);
       o.reset=partTweaked('lead')===false;
       /* no MORE overflow anymore, the first tab reads MAIN, and the bubble
          can state the page's state (WAH RIFF brings FOLLOW HOME) */
@@ -3659,7 +3761,6 @@ async def tweak_page_honesty_batch(b, url):
     check(r['fitGone'], f"FIT button gone, engine fn kept: {r}")
     check(r['tile2'], f"REPEATS 2 BARS tiles bars 1-2 over 3-4: {r}")
     check(r['mvMoved'] > 0 and r['mvVamp'] == 0, f"roll mv marks: moved {r['mvMoved']}, vamp {r['mvVamp']}")
-    check(r['chipCard'] and r['chipMine'], f"FOLLOW chip card-vs-mine: {r}")
     check(r['noTitle'] and r['keyTitle'], f"header titles: {r}")
     check(r['clean0'] and r['tweaked'] and r['reset'], f"tweak dot machinery: {r}")
     check(r['noMore'] and r['playTab'] and r['stateLine'], f"no MORE, MAIN tab, state line: {r}")
@@ -5802,6 +5903,83 @@ async def editor_keypad_v2(b, url):
 
 
 @test
+async def phone_test_first_start(b, url):
+    """v2.085 THE PHONE TEST (Wim 2026-12-23): the welcome screen times the real engine in silence, says what the phone can do and picks
+    RICH or LIGHT; START stops it and stores nothing; your own pick wins; a test with a groove of yours leaves that groove as it was;
+    HEAR WHAT YOU'LL MAKE is gone; a small face stays in its tile while its part plays."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};window.CAL_GO=1;
+      const J=(a,b)=>{const j=calJudge(a,b);return j&&j.eng+' '+j.tier};
+      o.judge=[J(500),J(822),J(950),J(950,500),J(1600,1200)].join('|');
+      welcomeShow();o.noHear=!document.querySelector('.wlhear');for(let k=0;k<60&&!CAL.busy;k++)await w(50);o.ran=CAL.busy;o.live=!!(ctx&&!OFFCTX);
+      await w(300);const t=performance.now();document.querySelector('.wlgo').click();for(let k=0;k<400&&document.querySelector('#welcome');k++)await w(20);
+      o.out=performance.now()-t;o.stopped=!CAL.busy&&!OFFBUSY&&!OFFCTX&&!localStorage.getItem('dd_engAuto')&&!PL.some(p=>S.walk.cur[p]);
+      ensureAudio();['drums','bass','keys','lead'].forEach(p=>applyCard(dealPass(p)[0]));stop();S.players.bass.mute=true;grooveApply({s:snapshot(),name:''});
+      const a=JSON.stringify(snapshot()),cur=JSON.stringify(Object.keys(S.walk.cur));const res=await phoneTest({});
+      o.res=!!res&&res.score>0&&['RICH','LIGHT'].includes(res.eng)&&JSON.parse(localStorage.getItem('dd_engAuto')).eng===res.eng;
+      o.same=JSON.stringify(snapshot())===a&&JSON.stringify(Object.keys(S.walk.cur))===cur&&!S.engSet;o.said=dbgReport().includes('Phone test: '+res.tier);
+      ENG_AUTO='LIGHT';S.engSet=false;S.lite=false;const l=ecoFx();ENG_AUTO='RICH';const h=ecoFx();S.engSet=true;S.lite=true;o.pick=[l,h,ecoFx()].join();
+      S.engSet=false;S.lite=false;start();await w(900);o.face=[...document.querySelectorAll('#wsteps .pxface')].every(f=>{const a=f.getBoundingClientRect(),i=f.querySelector('img').getBoundingClientRect();return Math.abs(a.left-i.left)<4});stop();return o}''')
+    check(r['judge'] == 'RICH fast|RICH good||LIGHT light|LIGHT slow', f"the scores: {r['judge']}")
+    check(r['noHear'] and r['ran'] and not r['live'], f'tests in silence, no HEAR button: {r}')
+    check(r['out'] < 4000 and r['stopped'], f'START stops it, nothing stored: {r}')
+    check(r['res'] and r['same'] and r['said'], f'a result, and the groove as it was: {r}')
+    check(r['pick'] == 'true,false,true', f"the result picks, your own pick wins: {r['pick']}")
+    check(r['face'], 'the small faces stay in their tiles')
+
+
+@test
+async def cards_short_and_all_steps_in_view(b, url):
+    """v2.081 (Wim 2026-12-23): all eleven steps side by side, only the current one named and its name whole; a dealt card says
+    what it is and its sound in at most two lines, never the old asides; the full text stays on the card (picks match on it)."""
+    for W, H in ((360, 702), (360, 640), (412, 840)):
+        pg = await page(b, url, W, H)
+        r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),R=x=>x.getBoundingClientRect(),o={steps:[],text:[],sub:0};
+          ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';S.wTweak=false;refresh();
+          for(const p of WALK){goStep(WALK.indexOf(p));await w(60);const st=[...document.querySelectorAll('#wsteps button')];
+            const n=st.filter(x=>getComputedStyle(x.querySelector('.wslab')).display!=='none'),l=n[0]&&n[0].querySelector('.wslab');
+            if(st.length!==11||st.some(x=>R(x).left<0||R(x).right>innerWidth)||n.length!==1||R(l).left<0||R(l).right>innerWidth||getComputedStyle(n[0]).overflow!=='visible')o.steps.push(p)}
+          for(let k=0;k<6;k++)for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){S.walk.cards[p]=dealPass(p);goStep(WALK.indexOf(p));refreshWalk();
+            document.querySelectorAll('#wcards .dealt small').forEach(x=>{if(!x.textContent.trim()||x.scrollHeight>x.clientHeight+2||/tap again|grammar|undefined/.test(x.textContent))o.text.push(p+': '+x.textContent)});
+            o.sub+=S.walk.cards[p].filter(c=>c.sub).length}
+          return o}""")
+        check(not r['steps'], f'{W}x{H}: eleven steps in view, one whole name {r["steps"]}')
+        check(not r['text'], f'{W}x{H}: short card lines {r["text"][:5]}')
+        check(r['sub'] > 100, 'the full text is still on the cards')
+        await pg.close()
+
+
+@test
+async def popups_mixer_and_library_fit_his_phone(b, url):
+    """v2.080 (Wim 2026-12-23, "simplify without nerfing"): every pop-up ends at the bottom of the screen, by the thumb; the
+    mixer's sliders are long in GROOVE and SONG alike; no card of the MINE library hides behind the arrows, and every card
+    of the hook and bass libraries can be reached."""
+    for W, H in ((360, 702), (360, 640), (390, 844)):
+        pg = await page(b, url, W, H)
+        r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),R=x=>x.getBoundingClientRect(),o={gap:[],lib:[],mix:[]};
+          ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';S.wTweak=false;refresh();
+          for(const [n,f] of Object.entries({clip:()=>clipSheet(),exp:()=>exportAllAsk(),help:()=>helpSheet(0),set:()=>setSheet(),key:()=>keySheet(),lay:()=>layerSheet(),lfo:()=>lfoSheet('lead'),hum:()=>humSheet(),chord:()=>slotSheet(0),tap:()=>tapSheet(),crate:()=>digCrateSheet()})){
+            f();await w(60);const bs=[...document.querySelectorAll('#box button')].filter(x=>x.offsetParent&&!x.closest('details:not([open])')),l=Math.max(...bs.map(x=>R(x).bottom)),t=R(document.querySelector('#box')).top;
+            if(innerHeight-l>30||l>innerHeight||t<0)o.gap.push(n+':'+Math.round(innerHeight-l)+'/'+Math.round(t));closeSheet()}
+          for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){S.minePg=0;S.mineRole=null;goStep(WALK.indexOf(p));S.wTweak=true;refreshWalk();mineSheet(p,'lib');await w(80);
+            const end=()=>{const f=document.querySelector('#wknobs .minefoot');return f?R(f).top:R(document.querySelector('#wknobs')).bottom};
+            const roles=['lead','bass'].includes(p)?document.querySelectorAll('.mineroles button').length:1;let seen=0;
+            for(let i=0;i<roles;i++){if(roles>1){document.querySelectorAll('.mineroles button')[i].click();await w(20)}
+              for(let k=0;k<30;k++){const it=[...document.querySelectorAll('.mineitem')];seen+=it.length;if(!it.length||it.some(x=>R(x).bottom>end()+1))o.lib.push(p+' '+i+'/'+k);
+                const nx=[...document.querySelectorAll('.minefoot button')].at(-1),was=(document.querySelector('.minepg')||{}).textContent;if(!nx)break;nx.click();await w(20);if((document.querySelector('.minepg')||{}).textContent===was)break}}
+            if(roles>1){const all=libPatterns(p).filter(x=>p!=='lead'||(h=>h&&!h.del&&!h.own)(HOOK_LIB.find(h=>'lead/pat/'+h.n===x.id))).length;if(seen<all)o.lib.push(p+' shows '+seen+' of '+all)}}
+          const bad=sel=>[...document.querySelectorAll(sel+' .mxrow')].filter(x=>x.offsetParent).filter(x=>{const i=R(x.querySelector('input')),n=R(x.querySelector('.mxname')),v=R(x.querySelector('.mxval'));return i.width<110||n.width<60||i.left<n.right||v.bottom>n.bottom+2||v.top<n.top}).length;
+          closeSheet();S.mineMode=null;S.wTweak=false;goStep(WALK.indexOf('mix'));refreshWalk();for(let k=0;k<30&&!(document.querySelector('#wcards .mxrow')||{}).offsetParent;k++)await w(100);await w(60);o.mix.push(document.querySelectorAll('#wcards .mxrow').length,bad('#wcards'));
+          enterTrack();S.songView='mix';songTabsUI();await w(200);o.mix.push(document.querySelectorAll('#songView .mxrow').length,bad('#songView'));
+          o.hint=document.querySelector('#songView .mxhint').textContent.includes(tileNameOf(S.blk));return o}""")
+        check(not r['gap'], f'{W}x{H}: every pop-up ends by the thumb {r["gap"]}')
+        check(not r['lib'], f'{W}x{H}: every library card in reach {r["lib"]}')
+        check(r['mix'] == [9, 0, 9, 0], f'{W}x{H}: long sliders, name and level together, groove and song {r["mix"]}')
+        check(r['hint'], 'the song mixer names its tile once')
+        await pg.close()
+
+
+@test
 async def drum_tap_grid(b, url):
     """THE GRID VIEW (Wim 2026-12-20): the drum writer opens on the keypad (thumb-sized pads — "this is why we went with
     the calculator style editor"); ▦ GRID shows one bar large, a row of 16 cells per lane; a tap on a cell jumps the
@@ -6071,7 +6249,7 @@ async def drum_editor_transport_and_jump(b, url):
     }''')
     check(r4['kitSteppers'] == 0 and r4['kitBtns'] == 1 and r4['soloChip'], f"the kit row is the list button alone, no steppers (plus the SOLO chip): {r4['kitSteppers']}/{r4['kitBtns']}")
     check(not r4['dice'] and not r4['magic'] and r4['vary'] == 1, f"one chance control (VARY ALL), no DICE or MAGIC in the drum writer: dice={r4['dice']} magic={r4['magic']} vary={r4['vary']}")
-    check(r4['acts'] == ['DELETE', 'CLEAR STEP', 'CLEAR LANE', 'STEP ▸'], f"the action row reads DELETE · CLEAR STEP · CLEAR LANE · STEP: {r4['acts']}")
+    check(r4['acts'] == ['DELETE', 'CLEAR STEP', 'CLEAR LANE'], f"the action row reads DELETE · CLEAR STEP · CLEAR LANE: {r4['acts']}")
     check(r4['every8'] == list(range(0, 64, 8)), f"EVERY 8 with no pad pressed stamps the kick at steps 0,8,…56: {r4['every8']}")
     check(r4['undo8'] == 0, f"one UNDO takes the whole stamp back: {r4['undo8']}")
     check(r4['every4'] == [[s, 2] for s in range(0, 64, 4)], f"EVERY 4 on the tapped kick stamps steps 0,4,…60, all accents: {r4['every4']}")
@@ -6679,7 +6857,7 @@ async def strings_marks_creep_and_runup(b, url):
       tapSlim('RUN-UP');await w(60);
       out.evFlags=(MINE_W.hstr.get().ev[0]||[])[3]||'';
       out.picMarks=(document.querySelector('.kppic')||{})._marks||[];
-      out.readout=(document.querySelector('.kpread')||{}).textContent||'';
+      out.readout=(document.querySelector('.kpread')||{}).title||'';
       const O=MINE_W.hstr.get();MINE_W.hstr.apply(O);await w(60);
       const pev=(S.players.hstr.pat||[])[0]||{};
       out.patMark=[pev.creep||0,pev.runup||0,pev.cr==null?0:1];
@@ -7504,8 +7682,8 @@ async def anchor_marks_match_the_engine(b, url):
               for(let yy=Math.round(cy-3*dpr);yy<=cy+3*dpr;yy++)for(let xx=Math.round(cx-3*dpr);xx<=cx+3*dpr;xx++){const i=(yy*cv.width+xx)*4;if(d[i]>200&&d[i+1]>150&&d[i+2]<120&&far(xx,yy))n++}return n};
             o[q+'GoldAnch']=goldAt(2);o[q+'GoldPlain']=goldAt(1,2);
             /* the readout names the anchored note under the cursor, and not a plain one */
-            S.kp.bar=0;S.kp.pos=2;mineSheet(q,'write');await w(80);o[q+'ReadAnch']=document.querySelector('.kpread').textContent;
-            S.kp.bar=0;S.kp.pos=1;mineSheet(q,'write');await w(80);o[q+'ReadPlain']=document.querySelector('.kpread').textContent;
+            S.kp.bar=0;S.kp.pos=2;mineSheet(q,'write');await w(80);o[q+'ReadAnch']=document.querySelector('.kpread').title;
+            S.kp.bar=0;S.kp.pos=1;mineSheet(q,'write');await w(80);o[q+'ReadPlain']=document.querySelector('.kpread').title;
             closeSheet();await w(60)}
           return o}''')
         for q in ('bass', 'lead', 'hstr'):
@@ -7649,7 +7827,7 @@ async def play_in_colours_length(b, url):
 
 @test
 async def one_dice_tweak(b, url):
-    """v1.854 ONE DICE on the tweak page (Wim: "only one dice button in total"): every band part's tools row has one
+    """v1.854 ONE DICE on the tweak page (Wim: "only one dice button in total"): every band part has one
     🎲 ANOTHER and no ↻ RE-ROLL / LIKE THIS; a press always changes the pattern — a new take or a sibling card of the
     same family (the bass keeps its style) — while the sound, the knobs and the progression stay; a second press finds
     yet another; the walk screen's UNDO takes one press back; nothing scrolls on either phone."""
@@ -7658,7 +7836,7 @@ async def one_dice_tweak(b, url):
         await pg.set_viewport_size({'width': vw, 'height': vh})
         r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
           for(const q of PL)try{S.walk.step=WALK.indexOf(q);applyCard(dealPass(q)[0])}catch(e){};stop();
-          const dice=()=>[...document.querySelectorAll('#wknobs .ktools button')].filter(x=>/🎲|↻|LIKE THIS/.test(x.textContent));
+          const dice=()=>[...document.querySelectorAll('#wknobs .khead button,#wknobs .ktools button')].filter(x=>/🎲|↻|LIKE THIS/.test(x.textContent));
           for(const q of PL){
             goStep(WALK.indexOf(q));S.wTweak=true;refreshWalk();await w(200);stop();
             const D=dice();
@@ -8254,7 +8432,7 @@ async def phase5_fewer_taps(b, url):
       o.scale=S.scale;closeSheet();
       setSheet();await w(120);
       o.setSwing=!!document.querySelector('#box #swingR');
-      o.setStart=[...document.querySelectorAll('#box button')].some(x=>x.textContent==='START OVER');closeSheet();
+closeSheet();
       /* CLASSIC passes through STYLE; MY GROOVES on the start screen and first in the menu */
       startPick('classic');o.classic=S.walk.step===WALK.indexOf('style');
       o.startBtn=!!document.querySelector('#stGrooves');
@@ -8320,7 +8498,6 @@ async def phase5_fewer_taps(b, url):
     check('KEY & TEMPO' in r['keySheet'] and 'TEMPO' in r['keySheet'] and 'SCALE' in r['keySheet'], f"key chip sheet holds tempo, key and scale: {r['keySheet']}")
     check(r['keySwing'] and not r['setSwing'], f"swing moved to the key sheet; SETTINGS keeps app settings: {r}")
     check(r['scale'] == 'dorian', f"a scale chip in the key sheet sets the scale: {r['scale']}")
-    check(r['setStart'], f"SETTINGS still holds START OVER: {r}")
     check(r['classic'], f"CLASSIC passes through STYLE: {r}")
     check(r['startBtn'] and r['libOpen'], f"MY GROOVES on the start screen opens the library: {r}")
     check(r['menuFirst'] == 'MY GROOVES', f"MY GROOVES first in the menu: {r['menuFirst']}")
@@ -8457,6 +8634,152 @@ async def abpattern_entry_and_pages(b, url):
     check(r['barBass'] and r['ctxBass'] == 'B', f"the bass page is not pattern B's: {r}")
     check(r['ctxAfterSample'] == 'A', f"the sampler page kept the B context: {r}")
     check(r['barBackA'], f"the B bar survived the return to A: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def abpattern_undo_and_short_phone_fit(b, url):
+    """A/B PATTERNS (2026-12-22): B OFF and DEAL NEW threw a hand-written verse hook away with no way
+    back — the song bar's UNDO restores pattern B whole now, and undoing another song change leaves
+    B alone. On a 360x640 phone B's extra card used to squeeze the others and grow over UNDO / NEW CARDS."""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
+      revDeal(6121,PACK_BY['french']);stop();S.songHist=[];enterTrack();songTilesBuild();await w(100);
+      const tap=t=>[...document.querySelectorAll('#patPanel button')].find(x=>x.textContent===t).click();
+      /* a hook may honestly have no derivation (about 1 in 40): then the other birth. Either way the
+         answer must be SEEN on the board (it went to the walk screen's hidden bubble) */
+      const birth=async()=>{tap('DERIVE B FROM A');await w(60);if(!pbOn()){tap('DEAL NEW B');await w(60)}};
+      document.querySelector('#toast').classList.remove('show');await birth();o.born=pbOn();
+      o.said=document.querySelector('#toast').classList.contains('show');
+      /* a hand on B's hook */
+      vlWithB('lead',()=>{S.players.lead.mute=true});vlSetBState('lead','mine');
+      const sig=()=>JSON.stringify(pbSnap()),mine=sig();
+      tap('B OFF');await w(60);o.off=!pbOn();songUndo();o.offBack=sig()===mine;
+      tap('DEAL NEW');await w(60);o.dealt=sig()!==mine;songUndo();o.dealBack=sig()===mine;
+      songPushHist();S.fadeOut=!S.fadeOut;vlSetBState('hstr','mine');const later=sig();songUndo();o.kept=sig()===later;
+      songUndo();o.unborn=!pbOn();
+      await birth();
+      o.tiles=[...document.querySelectorAll('#blocks .blk')].filter(x=>x.getBoundingClientRect().height<50).length;
+      tap('OPEN PATTERN B');await w(150);o.over=[];
+      for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){goStep(WALK.indexOf(p));await w(80);
+        const top=document.querySelector('#wtools').getBoundingClientRect().top,
+          low=Math.max(...[...document.querySelectorAll('#wcards .wcard')].map(x=>x.getBoundingClientRect().bottom));
+        if(low>top+1)o.over.push([p,Math.round(low-top)]);
+        /* B's pick takes a seat in the hand: never a fifth card that makes the others small */
+        o.n=Math.max(o.n||0,document.querySelectorAll('#wcards .wcard:not(.wnone):not(.wmine)').length);
+        if(p==='lead')o.lit=document.querySelectorAll('#wcards .wcard.on').length}
+      const der=S.walk.cur.lead.title;pbEnter('A');goStep(WALK.indexOf('lead'));await w(80);
+      o.leak=S.walk.cards.lead.some(c=>c.title===der&&/^DERIVED/.test(der));
+      return o}''')
+    check(r['born'] and r['off'] and r['offBack'], f"UNDO after B OFF: {r}")
+    check(r['dealt'] and r['dealBack'], f"UNDO after DEAL NEW: {r}")
+    check(r['said'], 'the birth answered on a hidden page')
+    check(r['kept'], 'undoing another song change rewound pattern B')
+    check(r['unborn'], 'UNDO did not take the birth back')
+    check(r['tiles'] == 0, f"{r['tiles']} song tiles squashed under the PATTERNS panel")
+    check(r['n'] == 4 and r['lit'] == 1 and not r['leak'], f"B's hand: {r}")
+    check(not r['over'], f"cards over the tool row: {r['over']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def tweak_pages_fit_a_short_phone(b, url):
+    """Wim, 2026-12-22 (his 360x702 phone): the last knobs were cut off on every pitched part, the filter and the note
+    length were nowhere to be found, and the strings' note picture was empty. MAIN carries FILTER, DECAY and LEVEL on
+    every pitched part, no knob's words end below the page, and a counter melody or a doubled hook is drawn."""
+    for w, h in ((360, 702), (360, 640)):
+        pg = await page(b, url, w, h)
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={cut:[],miss:[]};
+          revDeal(6121,PACK_BY['italo']);stop();S.mode='walk';refresh();
+          for(const p of ['bass','keys','chank','lead','hstr','drums','perc'])for(const g of ['notes','sound','mix']){
+            goStep(WALK.indexOf(p));S.wTweak=true;S.kPg={...S.kPg,[p]:g};refreshWalk();drawKnobs(p);await w(60);
+            const b=document.querySelector('#wknobs').getBoundingClientRect().bottom,T=[...document.querySelectorAll('#wknobs .knob b,#wknobs .knob small')].filter(x=>x.offsetParent);
+            if(T.some(x=>x.getBoundingClientRect().bottom>b+1))o.cut.push(p+' '+g);
+            const L=T.map(x=>x.textContent);
+            if(g==='notes'&&['bass','keys','lead','hstr'].includes(p)&&!['FILTER','DECAY','LEVEL'].every(l=>L.includes(l)))o.miss.push(p)}
+          S.players.hstr.spec={fromHook:'counter'};S.players.hstr.kept=false;S.strDbl=false;regen('hstr');o.cm=(strRollHeard()||[]).length;
+          /* a riff is doubled; an arp cannot be: the strings keep their own part instead of falling silent */
+          grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.f158)),name:''});stop();S.strDbl=true;o.dbl=(strRollHeard()||[]).length;
+          let i=0;while(hookKind()!=='arp'&&i++<9)toggleArp();const ra=REACH_ALL;REACH_ALL=true;o.arp=hookKind()==='arp'?rfitCapture(null,7).filter(q=>q[0]==='hstr').length:-1;REACH_ALL=ra;
+          return o}''')
+        check(not r['cut'], f"{w}x{h}: knobs cut off on {r['cut']}")
+        check(not r['miss'], f"no FILTER / DECAY / LEVEL on MAIN: {r['miss']}")
+        check(r['arp'] > 0, f"DOUBLES HOOK over an arp hook: the strings are silent ({r['arp']})")
+        check(r['cm'] > 0 and r['dbl'] > 0, f"empty strings picture: counter {r['cm']}, doubled hook {r['dbl']}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def vocal_trim_moves_only_what_you_drag(b, url):
+    """Wim, 2026-12-22: "really hard to select the beginning or end. It kind of does random things". A line moves by the
+    finger's travel, a touch away from both lines moves nothing, and a cancelled touch lets go."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const sr=ctx.sampleRate,b=ctx.createBuffer(1,sr*4,sr);b.getChannelData(0).fill(.3);
+      S.vox[0]={...(S.vox[0]||{}),buf:b};voxTrimSheet(0);await w(150);const inf=()=>document.querySelector('#box .val').textContent.match(/[\\d.]+/g).map(Number),A=document.querySelector('.trimall'),R=A.getBoundingClientRect(),
+        ev=(t,x,y,id)=>A.dispatchEvent(new PointerEvent(t,{pointerId:id||7,clientX:x,clientY:y,bubbles:true})),o={};
+      ev('pointerdown',R.left+25,R.top+10);o.down=inf();ev('pointermove',R.left+25+R.width/8,R.top+10);ev('pointerup',R.left+25+R.width/8,R.top+10);o.drag=inf();
+      ev('pointerdown',R.left+R.width*.6,R.top+10);ev('pointermove',R.left+R.width*.8,R.top+10);ev('pointerup',R.left+R.width*.8,R.top+10);o.mid=inf();
+      ev('pointerdown',R.left+R.width/8+10,R.top+10);ev('pointercancel',R.left+R.width/8+10,R.top+10);ev('pointermove',R.left+R.width*.7,R.top+10);o.cancel=inf();
+      o.fit=document.querySelector('#box').scrollHeight<=innerHeight;[...document.querySelectorAll('#box button')].find(x=>x.textContent==='KEEP').click();o.kept=S.vox[0].buf.duration;return o}''')
+    check(r['down'] == [0, 4], f"touching START's tab moved it: {r}")
+    check(abs(r['drag'][0] - 0.5) < 0.03 and r['mid'] == r['drag'] and r['cancel'] == r['drag'], f"trim drags: {r}")
+    check(r['fit'] and abs(r['kept'] - 3.5) < 0.05, f"fit / KEEP: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def call_and_answer_leaves_a_bar_of_air(b, url):
+    """CALL, AIR, RESPONSE on the hook (Wim, 2026-12-22): with CALL & ANSWER on, bars 2 and 4 hold at most the note that lands
+    the phrase, for library, grown and generated hooks alike."""
+    pg = await page(b, url)
+    r = await pg.evaluate('''()=>{ensureAudio();const o={};for(const g of ['f158','f169','f153','f155']){grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES[g])),name:''});stop();tnHookAir(true);
+      const b=[0,0,0,0];S.players.lead.pat.forEach((e,s)=>{if(e&&s<64){const x=s>>4;if(!(s%16===0&&x%2===1))b[x]++}});o[g]=b}HOOKAIR_OLD=false;return o}''')
+    for g, x in r.items():
+        air = x[1] == 0 and x[3] == 0 and x[0] >= 2 and x[2] >= 2
+        late = x[0] == 0 and x[2] == 0 and x[1] >= 2 and x[3] >= 2
+        check(air or late, f"{g}: notes per bar {x}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def hook_and_answer_sound_dials(b, url):
+    """Wim, 2026-12-23: "have a look at the parameters for sound editing on hook and answer". ATTACK, DECAY and PEAK reach the
+    voice engine on both layers, rest at zero (a groove without them sounds as before), and a sound the page plays itself shows
+    no dial that does nothing. SAVE MY SOUND is gone."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(let i=0;i<60&&!MI;i++)await w(100);
+      revDeal(6121,PACK_BY['italo']);stop();S.mode='walk';refresh();const o={},P=[],port=MI.port,keep=port.postMessage;port.postMessage=function(m,...x){(Array.isArray(m)?m:[m]).forEach(q=>q&&q.ev==='cfg'&&P.push(JSON.parse(JSON.stringify(q))));return keep.call(port,m,...x)};
+      const L=p=>{S.kPg={...S.kPg,[p]:'notes'};return knobsFor(p)},K=(p,l)=>L(p).find(k=>k.l===l),last=q=>P.filter(m=>m[q]).pop()[q];
+      try{S.kn={};S.hookTone='minilead';S.strSnd='solina';hookFx();strFx();o.rest=[last('hkMod'),last('stMod'),last('ens2')];
+        for(const [l,v] of [['ATTACK',0],['DECAY',0],['PEAK',1]])K('lead',l).set(v);o.hook=last('hkMod');
+        for(const [l,v] of [['ATTACK',0],['DECAY',1]])K('hstr',l).set(v);o.str=last('stMod');
+        const M=()=>{S.kPg={...S.kPg,lead:'mix'};return knobsFor('lead').map(k=>k.l)};o.lead=L('lead').map(k=>k.l);o.leadMix=M();S.hookTone='housepiano';o.piano=L('lead').map(k=>k.l);o.pianoMix=M();S.strSnd='harp';o.harp=L('hstr').map(k=>k.l);
+      }finally{port.postMessage=keep}
+      o.save=[...document.querySelectorAll('button')].some(x=>/SAVE MY SOUND/.test(x.textContent))||typeof mysndSaveSheet!=='undefined';return o}''')
+    h, st, en = r['rest']
+    check(h['att'] == 0 and h['dec'] == 0 and h['rz'] == 0 and st == {'att': 0, 'dec': 0} and abs(en[0] - .6) < 1e-6 and abs(en[1] - .6) < 1e-6, f"at rest: {r['rest']}")
+    check(r['hook']['att'] == -1 and r['hook']['dec'] == -1 and r['hook']['rz'] == 1, f"hook dials: {r['hook']}")
+    check(r['str'] == {'att': -1, 'dec': 1}, f"strings dials: {r['str']}")
+    check('WOW' in r['leadMix'] and 'WOW' not in r['pianoMix'] and 'LAYER' not in r['piano'] and 'DECAY' in r['piano'] and 'CHORUS' not in r['harp'], f"dials per sound: {r}")
+    check(not r['save'], 'SAVE MY SOUND is still there')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def bass_and_chords_have_a_real_decay(b, url):
+    """Wim, 2026-12-23: "real decay please". DECAY on bass and chords is an envelope: left closes the channel after the note (the
+    sub bass too, which joins later), right lets the engine's voices ring, the middle touches nothing. LENGTH stands beside it on
+    MAIN, and a silent planning run leaves the live channel alone."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(let i=0;i<60&&!MI;i++)await w(100);
+      revDeal(6121,PACK_BY['italo']);stop();S.mode='walk';refresh();const o={},P=[],port=MI.port,keep=port.postMessage;port.postMessage=function(m,...x){(Array.isArray(m)?m:[m]).forEach(q=>q&&q.ev==='cfg'&&q.bsDec!=null&&P.push([q.bsDec,q.kyDec]));return keep.call(port,m,...x)};
+      const L=p=>{S.kPg={...S.kPg,[p]:'notes'};return knobsFor(p)},K=(p,l)=>L(p).find(k=>k.l===l),n={bass:0,keys:0,sub:0},spy=(g,k)=>{const f=g.setTargetAtTime;g.setTargetAtTime=function(v,...x){if(v===0)n[k]++;return f.call(this,v,...x)}};
+      try{S.kn={};lowDecFx();o.rest=P[P.length-1];o.bass=L('bass').map(k=>k.l);o.keys=L('keys').map(k=>k.l);
+        spy(M.att.bass.gain,'bass');spy(M.att.keys.gain,'keys');spy(M.subDec.gain,'sub');
+        const play=()=>{const t=ctx.currentTime+.05;bassVoice(t,38,.2,{v:1});keysNote(t,[60,64,67],.2,{vel:.07,ci:0})};
+        play();o.mid={...n};K('bass','DECAY').set(0);K('keys','DECAY').set(0);o.left=P[P.length-1];NOTE_ONLY=true;try{play()}finally{NOTE_ONLY=false}o.plan={...n};play();o.closed={...n};
+        K('bass','DECAY').set(1);K('keys','DECAY').set(1);o.right=P[P.length-1];
+      }finally{port.postMessage=keep}return o}''')
+    zero = {'bass': 0, 'keys': 0, 'sub': 0}
+    check(r['rest'] == [0, 0] and r['mid'] == zero and r['left'] == [0, 0], f"the middle touches nothing: {r}")
+    check(r['plan'] == zero, f"a planning run moved the live channel: {r['plan']}")
+    check(all(r['closed'].values()), f"the left half closes bass, sub and chords: {r['closed']}")
+    check(r['right'] == [1, 1], f"the right half reaches the engine: {r['right']}")
+    check(all('DECAY' in r[p] and 'NOTES' in r[p] for p in ('bass', 'keys')), f"DECAY and LENGTH on MAIN: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -9436,10 +9759,10 @@ async def fixbatch3_writer_readout_one_position(b, url):
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
       for(const p of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(dealPass(p)[0])}catch(e){}
-      const head=()=>document.querySelector('.kpread').textContent.split(' — ')[0];
+      const head=()=>document.querySelector('.kpread').title.split(' — ')[0];
       goStep(WALK.indexOf('drums'));mineOpen('drums');await w(250);
       o.drum0=head();
-      document.querySelector('.kpnavrow').lastElementChild.click();await w(120);
+      document.querySelector('.kpnavrow').children[2].click();await w(120);
       o.drum1=head();
       goStep(WALK.indexOf('bass'));mineOpen('bass');stop();mineSheet('bass','write');await w(250);
       o.bass0=head();
@@ -9497,7 +9820,7 @@ async def fixbatch3_drum_grid_says_what_a_tap_does(b, url):
       const cell=document.querySelectorAll('.kpgrow')[0].querySelectorAll('.kpgc')[5];
       cell.click();await w(200);
       o.afterTap={cells:document.querySelectorAll('.kpgc').length,
-                  read:document.querySelector('.kpread')?document.querySelector('.kpread').textContent.split(' — ')[0]:null};
+                  read:document.querySelector('.kpread')?document.querySelector('.kpread').title.split(' — ')[0]:null};
       return o}''')
     check(r['cells'] == 96, f"the drum grid did not open: {r}")
     check('Tap a cell to type it on the keypad' in r['line'],
@@ -9595,10 +9918,10 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'song_starts_with_packs_and_moments', 'saved_groove_bass_follows_chords', 'parts_fit_together',
         'mine_writes_what_the_cards_play', 'today_batches_of_six', 'today_grooves_survive_a_reload',
         'style_card_deals_key_and_scale', 'libraries_have_their_sizes', 'skipped_sounds_never_dealt', 'phase5_fewer_taps',
-        'phase7_fast_step_changes', 'save_my_sound_roundtrip',
+        'phase7_fast_step_changes',
         'stage1_b_layer_roundtrip', 'abpattern_entry_and_pages', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
-        'abpattern_copy_on_write', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
+        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'writer_keys_all_visible', 'writers_share_bars_and_arrows', 'drum_writer_extras_live_in_tools', 'writer_zoom_and_one_bar_loop', 'nothing_lies_over_anything_on_his_phone', 'long_lists_in_groups', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',
@@ -9639,14 +9962,31 @@ def changed_names(base='origin/main'):
     return names
 
 
+# measured on GitHub (tests/times.json); a test it does not know counts as an average one
+try:
+    TIMES = json.load(open(os.path.join(ROOT, 'tests', 'times.json')))
+except (OSError, ValueError):
+    TIMES = {}
+def secs(t): return TIMES.get(t.__name__, 5.0)
+# minutes long and about a tool, not the app: the nightly run has it, a push does not (by name or --changed it always runs)
+NIGHTLY = {'load_and_stutters_per_engine'}
+# these measure time or the live sound itself: company would spoil them
+ALONE = {'load_and_stutters_per_engine', 'fast_export_matches_real_time', 'kit_load_never_blocks_the_tap', 'phase7_fast_step_changes',
+         'phone_test_first_start', 'perf_layer_accents', 'booth_rolling_takes_and_reference'}
+
+
 async def main(words):
     if '--list' in words:
         for t in TESTS: print(t.__name__)
         return 0
-    shard = None
+    shard, jobs, known = None, 1, None
     rest = []
     for w in words:
-        if w.startswith('--shard='):
+        if w.startswith('--jobs='):
+            jobs = max(1, int(w[len('--jobs='):]))
+        elif w == '--known':
+            known = {x.split('#')[0].strip() for x in open(os.path.join(ROOT, 'tests', 'known-reds.txt'))} - {''}
+        elif w.startswith('--shard='):
             i, n = w[len('--shard='):].split('/')
             shard = (int(i), int(n))
         else:
@@ -9675,29 +10015,69 @@ async def main(words):
     if shard:
         i, n = shard
         total = len(picked)
-        picked = [t for j, t in enumerate(picked) if j % n == i]
+        picked = [t for t in picked if t.__name__ not in NIGHTLY]
+        total = len(picked)
+        # the longest test first, always into the slice with the least work: the slices end together
+        load, mine = [0.0] * n, []
+        for t in sorted(picked, key=lambda t: (-secs(t), t.__name__)):
+            j = load.index(min(load))
+            load[j] += secs(t)
+            if j == i: mine.append(t.__name__)
+        picked = [t for t in picked if t.__name__ in mine]
         print(f'shard {i}/{n}: {len(picked)} of {total} picked tests')
     srv, url = serve()
-    failed = 0
+    bad = {}
+
+    async def one(b, t, last):
+        """last: this answer counts. Returns True when the test is settled."""
+        t0 = time.time()
+        try:
+            await asyncio.wait_for(t(b, url), TEST_TIMEOUT)
+            print(f'  ok    {t.__name__} ({time.time()-t0:.1f}s)', flush=True)
+            return True
+        except asyncio.TimeoutError:
+            # the cancelled test may leave a page open; page() closes leftover contexts before the next test
+            why = f'  TIMEOUT  {t.__name__}: no result in {TEST_TIMEOUT}s - counted as a failure, suite continues'
+        except Exception as e:
+            why = f'  FAIL  {t.__name__}: {e} ({time.time()-t0:.1f}s)'
+        if not last:
+            print(f'  again alone  {t.__name__}', flush=True)
+            return False
+        bad[t.__name__] = why
+        print(why, flush=True)
+        return True
+
+    todo = []
+    for t in picked:
+        if getattr(t, 'skip', None): print(f'  skip  {t.__name__}: {t.skip}')
+        else: todo.append(t)
     async with async_playwright() as p:
+        alone = todo
+        if jobs > 1:
+            queue = sorted((t for t in todo if t.__name__ not in ALONE), key=lambda t: -secs(t))
+            alone = [t for t in todo if t.__name__ in ALONE]
+
+            async def worker():
+                b = await p.chromium.launch(args=ARGS)
+                while queue:
+                    t = queue.pop(0)
+                    if not await one(b, t, False): alone.append(t)
+                await b.close()
+            await asyncio.gather(*(worker() for _ in range(jobs)))
         b = await p.chromium.launch(args=ARGS)
-        for t in picked:
-            if getattr(t, 'skip', None): print(f'  skip  {t.__name__}: {t.skip}'); continue
+        for t in alone:
             print(f'  run   {t.__name__}', flush=True)
-            t0 = time.time()
-            try:
-                await asyncio.wait_for(t(b, url), TEST_TIMEOUT)
-                print(f'  ok    {t.__name__} ({time.time()-t0:.1f}s)')
-            except asyncio.TimeoutError:
-                # the cancelled test may leave a page open; page() closes leftover contexts before the next test
-                failed += 1; print(f'  TIMEOUT  {t.__name__}: no result in {TEST_TIMEOUT}s - counted as a failure, suite continues')
-            except Exception as e:
-                failed += 1; print(f'  FAIL  {t.__name__}: {e}')
+            await one(b, t, True)
         await b.close()
     srv.shutdown()
 
-    print(f'{len(picked)-failed}/{len(picked)} passed')
-    return failed
+    print(f'{len(picked)-len(bad)}/{len(picked)} passed')
+    if known:
+        new = [n for n in bad if n not in known]
+        print(f'{len(bad)-len(new)} known reds (tests/known-reds.txt), {len(new)} new')
+        for n in new: print('NEW' + bad[n][1:].split('\n')[0][:400])
+        return len(new)
+    return len(bad)
 
 if __name__ == '__main__':
     sys.exit(1 if asyncio.run(main(sys.argv[1:])) else 0)

@@ -3,7 +3,7 @@
    the LEVEL slider and its value in dB, S (solo) and M (mute). Tap a part's name for its FILTER, GRIT and SPACE (or ECHO), each with its
    value, under that row. Under the parts: RESET (every level back to 0 dB and every filter, grit and space back to how the sounds
    came). No whole-track presets (dropped v1.703): the master sliders live in SONG › MIX (60-ui.js mixView). The band keeps playing.
-   In SONG the M is the ON/OFF of one named tile (the button says which; the next block keeps its own). Samples and vocals get a row once there
+   In SONG the M is the IN/OUT of one tile (the line under the board says which; the next block keeps its own). Samples and vocals get a row once there
    is one. Never scrolls: one line per part, the knobs open for one part at a time. */
 const MXB = { open: null };
 /* UI audit Phase 2 (2026-12-21): VOCALS and SAMPLE rows are always on the board — both are walk
@@ -173,9 +173,11 @@ function mixBoard(box, o) {
       mu = mu0,
       /* the buttons say what they do (UI audit Phase 1, 2026-12-21): SOLO and MUTE in full, the
          same words as the walk screen's SOLO. The state rides on the classes (mxon / mxm and the
-         row's muted), as it did when the word was ON/OFF (v1.815). In SONG the button names its
-         tile instead: IN · TILE / OUT · TILE — in or out of that one tile (audit §23.1). */
-      m = btn(song ? (mu ? 'OUT · ' : 'IN · ') + tileNameOf(S.blk) : 'MUTE', () => mxMute(p, song, redraw));
+         row's muted), as it did when the word was ON/OFF (v1.815). In SONG it reads IN / OUT: in or
+         out of the one tile the line under the board names (audit §23.1). */
+      /* 2026-12-23: the tile's name once, in the line under the board, not nine times: the slider gets that room */
+      m = btn(song ? (mu ? 'OUT' : 'IN') : 'MUTE', () => mxMute(p, song, redraw));
+    if (song) m.setAttribute('aria-label', name + (mu ? ' out of ' : ' in ') + tileNameOf(S.blk));
     if (S.walkSolo === p) solo.classList.add('on', 'mxs');
     if (!mu) m.classList.add('mxon');
     else m.classList.add('mxm');
@@ -209,16 +211,9 @@ function mixBoard(box, o) {
     }
     if (vlSw) vlSwap(p); /* STAGE 1: the row is built — the live layer is the focus again */
   });
-  box.append(
-    rows,
-    el(
-      'p',
-      'mxhint',
-      song
-        ? 'ON / OFF changes only the tile named on the button. Tap a name for its knobs.'
-        : 'Tap a name for its filter, grit and space.'
-    )
-  );
+  box.append(rows);
+  /* the groove's mixer says it in the bubble (the line lay over the VOCALS row on a 702px phone, 2026-12-23) */
+  if (song) box.append(el('p', 'mxhint', 'IN / OUT: this tile only, ' + tileNameOf(S.blk) + '. Tap a name for its knobs.'));
   if (!o.noReset) {
     const rr = el('div', 'mxresetrow');
     rr.append(mxResetBtn(redraw));

@@ -15,7 +15,17 @@ const LIGHT_DEV =
 const CAPABLE_DEV =
   ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8) >= 8 &&
   ((typeof navigator !== 'undefined' && navigator.deviceMemory) || 8) >= 4;
-const ecoFx = () => !offFull() && !!(LIGHT_AB || SHED || S.lite || S.light || (!S.engSet && !CAPABLE_DEV));
+/* v2.085 the phone test (70e-phone-test.js) measured this phone: its answer replaces the count of cores */
+let CAL_RES = null,
+  ENG_AUTO = null; /* 'RICH' | 'LIGHT' | null = never tested */
+try {
+  CAL_RES = JSON.parse(localStorage.getItem('dd_engAuto') || 'null');
+  ENG_AUTO = (CAL_RES && CAL_RES.eng) || null;
+} catch (e) {
+  CAL_RES = null;
+}
+const ecoFx = () =>
+  !offFull() && !!(LIGHT_AB || SHED || S.lite || S.light || (!S.engSet && (ENG_AUTO ? ENG_AUTO !== 'RICH' : !CAPABLE_DEV)));
 const curScene = () => S.fx;
 /* ---------- audio ---------- */
 let ctx = null;
@@ -120,6 +130,19 @@ let LAT_PERF = false; /* the PERF TEST's latency probe sets the size itself */
    Then SHED takes load off for this visit, first RICH drops to LIGHT, after four more the reverbs go off */
 let LIGHT_AB = null; /* TODAY's light items: 'new' (the shipped rate), 'old' (the phone's own rate) or 'old36' (36 kHz) */
 let SHED = 0; /* 0 nothing, 1 LIGHT whatever SETTINGS says, 2 LIGHT without reverb. Not saved: a new visit starts whole again */
+/* RICH by the test or the core count, and still choppy on two visits: this phone starts on LIGHT from now on (TEST AGAIN in SETTINGS undoes it) */
+function engDropped() {
+  try {
+    const n = 1 + +(localStorage.getItem('dd_engDrops') || 0);
+    localStorage.setItem('dd_engDrops', n);
+    if (n < 2) return;
+    ENG_AUTO = 'LIGHT';
+    CAL_RES = { eng: 'LIGHT', tier: 'light', score: (CAL_RES && CAL_RES.score) || null, v: VERSION, live: 1 };
+    localStorage.setItem('dd_engAuto', JSON.stringify(CAL_RES));
+  } catch (e) {
+    quiet(e);
+  }
+}
 function latWatch() {
   const W = latWatch,
     grow = LAT_HINT === 'interactive' && LAT_WHY === 'auto',
@@ -157,6 +180,7 @@ function latWatch() {
           say = 'The sound hiccuped, so I gave the engine a bigger buffer.';
         } else {
           SHED = ecoFx() ? 2 : 1;
+          if (SHED === 1 && !S.engSet) engDropped();
           say =
             SHED === 1
               ? 'Still choppy, so I switched to LIGHT sound for now.'
@@ -498,7 +522,8 @@ function ensureAudio() {
       M.bassMove = BQ('lowpass', 20000, 1.2);
       M.bassDuck = G(1);
       M.bassSub = G(1);
-      M.bassSub.connect(lo);
+      M.subDec = G(1); /* the sub joins after the channel's own envelope, so DECAY closes it here (32-shape.js decOn) */
+      M.bassSub.connect(M.subDec).connect(lo);
       const lm = BQ('peaking', 250, 1.1);
       lm.gain.value = -3 + mixc('bassLM');
       M.bassLM = lm;

@@ -232,23 +232,32 @@ export function register(t) {
         `(()=>{${SETUP}${LOAD('f91')}const out={};
           for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){
             S.kPg={...(S.kPg||{}),[p]:'notes'};out[p]=knobsFor(p).map(k=>k.l);
+            S.kPg={...(S.kPg||{}),[p]:'sound'};(out.pat=out.pat||{})[p]=knobsFor(p).map(k=>k.l);
           }
           setKn('bass','mut',0.5);out.roundtrip=kn('bass','mut',0)===0.5&&mutAmt('bass')===0.5;
           setKn('bass','mut',0);
           return JSON.stringify(out)})()`
       )
     );
+    /* 2026-12-22 (Wim): MAIN = the sound, PATTERN = what it plays, MUTATE with it */
     const MAIN = {
-      bass: ['FILTER', 'BUSY', 'PUSH', 'WALK', 'OCTAVE', 'MUTATE', 'LEVEL'],
-      keys: ['FILTER', 'BUSY', 'PUSH', 'CHOP', 'MUTATE', 'LEVEL'],
-      chank: ['FILTER', 'BUSY', 'FILLS', 'MUTATE', 'LEVEL'],
-      lead: ['FILTER', 'BUSY', 'PUSH', 'VARY', 'OCTAVE', 'MUTATE', 'LEVEL'],
-      hstr: ['FILTER', 'RUNS', 'VOICING', 'MOTION', 'OCTAVE', 'MUTATE', 'LEVEL']
-    };
+        bass: ['FILTER', 'DECAY', 'NOTES', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'],
+        keys: ['FILTER', 'DECAY', 'NOTES', 'ATTACK', 'TONE', 'PEAK', 'LEVEL'],
+        chank: ['FILTER', 'RING', 'PICK', 'DRIVE', 'AMP', 'LEVEL'],
+        lead: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'LAYER', 'CHORUS', 'LEVEL'],
+        hstr: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'TONE', 'CHORUS', 'LEVEL']
+      },
+      PAT = {
+        bass: ['BUSY', 'PUSH', 'WALK', 'OCTAVE', 'MUTATE'],
+        keys: ['BUSY', 'PUSH', 'CHOP', 'MUTATE'],
+        chank: ['BUSY', 'FILLS', 'MUTATE'],
+        lead: ['BUSY', 'PUSH', 'VARY', 'OCTAVE', 'MUTATE'],
+        hstr: ['RUNS', 'VOICING', 'MOTION', 'OCTAVE', 'MUTATE']
+      };
     for (const p of PARTS) {
-      assert.equal(r[p].filter(l => l === 'MUTATE').length, 1, p + ' MAIN page carries MUTATE once: ' + r[p].join(','));
-      assert.deepEqual(r[p], MAIN[p], p + ' MAIN page is the Phase 2 sort: ' + r[p].join(','));
-      assert.equal(r[p][r[p].length - 1], 'LEVEL', p + ' LEVEL stays last: ' + r[p].join(','));
+      /* the keys' TONE wears a sound's own name on two sounds (GRAIN, SPARKLE) */
+      assert.deepEqual(r[p].map(l => (l === 'GRAIN' || l === 'SPARKLE' ? 'TONE' : l)), MAIN[p], p + ' MAIN page: ' + r[p].join(','));
+      assert.deepEqual(r.pat[p], PAT[p], p + ' PATTERN page: ' + r.pat[p].join(','));
     }
     assert.ok(!r.drums.includes('MUTATE') && !r.perc.includes('MUTATE'), 'no MUTATE on drums/perc');
     assert.equal(r.roundtrip, true, 'the knob stores and reads back through S.kn');

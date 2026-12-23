@@ -19,7 +19,6 @@ const SGT_HINTS = {
     ['TAP A RHYTHM', 'Got a beat in your head? TAP A RHYTHM.'],
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays. SHAPE THE KIT in there: every drum its own tone, snap and decay.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND keeps this kit, with its KIT SOUND dials, under MINE in SOUND ▾ — yours to call back.'],
     ['✏ WRITE', '✏ WRITE lets you set every hit yourself.'],
     ['UNDO', 'UNDO takes back your last change — it is on the cards page too, not just the knobs.'],
     ['› TWEAK', '› TWEAK on the card you picked opens its knobs.'],
@@ -27,41 +26,33 @@ const SGT_HINTS = {
   ],
   bass: [
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
-    ['OVER CHORDS', 'OVER CHORDS: the bass rides the chords, or STAYS on the root. Hypnotic.'],
-    ['✨ FLOURISH', '✨ FLOURISH: a little walk-up at the end of a phrase, on or off.'],
-    ['↔ LENGTH', '↔ LENGTH: from short and tight to held.'],
     ['MINE', 'MINE has every bass line, and you can write your own.'],
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ picks the bass: fingers, pick, synth, organ.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND keeps this bass sound — the patch and your dials — under MINE in SOUND ▾.'],
-    ['MAIN', 'MAIN has the BUSY, PUSH and note-length knobs — and MUTATE, the happy-accidents dial.'],
+    ['MAIN', 'MAIN is the sound: FILTER, DECAY (how a note dies away), LENGTH. PATTERN is what it plays, with MUTATE for happy accidents.'],
     ['MIX', 'MIX: level, filter and grit for the bass.'],
     ['〜 LFO', '〜 LFO swings the bass filter up and down in time. The gold line on the roll shows it.']
   ],
   keys: [
     ['BASS ⇅ RIDES THE CHORDS', 'BASS ⇅ RIDES THE CHORDS: the bass rides every chord. BASS STAYS ON ROOT keeps it on one note under every chord. Hypnotic.'],
-    ['↔ LENGTH', '↔ LENGTH: longer chords, all the way to held.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
     ['RATE', 'RATE: a chord every bar, or slower and deeper.'],
     ['COLOUR', 'COLOUR: 9ths, triads, 6/9 for the whole band at once.'],
     ['RHYTHM ▾', 'RHYTHM ▾ picks how the chords are played.'],
-    ['PATTERN', 'PATTERN: attack, slide-ins, voicing and how each phrase ends.'],
+    ['PATTERN', 'PATTERN: BUSY, PUSH, slide-ins, voicing, endings, and MUTATE for happy accidents.'],
     ['ROCKS', 'ROCKS: the hand rocks over the bass note, sus, the four, home. Piano house on the last chord, or every chord.'],
-    ['MAIN', 'MAIN has the BUSY, PUSH and CHOP knobs — and MUTATE, the happy-accidents dial.'],
+    ['MAIN', 'MAIN is the sound: FILTER, DECAY, LENGTH, ATTACK and TONE.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND keeps this instrument, with your dials, under MINE in SOUND ▾.'],
     ['〜 LFO', '〜 LFO swings the chords filter up and down in time. The gold line on the roll shows it.']
   ],
   chank: [
-    ['✨ FLOURISH', '✨ FLOURISH: a slide or a little lick at the end of a phrase.'],
     ['GUITAR ⇅ RIDES THE CHORDS', 'GUITAR ⇅ RIDES THE CHORDS: the guitar rides every chord. It can also STAY on one chord, or DOUBLE the bass.'],
     ['MINE', 'MINE has every guitar part, and you can write your own.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck the chords sit.'],
-    ['PATTERN', 'PATTERN holds the AMP knob: clean, crunchy or through a wah — with CHORUS, PICK and DRIVE beside it.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND keeps this guitar sound — the amp and your dials — under MINE in SOUND ▾.'],
-    ['MAIN', 'MAIN has the BUSY, FILLS and RING knobs — and MUTATE, the happy-accidents dial.'],
+    ['PATTERN', 'PATTERN: how busy the guitar is, its fills, and MUTATE for happy accidents.'],
+    ['MAIN', 'MAIN is the sound: FILTER, RING, PICK, DRIVE and AMP. CHORUS, PHASER and WAH are on MIX.'],
     ['✏ WRITE', '✏ WRITE: write your own strum, stroke by stroke.'],
     ['〜 LFO', '〜 LFO swings the guitar filter up and down in time. The gold line on the roll shows it.']
   ],
@@ -69,35 +60,25 @@ const SGT_HINTS = {
     ['SOLO', 'SOLO the percussion to hear the little parts.'],
     ['MINE', 'MINE has every percussion part.'],
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
-    ['SOUND ▾', 'SOUND ▾ swaps the instruments: congas, bongos, claves.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND keeps these instruments, with your dials, under MINE in SOUND ▾.']
+    ['SOUND ▾', 'SOUND ▾ swaps the instruments: congas, bongos, claves.']
   ],
   lead: [
     ['LOOP', 'LOOP: 4 bars to build fast, 8 bars for the phrase to breathe.'],
 
-    ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes on the hook.'],
-    ['↔ LENGTH', '↔ LENGTH: one tap for longer hook notes.'],
     ['MINE', 'MINE: every hook in the library, or write your own.'],
-    ['♪ NEW NOTES', '♪ NEW NOTES: a whole fresh line, written for your chords. Tap again for another.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
-    ['PATTERN', 'PATTERN: octave, arp and doubling. MAIN has answer, repeats and how often it plays.'],
-    ['MAIN', 'MAIN has the BUSY, PUSH and VARY knobs — and MUTATE, the happy-accidents dial.'],
-    ['OVER CHORDS', 'OVER CHORDS: STAYS keeps the tune, the chords move under it. RIDES moves every note with the chord.'],
+    ['PATTERN', 'PATTERN: hum it, octave, arp, call and answer, repeats, and MUTATE for happy accidents.'],
+    ['MAIN', 'MAIN is the sound: FILTER, PEAK, ATTACK, DECAY. WOW, GLIDE and the LFO are on MIX.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND keeps this hook sound, with your dials, under MINE in SOUND ▾.'],
     ['〜 LFO', '〜 LFO swings the hook filter up and down in time. The gold line on the roll shows it.']
   ],
   hstr: [
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
-    ['✨ FLOURISH', '✨ FLOURISH: a string run or a harp sweep into the next chord.'],
-    ['↔ LENGTH', '↔ LENGTH: longer string notes.'],
     ['MINE', 'MINE has every string part.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
     ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or play their own line.'],
-    ['MAIN', 'MAIN has the RUNS, VOICING and MOTION knobs — and MUTATE, the happy-accidents dial.'],
-    ['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords.'],
+    ['MAIN', 'MAIN is the sound: FILTER, DECAY, ATTACK. RUNS, VOICING and MOTION are on PATTERN.'],
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND keeps this section sound, with your dials, under MINE in SOUND ▾.'],
     ['〜 LFO', '〜 LFO swings the answer filter up and down in time. The gold line on the roll shows it.']
   ],
   vox: [
@@ -137,65 +118,50 @@ const BAND_HINTS = {
     ['TAP A RHYTHM', 'TAP A RHYTHM. Tap it. I will count it straight.'],
     ['🎲 ANOTHER', '🎲 ANOTHER. Another beat like this one. One, two...'],
     ['SOUND ▾', 'SOUND ▾. New kit. Same count.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND. Your kit and its dials, counted and kept. MINE, in SOUND ▾.'],
     ['✏ WRITE', '✏ WRITE. Set every hit yourself. Sixteen steps. Go.'],
     ['UNDO', 'UNDO. Last change, gone. Back one.']
   ],
   keys: [
     ['BASS ⇅ RIDES THE CHORDS', 'BASS ⇅ RIDES THE CHORDS: every chord, ridden. BASS STAYS ON ROOT holds one root under every chord. A pedal point, correctly used.'],
-    ['↔ LENGTH', '↔ LENGTH: longer chords, up to a full hold. Mind the voicing.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords. The harmony still guides bass and hook — inaudibly, but correctly.'],
     ['RATE', 'RATE: a chord per bar, or slower. Harmony needs time to speak.'],
     ['COLOUR', 'COLOUR: ninths, triads, six-nines, for the whole band at once. A ninth, if you please.'],
     ['RHYTHM ▾', 'RHYTHM ▾: how the chords are played. The notes are mine; the rhythm is yours.'],
-    ['PATTERN', 'PATTERN: slide-ins, voicing, endings. The details harmony deserves.'],
+    ['PATTERN', 'PATTERN: BUSY, PUSH, slide-ins, voicing, endings. The details harmony deserves.'],
     ['ROCKS', 'ROCKS: sus, the four over the bass, home. A gospel cadence, darling, on one chord or all of them.'],
-    ['MAIN', 'MAIN: BUSY, PUSH, CHOP — and MUTATE. Accidents, but placed correctly.'],
-    ['SOUND ▾', 'SOUND ▾: piano, Rhodes — no relation — organ, strings.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND. The instrument and your settings, filed under MINE. Precisely.']
+    ['MAIN', 'MAIN: FILTER, DECAY, ATTACK, TONE. The touch of the hand, precisely.'],
+    ['SOUND ▾', 'SOUND ▾: piano, Rhodes — no relation — organ, strings.']
   ],
   chank: [
-    ['✨ FLOURISH', '✨ FLOURISH: a slide, a little lick at the phrase end. My signature.'],
     ['GUITAR ⇅ RIDES THE CHORDS', 'GUITAR ⇅ RIDES THE CHORDS: every chord, ridden. Or STAYS on one shape, all the way. Bold. I approve.'],
     ['MINE', 'MINE. Every guitar part we have. Write your own, darling.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum. It is all in the wrist.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck I play. Higher sings, lower growls.'],
-    ['PATTERN', 'PATTERN holds the AMP knob: clean, crunchy, or through the wah. The wah is my favourite, obviously.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND. This rig, amp and all, kept under MINE. Sneaky.'],
-    ['MAIN', 'MAIN: BUSY, FILLS, RING — and MUTATE. Happy accidents, on purpose, darling.'],
+    ['PATTERN', 'PATTERN: BUSY, FILLS and MUTATE. The wah moved to MIX. My favourite, obviously.'],
+    ['MAIN', 'MAIN: FILTER, RING, PICK, DRIVE, AMP. My tone, darling.'],
     ['✏ WRITE', '✏ WRITE: your own strum, stroke by stroke. Show me.']
   ],
   perc: [
     ['SOLO', 'SOLO the percussion. Hear the little parts. No rush.'],
     ['MINE', 'MINE has every percussion part. They are all fine, man.'],
     ['🎲 ANOTHER', '🎲 ANOTHER. Something like this, but new. It will be fine.'],
-    ['SOUND ▾', 'SOUND ▾: congas, bongos, claves. Swap them. Still fine.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND. Your instruments and dials, kept. No rush.']
+    ['SOUND ▾', 'SOUND ▾: congas, bongos, claves. Swap them. Still fine.']
   ],
   lead: [
     ['LOOP', 'LOOP: 4 bars to build fast, 8 for the phrase to breathe. Singers need air, honey.'],
 
-    ['✨ FLOURISH', '✨ FLOURISH: pickup runs and grace notes. A little sparkle never hurt a hook.'],
-    ['↔ LENGTH', '↔ LENGTH: longer hook notes. Hold them like you mean them.'],
     ['MINE', 'MINE: every hook in the library. Or write your own — I dare you.'],
-    ['♪ NEW NOTES', '♪ NEW NOTES: a fresh line written for your chords, darling. Every tap, a new dance.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars and they become the hook. Go on, I am listening.'],
-    ['PATTERN', 'PATTERN: octave, arp, doubling. MAIN decides how often I get the spotlight.'],
-    ['MAIN', 'MAIN: BUSY, PUSH, VARY — and MUTATE. A happy accident can be the hook, honey.'],
-    ['OVER CHORDS', 'OVER CHORDS: how the hook travels over the chords. Try LANDS ON CHORD — like a star.'],
-    ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND. The voice you gave the hook, kept under MINE. Sing it again any time.']
+    ['PATTERN', 'PATTERN: call and answer, repeats, and how often I get the spotlight.'],
+    ['MAIN', 'MAIN: FILTER, ATTACK, DECAY. That is my voice, honey.'],
+    ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.']
   ],
   hstr: [
-    ['✨ FLOURISH', '✨ FLOURISH: a string run, a harp sweep into the next chord. A breath, rising.'],
-    ['↔ LENGTH', '↔ LENGTH: longer string notes. A held note is a held breath.'],
     ['MINE', 'MINE has every string part. Each one a different weather.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line. Choose how the air moves.'],
     ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or sing their own line beside it.'],
-    ['MAIN', 'MAIN: RUNS, VOICING, MOTION — and MUTATE. A little graceful disorder in the air.'],
-    ['OVER CHORDS', 'OVER CHORDS: how the string line travels over the chords. Gently, always.'],
-    ['SOUND ▾', 'SOUND ▾: lush, glassy, soft. The colour of the light in the room.'],
-    ['SAVE MY SOUND', 'SAVE MY SOUND. This section, kept like light in a jar. MINE, in SOUND ▾.']
+    ['MAIN', 'MAIN: FILTER, DECAY, ATTACK. How the breath begins, and how it fades.'],
+    ['SOUND ▾', 'SOUND ▾: lush, glassy, soft. The colour of the light in the room.']
   ],
   vox: [
     ['🎙 THE BOOTH', '🎙 THE BOOTH: my takes session, darling. Headphones on, the groove loops, take after take — I time every one, and the keeper becomes the reference.'],

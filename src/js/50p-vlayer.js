@@ -185,6 +185,49 @@ function pbResetPart(p) {
   }
   saveSoon();
 }
+/* pattern B whole, as data, for the song's UNDO (33-blockset songPushPatB); taken with A live */
+function pbSnap() {
+  const sw = vlCanon(),
+    o = { patB: S.patB || null, slots: {} };
+  try {
+    PB_PARTS.forEach(p => {
+      const P = S.players[p];
+      if (P && P.vLayer) o.slots[p] = { v: P.vLayer, st: (P.vMeta && P.vMeta.stB) || null };
+    });
+    return JSON.parse(JSON.stringify(o));
+  } finally {
+    vlUncanon(sw);
+  }
+}
+function pbRestore(o) {
+  if (PB_CTX === 'B') pbEnter('A');
+  o = JSON.parse(JSON.stringify(o));
+  PB_PARTS.forEach(p => {
+    const P = S.players[p],
+      x = o.slots[p];
+    if (!P) return;
+    if (x) {
+      P.vLayer = x.v;
+      if (x.st) vlSetBState(p, x.st);
+      else if (P.vMeta) delete P.vMeta.stB;
+    } else {
+      delete P.vLayer;
+      if (P.vMeta) delete P.vMeta.stB;
+    }
+  });
+  PB_HAND_B = null;
+  if (o.patB) S.patB = o.patB;
+  else delete S.patB;
+  vlKnobsInvalidate();
+  pbPanelRefresh();
+}
+/* a tap that replaces pattern B: UNDO is armed only when something really changed */
+function pbUndoable(fn) {
+  const before = pbSnap(),
+    rep = fn();
+  if (!rep || rep.ok !== false) songPushPatB(before);
+  return rep;
+}
 /* turn pattern B off entirely: every slot goes away; A is untouched. If the context is
    B, A goes live first (the context entry in reverse). */
 function pbOff() {
@@ -237,8 +280,24 @@ function pbClear() {
 let PB_CTX = 'A';
 const pbCtx = () => PB_CTX;
 function pbResetCtx() {
+  PB_HAND_A = PB_HAND_B = null;
   PB_CTX = 'A';
   PB_LIVE = {};
+}
+/* each pattern has its own hand of cards: B starts from a copy of A's, so a verse card taking a
+   seat in B never shows up on A's page. Session state, like the hands themselves. */
+let PB_HAND_A = null,
+  PB_HAND_B = null;
+function pbHands(f) {
+  if (!S.walk) return;
+  if (f === 'B') {
+    PB_HAND_A = S.walk.cards || {};
+    S.walk.cards = PB_HAND_B || Object.fromEntries(Object.entries(PB_HAND_A).map(([p, c]) => [p, Array.isArray(c) ? c.slice() : c]));
+  } else {
+    PB_HAND_B = S.walk.cards;
+    if (PB_HAND_A) S.walk.cards = PB_HAND_A;
+    PB_HAND_A = null;
+  }
 }
 function pbEnter(f) {
   if (f === PB_CTX) return true;
@@ -249,11 +308,13 @@ function pbEnter(f) {
       if (PB_LIVE[p] !== 'B' && pbPayload(p)) vlSwap(p);
     });
     PB_CTX = 'B';
+    pbHands('B');
   } else {
     PB_PARTS.forEach(p => {
       if (PB_LIVE[p] === 'B') vlSwap(p);
     });
     PB_CTX = 'A';
+    pbHands('A');
   }
   vlKnobsInvalidate();
   try {
@@ -397,6 +458,7 @@ function vlStamp(P, secId) {
    is what the re-derive offer later compares against (it lives on the pattern, and the
    offer lives on the song board's pattern panel; there is no banner anywhere). */
 function pbBirth(born) {
+  PB_HAND_B = null; /* a new B deals its own hand */
   if (!S.patB) {
     S.patB = { born, aSig: '' };
     PB_PARTS.forEach(p => {
@@ -639,8 +701,8 @@ function vlDealPairInA(opts, rep) {
 /* re-deal B (the pair deal always deals both: they are one conversation) */
 function vlRedealPair() {
   const rep = vlDealPair({});
-  if (rep.ok) sgtSay('A new verse pair: the hook sits under the main hook and answers it. Hear it in the verses.');
-  else sgtSay('No verse hook in the pool fits under this hook — ' + (rep.why || 'try again') + '.');
+  if (rep.ok) pbSay('A new verse pair: the hook sits under the main hook and answers it. Hear it in the verses.');
+  else pbSay('No verse hook in the pool fits under this hook — ' + (rep.why || 'try again') + '.');
   try {
     refreshWalk();
   } catch (e) {
@@ -925,8 +987,8 @@ function vlDerivePairInA(opts, rep) {
    against the A that stands now. The press is the user's; nothing calls this alone. */
 function pbRederive() {
   const rep = vlDerivePair({});
-  if (rep.ok) sgtSay('Pattern B is derived from the hook as it stands now — hear it in the verses.');
-  else sgtSay('No derivation fits this hook — ' + (rep.why || 'try again') + '. DEAL NEW is the other birth.');
+  if (rep.ok) pbSay('Pattern B is derived from the hook as it stands now — hear it in the verses.');
+  else pbSay('This hook has no good variation to derive. Try DEAL NEW instead.');
   try {
     refreshWalk();
   } catch (e) {
@@ -949,7 +1011,7 @@ function vlHearB() {
       break;
     }
   if (pos < 0) pos = F.findIndex((_, i) => isVerse(i));
-  if (pos < 0) return sgtSay('This song has no verse block to hear pattern B in.');
+  if (pos < 0) return pbSay('This song has no verse block to hear pattern B in.');
   songJump(pos, { bars: 9 });
 }
 /* the pair's mixer row (and its step-strip seat) binds to the pattern the context is
@@ -968,6 +1030,12 @@ function vlMixTarget(p) {
    state, its births, its door. This is the ONLY place B is born, offered a re-derive,
    or switched off — A's pages carry nothing about B, and B's pages are reached from
    here (or from a verse tile's seat). */
+/* what pattern B has to say, where the player can see it: the Sergeant's bubble lives on the walk
+   screens, so on the song board his line went to a hidden page and a failed birth looked like a dead button */
+function pbSay(t) {
+  if (S.mode === 'track' && typeof toast === 'function') toast(t);
+  else sgtSay(t);
+}
 function pbPanelRefresh() {
   try {
     pbPanelDraw();
@@ -986,7 +1054,6 @@ function pbPanelDraw() {
   box.hidden = !show;
   if (!show) return;
   box.textContent = '';
-  box.append(el('p', 'bslab', 'PATTERNS'));
   const st = el('p', 'pbstate');
   if (!pbOn()) {
     st.textContent = 'PATTERN B: NONE — THE VERSES PLAY PATTERN A';
@@ -994,19 +1061,19 @@ function pbPanelDraw() {
       st,
       row(
         btn('DERIVE B FROM A', () => {
-          const rep = vlDerivePair({});
-          sgtSay(
+          const rep = pbUndoable(() => vlDerivePair({}));
+          pbSay(
             rep.ok
-              ? 'Pattern B is born: the verse hook is derived from your hook, the band copied as it stands. Open it to work on it.'
-              : 'No derivation fits this hook — ' + (rep.why || 'try again') + '. DEAL NEW is the other birth.'
+              ? 'Pattern B is born from your hook. OPEN it to work on it.'
+              : 'This hook has no good variation to derive. Try DEAL NEW instead.'
           );
           pbPanelRefresh();
         }, 'gold'),
         btn('DEAL NEW B', () => {
-          const rep = vlDealPair({});
-          sgtSay(
+          const rep = pbUndoable(() => vlDealPair({}));
+          pbSay(
             rep.ok
-              ? 'Pattern B is dealt: a new verse hook and answer, judged as a pair under the hook. Open it to work on it.'
+              ? 'Pattern B is dealt: a new verse hook and answer. OPEN it to work on it.'
               : 'No verse pair fits under this hook — ' + (rep.why || 'try again') + '.'
           );
           pbPanelRefresh();
@@ -1025,6 +1092,7 @@ function pbPanelDraw() {
     (pbAChanged() ? ' · A CHANGED SINCE B WAS BORN' : '');
   const r = row(
     btn('OPEN PATTERN B', () => {
+      $('#toast').classList.remove('show'); /* the birth line would sit over the cards */
       if (pbEnter('B')) {
         S.mode = 'walk';
         goStep(WALK.indexOf('lead'));
@@ -1040,36 +1108,35 @@ function pbPanelDraw() {
   if (pbAChanged())
     r.append(
       btn('DERIVE AGAIN', () => {
-        pbRederive();
+        pbUndoable(pbRederive);
         pbPanelRefresh();
       }, 'gold')
     );
   r.append(
     btn('DEAL NEW', () => {
-      vlRedealPair();
+      pbUndoable(vlRedealPair);
       pbPanelRefresh();
     }),
     btn('B OFF', () => {
-      pbOff();
-      sgtSay('Pattern B is off. The verses play pattern A, as before.');
+      pbUndoable(pbOff);
+      pbSay('Pattern B is off. The verses play pattern A. UNDO brings it back.');
       pbPanelRefresh();
     })
   );
+  /* one row for everything: a second one squeezed the song tiles until their words were cut */
+  const gh = btn('STRINGS GHOST: ' + (S.vGhost === 'on' ? 'ON' : 'OFF'), () => {
+    S.vGhost = S.vGhost === 'on' ? null : 'on';
+    pbSay(
+      S.vGhost === 'on'
+        ? 'The strings keep ghosting the main hook through the verses, under the verse hook.'
+        : 'The strings ghost steps aside in the verses — the verse hook has the line.'
+    );
+    saveSoon();
+    pbPanelRefresh();
+  });
+  if (S.vGhost === 'on') gh.classList.add('on');
+  r.append(gh);
   box.append(st, r);
-  box.append(
-    row(
-      btn('STRINGS GHOST IN VERSES: ' + (S.vGhost === 'on' ? 'ON' : 'OFF'), () => {
-        S.vGhost = S.vGhost === 'on' ? null : 'on';
-        sgtSay(
-          S.vGhost === 'on'
-            ? 'The strings keep ghosting the main hook through the verses, under the verse hook.'
-            : 'The strings ghost steps aside in the verses — the verse hook has the line.'
-        );
-        saveSoon();
-        pbPanelRefresh();
-      })
-    )
-  );
 }
 /* ---------- the B-context bar (#wvl, on the walk screens) ----------
    Drawn ONLY while the pages are pattern B's: it names the pattern, says what this
@@ -1087,9 +1154,9 @@ function pbDrawBar() {
   if (!show) return;
   box.textContent = '';
   box.style.setProperty('--c', (p && COL[p]) || '#e9b949');
+  /* one row: the name over its state, then the buttons (two rows pushed the cards over UNDO on short phones) */
   const seg = el('div', 'vlseg');
-  const lab = el('span', 'vllab', 'PATTERN B');
-  seg.append(lab);
+  seg.append(el('b', 'vllab', 'PATTERN B'));
   box.append(seg);
   const st = el('span', 'vlstate');
   if (p === 'lead') st.textContent = 'THE VERSE HOOK · ' + pbStateWord('lead');
@@ -1097,11 +1164,11 @@ function pbDrawBar() {
   else if (PB_PARTS.includes(p))
     st.textContent = pbPayload(p) && vlBDiverged(p) ? 'THIS ' + p.toUpperCase() + " IS B'S OWN" : "THIS " + p.toUpperCase() + " IS A'S — TOUCH IT TO MAKE IT B'S";
   else st.textContent = 'PATTERN B';
-  box.append(st);
+  seg.append(st);
   box.append(
     btn('◀ PATTERN A', () => {
       pbEnter('A');
-      sgtSay('Pattern A. Pattern B keeps everything you left in it.');
+      pbSay('Pattern A. Pattern B keeps everything you left in it.');
     }),
     btn('▶ HEAR B', () => vlHearB())
   );
@@ -1109,7 +1176,7 @@ function pbDrawBar() {
     box.append(
       btn("BACK TO A'S", () => {
         pbResetPart(p);
-        sgtSay("This part of pattern B is A's again, exactly.");
+        pbSay("This part of pattern B is A's again, exactly.");
         try {
           refreshWalk();
         } catch (e) {
@@ -1134,9 +1201,9 @@ function vlTileSeat(box, p) {
     on ? 'PATTERN B · ' + nm + ': ' + pbStateWord(p) + ' — OPEN' : 'PATTERN B: NONE — DERIVE IT',
     () => {
       if (!on) {
-        const rep = vlDerivePair({});
+        const rep = pbUndoable(() => vlDerivePair({}));
         if (!rep.ok) {
-          sgtSay('No derivation fits this hook — ' + (rep.why || 'try again') + '.');
+          pbSay('This hook has no good variation to derive. DEAL NEW on the ARRANGE screen can still make a B.');
           return;
         }
       }

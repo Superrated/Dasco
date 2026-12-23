@@ -1465,7 +1465,7 @@ function packPrev(c) {
       box.append(
         el(
           'span',
-          'packtags pkmini',
+          'packtags pkmini pkdens',
           'VERSE ' + gd.verse + ' · HOOK ' + gd.hook + ' NOTES/BAR · HOOK SKETCH ' + (hookSlow() ? 'YES' : 'NO')
         )
       );

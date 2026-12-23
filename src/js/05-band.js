@@ -219,16 +219,16 @@ setInterval(() => {
    song's own. In LIGHT (ecoFx) the scene is a still. */
 const STAGE_LAYOUT = [
   /* part, centre-x %, baseline %, height %, beats per 6-frame loop, bob beats, bob phase, sway */
-  /* placed so every member's instrument stays visible: the front row must
-     not cover the back row's props (Rhodes' keyboard hid behind Sergeant's
-     head, Lola's mic behind Odette's neck — Wim, 2026-12-15) */
-  ['keys', 10, 63, 54, 8, 2, 0.0, false],
-  ['drums', 42, 64, 58, 3, 1, 0.0, false],
-  ['perc', 29, 84, 55, 4, 1, 0.25, false],
-  ['bass', 23, 97, 59, 6, 1, 0.5, false],
-  ['chank', 47, 97, 60, 6, 1, 0.0, false],
-  ['lead', 64, 97, 64, 8, 2, 0.5, true],
-  ['hstr', 86, 97, 58, 12, 2, 0.0, true],
+  /* A BAND ON A STAGE (2026-12-23, Wim: first "they are randomly everywhere", then of two even rows "a bit too grid like"): Otto up on
+     his podium, Rhodes and Mambo lower beside him, Lola a step forward as the singer, the others in a loose curve round her.
+     Every face and every instrument stays in sight */
+  ['keys', 19, 66, 41, 8, 2, 0.0, false],
+  ['drums', 47, 58.5, 43, 3, 1, 0.0, false],
+  ['perc', 79, 66.5, 40, 4, 1, 0.25, false],
+  ['bass', 13, 94, 41, 6, 1, 0.5, false],
+  ['chank', 35, 98, 42, 6, 1, 0.0, false],
+  ['lead', 60.5, 99.5, 47, 8, 2, 0.5, true],
+  ['hstr', 87, 95, 41, 12, 2, 0.0, true],
 ];
 const STAGE_ORDER = ['drums', 'bass', 'chank', 'perc', 'keys', 'hstr', 'lead'];
 const STAGE_FPHASE = { keys: 0.15, drums: 0.0, perc: 0.6, bass: 0.35, chank: 0.8, lead: 0.45, hstr: 0.25 };
@@ -242,6 +242,12 @@ function buildStage(mode) {
   plate.src = document.getElementById('stagesrc-plate').src;
   plate.alt = '';
   stage.append(plate);
+  /* the riser is the plate's own stage edge, lights and all */
+  const rise = el('div', 'stgrise');
+  rise.style.backgroundImage = 'url(' + plate.src + ')';
+  const pod = rise.cloneNode();
+  pod.classList.add('pod');
+  stage.append(pod, rise);
   STAGE_LAYOUT.forEach(([p, x, base, h, fBeats, bBeats, phase, sway]) => {
     const m = el('div', 'stm ' + (sway ? 'sway' : 'bob'));
     m.style.left = x + '%';

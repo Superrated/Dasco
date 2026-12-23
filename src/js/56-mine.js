@@ -18,7 +18,8 @@ function mineStore() {
     localStorage.setItem(
       MINE_KEY,
       JSON.stringify(
-        HOOK_LIB.filter(H => H.own).map(({ n, r, d, mode, ev, snd, echo, del, bars, named, osw, auto }) => ({
+        HOOK_LIB.filter(H => H.own).map(({ n, r, d, mode, ev, snd, echo, del, bars, named, osw, auto, rep }) => ({
+          ...(rep ? { rep } : {}) /* the keypad's BARS 1 / 2 */,
           ...(auto ? { auto: 1 } : {}) /* STAYS (AUTO ⚓) is the hook's own setting: it was dropped on save before 2026-12-21 */,
           n,
           r,
@@ -205,6 +206,11 @@ function mineTidy(p) {
 function mineClosed() {
   const p = MINE_BACK && MINE_BACK.p;
   MINE_BACK = null;
+  if (S.kp && S.kp.zoom) {
+    /* the bar zoom and its loop end with the writer */
+    S.kp.zoom = false;
+    S.barLoop = null;
+  }
   S.mineNew = false;
   S.mineArp = false;
   S.mineDelAsk = null;
@@ -363,23 +369,15 @@ function minePage(b, p) {
     can = mineCanWrite(p),
     own = mineOwn(p).filter(O => !O.del);
   MINE_BAR = null;
-  const head = el('div', 'khead'),
-    kt = el('div', 'kt');
-  const cur = S.walk.cur[p];
-  let name = cur ? dispName(cur.title) : (WLABEL[p] || p).toUpperCase();
-  if (tab === 'write' && can) {
-    const O = MINE_W[p].get();
-    if (O && O.n) name = O.n;
-  }
-  kt.append(el('b', '', name), el('small', '', '✏ MINE · ' + headSoundLine(p, cur)));
-  head.append(kt);
+  /* ONE ROW ON TOP (2026-12-23, Wim: "this takes up too much space in the writers"): the three doors and SOUND ▾ side by side;
+     the big card title and Sgt. Groove's row are gone here, the room goes to the picture and the keys */
+  b.dataset.tab = tab;
+  const head = el('div', 'khead kwhead');
   const sb = el('button', '', 'SOUND ▾');
   sb.addEventListener('click', () => {
     ensureAudio();
     sndSheet(p, false, () => mineSheet(p, S.mineTab));
   });
-  head.append(sb);
-  b.append(head);
   const T = [['lib', '📂 LOAD CARD']];
   if (can || own.length) T.push(['own', '⭐ MY CARDS' + (own.length ? ' · ' + own.length : '')]);
   if (can) T.push(['write', '✏ WRITE']);
@@ -396,14 +394,17 @@ function minePage(b, p) {
       });
       tabs.append(x);
     });
-    b.append(tabs);
+    head.append(tabs);
   }
+  head.append(sb);
+  b.append(head);
   if (tab !== 'write') {
     laneMuteClear(); /* the drum / perc writer's lane mutes end when you leave the write tab */
     if (S.mineWriting) mineWritingEnd();
     if (S.walkSolo === p && S.mineSolo) walkSolo(null);
     S.mineSolo = false;
     S.barLoop = null;
+    if (S.kp) S.kp.zoom = false;
     S.mineLive = false;
     S.kpLive = null; /* v1.851 play-in ends with the writer */
     S.mineRec = false;
@@ -445,6 +446,26 @@ function mineUndoAct(p, tab) {
 }
 const mineUndoBtn = (p, tab) => btn('↩ UNDO', () => mineUndoAct(p, tab));
 
+/* the card lists of MINE, two side by side: as many as the room really holds, so none hides behind the arrows
+   (2026-12-23: a fixed 5 or 6 a page put up to three of them out of reach on a 702px phone). The list and its
+   arrows go into the page here; one page has no arrows. */
+const MINE_CARDH = 54;
+function mineFit(b, list, n, at, go) {
+  const mk = (pg, pages) => {
+    const r = row(...pagerBtns(pg, pages, go));
+    r.classList.add('minefoot');
+    return r;
+  };
+  let f = mk(0, 1);
+  b.append(list, f);
+  const rows = Math.max(1, Math.floor(((list.clientHeight || 180) + 6) / (MINE_CARDH + 6))),
+    per = rows * 2,
+    pages = Math.max(1, Math.ceil(n / per)),
+    pg = Math.min(at || 0, pages - 1);
+  f.remove();
+  if (pages > 1) b.append(mk(pg, pages));
+  return { per, pages, pg };
+}
 /* ---------- LIBRARY: every pattern of the part, in groups where there are many (hook roles, bass styles, chords / rhythms). Pages, no scrolling ---------- */
 function mineLib(b, p) {
   /* v1.480 the library as it is: review ratings never filter or order it (they are a dev tool, RATE ALL's KEEP-first and DROP-hidden went) */
@@ -486,10 +507,12 @@ function mineLib(b, p) {
     b.append(rs);
     pool = pool.filter(x => grp(x) === g);
   }
-  const per = G.length > 8 ? 5 : 6,
-    pages = Math.max(1, Math.ceil(pool.length / per)),
-    pg = Math.min(S.minePg || 0, pages - 1);
-  const list = el('div', 'minelist');
+  const list = el('div', 'minelist'),
+    { per, pages, pg } = mineFit(b, list, pool.length, S.minePg, n => {
+      S.minePg = n;
+      mineSheet(p, 'lib');
+    }),
+    kind = (p === 'lead' && G.length > 1 && pool.length ? grp(pool[0]) : '') + ' · ';
   pool.slice(pg * per, pg * per + per).forEach(x => {
     const nm = x.name.split(' · ')[0],
       it = el('button', 'mineitem' + (S.mineSel === x.id ? ' sel' : ''));
@@ -502,6 +525,7 @@ function mineLib(b, p) {
       } catch (e) {
         quiet(e);
       }
+    if (kind.length > 3 && info.toUpperCase().startsWith(kind)) info = info.slice(kind.length); /* the lit group says it already */
     it.append(el('b', '', nm), el('small', '', info));
     it.addEventListener('click', () => {
       ensureAudio();
@@ -521,18 +545,6 @@ function mineLib(b, p) {
     });
     list.append(it);
   });
-  b.append(list);
-  b.append(el('p', 'minehint', 'Tap one: it plays and it is yours. ↩ UNDO below: back to what you had.'));
-  /* Phase 6: UNDO and the way out (KNOBS) live on the walk's bottom bar now */
-  const pgBtns = pagerBtns(pg, pages, n => {
-    S.minePg = n;
-    mineSheet(p, 'lib');
-  });
-  if (pgBtns.length) {
-    const r = row(...pgBtns);
-    r.classList.add('minefoot');
-    b.append(r);
-  }
 }
 
 /* ---------- MY OWN: what you wrote. Tap = it plays. The row under the list works on the one that plays: EDIT, RENAME, DELETE (tap twice). ＋ NEW starts another ---------- */
@@ -542,11 +554,10 @@ function mineMy(b, p) {
     own = mineOwn(p).filter(O => !O.del),
     cur = W && W.get ? W.get() : null,
     sel = cur && own.includes(cur) ? cur : null,
-    per = 5,
+    list = el('div', 'minelist'),
+    per = window.innerHeight < 680 ? 4 : 6, /* the list shares its page with two button rows */
     pages = Math.max(1, Math.ceil(own.length / per)),
-    pg = Math.min(S.mineOwnPg || 0, pages - 1),
-    word = ((W && W.word) || 'pattern').toLowerCase();
-  const list = el('div', 'minelist');
+    pg = Math.min(S.mineOwnPg || 0, pages - 1);
   own.slice(pg * per, pg * per + per).forEach(O => {
     const it = el('button', 'mineitem' + (O === sel ? ' sel' : ''));
     it.append(
@@ -2136,6 +2147,15 @@ function mineWrite(b, p) {
         })
       )
     );
+  if (O.rep) {
+    /* the grid works on the short pattern itself (O.bars), the keypad on four bars written out (O.rep) */
+    const cut = a => a.filter(e => e[0] < O.rep * 16);
+    if (O.ev) O.ev = cut(O.ev);
+    if (O.rows) Object.keys(O.rows).forEach(k => (O.rows[k] = cut(O.rows[k])));
+    O.bars = O.rep;
+    delete O.rep;
+    KP_GRIDREP = O;
+  }
   const rows = W.rows,
     lanes = rows ? rows.map(x => x[0]) : null;
   let rw = null;
@@ -2783,6 +2803,7 @@ function mineWrite(b, p) {
           'BARS ' + NB,
           () => {
             snap();
+            KP_GRIDREP = O; /* the keypad keeps the length you set here */
             O.bars = NB === 4 ? 2 : NB === 2 ? 1 : 4;
             if (O.bars === 4) delete O.bars;
             S.mineStep = null;

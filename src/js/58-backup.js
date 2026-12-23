@@ -184,7 +184,6 @@ async function backupAll(only) {
               hooks: JSON.parse(localStorage.getItem(MINE_KEY) || '[]'),
               more: JSON.parse(localStorage.getItem(MINE2_KEY) || '{}')
             },
-        sounds: only ? {} : mysndAll() /* UI audit Phase 8: your saved sounds (46k-mysound.js) */,
         ratings: only ? {} : revLoad() /* v1.480 REVIEW ratings (RATE ALL's are gone) */,
         stash: only ? [] : stashAll(),
         loops: [],
@@ -317,13 +316,6 @@ async function restoreFrom(zipBuf, fname, after) {
       })
     );
     mine2Store();
-    /* UI audit Phase 8: your saved sounds come back too (ones you already have stay as they are) */
-    if (meta.sounds)
-      try {
-        n += mysndMerge(meta.sounds);
-      } catch (e) {
-        quiet(e);
-      }
     /* v1.480 REVIEW ratings come back too (old RATE ALL ratings in a backup are words, not records: left out) */
     const R = revLoad();
     Object.entries(meta.ratings || {}).forEach(([k, v]) => {
@@ -1360,6 +1352,7 @@ async function exportFast(kind, clip) {
   if (!window.OfflineAudioContext || !window.AudioWorkletNode) throw new Error('no offline audio');
   ensureAudio();
   if (rec) stopRec();
+  S.barLoop = null; /* an export is the whole pattern, never the bar a writer loops */
   if (S.playing) stop();
   /* v1.482 'clip': a window of the song (clipWindow), from song position clip.pos, clip.pre seconds of lead-in, then clip.len */
   if (kind === 'song' || kind === 'clip') {

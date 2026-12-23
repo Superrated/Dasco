@@ -1,5 +1,7 @@
 const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2, 3: -3, 8: -4 };
 /* ---------- sheets ---------- */
+/* The last button of a pop-up says what leaving does (2026-12-23): DONE (gold) = you set something here and it stays;
+   CLOSE = you only looked or picked where to go; CANCEL = the thing you started does not happen; ◂ BACK = to the pop-up before. */
 function sheet(build) {
   const b = $('#box');
   b.className = 'box'; /* one sheet, one look: the last sheet's classes never leak into this one */
@@ -132,6 +134,7 @@ function keySheet() {
       if (S.scale === sc) return;
       S.scale = sc;
       applyScale();
+      scaleFitSay(scaleFitSlots());
       PL.forEach(q => dropCache(q));
       dirty();
       saveSoon();
@@ -189,7 +192,7 @@ function keySheet() {
       row(lab('KEY'), btn('−', () => keyCh(-1)), kv, btn('+', () => keyCh(1))),
       row(lab('SCALE'), chips),
       row(ll, lr, swv),
-      row(btn('CLOSE', closeSheet, 'gold'))
+      row(btn('DONE', closeSheet, 'gold'))
     );
     up();
   });
@@ -238,8 +241,8 @@ function setSheet() {
     adv.append(
       sm,
       row(lab('ENGINE'), eng),
-      el('p', '', 'Runs best on a recent phone. On older phones Groove switches to its lighter sound by itself.'),
       el('p', '', 'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'),
+      calRow(),
       row(lab('RESPONSE'), latSeg()),
       el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after one hiccup. Now ' + latNow() + '.'),
       row(
@@ -253,51 +256,17 @@ function setSheet() {
     b.append(
       el('h2', '', 'SETTINGS'),
       adv,
-      /* UI audit Phase 2 (2026-12-21): START OVER on its own row, away from CLOSE — the destructive
-         button must not sit one mis-tap from the exit */
-      row(
-        /* v1.487 START OVER wipes the groove you are on: red, and a second tap to be sure (your saved grooves stay) */
-        btn(
-          'START OVER',
-          function () {
-            if (!this.classList.contains('libsure')) {
-              this.classList.add('libsure');
-              this.textContent = 'SURE? TAP AGAIN';
-              return;
-            }
-            try {
-              localStorage.removeItem('discodasco1');
-            } catch (e) {
-              quiet(e);
-            }
-            S.plan = null;
-            S.pbar = 0;
-            S.blk = 0;
-            S.auto = false;
-            S.live = {};
-            S.swing = null;
-            S.swingSet = false;
-            S.bpmSet = false;
-            delete S.form; /* back to the radio-edit default */
-            S.slots = [0, 2, 0, 2];
-            initState();
-            S.mode = 'hook';
-            closeSheet();
-            sizeLater();
-          },
-          'danger'
-        )
-      ),
+      /* START OVER is gone (2026-12-23, Wim): ＋ NEW GROOVE in the menu does it, and asks first */
       row(
         btn('HINTS AGAIN', () => {
           hintsAgain();
           toast("Sgt. Groove's hints are back.");
-        }),
-        btn('CLOSE', closeSheet)
+        })
       ),
       /* UI audit (§28.3): the credits and about lines sit at the very bottom of SETTINGS,
          under the controls — they are the sheet's footnote, not its middle (Phase 4) */
-      ...setInfo
+      ...setInfo,
+      row(btn('DONE', closeSheet, 'gold')) /* the way out is the last button of every pop-up (2026-12-23) */
     );
   });
 }
@@ -1362,6 +1331,7 @@ async function perfRender(G, eng, o, bars) {
       await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
     }
     if (!S.light) await waitFor(() => M.tpl, 1500);
+    if (o.quit && o.quit()) throw new Error('stopped');
     (o.mute || []).forEach(p => (S.players[p].mute = true));
     /* v1.425 o.blk: a block of the song instead of the groove (the PEAK is where the song is heaviest: every part and the extra layers) */
     if (o.blk != null) {
@@ -1397,10 +1367,21 @@ async function perfRender(G, eng, o, bars) {
     let rs = 12345;
     Math.random = () => (rs = (rs * 1103515245 + 12345) % 2147483648) / 2147483648;
     const t0 = performance.now();
+    /* v2.085 the phone test: o.quit stops the render, o.max ends one that is far too slow (its pace so far is the answer), o.tick: how far */
+    let bail, early;
+    const cut = new Promise((ok, no) => ((early = ok), (bail = no)));
     start();
     for (let t = STEP; t < R.len + 0.25; t += STEP)
       OFFCTX.suspend(t)
         .then(() => {
+          if (o.quit && o.quit()) return bail(new Error('stopped'));
+          if (o.tick) o.tick(Math.min(1, t / R.len));
+          const gone = performance.now() - t0;
+          if (o.max && t >= 1 && gone / t > o.max) {
+            R.wall = gone;
+            R.len = t;
+            return early(null);
+          }
           try {
             clockTick();
           } catch (e) {
@@ -1410,9 +1391,9 @@ async function perfRender(G, eng, o, bars) {
         })
         .catch(() => {});
     clockTick();
-    const buf = await OFFCTX.startRendering();
-    R.wall = performance.now() - t0;
-    R.ok = !!buf && buf.length > 0;
+    const buf = await Promise.race([OFFCTX.startRendering(), cut]);
+    if (buf) R.wall = performance.now() - t0;
+    R.ok = !buf || buf.length > 0;
   } finally {
     Math.random = keepRnd;
     window.schedStep = keepStep;
@@ -2910,6 +2891,40 @@ function helpSheet(i) {
   });
 }
 /* MENU: one clean list, one button beneath another (Wim: not tiles filling the screen) */
+/* FLOURISHES (2026-12-23, Wim: off the tweak page, into the menu): the runs and fills at phrase ends (50b-flourish.js), per part.
+   AUTO = the card and the sound world decide, ON = at most phrase ends, OFF = never */
+function flourishSheet() {
+  const N = { bass: 'BASS', chank: 'GUITAR', lead: 'HOOK', hstr: 'ANSWER' },
+    runs = p => (S.players[p].spec || {}).runs || 0;
+  sheet(b => {
+    b.classList.add('setbox', 'flbox');
+    b.append(el('h2', '', 'FLOURISHES'), el('p', 'chsub', 'Little runs and fills at the end of a phrase. AUTO: the card decides.'));
+    for (const p of ['bass', 'chank', 'lead', 'hstr']) {
+      if (!S.players[p]) continue;
+      b.append(
+        row(
+          lab(N[p]),
+          pickRow(
+            'seg',
+            [
+              [0, 'AUTO'],
+              [1, 'ON'],
+              [-1, 'OFF']
+            ],
+            () => runs(p),
+            v => {
+              const P = S.players[p];
+              P.spec = { ...(P.spec || {}), runs: v };
+              saveSoon();
+            },
+            { live: true, each: x => (x.style.minHeight = '44px') }
+          )
+        )
+      );
+    }
+    b.append(row(btn('DONE', closeSheet, 'gold')));
+  });
+}
 function menuSheet() {
   sheet(b => {
     const prev = (() => {
@@ -2944,7 +2959,6 @@ function menuSheet() {
          was 3–4 taps; it is also on the start screen now */
       btn('MY GROOVES', () => libSheet('grooves')),
       btn('＋ NEW GROOVE', () => newGrooveAsk()),
-      btn('💾 SAVE THIS GROOVE', () => grooveSaveSheet(), 'gold'),
       btn('🎧 MAKE A CLIP', () => clipSheet()),
       btn('⬇ EXPORT', () => exportAllAsk()),
       btn('BACKUP', () => backupSheet()),
@@ -2957,6 +2971,7 @@ function menuSheet() {
           ]
         : []),
       btn('HOW IT WORKS', () => helpSheet(0)),
+      btn('✨ FLOURISHES', () => flourishSheet()),
       btn('SETTINGS', () => setSheet()),
       ...(isDev() ? [dev] : []),
       btn('🐞 REPORT', () => reportSheet()),

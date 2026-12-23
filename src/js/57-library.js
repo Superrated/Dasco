@@ -252,14 +252,6 @@ function grooveApply(x) {
       S.patB = { born: 'dealt', aSig: typeof vlASig === 'function' ? vlASig('lead') : '' };
     else S.patB = null;
   }
-  /* UI audit Phase 8 (2026-12-22): MINE sounds that travelled with the groove join this
-     phone's library (ones already here by name stay as they are) */
-  if (st.mysnd)
-    try {
-      mysndMerge(st.mysnd);
-    } catch (e) {
-      quiet(e);
-    }
   /* 2026-12-15 a groove saved before the dealt snapshot existed carries none: the previous
      groove's snapshot must not linger, or its gold would be measured against the wrong card */
   if (st.dealt == null) delete S.dealt;

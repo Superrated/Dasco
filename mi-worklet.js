@@ -252,7 +252,7 @@ class BassStrings {
     v.fb = hz / SR; v.bend = ghost ? 0 : vel > 1 ? 0.0045 : 0.0018;
     v.pluck(v.fb * (1 + v.bend), ghost ? 0.25 : Math.min(1, 0.55 + 0.35 * vel)); v.setup(64); v.on = true; v.quiet = 0; }
   glide(f0) { const v = this.st[this.cur]; if (v) v.fb = f0; }
-  off() { const v = this.st[this.cur]; if (!v || !v.on) return; v.lossT = Math.exp(-1 / (0.03 * (v.hzN || 60))); this.nz = Math.round(0.006 * SR); this.nzA = 0.05; }
+  off(ring) { const v = this.st[this.cur]; if (!v || !v.on) return; v.lossT = Math.exp(-1 / ((ring || 0.03) * (v.hzN || 60))); this.nz = Math.round(0.006 * SR); this.nzA = 0.05; }
   setup(n) { for (const v of this.st) if (v.on) { v.f0 = v.fb * (1 + v.bend); if (v.bend > 1e-5) v.bend *= 0.93; v.setup(n); } }
   quiet() { return this.nz <= 0 && !this.st.some(v => v.on); }
   tick() { let y = 0;
@@ -269,11 +269,11 @@ class BassVoice {
     this.bk = body ? 1.6 : 1; /* BASS BODY (43b-touch.js, BODY_OFF): every tone's filter sits 1.6x higher, so the string's own overtones (200 Hz-1 kHz) carry the line; 1 = as before */ /* TOUCH (43b-touch.js): the note's brightness, 1 = as before */
     if (tone) { this.strong = tone === 'mutedx' ? 1 : 0; this.tone = tone === 'mutedx' ? 'muted' : tone; } const P = BASSM[mode] || BASSM.finger; this.P = P; this.mode = mode; this.vel = vel; this.ghost = ghost; this.target = mtoh(m);
     if (slide && this.env.stage) { this.slide = true; return; }
-    this.slide = false; this.wph = 0; this.hz = this.target; const T = this.tone, E = BENV[T] || BENV.round; this.env.on(E[0], ghost ? 0.04 : E[1], ghost ? 0 : E[2], 0.05, ghost ? 0.4 : 1); this.fenv.on(0.001, ghost ? 0.03 : E[3], 0, 0.05); this.mph = 0;
+    this.slide = false; this.wph = 0; this.hz = this.target; const T = this.tone, E = BENV[T] || BENV.round; this.env.on(E[0], ghost ? 0.04 : E[1], ghost ? 0 : E[2], 0.05, ghost ? 0.4 : 1); this.fenv.on(0.001, ghost ? 0.03 : E[3], 0, 0.05); if (this.dec && !ghost) { const M = { att: 0, dec: this.dec }; EMOD(this.env, M, 1); EMOD(this.fenv, M, 0); } this.mph = 0;
     this.sv.bright = Math.min(0.95, P.b * this.br); this.sv.structure = P.st; this.sv.damping = ghost ? 0.3 : P.damp; this.sv.lossT = ghost ? 0.9 : 1; this.sv.s.loss = 1; if (T === 'muted') { this.sv.damping = 0.42; this.sv.bright = 0.3 * this.br; this.sv.structure = 0.28; } this.sv.pluck(this.hz / SR, ghost ? 0.2 : 0.8); this.sv.f0 = this.hz / SR; this.sv.setup(64); this.sp = 0;
     if (this.v2() && T !== 'sub') this.bs.on(m, this.hz, vel, T, P, ghost, this.br);
   }
-  off() { this.env.off(); this.sv.lossT = Math.exp(-1 / (0.03 * this.hz)); if (this.v2()) this.bs.off(); }
+  off() { const y = this.ghost ? 0 : this.dec || 0, ring = 0.03 * Math.pow(40, y); /* the fretting hand lets the string ring on */ this.env.off(); this.sv.lossT = Math.exp(-1 / (ring * this.hz)); if (this.v2()) this.bs.off(ring); }
   setup(n) { if (this.v2()) { this.bs.glide(this.hz / SR); this.bs.setup(n); return; } if (this.tone === 'steel' || this.tone === 'muted') { this.sv.f0 = this.hz / SR; this.sv.setup(n); } }
   tick() {
     const T = this.tone;
@@ -625,6 +625,20 @@ class LeadVoice {
 /* ---------- v1.0 hook engine: two layers per sound, unison spread in stereo, a 4-pole ladder filter with drive,
    velocity on the filter, a little analog drift per note, an optional talk-box vowel filter ---------- */
 const HK_MOD0 = { cut: 1, fe: 1, drv: 0, gl: 0 };
+/* ATTACK and DECAY dials of the hook and the strings (2026-12-23): they bend the patch's own envelope as a note starts.
+   md.att -1..1: left of 0 the attack shortens to a fifth, right of 0 it is at least att^2 * 0.6 s (the page's swell).
+   md.dec -1..1: left of 0 decay and release close down toward a tenth and a twentieth of a second and the held level goes
+   to nothing (any sound becomes a pluck); right of 0 the decay stretches up to six times and the release rings up to 1.8 s.
+   0 / 0 leaves the envelope exactly as the patch has it. */
+const EMOD = (E, md, amp) => {
+  const at = (md && md.att) || 0, dc = (md && md.dec) || 0;
+  if (!at && !dc) return;
+  let a = E.a, d = E.d, s = E.s, r = E.r;
+  if (at < 0) a *= 1 + 0.8 * at; else if (at > 0.04) a = Math.max(a, at * at * 0.6);
+  if (dc < 0) { const x = -dc; d = d > 0.1 ? Math.pow(d, 1 - x) * Math.pow(0.1, x) : d; s *= 1 - x; r = r > 0.05 ? Math.pow(r, 1 - x) * Math.pow(0.05, x) : r; }
+  else if (dc > 0) { d *= Math.pow(2, 2.6 * dc); if (amp && r < 1.8) r = Math.pow(Math.max(r, 0.05), 1 - dc) * Math.pow(1.8, dc); else if (r < 1.8) r *= 1 + 4 * dc; }
+  E.on(a, d, s, r, E.peak);
+};
 /* v1.413 Wim: runs and embellishments glided too far. The glide time scales with the note: a 16th in a run gets a short touch, a held note the full glide */
 let HK_GS = 1;
 /* v1.748 PERF PROTOTYPE (L3, set by cfg lpHk, PERF TEST only): the hook voice runs one shared ladder and caps unison at 2 */
@@ -667,7 +681,7 @@ class HookVoice {
   constructor() { this.env = new Env(); this.fenv = new Env(); this.fl = new Ladder(); this.fr = new Ladder(); this.zl = new Ladder2(); this.zr = new Ladder2(); this.wp = 0; this.wc = 0; this.v1 = new Svf(); this.v2 = new Svf(); this.v3 = new Svf(); this.v4 = new Svf(); this.v5 = new Svf(); this.v6 = new Svf(); this.n1 = new Svf(); this.n2 = new Svf(); this.hpL = 0; this.hpR = 0; this.pwJ = 0; this.pwE = 0; this.jlG = 1;
     this.ph = new Float64Array(12); this.sp = new Float64Array(12); this.hz = 440; this.target = 440; this.age = 0; this.cnt = 0; this.l = 0; this.r = 0; this.lfo = 0; this.vib = 0; this.perf = 0; this.accP = 0; this.detC = 0; this.perfCut = 1; }
   on(m, vel, P, slide, layer, mod, fromHz, perf) { this.P = P; this.vel = P.ev ? 0.85 : vel; this.layer = layer == null ? 1 : layer; this.mod = mod || HK_MOD0; this.target = mtoh(m); const gl = (this.mod.gl > 0.005 ? this.mod.gl : P.gl) * HK_GS;
-    if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((gl || 0.05) * SR)); if (this.env.stage === 3) this.env.stage = 2; return; }
+    if (slide && this.env.stage) { this.glide = 1 - Math.exp(-1 / ((gl || 0.05) * SR)); if (this.env.stage === 3) this.env.stage = 2; if (this.mod.dec < 0) this.env.stage = this.fenv.stage = 1; /* a short DECAY would leave the slid-to note silent */ return; }
     /* v1.0: glide starts from the last hook note played (not from whatever this voice played before) */
     this.glide = gl ? 1 - Math.exp(-1 / (gl * 0.35 * SR)) : 1; this.hz = gl && fromHz ? fromHz : this.target; this.age = 0;
     const d = P.drift || 0; this.dc = Math.pow(2, (Math.random() - 0.5) * d * 12 / 1200); this.dcut = 1 + (Math.random() - 0.5) * d * 0.25;
@@ -678,6 +692,7 @@ class HookVoice {
     /* JUNO LANE (2026-12-20): jenv = one ADSR for filter and amp, as on a Juno (the filter envelope copies the amp's a/d/s/r); gate = the amp is a plain gate (the Juno's VCA GATE), the filter keeps its envelope; frel = the filter envelope's own release (else the amp's) */
     if (P.gate) this.env.on(0.003, 0.05, 1, 0.012); else this.env.on(P.a, P.d, P.s, P.r || 0.15);
     if (P.jenv) this.fenv.on(P.a, P.d, P.s, P.r || 0.15); else this.fenv.on(P.fa || 0.002, P.fd || 0.3, P.fs || 0, P.frel || P.r || 0.15);
+    EMOD(this.env, this.mod, 1); EMOD(this.fenv, this.mod, 0);
     this.velCut = Math.pow(2, (P.vel || 0) * (vel - 0.75));
     /* PACK PERF (dev A/B flag; perf is null on every shipped note): the performance layer for the
        layer-engine voices — accent gain + filter brightness (accP clamped at 0: accents only ADD),
@@ -727,7 +742,7 @@ class HookVoice {
       /* v1.429 RIDE: the filter opens and closes slowly over 16 bars, on the song's clock (not per note), P.ride octaves deep */
       if (P.ride) lf *= Math.pow(2, P.ride * (0.5 - 0.5 * SINE[(Math.floor(((currentTime * BPM) / 3840) * 4096) + 1024) & 4095]));
       const md = this.mod, cut = md.cut * (P.cut || 2000) * Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt) * Math.pow(2, ((P.fe || 0) * md.fe + Math.max(0, md.fe - 1) * 0.75) * fe) * this.velCut * this.dcut * pcF * lf * wcut * this.jlG / SR;
-      const dv = Math.min(1, (P.drv || 0) + md.drv); const FS = HK_ZDF ? this.zl : this.fl; FS.set(cut, P.res || 0, dv); if (!HK_LIGHT) (HK_ZDF ? this.zr : this.fr).set(cut, P.res || 0, dv); /* HOOK FILTER 2: the flag picks the ladder pair */ /* v1.748 L3: one shared ladder */
+      const dv = Math.min(1, (P.drv || 0) + md.drv); const FS = HK_ZDF ? this.zl : this.fl; const rz = md.rz ? (P.res || 0) + md.rz * Math.max(0, (P.vow || P.jenv ? 0.55 : 0.88) - (P.res || 0)) : P.res || 0; /* PEAK dial; the vowel and Juno-envelope patches jumped 10 dB at the full reach */ FS.set(cut, rz, dv); if (!HK_LIGHT) (HK_ZDF ? this.zr : this.fr).set(cut, rz, dv); /* HOOK FILTER 2: the flag picks the ladder pair */ /* v1.748 L3: one shared ladder */
       this.fmI = 1 + (P.L[0].fie || P.L[1] && P.L[1].fie || 0) * fe; this.syR = (P.sy || 1.5) * Math.pow(2, (P.sye || 0) * fe);
       if (P.hol) { this.n1.set(1250 / SR, 0.8); this.n2.set(1250 / SR, 0.8); }
       if (P.vow) { const A = VOWEL[P.vow[0]], B = VOWEL[P.vow[1]], m = Math.min(1, fe); this.v1.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v2.set((A[1] + (B[1] - A[1]) * m) / SR, 8); this.v3.set((A[0] + (B[0] - A[0]) * m) / SR, 6); this.v4.set((A[1] + (B[1] - A[1]) * m) / SR, 8); this.v5.set((P.f3 || 2600) / SR, 4); this.v6.set((P.f3 || 2600) / SR, 4); }
@@ -842,6 +857,7 @@ class DXVoice {
     this.env = { stage: 0 }; this.age = 0; this.ttl = 0; this.l = 0; this.r = 0; this.cnt = 0; this.out = 0; this.bright = 0.5; this.lp = 0; this.lfoD = 0; this.quiet = 0; this.gain = 1; this.pan = 0.5; this.perf = 0; this.accV = 0; this.detC = 0; }
   on(m, vel, P, slide, layer, mod, fromHz, perf) {
     const D = P.dxP; if (!D) return;
+    this.md = mod || null; this.gz = mod && mod.att > 0.04 ? 0 : 1; this.ge = 1; this.slow = 1;
     if (this.P !== D) { this.P = D; for (let i = 0; i < 6; i++) this.oe[i].set(D.env[i]); this.pe.set(D.penv); }
     this.note = m + (P.tr || 0); this.gate = true; this.age = 0; this.quiet = 0; this.cnt = 0;
     this.nv = 16 * (Math.cbrt(Math.max(0.001, Math.min(1, vel * (P.vel != null ? P.vel : 0.8)))) - 0.918);
@@ -857,7 +873,14 @@ class DXVoice {
     this.perfV = perf && perf.v ? 1 : 0; this.perfFl = perf && perf.fl ? 1 : 0;
     if (this.perf) { const accP = Math.max(0, this.accV); this.nv += 2.4 * accP; this.bright += 0.09 * accP; this.gain *= perf.g != null ? perf.g : 1 + 0.1 * accP; } } /* B2: accent clamped at 0 — accents only ADD, never duck (Wim: non-accented notes went silenter without reason) */
   off() { this.gate = false; }
-  block() { const D = this.P, n = 16, L = D.lfo;
+  /* ATTACK / DECAY dials on an FM patch (2026-12-23): its six envelopes are the sound, so the dials work around them: a gain that
+     swells in (att) or closes after the hit (dec left), and the envelopes run slower after the hit (dec right) */
+  shape(n) { const md = this.md, dt = n / SR; if (!md || (!md.att && !md.dec)) { this.ge = 1; this.slow = 1; return; }
+    const t = this.age / SR, x = -Math.min(0, md.dec || 0), y = Math.max(0, md.dec || 0), at = md.att > 0.04 ? md.att * md.att * 0.6 : 0;
+    this.slow = t < 0.06 ? (md.att < 0 ? 1 - 4 * md.att : 1) : Math.pow(2, -2.6 * y);
+    let g = at ? Math.min(1, t / at) : 1; if (x) g *= Math.exp(-Math.max(0, t - 0.02) * x * x / 0.12);
+    this.ge = g; }
+  block() { const D = this.P, n = 16, L = D.lfo; this.shape(n);
     this.lp += n * L.f; if (this.lp >= 1) this.lp -= 1;
     const lv = L.wave === 0 ? 2 * (this.lp < 0.5 ? 0.5 - this.lp : this.lp - 0.5) : L.wave === 4 ? 0.5 + 0.5 * Math.sin(2 * Math.PI * (this.lp + 0.5)) : L.wave === 1 ? 1 - this.lp : L.wave === 2 ? this.lp : L.wave === 3 ? (this.lp < 0.5 ? 0 : 1) : 0.5;
     this.lfoD = Math.min(1, this.lfoD + n * L.di[this.lfoD < 0.5 ? 0 : 1]);
@@ -874,13 +897,14 @@ class DXVoice {
        adds exactly nothing — the floor rule holds. */
     let nvE = this.nv, brE = this.bright;
     if (this.perf && this.perfFl && this.accV > 0) { const fl = this.accV * Math.exp(-(this.age / SR) / 0.05); nvE += 3.0 * fl; brE += 0.1125 * fl; }
+    { const w = this.md ? this.md.fe - 1 : 0; if (w) { const e = Math.exp(-(this.age / SR) / 0.22); brE += w > 0 ? 0.45 * w * e : 0.3 * w * e; } } /* WOW on an FM patch: its modulators open on the hit (left of centre: held back) */
     const rgA = this.rg * Math.max(0, this.note - 60) / 12; /* v1.783: level units per octave over 60, modulators only */
     if (this.rc) this.lpK = 1 - Math.exp((-2 * Math.PI * Math.min(16000, this.rc * 1000 * Math.pow(2, -Math.max(0, this.note - 69) / 12))) / SR); else this.lpK = 1;
     let alive = false;
     for (let i = 0; i < 6; i++) {
       const op = D.op[i]; this.fr[i] = D.ratio[i] < 0 ? -D.ratio[i] / SR : D.ratio[i] * f0;
       const rsc = Math.pow(2, op.rs * (this.note * 0.33333 - 7) * 0.03125);
-      let level = this.oe[i].render(this.gate, n * rsc);
+      let level = this.oe[i].render(this.gate, n * rsc * this.slow);
       const x = this.note - op.bp - 15, crv = x > 0 ? op.rc : op.lc; let t = Math.abs(x);
       if (crv === 1 || crv === 2) { t = Math.min(t * 0.010467, 1); t = t * t * t * 96; } if (crv < 2) t = -t;
       const kb = t * (x > 0 ? op.rd : op.ld) * 0.02677, vs = nvE * op.vs, br = DX_ALG[D.alg][i] & 3 ? (brE - 0.5) * 32 : 0;
@@ -908,7 +932,7 @@ class DXVoice {
     }
     this.age++;
     let y = b0 * 0.25; y = y < -3 ? -1 : y > 3 ? 1 : (y * (27 + y * y)) / (27 + 9 * y * y); /* stmlib SoftClip, as in the Plaits engine */
-    y *= this.gain; if (this.lpK < 1) { this.lpS += this.lpK * (y - this.lpS); y = this.lpS; } this.l = y; this.r = y; }
+    this.gz += (this.ge - this.gz) * 0.02; y *= this.gain * this.gz; if (this.lpK < 1) { this.lpS += this.lpK * (y - this.lpS); y = this.lpS; } this.l = y; this.r = y; }
 }
 
 function hookPrep(P) { if (P.dx) { P.dxP = dxUnpack(P.dx); P.L = P.L || []; return P; } P.L.forEach(Ly => { Ly.u = Ly.u || 1; Ly.mul = Math.pow(2, (Ly.o || 0) / 12); const det = Ly.det || 0, w = (Ly.wid == null ? 0.7 : Ly.wid) * 0.6; /* v1.0: kept narrower so the mix stays as wide as the reference songs */
@@ -921,16 +945,18 @@ class DiscoEngine extends AudioWorkletProcessor {
     super(); this.q = []; this.frame = 0;
     this.bass = new BassVoice(); this.chank = new ChankVoice(); this.str = []; for (let i = 0; i < 10; i++) this.str.push(new StrVoice());
     this.hs = new StrVoice(); this.hs2 = new StrVoice(); /* v1.0 SECTION: two more players on the high line, each a few cents off, with their own vibrato speed and a slower bow */ this.hsx = [new StrVoice(), new StrVoice(), new StrVoice(), new StrVoice()]; /* v1.0: a section of 5 players */ this.hk = new StrVoice(); this.hk2 = new StrVoice(); this.lead = [new LeadVoice(), new LeadVoice(), new LeadVoice(), new LeadVoice()]; this.li = 0; this.hv = Array.from({ length: 6 }, () => new HookVoice()); this.hvi = 0; this.dxv = Array.from({ length: 6 }, () => new DXVoice()); this.dxi = 0; this.hkP = {}; this.hkLayer = 1; this.hkMod = { cut: 1, fe: 1, drv: 0, gl: 0 }; this.hkLastHz = 0; this.pk = Array.from({ length: 12 }, () => new LeadVoice()); this.pki = 0; this.pb = new LeadVoice();
-    this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); /* v0.191: the strings layer has its own bus, ensemble and filter (it used to share the keys' output) */ this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 18 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
+    this.ens = new Ensemble(); this.slpL = new Svf(); this.slpR = new Svf(); /* v0.191: the strings layer has its own bus, ensemble and filter (it used to share the keys' output) */ this.stMod = { att: 0, dec: 0 }; this.bsDec = 0; this.kyDec = 0; /* DECAY right of centre for bass and chords (0..1); its left half is the page's (decOn) */ this.ens2 = new Ensemble(); this.s2L = new Svf(); this.s2R = new Svf(); this.ens2Idle = 99999; this.ps = Array.from({ length: 18 }, () => new LeadVoice()); this.psi = 0; this.strCut = 0.15; this.strQ = 0.7; this.lfo = 0; this.lfoAmt = 0; this.ensIdle = 99999; this.leadKind = 'brass'; this.ids = {};
     this.hsReg = 0.55; this.hsNote = 69; this.hsRegF = 1; /* v1.783: strings filter register tracking; v1.786 the decided slope 0.55 is the default here (cfg hsReg can still set it, 0 = the old fixed cut) */
     this.seq = 0; this.qt = new Int32Array(6); this.gone = new Uint8Array(6); this.port.onmessage = e => { const m = e.data; if (m.ev === 'cfg') this.cfg(m); else { this.seq++; if (m.ev !== 'panic') { const k = MI_OUT_OF(m); if (k < 0) { this.gone.fill(0); this.qt.fill(0); } else { this.gone[k] = 0; this.qt[k] = 0; } } const q = this.q; let i = q.length; while (i > 0 && q[i - 1].t > m.t) i--; q.splice(i, 0, m); } };
     this.cfg({ strCut: 7000, ens: [0.6, 0.55], lfo: 0 });
   }
-  cfg(m) { if (m.hsSnap != null) HS_SNAP = !!m.hsSnap; if (m.vibTap != null) VIBTAP_ON = !!m.vibTap; if (m.tight != null) TUNE_TIGHT = !!m.tight; if (m.hkZdf != null) HK_ZDF = !!m.hkZdf; if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk; /* v1.748 PERF PROTOTYPE levers (PERF TEST only) */ if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; if (m.hsReg != null) this.hsReg = m.hsReg; if (m.leadP) for (const k in m.leadP) if (LEADP[k]) Object.assign(LEADP[k], m.leadP[k]); /* v1.783: register slope + Plaits patch overrides from the page (the patch fix lane's cfg channel) */ this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); this.s2R.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); }
+  cfg(m) { if (m.hsSnap != null) HS_SNAP = !!m.hsSnap; if (m.vibTap != null) VIBTAP_ON = !!m.vibTap; if (m.tight != null) TUNE_TIGHT = !!m.tight; if (m.hkZdf != null) HK_ZDF = !!m.hkZdf; if (m.lpPark != null) this.lpPark = !!m.lpPark; if (m.lpStr != null) this.lpStr = !!m.lpStr; if (m.lpHk != null) HK_LIGHT = !!m.lpHk; /* v1.748 PERF PROTOTYPE levers (PERF TEST only) */ if (m.bpm) BPM = m.bpm; if (m.bassMode != null) BASS_MODE = m.bassMode; if (m.bsMix) BS_MIX = m.bsMix; if (m.strV2 != null) STR_V2 = !!m.strV2; if (m.bsPg) BS_PG = m.bsPg; if (m.hkP) { for (const k in m.hkP) this.hkP[k] = hookPrep(m.hkP[k]); } if (m.hkLayer != null) this.hkLayer = m.hkLayer; if (m.hkMod) Object.assign(this.hkMod, m.hkMod); if (m.stMod) Object.assign(this.stMod, m.stMod); if (m.bsDec != null) this.bass.dec = this.bsDec = m.bsDec; if (m.kyDec != null) this.kyDec = m.kyDec; if (m.ens2) this.ens2.set(m.ens2[0], m.ens2[1]); if (m.gtr) Object.assign(this.chank.G, m.gtr); if (m.hsP) this.hsP = m.hsP; if (m.strCut) this.strCut = m.strCut / SR; /* v1.0: the strings layer has its own, brighter filter (the chords' string pad keeps strCut) */ if (m.hsCut) this.hsCut = m.hsCut / SR; if (m.ens) this.ens.set(m.ens[0], m.ens[1]); if (m.lfo != null) this.lfoAmt = m.lfo; if (m.lead) this.leadKind = m.lead; if (m.hsReg != null) this.hsReg = m.hsReg; if (m.leadP) for (const k in m.leadP) if (LEADP[k]) Object.assign(LEADP[k], m.leadP[k]); /* v1.783: register slope + Plaits patch overrides from the page (the patch fix lane's cfg channel) */ this.slpL.set(this.strCut, this.strQ); this.slpR.set(this.strCut, this.strQ); this.s2L.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); this.s2R.set((this.hsCut || this.strCut) * this.hsRegF, this.strQ); }
   strOn(notes, a, d, s, r, reg, gain, ttl, fall, bendFrom, bus, sw, orc, sid) {
     orc = STR_V2 && orc && bus; let si = 0;
     for (const m of notes) { let v = this.str.find(x => !x.env.stage); if (!v) { /* stage C: a keys bed voice (sid 'kb..') is stolen last */ const kb = x => typeof x.sid === 'string' && x.sid[0] === 'k' && x.sid[1] === 'b'; const L = this.str.filter(x => !kb(x)); v = (L.length ? L : this.str).reduce((p, c) => c.age > p.age ? c : p); }
       v.on(m, a, d, s, r, reg, gain, false, orc); v.sid = sid; v.si = si++; /* v1.475 a held note the page can move (strMv) */ v.vibDepth = orc ? 0.1 : 0.06; v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; v.ttl = ttl; v.fall = fall; v.bus = bus ? 1 : 0; v.sw = sw || orc ? 1 : 0;
+      if (!bus && this.kyDec) EMOD(v.env, { att: 0, dec: this.kyDec }, 1);
+      if (bus && this.stMod.dec) EMOD(v.env, { att: 0, dec: this.stMod.dec }, 1); /* DECAY dial; the page writes this event's attack */
       if (bendFrom) { v.bend = 0; v.bendT = bendFrom; v.bk = 1 - Math.exp(-1 / (0.45 * SR / 3)); } }
   }
   apply(e) {
@@ -943,12 +969,12 @@ class DiscoEngine extends AudioWorkletProcessor {
        e.i picks one voice of the chord (the gliding pad moves them one at a time), e.len (s) sets how much longer it holds */
     else if (ev === 'strMv') { const mv = v => { if (v.sid !== e.id || !v.env.stage || v.env.stage === 3 || (e.i != null && v.si !== e.i)) return; v.target = mtoh(e.m); v.glide = 1 - Math.exp(-1 / (Math.max(0.002, e.g || 0.03) * SR)); if (e.len != null) v.ttl = v.age + Math.max(1, Math.round(e.len * SR)); }; this.str.forEach(mv); this.ps.forEach(mv); }
     else if (ev === 'strOff') { const off = v => { if (v.sid === e.id && v.env.stage) { v.ttl = 0; v.off(); } }; this.str.forEach(off); this.ps.forEach(off); }
-    else if (ev === 'ps') { let si = 0; for (const m of e.notes) { if (m > this.hsNote) this.hsNote = m; /* v1.783: the strings filter follows the line's register */ const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, (e.cm || 1) * (e.br || 1), e.br); v.sid = e.id; v.si = si++; if (e.a) { /* swell: slow bow, the filter opens with it */ v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
+    else if (ev === 'ps') { let si = 0; for (const m of e.notes) { if (m > this.hsNote) this.hsNote = m; /* v1.783: the strings filter follows the line's register */ const v = this.ps[this.psi]; this.psi = (this.psi + 1) % 18; v.on(m, e.vel, e.kind, false, (e.cm || 1) * (e.br || 1), e.br); v.sid = e.id; v.si = si++; if (e.a) { /* swell: slow bow, the filter opens with it */ v.env.on(Math.max(v.P.a, e.a), v.P.d, v.P.sus, 0.3); v.fenv.on(e.a * 1.3, 0.5, 0.75, 0.3); } { const M = e.a ? { att: 0, dec: this.stMod.dec } : this.stMod; EMOD(v.env, M, 1); EMOD(v.fenv, M, 0); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.3) * SR)); v.pan = 0.25 + 0.5 * ((m * 7) % 12) / 11; } }
     else if (ev === 'pull') this.strOn(e.notes, 0.004, 0.25, 0.4, 0.25, 0.55, 1.3, Math.round(0.32 * SR), 0, -12);
-    else if (ev === 'hs') { this.hsNote = e.oct ? e.m + 12 : e.m; /* v1.783: the section's top note sets the register */ const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; const orc = STR_V2 && e.orc; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, clamp((e.reg != null ? e.reg : H.reg) + 0.4 * Math.log(e.br || 1), 0, 1), H.g * 0.8 * (e.vel != null ? e.vel : 1), true, orc); this.hs.bow(orc ? 0.08 * (e.vel != null ? e.vel : 1) : 0); this.hs.vibDepth = H.vib * (e.vs || 1) * (VIBTAP_ON ? VIBTAP(e.m) : 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
+    else if (ev === 'hs') { this.hsNote = e.oct ? e.m + 12 : e.m; /* v1.783: the section's top note sets the register */ const H = this.hsP || { a: 0.07, reg: 0.75, vib: 0.18, g: 2.2 }; const orc = STR_V2 && e.orc; this.hs.on(e.m, e.a != null ? e.a : H.a, 0.4, 0.85, 0.35, clamp((e.reg != null ? e.reg : H.reg) + 0.4 * Math.log(e.br || 1), 0, 1), H.g * 0.8 * (e.vel != null ? e.vel : 1), true, orc); const hM = e.a != null ? { att: 0, dec: this.stMod.dec } : this.stMod; EMOD(this.hs.env, hM, 1); this.hs.bow(orc ? 0.08 * (e.vel != null ? e.vel : 1) : 0); this.hs.vibDepth = H.vib * (e.vs || 1) * (VIBTAP_ON ? VIBTAP(e.m) : 1); this.hs.pan = 0.62; this.hs.ttl = e.len != null ? Math.round(e.len * SR) : 0;
       /* v1.0 SECTION: 4 more players, each a little out of tune (a new random few cents every note), a little late (0-30 ms), with its own vibrato speed and depth and its own seat left to right */
-      for (let k = 0, KH = this.lpStr ? 1 : 4; k < KH; k++) { const v = this.hsx[k], a0 = e.a != null ? e.a : H.a, ks = k % 2, was = v.env.stage; /* v1.748 L2: LIGHT prototype plays 2 section players instead of 5 (hs + 1 hsx) */ v.on(e.m, a0 * (1.4 + 0.35 * k) + 0.012 * (k + 1), 0.4, 0.85, 0.36 + 0.05 * k, Math.max(0.05, (e.reg != null ? e.reg : H.reg) - 0.05 * (k + 1)), H.g * 0.36 * (e.vel != null ? e.vel : 1), true, orc); v.vibDepth = H.vib * (e.vs || 1) * (0.7 + 0.5 * Math.random()) * (VIBTAP_ON ? VIBTAP(e.m) : 1); v.vibRate = 4.4 + 1.6 * Math.random(); v.vibPh = Math.random(); v.det = TUNE_TIGHT ? 0 : (ks ? -1 : 1) * (0.03 + 0.06 * Math.random()); v.pan = [0.4, 0.88, 0.15, 0.72][k]; v.wait = was ? 0 : Math.floor(Math.random() * 0.03 * SR); v.ttl = this.hs.ttl; }
-      if (e.oct) { this.hs2.on(e.m + 12, 0.07, 0.4, 0.85, 0.35, 0.8, 0.7, true, orc); this.hs2.vibDepth = 0.18 * (VIBTAP_ON ? VIBTAP(e.m + 12) : 1); this.hs2.pan = 0.4; this.hs2.ttl = this.hs.ttl; } }
+      for (let k = 0, KH = this.lpStr ? 1 : 4; k < KH; k++) { const v = this.hsx[k], a0 = e.a != null ? e.a : H.a, ks = k % 2, was = v.env.stage; /* v1.748 L2: LIGHT prototype plays 2 section players instead of 5 (hs + 1 hsx) */ v.on(e.m, a0 * (1.4 + 0.35 * k) + 0.012 * (k + 1), 0.4, 0.85, 0.36 + 0.05 * k, Math.max(0.05, (e.reg != null ? e.reg : H.reg) - 0.05 * (k + 1)), H.g * 0.36 * (e.vel != null ? e.vel : 1), true, orc); EMOD(v.env, hM, 1); v.vibDepth = H.vib * (e.vs || 1) * (0.7 + 0.5 * Math.random()) * (VIBTAP_ON ? VIBTAP(e.m) : 1); v.vibRate = 4.4 + 1.6 * Math.random(); v.vibPh = Math.random(); v.det = TUNE_TIGHT ? 0 : (ks ? -1 : 1) * (0.03 + 0.06 * Math.random()); v.pan = [0.4, 0.88, 0.15, 0.72][k]; v.wait = was ? 0 : Math.floor(Math.random() * 0.03 * SR); v.ttl = this.hs.ttl; }
+      if (e.oct) { this.hs2.on(e.m + 12, 0.07, 0.4, 0.85, 0.35, 0.8, 0.7, true, orc); EMOD(this.hs2.env, hM, 1); this.hs2.vibDepth = 0.18 * (VIBTAP_ON ? VIBTAP(e.m + 12) : 1); this.hs2.pan = 0.4; this.hs2.ttl = this.hs.ttl; } }
     else if (ev === 'hsOff') { this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
     else if (ev === 'hk') { const ttl = e.len != null ? Math.round(e.len * SR) : 0;
       this.hk.on(e.m, 0.012, 0.25, 0.75, 0.18, 0.58, 1.7, !!e.slide); this.hk.vibDepth = 0.08; this.hk.pan = 0.44; this.hk.ttl = ttl;
@@ -959,17 +985,17 @@ class DiscoEngine extends AudioWorkletProcessor {
       if (e.id != null) this.ids[e.id] = v2 ? [v, v2] : v; }
     else if (ev === 'hkcut') this.hkMod.cut = e.v; /* v1.115: the hook's filter opening, on the bar line */
     else if (ev === 'hook2') { const P = this.hkP[e.kind]; if (!P) return; HK_GS = e.len ? Math.max(0.1, Math.min(1, (e.len - 0.05) / 0.35)) : 1; const dx = !!P.dxP, pool = dx ? this.dxv : this.hv, ik = dx ? 'dxi' : 'hvi'; const pick = () => { let best = null; for (let j = 0; j < 6; j++) { const c = pool[(this[ik] + j) % 6]; if (!c.env.stage) { best = c; this[ik] = (this[ik] + j + 1) % 6; break; } } if (!best) { best = pool[this[ik]]; this[ik] = (this[ik] + 1) % 6; } return best; };
-      let v; if (e.slide && this.hvLast && this.hvLast.env.stage && (this.hvLast instanceof DXVoice) === dx) v = this.hvLast; else v = pick(); if (dx && v === this.hvLast && e.slide && v.gate) v.note = e.m + (P.tr || 0); else v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz, e.perf != null ? { acc: e.perf.a, v: e.perf.v, fl: e.perf.fl } : null); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null, vt = null;
+      let v; if (e.slide && this.hvLast && this.hvLast.env.stage && (this.hvLast instanceof DXVoice) === dx) v = this.hvLast; else v = pick(); if (dx && v === this.hvLast && e.slide && v.gate) { v.note = e.m + (P.tr || 0); if (this.hkMod.dec < 0) v.age = 0; } else v.on(e.m, e.vel, P, e.slide, this.hkLayer, this.hkMod, this.hkLastHz, e.perf != null ? { acc: e.perf.a, v: e.perf.v, fl: e.perf.fl } : null); this.hkLastHz = mtoh(e.m); v.ttl = e.len != null ? v.age + Math.max(1, Math.round(e.len * SR)) : 0; this.hvLast = v; let v2 = null, vt = null;
       /* TRUMPET PERF (dev A/B): the section twin — the same DX patch +7 cents at 0.38 gain, flagged trumpet notes only */
       if (e.perf != null && e.perf.tw && v.age === 0) { for (let j = 0; j < 6; j++) { const c = pool[(this[ik] + j) % 6]; if (c !== v && !c.env.stage) { vt = c; this[ik] = (this[ik] + j + 1) % 6; break; } } if (!vt) { const c = pool[this[ik] % 6]; if (c !== v) { vt = c; this[ik] = (this[ik] + 1) % 6; } } if (vt) { vt.on(e.m, e.vel, P, false, this.hkLayer, this.hkMod, 0, { acc: e.perf.a, det: 7, g: 0.38, v: e.perf.v, fl: e.perf.fl }); vt.ttl = v.ttl ? vt.age + (v.ttl - v.age) : 0; } }
       /* v1.323 the second layer may be a different patch (e.pk, a contrasting partner), from its own voice pool */
       if (e.dbl || e.pk) { const P2 = (e.pk && this.hkP[e.pk]) || P, dx2 = !!P2.dxP, pool2 = dx2 ? this.dxv : this.hv, ik2 = dx2 ? 'dxi' : 'hvi';
         for (let j = 0; j < 6; j++) { const c = pool2[(this[ik2] + j) % 6]; if (!c.env.stage && c !== v) { v2 = c; this[ik2] = (this[ik2] + j + 1) % 6; break; } }
         if (!v2) { v2 = pool2[this[ik2]] === v ? pool2[(this[ik2] + 1) % 6] : pool2[this[ik2]]; this[ik2] = (this[ik2] + 1) % 6; }
-        v2.on(e.m + (e.dbl || 0), e.vel * (e.dl || 0.55), P2, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
+        v2.on(e.m + (e.dbl || 0), e.vel * (e.dl || 0.55) * (e.pk ? 0.02 + 0.98 * this.hkLayer : 1) /* THICK turns the layer partner too */, P2, false, this.hkLayer, this.hkMod, 0); v2.ttl = v.ttl ? v2.age + (v.ttl - v.age) : 0; }
       if (e.id != null) { const arr = v2 ? [v, v2] : [v]; if (vt) arr.push(vt); this.ids[e.id] = arr.length > 1 ? arr : v; } }
-    else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, e.br || 1, e.br); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
-    else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, e.br || 1, e.br); v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
+    else if (ev === 'pk') { for (const m of e.notes) { const v = this.pk[this.pki]; this.pki = (this.pki + 1) % 12; v.on(m, e.vel, e.kind, false, e.br || 1, e.br); if (this.kyDec) { const M = { att: 0, dec: this.kyDec }; EMOD(v.env, M, 1); EMOD(v.fenv, M, 0); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); } }
+    else if (ev === 'pb') { const v = this.pb; v.on(e.m, e.vel, e.kind, e.slide, e.br || 1, e.br); if (this.bsDec && v.age === 0) { const M = { att: 0, dec: this.bsDec }; EMOD(v.env, M, 1); EMOD(v.fenv, M, 0); } v.ttl = v.age + Math.max(1, Math.round((e.len || 0.2) * SR)); }
     else if (ev === 'leadOff') { const v = this.ids[e.id]; if (v) { (Array.isArray(v) ? v : [v]).forEach(x => x.off()); delete this.ids[e.id]; } }
     else if (ev === 'panic') { this.pb.off(); this.pk.forEach(v => v.off()); this.bass.off(); this.lead.forEach(v => v.off()); this.hv.forEach(v => v.off()); this.dxv.forEach(v => v.off()); this.str.forEach(v => v.off()); this.ps.forEach(v => v.off()); this.hs.off(); this.hs2.off(); this.hsx.forEach(v => v.off()); }
   }
