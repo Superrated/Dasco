@@ -20,7 +20,7 @@ function closeSheet() {
   $('#sheet').hidden = true;
   S.singHear = null;
   S.barLoop = null;
-  if (typeof laneMuteClear === 'function') laneMuteClear(); /* the writer's lane mutes end with the sheet */
+  if (typeof laneMuteClear === 'function' && !(S.mineMode && sheetWasOpen)) laneMuteClear(); /* the writer's lane mutes end with the writer, not with a sheet over it */
   if (S.mineWriting) mineWritingEnd();
   /* v1.480 leaving REVIEW puts the groove back */
   if (typeof revClosed === 'function')

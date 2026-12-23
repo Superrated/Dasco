@@ -12202,8 +12202,62 @@ body:has(#walk[data-mine]) #toast { top: 128px !important; bottom: auto !importa
   background: color-mix(in srgb, var(--lane) 38%, var(--panel));
   border-color: var(--lane);
 }
-#box .kpempty .kpevchip {
-  padding: 0 2px;
+/* one drum: its ready rhythms as they will look */
+#box .lanehead {
+  color: var(--lane);
+}
+#box .lanerhy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#box .lanerhy button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 9px;
+  min-height: 72px;
+  padding: 8px 10px;
+}
+#box .lanerhy b {
+  font-size: 14px;
+  white-space: nowrap;
+}
+#box .lanerhy button.on,
+#box .row button.on {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(233, 185, 73, 0.16);
+}
+#box .lanecells {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 2px;
+}
+#box .lanecells i {
+  height: 14px;
+  border-radius: 2px;
+  background: rgba(243, 230, 208, 0.1);
+}
+#box .lanecells i:nth-child(4n + 1) {
+  background: rgba(243, 230, 208, 0.22);
+}
+#box .lanecells i.on {
+  background: var(--lane);
+}
+#box .laneshift {
+  align-items: center;
+}
+#box .lanesay {
+  flex: 1;
+  text-align: center;
   font-size: 13px;
-  min-width: 0;
+  color: var(--dim);
+}
+#box .lanenow {
+  margin-bottom: 4px;
+}
+#box .lanenow i {
+  height: 22px;
 }

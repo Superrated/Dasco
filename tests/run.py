@@ -489,7 +489,7 @@ async def writers_share_bars_and_arrows(b, url):
 @test
 async def drum_writer_extras_live_in_tools(b, url):
     """Wim, 2026-12-23, on the EVERY and CLEAR rows: "what does this do? And it takes up too much space". The drum and percussion
-    writers end at the pads; EVERY, EMPTY (one button per drum) and MIRROR work from TOOLS and land back on the keypad, DELETE (this step) stands above
+    writers end at the pads; MIRROR works from TOOLS and lands back on the keypad, a tap on a drum's name in front of the grid opens its own page (rhythms, SHIFT, EMPTY), DELETE (this step) stands above
     the pads, the TOOLS sheet fits."""
     for vw, vh in ((360, 702), (360, 640), (390, 844)):
         pg = await page(b, url, vw, vh)
@@ -500,8 +500,8 @@ async def drum_writer_extras_live_in_tools(b, url):
             Object.keys(O().rows).forEach(l=>(O().rows[l]=[]));S.kp.bar=0;S.kp.pos=0;S.mineRow=null;mineSheet(q,'write');await w(60);
             for(const t of ['pointerdown','pointerup','click'])pad().dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:1}));await w(700);const lane=S.mineRow,st=()=>O().rows[lane].map(e=>e[0]).sort((a,b)=>a-b);o.placed=st().length;
             [...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.deleted=st().length;
-            S.kp.bar=0;S.kp.pos=0;mineSheet(q,'write');await tool('4');o.every=st().length===16&&st().every((s,i)=>s===i*4);
-            mineSheet(q,'write');await w(40);[...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.step=st().length===15&&st()[0]===4;await tool('⇆ MIRROR');o.mirror=st().length>0;await tool(MINE_W[q].rows.find(x=>x[0]===lane)[1]);o.lane=st().length;
+            S.kp.bar=0;S.kp.pos=0;mineSheet(q,'write');const lane1=async(...T)=>{const c=document.querySelector('.kppic'),g=c.getBoundingClientRect(),n=MINE_W[q].rows.length,i=MINE_W[q].rows.findIndex(x=>x[0]===lane);c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:g.left+14,clientY:g.top+18+(i+.5)/n*(g.height-22)}));await w(80);for(const t of [...T,'DONE']){const x=document.querySelector('#box');o.fit=(o.fit!==false)&&x.scrollHeight<=x.clientHeight+1;[...x.querySelectorAll('button')].find(z=>z.textContent.includes(t)).click();await w(60)}};await lane1('EVERY BEAT');o.every=st().length===16&&st().every((s,i)=>s===i*4);
+            mineSheet(q,'write');await w(40);[...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.step=st().length===15&&st()[0]===4;await tool('⇆ MIRROR');o.mirror=st().length>0;await lane1('EMPTY');o.lane=st().length;
             document.querySelector('#wedit').click();for(let k=0;k<20&&document.querySelector('.minepage');k++)await w(100)}
           return out}''')
         for q, x in r.items():
@@ -6351,8 +6351,8 @@ async def drum_tap_grid(b, url):
 async def drum_editor_transport_and_jump(b, url):
     """THE DRUM WRITER, rewritten 2026-12-23 for the page writer (it had 90 checks on the old pop-up; the kit sheet's HEAR, its SOLO chip and
     the kit steppers are gone, SOLO and SOUND are the app's own buttons now). What it still guards: the top bar's PLAY / STOP run the groove
-    while you write; a tap on the picture jumps and never writes; ‹ › walk; a pad is on or off, hold makes it softer, the cursor stays; and in 🧰 TOOLS: EVERY stamps
-    from the cursor's phase and names its lane, EMPTY takes one drum out, COPY / PASTE a bar, REDO; DELETE empties the step; FILL says when
+    while you write; a tap on the picture jumps and never writes; ‹ › walk; a pad is on or off, hold makes it softer, the cursor stays; and in 🧰 TOOLS: COPY / PASTE a bar, REDO;
+    a drum's name in front of the grid opens its page: rhythms, SHIFT with wrap-around, MUTE and SOLO that outlive the sheet, EMPTY; DELETE empties the step; FILL says when
     it replaced hits; UNDO is one step each time."""
     pg = await page(b, url, 384, 832)
     await pg.evaluate("""async()=>{ensureAudio();stop();const w=ms=>new Promise(r=>setTimeout(r,ms));
@@ -6363,6 +6363,7 @@ async def drum_editor_transport_and_jump(b, url):
       DW.pad=async t=>{const k=[...document.querySelectorAll('.kpdrum .kpkey')].find(x=>x.textContent.trim()===t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));k.click&&0;await w(50)};
       DW.at=async s=>{const c=document.querySelector('.kppic'),r=c.getBoundingClientRect();c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+KP_GX+((s+0.5)/64)*(r.width-KP_GX),clientY:r.top+r.height/2}));await w(50)};
       DW.tool=async t=>{DW.B('🧰 TOOLS').click();for(let k=0;k<20&&!DW.B('BACK TO THE KEYPAD','#box button');k++)await w(50);const lab=(document.querySelector('.kpeverylab')||{}).textContent;const x=[...document.querySelectorAll('#box button')].find(q=>q.textContent.trim()===t);if(!x)throw new Error('no tool '+t);x.click();await w(80);const bk=DW.B('BACK TO THE KEYPAD','#box button');if(bk)bk.click();await w(80);return lab};
+      DW.lane=async(i,...T)=>{const c=document.querySelector('.kppic'),q=c.getBoundingClientRect();c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:q.left+14,clientY:q.top+18+(i+.5)/6*(q.height-22)}));await w(60);for(const t of T){[...document.querySelectorAll('#box button')].find(x=>x.textContent.trim().includes(t)).click();await w(50)}};
       DW.toast=()=>document.querySelector('#toast').textContent;await DW.fresh()}""")
     await pg.click('#bPlay'); await pg.wait_for_timeout(400)
     r = await pg.evaluate("async()=>{const o={playing:S.playing===true};await DW.pad('KICK');o.lands=DW.st('k').length>=1&&S.playing===true;return o}")
@@ -6372,10 +6373,10 @@ async def drum_editor_transport_and_jump(b, url):
       await DW.fresh();const b0=JSON.stringify(DW.rows());await DW.at(37);o.jump=[S.kp.bar,S.kp.pos,JSON.stringify(DW.rows())===b0];
       const wk=()=>[...document.querySelectorAll('.minepage button.kpwalk')];o.walks=wk().length;wk()[1].click();await w(50);o.w1=[S.kp.bar,S.kp.pos];o.wide=Math.round(wk()[0].getBoundingClientRect().width);
       o.cyc=[];for(let i=0;i<4;i++){await DW.at(37);await DW.pad('KICK');o.cyc.push(DW.lv('k',37))}
-      await DW.at(0);o.lab=await DW.tool('8');o.e8=DW.st('k');DW.B('UNDO').click();await w(60);o.u8=DW.st('k').length;await DW.tool('↪ REDO');o.redo=DW.st('k');
-      await DW.fresh();await DW.at(1);await DW.pad('HAT');await DW.at(1);o.lab2=await DW.tool('2');o.odd=DW.st('ch');
+      await DW.lane(0,'BEATS 2 AND 4','DONE');o.e8=DW.st('k');DW.B('UNDO').click();await w(60);o.u8=DW.st('k').length;await DW.tool('↪ REDO');o.redo=DW.st('k');
+      await DW.fresh();await DW.lane(3,'BETWEEN','LATER','LATER','DONE');o.odd=DW.st('ch');await DW.lane(3,'EARLIER','DONE');o.back=DW.st('ch').slice(0,3);await DW.lane(3,'MUTE','DONE');o.mute=[...LANE_MUTE.drums];await DW.lane(3,'MUTED','DONE');o.unmute=LANE_MUTE.drums.size;await DW.lane(3,'SOLO','DONE');o.solo=LANE_MUTE.drums.size;await DW.lane(3,'SOLO','DONE');o.unsolo=LANE_MUTE.drums.size;
       await DW.fresh();await DW.at(8);await DW.pad('KICK');await DW.pad('SNARE');o.two=[DW.st('k'),DW.st('sn')];DW.B('DELETE').click();await w(60);o.cs=[DW.st('k'),DW.st('sn'),S.kp.pos];
-      await DW.at(0);await DW.pad('KICK');await w(500);await DW.at(4);await DW.pad('HAT');await DW.tool('HAT');o.cl=[DW.st('ch').length,DW.st('k').length];
+      await DW.at(0);await DW.pad('KICK');await w(500);await DW.at(4);await DW.pad('HAT');await DW.lane(3,'EMPTY','DONE');o.cl=[DW.st('ch').length,DW.st('k').length];
       await DW.fresh();await DW.at(0);await DW.pad('KICK');await w(500);await DW.at(4);await DW.pad('SNARE');await DW.tool('⧉ COPY THIS BAR');await DW.at(48);await DW.tool('PASTE BAR');o.cp=[DW.st('k'),DW.st('sn')];
       await DW.fresh();await DW.at(8);{const k=[...document.querySelectorAll('.kpdrum .kpkey')].find(x=>x.textContent.trim()==='HAT'),hold=async()=>{k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await w(520);k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));await w(40);return DW.lv('ch',8)};await DW.pad('HAT');o.hold=[DW.lv('ch',8),await hold(),await hold(),await hold(),S.kp.pos]}
       document.querySelector('.kpzoom').click();await w(200);{const pt=async(i,li,ms)=>{const c=document.querySelector('.kppic'),q=c.getBoundingClientRect(),e={bubbles:true,clientX:q.left+KP_GX+(i+.5)/16*(q.width-KP_GX),clientY:q.top+18+(li+.5)/6*(q.height-22)};c.dispatchEvent(new PointerEvent('pointerdown',e));await w(ms||20);c.dispatchEvent(new PointerEvent('pointerup',e));c.dispatchEvent(new MouseEvent('click',e));await w(40)};
@@ -6388,8 +6389,9 @@ async def drum_editor_transport_and_jump(b, url):
     check(r['cyc'] == [2, -1, 2, -1] and r['wide'] >= 70, f"a pad is on or off, the arrows are wide: {r['cyc']} {r['wide']}")
     check(r['hold'] == [2, 1, 0, 2, 8], f"hold makes it softer, the cursor stays: {r['hold']}")
     check(r['pic'] == [2, 3, 1, -1, -1], f"zoomed in, a tap in the picture puts a hit or takes it away, hold = softer: {r['pic']}")
-    check('KICK' in (r['lab'] or '') and r['e8'] == list(range(0, 64, 8)) and r['u8'] == 0 and r['redo'] == r['e8'], f"EVERY 8 stamps the kick, one UNDO takes it back, REDO returns it: {r['lab']} {r['e8']} {r['u8']} {r['redo']}")
-    check('HAT' in (r['lab2'] or '') and r['odd'] == list(range(1, 64, 2)), f"EVERY 2 from step 2 stamps the offbeats on the tapped lane: {r['lab2']} {r['odd'][:4]}")
+    check(r['e8'] == [4, 12, 20, 28, 36, 44, 52, 60] and r['u8'] == 0 and r['redo'] == r['e8'], f"KICK > BEATS 2 AND 4 writes all four bars, one UNDO takes it back, REDO returns it: {r['e8']} {r['u8']} {r['redo']}")
+    check(r['odd'] == list(range(0, 64, 4)) and r['back'] == [3, 7, 11], f"SHIFT moves every hit a step and wraps round: {r['odd']} {r['back']}")
+    check(r['mute'] == ['ch'] and r['unmute'] == 0 and r['solo'] == 5 and r['unsolo'] == 0, f"MUTE and SOLO stay when the page closes and let go: {r['mute']} {r['unmute']} {r['solo']} {r['unsolo']}")
     check(r['two'] == [[8], [8]] and r['cs'] == [[], [], 8] and r['cl'] == [0, 1], f"two pads land on one step, DELETE empties it, EMPTY HAT only the hat: {r['cs']} {r['cl']}")
     check(r['cp'] == [[0, 48], [4, 52]], f"COPY bar 1, PASTE in bar 4: {r['cp']}")
     check('replaced' in r['fill'] and 'bar 3' in r['fill2'] and 'replaced' not in r['fill2'], f"FILL says when it replaced hits: {r['fill']} / {r['fill2']}")

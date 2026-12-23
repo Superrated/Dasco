@@ -2059,14 +2059,12 @@ function drumKeypadWrite(b, p, O, W) {
     },
     redraw = () => mineSheet(p, 'write'),
     abs = () => K.bar * 16 + K.pos;
-  let drawEveryLab = () => {}; /* the EVERY row's lane label — the real one is wired where the row is built */
   /* `soft`: the hold. `at`: a step tapped in the picture, the cursor goes there */
   const hit = (lane, soft, at) => {
     if (at != null) K.pos = at;
     const s = abs(),
       old = O.rows[lane].find(e => e[0] === s);
-    S.mineRow = lane; /* the app's own "row being worked on": the EVERY stamp reads it, so it survives this writer's redraws */
-    drawEveryLab(); /* the EVERY row names this lane from now on */
+    S.mineRow = lane;
     snap();
     let now = null; /* the level it ends on, null = gone */
     if (old && soft) now = old[1] = old[1] >= 2 ? 1 : old[1] === 1 ? 0 : 2;
@@ -2171,6 +2169,22 @@ function drumKeypadWrite(b, p, O, W) {
     kpDimRep(g, X, h, O);
     kpBeats(g, X, K, w, w0);
     kpGutter(g, dpr, w, w0, h, top, W.rows.map(x => x[1]));
+    /* the names are buttons (laneSheet); a muted drum stands back */
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const rh = (h - top - 4) / lanes.length;
+    lanes.forEach((l, li) => {
+      const y = top + li * rh;
+      if (LANE_MUTE[p] && LANE_MUTE[p].has(l)) {
+        g.fillStyle = 'rgba(28,20,24,.72)';
+        g.fillRect(0, y, w0, rh);
+      }
+      if (pic._fixedH) return;
+      g.strokeStyle = 'rgba(243,230,208,.22)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.roundRect(0.5, y + 1.5, KP_GX - 3, rh - 3, 5);
+      g.stroke();
+    });
   };
   /* THE PICTURE. All four bars: a tap jumps there and writes nothing (a step is 5 px wide). Zoomed in to one bar the blocks are big enough
      (Wim, 2026-12-23: "make the notes tappable themselves"): a tap puts a hit or takes it away, hold = softer, as on the pads */
@@ -2205,6 +2219,9 @@ function drumKeypadWrite(b, p, O, W) {
   pic.addEventListener('click', ev => {
     if (picHeld) return (picHeld = false); /* this click ends a hold */
     const r = pic.getBoundingClientRect(),
+      row = Math.floor(((ev.clientY - r.top - 18) / (r.height - 22)) * lanes.length);
+    if (ev.clientX - r.left < KP_GX) return row >= 0 && row < lanes.length ? laneSheet(lanes[row]) : undefined;
+    const
       zs = kpTapStep(ev, pic, K, KP_GX);
     if (zs != null) {
       const l = laneAt(ev);
@@ -2449,55 +2466,84 @@ function drumKeypadWrite(b, p, O, W) {
     });
     keys.append(k);
   });
-  /* ---- EVERY: stamp the last-tapped voice on a grid (v1.866, Wim
-     2026-12-16 00:34: "a way to easily add a every 1 2 4 8 patterns";
-     00:35: "Just to get a quick pattern going" — a STARTER, not a layer).
-     One tap SETS that voice's row to a hit every N steps across all four
-     bars, on the cursor's phase (see fixes 4+5 below): an accent on the
-     beat steps (1, 5, 9, … of each bar), a mid hit elsewhere — the level
-     comes from the grid alone, so the chip tells you exactly what you
-     will get. The stamp writes
-     ORDINARY hits, indistinguishable from tapped ones: the press cycle,
-     CLEAR STEP and UNDO treat them exactly like hand-placed hits. One
-     snapshot covers the whole stamp, so one UNDO takes it all back. */
-  /* v1.866 (assessment fixes 4+5): the row NAMES its lane — "EVERY · HAT",
-     the last pad tapped, read by the same armedLane() the stamp uses and
-     updated live by hit() — and the stamp takes its PHASE from the cursor:
-     it stamps the steps congruent to the cursor step modulo N across all
-     four bars, so cursor on the first offbeat + EVERY 2 stamps the offbeat
-     grid (the toast states the rule). The level rule is unchanged — accent
-     where a step is a beat step, mid elsewhere — and the grid alone decides:
-     an offbeat phase never lands on a beat step, so an offbeat stamp comes
-     out all mid; a phase on a beat step (4 with EVERY 8) comes out all
-     accents. */
-  const armedLane = () => (lanes.includes(S.mineRow) ? S.mineRow : lanes[0]),
-    everyLab = el('span', 'kpeverylab', '');
-  drawEveryLab = () => (everyLab.textContent = 'EVERY · ' + lname[armedLane()]);
-  drawEveryLab();
+  /* ---- ONE DRUM (Wim, 2026-12-23, on the EVERY row: "Can it be implemented more cleanly? Perhaps by pressing on the name of the instrument in
+     front of the grid?" and "also an offset feature"): a tap on a name opens this drum alone: ready rhythms drawn as they will look, SHIFT moves
+     all its hits one step, MUTE, SOLO, EMPTY. The sheet stays open, so you hear one after the other; every tap is one UNDO. */
+  const RHY = [
+    ['EVERY BEAT', [0, 4, 8, 12]],
+    ['BEATS 2 AND 4', [4, 12]],
+    ['BETWEEN THE BEATS', [2, 6, 10, 14]],
+    ['TWO PER BEAT', [0, 2, 4, 6, 8, 10, 12, 14]],
+    ['FOUR PER BEAT', [...Array(16).keys()]],
+    ['ONLY THE ONE', [0]]
+  ];
+  const laneSheet = l => {
+    S.mineRow = l;
+    const col = KP_LANE_COL[lanes.indexOf(l) % KP_LANE_COL.length],
+      M = LANE_MUTE[p],
+      own = () => (O.rows[l] || []).filter(e => e[0] < kpLen(O)),
+      put = hits => {
+        snap();
+        O.rows[l] = hits.sort((x, y) => x[0] - y[0]);
+        re();
+        drawPic();
+        drawRead();
+        show();
+      },
+      show = () =>
+        sheet(b2 => {
+          kpSheetUnderTopBar();
+          const now = own().map(e => e[0]).join(),
+            g = el('div', 'lanerhy'),
+            solo = lanes.every(q => q === l || M.has(q)) && !M.has(l),
+            hold = f => () => {
+              f();
+              drawPic();
+              show();
+            };
+          b2.style.setProperty('--lane', col);
+          RHY.forEach(([n, st]) => {
+            const all = [...Array(kpLen(O) / 16).keys()].flatMap(k => st.map(x => k * 16 + x)),
+              x = btn('', () => put(all.map(q => [q, q % 4 === 0 ? 2 : 1, 1]))),
+              cells = el('span', 'lanecells');
+            for (let i = 0; i < 16; i++) cells.append(el('i', st.includes(i) ? 'on' : ''));
+            x.append(el('b', '', n), cells);
+            if (all.join() === now) x.classList.add('on');
+            g.append(x);
+          });
+          const shift = d => () => {
+              const T = kpLen(O);
+              if (!own().length) return toast('No ' + lname[l] + ' to move yet.');
+              put(own().map(e => [(e[0] + d + T) % T, ...e.slice(1)]));
+            },
+            sh = row(btn('◂ EARLIER', shift(-1)), el('span', 'lanesay', 'SHIFT 1 STEP'), btn('LATER ▸', shift(1)));
+          sh.classList.add('laneshift');
+          const ms = row(
+            btn(
+              M.has(l) ? 'MUTED' : 'MUTE',
+              hold(() => (M.has(l) ? M.delete(l) : M.add(l)))
+            ),
+            btn(
+              'SOLO',
+              hold(() => {
+                M.clear();
+                if (!solo) lanes.forEach(q => q !== l && M.add(q));
+              })
+            ),
+            btn('EMPTY', () => (own().length ? put([]) : toast('There is no ' + lname[l] + ' to take out.')))
+          );
+          ms.children[0].classList.toggle('on', M.has(l) && !solo);
+          ms.children[1].classList.toggle('on', solo);
+          /* where it plays now, in the bar you are on */
+          const nw = el('span', 'lanecells lanenow');
+          for (let i = 0; i < 16; i++) nw.append(el('i', own().some(e => e[0] === K.bar * 16 + i) ? 'on' : ''));
+          b2.append(el('h2', 'lanehead', lname[l]), nw, g, sh, ms, row(btn('DONE', redraw, 'gold')));
+        });
+    show();
+  };
+  const armedLane = () => (lanes.includes(S.mineRow) ? S.mineRow : lanes[0]);
   const mirrorBtn = [...jobs.children].find(x => /MIRROR/.test(x.textContent));
-  const everyRow = el('div', 'kpevery');
-  everyRow.append(everyLab);
-  [1, 2, 4, 8].forEach(n => {
-    const c = btn('' + n, () => {
-      const l = armedLane(); /* the last-tapped voice (hit() keeps S.mineRow); none yet → the first lane */
-      snap();
-      const ph = abs() % n,
-        cl = [];
-      for (let s = ph; s < 64; s += n) cl.push([s, s % 4 === 0 ? 2 : 1, 1]);
-      O.rows[l] = cl;
-      re();
-      redraw();
-      toast(
-        n === 1
-          ? lname[l] + ' stamped on every step. UNDO goes back.'
-          : lname[l] + ' stamped every ' + n + ' steps from step ' + (K.pos + 1) + '. UNDO goes back.'
-      );
-    });
-    c.classList.add('kpevchip');
-    everyRow.append(c);
-  });
-  /* THE DRUMS' TWO BOTTOM ROWS ARE GONE (2026-12-23, Wim: "what does this do? And it takes up too much space"): EVERY, CLEAR STEP,
-     CLEAR LANE and MIRROR live under TOOLS, DELETE stands in the row above the pads; the pads and the picture take the room */
+  /* THE DRUMS' TWO BOTTOM ROWS ARE GONE (2026-12-23, Wim: "what does this do? And it takes up too much space"): MIRROR lives under TOOLS, a drum's own jobs behind its name, DELETE stands in the row above the pads; the pads and the picture take the room */
   const delBtn = btn('DELETE', () => {
     const s = abs();
     if (!lanes.some(l => (O.rows[l] || []).some(e => e[0] === s))) return toast('Nothing on this step.');
@@ -2505,21 +2551,6 @@ function drumKeypadWrite(b, p, O, W) {
     lanes.forEach(l => (O.rows[l] = O.rows[l].filter(e => e[0] !== s)));
     re();
     redraw();
-  });
-  /* CLEAR LANE said nothing about which lane (Wim, 2026-12-23: "clear lane is confusing"): one button per drum, by name */
-  const clearRow = el('div', 'kpevery kpempty');
-  clearRow.append(el('span', 'kpeverylab', 'EMPTY'));
-  lanes.forEach(l => {
-    const c = btn(lname[l], () => {
-      if (!(O.rows[l] || []).length) return toast('There is no ' + lname[l] + ' to take out.');
-      snap();
-      O.rows[l] = [];
-      re();
-      redraw();
-      toast('Every ' + lname[l] + ' is gone. UNDO brings it back.');
-    });
-    c.classList.add('kpevchip');
-    clearRow.append(c);
   });
   /* Phase 6: no foot row of its own — UNDO · TOOLS · KNOBS are on the bottom bar,
      and REDO moved under TOOLS (the ⋯ sheet), as the phase prescribes. */
@@ -2548,7 +2579,7 @@ function drumKeypadWrite(b, p, O, W) {
     tools: () =>
       kpMoreSheet(
         p,
-        'EVERY stamps the drum you tapped last on every 1st, 2nd, 4th or 8th step, counted from the step you are on.',
+        'Tap a name in front of the grid, KICK or HAT, for ready rhythms, SHIFT, MUTE, SOLO and EMPTY.',
         () => K.bar,
         () => {
           snap();
@@ -2583,8 +2614,6 @@ function drumKeypadWrite(b, p, O, W) {
             })
           ),
           row(btn('↪ REDO', redoAct)),
-          everyRow,
-          clearRow,
           ...(mirrorBtn ? [row(mirrorBtn)] : [])
         ]
       ),
@@ -2793,10 +2822,8 @@ function drumKeypadWrite(b, p, O, W) {
       });
       b2.append(
         el('h2', '', 'IDEAS · BAR ' + (K.bar + 1)),
-        el('p', 'minehint', 'SAME copies the bar before, FILL and MIRROR work on this bar, VARY ALL nudges all four. EVERY stamps the ' + lname[armedLane()] + ' lane (tap a lane name to pick another).'),
+        el('p', 'minehint', 'SAME copies the bar before, FILL and MIRROR work on this bar, VARY ALL nudges all four.'),
         jobs,
-        everyRow,
-        clearRow,
         row(
           btn('CLEAR BAR ' + (K.bar + 1), () => {
             snap();
