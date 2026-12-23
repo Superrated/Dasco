@@ -5901,6 +5901,32 @@ async def editor_keypad_v2(b, url):
 
 
 @test
+async def phone_test_first_start(b, url):
+    """v2.085 THE PHONE TEST (Wim 2026-12-23): the welcome screen times the real engine in silence, says what the phone can do and picks
+    RICH or LIGHT; START stops it and stores nothing; your own pick wins; a test with a groove of yours leaves that groove as it was;
+    HEAR WHAT YOU'LL MAKE is gone; a small face stays in its tile while its part plays."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};window.CAL_GO=1;
+      const J=(a,b)=>{const j=calJudge(a,b);return j&&j.eng+' '+j.tier};
+      o.judge=[J(500),J(822),J(950),J(950,500),J(1600,1200)].join('|');
+      welcomeShow();o.noHear=!document.querySelector('.wlhear');for(let k=0;k<60&&!CAL.busy;k++)await w(50);o.ran=CAL.busy;o.live=!!(ctx&&!OFFCTX);
+      await w(300);const t=performance.now();document.querySelector('.wlgo').click();for(let k=0;k<400&&document.querySelector('#welcome');k++)await w(20);
+      o.out=performance.now()-t;o.stopped=!CAL.busy&&!OFFBUSY&&!OFFCTX&&!localStorage.getItem('dd_engAuto')&&!PL.some(p=>S.walk.cur[p]);
+      ensureAudio();['drums','bass','keys','lead'].forEach(p=>applyCard(dealPass(p)[0]));stop();S.players.bass.mute=true;grooveApply({s:snapshot(),name:''});
+      const a=JSON.stringify(snapshot()),cur=JSON.stringify(Object.keys(S.walk.cur));const res=await phoneTest({});
+      o.res=!!res&&res.score>0&&['RICH','LIGHT'].includes(res.eng)&&JSON.parse(localStorage.getItem('dd_engAuto')).eng===res.eng;
+      o.same=JSON.stringify(snapshot())===a&&JSON.stringify(Object.keys(S.walk.cur))===cur&&!S.engSet;o.said=dbgReport().includes('Phone test: '+res.tier);
+      ENG_AUTO='LIGHT';S.engSet=false;S.lite=false;const l=ecoFx();ENG_AUTO='RICH';const h=ecoFx();S.engSet=true;S.lite=true;o.pick=[l,h,ecoFx()].join();
+      S.engSet=false;S.lite=false;start();await w(900);o.face=[...document.querySelectorAll('#wsteps .pxface')].every(f=>{const a=f.getBoundingClientRect(),i=f.querySelector('img').getBoundingClientRect();return Math.abs(a.left-i.left)<4});stop();return o}''')
+    check(r['judge'] == 'RICH fast|RICH good||LIGHT light|LIGHT slow', f"the scores: {r['judge']}")
+    check(r['noHear'] and r['ran'] and not r['live'], f'tests in silence, no HEAR button: {r}')
+    check(r['out'] < 4000 and r['stopped'], f'START stops it, nothing stored: {r}')
+    check(r['res'] and r['same'] and r['said'], f'a result, and the groove as it was: {r}')
+    check(r['pick'] == 'true,false,true', f"the result picks, your own pick wins: {r['pick']}")
+    check(r['face'], 'the small faces stay in their tiles')
+
+
+@test
 async def cards_short_and_all_steps_in_view(b, url):
     """v2.081 (Wim 2026-12-23): all eleven steps side by side, only the current one named and its name whole; a dealt card says
     what it is and its sound in at most two lines, never the old asides; the full text stays on the card (picks match on it)."""

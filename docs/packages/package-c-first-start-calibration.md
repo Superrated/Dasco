@@ -1,5 +1,8 @@
 # Package C — First-start calibration build (owner: Claude)
 
+**Status 2026-12-23: the quality half is built (beta v2.085, `src/js/70e-phone-test.js`), without the dev-flag phone round first: the A56's 822 is
+the only anchor, a second phone is still wanted. The latency half is open.**
+
 Build package; stops before pushing (see `INDEX.md`). This package
 **supersedes the owner** on the "Latency self-test build" line in
 the morning TODO deltas: the design was Knipoog's audit work; the

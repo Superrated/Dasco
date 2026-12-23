@@ -1,5 +1,5 @@
 /* ---------- v1.487 PHASE 3: the first start, saving, the mode always in sight ----------
-   WELCOME (first start only): the disco ball, one line, ▶ HEAR IT (the band plays a dealt groove), START. HOW IT WORKS and MY GROOVES
+   WELCOME (first start only): the band on stage, one line, the silent phone test (70e-phone-test.js), START. HOW IT WORKS and MY GROOVES
    under it. One FULL interface, no mode choice (SIMPLE removed v1.720; the fake I'M NEW / I PRODUCE cards went in the honesty batch).
    It replaces the three tour pages on a first start (they stay in the MENU).
    AUTOSAVE: from your first card pick the groove has a name ("Groove 7") and keeps itself in MY GROOVES, a few seconds after every change
@@ -113,27 +113,18 @@ function welcomeShow() {
      retired with the face row. */
   const stage = buildStage('welcome');
   stage.classList.add('wlstage');
-  const hear = el('button', 'wlhear');
-  hear.append(el('b', 'wlplay', '▶'), el('span', '', 'HEAR WHAT YOU’LL MAKE'));
-  hear.addEventListener('click', () => {
-    ensureAudio();
-    if (S.playing) stop();
-    else {
-      try {
-        bandWalkIn();
-      } catch (e) {
-        quiet(e);
-      }
-      start();
-    }
-    hearDraw();
-  });
-  const hearDraw = () => {
-    hear.querySelector('.wlplay').textContent = S.playing ? '■' : '▶';
-    hear.classList.toggle('on', S.playing);
-  };
+  /* v2.085 the phone test in place of HEAR WHAT YOU'LL MAKE (Wim): silent, a few seconds, then one line about this phone */
+  const cal = calCard();
+  let left = false;
   const go = btn('START ▸', () => done(), 'gold wlgo');
-  const done = then => {
+  /* START during the test: it stops within a moment (nothing is stored), then you are in */
+  const done = async then => {
+    left = true;
+    if (CAL.busy) {
+      go.textContent = 'ONE MOMENT…';
+      while (CAL.busy) await new Promise(r => setTimeout(r, 40));
+    }
+    if (!W.isConnected) return;
     tourDone();
     W.remove();
     modeChip();
@@ -152,7 +143,7 @@ function welcomeShow() {
   W.append(
     top,
     stage,
-    hear,
+    cal,
     go,
     row(
       btn('HOW IT WORKS', () => done(() => tourSheet(0))),
@@ -160,6 +151,18 @@ function welcomeShow() {
     )
   );
   document.body.append(W);
+  cal.show(CAL_RES);
+  /* tests open this screen without wanting ten seconds of rendering: they ask for it (window.CAL_GO) */
+  if (!CAL_RES && !S.engSet && (!navigator.webdriver || window.CAL_GO)) {
+    cal.busy(0);
+    setTimeout(async () => {
+      if (left) return;
+      const r = await phoneTest({ say: x => cal.busy(x), quit: () => left });
+      if (!W.isConnected) return;
+      cal.show(r);
+      if (r && r.tier === 'slow' && !left) go.textContent = 'TRY ANYWAY ▸';
+    }, 700);
+  }
 }
 /* ---- INSTALL, after the first finished groove ---- */
 function installOffer() {

@@ -6324,27 +6324,6 @@ button.danger.libsure {
   font-weight: 800;
   color: var(--gold);
 }
-#welcome .wlhear {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 6px 12px;
-  text-align: left;
-}
-#welcome .wlplay {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--gold);
-  color: var(--deep);
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-#welcome .wlhear.on {
-  border-color: var(--gold);
-}
 #welcome .wlgo {
   min-height: 60px;
   font-size: 18px;
@@ -11330,4 +11309,92 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
   width: 100%;
   height: 100%;
   padding: 7%;
+}
+/* the phone test's card: four signal bars, a name, one line; a gold line fills while it runs */
+.calcard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--panel);
+  overflow: hidden;
+  text-align: left;
+}
+.calbars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 30px;
+  flex: none;
+}
+.calbars i {
+  width: 7px;
+  height: 8px;
+  border-radius: 2px;
+  background: rgba(243, 230, 208, 0.2);
+}
+.calbars i:nth-child(2) { height: 15px; }
+.calbars i:nth-child(3) { height: 22px; }
+.calbars i:nth-child(4) { height: 30px; }
+.calbars i.on { background: var(--gold); }
+.calcard[data-tier='slow'] .calbars i.on { background: var(--red); }
+.calcard.busy .calbars i { animation: calup 1.2s ease-in-out infinite; }
+.calcard.busy .calbars i:nth-child(2) { animation-delay: 0.15s; }
+.calcard.busy .calbars i:nth-child(3) { animation-delay: 0.3s; }
+.calcard.busy .calbars i:nth-child(4) { animation-delay: 0.45s; }
+@keyframes calup {
+  0%, 100% { background: rgba(243, 230, 208, 0.2); }
+  40% { background: var(--gold); }
+}
+.caltxt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.caltxt b {
+  font-size: 15px;
+  letter-spacing: 0.05em;
+}
+.caltxt small {
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--dim);
+}
+.calline {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 0;
+  background: var(--gold);
+  transition: width 0.3s linear;
+}
+.calcard:not(.busy) .calline { display: none; }
+.calrow {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.calrow .calcard {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  gap: 10px;
+}
+#sheet .box.setbox .calrow button {
+  flex: 0 0 88px;
+  padding: 0 6px;
+  font-size: var(--t-s);
+}
+/* a small face is one picture, not a strip of six: while its part plays it bobs (it used to slide out of its tile) */
+.bandface.pxface.live img {
+  animation: pxbob calc(var(--banddur, 1.5s) / 2) ease-in-out infinite;
+}
+@keyframes pxbob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7%); }
 }

@@ -241,8 +241,8 @@ function setSheet() {
     adv.append(
       sm,
       row(lab('ENGINE'), eng),
-      el('p', '', 'Runs best on a recent phone. On older phones Groove switches to its lighter sound by itself.'),
       el('p', '', 'Crackles on an older phone? LIGHT: lighter reverbs, every sound kept. Exports always full.'),
+      calRow(),
       row(lab('RESPONSE'), latSeg()),
       el('p', '', 'FAST: taps sound sooner. AUTO turns SAFE after one hiccup. Now ' + latNow() + '.'),
       row(
@@ -1331,6 +1331,7 @@ async function perfRender(G, eng, o, bars) {
       await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
     }
     if (!S.light) await waitFor(() => M.tpl, 1500);
+    if (o.quit && o.quit()) throw new Error('stopped');
     (o.mute || []).forEach(p => (S.players[p].mute = true));
     /* v1.425 o.blk: a block of the song instead of the groove (the PEAK is where the song is heaviest: every part and the extra layers) */
     if (o.blk != null) {
@@ -1366,10 +1367,21 @@ async function perfRender(G, eng, o, bars) {
     let rs = 12345;
     Math.random = () => (rs = (rs * 1103515245 + 12345) % 2147483648) / 2147483648;
     const t0 = performance.now();
+    /* v2.085 the phone test: o.quit stops the render, o.max ends one that is far too slow (its pace so far is the answer), o.tick: how far */
+    let bail, early;
+    const cut = new Promise((ok, no) => ((early = ok), (bail = no)));
     start();
     for (let t = STEP; t < R.len + 0.25; t += STEP)
       OFFCTX.suspend(t)
         .then(() => {
+          if (o.quit && o.quit()) return bail(new Error('stopped'));
+          if (o.tick) o.tick(Math.min(1, t / R.len));
+          const gone = performance.now() - t0;
+          if (o.max && t >= 1 && gone / t > o.max) {
+            R.wall = gone;
+            R.len = t;
+            return early(null);
+          }
           try {
             clockTick();
           } catch (e) {
@@ -1379,9 +1391,9 @@ async function perfRender(G, eng, o, bars) {
         })
         .catch(() => {});
     clockTick();
-    const buf = await OFFCTX.startRendering();
-    R.wall = performance.now() - t0;
-    R.ok = !!buf && buf.length > 0;
+    const buf = await Promise.race([OFFCTX.startRendering(), cut]);
+    if (buf) R.wall = performance.now() - t0;
+    R.ok = !buf || buf.length > 0;
   } finally {
     Math.random = keepRnd;
     window.schedStep = keepStep;
