@@ -3562,6 +3562,26 @@ async def sample_basics_and_flip_cards(b, url):
         await pg.close()
 
 @test
+async def stab_every_two_bars(b, url):
+    """v2.094 a STAB cut has HITS: EVERY BAR / EVERY 2 BARS, on the pick page and on LOOP: the second bar rests; a loop with a beat has no such row and a new record starts on every bar."""
+    pg = await page(b, url)
+    await pg.set_viewport_size({'width': 360, 'height': 640})
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','bass','keys'])applyCard(deal(p)[0]);stop();goStep(WALK.indexOf('sample'));
+      const sr=44100,pad=ctx.createBuffer(2,sr*30,sr);for(let c=0;c<2;c++){const d=pad.getChannelData(c);for(let i=0;i<d.length;i++){const t=i/sr;d[i]=.1*(.5+.5*Math.sin(t))*(Math.sin(6.2832*220*t)+Math.sin(6.2832*261.63*t)+Math.sin(6.2832*329.63*t))}}
+      DIG={buf:pad,title:'p',id:'pad',genre:'CHOIR',credit:{artist:'a',title:'p',url:'u'}};digAnalyse(DIG);await digShow(DIG,'dig');stop();drawKnobs('sample');
+      const bar=async()=>{await ctx.suspend();const o=[];const cb=ctx.createBufferSource.bind(ctx);ctx.createBufferSource=()=>{const s=cb();o.n=1;return s};const hits=[];
+        for(let s=0;s<64;s++){o.n=0;smpStep({s,bs:s%16,bar:s>>4,t:ctx.currentTime+.1+s*.12,d:.12});if(o.n)hits.push(s>>4)}delete ctx.createBufferSource;await ctx.resume();return [...new Set(hits)].join('')};
+      const B=t=>[...document.querySelectorAll('#wknobs button')].find(x=>x.offsetParent&&x.textContent===t);
+      const o={kind:SMP.kind,picking:S.smpPicking,a:await bar()};B('EVERY 2 BARS').click();stop();o.b=await bar();o.lit=B('EVERY 2 BARS').classList.contains('on');o.fit=document.scrollingElement.scrollHeight<=innerHeight+1;
+      S.smpPicking=false;S.smpPage='basic';drawKnobs('sample');o.loop=!!B('EVERY 2 BARS');flipUse(FLIP_CARDS.slice(0,1).map(c=>({n:c[1],chop:c[3],set:c[4]}))[0]);stop();o.c=await bar();B('EVERY BAR').click();stop();o.d=await bar();
+      smpKnSet({every2:1});await digShow(DIG,'dig');stop();o.fresh=smpEvery2();const a=SMP.buf.getChannelData(0).slice();smpSet(a,a,SMP.buf.sampleRate,S.bpm,null);drawKnobs('sample');o.none=!B('EVERY 2 BARS');return o}''')
+    check(r['kind'] == 'stab' and r['picking'], f"a pad record gives a stab: {r}")
+    check(r['a'] == '0123' and r['b'] == '02' and r['lit'], f"every bar, then bars 1 and 3 only: {r}")
+    check(r['loop'] and r['c'] == '02' and r['d'] == '0123', f"on the LOOP page too, a flip card keeps it, and back: {r}")
+    check(r['fresh'] is False and r['none'] and r['fit'], f"a new record starts on every bar, no row for a normal loop, fits: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def every_hook_card_copies_whole(b, url):
     """v2.091: START FROM WHAT I HAVE on 40 different hook cards: the copy plays on every step the card plays, and the writer
     holds those steps too (ONE LOOK lost bar 2 in the copy; FIRST BREATH and HALF LIGHT lost it at the first edit). Arps have their own designer."""

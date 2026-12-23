@@ -1,11 +1,11 @@
-# Handoff for the next agent (2026-12-23, main v2.093)
+# Handoff for the next agent (2026-12-23, main v2.094)
 
 Read in this order: `CLAUDE.md`, this file, `docs/HANDOFF.md`. Everything is pushed; no half-finished work, no open branches.
 The app is called **Groove** on screen (repo: Dasco).
 
 ## State
 
-- **main v2.093 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
+- **main v2.094 is live** and has everything (Wim: "continue working on main"). GitHub: green, the old reds are in `tests/known-reds.txt`.
 - beta (/beta/) stands at the same commit and is not used for now. It has its own phone storage: grooves saved there are not in the main app
   (BACKUP there, restore here).
 

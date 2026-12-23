@@ -22,6 +22,25 @@ function smpKnSet(o) {
 
 /* ---- PLAYS: the whole loop, or only a piece of it round and round (one bar, two beats, one beat) ---- */
 const smpHasBeat = () => !!SMP && !(SMP.from === 'rec' && SMP.kind && SMP.kind !== 'loop');
+const smpEvery2 = () => !!(S.kn && S.kn.sample && S.kn.sample.every2);
+/* a STAB (one hit on beat 1 of each bar, from a record without a beat): on every bar, or once every 2 bars. A switched one keeps its row
+   after a reload too, when the app no longer knows it was a stab */
+function smpHits(redo) {
+  if (!SMP || !(SMP.kind === 'stab' || smpEvery2())) return [];
+  const e2 = smpEvery2(),
+    b = (t, v) =>
+      smpBtn(
+        t,
+        () => {
+          ensureAudio();
+          smpKnSet({ every2: v });
+          if (S.smp.on && !S.playing) start();
+          redo();
+        },
+        'kset' + (e2 === !!v ? ' on' : '')
+      );
+  return [smpRow('playsrow', el('span', 'olab', 'HITS'), b('EVERY BAR', 0), b('EVERY 2 BARS', 1))];
+}
 function smpPlays(redo) {
   const out = [],
     big = smpB() === 2,
@@ -173,7 +192,7 @@ function smpBasics(p) {
       )
     );
   }
-  box.append(...smpPlays(redo));
+  box.append(...smpHits(redo), ...smpPlays(redo));
   box.append(
     smpRow(
       'eqrow',

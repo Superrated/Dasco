@@ -338,6 +338,7 @@ function smpTop(p) {
     /* v2.093 the choice first: the three cuts and how much of one plays; the technician's buttons wait behind FIX TIMING */
     R.push(
       cr,
+      ...smpHits(redo),
       ...(smpHasBeat() && !S.smpFix ? smpPlays(redo) : []),
       rowOf(
         'playrow fixrow',

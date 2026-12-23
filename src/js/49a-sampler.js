@@ -671,8 +671,13 @@ function smpStep(x) {
   }
   const B = smpB();
   if (B === 2 && x.s % 2) return;
-  const s = ((x.s % (32 * B)) / B) | 0,
-    cn = chopNow(),
+  const s = ((x.s % (32 * B)) / B) | 0;
+  /* v2.094 STAB every 2 bars (Wim): the second bar rests */
+  if (s >= 16 && smpEvery2()) {
+    S.smpRun = 0;
+    return;
+  }
+  const cn = chopNow(),
     ord = cn ? CHOPS[chopIdx()][1]() : CHOPS[0][1](),
     rev = cn && chopRev(),
     LN = smpLen(),
@@ -1004,6 +1009,10 @@ function drawSample(g, W, H, L, d) {
   g.textBaseline = 'alphabetic';
   for (let s = 0; s < 32; s += 4) g.fillText(String((s / 4) % 4 + 1), (s / 32) * W + 3 * d, H - 4 * d);
   alignOverlay(g, W, H, d);
+  if (smpEvery2()) {
+    g.fillStyle = 'rgba(0,0,0,.6)';
+    g.fillRect(W / 2, 0, W / 2, H);
+  }
   if (smpLen() < 32) {
     const a0 = smpStart(),
       LN = smpLen();
