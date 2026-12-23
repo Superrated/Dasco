@@ -54,7 +54,7 @@ async def main():
         n=await pg.evaluate("FLIP_CARDS.length")
         for i in range(n):
           if len(sys.argv)>3 and str(i) not in sys.argv[3].split(','):continue
-          nm=await pg.evaluate("""(i)=>{const c=FLIP_CARDS[i],o={n:c[1],fam:c[0],chop:c[3],set:c[4]};if(c[3]==='flip'){flipBest();o.flip=S.kn.sample.flip;o.flipOct=S.kn.sample.flipOct}if(c[4].len===8)o.start=bestPair();flipUse(o);stop();return c[1]}""",i)
+          nm=await pg.evaluate("""(i)=>{const c=FLIP_CARDS[i],o=flipMake(c);flipUse(o);stop();return c[1]}""",i)
           await cap(f'{q}-card-{nm}',bars=int(sys.argv[4]) if len(sys.argv)>4 else 8)
     print('errors',errs);await b.close()
 asyncio.run(main())

@@ -247,147 +247,235 @@ function smpBasics(p) {
 }
 
 /* ---- FLIP CARDS ---- */
-/* the loop's eight beats: which notes sound in each, and how hard it starts. Read once per loop */
-function smpBeats() {
+let FLIPBEST_OFF = false;
+/* ---- v2.096 THE CARDS PLAY TO YOUR CHORDS (Wim: "Refine all cards for musical usability") ----
+   Every card that cuts the loop up used to do so blindly: the same pieces whatever your chords did, two bars long. Now the pieces are chosen for your four bars:
+   - the notes in a piece have to fit the chord that is playing where it lands;
+   - a kick beat goes where a kick beat was and a snare beat where a snare was (1 and 3, 2 and 4), so the drums in the loop keep walking;
+   - the fourth bar answers or runs out into the next round, so it is a phrase and not a tic. */
+/* the loop in eighths: its notes, its strength without the lows, and how hard it starts. Read once per loop */
+function smpBits8() {
   if (!SMP || !SMP.buf) return null;
-  if (SMP._beats && SMP._beats.buf === SMP.buf) return SMP._beats.B;
+  if (SMP._b8 && SMP._b8.buf === SMP.buf) return SMP._b8.B;
   const a = SMP.buf.getChannelData(0),
     sr = SMP.buf.sampleRate,
-    n = a.length / 8,
-    e = (i0, i1) => {
-      let s = 0;
-      for (let i = Math.max(0, i0 | 0); i < i1 && i < a.length; i++) s += a[i] * a[i];
-      return s / Math.max(1, i1 - i0);
-    },
+    n = a.length / 16,
+    w = 1 - Math.exp((-2 * Math.PI * 300) / sr),
     B = [];
-  for (let b = 0; b < 8; b++) {
-    const c = chromaOf(a, sr, b * n, (b + 1) * n),
-      tot = c.reduce((x, y) => x + y, 0) || 1,
-      w = sr * 0.05;
-    B.push({ c: c.map(x => x / tot), on: Math.min(1, e(b * n, b * n + w) / (e(b * n, (b + 1) * n) * 3 + 1e-9)) });
+  let lp = 0;
+  for (let b = 0; b < 16; b++) {
+    const i0 = Math.floor(b * n),
+      i1 = Math.min(a.length, Math.floor((b + 1) * n)),
+      h = Math.floor(sr * 0.05);
+    let hp = 0,
+      e = 0,
+      on = 0;
+    for (let i = i0; i < i1; i++) {
+      lp += w * (a[i] - lp);
+      hp += (a[i] - lp) * (a[i] - lp);
+      e += a[i] * a[i];
+      if (i < i0 + h) on += a[i] * a[i];
+    }
+    const c = chromaOf(a, sr, i0, i1),
+      tot = c.reduce((x, y) => x + y, 0) || 1;
+    B.push({ c: c.map(x => x / tot), hp: hp / n, e: e / n, on: Math.min(1, on / h / (e / n + 1e-9) / 3) });
   }
-  SMP._beats = { buf: SMP.buf, B };
+  const top = Math.max(...B.map(x => x.hp), 1e-9),
+    all = B.reduce((x, y) => x + y.e, 0) / 16 || 1e-9;
+  B.forEach(x => {
+    x.loud = Math.min(1, Math.sqrt(x.hp / top));
+    x.share = x.hp / all;
+  });
+  SMP._b8 = { buf: SMP.buf, B };
   return B;
 }
-/* how well eight beats in this order sit on your chords and your kick (0 to about 1.3) */
-function flipScore(ord8) {
-  const B = smpBeats();
+/* how well eighth b of the loop sounds on 16th `at` of your four bars: its notes in the chord there count for it, notes outside your scale against it */
+function bitFit(b, at) {
+  const B = smpBits8();
   if (!B) return 0;
-  const sh = ((Math.round(smpSemi()) % 12) + 12) % 12,
-    kick = (S.players.drums && S.players.drums.pat) || [];
+  const ci = slotAtS((at >> 4) & 3, at & 15),
+    pcs = chordPcs(ci),
+    sc = (SCALES[S.scale] || SCALES.aeolian).s,
+    sh = ((Math.round(smpSemi()) % 12) + 12) % 12;
   let v = 0;
-  for (let i = 0; i < 8; i++) {
-    const q = B[ord8[i]];
-    let f = 0;
-    for (const h of [0, 2]) {
-      const pcs = chordPcs(slotAtS(h + (i >> 2), (i % 4) * 4));
-      for (let k = 0; k < 12; k++) if (pcs.includes((k + sh) % 12)) f += q.c[k] / 2;
-    }
-    const d = kick.length ? kick[(i * 4) % kick.length] : null;
-    v += f + (d && d.k ? 0.3 : 0.12) * q.on;
+  for (let k = 0; k < 12; k++) {
+    const q = (((k + sh - S.key) % 12) + 12) % 12;
+    v += B[b].c[k] * (pcs.includes(q) ? 1 : sc.includes(q) ? 0.25 : -0.6);
   }
-  return v / 8;
+  return v;
 }
-/* v2.093 FLIP picks with ears: 30 random orders, one of the four that sit best on your chords and kick (it used to take the first one) */
-let FLIPBEST_OFF = false;
+/* a whole beat (0-7) on beat `at` (0-15) */
+const beatFit = (b, at) => (bitFit(b * 2, at * 4) + bitFit(b * 2 + 1, at * 4 + 2)) / 2;
+/* how well a beat order (8 or 16 beats) sits on your four bars, on average */
+function flipScore(o) {
+  if (!smpBits8()) return 0;
+  let v = 0;
+  for (let i = 0; i < 16; i++) v += beatFit(o[i % o.length], i);
+  return v / 16;
+}
+const beats16 = o => o.flatMap(b => [0, 1, 2, 3].map(k => (b < 0 ? -1 : b * 4 + k))),
+  /* one of the best: the top few of a list, sometimes the second or third, so NEW CARDS stays a surprise */
+  goodPick = (L, n) => {
+    const T = L.slice().sort((x, y) => y.v - x.v);
+    const near = T.filter(x => x.v > T[0].v - 0.06).slice(0, n || 3);
+    return near[Math.floor(Math.random() * near.length)];
+  },
+  bestBeat = (at, from) => from.reduce((m, b) => (beatFit(b, at) > beatFit(m, at) + 0.02 ? b : m), from[0]);
+/* FLIP: a new order of the beats. Beat 1 stays, kicks stay kicks and snares snares, bars 1-2 come back in 3-4 with another ending */
 function flipBest() {
   if (FLIPBEST_OFF) return flipDeal();
-  const L = [];
-  for (let i = 0; i < 30; i++) {
-    /* no beat an octave up any more: on a voice it squeaks */
-    const ord = flipDeal(),
-      oct = Array(8).fill(0);
-    L.push({ ord, oct, v: flipScore(Array.from({ length: 8 }, (_, b) => ord[b * 4] >> 2)) });
+  const L = [],
+    R = Math.random,
+    any = p => [0, 2, 4, 6].map(x => x + p)[Math.floor(R() * 4)];
+  for (let k = 0; k < 60; k++) {
+    const a = [0];
+    for (let i = 1; i < 8; i++) a.push(R() < 0.3 ? (a[i - 1] + 1) % 8 : any(i % 2));
+    if (a.filter((b, i) => b !== i).length < 3 || a.some((b, i) => i > 1 && b === a[i - 1] && b === a[i - 2])) continue;
+    const o = a.concat(a);
+    for (let i = 12; i < 16; i++) o[i] = bestBeat(i, [a[i - 8], any(i % 2), any(i % 2)]);
+    if (R() < 0.6) o[15] = 7; /* the loop's own last beat leads back to the start */
+    L.push({ o, v: flipScore(o) + 0.02 * new Set(a).size });
   }
-  L.sort((a, b) => b.v - a.v);
-  const w = L[Math.floor(Math.random() * 4)];
-  S.kn.sample = { ...S.kn.sample, flip: w.ord, flipOct: w.oct };
-  return w.ord;
+  const w = goodPick(L, 5).o,
+    ord = beats16(w);
+  S.kn = S.kn || {};
+  S.kn.sample = { ...(S.kn.sample || {}), flip: ord, flipOct: Array(8).fill(0) };
+  return ord;
 }
-/* the two beats (0, 8, 16 or 24) that sit best on your chords all the way through */
-function bestPair() {
-  let bi = 0,
-    bv = -9;
-  for (let k = 0; k < 4; k++) {
-    const v = flipScore([0, 1, 0, 1, 0, 1, 0, 1].map(x => k * 2 + x));
-    if (v > bv) {
-      bv = v;
-      bi = k;
+/* the makers: each gives the 64 sixteenths of your four bars (which 16th of the loop, or -1 for silence) */
+const FLIP_MAKE = {
+  fresh: () => flipBest(),
+  /* the two beats that suit your chords best, round and round; bars 3-4 may take another pair */
+  pair: () => {
+    const h = b0 => [0, 2, 4, 6].map(p => ({ p, v: [0, 2, 4, 6].reduce((v, i) => v + beatFit(p, b0 + i) + beatFit(p + 1, b0 + i + 1), 0) / 8 })),
+      A = goodPick(h(0), 2).p,
+      Z = h(8).sort((x, y) => y.v - x.v)[0],
+      B = Z.v > h(8).find(x => x.p === A).v + 0.05 ? Z.p : A;
+    return beats16([0, 1, 2, 3, 4, 5, 6, 7].map(i => A + (i % 2)).concat([0, 1, 2, 3, 4, 5, 6, 7].map(i => B + (i % 2))));
+  },
+  /* one beat per bar, a beat with the kick; the very last beat lets go */
+  stuck: () => {
+    const o = [];
+    for (let bar = 0; bar < 4; bar++) {
+      const b = [0, 2, 4, 6].map(q => ({ q, v: [0, 1, 2, 3].reduce((v, i) => v + beatFit(q, bar * 4 + i), 0) / 4 + (bar && q === o[bar * 4 - 1] ? 0.02 : 0) })).sort((x, y) => y.v - x.v)[0].q;
+      o.push(b, b, b, b);
     }
+    o[15] = 7;
+    return beats16(o);
+  },
+  /* three times the same two beats, then the end of the phrase */
+  hold: () => {
+    const half = b0 => {
+      const p = [0, 2, 4].map(q => ({ q, v: [0, 2, 4].reduce((v, i) => v + beatFit(q, b0 + i) + beatFit(q + 1, b0 + i + 1), 0) / 6 })).sort((x, y) => y.v - x.v)[0].q;
+      return [p, p + 1, p, p + 1, p, p + 1, 6, 7];
+    };
+    return beats16(half(0).concat(half(8)));
+  },
+  /* every bar says its first half twice: the half that suits that bar's chord */
+  half: () => {
+    const o = [];
+    for (let bar = 0; bar < 4; bar++) {
+      const own = (bar % 2) * 4,
+        q = [own, own + 2].map(p => ({ p, v: [0, 2].reduce((v, i) => v + beatFit(p, bar * 4 + i) + beatFit(p + 1, bar * 4 + i + 1), 0) / 4 })).sort((x, y) => y.v - x.v)[0].p;
+      o.push(q, q + 1, q, q + 1);
+    }
+    return beats16(o);
+  },
+  /* two beats trade places, kick for kick or snare for snare: the swap that sits best */
+  swap: () => {
+    const L = [];
+    for (let a = 1; a < 8; a++)
+      for (let b = a + 2; b < 8; b += 2) {
+        const o = [0, 1, 2, 3, 4, 5, 6, 7];
+        [o[a], o[b]] = [o[b], o[a]];
+        L.push({ o, v: flipScore(o) });
+      }
+    return beats16(goodPick(L, 3).o);
+  },
+  /* the loop started from another place: 2, 4 or 6 beats in, whichever suits your chords */
+  late: () => beats16(goodPick([2, 4, 6].map(r => ({ o: [0, 1, 2, 3, 4, 5, 6, 7].map(i => (i + r) % 8), v: flipScore([0, 1, 2, 3, 4, 5, 6, 7].map(i => (i + r) % 8)) })), 2).o),
+  /* stabs: in every bar the one eighth of the loop that rings best on that chord. hits: where it falls; the fourth bar takes its second choice at the end */
+  stabs: hits => {
+    const B = smpBits8(),
+      o = Array(64).fill(-1);
+    for (let bar = 0; bar < 4; bar++) {
+      const T = B.map((x, b) => ({ b, v: bitFit(b, bar * 16) * 0.8 + x.loud * 0.9 + x.on * 0.15 })).sort((x, y) => y.v - x.v);
+      hits.forEach(([at, len], i) => {
+        const b = (bar === 3 && i === hits.length - 1 ? T[1] : T[0]).b;
+        for (let k = 0; k < len; k++) o[bar * 16 + at + k] = b * 2 + k;
+      });
+    }
+    return o;
+  },
+  offbeat: () => FLIP_MAKE.stabs([[2, 2], [6, 2], [10, 2], [14, 2]]),
+  pushed: () => FLIP_MAKE.stabs([[0, 2], [3, 2], [6, 2], [8, 2], [11, 2], [14, 2]]),
+  /* one whole beat at the start of each bar, on the chord */
+  air: () => {
+    const B = smpBits8(),
+      o = Array(64).fill(-1);
+    for (let bar = 0; bar < 4; bar++) {
+      const b = [0, 2, 4, 6].map(q => ({ q, v: beatFit(q, bar * 4) + 0.5 * B[q * 2].loud })).sort((x, y) => y.v - x.v)[0].q;
+      for (let k = 0; k < 4; k++) o[bar * 16 + k] = b * 4 + k;
+    }
+    return o;
   }
-  return bi * 8;
-}
-/* [family, name, what you hear, chop, settings]. sweep: the number in SMP_SW; len 8 = two beats round and round; turn 2 = only in the last bar of 8; db = make-up,
-   measured on three records so every card is about as loud as the clean loop. Each deal takes one of every family.
-   v2.095 retuned: the filter moves follow 8-bar phrases, less ringing, and the special moves (backwards, stutter) are one bar of punctuation, not two */
+};
+/* [family, name, what you hear, chop, settings]. make: its maker above. sweep: the number in SMP_SW; turn 2 = only in the last bar of 8; soft = a softer end to each
+   stab (seconds); db = make-up, measured on three records so every card is about as loud as the clean loop. Each deal takes one of every family */
 const FLIP_CARDS = [
   ['move', 'SLOW OPEN', 'the filter opens over 8 bars', 'straight', { db: -1, filter: 0.88, res: 0.35, sweep: 1 }],
   ['move', 'TIDE', 'in and out like the sea', 'straight', { db: -1, filter: 0.8, res: 0.3, sweep: 2 }],
-  ['move', 'JET STREAM', 'a big whoosh passes through', 'straight', { filter: 0.95, phaser: 0.6, pump: 0.6 }],
-  ['move', 'THIN AIR', 'the low end drains, then drops back', 'straight', { ftype: 0.9, filter: 0.5, res: 0.25, sweep: 1 }],
-  ['move', 'WAH CLUB', 'the filter opens on every beat', 'straight', { db: -1.5, filter: 0.72, res: 0.5, sweep: 9 }],
-  ['loop', 'TWO-BEAT TRANCE', 'the best two beats, round and round', 'straight', { len: 8, filter: 0.75, res: 0.35, sweep: 2, pump: 0.6 }],
-  ['loop', 'STUCK GROOVE', 'one beat per bar, hypnotic', 'one-beat loop', { filter: 0.75, res: 0.35, sweep: 2, pump: 0.6 }],
-  ['loop', 'HOLD AND GO', 'it holds, then lets go', 'hold + release', { filter: 0.88, vinyl: 0.12 }],
-  ['loop', 'HALF AND HALF', 'the first half says it twice', 'half-bar repeat', { pump: 0.6, vinyl: 0.12 }],
-  ['flip', 'FRESH FLIP', 'the beats in a new order', 'flip', { pump: 0.55 }],
-  ['flip', 'DUSTY FLIP', 'a new order, off an old sampler', 'flip', { vinyl: 0.55, filter: 0.85, pump: 0.6 }],
-  ['flip', 'SWAP SHOP', 'two beats trade places', 'beat flip', { phaser: 0.25 }],
-  ['flip', 'LATE START', 'starts a beat later', 'start on 2', { filter: 0.92, pump: 0.6 }],
+  ['move', 'JET STREAM', 'a slow whoosh passes through', 'straight', { filter: 0.95, phaser: 0.6, phSlow: 1, pump: 0.6 }],
+  ['move', 'THIN AIR', 'the low end drains, then drops back', 'straight', { ftype: 0.9, filter: 0.42, res: 0.2, sweep: 1 }],
+  ['move', 'WAH CLUB', 'the filter opens on every beat', 'straight', { db: -1.5, filter: 0.72, res: 0.45, sweep: 9 }],
+  ['loop', 'TWO-BEAT TRANCE', 'the best two beats, round and round', 'flip', { make: 'pair', filter: 0.75, res: 0.35, sweep: 2, pump: 0.6 }],
+  ['loop', 'STUCK GROOVE', 'one beat per bar, on your chords', 'flip', { make: 'stuck', filter: 0.75, res: 0.35, sweep: 2, pump: 0.6 }],
+  ['loop', 'HOLD AND GO', 'it holds, then lets go', 'flip', { make: 'hold', filter: 0.88, vinyl: 0.12 }],
+  ['loop', 'HALF AND HALF', 'every bar says it twice', 'flip', { make: 'half', pump: 0.6, vinyl: 0.12 }],
+  ['flip', 'FRESH FLIP', 'a new order, the drums keep walking', 'flip', { make: 'fresh', pump: 0.55 }],
+  ['flip', 'DUSTY FLIP', 'a new order, off an old sampler', 'flip', { make: 'fresh', vinyl: 0.55, filter: 0.85, pump: 0.6 }],
+  ['flip', 'SWAP SHOP', 'two beats trade places', 'flip', { make: 'swap', phaser: 0.25 }],
+  ['flip', 'LATE START', 'starts further into the loop', 'flip', { make: 'late', filter: 0.92, pump: 0.6 }],
   ['flip', 'BACKSPIN', 'the last bar of 8 runs backwards', 'reverse', { turn: 2, vinyl: 0.12 }],
-  ['gate', 'OFFBEAT STABS', 'short hits between the kicks', 'offbeat stabs', { db: 2.5, filter: 0.9, eqL: 1 }],
-  ['gate', 'PUSHED STABS', 'three, three, two', '3-3-2 stabs', { db: 2.5, phaser: 0.25, eqL: 1 }],
-  ['gate', 'BIG AIR', 'one hit per bar, lots of space', 'bar hits', { db: 2, vinyl: 0.12 }],
+  ['gate', 'OFFBEAT STABS', 'chord stabs between the kicks', 'flip', { make: 'offbeat', db: 1.5, soft: 0.03, filter: 0.9, eqL: 1 }],
+  ['gate', 'PUSHED STABS', 'chord stabs, three-three-two', 'flip', { make: 'pushed', soft: 0.03, phaser: 0.25, eqL: 1 }],
+  ['gate', 'BIG AIR', 'one hit per bar, lots of space', 'flip', { make: 'air', db: 2, soft: 0.06, vinyl: 0.12 }],
   ['gate', 'HICCUP', 'the last bar of 8 stutters', 'beat stutter', { turn: 2, pump: 0.55 }]
 ];
-/* how much of the loop's sound is left after a card's chop (1 = as much as the whole loop), its LOW cut counted in: a stab card on a loop with nothing
-   between the beats, or nothing but bass, would be silence */
-function chopSound(name, noLow) {
-  const C = CHOPS.find(c => c[0] === name);
-  if (!C || !SMP || !SMP.buf) return 1;
-  const a = SMP.buf.getChannelData(0),
-    n = a.length / 32,
-    w = 1 - Math.exp((-2 * Math.PI * 300) / SMP.buf.sampleRate);
-  let lp = 0,
-    all = 1e-9;
-  const E = Array.from({ length: 32 }, (_, i) => {
-      let s = 0;
-      for (let k = Math.floor(i * n); k < (i + 1) * n && k < a.length; k++) {
-        lp += w * (a[k] - lp);
-        const v = noLow ? a[k] - lp : a[k];
-        s += v * v;
-        all += a[k] * a[k] / 32;
-      }
-      return s;
-    }),
-    on = C[1]().filter(i => i >= 0);
-  return on.length ? on.reduce((x, i) => x + E[i], 0) / on.length / all : 0;
+/* how loud the pieces of an order are against the whole loop, the LOW cut counted in (1 = the same) */
+function ordSound(ord, noLow) {
+  const B = smpBits8(),
+    on = ord.filter(i => i >= 0);
+  if (!B || !on.length) return 0;
+  const all = B.reduce((x, y) => x + y.e, 0) / 16 || 1e-9;
+  return on.reduce((x, i) => x + (noLow ? B[i >> 1].hp : B[i >> 1].e), 0) / on.length / all;
+}
+/* deal one card of the list: its pieces are chosen here, for this loop and these chords */
+function flipMake(c) {
+  const o = { fam: c[0], n: c[1], say: c[2], chop: c[3], set: c[4] };
+  if (c[4].make) {
+    const was = S.kn && S.kn.sample ? { flip: S.kn.sample.flip, flipOct: S.kn.sample.flipOct } : {};
+    o.flip = FLIP_MAKE[c[4].make]();
+    o.flipOct = Array(8).fill(0);
+    /* dealing changes nothing you hear: the flip that was playing stays */
+    if (S.kn && S.kn.sample) S.kn.sample = { ...S.kn.sample, ...was };
+  }
+  return o;
 }
 let SMP_DECK = null; /* {id, L: the four cards, seen} */
-const smpDeckId = () => (SMP ? (SMP.title || '') + '|' + Math.round(SMP.buf.length / 2000) + '|' + (SMP.from === 'rec' && DIG ? Math.round(DIG.st / 2000) : '') : '');
+const smpDeckId = () => (SMP ? (SMP.title || '') + '|' + Math.round(SMP.buf.length / 2000) + '|' + (SMP.from === 'rec' && DIG ? Math.round(DIG.st / 2000) : '') + '|' + S.key + S.scale + (S.slots || []).join() : ''); /* other chords: other pieces, so new cards */
 function flipDeck(fresh) {
   const id = smpDeckId();
   if (!fresh && SMP_DECK && SMP_DECK.id === id) return SMP_DECK.L;
-  const seen = SMP_DECK && SMP_DECK.id === id ? SMP_DECK.seen : [],
-    mine = S.kn && S.kn.sample ? { flip: S.kn.sample.flip, flipOct: S.kn.sample.flipOct } : {};
+  const seen = SMP_DECK && SMP_DECK.id === id ? SMP_DECK.seen : [];
   const L = ['move', 'loop', 'flip', 'gate'].map(fam => {
-    const fit = FLIP_CARDS.filter(c => c[0] === fam && (fam !== 'gate' || chopSound(c[3], c[4].eqL) > 0.02)),
-      all = fit.length ? fit : FLIP_CARDS.filter(c => c[0] === fam),
+    const all = FLIP_CARDS.filter(c => c[0] === fam),
       left = all.filter(c => !seen.includes(c[1])),
       c = (left.length ? left : all)[Math.floor(Math.random() * (left.length || all.length))];
     if (!left.length) all.forEach(x => seen.splice(seen.indexOf(x[1]), 1));
     seen.push(c[1]);
-    const o = { fam, n: c[1], say: c[2], chop: c[3], set: c[4] };
-    if (c[3] === 'flip') {
-      flipBest();
-      o.flip = S.kn.sample.flip;
-      o.flipOct = S.kn.sample.flipOct;
-    }
-    if (c[4].len === 8) o.start = bestPair();
-    return o;
+    return flipMake(c);
   });
-  /* dealing changes nothing you hear: the flip that was playing stays */
-  if (S.kn && S.kn.sample) S.kn.sample = { ...S.kn.sample, ...mine };
   SMP_DECK = { id, L, seen };
   return L;
 }
@@ -399,6 +487,9 @@ function flipUse(c) {
     if (s[k] == null) delete K[k];
     else K[k] = s[k];
   }
+  for (const k of ['soft', 'phSlow'])
+    if (s[k]) K[k] = s[k];
+    else delete K[k];
   if (s.sweep) K.sweep = (s.sweep + 0.5) / SMP_SW.length;
   else delete K.sweep;
   if (s.eqL) K.eqL = 1;
@@ -406,8 +497,8 @@ function flipUse(c) {
   K.cardEq = s.eqL ? 1 : 0;
   K.chopN = c ? c.chop : 'straight';
   K.chopTurn = s.turn || false;
-  /* a stab card on a loop with little between the beats gets a bit more, up to 10 dB */
-  const db = (s.db || 0) + (c && c.fam === 'gate' && !s.turn ? clamp(-8 * Math.log10(Math.max(0.02, chopSound(c.chop, s.eqL))), 0, 10) : 0);
+  /* a stab card on a loop with little between the beats gets a bit more, up to 15 dB */
+  const db = (s.db || 0) + (c && c.fam === 'gate' && c.flip ? clamp(-10 * Math.log10(Math.max(0.012, ordSound(c.flip, s.eqL))), 0, 15) : 0);
   if (db) K.cardDb = Math.round(db * 10) / 10;
   else delete K.cardDb;
   K.card = c ? c.n : 'CLEAN';
@@ -433,14 +524,15 @@ function flipPic(c) {
     ln = s.len || 32,
     st = c.start || 0;
   let g = '<svg viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true">';
-  for (let i = 0; i < 32; i++) {
+  const n = ord.length === 64 ? 64 : 32; /* four bars, or two */
+  for (let i = 0; i < n; i++) {
     const turn = s.turn && i < 24;
     let o = turn ? i : ord[i];
     if (o < 0) continue;
     o = (st + (o % ln)) % 32;
     if (c.chop === 'reverse' && !turn) o = 31 - (i - 24) * 2;
     const h = 3 + (o / 31) * 11;
-    g += '<rect x="' + (i * 2 + 0.2) + '" y="' + (19 - h).toFixed(1) + '" width="1.6" height="' + h.toFixed(1) + '" fill="currentColor"/>';
+    g += '<rect x="' + ((i * 64) / n + 0.1) + '" y="' + (19 - h).toFixed(1) + '" width="' + (n === 64 ? 0.85 : 1.6) + '" height="' + h.toFixed(1) + '" fill="currentColor"/>';
   }
   const sw = s.sweep ? SMP_SW[s.sweep] : null;
   if (sw || s.phaser) {

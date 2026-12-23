@@ -3547,7 +3547,9 @@ async def sample_basics_and_flip_cards(b, url):
           [...document.querySelectorAll('.fliprow button')][0].click();o.clean=[CHOPS[chopIdx()][0],smpK('pitch',.5),smpK('sweep',0),smpLen()];stop();
           [...document.querySelectorAll('.fliprow button')][1].click();o.fresh=[...document.querySelectorAll('.flipcard b')].filter(x=>c0.includes(x.textContent)).length;
           for(const q of ['sound','groove','tools']){S.smpPage=q;drawKnobs('sample');await w(30);fit(q)}
-          const sc=f=>{let v=0;for(let i=0;i<60;i++){const q=f();v+=flipScore([...Array(8).keys()].map(b=>q[b*4]>>2))/60}return v};o.ears=[sc(flipDeal),sc(flipBest)];
+          const sc=f=>{let v=0;for(let i=0;i<60;i++){const q=f();v+=flipScore([...Array(q.length/4).keys()].map(b=>q[b*4]>>2))/60}return v};
+          const mk=FLIP_CARDS.filter(c=>c[4].make).map(c=>[c[1],flipMake(c).flip]);o.made=mk.filter(([n,f])=>![32,64].includes(f.length)||f.some(v=>!(v>=-1&&v<32))||f.filter(v=>v>=0).length<16).map(x=>x[0]);
+          o.walk=mk.filter(([n])=>/FLIP|SWAP|LATE|HOLD|HALF|TRANCE/.test(n)).filter(([n,f])=>f.some((v,i)=>i%4===0&&((v>>2)%2)!==((i>>2)%2))).map(x=>x[0]);S.kn.sample.soft=.03;chopSet('straight');o.soft=S.kn.sample.soft;o.ears=[sc(flipDeal),sc(flipBest)];
           o.names=FLIP_CARDS.filter(c=>!CHOPS.some(x=>x[0]===c[3])).length;return o}''')
         check(r['crates'] == 12, f"all crates in view: {r['crates']}")
         check(0 < r['pitch'][0] <= 7 and r['pitch'][1] == 0, f"pitch up to the next step that fits, and back: {r['pitch']}")
@@ -3557,6 +3559,7 @@ async def sample_basics_and_flip_cards(b, url):
         check(r['cards'] == 'move,loop,flip,gate' and r['played'] == [True, 1, True], f"four cards, one plays and is lit: {r['cards']} {r['played']}")
         check(r['clean'] == ['straight', 0.75, 0, 32] and r['fresh'] == 0, f"CLEAN keeps your pitch, NEW CARDS are new: {r['clean']} {r['fresh']}")
         check(r['ears'][1] > r['ears'][0] and r['names'] == 0, f"FLIP picks better than chance: {r['ears']}")
+        check(not r['made'] and not r['walk'] and not r['soft'], f"every card gives two or four bars, kicks stay on kicks and snares on snares, a chop by hand ends clean: {r['made']} {r['walk']} {r['soft']}")
         check(not r['fit'], f"{h}: every page fits [cut, under the bar]: {r['fit']}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
         await pg.close()

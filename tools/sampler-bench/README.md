@@ -6,3 +6,4 @@ Real free records: https://github.com/librosa/data (`audio/*.hq.ogg`), converted
 - `fit.mjs`: how well each key shift fits (needs `<name>_m.wav`, mono 32 kHz).
 - `python3 bench.py disco,indie basic|cards [card numbers] [bars]`: records the loop in real time; `lev.py` = loudness of every flip card against the clean loop;
   `notes_and_timing.py` = notes in key, cents off, where the kick lands.
+- `node cards.mjs`: how well every flip card sits on the chords, old chops against new.

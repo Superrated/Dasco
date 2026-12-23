@@ -25,6 +25,7 @@ function flipDeal() {
   S.kn.sample = { ...(S.kn.sample || {}), flip: ord, flipOct: oct };
   return ord;
 }
+/* 32 sixteenths, or 64 (v2.096: four bars) */
 const flipOrd = () => (S.kn && S.kn.sample && S.kn.sample.flip) || Array.from({ length: 32 }, (_, i) => i),
   flipSemi = s => (S.kn && S.kn.sample && S.kn.sample.flipOct ? S.kn.sample.flipOct[(s / 4) | 0] || 0 : 0);
 const CHOPS = [
@@ -143,7 +144,7 @@ const chopIdx = () => {
   chopRev = () => CHOPS[chopIdx()][0] === 'reverse';
 function chopSet(name) {
   S.kn = S.kn || {};
-  S.kn.sample = { ...(S.kn.sample || {}), chopN: name };
+  S.kn.sample = { ...(S.kn.sample || {}), chopN: name, soft: 0, card: null }; /* a chop picked by hand is no longer the card's */
   saveSoon();
 }
 
@@ -331,7 +332,7 @@ function smpApply() {
   {
     const v = smpK('phaser', 0),
       st = v < 0.35 ? 0 : v < 0.7 ? 1 : 2;
-    if (M.smpPhL) M.smpPhL.frequency.setTargetAtTime(S.bpm / 60 / [8, 4, 2][st], t, 0.05);
+    if (M.smpPhL) M.smpPhL.frequency.setTargetAtTime(S.bpm / 60 / (S.kn && S.kn.sample && S.kn.sample.phSlow ? 16 : [8, 4, 2][st]), t, 0.05);
     if (M.smpPhD) M.smpPhD.gain.setTargetAtTime([1500, 2200, 2700][st], t, 0.05);
     if (M.smpPhFb) M.smpPhFb.gain.setTargetAtTime([0, 0.35, 0.62][st] * (v > 0.02 ? 1 : 0), t, 0.05);
   }
@@ -699,7 +700,10 @@ function smpStep(x) {
     return;
   }
   const cn = chopNow(s),
-    ord = cn ? CHOPS[chopIdx()][1]() : CHOPS[0][1](),
+    ord0 = cn ? CHOPS[chopIdx()][1]() : CHOPS[0][1](),
+    /* v2.096 an order can be four bars long: the two bars that are on now */
+    half = ord0.length === 64 && Math.floor((x.bar * 16 + x.bs) / (32 * B)) % 2 ? 32 : 0,
+    ord = ord0.length === 64 ? ord0.slice(half, half + 32) : ord0,
     rev = cn && chopRev(),
     LN = smpLen(),
     ST = smpStart(),
@@ -737,7 +741,7 @@ function smpStep(x) {
   const off = (rev ? 31 - Q(s) - (k - 1) : Q(s)) * sl;
   g.gain.setValueAtTime(0, x.t);
   g.gain.linearRampToValueAtTime(1, x.t + 0.002);
-  g.gain.setValueAtTime(1, x.t + dur - 0.003);
+  g.gain.setValueAtTime(1, x.t + dur - Math.min(dur * 0.5, (cn && S.kn.sample && S.kn.sample.soft) || 0.003));
   g.gain.linearRampToValueAtTime(0, x.t + dur);
   if (M.smpWowG) M.smpWowG.connect(src.detune);
   src.connect(g).connect(M.smpIn);
@@ -1085,7 +1089,7 @@ function drawSample(g, W, H, L, d) {
   }
   if (S.playing && S.smp.on && S.ui.s >= 0) {
     const ord = CHOPS[chopIdx()][1](),
-      o = ord[S.ui.s % 32],
+      o = ord[S.ui.s % ord.length],
       sl = o < 0 ? -1 : (smpStart() + (o % smpLen())) % 32;
     g.fillStyle = 'rgba(243,230,208,.25)';
     g.fillRect((sl / 32) * W, 0, W / 32, H);
