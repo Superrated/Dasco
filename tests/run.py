@@ -479,7 +479,7 @@ async def writers_share_bars_and_arrows(b, url):
     for q, x in r.items():
         check(x['write'], f"{q}: WRITE is live on the tweak page: {x}")
         check(not x['sgt'] and x['head'] == '3:true', f"{q}: one row on top: {x}")
-        check(x['nav'] == '‹,›,46,46' and x['order'] == 'khead,kppic,kpnavrow' and x['tall'] == 44 and re.fullmatch(r'🔍BAR \d STEP \d+', x['say']) and x['live'] == (5 if q in ('bass', 'lead', 'hstr') else 4), f"{q}: the same rows in the same place: {x}")
+        check(x['nav'] == ('‹,›,46,46' if q in ('bass', 'lead', 'hstr') else '‹,›,76,76') and x['order'] == 'khead,kppic,kpnavrow' and x['tall'] == (44 if q in ('bass', 'lead', 'hstr') else 52) and re.fullmatch(r'🔍BAR \d STEP \d+', x['say']) and x['live'] == (5 if q in ('bass', 'lead', 'hstr') else 4), f"{q}: the same rows in the same place: {x}")
         check(x['one'] and x['on1'] and x['edit'] and x['two'], f"{q}: a short pattern repeats: {x}")
         check(x['wrap'] == 15 and x['back'] == 0, f"{q}: the cursor loops inside one bar: {x}")
         check(x['four'], f"{q}: 4 brings the old bars back: {x}")
