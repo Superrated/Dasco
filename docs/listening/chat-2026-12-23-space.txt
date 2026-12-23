@@ -15,3 +15,9 @@ TEST 2  same groove; both sides: the hook pauses in bars 2 and 4, strings muted,
 
 TEST 3  MEAN ORGAN, on test 2's winner: as made against drive 0.42 at the same loudness
   picked A = the cleaner one ("Better"). Shipped in LIVE DISCO, BOOGIE and ITALO; HOUSE keeps its own lighter drive (not tested).
+
+TEST 4  ITALO, hookair-f158-italo (munich, 118): A = as the app plays it; B = chords at most 2 stabs a bar, guitar thinned, no echo and no strings card
+  in the hook's pause bars
+  picked A = as the app plays it. So thinning is NOT a rule for every groove. Two things that may explain it:
+  - this groove was never crowded: chords + guitar about 18 notes a bar at the start, against about 34 in the LIVE groove of tests 1-3
+  - A was 0.6 LU louder (fewer notes = quieter); from test 5 on both sides are matched in loudness
