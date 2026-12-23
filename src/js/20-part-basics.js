@@ -433,7 +433,7 @@ DRUM_X.house.push(
     sw: 0.57
   }
 );
-/* v2.110 thirteen beats the deck did not have, appended last so no saved beat number moves. The number behind a name is how many of the 223
+/* v2.111 thirteen beats the deck did not have, appended last so no saved beat number moves. The number behind a name is how many of the 223
    records play that kick or backbeat (tools and counts: docs/drum-corpus-2026-12-23.md); the house ones follow docs/corpus-genre.md (JACK, GARAGE, MODERN) */
 const DRUM_REC = [
   ['disco', { n: 'PUSH INTO THREE' /* 12 */, k: '9......79.......', ch: '7.5.7.5.7.5.7.5.', oh: '..............8.', sn: '....9.......9...', gh: '..........3...............3...3...........3............3..3.....', sw: 0.54 }],

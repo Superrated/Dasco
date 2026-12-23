@@ -1,4 +1,4 @@
-/* ---------- v2.110 DRUM WAYS: the same beat, played the ways the records play it ----------
+/* ---------- v2.111 DRUM WAYS: the same beat, played the ways the records play it ----------
    Counted 2026-12-23 on 223 disco records (Dascopriv, channel 10; a pattern counts for a record when at least 15 % of its bars play it):
    hats   closed on the 8ths 78 records, all 16ths 29, the beats 26, 8ths without the last 17, two and two (XX..) 13, gallop (X.XX) 10, offbeats 7;
           open on the last offbeat 54, on every offbeat 48, on the and of 2 and 4 five.

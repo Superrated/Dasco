@@ -15,6 +15,6 @@ bars play it. Transcriptions are quantised: this says where hits are, nothing ab
 | closed hat | `XX..` / `X.XX` / offbeats | 13 / 10 / 7 |
 | open hat | last offbeat / every offbeat / the and of 2 and 4 | 54 / 48 / 5 |
 
-The app before v2.110: 72-79 % of its bars one closed hat pattern, 78-90 % the open hat of those five records, 39 different beats in 750 cards.
+The app before v2.111: 72-79 % of its bars one closed hat pattern, 78-90 % the open hat of those five records, 39 different beats in 750 cards.
 After: no hat pattern above about 45 % in any world (NY, where the records do the same), about 480 different beats in 750 cards.
 Code: `src/js/24a-drum-ways.js` (hats, pickups, claps, BUSY), `DRUM_REC` in `src/js/20-part-basics.js` (13 new beats). Listening items: `drumways-*`.
