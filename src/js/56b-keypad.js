@@ -232,7 +232,98 @@ let KP_COPYBAR = null; /* v1.866 (elevation): the ⋯ menu's copied bar — {lan
    when it plays, but the keypads drew and typed only the bars it really holds — bars 3 and 4 sat empty in the picture
    and a note typed there was dropped by the loop. Every keypad now opens such a pattern written out over all four
    bars: the same notes in the same places, so it sounds the same, and every bar shows and can be typed. */
+/* PATTERN LENGTH ON THE KEYPADS (2026-12-23, Wim: "an easy way to switch pattern length between 1 2 and 4 bars"): O.rep = 1 or 2
+   says the first bar(s) are the pattern; the notes stay written out over four bars, so playback, saving and export know nothing
+   new. kpTile copies the first bars over the rest after every edit; the cursor stays inside them. KP_FULL keeps the bars a
+   shorter length hides, so going back to 4 brings them back (for as long as the app is open). */
+let KP_FULL = null,
+  KP_GRIDREP = null;
+const kpLen = O => (O.rep || 4) * 16;
+function kpTile(O) {
+  if (!O || !O.rep) return;
+  const L = kpLen(O),
+    tile = a => {
+      const own = (a || []).filter(e => e[0] < L),
+        out = own.slice(); /* the first bars keep their own notes: the writer holds on to them */
+      for (let k = L; k < 64; k += L)
+        own.forEach(e => {
+          const c = e.slice();
+          c[0] += k;
+          out.push(c);
+        });
+      return out;
+    };
+  if (O.ev) O.ev = tile(O.ev);
+  if (O.rows) Object.keys(O.rows).forEach(k => (O.rows[k] = tile(O.rows[k])));
+}
+function kpSetBars(p, O, K, W, n) {
+  const old = O.rep || 4;
+  if (n === old) return;
+  const cp = x => JSON.parse(JSON.stringify(x || null)),
+    now = { ev: cp(O.ev), rows: cp(O.rows) },
+    was = KP_FULL && KP_FULL.O === O ? KP_FULL : now,
+    mix = (a, b) => (a || []).filter(e => e[0] < old * 16).concat((b || []).filter(e => e[0] >= old * 16)),
+    full = {
+      O,
+      ev: now.ev && mix(now.ev, was.ev),
+      rows: now.rows && Object.fromEntries(Object.keys(now.rows).map(k => [k, mix(now.rows[k], (was.rows || {})[k])]))
+    };
+  KP_FULL = full;
+  if (full.ev) O.ev = cp(full.ev);
+  if (full.rows) O.rows = cp(full.rows);
+  if (n === 4) delete O.rep;
+  else O.rep = n;
+  kpTile(O);
+  W.store();
+  W.apply(O);
+  if (K.bar >= n) K.bar %= n;
+  S.barLoop = null;
+  mineSheet(p, 'write');
+  toast(n === 4 ? 'Four bars: every bar its own.' : n === 1 ? 'One bar, round and round.' : 'Two bars, round and round.', 'keys');
+}
+/* THE SAME TWO ROWS IN EVERY WRITER: BARS 1 2 4 (● PLAY IN beside it where the part has one), then ‹ readout › */
+function kpBarsRow(p, O, K, W, extra) {
+  const r = el('div', 'kpbars');
+  r.append(el('span', 'kpbarslab', 'BARS'));
+  [1, 2, 4].forEach(n => {
+    const x = btn(String(n), () => kpSetBars(p, O, K, W, n));
+    if ((O.rep || 4) === n) x.classList.add('on');
+    r.append(x);
+  });
+  if (extra) r.append(extra);
+  return r;
+}
+function kpNavRow(O, K, read, moved, before) {
+  const r = el('div', 'kpnavrow'),
+    walk = d => {
+      if (before) before();
+      const L = kpLen(O),
+        s = (K.bar * 16 + K.pos + d + L) % L,
+        b0 = K.bar;
+      K.bar = Math.floor(s / 16);
+      K.pos = s % 16;
+      moved(K.bar !== b0);
+    },
+    l = btn('‹', () => walk(-1)),
+    x = btn('›', () => walk(1));
+  l.classList.add('kpwalk');
+  x.classList.add('kpwalk');
+  r.append(l, read, x);
+  return r;
+}
+/* the bars that only repeat stand back in the picture */
+function kpDimRep(g, X, h, O) {
+  if (!O.rep) return;
+  g.fillStyle = 'rgba(36,26,30,.62)';
+  g.fillRect(X(kpLen(O)), 0, X(64) - X(kpLen(O)), h);
+}
 function kpWriteOut(O, W) {
+  if (O && KP_GRIDREP === O) {
+    KP_GRIDREP = null;
+    if (O.bars === 1 || O.bars === 2) O.rep = O.bars; /* back from the full grid with a short pattern */
+    else delete O.rep;
+  }
+  if (S.kp && O && S.kp.bar >= (O.rep || 4)) S.kp.bar %= O.rep || 4;
   if (!O || !O.bars || O.bars >= 4) return;
   const out = a => evLoop(a || [], O.bars)
     .filter(e => e[0] < 64)
@@ -465,6 +556,7 @@ function kpHeldEnd() {
   if (len !== h.e[2]) {
     h.e[2] = len;
     try {
+      kpTile(h.O);
       h.W.store();
       h.W.apply(h.O);
     } catch (x) {
@@ -499,6 +591,7 @@ function keypadWrite(b, p, O, W) {
       if (U.length > 40) U.shift();
     },
     re = () => {
+      kpTile(O);
       W.store();
       W.apply(O);
     },
@@ -518,9 +611,9 @@ function keypadWrite(b, p, O, W) {
   if (!K.len) K.len = 1;
   const advance = (n = 1) => {
     const b0 = K.bar,
-      a = Math.min(63, abs() + n);
-    if (abs() + n > 63) {
-      K.bar = 3;
+      a = Math.min(kpLen(O) - 1, abs() + n);
+    if (abs() + n > kpLen(O) - 1) {
+      K.bar = (O.rep || 4) - 1;
       K.pos = 15;
     } else {
       K.bar = Math.floor(a / 16);
@@ -848,7 +941,9 @@ function keypadWrite(b, p, O, W) {
     g.moveTo(cx - 4.5, 18);
     g.lineTo(cx + 4.5, 18);
     g.lineTo(cx, 25);
-    g.fill();  };
+    g.fill();
+    kpDimRep(g, X, h, O);
+  };
   /* THE PICTURE IS VIEW ONLY (Wim 2026-12-21: "no editing on the note roll"): no drag, no long press. A tap on a note
      puts the cursor on it (so the keys act on that note); a tap on empty space jumps to that bar. */
   let picHit = [],
@@ -862,7 +957,7 @@ function keypadWrite(b, p, O, W) {
       e = hit && at(hit.s);
     if (!e) return;
     dragged = true;
-    K.bar = Math.floor(e[0] / 16);
+    K.bar = Math.floor(e[0] / 16) % (O.rep || 4);
     K.pos = e[0] % 16;
     redraw();
   });
@@ -872,7 +967,7 @@ function keypadWrite(b, p, O, W) {
       return;
     }
     const r = pic.getBoundingClientRect(),
-      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4)));
+      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4))) % (O.rep || 4);
     if (k !== K.bar) {
       K.bar = k;
       K.pos = 0;
@@ -1213,9 +1308,10 @@ function keypadWrite(b, p, O, W) {
            tap itself. alongTick re-arms the line when the transport stops or PLAY IN takes over. */
         if (!K.alongSaid) {
           K.alongSaid = true;
-          sgtSay(
-            'Playing along — the keys only sound now, nothing is written. ● PLAY IN records at the playhead; stop the groove to write step by step.'
-          );
+          const along =
+            'Playing along — the keys only sound now, nothing is written. ● PLAY IN records at the playhead; stop the groove to write step by step.';
+          sgtSay(along);
+          toast(along, 'keys'); /* his row is hidden in the writer */
         }
         try {
           const st = mineLiveStep();
@@ -1229,7 +1325,8 @@ function keypadWrite(b, p, O, W) {
         /* v1.851 PLAY IN: the note lands on the step under the playhead, now, and its length is how long you hold */
         fired = true;
         ensureAudio();
-        const st = mineLiveStep();
+        const st0 = mineLiveStep(),
+          st = st0 == null ? null : st0 % kpLen(O);
         if (st == null) {
           try {
             W.play(newNote(0, i), ci());
@@ -1406,7 +1503,8 @@ function keypadWrite(b, p, O, W) {
     let lastSt = -1;
     const tick = () => {
       if (!document.body.contains(pic) || S.kpLive !== p) return;
-      const st = mineLiveStep();
+      const st0 = mineLiveStep(),
+        st = st0 == null ? null : st0 % kpLen(O);
       if (st != null && st !== lastSt) {
         lastSt = st;
         if (S.kpErase === p) {
@@ -1508,7 +1606,7 @@ function keypadWrite(b, p, O, W) {
       re();
       /* the note just typed (behind the cursor): the cursor moves to its end, so typing carries on after it */
       if (e[0] < s) {
-        const end = Math.min(63, e[0] + nl);
+        const end = Math.min(kpLen(O) - 1, e[0] + nl);
         if (Math.floor(end / 16) !== K.bar) {
           K.bar = Math.floor(end / 16);
           K.pos = end % 16;
@@ -1856,10 +1954,10 @@ function keypadWrite(b, p, O, W) {
      shorter than the sheet was — the row is the compaction that pays for it).
      On a short phone (<=700px) the slim row and its legend move under TOOLS:
      they are per-note tools, and the keys need the room (see toolsSheet). */
-  const readRow = el('div', 'kpreadrow');
-  readRow.append(read, kpLiveRef);
+  const barsRow = kpBarsRow(p, O, K, W, kpLiveRef),
+    navRow = kpNavRow(O, K, read, ch => (ch ? redraw() : kpLight()));
   const KP_SMALL = window.innerHeight <= 700;
-  b.append(pic, readRow, keys, ...(KP_SMALL ? [] : [kpleg, slimRow]), acts);
+  b.append(pic, barsRow, navRow, keys, ...(KP_SMALL ? [] : [kpleg, slimRow]), acts);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
@@ -1897,6 +1995,7 @@ function drumKeypadWrite(b, p, O, W) {
     },
     forgetPlace = () => (KP_PLACE = null), /* any edit that is not a pad placement ends the last placement action */
     re = () => {
+      kpTile(O);
       W.store();
       W.apply(O);
     },
@@ -1904,7 +2003,7 @@ function drumKeypadWrite(b, p, O, W) {
     abs = () => K.bar * 16 + K.pos;
   const advance = () => {
     if (K.pos < 15) K.pos++;
-    else if (K.bar < 3) {
+    else if (K.bar < (O.rep || 4) - 1) {
       K.bar++;
       K.pos = 0;
       redraw();
@@ -2056,6 +2155,7 @@ function drumKeypadWrite(b, p, O, W) {
     g.strokeStyle = '#e9b949';
     g.lineWidth = 1.6;
     g.strokeRect(X(K.bar * 16) + 0.8, top - 1, (w - KP_GX) / 4 - 1.6, h - top - 2);
+    kpDimRep(g, X, h, O);
   };
   /* v1.865 tap the picture to JUMP the cursor to that step (Wim: "you cannot
      get left and right on the grid" — the tap used to change only the bar and
@@ -2068,7 +2168,7 @@ function drumKeypadWrite(b, p, O, W) {
         0,
         Math.min(63, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 64))
       ),
-      bar = Math.floor(s / 16);
+      bar = Math.floor(s / 16) % (O.rep || 4);
     if (bar === K.bar && s % 16 === K.pos) return;
     const barChanged = bar !== K.bar;
     K.bar = bar;
@@ -2103,27 +2203,20 @@ function drumKeypadWrite(b, p, O, W) {
      survive; see the acts row.) The tick below walks the playhead
      through the picture while the groove plays. Phase 6: in the layer
      page now — no sheet to push under the top bar. */
-  const walk = d => {
-    disarmStack();
-    const s = abs() + d;
-    if (s < 0) return toast('First step — there is nothing before it.');
-    if (s > 63) return toast('Last step — the pattern loops from here.');
-    const barChanged = Math.floor(s / 16) !== K.bar;
-    K.bar = Math.floor(s / 16);
-    K.pos = s % 16;
-    if (barChanged) redraw();
-    else {
-      drawPic();
-      drawRead();
-    }
-  };
-  const walkL = btn('‹', () => walk(-1)),
-    walkR = btn('›', () => walk(1));
-  walkL.classList.add('kpwalk');
-  walkR.classList.add('kpwalk');
-  /* the walk buttons flank the readout that names the cursor's step */
-  const nav = el('div', 'kpnavrow');
-  nav.append(walkL, read, walkR);
+  const barsRow = kpBarsRow(p, O, K, W),
+    nav = kpNavRow(
+      O,
+      K,
+      read,
+      ch => {
+        if (ch) redraw();
+        else {
+          drawPic();
+          drawRead();
+        }
+      },
+      () => disarmStack()
+    );
   {
     let lastPlay = -2;
     const tick = () => {
@@ -2403,18 +2496,6 @@ function drumKeypadWrite(b, p, O, W) {
       re();
       drawPic();
       toast(lname[l] + ' lane cleared. UNDO goes back.');
-    }),
-    mkAct('STEP ▸', () => {
-      disarmStack();
-      if (K.bar === 3 && K.pos === 15) return toast('Last step — the pattern loops from here.');
-      K.pos = Math.floor(K.pos / 4) * 4 + 4;
-      if (K.pos >= 16) {
-        if (K.bar < 3) {
-          K.bar++;
-          K.pos = 0;
-        } else K.pos = 15;
-      }
-      redraw();
     })
   );
   /* Phase 6: no foot row of its own — UNDO · TOOLS · KNOBS are on the bottom bar,
@@ -2499,7 +2580,7 @@ function drumKeypadWrite(b, p, O, W) {
     });
     gb.classList.add('kpgridbtn');
     jobs.append(gb);
-    b.append(pic, nav, jobs, keys, ...(window.innerHeight <= 700 ? [] : [everyRow]), acts);
+    b.append(pic, barsRow, nav, jobs, keys, ...(window.innerHeight <= 700 ? [] : [everyRow]), acts);
     kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
     requestAnimationFrame(drawPic);
     drawRead();
@@ -2601,6 +2682,7 @@ function drumKeypadWrite(b, p, O, W) {
     grid.append(r);
   });
   gridPlay = ps => {
+    if (ps >= 0) ps %= kpLen(O);
     /* FOLLOW: while the groove plays and no bar is looped, the grid shows the bar that is playing */
     if (ps >= 0 && S.barLoop == null && Math.floor(ps / 16) !== K.bar) {
       K.bar = Math.floor(ps / 16);
@@ -2615,7 +2697,7 @@ function drumKeypadWrite(b, p, O, W) {
   /* the bar row: ‹ BAR n · chord › (the strip above picks a bar too) */
   const goBar = d => {
     const nb = K.bar + d;
-    if (nb < 0 || nb > 3) return toast(nb < 0 ? 'Bar 1 is the first bar.' : 'Bar 4 is the last — the pattern loops from here.');
+    if (nb < 0 || nb >= (O.rep || 4)) return toast(nb < 0 ? 'Bar 1 is the first bar.' : 'That is the last bar — the pattern loops from here.');
     K.bar = nb;
     K.pos = 0;
     pinBar();
@@ -2670,7 +2752,7 @@ function drumKeypadWrite(b, p, O, W) {
       ev.stopImmediatePropagation();
       const r = pic.getBoundingClientRect(),
         k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 4)));
-      K.bar = k;
+      K.bar = k % (O.rep || 4);
       K.pos = 0;
       pinBar();
       drawGrid();
@@ -2754,6 +2836,7 @@ function strokeKeypadWrite(b, p, O, W) {
       if (U.length > 40) U.shift();
     },
     re = () => {
+      kpTile(O);
       W.store();
       W.apply(O);
     },
@@ -2762,7 +2845,7 @@ function strokeKeypadWrite(b, p, O, W) {
     at = s => O.ev.find(e => e[0] === s);
   const advance = () => {
     if (K.pos < 15) K.pos++;
-    else if (K.bar < 3) {
+    else if (K.bar < (O.rep || 4) - 1) {
       K.bar++;
       K.pos = 0;
       redraw();
@@ -2828,10 +2911,11 @@ function strokeKeypadWrite(b, p, O, W) {
     g.strokeStyle = '#e9b949';
     g.lineWidth = 1.6;
     g.strokeRect(X(K.bar * 16) + 0.8, top - 1, (w - KP_GX) / 4 - 1.6, h - top - 2);
+    kpDimRep(g, X, h, O);
   };
   pic.addEventListener('click', ev => {
     const r = pic.getBoundingClientRect(),
-      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 4)));
+      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 4))) % (O.rep || 4);
     if (k !== K.bar) {
       K.bar = k;
       K.pos = 0;
@@ -2999,8 +3083,7 @@ function strokeKeypadWrite(b, p, O, W) {
       }
       redraw();
     }),
-    mkAct('— REST', () => advance()),
-    mkAct('✕ STEP', () => {
+    mkAct('CLEAR STEP', () => {
       const e = at(abs());
       if (e) {
         snap();
@@ -3008,16 +3091,6 @@ function strokeKeypadWrite(b, p, O, W) {
         re();
         drawPic();
       }
-    }),
-    mkAct('STEP ▸', () => {
-      K.pos = Math.floor(K.pos / 4) * 4 + 4;
-      if (K.pos >= 16) {
-        if (K.bar < 3) {
-          K.bar++;
-          K.pos = 0;
-        } else K.pos = 15;
-      }
-      redraw();
     })
   );
   /* Phase 6: no foot row of its own — UNDO · TOOLS · KNOBS are on the bottom bar,
@@ -3069,7 +3142,14 @@ function strokeKeypadWrite(b, p, O, W) {
       ),
     done: () => kpDone(p, O)
   };
-  b.append(pic, read, jobs, tools, keys, acts);
+  const navRow = kpNavRow(O, K, read, ch => {
+    if (ch) redraw();
+    else {
+      drawPic();
+      drawRead();
+    }
+  });
+  b.append(pic, kpBarsRow(p, O, K, W), navRow, jobs, tools, keys, acts);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
@@ -3170,6 +3250,7 @@ function chordKeypadWrite(b, p, O, W) {
       if (U.length > 40) U.shift();
     },
     re = () => {
+      kpTile(O);
       W.store();
       W.apply(O);
     },
@@ -3178,7 +3259,7 @@ function chordKeypadWrite(b, p, O, W) {
     at = s => O.ev.find(e => e[0] === s);
   const advance = () => {
     if (K.pos < 15) K.pos++;
-    else if (K.bar < 3) {
+    else if (K.bar < (O.rep || 4) - 1) {
       K.bar++;
       K.pos = 0;
       redraw();
@@ -3219,7 +3300,8 @@ function chordKeypadWrite(b, p, O, W) {
   const drawPic = () => {
     const dpr = window.devicePixelRatio || 1,
       w = pic.clientWidth || 358,
-      h = kpPicH(150);
+      h = kpPicH(150) + (pic._grow || 0);
+    pic.style.height = h + 'px';
     if (pic.width !== w * dpr) {
       pic.width = w * dpr;
       pic.height = h * dpr;
@@ -3280,10 +3362,11 @@ function chordKeypadWrite(b, p, O, W) {
     g.strokeStyle = '#e9b949';
     g.lineWidth = 1.6;
     g.strokeRect(X(K.bar * 16) + 0.8, top - 1, w / 4 - 1.6, bot - top + 2);
+    kpDimRep(g, X, h, O);
   };
   pic.addEventListener('click', ev => {
     const r = pic.getBoundingClientRect(),
-      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4)));
+      k = Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * 4))) % (O.rep || 4);
     if (k !== K.bar) {
       K.bar = k;
       K.pos = 0;
@@ -3454,7 +3537,6 @@ function chordKeypadWrite(b, p, O, W) {
       }
       redraw();
     }),
-    mkAct('— REST', () => advance()),
     mkAct('▸ HOLD', () => {
       const s = abs(),
         e = O.ev.find(x => x[0] < s && x[0] + (x[2] || 1) === s);
@@ -3466,16 +3548,6 @@ function chordKeypadWrite(b, p, O, W) {
         drawPic();
       }
       advance();
-    }),
-    mkAct('STEP ▸', () => {
-      K.pos = Math.floor(K.pos / 4) * 4 + 4;
-      if (K.pos >= 16) {
-        if (K.bar < 3) {
-          K.bar++;
-          K.pos = 0;
-        } else K.pos = 15;
-      }
-      redraw();
     })
   );
   /* Phase 6: no foot row of its own — UNDO · TOOLS · KNOBS are on the bottom bar,
@@ -3536,7 +3608,14 @@ function chordKeypadWrite(b, p, O, W) {
       ),
     done: () => kpDone(p, O)
   };
-  b.append(pic, read, jobs, tools, keys, acts);
+  const navRow = kpNavRow(O, K, read, ch => {
+    if (ch) redraw();
+    else {
+      drawPic();
+      drawRead();
+    }
+  });
+  b.append(pic, kpBarsRow(p, O, K, W), navRow, jobs, tools, keys, acts);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   drawRead();

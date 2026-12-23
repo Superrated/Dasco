@@ -404,7 +404,7 @@ async def writer_keys_all_visible(b, url):
         pg = await page(b, url, vw, vh)
         r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),bad=[];ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
           for(const q of ['drums','bass','keys','chank','lead','hstr']){goStep(WALK.indexOf(q));S.wTweak=true;refreshWalk();
-            for(let k=0;k<30&&!document.querySelector('.minepage .kpkeys');k++){if(k%5===0)document.querySelector('#wedit').click();await w(100)}
+            const E=()=>document.querySelector('#wedit'),rdy=()=>E().getBoundingClientRect().height>1&&!E().disabled&&/WRITE/.test(E().textContent);for(let k=0;k<30&&!rdy();k++)await w(100);E().click();for(let k=0;k<40&&!document.querySelector('.minepage .kpkeys');k++)await w(100);
             const m=document.querySelector('.minepage');if(!m||!m.querySelector('.kpkeys')){bad.push(q+': no writer');continue}await w(150);
             const B=document.querySelector('#wknobs').getBoundingClientRect().bottom;
             [...m.querySelectorAll('button')].forEach(x=>{const r=x.getBoundingClientRect();if(r.height>1&&r.bottom>B+1)bad.push(q+': '+x.textContent.trim())});
@@ -412,6 +412,41 @@ async def writer_keys_all_visible(b, url):
           return bad}''')
         check(not r, f"{vw}x{vh}: writer keys under the bottom bar: {r}")
         await pg.close()
+
+@test
+async def writers_share_bars_and_arrows(b, url):
+    """Wim, 2026-12-23: "make sure there is a left and right button in every writer, and they are consistent" and "an easy way to
+    switch pattern length between 1 2 and 4 bars". Every writer: one row on top, no Sgt. Groove row, BARS 1 2 4, then ‹ readout ›.
+    A short pattern repeats bar 1 (2) over all four bars after every edit, the cursor loops inside it, 4 brings the old bars back,
+    the length survives the full grid and saving."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out={};ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';refresh();
+      const vis=x=>x&&x.getBoundingClientRect().height>1,Q=q=>document.querySelector('.minepage '+q),bars=n=>[...document.querySelectorAll('.kpbars button')].find(x=>x.textContent===String(n)),rows=O=>O.rows?Object.values(O.rows):[O.ev],
+        steps=O=>rows(O).map(a=>a.map(e=>e[0]).sort((x,y)=>x-y).join()).join('|'),rep=(O,n)=>rows(O).every(a=>{const L=n*16,own=a.filter(e=>e[0]<L).map(e=>e[0]);return a.length===own.length*(4/n)&&own.every(s=>{for(let k=0;k<64;k+=L)if(!a.some(e=>e[0]===s+k))return false;return true})});
+      for(const q of ['drums','bass','keys','chank','perc','lead','hstr']){const o=out[q]={};goStep(WALK.indexOf(q));S.wTweak=true;refreshWalk();
+        const E=()=>document.querySelector('#wedit'),rdy=()=>E().getBoundingClientRect().height>1&&!E().disabled&&/WRITE/.test(E().textContent);for(let k=0;k<30&&!rdy();k++)await w(100);o.write=rdy();E().click();for(let k=0;k<40&&!Q('.kpkeys');k++)await w(100);
+        stop();mineSheet(q,'write');await w(80);const O=()=>MINE_W[q].get();
+        if(!mineNotes(O())){Q('.kpkeys button').click();await w(60)}
+        o.sgt=vis(document.querySelector('#wsgtrow'));o.head=document.querySelectorAll('.kwhead .ktabs button').length+':'+vis([...document.querySelectorAll('.kwhead>button')].pop());
+        const nv=Q('.kpnavrow');o.nav=[nv.firstElementChild.textContent,nv.lastElementChild.textContent,Math.round(nv.firstElementChild.getBoundingClientRect().width),Math.round(nv.lastElementChild.getBoundingClientRect().width)].join();
+        o.order=[...document.querySelectorAll('.minepage>*')].map(x=>x.classList[0]).slice(0,4).join();
+        const four=steps(O());bars(1).click();await w(80);o.one=rep(O(),1);o.on1=bars(1).classList.contains('on');
+        S.kp.bar=0;S.kp.pos=0;mineSheet(q,'write');await w(40);Q('.kpnavrow').firstElementChild.click();await w(40);o.wrap=S.kp.bar*16+S.kp.pos;Q('.kpnavrow').lastElementChild.click();await w(40);o.back=S.kp.bar*16+S.kp.pos;
+        const e0=rows(O())[0].length;S.kp.pos=7;mineSheet(q,'write');await w(40);Q('.kpkeys button').click();await w(60);o.edit=rep(O(),1);document.querySelector('#wundo').click();await w(60);
+        bars(4).click();await w(80);o.four=steps(O())===four;bars(2).click();await w(80);o.two=rep(O(),2);
+        o.saved=(q==='lead'?localStorage.getItem(MINE_KEY):localStorage.getItem(MINE2_KEY)).includes('"rep":2');
+        if(q!=='keys'&&q!=='drums'&&q!=='perc'){S.kpGrid=1;mineSheet(q,'write');await w(60);S.kpGrid=0;mineSheet(q,'write');await w(60);o.grid=bars(2)&&bars(2).classList.contains('on')&&rep(O(),2)}else o.grid=true;
+        document.querySelector('#wedit').click();for(let k=0;k<20&&Q('.kpkeys');k++)await w(100)}
+      return out}''')
+    for q, x in r.items():
+        check(x['write'], f"{q}: WRITE is live on the tweak page: {x}")
+        check(not x['sgt'] and x['head'] == '3:true', f"{q}: one row on top: {x}")
+        check(x['nav'] == '‹,›,60,60' and x['order'] == 'khead,kppic,kpbars,kpnavrow', f"{q}: the same rows in the same place: {x}")
+        check(x['one'] and x['on1'] and x['edit'] and x['two'], f"{q}: a short pattern repeats: {x}")
+        check(x['wrap'] == 15 and x['back'] == 0, f"{q}: the cursor loops inside one bar: {x}")
+        check(x['four'], f"{q}: 4 brings the old bars back: {x}")
+        check(x['saved'] and x['grid'], f"{q}: the length is saved and survives the grid: {x}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
 async def the_note_picture_has_room(b, url):
@@ -6039,7 +6074,7 @@ async def drum_editor_transport_and_jump(b, url):
     }''')
     check(r4['kitSteppers'] == 0 and r4['kitBtns'] == 1 and r4['soloChip'], f"the kit row is the list button alone, no steppers (plus the SOLO chip): {r4['kitSteppers']}/{r4['kitBtns']}")
     check(not r4['dice'] and not r4['magic'] and r4['vary'] == 1, f"one chance control (VARY ALL), no DICE or MAGIC in the drum writer: dice={r4['dice']} magic={r4['magic']} vary={r4['vary']}")
-    check(r4['acts'] == ['DELETE', 'CLEAR STEP', 'CLEAR LANE', 'STEP ▸'], f"the action row reads DELETE · CLEAR STEP · CLEAR LANE · STEP: {r4['acts']}")
+    check(r4['acts'] == ['DELETE', 'CLEAR STEP', 'CLEAR LANE'], f"the action row reads DELETE · CLEAR STEP · CLEAR LANE: {r4['acts']}")
     check(r4['every8'] == list(range(0, 64, 8)), f"EVERY 8 with no pad pressed stamps the kick at steps 0,8,…56: {r4['every8']}")
     check(r4['undo8'] == 0, f"one UNDO takes the whole stamp back: {r4['undo8']}")
     check(r4['every4'] == [[s, 2] for s in range(0, 64, 4)], f"EVERY 4 on the tapped kick stamps steps 0,4,…60, all accents: {r4['every4']}")
@@ -9712,7 +9747,7 @@ CORE = ['first_start_and_autosave', 'walk_all_steps', 'settings_survive_a_reload
         'phase7_fast_step_changes',
         'stage1_b_layer_roundtrip', 'abpattern_entry_and_pages', 'stage1_ceilings_enforced',
         'stage1_pair_deal_integrity', 'stage1_ghost_list_is_played_list', 'stage1_b_sections_render_like_live',
-        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'writer_keys_all_visible', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
+        'abpattern_copy_on_write', 'abpattern_undo_and_short_phone_fit', 'tweak_pages_fit_a_short_phone', 'the_note_picture_has_room', 'writer_keys_all_visible', 'writers_share_bars_and_arrows', 'bass_and_chords_have_a_real_decay', 'vocal_trim_moves_only_what_you_drag', 'hook_and_answer_sound_dials', 'call_and_answer_leaves_a_bar_of_air', 'abpattern_derivation_fences', 'abpattern_legacy_read_forward',
         'stage2_talk_fed_per_section', 'stage2_derivation_follows_the_pair', 'stage2_vocal_floor_on_b_pair',
         'shapefill_cache_never_saved',
         'stage3_top_pattern_floors_and_register', 'stage3_both_layers_fenced', 'stage3_vocal_politeness',

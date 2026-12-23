@@ -969,22 +969,12 @@ function refreshWalkNow() {
      a card pick is the change you most want back. Same parts as the tweak page (feel/sample
      have no part history); the other steps have nothing to undo */
   $('#wundo').hidden = (!T && !PL.includes(p)) || p === 'feel' || p === 'sample';
-  $('#wedit').hidden = p === 'keys' || !MINE_W[p] || !T;
+  $('#wedit').hidden = !MINE_W[p] || !T;
   $('#wedit').classList.add('big');
   /* WRITE explains itself, the way FIT used to: the destination is the point */
   /* UI audit Phase 4: the line under WRITE is gone — WRITE is clear on its own */
   $('#wedit').innerHTML = '<b>✏ WRITE</b>';
-  /* UI audit Phase 2 (2026-12-21): one bottom bar on every tweak page — on CHORDS the writer has no
-     page of its own (the progression IS the writer), so the WRITE slot stays, dimmed and dead,
-     instead of vanishing and making the bar jump between layers */
-  if (T && p === 'keys') {
-    $('#wedit').hidden = false;
-    $('#wedit').disabled = true;
-    $('#wedit').classList.add('dimslot');
-  } else {
-    $('#wedit').disabled = false;
-    $('#wedit').classList.remove('dimslot');
-  }
+  /* the chords have their keypad like everyone (2026-12-23): their WRITE is live */
   $('#wplayb').hidden = true;
   S.wPlay = false;
   $('#wtap').hidden = p !== 'drums' || T;

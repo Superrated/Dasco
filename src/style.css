@@ -8497,9 +8497,6 @@ header #modes button.on {
 }
 /* UI audit Phase 2: the dimmed WRITE slot on the chords tweak page — the bar keeps its shape,
    the button is visibly not a button */
-#wtools #wedit.dimslot {
-  opacity: 0.35;
-}
 #wtools #wedit b,
 #wtools #wloop b {
   font-size: var(--t-s);
@@ -10981,41 +10978,85 @@ body:has(#walk[data-mine]) #toast { top: auto; bottom: 64px; }
 #box.flbox .frow > .seg {
   flex: 1;
 }
-/* THE WRITER ON HIS PHONE (2026-12-23, 360x702): the short-phone rules stop at 700px high, two short of it, and the full-size rows
-   pushed DELETE, REST and LONGER under the bottom bar. Between the two sizes the head, the tabs and the picture give the room; the
-   keys keep their size. */
+/* THE WRITERS' TOP (2026-12-23, Wim: "this takes up too much space in the writers"): one row with the three doors and SOUND, no
+   Sgt. Groove row unless he asks something, his toasts at the top edge of the page so the action keys stay free */
+#walk:has(.minepage[data-tab='write']) #wsgtrow:not(:has(.wbtns)) {
+  display: none;
+}
+.minepage .kwhead {
+  gap: 5px;
+}
+.minepage .kwhead .ktabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px;
+  margin: 0;
+  gap: 2px;
+}
+.minepage .kwhead .ktabs button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.minepage .kwhead > button {
+  min-height: 48px;
+  height: 48px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.kpbars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kpbarslab {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+.kpbars button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  font-weight: 700;
+}
+.kpbars button.on {
+  color: var(--gold, #e9b949);
+  border-color: var(--gold, #e9b949);
+  background: rgba(233, 185, 73, 0.16);
+}
+.kpbars .kpliv {
+  flex: 1.8 1 0;
+}
+.minepage .kpnavrow {
+  margin: 0;
+}
+.minepage .kpnavrow .kpread {
+  min-width: 0;
+  text-align: center;
+}
+.minepage .kpnavrow .kpwalk {
+  flex: 0 0 60px !important;
+  min-height: 44px !important;
+  height: 44px;
+  font-size: 20px;
+}
+.minepage .kpacts:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, 1fr);
+}
+.minepage .kpacts:has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(2, 1fr);
+}
 @media (min-height: 641px) and (max-height: 780px) and (orientation: portrait) {
-  .minepage {
-    gap: 5px !important;
-  }
-  .minepage .khead,
-  .minepage .khead button {
-    min-height: 38px !important;
-    height: 38px;
-  }
-  .minepage .khead b {
-    font-size: 17px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .minepage .khead small {
-    display: none;
-  }
-  .minepage .ktabs {
-    min-height: 0;
-    padding: 2px;
-  }
-  .minepage .ktabs button {
-    min-height: 38px;
-    height: 38px;
-  }
-  .minepage .kplegend {
-    display: none;
-  }
-  .minepage .kppic {
-    height: 78px !important;
-    min-height: 0 !important;
-    flex: 0 1 auto;
+  .minepage .kpdrum:not(.kpchord):not(.kpstroke) .kpkey {
+    min-height: 44px !important;
   }
 }

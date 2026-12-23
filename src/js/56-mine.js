@@ -18,7 +18,8 @@ function mineStore() {
     localStorage.setItem(
       MINE_KEY,
       JSON.stringify(
-        HOOK_LIB.filter(H => H.own).map(({ n, r, d, mode, ev, snd, echo, del, bars, named, osw, auto }) => ({
+        HOOK_LIB.filter(H => H.own).map(({ n, r, d, mode, ev, snd, echo, del, bars, named, osw, auto, rep }) => ({
+          ...(rep ? { rep } : {}) /* the keypad's BARS 1 / 2 */,
           ...(auto ? { auto: 1 } : {}) /* STAYS (AUTO ⚓) is the hook's own setting: it was dropped on save before 2026-12-21 */,
           n,
           r,
@@ -363,23 +364,15 @@ function minePage(b, p) {
     can = mineCanWrite(p),
     own = mineOwn(p).filter(O => !O.del);
   MINE_BAR = null;
-  const head = el('div', 'khead'),
-    kt = el('div', 'kt');
-  const cur = S.walk.cur[p];
-  let name = cur ? dispName(cur.title) : (WLABEL[p] || p).toUpperCase();
-  if (tab === 'write' && can) {
-    const O = MINE_W[p].get();
-    if (O && O.n) name = O.n;
-  }
-  kt.append(el('b', '', name), el('small', '', '✏ MINE · ' + headSoundLine(p, cur)));
-  head.append(kt);
+  /* ONE ROW ON TOP (2026-12-23, Wim: "this takes up too much space in the writers"): the three doors and SOUND ▾ side by side;
+     the big card title and Sgt. Groove's row are gone here, the room goes to the picture and the keys */
+  b.dataset.tab = tab;
+  const head = el('div', 'khead kwhead');
   const sb = el('button', '', 'SOUND ▾');
   sb.addEventListener('click', () => {
     ensureAudio();
     sndSheet(p, false, () => mineSheet(p, S.mineTab));
   });
-  head.append(sb);
-  b.append(head);
   const T = [['lib', '📂 LOAD CARD']];
   if (can || own.length) T.push(['own', '⭐ MY CARDS' + (own.length ? ' · ' + own.length : '')]);
   if (can) T.push(['write', '✏ WRITE']);
@@ -396,8 +389,10 @@ function minePage(b, p) {
       });
       tabs.append(x);
     });
-    b.append(tabs);
+    head.append(tabs);
   }
+  head.append(sb);
+  b.append(head);
   if (tab !== 'write') {
     laneMuteClear(); /* the drum / perc writer's lane mutes end when you leave the write tab */
     if (S.mineWriting) mineWritingEnd();
@@ -2136,6 +2131,15 @@ function mineWrite(b, p) {
         })
       )
     );
+  if (O.rep) {
+    /* the grid works on the short pattern itself (O.bars), the keypad on four bars written out (O.rep) */
+    const cut = a => a.filter(e => e[0] < O.rep * 16);
+    if (O.ev) O.ev = cut(O.ev);
+    if (O.rows) Object.keys(O.rows).forEach(k => (O.rows[k] = cut(O.rows[k])));
+    O.bars = O.rep;
+    delete O.rep;
+    KP_GRIDREP = O;
+  }
   const rows = W.rows,
     lanes = rows ? rows.map(x => x[0]) : null;
   let rw = null;
@@ -2783,6 +2787,7 @@ function mineWrite(b, p) {
           'BARS ' + NB,
           () => {
             snap();
+            KP_GRIDREP = O; /* the keypad keeps the length you set here */
             O.bars = NB === 4 ? 2 : NB === 2 ? 1 : 4;
             if (O.bars === 4) delete O.bars;
             S.mineStep = null;
