@@ -1,12 +1,12 @@
-# Handoff for the next agent (2026-12-23, beta v2.083, main v2.066)
+# Handoff for the next agent (2026-12-23, beta v2.084, main v2.066)
 
 Read in this order: `CLAUDE.md`, this file, `docs/HANDOFF.md`. Everything is pushed; no half-finished work, no open branches.
 The app is called **Groove** on screen (repo: Dasco).
 
 ## State
 
-- **beta v2.083 is live** at /beta/. CI on it: core green, 29 known reds in the full suite (list below), harness 150/150, scorecard +0.0.
-- **main is v2.066.** v2.067 to v2.083 wait on beta; Wim judged them mostly from screenshots in the chat, so ask what he
+- **beta v2.084 is live** at /beta/. CI on it: core green, 29 known reds in the full suite (list below), harness 150/150, scorecard +0.0.
+- **main is v2.066.** v2.067 to v2.084 wait on beta; Wim judged them mostly from screenshots in the chat, so ask what he
   has tried on the phone itself. A main publish is a separate, full check
   (CLAUDE.md) and his call: ask.
 
@@ -16,7 +16,7 @@ The app is called **Groove** on screen (repo: Dasco).
    v2.080 did pop-ups (all at the bottom; DONE / CLOSE / CANCEL rule in `sheet()`, 70-sheets.js), long mixer sliders, and the MINE library
    (cards were unreachable behind its arrows). v2.082: THE CARDS (short lines `cardSay`, 46a-cards.js; all 11 steps in view, BAND button gone, LAYERS opens from the big face)
    and the band's drawings restored (`tools/band-art/restore.py`: the background removal had eaten the black; nothing is redrawn, and the rule
-   "never code-drawn" in band-batch-b.md stands). v2.082: the portraits now come out of the full-body stage figures (`tools/band-art/portraits.py`, after restore.py). v2.083: the stage in two tidy rows (`STAGE_LAYOUT`, 05-band.js). Next screen: the tweak page. Then screen by screen; lowest scores left: tile editor (six tabs, texts cut with "…"),
+   "never code-drawn" in band-batch-b.md stands). v2.082: the portraits now come out of the full-body stage figures (`tools/band-art/portraits.py`, after restore.py). v2.084: the four step icons (`tools/band-art/icons.py`) and a looser stage (`STAGE_LAYOUT`, 05-band.js). Next screen: the tweak page. Then screen by screen; lowest scores left: tile editor (six tabs, texts cut with "…"),
    small text (about 70% of a tweak page is under 12px), SAMPLE IT half empty, HUM's five buttons in a row.
 
 1. **The old failing tests.** He chose this ("1") on 22 Dec, and it kept getting pushed back by screen work. The list and first guesses are below.
