@@ -16,3 +16,5 @@ Not yet heard: bass character, hook run, three voice run, fall, small move at ba
 
 From here every test has a vocal (Wim's rule): MTG singing-female.wav (sms-tools-materials, CC BY 4.0, Freesound), new notes and timing, vox.py.
 2  Bass character, FRENCH modern, ROUND bass. More 250-1,000 Hz (+3 to +5 dB there) / as it is: AS IT IS. "Vocal decent. A tad too low volume" (was -4.5 dB).
+3  Hook run (SHOW hookrun), LIVE philly. With / without: WITH, "between exciting and cheesy". "We will need a more soulful singer".
+4  Three voice run (SHOW harm), FRENCH modern, new singer (private repo). With / without: WITH ("B definitely good").
