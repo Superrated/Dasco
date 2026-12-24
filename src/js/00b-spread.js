@@ -36,7 +36,8 @@ const SPREAD = {
       octave down that made two octaves: CELLO ANSWER, groove #5). false = no lift */,
     width: 0 /* STRINGS LOWER: the voicing stays as it was (0.34 opened it and put notes under C4); 0.34 = stage D's open chords */,
     home: {} /* a card's home by name, only read when the roll cannot be measured (then CARD ROOM's table, then homeDefault) */,
-    homeDefault: 79
+    homeDefault: null /* not measured, not in a table: leave it where it is. It was 79, over every gate: COUNTERS THE HOOK (the roll cannot draw its
+      notes) was always pulled down, from B4 to B3, under the floor and into the guitar and the chords. Wim, blind, 2026-12-24: "in a hearable but on the background, in b in front" */
   },
   bass: { on: true, low: 29 /* the lowest key note (F1); 31 = as before */ }
 };

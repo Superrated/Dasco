@@ -25,7 +25,7 @@ Shared, so small edits and pull first: `00-core.js`, `44f-entries.js`, `tests/ru
 
 SOUND
 - [x] Automatic balance per groove: NOT BUILT. With a singer (2026-12-24, `docs/listening/chat-2026-12-24-boring.txt`) it lost two blind pairs of three, but in the last one Wim did not notice the strings on EITHER side: level is not what is wrong.
-- [ ] Strings that can be heard: they hide in the hook's and chords' range (200-500 Hz), not too quiet. **Side chat is on it (2026-12-24): leave it.**
+- [x] Strings that can be heard: COUNTERS THE HOOK (the string card in 5 of 23 dealt grooves) was always pulled an octave down, into the guitar and chords, because its home could not be measured (`homeDefault`, 00b-spread.js). Fixed; Wim heard it blind with a singer. Other cards that hide (WRITES ITS OWN ANSWER: rare and low) are not touched.
 - [x] Runs (`50r-showtime.js`, `SHOW_OUT`): all four judged blind with a singer. In: relay, harm (three voices), hookrun (half as often). Out: fall, small. Wild piano and wild organ are chosen.
 - [ ] ONE-CHORD TRANCE on a bright piano rings one chord for 8 bars.
 - [x] LFO (`46j-lfo.js`, 2026-12-24): ten ready-made moves (`LFO_MOVES`), volume / decay / echo / space next to the filter, 1/16 to 4 bars with triplets, one AMOUNT slider, a tremolo that comes in late on held notes, grows from verse to PEAK (`LFO_GROW`). Wim's ear is welcome on each move.

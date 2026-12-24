@@ -31,3 +31,5 @@ drums): percussion -10.6 (-17..-4), bass -2.1, guitar -10.8, chords -6.8, hook -
 Then: "the strings were not noticeable in both cases". So pair 9 says nothing about the strings. Measured (band by band against the rest of the mix, share of
 what they play that sticks out): that groove 0.27 with her in, strings playing 18 % of the time; high strings with their own range (OB-X, HELD OCTAVES) 0.93.
 Not built; next: strings an octave up out of the hook's range.
+10 Strings, LIVE, SOFT STRINGS, COUNTERS THE HOOK. As it is / an octave up and +3 dB: "in a they are hearable but on the background, in b in front. Maybe a little too"
+   (b = the octave up). Built: the octave (it was a fault: STRINGS LOWER guessed the card's height), not the +3 dB.

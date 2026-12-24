@@ -22,4 +22,13 @@ export function register(t) {
     for (const [rm, sp, v] of r.cap) assert.ok(v >= -1, `CARD ROOM ${rm} + spread ${sp}: never more than one octave down (${v})`);
     assert.deepEqual([r.floor, r.lanes, r.width], [60, true, 0], 'C4 floor, lane lifts kept, voicing unchanged');
   });
+  t.test('strlow_leaves_a_card_it_cannot_measure', async () => {
+    const app = await loadWholeApp();
+    const r = J(
+      app,
+      `(()=>{const P=S.players.hstr=S.players.hstr||{};S.world='live';P.spec={fromHook:'counter'};P.pat=Array(64).fill(null);P.pat[0]={t:'cm',strong:true,clear:1};
+        const roll=rollNotes('hstr').length;return JSON.stringify({roll,oct:spreadStrOct()})})()`
+    );
+    assert.deepEqual(r, { roll: 0, oct: 0 }, 'the counter melody already sits in the middle: no octave down on a guess');
+  });
 }
