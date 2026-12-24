@@ -12403,7 +12403,6 @@ body:has(#walk[data-mine]) #toast { top: calc(env(safe-area-inset-top, 0px) + 14
   visibility: hidden;
 }
 
-<<<<<<< HEAD
 /* v2.141 every step has its name under its drawing (it was only the current one) */
 #wsteps .wstep .wslab,
 #wsteps .wstep.on .wslab,
@@ -12461,8 +12460,7 @@ body:has(#walk[data-mine]) #toast { top: calc(env(safe-area-inset-top, 0px) + 14
 .mp3row {
   gap: 8px;
 }
-=======
-/* v2.141 the VOCALS page: your vocals, one way to add, two quiet extras (voxPage) */
+/* v2.143 the VOCALS page: your vocals, one way to add, two quiet extras (voxPage) */
 #wcards.voxpage {
   display: flex !important;
   flex-direction: column;
@@ -12676,4 +12674,3 @@ body:has(#walk[data-mine]) #toast { top: calc(env(safe-area-inset-top, 0px) + 14
     height: 200px;
   }
 }
->>>>>>> 95a1a4e (The VOCALS page rebuilt in three calm zones; suggested words off by default, marks always on)

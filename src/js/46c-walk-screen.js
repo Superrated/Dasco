@@ -586,7 +586,7 @@ function stylePrev(c) {
   return box;
 }
 /* v1.724 vocal cards show a voice: bars like a sung line, in the vocals colour */
-/* the VOCALS page (v2.141, Wim: "the first page is a mess"): seven equal boxes that moved when a vocal came in. Now three zones that
+/* the VOCALS page (v2.143, Wim: "the first page is a mess"): seven equal boxes that moved when a vocal came in. Now three zones that
    never change places: YOUR VOCALS on top (one row each: play, name, wave, EDIT), then the ways to ADD one, SING first, then the
    two extras as quiet chips. NO VOCALS · SKIP went (NEXT does the same); WORDS went to where you sing */
 function voxPage(box) {

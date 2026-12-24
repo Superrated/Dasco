@@ -1544,7 +1544,7 @@ async def vocal_takes_land_where_you_sang(b, url):
 
 @test
 async def vocal_page_and_words_switch(b, url):
-    """v2.141 (Wim: "the first page is a mess", lyrics optional): the VOCALS page keeps its zones and fits with 0 to 4 vocals on a short
+    """v2.143 (Wim: "the first page is a mess", lyrics optional): the VOCALS page keeps its zones and fits with 0 to 4 vocals on a short
     phone; suggested words are off until asked for and remembered; without words a take still gets its marks and a rest is no
     "empty bar"; your own words always show."""
     pg = await page(b, url, 360, 640)

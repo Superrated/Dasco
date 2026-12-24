@@ -1221,7 +1221,7 @@ function boothGateSheet() {
     cv.height = 150;
     mid.append(cv);
     BOOTH.el.gateCv = cv;
-    /* v2.141 what will happen, in three steps, where a big hole used to be */
+    /* v2.143 what will happen, in three steps, where a big hole used to be */
     if (!BOOTH.gateTiles && st !== 'running' && !BOOTH.rangeRun && st !== 'blocked') {
       const ol = el('ol', 'vpsteps');
       ['Headphones on', 'Tap CHECK, stay quiet', 'Sing!'].forEach(t => ol.append(el('li', '', t)));
@@ -1240,7 +1240,7 @@ function boothGateSheet() {
       cur = BOOTH.devices.find(d => d.label === lab) || BOOTH.devices.find(d => !boothIsBtMic(d)) || BOOTH.devices[0];
     }
     const micRow = btn('🎙 ' + (cur ? boothMicName(cur) : 'PHONE MIC') + ' ▾', () => boothMicSheet());
-    /* v2.141 the same places in every state: the one gold button, then MIC and MY RANGE, then the ways out */
+    /* v2.143 the same places in every state: the one gold button, then MIC and MY RANGE, then the ways out */
     const again = st === 'pass' ? btn('↻ CHECK AGAIN', () => boothRunCheck()) : null;
     wrap.append(
       row(
@@ -1388,7 +1388,7 @@ function boothApplyGuide() {
     quiet(e);
   }
 }
-/* v2.141 suggested words are off until you ask for them (Wim), and the choice is remembered. The WORDS button used to be FREE PASS:
+/* v2.143 suggested words are off until you ask for them (Wim), and the choice is remembered. The WORDS button used to be FREE PASS:
    it also switched off the timing and key marks. Words you typed yourself always show */
 function boothWordsPref() {
   try {
