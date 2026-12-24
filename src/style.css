@@ -13264,3 +13264,35 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 #wknobs .kswing > b:first-child { flex: 1; font-size: 13px; letter-spacing: .03em; }
 #wknobs .kswing button { flex: 0 0 56px; min-height: 44px; font-size: 20px; background: var(--quiet); border: 1px solid var(--hair); border-radius: 10px; }
 #wknobs .kswing .kpval { flex: 0 0 76px; text-align: center; color: var(--gold); font-size: 14px; }
+
+/* SAMPLE: the other sources under the crates. They were dimmed like something switched off; RADIO is the one to find (Wim, 2026-12-24) */
+#wknobs .orow .srcsay {
+  opacity: 1;
+  color: var(--cream, #f3e6d0);
+  border-color: rgba(243, 230, 208, 0.34);
+}
+#wknobs .orow .srcsay small {
+  opacity: 0.85;
+}
+#wknobs .orow .kradio {
+  flex: 1.45 1 0 !important;
+  border: 2px solid var(--gold, #ecb94b) !important;
+  background: rgba(236, 185, 75, 0.2) !important;
+  color: var(--gold, #ecb94b) !important;
+}
+#wknobs .orow .kradio b {
+  font-size: 1.2em;
+}
+#wknobs .orow .kradio small {
+  color: var(--cream, #f3e6d0);
+}
+#wknobs .orow .onair {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #e8472f;
+  box-shadow: 0 0 6px #e8472f;
+  vertical-align: 0.06em;
+}

@@ -105,6 +105,13 @@ function smpTop(p) {
       b.append(el('b', '', t), el('small', '', say));
       return b;
     };
+    /* the way to the live radio stands out (Wim, 2026-12-24: "make this button more visible"): gold, wider, a red on-air dot */
+    const radioB = () => {
+      const b = other('radio', 'RADIO', 'live now');
+      b.classList.add('kradio');
+      b.querySelector('b').prepend(el('i', 'onair', ''));
+      return b;
+    };
     if (pk === 'rec') {
       const big = act('', digGo, 'kgo kbig kdig' + (SMP ? '' : ' nosmp'));
       big.append(
@@ -152,7 +159,7 @@ function smpTop(p) {
     R.push(
       rowOf(
         'optrow orow',
-        pk === 'radio' ? other('rec', '💿 DIG', 'old records') : other('radio', 'RADIO', 'live now'),
+        pk === 'radio' ? other('rec', '💿 DIG', 'old records') : radioB(),
         other('song', 'RESAMPLE', 'your band'),
         other('file', 'FILE', 'your phone'),
         other('lib', 'MY LOOPS', 'kept')
