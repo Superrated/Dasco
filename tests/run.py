@@ -3445,7 +3445,7 @@ async def showtime_moves_and_wild(b, url):
 
 @test
 async def song_contrast(b, url):
-    """CONTRAST IN A SONG (roadmap phase 1, 30c-contrast.js): the verse is stamped small and its guitar joins halfway, only the LAST peak is big and the ones before
+    """CONTRAST IN A SONG (roadmap phase 1, 30c-contrast.js): the verse is stamped a little smaller, only the LAST peak is big and the ones before
     it are held back, a tile you set yourself wins, and at a phrase end in a song one owner plays: the drummer under a fill or the band hit."""
     pg = await page(b, url)
     r = await pg.evaluate("""async()=>{const o={};ensureAudio();revDeal(6121,PACK_BY['philly']);stop();enterTrack();setPack('philly');S.tileSet=null;S.form='radio';const so=SONG_FORMS.radio,pk=curPack();if(pk)pk.map=null;SONG_FORMS.radio=[2,4,6,5,6];
@@ -3454,7 +3454,7 @@ async def song_contrast(b, url):
       o.vel=[contrastVel({vsm:1}),contrastVel({}),contrastVel({held:1}),contrastVel({big:1})];VSMALL_OFF=LASTPEAK_OFF=true;SONG_FORMS.radio=so;
       const X=(i,m)=>({track:true,bar:i,bs:0,b:{i,parts:['drums','bass'],...m},on:()=>true});o.own=[pownOwner(X(3,{})),(POWN.key='',pownOwner(X(7,{tomFill:true}))),pownLive(X(3,{}))];o.hit=[pownBandHit(X(3,{})),pownBandHit(X(7,{})),pownBandHit(X(3,{tomFill:true}))];return o}""")
     check(all('1' not in w[:3] for P in r['off'] for w in P.split()), f"off = the plan as before: {r['off']}")
-    check(all(v == 1 for v, g in r['verse']) and not any(g for v, g in r['verse'][:4]) and any(g for v, g in r['verse'][4:]), f"a small verse, the guitar joins halfway: {r['verse']}")
+    check(all(v == 0.5 for v, g in r['verse']), f"a smaller verse, in between (Wim): {r['verse']}")
     check('1' not in ''.join(w[:3] for w in r['hook'].split()), f"the hook is untouched: {r['hook']}")
     check(all(p == [0, 1] for p in r['p1']) and all(p == [1, 0] for p in r['p2']), f"only the last PEAK is big: {r['p1'][0]} {r['p2'][0]}")
     check(r['vel'][0] < r['vel'][2] < r['vel'][1] < r['vel'][3], f"verse < held peak < hook < last peak: {r['vel']}")
@@ -7880,7 +7880,7 @@ async def wrongness_hooktrue_arch(b, url):
               [120, 70], [122, 65]]
     pg = await page(b, url)
     # the listening sheet replays its older items on the old OVER CHORDS modes; the golden is the hook as the app ships it (2026-12-23)
-    new = await pg.evaluate(WR_FLOW_JS, {'id': 'hooktrue-arch', 'side': 0, 'parts': ['lead'], 'set': "RIDES_OLD=false;dropCache('lead')"})
+    new = await pg.evaluate(WR_FLOW_JS, {'id': 'hooktrue-arch', 'side': 0, 'parts': ['lead'], 'set': "RIDES_OLD=false;SHOW_OFF=true;dropCache('lead')"})
     check(new['__hookN'] == 'ARCH MOTIF', f"item pins ARCH MOTIF: {new['__hookN']}")
     check(new['lead'] == golden, f"played hook == the scored golden: {new['lead']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')

@@ -2,13 +2,13 @@
    Measured on six exported songs: verse and hook sat about 1 dB apart, and the last PEAK was exactly as loud and as full as the first. Two stamps on
    the plan, so the tiles and the player read the same thing; the player's side is contrastBar / contrastStep below. No written note changes.
 
-   A SMALLER VERSE (b.vsm, 0..1): VERSE waits with the guitar until halfway, the closed hats step back, the open hats go, the bass sits behind a soft
-     filter that opens in the last bar, so the hook block feels like an arrival. VERSE B has half of it and keeps its guitar.
+   A SMALLER VERSE (b.vsm, 0..1): the band and the hats step back, the bass sits behind a soft filter that opens in the last bar, so the hook block
+     feels like an arrival. VERSE B has half of it.
    THE LAST PEAK (b.big): only the last PEAK of a song that has more than one. A second clap on the backbeat, a tambourine on the offbeats, the hook
      wider, and one high string note over every two bars. None of these is heard before it.
 
    User tile edits still win (blkApply runs after contrastPlan). Flags for the blind tests in the chat. */
-let VSMALL_OFF = true,
+let VSMALL_OFF = false,
   LASTPEAK_OFF = true;
 function lastPeak(k, v) {
   if (k !== 6 || !v) return false;
@@ -19,9 +19,7 @@ function contrastPlan(P, k, v) {
   if (!VSMALL_OFF && (k === 2 || k === 3))
     P.forEach(b => {
       if (b.hush || b.solo || b.bandStop) return;
-      b.vsm = k === 2 ? 1 : 0.5;
-      /* the guitar joins halfway, unless the bar would be left with too few players */
-      if (k === 2 && b.i < 4 && b.parts.includes('chank') && b.parts.length >= 4 && !P[0].solo) b.parts = b.parts.filter(p => p !== 'chank');
+      b.vsm = k === 2 ? 0.5 : 0.25; /* Wim, blind: "In between a and b would be best" (b = 1, and the guitar out until halfway) */
     });
   /* the last PEAK is big; the ones before it are held back a little (b.held), so there is room above them */
   if (!LASTPEAK_OFF && k === 6) {
@@ -30,7 +28,7 @@ function contrastPlan(P, k, v) {
     P.forEach(b => (last ? (b.big = 1) : more && (b.held = 1)));
   }
 }
-/* the band's level in this bar (lvlVel, 50c-synergy.js: the drums and the band follow it): -3.5 dB in VERSE, -1 dB in a PEAK that is not the last */
+/* the band's level in this bar (lvlVel, 50c-synergy.js: the drums and the band follow it): -1.6 dB in VERSE, -1 dB in a PEAK that is not the last */
 const contrastVel = b => (!b ? 1 : b.vsm ? 1 - 0.33 * b.vsm : b.held ? 0.88 : b.big ? 1.05 : 1);
 /* how much of a hat is left in this bar */
 const vsmHat = (b, open) => (b && b.vsm ? 1 - (open ? 0.75 : 0.4) * b.vsm : 1);
