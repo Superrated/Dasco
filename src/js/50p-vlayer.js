@@ -1121,6 +1121,7 @@ function pbPanelDraw() {
   const r = row(
     btn('✎ EDIT PATTERN B', () => {
       $('#toast').classList.remove('show'); /* the birth line would sit over the cards */
+      songLeave();
       if (pbEnter('B')) {
         S.mode = 'walk';
         goStep(WALK.indexOf('lead'));
@@ -1167,6 +1168,7 @@ function pbDrawBar() {
      hstr writer +95px at 390x844 in the seeded UI audit) */
   const show = PB_CTX === 'B' && S.mode === 'walk' && !S.mineMode;
   box.hidden = !show;
+  $('#walk').classList.toggle('patb', PB_CTX === 'B');
   if (!show) return;
   box.textContent = '';
   box.style.setProperty('--c', (p && COL[p]) || '#e9b949');
@@ -1184,10 +1186,7 @@ function pbDrawBar() {
   seg.append(st);
   box.append(
     /* back where you came from: B is only ever opened from the song */
-    btn('◀ BACK TO SONG', () => {
-      pbEnter('A');
-      enterTrack();
-    }),
+    btn('◀ BACK TO SONG', () => songBack()),
     btn('▶ HEAR IT', () => vlHearB())
   );
   if (PB_PARTS.includes(p) && !VL_PAIR.includes(p) && pbPayload(p) && vlBDiverged(p))
@@ -1238,6 +1237,7 @@ function vlTileSeat(box, p) {
           return;
         }
       }
+      songLeave();
       if (pbEnter('B')) {
         S.mode = 'walk';
         goStep(WALK.indexOf(p));

@@ -479,6 +479,8 @@ function bassCardPat(H) {
 }
 function previewPat(c) {
   /* v1.424 a card made from the bassline shows what it plays over the real bass */
+  /* your own line in play has a card without a recipe (mineStart): its picture is what plays. Without this the redraw threw and WRITE did not open (2026-12-25) */
+  if (!c.f) return (S.players[c.p] && S.players[c.p].pat) || Array.from({ length: 64 }, () => null);
   if (fromBass(c) && c.p === 'lead') return bassCardPat(hookOf(c.f));
   const P = S.players[c.p],
     keep = { spec: P.spec, rs: P.rs, dens: P.dens, bs: S.bassStyle, hk: S.hookKind };

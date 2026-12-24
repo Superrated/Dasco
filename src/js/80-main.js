@@ -140,13 +140,14 @@ function wire() {
     const m = e.target.dataset.m;
     if (!m) return;
     if (m === 'walk') {
+      if (S.mode === 'walk') return;
+      songLeave();
       S.mode = 'walk';
       goStep(S.walk.step || 0);
       refresh();
       sizeLater();
     } else if (m === 'track') {
-      if (typeof landQueuedCard === 'function') landQueuedCard(); /* a pick still waiting for its bar line lands before the song reads the band */
-      enterTrack();
+      if (S.mode !== 'track') songBack(); /* lands a waiting pick first, and goes back to the tile you left */
     } else menuSheet();
   }); /* v1.0: MENU opens the menu */
 

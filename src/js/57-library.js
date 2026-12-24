@@ -376,6 +376,7 @@ function grooveOpen(x) {
   }
   if (S.playing || kitGateArm) stop(); /* a preview still waiting on the kit gate counts as playing here: opening the groove must not let the deferred start fire underneath */
   S.mode = 'walk';
+  SONG_RET = null; /* another groove: its song starts at the top */
   closeSheet();
   enterTrack();
   toast('Opened "' + x.name + '"');

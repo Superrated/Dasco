@@ -13308,3 +13308,8 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 #walk[data-mine] #wnext { order: 3; }
 .kpslim .kpkey.kppin.cream:not(.kpshift) { border-color: #f3e6d0; }
 .kpslim .kpkey.kppin.cream:not(.kpshift) small { color: #f3e6d0 !important; }
+
+/* PATTERN B, in sight all the time (v2.184): the tab says it, the pages that are the whole song's are dim, the talk makes room for the cards */
+#modes button.patb { font-size: 11px; line-height: 1.05; white-space: normal; padding: 0 2px; }
+#walk.patb #wsteps .wstep:first-child, #walk.patb #wsteps .wstep:nth-child(9) { opacity: .3; }
+#walk.patb #wsgtrow { display: none; }

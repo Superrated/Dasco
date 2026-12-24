@@ -942,8 +942,10 @@ function keypadWrite(b, p, O, W) {
       rub = new Set(O.ev.filter(e => kpTen(p, e) === 2).map(e => e[0])), /* v1.851 a rub */
       stays = new Set(O.ev.filter(e => kpAnch(p, e) || (O.auto && !riding.has(e[0]))).map(e => e[0]));
     /* a note that stays was counted from its own chord: how it fits is asked of the note itself, against the chord it sounds over */
+    const mainN = (sets.find(st => st.main) || { ns: [] }).ns;
     O.ev.forEach(e => {
-      const pc = kpAnch(p, e) ? heldPc(e) : null;
+      const nt = stays.has(e[0]) && mainN.find(n => n.s === e[0]),
+        pc = nt ? ((nt.m % 12) + 12) % 12 : null;
       if (pc == null) return;
       const cc = CH[mineCi(p, Math.floor(e[0] / 16), e[0] % 16)],
         ct = cc.t.map(t => (S.key + cc.off + t) % 12),
@@ -1153,7 +1155,7 @@ function keypadWrite(b, p, O, W) {
     /* the key of the note you are on lights up, like the drum pads */
     {
       const e = kpJam(p) ? null : at(abs()),
-        hp = e && kpAnch(p, e) ? heldPc(e) : null, /* a note that stays: the key that plays that very note now, whatever it is called in this chord */
+        hp = e && (kpAnch(p, e) || (O.auto && !(lead && (e[3] || '').includes('v')))) ? heldPc(e) : null, /* a note that stays: the key that plays that very note now, whatever it is called in this chord */
         hk = hp == null ? null : mainIdx.find(i => keyPc(i) === hp),
         on = !e ? null : hp == null ? String(kOf(e)) : hk == null ? null : String(hk);
       [...keys.children, ...slimRow.children].forEach(k => k.classList.toggle('here', on != null && k.dataset.k === on));
@@ -1426,7 +1428,9 @@ function keypadWrite(b, p, O, W) {
   /* ---- the degree keys: light up with the chord ---- */
   /* WHAT THE KEYS PLAY: counted from the chord of the bar; while a note is to STAY (⚓ held, or NEXT NOTE set to it) from the key itself, so
      they are the scale and hold still under your fingers while the chords go by (Wim 2026-12-24). CH[0] is the key's own chord, in every scale */
-  const staying = () => !(lead && O.auto) && !!(K.shift || K.arm),
+  /* 2026-12-25 (Wim: yes): with ALL NOTES on STAYS too. There the hook's held key is the exception that RIDES, so it shows the chord's keys */
+  const other = () => !!(K.shift || K.arm),
+    staying = () => (O.auto ? !(lead && other()) : other()),
     keyCi = () => (staying() ? 0 : ci()),
     heldPc = e => {
       const wc = wcOf({ wc: e[KP_WC[p]] });

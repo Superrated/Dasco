@@ -110,6 +110,7 @@ function newLoop(startup) {
     dealHand = !!S.bpmSet,
     dealBpm = S.bpm;
   const keepEra = S.era;
+  SONG_RET = null; /* a new groove was never in a song */
   styleUndoClear();
   flagsClear();
   /* A/B PATTERNS: pattern B belongs to the groove being left — a new groove starts

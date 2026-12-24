@@ -63,6 +63,7 @@ function stepsBuild() {
         stripHeld = false; /* the tap that ends a muting hold is not also a jump */
         return;
       }
+      if (pbCtx() === 'B' && !pbPage(p)) return toast((p === 'vox' ? 'VOCALS are' : 'STYLE is') + ' for the whole song, not for pattern B.');
       if (S.mineMode && i === S.walk.step) {
         /* the lit face, from inside its editor: back to its cards (Wim 2026-12-25: "how do you go back to cards"; it did nothing) */
         if (typeof MINE_BAR !== 'undefined' && MINE_BAR && MINE_BAR.done) MINE_BAR.done();
@@ -355,7 +356,12 @@ function buildWalk() {
     if (S.wTweak && p !== 'vox' && p !== 'feel' && p !== 'sample') {
       S.wTweak = false;
       refreshWalk();
-    } else goStep(Math.max(0, S.walk.step - 1));
+    } else {
+      let n = S.walk.step - 1;
+      while (pbCtx() === 'B' && n >= 0 && !pbPage(WALK[n])) n--;
+      if (pbCtx() === 'B' && n < 0) return songBack(); /* before pattern B's first page is the song it was opened from */
+      goStep(Math.max(0, n));
+    }
   });
   $('#wimp').addEventListener('click', () => {
     ensureAudio();
@@ -382,8 +388,10 @@ function buildWalk() {
     drawKnobs(p);
   });
   $('#wnext').addEventListener('click', () => {
-    if (S.walk.step < WALK.length - 1) goStep(S.walk.step + 1);
-    else finish();
+    if (walkEnd(S.walk.step)) return pbCtx() === 'B' || SONG_RET ? songBack() : finish();
+    let n = S.walk.step + 1;
+    while (pbCtx() === 'B' && !pbPage(WALK[n])) n++;
+    goStep(n);
   });
 }
 const dealFor0 = p =>
@@ -456,6 +464,8 @@ function landQueuedCard() {
     quiet(e);
   }
 }
+/* does this page exist in pattern B? */
+const pbPage = p => ['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr', 'sample', 'mix'].includes(p);
 function goStep(i) {
   nextGlow(false);
   landQueuedCard();
@@ -466,7 +476,7 @@ function goStep(i) {
   if (
     typeof pbCtx === 'function' &&
     pbCtx() === 'B' &&
-    !['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr', 'sample', 'mix'].includes(WALK[i])
+    !pbPage(WALK[i])
   )
     pbEnter('A');
   try {
@@ -1009,9 +1019,12 @@ function refreshWalkNow() {
   {
     const nx = $('#wnext');
     nx.textContent = '';
-    if (i < WALK.length - 1) {
+    if (walkEnd(i)) {
+      if (pbCtx() === 'B' || SONG_RET) nx.append(el('span', 'nxp', 'DONE · '), 'TO SONG ▸');
+      else nx.textContent = 'FINISH ▸';
+    } else {
       nx.append('NEXT', el('span', 'nxp', ': ' + WLABEL[WALK[i + 1]]), ' ▸');
-    } else nx.textContent = 'FINISH ▸';
+    }
   }
   /* UI audit Phase 6: ONE bottom bar — in the writer it reads UNDO · SOLO · TOOLS · KNOBS ·
      NEXT ▸ and sits exactly where the tweak page's bar sits (the same #wbot, the same rows).

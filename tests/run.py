@@ -3151,12 +3151,48 @@ async def stay_is_the_scale_and_nothing_flickers(b, url):
         const key=document.querySelectorAll('.kpkeys .kpkey')[3];down(key);await w(30);document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:5}));await w(60);const e=O.ev[0],n=rollNotes(p).find(x=>x.s===e[0]);q.plays=kpAnch(p,e)&&nn(((n.m%12)+12)%12)===scale.split(',')[3];
         document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:9}));await w(60);q.off=!document.querySelector('.kpkey.stay')&&!S.kp.shift;
         S.kpStep=1;O.ev=[[4,O.ev[0][1],1,...O.ev[0].slice(3)]];MINE_W[p].apply(O);S.kp.bar=0;S.kp.pos=4;S.kp.typed=0;S.kp.full=0;mineSheet(p,'write');await w(120);const L=document.querySelector('.kpacts .kplen'),l0=L.textContent;L.click();await w(60);q.longer=l0==='LONGER'&&O.ev[0][2]===2&&document.querySelector('.kppic')._on===4;
+        /* ALL NOTES on STAYS (Wim: yes): the scale too, over both chords; the hook's held key is the exception that rides */
+        S.kpLive=null;stop();O.auto=1;S.kp.bar=0;S.kp.pos=0;mineSheet(p,'write');await w(60);const A0=names();S.kp.bar=2;mineSheet(p,'write');await w(60);q.all=A0===scale&&names()===scale;O.auto=0;mineSheet(p,'write');await w(60);q.rides=names()!==scale;
         S.kpLive=null;mineSheet(p,'write');await w(80);const we=document.querySelector('#wedit'),tl=document.querySelector('#wmtools');q.back=we.textContent==='◂ KNOBS'&&tl.getBoundingClientRect().left<we.getBoundingClientRect().left&&we.scrollWidth<=we.clientWidth;
         document.querySelectorAll('.wstep')[WALK.indexOf(p)].click();await w(150);q.cards=!S.mineMode&&!S.wTweak&&!document.querySelector('#wcards').hidden}
       stop();return o}""")
     for p, q in r.items():
         why = q.pop('why')
         check(all(q.values()), f"{p}: {[k for k, v in q.items() if not v]} {why}")
+    check(not pg.errs, f"page errors: {pg.errs[:3]}")
+
+
+@test
+async def from_the_song_and_back(b, url):
+    """Wim 2026-12-25: finishing pattern B showed pattern A's finished groove (NEXT ran over VOCALS, which left B silently); now B ends TO SONG, and pattern A too when you came from the song:
+    back on the tile you left, with EDIT TILE open if it was. A new groove still gets its finish screen"""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={},$=s=>document.querySelector(s),nx=()=>$('#wnext').click(),tab=m=>$('#modes button[data-m='+m+']').click(),lab=()=>$('#wnext').textContent;
+      ensureAudio();revDeal(6121,PACK_BY['philly']);stop();S.mode='walk';goStep(WALK.indexOf('mix'));refresh();await w(80);o.fresh=lab();nx();await w(80);o.finish=!$('#reveal').hidden;$('#reveal').hidden=true;stop();
+      tab('track');await w(150);o.top=S.selAt;const runs=songRuns(),at=runs[4].at;S.selAt=at;S.selBlk=runs[4].k;songTilesBuild();
+      /* pattern A: out by the GROOVE tab, done on the mix */
+      tab('walk');await w(80);goStep(WALK.indexOf('bass'));await w(60);goStep(WALK.indexOf('mix'));await w(60);o.aLab=lab();nx();await w(150);o.a=[S.mode,S.selAt===at,$('#reveal').hidden];
+      /* and by the SONG tab, from the middle, with the song playing */
+      tab('walk');await w(60);goStep(WALK.indexOf('perc'));start();await w(300);tab('track');for(let k=0;k<30&&!(S.playing&&S.mode==='track'&&S.songPos===at);k++)await w(100);o.play=[S.mode,S.playing,S.songPos===at,S.selAt===at];stop();
+      /* pattern B, from the board */
+      o.deal=vlDealPair({arpTop:false}).ok;S.selAt=at;songTilesBuild();await w(60);[...document.querySelectorAll('#patPanel button')].find(x=>/EDIT PATTERN B/.test(x.textContent)).click();await w(150);
+      o.b0=[pbCtx(),WALK[S.walk.step],$('#modes button').textContent];const vox=document.querySelectorAll('.wstep')[WALK.indexOf('vox')];vox.click();await w(60);o.b1=[pbCtx(),WALK[S.walk.step]];
+      nx();await w(80);o.b2=[pbCtx(),WALK[S.walk.step],lab()];mineOpen('hstr');await w(150);o.bw=[$('#modes button').textContent,$('#wnext').innerText.trim(),$('#wnext').scrollWidth<=$('#wnext').clientWidth+1];nx();await w(200);o.b3=[S.mode,pbCtx(),S.selAt===at,$('#reveal').hidden,!!S.mineMode,$('#modes button').textContent];
+      /* pattern B from a verse tile's EDIT TILE: that sheet comes back */
+      const v=songRuns().find(q=>['grvA','grvB'].includes(BLOCKS[q.k].id));S.selAt=v.at;S.selBlk=v.k;songTilesBuild();tileSheet('main');await w(120);[...document.querySelectorAll('#tileEd .vlseat')].find(x=>/ANSWER/.test(x.textContent)).click();await w(150);o.t0=[pbCtx(),WALK[S.walk.step],$('#sheet').hidden];nx();await w(200);o.t1=[S.mode,S.selAt===v.at,!$('#sheet').hidden,S.tileTab,!!document.querySelector('#tileEd .vlseat')];closeSheet();
+      /* the loop and the mix are B's too, BACK skips VOCALS */
+      songLeave();pbEnter('B');S.mode='walk';goStep(WALK.indexOf('sample'));$('#wback').click();await w(60);o.bk=[pbCtx(),WALK[S.walk.step]];goStep(WALK.indexOf('mix'));await w(60);o.mix=lab();nx();await w(100);o.m2=[S.mode,pbCtx()];
+      o.bare=PL.map(p=>{try{return !!preview({p,title:'X',sub:'yours',rs:-1}).childNodes.length}catch(e){return p}}); /* a card without a recipe draws what plays: it threw, and WRITE did not open */
+      newLoop();S.mode='walk';goStep(WALK.indexOf('mix'));await w(60);o.anew=lab();return o}""")
+    check(r['fresh'] == 'FINISH ▸' and r['finish'] and r['top'] == 0, f"a new groove gets its finish, a first visit starts at the top: {r}")
+    check(r['aLab'] == 'DONE · TO SONG ▸' and r['a'] == ['track', True, True], f"pattern A from the song goes back to its tile: {r}")
+    check(r['play'] == ['track', True, True, True], f"with the music on the song goes on from that tile: {r['play']}")
+    check(r['deal'] and r['b0'] == ['B', 'lead', 'PATTERN B'] and r['b1'] == ['B', 'lead'], f"B says so, VOCALS does not throw you out: {r}")
+    check(r['b2'] == ['B', 'hstr', 'DONE · TO SONG ▸'] and r['bw'] == ['PATTERN B', 'TO SONG ▸', True], f"B ends at the answer, the editor says B: {r}")
+    check(r['b3'] == ['track', 'A', True, True, False, 'GROOVE'], f"back in the song, on the tile, on A: {r['b3']}")
+    check(r['t0'] == ['B', 'hstr', True] and r['t1'] == ['track', True, True, 'main', True], f"EDIT TILE comes back: {r['t0']} {r['t1']}")
+    check(all(x is True for x in r['bare']), f"a card without a recipe still draws: {r['bare']}")
+    check(r['bk'] == ['B', 'hstr'] and r['mix'] == 'DONE · TO SONG ▸' and r['m2'] == ['track', 'A'] and r['anew'] == 'FINISH ▸', f"loop, mix, a new groove: {r}")
     check(not pg.errs, f"page errors: {pg.errs[:3]}")
 
 

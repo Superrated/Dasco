@@ -753,10 +753,10 @@ function blkPanel() {
   );
   songTilesTick();
 }
-function tileSheet() {
+function tileSheet(tab) {
   ensureAudio();
   S.tileEd = true;
-  S.tileTab = 'quick';
+  S.tileTab = tab || 'quick';
   S.loopBlk = true; /* v1.627 tile loops while editing */
   sheet(b => {
     const w = el('div');

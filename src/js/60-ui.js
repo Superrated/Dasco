@@ -352,7 +352,15 @@ function refresh() {
   $('#bNew').hidden = true;
   songTabsUI();
   /* v0.231: song mode shapes the arrangement, no live pads */ $('#bar2').hidden = false;
-  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mode));
+  document.querySelectorAll('#modes button').forEach(b => {
+    b.classList.toggle('on', b.dataset.m === S.mode);
+    /* which pattern the pages belong to, always in sight, the editors included */
+    if (b.dataset.m === 'walk') {
+      const inB = typeof pbCtx === 'function' && pbCtx() === 'B';
+      b.textContent = inB ? 'PATTERN B' : 'GROOVE';
+      b.classList.toggle('patb', inB);
+    }
+  });
   if (walk) refreshWalk();
   $('#bPlay').textContent = S.playing ? 'STOP' : 'PLAY';
   $('#bPlay').className = S.playing ? 'on' : 'gold';
@@ -517,6 +525,34 @@ function refreshBlocks() {
   });
 }
 
+/* FROM THE SONG AND BACK (Wim 2026-12-25: "you should go straight to song mode where you left off", pattern A as well as B). Leaving the song
+   for a groove page remembers the tile, the tab and an open EDIT TILE; the end of the walk, the SONG tab and pattern B's own button then go
+   back there, past the finish screen. A groove that never was in the song still gets its finish. */
+let SONG_RET = null;
+function songLeave() {
+  if (S.mode !== 'track') return;
+  const sh = $('#sheet');
+  SONG_RET = { at: S.selAt || 0, view: S.songView || 'arr', loop: !!S.loopBlk, tile: S.tileEd && sh && !sh.hidden ? S.tileTab || 'quick' : null };
+  if (SONG_RET.tile) closeSheet();
+}
+function songBack() {
+  try {
+    if (typeof landQueuedCard === 'function') landQueuedCard();
+    if (typeof pickCommit === 'function') pickCommit();
+    if (S.mineMode) {
+      if (typeof MINE_BAR !== 'undefined' && MINE_BAR && MINE_BAR.done) MINE_BAR.done();
+      else closeSheet();
+    }
+  } catch (e) {
+    quiet(e);
+  }
+  if (typeof pbCtx === 'function' && pbCtx() === 'B') pbEnter('A');
+  const R = SONG_RET;
+  enterTrack();
+  if (R && R.tile && S.songView === 'arr') tileSheet(R.tile);
+}
+/* the pages of the walk while pattern B is open: its layers, the loop and the mix. STYLE and VOCALS are the whole song's */
+const walkEnd = i => (typeof pbCtx === 'function' && pbCtx() === 'B' ? WALK[i] === 'hstr' || WALK[i] === 'mix' : i >= WALK.length - 1);
 /* go to PLAY: the blocks, starting from the current one */
 function enterTrack() {
   prePlan(); /* v1.205 heavy: plan ahead first */
@@ -529,18 +565,23 @@ function enterTrack() {
      from BUILD always lands the same way, on ARRANGE (or PACK without a pack).
      UI audit Phase 5 (2026-12-21): with a default pack in use (packInUse) the song is whole
      without a pick, so entering SONG always lands on ARRANGE; the PACK tab is one tap away. */
-  if (fresh) S.songView = 'arr';
+  const back = fresh ? SONG_RET : null;
+  if (fresh) {
+    SONG_RET = null;
+    S.songView = back ? back.view : 'arr';
+  }
   /* v1.0: coming into SONG always starts at the top: the first tile is selected, LOOP TILE is off, and if music was playing the song restarts cleanly from bar 1 of the intro */
   if (fresh) {
     try {
-      const F = songOrder();
-      S.selAt = 0;
-      S.selBlk = F[0];
-      S.loopBlk = false;
+      const F = songOrder(),
+        at0 = back ? clamp(back.at, 0, F.length - 1) : 0;
+      S.selAt = at0;
+      S.selBlk = F[at0];
+      S.loopBlk = back ? back.loop : false;
       S.qBlk = null;
       if (!S.playing) {
-        S.blk = F[0];
-        S.songPos = 0;
+        S.blk = F[at0];
+        S.songPos = at0;
         S.plan = null;
       }
     } catch (e) {
@@ -559,7 +600,8 @@ function enterTrack() {
   }
   if (fresh && S.playing) {
     try {
-      songJump(0);
+      if (back && back.loop) songPlaySel();
+      else songJump(S.selAt || 0);
     } catch (e) {
       quiet(e);
     }
@@ -567,7 +609,7 @@ function enterTrack() {
   refresh();
   sizeLater();
   saveSoon();
-  if (fresh && typeof songHint === 'function') songHint(); /* UI audit Phase 5: one unseen song shortcut, said once */
+  if (fresh && !back && typeof songHint === 'function') songHint(); /* UI audit Phase 5: one unseen song shortcut, said once */
 }
 /* the simple MIXER: mute, solo and level for every part */
 /* ---------- v0.234 SONG MODE: three tabs. ARRANGE (blocks + block settings), MIX (a level, ON/OFF and SOLO per part), MASTER (the sound of the whole track) ---------- */
