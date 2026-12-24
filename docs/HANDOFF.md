@@ -15,7 +15,7 @@ HOUSE, not the loop export) builds over 8 bars: percussion + strings from bar 5,
 (`HOOK4_OLD`). Open from the same tests: lower register + a worn hook sound for FRENCH / LIVE (not ITALO), less busy ITALO deals (percussion, guitar, trill together).
 
 **SHOWTIME + WILD (v2.148, 2026-12-24, `src/js/50r-showtime.js`)**: WILD (OFF / A BIT / CRAZY, CHORDS › PATTERN, pianos, electric pianos, clavinets, organs) is live, off until tapped. The band's
-show moves at bar 8 (huge before a PEAK): the relay is ON (Wim, blind), the others wait in `SHOW_WAIT`; `S.showForce='harm'` plays one every time. Run levels
+show moves at bar 8 (huge before a PEAK): the relay is ON (Wim, blind), so are harm (three voices) and hookrun (half as often), fall and small lost (`SHOW_OUT`); `S.showForce='harm'` plays one every time. Run levels
 per strings sound: `SHOW_SND` (measured). Blind pairs go in the chat, one move at a time.
 
 ## Direction (Wim, 2026-12-20): FUN FIRST

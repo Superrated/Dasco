@@ -18,3 +18,7 @@ From here every test has a vocal (Wim's rule): MTG singing-female.wav (sms-tools
 2  Bass character, FRENCH modern, ROUND bass. More 250-1,000 Hz (+3 to +5 dB there) / as it is: AS IT IS. "Vocal decent. A tad too low volume" (was -4.5 dB).
 3  Hook run (SHOW hookrun), LIVE philly. With / without: WITH, "between exciting and cheesy". "We will need a more soulful singer".
 4  Three voice run (SHOW harm), FRENCH modern, new singer (private repo). With / without: WITH ("B definitely good").
+5  Fall (SHOW fall), LIVE philly. First pair: "Strings and hooks are too silent. Or vocals a bit too loud" (the hook was muted). Again with the hook in her gaps,
+   strings and hook up, vocal 4 dB under the band ("Balance seems a lot better"). With / without: WITHOUT.
+6  Small move at bar 4 (SHOW small), FRENCH plateau. "Cant hear the difference honestly": OUT.
+Built: harm and hookrun dealt, fall and small out.

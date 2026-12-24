@@ -9,7 +9,7 @@
         fall     a stab that slides away (strings; a brass hook falls with it)
         small    bar 4: four quick notes in two voices
       Bar 4 small, bar 8 big, and in a song the last bar before a PEAK is huge: the relay over the whole bar, faster, an octave higher.
-      SHOW_OFF = the old flourishes only. SHOW_WAIT = moves still waiting for Wim's ear (S.showForce plays one of them every time).
+      SHOW_OFF = the old flourishes only. SHOW_OUT = moves that lost their blind test (S.showForce plays one of them every time).
 
    2. WILD, a switch on the CHORDS page (S.wild: null | 'bit' | 'crazy') for the pianos, electric pianos, clavinets and organs. The card keeps
       playing; around it, only where the hook is silent (S.pocket, 50c-synergy.js):
@@ -19,8 +19,9 @@
                  SCREAM (one high note over four bars, before a peak; CRAZY also in the groove, bars 13-16 of every 16)
       Every pitch is a scale or chord note of the chord that sounds (scStepC, flSafe). */
 let SHOW_OFF = false,
-  /* the moves Wim has not heard yet: never dealt until he picks them (the relay won blind, 2026-12-24: "1b for shure") */
-  SHOW_WAIT = ['hookrun', 'harm', 'fall', 'small'];
+  /* judged blind with a singer, 2026-12-24 (docs/listening/chat-2026-12-24-boring.txt): IN relay ("1b for shure"), harm ("definitely good"),
+     hookrun ("between exciting and cheesy", so half as often). OUT fall (lost) and small ("can't hear the difference"): only S.showForce plays them */
+  SHOW_OUT = ['fall', 'small'];
 const SHOW_BRASS = new Set(['hornens', 'obbrass', 'warmbrass', 'softhorns', 'brass', 'dxtrumpet']);
 const showHash = (x, k) => hash01(pownSeed() * 7 + Math.floor(x.bar / 4) * 613 + k * 97 + 3);
 const showAbs = x => (S.show ? (x.bar - S.show.bar) * 16 + x.bs : -1);
@@ -81,11 +82,11 @@ function showBar(x) {
       if (end) {
         if (here('bass') || here('chank')) L.push('relay', 'relay');
         const h = showHook(x);
-        if (h && h[1] >= 62) L.push('hookrun', 'hookrun');
+        if (h && h[1] >= 62) L.push('hookrun');
         L.push('harm', 'harm', 'fall');
       } else L.push('small', 'small', 'fall');
     } else if (end && here('bass') && here('chank')) L.push('relay');
-    for (let i = L.length; i--; ) if (SHOW_WAIT.includes(L[i])) L.splice(i, 1);
+    for (let i = L.length; i--; ) if (SHOW_OUT.includes(L[i])) L.splice(i, 1);
     if (!L.length) return;
     k = peak && L.includes('relay') ? 'relay' : L[Math.floor(showHash(x, 2) * L.length)];
   }
