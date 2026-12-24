@@ -17,7 +17,7 @@ const SGT_HINTS = {
     ['SOLO', 'SOLO plays the drums alone, so you hear every hit.'],
     ['MINE', 'MINE has every beat in the library, and room for your own.'],
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
-    ['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays. SHAPE THE KIT in there: every drum its own tone, snap and decay.'],
+    ['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays. SHAPE THE KIT in there: every drum its own tone, snap and length.'],
     ['✏ WRITE', '✏ WRITE lets you set every hit yourself.'],
     ['UNDO', 'UNDO takes back your last change — it is on the cards page too, not just the knobs.'],
     ['› TWEAK', '› TWEAK on the card you picked opens its knobs.'],

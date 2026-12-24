@@ -19,6 +19,7 @@ function closeSheet() {
   const sheetWasOpen = !$('#sheet').hidden;
   $('#sheet').hidden = true;
   S.singHear = null;
+  if (typeof ksAloneEnd === 'function') ksAloneEnd();
   S.barLoop = null;
   if (typeof laneMuteClear === 'function' && !(S.mineMode && sheetWasOpen)) laneMuteClear(); /* the writer's lane mutes end with the writer, not with a sheet over it */
   if (S.mineWriting) mineWritingEnd();

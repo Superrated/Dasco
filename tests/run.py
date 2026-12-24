@@ -963,25 +963,28 @@ async def data_files_roundtrip(b, url):
 
 @test
 async def kit_sound_screen(b, url):
-    """KIT SOUND (Wim, 2026-12-13): a drums-only screen with one row per drum — TONE, SNAP and DECAY for every drum (SNAP on
-    clap, hats and ride since 2026-12-20), 18 dials, no tune knob for the kick (it is tuned to the key) — reached from the KIT SOUND chip on the drums tweak
-    page; the dials write the tone_/snap_/dec_ knobs the drum engine reads at hit time; the screen fits the phone."""
-    pg = await page(b, url)
+    """KIT SOUND, one drum at a time (2026-12-24; Wim 2026-12-13 asked for it): six pads, a tap picks a drum and plays it, its own big knobs under them (VOLUME where the tweak page
+    has one, TONE, SNAP, LENGTH, the kick's PITCH); they write the knobs the drum engine reads; HEAR ALONE ends with the sheet; PLAY stays in reach; it fits."""
+    pg = await page(b, url, 360, 640)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();applyCard(dealPass('drums')[0]);goStep(WALK.indexOf('drums'));
       S.wTweak=true;refreshWalk();await w(250);const o={chip:![...document.querySelectorAll('#wknobs button')].find(x=>x.textContent.includes('KIT SOUND'))};
-      /* v1.833 KIT SOUND lives in the SOUND ▾ list now: SHAPE THE KIT ▸ */sndSheet('drums');await w(200);[...document.querySelectorAll('#sheet button')].find(x=>x.textContent.includes('SHAPE THE KIT')).click();await w(250);
-      o.rows=document.querySelectorAll('#sheet .ksrow').length;o.dials=document.querySelectorAll('#sheet .dial.ksd').length;
-      o.names=[...document.querySelectorAll('#sheet .ksname')].map(x=>x.textContent).join(',');
-      o.tune=[...document.querySelectorAll('#sheet .ksslot b')].some(x=>x.textContent==='TUNE');
-      o.fit=document.querySelector('#sheet .box').scrollHeight<=innerHeight+40;
-      const d=document.querySelector('#sheet .dial.ksd');d.dispatchEvent(new PointerEvent('pointerdown',{clientY:200,bubbles:true}));
-      d.dispatchEvent(new PointerEvent('pointermove',{clientY:100,bubbles:true}));d.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));
-      o.knob=kn('drums','tone_kick',0.5);closeSheet();
+      sndSheet('drums');await w(200);[...document.querySelectorAll('#sheet button')].find(x=>x.textContent.includes('SHAPE THE KIT')).click();await w(150);
+      const Q=s=>[...document.querySelectorAll('#box '+s)],B=t=>Q('button').find(x=>x.textContent===t),kn2=k=>kn('drums',k,.5);
+      o.names=Q('.kspads b').map(x=>x.textContent).join(',');o.per=[];o.fit=true;
+      for(let i=0;i<6;i++){Q('.kspads .kpkey')[i].click();await w(50);o.per.push(Q('.ksgrid .knob b').map(x=>x.textContent).join(' '));const x=document.querySelector('#box'),d=B('DONE').getBoundingClientRect();
+        o.fit=o.fit&&x.scrollHeight<=x.clientHeight+1&&d.bottom<=innerHeight&&Q('button,.knob').every(q=>q.scrollWidth<=q.clientWidth+1&&q.scrollHeight<=q.clientHeight+2)}
+      const pl=document.querySelector('#bPlay'),g=pl.getBoundingClientRect(),h=document.elementFromPoint(g.left+g.width/2,g.top+g.height/2);o.play=h===pl||pl.contains(h);
+      const drag=(n,dy)=>{const d=Q('.ksgrid .knob').find(x=>x.querySelector('b').textContent===n);for(const [t,y] of [['pointerdown',200],['pointermove',200-dy],['pointerup',200-dy]])d.dispatchEvent(new PointerEvent(t,{clientY:y,bubbles:true,pointerId:1}))};
+      Q('.kspads .kpkey')[0].click();await w(30);drag('TONE',100);drag('LENGTH',-100);o.knob=[kn2('tone_kick'),kn2('dec_kick')];const v0=kn('drums','kick',1);drag('VOLUME',-60);o.vol=kn('drums','kick',1)<v0-.2;
+      o.dots=Q('.kspads .kdot').map(x=>x.style.display!=='none'?1:0).join('');B('+').click();o.pitch=kn2('ktune');B('RESET KICK').click();await w(30);o.reset=[kn2('tone_kick'),kn2('dec_kick'),kn2('ktune')].join();
+      S.walkSolo=null;Q('.kspads .kpkey')[1].click();await w(30);B('HEAR ALONE').click();await w(100);o.alone=[S.walkSolo,[...LANE_MUTE.drums].sort().join()];Q('.kspads .kpkey')[3].click();await w(30);o.alone2=[...LANE_MUTE.drums].sort().join();closeSheet();o.after=[S.walkSolo,LANE_MUTE.drums.size];stop();
       setKn('drums','snap_kick',1);setKn('drums','dec_hat',0);setKn('drums','tone_sn',0);setKn('drums','dec_clap',1);setKn('drums','snap_sn',0);setKn('drums','snap_hat',1);setKn('drums','snap_ohat',0);setKn('drums','snap_clap',1);setKn('drums','snap_rim',0);
       start();await w(1200);o.plays=S.playing;stop();return o}''')
-    check(r['chip'] and r['rows'] == 6 and r['dials'] == 18, f"KIT SOUND reached from SOUND ▾ (no second sound chip), 6 rows, 18 dials: {r}")
-    check(r['names'] == 'KICK,SNARE,CLAP,HAT,OPEN HAT,RIM' and not r['tune'], f"the six drums, no tune knob: {r}")
-    check(r['knob'] > 0.9 and r['fit'], f"dragging a dial writes its knob; the screen fits: {r}")
+    check(r['chip'] and r['names'] == 'KICK,SNARE,CLAP,HAT,OPEN HAT,RIM', f"reached from SOUND ▾, six drums: {r}")
+    check(r['per'] == ['VOLUME TONE SNAP LENGTH'] * 3 + ['VOLUME · HATS TONE SNAP LENGTH'] * 2 + ['TONE SNAP LENGTH'], f"each drum its own knobs: {r['per']}")
+    check(r['fit'] and r['play'], f"every drum fits, PLAY in reach: {r}")
+    check(r['knob'][0] > 0.9 and r['knob'][1] < 0.1 and r['vol'] and r['dots'] == '100000' and r['pitch'] == 0.625 and r['reset'] == '0.5,0.5,0.5', f"knobs write, dot, PITCH, RESET: {r}")
+    check(r['alone'] == ['drums', 'ch,cp,k,oh,rim'] and r['alone2'] == 'cp,k,oh,rim,sn' and r['after'] == [None, 0], f"HEAR ALONE follows the drum and ends with the sheet: {r}")
     check(r['plays'], f"playing with the knobs turned throws nothing and plays: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -1063,7 +1066,7 @@ async def tweak_finetunes(b, url):
       o.pt=kn('perc','ptune',0.5);
       applyCard(dealPass('drums')[0]);goStep(WALK.indexOf('drums'));S.wTweak=true;refreshWalk();await w(250);
       /* v1.833 KIT SOUND lives in the SOUND ▾ list now: SHAPE THE KIT ▸ */sndSheet('drums');await w(200);[...document.querySelectorAll('#sheet button')].find(x=>x.textContent.includes('SHAPE THE KIT')).click();await w(250);
-      const kd=document.querySelector('.ksrow .ksslot .dial'),ks=kd.closest('.ksslot');
+      const ks=[...document.querySelectorAll('.ksgrid .ksslot')].find(x=>x.textContent.startsWith('TONE')),kd=ks;
       drag(kd,-70);await w(60);
       o.kDot=ks.querySelector('.kdot').style.display!=='none';
       tap2(kd);await w(60);

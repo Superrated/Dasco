@@ -227,7 +227,7 @@ function knobsFor(p) {
       if (pk) pk.steps = 9; /* this page wraps sndKnobs' add, so the semitone snap is marked here instead */
       return T.filter(k => k.l === 'PITCH' || k.l === 'WIDTH');
     }
-    if (p === 'drums') return []; /* FILTER, PUNCH and ROOM are on MIX, KICK PITCH in KIT SOUND */
+    if (p === 'drums') return []; /* FILTER, PUNCH and ROOM are on MIX, PITCH of the kick in KIT SOUND */
     filt();
     sndKnobs(p, add);
     /* UI audit Phase 2 (2026-12-21): the sound list is whole again. The old SND_TO_MIX swap cut one
@@ -907,73 +907,149 @@ function knobsFor(p) {
   return K;
 }
 const keysMoves = () => KM_EP.has(keysKind()) || KM_CLAV.has(keysKind()) || kampKnob(); /* stage D: the pianos' AMP */
-/* KIT SOUND: one row per drum in the kit — TONE, SNAP and DECAY for every drum (SNAP was kick and snare only until 2026-12-20). The kick gets no tune
-   knob: kickRate() already tunes it to the key. Centre on every dial is the kit as made. Entry: the KIT SOUND chip on the
-   drums tweak page. The wiring lives in 41-drums.js (ksToneNode / ksSnap / ksDecay) and reads these knobs at hit time. */
+/* KIT SOUND, one drum at a time (2026-12-24; it was six rows of three small dials, the busiest sheet in the app, 5.5 in the assessment).
+   Six pads in the drum writer's colours: a tap picks a drum and plays it. Under them that drum's own knobs, big: VOLUME (the same store as the
+   tweak page's knob; the two hats share it, the rim has none), TONE, SNAP, LENGTH, and PITCH for the kick, in half steps from the pitch that
+   fits the key. Centre is the kit as made, two taps go back to it, a gold dot marks a drum you changed. The wiring of tone_ / snap_ / dec_ lives
+   in 41-drums.js. The sheet stands under the top bar, so PLAY is in reach. */
+const KS_DRUMS = [
+  /* name, knob id, the writer's lane, the volume knob on the tweak page */
+  ['KICK', 'kick', 'k', 'KICK'],
+  ['SNARE', 'sn', 'sn', 'SNARE'],
+  ['CLAP', 'clap', 'cp', 'CLAP'],
+  ['HAT', 'hat', 'ch', 'HATS'],
+  ['OPEN HAT', 'ohat', 'oh', 'HATS'],
+  ['RIM', 'rim', 'rim', null]
+];
+const KS_KNOBS = [
+  ['TONE', 'tone', ['deep', 'warm', 'deep ◂▸ bright', 'bright', 'hard']],
+  ['SNAP', 'snap', ['soft', 'round', 'soft ◂▸ click', 'snappy', 'click']],
+  ['LENGTH', 'dec', ['cut', 'short', 'short ◂▸ long', 'long', 'ringing']]
+];
+let KS_SEL = 0,
+  KS_ALONE = null; /* what HEAR IT ALONE put aside: { solo } */
+/* HEAR IT ALONE ends with the sheet (closeSheet calls this) */
+function ksAloneEnd() {
+  if (!KS_ALONE) return;
+  S.walkSolo = KS_ALONE.solo;
+  KS_ALONE = null;
+  LANE_MUTE.drums.clear();
+}
+function ksAlone(lane) {
+  if (!KS_ALONE) KS_ALONE = { solo: S.walkSolo };
+  S.walkSolo = 'drums';
+  LANE_MUTE.drums.clear();
+  KS_DRUMS.forEach(d => d[2] !== lane && LANE_MUTE.drums.add(d[2]));
+}
+function ksHear(lane) {
+  ensureAudio();
+  const keep = S.mineRow;
+  S.mineRow = lane;
+  try {
+    MINE_W.drums.play([0, 2, 1], 0);
+  } catch (e) {
+    quiet(e);
+  }
+  S.mineRow = keep;
+}
+const ksChanged = id => KS_KNOBS.some(k => Math.abs(kn('drums', k[1] + '_' + id, 0.5) - 0.5) > 0.01) || (id === 'kick' && Math.abs(kn('drums', 'ktune', 0.5) - 0.5) > 0.01);
 function kitSoundSheet() {
-  /* UI audit Phase 3: the centre word is a direction pair, not 'as made' (the rest of the app
-     dropped 'as made' for direction words in v1.851; the dial's dot still marks off-centre) */
-  const KW2 = {
-    tone: ['deep', 'warm', 'deep ◂▸ bright', 'bright', 'hard'],
-    snap: ['soft', 'round', 'soft ◂▸ click', 'snappy', 'click'],
-    dec: ['cut', 'short', 'cut ◂▸ ringing', 'long', 'ringing']
-  };
-  const KSROWS = [
-    [
-      'KICK',
-      [
-        ['TONE', 'tone', 'kick'],
-        ['SNAP', 'snap', 'kick'],
-        ['DECAY', 'dec', 'kick']
-      ]
-    ],
-    [
-      'SNARE',
-      [
-        ['TONE', 'tone', 'sn'],
-        ['SNAP', 'snap', 'sn'],
-        ['DECAY', 'dec', 'sn']
-      ]
-    ],
-    [
-      'CLAP',
-      [
-        ['TONE', 'tone', 'clap'],
-        ['SNAP', 'snap', 'clap'],
-        ['DECAY', 'dec', 'clap']
-      ]
-    ],
-    [
-      'HAT',
-      [
-        ['TONE', 'tone', 'hat'],
-        ['SNAP', 'snap', 'hat'],
-        ['DECAY', 'dec', 'hat']
-      ]
-    ],
-    [
-      'OPEN HAT',
-      [
-        ['TONE', 'tone', 'ohat'],
-        ['SNAP', 'snap', 'ohat'],
-        ['DECAY', 'dec', 'ohat']
-      ]
-    ],
-    [
-      'RIM' /* RIDE OUT (2026-12-20): the rim took the ride's row; an old ride plays as made */,
-      [
-        ['TONE', 'tone', 'rim'],
-        ['SNAP', 'snap', 'rim'],
-        ['DECAY', 'dec', 'rim']
-      ]
-    ]
-  ];
+  const [name, id, lane, vol] = KS_DRUMS[KS_SEL],
+    col = i => KP_LANE_COL[i % KP_LANE_COL.length];
   sheet(b => {
-    b.append(
-      el('h2', '', 'KIT SOUND')
+    kpSheetUnderTopBar();
+    b.classList.add('kitbox');
+    b.style.setProperty('--lane', col(KS_SEL));
+    const pads = el('div', 'kpkeys kpdrum kspads'),
+      dots = [];
+    KS_DRUMS.forEach((d, i) => {
+      const k = el('button', 'kpkey' + (i === KS_SEL ? ' here' : '')),
+        dot = el('i', 'kdot');
+      k.style.setProperty('--lane', col(i));
+      k.append(el('b', '', d[0]), dot);
+      dots.push(() => (dot.style.display = ksChanged(d[1]) ? '' : 'none'));
+      k.addEventListener('click', () => {
+        KS_SEL = i;
+        if (KS_ALONE) ksAlone(d[2]);
+        if (!S.playing || !KS_ALONE) ksHear(d[2]);
+        kitSoundSheet();
+      });
+      pads.append(k);
+    });
+    const mark = () => dots.forEach(f => f());
+    mark();
+    /* one big knob: get and set as 0..1, home = where two taps go */
+    const grid = el('div', 'ksgrid'),
+      knob = (label, get, set, home, word) => {
+        const slot = el('div', 'knob ksslot'),
+          dial = el('div', 'dial ksd'),
+          val = el('small', '', ''),
+          dot = el('i', 'kdot');
+        let v = clamp(get(), 0, 1),
+          y0 = null,
+          v0 = 0,
+          lastTap = 0;
+        const show = () => {
+          dial.style.setProperty('--v', v);
+          val.textContent = word(v);
+          dot.style.display = Math.abs(v - home) > 0.01 ? '' : 'none';
+        };
+        slot.addEventListener('pointerdown', e => {
+          ensureAudio();
+          try {
+            slot.setPointerCapture(e.pointerId);
+          } catch (x) {
+            quiet(x);
+          }
+          y0 = e.clientY;
+          v0 = v;
+          const now = performance.now();
+          if (now - lastTap < 300) {
+            v = v0 = home;
+            set(v);
+            show();
+            mark();
+            saveSoon();
+          }
+          lastTap = now;
+        });
+        slot.addEventListener('pointermove', e => {
+          if (y0 == null) return;
+          v = clamp(v0 + (y0 - e.clientY) / 140, 0, 1);
+          if (Math.abs(v - home) < 0.035) v = home; /* the same soft stop at home as the tweak pages */
+          set(v);
+          show();
+          mark();
+        });
+        const up = () => {
+          if (y0 == null) return;
+          y0 = null;
+          saveSoon();
+          if (!S.playing) ksHear(lane); /* nothing plays: let go and hear what you made */
+        };
+        slot.addEventListener('pointerup', up);
+        slot.addEventListener('pointercancel', up);
+        slot.append(dial, el('b', '', label), val, dot);
+        show();
+        grid.append(slot);
+      };
+    const VK = vol && knobsFor('drums').find(x => x.l === vol);
+    if (VK) knob(vol === 'HATS' ? 'VOLUME · HATS' : 'VOLUME', VK.get, VK.set, 1 / 1.6, v => (VK.show ? VK.show(v) : Math.round(v * 100) + ''));
+    KS_KNOBS.forEach(([l, k, W]) =>
+      knob(
+        l,
+        () => kn('drums', k + '_' + id, 0.5),
+        v => {
+          setKn('drums', k + '_' + id, v);
+          if (v === 0.5 && id === 'clap' && k !== 'snap') setKn('drums', 'clap', 0.5); /* the old CLAP knob's length and tone go home too */
+        },
+        0.5,
+        v => W[Math.min(4, Math.floor(v * 5))]
+      )
     );
-    /* KICK PITCH: half steps around the pitch that fits the key */
-    {
+    const more = [];
+    if (id === 'kick') {
+      /* KICK PITCH: half steps around the pitch that fits the key */
       const st = () => Math.round((kn('drums', 'ktune', 0.5) - 0.5) * 8),
         v = el('b', 'kpval', ''),
         show = () => (v.textContent = st() === 0 ? 'IN KEY' : (st() > 0 ? '+' : '−') + Math.abs(st())),
@@ -981,76 +1057,42 @@ function kitSoundSheet() {
           ensureAudio();
           setKn('drums', 'ktune', 0.5 + clamp(st() + d, -4, 4) / 8);
           show();
+          mark();
           saveSoon();
+          if (!S.playing) ksHear('k');
         },
         r = el('div', 'kpitch');
       show();
-      r.append(el('b', '', 'KICK PITCH'), btn('−', mv(-1)), v, btn('+', mv(1)));
-      b.append(r);
+      r.append(el('b', '', 'PITCH'), btn('−', mv(-1)), v, btn('+', mv(1)));
+      more.push(r);
     }
-    KSROWS.forEach(([name, ks]) => {
-      const r = el('div', 'ksrow');
-      r.append(el('b', 'ksname', name));
-      for (let i = 0; i < 3; i++) {
-        const slot = el('div', 'ksslot'),
-          k = ks[i];
-        if (k) {
-          const key = k[1] + '_' + k[2];
-          let v = kn('drums', key, 0.5);
-          const dial = el('div', 'dial ksd'),
-            val = el('small', '', ''),
-            dot = el('i', 'kdot');
-          dot.style.display = 'none';
-          const show = () => {
-            dial.style.setProperty('--v', v);
-            /* the two ends are written out once, under the kick's dials: six times the same words made this the busiest sheet in the app */
-            const w5 = Math.min(4, Math.floor(v * 5));
-            val.textContent = w5 === 2 && k[2] !== 'kick' ? '\u00a0' : KW2[k[1]][w5];
-            dot.style.display = Math.abs(v - 0.5) > 0.01 ? '' : 'none'; /* changed from as made */
-          };
-          let y0 = null,
-            v0 = 0,
-            lastTap = 0;
-          dial.addEventListener('pointerdown', e => {
-            ensureAudio();
-            dial.setPointerCapture(e.pointerId);
-            y0 = e.clientY;
-            v0 = v;
-            const now = performance.now();
-            if (now - lastTap < 300) {
-              v = 0.5; /* double-tap: back to as made (0.5 is every kit knob's home) */
-              setKn('drums', key, v);
-              if (k[2] === 'clap' && k[1] !== 'snap') setKn('drums', 'clap', 0.5); /* the old CLAP knob's length and tone go home too */
-              show();
-              saveSoon();
-            }
-            lastTap = now;
-          });
-          dial.addEventListener('pointermove', e => {
-            if (y0 == null) return;
-            v = clamp(v0 + (y0 - e.clientY) / 140, 0, 1);
-            if (Math.abs(v - 0.5) < 0.035) v = 0.5; /* the same soft detent at as-made as the tweak pages */
-            setKn('drums', key, v);
-            show();
-          });
-          dial.addEventListener('pointerup', () => {
-            y0 = null;
-            saveSoon();
-          });
-          slot.append(dial, el('b', '', k[0]), val, dot);
-          show();
-        }
-        r.append(slot);
+    const alone = btn('HEAR ALONE', () => {
+      if (KS_ALONE) ksAloneEnd();
+      else {
+        ksAlone(lane);
+        if (!S.playing) start();
       }
-      b.append(r);
+      kitSoundSheet();
     });
+    if (KS_ALONE) alone.classList.add('on');
     b.append(
-      el(
-        'p',
-        'minehint',
-        'The middle is the kit as made. Tap a dial twice to go back.'
-      ),
-      row(btn('DONE', closeSheet, 'gold'))
+      el('h2', '', 'KIT SOUND'),
+      pads,
+      grid,
+      ...more,
+      row(
+        alone,
+        btn('RESET ' + name, () => {
+          KS_KNOBS.forEach(k => setKn('drums', k[1] + '_' + id, 0.5));
+          if (id === 'kick') setKn('drums', 'ktune', 0.5);
+          if (id === 'clap') setKn('drums', 'clap', 0.5);
+          saveSoon();
+          if (!S.playing) ksHear(lane);
+          kitSoundSheet();
+          toast(name + ' is as the kit made it.');
+        }),
+        btn('DONE', closeSheet, 'gold')
+      )
     );
   });
 }
