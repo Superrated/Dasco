@@ -443,9 +443,13 @@ function knobComp(p) {
 /* v1.323 the contrast partners changed how loud some hook sounds came out (measured on the same riff, before vs after): put back
    to where Wim set them. Each hook sound's trim (with its old TRIM.lead share and the TAL upgrades' copy of their old sound's
    trim) is on its entry now (44f-entries.js trim); LEAD_TRIM_323 is the view. */
+/* WRITES ITS OWN ANSWER (21d-hook-gram-live.js) takes the hook's place in its gaps, so its voices stand level with a hook: measured while they
+   play, 2026-12-24, they sat 13 to 17 dB under the drums (a hook 4). Only for this card: the same voices on other cards stay */
+const GRAM_UP = { pgtrlick: 6, parpsyn: 9, porgstab: 13 };
+const gramUp = () => (!GRAMANS_THIN && S.players.hstr && (S.players.hstr.spec || {}).fromHook === 'gram' ? GRAM_UP[sndId('hstr')] || 0 : 0);
 const partGain = p =>
   M.BG[p] *
-  Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p) + (p === 'lead' ? -3 : 0) + (p === 'keys' && !KEYSDB_OLD ? KEYS_UP_DB : 0) + ((LAYER_LEVEL[p] || {})[p === 'perc' ? percKind() : sndId(p)] || 0) + (p === 'lead' ? HOOK_UP_DB : 0)) / 20);
+  Math.pow(10, (((TRIM[p] || {})[sndId(p)] || 0) + (p === 'lead' ? LEAD_TRIM_323[sndId(p)] || 0 : 0) + kn(p, 'db', 0) + knobComp(p) + (p === 'lead' ? -3 : 0) + (p === 'keys' && !KEYSDB_OLD ? KEYS_UP_DB : 0) + ((LAYER_LEVEL[p] || {})[p === 'perc' ? percKind() : sndId(p)] || 0) + (p === 'lead' ? HOOK_UP_DB : 0) + (p === 'hstr' ? gramUp() : 0)) / 20);
 /* v1.783 PATCH FIX LANE (the 2026-12-13 patch audit, docs/patch-assessment.md): the fixes were judged by Wim
    in blind A/B (2026-12-13) and v1.786 baked the decided values into the patches themselves — HOOK2
    (dxclav/dxclav3 rg+rc, synclead sy/sye, the wash trio r/cho/pl), TRIM (keys pad/strings, perc triangle)

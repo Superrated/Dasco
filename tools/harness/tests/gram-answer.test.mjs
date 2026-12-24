@@ -33,4 +33,17 @@ export function register(t) {
     }
     assert.equal(r.off, false, 'GRAMANS_OFF: not among the ways');
   });
+  t.test('gram_answer_moves_and_rings', async () => {
+    const app = await loadWholeApp();
+    const r = JSON.parse(
+      evalIn(
+        app,
+        `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';const G=TODAY_GROOVES[TODAY.find(x=>x.id==='gramans-f115-live').grv];grooveApply({s:G,name:'lab'});stop();
+        const sum=()=>{let len=0,same=0,n=0;for(let k=0;k<20;k++){const P=strFromHook('gram',rng(900+k)).filter(Boolean);P.forEach((e,i)=>{len+=e.len;n++;if(i&&P[i-1].bt===e.bt)same++})}return [n,len/n,same/n]};
+        const now=sum();GRAMANS_THIN=true;const thin=sum();GRAMANS_THIN=false;return JSON.stringify({now,thin})})()`
+      )
+    );
+    assert.ok(r.now[1] > r.thin[1] * 1.3, `the notes ring: ${r.now} against ${r.thin}`);
+    assert.ok(r.now[2] <= r.thin[2], `fewer repeated notes: ${r.now} against ${r.thin}`);
+  });
 }

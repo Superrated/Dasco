@@ -436,7 +436,11 @@ function gramRegrow(c) {
    choice"): it plays on a seat's voice, the world's own (GRAM_ANS_SND): the guitar in LIVE and BOOGIE, the synth in
    ITALO and COSMIC, the organ in HOUSE; so the notes are seat notes (their own shape, no string lane, no flourishes).
    GRAMANS_OFF = not dealt (the step as v2.030); the card stays buildable for its TODAY items. */
-let GRAMANS_OFF = false;
+let GRAMANS_OFF = false,
+  /* 2026-12-24 (Wim, after "the strings were not noticeable in both cases"): it played three to seven notes of a 16th in four bars, in the guitar's
+     octave, now and then one pitch three times. Now: every gap of six 16ths or more (at most four), an octave higher, notes that ring towards the
+     next one, the last one held until just before the hook returns, and a phrase that moves (three pitches, a fourth wide). true = as it was */
+  GRAMANS_THIN = false;
 const GRAM_ANS_SND = { live: 'pgtrlick', boogie: 'pgtrlick', ny: 'pgtrlick', italo: 'parpsyn', cosmic: 'parpsyn', french: 'porgstab' };
 const gramAnsSnd = () => GRAM_ANS_SND[(typeof worldId === 'function' && worldId()) || 'live'] || 'pgtrlick';
 const GRAM_BT = ['R', '2', '3', '4', '5', '6', '7'];
@@ -460,17 +464,38 @@ function strGram(o, rr, isB) {
   if (!G.length) return q;
   const lastGap = G[G.length - 1],
     nMax = (typeof ansWorld === 'function' ? ansWorld().notes : 4) + 1;
-  for (const [a, b] of ansGapsPick(G, rr)) {
+  for (const [a, b] of GRAMANS_THIN ? ansGapsPick(G, rr) : G.slice(-4)) {
     const st = a + 1 + ((a + 1) % 2),
       end = b === 64 ? 64 : b - 1;
     if (end - st < 3) continue;
     const home = isB && a === lastGap[0];
     let P = null;
-    for (let t = 0; t < 4 && !P; t++) P = W.phrase('vocal', st, end, nMax, home ? 7 : 4);
+    if (GRAMANS_THIN) for (let t = 0; t < 4 && !P; t++) P = W.phrase('vocal', st, end, nMax, home ? 7 : 4);
+    else {
+      /* the liveliest of twelve: different pitches, a real width, no note three times */
+      let best = -1;
+      for (let t = 0; t < 12; t++) {
+        const c = W.phrase('vocal', st, end, nMax, home ? 7 : 4);
+        if (!c) continue;
+        const D = c.map(e => e[1]),
+          w = Math.max(...D) - Math.min(...D),
+          same = D.filter((d, i) => i && d === D[i - 1]).length,
+          sc = Math.min(3, new Set(D).size) * 2 + Math.min(4, w) - 2 * same - Math.max(0, w - 6);
+        if (sc > best) {
+          best = sc;
+          P = c;
+        }
+      }
+    }
     if (!P) continue;
+    if (!GRAMANS_THIN)
+      P = P.map(([s, d, l], k) => {
+        const nx = k + 1 < P.length ? P[k + 1][0] : end;
+        return [s, d, Math.max(l, Math.min(k + 1 < P.length ? 4 : 6, nx - s))];
+      });
     P.forEach(([s, d, l], k) => {
       const bt = GRAM_BT[((d % 7) + 7) % 7] + '+'.repeat(Math.max(0, Math.floor(d / 7)));
-      q[s] = { t: 'line', bt, base: 55, len: Math.max(0.8, l * 0.9), resp: 1, seat: 1, gram: 1, v: k === 0 ? 0.9 : 0.75 };
+      q[s] = { t: 'line', bt, base: GRAMANS_THIN ? 55 : 67, len: Math.max(0.8, l * 0.9), resp: 1, seat: 1, gram: 1, v: GRAMANS_THIN ? (k === 0 ? 0.9 : 0.75) : k === 0 || k === P.length - 1 ? 1 : 0.88 };
     });
   }
   return q;
