@@ -400,6 +400,7 @@ function arpTopStep(x) {
     C.echoIn[barIdx + 1] = built.echoOut;
     slot = C.bars[barIdx] = { map: built.map, lp: leadPat, ap: ansPat };
   }
+  if (showOwns('hstr', x)) return; /* SHOWTIME (50r-showtime.js): the strings run here, the arp has no air */
   const ent = slot.map.get(x.s);
   if (!ent) return;
   /* the register anchor at the note's own moment: the last lead note AS PLAYED
