@@ -333,7 +333,7 @@ function buildWalk() {
   });
   $('#wback').addEventListener('click', () => {
     const p = WALK[S.walk.step];
-    if (p === 'style') return styleUndo();
+    if (p === 'style') return $('#wback').classList.contains('winst') ? installGo() : styleUndo();
     /* a fresh dig's pick page is a room inside SAMPLE IT: BACK leaves the room first (back to
        the SAMPLE IT home, solo handed back as KEEP would) and only a second BACK leaves the
        step — it used to walk straight out to VOCALS (test drive, 2026-12-22) */
@@ -990,6 +990,14 @@ function refreshWalkNow() {
   }
   $('#wback').disabled = p === 'style' ? !STYLE_UNDO.length : i === 0 && !T;
   if (p === 'style') $('#wback').textContent = 'UNDO'; /* no step before this one: BACK's seat takes this step's own UNDO */
+  {
+    const inst = p === 'style' && !STYLE_UNDO.length && canInstall();
+    $('#wback').classList.toggle('winst', inst);
+    if (inst) {
+      $('#wback').disabled = false;
+      $('#wback').textContent = '⬇ INSTALL AS AN APP';
+    }
+  }
   {
     const nx = $('#wnext');
     nx.textContent = '';

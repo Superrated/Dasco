@@ -13064,3 +13064,91 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
   }
 }
 /* short phones keep the old 30-34px there: the LOOP page is full to its last pixel */
+/* ALL PACKS: the cards take the room (HEAR THE MOVES was a block of 150 px with one line in it) */
+#sheet #box.packbox {
+  height: 100dvh;
+}
+#sheet #box.packbox .packgrid {
+  flex: 1 1 0;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+}
+#sheet #box.packbox .hearmoves {
+  flex: none;
+  min-height: 48px;
+  height: 48px;
+}
+#sheet #box.packbox .hearmoves small {
+  display: none;
+}
+#sheet #box.packbox .packgrid button.pktile {
+  justify-content: space-between;
+}
+#sheet #box.packbox .pktile b {
+  font-size: 13px;
+}
+#sheet #box.packbox .pktile small {
+  font-size: 12px;
+}
+#sheet #box.packbox .pktile .pkshape {
+  flex: 1;
+  min-height: 14px;
+  display: flex;
+  align-items: center;
+}
+#sheet #box.packbox .pktile .pkshape svg {
+  height: 100%;
+  max-height: 40px;
+}
+/* THE TAKES: as high as the screen allows, so the waves can be compared */
+.booth-wrap .booth-takes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.booth-wrap .booth-trow {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 136px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.booth-wrap .booth-trow .booth-tn {
+  font-size: 19px;
+}
+.booth-wrap .booth-trow .booth-ttag {
+  font-size: 15px;
+}
+.booth-wrap .booth-trow .booth-twave {
+  flex: 1 1 0;
+  height: 0;
+  min-height: 14px;
+}
+.booth-wrap .booth-trow .booth-xray,
+.booth-wrap .booth-trow .booth-tune {
+  flex: none;
+}
+@media (max-height: 690px) {
+  #sheet #box.packbox .pktile small {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+  #sheet #box.packbox .packgrid button.pktile {
+    padding: 5px 6px !important;
+    gap: 2px;
+  }
+  #sheet #box.packbox .hearmoves {
+    min-height: 44px;
+    height: 44px;
+  }
+}
+/* STYLE, nothing to undo yet: INSTALL AS AN APP in that seat */
+#wback.winst {
+  font-size: 13px;
+  line-height: 1.15;
+  white-space: normal;
+  color: var(--gold);
+  border-color: rgba(233, 185, 73, 0.5);
+  padding: 4px 8px;
+}

@@ -296,43 +296,53 @@ const isIOS = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function installRow() {
   if (standalone()) return el('p', '', 'Installed as an app. It works offline and updates itself.');
-  const onPages = /github\.io$/.test(location.hostname);
-  const b = btn('⬇ INSTALL AS AN APP', async () => {
-    if (!onPages) {
-      window.open(APP_URL, '_blank');
-      return;
-    }
-    if (instEv) {
-      instEv.prompt();
-      try {
-        await instEv.userChoice;
-      } catch (e) {
-        quiet(e);
-      }
-      instEv = null;
-      return;
-    }
-    sheet(x => {
-      x.append(
-        el('h2', '', 'INSTALL GROOVE'),
-        el(
-          'p',
-          '',
-          isIOS()
-            ? 'In Safari: tap Share (the square with the arrow), then Add to Home Screen.'
-            : 'In Chrome: open the menu (three dots), then Install app or Add to Home screen.'
-        ),
-        el(
-          'p',
-          '',
-          'It opens full screen from its own icon and works offline. On iPhone, switch the silent switch off or the sound may stay muted.'
-        ),
-        row(btn('DONE', closeSheet, 'gold'))
-      );
-    });
-  });
-  return row(b);
+  return row(btn('⬇ INSTALL AS AN APP', installGo));
 }
+let INSTALLED = false;
+/* the first page (STYLE) offers it in UNDO's seat while there is nothing to undo, until the app is installed (Wim 2026-12-24) */
+const canInstall = () => !INSTALLED && !standalone();
+/* SETTINGS and the first page: the phone's own install question when it offers one, else how to do it by hand */
+async function installGo() {
+  const onPages = /github\.io$/.test(location.hostname);
+  if (!onPages) {
+    window.open(APP_URL, '_blank');
+    return;
+  }
+  if (instEv) {
+    instEv.prompt();
+    try {
+      await instEv.userChoice;
+    } catch (e) {
+      quiet(e);
+    }
+    instEv = null;
+    return;
+  }
+  sheet(x => {
+    x.append(
+      el('h2', '', 'INSTALL GROOVE'),
+      el(
+        'p',
+        '',
+        isIOS()
+          ? 'In Safari: tap Share (the square with the arrow), then Add to Home Screen.'
+          : 'In Chrome: open the menu (three dots), then Install app or Add to Home screen.'
+      ),
+      el(
+        'p',
+        '',
+        'It opens full screen from its own icon and works offline. On iPhone, switch the silent switch off or the sound may stay muted.'
+      ),
+      row(btn('DONE', closeSheet, 'gold'))
+    );
+  });
+}
+window.addEventListener('appinstalled', () => {
+  instEv = null;
+  INSTALLED = true;
+  refreshWalk();
+  toast('Installed. Groove has its own icon now.');
+});
 /* when the installed app has fetched a newer version, say so once */
 try {
   if (navigator.serviceWorker && navigator.serviceWorker.controller)

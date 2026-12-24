@@ -175,7 +175,12 @@ function styleFace() {
   const n = document.querySelector('#wcards .wcard.sty.on .bignum');
   if (n) n.textContent = S.bpm;
   const b = $('#wback');
-  if (b && onStyleStep()) b.disabled = !STYLE_UNDO.length;
+  /* INSTALL sits in this seat until there is something to undo (46c-walk-screen.js) */
+  if (b && onStyleStep() && STYLE_UNDO.length && b.classList.contains('winst')) {
+    b.classList.remove('winst');
+    b.textContent = 'UNDO';
+  }
+  if (b && onStyleStep()) b.disabled = !STYLE_UNDO.length && !b.classList.contains('winst');
 }
 let TAPS = [];
 /* tap tempo: the middle gap of the last taps; a slow tap at half speed counts double */

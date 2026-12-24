@@ -3003,6 +3003,24 @@ async def pages_put_away_are_away(b, url):
 
 
 @test
+async def install_offer_and_big_lists(b, url):
+    """Wim 2026-12-24: INSTALL AS AN APP on the start screen and on STYLE until there is something to undo; ALL PACKS fills the screen; one or two takes get a big wave"""
+    for H in (640, 702):
+        pg = await page(b, url)
+        await pg.set_viewport_size({'width': 360, 'height': H})
+        r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};window.open=()=>{o.asked=(o.asked||0)+1};ensureAudio();
+          welcomeShow();await w(150);const W=document.querySelector('#welcome'),I=W.querySelector('.wlinst'),r=I.getBoundingClientRect();o.wl=r.bottom<=innerHeight&&r.height>=44&&W.scrollHeight<=W.clientHeight+1;I.click();await w(150);o.gone=!document.querySelector('#welcome');
+          STYLE_UNDO.length=0;S.mode='walk';goStep(0);await w(80);const b=document.querySelector('#wback');o.seat=/INSTALL/.test(b.textContent)&&!b.disabled&&b.scrollWidth<=b.clientWidth&&b.scrollHeight<=b.clientHeight+1;b.click();await w(30);
+          [...document.querySelectorAll('#wcards .wcard.sty')].find(x=>!x.classList.contains('on')).click();await w(150);o.undo=b.textContent.trim()==='UNDO'&&!b.disabled&&!b.classList.contains('winst');b.click();await w(150);o.back=/INSTALL/.test(b.textContent);
+          goStep(1);await w(80);o.other=!b.classList.contains('winst');
+          return o}""")
+        check(r['wl'] and r['gone'] and r.get('asked') == 2, f"{H}: the start screen offers it: {r}")
+        check(r['seat'] and r['undo'] and r['back'] and r['other'], f"{H}: STYLE offers it in UNDO's seat: {r}")
+        check(not pg.errs, f"page errors: {pg.errs[:3]}")
+        await pg.context.close()
+
+
+@test
 async def cards_ready_before_you_ask(b, url):
     """Roadmap phase 4 (47j-ready.js): thinking ahead leaves the app exactly as it was, the prepared deal is card for card the deal of the same number without it,
     a change to the band throws it away, and the first PLAY puts on the prepared band"""

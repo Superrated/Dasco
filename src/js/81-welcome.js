@@ -150,6 +150,12 @@ function welcomeShow() {
       btn('MY GROOVES', () => done(() => libSheet('grooves')))
     )
   );
+  /* Wim 2026-12-24: installing belongs on the start screen. The phone's own question comes up here; without one, the how-to opens behind it */
+  if (canInstall()) {
+    const ib = btn('⬇ INSTALL AS AN APP', () => (instEv ? installGo() : done(installGo)), 'wlinst');
+    W.append(row(ib));
+    window.addEventListener('appinstalled', () => ib.isConnected && ib.remove());
+  }
   document.body.append(W);
   cal.show(CAL_RES);
   /* tests open this screen without wanting ten seconds of rendering: they ask for it (window.CAL_GO) */
