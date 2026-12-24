@@ -2571,7 +2571,7 @@ async def daw_handover_pack(b, url):
     check('chord guide' in P['midTxt'], "MIDI chord guide track missing")
     check('ABLETON LIVE' in P['readme'] and 'FL STUDIO' in P['readme'], "README does not lead with Live + FL")
     check('48 kHz / 24-bit' in P['info'], "info format line missing")
-    check('Mix level: CLUB' in P['info'] and 'LUFS' in P['info'], f"info loudness line (LUFS lane readout): {P['info'][:300]}")
+    check('Mix level: STREAMING' in P['info'] and 'LUFS' in P['info'], f"info loudness line (LUFS lane readout): {P['info'][:300]}")
     check('TEMPO ' + str(r['bpm']) in P['rpp'] and P['mixName'] in P['rpp'], "RPP tempo/files")
     check(P['hasAls'], "no .als in the pack (its structural validation failed)")
     check(abs(float(P['alsTempo']) - r['bpm']) < 0.01, f"als tempo {P['alsTempo']}")
