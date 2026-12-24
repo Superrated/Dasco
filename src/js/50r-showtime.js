@@ -9,7 +9,7 @@
         fall     a stab that slides away (strings; a brass hook falls with it)
         small    bar 4: four quick notes in two voices
       Bar 4 small, bar 8 big, and in a song the last bar before a PEAK is huge: the relay over the whole bar, faster, an octave higher.
-      SHOW_OFF = the old flourishes only. Waits for Wim's ear, move by move (S.showForce plays one of them every time).
+      SHOW_OFF = the old flourishes only. SHOW_WAIT = moves still waiting for Wim's ear (S.showForce plays one of them every time).
 
    2. WILD, a switch on the CHORDS page (S.wild: null | 'bit' | 'crazy') for the pianos, electric pianos, clavinets and organs. The card keeps
       playing; around it, only where the hook is silent (S.pocket, 50c-synergy.js):
@@ -18,7 +18,9 @@
         organ    SPEAKER (the rotor turns slowly and speeds up on phrase ends), SMEAR (a palm up into the chord, short stabs after it),
                  SCREAM (one high note over four bars, before a peak; CRAZY also in the groove, bars 13-16 of every 16)
       Every pitch is a scale or chord note of the chord that sounds (scStepC, flSafe). */
-let SHOW_OFF = true;
+let SHOW_OFF = false,
+  /* the moves Wim has not heard yet: never dealt until he picks them (the relay won blind, 2026-12-24: "1b for shure") */
+  SHOW_WAIT = ['hookrun', 'harm', 'fall', 'small'];
 const SHOW_BRASS = new Set(['hornens', 'obbrass', 'warmbrass', 'softhorns', 'brass', 'dxtrumpet']);
 const showHash = (x, k) => hash01(pownSeed() * 7 + Math.floor(x.bar / 4) * 613 + k * 97 + 3);
 const showAbs = x => (S.show ? (x.bar - S.show.bar) * 16 + x.bs : -1);
@@ -59,6 +61,7 @@ const showHere = (p, x) =>
 function showBar(x) {
   if (S.show && showAbs(x) >= S.show.end) S.show = null;
   if ((SHOW_OFF && !S.showForce) || nightOn() || S.flForce) return;
+  if (NOTE_ONLY && !S.showForce) return; /* the judge that scores cards while dealing (47g-rfit-hook.js) hears the cards, not the show */
   const b = x.b,
     pos = x.track && b ? b.i : x.bar % 8,
     end = pos === 7,
@@ -69,7 +72,7 @@ function showBar(x) {
   let k = S.showForce && (S.showForce !== 'small') === end ? S.showForce : null;
   if (S.showForce && !k) return;
   if (!k) {
-    if (!peak && showHash(x, 1) >= (end ? 0.6 : 0.35)) return;
+    if (!peak && showHash(x, 1) >= (end ? 0.5 : 0.35)) return;
     const L = [];
     if (showStr(x, here)) {
       if (end) {
@@ -79,6 +82,7 @@ function showBar(x) {
         L.push('harm', 'harm', 'fall');
       } else L.push('small', 'small', 'fall');
     } else if (end && here('bass') && here('chank')) L.push('relay');
+    for (let i = L.length; i--; ) if (SHOW_WAIT.includes(L[i])) L.splice(i, 1);
     if (!L.length) return;
     k = peak && L.includes('relay') ? 'relay' : L[Math.floor(showHash(x, 2) * L.length)];
   }

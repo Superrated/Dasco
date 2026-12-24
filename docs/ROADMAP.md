@@ -1,0 +1,82 @@
+# Roadmap: two agents side by side (Wim, 2026-12-24)
+
+From the full assessment. Four phases; in each, agent SOUND and agent SONG work at the same time, each in its own files. The readable version is Wim's doc
+"Disco Dasco: the full assessment", tab Roadmap. This file is what the agents work from: tick your own lines, never the other lane's.
+
+**Start a chat with:** `You are agent SOUND. Read docs/ROADMAP.md and do your next phase.` or `You are agent SONG. Read docs/ROADMAP.md and do your next phase.`
+
+## Lanes
+
+| | SOUND | SONG |
+|---|---|---|
+| Owns | how it sounds: instruments, levels, effects, playing | what gets picked and what you see: dealing, songs, export, screens |
+| Files | `src/js/40`-`45` (not `44f-entries.js` deal weights), `src/js/50*`, `mi-worklet.js`, `data/kits.json` | `src/js/24*`, `30`-`33`, `46*`-`48*`, `58*`, `70*`, `src/style.css` |
+
+Shared, so small edits and pull first: `00-core.js`, `44f-entries.js`, `tests/run.py` (add your tests next to the ones of your lane), `docs/HANDOFF.md` (own paragraph only).
+
+1. Change only your own files. Need something in the other lane? Add a line under Requests below; the other agent takes it first.
+2. `git pull --rebase` before you start and before you push. A version clash takes the next number.
+3. Named tests plus `sh tools/quickcheck.sh push` green before the push, then `sh tools/ci.sh wait`.
+4. Sound changes: blind pairs in your own chat, one at a time, results in `docs/listening/`.
+5. A phase closes when both lanes are done. Finished early? Start your own next phase.
+
+## Phase 1: balance and contrast
+
+SOUND
+- [ ] Automatic balance per groove: MEASURE the layers after the deal (predicting from notes only works for the bass), move each part of the way. 8-2-3 in favour so far (`docs/listening/fifty-2026-12-24.txt`). Keep the dealt chord sound.
+- [ ] Runs (`50r-showtime.js`): blind tests of `SHOW_WAIT` (hookrun, harm, fall, small). Relay, wild piano and wild organ are chosen.
+- [ ] ONE-CHORD TRANCE on a bright piano rings one chord for 8 bars.
+- [ ] LFO (`46j-lfo.js`): ready-made moves, volume / decay / echo / space, fast speeds, one AMOUNT knob, late tremolo on held notes, grows with the song. **Being built in Wim's main chat (2026-12-24): leave it.**
+
+SONG
+- [ ] Pattern B by itself in the verses, only when it is not busier than A. Waits for Wim's Verse test.
+- [ ] A smaller verse: less hat, a filtered bass, half the guitar.
+- [ ] A bigger last peak: hold back claps, high strings or width until then.
+- [ ] Phrase ends in songs: one owner, as in the groove (`50a-phrase-own.js`; ask SOUND for the playing side).
+
+## Phase 2: character and sharing
+
+SOUND
+- [ ] Bass character 250-1,000 Hz (`BCHAR_OFF`, `BASS_CHAR`, built, waits for Wim's ear).
+- [ ] A bass with more edge under a piano or pad (the pick itself is dealing: request to SONG).
+- [ ] Less 250-400 Hz in HOUSE PIANO and the pads when the bass is busy.
+- [ ] Twin kits apart: DMX / SP12, 707 / LINN.
+
+SONG
+- [ ] Loudness at export: STREAMING, CLUB, SOFT.
+- [ ] Soft packs louder (Cosmic -11.7 LUFS, Philly -9.4).
+- [ ] One extra stem with only the effects.
+- [ ] Plain words on the export sheet.
+
+## Phase 3: variety and detail
+
+SOUND
+- [ ] 3-4 variations per percussion hit.
+- [ ] A bright tap on harp, marimba, bells, glass.
+- [ ] A different bow noise per violin sound.
+- [ ] Twin sounds apart: hook (JUNO PLUCK, HORN ENSEMBLE, SAMPLER POLY), strings (SOLINA, OB-X), guitar (PHASE 90, ENV PHASE).
+
+SONG
+- [ ] Lower odds for a card or sound that was just dealt.
+- [ ] Spread the favourites (GROWN + FRESH LINE/RIFF 54% of hooks; DARK ROUND + MUTED 29% of basses).
+- [ ] A small chance for sounds that were never dealt, where they fit.
+- [ ] No two percussion cards with nearly the same rhythm in one deal.
+
+## Phase 4: comfort and speed
+
+SOUND
+- [ ] Faster first PLAY (0.5 s) and NEW CARDS on hook, chords, bass (0.4-0.5 s).
+- [ ] Measure again: 50 new grooves and all sounds, new scores next to the old.
+
+SONG
+- [ ] Tap a pack = hear its first drop.
+- [ ] ARRANGE: drag a tile to move, hold to copy or remove.
+- [ ] MASTER presets WARM, LOUD, OPEN.
+- [ ] Switch-knobs that look like switches (11 of 104).
+- [ ] Clear names for the two mixers; PHONE AUDIO opened up in SETTINGS.
+- [ ] Cut-off line in My grooves; the message over the writers' top bar.
+
+## Requests
+
+For SOUND: (none)
+For SONG: (none)
