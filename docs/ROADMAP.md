@@ -60,7 +60,7 @@ SOUND
 - [x] 3-4 variations per percussion hit: NOT BUILT. Four takes per hit (struck elsewhere, brighter, duller, other beads), CONGAS, blind with a singer (2026-12-24): slight preference for the one recording as it is.
 - [ ] A bright tap on harp, marimba, bells, glass.
 - [ ] A different bow noise per violin sound.
-- [ ] Twin sounds apart: hook (JUNO PLUCK, HORN ENSEMBLE, SAMPLER POLY), strings (SOLINA, OB-X), guitar (PHASE 90, ENV PHASE).
+- [x] Twin sounds apart (2026-12-24, blind with a singer; every new one was preferred or "both good"): HORN ENSEMBLE (was SOFT HORNS), SAMPLER POLY (was VELVET STAB), SOLINA and OB-X (were POLYSIX), ENV PHASE (was TELE PHASE). JUNO PLUCK stays: chosen by ear on 2026-12-20.
 
 SONG
 - [x] Lower odds for a card or sound that was just dealt (`46n-dealmem.js`, on this phone, twelve deals back). Twelve grooves in a row (`tools/lab/session.mjs`): the same card as in the last four grooves, hook 34 -> 9 %, strings 21 -> 7, percussion 15 -> 6, chords 10 -> 1, bass 5 -> 0; the fit of the offered cards the same.

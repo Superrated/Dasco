@@ -43,3 +43,6 @@ Not built; next: strings an octave up out of the hook's range.
 17 LINN KICK, ITALO munich. A tighter one / as it is (nearly the 707's): THE TIGHTER ONE ("A. Both ok though"). In.
 18 HORN ENSEMBLE, LIVE sunset, same notes and level. As it is (near twin of SOFT HORNS) / a brighter, punchier section: "both good". The new one is in: it is a sound of its own now.
 19 SAMPLER POLY, FRENCH plateau. As it is (near twin of VELVET STAB) / a soft sampled pad with a fifth, slow in, long out: "both good". The new one is in.
+20 SOLINA, LIVE sunset. A high, shimmering string machine / as it is (near twin of OB-X and POLYSIX): "both good". The new one is in.
+21 OB-X, same groove. Low, fat and direct, no chorus / as it is: THE NEW ONE ("A"). In.
+22 ENV PHASE guitar, LIVE philly. As it is (near twin of TELE PHASE) / a low, round quack, deep phaser: "both good". The new one is in.

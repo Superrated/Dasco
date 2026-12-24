@@ -249,8 +249,9 @@ Object.assign(SND, {
   'hstr/solina': {
     e: 'str',
     n: "SOLINA",
-    rig: { reg: 0.55, a: 0.08, ens: [0.55, 0.45], hsP: { a: 0.06, reg: 0.48, vib: 0.14, g: 1.1 } } /* v1.549 shimmer machine */ /* v1.758 reg/hsP = the preview's B side; ens [0.85, 0.85] -> [0.55, 0.45] and hsP g 1.35 -> 1.1 are the measured repair (see strP) */,
-    trim: 3.2 /* v1.758 measured solina repair: parity with philly (was 1.3, part of why it read faint) */,
+    /* 2026-12-24 SOLINA, OB-X and POLYSIX were near triplets (0.9-1.9 dB apart). SOLINA: the high shimmering string machine (blind: "both good") */
+    rig: { reg: 0.8, a: 0.07, ens: [1, 0.8], hsP: { a: 0.05, reg: 0.8, vib: 0.1, g: 1.15 } } /* v1.549 shimmer machine */ /* v1.758 reg/hsP = the preview's B side; ens [0.85, 0.85] -> [0.55, 0.45] and hsP g 1.35 -> 1.1 are the measured repair (see strP) */,
+    trim: 1.2 /* v1.758 measured solina repair: parity with philly (was 1.3, part of why it read faint) */,
     lv: { sw: -5.1, li: -2.7, hi: -1.7 },
     sus: 1,
     lean: -0.3
@@ -267,8 +268,9 @@ Object.assign(SND, {
   'hstr/obx': {
     e: 'str',
     n: "OB-X",
-    rig: { reg: 0.74, a: 0.012, ens: [0.1, 0.1], hsP: { a: 0.01, reg: 0.58, vib: 0.03, g: 1.55 } } /* v1.0: OB-X and POLYSIX keep their fundamental (they played only the octaves above the written note, a thin whistle once the filter opened) */ /* v1.549 stab strings */,
-    trim: 0.7,
+    /* 2026-12-24 OB-X: low, fat and direct, no chorus (blind: the new one) */
+    rig: { reg: 0.2, a: 0.008, ens: [0, 0], hsP: { a: 0.008, reg: 0.12, vib: 0.02, g: 1.9 } } /* v1.0: OB-X and POLYSIX keep their fundamental (they played only the octaves above the written note, a thin whistle once the filter opened) */ /* v1.549 stab strings */,
+    trim: -3.1,
     lpm: 0.75,
     lv: { sw: -3, li: -1.2, hi: -2.7 },
     sus: 1
@@ -692,7 +694,8 @@ Object.assign(SND, {
   'chank/envphase': {
     e: 'gtr',
     n: "ENV PHASE",
-    rig: { g: { ...STRAT, b: 0.9 }, hp: 300, pk: [2600, 4], lp: 8000, wah: 'env', ph: 0.6 },
+    /* 2026-12-24 ENV PHASE was TELE PHASE's twin (1.1 dB apart): a low, round quack with a deep phaser now (blind: "both good") */
+    rig: { g: { ...STRAT, b: 0.9 }, hp: 170, pk: [850, 8], lp: 4200, wah: 'env', ph: 1, cab: 0.8 },
     trim: 3.5,
     amp: 'tweed',
     fav: 1

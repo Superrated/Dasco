@@ -2907,9 +2907,10 @@ async def warmer_values_are_the_defaults(b, url):
       return o}''')
     check(r['gone'] == ['undefined'] * 5, f"preview machinery left behind: {r['gone']}")
     sp = r['sp']
-    check(sp['solina']['reg'] == 0.55 and sp['solina']['ens'] == [0.55, 0.45] and sp['solina']['hsP']['reg'] == 0.48 and sp['solina']['hsP']['g'] == 1.1, f"solina: {sp['solina']}")
+    check(sp['solina']['reg'] == 0.8 and sp['solina']['ens'] == [1, 0.8] and sp['solina']['hsP']['reg'] == 0.8 and sp['solina']['hsP']['g'] == 1.15,  # its own sound since 2026-12-24
+          f"solina: {sp['solina']}")
     check(sp['philly']['reg'] == 0.36 and sp['philly']['hsP']['reg'] == 0.36, f"philly: {sp['philly']}")
-    check(sp['obx']['reg'] == 0.74 and sp['obx']['hsP']['reg'] == 0.58, f"obx: {sp['obx']}")
+    check(sp['obx']['reg'] == 0.2 and sp['obx']['hsP']['reg'] == 0.12, f"obx: {sp['obx']}")
     check(sp['polysix']['reg'] == 0.6 and sp['polysix']['hsP']['reg'] == 0.5, f"polysix: {sp['polysix']}")
     check(sp['juno']['reg'] == 0.26 and sp['juno']['hsP']['reg'] == 0.28, f"juno: {sp['juno']}")
     check(sp['violins']['reg'] == 0.29 and sp['violins']['hsP']['reg'] == 0.31, f"violins: {sp['violins']}")
@@ -2922,7 +2923,7 @@ async def warmer_values_are_the_defaults(b, url):
     for k, (cut, res, drv, fe) in want.items():
         h = r['hk'][k]
         check(abs(h['cut'] - cut) < 0.01 and abs(h['res'] - res) < 1e-9 and abs(h['drv'] - drv) < 1e-9 and abs(h['fe'] - fe) < 1e-9, f"{k} baked values: {h}")
-    check(r['trim'] == 3.2, f"TRIM solina: {r['trim']}")
+    check(r['trim'] == 1.2, f"TRIM solina: {r['trim']}")
     check(r['kal'], 'kalimba FM ratio not an integer')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
