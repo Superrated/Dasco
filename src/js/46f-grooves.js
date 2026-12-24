@@ -113,6 +113,7 @@ const GROOVE_FLAGS = [
   'strDbl',
   'keysLift',
   'keysRock' /* ROCKS OVER THE BASS (50o-keys-rock.js) */,
+  'wild' /* the piano and organ let go (50r-showtime.js) */,
   'turnaround',
   'passing',
   'parallel',
@@ -121,7 +122,7 @@ const GROOVE_FLAGS = [
 ];
 function flagsClear() {
   GROOVE_FLAGS.forEach(k => {
-    S[k] = k === 'keysLift' || k === 'keysTop' || k === 'keysRock' ? null : false;
+    S[k] = k === 'keysLift' || k === 'keysTop' || k === 'keysRock' || k === 'wild' ? null : false;
   });
   if (S.dark) nightMix(false); /* DARK HOUSE's mix leaves with it (46l-night.js) */
   S.dark = false;

@@ -199,6 +199,7 @@ function kfxApply(t) {
     /* the Rhodes' own fixed 3.2 Hz autopan steps aside while AMP swings (AMP's trem replaces it, in tempo) */
     kfxRhodesPan(tt, !KAMP_OFF && kk === 'rhodes');
   }
+  rotorApply(tt); /* the wild organ's speaker (50r-showtime.js) */
   /* house piano compression */
   if (K.cWet) {
     const on = !KCOMP_OFF && KFX_PIANO.has(kk) ? 1 : 0;

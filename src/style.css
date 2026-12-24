@@ -4311,6 +4311,15 @@ details.adv summary {
 #wknobs .ktools.kc1 {
   grid-template-columns: 1fr;
 }
+/* WILD makes four: they stay on one row, the MORE button the narrow one */
+#wknobs .ktools.kc4 {
+  grid-template-columns: 1fr 1.15fr 0.9fr 0.75fr;
+}
+#wknobs .ktools.kc4 button {
+  padding-left: 2px;
+  padding-right: 2px;
+  letter-spacing: 0.02em;
+}
 #wknobs .ktools.kc2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -4360,6 +4369,7 @@ details.adv summary {
 }
 /* v1.898 UI pass A7: in the 3-column tool grid a cycling chip is two short lines (name over value) instead of one line
    that ran out of room ("LENG… NORM…") */
+#wknobs .ktools.kc4 .kcyc,
 #wknobs .ktools.kc3 .kcyc {
   flex-direction: column;
   gap: 1px;

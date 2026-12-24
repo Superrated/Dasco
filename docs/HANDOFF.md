@@ -8,6 +8,11 @@ section — batch reports go in commit messages and `docs/todo/`. History: `docs
 the measurement infrastructure notes, the v1.978-v1.983 TODAY lines).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
+
+**SHOWTIME + WILD (v2.148, 2026-12-24, `src/js/50r-showtime.js`)**: WILD (OFF / A BIT / CRAZY, CHORDS › PATTERN, pianos, electric pianos, clavinets, organs) is live, off until tapped. The band's
+show moves (relay, run into the hook, harmony run, fall, small; huge before a PEAK) are built but wait for Wim's ear: `SHOW_OFF = true`, `S.showForce='relay'` plays one every time. Run levels
+per strings sound: `SHOW_SND` (measured). Blind pairs go in the chat, one move at a time.
+
 ## Direction (Wim, 2026-12-20): FUN FIRST
 
 **Dasco is a groovebox first: fun first, happy accidents, an idea generator.** This sits above "consistently awesome"

@@ -721,7 +721,7 @@ function ensureAudio() {
         n = W;
       }
     }
-    if (p === 'keys') n = kfxPhase(n); /* CHORDS stage D: the phaser in tempo */
+    if (p === 'keys') n = kfxRotor(kfxPhase(n)); /* CHORDS stage D: the phaser in tempo; the wild organ's speaker (50r-showtime.js) */
     if (PAN[p] != null && ctx.createStereoPanner) {
       const pn = ctx.createStereoPanner();
       pn.pan.value = PAN[p];

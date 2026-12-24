@@ -550,7 +550,7 @@ function barStart(t, x) {
   if (PK) {
     if (b.revIn) revSnare(t + 16 * x.d, 0.9);
     if (b.revCrash) revCrash(t + 16 * x.d, 0.9);
-    if (b.strRun && !b.artic) strRun(t, x.d, x); /* ARRANGER #2: no string run across a marked bar */
+    if (b.strRun && !b.artic && !showPeak(x)) strRun(t, x.d, x); /* ARRANGER #2: no string run across a marked bar */
     if (b.wash) washBuild(t, b.wash * 16 * x.d);
     if (b.boom) subBoom(t);
     /* v1.211 the packs' own landings */
@@ -1197,6 +1197,15 @@ function shapeStepSetup(x) {
       quiet(e);
       S.flNow = null;
     }
+  /* SHOWTIME (50r-showtime.js): the band's big moves, and the wild piano and organ */
+  if (x.bs === 0)
+    try {
+      showBar(x);
+      wildBar(x);
+    } catch (e) {
+      quiet(e);
+      S.show = S.wildNow = null;
+    }
 }
 function shapeStepPlay(x, rest) {
   const track = x.track,
@@ -1205,6 +1214,7 @@ function shapeStepPlay(x, rest) {
   if (!rest)
     for (const p of PLAY_ORDER)
       if (PLAY[p] && (x.on(p) || (p === 'drums' && b))) {
+        if (showOwns(p, x) || (p === 'keys' && wildOwns(x))) continue; /* SHOWTIME: this part plays the move (showStep, wildStep) */
         if (b && x.bs === 0 && S.flyIn && S.flyIn.includes(p)) {
           const t0 = x.t;
           x.t = Math.max(t0 - x.d, ctx.currentTime + 0.003);
@@ -1223,8 +1233,15 @@ function shapeStepPlay(x, rest) {
       }
   if (!rest)
     try {
-      if (x.hitNow && !nightOn()) bandHit(x);
-      synAnswer(x);
+      showStep(x);
+      wildStep(x); /* not x.on: at the end of 8 bars it sends the band home for the drummer's fill, and that is this player's moment */
+    } catch (e) {
+      quiet(e);
+    }
+  if (!rest)
+    try {
+      if (x.hitNow && !nightOn() && !showOn(x)) bandHit(x);
+      if (!showOn(x)) synAnswer(x);
     } catch (e) {
       quiet(e);
     }
@@ -2869,12 +2886,12 @@ const strChain = (ci, t) => secVoice('hstr', t, rubGuard('hstr', t, strVoiceChai
    +4.5 out); RUN_LIFT rides the channel after the drive, for the run's notes only */
 const RUN_UP = 2.1,
   RUN_LIFT = 1.7;
-function runLift(t, len) {
+function runLift(t, len, up) {
   if (NOTE_ONLY || !M.strRun) return;
   const g = M.strRun.gain,
     a = Math.max(0, t - 0.01);
   g.cancelScheduledValues(a); /* the note before planned the way down: this one keeps it up */
-  g.setTargetAtTime(RUN_LIFT, a, 0.006);
+  g.setTargetAtTime(up || RUN_LIFT, a, 0.006);
   g.setTargetAtTime(1, t + len * 1.4, 0.05);
 }
 function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {

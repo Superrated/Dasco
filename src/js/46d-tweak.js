@@ -1535,6 +1535,38 @@ function drawKnobs(p, target) {
       );
       tools.append(rb);
     }
+    /* WILD (50r-showtime.js): only for the sounds that can: pianos, electric pianos, clavinets, organs */
+    if (wildFam()) {
+      const WV = ['OFF', 'A BIT', 'CRAZY'],
+        WK = [null, 'bit', 'crazy'],
+        cur = () => Math.max(0, WK.indexOf(S.wild || null));
+      const wb = kchip(
+        'cyc',
+        'WILD',
+        WV[cur()],
+        () => {
+          const n = (cur() + 1) % 3;
+          S.wild = WK[n];
+          kset(wb, WV[n], !!S.wild);
+          if (ctx) rotorApply(ctx.currentTime);
+          const o = wildFam() === 'organ';
+          sgtSay(
+            n === 0
+              ? 'Hands back on the chords.'
+              : n === 1
+                ? o
+                  ? 'The speaker turns, and I smear into every eighth bar.'
+                  : 'My right hand answers the hook now, with a slide into every eighth bar.'
+                : o
+                  ? 'Full gospel: smears, stabs, and the high note that will not let go.'
+                  : 'Octaves, rolls, slides and hammering. Hold my drink, darling.'
+          );
+          saveSoon();
+        },
+        !!S.wild
+      );
+      tools.append(wb);
+    }
   }
   if (p === 'bass') {
     tools.append(
@@ -1926,7 +1958,7 @@ function drawKnobs(p, target) {
         p,
         here.map(c => c.el)
       ),
-      r = el('div', 'kchips ktools kpgrow kc' + Math.min(3, L.length));
+      r = el('div', 'kchips ktools kpgrow kc' + (L.length === 4 && L[3]._rest ? 4 : Math.min(3, L.length)));
     L.forEach(c => r.append(c));
     box.append(r);
   }
@@ -2093,7 +2125,7 @@ function drawKnobs(p, target) {
 /* MORE ▾ (Wim 2026-12-23, "fix all" on "where can we simplify"; it replaces his 2026-12-14 "every chip in sight", when the row was shorter):
    the chords had 7 chips on PATTERN and the hook 6, and the note picture 135 px. The two you use first stay, the rest open in one sheet.
    The button is gold when one behind it is. */
-const CHIPS_FRONT = { keys: ['RHYTHM', 'CHORD LASTS'], lead: ['HUM IT', 'CALL & ANSWER'] };
+const CHIPS_FRONT = { keys: ['RHYTHM', 'CHORD LASTS', 'WILD'], lead: ['HUM IT', 'CALL & ANSWER'] };
 function chipsMore(p, L) {
   const F = CHIPS_FRONT[p];
   if (!F || L.length <= 3) return L;

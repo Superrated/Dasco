@@ -3384,6 +3384,36 @@ async def string_stabs_use_the_strings_channel(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def showtime_moves_and_wild(b, url):
+    """SHOWTIME + WILD (Wim 2026-12-24: "Do all of them", 50r-showtime.js): before a PEAK the bass, the guitar and the strings pass one climbing line on and land
+    together while the piano hammers; the wild right hand keeps out of the hook's hits and in the scale; both off = nothing; DARK HOUSE never."""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};ensureAudio();await w(300);grooveApply({s:TODAY_GROOVES.f1,name:''});stop();
+      setSnd('keys','piano');S.wild='crazy';SHOW_OFF=false;S.form='radio';S.fadeOut=false;S.tileSet=null;const pk=curPack();if(pk)pk.map=null;
+      const so=SONG_FORMS.radio,xp=exportPack,ss=showStep,ws=wildStep,kn0=keysNote,km=MT;SONG_FORMS.radio=[4,6];exportPack=async()=>{MREC=null};
+      let W=null;o.moves=[];o.huge=[];o.clash=[];o.off=[];o.lick=0;o.ham=0;const pcs=SCALE.map(x=>(x+S.key)%12);let cur=null;
+      MT=(p,t,m,l,v)=>{if(cur&&['bass','chank','hstr'].includes(p))o.huge.push([p,cur,Math.max(...[].concat(m))]);return km(p,t,m,l,v)};
+      showStep=x=>{if(S.show){const k=[S.show.k,S.show.bar,S.show.huge].join();if(!o.moves.includes(k))o.moves.push(k);cur=S.show.huge?showAbs(x)+1:null}try{return ss(x)}finally{cur=null}};
+      wildStep=x=>{W=x;const e=S.wildNow&&S.wildNow.end;keysNote=(t,n,l,q)=>{if(q.wild){n=[].concat(n);if(!(e&&x.bs>=S.wildNow.own[0])){o.lick++;if(S.pocket.hook[x.bs])o.clash.push([x.bar,x.bs]);n.forEach(m=>pcs.includes(m%12)||o.off.push([x.bar,x.bs,m]))}if(e==='hammer')o.ham++}return kn0(t,n,l,q)};try{return ws(x)}finally{keysNote=kn0}};
+      try{await exportFast('song')}finally{SONG_FORMS.radio=so;exportPack=xp;showStep=ss;wildStep=ws;keysNote=kn0;MT=km}
+      const x={bar:7,bs:0,s:112,t:1,d:.12,on:()=>true,pat:p=>S.players[p].pat,track:false};
+      SHOW_OFF=true;S.wild=null;S.show=S.wildNow=null;showBar(x);wildBar(x);o.none=[S.show,S.wildNow];
+      S.wild='crazy';o.on=wildOn();S.dark=true;SHOW_OFF=false;showBar(x);wildBar(x);o.night=[S.show,S.wildNow];S.dark=false;
+      setSnd('keys','strings');o.str=wildFam();SHOW_OFF=true;return o}""")
+    H = r['huge']
+    check(any(m.startswith('relay') and m.endswith('true') for m in r['moves']), f"the huge relay before the PEAK: {r['moves']}")
+    first = [min((a for p, a, m in H if p == q), default=99) for q in ('bass', 'chank', 'hstr')]
+    check(first == sorted(first) and first[2] < 17, f"bass, then guitar, then strings: {first}")
+    top = [m for p, a, m in H if p == 'hstr' and a <= 16]
+    check(top and top[-1] > top[0], f"the strings climb: {top}")
+    check(any(p == 'hstr' and a == 17 for p, a, m in H), f"they land on the one: {H[-6:]}")
+    check(r['ham'] >= 14, f"the piano hammers into the PEAK: {r['ham']}")
+    check(r['lick'] > 5 and not r['clash'] and not r['off'], f"licks in the hook's gaps, in the scale: {r['lick']} {r['clash'][:5]} {r['off'][:5]}")
+    check(r['none'] == [None, None] and r['night'] == [None, None], f"off is off, and never in DARK HOUSE: {r['none']} {r['night']}")
+    check(r['on'] and r['str'] is None, 'WILD is for pianos and organs')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def bridge_tile_is_safe(b, url):
     """BRIDGE (Wim 2026-12-24: "Only if it kept safe"): in every scale all its chords are the scale's own, none is diminished and none
     of its rows starts at home; the tile that asks for it plays chords and bass on it, hook and strings rest, and every other tile keeps its chords."""
