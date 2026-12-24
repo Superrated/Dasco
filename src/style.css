@@ -1102,7 +1102,7 @@ input[type='range'] {
 #patPanel button {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 42px;
+  min-height: 44px;
   padding: 2px 4px;
   font-size: var(--t-s);
   letter-spacing: 0.03em;
