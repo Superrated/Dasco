@@ -12380,3 +12380,25 @@ body:has(#walk[data-mine]) #toast { top: calc(env(safe-area-inset-top, 0px) + 14
 .booth-microw {
   justify-content: center;
 }
+
+/* v2.139 thumbs and cut-off words (the button test of 2026-12-24): the job rows of the chord and guitar writers were 30 px high under
+   pads of 110; and words that did not fit their button */
+.minepage:has(.kpdrum) .kpjobs button,
+#sheet .box:has(.kpdrum) .kpjobs button,
+.minepage:has(.kpdrum) .kpacts .kpact,
+#sheet .box:has(.kpdrum) .kpacts .kpact {
+  min-height: 38px;
+}
+#box.lfosheet .lforow button {
+  letter-spacing: 0;
+  padding: 0 2px;
+}
+#box.revbox .revnav button {
+  letter-spacing: 0;
+  padding: 0 4px;
+  font-size: var(--t-l);
+}
+/* an empty place in the sound bank keeps its spot but shows nothing: a dead "—" button looked like something broken */
+.sndbank button.free {
+  visibility: hidden;
+}

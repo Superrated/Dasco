@@ -1320,7 +1320,15 @@ function shaker(t, vel, pan) {
 function tamb(t, vel) {
   hit('tb', t, vel * 0.4, -0.5, M.perc);
 }
+/* v2.139: the tambourine and cabasa sets have no drum of their own, so their high and low hits came out as the drum kit's conga: 69 of
+   116 dealt grooves with one of them played a plain tone. High = the short voice, low = the long one, nearer the middle than a pair of
+   congas. PVOICE_OFF = as it was */
+let PVOICE_OFF = false;
 function bongo(t, hi, vel) {
+  if (!PVOICE_OFF && typeof percKind === 'function' && /^(tamb|cabasa)$/.test(percKind())) {
+    hit(hi ? 'sh' : 'tb', t, vel * (hi ? 1 : 0.85), hi ? -0.3 : 0.35, M.perc);
+    return;
+  }
   hit(hi ? 'congaH' : 'congaL', t, vel * 0.7, hi ? -0.85 : 0.85, M.perc);
 }
 function tomHit(t, which, vel) {

@@ -74,8 +74,14 @@ const MIXC_KSUB = { kickLo: -4 },
 const LMID = { keys: -4.5, hstr: -4, lead: -2.5, chank: -2, master: -1 };
 const KEYS_LEVEL = { pad: -3, fmep: -2, strings: -1.5, m1piano: -1.5, choir: 2.5, bitstr: 2.5, vibes: 1 };
 /* the same test for the hook and string sounds (57 + 18 sounds, same notes): only the far-off ones move. RIDE STAB stays (Wim's pick) */
-const HOOK_LEVEL = { spacelead: 2, widestab: -1.5, tapekeys: 2, whistle: 2 };
-const STR_LEVEL = { pstr: -2.5, pfmstr: -3.5, pbrstab: 6 }; /* the horn gets a different tone, not louder, from velocity: so its level is here */
+const HOOK_LEVEL = { spacelead: 2, widestab: -1.5, tapekeys: 2, whistle: 2, dxclav3: -1.5, dxepiano: -1 };
+const STR_LEVEL = { pstr: -2.5, pfmstr: -3.5, pbrstab: 6, celesta: 4, glass: 3, harp: 2.5, spicc: 1.5 }; /* the horn gets a different tone, not louder, from velocity: so its level is here */
+/* 2026-12-24: all 183 sounds solo on one groove, loudest tenth of the time against the middle of their layer; the far-off ones moved
+   about half way (also celesta, glass, harp, spiccato, CLAV 3 and FM E.PIANO above) */
+const BASS_LEVEL = { muted: 1.5, seq: 1 };
+const GTR_LEVEL = { twelve: 1.2, phasechorus: 1.2, jazz: -1 };
+const PERC_LEVEL = { timbales: -1.5, snaps: 1.5, vibra: 1.5, triangle: 1 };
+const LAYER_LEVEL = { keys: KEYS_LEVEL, lead: HOOK_LEVEL, hstr: STR_LEVEL, bass: BASS_LEVEL, chank: GTR_LEVEL, perc: PERC_LEVEL };
 const HOOK_UP_DB = 1; /* the LOW MIDS cut took about 1 dB off the hook against the drums */
 const mixc = k => {
   if (typeof window !== 'undefined' && window.MIXC_TRY && k in window.MIXC_TRY) return window.MIXC_TRY[k];
@@ -491,6 +497,13 @@ function ensureAudio() {
   M.drvOut = {};
   PL.forEach(p => {
     M[p] = G(1);
+    /* v2.139: the hook channel is always stereo. Sounds played on the page are mono, and every time something stereo joined or left
+       (the chorus, an answer), the filters behind it went from one channel to two and back: a tick inside the note, about one a bar on
+       the DARK sounds and the clavinets (test hook_channel_stays_stereo) */
+    if (p === 'lead') {
+      M[p].channelCount = 2;
+      M[p].channelCountMode = 'explicit';
+    }
     M.drv[p] = ctx.createWaveShaper();
     M.drvOut[p] = G(1);
     setDrive(p);

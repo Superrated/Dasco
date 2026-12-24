@@ -3318,6 +3318,25 @@ async def string_stabs_use_the_strings_channel(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def hook_channel_stays_stereo(b, url):
+    """The hook channel never goes from one audio channel to two inside a note: that made a tick on every mono
+    sound played on the page, about one a bar (2026-12-24)."""
+    pg = await page(b, url)
+    r = await pg.evaluate("()=>{ensureAudio();return [M.lead.channelCount,M.lead.channelCountMode]}")
+    check(r == [2, 'explicit'], f'hook channel: {r}')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def tambourine_and_cabasa_play_themselves(b, url):
+    """The high and low hits of the TAMBOURINE and CABASA sets use their own two voices, not the drum kit's
+    conga (69 of 116 dealt grooves with one of them played a plain tone); a conga set keeps its congas."""
+    pg = await page(b, url)
+    r = await pg.evaluate("""()=>{ensureAudio();const o={},h0=hit;for(const k of ['tamb','cabasa','congas']){S.percSnd=k;const c=[];hit=n=>c.push(n);
+      try{bongo(0,true,.8);bongo(0,false,.8)}finally{hit=h0}o[k]=c}return o}""")
+    check(r == {'tamb': ['sh', 'tb'], 'cabasa': ['sh', 'tb'], 'congas': ['congaH', 'congaL']}, f'{r}')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def sharp_three_stay_soft(b, url):
     """SHARP THREE: PIZZICATO, FUNK CLAV and CLAV PHASE sound, and keep their share at 2-5 kHz where Wim's
     ear put it (blind, in the chat): well under the old ones (the same notes gave 33, 32 and 41 %)."""
