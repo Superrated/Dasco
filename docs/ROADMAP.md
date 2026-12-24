@@ -18,7 +18,7 @@ Shared, so small edits and pull first: `00-core.js`, `44f-entries.js`, `tests/ru
 2. `git pull --rebase` before you start and before you push. A version clash takes the next number.
 3. Named tests plus `sh tools/quickcheck.sh push` green before the push, then `sh tools/ci.sh wait`.
 4. Sound changes: blind pairs in your own chat, one at a time, results in `docs/listening/`.
-   **Every listening test has vocals in it** (Wim, 2026-12-24: "rule from now on"): the same take on both sides, in the groove's key and tempo, so he judges the change under a singer.
+   **Every listening test has vocals in it** (Wim, 2026-12-24: "rule from now on"): the same take on both sides, in the groove's key and tempo, so he judges the change under a singer. A singer to use: `tools/metrics/chat-listen/vox.py` (Wim: "Vocal decent"), about 2.5 dB under the band.
 5. A phase closes when both lanes are done. Finished early? Start your own next phase.
 
 ## Phase 1: balance and contrast
@@ -41,7 +41,7 @@ Side chat (Wim, 2026-12-24)
 ## Phase 2: character and sharing
 
 SOUND
-- [ ] Bass character 250-1,000 Hz (`BCHAR_OFF`, `BASS_CHAR`, built, waits for Wim's ear).
+- [x] Bass character 250-1,000 Hz (`BCHAR_OFF`, `BASS_CHAR`): lost its blind test with a vocal (FRENCH, ROUND bass, 2026-12-24). Stays off.
 - [ ] A bass with more edge under a piano or pad (the pick itself is dealing: request to SONG).
 - [ ] Less 250-400 Hz in HOUSE PIANO and the pads when the bass is busy.
 - [ ] Twin kits apart: DMX / SP12, 707 / LINN.

@@ -13,3 +13,6 @@ Wim on an ordinary deal (LIVE sunset, FRESH RIFF, NU PLUCK, one I chord for 8 ba
 Built from this: THE BAND MOVES (50s-band-moves.js) and hook4 for FRESH and GROWN hooks (their second half never played).
 Not built, waits: the lower register and the worn sampler sound (FRENCH and LIVE only, not ITALO); less busy ITALO deals.
 Not yet heard: bass character, hook run, three voice run, fall, small move at bar 4 (rendered in this chat).
+
+From here every test has a vocal (Wim's rule): MTG singing-female.wav (sms-tools-materials, CC BY 4.0, Freesound), new notes and timing, vox.py.
+2  Bass character, FRENCH modern, ROUND bass. More 250-1,000 Hz (+3 to +5 dB there) / as it is: AS IT IS. "Vocal decent. A tad too low volume" (was -4.5 dB).
