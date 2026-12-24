@@ -5498,7 +5498,7 @@ async def hook_sound_pairs_and_thick_leads(b, url):
     check(r['load'] == [2, 1, 1, 1, 'pStr', 9], f"at load: the nine Wim kept are on (softhorns and velvetstab joined on v1.928's ratings) (fmsax two voices, the FM strings dark), the rest as shipped: {r['load']}")
     check(r['ta'] == {'tone': 'fatsoft', 'on': True, 'u': 3} and r['tb'] == {'tone': 'fatsoft', 'on': False, 'u': 1}, f"a thick item pins its sound and flips the flag: {r['ta']} {r['tb']}")
     check(r['after'], "leaving the sheet restores the shipped patches")
-    check(r['nUp'] == 15 and r['nThick'] == 15 and r['tones'], f"fifteen upgraded sounds, one item each on a known groove: {r}")
+    check(r['nUp'] == 14 and r['nThick'] == 15 and r['tones'], f"fourteen upgraded sounds (HORN ENSEMBLE has a patch of its own since 2026-12-24; its decided item stays), one item each on a known groove: {r}")
     check(r['dx'] == [1, 2800, 'pStr'] and r['dxKept'] == 1 and r['dxBack'] == [1, 2800, 'pStr'], f"FM strings: bus 2.8 kHz and a strings partner, kept through patchCutSync and after the sheet (Wim kept them): {r['dx']} {r['dxKept']} {r['dxBack']}")
     check(r['ob'] == [900, 1.2] and r['ody'] == 0.2, f"brass swells, odyssey resonance down: {r['ob']} {r['ody']}")
     check(r['live'] == 0 and r['known'], f"no live v1.918 items (2026-12-18: twelve rated and retired, the last three rated with v1.928 and parked in v1.930, the six calibration pairs parked), every sound and groove exists: {r}")
