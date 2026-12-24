@@ -82,7 +82,7 @@ function choirGet(v, cis) {
   M2.set(tag, e);
   const plans = crowd ? CHOIR_SIZES.map(s => [[0, s]]) : choirPlans(v, cis),
     d = buf.getChannelData(0);
-  e.p = Promise.all(plans.map(p => ssRender([d], buf.sampleRate, 1, p, !crowd, true)))
+  e.p = Promise.all(plans.map(p => ssRender([d], buf.sampleRate, 1, voxLead(p), !crowd, true)))
     .then(b => (e.b = b))
     .catch(err => {
       quiet(err);

@@ -1912,6 +1912,38 @@ async def booth_comp_assigns_and_keeps(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def autotune_slider_natural_to_robot(b, url):
+    """v2.146 AUTO-TUNE amount: 50 pulls like the old GENTLE and 100 like the old HARD, both on time now (VOX_LEAD) and without flicker (voxTargets); more amount = closer to
+    the note and steadier; 0 plays the take as sung; the choice survives a change of sound card and gives your amount back after TUNED;
+    THE HOOK'S NOTES follows the amount too; the slider is under the sound cards and fits a short phone."""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();latWatch.off=true;stop();S.key=0;S.scale='ionian';applyScale();const o={};
+      const sr=ctx.sampleRate,N=[[57,.35],[60,-.3],[64,.4],[62,-.4]],buf=ctx.createBuffer(1,sr*4,sr),d=buf.getChannelData(0);
+      N.forEach(([m,e],k)=>{let ph=0;for(let i=0;i<sr*.95;i++){ph+=2*Math.PI*440*2**((m+e+.25*Math.sin(2*Math.PI*5.5*i/sr)-69)/12)/sr;const g=Math.min(1,i/900,(sr*.95-i)/2000);d[k*sr+i]=g*(.2*Math.sin(ph)+.12*Math.sin(2*ph)+.06*Math.sin(3*ph))}});
+      o.curve=[0,50,100].map(a=>{const c=voxTnCurve(a);return [+c.pull.toFixed(3),+c.glide.toFixed(3)]});
+      const F=m=>440*2**((m-69)/12);o.flick=new Set(voxTargets([...Array(30).fill(F(64.3)),F(64.7),F(64.72),F(64.7),...Array(30).fill(F(64.45))],snapScale)).size;
+      const v=S.vox[0];v.buf=buf;v.name='T';o.res={};
+      for(const a of [0,25,50,75,100]){voxTnSet(v,a,false);await new Promise(r=>voxTnWarm(v,r));const B=a===0?v.buf:a===100?voxSSGet(v):voxSSGet(v,true);const f=voxPitch(B,1000,true);let off=0,wob=0;
+        N.forEach(([m],k)=>{const q=f.slice(k*100+25,k*100+85).filter(Boolean).map(hzMidi).sort((x,y)=>x-y);off+=Math.abs(q[q.length>>1]-m)/4;wob+=(q[Math.floor(q.length*.9)]-q[Math.floor(q.length*.1)])/4});o.res[a]=[+off.toFixed(3),+wob.toFixed(3),v.fx,!!v.fix]}
+      voxTnSet(v,75,false);voxStyApply(v,'dreamy');o.keep=voxTn(v);voxStyApply(v,'tuned');o.tuned=voxTn(v);voxStyApply(v,'clean');o.back=voxTn(v);voxStyApply(v,'diva');voxStyApply(v,'clean');o.diva=voxTn(v);
+      S._hkPc=[9,0,0,0,9,0,0,9,0,0,0,0];S.players.lead.mute=false;voxTnSet(v,100,true);await new Promise(r=>voxTnWarm(v,r));{const f=voxPitch(voxSSMode(v,'hook'),1000,true);o.hook=N.map((_,k)=>{const q=f.slice(k*100+25,k*100+85).filter(Boolean).map(hzMidi).sort((x,y)=>x-y);return Math.round(q[q.length>>1])%12})}
+      const leg=[{fx:'tune'},{fx:'hook'},{fx:'none',fix:true},{fx:'none'},{}].map(voxTn);o.leg=leg;
+      goStep(WALK.indexOf('vox'));voxTnSet(v,50,false);S.voxMore=false;voxSheet(0,'style');await w(120);const rg=document.querySelector('.tnrange'),bx=document.querySelector('#box');
+      o.ui=[rg.value,document.querySelector('.tnlab b').textContent,bx.scrollHeight<=bx.clientHeight+1];rg.value=100;rg.dispatchEvent(new Event('input'));rg.dispatchEvent(new Event('change'));o.ui2=[document.querySelector('.tnlab b').textContent,v.fx,voxTn(v)];
+      voxStyApply(v,'choir');voxSheet(0,'style');await w(80);o.dis=document.querySelector('.tnrange').disabled;closeSheet();return o}''')
+    check(r['curve'] == [[0, 0.12], [0.75, 0.3], [1, 1]], f"50 pulls like the old GENTLE, 100 like the old HARD: {r['curve']}")
+    check(r['flick'] == 1, f"no warble between two notes: {r['flick']}")
+    R = r['res']
+    check(R['0'][0] > R['25'][0] > R['50'][0] > R['75'][0] > R['100'][0] and R['100'][0] < 0.06, f"more amount = closer to the note: {R}")
+    check(R['0'][1] > R['50'][1] and R['75'][1] > R['100'][1] and R['100'][1] < 0.65 * R['0'][1], f"more amount = steadier: {R}")
+    check([R['0'][2:], R['50'][2:], R['100'][2:]] == [['none', False], ['none', True], ['tune', True]], f"stored the way old grooves are: {R}")
+    check((r['keep'], r['tuned'], r['back'], r['diva']) == (75, 100, 75, 75), f"the amount is yours, not the card's: {r['keep']} {r['tuned']} {r['back']} {r['diva']}")
+    check(all(x in (0, 4, 7) for x in r['hook']), f"the hook's notes only: {r['hook']}")
+    check(r['leg'] == [100, 100, 50, 0, 0], f"old grooves read right: {r['leg']}")
+    check(r['ui'] == ['50', 'NATURAL', True] and r['ui2'] == ['ROBOT', 'tune', 100] and r['dis'], f"the slider: {r['ui']} {r['ui2']} {r['dis']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def keyfix_applies_every_plan_shift(b, url):
     """KEY FIX TIMED: voxSSGet's pitch plan is per-note, but ssRender's queued (non-timed)
     schedule drops every entry but the last — the vendor behaviour the v1.830 note in

@@ -32,14 +32,14 @@ function playVox(i, t) {
      swaps happen at groove boundaries, never inside one. */
   const ssWin = typeof S.abs === 'number' ? Math.floor(S.abs / 64) : 0;
   let BUF;
-  if (v._bufLock && v._bufLock.w === ssWin && v._bufLock.src === v.buf && v._bufLock.fx === v.fx && v._bufLock.rev === v.rev && v._bufLock.fix === v.fix)
+  if (v._bufLock && v._bufLock.w === ssWin && v._bufLock.src === v.buf && v._bufLock.fx === v.fx && v._bufLock.rev === v.rev && v._bufLock.fix === v.fix && v._bufLock.tn === v.tn)
     BUF = v._bufLock.b;
   else {
     BUF =
       v.fx === 'tune' && !v.rev
         ? voxSSGet(v) || voxTuned(v)
         : (v.fx === 'hook' || v.fx === 'diva') && !v.rev
-          ? voxSSMode(v, v.fx) || voxTuned(v)
+          ? voxSSMode(v, v.fx) || voxTuned(v, v.fx === 'hook')
           : (v.fx === 'harm' || v.fx === 'chop') && !v.rev
             ? voxSSGet(v) || voxTuned(v)
             : v.rev
@@ -47,7 +47,7 @@ function playVox(i, t) {
               : v.fix
                 ? voxSSGet(v, true) || voxTuned(v, true)
                 : v.buf;
-    v._bufLock = { w: ssWin, src: v.buf, fx: v.fx, rev: v.rev, fix: v.fix, b: BUF };
+    v._bufLock = { w: ssWin, src: v.buf, fx: v.fx, rev: v.rev, fix: v.fix, tn: v.tn, b: BUF };
   }
   if (v.live)
     v.live.forEach(s => {
@@ -320,14 +320,17 @@ function voxSSMode(v, mode) {
   if (!ssOk() || !v || !v.buf) return null;
   const buf = v.buf,
     pcs = mode === 'hook' ? hookPcs() : null,
-    tag = mode + '|' + S.key + '|' + (pcs || []).join(','),
+    amt = mode === 'hook' && v.fx === 'hook' ? voxTn(v) : 100,
+    { pull, glide } = voxTnCurve(amt),
+    tag = mode + '|' + S.key + '|' + (pcs || []).join(',') + (amt === 100 ? '' : '|' + amt),
     ck = 'ss_' + mode;
   if (v[ck] && v[ck]._src === buf && v[ck].tag === tag) return v[ck].b || null;
   const e = { _src: buf, tag, b: null },
     f0 = voxF0(buf),
     plan = [];
   v[ck] = e;
-  let last = null;
+  let last = null,
+    cs = 0;
   const snapP = m => {
     if (!pcs) return snapScale(m);
     let best = Math.round(m),
@@ -339,13 +342,14 @@ function voxSSMode(v, mode) {
       }
     return best;
   };
+  const T = voxTargets(f0, snapP);
   for (let k = 0; k < f0.length; k++) {
     const f = f0[k] || 0;
     let semi = last == null ? (mode === 'diva' ? 5 : 0) : last;
     if (f) {
       const m = hzMidi(f);
-      semi = mode === 'harm' ? scaleUp(m, 2) - m : mode === 'diva' ? scaleUp(m, 3) - m : snapP(m) - m;
-    }
+      semi = mode === 'harm' ? scaleUp(T[k], 2) - m : mode === 'diva' ? scaleUp(T[k], 3) - m : (cs += ((T[k] - m) * pull - cs) * glide);
+    } else if (amt < 100) semi = cs *= 0.8;
     const r = Math.round(semi * 50) / 50;
     if (last == null || Math.abs(r - last) >= 0.02) {
       plan.push([k * 0.01, r]);
@@ -354,7 +358,7 @@ function voxSSMode(v, mode) {
   }
   /* v2.138 timed, like KEY FIX since v1.882: without it only the last entry of the plan was kept, so HARMONY, DIVA and TO HOOK moved the
      whole take by one amount instead of note by note */
-  ssRender([buf.getChannelData(0)], buf.sampleRate, 1, plan, true, true)
+  ssRender([buf.getChannelData(0)], buf.sampleRate, 1, voxLead(plan), true, true)
     .then(b => {
       if (v[ck] === e) e.b = b;
     })
@@ -476,7 +480,7 @@ function snapScale(m) {
 /* the quick tune if it is ready; otherwise it is made when the phone is idle and the take plays untouched this time */
 function voxTunedSoon(v, soft) {
   const ck = soft ? 'bufF' : 'bufT';
-  if (v[ck] && v[ck]._src === v.buf) return v[ck];
+  if (v[ck] && v[ck]._src === v.buf && (!soft || v[ck]._amt === (voxTn(v) || 50))) return v[ck];
   const qk = '_q' + ck;
   if (!v[qk]) {
     v[qk] = 1;
@@ -494,7 +498,9 @@ function voxTunedSoon(v, soft) {
 function voxTuned(v, soft) {
   const buf = v.buf,
     ck = soft ? 'bufF' : 'bufT';
-  if (v[ck] && v[ck]._src === buf) return v[ck];
+  const amt = soft ? voxTn(v) || 50 : 100,
+    { pull, glide } = voxTnCurve(amt);
+  if (v[ck] && v[ck]._src === buf && (!soft || v[ck]._amt === amt)) return v[ck];
   let cs = 0;
   const sr = buf.sampleRate,
     d = buf.getChannelData(0),
@@ -510,7 +516,7 @@ function voxTuned(v, soft) {
     if (f) {
       const m = hzMidi(f);
       if (soft) {
-        cs += ((snapScale(m) - m) * 0.75 - cs) * 0.3;
+        cs += ((snapScale(m) - m) * pull - cs) * glide;
         ratio = Math.pow(2, cs / 12);
       } else ratio = Math.pow(2, (snapScale(m) - m) / 12);
     } else if (soft) cs *= 0.8;
@@ -531,6 +537,7 @@ function voxTuned(v, soft) {
     o = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) o[i] = norm[i] > 1e-3 ? out[i] / norm[i] : 0;
   b._src = buf;
+  b._amt = amt;
   v[ck] = b;
   return b;
 }

@@ -99,9 +99,81 @@ function smpSSWarm() {
 
 /* ---------- VOCALS: KEY FIX and TUNE keep the voice's own character ---------- */
 /* the same per-10 ms corrections as voxTuned, sent as a pitch plan; formant compensation keeps the vowels where they were */
-function voxSSPlan(buf, soft) {
+/* TUNE AMOUNT (v2.145, Wim: "yes you do that"): one dial from your own voice to robot. 0 = off, 50 pulls like the old GENTLE, 100 like the
+   old HARD. Two things move together: how far a note is pulled, and how fast it gets there */
+const voxTn = v => (!v ? 0 : v.fx === 'tune' ? 100 : v.fx === 'hook' ? (v.tn == null ? 100 : v.tn) : v.fix ? (v.tn == null ? 50 : v.tn) : 0);
+/* the corrections go in this much earlier (s): the stretcher works in long blocks, so a shift is heard a good while after its moment, and the
+   voice had moved on: HARD made a vibrato wobblier than it was sung. Measured on test tones and a real singer (2026-12-24): from 15 / 11 cents
+   off a note on average to 3.5 / 3, best at 33 ms, worse on both sides */
+const VOX_LEAD = 0.033,
+  voxLead = plan => plan.map(([t, s], i) => [i ? Math.max(0.003, t - VOX_LEAD) : 0, s]);
+const voxTnCurve = a =>
+  a <= 50 ? { pull: (0.75 * a) / 50, glide: 0.12 + (0.18 * a) / 50 } : { pull: 0.75 + (0.25 * (a - 50)) / 50, glide: 0.3 * Math.pow(1 / 0.3, (a - 50) / 50) };
+/* hook = snap to the hook's notes instead of the key */
+function voxTnSet(v, a, hook) {
+  a = Math.max(0, Math.min(100, Math.round(a)));
+  if (hook != null) v.tnH = !!hook;
+  v.tn = a;
+  v.fix = a > 0;
+  v.fx = !a ? 'none' : v.tnH ? 'hook' : a === 100 ? 'tune' : 'none';
+  v._bufLock = null;
+}
+const voxTnName = a => (!a ? 'OFF' : a < 35 ? 'A TOUCH' : a <= 65 ? 'NATURAL' : a < 95 ? 'TIGHT' : 'ROBOT');
+/* get the right render going; cb once it is there (or after 6 s) */
+function voxTnWarm(v, cb) {
+  const src = v.buf,
+    a = voxTn(v),
+    ck = v.fx === 'hook' ? 'ss_hook' : v.fx === 'tune' ? 'ssT' : 'ssF',
+    ask = () => (v.fx === 'hook' ? voxSSMode(v, 'hook') : v.fx === 'tune' ? voxSSGet(v) : a ? voxSSGet(v, true) : 1);
+  ask();
+  let n = 0;
+  const look = () => {
+    if (v.buf !== src || voxTn(v) !== a) return; /* moved on: a later call answers */
+    if (!a || !ssOk() || (v[ck] && v[ck].b) || ++n > 60) {
+      v._bufLock = null;
+      cb && cb();
+    } else setTimeout(look, 100);
+  };
+  look();
+}
+/* which note each 10 ms belongs to. A voice near the middle between two notes flipped between them every few frames (28 of 54 note changes on a
+   real singer were shorter than 60 ms: a warble): a note now holds until the voice is clearly at the next one, and a visit under 60 ms is none */
+function voxTargets(f0, snap) {
+  const T = [];
+  let c = null;
+  for (let k = 0; k < f0.length; k++) {
+    if (!f0[k]) {
+      T.push(null);
+      c = null;
+      continue;
+    }
+    /* decided on the middle of the 90 ms around it, so a blip cannot carry the note away */
+    const near = [];
+    for (let q = Math.max(0, k - 4); q <= k + 4 && q < f0.length; q++) if (f0[q] && Math.abs(12 * Math.log2(f0[q] / f0[k])) < 1.5) near.push(f0[q]);
+    near.sort((x, y) => x - y);
+    const m = hzMidi(near[near.length >> 1]);
+    let t = snap(m);
+    if (c != null && t !== c && Math.abs(m - c) <= Math.abs(m - t) + 0.15) t = c;
+    T.push((c = t));
+  }
+  for (let i = 0; i < T.length; ) {
+    let j = i;
+    while (j < T.length && T[j] === T[i]) j++;
+    if (T[i] != null && j - i < 6) {
+      const a = i ? T[i - 1] : null,
+        b = j < T.length ? T[j] : null,
+        to = a != null && (b == null || Math.abs(a - T[i]) <= Math.abs(b - T[i])) ? a : b;
+      if (to != null && Math.abs(to - T[i]) < 3) T.fill(to, i, j);
+    }
+    i = j;
+  }
+  return T;
+}
+function voxSSPlan(buf, soft, amt) {
   const f0 = voxF0(buf),
-    plan = [];
+    T = voxTargets(f0, snapScale),
+    plan = [],
+    { pull, glide } = voxTnCurve(amt == null ? 50 : amt);
   let cs = 0,
     last = null;
   for (let k = 0; k < f0.length; k++) {
@@ -110,9 +182,9 @@ function voxSSPlan(buf, soft) {
     if (f) {
       const m = hzMidi(f);
       if (soft) {
-        cs += ((snapScale(m) - m) * 0.75 - cs) * 0.3;
+        cs += ((T[k] - m) * pull - cs) * glide;
         semi = cs;
-      } else semi = snapScale(m) - m;
+      } else semi = T[k] - m;
     } else if (soft) {
       cs *= 0.8;
       semi = cs;
@@ -128,16 +200,19 @@ function voxSSPlan(buf, soft) {
 function voxSSGet(v, soft) {
   if (!ssOk() || !v || !v.buf) return null;
   const ck = soft ? 'ssF' : 'ssT',
-    buf = v.buf;
-  if (v[ck] && v[ck]._src === buf) return v[ck].b || null;
-  const e = { _src: buf, b: null };
+    amt = soft ? voxTn(v) || 50 : 100,
+    buf = v.buf,
+    old = v[ck];
+  /* while another amount is being made, the last one keeps playing */
+  if (old && old._src === buf && old.amt === amt) return old.b || old.was || null;
+  const e = { _src: buf, amt, b: null, was: old && old._src === buf ? old.b || old.was : null };
   v[ck] = e;
   /* KEY FIX TIMED: the plan is per-note, so it must schedule timed (the CHOIR route) — queued, the vendor drops every
      entry but the last and the whole take is shifted by that one correction. KEYFIX_OLD restores the queued schedule. */
-  ssRender([buf.getChannelData(0)], buf.sampleRate, 1, voxSSPlan(buf, soft), true, !KEYFIX_OLD)
+  ssRender([buf.getChannelData(0)], buf.sampleRate, 1, voxLead(voxSSPlan(buf, soft, amt)), true, !KEYFIX_OLD)
     .then(b => {
       if (v[ck] === e) e.b = b;
     })
     .catch(quiet);
-  return null;
+  return e.was || null;
 }

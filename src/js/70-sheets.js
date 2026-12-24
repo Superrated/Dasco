@@ -687,21 +687,28 @@ const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'choir', 'chops', 'robot
     radio2: 'RADIO: an old small speaker with an echo. Good for a short shout or a spoken line.'
   },
   VOX_TUNE_TIPS = {
-    off: 'Tuning off: your voice as you sang it.',
-    fix: 'GENTLE: nudges off notes into the key. You still sound human.',
-    hard: '',
-    auto: 'HARD: snaps every note into the key, the classic robot tune.',
-    hook: 'TO HOOK: snaps to the notes the hook plays. Play the groove a bar first so I hear the hook.'
+    OFF: 'Tuning off: your voice as you sang it.',
+    'A TOUCH': 'A TOUCH: only a small push towards the note. Nobody will notice.',
+    NATURAL: 'NATURAL: off notes go into the key. You still sound human.',
+    TIGHT: 'TIGHT: clean and polished, like a pop record.',
+    ROBOT: 'ROBOT: every note snaps. The classic auto-tune sound.'
   };
 const VOX_FLAGS = ['echo', 'space', 'dbl', 'phas', 'swell', 'rev', 'stut', 'robot', 'vfilt', 'canon'];
 function voxStyApply(v, k) {
-  const P = (VOX_STY.find(s => s[0] === k) || VOX_STY[0])[2];
+  const P = (VOX_STY.find(s => s[0] === k) || VOX_STY[0])[2],
+    a0 = voxTn(v),
+    wasT = v.sty === 'tuned' || v.sty === 'tune';
   VOX_FLAGS.forEach(f => (v[f] = false));
   v.fx = 'none';
   v.worn = 0;
   /* v1.142 each card is level-matched (measured): lvl evens out the loudness between cards */
   v.lvl = k === 'dreamy' ? 1.26 : 1;
   Object.assign(v, P);
+  /* the tuning is yours, not the card's: it stays when you change sounds. TUNED sets it to ROBOT and gives your own amount back after */
+  if (P.fx === 'tune') {
+    if (!wasT) v.tn0 = a0;
+    voxTnSet(v, 100, false);
+  } else if (!P.fx) voxTnSet(v, wasT && v.tn0 != null && a0 === 100 ? v.tn0 : a0);
   v.sty = k;
   if (v.swell) swellPrep(v);
 }
@@ -759,7 +766,7 @@ const VOX_TIPS_PAGES = [
     [
       '1  SING: the groove loops, every round is a take. Keep the best one.',
       '2  SOUND: tap a sound card. It plays straight away.',
-      '   FINE TUNE: tuning, pitch, timing, echo, space.',
+      '   AUTO-TUNE: slide from your own voice to robot.',
       '3  IN THE SONG: where it sings. AUTO is fine.',
       'You can have four vocals: a hook line, a shout, one for the break...'
     ]
@@ -2129,7 +2136,7 @@ function voxSheet(i, tab) {
         /* BIG MIC (2026-12-18): your own mic's take gets the condenser colour; a loaded file stays as it is */
         v.mic = rec ? 'big' : null;
         /* a sung take gets the gentle KEY FIX and is heard in the groove straight away */ if (rec) {
-          v.fix = true;
+          if (v.tn == null) v.fix = true; /* your own AUTO-TUNE amount stays */
           S.voxJust = i;
         }
         if (!noSave)
@@ -2348,27 +2355,47 @@ function voxSheet(i, tab) {
             play();
           }
         );
-        b.append(g, row(btn('FINE TUNE ▸', () => ((S.voxMore = true), voxSheet(i, 'style')))));
+        /* v2.145 TUNE AMOUNT, right under the sounds: from your own voice to robot (it was three buttons, two pages deep) */
+        const own = !v.fx || ['none', 'tune', 'hook'].includes(v.fx),
+          tl = el('p', 'vlab tnlab'),
+          rg = el('input', 'tnrange'),
+          say = a => {
+            tl.textContent = '';
+            tl.append(el('span', '', 'AUTO-TUNE'), el('b', '', own ? voxTnName(a) : 'PART OF THIS SOUND'));
+          };
+        rg.type = 'range';
+        rg.min = 0;
+        rg.max = 100;
+        rg.step = 5;
+        rg.value = voxTn(v);
+        rg.disabled = !own;
+        rg.setAttribute('aria-label', 'Auto-tune amount');
+        say(voxTn(v));
+        rg.addEventListener('input', () => say(+rg.value));
+        rg.addEventListener('change', () => {
+          voxTnSet(v, +rg.value);
+          saveSoon();
+          sgtSay(VOX_TUNE_TIPS[voxTnName(+rg.value)]);
+          voxTnWarm(v, () => rg.isConnected && play());
+        });
+        const ends = el('div', 'tnends');
+        ends.append(el('span', '', 'my voice'), el('span', '', 'robot'));
+        b.append(g, tl, rg, ends, row(btn('FINE TUNE ▸', () => ((S.voxMore = true), voxSheet(i, 'style')))));
       } else {
         const tunable = !v.fx || ['none', 'tune', 'hook'].includes(v.fx),
-          cur = v.fx === 'hook' ? 'hook' : v.fx === 'tune' ? 'auto' : v.fix ? 'fix' : 'off',
           tg = pickRow(
             'seg',
             [
-              ['off', 'OFF'],
-              ['fix', 'GENTLE'],
-              ['auto', 'HARD'],
-              ['hook', 'TO HOOK']
+              ['key', 'THE KEY'],
+              ['hook', 'THE HOOK\u2019S NOTES']
             ],
-            cur,
+            v.fx === 'hook' || (!v.fx || v.fx === 'none' ? v.tnH : false) ? 'hook' : 'key',
             k => {
-              v.fix = k === 'fix';
-              v.fx = k === 'auto' ? 'tune' : k === 'hook' ? 'hook' : 'none';
-              if (k === 'hook') voxSSMode(v, 'hook');
-              sgtSay(VOX_TUNE_TIPS[k]);
+              voxTnSet(v, voxTn(v) || 50, k === 'hook');
+              sgtSay(k === 'hook' ? 'Your voice only lands on notes the hook plays. Play the groove a bar first so I hear the hook.' : 'Your voice lands on the notes of the key.');
               saveSoon();
               voxSheet(i, 'style');
-              play();
+              voxTnWarm(v, play);
             },
             { disabled: () => !tunable }
           );
@@ -2413,7 +2440,7 @@ function voxSheet(i, tab) {
         };
         const nlab = !v.nudge ? 'on the beat' : Math.abs(v.nudge) + '/16 ' + (v.nudge < 0 ? 'early' : 'late');
         b.append(
-          el('p', 'vlab', tunable ? 'TUNING' : 'TUNING: already part of this sound'),
+          el('p', 'vlab', tunable ? 'AUTO-TUNE LANDS ON' : 'AUTO-TUNE: already part of this sound'),
           tunable ? row(tg) : el('span'),
           el('p', 'vlab', 'PITCH'),
           row(

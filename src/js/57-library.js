@@ -1220,6 +1220,8 @@ function voxPlanApply(i, id) {
         name: src.name,
         plan: true,
         fix: src.fix,
+        tn: src.tn,
+        tnH: src.tnH,
         tune: src.tune || 0
       });
     if (sty && sty !== 'canon') voxStyApply(q, sty);
