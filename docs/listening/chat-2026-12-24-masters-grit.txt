@@ -1,0 +1,4 @@
+Chat, 2026-12-24 (groove s9/1 FRENCH, verse 8 + hook 8 bars, with a vocal)
+1. The three ready-made masters (v2.161), named: NORMAL, WARM, LOUD, OPEN -> "Good. There seems to be a bit too much grit or distortion though" (not said in which)
+2. Blind, NORMAL master, loudness matched: A = the tape stage as it is, B = a cleaner curve (only peaks over a knee bend, 1 dB softer) -> "A. No good"
+   A = as it is. The cleaner curve is NOT shipped. Measured: the tape stage puts distortion 18 dB under the music at 2.5-8 kHz (LOUD 13.5 dB), the cleaner one about 23 dB.
