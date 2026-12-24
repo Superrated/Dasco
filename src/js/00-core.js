@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '2.144';
+const VERSION = '2.145';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -357,7 +357,7 @@ const chorusRot = () =>
   S.mode === 'track' && S.chorusLift !== false && (S.blk === 4 || S.blk === 6) && new Set(S.slots || []).size >= 3
     ? 2 * (S.chordRate === 2 ? 2 : 1)
     : 0;
-const slotAt = bar => (VB ? VB[((bar % 2) + 2) % 2] : slotRaw(bar + chorusRot()));
+const slotAt = bar => (VB ? VB[((bar % VB.length) + VB.length) % VB.length] : slotRaw(bar + chorusRot()));
 /* TWO CHORDS IN A BAR (Wim 2026-12-23): S.half[slot] is the chord of that slot's second half, one you choose; null = one chord. The old
    S.split (the second half plays the next bar's chord early) still plays in grooves saved with it; halfOwn() turns it into chosen chords. */
 const halfCi = bar => {
@@ -443,6 +443,45 @@ function vbPair() {
     sh = q => q.filter(c => sl.includes(c) || (c === 6 && sl.includes(2)) || (c === 2 && sl.includes(6))).length;
   if (!P.length) return [0, 0];
   return P.slice().sort((a, b) => sh(a) - sh(b))[0];
+}
+/* BRIDGE (2026-12-24, Wim: "Only if it kept safe"): a tile you choose plays four other chords of the groove's own scale, one a bar, twice round.
+   Safe: only the scale's own chords (no borrowed ones, no diminished), never starting at home, the last one leans back to the first chord of what
+   follows, and hook and strings rest (blockPlan) so no tune meets a chord it was not made for. Of each scale's rows the one that
+   shares the fewest bars with the groove's own chords plays. */
+const BRG_ROWS = {
+  aeolian: [
+    [2, 5, 1, 5],
+    [4, 5, 2, 3],
+    [2, 3, 4, 5]
+  ],
+  dorian: [
+    [1, 5, 2, 5],
+    [5, 2, 1, 5],
+    [2, 3, 1, 5]
+  ],
+  phrygian: [
+    [4, 1, 2, 5],
+    [2, 1, 4, 5]
+  ],
+  harmonic: [
+    [2, 4, 2, 3],
+    [4, 2, 4, 3]
+  ],
+  mixolydian: [
+    [2, 5, 4, 3],
+    [5, 2, 4, 3],
+    [4, 2, 5, 3]
+  ],
+  ionian: [
+    [4, 2, 4, 3],
+    [2, 1, 4, 3],
+    [2, 3, 4, 3]
+  ]
+};
+function brgSlots() {
+  const sl = S.slots || [],
+    same = q => q.filter((c, i) => c === sl[i % 4]).length * 3 + (q[0] === sl[0] ? 4 : 0) + q.filter(c => sl.includes(c)).length;
+  return (BRG_ROWS[S.scale] || BRG_ROWS.aeolian).slice().sort((a, b) => same(a) - same(b))[0];
 }
 const bassCi = (bar, bs) => (bassFollows() ? slotAtS(bar, bs) : holdCi());
 /* BASS PEDAL (2026-12-14): this bar pedals when the dealt bass card carries

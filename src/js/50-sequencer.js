@@ -495,11 +495,11 @@ function barStart(t, x) {
   }
   /* v1.015 an export writes a marker at the start of every block, so a DAW opens the song with its sections named */
   if (MREC && S.mode === 'track' && S.pbar === 0)
-    (MREC.marks = MREC.marks || []).push([x.t, b.bassBrk ? 'BASS BREAK' : b.vb ? 'NEW CHORDS' : b.sec || 'SECTION']);
+    (MREC.marks = MREC.marks || []).push([x.t, b.bassBrk ? 'BASS BREAK' : b.brg ? 'BRIDGE' : b.vb ? 'NEW CHORDS' : b.sec || 'SECTION']);
   {
     /* v1.460 Wim: a change in the middle of a block made the progression feel off. The VERSE B chords are decided at the start of a block
        only, and then hold for the whole block (the progression always finishes its cycle) */
-    const v = S.pbar === 0 || S.mode !== 'track' ? (b.vb ? vbPair() : null) : VB;
+    const v = S.pbar === 0 || S.mode !== 'track' ? (b.vb ? (b.brg ? brgSlots() : vbPair()) : null) : VB;
     if (String(v) !== String(VB)) {
       VB = v;
       setCi(x);

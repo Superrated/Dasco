@@ -82,6 +82,23 @@ const BASS_LEVEL = { muted: 1.5, seq: 1 };
 const GTR_LEVEL = { twelve: 1.2, phasechorus: 1.2, jazz: -1 };
 const PERC_LEVEL = { timbales: -1.5, snaps: 1.5, vibra: 1.5, triangle: 1, cabasa: 3, tamb: 2 }; /* cabasa and tambourine sat 13 and 11 dB under the drums in fifty dealt grooves, the others 8 */
 const LAYER_LEVEL = { keys: KEYS_LEVEL, lead: HOOK_LEVEL, hstr: STR_LEVEL, bass: BASS_LEVEL, chank: GTR_LEVEL, perc: PERC_LEVEL };
+/* per bass: where its own colour sits (Hz), how wide, how much. Only the ones that are nothing but low end, or each other's twin */
+let BCHAR_OFF = true;
+const BASS_CHAR = {
+  round: [650, 1, 0.3],
+  flat: [380, 1.4, 0.48],
+  mutedx: [1100, 1.2, 0.42],
+  muted: [850, 1, 0.24],
+  fm: [1500, 2, 0.48],
+  sub: [300, 1.2, 0.3],
+  organ: [520, 3, 0.36],
+  vabass: [450, 1, 0.24],
+  juno: [900, 0.9, 0.18],
+  obx: [600, 0.8, 0.18],
+  saw: [1300, 0.9, 0.18],
+  boogie: [750, 2, 0.24],
+  moog: [420, 1.6, 0.24]
+};
 const HOOK_UP_DB = 1; /* the LOW MIDS cut took about 1 dB off the hook against the drums */
 const mixc = k => {
   if (typeof window !== 'undefined' && window.MIXC_TRY && k in window.MIXC_TRY) return window.MIXC_TRY[k];
@@ -529,6 +546,24 @@ function ensureAudio() {
     n = n.connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
     if (SND_SHAPE[p]) n = shapeNodes(p, n);
     if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
+    if (p === 'bass') {
+      /* BASS CHARACTER (2026-12-24, Wim: "Maybe a little"): the darkest basses keep 97% of their energy under 250 Hz, so a phone plays them all
+         alike. Beside the untouched low end runs a small path of its own overtones (a soft curve), heard only around one place per sound */
+      const hp = BQ('highpass', 60, 0.6),
+        sh = ctx.createWaveShaper(),
+        c = new Float32Array(1025),
+        out = G(1);
+      for (let i = 0; i < 1025; i++) {
+        const v = (i - 512) / 512;
+        c[i] = Math.tanh(9 * v + 0.35) - Math.tanh(0.35);
+      }
+      sh.curve = c;
+      M.bchF = BQ('bandpass', 700, 1);
+      M.bch = G(0);
+      n.connect(out);
+      n.connect(hp).connect(sh).connect(M.bchF).connect(M.bch).connect(out);
+      n = out;
+    }
     if (p in LMID) {
       const lq = BQ('peaking', 380, 0.8); /* LOW MIDS: see LMID */
       lq.gain.value = LMID[p];

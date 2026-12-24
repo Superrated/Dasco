@@ -570,6 +570,12 @@ function applySounds() {
   } catch (e) {
     quiet(e);
   }
+  if (M.bch) {
+    const c = (!BCHAR_OFF && BASS_CHAR[sndId('bass')]) || [700, 1, 0];
+    M.bchF.frequency.setTargetAtTime(c[0], t, 0.03);
+    M.bchF.Q.setTargetAtTime(c[1], t, 0.03);
+    M.bch.gain.setTargetAtTime(c[2], t, 0.03);
+  }
   PL.forEach(p => {
     M[p].gain.setTargetAtTime(partGain(p), t, 0.05);
     setLPF(p);

@@ -3352,6 +3352,23 @@ async def string_stabs_use_the_strings_channel(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def bridge_tile_is_safe(b, url):
+    """BRIDGE (Wim 2026-12-24: "Only if it kept safe"): in every scale all its chords are the scale's own, none is diminished and none
+    of its rows starts at home; the tile that asks for it plays chords and bass on it, hook and strings rest, and every other tile keeps its chords."""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={bad:[]};ensureAudio();revDeal(6121,PACK_BY['italo']);stop();const sc0=S.scale;
+      for(const s of Object.keys(BRG_ROWS)){S.scale=s;applyScale();
+        for(const R of BRG_ROWS[s])R.forEach((c,i)=>{const C=CH[c];if(!i&&c===0)o.bad.push(s+' starts home');if(C.t[2]===6&&C.t[1]===3)o.bad.push(s+' dim '+c);C.t.forEach(x=>{if(!SCALE.includes((C.off+x)%12))o.bad.push(s+' '+c+' out '+x)})})}
+      S.scale=sc0;applyScale();enterTrack();const F=songOrder(),at=F.indexOf(3)>=0?F.indexOf(3):F.indexOf(2);
+      tileEdit(at).chd='bridge';const P=tilePlanAt(F[at],at);
+      o.P=P.map(x=>[x.brg,!!x.hook,!!x.strings,x.parts.includes('keys'),x.parts.includes('bass')].join());
+      delete tileEdit(at).chd;o.off=tilePlanAt(F[at],at).some(x=>x.brg);stop();return o}""")
+    check(not r['bad'], f"the scale's own chords only: {r['bad']}")
+    check(len(set(r['P'])) == 1 and r['P'][0] == '1,false,false,true,true', f"chords and bass, no hook, no strings: {r['P']}")
+    check(not r['off'], 'off again')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def tile_quick_buttons(b, url):
     """v2.141 EDIT TILE opens on four big buttons: LESS and MORE take a part out and bring it back, BREAK goes on and off,
     SURPRISE leaves exactly one trick, a second tap swaps it, and RESET leaves nothing behind."""

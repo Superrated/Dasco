@@ -51,6 +51,10 @@ Direction: `docs/plan-of-attack.md`
   `drum_writer_extras_live_in_tools`, `long_lists_in_groups`, `nothing_lies_over_anything_on_his_phone`, `bass_and_chords_have_a_real_decay`,
   `hook_and_answer_sound_dials`; harness `scale_switch_leaves_no_sour_chord`. Look yourself: `tools/ui-walk/`.
 
+- **v2.141-142 (Wim, 2026-12-24 05:41, answers to the night assessment)**: MP3 320 (`58d-mp3.js`, `vendor/lame`), EDIT TILE's QUICK page (`tileQuick`), BRIDGE tile (`brgSlots`,
+  tile setting `chd`, by hand only), names under all steps, words on song tiles (`tileWho`), `HOUSE_GTR` 1 in 4, PLAITS DISCO snare. **Waits for his ear, one at a time in the chat:** pattern B by itself in the verses
+  (same rhythm, a third lower; only when B is not busier than A), then BASS CHARACTER (`BCHAR_OFF = true`, `BASS_CHAR` in 40-audio.js), and the fifty grooves page (automatic balance if his picks say so).
+
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first)**
 - **STAYS / RIDES** (v2.034-41, `RIDES_OLD`): a hook keeps its tune over the chords (STAYS) or moves with them (RIDES); the card's role picks, in the
   writer the ALL key flips it and OTHER WAY does one note. TODAY `stays-riff-f156-french`, `stays-chop-f167-italo`. After Wim's ear: the six old modes

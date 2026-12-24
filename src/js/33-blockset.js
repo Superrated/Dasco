@@ -22,10 +22,18 @@ const BS_DOORS = [
   ['who', 'WHO', ['main', 'solo', 'hook', 'vox']],
   ['snd', 'SOUND', ['filt', 'fx', 'bass', 'drums']],
   ['io', 'IN + OUT', ['build', 'end', 'trans']],
-  ['rep', 'EXTRAS', ['rep', 'key', 'party', 'moves']]
+  ['rep', 'EXTRAS', ['rep', 'chd', 'key', 'party', 'moves']]
 ];
 const BS_PAGE = { quick: 'QUICK', main: 'PARTS', solo: '★ SOLO', moves: 'PACK MOVES', party: 'CLAPS' };
 const BS_GROUPS = [
+  [
+    'chd',
+    'CHORDS',
+    [
+      ['auto', 'PACK'],
+      ['bridge', 'BRIDGE']
+    ]
+  ],
   [
     'key',
     'KEY',
@@ -287,6 +295,18 @@ function blkApply(P, k) {
         }
         if (X.solo === 'keys') b.stab4 = i % 2 === 0;
       }
+    });
+  /* BRIDGE (brgSlots, 00-core.js): other chords of the same scale; hook, strings and sample loop rest */
+  const mu0 = X.mute || {};
+  if (X.chd === 'bridge')
+    P.forEach(b => {
+      b.vb = b.brg = 1;
+      b.hook = b.vLead = b.vAns = b.smp = false;
+      b.strings = null;
+      b.hookDev = null;
+      /* a bridge without chords is no bridge: chords and bass play, unless you took them out here */
+      b.parts = [...new Set([...b.parts, ...['keys', 'bass'].filter(p => mu0[p] !== 'off' && CORE.includes(p))])];
+      b.bassOut = false;
     });
   if (X.party === 'off')
     P.forEach(b => {
@@ -774,6 +794,8 @@ const BS_SAY = {
   'fx:phaser': 'a swirling shimmer',
   'fx:hatsph': 'hats shimmer and phase',
   'fx:off': 'no effect here',
+  'chd:auto': 'the groove’s own chords',
+  'chd:bridge': 'other chords, same key; hook and strings rest',
   'party:auto': 'the pack decides',
   'party:clap': 'claps join the beat',
   'party:off': 'no clap-along',
@@ -863,6 +885,10 @@ function bsPic(g, v) {
     tile(null);
     if (g === 'vox') mic(40, INK); else if (g === 'hook') bars([0, 10, 14, 10, 14, 10, 14, 0], C.lead || GOLD, 0.5); else if (g === 'bass') bars([8, 8, 8, 8, 8, 8, 8, 8], C.bass || GOLD, 0.45); else sine(13, 5, 2, INK, 2);
     cross();
+  } else if (g === 'chd') {
+    bars([9, 9, 9, 9, 9, 9, 9, 9], DIM);
+    if (v !== 'auto') bars([15, 20, 12, 18, 15, 20, 12, 18], GOLD, 0.95);
+    else bars([12, 12, 12, 12, 12, 12, 12, 12], INK, 0.8);
   } else if (g === 'key') {
     tile(null);
     if (v === 'up') { P('M6,20L38,20L38,8L74,8', GOLD, 2.6); arrow(32, 18, 37, 10, GOLD); }
