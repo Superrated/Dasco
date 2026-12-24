@@ -18,6 +18,7 @@ Shared, so small edits and pull first: `00-core.js`, `44f-entries.js`, `tests/ru
 2. `git pull --rebase` before you start and before you push. A version clash takes the next number.
 3. Named tests plus `sh tools/quickcheck.sh push` green before the push, then `sh tools/ci.sh wait`.
 4. Sound changes: blind pairs in your own chat, one at a time, results in `docs/listening/`.
+   **Every listening test has vocals in it** (Wim, 2026-12-24: "rule from now on"): the same take on both sides, in the groove's key and tempo, so he judges the change under a singer.
 5. A phase closes when both lanes are done. Finished early? Start your own next phase.
 
 ## Phase 1: balance and contrast
