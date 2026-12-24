@@ -1253,6 +1253,7 @@ function ensureAudio() {
       g = G(0.2),
       pn = mkPan(0.5, M.pump);
     M.chankIn.connect(sl).connect(lp).connect(g).connect(pn);
+    M.slapPan = pn;
   }
   /* v1.425 the plate is the way into the one reverb: M.plate is its input, M.plateOut (was after the plate) its level, the 380 Hz cut its own */
   {
@@ -1295,6 +1296,7 @@ function ensureAudio() {
     dr.connect(pr);
     dl.connect(fb);
     fb.connect(lp);
+    M.lppPan = [pl, pr];
     M.lppL = dl;
     M.lppR = dr;
   }

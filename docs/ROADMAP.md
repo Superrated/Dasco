@@ -30,7 +30,7 @@ SOUND
 - [x] LFO (`46j-lfo.js`, 2026-12-24): ten ready-made moves (`LFO_MOVES`), volume / decay / echo / space next to the filter, 1/16 to 4 bars with triplets, one AMOUNT slider, a tremolo that comes in late on held notes, grows from verse to PEAK (`LFO_GROW`). Wim's ear is welcome on each move.
 
 SONG
-- [ ] Pattern B by itself in the verses, only when it is not busier than A. Waits for Wim's Verse test.
+- [x] Pattern B by itself in the verses: decided against (Wim, blind, with a singer: the verse as it was). While a vocal sings in the verse the hook rests and arrives with the hook block. Found on the way: the hook now stops where the voice comes in (`voxFloorRest`).
 - [x] A smaller verse (`30c-contrast.js`): on, at half strength (Wim, blind: "In between a and b would be best").
 - [x] A bigger last peak (`30c-contrast.js`): second clap, tambourine and wider hook, high strings that swell in over two bars; earlier peaks a touch lower. Wim: "B new yes".
 - [x] Phrase ends in songs: one owner, as in the groove (`PSONG_OFF`); the band hit once per block at bar 4, the relay at most once in 16 bars and before a PEAK.
@@ -47,10 +47,10 @@ SOUND
 - [ ] Twin kits apart: DMX / SP12, 707 / LINN.
 
 SONG
-- [ ] Loudness at export: STREAMING, CLUB, SOFT.
-- [ ] Soft packs louder (Cosmic -11.7 LUFS, Philly -9.4).
-- [ ] One extra stem with only the effects.
-- [ ] Plain words on the export sheet.
+- [x] Loudness at export: CLUB -9, STREAMING -14, SOFT -16 LUFS, peaks under -1 dBTP (`58e-loud.js`); for the WAV and the MP3.
+- [x] Soft packs louder: measured on two grooves, the 11 packs peak within 1 dB of each other (-8.6 to -9.5); the difference was in whole songs, and the export level takes it away. No pack changed.
+- [x] One extra stem with only the effects (`fxStem`).
+- [x] Plain words on the export sheet.
 
 ## Phase 3: variety and detail
 

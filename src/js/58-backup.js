@@ -894,6 +894,7 @@ async function makeAlsFile(o, fileNames) {
 let EXPA = null;
 /* v1.750 the mix's loudness, measured once while the pack is built (info.txt) and reused on the result sheet */
 let EXP_LOUD = null;
+let EXP_GAIN = 0; /* the dB the mix moved to its level (58e-loud.js) */
 /* v1.751 whole-song stems are opt-in (set by the ask sheet below): a song pack is mix-only unless STEMS
    is on, because 9 WAVs of a whole song run to about 150 MB a minute. The 8-bar loop always has its stems. */
 let EXP_STEMS = false;
@@ -903,47 +904,42 @@ function exportAllAsk() {
     b8 = (8 * 4 * 60) / S.bpm,
     mb = Math.max(1, Math.round((L * 48000 * 6) / 1048576));
   let songStems = false;
-  const stSeg = pickRow(
-    'seg',
-    [
-      [false, 'STEMS OFF'],
-      [true, 'STEMS ON']
-    ],
-    () => songStems,
-    k => {
-      songStems = k;
-    },
-    { live: true }
-  );
+  const size = el('p', 'minehint'),
+    sizeSay = () => (size.textContent = songStems ? 'Ten extra files, one per part. About ' + mb * 11 + ' MB.' : 'Only the finished song. About ' + mb + ' MB.'),
+    lvSay = el('p', 'minehint', expLevel()[3]);
+  sizeSay();
   sheet(b => {
-    b.classList.add('smallbox');
+    b.classList.add('smallbox', 'expbox');
     b.append(
       el('h2', '', 'EXPORT'),
-      /* UI audit Phase 4: the export sheet's help is two lines; the rest sits behind ⓘ DETAILS */
-      el('p', '', 'Song: mix + MIDI + Live/Reaper project. Loop: the same plus one WAV per part.'),
-      (() => {
-        const d = el('details', 'expdet'),
-          sm = el('summary', '', 'ⓘ DETAILS');
-        d.append(
-          sm,
-          el(
-            'p',
-            '',
-            'The song export also carries an info file and the MIDI notes with sections and a chord guide. Every WAV is 48 kHz / 24-bit with the tempo inside it, so the parts land on the grid in Live and FL Studio. It renders faster than real time; if your phone cannot do that, it records in real time instead.'
-          )
-        );
-        return d;
-      })(),
-      stSeg,
-      el(
-        'p',
-        'minehint',
-        'STEMS add a WAV per part (9 files) for remixing: this song is about ' +
-          mb +
-          ' MB without them, about ' +
-          mb * 9 +
-          ' MB with.'
+      el('p', '', 'You get the song in studio quality, plus an MP3 to share.'),
+      el('div', 'chgrp', 'HOW LOUD'),
+      pickRow(
+        'seg',
+        EXP_LEVELS.map(l => [l[0], l[1]]),
+        () => EXP_LEVEL,
+        k => {
+          expLevelSet(k);
+          lvSay.textContent = expLevel()[3];
+        },
+        { live: true }
       ),
+      lvSay,
+      el('div', 'chgrp', 'SEPARATE PARTS'),
+      pickRow(
+        'seg',
+        [
+          [false, 'NO'],
+          [true, 'YES, TO REMIX']
+        ],
+        () => songStems,
+        k => {
+          songStems = k;
+          sizeSay();
+        },
+        { live: true }
+      ),
+      size,
       btn(
         '⬇ WHOLE SONG · ' + m,
         () => {
@@ -953,10 +949,23 @@ function exportAllAsk() {
         },
         'gold'
       ),
-      btn('⬇ 8-BAR LOOP · ' + Math.round(b8) + ' s', () => {
+      btn('⬇ 8-BAR LOOP, ALL PARTS · ' + Math.round(b8) + ' s', () => {
         closeSheet();
         exportAllGo('loop');
       }),
+      (() => {
+        const d = el('details', 'expdet'),
+          sm = el('summary', '', 'ⓘ WHAT IS IN THE FILE');
+        d.append(
+          sm,
+          el(
+            'p',
+            '',
+            'One zip with the mix (WAV, 48 kHz / 24-bit), the notes as MIDI, a ready project for Ableton Live and Reaper, tabs and a lead sheet.'
+          )
+        );
+        return d;
+      })(),
       row(btn('CANCEL', closeSheet))
     );
   });
@@ -1011,16 +1020,27 @@ async function exportPack(taps, t0, len, kind) {
   const files = taps.map(([n, t]) => t.file(n === 'mix' ? P + '-mix.wav' : 'stems/' + P + '-' + n + '.wav'));
   /* the LUFS lane's measurement (v1.749), read once here so info.txt can carry it; the result sheet reuses it */
   EXP_LOUD = null;
+  EXP_GAIN = 0;
   try {
     const ld = await loudOfBlob(files[0].blob, 48000);
     if (ld && ld.pk > 0) {
       EXP_LOUD = ld;
+      /* HOW LOUD: the mix goes to the level picked on the sheet (58e-loud.js) */
+      const lv = expLevel(),
+        lm = await loudMake(files[0].blob, ld, lv[2], kind !== 'song');
+      if (lm) {
+        Object.assign(files[0], { blob: lm.blob, size: lm.blob.size, crc: lm.crc });
+        EXP_LOUD = lm.ld;
+        EXP_GAIN = lm.g;
+      }
       lufsLine =
-        '\nLoudness: ' +
-        (isFinite(ld.lufs) ? ld.lufs.toFixed(1) + ' LUFS' : 'under -70 LUFS') +
+        '\nMix level: ' +
+        lv[1] +
+        ' (' +
+        (isFinite(EXP_LOUD.lufs) ? EXP_LOUD.lufs.toFixed(1) + ' LUFS' : 'under -70 LUFS') +
         ', true peak ' +
-        (20 * Math.log10(Math.max(ld.tp, 1e-6))).toFixed(1) +
-        ' dBTP';
+        (20 * Math.log10(Math.max(EXP_LOUD.tp, 1e-6))).toFixed(1) +
+        ' dBTP)';
     }
   } catch (e) {
     quiet(e);
@@ -1065,7 +1085,7 @@ async function exportPack(taps, t0, len, kind) {
     lufsLine +
     (hasStems
       ? '\n\nAll WAV files start at the same moment: drop them in at bar 1 and they line up.\n' +
-        'The stems are the parts without the shared reverb, echo and pump (those are only on the mix), so you can add your own.\n'
+        'The stems are the dry parts. effects.wav is the reverb and the echo on their own: lay it under the stems and you are close to the mix.\nThe pumping and the final level are only on the mix.\n'
       : '\n\nThis pack has no stems: the mix only. Export the whole song with STEMS on for a WAV per part (a much bigger pack).\n') +
     P +
     '.mid holds the tempo, the key, a marker at every section and a chord guide track.' +
@@ -1150,8 +1170,8 @@ async function exportPack(taps, t0, len, kind) {
         S.bpm +
         ' BPM — ' +
         'everything starts at the same moment, so it all lines up at bar 1.\n\n' +
-        'The stems are the parts without the shared reverb, echo and pump (those are only on the mix), ' +
-        'so you can add your own. '
+        'The stems are the dry parts; the effects stem holds the reverb and the echo on their own. The pumping and ' +
+        'the final level are only on the mix. '
       : P +
         '.rpp opens the mix in Reaper (at bar 1, tempo set, sections as markers). Or drag the mix + ' +
         'the MIDI into your DAW at ' +
@@ -1182,7 +1202,7 @@ async function exportPack(taps, t0, len, kind) {
   $('#bRec').textContent = '● REC SONG';
   $('#bRec').hidden = true;
   const mx = taps[0][1];
-  exportDone(zip, name, files[0], mx.nn ? { pk: mx.pk, rms: Math.sqrt(mx.sq / mx.nn) } : null, P + '-mix.wav');
+  exportDone(zip, name, files[0], mx.nn ? { pk: EXP_LOUD ? EXP_LOUD.pk : mx.pk, rms: Math.sqrt(mx.sq / mx.nn) * Math.pow(10, EXP_GAIN / 20) } : null, P + '-mix.wav');
 }
 /* ---------- v1.777 VOCAL PACKAGE: the send-it-to-a-singer handoff, built on the same render as the DAW pack ----------
    One zip that sends the hook out to be sung — by a singer (MIDI + lyrics in, a dry vocal back), with the
@@ -1462,6 +1482,7 @@ async function exportFast(kind, clip) {
                 M.post[p]
               ]),
               ['vocals', M.vox],
+              ['effects', fxStem()],
               ...(SMP ? [['loop', M.smpOut]] : [])
             ]
       ).filter(x => x[1]);
@@ -1627,6 +1648,7 @@ function exportSlow(kind) {
                 M.post[p]
               ]),
               ['vocals', M.vox],
+              ['effects', fxStem()],
               ...(SMP ? [['loop', M.smpOut]] : [])
             ]
       ).filter(x => x[1]);

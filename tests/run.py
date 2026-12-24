@@ -2551,11 +2551,11 @@ async def daw_handover_pack(b, url):
       const findB=t=>[...document.querySelectorAll('button')].find(b=>b.textContent===t);
       const findSong=()=>[...document.querySelectorAll('button')].find(b=>b.textContent.startsWith('⬇ WHOLE SONG'));
       exportAllAsk();await w(200);
-      o.askDefOff=!!(findB('STEMS OFF')&&findB('STEMS OFF').classList.contains('on'));
-      o.askDefOn=!!(findB('STEMS ON')&&!findB('STEMS ON').classList.contains('on'));
+      o.askDefOff=!!(findB('NO')&&findB('NO').classList.contains('on'));
+      o.askDefOn=!!(findB('YES, TO REMIX')&&!findB('YES, TO REMIX').classList.contains('on'));
       findSong().click();await w(100);
       exportAllAsk();await w(200);
-      findB('STEMS ON').click();findSong().click();await w(100);
+      findB('YES, TO REMIX').click();findSong().click();await w(100);
       o.goCalls=goCalls;exportAllGo=keepGo;EXP_STEMS=false;
       o.bpm=S.bpm;o.key=S.key;return o}''')
     P = r['pack']
@@ -2563,6 +2563,7 @@ async def daw_handover_pack(b, url):
     check(P['mixName'] in P['ents'], f"mix file {P['mixName']} in {P['ents']}")
     stems = [e for e in P['ents'] if e.startswith('stems/')]
     check(len(stems) >= 7 and all(e.startswith('stems/' + P['name'][:-4] + '-') for e in stems), f"stems: {stems}")
+    check(any(e.endswith('-effects.wav') for e in stems), f"the reverb and echo as a file of their own: {stems}")
     check(all(w['rate'] == 48000 and w['bits'] == 24 for w in P['wavs'].values()), f"wav format: {P['wavs']}")
     root = 60 + ((r['key'] % 12) + 12) % 12
     check(all(abs(w['bpm'] - r['bpm']) < 0.01 and w['beats'] == 32 and w['root'] == root for w in P['wavs'].values()), f"acid: {P['wavs']}")
@@ -2570,7 +2571,7 @@ async def daw_handover_pack(b, url):
     check('chord guide' in P['midTxt'], "MIDI chord guide track missing")
     check('ABLETON LIVE' in P['readme'] and 'FL STUDIO' in P['readme'], "README does not lead with Live + FL")
     check('48 kHz / 24-bit' in P['info'], "info format line missing")
-    check('Loudness:' in P['info'] and 'LUFS' in P['info'], f"info loudness line (LUFS lane readout): {P['info'][:300]}")
+    check('Mix level: CLUB' in P['info'] and 'LUFS' in P['info'], f"info loudness line (LUFS lane readout): {P['info'][:300]}")
     check('TEMPO ' + str(r['bpm']) in P['rpp'] and P['mixName'] in P['rpp'], "RPP tempo/files")
     check(P['hasAls'], "no .als in the pack (its structural validation failed)")
     check(abs(float(P['alsTempo']) - r['bpm']) < 0.01, f"als tempo {P['alsTempo']}")
@@ -3498,6 +3499,26 @@ async def tile_quick_buttons(b, url):
     check(r['brk'] == 'bass,drums,end' and r['brk2'] == '', f"BREAK: {r}")
     check(all(x and ',' not in x for x in r['sur']) and all(a != b for a, b in zip(r['sur'], r['sur'][1:])), f"one trick at a time: {r['sur']}")
     check(r['end'] == '', f"RESET: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def export_level_is_what_you_picked(b, url):
+    """HOW LOUD on the EXPORT sheet (58e-loud.js, roadmap phase 2): a loud and a soft mix both land on -9 / -14 / -16 LUFS, no true peak over -1 dB, same
+    length and header, the zip checksum right; silence stays quiet; the pick is remembered and the sheet fits a short phone."""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={res:[]};ensureAudio();const mk=(amp,hit)=>{const n=48000*6,b=new ArrayBuffer(44+n*6),v=new DataView(b),s=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt()));
+      s(0,'RIFF');v.setUint32(4,36+n*6,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,48000,true);v.setUint32(28,288000,true);v.setUint16(32,6,true);v.setUint16(34,24,true);s(36,'data');v.setUint32(40,n*6,true);
+      for(let i=0;i<n;i++){const e=1+hit*Math.exp(-(i%24000)/900);for(let c=0;c<2;c++){const x=Math.round(amp*e*(.6*Math.sin(i*.021)+.4*Math.sin(i*(c?.13:.17)))*8388607),q=44+i*6+c*3;v.setInt8(q+2,x>>16);v.setUint8(q+1,x>>8&255);v.setUint8(q,x&255)}}return new Blob([b])};
+      for(const [nm,amp,hit] of [['loud',.3,1.6],['soft',.06,3]]){const B=mk(amp,hit),l0=await loudOfBlob(B,48000);for(const L of EXP_LEVELS)for(const lp of [false,true]){const m=await loudMake(B,l0,L[2],lp),u=new Uint8Array(await m.blob.arrayBuffer());
+        o.res.push([nm,L[0],lp,L[2],+m.ld.lufs.toFixed(2),+(20*Math.log10(m.ld.tp)).toFixed(2),m.blob.size===B.size,m.crc===crc32(u),new TextDecoder().decode(u.slice(0,4)),+m.g.toFixed(1)])}}
+      const Q=mk(.0005,0),lq=await loudOfBlob(Q,48000),mq=await loudMake(Q,lq,-9);o.quiet=mq?mq.g:0;
+      revDeal(6121,PACK_BY['philly']);stop();enterTrack();exportAllAsk();await w(120);const bx=document.querySelector('#box');[...bx.querySelectorAll('button')].find(x=>x.textContent==='STREAMING').click();await w(50);
+      o.pick=[expLevel()[0],localStorage.getItem('dd_explevel'),bx.scrollHeight<=bx.clientHeight+1&&[...bx.querySelectorAll('button')].at(-1).getBoundingClientRect().bottom<=innerHeight];closeSheet();expLevelSet('club');return o}""")
+    for nm, lv, lp, want, got, tp, size, crc, head, g in r['res']:
+        check((abs(got - want) < 0.5 or g >= 11.9) and tp <= -0.8, f"{nm} at {lv} (loop {lp}): {got} LUFS for {want}, peak {tp} dBTP, {g} dB")
+        check(size and crc and head == 'RIFF', f"{nm} at {lv}: same length {size}, checksum {crc}, {head}")
+    check(r['quiet'] <= 12, f"silence is not blown up: {r['quiet']}")
+    check(r['pick'] == ['stream', 'stream', True], f"the pick stays, the sheet fits: {r['pick']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

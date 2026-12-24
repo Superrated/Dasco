@@ -140,6 +140,7 @@ function kfxEcho(n, dest) {
     tail = out.connect(pn);
   }
   tail.connect(dest);
+  K.ecOut = tail; /* the effects stem taps it (58e-loud.js) */
   K.ecSend = send;
   K.ecDl = dl;
   fxGate('kecho', send, dl);
