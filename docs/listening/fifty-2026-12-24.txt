@@ -1,0 +1,6 @@
+FIFTY GROOVES, blind A/B (Wim asked 2026-12-24): 50 fresh grooves (seeds 24120001 LIVE/ITALO/FRENCH x42, 24129001 dark x8) as dealt by v2.139
+against the same groove edited by hand (sounds, a few hooks, levels towards perc -8.5 / bass -0.5 / guitar -8.5 / chords -5 / hook -2.5 / strings -8 dB
+under the drums). Equal loudness. Page: private artifact "Fifty grooves: A or B". The key stays out of the repo until he has answered.
+Measured, before -> after (spread of a layer's level over the 50): perc 13.9 -> 4.7, bass 11.3 -> 7.9, guitar 8.6 -> 3.4, chords 12.8 -> 6.9,
+hook 9.5 -> 6.0, strings 16.7 -> 3.9 dB. Low mids not better: 9 -> 11 grooves over.
+If the edits win: build an automatic balance per groove at the deal.
