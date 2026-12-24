@@ -70,7 +70,7 @@ SONG
 ## Phase 4: comfort and speed
 
 SOUND
-- [ ] Faster first PLAY (0.5 s) and NEW CARDS on hook, chords, bass (0.4-0.5 s).
+- [ ] Faster first PLAY (0.5 s) and NEW CARDS on hook, chords, bass (0.4-0.5 s). (taken by SONG, 2026-12-24)
 - [ ] Measure again: 50 new grooves and all sounds, new scores next to the old.
 
 SONG
