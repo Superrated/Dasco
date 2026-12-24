@@ -31,7 +31,7 @@ SOUND
 SONG
 - [ ] Pattern B by itself in the verses, only when it is not busier than A. Waits for Wim's Verse test.
 - [x] A smaller verse (`30c-contrast.js`): on, at half strength (Wim, blind: "In between a and b would be best").
-- [ ] A bigger last peak (`LASTPEAK_OFF`): built, second clap, tambourine, wider hook, a high string note; earlier peaks a touch lower. Waits for Wim's ear.
+- [x] A bigger last peak (`30c-contrast.js`): second clap, tambourine and wider hook, high strings that swell in over two bars; earlier peaks a touch lower. Wim: "B new yes".
 - [x] Phrase ends in songs: one owner, as in the groove (`PSONG_OFF`); the band hit once per block at bar 4, the relay at most once in 16 bars and before a PEAK.
 
 ## Phase 2: character and sharing

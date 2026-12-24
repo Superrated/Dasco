@@ -1719,11 +1719,13 @@ function hsVoice(t, m, len, slide, vel, cont) {
     LI = strLv('li'),
     wd = kn('hstr', 'width', 0.3) > 0.33,
     mo = kn('hstr', 'motion', 0.3);
-  if (!SP.line && !(MI && strOrc()))
+  /* 2026-12-24 (Wim: "that string sound is too windy"): the bowed players (SP.pk) have a bow of their own, this one lay on top of it and put the
+     hiss 10-19 dB up; on the string machines a quarter of it is left */
+  if (!SP.line && !SP.pk && !(MI && strOrc()))
     bowNoise(
       t,
       len || 0.4,
-      0.8 * LI
+      0.2 * LI
     ); /* no bow hiss on plucked or struck sounds (v1.429 STRINGS A/B: the new players make their own) */
   /* v1.0: WIDTH doubles a line an octave up from 'open' on, MOTION sets how much the players shake the note, and ATTACK, TONE and EVOLVE now reach every strings sound */
   if (SP.line) {
