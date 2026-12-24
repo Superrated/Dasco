@@ -28,4 +28,6 @@ drums): percussion -10.6 (-17..-4), bass -2.1, guitar -10.8, chords -6.8, hook -
 7  LIVE sunset. Every layer 70 % of the way (hook, strings, bass, percussion +2 to +3) / as dealt: AS DEALT.
 8  ITALO cosmic. Same rule (strings +2.5, guitar -2, the rest about 1) / as dealt: automatic, "its hard to tell though".
 9  ITALO, the worst strings of the 24. Only layers more than 2.5 dB off (strings +7, chords +3, percussion +3, hook +2) / as dealt: AS DEALT.
-Conclusion: under a singer the band may sit back. Not built.
+Then: "the strings were not noticeable in both cases". So pair 9 says nothing about the strings. Measured (band by band against the rest of the mix, share of
+what they play that sticks out): that groove 0.27 with her in, strings playing 18 % of the time; high strings with their own range (OB-X, HELD OCTAVES) 0.93.
+Not built; next: strings an octave up out of the hook's range.
