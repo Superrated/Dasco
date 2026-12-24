@@ -88,7 +88,7 @@ const TWEAK_L = {
     'Your beat, your rules. 🎲 ANOTHER if you want another take.'
   ],
   bass: [
-    'Bass shop. BUSY for more notes, SLIDE on the SOUND page for that rubber feel.',
+    'Bass shop. BUSY for more notes, SLIDE on MAIN for that rubber feel.',
     'The low end is yours. REPEATS makes a short line loop round.',
     'Shape the bassline. Less is often more down here.'
   ],

@@ -594,9 +594,9 @@ function hearMovesDraw() {
       b.classList.add('playing');
     } else {
       const pk = curPack();
-      big.textContent = pk ? '▶ HEAR ' + pk.n + "'S MOVES" : '▶ HEAR THE MOVES';
+      big.textContent = pk ? '▶ HEAR ' + ownS(pk.n) + ' MOVES' : '▶ HEAR THE MOVES';
       small.textContent = pk
-        ? pk.n + "'s tricks on your groove, 4 bars each"
+        ? ownS(pk.n) + ' tricks on your groove, 4 bars each'
         : "this pack's tricks on your groove, 4 bars each";
       b.classList.remove('playing');
     }
@@ -649,16 +649,18 @@ function hearMovesToggle() {
   HM.sync = setInterval(hearMovesDraw, 400);
   hearMovesPlay();
 }
+/* PHILLY STRINGS' MOVES, PARIS FILTER'S MOVES */
+const ownS = n => n + (/S$/i.test(n) ? "'" : "'S");
 function hearMovesBtn() {
   const b = btn('', () => hearMovesToggle());
   b.classList.add('hearmoves');
   const pk = curPack();
   b.append(
-    el('b', '', pk ? '▶ HEAR ' + pk.n + "'S MOVES" : '▶ HEAR THE MOVES'),
+    el('b', '', pk ? '▶ HEAR ' + ownS(pk.n) + ' MOVES' : '▶ HEAR THE MOVES'),
     el(
       'small',
       '',
-      pk ? pk.n + "'s tricks on your groove, 4 bars each" : "this pack's tricks on your groove, 4 bars each"
+      pk ? ownS(pk.n) + ' tricks on your groove, 4 bars each' : "this pack's tricks on your groove, 4 bars each"
     )
   );
   setTimeout(hearMovesDraw, 0);

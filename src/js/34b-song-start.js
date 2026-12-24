@@ -88,7 +88,7 @@ function songStartDraw(b, step) {
     );
     /* UI audit Phase 5: NEXT: SONG LENGTH works without a pack too (the default pack) —
        it used to sit disabled until a pack was picked */
-    const ft = el('div', 'ssfoot');
+    const ft = el('div', 'ssfoot sspk');
     ft.append(
       row(
         btn('ALL PACKS', () => packSheet()),

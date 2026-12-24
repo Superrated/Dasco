@@ -12972,3 +12972,94 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
   flex-shrink: 0;
   min-width: max-content !important;
 }
+
+/* a page that is put away is away: the VOCALS page has its own display and stayed on top of SAMPLE IT (since v2.142) */
+#wcards[hidden],
+#wknobs[hidden] {
+  display: none !important;
+}
+/* the knob pages: tabs and chips at a thumb's height, paid for by the note picture */
+@media (max-height: 780px) and (orientation: portrait) {
+  #wknobs:has(> .ktabs) .ktabs button {
+    min-height: 44px;
+    height: 44px;
+  }
+  #wknobs:has(> .ktabs) .khead button,
+  #wknobs:has(> .ktabs) .kchips button {
+    min-height: 42px;
+    height: 42px;
+  }
+}
+@media (max-height: 690px) and (orientation: portrait) {
+  #wknobs:has(> .ktabs) .ktabs button {
+    min-height: 40px;
+    height: 40px;
+  }
+  #wknobs:has(> .ktabs) .khead button,
+  #wknobs:has(> .ktabs) .kchips button {
+    min-height: 38px;
+    height: 38px;
+  }
+}
+/* PACK: two rows below the cards, so HEAR THE MOVES has room and the way on is one wide button */
+#songView.ssv .ssfoot.sspk {
+  flex-direction: column;
+  gap: 6px;
+}
+#songView.ssv .ssfoot.sspk .frow,
+#songView.ssv .ssfoot.sspk .frow:last-child {
+  flex: none;
+}
+#songView.ssv .ssfoot.sspk button,
+#songView.ssv .ssfoot.sspk .frow:first-child:not(:last-child) button {
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--ink);
+}
+#songView.ssv .ssfoot.sspk .frow:first-child button:first-child {
+  flex: 0 0 96px;
+}
+#songView.ssv .ssfoot.sspk .hearmoves {
+  flex: 1 1 0;
+}
+#songView.ssv .ssfoot.sspk .hearmoves b {
+  font-size: 13px;
+  white-space: nowrap;
+}
+#songView.ssv .ssfoot.sspk .hearmoves small {
+  display: none;
+}
+#songView.ssv .ssfoot.sspk .frow:last-child button {
+  color: #241318;
+  font-size: 14px;
+}
+@media (max-height: 690px) {
+  /* short phones: the tags under the picture were cut through the middle */
+  #songView.ssv .sscard .wprev .packtags {
+    display: none;
+  }
+}
+/* a vocal's sound and place: picked = gold outline, like every other list (it was a violet fill with gold letters) */
+.vstyles button.on {
+  background: rgba(214, 168, 70, 0.16);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+/* the star of a take: a thumb fits on it */
+#sheet .box .booth-star {
+  width: 48px;
+  min-height: 40px !important;
+  margin: -12px 0;
+  font-size: 22px;
+}
+
+/* SAMPLE IT: the switches, the row under them and the tabs at a thumb's height where the phone has it */
+@media (min-height: 691px) {
+  #wknobs .srow2.sseg.onoff button,
+  #wknobs .srow2.digrow2.own button,
+  #wknobs:has(.srow2.onoff) .smptabs button {
+    min-height: 40px !important;
+    height: 40px;
+  }
+}
+/* short phones keep the old 30-34px there: the LOOP page is full to its last pixel */

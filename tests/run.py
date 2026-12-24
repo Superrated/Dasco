@@ -2980,6 +2980,29 @@ async def ui_worst_things_first(b, url):
 
 
 @test
+async def pages_put_away_are_away(b, url):
+    """2026-12-24: from v2.142 the VOCALS page stayed on top of SAMPLE IT when you tapped NEXT. Tap through every step both ways, with and without a vocal: one page
+    at a time, and every page's buttons clear of each other and above the bottom bar. The knob tabs and the sample's switches are a thumb high, the pack page's way on is readable"""
+    for H in (640, 702):
+        pg = await page(b, url)
+        await pg.set_viewport_size({'width': 360, 'height': H})
+        r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();revDeal(6121,PACK_BY['philly']);stop();S.mode='walk';S.wTweak=false;refresh();const bad=[];
+          const look=n=>{const pages=['#wcards','#wknobs'].filter(q=>{const e=document.querySelector(q);return e&&e.getBoundingClientRect().height>2});if(pages.length!==1)bad.push(n+': '+pages.join('+'));
+            const bar=document.querySelector('#wnext').getBoundingClientRect().top,B=[...document.querySelectorAll('#wcards button,#wknobs button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height>1).map(x=>[x,x.getBoundingClientRect()]);
+            B.forEach(([x,a],i)=>{if(a.bottom>bar+2)bad.push(n+' under the bar: '+x.textContent.slice(0,14));B.slice(i+1).forEach(([y,c])=>{if(!x.contains(y)&&Math.min(a.right,c.right)-Math.max(a.left,c.left)>4&&Math.min(a.bottom,c.bottom)-Math.max(a.top,c.top)>4)bad.push(n+' over: '+x.textContent.slice(0,12)+'/'+y.textContent.slice(0,12))})})};
+          for(const vox of [0,1]){if(vox){S.vox[0].buf=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);S.vox[0].name='TAKE'}
+            goStep(0);for(let i=0;i<WALK.length-1;i++){document.querySelector('#wnext').click();await w(60);look(vox+' > '+WALK[S.walk.step])}
+            for(let i=WALK.length-1;i>0;i--){document.querySelectorAll('#wsteps .wstep')[i-1].click();await w(60);look(vox+' < '+WALK[S.walk.step])}}
+          const o={bad:bad.slice(0,8)};goStep(WALK.indexOf('bass'));S.wTweak=true;refreshWalk();drawKnobs('bass');await w(60);o.tab=Math.min(...[...document.querySelectorAll('#wknobs .ktabs button')].map(x=>x.offsetHeight));
+          enterTrack();setPack('philly');songStartSheet(1);await w(150);const g=document.querySelector('.ssfoot .gold');o.gold=getComputedStyle(g).color;o.ink=getComputedStyle(document.querySelector('.ssfoot button')).color;return o}""")
+        check(not r['bad'], f"{H}: one page at a time, nothing over each other: {r['bad']}")
+        check(r['tab'] >= 40, f"{H}: knob tabs {r['tab']} px high")
+        check(r['gold'] != r['ink'], f"dark letters on the gold button: {r}")
+        check(not pg.errs, f"page errors: {pg.errs[:3]}")
+        await pg.context.close()
+
+
+@test
 async def cards_ready_before_you_ask(b, url):
     """Roadmap phase 4 (47j-ready.js): thinking ahead leaves the app exactly as it was, the prepared deal is card for card the deal of the same number without it,
     a change to the band throws it away, and the first PLAY puts on the prepared band"""

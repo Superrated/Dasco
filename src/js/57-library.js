@@ -554,7 +554,7 @@ async function libDraw(tab, after) {
           {
             grooves:
               'Nothing saved yet. Saving keeps every part, sound and knob, the arrangement, and its loop and vocals.',
-            loops: 'No loops yet. On SAMPLE IT, tap TOOLS → SAVE LOOP.',
+            loops: 'No loops yet. On SAMPLE IT, tap ⋯ and SAVE LOOP.',
             cards: 'No patterns of your own yet. Tap MINE → WRITE on a step.',
             vocals: 'No vocals yet. Recordings on a vocal pad and cuts from SAMPLE IT are kept here.'
           }[tab]
