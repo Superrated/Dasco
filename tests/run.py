@@ -988,7 +988,7 @@ async def kit_sound_screen(b, url):
 @test
 async def drum_cards_tell_apart_and_clap_is_a_volume(b, url):
     """Wim's drums review (2026-12-23): no two drum cards of a hand draw the same picture (56 % of the hands did), claps and open hats have a colour of
-    their own; CLAP is a volume that follows the snare in old grooves and stays put once SNARE is turned; the writer's message leaves LOAD CARD free."""
+    their own; CLAP is a volume that follows the snare in old grooves and stays put once SNARE is turned; the writer's message sits on the picture, off PLAY, LOAD CARD and the keys."""
     pg = await page(b, url)
     r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={twins:0};
       for(let i=0;i<25;i++){newLoop(false);const K=dealPass('drums').slice(0,4).map(c=>drumPicKey(previewPat(c)));if(new Set(K).size<K.length)o.twins++}
@@ -997,10 +997,10 @@ async def drum_cards_tell_apart_and_clap_is_a_volume(b, url):
       k('SNARE').set(0.1);o.stays=Math.abs(k('CLAP').get()-0.5)<0.01;k('CLAP').set(0.25);o.own=Math.abs(kn('drums','cp',9)-0.4)<0.01&&Math.abs(kn('drums','sn',9)-0.16)<0.01;
       goStep(WALK.indexOf('drums'));S.wTweak=true;refreshWalk();S.__copyTold=0;
       const vis=t=>[...document.querySelectorAll('button')].find(x=>x.offsetParent&&x.textContent.includes(t));document.querySelectorAll('#welcome,.welcome').forEach(e=>e.remove());for(let i=0;i<30&&!vis('WRITE');i++)await w(100);vis('WRITE').click();for(let i=0;i<30&&!vis('LOAD CARD');i++)await w(100);
-      toast('This is your copy. The card stays as it was.');await w(60);const t=document.querySelector('#toast').getBoundingClientRect(),l=vis('LOAD CARD').getBoundingClientRect();o.free=t.bottom<=l.top+1;o.t=[t.bottom,l.top];return o}""")
+      toast('This is your copy. The card stays as it was.');await w(60);const t=document.querySelector('#toast').getBoundingClientRect(),l=vis('LOAD CARD').getBoundingClientRect();const P=vis('PLAY')||vis('STOP'),pb=P?P.getBoundingClientRect().bottom:0,ky=document.querySelector('.kpkeys').getBoundingClientRect();o.free=t.top>=l.bottom-1&&t.top>=pb&&t.bottom<=ky.top;o.t=[t.top,t.bottom,l.bottom,pb,ky.top];return o}""")
     check(r['twins'] == 0 and r['rows'] == 3, f"no twin pictures in 25 hands: {r}")
     check(r['follow'] and r['stays'] and r['own'], f"CLAP follows, stays, and is its own: {r}")
-    check(r['free'], f"the message leaves LOAD CARD free: {r}")
+    check(r['free'], f"the message leaves PLAY, LOAD CARD and the keys free: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -4166,7 +4166,7 @@ async def sample_basics_and_flip_cards(b, url):
           for(const p of ['drums','bass','keys','lead'])applyCard(deal(p)[0]);stop();goStep(WALK.indexOf('sample'));await w(60);const o={fit:{}};
           const B=(q,t)=>[...document.querySelectorAll('#wknobs '+q+' button')].find(x=>x.textContent.startsWith(t));
           const fit=k=>{const cut=[...document.querySelectorAll('#wknobs button,#wknobs small,#wknobs b')].filter(x=>x.offsetParent&&x.clientWidth&&x.scrollWidth>x.clientWidth+1).map(x=>x.textContent);
-            const lo=[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().bottom>[...document.querySelectorAll('button')].find(q=>q.offsetParent&&q.textContent.startsWith('NEXT: MIX')).getBoundingClientRect().top+1).map(x=>x.textContent);
+            const lo=[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().bottom>[...document.querySelectorAll('button')].find(q=>q.offsetParent&&q.textContent.startsWith('NEXT: GROOVE MIX')).getBoundingClientRect().top+1).map(x=>x.textContent);
             if(cut.length||lo.length||document.scrollingElement.scrollHeight>innerHeight+1)o.fit[k]=[cut,lo]};
           S.smpView='get';S.smpPick='rec';drawKnobs('sample');await w(40);o.crates=document.querySelectorAll('.cratewall button').length;fit('get');
           const sr=ctx.sampleRate,b=60/S.bpm,N=Math.round(8*b*sr),L=new Float32Array(N);for(let i=0;i<N;i++){const t=i/sr,q=Math.floor(t/b),u=(t%b)/b;L[i]=.4*Math.exp(-u*2)*Math.sin(6.2832*[175,220,262,196,233,262,349,220][q%8]*t)}
@@ -4247,7 +4247,7 @@ async def loop_card_follows_pattern_b(b, url):
           const press=t=>{pbOff();setPack('paris');enterTrack();S.songView='arr';songTabsUI();refresh();pbPanelRefresh();[...document.querySelectorAll('#patPanel button')].find(x=>x.textContent.startsWith(t)).click();stop();return !!S.patB&&!!pbPayload('lead')&&S.smp.on&&smpMix()==='lead'};
           o.born=[press('DERIVE'),press('DEAL')];S.players.lead.mute=true;o.muted=[press('DERIVE'),S.players.lead.mute];S.players.lead.mute=false;
           const C=n=>flipMake(FLIP_CARDS.find(c=>c[1]===n));flipUse(C('TIDE'));stop();pbEnter('B');S.mode='walk';goStep(WALK.indexOf('sample'));o.copy=[pbCtx(),S.kn.sample.card];flipUse(C('STUCK GROOVE'));setKn('sample','pitch',.75);stop();
-          const nx=()=>[...document.querySelectorAll('button')].find(q=>q.offsetParent&&q.textContent.startsWith('NEXT: MIX')).getBoundingClientRect().top;
+          const nx=()=>[...document.querySelectorAll('button')].find(q=>q.offsetParent&&q.textContent.startsWith('NEXT: GROOVE MIX')).getBoundingClientRect().top;
           o.low=[];for(const g of ['basic','tweak','flip']){S.smpPage=g;drawKnobs('sample');await w(40);o.low.push(...[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().bottom>nx()+1).map(x=>g+':'+x.textContent))}
           pbEnter('A');o.a=[S.kn.sample.card,smpK('pitch',.5)];const snap=JSON.parse(JSON.stringify(snapshot()));o.saved=[snap.smpOther.kn.card,(snap.smpSlot||'A')];
           /* the plan itself: which card each bar of the song plays */
@@ -4332,7 +4332,7 @@ async def move_puts_the_one_on_the_one(b, url):
       const sr=ctx.sampleRate,bt=60/118,x=ctx.createBuffer(1,sr*32,sr),d=x.getChannelData(0);for(let i=0;i<d.length;i++){const t=i/sr,u=t%bt,k=Math.floor(t/bt)%4;d[i]=(k===0?.9:.5)*Math.exp(-u*16)*Math.sin(6.283*(k===0?50:180)*u)+.1*Math.exp(-((t+bt/2)%bt)*40)*Math.sin(t*9e4)}
       const D={buf:x,id:'radio:9',mine:1,radio:{},title:'Good FM',genre:'RADIO',credit:{radio:1,title:'Live radio',artist:'Good FM',when:'now',url:'u'}};await digJudge(D);await digShow(D,'radio');stop();drawKnobs('sample');
       const B=t=>[...document.querySelectorAll('#wknobs button')].find(x=>x.offsetParent&&x.textContent.includes(t)),beats=(a,b)=>+((a-b)/mvBeat()).toFixed(2),o={},pad=async()=>{for(let i=0;i<30&&!(document.querySelector('.mvbig')&&document.querySelector('.mvbig').width>50);i++)await w(50)};
-      const fit=()=>{const m=document.querySelector('.mvpage'),n=m.nextElementSibling,z=m.lastElementChild.getBoundingClientRect().bottom,nav=[...document.querySelectorAll('button')].find(x=>x.offsetParent&&/^NEXT: MIX/.test(x.textContent));return m.scrollHeight<=m.clientHeight+1&&z<=nav.getBoundingClientRect().top&&(!n||z<=n.getBoundingClientRect().top+1)&&document.scrollingElement.scrollHeight<=innerHeight+1&&[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent).every(x=>x.scrollWidth<=x.clientWidth+1&&x.scrollHeight<=x.clientHeight+2)};
+      const fit=()=>{const m=document.querySelector('.mvpage'),n=m.nextElementSibling,z=m.lastElementChild.getBoundingClientRect().bottom,nav=[...document.querySelectorAll('button')].find(x=>x.offsetParent&&/^NEXT: GROOVE MIX/.test(x.textContent));return m.scrollHeight<=m.clientHeight+1&&z<=nav.getBoundingClientRect().top&&(!n||z<=n.getBoundingClientRect().top+1)&&document.scrollingElement.scrollHeight<=innerHeight+1&&[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent).every(x=>x.scrollWidth<=x.clientWidth+1&&x.scrollHeight<=x.clientHeight+2)};
       const pt=(c,t,f)=>{const r=c.getBoundingClientRect();c.dispatchEvent(new PointerEvent(t,{pointerId:1,clientX:r.left+f*r.width,clientY:r.top+9,bubbles:true}))};
       B('MOVE THE LOOP').click();await pad();o.fit=fit();o.big=document.querySelector('.mvbig').clientHeight;mvTo(12*bt*sr);const s0=DIG.st;
       B('BEAT ▸').click();o.beat=beats(DIG.st,s0);B('◂ BEAT').click();o.back=beats(DIG.st,s0);B('NUDGE ▸').click();o.nudge=Math.round((DIG.st-s0)/sr*1000);B('◂ NUDGE').click();
