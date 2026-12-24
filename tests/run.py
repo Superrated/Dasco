@@ -567,7 +567,7 @@ async def drum_writer_extras_live_in_tools(b, url):
             for(const t of ['pointerdown','pointerup','click'])pad().dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:1}));await w(700);const lane=S.mineRow,st=()=>O().rows[lane].map(e=>e[0]).sort((a,b)=>a-b);o.placed=st().length;
             [...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.deleted=st().length;
             S.kp.bar=0;S.kp.pos=0;mineSheet(q,'write');const lane1=async(...T)=>{const c=document.querySelector('.kppic'),g=c.getBoundingClientRect(),n=MINE_W[q].rows.length,i=MINE_W[q].rows.findIndex(x=>x[0]===lane);c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:g.left+14,clientY:g.top+18+(i+.5)/n*(g.height-22)}));await w(80);for(const t of [...T,'DONE']){const x=document.querySelector('#box');o.fit=(o.fit!==false)&&x.scrollHeight<=x.clientHeight+1;[...x.querySelectorAll('button')].find(z=>z.textContent.includes(t)).click();await w(60)}};await lane1('EVERY BEAT');o.every=st().length===16&&st().every((s,i)=>s===i*4);
-            mineSheet(q,'write');await w(40);[...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.step=st().length===15&&st()[0]===4;{const mb=[...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='MIRROR');mb.click();await w(60)}await tool('⧉ COPY THIS BAR');o.mirror=st().length>0;await lane1('EMPTY');o.lane=st().length;
+            mineSheet(q,'write');await w(40);[...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='DELETE').click();await w(60);o.step=st().length===15&&st()[0]===4;{const mb=[...document.querySelectorAll('.kpjobs button')].find(z=>z.textContent==='MIRROR');mb.click();await w(60)}await tool('⧉ COPY BAR');o.mirror=st().length>0;await lane1('EMPTY');o.lane=st().length;
             document.querySelector('#wedit').click();for(let k=0;k<20&&document.querySelector('.minepage');k++)await w(100)}
           return out}''')
         for q, x in r.items():
@@ -3018,6 +3018,31 @@ async def install_offer_and_big_lists(b, url):
         check(r['seat'] and r['undo'] and r['back'] and r['other'], f"{H}: STYLE offers it in UNDO's seat: {r}")
         check(not pg.errs, f"page errors: {pg.errs[:3]}")
         await pg.context.close()
+
+
+@test
+async def editors_same_tools_and_delete(b, url):
+    """Wim 2026-12-24, "focus on the pattern editors": DELETE takes out the note you tapped (it took the one before it), and is still a backspace right after typing;
+    COPY / PASTE BAR and REDO in every editor; TOOLS fits a short phone; a tap on the lit bar zooms in; LOAD CARD and MY CARDS cards draw what they play"""
+    pg = await page(b, url)
+    await pg.set_viewport_size({'width': 360, 'height': 640})
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};ensureAudio();revDeal(6121,PACK_BY['philly']);stop();S.mode='walk';refresh();
+      const B=(t,s)=>[...document.querySelectorAll(s||'#box button,.minepage button,#wtools button')].filter(x=>x.offsetParent).find(x=>x.textContent.trim()===t),tool=async t=>{document.querySelector('#wmtools').click();await w(80);const x=document.querySelector('#box');o.fit=(o.fit!==false)&&x.scrollHeight<=x.clientHeight+1&&x.getBoundingClientRect().top>=0;B(t).click();await w(80)};
+      for(const p of ['drums','perc','bass','keys','chank','lead','hstr']){goStep(WALK.indexOf(p));await w(40);mineOpen(p);await w(120);stop();const O=MINE_W[p].get();O.made=1;const st=()=>JSON.stringify(O.rows||O.ev),K=()=>S.kp,q=o[p]={};
+        if(!O.rows){O.ev=[[0,1,1],[4,1,2],[8,1,1]].map(e=>p==='lead'?[...e,'h']:e);K().bar=0;K().pos=4;K().typed=0;mineSheet(p,'write');await w(60);
+          B('DELETE').click();await w(60);q.del=O.ev.map(e=>e[0]).join()==='0,8';
+          K().pos=8;K().typed=1;mineSheet(p,'write');await w(40);O.ev.push([7,1,1,...(p==='lead'?['h']:[])]);O.ev.sort((a,b)=>a[0]-b[0]);B('DELETE').click();await w(60);q.back=O.ev.map(e=>e[0]).join()==='0,8'}
+        const a=st();await tool('⧉ COPY BAR');K().bar=2;mineSheet(p,'write');await tool('CLEAR BAR');await tool('PASTE BAR');const n=k=>(O.rows?Object.values(O.rows).flat():O.ev).filter(e=>Math.floor(e[0]/16)===k).map(e=>e[0]%16).sort().join();q.paste=n(2)===n(0)&&n(0).length>0;
+        const c=st();document.querySelector('#wundo').click();await w(80);const u=st();await tool('↪ REDO');q.redo=u!==c&&st()===c;
+        const pic=document.querySelector('.kppic'),g=pic.getBoundingClientRect();pic.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:g.left+g.width*.7,clientY:g.top+22}));if(O.rows)document.querySelector('.kppic').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:g.left+g.width*.7,clientY:g.top+22}));await w(80);q.zoom=!!S.kp.zoom&&S.barLoop===2;if(S.kp.zoom)kpZoom(p,S.kp);
+        mineSheet(p,'own');await w(60);q.own=!!document.querySelector('.mineitem .minepv');mineSheet(p,'lib');await w(80);if(p==='keys'){B('RHYTHMS').click();await w(80)}
+        const L=[...document.querySelectorAll('.mineitem')];q.lib=L.length>=4&&L.every(x=>x.querySelector('.minepv')&&x.scrollHeight<=x.clientHeight+1);closeSheet();await w(40)}
+      return o}""")
+    fit = r.pop('fit')
+    check(fit, "TOOLS fits 360x640 in every editor")
+    bad = {p: [k for k, v in q.items() if not v] for p, q in r.items() if not all(q.values())}
+    check(not bad and len(r) == 7, f"every editor: {bad}")
+    check(not pg.errs, f"page errors: {pg.errs[:3]}")
 
 
 @test
@@ -7029,7 +7054,7 @@ async def drum_editor_transport_and_jump(b, url):
       await DW.fresh();await DW.lane(3,'BETWEEN','LATER','LATER','DONE');o.odd=DW.st('ch');await DW.lane(3,'EARLIER','DONE');o.back=DW.st('ch').slice(0,3);await DW.lane(3,'MUTE','DONE');o.mute=[...LANE_MUTE.drums];await DW.lane(3,'MUTED','DONE');o.unmute=LANE_MUTE.drums.size;await DW.lane(3,'SOLO','DONE');o.solo=LANE_MUTE.drums.size;await DW.lane(3,'SOLO','DONE');o.unsolo=LANE_MUTE.drums.size;
       await DW.fresh();await DW.at(8);await DW.pad('KICK');await DW.pad('SNARE');o.two=[DW.st('k'),DW.st('sn')];DW.B('DELETE').click();await w(60);o.cs=[DW.st('k'),DW.st('sn'),S.kp.pos];
       await DW.at(0);await DW.pad('KICK');await w(500);await DW.at(4);await DW.pad('HAT');await DW.lane(3,'EMPTY','DONE');o.cl=[DW.st('ch').length,DW.st('k').length];
-      await DW.fresh();await DW.at(0);await DW.pad('KICK');await w(500);await DW.at(4);await DW.pad('SNARE');await DW.tool('⧉ COPY THIS BAR');await DW.at(48);await DW.tool('PASTE BAR');o.cp=[DW.st('k'),DW.st('sn')];
+      await DW.fresh();await DW.at(0);await DW.pad('KICK');await w(500);await DW.at(4);await DW.pad('SNARE');await DW.tool('⧉ COPY BAR');await DW.at(48);await DW.tool('PASTE BAR');o.cp=[DW.st('k'),DW.st('sn')];
       await DW.fresh();await DW.at(8);{const k=[...document.querySelectorAll('.kpdrum .kpkey')].find(x=>x.textContent.trim()==='HAT'),hold=async()=>{k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await w(520);k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));await w(40);return DW.lv('ch',8)};await DW.pad('HAT');o.hold=[DW.lv('ch',8),await hold(),await hold(),await hold(),S.kp.pos]}
       document.querySelector('.kpzoom').click();await w(200);{const pt=async(i,li,ms)=>{const c=document.querySelector('.kppic'),q=c.getBoundingClientRect(),e={bubbles:true,clientX:q.left+KP_GX+(i+.5)/16*(q.width-KP_GX),clientY:q.top+18+(li+.5)/6*(q.height-22)};c.dispatchEvent(new PointerEvent('pointerdown',e));await w(ms||20);c.dispatchEvent(new PointerEvent('pointerup',e));c.dispatchEvent(new MouseEvent('click',e));await w(40)};
         await pt(3,0);o.pic=[DW.lv('k',3),S.kp.pos];await pt(3,0,520);o.pic.push(DW.lv('k',3));await pt(3,0);o.pic.push(DW.lv('k',3));await pt(8,3);o.pic.push(DW.lv('ch',8))}document.querySelector('.kpzoom').click();await w(200);
@@ -7105,14 +7130,14 @@ async def calm_hook_editor(b, url):
           for(let i=0;i<10;i++){applyCard(dealPass('lead')[0]);if(hookKind()!=='arp')break;}
           S.mineNew=true;mineSheet('lead','write');await w(80);B('START EMPTY').click();await w(150);stop();
           const front=[...document.querySelectorAll('#box button,.minepage button,#wtools button')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
-          o.frontTools=front.filter(t=>['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','⋯','⇅ RIDES'].includes(t));
+          o.frontTools=front.filter(t=>['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','🎁 BORROW','👆 TAP IT IN','🎚 MOOD','↩ UNDO','🎤 HUM IT','✨ MAGIC','⋯','⇅ RIDES'].includes(t));
           o.hasKeys=!!document.querySelector('.kpkeys');o.hasPlayIn=front.some(t=>t.includes('PLAY IN'));
           o.hasTools=front.some(t=>t.includes('TOOLS'));o.hasDone=front.includes('KNOBS')&&front.includes('UNDO');/* the bottom bar: KNOBS is the writer's DONE */
           o.hasActs=['DELETE','⇥ LONGER'].every(t=>front.includes(t))&&front.some(t=>t.startsWith('REST'));
           const box=(document.querySelector('.minepage')||document.querySelector('#box'));o.fitFront=box.scrollHeight<=box.clientHeight+1;
           B('🧰 TOOLS').click();await w(150);
           const sheet=[...document.querySelectorAll('#box button,.minepage button,#wtools button')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
-          o.sheetNeed=['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','ACCENT','🎁 BORROW A RHYTHM','👆 TAP IT IN','🎚 MOOD','🎤 HUM IT','✨ MAGIC','▦ FULL GRID','CLEAR THIS BAR','CLEAR ALL BARS','BACK TO THE KEYPAD'];
+          o.sheetNeed=['SAME','ANSWER','FILL','🎲 DICE','⇆ MIRROR','⇅ FLIP','ACCENT','🎁 BORROW','👆 TAP IT IN','🎚 MOOD','🎤 HUM IT','✨ MAGIC','▦ FULL GRID','CLEAR BAR','CLEAR ALL','BACK TO THE KEYPAD'];
           o.sheetMissing=o.sheetNeed.filter(t=>!sheet.includes(t));
           const sb=[...document.querySelectorAll('.minepage button')].find(x=>x.textContent.trim()==='SOUND ▾');
           o.sndBtn=sb?sb.textContent.trim():null;

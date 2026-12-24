@@ -64,6 +64,8 @@ function libPatterns(p) {
     return DRUM_ALL.map((T, i) => ({
       id: 'drums/pat/' + T.n,
       name: T.n + ' BEAT',
+      f: { tpl: i, oh: true, cs: 'both', gh: true }, /* f, dens: what the MINE list draws the card's picture from */
+      dens: 0.6,
       use: () => {
         P.spec = { tpl: i, oh: true, cs: 'both', gh: true };
         P.dens = 0.6;
@@ -75,6 +77,8 @@ function libPatterns(p) {
     return PERC_VAR.map((x, i) => ({
       id: 'perc/pat/' + PERC_NAMES[i],
       name: PERC_NAMES[i].toUpperCase(),
+      f: { pv: i, cb: true },
+      dens: 0.7,
       use: () => {
         P.spec = { pv: i, cb: true };
         P.dens = 0.7;
@@ -88,6 +92,8 @@ function libPatterns(p) {
         id: 'bass/pat/L-' + st + '-' + (k + 1),
         name: BASS_NAMES[st] + ' ' + (k + 1),
         line,
+        f: { style: st, line: k, pedal: BASS_PEDAL[st] ? 1 : 0, kn: { busy: 0.5, push: 0, walk: 0, len: 1, oct: 0 } },
+        dens: 0.6,
         use: () => {
           P.spec = { style: st, line: k, pedal: BASS_PEDAL[st] ? 1 : 0, kn: { busy: 0.5, push: 0, walk: 0, len: 1, oct: 0 } };
           P.dens = 0.6;
@@ -110,6 +116,8 @@ function libPatterns(p) {
       keysAll(KEYS_LIB[keysKind()] ? keysKind() : 'rhodes').map((L, i) => ({
         id: 'keys/pat/RHYTHM-' + (KEYS_LIB[keysKind()] ? keysKind() : 'rhodes') + '-' + (i + 1),
         name: 'RHYTHM ' + (i + 1) + (L.length > 32 ? ' · 4 bars' : ' · 1 bar'),
+        f: { ...(P.spec || {}), l: i < (KEYS_LIB[keysKind()] || KEYS_LIB.rhodes).length ? i : 3000 + i, own: undefined },
+        dens: 0.55,
         use: () => {
           P.spec = { ...(P.spec || {}), l: i < (KEYS_LIB[keysKind()] || KEYS_LIB.rhodes).length ? i : 3000 + i };
           P.dens = 0.55;
@@ -121,6 +129,8 @@ function libPatterns(p) {
     return GTR_LIB.map((g, i) => ({
       id: 'chank/pat/' + GTR_NAMES[i],
       name: GTR_NAMES[i],
+      f: { g: i },
+      dens: 0.7,
       use: () => {
         P.spec = { g: i };
         P.dens = 0.7;
@@ -131,6 +141,8 @@ function libPatterns(p) {
     return HOOK_LIB.map((H, i) => ({
       id: 'lead/pat/' + H.n,
       name: H.n + ' · ' + (H.r ? H.r.toLowerCase() + ' · ' : '') + H.d,
+      f: { kind: 'riff', hook: i, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0 },
+      dens: P.dens,
       use: () => {
         P.spec = { kind: 'riff', hook: i, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0 };
         S.kn = S.kn || {};
@@ -144,6 +156,8 @@ function libPatterns(p) {
     return STR_STYLES.map((st, i) => ({
       id: 'hstr/pat/' + st,
       name: (STR_NAMES[st] || st).toUpperCase(),
+      f: { style: st },
+      dens: P.dens,
       use: () => {
         S.kn = S.kn || {};
         S.kn.hstr = { ...(S.kn.hstr || {}), style: strKOf(i) };

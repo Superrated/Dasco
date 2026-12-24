@@ -449,7 +449,20 @@ const mineUndoBtn = (p, tab) => btn('↩ UNDO', () => mineUndoAct(p, tab));
    (2026-12-23: a fixed 5 or 6 a page put up to three of them out of reach on a 702px phone). The list and its
    arrows go into the page here; one page has no arrows. */
 const MINE_CARDH = 54;
-function mineFit(b, list, n, at, go) {
+/* the picture on a LOAD CARD / MY CARDS card, the dealt cards' own (2026-12-24): a list of names says nothing about what they play */
+const MINE_PICH = 72;
+function minePic(p, f, dens) {
+  if (!f) return null;
+  try {
+    const x = preview({ p, f, dens: dens == null ? S.players[p].dens : dens, rs: 1 });
+    x.classList.add('minepv');
+    return x;
+  } catch (e) {
+    quiet(e);
+    return null;
+  }
+}
+function mineFit(b, list, n, at, go, cardH) {
   const mk = (pg, pages) => {
     const r = row(...pagerBtns(pg, pages, go));
     r.classList.add('minefoot');
@@ -457,7 +470,7 @@ function mineFit(b, list, n, at, go) {
   };
   let f = mk(0, 1);
   b.append(list, f);
-  const rows = Math.max(1, Math.floor(((list.clientHeight || 180) + 6) / (MINE_CARDH + 6))),
+  const rows = Math.max(1, Math.floor(((list.clientHeight || 180) + 6) / ((cardH || MINE_CARDH) + 6))),
     per = rows * 2,
     pages = Math.max(1, Math.ceil(n / per)),
     pg = Math.min(at || 0, pages - 1);
@@ -510,7 +523,7 @@ function mineLib(b, p) {
     { per, pages, pg } = mineFit(b, list, pool.length, S.minePg, n => {
       S.minePg = n;
       mineSheet(p, 'lib');
-    }),
+    }, pool.some(x => x.f) ? MINE_PICH : 0),
     kind = (p === 'lead' && G.length > 1 && pool.length ? grp(pool[0]) : '') + ' · ';
   pool.slice(pg * per, pg * per + per).forEach(x => {
     const nm = x.name.split(' · ')[0],
@@ -525,7 +538,10 @@ function mineLib(b, p) {
         quiet(e);
       }
     if (kind.length > 3 && info.toUpperCase().startsWith(kind)) info = info.slice(kind.length); /* the lit group says it already */
-    it.append(el('b', '', nm), el('small', '', info));
+    if (/^rewrite$/i.test(info.trim())) info = ''; /* a note to ourselves, not a description */
+    const pv = minePic(p, x.f, x.dens);
+    it.append(el('b', '', nm), ...(info || !pv ? [el('small', '', info)] : []), ...(pv ? [pv] : []));
+    if (pv) it.classList.add('haspv');
     it.addEventListener('click', () => {
       ensureAudio();
       const P = S.players[p];
@@ -570,6 +586,11 @@ function mineMy(b, p) {
           (O === sel ? ' · playing' : '')
       )
     );
+    const pv = minePic(p, p === 'lead' ? { kind: 'riff', hook: HOOK_LIB.indexOf(O), hookN: O.n } : mineSpec(p, O));
+    if (pv) {
+      it.append(pv);
+      it.classList.add('haspv');
+    }
     it.addEventListener('click', () => {
       ensureAudio();
       if (p === 'lead') mineUse(O);
@@ -2210,6 +2231,7 @@ function mineWrite(b, p) {
     snap = () => {
       U.push(JSON.stringify(rows ? O.rows : O.ev));
       if (U.length > 40) U.shift();
+      if (typeof KP_REDO !== 'undefined') KP_REDO.st.length = 0;
     },
     redraw = () => mineSheet(p, 'write'),
     re = () => {

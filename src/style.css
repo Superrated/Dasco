@@ -1192,7 +1192,7 @@ input[type='range'] {
   letter-spacing: 0.03em;
   line-height: 1.2;
 }
-.wcard .wprev {
+:is(.wcard, .mineitem) .wprev {
   margin-top: auto;
   display: flex;
   align-items: flex-end;
@@ -1203,22 +1203,22 @@ input[type='range'] {
   width: 100%;
   padding-top: 6px;
 }
-.wcard .wprev.rows {
+:is(.wcard, .mineitem) .wprev.rows {
   flex-direction: column;
   align-items: stretch;
   gap: 3px;
 }
-.wcard .wrow {
+:is(.wcard, .mineitem) .wrow {
   flex: 1;
   display: flex;
   gap: 2px;
 }
-.wcard .wrow i {
+:is(.wcard, .mineitem) .wrow i {
   flex: 1;
   background: var(--c);
   border-radius: 2px;
 }
-.wcard .wrow .wlab {
+:is(.wcard, .mineitem) .wrow .wlab {
   flex: none;
   width: 38px;
   align-self: center;
@@ -1227,7 +1227,7 @@ input[type='range'] {
   color: var(--dim);
   font-weight: 700;
 }
-.wcard .wprev i {
+:is(.wcard, .mineitem) .wprev i {
   flex: 1;
   background: var(--c);
   border-radius: 1px;
@@ -3357,7 +3357,7 @@ details.adv summary {
   .wcard small {
     font-size: var(--t-m);
   }
-  .wcard .wprev {
+  :is(.wcard, .mineitem) .wprev {
     max-height: 140px !important;
     flex: 0 1 140px;
   }
@@ -5469,10 +5469,10 @@ header #bMenu {
   min-height: 32px;
 }
 /* v1.433 two-bar percussion rows: thinner gaps; a preview never draws outside its card */
-.wcard .wrow.w32 {
+:is(.wcard, .mineitem) .wrow.w32 {
   gap: 1px;
 }
-.wcard .wprev {
+:is(.wcard, .mineitem) .wprev {
   overflow: hidden;
 }
 /* v1.439 SING */
@@ -8297,10 +8297,10 @@ header #modes button.on {
 #wcards .wcard {
   height: 100%;
 }
-.wcard .wprev {
+:is(.wcard, .mineitem) .wprev {
   max-height: none;
 }
-.wcard .wrow .wlab {
+:is(.wcard, .mineitem) .wrow .wlab {
   align-self: center;
   line-height: 1;
 }
@@ -10406,14 +10406,14 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 /* v1.927 UI pass layout test: on a 360x640 phone the drum card's KICK / SNARE / HATS preview had ~28px for three rows and the
    HATS row was cut off; tighter rows and smaller lane names keep all three visible */
 @media (max-height: 680px) {
-  .wcard .wprev.rows {
+  :is(.wcard, .mineitem) .wprev.rows {
     padding-top: 2px;
     gap: 1px;
   }
-  .wcard .wrow {
+  :is(.wcard, .mineitem) .wrow {
     min-height: 0;
   }
-  .wcard .wrow .wlab {
+  :is(.wcard, .mineitem) .wrow .wlab {
     font-size: 8px;
     line-height: 1;
   }
@@ -12324,9 +12324,9 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 }
 
 /* v2.127 the drum card's picture tells a clap and an open hat apart, in the editor's colours */
-.wcard .wrow i.dcp { background: #f7d774; }
-.wcard .wrow i.dboth { background: linear-gradient(var(--c) 50%, #f7d774 50%); }
-.wcard .wrow i.doh { background: #a7c957; }
+:is(.wcard, .mineitem) .wrow i.dcp { background: #f7d774; }
+:is(.wcard, .mineitem) .wrow i.dboth { background: linear-gradient(var(--c) 50%, #f7d774 50%); }
+:is(.wcard, .mineitem) .wrow i.doh { background: #a7c957; }
 
 /* v2.138 the vocal layer: EDIT under the wave (it lay on top of it), the words big enough to read while you sing,
    compact take rows, booth screens without holes */
@@ -13152,3 +13152,27 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
   border-color: rgba(233, 185, 73, 0.5);
   padding: 4px 8px;
 }
+
+/* v2.172 the editors' TOOLS page: three heads, one grid, the same in every editor */
+#box.kptools { display: flex; flex-direction: column; gap: 6px; }
+#box.kptools h2, #box.kptools p { margin: 0; }
+#box.kptools .kptsec { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--gold); opacity: 1; margin-top: 2px; }
+.kptgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.kptgrid button { min-height: 44px; min-width: 0; padding: 2px 4px; font-size: 13px; letter-spacing: .02em; white-space: nowrap; }
+.kptgrid button:nth-child(3n + 1):last-child { grid-column: 1 / -1; }
+@media (max-height: 619px) { .kptgrid button { min-height: 38px; } }
+/* where there is room, the editors' job rows are a thumb high */
+@media (min-height: 691px) {
+  .minepage:has(.kpdrum) .kpjobs button, .minepage .kpjobs:has(+ .kpdrum:not(.kpchord):not(.kpstroke)) button { min-height: 44px; height: 44px; }
+}
+
+/* LOAD CARD and MY CARDS: the dealt cards' picture on every card */
+#wknobs .minelist:has(.haspv) { grid-auto-rows: minmax(72px, 104px); }
+#wknobs .mineitem.haspv { gap: 2px; justify-content: space-between; padding: 6px 10px; }
+#wknobs .mineitem.haspv > small { flex: none; }
+#wknobs .mineitem .minepv { width: 100%; flex: 1 1 20px; min-height: 20px; max-height: 44px; margin: 2px 0 0; }
+@media (max-height: 690px) { #wknobs .mineroles:has(> :nth-child(9)) button { min-height: 38px; } }
+#wknobs .mineitem .minepv.rows { gap: 2px; flex: 0 0 40px; min-height: 0; }
+#wknobs .mineitem .wrow { min-height: 0; }
+#wknobs .mineitem .wrow .wlab { line-height: 1; margin: 0; opacity: 1; display: block; }
+#wknobs .mineitem.haspv > b { line-height: 1.1; flex: none; }

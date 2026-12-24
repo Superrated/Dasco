@@ -221,7 +221,7 @@ const laneMuteClear = () => {
   LANE_MUTE.drums.clear();
   LANE_MUTE.perc.clear();
 };
-let KP_COPYBAR = null; /* v1.866 (elevation): the ⋯ menu's copied bar — {lane: [[stepInBar, level, 1], ...]} */
+let KP_COPYBAR = null; /* the copied bar: { p, bar } (bar: a note list, or per drum {lane: [[stepInBar, level, 1], ...]}) */
 /* v1.845 SHORT PATTERNS WRITTEN OUT (Wim: "that needs addressing first"): a 1-, 2- or 3-bar pattern (O.bars) repeats
    when it plays, but the keypads drew and typed only the bars it really holds — bars 3 and 4 sat empty in the picture
    and a note typed there was dropped by the loop. Every keypad now opens such a pattern written out over all four
@@ -324,6 +324,7 @@ function kpNavRow(p, O, K, W, read, moved, before, live) {
   const r = el('div', 'kpnavrow'),
     walk = d => {
       if (before) before();
+      K.typed = K.tapAt = 0;
       const L = kpLen(O),
         s = (K.bar * 16 + K.pos + d + L) % L,
         b0 = K.bar;
@@ -338,6 +339,7 @@ function kpNavRow(p, O, K, W, read, moved, before, live) {
     bars = hop
       ? btn('NEXT BAR', () => {
           if (before) before();
+          K.typed = 0;
           K.bar = (K.bar + 1) % n;
           K.pos = 0;
           moved(true);
@@ -513,39 +515,85 @@ function kpDone(p, O) {
    rows and the way back. Only the clear bodies differ per writer (a pitched
    bar is a note list, a drum bar a lane map), so they arrive as callbacks.
    bar() reads the cursor's bar at tap time, for the toast. ---------- */
-function kpGridRow(p, extra) {
-  return row(
-    btn('▦ FULL GRID', () => {
-      S.kpGrid = 1;
-      mineSheet(p, 'write');
-    }),
-    ...(extra || [])
-  );
-}
-function kpClearRows(p, bar, clearBar, clearAll) {
-  return [
-    row(
-      btn('CLEAR THIS BAR', () => {
-        clearBar();
-        toast('Bar ' + (bar() + 1) + ' cleared.');
-      }),
-      btn('CLEAR ALL BARS', () => {
-        clearAll();
-        toast('All bars cleared.');
-      })
-    ),
-    row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold'))
-  ];
-}
-function kpMoreSheet(p, say, bar, clearBar, clearAll, mid) {
-  sheet(b2 => {
-    b2.append(
-      el('h2', '', 'KEYPAD · TOOLS'),
-      el('p', '', say),
-      ...(mid || []),
-      ...kpClearRows(p, bar, clearBar, clearAll)
-    );
+/* ONE TOOLS PAGE (2026-12-24, Wim: "focus on the pattern editors"): every editor's extras stand in the same order under the same three
+   heads: the bar you are on, the notes, the whole pattern. COPY BAR, PASTE BAR and REDO were the drum writer's alone. */
+const kpGridBtn = p =>
+  btn('▦ FULL GRID', () => {
+    S.kpGrid = 1;
+    mineSheet(p, 'write');
   });
+function kpToolPage(p, K, secs, head) {
+  sheet(b2 => {
+    b2.classList.add('kptools');
+    b2.append(el('h2', '', 'TOOLS'), ...(head || []));
+    secs.forEach(([name, bs]) => {
+      const g = el('div', 'kptgrid');
+      g.append(...bs.filter(Boolean));
+      b2.append(el('p', 'kptsec', name), g);
+    });
+    b2.append(row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold')));
+  });
+}
+/* A: snap, re, getBar, putBar, wipe (empties the pattern), get / set (what UNDO keeps), U and R (the two stacks) */
+const kpBack = p => mineSheet(p, 'write');
+const kpBarBtns = (p, K, A) => [
+  btn('⧉ COPY BAR', () => {
+    KP_COPYBAR = { p, bar: JSON.parse(JSON.stringify(A.getBar(K.bar))) };
+    kpBack(p);
+    toast('Bar ' + (K.bar + 1) + ' copied. Go to another bar, then TOOLS, PASTE BAR.');
+  }),
+  btn('PASTE BAR', () => {
+    if (!KP_COPYBAR) return toast('Copy a bar first.');
+    if (KP_COPYBAR.p !== p) return toast('That bar came from another part. Copy one here first.');
+    A.snap();
+    A.putBar(K.bar, JSON.parse(JSON.stringify(KP_COPYBAR.bar)));
+    A.re();
+    kpBack(p);
+    toast('Pasted into bar ' + (K.bar + 1) + '. UNDO goes back.');
+  }),
+  btn('CLEAR BAR', () => {
+    A.snap();
+    A.putBar(K.bar, p === 'drums' || p === 'perc' ? {} : []);
+    A.re();
+    kpBack(p);
+    toast('Bar ' + (K.bar + 1) + ' cleared. UNDO goes back.');
+  })
+];
+const kpAllBtns = (p, A) => [
+  btn('↪ REDO', () => {
+    const j = A.R.pop();
+    if (j == null) return toast('Nothing to redo.');
+    A.U.push(JSON.stringify(A.get()));
+    if (A.U.length > 40) A.U.shift();
+    A.set(JSON.parse(j));
+    A.re();
+    kpBack(p);
+  }),
+  btn('CLEAR ALL', () => {
+    A.snap();
+    A.wipe();
+    A.re();
+    kpBack(p);
+    toast('All bars cleared. UNDO goes back.');
+  })
+];
+/* DELETE takes out the note you are on: tapped in the picture or walked to. Right after typing it is a backspace, as on a keyboard. It always
+   was the backspace, so a tap on a note and DELETE took out the note before it (found 2026-12-24). true = done here, false = do the backspace */
+function kpDelHere(O, K, snap, re, redraw) {
+  if (K.typed) return false;
+  const s = K.bar * 16 + K.pos,
+    e = O.ev.find(x => x[0] === s) || O.ev.find(x => x[0] < s && s < x[0] + (x[2] || 1));
+  if (!e) {
+    toast('No note here. Tap one in the picture first.');
+    return true;
+  }
+  snap();
+  O.ev = O.ev.filter(x => x !== e);
+  K.pos = e[0] % 16;
+  K.bar = Math.floor(e[0] / 16);
+  re();
+  redraw();
+  return true;
 }
 /* ================= PATTERN EDITOR V2 — THE KEYPAD =================
    Wim + Claude's design (2026-12-14), built by Knipoog the same day:
@@ -629,11 +677,14 @@ function keypadWrite(b, p, O, W) {
   const KP_SM = window.innerWidth <= 380;
   let ghostEv = null; /* the Sergeant's suggested bar, drawn outlined until kept */
   if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
-  const U = MINE_UNDO.st,
+  if (KP_REDO.o !== O) KP_REDO = { o: O, st: [] };
+  const R = KP_REDO.st,
+    U = MINE_UNDO.st,
     at = s => O.ev.find(e => e[0] === s),
     snap = () => {
       U.push(JSON.stringify(O.ev));
       if (U.length > 40) U.shift();
+      R.length = 0;
     },
     re = () => {
       kpTile(O);
@@ -655,6 +706,7 @@ function keypadWrite(b, p, O, W) {
   /* NOTE LENGTH (Wim 2026-12-21): the length new notes get, picked on the NEW chip; typing moves the cursor that far */
   if (!K.len) K.len = 1;
   const advance = (n = 1) => {
+    K.typed = 1;
     const b0 = K.bar,
       a = Math.min(kpLen(O) - 1, abs() + n);
     if (abs() + n > kpLen(O) - 1) {
@@ -1009,6 +1061,7 @@ function keypadWrite(b, p, O, W) {
     K.pos = e[0] % 16;
     redraw();
   });
+  pic.addEventListener('pointerdown', () => (K.typed = 0));
   pic.addEventListener('click', ev => {
     if (dragged) {
       dragged = false;
@@ -1026,7 +1079,7 @@ function keypadWrite(b, p, O, W) {
       K.bar = k;
       K.pos = 0;
       redraw();
-    }
+    } else kpZoom(p, K); /* a tap on the bar you are on: closer (2026-12-24) */
   });
   /* ---- readout ---- */
   const read = el('p', 'minehint kpread');
@@ -1090,7 +1143,7 @@ function keypadWrite(b, p, O, W) {
       (ce ? ' — ' + kpLenWord(ce[2] || 1).toUpperCase() : '') +
       /* v1.880 the readout names a note's articulation marks too */
       (ce && hstr && typeof ce[3] === 'string' ? (ce[3].includes('c') ? ' — CREEP' : '') + (ce[3].includes('u') ? ' — RUN-UP' : '') : '') +
-      (held ? ' — DELETE TRIMS THIS NOTE' : '') +
+      (held ? ' — DELETE ' + (K.typed ? 'TRIMS THIS NOTE' : 'TAKES THIS NOTE OUT') : '') +
       /* STAGE 1 (Feature 3): the readout names the ghost set, so the state is visible
          without opening the GHOSTS sheet */
       (typeof vlGhostWant === 'function' && typeof vlGhostRows === 'function'
@@ -1496,7 +1549,7 @@ function keypadWrite(b, p, O, W) {
        grid is built for seven keys, so ALL takes the seventh seat and TOOLS loses its copy. Fix 6: on a small
        phone the RIDES state shortens to the symbol alone, so nothing is cut at the edge. */
     const allBtn = el('button', 'kpkey slim kpall kpstack' + (O.auto ? ' ct' : ''));
-    allBtn.append(el('b', '', 'ALL'), el('small', '', O.auto ? 'STAYS' : KP_SM ? '⇅' : '⇅ RIDES'));
+    allBtn.append(el('b', '', 'ALL'), el('small', '', O.auto ? 'STAYS' : 'RIDES'));
     allBtn.addEventListener('click', () => {
       snap();
       O.auto = O.auto ? 0 : 1;
@@ -1626,6 +1679,7 @@ function keypadWrite(b, p, O, W) {
     restBtn = mkAct('REST ' + lenShort(K.len), () => advance(K.len || 1));
   acts.append(
     mkAct('DELETE', () => {
+      if (kpDelHere(O, K, snap, re, redraw)) return;
       if (K.pos === 0 && K.bar === 0) return;
       if (K.pos > 0) K.pos--;
       else {
@@ -1832,6 +1886,7 @@ function keypadWrite(b, p, O, W) {
   const undoBtn = btn('↩ UNDO', () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
+      R.push(JSON.stringify(O.ev));
       O.ev = JSON.parse(j);
       re();
       redraw();
@@ -1911,75 +1966,47 @@ function keypadWrite(b, p, O, W) {
       b2.append(row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold')));
     });
   };
-  const toolsSheet = () => {
-    sheet(b2 => {
-      b2.append(
-        el('h2', '', 'KEYPAD · TOOLS'),
-        el('p', '', 'The jobs for the bar you are on, and the extras. The keys stay on the keypad — the sound is SOUND ▾ at the top of the page.'),
-        /* short phones: the slim row (OTHER WAY, ALL, the marks) and its legend live
-           here — the page has no room for them under the keys (Phase 6 compaction) */
-        ...(KP_SMALL ? [kpleg, slimRow] : []),
-        ...(ghostRow ? [ghostRow] : []),
-        jobs,
-        tools,
-        row(btn('🎁 BORROW A RHYTHM', borrowSheet), btn('👆 TAP IT IN', tapSheet)),
-        /* v1.927 UI pass: the hook's other starts, which lived on the START chooser (gone), sit behind ✨ NEW HOOK beside MOOD
-           (no extra row: the sheet must fit a 360x640 phone). Starting empty is CLEAR ALL BARS below */
+  const newHookSheet = () =>
+    sheet(b3 => {
+      b3.append(
+        el('h2', '', 'A NEW HOOK'),
+        el('p', '', 'Start the hook again: from the top notes of your chords, from one pushed note, or as an arp.'),
+        row(btn('✨ FROM THE CHORDS', () => mineStart('lead', 'top')), btn('✨ ONE NOTE', () => mineStart('lead', 'one'))),
         row(
-          btn('👻 GHOSTS' + (S.ghOn === false ? ' · OFF' : ''), ghostSheet),
-          btn('🎚 MOOD', moodSheet),
-          ...(p === 'lead'
-            ? [
-                btn('✨ NEW HOOK', () =>
-                  sheet(b3 => {
-                    b3.append(
-                      el('h2', '', 'A NEW HOOK'),
-                      el('p', '', 'Start the hook again: from the top notes of your chords, from one pushed note, or as an arp.'),
-                      row(
-                        btn('✨ FROM THE CHORDS', () => mineStart('lead', 'top')),
-                        btn('✨ ONE NOTE', () => mineStart('lead', 'one'))
-                      ),
-                      row(
-                        btn('🎛 ARP DESIGNER', () => {
-                          S.mineArp = true;
-                          S.mineNew = false;
-                          mineSheet('lead', 'write');
-                        })
-                      ),
-                      row(btn('BACK TO THE KEYPAD', () => mineSheet('lead', 'write'), 'gold'))
-                    );
-                  })
-                )
-              ]
-            : [])
-        ),
-        /* no second UNDO here (2026-12-23, Wim): it is in the bottom bar */
-        row(
-          ...(humBtn ? [humBtn] : []),
-          magicBtn,
-          btn('▦ FULL GRID', () => {
-            S.kpGrid = 1;
-            mineSheet(p, 'write');
+          btn('🎛 ARP DESIGNER', () => {
+            S.mineArp = true;
+            S.mineNew = false;
+            mineSheet('lead', 'write');
           })
         ),
-        ...kpClearRows(
-          p,
-          () => K.bar,
-          () => {
-            snap();
-            putBar(K.bar, []);
-            re();
-            mineSheet(p, 'write');
-          },
-          () => {
-            snap();
-            O.ev = [];
-            re();
-            mineSheet(p, 'write');
-          }
-        )
+        row(btn('BACK TO THE KEYPAD', () => mineSheet('lead', 'write'), 'gold'))
       );
     });
+  const A = { snap, re, getBar, putBar, U, R, get: () => O.ev, set: x => (O.ev = x), wipe: () => (O.ev = []) };
+  const toolsSheet = () => {
+    const [dice, mirror, flip, accent] = [...tools.children];
+    kpToolPage(
+      p,
+      K,
+      [
+        ['BAR ' + (K.bar + 1), [...jobs.children, dice, mirror, flip, ...kpBarBtns(p, K, A)]],
+        ['THE NOTES', [accent, btn('👆 TAP IT IN', tapSheet), btn('🎁 BORROW', borrowSheet)]],
+        [
+          'THE WHOLE PATTERN',
+          [
+            btn('🎚 MOOD', moodSheet),
+            magicBtn,
+            btn('👻 GHOSTS' + (S.ghOn === false ? ' OFF' : ''), ghostSheet),
+            humBtn,
+            p === 'lead' ? btn('✨ NEW HOOK', newHookSheet) : null,
+            kpGridBtn(p),
+            ...kpAllBtns(p, A)
+          ]
+        ]
+      ],
+      /* very short phones: the slim row (OTHER WAY, ALL, the marks) and its legend live here; the Sergeant's waiting answer on top */
+      [...(KP_SMALL ? [kpleg, slimRow] : []), ...(ghostRow ? [ghostRow] : [])]
+    );
   };
   /* Phase 6: the writer's foot row is gone — UNDO · SOLO · TOOLS · KNOBS live on the
      walk's bottom bar. A waiting ghost suggestion still says so on the TOOLS button
@@ -2015,7 +2042,7 @@ function keypadWrite(b, p, O, W) {
   /* UI audit Phase 4: the key shapes' legend — colour is never the only carrier */
   const kpleg = el('div', 'kplegend');
   kpleg.innerHTML =
-    '<span class="kpmk-ct">● CHORD</span><span class="kpmk-col">○ COLOUR</span><span class="kpmk-rub">▲ RUB — MOVES OR STAYS OUT</span>';
+    '<span class="kpmk-ct">● IN THE CHORD</span><span class="kpmk-col">○ COLOUR</span><span class="kpmk-rub">▲ RUBS</span>';
   /* Phase 6: PLAY IN shares the readout's row (in the sheet it sat in the foot
      beside TOOLS and DONE; the bottom bar holds those two now, and the page is
      shorter than the sheet was — the row is the compaction that pays for it).
@@ -2067,6 +2094,7 @@ function drumKeypadWrite(b, p, O, W) {
   /* `soft`: the hold. `at`: a step tapped in the picture, the cursor goes there */
   const hit = (lane, soft, at) => {
     if (at != null) K.pos = at;
+    K.tapAt = 0;
     const s = abs(),
       old = O.rows[lane].find(e => e[0] === s);
     S.mineRow = lane;
@@ -2220,6 +2248,7 @@ function drumKeypadWrite(b, p, O, W) {
   });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => pic.addEventListener(t, picOff));
   pic.addEventListener('contextmenu', ev => ev.preventDefault());
+  pic.addEventListener('pointerdown', () => (K.typed = 0));
   pic.addEventListener('click', ev => {
     if (picHeld) return (picHeld = false); /* this click ends a hold */
     const r = pic.getBoundingClientRect(),
@@ -2234,11 +2263,14 @@ function drumKeypadWrite(b, p, O, W) {
     }
     const s = Math.max(0, Math.min(63, Math.floor(((ev.clientX - r.left - KP_GX) / (r.width - KP_GX)) * 64))),
       bar = Math.floor(s / 16) % (O.rep || 4);
-    if (bar === K.bar && s % 16 === K.pos) return;
     const barChanged = bar !== K.bar;
     K.bar = bar;
     K.pos = s % 16;
-    if (barChanged) redraw();
+    /* a tap picks the step, two quick taps go closer (2026-12-24) */
+    const two = !barChanged && Date.now() - (K.tapAt || 0) < 400;
+    K.tapAt = two ? 0 : Date.now();
+    if (two) kpZoom(p, K);
+    else if (barChanged) redraw();
     else {
       drawPic();
       drawRead();
@@ -2553,20 +2585,8 @@ function drumKeypadWrite(b, p, O, W) {
     re();
     redraw();
   });
-  /* Phase 6: no foot row of its own — UNDO · TOOLS · KNOBS are on the bottom bar,
-     and REDO moved under TOOLS (the ⋯ sheet), as the phase prescribes. */
-  const redoAct = () => {
-    /* v1.866 (elevation) REDO: UNDO's twin — one UNDO too many after a big
-       stamp is no longer the end of it. Any fresh edit (snap) empties the
-       redo stack, so REDO only ever replays what UNDO just stepped over. */
-    const j = R.pop();
-    if (j == null) return toast('Nothing to redo.');
-    U.push(JSON.stringify(O.rows));
-    if (U.length > 40) U.shift();
-    O.rows = JSON.parse(j);
-    re();
-    redraw();
-  };
+  /* Phase 6: no foot row of its own: UNDO · TOOLS · KNOBS are on the bottom bar */
+  const A = { snap, re, getBar, putBar, U, R, get: () => O.rows, set: x => (O.rows = x), wipe: () => lanes.forEach(l => (O.rows[l] = [])) };
   MINE_BAR = {
     p,
     undo: () => {
@@ -2578,43 +2598,14 @@ function drumKeypadWrite(b, p, O, W) {
       redraw();
     },
     tools: () =>
-      kpMoreSheet(
+      kpToolPage(
         p,
-        'Tap a name in front of the grid, KICK or HAT, for ready rhythms, SHIFT, MUTE, SOLO and EMPTY.',
-        () => K.bar,
-        () => {
-          snap();
-          putBar(K.bar, {});
-          re();
-          mineSheet(p, 'write');
-        },
-        () => {
-          snap();
-          lanes.forEach(l => (O.rows[l] = []));
-          re();
-          mineSheet(p, 'write');
-        },
+        K,
         [
-          /* v1.866 (elevation) COPY / PASTE BAR: SAME only reaches the bar
-             before; this carries any bar to any bar — copy here, walk to
-             the bar you want, paste from this same menu. */
-          row(
-            btn('⧉ COPY THIS BAR', () => {
-              KP_COPYBAR = JSON.parse(JSON.stringify(getBar(K.bar)));
-              mineSheet(p, 'write');
-              toast('Bar ' + (K.bar + 1) + ' copied — go to the bar you want, then PASTE BAR from ⋯.');
-            }),
-            btn('PASTE BAR', () => {
-              if (!KP_COPYBAR) return toast('Copy a bar first.');
-              snap();
-              putBar(K.bar, JSON.parse(JSON.stringify(KP_COPYBAR)));
-              re();
-              mineSheet(p, 'write');
-              toast('Pasted into bar ' + (K.bar + 1) + '. UNDO goes back.');
-            })
-          ),
-          row(btn('↪ REDO', redoAct))
-        ]
+          ['BAR ' + (K.bar + 1), kpBarBtns(p, K, A)],
+          ['THE WHOLE PATTERN', kpAllBtns(p, A)]
+        ],
+        [el('p', '', 'Tap a name in front of the grid (' + lname[lanes[0]] + ', ' + lname[lanes[1]] + ') for ready rhythms, SHIFT, MUTE, SOLO and EMPTY.')]
       ),
     done: () => {
       if (S.walkSolo === p) walkSolo(null); /* v1.866 (elevation): leave the writer, the band comes back — the walk screen's rule */
@@ -2642,10 +2633,13 @@ function strokeKeypadWrite(b, p, O, W) {
   const K = kpCur(p),
     lanes = GL.map((g, i) => [i, GLN[g]]);
   if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
-  const U = MINE_UNDO.st,
+  if (KP_REDO.o !== O) KP_REDO = { o: O, st: [] };
+  const R = KP_REDO.st,
+    U = MINE_UNDO.st,
     snap = () => {
       U.push(JSON.stringify(O.ev));
       if (U.length > 40) U.shift();
+      R.length = 0;
     },
     re = () => {
       kpTile(O);
@@ -2656,6 +2650,7 @@ function strokeKeypadWrite(b, p, O, W) {
     abs = () => K.bar * 16 + K.pos,
     at = s => O.ev.find(e => e[0] === s);
   const advance = () => {
+    K.typed = 1;
     if (K.pos < 15) K.pos++;
     else if (K.bar < (O.rep || 4) - 1) {
       K.bar++;
@@ -2729,6 +2724,7 @@ function strokeKeypadWrite(b, p, O, W) {
     kpBeats(g, X, K, w, w0);
     kpGutter(g, dpr, w, w0, h, top, lanes.map(x => x[1]));
   };
+  pic.addEventListener('pointerdown', () => (K.typed = 0));
   pic.addEventListener('click', ev => {
     const zs = kpTapStep(ev, pic, K, KP_GX);
     if (zs != null) {
@@ -2743,7 +2739,7 @@ function strokeKeypadWrite(b, p, O, W) {
       K.bar = k;
       K.pos = 0;
       redraw();
-    }
+    } else kpZoom(p, K); /* a tap on the bar you are on: closer (2026-12-24) */
   });
   const read = el('p', 'minehint kpread');
   const drawRead = () => {
@@ -2887,14 +2883,9 @@ function strokeKeypadWrite(b, p, O, W) {
     redraw();
   });
   keys.append(popKey);
-  const acts = el('div', 'kpacts');
-  const mkAct = (label, fn) => {
-    const k = el('button', 'kpact', label);
-    k.addEventListener('click', fn);
-    return k;
-  };
-  acts.append(
-    mkAct('DELETE', () => {
+  /* DELETE sits with DICE and MIRROR (CLEAR STEP is gone: DELETE takes out the stroke you are on) */
+  tools.append(btn('DELETE', () => {
+      if (kpDelHere(O, K, snap, re, redraw)) return;
       if (K.pos === 0 && K.bar === 0) return;
       if (K.pos > 0) K.pos--;
       else {
@@ -2908,48 +2899,24 @@ function strokeKeypadWrite(b, p, O, W) {
         re();
       }
       redraw();
-    }),
-    mkAct('CLEAR STEP', () => {
-      const e = at(abs());
-      if (e) {
-        snap();
-        O.ev = O.ev.filter(x => x !== e);
-        re();
-        drawPic();
-      }
-    })
-  );
-  /* Phase 6: no foot row of its own — UNDO · TOOLS · KNOBS are on the bottom bar,
-     and MAGIC moved under TOOLS (the ⋯ sheet), as the phase prescribes. */
+    }));
+  const A = { snap, re, getBar, putBar, U, R, get: () => O.ev, set: x => (O.ev = x), wipe: () => (O.ev = []) };
   MINE_BAR = {
     p,
     undo: () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
+      R.push(JSON.stringify(O.ev));
       O.ev = JSON.parse(j);
       re();
       redraw();
     },
     tools: () =>
-      kpMoreSheet(
-        p,
-        'The full grid stays here — it is also where a POP stroke picks its note.',
-        () => K.bar,
-        () => {
-          snap();
-          putBar(K.bar, []);
-          re();
-          mineSheet(p, 'write');
-        },
-        () => {
-          snap();
-          O.ev = [];
-          re();
-          mineSheet(p, 'write');
-        },
+      kpToolPage(p, K, [
+        ['BAR ' + (K.bar + 1), kpBarBtns(p, K, A)],
         [
-          kpGridRow(p),
-          row(
+          'THE WHOLE PATTERN',
+          [
             btn('✨ MAGIC', () => {
               if (!O.ev.length) return toast('Write a few strokes first.');
               snap();
@@ -2962,10 +2929,12 @@ function strokeKeypadWrite(b, p, O, W) {
               re();
               mineSheet(p, 'write');
               toast('✨ Magic variation applied. UNDO goes back.');
-            })
-          )
+            }),
+            kpGridBtn(p),
+            ...kpAllBtns(p, A)
+          ]
         ]
-      ),
+      ]),
     done: () => kpDone(p, O)
   };
   const navRow = kpNavRow(p, O, K, W, read, ch => {
@@ -2975,7 +2944,7 @@ function strokeKeypadWrite(b, p, O, W) {
       drawRead();
     }
   });
-  b.append(pic, navRow, jobs, tools, keys, acts);
+  b.append(pic, navRow, jobs, tools, keys);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
@@ -3070,10 +3039,13 @@ function chordKeypadWrite(b, p, O, W) {
   O.ev = O.ev || [];
   kpWriteOut(O, W); /* a 1- or 2-bar rhythm opens written out over all four bars (it sounds the same) */
   if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
-  const U = MINE_UNDO.st,
+  if (KP_REDO.o !== O) KP_REDO = { o: O, st: [] };
+  const R = KP_REDO.st,
+    U = MINE_UNDO.st,
     snap = () => {
       U.push(JSON.stringify(O.ev));
       if (U.length > 40) U.shift();
+      R.length = 0;
     },
     re = () => {
       kpTile(O);
@@ -3084,6 +3056,7 @@ function chordKeypadWrite(b, p, O, W) {
     abs = () => K.bar * 16 + K.pos,
     at = s => O.ev.find(e => e[0] === s);
   const advance = () => {
+    K.typed = 1;
     if (K.pos < 15) K.pos++;
     else if (K.bar < (O.rep || 4) - 1) {
       K.bar++;
@@ -3193,6 +3166,7 @@ function chordKeypadWrite(b, p, O, W) {
     kpDimRep(g, X, h, O);
     kpBeats(g, X, K, w, w0);
   };
+  pic.addEventListener('pointerdown', () => (K.typed = 0));
   pic.addEventListener('click', ev => {
     const zs = kpTapStep(ev, pic, K, 0);
     if (zs != null) {
@@ -3207,7 +3181,7 @@ function chordKeypadWrite(b, p, O, W) {
       K.bar = k;
       K.pos = 0;
       redraw();
-    }
+    } else kpZoom(p, K); /* a tap on the bar you are on: closer (2026-12-24) */
   });
   const read = el('p', 'minehint kpread');
   const drawRead = () => {
@@ -3359,6 +3333,7 @@ function chordKeypadWrite(b, p, O, W) {
   };
   acts.append(
     mkAct('DELETE', () => {
+      if (kpDelHere(O, K, snap, re, redraw)) return;
       if (K.pos === 0 && K.bar === 0) return;
       if (K.pos > 0) K.pos--;
       else {
@@ -3389,44 +3364,23 @@ function chordKeypadWrite(b, p, O, W) {
       advance();
     })
   );
-  /* Phase 6: no foot row of its own — UNDO · TOOLS · KNOBS are on the bottom bar,
-     and MAGIC moved under TOOLS (the ⋯ sheet), as the phase prescribes. */
+  const A = { snap, re, getBar, putBar, U, R, get: () => O.ev, set: x => (O.ev = x), wipe: () => (O.ev = []) };
   MINE_BAR = {
     p,
     undo: () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
+      R.push(JSON.stringify(O.ev));
       O.ev = JSON.parse(j);
       re();
       redraw();
     },
     tools: () =>
-      kpMoreSheet(
-        p,
-        'The full grid and the LIVE pads stay here.',
-        () => K.bar,
-        () => {
-          snap();
-          putBar(K.bar, []);
-          re();
-          mineSheet(p, 'write');
-        },
-        () => {
-          snap();
-          O.ev = [];
-          re();
-          mineSheet(p, 'write');
-        },
+      kpToolPage(p, K, [
+        ['BAR ' + (K.bar + 1), kpBarBtns(p, K, A)],
         [
-          kpGridRow(p, [
-            btn('🎹 LIVE PADS', () => {
-              S.kpGrid = 1;
-              S.mineLive = true;
-              ensureAudio();
-              mineSheet(p, 'write');
-            })
-          ]),
-          row(
+          'THE WHOLE PATTERN',
+          [
             btn('✨ MAGIC', () => {
               if (!O.ev.length) return toast('Write a few stabs first.');
               snap();
@@ -3441,10 +3395,18 @@ function chordKeypadWrite(b, p, O, W) {
               re();
               mineSheet(p, 'write');
               toast('✨ Magic variation applied. UNDO goes back.');
-            })
-          )
+            }),
+            btn('🎹 LIVE PADS', () => {
+              S.kpGrid = 1;
+              S.mineLive = true;
+              ensureAudio();
+              mineSheet(p, 'write');
+            }),
+            kpGridBtn(p),
+            ...kpAllBtns(p, A)
+          ]
         ]
-      ),
+      ]),
     done: () => kpDone(p, O)
   };
   const navRow = kpNavRow(p, O, K, W, read, ch => {
