@@ -4245,7 +4245,7 @@ async def loop_card_follows_pattern_b(b, url):
           const o={};const sr=ctx.sampleRate,N=Math.round(480/S.bpm*sr),L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=.3*(Math.sin(6.283*220*i/sr)+Math.sin(6.283*880*i/sr))*Math.exp(-((i/sr)%(60/S.bpm))*4);
           goStep(WALK.indexOf('sample'));smpSet(L,L.slice(),sr,S.bpm,null);SMP.bars=2;S.smp.on=true;S.smpView='play';smpMixSet('lead');smpApply();
           const press=t=>{pbOff();setPack('paris');enterTrack();S.songView='arr';songTabsUI();refresh();pbPanelRefresh();[...document.querySelectorAll('#patPanel button')].find(x=>x.textContent.startsWith(t)).click();stop();return !!S.patB&&!!pbPayload('lead')&&S.smp.on&&smpMix()==='lead'};
-          o.born=[press('DERIVE'),press('DEAL')];S.players.lead.mute=true;o.muted=[press('DERIVE'),S.players.lead.mute];S.players.lead.mute=false;
+          o.born=[press('＋ VERSE HOOK'),press('＋ A NEW')];S.players.lead.mute=true;o.muted=[press('＋ VERSE HOOK'),S.players.lead.mute];S.players.lead.mute=false;
           const C=n=>flipMake(FLIP_CARDS.find(c=>c[1]===n));flipUse(C('TIDE'));stop();pbEnter('B');S.mode='walk';goStep(WALK.indexOf('sample'));o.copy=[pbCtx(),S.kn.sample.card];flipUse(C('STUCK GROOVE'));setKn('sample','pitch',.75);stop();
           const nx=()=>[...document.querySelectorAll('button')].find(q=>q.offsetParent&&q.textContent.startsWith('NEXT: GROOVE MIX')).getBoundingClientRect().top;
           o.low=[];for(const g of ['basic','tweak','flip']){S.smpPage=g;drawKnobs('sample');await w(40);o.low.push(...[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().bottom>nx()+1).map(x=>g+':'+x.textContent))}
@@ -9070,7 +9070,7 @@ async def abpattern_entry_and_pages(b, url):
       songTilesBuild();await w(80);
       o.panelBtnsB=pp?[...pp.querySelectorAll('button')].map(x=>x.textContent):[];
       /* open pattern B by the panel's own door */
-      const openBtn=[...pp.querySelectorAll('button')].find(x=>x.textContent==='OPEN PATTERN B');
+      const openBtn=[...pp.querySelectorAll('button')].find(x=>x.textContent==='✎ EDIT PATTERN B');
       if(openBtn)openBtn.click();await w(200);
       o.ctxB=pbCtx();o.stepNow=WALK[S.walk.step];o.barB=!$('#wvl').hidden;
       o.barText=document.querySelector('#wvl .vlstate')?.textContent||'';
@@ -9078,13 +9078,18 @@ async def abpattern_entry_and_pages(b, url):
       goStep(WALK.indexOf('bass'));await w(200);o.barBass=!$('#wvl').hidden;o.ctxBass=pbCtx();
       /* stepping to the sampler leaves the pattern context */
       goStep(WALK.indexOf('sample'));await w(120);o.ctxAfterSample=pbCtx();
+      [...document.querySelectorAll('#wvl button')].find(x=>x.textContent==='◀ BACK TO SONG').click();await w(150);o.backSong=[S.mode,pbCtx()];
+      const pk=S.pack;S.pack=null;songTilesBuild();await w(80);o.defPack=!pp.hidden&&pp.querySelectorAll('button').length>1;S.pack=pk;S.mode='walk';
+      const vk=BLOCKS.findIndex(x=>x.id==='grvA'),was=S.patB;o.parts=[blkDefOn(vk,'lead')];S.patB=null;o.parts.push(blkDefOn(vk,'lead'));S.patB=was;
       /* back on A: no bar anywhere */
       pbEnter('A');goStep(WALK.indexOf('lead'));await w(200);o.barBackA=$('#wvl').hidden;
       return o}''')
     check(r['barA'] and r['ctxA'] == 'A', f"pattern A's pages show a B bar: {r}")
-    check(r['panelShown'] and 'DERIVE B FROM A' in r['panelBtns'] and 'DEAL NEW B' in r['panelBtns'],
+    check(r['parts'] == [True, False], f"a verse tile's PARTS says the hook is ON when pattern B plays it: {r['parts']}")
+    check(r['defPack'] and r['backSong'] == ['track', 'A'], f"the row shows on the DEFAULT pack too, and BACK TO SONG goes there: {r['defPack']} {r['backSong']}")
+    check(r['panelShown'] and '＋ VERSE HOOK FROM MY HOOK' in r['panelBtns'] and '＋ A NEW VERSE HOOK' in r['panelBtns'],
           f"the PATTERNS panel is missing or lacks its births: {r['panelBtns']}")
-    check(r['deal'] and 'OPEN PATTERN B' in r['panelBtnsB'] and 'B OFF' in r['panelBtnsB'],
+    check(r['deal'] and '✎ EDIT PATTERN B' in r['panelBtnsB'] and 'REMOVE' in r['panelBtnsB'],
           f"the panel does not carry the born pattern: {r['panelBtnsB']}")
     check(r['ctxB'] == 'B' and r['stepNow'] == 'lead' and r['barB'] and 'VERSE HOOK' in r['barText'],
           f"OPEN PATTERN B did not land on B's hook page: {r}")
@@ -9104,19 +9109,19 @@ async def abpattern_undo_and_short_phone_fit(b, url):
       const tap=t=>[...document.querySelectorAll('#patPanel button')].find(x=>x.textContent===t).click();
       /* a hook may honestly have no derivation (about 1 in 40): then the other birth. Either way the
          answer must be SEEN on the board (it went to the walk screen's hidden bubble) */
-      const birth=async()=>{tap('DERIVE B FROM A');await w(60);if(!pbOn()){tap('DEAL NEW B');await w(60)}};
+      const birth=async()=>{tap('＋ VERSE HOOK FROM MY HOOK');await w(60);if(!pbOn()){tap('＋ A NEW VERSE HOOK');await w(60)}};
       document.querySelector('#toast').classList.remove('show');await birth();o.born=pbOn();
       o.said=document.querySelector('#toast').classList.contains('show');
       /* a hand on B's hook */
       vlWithB('lead',()=>{S.players.lead.mute=true});vlSetBState('lead','mine');
       const sig=()=>JSON.stringify(pbSnap()),mine=sig();
-      tap('B OFF');await w(60);o.off=!pbOn();songUndo();o.offBack=sig()===mine;
+      tap('REMOVE');await w(60);o.off=!pbOn();songUndo();o.offBack=sig()===mine;
       tap('DEAL NEW');await w(60);o.dealt=sig()!==mine;songUndo();o.dealBack=sig()===mine;
       songPushHist();S.fadeOut=!S.fadeOut;vlSetBState('hstr','mine');const later=sig();songUndo();o.kept=sig()===later;
       songUndo();o.unborn=!pbOn();
       await birth();
       o.tiles=[...document.querySelectorAll('#blocks .blk')].filter(x=>x.getBoundingClientRect().height<50).length;
-      tap('OPEN PATTERN B');await w(150);o.over=[];
+      tap('✎ EDIT PATTERN B');await w(150);o.over=[];
       for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){goStep(WALK.indexOf(p));await w(80);
         const top=document.querySelector('#wtools').getBoundingClientRect().top,
           low=Math.max(...[...document.querySelectorAll('#wcards .wcard')].map(x=>x.getBoundingClientRect().bottom));

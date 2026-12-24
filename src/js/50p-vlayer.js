@@ -405,8 +405,9 @@ function pbRefCanon(o) {
     if (JSON.stringify(P.vLayer) === JSON.stringify(pbPayFromSnap(o, p))) P.vLayer = 'ref';
   });
 }
-/* a song exists (a pack is chosen, so the song has sections) — where B plays */
-const vlSongCtx = () => !!(S.pack && typeof songOrder === 'function' && songOrder().length);
+/* a song exists (it has sections) — where B plays. Not "a pack is picked": on the DEFAULT pack S.pack is empty, and the whole PATTERN B row was
+   hidden there (Wim's phone, 2026-12-24: "how can you access and edit pattern b in song mode?") */
+const vlSongCtx = () => typeof songOrder === 'function' && songOrder().length > 0;
 
 /* ---------- playback: the per-step exchange inside schedStep ----------
    schedStepPlan calls vlStepBegin right after barStart has settled the step's bar,
@@ -738,10 +739,10 @@ function pbBirthAny(born) {
 }
 const pbBornSay = v =>
   v === 'copy'
-    ? 'Pattern B is a copy of A for now. OPEN it and change what you like.'
+    ? 'The verses play a copy of your groove for now. Tap ✎ EDIT PATTERN B and change what you like.'
     : v === 'dealt'
-      ? 'Pattern B is dealt: a new verse hook and answer. OPEN it to work on it.'
-      : 'Pattern B is born from your hook. OPEN it to work on it.';
+      ? 'The verses have a new hook and answer. Tap ✎ EDIT PATTERN B to change them.'
+      : 'The verses have their own hook, made from yours. Tap ✎ EDIT PATTERN B to change it.';
 /* re-deal B (the pair deal always deals both: they are one conversation) */
 function vlRedealPair() {
   const rep = vlDealPair({});
@@ -1100,15 +1101,15 @@ function pbPanelDraw() {
   box.textContent = '';
   const st = el('p', 'pbstate');
   if (!pbOn()) {
-    st.textContent = 'PATTERN B: NONE — THE VERSES PLAY PATTERN A';
+    st.textContent = 'PATTERN B: THE VERSES HAVE NO HOOK OF THEIR OWN';
     box.append(
       st,
       row(
-        btn('DERIVE B FROM A', () => {
+        btn('＋ VERSE HOOK FROM MY HOOK', () => {
           pbSay(pbBornSay(pbUndoable(() => pbBirthAny('derived')).via));
           pbPanelRefresh();
         }) /* plain: EDIT TILE is this screen's one gold button */,
-        btn('DEAL NEW B', () => {
+        btn('＋ A NEW VERSE HOOK', () => {
           pbSay(pbBornSay(pbUndoable(() => pbBirthAny('dealt')).via));
           pbPanelRefresh();
         })
@@ -1116,16 +1117,9 @@ function pbPanelDraw() {
     );
     return;
   }
-  st.textContent =
-    'PATTERN B: ' +
-    (S.patB.born === 'derived' ? 'DERIVED FROM A' : 'DEALT') +
-    ' · HOOK ' +
-    pbStateWord('lead') +
-    ' · ANSWER ' +
-    pbStateWord('hstr') +
-    (pbAChanged() ? ' · A CHANGED SINCE B WAS BORN' : '');
+  st.textContent = 'PATTERN B: THE VERSES HAVE THEIR OWN HOOK' + (pbAChanged() ? ' · YOUR MAIN HOOK CHANGED SINCE' : '');
   const r = row(
-    btn('OPEN PATTERN B', () => {
+    btn('✎ EDIT PATTERN B', () => {
       $('#toast').classList.remove('show'); /* the birth line would sit over the cards */
       if (pbEnter('B')) {
         S.mode = 'walk';
@@ -1137,11 +1131,11 @@ function pbPanelDraw() {
         }
       }
     }, 'gold'),
-    btn('▶ HEAR B', () => vlHearB())
+    btn('▶ HEAR IT', () => vlHearB())
   );
   if (pbAChanged())
     r.append(
-      btn('DERIVE AGAIN', () => {
+      btn('REMAKE FROM MY HOOK', () => {
         pbUndoable(pbRederive);
         pbPanelRefresh();
       }, 'gold')
@@ -1151,25 +1145,13 @@ function pbPanelDraw() {
       pbUndoable(vlRedealPair);
       pbPanelRefresh();
     }),
-    btn('B OFF', () => {
+    btn('REMOVE', () => {
       pbUndoable(pbOff);
-      pbSay('Pattern B is off. The verses play pattern A. UNDO brings it back.');
+      pbSay('Pattern B is gone. The verses play your main pattern again. UNDO brings it back.');
       pbPanelRefresh();
     })
   );
-  /* one row for everything: a second one squeezed the song tiles until their words were cut */
-  const gh = btn('STRINGS GHOST: ' + (S.vGhost === 'on' ? 'ON' : 'OFF'), () => {
-    S.vGhost = S.vGhost === 'on' ? null : 'on';
-    pbSay(
-      S.vGhost === 'on'
-        ? 'The strings keep ghosting the main hook through the verses, under the verse hook.'
-        : 'The strings ghost steps aside in the verses — the verse hook has the line.'
-    );
-    saveSoon();
-    pbPanelRefresh();
-  });
-  if (S.vGhost === 'on') gh.classList.add('on');
-  r.append(gh);
+  /* one row for everything: a second one squeezed the song tiles until their words were cut. The strings' switch sits on the verse tile (vlGhostBtn) */
   box.append(st, r);
 }
 /* ---------- the B-context bar (#wvl, on the walk screens) ----------
@@ -1201,11 +1183,12 @@ function pbDrawBar() {
   else st.textContent = 'PATTERN B';
   seg.append(st);
   box.append(
-    btn('◀ PATTERN A', () => {
+    /* back where you came from: B is only ever opened from the song */
+    btn('◀ BACK TO SONG', () => {
       pbEnter('A');
-      pbSay('Pattern A. Pattern B keeps everything you left in it.');
+      enterTrack();
     }),
-    btn('▶ HEAR B', () => vlHearB())
+    btn('▶ HEAR IT', () => vlHearB())
   );
   if (PB_PARTS.includes(p) && !VL_PAIR.includes(p) && pbPayload(p) && vlBDiverged(p))
     box.append(
@@ -1227,18 +1210,31 @@ function vlBDiverged(p) {
   if (!b) return false;
   return JSON.stringify(b) !== JSON.stringify(pbPayA(p));
 }
+/* do the strings go on following the MAIN hook under the verse hook? (EDIT TILE on a verse) */
+function vlGhostBtn() {
+  const name = () => 'STRINGS FOLLOW MY MAIN HOOK: ' + (S.vGhost === 'on' ? 'ON' : 'OFF'),
+    b = btn(name(), () => {
+      S.vGhost = S.vGhost === 'on' ? null : 'on';
+      b.textContent = name();
+      b.classList.toggle('on', S.vGhost === 'on');
+      pbSay(S.vGhost === 'on' ? 'The strings keep playing along with your main hook, under the verse hook.' : 'The strings leave the verses to the verse hook.');
+      saveSoon();
+    });
+  b.classList.toggle('on', S.vGhost === 'on');
+  return b;
+}
 /* the verse tile's seat for the pair (33-blockset PARTS tab): a verse tile plays
    pattern B — the seat says so plainly and opens B's own page for the part */
 function vlTileSeat(box, p) {
   const nm = p === 'lead' ? 'HOOK' : 'ANSWER',
     on = pbOn();
   const b = btn(
-    on ? 'PATTERN B · ' + nm + ': ' + pbStateWord(p) + ' — OPEN' : 'PATTERN B: NONE — DERIVE IT',
+    on ? '✎ EDIT THE VERSE ' + nm : '＋ GIVE THE VERSES ' + (p === 'lead' ? 'A HOOK' : 'AN ANSWER'),
     () => {
       if (!on) {
         const rep = pbUndoable(() => vlDerivePair({}));
         if (!rep.ok) {
-          pbSay('This hook has no good variation to derive. DEAL NEW on the ARRANGE screen can still make a B.');
+          pbSay('This hook has no good variation to derive. Tap ＋ A NEW VERSE HOOK on the ARRANGE screen.');
           return;
         }
       }
