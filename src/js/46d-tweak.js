@@ -1989,6 +1989,28 @@ function drawKnobs(p, target) {
   /* every chip in sight (Wim, 2026-12-14): the \u22ef MORE overflow is gone \u2014
      what was behind it (OCTAVE, REPEATS, ANSWER \u2026) sits on the page like
      everything else, and the roll flexes around the extra row. */
+  if (p === 'drums' && box.id === 'wknobs' && (S.kPg || {}).drums !== 'mix') {
+    /* SWING where you look for it (the assessment, 2026-12-24): it stood only under KEY & TEMPO. The same store, for the whole band */
+    const AT = [0.5, 0.53, 0.565, 0.6],
+      v = el('b', 'kpval', ''),
+      show = () => (v.textContent = kSwing(swing()).toUpperCase()),
+      mv = d => () => {
+        ensureAudio();
+        pushHist(p);
+        const w = kSwing(swing()),
+          i = Math.max(0, AT.findIndex(x => kSwing(x) === w));
+        S.swing = AT[clamp(i + d, 0, AT.length - 1)];
+        S.swingSet = true; /* your swing wins over the pack's */
+        dirty();
+        saveSoon();
+        show();
+        sgtSay('SWING is ' + kSwing(swing()) + ' now, for the whole band.');
+      },
+      r = el('div', 'kswing');
+    show();
+    r.append(el('b', '', 'SWING · WHOLE BAND'), btn('−', mv(-1)), v, btn('+', mv(1)));
+    box.append(r);
+  }
   const grid = el('div', 'kgrid');
   const defs = KPAGED(p) ? knobDefs(p) : {},
     curPage = (S.kPg || {})[p] || 'notes',

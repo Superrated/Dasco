@@ -13258,3 +13258,9 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 #sheet #box.kitbox .frow button { font-size: 14px !important; letter-spacing: .02em; padding: 0 4px; white-space: nowrap; min-height: 48px; }
 #sheet #box.kitbox .frow button.on { background: var(--gold); color: var(--deep); }
 @media (max-height: 700px) { #sheet #box.kitbox { gap: 6px; } #sheet #box.kitbox .kspads .kpkey { min-height: 46px; } #sheet #box.kitbox .dial.ksd { width: 72px; height: 72px; } #sheet #box.kitbox .dial.ksd::before { inset: 9px; } #sheet #box.kitbox .dial.ksd::after { top: 11px; height: 18px; transform-origin: 50% 25px; } }
+
+/* SWING on the drums' MAIN page */
+#wknobs .kswing { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+#wknobs .kswing > b:first-child { flex: 1; font-size: 13px; letter-spacing: .03em; }
+#wknobs .kswing button { flex: 0 0 56px; min-height: 44px; font-size: 20px; background: var(--quiet); border: 1px solid var(--hair); border-radius: 10px; }
+#wknobs .kswing .kpval { flex: 0 0 76px; text-align: center; color: var(--gold); font-size: 14px; }

@@ -3118,6 +3118,22 @@ async def play_in_in_time_or_by_step(b, url):
 
 
 @test
+async def swing_on_the_drums(b, url):
+    """Wim 2026-12-24: SWING stands on the drums' MAIN page too (it was only under KEY & TEMPO): the same store, four steps, it ends at both sides, and the page still fits. Not on MIX"""
+    for H in (640, 702):
+        pg = await page(b, url, 360, H)
+        r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};ensureAudio();revDeal(6121,PACK_BY['philly']);stop();S.mode='walk';goStep(WALK.indexOf('drums'));S.wTweak=true;S.kPg={drums:'notes'};refreshWalk();drawKnobs('drums');await w(150);
+          const R=()=>document.querySelector('#wknobs .kswing'),tap=async i=>{R().querySelectorAll('button')[i].click();await w(30)},W=()=>R().querySelector('.kpval').textContent;
+          for(let i=0;i<5;i++)await tap(0);o.low=[S.swing,W()];const L=[W()];for(let i=0;i<5;i++){await tap(1);if(L.at(-1)!==W())L.push(W())}o.words=L;o.top=S.swing;o.set=S.swingSet===true&&Math.abs(swing()-S.swing)<1e-6;
+          const kb=[...document.querySelectorAll('#wknobs .knob')].map(x=>x.getBoundingClientRect().bottom),bar=document.querySelector('#wnext').getBoundingClientRect().top;o.fit=Math.max(...kb)<=bar+1&&document.querySelector('#roll').offsetHeight>70;
+          S.kPg={drums:'mix'};drawKnobs('drums');await w(60);o.mix=!R()&&!!document.querySelector('#roll');return o}""")
+        check(r['low'] == [0.5, 'STRAIGHT'] and r['words'] == ['STRAIGHT', 'A LITTLE', 'SWUNG', 'HEAVY'] and r['top'] == 0.6 and r['set'], f"{H}: four steps, both ends: {r}")
+        check(r['fit'] and r['mix'], f"{H}: fits, and MIX is as it was: {r}")
+        check(not pg.errs, f"page errors: {pg.errs[:3]}")
+        await pg.context.close()
+
+
+@test
 async def cards_ready_before_you_ask(b, url):
     """Roadmap phase 4 (47j-ready.js): thinking ahead leaves the app exactly as it was, the prepared deal is card for card the deal of the same number without it,
     a change to the band throws it away, and the first PLAY puts on the prepared band"""
