@@ -3723,8 +3723,9 @@ async def hook_channel_stays_stereo(b, url):
     """The hook channel never goes from one audio channel to two inside a note: that made a tick on every mono
     sound played on the page, about one a bar (2026-12-24)."""
     pg = await page(b, url)
-    r = await pg.evaluate("()=>{ensureAudio();return [M.lead.channelCount,M.lead.channelCountMode]}")
-    check(r == [2, 'explicit'], f'hook channel: {r}')
+    r = await pg.evaluate("()=>{ensureAudio();return [M.lead.channelCount,M.lead.channelCountMode,M.hstr.channelCount,M.hstr.channelCountMode]}")
+    # the strings: PIZZICATO, HARP and GLASS jumped 5 dB each time the engine's stereo output joined them
+    check(r == [2, 'explicit', 2, 'explicit'], f'hook and strings channels: {r}')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -5113,7 +5114,7 @@ async def perf_layer_accents(b, url):
     check(br[0]['off'] == 9 and br[3]['off'] == -5, 'brass: unaccented notes keep the human offsets')
     want = {'dxtrumpet': 'full', 'dxbrass': 'brass', 'fmsax': 'full', 'flute': 'full', 'hornens': 'brass',
             'warmbrass': 'brass', 'dxclav': 'line', 'supersaw': 'line', 'dxhammond': 'organ', 'garageorgan': 'organ'}
-    check(all(r['prof'].get(k) == v for k, v in want.items()) and len(r['prof']) == 28,  # synclead (LEAD_SKIP) left the table, WORN SAMPLER joined it (v2.169)
+    check(all(r['prof'].get(k) == v for k, v in want.items()) and len(r['prof']) == 28,  # 27 + wornsampler (2026-12-24)
           f"profile table: {len(r['prof'])} entries {[(k,r['prof'].get(k),v) for k,v in want.items() if r['prof'].get(k)!=v]}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 

@@ -519,7 +519,9 @@ function ensureAudio() {
     /* v2.139: the hook channel is always stereo. Sounds played on the page are mono, and every time something stereo joined or left
        (the chorus, an answer), the filters behind it went from one channel to two and back: a tick inside the note, about one a bar on
        the DARK sounds and the clavinets (test hook_channel_stays_stereo) */
-    if (p === 'lead') {
+    /* 2026-12-24 the strings too: PIZZICATO, HARP, GLASS and the other one-channel sounds stood 5 dB lower than when anything stereo shared their channel
+       (a one-channel sound and a stereo one pass the pan at different levels), and jumped up and down as the engine's output came and went */
+    if (p === 'lead' || p === 'hstr') {
       M[p].channelCount = 2;
       M[p].channelCountMode = 'explicit';
     }

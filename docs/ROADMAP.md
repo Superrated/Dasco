@@ -45,7 +45,7 @@ Side chat (Wim, 2026-12-24)
 SOUND
 - [x] Bass character 250-1,000 Hz (`BCHAR_OFF`, `BASS_CHAR`): lost its blind test with a vocal (FRENCH, ROUND bass, 2026-12-24). Stays off.
 - [ ] A bass with more edge under a piano or pad (the pick itself is dealing: request to SONG).
-- [ ] Less 250-400 Hz in HOUSE PIANO and the pads when the bass is busy.
+- [x] Less 250-400 Hz in HOUSE PIANO and the pads when the bass is busy: NOT BUILT. Up to 6 dB less there under a busy bass, blind with a singer (2026-12-24): slight preference for the piano as it is.
 - [ ] Twin kits apart: DMX / SP12, 707 / LINN.
 
 SONG
@@ -57,7 +57,7 @@ SONG
 ## Phase 3: variety and detail
 
 SOUND
-- [ ] 3-4 variations per percussion hit.
+- [x] 3-4 variations per percussion hit: NOT BUILT. Four takes per hit (struck elsewhere, brighter, duller, other beads), CONGAS, blind with a singer (2026-12-24): slight preference for the one recording as it is.
 - [ ] A bright tap on harp, marimba, bells, glass.
 - [ ] A different bow noise per violin sound.
 - [ ] Twin sounds apart: hook (JUNO PLUCK, HORN ENSEMBLE, SAMPLER POLY), strings (SOLINA, OB-X), guitar (PHASE 90, ENV PHASE).
@@ -84,6 +84,7 @@ SONG
 
 ## Requests
 
+(done, SOUND 2026-12-24: PIZZICATO, HARP, GLASS, CELESTA, MARIMBA stood 5 dB lower whenever the engine's stereo output was not in their channel; always stereo now, 3 dB up on what you mostly heard)
 For SOUND: `record_fit_redeal_today_items` fails 1-2 times in 10 (also on v2.160): in TODAY item rfredeal-bass side A and B sometimes get another hook card (GOSPEL ROLLS / CHICAGO NUDGE); not the judge's clock (seeded deals ignore it), so something of the app's random opening groove leaks into tnSetup
 (done, SOUND 2026-12-24: WORN SAMPLER is a hook sound, dealt in LIVE and FRENCH, not ITALO; blind with a singer: "both sound good, slight preference for b" = the worn one)
 (done, SONG 2026-12-24: hooks dealt an octave lower in LIVE / FRENCH and a calmer ITALO were both built, heard blind with a vocal and turned down; nothing shipped, see `docs/listening/chat-2026-12-24-low-italo.txt`)

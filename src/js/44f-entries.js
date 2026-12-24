@@ -317,7 +317,7 @@ Object.assign(SND, {
         );
     }
   } /* v1.0: the four special sounds are themselves in every move. g = level. swell(t, ci, secs, g): pizzicato and glass repeat and grow, the harp rolls up and back down */,
-    trim: 7.4 /* v1.167 more forward */,
+    trim: 2.9 /* v1.167 more forward */,
     lv: { sw: 0.8, li: 6, hi: -3.2 },
     body: 1,
     decay: 1
@@ -354,7 +354,7 @@ Object.assign(SND, {
       );
     }
   } /* v1.0 harp: a clean, exactly tuned pluck (was a noisy plucked-noise loop that went out of tune up high); the chord is a soft upward sweep over about 2 octaves */,
-    trim: -1.5,
+    trim: -3.5,
     lv: { sw: 2.7, li: 9.3, hi: -1.2 },
     decay: 1,
     lean: 0.3
@@ -374,7 +374,7 @@ Object.assign(SND, {
       for (let i = 0; i < k; i++) bellNote(t + i * st, n[i % n.length] + 12, 0.045 * g * (0.3 + (0.7 * i) / (k - 1)));
     }
   },
-    trim: 2.5,
+    trim: 0,
     lpm: 0.9,
     lv: { sw: -0.6, li: -2.5, hi: -4.8 },
     decay: 1
@@ -452,7 +452,7 @@ Object.assign(SND, {
       for (let i = 0; i < k; i++) marimbaNote(t + i * st, n[i % n.length], 0.07 * g * (0.3 + (0.7 * i) / (k - 1)));
     }
   },
-    trim: -1,
+    trim: -4,
     lv: { sw: 0, li: 3.9, hi: -3.6 },
     decay: 1
   },
@@ -471,7 +471,7 @@ Object.assign(SND, {
       for (let i = 0; i < k; i++) celestaNote(t + i * st, n[i % n.length], 0.05 * g * (0.4 + (0.6 * i) / (k - 1)));
     }
   },
-    trim: -1.5,
+    trim: -3.5,
     lv: { sw: 0, li: 0, hi: 0 },
     decay: 1
   },
