@@ -8396,9 +8396,9 @@ async def written_over_and_progfit(b, url):
       S.slots=[0,2,0,2];S.chordRate=1;S.slotBass=[null,null,null,null];
       for(const q of ['bass','lead','hstr']){
         S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
-        S.kp.bar=1;S.kp.pos=0;
-        const pin=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.classList.contains('kppin'));pin.click();await w(40);
-        tapKey('3');await w(80);
+        /* write it riding, then set THAT note to stay (2026-12-25: with STAYS set beforehand the keys are the scale, see stay_is_the_scale_and_nothing_flickers) */
+        S.kp.bar=1;S.kp.pos=0;mineSheet(q,'write');await w(60);tapKey('3');await w(80);S.kp.bar=1;S.kp.pos=0;mineSheet(q,'write');await w(60);
+        document.querySelector('.kppin').click();await w(80);
         const O=MINE_W[q].get(),e=O.ev.find(x=>x[0]===16),bc=mineCi(q,1);
         o[q+'Wc']=[e&&e[KP_WC[q]],bc];
         const P=S.players[q].pat,pe=P[16];
