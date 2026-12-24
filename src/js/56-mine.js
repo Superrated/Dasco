@@ -206,6 +206,7 @@ function mineTidy(p) {
 function mineClosed() {
   const p = MINE_BACK && MINE_BACK.p;
   MINE_BACK = null;
+  if (S.kp) S.kp.full = 0;
   if (S.kp && S.kp.zoom) {
     /* the bar zoom and its loop end with the writer */
     S.kp.zoom = false;

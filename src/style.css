@@ -13176,3 +13176,12 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 #wknobs .mineitem .wrow { min-height: 0; }
 #wknobs .mineitem .wrow .wlab { line-height: 1; margin: 0; opacity: 1; display: block; }
 #wknobs .mineitem.haspv > b { line-height: 1.1; flex: none; }
+
+/* PLAY IN's two ways and its delete key (v2.173) */
+.kpacts .kpway { padding: 0 2px; }
+.kpacts .kpway.on { background: #e4572e; border-color: #e4572e; color: #fff; }
+.minepage .kpacts:has(.kpway) { grid-template-columns: repeat(4, 1fr) !important; }
+.minepage .kpnavrow .kpliv.live { background: #e4572e !important; border-color: #e4572e !important; color: #fff !important; }
+.kpacts:has(.kpway) .kperase { grid-column: 3 / -1; touch-action: none; user-select: none; -webkit-user-select: none; }
+.kpacts:has(.kpway) .kperase.half { grid-column: auto; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.kpacts .kperase.half small { font-size: 11px; letter-spacing: 0; line-height: 1; white-space: nowrap; }

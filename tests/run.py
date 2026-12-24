@@ -3046,6 +3046,51 @@ async def editors_same_tools_and_delete(b, url):
 
 
 @test
+async def play_in_in_time_or_by_step(b, url):
+    """Wim 2026-12-24: PLAY IN off = the keys only sound; on = they write, IN TIME at the playhead or by STEP where you tapped, while the zoomed bar loops;
+    HOLD TO DELETE wipes what plays, one UNDO brings it back. Real taps on the picture"""
+    pg = await page(b, url, w=360, h=702)
+    await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));let sd=7;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;ensureAudio();revDeal(6121,PACK_BY['philly']);S.mode='walk';refresh();
+      window.JW={open:async p=>{closeSheet();goStep(WALK.indexOf(p));await w(60);mineOpen(p);await w(150);const O=JW.O=MINE_W[p].get();O.made=1;O.ev=[];O.auto=0;S.kp.bar=0;S.kp.pos=0;if(!S.kp.zoom)kpZoom(p,S.kp);if(!S.playing)start();mineSheet(p,'write');await w(250)},
+        key:async i=>{const k=document.querySelectorAll('.kpkeys .kpkey')[i];k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));await w(70)},
+        at:()=>JW.O.ev.map(e=>e[0]).join(),st:()=>[S.kp.pos,!!S.kp.sel,document.querySelector('.kpread').innerText.replace(/\\s+/g,' ').trim(),document.querySelector('.kpkeys').classList.contains('along')],
+        xy:s=>{const g=document.querySelector('.kppic').getBoundingClientRect();return [g.left+(s+.5)/16*g.width,g.bottom-14]}}}""")
+
+    async def tap(s):
+        x, y = await pg.evaluate("s=>JW.xy(s)", s)
+        await pg.mouse.click(x, y)
+        await pg.wait_for_timeout(120)
+
+    for p in ('bass', 'lead', 'hstr'):
+        await pg.evaluate("p=>{S.kpLive=null;S.kpStep=0;return JW.open(p)}", p)
+        await tap(6)
+        r = await pg.evaluate("async()=>{await JW.key(2);return [JW.at(),...JW.st()]}")
+        check(r[0] == '' and 'JAM' in r[3] and r[4], f"{p}: PLAY IN off, the keys only sound, also with a step tapped: {r}")
+        r = await pg.evaluate("async()=>{document.querySelector('.kpliv').click();await new Promise(r=>setTimeout(r,120));const w=[...document.querySelectorAll('.kpway')].map(x=>x.textContent+(x.classList.contains('on')?'*':''));await JW.key(2);await new Promise(r=>setTimeout(r,80));return [w,JW.O.ev.length]}")
+        check(r[0] == ['IN TIME*', 'STEP'] and r[1] == 1, f"{p}: PLAY IN writes in time: {r}")
+        await pg.evaluate("()=>{JW.O.ev=[];MINE_W[S.kpLive].apply(JW.O)}")
+        await tap(4)
+        r = await pg.evaluate("async()=>{const w=document.querySelector('.kpway.on').textContent,a=JW.st();await JW.key(2);await JW.key(4);await new Promise(r=>setTimeout(r,400));const m=document.querySelector('.minepage');return [w,a,JW.at(),...JW.st(),S.playing,m.scrollHeight<=m.clientHeight+1]}")
+        check(r[0] == 'STEP' and r[1][0] == 4 and not r[1][3] and r[2].split(',')[0] == '4' and len(r[2].split(',')) == 2 and r[7] and r[8], f"{p}: a tapped step is STEP, the keys write from there while it plays: {r}")
+        n = await pg.evaluate("async()=>{const e=document.querySelector('.kperase');for(const t of ['pointerdown','pointerup'])e.dispatchEvent(new PointerEvent(t,{bubbles:true}));await new Promise(r=>setTimeout(r,120));return JW.at()}")
+        check(n == '4', f"{p}: a tap on DELETE takes back the last note: {n}")
+        await tap(15)
+        r = await pg.evaluate("async()=>{await JW.key(0);const a=JW.at(),x=[S.kp.bar,S.kp.pos];const e=document.querySelector('.kperase');for(const t of ['pointerdown','pointerup'])e.dispatchEvent(new PointerEvent(t,{bubbles:true}));await new Promise(r=>setTimeout(r,120));return [a,x,JW.at()]}")
+        check(r == ['4,15', [0, 0], '4'], f"{p}: past the end it starts round again, DELETE still takes the last note: {r}")
+        for way in ('IN TIME', 'STEP'):
+            r = await pg.evaluate("""async way=>{const w=ms=>new Promise(r=>setTimeout(r,ms));[...document.querySelectorAll('.kpway')].find(x=>x.textContent===way).click();await w(150);const p=S.kpLive;JW.O.ev=[0,3,6,9,12].map(s=>[s,2,1,...(p==='lead'?['h']:[])]);MINE_W[p].apply(JW.O);mineSheet(p,'write');await w(150);
+              const e=document.querySelector('.kperase');e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));for(let k=0;k<60&&JW.O.ev.length;k++)await w(60);const left=JW.O.ev.length;e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));await w(60);document.querySelector('#wundo').click();await w(120);return [left,JW.at()]}""", way)
+            check(r == [0, '0,3,6,9,12'], f"{p} {way}: a hold wipes the bar as it plays, one UNDO brings it all back: {r}")
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),p='lead';S.kpLive=null;S.kpStep=0;await JW.open(p);kpZoom(p,S.kp);await w(150);document.querySelector('.kpliv').click();await w(150);JW.O.ev=[...Array(16).keys()].map(k=>[k*4,2,1,'h']);MINE_W[p].apply(JW.O);mineSheet(p,'write');await w(150);
+      const e=document.querySelector('.kperase');e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));for(let k=0;k<80&&JW.O.ev.length>6;k++)await w(60);const left=JW.O.ev.length;e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));await w(60);return [left,S.kpErase]}""")
+    check(r[0] <= 6 and r[1] is None, f"a hold goes on over the bar lines: {r}")
+    # a note you tap keeps its length when it gets another pitch
+    r = await pg.evaluate("async()=>{S.kpLive=null;await JW.open('bass');stop();await new Promise(r=>setTimeout(r,300));JW.O.ev=[[0,1,4],[8,1,2]];MINE_W.bass.apply(JW.O);kpPick('bass',S.kp,0,0);mineSheet('bass','write');await new Promise(r=>setTimeout(r,120));await JW.key(3);return [JW.O.ev.map(e=>e.slice(0,3)),S.kp.pos]}")
+    check(r[0][0][0] == 0 and r[0][0][1] != 1 and r[0][0][2] == 4 and r[1] == 4, f"another pitch, the same length: {r}")
+    check(not pg.errs, f"page errors: {pg.errs[:3]}")
+
+
+@test
 async def cards_ready_before_you_ask(b, url):
     """Roadmap phase 4 (47j-ready.js): thinking ahead leaves the app exactly as it was, the prepared deal is card for card the deal of the same number without it,
     a change to the band throws it away, and the first PLAY puts on the prepared band"""

@@ -324,7 +324,8 @@ function kpNavRow(p, O, K, W, read, moved, before, live) {
   const r = el('div', 'kpnavrow'),
     walk = d => {
       if (before) before();
-      K.typed = K.tapAt = 0;
+      K.typed = K.tapAt = K.full = 0;
+      if (kpTime(p)) S.kpStep = 1;
       const L = kpLen(O),
         s = (K.bar * 16 + K.pos + d + L) % L,
         b0 = K.bar;
@@ -340,6 +341,7 @@ function kpNavRow(p, O, K, W, read, moved, before, live) {
       ? btn('NEXT BAR', () => {
           if (before) before();
           K.typed = 0;
+          K.full = 0;
           K.bar = (K.bar + 1) % n;
           K.pos = 0;
           moved(true);
@@ -661,6 +663,18 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointerup', kpHeldEnd);
   document.addEventListener('pointercancel', kpHeldEnd);
 }
+/* ONE RED BUTTON DECIDES (Wim 2026-12-24: "or it's a mode in the live overdub record"). While the groove plays, PLAY IN off = the keys only
+   sound (JAM). PLAY IN on = the keys write, in one of two ways you switch while it runs: IN TIME (at the playhead, a key held = a long note)
+   or STEP (at the step you pick in the picture, moving on after each note, while the bar loops). Tapping a step picks STEP by itself.
+   S.kpStep keeps the way for the next time. Stopped, the keys write step by step as always. */
+const kpJam = p => !!(S.playing && S.kpLive !== p),
+  kpTime = p => S.kpLive === p && !S.kpStep; /* recording at the playhead */
+function kpPick(p, K, bar, pos) {
+  K.bar = bar;
+  K.pos = pos;
+  K.typed = K.full = 0;
+  if (S.kpLive === p && !S.kpStep) S.kpStep = 1;
+}
 function keypadWrite(b, p, O, W) {
   kpWriteOut(O, W);
   kpStampWc(p, O);
@@ -707,6 +721,15 @@ function keypadWrite(b, p, O, W) {
   if (!K.len) K.len = 1;
   const advance = (n = 1) => {
     K.typed = 1;
+    if (S.playing && S.kpLive === p && K.zoom && K.pos + n > 15) {
+      /* STEP on a looping bar: past its end it starts round again, the loop stays where it is */
+      K.pos = 0;
+      K.full = 1; /* DELETE still takes back the bar's last note */
+      kpLight();
+      toast('Bar ' + (K.bar + 1) + ' is full: back to step 1.' + ((O.rep || 4) > 1 ? ' NEXT BAR writes on.' : ''), 'keys');
+      return;
+    }
+    K.full = 0;
     const b0 = K.bar,
       a = Math.min(kpLen(O) - 1, abs() + n);
     if (abs() + n > kpLen(O) - 1) {
@@ -728,9 +751,11 @@ function keypadWrite(b, p, O, W) {
     snap();
     const span = O.ev.find(e => e[0] < s && s < e[0] + (e[2] || 1));
     if (span) span[2] = s - span[0];
+    const was = !live && !K.typed ? O.ev.find(e => e[0] === s) : null, /* a note you tapped: another key gives it another pitch, its length stays */
+      want = was ? was[2] || 1 : K.len || 1;
     O.ev = O.ev.filter(e => e[0] !== s);
     const nx = O.ev.filter(q => q[0] > s).reduce((a, q) => Math.min(a, q[0]), 64),
-      L = Math.max(1, Math.min(live ? (hstr ? 2 : 1) : hstr && K.len === 1 ? 2 : K.len || 1, live ? 64 : nx - s)); /* a string note is 2 steps at least, as before */
+      L = Math.max(1, Math.min(live ? (hstr ? 2 : 1) : hstr && want === 1 ? 2 : want, live ? 64 : nx - s)); /* a string note is 2 steps at least, as before */
     const e = bass ? [s, idx, L] : hstr ? kpStrSet([s, 0, L], idx, ci()) : kpHkSet([s, 0, L, loud ? 'ha' : 'h'], idx);
     if (bass && loud) e[5] = 3;
     {
@@ -764,7 +789,7 @@ function keypadWrite(b, p, O, W) {
       kpLight();
       return e;
     }
-    advance(K.len || 1);
+    advance(want);
     return e;
   };
   /* ---- the picture: view only, tap a bar to jump ---- */
@@ -1028,7 +1053,14 @@ function keypadWrite(b, p, O, W) {
       pic._ride = rideMarks; /* the steps that wear the ⇅ mark */
       pic._marks = markTags; /* v1.880 the steps that wear a CREEP / RUN-UP tag — read by the tests */
     }
-    const cx = X(abs());
+    const cx = X(abs()),
+      jam = kpJam(p);
+    pic._jam = jam; /* read by the tests */
+    if (S.playing && S.kpLive === p && S.kpStep) {
+      g.fillStyle = 'rgba(233,185,73,.28)';
+      g.fillRect(cx, 18, X(1) - X(0), h - 26);
+    }
+    g.globalAlpha = jam ? 0.3 : 1;
     g.strokeStyle = S.kpLive === p ? '#e4572e' : '#e9b949';
     g.lineWidth = 2;
     g.beginPath();
@@ -1041,35 +1073,35 @@ function keypadWrite(b, p, O, W) {
     g.lineTo(cx + 4.5, 18);
     g.lineTo(cx, 25);
     g.fill();
+    g.globalAlpha = 1;
     kpDimRep(g, X, h, O);
     kpBeats(g, X, K, w, w0);
   };
   /* THE PICTURE IS VIEW ONLY (Wim 2026-12-21: "no editing on the note roll"): no drag, no long press. A tap on a note
      puts the cursor on it (so the keys act on that note); a tap on empty space jumps to that bar. */
-  let picHit = [],
-    dragged = false;
+  let picHit = [];
+  /* K.dn: this press already picked a note. On K, not in here: the redraw makes a new picture before the click arrives */
   pic.addEventListener('pointerdown', ev => {
-    dragged = false;
+    K.dn = 0;
     const r = pic.getBoundingClientRect(),
       x = ev.clientX - r.left + (K.zoom ? K.bar * r.width : 0),
       y = ev.clientY - r.top,
       hit = picHit.find(n => x >= n.x0 - 6 && x <= Math.max(n.x1, n.x0 + 10) + 6 && Math.abs(y - n.y) <= 14),
       e = hit && at(hit.s);
     if (!e) return;
-    dragged = true;
-    K.bar = Math.floor(e[0] / 16) % (O.rep || 4);
-    K.pos = e[0] % 16;
+    K.dn = 1;
+    kpPick(p, K, Math.floor(e[0] / 16) % (O.rep || 4), e[0] % 16);
     redraw();
   });
   pic.addEventListener('pointerdown', () => (K.typed = 0));
   pic.addEventListener('click', ev => {
-    if (dragged) {
-      dragged = false;
+    if (K.dn) {
+      K.dn = 0;
       return;
     }
     const zs = kpTapStep(ev, pic, K, 0);
     if (zs != null) {
-      K.pos = zs;
+      kpPick(p, K, K.bar, zs);
       redraw();
       return;
     }
@@ -1078,6 +1110,7 @@ function keypadWrite(b, p, O, W) {
     if (k !== K.bar) {
       K.bar = k;
       K.pos = 0;
+      K.full = 0;
       redraw();
     } else kpZoom(p, K); /* a tap on the bar you are on: closer (2026-12-24) */
   });
@@ -1086,8 +1119,9 @@ function keypadWrite(b, p, O, W) {
   const kpLight = () => {
     /* pattern editor review fix 1: playing with PLAY IN off, the keys only sound — the readout says so
        (a tap that writes nothing must not look like a bug) and the keys wear a thin outline */
-    if (S.playing && S.kpLive !== p) {
-      kpSay(read, K, 'PLAYING · KEYS ONLY SOUND · ● PLAY IN TO RECORD');
+    if (kpJam(p)) {
+      kpSay(read, K, 'JAM · THE KEYS ONLY SOUND · PLAY IN WRITES');
+      read.lastChild.textContent = 'JAM';
       keys.classList.add('along');
       drawPic();
       return;
@@ -1418,7 +1452,7 @@ function keypadWrite(b, p, O, W) {
     let fired = false;
     k.addEventListener('pointerdown', () => {
       fired = false;
-      if (S.playing && S.kpLive !== p) {
+      if (kpJam(p)) {
         /* PLAY ALONG (Wim 2026-12-21): while the groove plays and ● PLAY IN is off, a key only sounds — over the chord
            under the playhead — and writes nothing. Stopped, the keys write step by step; recording, at the playhead. */
         fired = true;
@@ -1428,7 +1462,8 @@ function keypadWrite(b, p, O, W) {
         if (!K.alongSaid) {
           K.alongSaid = true;
           const along =
-            'Playing along — the keys only sound now, nothing is written. ● PLAY IN records at the playhead; stop the groove to write step by step.';
+            'Just playing: the keys only sound. ' +
+            'Tap ● PLAY IN and they write.';
           sgtSay(along);
           toast(along, 'keys'); /* his row is hidden in the writer */
         }
@@ -1440,7 +1475,7 @@ function keypadWrite(b, p, O, W) {
         }
         return;
       }
-      if (S.kpLive === p) {
+      if (kpTime(p)) {
         /* v1.851 PLAY IN: the note lands on the step under the playhead, now, and its length is how long you hold */
         fired = true;
         ensureAudio();
@@ -1488,7 +1523,7 @@ function keypadWrite(b, p, O, W) {
         'button',
         'kpkey slim kpstack' + (K.arm || (here && (rideKey ? isRide(here) : isAnch(here))) ? ' ct' : '')
       );
-    const liveNow = S.kpLive === p;
+    const liveNow = kpTime(p);
     /* pattern editor review fix 2: one symbol per pattern (⇅ in a STAYS pattern, ⚓ in a RIDES one — the
        symbol is what the note becomes) and ONE word, OTHER WAY; the readout says what it does. While
        recording the key is a hold-shift — the start toast says so (fix 4). */
@@ -1600,42 +1635,37 @@ function keypadWrite(b, p, O, W) {
     const on = S.kpLive === p,
       /* pattern editor review fix 4: while recording the button is a bright solid red ■ STOP
          (the old dark red + blink read as disabled) */
-      liveBtn = el('button', 'kpliv' + (on ? ' live' : ''), on ? '■ STOP' : '● PLAY IN');
+      liveBtn = el('button', 'kpliv' + (on ? ' live' : ''), '● PLAY IN' /* red while it records; STOP is the top bar's word */);
     kpLiveRef = liveBtn;
     liveBtn.addEventListener('click', () => {
       ensureAudio();
       S.kpLive = on ? null : p;
+      K.typed = K.full = 0;
       K.shift = false;
       if (S.kpLive && !S.playing) start();
       toast(
-        S.kpLive
+        S.kpLive && S.kpStep
+          ? 'Recording step by step · tap a step, then the keys'
+          : S.kpLive
           ? 'Recording · hold ' + (lead && O.auto ? '⇅' : '⚓') + ' for ' + (lead && O.auto ? 'ride notes' : 'stay notes')
-          : 'Play in off — the keys write step by step again.',
+          : S.playing ? 'Play in off: the keys only sound.' : 'Play in off: the keys write step by step.',
         S.kpLive ? 'keys' : undefined
       );
       redraw();
     });
     /* PLAY IN goes in the footer now (Wim 2026-12-21: make it obvious) */
   }
-  if (S.kpLive === p) {
+  if (kpTime(p)) {
     /* the playhead drives the cursor; at a new bar the keys are rebuilt for its chord (not while a key is held) */
     let lastSt = -1;
     const tick = () => {
-      if (!document.body.contains(pic) || S.kpLive !== p) return;
+      if (!document.body.contains(pic) || !kpTime(p)) return;
       const st0 = mineLiveStep(),
         st = st0 == null ? null : st0 % kpLen(O);
       if (st != null && st !== lastSt) {
         lastSt = st;
-        if (S.kpErase === p) {
-          const gone = O.ev.find(q => q[0] === st);
-          if (gone) {
-            snap();
-            O.ev = O.ev.filter(q => q !== gone);
-            re();
-          }
-        }
         const bar = Math.floor(st / 16);
-        if (bar !== K.bar && !S.kpHeld) {
+        if (bar !== K.bar && !S.kpHeld && !S.kpErase) {
           K.bar = bar;
           K.pos = st % 16;
           redraw();
@@ -1652,13 +1682,13 @@ function keypadWrite(b, p, O, W) {
   /* pattern editor review fix 1: the play-along state follows the transport — when the groove starts or
      stops under an open keypad, the readout and the keys' outline change with it, not on the next edit */
   {
-    let lastAlong = S.playing && S.kpLive !== p;
+    let lastAlong = kpJam(p);
     const alongTick = () => {
       if (!document.body.contains(pic)) return;
-      const a = S.playing && S.kpLive !== p;
+      const a = kpJam(p);
       if (a !== lastAlong) {
         lastAlong = a;
-        if (!a) K.alongSaid = false; /* fix batch 2: a new playing stretch may say the play-along line again */
+        if (!S.playing) K.alongSaid = false; /* fix batch 2: a new playing stretch may say the play-along line again */
         kpLight();
       }
       requestAnimationFrame(alongTick);
@@ -1679,6 +1709,10 @@ function keypadWrite(b, p, O, W) {
     restBtn = mkAct('REST ' + lenShort(K.len), () => advance(K.len || 1));
   acts.append(
     mkAct('DELETE', () => {
+      if (K.full) {
+        K.full = K.typed = 0;
+        K.pos = 15;
+      }
       if (kpDelHere(O, K, snap, re, redraw)) return;
       if (K.pos === 0 && K.bar === 0) return;
       if (K.pos > 0) K.pos--;
@@ -2018,23 +2052,76 @@ function keypadWrite(b, p, O, W) {
     toolsLabel: ghostEv ? '🧰 TOOLS · 👻' : '🧰 TOOLS',
     done: () => kpDone(p, O)
   };
-  /* HOLD TO ERASE (Wim 2026-12-21): while recording, the step row is one wide key — hold it and every note the
-     playhead passes is wiped, let go and it stops. */
+  /* RECORDING: the step row is IN TIME · STEP and the delete key. HOLD TO DELETE (Wim 2026-12-21, and 2026-12-24: "live overdub also needs
+     a hold to delete notes"): every note the playhead passes while you hold it is gone, one UNDO brings the whole hold back. In STEP a
+     tap takes out the note you are on (or the one just written), a hold does the same as IN TIME. */
   if (S.kpLive === p) {
+    const step = !!S.kpStep,
+      [delKey, , lenKey] = [...acts.children],
+      way = (label, v) => {
+        const k = mkAct(label, () => {
+          if (!!S.kpStep === v) return;
+          S.kpStep = v ? 1 : 0;
+          K.typed = K.full = 0;
+          redraw();
+          toast(v ? 'STEP: tap a step in the picture, the keys write there.' : 'IN TIME: the keys write where the groove is.', 'keys');
+        });
+        k.classList.add('kpway');
+        if (step === v) k.classList.add('on');
+        return k;
+      },
+      er = el('button', 'kpact kperase' + (step ? ' half' : ''));
+    er.append(el('b', '', step ? 'DELETE' : '✋ HOLD TO DELETE'), ...(step ? [el('small', '', 'OR HOLD')] : []));
     acts.textContent = '';
-    const er = el('button', 'kpact kperase', '✋ HOLD TO ERASE');
-    er.addEventListener('pointerdown', () => {
-      S.kpErase = p;
-      er.classList.add('on');
+    let held = false,
+      last = -1,
+      snapped = false,
+      t = 0;
+    const T = kpLen(O),
+      wipe = () => {
+        if (!held || !document.body.contains(pic)) return;
+        const st0 = mineLiveStep();
+        if (st0 != null && st0 % T !== last) {
+          const st = st0 % T,
+            /* a slow phone can skip a step between two looks: take the skipped ones too, never across a jump of the loop */
+            from = last >= 0 && st > last && st - last < 5 ? last + 1 : st,
+            gone = O.ev.filter(q => q[0] >= from && q[0] <= st);
+          last = st;
+          if (gone.length) {
+            if (!snapped) snap();
+            snapped = true;
+            O.ev = O.ev.filter(q => !gone.includes(q));
+            re();
+            drawPic();
+          }
+        }
+        requestAnimationFrame(wipe);
+      },
+      on = () => {
+        held = true;
+        snapped = false;
+        last = -1;
+        S.kpErase = p;
+        er.classList.add('on');
+        wipe();
+      },
+      off = () => {
+        clearTimeout(t);
+        t = 0;
+        held = false;
+        S.kpErase = null;
+        er.classList.remove('on');
+      };
+    er.addEventListener('pointerdown', () => (step ? (t = setTimeout(on, 350)) : on()));
+    er.addEventListener('pointerup', () => {
+      const tap = step && !held && t;
+      off();
+      if (tap) delKey.click();
     });
-    const off = () => {
-      S.kpErase = null;
-      er.classList.remove('on');
-    };
-    er.addEventListener('pointerup', off);
     er.addEventListener('pointerleave', off);
     er.addEventListener('pointercancel', off);
-    acts.append(er);
+    er.addEventListener('contextmenu', ev => ev.preventDefault());
+    acts.append(way('IN TIME', false), way('STEP', true), ...(step ? [lenKey] : []), er);
   }
   /* ---- assemble ---- */
   /* v1.927 UI pass: a crowded slim row (strings: seven keys of ~43px) stacks name over label in smaller type, nothing cut */
