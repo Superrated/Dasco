@@ -398,6 +398,7 @@ function blockPlan(k, v) {
   } catch (e) {
     quiet(e);
   }
+  contrastPlan(P, k, v || 0); /* a smaller verse, a last PEAK that keeps something back (30c-contrast.js) */
   try {
     blkApply(P, k); /* the user's tile edits still win over the level pass */
   } catch (e) {

@@ -65,7 +65,7 @@ const lvlIdx = (k, v) => {
     const i = lvlIdx(k, v || 0);
     return i < 0 ? null : LVL_NAMES[i];
   },
-  lvlVel = () => (S.curLvl && LVL[S.curLvl] ? LVL[S.curLvl].vel : 1);
+  lvlVel = () => (S.curLvl && LVL[S.curLvl] ? LVL[S.curLvl].vel : 1) * contrastVel(S.mode === 'track' ? S.curBar : null); /* 30c-contrast.js */
 /* only cards that fit: busy on the 16ths in between (odd steps) right where another busy part already plays */
 const SYN_RHY = ['bass', 'chank', 'keys', 'lead']; /* perc shakers ride the 16ths by nature: not a talker */
 function busyClash(c, pat) {
@@ -216,7 +216,7 @@ function synStep(x) {
   x.hitNow = x.hitRest = false;
   if (!SYN('hits')) return;
   /* PHRASE ENDS, ONE OWNER (50a-phrase-own.js): the band hit is every part at once, so the groove leaves it out */
-  if (pownLive(x)) return;
+  if (pownLive(x) && !pownBandHit(x)) return;
   const b = x.b,
     pb = b ? (b.i ?? S.pbar) : x.bar % 8,
     H = hitShape();

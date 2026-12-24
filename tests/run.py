@@ -3444,6 +3444,24 @@ async def showtime_moves_and_wild(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def song_contrast(b, url):
+    """CONTRAST IN A SONG (roadmap phase 1, 30c-contrast.js): the verse is stamped small and its guitar joins halfway, only the LAST peak is big and the ones before
+    it are held back, a tile you set yourself wins, and at a phrase end in a song one owner plays: the drummer under a fill or the band hit."""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const o={};ensureAudio();revDeal(6121,PACK_BY['philly']);stop();enterTrack();setPack('philly');S.tileSet=null;S.form='radio';const so=SONG_FORMS.radio,pk=curPack();if(pk)pk.map=null;SONG_FORMS.radio=[2,4,6,5,6];
+      const st=P=>P.map(b=>[b.vsm||0,b.big||0,b.held||0,+b.parts.includes('chank')].join('')).join(' ');VSMALL_OFF=LASTPEAK_OFF=true;o.off=[2,4,6].map(k=>st(blockPlan(k,0)));
+      VSMALL_OFF=LASTPEAK_OFF=false;o.verse=blockPlan(2,0).map(b=>[b.vsm,b.parts.includes('chank')]);o.hook=st(blockPlan(4,0));o.p1=blockPlan(6,0).map(b=>[b.big||0,b.held||0]);o.p2=blockPlan(6,1).map(b=>[b.big||0,b.held||0]);
+      o.vel=[contrastVel({vsm:1}),contrastVel({}),contrastVel({held:1}),contrastVel({big:1})];VSMALL_OFF=LASTPEAK_OFF=true;SONG_FORMS.radio=so;
+      const X=(i,m)=>({track:true,bar:i,bs:0,b:{i,parts:['drums','bass'],...m},on:()=>true});o.own=[pownOwner(X(3,{})),(POWN.key='',pownOwner(X(7,{tomFill:true}))),pownLive(X(3,{}))];o.hit=[pownBandHit(X(3,{})),pownBandHit(X(7,{})),pownBandHit(X(3,{tomFill:true}))];return o}""")
+    check(all('1' not in w[:3] for P in r['off'] for w in P.split()), f"off = the plan as before: {r['off']}")
+    check(all(v == 1 for v, g in r['verse']) and not any(g for v, g in r['verse'][:4]) and any(g for v, g in r['verse'][4:]), f"a small verse, the guitar joins halfway: {r['verse']}")
+    check('1' not in ''.join(w[:3] for w in r['hook'].split()), f"the hook is untouched: {r['hook']}")
+    check(all(p == [0, 1] for p in r['p1']) and all(p == [1, 0] for p in r['p2']), f"only the last PEAK is big: {r['p1'][0]} {r['p2'][0]}")
+    check(r['vel'][0] < r['vel'][2] < r['vel'][1] < r['vel'][3], f"verse < held peak < hook < last peak: {r['vel']}")
+    check(r['own'] == ['drums', 'drums', True] and r['hit'] == [True, False, False], f"one owner: {r['own']} {r['hit']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def bridge_tile_is_safe(b, url):
     """BRIDGE (Wim 2026-12-24: "Only if it kept safe"): in every scale all its chords are the scale's own, none is diminished and none
     of its rows starts at home; the tile that asks for it plays chords and bass on it, hook and strings rest, and every other tile keeps its chords."""

@@ -156,6 +156,7 @@ function stop() {
   VB = null;
   handReset();
   lfoReset();
+  contrastReset();
   KBED.cur = null; /* the keys bed (50l-keys-bed.js): the panic ended its voices, the next play bows a new one */
   if (S.keyLift) keyLift(false);
   S.landDrop = null;
@@ -1171,7 +1172,7 @@ function shapePatPass(p, x) {
     if (!LOCKPASS_OFF && LOCK_PULL[p]) L = lockPat(p, L, x);
     /* THE GLUE piece 2 (24b-talk.js): the band's shared pushes, from the talk map's push track */
     if (!PUSH_OFF && PUSH_PARTS.includes(p)) L = pushPat(p, L, x);
-  }
+  } else if (pownLive(x) && x.bar % 4 === 3 && p !== 'lead' && !pownMay(p, x) && mayAlterPat(p)) L = pownUsual(p, L); /* PHRASE ENDS in a song */
   /* ARRANGER BATCH: sibling + articulation transforms on the track path (walk
      mode and the display copies in rollNotes keep the dealt patterns) */
   const shaped = track ? arrPat(p, L, x) : L;
@@ -1200,6 +1201,7 @@ function shapeStepSetup(x) {
   /* SHOWTIME (50r-showtime.js): the band's big moves, and the wild piano and organ */
   if (x.bs === 0)
     try {
+      contrastBar(x); /* 30c-contrast.js */
       showBar(x);
       wildBar(x);
     } catch (e) {
@@ -1233,6 +1235,7 @@ function shapeStepPlay(x, rest) {
       }
   if (!rest)
     try {
+      contrastStep(x);
       showStep(x);
       wildStep(x); /* not x.on: at the end of 8 bars it sends the band home for the drummer's fill, and that is this player's moment */
     } catch (e) {
@@ -1835,8 +1838,8 @@ const PLAY = {
       const fh = x.f('hat'),
         fs = x.f('sn');
       if (e.oh && !(b && b.thin) && !dThin(kn('drums', 'ohat', 0), s, 11))
-        hat(t + fh + x.sw * 0.5 + x.jit(), true, hk * e.oh * (kname === '808' ? 0.8 : 1) * x.hv());
-      if (e.ch) hat(t + fh + x.sw + x.jit(), false, hk * e.ch * x.hv());
+        hat(t + fh + x.sw * 0.5 + x.jit(), true, hk * e.oh * vsmHat(b, 1) * (kname === '808' ? 0.8 : 1) * x.hv());
+      if (e.ch) hat(t + fh + x.sw + x.jit(), false, hk * e.ch * vsmHat(b) * x.hv());
       if (kname === '707' && e.ch && S.players.perc.dens > 0.5) tamb(t + x.sw + x.jit(), 0.5 * x.hv());
       if (!(b && (b.roll || b.thin || b.hatsOnly || hT))) {
         if (e.sn)

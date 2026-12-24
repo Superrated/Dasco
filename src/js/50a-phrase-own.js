@@ -25,7 +25,10 @@ let PICKUP_OLD = true;
 const POWN_PITCHED = [0.2, 0.4];
 const POWN = { key: '', own: null, card: false },
   POWN_USUAL = new WeakMap();
-const pownLive = x => !PHRASE_OWN_OLD && !x.track && !S.flForce;
+/* IN A SONG (roadmap phase 1, 2026-12-24): the same rule. A bar with a planned fill belongs to the drummer, a bar with the band hit to the whole band;
+   otherwise the groove's own pick. PSONG_OFF = the song as before */
+let PSONG_OFF = false;
+const pownLive = x => !PHRASE_OWN_OLD && !S.flForce && (!x.track || (!PSONG_OFF && !!x.b));
 function pownSeed() {
   const P = S.players;
   let h = 17;
@@ -69,12 +72,21 @@ function pownCands() {
   return [can, false];
 }
 /* who owns the end of this bar (bar 4 or 8 of the eight): 'drums' or a pitched part; null in any other bar */
+/* in a song the band hit lands once per block, at its fourth bar, and never on top of a fill */
+const pownBandHit = x => !!(x.track && x.b && x.b.i === 3 && SYN('hits') && !(x.b.tomFill || x.b.fill || x.b.roll));
 function pownOwner(x) {
   if (!pownLive(x) || x.bar % 4 !== 3) return null;
   /* decided once per bar (the first step that asks), from the groove's own numbers: the same on every pass */
   const seed = pownSeed(),
     key = x.bar + '|' + seed;
   if (POWN.key !== key) {
+    const b = x.track ? x.b : null;
+    if (b && (b.tomFill || b.fill || b.roll || b.eroll || b.strRun || pownBandHit(x))) {
+      POWN.key = key;
+      POWN.card = false;
+      POWN.own = 'drums';
+      return POWN.own;
+    }
     const [C, must] = pownCands(),
       e = x.bar % 8 === 7 ? 1 : 0,
       drums = !!(S.players.drums && S.players.drums.pat);

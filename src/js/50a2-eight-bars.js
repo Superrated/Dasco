@@ -50,7 +50,7 @@ const EB_PARTS = ['bass', 'keys', 'chank'],
   /* where a moved or added start likes to land, per part: [on the beat, on the "and", on the 16ths between] */
   EB_LAND = { bass: [1.5, 1.5, 1.2], keys: [3, 1, 1.5], chank: [2, 1, 2.5], lead: [1, 1.5, 1.2] },
   EB_CACHE = new WeakMap();
-const ebLive = x => !EIGHT_OLD && pownLive(x);
+const ebLive = x => !EIGHT_OLD && !x.track && pownLive(x);
 const ebOn = (p, e) =>
   !!e && (p === 'bass' ? !e.ghost && (e.tone != null || e.ap != null) : p === 'keys' ? !!e.stab : p === 'lead' ? e.c != null : !!e.k);
 /* may this start be moved or left out */

@@ -31,7 +31,7 @@ function showTarget(ci, m) {
 }
 /* the hook's first note in the next bar, if it comes within its first beat: [step, sounding pitch] */
 function showHook(x) {
-  if (!x.on('lead')) return null;
+  if (!x.on('lead', 1)) return null;
   const L = x.pat('lead');
   if (!L || !L.length) return null;
   for (let k = 0; k < 4; k++) {
@@ -56,7 +56,7 @@ const peakBar = x =>
   !['hush', 'gap8', 'eroll', 'bandStop', 'echoOut', 'halfTime', 'solo'].some(k => x.b[k]);
 const showPeak = x => (!SHOW_OFF || !!S.showForce) && peakBar(x);
 const showHere = (p, x) =>
-  !!(S.players[p] && S.players[p].pat) && !S.players[p].mute && smpPartOn(p) && !(x.b && x.b.mute && x.b.mute[p]);
+  !!(S.players[p] && S.players[p].pat) && smpPartOn(p) && !(x.b && x.b.mute && x.b.mute[p]);
 /* once a bar, after the old flourish has chosen: does a show move take this bar's end? */
 function showBar(x) {
   if (S.show && showAbs(x) >= S.show.end) S.show = null;
@@ -66,13 +66,15 @@ function showBar(x) {
     pos = x.track && b ? b.i : x.bar % 8,
     end = pos === 7,
     peak = showPeak(x),
-    here = p => (peak ? showHere(p, x) : x.on(p));
+    here = p => (peak ? showHere(p, x) : x.on(p, 1)); /* musical presence, not the mute switch: a mute may silence a part, never change another's notes */
   if (pos !== 7 && pos !== 3) return;
   if (!peak && b && (b.hush || b.gap8 || b.eroll || b.roll || b.strRun || b.bandStop || b.echoOut || b.halfTime || b.solo || b.sweep < 0.6)) return;
   let k = S.showForce && (S.showForce !== 'small') === end ? S.showForce : null;
   if (S.showForce && !k) return;
   if (!k) {
     if (!peak && showHash(x, 1) >= (end ? 0.5 : 0.35)) return;
+    /* in a song never two phrases in a row: at most once in 16 bars, and always before a PEAK */
+    if (x.track && !peak && S.showLast != null && x.bar > S.showLast && x.bar - S.showLast < 15) return;
     const L = [];
     if (showStr(x, here)) {
       if (end) {
@@ -113,6 +115,7 @@ function showBar(x) {
     sh.own.hstr = [12, 16];
   } else if (k === 'fall') sh.own.hstr = [10, 16];
   S.show = sh;
+  S.showLast = x.bar;
   S.flNow = null;
   S.flTurn = null;
   /* in the groove one player owns the phrase end (50a-phrase-own.js): here the drummer fills under the move, the rest play their usual bar */
@@ -134,10 +137,13 @@ const showOwns = (p, x) => {
     a = o ? showAbs(x) : 0;
   return !!o && a >= o[0] && a < o[1];
 };
+/* does the player hear this part (mute and solo) */
+const showAud = p => (S.solo ? S.solo === p : !S.players[p].mute);
 const showOn = x => !!S.show && showAbs(x) < S.show.end;
 /* a run is written at the height it sounds: the strings' own octave setting is taken out (a run an octave down is mud, not a flourish) */
-const showHs = (t, m, len, sl, v) => hsNote(t, m - voiceOct('hstr'), len, sl, v);
+const showHs = (t, m, len, sl, v) => showAud('hstr') && hsNote(t, m - voiceOct('hstr'), len, sl, v);
 function showNote(p, x, t, m, len, v) {
+  if (!showAud(p)) return;
   if (p === 'bass') bassNote(t + x.f('bass'), m, len, { len: 1, v, raw: 1 });
   else if (p === 'chank') chankHit(t, [m], 'n', false, 1.3 * v, len);
   else {
@@ -161,7 +167,7 @@ function showStep(x) {
         showHs(t, sh.T, d * 3.5, 0, 1);
         showHs(t, sh.T - 12, d * 3.5, 0, 0.85);
       }
-      if (sh.own.chank) chankHit(t, gtrVoicing(x.ci).map(m => gtrGuard(m, x.ci)), 'R', false, 1, d * 3);
+      if (sh.own.chank && showAud('chank')) chankHit(t, gtrVoicing(x.ci).map(m => gtrGuard(m, x.ci)), 'R', false, 1, d * 3);
       return;
     }
     const p = Object.keys(sh.own).find(q => a >= sh.own[q][0] && a < sh.own[q][1]);
@@ -219,7 +225,7 @@ function showStep(x) {
     }
     if (a === 12) {
       runLift(t, d * 3, showUp());
-      pullDown(t, x.ci);
+      if (showAud('hstr')) pullDown(t, x.ci);
       if (!NOTE_ONLY && x.on('lead') && SHOW_BRASS.has(hookTone()) && M.lastLead && !(S.pocket && S.pocket.hook[12])) brassFall(t, M.lastLead, M.lead);
     }
   }
@@ -249,7 +255,7 @@ function wildBar(x) {
   S.wildNow = null;
   if (!wildOn()) return;
   const peak = peakBar(x);
-  if (!x.on('keys') && !(peak && showHere('keys', x))) return;
+  if (!x.on('keys', 1) && !(peak && showHere('keys', x))) return;
   const crazy = S.wild === 'crazy',
     b = x.b,
     pos = x.track && b ? b.i : x.bar % 8,
@@ -301,7 +307,7 @@ const wildOwns = x => {
 };
 function wildStep(x) {
   const W = S.wildNow;
-  if (!W || W.bar !== x.bar) return;
+  if (!W || W.bar !== x.bar || !showAud('keys')) return;
   const t = x.t + (x.sw || 0) + x.f('keys'),
     d = x.d,
     bs = x.bs,

@@ -256,6 +256,7 @@ const SESSION_KEYS = [
   'chordsSet',
   'voxSilent',
   'show',
+  'showLast',
   'showForce',
   'wildNow',
   'wildForce',
