@@ -1,0 +1,6 @@
+Chat, 2026-12-24, blind, with a vocal, verse 8 + hook 8 bars, loudness matched. Two requests from chat-2026-12-24-boring.txt (1c/1e and 1f), built and tested.
+1. LIVE philly (seed 567249, FRESH LINE, middle note A5): the hook as dealt / the same an octave down with lower chords -> AS DEALT.
+   So the octave down is not a rule for the dealer. In 1c it won together with a new tune; the OCTAVE button stays for doing it by hand.
+2. ITALO (seed 9498897): percussion LATIN 808 CONGAS on every sixteenth / AGOGO TWO-TONE, 8 hits a bar -> LATIN, the busy one.
+   So "a bit too busy" is not the percussion by itself. Not tested: guitar, hook and trill calmer together.
+Measured while built: dealt ITALO grooves with two or more busy layers 21 -> 8 of 76, hook middle in LIVE D5 -> G#4, no extra rubs. Neither is in the app.
