@@ -13055,9 +13055,10 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 
 /* SAMPLE IT: the switches, the row under them and the tabs at a thumb's height where the phone has it */
 @media (min-height: 691px) {
-  #wknobs .srow2.sseg.onoff button,
-  #wknobs .srow2.digrow2.own button,
-  #wknobs:has(.srow2.onoff) .smptabs button {
+  /* .vlseg: the A / B switch of a groove with a verse pattern takes this room */
+  body:not(:has(.vlseg)) #wknobs .srow2.sseg.onoff button,
+  body:not(:has(.vlseg)) #wknobs .srow2.digrow2.own button,
+  body:not(:has(.vlseg)) #wknobs:has(.srow2.onoff) .smptabs button {
     min-height: 40px !important;
     height: 40px;
   }

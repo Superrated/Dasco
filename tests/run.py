@@ -5070,7 +5070,7 @@ async def perf_layer_accents(b, url):
     check(br[0]['off'] == 9 and br[3]['off'] == -5, 'brass: unaccented notes keep the human offsets')
     want = {'dxtrumpet': 'full', 'dxbrass': 'brass', 'fmsax': 'full', 'flute': 'full', 'hornens': 'brass',
             'warmbrass': 'brass', 'dxclav': 'line', 'supersaw': 'line', 'dxhammond': 'organ', 'garageorgan': 'organ'}
-    check(all(r['prof'].get(k) == v for k, v in want.items()) and len(r['prof']) == 27,  # 28 before synclead (LEAD_SKIP, never dealt) left the table
+    check(all(r['prof'].get(k) == v for k, v in want.items()) and len(r['prof']) == 28,  # synclead (LEAD_SKIP) left the table, WORN SAMPLER joined it (v2.169)
           f"profile table: {len(r['prof'])} entries {[(k,r['prof'].get(k),v) for k,v in want.items() if r['prof'].get(k)!=v]}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
