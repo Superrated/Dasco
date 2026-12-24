@@ -393,8 +393,10 @@ function ensureAudio() {
   M.tapeBump = BQ('peaking', 95, 0.9);
   M.tapeBump.gain.value = 0.5;
   M.tapeLP.frequency.value = 14000;
-  /* v0.238: the high-pass sweep for the block FILTER options */ M.glue
+  /* v0.238: the high-pass sweep for the block FILTER options */ M.tapeIn = G(1); /* room above full scale for the clean curve (setGrit) */
+  M.glue
     .connect(M.wow)
+    .connect(M.tapeIn)
     .connect(M.tapeSh)
     .connect(M.tapeBump)
     .connect(M.tapeLP)
@@ -1135,9 +1137,12 @@ function ensureAudio() {
       const x = i / 511.5 - 1;
       c[i] = Math.tanh(3 * x + 0.15 * x * x) / Math.tanh(3);
     }
-    sh.curve = c;
     M.warmWet = G(0.04);
-    M.musicBus.connect(h1).connect(l1).connect(G(2.2)).connect(sh).connect(h2).connect(M.warmWet).connect(M.master);
+    /* THE CLEAN MASTER: WARMTH is now the band's own 150-600 Hz, lifted without a shaper (the shaper bent whole chords at once) */
+    if (GRIT_OLD) {
+      sh.curve = c;
+      M.musicBus.connect(h1).connect(l1).connect(G(2.2)).connect(sh).connect(h2).connect(M.warmWet).connect(M.master);
+    } else M.musicBus.connect(h1).connect(l1).connect(G(2.6)).connect(M.warmWet).connect(M.master);
     const rin = G(1),
       rlp = BQ('lowpass', 3800, 0.6),
       rhp = BQ('highpass', 250, 0.6);
@@ -1506,16 +1511,33 @@ function setTempoNodes() {
     lppTimes(); /* v1.115: the hook's echo times follow its role */
   }
 }
+/* THE CLEAN MASTER (Wim 2026-12-24, blind with a vocal: everything clean beat the app, "is clean"). The tape stage bent every sample and was pushed so
+   hard that 12 % of the 2.5-8 kHz was distortion on a full groove, also at GRIT 0. Now everything under a knee passes straight, 4.5 dB lower (about -14 LUFS), so only
+   the highest peaks bend and the limiter behind it rests. GRIT above its middle brings the old curve and its push back in.
+   true: the tape stage as it was up to v2.161 */
+let GRIT_OLD = false;
+const tapeCurve = (x, g) => {
+  const dr = 1 + g * 0.85,
+    q = clamp(x, -1, 1),
+    old = Math.tanh(dr * q + 0.08 * g * q * q) / Math.tanh(dr);
+  if (GRIT_OLD) return old;
+  const k = clamp((g - 0.35) / 0.65, 0, 1),
+    kn = 0.8 - 0.6 * Math.max(0, g - 0.3),
+    y = Math.abs(x) * 0.88,
+    soft = Math.sign(x) * (y <= kn ? y : kn + (1 - kn) * Math.tanh((y - kn) / (1 - kn)));
+  return k * old + (1 - k) * soft;
+};
 function setGrit() {
   if (!M.tapeSh) return;
   const g = S.grit,
-    c = new Float32Array(1024),
-    dr = 1 + g * 0.85;
-  for (let i = 0; i < 1024; i++) {
-    const x = i / 511.5 - 1;
-    c[i] = Math.tanh(dr * x + 0.08 * g * x * x) / Math.tanh(dr);
-  }
-  M.tapeSh.curve = nightOn() && g < 0.005 ? null : c;
+    n = GRIT_OLD ? 1024 : 4096,
+    c = new Float32Array(n),
+    /* the curve covers twice full scale: a shaper cuts off flat whatever goes over its edge */
+    top = GRIT_OLD ? 1 : 2,
+    off = nightOn() && g < 0.005;
+  for (let i = 0; i < n; i++) c[i] = tapeCurve(((2 * i) / (n - 1) - 1) * top, g);
+  M.tapeSh.curve = off ? null : c;
+  M.tapeIn.gain.value = off ? 1 : 1 / top;
   M.tapeLP.frequency.setTargetAtTime(18500 - g * 5000, ctx.currentTime, 0.05);
   M.hiss.gain.setTargetAtTime(g * 0.006, ctx.currentTime, 0.1);
 }
@@ -1665,10 +1687,8 @@ const DRIFT = { chank: [0.11, 180], keys: [0.07, 260], lead: [0.09, 300], hstr: 
 /* v1.161 Wim's chord sound check ("tame, too clean, needs drive and body"): every chord sound gets its own warm drive and low-mid body.
    [drive, body dB at 230 Hz]. The pad stays as it was (great), 8-BIT STRINGS gets less crunch */
 const KEYS_CHAR = {};
-const gritOf = p =>
-  S.pgrit && S.pgrit[p] != null
-    ? S.pgrit[p]
-    : p === 'keys' && KEYS_CHAR[sndId('keys')]
+const gritDef = p =>
+  p === 'keys' && KEYS_CHAR[sndId('keys')]
       ? KEYS_CHAR[sndId('keys')][0] *
         0.45 /* v1.336/338 Wim: less drive on the chords (twice); v1.424 a tad less again (0.55 -> 0.45) */
       : p === 'lead' && LEAD_GRIT[sndId('lead')] != null
@@ -1676,6 +1696,9 @@ const gritOf = p =>
         : p === 'lead'
           ? 0.47
           : GRIT_DEF[p];
+const gritOf = p => (S.pgrit && S.pgrit[p] != null ? S.pgrit[p] : gritDef(p));
+/* straight up to 0.8, only what goes over it bends */
+const softTop = v => Math.sign(v) * (Math.abs(v) <= 0.8 ? Math.abs(v) : 0.8 + 0.2 * Math.tanh((Math.abs(v) - 0.8) / 0.2));
 function keysBodySet() {
   if (!M.keysBody) return;
   const c = KEYS_CHAR[sndId('keys')];
@@ -1699,6 +1722,10 @@ function setDrive(p) {
     c[i] = Math.tanh(k * y) / Math.tanh(k);
   }
   const clean = nightClean(p); /* DARK HOUSE, dirt at zero: straight through, at the shaper's own small-signal level */
+  /* THE CLEAN MASTER: a channel is clean as it comes (this shaper bends whole chords at once); turning GRIT up past where the sound puts it brings the drive in */
+  const own = S.pgrit && S.pgrit[p] != null ? S.pgrit[p] - gritDef(p) : 0,
+    d = GRIT_OLD ? 1 : clamp(own / 0.25, 0, 1);
+  if (d < 1) for (let i = 0; i < 2048; i++) c[i] = d * c[i] + (1 - d) * (k / Math.tanh(k)) * softTop(i / 1023.5 - 1);
   M.drv[p].curve = clean ? null : c;
   M.drvOut[p].gain.value = clean ? 2.6 : 2 / (1 + g * 0.4);
   if (p === 'bass') nightBus();

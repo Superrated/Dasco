@@ -11,9 +11,9 @@ const EXP_LEVELS = [
   ['soft', 'SOFT', -16, 'Quiet, with room on top. For a singer or a mastering engineer.']
 ];
 const EXP_CEIL = Math.pow(10, -1 / 20);
-let EXP_LEVEL = 'club';
+let EXP_LEVEL = 'stream'; /* 2026-12-24: the clean master; CLUB squeezes 5 dB out of the peaks, so it is a choice, not the start */
 try {
-  EXP_LEVEL = localStorage.getItem('dd_explevel') || 'club';
+  EXP_LEVEL = localStorage.getItem('dd_explevel') || 'stream';
 } catch (e) {
   quiet(e);
 }

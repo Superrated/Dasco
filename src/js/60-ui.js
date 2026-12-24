@@ -700,9 +700,9 @@ const MST_SLIDERS = [
    lab: NEW YORK, WARMTH, ROOM and TAPE BUMP. Those sliders belong to the phone, so a preset keeps its own values in the song (S.mst.lab, mixLabNow
    in 70-sheets.js): it never changes another groove. */
 const MST_PRE = [
-  ['WARM', { loud: 0.39, bass: 0.6, air: 0.05, width: 0.45, tape: 0.3, lab: { ny: 0.3, warm: 0.38, room: 0.9, tape: 2.5 } }],
-  ['LOUD', { loud: 0.72, bass: 0.5, air: 0.54, width: 0.5, tape: 0.35, lab: { ny: 0.5, warm: 0.2, room: 0.9, tape: 1.5 } }],
-  ['OPEN', { loud: 0.55, bass: 0.46, air: 0.66, width: 0.85, tape: 0.2, lab: { ny: 0.25, warm: 0.08, room: 1.6, tape: 1 } }]
+  ['WARM', { loud: 0.39, bass: 0.6, air: 0.05, width: 0.45, tape: 0.3, lab: { ny: 0.2, warm: 0.34, room: 0.9, tape: 2.5 } }],
+  ['LOUD', { loud: 0.8, bass: 0.5, air: 0.54, width: 0.5, tape: 0.35, lab: { ny: 0.35, warm: 0.2, room: 0.9, tape: 1.5 } }],
+  ['OPEN', { loud: 0.55, bass: 0.46, air: 0.66, width: 0.85, tape: 0.2, lab: { ny: 0.1, warm: 0.08, room: 1.6, tape: 1 } }]
 ];
 const mstPreOn = P =>
   Object.entries(P).every(([k, v]) =>

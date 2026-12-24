@@ -2501,7 +2501,7 @@ async def fast_export_matches_real_time(b, url):
     check(set(f) == set(s) and all(abs(f[k]['secs'] - s[k]['secs']) < .05 for k in f), f"stems differ: {list(f)} vs {list(s)}")
     off = {k: (f[k]['rms'], s[k]['rms']) for k in f if s[k]['rms'] > -60 and abs(f[k]['rms'] - s[k]['rms']) > 3}
     check(not off, f"stem levels differ more than 3 dB (fast, real time): {off}")
-    check(f['mix']['peak'] < .999 and -16 < f['mix']['rms'] < -7, f"mix level: peak {f['mix']['peak']} rms {f['mix']['rms']}")
+    check(f['mix']['peak'] < .999 and -19 < f['mix']['rms'] < -8, f"mix level: peak {f['mix']['peak']} rms {f['mix']['rms']}")
     check(all(f[k]['rms'] > -55 for k in ('drums', 'bass', 'chords', 'hook')), f"a main part is silent: { {k: f[k]['rms'] for k in f} }")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 

@@ -193,6 +193,7 @@ function drumWaySide(v) {
   regen('drums');
 }
 function tnResetAB() {
+  GRIT_OLD = false; /* the clean master (40-audio.js); warmth and drives follow at the next engine start */
   DEALMEM_OFF = false;
   KSUB_OLD = BWGT_OLD = false; /* SOUND TEN 1 + 2 (40-audio.js): the kick's sub and the bass's weight; on since 2026-12-23 */
   lowApply();

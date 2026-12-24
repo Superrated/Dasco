@@ -2013,7 +2013,8 @@ function latSeg() {
    the dev MIX LAB sheet that used to tune them here was deleted in the 2026-12-15 dev cleanup ---------- */
 const MIXLAB = [
   /* v1.178 defaults = Wim's MIX LAB values (v1.179: NEW YORK and TAPE BUMP a bit lower, tuned on cheap earbuds) */
-  ['ny', 'NEW YORK', 0.3, 0.8, v => (v * 100).toFixed(0) + '%'],
+  /* NEW YORK a hint (Wim 2026-12-24, was 0.3): a hard-squashed copy of the band is grit, the slider brings more in; under 0.15 nobody hears it */
+  ['ny', 'NEW YORK', 0.2, 0.8, v => (v * 100).toFixed(0) + '%'],
   ['warm', 'WARMTH', 0.2, 0.4, v => (v * 100).toFixed(0) + '%'],
   ['room', 'ROOM', 1.03, 2, v => ((v / 2) * 100).toFixed(0) + '%'] /* v1.818 shown as how far up (it said 103%) */,
   ['tape', 'TAPE BUMP', 1.5, 4, v => v.toFixed(1) + ' dB']
