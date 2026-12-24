@@ -9568,7 +9568,7 @@ async def stage3_top_pattern_floors_and_register(b, url):
     chords all sound a different chord than the bar's slot, and the old model flagged those
     notes as phantom rubs."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();const o={tries:0};WALKORD_OLD=true;/* the seed's groove as dealt before the chords moved ahead of the bass (2026-12-23); on the new order it lands on a groove where 2 of 20 arp starts sit on a string note's tail: open point in docs/handoff-next-chat.md */
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={tries:0};SHOW_OFF=true;/* the band's runs at bar 8 (50r-showtime.js) are no answer notes */WALKORD_OLD=true;/* the seed's groove as dealt before the chords moved ahead of the bass (2026-12-23); on the new order it lands on a groove where 2 of 20 arp starts sit on a string note's tail: open point in docs/handoff-next-chat.md */
       let __sd=1357911;const __keepR=Math.random;Math.random=()=>(__sd=(__sd*16807)%2147483647)/2147483647;
       const __seen=S.dealSeen;S.dealSeen={};
       const __tips=[bandTip,sgtHint,theoryBite];bandTip=sgtHint=theoryBite=()=>'';
