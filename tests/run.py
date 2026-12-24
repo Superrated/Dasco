@@ -7671,6 +7671,7 @@ async def chord_keypad(b, url):
 # rig), optionally override a flag / set mutes after tnApply, capture MT note events over
 # a devloop and return them as [keptStep, pitch] pairs inside the 8-bar loop window.
 WR_FLOW_JS = '''async (a) => { ensureAudio();
+  SHOW_OFF = true; /* these tests judge the written notes: the band's relay (50r-showtime.js) stays out */
   if (!window.TN) TN = { i: 0, side: 0, lineIx: 0, cur: null, say: '' };
   /* perf-line and hooktrue-arch were TODAY items until the retired queue was deleted
      (2026-12-16); their item data lives here as deal vehicles, and the hook pin their
@@ -7880,7 +7881,7 @@ async def wrongness_hooktrue_arch(b, url):
               [120, 70], [122, 65]]
     pg = await page(b, url)
     # the listening sheet replays its older items on the old OVER CHORDS modes; the golden is the hook as the app ships it (2026-12-23)
-    new = await pg.evaluate(WR_FLOW_JS, {'id': 'hooktrue-arch', 'side': 0, 'parts': ['lead'], 'set': "RIDES_OLD=false;SHOW_OFF=true;dropCache('lead')"})
+    new = await pg.evaluate(WR_FLOW_JS, {'id': 'hooktrue-arch', 'side': 0, 'parts': ['lead'], 'set': "RIDES_OLD=false;dropCache('lead')"})
     check(new['__hookN'] == 'ARCH MOTIF', f"item pins ARCH MOTIF: {new['__hookN']}")
     check(new['lead'] == golden, f"played hook == the scored golden: {new['lead']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
