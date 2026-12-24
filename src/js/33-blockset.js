@@ -16,13 +16,15 @@ const BS_PARTS = [
 /* v1.1 the ten groups sit behind four doors */
 /* EDIT TILE in four tabs (2026-12-23; six before, SOLO and REPEAT each had one for a single page): who plays, how it sounds, how it comes and goes,
    and the rest. The pages and their names; PACK MOVES only stands there when the pack does something on this tile. */
+/* v2.141 QUICK in front (Wim, 2026-12-24: "EDIT TILE with four big buttons: Yes"): LESS, MORE, BREAK, SURPRISE; the rest one tap further */
 const BS_DOORS = [
-  ['who', 'WHO PLAYS', ['main', 'solo', 'hook', 'vox']],
+  ['quick', 'QUICK', ['quick']],
+  ['who', 'WHO', ['main', 'solo', 'hook', 'vox']],
   ['snd', 'SOUND', ['filt', 'fx', 'bass', 'drums']],
   ['io', 'IN + OUT', ['build', 'end', 'trans']],
   ['rep', 'EXTRAS', ['rep', 'key', 'party', 'moves']]
 ];
-const BS_PAGE = { main: 'PARTS', solo: '★ SOLO', moves: 'PACK MOVES', party: 'CLAPS' };
+const BS_PAGE = { quick: 'QUICK', main: 'PARTS', solo: '★ SOLO', moves: 'PACK MOVES', party: 'CLAPS' };
 const BS_GROUPS = [
   [
     'key',
@@ -732,6 +734,7 @@ function blkPanel() {
 function tileSheet() {
   ensureAudio();
   S.tileEd = true;
+  S.tileTab = 'quick';
   S.loopBlk = true; /* v1.627 tile loops while editing */
   sheet(b => {
     const w = el('div');
@@ -1065,6 +1068,108 @@ function bsMovePic(id) {
   else all(20, GOLD);
   return '<svg viewBox="0 0 80 32" preserveAspectRatio="none" aria-hidden="true">' + s + '</svg>';
 }
+/* ---------- QUICK: a tile in one tap ----------
+   Each button writes the same settings the other pages show, so nothing is hidden and RESET takes it all back.
+   LESS takes the next part out, MORE brings one in (the parts LESS took first), BREAK clears the floor and builds back, SURPRISE
+   tries one trick at a time. */
+const TQ_LESS = ['perc', 'chank', 'hstr', 'lead', 'keys', 'bass', 'drums'],
+  TQ_MORE = ['bass', 'drums', 'perc', 'keys', 'chank', 'lead', 'hstr'],
+  TQ_BREAK = { drums: 'nokick', bass: 'off', end: 'riser' },
+  TQ_TRICKS = [
+    ['end', 'gap'],
+    ['end', 'tom'],
+    ['end', 'crash4'],
+    ['end', 'rev'],
+    ['build', 'stripDown'],
+    ['build', 'snareBuild'],
+    ['drums', 'half'],
+    ['drums', 'ride'],
+    ['filt', 'up'],
+    ['filt', 'wobble'],
+    ['bass', 'late'],
+    ['hook', 'oct'],
+    ['hook', 'alt'],
+    ['party', 'clap'],
+    ['trans', 'echo'],
+    ['solo', 'bass'],
+    ['solo', 'chank'],
+    ['solo', 'drums']
+  ];
+const tqHas = p => !(S.players[p] && S.players[p].mute),
+  tqOn = (k, X, p) => tqHas(p) && ((X.mute || {})[p] || (blkDefOn(k, p) ? 'on' : 'off')) !== 'off',
+  tqBroken = X => Object.keys(TQ_BREAK).every(g => X[g] === TQ_BREAK[g]);
+function tqNext(k, X, up) {
+  if (up) return TQ_MORE.find(p => tqHas(p) && !tqOn(k, X, p)) || null;
+  const on = TQ_LESS.filter(p => tqOn(k, X, p));
+  return on.length > 1 ? on[0] : null;
+}
+/* the trick SURPRISE put on this tile, if it is still there */
+const tqTrick = (pos, X) => {
+  const t = tqNext.t;
+  return t && t.key === tileKey(pos) && X[t.g] === t.v ? t : null;
+};
+function tqSet(Y, k, p, on) {
+  Y.mute = Y.mute || {};
+  if (blkDefOn(k, p) === on) delete Y.mute[p];
+  else Y.mute[p] = on ? 'on' : 'off';
+}
+function tileQuick(box, edit, k, pos, X) {
+  const dn = tqNext(k, X, false),
+    up = tqNext(k, X, true),
+    br = tqBroken(X),
+    tr = tqTrick(pos, X),
+    opts = el('div', 'bsopts bs2 bsquick'),
+    nm = p => TILE_W[p].toLowerCase(),
+    card = (l, say, pic, fn, on) => {
+      const x = btn('', fn || (() => {}));
+      x.classList.add('bscard');
+      if (on) x.classList.add('on');
+      if (!fn) x.disabled = true;
+      const s = el('span', 'bspic');
+      s.innerHTML = pic;
+      x.append(s, el('b', 'bsname', l), el('small', 'bssay', say));
+      opts.append(x);
+    };
+  card('LESS', dn ? 'takes the ' + nm(dn) + ' out' : 'only one part left', bsPic('drums', 'thin'), dn && (() => edit(Y => tqSet(Y, k, dn, false))));
+  card('MORE', up ? 'brings the ' + nm(up) + ' in' : 'everybody plays', bsPartPic(up || 'hstr', 'on'), up && (() => edit(Y => tqSet(Y, k, up, true))));
+  card(
+    'BREAK',
+    br ? 'on: tap to undo' : 'no kick, no bass, then a rise',
+    bsPic('build', 'stripDown'),
+    () =>
+      edit(Y =>
+        Object.entries(TQ_BREAK).forEach(([g, v]) => {
+          if (br) delete Y[g];
+          else Y[g] = v;
+        })
+      ),
+    br
+  );
+  const lab = t => (t.g === 'solo' ? TILE_W[t.v].toLowerCase() + ' solo' : (BS_GROUPS.find(q => q[0] === t.g)[2].find(o => o[0] === t.v) || ['', ''])[1].toLowerCase());
+  card(
+    'SURPRISE',
+    tr ? 'now: ' + lab(tr) : 'one trick, another every tap',
+    tr && tr.g !== 'solo' ? bsPic(tr.g, tr.v) : bsPic('build', 'chime'),
+    () =>
+      edit(Y => {
+        if (tr) {
+          if (tr.was === undefined) delete Y[tr.g];
+          else Y[tr.g] = tr.was;
+        }
+        const L = TQ_TRICKS.filter(
+            ([g, v]) =>
+              !(tr && tr.g === g && tr.v === v) &&
+              (g === 'solo' ? tqOn(k, Y, v) : g === 'hook' ? tqOn(k, Y, 'lead') : g === 'drums' ? tqOn(k, Y, 'drums') : g === 'bass' ? tqOn(k, Y, 'bass') : 1) &&
+              !(br && TQ_BREAK[g])
+          ),
+          [g, v] = L[Math.floor(Math.random() * L.length)];
+        tqNext.t = { key: tileKey(pos), g, v, was: Y[g] };
+        Y[g] = v;
+      }),
+    !!tr
+  );
+  box.append(opts);
+}
 function tileEditor(box) {
   box.textContent = '';
   const { r, j, pos, k } = tileSel(),
@@ -1073,7 +1178,7 @@ function tileEditor(box) {
   const X = blkSetAt(pos),
     T = tileAt(pos),
     hasMoves = tileMoves(pos).length > 0,
-    g = !hasMoves && S.tileTab === 'moves' ? 'main' : S.tileTab || 'main',
+    g = !hasMoves && S.tileTab === 'moves' ? 'quick' : S.tileTab || 'quick',
     name = S.selName || B.name,
     plural = name.replace(/S$/, '') + 'S';
   const edit = fn => {
@@ -1123,7 +1228,9 @@ function tileEditor(box) {
   }
   /* the tabs: MAIN (parts + pack) and the other settings */
   const chg = id =>
-    id === 'main'
+    id === 'quick'
+      ? false
+      : id === 'main'
       ? Object.keys(X.mute || {}).length
       : id === 'moves'
         ? Object.keys(T.mv || {}).length + Object.keys(T.sw || {}).length
@@ -1165,7 +1272,8 @@ function tileEditor(box) {
     sub.style.gridTemplateColumns = 'repeat(' + D[2].length + ',minmax(0,1fr))';
     box.append(sub);
   }
-  if (g === 'main') {
+  if (g === 'quick') tileQuick(box, edit, k, pos, X);
+  else if (g === 'main') {
     /* PARTS: each card draws the part's 8 bars. Tap cycles ON → OFF → THIN (every other bar) */
     box.append(el('p', 'bslab', 'TAP A PART: ON → OFF → EVERY OTHER BAR'));
     const opts = el('div', 'bsopts bs3'),

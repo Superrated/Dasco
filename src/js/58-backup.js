@@ -1955,8 +1955,9 @@ function exportDone(zip, name, mix, lv, mixName) {
         },
         'gold'
       ),
+      mp3Row(mix.blob, (mixName || name).replace(/(-mix)?\.(wav|zip)$/, '') + '.mp3', share, t => (msg.textContent = t)),
       btn('SHARE ZIP', () => share(zip, name)),
-      btn('SHARE JUST THE MIX', () => share(mix.blob, mixName || name.replace('.zip', '.wav'))),
+      btn('SHARE JUST THE MIX (WAV)', () => share(mix.blob, mixName || name.replace('.zip', '.wav'))),
       row(btn('CLOSE', closeSheet))
     );
   });

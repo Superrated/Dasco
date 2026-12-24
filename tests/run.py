@@ -278,7 +278,7 @@ async def dark_house_from_the_bubble(b, url):
     guitar is out in HOUSE until you pick a card; the dark steps deal their own cards, which play; everything fits 360x702 and 360x640."""
     pg = await page(b, url)
     await pg.set_viewport_size({'width': 360, 'height': 702})
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};ensureAudio();newLoop();S.mode='walk';goStep(0);refresh();
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};HOUSE_GTR=0;ensureAudio();newLoop();S.mode='walk';goStep(0);refresh();
       const until=async f=>{for(let k=0;k<60&&!f();k++)await w(100);return !!f()},H=()=>[...document.querySelectorAll('#wcards .wcard.sty')].find(x=>x.innerText.toUpperCase().includes('HOUSE')),
         btn=()=>[...document.querySelectorAll('#wsay .wbtns button')].map(x=>x.innerText);
       H().click();await until(()=>S.playing);o.first=[S.world,S.dark,btn().join(),S.players.chank.mute];
@@ -3318,6 +3318,39 @@ async def string_stabs_use_the_strings_channel(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def tile_quick_buttons(b, url):
+    """v2.141 EDIT TILE opens on four big buttons: LESS and MORE take a part out and bring it back, BREAK goes on and off,
+    SURPRISE leaves exactly one trick, a second tap swaps it, and RESET leaves nothing behind."""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();enterTrack();
+      S.songView='arr';songTabsUI();refresh();S.selAt=songRuns().find(q=>q.k===4).at;tileSheet();await w(100);
+      const B=t=>[...document.querySelectorAll('#tileEd button')].find(x=>x.innerText.trim().startsWith(t)),X=()=>JSON.parse(JSON.stringify(tileAt(tileSel().pos)||{})),keys=()=>{const x=X();return Object.keys(x).filter(k=>k!=='mute'||Object.keys(x.mute).length).sort().join()};
+      o.n=document.querySelectorAll('.bsquick button').length;o.fit=document.querySelector('#box')?[document.querySelector('#tileEd').getBoundingClientRect().bottom<=innerHeight+1]:0;
+      B('LESS').click();B('LESS').click();o.less=X().mute;B('MORE').click();B('MORE').click();o.more=keys();
+      B('BREAK').click();o.brk=keys();B('BREAK').click();o.brk2=keys();
+      o.sur=[];for(let k=0;k<12;k++){B('SURPRISE').click();const x=X();o.sur.push(Object.keys(x).filter(q=>q!=='mute').map(q=>q+x[q]).join())}
+      B('RESET').click();o.end=keys();closeSheet();stop();return o}""")
+    check(r['n'] == 4 and r['fit'], f"four buttons that fit: {r}")
+    check(len(r['less']) == 2 and r['more'] == '', f"LESS then MORE: {r}")
+    check(r['brk'] == 'bass,drums,end' and r['brk2'] == '', f"BREAK: {r}")
+    check(all(x and ',' not in x for x in r['sur']) and all(a != b for a, b in zip(r['sur'], r['sur'][1:])), f"one trick at a time: {r['sur']}")
+    check(r['end'] == '', f"RESET: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def mp3_next_to_the_wav(b, url):
+    """v2.141: the mix as an MP3, 320 kbps, 48 kHz, with a title; it decodes to the same length and level."""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{ensureAudio();const n=48000*3,b=new ArrayBuffer(44+n*6),v=new DataView(b),s=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt()));
+      s(0,'RIFF');v.setUint32(4,36+n*6,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,48000,true);v.setUint32(28,288000,true);v.setUint16(32,6,true);v.setUint16(34,24,true);s(36,'data');v.setUint32(40,n*6,true);
+      for(let i=0;i<n;i++)for(let c=0;c<2;c++){const x=Math.round(Math.sin(i*(c?.03:.05))*.5*8388607),o=44+i*6+c*3;v.setInt8(o+2,x>>16);v.setUint8(o+1,x>>8&255);v.setUint8(o,x&255)}
+      const m=await mp3Of(new Blob([b]),null,'Test'),u=new Uint8Array(await m.arrayBuffer());let i=10+u[9]+(u[8]<<7);const kb=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320][u[i+2]>>4],d=await ctx.decodeAudioData(u.buffer.slice(0));
+      let e=0;const L=d.getChannelData(0);for(let k=24000;k<72000;k++)e+=L[k]*L[k];return {id:String.fromCharCode(...u.slice(0,3)),sync:u[i]===255&&(u[i+1]&224)===224,kb,len:d.duration,rms:Math.sqrt(e/48000)}}""")
+    check(r['id'] == 'ID3' and r['sync'] and r['kb'] == 320, f"tagged, 320 kbps: {r}")
+    check(2.9 < r['len'] < 3.2 and abs(r['rms'] - 0.354) < 0.01, f"same length and level: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def exported_song_ends_once(b, url):
     """An exported song ends where it ends: no first bars of the intro after the last one, and a fade-out
     that is still heard in its last quarter (it was silent for 14 s, and then the intro came back at full level)."""
@@ -3867,10 +3900,10 @@ async def song_master_finish(b, url):
         [...document.querySelectorAll('button')].filter(x=>/^LENGTH:/.test(x.textContent)).length];
       S.songView='arr';songTabsUI();refresh();tileSheet();await w(300);
       const seen=[];
-      for(let n=0;n<16;n++){seen.push(S.tileTab||'main');
+      for(let n=0;n<17;n++){seen.push(S.tileTab||'quick');
         const nx=[...document.querySelectorAll('#tileEd button')].find(x=>x.textContent.startsWith('NEXT:'));
         if(!nx)break;nx.click();await w(50)}
-      o.walk=seen;o.doors=tileMoves(tileSel().pos).length?15:14;
+      o.walk=seen;o.doors=tileMoves(tileSel().pos).length?16:15;
       o.done=[...document.querySelectorAll('#tileEd button')].find(x=>x.textContent==='DONE').className;
       closeSheet();stop();return o}''')
     check(r['sliders'] == 'loud,pump,bass,air,width,tape,vint' and r['presets'] == 'undefined', f"master sliders, no presets: {r}")
@@ -3881,7 +3914,7 @@ async def song_master_finish(b, url):
     check(r['hm2'][0] == 1 and r['hm2'][1] != r['hm'][2], f"label advances: {r['hm2']}")
     check(r['hmStop'] is False, 'reselect stops the check')
     check(r['len'] == [8, 0], f"length rows, no duplicate: {r['len']}")
-    check(len(set(r['walk'][:r['doors']])) == r['doors'] and r['walk'][r['doors']] == 'main', f"NEXT walks every page (PACK MOVES only where the pack does something): {r['walk']}")
+    check(len(set(r['walk'][:r['doors']])) == r['doors'] and r['walk'][r['doors']] == 'quick', f"NEXT walks every page (PACK MOVES only where the pack does something): {r['walk']}")
     check(r['done'] == 'gold', 'DONE is the gold primary')
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -4148,7 +4181,7 @@ async def every_hook_card_copies_whole(b, url):
 
 @test
 async def tile_editor_texts_fit(b, url):
-    """v2.091: EDIT TILE has four tabs and no text on any page is cut off, on a fresh and on a changed tile, on a short phone too."""
+    """v2.091: EDIT TILE has five tabs and no text on any page is cut off, on a fresh and on a changed tile, on a short phone too."""
     for h in (640, 702):
         pg = await page(b, url)
         await pg.set_viewport_size({'width': 360, 'height': h})
@@ -4163,7 +4196,7 @@ async def tile_editor_texts_fit(b, url):
             for(const g of pages){S.tileTab=g;tileEditor(box());await w(30);scan(chg+' '+g)}}
           const o={tabs:box().querySelectorAll('.bsdoors button').length,cut,foot:box().querySelectorAll('.bsfoot button').length};
           closeSheet();stop();return o}''')
-        check(r['tabs'] == 4, f"four tabs: {r['tabs']}")
+        check(r['tabs'] == 5, f"five tabs, QUICK first: {r['tabs']}")
         check(r['foot'] == 4, f"the changed tile shows all four foot buttons: {r['foot']}")
         check(not r['cut'], f"cut texts at {h}: {r['cut'][:6]}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -6589,7 +6622,7 @@ async def phone_test_first_start(b, url):
 
 @test
 async def cards_short_and_all_steps_in_view(b, url):
-    """v2.081 (Wim 2026-12-23): all eleven steps side by side, only the current one named and its name whole; a dealt card says
+    """v2.081 (Wim 2026-12-23): all eleven steps side by side, each with its name (Wim 2026-12-24), no name over another; a dealt card says
     what it is and its sound in at most two lines, never the old asides; the full text stays on the card (picks match on it)."""
     for W, H in ((360, 702), (360, 640), (412, 840)):
         pg = await page(b, url, W, H)
@@ -6597,7 +6630,7 @@ async def cards_short_and_all_steps_in_view(b, url):
           ensureAudio();revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';S.wTweak=false;refresh();
           for(const p of WALK){goStep(WALK.indexOf(p));await w(60);const st=[...document.querySelectorAll('#wsteps button')];
             const n=st.filter(x=>getComputedStyle(x.querySelector('.wslab')).display!=='none'),l=n[0]&&n[0].querySelector('.wslab');
-            if(st.length!==11||st.some(x=>R(x).left<0||R(x).right>innerWidth)||n.length!==1||R(l).left<0||R(l).right>innerWidth||getComputedStyle(n[0]).overflow!=='visible')o.steps.push(p)}
+            if(st.length!==11||st.some(x=>R(x).left<0||R(x).right>innerWidth)||n.length!==11||st.some((x,i)=>i&&R(x.querySelector('.wslab')).left<R(st[i-1].querySelector('.wslab')).right-1)||R(l).left<0||R(l).right>innerWidth||getComputedStyle(n[0]).overflow!=='visible')o.steps.push(p)}
           for(let k=0;k<6;k++)for(const p of ['drums','bass','keys','chank','perc','lead','hstr']){S.walk.cards[p]=dealPass(p);goStep(WALK.indexOf(p));refreshWalk();
             document.querySelectorAll('#wcards .dealt small').forEach(x=>{if(!x.textContent.trim()||x.scrollHeight>x.clientHeight+2||/tap again|grammar|undefined/.test(x.textContent))o.text.push(p+': '+x.textContent)});
             o.sub+=S.walk.cards[p].filter(c=>c.sub).length}
@@ -9548,7 +9581,7 @@ async def fixbatch_roundtrip_sound_knobs_tiles(b, url):
       const kB=BLOCKS.findIndex(x=>x.id==='grvB');
       const t=[...document.querySelectorAll('#blocks .blk')].find(x=>+x.dataset.k===kB);
       o.say=t?t.querySelector('.blksay').textContent:null;
-      o.letters=t?[...t.querySelectorAll('.bp i')].map(i=>i.textContent):[];
+      o.letters=t?t.querySelector('.blkwho').textContent:'';
       return o}''')
     check(r['deal'], f"the pair deal failed on the seeded groove: {r}")
     check(r['snd'] == 'slap' and r['lpf'] == 4800, f"the round trip lost the sound or the knob: {r}")
@@ -9557,7 +9590,7 @@ async def fixbatch_roundtrip_sound_knobs_tiles(b, url):
           f"the round trip lost a layer's sound: B {r['bSndAfter']} A {r['aSndAfter']} (was {r['aSndBefore']})")
     check(r['say'] and ('hook plays' in r['say'] or 'hook + strings' in r['say']),
           f"the VERSE B tile does not name its hook: {r['say']}")
-    check('H' in r['letters'] and 'A' in r['letters'], f"the VERSE B tile's part letters miss the pair: {r['letters']}")
+    check(('HOOK' in r['letters'] and 'ANSWER' in r['letters']) != r['letters'].startswith('ALL BUT') or r['letters'] == 'FULL BAND', f"the VERSE B tile's words miss the pair: {r['letters']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

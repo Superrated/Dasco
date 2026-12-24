@@ -220,12 +220,8 @@ function songTilesBuild() {
     b.dataset.at = r.at;
     b.dataset.n = r.n;
     b.style.setProperty('--hue', BLK_HUE[B.id] || '#8d8791');
-    const parts = el('span', 'bp bpl');
-    tileParts(r.k).forEach(([q, l]) => {
-      const i = el('i', '', l);
-      i.style.background = q === 'smp' ? '#f3e6d0' : q === 'vox' ? COL.vox : COL[q];
-      parts.append(i);
-    });
+    /* words instead of letters (Wim, 2026-12-24): who plays, or who is missing when nearly everybody does */
+    const parts = el('span', 'blkwho', tileWho(r.k));
     /* v1.737 one plain line in the tile's empty middle, from the same plan the skyline draws */
     const P = tilePlanAt(r.k, r.at);
     let say = '';
@@ -347,6 +343,19 @@ function tileParts(k) {
             ? any(b => b.vox) && S.vox.some(v => v.buf)
             : core.includes(q)
   );
+}
+/* the parts of a tile in words: DRUMS · BASS, or ALL BUT HOOK, or FULL BAND */
+const TILE_W = { drums: 'DRUMS', perc: 'PERC', bass: 'BASS', chank: 'GUITAR', keys: 'CHORDS', lead: 'HOOK', hstr: 'ANSWER', smp: 'SAMPLE', vox: 'VOCALS' };
+function tileWho(k) {
+  const P = tileParts(k).map(q => q[0]),
+    all = TILE_L.map(q => q[0]).filter(
+      q => (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : !(S.players[q] && S.players[q].mute)) || P.includes(q)
+    ),
+    out = all.filter(q => !P.includes(q)),
+    say = L => L.map(q => TILE_W[q]).join(' · ');
+  if (!P.length) return 'SILENCE';
+  if (!out.length) return 'FULL BAND';
+  return out.length <= 2 && P.length > 3 ? 'ALL BUT ' + say(out) : say(P);
 }
 /* v1.1 the name a block has on its tile (CHORDS IN, BREAK...), for the block playing or selected */
 function tileNameOf(k) {

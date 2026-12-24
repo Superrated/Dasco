@@ -12402,3 +12402,61 @@ body:has(#walk[data-mine]) #toast { top: calc(env(safe-area-inset-top, 0px) + 14
 .sndbank button.free {
   visibility: hidden;
 }
+
+/* v2.141 every step has its name under its drawing (it was only the current one) */
+#wsteps .wstep .wslab,
+#wsteps .wstep.on .wslab,
+#wsteps .wstep.on:first-child .wslab,
+#wsteps .wstep.on:last-child .wslab {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  font-size: clamp(9.5px, 2.72vw, 12px);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--dim, #cbbfb0);
+}
+#wsteps .wstep.on .wslab {
+  color: var(--gold);
+  font-weight: 700;
+}
+/* song tiles: who plays, in words */
+#blocks .blk .blkwho {
+  display: block;
+  font-size: 12px;
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-align: left;
+  color: var(--ink);
+  white-space: normal;
+}
+/* EDIT TILE, first page: four big buttons */
+#tileEd .bsdoors {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
+#tileEd .bsopts.bsquick {
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+}
+#tileEd .bsquick .bscard {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+#tileEd .bsquick .bscard .bsname {
+  font-size: 20px;
+  white-space: nowrap;
+}
+#tileEd .bsquick .bscard .bssay {
+  font-size: 14px !important;
+}
+#wsteps button.wstep.done:not(.on) {
+  background-position: center bottom 12px;
+}
+.mp3row {
+  gap: 8px;
+}

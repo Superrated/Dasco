@@ -541,9 +541,20 @@ function nightMix(on) {
     });
   }
 }
-/* no guitar in HOUSE unless you pick one (Wim, 2026-12-23) */
+/* no guitar in HOUSE unless you pick one (Wim, 2026-12-23); since 2026-12-24 (Wim: "Ok") the bright HOUSE brings one now and then by
+   itself: 1 in 4, the palm-muted sound behind a low-pass, tucked under the chords. DARK HOUSE never */
+let HOUSE_GTR = 0.25;
+const HOUSE_GTR_LP = 1800;
 function nightGuitar(w) {
-  if (!S.walk.cur.chank) S.players.chank.mute = w === 'french';
+  if (S.lpf && S.lpf.chank === HOUSE_GTR_LP) delete S.lpf.chank;
+  if (S.walk.cur.chank) return;
+  const some = w === 'french' && !S.dark && Math.random() < HOUSE_GTR;
+  S.players.chank.mute = w === 'french' && !some;
+  if (some) {
+    S.gtrSnd = 'muted';
+    S.lpf = { ...(S.lpf || {}), chank: HOUSE_GTR_LP };
+  }
+  if (ctx) setLPF('chank');
 }
 /* HOUSE on the STYLE step: which of the two; the other one is in the bubble */
 const nightBtn = c => [

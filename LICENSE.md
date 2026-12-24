@@ -75,3 +75,7 @@ The **licensor** is the individual or entity offering these terms, and the **sof
 **Your licenses** are all the licenses granted to you for the software under these terms.
 
 **Use** means anything you do with the software requiring one of your licenses.
+
+## Other people's code
+
+`vendor/lame/lame.min.js` is LAME (https://lame.sourceforge.net) as lamejs (https://github.com/zhuker/lamejs), under the LGPL; see `vendor/lame/`. It is not covered by the licence above.
