@@ -13296,3 +13296,15 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
   box-shadow: 0 0 6px #e8472f;
   vertical-align: 0.06em;
 }
+
+/* CREAM = this note stays (v2.183): the keys while the anchor is held, the notes in the picture, the legend */
+.minepage .kpkeys.nnfirst .kpkey.stay, .kpslim .kpkey[data-k].stay { --c: #f3e6d0 !important; }
+.kplegend .stay i { background: #f3e6d0; border-color: #f3e6d0; }
+.kpslim .kpkey.kppin.kpshift.ct { background: #f3e6d0; border-color: #f3e6d0; }
+.kpslim .kpkey.kppin.kpshift.ct b, .kpslim .kpkey.kppin.kpshift.ct small { color: #241a1e !important; }
+/* the way back stands fourth: ◂ KNOBS in the editor, ◂ CARDS on the tweak page */
+#walk[data-mine] #wtools #wmtools { order: 1; }
+#walk[data-mine] #wtools #wedit { order: 2; }
+#walk[data-mine] #wnext { order: 3; }
+.kpslim .kpkey.kppin.cream:not(.kpshift) { border-color: #f3e6d0; }
+.kpslim .kpkey.kppin.cream:not(.kpshift) small { color: #f3e6d0 !important; }

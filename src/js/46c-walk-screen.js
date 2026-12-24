@@ -63,6 +63,14 @@ function stepsBuild() {
         stripHeld = false; /* the tap that ends a muting hold is not also a jump */
         return;
       }
+      if (S.mineMode && i === S.walk.step) {
+        /* the lit face, from inside its editor: back to its cards (Wim 2026-12-25: "how do you go back to cards"; it did nothing) */
+        if (typeof MINE_BAR !== 'undefined' && MINE_BAR && MINE_BAR.done) MINE_BAR.done();
+        else closeSheet();
+        S.wTweak = false;
+        refreshWalk();
+        return;
+      }
       goStep(i);
     });
     stripHold(b, p);
@@ -1018,7 +1026,7 @@ function refreshWalkNow() {
     we.hidden = false;
     we.disabled = false;
     we.classList.remove('dimslot');
-    we.innerHTML = '<b>KNOBS</b>';
+    we.innerHTML = '<b>◂ KNOBS</b>'; /* one page back, in the seat where the tweak page has ◂ CARDS */
     $('#wdice').hidden = !PL.includes(p);
     $('#wdeal').hidden = true;
     $('#wfollow').hidden = true;

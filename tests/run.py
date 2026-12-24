@@ -907,8 +907,8 @@ async def mine_one_way_on_every_layer(b, url):
  const hs0=JSON.stringify(S.players.hstr.spec);mineSheet('hstr','write');await w(60);B('START EMPTY').click();await w(120);stop();closeSheet();await w(80);out.empty={own:(MINE2.hstr||[]).length,back:JSON.stringify(S.players.hstr.spec)===hs0,notes:(S.players.hstr.pat||[]).filter(Boolean).length};
  // strings: start from what I have on a stab card
  S.players.hstr.spec={style:'twostabs'};dropCache('hstr');regen('hstr');mineSheet('hstr','write');await w(60);B('START FROM').click();await w(150);stop();const HS=MINE_W.hstr.get();out.strCopy=HS?HS.ev.length:null;
- out.copyName=HS&&HS.n;B('KNOBS').click();await w(100);out.nameAsked1=!!document.querySelector('.sname');out.tweak1=S.wTweak;
- mineSheet('hstr','write');await w(60);B('KNOBS').click();await w(80);out.nameAsked2=!!document.querySelector('.sname')&&!document.querySelector('#sheet').hidden;closeSheet();
+ out.copyName=HS&&HS.n;B('◂ KNOBS').click();await w(100);out.nameAsked1=!!document.querySelector('.sname');out.tweak1=S.wTweak;
+ mineSheet('hstr','write');await w(60);B('◂ KNOBS').click();await w(80);out.nameAsked2=!!document.querySelector('.sname')&&!document.querySelector('#sheet').hidden;closeSheet();
  // bass copy keeps loudness
  goStep(WALK.indexOf('bass'));S.kpGrid=1;mineSheet('bass','write');await w(60);B('START EMPTY').click();await w(100);stop();const Bs=MINE_W.bass.get();Bs.ev=[[0,1,1,,,3],[4,5,2,,,0]];MINE_W.bass.store();mineSheet('bass','write');await w(60);B('COPY TO ALL').click();await w(60);stop();out.copyVel=MINE_W.bass.get().ev.map(e=>e[5]??null);S.kpGrid=0;closeSheet();
  // my own: delete
@@ -3131,6 +3131,33 @@ async def swing_on_the_drums(b, url):
         check(r['fit'] and r['mix'], f"{H}: fits, and MIX is as it was: {r}")
         check(not pg.errs, f"page errors: {pg.errs[:3]}")
         await pg.context.close()
+
+
+@test
+async def stay_is_the_scale_and_nothing_flickers(b, url):
+    """Wim 2026-12-24/25, from his phone: while playing in, the page was rebuilt at every bar line (a flicker): now the same picture and keys stay and only get new names.
+    ⚓ held: the keys are the scale and hold still over the chords, the notes come out as named and are cream. LONGER on a tapped note in STEP too. The way back: ◂ KNOBS, and the lit face to the cards"""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};let sd=7;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;ensureAudio();revDeal(6121,PACK_BY['philly']);S.slots=[0,0,4,4];/* two chords, whatever was dealt */S.mode='walk';refresh();
+      const scale=SCALE.map(q=>nn((S.key+q)%12)).join(),names=()=>[...document.querySelectorAll('.kpkeys .kpkey')].slice(0,7).map(k=>k.lastChild.textContent).join();
+      for(const p of ['bass','lead','hstr']){const q=o[p]={};closeSheet();goStep(WALK.indexOf(p));await w(60);mineOpen(p);await w(150);const O=MINE_W[p].get();O.made=1;O.ev=[];O.auto=0;S.kpLive=null;S.kpStep=0;if(S.kp.zoom)kpZoom(p,S.kp);if(!S.playing)start();S.kpLive=p;mineSheet(p,'write');await w(300);
+        const pic=document.querySelector('.kppic'),k0=document.querySelector('.kpkeys .kpkey'),h0=pic.offsetHeight,bars=new Set(),nm=new Set(),hs=new Set();
+        const down=x=>x.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:5}));
+        for(let k=0;k<140&&bars.size<3;k++){bars.add(S.kp.bar);nm.add(names());hs.add(document.querySelector('.kppic').offsetHeight);await w(50)}
+        q.same=pic===document.querySelector('.kppic')&&k0===document.querySelector('.kpkeys .kpkey')&&hs.size===1&&bars.size===3;q.follow=nm.size>1;
+        const pin=document.querySelector('.kppin');pin.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:9}));await w(30);const held=new Set(),b2=new Set();
+        for(let k=0;k<140&&b2.size<3;k++){b2.add(S.kp.bar);held.add(names());await w(50)}
+        q.scale=held.size===1&&[...held][0]===scale;q.why=[[...held],scale,[...bars],[...nm],S.slots,bassFollows(),hs.size];
+        const key=document.querySelectorAll('.kpkeys .kpkey')[3];down(key);await w(30);document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:5}));await w(60);const e=O.ev[0],n=rollNotes(p).find(x=>x.s===e[0]);q.plays=kpAnch(p,e)&&nn(((n.m%12)+12)%12)===scale.split(',')[3];
+        document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:9}));await w(60);q.off=!document.querySelector('.kpkey.stay')&&!S.kp.shift;
+        S.kpStep=1;O.ev=[[4,O.ev[0][1],1,...O.ev[0].slice(3)]];MINE_W[p].apply(O);S.kp.bar=0;S.kp.pos=4;S.kp.typed=0;S.kp.full=0;mineSheet(p,'write');await w(120);const L=document.querySelector('.kpacts .kplen'),l0=L.textContent;L.click();await w(60);q.longer=l0==='LONGER'&&O.ev[0][2]===2&&document.querySelector('.kppic')._on===4;
+        S.kpLive=null;mineSheet(p,'write');await w(80);const we=document.querySelector('#wedit'),tl=document.querySelector('#wmtools');q.back=we.textContent==='◂ KNOBS'&&tl.getBoundingClientRect().left<we.getBoundingClientRect().left&&we.scrollWidth<=we.clientWidth;
+        document.querySelectorAll('.wstep')[WALK.indexOf(p)].click();await w(150);q.cards=!S.mineMode&&!S.wTweak&&!document.querySelector('#wcards').hidden}
+      stop();return o}""")
+    for p, q in r.items():
+        why = q.pop('why')
+        check(all(q.values()), f"{p}: {[k for k, v in q.items() if not v]} {why}")
+    check(not pg.errs, f"page errors: {pg.errs[:3]}")
 
 
 @test
@@ -6942,7 +6969,7 @@ async def editor_keypad_v2(b, url):
       S.mineNew=true;mineSheet('bass','write');await w(80);B('START EMPTY').click();await w(150);stop();
       out.kp=!!document.querySelector('.kpkeys');out.pic=!!document.querySelector('.kppic');
       out.calmFront=![...document.querySelectorAll('#box button,.minepage button,#wtools button')].some(x=>['SAME','ANSWER','FILL','DICE','MIRROR','FLIP','↩ UNDO','MAGIC','⋯'].includes(x.textContent.trim()))
-        &&!!B('TOOLS')&&!!B('KNOBS');
+        &&!!B('TOOLS')&&!!B('◂ KNOBS');
       out.ctR=document.querySelector('.kpkeys .kpkey').classList.contains('ct');
       tapKey('R');tapKey('5');tapKey('3');tapKey('R');await w(60);
       [...document.querySelectorAll('.kpact')].find(x=>x.textContent.includes('LONGER')).click();
@@ -7221,7 +7248,7 @@ async def calm_hook_editor(b, url):
           const front=[...document.querySelectorAll('#box button,.minepage button,#wtools button')].map(x=>x.textContent.replace(/\\s+/g,' ').trim());
           o.frontTools=front.filter(t=>['SAME','ANSWER','FILL','DICE','MIRROR','FLIP','BORROW','TAP IT IN','MOOD','↩ UNDO','🎤 HUM IT','MAGIC','⋯','⇅ RIDES'].includes(t));
           o.hasKeys=!!document.querySelector('.kpkeys');o.hasPlayIn=front.some(t=>t.includes('PLAY IN'));
-          o.hasTools=front.some(t=>t.includes('TOOLS'));o.hasDone=front.includes('KNOBS')&&front.includes('UNDO');/* the bottom bar: KNOBS is the writer's DONE */
+          o.hasTools=front.some(t=>t.includes('TOOLS'));o.hasDone=front.includes('◂ KNOBS')&&front.includes('UNDO');/* the bottom bar: KNOBS is the writer's DONE */
           o.hasActs=['DELETE','LONGER'].every(t=>front.includes(t))&&front.some(t=>t.startsWith('REST'));
           const box=(document.querySelector('.minepage')||document.querySelector('#box'));o.fitFront=box.scrollHeight<=box.clientHeight+1;
           B('TOOLS').click();await w(150);
@@ -8325,7 +8352,7 @@ async def anchor_marks_match_the_engine(b, url):
         r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
           const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
           const tapKey=t=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));};
-          for(const q of ['drums','bass','keys','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
+          for(const q of ['drums','bass','keys','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();S.slots=[0,0,4,4];/* no sus chord: its 3 key is called 4 */
           for(const q of ['bass','lead','hstr']){
             if(q==='lead')S.hookKind='riff';/* a dealt arp opens its own designer */S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
             tapKey('R');await w(30);tapKey('3');await w(30);tapKey('5');await w(30);tapKey('7');await w(60);
@@ -8335,13 +8362,9 @@ async def anchor_marks_match_the_engine(b, url):
             const O=MINE_W[q].get(),cv=document.querySelector('.kppic');
             o[q+'EvAnch']=O.ev.filter(e=>kpAnch(q,e)).map(e=>e[0]);
             o[q+'PicAnch']=(cv._anch||[]).slice();
-            /* gold pixels at the pin head (top-left corner) of the anchored note vs a plain neighbour */
-            const dpr=cv.width/cv.clientWidth,d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;
-            /* nx: the anchored note beside it; at 360 px a step is ~5 px wide and the anchored note's own pin head (and its stem) reaches into the plain note's box, so pixels within 5 px of that head do not count */
-            const goldAt=(s,nx)=>{const h=(cv._hit||[]).find(n=>n.s===s);if(!h)return -1;const hn=nx!=null&&(cv._hit||[]).find(n=>n.s===nx);const cx=(h.x0+0.75)*dpr,cy=(h.y-4.5)*dpr;let n=0;
-              const ax=hn?(hn.x0+0.75)*dpr:0,ay=hn?(hn.y-4.5)*dpr:0,far=(xx,yy)=>!hn||Math.hypot(xx-ax,yy-ay)>5*dpr;
-              for(let yy=Math.round(cy-3*dpr);yy<=cy+3*dpr;yy++)for(let xx=Math.round(cx-3*dpr);xx<=cx+3*dpr;xx++){const i=(yy*cv.width+xx)*4;if(d[i]>200&&d[i+1]>150&&d[i+2]<120&&far(xx,yy))n++}return n};
-            o[q+'GoldAnch']=goldAt(2);o[q+'GoldPlain']=goldAt(1,2);
+            /* cream in the middle of the note that stays, the part's own colour in a plain one */
+            const dpr=cv.width/cv.clientWidth,g2=cv.getContext('2d'),creamAt=s=>{const h=(cv._hit||[]).find(n=>n.s===s);if(!h)return -1;const d=g2.getImageData(Math.round((h.x0+2)*dpr),Math.round(h.y*dpr),1,1).data;return d[0]>220&&d[1]>200&&d[2]>180?1:0};
+            o[q+'GoldAnch']=creamAt(2);o[q+'GoldPlain']=creamAt(1);
             /* the readout names the anchored note under the cursor, and not a plain one */
             S.kp.bar=0;S.kp.pos=2;mineSheet(q,'write');await w(80);o[q+'ReadAnch']=document.querySelector('.kpread').title;
             S.kp.bar=0;S.kp.pos=1;mineSheet(q,'write');await w(80);o[q+'ReadPlain']=document.querySelector('.kpread').title;
@@ -8350,8 +8373,8 @@ async def anchor_marks_match_the_engine(b, url):
         for q in ('bass', 'lead', 'hstr'):
             check(r[q + 'EvAnch'] == [2], f"{vw} {q}: exactly the step-2 note is anchored in the pattern: {r[q + 'EvAnch']}")
             check(r[q + 'PicAnch'] == r[q + 'EvAnch'], f"{vw} {q}: the picture marks exactly the anchored steps: pic {r[q + 'PicAnch']} vs ev {r[q + 'EvAnch']}")
-            check(r[q + 'GoldAnch'] >= 12, f"{vw} {q}: the pin head is painted gold on the anchored note: {r[q + 'GoldAnch']} px")
-            check(0 <= r[q + 'GoldPlain'] <= 2, f"{vw} {q}: no pin head on the plain neighbour: {r[q + 'GoldPlain']} px")
+            check(r[q + 'GoldAnch'] == 1, f"{vw} {q}: the note that stays is cream: {r[q + 'GoldAnch']}")
+            check(r[q + 'GoldPlain'] == 0, f"{vw} {q}: its plain neighbour is not: {r[q + 'GoldPlain']}")
             check('⚓ STAYS' in r[q + 'ReadAnch'] and 'HOLDS ITS PITCH' in r[q + 'ReadAnch'], f"{vw} {q}: readout names the anchored note: {r[q + 'ReadAnch']}")
             check('⚓ STAYS' not in r[q + 'ReadPlain'], f"{vw} {q}: readout stays plain on a plain note: {r[q + 'ReadPlain']}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')
