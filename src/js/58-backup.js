@@ -1435,6 +1435,7 @@ async function exportFast(kind, clip) {
     }
     if (!S.light) await waitFor(() => M.tpl, 1500);
     await new Promise(r => setTimeout(r, 250));
+    exportFast.endT = kind === 'song' ? t0 + songSecs() : 0;
     start();
     if (clip) {
       const F = songOrder();
@@ -1520,6 +1521,7 @@ async function exportFast(kind, clip) {
     ok = false;
   }
   /* back to the live engine, whatever happened */
+  exportFast.endT = 0;
   if (exportFast.light != null) S.light = exportFast.light;
   exportFast.light = null;
   const evKeep = MREC;

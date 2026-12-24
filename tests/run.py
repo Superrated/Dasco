@@ -3318,6 +3318,21 @@ async def string_stabs_use_the_strings_channel(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def exported_song_ends_once(b, url):
+    """An exported song ends where it ends: no first bars of the intro after the last one, and a fade-out
+    that is still heard in its last quarter (it was silent for 14 s, and then the intro came back at full level)."""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();await w(300);newLoop(false);PL.forEach(p=>{S.walk.step=WALK.indexOf(p);applyCard(dealPass(p)[0])});stop();
+      const so=SONG_FORMS.radio,xp=exportPack;SONG_FORMS.radio=[4,7];S.fadeOut=true;S.form='radio';let blob;exportPack=async t=>{blob=t[0][1].file('m.wav').blob;MREC=null};
+      try{await exportFast('song')}finally{SONG_FORMS.radio=so;exportPack=xp}
+      const u=new DataView(await blob.arrayBuffer());let H=12;while(u.getUint32(H,false)!==0x64617461)H+=8+u.getUint32(H+4,true);H+=8;const n=(u.byteLength-H)/6|0,db=(a,b)=>{let s=0,c=0;for(let i=n*a|0;i<(n*b|0);i+=3){const v=u.getInt16(H+i*6+1,true)/32768;s+=v*v;c++}return 10*Math.log10(s/c+1e-12)};
+      const L=n/48000,end=(L-2.5)/L;return {L,first:db(.02,.12),mid:db(end*.45,end*.55),late:db(end*.72,end*.8),tail:db(1-1.8/L,1)}}""")
+    check(-16 < r['mid'] - r['first'] < -4, f"halfway the fade about 10 dB down: {r}")
+    check(-32 < r['late'] - r['first'] < -12, f"still heard in its last quarter: {r}")
+    check(r['tail'] - r['first'] < -40, f"nothing after the end: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def hook_channel_stays_stereo(b, url):
     """The hook channel never goes from one audio channel to two inside a note: that made a tick on every mono
     sound played on the page, about one a bar (2026-12-24)."""

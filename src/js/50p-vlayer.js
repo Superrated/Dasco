@@ -1107,7 +1107,7 @@ function pbPanelDraw() {
         btn('DERIVE B FROM A', () => {
           pbSay(pbBornSay(pbUndoable(() => pbBirthAny('derived')).via));
           pbPanelRefresh();
-        }, 'gold'),
+        }) /* plain: EDIT TILE is this screen's one gold button */,
         btn('DEAL NEW B', () => {
           pbSay(pbBornSay(pbUndoable(() => pbBirthAny('dealt')).via));
           pbPanelRefresh();

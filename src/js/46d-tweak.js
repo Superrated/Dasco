@@ -1003,7 +1003,9 @@ function kitSoundSheet() {
           dot.style.display = 'none';
           const show = () => {
             dial.style.setProperty('--v', v);
-            val.textContent = KW2[k[1]][Math.min(4, Math.floor(v * 5))];
+            /* the two ends are written out once, under the kick's dials: six times the same words made this the busiest sheet in the app */
+            const w5 = Math.min(4, Math.floor(v * 5));
+            val.textContent = w5 === 2 && k[2] !== 'kick' ? '\u00a0' : KW2[k[1]][w5];
             dot.style.display = Math.abs(v - 0.5) > 0.01 ? '' : 'none'; /* changed from as made */
           };
           let y0 = null,

@@ -362,8 +362,10 @@ function fadeBar(t) {
     from = F.length * 8 - FADE_BARS;
   if (S.mode === 'track' && S.auto && !S.revShort && fadeOn() && at === from) {
     g.cancelScheduledValues(t);
+    /* v2.140: a fade you can follow to the end, as on a record: about -4 dB after 4 of the 16 bars, -10 halfway, -20 after 12, then away.
+       It went 4 dB a bar in a straight line, so the last 7 bars (14 s of the song) were as good as silent */
     g.setValueAtTime(1, t);
-    g.exponentialRampToValueAtTime(0.0005, t + FADE_BARS * 16 * sd());
+    for (let k = 1; k <= 64; k++) g.linearRampToValueAtTime(Math.max(0.0005, Math.pow(1 - k / 64, 1.65)), t + (k / 64) * FADE_BARS * 16 * sd());
     M.fading = true;
   } else if (M.fading && (at < from || S.mode !== 'track' || !S.auto)) fadeReset(t);
 }
@@ -3431,6 +3433,9 @@ function clockTick() {
   clockTick.busy = true;
   try {
     while (S.nextT < now + ahead) {
+      /* v2.140 an exported song stops where it ends: the song starts over after its last bar, and the first bars of the intro came back at full
+         level in the 2.5 s that are left for the last tail (every exported song, worst after a fade-out) */
+      if (OFFCTX && exportFast.endT && S.nextT > exportFast.endT - 0.02) break;
       if (n >= 3 && S.nextT > now + 0.45 && !clockTick.burst && !OFFCTX) break;
       /* v1.205 RUNAWAY FIX: if planning one step took long (a heavy note, a slow phone), the next steps would land in the past and all play at once
          (the tempo "ran away"). Stop here; the next tick skips what was missed and comes back in on the beat */
