@@ -99,7 +99,7 @@ function smpSSWarm() {
 
 /* ---------- VOCALS: KEY FIX and TUNE keep the voice's own character ---------- */
 /* the same per-10 ms corrections as voxTuned, sent as a pitch plan; formant compensation keeps the vowels where they were */
-/* TUNE AMOUNT (v2.145, Wim: "yes you do that"): one dial from your own voice to robot. 0 = off, 50 pulls like the old GENTLE, 100 like the
+/* TUNE AMOUNT (v2.147, Wim: "yes you do that"): one dial from your own voice to robot. 0 = off, 50 pulls like the old GENTLE, 100 like the
    old HARD. Two things move together: how far a note is pulled, and how fast it gets there */
 const voxTn = v => (!v ? 0 : v.fx === 'tune' ? 100 : v.fx === 'hook' ? (v.tn == null ? 100 : v.tn) : v.fix ? (v.tn == null ? 50 : v.tn) : 0);
 /* the corrections go in this much earlier (s): the stretcher works in long blocks, so a shift is heard a good while after its moment, and the

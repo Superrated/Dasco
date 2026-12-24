@@ -12674,7 +12674,7 @@ body:has(#walk[data-mine]) #toast { top: calc(env(safe-area-inset-top, 0px) + 14
     height: 200px;
   }
 }
-/* v2.145 AUTO-TUNE: one slider under the sound cards */
+/* v2.147 AUTO-TUNE: one slider under the sound cards */
 #sheet .box .tnlab {
   display: flex;
   justify-content: space-between;

@@ -2355,7 +2355,7 @@ function voxSheet(i, tab) {
             play();
           }
         );
-        /* v2.145 TUNE AMOUNT, right under the sounds: from your own voice to robot (it was three buttons, two pages deep) */
+        /* v2.147 TUNE AMOUNT, right under the sounds: from your own voice to robot (it was three buttons, two pages deep) */
         const own = !v.fx || ['none', 'tune', 'hook'].includes(v.fx),
           tl = el('p', 'vlab tnlab'),
           rg = el('input', 'tnrange'),

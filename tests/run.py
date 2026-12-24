@@ -1913,7 +1913,7 @@ async def booth_comp_assigns_and_keeps(b, url):
 
 @test
 async def autotune_slider_natural_to_robot(b, url):
-    """v2.146 AUTO-TUNE amount: 50 pulls like the old GENTLE and 100 like the old HARD, both on time now (VOX_LEAD) and without flicker (voxTargets); more amount = closer to
+    """v2.147 AUTO-TUNE amount: 50 pulls like the old GENTLE and 100 like the old HARD, both on time now (VOX_LEAD) and without flicker (voxTargets); more amount = closer to
     the note and steadier; 0 plays the take as sung; the choice survives a change of sound card and gives your amount back after TUNED;
     THE HOOK'S NOTES follows the amount too; the slider is under the sound cards and fits a short phone."""
     pg = await page(b, url, 360, 640)
