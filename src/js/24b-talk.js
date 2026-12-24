@@ -392,7 +392,7 @@ function ansHalfB(bar) {
    over the vocal. Now the vocal joins the floor rule, the newest lead has the floor:
    - THE HOOK PHRASE BY PHRASE (voxFloorRest): at the first note of a hook phrase (a note more than three 16ths after the
      last one ended, or two bars into a phrase that never pauses) the hook decides once: the vocal sings now or within
-     two 16ths -> the whole phrase rests; else the whole phrase plays, so the hook answers in the vocal's gaps.
+     two 16ths -> the whole phrase rests; else the phrase plays, so the hook answers in the vocal's gaps, until the voice comes in.
    - THE ANSWER PART HOLDS (playStr, 50-sequencer.js): an answer card's answer notes (resp / seat) rest while the vocal
      sings; a strings answer card holds one chord tone under the vocal instead, to the end of the bar (a seat card just
      rests: an organ or a guitar lick has no hold). Where the vocal leaves a gap, the answer card answers it: the vocal's
@@ -411,7 +411,7 @@ function voxFloorRest(t, len) {
   if (t > F.lastEnd + 3 * d || t - F.start > 32 * d) {
     F.start = t;
     F.rest = voxSinging(t) || voxSinging(t + 2 * d);
-  }
+  } else if (!F.rest && voxSinging(t)) F.rest = true; /* 2026-12-24: a phrase that began just before the voice ran on under her whole line; now it stops where she comes in */
   F.lastEnd = Math.max(F.lastEnd, t + (len || d));
   return F.rest;
 }
