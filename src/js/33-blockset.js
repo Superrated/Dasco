@@ -1454,7 +1454,8 @@ function tileEditor(box) {
       const F = songOrder(),
         strip = el('div', 'bsrepstrip');
       F.forEach((q, i) => {
-        const c = el('i', q === k ? 'here' : '', BLOCKS[q].name.slice(0, 4));
+        const c = el('i', q === k ? 'here' : '', BLOCKS[q].name[0]);
+        c.title = BLOCKS[q].name;
         c.style.background = BLK_HUE[BLOCKS[q].id] || '#8d8791';
         if (i === pos) c.classList.add('sel');
         strip.append(c);

@@ -2324,9 +2324,19 @@ function preview(c) {
     return r;
   }
   if (c.p === 'hstr') {
-    const v = Array(32).fill(0);
-    pat.forEach((e, s) => {
-      if (!e) return;
+    /* the whole four bars, two sixteenths a column, with the hook drawn low behind it: an answer mostly comes in bar 2 and 4, so a picture of the
+       first two bars stood empty on most cards (UI, 2026-12-24) */
+    const v = Array(32).fill(0),
+      hook = Array(32).fill(0);
+    try {
+      hookOcc().forEach((o, s) => o && s < 64 && (hook[s >> 1] = 1));
+    } catch (e) {
+      quiet(e);
+    }
+    r.classList.add('wans');
+    for (let s = 0; s < 64; s++) {
+      const e = pat.length ? pat[s % pat.length] : null;
+      if (!e) continue;
       const h =
         e.t === 'stab'
           ? 1
@@ -2356,12 +2366,13 @@ function preview(c) {
       /* v1.815 GLIDING PAD holds half a loop, COUNTER MELODY a beat or two: drawn long, so their cards are no longer blank */
       const len =
         e.t === 'gpad' ? 16 : e.t === 'cm' ? 6 : e.t === 'swell' || e.t === 'line' || e.t === 'oct' ? e.len || 1 : 1;
-      for (let k = 0; k < len && s + k < 32; k++) v[s + k] = Math.max(v[s + k], h * (k ? 0.8 : 1));
-    });
+      for (let k = 0; k < len && s + k < 64; k++) v[(s + k) >> 1] = Math.max(v[(s + k) >> 1], h * (k ? 0.8 : 1));
+    }
     v.forEach((h, s) => {
       const i = el('i');
       i.style.height = 8 + h * 92 + '%';
       i.style.opacity = h ? 1 : 0.15;
+      if (hook[s]) i.classList.add('hk', h ? 'hka' : 'hko');
       if (s === 16) i.style.marginLeft = '4px';
       r.append(i);
     });

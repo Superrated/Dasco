@@ -33,6 +33,14 @@ function toastAct(m, label, fn, onDone) {
     }
   }, 5000);
 }
+/* in a writer: on the lower edge of the note picture; on its card lists just above the bottom bar. Never on PLAY, the keys or the tabs */
+function toastSeat(t) {
+  const pic = document.querySelector('.minepage .kppic, .kppic'),
+    r = pic && pic.offsetParent && pic.getBoundingClientRect(),
+    bar = $('#wnext') && $('#wnext').getBoundingClientRect(),
+    y = r && r.height > 60 ? r.bottom - t.offsetHeight - 8 : bar && bar.height ? bar.top - t.offsetHeight - 10 : 0;
+  if (y > 0) t.style.setProperty('--seat', Math.round(y) + 'px');
+}
 function toast(m, seat) {
   const t = $('#toast');
   if (toastOnDone) {
@@ -54,9 +62,7 @@ function toast(m, seat) {
        and keys seats belonged to the sheet writer; the inline seat stays clear. */
     t.style.top = '';
     t.style.bottom = '';
-    const r = pic && pic.offsetParent && pic.getBoundingClientRect();
-    if (r && r.height > 60) t.style.setProperty('--seat', Math.round(r.bottom - t.offsetHeight - 8) + 'px');
-    else t.style.removeProperty('--seat');
+    toastSeat(t);
   } else if (keysEl && keysEl.offsetParent) {
     const r = keysEl.getBoundingClientRect();
     t.style.bottom = 'auto';
@@ -70,6 +76,8 @@ function toast(m, seat) {
     t.style.top = '';
     t.style.bottom = '';
   }
+  /* a message that comes with opening the writer is said before its page stands: it sits down again once it does */
+  [40, 120, 300].forEach(ms => setTimeout(() => S.mineMode && t.textContent === m && toastSeat(t), ms));
   clearTimeout(tmo);
   tmo = setTimeout(() => t.classList.remove('show'), 2400);
 }

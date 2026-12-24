@@ -2957,6 +2957,29 @@ async def song_tiles_drag_hold_undo(b, url):
 
 
 @test
+async def ui_worst_things_first(b, url):
+    """Wim 2026-12-24 ("fix worst things first"): on four phone widths no step name touches the next or is under 11px and GROOVE / SONG are whole; the message that comes with
+    opening a writer never lies on the top bar; an answer card always shows something; SONG MIX with a part open has no rows over each other on a short phone"""
+    pg = await page(b, url)
+    await pg.evaluate("()=>{ensureAudio();revDeal(6121,PACK_BY['philly']);stop();S.mode='walk';S.wTweak=false;refresh()}")
+    for W in (360, 390, 412, 430):
+        await pg.set_viewport_size({'width': W, 'height': 702})
+        r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));goStep(WALK.indexOf('hstr'));await document.fonts.ready;await w(120);const T=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect()};
+          const L=[...document.querySelectorAll('#wsteps .wslab')],R=L.map(T);return {n:L.length,fs:Math.min(...L.map(e=>parseFloat(getComputedStyle(e).fontSize))),gap:Math.min(...R.slice(1).map((x,i)=>x.left-R[i].right)),out:R[R.length-1].right>innerWidth||R[0].left<0,
+           modes:[...document.querySelectorAll('#modes button')].every(b=>T(b).left>=b.getBoundingClientRect().left&&T(b).right<=b.getBoundingClientRect().right&&b.getBoundingClientRect().right<=document.querySelector('#modes').getBoundingClientRect().right+1)}}""")
+        check(r['n'] == 11 and r['fs'] >= 11 and r['gap'] >= 1 and not r['out'] and r['modes'], f"{W}: names and mode switch: {r}")
+    await pg.set_viewport_size({'width': 360, 'height': 640})
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={empty:[]};for(let i=0;i<4;i++){dealPass('hstr').forEach(c=>{if(![...preview(c).querySelectorAll('i')].some(x=>x.style.opacity==='1'))o.empty.push(c.title)})}
+      o.seat=[];for(const p of ['bass','drums','keys']){goStep(WALK.indexOf(p));await w(80);S.__copyTold=0;mineOpen(p);copyToast();let y=0;const t=document.querySelector('#toast'),bar=document.querySelector('#bPlay').getBoundingClientRect().bottom;for(let k=0;k<20&&(y=t.getBoundingClientRect().top)<bar;k++)await w(50);o.seat.push(y>=bar);mineClosed();closeSheet()}
+      enterTrack();S.songView='mix';MXB.open='bass';songTabsUI();await w(150);const N=[...document.querySelectorAll('#songView .mxrow')].map(x=>x.getBoundingClientRect());o.rows=N.length;o.over=N.slice(1).filter((x,i)=>x.top<N[i].bottom-1).length;const f=document.querySelector('#songView .dgbtn')||document.querySelector('#songView .mxreset');o.foot=N[N.length-1].bottom<=f.getBoundingClientRect().top+1;MXB.open=null;return o}""")
+    check(not r['empty'], f"answer cards without a picture: {r['empty']}")
+    check(all(r['seat']), f"the message stays off the top bar: {r['seat']}")
+    check(r['rows'] == 9 and r['over'] == 0 and r['foot'], f"song mix with a part open: {r}")
+    check(not pg.errs, f"page errors: {pg.errs[:3]}")
+    await pg.context.close()
+
+
+@test
 async def cards_ready_before_you_ask(b, url):
     """Roadmap phase 4 (47j-ready.js): thinking ahead leaves the app exactly as it was, the prepared deal is card for card the deal of the same number without it,
     a change to the band throws it away, and the first PLAY puts on the prepared band"""
@@ -6706,7 +6729,7 @@ async def sound_bank_picker(b, url):
       sndSheet('drums');await w(150);o.drumsPlain=!q('.sndgroups').length&&q('.sndgrid button').length>3;
       return o}''')
     check(r['tabs'] == 8 and r['slots'] == 8, f"8 groups, 8 slots: {r}")
-    check('PLUCKS' in r['onTab'] and 'JUNO PLUCK' in r['onSlot'] and 'A-2-1' in r['onSlot'], f"opens on the sound's group and slot: {r}")
+    check('PLUCKS' in r['onTab'] and 'JUNO PLUCK' in r['onSlot'], f"opens on the sound's group and slot: {r}")
     check(any('WARM BRASS' in x for x in r['brassSlots']) and r['picked'] == 'warmbrass', f"a slot picks the sound: {r}")
     check(r['fit'], f"no scrolling: {r}")
     check(r['free'], f"free slots are disabled: {r}")
@@ -6735,7 +6758,7 @@ async def load_bank_b(b, url):
     check(r['n'] == 1 and r['entry'], f"the preset is an entry: {r}")
     check(r['out'] and abs(r['out'] - 0.5) > 1e-6, f"levelled by the render (out moved from 0.5): {r}")
     check(not r['inSounds'], f"never dealt (not in the offered list): {r}")
-    check('B-1-1' in r['slotB'] and r['picked'] == 'u/test-brass', f"BANK B shows and picks it: {r}")
+    check('TEST BRASS' in r['slotB'] and r['picked'] == 'u/test-brass', f"BANK B shows and picks it: {r}")
     check(r['fit'], f"no scrolling: {r}")
     await pg.reload(); await pg.wait_for_timeout(800)
     r2 = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};

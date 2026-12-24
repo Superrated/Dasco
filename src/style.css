@@ -12855,3 +12855,120 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
     display: none;
   }
 }
+
+/* ---------- UI, WORST THINGS FIRST (2026-12-24, Wim) ---------- */
+/* the steps: each name gets the room its letters need, so all of them are 11px instead of 9.8 and none touch */
+#wsteps {
+  gap: 0;
+  justify-content: space-between;
+}
+#wsteps button.wstep {
+  flex: 0 0 auto;
+  min-width: 27px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 0 0;
+}
+#wsteps .wstep .bandface.ltface {
+  width: 27px;
+  flex: none;
+}
+#wsteps .wstep .wslab,
+#wsteps .wstep.on .wslab,
+#wsteps .wstep.on:first-child .wslab,
+#wsteps .wstep.on:last-child .wslab {
+  position: static;
+  transform: none;
+  margin-top: 6px;
+  font-size: clamp(11px, 3.05vw, 15px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+#wsteps .wstep.on .wslab {
+  color: var(--gold);
+}
+#wsteps button.wstep.done:not(.on) {
+  background-size: 25px 3px;
+  background-position: center 32px;
+}
+@media (min-width: 400px) {
+  #wsteps .wstep .bandface.ltface {
+    width: 31px;
+  }
+  #wsteps button.wstep.done:not(.on) {
+    background-position: center 36px;
+  }
+}
+/* an answer card: the hook low behind the answer, so you see who speaks when */
+.wprev.wans i.hk {
+  box-shadow: 0 0 0 0 transparent;
+  background-image: linear-gradient(var(--bl-lead, #a3c94a), var(--bl-lead, #a3c94a));
+  background-size: 100% 8px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+  opacity: 1 !important;
+  min-height: 8px;
+}
+/* the sound lists: bigger group buttons and names */
+#box.sndbox .sndgroups {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#box.sndbox .sndgroups button {
+  min-height: 42px;
+  font-size: 13px;
+}
+#box.sndbox .sndbanks button {
+  min-height: 42px;
+  font-size: 13px;
+}
+#box.sndbox .sndgrid.sndbank .sndn {
+  font-size: 16px;
+}
+#tileEd .bsrepstrip i {
+  font-size: 13px;
+  font-weight: 700;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.bowmem small {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+@media (max-height: 690px) {
+  /* SONG MIX with a part open: nine rows and the open one fit without lying over each other */
+  #songView .mxboard:has(.mxrow.open) .mxhint {
+    display: none;
+  }
+  #songView .mxboard:has(.mxrow.open) .mxrow,
+  #songView .mxboard:has(.mxrow.open) .mxrow .mxname,
+  #songView .mxboard:has(.mxrow.open) .mxrow button {
+    height: 34px;
+    min-height: 34px;
+  }
+  #songView .mxboard:has(.mxrow.open) .mxrows {
+    gap: 2px;
+    justify-content: space-between;
+  }
+  #songView .mxboard:has(.mxrow.open) .mxdetail {
+    padding: 0 4px;
+  }
+}
+.wprev.wans i.hko {
+  background: var(--bl-lead);
+}
+/* the mode switch keeps its words whole on every width (GROOVE was cut on phones of 400 px and up) */
+#modes button {
+  flex: 1 0 auto;
+  letter-spacing: 0.02em;
+  padding-left: 6px;
+  padding-right: 6px;
+  min-width: 44px;
+}
+#modes {
+  flex-shrink: 0;
+  min-width: max-content !important;
+}

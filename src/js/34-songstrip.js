@@ -187,7 +187,7 @@ function songTileFit(g) {
     t.style.fontSize = '';
     t.style.whiteSpace = '';
     let fs = parseFloat(getComputedStyle(t).fontSize) || 14;
-    while (t.scrollWidth > t.clientWidth + 2 && fs > 9) {
+    while (t.scrollWidth > t.clientWidth && fs > 9) {
       fs -= 0.5;
       t.style.fontSize = fs + 'px';
     }

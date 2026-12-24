@@ -1226,7 +1226,8 @@ function sndSheet(p, all, back) {
           return;
         }
         const x = btn('', () => choose(id));
-        x.append(el('span', 'sndn', SND[k] ? SND[k].n || (SND[k].v || {}).n || id : id), el('span', 'sndadr', adr));
+        x.append(el('span', 'sndn', SND[k] ? SND[k].n || (SND[k].v || {}).n || id : id));
+        x.title = adr;
         if (id === cur) x.classList.add('on');
         g.append(x);
       });
