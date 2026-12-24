@@ -46,7 +46,7 @@ SOUND
 - [x] Bass character 250-1,000 Hz (`BCHAR_OFF`, `BASS_CHAR`): lost its blind test with a vocal (FRENCH, ROUND bass, 2026-12-24). Stays off.
 - [ ] A bass with more edge under a piano or pad (the pick itself is dealing: request to SONG).
 - [x] Less 250-400 Hz in HOUSE PIANO and the pads when the bass is busy: NOT BUILT. Up to 6 dB less there under a busy bass, blind with a singer (2026-12-24): slight preference for the piano as it is.
-- [ ] Twin kits apart: DMX / SP12, 707 / LINN.
+- [ ] Twin kits apart: DMX / SP12 DONE (2026-12-24: DMX shorter kick, brighter snare, tighter hats; blind with a singer: "I like b better" = the new one; SP12 untouched, DARK HOUSE plays on it). 707 / LINN: the kick is nearly the same, a tighter LINN kick waits for Wim's ear.
 
 SONG
 - [x] Loudness at export: CLUB -9, STREAMING -14, SOFT -16 LUFS, peaks under -1 dBTP (`58e-loud.js`); for the WAV and the MP3.
