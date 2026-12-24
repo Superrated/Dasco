@@ -65,13 +65,17 @@ const memT = (p, t) => memHow(p, t, 't', 'pt', 0.4),
    fit. (The sounds kept out by ear, nodeal and DEAL_BAN, stay out.) */
 const SND_GUEST = {
   bass: { wobble: ['boogie', 'french', 'ny'], flat: ['live', 'boogie'] },
-  lead: { dxbrass: ['live', 'italo'], dxepiano: ['live', 'boogie'], supersaw: ['italo', 'cosmic'], junolead: ['cosmic', 'italo'] }
+  lead: { dxbrass: ['live', 'italo'], dxepiano: ['live', 'boogie'], supersaw: ['italo', 'cosmic'], junolead: ['cosmic', 'italo'],
+    /* WORN SAMPLER (blind, with a singer, 2026-12-24): a full member of LIVE and FRENCH and of the packs SUNSET and PLATEAU. It sits here and not in the
+       world lists, so a rated groove (dealt with the memory off) keeps the deal it was rated on */
+    wornsampler: ['live', 'french', 'sunset', 'plateau'] }
 };
+const GUEST_W = { wornsampler: 1 }; /* the others come in at 0.4 */
 const memGuests = (p, w) => (DEALMEM_OFF || !SND_GUEST[p] ? [] : Object.keys(SND_GUEST[p]).filter(s => SND_GUEST[p][s].includes(w) && !DEAL_BAN.has(s)));
 function memRnd(p, L, guests) {
   const G = guests && guests.length ? L.concat(guests.filter(g => !L.includes(g))) : L;
   if (!memOf(p) && G === L) return rnd(L);
-  const W = G.map((s, i) => (i < L.length ? 1 : 0.4) / (1 + 2.5 * memS(p, s))),
+  const W = G.map((s, i) => (i < L.length ? 1 : GUEST_W[s] || 0.4) / (1 + 2.5 * memS(p, s))),
     t = W.reduce((a, b) => a + b, 0);
   let r = Math.random() * t;
   for (let i = 0; i < G.length; i++) if ((r -= W[i]) < 0) return G[i];

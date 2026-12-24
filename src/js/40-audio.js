@@ -1667,6 +1667,7 @@ const LEAD_GRIT = {
   talkbox: 0.55,
   junopluck: 0.5,
   nupluck: 0.5,
+  wornsampler: 0.5,
   polystab: 0.5,
   widestab: 0.5,
   garageorgan: 0.55,

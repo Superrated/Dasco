@@ -85,5 +85,5 @@ SONG
 ## Requests
 
 For SOUND: `record_fit_redeal_today_items` fails 1-2 times in 10 (also on v2.160): in TODAY item rfredeal-bass side A and B sometimes get another hook card (GOSPEL ROLLS / CHICAGO NUDGE); not the judge's clock (seeded deals ignore it), so something of the app's random opening groove leaks into tnSetup
-For SOUND: a worn hook sound (two saws far apart, 10 bit, drifting; `docs/listening/chat-2026-12-24-boring.txt` 1d) for FRENCH / LIVE, not ITALO
+(done, SOUND 2026-12-24: WORN SAMPLER is a hook sound, dealt in LIVE and FRENCH, not ITALO; blind with a singer: "both sound good, slight preference for b" = the worn one)
 (done, SONG 2026-12-24: hooks dealt an octave lower in LIVE / FRENCH and a calmer ITALO were both built, heard blind with a vocal and turned down; nothing shipped, see `docs/listening/chat-2026-12-24-low-italo.txt`)

@@ -2164,7 +2164,8 @@ function dealPassAll(p) {
     ) {
       const kind = 'hold',
         used = out.map(c => c.snd),
-        L = dealSnds(p).map(x => x[0]).filter(x => !used.includes(x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
+        /* never a sound kept out by ear: pfmstr came back in through this card (DEALMEM_OFF: a rated item keeps its deal) */
+        L = dealSnds(p).map(x => x[0]).filter(x => !used.includes(x) && (DEALMEM_OFF || !sndSkipped(p, x)) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
         W = worldNow(),
         wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
         snd = rnd(wl.length ? wl : L.length ? L : dealSnds(p).map(x => x[0]));

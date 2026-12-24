@@ -632,7 +632,8 @@ function keysSndDeal() {
 }
 /* may this sound be dealt? Hook sounds also go by old names (fmstab is widestab), so those are resolved first */
 /* the sounds a deal may draw from: DARK HOUSE's own (46l-night.js) come only with its cards */
-const dealSnds = p => SOUNDS[p].filter(x => !DARK_SNDS.includes(x[0]));
+/* WORN SAMPLER comes only as a guest of its own worlds (46n-dealmem.js), never through this open list (not in ITALO) */
+const dealSnds = p => SOUNDS[p].filter(x => !DARK_SNDS.includes(x[0]) && x[0] !== 'wornsampler');
 const sndSkipped = (p, s) => DEAL_BAN.has(s) || (p === 'lead' && LEAD_SKIP.includes(hkMap(s)));
 Object.entries(WORLDS).forEach(([w, W]) => W.drums.forEach(k => KIT_WORLD[k] || (KIT_WORLD[k] = w)));
 const worldId = () =>
@@ -659,7 +660,7 @@ function worldPick(p, L) {
     pool = packPool(p),
     inP = pool ? ok.filter(x => pool.includes(x)) : [],
     inW = W && W[p] ? ok.filter(x => W[p].includes(x)) : [];
-  if (inP.length && Math.random() < 0.85) return memRnd(p, inP);
+  if (inP.length && Math.random() < 0.85) return memRnd(p, inP, memGuests(p, S.pack));
   return memRnd(p, inW.length ? inW : ok.length ? ok : L, inW.length ? memGuests(p, worldId()) : null);
 }
 const pickSnd0 = (p, era) =>
@@ -675,7 +676,7 @@ const pickSnd0 = (p, era) =>
 const pickSnd = (p, era) => {
   const W = worldNow(),
     pool = era ? packPool(p) : null;
-  if (pool && Math.random() < 0.85) return memRnd(p, pool.filter(x => !DEAL_BAN.has(x)));
+  if (pool && Math.random() < 0.85) return memRnd(p, pool.filter(x => !DEAL_BAN.has(x)), memGuests(p, S.pack));
   if (W && W[p] && Math.random() < 0.75) return worldPick(p, W[p]);
   const s = pickSnd0(p, era);
   return DEAL_BAN.has(s)
