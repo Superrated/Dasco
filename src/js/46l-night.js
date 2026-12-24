@@ -137,9 +137,17 @@ const NIGHT_SNDS = {
   lead: ['nightlead', 'nightreed', 'nightvox', 'nightorgan', 'nightglass', 'nightbrass'],
   hstr: ['nightarp', 'nightbell', 'nightwood', 'nightpulse', 'nightdrops', 'nightkeys']
 };
+/* Wim's blind picks of 2026-12-24, each against the approved sound (docs/listening/today-2026-12-24-v2.141-dark-sounds.txt): none clearly lost, so
+   all stay; the ones he liked better come up three times as often as the ones that lost slightly, SAME sits between (2) */
+const NIGHT_W = {
+  nightvox: 3, nightglass: 3, nightpulse: 3, nighthollow: 3,
+  nightbell: 1, nightdrops: 1, nightkeys: 1, nightstr: 1, nightglow: 1, nightslow: 1, nightbrass: 1
+};
 function nightPool(p) {
   const L = NIGHT_SNDS[p],
-    out = [L[0], ...nightShuf(L.slice(1)).map(i => L[i + 1])].slice(0, 4);
+    /* a weighted draw without putting back */
+    rest = L.slice(1).map(k => [Math.pow(Math.random(), 1 / (NIGHT_W[k] || 2)), k]).sort((a, b) => b[0] - a[0]).map(e => e[1]),
+    out = [L[0], ...rest].slice(0, 4);
   return nightShuf(out).map(i => out[i]);
 }
 function nightDeal(p) {

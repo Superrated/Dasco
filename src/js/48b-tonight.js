@@ -204,7 +204,7 @@ function tnResetAB() {
   WALKORD_OLD = false; /* chords before bass: Wim's decision, no listening item (the order of the steps) */
   RIDES_OLD = false; /* STAYS / RIDES (00-core.js): the hook's two ways over the chords; beta, waits for Wim's ear (stays-*) */
   HOOKAIR_OLD = false; /* CALL, AIR, RESPONSE for the hook (24-generators.js hookAnswer); beta, waits for Wim's ear (hookair-*) */
-  TOUCH_OFF = false; /* TOUCH (43b-touch.js): velocity moves the tone; beta, waits for Wim's ear (touch-*) */
+  TOUCH_OFF = true; /* TOUCH (43b-touch.js): off, his pick of 2026-12-24 */
   NVAR_OFF = false; /* TOUCH: every note's brightness a little different; beta, waits for Wim's ear */
   RIDE_OLD = false; /* RIDE OUT (2026-12-20): Wim's decision, no listening item (a deal share and song-mode peaks) */
   MUTATE_OFF = false; /* FUN FIRST (50n-mutate.js): the shipped default is MUTATE live; mutate items set their side below */

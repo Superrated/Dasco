@@ -16,7 +16,7 @@
    evenly keeps its usual tone on average, only the accents and the ghosts move.
    EVERYTHING IS IN THESE TABLES. To adjust: change a depth. Off: TOUCH_OFF / NVAR_OFF (TODAY items touch-*, reset by
    tnResetAB). The hook (ev hk / lead) is left alone: it has its own velocity filter and per-note drift. */
-let TOUCH_OFF = false;
+let TOUCH_OFF = true; /* off since 2026-12-24: Wim, blind, picked AS IT WAS (touch-vel-f148-live, slight) */
 let NVAR_OFF = false;
 /* how far velocity moves the tone: brightness x exp(depth x log(vel / the part's usual vel)) */
 const TOUCH = { bass: 0.8, pb: 0.8, chank: 0.6, pk: 1.0, ps: 0.6, hs: 0.6 }; /* the guitar's velocities spread widest (ghost strokes): it moves least per step */

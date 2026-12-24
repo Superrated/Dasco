@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '2.143';
+const VERSION = '2.144';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -700,7 +700,7 @@ const hookReshapeCard = () => {
    STAYS = the default population's path since SIMPLIFICATION STEP 3: the note is scored as written over the home
    chord (hookPitchOf) and the hook resolution pass (50h-hookpass.js) lands a note that does not fit the sounding
    chord on the nearest one that does, passing notes left alone. RIDES = the note keeps its place in the chord and
-   moves whole onto every new chord (the arp/stab way). The role sets the start: ARP, STAB, CHOP cards and an arp or
+   moves whole onto every new chord (the arp/stab way). The role sets the start: ARP, STAB cards and an arp or
    stab sound ride, every other card stays — the stay riffs (HOME) and the reshape melodies (RESHAPE) join the
    default path. A saved OVER CHORDS setting maps: CHORD, SCALE -> RIDES; OFF, HOME, SNAP, RESHAPE -> STAYS.
    RIDES_OLD = true: the six modes exactly as before (the TODAY stays-* items). The lead only; strings and bass keep
@@ -715,7 +715,7 @@ const hookOwnCard = () => {
     return false;
   }
 };
-const RIDE_ROLES = ['ARP', 'STAB', 'CHOP'];
+const RIDE_ROLES = ['ARP', 'STAB']; /* CHOP keeps its notes again: Wim, blind, 2026-12-24 (stays-chop-f167-italo, slight) */
 const leadRidesSet = () => {
   const v = followModeSet('lead');
   return v ? ['rides', 'chord', 'scale'].includes(v) : null;

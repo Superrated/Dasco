@@ -57,7 +57,7 @@ The app is called **Groove** on screen (repo: Dasco).
   "every chip in sight" of 14 Dec; KEY button on the chords step; BASS ⇅ RIDES only on the bass step.
 - The build stops when one function name is defined in two files. PERF TEST's RAPID freeze was the test's own dealing. The slow buffer expires (`latFallback`).
 - Open: on one seeded groove 2 of 20 ARP TOP starts sit on a string note's tail; a copied bass card can still differ from the card in 1-5 of ~50 notes.
-- Waits for his ear: `TODAY_NOW`, 27 items: twenty DARK HOUSE sounds, then seven older ones (2026-12-24, see HANDOFF.md).
+- Waits for his ear: `TODAY_NOW`, 2 items (the home anchor), see HANDOFF.md.
 
 His A56 on v2.088: RICH 672 (838 on v2.086), PEAK 696 (854), LIGHT 393 (418), 0 stutters.
 

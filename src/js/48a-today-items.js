@@ -2869,6 +2869,15 @@ const TODAY = [
     sides: [true, false],
     grv: 'f139'
   },
+  {
+    id: 'anckey-f123-french',
+    g: 'THE HOME ANCHOR',
+    t: 'THE HOME ANCHOR · HOUSE: WHERE THE TUNE HANGS',
+    q: 'A fresh HOUSE groove whose chords do not start on the home chord. On one side the tune hangs on the key. On the other it hangs on the first chord (as before). Which tune would you rather hear again?',
+    kind: 'anckey',
+    sides: [true, false],
+    grv: 'f123'
+  },
   /* THE LONG RUB (2026-12-23, 00-core.js seamRub, heldAvoid): a held colour note gives way to the note another part already holds */
   {
     id: 'seamrub-f155-italo',
@@ -3501,7 +3510,8 @@ const TODAY_KEEP = [
   'hookair-f169-live',
   'hookair-f158-italo' /* CALL, AIR, RESPONSE for the hook (2026-12-22): f169 f158 */,
   'anckey-f104-italo',
-  'anckey-f139-live' /* THE HOME ANCHOR (2026-12-23): f104 f139 */,
+  'anckey-f139-live',
+  'anckey-f123-french' /* THE HOME ANCHOR (2026-12-23): f104 f139 */,
   'seamrub-f155-italo' /* THE LONG RUB (2026-12-23): f155 */,
   'stays-riff-f156-french',
   'stays-chop-f167-italo' /* STAYS / RIDES (2026-12-21): f156 f167 */,
@@ -3563,23 +3573,10 @@ const DARK_ITEMS = Array.from({ length: 20 }, (_, n) => {
   };
 });
 TODAY.push(...DARK_ITEMS);
-const TODAY_NOW = [
-  /* DARK HOUSE SOUNDS first: twenty, a few seconds each */
-  ...DARK_ITEMS.map(x => x.id),
-  /* REASSESSED (Wim, 2026-12-24): kept only where his pick still changes the app. Parked today: gramdeal-f146-italo (he heard the grammar hook and likes
-     both kinds: they stay dealt), vl-arrival-french, pb-derive-italo and arptop-a-airy-cosmic (DERIVE B, DEAL NEW B and ARP ON TOP are his own buttons
-     now, off until he taps them: no pick would change a default). Filtered from 60 on 2026-12-23 23:27; an id added here brings an item back. */
-  /* held notes that step aside for another part: live, and the clash test went the other way */
-  'seamrub-f155-italo',
-  'touch-vel-f148-live',
-  'anckey-f104-italo',
-  /* his pick lets the six old follow modes go */
-  'stays-chop-f167-italo',
-  'rock-last-f121-live',
-  'gramans-f116-italo',
-  /* FUN FIRST: his verdict on MUTATE opens batch two (SURPRISE ME) */
-  'mut-f131-bass'
-];
+/* 2026-12-24: Wim rated all 27 (docs/listening/today-2026-12-24-v2.141-dark-sounds.txt) and said go ahead: the twenty dark sounds stay, weighted by
+   his picks (NIGHT_W); a held note steps aside (stays on); TOUCH off; a chop keeps its notes; the rocking last chord twice as often in LIVE; the
+   grammar's answer stays dealt (same); MUTATE stays. The home anchor went against him by one slight pick: two more grooves before it changes. */
+const TODAY_NOW = ['anckey-f139-live', 'anckey-f123-french'];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',
   /* main publish (2026-12-19): Wim's strong blind wins, shipped as defaults with their old paths deleted (MIXC_OLD,
@@ -3587,6 +3584,7 @@ const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-f
   'drumways-f157-live', 'drumways-f170-italo', 'drumways-f174-french' /* the old hats won, v2.116 */,
   'mixc-live', 'mixc-italo', 'mixc-french', 'keysup-f10-live', 'keysup-f17-italo', 'snd-hkwalk', 'snd-flad-dark', 'snd-flad-open', 'ansstep-f15-french'];
 TODAY.forEach(x => {
+  if (DARK_ITEMS.includes(x) && !TODAY_NOW.includes(x.id)) x.off = 'parked'; /* rated 2026-12-24; kept defined for the listening tool */
   if (!TODAY_KEEP.includes(x.id) && !TODAY_NOW.includes(x.id) && !x.off) x.off = 'reset'; /* 2026-12-23: 18 items of TODAY_NOW were missing from the sheet, never added to TODAY_KEEP */
 });
 TODAY.forEach(x => {

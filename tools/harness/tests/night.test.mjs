@@ -50,7 +50,7 @@ export function register(t) {
       const sn=snapshot(),pat=JSON.stringify(S.players.bass.pat);
       styleApply(dealStyles()[0]);o.off=[S.dark,S.grit,S.lpf&&S.lpf.bass,S.pgrit.lead,S.players.chank.mute];
       grooveApply({s:sn,name:""});o.back=[S.dark,S.grit,JSON.stringify(S.players.bass.pat)===pat,!!nightSpec('bass')];
-      o.tones=TONES.size;o.pool=Object.fromEntries(Object.entries(NIGHT_SNDS).map(([k,L])=>[k,L.length]));o.names=[NIGHT_LINES,NIGHT_HOOKS,NIGHT_ARPS,NIGHT_PROGS].map(L=>L.length-new Set(L.map(x=>x.n)).size);styleApply(HOUSE,true);o.beats=[];for(let n=0;n<40;n++){const D=dealPass('drums');if(D.length<4||D.some(c=>!NIGHT_DRUMS.includes(c.title.replace(/ BEAT$/,''))))o.beats.push(D.map(c=>c.title).join())}o.empty=[];NIGHT_LINES.forEach((L,l)=>NIGHT_HOOKS.forEach((H,h)=>[false,true].forEach(a=>{const E=nightHookEv(l,h,a);if(E.length<2||!E.some(e=>e[0]<32)||E.some((e,i)=>i&&e[0]<=E[i-1][0])||E.some(e=>e[0]+e[2]>65))o.empty.push([L.n,H.n,a,E.length])})));newLoop(false);o.fresh=[S.dark,S.grit];
+      o.tones=TONES.size;o.pool=Object.fromEntries(Object.entries(NIGHT_SNDS).map(([k,L])=>[k,L.length]));o.names=[NIGHT_LINES,NIGHT_HOOKS,NIGHT_ARPS,NIGHT_PROGS].map(L=>L.length-new Set(L.map(x=>x.n)).size);styleApply(HOUSE,true);o.beats=[];for(let n=0;n<40;n++){const D=dealPass('drums');if(D.length<4||D.some(c=>!NIGHT_DRUMS.includes(c.title.replace(/ BEAT$/,''))))o.beats.push(D.map(c=>c.title).join())}o.empty=[];NIGHT_LINES.forEach((L,l)=>NIGHT_HOOKS.forEach((H,h)=>[false,true].forEach(a=>{const E=nightHookEv(l,h,a);if(E.length<2||!E.some(e=>e[0]<32)||E.some((e,i)=>i&&e[0]<=E[i-1][0])||E.some(e=>e[0]+e[2]>65))o.empty.push([L.n,H.n,a,E.length])})));o.share={};for(let n=0;n<600;n++)for(const q of ['keys','lead','hstr'])nightPool(q).forEach(x=>o.share[x]=(o.share[x]||0)+1/600);newLoop(false);o.fresh=[S.dark,S.grit];
       for(const st of dealStyles()){newLoop(false);styleApply(st);for(let n=0;n<12;n++)for(const p of ['keys','lead','hstr'])dealPass(p).forEach(c=>{if(SN.includes(c.snd)||(c.f&&c.f.night))o.leak.push(c.snd)})}
       return JSON.stringify(o)
     }finally{Math.random=keepR}})()`));
@@ -68,6 +68,9 @@ export function register(t) {
     assert.deepEqual(r.beats, [], 'house beats only');
     assert.deepEqual(r.names, [0, 0, 0, 0], 'every card has its own name');
     assert.deepEqual(r.empty, [], 'every hook card plays, with every line');
+    assert.ok(r.share.nightlead > 0.99 && r.share.nightarp > 0.99 && r.share.nightpad > 0.99, 'the approved sound is in every hand');
+    for (const [win, lose] of [['nightvox', 'nightbrass'], ['nightglass', 'nightbrass'], ['nightpulse', 'nightbell'], ['nighthollow', 'nightglow']])
+      assert.ok(r.share[win] > r.share[lose] * 1.4 && r.share[lose] > 0.1, `his pick ${win} comes up more than ${lose}: ${r.share[win]} ${r.share[lose]}`);
     assert.deepEqual(r.leak, [], 'none of it is dealt anywhere else');
   });
 }

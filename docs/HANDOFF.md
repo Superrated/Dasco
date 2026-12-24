@@ -17,7 +17,7 @@ chord at the bar line), (2) SURPRISE ME (one change somewhere in the band), (4) 
 Lane file: `docs/handoffs/fun-first.md`. Star ratings are not a target (Wim, 2026-12-19).
 
 ## Now (main v2.101; harmony and screen changes of 2026-12-23 afternoon: `docs/handoff-next-chat.md`)
-- **DARK HOUSE (v2.122, `src/js/46l-night.js`, `docs/listening/chat-2026-12-23-space.txt`)**: HOUSE has a second character (`S.dark`), swapped by DARKER / BRIGHTER in the bubble on STYLE. Own cards (15 lines, 6 rolls, 8 hook ways, 12 arps, 15 progressions, append only; `spec.night`), 24 page-played sounds (`dark: 1` in the entries, voices in 46l and `46m-night-sounds.js`, deal lists `NIGHT_SNDS`; dealt nowhere else) and four song packs (`DARK_PACKS`: LATE ROOM, BLACKOUT, AFTER HOURS, FIRST LIGHT; `packsOn()`), played by `nightStep` past every pass that re-voices or decorates. Clean channels (`nightClean`). Guitar off by default in HOUSE. Recipe approved in chat tests 1-15; the 20 later sounds, the second batch of cards and the packs are not judged by Wim yet; idea left: vocal chop.
+- **DARK HOUSE (v2.122, `src/js/46l-night.js`, `docs/listening/chat-2026-12-23-space.txt`)**: HOUSE has a second character (`S.dark`), swapped by DARKER / BRIGHTER in the bubble on STYLE. Own cards (15 lines, 6 rolls, 8 hook ways, 12 arps, 15 progressions, append only; `spec.night`), 24 page-played sounds (`dark: 1` in the entries, voices in 46l and `46m-night-sounds.js`, deal lists `NIGHT_SNDS`; dealt nowhere else) and four song packs (`DARK_PACKS`: LATE ROOM, BLACKOUT, AFTER HOURS, FIRST LIGHT; `packsOn()`), played by `nightStep` past every pass that re-voices or decorates. Clean channels (`nightClean`). Guitar off by default in HOUSE. Recipe approved in chat tests 1-15; the 20 later sounds are judged (all stay, `NIGHT_W`), the second batch of cards and the packs not yet; idea left: vocal chop.
 - **RADIO (v2.104, `src/js/49j-radio.js`)**: SAMPLE IT > RADIO: 9 styles, live stations from Radio Browser, GRAB = last 12-32 s through the dig machinery; station, time and song stay in `credit` (radio:1). Wim 2026-12-23: works on his phone and starts fast.
 - PUNCH shapes the hits (`drPunch`, store `pun`; Wim picked it 2 of 2). GHOSTS goes up to 0.6 of a snare (`ghostVel`; Wim picked it blind). Drums layer done; next: chords (rate and review first; when the hook plays chords, the guitar gets single notes: f162 "horrible").
 - **DRUM WAYS (v2.111, `24a-drum-ways.js`, `docs/drum-corpus-2026-12-23.md`)**: dealt drum cards (`spec.vary`) pick hats, kick pickups and claps by the counts of 223 records; 13 new beats; BUSY in steps; ROOM audible; no PATTERN tab and no grids on the drums. Wim picked the OLD hats three times of three (`docs/listening/chat-2026-12-23-drums.txt`): they are the home hats again on three cards in four (`HAT_HOME`, v2.116).
@@ -100,10 +100,10 @@ read GitHub's Chrome run with `sh tools/ci.sh`; batch small fixes. Open: replace
 sounds and mix sound good; Dasco's own notes are picked out blind three of three. Wim: the give-away is **the hook and the parts
 not locking together**. The ceiling is the notes, not the sound. Tool: `tools/records-test/render.py` (private corpus).
 
-**Waiting for Wim's ear** (`TODAY_NOW` in 48a-today-items.js; reassessed 2026-12-24 on his ask): first the twenty DARK HOUSE sounds (`dark-*`, kind `darksnd`,
-each new sound against the approved one of its layer in a whole dark groove, f177-f181, within 0.7 dB; the approved one strongly = the new sound goes, anything
-else = it stays). Then seven older ones: a held note stepping aside (`seamrub-f155-italo`; doubtful since the clash test, 9 notes in 8 bars), TOUCH, the home
-anchor, STAYS / RIDES, rocking chords, the grammar answer, MUTATE. Parked: the grammar hook (he likes both kinds) and the three song mode items (his own buttons).
+**Waiting for Wim's ear** (`TODAY_NOW` in 48a-today-items.js): two items, the home anchor again (`anckey-f139-live`, `anckey-f123-french`); in ITALO he
+slightly preferred the tune hanging on chord 1 (2026-12-24). If these agree: `S.ancV = 0` for new grooves (46e newLoop, 10-state). His 27 picks of 2026-12-24
+are in `docs/listening/today-2026-12-24-v2.141-dark-sounds.txt`, all SAME or slight; applied: dark deal weights (`NIGHT_W`), TOUCH off, CHOP stays
+(`RIDE_ROLES`), rocking last chord 1 in 4 in LIVE. Open question to him: all five dark basses came out SAME (too alike?). SURPRISE ME waits for his go.
 
 **Tools (fast testing, v1.949)**: `sh tools/quickcheck.sh` (harness, changed tests, core, Node scorecard vs origin/beta);
 `scorecard.py ab 'FLAG=true'`; strings deal gate `node tools/lab/strdeal.mjs --n=50 | python3 tools/lab/fitgate.py`; deal lab

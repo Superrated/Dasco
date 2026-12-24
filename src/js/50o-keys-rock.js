@@ -13,8 +13,8 @@
 
    WHO DECIDES: S.keysRock = null (off) | 'last' (the last chord of the four, the one before home, as in the clip) |
    'first' (the home chord) | 'all'. It is a groove setting the player tunes on the CHORDS page (ROCKS chip, 46d-tweak.js)
-   and saves with the groove (GROOVE_FLAGS); a chord card may also be dealt with it (c.f.rock, HOUSE about one card in
-   four, LIVE and BOOGIE one in eight; ROCK_DEAL_OFF = never dealt).
+   and saves with the groove (GROOVE_FLAGS); a chord card may also be dealt with it (c.f.rock, HOUSE and LIVE about one card in
+   four, BOOGIE one in eight; ROCK_DEAL_OFF = never dealt).
    THE HOOK: no rule of its own. The keys funnel's rub guard (keysNote, 42-voices.js) already drops a colour tone a
    semitone from a note another part holds, so a sus 4th against a sung 3rd leaves the root and the 5th for that hit
    (a first try turned every sus under a hook on the 3rd into HOME, and the rock vanished from most grooves). */
@@ -83,7 +83,7 @@ function rockStep(x) {
 function rockDeal(c) {
   if (ROCK_DEAL_OFF || !c || !c.f || SUSTAIN.has(c.snd)) return null; /* a piano move: stab sounds only */
   const w = typeof worldId === 'function' ? worldId() : null,
-    p = { french: 0.25, ny: 0.25, live: 0.125, boogie: 0.125 }[w] || 0;
+    p = { french: 0.25, ny: 0.25, live: 0.25 /* was 0.125; Wim, blind, 2026-12-24: the rocking last chord wins in LIVE */, boogie: 0.125 }[w] || 0;
   if (!p) return null;
   const h = ((((c.rs || 1) * 2654435761) >>> 0) % 1000) / 1000;
   return h < p ? (h < p * 0.8 ? 'last' : 'first') : null;

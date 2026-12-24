@@ -320,12 +320,12 @@ async def dark_packs_and_sounds(b, url):
 
 @test
 async def today_dark_sounds(b, url):
-    """2026-12-24 the twenty DARK HOUSE sound items lead the TODAY sheet: each plays a dark groove, A and B swap only the judged layer's sound while
+    """2026-12-24 the twenty DARK HOUSE sound items (rated and off the queue since) still work: each plays a dark groove, A and B swap only the judged layer's sound while
     it plays (a ringing pad is cut and struck again), blind shows no names, and DONE gives your own groove back, clean mix included."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),until=async f=>{for(let k=0;k<80&&!f();k++)await w(100);return !!f()},o={bad:[]};ensureAudio();newLoop();styleApply(dealStyles()[0]);
       await until(()=>typeof TODAY_GROOVES!=='undefined'&&TODAY_GROOVES.f177);const mine=[S.world,S.dark,S.grit,S.bpm,S.key].join();
-      o.first=TODAY_NOW.slice(0,20).every(i=>i.startsWith('dark-'));
+      o.first=DARK_ITEMS.length===20;TODAY.forEach(x=>{if(x.id.startsWith('dark-'))delete x.off});/* rated 2026-12-24 and off the queue: put back for this page */
       for(const x of DARK_ITEMS){TN={i:TODAY.indexOf(x),side:0,lineIx:0,cur:null,say:''};const snd=()=>PL.map(q=>q==='hstr'?S.strSnd:q==='lead'?S.hookTone:q==='keys'?S.keysSound:q==='bass'?S.bassTone:''),pat=()=>JSON.stringify(PL.map(q=>S.players[q].pat));
         tnSetup(x);tnApply(x,0);const a=snd(),pa=pat();tnApply(x,1);const c=snd(),d=a.filter((v,k)=>v!==c[k]).length;if(d!==1||!a.includes(x.sides[0])||!c.includes(x.sides[1])||!S.dark||pat()!==pa||S.players[x.part].mute||(S.players[x.part].pat||[]).filter(Boolean).length<(x.part==='keys'?1:4))o.bad.push([x.id,d,S.dark])}
       tnResetAB();newLoop();styleApply(dealStyles()[0]);const mine2=[S.world,S.dark,S.grit,S.bpm,S.key].join();
