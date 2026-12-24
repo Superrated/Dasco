@@ -61,10 +61,10 @@ SOUND
 - [ ] Twin sounds apart: hook (JUNO PLUCK, HORN ENSEMBLE, SAMPLER POLY), strings (SOLINA, OB-X), guitar (PHASE 90, ENV PHASE).
 
 SONG
-- [ ] Lower odds for a card or sound that was just dealt.
-- [ ] Spread the favourites (GROWN + FRESH LINE/RIFF 54% of hooks; DARK ROUND + MUTED 29% of basses).
-- [ ] A small chance for sounds that were never dealt, where they fit.
-- [ ] No two percussion cards with nearly the same rhythm in one deal.
+- [x] Lower odds for a card or sound that was just dealt (`46n-dealmem.js`, on this phone, twelve deals back). Twelve grooves in a row (`tools/lab/session.mjs`): the same card as in the last four grooves, hook 34 -> 9 %, strings 21 -> 7, percussion 15 -> 6, chords 10 -> 1, bass 5 -> 0; the fit of the offered cards the same.
+- [x] Spread the favourites: GROWN in about every other deal (was nearly all; FRESH stays in every deal, Wim 2026-12-21), the three holding strings ways take turns with library cards.
+- [x] A small chance for sounds no world listed: WOBBLE, FLATWOUND, FM BRASS, FM E.PIANO, BIG SUPERSAW, JUNO WARM LEAD (`SND_GUEST`). The rest had been kept out by Wim's ear and stays out; a leak in GROWN that let them in is closed.
+- [x] No two percussion cards with nearly the same rhythm in one deal (four hits in five the same = a twin).
 
 ## Phase 4: comfort and speed
 

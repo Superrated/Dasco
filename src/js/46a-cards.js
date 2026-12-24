@@ -324,6 +324,7 @@ function vibePick() {
     });
     W.forEach((w, i) => (sum[K[i]] += w));
     W.forEach((w, i) => (W[i] = sum[K[i]] > 0 ? (w / sum[K[i]]) * T[K[i] - 1] : 0));
+    VIBES.forEach((v, i) => (W[i] /= 1 + 2 * memT('keys', v.n))); /* a progression just dealt waits its turn (46n-dealmem.js) */
   }
   let t = Math.random() * W.reduce((a, b) => a + b, 0);
   for (let i = 0; i < VIBES.length; i++) {
@@ -620,14 +621,14 @@ const KEYS_FAM = [
 ];
 let keysFamLast = [];
 function keysSndDeal() {
-  if (Math.random() < 0.2) return sndId('keys');
+  if (Math.random() < 0.2 / (1 + 2 * memS('keys', sndId('keys')))) return sndId('keys');
   let F = KEYS_FAM.map((_, i) => i).filter(i => !keysFamLast.includes(i));
   /* v1.160 the soft pad family half as often: those cards made the chords tame */
   if (F.includes(5) && Math.random() < 0.5) F = F.filter(i => i !== 5);
   const i = rnd(F.length ? F : [0]);
   keysFamLast.push(i);
   if (keysFamLast.length > 3) keysFamLast.shift();
-  return rnd(KEYS_FAM[i]);
+  return memRnd('keys', KEYS_FAM[i]);
 }
 /* may this sound be dealt? Hook sounds also go by old names (fmstab is widestab), so those are resolved first */
 /* the sounds a deal may draw from: DARK HOUSE's own (46l-night.js) come only with its cards */
@@ -658,23 +659,23 @@ function worldPick(p, L) {
     pool = packPool(p),
     inP = pool ? ok.filter(x => pool.includes(x)) : [],
     inW = W && W[p] ? ok.filter(x => W[p].includes(x)) : [];
-  if (inP.length && Math.random() < 0.85) return rnd(inP);
-  return rnd(inW.length ? inW : ok.length ? ok : L);
+  if (inP.length && Math.random() < 0.85) return memRnd(p, inP);
+  return memRnd(p, inW.length ? inW : ok.length ? ok : L, inW.length ? memGuests(p, worldId()) : null);
 }
 const pickSnd0 = (p, era) =>
   p === 'keys' && era
     ? keysSndDeal()
     : p === 'chank' && Math.random() < 0.7
-      ? rnd(GTR_FAV)
-      : era && Math.random() < 0.5
+      ? memRnd(p, GTR_FAV)
+      : era && Math.random() < 0.5 / (1 + 2 * memS(p, sndId(p)))
         ? sndId(p)
-        : rnd(dealSnds(p))[0];
+        : memRnd(p, dealSnds(p).map(x => x[0]));
 /* the world decides three times in four; a banned sound is swapped.
    v1.744: with a pack picked, its own pool decides most non-wild cards (era = not a wild card) */
 const pickSnd = (p, era) => {
   const W = worldNow(),
     pool = era ? packPool(p) : null;
-  if (pool && Math.random() < 0.85) return rnd(pool.filter(x => !DEAL_BAN.has(x)));
+  if (pool && Math.random() < 0.85) return memRnd(p, pool.filter(x => !DEAL_BAN.has(x)));
   if (W && W[p] && Math.random() < 0.75) return worldPick(p, W[p]);
   const s = pickSnd0(p, era);
   return DEAL_BAN.has(s)
@@ -905,8 +906,9 @@ function percWeights(pool, T) {
 function percPick(pool) {
   const w = typeof worldId === 'function' ? worldId() : null,
     T = w ? PERC_WORLD[w] : null;
-  if (!T || pool.length < 2) return rnd(pool);
-  const W = percWeights(pool, T);
+  if (pool.length < 2 || (!T && !memOf('perc'))) return rnd(pool);
+  /* the five patterns that fit every instrument were half of all percussion cards: a pattern just dealt waits (46n-dealmem.js) */
+  const W = (T ? percWeights(pool, T) : pool.map(() => 1)).map((x, i) => x / (1 + 3 * memT('perc', PERC_NAMES[pool[i]].toUpperCase())));
   let tot = 0;
   W.forEach(x => (tot += x));
   let r = Math.random() * tot;
@@ -1085,9 +1087,12 @@ function card(p, free) {
     /* v1.020 HOUSE BOUNCE comes with its own sound: a short 90s house bass (organ, DX or Juno), so the notes stay out of the kick's way */
     if (bnc) c.snd = rnd(['organ', 'fm', 'fm', 'juno', 'plfm']);
     const lng = st === 'evolve' || st === 'pulse' || st === 'held';
+    /* a line just dealt gets another throw (46n-dealmem.js; the bass deals without a fit score, so the memory cannot lean on that) */
+    let bl = bassDealLine(st);
+    for (let k = 0; k < 3 && memT('bass', BASS_NAMES[st] + (n > 1 ? ' ' + (bl + 1) : '')) > 0.15; k++) bl = bassDealLine(st);
     c.f = {
       style: st,
-      line: bassDealLine(st),
+      line: bl,
       pedal: BASS_PEDAL[st] ? 1 : 0,
       kn: lng
         ? { busy: 0.5, push: 0, walk: 0, len: 1, oct: 0, move: rnd([0.35, 0.55, 0.75]) }
@@ -1395,6 +1400,7 @@ function card(p, free) {
 }
 function applyCard(c) {
   nextGlow(true); /* v1.442 the next move glows */
+  memPick(c); /* the dealer remembers what you took (46n-dealmem.js) */
   const P = S.players[c.p];
   /* a new hook or answer card brings its own way over the chords (OVER CHORDS left the screen, 2026-12-23) */
   if ((c.p === 'lead' || c.p === 'hstr') && S.follow) delete S.follow[c.p];

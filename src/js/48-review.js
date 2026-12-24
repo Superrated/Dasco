@@ -230,7 +230,9 @@ function revNeutral() {
 }
 function revDeal(seed, pk, human) {
   revNeutral();
-  const r0 = Math.random;
+  const r0 = Math.random,
+    dm = DEALMEM_OFF;
+  DEALMEM_OFF = true; /* a seeded groove is the same groove whatever was dealt before it (46n-dealmem.js) */
   let s = 1000 + (seed % 100000) * 7919;
   Math.random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
   try {
@@ -257,6 +259,7 @@ function revDeal(seed, pk, human) {
     });
     S.walk.step = WALK.length - 1;
   } finally {
+    DEALMEM_OFF = dm;
     Math.random = r0;
   }
 }

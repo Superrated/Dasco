@@ -356,7 +356,7 @@ function ansWaysPick(n, has, r) {
   const L = ansWorld().ways.filter(k => has(k) && !(GRAMANS_OFF && k === 'gram') && !(BRASS_SEAT_OFF && k === 'brass') && !(SEATS_OFF && k !== 'brass' && ANS_SEATS.includes(k)) && !(ARPSEAT_OFF && k === 'arp' && S.world !== 'italo')),
     out = [];
   while (out.length < n && L.length) {
-    const w = L.map((_, i) => 1 / (i + 1)),
+    const w = L.map((k, i) => 1 / (i + 1) / (1 + 2 * memT('hstr', (STR_HOOK[k] || {}).n))),
       t = w.reduce((a, b) => a + b, 0);
     let x = (r || Math.random)() * t,
       i = 0;

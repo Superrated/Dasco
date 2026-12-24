@@ -1554,11 +1554,22 @@ function dealSig(c) {
 }
 function dealNoTwins(p, out, C, setSnd) {
   const live = c => c && !c.mine && !c.mem && !c.none,
-    sigs = [];
+    sigs = [],
+    /* percussion: two cards that share four hits in five are the same card to the ear (2026-12-24); the other parts: the same rhythm exactly */
+    near = (a, b) => {
+      if (a === b) return true;
+      if (p !== 'perc' || DEALMEM_OFF) return false;
+      const A = new Set(a.split(',')),
+        B = new Set(b.split(',')),
+        both = [...A].filter(x => B.has(x)).length;
+      return both / (A.size + B.size - both) >= 0.8;
+    },
+    twin = sg => sigs.some(x => near(x, sg));
   out.forEach((c, i) => {
     if (!live(c)) return;
     let sg = dealSig(c);
-    if (sigs.includes(sg)) {
+    if (twin(sg)) {
+      if (p === 'perc' && !DEALMEM_OFF) for (let t = 0; t < 24; t++) C.push(card(p, true)); /* fresh candidates: the check used to give up when the 22 held no other rhythm */
       if (p === 'keys' && c.f && Array.isArray(c.f.chords)) {
         const heldUsed = out.map(o => o && o.f && o.f.heldN).filter(Boolean);
         for (let t = 0; t < 10 && sigs.includes(sg); t++) {
@@ -1589,7 +1600,7 @@ function dealNoTwins(p, out, C, setSnd) {
         const titles = new Set(out.map(o => o && o.title)),
           snds = new Set(out.filter(o => o && o !== c).map(o => o.snd)),
           cands = C.filter(
-            x => x && !out.includes(x) && !titles.has(x.title) && !snds.has(x.snd) && !sigs.includes(dealSig(x))
+            x => x && !out.includes(x) && !titles.has(x.title) && !snds.has(x.snd) && !twin(dealSig(x))
           ),
           rep0 = dealInsert(cands, c, true); /* must: a detected twin never stays silently (fault hunt 2026-12-15) */
         let rep = rep0;
@@ -1598,7 +1609,7 @@ function dealNoTwins(p, out, C, setSnd) {
            not a twin) */
         if (!rep)
           rep = dealInsert(
-            C.filter(x => x && !out.includes(x) && !titles.has(x.title) && !sigs.includes(dealSig(x)) && x.snd !== c.snd),
+            C.filter(x => x && !out.includes(x) && !titles.has(x.title) && !twin(dealSig(x)) && x.snd !== c.snd),
             c,
             true
           );
@@ -1912,7 +1923,7 @@ function bedStep(p, out, C, setCardSnd) {
   if (partChosen('keys') && K && K.pat && bedCov(patFor('keys', 'A')) >= BED.T) return;
   const has = k => strFromHook(k, rng(1)).filter(Boolean).length >= 2,
     used = () => new Set(out.map(c => (c.f && c.f.fromHook) || c.title)),
-    lib = C.filter(c => !out.includes(c) && !c._clash && !c._avoid && !(c.f && (c.f.fromHook || c.f.fromBass)) && bedOf(c)).sort((a, b) => b._score - a._score);
+    lib = C.filter(c => !out.includes(c) && !c._clash && !c._avoid && !(c.f && (c.f.fromHook || c.f.fromBass)) && bedOf(c)).sort((a, b) => b._score - memCost(b) - a._score + memCost(a));
   /* too few holding library cards among the minted ones: deal more strings cards and keep the ones that hold */
   for (let t = 0; lib.length < 4 && t < 40; t++) {
     const c = card('hstr', t >= 20);
@@ -1925,8 +1936,17 @@ function bedStep(p, out, C, setCardSnd) {
     const c0 = out[i];
     if (!free(c0) || bedOf(c0)) continue;
     let c = null;
-    if (partChosen('lead'))
-      for (const k of BED.hold) {
+    const libC = () => {
+      const k = lib.findIndex(l => !used().has(l.title) && !out.some((o, j) => j !== i && strRole(o) === strRole(l)));
+      return k >= 0 ? lib.splice(k, 1)[0] : null;
+    };
+    /* 2026-12-24 (46n-dealmem.js): the same three holding ways were tried in the same order in every deal, so they were 40% of all strings cards. The
+       one that waited longest goes first, and when all of them are fresh a holding library card takes the place */
+    const wayT = k => memT('hstr', STR_HOOK[k].n),
+      ways = [...BED.hold].sort((a, b) => wayT(a) - wayT(b));
+    if (wayT(ways[0]) >= 0.35) c = libC();
+    if (!c && partChosen('lead'))
+      for (const k of ways) {
         if (used().has(k) || !has(k)) continue;
         const others = new Set(out.filter((o, j) => j !== i).map(o => o.snd)),
           L = STR_SUSTAINING.filter(x => !others.has(x) && !sndSkipped(p, x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3),
@@ -1937,10 +1957,7 @@ function bedStep(p, out, C, setCardSnd) {
           break;
         }
       }
-    if (!c) {
-      const k = lib.findIndex(l => !used().has(l.title) && !out.some((o, j) => j !== i && strRole(o) === strRole(l)));
-      if (k >= 0) c = lib.splice(k, 1)[0];
-    }
+    if (!c) c = libC();
     if (c) out[i] = c;
   }
 }
@@ -1955,7 +1972,7 @@ function dealPass(p) {
 }
 function dealPassAll(p) {
   const C = [],
-    seen = (S.dealSeen = S.dealSeen || {})[p] || [];
+    seen = memInit()[p] || []; /* 46n-dealmem.js: the titles of the last two deals, and the longer memory beside them */
   let out = null;
   /* Honesty II: whenever a dealt card's sound is reassigned, its words follow.
      The sub used to keep naming the old sound (perc titles lied outright). */
@@ -1993,7 +2010,7 @@ function dealPassAll(p) {
            dice now weigh like the fit does: a card is drawn with a chance that falls off with its distance from the
            best fit (GTRVAR.T), from the same single random number. A clashing card is still vetoed below. */
         const u = Math.random();
-        c._score = c._fit + (p === 'chank' ? -GTRVAR.T * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, u)))) : u * 0.25) + pickBonus(c);
+        c._score = c._fit + (p === 'chank' ? -GTRVAR.T * Math.log(-Math.log(Math.min(1 - 1e-9, Math.max(1e-9, u)))) : u * 0.25) + pickBonus(c) - memCost(c);
         /* v1.441 SYNERGY: only cards that fit are dealt (a busy card on another busy part's 16ths goes to the back, never shown if there are enough) */
         if (busyClash(c, pv)) c._clash = 1;
         if (pairAvoid(c)) c._avoid = 1;
@@ -2118,7 +2135,8 @@ function dealPassAll(p) {
        Honesty II: GROWN used to eat the wild slot in every deal (wild kept 0/100).
        Now it alternates: half the deals it takes the wild slot, half it takes the
        third card's place and the true wild card (surprise outside the ranking) stays. */
-    if (p === 'lead' && bg && out.length >= 4) {
+    /* 2026-12-24: not in two deals running most of the time, so the library's own hooks come through (GROWN and FRESH were 54% of all hooks) */
+    if (p === 'lead' && bg && out.length >= 4 && !(memT('lead', 'GROWN') >= 0.4 && Math.random() < 0.6)) {
       const gSlot = Math.random() < 0.5 ? 3 : 2;
       const gc = dealInsert(
         Array.from({ length: 6 }, () => grownCard(out.map(c => c.snd))),
@@ -2213,7 +2231,7 @@ function dealPassAll(p) {
             W = worldNow(),
             wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
             seat = STR_HOOK[kind].snd && !sndSkipped(p, STR_HOOK[kind].snd) ? STR_HOOK[kind].snd : null,
-            snd = seat || (wl.length ? rnd(wl) : L.length ? rnd(L) : out[slot].snd);
+            snd = seat || (wl.length ? memRnd(p, wl) : L.length ? memRnd(p, L) : out[slot].snd);
           out[slot] = {
             p,
             rs: rint(),
@@ -2232,7 +2250,12 @@ function dealPassAll(p) {
          of responding, the world's first ways most often (ansWaysPick); a favourite or MINE card keeps its place */
       const slots = [1, 2, 3].filter(i => out[i] && !out[i].mem && !out[i].mine),
         W = ansWaysPick(slots.length, has);
-      slots.forEach((i, k) => mk(W[k], i));
+      /* 2026-12-24: only a handful of ways per world, so three of them in every deal came back all the time (half of what was offered had just been
+         offered). A way that is fresh in the memory leaves its place to the library card half of the time; the first way always stays */
+      slots.forEach((i, k) => {
+        if (k && W[k] && memT('hstr', (STR_HOOK[W[k]] || {}).n) >= 0.4 && Math.random() < 0.6) return;
+        mk(W[k], i);
+      });
     }
     S.dealSeen[p] = [...out.map(c => c.title), ...seen].slice(0, 8);
   };
@@ -2352,7 +2375,7 @@ function dealPassAll(p) {
       const W = worldNow(),
         /* a skipped sound is never a signature: the first one in the list that may be dealt */
         sig = ((typeof packPool === 'function' && packPool(p)) || (W && W[p]) || []).find(x => !sndSkipped(p, x));
-      if (sig && p !== 'keys' && !out.some(c => c.snd === sig) && SOUNDS[p].some(x => x[0] === sig)) {
+      if (sig && p !== 'keys' && memS(p, sig) < 0.9 /* just played: the signature can wait a deal */ && !out.some(c => c.snd === sig) && SOUNDS[p].some(x => x[0] === sig)) {
         const c = out[1] || out[0];
         /* a perc signature only lands if the pattern is written for that instrument */
         if (p !== 'perc' || !c.f || !PERC_FIT[c.f.pv] || PERC_FIT[c.f.pv].includes(sig)) setCardSnd(c, sig);
@@ -2378,7 +2401,7 @@ function dealPassAll(p) {
         Math.random() < 0.55
       ) {
         const warm = WARM_BASS.filter(x => !others.has(x));
-        if (warm.length) setCardSnd(c, rnd(warm));
+        if (warm.length) setCardSnd(c, memRnd(p, warm));
       }
       if (snds.has(c.snd)) {
         let pool =
@@ -2394,7 +2417,7 @@ function dealPassAll(p) {
         const free = pool.filter(x => !others.has(x) && !sndSkipped(p, x));
         /* a replacement sound is not a back door for a demoted one */
         const okFree = free.filter(x => ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
-        if (free.length) setCardSnd(c, rnd(okFree.length ? okFree : free));
+        if (free.length) setCardSnd(c, memRnd(p, okFree.length ? okFree : free));
       }
       if (p === 'perc') percSync(c);
       snds.add(c.snd);
@@ -2530,7 +2553,7 @@ function dealPassAll(p) {
       const others = new Set(out.filter(o => o !== c).map(o => o.snd)),
         free = STR_SUSTAINING.filter(x => !others.has(x) && !sndSkipped(p, x) && ((DEAL_CUR[p] || {})[x] || 0) > -0.3);
       if (free.length) {
-        setCardSnd(c, rnd(free));
+        setCardSnd(c, memRnd(p, free));
         continue;
       }
       /* every sustaining sound is already dealt: swap with a card that is not
@@ -2554,6 +2577,7 @@ function dealPassAll(p) {
   stepNames();
   stepRank();
   if (p === 'drums') drumPicTwins(out);
+  memDeal(p, out);
   return out;
 }
 /* v2.127 (Wim's drums review): two drum cards of a hand never draw the same picture (56 % of the hands had such a pair). The later one gets another

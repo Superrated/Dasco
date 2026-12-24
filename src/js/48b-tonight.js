@@ -193,6 +193,7 @@ function drumWaySide(v) {
   regen('drums');
 }
 function tnResetAB() {
+  DEALMEM_OFF = false;
   KSUB_OLD = BWGT_OLD = false; /* SOUND TEN 1 + 2 (40-audio.js): the kick's sub and the bass's weight; on since 2026-12-23 */
   lowApply();
   DRUMWAYS_OFF = false;
@@ -563,6 +564,7 @@ function tnSetup(x) {
      speaks again the moment the setup ends. */
   if (!TN_SEEN) TN_SEEN = S.dealSeen || {};
   S.dealSeen = {};
+  DEALMEM_OFF = true; /* a rated item keeps the deal it was rated on (46n-dealmem.js); tnResetAB puts it back */
   S.key = 9;
   S.scale = 'aeolian';
   S.era = 'disco';

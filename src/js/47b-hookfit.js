@@ -771,7 +771,7 @@ function grownSide(flav) {
 }
 function grownCard(used) {
   const W = worldNow(),
-    all = SOUNDS.lead.map(x => x[0]).filter(x => ((DEAL_CUR.lead || {})[x] || 0) > -0.3),
+    all = SOUNDS.lead.map(x => x[0]).filter(x => ((DEAL_CUR.lead || {})[x] || 0) > -0.3 && (DEALMEM_OFF || (!sndSkipped('lead', x) && !DARK_SNDS.includes(x)))) /* 2026-12-24: a GROWN hook could still take a sound kept out by ear */,
     free = L => L.filter(x => all.includes(x) && !(used || []).includes(x)),
     pool = W && W.lead && free(W.lead).length && Math.random() < 0.75 ? free(W.lead) : free(all),
     snd = rnd(pool.length ? pool : all),

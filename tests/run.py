@@ -3251,7 +3251,8 @@ async def honesty2_deals(b, url):
     # 300 unseeded deals showed GROWN in 296 (v1.824: 281). Now 200 deals, as shares:
     # on 200 seeded deals v1.824 gives GROWN 124 (62%), v1.825 156 (78%) — the old
     # 50/60 bar only passed on a lucky seed. Floor 60%: GROWN must clear the insertion floor.
-    check(r['grown'] >= 0.6 * r['deals'] and r['wild'] >= 0.25 * r['deals'], f"GROWN alternates with wild: {r}")
+    # 2026-12-24 (the dealer remembers, 46n-dealmem.js): GROWN in about every other deal, no longer in nearly all of them
+    check(0.3 * r['deals'] <= r['grown'] <= 0.65 * r['deals'] and r['wild'] >= 0.25 * r['deals'], f"GROWN in about every other deal: {r}")
     check(not r['dupSnd'], f"no two hook cards share a sound: {r}")
     check(not r['percBad'], f"perc title names the instrument: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
