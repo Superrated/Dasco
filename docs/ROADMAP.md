@@ -72,7 +72,7 @@ SONG
 
 SOUND
 - [x] Faster first PLAY (0.5 -> 0.1 s, slow phone 1.4 -> 0.45 s) and NEW CARDS on chords, bass, guitar, hook (0.15-0.3 -> 0.01-0.09 s, slow phone 0.5-1.0 -> 0.05-0.3 s): dealt beforehand while nobody taps, `47j-ready.js` (done by SONG).
-- [ ] Measure again: 50 new grooves and all sounds, new scores next to the old.
+- [x] Measure again: 20 new grooves of v2.133 (last night) next to v2.180, rendered and measured (Wim: 20, automatic). Loudness against the drums, old -> new: hook -3.8 -> -4.7 and steadier (spread 2.0 -> 1.6 dB), chords -6.8 -> -8.2, guitar -8.9 -> -12.4 (15 grooves; watch it), strings -10.6 -> -10.6, 250-400 Hz -10.6 -> -13.4 dB of the mix. Found and fixed: runs on HARP and GLASS 2-5 dB over the drums (`runStruck`).
 
 SONG
 - [x] Tap a pack = hear its first drop.

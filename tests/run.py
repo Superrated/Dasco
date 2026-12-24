@@ -5504,14 +5504,14 @@ async def hook_sound_pairs_and_thick_leads(b, url):
       tnResetAB();TN=null;o.after=snap()===s0&&THICK_ON===false;
       o.dxBack=[HOOK2.dxstrings.lp,Math.round(2000*LPMUL.lead.dxstrings),LEAD_PARTNER.dxstrings[0]];
       o.live=TODAY.filter(z=>(z.kind==='hooksnd'||z.kind==='thick')&&/^hook-(snd|thick)-/.test(z.id)&&!z.off&&TODAY_NOW.includes(z.id)).length;/* the v1.918 items only: later lanes (JUNO, v1.98x) reuse the hooksnd kind */
-      o.tones=TODAY.filter(z=>z.kind==='thick').every(z=>THICK_NEW[z.tone]&&TODAY_GROOVES[z.grv]);o.nThick=TODAY.filter(z=>z.kind==='thick').length;
+      o.tones=TODAY.filter(z=>z.kind==='thick'&&z.tone!=='hornens').every(z=>THICK_NEW[z.tone]&&TODAY_GROOVES[z.grv]);o.nThick=TODAY.filter(z=>z.kind==='thick').length;
       o.known=TODAY.filter(z=>z.kind==='hooksnd').every(z=>z.sides.every(k=>HOOK2[k])&&TODAY_GROOVES[z.grv]);
       return o}''')
     check(r['changed'] and r['restored'], f"THICK_ON changes the four patches and the flag off restores them exactly: {r}")
     check(r['voices'] == [3, 2, 2, 2] and abs(r['fatcut'] - 1000) < 0.01, f"the thick patches: detuned voices, fatsoft filter 1000 Hz after the hook rule: {r}")
     check(r['a'] == 'warmbrass' and r['b'] == 'fatsoft' and r['samePat'], f"a hooksnd item: two sounds, the same hook notes: {r}")
     check(r['names'] == ['WARM BRASS', 'FAT SOFT LEAD'], f"sides are named after the patches: {r['names']}")
-    check(r['load'] == [2, 1, 1, 1, 'pStr', 9], f"at load: the nine Wim kept are on (softhorns and velvetstab joined on v1.928's ratings) (fmsax two voices, the FM strings dark), the rest as shipped: {r['load']}")
+    check(r['load'] == [2, 1, 1, 1, 'pStr', 8], f"at load: the eight Wim kept are on (HORN ENSEMBLE got its own patch on 2026-12-24) (softhorns and velvetstab joined on v1.928's ratings) (fmsax two voices, the FM strings dark), the rest as shipped: {r['load']}")
     check(r['ta'] == {'tone': 'fatsoft', 'on': True, 'u': 3} and r['tb'] == {'tone': 'fatsoft', 'on': False, 'u': 1}, f"a thick item pins its sound and flips the flag: {r['ta']} {r['tb']}")
     check(r['after'], "leaving the sheet restores the shipped patches")
     check(r['nUp'] == 14 and r['nThick'] == 15 and r['tones'], f"fourteen upgraded sounds (HORN ENSEMBLE has a patch of its own since 2026-12-24; its decided item stays), one item each on a known groove: {r}")

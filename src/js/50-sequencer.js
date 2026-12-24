@@ -2891,13 +2891,16 @@ const strChain = (ci, t) => secVoice('hstr', t, rubGuard('hstr', t, strVoiceChai
    the level of the strings' background lines, 4-5 dB under the hook. RUN_UP goes into the channel, where the drive holds the peaks (+6.4 dB in,
    +4.5 out); RUN_LIFT rides the channel after the drive, for the run's notes only */
 const RUN_UP = 2.1,
-  RUN_LIFT = 1.7;
+  RUN_LIFT = 1.7,
+  /* the lift was made on bowed strings, whose peaks the drive holds. HARP, GLASS and the other struck ones ring through the run and pile up: they came
+     out 2-5 dB over the drums (20-groove check, 2026-12-24), so they get next to none of it */
+  runStruck = () => STR_DECAYING.includes(sndId('hstr'));
 function runLift(t, len, up) {
   if (NOTE_ONLY || !M.strRun) return;
   const g = M.strRun.gain,
     a = Math.max(0, t - 0.01);
   g.cancelScheduledValues(a); /* the note before planned the way down: this one keeps it up */
-  g.setTargetAtTime(up || RUN_LIFT, a, 0.006);
+  g.setTargetAtTime(up || (runStruck() ? 1 : RUN_LIFT), a, 0.006);
   g.setTargetAtTime(1, t + len * 1.4, 0.05);
 }
 function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
@@ -3002,7 +3005,7 @@ function playStr(e, t, d, ci, nci, pat, st, ciS, nciS) {
       scStepC(pcNear(S.key, 64), e.i, ci),
       d * 0.9,
       0,
-      RUN_UP
+      runStruck() ? 1.1 : RUN_UP
     ); /* v1.402 steps through the scale with the chord's notes swapped in */
   } else if (e.t === 'fall') pullDown(t, ci);
   /* drip: a short high note that falls to the note below, the classic disco string fall */ else if (e.t === 'drip') {

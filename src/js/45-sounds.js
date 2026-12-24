@@ -174,7 +174,7 @@ const THICK_NEW = {
    sound won), fatsoft and silkpoly (heard the same). Rated 2026-12-18 on v1.928
    (docs/listening/today-2026-12-18-v1.928-part-spread.txt): softhorns (swells) and velvetstab (louder, open on top)
    won and ship; ridestab stays as shipped. */
-const THICK_WON = new Set(['fmgrowl', 'fmwah', 'fmsax', 'steelpan', 'dxstrings', 'dxfullstr', 'hornens', 'softhorns', 'velvetstab']);
+const THICK_WON = new Set(['fmgrowl', 'fmwah', 'fmsax', 'steelpan', 'dxstrings', 'dxfullstr', 'softhorns', 'velvetstab']);
 const thickCopy = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
 for (const id of Object.keys(THICK_NEW)) {
   /* the shipped patch as the load-time passes left it, for exactly the keys the upgrade touches */
