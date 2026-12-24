@@ -54,6 +54,9 @@ function toast(m, seat) {
        and keys seats belonged to the sheet writer; the inline seat stays clear. */
     t.style.top = '';
     t.style.bottom = '';
+    const r = pic && pic.offsetParent && pic.getBoundingClientRect();
+    if (r && r.height > 60) t.style.setProperty('--seat', Math.round(r.bottom - t.offsetHeight - 8) + 'px');
+    else t.style.removeProperty('--seat');
   } else if (keysEl && keysEl.offsetParent) {
     const r = keysEl.getBoundingClientRect();
     t.style.bottom = 'auto';
@@ -479,7 +482,8 @@ function refreshBlocks() {
   }
   {
     const fb = $('#bForm');
-    if (fb) fb.textContent = (FORMS.find(x => x[0] === formOf()) || ['', 'LENGTH'])[1] + ' ' + formMins(formOf());
+    if (fb)
+      fb.textContent = (ordOwn() ? 'YOUR ORDER' : (FORMS.find(x => x[0] === formOf()) || ['', 'LENGTH'])[1]) + ' ' + ordMins(formOf());
   }
   $('#blkName').textContent = B.name;
   $('#blkInfo').dataset.pack = '';
@@ -560,6 +564,7 @@ function enterTrack() {
 /* the simple MIXER: mute, solo and level for every part */
 /* ---------- v0.234 SONG MODE: three tabs. ARRANGE (blocks + block settings), MIX (a level, ON/OFF and SOLO per part), MASTER (the sound of the whole track) ---------- */
 function songTabsUI() {
+  if (S.songView !== 'pack') packHearStop();
   const v = S.songView || 'arr',
     T = $('#songTabs');
   if (!T) return;
@@ -622,7 +627,7 @@ function mixerSheet(focus) {
     const box = el('div');
     mixBoard(box, { redraw: () => mixerSheet() });
     b.append(
-      el('h2', '', 'MIXER'),
+      el('h2', '', S.mode === 'track' ? 'SONG MIX' : 'GROOVE MIX'),
       box,
       row(
         btn(
@@ -691,6 +696,49 @@ const MST_SLIDERS = [
   ['tape', 'GRIT', v => Math.round(v * 100) + '%', 0.3],
   ['vint', 'VINTAGE', v => Math.round(v * 100) + '%', 0.35]
 ];
+/* THREE READY-MADE MASTERS (roadmap phase 4, 2026-12-24): a tap sets the master sliders in one go; a second tap brings your own back.
+   lab: NEW YORK, WARMTH, ROOM and TAPE BUMP. Those sliders belong to the phone, so a preset keeps its own values in the song (S.mst.lab, mixLabNow
+   in 70-sheets.js): it never changes another groove. */
+const MST_PRE = [
+  ['WARM', { loud: 0.39, bass: 0.6, air: 0.05, width: 0.45, tape: 0.3, lab: { ny: 0.3, warm: 0.38, room: 0.9, tape: 2.5 } }],
+  ['LOUD', { loud: 0.72, bass: 0.5, air: 0.54, width: 0.5, tape: 0.35, lab: { ny: 0.5, warm: 0.2, room: 0.9, tape: 1.5 } }],
+  ['OPEN', { loud: 0.55, bass: 0.46, air: 0.66, width: 0.85, tape: 0.2, lab: { ny: 0.25, warm: 0.08, room: 1.6, tape: 1 } }]
+];
+const mstPreOn = P =>
+  Object.entries(P).every(([k, v]) =>
+    k === 'lab' ? !!(S.mst && S.mst.lab) && Object.entries(v).every(([q, x]) => S.mst.lab[q] === x) : Math.abs(mst(k) - v) < 0.005
+  );
+let MST_MINE = null;
+const mstTake = () => JSON.stringify({ m: S.mst || {}, g: mst('tape') });
+function mstPut(m, g) {
+  S.mst = m;
+  mstSet('tape', g);
+  applyMaster();
+  saveSoon();
+}
+function mstPreRow(redraw) {
+  const r = el('div', 'mstpres');
+  MST_PRE.forEach(([n, P]) => {
+    const on = mstPreOn(P),
+      b = btn(n, () => {
+        ensureAudio();
+        if (on) {
+          const o = MST_MINE ? JSON.parse(MST_MINE) : { m: {}, g: 0.3 };
+          mstPut(o.m, o.g);
+          toast(MST_MINE ? 'Your own master is back.' : 'The standard master is back.');
+        } else {
+          if (!MST_PRE.some(q => mstPreOn(q[1]))) MST_MINE = mstTake();
+          const { tape, ...m } = JSON.parse(JSON.stringify(P));
+          mstPut(m, tape);
+        }
+        redraw();
+      });
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+    r.append(b);
+  });
+  return r;
+}
 function masterBoard() {
   /* v1.801 Wim: one grid, one rhythm — the sliders grouped by what they do, each group
      with its own helper line. One cell builder serves both owners (the master chain
@@ -699,7 +747,8 @@ function masterBoard() {
   wrap.append(
     /* v1.818 the pack bar now heads MASTER too, so the THE WHOLE TRACK label made way; the say line stays */
     el('p', 'mstsay', 'The sound of the whole finished song. Centre is the reference tune.'),
-    mstMeterRow()
+    mstMeterRow(),
+    mstPreRow(() => songViewDraw())
   );
   const HELP = {
     LOUDNESS: 'Level into the limiter',
@@ -763,12 +812,18 @@ function masterBoard() {
   };
   const labCell = ([k, lab, def, mx, fmt]) => {
     /* the MIX LAB sliders run on their own ranges: rescale onto the cell's 0..1 */
-    const get01 = () => (mixLabGet()[k] ?? def) / mx,
+    const get01 = () => (mixLabNow()[k] ?? def) / mx,
       c = cell(
         lab,
         v => fmt(v * mx),
         get01,
         v => {
+          /* with a ready-made master on, the slider belongs to this song */
+          if (S.mst && S.mst.lab) {
+            S.mst.lab[k] = Math.round(v * mx * 1000) / 1000;
+            saveSoon();
+            return mixLabApply();
+          }
           const oo = mixLabGet();
           oo[k] = Math.round(v * mx * 1000) / 1000;
           delete oo.off; /* touching a slider ends the lab sheet's A/B off */
@@ -1014,6 +1069,7 @@ function applyMaster() {
      A/B switch and restores the old −10..0 curve for its items only */ if (M.air)
     M.air.gain.setTargetAtTime(AIR_OLD ? (mst('air') - 0.5) * 10 - 5 : airDb(mst('air')), t, 0.05);
   if (M.widen) M.widen.gain.setTargetAtTime((0.3 * mst('width')) / 0.5, t, 0.05);
+  mixLabApply(); /* a song's ready-made master brings its own NEW YORK, WARMTH, ROOM and TAPE BUMP */
 }
 /* v0.237: one list of everything a song keeps (SONG_KEYS) plus a few app settings, saved and restored the same way */
 function PERSIST_X() {

@@ -1925,7 +1925,7 @@ function exportDone(zip, name, mix, lv, mixName) {
               dB(lv.rms) +
               ' dB. ' +
               (lv.pk >= 0.999
-                ? 'It CLIPS: lower the loudest part in SONG > MIX.'
+                ? 'It CLIPS: lower the loudest part in SONG MIX.'
                 : lv.rms < 0.1
                   ? 'On the quiet side: the parts may be turned down a lot.'
                   : lv.rms > 0.45

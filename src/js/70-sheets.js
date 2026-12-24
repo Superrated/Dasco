@@ -191,11 +191,13 @@ function setSheet() {
        sheet (keySheet, above) — SETTINGS keeps app settings only, as v1.0 already intended */
     /* v1.0: PUMP, GRIT, VINTAGE and DENSITY GUARD moved to SONG > MIX. Here only what is about your phone */
     const adv = el('details', 'adv'),
-      sm = el('summary', '', 'PHONE AUDIO'),
-      /* v1.312 the about lines step aside while PHONE AUDIO is open, so the sheet still fits the screen */
+      sm = el('summary', '', 'PHONE AUDIO');
+    adv.open = true; /* 2026-12-24: open from the start, it is what SETTINGS is for */
+    /* v1.312 the about lines step aside while PHONE AUDIO is open, so the sheet still fits the screen */
+    const inst = installRow(),
       setInfo = [
         devAbout(),
-        installRow(),
+        ...(innerHeight < 690 ? [inst] : []), /* on a short phone it waits with the about lines */
         el(
           'p',
           'minehint',
@@ -230,6 +232,7 @@ function setSheet() {
       ),
       /* UI audit (§28.3): the credits and about lines sit at the very bottom of SETTINGS,
          under the controls — they are the sheet's footnote, not its middle (Phase 4) */
+      ...(innerHeight < 690 ? [] : [inst]),
       ...setInfo,
       row(btn('DONE', closeSheet, 'gold')) /* the way out is the last button of every pop-up (2026-12-23) */
     );
@@ -2030,9 +2033,11 @@ const mixLabGet = () => {
   }
   return o;
 };
+/* the phone's own values, with the song's ready-made master on top (MST_PRE, 60-ui.js) */
+const mixLabNow = () => ({ ...mixLabGet(), ...((S.mst && S.mst.lab) || {}) });
 function mixLabApply() {
   if (!ctx || !M.nyWet) return;
-  const o = mixLabGet(),
+  const o = mixLabNow(),
     off = !!o.off,
     v = k => (off ? 0 : (o[k] ?? MIXLAB.find(x => x[0] === k)[2])),
     t = ctx.currentTime;

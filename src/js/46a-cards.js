@@ -156,7 +156,7 @@ function cardSay(c, on) {
 }
 const WLABEL = {
   style: 'STYLE',
-  mix: 'MIX',
+  mix: 'GROOVE MIX',
   bpm: 'TEMPO',
   key: 'KEY',
   drums: 'DRUMS',

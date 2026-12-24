@@ -122,6 +122,7 @@ function newLoop(startup) {
   S.swingSet = false; /* v1.731 a new groove: the next pack owns the swing again */
   S.blkSet = {};
   S.tileSet = {};
+  delete S.songOrd;
   S.plan = null;
   S.selBlk = null;
   PL.forEach(p => {

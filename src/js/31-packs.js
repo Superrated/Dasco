@@ -53,6 +53,11 @@ const formMins = k => {
   const n = (SONG_FORMS[k].length * 8 * 4 * 60) / (S.bpm || 120);
   return Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0');
 };
+/* the song as it stands, also when you moved, copied or removed tiles */
+const ordMins = f => {
+  const n = (songOrder().length * 8 * 4 * 60) / (S.bpm || 120);
+  return ordOwn() ? Math.floor(n / 60) + ':' + String(Math.round(n % 60)).padStart(2, '0') : formMins(f);
+};
 /* the pack fades out at the end (unless ENDING says otherwise) */
 const packFades = () => (curPack() || {}).end !== 'cold';
 /* v1.734 corpus breaks (47 dance tracks, PACKS.md): classic/boogie/euro breaks halve the
@@ -343,7 +348,8 @@ function quickStart(out, form) {
   return keep.concat(rest);
 }
 /* v1.142 S.revOrder: the short review song plays instead (v1.480: REVIEW › PACKS › WHOLE PACK) */
-const songOrder = () => S.revOrder || repOrder(packOrder());
+/* ordOwn: the order you dragged together yourself (34c-tile-hands.js) */
+const songOrder = () => S.revOrder || repOrder(ordOwn() || packOrder());
 
 /* v1.1 PACK MOVES: every pack gets its own way of building, changing and moving, so the packs sound more different from each other.
    leave:   what drops out for a build into the HOOK or the PEAK (stage 1): 'bass' (bars 5-8), 'kick' (bars 7-8) or 'both'. Stage 2 is the pack's own build. Live-band packs keep everybody in

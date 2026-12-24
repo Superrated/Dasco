@@ -172,6 +172,7 @@ const SONG_KEYS = [
   'voxDb',
   'blkSet',
   'tileSet',
+  'songOrd' /* the tiles in your own order (34c-tile-hands.js) */,
   'voxPlan',
   'voxManual',
   'form',

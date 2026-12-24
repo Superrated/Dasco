@@ -1521,6 +1521,7 @@ const SONG_UNDO_KEYS = [
   'pack',
   'form',
   'tileSet',
+  'songOrd',
   'blkSet',
   'pump',
   'swing',

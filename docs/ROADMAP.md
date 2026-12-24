@@ -73,12 +73,12 @@ SOUND
 - [ ] Measure again: 50 new grooves and all sounds, new scores next to the old.
 
 SONG
-- [ ] Tap a pack = hear its first drop.
-- [ ] ARRANGE: drag a tile to move, hold to copy or remove.
-- [ ] MASTER presets WARM, LOUD, OPEN.
-- [ ] Switch-knobs that look like switches (11 of 104).
-- [ ] Clear names for the two mixers; PHONE AUDIO opened up in SETTINGS.
-- [ ] Cut-off line in My grooves; the message over the writers' top bar.
+- [x] Tap a pack = hear its first drop.
+- [x] ARRANGE: drag a tile to move, hold to copy or remove.
+- [x] MASTER presets WARM, LOUD, OPEN.
+- [x] Switch-knobs that look like switches (11 of 104).
+- [x] Clear names for the two mixers; PHONE AUDIO opened up in SETTINGS.
+- [x] Cut-off line in My grooves; the message over the writers' top bar.
 
 ## Requests
 

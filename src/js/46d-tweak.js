@@ -1988,8 +1988,12 @@ function drawKnobs(p, target) {
       if (K.sw) {
         const w = el('div', 'knob sw'),
           box = el('button', 'swbox'),
-          val = el('small'),
+          word = el('span', 'swword'),
+          track = el('i', 'swtrack'),
           dot = el('i', 'kdot');
+        for (let j = 0; j < K.sw.length; j++) track.append(el('u'));
+        track.append(el('s'));
+        box.append(word, track);
         let v = clamp(K.get(), 0, 1);
         const def = pageDefs[K.l];
         const idx = () => {
@@ -2009,8 +2013,10 @@ function drawKnobs(p, target) {
         };
         const show = () => {
           const i = idx();
-          box.textContent = K.sw[i].w;
-          val.textContent = K.sw.map((s, j) => (j === i ? '●' : '○')).join(' ');
+          /* a slide switch (2026-12-24): the word above, the slider in its place below; every tap moves it one place on */
+          word.textContent = K.sw[i].w;
+          track.style.setProperty('--at', i / (K.sw.length - 1));
+          track.classList.toggle('on', i > 0);
           dot.style.display = def != null && Math.abs(v - def) > 0.01 ? '' : 'none';
           const tb = tabBtns[curPage];
           if (tb) tb.querySelector('.tdot').style.display = pageHasDiff(p, curPage, defs) ? '' : 'none';
@@ -2032,7 +2038,7 @@ function drawKnobs(p, target) {
           if (PL.includes(p)) sgtSay(knobLine(p, K.l, K.show(v)));
         });
         dot.style.display = 'none';
-        w.append(box, el('b', '', kName(p, K.l)), val, dot);
+        w.append(box, el('b', '', kName(p, K.l)), dot);
         show();
         grid.append(w);
         return;

@@ -56,7 +56,7 @@ function stepsBuild() {
   WALK.forEach((p, i) => {
     const b = el('button', 'wstep');
     b.style.setProperty('--c', COL[p] || COL.vox);
-    b.append(tileFace(p, 1), el('span', 'wslab', p === 'sample' ? 'SAMPLE' : WLABEL[p]));
+    b.append(tileFace(p, 1), el('span', 'wslab', p === 'sample' ? 'SAMPLE' : p === 'mix' ? 'MIX' : WLABEL[p]));
     b.setAttribute('aria-label', WLABEL[p]);
     b.addEventListener('click', () => {
       if (stripHeld) {

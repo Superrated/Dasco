@@ -49,13 +49,13 @@ function songStartDraw(b, step) {
   const redraw = () => songViewDraw();
   if (step !== 2) {
     /* v1.818 with a pack picked the pack bar on top names it (the same bar on every song tab), so the big title steps aside */
-    if (S.pack) b.append(el('p', 'sssay', 'Pick a song pack: how your groove becomes a song.'));
-    else b.append(el('h2', '', 'PICK A SONG PACK'), el('p', 'sssay', 'How your groove becomes a song.'));
+    if (S.pack) b.append(el('p', 'sssay', 'Tap a pack: you hear its first drop on your groove.'));
+    else b.append(el('h2', '', 'PICK A SONG PACK'), el('p', 'sssay', 'Tap one: you hear its first drop on your groove.'));
     const g = el('div', 'ssgrid');
     songPackChoices().forEach(id => {
       const p = PACK_BY[id],
-        x = el('button', 'sscard' + (S.pack === id ? ' on' : ''));
-      x.append(el('b', '', p.n), el('small', '', p.d));
+        x = el('button', 'sscard' + (S.pack === id ? ' on' : '') + (PKHEAR && PKHEAR.id === id ? ' hear' : ''));
+      x.append(el('b', '', (PKHEAR && PKHEAR.id === id ? '■ ' : '▶ ') + p.n), el('small', '', p.d));
       /* v1.485 Wim: the song's shape on the card, as the old PACK cards had it (packPrev) */
       try {
         x.append(packPrev({ pk: id }));
@@ -63,6 +63,8 @@ function songStartDraw(b, step) {
         quiet(e);
       }
       x.addEventListener('click', () => {
+        const again = PKHEAR && PKHEAR.id === id;
+        packHearStop();
         if (S.pack !== id) {
           hearMovesStop();
           if (S.playing) stop();
@@ -70,6 +72,7 @@ function songStartDraw(b, step) {
           S.selAt = null;
         }
         saveSoon();
+        if (!again) packHear(id, redraw); /* its first drop, on your groove (34c-tile-hands.js) */
         redraw();
       });
       g.append(x);
@@ -78,6 +81,7 @@ function songStartDraw(b, step) {
       'NEXT: SONG LENGTH ▸',
       () => {
         hearMovesStop();
+        packHearStop();
         songStartSheet(2);
       },
       'gold'

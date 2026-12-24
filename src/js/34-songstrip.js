@@ -270,7 +270,9 @@ function songTilesBuild() {
     /* FIX BATCH 3: the looping tile wears the ↻ (style.css .bsloop) — the state lives on the
        tile itself, not only in the panel under it */
     if (S.loopBlk && r.at === S.selAt) b.classList.add('bsloop');
+    tileHands(b, j, g); /* drag = move, hold = copy or remove (34c-tile-hands.js) */
     b.addEventListener('click', () => {
+      if (handsAte()) return;
       ensureAudio();
       /* UI audit Phase 5 (2026-12-21): double-tap a tile = loop it (the ↻ LOOP TILE button
          in the panel stays — the visible way to the same switch) */
@@ -411,9 +413,9 @@ function songTilesTick() {
       t =
         (pk ? pk.n + (curPack() ? '' : ' · DEFAULT') : 'PICK A PACK') +
         ' · ' +
-        (FORMS.find(x => x[0] === f) || ['', 'SONG'])[1] +
+        (ordOwn() ? 'YOUR ORDER' : (FORMS.find(x => x[0] === f) || ['', 'SONG'])[1]) +
         ' ' +
-        formMins(f);
+        ordMins(f);
     if (L.firstChild.textContent !== t) L.firstChild.textContent = t;
   }
 }
@@ -634,6 +636,7 @@ function hearMovesPlay() {
   HM.timer = setTimeout(hearMovesNext, 4 * 16 * sd() * 1000);
 }
 function hearMovesToggle() {
+  packHearStop();
   if (HM.on) return hearMovesStop();
   if (!curPack()) return toast('Pick a pack first');
   if (S.packMoves === false) return toast('PACK MOVES is off — turn it on in PACK DETAILS to hear them');

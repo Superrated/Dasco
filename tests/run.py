@@ -2924,6 +2924,58 @@ async def warmer_values_are_the_defaults(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def song_tiles_drag_hold_undo(b, url):
+    """Roadmap phase 4 (2026-12-24): a real finger drags a tile to another place, holds it for COPY / REMOVE / LONGER, and UNDO puts the song back.
+    A tile's own settings travel with it, the order is kept with the groove, and another pack brings its own order"""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();revDeal(6121,PACK_BY['philly']);stop();enterTrack();setPack('philly');S.form='radio';S.songView='arr';songTabsUI();buildBlocks();await w(400);
+      const R=songRuns();tileEdit(R[5].at).mute={bass:'off'};window._ord=()=>songRuns().map(r=>r.k+'x'+r.n).join(' ');
+      const c=i=>{const q=document.querySelectorAll('#blocks .blk')[i].getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2]};
+      return {was:_ord(),n:R.length,k5:R[5].k,a:c(5),z:c(1),key:tileKey(R[5].at)}}""")
+    m = pg.mouse
+    await m.move(*r['a']); await m.down(); await m.move(r['a'][0] - 20, r['a'][1] - 10, steps=3); await m.move(r['z'][0] - 12, r['z'][1], steps=6)
+    await pg.wait_for_timeout(600)
+    await m.up()
+    r2 = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));for(let k=0;k<30&&!S.songOrd;k++)await w(100);const o={now:_ord(),runs:songRuns(),sheet:!document.querySelector('#sheet').hidden};
+      o.mute=JSON.stringify(tileAt(o.runs[1].at).mute||{});o.len=songOrder().length;
+      const snap=JSON.parse(JSON.stringify(S.songOrd));o.saved=SONG_KEYS.includes('songOrd');setPack('chicago' in PACK_BY?'chicago':'paris',true);o.other=ordOwn()===null;setPack('philly',true);o.back=JSON.stringify(ordOwn())===JSON.stringify(snap.L);
+      songTilesBuild();await w(200);const q=document.querySelectorAll('#blocks .blk')[1].getBoundingClientRect();o.at=[q.left+q.width/2,q.top+q.height/2];return o}""")
+    check(r2['runs'][1]['k'] == r['k5'] and not r2['sheet'], f"the dragged tile sits second now: {r['was']} -> {r2['now']}")
+    check(r2['mute'] == '{"bass":"off"}', f"its own settings came along: {r2['mute']}")
+    check(r2['saved'] and r2['other'] and r2['back'], f"kept with the groove, per pack: {r2}")
+    await m.move(*r2['at']); await m.down(); await pg.wait_for_timeout(700); await m.up()
+    r3 = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#sheet button')].find(x=>x.textContent.includes(t));const o={names:[...document.querySelectorAll('#sheet button')].map(x=>x.textContent)};
+      const n0=songOrder().length,was=_ord();B('COPY').click();await w(300);o.copy=songOrder().length>n0;songUndo();o.undo=_ord()===was;
+      tileLonger(1,1);o.longer=songOrder().length===n0+1;songUndo();tileRemove(1);o.gone=songOrder().length<n0;songUndo();o.undo2=_ord()===was;
+      while((S.songHist||[]).length)songUndo();o.own=!S.songOrd;
+      /* moving while it plays: the song goes on from the same tile */
+      songJump(2,{});for(let k=0;k<30&&!(S.playing&&S.songPos===2);k++)await w(100);const k0=songOrder()[S.songPos];const j=songRuns().findIndex(r=>r.at<=2&&2<r.at+r.n);tileMove(j,j+2);o.follow=S.playing&&songOrder()[S.songPos]===k0;stop();return o}""")
+    check(any('COPY' in x for x in r3['names']) and any('REMOVE' in x for x in r3['names']), f"holding a tile opens its sheet: {r3['names']}")
+    check(r3['copy'] and r3['undo'] and r3['longer'] and r3['gone'] and r3['undo2'], f"copy, longer, remove and their undo: {r3}")
+    check(r3['follow'], f"a move while playing keeps the playing tile: {r3}")
+    await pg.context.close()
+
+
+@test
+async def pack_tap_plays_first_drop(b, url):
+    """Roadmap phase 4: a tap on a pack plays its way into the first hook; a second tap, or leaving the page, stops it.
+    And the three ready-made masters: a tap sets the sliders, a second tap brings your own back"""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();revDeal(6121,PACK_BY['philly']);stop();enterTrack();songStartSheet(1);await w(200);const o={};
+      const C=i=>document.querySelectorAll('#songView .sscard')[i],P=async v=>{for(let k=0;k<50&&!!S.playing!==v;k++)await w(100);return !!S.playing===v};
+      C(1).click();o.plays=await P(true);o.lit=C(1).classList.contains('hear');const F=songOrder();o.next=F[S.songPos+1];o.pbar=S.pbar;
+      C(1).click();o.stops=await P(false);o.unlit=!document.querySelector('.sscard.hear');
+      C(2).click();await P(true);S.songView='mom';songTabsUI();o.leave=await P(false);
+      S.songView='mst';songTabsUI();await w(150);mstSet('air',.4);const was=['loud','bass','air','width','tape'].map(mst).join();const B=i=>document.querySelectorAll('.mstpres button')[i];
+      B(0).click();o.warm=B(0).classList.contains('on')&&mst('air')<.35;B(1).click();o.loud=mst('loud')>.6;B(1).click();o.mine=['loud','bass','air','width','tape'].map(mst).join()===was;
+      return o}""")
+    check(r['plays'] and r['lit'] and r['next'] in (4, 6), f"the first drop plays: {r}")
+    check(r['stops'] and r['unlit'] and r['leave'], f"second tap and leaving stop it: {r}")
+    check(r['warm'] and r['loud'] and r['mine'], f"master presets: {r}")
+    await pg.context.close()
+
+
+@test
 async def sgt_hints_point_at_real_buttons(b, url):
     """v1.023 Sgt. Groove's hints: every hint names a button that is really on its layer (cards or tweak view), a hint makes that button glow,
     the same hint never comes twice, and a tapped button gets no hint. When this fails, a button was renamed or removed: update SGT_HINTS in 46i-hints.js"""
@@ -4056,7 +4108,7 @@ async def pack_moves(b, url):
 
 @test
 async def song_master_finish(b, url):
-    """Batch 3: master six sliders (+VINTAGE) reach the master chain with centre detent; no presets;
+    """Batch 3: master six sliders (+VINTAGE) reach the master chain with centre detent; the presets are pack_tap_plays_first_drop's;
     HEAR THE MOVES plays the pack's major moves 4 bars each, named, and stops on reselect;
     LENGTH has no duplicate button; edit-tile NEXT walks every door, DONE is gold."""
     pg = await page(b, url)
@@ -4091,7 +4143,7 @@ async def song_master_finish(b, url):
       o.walk=seen;o.doors=tileMoves(tileSel().pos).length?17:16;
       o.done=[...document.querySelectorAll('#tileEd button')].find(x=>x.textContent==='DONE').className;
       closeSheet();stop();return o}''')
-    check(r['sliders'] == 'loud,pump,bass,air,width,tape,vint' and r['presets'] == 'undefined', f"master sliders, no presets: {r}")
+    check(r['sliders'] == 'loud,pump,bass,air,width,tape,vint' and r['presets'] == 'object', f"master sliders, and the three ready-made masters (roadmap phase 4): {r}")
     check(r['mst'] == [0.9, 0.1, 0.8, 0.5] and all(r['nodes']), f"sliders reach the chain, centre detent: {r}")
     check(' in ' in r['chip'] or ' out of ' in r['chip'], f"IN/OUT names its tile: {r['chip']}")
     check(len(r['moves']) >= 3 and any('DROP' in m for m in r['moves']), f"major moves listed: {r['moves']}")

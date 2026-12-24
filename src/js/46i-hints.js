@@ -365,6 +365,7 @@ function kpHint(p, force) {
    layer hints skip the song screens (there is no Sgt. bubble there), so an unseen shortcut is
    said once, as a toast, when you come into SONG. HINTS AGAIN brings them back. */
 const SONG_HINTS = [
+  ['✎ EDIT TILE', 'Sgt. Groove: drag a tile to move it. Hold it to copy it, remove it or make it longer.'],
   ['↻ LOOP TILE', 'Sgt. Groove: double-tap a song tile to loop it — ↻ LOOP TILE does the same.'],
   ['↶ UNDO', 'Sgt. Groove: ↶ UNDO up top takes back your last song change — a tile edit, a pack, a length.']
 ];

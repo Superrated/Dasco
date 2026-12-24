@@ -205,6 +205,7 @@ function revNeutral() {
   S.pkKn = {};
   S.blkSet = {};
   S.tileSet = {};
+  delete S.songOrd;
   S.leadDbl = 0;
   S.hookLenMul = 1;
   S.bassFollow = S.gtrFollow = undefined;
