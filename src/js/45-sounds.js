@@ -164,7 +164,6 @@ const THICK_NEW = {
     silkpoly: { cut: 1700 / HOOKCUT_MUL, lp: 3 },
     odyssey: { res: 0.2, out: 0.581 * 0.91 },
     obbrass: { cut: 900 / HOOKCUT_MUL, fe: 2.0, fa: 0.09, fd: 1.2 },
-    hornens: { cut: 850 / HOOKCUT_MUL, fe: 2.0, fa: 0.07, fd: 1.0 },
     softhorns: { cut: 950 / HOOKCUT_MUL, fe: 1.8, fa: 0.09, fd: 1.0 },
     ridestab: { out: 1.1 },
     velvetstab: { kt: 0.55, out: 0.8 }

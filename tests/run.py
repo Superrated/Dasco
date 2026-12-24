@@ -5068,7 +5068,7 @@ async def today_listening_sheet(b, url):
     a = r['audit']
     check(all(not any(row['bed']) for row in a.values()), f"full band on every item and side: {a}")
     # cut 1500 x0.7: the hook rule's HOOKCUT_MUL lands on every HOOK2 cut
-    check(r['brassBaked'] == {'cut': 850, 'vel': 0.8, 'flag': 'undefined', 'apply': 'undefined'}, f"brass baked (retune + hornens level rider, toggle deleted; 2026-12-18 Wim kept the HORN ENSEMBLE swell: cut 850): {r['brassBaked']}")
+    check(r['brassBaked'] == {'cut': 2100, 'vel': 1, 'flag': 'undefined', 'apply': 'undefined'}, f"brass baked (retune + hornens level rider, toggle deleted; 2026-12-24 a bright section of its own, blind: cut 2100): {r['brassBaked']}")
     bad = [s2 for s2 in r['sides'] if int(s2.rsplit(':', 2)[1]) < 1]
     check(not bad, f"sides with an empty hook: {bad}")
     badb = [s2 for s2 in r['sides'] if int(s2.rsplit(':', 1)[1]) < 1]
