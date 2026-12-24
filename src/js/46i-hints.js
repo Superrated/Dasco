@@ -84,9 +84,7 @@ const SGT_HINTS = {
     ['🎙 SING', '🎙 SING: headphones on, the groove loops and every round is a new take. Keep the best one, or the best bars of each.'],
     ['📂 FILE', '📂 FILE: a vocal from your phone or your library instead of singing.'],
     ['💿 DIG A VOCAL', '💿 DIG A VOCAL: a free a cappella from the crate, cut to a phrase that plays in your groove.'],
-    ['✍ WORDS', '✍ WORDS: a lyric line that fits your hook and your world. Tap again for another.'],
-    ['📦 VOCAL PACKAGE', '📦 VOCAL PACKAGE: one zip that sends the hook out to be sung — backing, the melody guide, the MIDI, the words and your takes. What comes back loads onto a pad.'],
-    ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them.']
+    ['📦 SEND TO A SINGER', '📦 SEND TO A SINGER: one zip with the backing, the melody, the MIDI and your takes. What they send back loads with FILE.']
   ],
   mix: [
     ['↺ RESET LEVELS', '↺ RESET LEVELS puts every level back to 0 dB and every sound back to how it came.'],
@@ -169,9 +167,7 @@ const BAND_HINTS = {
     ['🎙 SING', '🎙 SING: headphones on, darling. The groove loops, every round is a new take. We keep the best.'],
     ['📂 FILE', '📂 FILE: a vocal from your phone or your library. Bring me a voice, I will place it.'],
     ['💿 DIG A VOCAL', '💿 DIG A VOCAL: a free a cappella from the crate, cut to a phrase that sings in your groove.'],
-    ['✍ WORDS', '✍ WORDS: a lyric line that fits your hook and your world. Tap again — I have more.'],
-    ['📦 VOCAL PACKAGE', '📦 VOCAL PACKAGE: one zip that sends the hook out to be sung — backing, the melody guide, the MIDI, the words and your takes. What comes back loads onto a pad.'],
-    ['NO VOCALS', 'NO VOCALS · SKIP: vocals are an extra. The groove is complete without them. I will wait in the wings.']
+    ['📦 SEND TO A SINGER', '📦 SEND TO A SINGER: one zip with the backing, the melody, the MIDI and your takes. What they send back loads with FILE.']
   ],
   sample: [
     ['💿 DIG', '💿 DIG pulls a loop from an old record. Someone else did the work. ◂▸ MOVE lines it up. Fine by me.'],
@@ -261,7 +257,7 @@ const BAND_GREET = {
     ok: ['Like silk over water.', 'Graceful. It floats.', 'A quiet shimmer. Yes.']
   },
   vox: {
-    hi: 'Your voice, darling. Tap SING, headphones on. We go round and round till it\u2019s right.',
+    hi: 'Your voice, darling. Optional, but oh, it helps.',
     ok: ['Beautiful take, darling.']
   },
   sample: {

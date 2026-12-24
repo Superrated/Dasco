@@ -1413,7 +1413,7 @@ async def booth_range_check_hears_and_yields(b, url):
       osc.connect(og);og.connect(window.__boothBus);osc.start();
       localStorage.removeItem('dd_boothgate');localStorage.removeItem('dd_boothrange');BOOTH.gate=null;BOOTH.range=null;
       goStep(WALK.indexOf('vox'));refreshWalk();await w(150);
-      [...document.querySelectorAll('#wcards .wcard')].find(c=>c.textContent.includes('🎙 SING')).click();
+      [...document.querySelectorAll('#wcards button')].find(c=>c.textContent.includes('🎙 SING')).click();
       await w(500);
       const o={}, btns=()=>[...document.querySelectorAll('#box button')], bub=()=>document.querySelector('.booth-bubble').textContent;
       btns().find(x=>x.textContent.includes('MY RANGE')).click();
@@ -1511,7 +1511,7 @@ async def vocal_takes_land_where_you_sang(b, url):
       ''' + BOOTH_MIC + '''
       __boothMic('silent');latWatch.off=true;goStep(WALK.indexOf('vox'));refreshWalk();await w(100);
       const btns=()=>[...document.querySelectorAll('#box button,#box label')].filter(x=>x.offsetParent).map(x=>x.textContent);
-      [...document.querySelectorAll('#wcards .wcard')].find(c=>c.textContent.includes('FILE')).click();await w(150);o.file=btns();closeSheet();
+      [...document.querySelectorAll('#wcards button')].find(c=>c.textContent.includes('FILE')).click();await w(150);o.file=btns();closeSheet();
       S.bpm=120;await boothMicOpen(null);BOOTH.gate={fp:boothFp(),L:100,est:true,bleedDb:0,at:1};boothStoreGate();boothOpen();
       for(let i=0;i<50&&!BOOTH.ses;i++)await w(100);const ses=BOOTH.ses;cancelAnimationFrame(BOOTH.raf);
       const sr=ctx.sampleRate,LD=ses.loopDur;ses.ghost=[0,3,4,7,8,16,19,20,32,35,36,48,51,52].map(s=>({step:s,midi:81,len:1}));
@@ -1543,6 +1543,40 @@ async def vocal_takes_land_where_you_sang(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def vocal_page_and_words_switch(b, url):
+    """v2.141 (Wim: "the first page is a mess", lyrics optional): the VOCALS page keeps its zones and fits with 0 to 4 vocals on a short
+    phone; suggested words are off until asked for and remembered; without words a take still gets its marks and a rest is no
+    "empty bar"; your own words always show."""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={fit:[]};
+      ''' + BOOTH_MIC + '''
+      __boothMic('silent');latWatch.off=true;localStorage.removeItem('dd_boothwords');goStep(WALK.indexOf('vox'));
+      const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);buf.getChannelData(0).fill(.1);
+      for(let n=0;n<=4;n++){if(n){S.vox[n-1].buf=buf;S.vox[n-1].name='A RATHER LONG VOCAL NAME'}refreshWalk();await w(60);
+        const last=[...document.querySelectorAll('.voxpage>*')].at(-1).getBoundingClientRect().bottom,nav=document.querySelector('#wback').getBoundingClientRect().top;
+        o.fit.push([last<=nav,document.querySelectorAll('.vprow').length,[...document.querySelectorAll('.voxpage button')].every(x=>x.scrollWidth<=x.clientWidth+1&&x.getBoundingClientRect().height>=40)])}
+      document.querySelector('.vpedit').click();await w(100);o.edit=/IN THE SONG/.test(document.querySelector('#box').textContent);closeSheet();
+      for(const v of S.vox)v.buf=null;
+      S.bpm=120;await boothMicOpen(null);BOOTH.gate={fp:boothFp(),L:100,est:true,bleedDb:0,at:1};boothStoreGate();boothOpen();
+      for(let i=0;i<50&&!(BOOTH.ses&&BOOTH.el.lyr);i++)await w(100);const ses=BOOTH.ses;
+      const st=()=>[ses.words,BOOTH.el.lyr.style.display!=='none',BOOTH.el.lyr.textContent.length>0,BOOTH.el.freeBtn.textContent];
+      o.off=st();const sr=ctx.sampleRate,nb=ctx.createBuffer(1,Math.round((ses.loopDur+.03)*sr),sr),d=nb.getChannelData(0);
+      for(let k=0;k<4;k++)for(let i=0;i<sr*.2;i++)d[Math.round((k*.5+.03)*sr)+i]=.4*Math.sin(2*Math.PI*300*i/sr)*Math.min(1,i/60);
+      o.rest=boothJudge({...boothMeasure(nb,ses),n:1},{}).code;
+      BOOTH.el.freeBtn.click();o.on=st();o.kept=localStorage.getItem('dd_boothwords');o.empty=boothJudge({...boothMeasure(nb,ses),n:1},{}).code;
+      BOOTH.el.freeBtn.click();boothShowLine(0);boothLineEdit();await w(80);o.blank=document.querySelector('.booth-linein').value;
+      document.querySelector('.booth-linein').value='Hello my moon';[...document.querySelectorAll('#box button')].find(x=>x.textContent.includes('SET')).click();await w(80);boothShowLine(0);
+      o.own=[ses.words,BOOTH.el.lyr.style.display!=='none',BOOTH.el.lyr.textContent.replace(/ˇ/g,'')];o.again=boothLinesBuild(ses)[0].p;
+      cancelAnimationFrame(BOOTH.raf);boothClosed();closeSheet();localStorage.removeItem('dd_boothwords');return o}''')
+    check([f[0] for f in r['fit']] == [True] * 5 and [f[1] for f in r['fit']] == [0, 1, 2, 3, 4] and all(f[2] for f in r['fit']), f"the page fits with 0-4 vocals: {r['fit']}")
+    check(r['edit'], 'EDIT opens the vocal')
+    check(r['off'][:3] == [False, False, False] and 'OFF' in r['off'][3], f"words are off by default: {r['off']}")
+    check(r['on'][:3] == [True, True, True] and r['kept'] == '1', f"one tap shows them, remembered: {r['on']} {r['kept']}")
+    check(r['rest'] != 'missed' and r['empty'] == 'missed', f"a rest without words is fine, and the take is still judged: {r['rest']} {r['empty']}")
+    check(r['blank'] == '' and r['own'] == [False, True, 'Hello my moon'] and r['again'] == 'Hello my moon', f"own words always show: {r['blank']!r} {r['own']} {r['again']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def booth_gate_passes_and_remembers(b, url):
     """THE BOOTH slice 1: the VOCALS step is the cleaned surface (booth hero, FILE/DIG pair, no wizard, no hint lines);
     a silent room passes the gate (bleed + lag from one probe), the pass is remembered per route, re-entry skips
@@ -1556,9 +1590,9 @@ async def booth_gate_passes_and_remembers(b, url):
         the engine mid-gate and the gate flow is what is on trial here */
       localStorage.removeItem('dd_boothgate');BOOTH.gate=null;
       goStep(WALK.indexOf('vox'));refreshWalk();await w(150);
-      const cards=[...document.querySelectorAll('#wcards .wcard')].map(c=>c.querySelector('b').textContent);
+      const cards=[...document.querySelectorAll('.voxpage button')].map(c=>c.querySelector('b').textContent);
       const o={cards,hints:document.querySelectorAll('#wcards .whint').length};
-      [...document.querySelectorAll('#wcards .wcard')].find(c=>c.textContent.includes('🎙 SING')).click();
+      [...document.querySelectorAll('#wcards button')].find(c=>c.textContent.includes('🎙 SING')).click();
       await w(500);
       o.gateWords=document.querySelector('#box').textContent.trim().split(/\\s+/).length;
       o.micRow=document.querySelector('#box').textContent.includes('USB MIC');

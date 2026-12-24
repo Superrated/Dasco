@@ -586,6 +586,59 @@ function stylePrev(c) {
   return box;
 }
 /* v1.724 vocal cards show a voice: bars like a sung line, in the vocals colour */
+/* the VOCALS page (v2.141, Wim: "the first page is a mess"): seven equal boxes that moved when a vocal came in. Now three zones that
+   never change places: YOUR VOCALS on top (one row each: play, name, wave, EDIT), then the ways to ADD one, SING first, then the
+   two extras as quiet chips. NO VOCALS · SKIP went (NEXT does the same); WORDS went to where you sing */
+function voxPage(box) {
+  const got = S.vox.map((v, k) => [v, k]).filter(([v]) => v.buf),
+    free = S.vox.findIndex(v => !v.buf),
+    put = (into, cls, t, sub, fn) => {
+      const x = el('button', cls);
+      x.append(el('b', '', t));
+      if (sub) x.append(el('small', '', sub));
+      x.addEventListener('click', fn);
+      into.append(x);
+      return x;
+    };
+  if (got.length) {
+    const list = el('div', 'vplist');
+    got.forEach(([v, k]) => {
+      const r = el('div', 'vprow'),
+        name = (v.name || 'VOCAL ' + (k + 1)).toUpperCase().slice(0, 18),
+        play = el('button', 'vpplay', '▶'),
+        mid = el('div', 'vpmid'),
+        ed = el('button', 'vpedit', '✎ EDIT');
+      play.setAttribute('aria-label', 'Hear ' + name);
+      play.addEventListener('click', () => {
+        ensureAudio();
+        playVox(k, ctx.currentTime + 0.02);
+      });
+      const top = el('div', 'vptop');
+      top.append(el('b', '', name), el('small', '', (VOX_ROLES.find(q => q[0] === voxRole(k)) || [0, ''])[1] || ''));
+      mid.append(top, voxWave(v.buf));
+      ed.addEventListener('click', () => voxSheet(k, 'style'));
+      r.append(play, mid, ed);
+      list.append(r);
+    });
+    box.append(list);
+    /* all four in: adding would overwrite one without asking, so swapping lives on the vocal itself */
+    if (free >= 0) put(box, 'vpsing', '🎙 SING ANOTHER', '', () => boothOpen());
+    else box.append(el('p', 'vpfull', 'All four are in. To swap one: EDIT, then TAKE.'));
+  } else {
+    const h = put(box, 'vpsing hero', '🎙 SING', '', () => boothOpen()),
+      st = el('ol', 'vpsteps');
+    ['Sing a few rounds over your groove', 'Keep the best one', 'Give your voice a sound'].forEach(t => st.append(el('li', '', t)));
+    h.append(st);
+  }
+  const add = el('div', 'vptwo');
+  put(add, 'vpadd wvfile', '📂 FILE', 'from your phone', () => voxLoad(free));
+  put(add, 'vpadd wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'from old free records', () => voxDig());
+  if (free >= 0) box.append(add);
+  const ex = el('div', 'vptwo');
+  if (got.length) put(ex, 'vpchip', '📍 WHERE THEY PLAY', '', () => voxPlanSheet());
+  put(ex, 'vpchip', '📦 SEND TO A SINGER', '', () => vocalPackAsk());
+  box.append(ex);
+}
 /* FILE on the VOCALS step: just files and the library, no recorder on top (v2.138) */
 function voxLoad(free) {
   S.voxQuick = null;
@@ -704,110 +757,13 @@ function refreshWalkNow() {
     $('#wknobs').dataset.k = '';
     const box = $('#wcards');
     box.textContent = '';
-    box.classList.remove('wmix', 'mxboard');
+    box.classList.remove('wmix', 'mxboard', 'voxpage');
     if (p === 'mix') {
       box.classList.add('wmix');
       mixBoard(box, { redraw: () => refreshWalk() });
     } else if (p === 'vox') {
-      /* v1.476 VOCALS, clear for a first-timer (Wim: still very confusing). Nothing yet: one big SING and USE A FILE, no empty pads to wonder
-         about. Once you have a vocal it stays in sight as a card (tap = hear it, ✎ EDIT = its sound and where it plays), with SING ANOTHER and
-         WHERE THEY PLAY. The four pads are still there: only the filled ones show, SING fills the next free one */
-      const got = S.vox.map((v, k) => [v, k]).filter(([v]) => v.buf),
-        free = S.vox.findIndex(v => !v.buf),
-        card = (cls, t, sub, fn, buf, hint) => {
-          const x = el('button', 'wcard ' + cls);
-          x.append(el('b', '', t), el('small', '', sub));
-          if (hint) x.append(el('em', 'whint', hint));
-          if (buf) x.append(voxWave(buf));
-          x.addEventListener('click', fn);
-          box.append(x);
-          return x;
-        };
-      if (!got.length) {
-        /* the booth is the way in now (SPEC §2): SING absorbed into it, the wizard leaves
-           this screen (still reachable from WORDS), the hint third-lines are gone */
-        card('wsing', '🎙 SING', 'the groove loops, every round is a new take, you keep the best one', () =>
-          boothOpen()
-        );
-        card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxLoad(free));
-        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
-        card(
-          'wvwords',
-          '✍ WORDS',
-          lyricNow ? '“' + lyricNow.p + '”' : 'a lyric line that fits your hook',
-          () => {
-            const L = dealLyric();
-            sgtSay(
-              '“' +
-                L.p +
-                '” — ' +
-                (L.c === 'dance command' ? 'chant it on the beat' : 'sing it') +
-                ' · ' +
-                L.s +
-                ' syllables. Tap WORDS again for another.'
-            );
-            refreshWalk();
-          }
-        );
-        card('wvpack', '📦 VOCAL PACKAGE', 'send the hook out to be sung: backing, guide, MIDI, lyrics', () =>
-          vocalPackAsk()
-        );
-        /* v1.487 PHASE 4: a clear way past this step, no microphone asked */
-        card('wvskip', 'NO VOCALS · SKIP ▸', 'the groove is complete without them', () =>
-          goStep(Math.min(WALK.length - 1, S.walk.step + 1))
-        );
-      } else {
-        got.forEach(([v, k]) => {
-          const x = card(
-            'on wvgot',
-            (v.name || 'VOCAL ' + (k + 1)).toUpperCase().slice(0, 18),
-            v.buf.duration.toFixed(1) +
-              ' s · ' +
-              ((VOX_ROLES.find(r => r[0] === voxRole(k)) || [0, ''])[1] || 'in the groove') +
-              ' · tap to hear',
-            () => {
-              ensureAudio();
-              playVox(k, ctx.currentTime + 0.02);
-            },
-            v.buf
-          );
-          const ed = el('em', 'wtap wtapbig', '✎ EDIT');
-          ed.addEventListener('click', ev => {
-            ev.stopPropagation();
-            voxSheet(k, 'style');
-          });
-          const ft = el('span', 'wvfoot'); /* the wave and EDIT side by side: EDIT lay on top of the wave (v2.138) */
-          ft.append(x.querySelector('.voxwave'), ed);
-          x.append(ft);
-        });
-        card(
-          'wvsing',
-          '🎙 SING ANOTHER',
-          free >= 0 ? 'a second voice, an answer or a shout' : 'all four are used: this replaces VOCAL ' + (singPad() + 1),
-          () => boothOpen()
-        );
-        /* UI audit Phase 7: FILE keeps its place — on the empty step it sits right after SING,
-           and it used to vanish once a vocal existed; same card, same neighbours, both ways */
-        card('wvfile', '📂 FILE', 'a vocal from your phone or your library', () => voxLoad(free));
-        card('wvdig', VOXDIG ? '💿 DIGGING…' : '💿 DIG A VOCAL', 'a free a cappella, cut to a phrase', () => voxDig());
-        card('wvwhere', '📍 WHERE THEY PLAY', 'the song sections each vocal sings in', () => voxPlanSheet());
-        card('wvwords', '✍ WORDS', lyricNow ? '“' + lyricNow.p + '”' : 'a lyric line that fits your hook', () => {
-          const L = dealLyric();
-          sgtSay(
-            '“' +
-              L.p +
-              '” — ' +
-              (L.c === 'dance command' ? 'chant it on the beat' : 'sing it') +
-              ' · ' +
-              L.s +
-              ' syllables. Tap WORDS again for another.'
-          );
-          refreshWalk();
-        });
-        card('wvpack', '📦 VOCAL PACKAGE', 'send the hook out to be sung: backing, guide, MIDI, lyrics', () =>
-          vocalPackAsk()
-        );
-      }
+      box.classList.add('voxpage');
+      voxPage(box);
     } else {
       if (!S.walk.cards[p]) S.walk.cards[p] = dealFor(p);
       if (p === 'key' && !S.walk.cards.key.some(c => c.own)) S.walk.cards.key.push(ownKeyCard());

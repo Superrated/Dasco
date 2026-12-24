@@ -12403,6 +12403,7 @@ body:has(#walk[data-mine]) #toast { top: calc(env(safe-area-inset-top, 0px) + 14
   visibility: hidden;
 }
 
+<<<<<<< HEAD
 /* v2.141 every step has its name under its drawing (it was only the current one) */
 #wsteps .wstep .wslab,
 #wsteps .wstep.on .wslab,
@@ -12460,3 +12461,219 @@ body:has(#walk[data-mine]) #toast { top: calc(env(safe-area-inset-top, 0px) + 14
 .mp3row {
   gap: 8px;
 }
+=======
+/* v2.141 the VOCALS page: your vocals, one way to add, two quiet extras (voxPage) */
+#wcards.voxpage {
+  display: flex !important;
+  flex-direction: column;
+  gap: 10px;
+}
+.voxpage button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel, #33262b);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  min-width: 0;
+}
+.voxpage button b {
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.voxpage .vplist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.voxpage .vprow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--gold);
+  border-radius: var(--r-m);
+  background: rgba(233, 185, 73, 0.12);
+}
+.voxpage .vpplay {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border-color: var(--gold);
+  color: var(--gold);
+  font-size: 17px;
+  padding: 0 0 0 3px;
+}
+.voxpage .vpmid {
+  flex: 1;
+  min-width: 0;
+}
+.voxpage .vptop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.voxpage .vptop b {
+  color: var(--gold);
+  font-weight: 500;
+  font-size: 17px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.voxpage .vptop small {
+  flex: none;
+  color: var(--dim);
+  font-size: 13px;
+}
+.voxpage .vpmid .voxwave {
+  display: block;
+  margin: 2px 0 0;
+}
+.voxpage .vpmid .voxwave svg {
+  display: block;
+  width: 100%;
+  height: 20px;
+}
+.voxpage .vpedit {
+  flex: none;
+  height: 46px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.voxpage .vpsing {
+  min-height: 58px;
+  border: 2px solid var(--gold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.voxpage .vpsing b {
+  font-size: 20px;
+}
+.voxpage .vpsing small {
+  font-size: 13px;
+  color: var(--dim);
+}
+.voxpage .vpsing.hero {
+  flex: 1 1 auto;
+  max-height: 270px;
+  gap: 14px;
+}
+.voxpage .vpsing.hero b {
+  font-size: 38px;
+}
+.vpsteps {
+  list-style: none;
+  counter-reset: st;
+  margin: 0 auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  text-align: left;
+}
+.vpsteps li {
+  counter-increment: st;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  color: var(--ink);
+}
+.vpsteps li::before {
+  content: counter(st);
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+  color: var(--gold);
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+}
+.booth-wrap .vpsteps {
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.booth-wrap .vpsteps li {
+  font-size: 21px;
+}
+.booth-wrap .vpsteps li::before {
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+}
+.voxpage .vptwo {
+  display: flex;
+  gap: 10px;
+}
+.voxpage .vptwo > button {
+  flex: 1 1 0;
+}
+.voxpage .vpadd {
+  min-height: 58px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.voxpage .vpadd b {
+  font-size: 17px;
+}
+.voxpage .vpadd small {
+  font-size: 13px;
+  color: var(--dim);
+}
+.voxpage .vpchip {
+  min-height: 44px;
+  background: none;
+  border-style: dashed;
+  color: var(--dim);
+  padding: 4px 6px;
+}
+.voxpage .vpchip b {
+  font-size: 14px;
+}
+.voxpage button small,
+.voxpage .vpsteps li {
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+.voxpage .vpfull {
+  margin: 0;
+  text-align: center;
+  color: var(--dim);
+  font-size: 15px;
+}
+@media (max-height: 700px) {
+  .voxpage .vprow {
+    padding: 5px 8px;
+  }
+  .voxpage .vpplay,
+  .voxpage .vpedit {
+    height: 42px;
+  }
+  .voxpage .vpplay {
+    width: 42px;
+  }
+  .voxpage .vpsing,
+  .voxpage .vpadd {
+    min-height: 52px;
+  }
+  .voxpage .vpchip {
+    min-height: 40px;
+  }
+}
+@media (min-height: 690px) {
+  .booth-wave.tall {
+    height: 200px;
+  }
+}
+>>>>>>> 95a1a4e (The VOCALS page rebuilt in three calm zones; suggested words off by default, marks always on)
