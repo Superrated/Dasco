@@ -2957,6 +2957,33 @@ async def song_tiles_drag_hold_undo(b, url):
 
 
 @test
+async def cards_ready_before_you_ask(b, url):
+    """Roadmap phase 4 (47j-ready.js): thinking ahead leaves the app exactly as it was, the prepared deal is card for card the deal of the same number without it,
+    a change to the band throws it away, and the first PLAY puts on the prepared band"""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};const T=D=>D.map(c=>c&&[c.title,c.snd,c.rs,c.sub].join('|')).join(' / ');
+      const run=G=>{let n=0;while(!G.next().done&&n<400)n++;return n};READY_OFF=true;ensureAudio();READY.jobs={};READY.band=null;READY_OFF=false;
+      const all=()=>JSON.stringify([snapshot(),S.walk.step,Object.keys(S.walk.cur),S.dealSeen,localStorage.getItem('dd_dealmem'),CH.map(c=>c&&c.off),keysFamLast,Object.keys(M).length],(k,v)=>k==='_c'?undefined:v); /* _c: a player's drawing cache, emptied and made again */
+      memInit();let a=all();run(readyBandJob());o.bandQuiet=all()===a;o.band=!!(READY.band&&READY.band.done);const want=READY.band&&Object.entries(READY.band.hands).map(([p,D])=>p+D[0].title).sort().join();
+      bandWalkIn();o.bandOn=['drums','perc','bass','keys','chank','lead','hstr'].map(p=>p+S.walk.cur[p].title).sort().join()===want;S.walkIn=null;
+      for(const p of ['bass','keys','lead']){goStep(WALK.indexOf(p));await w(60);READY_OFF=true;clearTimeout(READY.timer);READY.timer=0;READY.jobs={};READY.run=null;READY_OFF=false;
+        const reach=redealBand(p,S.walk.step);a=all();o[p+'Reach']=reach;run(readyJob(p,reach,S.walk.step));o[p+'Quiet']=all()===a;const J=READY.jobs[p];o[p+'Marks']=Object.keys(J.marks).length;
+        const seen=JSON.stringify(S.dealSeen),fam=keysFamLast.slice(),go=marks=>{S.dealSeen=JSON.parse(seen);keysFamLast=fam.slice();READY.jobs[p]={...J,marks};REACH_ALL=reach;const top=RFIT_HOOK.top,bg=[RFIT_HOOK.budget,RFIT_REDEAL.budget];if(reach)RFIT_HOOK.top=12;RFIT_HOOK.budget=RFIT_REDEAL.budget=1e9;try{return T(dealPass(p))}finally{REACH_ALL=false;RFIT_HOOK.top=top;[RFIT_HOOK.budget,RFIT_REDEAL.budget]=bg}};
+        const x=go(J.marks),y=go({});o[p+'Same']=x===y;S.dealSeen=JSON.parse(seen);keysFamLast=fam.slice();
+        READY.jobs[p]=J;const k=S.key;S.key=(k+1)%12;REACH_ALL=reach;o[p+'Stale']=READY.jobs[p].sig!==readySig(p,reach);REACH_ALL=false;S.key=k}
+      return o}""")
+    check(r['band'] and r['bandQuiet'] and r['bandOn'], f"the first band is prepared in silence and put on: {r}")
+    for p in ('bass', 'keys', 'lead'):
+        check(r[p + 'Marks'] >= 4 and r[p + 'Quiet'], f"{p}: marks made, nothing changed: {r}")
+        check(r[p + 'Same'] and r[p + 'Stale'], f"{p}: the same four as thinking at the tap, dropped after a change: {r}")
+    # by itself, while nobody taps
+    g = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));READY.jobs={};READY.run=null;READY.touch=0;goStep(WALK.indexOf('bass'));for(let k=0;k<100&&!(READY.jobs.bass&&!READY.run);k++)await w(100);return READY.jobs.bass?Object.keys(READY.jobs.bass.marks).length:0}""")
+    check(g >= 4, f"prepares the next cards on its own: {g}")
+    check(not pg.errs, f"page errors: {pg.errs[:3]}")
+    await pg.context.close()
+
+
+@test
 async def pack_tap_plays_first_drop(b, url):
     """Roadmap phase 4: a tap on a pack plays its way into the first hook; a second tap, or leaving the page, stops it.
     And the three ready-made masters: a tap sets the sliders, a second tap brings your own back"""

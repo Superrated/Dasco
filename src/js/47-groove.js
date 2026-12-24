@@ -1961,7 +1961,7 @@ function bedStep(p, out, C, setCardSnd) {
     if (c) out[i] = c;
   }
 }
-function dealPass(p) {
+function dealPassRun(p) {
   if (nightOn()) {
     /* DARK HOUSE deals its own lines, arps and chords; the drums and percussion are the ordinary deal */
     const D = nightDeal(p);

@@ -311,12 +311,14 @@ function rfitHookRank(C) {
     .slice(0, RFIT_HOOK.top);
   /* the time budget only for a live deal (the dice are the browser's own): a seeded deal (TODAY items, REVIEW, the lab,
      tests) must deal the same cards on every phone and every visit, so it plans all of them */
-  const timed = Math.random === NATIVE_RANDOM,
+  if (READY.stop) READY.stop(L); /* thinking ahead (47j-ready.js): the candidates, not the marks */
+  const timed = Math.random === NATIVE_RANDOM || READY.live,
     got = [];
   for (const c of L) {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (timed && got.length >= 2 && now - t0 > RFIT_HOOK.budget) break;
-    const s = rfitHookScore(c);
+    if (timed && readyMark(c) === undefined && got.length >= 2 && now - t0 > RFIT_HOOK.budget) break;
+    const m = readyMark(c),
+      s = m === undefined ? rfitHookScore(c) : m;
     if (s != null) {
       c._rfit = s;
       got.push(c);

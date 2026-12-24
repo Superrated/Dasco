@@ -669,6 +669,7 @@ function voxWave(buf) {
 }
 function refreshWalkNow() {
   if (S.mode !== 'walk') return;
+  readySoon(); /* the next cards, prepared while nobody taps (47j-ready.js) */
   /* UI audit Phase 6 safety: if the step moved off the writer's layer without goStep
      (a mode switch, a song jump), the page mode ends the way closing the sheet did */
   if (S.mineMode && WALK[S.walk.step] !== S.mineMode) {

@@ -16,14 +16,16 @@ function bandWalkIn() {
   if (walkInDone || S.mode !== 'walk') return;
   walkInDone = true;
   /* a fresh app: a groove dealt to your taste (dealPass leans on the cards you picked before) */
-  if (!S.walk.cur.drums)
+  if (!S.walk.cur.drums) {
+    const R = readyBand(); /* dealt beforehand, while the app stood still (47j-ready.js) */
     ['drums', 'perc', 'bass', 'keys', 'chank', 'lead', 'hstr'].forEach(p => {
       try {
-        if (!S.walk.cur[p]) applyCard(dealPass(p)[0]);
+        if (!S.walk.cur[p]) applyCard((R && R[p] ? R[p] : dealPass(p))[0]);
       } catch (e) {
         quiet(e);
       }
     });
+  }
   /* STAGE 3: the dealer may put an arp on top of the fresh hook (50q-arptop.js fences:
      italo/cosmic/house worlds only, and only where the hook has air) */
   try {
