@@ -4,3 +4,11 @@ under the drums). Equal loudness. Page: private artifact "Fifty grooves: A or B"
 Measured, before -> after (spread of a layer's level over the 50): perc 13.9 -> 4.7, bass 11.3 -> 7.9, guitar 8.6 -> 3.4, chords 12.8 -> 6.9,
 hook 9.5 -> 6.0, strings 16.7 -> 3.9 dB. Low mids not better: 9 -> 11 grooves over.
 If the edits win: build an automatic balance per groove at the deal.
+
+ANSWERS 1-13 (2026-12-24 06:20). Edited version won 8 (1, 2, 4, 5, 7, 10, 11, 12), as dealt won 2 (3, 8), same 3 (6, 9, 13).
+Both losses are the ones where the chord sound went to RHODES (string machine in 3, squelch in 8); in 6, also to Rhodes, "both meh". So: keep the dealt
+chord sound, balance the levels. 9: "the long high sound clashes" = the CHORDS: ONE-CHORD TRANCE on M1 PIANO, C#sus4(9), one chord ringing unbroken for
+8 bars up to B6, +2 dB over the drums (the hook's F# and the stabs are chord notes). 13: "wow nice both".
+For the automatic balance: predicting a layer's level from sound + kit + notes only works for the bass (2.9 -> 1.7 dB spread) and a bit for the percussion
+(3.5 -> 2.5); chords, hook, guitar and strings do not get better. It has to MEASURE the layers.
+VERSE TEST sent 06:20: verse as now vs pattern B in the verse (seed 24123001, groove 5, LIVE).

@@ -51,9 +51,11 @@ function runNames(runs) {
    plays, stacked in the tile's colour with the hook (lime) and strings (pink) on top, so a
    tile shows its shape — build, strip, answer — before you tap it. Real plan, not a label. */
 function tilePlanAt(k, at) {
-  const keep = S.songPos;
+  const keep = S.songPos,
+    keepT = S._tilePos;
   try {
     S.songPos = at;
+    S._tilePos = at; /* this tile's own settings, also while the song is stopped (it read the selected tile's) */
     const F = songOrder();
     let v = 0;
     for (let i = 0; i < at; i++) if (F[i] === k) v++;
@@ -63,6 +65,7 @@ function tilePlanAt(k, at) {
     return null;
   } finally {
     S.songPos = keep;
+    S._tilePos = keepT;
   }
 }
 function tileSky(k, at, cls, plan) {
@@ -221,7 +224,7 @@ function songTilesBuild() {
     b.dataset.n = r.n;
     b.style.setProperty('--hue', BLK_HUE[B.id] || '#8d8791');
     /* words instead of letters (Wim, 2026-12-24): who plays, or who is missing when nearly everybody does */
-    const parts = el('span', 'blkwho', tileWho(r.k));
+    const parts = el('span', 'blkwho', tileWho(r.k, tilePlanAt(r.k, r.at)));
     /* v1.737 one plain line in the tile's empty middle, from the same plan the skyline draws */
     const P = tilePlanAt(r.k, r.at);
     let say = '';
@@ -346,13 +349,21 @@ function tileParts(k) {
 }
 /* the parts of a tile in words: DRUMS · BASS, or ALL BUT HOOK, or FULL BAND */
 const TILE_W = { drums: 'DRUMS', perc: 'PERC', bass: 'BASS', chank: 'GUITAR', keys: 'CHORDS', lead: 'HOOK', hstr: 'ANSWER', smp: 'SAMPLE', vox: 'VOCALS' };
-function tileWho(k) {
-  const P = tileParts(k).map(q => q[0]),
-    all = TILE_L.map(q => q[0]).filter(
+function tileWho(k, plan) {
+  /* with the tile's own plan: what LESS, MORE and PARTS changed shows on the tile */
+  const out0 = q => !!(S.players[q] && S.players[q].mute),
+    plays = (q, b) =>
+      !(b.mute && b.mute[q]) && (q === 'lead' ? b.hook || b.vLead : q === 'hstr' ? b.strings || b.vAns : b.parts.includes(q)),
+    old = tileParts(k).map(q => q[0]),
+    P =
+      plan && plan.length
+        ? TILE_L.map(q => q[0]).filter(q => (q === 'smp' || q === 'vox' ? old.includes(q) : !out0(q) && plan.some(b => plays(q, b))))
+        : old;
+  const all = TILE_L.map(q => q[0]).filter(
       q => (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : !(S.players[q] && S.players[q].mute)) || P.includes(q)
     ),
     out = all.filter(q => !P.includes(q)),
-    say = L => L.map(q => TILE_W[q]).join(' · ');
+    say = L => TILE_L.map(q => q[0]).filter(q => L.includes(q)).map(q => TILE_W[q]).join(' · ');
   if (!P.length) return 'SILENCE';
   if (!out.length) return 'FULL BAND';
   return out.length <= 2 && P.length > 3 ? 'ALL BUT ' + say(out) : say(P);

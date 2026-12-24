@@ -3362,10 +3362,12 @@ async def bridge_tile_is_safe(b, url):
       S.scale=sc0;applyScale();enterTrack();const F=songOrder(),at=F.indexOf(3)>=0?F.indexOf(3):F.indexOf(2);
       tileEdit(at).chd='bridge';const P=tilePlanAt(F[at],at);
       o.P=P.map(x=>[x.brg,!!x.hook,!!x.strings,x.parts.includes('keys'),x.parts.includes('bass')].join());
-      delete tileEdit(at).chd;o.off=tilePlanAt(F[at],at).some(x=>x.brg);stop();return o}""")
+      delete tileEdit(at).chd;o.off=tilePlanAt(F[at],at).some(x=>x.brg);
+      const wh=()=>tileWho(F[at],tilePlanAt(F[at],at)),w0=wh();tileEdit(at).mute={keys:'off',bass:'off'};o.who=[w0,wh()];delete S.tileSet;stop();return o}""")
     check(not r['bad'], f"the scale's own chords only: {r['bad']}")
     check(len(set(r['P'])) == 1 and r['P'][0] == '1,false,false,true,true', f"chords and bass, no hook, no strings: {r['P']}")
     check(not r['off'], 'off again')
+    check(r['who'][0] != r['who'][1], f"the tile's words follow its own settings while stopped: {r['who']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -3951,10 +3953,10 @@ async def song_master_finish(b, url):
         [...document.querySelectorAll('button')].filter(x=>/^LENGTH:/.test(x.textContent)).length];
       S.songView='arr';songTabsUI();refresh();tileSheet();await w(300);
       const seen=[];
-      for(let n=0;n<17;n++){seen.push(S.tileTab||'quick');
+      for(let n=0;n<18;n++){seen.push(S.tileTab||'quick');
         const nx=[...document.querySelectorAll('#tileEd button')].find(x=>x.textContent.startsWith('NEXT:'));
         if(!nx)break;nx.click();await w(50)}
-      o.walk=seen;o.doors=tileMoves(tileSel().pos).length?16:15;
+      o.walk=seen;o.doors=tileMoves(tileSel().pos).length?17:16;
       o.done=[...document.querySelectorAll('#tileEd button')].find(x=>x.textContent==='DONE').className;
       closeSheet();stop();return o}''')
     check(r['sliders'] == 'loud,pump,bass,air,width,tape,vint' and r['presets'] == 'undefined', f"master sliders, no presets: {r}")
