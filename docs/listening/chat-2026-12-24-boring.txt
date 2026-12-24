@@ -22,3 +22,10 @@ From here every test has a vocal (Wim's rule): MTG singing-female.wav (sms-tools
    strings and hook up, vocal 4 dB under the band ("Balance seems a lot better"). With / without: WITHOUT.
 6  Small move at bar 4 (SHOW small), FRENCH plateau. "Cant hear the difference honestly": OUT.
 Built: harm and hookrun dealt, fall and small out.
+
+AUTOMATIC BALANCE, with the singer, her level against the drums the same on both sides. Measured on 24 fresh deals (loudness while it plays, against the
+drums): percussion -10.6 (-17..-4), bass -2.1, guitar -10.8, chords -6.8, hook -3.6 (-7..0), strings -10.2 (-16..-4) dB. Targets -8.5 / -0.5 / -8.5 / -5 / -2.5 / -8.
+7  LIVE sunset. Every layer 70 % of the way (hook, strings, bass, percussion +2 to +3) / as dealt: AS DEALT.
+8  ITALO cosmic. Same rule (strings +2.5, guitar -2, the rest about 1) / as dealt: automatic, "its hard to tell though".
+9  ITALO, the worst strings of the 24. Only layers more than 2.5 dB off (strings +7, chords +3, percussion +3, hook +2) / as dealt: AS DEALT.
+Conclusion: under a singer the band may sit back. Not built.

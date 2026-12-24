@@ -63,7 +63,7 @@ Wim asks to try something apart. Report: `docs/todo/main-publish-v2.086.md`.
 
 - **v2.141-142 (Wim, 2026-12-24 05:41, answers to the night assessment)**: MP3 320 (`58d-mp3.js`, `vendor/lame`), EDIT TILE's QUICK page (`tileQuick`), BRIDGE tile (`brgSlots`,
   tile setting `chd`, by hand only), names under all steps, words on song tiles (`tileWho`), `HOUSE_GTR` 1 in 4, PLAITS DISCO snare. **Waits for his ear, one at a time in the chat:** pattern B by itself in the verses
-  (same rhythm, a third lower; only when B is not busier than A), (BASS CHARACTER lost its blind test 2026-12-24: stays off), and the fifty grooves page (automatic balance if his picks say so).
+  (same rhythm, a third lower; only when B is not busier than A), (BASS CHARACTER lost its blind test 2026-12-24: stays off). Automatic balance: tested with a singer 2026-12-24, lost, not built.
 
 **Lanes in flight (each has a lane file: read its NEXT CHAT STARTS HERE first)**
 - **STAYS / RIDES** (v2.034-41, `RIDES_OLD`): a hook keeps its tune over the chords (STAYS) or moves with them (RIDES); the card's role picks, in the
