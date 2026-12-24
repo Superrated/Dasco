@@ -10435,6 +10435,36 @@ body:has(#walk[data-mine]) #toast { top: calc(env(safe-area-inset-top, 0px) + 14
   padding: 0 4px;
   font-size: var(--t-xs, 12px);
 }
+#box.lfosheet .lforow.lfomv,
+#box.lfosheet .lforow.lfo3,
+#box.lfosheet .lforow.lfo4 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#box.lfosheet .lforow.lfo4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#box.lfosheet .lforow.lfomv button {
+  min-height: 56px;
+  font-size: var(--t-s, 13px);
+}
+#box.lfosheet .lfoamt {
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  accent-color: #e9b949;
+  touch-action: none;
+}
+#box.lfosheet .lfoend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+#box.lfosheet .lfoend button {
+  min-height: 48px;
+  margin: 0;
+}
 #box.lfosheet .lforow button.on {
   border-color: #e9b949;
   color: #e9b949;

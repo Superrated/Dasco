@@ -32,7 +32,7 @@ const SGT_HINTS = {
     ['SOUND ▾', 'SOUND ▾ picks the bass: fingers, pick, synth, organ.'],
     ['MAIN', 'MAIN is the sound: FILTER, DECAY (how a note dies away), LENGTH. PATTERN is what it plays, with MUTATE for happy accidents.'],
     ['MIX', 'MIX: level, filter and grit for the bass.'],
-    ['〜 LFO', '〜 LFO swings the bass filter up and down in time. The gold line on the roll shows it.']
+    ['〜 LFO', '〜 LFO makes the bass move by itself: WAH, GATE, PUMP, ECHO THROW and more. The gold line on the roll shows it.']
   ],
   keys: [
     ['KEY', 'KEY: the key, the scale and the tempo of the whole groove. The chords and every part move along.'],
@@ -43,7 +43,7 @@ const SGT_HINTS = {
     ['PATTERN', 'PATTERN: BUSY, PUSH, slide-ins, voicing, endings, and MUTATE for happy accidents.'],
     ['MAIN', 'MAIN is the sound: FILTER, DECAY, LENGTH, ATTACK and TONE.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instrument: piano, Rhodes, organ, strings.'],
-    ['〜 LFO', '〜 LFO swings the chords filter up and down in time. The gold line on the roll shows it.']
+    ['〜 LFO', '〜 LFO makes the chords move by itself: WAH, GATE, PUMP, ECHO THROW and more. The gold line on the roll shows it.']
   ],
   chank: [
     ['GUITAR ⇅ RIDES', 'GUITAR ⇅ RIDES: the guitar rides every chord. It can also STAY on one chord, or DOUBLE the bass.'],
@@ -53,7 +53,7 @@ const SGT_HINTS = {
     ['PATTERN', 'PATTERN: how busy the guitar is, its fills, and MUTATE for happy accidents.'],
     ['MAIN', 'MAIN is the sound: FILTER, RING, PICK, DRIVE and AMP. CHORUS, PHASER and WAH are on MIX.'],
     ['✏ WRITE', '✏ WRITE: write your own strum, stroke by stroke.'],
-    ['〜 LFO', '〜 LFO swings the guitar filter up and down in time. The gold line on the roll shows it.']
+    ['〜 LFO', '〜 LFO makes the guitar move by itself: WAH, GATE, PUMP, ECHO THROW and more. The gold line on the roll shows it.']
   ],
   perc: [
     ['SOLO', 'SOLO the percussion to hear the little parts.'],
@@ -69,7 +69,7 @@ const SGT_HINTS = {
     ['PATTERN', 'PATTERN: hum it, octave, arp, call and answer, repeats, and MUTATE for happy accidents.'],
     ['MAIN', 'MAIN is the sound: FILTER, PEAK, ATTACK, DECAY. WOW, GLIDE and the LFO are on MIX.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.'],
-    ['〜 LFO', '〜 LFO swings the hook filter up and down in time. The gold line on the roll shows it.']
+    ['〜 LFO', '〜 LFO makes the hook move by itself: WAH, GATE, PUMP, ECHO THROW and more. The gold line on the roll shows it.']
   ],
   hstr: [
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
@@ -78,7 +78,7 @@ const SGT_HINTS = {
     ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or play their own line.'],
     ['MAIN', 'MAIN is the sound: FILTER, DECAY, ATTACK. RUNS, VOICING and MOTION are on PATTERN.'],
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.'],
-    ['〜 LFO', '〜 LFO swings the answer filter up and down in time. The gold line on the roll shows it.']
+    ['〜 LFO', '〜 LFO makes the answer move by itself: WAH, GATE, PUMP, ECHO THROW and more. The gold line on the roll shows it.']
   ],
   vox: [
     ['🎙 SING', '🎙 SING: headphones on, the groove loops and every round is a new take. Keep the best one, or the best bars of each.'],

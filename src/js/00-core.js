@@ -3,7 +3,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '2.150';
+const VERSION = '2.151';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -901,6 +901,7 @@ const SOUNDING = [];
    (the keys bed, 50l-keys-bed.js). A global, not a parameter: the lab's note capture wraps MT with five arguments */
 let MT_NOSND = false;
 function MT(part, t, notes, len, vel) {
+  if (LFO_NOW[part]) lfoNote(part, t, len || 0.2); /* the LFO's DECAY and HELD NOTES work per note (46j-lfo.js) */
   if (part !== 'drums' && part !== 'perc' && !MT_NOSND) {
     const a = Array.isArray(notes) ? notes : [notes];
     for (const m of a) if (isFinite(m)) SOUNDING.push([part, t, t + Math.max(0.05, len || 0.2), m]);

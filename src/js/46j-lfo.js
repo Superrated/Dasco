@@ -7,28 +7,27 @@
    so a part with its LFO off costs nothing. In SONG mode a bar where the pack rides that filter (handBar) wins. */
 const LFO_PARTS = ['bass', 'keys', 'chank', 'lead', 'hstr'];
 const LFO_SHAPES = [
-  ['sine', 'SINE'],
-  ['tri', 'TRIANGLE'],
-  ['up', 'RAMP UP'],
-  ['down', 'RAMP DOWN'],
-  ['sq', 'SQUARE'],
+  ['sine', 'SMOOTH'],
+  ['tri', 'ZIGZAG'],
+  ['up', 'RISES'],
+  ['down', 'FALLS'],
+  ['sq', 'ON / OFF'],
+  ['end', 'OFF / ON'],
   ['rnd', 'WANDER'] /* v1.979 (Wim: DRIFT folded into the LFO): a new random height every cycle, sliding between them */
 ];
 /* the cycle in 16ths: a quarter bar to four bars (the whole roll) */
 const LFO_RATES = [
-  [4, '1/4 BAR'],
-  [8, '1/2 BAR'],
+  [1, '1/16'],
+  [4 / 3, '1/8 T'],
+  [2, '1/8'],
+  [8 / 3, '1/4 T'],
+  [3, '1/8 DOT'],
+  [4, '1/4'],
+  [8, '1/2'],
   [16, '1 BAR'],
   [32, '2 BARS'],
   [64, '4 BARS'],
-  ['ch', 'PER CHORD'] /* v1.974 (Wim): restarts on every chord change, like a filter envelope */
-];
-/* how far it swings, in octaves either side of the knob */
-const LFO_DEPTHS = [
-  [0.4, 'SUBTLE'],
-  [0.9, 'MEDIUM'],
-  [1.5, 'DEEP'],
-  [2.2, 'WILD']
+  ['ch', 'CHORD'] /* v1.974 (Wim): restarts on every chord change, like a filter envelope */
 ];
 const LFO_END = 0.999; /* a step's ramp ends just before the next step, inside the same cycle */
 const lfoOk = p => LFO_PARTS.includes(p);
@@ -43,6 +42,7 @@ function lfoShape(sh, ph) {
   if (sh === 'up') return -1 + 2 * ph;
   if (sh === 'down') return 1 - 2 * ph;
   if (sh === 'sq') return ph < 0.5 ? 1 : -1;
+  if (sh === 'end') return ph >= 0.5 ? 1 : -1; /* only the second half of its cycle */
   return -Math.cos(2 * Math.PI * ph);
 }
 /* v1.974 PER CHORD: where each chord starts and how long it lasts, per step of the 8-bar chord track (cached per track) */
@@ -99,7 +99,147 @@ function lfoVal(L, step) {
 }
 /* the cutoff it asks for at that step: the knob's cutoff times 2^(octaves) */
 function lfoHz(p, L, step) {
-  return Math.max(40, Math.min(19000, lpfChan(p) * Math.pow(2, (L.depth || 0.9) * lfoVal(L, step))));
+  const k = lpfChan(p);
+  if (L.mv) {
+    /* a ready-made move: closes from the top of the sound, never above the knob */
+    const T = Math.min(k, LFO_TOP[p] || 5000),
+      top = k * Math.pow(T / k, Math.min(1, L.depth));
+    return Math.max(60, top * Math.pow(2, -2 * L.depth * (1 - lfoU(L, step))));
+  }
+  return Math.max(40, Math.min(19000, k * Math.pow(2, (L.depth || 0.9) * lfoVal(L, step))));
+}
+/* ---------- WHAT IT MOVES (Wim, 2026-12-24: "lets make the lfos more usefull" ... "2:volume, decay, echo, space. 3 yes 4 yes 7: integrate that in
+   song mode" ... "also make a delayed tremolo on held notes possible") ----------
+   L.tgt: 'filt' (the default, as before) or
+     vol    the channel's level: gate, pump, shimmer
+     dec    how short each note is cut: open = as it is, closed = a pluck
+     echo   how much goes into the tape echo, on top of the ECHO knob
+     space  the same for the reverb
+     late   a tremolo that only comes in when a note is held
+   All in the channel, right before the pump and the sends (M.lvol), and on two sends of its own (M.lec, M.lsp).
+   L.mv = the ready-made move it came from. A move's filter closes down from the sound (LFO_TOP) instead of swinging around the FILTER knob:
+   with the knob wide open, which it mostly is, half of that swing was above everything the part plays. */
+const LFO_TGTS = [
+  ['filt', 'FILTER'],
+  ['vol', 'VOLUME'],
+  ['dec', 'DECAY'],
+  ['echo', 'ECHO'],
+  ['space', 'SPACE'],
+  ['late', 'HELD NOTES']
+];
+const LFO_MOVES = {
+  wah: ['WAH', 'The filter talks on every beat.', { tgt: 'filt', shape: 'sine', rate: 4, depth: 1.2 }],
+  wobble: ['WOBBLE', 'The filter growls in eighth notes.', { tgt: 'filt', shape: 'sine', rate: 2, depth: 1.5 }],
+  sweep: ['SWEEP', 'Opens slowly over four bars, then starts again.', { tgt: 'filt', shape: 'up', rate: 64, depth: 1.4 }],
+  gate: ['GATE', 'Chops long notes into a rhythm.', { tgt: 'vol', shape: 'sq', rate: 2, depth: 2.2 }],
+  pump: ['PUMP', 'Ducks on every beat and swells back.', { tgt: 'vol', shape: 'up', rate: 4, depth: 1.5 }],
+  shimmer: ['SHIMMER', 'A fast, light flutter in the volume.', { tgt: 'vol', shape: 'sine', rate: 4 / 3, depth: 1.4 }],
+  late: ['LATE TREMOLO', 'Hold a note and it starts to tremble.', { tgt: 'late', shape: 'sine', rate: 4 / 3, depth: 2 }],
+  bloom: ['BLOOM', 'Short plucks that grow into long notes.', { tgt: 'dec', shape: 'up', rate: 64, depth: 1.8 }],
+  throw: ['ECHO THROW', 'Every second bar flies off into the echo.', { tgt: 'echo', shape: 'end', rate: 32, depth: 1.5 }],
+  away: ['DISTANCE', 'Drifts away into the hall and comes back.', { tgt: 'space', shape: 'sine', rate: 64, depth: 1.4 }]
+};
+const LFO_MAX = 2.4, /* depth at AMOUNT 100 % (octaves, for the filter) */
+  LFO_TOP = { bass: 1600, keys: 5000, chank: 5000, lead: 6000, hstr: 6000 };
+const lfoTgt = L => (L && L.tgt) || 'filt',
+  lfoAmt = L => Math.max(0, Math.min(1, (L.depth ?? 0.9) / LFO_MAX));
+/* 0 = as far away as it goes, 1 = the sound as it is (vol, dec) or the send fully open (echo, space) */
+const lfoU = (L, step) => (lfoVal(L, step) + 1) / 2;
+const LFO_AT = {
+  vol: (L, st) => (1 + 0.3 * lfoAmt(L)) * (1 - 0.97 * lfoAmt(L) * (1 - lfoU(L, st))),
+  echo: (L, st) => 1.3 * lfoAmt(L) * lfoU(L, st),
+  space: (L, st) => 2.2 * lfoAmt(L) * lfoU(L, st) /* the sound itself steps back as well: LFO_BACK */
+};
+const LFO_BACK = (L, st) => 1 - 0.6 * lfoAmt(L) * lfoU(L, st);
+/* IN A SONG IT GROWS: small in the verse, full in the hook, more in the peak, and it climbs through the four bars before a PEAK */
+const LFO_GROW = { 0: 0.5, 1: 0.7, 2: 0.45, 3: 0.55, 4: 1, 5: 0.9, 6: 1.4, 7: 0.6, 8: 0.8 };
+function lfoGrow(x) {
+  if (!x || !x.track) return 1;
+  const g = LFO_GROW[S.blk] ?? 1,
+    i = x.b ? x.b.i : 0;
+  if (S.blk !== 6 && S.auto && i >= 4 && peekNext() === 6) return g + ((LFO_GROW[6] - g) * ((i - 4) * 16 + (x.bs || 0))) / 64;
+  return g;
+}
+const LFO_NOW = {}, /* per part: the LFO of this step (grown), when it started and where in the loop, for the notes that start in it */
+  LFO_HELD = {};
+const lfoNodeOf = (p, g) => (g === 'echo' ? M.lec : g === 'space' ? M.lsp : M.lvol) && (g === 'echo' ? M.lec : g === 'space' ? M.lsp : M.lvol)[p];
+/* the channel's own nodes: level right before the pump, called while the channels are built (40-audio.js) */
+function lfoVolNode(p, n) {
+  if (!LFO_PARTS.includes(p)) return n;
+  M.lvol = M.lvol || {};
+  return n.connect((M.lvol[p] = G(1)));
+}
+function lfoSends() {
+  M.lec = {};
+  M.lsp = {};
+  for (const p of LFO_PARTS) {
+    if (!M.post[p]) continue;
+    M.post[p].connect((M.lec[p] = G(0))).connect(M.echoIn);
+    M.post[p].connect((M.lsp[p] = G(0))).connect(M.plate);
+  }
+}
+/* everything but the filter back to rest */
+function lfoRest(p, t) {
+  for (const [N, v] of [
+    [M.lvol, 1],
+    [M.lec, 0],
+    [M.lsp, 0]
+  ])
+    if (N && N[p])
+      try {
+        N[p].gain.cancelScheduledValues(t);
+        N[p].gain.setTargetAtTime(v, t, 0.03);
+      } catch (e) {
+        quiet(e);
+      }
+  delete LFO_HELD[p];
+}
+/* one step of a level or a send: as many straight pieces as the speed needs, and a jump takes 4 ms so it does not click */
+function lfoGain(g, L, f, s, t, d) {
+  const r = typeof L.rate === 'number' ? L.rate : 16,
+    n = Math.max(1, Math.min(8, Math.ceil(8 / r)));
+  for (let i = 0; i < n; i++) {
+    g.linearRampToValueAtTime(f(L, s + i / n), t + (i / n) * d + 0.004);
+    g.linearRampToValueAtTime(f(L, s + (i + LFO_END) / n), t + ((i + 1) / n) * d);
+  }
+}
+/* a note starts (MT, 00-core.js): DECAY cuts it, HELD NOTES sets its tremolo up */
+function lfoNote(p, t, len) {
+  const N = LFO_NOW[p];
+  if (!N || NOTE_ONLY || !M.lvol || !M.lvol[p]) return;
+  const g = M.lvol[p].gain,
+    L = N.L,
+    a = lfoAmt(L);
+  try {
+    if (N.tgt === 'dec') {
+      const x = a * (1 - lfoU(L, N.s + (t - N.t) / N.d));
+      g.cancelScheduledValues(t);
+      g.setTargetAtTime(1, t, 0.002);
+      if (x > 0.08) g.setTargetAtTime(0, t + 0.025, 0.05 / (x * x));
+    } else if (N.tgt === 'late') {
+      const hold = 4 * N.d,
+        H = LFO_HELD[p];
+      /* a short note over a held one leaves the tremolo alone; of a chord the longest note counts */
+      if (H && t < H.end - 0.02 && (len < hold || (Math.abs(t - H.t) < 0.03 && len <= H.len))) return;
+      g.cancelScheduledValues(t);
+      g.setTargetAtTime(1, t, 0.01);
+      delete LFO_HELD[p];
+      if (len < hold) return;
+      LFO_HELD[p] = { t, len, end: t + len };
+      /* still for 3/16, then it fades in over a beat and a half */
+      const t0 = t + 3 * N.d,
+        cyc = (typeof L.rate === 'number' ? Math.min(4, L.rate) : 4 / 3) * N.d,
+        end = Math.min(t + len, t + 64 * N.d);
+      g.setValueAtTime(1, t0);
+      for (let k = 1, u; (u = t0 + (k * cyc) / 8) < end; k++) {
+        const dep = 0.95 * a * Math.min(1, (u - t0) / (6 * N.d));
+        g.linearRampToValueAtTime(1 - dep * (0.5 - 0.5 * Math.cos((k * Math.PI) / 4)), u);
+      }
+      g.setTargetAtTime(1, end, 0.03);
+    }
+  } catch (e) {
+    quiet(e);
+  }
 }
 const LFO_LIVE = {},
   /* the steps already planned ahead per part ({ t, s, d }), so a FILTER knob move can re-plan them at once (lfoKnob) */
@@ -111,7 +251,32 @@ function lfoStep(t, x) {
   for (const p of LFO_PARTS) {
     const f = M.lpf[p] && M.lpf[p].frequency;
     if (!f) continue;
-    const L = lfoOf(p),
+    const L0 = lfoOf(p),
+      g = lfoTgt(L0);
+    /* the level, the sends, and the two that work per note */
+    try {
+      const was = LFO_NOW[p];
+      if (was && (!L0 || g === 'filt' || was.tgt !== g)) {
+        delete LFO_NOW[p];
+        lfoRest(p, t);
+      }
+      if (L0 && g !== 'filt') {
+        const L = { ...L0, depth: Math.min(LFO_MAX, (L0.depth ?? 0.9) * lfoGrow(x)) },
+          G0 = lfoNodeOf(p, g);
+        if (LFO_AT[g] && G0) {
+          if (!was || was.tgt !== g) {
+            G0.gain.setValueAtTime(g === 'vol' ? 1 : 0, t);
+            if (g === 'space') M.lvol[p].gain.setValueAtTime(1, t);
+          }
+          lfoGain(G0.gain, L, LFO_AT[g], s, t, x.d);
+          if (g === 'space') lfoGain(M.lvol[p].gain, L, LFO_BACK, s, t, x.d);
+        }
+        LFO_NOW[p] = { L, tgt: g, t, s, d: x.d };
+      }
+    } catch (e) {
+      quiet(e);
+    }
+    const L = L0 && g === 'filt' ? { ...L0, depth: (L0.depth ?? 0.9) * lfoGrow(x) } : null,
       ridden = typeof handOn !== 'undefined' && handOn[p];
     try {
       if (!L || ridden) {
@@ -131,13 +296,20 @@ function lfoStep(t, x) {
       }
       /* each 16th: set where it starts, ramp to just before the next one, so a jump (a square's edge, a ramp's
          reset, PER CHORD's restart) lands on the step instead of sliding across it */
-      f.setValueAtTime(lfoHz(p, L, s), t);
-      f.linearRampToValueAtTime(lfoHz(p, L, s + LFO_END), t + x.d);
+      lfoFiltStep(f, p, L, s, t, x.d);
       const q = (LFO_Q[p] = (LFO_Q[p] || []).filter(e => e.t + e.d > ctx.currentTime));
-      q.push({ t, s, d: x.d });
+      q.push({ t, s, d: x.d, L });
     } catch (e) {
       quiet(e);
     }
+  }
+}
+function lfoFiltStep(f, p, L, s, t, d) {
+  const r = typeof L.rate === 'number' ? L.rate : 16,
+    n = L.mv || r < 4 ? Math.max(1, Math.min(8, Math.ceil(8 / r))) : 1; /* a slow or old LFO: one straight piece a 16th, as before */
+  for (let i = 0; i < n; i++) {
+    f.setValueAtTime(lfoHz(p, L, s + i / n), t + (i / n) * d);
+    f.linearRampToValueAtTime(lfoHz(p, L, s + (i + LFO_END) / n), t + ((i + 1) / n) * d);
   }
 }
 /* v1.973 (Wim: "the lfo should center around the frequency set by the knob"): the swing is always around the knob's
@@ -145,7 +317,7 @@ function lfoStep(t, x) {
 function lfoKnob(p) {
   const L = lfoOf(p),
     f = M.lpf && M.lpf[p] && M.lpf[p].frequency;
-  if (!L || !f || !LFO_LIVE[p]) return false;
+  if (!L || lfoTgt(L) !== 'filt' || !f || !LFO_LIVE[p]) return false;
   const now = ctx.currentTime,
     q = (LFO_Q[p] || []).filter(e => e.t + e.d > now);
   try {
@@ -153,8 +325,8 @@ function lfoKnob(p) {
     const e0 = q[0];
     f.setValueAtTime(e0 ? lfoHz(p, L, e0.s + Math.max(0, Math.min(1, (now - e0.t) / e0.d))) : lpfChan(p), now);
     for (const e of q) {
-      if (e.t > now) f.setValueAtTime(lfoHz(p, L, e.s), e.t);
-      f.linearRampToValueAtTime(lfoHz(p, L, e.s + LFO_END), e.t + e.d);
+      if (e.t > now) lfoFiltStep(f, p, e.L || L, e.s, e.t, e.d);
+      else f.linearRampToValueAtTime(lfoHz(p, e.L || L, e.s + LFO_END), e.t + e.d);
     }
   } catch (x) {
     quiet(x);
@@ -164,6 +336,10 @@ function lfoKnob(p) {
 /* stop / switch: every LFO'd filter back to its knob */
 function lfoReset() {
   if (!ctx || !M.lpf) return;
+  for (const p in LFO_NOW) {
+    delete LFO_NOW[p];
+    lfoRest(p, ctx.currentTime);
+  }
   for (const p in LFO_LIVE) {
     const f = M.lpf[p] && M.lpf[p].frequency;
     if (f)
@@ -200,10 +376,18 @@ function evoMigrate() {
     }
   }
 }
+const lfoName = p => {
+  const L = lfoOf(p);
+  return !L ? 'OFF' : LFO_MOVES[L.mv] ? LFO_MOVES[L.mv][0] : 'ON';
+};
 function lfoSet(p, patch) {
   S.lfo = S.lfo || {};
   S.lfo[p] = { on: 0, shape: 'sine', rate: 16, depth: 0.9, ...(S.lfo[p] || {}), ...patch };
-  if (!S.lfo[p].on && ctx && M.lpf && M.lpf[p] && LFO_LIVE[p]) {
+  if (ctx && LFO_NOW[p] && (!S.lfo[p].on || lfoTgt(S.lfo[p]) !== LFO_NOW[p].tgt)) {
+    delete LFO_NOW[p];
+    lfoRest(p, ctx.currentTime);
+  }
+  if ((!S.lfo[p].on || lfoTgt(S.lfo[p]) !== 'filt') && ctx && M.lpf && M.lpf[p] && LFO_LIVE[p]) {
     delete LFO_LIVE[p];
     try {
       M.lpf[p].frequency.cancelScheduledValues(ctx.currentTime);
@@ -214,13 +398,33 @@ function lfoSet(p, patch) {
   }
   saveSoon();
   const lb = document.getElementById('lfobtn');
-  if (lb) kset(lb, S.lfo[p].on ? 'ON' : 'OFF', S.lfo[p].on);
+  if (lb) kset(lb, lfoName(p), S.lfo[p].on);
   if (typeof drawRoll === 'function') drawRoll();
 }
 /* the curve over the roll: a gold line where the cutoff is, a soft fill under it, and the lane's name in the corner */
 function lfoDrawOver(g, W, H, L0, X, d, p) {
   const L = lfoOf(p);
   if (!L) return;
+  if (lfoTgt(L) !== 'filt') {
+    /* level, decay, echo, space: how open it is, bottom to top. HELD NOTES has no curve of its own: it follows the notes */
+    if (lfoTgt(L) === 'late') return;
+    const y = i =>
+      H - 3 * d - (H - 6 * d) * (['echo', 'space'].includes(lfoTgt(L)) ? lfoAmt(L) * lfoU(L, i) : 1 - lfoAmt(L) * (1 - lfoU(L, i)));
+    g.save();
+    g.beginPath();
+    for (let i = 0; i <= 512; i++) g[i ? 'lineTo' : 'moveTo'](X(i / 8), y(Math.min(63.999, i / 8)));
+    const fast = typeof L.rate === 'number' && L.rate < 8; /* a fast one is a thin line: the notes stay readable under it */
+    g.lineWidth = (fast ? 1 : 2) * d;
+    g.strokeStyle = fast ? 'rgba(233,185,73,.5)' : 'rgba(233,185,73,.95)';
+    g.stroke();
+    g.lineTo(X(64), H);
+    g.lineTo(X(0), H);
+    g.closePath();
+    g.fillStyle = 'rgba(233,185,73,.10)';
+    g.fill();
+    g.restore();
+    return;
+  }
   /* v1.973 drawn on the FILTER knob's own scale (its range, log): the dashed line is the knob, the curve swings
      around it, so turning the knob moves the whole curve up or down */
   /* v1.980 (Wim: "Lfo preview gets clipped"): the scale stretches to the curve, so a swing past the knob's range (a low
@@ -256,8 +460,9 @@ function lfoDrawOver(g, W, H, L0, X, d, p) {
     if (i) g.lineTo(x, y);
     else g.moveTo(x, y);
   }
-  g.lineWidth = 2 * d;
-  g.strokeStyle = 'rgba(233,185,73,.95)';
+  const fast = typeof L.rate === 'number' && L.rate < 8;
+  g.lineWidth = (fast ? 1 : 2) * d;
+  g.strokeStyle = fast ? 'rgba(233,185,73,.5)' : 'rgba(233,185,73,.95)';
   g.stroke();
   g.lineTo(X(64), H);
   g.lineTo(X(0), H);
@@ -270,7 +475,7 @@ function lfoDrawOver(g, W, H, L0, X, d, p) {
 function lfoChip(p) {
   if (!lfoOk(p)) return null;
   const on = !!lfoOf(p),
-    b = kchip('cyc', '〜 LFO', on ? 'ON' : 'OFF', () => lfoSheet(p), on);
+    b = kchip('cyc', '〜 LFO', lfoName(p), () => lfoSheet(p), on);
   b.id = 'lfobtn';
   b.dataset.pg = 'mix';
   return b;
@@ -278,63 +483,88 @@ function lfoChip(p) {
 function lfoSheet(p) {
   ensureAudio();
   const cur = () => ({ on: 0, shape: 'sine', rate: 16, depth: 0.9, ...((S.lfo || {})[p] || {}) });
+  let more = false;
   sheet(b => {
     b.classList.add('lfosheet');
-    b.append(
-      el('h2', '', 'FILTER LFO'),
-      el(
-        'p',
-        'chsub',
-        'Moves the ' +
-          ({ bass: 'bass', keys: 'chords', chank: 'guitar', lead: 'hook', hstr: 'answer' }[p] || p) +
-          ' filter up and down in time. The gold line on the roll is the filter.'
-      )
-    );
-    const rows = [],
-      dimEls = [];
-    const row = (label, items, key) => {
-      const lab = el('div', 'chgrp', label);
-      b.append(lab);
-      const g = el('div', 'lforow');
-      items.forEach(([v, l]) => {
-        const x = btn(l, () => {
-          lfoSet(p, key === 'on' ? { on: v } : { [key]: v, on: 1 });
-          paint();
-        });
-        x.dataset.k = key;
-        x.dataset.v = String(v);
-        g.append(x);
-        rows.push(x);
-      });
-      b.append(g);
-      /* UI audit Phase 7 (§19): SHAPE / SPEED / DEPTH dim while the LFO is OFF — they still
-         work (a tap switches the LFO on, as the audit allows), they just stop shouting */
-      if (key !== 'on') dimEls.push(lab, g);
-    };
-    row(
-      'LFO',
-      [
-        [0, 'OFF'],
-        [1, 'ON']
-      ],
-      'on'
-    );
-    row('SHAPE', LFO_SHAPES, 'shape');
-    row('SPEED', LFO_RATES, 'rate');
-    row('DEPTH', LFO_DEPTHS, 'depth');
-    const paint = () => {
-      const c = cur();
-      rows.forEach(x =>
-        x.classList.toggle('on', String(c[x.dataset.k] ?? (x.dataset.k === 'on' ? 0 : '')) === x.dataset.v)
+    const draw = () => {
+      b.textContent = '';
+      const c = cur(),
+        mv = c.on && LFO_MOVES[c.mv];
+      b.append(
+        el('h2', '', 'LFO · ' + ({ bass: 'BASS', keys: 'CHORDS', chank: 'GUITAR', lead: 'HOOK', hstr: 'ANSWER' }[p] || p)),
+        el('p', 'chsub', more ? 'Build your own: what it moves, how, and how fast.' : mv ? mv[1] : c.on ? 'Your own setting.' : 'Pick a move. It runs in time with the groove.')
       );
-      dimEls.forEach(x => x.classList.toggle('lfodim', !c.on));
+      const row = (label, items, key, cls) => {
+        if (label) b.append(el('div', 'chgrp', label));
+        const g = el('div', 'lforow ' + (cls || ''));
+        items.forEach(([v, l, f]) => {
+          const x = btn(l, () => {
+            f ? f() : lfoSet(p, { [key]: v, on: 1, ...(key === 'depth' ? {} : { mv: key === 'mv' ? v : lfoTgt(cur()) === 'filt' && !cur().mv ? undefined : 'own' }) });
+            draw();
+          });
+          if (key === 'mv' ? (v === 'off' ? !c.on : c.on && c.mv === v) : c.on && !f && String(key === 'tgt' ? lfoTgt(c) : c[key]) === String(v)) x.classList.add('on');
+          g.append(x);
+        });
+        b.append(g);
+      };
+      if (!more)
+        row(
+          '',
+          [
+            ['off', 'OFF', () => lfoSet(p, { on: 0 })],
+            ...Object.entries(LFO_MOVES).map(([k, m]) => [
+              k,
+              m[0],
+              () => {
+                lfoSet(p, { ...m[2], mv: k, on: 1 });
+                sgtSay(m[1]);
+              }
+            ])
+          ],
+          'mv',
+          'lfomv'
+        );
+      else {
+        row('MOVES THE', LFO_TGTS, 'tgt', 'lfo3');
+        const held = lfoTgt(c) === 'late'; /* a tremolo has one shape, and is never slower than a beat */
+        if (!held) row('HOW', LFO_SHAPES, 'shape', 'lfo4');
+        row('SPEED', held ? LFO_RATES.filter(r => r[0] <= 4) : LFO_RATES, 'rate', 'lfo4');
+      }
+      /* AMOUNT: one slider for all of them */
+      const v = Math.round(lfoAmt(c) * 100),
+        lab = el('div', 'chgrp', 'AMOUNT ' + v + ' %'),
+        r = document.createElement('input');
+      r.type = 'range';
+      r.min = 5;
+      r.max = 100;
+      r.value = v;
+      r.className = 'lfoamt';
+      r.setAttribute('aria-label', 'Amount');
+      r.disabled = !c.on;
+      r.oninput = () => {
+        lab.textContent = 'AMOUNT ' + r.value + ' %';
+        lfoSet(p, { depth: (r.value / 100) * LFO_MAX });
+      };
+      b.append(lab, r, el('p', 'chsub lfosong', 'In a song it grows by itself: small in the verse, big in the peak.'));
+      const done = btn(
+        'DONE',
+        () => {
+          closeSheet();
+          drawKnobs(p);
+        },
+        'gold'
+      );
+      const mb = btn(more ? '◂ MOVES' : 'BUILD YOUR OWN ▸', () => {
+        more = !more;
+        draw();
+      });
+      b.append(row2(mb, done));
     };
-    const done = btn('DONE', () => {
-      closeSheet();
-      drawKnobs(p);
-    });
-    done.className = 'gold lfodone';
-    b.append(done);
-    paint();
+    const row2 = (...x) => {
+      const g = el('div', 'lfoend');
+      g.append(...x);
+      return g;
+    };
+    draw();
   });
 }

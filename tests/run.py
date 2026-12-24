@@ -3391,6 +3391,29 @@ async def string_stabs_use_the_strings_channel(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def lfo_moves_all_work(b, url):
+    """LFO (Wim 2026-12-24: "make the lfos more usefull"): every move moves its own thing on every part, OFF puts it all back, a held note trembles late and a
+    short one not, the amount grows from verse to PEAK, and both pages of the sheet fit the phone."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={dead:[],rest:[],fit:[]};ensureAudio();await w(200);revDeal(6121,PACK_BY['cosmic']);stop();S.mode='walk';
+      const N=(p,g)=>g==='filt'?M.lpf[p].frequency:g==='echo'?M.lec[p].gain:g==='space'?M.lsp[p].gain:M.lvol[p].gain;
+      for(const p of LFO_PARTS)for(const [k,m] of Object.entries(LFO_MOVES)){const g=N(p,m[2].tgt),v=[];for(const f of ['setValueAtTime','linearRampToValueAtTime','setTargetAtTime']){const k0=AudioParam.prototype[f];g[f]=function(a,...z){v.push(a);return k0.call(this,a,...z)}}
+        lfoSet(p,{...m[2],mv:k,on:1});const d=sd(),t0=ctx.currentTime+.1;for(let i=0;i<64;i++)lfoStep(t0+i*d,{bar:i>>4,bs:i%16,d}),i%8===0&&LFO_NOW[p]&&lfoNote(p,t0+i*d,7*d);
+        if(!(Math.max(...v)-Math.min(...v)>(m[2].tgt==='filt'?300:.3)))o.dead.push(p+' '+k);for(const f of ['setValueAtTime','linearRampToValueAtTime','setTargetAtTime'])delete g[f];lfoSet(p,{on:0})}
+      await w(400);for(const p of LFO_PARTS)if(Math.abs(M.lvol[p].gain.value-1)>.02||M.lec[p].gain.value>.02||M.lsp[p].gain.value>.02)o.rest.push(p);
+      const d=sd(),held=len=>{lfoSet('hstr',{...LFO_MOVES.late[2],mv:'late',on:1});const t=ctx.currentTime+.1;lfoStep(t,{bar:0,bs:0,d});let first=null;const g=M.lvol.hstr.gain,k0=AudioParam.prototype.linearRampToValueAtTime;g.linearRampToValueAtTime=function(a,u){first=first??(u-t)/d;return k0.call(this,a,u)};lfoNote('hstr',t,len*d);delete g.linearRampToValueAtTime;lfoSet('hstr',{on:0});return first};
+      o.long=held(16);o.short=held(2);const blk=S.blk,G=(k,i)=>{S.blk=k;return lfoGrow({track:true,b:{i:i||0},bs:0})};S.auto=false;o.grow=[G(2),G(4),G(6)];S.blk=blk;o.flat=lfoGrow({track:false});
+      lfoSheet('keys');for(let i=0;i<2;i++){await w(80);const B=document.querySelector('#box'),bs=[...B.querySelectorAll('button')];o.fit.push(B.scrollHeight<=B.clientHeight+1&&bs.at(-1).getBoundingClientRect().bottom<=innerHeight&&!bs.some(x=>x.scrollWidth>x.clientWidth+1));bs.at(-2).click()}
+      await w(80);[...document.querySelectorAll('#box button')].find(x=>x.textContent==='ECHO THROW').click();o.set=S.lfo.keys;return o}""")
+    check(not r['dead'], f"every move moves: {r['dead']}")
+    check(not r['rest'], f"OFF puts it all back: {r['rest']}")
+    check(r['long'] and r['long'] >= 3 and r['short'] is None, f"late on a held note only: {r['long']} {r['short']}")
+    check(r['grow'][0] < r['grow'][1] < r['grow'][2] and r['flat'] == 1, f"grows in a song: {r['grow']}")
+    check(all(r['fit']), f"both pages fit: {r['fit']}")
+    check(r['set']['mv'] == 'throw' and r['set']['on'] == 1, f"a tap picks the move: {r['set']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def showtime_moves_and_wild(b, url):
     """SHOWTIME + WILD (Wim 2026-12-24: "Do all of them", 50r-showtime.js): before a PEAK the bass, the guitar and the strings pass one climbing line on and land
     together while the piano hammers; the wild right hand keeps out of the hook's hits and in the scale; both off = nothing; DARK HOUSE never."""

@@ -26,7 +26,7 @@ SOUND
 - [ ] Automatic balance per groove: MEASURE the layers after the deal (predicting from notes only works for the bass), move each part of the way. 8-2-3 in favour so far (`docs/listening/fifty-2026-12-24.txt`). Keep the dealt chord sound.
 - [ ] Runs (`50r-showtime.js`): blind tests of `SHOW_WAIT` (hookrun, harm, fall, small). Relay, wild piano and wild organ are chosen.
 - [ ] ONE-CHORD TRANCE on a bright piano rings one chord for 8 bars.
-- [ ] LFO (`46j-lfo.js`): ready-made moves, volume / decay / echo / space, fast speeds, one AMOUNT knob, late tremolo on held notes, grows with the song. **Being built in Wim's main chat (2026-12-24): leave it.**
+- [x] LFO (`46j-lfo.js`, 2026-12-24): ten ready-made moves (`LFO_MOVES`), volume / decay / echo / space next to the filter, 1/16 to 4 bars with triplets, one AMOUNT slider, a tremolo that comes in late on held notes, grows from verse to PEAK (`LFO_GROW`). Wim's ear is welcome on each move.
 
 SONG
 - [ ] Pattern B by itself in the verses, only when it is not busier than A. Waits for Wim's Verse test.

@@ -728,6 +728,7 @@ function ensureAudio() {
       n = n.connect(pn);
       if (p === 'keys') kfxPan(pn); /* CHORDS stage D: AMP's tremolo swings this panner */
     }
+    n = lfoVolNode(p, n); /* the LFO's level, for GATE, PUMP, BLOOM and the late tremolo (46j-lfo.js) */
     M.post[p] = n;
     if (p === 'keys') kfxEcho(n, M.pump); /* CHORDS stage D: the keys' own echo */
     if (p === 'drums') n.connect(M.drumParIn);
@@ -1308,6 +1309,7 @@ function ensureAudio() {
     if (M.ecSend[p]) M.post[p].connect(M.ecSend[p]).connect(M.echoIn);
   });
   M.strEcho.connect(M.echoIn);
+  lfoSends(); /* the LFO's own echo and reverb sends (46j-lfo.js) */
   PL.forEach(p => (M[p].gain.value = M.BG[p]));
   setWah();
   setTempoNodes();
