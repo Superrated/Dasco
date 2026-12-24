@@ -1378,6 +1378,7 @@ async function exportFast(kind, clip) {
     }
     refresh();
   }
+  S.vox.forEach(v => v.buf && voxTn(v) >= 90 && ['tune', 'hook'].includes(v.fx) && voxRobot(v));
   await Promise.all(S.vox.map(choirWarm)); /* v1.830 the choir's voices are rendered before the take is */
   /* v1.750 an export always renders at 48 kHz, whatever the phone's own rate is, so a DAW always gets the same files */
   const sr = 48000,

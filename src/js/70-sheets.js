@@ -675,7 +675,7 @@ VOX_STY.push(
 const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'choir', 'chops', 'robot2', 'dreamy', 'radio2'],
   VOX_CARD_TIPS = {
     clean: 'CLEAN: just your voice, made to sit in the mix.',
-    tuned: 'TUNED: the classic hard auto-tune, doubled. Sing close to the notes and it locks on.',
+    tuned: 'TUNED: the robot auto-tune, doubled. Sing close to the notes and it locks on.',
     diva: 'DIVA: your take a fourth up and in tune, but still you. Sing low and relaxed.',
     harmony: 'HARMONY: a second you sings a third above. Long, slow notes sound best.',
     choir:
@@ -691,7 +691,8 @@ const VOX_CARDS = ['clean', 'tuned', 'diva', 'harmony', 'choir', 'chops', 'robot
     'A TOUCH': 'A TOUCH: only a small push towards the note. Nobody will notice.',
     NATURAL: 'NATURAL: off notes go into the key. You still sound human.',
     TIGHT: 'TIGHT: clean and polished, like a pop record.',
-    ROBOT: 'ROBOT: every note snaps. The classic auto-tune sound.'
+    ROBOT: 'ROBOT: dead flat on every note, and it jumps to the next one.',
+    WILD: 'WILD: the robot, a second one an octave below, and some dirt.'
   };
 const VOX_FLAGS = ['echo', 'space', 'dbl', 'phas', 'swell', 'rev', 'stut', 'robot', 'vfilt', 'canon'];
 function voxStyApply(v, k) {
@@ -707,8 +708,8 @@ function voxStyApply(v, k) {
   /* the tuning is yours, not the card's: it stays when you change sounds. TUNED sets it to ROBOT and gives your own amount back after */
   if (P.fx === 'tune') {
     if (!wasT) v.tn0 = a0;
-    voxTnSet(v, 100, false);
-  } else if (!P.fx) voxTnSet(v, wasT && v.tn0 != null && a0 === 100 ? v.tn0 : a0);
+    voxTnSet(v, 90, false);
+  } else if (!P.fx) voxTnSet(v, wasT && v.tn0 != null && a0 === 90 ? v.tn0 : a0);
   v.sty = k;
   if (v.swell) swellPrep(v);
 }
