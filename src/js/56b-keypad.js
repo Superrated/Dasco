@@ -91,10 +91,9 @@ function kpColour(p, e) {
   }
 }
 /* v1.851 THREE COLOURS (borrowed from Captain Melody's tension colours, Wim 2026-12-15). A note is
-   0 a chord note (gold), 1 a soft colour note — a 2, 4 or 6 that sits fine over the chord (violet), or
-   2 a RUB — a colour note a half step above a chord note (orange): the notes AUTO ⚓ resolves on a beat.
+   0 a chord note (solid), 1 a soft colour note — a 2, 4 or 6 that sits fine over the chord (open), or
+   2 a RUB — a colour note a half step above a chord note (dashed): the notes AUTO ⚓ resolves on a beat.
    Captain Melody splits by key degree (2/7 vs 4/6); splitting by the rub says what the ear hears over THIS chord. */
-const KP_TEN_COL = ['#e9b949', '#a297e0', '#ec8a5f'];
 function kpTen(p, e) {
   if (!kpColour(p, e)) return 0;
   try {
@@ -142,8 +141,10 @@ const KP_TAG = {
 function kpGrid(g, x0, x1, top, bot, cur) {
   const X = s => x0 + (s / 64) * (x1 - x0),
     cw = (x1 - x0) / 64;
-  g.fillStyle = 'rgba(233,185,73,.16)';
-  g.fillRect(X(cur), top, cw, bot - top);
+  if (cur >= 0) {
+    g.fillStyle = 'rgba(233,185,73,.16)';
+    g.fillRect(X(cur), top, cw, bot - top);
+  }
   for (let s = 0; s <= 64; s++) {
     const bar = s % 16 === 0,
       beat = s % 4 === 0;
@@ -520,7 +521,7 @@ function kpDone(p, O) {
 /* ONE TOOLS PAGE (2026-12-24, Wim: "focus on the pattern editors"): every editor's extras stand in the same order under the same three
    heads: the bar you are on, the notes, the whole pattern. COPY BAR, PASTE BAR and REDO were the drum writer's alone. */
 const kpGridBtn = p =>
-  btn('▦ FULL GRID', () => {
+  btn('FULL GRID', () => {
     S.kpGrid = 1;
     mineSheet(p, 'write');
   });
@@ -539,7 +540,7 @@ function kpToolPage(p, K, secs, head) {
 /* A: snap, re, getBar, putBar, wipe (empties the pattern), get / set (what UNDO keeps), U and R (the two stacks) */
 const kpBack = p => mineSheet(p, 'write');
 const kpBarBtns = (p, K, A) => [
-  btn('⧉ COPY BAR', () => {
+  btn('COPY BAR', () => {
     KP_COPYBAR = { p, bar: JSON.parse(JSON.stringify(A.getBar(K.bar))) };
     kpBack(p);
     toast('Bar ' + (K.bar + 1) + ' copied. Go to another bar, then TOOLS, PASTE BAR.');
@@ -562,7 +563,7 @@ const kpBarBtns = (p, K, A) => [
   })
 ];
 const kpAllBtns = (p, A) => [
-  btn('↪ REDO', () => {
+  btn('REDO', () => {
     const j = A.R.pop();
     if (j == null) return toast('Nothing to redo.');
     A.U.push(JSON.stringify(A.get()));
@@ -659,7 +660,15 @@ function kpHeldEnd() {
     }
   }
 }
+const kpShiftEnd = ev => {
+  const K = S.kp;
+  if (!K || !K.shift || (ev.pointerId + 1 || 1) !== K.shift) return;
+  K.shift = false;
+  if (kpTime(S.kpP) || K.shiftUsed) document.querySelectorAll('.kppin').forEach(x => x.classList.remove('ct'));
+};
 if (typeof document !== 'undefined') {
+  document.addEventListener('pointerup', kpShiftEnd);
+  document.addEventListener('pointercancel', kpShiftEnd);
   document.addEventListener('pointerup', kpHeldEnd);
   document.addEventListener('pointercancel', kpHeldEnd);
 }
@@ -674,6 +683,29 @@ function kpPick(p, K, bar, pos) {
   K.pos = pos;
   K.typed = K.full = 0;
   if (S.kpLive === p && !S.kpStep) S.kpStep = 1;
+}
+/* ONE LOOK FOR EVERY EDITOR (Wim 2026-12-24: "visually coherent and easy to grasp").
+   The part's own colour = notes, on the keys and in the picture alike: SOLID fits the chord, OPEN adds colour, DASHED rubs.
+   Gold = where you are. Red = recording, the picture's frame included. Every job button is the same quiet button.
+   The order is the same everywhere: picture, place, keys, jobs, and DELETE sits bottom right. */
+const KP_REC = '#ff4040';
+function kpNote(g, x, y, w, h, col, kind) {
+  /* kind: 0 solid, 1 open, 2 dashed */
+  const a = g.globalAlpha;
+  g.beginPath();
+  g.roundRect(x, y, w, h, 3);
+  if (kind) g.globalAlpha = a * 0.28;
+  g.fillStyle = col;
+  g.fill();
+  g.globalAlpha = a;
+  if (!kind) return;
+  g.strokeStyle = col;
+  g.lineWidth = 1.5;
+  g.setLineDash(kind === 2 ? [3, 2] : []);
+  g.beginPath();
+  g.roundRect(x + 0.75, y + 0.75, Math.max(1.5, w - 1.5), h - 1.5, 2.5);
+  g.stroke();
+  g.setLineDash([]);
 }
 function keypadWrite(b, p, O, W) {
   kpWriteOut(O, W);
@@ -762,7 +794,8 @@ function keypadWrite(b, p, O, W) {
       const c = ci(); /* v1.848 the chord this note is written over */
       if (KP_WC[p] != null && c != null && c !== 14 && CH[c] && !(bass && idx === BLEAD)) e[KP_WC[p]] = c;
     }
-    if (live && K.shift) {
+    if (K.shift) {
+      K.shiftUsed = 1; /* this press was a hold: letting go flips nothing */
       /* SHIFT while recording (Wim 2026-12-21): a note played with the ⇅ / ⚓ key held does the other thing — rides in a
          STAYS hook, stays in a RIDES one (bass and strings: stays) */
       if (bass) e[7] = 1;
@@ -853,8 +886,8 @@ function keypadWrite(b, p, O, W) {
     const X = s => (s / 64) * w,
       /* v1.843 a short picture spends less on margins, so the notes keep their room */
       tight = h < 100,
-      Y = m => (tight ? 19 : 22) + (1 - (m - lo) / (hi - lo)) * (h - (tight ? 27 : 40));
-    kpGrid(g, 0, w, 18, h - 8, abs()); /* v1.835 the grid you can count, the step you type on lit */
+      Y = m => (tight ? 19 : 22) + (1 - (m - lo) / (hi - lo)) * (h - (tight ? 27 : 38));
+    kpGrid(g, 0, w, 18, h - 4, kpJam(p) ? -99 : abs()); /* jamming: no step is lit, the keys write nothing. v1.835 the grid you can count, the step you type on lit */
     /* CHORD LANES (Wim 2026-12-21): a faint line at each note of the chord, the root a little brighter (no gold: gold marks pins), so a note on
        a lane fits the chord and a note between lanes is a colour note. Drawn under the notes; no stabs, no clutter.
        Pattern editor review fix 9: stronger (alpha ~0.2) and only in the bar under the cursor — at phone size the
@@ -886,9 +919,9 @@ function keypadWrite(b, p, O, W) {
         quiet(x);
       }
       if (k === K.bar) {
-        g.strokeStyle = '#e9b949';
-        g.lineWidth = 1.6;
-        g.strokeRect(X(k * 16) + 0.8, 17, w / 4 - 1.6, h - 25);
+        g.strokeStyle = S.kpLive === p ? KP_REC : '#e9b949';
+        g.lineWidth = S.kpLive === p ? 2.6 : 1.6;
+        g.strokeRect(X(k * 16) + 1.3, 17.5, w / 4 - 2.6, h - 19);
       }
     }
     const written = new Set(O.ev.map(e => e[0])),
@@ -913,12 +946,9 @@ function keypadWrite(b, p, O, W) {
            opacity and the fit paint) */
         const own = st.main && written.has(n.s),
           nh = st.main ? (own ? 11 : 9) : 9;
-        g.fillStyle = st.main && n.mv ? '#f3e6d0' : st.main && rub.has(n.s) ? KP_TEN_COL[2] : st.main && colour.has(n.s) ? '#a297e0' : st.col;
         g.globalAlpha = st.main ? (own ? 1 : 0.4) : 0.3;
         if (st.ghost) pic._ghosts.push({ q: st.q, s: n.s, m: n.m });
-        g.beginPath();
-        g.roundRect(X(n.s) + 0.75, Y(n.m) - nh / 2, nw, nh, 3);
-        g.fill();
+        kpNote(g, X(n.s) + 0.75, Y(n.m) - nh / 2, nw, nh, st.main && n.mv ? '#f3e6d0' : st.col, !st.main ? 0 : rub.has(n.s) ? 2 : colour.has(n.s) ? 1 : 0);
         if (st.main && anchored.has(n.s)) {
           g.globalAlpha = 1;
           g.strokeStyle = '#e9b949';
@@ -1033,17 +1063,12 @@ function keypadWrite(b, p, O, W) {
         g.stroke();
       });
     }
-    /* v1.851 TENSION STRIP (Captain Melody's tension view, phone-sized): along the bottom, every written note in its
-       colour — gold a chord note, violet a soft colour note, orange a rub — so the loop's ups and downs read at a glance */
+    /* where each written note stands, for the taps (the tension strip that ran under them is gone: the notes say it themselves now) */
     {
       const mainNs = (sets.find(st => st.main) || { ns: [] }).ns;
       picHit = [];
       O.ev.forEach(e => {
-        const tn = kpTen(p, e),
-          len = Math.max(1, e[2] || 1);
-        g.globalAlpha = 0.9;
-        g.fillStyle = KP_TEN_COL[tn];
-        g.fillRect(X(e[0]) + 0.5, h - 6, Math.max(2, X(len) - 1), 3);
+        const len = Math.max(1, e[2] || 1);
         const n = mainNs.find(q => q.s === e[0]);
         if (n) picHit.push({ s: e[0], x0: X(e[0]), x1: X(e[0] + len), y: Y(n.m) });
       });
@@ -1058,16 +1083,16 @@ function keypadWrite(b, p, O, W) {
     pic._jam = jam; /* read by the tests */
     if (S.playing && S.kpLive === p && S.kpStep) {
       g.fillStyle = 'rgba(233,185,73,.28)';
-      g.fillRect(cx, 18, X(1) - X(0), h - 26);
+      g.fillRect(cx, 18, X(1) - X(0), h - 22);
     }
-    g.globalAlpha = jam ? 0.3 : 1;
-    g.strokeStyle = S.kpLive === p ? '#e4572e' : '#e9b949';
+    g.globalAlpha = jam ? 0 : 1;
+    g.strokeStyle = S.kpLive === p ? KP_REC : '#e9b949';
     g.lineWidth = 2;
     g.beginPath();
     g.moveTo(cx, 18);
-    g.lineTo(cx, h - 8);
+    g.lineTo(cx, h - 4);
     g.stroke();
-    g.fillStyle = S.kpLive === p ? '#e4572e' : '#e9b949';
+    g.fillStyle = S.kpLive === p ? KP_REC : '#e9b949';
     g.beginPath();
     g.moveTo(cx - 4.5, 18);
     g.lineTo(cx + 4.5, 18);
@@ -1117,6 +1142,13 @@ function keypadWrite(b, p, O, W) {
   /* ---- readout ---- */
   const read = el('p', 'minehint kpread');
   const kpLight = () => {
+    /* the key of the note you are on lights up, like the drum pads */
+    {
+      const e = kpJam(p) ? null : at(abs()),
+        on = e ? String(kOf(e)) : null;
+      [...keys.children, ...slimRow.children].forEach(k => k.classList.toggle('here', on != null && k.dataset.k === on));
+      pic.classList.toggle('rec', S.kpLive === p);
+    }
     /* pattern editor review fix 1: playing with PLAY IN off, the keys only sound — the readout says so
        (a tap that writes nothing must not look like a bug) and the keys wear a thin outline */
     if (kpJam(p)) {
@@ -1171,8 +1203,8 @@ function keypadWrite(b, p, O, W) {
       /* pattern editor review fix 2: on an unmarked note the readout says what the OTHER WAY key would do to it */
       (ce && !kpAnch(p, ce) && !(lead && (ce[3] || '').includes('v'))
         ? lead && O.auto
-          ? ' — OTHER WAY ⇅: RIDES'
-          : ' — OTHER WAY ⚓: STAYS'
+          ? ' — THIS NOTE CAN RIDE'
+          : ' — THIS NOTE CAN STAY'
         : '') +
       (ce ? ' — ' + kpLenWord(ce[2] || 1).toUpperCase() : '') +
       /* v1.880 the readout names a note's articulation marks too */
@@ -1307,7 +1339,7 @@ function keypadWrite(b, p, O, W) {
   );
   jobs.classList.add('kpjobs');
   const tools = row(
-    btn('🎲 DICE', () => {
+    btn('DICE', () => {
       snap();
       const root = bass ? 1 : 0,
         out = [];
@@ -1324,7 +1356,7 @@ function keypadWrite(b, p, O, W) {
       re();
       redraw();
     }),
-    btn('⇆ MIRROR', () => {
+    btn('MIRROR', () => {
       const cur = getBar(K.bar);
       if (!cur.length) return toast('This bar is empty.');
       snap();
@@ -1339,7 +1371,7 @@ function keypadWrite(b, p, O, W) {
       re();
       redraw();
     }),
-    btn('⇅ FLIP', () => {
+    btn('FLIP', () => {
       const cur = getBar(K.bar);
       if (!cur.length) return toast('This bar is empty.');
       snap();
@@ -1444,11 +1476,8 @@ function keypadWrite(b, p, O, W) {
       lab = el('b', '', word(i)),
       sub = el('small', '', dup(i) ? 'SAME' : noteName(i));
     k.append(lab, sub);
-    /* UI audit Phase 4: colour never carries meaning alone — every key class also wears a
-       shape (● chord tone, ○ colour note, ▲ rub), named in the legend under the keys */
-    if (k.classList.contains('rub')) k.append(el('i', 'kpmk', '▲'));
-    else if (k.classList.contains('col')) k.append(el('i', 'kpmk', '○'));
-    else if (k.classList.contains('ct')) k.append(el('i', 'kpmk', '●'));
+    k.dataset.k = i;
+    k.style.setProperty('--c', COL[p]);
     let fired = false;
     k.addEventListener('pointerdown', () => {
       fired = false;
@@ -1527,26 +1556,36 @@ function keypadWrite(b, p, O, W) {
     /* pattern editor review fix 2: one symbol per pattern (⇅ in a STAYS pattern, ⚓ in a RIDES one — the
        symbol is what the note becomes) and ONE word, OTHER WAY; the readout says what it does. While
        recording the key is a hold-shift — the start toast says so (fix 4). */
-    pinBtn.append(el('b', '', rideKey ? '⇅' : '⚓'), el('small', '', 'OTHER WAY'));
-    if (liveNow) {
-      /* while recording the key is a SHIFT: hold it with one finger, play with the others — those notes do the other
-         thing (⇅ ride in a STAYS hook, ⚓ stay otherwise). Let go and the keys play plain notes again. */
-      pinBtn.classList.add('kpshift');
-      const on = () => {
-          K.shift = true;
-          pinBtn.classList.add('ct');
-        },
-        off = () => {
-          K.shift = false;
-          pinBtn.classList.remove('ct');
-        };
-      pinBtn.addEventListener('pointerdown', on);
-      pinBtn.addEventListener('pointerup', off);
-      pinBtn.addEventListener('pointercancel', off);
-      pinBtn.addEventListener('pointerleave', off);
-    }
+    /* two switches that read the same way (2026-12-24, they were the ⚓ OTHER WAY and ALL ⇅): THIS NOTE stays or rides, ALL stay or ride */
+    pinBtn.append(
+      el('b', '', liveNow ? (hstr ? '⚓ HOLD' : 'HOLD') : hstr ? 'NOTE' : K.arm || !here ? 'NEXT NOTE' : 'THIS NOTE'),
+      el(
+        'small',
+        '',
+        liveNow || K.arm || (here && (rideKey ? isRide(here) : isAnch(here)))
+          ? rideKey
+            ? 'RIDES'
+            : hstr
+              ? 'STAYS'
+              : '⚓ STAYS'
+          : O.auto
+            ? 'STAYS'
+            : 'RIDES'
+      )
+    );
+    pinBtn.classList.add('kpsw', 'kppin');
+    /* HOLD IT AND PLAY (Wim 2026-12-24: "press and hold anchor while live playing notes?"): with this key down every note you play does the
+       other thing. The press lives on K and ends on the finger's own release anywhere on the screen: the keys are rebuilt at a new bar,
+       under the finger that holds this one. A short tap without a note is still the switch for one note (not IN TIME, there it only holds). */
+    if (K.shift) pinBtn.classList.add('ct');
+    if (liveNow) pinBtn.classList.add('kpshift');
+    pinBtn.addEventListener('pointerdown', ev => {
+      K.shift = ev.pointerId + 1 || 1;
+      K.shiftUsed = 0;
+      pinBtn.classList.add('ct');
+    });
     pinBtn.addEventListener('click', () => {
-      if (liveNow) return; /* a shift, not a toggle, while recording */
+      if (liveNow || K.shiftUsed) return; /* it was held, not tapped */
       const e = at(abs());
       if (e && rideKey) {
         snap();
@@ -1584,7 +1623,8 @@ function keypadWrite(b, p, O, W) {
        grid is built for seven keys, so ALL takes the seventh seat and TOOLS loses its copy. Fix 6: on a small
        phone the RIDES state shortens to the symbol alone, so nothing is cut at the edge. */
     const allBtn = el('button', 'kpkey slim kpall kpstack' + (O.auto ? ' ct' : ''));
-    allBtn.append(el('b', '', 'ALL'), el('small', '', O.auto ? 'STAYS' : 'RIDES'));
+    allBtn.classList.add('kpsw');
+    allBtn.append(el('b', '', hstr ? 'ALL' : 'ALL NOTES'), el('small', '', O.auto ? 'STAYS' : 'RIDES'));
     allBtn.addEventListener('click', () => {
       snap();
       O.auto = O.auto ? 0 : 1;
@@ -1604,11 +1644,11 @@ function keypadWrite(b, p, O, W) {
        half steps into the note, counted back from the pitch it lands on. They ride at ev[3]
        as flag letters ('c' / 'u'), like the hook's flags. No numbers anywhere: the mark is
        the whole setting. */
-    const mkTog = (lab, sub, flag, onMsg, offMsg) => {
+    const mkTog = (lab, flag, onMsg, offMsg) => {
       const here = at(abs()),
         on = here && typeof here[3] === 'string' && here[3].includes(flag),
-        b = el('button', 'kpkey slim' + (on ? ' ct' : ''));
-      b.append(el('b', '', lab), el('small', '', on ? 'ON' : sub));
+        b = el('button', 'kpkey slim kpstack kpsw' + (on ? ' ct' : ''));
+      b.append(el('b', '', lab), el('small', '', on ? 'ON' : 'OFF'));
       b.addEventListener('click', () => {
         const e = at(abs());
         if (!e) return toast('Put the cursor on a note first — the mark sits on a note.');
@@ -1623,8 +1663,8 @@ function keypadWrite(b, p, O, W) {
       return b;
     };
     slimRow.append(
-      mkTog('CREEP', 'MARK', 'c', 'CREEP on — the note’s last stretch lifts a half step, then comes home.', 'Creep off.'),
-      mkTog('RUN-UP', 'MARK', 'u', 'RUN-UP on — four half steps climb into this note.', 'Run-up off.')
+      mkTog('CREEP', 'c', 'CREEP on — the note’s last stretch lifts a half step, then comes home.', 'Creep off.'),
+      mkTog('RUN-UP', 'u', 'RUN-UP on — four half steps climb into this note.', 'Run-up off.')
     );
   }
   let kpLiveRef = null;
@@ -1647,7 +1687,7 @@ function keypadWrite(b, p, O, W) {
         S.kpLive && S.kpStep
           ? 'Recording step by step · tap a step, then the keys'
           : S.kpLive
-          ? 'Recording · hold ' + (lead && O.auto ? '⇅' : '⚓') + ' for ' + (lead && O.auto ? 'ride notes' : 'stay notes')
+          ? 'Recording · hold ' + (lead && O.auto ? 'RIDES' : '⚓') + ' and play: those notes ' + (lead && O.auto ? 'ride' : 'stay')
           : S.playing ? 'Play in off: the keys only sound.' : 'Play in off: the keys write step by step.',
         S.kpLive ? 'keys' : undefined
       );
@@ -1708,44 +1748,8 @@ function keypadWrite(b, p, O, W) {
     newLab = () => (KP_SM ? '♬ ' : 'NEW: ') + lenShort(K.len),
     restBtn = mkAct('REST ' + lenShort(K.len), () => advance(K.len || 1));
   acts.append(
-    mkAct('DELETE', () => {
-      if (K.full) {
-        K.full = K.typed = 0;
-        K.pos = 15;
-      }
-      if (kpDelHere(O, K, snap, re, redraw)) return;
-      if (K.pos === 0 && K.bar === 0) return;
-      if (K.pos > 0) K.pos--;
-      else {
-        K.bar--;
-        K.pos = 15;
-      }
-      const s = abs(),
-        e = at(s),
-        span = O.ev.find(x => x[0] < s && s < x[0] + (x[2] || 1));
-      if (e || span) {
-        snap();
-        if (e) O.ev = O.ev.filter(x => x !== e);
-        else span[2] = s - span[0];
-        re();
-      }
-      redraw();
-    }),
     restBtn,
-    /* NOTE LENGTH (Wim 2026-12-21): NEW sets the length the next notes get (tap to step through), LONGER steps the note
-       under the cursor — or the one just typed before it — through the same lengths. No dragging in the picture. */
-    (() => {
-      const LENS = [1, 2, 4, 8, 16],
-        b2 = mkAct(newLab(), () => {
-          K.len = LENS[(LENS.indexOf(K.len) + 1) % LENS.length];
-          b2.textContent = newLab();
-          restBtn.textContent = 'REST ' + lenShort(K.len); /* REST steps by the NEW length — its label follows */
-          toast('New notes: ' + kpLenWord(K.len) + ' each.');
-        });
-      b2.classList.add('kplen');
-      return b2;
-    })(),
-    mkAct('⇥ LONGER', () => {
+    mkAct('LONGER', () => {
       const s = abs(),
         e = at(s) || O.ev.filter(q => q[0] < s).sort((a, b) => b[0] - a[0])[0];
       if (!e) return toast('Type a note first.');
@@ -1770,6 +1774,42 @@ function keypadWrite(b, p, O, W) {
       drawPic();
       kpLight();
       toast(nl === 1 && cur > 1 ? 'Back to a 16th (the next note is in the way of longer).' : 'Now ' + kpLenWord(nl) + '.');
+    }),
+    /* NOTE LENGTH (Wim 2026-12-21): NEW sets the length the next notes get (tap to step through), LONGER steps the note
+       under the cursor — or the one just typed before it — through the same lengths. No dragging in the picture. */
+    (() => {
+      const LENS = [1, 2, 4, 8, 16],
+        b2 = mkAct(newLab(), () => {
+          K.len = LENS[(LENS.indexOf(K.len) + 1) % LENS.length];
+          b2.textContent = newLab();
+          restBtn.textContent = 'REST ' + lenShort(K.len); /* REST steps by the NEW length — its label follows */
+          toast('New notes: ' + kpLenWord(K.len) + ' each.');
+        });
+      b2.classList.add('kplen');
+      return b2;
+    })(),
+    mkAct('DELETE', () => {
+      if (K.full) {
+        K.full = K.typed = 0;
+        K.pos = 15;
+      }
+      if (kpDelHere(O, K, snap, re, redraw)) return;
+      if (K.pos === 0 && K.bar === 0) return;
+      if (K.pos > 0) K.pos--;
+      else {
+        K.bar--;
+        K.pos = 15;
+      }
+      const s = abs(),
+        e = at(s),
+        span = O.ev.find(x => x[0] < s && s < x[0] + (x[2] || 1));
+      if (e || span) {
+        snap();
+        if (e) O.ev = O.ev.filter(x => x !== e);
+        else span[2] = s - span[0];
+        re();
+      }
+      redraw();
     })
   );
   /* ---- borrow / tap-in / mood (the ⋯ menu's extras) ---- */
@@ -1925,8 +1965,8 @@ function keypadWrite(b, p, O, W) {
       re();
       redraw();
     }),
-    humBtn = p === 'bass' || p === 'lead' ? btn('🎤 HUM IT', () => humSheet(p)) : null,
-    magicBtn = btn('✨ MAGIC', () => {
+    humBtn = p === 'bass' || p === 'lead' ? btn('HUM IT', () => humSheet(p)) : null,
+    magicBtn = btn('MAGIC', () => {
       if (!O.ev || !O.ev.length) return toast('Write a few notes first.');
       snap();
       O.ev = O.ev.map(e => {
@@ -2024,15 +2064,15 @@ function keypadWrite(b, p, O, W) {
       K,
       [
         ['BAR ' + (K.bar + 1), [...jobs.children, dice, mirror, flip, ...kpBarBtns(p, K, A)]],
-        ['THE NOTES', [accent, btn('👆 TAP IT IN', tapSheet), btn('🎁 BORROW', borrowSheet)]],
+        ['THE NOTES', [accent, btn('TAP IT IN', tapSheet), btn('BORROW', borrowSheet)]],
         [
           'THE WHOLE PATTERN',
           [
-            btn('🎚 MOOD', moodSheet),
+            btn('MOOD', moodSheet),
             magicBtn,
-            btn('👻 GHOSTS' + (S.ghOn === false ? ' OFF' : ''), ghostSheet),
+            btn('GHOSTS' + (S.ghOn === false ? ' OFF' : ''), ghostSheet),
             humBtn,
-            p === 'lead' ? btn('✨ NEW HOOK', newHookSheet) : null,
+            p === 'lead' ? btn('NEW HOOK', newHookSheet) : null,
             kpGridBtn(p),
             ...kpAllBtns(p, A)
           ]
@@ -2049,7 +2089,7 @@ function keypadWrite(b, p, O, W) {
     p,
     undo: () => undoBtn.click(),
     tools: toolsSheet,
-    toolsLabel: ghostEv ? '🧰 TOOLS · 👻' : '🧰 TOOLS',
+    toolsLabel: ghostEv ? 'TOOLS · 👻' : 'TOOLS',
     done: () => kpDone(p, O)
   };
   /* RECORDING: the step row is IN TIME · STEP and the delete key. HOLD TO DELETE (Wim 2026-12-21, and 2026-12-24: "live overdub also needs
@@ -2057,7 +2097,7 @@ function keypadWrite(b, p, O, W) {
      tap takes out the note you are on (or the one just written), a hold does the same as IN TIME. */
   if (S.kpLive === p) {
     const step = !!S.kpStep,
-      [delKey, , lenKey] = [...acts.children],
+      [, , lenKey, delKey] = [...acts.children],
       way = (label, v) => {
         const k = mkAct(label, () => {
           if (!!S.kpStep === v) return;
@@ -2071,7 +2111,7 @@ function keypadWrite(b, p, O, W) {
         return k;
       },
       er = el('button', 'kpact kperase' + (step ? ' half' : ''));
-    er.append(el('b', '', step ? 'DELETE' : '✋ HOLD TO DELETE'), ...(step ? [el('small', '', 'OR HOLD')] : []));
+    er.append(el('b', '', step ? 'DELETE' : 'HOLD TO DELETE'), ...(step ? [el('small', '', 'OR HOLD')] : []));
     acts.textContent = '';
     let held = false,
       last = -1,
@@ -2128,8 +2168,8 @@ function keypadWrite(b, p, O, W) {
   slimRow.classList.toggle('many', slimRow.children.length > 5);
   /* UI audit Phase 4: the key shapes' legend — colour is never the only carrier */
   const kpleg = el('div', 'kplegend');
-  kpleg.innerHTML =
-    '<span class="kpmk-ct">● IN THE CHORD</span><span class="kpmk-col">○ COLOUR</span><span class="kpmk-rub">▲ RUBS</span>';
+  kpleg.style.setProperty('--c', COL[p]);
+  kpleg.innerHTML = '<span><i></i>FITS THE CHORD</span><span class="col"><i></i>ADDS COLOUR</span><span class="rub"><i></i>RUBS</span>';
   /* Phase 6: PLAY IN shares the readout's row (in the sheet it sat in the foot
      beside TOOLS and DONE; the bottom bar holds those two now, and the page is
      shorter than the sheet was — the row is the compaction that pays for it).
@@ -2701,7 +2741,7 @@ function drumKeypadWrite(b, p, O, W) {
   };
   /* no ▦ GRID and no FULL GRID here any more (Wim, 2026-12-23): zoomed in, the picture itself is the grid */
   jobs.append(delBtn);
-  b.append(pic, nav, jobs, keys);
+  b.append(pic, nav, keys, jobs);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   drawRead();
@@ -2905,7 +2945,7 @@ function strokeKeypadWrite(b, p, O, W) {
   );
   jobs.classList.add('kpjobs');
   const tools = row(
-    btn('🎲 DICE', () => {
+    btn('DICE', () => {
       snap();
       const out = [];
       for (let s = 0; s < 16; s++) {
@@ -2917,7 +2957,7 @@ function strokeKeypadWrite(b, p, O, W) {
       re();
       redraw();
     }),
-    btn('⇆ MIRROR', () => {
+    btn('MIRROR', () => {
       const cur = getBar(K.bar);
       if (!cur.length) return toast('This bar is empty.');
       snap();
@@ -3004,7 +3044,7 @@ function strokeKeypadWrite(b, p, O, W) {
         [
           'THE WHOLE PATTERN',
           [
-            btn('✨ MAGIC', () => {
+            btn('MAGIC', () => {
               if (!O.ev.length) return toast('Write a few strokes first.');
               snap();
               O.ev = O.ev.map(e => {
@@ -3031,7 +3071,7 @@ function strokeKeypadWrite(b, p, O, W) {
       drawRead();
     }
   });
-  b.append(pic, navRow, jobs, tools, keys);
+  b.append(pic, navRow, keys, jobs, tools);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
@@ -3364,7 +3404,7 @@ function chordKeypadWrite(b, p, O, W) {
   );
   jobs.classList.add('kpjobs');
   const tools = row(
-    btn('🎲 DICE', () => {
+    btn('DICE', () => {
       snap();
       const [name, ev] = CHORD_BOOK[Math.floor(Math.random() * CHORD_BOOK.length)];
       putBar(
@@ -3375,7 +3415,7 @@ function chordKeypadWrite(b, p, O, W) {
       redraw();
       toast('🎲 ' + name + ' in bar ' + (K.bar + 1) + '.');
     }),
-    btn('⇆ MIRROR', () => {
+    btn('MIRROR', () => {
       const cur = getBar(K.bar);
       if (!cur.length) return toast('This bar is empty.');
       snap();
@@ -3386,7 +3426,7 @@ function chordKeypadWrite(b, p, O, W) {
       re();
       redraw();
     }),
-    btn('🎹 ' + VOICE_N[voiceCur()], () => {
+    btn(VOICE_N[voiceCur()], () => {
       const n = (voiceCur() + 1) % VOICE_N.length;
       S.parallel = n === 1;
       S.keysTop = VOICE_T[n];
@@ -3438,7 +3478,7 @@ function chordKeypadWrite(b, p, O, W) {
       }
       redraw();
     }),
-    mkAct('▸ HOLD', () => {
+    mkAct('HOLD', () => {
       const s = abs(),
         e = O.ev.find(x => x[0] < s && x[0] + (x[2] || 1) === s);
       if (e) {
@@ -3468,7 +3508,7 @@ function chordKeypadWrite(b, p, O, W) {
         [
           'THE WHOLE PATTERN',
           [
-            btn('✨ MAGIC', () => {
+            btn('MAGIC', () => {
               if (!O.ev.length) return toast('Write a few stabs first.');
               snap();
               /* a light hand: one stab in five trades its loudness, one in eight slips a 16th late */
@@ -3483,7 +3523,7 @@ function chordKeypadWrite(b, p, O, W) {
               mineSheet(p, 'write');
               toast('✨ Magic variation applied. UNDO goes back.');
             }),
-            btn('🎹 LIVE PADS', () => {
+            btn('LIVE PADS', () => {
               S.kpGrid = 1;
               S.mineLive = true;
               ensureAudio();
@@ -3503,7 +3543,11 @@ function chordKeypadWrite(b, p, O, W) {
       drawRead();
     }
   });
-  b.append(pic, navRow, jobs, tools, keys, acts);
+  /* two rows of four, DELETE bottom right */
+  tools.children[2].classList.add('kpvoice');
+  jobs.append(tools.children[0]);
+  tools.append(...[...acts.children].reverse());
+  b.append(pic, navRow, keys, jobs, tools);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the sheet's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   drawRead();

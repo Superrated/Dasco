@@ -1013,7 +1013,7 @@ function refreshWalkNow() {
     const MB = typeof MINE_BAR !== 'undefined' ? MINE_BAR : null;
     $('#wundo').hidden = !(MB && MB.undo);
     $('#wmtools').hidden = !(MB && MB.tools);
-    if (MB && MB.tools) $('#wmtools').textContent = MB.toolsLabel || '🧰 TOOLS';
+    if (MB && MB.tools) $('#wmtools').textContent = MB.toolsLabel || 'TOOLS';
     const we = $('#wedit');
     we.hidden = false;
     we.disabled = false;

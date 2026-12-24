@@ -77,7 +77,7 @@ function toast(m, seat) {
     t.style.bottom = '';
   }
   /* a message that comes with opening the writer is said before its page stands: it sits down again once it does */
-  [40, 120, 300].forEach(ms => setTimeout(() => S.mineMode && t.textContent === m && toastSeat(t), ms));
+  [40, 120, 300, 700].forEach(ms => setTimeout(() => S.mineMode && t.textContent === m && toastSeat(t), ms));
   clearTimeout(tmo);
   tmo = setTimeout(() => t.classList.remove('show'), 2400);
 }

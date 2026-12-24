@@ -13185,3 +13185,54 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 .kpacts:has(.kpway) .kperase { grid-column: 3 / -1; touch-action: none; user-select: none; -webkit-user-select: none; }
 .kpacts:has(.kpway) .kperase.half { grid-column: auto; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .kpacts .kperase.half small { font-size: 11px; letter-spacing: 0; line-height: 1; white-space: nowrap; }
+
+/* ===== ONE LOOK FOR EVERY EDITOR (v2.175, see 56b-keypad.js) =====
+   part colour = notes (solid fits, open colours, dashed rubs) · gold = where you are · red = recording · one quiet button for every job */
+:root { --rec: #ff4040; --quiet: rgba(243, 230, 208, .05); --hair: rgba(243, 230, 208, .16); }
+.minepage .kpkeys.nnfirst .kpkey, .kpslim .kpkey[data-k] { background: color-mix(in srgb, var(--c) 34%, var(--panel, #33222b)); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); box-shadow: inset 0 -4px 0 var(--c); }
+.minepage .kpkeys.nnfirst .kpkey.col, .kpslim .kpkey[data-k].col { background: var(--quiet); border: 1.5px solid color-mix(in srgb, var(--c) 70%, transparent); box-shadow: none; }
+.minepage .kpkeys.nnfirst .kpkey.col.rub, .kpslim .kpkey[data-k].col.rub { border-style: dashed; }
+.minepage .kpkeys.nnfirst .kpkey small, .minepage .kpkeys.nnfirst .kpkey.ct small, .minepage .kpkeys.nnfirst .kpkey.col small, .minepage .kpkeys.nnfirst .kpkey.col.rub small { color: var(--ink, #f3e6d0); }
+.minepage .kpkeys.nnfirst .kpkey b, .kpslim .kpkey[data-k] b, .kpslim .kpkey[data-k] small { color: var(--ink, #f3e6d0) !important; }
+.minepage .kpkeys.nnfirst .kpkey b { opacity: .65; }
+.minepage .kpkeys.nnfirst .kpkey.here, .kpslim .kpkey[data-k].here { background: var(--c); border: 1.5px solid #f3e6d0; }
+.minepage .kpkeys.nnfirst .kpkey.here small, .minepage .kpkeys.nnfirst .kpkey.here b, .kpslim .kpkey[data-k].here b, .kpslim .kpkey[data-k].here small { color: #1c1418 !important; opacity: 1; }
+.minepage .kpkeys.along .kpkey { outline: none; }
+/* the two switches: a small name, what it does now under it */
+.kpslim .kpkey.kpsw { background: var(--quiet); border: 1px solid var(--hair); box-shadow: none; gap: 2px; }
+.kpslim .kpkey.kpsw b { font-size: 11px !important; font-weight: 700; color: var(--dim) !important; letter-spacing: 0; }
+.kpslim .kpkey.kpsw small { font-size: 13px !important; font-weight: 700; color: var(--ink, #f3e6d0) !important; opacity: 1; }
+.kpslim .kpkey.kpsw.ct small { color: var(--gold) !important; }
+.kpslim .kpkey.kpsw.ct { border-color: var(--gold); }
+.kpslim.many .kpkey.kpsw b { white-space: normal; line-height: 1; }
+.kpslim.many .kpkey.kpsw small { font-size: 12px !important; }
+/* the legend: three little notes */
+.kplegend { color: var(--dim); font-size: 11px; gap: 16px; }
+.kplegend i { display: inline-block; width: 14px; height: 9px; border-radius: 3px; margin-right: 5px; background: var(--c); border: 1.5px solid var(--c); vertical-align: -1px; box-sizing: border-box; }
+.kplegend .col i { background: color-mix(in srgb, var(--c) 28%, transparent); }
+.kplegend .rub i { background: color-mix(in srgb, var(--c) 28%, transparent); border-style: dashed; }
+/* every job and place button: the same quiet button, the same letters */
+.minepage .kpnavrow button, .minepage .kpjobs button, .minepage .kpacts .kpact, .kptgrid button { background: var(--quiet) !important; border: 1px solid var(--hair) !important; border-radius: 10px; color: var(--ink, #f3e6d0) !important; font-size: 13px !important; font-weight: 700; letter-spacing: .02em !important; padding: 0 2px; white-space: nowrap; }
+.minepage .kpnavrow .kpwalk { font-size: 24px !important; }
+.minepage .kpnavrow .kpzoom.on, .minepage .kpnavrow .kpbarsb.on { border-color: var(--gold) !important; }
+.kptgrid button.gold, .minepage .kpjobs button.on { border-color: var(--gold) !important; color: var(--gold) !important; }
+/* red = recording */
+.kppic.rec { border-color: var(--rec, #ff4040); }
+.minepage .kpnavrow .kpliv { border-color: var(--rec) !important; color: #ffb3b3 !important; }
+.minepage .kpnavrow .kpliv.live, .minepage .kpacts .kpway.on, .minepage .kpacts .kperase.on { background: var(--rec) !important; border-color: var(--rec) !important; color: #fff !important; }
+/* the bottom bar: NEXT is the one gold button, a lit SOLO the only other colour */
+#walk[data-mine] #wtools button:not(.on) { color: var(--ink, #f3e6d0); border-color: var(--line, #4a3540); background: var(--panel); }
+#walk[data-mine] #wtools button, #walk[data-mine] #wtools button b { font-size: 13px; letter-spacing: .02em; }
+/* short keys: the small letter clear of the coloured edge */
+@media (max-height: 700px) {
+  .minepage .kpkeys.nnfirst .kpkey { padding: 0 0 4px; }
+  .minepage .kpkeys.nnfirst .kpkey small { font-size: 20px; }
+  .minepage .kpkeys.nnfirst .kpkey b { font-size: 11px; }
+  .minepage .kpkeys.nnfirst .kpkey:not(.col), .kpslim .kpkey[data-k]:not(.col) { box-shadow: inset 0 -3px 0 var(--c); }
+}
+/* the chord pads follow the drum pads: the one on this step is lit in the part's colour */
+.minepage .kpchord .kpkey { --lane: #a297e0; background: var(--panel); border-color: var(--line, #4a3540); }
+.minepage .kpchord .kpkey b { color: var(--ink, #f3e6d0); }
+.minepage .kpdrum .kpkey.loud { background: color-mix(in srgb, var(--lane) 38%, var(--panel)); border-color: var(--lane); }
+.kpslim .kpkey.kppin, .kperase, .kpkeys .kpkey { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#walk[data-mine] #wtools #wmtools { font-size: 13px !important; font-weight: 700; }

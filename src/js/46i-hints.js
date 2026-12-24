@@ -197,9 +197,10 @@ function hintPut(k, o) {
 const hintText = b => (b.textContent || '').trim().replace(/\s+/g, ' ').toUpperCase();
 /* the visible button whose label starts with this text (sheets and the top bar don't count) */
 function hintBtn(lab) {
-  const L = lab.toUpperCase();
+  const L = lab.toUpperCase(),
+    L2 = L === 'NEXT NOTE' ? 'THIS NOTE' : L; /* one key, its name follows the cursor */
   return [...document.querySelectorAll('button')].find(b => {
-    if (b.closest('#sheet') || !hintText(b).startsWith(L)) return false;
+    if (b.closest('#sheet') || !(hintText(b).startsWith(L) || hintText(b).startsWith(L2))) return false;
     const r = b.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight;
   });
@@ -313,17 +314,17 @@ function sgtHint(p, force) {
 const KP_HINTS = {
   bass: [
     ['→', "Sgt. Groove: → plays the next chord's root a step early — a pickup into the change."],
-    ['⚓', 'Sgt. Groove: OTHER WAY flips one note: ⚓ STAY keeps it still while the chords move, ⇅ RIDE lets it move with them.'],
+    ['NEXT NOTE', 'Sgt. Groove: THIS NOTE flips one note: STAYS keeps it still while the chords move, RIDES lets it move with them.'],
     ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and the keys write. IN TIME: where the groove is, hold for a longer note. STEP: on the step you tap.'],
-    ['ALL', 'Sgt. Groove: ALL flips the whole line: STAYS keeps your notes, ⇅ RIDES moves them with the chords.']
+    ['ALL NOTES', 'Sgt. Groove: ALL NOTES flips the whole line: STAYS keeps your notes, RIDES moves them with the chords.']
   ],
   lead: [
-    ['⚓', 'Sgt. Groove: OTHER WAY flips one note: ⚓ STAY keeps it still while the chords move, ⇅ RIDE lets it move with them.'],
+    ['NEXT NOTE', 'Sgt. Groove: THIS NOTE flips one note: STAYS keeps it still while the chords move, RIDES lets it move with them.'],
     ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and the keys write. IN TIME: where the groove is, hold for a longer note. STEP: on the step you tap.'],
-    ['ALL', 'Sgt. Groove: ALL flips the whole hook: STAYS keeps your tune while the chords move, ⇅ RIDES moves every note with them.']
+    ['ALL NOTES', 'Sgt. Groove: ALL NOTES flips the whole hook: STAYS keeps your tune while the chords move, RIDES moves every note with them.']
   ],
   hstr: [
-    ['⚓', 'Sgt. Groove: ⚓ OTHER WAY keeps a string note still while the chords move — the held-note trick.'],
+    ['NOTE', 'Sgt. Groove: NOTE on STAYS keeps a string note still while the chords move — the held-note trick.'],
     ['CREEP', 'Sgt. Groove: CREEP marks a note — its last stretch lifts a half step, then the line comes home. Tap it with the cursor on a note.'],
     ['RUN-UP', 'Sgt. Groove: RUN-UP marks a note — four half steps climb into it, counted back from the pitch it lands on.'],
     ['●', 'Sgt. Groove: ● PLAY IN — the groove runs and the keys write. IN TIME: where the groove is, hold for a longer note. STEP: on the step you tap.']
