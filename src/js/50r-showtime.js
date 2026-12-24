@@ -68,6 +68,7 @@ function showBar(x) {
     peak = showPeak(x),
     here = p => (peak ? showHere(p, x) : x.on(p, 1)); /* musical presence, not the mute switch: a mute may silence a part, never change another's notes */
   if (pos !== 7 && pos !== 3) return;
+  if (gmvDrop(x)) return; /* THE BAND MOVES: the bass is out of this bar (50s-band-moves.js) */
   if (!peak && b && (b.hush || b.gap8 || b.eroll || b.roll || b.strRun || b.bandStop || b.echoOut || b.halfTime || b.solo || b.sweep < 0.6)) return;
   let k = S.showForce && (S.showForce !== 'small') === end ? S.showForce : null;
   if (S.showForce && !k) return;

@@ -157,6 +157,7 @@ function stop() {
   handReset();
   lfoReset();
   contrastReset();
+  gmvReset();
   KBED.cur = null; /* the keys bed (50l-keys-bed.js): the panic ended its voices, the next play bows a new one */
   if (S.keyLift) keyLift(false);
   S.landDrop = null;
@@ -1190,6 +1191,7 @@ function shapeStepSetup(x) {
     quiet(e);
   }
   if (S.padErase) padEraseStep(x);
+  gmvStep(x); /* THE BAND MOVES: the filters (50s-band-moves.js) */
   /* v1.194 runs and embellishments at phrase ends (50b-flourish.js) */
   if (x.bs === 0)
     try {
@@ -1416,6 +1418,7 @@ function schedStepPlan(t) {
      via the band hit below). Plain x.on(p) is unchanged. */
   x.on = (p, mus) => {
     if (!smpPartOn(p)) return false;
+    if (!mus && gmvRest(p, x)) return false; /* THE BAND MOVES (50s-band-moves.js) */
     if (S.walkIn && !walkInOn(p)) return false;
     /* v1.452 the band hit: the parts that play it rest on the and-of-4 and the 16th after (bandHit plays it) */
     if ((x.hitNow || x.hitRest) && (p === 'bass' || p === 'keys' || p === 'chank' || p === 'hstr')) return false;
@@ -3678,10 +3681,15 @@ function hookCanDouble() {
   const sp = S.players.lead && S.players.lead.spec;
   return hookKind() !== 'arp' && !(sp && typeof hookOf === 'function' && (hookOf(sp) || {}).shadow);
 }
+let HOOK4_OLD = false;
 function hook4() {
   if (hookAirOn()) return true; /* CALL & ANSWER: the answer is bar 3, HOOK EVERY 4 BARS must not rest it (24-generators.js) */
   const sp = S.players.lead && S.players.lead.spec;
-  return !!(sp && sp.kind === 'riff' && sp.hook != null && hookOf(sp).ev.some(e => e[0] >= 32));
+  if (!sp || sp.kind !== 'riff') return false;
+  /* 2026-12-24 a hook that carries its own notes (FRESH, GROWN: spec.hookEv) was never seen as four bars long, so HOOK EVERY 4 BARS
+     rested its second half every time: two bars of hook, two of nothing (found with Wim: "gm midi and boring") */
+  const ev = sp.hook != null ? hookOf(sp).ev : HOOK4_OLD ? null : sp.hookEv;
+  return !!(ev && ev.some(e => e[0] >= 32));
 }
 const percRest = () => {
   const sp = S.players.perc && S.players.perc.spec;

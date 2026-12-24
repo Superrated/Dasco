@@ -34,6 +34,9 @@ SONG
 - [x] A bigger last peak (`30c-contrast.js`): second clap, tambourine and wider hook, high strings that swell in over two bars; earlier peaks a touch lower. Wim: "B new yes".
 - [x] Phrase ends in songs: one owner, as in the groove (`PSONG_OFF`); the band hit once per block at bar 4, the relay at most once in 16 bars and before a PEAK.
 
+Side chat (Wim, 2026-12-24)
+- [x] The band moves over 8 bars in a finished groove (`50s-band-moves.js`), and FRESH / GROWN hooks play all four bars (`hook4`).
+
 ## Phase 2: character and sharing
 
 SOUND
@@ -78,5 +81,5 @@ SONG
 
 ## Requests
 
-For SOUND: (none)
-For SONG: (none)
+For SOUND: a worn hook sound (two saws far apart, 10 bit, drifting; `docs/listening/chat-2026-12-24-boring.txt` 1d) for FRENCH / LIVE, not ITALO
+For SONG: hooks and chords dealt lower in FRENCH / LIVE (1c, 1e); ITALO deals less busy: percussion, guitar and TRILL all at once (1f)

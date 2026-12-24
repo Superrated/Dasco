@@ -9,6 +9,11 @@ the measurement infrastructure notes, the v1.978-v1.983 TODAY lines).
 Grep them, don't read them whole. Code state only here — no listening results or ratings in this repo.
 
 
+**THE BAND MOVES (2026-12-24, `src/js/50s-band-moves.js`, `docs/listening/chat-2026-12-24-boring.txt`)**: a finished groove (VOCALS / SAMPLE / MIX steps, not DARK
+HOUSE, not the loop export) builds over 8 bars: percussion + strings from bar 5, hook + chords filter opens, drum breath, bass out in bar 8 every second round. Wim, blind:
+"a spot on". Switch in MENU > FLOURISHES (`dd_moves`), flag `GMOVE_OFF`. Same push: `hook4` sees FRESH / GROWN hooks (`spec.hookEv`), their second half never played
+(`HOOK4_OLD`). Open from the same tests: lower register + a worn hook sound for FRENCH / LIVE (not ITALO), less busy ITALO deals (percussion, guitar, trill together).
+
 **SHOWTIME + WILD (v2.148, 2026-12-24, `src/js/50r-showtime.js`)**: WILD (OFF / A BIT / CRAZY, CHORDS › PATTERN, pianos, electric pianos, clavinets, organs) is live, off until tapped. The band's
 show moves at bar 8 (huge before a PEAK): the relay is ON (Wim, blind), the others wait in `SHOW_WAIT`; `S.showForce='harm'` plays one every time. Run levels
 per strings sound: `SHOW_SND` (measured). Blind pairs go in the chat, one move at a time.

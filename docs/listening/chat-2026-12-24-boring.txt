@@ -1,0 +1,15 @@
+"GM MIDI and boring": what fixes it. Blind tests in the chat, 2026-12-24 07:27-08:12, -14 LUFS, fresh deals (tools: exportFast devloop / clip).
+Wim on an ordinary deal (LIVE sunset, FRESH RIFF, NU PLUCK, one I chord for 8 bars): "the hook and pattern in general sounds gm midi and boring".
+
+1  Verse, LIVE sunset. The hook in the verse / pattern B (same rhythm, lower): PATTERN B.
+1b Same groove, the hook in full (see the bug below). As dealt / the same notes with louder, softer, longer, shorter / a new minor tune over
+   i i VI v: THE NEW TUNE ("I like the most. The sounds of the synths is too high up").
+1c That tune. Same notes darker / hook an octave down, no chord note above G4: LOWER NOTES ("good direction. Hook sounds a bit thin and too clean").
+1d Hook sound. Three detuned saws, more resonance / two saws further apart, 10 bit, drifting ("worn sampler"): THE WORN ONE.
+1e FRENCH plateau. As dealt / full hook + lower + minor chords + worn sound: THE RECIPE, but "still a bit boring".
+1f ITALO. As dealt (MORODER SEQ) / the recipe: AS DEALT ("a bit too busy though. Cool idea however"). So the recipe is not for every world.
+1g FRENCH, the recipe. A new written tune / the app's hook with the band moving over 8 bars: THE MOVING BAND ("a spot on").
+
+Built from this: THE BAND MOVES (50s-band-moves.js) and hook4 for FRESH and GROWN hooks (their second half never played).
+Not built, waits: the lower register and the worn sampler sound (FRENCH and LIVE only, not ITALO); less busy ITALO deals.
+Not yet heard: bass character, hook run, three voice run, fall, small move at bar 4 (rendered in this chat).

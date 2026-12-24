@@ -2927,6 +2927,22 @@ function flourishSheet() {
         )
       );
     }
+    b.append(
+      row(
+        lab('BAND MOVES'),
+        pickRow(
+          'seg',
+          [
+            [true, 'ON'],
+            [false, 'OFF']
+          ],
+          () => gmvWant,
+          v => gmvSet(v),
+          { live: true, each: x => (x.style.minHeight = '44px') }
+        )
+      ),
+      el('p', 'chsub', 'Your finished groove builds over 8 bars: parts come in, the sound opens, the bass drops out.')
+    );
     b.append(row(btn('DONE', closeSheet, 'gold')));
   });
 }
