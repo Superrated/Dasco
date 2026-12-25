@@ -225,6 +225,10 @@ function songTilesBuild() {
     b.style.setProperty('--hue', BLK_HUE[B.id] || '#8d8791');
     /* words instead of letters (Wim, 2026-12-24): who plays, or who is missing when nearly everybody does */
     const parts = el('span', 'blkwho', tileWho(r.k, tilePlanAt(r.k, r.at)));
+    if (pbOn() && pbTileOf(B.id, blkSetAt(r.at)) === 'B') {
+      parts.prepend(el('i', 'patchip', 'B')); /* this tile plays pattern B */
+      b.classList.add('patB');
+    }
     /* v1.737 one plain line in the tile's empty middle, from the same plan the skyline draws */
     const P = tilePlanAt(r.k, r.at);
     let say = '';

@@ -352,15 +352,18 @@ function refresh() {
   $('#bNew').hidden = true;
   songTabsUI();
   /* v0.231: song mode shapes the arrangement, no live pads */ $('#bar2').hidden = false;
-  document.querySelectorAll('#modes button').forEach(b => {
-    b.classList.toggle('on', b.dataset.m === S.mode);
-    /* which pattern the pages belong to, always in sight, the editors included */
-    if (b.dataset.m === 'walk') {
-      const inB = typeof pbCtx === 'function' && pbCtx() === 'B';
-      b.textContent = inB ? 'PATTERN B' : 'GROOVE';
-      b.classList.toggle('patb', inB);
-    }
-  });
+  /* A | B | SONG: which pattern the pages belong to, always in sight, the editors included */
+  {
+    const ab = pbCtx(),
+      has = pbOn(),
+      B = $('#mB');
+    $('#mA').classList.toggle('on', walk && ab === 'A');
+    B.classList.toggle('on', walk && ab === 'B');
+    B.classList.toggle('nob', !has);
+    B.textContent = has ? 'B' : '＋B';
+    B.setAttribute('aria-label', has ? 'Pattern B' : 'Make pattern B');
+    $('#modes [data-m=track]').classList.toggle('on', track);
+  }
   if (walk) refreshWalk();
   $('#bPlay').textContent = S.playing ? 'STOP' : 'PLAY';
   $('#bPlay').className = S.playing ? 'on' : 'gold';

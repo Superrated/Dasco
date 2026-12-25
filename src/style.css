@@ -13310,6 +13310,30 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 .kpslim .kpkey.kppin.cream:not(.kpshift) small { color: #f3e6d0 !important; }
 
 /* PATTERN B, in sight all the time (v2.184): the tab says it, the pages that are the whole song's are dim, the talk makes room for the cards */
-#modes button.patb { font-size: 11px; line-height: 1.05; white-space: normal; padding: 0 2px; }
 #walk.patb #wsteps .wstep:first-child, #walk.patb #wsteps .wstep:nth-child(9) { opacity: .3; }
-#walk.patb #wsgtrow { display: none; }
+
+/* A | B | SONG at the top of every screen, and A or B per song tile (2026-12-25) */
+#modes #mAB { position: relative; display: flex; gap: 2px; }
+#modes #mAB button::before { content: 'PATTERN'; position: absolute; top: 5px; left: 0; right: 0; text-align: center; font-size: 9px; line-height: 1; letter-spacing: .04em; opacity: .8; pointer-events: none; }
+header #modes #mAB button { position: relative; min-width: 44px; padding: 12px 0 0; font-size: var(--t-l); }
+header #modes #mAB button.nob { opacity: .6; font-size: var(--t-m); }
+#patPanel { display: flex; align-items: center; gap: 6px; }
+#patPanel .pbstate { margin: 0; flex: none; }
+#patPanel button.on { border-color: var(--gold); color: var(--gold); background: rgba(233, 185, 73, .16); }
+#patPanel button.pbmore { flex: 0 0 44px; font-size: var(--t-l); }
+#blocks .blk .patchip { display: inline-block; font-style: normal; background: #f3e6d0; color: #1d1216; border-radius: 3px; padding: 0 4px; margin-right: 4px; }
+#wsgtrow #wvl { align-self: center; padding: 0; }
+#box.pbbox button { display: block; width: 100%; min-height: 48px; margin-top: 8px; }
+@media (max-width: 400px) {
+  header #ball { display: none; } /* its room goes to A | B; the STYLE tile right under it wears the same ball */
+  header #modes { padding: 3px; }
+  header #modes button { padding: 0 4px; }
+}
+#tileEd .pbseats { flex: none; }
+#tileEd .pbseats button { flex: 1 1 0; min-width: 0; min-height: 44px; font-size: var(--t-s); white-space: normal; line-height: 1.1; }
+@media (max-width: 400px) {
+  header #bSet .bsk { display: block; white-space: normal; line-height: 1.1; }
+}
+/* a tile with settings of its own: gold letters on the gold EDIT TILE button could not be read */
+#blkPanel .bshead button.gold.has { color: #1d1216; }
+header #bSet .bskey { display: inline-block; white-space: nowrap; }

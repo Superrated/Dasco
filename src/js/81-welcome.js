@@ -100,7 +100,9 @@ function modeChip() {
   const b = $('#bSet');
   if (!b) return;
   b.textContent = '';
-  b.append(el('span', 'bsk', S.bpm + ' ' + keyLabel()));
+  const t = el('span', 'bsk', S.bpm + ' ');
+  t.append(el('span', 'bskey', keyLabel())); /* 120 over D min where the bar is narrow */
+  b.append(t);
 }
 
 /* ---- WELCOME ---- */

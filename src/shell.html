@@ -42,7 +42,7 @@ setTimeout(show,12000);window.__ddShowDog=show;})();</script>
   <header>
     <img id="ball" alt="">
     <h1>GROOVE<small id="ver" hidden></small></h1>
-    <div class="seg" id="modes"><button data-m="walk">GROOVE</button><button data-m="track">SONG</button></div>
+    <div class="seg" id="modes"><span id="mAB"><button data-m="walk" id="mA" aria-label="Pattern A">A</button><button data-m="patb" id="mB">B</button></span><button data-m="track">SONG</button></div>
     <button id="bMark" aria-label="Mark what you hear" hidden>⚑</button><button id="bSet" aria-label="Tempo, key and scale">118 Am</button>
     <button id="bPlay" class="gold">PLAY</button>
     <button id="bSave" aria-label="Save this groove">SAVE</button>
@@ -66,8 +66,7 @@ setTimeout(show,12000);window.__ddShowDog=show;})();</script>
   <div id="stage">
     <section id="walk" hidden>
       <div id="wstepsrow"><div id="wstepswrap"><div id="wsteps"></div></div></div>
-      <div id="wsgtrow"><div id="wface" hidden title="All layers"><span class="bandface" id="wfacebox"><img id="wfaceimg" alt=""></span><span id="wfacename"></span></div><div id="wsay"></div></div>
-      <div id="wvl" hidden></div>
+      <div id="wsgtrow"><div id="wface" hidden title="All layers"><span class="bandface" id="wfacebox"><img id="wfaceimg" alt=""></span><span id="wfacename"></span></div><div id="wsay"></div><div id="wvl" hidden></div></div>
       <div id="wcards"></div>
       <div id="wknobs" hidden></div>
       <div id="wplay" hidden><div id="playrow"><div id="strip"></div></div></div>
@@ -77,9 +76,9 @@ setTimeout(show,12000);window.__ddShowDog=show;})();</script>
     </section>
     <section id="track" hidden>
       <div id="blkHead"><button id="songLine" aria-label="Pack and song length"><span>CHOOSE A PACK</span><i>›</i></button><span id="blkName">GROOVE A</span><span id="blkInfo" data-pack="NO PACK YET">bar 1 / 8</span><button id="bForm">LENGTH</button><button id="bLoop" hidden>LOOP</button><button id="bAuto">PLAY SONG</button></div>
-      <div id="patPanel" hidden></div>
       <div id="blocks"></div>
       <div id="moves" hidden></div>
+      <div id="patPanel" hidden></div>
       <div id="blkPanel"></div>
       <div id="songView" hidden></div>
       <div id="punch" hidden></div>

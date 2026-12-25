@@ -224,7 +224,7 @@ function blkDefOn(k, p) {
   const B = BLOCKS[k],
     mv = n => B.moves.some(m => m[1] === n);
   /* the verses play pattern B's hook and answer: PARTS said HOOK · OFF while it sounded (2026-12-24) */
-  if ((p === 'lead' || p === 'hstr') && (B.id === 'grvA' || B.id === 'grvB') && pbOn() && pbPayload(p)) return true;
+  if ((p === 'lead' || p === 'hstr') && pbVerse(B.id) && pbTileOf(B.id, blkSet(B.id)) === 'B' && pbPayload(p)) return true;
   if (p === 'lead') return mv('hook');
   if (p === 'hstr') return mv('strings');
   if (p === 'smp') return !!SMP && smpInBlk(k);
@@ -649,6 +649,7 @@ function blkPanel() {
   const box = $('#blkPanel');
   if (!box) return;
   box.textContent = '';
+  pbPanelRefresh();
   if (!songOrder().length) return;
   const { r, pos, k } = tileSel(),
     B = BLOCKS[k];
@@ -1335,14 +1336,13 @@ function tileEditor(box) {
       opts.append(x);
     });
     box.append(opts);
-    /* A/B PATTERNS: a verse tile plays pattern B — the seats say so plainly and open
-       B's own pages for the pair (50p-vlayer.js) */
-    if ((B.id === 'grvA' || B.id === 'grvB') && typeof vlTileSeat === 'function') {
-      box.append(el('p', 'bslab', 'PATTERN B: THE HOOK AND ANSWER OF ALL VERSES'));
-      const seats = el('div', 'bsopts bs2');
+    /* A/B PATTERNS: a tile that plays pattern B says so and opens B's own pages for the pair (50p-vlayer.js) */
+    if (pbTileOf(B.id, blkSetAt(pos)) === 'B') {
+      box.append(el('p', 'bslab', 'THIS TILE PLAYS PATTERN B'));
+      const seats = el('div', 'row pbseats');
       vlTileSeat(seats, 'lead');
       vlTileSeat(seats, 'hstr');
-      if (pbOn()) seats.append(vlGhostBtn());
+      if (pbVerse(B.id)) seats.append(vlGhostBtn());
       box.append(seats);
     }
   } else if (g === 'solo') {

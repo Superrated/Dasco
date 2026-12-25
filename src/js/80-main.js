@@ -137,16 +137,12 @@ function wire() {
     libSheet('grooves');
   });
   $('#modes').addEventListener('click', e => {
-    const m = e.target.dataset.m;
+    const q = e.target.closest('button'),
+      m = q && q.dataset.m;
     if (!m) return;
-    if (m === 'walk') {
-      if (S.mode === 'walk') return;
-      songLeave();
-      S.mode = 'walk';
-      goStep(S.walk.step || 0);
-      refresh();
-      sizeLater();
-    } else if (m === 'track') {
+    if (m === 'walk') patGo('A');
+    else if (m === 'patb') patGo('B');
+    else if (m === 'track') {
       if (S.mode !== 'track') songBack(); /* lands a waiting pick first, and goes back to the tile you left */
     } else menuSheet();
   }); /* v1.0: MENU opens the menu */

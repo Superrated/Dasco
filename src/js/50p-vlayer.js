@@ -239,6 +239,7 @@ function pbOff() {
     if (S.players[p].vMeta) delete S.players[p].vMeta.stB;
   });
   delete S.patB;
+  PB_HIST = null;
   S.smpOther = null;
   S.plan = null;
   try {
@@ -281,7 +282,24 @@ function pbClear() {
    exchanges them all back out. Session state only — a loaded groove always lands on A. */
 let PB_CTX = 'A';
 const pbCtx = () => PB_CTX;
+/* ... and its own UNDO: with A and B one tap apart, UNDO on B's bass must never bring A's back */
+let PB_HIST = null;
+function pbHist() {
+  const now = { h: {}, a: {} };
+  S.hist = S.hist || {};
+  S.alt = S.alt || {};
+  PB_PARTS.forEach(p => {
+    now.h[p] = S.hist[p];
+    now.a[p] = S.alt[p];
+    if (PB_HIST && PB_HIST.h[p]) S.hist[p] = PB_HIST.h[p];
+    else delete S.hist[p];
+    if (PB_HIST && PB_HIST.a[p]) S.alt[p] = PB_HIST.a[p];
+    else delete S.alt[p];
+  });
+  PB_HIST = now;
+}
 function pbResetCtx() {
+  PB_HIST = null;
   PB_HAND_A = PB_HAND_B = null;
   PB_CTX = 'A';
   PB_LIVE = {};
@@ -318,6 +336,7 @@ function pbEnter(f) {
     PB_CTX = 'A';
     pbHands('A');
   }
+  pbHist();
   slotGo(PB_CTX); /* v2.099 the sample loop's card goes along */
   vlKnobsInvalidate();
   try {
@@ -444,15 +463,20 @@ const vlGhostPlays = b => !!b && (!b.vLead || S.vGhost === 'on');
    pattern exists. vPat drives the whole pattern's exchange; vLead / vAns stay as the
    pair's own flags for the readers that speak about the pair (tiles, the ghost gate).
    A-only songs get no flags and plan byte-identical. */
+/* 2026-12-25 (Wim: "make pattern b a full pattern like pattern a"): EVERY tile can play A or B (tile setting `pat`); untouched, the verses play B
+   and the rest A, as before. In a verse B brings its hook and answer along; on any other tile they play where that tile plays a hook or strings */
+const pbVerse = id => id === 'grvA' || id === 'grvB',
+  pbTileOf = (id, X) => (pbOn() && ((X && X.pat) || (pbVerse(id) ? 'B' : 'A')) === 'B' ? 'B' : 'A');
 function vlStamp(P, secId) {
-  if (secId !== 'grvA' && secId !== 'grvB') return;
-  if (!pbOn()) return;
-  const lb = !!pbPayload('lead'),
+  if (!pbOn() || pbTileOf(secId, blkSet(secId)) !== 'B') return;
+  const verse = pbVerse(secId),
+    lb = !!pbPayload('lead'),
     ab = !!pbPayload('hstr');
   P.forEach(b => {
     b.vPat = true;
-    if (lb) b.vLead = true;
-    if (ab) b.vAns = true;
+    if (b.brg) return; /* a BRIDGE rests the hook and the strings, B's too */
+    if (lb && (verse || b.hook)) b.vLead = true;
+    if (ab && (verse || b.strings)) b.vAns = true;
   });
 }
 
@@ -738,11 +762,8 @@ function pbBirthAny(born) {
   return { ok: true, via: 'copy', why };
 }
 const pbBornSay = v =>
-  v === 'copy'
-    ? 'The verses play a copy of your groove for now. Tap ✎ EDIT PATTERN B and change what you like.'
-    : v === 'dealt'
-      ? 'The verses have a new hook and answer. Tap ✎ EDIT PATTERN B to change them.'
-      : 'The verses have their own hook, made from yours. Tap ✎ EDIT PATTERN B to change it.';
+  (v === 'copy' ? 'Pattern B is a copy of A.' : v === 'dealt' ? 'Pattern B has a new hook and answer.' : 'Pattern B has its own hook, made from yours.') +
+  ' It plays in the verses; every tile can choose A or B.';
 /* re-deal B (the pair deal always deals both: they are one conversation) */
 function vlRedealPair() {
   const rep = vlDealPair({});
@@ -1092,122 +1113,164 @@ function pbStateWord(p) {
   const st = vlBState(p);
   return st === 'mine' ? 'YOURS' : st === 'derived' ? 'DERIVED' : 'DEALT';
 }
+/* 2026-12-25: which pattern does the tile you tapped play? The way to B's own pages is the A | B switch at the top of the screen */
 function pbPanelDraw() {
   const box = typeof document !== 'undefined' && document.querySelector('#patPanel');
   if (!box) return;
-  const show = S.mode === 'track' && vlSongCtx();
+  const show = S.mode === 'track' && (S.songView || 'arr') === 'arr' && vlSongCtx();
   box.hidden = !show;
   if (!show) return;
   box.textContent = '';
-  const st = el('p', 'pbstate');
-  if (!pbOn()) {
-    st.textContent = 'PATTERN B: THE VERSES HAVE NO HOOK OF THEIR OWN';
-    box.append(
-      st,
-      row(
-        btn('＋ VERSE HOOK FROM MY HOOK', () => {
-          pbSay(pbBornSay(pbUndoable(() => pbBirthAny('derived')).via));
-          pbPanelRefresh();
-        }) /* plain: EDIT TILE is this screen's one gold button */,
-        btn('＋ A NEW VERSE HOOK', () => {
-          pbSay(pbBornSay(pbUndoable(() => pbBirthAny('dealt')).via));
-          pbPanelRefresh();
-        })
-      )
-    );
-    return;
+  const { pos, k } = tileSel(),
+    now = BLOCKS[k] ? pbTileOf(BLOCKS[k].id, blkSetAt(pos)) : 'A',
+    a = btn('PATTERN A', () => pbTileSet('A')),
+    b = btn(pbOn() ? 'PATTERN B' : '＋ PATTERN B', () => (pbOn() ? pbTileSet('B') : pbNewSheet(() => pbTileSet('B', true))));
+  (now === 'B' ? b : a).classList.add('on');
+  a.setAttribute('aria-pressed', now === 'A');
+  b.setAttribute('aria-pressed', now === 'B');
+  box.append(el('span', 'pbstate', 'THIS TILE PLAYS'), a, b);
+  if (pbOn()) {
+    const m = btn('⋯', () => pbSheet());
+    m.classList.add('pbmore');
+    m.setAttribute('aria-label', 'Pattern B: hear, change or remove');
+    box.append(m);
   }
-  st.textContent = 'PATTERN B: THE VERSES HAVE THEIR OWN HOOK' + (pbAChanged() ? ' · YOUR MAIN HOOK CHANGED SINCE' : '');
-  const r = row(
-    btn('✎ EDIT PATTERN B', () => {
-      $('#toast').classList.remove('show'); /* the birth line would sit over the cards */
-      songLeave();
-      if (pbEnter('B')) {
-        S.mode = 'walk';
-        goStep(WALK.indexOf('lead'));
-        try {
-          refresh();
-        } catch (e) {
-          quiet(e);
-        }
-      }
-    }, 'gold'),
-    btn('▶ HEAR IT', () => vlHearB())
-  );
-  if (pbAChanged())
-    r.append(
-      btn('REMAKE FROM MY HOOK', () => {
-        pbUndoable(pbRederive);
-        pbPanelRefresh();
-      }, 'gold')
-    );
-  r.append(
-    btn('DEAL NEW', () => {
-      pbUndoable(vlRedealPair);
-      pbPanelRefresh();
-    }),
-    btn('REMOVE', () => {
-      pbUndoable(pbOff);
-      pbSay('Pattern B is gone. The verses play your main pattern again. UNDO brings it back.');
-      pbPanelRefresh();
-    })
-  );
-  /* one row for everything: a second one squeezed the song tiles until their words were cut. The strings' switch sits on the verse tile (vlGhostBtn) */
-  box.append(st, r);
 }
-/* ---------- the B-context bar (#wvl, on the walk screens) ----------
-   Drawn ONLY while the pages are pattern B's: it names the pattern, says what this
-   page's part is inside B, and carries the way back. In pattern A the element stays
-   hidden — A's pages show A, and nothing about B, exactly as the design rules. */
+/* the tile you tapped, all its times round */
+function pbTileSet(w, born) {
+  const { r, k } = tileSel(),
+    id = BLOCKS[k].id,
+    dflt = pbVerse(id) ? 'B' : 'A';
+  if (!born) songPushHist(); /* made for this tile: one UNDO takes both back */
+  for (let q = 0; q < r.n; q++) {
+    const X = tileEdit(r.at + q);
+    if (w === dflt) delete X.pat;
+    else X.pat = w;
+    if (!Object.keys(X).length) delete S.tileSet[tileKey(r.at + q)];
+  }
+  blkRedo();
+  songTilesBuild();
+}
+/* there is no B yet: how does it start? then() runs once it is there */
+function pbNewSheet(then) {
+  const go = born => () => {
+    closeSheet();
+    const via = pbUndoable(() => {
+      if (born !== 'copy') return pbBirthAny(born);
+      pbBirth('copy');
+      PB_PARTS.forEach(p => pbMaterialise(p));
+      VL_PAIR.forEach(p => vlSetBState(p, 'mine'));
+      S.plan = null;
+      return { ok: true, via: 'copy' };
+    }).via;
+    try {
+      buildBlocks();
+    } catch (e) {
+      quiet(e);
+    }
+    saveSoon();
+    if (then) then();
+    pbPanelRefresh();
+    refresh();
+    toast(pbBornSay(via));
+  };
+  sheet(b =>
+    b.append(
+      el('h2', '', 'MAKE PATTERN B'),
+      el('p', '', 'A second groove for this song: other drums, other bass, another hook. How should it start?'),
+      btn('MY HOOK, CHANGED A BIT', go('derived'), 'gold'),
+      btn('A NEW HOOK', go('dealt')),
+      btn('A COPY OF A', go('copy')),
+      btn('CANCEL', closeSheet)
+    )
+  );
+  $('#box').classList.add('pbbox');
+}
+/* everything that is about B as a whole */
+function pbSheet() {
+  const run = fn => () => {
+    closeSheet();
+    fn();
+    pbPanelRefresh();
+    refresh();
+  };
+  sheet(b => {
+    b.append(
+      el('h2', '', 'PATTERN B'),
+      el('p', '', pbAChanged() ? 'Your main hook changed since you made this one.' : 'The second groove of this song. Tap B at the top to change it.'),
+      btn('✎ EDIT PATTERN B', run(() => patGo('B', 'lead')), 'gold'),
+      btn('▶ HEAR IT IN THE SONG', run(() => vlHearB())),
+      btn('REMAKE ITS HOOK FROM MINE', run(() => pbUndoable(pbRederive))),
+      btn('GIVE IT A NEW HOOK', run(() => pbUndoable(vlRedealPair))),
+      btn('REMOVE PATTERN B', run(() => {
+        pbUndoable(pbOff);
+        pbSay('Pattern B is gone. Every tile plays pattern A. UNDO brings it back.');
+      })),
+      btn('CLOSE', closeSheet)
+    );
+  });
+  $('#box').classList.add('pbbox');
+}
+/* THE A | B SWITCH (top of every screen): the same page of the other pattern, an open editor included, while it plays. From the song: that pattern's page */
+function patGo(to, part) {
+  if (to === 'B' && !pbOn()) return pbNewSheet(() => patGo('B', part));
+  const fromSong = S.mode === 'track';
+  if (!fromSong && PB_CTX === to) return;
+  let tab = null;
+  if (fromSong) songLeave();
+  else {
+    try {
+      landQueuedCard();
+      pickCommit();
+    } catch (e) {
+      quiet(e);
+    }
+    if (S.mineMode) {
+      tab = S.mineTab || 'write';
+      mineClosed();
+      S.mineMode = null;
+      closeSheet();
+    }
+  }
+  const tweak = !fromSong && S.wTweak;
+  let i = part ? WALK.indexOf(part) : S.walk.step || 0;
+  if (to === 'B' && !pbPage(WALK[i])) i = WALK.indexOf(WALK[i] === 'vox' ? 'hstr' : 'drums'); /* STYLE and VOCALS are the whole song's */
+  pbEnter(to);
+  S.mode = 'walk';
+  if (fromSong || part || i !== S.walk.step) goStep(i);
+  else if (tab) tab === 'write' ? mineOpen(WALK[i]) : mineSheet(WALK[i], tab);
+  else {
+    S.wTweak = tweak;
+    refreshWalk();
+  }
+  refresh();
+  sizeLater();
+}
+/* ---------- a part of B that you changed: one small button beside Sgt. Groove puts A's back ---------- */
 function pbDrawBar() {
   const box = typeof document !== 'undefined' && document.querySelector('#wvl');
   if (!box) return;
-  const p = typeof WALK !== 'undefined' && S.walk ? WALK[S.walk.step] : null;
-  /* hidden while a writer is open on the page: the writer is a full-height editor and
-     the bar would squeeze its action row off small phones (measured in Stage 1: the
-     hstr writer +95px at 390x844 in the seeded UI audit) */
-  const show = PB_CTX === 'B' && S.mode === 'walk' && !S.mineMode;
+  const p = typeof WALK !== 'undefined' && S.walk ? WALK[S.walk.step] : null,
+    show = PB_CTX === 'B' && S.mode === 'walk' && !S.mineMode && PB_PARTS.includes(p) && !VL_PAIR.includes(p) && pbPayload(p) && vlBDiverged(p);
   box.hidden = !show;
   $('#walk').classList.toggle('patb', PB_CTX === 'B');
   if (!show) return;
   box.textContent = '';
-  box.style.setProperty('--c', (p && COL[p]) || '#e9b949');
-  /* one row: the name over its state, then the buttons (two rows pushed the cards over UNDO on short phones) */
-  const seg = el('div', 'vlseg');
-  seg.append(el('b', 'vllab', 'PATTERN B'));
-  box.append(seg);
-  const st = el('span', 'vlstate');
-  if (p === 'lead') st.textContent = 'THE VERSE HOOK · ' + pbStateWord('lead');
-  else if (p === 'sample') st.textContent = 'THE LOOP IN THE VERSES';
-  else if (p === 'hstr') st.textContent = 'THE VERSE ANSWER · ' + pbStateWord('hstr');
-  else if (PB_PARTS.includes(p))
-    st.textContent = pbPayload(p) && vlBDiverged(p) ? 'THIS ' + p.toUpperCase() + " IS B'S OWN" : "THIS " + p.toUpperCase() + " IS A'S — TOUCH IT TO MAKE IT B'S";
-  else st.textContent = 'PATTERN B';
-  seg.append(st);
   box.append(
-    /* back where you came from: B is only ever opened from the song */
-    btn('◀ BACK TO SONG', () => songBack()),
-    btn('▶ HEAR IT', () => vlHearB())
+    btn('SAME AS A', () => {
+      pbResetPart(p);
+      pbSay('This part of pattern B is the same as in A again.');
+      vlKnobsInvalidate();
+      refreshWalk();
+    })
   );
-  if (PB_PARTS.includes(p) && !VL_PAIR.includes(p) && pbPayload(p) && vlBDiverged(p))
-    box.append(
-      btn("BACK TO A'S", () => {
-        pbResetPart(p);
-        pbSay("This part of pattern B is A's again, exactly.");
-        try {
-          refreshWalk();
-        } catch (e) {
-          quiet(e);
-        }
-      })
-    );
 }
 /* has this accompaniment part of B actually diverged from A? (its payload differs
    from A's payload — a materialised-but-untouched copy has not diverged) */
 function vlBDiverged(p) {
-  const b = pbPayload(p);
-  if (!b) return false;
-  return JSON.stringify(b) !== JSON.stringify(pbPayA(p));
+  if (!pbPayload(p)) return false;
+  const s = o => JSON.stringify(o, (k, v) => (k[0] === '_' ? undefined : v)); /* _pv and friends are drawing caches */
+  return s(pbPayB(p)) !== s(pbPayA(p));
 }
 /* do the strings go on following the MAIN hook under the verse hook? (EDIT TILE on a verse) */
 function vlGhostBtn() {
@@ -1225,32 +1288,8 @@ function vlGhostBtn() {
 /* the verse tile's seat for the pair (33-blockset PARTS tab): a verse tile plays
    pattern B — the seat says so plainly and opens B's own page for the part */
 function vlTileSeat(box, p) {
-  const nm = p === 'lead' ? 'HOOK' : 'ANSWER',
-    on = pbOn();
-  const b = btn(
-    on ? '✎ EDIT THE VERSE ' + nm : '＋ GIVE THE VERSES ' + (p === 'lead' ? 'A HOOK' : 'AN ANSWER'),
-    () => {
-      if (!on) {
-        const rep = pbUndoable(() => vlDerivePair({}));
-        if (!rep.ok) {
-          pbSay('This hook has no good variation to derive. Tap ＋ A NEW VERSE HOOK on the ARRANGE screen.');
-          return;
-        }
-      }
-      songLeave();
-      if (pbEnter('B')) {
-        S.mode = 'walk';
-        goStep(WALK.indexOf(p));
-        try {
-          refresh();
-        } catch (e) {
-          quiet(e);
-        }
-      }
-    }
-  );
+  const b = btn('✎ EDIT ITS ' + (p === 'lead' ? 'HOOK' : 'ANSWER'), () => patGo('B', p));
   b.classList.add('vlseat');
-  if (on) b.classList.add('on');
   box.append(b);
 }
 
