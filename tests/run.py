@@ -3784,6 +3784,23 @@ async def packs_refined_after_measuring(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def long_songs_keep_their_story(b, url):
+    """2026-12-25 (Wim: "measure the longer song lengths"): no verse block inside a mix-in or mix-out; SUNSET's CLASSIC never goes round verses for more than 24 bars and
+    ends without peak, verse, peak, verse; a mix-in is at most 48 bars; same number of blocks and peaks as before; the radio edit is untouched"""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate("""()=>{const o={bad:[]},n=(a,k)=>a.filter(x=>x===k).length;
+      for(const pk of ALL_PACKS)for(const f of Object.keys(SONG_FORMS)){PKLONG_OLD=true;const a=packOrder(pk,f).slice();PKLONG_OLD=false;const c=packOrder(pk,f).slice(),t=pk.id+' '+f+' '+c.join('');
+        if(a.length!==c.length||n(a,6)!==n(c,6))o.bad.push('length or peaks '+t);
+        if(f==='radio'&&a.join()!==c.join())o.bad.push('radio changed '+t);
+        const e=c.indexOf(7);if(e>0&&c.slice(e).some(k=>k!==7))o.bad.push('mix-out broken '+t);
+        const i=c.findIndex(k=>k!==0);if(c.slice(i).includes(0)||i>6)o.bad.push('mix-in '+t);
+        if(/6[23]6[23]6/.test(c.join('')))o.bad.push('verses wedged between peaks '+t)}
+      o.sun=packOrder(PACK_BY.sunset,'classic').join('');return o}""")
+    check(not r['bad'], f"the longer lengths: {r['bad'][:6]}")
+    check(not __import__('re').search('[23]{4}', r['sun'][3:]), f"SUNSET CLASSIC: {r['sun']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def song_contrast(b, url):
     """CONTRAST IN A SONG (roadmap phase 1, 30c-contrast.js): the verse is stamped a little smaller, only the LAST peak is big and the ones before
     it are held back, a tile you set yourself wins, and at a phrase end in a song one owner plays: the drummer under a fill or the band hit."""

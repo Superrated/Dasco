@@ -136,7 +136,7 @@ function packOrder(pk, form) {
   form = form || formOf();
   const base = SONG_FORMS[form];
   if (!pk || !pk.map) return base;
-  const key = pk.id + '|' + form + (PKORD_OLD ? '|o' : '');
+  const key = pk.id + '|' + form + (PKORD_OLD ? '|o' : '') + (PKLONG_OLD ? '|l' : '');
   if (_poCache[key]) return _poCache[key];
   /* STAGE 0 R5 (pack fences, 2026-12-22): the map's hard rule starts here — a step written
      in a pack's map may not be fitted away. Lowercase segments used to carry min 0, so the
@@ -204,7 +204,8 @@ function packOrder(pk, form) {
       out._keepUp = keepUp;
     }
   }
-  const done = peakCap(breakRuns(quickStart(out, form), form, pk), pk);
+  let done = peakCap(breakRuns(quickStart(out, form), form, pk), pk);
+  if (!PKLONG_OLD && form !== 'radio') done = longStory(done);
   /* the walk up to a saved drop goes up: the RIDE before the VERSE, never after it */
   if (out._keepUp) {
     const a = done.indexOf(2),
@@ -218,6 +219,41 @@ function packOrder(pk, form) {
    more than 6 blocks in 21 at any length (cap is a share). Excess peaks breathe as HOOK; a peak that
    comes before any HOOK in the first third becomes VERSE B instead, so the hook is not spent early
    and the first real peak lands later. The last peak (the finish) and a sane first peak are kept. */
+/* THE LONGER LENGTHS (measured 2026-12-25, 210 whole songs): SUNSET went round one verse for 48 bars and then ended PEAK, verse, PEAK, verse, PEAK.
+   One of those late PEAKs now stands in the middle of the long walk of verses (same blocks, same length);
+   verses still wedged between PEAKs stand together as one 16-bar verse. A mix-in over 48 bars hands the rest to the RIDE or GUITAR IN after it. */
+var PKLONG_OLD = false;
+function longStory(out) {
+  const o = out.slice(),
+    lead = o.findIndex(k => k !== 0);
+  for (let i = 6; i < lead && (o[lead] === 1 || o[lead] === 8); i++) o[i] = o[lead];
+  const v = k => k === 2 || k === 3,
+    big = k => k === 4 || k === 6,
+    wedges = () => o.map((k, i) => (v(k) && o[i - 1] === 6 && o[i + 1] === 6 ? i : -1)).filter(i => i >= 0);
+  for (let g = 0; g < 4; g++) {
+    const w = wedges();
+    if (!w.length) break;
+    let best = null;
+    for (let i = o.findIndex(big); i >= 0 && i < o.length; i++) {
+      if (!v(o[i]) || v(o[i - 1])) continue;
+      let j = i;
+      while (v(o[j])) j++;
+      if (j - i >= 5 && (!best || j - i > best[1] - best[0])) best = [i, j];
+    }
+    if (!best) break;
+    const at = (best[0] + best[1]) >> 1,
+      from = w[w.length - 1] - 1;
+    if (from < best[1]) break;
+    o.splice(from, 1);
+    o.splice(at, 0, 6);
+  }
+  for (let g = 0; g < 6; g++) {
+    const i = wedges().find(x => v(o[x + 2]) && o[x + 3] === 6);
+    if (i == null) break;
+    [o[i], o[i + 1]] = [o[i + 1], o[i]];
+  }
+  return o;
+}
 function peakCap(out, pk) {
   const o = out.slice(),
     cap = Math.max(2, Math.floor((o.length * 6) / 21));
@@ -315,7 +351,9 @@ function breakRuns(out, form, pk) {
     while (j < o.length && o[j] === o[i]) j++;
     const n = j - i,
       mate = mateFor(o[i]);
-    if (n > cap && mate != null) {
+    /* a long mix-in or mix-out stays a mix-in: a full VERSE dropped into the middle of it was a 32-bar accident */
+    const end = !PKLONG_OLD && (o[i] === 0 || o[i] === 7);
+    if (n > cap && mate != null && !end) {
       /* one partner block for every cap blocks, spread evenly */
       const cuts = Math.floor(n / (cap + 1)) || 1;
       for (let c = 1; c <= cuts; c++) o[i + Math.round((c * n) / (cuts + 1))] = mate;
