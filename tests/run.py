@@ -7072,7 +7072,7 @@ async def editor_keypad_v2(b, url):
     pg = await page(b, url)
     r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button,.minepage button,#wtools button')].find(x=>x.textContent.includes(t));const out={};
       const tapKey=word=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
-      const tapSlim=word=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
+      const tapSlim=word=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
       S.slots=[0,18,12,3];S.chordsSet=true;
       MINE2.bass=MINE2.bass.filter(o=>!/^MY BASS/.test(o.n));
       S.mineNew=true;mineSheet('bass','write');await w(80);B('START EMPTY').click();await w(150);stop();
@@ -7146,13 +7146,13 @@ async def editor_keypad_v2(b, url):
     check(r['bassEv'] == [[0, 1, 1], [1, 5, 1], [2, 3, 1], [3, 1, 2], [6, 7, 1]], f"typed bass bar (HOLD extended step 3, REST skipped 5): {r['bassEv']}")
     check(r['answer'] == {'first': 7, 'last': 1}, f"ANSWER starts on the question's last note and lands on the root: {r['answer']}")
     check(r['gridBack'], 'the full grid is still reachable from the keypad menu')
-    check(r['leadKp'] and r['leadKeys'] == 13, f"hook writer opens as the keypad (8 keys + 3 slim + the pin + ALL STAYS / RIDES; ● PLAY IN moved to the footer): {r['leadKeys']}")
+    check(r['leadKp'] and r['leadKeys'] == 12, f"hook writer opens as the keypad (8 keys + 3 more in the same size + THIS NOTE; ● PLAY IN moved to the footer): {r['leadKeys']}")
     # v1.827: the hook keys are named by the chord note they play, so '5' is chord step 2 (the fifth);
     # before, the key labelled '5' was step 4 (the root an octave up)
     check(r['leadEv'] == [[0, 0, 1], [1, 2, 1], [2, 0, 1], [3, 2, 1]], f"typed hook notes on the chord ladder: {r['leadEv']}")
     # v1.833 the hook keypad is the bass's: R 2 3 4 5 6 7 R↑, colour notes 2 4 6 in violet, the same notes as the bass
-    check(r['leadLabels'] == ['R', '2', '3', '4', '5', '6', '7', 'R↑'], f"hook keys read like the bass: {r['leadLabels']}")
-    check(r['leadCol'] == ['2', '4', '6'] and r['leadColour'] == 'true,false', f"chord notes solid, colour notes open: {r['leadCol']} {r['leadColour']}")
+    check(r['leadLabels'][:8] == ['R', '2', '3', '4', '5', '6', '7', 'R↑'], f"hook keys read like the bass: {r['leadLabels']}")
+    check(r['leadCol'] == ['2', '4', '6', '2↑'] and r['leadColour'] == 'true,false', f"chord notes solid, colour notes open: {r['leadCol']} {r['leadColour']}")
     check(r['leadBt'] == [[0, 'R'], [0, '5'], [1, '2'], [1, '6']], f"keys store their name and scale step: {r['leadBt']}")
     check(r['samePc'] and r['bassPc2'] == r['hookPc2'], f"hook 2..7 are the bass's own notes over the chord: {r}")
     check(r['playPc'] == r['typedPc'], f"the groove plays what was typed: {r['playPc']} vs {r['typedPc']}")
@@ -7615,7 +7615,7 @@ async def strings_marks_creep_and_runup(b, url):
     pg = await page(b, url)
     r = await pg.evaluate("""async()=>{SPREAD.keys.on=SPREAD.hstr.on=SPREAD.bass.on=false;/* stage D: a pinned deal and its registers from before the part spread *//* stage C: a pinned deal, the deck from before */const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button,.minepage button,#wtools button')].find(x=>x.textContent.includes(t));const out={};
       const tapKey=word=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k){k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));}};
-      const tapSlim=word=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===word);if(k)k.click();};
+      const tapSlim=word=>{MINE_BAR.tools();[...document.querySelectorAll('#box .kptgrid button')].find(x=>x.textContent.startsWith(word)).click();};
       MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^(MY STRINGS|MY ANSWER)/.test(o.n));
       S.mineNew=true;mineSheet('hstr','write');await w(80);B('START EMPTY').click();await w(150);stop();
       tapKey('R');await w(60);
@@ -7643,10 +7643,11 @@ async def strings_marks_creep_and_runup(b, url):
         r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const B=t=>[...document.querySelectorAll('#box button,.minepage button,#wtools button')].find(x=>x.textContent.includes(t));const out={};
           MINE2.hstr=(MINE2.hstr||[]).filter(o=>!/^(MY STRINGS|MY ANSWER)/.test(o.n));
           S.mineNew=true;mineSheet('hstr','write');await w(80);B('START EMPTY').click();await w(150);stop();
-          out.keys=['CREEP','RUN-UP'].map(lab=>{const k=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent===lab);
+          MINE_BAR.tools();await w(80);out.keys=['CREEP','RUN-UP','BACK TO THE KEYPAD'].map(lab=>{const k=[...document.querySelectorAll('#box button')].find(x=>x.textContent===lab);
             if(!k)return null;const r=k.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)]});
           out.scrollW=document.documentElement.scrollWidth;
-          closeSheet();return out;}""")
+          out.one=null;MINE_BAR&&closeSheet();const H=[...document.querySelectorAll('.kpkeys .kpkey')].map(k=>{const q=k.getBoundingClientRect();return Math.round(q.width)+'x'+Math.round(q.height)});out.one=[H.length,new Set(H).size];return out;}""")
+        check(r['one'] == [12, 1], f"all twelve keys are the same size at {wd}x{ht}: {r['one']}")
         check(all(r['keys']) and all(k[0] >= 0 and k[2] <= wd and k[1] >= 0 and k[3] <= ht for k in r['keys']),
               f"CREEP + RUN-UP keys on screen at {wd}x{ht}: {r['keys']}")
         check(r['scrollW'] <= wd, f"no horizontal overflow at {wd}x{ht}: scrollW {r['scrollW']}")
@@ -8321,7 +8322,7 @@ async def editor_rerate_fixes(b, url):
         await pg.set_viewport_size({'width': vw, 'height': vh})
         r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={};
           const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
-          const tapKey=t=>{const k=[...document.querySelectorAll('.kpkeys .kpkey, .kpslim .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));k.click&&0;};
+          const tapKey=t=>{const k=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));k.click&&0;};
           for(const q of ['drums','perc','bass','keys','chank','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
           const fits={};
           for(const q of ['drums','perc','bass','keys','chank','lead','hstr']){S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
@@ -8332,9 +8333,9 @@ async def editor_rerate_fixes(b, url):
           S.mineNew=true;mineSheet('hstr','write');await w(60);B('START EMPTY').click();await w(120);stop();
           o.strLabels=[...document.querySelectorAll('.kpkeys .kpkey b')].map(x=>x.textContent);
           o.strCol=[...document.querySelectorAll('.kpkeys .kpkey.col b')].map(x=>x.textContent);
-          o.strSlim=[...document.querySelectorAll('.kpslim .kpkey b')].map(x=>x.textContent);
+          o.strSlim=[...document.querySelectorAll('.kpkeys .kpkey b')].map(x=>x.textContent);
           const ci0=mineCi('hstr',0);
-          tapKey('R');await w(40);[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.classList.contains('kppin')).click();await w(80);tapKey('5');await w(60);
+          tapKey('R');await w(40);[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.classList.contains('kppin')).click();await w(80);tapKey('5');await w(60);
           const H=MINE_W.hstr.get();o.strEv=H.ev.map(e=>[e[0],e[7]||null,e[8]||0]);
           const pat=S.players.hstr.pat;o.strPat=[pat[0]&&pat[0].bt,pat[1]&&pat[1].bt,pat[1]&&pat[1].anch||0];
           o.rootPc=((hsPitch(pat[0],ci0,ci0)%12)+12)%12;o.chordRootPc=(S.key+CH[ci0].off)%12;
@@ -8359,8 +8360,7 @@ async def editor_rerate_fixes(b, url):
         check(not bad, f"{vw}: every keypad fits: {r['fits']}")
         if vh == 640:
             check(all(h >= 72 for q, (ok, h) in r['fits'].items() if h), f"short phone: pictures at 72px: {r['fits']}")
-        check(r['strLabels'] == ['R', '2', '3', '4', '5', '6', '7', 'R↑'] and r['strCol'] == ['2', '4', '6'], f"{vw}: strings keys like the hook: {r['strLabels']} {r['strCol']}")
-        check(r['strSlim'] == ['2↑', '3↑', '5↑', 'NOTE', 'ALL', 'CREEP', 'RUN-UP'], f"{vw}: strings slim row + pin + ALL (pattern editor review fix 3: the STAYS / RIDES switch lives on the keypad, not in TOOLS) + the v1.880 CREEP / RUN-UP marks (play in: the footer): {r['strSlim']}")
+        check(r['strLabels'][:11] == ['R', '2', '3', '4', '5', '6', '7', 'R↑', '2↑', '3↑', '5↑'] and len(r['strLabels']) == 12 and r['strCol'] == ['2', '4', '6', '2↑'], f"{vw}: strings keys like the hook: {r['strLabels']} {r['strCol']}")
         check(r['strEv'] == [[0, 'R', 0], [1, '5', 1]] and r['strPat'] == ['R', '5', 1], f"{vw}: string keys stored and played (pinned 5): {r['strEv']} {r['strPat']}")
         check(r['rootPc'] == r['chordRootPc'] and r['pinStays'], f"{vw}: R is the chord's root, a pinned note stays: {r}")
         check(r['voices'] == ['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES'] or sorted(r['voices']) == sorted(['SMOOTH', 'SLIDING', 'TOP ARCHES', 'TOP RISES', 'TOP FALLS', 'TOP WAVES']), f"{vw}: voicing in plain words: {r['voices']}")
@@ -8417,15 +8417,15 @@ async def auto_pin(b, url):
           /* the rule, in C over a C major chord (CH index of a plain major chord on the key root) */
           S.key=0;const maj=CH.findIndex(c=>c.off===0&&c.t[1]===4&&c.t[2]===7);o.maj=maj;
           o.rule=[autoPin(64,maj,true),autoPin(65,maj,true),autoPin(65,maj,false),autoPin(62,maj,true),autoPin(66,maj,true)];
-          for(const q of ['drums','bass','keys','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
+          for(const q of ['drums','bass','keys','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();S.slots=[0,1,0,1];S.half=[null,null,null,null]; /* a dealt sus chord has no 3 key */
           const home=homeCiIn(S.slots),other=S.slots.find(c=>c!==home);o.other=other;
           for(const q of ['bass','lead','hstr']){
             if(q==='lead')S.hookKind='riff';/* a dealt arp opens its own designer */S.mineNew=true;S.kpGrid=0;mineSheet(q,'write');await w(60);B('START EMPTY').click();await w(120);stop();
             tapKey('R');await w(30);tapKey('2');await w(30);tapKey('3');await w(30);tapKey('5');await w(60);
-            const A=async()=>document.querySelector('.kpall');const back=async()=>{const K=B('BACK TO THE KEYPAD');if(K){K.click();await w(120);}};const a=await A();o[q+'Btn']=!!a;a.click();await w(150);
+            const A=async()=>{if(document.querySelector('#sheet').hidden){MINE_BAR.tools();await w(60)}return document.querySelector('.kpall')};const back=async()=>{const K=B('BACK TO THE KEYPAD');if(K){K.click();await w(120);}};const a=await A();o[q+'Btn']=!!a;a.click();await w(150);
             const O=MINE_W[q].get(),pat=S.players[q].pat.filter(Boolean);
             o[q+'Auto']=[O.auto||0,pat.filter(e=>e.auto).length,pat.length];
-            o[q+'On']=(await A()).querySelector('small').textContent;await back();
+            o[q+'On']=(await A()).textContent;await back();
             const bx=(document.querySelector('.minepage')||document.querySelector('#box'));o[q+'Fit']=bx.scrollHeight<=bx.clientHeight+2;o[q+'Dim']=[bx.scrollHeight,bx.clientHeight,[...bx.children[0]?bx.querySelectorAll('.box > *'):[]].map(x=>x.className+':'+x.offsetHeight).join(' ')];
             if(other!=null){const P=S.players[q].pat;const ok=[];
               for(let s=0;s<4;s++){const e=P[s];if(!e)continue;
@@ -8440,7 +8440,7 @@ async def auto_pin(b, url):
         check(r['maj'] >= 0 and r['rule'] == [64, 64, 65, 62, 67], f"{vw}: the rule — chord note stays, rub resolves on the beat/stays between, key note stays, outside moves: {r['rule']}")
         for q in ('bass', 'lead', 'hstr'):
             a = r[q + 'Auto']
-            check(r[q + 'Btn'] and a[0] == 1 and a[1] == a[2] and a[2] >= 4 and r[q + 'On'] == 'STAYS', f"{vw} {q}: AUTO ⚓ marks every note: {a} {r[q + 'On']}")
+            check(r[q + 'Btn'] and a[0] == 1 and a[1] == a[2] and a[2] >= 4 and r[q + 'On'] == 'ALL NOTES: STAY', f"{vw} {q}: AUTO ⚓ marks every note: {a} {r[q + 'On']}")
             check(r[q + 'Off'] == [0, 0], f"{vw} {q}: AUTO off follows the chords again: {r[q + 'Off']}")
             check(r[q + 'Fit'], f"{vw} {q}: the keypad still fits {r.get(q+'Dim')}")
             if r['other'] is not None:
@@ -8467,7 +8467,7 @@ async def anchor_marks_match_the_engine(b, url):
             tapKey('R');await w(30);tapKey('3');await w(30);tapKey('5');await w(30);tapKey('7');await w(60);
             /* anchor the note on step 2 (the third typed note): cursor onto it, tap the pin */
             S.kp.bar=0;S.kp.pos=2;
-            const pin=[...document.querySelectorAll('.kpslim .kpkey')].find(x=>x.querySelector('b')&&x.classList.contains('kppin'));pin.click();await w(80);
+            const pin=[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.classList.contains('kppin'));pin.click();await w(80);
             const O=MINE_W[q].get(),cv=document.querySelector('.kppic');
             o[q+'EvAnch']=O.ev.filter(e=>kpAnch(q,e)).map(e=>e[0]);
             o[q+'PicAnch']=(cv._anch||[]).slice();
@@ -8565,7 +8565,7 @@ async def play_in_colours_length(b, url):
           const B=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t));
           const key=t=>[...document.querySelectorAll('.kpkeys .kpkey')].find(x=>x.querySelector('b')&&x.querySelector('b').textContent.trim()===t);
           const tapKey=t=>{const k=key(t);k.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));k.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));};
-          const slim=t=>[...document.querySelectorAll('.kpslim .kpkey, .kpliv')].find(x=>x.textContent.includes(t));
+          const slim=t=>[...document.querySelectorAll('.kpkeys .kpkey, .kpliv')].find(x=>x.textContent.includes(t));
           for(const q of ['drums','bass','keys','lead','hstr'])try{applyCard(deal(q)[0])}catch(e){};stop();
           S.scale='aeolian';applyScale();/* a major chord whose scale 4 is a plain 4th (over some, the scale's 4 is a #11 that does not rub) */const maj=CH.findIndex((c,i)=>{if(i===14||c.t[1]!==4||c.t[2]!==7)return false;try{return bassOff('4',i)===5}catch(e){return false}});S.slots=[0,maj,0,maj];S.chordRate=1;
           const realStep=mineLiveStep;

@@ -13199,11 +13199,11 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 .minepage .kpkeys.nnfirst .kpkey.here small, .minepage .kpkeys.nnfirst .kpkey.here b, .kpslim .kpkey[data-k].here b, .kpslim .kpkey[data-k].here small { color: #1c1418 !important; opacity: 1; }
 .minepage .kpkeys.along .kpkey { outline: none; }
 /* the two switches: a small name, what it does now under it */
-.kpslim .kpkey.kpsw { background: var(--quiet); border: 1px solid var(--hair); box-shadow: none; gap: 2px; }
-.kpslim .kpkey.kpsw b { font-size: 11px !important; font-weight: 700; color: var(--dim) !important; letter-spacing: 0; }
-.kpslim .kpkey.kpsw small { font-size: 13px !important; font-weight: 700; color: var(--ink, #f3e6d0) !important; opacity: 1; }
-.kpslim .kpkey.kpsw.ct small { color: var(--gold) !important; }
-.kpslim .kpkey.kpsw.ct { border-color: var(--gold); }
+.kpkeys.nnfirst .kpkey.kpsw { background: var(--quiet); border: 1px solid var(--hair); box-shadow: none; gap: 2px; }
+.kpkeys.nnfirst .kpkey.kpsw b { font-size: 11px !important; font-weight: 700; color: var(--dim) !important; letter-spacing: 0; }
+.kpkeys.nnfirst .kpkey.kpsw small { font-size: 13px !important; font-weight: 700; color: var(--ink, #f3e6d0) !important; opacity: 1; }
+.kpkeys.nnfirst .kpkey.kpsw.ct small { color: var(--gold) !important; }
+.kpkeys.nnfirst .kpkey.kpsw.ct { border-color: var(--gold); }
 .kpslim.many .kpkey.kpsw b { white-space: normal; line-height: 1; }
 .kpslim.many .kpkey.kpsw small { font-size: 12px !important; }
 /* the legend: three little notes */
@@ -13234,7 +13234,7 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 .minepage .kpchord .kpkey { --lane: #a297e0; background: var(--panel); border-color: var(--line, #4a3540); }
 .minepage .kpchord .kpkey b { color: var(--ink, #f3e6d0); }
 .minepage .kpdrum .kpkey.loud { background: color-mix(in srgb, var(--lane) 38%, var(--panel)); border-color: var(--lane); }
-.kpslim .kpkey.kppin, .kperase, .kpkeys .kpkey { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.kpkeys.nnfirst .kpkey.kppin, .kperase, .kpkeys .kpkey { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #walk[data-mine] #wtools #wmtools { font-size: 13px !important; font-weight: 700; }
 
 /* KIT SOUND, one drum at a time (v2.177): six pads, then that drum's knobs, big */
@@ -13300,14 +13300,14 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 /* CREAM = this note stays (v2.183): the keys while the anchor is held, the notes in the picture, the legend */
 .minepage .kpkeys.nnfirst .kpkey.stay, .kpslim .kpkey[data-k].stay { --c: #f3e6d0 !important; }
 .kplegend .stay i { background: #f3e6d0; border-color: #f3e6d0; }
-.kpslim .kpkey.kppin.kpshift.ct { background: #f3e6d0; border-color: #f3e6d0; }
-.kpslim .kpkey.kppin.kpshift.ct b, .kpslim .kpkey.kppin.kpshift.ct small { color: #241a1e !important; }
+.kpkeys.nnfirst .kpkey.kppin.kpshift.ct { background: #f3e6d0; border-color: #f3e6d0; }
+.kpkeys.nnfirst .kpkey.kppin.kpshift.ct b, .kpkeys.nnfirst .kpkey.kppin.kpshift.ct small { color: #241a1e !important; }
 /* the way back stands fourth: ◂ KNOBS in the editor, ◂ CARDS on the tweak page */
 #walk[data-mine] #wtools #wmtools { order: 1; }
 #walk[data-mine] #wtools #wedit { order: 2; }
 #walk[data-mine] #wnext { order: 3; }
-.kpslim .kpkey.kppin.cream:not(.kpshift) { border-color: #f3e6d0; }
-.kpslim .kpkey.kppin.cream:not(.kpshift) small { color: #f3e6d0 !important; }
+.kpkeys.nnfirst .kpkey.kppin.cream:not(.kpshift) { border-color: #f3e6d0; }
+.kpkeys.nnfirst .kpkey.kppin.cream:not(.kpshift) small { color: #f3e6d0 !important; }
 
 /* PATTERN B, in sight all the time (v2.184): the tab says it, the pages that are the whole song's are dim, the talk makes room for the cards */
 #walk.patb #wsteps .wstep:first-child, #walk.patb #wsteps .wstep:nth-child(9) { opacity: .3; }
@@ -13337,3 +13337,14 @@ header #modes #mAB button.nob { opacity: .6; font-size: var(--t-m); }
 /* a tile with settings of its own: gold letters on the gold EDIT TILE button could not be read */
 #blkPanel .bshead button.gold.has { color: #1d1216; }
 header #bSet .bskey { display: inline-block; white-space: nowrap; }
+
+/* the third row of note keys (2026-12-25): the same keys, and THIS NOTE in the same size with its words the right way round */
+.minepage .kpkeys.nnfirst .kpkey.kpsw { flex-direction: column; gap: 3px; background: var(--quiet); border: 1px solid var(--hair); box-shadow: none; padding: 0; }
+.minepage .kpkeys.nnfirst .kpkey.kpsw b { font-size: 11px !important; opacity: 1; }
+.minepage .kpkeys.nnfirst .kpkey.kpsw small { font-size: 14px !important; }
+.minepage .kpkeys.nnfirst .kpkey.kpsw.ct { border-color: var(--gold); }
+.minepage .kpkeys.nnfirst .kpkey.kppin.cream:not(.kpshift) { border-color: #f3e6d0; }
+.minepage .kpkeys.nnfirst .kpkey.kppin.kpshift.ct { background: #f3e6d0; border-color: #f3e6d0; }
+@media (max-height: 700px) {
+  #sheet .box.kptools .kptgrid button { min-height: 46px; }
+}

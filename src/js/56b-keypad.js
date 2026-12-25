@@ -1591,8 +1591,11 @@ function keypadWrite(b, p, O, W) {
     return k;
   };
   mainIdx.forEach(i => keys.append(mkKey(i, false)));
-  const slimRow = el('div', 'kpslim');
-  (bass ? [0, 9, 10] : [8, 9, 11]).forEach(i => slimRow.append(mkKey(i, true)));
+  /* 2026-12-25 (Wim: "why are 3 note buttons smaller than the rest?"): the notes outside R to R↑ are a third row of the same keys, with THIS NOTE as its fourth.
+     What you set once or on one note (ALL NOTES, CREEP, RUN-UP) lives under TOOLS. Only a very short phone keeps this row there */
+  const KP_SMALL = window.innerHeight < 620,
+    slimRow = KP_SMALL ? el('div', 'kpkeys nnfirst') : keys;
+  (bass ? [0, 9, 10] : [8, 9, 11]).forEach(i => slimRow.append(mkKey(i, false)));
   {
     /* THE PIN — the editor's one pin (Wim, 2026-12-14): an anchored note
        holds its home pitch while the chords move. Tap with a note under
@@ -1603,7 +1606,7 @@ function keypadWrite(b, p, O, W) {
       /* STAYS / RIDES per note (the hook): in a STAYS pattern this key lets one note ride (⇅); in a RIDES pattern it
          makes one note stay (the old pin). Bass and strings keep the stay-one-note key. */
       rideKey = lead && !!O.auto,
-      pinBtn = el('button', 'kpkey slim kpstack kpsw kppin');
+      pinBtn = el('button', 'kpkey kpsw kppin');
     const liveNow = kpTime(p);
     /* pattern editor review fix 2: one symbol per pattern (⇅ in a STAYS pattern, ⚓ in a RIDES one — the
        symbol is what the note becomes) and ONE word, OTHER WAY; the readout says what it does. While
@@ -1613,8 +1616,8 @@ function keypadWrite(b, p, O, W) {
     paintPin = () => {
       const here = at(abs()),
         other = K.arm || (here && (rideKey ? isRide(here) : isAnch(here)));
-      pinBtn.firstChild.textContent = liveNow ? (hstr ? '⚓ HOLD' : 'HOLD') : hstr ? 'NOTE' : K.arm || !here ? 'NEXT NOTE' : 'THIS NOTE';
-      pinBtn.lastChild.textContent = liveNow || other ? (rideKey ? 'RIDES' : hstr ? 'STAYS' : '⚓ STAYS') : O.auto ? 'STAYS' : 'RIDES';
+      pinBtn.firstChild.textContent = liveNow ? 'HOLD' : K.arm || !here ? 'NEXT NOTE' : 'THIS NOTE';
+      pinBtn.lastChild.textContent = liveNow || other ? (rideKey ? 'RIDES' : '⚓ STAYS') : O.auto ? 'STAYS' : 'RIDES';
       pinBtn.classList.toggle('ct', !!(K.shift || (!liveNow && other)));
       pinBtn.classList.toggle('cream', !!other && !rideKey); /* STAYS is cream wherever it is said */
     };
@@ -1661,55 +1664,49 @@ function keypadWrite(b, p, O, W) {
       redraw();
     });
     slimRow.append(pinBtn);
-    /* STAYS / RIDES on the keypad itself: the whole pattern, one tap. Pattern editor review fix 3: this ALL key
-       (and the tweak page's chip) is where the switch lives — for the strings too now; their slim row's 'many'
-       grid is built for seven keys, so ALL takes the seventh seat and TOOLS loses its copy. Fix 6: on a small
-       phone the RIDES state shortens to the symbol alone, so nothing is cut at the edge. */
-    const allBtn = el('button', 'kpkey slim kpall kpstack' + (O.auto ? ' ct' : ''));
-    allBtn.classList.add('kpsw');
-    allBtn.append(el('b', '', hstr ? 'ALL' : 'ALL NOTES'), el('small', '', O.auto ? 'STAYS' : 'RIDES'));
-    allBtn.addEventListener('click', () => {
-      snap();
-      O.auto = O.auto ? 0 : 1;
-      re();
-      toast(
-        O.auto
-          ? 'STAYS — your notes keep their pitch while the chords move; only a note that would clash is nudged.'
-          : '⇅ RIDES — every note moves with the chord.'
-      );
-      redraw();
-    });
-    slimRow.append(allBtn);
   }
-  if (hstr) {
-    /* v1.880 CREEP / RUN-UP — articulation marks on the note under the cursor (strings only):
-       CREEP lifts the note's own last stretch a half step and comes home; RUN-UP climbs four
-       half steps into the note, counted back from the pitch it lands on. They ride at ev[3]
-       as flag letters ('c' / 'u'), like the hook's flags. No numbers anywhere: the mark is
-       the whole setting. */
-    const mkTog = (lab, flag, onMsg, offMsg) => {
+  /* ---- set once, or on the one note you tapped: under TOOLS ---- */
+  const allBtn = () => {
+      const b = btn('ALL NOTES: ' + (O.auto ? 'STAY' : 'RIDE'), () => {
+        snap();
+        O.auto = O.auto ? 0 : 1;
+        re();
+        kpBack(p);
+        toast(
+          O.auto
+            ? 'ALL NOTES STAY: they keep their pitch while the chords move; only a note that would clash is nudged.'
+            : 'ALL NOTES RIDE: every note moves with the chord.'
+        );
+      });
+      b.classList.add('kpall');
+      return b;
+    },
+    /* v1.880 CREEP / RUN-UP: articulation marks on the note under the cursor (strings only). CREEP lifts the note's own last stretch a half step and comes
+       home; RUN-UP climbs four half steps into the note. Flag letters at ev[3] ('c' / 'u'), like the hook's */
+    mkTog = (lab, flag, onMsg, offMsg) => {
       const here = at(abs()),
         on = here && typeof here[3] === 'string' && here[3].includes(flag),
-        b = el('button', 'kpkey slim kpstack kpsw' + (on ? ' ct' : ''));
-      b.append(el('b', '', lab), el('small', '', on ? 'ON' : 'OFF'));
-      b.addEventListener('click', () => {
-        const e = at(abs());
-        if (!e) return toast('Put the cursor on a note first — the mark sits on a note.');
-        snap();
-        const f = typeof e[3] === 'string' ? e[3] : '';
-        e[3] = f.includes(flag) ? f.replace(flag, '') : f + flag;
-        if (!e[3]) delete e[3];
-        re();
-        toast(e[3] && e[3].includes(flag) ? onMsg : offMsg);
-        redraw();
-      });
+        b = btn(lab + (on ? ': ON' : ''), () => {
+          const e = at(abs());
+          if (!e) return toast('Put the cursor on a note first: the mark sits on a note.');
+          snap();
+          const f = typeof e[3] === 'string' ? e[3] : '';
+          e[3] = f.includes(flag) ? f.replace(flag, '') : f + flag;
+          if (!e[3]) delete e[3];
+          re();
+          kpBack(p);
+          toast(e[3] && e[3].includes(flag) ? onMsg : offMsg);
+        });
+      if (on) b.classList.add('gold');
       return b;
-    };
-    slimRow.append(
-      mkTog('CREEP', 'c', 'CREEP on — the note’s last stretch lifts a half step, then comes home.', 'Creep off.'),
-      mkTog('RUN-UP', 'u', 'RUN-UP on — four half steps climb into this note.', 'Run-up off.')
-    );
-  }
+    },
+    marks = () =>
+      hstr
+        ? [
+            mkTog('CREEP', 'c', 'CREEP on: the note’s last stretch lifts a half step, then comes home.', 'Creep off.'),
+            mkTog('RUN-UP', 'u', 'RUN-UP on: four half steps climb into this note.', 'Run-up off.')
+          ]
+        : [];
   paintKeys();
   KP_PAINT = () => {
     if (!document.body.contains(pic)) return;
@@ -2108,10 +2105,11 @@ function keypadWrite(b, p, O, W) {
       K,
       [
         ['BAR ' + (K.bar + 1), [...jobs.children, dice, mirror, flip, ...kpBarBtns(p, K, A)]],
-        ['THE NOTES', [accent, btn('TAP IT IN', tapSheet), btn('BORROW', borrowSheet)]],
+        ['THE NOTES', [accent, ...marks(), btn('TAP IT IN', tapSheet), btn('BORROW', borrowSheet)]],
         [
           'THE WHOLE PATTERN',
           [
+            allBtn(),
             btn('MOOD', moodSheet),
             magicBtn,
             btn('GHOSTS' + (S.ghOn === false ? ' OFF' : ''), ghostSheet),
@@ -2218,8 +2216,6 @@ function keypadWrite(b, p, O, W) {
     acts.append(way('IN TIME', false), way('STEP', true), ...(step ? [stepLen] : []), er);
   }
   /* ---- assemble ---- */
-  /* v1.927 UI pass: a crowded slim row (strings: seven keys of ~43px) stacks name over label in smaller type, nothing cut */
-  slimRow.classList.toggle('many', slimRow.children.length > 5);
   /* UI audit Phase 4: the key shapes' legend — colour is never the only carrier */
   const kpleg = el('div', 'kplegend');
   kpleg.style.setProperty('--c', COL[p]);
@@ -2230,8 +2226,7 @@ function keypadWrite(b, p, O, W) {
      On a short phone (<=700px) the slim row and its legend move under TOOLS:
      they are per-note tools, and the keys need the room (see toolsSheet). */
   const navRow = kpNavRow(p, O, K, W, read, ch => (ch ? redraw() : kpLight()), null, kpLiveRef);
-  const KP_SMALL = window.innerHeight < 620; /* was <= 700: since the writers' one top row (2026-12-23) a 640 px phone has the room, the note picture had taken it */
-  b.append(pic, navRow, keys, ...(KP_SMALL ? [] : [kpleg, slimRow]), acts);
+  b.append(pic, navRow, keys, ...(KP_SMALL ? [] : [kpleg]), acts);
   kpGrowPic(pic, () => drawPic()); /* the picture takes the page's free height (2026-12-20) */
   requestAnimationFrame(drawPic);
   kpHint(p); /* v1.843 Sgt. Groove says once what →, ⚓ and POP NOTE do */
