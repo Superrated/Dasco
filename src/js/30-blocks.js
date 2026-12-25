@@ -49,7 +49,7 @@ const BLOCKS = [
   },
   {
     id: 'grvB',
-    name: 'BIG VERSE', /* 2026-12-25 (Wim): it was VERSE B, but both verses play PATTERN B. Not VERSE 2: some songs open with this one */
+    name: 'VERSE', /* 2026-12-25: it was VERSE B; its tile says BIG or LIGHT VERSE by what it plays (verseName, 34-songstrip.js) */
     parts: CORE,
     groove: 'B',
     sweep: [1, 1],
@@ -318,6 +318,7 @@ function stringsGestureCap(P) {
   }
 }
 /* a tile that plays pattern B is planned with B's loop in place (49l-loop-b.js) */
+let PKVERSE_OLD = false;
 function blockPlan(k, v) {
   return loopWith(pbTileOf(BLOCKS[k].id, blkSet(BLOCKS[k].id)), () => blockPlanIn(k, v));
 }
@@ -536,6 +537,9 @@ function coherencePass(P, k) {
        whole block to groove B (repeat variation 0.99: a section sharing nothing with itself).
        Verse B ceiling: strings sit out the first half, so HOOK is where the band steps forward.
        Identity: groove B answers in the second half only; the first half stays the section you know. */
+    /* 2026-12-25 (measured on 66 songs with a singer): in nine of the eleven packs the VERSE had as many notes as the PEAK and more than the HOOK (records: about 0.7 of the peak).
+       Outside the live-band packs, where Wim chose the guitar in ("guitar stays"), the guitar waits for the second half of the VERSE */
+    if (!PKVERSE_OLD && id === 'grvA' && i < 4 && S.pack && !['philly', 'rink'].includes(S.pack) && b.parts.includes('keys')) b.parts = b.parts.filter(p => p !== 'chank');
     if (id === 'grvB') {
       /* v1.751 a strings state the pack layer set is claimed (Plateau's VERSE B strings
          were erased here on every plan); the ceiling below still applies to the rest */

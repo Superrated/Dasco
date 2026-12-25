@@ -396,7 +396,7 @@ const PACKS = [
     brk: 'tomBreak',
     form: 'club',
     blk: {
-      intro: { parts: ['drums', 'perc', 'bass', 'chank'], sweep: [0.6, 0.85] },
+      intro: { parts: ['drums', 'perc', 'bass'], sweep: [0.6, 0.85] }, /* 2026-12-25 one part at a time: the guitar comes with the drop (with it the intro was fuller than what followed) */
       ride: { parts: ['drums', 'perc', 'keys'], sweep: [0.7, 1] },
       grvA: { parts: ['drums', 'perc', 'bass', 'keys'] },
       grvB: { parts: ['drums', 'perc', 'bass', 'keys', 'chank'] },

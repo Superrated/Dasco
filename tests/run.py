@@ -3765,6 +3765,25 @@ async def showtime_moves_and_wild(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def packs_refined_after_measuring(b, url):
+    """2026-12-25 (Wim: "asses the song packs and refine them", "go ahead with your proposed changes"): after a BREAK the band stays (no strip before the last PEAK in that HOOK); outside the live-band
+    packs the guitar waits for the second half of the VERSE; SUNSET walks up to its drop; a verse tile's name follows what it plays"""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={bad:[]};ensureAudio();
+      for(const pk of PACKS){revDeal(6121,pk);setPack(pk.id,true);S.form='radio';S.mode='track';S.auto=true;const F=songOrder(),N=runNames(songRuns());
+        F.forEach((k,i)=>{S.songPos=i;S._tilePos=i;const P=blockPlan(k);S._tilePos=null;
+          if(k===2){const g=P.map(b=>b.parts.includes('chank'));if(!['philly','rink'].includes(pk.id)&&g.slice(0,4).some(x=>x))o.bad.push(pk.id+' guitar in the first half of the verse')}
+          if(k===4&&F[i-1]===5&&F[i+1]===6&&lastPeakNext())o.bad.push(pk.id+' strips the band right after the break')});
+        S.songPos=0;if(pk.id==='philly')o.philly=N;if(pk.id==='garage')o.garage=N;if(pk.id==='sunset'){o.sunset=F.map(k=>BLOCKS[k].id);o.sn=N}
+        if(N.some(n=>/VERSE B/.test(n)))o.bad.push(pk.id+' VERSE B')}
+      S.songPos=0;S.selAt=0;enterTrack();stop();await w(150);o.low=[...document.querySelectorAll('#track *')].filter(x=>x.offsetParent&&x.getBoundingClientRect().bottom>641).length;return o}""")
+    check(not r['bad'], f"the packs' rules: {r['bad']}")
+    check(r['sunset'][:4] == ['intro', 'ride', 'grvA', 'peak'] and len(r['sunset']) == 11 and 'GUITAR IN' not in r['sn'], f"SUNSET's walk to the drop: {r['sunset']} {r['sn']}")
+    check('LIGHT VERSE' in r['garage'] and 'BIG VERSE' not in r['garage'], f"names by what they play: {r['garage']} {r['philly']}")
+    check(r['low'] == 0, 'the song page fits')
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def song_contrast(b, url):
     """CONTRAST IN A SONG (roadmap phase 1, 30c-contrast.js): the verse is stamped a little smaller, only the LAST peak is big and the ones before
     it are held back, a tile you set yourself wins, and at a phrase end in a song one owner plays: the drummer under a fill or the band hit."""

@@ -130,12 +130,13 @@ function packParts(k) {
    at about a third of the song; the BREAK and the long PEAK still come after it */
 const MAP_CODE = { I: 0, R: 1, G: 8, A: 2, B: 3, H: 4, K: 5, P: 6, O: 7 },
   _poCache = {};
+let PKORD_OLD = false;
 function packOrder(pk, form) {
   pk = pk === undefined ? curPack() : pk;
   form = form || formOf();
   const base = SONG_FORMS[form];
   if (!pk || !pk.map) return base;
-  const key = pk.id + '|' + form;
+  const key = pk.id + '|' + form + (PKORD_OLD ? '|o' : '');
   if (_poCache[key]) return _poCache[key];
   /* STAGE 0 R5 (pack fences, 2026-12-22): the map's hard rule starts here — a step written
      in a pack's map may not be fitted away. Lowercase segments used to carry min 0, so the
@@ -190,15 +191,27 @@ function packOrder(pk, form) {
     const p = out.indexOf(6);
     if (p > 0) {
       const moved = [];
-      for (let i = p - 1; i > 0; i--) if (out[i] === 1 || out[i] === 2) moved.unshift(...out.splice(i, 1));
+      /* a pack that saves its hook for the drop (no HOOK before the first PEAK: SUNSET) keeps its walk up to it: all of it moved behind the PEAK, the drop came
+         after 8 bars and then 40 bars of one verse */
+      const keepUp = !PKORD_OLD && !out.slice(0, p).includes(4) && !out.slice(0, p).includes(3);
+      let left = keepUp ? 2 : 0;
+      for (let i = p - 1; i > (keepUp ? left : 0); i--) if (out[i] === 1 || out[i] === 2) moved.unshift(...out.splice(i, 1));
       const q = out.indexOf(6);
       /* v1.430 the RIDE (drums, percussion and bass alone) straight after the first PEAK sounded like a mistake: it comes back as VERSE B.
          STAGE 0 R5: only where VERSE B is in the pack's map — the conversion may not introduce a block type the map doesn't have. */
       const hasB = pk.map.split(' ').some(x => x[0].toUpperCase() === 'B');
       out.splice(q + 1, 0, ...moved.map(k => (k === 1 && hasB ? 3 : k)));
+      out._keepUp = keepUp;
     }
   }
-  return (_poCache[key] = peakCap(breakRuns(quickStart(out, form), form, pk), pk));
+  const done = peakCap(breakRuns(quickStart(out, form), form, pk), pk);
+  /* the walk up to a saved drop goes up: the RIDE before the VERSE, never after it */
+  if (out._keepUp) {
+    const a = done.indexOf(2),
+      r = done.indexOf(1);
+    if (a > 0 && r > a && r < done.indexOf(6)) [done[a], done[r]] = [1, 2];
+  }
+  return (_poCache[key] = done);
 }
 /* v1.731 PEAK CAP (measured 11 packs x 3 seeds, CLASSIC): map fitting inflated PEAK to 8-9 of 21 blocks
    (paris, sunset), so the peak stopped being a peak and sunset peaked at block 3. No pack now peaks
@@ -791,10 +804,14 @@ const packVamp = () => {
   const pk = curPack();
   return !!(pk && S.packMoves !== false && PACK_VAMP[pk.id]);
 };
+/* 2026-12-25 (the packs measured with a singer in them): the strip before the last PEAK also hit a HOOK that came straight after the BREAK (Philly, Roller): the band was back for
+   one to three bars and gone again for four, so 16 bars in a row sounded like a break. After a BREAK the band stays; the pack's normal build leads into the PEAK */
+let PKRET_OLD = false;
 function lastPeakNext() {
   if (!S.auto) return false;
   const F = songOrder(),
     i = (S.songPos + 1) % F.length;
+  if (!PKRET_OLD && S.songPos > 0 && F[S.songPos - 1] === 5) return false;
   let j = i;
   while (F[j] === 6) j++;
   return F[i] === 6 && F[S.songPos] !== 6 && !F.slice(j).includes(6);

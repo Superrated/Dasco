@@ -29,7 +29,27 @@ function songRuns() {
 }
 /* a tile is named after what happens there: the part that comes in, or the role the block has in the song */
 const RUN_IN = { bass: 'BASS IN', drums: 'BEAT IN', chank: 'GUITAR IN', keys: 'CHORDS IN', perc: 'PERC IN' };
+/* the two verses by what they play (2026-12-25): fuller than the other one = BIG VERSE, thinner = LIGHT VERSE, the same = VERSE */
+function verseName() {
+  const n = k => {
+      const keep = S._tilePos;
+      try {
+        S._tilePos = -1; /* the pack's own plan, no tile's settings */
+        return blockPlan(k).reduce((a, b) => a + ['bass', 'keys', 'chank'].filter(p => b.parts.includes(p) && !(p === 'bass' && b.bassOut)).length, 0);
+      } catch (e) {
+        return 0;
+      } finally {
+        S._tilePos = keep;
+      }
+    },
+    d = n(3) - n(2);
+  return d > 1 ? 'BIG VERSE' : d < -1 ? 'LIGHT VERSE' : 'VERSE';
+}
 function runNames(runs) {
+  const V3 = runs.some(r => r.k === 3) ? verseName() : 'VERSE',
+    /* what verse B really plays: SUNSET's tile said GUITAR IN while its plan leaves the guitar out */
+    P3 = runs.some(r => r.k === 3) ? new Set(blockPlan(3).flatMap(b => b.parts)) : null,
+    partsOf = k => packParts(k).filter(p => k !== 3 || P3.has(p));
   return runs.map((r, j) => {
     const k = r.k;
     if (k === 0) return 'INTRO';
@@ -38,13 +58,13 @@ function runNames(runs) {
     if (k === 4) return 'HOOK';
     if (k === 7) return 'OUTRO';
     const prev = j ? runs[j - 1].k : null,
-      pp = prev == null ? [] : packParts(prev),
-      np = packParts(k),
+      pp = prev == null ? [] : partsOf(prev),
+      np = partsOf(k),
       add = ['bass', 'drums', 'chank', 'keys', 'perc'].filter(q => np.includes(q) && !pp.includes(q));
     if (k === 3 && packVamp()) return 'NEW CHORDS';
-    if ((k === 2 || k === 3) && (prev === 5 || !add.length)) return k === 3 ? 'BIG VERSE' : 'VERSE';
+    if ((k === 2 || k === 3) && (prev === 5 || !add.length)) return k === 3 ? V3 : 'VERSE';
     if (add.length) return RUN_IN[add[0]];
-    return np.length < pp.length ? 'WIND DOWN' : k === 3 ? 'BIG VERSE' : 'VERSE';
+    return np.length < pp.length ? 'WIND DOWN' : k === 3 ? V3 : 'VERSE';
   });
 }
 /* v1.723 the tile's 8 bars as a skyline: one column per bar, height = how much of the band
@@ -174,7 +194,7 @@ function songShape() {
     peak = avg('peak'),
     brk = avg('break');
   let say = 'Good shape: the break dips, each hook lifts, the peak is biggest.'; /* v1.818 plain words */
-  if (verseB != null && hook != null && verseB > hook + 0.15) say = 'Check the shape: the big verse is fuller than the hook.';
+  if (verseB != null && hook != null && verseB > hook + 0.15) say = 'Check the shape: a verse is fuller than the hook.';
   else if (peak != null && hook != null && peak < hook) say = 'Check the shape: the peak is not the biggest part.';
   else if (brk != null && hook != null && brk > hook - 1) say = 'Check the shape: the break hardly dips.';
   box.dataset.say = say;

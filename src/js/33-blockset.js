@@ -616,7 +616,7 @@ function tileMoves(pos) {
     add(
       'run',
       run === 'add'
-        ? 'This time: the big verse and strings'
+        ? 'This time: the other verse and strings'
         : k === 4 || k === 6
           ? 'This time: hook rests 4 bars, strings play'
           : 'This time: percussion rests, groove switches halfway'
@@ -737,7 +737,7 @@ function blkPanel() {
   /* v1.723 the song's shape, real plan heights in section colours (was a rainbow bar) */
   const shape = songShape();
   const bSay =
-    'The verse one notch up: extra moves' +
+    'What this verse does differently: extra moves' +
     ((S.bPartMode || 'ALL') === 'ALL'
       ? ', in every part.'
       : '; only ' +
@@ -750,7 +750,7 @@ function blkPanel() {
     head,
     bsfaces,
     /* v1.818 the B controls only under a VERSE B tile: they change nothing anywhere else */
-    ...(k === 3 ? [el('p', 'browlab', 'BIG VERSE'), brow, el('p', 'bsay', bSay)] : [])
+    ...(k === 3 ? [brow, el('p', 'bsay', bSay)] : [])
   );
   songTilesTick();
 }

@@ -13348,3 +13348,10 @@ header #bSet .bskey { display: inline-block; white-space: nowrap; }
 @media (max-height: 700px) {
   #sheet .box.kptools .kptgrid button { min-height: 46px; }
 }
+/* a verse tile on a short phone: its row of MOVES squeezed the song tiles until their words were cut */
+#blkPanel .bshead b { min-width: 0; }
+@media (max-height: 700px) {
+  #blkPanel .bsay { display: none; }
+  #blkPanel:has(.brow) .bsfaces { display: none; }
+  #blkPanel:has(.brow) .bshead > b { font-size: 17px; line-height: 1.05; }
+}
