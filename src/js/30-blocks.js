@@ -37,7 +37,7 @@ const BLOCKS = [
   },
   {
     id: 'grvA',
-    name: 'VERSE A',
+    name: 'VERSE',
     parts: CORE,
     groove: 'A',
     sweep: [1, 1],
@@ -49,7 +49,7 @@ const BLOCKS = [
   },
   {
     id: 'grvB',
-    name: 'VERSE B',
+    name: 'BIG VERSE', /* 2026-12-25 (Wim): it was VERSE B, but both verses play PATTERN B. Not VERSE 2: some songs open with this one */
     parts: CORE,
     groove: 'B',
     sweep: [1, 1],

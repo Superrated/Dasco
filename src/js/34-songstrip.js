@@ -42,9 +42,9 @@ function runNames(runs) {
       np = packParts(k),
       add = ['bass', 'drums', 'chank', 'keys', 'perc'].filter(q => np.includes(q) && !pp.includes(q));
     if (k === 3 && packVamp()) return 'NEW CHORDS';
-    if ((k === 2 || k === 3) && (prev === 5 || !add.length)) return k === 3 ? 'VERSE B' : 'VERSE';
+    if ((k === 2 || k === 3) && (prev === 5 || !add.length)) return k === 3 ? 'BIG VERSE' : 'VERSE';
     if (add.length) return RUN_IN[add[0]];
-    return np.length < pp.length ? 'WIND DOWN' : k === 3 ? 'VERSE B' : 'VERSE';
+    return np.length < pp.length ? 'WIND DOWN' : k === 3 ? 'BIG VERSE' : 'VERSE';
   });
 }
 /* v1.723 the tile's 8 bars as a skyline: one column per bar, height = how much of the band
@@ -174,7 +174,7 @@ function songShape() {
     peak = avg('peak'),
     brk = avg('break');
   let say = 'Good shape: the break dips, each hook lifts, the peak is biggest.'; /* v1.818 plain words */
-  if (verseB != null && hook != null && verseB > hook + 0.15) say = 'Check the shape: verse B is fuller than the hook.';
+  if (verseB != null && hook != null && verseB > hook + 0.15) say = 'Check the shape: the big verse is fuller than the hook.';
   else if (peak != null && hook != null && peak < hook) say = 'Check the shape: the peak is not the biggest part.';
   else if (brk != null && hook != null && brk > hook - 1) say = 'Check the shape: the break hardly dips.';
   box.dataset.say = say;

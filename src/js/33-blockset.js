@@ -616,7 +616,7 @@ function tileMoves(pos) {
     add(
       'run',
       run === 'add'
-        ? 'This time: VERSE B and strings'
+        ? 'This time: the big verse and strings'
         : k === 4 || k === 6
           ? 'This time: hook rests 4 bars, strings play'
           : 'This time: percussion rests, groove switches halfway'
@@ -676,7 +676,7 @@ function blkPanel() {
   head.append(el('b', '', S.selName || B.name), lp, ed);
   const brow = el('div', 'bshead brow');
   brow.append(
-    btn('B LIFT ' + Math.round(((S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1) * 100) + '%', () => {
+    btn('MOVES ' + Math.round(((S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1) * 100) + '%', () => {
       songPushHist(); /* UI audit Phase 5: a song edit */
       const steps = [1, 0.75, 0.5, 0.25, 0],
         cur = (S.bAB === 'A' ? S.bLiftSaved : S.bLift) ?? 1,
@@ -689,10 +689,10 @@ function blkPanel() {
     }),
     btn(
       {
-        ALL: 'B CHANGES: ALL PARTS',
-        DRUMS: 'B CHANGES: ONLY DRUMS',
-        BASS: 'B CHANGES: ONLY BASS',
-        CHORDS: 'B CHANGES: ONLY CHORDS'
+        ALL: 'IN: ALL PARTS',
+        DRUMS: 'IN: ONLY DRUMS',
+        BASS: 'IN: ONLY BASS',
+        CHORDS: 'IN: ONLY CHORDS'
       }[S.bPartMode || 'ALL'],
       () => {
         songPushHist(); /* UI audit Phase 5: a song edit */
@@ -713,7 +713,7 @@ function blkPanel() {
         blkPanel();
       }
     ),
-    btn('HEAR: ' + (S.bAB || 'B'), () => {
+    btn('MOVES: ' + ((S.bAB || 'B') === 'B' ? 'ON' : 'OFF'), () => {
       if ((S.bAB || 'B') === 'B') {
         S.bLiftSaved = S.bLift ?? 1;
         S.bLift = 0;
@@ -726,7 +726,7 @@ function blkPanel() {
       saveSoon();
       blkPanel();
     }),
-    btn('🎲 ROLL B', () => {
+    btn('🎲 OTHER MOVES', () => {
       S.bSeed = (S.bSeed || 0) + 1;
       refreshB();
       saveSoon();
@@ -736,20 +736,20 @@ function blkPanel() {
   /* v1.723 the song's shape, real plan heights in section colours (was a rainbow bar) */
   const shape = songShape();
   const bSay =
-    'The verse one notch up. LIFT is how many extra moves happen' +
+    'The verse one notch up: extra moves' +
     ((S.bPartMode || 'ALL') === 'ALL'
       ? ', in every part.'
       : '; only ' +
         { DRUMS: 'drums and perc', BASS: 'the bass', CHORDS: 'chords and guitar' }[S.bPartMode] +
-        ' change, the rest plays A.') +
-    ((S.bAB || 'B') === 'A' ? ' You are hearing A (no lift).' : '');
+        ' get them.') +
+    ((S.bAB || 'B') === 'A' ? ' They are off now.' : '');
   box.append(
     shape,
     el('p', 'laddersay', shape.dataset.say || ''),
     head,
     bsfaces,
     /* v1.818 the B controls only under a VERSE B tile: they change nothing anywhere else */
-    ...(k === 3 ? [el('p', 'browlab', 'VERSE B'), brow, el('p', 'bsay', bSay)] : [])
+    ...(k === 3 ? [el('p', 'browlab', 'BIG VERSE'), brow, el('p', 'bsay', bSay)] : [])
   );
   songTilesTick();
 }
@@ -1454,7 +1454,7 @@ function tileEditor(box) {
       const F = songOrder(),
         strip = el('div', 'bsrepstrip');
       F.forEach((q, i) => {
-        const c = el('i', q === k ? 'here' : '', BLOCKS[q].name[0]);
+        const c = el('i', q === k ? 'here' : '', (q === 3 ? 'V' : BLOCKS[q].name[0]));
         c.title = BLOCKS[q].name;
         c.style.background = BLK_HUE[BLOCKS[q].id] || '#8d8791';
         if (i === pos) c.classList.add('sel');
