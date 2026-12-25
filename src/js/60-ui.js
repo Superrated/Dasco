@@ -103,6 +103,8 @@ function saveSoon() {
     () =>
       idleRun(() => {
         clockCalm(1);
+        /* A in A's place while this is written: an app closed with pattern B open came back with the two exchanged */
+        const unc = vlCanon();
         try {
           const o = {
             lpf: S.lpf,
@@ -178,6 +180,8 @@ function saveSoon() {
           localStorage.setItem('discodasco1', JSON.stringify(o));
         } catch (e) {
           quiet(e);
+        } finally {
+          vlUncanon(unc);
         }
       }),
     500

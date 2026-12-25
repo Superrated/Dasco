@@ -4588,6 +4588,37 @@ async def pattern_b_has_its_own_vocals(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def pattern_b_has_its_own_chords(b, url):
+    """2026-12-25 (Wim: "Make the b chords exactly like a"): the CHORDS page in B is A's page; a card there gives B its own progression and A keeps its own; in the song every B tile plays B's from its
+    first beat; SAME AS A, UNDO, a save, REMOVE and closing the app with B open keep the two apart"""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={},$=s=>document.querySelector(s),sl=()=>S.slots.join();ensureAudio();revDeal(6121,PACK_BY['philly']);setPack('philly',true);stop();
+      S.slots=[0,3,0,3];S.half=null;S.split=0;S.slotBass=[null,null,null,null];S.chordRate=1;S.mode='walk';goStep(WALK.indexOf('keys'));refresh();pbBirthAny('copy');
+      patGo('B');await w(60);o.b0=[sl(),$('#wvl').hidden];patGo('A');o.one=!(S.patB&&S.patB.ch);patGo('B');
+      let c=null;for(let k=0;k<40&&!c;k++)c=deal('keys').find(x=>x.f&&x.f.chords&&x.f.chords.join()!=='0,3,0,3'&&!x.f.half);pushHist('keys');applyCard(c);stop();refreshWalk();await w(60);o.b1=[sl()===c.f.chords.join(),!$('#wvl').hidden];const own=sl();
+      patGo('A');await w(40);o.a1=[sl(),chOwn(),$('#wvl').hidden];patGo('B');o.b2=sl()===own;
+      /* closed with pattern B open, and opened again */
+      saveSoon();await w(1600);const L=JSON.parse(localStorage.getItem('discodasco1'));o.closed=[L.slots.join(),L.patB&&L.patB.ch&&L.patB.ch.slots.join()===own];o.still=sl()===own;
+      /* SAME AS A and its UNDO */
+      $('#wvl button').click();await w(60);o.same=[sl(),$('#wvl').hidden];undoPart('keys');refreshWalk();o.sameU=sl()===own;patGo('A');
+      /* the song: which chord sounds on every bar */
+      enterTrack();stop();const F=songOrder(),v=F.findIndex(k=>pbVerse(BLOCKS[k].id)),seen={A:new Set(),B:new Set()};o.play=[];const sc=schedStep;let bad=0,n=0;
+      schedStep=t=>{const r=sc(t);if(S.playing&&S.curBar&&S.curBar.i<7&&!S.curBar.brg){n++}return r};const MT0=MT;MT=(p,t,m,l,q)=>{if(S.curBar&&p==='bass'&&S.curBar.i<7){const P=barPat(S.curBar);seen[P].add(S.slots.join());}return MT0(p,t,m,l,q)};
+      songJump(v);for(let k=0;k<80&&!seen.B.size;k++)await w(100);stop();await w(400);songJump(1);for(let k=0;k<80&&!seen.A.size;k++)await w(100);stop();schedStep=sc;MT=MT0;await w(300);o.song=[[...seen.B].join('|')===own,[...seen.A].join('|')];o.after=[sl(),chSlot()];
+      /* a save, and REMOVE with UNDO */
+      const s=JSON.parse(JSON.stringify(snapshot()));o.snap=[s.slots.join(),s.patB.ch.slots.join()===own];newLoop();o.gone=chOwn();grooveApply({s,name:'x'});o.open=[sl(),S.patB.ch.slots.join()===own];patGo('B');const s2=JSON.parse(JSON.stringify(snapshot()));o.snapB=[s2.slots.join(),s2.patB.ch.slots.join()===own,sl()===own];patGo('A');
+      enterTrack();stop();pbUndoable(pbOff);o.off=[sl(),chOwn()];songUndo();o.undo=[sl(),chOwn()];pbSameAll();o.all=[sl(),chOwn()];songUndo();o.allU=chOwn();return o}''')
+    A = '0,3,0,3'
+    check(r['b0'] == [A, True] and r['one'], f"B opens with A's chords, untouched they stay one: {r['b0']} {r['one']}")
+    check(r['b1'] == [True, True] and r['a1'] == [A, True, True] and r['b2'], f"a card in B is B's progression: {r['b1']} {r['a1']} {r['b2']}")
+    check(r['closed'] == [A, True] and r['still'], f"closed with B open: {r['closed']} {r['still']}")
+    check(r['same'] == [A, True] and r['sameU'], f"SAME AS A and UNDO: {r['same']} {r['sameU']}")
+    check(r['song'] == [True, A] and r['after'] == [A, 'A'], f"the song plays each pattern's chords: {r['song']} {r['after']}")
+    check(r['snap'] == [A, True] and not r['gone'] and r['open'] == [A, True] and r['snapB'] == [A, True, True], f"saved: {r['snap']} {r['gone']} {r['open']} {r['snapB']}")
+    check(r['off'] == [A, False] and r['undo'] == [A, True] and r['all'] == [A, False] and r['allU'], f"REMOVE, all the same, UNDO: {r['off']} {r['undo']} {r['all']} {r['allU']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def pattern_b_has_its_own_loop(b, url):
     """2026-12-25 (Wim: "make pattern b a full pattern like pattern a"): another recording picked in B is B's own (knobs, length, ON/OFF, what it replaces), A keeps its loop; the song plays each
     where its pattern plays, a save, a reload and UNDO keep both, SAME AS A puts B's away in MY LOOPS; B follows A's loop until it has one"""

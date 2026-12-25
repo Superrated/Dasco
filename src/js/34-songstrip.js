@@ -61,7 +61,7 @@ function runNames(runs) {
       pp = prev == null ? [] : partsOf(prev),
       np = partsOf(k),
       add = ['bass', 'drums', 'chank', 'keys', 'perc'].filter(q => np.includes(q) && !pp.includes(q));
-    if (k === 3 && packVamp()) return 'NEW CHORDS';
+    if (k === 3 && packVamp() && !(S.patB && S.patB.ch)) return 'NEW CHORDS';
     if ((k === 2 || k === 3) && (prev === 5 || !add.length)) return k === 3 ? V3 : 'VERSE';
     if (add.length) return RUN_IN[add[0]];
     return np.length < pp.length ? 'WIND DOWN' : k === 3 ? V3 : 'VERSE';

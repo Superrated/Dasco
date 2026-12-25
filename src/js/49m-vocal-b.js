@@ -34,7 +34,7 @@ function voxWith(pat, fn) {
   }
 }
 /* the loop's and the vocals' pattern at once: planning a tile, what a tile says */
-const patWith = (pat, fn) => voxWith(pat, () => loopWith(pat, fn));
+const patWith = (pat, fn) => chWith(pat, () => voxWith(pat, () => loopWith(pat, fn)));
 const barPat = b => (b && b.vPat ? 'B' : 'A');
 /* are B's vocals different from A's? the same recording with the same settings and places is the same */
 function voxDiffer() {

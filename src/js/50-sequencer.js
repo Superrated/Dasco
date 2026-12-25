@@ -502,7 +502,8 @@ function barStart(t, x) {
     /* v1.460 Wim: a change in the middle of a block made the progression feel off. The VERSE B chords are decided at the start of a block
        only, and then hold for the whole block (the progression always finishes its cycle) */
     const v = S.pbar === 0 || S.mode !== 'track' ? (b.vb ? (b.brg ? brgSlots() : vbPair()) : null) : VB;
-    if (String(v) !== String(VB)) {
+    const chNew = chStep(b); /* pattern B's own chords start with its block */
+    if (chNew || String(v) !== String(VB)) {
       VB = v;
       setCi(x);
     }
@@ -990,6 +991,7 @@ function subChordActive(x) {
   _subChVal = slotIx(x.bar, 0) === 3;
   return _subChVal;
 }
+let CH_PEEK = false;
 function setCi(x) {
   if (VB && (S.mode !== 'track' || !S.plan || !S.playing)) VB = null;
   x.ci = slotAt(x.bar);
@@ -999,8 +1001,20 @@ function setCi(x) {
     const cb = S.curBar;
     if (x.track && cb && cb.i === 7) {
       const nk = peekNext();
+      /* into or out of pattern B's own chords: the last bar leans into the chord that comes */
+      if (!VB && chOwn() && !CH_PEEK) {
+        const np = chNextPat();
+        if (np !== chSlot()) {
+          CH_PEEK = true;
+          try {
+            x.nci = chWith(np, () => slotRaw(x.bar + 1));
+          } finally {
+            CH_PEEK = false;
+          }
+        }
+      }
       if (VB && nk !== S.blk) x.nci = slotRaw(x.bar + 1);
-      else if (!VB && nk === 3 && nk !== S.blk && packVamp()) x.nci = vbPair()[(x.bar + 1) % 2];
+      else if (!VB && nk === 3 && nk !== S.blk && packVamp() && !(S.patB && S.patB.ch)) x.nci = vbPair()[(x.bar + 1) % 2];
     }
   } catch (e) {
     quiet(e);
@@ -1308,6 +1322,7 @@ function schedStepPlan(t) {
       quiet(e);
     }
   }
+  if (track) chStep(S.curBar);
   const x = { t, d, track, s: S.vstep % 64, bs: S.vstep % 16, bar: Math.floor(S.vstep / 16) };
   if (x.bs % 4 === 0) driftStep(t); /* v1.425 the filter drift, one step a beat */
   lfoStep(t, x); /* v1.972 FILTER LFO (46j-lfo.js): a ramp a 16th, only for parts that have it on */
@@ -1319,8 +1334,6 @@ function schedStepPlan(t) {
   HPASSCTX = { v: S.vstep, t, d }; /* SIMPLIFICATION STEP 3: the hook resolution pass (50h-hookpass.js), armed and cleared with the keys pass's context */
   /* v1.750 an export remembers the chord that sounds at every bar line, so the MIDI gets a chord guide track
      and the info file can name the progression per section (the notes are frozen here, key lifts included) */
-  if (MREC && x.bs === 0)
-    (MREC.chords = MREC.chords || []).push([t, x.ci, chordNotes(x.ci, 48, true), chordName(x.ci)]);
   try {
     if (x.s % 4 === 0) hookMeter(); /* v1.514 PERF: the hook lift only needs a few samples a bar, not every 16th */
   } catch (e) {
@@ -1345,6 +1358,9 @@ function schedStepPlan(t) {
   /* STAGE 1: with the bar settled (barStart has run on bar lines and set S.curBar), exchange
      the pair's layers for this step when the bar carries the B pair (50p-vlayer.js) — before
      playLanes and the part loop post the step's notes; undone in schedStep's finally */
+  /* after barStart: the first bar of a block with other chords (BRIDGE, NEW CHORDS, pattern B) was written down with the old one */
+  if (MREC && x.bs === 0)
+    (MREC.chords = MREC.chords || []).push([t, x.ci, chordNotes(x.ci, 48, true), chordName(x.ci)]);
   if (typeof vlStepBegin === 'function') vlStepBegin();
   playLanes(x.s);
   smpStep(x);

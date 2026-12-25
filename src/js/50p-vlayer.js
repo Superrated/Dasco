@@ -204,6 +204,7 @@ function pbSnap() {
 }
 function pbRestore(o) {
   if (PB_CTX === 'B') pbEnter('A');
+  chToA();
   slotGo('A');
   voxHome();
   VOX_O = o.vo || null;
@@ -310,6 +311,8 @@ function pbHist() {
   PB_HIST = now;
 }
 function pbResetCtx() {
+  CH_A = null;
+  CH_STEP = false;
   voxHome();
   PB_HIST = null;
   PB_HAND_A = PB_HAND_B = null;
@@ -349,6 +352,7 @@ function pbEnter(f) {
     pbHands('A');
   }
   pbHist();
+  chPages(PB_CTX);
   voxTo(PB_CTX);
   slotGo(PB_CTX); /* v2.099 the sample loop's card goes along */
   vlKnobsInvalidate();
@@ -400,12 +404,17 @@ function vlKnobsInvalidate() {
    the pages are in. Returns the parts it swapped; vlUncanon puts the context back. */
 function vlCanon() {
   const sw = [];
+  if (CH_A && PB_CTX === 'B') {
+    chToA();
+    sw.ch = 1;
+  }
   PB_PARTS.forEach(p => {
     if (PB_LIVE[p] === 'B' && vlSwap(p)) sw.push(p);
   });
   return sw;
 }
 function vlUncanon(sw) {
+  if (sw.ch) chToB();
   (sw || []).forEach(p => vlSwap(p));
 }
 /* save-form copy-on-write: on the snapshot object, a B payload still byte-identical to
@@ -467,6 +476,7 @@ function vlStepBegin() {
   }
 }
 function vlStepEnd() {
+  chStepEnd();
   if (VOX_SW) {
     VOX_SW = false;
     voxX();
@@ -1296,6 +1306,7 @@ function pbSame(p) {
   const L = p === 'lead' && PB_LIVE.hstr === 'B' && JSON.stringify(pbPayA('hstr').pl.spec) === JSON.stringify(pbPayB('hstr').pl.spec) ? ['lead', 'hstr'] : [p];
   S.hist[p][S.hist[p].length - 1]._all = Object.fromEntries(L.map(q => [q, pbDeep(vlGrab(q))])); /* UNDO brings all of it back, not only what a card changes */
   L.forEach(q => vlPut(q, pbDeep(pbPayA(q))));
+  if (p === 'keys' && CH_A) chSet(JSON.parse(JSON.stringify(CH_A))); /* the progression belongs to the chords */
   pbSameHeard(p);
   toastAct(WLABEL[p] + ': the same as in pattern A.', 'UNDO', () => {
     if (PB_CTX !== 'B') return;
@@ -1322,6 +1333,7 @@ function pbSameAll() {
   pbUndoable(() => {
     PB_PARTS.forEach(p => (S.players[p].vLayer = pbDeep(vlGrab(p))));
     VL_PAIR.forEach(p => vlSetBState(p, 'mine'));
+    delete S.patB.ch;
     voxHome();
     loopClear();
     PB_HAND_B = null;
@@ -1347,6 +1359,8 @@ function pbSameAll() {
 function vlBDiverged(p) {
   if (!pbPayload(p)) return false;
   const s = o => JSON.stringify(o, (k, v) => (k[0] === '_' || k === 'pend' ? undefined : v)); /* _pv and friends are drawing caches, pend is worked out from the band as it stands */
+  if (p === 'keys' && CH_A && !chSame(CH_A, chGrab())) return true;
+  if (p === 'keys' && !CH_A && S.patB && S.patB.ch) return true;
   return s(pbPayB(p)) !== s(pbPayA(p));
 }
 /* do the strings go on following the MAIN hook under the verse hook? (EDIT TILE on a verse) */

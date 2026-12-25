@@ -381,7 +381,7 @@ function snapshot() {
   const out = JSON.parse(JSON.stringify(o));
   /* A/B PATTERNS: a B payload still identical to A's is written as 'ref' (copy-on-write) */
   if (typeof pbRefCanon === 'function') pbRefCanon(out);
-  if (unc.length) vlUncanon(unc); /* the clone is taken: the pages get their pattern back */
+  if (unc.length || unc.ch) vlUncanon(unc); /* the clone is taken: the pages get their pattern back */
   return out;
 }
 /* v0.198: names must not silently overwrite. If the name is taken: REPLACE it or KEEP BOTH (saved as "name 2") */

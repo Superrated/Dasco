@@ -847,7 +847,7 @@ function packPlan(P, k, v) {
   if (!pk) return;
   /* v1.431 a move switched off on this tile (TILE PACK MOVES in 33-blockset.js) */
   const on = id => S._tileBare || tileOn(k, id);
-  if (k === 3 && packVamp())
+  if (k === 3 && packVamp() && !(CH_A || (S.patB && S.patB.ch && pbTileOf(BLOCKS[k].id, blkSet(BLOCKS[k].id)) === 'B'))) /* your own chords for pattern B win over the pack's */
     P.forEach(b => {
       b.vb = 1;
       b.smp = false;
