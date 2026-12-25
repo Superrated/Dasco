@@ -182,6 +182,7 @@ function setSheet() {
         S.engSet = true;
         S.lite = t === 'LIGHT';
         S.light = false;
+        if (CAL.busy) CAL.pick = { engSet: true, lite: S.lite, light: false }; /* chosen while the phone test runs: it stays chosen */
         saveSoon();
         if (was !== t && ctx) resetAudio(true);
       },

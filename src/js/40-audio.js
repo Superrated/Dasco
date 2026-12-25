@@ -1749,6 +1749,12 @@ function setSpace() {
 
 /* RESET AUDIO: close the audio engine and start a fresh one (fixes stutter after the phone hiccups) */
 function resetAudio(keep, hush) {
+  /* a render (the phone test, an export) has the sound engine in its hands: closing it there broke both. A tap that needs a fresh
+     engine ends the phone test instead, and the engine comes back fresh after it anyway */
+  if (OFFCTX && ctx === OFFCTX) {
+    if (typeof CAL !== 'undefined' && CAL.busy) CAL.quit = true;
+    return;
+  }
   const was = S.playing;
   if (was) stop();
   try {

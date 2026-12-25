@@ -30,6 +30,7 @@ async function phoneTest(o) {
   if (CAL.busy || OFFBUSY || typeof OfflineAudioContext === 'undefined') return null;
   CAL.busy = true;
   CAL.quit = false;
+  CAL.pick = null;
   let away = false; /* the screen went off or another app came in front, even for a moment: these times mean nothing */
   const gone = () => (away = away || document.hidden);
   document.addEventListener('visibilitychange', gone);
@@ -95,7 +96,7 @@ async function phoneTest(o) {
         S.walk.step = step0;
       }
       PL.forEach((p, i) => (S.players[p].mute = mutes[i]));
-      Object.assign(S, keep);
+      Object.assign(S, keep, CAL.pick);
       if (res) {
         ENG_AUTO = res.eng;
         CAL_RES = { ...res, v: VERSION };

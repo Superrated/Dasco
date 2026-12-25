@@ -378,6 +378,7 @@ function snapshot() {
   );
   o.key = (S.key - (S.keyLift || 0) + 12) % 12;
   o.chordsSet = chordsPicked();
+  o.knV = 2; /* what is on screen is always in today's knob values. Without the stamp knobV2 took every new groove for an old one and pulled its AIR down on opening */
   const out = JSON.parse(JSON.stringify(o));
   /* A/B PATTERNS: a B payload still identical to A's is written as 'ref' (copy-on-write) */
   if (typeof pbRefCanon === 'function') pbRefCanon(out);

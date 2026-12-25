@@ -3801,6 +3801,23 @@ async def long_songs_keep_their_story(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def bug_check_air_and_phone_test(b, url):
+    """2026-12-25 (Wim: "do a general bug check"), found by tools/crash-hunt: AIR in the mix came back lower when a groove was opened again (its knob stamp was missing); an engine
+    picked while the phone test runs closed the sound engine under it: now it ends the test and the pick stays"""
+    pg = await page(b, url)
+    r = await pg.evaluate("""async()=>{const o={},w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();revDeal(6121,PACK_BY.philly);S.mst={air:0.66};delete S.knV;
+      const s=snapshot();o.stamp=s.knV;grooveApply({s,name:'x'});o.air=S.mst.air;
+      const old=JSON.parse(JSON.stringify(s));delete old.knV;grooveApply({s:old,name:'y'});o.oldAir=S.mst.air;
+      S.engSet=true;S.lite=false;const p=phoneTest();for(let k=0;k<200&&!(OFFCTX&&ctx===OFFCTX);k++)await w(10);o.busy=!!OFFCTX;
+      S.lite=true;CAL.pick={engSet:true,lite:true,light:false};let bad=0;const c0=OFFCTX;resetAudio(true);o.same=ctx===c0;o.quit=CAL.quit;o.res=await p;o.lite=S.lite;await w(300);
+      o.live=ctx&&!(ctx instanceof OfflineAudioContext)&&ctx.state!=='closed';o.free=!CAL.busy&&!OFFCTX;return o}""")
+    check(r['stamp'] == 2 and r['air'] == 0.66, f"AIR comes back as it was: {r}")
+    check(r['oldAir'] != 0.66, f"a groove from before the new scale is still mapped once: {r}")
+    check(r['busy'] and r['same'] and r['quit'] and r['res'] is None, f"a tap during the phone test ends the test, not the engine: {r}")
+    check(r['lite'] and r['live'] and r['free'], f"the pick stays and the sound engine is alive: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def song_contrast(b, url):
     """CONTRAST IN A SONG (roadmap phase 1, 30c-contrast.js): the verse is stamped a little smaller, only the LAST peak is big and the ones before
     it are held back, a tile you set yourself wins, and at a phrase end in a song one owner plays: the drummer under a fill or the band hit."""

@@ -23,10 +23,18 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 SETUP = """(seed)=>{let s=seed*7919%2147483647||1;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;
   window.__err=[];const q=window.quiet;window.quiet=e=>{window.__err.push(['caught',String(e&&e.stack||e).slice(0,400)]);q(e)};}"""
 
-START = """async(kind)=>{ensureAudio();const w=ms=>new Promise(r=>setTimeout(r,ms));
+START = """async(kind)=>{await DATA_READY;ensureAudio();const w=ms=>new Promise(r=>setTimeout(r,ms));
   if(kind==='blank')return 'blank';
   for(const p of ['drums','bass','keys','chank','perc','lead','hstr'])if(Math.random()<0.85)applyCard(dealPass(p)[Math.floor(Math.random()*4)]||dealPass(p)[0]);
-  const i=Math.floor(Math.random()*WALK.length);goStep(i);await w(60);return 'step '+WALK[i];}"""
+  const i=Math.floor(Math.random()*WALK.length);goStep(i);await w(60);
+  if(kind==='b'||kind==='song'){try{pbBirthAny('derive')}catch(e){window.__err.push(['caught','birth '+e])}
+    if(kind==='song'){{const f=Object.keys(SONG_FORMS);S.form=f[Math.floor(Math.random()*f.length)]};enterTrack()}else patGo('B');await w(150)}
+  return kind+' step '+WALK[i];}"""
+# words that should never reach the screen
+JUNK = """()=>{const o=[];for(const e of document.querySelectorAll('body *')){if(e.children.length||!e.offsetParent||/SCRIPT|STYLE/.test(e.tagName))continue;const t=(e.textContent||'').trim();
+  if(/\\b(undefined|NaN|null)\\b|\\[object|Infinity/.test(t))o.push(t.slice(0,60))}return o.slice(0,3)}"""
+# the app closed and opened again: the groove as it was
+KEEP = """()=>{const o={},u=vlCanon();try{for(const k of SONG_KEYS)if(S[k]!==undefined)o[k]=S[k];const P={};PL.forEach(q=>{const x=S.players[q]||{};P[q]=[x.spec,x.rs,x.dens,!!x.mute,x.pat&&x.pat.length]});delete o.players;return JSON.stringify([o,P])}finally{vlUncanon(u)}}"""
 
 # one tap: choose among the things really on top on screen; returns its label
 TAP = """(r)=>{const vis=e=>{const b=e.getBoundingClientRect();if(b.width<4||b.height<4)return null;const x=b.x+b.width/2,y=b.y+b.height/2;
@@ -45,7 +53,7 @@ STATE = """()=>({err:window.__err.splice(0),scroll:document.scrollingElement.scr
 
 async def run(browser, url, seed, out):
     rnd = random.Random(seed)
-    ctx = await browser.new_context(viewport={'width': 390, 'height': 844})
+    ctx = await browser.new_context(viewport={'width': int(os.environ.get('VW', 390)), 'height': int(os.environ.get('VH', 844))})
     await ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(url[:url.rfind('/')]) or r.request.url.startswith(('blob:', 'data:')) else r.abort())
     pg = await ctx.new_page()
     trail, found = [], []
@@ -58,7 +66,7 @@ async def run(browser, url, seed, out):
     try:
         await pg.goto(url)
         await pg.evaluate(SETUP, seed)
-        kind = rnd.choice(['blank', 'full', 'full', 'full', 'full'])
+        kind = rnd.choice(['blank', 'full', 'full', 'b', 'b', 'song'])
         trail.append('START ' + await asyncio.wait_for(pg.evaluate(START, kind), 30))
         scrolled = set()
         for i in range(TAPS):
@@ -69,8 +77,20 @@ async def run(browser, url, seed, out):
             SEEN[st['where']] = SEEN.get(st['where'], 0) + 1
             for k, m in st['err']:
                 note(k, m)
+            if i % 6 == 0:
+                for t in await asyncio.wait_for(pg.evaluate(JUNK), 20): note('junk', t)
             if st['scroll'] and st['where'] not in scrolled:
                 scrolled.add(st['where']); note('scroll', st['where'])
+        a = await asyncio.wait_for(pg.evaluate("async()=>{stop();await new Promise(r=>setTimeout(r,2600));return (" + KEEP + ")()}"), 20)
+        n0 = len(found)
+        await pg.reload(); await pg.evaluate('async()=>{await DATA_READY}'); await pg.wait_for_timeout(500)
+        await pg.evaluate('()=>{closeSheet();bringBack()}'); await pg.wait_for_timeout(400)
+        z = await asyncio.wait_for(pg.evaluate(KEEP), 20)
+        A, Z = json.loads(a), json.loads(z)
+        for k in sorted(set(A[0]) | set(Z[0])):
+            if k not in ('blk', 'knV') and A[0].get(k) != Z[0].get(k): note('lost', f'{k}: {json.dumps(A[0].get(k))[:900]} -> {json.dumps(Z[0].get(k))[:900]}')
+        for q in A[1]:
+            if A[1][q] != Z[1].get(q): note('lostpart', f'{q}: {json.dumps(A[1][q])[:130]} -> {json.dumps(Z[1].get(q))[:130]}')
     except asyncio.TimeoutError:
         note('freeze', 'no answer for 20 s')
     except Exception as e:
