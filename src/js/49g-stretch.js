@@ -66,12 +66,13 @@ function smpSSGet(rev, semi) {
   }
   if (!hit) {
     if (SMP.ss.m.size > 10) SMP.ss.m.delete(SMP.ss.m.keys().next().value);
-    const e = {};
+    const e = {},
+      own = SMP; /* with a loop per pattern the other one can be in place when this render lands */
     SMP.ss.m.set(key, e);
     const chans = [src.getChannelData(0), src.numberOfChannels > 1 ? src.getChannelData(1) : src.getChannelData(0)];
     ssRender(chans, src.sampleRate, want / src.duration, [[0, sm]], false)
       .then(b => {
-        if (!SMP || !SMP.ss || SMP.ss.src !== src) return;
+        if (!own.ss || own.ss.src !== src) return;
         e.buf = b;
       })
       .catch(err => {

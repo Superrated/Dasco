@@ -15,6 +15,7 @@ const smpBtn = (t, f, c) => {
   };
 /* write one or more of the loop's settings (S.kn.sample) and hear them */
 function smpKnSet(o) {
+  if (Object.keys(o).some(k => !CARD_KEYS.includes(k))) loopFork();
   S.kn = S.kn || {};
   S.kn.sample = { ...(S.kn.sample || {}), ...o };
   if (ctx) smpApply();
@@ -166,6 +167,7 @@ function smpBasics(p) {
       smpBtn(
         inKey ? 'IN KEY ✓' : 'IN KEY',
         () => {
+          loopFork();
           S.smpKey = !inKey;
           if (S.smpKey) S.smpKeep = true; /* in key needs the stretch: a turntable cannot do both */
           sgtSay(S.smpKey ? 'In key: the loop is tuned to your chords, and PITCH steps to what fits.' : 'The loop plays in its own key.');
@@ -229,6 +231,7 @@ function smpBasics(p) {
     sbtn = smpBtn(
       '',
       () => {
+        loopFork();
         S.smpKeep = !keep;
         /* VINYL SPEED is the bare turntable: IN KEY goes off with it, and comes back with the stretch */
         if (keep) {
@@ -480,8 +483,12 @@ const CARD_KEYS = ['filter', 'res', 'ftype', 'phaser', 'phSlow', 'vinyl', 'pump'
   slotNow = () => S.smpSlot || 'A';
 /* at every bar: does this bar play the other pattern? */
 function smpView2(off) {
+  if (off && LOOP_NOW) {
+    LOOP_NOW = null;
+    if (ctx && loopOwn()) smpApply();
+  }
   const b = S.mode === 'track' && S.curBar,
-    want = !off && b && S.smpOther && (b.vPat ? 'B' : 'A') !== slotNow() ? S.smpOther : null;
+    want = !off && b && !S.loopOwn && S.smpOther && (b.vPat ? 'B' : 'A') !== slotNow() ? S.smpOther : null;
   if ((SMP_VIEW && SMP_VIEW.of) === want) return;
   if (want) {
     const k = { ...((S.kn && S.kn.sample) || {}) };
@@ -496,6 +503,16 @@ function smpView2(off) {
 function slotGo(to) {
   if (slotNow() === to) return;
   SMP_HIST = [];
+  if (loopOwn()) {
+    loopX();
+    S.smpOther = loopMeta(LOOP_O);
+    S.smpView = SMP ? 'play' : null;
+    S._swLab = null;
+    S.smpNow = true;
+    if (ctx) smpApply();
+    saveSoon();
+    return;
+  }
   const K = { ...((S.kn && S.kn.sample) || {}) },
     now = { kn: {}, len: S.smpLen || 32, st: S.smpStart || 0 },
     o = S.smpOther || now;

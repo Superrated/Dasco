@@ -181,6 +181,7 @@ const SONG_KEYS = [
   'smpLen',
   'smpStart',
   'smpOther',
+  'loopOwn' /* pattern B has a recording of its own (49l-loop-b.js) */,
   'smpSlot',
   'smpSrc',
   'digVox',

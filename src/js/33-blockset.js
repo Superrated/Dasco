@@ -227,7 +227,7 @@ function blkDefOn(k, p) {
   if ((p === 'lead' || p === 'hstr') && pbVerse(B.id) && pbTileOf(B.id, blkSet(B.id)) === 'B' && pbPayload(p)) return true;
   if (p === 'lead') return mv('hook');
   if (p === 'hstr') return mv('strings');
-  if (p === 'smp') return !!SMP && smpInBlk(k);
+  if (p === 'smp') return loopWith(pbTileOf(B.id, blkSet(B.id)), () => !!SMP && S.smp.on) && smpInBlk(k);
   if (p === 'vox') {
     if (!S.vox.some(q => q.buf)) return false;
     const was = S.mode;

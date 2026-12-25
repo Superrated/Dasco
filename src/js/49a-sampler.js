@@ -260,6 +260,8 @@ const SW_STEPS = [1, 0.35, 0.75, 0.2, 0.9, 0.5, 0.65, 0.3],
   smpSW = () => SMP_SW[Math.min(SMP_SW.length - 1, Math.floor(smpK('sweep', 0) * SMP_SW.length))];
 /* BAND: how much of the band plays with the loop. 0 = the loop alone, up to the whole band on top (the loop then loses its low end so the bass stays clean) */
 function smpApply() {
+  /* the song plays the other pattern's loop right now: its settings, not the screen's */
+  if (loopOwn() && LOOP_NOW && S.mode === 'track' && LOOP_NOW !== slotNow()) return loopWith(LOOP_NOW, smpApply);
   prePlan(); /* v1.205 heavy: plan ahead first */
   try {
     markSwap();
@@ -518,6 +520,7 @@ function sampleIt() {
   };
 }
 function smpSet(L, R, sr, bpm, kroot, keepClean) {
+  if (!LOOP_SW) loopFork(); /* another recording, or another cut of it, picked in pattern B is B's own */
   /* v1.0: loops are mono (your choice): half the storage, and what you hear is exactly what is saved */ if (
     R &&
     R !== L
@@ -868,14 +871,20 @@ function smpUnpack(v, keep) {
 /* v1.210 saving the loop (packing ~60 ms of audio data) waits for an idle moment; several saves in a row become one */
 let smpStoreQ = false;
 function smpStore() {
-  if (!SMP || smpStoreQ) return;
+  if (!loopAny() || smpStoreQ) return;
   smpStoreQ = true;
   idleRun(async () => {
     smpStoreQ = false;
-    if (!SMP) return;
+    if (!loopAny()) return;
     try {
-      const db = await smpDB();
-      db.transaction('smp', 'readwrite').objectStore('smp').put(smpPack(), 'loop');
+      const two = loopOwn() ? loopRecs() : null,
+        v = two ? two.A : smpPack(),
+        db = await smpDB(),
+        st = db.transaction('smp', 'readwrite').objectStore('smp');
+      if (v) st.put(v, 'loop');
+      else st.delete('loop');
+      if (two && two.B) st.put(two.B, 'loopB');
+      else st.delete('loopB');
     } catch (e) {
       quiet(e);
     }
@@ -884,9 +893,9 @@ function smpStore() {
 /* v1.0 NEW GROOVE starts without a sample loop; the old one is kept aside so BRING BACK can return it */
 let SMP_PREV = null;
 async function smpForget(startup) {
-  S.smpOther = null;
-  S.smpSlot = null;
-  SMP_PREV = { buf: SMP, on: S.smp.on, vox: S.vox.map(v => ({ ...v })) };
+  if (loopOwn() && slotNow() === 'B') loopX(); /* the way back starts on A */
+  SMP_PREV = { buf: SMP, lo: loopOwn() ? LOOP_O : null, on: S.smp.on, vox: S.vox.map(v => ({ ...v })) };
+  loopClear();
   SMP = null;
   S.smp.on = false;
   S.smpSolo = false;
@@ -906,6 +915,7 @@ async function smpForget(startup) {
       else os().delete('prev');
     } else os().delete('prev');
     os().delete('loop');
+    os().delete('loopB');
   } catch (e) {
     quiet(e);
   }
@@ -917,7 +927,7 @@ function smpBack(on) {
     P.vox.forEach((v, i) => {
       if (S.vox[i] && v.buf) Object.assign(S.vox[i], { buf: v.buf, bufR: v.bufR, bufT: v.bufT, credit: v.credit });
     });
-  if (!P || !P.buf) {
+  if (!P || (!P.buf && !P.lo)) {
     (async () => {
       try {
         ensureAudio();
@@ -946,6 +956,9 @@ function smpBack(on) {
   }
   SMP = P.buf;
   S.smp.on = P.on;
+  LOOP_O = P.lo || null;
+  S.loopOwn = LOOP_O ? true : null;
+  if (LOOP_O) S.smpSlot = 'A';
   try {
     smpApply();
   } catch (e) {
@@ -961,7 +974,14 @@ async function smpRestore() {
       q.onsuccess = () => res(q.result);
       q.onerror = () => rej(q.error);
     });
-    if (v && ctx && !SMP) smpUnpack(v);
+    if (S.loopOwn && !LOOP_O && !SMP && ctx) {
+      const b = await new Promise(res => {
+        const q = db.transaction('smp').objectStore('smp').get('loopB');
+        q.onsuccess = () => res(q.result);
+        q.onerror = () => res(null);
+      });
+      if (!SMP && S.loopOwn && !LOOP_O) loopFromRecs(v, b);
+    } else if (v && ctx && !SMP) smpUnpack(v);
   } catch (e) {
     quiet(e);
   }

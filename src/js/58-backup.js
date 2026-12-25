@@ -215,6 +215,7 @@ async function backupAll(only) {
       meta.grooves.forEach(x => {
         if (x.au) {
           if (x.au.loop) ids.add(x.au.loop);
+          if (x.au.loopB) ids.add(x.au.loopB);
           (x.au.vox || []).forEach(v => v && ids.add(v));
         }
       });
@@ -1093,7 +1094,7 @@ async function exportPack(taps, t0, len, kind) {
     (score ? ' ' + P + '-leadsheet.musicxml is the hook and bass as a score with the chord symbols (open it in MuseScore, Dorico, Sibelius or Logic).' : '') +
     secList +
     '\n' +
-    (SMP && SMP.credit && !SMP.credit.file ? '\nSample: ' + creditFull(SMP.credit) + '\n' : '');
+    loopCredits().map(c => '\nSample: ' + creditFull(c) + '\n').join('');
   const wavInfo = {};
   taps.forEach(([n], i) => {
     wavInfo[n] = { file: files[i].name, size: files[i].size, crc: files[i].crc };
@@ -1483,7 +1484,7 @@ async function exportFast(kind, clip) {
               ]),
               ['vocals', M.vox],
               ['effects', fxStem()],
-              ...(SMP ? [['loop', M.smpOut]] : [])
+              ...(loopAny() ? [['loop', M.smpOut]] : [])
             ]
       ).filter(x => x[1]);
     const mg = masterGainWant(); /* not M.master.gain.value: the offline engine's ramp has not run yet */
@@ -1649,7 +1650,7 @@ function exportSlow(kind) {
               ]),
               ['vocals', M.vox],
               ['effects', fxStem()],
-              ...(SMP ? [['loop', M.smpOut]] : [])
+              ...(loopAny() ? [['loop', M.smpOut]] : [])
             ]
       ).filter(x => x[1]);
     /* stems are tapped before the master volume: give them the same volume so they don't clip and add up like the mix */ const mg =

@@ -1,6 +1,7 @@
 /* ---------- TWEAK THIS: 8 knobs per part, 4 for the pattern and 4 for the sound ---------- */
 const kn = (p, k, d) => (S.kn && S.kn[p] && S.kn[p][k] != null ? S.kn[p][k] : d);
 const setKn = (p, k, v) => {
+  if (p === 'sample' && !CARD_KEYS.includes(k)) loopFork(); /* pitch, volume, what it replaces: set in pattern B, B's own */
   S.kn = S.kn || {};
   S.kn[p] = S.kn[p] || {};
   S.kn[p][k] = v;

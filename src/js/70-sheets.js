@@ -2756,9 +2756,10 @@ function takeSheet(wav, mid, nNotes) {
           e && e.code === 'declined' ? 'Not saved.' : 'Could not save here. Try the installed app or a normal browser.';
       }
     };
-    const cr = typeof SMP !== 'undefined' && SMP && SMP.credit && !SMP.credit.file && S.smp.on ? SMP.credit : null,
+    const crs = S.smp.on || loopOwn() ? loopCredits() : [],
+      cr = crs[0] || null,
       crp = cr
-        ? el('p', 'kcredit', 'Uses a sample: ' + creditFull(cr) + (cr.radio ? '' : ' Credit the artist when you share it.'))
+        ? el('p', 'kcredit', 'Uses a sample: ' + crs.map(creditFull).join(' · ') + (cr.radio ? '' : ' Credit the artist when you share it.'))
         : null;
     b.append(
       el('h2', '', 'YOUR TAKE'),

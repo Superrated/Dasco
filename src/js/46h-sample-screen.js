@@ -368,6 +368,7 @@ function smpTop(p) {
   };
   const setSt = n => {
     ensureAudio();
+    if ((n > 0) !== !!S.smp.on) loopFork();
     S.smp.on = n > 0;
     S.smpSolo = n === 2;
     if (n && !S.playing) start();
@@ -421,11 +422,7 @@ function smpTop(p) {
   }
   /* v2.097 one way to another loop: a dug record opens its 3 loops (ANOTHER, CRATE, STASH and OTHER SOURCE are there), the rest the start page. ⋯ holds the now-and-then */
   if (smpPg() === 'tweak') return R; /* inside a card: only the card */
-  if (pbCtx() === 'B') {
-    /* the loop itself is the same in A and B: choose another one from pattern A */
-    if (smpPg() === 'basic') R.push(volRow());
-    return R;
-  }
+  /* pattern B has the same row as A (Wim: "why is this button here?"); touching anything on the loop in B makes it B's own (loopFork) */
   R.push(
     rowOf(
       'digrow2 own',
@@ -450,6 +447,21 @@ function smpTop(p) {
                 redo();
               },
               'kset' + (S.smpPage === 'align' ? ' on' : '')
+            )
+          ]
+        : []),
+      ...(pbCtx() === 'B' && loopOwn()
+        ? [
+            act(
+              'SAME AS A',
+              async () => {
+                const keep = SMP && SMP !== LOOP_O.smp;
+                if (keep) await smpKeepAside(); /* B's loop is safe in MY LOOPS */
+                loopJoin();
+                toast('Pattern B plays the same loop as A again.' + (keep && SMP_ASIDE ? ' Its own one is in MY LOOPS.' : ''));
+                redo();
+              },
+              'kset'
             )
           ]
         : []),
@@ -629,6 +641,9 @@ function bringBack() {
     const U = LIB_UNDO;
     LIB_UNDO = null;
     SMP = U.smp;
+    LOOP_O = U.lo || null;
+    S.loopOwn = LOOP_O ? true : null;
+    LOOP_NOW = null;
     S.smp.on = !!U.on && !!SMP;
     U.vox.forEach((v, i) => {
       if (S.vox[i]) Object.assign(S.vox[i], { buf: null, bufR: null, bufT: null, credit: null }, v);

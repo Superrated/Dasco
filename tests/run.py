@@ -4503,6 +4503,58 @@ async def sampler_reads_tempo_and_stays_close(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def the_backdrop_never_goes(b, url):
+    """2026-12-25 (Wim: "sunburst backdrop: why is it there sometimes?"): it is drawn at once and stays, with a sheet open, while the sound engine is busy, after a resize"""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate("""async()=>{ensureAudio();const c=()=>{const v=document.querySelector('#bg'),d=v.getContext('2d').getImageData(0,0,v.width,v.height).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]===255;return n===d.length/4},o=[c()];
+      menuSheet();clockCalm(9);sizeCanvases();o.push(c());return o}""")
+    await pg.set_viewport_size({'width': 390, 'height': 700})
+    r.append(await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),v=document.querySelector('#bg');for(let k=0;k<30&&v.width!==195;k++)await w(50);const d=v.getContext('2d').getImageData(0,0,v.width,v.height).data;return v.width===195&&d[3]===255&&d[d.length-1]===255}"""))
+    check(r == [True, True, True], f"the backdrop is there: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def pattern_b_has_its_own_loop(b, url):
+    """2026-12-25 (Wim: "make pattern b a full pattern like pattern a"): another recording picked in B is B's own (knobs, length, ON/OFF, what it replaces), A keeps its loop; the song plays each
+    where its pattern plays, a save, a reload and UNDO keep both, SAME AS A puts B's away in MY LOOPS; B follows A's loop until it has one"""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={},$=s=>document.querySelector(s);ensureAudio();revDeal(6121,PACK_BY['french']);stop();
+      const sr=ctx.sampleRate,N=Math.round(480/S.bpm*sr),mk=f=>{const L=new Float32Array(N);for(let i=0;i<N;i++)L[i]=.3*Math.sin(6.283*f*i/sr)*Math.exp(-((i/sr)%(60/S.bpm))*4);return L},
+        put=(f,t)=>{const L=mk(f);smpSet(L,L.slice(),sr,S.bpm,null);SMP.bars=2;SMP.title=t;SMP.from='file';S.smp.on=true;S.smpView='play';smpApply()},ti=()=>SMP&&SMP.title;
+      S.mode='walk';goStep(WALK.indexOf('sample'));put(220,'AAA');setKn('sample','filter',.8);smpMixSet('lead');
+      pbBirthAny('copy');patGo('B');await w(100);o.share=[ti(),loopOwn(),!!S.loopOwn];
+      patGo('A');put(330,'AAA2');patGo('B');await w(60);o.follow=ti();
+      const row=()=>[...document.querySelectorAll('.digrow2.own button')].map(x=>x.textContent).join(),rb=row();setKn('sample','level',.4);o.vol=[smpK('level'),LOOP_O.kn.level??.6];drawKnobs('sample');[...document.querySelectorAll('.digrow2.own button')].find(x=>x.textContent==='SAME AS A').click();await w(80);o.one=[loopOwn(),smpK('level',.6)];patGo('A');await w(60);o.btn=row()===rb&&/NEW LOOP/.test(rb);patGo('B');await w(60);[...document.querySelectorAll('.digrow2.own button')].find(x=>/NEW LOOP/.test(x.textContent)).click();await w(80);o.get=[smpView(),loopOwn()];
+      put(660,'BBB');smpMixSet('keys');setKn('sample','filter',.3);setKn('sample','pitch',.75);drawKnobs('sample');refreshWalk();await w(80);o.b=[ti(),smpK('filter'),smpMix(),!![...document.querySelectorAll('#wknobs button')].find(x=>x.textContent==='SAME AS A')];
+      const low=[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().bottom>$('#wnext').getBoundingClientRect().top+1).map(x=>x.textContent);o.low=low;
+      patGo('A');await w(60);o.a=[ti(),smpK('filter'),smpMix(),smpK('pitch',.5),![...document.querySelectorAll('#wknobs button')].find(x=>x.textContent==='SAME AS A')];
+      /* the song */
+      enterTrack();const seen={A:new Set(),B:new Set()},on=smpHit;songOrder().forEach((k,i)=>{S._tilePos=i;const P=blockPlan(k);S._tilePos=null;S.plan=P;S.curBar=P[0];S.mode='track';vlStepBegin();seen[P[0].vPat?'B':'A'].add(ti()+smpMix()+smpK('pitch',.5));vlStepEnd()});
+      o.song=[[...seen.A].join(),[...seen.B].join()];o.after=[ti(),slotNow(),LOOP_SW];S.curBar=null;S.plan=null;
+      /* it really runs: play a verse and a hook, the pieces that sound come from the right recording */
+      const F=songOrder(),v=F.findIndex(k=>pbVerse(BLOCKS[k].id)),h=F.findIndex(k=>BLOCKS[k].id==='hook');o.play=[];
+      for(const at of [v,h]){songJump(at);for(let k=0;k<60&&!(S.playing&&smpCur&&S.songPos===at);k++)await w(100);await w(300);const b=smpCur&&smpCur.src.buffer,B=LOOP_O.smp,of=q=>b&&(b===q.buf||b===q.rev||(q.kp&&(b===q.kp.buf||b===q.kp.rev))||(q.ss&&[...q.ss.m.values()].some(e=>e.buf===b||e.rev===b)));o.play.push([of(SMP)&&'A',of(B)&&'B'].filter(Boolean).join());stop();await w(600)}
+      /* save, load, reload */
+      const wait=async f=>{for(let k=0;k<40&&!(await f());k++)await w(100)};
+      crateSave('two loops');await wait(()=>{const x=crateList().find(x=>x.name==='two loops');return x&&x.au&&x.au.own});const x=crateList().find(x=>x.name==='two loops');o.au=[!!x.au.loop,!!x.au.loopB,x.au.loop!==x.au.loopB];
+      newLoop();await w(200);o.gone=[ti(),loopOwn(),!!S.loopOwn];grooveApply(x);await grooveAudioLoad(x);o.back=[ti(),LOOP_O&&LOOP_O.smp.title,smpK('pitch',.5),smpMix(),LOOP_O.kn.pitch,slotNow()];
+      patGo('B');await w(60);o.backB=[ti(),smpMix(),S.smp.on];patGo('A');smpStoreQ=false;smpStore();await w(1500);SMP=null;LOOP_O=null;await smpRestore();o.reload=[ti(),LOOP_O&&LOOP_O.smp.title];
+      /* UNDO of REMOVE, and SAME AS A */
+      enterTrack();pbUndoable(pbOff);o.off=[ti(),loopOwn(),!!S.loopOwn];songUndo();o.undo=[pbOn(),loopOwn(),LOOP_O&&LOOP_O.smp.title,ti()];
+      cratePut([]);patGo('B','sample');await w(80);o.pre=ti();[...document.querySelectorAll('#wknobs button')].find(x=>x.textContent==='SAME AS A').click();await wait(()=>!S.loopOwn);await w(100);o.join=[ti(),loopOwn(),pbCtx()];o.kept=(await loopAll()).some(q=>/BBB/.test(q.name));
+      return o}''')
+    check(r['share'] == ['AAA', False, False] and r['follow'] == 'AAA2' and r['btn'] and r['get'] == ['get', False] and r['vol'] == [.4, .6] and r['one'] == [False, .6], f"B plays A's loop until it gets its own: {r}")
+    check(r['b'] == ['BBB', .3, 'keys', True] and r['a'] == ['AAA2', .8, 'lead', .5, True], f"each its own recording and knobs: {r['a']} {r['b']}")
+    check(not r['low'], f"B's loop page fits: {r['low']}")
+    check(r['song'] == ['AAA2lead0.5', 'BBBkeys0.75'] and r['after'] == ['AAA2', 'A', False], f"the song: each tile its pattern's loop: {r['song']} {r['after']}")
+    check(r['play'] == ['B', 'A'], f"what sounds in a verse and in a hook: {r['play']}")
+    check(r['au'] == [True, True, True] and r['gone'] == [None, False, False] and r['back'] == ['AAA2', 'BBB', .5, 'lead', .75, 'A'] and r['backB'] == ['BBB', 'keys', True], f"saved and opened again: {r}")
+    check(r['reload'] == ['AAA2', 'BBB'], f"after a reload: {r['reload']}")
+    check(r['off'] == ['AAA2', False, False] and r['undo'] == [True, True, 'BBB', 'AAA2'], f"REMOVE and UNDO: {r['off']} {r['undo']}")
+    check(r['pre'] == 'BBB' and r['join'] == ['AAA2', False, 'B'] and r['kept'], f"SAME AS A: {r['pre']} {r['join']} {r['kept']}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def loop_card_follows_pattern_b(b, url):
     """v2.099 (Wim's phone: DERIVE B FROM A and DEAL NEW B did nothing, "the A hook is silent in the capture"; "that can be done with pattern a and b?"): with a loop that replaces the
     hook both buttons give a B, the loop's settings are untouched by it, SAMPLE IT stays open in B with a card of its own, the hook plays A's card and the verses B's, and it all fits."""
@@ -4519,10 +4571,10 @@ async def loop_card_follows_pattern_b(b, url):
           o.low=[];for(const g of ['basic','tweak','flip']){S.smpPage=g;drawKnobs('sample');await w(40);o.low.push(...[...document.querySelectorAll('#wknobs button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().bottom>nx()+1).map(x=>g+':'+x.textContent))}
           pbEnter('A');o.a=[S.kn.sample.card,smpK('pitch',.5)];const snap=JSON.parse(JSON.stringify(snapshot()));o.saved=[snap.smpOther.kn.card,(snap.smpSlot||'A')];
           S.tileSet={};/* the plan itself: which card each bar of the song plays */
-          enterTrack();S.mode='track';const seen={};songOrder().forEach((k,i)=>{const P=blockPlan(k);const b=P[0];S.curBar=b;smpView2();(seen[b.secId]??=new Set()).add(smpKN().card+(smpK('pitch',.5)===.75?'':'!'))});smpView2(true);
+          enterTrack();S.mode='track';const seen={};songOrder().forEach((k,i)=>{const P=blockPlan(k);const b=P[0];S.curBar=b;vlStepBegin();smpView2();(seen[b.secId]??=new Set()).add(smpKN().card+(smpK('pitch',.5)===(b.vPat?.75:.5)?'':'!'));vlStepEnd()});smpView2(true);
           o.song=Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v].join()]));o.off=smpKN().card;pbOff();o.gone=S.smpOther;return o}''')
         check(r['born'] == [True, True] and r['muted'] == [True, True], f"both buttons give a B with a loop over the hook or a muted one: {r['born']} {r['muted']}")
-        check(r['copy'] == ['B', 'TIDE'] and r['a'] == ['TIDE', .75] and r['saved'] == ['STUCK GROOVE', 'A'], f"B starts as A's card, gets its own, pitch is shared: {r}")
+        check(r['copy'] == ['B', 'TIDE'] and r['a'] == ['TIDE', .5] and r['saved'] == ['STUCK GROOVE', 'A'], f"B starts as A's card, gets its own, pitch too: {r}")
         check(all(v == ('STUCK GROOVE' if k.startswith('grv') else 'TIDE') for k, v in r['song'].items()) and any(k.startswith('grv') for k in r['song']) and r['off'] == 'TIDE', f"the verses play B's card: {r['song']}")
         check(not r['low'] and not r['gone'], f"{h}: fits, B OFF clears it: {r['low']} {r['gone']}")
         check(not pg.errs, f'page errors: {pg.errs[:3]}')

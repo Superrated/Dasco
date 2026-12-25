@@ -906,7 +906,7 @@ async function smpKeepAside() {
     /* saved with a groove? a groove's loop id is the hash of this very pack (grooveAudioSave, 57) */
     if (typeof auHash === 'function' && typeof crateList === 'function') {
       const gid = auHash(pack.L);
-      if (crateList().some(x => x.au && x.au.loop === gid)) return;
+      if (crateList().some(x => x.au && (x.au.loop === gid || x.au.loopB === gid))) return;
     }
     const all = (await loopAll()).filter(v => v.kind !== 'vox'),
       dg = recipe.dig || {};
@@ -947,6 +947,7 @@ async function smpKeepAside() {
 }
 /* put a judged record in the groove: the best cut plays with the band straight away, on the part it suits */
 async function digShow(D, how) {
+  loopFork(); /* dug in pattern B: B's own from here */
   await smpKeepAside(); /* the loop this dig replaces is safe in MY LOOPS first (see above) */
   digStage('FITTING');
   prePlan(); /* v1.205 heavy: plan ahead first */
@@ -975,8 +976,10 @@ async function digShow(D, how) {
     S.smpLen = 32;
     S.smpStart = 0;
     S.smpFix = false;
-    S.smpOther = null;
-    S.smpSlot = null;
+    if (!S.loopOwn) {
+      S.smpOther = null;
+      S.smpSlot = null;
+    }
     if (S.kn && S.kn.sample) S.kn.sample = { ...S.kn.sample, chopN: 'straight', chopTurn: false, card: null, every2: 0, soft: 0, phSlow: 0 };
   }
   S.smpSoloWas = false;

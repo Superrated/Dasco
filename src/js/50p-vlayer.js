@@ -188,19 +188,23 @@ function pbResetPart(p) {
 /* pattern B whole, as data, for the song's UNDO (33-blockset songPushPatB); taken with A live */
 function pbSnap() {
   const sw = vlCanon(),
-    o = { patB: S.patB || null, slots: {}, smp: S.smpOther || null };
+    o = { patB: S.patB || null, slots: {}, smp: S.smpOther || null, own: S.loopOwn || null };
   try {
     PB_PARTS.forEach(p => {
       const P = S.players[p];
       if (P && P.vLayer) o.slots[p] = { v: P.vLayer, st: (P.vMeta && P.vMeta.stB) || null };
     });
-    return JSON.parse(JSON.stringify(o));
+    const r = JSON.parse(JSON.stringify(o));
+    if (loopOwn()) Object.defineProperty(r, 'lo', { value: slotNow() === 'B' ? loopGrab() : LOOP_O }); /* the recording itself: never written out */
+    return r;
   } finally {
     vlUncanon(sw);
   }
 }
 function pbRestore(o) {
   if (PB_CTX === 'B') pbEnter('A');
+  slotGo('A');
+  const lo = o.lo || null;
   o = JSON.parse(JSON.stringify(o));
   PB_PARTS.forEach(p => {
     const P = S.players[p],
@@ -216,6 +220,8 @@ function pbRestore(o) {
     }
   });
   if ('smp' in o) S.smpOther = o.smp;
+  LOOP_O = lo;
+  S.loopOwn = lo ? true : null;
   PB_HAND_B = null;
   if (o.patB) S.patB = o.patB;
   else delete S.patB;
@@ -240,7 +246,8 @@ function pbOff() {
   });
   delete S.patB;
   PB_HIST = null;
-  S.smpOther = null;
+  slotGo('A');
+  loopClear();
   S.plan = null;
   try {
     buildBlocks();
@@ -440,6 +447,7 @@ function vlStepBegin() {
   if (!pbOn() || S.mode !== 'track' || !S.plan || !S.plan.length) return;
   const b = S.curBar || S.plan[S.pbar] || S.plan[0];
   if (!b) return;
+  loopStepBegin(b);
   for (const p of PB_PARTS) {
     if (!pbPayload(p)) continue; /* a 'ref' part: B's part is A's — nothing to exchange */
     const wantB = p === 'lead' ? !!b.vLead : p === 'hstr' ? !!b.vAns : !!b.vPat;
@@ -449,6 +457,7 @@ function vlStepBegin() {
   }
 }
 function vlStepEnd() {
+  loopStepEnd();
   if (VL_SW) {
     for (const p of VL_SW) vlSwap(p);
     VL_SW = null;
@@ -1213,10 +1222,16 @@ function pbSheet() {
 }
 /* THE A | B SWITCH (top of every screen): the same page of the other pattern, an open editor included, while it plays. From the song: that pattern's page */
 function patGo(to, part) {
+  if (S.digging || S.smpRec) return toast('One moment: a loop is on its way.');
   if (to === 'B' && !pbOn()) return pbNewSheet(() => patGo('B', part));
   const fromSong = S.mode === 'track';
   if (!fromSong && PB_CTX === to) return;
   let tab = null;
+  if (S.smpPicking) {
+    /* choosing a cut: the one you hear is the one that stays */
+    S.smpPicking = false;
+    S.smpSolo = !!S.smpSoloWas;
+  }
   if (fromSong) songLeave();
   else {
     try {

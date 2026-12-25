@@ -117,6 +117,7 @@ async function auSweep() {
     crateList().forEach(x => {
       if (x.au) {
         if (x.au.loop) used.add(x.au.loop);
+        if (x.au.loopB) used.add(x.au.loopB);
         (x.au.vox || []).forEach(v => v && used.add(v));
       }
     });
@@ -149,7 +150,16 @@ const VOX_PAD_KEYS = q => {
 async function grooveAudioSave(name) {
   try {
     const au = { loop: null, vox: [] };
-    if (SMP) {
+    if (loopOwn()) {
+      /* a loop each for A and B */
+      const two = loopRecs();
+      au.own = 1;
+      au.loop = two.A && (await auPut(two.A));
+      au.loopB = two.B && (await auPut(two.B));
+      /* the same recording twice: one record in the store, so B's settings travel here */
+      au.setB = two.B && { set: two.B.set, on: two.B.on, keep: two.B.keep };
+      au.setA = two.A && { set: two.A.set, on: two.A.on, keep: two.A.keep };
+    } else if (SMP) {
       const rec = smpPack();
       rec.set = smpRecipe();
       rec.on = !!S.smp.on;
@@ -182,7 +192,11 @@ async function grooveAudioSave(name) {
 async function grooveAudioLoad(x) {
   if (!x.au || !ctx) return;
   const au = x.au;
-  if (au.loop) {
+  if (au.own) {
+    const a = au.loop && (await auGet(au.loop)),
+      b = au.loopB && (await auGet(au.loopB));
+    loopFromRecs(a && { ...a, ...au.setA }, b && { ...b, ...au.setB });
+  } else if (au.loop) {
     const rec = await auGet(au.loop);
     if (rec) {
       smpUnpack(rec);
@@ -265,6 +279,9 @@ function grooveApply(x) {
   if (st.bpmSet == null) S.bpmSet = true; /* an older groove's tempo is its own: it loads as a hand-set tempo, never re-dealt */
   /* v1.005: grooves saved before chordsSet existed had their chords picked (a groove is saved from the walk) */ S.chordsSet =
     st.chordsSet !== false;
+  LOOP_O = null; /* this groove's own second loop comes with its audio (grooveAudioLoad) */
+  LOOP_NOW = null;
+  if (st.loopOwn == null) S.loopOwn = null;
   S.loopName = x.name;
   evoMigrate(); /* v1.979 an old DRIFT setting becomes the FILTER LFO lane */
   applyScale();
@@ -286,13 +303,15 @@ let LIB_TUCK = null,
   LIB_UNDO = null;
 /* the working loop in the browser follows what is loaded: stored when there is one, cleared when there is none (else an old loop came back after a reload) */
 async function smpSlotSync() {
-  if (SMP) {
+  if (loopAny()) {
     smpStore();
     return;
   }
   try {
     const db = await smpDB();
-    db.transaction('smp', 'readwrite').objectStore('smp').delete('loop');
+    const st = db.transaction('smp', 'readwrite').objectStore('smp');
+    st.delete('loop');
+    st.delete('loopB');
   } catch (e) {
     quiet(e);
   }
@@ -303,6 +322,7 @@ function grooveTuck() {
     s: snapshot(),
     name: S.loopName,
     smp: SMP,
+    lo: loopOwn() ? LOOP_O : null,
     on: S.smp.on,
     vox: S.vox.map(v => ({ ...v })),
     mode: S.mode,
@@ -319,6 +339,9 @@ function grooveUntuck() {
   if (T.s.dealt == null) delete S.dealt; /* 2026-12-15 as grooveApply: no snapshot in the tucked groove, none stays */
   S.loopName = T.name;
   SMP = T.smp;
+  LOOP_O = T.lo || null;
+  S.loopOwn = LOOP_O ? true : null;
+  LOOP_NOW = null;
   S.smp.on = T.on;
   T.vox.forEach((v, i) => {
     if (S.vox[i]) Object.assign(S.vox[i], v);
@@ -372,7 +395,7 @@ function grooveOpen(x) {
     } catch (e) {
       quiet(e);
     }
-    LIB_UNDO = { smp: T.smp, on: T.on, vox: T.vox };
+    LIB_UNDO = { smp: T.smp, lo: T.lo, on: T.on, vox: T.vox };
   }
   if (S.playing || kitGateArm) stop(); /* a preview still waiting on the kit gate counts as playing here: opening the groove must not let the deferred start fire underneath */
   S.mode = 'walk';
@@ -774,6 +797,7 @@ function grooveQuickSave() {
   SAVE_KEEP = new Set();
   if (before.au) {
     if (before.au.loop) SAVE_KEEP.add(before.au.loop);
+    if (before.au.loopB) SAVE_KEEP.add(before.au.loopB);
     (before.au.vox || []).forEach(v => v && SAVE_KEEP.add(v));
   }
   crateSave(name);

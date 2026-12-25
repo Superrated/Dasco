@@ -333,6 +333,9 @@ const TILE_L = [
   ['vox', 'V']
 ];
 function tileParts(k) {
+  return loopWith(pbTileOf(BLOCKS[k].id, blkSet(BLOCKS[k].id)), () => tilePartsIn(k));
+}
+function tilePartsIn(k) {
   const core = packParts(k);
   let P = null;
   try {
@@ -356,6 +359,9 @@ function tileParts(k) {
 /* the parts of a tile in words: DRUMS · BASS, or ALL BUT HOOK, or FULL BAND */
 const TILE_W = { drums: 'DRUMS', perc: 'PERC', bass: 'BASS', chank: 'GUITAR', keys: 'CHORDS', lead: 'HOOK', hstr: 'ANSWER', smp: 'SAMPLE', vox: 'VOCALS' };
 function tileWho(k, plan) {
+  return loopWith(plan && plan[0] && plan[0].vPat ? 'B' : 'A', () => tileWhoIn(k, plan));
+}
+function tileWhoIn(k, plan) {
   /* with the tile's own plan: what LESS, MORE and PARTS changed shows on the tile */
   const out0 = q => !!(S.players[q] && S.players[q].mute),
     plays = (q, b) =>

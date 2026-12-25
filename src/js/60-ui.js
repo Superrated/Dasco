@@ -388,9 +388,16 @@ function sizeCanvases() {
     }
   });
   const bg = $('#bg');
-  bg.width = Math.round(innerWidth / 2);
-  bg.height = Math.round(innerHeight / 2);
-  bgDrawn = false;
+  /* 2026-12-25 (Wim: "sunburst backdrop: why is it there sometimes?"): every re-measure wiped it, and it was only drawn again once no sheet was open
+     and the sound engine was at rest. Now it is wiped only when the size really changed, and drawn in the same breath */
+  const bw = Math.round(innerWidth / 2),
+    bh = Math.round(innerHeight / 2);
+  if (!bgDrawn || bg.width !== bw || bg.height !== bh) {
+    bg.width = bw;
+    bg.height = bh;
+    bgDrawn = false;
+    drawBg();
+  }
   dirty();
 }
 /* background: a still 70s sunburst, drawn once per resize; only the small mirror ball moves */
@@ -495,7 +502,7 @@ function refreshBlocks() {
   {
     const lb = $('#bLoop');
     if (lb) {
-      lb.hidden = !SMP;
+      lb.hidden = !loopAny();
       lb.innerHTML = 'LOOP<br>' + (S.smpWhole === false ? 'HOOK PARTS' : 'WHOLE SONG');
     }
   }
@@ -661,6 +668,8 @@ function mixDb(p) {
 }
 function mixSet(p, db) {
   if (p === 'smp') {
+    /* the song's loop fader moves both patterns' loops */
+    if (loopOwn()) LOOP_O.kn = { ...LOOP_O.kn, level: clamp((LOOP_O.kn.level ?? 0.6) + 0.6 + db / 30 - smpK('level', 0.6), 0, 1) };
     setKn('sample', 'level', 0.6 + db / 30);
     if (ctx) smpApply();
   } else if (p === 'vox') {
