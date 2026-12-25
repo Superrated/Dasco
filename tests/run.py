@@ -3177,22 +3177,22 @@ async def from_the_song_and_back(b, url):
       /* pattern B, from the board */
       o.deal=vlDealPair({arpTop:false}).ok;S.selAt=at;songTilesBuild();await w(60);S.walk.step=WALK.indexOf('lead');$('#mB').click();await w(150);
       o.b0=[pbCtx(),WALK[S.walk.step],$('#modes .on').textContent];const vox=document.querySelectorAll('.wstep')[WALK.indexOf('vox')];vox.click();await w(60);o.b1=[pbCtx(),WALK[S.walk.step]];
-      nx();await w(80);o.b2=[pbCtx(),WALK[S.walk.step],lab()];mineOpen('hstr');await w(150);o.bw=[$('#modes .on').textContent,$('#wnext').innerText.trim(),$('#wnext').scrollWidth<=$('#wnext').clientWidth+1];nx();await w(200);o.b3=[S.mode,pbCtx(),S.selAt===at,$('#reveal').hidden,!!S.mineMode,$('#modes .on').textContent];
+      goStep(WALK.indexOf('mix'));await w(80);o.b2=[pbCtx(),WALK[S.walk.step],lab()];mineOpen('hstr');await w(150);o.bw=[$('#modes .on').textContent,$('#wnext').innerText.trim(),$('#wnext').scrollWidth<=$('#wnext').clientWidth+1];tab('track');await w(200);o.b3=[S.mode,pbCtx(),S.selAt===at,$('#reveal').hidden,!!S.mineMode,$('#modes .on').textContent];
       /* pattern B from a verse tile's EDIT TILE: that sheet comes back */
-      const v=songRuns().find(q=>['grvA','grvB'].includes(BLOCKS[q.k].id));S.selAt=v.at;S.selBlk=v.k;songTilesBuild();tileSheet('main');await w(120);[...document.querySelectorAll('#tileEd .vlseat')].find(x=>/ANSWER/.test(x.textContent)).click();await w(150);o.t0=[pbCtx(),WALK[S.walk.step],$('#sheet').hidden];nx();await w(200);o.t1=[S.mode,S.selAt===v.at,!$('#sheet').hidden,S.tileTab,!!document.querySelector('#tileEd .vlseat')];closeSheet();
-      /* the loop and the mix are B's too, BACK skips VOCALS */
+      const v=songRuns().find(q=>['grvA','grvB'].includes(BLOCKS[q.k].id));S.selAt=v.at;S.selBlk=v.k;songTilesBuild();tileSheet('main');await w(120);[...document.querySelectorAll('#tileEd .vlseat')].find(x=>/ANSWER/.test(x.textContent)).click();await w(150);o.t0=[pbCtx(),WALK[S.walk.step],$('#sheet').hidden];tab('track');await w(200);o.t1=[S.mode,S.selAt===v.at,!$('#sheet').hidden,S.tileTab,!!document.querySelector('#tileEd .vlseat')];closeSheet();
+      /* the loop and the mix are B's too, BACK goes to its VOCALS */
       songLeave();pbEnter('B');S.mode='walk';goStep(WALK.indexOf('sample'));$('#wback').click();await w(60);o.bk=[pbCtx(),WALK[S.walk.step]];goStep(WALK.indexOf('mix'));await w(60);o.mix=lab();nx();await w(100);o.m2=[S.mode,pbCtx()];
       o.bare=PL.map(p=>{try{return !!preview({p,title:'X',sub:'yours',rs:-1}).childNodes.length}catch(e){return p}}); /* a card without a recipe draws what plays: it threw, and WRITE did not open */
       newLoop();S.mode='walk';goStep(WALK.indexOf('mix'));await w(60);o.anew=lab();return o}""")
     check(r['fresh'] == 'FINISH ▸' and r['finish'] and r['top'] == 0, f"a new groove gets its finish, a first visit starts at the top: {r}")
     check(r['aLab'] == 'DONE · TO SONG ▸' and r['a'] == ['track', True, True], f"pattern A from the song goes back to its tile: {r}")
     check(r['play'] == ['track', True, True, True], f"with the music on the song goes on from that tile: {r['play']}")
-    check(r['deal'] and r['b0'] == ['B', 'lead', 'B'] and r['b1'] == ['B', 'lead'], f"B says so, VOCALS does not throw you out: {r}")
-    check(r['b2'] == ['B', 'hstr', 'DONE · TO SONG ▸'] and r['bw'] == ['B', 'TO SONG ▸', True], f"B ends at the answer, the editor says B: {r}")
+    check(r['deal'] and r['b0'] == ['B', 'lead', 'B'] and r['b1'] == ['B', 'vox'], f"B says so, VOCALS does not throw you out: {r}")
+    check(r['b2'] == ['B', 'mix', 'DONE · TO SONG ▸'] and r['bw'] == ['B', 'NEXT ▸', True], f"B walks the same pages as A and ends TO SONG, the editor says B: {r}")
     check(r['b3'] == ['track', 'A', True, True, False, 'SONG'], f"back in the song, on the tile, on A: {r['b3']}")
     check(r['t0'] == ['B', 'hstr', True] and r['t1'] == ['track', True, True, 'main', True], f"EDIT TILE comes back: {r['t0']} {r['t1']}")
     check(all(x is True for x in r['bare']), f"a card without a recipe still draws: {r['bare']}")
-    check(r['bk'] == ['B', 'hstr'] and r['mix'] == 'DONE · TO SONG ▸' and r['m2'] == ['track', 'A'] and r['anew'] == 'FINISH ▸', f"loop, mix, a new groove: {r}")
+    check(r['bk'] == ['B', 'vox'] and r['mix'] == 'DONE · TO SONG ▸' and r['m2'] == ['track', 'A'] and r['anew'] == 'FINISH ▸', f"loop, mix, a new groove: {r}")
     check(not pg.errs, f"page errors: {pg.errs[:3]}")
 
 
@@ -4551,6 +4551,40 @@ async def same_as_a_per_layer_and_for_all(b, url):
       o.all=[n,own(),pbOn(),S.tileSet['hook#1'].pat];songUndo();o.undo=own();return o}''')
     check(not r['bad'], f"SAME AS A per layer: {r['bad']}")
     check(r['fit'] and r['all'] == [7, 0, True, 'B'] and r['undo'] == 7, f"all of B at once, the tiles stay: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def pattern_b_has_its_own_vocals(b, url):
+    """2026-12-25 (Wim: "make pattern b a full pattern like pattern a"): the VOCALS page is there in B, the same page as A; untouched there is one singer as before; a vocal changed or added in B is
+    B's own and sings on the tiles that play B, A's on the hook and the peak; save, open, UNDO of REMOVE and SAME AS A keep the two apart"""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={},$=s=>document.querySelector(s);ensureAudio();revDeal(6121,PACK_BY['garage']);setPack('garage',true);stop();
+      const mk=f=>{const sr=48000,N=Math.round(sr*1.5),q=ctx.createBuffer(1,N,sr),d=q.getChannelData(0);for(let i=0;i<N;i++)d[i]=.3*Math.sin(6.283*f*i/sr);return q};
+      S.vox[0].buf=mk(220);S.vox[0].name='AAA';S.mode='walk';goStep(WALK.indexOf('vox'));refresh();pbBirthAny('copy');
+      const F=()=>songOrder(),sings=()=>{const m=S.mode;enterTrack();stop();const L={};F().forEach((k,i)=>{S._tilePos=i;const P=blockPlan(k);S._tilePos=null;S.visits={[k]:2};P.forEach(x=>voxWith(barPat(x),()=>voxFires(x).forEach(q=>{(L[BLOCKS[k].id]??=new Set()).add(S.vox[q].name)})))});S.mode='walk';refresh();return Object.fromEntries(Object.entries(L).map(([k,v])=>[k,[...v].join()]))};
+      patGo('B');await w(80);o.page=[pbCtx(),WALK[S.walk.step],document.querySelectorAll('.vprow').length,$('#wvl').hidden,voxDiffer()];patGo('A');o.one=voxOwn();o.s1=sings();
+      patGo('B');goStep(WALK.indexOf('vox'));S.vox[0].buf=mk(330);S.vox[0].name='BBB';refreshWalk();await w(60);const sb=$('#wvl button');o.b=[S.vox[0].name,!$('#wvl').hidden,sb.offsetParent!=null,sb.getBoundingClientRect().right<=360];
+      const low=[...document.querySelectorAll('#walk button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().bottom>641).length;o.low=low;
+      patGo('A');goStep(WALK.indexOf('vox'));await w(50);o.a=[S.vox[0].name,$('#wvl').hidden,voxOwn()];o.s2=sings();o.after=[S.vox[0].name,VOX_SLOT,VOX_SW];enterTrack();stop();const tiles=()=>[...document.querySelectorAll('#blocks .blk')].filter(x=>/HOOK|PEAK|VERSE/.test(x.querySelector('b').textContent)).map(x=>x.querySelector('.blkwho').textContent);songTilesBuild();o.lie=tiles().filter(x=>/ALL BUT.*VOCALS/.test(x));
+      /* played: whose voice starts in a verse and in a hook */
+      const heard=[],pv=playVox;playVox=(i,t)=>{heard.push(S.vox[i].name);return pv(i,t)};const f=F(),v=f.findIndex(k=>BLOCKS[k].id==='grvB'),h=f.findIndex(k=>BLOCKS[k].id==='hook');o.play=[];
+      for(const at of [v,h]){heard.length=0;songJump(at);for(let k=0;k<50&&!heard.length;k++)await w(100);o.play.push(heard[0]);stop();await w(500)}playVox=pv;
+      /* saved, gone, back */
+      crateSave('two singers');const X=()=>crateList().find(x=>x.name==='two singers');for(let k=0;k<40&&!(X()&&X().au);k++)await w(100);o.au=[!!X().au.vox[0],!!(X().au.voxB&&X().au.voxB.v[0])];const x=X();
+      newLoop();await w(150);o.gone=[S.vox.filter(q=>q.buf).length,voxOwn()];grooveApply(x);await grooveAudioLoad(x);o.back=[S.vox[0].name,VOX_O&&VOX_O.vox[0].name];o.s3=sings();
+      enterTrack();pbUndoable(pbOff);o.off=[S.vox[0].name,voxOwn()];songUndo();o.undo=[S.vox[0].name,VOX_O&&VOX_O.vox[0].name];
+      patGo('B','vox');await w(80);$('#wvl button').click();await w(60);o.same=[S.vox[0].name,voxDiffer()];toastDo=$('#toast button');if(toastDo)toastDo.click();await w(60);o.sameU=S.vox[0].name;patGo('A');o.end=[S.vox[0].name,VOX_O&&VOX_O.vox[0].name];
+      patGo('B');goStep(WALK.indexOf('hstr'));$('#wnext').click();await w(50);o.walk=WALK[S.walk.step];return o}''')
+    check(r['page'] == ['B', 'vox', 1, True, False] and not r['one'], f"VOCALS in B is A's page, nothing changed is one singer: {r['page']} {r['one']}")
+    check(not any(k.startswith('grv') for k in r['s1']) and r['s1'].get('hook') == 'AAA', f"one singer sings where it did: {r['s1']}")
+    check(r['b'] == ['BBB', True, True, True] and r['a'] == ['AAA', True, True] and r['low'] == 0, f"B's own vocal, SAME AS A stands by it, A keeps its own: {r['b']} {r['a']} {r['low']}")
+    for s in ('s2', 's3'):
+        check(r[s].get('hook') == 'AAA' and r[s].get('peak') == 'AAA' and r[s].get('grvA') == 'BBB' and r[s].get('grvB') == 'BBB', f"{s}: B sings the verses, A the hook: {r[s]}")
+    check(r['after'] == ['AAA', 'A', False] and r['play'] == ['BBB', 'AAA'], f"played: {r['after']} {r['play']}")
+    check(not r['lie'], f"a tile says ALL BUT VOCALS while somebody sings: {r['lie']}")
+    check(r['au'] == [True, True] and r['gone'] == [0, False] and r['back'] == ['AAA', 'BBB'], f"saved and opened: {r['au']} {r['gone']} {r['back']}")
+    check(r['off'] == ['AAA', False] and r['undo'] == ['AAA', 'BBB'], f"REMOVE and UNDO: {r['off']} {r['undo']}")
+    check(r['same'] == ['AAA', False] and r['sameU'] == 'BBB' and r['end'] == ['AAA', 'BBB'] and r['walk'] == 'vox', f"SAME AS A and its UNDO, NEXT goes to VOCALS: {r['same']} {r['sameU']} {r['end']} {r['walk']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -9437,7 +9471,7 @@ async def abpattern_entry_and_pages(b, url):
     check(r['own'] == [True, True] and r['a1'] == ['A', True, False] and r['b1'], f"B's bass is B's own, A keeps its bass: {r}")
     check(r['undoA'] and r['undoB'], f"UNDO belongs to the pattern: {r['undoA']} {r['undoB']}")
     check(r['ed'] == ['A', 'bass', True] and r['ed2'] == ['B', 'bass', True], f"the open editor flips along while it plays: {r['ed']} {r['ed2']}")
-    check(r['vox'] == 'hstr' and r['style'] == 'drums', f"from the whole song's pages: {r['vox']} {r['style']}")
+    check(r['vox'] == 'vox' and r['style'] == 'drums', f"from the whole song's pages: {r['vox']} {r['style']}")
     check(r['song'] == ['SONG', 'A'] and r['h0'] == ['PATTERN A', False] and r['h1'] == ['PATTERN B', True, True, True] and not r['others'], f"a hook tile plays B, only that one: {r}")
     check(r['v0'] == ['PATTERN B', True] and r['v1'] == ['PATTERN A', False], f"a verse plays B until you say A: {r['v0']} {r['v1']}")
     check('"pat":"A"' in r['saved'] and '"pat":"B"' in r['saved'] and r['vU'] and not r['hU'], f"saved, and UNDO: {r['saved']} {r['vU']} {r['hU']}")

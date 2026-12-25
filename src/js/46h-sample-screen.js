@@ -645,6 +645,8 @@ function bringBack() {
     S.loopOwn = LOOP_O ? true : null;
     LOOP_NOW = null;
     S.smp.on = !!U.on && !!SMP;
+    voxHome();
+    VOX_O = U.vo || null;
     U.vox.forEach((v, i) => {
       if (S.vox[i]) Object.assign(S.vox[i], { buf: null, bufR: null, bufT: null, credit: null }, v);
     });

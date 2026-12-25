@@ -411,7 +411,7 @@ function arpTopStep(x) {
   const m = arpTopPitch(cfg, x.ci, x.s, ent.n, anchor);
   if (m == null) return;
   const t = x.t + (x.f('lead') || 0) + x.sw + ent.dt * x.d;
-  if (S.vox && S.vox.some(q => q && q.buf) && voxSinging(t)) return; /* the floor, at the note's own time */
+  if (voxAll().some(q => q && q.buf) && voxSinging(t)) return; /* the floor, at the note's own time */
   arpTopEmit(t, m, ent.len * x.d, ent.ak);
 }
 

@@ -119,6 +119,7 @@ async function auSweep() {
         if (x.au.loop) used.add(x.au.loop);
         if (x.au.loopB) used.add(x.au.loopB);
         (x.au.vox || []).forEach(v => v && used.add(v));
+        ((x.au.voxB || {}).v || []).forEach(v => v && used.add(v.id));
       }
     });
     if (SAVE_KEEP) SAVE_KEEP.forEach(id => used.add(id));
@@ -165,8 +166,10 @@ async function grooveAudioSave(name) {
       rec.on = !!S.smp.on;
       au.loop = await auPut(rec);
     }
-    for (let i = 0; i < S.vox.length; i++) {
-      const q = S.vox[i];
+    const setB = await voxSetPut(),
+      Av = VOX_SLOT === 'B' ? VOX_O.vox : S.vox; /* A's */
+    for (let i = 0; i < Av.length; i++) {
+      const q = Av[i];
       if (q && q.buf) {
         const rec = auCompact({
           L: q.buf.getChannelData(0),
@@ -178,6 +181,7 @@ async function grooveAudioSave(name) {
         au.vox[i] = await auPut(rec);
       } else au.vox[i] = null;
     }
+    if (setB) au.voxB = setB;
     const L = crateList(),
       y = L.find(x => x.name === name);
     if (!y) return false;
@@ -215,6 +219,7 @@ async function grooveAudioLoad(x) {
     S.smpView = null;
   }
   smpSlotSync();
+  voxHome();
   for (let i = 0; i < S.vox.length; i++) {
     const q = S.vox[i],
       id = (au.vox || [])[i];
@@ -237,6 +242,7 @@ async function grooveAudioLoad(x) {
       }
     }
   }
+  await voxSetGet(au.voxB);
   try {
     refresh();
   } catch (e) {
@@ -324,7 +330,8 @@ function grooveTuck() {
     smp: SMP,
     lo: loopOwn() ? LOOP_O : null,
     on: S.smp.on,
-    vox: S.vox.map(v => ({ ...v })),
+    vox: (VOX_SLOT === 'B' ? VOX_O.vox : S.vox).map(v => ({ ...v })),
+    vo: voxDiffer() ? (VOX_SLOT === 'B' ? voxGrab() : VOX_O) : null,
     mode: S.mode,
     was: S.playing
   };
@@ -343,9 +350,11 @@ function grooveUntuck() {
   S.loopOwn = LOOP_O ? true : null;
   LOOP_NOW = null;
   S.smp.on = T.on;
+  voxHome();
   T.vox.forEach((v, i) => {
     if (S.vox[i]) Object.assign(S.vox[i], v);
   });
+  VOX_O = T.vo || null;
   S.mode = T.mode;
   applyScale();
   refreshB();
@@ -395,7 +404,7 @@ function grooveOpen(x) {
     } catch (e) {
       quiet(e);
     }
-    LIB_UNDO = { smp: T.smp, lo: T.lo, on: T.on, vox: T.vox };
+    LIB_UNDO = { smp: T.smp, lo: T.lo, on: T.on, vox: T.vox, vo: T.vo };
   }
   if (S.playing || kitGateArm) stop(); /* a preview still waiting on the kit gate counts as playing here: opening the groove must not let the deferred start fire underneath */
   S.mode = 'walk';
@@ -799,6 +808,7 @@ function grooveQuickSave() {
     if (before.au.loop) SAVE_KEEP.add(before.au.loop);
     if (before.au.loopB) SAVE_KEEP.add(before.au.loopB);
     (before.au.vox || []).forEach(v => v && SAVE_KEEP.add(v));
+    ((before.au.voxB || {}).v || []).forEach(v => v && SAVE_KEEP.add(v.id));
   }
   crateSave(name);
   toastAct(
@@ -1094,6 +1104,9 @@ const VOX_ROLES = [
   ['every', 'EVERY 4 BARS', 'through all the grooves'],
   ['off', 'OFF', 'not in the song']
 ];
+/* a role as [id, name, where]: with pattern B open its MAIN vocal sings on every tile that plays B, not only on the hook */
+const voxRoleOf = r =>
+  r === 'hook' && VOX_SLOT === 'B' ? ['hook', 'MAIN', 'on every tile that plays pattern B'] : VOX_ROLES.find(q => q[0] === r) || VOX_ROLES[0];
 const VOX_DEF = ['hook', 'break', 'drop', 'answer'];
 const /* v1.0 AUTO roles: by how many vocals you have, in slot order: 1 = HOOK, 2 = HOOK + ANSWER, 3 = + DROP, 4 = + BREAK.
    A role you pick yourself (WHEN or the vocal plan) stays; the others keep following the preset */
@@ -1137,7 +1150,7 @@ function voxFires(b) {
     if (!q.buf) return;
     const r = voxRole(k);
     const Y = voxCycle(),
-      hp = id === 'hook' || id === 'peak';
+      hp = id === 'hook' || id === 'peak' || VOX_SLOT === 'B'; /* pattern B's own vocal sings wherever pattern B plays */
     if (
       (r === 'hook' &&
         hp &&
@@ -1297,7 +1310,7 @@ function voxPlanSheet() {
     const L = el('div', 'liblist');
     S.vox.forEach((q, k) => {
       const r = el('div', 'librow'),
-        R = VOX_ROLES.find(x => x[0] === voxRole(k));
+        R = voxRoleOf(voxRole(k));
       if (!q.buf) return;
       const rb = el('button', 'libname');
       rb.append(el('b', '', (q.name || 'VOCAL ' + (k + 1)).slice(0, 22) + ' → ' + R[1]), el('small', '', R[2]));

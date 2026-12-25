@@ -138,7 +138,7 @@ function bandStep(u) {
     if (onset(P.pat[u.s])) BAND_LIVE[p] = now + beat * 1.5;
   });
   try {
-    if (S.vox && S.vox.some(q => q.liveEnd > ctx.currentTime)) BAND_LIVE.vox = now + beat * 1.5;
+    if (voxRing(ctx.currentTime)) BAND_LIVE.vox = now + beat * 1.5;
   } catch (e) {
     quiet(e);
   }

@@ -561,8 +561,8 @@ function songBack() {
   enterTrack();
   if (R && R.tile && S.songView === 'arr') tileSheet(R.tile);
 }
-/* the pages of the walk while pattern B is open: its layers, the loop and the mix. STYLE and VOCALS are the whole song's */
-const walkEnd = i => (typeof pbCtx === 'function' && pbCtx() === 'B' ? WALK[i] === 'hstr' || WALK[i] === 'mix' : i >= WALK.length - 1);
+/* pattern B walks the same pages as A; only STYLE is the whole song's */
+const walkEnd = i => i >= WALK.length - 1;
 /* go to PLAY: the blocks, starting from the current one */
 function enterTrack() {
   prePlan(); /* v1.205 heavy: plan ahead first */

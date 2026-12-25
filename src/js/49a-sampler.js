@@ -894,7 +894,8 @@ function smpStore() {
 let SMP_PREV = null;
 async function smpForget(startup) {
   if (loopOwn() && slotNow() === 'B') loopX(); /* the way back starts on A */
-  SMP_PREV = { buf: SMP, lo: loopOwn() ? LOOP_O : null, on: S.smp.on, vox: S.vox.map(v => ({ ...v })) };
+  SMP_PREV = { buf: SMP, lo: loopOwn() ? LOOP_O : null, on: S.smp.on, vox: (VOX_SLOT === 'B' ? VOX_O.vox : S.vox).map(v => ({ ...v })), vo: voxDiffer() ? (VOX_SLOT === 'B' ? voxGrab() : VOX_O) : null };
+  voxHome();
   loopClear();
   SMP = null;
   S.smp.on = false;
@@ -923,6 +924,7 @@ async function smpForget(startup) {
 function smpBack(on) {
   const P = SMP_PREV;
   SMP_PREV = null;
+  if (P) VOX_O = P.vo || null;
   if (P)
     P.vox.forEach((v, i) => {
       if (S.vox[i] && v.buf) Object.assign(S.vox[i], { buf: v.buf, bufR: v.bufR, bufT: v.bufT, credit: v.credit });

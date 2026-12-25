@@ -217,6 +217,7 @@ async function backupAll(only) {
           if (x.au.loop) ids.add(x.au.loop);
           if (x.au.loopB) ids.add(x.au.loopB);
           (x.au.vox || []).forEach(v => v && ids.add(v));
+          ((x.au.voxB || {}).v || []).forEach(v => v && ids.add(v.id));
         }
       });
       for (const id of ids) {
@@ -1291,8 +1292,8 @@ async function exportVoxPack() {
   R.taps.forEach(([n, t]) => {
     if (n !== 'mix') files.push(t.file('stems/' + P + '-' + n + '.wav'));
   });
-  S.vox.forEach((v, i) => {
-    if (!v.buf) return;
+  voxAll().forEach((v, i) => {
+    if (!v.buf || (i >= S.vox.length && S.vox.some(q => q.buf === v.buf))) return; /* pattern B's too, the same recording once */
     const nm = 'TAKE-' + (i + 1) + '-' + String(v.name || 'VOCAL').replace(/[^a-z0-9]+/gi, '-');
     files.push(fileOf('takes/' + nm + '.wav', wavMono(toI16(v.buf.getChannelData(0)), v.buf.sampleRate)));
   });
@@ -1399,8 +1400,8 @@ async function exportFast(kind, clip) {
     }
     refresh();
   }
-  S.vox.forEach(v => v.buf && voxTn(v) >= 90 && ['tune', 'hook'].includes(v.fx) && voxRobot(v));
-  await Promise.all(S.vox.map(choirWarm)); /* v1.830 the choir's voices are rendered before the take is */
+  voxAll().forEach(v => v.buf && voxTn(v) >= 90 && ['tune', 'hook'].includes(v.fx) && voxRobot(v));
+  await Promise.all(voxAll().map(choirWarm)); /* v1.830 the choir's voices are rendered before the take is */
   /* v1.750 an export always renders at 48 kHz, whatever the phone's own rate is, so a DAW always gets the same files */
   const sr = 48000,
     len = clip ? clip.len : (kind === 'song' ? songSecs() : ((kind === 'devhook' ? 4 : 8) * 4 * 60) / S.bpm) + (kind === 'song' ? 2.5 : 0),

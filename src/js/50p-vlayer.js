@@ -195,6 +195,7 @@ function pbSnap() {
       if (P && P.vLayer) o.slots[p] = { v: P.vLayer, st: (P.vMeta && P.vMeta.stB) || null };
     });
     const r = JSON.parse(JSON.stringify(o));
+    if (voxDiffer()) Object.defineProperty(r, 'vo', { value: VOX_SLOT === 'B' ? voxGrab() : VOX_O });
     if (loopOwn()) Object.defineProperty(r, 'lo', { value: slotNow() === 'B' ? loopGrab() : LOOP_O }); /* the recording itself: never written out */
     return r;
   } finally {
@@ -204,6 +205,8 @@ function pbSnap() {
 function pbRestore(o) {
   if (PB_CTX === 'B') pbEnter('A');
   slotGo('A');
+  voxHome();
+  VOX_O = o.vo || null;
   const lo = o.lo || null;
   o = JSON.parse(JSON.stringify(o));
   PB_PARTS.forEach(p => {
@@ -246,6 +249,7 @@ function pbOff() {
   });
   delete S.patB;
   PB_HIST = null;
+  voxHome();
   slotGo('A');
   loopClear();
   S.plan = null;
@@ -306,6 +310,7 @@ function pbHist() {
   PB_HIST = now;
 }
 function pbResetCtx() {
+  voxHome();
   PB_HIST = null;
   PB_HAND_A = PB_HAND_B = null;
   PB_CTX = 'A';
@@ -344,6 +349,7 @@ function pbEnter(f) {
     pbHands('A');
   }
   pbHist();
+  voxTo(PB_CTX);
   slotGo(PB_CTX); /* v2.099 the sample loop's card goes along */
   vlKnobsInvalidate();
   try {
@@ -448,6 +454,10 @@ function vlStepBegin() {
   const b = S.curBar || S.plan[S.pbar] || S.plan[0];
   if (!b) return;
   loopStepBegin(b);
+  if (VOX_O && barPat(b) !== VOX_SLOT) {
+    voxX();
+    VOX_SW = true;
+  }
   for (const p of PB_PARTS) {
     if (!pbPayload(p)) continue; /* a 'ref' part: B's part is A's — nothing to exchange */
     const wantB = p === 'lead' ? !!b.vLead : p === 'hstr' ? !!b.vAns : !!b.vPat;
@@ -457,6 +467,10 @@ function vlStepBegin() {
   }
 }
 function vlStepEnd() {
+  if (VOX_SW) {
+    VOX_SW = false;
+    voxX();
+  }
   loopStepEnd();
   if (VL_SW) {
     for (const p of VL_SW) vlSwap(p);
@@ -1243,7 +1257,7 @@ function patGo(to, part) {
   }
   const tweak = !fromSong && S.wTweak;
   let i = part ? WALK.indexOf(part) : S.walk.step || 0;
-  if (to === 'B' && !pbPage(WALK[i])) i = WALK.indexOf(WALK[i] === 'vox' ? 'hstr' : 'drums'); /* STYLE and VOCALS are the whole song's */
+  if (to === 'B' && !pbPage(WALK[i])) i = WALK.indexOf('drums'); /* STYLE is the whole song's */
   pbEnter(to);
   S.mode = 'walk';
   if (fromSong || part || i !== S.walk.step) goStep(i);
@@ -1260,13 +1274,15 @@ function pbDrawBar() {
   const box = typeof document !== 'undefined' && document.querySelector('#wvl');
   if (!box) return;
   const p = typeof WALK !== 'undefined' && S.walk ? WALK[S.walk.step] : null,
-    show = PB_CTX === 'B' && S.mode === 'walk' && !S.mineMode && PB_PARTS.includes(p) && pbPayload(p) && vlBDiverged(p);
+    vox = p === 'vox' && voxDiffer(),
+    show = PB_CTX === 'B' && S.mode === 'walk' && !S.mineMode && (vox || (PB_PARTS.includes(p) && pbPayload(p) && vlBDiverged(p)));
   box.hidden = !show;
   $('#walk').classList.toggle('patb', PB_CTX === 'B');
   if (!show) return;
   box.textContent = '';
   box.append(
     btn('SAME AS A', () => {
+      if (vox) return voxSame();
       pbSame(p);
     })
   );
@@ -1306,6 +1322,7 @@ function pbSameAll() {
   pbUndoable(() => {
     PB_PARTS.forEach(p => (S.players[p].vLayer = pbDeep(vlGrab(p))));
     VL_PAIR.forEach(p => vlSetBState(p, 'mine'));
+    voxHome();
     loopClear();
     PB_HAND_B = null;
     PB_HIST = null;

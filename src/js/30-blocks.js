@@ -320,7 +320,7 @@ function stringsGestureCap(P) {
 /* a tile that plays pattern B is planned with B's loop in place (49l-loop-b.js) */
 let PKVERSE_OLD = false;
 function blockPlan(k, v) {
-  return loopWith(pbTileOf(BLOCKS[k].id, blkSet(BLOCKS[k].id)), () => blockPlanIn(k, v));
+  return patWith(pbTileOf(BLOCKS[k].id, blkSet(BLOCKS[k].id)), () => blockPlanIn(k, v));
 }
 function blockPlanIn(k, v) {
   const B = BLOCKS[k],

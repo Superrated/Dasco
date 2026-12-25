@@ -13310,7 +13310,7 @@ body:has(#walk[data-mine]) #toast { top: var(--seat, calc(env(safe-area-inset-to
 .kpkeys.nnfirst .kpkey.kppin.cream:not(.kpshift) small { color: #f3e6d0 !important; }
 
 /* PATTERN B, in sight all the time (v2.184): the tab says it, the pages that are the whole song's are dim, the talk makes room for the cards */
-#walk.patb #wsteps .wstep:first-child, #walk.patb #wsteps .wstep:nth-child(9) { opacity: .3; }
+#walk.patb #wsteps .wstep:first-child { opacity: .3; }
 
 /* A | B | SONG at the top of every screen, and A or B per song tile (2026-12-25) */
 #modes #mAB { position: relative; display: flex; gap: 2px; }

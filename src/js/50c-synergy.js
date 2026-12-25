@@ -23,7 +23,7 @@ function synMelody(x) {
   /* v1.452 from the bar's pocket map (where the hook really sounds), the old look-back when there is none */
   if (S.pocket ? S.pocket.hook[x.bs] : x.on && x.on('lead') && x.t - leadHitT < 6 * x.d && x.t - leadHitT > -x.d)
     return true;
-  return S.vox.some(q => q.liveEnd > x.t && (q.liveT ?? 0) <= x.t);
+  return voxRing(x.t, q => (q.liveT ?? 0) <= x.t);
 }
 /* v1.751 ENGINE CONFLICTS 7: BAND_DYN is deleted. The table was defined here and read
    nowhere — the band's section dynamics have exactly one owner, synGain below (SEC_E
@@ -101,7 +101,7 @@ function voxAct(buf) {
   return (buf._act = E.map(e => e > mx * 0.02));
 }
 function voxSinging(t) {
-  for (const q of S.vox) {
+  for (const q of voxAll()) {
     if (!q.buf || !(q.liveEnd > t) || t < (q.liveT ?? 0)) continue;
     const A = voxAct(q.buf),
       k = Math.floor(((t - q.liveT) * (q.liveRate || 1)) / 0.05);

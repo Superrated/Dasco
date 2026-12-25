@@ -63,7 +63,7 @@ function stepsBuild() {
         stripHeld = false; /* the tap that ends a muting hold is not also a jump */
         return;
       }
-      if (pbCtx() === 'B' && !pbPage(p)) return toast((p === 'vox' ? 'VOCALS are' : 'STYLE is') + ' for the whole song, not for pattern B.');
+      if (pbCtx() === 'B' && !pbPage(p)) return toast('STYLE is for the whole song, not for pattern B.');
       if (S.mineMode && i === S.walk.step) {
         /* the lit face, from inside its editor: back to its cards (Wim 2026-12-25: "how do you go back to cards"; it did nothing) */
         if (typeof MINE_BAR !== 'undefined' && MINE_BAR && MINE_BAR.done) MINE_BAR.done();
@@ -465,7 +465,7 @@ function landQueuedCard() {
   }
 }
 /* does this page exist in pattern B? */
-const pbPage = p => ['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr', 'sample', 'mix'].includes(p);
+const pbPage = p => ['drums', 'perc', 'bass', 'chank', 'keys', 'lead', 'hstr', 'vox', 'sample', 'mix'].includes(p);
 function goStep(i) {
   nextGlow(false);
   landQueuedCard();
@@ -632,7 +632,7 @@ function voxPage(box) {
         playVox(k, ctx.currentTime + 0.02);
       });
       const top = el('div', 'vptop');
-      top.append(el('b', '', name), el('small', '', (VOX_ROLES.find(q => q[0] === voxRole(k)) || [0, ''])[1] || ''));
+      top.append(el('b', '', name), el('small', '', voxRoleOf(voxRole(k))[1]));
       mid.append(top, voxWave(v.buf));
       ed.addEventListener('click', () => voxSheet(k, 'style'));
       r.append(play, mid, ed);

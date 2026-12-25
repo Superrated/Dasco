@@ -399,7 +399,7 @@ function barStart(t, x) {
   gateSync(); /* v1.429 */
   /* v1.439 SING: the take you just sang plays in the groove, again whenever it has finished, until you KEEP it or sing AGAIN.
      v1.443 here, before the BUILD screen returns (it never played on BUILD, only in SONG) */
-  if (S.singHear != null && S.vox[S.singHear] && S.vox[S.singHear].buf && !S.vox.some(q => q.liveEnd > t + 0.08))
+  if (S.singHear != null && S.vox[S.singHear] && S.vox[S.singHear].buf && !voxRing(t + 0.08))
     try {
       playVox(S.singHear, t);
     } catch (e) {
@@ -410,7 +410,7 @@ function barStart(t, x) {
     const all = S.vox.map((q, k) => (q.buf ? k : -1)).filter(k => k >= 0),
       lead = all.filter(k => !isChoir(S.vox[k])),
       F = lead.length ? lead : all;
-    if (F.length && !S.vox.some(q => q.liveEnd > t + 0.08))
+    if (F.length && !voxRing(t + 0.08))
       try {
         playVox(F[(x.bar / 4) % F.length], t);
         const back = lead.length && all.find(k => isChoir(S.vox[k]));
@@ -679,14 +679,17 @@ function barStart(t, x) {
   }
   /* SWELL: the next bar's vocal gets its reverse swell now, ending on its downbeat */ if (nb && S.mode === 'track') {
     const tn = t + 16 * x.d;
-    voxFires(nb)
-      .filter(k => S.vox[k].swell && (voxRole(k) === 'drop' || !S.vox.some(q => q.liveEnd > tn + 0.08)))
-      .slice(0, 1)
-      .forEach(k => playSwell(S.vox[k], tn));
+    voxWith(barPat(nb), () =>
+      voxFires(nb)
+        .filter(k => S.vox[k].swell && (voxRole(k) === 'drop' || !voxRing(tn + 0.08)))
+        .slice(0, 1)
+        .forEach(k => playSwell(S.vox[k], tn))
+    );
   }
-  {
+  /* a bar of pattern B sings from pattern B's vocals */
+  voxWith(barPat(b), () => {
     const F = voxFires(b).filter(
-      k => voxRole(k) === 'drop' || !S.vox.some(q => q.liveEnd > t + 0.08)
+      k => voxRole(k) === 'drop' || !voxRing(t + 0.08)
     ); /* and it waits while another vocal is still singing (a DROP vocal may cut in) */
     /* v1.127 the tease */
     if (
@@ -694,7 +697,8 @@ function barStart(t, x) {
       voxStory() &&
       (b.secId === 'intro' || b.secId === 'grvA') &&
       b.i === 6 &&
-      !S.vox.some(q => q.liveEnd > t)
+      VOX_SLOT !== 'B' &&
+      !voxRing(t)
     ) {
       const k = S.vox.findIndex((q, j) => q.buf && voxRole(j) === 'hook');
       if (k >= 0) {
@@ -739,7 +743,7 @@ function barStart(t, x) {
       const v = S.vox.find((q, i) => q.buf && i === (S.abs >> 5) % 4) || S.vox.find(q => q.buf);
       if (v) playVox(S.vox.indexOf(v), t);
     }
-  } /* v0.230: the vocal plan places each vocal; live VOCALS still fires one */
+  }); /* v0.230: the vocal plan places each vocal; live VOCALS still fires one */
   if (S.blockFresh && b.parts.includes('keys') && S.pbar === 0) pullDown(t, x.ci);
   S.blockFresh = false;
 }
@@ -1499,12 +1503,12 @@ function schedStepPlan(t) {
   if (!track && S.vstep % 16 === 0) {
     const tn = t + 16 * x.d;
     voxGrooveFires(((S.vstep / 16) | 0) + 1)
-      .filter(k => S.vox[k].swell && (voxRole(k) === 'drop' || !S.vox.some(q => q.liveEnd > tn + 0.08)))
+      .filter(k => S.vox[k].swell && (voxRole(k) === 'drop' || !voxRing(tn + 0.08)))
       .forEach(k => playSwell(S.vox[k], tn));
   }
   if (!track && S.vstep % 16 === 0)
     voxGrooveFires((S.vstep / 16) | 0)
-      .filter(k => voxRole(k) === 'drop' || isChoir(S.vox[k]) || !S.vox.some(q => !isChoir(q) && q.liveEnd > t + 0.08))
+      .filter(k => voxRole(k) === 'drop' || isChoir(S.vox[k]) || !voxRing(t + 0.08, q => !isChoir(q)))
       .forEach(k => playVox(k, t));
   advance(t, x, x.on('drums') && x.s % 4 === 0 && !(b && b.noKick));
 }
@@ -3339,7 +3343,7 @@ function yieldBar(x, t) {
       (b
         ? (b.hook && b.parts.includes('lead')) || !!b.vLead /* STAGE 1: a B hook in a verse claims the floor like the hook does */
         : !((S.hookEvery || 4) > 2 && x.bar % (S.hookEvery || 4) >= 2 && !hook4()) && (talkHookBar(x.bar) || !(x.on && x.on(TALK_ANS, 1)))),
-    vox = b && ((b.vox && S.vox.some(q => q.buf)) || (typeof voxFires === 'function' && voxFires(b).length > 0)),
+    vox = b && voxWith(barPat(b), () => (b.vox && S.vox.some(q => q.buf)) || voxFires(b).length > 0),
     y = (hookOn || vox) && S.dense !== false;
   /* v1.441 SYNERGY: the guitar yields too, and a little more (-2 dB, -3 dB in the hook's range) */
   ['keys', 'hstr', 'chank'].forEach(p => {

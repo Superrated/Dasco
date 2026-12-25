@@ -65,8 +65,8 @@ function playVox(i, t) {
     dur = (BUF.duration / rate) * (v.stut ? 1.6 : 1) + (v.canon ? 4 * beat : 0);
   const g = G(v.lvl || 1);
   /* v1.0 ONE VOICE AT A TIME: a new vocal fades out any other vocal still sounding (echo and space tails ring on) */
-  S.vox.forEach((q, j) => {
-    if (j === i || isChoir(v) || isChoir(q) || !q.liveG || !(q.liveEnd > t)) return;
+  voxAll().forEach(q => {
+    if (q === v || isChoir(v) || isChoir(q) || !q.liveG || !(q.liveEnd > t)) return;
     try {
       q.liveG.gain.cancelScheduledValues(t);
       q.liveG.gain.setTargetAtTime(0, t, 0.007);

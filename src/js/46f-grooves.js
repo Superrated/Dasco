@@ -371,9 +371,11 @@ function snapshot() {
      B in the slots — whichever pattern the pages happen to be in (50p-vlayer.js) */
   const unc = typeof vlCanon === 'function' ? vlCanon() : [];
   const o = {};
-  SONG_KEYS.forEach(k => {
-    if (S[k] !== undefined) o[k] = S[k];
-  });
+  voxWith('A', () =>
+    SONG_KEYS.forEach(k => {
+      if (S[k] !== undefined) o[k] = S[k];
+    })
+  );
   o.key = (S.key - (S.keyLift || 0) + 12) % 12;
   o.chordsSet = chordsPicked();
   const out = JSON.parse(JSON.stringify(o));

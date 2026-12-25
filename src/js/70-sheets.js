@@ -373,7 +373,7 @@ let micRec = null;
 async function micStart(onTick, onLevel, onChunk, secs) {
   /* v1.1: the whole song cuts out before you record (echo, reverb and loop tails too) and stays off, so you hear your take clean */ const wasPlaying = false;
   if (S.playing) stop();
-  S.vox.forEach(q => {
+  voxAll().forEach(q => {
     if (q.live)
       q.live.forEach(s => {
         try {
@@ -2471,7 +2471,7 @@ function voxSheet(i, tab) {
         auto = !(S.voxManual && S.voxManual[i]),
         g = pickRow(
           'vstyles',
-          [['auto', 'AUTO'], ...VOX_ROLES.map(([k, l]) => [k, l])],
+          [['auto', 'AUTO'], ...VOX_ROLES.map(([k]) => voxRoleOf(k).slice(0, 2))],
           auto ? 'auto' : cur,
           k => {
             if (k === 'auto') {
@@ -2485,7 +2485,7 @@ function voxSheet(i, tab) {
             voxSheet(i, 'when');
           }
         );
-      const R = VOX_ROLES.find(r => r[0] === cur) || VOX_ROLES[0];
+      const R = voxRoleOf(cur);
       b.append(
         g,
         el('p', 'vlab', (auto ? 'AUTO picks ' + R[1] + ': ' : R[1] + ': ') + R[2] + '.'),
