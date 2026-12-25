@@ -2671,6 +2671,7 @@ function restorePart(p, x) {
     S.hookEvery = x.hookEvery;
   }
   setSnd(p, x.snd);
+  if (x._all) Object.entries(JSON.parse(JSON.stringify(x._all))).forEach(([q, pay]) => vlPut(q, pay)); /* a whole layer (pbSame, 50p-vlayer.js) */
   dropCache(p);
   dirty();
   saveSoon();

@@ -4514,6 +4514,27 @@ async def the_backdrop_never_goes(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
+async def same_as_a_per_layer_and_for_all(b, url):
+    """2026-12-25 (Wim: "is there an easy way to reset groove b to be like groove a? Or per layer?"): SAME AS A stands on every layer of B that differs from A, hook and answer too, on the
+    cards and on the tweak page; UNDO brings the whole layer back, the next change is B's and never A's; the song page does all of B at once, with UNDO"""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={bad:[]},$=s=>document.querySelector(s),C=x=>JSON.stringify(x,(k,v)=>k[0]==='_'||k==='pend'?undefined:v),B=()=>{const b=$('#wvl');return !b.hidden&&b.offsetParent?b.querySelector('button'):null};
+      ensureAudio();revDeal(6121,PACK_BY['french']);stop();S.mode='walk';goStep(1);pbBirthAny('copy');patGo('B');await w(80);const A0=PB_PARTS.map(p=>C(pbPayA(p)));
+      for(const p of PB_PARTS){goStep(WALK.indexOf(p));await w(50);const say=m=>o.bad.push(p+' '+m);if(p==='hstr')pbSame(p);refreshWalk();if(B())say('button before a change');
+        const c=(S.walk.cards[p]||[]).find(c=>!c.mine&&!c.loop&&c.title!==(S.walk.cur[p]||{}).title);if(c)applyCard(c);setKn(p,'level',.31);stop();refreshWalk();await w(50);const mine=C(pbPayB(p));
+        if(!B()){say('no button');continue}const r=B().getBoundingClientRect(),q=$('#wsteps').getBoundingClientRect();if(r.right>360||r.height<40||r.top<q.bottom-1)say('button out of place');
+        S.wTweak=true;refreshWalk();await w(50);if(!B())say('no button on the tweak page');S.wTweak=false;refreshWalk();await w(30);
+        B().click();await w(50);if(C(pbPayB(p))!==C(pbPayA(p)))say('not the same');if(B())say('button stays');
+        undoPart(p);refreshWalk();await w(30);if(C(pbPayB(p))!==mine)say('UNDO is not whole');if(!B())say('no button after UNDO');
+        pbSame(p);setKn(p,'level',.77);if(C(pbPayA(p))!==A0[PB_PARTS.indexOf(p)])say('A changed')}
+      patGo('A');PB_PARTS.forEach((p,i)=>{if(C(pbPayA(p))!==A0[i])o.bad.push(p+' A changed in the end')});if(B())o.bad.push('a button in A');
+      enterTrack();const own=()=>PB_PARTS.filter(vlBDiverged).length,n=own();S.tileSet={'hook#1':{pat:'B'}};pbSheet();const x=[...document.querySelectorAll('#box button')];o.fit=x[x.length-1].getBoundingClientRect().bottom<=640;x.find(q=>/SAME AS A/.test(q.textContent)).click();await w(60);
+      o.all=[n,own(),pbOn(),S.tileSet['hook#1'].pat];songUndo();o.undo=own();return o}''')
+    check(not r['bad'], f"SAME AS A per layer: {r['bad']}")
+    check(r['fit'] and r['all'] == [7, 0, True, 'B'] and r['undo'] == 7, f"all of B at once, the tiles stay: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def pattern_b_has_its_own_loop(b, url):
     """2026-12-25 (Wim: "make pattern b a full pattern like pattern a"): another recording picked in B is B's own (knobs, length, ON/OFF, what it replaces), A keeps its loop; the song plays each
     where its pattern plays, a save, a reload and UNDO keep both, SAME AS A puts B's away in MY LOOPS; B follows A's loop until it has one"""

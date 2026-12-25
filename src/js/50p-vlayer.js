@@ -752,10 +752,10 @@ function vlDealPairInA(opts, rep) {
 function pbBirthAny(born) {
   const first = born === 'dealt' ? () => vlDealPair({}) : () => vlDerivePair({}),
     second = born === 'dealt' ? () => vlDerivePair({}) : () => vlDealPair({});
-  let rep = first();
+  let rep = born === 'copy' ? { ok: false } : first();
   if (rep.ok) return { ...rep, via: born };
   const why = rep.why;
-  rep = second();
+  if (born !== 'copy') rep = second();
   if (rep.ok) return { ...rep, via: born === 'dealt' ? 'derived' : 'dealt' };
   pbBirth(born);
   PB_PARTS.forEach(p => pbMaterialise(p));
@@ -1164,14 +1164,7 @@ function pbTileSet(w, born) {
 function pbNewSheet(then) {
   const go = born => () => {
     closeSheet();
-    const via = pbUndoable(() => {
-      if (born !== 'copy') return pbBirthAny(born);
-      pbBirth('copy');
-      PB_PARTS.forEach(p => pbMaterialise(p));
-      VL_PAIR.forEach(p => vlSetBState(p, 'mine'));
-      S.plan = null;
-      return { ok: true, via: 'copy' };
-    }).via;
+    const via = pbUndoable(() => pbBirthAny(born)).via;
     try {
       buildBlocks();
     } catch (e) {
@@ -1211,6 +1204,7 @@ function pbSheet() {
       btn('▶ HEAR IT IN THE SONG', run(() => vlHearB())),
       btn('REMAKE ITS HOOK FROM MINE', run(() => pbUndoable(pbRederive))),
       btn('GIVE IT A NEW HOOK', run(() => pbUndoable(vlRedealPair))),
+      btn('MAKE ALL OF B THE SAME AS A', run(pbSameAll)),
       btn('REMOVE PATTERN B', run(() => {
         pbUndoable(pbOff);
         pbSay('Pattern B is gone. Every tile plays pattern A. UNDO brings it back.');
@@ -1266,25 +1260,76 @@ function pbDrawBar() {
   const box = typeof document !== 'undefined' && document.querySelector('#wvl');
   if (!box) return;
   const p = typeof WALK !== 'undefined' && S.walk ? WALK[S.walk.step] : null,
-    show = PB_CTX === 'B' && S.mode === 'walk' && !S.mineMode && PB_PARTS.includes(p) && !VL_PAIR.includes(p) && pbPayload(p) && vlBDiverged(p);
+    show = PB_CTX === 'B' && S.mode === 'walk' && !S.mineMode && PB_PARTS.includes(p) && pbPayload(p) && vlBDiverged(p);
   box.hidden = !show;
   $('#walk').classList.toggle('patb', PB_CTX === 'B');
   if (!show) return;
   box.textContent = '';
   box.append(
     btn('SAME AS A', () => {
-      pbResetPart(p);
-      pbSay('This part of pattern B is the same as in A again.');
-      vlKnobsInvalidate();
-      refreshWalk();
+      pbSame(p);
     })
   );
+}
+/* SAME AS A for one layer, with pattern B open (Wim 2026-12-25: "is there an easy way to reset groove b to be like groove a? Or per layer?"): B's own copy becomes A's again,
+   card, sound, knobs, mix and written notes. It stays B's copy, so what you change next is B's too (dropping it to 'ref' here left A live, and the next change went into A) */
+function pbSame(p) {
+  if (PB_CTX !== 'B' || PB_LIVE[p] !== 'B') return;
+  pushHist(p);
+  /* an answer made from the hook goes back with it, unless you gave B another answer */
+  const L = p === 'lead' && PB_LIVE.hstr === 'B' && JSON.stringify(pbPayA('hstr').pl.spec) === JSON.stringify(pbPayB('hstr').pl.spec) ? ['lead', 'hstr'] : [p];
+  S.hist[p][S.hist[p].length - 1]._all = Object.fromEntries(L.map(q => [q, pbDeep(vlGrab(q))])); /* UNDO brings all of it back, not only what a card changes */
+  L.forEach(q => vlPut(q, pbDeep(pbPayA(q))));
+  pbSameHeard(p);
+  toastAct(WLABEL[p] + ': the same as in pattern A.', 'UNDO', () => {
+    if (PB_CTX !== 'B') return;
+    undoPart(p);
+    pbSameHeard(p);
+  });
+}
+function pbSameHeard(p) {
+  vlKnobsInvalidate();
+  try {
+    applySounds();
+    if (ctx) setLPF(p);
+  } catch (e) {
+    quiet(e);
+  }
+  refreshWalk();
+  saveSoon();
+}
+/* ... and all of it at once, from the song page */
+function pbSameAll() {
+  if (!pbOn()) return;
+  if (PB_CTX === 'B') pbEnter('A');
+  slotGo('A');
+  pbUndoable(() => {
+    PB_PARTS.forEach(p => (S.players[p].vLayer = pbDeep(vlGrab(p))));
+    VL_PAIR.forEach(p => vlSetBState(p, 'mine'));
+    loopClear();
+    PB_HAND_B = null;
+    PB_HIST = null;
+    return { ok: true };
+  });
+  S.plan = null;
+  smpStore();
+  try {
+    buildBlocks();
+  } catch (e) {
+    quiet(e);
+  }
+  saveSoon();
+  toastAct('Pattern B is the same as A now.', 'UNDO', () => {
+    songUndo();
+    pbPanelRefresh();
+    refresh();
+  });
 }
 /* has this accompaniment part of B actually diverged from A? (its payload differs
    from A's payload — a materialised-but-untouched copy has not diverged) */
 function vlBDiverged(p) {
   if (!pbPayload(p)) return false;
-  const s = o => JSON.stringify(o, (k, v) => (k[0] === '_' ? undefined : v)); /* _pv and friends are drawing caches */
+  const s = o => JSON.stringify(o, (k, v) => (k[0] === '_' || k === 'pend' ? undefined : v)); /* _pv and friends are drawing caches, pend is worked out from the band as it stands */
   return s(pbPayB(p)) !== s(pbPayA(p));
 }
 /* do the strings go on following the MAIN hook under the verse hook? (EDIT TILE on a verse) */
