@@ -18,6 +18,9 @@ Left: stage 3 and stage 4, in either order, one per chat.
 - Move Chrome tests that only check notes or data to the Node harness.
 
 ## Stage 4: ship less to the phone
+Measured 2026-12-27 (v2.195, comments stripped): the phone unpacks 7.0 MB of code and downloads 1.17 MB. 4.06 MB of that (192 KB packed) is the test grooves
+(48d, 48e), in lazy.js, fetched by everybody after the start although only the listening tests read them. The other test code is 0.23 MB (46 KB packed). Loading both only in
+dev mode or for a render: 7.0 -> 2.7 MB, download -20 %; the part needed before the start gets only about 8 % smaller.
 - Developer code in the start-up bundle: 48a / 48b / 48c / 48-review (TODAY), 70d-perf-groove, 50e-fit-report, 52-arranger: to lazy.js (build.py LAZY) or a dev.js
   loaded when MENU > DEV opens.
 - Archive rated TODAY items out of 48a-today-items.js (ids stay reserved).

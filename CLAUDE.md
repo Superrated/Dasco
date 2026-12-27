@@ -18,7 +18,8 @@ Wim is the owner: on a phone, not a developer. Tell him in simple words what he 
 ## Rules for the app
 - No scrolling anywhere; every screen fits the phone (his window is about 360x702). No artist or track names in the app.
 - **Sgt. Groove's hints:** a button added, renamed or removed on a layer = update `SGT_HINTS` (`src/js/46i-hints.js`) in the same change, then
-  `python3 tests/run.py sgt_hints`.
+  `python3 tests/run.py sgt_hints`. The same goes for HOW IT WORKS (`HELP`, `70-sheets.js`) and the manual (`tools/manual.py`, served at `/manual/`):
+  `python3 tests/run.py help_and_manual`.
 - Never an empty `catch`: write `catch (e) { quiet(e); }`. Every new key of `S` goes in `SONG_KEYS` or `SESSION_KEYS` (`46f-grooves.js`).
 
 ## Tests (Wim, 2026-12-19 and 2026-12-23: "let's make the tests faster")

@@ -4217,6 +4217,13 @@ details.adv summary {
   color: var(--dim);
   margin: -4px 0 6px;
 }
+.helpbox .helpman {
+  flex: none;
+  margin-top: 8px;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+}
 /* ===== v1.1 PHASE 2 ===== */
 /* C4 four doors,
 then the groups behind a door */

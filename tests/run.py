@@ -3207,6 +3207,25 @@ async def pack_tap_plays_first_drop(b, url):
 
 
 @test
+async def help_and_manual_name_real_buttons(b, url):
+    """HOW IT WORKS (HELP, 70-sheets.js) and the manual (tools/manual.py): every button named in capitals exists in the app, every help page fits the
+    small phone, and manual/index.html is up to date. When this fails, a button was renamed or removed: change both texts, then python3 tools/manual.py"""
+    import glob, html, importlib.util
+    spec = importlib.util.spec_from_file_location('manual', os.path.join(ROOT, 'tools', 'manual.py')); man = importlib.util.module_from_spec(spec); spec.loader.exec_module(man)
+    check(open(man.OUT, encoding='utf8').read() == man.page(), 'manual/index.html is out of date: python3 tools/manual.py')
+    src = ''.join(open(f, encoding='utf8').read() for f in glob.glob(os.path.join(ROOT, 'src', 'js', '*.js')) if '48e-' not in f and '48d-' not in f)
+    shell = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf8').read()
+    i, j = src.index('const HELP = ['), src.index('function helpSheet(')
+    app, texts = html.unescape(src[:i] + src[j:] + shell), [('help', src[i:j])] + [(s[2], ' . '.join(a + ' . ' + c for a, c in s[5])) for s in man.S]
+    skip = set(re.findall(r"\[\n\s+'([^']+)',", src[i:j])) | {'MIDI', 'WAV', 'MP3', 'ANSWER', 'B', 'A', 'NEXT'}
+    gone = sorted({(w, m) for w, t in texts for m in re.findall(r"[A-Z][A-Z-]+(?: [A-Z][A-Z-]+)*", t) if m not in skip and len(m) > 2 and m not in app})
+    check(not gone, f"named in the help or the manual, not in the app: {gone}")
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate("""()=>HELP.map((h,i)=>{helpSheet(i);const x=document.querySelector('#sheet .box');const a=x.querySelector('a');return [h[0],x.scrollHeight<=x.clientHeight+1&&x.getBoundingClientRect().top>=0,!!a&&a.href===MANUAL_URL]})""")
+    check(all(x[1] and x[2] for x in r), f"every page fits and links to the manual: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def sgt_hints_point_at_real_buttons(b, url):
     """v1.023 Sgt. Groove's hints: every hint names a button that is really on its layer (cards or tweak view), a hint makes that button glow,
     the same hint never comes twice, and a tapped button gets no hint. When this fails, a button was renamed or removed: update SGT_HINTS in 46i-hints.js"""

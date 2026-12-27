@@ -46,6 +46,7 @@ Plan: `docs/ROADMAP.md` (SOUND and SONG side by side). Why: `docs/master-plan.md
 **The screens**
 - **Tweak page** (`46d-tweak.js`): MAIN = the sound (`TAB_MAIN`), PATTERN = what it plays, MIX = effects, LFO, WOW (`TAB_MIX`). DECAY is an envelope, LENGTH is note length.
 - **Writers** (`56b-keypad.js`): one top row, picture, arrows / zoom / BARS / PLAY IN, keys. Exceptions with the old grid: the arp designer and scale-note hook cards (`MINE_WS`).
+- HOW IT WORKS (nine short pages) links to the manual with pictures: `manual/index.html`, written by `tools/manual.py`.
 - Long lists in groups (`groupSheet`). Pop-ups open at the bottom, one rule for DONE / CLOSE / CANCEL in `sheet()`.
 - The silent phone test at first start (`70e-phone-test.js`). The latency half of that idea is not built.
 - Saved grooves are packed: always go through `crateList` / `crateWrite`.

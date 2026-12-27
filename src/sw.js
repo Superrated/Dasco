@@ -17,6 +17,7 @@ function freshPage(r){return fetch(new Request(r.url,{cache:'no-cache'})).then(r
   return res.arrayBuffer().then(buf=>{const h=new Headers(res.headers);['content-encoding','content-length'].forEach(k=>h.delete(k));const mk=()=>new Response(buf,{status:res.status,statusText:res.statusText,headers:h});
     caches.open(CACHE).then(c=>c.put(r,mk())).catch(()=>{});return mk()})})}
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+  if(/\/manual\//.test(new URL(r.url).pathname))return; /* the manual is a page of its own: never answer it with the app */
   const page=r.mode==='navigate'||/index\.html$|\/$/.test(new URL(r.url).pathname);
   if(!page){e.respondWith(fresh(r,r).catch(()=>cached(r)));return}
   const net=freshPage(r);

@@ -355,17 +355,17 @@ const TOUR = [
   [
     'BUILD',
     'Make a groove, one part at a time.',
-    'Pick a TEMPO and a KEY, then one card per part: drums, bass, chords and so on. Tap a card to hear it, tap again to tweak it. SOLO hears one part alone. MINE: pick from the library or write your own. NONE leaves a layer out.'
+    'Pick a style, then one card per part: drums, chords, bass and so on. Tap a card to hear it, tap it again to tweak it. SOLO plays one part alone. MINE: every pattern there is, and your own. NONE leaves a part out.'
   ],
   [
     'SONG',
     'Turn your groove into a song.',
-    'PLAY SONG plays it from start to end. The button next to it sets the length (3 to 12 minutes). Tap a block to shape it: which parts play, filter, build-ups, endings. MIX sets the levels and the sound of the whole track.'
+    'PACK picks the kind of song, LENGTH how long it is (3 to 12 minutes). The tiles are the song: tap one, then ✎ EDIT TILE to shape it. SONG MIX and MASTER do the levels and the final sound.'
   ],
   [
     '☰ MENU',
     'Keep and share your music.',
-    '＋ NEW GROOVE starts fresh (your last one can always come back). EXPORT SONG gives the mix, every part on its own and a MIDI file with the sections, ready for your DAW. SAVE THIS GROOVE keeps a groove with its loop and vocals; MY GROOVES lets you hear one before you open it. BACKUP makes one zip with everything.'
+    '＋ NEW GROOVE starts fresh (your last one can always come back). MY GROOVES opens what you saved. EXPORT gives the song as WAV and MP3, and every part apart if you want to remix. BACKUP makes one zip with everything.'
   ]
 ];
 function tourSheet(i) {

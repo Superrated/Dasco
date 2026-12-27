@@ -2851,42 +2851,54 @@ function songSecs() {
   return (songOrder().length * 8 * 4 * 60) / S.bpm;
 }
 
-/* v1.1 HOW IT WORKS: one topic per page, BACK / NEXT, never scrolls */
+/* v1.1 HOW IT WORKS: one topic per page, BACK / NEXT, never scrolls. The long version with pictures is manual/index.html (on the website):
+   a button renamed or moved here = change both (test help_names_real_buttons) */
+const MANUAL_URL = 'https://superrated.github.io/Dasco/manual/';
 const HELP = [
   [
-    'THE THREE TABS',
-    'Groove, song, menu.',
-    'GROOVE makes the loop, one part at a time. SONG turns it into a full song. ☰ MENU keeps and shares it: save, your grooves, export, backup, settings.'
+    'THE TOP ROW',
+    'Always there.',
+    'A and B are your two patterns, SONG turns them into a full song. The number is the tempo and the key: tap it to change them. PLAY, SAVE, and ☰ for the menu: your grooves, export, backup, settings.'
   ],
   [
     'BUILD YOUR GROOVE',
     'One card per part.',
-    'Sgt. Groove walks you through it: style, drums, bass, chords, guitar, percussion, hook, strings, vocals, sample and mix. Tap a card to hear it, tap it again to tweak it. NEW CARDS deals fresh ones, SOLO plays one part alone, MINE lets you pick from the library or write your own, NONE leaves a part out.'
+    'Pick a style, then a card for each part: drums, chords, bass, guitar, percussion, hook and answer. Tap a card to hear it with the band. NEW CARDS deals four fresh ones, SOLO plays the part alone, NONE leaves it out, MINE holds every pattern and your own.'
   ],
   [
     'TWEAK A PART',
-    'Buttons on top, knobs below.',
-    '🎲 ANOTHER rolls the dice: a new take of the pattern, or a card like it — your sound and knobs stay. The other buttons are settings: the name on top, the value below, gold means on. ↔ NOTES makes the notes longer, ✨ FLOURISH switches the little runs at the end of a phrase, FOLLOW sets how the hook moves with the chords. SOUND ▾ picks the instrument. MINE › WRITE changes the notes on a keypad, one bar at a time. UNDO takes a step back.'
+    'Tap the card again.',
+    'MAIN is the sound, PATTERN is what it plays, MIX is the effects. 🎲 ANOTHER rolls a new take, SOUND ▾ swaps the instrument. PATTERN has MUTATE for happy accidents, MIX has the LFO, which makes a part move by itself.'
+  ],
+  [
+    'WRITE YOUR OWN',
+    'MINE, or ✏ WRITE.',
+    'Drums have pads, the other parts have keys. Move with ‹ and ›, tap a key to put a note there. ● PLAY IN records what you play. Red keys fit the chord. On bass and hook, 🎤 HUM IT turns your humming into notes.'
   ],
   [
     'VOCALS',
     'Up to four.',
-    'Tap SING: a count of four, then sing up to 4 bars and it loops in your groove. FILE uses a vocal you have, DIG finds a free a cappella, WORDS writes a lyric line, VOCAL WIZARD guides you through a few takes. WHEN decides where it sings in the song.'
+    '🎙 SING: headphones on, tap CHECK, sing a few rounds, keep the best. No headphones works too. FILE and DIG A VOCAL use a voice you did not sing. ✎ EDIT gives it a sound, with AUTO-TUNE from your own voice to robot.'
   ],
   [
     'SAMPLE IT',
-    'A loop from a record or your own song.',
-    'DIG pulls a random record from the crate and cuts a loop, the original artist always credited. Or use your own song, a file or a saved loop. The loop can play on top of the band or replace one part.'
+    'A loop from somewhere else.',
+    'DIG cuts a loop from a free old record, RADIO from a live station, RESAMPLE from your own groove, FILE from your phone. FLIPS deals four new versions of the loop. The makers stay in the credits.'
+  ],
+  [
+    'PATTERN B',
+    'A second groove in one song.',
+    'Tap ＋B at the top. It starts from your hook, a new hook, or a copy of A, and every part can be different. Style, key and tempo stay shared. In the song you choose per tile: A or B.'
   ],
   [
     'THE SONG',
     'The tiles are your song.',
-    'The tiles show the song in playing order. Tap one to select it, PLAY plays from there. Below it: which parts play, and MORE for filter, drums, build-ups, endings and repeats. The line on top picks the pack and the length: the pack decides the fills, build-ups, drops and the break. MIX sets the levels and the sound of the whole track.'
+    'PACK decides the fills, builds and drops, LENGTH goes from 3 to 12 minutes. In ARRANGE you tap a tile, then ✎ EDIT TILE. Drag a tile to move it, hold it to copy or remove it. SONG MIX and MASTER do the levels and the final sound.'
   ],
   [
     'KEEP IT',
     'Save, export, back up.',
-    'SAVE keeps everything, its loop and vocals too. MY GROOVES: tap one to hear it, tap again to open it. EXPORT records the whole song or an 8-bar loop as WAV, every part as its own file, plus MIDI. BACKUP makes one zip with everything.'
+    'SAVE keeps everything, loop and vocals too. ☰ MY GROOVES opens it again. EXPORT gives the whole song as WAV and MP3, and every part apart if you want to remix. BACKUP makes one zip of all you made.'
   ]
 ];
 function helpSheet(i) {
@@ -2894,11 +2906,16 @@ function helpSheet(i) {
   const [h, s, p] = HELP[i];
   sheet(b => {
     b.classList.add('helpbox');
+    const man = el('a', 'fbtn helpman', '📖 THE FULL MANUAL, WITH PICTURES');
+    man.href = MANUAL_URL;
+    man.target = '_blank';
+    man.rel = 'noopener';
     b.append(
       el('h2', '', h),
       el('p', 'helphow', i + 1 + ' / ' + HELP.length),
       el('p', 'tourlead', s),
       el('p', '', p),
+      man,
       row(
         btn(i ? '◂ BACK' : 'CLOSE', () => (i ? helpSheet(i - 1) : closeSheet())),
         i < HELP.length - 1 ? btn('NEXT ▸', () => helpSheet(i + 1), 'gold') : btn('DONE', closeSheet, 'gold')
