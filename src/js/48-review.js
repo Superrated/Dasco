@@ -362,9 +362,38 @@ function revGive(T) {
   if (ctx) applySounds();
   dirty();
 }
+/* THE TEST TOOLS come when they are opened (dev.js, build.py DEV: TODAY, RATE GROOVES and all saved test grooves) */
+let DEV_P = null;
+function devLoad() {
+  if (typeof tnResetAB === 'function') return Promise.resolve();
+  return (DEV_P ??= new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'dev.js?v=' + VERSION;
+    s.onload = ok;
+    s.onerror = () => {
+      DEV_P = null;
+      s.remove();
+      no(new Error('dev.js did not load'));
+    };
+    document.head.append(s);
+  }));
+}
+function devOpen(fn) {
+  if (typeof tnResetAB !== 'function') toast('Getting the test tools…');
+  devLoad().then(fn, () => toast('The test tools need internet the first time.'));
+}
+/* what tnResetAB does besides its switches, when the tools are not there: patterns and the sound engine read their settings afresh */
+function shippedSync() {
+  domSoftSet(0);
+  hookEchoSet();
+  patchCutSync();
+  thickSync();
+  miCfg();
+}
 /* called by closeSheet: leaving a preview sheet (TODAY) puts everything back, even mid-play */
 function revClosed() {
   if (typeof tnResetAB === 'function') tnResetAB(); /* TONIGHT A/B flags never leak into the app */
+  else shippedSync();
   if (REV && REV.cueTimer) clearInterval(REV.cueTimer);
   if (!REV || !REV.open) return;
   const T = REV.take;

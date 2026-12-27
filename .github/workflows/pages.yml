@@ -36,7 +36,7 @@ jobs:
           }
           declare -f site > /tmp/site.sh
           site . _site
-          for f in index.html lazy.js sw.js mi-worklet.js manifest.webmanifest data/hooks.json; do test -s "_site/$f" || { echo "missing $f"; exit 1; }; done
+          for f in index.html lazy.js dev.js sw.js mi-worklet.js manifest.webmanifest data/hooks.json; do test -s "_site/$f" || { echo "missing $f"; exit 1; }; done
           du -sh _site; ls _site
       - name: the BETA channel — branch `beta`, built with --beta (own phone storage), served at /beta/
         run: |

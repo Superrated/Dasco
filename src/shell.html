@@ -99,5 +99,9 @@ setTimeout(show,12000);window.__ddShowDog=show;})();</script>
 <script>
 /*@JS*/
 </script>
+<script>
+/* the test browser gets the test tools at once (dev.js, see build.py); with #nodev in the address it is an ordinary phone */
+if (navigator.webdriver && !/nodev/.test(location.hash)) document.write('<script src="dev.js"><\/script>');
+</script>
 </body>
 </html>

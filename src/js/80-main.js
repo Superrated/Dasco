@@ -253,7 +253,7 @@ function bootApp() {
   sizeCanvases();
   startScreen();
   window.__ddBooted = true;
-  /* v1.967 page diet: the DEV listening grooves and the tab-PDF fonts arrive after the start (build.py LAZY) */
+  /* v1.967 page diet: the tab-PDF fonts arrive after the start (build.py LAZY) */
   try {
     const lz = document.createElement('script');
     lz.src = 'lazy.js?v=' + VERSION;

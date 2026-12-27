@@ -1394,7 +1394,7 @@ function vlTnSetup(x) {
      earlier item dealt) never leaks into this item's judging material — the pair
      variants below deal their own. The incumbent groove is safe in the sheet's take. */
   pbClear();
-  const side = x.sides[TN && TN.side ? TN.side : 0];
+  const side = x.sides[typeof TN !== 'undefined' && TN && TN.side ? TN.side : 0];
   if (x.kind === 'vlghost') {
     /* the context for the writing task: a B pair dealt, pattern B open, the A hook ghosted */
     vlDealPair({ arpTop: false });
@@ -1419,7 +1419,7 @@ function vlTnSetup(x) {
        B spec, and the per-step swap feeds it to the talk readers in verse bars
        only. */
     vlDealPair({ arpTop: false });
-    const sp = x.spaces[TN && TN.side ? 1 : 0];
+    const sp = x.spaces[typeof TN !== 'undefined' && TN && TN.side ? 1 : 0];
     pbWithPattern('lead', 'B', () =>
       pbWithPattern('hstr', 'B', () => {
         const P = S.players.hstr;

@@ -73,7 +73,7 @@ One at a time in the chat, with a singer in it.
 | `answer-step.md` | stages 1-5 built; the call and response editor is queued in the master plan |
 | `hook-generator.md`, `hook-grammar.md` | fifty grammar hooks are dealt (`21d`); the shape filler (`SHAPEFILL_ON`) is not yet a win by ear |
 | `sampler.md` | see above; next his picks from the lane file |
-| `cleanup.md` | code and docs tidied 2026-12-27; left: steadier Chrome tests, developer code out of the main file |
+| `cleanup.md` | code and docs tidied 2026-12-27; left: steadier Chrome tests |
 | `tap-hook.md` | parked (Wim, 2026-12-19) |
 
 Also unjudged: physical brass (`BRPHYS_OLD`, `brphys-*`).
@@ -116,6 +116,7 @@ and the parts not locking together.
 - Flaky by design (random deals): `no_strong_beat_clashes`, `record_fit_redeal_today_items`, and what is in `tests/known-reds.txt`.
 - `git fetch` updates only main here; for beta: `git fetch -q origin beta:refs/remotes/origin/beta`.
 - The build stops when one function name exists in two files.
+- The test tools (48a to 48e) are not in the app file: they load as `dev.js` when opened. App code that names them needs `typeof` first; test: `an_ordinary_phone`.
 - Deleting code: a name used once may still be used inside its own declaration. Check for undefined names over all files joined, not per file.
 
 ## Not in this repo, on purpose

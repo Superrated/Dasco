@@ -189,5 +189,5 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `data/*.json` | Hook, string, drum kit, pattern and lyric libraries, checked by the build |
 | `src/vendor/`, `vendor/` | Other people's libraries, with their licences |
 | `art/`, `icons/`, `stage-*.webp` | Pictures |
-| `build.py` | Joins everything into `index.html`, `lazy.js`, `sw.js` |
+| `build.py` | Joins everything into `index.html`, `lazy.js`, `dev.js` (the test tools, 48a to 48e), `sw.js` |
 | `tests/run.py` | The Chrome tests; `tools/harness/` holds the fast Node ones |

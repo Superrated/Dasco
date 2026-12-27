@@ -4,8 +4,8 @@ Goal: fast testing and iterating. Every stage leaves the notes and the sound exa
 
 ## NEXT CHAT STARTS HERE
 
-Done: stages 1, 1b and 2 (decided switches and the old note paths; full report in `docs/archive/lanes/cleanup-stages-1-2.md`) and stage 5 (2026-12-27, below).
-Left: stage 3 and stage 4, in either order, one per chat.
+Done: stages 1, 1b and 2 (decided switches and the old note paths; full report in `docs/archive/lanes/cleanup-stages-1-2.md`) and stages 4 and 5 (2026-12-27, below).
+Left: stage 3.
 
 **Proof for every stage** (numbers in the commit message):
 1. The note plan is byte-identical: `node tools/fastlane/plan.mjs tools/note-faults/fixtures/grooves.json > new.json`, and the same in a
@@ -17,13 +17,11 @@ Left: stage 3 and stage 4, in either order, one per chat.
 - Split tests/run.py by area with a shared helpers module; keep `--changed`, `--core`, `--shard`.
 - Move Chrome tests that only check notes or data to the Node harness.
 
-## Stage 4: ship less to the phone
-Measured 2026-12-27 (v2.195, comments stripped): the phone unpacks 7.0 MB of code and downloads 1.17 MB. 4.06 MB of that (192 KB packed) is the test grooves
-(48d, 48e), in lazy.js, fetched by everybody after the start although only the listening tests read them. The other test code is 0.23 MB (46 KB packed). Loading both only in
-dev mode or for a render: 7.0 -> 2.7 MB, download -20 %; the part needed before the start gets only about 8 % smaller.
-- Developer code in the start-up bundle: 48a / 48b / 48c / 48-review (TODAY), 70d-perf-groove, 50e-fit-report, 52-arranger: to lazy.js (build.py LAZY) or a dev.js
-  loaded when MENU > DEV opens.
-- Archive rated TODAY items out of 48a-today-items.js (ids stay reserved).
+## Stage 4: ship less to the phone (2026-12-27, v2.197, done)
+- The TODAY sheet, its items, RATE GROOVES and all test grooves (48a-48e) are `dev.js`, fetched when one is opened from MENU > DEV (`devOpen`, 48-review.js). Nothing was deleted
+  (Wim: "keep the functionality for later work"). The test browser gets the file at the start; `#nodev` in the address = an ordinary phone.
+- Unpacked code 7.0 -> 2.8 MB, download 1.17 -> 0.93 MB. Stays in the app: 70d (the phone test at first start plays it), 52-arranger and 21b/21c (small, wired into the voices and the hooks).
+- `revClosed` ran `tnResetAB` at every closed sheet; without the tools `shippedSync` does its side work (caches, engine settings).
 - Switches that may be folded now: `TOUCH_OFF` (lost 2026-12-24; shares code with `NVAR_OFF`), `KEYFIX_OLD` (a test still uses it).
 
 ## Stage 5: code, repo and docs (2026-12-27, done; Wim: "clean up code, clean up documentation")

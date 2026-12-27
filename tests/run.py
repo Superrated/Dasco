@@ -3207,6 +3207,29 @@ async def pack_tap_plays_first_drop(b, url):
 
 
 @test
+async def an_ordinary_phone_without_the_test_tools(b, url):
+    """dev.js (TODAY, RATE GROOVES, the test grooves; build.py DEV) is not fetched by an ordinary phone (#nodev). Every step, the writers, pattern B, a song and
+    the sheets work without it, closing a sheet changes nothing, the phone test has its groove; opening TODAY fetches it and everything it needs is there."""
+    pg = await b.new_page(viewport={'width': 360, 'height': 702}); pg.errs = []; got = []
+    pg.on('pageerror', lambda e: pg.errs.append(str(e) + (e.stack or '')[:300])); pg.on('request', lambda q: got.append(q.url.split('/')[-1]))
+    await pg.goto(url + '#nodev'); await pg.wait_for_timeout(600)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={bare:typeof tnResetAB==='undefined'&&typeof TODAY_GROOVES==='undefined'};let sd=5;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;
+      ensureAudio();for(let i=0;i<WALK.length;i++){goStep(i);await w(60);const c=(S.walk.cards[WALK[i]]||[])[0];if(c&&c.p==='style')pickStyle(c);else if(c&&c.p===WALK[i])pickCard(c);await w(60)}
+      stop();await w(400);const st=()=>JSON.stringify(PL.map(p=>[S.players[p].pat,S.players[p].spec]))+JSON.stringify([S.key,S.scale,S.slots,S.bpm]),plan=()=>JSON.stringify(PL.map(p=>patFor(p)));
+      const a=st(),pa=plan();for(const f of [menuSheet,setSheet,keySheet,flourishSheet,()=>helpSheet(0),()=>libSheet('grooves'),()=>packSheet(),()=>exportAllAsk(),()=>sndSheet('bass')]){f();await w(30);closeSheet()}
+      o.same=st()===a&&plan()===pa;
+      for(const p of ['drums','bass','lead']){goStep(WALK.indexOf(p));mineStart(p,false);await w(60)}closeSheet();
+      o.b=pbBirthAny('derived').ok!==false&&!!S.patB;goStep(1);await w(60);o.perf=!!perfGroove(0,PACKS[0]).s;start();await w(500);o.plays=S.playing;stop();
+      return o}""")
+    check(r['bare'] and not any(x.startswith('dev.js') for x in got), f"no test tools on an ordinary phone: {r} {got}")
+    check(r['same'] and r['b'] and r['perf'] and r['plays'], f"the app works without them: {r}")
+    t = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));devOpen(todaySheet0=>todaySheet());for(let k=0;k<100&&!(typeof TODAY_GROOVES!=='undefined'&&/TODAY/.test(document.querySelector('#sheet').textContent));k++)await w(100);
+      const n=typeof TODAY_GROOVES!=='undefined'?Object.keys(TODAY_GROOVES).length:0,open=!document.querySelector('#sheet').hidden;closeSheet();return {n,open,grate:typeof grateSheet,items:typeof TODAY!=='undefined'&&TODAY.length}}""")
+    check(t['n'] > 180 and t['open'] and t['grate'] == 'function' and t['items'] > 250, f"the test tools come when opened: {t}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+    await pg.close()
+
+@test
 async def help_and_manual_name_real_buttons(b, url):
     """HOW IT WORKS (HELP, 70-sheets.js) and the manual (tools/manual.py): every button named in capitals exists in the app, every help page fits the
     small phone, and manual/index.html is up to date. When this fails, a button was renamed or removed: change both texts, then python3 tools/manual.py"""

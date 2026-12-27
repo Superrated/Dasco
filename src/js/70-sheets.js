@@ -2990,14 +2990,14 @@ function menuSheet() {
       dev.append(
         el('summary', '', 'DEV'),
         btn('🌙 TODAY', () =>
-          todaySheet()
+          devOpen(() => todaySheet())
         ) /* every listening test in one queue: the new things left to hear + the rewritten basslines. Wim 2026-12-15:
              TODAY is the one listening review, used exclusively — REVIEW, LISTEN TEST, MIX LAB, COMPARE and the render
              sheets (50 LOOPS / PACK SONGS / 10 WAV / HOOK SNDS) were deleted from the menu and the code */,
         btn('PERF TEST', () => perfSheet()),
         btn('TAP TEST', () => tapTestSheet()) /* UI audit Phase 0 (2026-12-22): the delay instrument — one pad, a click through the app's own sound path, the tap/schedule/output-delay log on screen */,
         btn('🎲 RATE GROOVES', () =>
-          grateSheet()
+          devOpen(() => grateSheet())
         ) /* v1.871+ (Wim 2026-12-16): random-groove rating for fault hunting — a fresh deal every
              NEXT, stars + per-part flags + comment, every verdict stored with the full groove
              snapshot and the dealt cards, the log copied out as JSON for pattern mining (48c) */

@@ -30,7 +30,7 @@ Files for this: `manifest.webmanifest`, `sw.js` (offline cache, written by the b
 | Tests | `tests/README.md` |
 
 ```
-python3 build.py          # writes index.html, lazy.js, sw.js and dist/ (none of them in git)
+python3 build.py          # writes index.html, lazy.js, dev.js (test tools), sw.js and dist/ (none of them in git)
 python3 build.py --bump   # the same, version +.001: once, right before you commit what you publish
 ```
 
