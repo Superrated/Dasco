@@ -1,7 +1,7 @@
 # Lane: TAP THE HOOK — you write the hook, Dasco makes it fit (decided by Wim, 2026-12-19 12:33: "Yes")
 
 Read first: CLAUDE.md, docs/HANDOFF.md, this file, `docs/handoffs/hook-generator.md` (the shape filler and why), and
-`docs/hook-surprise-2026-12-19.md`. Starts after MAIN PUBLISH is done (pull main/beta first).
+`docs/archive/reports/hook-surprise-2026-12-19.md`. Starts after MAIN PUBLISH is done (pull main/beta first).
 
 ## Why
 

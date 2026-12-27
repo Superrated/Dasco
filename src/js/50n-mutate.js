@@ -324,23 +324,3 @@ function mutBuild(p, pat, amt, bar) {
   }
   return out || pat;
 }
-/* the accidents a dial position builds on a pattern, for tests and the lab:
-   a list of {s, kind, from, to} pitch/onset accounts (pitches resolved) */
-function mutAccount(p, pat, amt) {
-  if (!pat || !pat.length || !(amt > 0)) return [];
-  const save = MUT_TODAY;
-  MUT_TODAY = { p, v: amt };
-  try {
-    const out = mutBuild(p, pat, amt, 0),
-      acc = [];
-    for (let s = 0; s < pat.length; s++) {
-      const a = pat[s],
-        b = out[s];
-      if (a === b) continue;
-      acc.push({ s, from: a ? mutPitch(p, a, s) : null, to: b ? mutPitch(p, b, s) : null, mut: !!(b && b.mut) });
-    }
-    return acc;
-  } finally {
-    MUT_TODAY = save;
-  }
-}

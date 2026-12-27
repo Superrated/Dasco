@@ -1,3 +1,5 @@
+/* THE GENERATORS: GEN.<part>(seed, density, rng) writes a part's pattern from its card; also parseBass, the arp,
+   pitch helpers and shaping. */
 /* BATCH 4 (Package D Batch 3, chords sound shape): KEYS GATE — every dealt keys stab
    gate used to be 1 step (0.25 beats); the corpus has a real 0.5–1 beat band (18.6% of
    groups) Dasco lacked. RING — RING-family chank cards' ringing strokes were cut at the

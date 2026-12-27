@@ -315,7 +315,7 @@ def measure(g):
                 if a and b: mvs.append(abs(max(b) - max(a)))
             r['top_move_' + p] = mean(mvs, 2)
 
-    # ---- placement (stage 0 of docs/align-to-corpus-plan.md)
+    # ---- placement (stage 0 of docs/archive/reports/align-to-corpus-plan.md)
     tot_n = sum(len(P[p]) for p in PIT)
     for p in PIT:
         L = P[p]

@@ -1,4 +1,4 @@
-/* THE LOCK PASS (2026-12-19; docs/handoffs/glue.md, 24b-talk.js lockPat, LOCKPASS_OFF). Each new layer adapts the
+/* THE LOCK PASS (2026-12-19; docs/archive/lanes/glue.md, 24b-talk.js lockPat, LOCKPASS_OFF). Each new layer adapts the
    earlier ones, timing and lengths only: on saved fresh grooves the pass never brings in a pitch class a bar did not have (the keys voice thinner or fuller by step),
    never moves a note on the beat, never moves a bass note off a kick, moves a note by one 16th at most, and plays every
    pass of the loop the same (bar 1 = bar 5). The TODAY items exist on fresh grooves and tnResetAB turns the pass on. */

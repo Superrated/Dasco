@@ -34,9 +34,7 @@ const digGenre = () =>
     S.digG === -1
       ? DIG_GENRES[(S._anyG = S._anyG ?? Math.floor(Math.random() * DIG_MUSIC)) % DIG_MUSIC]
       : DIG_GENRES[digIx()],
-  digCrateName = () => (S.digG === -1 ? 'ANY CRATE' : digGenre()[0]),
-  VOICE_CRATES = ['SPEECH', 'CHOIR', 'A CAPPELLAS'],
-  digSingOn = () => !!S.digVox && !VOICE_CRATES.includes(digGenre()[0]);
+  digCrateName = () => (S.digG === -1 ? 'ANY CRATE' : digGenre()[0]);
 /* cut 2 bars at a random spot of the dug record and load them into the resampler */
 /* v0.199 VOCALS: find the 2 bars of the record that most sound like a voice: loud in the voice band (300 Hz-3.4 kHz), in the middle of the stereo picture, and changing (a voice comes and goes, a pad does not) */
 function vocalSpot(buf, N, bpm) {
@@ -118,20 +116,6 @@ const fitWord = f => (f >= 0.72 ? 'GREAT FIT' : f >= 0.5 ? 'GOOD FIT' : 'LOOSE F
    Ranking still uses fit.all; only the spoken word is fenced. */
 const fitCapOf = f => Math.min(f.all || 0, f.tempo || 0, f.key || 0, f.groove || 0);
 const fitWordOf = f => fitWord(fitCapOf(f));
-/* UI audit Phase 7 (§33): the three cuts are ranked by fit and each says WHY in a few words —
-   its strongest and its weakest measured aspect, in the same plain bands as the fit bars */
-const fitWhy = f => {
-  if (!f) return '';
-  const W = {
-    tempo: v => (v >= 0.85 ? 'tempo exact' : v >= 0.6 ? 'tempo close' : v >= 0.4 ? 'tempo stretched' : 'tempo far off'),
-    key: v => (v >= 0.85 ? 'key exact' : v >= 0.6 ? 'key close' : v >= 0.4 ? 'key a shift away' : 'key far off'),
-    groove: v => (v >= 0.85 ? 'groove tight' : v >= 0.6 ? 'groove steady' : v >= 0.4 ? 'groove loose' : 'groove all over')
-  };
-  const A = ['tempo', 'key', 'groove']
-    .map(k => [k, f[k] || 0])
-    .sort((a, b) => b[1] - a[1]);
-  return W[A[0][0]](A[0][1]) + ' · ' + W[A[2][0]](A[2][1]);
-};
 /* the dig's stage, shown once on the SAMPLE IT screen while it works (the get view's progress row
    reads it; digStage also patches the row live when it is already on screen) */
 let DIGSTAGE = '';

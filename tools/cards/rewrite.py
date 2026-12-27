@@ -9,7 +9,7 @@ NEW holds, per card, one pitch per written note, in order, as a step of the key:
 11 = the fifth, 14 = the root above (8, 10, 12, 13 = the notes between). The tool turns each into the card's own
 language: chord-tone number + scale steps from it.
 
-Written to docs/music-guide.md 6.1 and the records' instrument leads (docs/note-system-check-2026-12-17.md):
+Written to docs/music-guide.md 6.1 and the records' instrument leads (docs/archive/reports/note-system-check-2026-12-17.md):
 mostly steps (records 43%), few leaps of a fourth or more (15%), each phrase an arch or a fall after a rise, call
 then answer on the same rhythm, long notes and phrase ends on root, third or fifth and reached by step, at most one
 twist per card. Hook density, rests and grid are NOT taken from the corpus (HANDOFF) - that is why the rhythm stays.

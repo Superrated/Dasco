@@ -1,3 +1,4 @@
+/* THE FINISH: what happens when the last step is done, and NEW GROOVE (newLoop). */
 /* ---------- the finish (TAP A RHYTHM went 2026-12-23, Wim: it only steered rims and congas, never the beat; the old EDIT grid lived here until
    2026-12-16: every part has a MINE writer, so editSheet and its EDIT table
    were unreachable and were deleted under the compatibility suspension) ---------- */

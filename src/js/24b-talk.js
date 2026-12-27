@@ -415,7 +415,7 @@ function voxFloorRest(t, len) {
   F.lastEnd = Math.max(F.lastEnd, t + (len || d));
   return F.rest;
 }
-/* ---------- THE GLUE, piece 2: SHARED PUSHES, OWNED BY THE TALK MAP (2026-12-19, docs/handoffs/glue.md) ----------
+/* ---------- THE GLUE, piece 2: SHARED PUSHES, OWNED BY THE TALK MAP (2026-12-19, docs/archive/lanes/glue.md) ----------
    A push = the 16th before a bar line, where the band lands the next bar's downbeat early and holds it into the bar
    (an anticipation: the same note, earlier and one 16th longer, already on the next chord; never an extra note). On
    records two or more parts share 39 % of the pushed 16ths, on 200 lab grooves 22 %, and every part pushed on its own
@@ -529,7 +529,7 @@ function pushPat(p, L, x) {
   V[k] = out;
   return out;
 }
-/* ---------- THE LOCK PASS (2026-12-19, docs/handoffs/glue.md; Wim: "not changing cards but adapting cards") ----------
+/* ---------- THE LOCK PASS (2026-12-19, docs/archive/lanes/glue.md; Wim: "not changing cards but adapting cards") ----------
    Each new layer adapts the layers dealt before it: timing and lengths only, never a pitch, never which card. Audible
    as each layer lands (in the walk, a layer pulls only once it is on). Lab prototype first (tools/lab/lock.py, the
    same 200 seeds vs the records' 8-bar sections): the interlock distance 0.140 -> 0.075.

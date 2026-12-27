@@ -1,3 +1,5 @@
+/* THE BUILD SCREEN: draws each step with its cards (buildWalk, goStep, refreshWalk), the KEY step, and the sheets
+   for sounds, strums and rhythms. */
 /* ---------- the screen ---------- */
 /* v1.1: the strip fades out at an edge only where there are more steps to scroll to */
 function stepFade() {

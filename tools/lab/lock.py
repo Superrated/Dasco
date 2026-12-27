@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""THE LOCK PASS, lab prototype (2026-12-19, Wim: "not changing cards but adapting cards"; docs/handoffs/glue.md).
+"""THE LOCK PASS, lab prototype (2026-12-19, Wim: "not changing cards but adapting cards"; docs/archive/lanes/glue.md).
 
 Each new layer adapts the layers dealt before it (WALK order: bass, keys, guitar, hook, strings): timing and lengths
 only, never a pitch, never which card. Applied to captured notes (deal.mjs rows), so it shows whether the numbers move

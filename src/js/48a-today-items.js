@@ -1762,7 +1762,7 @@ const TODAY = [
     grv: 'f45',
     cand: 'GEN FRENCH 269'
   },
-  /* THE GLUE (2026-12-19, docs/handoffs/glue.md; fresh grooves f48..f56 dealt before the glue, 48e-fresh-grooves-48.js).
+  /* THE GLUE (2026-12-19, docs/archive/lanes/glue.md; fresh grooves f48..f56 dealt before the glue, 48e-fresh-grooves-48.js).
      Piece 1, A BED IN EVERY GROOVE (47-groove.js bedStep, BED_OFF): a deal-time rule, judged on a frozen groove whose keys
      hold nothing and whose strings card holds nothing: the dealt strings card against a holding card the dealer now offers
      there (the answay swap, as the seats were judged). */
@@ -2707,41 +2707,6 @@ const TODAY = [
     sides: [true, false],
     grv: 'f152'
   },
-  /* SOUND TEN 1, 2 and 5 (2026-12-23, docs/handoffs/sound-ten.md): the kick's sub, the bass's weight, the FM sounds' top. Playback-time A/B,
-     same notes, same loudness. */
-  {
-    id: 'ksub-f172-live',
-    off: 'parked',
-    g: 'SOUND · LOW END',
-    t: 'KICK SUB · LESS BOOM UNDER IT',
-    q: 'A fresh LIVE groove, the same notes on both sides. On one side the kick has less of the very deep boom, so the bass line has more room under it. Which low end sounds tighter? Best on the big speakers or headphones.',
-    kind: 'touch',
-    only: 'ksub',
-    sides: [true, false],
-    grv: 'f172'
-  },
-  {
-    id: 'bwgt-f173-italo',
-    off: 'parked',
-    g: 'SOUND · LOW END',
-    t: 'BASS WEIGHT · ITALO',
-    q: 'A fresh ITALO groove, the same notes and the same loudness on both sides. On one side the bass is heavier and its notes are squeezed less. Which one sits better with the kick? Best on the big speakers or headphones.',
-    kind: 'touch',
-    only: 'bwgt',
-    sides: [true, false],
-    grv: 'f173'
-  },
-  {
-    id: 'bwgt-f159-french',
-    off: 'parked',
-    g: 'SOUND · LOW END',
-    t: 'BASS WEIGHT · FRENCH',
-    q: 'A fresh FRENCH groove, the same notes and the same loudness on both sides. On one side the bass is heavier and its notes are squeezed less. Which one sits better with the kick? Best on the big speakers or headphones.',
-    kind: 'touch',
-    only: 'bwgt',
-    sides: [true, false],
-    grv: 'f159'
-  },
   /* GRAMMAR HOOKS DEALT (2026-12-21, Wim: "Do both. Add 50 hooks." / "in all genres"): 50 grammar cards joined HOOK_LIB
      and deal in every world about one hook pick in four (21d-hook-gram-live.js, GRAM_DEAL_OFF). Each item: one of the
      new library cards (it fills itself, fill: 1) vs the groove's own dealt hook, fresh f146 f128 f127 f93. */
@@ -3494,9 +3459,6 @@ const TODAY_KEEP = [
   'body-f141-french',
   'body-f151-live',
   'gdown-f152-italo' /* BASS BODY + GUITAR DOWN (2026-12-21): f141 f151 f152 */,
-  'ksub-f172-live',
-  'bwgt-f173-italo',
-  'bwgt-f159-french' /* SOUND TEN 1, 2 (2026-12-23, parked): f172 f173 f159 */,
   'gramdeal-f146-italo',
   'gramdeal-f128-italo',
   'gramdeal-f127-live',

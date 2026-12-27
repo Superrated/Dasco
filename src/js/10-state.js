@@ -1,3 +1,4 @@
+/* THE STATE: the one object S with everything the user picked, and its first-run values. */
 /* ---------- state ---------- */
 const S = {
   bpm: 118,

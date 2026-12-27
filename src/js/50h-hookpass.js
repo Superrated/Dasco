@@ -1,3 +1,4 @@
+/* THE HOOK'S PASS: the one place where a hook card's notes are fitted to the chords and the scale before they play. */
 /* ---------- THE SIMPLIFICATION, STEP 3: THE HOOK MIGRATES — THE RESOLUTION PASS + WIM'S HOOK RULE (2026-12-17) ----------
    Spec: ~/workspace/dasco-simplification/SPEC.md (moves 3-4 + the migration
    rule). Step 1 built the shared core (50f-chordtrack.js: the step->chord

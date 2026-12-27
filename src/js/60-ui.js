@@ -1,3 +1,4 @@
+/* DRAWING: tiles, blocks, the mirror ball, the master board, and refresh(). */
 /* ---------- UI ---------- */
 let tmo;
 let toastOnDone = null; /* set by toastAct: runs when its window closes without a tap */
@@ -684,33 +685,6 @@ function mixSet(p, db) {
     applySounds();
   }
   saveSoon();
-}
-/* v1.490 the MIXER sheet is the one mixer (60b-mixer.js) */
-function mixerSheet(focus) {
-  if (focus !== undefined) MXB.open = focus || null;
-  sheet(b => {
-    b.classList.add('mixerbox');
-    const box = el('div');
-    mixBoard(box, { redraw: () => mixerSheet() });
-    b.append(
-      el('h2', '', S.mode === 'track' ? 'SONG MIX' : 'GROOVE MIX'),
-      box,
-      row(
-        btn(
-          'DONE',
-          () => {
-            closeSheet();
-            try {
-              refresh();
-            } catch (e) {
-              quiet(e);
-            }
-          },
-          'gold'
-        )
-      )
-    );
-  });
 }
 function mixView(box) {
   /* v1.490 the one mixer; v1.799 the master has its own page (the MASTER tab, Wim) —

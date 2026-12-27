@@ -3273,8 +3273,6 @@ function bassPitchAt(e, bs, ci, nci, slot, nslot) {
 const SHADOW_DBL = new Set([1, 'stab', 'high']); /* the ones that double the bass note by note */
 let HARM_NOW = null; /* v1.468 BASS HARMONY: the note it holds { m, abs, end } */
 let CALL_Q = null;
-/* v1.478 the hooks made from the bassline: the last note they played (for the smoother line) */
-const HKD = { m: null, abs: -99 };
 /* v1.478 every 4th bar the second half answers: the note steps to the next chord note up (a small variation on the repeat) */
 function hookDials(x, t, m, len, op) {
   /* v1.483 the hook dials reach the hooks made from the bassline too (Wim: refine the dials; they did nothing on these, about 1 hook in 5).
@@ -3313,22 +3311,6 @@ function hookDials(x, t, m, len, op) {
   }
   return [t, m];
 }
-function hkdNote(x, t, m, len, slide, op) {
-  const q = hookDials(x, t, m, len, op);
-  if (!q) return;
-  [t, m] = q;
-  if (x.bar % 4 === 3 && x.bs >= 8) {
-    const pcs = chordNotes(x.ci, 60, true).map(q => ((q % 12) + 12) % 12);
-    for (let q = m + 1; q <= m + 5; q++)
-      if (pcs.includes(((q % 12) + 12) % 12)) {
-        m = q;
-        break;
-      }
-  }
-  HKD.m = m;
-  HKD.abs = S.abs;
-  return leadNote(t, m, len, slide, op);
-} /* v1.477 BASS CALL: the notes it plays back this bar */
 let BASS_NOW = null; /* the bass note that sounds now: { m, abs, len } */
 const BASS_HIST = new Map(); /* abs step -> bass note, the last 4 bars (BASS ECHO) */
 function shadowKind() {

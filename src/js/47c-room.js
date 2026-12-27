@@ -1,5 +1,5 @@
 /* ---------- CARD ROOM (card upgrade, stage 1; Wim 2026-12-17: "the card should be compatible") ----------
-   Measured on 1,000 dealt grooves (docs/card-upgrade-stage1.md): hook and strings collide as often as two parts
+   Measured on 1,000 dealt grooves (docs/archive/reports/card-upgrade-stage1.md): hook and strings collide as often as two parts
    dealt blind to each other would (a strings note repeating a hook note in the same octave 1-6 sixteenths apart:
    6.4% dealt, 6.5% with the strings of another groove). The cause is register: nearly every strings card lives
    at a median of 75-83 and so do the melodic hooks; where the two medians are within half an octave the fault is

@@ -429,8 +429,3 @@ function smpSemi() {
   }
   return s;
 }
-function keyMatchName() {
-  if (!SMP || SMP.kroot == null) return null;
-  const nm = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-  return nm[SMP.kroot] + 'm';
-}

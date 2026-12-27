@@ -1,5 +1,5 @@
 /* ---------- THE SIMPLIFICATION, STEP 6: THE GUITAR MIGRATES (2026-12-17) ----------
-   Spec: the simplification spec (moves 3-4) + docs/handoff-next-chat.md. Templates: 50j-basspass.js, 50i-strpass.js.
+   Spec: the simplification spec (moves 3-4) + docs/archive/handoffs/handoff-next-chat-2026-12-18.md. Templates: 50j-basspass.js, 50i-strpass.js.
    Lab census before the pass (tools/lab/gtr_legal.mjs, 200 seeds, 22,529 guitar tones): under the law the guitar's
    dealt strokes are clean at the attack — 0 of 21,268 chop / ring / pop / line tones attack on a tone legal() calls
    illegal, and the CHANK CHORD GUARD (gtrGuard, v1.887) moved not one note in those 200 grooves. What is left is

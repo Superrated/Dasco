@@ -1,13 +1,3 @@
-/* ---------- MANGLE: one tap = a random mangle of the clean loop. CLEAN brings it back. ---------- */
-function cleanLoop() {
-  if (!SMP || !SMP.mangled) return;
-  const c = SMP.clean;
-  smpSet(c.L.slice(), c.R.slice(), SMP.buf.sampleRate, SMP.bpm, SMP.kroot, true);
-  SMP.mangled = null;
-  smpStore();
-  sgtSay('Back to the clean loop.');
-}
-
 /* ---------- TO VOX: 2 beats from the playhead (or beat 1) into a vocal slot ---------- */
 
 /* ---------- CRATE: saved loops, kept in this browser ---------- */

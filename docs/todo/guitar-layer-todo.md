@@ -3,7 +3,7 @@
 - [x] 2026-12-23 beta v2.079, the long list (styles / strums / rhythms) opens as groups with a short list (Wim)
 - [x] 2026-12-23 beta v2.072, ROOM FOR THE NOTES (Wim): OVER CHORDS off the tweak page (switch stays on the GUITAR cards), LFO on MIX, FLOURISH in the menu
 
-- [ ] OPEN for Wim (main v1.964): `rfdeal-gtr-boogie` AS DEALT BEFORE strong (LIVE, ITALO same). The interlock/syncopation rules stay on: switching them off (everywhere or BOOGIE only) cost the hook judge its gain and broke the glue's bed guarantee. See `docs/todo/main-publish-v1.964.md`.
+- [ ] OPEN for Wim (main v1.964): `rfdeal-gtr-boogie` AS DEALT BEFORE strong (LIVE, ITALO same). The interlock/syncopation rules stay on: switching them off (everywhere or BOOGIE only) cost the hook judge its gain and broke the glue's bed guarantee. See `docs/archive/reports/main-publish-v1.964.md`.
 
 - [ ] 2026-12-19 beta v1.958, THE GLUE piece 2 (`talkPushes`/`pushPat`, `PUSH_OFF`): the guitar's downbeat stroke lands the lines into bars 2 and 3 a 16th early with the keys (next chord, held into the bar; the in-between rest rule lets it through). Bar-line 16ths shared 15 -> 43 %. TODAY `glue-push-*`. Waits for Wim's ear.
 

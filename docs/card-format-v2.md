@@ -5,7 +5,7 @@ Data and tools only. The app does not read v2 yet: nothing sounds different. Not
 ## Correction (Wim, 2026-12-17 evening)
 
 **The new note language is NOT needed and is dropped.** The note-system check
-(`docs/note-system-check-2026-12-17.md`) already said so: playback keeps hooks in the key today. Hook patterns stay
+(`docs/archive/reports/note-system-check-2026-12-17.md`) already said so: playback keeps hooks in the key today. Hook patterns stay
 in today's card format (chord-tone number + scale-step offset, `data/hooks.json`). The scale-step `notes` and `L`
 marks in `data/v2/hooks.json` are a reading aid only; nothing will read them. What stays useful from this stage: the
 measured `avoid` lists, the roles, and the finding that the patterns themselves are chord-tone shapes.
@@ -79,7 +79,7 @@ The strings patterns themselves stay where they are (`data/strings.json` and the
 ## Why an avoid list and not role rules
 
 Pair trouble = held strings a semitone from the hook + strings starting within two semitones of a sounding hook
-note (the two measures that follow Wim's stars, `docs/card-upgrade-stage1.md`). 5,192 pairs, three worlds.
+note (the two measures that follow Wim's stars, `docs/archive/reports/card-upgrade-stage1.md`). 5,192 pairs, three worlds.
 
 Trouble by declared class (mean, and share of pairs above 10):
 

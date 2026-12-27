@@ -444,7 +444,6 @@ function mineUndoAct(p, tab) {
   sgtSay('Back to what you had.');
   mineSheet(p, tab);
 }
-const mineUndoBtn = (p, tab) => btn('↩ UNDO', () => mineUndoAct(p, tab));
 
 /* the card lists of MINE, two side by side: as many as the room really holds, so none hides behind the arrows
    (2026-12-23: a fixed 5 or 6 a page put up to three of them out of reach on a 702px phone). The list and its

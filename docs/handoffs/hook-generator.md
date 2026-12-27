@@ -4,7 +4,7 @@ Read first: CLAUDE.md, docs/HANDOFF.md, `docs/listening/records-through-dasco-20
 card code: `data/hooks.json` (`HOOK_LIB`, 94 cards: `ev` = [step 0-63, note index, length in 16ths, flags]; verify the index
 meaning and flags in `21-hook-library.js` / `docs/card-format-v2.md` before writing a single card), the deal (`fitScoreIn`
 lead terms, 47-groove.js), the fit at play time (`50h-hookpass.js`, the landing rule), GROWN (`47b-hookfit.js`, the runtime-
-grown hooks), the portability matrix (`tools/lab/matrix.mjs`, `docs/card-upgrade-stage1b.md`).
+grown hooks), the portability matrix (`tools/lab/matrix.mjs`, `docs/archive/reports/card-upgrade-stage1b.md`).
 
 ## NEXT CHAT STARTS HERE
 

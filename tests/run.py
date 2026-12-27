@@ -1315,42 +1315,6 @@ async def dig_a_vocal(b, url):
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
-async def vocal_wizard_builds_an_arrangement(b, url):
-    """v1.773 THE VOCAL WIZARD: four fake takes through wizSing/wizKept come out as one arrangement - roles hook/answer/drop/break,
-    the answer carrying the harmony fx, takes named LEAD/ANSWER/CHANT/SPOKEN, KEY FIX on for the sung parts and off for chant/spoken."""
-    pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();
-      S.vox.forEach(v=>{v.buf=null});S.walk.cards.lead=dealFor('lead');wizStart();await w(60);
-      if(!wiz)return {err:'wizard did not start'};
-      const o={pairOk:!!(wiz.pair&&wiz.pair.lead===wiz.line),guideBtn:document.querySelector('#box').textContent.includes('HEAR THE HOOK'),easyFirst:!!(wiz.easy&&wiz.line.s<=6),modeBtns:document.querySelector('#box').textContent.includes('HUM IT')&&document.querySelector('#box').textContent.includes('1 NOTE'),breath:document.querySelector('#box').textContent.includes('breathe')||wiz.line.p.split(' ').length<=3};
-      const seen=[];
-      for(let s=0;s<4;s++){
-        const st=wiz.steps[wiz.step],k=wiz.pads[wiz.step],lineP=wiz.line.p;
-        if(s===1){o.answerIsPair=!!(wiz.pair&&wiz.line===wiz.pair.answer);o.pairedNote=document.querySelector('#box').textContent.includes('answers your lead')}
-        wizSing();
-        if(S.singPad!==k)return {err:'singPad mismatch at step '+s};
-        closeSheet();
-        S.vox[k].buf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);S.vox[k].name='Sung fake';S.vox[k].fix=true;
-        if(!wizKept(k))return {err:'wizKept refused step '+s};
-        seen.push({kind:st.kind,role:voxRole(k),name:S.vox[k].name,fix:S.vox[k].fix,fx:S.vox[k].fx||null,manual:!!(S.voxManual&&S.voxManual[k]),ln:S.vox[k].line===lineP});
-        await w(30);
-      }
-      return {seen,done:!wiz,summary:document.querySelector('#box').textContent.includes('YOUR VOCALS'),hearBtn:document.querySelector('#box').textContent.includes('HEAR IT TOGETHER'),bankN:LYRIC_BANK.length,pairN:LYRIC_PAIRS.length,stockN:DELIVERY_STOCK.chant.length+DELIVERY_STOCK.spoken.length+DELIVERY_STOCK.answer.length,easyDone:localStorage.getItem('dd_wiz_easy_done')==='1',...o}}''')
-    check('err' not in r, f"wizard run: {r}")
-    check([x['role'] for x in r['seen']] == ['hook', 'answer', 'drop', 'break'], f"roles in order: {r['seen']}")
-    check([x['name'] for x in r['seen']] == ['LEAD', 'ANSWER', 'CHANT', 'SPOKEN'], f"take names: {r['seen']}")
-    check([x['fix'] for x in r['seen']] == [True, True, False, False], f"KEY FIX sung on, speech off: {r['seen']}")
-    check(r['seen'][1]['fx'] == 'harm' and all(x['manual'] for x in r['seen']), f"answer harmony + manual roles: {r['seen']}")
-    check(r['done'] and r['summary'], f"wizard finished with its summary sheet: {r}")
-    check(r['pairOk'] and r['answerIsPair'] and r['pairedNote'], f"lead and answer dealt as one written pair: {r}")
-    check(r['guideBtn'] and r['hearBtn'], f"melodic guide on the lead step, hear-it-together at the end: {r}")
-    check(r['bankN'] == 300 and r['pairN'] == 60 and r['stockN'] == 48, f"lyrics library sizes (300 phrases / 60 pairs / 48 delivery stock): {r}")
-    check(r['easyFirst'] and r['easyDone'], f"first wizard run deals easy lines and remembers it: {r}")
-    check(r['modeBtns'] and r['breath'], f"hum / one-note modes offered, line printed with a breathe mark: {r}")
-    check(all(x['ln'] for x in r['seen']), f"the dealt line is saved on every wizard take (the vocal package carries it): {r['seen']}")
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
-
-@test
 async def vocal_package_builds(b, url):
     """v1.777 VOCAL PACKAGE (the send-it-to-a-singer handoff): one zip out of the groove render — BACKING (the mix), GUIDE-hook
     (the hook stem), every stem, the groove MIDI, LYRICS.txt carrying the line saved on the pad, the pad's own take
@@ -3390,8 +3354,6 @@ async def band_batch_b(b, url):
       /* finish bow: seven members, named */
       finish();await W(80);out.bow=document.querySelectorAll('.bowmem').length===7&&[...document.querySelectorAll('.bowmem small')].every(x=>x.textContent.trim().length>0&&!x.textContent.includes(' '));
       document.querySelector('#reveal').hidden=true;stop();
-      /* SING sheet: Lola beside the mic */
-      singSheet(false);await W(150);out.lola=!!document.querySelector('.singface')&&!!document.querySelector('.singtop');closeSheet();
       /* song panel: the selected tile's players as faces (pick the fullest tile — an intro honestly has two) */
       for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
       setPack('paris');S.form='classic';enterTrack();await W(200);
@@ -3408,7 +3370,6 @@ async def band_batch_b(b, url):
     check(r['liveFace'], f"sounding part lights its face: {r}")
     check(r['liteStill'], f"LIGHT keeps every face still: {r}")
     check(r['bow'], f"finish bow has 7 named members: {r}")
-    check(r['lola'], f"SING sheet carries Lola: {r}")
     check(r['tileFaces'], f"song panel shows the tile's players: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
@@ -3676,28 +3637,6 @@ async def hum_screen_takes_and_edit(b, url):
     check(r['fits'], 'the sheet fits 360x640')
     check(r['hum'] == r['want'] and r['edit'] == r['hum'], f"hum and EDIT: {r['hum']} / {r['edit']} / want {r['want']}")
     check(r['star'] == 0, 'a four-note scrap never gets the star')
-    check(not pg.errs, f'page errors: {pg.errs[:3]}')
-
-@test
-async def low_end_switches_live(b, url):
-    """SOUND TEN 1, 2: on since 2026-12-23: the OLD sides move the running desk (kick shelf, bass compressor and level), leave nothing behind,
-    and a desk built with a flag on equals one switched to it."""
-    pg = await page(b, url)
-    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();tnResetAB();await w(400);
-      const near=v=>Math.round(v*100)/100,look=()=>[M.kickLo.gain.value,M.bassOut.gain.value,M.bassCp.threshold.value,M.bassCp.ratio.value,M.master.gain.value].map(near);
-      const settle=async()=>{let p='';for(let k=0;k<40;k++){await w(100);const q=JSON.stringify(look());if(q===p&&k>4)break;p=q}return look()};
-      const o={now:await settle()};
-      touchSide({only:'ksub'},false);o.ksub=await settle();tnResetAB();
-      touchSide({only:'bwgt'},false);o.bwgt=await settle();
-      resetAudio(true,true);o.built=await settle();tnResetAB();
-      o.back=await settle();
-      o.items=['ksub-f172-live','bwgt-f173-italo','bwgt-f159-french'].filter(i=>TODAY_NOW.includes(i)).join();return o}""")
-    n = r['now']
-    diff = lambda k: [i for i in range(5) if r[k][i] != n[i]]
-    check(diff('ksub') == [0] and r['ksub'][0] == -4 and n[0] == -7, f"kick sub alone: {r}")
-    check(diff('bwgt') == [1, 2, 3] and r['bwgt'][2:4] == [-20, 4] and n[2:4] == [-17, 3], f"bass weight alone, loudness matched: {r}")
-    check(r['built'] == r['bwgt'], f"a desk built with the flag: {r}")
-    check(r['back'] == n and r['items'] == '', f"back to shipped, the level items parked: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -10071,7 +10010,7 @@ async def stage3_top_pattern_floors_and_register(b, url):
     chords all sound a different chord than the bar's slot, and the old model flagged those
     notes as phantom rubs."""
     pg = await page(b, url)
-    r = await pg.evaluate('''async()=>{ensureAudio();const o={tries:0};SHOW_OFF=true;/* the band's runs at bar 8 (50r-showtime.js) are no answer notes */WALKORD_OLD=true;/* the seed's groove as dealt before the chords moved ahead of the bass (2026-12-23); on the new order it lands on a groove where 2 of 20 arp starts sit on a string note's tail: open point in docs/handoff-next-chat.md */
+    r = await pg.evaluate('''async()=>{ensureAudio();const o={tries:0};SHOW_OFF=true;/* the band's runs at bar 8 (50r-showtime.js) are no answer notes */WALKORD_OLD=true;/* the seed's groove as dealt before the chords moved ahead of the bass (2026-12-23); on the new order it lands on a groove where 2 of 20 arp starts sit on a string note's tail: open point in docs/HANDOFF.md */
       let __sd=1357911;const __keepR=Math.random;Math.random=()=>(__sd=(__sd*16807)%2147483647)/2147483647;
       const __seen=S.dealSeen;S.dealSeen={};
       const __tips=[bandTip,sgtHint,theoryBite];bandTip=sgtHint=theoryBite=()=>'';

@@ -1,3 +1,5 @@
+/* THE DESK: every bus, channel strip, effect and the master chain (ensureAudio), the mix table MIXC, and the light
+   and rich engines. */
 /* v1.130 phones and small devices: a shorter hall and plate and lighter oversampling on the guitar drive (the engine ran near a phone's limit) */
 const LIGHT_DEV =
   /Android|iPhone|iPad|iPod|Mobile/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') ||
@@ -58,14 +60,10 @@ const MIXC = {
 };
 /* SOUND TEN 1 and 2 (2026-12-23, docs/handoffs/sound-ten.md). Measured per layer: all of the extra 20-60 Hz was the KICK's (the bass 10 dB
    under it), all of the missing 60-250 Hz the BASS's.
-   KICK SUB: its shelf under 55 Hz -4 -> -7 dB. KSUB_OLD = as it was.
+   KICK SUB: its shelf under 55 Hz -4 -> -7 dB.
    BASS WEIGHT: its compressor held every note to one size and ate what was put in, so it lets go a little (-20 dB 4:1 -> -17 dB 3:1) and
-   the level after it is +0.3 dB (Wim's loops: +0.8 put it over the drums); the master comes down 0.4 dB so both sides are as loud. BWGT_OLD = as it was. */
-/* ON since 2026-12-23 evening (Wim: "Fix all", after the deep bass was named as the next balance point); true = as it was */
-let KSUB_OLD = false;
-let BWGT_OLD = false;
-const MIXC_KSUB = { kickLo: -4 },
-  MIXC_BWGT = { bass: 2.5, bassThr: -20, bassRat: 4, trim: -1.6 };
+   the level after it is +0.3 dB (Wim's loops: +0.8 put it over the drums); the master comes down 0.4 dB so both sides are as loud. On since 2026-12-23
+   (Wim: "Fix all"). */
 /* LOW MIDS (2026-12-23, Wim picked it blind in the chat): 20 fresh grooves sat 4.8 dB over the 28 reference records at 250-500 Hz, bumps at
    315 and 500 Hz, a third of it the chords, then strings and hook; now 2.8. The cut sits on the layers that cause it, not on the master (a
    master cut thins the kick and bass too): dB at 380 Hz per layer, plus 1 dB at 500 Hz on the master (`master`).
@@ -82,41 +80,12 @@ const BASS_LEVEL = { muted: 1.5, seq: 1 };
 const GTR_LEVEL = { twelve: 1.2, phasechorus: 1.2, jazz: -1 };
 const PERC_LEVEL = { timbales: -1.5, snaps: 1.5, vibra: 1.5, triangle: 1, cabasa: 3, tamb: 2 }; /* cabasa and tambourine sat 13 and 11 dB under the drums in fifty dealt grooves, the others 8 */
 const LAYER_LEVEL = { keys: KEYS_LEVEL, lead: HOOK_LEVEL, hstr: STR_LEVEL, bass: BASS_LEVEL, chank: GTR_LEVEL, perc: PERC_LEVEL };
-/* per bass: where its own colour sits (Hz), how wide, how much. Only the ones that are nothing but low end, or each other's twin */
-let BCHAR_OFF = true;
-const BASS_CHAR = {
-  round: [650, 1, 0.3],
-  flat: [380, 1.4, 0.48],
-  mutedx: [1100, 1.2, 0.42],
-  muted: [850, 1, 0.24],
-  fm: [1500, 2, 0.48],
-  sub: [300, 1.2, 0.3],
-  organ: [520, 3, 0.36],
-  vabass: [450, 1, 0.24],
-  juno: [900, 0.9, 0.18],
-  obx: [600, 0.8, 0.18],
-  saw: [1300, 0.9, 0.18],
-  boogie: [750, 2, 0.24],
-  moog: [420, 1.6, 0.24]
-};
 const HOOK_UP_DB = 1; /* the LOW MIDS cut took about 1 dB off the hook against the drums */
 const mixc = k => {
   if (typeof window !== 'undefined' && window.MIXC_TRY && k in window.MIXC_TRY) return window.MIXC_TRY[k];
-  if (KSUB_OLD && k in MIXC_KSUB) return MIXC_KSUB[k];
-  if (BWGT_OLD && k in MIXC_BWGT) return MIXC_BWGT[k];
   return MIXC[k];
 };
 const bassOutG = () => 0.62 * Math.pow(10, mixc('bass') / 20);
-/* the running desk follows the two flags (TODAY switches sides while it plays) */
-function lowApply() {
-  if (!ctx || !M.kickLo || !M.bassCp) return;
-  const t = ctx.currentTime;
-  M.kickLo.gain.setTargetAtTime(mixc('kickLo'), t, 0.02);
-  M.bassOut.gain.setTargetAtTime(bassOutG(), t, 0.02);
-  M.bassCp.threshold.setTargetAtTime(mixc('bassThr'), t, 0.02);
-  M.bassCp.ratio.setTargetAtTime(mixc('bassRat'), t, 0.02);
-  applyMaster();
-}
 function G(v) {
   const g = ctx.createGain();
   g.gain.value = v;
@@ -550,24 +519,6 @@ function ensureAudio() {
     n = n.connect(M.drv[p]).connect(M.drvOut[p]).connect(M.lpf[p]);
     if (SND_SHAPE[p]) n = shapeNodes(p, n);
     if (HPF[p]) n = n.connect(BQ('highpass', HPF[p], 0.6));
-    if (p === 'bass') {
-      /* BASS CHARACTER (2026-12-24, Wim: "Maybe a little"): the darkest basses keep 97% of their energy under 250 Hz, so a phone plays them all
-         alike. Beside the untouched low end runs a small path of its own overtones (a soft curve), heard only around one place per sound */
-      const hp = BQ('highpass', 60, 0.6),
-        sh = ctx.createWaveShaper(),
-        c = new Float32Array(1025),
-        out = G(1);
-      for (let i = 0; i < 1025; i++) {
-        const v = (i - 512) / 512;
-        c[i] = Math.tanh(9 * v + 0.35) - Math.tanh(0.35);
-      }
-      sh.curve = c;
-      M.bchF = BQ('bandpass', 700, 1);
-      M.bch = G(0);
-      n.connect(out);
-      n.connect(hp).connect(sh).connect(M.bchF).connect(M.bch).connect(out);
-      n = out;
-    }
     if (p in LMID) {
       const lq = BQ('peaking', 380, 0.8); /* LOW MIDS: see LMID */
       lq.gain.value = LMID[p];
@@ -2078,13 +2029,6 @@ function monoLows(dest) {
    export gets it (nobody waits for that one in real time). ovsSync re-applies it to the live nodes when the engine switches. */
 function ovsMode() {
   return offFull() ? '2x' : 'none';
-}
-function ovsSync() {
-  if (!ctx) return;
-  const v = ovsMode();
-  [M.biteSh, M.tapeSh].forEach(n => {
-    if (n && n.oversample !== v) n.oversample = v;
-  });
 }
 /* ---------- the master limiter from Gliss: looks 3 ms ahead and catches true peaks (also the ones between samples) ----------
    The browser compressor before it reacts after a peak has started, so fast hits slipped through. This one sits last,

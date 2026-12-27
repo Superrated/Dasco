@@ -1,6 +1,6 @@
 # Lane handoff: the chords layer, batch 2 (opened 2026-12-19 evening)
 
-Read first: CLAUDE.md, `docs/HANDOFF.md` "Now", `docs/todo/chords-layer-todo.md`, `docs/packages/package-d-progression-chords.md`
+Read first: CLAUDE.md, `docs/HANDOFF.md` "Now", `docs/todo/chords-layer-todo.md`, `docs/archive/packages/package-d-progression-chords.md`
 ("Batch 2 — Keys alignment", the stabs study numbers), `docs/engine-map.md` for stage D/E. Work on `beta` (or a
 `work/chords-b2` branch, then beta); every sound change behind a flag, reset by `tnResetAB()`, with TODAY items on fresh
 grooves in the same commit (CLAUDE.md rules).

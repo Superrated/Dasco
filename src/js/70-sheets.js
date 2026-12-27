@@ -1,3 +1,5 @@
+/* SHEETS: sheet() and closeSheet(), the one way a pop-up opens and closes; MENU, SETTINGS, KEY and FLOURISHES, the microphone, the vocal sheet,
+   the PERF TEST, and the WAV and MIDI writers. */
 const KEY_SF = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 5: -1, 10: -2, 3: -3, 8: -4 };
 /* ---------- sheets ---------- */
 /* The last button of a pop-up says what leaving does (2026-12-23): DONE (gold) = you set something here and it stays;

@@ -1,3 +1,4 @@
+/* SGT. GROOVE: his lines (SGT), his bubble (sgtSay) and his tips. */
 /* ---------- Sgt. Groove ---------- */
 let sgtText = '',
   sgtBtns = null;

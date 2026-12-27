@@ -31,9 +31,9 @@ Measurements (Python, standard library only):
 | `bass_legal.mjs` (Node) | every bass note judged on the chord track by `legal()`, per class (long / short figure tone / approach / band device / pedal / ghost — the bass pass's gates); deals itself |
 | `gtr_legal.mjs` (Node) | every guitar tone judged on the chord track by `legal()`, per class (chop / ring / pop / line note / band devices), attack and ring; deals itself |
 | `parity.py` | Node plan vs Chrome playback on the frozen grooves (needs `python3 build.py` and Chrome) |
-| `matrix.mjs` + `matrix.py` + `matrix_report.py` | every hook card in every scale (portability) and every hook x strings pair planned together; ranked tables (`docs/card-upgrade-stage1b.md`) |
+| `matrix.mjs` + `matrix.py` + `matrix_report.py` | every hook card in every scale (portability) and every hook x strings pair planned together; ranked tables (`docs/archive/reports/card-upgrade-stage1b.md`) |
 | `corpus_strings_check.py CORPUS_MIDI_DIR` | how many corpus files have a strings part we can name |
-| `sidequest/` | the note-system check's scripts (`docs/note-system-check-2026-12-17.md`) |
+| `sidequest/` | the note-system check's scripts (`docs/archive/reports/note-system-check-2026-12-17.md`) |
 | `scoreboard.py A.json B.json` | **the scoreboard** (align-to-corpus plan): per world, dealt grooves against the records, distance in spreads, per group, furthest measures, `--save` / `--vs` before-after, `--write-bands`; `sh tools/lab/board.sh` deals the 200 fixed seeds and runs it |
 | `corpus_naming_check.py MIDI_DIR` | how each record's tracks were named (instrument, why) and how often the naming rests on a guess |
 | `strdeal.mjs` + `fitgate.py` | the strings step as dealt: four cards planned over each groove; the answer fitter's gate per world (starts inside a hook note, rubs against held hook notes, hand-overs) |

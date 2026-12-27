@@ -10,7 +10,7 @@ harmony, timbre and hit prediction.
 | `corpus-report.md` | corpus vs Dasco numbers, hook-generation extraction | per-file method notes, metric definitions |
 | `corpus-cleanup.md` | cleaned per-world medians (227 files) | the exclusion list and how to reproduce it |
 | `genre-design.md` | register and brightness lanes per layer | Dasco-side filter numbers |
-| `note-faults-2026-12-15.md` | why parts clash with each other | the bug list (mostly fixed since) |
+| `docs/archive/reports/note-faults-2026-12-15.md` | why parts clash with each other | the bug list (mostly fixed since) |
 | handoff `disco-reference-midi/PACKS.md`, `pack-arrangement.json` | song-shape and peak-section numbers | intro/break/peak shape per song |
 
 **Precedence when sources disagree:** cleaned medians > main-bar bass numbers > whole-file numbers > research >

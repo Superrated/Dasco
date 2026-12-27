@@ -1,3 +1,4 @@
+/* START-UP: wires the buttons and boots the app; also the address used for sharing (APP_URL). */
 /* ---------- wiring ---------- */
 function sizeLater() {
   requestAnimationFrame(() => {

@@ -239,5 +239,5 @@ His wishes on record: stabby brass responses; other seats to start with: piano o
 
 Every sound change behind a flag with TODAY items on saved grooves; scorecard before / after; lab gates before
 listening; HANDOFF and `docs/todo/strings-layer-todo.md` updated in the same push. The bass card lane
-(`docs/handoffs/bass-cards.md`) runs beside this one and also edits 24-generators.js: rebase before pushing. The hook
+(`docs/archive/lanes/bass-cards.md`) runs beside this one and also edits 24-generators.js: rebase before pushing. The hook
 is dealt into the bass's gaps, so new bass lines change what the answer is dealt on: judge answer items on saved grooves.

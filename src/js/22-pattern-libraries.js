@@ -76,7 +76,7 @@ function loadPatterns(d) {
    holds BASS_AIR_LEN 16ths instead of one; a repeated note stays clipped (Wim's ear, v1.939: the octave pump fuller, the
    one-note root pump clipped, strongly). */
 const BASS_AIR_LEN = 1.5;
-/* THE GLUE, piece 3: THE BASS HOLDS LONGER (2026-12-19, docs/handoffs/glue.md). On 200 lab grooves the bass was silent on
+/* THE GLUE, piece 3: THE BASS HOLDS LONGER (2026-12-19, docs/archive/lanes/glue.md). On 200 lab grooves the bass was silent on
    39 % of the 16ths in every world (records: LIVE 30, BOOGIE 25, ITALO 25, HOUSE 20); only ITALO AIR had touched it.
    Now a dealt bass note followed by a short gap (up to BASS_HOLD[world] 16ths) holds into the next note. Never across a
    chord change (a bar line, the middle of a split bar), never an approach, ghost or dead note, never a line you wrote.

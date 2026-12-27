@@ -1828,7 +1828,7 @@ function hookGenSide(x, on) {
   }
   dirty();
 }
-/* ---------- THE GLUE, piece 1: A BED IN EVERY GROOVE (2026-12-19, docs/handoffs/glue.md) ----------
+/* ---------- THE GLUE, piece 1: A BED IN EVERY GROOVE (2026-12-19, docs/archive/lanes/glue.md) ----------
    On 200 lab grooves the band almost never sounded as one block: all pitched parts together on 2.5 % of the 16ths
    (records 29 %), keys sounding 31 % of the loop (59 %), and 88 grooves of 200 had no part holding anything under
    the band (keys + strings held notes on under 40 % of the 16ths). The dealer now makes sure one part sustains:
@@ -2791,31 +2791,7 @@ function improvise(p) {
   sgtSay(rnd(['Sgt. Groove improvises!', 'Little twist. Trust the dog.', 'How about... this?', 'Freestyle, baby.']));
 }
 
-/* ---------- MORPH: blend the picked card into a neighbour card (pattern, and the sound) ---------- */
-function morphTarget(p, next) {
-  const cards = S.walk.cards[p] || [],
-    cur = S.walk.cur[p],
-    P = S.players[p];
-  const others = cards.filter(c => !cur || c.title !== cur.title || c.rs !== cur.rs);
-  if (!others.length) return null;
-  let i = P.mor && P.mor.title ? others.findIndex(c => c.title === P.mor.title) : -1;
-  if (next || i < 0) i = (i + 1) % others.length;
-  const c = others[i];
-  P.mor = { m: P.mor ? P.mor.m : 0, pat: previewPat(c), snd: c.snd, title: c.title, a: cur ? cur.snd : sndId(p) };
-  dropCache(p);
-  return c;
-}
-function setMorph(p, m) {
-  const P = S.players[p];
-  if (!P.mor && !morphTarget(p)) return;
-  P.mor.m = m;
-  dropCache(p);
-  const want = m >= 0.5 ? P.mor.snd : P.mor.a;
-  if (['drums', 'perc'].includes(p)) {
-    if (sndId(p) !== P.mor.a) setSnd(p, P.mor.a);
-  } else if (sndId(p) !== want) setSnd(p, want);
-  dirty();
-}
+/* ---------- MORPH: a groove saved with two cards blended still plays that way (the dial that made them is gone) ---------- */
 /* drums and percussion blend their two kits for real: each hit plays both, crossfaded */
 const morphKit = p => {
   const P = S.players[p];

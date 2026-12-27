@@ -1,3 +1,4 @@
+/* VOCAL PLAYBACK: when each vocal pad plays (playVox), its pitch, tuning and effects, and the trim sheet. */
 function playVox(i, t) {
   const v = S.vox[i];
   /* v1.191 any SOLO (the loop's SOLO, the sample pick page, a part's SOLO) silences the vocals too, unless the vocals themselves are soloed */

@@ -261,12 +261,6 @@ function pbOff() {
   }
   saveSoon();
 }
-/* the old name, kept for the pair's callers: turning B off for one pair part turns the
-   whole pattern off now (B is one pattern, not two independent layers) */
-function vlOff(p) {
-  pbOff();
-  vlKnobsInvalidate();
-}
 /* a groove ends here: the pattern object and every slot go away, so the NEXT groove
    starts with no pattern B. Called by the fresh-groove reset (newLoop — the groove
    being left is tucked away by its caller first) and at TODAY setup (vlTnSetup — the
@@ -1141,10 +1135,6 @@ function pbPanelRefresh() {
   } catch (e) {
     quiet(e);
   }
-}
-function pbStateWord(p) {
-  const st = vlBState(p);
-  return st === 'mine' ? 'YOURS' : st === 'derived' ? 'DERIVED' : 'DEALT';
 }
 /* 2026-12-25: which pattern does the tile you tapped play? The way to B's own pages is the A | B switch at the top of the screen */
 function pbPanelDraw() {

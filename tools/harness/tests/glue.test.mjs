@@ -1,4 +1,4 @@
-/* THE GLUE (2026-12-19; docs/handoffs/glue.md). Piece 1, a bed in every groove (47-groove.js bedStep, BED_OFF): seeded
+/* THE GLUE (2026-12-19; docs/archive/lanes/glue.md). Piece 1, a bed in every groove (47-groove.js bedStep, BED_OFF): seeded
    deals hold their world's holding keys cards (chords batch 2 stage B: 1 in LIVE / BOOGIE / HOUSE, 2 in ITALO and PHILLY), and with stab keys chosen every strings card holds. Piece 2, the band's
    shared pushes (24b-talk.js talkPushes / pushPat, PUSH_OFF): on saved fresh grooves the push moves notes, never adds
    one, lands two or more parts on the same 16th and never crosses the loop seam (every pass of the eight bars the

@@ -1,3 +1,5 @@
+/* SOUNDS: which sound a part uses (sndId, setSnd), how its settings reach the desk (applySounds, knobComp,
+   partGain), and the amps, wah and echo that go with them. */
 /* The v1.323-v1.763 hook polish passes (chorus/drift/vibrato for every synth hook, the v1.325 filter opening, Wim's
    1-5 runs v1.327-v1.330, the v1.545-v1.547 drive/envelope/reimagined patches, the v1.763 BRASS FIX) and the DX7
    base64 decode used to run here at load. SOUND BANKS stage 1 (2026-12-20) baked their result into the sound entries
@@ -572,12 +574,6 @@ function applySounds() {
     kfxApply(t); /* CHORDS stage D: AMP, echo, house piano compression, the phaser in tempo (50m-keys-fx.js) */
   } catch (e) {
     quiet(e);
-  }
-  if (M.bch) {
-    const c = (!BCHAR_OFF && BASS_CHAR[sndId('bass')]) || [700, 1, 0];
-    M.bchF.frequency.setTargetAtTime(c[0], t, 0.03);
-    M.bchF.Q.setTargetAtTime(c[1], t, 0.03);
-    M.bch.gain.setTargetAtTime(c[2], t, 0.03);
   }
   PL.forEach(p => {
     M[p].gain.setTargetAtTime(partGain(p), t, 0.05);
@@ -1414,7 +1410,7 @@ function harpNote(t, m, vel, secs) {
   o1.stop(t + secs);
   o2.stop(t + secs);
 }
-/* PIZZICATO. SHARP THREE (2026-12-23, Wim: yes to PIZZ, FUNK CLAV and CLAV PHASE; docs/handoffs/sharp-three.md): 40 % of it sat at
+/* PIZZICATO. SHARP THREE (2026-12-23, Wim: yes to PIZZ, FUNK CLAV and CLAV PHASE; docs/archive/lanes/sharp-three.md): 40 % of it sat at
    2-5 kHz (harp, spiccato, marimba: 0-4 %), because the pluck was a noise burst through one fixed 3.5 kHz filter whatever the note. Now the
    filter belongs to the string: it opens on the pluck and falls to 3.5x the note, and a short wooden body sounds the pitch: 11 %. Wim picked it blind */
 function pluckNote(t, m, loss, secs, vel) {

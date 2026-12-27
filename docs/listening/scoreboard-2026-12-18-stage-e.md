@@ -20,7 +20,7 @@ records, with the board's own chord reader on both sides).
 ## What changed (all of it in the `HARM` table, per switch an `on`)
 
 - **Colour (`col`):** the Sound World (`S.world`, as stage D) picks, from palettes read off records
-  (`docs/handoffs/chords.md`): ITALO triad-led (triad 46%, sus, six, seven, spread, nine), LIVE 7ths mixed with triads
+  (`docs/archive/lanes/chords.md`): ITALO triad-led (triad 46%, sus, six, seven, spread, nine), LIVE 7ths mixed with triads
   (seven 30%, triad 20%, six, nine, sus, spread, thirteen), BOOGIE the 7ths, 13ths and sus of funk. A shuttle card's own
   colour still wins; a card that deals none gets its world's pick from its own seed. The deal draws exactly the random
   numbers it drew before. In a triad groove the strings' held chord is the triad, root included (`harmStrTriad`).

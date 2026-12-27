@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PEDAL BASS, records vs Dasco lines (2026-12-18, docs/handoffs/bass-cards.md). Heuristic: a pedal bar = the bass's main
+"""PEDAL BASS, records vs Dasco lines (2026-12-18, docs/archive/lanes/bass-cards.md). Heuristic: a pedal bar = the bass's main
 note held from the bar before (60%+ of its sounding time) while the upper parts' chord root changes and differs from it.
     python3 tools/lab/bass_pedal.py PATH/sections/sections8.json /tmp/bass_cards.json
 The last line weighs each line by its deal share (bass_cards.mjs), so it is what a player meets."""

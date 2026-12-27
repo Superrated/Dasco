@@ -25,4 +25,4 @@ on the hook synth; fan-MIDI drums are flat; BOOGIE records ran on LIVE sounds.
 phrases vs ~13, 5.2 phrases per 8 bars vs 3.4), rarely as call and answer (32 vs 53 %), on top of the band (72 vs 59 %); the
 band almost never sounds as one block (all parts together 2.5 vs 29 % of the 16ths; keys sound on 32 % of the loop vs 76,
 strings 49 vs 80, hook 31 vs 57, bass 61 vs 74, guitar 61 vs 63), shared pushes 22 vs 39 %. Plans: `docs/handoffs/hook-generator.md`
-(next, Wim: hybrid cards, generated in the lab, picked by ear) and `docs/handoffs/glue.md` (after it).
+(next, Wim: hybrid cards, generated in the lab, picked by ear) and `docs/archive/lanes/glue.md` (after it).

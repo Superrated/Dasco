@@ -308,7 +308,7 @@ function vibePick() {
     return (k + 3) * stay * (WV.length ? (WV.includes(v.n) ? 4 : 0.6) : 1);
   });
   /* v1.828 PROGRESSION STEERING (Package D Batch 1, re-measured on the corpus by Claude,
-     docs/package-d-verification.md): the cards keep their own weights inside a shape, but
+     docs/archive/reports/package-d-verification.md): the cards keep their own weights inside a shape, but
      the four shapes (1, 2, 3 or 4 different chords) are dealt at the records' shares for
      this world. */
   {

@@ -19,4 +19,4 @@ grooves blind; tune or drop it by his verdicts (metric rule).
 
 ## pairing_deal.py — which sounds get dealt together
 2,000 seeded deals (`revDeal(50000+i*37, PACKS[i % n])`, v1.794), sounds
-recorded per part. Findings in `docs/sound-pairing-audit.md`.
+recorded per part. Findings in `docs/archive/reports/sound-pairing-audit.md`.

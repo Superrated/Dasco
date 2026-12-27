@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Note scorecard: one before/after number set for the note-fault fixes (docs/note-faults-2026-12-15.md).
+"""Note scorecard: one before/after number set for the note-fault fixes (docs/archive/reports/note-faults-2026-12-15.md).
 
     python3 build.py
     python3 tools/note-faults/scorecard.py freeze            # once: deal + save fixtures/grooves.json (already done on v1.857)

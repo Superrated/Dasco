@@ -26,17 +26,25 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 build.py
-      - name: site folder = what Pages served before (the whole repo but git internals), freshly built
+      - name: site folder = only what the app loads (docs, tests, sources and tools stay out; the AI vocal test page keeps its address)
         run: |
-          rsync -a --exclude .git --exclude .github --exclude _site ./ _site/
-          ls _site | head -40
+          site() {
+            mkdir -p "$2"
+            tar -C "$1" --exclude=./.git --exclude=./.github --exclude=./_site --exclude=./_beta --exclude=./docs --exclude=./tests --exclude=./src \
+              --exclude=./tools --exclude=./CLAUDE.md --exclude=./README.md --exclude=./build.py --exclude=./svf_shift.txt -cf - . | tar -C "$2" -xf -
+            if [ -d "$1/tools/ai-vocal-poc" ]; then mkdir -p "$2/tools"; cp -r "$1/tools/ai-vocal-poc" "$2/tools/"; fi
+          }
+          declare -f site > /tmp/site.sh
+          site . _site
+          for f in index.html lazy.js sw.js mi-worklet.js manifest.webmanifest data/hooks.json; do test -s "_site/$f" || { echo "missing $f"; exit 1; }; done
+          du -sh _site; ls _site
       - name: the BETA channel — branch `beta`, built with --beta (own phone storage), served at /beta/
         run: |
           git fetch --depth=1 origin beta || exit 0
           git worktree add _beta FETCH_HEAD
           (cd _beta && python3 build.py --beta)
-          mkdir -p _site/beta
-          rsync -a --exclude .git --exclude .github --exclude _site ./_beta/ _site/beta/
+          . /tmp/site.sh
+          site ./_beta _site/beta
           git worktree remove --force _beta
       - uses: actions/upload-pages-artifact@v3
         with:

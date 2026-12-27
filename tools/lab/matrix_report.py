@@ -6,7 +6,7 @@
 Ruler: per plan, the hook's own steps that sound a semitone (within 13) or a tritone against another part
 (rub_any, tri_any: % of hook steps, summed over parts), held strings rubs and crowding against the hook (hs_rub,
 hs_crowd), the hook doubled (hook_doubled), whole-band close rubs and tritones (m2_close, tritone), out-of-key hook
-notes. These are the measures that follow Wim's stars (docs/card-upgrade-stage1.md, "Correction"); the shadow does not.
+notes. These are the measures that follow Wim's stars (docs/archive/reports/card-upgrade-stage1.md, "Correction"); the shadow does not.
 """
 import json, sys, collections, statistics as st
 

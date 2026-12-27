@@ -1,5 +1,5 @@
 /* ---------- v2.085 THE PHONE TEST (2026-12-23, Wim: "short silent test … let the test inform you of the phone's performance") ----------
-   The silent half of docs/packages/package-c-first-start-calibration.md. On a first start the welcome screen renders two bars of a fixed
+   The silent half of docs/archive/packages/package-c-first-start-calibration.md. On a first start the welcome screen renders two bars of a fixed
    groove with the real engine, without a sound (perfRender, 70-sheets.js), and times it: ms of work per second of music, 1000 = the phone
    only just keeps up. That picks RICH or LIGHT instead of counting cores, and the screen says in words what the phone can do.
    - Wim's Galaxy A56 reads 838 on RICH (822, 703 on other days; LIGHT 418) and plays it without a stutter, so RICH passes up to 900; near the line a second

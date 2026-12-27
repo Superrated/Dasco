@@ -1,37 +1,49 @@
-# Disco Dasco: rules for every chat that works on this repo
+# Groove (repo: Dasco): rules for every chat that works here
 
-- Read README.md first: build, tests, publishing and the file map are there.
-- Several chats push to main in parallel: always pull and rebase before you start and before you push; a version clash takes the next number.
-- Every publish bumps the version by .001 (`python3 build.py --bump`).
-- **Speed (Wim 2026-12-19 and 2026-12-23, "let's make the tests faster"):** a push (main or beta) runs `sh tools/quickcheck.sh push` (Node harness + Node scorecard, ~1.5 min) plus the Chrome tests you wrote or know you touched, by name. NOT `--core`: GitHub runs everything on every push (`tests.yml`, 6 equal parts, ~4 min) and is red only for a failure that is not in `tests/known-reds.txt`. After the push: `sh tools/ci.sh wait`, and fix a NEW failure in the next push. Fixed a known red? Take its line out. `python3 tools/ci-times.py` when one part takes clearly longer. New Chrome tests poll for the state they check (`for(...;k<30&&!ready;...)await w(100)`), never a fixed wait. **Batch:** small fixes asked in one chat go out in one push, not one push each. The full quickcheck below is for a big merge.
-- Tests: before a push run `sh tools/quickcheck.sh` (or `fast` to skip the scorecard) — it runs `python3 tests/run.py --changed` (only the tests that use the functions you changed since origin/main, plus a start-up check) and `python3 tests/run.py --core` (22 tests that guard what users touch, ~2 min). Add `<names>` for anything else you know you touched. Never the full suite.
-- **One ruler for sound:** every change to dealt or generated sound is measured with `tools/note-faults/scorecard.py` on the 20 frozen saved grooves, before and after, same fixtures both sides. Everyday in Node (Wim, 2026-12-18: faster testing): `scorecard.py ab 'FLAG_OLD=true'` (one flag's before/after, ~10 s) or `scorecard.py vs origin/beta` (this tree vs a commit; quickcheck runs it); Node = Chrome note for note, so the Chrome `run` (~3 min) is for after a change to the voices (with `tools/lab/parity.py`). Bespoke harnesses are diagnostics, never gates. Tests that judge notes use saved-groove fixtures, not fresh deals — unrepeatable deals make tests flip (the `wrongness_mute_isolation` disease).
-- No scrolling anywhere in the app; every screen fits the phone. No artist or track names in the app.
-- **Sgt. Groove's hints:** when you add, rename or remove a button on a layer, update `SGT_HINTS` in `src/js/46i-hints.js` in the same change, and run `python3 tests/run.py sgt_hints`.
-- **Wim listens in the chat (2026-12-23: "Id rather do the a/b tests in the chat window"):** **every test has vocals in it, the same take on both sides** (2026-12-24, "rule from now on"), one test at a time, blind (A / B shuffled, the key stays with
-  you until he has answered), loudness checked, sent as MP3, discussed before the next one. Render with
-  `python3 build.py && DD_TREE=$PWD python3 tools/metrics/chat-listen/render.py <TODAY id> --out DIR`; results go in `docs/listening/`. TODAY items are still
-  defined as below: they are what gets rendered. Do not ask him to open the TODAY sheet. (2026-12-24: he asked for the DARK HOUSE sounds in the queue himself: those twenty he rates in the app and pastes back.)
-- **TODAY is the one listening sheet:** every listening test lives in the single TODAY queue (`src/js/48b-tonight.js`, MENU › DEV › 🌙 TODAY) — there are no separate TONIGHT/TONIGHT TWO/TONIGHT 3 sheets anymore. The bassline items (the v1.754 rewritten BASS_LIB cards as old-line vs new-line items, group `BASSLINES`, kind `lines`) are items in that queue like any other: the pre-batch strings live in `TN3_OLD` in `48b-tonight.js`, behind the `BASS_OLD3` flag, reset by `tnResetAB()`; their drums+bass-only bed and line stepper are properties of those items. Ratings live in localStorage `dd_today` (v1.816: BLIND by default — sides show as A/B in a fixed per-item order, the pick A++/A+/SAME/B+/B++ is saved as `pick` = the REAL side name, `how`, `st` 5/4/3; 👁 switches to named sides and stars, kept in `dd_today_blind`); the old `dd_tonight`/`dd_tonight3` stores are migrated into it on load (`tdLoad`) and left in place as a backup.
-- **TODAY stays current:** any batch that changes dealt or generated sound adds its listening items to TODAY (`src/js/48b-tonight.js`) in the same commit — append-only ids, existing ratings untouched. Build the A/B from a flag, or keep the previous behaviour reachable some other way (the pattern: `LVL_OFF`, `WGATE_OFF`, `CF2_OLD`, `DRUMW_OFF`, `CB_BODY_OLD`, `ARP_OLD`, `XFORM_OFF`, `STR_OLD`, `PROG_TASTE`, `VOICE_TASTE`, `BASS_OLD3`, `PERCW_OFF`, `STRW_OFF`, `BRASS_OLD`, `PEND_OLD`, `BASSPROG_OLD`, `BCLOSE_OFF`, `PROGFIT_OFF`, all reset by `tnResetAB()`; the flags of items Wim has decided — `DRUM_OLD`, `CURATE_OFF`, `QUOTA_OFF`, `BAR8_OLD`, `FILL_OLD`, `CB_OLD` — were deleted with their old paths in v1.769; `APPR_OFF` survives only as the lines-item guard (approaches off while a written line is judged), its A/B item is gone; `PEND_OLD` (v1.782) is the one inverted flag — it defaults TRUE, the shipped phrase-end stack; v1.813: Wim judged pend-answer "both sound good" and the other three were note-identical, so the `pend-*` items are retired and the shipped stack stays the default). An item may carry `off: 'retired'` or `off: 'parked'`: it stays defined (code, flag, ratings, tests) but the sheet skips it. Deal-time kinds listed in `TN_TRANS` play side B as side A's groove with only the judged part from B's own deal (`tnMerge`), so a rating compares one change; test `today_ab_changes_only_the_judged_part` guards it, until Wim has rated it; only then may the old path be removed. If a change honestly cannot be A/B'd in a single groove (e.g. a share across deals), say so in the commit message instead of inventing an item that doesn't test sound.
+Wim is the owner: on a phone, not a developer. Tell him in simple words what he sees and hears, result first.
 
-- **Picking TODAY grooves and lab runs (faster testing, 2026-12-18):** `python3 tools/lab/pick_fresh.py 'FLAG_OLD=true' --part=hstr` ranks the free fresh grooves by how much the change moves the judged part (~15 s): pick from the top, one world per item. Lab runs while building: `--n=50` (~15 s); `--n=200` once for the commit's numbers. The TODAY queue tests read `TODAY_NOW` from the app: adding items needs no test edits.
-- **Fresh grooves for every new TODAY item** (Wim, 2026-12-18: "I do want new grooves for the tests. I really cant hear them anymore"): a new item that replays a groove uses a fresh one, `f1`..`f24` in `src/js/48e-fresh-grooves.js` (dealt like a user by `tools/lab/fresh_grooves.mjs`, LIVE / ITALO / FRENCH taking turns, frozen), never the worn `r`/`g`/`w` saved grooves. Each fresh groove serves one batch of items only (a batch may take several); list them in `TODAY_FRESH_USED` in the same commit. Running low: append a new batch (`--seed0`, `--from`), never regenerate the existing ids. Guard: `node tools/harness/run.mjs today_fresh`. The scorecard keeps its 20 frozen fixtures (that is the ruler, not a listening set).
-- **Listening results are public** (Wim, 2026-12-17): ratings exports and listening findings go in `docs/listening/`.
-- **Work on main** (Wim, 2026-12-23): every update goes to `main` (`python3 build.py --bump`), the live app. Main is what everybody opens and it is live before GitHub has tested it, so run the Chrome tests you touched first. **Beta channel** (branch `beta`, served at /beta/, `build.py --beta`, own phone storage) only when Wim wants to try something apart.
+**Read first:** `docs/HANDOFF.md` (where the app is now, how Wim works, the traps), then the lane file or to-do list of what you touch.
+`docs/README.md` is the index of everything else, `docs/code-map.md` says what each source file holds, `README.md` how to build and how a note gets played.
 
-## Project knowledge
+## Working
+- **Work on `main`** (Wim, 2026-12-23): it is the live app, live before GitHub has tested it. The beta channel (branch `beta`, `/beta/`,
+  `build.py --beta`, own phone storage) only when Wim wants to try something apart.
+- Several chats push to main in parallel. Pull and rebase before you start and before you push. Stop when a rebase conflicts. A version clash takes the next number.
+- Every publish bumps the version by .001: `python3 build.py --bump`.
+- **Batch:** small fixes asked in one chat go out in one push.
+- After a push: update the to-do list in `docs/todo/`, and `docs/HANDOFF.md` when the state changed (replace lines, keep it under 15 KB; reports go in
+  the commit message). Files added, split or removed: `python3 tools/codemap.py`.
+- Do not run Prettier over whole existing files: the diff buries your change.
 
-- `docs/plan-of-attack.md` — THE plan (2026-12-17): hooks as scale melodies, harmony model, strings, bassline hooks, the stages and Wim's decisions. Read with `docs/diagnosis-2026-12-17.md` and `docs/premise-faults.md`.
-- `docs/music-guide.md` — genre, theory and hit-potential research in one place (supersedes reading the corpus docs one by one); per-world peak targets in 6.6.
-- `tools/lab/` — the groove lab: deal and measure 1,000 grooves in Node.
+## Rules for the app
+- No scrolling anywhere; every screen fits the phone (his window is about 360x702). No artist or track names in the app.
+- **Sgt. Groove's hints:** a button added, renamed or removed on a layer = update `SGT_HINTS` (`src/js/46i-hints.js`) in the same change, then
+  `python3 tests/run.py sgt_hints`.
+- Never an empty `catch`: write `catch (e) { quiet(e); }`. Every new key of `S` goes in `SONG_KEYS` or `SESSION_KEYS` (`46f-grooves.js`).
 
-- `docs/HANDOFF.md` — the state of the app NOW: open items, what waits for Wim's ear, lanes, parked/decided, standing rules. Read it before starting work. Keep it short (under ~15 KB): replace lines, don't append diaries; batch reports go in commit messages and `docs/todo/`. Older history: `docs/handoff-archive/` (grep, don't read whole).
-- `docs/engine-map.md` — the synth engine's signal flow: worklet voices → page voices → channel strips → buses → FX core → master chain.
-- `docs/patch-audit.md` — the 2026-12-13 audit of every sound patch: fixed-phrase renders, ranked defect tables per family.
-- `docs/patch-assessment.md` — every patch judged criterion-by-criterion against the patch rubric; where it disagrees with the audit, the assessment wins.
-- `docs/synth-patch-research.md` — the rubric behind the audit: what makes a good synth patch, per family, with reference instruments and measurement methods.
-- `docs/corpus-report.md` — the reference disco MIDI corpus analysis: clash and density metrics, real records vs Dasco renders.
-- `docs/corpus-cleanup.md` — 2026-12-14: 44 records left out of the corpus (ballads, non-disco, duplicates) and the re-measured per-world medians; steer from these, they supersede the corpus numbers where they differ. Also the editor range check.
-- `docs/corpus-genre.md` — per-world genre grammar and Dasco targets, from the 271-file corpus plus web research.
-- `docs/todo/` — the per-layer working to-do lists (bass, chords, drums, guitar, hook, mix, perc, strings, vocals, song mode). Update the relevant list after every push.
+## Tests (Wim, 2026-12-19 and 2026-12-23: "let's make the tests faster")
+- Before a push: `sh tools/quickcheck.sh push` (Node, ~1.5 min) plus the Chrome tests you wrote or know you touched, by name
+  (`python3 tests/run.py <names>`). Not `--core`, never the full suite: GitHub runs everything on every push.
+- After the push: `sh tools/ci.sh wait`. Red = a failure that is not in `tests/known-reds.txt`: fix it in the next push. Fixed a known red? Take its line out.
+  `python3 tools/ci-times.py` when one part takes clearly longer. The full `sh tools/quickcheck.sh` is for a big merge.
+- New Chrome tests poll for the state they check (`for(...;k<30&&!ready;...)await w(100)`), never a fixed wait.
+- **One ruler for sound:** every change to dealt or generated sound is measured with `tools/note-faults/scorecard.py` on its 20 frozen grooves, before and
+  after: `scorecard.py ab 'FLAG_OLD=true'` (one flag, ~10 s) or `scorecard.py vs origin/main`. The Chrome `run` (~3 min) is for changes to the voices, with
+  `tools/lab/parity.py`. Other harnesses are diagnostics, never gates.
+- Tests that judge notes use saved grooves, not fresh deals (those flip).
+
+## Listening tests
+- **In the chat** (Wim, 2026-12-23), one at a time, blind (A / B shuffled, you keep the key until he has answered), equally loud, as MP3, discussed before the
+  next one. Do not ask him to open the TODAY sheet.
+- **Every test has vocals in it, the same take on both sides** (Wim, 2026-12-24: "rule from now on"). The singer: `docs/ROADMAP.md`, lanes, rule 4. She stays in the private repo.
+- Render: `python3 build.py && DD_TREE=$PWD python3 tools/metrics/chat-listen/render.py <TODAY id> --out DIR`. Results go in `docs/listening/` (public, Wim 2026-12-17).
+- **What gets rendered is a TODAY item** (`src/js/48a-today-items.js`, machinery in `48b-tonight.js`). A batch that changes dealt or generated sound adds its items
+  in the same commit:
+  - Side B is the old way behind a flag (`SOMETHING_OLD` / `_OFF`), reset in `tnResetAB()`. The old path goes only after Wim has judged.
+  - Ids are append-only; `off: 'retired'` or `off: 'parked'` keeps an item but skips it. Existing ratings stay untouched.
+  - Deal-time kinds in `TN_TRANS` change only the judged part (test `today_ab_changes_only_the_judged_part`).
+  - Cannot be compared in one groove (a share across deals)? Say so in the commit message; do not invent an item.
+- **Fresh grooves for every new item** (Wim, 2026-12-18): from `src/js/48e-fresh-grooves*.js`, each used for one batch, listed in `TODAY_FRESH_USED` in the same
+  commit. Pick with `python3 tools/lab/pick_fresh.py 'FLAG_OLD=true' --part=hstr` (from the top, one world per item). Running low: append a batch
+  (`tools/lab/fresh_grooves.mjs --seed0 --from`), never regenerate. Guard: `node tools/harness/run.mjs today_fresh`.
+- Lab runs while building: `--n=50`; `--n=200` once for the commit's numbers.

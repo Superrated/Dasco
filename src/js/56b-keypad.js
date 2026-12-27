@@ -1,3 +1,5 @@
+/* THE WRITERS: the note keypad for bass, chords, guitar, hook and strings, and the tap grid for drums and
+   percussion. */
 /* suggestion 5 (Wim, 2026-12-14): the finished pattern names itself
    from what it does — register, movement, density — and the name sheet
    opens with that name filled in, ready to accept or change */

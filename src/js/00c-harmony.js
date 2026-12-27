@@ -6,7 +6,7 @@
    - COLOUR: the keys card's per-world colour weights (46a-cards.js) asked worldId(), the PACK's world tag (sunset,
      cosmic, ...), so 'live' and 'boogie' almost never matched and nearly every groove took the default mix, led by
      the rootless 9th: 'nine' was the colour of 40% of grooves in every world. Here the Sound World (S.world) picks,
-     from palettes read off records (docs/handoffs/chords.md: ITALO triad-led, LIVE 7ths mixed with triads, BOOGIE
+     from palettes read off records (docs/archive/lanes/chords.md: ITALO triad-led, LIVE 7ths mixed with triads, BOOGIE
      the 7ths and sus of funk). A shuttle card's own colour still wins.
    - DOMINANTS: the softened dominants of the chords lane (DOMSOFT, 00-core.js) become the world's default: on
      records the bare dominant 7th comes as a sus4 (LIVE) or as a 6 / plain major chord (ITALO, BOOGIE: its sus4 form

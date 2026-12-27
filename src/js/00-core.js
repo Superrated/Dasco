@@ -1,9 +1,11 @@
+/* THE CORE: helpers, the version number, music theory (scales, chords, chordNotes, bassNote), the part list PL and
+   colours COL, and the guards that keep parts out of each other's way (rubGuard, underHook, seamRub). */
 'use strict';
 /* v1.787 the browser's own Math.random, kept before any seeded deal can swap it: playback
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '2.194';
+const VERSION = '2.195';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -69,8 +71,7 @@ const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
 /* ---------- music ---------- */
 const NOTE = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-const SCALE = [0, 2, 3, 5, 7, 8, 10],
-  PENT = [0, 3, 5, 7, 10];
+const SCALE = [0, 2, 3, 5, 7, 8, 10];
 /* scales Sgt. Groove offers on the KEY step. The six chords follow the scale (built from its own notes), the 7th is a borrowed IV9. */
 const SCALES = {
   aeolian: { n: 'MINOR', d: 'classic, moody', s: [0, 2, 3, 5, 7, 8, 10] },
@@ -701,9 +702,7 @@ function pedalTop(v, ci) {
    exactly the old sound; the user can pick OFF (stays on the first chord), HOME (stays in the
    key), SCALE (the sounding chord's own scale), SNAP (lands on chord notes) or CHORD (the
    colour's chord tones 1-3-5-7-9). Playback only: saved patterns are never rewritten. */
-const FOLLOW_MODES = [null, 'off', 'home', 'scale', 'snap', 'chord', 'reshape'],
-  FOLLOW_N = { off: 'OFF', home: 'HOME', scale: 'SCALE', snap: 'SNAP', chord: 'CHORD', reshape: 'RESHAPE' },
-  FOLLOW_SAY = {
+const FOLLOW_SAY = {
     off: 'stays on the first chord while the others move. Hypnotic.',
     home: 'stays in the key and ignores the chord changes.',
     scale: "moves with each chord's own scale.",

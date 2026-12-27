@@ -1,3 +1,4 @@
+/* THE VOICES the page plays itself: bass, guitar, chords, hook and string lines (the rest is in mi-worklet.js). */
 /* 2026-12-20 PHYSICAL BRASS (beta, TODAY brphys): BRASS STAB plays on the physical horn (PhysBrass, mi-worklet.js,
    after Rubato Lab's Plaits Palette Brass engine) instead of the VA stab. BRPHYS_OLD = the VA stab as before, reset by
    tnResetAB(). Only the worklet voice changes: the card, its notes, the sound's name, TRIM and fall stay BRASS STAB's. */
@@ -1035,7 +1036,7 @@ function clavPhaser() {
   M.clavPh = inp;
   return inp;
 }
-/* FUNK CLAV and CLAV PHASE (SHARP THREE, 2026-12-23, docs/handoffs/sharp-three.md): a plucked string with a pickup comb, warmed by a valve curve,
+/* FUNK CLAV and CLAV PHASE (SHARP THREE, 2026-12-23, docs/archive/lanes/sharp-three.md): a plucked string with a pickup comb, warmed by a valve curve,
    then a filter: FUNK CLAV an auto-wah over a little dry clav, CLAV PHASE a resonant low-pass that opens on the note. Wim judged both blind:
    the old ones (3.2x drive, the wah to 2.6 kHz, no filter on the phase one) "too shrill", a first soft pair too far: these are halfway */
 function clavHookNote(t, m, len, vel, phase) {

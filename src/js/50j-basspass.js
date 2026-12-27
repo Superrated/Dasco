@@ -1,5 +1,5 @@
 /* ---------- THE SIMPLIFICATION, STEP 5: THE BASS MIGRATES (2026-12-17) ----------
-   Spec: the simplification spec (moves 3-4) + docs/handoff-next-chat.md. Templates: 50h-hookpass.js, 50i-strpass.js.
+   Spec: the simplification spec (moves 3-4) + docs/archive/handoffs/handoff-next-chat-2026-12-18.md. Templates: 50h-hookpass.js, 50i-strpass.js.
    Lab census before the pass (tools/lab/bass_legal.mjs, 200 seeds, 9,859 bass notes): the bass is the cleanest
    part under the law — 4.75% of its notes attack on a tone legal() calls illegal, and almost all of those are the
    approach vocabulary Wim's ear ruled FREE (2026-12-15: the chord check lost both exhibits). What is left:
