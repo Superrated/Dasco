@@ -147,7 +147,6 @@ function cardSay(c, on) {
     const x = String(c.sub || '').split(' · ').filter(q => !/flourish|tap again|^grammar /.test(q)),
       d = x.filter(q => q !== cardSndName(c) && q.toLowerCase() !== (((c.hk || F).r || '') + '').toLowerCase()),
       role = c.p === 'lead' && d.length > 1 && /^[a-z]+$/.test(d[0]) ? d.slice(1) : d;
-    if (on && (F.grown || F.gram)) return say('Tap again for another', snd);
     if (F.grown) return say('From your bassline', snd);
     if (/^FRESH /.test(c.title)) return say('Made for your chords', snd);
     return say(role[0] === 'rewrite' ? '' : sayShort(role[0], 39 - snd.length), snd);
@@ -1541,15 +1540,8 @@ function pickCard(c) {
     S.players[c.p].mute = false;
     dirty();
   }
-  if (again && c.f && c.f.grown && !S.wTweak) {
-    grownRegrow(c);
-    return;
-  }
-  /* 2026-12-21 a second tap on the playing FRESH grammar card writes another line */
-  if (again && c.f && c.f.gram && c.f.hookEv && !S.wTweak) {
-    gramRegrow(c);
-    return;
-  }
+  /* a second tap opens the knobs, on every card. FRESH and GROWN used to write another line here, so their knobs could not be
+     reached (Wim, 2026-12-27); that is the dice on the tweak page now (writtenAnother, 46d-tweak.js) */
   if (again) {
     S.wTweak = true;
     refreshWalk();

@@ -3207,6 +3207,26 @@ async def pack_tap_plays_first_drop(b, url):
 
 
 @test
+async def every_hook_card_opens_its_knobs(b, url):
+    """A second tap opens the tweak page on every hook card, FRESH RIFF / LINE and GROWN too (Wim, 2026-12-27: "you cannot press tweak anymore"). There the
+    dice writes another line with the same sound and knobs, UNDO brings the old one back, and the card keeps its outline."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out={};let sd=11;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;ensureAudio();
+      for(const [n,mk] of [['fresh',()=>gramCard([])],['grown',()=>grownCard([])]]){S.wTweak=false;for(let i=0;i<6;i++){goStep(i);await w(80);const c=S.walk.cards[WALK[i]][0];c.p==='style'?pickStyle(c):pickCard(c);await w(80)}
+        stop();goStep(WALK.indexOf('lead'));await w(100);let c=null;for(let k=0;k<20&&!c;k++)c=mk();const o=out[n]={card:!!c};if(!c)continue;S.walk.cards.lead[0]=c;refreshWalk();
+        const tap=()=>document.querySelector('#wcards .wcard').click();tap();stop();await w(100);const pat=()=>JSON.stringify(S.players.lead.pat);
+        o.text=document.querySelector('#wcards .wcard').textContent;const a=pat();tap();await w(150);o.open=S.wTweak===true&&pat()===a;
+        const ids=SOUNDS.lead.map(x=>x[0]);setSnd('lead',ids.find(x=>x!==sndId('lead')));S.kn.lead={...(S.kn.lead||{}),filt:.31};const snd=sndId('lead');
+        const dice=[...document.querySelectorAll('#walk button')].find(x=>x.offsetParent&&/ANOTHER/.test(x.textContent));dice.click();await w(150);
+        o.another=pat()!==a;o.keeps=sndId('lead')===snd&&S.kn.lead.filt===.31&&S.wTweak===true;undoPart('lead');o.undo=pat()===a;
+        S.wTweak=false;refreshWalk();await w(80);o.lit=document.querySelector('#wcards .wcard').classList.contains('on');stop()}
+      return out}""")
+    for n, o in r.items():
+        check(o.get('card') and o.get('open') and 'TWEAK' in o['text'] and 'gain for' not in o['text'], f"a second tap opens the knobs: {n} {o}")
+        check(o.get('another') and o.get('keeps') and o.get('undo') and o.get('lit'), f"the dice writes another and keeps sound and knobs, UNDO works: {n} {o}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def an_ordinary_phone_without_the_test_tools(b, url):
     """dev.js (TODAY, RATE GROOVES, the test grooves; build.py DEV) is not fetched by an ordinary phone (#nodev). Every step, the writers, pattern B, a song and
     the sheets work without it, closing a sheet changes nothing, the phone test has its groove; opening TODAY fetches it and everything it needs is there."""

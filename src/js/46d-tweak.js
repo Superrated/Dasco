@@ -2664,11 +2664,38 @@ function likeThis(p) {
   restorePart(p, snap0);
   return null;
 }
+/* the hook cards written on the spot (FRESH RIFF / FRESH LINE by the grammar, GROWN from the bassline): the dice writes the next one.
+   Your sound and knobs stay, UNDO goes back. false = the hook is no such card */
+function writtenAnother(p) {
+  const c = p === 'lead' && S.walk.cur.lead,
+    f = c && c.f;
+  if (!f || !f.hookEv || !(f.grown || f.gram)) return false;
+  const hand = S.walk.cards.lead || [],
+    at = hand.findIndex(x => x === c || (x.rs === c.rs && x.title === c.title)),
+    kn = JSON.parse(JSON.stringify((S.kn && S.kn.lead) || {})),
+    dealt = S.dealt && S.dealt.lead;
+  c.snd = sndId('lead');
+  if (f.grown) grownRegrow(c);
+  else {
+    gramRegrow(c);
+    sgtSay('A fresh ' + (c.f.gramR === 'RIFF' ? 'riff' : 'line') + ', written for your chords. UNDO goes back.');
+  }
+  (S.kn = S.kn || {}).lead = kn;
+  if (dealt) S.dealt.lead = dealt;
+  if (at >= 0) hand[at] = c; /* after a reload the card in the hand is a copy: it keeps its outline */
+  dropCache('lead');
+  applySounds();
+  dirty();
+  saveSoon();
+  refreshWalk();
+  drawRoll();
+  return true;
+}
 /* v1.854 the one dice on the tweak page: a new take of this card, or a sibling card (likeThis) — whichever the dice
    picks first, the other if that one changes nothing. A take that changes nothing leaves no UNDO step behind. */
 function anotherOne(p) {
   const P = S.players[p];
-  if (!P) return;
+  if (!P || writtenAnother(p)) return;
   const cur = S.walk.cur[p],
     own = cur && (cur.mine || cur.sub === 'yours'),
     takes = ROLL_EDIT.has(p) || (p === 'hstr' && STR_TAKES.has(strStyleNow())),

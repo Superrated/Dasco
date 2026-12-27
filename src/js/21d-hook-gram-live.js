@@ -382,8 +382,8 @@ function gramNewNotes() {
 }
 /* ---- 3. THE FRESH CARD (2026-12-21, Wim: "I want a generated grammar hook card") ----
    Every hook deal holds one card written on the spot by the grammar for this world: FRESH RIFF or FRESH LINE. It plays
-   as written events (spec.hookEv, like GROWN), so it saves, edits and replays like a card; tapping it again while it
-   plays writes another (gramRegrow, 46a-cards.js). Its notes sit over the chord, so it follows this groove's chords. */
+   as written events (spec.hookEv, like GROWN), so it saves, edits and replays like a card; 🎲 ANOTHER on
+   its tweak page writes another (gramRegrow). Its notes sit over the chord, so it follows this groove's chords. */
 function gramFreshSnd(used) {
   const W = typeof worldNow === 'function' ? worldNow() : null,
     all = SOUNDS.lead.map(x => x[0]).filter(x => ((DEAL_CUR.lead || {})[x] || 0) > -0.3 && !(typeof LEAD_SKIP !== 'undefined' && LEAD_SKIP.includes(x))),
@@ -394,7 +394,7 @@ function gramFreshSnd(used) {
 const gramFreshTitle = L => (L.r === 'RIFF' ? 'FRESH RIFF' : 'FRESH LINE');
 const gramFreshSub = (L, snd) =>
   (L.r === 'RIFF' ? 'a riff' : 'a sung line') +
-  ' written just now for your chords · tap again for another · ' +
+  ' written just now for your chords · ' +
   ((SOUNDS.lead.find(x => x[0] === snd) || [0, snd])[1]);
 function gramCard(used) {
   if (GRAM_DEAL_OFF || !HOOKGRAM) return null;
@@ -412,7 +412,7 @@ function gramCard(used) {
     sub: gramFreshSub(L, snd)
   };
 }
-/* a second tap on the playing FRESH card: a new line, same sound */
+/* 🎲 ANOTHER on a FRESH card: a new line, same sound */
 function gramRegrow(c) {
   const L = gramBestLine(gramWorld(), 16);
   if (!L) return;
@@ -424,7 +424,6 @@ function gramRegrow(c) {
   pushHist('lead');
   applyCard(c);
   S.players.lead.kept = true;
-  if (!S.playing) start();
 }
 
 /* ---------- THE GRAMMAR ANSWERS (2026-12-21, Wim: "Grammar strings answer first") ----------

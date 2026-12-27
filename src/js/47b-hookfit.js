@@ -801,7 +801,7 @@ const grownSub = (flav, nm) =>
         : flav === 4
           ? 'call and answer, from this bassline'
           : 'grown from this bassline') +
-  ' · tap again for another flavour · ' +
+  ' · ' +
   nm;
 function grownRegrow(c) {
   const C = grownCycle(),
@@ -813,15 +813,14 @@ function grownRegrow(c) {
   pushHist('lead');
   applyCard(c);
   S.players.lead.kept = true;
-  if (!S.playing) start();
   sgtSay(
     flav === 1
-      ? 'GROWN ARP: chord tones climbing around the bassline. Tap again for the answer shape.'
+      ? 'GROWN ARP: chord tones climbing around the bassline. 🎲 again for the answer shape.'
       : flav === 2
-        ? 'GROWN ANSWER: starts high, dips, comes back. Tap again for call and answer.'
+        ? 'GROWN ANSWER: starts high, dips, comes back. 🎲 again for call and answer.'
         : flav === 4
-            ? 'GROWN CALL: two bars ask, two bars answer, with air in between. Tap again for the line.'
-            : 'GROWN again, a new take from the same bassline. FIT can tailor it, WRITE can change it.'
+            ? 'GROWN CALL: two bars ask, two bars answer, with air in between. 🎲 again for the line.'
+            : 'GROWN again, a new take from the same bassline. WRITE can change it.'
   );
   refreshWalk();
 }

@@ -73,7 +73,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `46a-cards.js` | 82 | Groove Walk: Sgt. Groove guides you through the hook, one part at a time: Steps in WALK order. Each step deals 4 cards (a pattern + a sound preset); a tapped card swaps in on the next bar. |
 | `46b-sgt-groove.js` | 9 | SGT. GROOVE: his lines (SGT), his bubble (sgtSay) and his tips. |
 | `46c-walk-screen.js` | 68 | THE BUILD SCREEN: draws each step with its cards (buildWalk, goStep, refreshWalk), the KEY step, and the sheets for sounds, strums and rhythms. |
-| `46d-tweak.js` | 103 | TWEAK THIS: 8 knobs per part, 4 for the pattern and 4 for the sound |
+| `46d-tweak.js` | 104 | TWEAK THIS: 8 knobs per part, 4 for the pattern and 4 for the sound |
 | `46e-editors-finish.js` | 7 | THE FINISH: what happens when the last step is done, and NEW GROOVE (newLoop). |
 | `46f-grooves.js` | 14 | the crate: saved loops in this browser |
 | `46g-roll-feel.js` | 21 | piano roll on the tweak page: the 2 bars as they will play, with the playhead |
