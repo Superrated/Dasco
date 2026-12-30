@@ -16,6 +16,30 @@ const DEAL = seed => `NOTE_ONLY=true;var sd0=${seed};Math.random=()=>(sd0=(sd0*1
   newLoop(false);{const st=STYLES[Math.floor(Math.random()*STYLES.length)];pickStyle({w:st.w});}`;
 
 export function register(t) {
+  /* 2026-12-30: a tapped card waiting for the next bar was put on inside the rehearsal: the screen showed the wrong step
+     and every hook was judged as the waiting one */
+  t.test('the_hook_rehearsal_leaves_a_waiting_card_alone', async () => {
+    const app = await loadWholeApp();
+    const r = JSON.parse(
+      evalIn(
+        app,
+        `(()=>{NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';
+          grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES.g1141336)),name:''});S.walk.step=WALK.indexOf('lead');
+          let draws=0,on=0;const rw=refreshWalk,ac=applyCard;refreshWalk=()=>{draws++};applyCard=c=>{on++;return ac(c)};
+          const a=JSON.stringify(rfitCapture(null,5));
+          const w=S.qCard={...S.walk.cur.lead,rs:777};
+          const b=JSON.stringify(rfitCapture(null,5));
+          const o={draws,on,kept:S.qCard===w,same:a===b,notes:JSON.parse(a).length,step:WALK[S.walk.step]};
+          S.qCard=null;refreshWalk=rw;applyCard=ac;return JSON.stringify(o)})()`
+      )
+    );
+    assert.ok(r.notes > 50, 'the rehearsal plays');
+    assert.equal(r.on, 0, 'the waiting card is not put on');
+    assert.equal(r.draws, 0, 'the screen is not drawn');
+    assert.ok(r.kept, 'the card still waits for the real bar');
+    assert.ok(r.same, 'the notes judged are the same with and without a waiting card');
+    assert.equal(r.step, 'lead');
+  });
   t.test('record_fit_hook_capture_leaves_no_trace', async () => {
     for (const seed of [1000, 24757]) {
       const out = [];

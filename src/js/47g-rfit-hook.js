@@ -177,6 +177,10 @@ function rfitCapture(setup, seed) {
       if (S.players.hstr) S.players.hstr.spec = {};
     }
     S.walkIn = null;
+    /* a card or chord that waits for the next real bar is not this rehearsal's: barStart put it on in here, over the
+       card being judged, and drew the screen for the step the rehearsal stands on */
+    S.qCard = null;
+    S.qChord = null;
     S.playing = true;
     S.nextT = 0;
     S.vstep = 0;
