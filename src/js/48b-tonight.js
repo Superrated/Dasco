@@ -135,6 +135,7 @@ const TN_SIDE = {
   ceilfold: v => (v ? 'WHOLE LINE DOWN' : 'AS SHIPPED'),
   darksnd: (v, x) => (SOUNDS[x.part].find(s => s[0] === v) || [0, v])[1] /* DARK HOUSE SOUNDS */,
   hooksnd: v => (HOOK2[v] && HOOK2[v].n) || v,
+  hkmove: v => (v ? 'IT MOVES' : 'STANDS STILL'),
   thick: (v, x) => (v ? x.newName || 'THICKER' : 'AS SHIPPED'),
   bigmic: v => (v ? 'BIG MIC' : 'PHONE MIC'),
   voxfloor: v => (v ? 'PHRASE BY PHRASE' : 'NOTE BY NOTE'),
@@ -265,6 +266,8 @@ function tnResetAB() {
   AIR_OLD = false; /* UI AUDIT PHASE 3: AIR's new −6..+4 dB curve ships (centre still the −5 dB reference); airrange items flip it */
   SPLITNCI_OLD = true; /* SPLIT NEXT-CHORD FIX: the shipped default stays the old push (Wim, slight preference, 2026-12-17) */
   patchCutSync(); /* land the reset on HOOK2/LPMUL and re-post the patch table */
+  HKMOVE_OFF = false; /* HOOK MOVE (45-sounds.js), live; old way = hkmove-* side B */
+  hkMoveApply(); /* the thickSync below sends the patches */
   THICK_ON = false; /* THIN LEADS THICKENED: the shipped default is the patches as they were */
   thickSync();
   SNDMATCH_OLD = false; /* BASICS FIX 1: sustain matching is the shipped dealing */
@@ -803,6 +806,10 @@ function tnSetup(x) {
   if (x.kind === 'darksnd') setSnd(x.part, x.sides[TN && TN.side ? TN.side : 0]); /* DARK HOUSE SOUNDS: one layer's sound, the notes stay */
   if (x.kind === 'hooksnd') S.hookTone = x.sides[TN && TN.side ? TN.side : 0];
   if (x.kind === 'strsnd') S.strSnd = x.sides[TN && TN.side ? TN.side : 0]; /* STRING SOUND: two strings sounds on one saved groove */
+  if (x.kind === 'hkmove') {
+    HKMOVE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
+    hkMoveSync();
+  }
   if (x.kind === 'thick') {
     THICK_ON = !!x.sides[TN && TN.side ? TN.side : 0];
     thickSync();
@@ -931,6 +938,9 @@ function tnApply(x, side) {
   } else if (x.kind === 'hooksnd') {
     /* HOOK SOUND PAIRS: the hook sound swaps live (setSnd lands the sound's chorus, plate and bus) */
     setSnd('lead', v);
+  } else if (x.kind === 'hkmove') {
+    HKMOVE_OFF = !v; /* live: the engine gets the patches again */
+    hkMoveSync();
   } else if (x.kind === 'thick') {
     THICK_ON = !!v;
     thickSync();

@@ -25,6 +25,8 @@ Plan: `docs/ROADMAP.md` (SOUND and SONG side by side). Why: `docs/master-plan.md
   purpose: style, key, scale, tempo, swing. Detail: `docs/todo/song-mode-todo.md`.
 - **The band moves** (`50s-band-moves.js`, `GMOVE_OFF`): a finished groove builds over 8 bars. Switch in MENU > FLOURISHES. Wim, blind: "a spot on".
 - **Showtime** (`50r-showtime.js`): a show move at bar 8 (relay, harmony, hook run; `SHOW_OUT` holds the two that lost). WILD (chords > PATTERN) is off until tapped.
+- **HOOK MOVE** (`HKMOVE`, 45-sounds.js; `HKMOVE_OFF` = still): eight held hook sounds breathe slowly. Wim said "do it" on 2026-12-30 without naming a side, so not
+  judged blind (items `hkmove-*`). **No extra phone load** (Wim, same day: "I dont want to use more phone resources"): measure with `tools/hook-params/perf-move.mjs`.
 - **The dealer remembers** (`46n-dealmem.js`): cards and sounds from the last twelve deals come up less often.
 - **Dark HOUSE** (`46l-night.js`, `46m-night-sounds.js`): the second character of HOUSE, with its own cards, sounds and four packs. Its second batch of cards and its packs are not judged yet.
 - **STAYS / RIDES** (`RIDES_OLD`): a hook keeps its tune over the chords or moves with them; the card's role picks. Bass and strings have no per-note ride yet.
