@@ -731,20 +731,21 @@ class HookVoice {
            DX path's nv/bright surge: the accent's brightness share peaks at the
            attack (x2.25) and settles to the sustained share with tau = 50 ms */
         if (this.perfFl && this.accP > 0) pcF = 1 + (pcF - 1) * (1 + 1.25 * Math.exp(-as / 0.05)); }
-      let wf = 1, wcut = 1;
+      let wf = 0, wcut = 1, jf = 0;
       if (P.drift) { const e = WALK_E, n = (Math.random() + Math.random() + Math.random() - 1.5) * 2 * WALK_N; this.wp = this.wp * e + n * P.drift * 5;
-        const n2 = (Math.random() + Math.random() + Math.random() - 1.5) * 2 * WALK_N; this.wc = this.wc * e + n2 * P.drift * 0.08; wf = Math.pow(2, this.wp / 1200); wcut = 1 + Math.max(-0.5, this.wc); }
+        const n2 = (Math.random() + Math.random() + Math.random() - 1.5) * 2 * WALK_N; this.wc = this.wc * e + n2 * P.drift * 0.08; wf = this.wp / 100; /* semitones: goes into the pitch's own power below (2026-12-30, one power less) */ wcut = 1 + Math.max(-0.5, this.wc); }
       /* JUNO LANE: the Juno LFO (P.jl = { r rate Hz, d delay s, p pitch semitones, f filter octaves, w pulse-width depth 0..1 }). One LFO shared by
          every voice (its phase runs on the clock, like the Juno's single LFO); its depth fades in over the delay after each note starts. */
-      let jv = 0, jp = 0; this.jlG = 1;
+      let jv = 0, jp = 0;
       /* stage 1+: jl.w 'tri' = the Juno's triangle LFO (default: sine, as stage 1 shipped); jl.t = LFO TRIG, each note starts the LFO at zero (its own phase) */
-      if (P.jl) { const J = P.jl, ph = J.t ? (this.age / SR * (J.r || 5)) % 1 : (currentTime * (J.r || 5)) % 1, ramp = J.d ? Math.min(1, Math.max(0, this.age / SR / J.d)) : 1; jv = (J.w === 'tri' ? (ph < 0.25 ? 4 * ph : ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4) : SINE[Math.floor(ph * 4096)]) * ramp; jp = (J.p || 0) * jv; this.jlG = J.f ? Math.pow(2, J.f * jv) : 1; this.pwJ = (jv + 1) * 0.5 * ramp; }
+      if (P.jl) { const J = P.jl, ph = J.t ? (this.age / SR * (J.r || 5)) % 1 : (currentTime * (J.r || 5)) % 1, ramp = J.d ? Math.min(1, Math.max(0, this.age / SR / J.d)) : 1; jv = (J.w === 'tri' ? (ph < 0.25 ? 4 * ph : ph < 0.75 ? 2 - 4 * ph : 4 * ph - 4) : SINE[Math.floor(ph * 4096)]) * ramp; jp = (J.p || 0) * jv; jf = J.f ? J.f * jv : 0; /* octaves: goes into the filter's own power below */ this.pwJ = (jv + 1) * 0.5 * ramp; }
       this.pwE = fe;
-      this.f0 = this.hz * this.dc * wf * Math.pow(2, (vd * SINE[Math.floor(this.lfo * 4096)] + pb + jp) / 12) / SR;
+      this.f0 = this.hz * this.dc * Math.pow(2, (vd * SINE[Math.floor(this.lfo * 4096)] + pb + jp + wf) / 12) / SR;
       let lf = P.flfo ? Math.pow(2, P.flfo * SINE[Math.floor(((this.age / SR * (P.flr || 0.5)) % 1) * 4096)]) : 1;
       /* v1.429 RIDE: the filter opens and closes slowly over 16 bars, on the song's clock (not per note), P.ride octaves deep */
       if (P.ride) lf *= Math.pow(2, P.ride * (0.5 - 0.5 * SINE[(Math.floor(((currentTime * BPM) / 3840) * 4096) + 1024) & 4095]));
-      const md = this.mod, cut = md.cut * (P.cut || 2000) * Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt) * Math.pow(2, ((P.fe || 0) * md.fe + Math.max(0, md.fe - 1) * 0.75) * fe) * this.velCut * this.dcut * pcF * lf * wcut * this.jlG / SR;
+      if (this.hz !== this.kH || P !== this.kP) { this.kH = this.hz; this.kP = P; this.kG = Math.pow(this.hz / 261.6, P.kt == null ? 0.5 : P.kt); } /* key tracking only changes with the note */
+      const md = this.mod, cut = md.cut * (P.cut || 2000) * this.kG * Math.pow(2, ((P.fe || 0) * md.fe + Math.max(0, md.fe - 1) * 0.75) * fe + jf) * this.velCut * this.dcut * pcF * lf * wcut / SR;
       const dv = Math.min(1, (P.drv || 0) + md.drv); const FS = HK_ZDF ? this.zl : this.fl; const rz = md.rz ? (P.res || 0) + md.rz * Math.max(0, (P.vow || P.jenv ? 0.55 : 0.88) - (P.res || 0)) : P.res || 0; /* PEAK dial; the vowel and Juno-envelope patches jumped 10 dB at the full reach */ FS.set(cut, rz, dv); if (!HK_LIGHT && !(HK_ZDF && P.mono)) (HK_ZDF ? this.zr : this.fr).set(cut, rz, dv); /* HOOK FILTER 2: the flag picks the ladder pair */ /* v1.748 L3: one shared ladder */
       this.fmI = 1 + (P.L[0].fie || P.L[1] && P.L[1].fie || 0) * fe; this.syR = (P.sy || 1.5) * Math.pow(2, (P.sye || 0) * fe);
       if (P.hol) { this.n1.set(1250 / SR, 0.8); this.n2.set(1250 / SR, 0.8); }

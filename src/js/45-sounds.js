@@ -223,6 +223,40 @@ function thickSync() {
     quiet(e);
   }
 }
+/* HOOK MOVE (Wim, 2026-12-30: "1", then "I dont want to use more phone resources"): gentle movement on eight held hook sounds that stood still while a
+   note held. Only numbers the voice already works out: f / r = the filter breathes f octaves up and down at r Hz (P.jl, worked out once per 16
+   samples; on the clock, so short notes each catch another point of it), pwm = a square that stood still changes its width (the width was already
+   worked out every sample, with an amount of 0). No extra layer, voice or effect: tools/hook-params/perf-move.mjs measures it.
+   HKMOVE_OFF = the sounds as they were (TODAY kind 'hkmove', live). */
+let HKMOVE_OFF = false;
+const HKMOVE = {
+  silkpoly: { f: 0.4, r: 0.31 },
+  solinalead: { f: 0.4, r: 0.24 },
+  samplerpoly: { f: 0.4, r: 0.22, pwm: { 2: 0.14 } },
+  supersaw: { f: 0.45, r: 0.27 },
+  fatsoft: { f: 0.45, r: 0.33 },
+  softhorns: { f: 0.3, r: 0.4 },
+  odyssey: { f: 0.4, r: 0.36, pwm: { 1: 0.12 } },
+  hornens: { f: 0.25, r: 0.3, pwm: { 0: 0.07, 2: 0.1 } }
+};
+function hkMoveApply() {
+  for (const [k, m] of Object.entries(HKMOVE)) {
+    const P = HOOK2[k];
+    if (!P) continue;
+    if (HKMOVE_OFF) delete P.jl;
+    else P.jl = { r: m.r, f: m.f, w: 'tri' };
+    for (const i in m.pwm || {}) if (HKMOVE_OFF) delete P.L[i].pwm; else P.L[i].pwm = m.pwm[i];
+  }
+}
+hkMoveApply();
+function hkMoveSync() {
+  hkMoveApply();
+  try {
+    miCfg();
+  } catch (e) {
+    quiet(e);
+  }
+}
 /* chorus, plate and LAYER for the hook sound playing now */
 const JUNO_CHO = { 1: [0.4, 1], 2: [0.6, 1.45], 3: [8, 0.2] };
 function hookFx() {
