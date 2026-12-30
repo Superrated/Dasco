@@ -85,6 +85,7 @@ function mp3Row(wav, fname, share, say) {
         say(e && e.code === 'declined' ? 'Not saved.' : 'Could not save here.');
       }
     }),
+    can = canShareFile('a.mp3', 'audio/mpeg'),
     sh = btn('MAKING THE MP3...', () => share(mp3, fname));
   let mp3 = null;
   sv.disabled = sh.disabled = true;
@@ -99,8 +100,9 @@ function mp3Row(wav, fname, share, say) {
   )
     .then(b => {
       mp3 = b;
-      sv.disabled = sh.disabled = false;
-      sh.textContent = 'SHARE MP3 · ' + (b.size / 1048576).toFixed(1) + ' MB';
+      sv.disabled = false;
+      sh.disabled = !can;
+      sh.textContent = (can ? 'SHARE MP3 · ' : 'THE MP3 IS READY · ') + (b.size / 1048576).toFixed(1) + ' MB';
     })
     .catch(e => {
       quiet(e);

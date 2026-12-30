@@ -1051,7 +1051,7 @@ async function boothRunCheck() {
   } catch (e) {
     quiet(e);
     BOOTH.gateState = 'blocked';
-    BOOTH.gateMsg = 'The microphone is blocked here.';
+    BOOTH.gateMsg = boothNoMic(e);
     boothGateSheet();
   }
 }
@@ -1200,6 +1200,17 @@ function boothInKey(pts) {
   return { n: notes.length, ok: notes.filter(m => Math.abs(m - snapScale(m)) <= 0.35).length };
 }
 const boothOffKey = v => !!(v && v.key && v.key.n >= 4 && v.key.ok / v.key.n < 0.6);
+
+/* why there is no microphone, and what to do about it. CHECK AGAIN asks the browser again: a second no says so */
+function boothNoMic(e) {
+  const n = (e && e.name) || '',
+    again = BOOTH.noMic ? 'Still no luck. ' : '';
+  BOOTH.noMic = true;
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return again + 'You need a microphone to sing here, and I find none on this device. FILE, on the VOCALS page, takes a recording you have.';
+  if (n === 'NotReadableError' || n === 'AbortError') return again + 'Another app is using the microphone. Close that app, then CHECK AGAIN.';
+  if (standalone()) return again + 'The microphone is not allowed for Groove. Allow it in your phone settings, under Apps, then CHECK AGAIN.';
+  return again + 'The browser keeps the microphone shut. Tap the icon left of the web address, allow the microphone, then CHECK AGAIN.';
+}
 
 function boothGateSheet() {
   BOOTH.view = 'gate';
@@ -1425,7 +1436,7 @@ async function boothRollOpen() {
     } catch (e) {
       quiet(e);
       BOOTH.gateState = 'blocked';
-      BOOTH.gateMsg = 'The microphone is blocked here.';
+      BOOTH.gateMsg = boothNoMic(e);
       boothGateSheet();
       return;
     }
@@ -3181,6 +3192,7 @@ async function boothOpen(pad) {
   BOOTH.gateState = 'idle';
   BOOTH.gateTiles = null;
   BOOTH.gateMsg = '';
+  BOOTH.noMic = false;
   boothGateSheet();
   try {
     if (!boothMic.stream) await boothMicOpen(BOOTH.micId || null);
@@ -3190,7 +3202,7 @@ async function boothOpen(pad) {
     quiet(e);
     if (BOOTH.open && BOOTH.view === 'gate') {
       BOOTH.gateState = 'blocked';
-      BOOTH.gateMsg = 'The microphone is blocked here.';
+      BOOTH.gateMsg = boothNoMic(e);
       boothGateSheet();
     }
   }

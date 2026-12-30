@@ -1,5 +1,23 @@
 # Lane: TEST DRIVE 4 — trust defects first (2026-12-30, on main v2.199)
 
+## STATUS (2026-12-30, v2.200) — next chat starts here
+
+**Done**
+- 2a: four causes. (1) while playing, the tapped card waited for the bar with the old one still gold: the tapped card is the picked one at once and says "Starts on the next bar"
+  (that countdown was the unexplained IN badge); (2) UNDO ignored a waiting card: it takes it back; (3) UNDO brought the sound back but not `S.walk.cur`, so the outline stayed on the
+  undone card (`snapPart` keeps the card, plus what a card sets besides its pattern, `SNAP_G`); (4) a redraw while the finger was down replaced the button and lost the tap (1 of 6 survived,
+  now 6 of 6; `cardHeld`, 46c-walk-screen.js).
+- 2b: B's chords did come back; the outline did not. Same fix as (3).
+- 2c: the summary reads A in its own place, says "left out" for NONE, has a PATTERN B line; tiles read NONE from the pattern they play (`pbMuted`).
+- 3a: the booth says why there is no microphone and what to do (`boothNoMic`). 3b: SHARE only where the browser can share that kind of file (`canShareFile`); a failed second clip no longer
+  calls the first one failed. 3c: the clip promises its real length. Section 4: the clip is named like the export.
+- 9: the crackle is 5 dB softer at the standard 35% (Wim: "Softer vinyl: -5db standard"). VINTAGE also sets the pitch drift, so its default stayed: only the crackle's curve changed
+  (`vinylAmt`), the same at 100%. Bed -56.3 -> -61.3 dBFS RMS, pops -34.6 -> -39.6. It holds for saved grooves and existing phones too.
+- 5: cross-checked, none of the named claims is in the current manual or HELP. The version number is in SETTINGS, bottom line.
+
+**Left**: from section 4 the COPY order in MY GROOVES, B's mix sliders without "= A's", a kept loop's tempo in MY LOOPS, STASH after listening, the header before a style is picked, the
+FINISH sheet over the pattern bar, a time estimate for renders. Section 8 (noise reduction) is its own build, by ear. Section 6 waits for Wim's ranking.
+
 Read first: CLAUDE.md, docs/HANDOFF.md, `docs/handoffs/call-response.md` (this morning's
 handoff, same shape as this one). The manual/HELP truth pass landed in v2.199
 (commit `91f4e07a`) — section 5 below depends on it, read that commit before touching

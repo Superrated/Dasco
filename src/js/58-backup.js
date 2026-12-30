@@ -1693,6 +1693,15 @@ function exportSlow(kind) {
       : 'Exporting 8 bars with stems...'
   );
 }
+/* can this browser hand over such a file? Asked before a SHARE button is shown, not after minutes of rendering (test drive 4) */
+function canShareFile(name, type) {
+  try {
+    return !!(navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(8)], name, { type })] }));
+  } catch (e) {
+    quiet(e);
+    return false;
+  }
+}
 /* after the export: SAVE the zip, SHARE it (the phone's share menu), or share just the mix */
 /* v1.0: a progress bar across the top of the screen while an export records */
 function expBar(f, full) {
@@ -1981,8 +1990,8 @@ function exportDone(zip, name, mix, lv, mixName) {
         'gold'
       ),
       mp3Row(mix.blob, (mixName || name).replace(/(-mix)?\.(wav|zip)$/, '') + '.mp3', share, t => (msg.textContent = t)),
-      btn('SHARE ZIP', () => share(zip, name)),
-      btn('SHARE JUST THE MIX (WAV)', () => share(mix.blob, mixName || name.replace('.zip', '.wav'))),
+      ...(canShareFile('a.zip', zip.type || 'application/zip') ? [btn('SHARE ZIP', () => share(zip, name))] : []),
+      ...(canShareFile('a.wav', 'audio/wav') ? [btn('SHARE JUST THE MIX (WAV)', () => share(mix.blob, mixName || name.replace('.zip', '.wav')))] : []),
       row(btn('CLOSE', closeSheet))
     );
   });

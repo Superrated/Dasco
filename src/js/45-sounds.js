@@ -1636,8 +1636,11 @@ function vinylOn() {
   s.start();
   vinylLevel();
 }
+/* how loud the crackle is at this VINTAGE. 2026-12-30, Wim: "Softer vinyl: -5db standard": at the standard 35% it is 5 dB softer than it was, at 100% as
+   loud as ever, and in between it runs smoothly. The slider and the pitch drift it also sets (drift) stay as they were */
+const vinylAmt = v => 0.09 * Math.pow(v, 1 + 5 / 20 / -Math.log10(0.35));
 function vinylLevel() {
-  if (M.vinyl) M.vinyl.gain.setTargetAtTime(vint() * 0.09, ctx.currentTime, 0.1);
+  if (M.vinyl) M.vinyl.gain.setTargetAtTime(vinylAmt(vint()), ctx.currentTime, 0.1);
 }
 /* a bow scraping the string at the start of a string note */
 function bowNoise(t, len, vel) {

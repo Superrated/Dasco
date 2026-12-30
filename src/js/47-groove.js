@@ -2618,7 +2618,20 @@ function drumPicTwins(out) {
 /* ---------- undo and A/B, per part, for this session ---------- */
 S.hist = {};
 S.alt = {};
+/* what a card sets besides its pattern: UNDO brings these back too (test drive 4, 2026-12-30) */
+const SNAP_G = {
+  drums: ['drummer'],
+  keys: ['parallel', 'keysTop', 'passing', 'keysLift', 'keysRock'],
+  lead: ['leadDbl', 'hookDbl', 'hookTop', 'hookOne', 'penta']
+};
+/* the snapshot also remembers which card it was: a reference, kept out of the JSON (UNDO brought the sound back, but the outline and the save
+   summary stayed on the undone card) */
 function snapPart(p) {
+  const s = snapPart0(p);
+  if (p !== 'feel') Object.defineProperty(s, 'cur', { value: (S.walk && S.walk.cur && S.walk.cur[p]) || null, enumerable: false });
+  return s;
+}
+function snapPart0(p) {
   if (p === 'feel') return JSON.parse(JSON.stringify({ feel: S.feel || {} }));
   const P = S.players[p];
   return JSON.parse(
@@ -2639,7 +2652,10 @@ function snapPart(p) {
       hookKind: S.hookKind,
       hookEvery: S.hookEvery,
       mor: P.mor ? { m: P.mor.m, pat: P.mor.pat, snd: P.mor.snd, title: P.mor.title, a: P.mor.a } : null,
-      feel: p === 'feel' ? S.feel : null
+      feel: p === 'feel' ? S.feel : null,
+      g: (SNAP_G[p] || []).map(k => S[k] ?? null),
+      follow: (S.follow && S.follow[p]) ?? null,
+      swing: p === 'drums' ? S.swing ?? null : null
     })
   );
 }
@@ -2670,6 +2686,16 @@ function restorePart(p, x) {
     S.hookKind = x.hookKind;
     S.hookEvery = x.hookEvery;
   }
+  if (x.g) {
+    (SNAP_G[p] || []).forEach((k, i) => (S[k] = x.g[i]));
+    if (x.follow == null) S.follow && delete S.follow[p];
+    else (S.follow = S.follow || {})[p] = x.follow;
+    if (p === 'drums' && x.swing != null && !S.pack && !S.swingSet) S.swing = x.swing; /* the same fence as a drum card's own swing */
+  }
+  if ('cur' in x && S.walk && S.walk.cur) {
+    if (x.cur) S.walk.cur[p] = x.cur;
+    else delete S.walk.cur[p];
+  }
   setSnd(p, x.snd);
   if (x._all) Object.entries(JSON.parse(JSON.stringify(x._all))).forEach(([q, pay]) => vlPut(q, pay)); /* a whole layer (pbSame, 50p-vlayer.js) */
   dropCache(p);
@@ -2685,6 +2711,14 @@ function pushHist(p) {
 }
 function undoPart(p) {
   const H = S.hist[p];
+  /* a card still waiting for the bar line: UNDO takes the pick back, nothing has changed yet */
+  if (S.qCard && S.qCard.p === p) {
+    const n = dispName(S.qCard.title);
+    S.qCard = null;
+    if (H && H.length) H.pop();
+    sgtSay(n.charAt(0) + n.slice(1).toLowerCase() + ' stays out.');
+    return;
+  }
   if (!H || !H.length) {
     sgtSay('Nothing to undo, soldier.');
     return;

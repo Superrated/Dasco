@@ -566,7 +566,39 @@ function goStep(i) {
 /* v1.193 one tap used to rebuild the card screen 4 times: the first call draws right away, any further calls in the same moment become one redraw at the end */
 let rwBusy = false,
   rwAgain = false;
+/* a finger on a card while the page redraws (a bar line, a card that lands): the button it pressed was replaced, and the tap was lost. The redraw waits
+   until the finger is up (test drive 4, 2026-12-30: "the first click after a state change often does nothing") */
+let cardHeld = false,
+  heldAgain = false;
+document.addEventListener(
+  'pointerdown',
+  e => {
+    if (e.target.closest && e.target.closest('#wcards .wcard')) cardHeld = true;
+  },
+  true
+);
+['pointerup', 'pointercancel'].forEach(n =>
+  document.addEventListener(
+    n,
+    () => {
+      if (!cardHeld) return;
+      setTimeout(() => {
+        /* after the click itself */
+        cardHeld = false;
+        if (heldAgain) {
+          heldAgain = false;
+          refreshWalk();
+        }
+      }, 0);
+    },
+    true
+  )
+);
 function refreshWalk() {
+  if (cardHeld) {
+    heldAgain = true;
+    return;
+  }
   if (rwBusy) {
     rwAgain = true;
     return;
@@ -814,9 +846,10 @@ function refreshWalkNow() {
           return dispTitles.filter(t => t === d).length > 1 ? c.title : d;
         };
       const off = PL.includes(p) && S.players[p] && S.players[p].mute;
+      const waits = S.playing && S.qCard && S.qCard.p === p && S.walk.cards[p].includes(S.qCard); /* the card you tapped is the picked one at once; the old one plays out the bar */
       S.walk.cards[p].forEach(c => {
         const cur = S.walk.cur[p],
-          on = c.mine
+          on = waits ? S.qCard === c : c.mine
             ? !!(S.players[p].spec && S.players[p].spec.ownN === c.mn && !off)
             : p === 'style' && typeof styleNow === 'function' && styleNow() /* v1.898 UI pass A6: the groove's own world is lit */
               ? styleNow().w === c.w
@@ -845,7 +878,9 @@ function refreshWalkNow() {
               ? p === 'style'
                 ? c.short /* the line under the title is the description only */
                 : c.short
-              : cardSay(c, on)
+              : S.qCard === c && S.playing
+                ? 'Starts on the next bar'
+                : cardSay(c, on)
           ),
           p === 'style'
             ? stylePrev(c)

@@ -40,7 +40,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `31-packs.js` | 89 | SONG PACKS (v1.0 rework): The last card pick of the walk. |
 | `32-shape.js` | 23 | SOUND KNOBS (v0.166): ATTACK, LENGTH, TONE and EVOLVE for bass, chords, guitar, hook and strings: ATTACK: from a hard hit to a slow swell. |
 | `33-blockset.js` | 64 | BLOCK SETTINGS: shape each block of the song. |
-| `34-songstrip.js` | 32 | THE SONG SCREEN (v1.0): the tiles ARE the song: One picture instead of two: the tiles are laid out in playing order, one tile per stretch of the song (a run of the same block). |
+| `34-songstrip.js` | 33 | THE SONG SCREEN (v1.0): the tiles ARE the song: One picture instead of two: the tiles are laid out in playing order, one tile per stretch of the song (a run of the same block). |
 | `34b-song-start.js` | 9 | THE WAY INTO A SONG (Wim): SONG starts on two full-screen tabs before ARRANGE and MIX. PACK: one of 4 song packs that fit your groove (with the song's shape on each card). |
 | `34c-tile-hands.js` | 9 | THE TILES IN YOUR HANDS (roadmap phase 4, 2026-12-24, Wim: "Yes on all 4"): ARRANGE: drag a tile to move it, hold it to copy or remove it. |
 
@@ -62,8 +62,8 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `44f-entries.js` | 60 | SOUND ENTRIES (SOUND BANKS stage 1, 2026-12-20; plan docs/handoffs/sound-banks.md). One entry per sound, and everything about that sound lives in its entry; nothing else holds per-sound data. |
 | `44f-patch-data.js` | 19 | PATCH DATA (split from 45-sounds.js in the v1.821 data split): the hook patch table (HOOK2), the old-sound map (HOOK_MAP, HOOK_DROPPED), the preset lists (SOUNDS), the guitar and string rigs (GTRP, STRP), the level trims (TRIM) and the hook synth voices … |
 | `44g-choir.js` | 5 | CHOIR: one take becomes a small group (Wim: "Choir. |
-| `44h-booth.js` | 122 | THE BOOTH (slices 1–3): a hip-hop takes session for the vocal layer: Design: ~/workspace/dasco-booth-design/SPEC.md. |
-| `45-sounds.js` | 66 | SOUNDS: which sound a part uses (sndId, setSnd), how its settings reach the desk (applySounds, knobComp, partGain), and the amps, wah and echo that go with them. |
+| `44h-booth.js` | 123 | THE BOOTH (slices 1–3): a hip-hop takes session for the vocal layer: Design: ~/workspace/dasco-booth-design/SPEC.md. |
+| `45-sounds.js` | 67 | SOUNDS: which sound a part uses (sndId, setSnd), how its settings reach the desk (applySounds, knobComp, partGain), and the amps, wah and echo that go with them. |
 
 ## The BUILD screens
 
@@ -72,14 +72,14 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `46-cards-data.js` | 25 | CARD TABLES (split from 46a-cards.js in the v1.821 data split): the dealer's tag and world tables. Pure data — the dealing logic stays in 46a-cards.js. |
 | `46a-cards.js` | 82 | Groove Walk: Sgt. Groove guides you through the hook, one part at a time: Steps in WALK order. Each step deals 4 cards (a pattern + a sound preset); a tapped card swaps in on the next bar. |
 | `46b-sgt-groove.js` | 9 | SGT. GROOVE: his lines (SGT), his bubble (sgtSay) and his tips. |
-| `46c-walk-screen.js` | 68 | THE BUILD SCREEN: draws each step with its cards (buildWalk, goStep, refreshWalk), the KEY step, and the sheets for sounds, strums and rhythms. |
+| `46c-walk-screen.js` | 69 | THE BUILD SCREEN: draws each step with its cards (buildWalk, goStep, refreshWalk), the KEY step, and the sheets for sounds, strums and rhythms. |
 | `46d-tweak.js` | 104 | TWEAK THIS: 8 knobs per part, 4 for the pattern and 4 for the sound |
 | `46e-editors-finish.js` | 7 | THE FINISH: what happens when the last step is done, and NEW GROOVE (newLoop). |
 | `46f-grooves.js` | 14 | the crate: saved loops in this browser |
 | `46g-roll-feel.js` | 21 | piano roll on the tweak page: the 2 bars as they will play, with the playhead |
 | `46h-sample-screen.js` | 21 | SAMPLE IT, tidied: two views (GET A SAMPLE / PLAY WITH IT), options only for the chosen source, tabs for SOUND / GROOVE / TOOLS |
 | `46i-hints.js` | 22 | SGT. GROOVE'S HINTS: Now and then Sgt. |
-| `46j-hook.js` | 13 | THE HUMAN HOOK: 1 THE BAND WALKS IN: the first PLAY after opening the app brings the band in one part at a time, 2 bars each: drums and perc, bass, chords and guitar, hook and strings. |
+| `46j-hook.js` | 14 | THE HUMAN HOOK: 1 THE BAND WALKS IN: the first PLAY after opening the app brings the band in one part at a time, 2 bars each: drums and perc, bass, chords and guitar, hook and strings. |
 | `46j-lfo.js` | 23 | FILTER LFO (Wim, 2026-12-19: "add 1 automation lfo like lane with a visualisation on top of the midi roll. |
 | `46k-style-step.js` | 9 | THE STYLE STEP'S CONTROLS (Wim, 2026-12-23: "rate this layer" -> hear it, keep it, one block, faster tempo): - GUIDE CHORDS: the step used to play drums only, so MINOR and MAJOR sounded the same. |
 | `46l-night.js` | 29 | DARK HOUSE (Wim, 2026-12-23, chat listening tests 1-15, docs/listening/chat-2026-12-23-space.txt): the HOUSE world has a second, late and hypnotic character next to the filtered loops. |
@@ -90,7 +90,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 
 | File | KB | What it holds |
 | --- | --- | --- |
-| `47-groove.js` | 145 | groove tools: 4-bar phrases, cards that fit, improvise, undo and A/B, morph, recorded knob moves, feel: Patterns are written as 2 bars (32 steps). patFor() turns them into a 4-bar phrase (64 steps) for playback: bar 3 repeats bar 1, bar 4 is bar 2 with an … |
+| `47-groove.js` | 147 | groove tools: 4-bar phrases, cards that fit, improvise, undo and A/B, morph, recorded knob moves, feel: Patterns are written as 2 bars (32 steps). patFor() turns them into a 4-bar phrase (64 steps) for playback: bar 3 repeats bar 1, bar 4 is bar 2 with an … |
 | `47b-hookfit.js` | 44 | HOOK SPACE: FIT TO BASS + GROWN (corpus-informed, 67 disco MIDIs): Records: lead 2.26 notes/bar, rest bars 54%, 84% onsets on beat/offbeat, register just above strings. |
 | `47c-room.js` | 5 | CARD ROOM (card upgrade, stage 1; Wim 2026-12-17: "the card should be compatible"): Measured on 1,000 dealt grooves (docs/archive/reports/card-upgrade-stage1.md): hook and strings collide as often as two parts dealt blind to each other would (a strings … |
 | `47d-redeal.js` | 4 | REDEAL ON RETURN (Wim, 2026-12-18, master plan "after the phases" idea 1). |
@@ -144,7 +144,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `50m-keys-fx.js` | 19 | CHORDS BATCH 2 stage D (Wim 2026-12-20, docs/handoffs/chords-batch2.md): THE KEYS' PLAYING FEEL AND EFFECTS. |
 | `50n-mutate.js` | 15 | FUN FIRST, BATCH ONE: MUTATE (2026-12-20): Wim (2026-12-20): "I want it to be a groovebox first. Fun first. |
 | `50o-keys-rock.js` | 5 | ROCKS OVER THE BASS (2026-12-21, Wim: a piano house clip, "I mean this" + "It should also be user tunable, not only a card"): The piano-house / gospel-house move: the bass stays on the chord's root, the hand above it rocks through three shapes and comes … |
-| `50p-vlayer.js` | 63 | A/B PATTERNS (2026-12-22, replacing the Stage 1 B-layer model): Design: ~/workspace/dasco-b-pattern/DESIGN.md — Wim's decisions of 2026-12-22 evening. |
+| `50p-vlayer.js` | 64 | A/B PATTERNS (2026-12-22, replacing the Stage 1 B-layer model): Design: ~/workspace/dasco-b-pattern/DESIGN.md — Wim's decisions of 2026-12-22 evening. |
 | `50q-arptop.js` | 22 | STAGE 3: ARP ON TOP (2026-12-22, design ~/workspace/dasco-b-hook-arp/DESIGN.md, Feature 2; Stages 3a+3b combined at Wim's word — the switch ships on BOTH hook layers in one publish): A melodic hook with a second, generated voice on top of it. |
 | `50r-showtime.js` | 20 | SHOWTIME (Wim, 2026-12-24: "lets make flourish and runs more awesome. |
 | `50s-band-moves.js` | 3 | THE BAND MOVES (Wim, 2026-12-24, blind on a FRENCH groove he had called "still a bit boring": "a spot on"): A finished groove used to play every part, at the same level, from the first bar to the last. |

@@ -204,7 +204,7 @@ let clipBusy = false;
 function clipSheet() {
   ensureAudio();
   sheet(b => {
-    const st = el('p', '', '20 seconds of your song: the build into the drop. A WAV file to share.'),
+    const st = el('p', '', Math.round(clipWindow().len) + ' seconds of your song: the build into the drop. A WAV file to share.'),
       out = el('div', 'clipout'),
       go = btn('🎧 MAKE THE CLIP', () => clipMake(st, out, go), 'gold');
     b.append(el('h2', '', 'SHOW IT OFF'), el('div', 'singbig', '🎧'), st);
@@ -231,11 +231,7 @@ async function clipMake(st, out, go) {
   st.textContent = 'Rendering...';
   const keep = { mode: S.mode, auto: S.auto, blk: S.blk, live: S.live },
     W = clipWindow(),
-    name =
-      (S.loopName || 'groove')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '') + '-clip.wav';
+    name = expPrefix() + '-clip.wav'; /* named like the export */
   let r = null;
   try {
     r = await exportFast('clip', W);
@@ -253,7 +249,10 @@ async function clipMake(st, out, go) {
   go.hidden = false;
   expBar(null);
   if (!r) {
-    st.textContent = 'This phone could not render the clip. ☰ MENU › EXPORT records the whole song.';
+    /* an earlier clip is still on the screen: that one is fine */
+    st.textContent = out.querySelector('audio')
+      ? 'This try did not work. The clip you made before is still here.'
+      : 'This phone could not render the clip. ☰ MENU › EXPORT records the whole song.';
     return;
   }
   const f = r.taps[0][1].file(name),
@@ -265,7 +264,7 @@ async function clipMake(st, out, go) {
   out.textContent = '';
   out.append(au);
   go.textContent = '↻ AGAIN';
-  st.textContent = 'Your clip, ' + Math.round(W.len) + ' seconds. Share it or save it.';
+  st.textContent = 'Your clip, ' + Math.round(W.len) + ' seconds. ' + (canShareFile('a.wav', 'audio/wav') ? 'Share it or save it.' : 'Save it.');
   out.append(
     row(
       btn('⬇ SAVE', async () => {
@@ -276,7 +275,7 @@ async function clipMake(st, out, go) {
           st.textContent = e && e.code === 'declined' ? 'Not saved.' : 'Could not save here.';
         }
       }),
-      btn(
+      ...(!canShareFile('a.wav', 'audio/wav') ? [] : [btn(
         '📤 SHARE',
         async () => {
           try {
@@ -289,7 +288,7 @@ async function clipMake(st, out, go) {
           }
         },
         'gold'
-      )
+      )])
     )
   );
 }

@@ -3207,6 +3207,47 @@ async def pack_tap_plays_first_drop(b, url):
 
 
 @test
+async def a_tap_a_pick_and_undo_tell_the_truth(b, url):
+    """Test drive 4 (2026-12-30). While the music plays the tapped card is the picked one at once ("Starts on the next bar"), UNDO takes a waiting card back, after UNDO the outline
+    and the drummer are the old card's again (in pattern B too, chords included), and a tap held over a redraw still counts."""
+    pg = await page(b, url, 360, 702)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={},till=async f=>{for(let k=0;k<60&&!f();k++)await w(100);return !!f()};let sd=7;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;ensureAudio();
+      const C=()=>[...document.querySelectorAll('#wcards .wcard')],lit=()=>C().filter(x=>x.classList.contains('on')).map(x=>C().indexOf(x)).join(),undo=()=>document.querySelector('#wundo').click();
+      goStep(0);await w(80);C()[0].click();for(let i=1;i<WALK.indexOf('vox');i++){goStep(i);await w(60);C()[0].click();await w(60)}
+      stop();goStep(WALK.indexOf('drums'));await w(80);C()[0].click();if(S.wTweak){S.wTweak=false;refreshWalk()}stop();await w(80);
+      const st=()=>JSON.stringify([S.players.drums.spec,S.players.drums.pat,sndId('drums'),S.drummer]),a=st(),lit0=lit();start();await w(200);
+      C()[1].click();await w(40);o.once=lit()==='1';o.says=/next bar/i.test(C()[1].textContent)&&st()===a;undo();await w(60);o.back=lit()===lit0&&!S.qCard;await w(2400);o.stays=st()===a;
+      C()[2].click();C()[1].click();await till(()=>!S.qCard);await w(60);o.landed=lit()==='1'&&st()!==a;undo();await w(60);o.undone=st()===a&&lit()===lit0;stop();
+      pbBirthAny('derived');patGo('B');await w(150);goStep(WALK.indexOf('keys'));await w(100);S.wTweak=false;refreshWalk();const c0=JSON.stringify(S.slots),k0=lit(),i=S.walk.cards.keys.findIndex(c=>JSON.stringify(c.f.chords)!==c0);
+      C()[i].click();await till(()=>JSON.stringify(S.slots)!==c0);stop();await w(60);o.bNew=lit()===String(i);undo();await w(60);o.bBack=JSON.stringify(S.slots)===c0&&lit()===k0;patGo('A');
+      goStep(WALK.indexOf('perc'));await w(100);S.wTweak=false;S.players.perc.mute=true;refreshWalk();const j=C()[2],q=j.getBoundingClientRect();window.__p=[q.x+40,q.y+30];return o}""")
+    x, y = await pg.evaluate('window.__p'); want = await pg.evaluate('S.walk.cards.perc[2].title')
+    await pg.mouse.move(x, y); await pg.mouse.down(); await pg.evaluate('refreshWalk()'); await pg.mouse.up(); await pg.wait_for_timeout(200)
+    r['held'] = await pg.evaluate("t=>(S.qCard||S.walk.cur.perc||{}).title===t&&!S.players.perc.mute", want)
+    check(all(r.values()), f"taps, picks and UNDO: {r}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
+async def the_save_summary_names_what_you_keep(b, url):
+    """WHAT IT KEEPS (test drive 4, 2026-12-30): a part on NONE is left out, an undone card is not named, pattern B has a line of its own; it fits a short phone.
+    Vinyl: 5 dB softer at the standard VINTAGE, the same as ever at 100%. SHARE only shows where the browser can share."""
+    pg = await page(b, url, 360, 640)
+    r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};let sd=9;Math.random=()=>(sd=(sd*16807)%2147483647)/2147483647;ensureAudio();const C=()=>[...document.querySelectorAll('#wcards .wcard')];
+      goStep(0);await w(80);C()[0].click();for(let i=1;i<WALK.indexOf('vox');i++){goStep(i);await w(60);C()[0].click();await w(60)}stop();
+      goStep(WALK.indexOf('perc'));await w(60);const was=S.walk.cur.perc.title;C()[1].click();stop();await w(60);undoPart('perc');
+      goStep(WALK.indexOf('chank'));await w(60);C().find(x=>/^NONE/.test(x.textContent)).click();stop();
+      const rows=()=>{grooveSaveSheet();const x=Object.fromEntries([...document.querySelectorAll('.saverow')].map(r=>[r.children[0].textContent,r.children[1].textContent])),bx=document.querySelector('#sheet .box');o.fits=bx.scrollHeight<=bx.clientHeight+1;closeSheet();return x};
+      const a=rows();o.none=a.GUITAR==='left out';o.undone=a[WLABEL.perc.toUpperCase()].includes(dispName(was));o.noB=!('PATTERN B' in a);
+      pbBirthAny('copy');const c=rows();o.same=/same as A/.test(c['PATTERN B']);patGo('B');goStep(WALK.indexOf('bass'));await w(80);S.wTweak=false;refreshWalk();C()[2].click();stop();await w(80);const d=rows();o.own=/its own bass$/.test(d['PATTERN B'])&&d.BASS===a.BASS;patGo('A');
+      goStep(WALK.indexOf('chank'));await w(60);patGo('B');await w(60);S.players.chank.mute=false;patGo('A');const kB=BLOCKS.findIndex(x=>pbTileOf(x.id,blkSet(x.id))==='B'),kA=BLOCKS.findIndex(x=>pbTileOf(x.id,blkSet(x.id))==='A');
+      const who=k=>tileParts(k).map(x=>x[0]);o.tileA=kA>=0&&!who(kA).includes('chank');o.mutes=pbMuted('chank','A')&&!pbMuted('chank','B');patGo('B');await w(60);o.fromB=pbMuted('chank','A')&&!pbMuted('chank','B')&&!who(kA).includes('chank');patGo('A');o.k=kB!==kA;
+      const db=v=>20*Math.log10(vinylAmt(v)/(.09*v));o.vinyl=Math.abs(db(.35)+5)<.01&&Math.abs(db(1))<.01&&vinylAmt(0)===0&&vint()===.35;
+      o.share=canShareFile('a.wav','audio/wav')===!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.wav',{type:'audio/wav'})]}));o.rows=[a,c,d];return o}""")
+    rows = r.pop('rows')
+    check(all(r.values()), f"the summary, the vinyl, SHARE: {r} {rows}")
+    check(not pg.errs, f'page errors: {pg.errs[:3]}')
+
+@test
 async def every_hook_card_opens_its_knobs(b, url):
     """A second tap opens the tweak page on every hook card, FRESH RIFF / LINE and GROWN too (Wim, 2026-12-27: "you cannot press tweak anymore"). There the
     dice writes another line with the same sound and knobs, UNDO brings the old one back, and the card keeps its outline."""

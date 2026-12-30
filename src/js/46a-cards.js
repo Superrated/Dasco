@@ -1550,7 +1550,8 @@ function pickCard(c) {
     if (t) sgtSay(t);
     return;
   }
-  pushHist(c.p);
+  /* another card tapped while one waits: the first never sounded, so UNDO has one step, not two */
+  if (!(S.playing && S.qCard && S.qCard.p === c.p)) pushHist(c.p);
   if (S.playing) S.qCard = c;
   else {
     applyCard(c);

@@ -153,6 +153,20 @@ function pbPayB(p) {
   if (PB_LIVE[p] === 'B') return vlGrab(p);
   return pbPayload(p) || vlGrab(p);
 }
+/* is this part on NONE in that pattern, whichever pattern the pages are in */
+function pbMuted(p, pat) {
+  const P = S.players[p];
+  if (!P) return false;
+  const other = pat && pbOn() && (PB_LIVE[p] === 'B' ? 'B' : 'A') !== pat && pbPayload(p);
+  return !!(other ? other.pl.mute : P.mute);
+}
+/* does B's part sound different from A's: other notes, another card or sound, one of them on NONE, or (the chords) another progression */
+function pbDiffers(p) {
+  if (!pbOn() || pbSlot(p) === 'ref') return false;
+  const f = pay => JSON.stringify([pay.pl.pat, pay.pl.spec, pay.pl.rs, !!pay.pl.mute, pay.g]);
+  if (f(pbPayA(p)) !== f(pbPayB(p))) return true;
+  return p === 'keys' && JSON.stringify(chWith('A', chGrab)) !== JSON.stringify(chWith('B', chGrab));
+}
 /* a deep copy of a payload (payloads are save-shaped data — the snapshot JSON-clones
    them wholesale — so a JSON round trip is a true copy) */
 const pbDeep = pay => JSON.parse(JSON.stringify(pay));

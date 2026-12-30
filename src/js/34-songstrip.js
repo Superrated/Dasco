@@ -353,7 +353,9 @@ const TILE_L = [
   ['vox', 'V']
 ];
 function tileParts(k) {
-  return patWith(pbTileOf(BLOCKS[k].id, blkSet(BLOCKS[k].id)), () => tilePartsIn(k));
+  const pat = pbTileOf(BLOCKS[k].id, blkSet(BLOCKS[k].id));
+  /* a part on NONE in the pattern this tile plays is not on the tile (test drive 4: it listed a guitar that was left out) */
+  return patWith(pat, () => tilePartsIn(k)).filter(([q]) => !pbMuted(q, pat));
 }
 function tilePartsIn(k) {
   const core = packParts(k);
@@ -379,11 +381,12 @@ function tilePartsIn(k) {
 /* the parts of a tile in words: DRUMS · BASS, or ALL BUT HOOK, or FULL BAND */
 const TILE_W = { drums: 'DRUMS', perc: 'PERC', bass: 'BASS', chank: 'GUITAR', keys: 'CHORDS', lead: 'HOOK', hstr: 'ANSWER', smp: 'SAMPLE', vox: 'VOCALS' };
 function tileWho(k, plan) {
-  return patWith(plan && plan[0] && plan[0].vPat ? 'B' : 'A', () => tileWhoIn(k, plan));
+  const pat = plan && plan[0] && plan[0].vPat ? 'B' : 'A';
+  return patWith(pat, () => tileWhoIn(k, plan, pat));
 }
-function tileWhoIn(k, plan) {
+function tileWhoIn(k, plan, pat) {
   /* with the tile's own plan: what LESS, MORE and PARTS changed shows on the tile */
-  const out0 = q => !!(S.players[q] && S.players[q].mute),
+  const out0 = q => pbMuted(q, pat),
     plays = (q, b) =>
       !(b.mute && b.mute[q]) && (q === 'lead' ? b.hook || b.vLead : q === 'hstr' ? b.strings || b.vAns : b.parts.includes(q)),
     old = tileParts(k).map(q => q[0]),
@@ -392,7 +395,7 @@ function tileWhoIn(k, plan) {
         ? TILE_L.map(q => q[0]).filter(q => (q === 'smp' || q === 'vox' ? old.includes(q) : !out0(q) && plan.some(b => plays(q, b))))
         : old;
   const all = TILE_L.map(q => q[0]).filter(
-      q => (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : !(S.players[q] && S.players[q].mute)) || P.includes(q)
+      q => (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : !out0(q)) || P.includes(q)
     ),
     out = all.filter(q => !P.includes(q)),
     say = L => TILE_L.map(q => q[0]).filter(q => L.includes(q)).map(q => TILE_W[q]).join(' · ');

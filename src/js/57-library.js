@@ -849,14 +849,28 @@ function grooveSaveSheet() {
         .filter(Boolean)
         .join(' · ');
       sum.append(el('h3', '', 'WHAT IT KEEPS'), el('p', 'savehead', head.toUpperCase()));
-      PL.forEach(p => {
-        const cur = S.walk && S.walk.cur && S.walk.cur[p];
-        const line = cur || (S.players && S.players[p]) ? headSoundLine(p, cur) : 'left out';
-        const r = el('div', 'saverow' + (cur || (S.players && S.players[p]) ? '' : ' off'));
+      const sw = vlCanon(); /* the pages may be in pattern B: read A in its own place */
+      const A = PL.map(p => {
+        const pl = S.players && S.players[p];
+        return pl && !pl.mute ? headSoundLine(p, S.walk && S.walk.cur && S.walk.cur[p]) : null;
+      });
+      vlUncanon(sw);
+      PL.forEach((p, i) => {
+        /* pattern A's own, whichever pattern is open; a part on NONE says so (test drive 4: it named a guitar that was left out) */
+        const has = A[i] != null,
+          line = has ? A[i] : p === 'keys' ? 'muted, the band still follows them' : 'left out';
+        const r = el('div', 'saverow' + (has ? '' : ' off'));
         r.style.setProperty('--pc', COL[p] || 'var(--gold)');
         r.append(el('b', '', (WLABEL[p] || p).toUpperCase()), el('span', '', line));
         sum.append(r);
       });
+      if (pbOn()) {
+        const r = el('div', 'saverow'),
+          own = PL.filter(p => pbDiffers(p)).map(p => WLABEL[p] || p);
+        r.style.setProperty('--pc', 'var(--gold)');
+        r.append(el('b', '', 'PATTERN B'), el('span', '', own.length ? (own.length === PL.length ? 'its own version of every part' : 'its own ' + own.join(', ').toLowerCase()) : 'the same as A so far'));
+        sum.append(r);
+      }
       sum.append(el('p', 'savefoot', 'Plus every knob, the arrangement, the sample loop and the vocals. ' + L.length + ' groove' + (L.length === 1 ? '' : 's') + ' saved so far.'));
     } catch (e) {
       quiet(e);
