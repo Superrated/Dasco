@@ -4512,7 +4512,7 @@ async def song_master_finish(b, url):
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const o={};ensureAudio();
       for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
       setPack('paris');enterTrack();S.songView='mst';songTabsUI();refresh();await w(200);
-      o.sliders=[...document.querySelectorAll('.mstcell input')].map(i=>i.dataset.mst).filter(Boolean).join(',');
+      document.querySelector('.mstmore').click();o.sliders=[...document.querySelectorAll('.mstcell input')].map(i=>i.dataset.mst).filter(Boolean).join(',');
       o.presets=typeof MST_PRE;
       const set=(k,v)=>{const i=document.querySelector('[data-mst="'+k+'"]');i.value=v;i.dispatchEvent(new Event('input'))};
       set('bass',0.9);set('air',0.1);set('width',0.8);set('loud',0.52);await w(150);
