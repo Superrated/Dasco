@@ -303,6 +303,51 @@ That is the gap this feature fills.
 - No scorecard claim — the sample path is outside the scorecard; do not cite
   it either way.
 
+## 9. ADDED 2026-12-30, at Wim's word — VINTAGE DEFAULT: LOWER THE STANDARD VINYL BED
+
+This section was not in the drive either. It came out of the same 2026-12-30
+noise investigation as section 8 — Wim's word: "Add to handoff: vinyl crackle
+background standard should be lower." (2026-12-30.) Like section 8, it is a
+small build of its own, separate from section 2's, and not one of section 6's
+rank-later candidates.
+
+**The ask.** The app's vinyl crackle background is too present at its
+standard setting. The DEFAULT level should be lower. Wim has not named a
+number: the exact value is set by his ear from the specimens below — not by
+you, and not by this document.
+
+**Current state (measured 2026-12-30, code + file).** VINTAGE lives on the
+MASTER page. Its bed — a looping rumble, surface hiss and ~12 crackle pops a
+second — feeds the whole master (`45-sounds.js`, `vinylOn()`/`vinylLevel()`,
+gain `S.vint × 0.09`) and is in exports. The shipped default is 35%: there
+the bed measures ≈ −56 dBFS RMS, the hiss alone ≈ −65 dBFS, and the pops
+peak at ≈ −30 dBFS — the pops are the most audible part. At 100% the bed
+reaches ≈ −47 dBFS with pops at ≈ −21 dBFS. (Section 8 stands: this bed was
+NOT the dominant noise in the drive's export — the dug loop was. This section
+is not a defect claim; it is Wim setting the standard level of a dressing he
+can hear.)
+
+**What changes.** The standard/default value only. The knob, its range and
+its maximum stay exactly as they are — anyone who wants more vinyl can still
+dial it up. This is a default change, not a cap.
+
+**The persistence question — answer it, don't silently decide it.** VINTAGE
+is a persistent per-phone setting. State in your report whether lowering the
+default changes only fresh installs or also values already stored on
+existing phones, and which of those you implemented. If the honest
+implementation needs Wim's choice between the two, ask him — do not guess.
+
+**Proof expected (this changes sound = full gates).**
+
+- Measurement of the bed at the new default, same method as the numbers
+  above: bed RMS and pop peaks, in dBFS.
+- Ear specimens prepared for Wim *during* the build: the same groove
+  exported at the current 35% default and at two lower candidates you
+  propose (the 10–20% region is the obvious place to look). Wim picks the
+  new standard by ear.
+- Scorecard +0.0 expected — this moves a bed level, no notes. If the
+  scorecard moves, that is a finding to report, not to absorb.
+
 ## Boundaries for the build
 
 - Section 2 is the build. Sections 3–4 are fixes in the same truth-telling spirit;
