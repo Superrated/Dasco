@@ -1,5 +1,13 @@
 # Lane: CALL & RESPONSE TIMING — deal the two fenced spacings (2026-12-30, on main v2.199)
 
+## STATUS (2026-12-30, v2.201): DONE
+Dealt since v2.201 (`SPACE_W`, 24b-talk.js; `SPACE3_OLD` = the three older spacings only). Census (`tools/lab/spacecensus.mjs`, 80 grooves, 134 answer cards): A BAR APART 32 -> 16 %, ONE AND ONE
+0 -> 24 %, TWO AND TWO 29 -> 25 %, THE LAST BAR 39 -> 28 %, FOUR AND FOUR 0 -> 7 %. (The shares before were not the 60 / 25 / 15 below: most dealt hooks have a first phrase longer than a bar.)
+Hand-overs per 8 bars, 200 grooves: all answer-step cards 4.5 -> 4.6; ANSWERS THE HOOK alone 3.0 -> 3.8 (31 cards; records 2.9): the reply twice in four bars does that, still under the step's average.
+Starts inside a hook note on those cards 2.2 -> 1.1 %. Scorecard +0.0. A FOUR AND FOUR card says that the answer comes after four bars.
+**Found:** a spacing only exists on ANSWERS THE HOOK, which is 4 % of the dealt cards (about one deal in six holds one). BRASS, ORGAN, GUITAR LICK and WRITES ITS OWN ANSWER always reply at once. Giving
+them the spacings is the next step with the most effect; ask Wim.
+
 Read first: CLAUDE.md, docs/HANDOFF.md, `docs/handoffs/answer-step.md` (the lane that built
 all of this; its "Waiting for Wim's ear" section already names this exact change),
 `docs/music-guide.md` 6.3 (who leads, who answers, who holds),

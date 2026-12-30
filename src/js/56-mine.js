@@ -482,6 +482,11 @@ function mineFit(b, list, n, at, go, cardH) {
 function mineLib(b, p) {
   /* v1.480 the library as it is: review ratings never filter or order it (they are a dev tool, RATE ALL's KEEP-first and DROP-hidden went) */
   const hk = x => HOOK_LIB.find(h => 'lead/pat/' + h.n === x.id);
+  if (S.minePgOf !== p) {
+    /* page 7 of the drums is not page 7 of the chords */
+    S.minePgOf = p;
+    S.minePg = 0;
+  }
   let pool = libPatterns(p);
   if (p === 'lead')
     pool = pool.filter(x => {

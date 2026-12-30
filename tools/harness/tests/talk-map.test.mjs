@@ -140,22 +140,23 @@ export function register(t) {
             try{for(let k=0;k<40;k++)for(const c of dealPass('hstr'))if(c.f&&c.f.fromHook==='answer'){const s=c.f.space||'close';sp[s]=(sp[s]||0)+1;
               if(c.f.space&&!c.sub.startsWith(TALK_SPACE[c.f.space].d))sp.badsub=1}}finally{Math.random=keep}return sp};
           const on=run(false),off=run(true);WIDE_OLD=true;tnResetAB();
-          const pick=[0.1,0.7,0.9].map(v=>talkSpacePick(()=>v));
+          const all=()=>[...Array(100).keys()].map(v=>talkSpacePick(()=>v/100+.001)),pick=all();SPACE3_OLD=true;const pick3=all(),off3=run(false);SPACE3_OLD=true;tnResetAB();const reset3=SPACE3_OLD;
           const it=TODAY.filter(x=>x.id.startsWith('wide-')),ss=TODAY.filter(x=>x.kind==='strsnd');
-          return JSON.stringify({on,off,reset:WIDE_OLD,pick,ids:it.map(x=>x.id),sp:it.map(x=>x.str.space),ok:it.every(x=>(!x.off||x.off==='parked')&&TODAY_GROOVES[x.grv]&&x.kind==='strcard'),
+          return JSON.stringify({on,off,reset:WIDE_OLD,pick,pick3,off3,reset3,sums:Object.values(SPACE_W).map(w=>Object.values(w).reduce((a,b)=>a+b,0)),ids:it.map(x=>x.id),sp:it.map(x=>x.str.space),ok:it.every(x=>(!x.off||x.off==='parked')&&TODAY_GROOVES[x.grv]&&x.kind==='strcard'),
             snd:ss.length,sndOk:ss.every(x=>(!x.off||x.off==='parked')&&TODAY_GROOVES[x.grv]&&x.sides.every(v=>SOUNDS.hstr.some(s=>s[0]===v))),
             sndAll:dealSnds('hstr').every(s=>ss.some(x=>x.sides.includes(s[0])))})})()`
       )
     );
-    const spaced = (r.on.bar || 0) + (r.on.two || 0) + (r.on.last || 0);
+    const spaced = ['bar', 'two', 'last', 'one', 'eight'].reduce((a, k) => a + (r.on[k] || 0), 0);
     assert.ok(spaced > 0 && !r.on.badsub, 'the answer card is dealt with a spacing, and says so: ' + JSON.stringify(r.on));
     assert.ok(!r.off.bar && !r.off.two && !r.off.last, 'WIDE_OLD: no spacing dealt ' + JSON.stringify(r.off));
     assert.equal(r.reset, false, 'tnResetAB: spacings dealt again');
-    assert.equal(new Set(r.pick).size, 3, 'three spacings on offer for one hook: ' + r.pick);
+    assert.equal(new Set(r.pick).size, 5, 'five spacings on offer for one hook: ' + r.pick);
+    assert.deepEqual(r.sums, [100, 100, 100]);
     assert.deepEqual(r.ids, ['wide-bar-r1', 'wide-two-italo', 'wide-last-r22', 'wide-one-r7', 'wide-eight-r5']);
     assert.deepEqual(r.sp, ['bar', 'two', 'last', 'one', 'eight']);
     assert.ok(r.ok, 'five live strcard items on saved grooves');
-    assert.ok(!r.on.one && !r.on.eight && r.pick.every(p => TALK_DEALT.includes(p)), 'ONE AND ONE and FOUR AND FOUR are not dealt until Wim has rated them');
+    assert.ok(!r.off3.one && !r.off3.eight && r.pick3.every(p => TALK_DEALT.includes(p)) && r.reset3 === false, 'SPACE3_OLD: only the three older spacings');
     assert.equal(r.snd, 15);
     assert.ok(r.sndOk && r.sndAll, 'STRING SOUND: fifteen live items, every strings sound heard at least once');
   });

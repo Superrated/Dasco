@@ -50,8 +50,8 @@ function talkOcc(p) {
      two   call in bars 1-2, the response in bars 3-4
      last  the hook plays bars 1-3, the response takes bar 4
    No spacing = the answer in the gap right after the call, as v1.935. WIDE_OLD = no spacing is dealt.
-   Two more from the timing research (Wim, 2026-12-18 evening: "add it to the handover"), TODAY only until his ear
-   (deal: false keeps them out of talkSpacePick):
+   Two more from the timing research (Wim, 2026-12-18 evening: "add it to the handover"). He judged both blind that evening, 4 stars each, and they are
+   dealt since 2026-12-30 ("Hook and answer timing go ahead"); SPACE3_OLD = the three above only:
      one   ONE AND ONE: the hook calls in bar 1 and rests in bar 2; the answer starts a beat after the call's last note
            ends (gap: 4 16ths, on the 8th grid; in bar 1's own tail when the call ends early) and ends with bar 2; bars
            3-4 the same. The research's groove lock: a gap of about one beat.
@@ -59,13 +59,14 @@ function talkOcc(p) {
            is written into the four written bars like the others (bar for bar from the hook's) and played in bars 5-8;
            the strings are silent in bars 1-4 (talkAnsBar, read by shapePatPass). The sequencer counts bars on past
            the 4-bar loop (x.bar), so this needs neither the 8-BARS toggle nor patB. */
-let WIDE_OLD = false;
+let WIDE_OLD = false,
+  SPACE3_OLD = false;
 const TALK_SPACE = {
   bar: { call: [0], src: [0], ans: [2], n: 'A BAR APART', d: 'the hook calls in bar 1, a bar of air, the answer in bar 3' },
   two: { call: [0, 1], src: [0, 1], ans: [2, 3], n: 'TWO AND TWO', d: 'two bars of hook, then two bars of answer' },
   last: { call: [0, 1, 2], src: [2], ans: [3], n: 'THE LAST BAR', d: 'three bars of hook, the answer takes bar 4' },
-  one: { call: [0, 2], src: [0, 2], ans: [1, 3], gap: 4, deal: false, n: 'ONE AND ONE', d: 'the hook calls, a beat of air, the answer, twice in four bars' },
-  eight: { call: [0, 1, 2, 3], src: [0, 1, 2, 3], ans: [0, 1, 2, 3], per: 8, deal: false, n: 'FOUR AND FOUR', d: 'four bars of hook, then four bars of answer' }
+  one: { call: [0, 2], src: [0, 2], ans: [1, 3], gap: 4, n: 'ONE AND ONE', d: 'the hook calls, a beat of air, the answer, twice in four bars' },
+  eight: { call: [0, 1, 2, 3], src: [0, 1, 2, 3], ans: [0, 1, 2, 3], per: 8, n: 'FOUR AND FOUR', d: 'four bars of hook, then four bars of answer' }
 };
 function talkSpace() {
   const sp = S.players && S.players[TALK_ANS] && S.players[TALK_ANS].spec;
@@ -85,8 +86,14 @@ function talkAnsBar(bar) {
   return !T || T.per !== 8 || ((bar % 8) + 8) % 8 >= 4;
 }
 /* which spacing suits this hook: by where its first phrase ends (a beat of silence). A one-bar phrase is answered a
-   bar apart, a two-bar phrase two and two, a longer one in the last bar; the other spacings stay possible (the first
-   6 deals in 10, the second 2.5, the third 1.5). */
+   bar apart or one and one, a two-bar phrase two and two, a longer one in the last bar or four and four; the other
+   spacings stay possible. The shares: SPACE_W, in hundredths (over all hooks ONE AND ONE is about one in four, FOUR AND
+   FOUR one in twenty; measured with tools/lab/spacecensus.mjs). */
+const SPACE_W = {
+  short: { bar: 42, one: 32, two: 15, last: 8, eight: 3 },
+  two: { two: 45, one: 15, last: 20, bar: 12, eight: 8 },
+  long: { last: 45, two: 20, one: 12, bar: 11, eight: 12 }
+};
 function talkSpacePick(r) {
   if (WIDE_OLD) return null;
   const o = talkOcc('lead'),
@@ -101,10 +108,15 @@ function talkSpacePick(r) {
       break;
     }
   }
-  /* only the spacings without deal: false are dealt (ONE AND ONE and FOUR AND FOUR wait for Wim's ear) */
-  const L = end <= 16 ? ['bar', 'two', 'last'] : end <= 32 ? ['two', 'last', 'bar'] : ['last', 'two', 'bar'],
-    x = (r || Math.random)();
-  return x < 0.6 ? L[0] : x < 0.85 ? L[1] : L[2];
+  let x = (r || Math.random)();
+  if (SPACE3_OLD) {
+    const L = end <= 16 ? ['bar', 'two', 'last'] : end <= 32 ? ['two', 'last', 'bar'] : ['last', 'two', 'bar'];
+    return x < 0.6 ? L[0] : x < 0.85 ? L[1] : L[2];
+  }
+  x *= 100;
+  const W = Object.entries(SPACE_W[end <= 16 ? 'short' : end <= 32 ? 'two' : 'long']);
+  for (const [k, w] of W) if ((x -= w) < 0) return k;
+  return W[0][0];
 }
 function talkMap() {
   /* FOUR AND FOUR: the hook's four bars and the answer's four never sound together, so nothing starts inside */

@@ -28,7 +28,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `23-string-moves.js` | 4 | STRING MOVES (cards-out-of-code, phase 3: the strings are data): The strings tables of this file — STR_CONV, STR_WRITTEN, STR_OST and the baked bars 3-4 (STR_TAIL) — live in data/strings.json now and land here through loadStrings(), which 05-data.js calls … |
 | `24-generators.js` | 115 | THE GENERATORS: GEN.<part>(seed, density, rng) writes a part's pattern from its card; also parseBass, the arp, pitch helpers and shaping. |
 | `24a-drum-ways.js` | 6 | DRUM WAYS: the same beat, played the ways the records play it: Counted 2026-12-23 on 223 disco records (Dascopriv, channel 10; a pattern counts for a record when at least 15 % of its bars play it): hats closed on the 8ths 78 records, all 16ths 29, the … |
-| `24b-talk.js` | 36 | THE TALK MAP (2026-12-18, the ANSWER step, stage 1; lane file docs/handoffs/answer-step.md): One rule for the hook and whoever responds to it: THE NEWEST LEAD HAS THE FLOOR, everyone before it moves into its gaps or holds. |
+| `24b-talk.js` | 37 | THE TALK MAP (2026-12-18, the ANSWER step, stage 1; lane file docs/handoffs/answer-step.md): One rule for the hook and whoever responds to it: THE NEWEST LEAD HAS THE FLOOR, everyone before it moves into its gaps or holds. |
 
 ## Songs: blocks, packs, the SONG screen
 

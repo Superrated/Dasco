@@ -252,6 +252,7 @@ function tnResetAB() {
   GRAM_DEAL_OFF = GRAM_NEWNOTES_OFF = GRAMANS_OFF = ROCK_DEAL_OFF = false; /* 2026-12-21 GRAMMAR HOOKS dealt + NEW NOTES lines (21d-hook-gram-live.js), shipped on beta */
   BED_OFF = PUSH_OFF = BASSHOLD_OFF = false; /* THE GLUE: a bed in every groove, the band's shared pushes, the longer bass (beta, wait for Wim's ear) */
   STRVOX_OFF = HOOKOCT_OFF = false; /* RECORD FIT stage 2: string voicings, hook octaves (KEYS UP shipped, flag gone) */
+  SPACE3_OLD = false; /* ONE AND ONE and FOUR AND FOUR are dealt (2026-12-30) */
   WIDE_OLD = false; /* CALL, AIR, RESPONSE: the answer card is dealt with a spacing (beta, waits for Wim's ear) */
   if (typeof hookEchoSet === 'function') hookEchoSet();
   TUNE_TIGHT = false; /* TUNING TEST: the shipped default is the human tuning (drift, strings intonation, pick bend) */

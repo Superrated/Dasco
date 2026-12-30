@@ -73,7 +73,7 @@ One at a time in the chat, with a singer in it.
 | `answer-step.md` | stages 1-5 built; the call and response editor is queued in the master plan |
 | `hook-generator.md`, `hook-grammar.md` | fifty grammar hooks are dealt (`21d`); the shape filler (`SHAPEFILL_ON`) is not yet a win by ear |
 | `sampler.md` | see above; next his picks from the lane file |
-| `call-response.md` | next: deal ONE AND ONE and FOUR AND FOUR (his ear said yes on 2026-12-18) |
+| `call-response.md` | ONE AND ONE and FOUR AND FOUR are dealt (v2.201, `SPACE3_OLD`); next, if Wim wants: the other answering cards get spacings too |
 | `test-drive.md` | the trust defects are fixed (v2.200); next the smaller items, then noise reduction for sampled loops |
 | `cleanup.md` | code and docs tidied 2026-12-27; left: steadier Chrome tests |
 | `tap-hook.md` | parked (Wim, 2026-12-19) |

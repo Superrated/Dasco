@@ -1463,7 +1463,8 @@ function applyCard(c) {
   } else {
     S.walk.cur[c.p] = c;
     sgtSay(
-      bandTip(c.p) ||
+      (c.p === 'hstr' && c.f && c.f.space === 'eight' ? 'Four bars for the hook first. The answer comes after that.' : '') ||
+        bandTip(c.p) ||
         (c.mem
           ? rnd([
               'Chord memory! One shape, slid to every chord. Pure 90s house.',
