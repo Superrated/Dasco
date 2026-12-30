@@ -246,6 +246,63 @@ These landed since the earlier drives and the drive leaned on all of them:
   MY GROOVES with its date. The desktop-width view also works well (cards in a
   grid, mix and arrangement side by side).
 
+## 8. ADDED 2026-12-30, at Wim's word — SAMPLER NOISE REDUCTION (a requested feature)
+
+This section was not in the drive and is not a drive finding. Wim asked for it
+after the drive, on the measurement below: "Add a noise reduction feature in
+the handoff for the sampler." (2026-12-30.) It is a build in its own right,
+separate from section 2's — and it is not one of section 6's rank-later
+candidates; do not file it there.
+
+**Why.** On 2026-12-30 an exported song (the drive's Italo song, section 1)
+was measured end to end, file and code. The dug loop that formed the song's
+chord part carries its source record's surface noise at band level: it rides
+only ~20–40 dB under the music and repeats with the loop, and it is the
+dominant background noise in the export — the thing a listener hears as "the
+track is noisy". The app's own noise beds are far below it: the VINTAGE vinyl
+bed (`45-sounds.js`, `vinylOn()`/`vinylLevel()`, gain `S.vint × 0.09`) sits at
+≈ −56 dBFS RMS at its 35% default, and the GRIT tape hiss (`40-audio.js`,
+gain `S.grit × 0.006`) at ≈ −67 dBFS at its 0.3 default; both are in exports
+and neither explains what is heard. The sampler's VINYL knob
+(`49a-sampler.js`) only *adds* character — crackle, wow/flutter — and is off
+by default. Nothing anywhere in the app can take a dug record's noise *away*.
+That is the gap this feature fills.
+
+**The feature.**
+
+- One amount control for a kept sample loop, on the loop's existing tweak
+  surface next to VINYL. Amount only — no threshold knobs, no per-band
+  anything. The name must say what it does: NOISE REDUCTION or CLEAN UP are
+  the candidates; refine to the app's naming conventions if needed, but a
+  first-timer must read it and know.
+- It targets the record's surface noise — the hiss and crackle *between* the
+  music — not the music itself. The known failure mode is over-reduction:
+  warble and musical-noise artefacts once the music's own quiet detail gets
+  eaten. The useful range, and wherever the cap sits, are set by that failure
+  mode — not by how much noise can be removed on paper.
+- **Non-destructive**, the same house rule as booth tuning: the raw dug audio
+  is never altered. The amount is stored per loop and applied at playback
+  *and* in the export render — what exports is what the user heard.
+- **Default OFF.** A dug record keeps its character unless the user cleans
+  it. Not automatic on dig, not a master-chain effect: per loop, the user's
+  choice, like VINYL beside it.
+- **Scope: sampler loops.** Dug vocals ride a sibling path. Whether they get
+  the same control is **Wim's call** — an open question for him, flagged
+  here, not a decision this handoff makes.
+
+**Proof expected (this changes sound = full gates).**
+
+- Before/after measurement on real dug loops: the noise floor in the loop's
+  gaps down by a stated amount, *and* the music bands and transients measured
+  intact. Report both sides — a noise drop alone proves nothing.
+- Export render-time impact reported. The processing is offline; if it costs
+  real seconds per song, say how many.
+- Ear specimens prepared for Wim *during* the build: the same loop, in a song
+  context, at off / half / full. He sets the shipped default behaviour and
+  the cap by ear.
+- No scorecard claim — the sample path is outside the scorecard; do not cite
+  it either way.
+
 ## Boundaries for the build
 
 - Section 2 is the build. Sections 3–4 are fixes in the same truth-telling spirit;
