@@ -2863,12 +2863,12 @@ const HELP = [
   [
     'BUILD YOUR GROOVE',
     'One card per part.',
-    'Pick a style, then a card for each part: drums, chords, bass, guitar, percussion, hook and answer. Tap a card to hear it with the band. NEW CARDS deals four fresh ones, SOLO plays the part alone, NONE leaves it out, MINE holds every pattern and your own.'
+    'Pick a style, then a card for each part: drums, chords, bass, guitar, percussion, hook and answer. Tap a card to hear it with the band. NEW CARDS deals fresh ones, SOLO plays the part alone, NONE leaves it out, MINE holds every pattern and your own.'
   ],
   [
     'TWEAK A PART',
     'Tap the card again.',
-    'MAIN is the sound, PATTERN is what it plays, MIX is the effects. 🎲 ANOTHER rolls a new take, SOUND ▾ swaps the instrument. PATTERN has MUTATE for happy accidents, MIX has the LFO, which makes a part move by itself.'
+    'MAIN is the sound, PATTERN is what it plays, MIX is the effects. The drums have no PATTERN page; the hook can have a fourth page, ARP TOP. 🎲 ANOTHER rolls a new take, SOUND ▾ swaps the instrument. PATTERN has MUTATE for happy accidents, MIX has the LFO, which makes a part move by itself.'
   ],
   [
     'WRITE YOUR OWN',
@@ -2877,8 +2877,8 @@ const HELP = [
   ],
   [
     'VOCALS',
-    'Up to four.',
-    '🎙 SING: headphones on, tap CHECK, sing a few rounds, keep the best. No headphones works too. FILE and DIG A VOCAL use a voice you did not sing. ✎ EDIT gives it a sound, with AUTO-TUNE from your own voice to robot.'
+    'Four per pattern, eight in a song.',
+    '🎙 SING: headphones on, tap CHECK, sing a few rounds, keep the best. No headphones works too: the band stays quiet, and you sing 2 bars to clicks and a bouncing ball. FILE and DIG A VOCAL use a voice you did not sing. ✎ EDIT gives it a sound, with AUTO-TUNE from your own voice to robot.'
   ],
   [
     'SAMPLE IT',
@@ -2893,12 +2893,12 @@ const HELP = [
   [
     'THE SONG',
     'The tiles are your song.',
-    'PACK decides the fills, builds and drops, LENGTH goes from 3 to 12 minutes. In ARRANGE you tap a tile, then ✎ EDIT TILE. Drag a tile to move it, hold it to copy or remove it. SONG MIX and MASTER do the levels and the final sound.'
+    'PACK decides the fills, builds and drops, LENGTH goes from a radio edit to a long DJ version — the minutes depend on the tempo. In ARRANGE you tap a tile, then ✎ EDIT TILE. Drag a tile to move it, hold it to copy or remove it. SONG MIX and MASTER do the levels and the final sound.'
   ],
   [
     'KEEP IT',
     'Save, export, back up.',
-    'SAVE keeps everything, loop and vocals too. ☰ MY GROOVES opens it again. EXPORT gives the whole song as WAV and MP3, and every part apart if you want to remix. BACKUP makes one zip of all you made.'
+    'SAVE keeps everything, loop and vocals too. ☰ MY GROOVES opens it again. EXPORT gives the whole song as a zip with the WAV — the MP3 has its own button — and every part apart if you want to remix. BACKUP makes one zip of all you made.'
   ]
 ];
 function helpSheet(i) {
