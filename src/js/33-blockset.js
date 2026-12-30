@@ -669,7 +669,9 @@ function blkPanel() {
      would be blobs). Lola covers hook and vocals, Mambo covers perc + loop. */
   const bsfaces = el('div', 'bsfaces'),
     seenF = new Set();
-  tileParts(k).forEach(([q]) => {
+  /* the same players as on the tile itself (its own plan): the row left out a part that comes in halfway */
+  const wl = tileWhoL(tileWho(k, tilePlanAt(k, r.at)));
+  (wl.length ? wl.map(q => [q]) : tileParts(k)).forEach(([q]) => {
     const fp = BAND_FACE[q];
     if (!fp || seenF.has(fp)) return;
     seenF.add(fp);

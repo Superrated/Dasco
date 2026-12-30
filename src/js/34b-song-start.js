@@ -168,10 +168,10 @@ function songStartDraw(b, step) {
   /* the ENDING lives here now (it was inside the old formSheet, the second length picker — deleted) */
   const endL2 = () =>
     S.fadeOut == null
-      ? 'SONG END: ' + (packFades() ? 'FADES' : 'COLD') + ' (PACK)'
+      ? 'THE END: ' + (packFades() ? 'FADES OUT' : 'STOPS DEAD')
       : S.fadeOut === false
-        ? 'SONG END: FULL OUTRO'
-        : 'SONG END: FADE OUT';
+        ? 'THE END: LONG OUTRO'
+        : 'THE END: ALWAYS FADES';
   const endB2 = btn(endL2(), () => {
     songPushHist(); /* UI audit Phase 5: the song end is a song edit */
     S.fadeOut = S.fadeOut == null ? true : S.fadeOut === true ? false : null;
@@ -211,7 +211,7 @@ function songStartDraw(b, step) {
    ends every 8th bar. NONE: each part's own phrase end (one owner, 50a-phrase-own.js); TURNAROUND: bass and chords pull
    to the V in the second half of bar 8; TOGETHER: bass and hook walk up to the next chord side by side. Saved with the groove. */
 function bandEndBtn() {
-  const BV = ['8 BARS END: AS PLAYED', '8 BARS END: TURNAROUND', '8 BARS END: TOGETHER'],
+  const BV = ['EVERY 8 BARS: NOTHING EXTRA', 'EVERY 8 BARS: PULLS BACK', 'EVERY 8 BARS: WALKS UP'],
     cur = () => (S.togEnd || S.keysLift === 'tog' ? 2 : S.turnaround ? 1 : 0),
     b = btn(BV[cur()], () => {
       songPushHist(); /* UI audit Phase 5: the band ending is a song edit */

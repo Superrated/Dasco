@@ -2217,6 +2217,14 @@ function dealPassAll(p) {
       const notes = (k, sp) => strFromHook(k, rng(1), sp).filter(Boolean).length >= 2,
         spWant = ANSWERS_OLD ? null : talkSpacePick(),
         ansSpace = spWant && notes('answer', spWant) ? spWant : null,
+        /* the seats and the grammar answer (2026-12-30): two in three with a spacing of their own pick, the rest right away in the hook's gaps */
+        spFor = (kind, rs) => {
+          if (kind === 'answer') return ansSpace;
+          const r = rng((rs ^ 0x5bace) >>> 0); /* the card's own dice: the deal's stay as they were */
+          if (!ANS_SPACED.includes(kind) || ANSWERS_OLD || r() >= 0.65) return null;
+          const s = talkSpacePick(r);
+          return s && notes(kind, s) ? s : null;
+        },
         has = k => (k === 'answer' ? !ANSWERS_OLD && (ansSpace ? true : notes(k)) : notes(k)) /* ANSWERS_OLD: no answer phrase, in the ANSWER step too */,
         pick = L => {
           const A = L.filter(has);
@@ -2234,17 +2242,19 @@ function dealPassAll(p) {
             W = worldNow(),
             wl = W && W[p] ? W[p].filter(x => L.includes(x)) : [],
             seat = STR_HOOK[kind].snd && !sndSkipped(p, STR_HOOK[kind].snd) ? STR_HOOK[kind].snd : null,
-            snd = seat || (wl.length ? memRnd(p, wl) : L.length ? memRnd(p, L) : out[slot].snd);
+            snd = seat || (wl.length ? memRnd(p, wl) : L.length ? memRnd(p, L) : out[slot].snd),
+            rs = rint(),
+            space = spFor(kind, rs);
           out[slot] = {
             p,
-            rs: rint(),
+            rs,
             dens: 0.6,
             snd,
-            f: kind === 'answer' && ansSpace ? { fromHook: kind, space: ansSpace } : { fromHook: kind },
+            f: space ? { fromHook: kind, space } : { fromHook: kind },
             title: STR_HOOK[kind].n,
             tags: [],
             sub:
-              (kind === 'answer' && ansSpace ? TALK_SPACE[ansSpace].d : STR_HOOK[kind].d) +
+              (space ? TALK_SPACE[space].d : STR_HOOK[kind].d) +
               ' · ' +
               (SOUNDS[p].find(x => x[0] === snd) || [0, STR_HOOK[kind].sndN || snd])[1]
           };

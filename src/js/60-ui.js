@@ -706,7 +706,7 @@ function mixFoot() {
       saveSoon();
     }),
     drawDg = () => {
-      db.textContent = 'DENSITY GUARD ' + (S.dense === false ? 'OFF' : 'ON') + ' · max 4 parts at once';
+      db.textContent = S.dense === false ? 'ROOM TO BREATHE: OFF' : 'ROOM TO BREATHE: 4 PARTS MAX'; /* the density guard, in words (2026-12-30) */
       db.className = 'dgbtn' + (S.dense === false ? ' mute' : ' on');
     };
   drawDg();
@@ -786,12 +786,12 @@ function masterBoard() {
   const wrap = el('div', 'mstboard');
   wrap.append(
     /* v1.818 the pack bar now heads MASTER too, so the THE WHOLE TRACK label made way; the say line stays */
-    el('p', 'mstsay', 'The sound of the whole finished song. Centre is the reference tune.'),
+    el('p', 'mstsay', 'Last step: the whole song at once. WARM, LOUD or OPEN does it in one tap.'),
     mstMeterRow(),
     mstPreRow(() => songViewDraw())
   );
   const HELP = {
-    LOUDNESS: 'Level into the limiter',
+    LOUDNESS: 'How loud the song is',
     'NEW YORK': 'Squashed band underneath',
     PUMP: 'Dips under every kick',
     BASS: 'Low-end weight',
@@ -897,15 +897,26 @@ function masterBoard() {
         [labCell(L.warm), mstCell(M.tape), mstCell(M.vint)]
       ]
     ];
-  const grid = el('div', 'mstgrid');
-  groups.forEach(([name, colour, help, cells]) => {
+  /* the four that matter first; the other seven behind one button (2026-12-30: eleven sliders on one page) */
+  const more = !!S.mstMore,
+    show = more ? groups : [['', 'var(--gold)', '', [mstCell(M.loud), mstCell(M.bass), mstCell(M.air), mstCell(M.width)]]];
+  const grid = el('div', 'mstgrid' + (more ? '' : ' few'));
+  show.forEach(([name, colour, help, cells]) => {
     const h = el('p', 'mstgh');
+    if (!name) h.hidden = true;
     h.style.setProperty('--gc', colour);
     h.append(el('b', '', name), el('span', '', help));
     cells.forEach(c => c.style.setProperty('--gc', colour));
     grid.append(h, ...cells);
   });
-  wrap.append(grid);
+  wrap.append(
+    grid,
+    btn(more ? 'FEWER SLIDERS ▴' : 'MORE SLIDERS ▾', () => {
+      S.mstMore = !more;
+      songViewDraw();
+    })
+  );
+  wrap.lastElementChild.classList.add('mstmore');
   return wrap;
 }
 /* v1.800 LUFS METER (Wim): the export's own BS.1770 measurement (loudNew/loudPush/loudDone,

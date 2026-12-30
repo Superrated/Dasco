@@ -2863,12 +2863,12 @@ const HELP = [
   [
     'BUILD YOUR GROOVE',
     'One card per part.',
-    'Pick a style, then a card for each part: drums, chords, bass, guitar, percussion, hook and answer. Tap a card to hear it with the band. NEW CARDS deals fresh ones, SOLO plays the part alone, NONE leaves it out, MINE holds every pattern and your own.'
+    'Pick a style, then a card for each part: drums, chords, bass, guitar, percussion, hook and answer. Tap a card to hear it with the band. NEW CARDS deals fresh ones, SOLO plays the part alone, NONE leaves it out, LIBRARY holds every card by type, MINE is your own.'
   ],
   [
     'TWEAK A PART',
     'Tap the card again.',
-    'MAIN is the sound, PATTERN is what it plays, MIX is the effects. The drums have no PATTERN page; the hook can have a fourth page, ARP TOP. 🎲 ANOTHER rolls a new take, SOUND ▾ swaps the instrument. PATTERN has MUTATE for happy accidents, MIX has the LFO, which makes a part move by itself.'
+    'MAIN is the sound, PATTERN is what it plays, MIX is the effects. Tap a knob and the band says what it does. Drums and percussion have no PATTERN page; the hook can have a fourth page, ARP TOP. 🎲 ANOTHER rolls a new take, SOUND ▾ swaps the instrument. PATTERN has MUTATE for happy accidents, MIX has the LFO, which makes a part move by itself.'
   ],
   [
     'WRITE YOUR OWN',
@@ -2893,7 +2893,7 @@ const HELP = [
   [
     'THE SONG',
     'The tiles are your song.',
-    'PACK decides the fills, builds and drops, LENGTH goes from a radio edit to a long DJ version — the minutes depend on the tempo. In ARRANGE you tap a tile, then ✎ EDIT TILE. Drag a tile to move it, hold it to copy or remove it. SONG MIX and MASTER do the levels and the final sound.'
+    'PACK decides the fills, builds and drops, LENGTH goes from a radio edit to a long DJ version — the minutes depend on the tempo. In ARRANGE you tap a tile, then ✎ EDIT TILE. Drag a tile to move it, hold it to copy or remove it. GROOVE MIX and SONG MIX are the same levels; SONG MIX adds who plays per tile. MASTER is the last step, for the whole song at once.'
   ],
   [
     'KEEP IT',

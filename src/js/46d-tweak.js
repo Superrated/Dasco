@@ -47,13 +47,14 @@ let KN_MIXER = false; /* the mixer screen asks for the MIX page with FILTER in i
    pitched part now: MAIN = the sound (FILTER, DECAY and LEVEL at hand), PATTERN = what it plays, MIX = effects. MAIN's two
    rows take up to eight; PATTERN stays at five, one row, so the note picture keeps its height (LENGTH stands beside DECAY). Page keys ('notes', 'sound', 'mix') and every store as before. */
 const TAB_MAIN = {
-    bass: ['FILTER', 'DECAY', 'NOTES', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'],
+    bass: ['FILTER', 'DECAY', 'NOTES', 'PLUCK', 'SLIDE', 'LEVEL'],
     keys: ['FILTER', 'DECAY', 'NOTES', 'ATTACK', 'TONE', 'GRAIN', 'SPARKLE', 'PEAK', 'LEVEL'],
     chank: ['FILTER', 'RING', 'PICK', 'DRIVE', 'AMP', 'LEVEL'],
-    lead: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'LAYER', 'CHORUS', 'LEVEL'],
-    hstr: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'TONE', 'CHORUS', 'LEVEL']
+    lead: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'LAYER', 'LEVEL'],
+    hstr: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'TONE', 'LEVEL']
   },
-  TAB_MIX = { chank: ['CHORUS', 'PHASER', 'WAH', 'SYNC'], lead: ['WOW', 'GLIDE'], keys: ['REGISTER'] };
+  TAB_MIX = { chank: ['CHORUS', 'PHASER', 'WAH', 'SYNC'], lead: ['CHORUS', 'WOW', 'GLIDE'], keys: ['REGISTER'], bass: ['WEIGHT'], hstr: ['CHORUS'] };
+/* 2026-12-30 (Wim: "fix all six things"): MIX had two knobs on the bass and the answer, MAIN eight: WEIGHT and CHORUS are effects on every part now, as on the guitar */
 function knobsFor(p) {
   /* v1.405 Wim: FILTER and LEVEL on the first page in FULL view too. NOTES page = FILTER, the two main pattern knobs, LEVEL;
      the two pattern knobs they push out move to the SOUND page (in FILTER's old place) and the MIX page (in LEVEL's old place) */
@@ -69,10 +70,12 @@ function knobsFor(p) {
         return knobsFor(p);
       };
     let A = [],
+      B = [],
       C = [];
     knobsFor.inner = 1;
     try {
       A = page('notes');
+      B = page('sound'); /* PITCH and WIDTH: sound knobs, they stood alone under PATTERN (2026-12-30): PITCH on MAIN, WIDTH on MIX */
       C = page('mix');
     } finally {
       S.kPg = pg;
@@ -80,10 +83,10 @@ function knobsFor(p) {
     }
     const l = C.find(k => k.l === 'LEVEL') || C[C.length - 1],
       hats = A.find(k => k.l === 'COWBELL');
-    if (l && cur === 'notes') return [...A.filter(k => k !== hats), l];
+    if (l && cur === 'notes') return [...A.filter(k => k !== hats), ...B.filter(k => k.l === 'PITCH'), l];
     if (l && cur === 'mix')
       return C.filter(k => k !== l)
-        .concat(hats || [])
+        .concat(B.filter(k => k.l === 'WIDTH'), hats || [])
         .slice(0, 5);
   }
   if (SND_SHAPE[p] && !knobsFor.inner && !KN_MIXER) {
@@ -1243,7 +1246,7 @@ function drawKnobs(p, target) {
     quiet(e);
   }
   if (S.kPg && S.kPg[p] === 'move') S.kPg[p] = p === 'keys' ? 'sound' : 'notes'; /* v1.833 MOVE joined PATTERN (the tab then called SHAPE) */
-  if (p === 'drums' && S.kPg && S.kPg.drums === 'sound') S.kPg.drums = 'notes'; /* the drums' PATTERN page is gone */
+  if ((p === 'drums' || p === 'perc') && S.kPg && S.kPg[p] === 'sound') S.kPg[p] = 'notes'; /* the drums' and the percussion's PATTERN page is gone */
   if (S.kPg && S.kPg[p] === 'top' && (p !== 'lead' || hookKind() === 'arp')) S.kPg[p] = 'notes'; /* STAGE 3: the ARP TOP page exists only on a melodic hook */
   const box = target || KNOBS_TARGET || $('#wknobs');
   box.textContent = '';
@@ -1685,7 +1688,7 @@ function drawKnobs(p, target) {
     tools.append(dh);
     /* ANSWER AFTER (2026-12-22): the answer card's spacing was the deal's dice only; the five timings of TALK_SPACE
        (24b-talk.js) and the answer straight in the hook's gaps, one tap each */
-    if ((S.players.hstr.spec || {}).fromHook === 'answer') {
+    if (ANS_SPACED.includes((S.players.hstr.spec || {}).fromHook)) {
       const SK = [null, 'one', 'bar', 'two', 'last', 'eight'],
         word = k => (k ? TALK_SPACE[k].n : 'RIGHT AWAY'),
         cur = () => (S.players.hstr.spec || {}).space || null,
@@ -1788,7 +1791,7 @@ function drawKnobs(p, target) {
   const pgChips = [];
   if (band && KPAGED(p)) {
     const PG = TAB_CHIPS[p] || {},
-      hasPg = pg => pg === 'notes' || pg === 'mix' || (pg === 'sound' && (SND_SHAPE[p] || p === 'perc' || p === 'drums'));
+      hasPg = pg => pg === 'notes' || pg === 'mix' || (pg === 'sound' && (SND_SHAPE[p] || p === 'drums'));
     [...tools.children].forEach(c => {
       const cap = c.querySelector('small') ? c.querySelector('small').textContent.trim() : '',
         pg = c.dataset.pg || PG[cap] || 'sound';
@@ -1892,7 +1895,7 @@ function drawKnobs(p, target) {
          this page shapes the pattern it plays. One word, one job.
          (TONE was taken: a MIX knob on keys/strings wears it.) */
       /* the drums have no PATTERN page (Wim, 2026-12-23): one knob stood on it, KICK PITCH, now in KIT SOUND */
-      ...(SND_SHAPE[p] || p === 'perc' ? [['sound', 'PATTERN']] : []),
+      ...(SND_SHAPE[p] ? [['sound', 'PATTERN']] : []),
       /* v1.833 MOVE (phaser / tremolo / wah) joined PATTERN: every panel has PLAY / PATTERN / MIX */
       ['mix', 'MIX'],
       /* STAGE 3: the hook's ARP ON TOP group gets its own page (switch + six controls);
@@ -1902,6 +1905,7 @@ function drawKnobs(p, target) {
       const b = btn(l, () => {
         S.kPg = { ...(S.kPg || {}), [p]: k };
         drawKnobs(p);
+        sgtSay(tabLine(p, k));
       });
       if (cur === k) b.classList.add('on');
       const td = el('i', 'tdot');
@@ -2190,7 +2194,7 @@ function drawKnobs(p, target) {
      session — gone before it could be used, and the way back (double-tap) undiscoverable
      beside the knobs it belongs to. It stands under the knobs now, in the hint style. */
   box.append(
-    el('p', 'minehint kdotline', 'A gold dot means you changed it from the card. Double-tap a knob to put it back.')
+    el('p', 'minehint kdotline', 'Tap a knob and the band says what it does. A gold dot means you changed it: double-tap to put it back.')
   );
 }
 /* MORE ▾ (Wim 2026-12-23, "fix all" on "where can we simplify"; it replaces his 2026-12-14 "every chip in sight", when the row was shorter):
@@ -2292,7 +2296,7 @@ function kchip(kind, cap, val, fn, on) {
 /* WOW is not renamed any more (UI audit Phase 1, 2026-12-21): as WAH it collided with the guitar's
    real WAH — the hook knob's own name is WOW (how far the filter jumps open on each note) */
 const kName = (p, l) => KNAME[l] || l;
-const KNAME = { NOTES: 'LENGTH', LAYER: 'THICK', VARY: 'CHANGES', EVOLVE: 'DRIFT', CHOP: 'STUTTER', REGISTER: 'SPREAD' };
+const KNAME = { NOTES: 'LENGTH', LAYER: 'THICK', VARY: 'CHANGES', EVOLVE: 'DRIFT', CHOP: 'STUTTER', REGISTER: 'SPREAD', WEIGHT: 'LOW END', PLATE: 'REVERB', SYNC: 'WAH BEAT' };
 /* v1.851 a knob at its card's own setting said 'as made' (Wim's tweak review: it tells you nothing). It now names
    what you get either way: 'calm ◂ ▸ busy' — the words the knob itself uses a turn down and a turn up. */
 function knobText(K, v) {

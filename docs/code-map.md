@@ -28,7 +28,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `23-string-moves.js` | 4 | STRING MOVES (cards-out-of-code, phase 3: the strings are data): The strings tables of this file — STR_CONV, STR_WRITTEN, STR_OST and the baked bars 3-4 (STR_TAIL) — live in data/strings.json now and land here through loadStrings(), which 05-data.js calls … |
 | `24-generators.js` | 115 | THE GENERATORS: GEN.<part>(seed, density, rng) writes a part's pattern from its card; also parseBass, the arp, pitch helpers and shaping. |
 | `24a-drum-ways.js` | 6 | DRUM WAYS: the same beat, played the ways the records play it: Counted 2026-12-23 on 223 disco records (Dascopriv, channel 10; a pattern counts for a record when at least 15 % of its bars play it): hats closed on the 8ths 78 records, all 16ths 29, the … |
-| `24b-talk.js` | 37 | THE TALK MAP (2026-12-18, the ANSWER step, stage 1; lane file docs/handoffs/answer-step.md): One rule for the hook and whoever responds to it: THE NEWEST LEAD HAS THE FLOOR, everyone before it moves into its gaps or holds. |
+| `24b-talk.js` | 38 | THE TALK MAP (2026-12-18, the ANSWER step, stage 1; lane file docs/handoffs/answer-step.md): One rule for the hook and whoever responds to it: THE NEWEST LEAD HAS THE FLOOR, everyone before it moves into its gaps or holds. |
 
 ## Songs: blocks, packs, the SONG screen
 
@@ -40,7 +40,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `31-packs.js` | 89 | SONG PACKS (v1.0 rework): The last card pick of the walk. |
 | `32-shape.js` | 23 | SOUND KNOBS (v0.166): ATTACK, LENGTH, TONE and EVOLVE for bass, chords, guitar, hook and strings: ATTACK: from a hard hit to a slow swell. |
 | `33-blockset.js` | 64 | BLOCK SETTINGS: shape each block of the song. |
-| `34-songstrip.js` | 33 | THE SONG SCREEN (v1.0): the tiles ARE the song: One picture instead of two: the tiles are laid out in playing order, one tile per stretch of the song (a run of the same block). |
+| `34-songstrip.js` | 34 | THE SONG SCREEN (v1.0): the tiles ARE the song: One picture instead of two: the tiles are laid out in playing order, one tile per stretch of the song (a run of the same block). |
 | `34b-song-start.js` | 9 | THE WAY INTO A SONG (Wim): SONG starts on two full-screen tabs before ARRANGE and MIX. PACK: one of 4 song packs that fit your groove (with the song's shape on each card). |
 | `34c-tile-hands.js` | 9 | THE TILES IN YOUR HANDS (roadmap phase 4, 2026-12-24, Wim: "Yes on all 4"): ARRANGE: drag a tile to move it, hold it to copy or remove it. |
 
@@ -71,9 +71,9 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | --- | --- | --- |
 | `46-cards-data.js` | 25 | CARD TABLES (split from 46a-cards.js in the v1.821 data split): the dealer's tag and world tables. Pure data — the dealing logic stays in 46a-cards.js. |
 | `46a-cards.js` | 82 | Groove Walk: Sgt. Groove guides you through the hook, one part at a time: Steps in WALK order. Each step deals 4 cards (a pattern + a sound preset); a tapped card swaps in on the next bar. |
-| `46b-sgt-groove.js` | 9 | SGT. GROOVE: his lines (SGT), his bubble (sgtSay) and his tips. |
+| `46b-sgt-groove.js` | 11 | SGT. GROOVE: his lines (SGT), his bubble (sgtSay) and his tips. |
 | `46c-walk-screen.js` | 69 | THE BUILD SCREEN: draws each step with its cards (buildWalk, goStep, refreshWalk), the KEY step, and the sheets for sounds, strums and rhythms. |
-| `46d-tweak.js` | 104 | TWEAK THIS: 8 knobs per part, 4 for the pattern and 4 for the sound |
+| `46d-tweak.js` | 105 | TWEAK THIS: 8 knobs per part, 4 for the pattern and 4 for the sound |
 | `46e-editors-finish.js` | 7 | THE FINISH: what happens when the last step is done, and NEW GROOVE (newLoop). |
 | `46f-grooves.js` | 14 | the crate: saved loops in this browser |
 | `46g-roll-feel.js` | 21 | piano roll on the tweak page: the 2 bars as they will play, with the playhead |
@@ -155,7 +155,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | File | KB | What it holds |
 | --- | --- | --- |
 | `55-strip.js` | 7 | PADS: play your own bass and hook (v0.164, replaces the scale strip): BASS: six pads by role, ROOT, OCTAVE, 5TH, 3RD, 7TH and LEAD-IN (a semitone under the next chord's root). |
-| `56-mine.js` | 119 | MINE: the 6th card on every layer. PICK any pattern from the library (best rated first), or WRITE your own hook: Own hooks are HOOK_LIB entries with own:1. |
+| `56-mine.js` | 124 | MINE: the 6th card on every layer. PICK any pattern from the library (best rated first), or WRITE your own hook: Own hooks are HOOK_LIB entries with own:1. |
 | `56b-keypad.js` | 140 | THE WRITERS: the note keypad for bass, chords, guitar, hook and strings, and the tap grid for drums and percussion. |
 | `56c-load-bank.js` | 10 | LOAD BANK (SOUND BANKS stage 5, 2026-12-20; lane docs/handoffs/sound-banks.md). |
 | `57-library.js` | 44 | MY GROOVES: the library, made simple: One list: your grooves. A groove is the whole thing now: every setting AND its sample loop and vocals (they used to be left out). |
@@ -171,7 +171,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 
 | File | KB | What it holds |
 | --- | --- | --- |
-| `60-ui.js` | 41 | DRAWING: tiles, blocks, the mirror ball, the master board, and refresh(). |
+| `60-ui.js` | 42 | DRAWING: tiles, blocks, the mirror ball, the master board, and refresh(). |
 | `60b-mixer.js` | 9 | PHASE 5: ONE MIXER (Wim: the mixer as the last BUILD step in FULL): The same board on the MIX step (FULL only, after SAMPLE IT), in the MIXER sheet and in SONG › MIX: one row per part with its name, the LEVEL slider and its value in dB, S (solo) and M (mute). |
 | `70-sheets.js` | 108 | SHEETS: sheet() and closeSheet(), the one way a pop-up opens and closes; MENU, SETTINGS, KEY and FLOURISHES, the microphone, the vocal sheet, the PERF TEST, and the WAV and MIDI writers. |
 | `70d-perf-groove.js` | 33 | Wim: the PERF TEST always plays the same two grooves (paris 116 BPM, and cosmic for the second), saved here as data. |

@@ -1,6 +1,7 @@
 # Lane: CALL & RESPONSE TIMING — deal the two fenced spacings (2026-12-30, on main v2.199)
 
 ## STATUS (2026-12-30, v2.201): DONE
+v2.203 (Wim: "Answer timing for the other relevant answer cards as well"; no A/B, it is an option): BRASS STABS, ORGAN STABS, GUITAR LICK, SYNTH ARP and WRITES ITS OWN ANSWER take a spacing too, two deals in three (`ANS_SPACED`, `talkSpaceGaps`).
 Dealt since v2.201 (`SPACE_W`, 24b-talk.js; `SPACE3_OLD` = the three older spacings only). Census (`tools/lab/spacecensus.mjs`, 80 grooves, 134 answer cards): A BAR APART 32 -> 16 %, ONE AND ONE
 0 -> 24 %, TWO AND TWO 29 -> 25 %, THE LAST BAR 39 -> 28 %, FOUR AND FOUR 0 -> 7 %. (The shares before were not the 60 / 25 / 15 below: most dealt hooks have a first phrase longer than a bar.)
 Hand-overs per 8 bars, 200 grooves: all answer-step cards 4.5 -> 4.6; ANSWERS THE HOOK alone 3.0 -> 3.8 (31 cards; records 2.9): the reply twice in four bars does that, still under the step's average.

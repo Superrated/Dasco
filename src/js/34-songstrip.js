@@ -244,7 +244,15 @@ function songTilesBuild() {
     b.dataset.n = r.n;
     b.style.setProperty('--hue', BLK_HUE[B.id] || '#8d8791');
     /* words instead of letters (Wim, 2026-12-24): who plays, or who is missing when nearly everybody does */
-    const parts = el('span', 'blkwho', tileWho(r.k, tilePlanAt(r.k, r.at)));
+    const who = tileWho(r.k, tilePlanAt(r.k, r.at)),
+      whoL = /^ALL BUT/.test(who) ? [] : tileWhoL(who),
+      parts = el('span', 'blkwho', whoL.length > 3 ? '' : who.replace(/^ALL BUT /, 'NO ').replace(/^(NO .*) · /, '$1 OR '));
+    /* more than three names did not fit a tile and were cut: the players' faces instead (2026-12-30) */
+    if (whoL.length > 3) {
+      parts.classList.add('faces');
+      parts.setAttribute('aria-label', who);
+      whoL.forEach(q => parts.append(pxFaceEl(q === 'smp' ? 'sample' : q, 'whoface')));
+    }
     if (pbOn() && pbTileOf(B.id, blkSetAt(r.at)) === 'B') {
       parts.prepend(el('i', 'patchip', 'B')); /* this tile plays pattern B */
       b.classList.add('patB');
@@ -377,6 +385,13 @@ function tilePartsIn(k) {
             ? S.vox.some(v => v.buf) && any(b => b.vox || voxFires(b).length) /* the vocal plan too: a HOOK said ALL BUT VOCALS while somebody sang */
             : core.includes(q)
   );
+}
+/* those words back to the parts; FULL BAND and SILENCE give none, ALL BUT gives everybody there is except the ones it names */
+function tileWhoL(who) {
+  const W = who.replace(/^ALL BUT /, '').split(' · '),
+    named = Object.keys(TILE_W).filter(q => W.includes(TILE_W[q]));
+  if (!/^ALL BUT/.test(who)) return named;
+  return Object.keys(TILE_W).filter(q => !named.includes(q) && (q === 'smp' ? !!SMP : q === 'vox' ? S.vox.some(v => v.buf) : !pbMuted(q, 'A')));
 }
 /* the parts of a tile in words: DRUMS · BASS, or ALL BUT HOOK, or FULL BAND */
 const TILE_W = { drums: 'DRUMS', perc: 'PERC', bass: 'BASS', chank: 'GUITAR', keys: 'CHORDS', lead: 'HOOK', hstr: 'ANSWER', smp: 'SAMPLE', vox: 'VOCALS' };

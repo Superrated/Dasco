@@ -70,8 +70,33 @@ const TALK_SPACE = {
 };
 function talkSpace() {
   const sp = S.players && S.players[TALK_ANS] && S.players[TALK_ANS].spec;
-  return (sp && sp.fromHook === 'answer' && TALK_SPACE[sp.space]) || null;
+  return (sp && ANS_SPACED.includes(sp.fromHook) && TALK_SPACE[sp.space]) || null;
 }
+/* the answer cards a spacing goes with (Wim, 2026-12-30: "Answer timing for the other relevant answer cards as well"): the phrase and stab cards. The held,
+   shadowing and joining ways play with the hook, so they have none. */
+const ANS_SPACED = ['answer', 'brass', 'keys', 'lick', 'arp', 'gram'];
+/* the room a spacing leaves the seats and the grammar answer: per answer bar [a, b], a = the 16th before the answer may start, b = where it ends (as a
+   hook gap in strSeat / strGram: a is the last step that is not theirs). A call bar without a hook note leaves none; ONE AND ONE starts T.gap 16ths after the
+   call's last note. */
+function talkSpaceGaps(T, o) {
+  const G = [];
+  T.src.forEach((sb, k) => {
+    const B = sb * 16;
+    let e = -1;
+    for (let s = B; s < B + 16; s++) if (o[s]) e = s;
+    if (e < 0) return;
+    const b = (T.ans[k] + 1) * 16;
+    let a = T.ans[k] * 16 - 1;
+    if (T.gap) {
+      while (e + 1 < 64 && o[e + 1] === 2) e++;
+      a = e + T.gap;
+    }
+    if (b - a >= 6) G.push([a, b]);
+  });
+  return G;
+}
+/* the hook as those cards see it: silent outside its call bars (FOUR AND FOUR: silent altogether, the halves never meet) */
+const talkSpaceOcc = (T, o) => o.map((x, s) => (T.per === 8 || !T.call.includes(Math.floor(s / 16)) ? 0 : x));
 /* the hook plays in this bar (true when no spacing is chosen). bar = the running bar count (x.bar): the four-bar
    spacings read it % 4, FOUR AND FOUR % 8 (the hook's half is bars 1-4) */
 function talkHookBar(bar) {

@@ -80,7 +80,30 @@ const KNOB_D = {
   COWBELL: 'More cowbell. Always a valid answer.',
   SHAPE: 'The order the arp plays the notes.',
   RATE: 'How fast the arp runs.',
-  RANGE: 'How many octaves the arp climbs.'
+  RANGE: 'How many octaves the arp climbs.',
+  DECAY: 'How fast a note dies away: a short pluck or a long tail.',
+  PUMP: 'The part ducks under every kick, so the beat breathes.',
+  DRIVE: 'Pushes the amp until it bites.',
+  AMP: 'How hard the amp works: clean, warm or cooking.',
+  TREMOLO: 'The sound swells and fades in time with the beat.',
+  KICK: 'How loud the kick drum is.',
+  SNARE: 'How loud the snare is.',
+  CLAP: 'How loud the clap is.',
+  GHOSTS: 'Soft snare taps between the big ones. They make it roll.',
+  'OPEN HATS': 'The long tss between the kicks.',
+  PUNCH: 'How hard the drums hit you in the chest.',
+  ROOM: 'The room the drum kit stands in.',
+  PLATE: 'A long tail behind the drums. Less is tighter.',
+  PITCH: 'Tunes the drums higher or lower.',
+  REGISTER: 'How far apart the chord notes sit: close and warm, or wide and open.',
+  GRAIN: 'A rough, dusty edge on the sound.',
+  SPARKLE: 'Bright little highlights on top.',
+  'ARP ON TOP': 'A fast little run in the holes of your hook.',
+  ORDER: 'The order the little run plays its notes.',
+  RHYTHM: 'The rhythm of the little run.',
+  PHRASE: 'How long the run goes on before it breathes.',
+  GATE: 'Short, clipped notes or long ones.',
+  TONES: 'Which notes the run may use.'
 };
 const TWEAK_L = {
   drums: [
@@ -123,11 +146,25 @@ function tweakLine(p) {
   const L = TWEAK_L[p];
   return L ? rnd(L) : null;
 }
+/* a tweak tab says what is on it; the step's greeting stood there all the while (Wim, 2026-12-30) */
+const TAB_L = {
+  notes: ['MAIN is the sound itself. Tap a knob and I tell you what it does.', 'MAIN: how it sounds. FILTER is the big one, start there.'],
+  sound: ['PATTERN is what gets played: how much, how pushed, how it ends.', 'PATTERN: the notes. MUTATE is the one for happy accidents.'],
+  mix: ['MIX is the effects: the part itself stays the same.', 'MIX: dress it up. 〜 LFO makes it move by itself.'],
+  top: ['ARP TOP puts a fast little run in the holes of your hook.']
+};
+function tabLine(p, k) {
+  if (k === 'mix' && (p === 'drums' || p === 'perc')) return TAB_L.mix[0];
+  if (k === 'notes' && p === 'drums') return 'MAIN: how loud each drum is, and how busy the beat.';
+  if (k === 'notes' && p === 'perc') return 'MAIN: how busy it is, and how loud each little drum.';
+  return rnd(TAB_L[k] || TAB_L.notes);
+}
 function knobLine(p, l, v) {
   const d = KNOB_D[l];
-  if (!d) return l + ' ' + v + '.';
+  const n = kName(p, l); /* the name on the knob (THICK, not LAYER) */
+  if (!d) return n + ' ' + v + '.';
   const o = rnd(SGT_OPEN[sgtDJ() ? 'dj' : 'drill']);
-  return rnd([l + ': ' + v + '. ' + d, o + ' ' + l + ' set to ' + v + '. ' + d, d + ' Now: ' + v + '.']);
+  return rnd([n + ': ' + v + '. ' + d, o + ' ' + n + ' set to ' + v + '. ' + d, d + ' Now: ' + v + '.']);
 }
 /* listens to the whole band: one tip when parts clash or something is missing (null when all is well) */
 function bandTip(p) {

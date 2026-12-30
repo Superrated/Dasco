@@ -128,6 +128,41 @@ export function register(t) {
     }
   });
 
+  /* Wim, 2026-12-30: "Answer timing for the other relevant answer cards as well" */
+  t.test('talk_spacings_on_the_other_answer_cards', async () => {
+    const r = [];
+    for (const id of ['r1', 'g1141336', 'r5']) {
+      const app = await loadWholeApp();
+      r.push(...JSON.parse(
+        evalIn(
+          app,
+          `(()=>{let rs=4242;Math.random=()=>(rs=(rs*16807)%2147483647)/2147483647;NOTE_ONLY=true;bandTip=sgtHint=theoryBite=()=>'';
+            grooveApply({s:JSON.parse(JSON.stringify(TODAY_GROOVES['${id}'])),name:''});stop();S.walk.step=WALK.length-1;const out=[],keep=MT;
+            for(const kind of ANS_SPACED.slice(1))for(const sp in TALK_SPACE){
+              const o0=talkOcc('lead'),P=S.players.hstr;P.spec={fromHook:kind,space:sp};P.kept=false;P.mor=null;P.rs=20261217;dropCache('hstr');regen('hstr');
+              const cap=[];MT=(p,t,m,len,vel)=>{if(p==='lead'||p==='hstr')cap.push([p,t]);return keep(p,t,m,len,vel)};
+              let err=null,d=0,T0=0;try{PL.forEach(q=>dropCache(q));stop();d=sd();start();T0=S.nextT;for(let s=0;s<128;s++){schedStep(S.nextT);S.nextT+=d}stop()}catch(e){err=String(e)}
+              MT=keep;const T=TALK_SPACE[sp],bars=p=>{const b=Array(8).fill(0);cap.filter(c=>c[0]===p).forEach(c=>{const st=Math.floor((c[1]-T0)/d+0.5),k=Math.floor(st/16);if(p==='lead'&&st%16===15)return;/* a pickup into the next bar */if(k>=0&&k<8)b[k]++});return b};
+              out.push({id:'${id} '+kind+' '+sp,err,hook:bars('lead'),str:bars('hstr'),src:T.src.map(b=>o0.slice(b*16,b*16+16).includes(1)),call:T.call,ans:T.ans,per:T.per||4,n:P.pat.filter(Boolean).length,inside:talkMap().inside.length})}
+            return JSON.stringify(out)})()`
+        )
+      ));
+    }
+    let played = 0;
+    for (const x of r) {
+      assert.equal(x.err, null, x.id);
+      for (let b = 0; b < 8; b++) {
+        const call = x.per === 8 ? b < 4 : x.call.includes(b % 4),
+          ans = x.per === 8 ? b >= 4 : x.ans.includes(b % 4);
+        if (!call) assert.equal(x.hook[b], 0, `${x.id}: the hook rests outside its call bars ${x.hook}`);
+        if (!ans && !(x.id.endsWith(' one') && call)) assert.equal(x.str[b], 0, `${x.id}: the answer plays only its own bars ${x.str}`);
+      }
+      assert.equal(x.inside, 0, x.id + ': nothing starts inside a hook note');
+      if (x.src.some(Boolean) && x.n >= 2) played++;
+    }
+    assert.ok(played >= r.length * 0.85, `nearly every card has an answer to give: ${played} of ${r.length}`);
+  });
+
   t.test('talk_spacing_dealt_by_the_hook_and_switch', async () => {
     const app = await loadWholeApp();
     const r = JSON.parse(

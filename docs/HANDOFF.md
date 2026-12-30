@@ -31,6 +31,9 @@ Plan: `docs/ROADMAP.md` (SOUND and SONG side by side). Why: `docs/master-plan.md
 - **Chords before bass** in the walk. Two chords in a bar: `S.half[slot]`; use `slotAtS(bar, bs)` for "the chord at this step". The home anchor: `S.ancV` 2 = new grooves.
 - Scale tapped after the chords: `scaleFitSlots` swaps a chord that turns sour.
 
+- **LIBRARY and MINE are two doors** on the cards page (v2.203): LIBRARY = every card under one type (`libType`, `LIB_NAMES`, 56-mine.js; a new card needs a type), MINE = your own.
+  Every knob needs a line in `KNOB_D` (test `library_by_type`). MASTER opens with four sliders (`S.mstMore`).
+
 **Vocals**
 - One page with two halves, record and what you have; THE BOOTH (`44h-booth.js`) is the only place to sing. Words are off until asked for. AUTO-TUNE has an amount slider,
   ROBOT and WILD go further. HUM (hook and bass) reads high voices too. List: `docs/todo/vocals-layer-todo.md`.
@@ -73,7 +76,7 @@ One at a time in the chat, with a singer in it.
 | `answer-step.md` | stages 1-5 built; the call and response editor is queued in the master plan |
 | `hook-generator.md`, `hook-grammar.md` | fifty grammar hooks are dealt (`21d`); the shape filler (`SHAPEFILL_ON`) is not yet a win by ear |
 | `sampler.md` | see above; next his picks from the lane file |
-| `call-response.md` | ONE AND ONE and FOUR AND FOUR are dealt (v2.201, `SPACE3_OLD`); next, if Wim wants: the other answering cards get spacings too |
+| `call-response.md` | done: five spacings, dealt on every answering card (v2.203, `ANS_SPACED`), button ANSWER COMES |
 | `test-drive.md` | the trust defects are fixed (v2.200); next the smaller items, then noise reduction for sampled loops |
 | `cleanup.md` | code and docs tidied 2026-12-27; left: steadier Chrome tests |
 | `tap-hook.md` | parked (Wim, 2026-12-19) |

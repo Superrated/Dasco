@@ -810,7 +810,7 @@ function refreshWalkNow() {
     $('#wknobs').dataset.k = '';
     const box = $('#wcards');
     box.textContent = '';
-    box.classList.remove('wmix', 'mxboard', 'voxpage');
+    box.classList.remove('wmix', 'mxboard', 'voxpage', 'three');
     if (p === 'mix') {
       box.classList.add('wmix');
       mixBoard(box, { redraw: () => refreshWalk() });
@@ -863,7 +863,7 @@ function refreshWalkNow() {
           b.style.setProperty('--wc', SP_HUE[c.w] || '');
         }
         /* v1.424 a hook made from the bassline wears a small bass clef in the bass colour */
-        if (fromBass(c)) {
+        if (fromBass(c) && !c.f.fromHook) {
           b.classList.add('frombass');
           b.title = 'Made from your bassline';
           b.append(bassBadge());
@@ -939,7 +939,8 @@ function refreshWalkNow() {
           });
           box.append(b);
         }
-        box.append(mineCard(p));
+        box.append(mineCard(p, true)); /* LIBRARY: every card, by type */
+        if (mineCanWrite(p)) box.append(mineCard(p));
         /* v1.446 DUM A BASSLINE: hum it, the band's bass cards give it the groove. v1.447 the first card on BASS, across the top */
         if (p === 'bass' && HUM_ON) {
           const hb = el('button', 'wcard wmine wdum');
@@ -962,8 +963,8 @@ function refreshWalkNow() {
               'small',
               '',
               off
-                ? 'muted · the chords still guide the band · tap to hear them'
-                : 'silence the chords, keep the progression'
+                ? 'muted · tap to hear'
+                : 'silent chords'
             )
           );
           km.addEventListener('click', () => {
@@ -975,8 +976,9 @@ function refreshWalkNow() {
             refreshWalk();
           });
           /* v1.815 CHORDS MUTE takes NONE's place (left), MINE stays bottom right like on every other step */
-          box.insertBefore(km, box.lastElementChild);
+          box.insertBefore(km, box.querySelector('.wmine'));
         }
+        box.classList.toggle('three', box.querySelectorAll('.wnone, .wmine:not(.wdum)').length === 3);
       }
     }
   }

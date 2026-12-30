@@ -45,26 +45,27 @@ function mineStore() {
    Three tabs: LIBRARY (every pattern of the part), MY OWN (what you wrote: play, edit, rename, delete, new) and WRITE.
    One tap rule everywhere: tap = it plays and it is yours; ↩ UNDO brings back what you had when you opened the sheet.
    Your work is always kept: closing the sheet any way keeps it. Only a pattern without a single note is thrown away (and what you had comes back). */
-function mineCard(p) {
-  const w = mineCanWrite(p),
-    b = el('button', 'wcard wmine');
+/* two doors (Wim, 2026-12-30: "can you easily search by card type?"): LIBRARY = every card of the part, by type; MINE = your own and the writer.
+   lib: the LIBRARY card. It lights up for a card you took from there, MINE for one you wrote. */
+function mineCard(p, lib0) {
+  const b = el('button', 'wcard wmine' + (lib0 ? ' wlibc' : ''));
   b.append(
-    el('b', '', w ? 'MINE' : 'MORE'),
-    el('small', '', w ? 'the whole library · your own · write one' : 'every progression in the library')
+    el('b', '', lib0 ? 'LIBRARY' : 'MINE'),
+    el('small', '', lib0 ? 'every card, by type' : 'your own · write one')
   );
   /* what you took from MINE is not one of the dealt cards: this card lights up and names it */ {
     const cur = S.walk.cur[p],
       P = S.players[p];
-    if (cur && (cur.sub === 'my pick' || cur.sub === 'yours') && P && !P.mute) {
+    if (cur && cur.sub === (lib0 ? 'my pick' : 'yours') && P && !P.mute) {
       b.classList.add('on');
-      b.querySelector('small').textContent = 'playing: ' + cur.title + ' · tap to tweak';
+      b.querySelector('small').textContent = cur.title;
       /* v1.482 Wim: a chosen MINE card could not be edited (a tap only opened the library again). Now it works like every card: tap the
          one that plays to tweak it (✏ WRITE there changes its notes); ≡ LIBRARY in its corner picks another */
-      const lib = el('em', 'wtap wtapbig', '≡ LIBRARY');
+      const lib = el('em', 'wtap wtapbig', lib0 ? '≡ ALL' : '≡ MINE');
       lib.addEventListener('click', ev => {
         ev.stopPropagation();
         ensureAudio();
-        mineSheet(p);
+        mineSheet(p, lib0 ? 'lib' : 'own');
       });
       b.append(lib);
     }
@@ -72,6 +73,7 @@ function mineCard(p) {
   b.addEventListener('click', () => {
     ensureAudio();
     if (b.classList.contains('on')) return mineTweak(p);
+    if (lib0) return mineSheet(p, 'lib');
     mineOpen(p);
   });
   return b;
@@ -378,7 +380,7 @@ function minePage(b, p) {
     ensureAudio();
     sndSheet(p, false, () => mineSheet(p, S.mineTab));
   });
-  const T = [['lib', '📂 LOAD CARD']];
+  const T = [['lib', '📂 LIBRARY']];
   if (can || own.length) T.push(['own', '⭐ MY CARDS' + (own.length ? ' · ' + own.length : '')]);
   if (can) T.push(['write', '✏ WRITE']);
   if (T.length > 1) {
@@ -479,6 +481,82 @@ function mineFit(b, list, n, at, go, cardH) {
   return { per, pages, pg };
 }
 /* ---------- LIBRARY: every pattern of the part, in groups where there are many (hook roles, bass styles, chords / rhythms). Pages, no scrolling ---------- */
+/* the types: what a card IS, in words a player knows. Drums by their era, the chords by how many there are, the rest by name */
+const LIB_TYPES = {
+  drums: ['DISCO', 'SPACE', 'HOUSE'],
+  keys: ['2 CHORDS', '3 CHORDS', '4 CHORDS', 'HAPPY', 'RHYTHMS'],
+  chank: ['SCRATCHES', 'STABS', 'RINGING', 'OFFBEAT', 'NOTES'],
+  perc: ['SHAKERS', 'BELLS', 'DRUMS', 'ACCENTS'],
+  hstr: ['TO THE HOOK', 'LONG NOTES', 'HITS', 'MELODIES', 'PATTERNS', 'RUNS']
+};
+const LIB_NAMES = {
+  chank: {
+    STABS: 'E-STABS|PUSH THE ONE|DOUBLE STABS|THREE-THREE-TWO|BACKBEAT CHUCK|CLAVE STABS|STAB & SPACE|QUARTER CHOP|ONE AND THREE|HALF-BAR ANSWER',
+    RINGING: 'CHOP & RING|RING BOUNCE|OFFBEAT RING|RING & RUSH|AROUND THE BEAT|STRUT',
+    OFFBEAT: 'ON THE AND|UPSTROKES|OFFBEAT POP|LATE SKANK|OFFBEAT BURSTS',
+    NOTES: 'CHOP LINE|SINGLE-NOTE POPS|MUTED ARP|BEAT POPS'
+  },
+  perc: {
+    BELLS: 'CLAVE BELL|AFRO BELL|COWBELL FUNK|AGOGO TWO-TONE|HALF-TIME',
+    DRUMS: 'CONGA TUMBAO|BONGO LINES|BONGO RUNS|TIMBALE CUTS|SON CLAVE|LATIN|SYNDRUM DROPS',
+    ACCENTS: 'BEFORE THE SNARE|SNARE PICKUPS|ANSWER HITS|AFTER THE KICK|LATE HITS'
+  },
+  hstr: {
+    'LONG NOTES':
+      'SWELL|HELD OCTAVES|SLOW BLOOM|HIGH HELD NOTE|GLIDING PAD|ONE HELD NOTE|LONG FIRST|SWELL + REPEATS|SWELL + HIT|SWELL + DROP|PEDAL + PICKUPS|TREMOLO|TREMOLO RISE|GATED TREMOLO|TRILL|BORROWED|CREEP|CALL + SWELL',
+    HITS: 'STAB + ECHO|OFFBEAT HITS|PUSHED HITS|DOTTED HITS|CLAVE HITS|TWO STABS|QUARTER HITS|LOFT STAB|CHOPPED|OFFBEAT ENTRY',
+    PATTERNS: 'OSTINATO|FAST OSTINATO|SLOW OSTINATO|OCTAVE PULSE|DISCO OCTAVES|PIZZICATO PATTERN|STRING ARPEGGIO|SEESAW|UNISON RIFF|WALKING OCTAVES|MUTANT',
+    RUNS: 'FALLS|RAIN FALLS|OFFBEAT FALLS|ROLL INTO THE ONE|SCALE RUNS|PHRASE-END RUNS|VIOLIN RISE|CHROMATIC RUN-UP|ANSWER FALL|OCTAVE LIFT'
+  }
+};
+const libNm = x => x.name.split(' · ')[0];
+function libType(p, x) {
+  if (p === 'drums') return { disco: 'DISCO', space: 'SPACE', house: 'HOUSE' }[(DRUM_ALL[x.f.tpl] || {}).era] || 'DISCO';
+  if (p === 'keys') {
+    if (x.id.includes('/RHYTHM-')) return 'RHYTHMS';
+    const say = x.name.split(' · ')[1] || '',
+      v = VIBES.find(q => 'keys/pat/' + q.n === x.id && q.s === say) || VIBES.find(q => q.n === libNm(x));
+    if (/^I(maj|[69\s]|$)/.test(say) || /^(IV – V|ii – V – I)/.test(say)) return 'HAPPY';
+    const n = v ? new Set(v.c).size : 4;
+    return n <= 2 ? '2 CHORDS' : n === 3 ? '3 CHORDS' : '4 CHORDS';
+  }
+  if (x.f && x.f.fromHook) return 'TO THE HOOK';
+  for (const [t, L] of Object.entries(LIB_NAMES[p] || {})) if (L.split('|').includes(libNm(x))) return t;
+  return { chank: 'SCRATCHES', perc: 'SHAKERS', hstr: 'MELODIES' }[p] || null;
+}
+/* the ways that answer YOUR hook (STR_HOOK, 47-groove.js): they were only ever dealt, never on a shelf. Those this hook leaves no room for stay away */
+function libHookWays() {
+  const L = S.players.lead,
+    P = S.players.hstr;
+  if (!S.walk.cur.lead || !L || !L.pat || L.mute) return [];
+  return Object.keys(STR_HOOK)
+    .filter(k => {
+      try {
+        return k !== 'stabs' && strFromHook(k, rng(1)).filter(Boolean).length >= 2;
+      } catch (e) {
+        quiet(e);
+        return false;
+      }
+    })
+    .map(k => ({
+      id: 'hstr/hook/' + k,
+      name: STR_HOOK[k].n + ' · ' + STR_HOOK[k].d,
+      f: { fromHook: k },
+      dens: 0.6,
+      use: () => {
+        P.spec = { fromHook: k };
+        P.rs = rint();
+        P.dens = 0.6;
+        if (S.kn && S.kn.hstr) delete S.kn.hstr.style;
+        if (STR_HOOK[k].snd) setSnd('hstr', STR_HOOK[k].snd);
+        P.mor = null;
+        P.kept = false;
+        dropCache('hstr');
+        regen('hstr');
+        dirty();
+      }
+    }));
+}
 function mineLib(b, p) {
   /* v1.480 the library as it is: review ratings never filter or order it (they are a dev tool, RATE ALL's KEEP-first and DROP-hidden went) */
   const hk = x => HOOK_LIB.find(h => 'lead/pat/' + h.n === x.id);
@@ -487,7 +565,7 @@ function mineLib(b, p) {
     S.minePgOf = p;
     S.minePg = 0;
   }
-  let pool = libPatterns(p);
+  let pool = p === 'hstr' ? [...libHookWays(), ...libPatterns(p)] : libPatterns(p);
   if (p === 'lead')
     pool = pool.filter(x => {
       const H = hk(x);
@@ -498,14 +576,13 @@ function mineLib(b, p) {
         ? hk(x).r || 'HOOK'
         : p === 'bass'
           ? x.name.replace(/ \d+$/, '')
-          : p === 'keys'
-            ? x.id.includes('/RHYTHM-')
-              ? 'RHYTHMS'
-              : 'CHORDS'
-            : null,
+          : libType(p, x),
     G = [...new Set(pool.map(grp))].filter(g => g != null);
+  if (LIB_TYPES[p]) G.sort((x, y) => LIB_TYPES[p].indexOf(x) - LIB_TYPES[p].indexOf(y));
   if (G.length > 1) {
-    const g = G.includes(S.mineRole) ? S.mineRole : G[0],
+    /* the type you looked at last; coming in fresh, the type of the card that plays */
+    const now = pool.find(x => x.id === S.mineSel) || pool.find(x => S.walk.cur[p] && libNm(x) === S.walk.cur[p].title),
+      g = G.includes(S.mineRole) ? S.mineRole : now ? grp(now) : G[0],
       rs = pickRow(
         'mineroles',
         G.map(r => [
@@ -521,6 +598,7 @@ function mineLib(b, p) {
           mineSheet(p, 'lib');
         }
       );
+    rs.classList.add('n' + G.length);
     b.append(rs);
     pool = pool.filter(x => grp(x) === g);
   }

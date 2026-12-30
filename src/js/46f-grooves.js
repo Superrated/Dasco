@@ -248,6 +248,7 @@ const SONG_KEYS = [
 const SESSION_KEYS = [
   'minePg',
   'minePgOf',
+  'mstMore',
   'ghOn',
   'ghParts' /* STAGE 1: the writers' ghost-note toggles (Feature 3) */,
   'strFollowOff' /* v1.475 dev A/B of the strings following the chords */,

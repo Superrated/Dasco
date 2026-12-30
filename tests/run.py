@@ -917,7 +917,7 @@ async def mine_one_way_on_every_layer(b, url):
  goStep(WALK.indexOf('lead'));S.hookDbl=true;mineSheet('lead','lib');await w(60);document.querySelectorAll('.mineitem')[1].click();await w(120);stop();out.shadowLib=S.hookDbl;S.hookDbl=true;mineSheet('lead','write');await w(60);B('START EMPTY').click();await w(100);stop();out.shadowWrite=S.hookDbl;closeSheet();await w(60);out.hookEmptyGone=HOOK_LIB.filter(h=>h.own&&!h.del).length;
  return out}''')
     L = r['lib']
-    check(L['changed'] and L['label'] == 'STRUT GROOVE 4' and L['undo'] and L['kept'] == 'STRUT GROOVE 3', f"library pick: {L}")
+    check(L['changed'] and L['label'].endswith(' 4') and L['undo'] and L['kept'] == L['label'][:-1] + '3', f"library pick: {L}")
     check(r['empty'] == {'own': 1, 'back': False, 'notes': 0}, f"a card you start on purpose is yours, empty or not (fix batch 2, 2026-12-22): {r['empty']}")
     check(r['strCopy'] and r['strCopy'] > 0, f"strings START FROM WHAT I HAVE copied {r['strCopy']} notes")
     # v1.927 UI pass: DONE never asks for a name; the copy names itself '<card> · YOURS' and DONE lands on the tweak page
@@ -991,7 +991,7 @@ async def kit_sound_screen(b, url):
 @test
 async def drum_cards_tell_apart_and_clap_is_a_volume(b, url):
     """Wim's drums review (2026-12-23): no two drum cards of a hand draw the same picture (56 % of the hands did), claps and open hats have a colour of
-    their own; CLAP is a volume that follows the snare in old grooves and stays put once SNARE is turned; the writer's message sits on the picture, off PLAY, LOAD CARD and the keys."""
+    their own; CLAP is a volume that follows the snare in old grooves and stays put once SNARE is turned; the writer's message sits on the picture, off PLAY, LIBRARY and the keys."""
     pg = await page(b, url)
     r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();const o={twins:0};
       for(let i=0;i<25;i++){newLoop(false);const K=dealPass('drums').slice(0,4).map(c=>drumPicKey(previewPat(c)));if(new Set(K).size<K.length)o.twins++}
@@ -999,11 +999,11 @@ async def drum_cards_tell_apart_and_clap_is_a_volume(b, url):
       applyCard(dealPass('drums')[0]);S.kn.drums={sn:0.8};const k=l=>knobsFor('drums').find(x=>x.l===l);o.follow=Math.abs(k('CLAP').get()-0.5)<0.01;
       k('SNARE').set(0.1);o.stays=Math.abs(k('CLAP').get()-0.5)<0.01;k('CLAP').set(0.25);o.own=Math.abs(kn('drums','cp',9)-0.4)<0.01&&Math.abs(kn('drums','sn',9)-0.16)<0.01;
       goStep(WALK.indexOf('drums'));S.wTweak=true;refreshWalk();S.__copyTold=0;
-      const vis=t=>[...document.querySelectorAll('button')].find(x=>x.offsetParent&&x.textContent.includes(t));document.querySelectorAll('#welcome,.welcome').forEach(e=>e.remove());for(let i=0;i<30&&!vis('WRITE');i++)await w(100);vis('WRITE').click();for(let i=0;i<30&&!vis('LOAD CARD');i++)await w(100);
-      toast('This is your copy. The card stays as it was.');await w(60);const t=document.querySelector('#toast').getBoundingClientRect(),l=vis('LOAD CARD').getBoundingClientRect();const P=vis('PLAY')||vis('STOP'),pb=P?P.getBoundingClientRect().bottom:0,ky=document.querySelector('.kpkeys').getBoundingClientRect();o.free=t.top>=l.bottom-1&&t.top>=pb&&t.bottom<=ky.top;o.t=[t.top,t.bottom,l.bottom,pb,ky.top];return o}""")
+      const vis=t=>[...document.querySelectorAll('button')].find(x=>x.offsetParent&&x.textContent.includes(t));document.querySelectorAll('#welcome,.welcome').forEach(e=>e.remove());for(let i=0;i<30&&!vis('WRITE');i++)await w(100);vis('WRITE').click();for(let i=0;i<30&&!vis('LIBRARY');i++)await w(100);
+      toast('This is your copy. The card stays as it was.');await w(60);const t=document.querySelector('#toast').getBoundingClientRect(),l=vis('LIBRARY').getBoundingClientRect();const P=vis('PLAY')||vis('STOP'),pb=P?P.getBoundingClientRect().bottom:0,ky=document.querySelector('.kpkeys').getBoundingClientRect();o.free=t.top>=l.bottom-1&&t.top>=pb&&t.bottom<=ky.top;o.t=[t.top,t.bottom,l.bottom,pb,ky.top];return o}""")
     check(r['twins'] == 0 and r['rows'] == 3, f"no twin pictures in 25 hands: {r}")
     check(r['follow'] and r['stays'] and r['own'], f"CLAP follows, stays, and is its own: {r}")
-    check(r['free'], f"the message leaves PLAY, LOAD CARD and the keys free: {r}")
+    check(r['free'], f"the message leaves PLAY, LIBRARY and the keys free: {r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test
@@ -1157,6 +1157,38 @@ async def knob_value_mapping(b, url):
 
 
 @test
+async def library_by_type(b, url):
+    """Wim, 2026-12-30 ("can you easily search by card type?"): every part's cards page has a LIBRARY door; in it every card stands under exactly one type,
+    every type fits the page without scrolling, the answers made from your hook are on the shelf, and a picked card lights LIBRARY; the tweak tabs and the
+    step greeting do not repeat one line, every knob explains itself."""
+    for h in (640, 702):
+        pg = await page(b, url)
+        await pg.set_viewport_size({'width': 360, 'height': h})
+        r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();for(const p of ['drums','keys','bass','chank','perc','lead','hstr'])applyCard(deal(p)[0]);stop();
+          const o={bad:[],n:{},noword:[]};
+          for(const p of ['drums','keys','bass','chank','perc','lead','hstr']){goStep(WALK.indexOf(p));S.wTweak=false;refreshWalk();await w(60);
+            const cut=[...document.querySelectorAll('#wcards .wcard b')].filter(x=>x.scrollWidth>x.clientWidth+2).map(x=>x.textContent),box=$('#wcards').getBoundingClientRect(),
+              low=[...document.querySelectorAll('#wcards .wcard')].filter(x=>x.getBoundingClientRect().bottom>box.bottom+2).length;if(cut.length||low)o.bad.push([p,'cards',cut,low]);
+            document.querySelector('#wcards .wlibc').click();await w(80);
+            const want=(p==='hstr'?[...libHookWays(),...libPatterns(p)]:libPatterns(p)).filter(x=>{if(p!=='lead')return true;const H=HOOK_LIB.find(q=>'lead/pat/'+q.n===x.id);return H&&!H.del&&!H.own}).length;
+            const T=[...document.querySelectorAll('.mineroles button')].map(x=>x.textContent);let got=0;
+            for(const t of T){[...document.querySelectorAll('.mineroles button')].find(x=>x.textContent===t).click();await w(30);
+              for(let k=0;k<12;k++){got+=document.querySelectorAll('.mineitem').length;const lb=$('.minelist').getBoundingClientRect(),L=[...document.querySelectorAll('.mineitem')];
+                if(L.some(x=>x.getBoundingClientRect().bottom>lb.bottom+3)||document.scrollingElement.scrollHeight>innerHeight+1)o.bad.push([p,t,'low']);
+                const f=[...document.querySelectorAll('.minefoot button')].pop();if(!f||f.disabled)break;const pg0=document.querySelector('.minefoot').textContent;f.click();await w(20);if(document.querySelector('.minefoot').textContent===pg0||S.minePg===0)break}}
+            o.n[p]=[T.length,got,want];
+            document.querySelector('.mineitem').click();await w(60);mineClosed();S.mineMode=null;S.wTweak=false;refreshWalk();await w(40);o.lit=(o.lit||0)+(document.querySelector('#wcards .wlibc.on')?1:0);
+            for(const g of ['notes','sound','mix'])try{S.kPg={[p]:g};knobsFor(p).forEach(k=>{if(!KNOB_D[k.l]&&!o.noword.includes(k.l))o.noword.push(k.l)})}catch(e){o.noword.push(String(e))}}
+          stop();S.kPg={};goStep(WALK.indexOf('perc'));S.wTweak=true;$('#wknobs').dataset.k='';refreshWalk();await w(60);o.dbg=[...document.querySelectorAll('#wknobs button')].map(x=>x.textContent).join('|')+S.mineMode;const s0=$('#wsay').textContent;[...document.querySelectorAll('.ktabs button')].find(x=>x.textContent==='MIX')?.click();o.said=$('#wsay').textContent!==s0;return o}''')
+        check(not r['bad'], f"{h}: the cards page and every type of the library fit: {r['bad']}")
+        check(all(v[0] >= 3 and v[1] == v[2] for v in r['n'].values()), f"every card under one type [types, cards seen, cards there]: {r['n']}")
+        check(r['lit'] == 7, f"a card taken from the library lights LIBRARY: {r['lit']}")
+        check(not r['noword'], f"every knob says what it does: {r['noword']}")
+        check(r['said'], f"a tweak tab says what is on it {r['dbg']}")
+        check(not pg.errs, f'page errors: {pg.errs[:3]}')
+        await pg.close()
+
+@test
 async def tweak_pages_coherence(b, url):
     """Tweak-page coherence (Wim's assessment, 2026-12-13): the percussion gets its SOUND page — PITCH and WIDTH existed in
     sndKnobs since v1.136 but no tab ever showed them (the PUNCH/ROOM disease) — and the drums MIX page calls the shared
@@ -1191,15 +1223,15 @@ async def tweak_pages_coherence(b, url):
       o.bassMix=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);
       S.kPg={perc:'notes'};drawKnobs('perc');await w(120);
       o.percMain=[...document.querySelectorAll('#wknobs .knob b')].map(x=>x.textContent);return o}''')
-    check(r['tabs'] == ['MAIN', 'PATTERN', 'MIX'], f"perc tabs: {r['tabs']}")
-    check(r['percSound'] == ['PITCH', 'WIDTH'] and r['ptune'] > 0.9, f"perc SOUND page shows its own knobs and they write: {r}")
-    check('PLATE' in r['drumsMix'] and 'ROOM' in r['drumsMix'] and 'SPACE' not in r['drumsMix'], f"drums MIX: PLATE next to ROOM, no SPACE: {r['drumsMix']}")
+    check(r['tabs'] == ['MAIN', 'MIX'], f"the percussion has no PATTERN page (2026-12-30): {r['tabs']}")
+    check('PITCH' in r['percSound'] and 'PITCH' in r['percMain'], f"PITCH stands on the percussion's MAIN, a groove saved on the old page lands there: {r}")
+    check('REVERB' in r['drumsMix'] and 'ROOM' in r['drumsMix'] and 'SPACE' not in r['drumsMix'], f"drums MIX: REVERB (the plate) next to ROOM, no SPACE: {r['drumsMix']}")
     check('SPACE' in r['keysMix'], f"other parts keep SPACE: {r['keysMix']}")
     check(r['dtabs'] == ['MAIN', 'MIX'], f"the drums have no PATTERN page (Wim 2026-12-23): {r['dtabs']}")
     check(r['drumsSound'][0] == 'BUSY' and r['kitChip'] == '', f"a groove saved on that page opens on MAIN: {r['drumsSound']} / {r['kitChip']}")
-    check(r['bassMain'] == ['FILTER', 'DECAY', 'LENGTH', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'], f"bass MAIN is the sound, LEVEL last (Wim 2026-12-22): {r['bassMain']}")
-    check('WEIGHT' not in r['bassSound'] and 'WALK' in r['bassSound'] and 'OCTAVE' in r['bassSound'], f"bass PATTERN page is what it plays: {r['bassSound']}")
-    check(r['bassMix'] == ['PUMP', 'ECHO'], f"bass MIX is mix only (the bass never had SPACE here — its send lives on the board): {r['bassMix']}")
+    check(r['bassMain'] == ['FILTER', 'DECAY', 'LENGTH', 'PLUCK', 'SLIDE', 'LEVEL'], f"bass MAIN is the sound, LEVEL last (Wim 2026-12-22): {r['bassMain']}")
+    check('LOW END' not in r['bassSound'] and 'WALK' in r['bassSound'] and 'OCTAVE' in r['bassSound'], f"bass PATTERN page is what it plays: {r['bassSound']}")
+    check(r['bassMix'] == ['LOW END', 'PUMP', 'ECHO'], f"bass MIX is mix only (the bass never had SPACE here — its send lives on the board): {r['bassMix']}")
     check(r['percMain'][-1] == 'LEVEL', f"perc LEVEL last (Phase 2): {r['percMain']}")
     check(r['sndHead'] == 'SOUND ▾', f"SOUND in the head, one fixed spot: {r['sndHead']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
@@ -2329,7 +2361,7 @@ async def master_own_page(b, url):
     levels) stays on MIX. The MASTER page shows the 7 sliders and nothing of the mixer; MIX shows no master."""
     pg = await page(b, url)
     r = await pg.evaluate('''async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));ensureAudio();S.mode='track';buildBlocks();enterTrack();await w(200);
-      document.querySelector('#songTabs [data-v="mst"]').click();await w(250);const v=$('#songView');const o={tab:!!document.querySelector('#songTabs [data-v="mst"]'),
+      document.querySelector('#songTabs [data-v="mst"]').click();await w(250);const v=$('#songView');const few=v.querySelectorAll('.mstboard .mstgrid input[type=range]').length;v.querySelector('.mstmore').click();await w(100);const o={few,tab:!!document.querySelector('#songTabs [data-v="mst"]'),
       tabOn:document.querySelector('#songTabs [data-v="mst"]').classList.contains('on'),sliders:v.querySelectorAll('.mstboard .mstgrid input[type=range]').length,
       meter:!!v.querySelector('.mstmeter'),labNames:[...v.querySelectorAll('.mstboard .mstcell b')].map(x=>x.textContent).join(','),
       groups:[...v.querySelectorAll('.mstboard .mstgh b')].map(x=>x.textContent).join(','),
@@ -2337,6 +2369,7 @@ async def master_own_page(b, url):
       document.querySelector('#songTabs [data-v="mix"]').click();await w(250);o.mixBoard=!!v.querySelector('.mxboard');o.mixNoMaster=!v.querySelector('.mstboard');
       o.mixFoot=!!v.querySelector('.dgbtn');S.mode='walk';refresh();return o}''')
     check(r['tab'] and r['tabOn'], f"MASTER tab exists and selects: {r}")
+    check(r['few'] == 4, f"MASTER opens with four sliders, MORE SLIDERS shows the rest (2026-12-30): {r}")
     check(r['sliders'] == 11 and r['noBoard'], f"MASTER page: 7 master + 4 MIX LAB sliders, no mixer: {r}")
     check(r['meter'] and 'NEW YORK' in r['labNames'] and 'TAPE BUMP' in r['labNames'], f"LUFS meter + the four lab tricks present: {r}")
     check(r['groups'] == 'LEVEL,TONE,SPACE,TEXTURE', f"sliders grouped by what they do, each with a helper line: {r}")
@@ -2991,7 +3024,7 @@ async def install_offer_and_big_lists(b, url):
 @test
 async def editors_same_tools_and_delete(b, url):
     """Wim 2026-12-24, "focus on the pattern editors": DELETE takes out the note you tapped (it took the one before it), and is still a backspace right after typing;
-    COPY / PASTE BAR and REDO in every editor; TOOLS fits a short phone; a tap on the lit bar zooms in; LOAD CARD and MY CARDS cards draw what they play"""
+    COPY / PASTE BAR and REDO in every editor; TOOLS fits a short phone; a tap on the lit bar zooms in; LIBRARY and MY CARDS cards draw what they play"""
     pg = await page(b, url)
     await pg.set_viewport_size({'width': 360, 'height': 640})
     r = await pg.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),o={};ensureAudio();revDeal(6121,PACK_BY['philly']);stop();S.mode='walk';refresh();
@@ -3461,8 +3494,9 @@ async def band_batch_b(b, url):
       for(const q of ['drums','bass','keys','chank','perc','lead','hstr'])applyCard(dealPass(q)[0]);
       setPack('paris');S.form='classic';enterTrack();await W(200);
       const runs=songRuns();let best=runs[0],bn=-1;runs.forEach(r=>{const n=tileParts(r.k).length;if(n>bn){bn=n;best=r}});
-      S.selAt=best.at;blkPanel();await W(60);out.tileFaces=document.querySelectorAll('.bsface').length>=5;S.mode='walk';refresh();
+      S.selAt=best.at;blkPanel();await W(60);out.tileFaces=document.querySelectorAll('.bsface').length>=5;out.whoL=[tileWhoL('ALL BUT HOOK · ANSWER').join(),tileWhoL('DRUMS · BASS').join()];S.mode='walk';refresh();
       return out}''')
+    check('lead' not in r['whoL'][0] and 'hstr' not in r['whoL'][0] and 'drums' in r['whoL'][0] and r['whoL'][1] == 'drums,bass', f"ALL BUT names who is NOT there: {r['whoL']}")
     check(r['bandHints'], f"BAND_HINTS tables present: {r}")
     check(r['ottoVoice'], f"drums hint speaks in Otto's voice: {r}")
     check(r['yay'], f"star earned celebrates the owner: {r}")
@@ -10312,7 +10346,7 @@ async def fixbatch_roundtrip_sound_knobs_tiles(b, url):
       const kB=BLOCKS.findIndex(x=>x.id==='grvB');
       const t=[...document.querySelectorAll('#blocks .blk')].find(x=>+x.dataset.k===kB);
       o.say=t?t.querySelector('.blksay').textContent:null;
-      o.letters=t?t.querySelector('.blkwho').textContent:'';
+      o.letters=t?t.querySelector('.blkwho').getAttribute('aria-label')||t.querySelector('.blkwho').textContent:'';
       return o}''')
     check(r['deal'], f"the pair deal failed on the seeded groove: {r}")
     check(r['snd'] == 'slap' and r['lpf'] == 4800, f"the round trip lost the sound or the knob: {r}")
@@ -10321,7 +10355,7 @@ async def fixbatch_roundtrip_sound_knobs_tiles(b, url):
           f"the round trip lost a layer's sound: B {r['bSndAfter']} A {r['aSndAfter']} (was {r['aSndBefore']})")
     check(r['say'] and ('hook plays' in r['say'] or 'hook + strings' in r['say']),
           f"the VERSE B tile does not name its hook: {r['say']}")
-    check(('HOOK' in r['letters'] and 'ANSWER' in r['letters']) != r['letters'].startswith('ALL BUT') or r['letters'].removeprefix('B') == 'FULL BAND', f"the VERSE B tile's words miss the pair: {r['letters']}")
+    check(('HOOK' in r['letters'] and 'ANSWER' in r['letters']) != r['letters'].removeprefix('B').startswith('NO ') or r['letters'].removeprefix('B') == 'FULL BAND', f"the VERSE B tile's words miss the pair: {r['letters']}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
 @test

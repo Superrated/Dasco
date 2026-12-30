@@ -444,13 +444,13 @@ const GRAM_ANS_SND = { live: 'pgtrlick', boogie: 'pgtrlick', ny: 'pgtrlick', ita
 const gramAnsSnd = () => GRAM_ANS_SND[(typeof worldId === 'function' && worldId()) || 'live'] || 'pgtrlick';
 const GRAM_BT = ['R', '2', '3', '4', '5', '6', '7'];
 /* o: hookOcc() (1 = a hook note starts, 2 = rings, 0 = silent); rr: the card's dice; isB: bars 5-8 */
-function strGram(o, rr, isB) {
+function strGram(o, rr, isB, T) {
   const q = Array(64).fill(null);
   if (!HOOKGRAM || !o.some(Boolean)) return q;
   const W = gramWriter(gramWorld(), rr);
   if (!W) return q;
-  const G = [];
-  for (let a = 0; a < 64; ) {
+  const G = T ? talkSpaceGaps(T, o) : []; /* T: a spacing (24b-talk.js), its answer bars are the gaps */
+  for (let a = T ? 64 : 0; a < 64; ) {
     if (o[a]) {
       a++;
       continue;

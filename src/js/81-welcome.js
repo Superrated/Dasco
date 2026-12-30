@@ -100,7 +100,15 @@ function modeChip() {
   const b = $('#bSet');
   if (!b) return;
   b.textContent = '';
-  const t = el('span', 'bsk', S.bpm + ' ');
+  /* nothing picked yet: 118 E dor read as if the app had chosen for you (2026-12-30) */
+  const blank = S.mode === 'walk' && S.walk && !S.playing && !styleNow() && !S.bpmSet && !PL.some(p => S.walk.cur[p]);
+  const t = el('span', 'bsk', blank ? 'TEMPO ' : S.bpm + ' ');
+  if (blank) {
+    t.classList.add('blank');
+    t.append(el('span', 'bskey', '+ KEY'));
+    b.append(t);
+    return;
+  }
   t.append(el('span', 'bskey', keyLabel())); /* 120 over D min where the bar is narrow */
   b.append(t);
 }

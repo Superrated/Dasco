@@ -2137,8 +2137,8 @@ function strFromHook(kind, r, space, half, opt) {
   const isB = half === 'B';
   if (kind === 'hold' || kind === 'trade') return strAnswerMix(kind, rr, isB);
   if (kind === 'shadow') return strShadow(o, isB, [0, 1, 2, 3]);
-  if (kind === 'gram') return strGram(o, rr, isB); /* THE GRAMMAR ANSWERS (21d-hook-gram-live.js) */
-  if (STR_HOOK_SEAT.includes(kind)) return strSeat(kind, o, rr, half === 'B');
+  if (kind === 'gram') return strGram(o, rr, isB, WIDE_OLD ? null : TALK_SPACE[space]); /* THE GRAMMAR ANSWERS (21d-hook-gram-live.js) */
+  if (STR_HOOK_SEAT.includes(kind)) return strSeat(kind, o, rr, half === 'B', WIDE_OLD ? null : TALK_SPACE[space]);
   if (kind === 'answer') {
     /* CALL AND RESPONSE (Wim, 2026-12-18: the response played by the strings, replacing the long notes ANSWERS played,
        which lost his blind test). The hook calls, the strings answer in the gap it leaves with a phrase of their own:
@@ -2417,10 +2417,14 @@ const SEAT_LICKS = [
   ['3', '5', '7', '5']
 ];
 const SEAT_ARP = ['R', '3', '5', '+R', '+3', '+R', '5', '3'];
-function strSeat(kind, o, rr, isB) {
+function strSeat(kind, o, rr, isB, T) {
   const q = Array(64).fill(null),
-    G = [];
-  for (let a = 0; a < 64; ) {
+    G = T ? talkSpaceGaps(T, o) : []; /* with a spacing every answer bar is answered (24b-talk.js) */
+  if (T) {
+    if (!G.length) return q;
+    o = talkSpaceOcc(T, o);
+  }
+  for (let a = T ? 64 : 0; a < 64; ) {
     if (o[a]) {
       a++;
       continue;
@@ -2430,9 +2434,9 @@ function strSeat(kind, o, rr, isB) {
     if (b - a >= 6 && (a > 0 || b === 64)) G.push([a, b]);
     a = b;
   }
-  const back = b => (b < 64 ? b : 64 + o.findIndex(x => x)) /* where the hook returns (the wrap counts) */,
+  const back = b => (b < 64 || T ? b : 64 + o.findIndex(x => x)) /* where the hook returns (the wrap counts) */,
     free = x => x < 64 && !o[x],
-    picked = ansGapsPick(G, rr);
+    picked = T ? G : ansGapsPick(G, rr);
   let last = [];
   picked.forEach(([a, b], gi) => {
     const end = back(b),

@@ -15,7 +15,7 @@ const SGT_HINTS = {
     ['NEW CARDS', 'NEW CARDS deals four fresh beats.'],
     ['DRUMMER', 'DRUMMER: four drummers, four styles. The whole band follows their feel.'],
     ['SOLO', 'SOLO plays the drums alone, so you hear every hit.'],
-    ['MINE', 'MINE has every beat in the library, and room for your own.'],
+    ['LIBRARY', 'LIBRARY has every beat: disco, space and house.'],
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ swaps the drum kit, the beat stays. SHAPE THE KIT in there: every drum its own tone, snap and length.'],
     ['✏ WRITE', '✏ WRITE lets you set every hit yourself.'],
@@ -26,7 +26,7 @@ const SGT_HINTS = {
   bass: [
     ['BASS ⇅ RIDES', 'BASS ⇅ RIDES: the bass rides every chord. BASS STAYS keeps it on one note under every chord. Hypnotic.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the bassline.'],
-    ['MINE', 'MINE has every bass line, and you can write your own.'],
+    ['LIBRARY', 'LIBRARY has every bass line, by type. MINE is where you write your own.'],
     ['SOLO', 'SOLO the bass to hear what it really plays.'],
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ picks the bass: fingers, pick, synth, organ.'],
@@ -35,6 +35,7 @@ const SGT_HINTS = {
     ['〜 LFO', '〜 LFO makes the bass move by itself: WAH, GATE, PUMP, ECHO THROW and more. The gold line on the roll shows it.']
   ],
   keys: [
+    ['LIBRARY', 'LIBRARY has every progression: by how many chords, the happy ones, and the rhythms.'],
     ['KEY', 'KEY: the key, the scale and the tempo of the whole groove. The chords and every part move along.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords that still guide bass and hook.'],
     ['CHORD LASTS', 'CHORD LASTS: a new chord every bar, or every two. For two in one bar, tap a chord name on the picture.'],
@@ -47,7 +48,7 @@ const SGT_HINTS = {
   ],
   chank: [
     ['GUITAR ⇅ RIDES', 'GUITAR ⇅ RIDES: the guitar rides every chord. It can also STAY on one chord, or DOUBLE the bass.'],
-    ['MINE', 'MINE has every guitar part, and you can write your own.'],
+    ['LIBRARY', 'LIBRARY has every guitar part, by type: scratches, stabs, single notes.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck the chords sit.'],
     ['PATTERN', 'PATTERN: how busy the guitar is, its fills, and MUTATE for happy accidents.'],
@@ -57,26 +58,26 @@ const SGT_HINTS = {
   ],
   perc: [
     ['SOLO', 'SOLO the percussion to hear the little parts.'],
-    ['MINE', 'MINE has every percussion part.'],
+    ['LIBRARY', 'LIBRARY has every percussion part, by type.'],
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
     ['SOUND ▾', 'SOUND ▾ swaps the instruments: congas, bongos, claves.']
   ],
   lead: [
     ['LOOP', 'LOOP: 4 bars to build fast, 8 bars for the phrase to breathe.'],
 
-    ['MINE', 'MINE: every hook in the library, or write your own.'],
+    ['LIBRARY', 'LIBRARY: every hook, by type. MINE is where you write your own.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars, they become the hook.'],
     ['PATTERN', 'PATTERN: hum it, octave, arp, call and answer, repeats, and MUTATE for happy accidents.'],
-    ['MAIN', 'MAIN is the sound: FILTER, PEAK, ATTACK, DECAY. WOW, GLIDE and the LFO are on MIX.'],
+    ['MAIN', 'MAIN is the sound: FILTER, PEAK, ATTACK, DECAY. CHORUS, WOW, GLIDE and the LFO are on MIX.'],
     ['SOUND ▾', 'SOUND ▾ picks the hook sound: piano, synth, flute.'],
     ['〜 LFO', '〜 LFO makes the hook move by itself: WAH, GATE, PUMP, ECHO THROW and more. The gold line on the roll shows it.']
   ],
   hstr: [
     ['🎲 ANOTHER', '🎲 ANOTHER rolls the dice: a new take, or a card like this one. Your sound and knobs stay.'],
-    ['MINE', 'MINE has every string part.'],
+    ['LIBRARY', 'LIBRARY has every answer card. TO THE HOOK holds the ones that reply to your hook.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line.'],
     ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or play their own line.'],
-    ['MAIN', 'MAIN is the sound: FILTER, DECAY, ATTACK. RUNS, VOICING and MOTION are on PATTERN.'],
+    ['MAIN', 'MAIN is the sound: FILTER, DECAY, ATTACK. RUNS, VOICING and MOTION are on PATTERN, CHORUS on MIX.'],
     ['SOUND ▾', 'SOUND ▾ picks the section: lush, glassy, soft.'],
     ['〜 LFO', '〜 LFO makes the answer move by itself: WAH, GATE, PUMP, ECHO THROW and more. The gold line on the roll shows it.']
   ],
@@ -116,13 +117,14 @@ const BAND_HINTS = {
     ['NEW CARDS', 'NEW CARDS. Four fresh beats. Count them in.'],
     ['DRUMMER', 'DRUMMER. Four drummers, four feels. I count, they play.'],
     ['SOLO', 'SOLO. Drums alone. Every hit, counted.'],
-    ['MINE', 'MINE. Every beat we have. And yours.'],
+    ['LIBRARY', 'LIBRARY. Every beat we have. Sorted. Good.'],
     ['🎲 ANOTHER', '🎲 ANOTHER. Another beat like this one. One, two...'],
     ['SOUND ▾', 'SOUND ▾. New kit. Same count.'],
     ['✏ WRITE', '✏ WRITE. Set every hit yourself. Sixteen steps. Go.'],
     ['UNDO', 'UNDO. Last change, gone. Back one.']
   ],
   keys: [
+    ['LIBRARY', 'LIBRARY has every progression: by how many chords, the happy ones, and the rhythms.'],
     ['KEY', 'KEY: the key, the scale and the tempo of the whole groove. The chords and every part move along.'],
     ['CHORDS MUTE', 'CHORDS MUTE: silent chords. The harmony still guides bass and hook — inaudibly, but correctly.'],
     ['CHORD LASTS', 'CHORD LASTS: one bar or two. Harmony needs time to speak. Tap a chord name to split its bar.'],
@@ -134,7 +136,7 @@ const BAND_HINTS = {
   ],
   chank: [
     ['GUITAR ⇅ RIDES', 'GUITAR ⇅ RIDES: every chord, ridden. Or STAYS on one shape, all the way. Bold. I approve.'],
-    ['MINE', 'MINE. Every guitar part we have. Write your own, darling.'],
+    ['LIBRARY', 'LIBRARY. Every guitar part I know, sorted by type. Take your time, darling.'],
     ['STRUM ▾', 'STRUM ▾: same chords, a different strum. It is all in the wrist.'],
     ['GUITAR SHAPE', 'GUITAR SHAPE: where on the neck I play. Higher sings, lower growls.'],
     ['PATTERN', 'PATTERN: BUSY, FILLS and MUTATE. The wah moved to MIX. My favourite, obviously.'],
@@ -143,21 +145,21 @@ const BAND_HINTS = {
   ],
   perc: [
     ['SOLO', 'SOLO the percussion. Hear the little parts. No rush.'],
-    ['MINE', 'MINE has every percussion part. They are all fine, man.'],
+    ['LIBRARY', 'LIBRARY has every percussion part, by type. They are all fine, man.'],
     ['🎲 ANOTHER', '🎲 ANOTHER. Something like this, but new. It will be fine.'],
     ['SOUND ▾', 'SOUND ▾: congas, bongos, claves. Swap them. Still fine.']
   ],
   lead: [
     ['LOOP', 'LOOP: 4 bars to build fast, 8 for the phrase to breathe. Singers need air, honey.'],
 
-    ['MINE', 'MINE: every hook in the library. Or write your own — I dare you.'],
+    ['LIBRARY', 'LIBRARY: every hook, by type. Or write your own on MINE, I dare you.'],
     ['🎤 HUM IT', '🎤 HUM IT: hum four bars and they become the hook. Go on, I am listening.'],
     ['PATTERN', 'PATTERN: call and answer, repeats, and how often I get the spotlight.'],
     ['MAIN', 'MAIN: FILTER, ATTACK, DECAY. That is my voice, honey.'],
     ['SOUND ▾', 'SOUND ▾: piano, synth, flute. Pick the voice the hook deserves.']
   ],
   hstr: [
-    ['MINE', 'MINE has every string part. Each one a different weather.'],
+    ['LIBRARY', 'LIBRARY has every answer card, by type. Each one a different weather.'],
     ['STYLE ▾', 'STYLE ▾: stabs, swells, runs, a counter line. Choose how the air moves.'],
     ['DOUBLES HOOK', 'DOUBLES HOOK: the strings double the hook, or sing their own line beside it.'],
     ['MAIN', 'MAIN: FILTER, DECAY, ATTACK. How the breath begins, and how it fades.'],
@@ -234,7 +236,7 @@ document.addEventListener(
    ★ line each member speaks while their face holds the header in a celebration. */
 const BAND_GREET = {
   drums: {
-    hi: 'Drums. Pick a beat — I count it in. Four on the floor.',
+    hi: 'Drums. Pick a beat. I count it in.',
     ok: ['Counted. Locked.', 'On the one. Good.', 'Beat set. I keep the count.']
   },
   keys: {
@@ -277,7 +279,15 @@ const BAND_YAY = {
   vox: '★ A favourite, darling! Kept twice.',
   sample: '★ A favourite. Kept twice. Treasure, kept.'
 };
+/* a step you come back to: what plays there and what a tap does, not the greeting again (Wim, 2026-12-30) */
+const HI_SAID = new Set();
 function bandHi(p) {
+  const cur = S.walk && S.walk.cur[p];
+  if (cur && cur.title && HI_SAID.has(p) && PL.includes(p) && !S.players[p].mute) {
+    const n = dispName(cur.title);
+    return rnd([n + ' plays. Tap it again for its knobs.', n + ' is on. Another card swaps it, a second tap opens its knobs.']);
+  }
+  HI_SAID.add(p);
   const G = BAND_GREET[p];
   return G ? G.hi : SGT[p] ? SGT[p].hi : '';
 }

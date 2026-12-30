@@ -213,7 +213,7 @@ function mixBoard(box, o) {
   });
   box.append(rows);
   /* the groove's mixer says it in the bubble (the line lay over the VOCALS row on a 702px phone, 2026-12-23) */
-  if (song) box.append(el('p', 'mxhint', 'IN / OUT: this tile only, ' + tileNameOf(S.blk) + '. Tap a name for its knobs.'));
+  if (song) box.append(el('p', 'mxhint', 'The levels are your groove’s own, for the whole song. IN / OUT: only this tile, ' + tileNameOf(S.blk) + '.'));
   if (!o.noReset) {
     const rr = el('div', 'mxresetrow');
     rr.append(mxResetBtn(redraw));

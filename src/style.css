@@ -12301,3 +12301,106 @@ header #bSet .bskey { display: inline-block; white-space: nowrap; }
   #blkPanel:has(.brow) .bsfaces { display: none; }
   #blkPanel:has(.brow) .bshead > b { font-size: 17px; line-height: 1.05; }
 }
+
+/* 2026-12-30 (Wim: "fix all six things") */
+/* NONE, LIBRARY and MINE share the bottom row of the cards */
+#wcards.three {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#wcards.three .wcard {
+  grid-column: span 3 !important;
+}
+#wcards.three :is(.wnone, .wmine):not(.wdum) {
+  grid-column: span 2 !important;
+}
+#wcards.three :is(.wnone, .wmine):not(.wdum) small {
+  font-size: 12px;
+}
+#wcards.three .wdum {
+  grid-column: 1 / -1 !important;
+}
+/* a song tile with more than three players shows their faces */
+#blocks .blk .blkwho.faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+#blocks .blk .whoface,
+#blocks .blk .whoface img {
+  width: 18px;
+  height: 18px;
+  display: block;
+  border-radius: 4px;
+}
+/* MASTER: four big sliders first */
+#songView .mstgrid.few {
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+#songView .mstgrid.few .mstlabels b {
+  font-size: 20px;
+}
+#songView .mstgrid.few .msthelp {
+  font-size: 15px;
+}
+#songView .mstgrid.few .mstval {
+  font-size: 18px;
+}
+#songView .mstboard:has(.few) .mstsay {
+  display: block;
+  font-size: 15px;
+  text-align: left;
+}
+.mstmore {
+  min-height: 44px;
+  flex: none;
+}
+.bsk.blank {
+  font-size: 12px;
+}
+/* VOCALS with one or two takes: the ways to add one use the room that stood empty */
+#wcards.voxpage:has(.vplist) .vpsing {
+  flex: 2 1 60px;
+  max-height: 150px;
+}
+#wcards.voxpage:has(.vplist) .vptwo {
+  flex: 1 1 44px;
+  max-height: 110px;
+}
+#wcards.voxpage:has(.vplist) .vptwo button {
+  height: 100%;
+}
+/* the card types of the library: one tidy row, or two of three */
+#wknobs .mineroles.n3,
+#wknobs .mineroles.n6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#wknobs .mineroles.n5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+#wknobs .mineroles.n5 button {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+#wcards.three .wmine.on small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+#wcards.three .wmine.on {
+  padding: 6px 10px 34px !important;
+}
+#wcards.three .wmine.on .wtapbig {
+  min-height: 0;
+  height: 26px;
+  bottom: 5px;
+  left: 8px;
+  right: 8px;
+  padding: 0;
+  font-size: 13px;
+}
+#wcards.three .wnone b {
+  line-height: 1.05;
+}

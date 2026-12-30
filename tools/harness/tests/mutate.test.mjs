@@ -241,11 +241,11 @@ export function register(t) {
     );
     /* 2026-12-22 (Wim): MAIN = the sound, PATTERN = what it plays, MUTATE with it */
     const MAIN = {
-        bass: ['FILTER', 'DECAY', 'NOTES', 'PLUCK', 'WEIGHT', 'SLIDE', 'LEVEL'],
+        bass: ['FILTER', 'DECAY', 'NOTES', 'PLUCK', 'SLIDE', 'LEVEL'],
         keys: ['FILTER', 'DECAY', 'NOTES', 'ATTACK', 'TONE', 'PEAK', 'LEVEL'],
         chank: ['FILTER', 'RING', 'PICK', 'DRIVE', 'AMP', 'LEVEL'],
-        lead: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'LAYER', 'CHORUS', 'LEVEL'],
-        hstr: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'TONE', 'CHORUS', 'LEVEL']
+        lead: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'LAYER', 'LEVEL'],
+        hstr: ['FILTER', 'PEAK', 'ATTACK', 'DECAY', 'NOTES', 'TONE', 'LEVEL']
       },
       PAT = {
         bass: ['BUSY', 'PUSH', 'WALK', 'OCTAVE', 'MUTATE'],
