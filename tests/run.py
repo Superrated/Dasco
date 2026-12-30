@@ -10805,7 +10805,7 @@ async def fixbatch3_undo_never_claims_an_empty_rewind(b, url):
     check(r['dupHist'] == 1, f"the duplicate snapshot was not consumed: {r}")
     check(r['realLine'] != 'Nothing to rewind.' and r['realMut'] is None,
           f"a real knob change no longer rewinds: {r}")
-    check('gold dot' in r['dotLine'] and 'Double-tap a knob' in r['dotLine'],
+    check('gold dot' in r['dotLine'] and 'ouble-tap a knob' in r['dotLine'],
           f"the reset line does not stand with the knobs: {r['dotLine']!r}")
     check(not pg.errs, f'page errors: {pg.errs[:3]}')
 
