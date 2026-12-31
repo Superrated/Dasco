@@ -1,0 +1,160 @@
+FIFTY GROOVES AS A RANDOM USER GETS THEM (release test, part 1; Wim asked 2026-12-31). Plan: docs/release-plan.md.
+Dealt and rendered by v2.204 with tools/release-test/fifty.py (seeds 20261232 to 20261281): a world in turn (LIVE 12, BOOGIE 11, ITALO 11, HOUSE 11,
+dark HOUSE 5), one of its packs, a random card of the dealt ones on every layer. Nothing picked by hand, levels as dealt (mean -18.2 to -13.7 dB).
+The frozen grooves: tools/release-test/data/fifty-2026-12-31.json. Not an A/B test: one MP3 at a time in the chat, 8 bars.
+Per groove Wim says: good / can be fixed / bad, which layer is off, and why. His words go under each groove.
+Seen while dealing: all five dark grooves came out in the pack LATE ROOM (the tool takes the pack dark HOUSE opens with; the other three dark packs are for part 2).
+
+01  LIVE, pack sunset, 116 bpm, G dorian
+    drums: GARAGE SYNC BEAT on NU-DISCO; chords: SUNNY DORIAN on OB BRASS; bass: ONE-NOTE PUMP 2 on MUTED PICK; guitar: LATE SKANK on PHASE CHORUS; perc: AFTER THE KICK on CONGAS; hook: STRUT STAB on KALIMBA; strings: COUNTER MELODY on GLASS
+    WIM (2026-12-31): "Chord pads: can we do better?" then "Or is it not the chords. Taaaah tah tah"
+    WHAT IT IS: the chords, card HOLD, THEN STABS on OB BRASS: a chord held three beats, then short stabs. Measured from the notes played: bars 1-2 are only
+    F4 + G4 (two notes a whole tone apart, no third), bars 3-4 C4 + D4 + F5 (again a whole tone, no third). Level 8.6 dB under the drums, so not too loud.
+    The strings hold one high note (B flat 4) per bar. To check: why the held chord shrinks to two notes, and how many of the fifty do the same.
+02  BOOGIE, pack rink, 108 bpm, B major
+    drums: GARAGE SYNC BEAT on CR-78; chords: GOSPEL LIFT on WURLI; bass: STRUT GROOVE 2 on BOOGIE MINI; guitar: CHOP LINE on PHASE 90; perc: SNARE PICKUPS on GROUP CLAPS; hook: PROMENADE LINE on STRING MACHINE; strings: WITH THE HOOK on OB-X
+    WIM: 
+03  ITALO, pack munich, 118 bpm, E minor
+    drums: PARIS 909 BEAT on LINNDRUM; chords: DREAMER on JUNO PAD; bass: ONE-NOTE PUMP 8 on SH-101; guitar: LATE SKANK on ENVELOPE; perc: LATE HITS on CLAVES & BLOCK; hook: SAMPLED SOUL on SPACE LEAD; strings: ANSWERS THE HOOK on JUNO STRINGS
+    WIM: 
+04  HOUSE, pack plateau, 124 bpm, A♭ major
+    drums: SHUFFLE FUNK BEAT on TR-606; chords: HOUSE HOLD on JUNO PAD; bass: EVOLVING 6 on FINGER P-BASS; guitar: ANSWER LINE on TIGHT MUTE; perc: AFTER THE KICK on AGOGO; hook: FRESH LINE on NU PLUCK; strings: CONTRARY MOTION on SOFT STRINGS
+    WIM: 
+05  LIVE, pack rink, 116 bpm, C# dorian
+    drums: GARAGE SYNC BEAT on NU-DISCO; chords: GOSPEL LIFT on DIRTY CLAV; bass: TIGHT FUNK 5 on BOOGIE MINI; guitar: SINGLE-NOTE POPS on TELE; perc: BEFORE THE SNARE on TAMBOURINE; hook: FRESH LINE on FUNK CLAV; strings: HOLDS, THEN ANSWERS on ORCH HIT
+    WIM: 
+06  BOOGIE, pack rink, 108 bpm, F mixolydian
+    drums: BOOGIE BEAT on BIG ROOM; chords: GOSPEL PULL on MEAN ORGAN; bass: DUB HOLD 5 on REAL MUTED PICK; guitar: SCRATCH on TELE; perc: CABASA 16THS on CABASA; hook: FRESH LINE on FUNK CLAV; strings: HOLDS, THEN ANSWERS on HARP
+    WIM: 
+07  ITALO, pack munich, 118 bpm, A minor
+    drums: VELVET BEAT on ITALO; chords: MOODY on DIRTY CLAV; bass: MOOG SEQUENCE 8 on SEQUENCER BASS; guitar: ANSWER LINE on JAZZ BOX; perc: DRIVING on TR-727; hook: ICE LINE on ITALO SQUARE; strings: COUNTERS THE HOOK on HIGH VIOLINS
+    WIM: 
+08  HOUSE, pack modern, 124 bpm, D mixolydian
+    drums: SIXTEENS BEAT on DMX; chords: RADIO DAYS on CLAVINET; bass: EVOLVING 1 on MOOG; guitar: ANSWER LINE on (silent); perc: SPARSE on CONGAS; hook: GROWN on PROPHET BRASS; strings: ONE HELD NOTE on OB-X
+    WIM: 
+09  DARK HOUSE, pack lateroom, 124 bpm, G minor
+    drums: TRIPLET SHUFFLE BEAT on SP-1200; chords: GLASS TOWER on DARK HOLLOW; bass: SMOKE BREAK on DARK PIPE; guitar: none; perc: SNARE PICKUPS on TAMBOURINE; hook: HIGH ANSWER on DARK GLASS; strings: AFTER THE CLAP on DARK BELL
+    WIM: 
+10  LIVE, pack sunset, 116 bpm, C major
+    drums: SEQUENCER BEAT on DMX; chords: RADIO DAYS on WURLI; bass: STRUT GROOVE 6 on ARP ODYSSEY; guitar: OCTAVE PLUCK on CHORUS; perc: SNARE PICKUPS on CABASA; hook: ONE NOTE STAB on JUNO POLY; strings: ANSWERS THE HOOK on SOLINA
+    WIM: 
+11  BOOGIE, pack rink, 108 bpm, E minor
+    drums: ROLLING BEAT on FRENCH TOUCH; chords: MOODY on WURLI; bass: TIGHT FUNK 6 on BOOGIE MINI; guitar: RIFF UP on WAH; perc: ANSWER HITS on TAMBOURINE; hook: FREEWAY MELODY on WAH QUACK; strings: HOLDS, THEN ANSWERS on BRASS SECTION
+    WIM: 
+12  ITALO, pack munich, 118 bpm, A minor
+    drums: POST-DISCO BEAT on PLAITS DISCO; chords: MIDNIGHT RUN on DEEP STAB; bass: HOUSE BOUNCE 9 on SEQUENCER BASS; guitar: SINGLE-NOTE POPS on TELE PHASE; perc: SPARSE on TR-727; hook: FRESH LINE on ITALO SQUARE; strings: LONG FIRST on HARP
+    WIM: 
+13  HOUSE, pack jack, 124 bpm, D minor
+    drums: LATE CLAP BEAT on TR-909; chords: MOODY on CHOIR PAD; bass: HOUSE BOUNCE 9 on PLAITS FM BASS; guitar: SINGLE-NOTE POPS on PHASE 90; perc: CALYPSO on CABASA; hook: ONE NOTE STAB on HORN ENSEMBLE; strings: WITH THE HOOK on SOFT STRINGS
+    WIM: 
+14  LIVE, pack philly, 116 bpm, F# mixolydian
+    drums: FILTER HOUSE BEAT on NU-DISCO; chords: PIANO ANTHEM on M1 PIANO; bass: TIGHT FUNK 5 on MUTED PICK; guitar: SINGLE-NOTE POPS on WAH PHASE; perc: ANSWER HITS on BONGOS; hook: FRESH LINE on FM STRINGS; strings: WITH THE HOOK on ORCH HIT
+    WIM: 
+15  BOOGIE, pack garage, 108 bpm, B♭ minor
+    drums: STEPPER BEAT on PLAITS DISCO; chords: PEDAL DEEP on JUNO PAD; bass: OCTAVE DISCO 1 on DX BASS; guitar: OCTAVE PLUCK on JAZZ BOX; perc: CABASA 16THS on CABASA; hook: ONE NOTE STAB on HOUSE PIANO; strings: HOLDS, THEN ANSWERS on OB-X
+    WIM: 
+16  ITALO, pack italo, 118 bpm, E minor
+    drums: SEQUENCER BEAT on DMX; chords: FRENCH FILTER on POLY SYNTH; bass: ONE-NOTE PUMP 3 on MOOG; guitar: ANSWER LINE on TIGHT MUTE; perc: AGOGO BELL on AGOGO; hook: GAP RIFF on LO-FI SQUARE; strings: FALLING LINE on SOFT STRINGS
+    WIM: 
+17  HOUSE, pack jack, 124 bpm, G# minor
+    drums: BOOGIE BEAT on PLAITS 808; chords: UPLIFT on CHOIR PAD; bass: HOUSE BOUNCE 7 on DX BASS; guitar: EIGHTH SCRATCH on (silent); perc: SNARE PICKUPS on TIMBALES; hook: BOULEVARD LINE on LO-FI STAB; strings: SHADOWS THE HOOK on SOFT STRINGS
+    WIM: 
+18  DARK HOUSE, pack lateroom, 124 bpm, C# minor
+    drums: TRIPLET SHUFFLE BEAT on SP-1200; chords: LONG ROAD on WARM GLOW; bass: BACK ROOM on DEEP SUB; guitar: none; perc: TAMBOURINE DRIVE on TAMBOURINE; hook: CALL on DARK GLASS; strings: SLOW CLIMB on DARK DROPS
+    WIM: 
+19  LIVE, pack rink, 116 bpm, F minor
+    drums: TRIPLET SHUFFLE BEAT on NU-DISCO; chords: ITALO DRAMA on M1 ORGAN; bass: STRUT GROOVE 13 on BOOGIE MINI; guitar: PUSH & ANSWER on PHASE 90; perc: SNARE PICKUPS on CONGAS; hook: GROWN on OB BRASS; strings: BRASS STABS on pbrstab
+    WIM: 
+20  BOOGIE, pack garage, 108 bpm, A dorian
+    drums: HI-NRG BEAT on LO-FI HOUSE; chords: DEEP BREATH on MEAN ORGAN; bass: OCTAVE DISCO 1 on ORGAN BASS; guitar: PUSH & ANSWER on JAZZ BOX; perc: TAMBOURINE 16THS on TAMBOURINE; hook: STRUT STAB on HOUSE ORGAN; strings: COUNTER MELODY on SOFT STRINGS
+    WIM: 
+21  ITALO, pack italo, 118 bpm, D major
+    drums: TRIPLET SHUFFLE BEAT on ITALO; chords: DEEP BREATH on SQUELCH STAB; bass: DUB HOLD 5 on ARP ODYSSEY; guitar: EIGHTH SCRATCH on TIGHT MUTE; perc: CABASA DRIVE on CABASA; hook: SPACE ARP on DX BELL; strings: WITH THE HOOK on SOFT STRINGS
+    WIM: 
+22  HOUSE, pack jack, 124 bpm, G dorian
+    drums: SATIN BEAT on PLAITS 808; chords: GOSPEL PULL on SQUELCH STAB; bass: OCTAVE DISCO 13 on DEEP SUB; guitar: PUSH THE ONE on (silent); perc: AFTER THE KICK on CABASA; hook: HOUSE PIANO STABS on TAPE KEYS; strings: HOLDS, THEN ANSWERS on PHILLY STRINGS
+    WIM: 
+23  LIVE, pack sunset, 116 bpm, C major
+    drums: STRUT BEAT on NU-DISCO; chords: ONE-CHORD TRANCE on WURLI; bass: TIGHT FUNK 8 on ARP ODYSSEY; guitar: DOUBLE STABS on PHASE CHORUS; perc: ANSWER HITS on CABASA; hook: FRESH LINE on BREATH LEAD; strings: WITH THE HOOK on PHILLY STRINGS
+    WIM: 
+24  BOOGIE, pack sunset, 108 bpm, E dorian
+    drums: ROLLER BEAT on TR-606; chords: SUNNY DORIAN on M1 ORGAN; bass: AFTER THE KICK 2 on MUTED PICK; guitar: SCRATCH on PHASE CHORUS; perc: ANSWER HITS on CONGAS; hook: GROWN on FLUTE; strings: SWELL + REPEATS on OB-X
+    WIM: 
+25  ITALO, pack cosmic, 118 bpm, A major
+    drums: SKYLINE BEAT on LO-FI HOUSE; chords: SLOW BURN on JUNO PAD; bass: OCTAVE DISCO 5 on REAL MUTED PICK; guitar: CHOP & RING on CHORUS; perc: COWBELL FUNK on BONGOS; hook: GROWN on WARM BRASS; strings: SYNTH ARP on parpsyn
+    WIM: 
+26  HOUSE, pack plateau, 124 bpm, D minor
+    drums: LATE CLAP BEAT on LO-FI HOUSE; chords: GOSPEL LIFT on JUNO PAD; bass: HOUSE BOUNCE 2 on PLAITS FM BASS; guitar: LATE SKANK on CHORUS; perc: LATE HITS on CABASA; hook: STRUT STAB on VELVET STAB; strings: LOFT STAB on SOLINA
+    WIM: 
+27  DARK HOUSE, pack lateroom, 124 bpm, F# minor
+    drums: TRIBAL BEAT on SP-1200; chords: NO MOON on SLOW ORGAN; bass: BACK ROOM on DARK KNOCK; guitar: none; perc: AFTER THE KICK on FINGER SNAPS; hook: LATE REPLY on DARK BRASS; strings: LONG WAY UP on DARK ARP
+    WIM: 
+28  LIVE, pack sunset, 116 bpm, B♭ dorian
+    drums: SHUFFLE HOUSE BEAT on PLAITS DISCO; chords: FUNKY KEYS on DX E.PIANO; bass: STRUT GROOVE 15 on FINGER P-BASS; guitar: AROUND THE BEAT on STRAT; perc: AFTER THE KICK on CLAVES & BLOCK; hook: SPACE ARP on DX BELL; strings: HOLDS, THEN ANSWERS on SOFT HIGH STRINGS
+    WIM: 
+29  BOOGIE, pack garage, 108 bpm, E♭ mixolydian
+    drums: FILTER HOUSE BEAT on PLAITS DISCO; chords: HOUSE HOLD on M1 ORGAN; bass: AFTER THE KICK 1 on JUNO SUB; guitar: SINGLE-NOTE POPS on JAZZ BOX; perc: SNARE PICKUPS on GROUP CLAPS; hook: SHADOW ANSWER on HOUSE PIANO; strings: HELD OCTAVES on SOLINA
+    WIM: 
+30  ITALO, pack cosmic, 118 bpm, G minor
+    drums: BALEARIC BEAT on LO-FI HOUSE; chords: SLOW BURN on VIBES; bass: MOOG SEQUENCE 7 on PLAITS FM BASS; guitar: SINGLE-NOTE POPS on CHORUS; perc: ANSWER HITS on TRIANGLE; hook: GROWN on PLUCK + BELL; strings: COUNTERS THE HOOK on HIGH VIOLINS
+    WIM: 
+31  HOUSE, pack modern, 124 bpm, D♭ major
+    drums: LOOSE BEAT on FRENCH TOUCH; chords: SIX SHUTTLE on M1 ORGAN; bass: OFFBEAT HOUSE 11 on ARP ODYSSEY; guitar: RIFF UP on (silent); perc: SPARSE on CONGAS; hook: MIDNIGHT RIFF on ODYSSEY LEAD; strings: HOLDS, THEN ANSWERS on SOFT STRINGS
+    WIM: 
+32  LIVE, pack sunset, 116 bpm, F dorian
+    drums: PHILLY ONE-THREE BEAT on NU-DISCO; chords: UPLIFT on RHODES; bass: EVOLVING 1 on ARP ODYSSEY; guitar: OCTAVE PLUCK on JAZZ BOX; perc: TAMBOURINE DRIVE on TAMBOURINE; hook: WAH RIFF FIT on SILK POLY; strings: RUNS BACK TO THE HOOK on HARP
+    WIM: 
+33  BOOGIE, pack garage, 108 bpm, A mixolydian
+    drums: ORBIT BEAT on SP-1200; chords: PIANO ANTHEM on M1 ORGAN; bass: AFTER THE KICK 2 on JUNO SUB; guitar: CLAVE STABS on WAH PHASE; perc: CABASA 16THS on CABASA; hook: FRESH LINE on VOX SYNTH; strings: WITH THE HOOK on BRASS SECTION
+    WIM: 
+34  ITALO, pack italo, 118 bpm, D minor
+    drums: GALLOP BEAT on NU-DISCO; chords: FUNKY KEYS on JUNO PAD; bass: ONE-NOTE PUMP 4 on JUNO SUB; guitar: SINGLE-NOTE POPS on TIGHT MUTE; perc: AFTER THE KICK on 808 CONGAS; hook: GROWN on NU PLUCK; strings: ANSWERS THE HOOK on OB-X
+    WIM: 
+35  HOUSE, pack paris, 124 bpm, G mixolydian
+    drums: GARAGE BEAT on TR-909; chords: GLIDE HOME on SQUELCH STAB; bass: STRUT GROOVE 3 on MUTED PICK; guitar: TIGHT 16THS on (silent); perc: AFTER THE KICK on AGOGO; hook: SHADOW ANSWER on LO-FI STAB; strings: PIZZICATO PATTERN on PIZZICATO
+    WIM: 
+36  DARK HOUSE, pack lateroom, 124 bpm, B minor
+    drums: LATE CLAP BEAT on SP-1200; chords: GLASS TOWER on SLOW ORGAN; bass: SMOKE BREAK on DARK KNOCK; guitar: none; perc: SPARSE on CONGAS; hook: TOGETHER on DARK LEAD; strings: LONG WAY UP on DARK ARP
+    WIM: 
+37  LIVE, pack rink, 116 bpm, E major
+    drums: LIVE HATS BEAT on TR-707; chords: GOSPEL LIFT on WURLI; bass: TIGHT FUNK 14 on SLAP; guitar: THREE-THREE-TWO on TELE; perc: CLASSIC on CONGAS; hook: SPACE THEME SOFT on ODYSSEY LEAD; strings: SEESAW on PHILLY STRINGS
+    WIM: 
+38  BOOGIE, pack garage, 108 bpm, A minor
+    drums: FILTER HOUSE BEAT on LO-FI HOUSE; chords: LATE NIGHT on OB BRASS; bass: OCTAVE DISCO 1 on ORGAN BASS; guitar: SINGLE-NOTE POPS on PHASE CHORUS; perc: LATE HITS on TAMBOURINE; hook: PING PONG on FM DRAWBAR; strings: ONE HELD NOTE on SOLINA
+    WIM: 
+39  ITALO, pack munich, 118 bpm, D minor
+    drums: HI-NRG BEAT on ITALO; chords: UPLIFT on JUNO PAD; bass: ONE-NOTE PUMP 1 on ITALO SAW; guitar: GHOST SCRATCH on WAH PHASE; perc: SAMBA on TR-727; hook: FRESH RIFF on ITALO SQUARE; strings: ANSWERS THE HOOK on JUNO STRINGS
+    WIM: 
+40  HOUSE, pack modern, 124 bpm, F# minor
+    drums: PHILLY ONE-THREE BEAT on DMX; chords: DORIAN STRUT on POLY SYNTH; bass: TIGHT FUNK 5 on ARP ODYSSEY; guitar: ROLLING THREES on (silent); perc: HALF-TIME on CLAVES & BLOCK; hook: VELVET LINE on ODYSSEY LEAD; strings: COUNTERS THE HOOK on HIGH VIOLINS
+    WIM: 
+41  LIVE, pack philly, 116 bpm, B♭ mixolydian
+    drums: STARGATE BEAT on TR-606; chords: GOSPEL WALK on RHODES; bass: STRUT GROOVE 3 on PICK BASS; guitar: TIGHT 16THS on WAH; perc: AFTER THE KICK on CONGAS; hook: FRESH LINE on FM STRINGS; strings: ANSWERS THE HOOK on HIGH VIOLINS
+    WIM: 
+42  BOOGIE, pack sunset, 108 bpm, E♭ minor
+    drums: STARGATE BEAT on TR-606; chords: SUS FLOAT on PHASER E.PIANO; bass: ITALO OCTAVES 5 on ARP ODYSSEY; guitar: DOUBLE STABS on JAZZ BOX; perc: LATE HITS on CLAVES & BLOCK; hook: GOLDEN LINE on SILK POLY; strings: WITH THE HOOK on ORCH HIT
+    WIM: 
+43  ITALO, pack munich, 118 bpm, G minor
+    drums: TALKING SNARE BEAT on TR-707; chords: SUS VAMP on WURLI; bass: AFTER THE KICK 8 on SEQUENCER BASS; guitar: SINGLE-NOTE POPS on STRAT; perc: BOUNCY on TR-727; hook: GROWN on GLOW KEYS; strings: CREEP on BRASS SECTION
+    WIM: 
+44  HOUSE, pack plateau, 124 bpm, C minor
+    drums: ROLLER BEAT on MINIMAL; chords: ONE-CHORD TRANCE on RHODES; bass: OCTAVE DISCO 1 on DEEP SUB; guitar: OFFBEAT POP on (silent); perc: SON CLAVE on CLAVES & BLOCK; hook: PALM LINE on HOUSE PIANO; strings: ONE HELD NOTE on SOLINA
+    WIM: 
+45  DARK HOUSE, pack lateroom, 124 bpm, F# minor
+    drums: GHETTO BEAT on SP-1200; chords: CITY SLEEPS on DARK PAD; bass: BACK ROOM on DEEP SUB; guitar: none; perc: AFTER THE KICK on FINGER SNAPS; hook: TOGETHER on DARK BRASS; strings: SLOW WHEEL on DARK ARP
+    WIM: 
+46  LIVE, pack sunset, 116 bpm, B♭ minor
+    drums: PHILLY ONE-THREE BEAT on PLAITS DISCO; chords: SOUL TURNAROUND on RHODES; bass: ONE-NOTE PUMP 1 on OB-X FAT; guitar: CHOP LINE on JAZZ BOX; perc: CLAVE BELL on CLAVES & BLOCK; hook: HOUSE PIANO STABS on TAPE KEYS; strings: ONE HELD NOTE on SOLINA
+    WIM: 
+47  BOOGIE, pack garage, 108 bpm, D dorian
+    drums: FILTER HOUSE BEAT on SP-1200; chords: DEEP GROOVE on M1 PIANO; bass: DUB HOLD 6 on JUNO SUB; guitar: LAZY THIRDS on JAZZ BOX; perc: SNARE PICKUPS on GROUP CLAPS; hook: GROWN on VOX SYNTH; strings: SOARING OCTAVES on SOFT STRINGS
+    WIM: 
+48  ITALO, pack munich, 118 bpm, G major
+    drums: MUNICH BEAT on LINNDRUM; chords: SOUL TURN on 8-BIT STRINGS; bass: EVOLVING 4 on SEQUENCER BASS; guitar: SCRATCH on PHASE 90; perc: CALYPSO on TIMBALES; hook: FRESH LINE on ITALO SQUARE; strings: HOLDS, THEN ANSWERS on OB-X
+    WIM: 
+49  HOUSE, pack modern, 124 bpm, B dorian
+    drums: SATIN BEAT on LINNDRUM; chords: BOOGIE TURN on CLAVINET; bass: AFTER THE KICK 15 on MOOG; guitar: OFFBEAT POP on (silent); perc: TAMBOURINE DRIVE on TAMBOURINE; hook: ORBIT RIFF on ODYSSEY LEAD; strings: HOLDS, THEN ANSWERS on OB-X
+    WIM: 
+50  LIVE, pack philly, 116 bpm, E major
+    drums: GALLOP BEAT on LIVE KIT; chords: PEDAL DEEP on M1 ORGAN; bass: ITALO OCTAVES 9 on PLAITS FM BASS; guitar: BROKEN SIXTEENTHS on PHASE 90; perc: BOUNCY on TIMBALES; hook: GAP CHOP on OB BRASS; strings: TRILL on SOFT STRINGS
+    WIM: 

@@ -3,6 +3,7 @@
 **Start here**
 - `HANDOFF.md`: where the app is now, how Wim works, what waits, the traps. The one file every chat reads.
 - `ROADMAP.md`: the plan since 2026-12-24, two lanes (SOUND, SONG), what is done and left.
+- `release-plan.md`: the month to the public release of 2027-01-31: no new features, fifty grooves by ear, the songs by their joins (`tools/release-test/`).
 - `code-map.md`: every source file in one line (written by `tools/codemap.py`).
 - `todo/`: one working list per layer, plus song mode. Updated after every push.
 - `handoffs/`: one file per open lane. A closed lane moves to `archive/lanes/`.

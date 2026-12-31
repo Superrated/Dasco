@@ -17,6 +17,9 @@ The one file every chat reads first. Keep it under 15 KB: replace lines, no per-
 
 **Fun first** (Wim, 2026-12-20): a groovebox first; happy accidents, an idea generator. Star ratings are not a target. No performance pads.
 Plan: `docs/ROADMAP.md` (SOUND and SONG side by side). Why: `docs/master-plan.md`, `docs/plan-of-attack.md`.
+**Public release 2027-01-31** (Wim, 2026-12-31): about two hours a week of his, **no new features until then**, only testing what is there and small fixes:
+`docs/release-plan.md`. Fifty grooves are dealt like a random user and frozen (`tools/release-test/fifty.py`, `data/fifty-2026-12-31.json`); he hears them in the
+chat one at a time, his words in `docs/listening/release-fifty-2026-12-31.txt` (none yet). The songs go by their joins (`tools/release-test/joins.py`, `--check`).
 
 ## Now
 
