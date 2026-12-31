@@ -8,7 +8,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 
 | File | KB | What it holds |
 | --- | --- | --- |
-| `00-core.js` | 51 | THE CORE: helpers, the version number, music theory (scales, chords, chordNotes, bassNote), the part list PL and colours COL, and the guards that keep parts out of each other's way (rubGuard, underHook, seamRub). |
+| `00-core.js` | 53 | THE CORE: helpers, the version number, music theory (scales, chords, chordNotes, bassNote), the part list PL and colours COL, and the guards that keep parts out of each other's way (rubGuard, underHook, seamRub). |
 | `00b-spread.js` | 9 | THE PART SPREAD (align-to-corpus stage D, 2026-12-18): Measured on 200 dealt grooves against 217 record sections: the keys covered 10 semitones (records 18) around D4, the guitar's own centre, and their top note moved 1.1 semitones at a chord change (3.4); … |
 | `00c-harmony.js` | 7 | THE LAYERS AGREE ON THE CHORD (align-to-corpus stage E, harmony, 2026-12-18): Measured on 200 dealt grooves against 217 record sections (tools/lab/harmlook.py, the board's chord reader on both sides): keys and guitar sat on the chord's root 16-21% of their … |
 | `05-band.js` | 11 | BAND A: the animal musicians' faces: Drawn pixel-art strips (one animal per sheet, generated individually in the approved band's style) live as data URIs in shell.html (#bandsrc). |
@@ -52,7 +52,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `40b-kit-data.js` | 4 | KIT DATA (split from 41-drums.js in the v1.821 data split): the drum synth parameters (DSP) — code (filter primitives), despite the file's name. |
 | `41-drums.js` | 54 | drum machines: TR-808, TR-909, TR-707/727: Each kit is rendered once into one-shot buffers (tuned parts follow the key). |
 | `41-plaits.js` | 14 | PLAITS DRUM MODELS (v0.178): JavaScript ports of the analog bass drum, analog snare drum and hi-hat models from Mutable Instruments Plaits (plaits/dsp/drums/*.h), Copyright 2016 Emilie Gillet, MIT licence (the full notice is in mi-worklet.js and LICENSE.md). |
-| `42-voices.js` | 80 | THE VOICES the page plays itself: bass, guitar, chords, hook and string lines (the rest is in mi-worklet.js). |
+| `42-voices.js` | 81 | THE VOICES the page plays itself: bass, guitar, chords, hook and string lines (the rest is in mi-worklet.js). |
 | `43-mi.js` | 10 | Mutable Instruments engine (audio thread) |
 | `43b-touch.js` | 5 | TOUCH (2026-12-21, Wim: "starting to sound good but a little too clean, a bit like a bad GM MIDI player"): Two things a played instrument does that the band did not: 1. |
 | `44-vocals.js` | 39 | VOCAL PLAYBACK: when each vocal pad plays (playVox), its pitch, tuning and effects, and the trim sheet. |
@@ -102,11 +102,11 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `47j-ready.js` | 9 | CARDS READY BEFORE YOU ASK (roadmap phase 4, 2026-12-24): NEW CARDS on the chords, bass, guitar and hook took 0.1-0.3 s here and 0.5-1.2 s on a slow phone, the first PLAY 0.6 and 1.7 s: nearly all of it is the judge (47g / 47i), which plays 8 to 12 … |
 | `48-review.js` | 19 | Shared preview infrastructure, kept after the 2026-12-15 dev cleanup removed the REVIEW sheet (Wim: TODAY is the one listening review now). |
 | `48-rolledit.js` | 48 | RE-ROLL, CHORD SLOTS AND HOOKS OF YOUR OWN: The piano roll does not edit notes itself (that never worked reliably on a phone): since v1.303 a tap on it opens MINE › WRITE on that bar; ANOTHER and HUM IT also change notes. |
-| `48a-today-items.js` | 189 | TODAY ITEMS (split from 48b-tonight.js in the v1.821 data split): the listening-test queue, pure config. The sheet and the A/B machinery stay in 48b-tonight.js. |
+| `48a-today-items.js` | 190 | TODAY ITEMS (split from 48b-tonight.js in the v1.821 data split): the listening-test queue, pure config. The sheet and the A/B machinery stay in 48b-tonight.js. |
 | `48b-tonight.js` | 76 | TODAY (dev): every listening test in one sheet: Wim, 2026-12-13: "tonight 2 was already tonight 3. |
 | `48c-groove-rating.js` | 9 | RATE GROOVES (dev): a random groove, your verdict, NEXT: Re-added 2026-12-16 on Wim's word (the REVIEW sheet was deleted in the 2026-12-15 dev cleanup; its preview machinery — revDeal / revTake / revStart / revFadeStop / the rev* store — survived in … |
 | `48d-today-grooves.js` | 295 | TODAY GROOVES (2026-12-17): saved grooves an item can replay instead of dealing (x.grv). |
-| `48e-fresh-grooves*.js` | 436 | FRESH GROOVES (Wim, 2026-12-18: "I do want new grooves for the tests. I really cant hear them anymore"). |
+| `48e-fresh-grooves*.js` | 437 | FRESH GROOVES (Wim, 2026-12-18: "I do want new grooves for the tests. I really cant hear them anymore"). |
 | `49a-sampler.js` | 42 | SAMPLE IT: the band resampled, disco house style: SAMPLE 2 BARS records the whole band (before the master bus) on the beat. |
 | `49b-crate-dig.js` | 45 | CRATE DIG: pull 2 bars from a free (Creative Commons / public domain) recording on the Internet Archive: Pick a genre, DIG a record, then DICE for another 2 bars of the same record. |
 | `49c-tempo-key.js` | 17 | TEMPO FIT + KEY MATCH: Each 16th slice plays at (slice length / your 16th): the loop always locks to your BPM, like a turntable pitch fader. |

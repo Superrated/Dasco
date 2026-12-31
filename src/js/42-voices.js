@@ -729,11 +729,14 @@ function keysNote(t, notes, len, o) {
       const kcap = (spreadCfg('keys') || { cap: 72 }).cap; /* THE PART SPREAD: the keys' home is above the guitar's now */
       notes = [...new Set(notes.map(m => (m > kcap ? m - 12 : m)))].sort((a, b) => a - b);
     }
+    const pre = notes;
     notes = secVoice(
       str ? 'hstr' : 'keys',
       t,
       rubGuard(str ? 'hstr' : 'keys', t, notes, o && o.ci != null ? o.ci : S.ciNow, !!(o && o.rock && o.rock !== 'H'))
     );
+    /* a held chord keeps its shape (00-core.js keysShape): the guards may not leave a long chord as two bare notes */
+    if (!str && !(o && o.one)) notes = keysShape(pre, notes, t, (len || 0.3) / sd(), o && o.ci != null ? o.ci : S.ciNow);
   }
   /* CHORDS BATCH 2 stage B, SINGLE NOTES (24-generators.js keysOneNotes): a one-note hit plays the chord's top voice as it
      would sound, after the funnel (under the hook, under the guitar's cap, the rub guard) */

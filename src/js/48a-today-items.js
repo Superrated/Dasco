@@ -3551,7 +3551,20 @@ TODAY.push(
     tone
   }))
 );
-const TODAY_NOW = ['hkmove-fatsoft', 'hkmove-supersaw', 'hkmove-hornens', 'anckey-f139-live', 'anckey-f123-french'];
+/* A HELD CHORD KEEPS ITS SHAPE (2026-12-31, 00-core.js keysShape): a chord held a beat or longer keeps three notes where the two guards
+   left two. Playback A/B, the groove's own cards both sides, only KSHAPE_OFF differs; fresh f109 f161 f168 */
+TODAY.push(
+  ...[['f109', 'live', 'LIVE'], ['f161', 'italo', 'ITALO'], ['f168', 'french', 'HOUSE']].map(([grv, w, nm]) => ({
+    id: 'kshape-' + grv + '-' + w,
+    g: 'A HELD CHORD KEEPS ITS SHAPE',
+    t: 'HELD CHORDS · ' + nm + ': THREE NOTES OR TWO',
+    q: 'A fresh ' + nm + ' groove, all parts. Listen to the long chords. On one side a long chord keeps three notes. On the other it can shrink to two notes next to each other (as before). Which long chord would you rather hear?',
+    kind: 'kshape',
+    sides: [true, false],
+    grv
+  }))
+);
+const TODAY_NOW = ['kshape-f109-live', 'kshape-f161-italo', 'kshape-f168-french', 'hkmove-fatsoft', 'hkmove-supersaw', 'hkmove-hornens', 'anckey-f139-live', 'anckey-f123-french'];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',
   /* main publish (2026-12-19): Wim's strong blind wins, shipped as defaults with their old paths deleted (MIXC_OLD,

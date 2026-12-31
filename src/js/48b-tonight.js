@@ -86,6 +86,7 @@ const TN_SIDE = {
   hookair: v => (v ? 'A BAR OF AIR' : 'NO PAUSE') /* CALL, AIR, RESPONSE for the hook */,
   anckey: v => (v ? 'HANGS ON THE KEY' : 'HANGS ON CHORD 1') /* THE HOME ANCHOR (00-core.js) */,
   seamrub: v => (v ? 'PARTS STEP ASIDE' : 'AS IT WAS') /* THE LONG RUB (00-core.js) */,
+  kshape: v => (v ? 'THREE NOTES' : 'AS IT WAS') /* A HELD CHORD KEEPS ITS SHAPE (00-core.js) */,
   stays: v => (v ? 'STAYS / RIDES' : 'AS IT WAS') /* STAYS / RIDES (00-core.js) */,
   rock: (v, x) => (v ? 'ROCKS · ' + ROCK_NAME[x.rock] : 'AS DEALT') /* ROCKS OVER THE BASS (50o-keys-rock.js) */,
   hookpat: v => (v ? 'REWRITTEN MELODY' : 'AS IT WAS'),
@@ -195,6 +196,7 @@ function tnResetAB() {
   GDOWN_OFF = false;
   if (typeof gdApply === 'function') gdApply(); /* GUITAR DOWN (43b-touch.js): the guitar less bright; beta, waits for Wim's ear (gdown-*) */
   SEAMRUB_OFF = false; /* THE LONG RUB (00-core.js); waits for Wim's ear (seamrub-*) */
+  KSHAPE_OFF = false; /* A HELD CHORD KEEPS ITS SHAPE (00-core.js keysShape); waits for Wim's ear (kshape-*) */
   ANCKEY_OFF = ANCKEY_ALL = false; /* THE HOME ANCHOR (00-core.js); waits for Wim's ear (anckey-*) */
   WALKORD_OLD = false; /* chords before bass: Wim's decision, no listening item (the order of the steps) */
   RIDES_OLD = false; /* STAYS / RIDES (00-core.js): the hook's two ways over the chords; beta, waits for Wim's ear (stays-*) */
@@ -530,6 +532,7 @@ function tnSetup(x) {
   /* SCALE DEAL stage 2: every seeded item from before deals its scale (dealKeys) and progression as it was built */
   SCALEW_OLD = MAJHOME_OFF = true;
   if (x.kind === 'darksnd') tnResetAB(); /* DARK HOUSE: judged on the band as it ships */
+  if (x.kind === 'kshape') tnResetAB(); /* A HELD CHORD KEEPS ITS SHAPE: judged on the band as it ships */
   if (x.kind === 'progdim' || x.kind === 'scalew' || x.kind === 'majhome') tnResetAB(); /* SCALE DEAL: judged on the band as it ships */
   if (x.kind === 'hookgen') {
     tnResetAB();
@@ -626,10 +629,11 @@ function tnSetup(x) {
   keysLvSet(x.kind === 'keyslv' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* KEYS LOUDER: every other item plays the keys as shipped (+4 dB) */
   if (x.kind === 'touch') touchSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   /* STAYS / RIDES: set before the groove loads; every older item plays its hook as it was built and rated (RIDES_OLD) */
-  RIDES_OLD = x.kind === 'stays' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'anckey' && x.kind !== 'seamrub';
+  RIDES_OLD = x.kind === 'stays' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'anckey' && x.kind !== 'seamrub' && x.kind !== 'kshape';
   ANCKEY_ALL = x.kind === 'anckey';
-  SEAMRUB_OFF = x.kind === 'seamrub' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'anckey';
-  ANCKEY_OFF = x.kind === 'anckey' ? !x.sides[TN && TN.side ? TN.side : 0] : true; /* THE HOME ANCHOR: every older item on slot 1, as it was rated */
+  SEAMRUB_OFF = x.kind === 'seamrub' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'anckey' && x.kind !== 'kshape';
+  KSHAPE_OFF = x.kind === 'kshape' ? !x.sides[TN && TN.side ? TN.side : 0] : true; /* every older item plays its chords as they were built and rated */
+  ANCKEY_OFF = x.kind === 'anckey' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'kshape'; /* THE HOME ANCHOR: every older item on slot 1, as it was rated */
   HOOKAIR_OLD = x.kind !== 'hookair'; /* every older item plays CALL & ANSWER as it was built; the hookair items set theirs after the groove */
   if (x.kind === 'tune') {
     /* TUNING TEST: playback-time A/B — drift() reads TUNE_TIGHT per note, and the flag rides miCfg into the worklet */
@@ -1033,6 +1037,8 @@ function tnApply(x, side) {
     S.keysRock = v ? x.rock : null; /* ROCKS OVER THE BASS: read per step, so the side switches live */
   } else if (x.kind === 'seamrub') {
     SEAMRUB_OFF = !v; /* THE LONG RUB: read per note */
+  } else if (x.kind === 'kshape') {
+    KSHAPE_OFF = !v; /* A HELD CHORD KEEPS ITS SHAPE: read per note */
   } else if (x.kind === 'anckey') {
     ANCKEY_OFF = !v; /* THE HOME ANCHOR: read per note */
     try {

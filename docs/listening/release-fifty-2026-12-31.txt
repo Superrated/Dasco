@@ -10,7 +10,11 @@ Seen while dealing: all five dark grooves came out in the pack LATE ROOM (the to
     WIM (2026-12-31): "Chord pads: can we do better?" then "Or is it not the chords. Taaaah tah tah"
     WHAT IT IS: the chords, card HOLD, THEN STABS on OB BRASS: a chord held three beats, then short stabs. Measured from the notes played: bars 1-2 are only
     F4 + G4 (two notes a whole tone apart, no third), bars 3-4 C4 + D4 + F5 (again a whole tone, no third). Level 8.6 dB under the drums, so not too loud.
-    The strings hold one high note (B flat 4) per bar. To check: why the held chord shrinks to two notes, and how many of the fifty do the same.
+    The strings hold one high note (B flat 4) per bar.
+    WHY: the keys' two guards. One took the 9th (A4, a half step under the 3rd), the other took the 3rd itself (B flat 4, the strings were holding it): F4 + G4 left.
+    HOW OFTEN: in the fifty, 31 of 190 held chords had under three notes, in 12 of the 31 grooves that hold a chord (1, 6, 10, 15, 19, 22, 24, 25, 28, 34, 35, 50).
+    Wim chose "1." = fix the notes. Built: A HELD CHORD KEEPS ITS SHAPE (keysShape, KSHAPE_OFF): groove 1 now holds F4 + G4 + B flat 4; 31 -> 17, 12 -> 7 grooves.
+    Blind pair of groove 1 (as it was / three notes, equally loud, no singer on it) sent 2026-12-31; his answer:
 02  BOOGIE, pack rink, 108 bpm, B major
     drums: GARAGE SYNC BEAT on CR-78; chords: GOSPEL LIFT on WURLI; bass: STRUT GROOVE 2 on BOOGIE MINI; guitar: CHOP LINE on PHASE 90; perc: SNARE PICKUPS on GROUP CLAPS; hook: PROMENADE LINE on STRING MACHINE; strings: WITH THE HOOK on OB-X
     WIM: 

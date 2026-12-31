@@ -5,7 +5,7 @@
    pre-planning (prePlan/clockCalm) runs on it, so live humanize jitter never eats a seeded
    deal's stream (REVIEW / TODAY / test deals were not reproducible because of that). */
 const NATIVE_RANDOM = Math.random;
-const VERSION = '2.204';
+const VERSION = '2.205';
 /* v1.030 QUIET ERRORS: the places that catch an error and carry on (stopping a sound that already stopped, a phone without a feature, storage that is full)
    hand the error to quiet(). In dev mode (tap the about line in MENU seven times) each different error is logged once in the browser console, with where it
    came from, so a real bug can no longer hide there. For everyone else nothing changes */
@@ -1022,6 +1022,32 @@ function rubGuard(part, t, notes, ci, sus) {
     if (free.length >= 2) return free;
   }
   return out;
+}
+/* A HELD CHORD KEEPS ITS SHAPE (2026-12-31, the release test's groove 1: Wim, "Taaaah tah tah ... can we do better?"). The two guards in
+   the keys' funnel each stop at "keep at least two" (rubGuard above, secVoice in 50c-synergy.js), and two notes can be a bare whole tone: a
+   four-note chord held three beats came out as its 7th and its root (F4 + G4 of G minor 7), because one guard took the 9th under the 3rd and
+   the other took the 3rd itself, the strings were holding that pitch. Measured on the fifty frozen grooves: 31 of 190 held chords under
+   three notes, 25 of them by these two guards, in 12 of the 31 grooves that hold a chord. So: a chord that came in with three notes or more
+   and is held a beat or longer gets its own chord tones back, the 3rd first, until it has three again. A tone that sits a half step from a
+   note another part sounds, or from a note the chord kept, stays out (that rub is what the guards are for); the same pitch as another part
+   is no rub. Short stabs are not touched. KSHAPE_OFF = as before (TODAY kshape-*). */
+let KSHAPE_OFF = false;
+function keysShape(pre, out, t, steps, ci) {
+  if (KSHAPE_OFF || !Array.isArray(pre) || !Array.isArray(out) || out.length >= 3 || pre.length < 3 || !(steps >= 3.4) || ci == null || !CH[ci]) return out;
+  const rp = (S.key + CH[ci].off) % 12,
+    pc = m => ((Math.round(m) % 12) + 12) % 12,
+    tri = CH[ci].t.slice(0, 3).map(x => (rp + x) % 12),
+    third = tri[1],
+    other = SOUNDING.filter(o => o[0] !== 'keys' && o[1] <= t + 0.03 && o[2] > t + 0.005).map(o => o[3]),
+    half = (a, b) => Math.abs(a - b) <= 13 && Math.abs(a - b) % 12 === 1,
+    back = pre.filter(m => !out.includes(m) && tri.includes(pc(m))).sort((a, b) => (pc(b) === third) - (pc(a) === third) || a - b),
+    n = out.slice();
+  for (const m of back) {
+    if (n.length >= 3) break;
+    if (other.some(o => half(o, m)) || n.some(k => half(k, m))) continue;
+    n.push(m);
+  }
+  return n.length > out.length ? n.sort((a, b) => a - b) : out;
 }
 /* hookMid: the middle note of the hook as it plays now (null when there is no hook). The chords keep their top note at or under it */
 let HOOKMID = { k: null, v: null };

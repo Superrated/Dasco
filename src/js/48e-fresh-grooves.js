@@ -60,5 +60,6 @@ const TODAY_FRESH_USED = ['f177', 'f178', 'f179', 'f180', 'f181' /* DARK HOUSE S
   'f157', 'f170', 'f174' /* DRUM WAYS: drumways-* */,
   'f163', 'f164', 'f162', 'f82', 'f171' /* PUNCH and GHOSTS: punch-*, ghosts-* (2026-12-24) */,
   'f123' /* THE HOME ANCHOR, HOUSE (2026-12-24) */,
-  'f99', 'f129', 'f176' /* HOOK MOVE: hkmove-* (2026-12-30) */
+  'f99', 'f129', 'f176' /* HOOK MOVE: hkmove-* (2026-12-30) */,
+  'f109', 'f161', 'f168' /* A HELD CHORD KEEPS ITS SHAPE: kshape-* (2026-12-31) */
 ];

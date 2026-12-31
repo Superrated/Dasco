@@ -32,6 +32,8 @@ chat one at a time, his words in `docs/listening/release-fifty-2026-12-31.txt` (
   judged blind (items `hkmove-*`). **No extra phone load** (Wim, same day: "I dont want to use more phone resources"): measure with `tools/hook-params/perf-move.mjs`.
 - **The dealer remembers** (`46n-dealmem.js`): cards and sounds from the last twelve deals come up less often.
 - **Dark HOUSE** (`46l-night.js`, `46m-night-sounds.js`): the second character of HOUSE, with its own cards, sounds and four packs. Its second batch of cards and its packs are not judged yet.
+- **A held chord keeps its shape** (`keysShape`, 00-core.js; `KSHAPE_OFF` = as before): a chord held a beat or longer keeps three notes where the keys' two guards left a
+  bare whole tone. From the release test's groove 1; not judged yet (items `kshape-*`, the pair of groove 1 is with Wim).
 - **STAYS / RIDES** (`RIDES_OLD`): a hook keeps its tune over the chords or moves with them; the card's role picks. Bass and strings have no per-note ride yet.
 - **Chords before bass** in the walk. Two chords in a bar: `S.half[slot]`; use `slotAtS(bar, bs)` for "the chord at this step". The home anchor: `S.ancV` 2 = new grooves.
 - Scale tapped after the chords: `scaleFitSlots` swaps a chord that turns sour.
@@ -62,6 +64,7 @@ chat one at a time, his words in `docs/listening/release-fifty-2026-12-31.txt` (
 ## Waits for Wim's ear
 
 One at a time in the chat, with a singer in it.
+- A held chord keeps its shape (`kshape-*`; he has the blind pair of release groove 1, the key is in that chat).
 - The home anchor (`anckey-f139-live`, `anckey-f123-french`). In ITALO he slightly preferred the tune hanging on chord 1; if these agree: `S.ancV = 0` for new grooves (`newLoop`).
 - The packs above; dark HOUSE's second cards and packs; HUM and the sampler with his own voice and records.
 - Asked him, no answer yet: all five dark basses came out SAME (too alike?). SURPRISE ME waits for his go.
