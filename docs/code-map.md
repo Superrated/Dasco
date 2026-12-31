@@ -155,7 +155,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | File | KB | What it holds |
 | --- | --- | --- |
 | `55-strip.js` | 7 | PADS: play your own bass and hook (v0.164, replaces the scale strip): BASS: six pads by role, ROOT, OCTAVE, 5TH, 3RD, 7TH and LEAD-IN (a semitone under the next chord's root). |
-| `56-mine.js` | 124 | MINE: the 6th card on every layer. PICK any pattern from the library (best rated first), or WRITE your own hook: Own hooks are HOOK_LIB entries with own:1. |
+| `56-mine.js` | 125 | MINE: the 6th card on every layer. PICK any pattern from the library (best rated first), or WRITE your own hook: Own hooks are HOOK_LIB entries with own:1. |
 | `56b-keypad.js` | 140 | THE WRITERS: the note keypad for bass, chords, guitar, hook and strings, and the tap grid for drums and percussion. |
 | `56c-load-bank.js` | 10 | LOAD BANK (SOUND BANKS stage 5, 2026-12-20; lane docs/handoffs/sound-banks.md). |
 | `57-library.js` | 44 | MY GROOVES: the library, made simple: One list: your grooves. A groove is the whole thing now: every setting AND its sample loop and vocals (they used to be left out). |

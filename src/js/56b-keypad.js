@@ -283,7 +283,9 @@ function kpSetBars(p, O, K, W, n) {
    the keys show the same things */
 function kpSay(read, K, more) {
   read.textContent = '';
-  read.append(el('b', '', 'BAR ' + (K.bar + 1)), ' ', el('span', '', 'STEP ' + (K.pos + 1)));
+  /* a note that starts between two steps (a late or early one, 13.3) puts the cursor there: the readout names the step it sits in, it read
+     STEP 14.299999999999999 (the writers' walk, 2026-12-31) */
+  read.append(el('b', '', 'BAR ' + (K.bar + 1)), ' ', el('span', '', 'STEP ' + (Math.floor(K.pos + 1e-6) + 1)));
   read.title = more || '';
 }
 /* ZOOM TO ONE BAR (2026-12-23, Wim: "easily zoom in to 1 bar and a 1 bar loop"): the readout is the button. On: the picture shows
@@ -329,8 +331,11 @@ function kpNavRow(p, O, K, W, read, moved, before, live) {
       if (before) before();
       K.typed = K.tapAt = K.full = 0;
       if (kpTime(p)) S.kpStep = 1;
+      /* from a place between two steps the arrows go to the next whole step, not on from step to step in between */
       const L = kpLen(O),
-        s = (K.bar * 16 + K.pos + d + L) % L,
+        c = K.bar * 16 + K.pos,
+        on = Math.abs(c - Math.round(c)) < 1e-6,
+        s = ((on ? Math.round(c) + d : d > 0 ? Math.ceil(c) : Math.floor(c)) + L) % L,
         b0 = K.bar;
       K.bar = Math.floor(s / 16);
       K.pos = s % 16;

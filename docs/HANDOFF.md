@@ -58,6 +58,8 @@ chat one at a time, his words in `docs/listening/release-fifty-2026-12-31.txt` (
 
 **The screens**
 - **Tweak page** (`46d-tweak.js`): MAIN = the sound (`TAB_MAIN`), PATTERN = what it plays, MIX = effects, LFO, WOW (`TAB_MIX`). DECAY is an envelope, LENGTH is note length.
+- **The writers walked** (2026-12-31, `tools/ui-walk/writer-check.py`): every button once, no error; two faults fixed (a note typed and undone left the copy
+  "edited", a step readout with a fraction), four open in `docs/todo/writers-todo.md`.
 - **Writers** (`56b-keypad.js`): one top row, picture, arrows / zoom / BARS / PLAY IN, keys. Exceptions with the old grid: the arp designer and scale-note hook cards (`MINE_WS`).
 - HOW IT WORKS (nine short pages) links to the manual with pictures: `manual/index.html`, written by `tools/manual.py`. Both truth-checked claim by claim against the app (v2.199: walk order, MP3 outside the zip, no-headphones silence, vocals per pattern, tempo-dependent LENGTH); a moved button means changing both texts.
 - Long lists in groups (`groupSheet`). Pop-ups open at the bottom, one rule for DONE / CLOSE / CANCEL in `sheet()`.

@@ -1751,13 +1751,13 @@ function mineApply(p, O) {
   /* COPY STAYS A CARD: unedited, the band still adapts it. Not the strings: their copy is a different representation
      (ownEv: ostinato pins become line notes, counter-melody markers are composed at play time), so the card's passes
      on it play further from the card than the copy as written (measured 2026-12-20: SLOW OSTINATO 2/2 -> 8/14 notes off) */
-  if (p !== 'hstr' && mineCopyUntouched(O)) P.spec.ownCopy = 1;
+  if (p !== 'hstr' && mineCopyUntouched(O, p)) P.spec.ownCopy = 1;
   else delete P.spec.ownCopy;
   delete P.spec.asCard; /* mineSpec spreads the old spec: an edited copy must not inherit the mark */
   /* THE COPY IS THE CARD (2026-12-23): written in the editor's own notation a copy read a little different to the band's rules (who owns the
      phrase end, the lock pass, eight bars: 1 to 5 of 50 bass notes, up to 20 on a few cards). Until your first edit the part simply plays the
      card it was copied from; the first edit switches to the written notes. */
-  const asCard = O.src && !COPYCARD_OLD && mineCopyUntouched(O);
+  const asCard = O.src && !COPYCARD_OLD && mineCopyUntouched(O, p);
   if (asCard) {
     P.spec = { ...JSON.parse(JSON.stringify(O.src.spec)), ownN: O.n, ownCopy: 1, asCard: 1 };
     P.dens = O.src.dens;
@@ -1776,9 +1776,9 @@ function mineUse(H) {
   S.hookOne = !!H.osw;
   S.leadDbl = H.dbl || 0;
   P.spec = { kind: 'riff', hook: i, hookN: H.n, stay: H.stay ? 1 : 0, reshape: H.reshape ? 1 : 0, ...(H.runs ? { runs: H.runs } : {}) };
-  if (mineCopyUntouched(H)) P.spec.ownCopy = 1; /* COPY STAYS A CARD */
+  if (mineCopyUntouched(H, 'lead')) P.spec.ownCopy = 1; /* COPY STAYS A CARD */
   /* THE COPY IS THE CARD (mineApply below): the hook too, until your first edit; ownN is how the writer finds your copy */
-  const asCard = H.src && !COPYCARD_OLD && mineCopyUntouched(H);
+  const asCard = H.src && !COPYCARD_OLD && mineCopyUntouched(H, 'lead');
   if (asCard) {
     P.spec = { ...JSON.parse(JSON.stringify(H.src.spec)), ownN: H.n, ownCopy: 1, asCard: 1 };
     P.dens = H.src.dens;
@@ -2094,8 +2094,38 @@ function mineScaleToKeys(H, heard) {
 /* COPY STAYS A CARD (Wim, 2026-12-20): START FROM WHAT I HAVE remembers the notes it copied (copyEv); while the
    pattern still holds exactly those, the copy is "untouched" and plays like the card (ownHeld in 00-core.js). Any edit,
    undo back to the same notes included, is judged on the notes alone. */
-const mineEvKey = O => JSON.stringify([O.ev || null, O.rows || null, O.bars || null, O.mode || null]);
-const mineCopyUntouched = O => !!(O && O.copyEv && mineEvKey(O) === O.copyEv);
+/* THE SAME NOTES, HOWEVER THEY ARE STORED (the writers' walk, 2026-12-31): "judged on the notes alone" was judged on how they were stored.
+   The first key pressed in a writer writes a 2-bar card out over four bars (bars 2 -> none, twice the events) and gives every event its
+   full row of fields ([0,1,1] -> [0,1,1,null,null,0]); UNDO put the notes back but not that, so a copy with one note typed and taken back
+   stayed "edited": the chords of release groove 1 played 48 notes instead of the card's 52, the strings lost the card's own way of playing.
+   The key is now the music: every event without its empty tail, a short copy written out over the four bars, in order. Copies saved
+   before this keep their old key (mineEvKeyOld), so an untouched one still counts as untouched. */
+const mineEvKeyOld = O => JSON.stringify([O.ev || null, O.rows || null, O.bars || null, O.mode || null]);
+function mineEvKey(O, p) {
+  const L = (O.bars && O.bars < 4 ? O.bars : 4) * 16,
+    wc = p && typeof KP_WC !== 'undefined' ? KP_WC[p] : null,
+    trim = e => {
+      const c = e.slice();
+      /* the chord a note was written over (stamped on at the first key press) only speaks for a pinned note: on the others it is no change */
+      if (wc != null && c.length > wc && !kpAnch(p, e)) c[wc] = null;
+      while (c.length > 1 && (c[c.length - 1] == null || c[c.length - 1] === 0 || c[c.length - 1] === '')) c.pop();
+      return c;
+    },
+    tile = a => {
+      if (!a) return null;
+      const own = a.filter(e => e[0] < L),
+        out = [];
+      for (let k = 0; k < 64; k += L)
+        own.forEach(e => {
+          const c = trim(e);
+          c[0] = e[0] + k;
+          out.push(JSON.stringify(c));
+        });
+      return out.sort();
+    };
+  return JSON.stringify(['n', tile(O.ev), O.rows ? Object.keys(O.rows).sort().map(k => [k, tile(O.rows[k])]) : null, O.mode || null]);
+}
+const mineCopyUntouched = (O, p) => !!(O && O.copyEv && (mineEvKey(O, p) === O.copyEv || mineEvKeyOld(O) === O.copyEv));
 function mineCopyBars(p, X) {
   if (!X || X.bars) return;
   try {
@@ -2170,7 +2200,7 @@ function mineStart(p, from) {
      yours, so mineTidy never throws it away behind your back — see mineTidy */
   if (from === false) X.made = 1;
   if (from === true) mineCopyBars(p, X);
-  if (from === true && mineNotes(X)) X.copyEv = mineEvKey(X);
+  if (from === true && mineNotes(X)) X.copyEv = mineEvKey(X, p);
   if (src0 && mineNotes(X)) X.src = src0;
   if (from === true && src && !wasOwn && mineNotes(X)) X.n = mineFreeName(p, X, src.replace(/ · YOURS( \d+)?$/, '') + ' · YOURS');
   if (from === 'top' || from === 'one') mineStartShape(X, from);
