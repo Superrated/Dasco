@@ -61,7 +61,8 @@ function gmvStep(x) {
   }
   const k = Math.min(1, (((x.bar % 8) * 16 + x.bs) / 128) * 1.1);
   for (const p in GMV_FILT) {
-    if (!M.lpf || !M.lpf[p] || (S.lfo && S.lfo[p] && S.lfo[p].on)) continue;
+    /* a part whose LFO rides its filter is left alone; an LFO on the level, the echo or the hall (PADS MOVE deals one) shares no node with this move */
+    if (!M.lpf || !M.lpf[p] || (S.lfo && S.lfo[p] && S.lfo[p].on && lfoTgt(S.lfo[p]) === 'filt')) continue;
     const [lo, hi] = GMV_FILT[p],
       top = Math.min(hi, lpfChan(p)),
       from = Math.min(lo, top);

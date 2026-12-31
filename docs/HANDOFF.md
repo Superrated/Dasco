@@ -34,8 +34,9 @@ chat one at a time, his words in `docs/listening/release-fifty-2026-12-31.txt` (
 - **Dark HOUSE** (`46l-night.js`, `46m-night-sounds.js`): the second character of HOUSE, with its own cards, sounds and four packs. Its second batch of cards and its packs are not judged yet.
 - **A held chord keeps its shape** (`keysShape`, 00-core.js; `KSHAPE_OFF` = as before): a chord held a beat or longer keeps three notes where the keys' two guards left a
   bare whole tone. From the release test's groove 1; Wim, blind on that groove: "B" = three notes (2026-12-31). Items `kshape-*` for more grooves if wanted.
-- **Pads move** (`padMoveDeal`, 46j-lfo.js; `PADMOVE_OFF` = still): a chords card dealt on a held sound switches the chords' LFO on (the filter breathes over two bars)
-  and in ITALO and HOUSE turns the chords' PUMP knob up. New deals only. Not judged yet (items `padmove-*`; the HOUSE pair is with Wim, the key in that chat).
+- **Pads move** (`padMoveDeal`, 46j-lfo.js; `PADMOVE_OFF` = as before): a chords card dealt on a held sound switches the chords' LFO on as a gentle LATE TREMOLO
+  (a held chord starts to tremble). New deals only. The band's 8-bar move steps aside only for a filter LFO now. Tried and dropped the same day: filter
+  breathing plus a deeper PUMP ("Both pads move"). Wim on a pair of release groove 25: "Keep it", without naming a side, so not judged blind (items `padmove-*`).
 - **STAYS / RIDES** (`RIDES_OLD`): a hook keeps its tune over the chords or moves with them; the card's role picks. Bass and strings have no per-note ride yet.
 - **Chords before bass** in the walk. Two chords in a bar: `S.half[slot]`; use `slotAtS(bar, bs)` for "the chord at this step". The home anchor: `S.ancV` 2 = new grooves.
 - Scale tapped after the chords: `scaleFitSlots` swaps a chord that turns sour.

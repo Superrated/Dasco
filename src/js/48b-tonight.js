@@ -137,7 +137,7 @@ const TN_SIDE = {
   darksnd: (v, x) => (SOUNDS[x.part].find(s => s[0] === v) || [0, v])[1] /* DARK HOUSE SOUNDS */,
   hooksnd: v => (HOOK2[v] && HOOK2[v].n) || v,
   hkmove: v => (v ? 'IT MOVES' : 'STANDS STILL'),
-  padmove: (v, x) => (v ? { both: 'BREATHES AND PUMPS', breathe: 'BREATHES', pump: 'PUMPS' }[x.what] : 'STANDS STILL') /* PADS MOVE (46j-lfo.js) */,
+  padmove: v => (v ? 'TREMBLES' : 'AS IT WAS') /* PADS MOVE (46j-lfo.js) */,
   thick: (v, x) => (v ? x.newName || 'THICKER' : 'AS SHIPPED'),
   bigmic: v => (v ? 'BIG MIC' : 'PHONE MIC'),
   voxfloor: v => (v ? 'PHRASE BY PHRASE' : 'NOTE BY NOTE'),
@@ -439,26 +439,16 @@ function tnBassRebuild() {
     regen('bass');
   }
 }
-/* PADS MOVE (46j-lfo.js padMoveDeal): side A = what a deal on this held sound gives now (x.what: both, or only the breathing, or only the pump),
-   side B = the pad as it stood. Through the dealer's own function, then the half that is not judged is taken off again */
+/* PADS MOVE (46j-lfo.js padMoveDeal): side A = what a deal on this held sound gives now (the late tremolo), side B = the pad as it was.
+   Through the dealer's own function; a level the LFO was riding goes back to rest when it leaves */
 function tnPadMove(x, v) {
   PADMOVE_OFF = !v;
   padMoveDeal();
-  if (v && x.what === 'breathe' && S.kn.keys && S.kn.keys.pump === PADMOVE.pump) {
-    const { pump, ...rest } = S.kn.keys;
-    S.kn.keys = rest;
-  }
-  if (v && x.what === 'pump' && S.lfo.keys && S.lfo.keys.auto) delete S.lfo.keys;
   PADMOVE_OFF = false;
   try {
     if (ctx && !(S.lfo.keys && S.lfo.keys.on)) {
       delete LFO_NOW.keys;
       lfoRest('keys', ctx.currentTime);
-      if (LFO_LIVE.keys && M.lpf && M.lpf.keys) {
-        delete LFO_LIVE.keys;
-        M.lpf.keys.frequency.cancelScheduledValues(ctx.currentTime);
-        setLPF('keys');
-      }
     }
   } catch (e) {
     quiet(e);

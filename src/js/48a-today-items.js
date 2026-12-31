@@ -3564,21 +3564,20 @@ TODAY.push(
     grv
   }))
 );
-/* PADS MOVE (2026-12-31, 46j-lfo.js padMoveDeal): a held chord sound breathes (its LFO, two bars), and pumps under the kick in ITALO and HOUSE.
-   Playback A/B on frozen grooves whose chords hold a pad; the notes stay. No free fresh LIVE groove holds a pad, so the breathing alone is judged in HOUSE */
+/* PADS MOVE (2026-12-31, 46j-lfo.js padMoveDeal): a held chord sound trembles once a chord has rung for a moment (LATE TREMOLO, dealt).
+   Playback A/B on frozen grooves whose chords hold a pad; the notes stay. No free fresh LIVE groove holds a pad */
 TODAY.push(
-  ...[['f105', 'french', 'HOUSE', 'both', 'CHOIR PAD'], ['f119', 'italo', 'ITALO', 'both', 'STRING MACHINE'], ['f126', 'french', 'HOUSE', 'breathe', 'STRING MACHINE'], ['f95', 'italo', 'ITALO', 'pump', 'STRING MACHINE']].map(([grv, w, nm, what, snd]) => ({
-    id: 'padmove-' + what + '-' + grv + '-' + w,
+  ...[['f105', 'french', 'HOUSE', 'CHOIR PAD'], ['f119', 'italo', 'ITALO', 'STRING MACHINE'], ['f126', 'french', 'HOUSE', 'STRING MACHINE']].map(([grv, w, nm, snd]) => ({
+    id: 'padmove-' + grv + '-' + w,
     g: 'PADS MOVE',
-    t: 'PADS MOVE · ' + nm + ': ' + { both: 'BREATHES AND PUMPS', breathe: 'BREATHES', pump: 'PUMPS' }[what],
-    q: 'A fresh ' + nm + ' groove, all parts, the chords on ' + snd + '. On one side the pad ' + { both: 'slowly opens and closes and ducks under every kick', breathe: 'slowly opens and closes over two bars', pump: 'ducks under every kick' }[what] + '. On the other it stands still (as before). Which pad would you rather hear?',
+    t: 'PADS MOVE · ' + nm + ': A PAD THAT TREMBLES',
+    q: 'A fresh ' + nm + ' groove, all parts, the chords on ' + snd + '. On one side a chord that is held starts to tremble after a moment. On the other it rings as it was. Which pad would you rather hear?',
     kind: 'padmove',
-    what,
     sides: [true, false],
     grv
   }))
 );
-const TODAY_NOW = ['padmove-both-f105-french', 'padmove-both-f119-italo', 'padmove-breathe-f126-french', 'padmove-pump-f95-italo', 'kshape-f109-live', 'kshape-f161-italo', 'kshape-f168-french', 'hkmove-fatsoft', 'hkmove-supersaw', 'hkmove-hornens', 'anckey-f139-live', 'anckey-f123-french'];
+const TODAY_NOW = ['padmove-f105-french', 'padmove-f119-italo', 'padmove-f126-french', 'kshape-f109-live', 'kshape-f161-italo', 'kshape-f168-french', 'hkmove-fatsoft', 'hkmove-supersaw', 'hkmove-hornens', 'anckey-f139-live', 'anckey-f123-french'];
 /* the twelve hook-sound items Wim rated on 2026-12-18 are decided (THICK_WON, 45-sounds.js): retired, ratings kept */
 const TODAY_DECIDED = ['hook-thick-fatsoft', 'hook-thick-fmgrowl', 'hook-thick-fmwah', 'hook-thick-fmsax', 'hook-up-lofisq', 'hook-up-steelpan', 'hook-up-dxstrings', 'hook-up-dxfullstr', 'hook-up-silkpoly', 'hook-up-odyssey', 'hook-up-obbrass', 'hook-up-hornens',
   /* main publish (2026-12-19): Wim's strong blind wins, shipped as defaults with their old paths deleted (MIXC_OLD,

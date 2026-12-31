@@ -102,8 +102,8 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `47j-ready.js` | 9 | CARDS READY BEFORE YOU ASK (roadmap phase 4, 2026-12-24): NEW CARDS on the chords, bass, guitar and hook took 0.1-0.3 s here and 0.5-1.2 s on a slow phone, the first PLAY 0.6 and 1.7 s: nearly all of it is the judge (47g / 47i), which plays 8 to 12 … |
 | `48-review.js` | 19 | Shared preview infrastructure, kept after the 2026-12-15 dev cleanup removed the REVIEW sheet (Wim: TODAY is the one listening review now). |
 | `48-rolledit.js` | 48 | RE-ROLL, CHORD SLOTS AND HOOKS OF YOUR OWN: The piano roll does not edit notes itself (that never worked reliably on a phone): since v1.303 a tap on it opens MINE › WRITE on that bar; ANOTHER and HUM IT also change notes. |
-| `48a-today-items.js` | 191 | TODAY ITEMS (split from 48b-tonight.js in the v1.821 data split): the listening-test queue, pure config. The sheet and the A/B machinery stay in 48b-tonight.js. |
-| `48b-tonight.js` | 78 | TODAY (dev): every listening test in one sheet: Wim, 2026-12-13: "tonight 2 was already tonight 3. |
+| `48a-today-items.js` | 190 | TODAY ITEMS (split from 48b-tonight.js in the v1.821 data split): the listening-test queue, pure config. The sheet and the A/B machinery stay in 48b-tonight.js. |
+| `48b-tonight.js` | 77 | TODAY (dev): every listening test in one sheet: Wim, 2026-12-13: "tonight 2 was already tonight 3. |
 | `48c-groove-rating.js` | 9 | RATE GROOVES (dev): a random groove, your verdict, NEXT: Re-added 2026-12-16 on Wim's word (the REVIEW sheet was deleted in the 2026-12-15 dev cleanup; its preview machinery — revDeal / revTake / revStart / revFadeStop / the rev* store — survived in … |
 | `48d-today-grooves.js` | 295 | TODAY GROOVES (2026-12-17): saved grooves an item can replay instead of dealing (x.grv). |
 | `48e-fresh-grooves*.js` | 437 | FRESH GROOVES (Wim, 2026-12-18: "I do want new grooves for the tests. I really cant hear them anymore"). |

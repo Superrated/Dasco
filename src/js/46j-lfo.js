@@ -376,19 +376,18 @@ function evoMigrate() {
     }
   }
 }
-/* PADS MOVE (Wim, 2026-12-31, after the release test's groove 1: "Now i want some more movement in the pads"; picked "1. 3. Pump only in italo
-   and house"). A held chord sound (SUSTAIN: the pads, string machines, choirs) stood still while it rang. When a chords card is dealt on one:
-   1. it BREATHES: this LFO, on, the filter, smooth, one turn in two bars. It is the user's own LFO from then on (shown ON on the MIX page, theirs to
-      change or switch off); a part with its LFO on is left alone by the band's 8-bar filter move (50s-band-moves.js), as always;
-   3. in ITALO and HOUSE it PUMPS: the chords' own PUMP knob (40-audio.js PUMP_OWN, the duck under every kick) goes from 0.15 to PADMOVE.pump.
-   Nothing new in the engine: one filter ramp a 16th and a knob that was there. A card on a sound that does not hold takes both away again, unless
-   the user set them (an LFO the user touched loses its auto mark in lfoSet; a PUMP knob off the dealt value is the user's).
-   PADMOVE_OFF = pads stand still, as before (TODAY padmove-*). */
+/* PADS MOVE (Wim, 2026-12-31, after the release test's groove 1: "Now i want some more movement in the pads"). A held chord sound (SUSTAIN: the
+   pads, string machines, choirs) rang without changing. When a chords card is dealt on one, the chords' LFO goes on as LATE TREMOLO, at a
+   gentle amount: a chord held a beat or longer stays still for a moment, then starts to tremble. It is the user's own LFO from then on (shown
+   as LATE TREMOLO on the MIX page, theirs to change or switch off). Nothing new in the engine: the move was there, it is only dealt.
+   How it came to this (all on 2026-12-31, his ear on a blind HOUSE pair): first a slow breathing of the filter plus a deeper PUMP in ITALO and
+   HOUSE ("1. 3. Pump only in italo and house"); he heard "Both pads move": the side called still already ducks under every kick (the pack's
+   pump), so a deeper duck was more of the same, and the breathing took the chords out of the band's own 8-bar filter move (50s-band-moves.js).
+   He chose: no extra pump, the tremble instead ("1. 2."). The tremolo rides the level, so the filter move keeps playing under it.
+   A card on a sound that does not hold takes the dealt LFO away again, unless the user touched it (lfoSet drops the auto mark).
+   PADMOVE_OFF = no dealt tremolo, as before (TODAY padmove-*). */
 let PADMOVE_OFF = false;
-/* mv: read as a ready-made move (lfoHz: it closes from the top of the sound, never above the knob). A plain LFO swings around the FILTER knob, and a
-   dealt pad's knob stands far above what a pad sounds: measured on CHOIR PAD, that breathing moved nothing. 'breathe' has no line in LFO_MOVES on
-   purpose: the sheet shows it as ON, "your own setting", with its shape, speed and amount, and the list of ten moves stays as it is */
-const PADMOVE = { lfo: { tgt: 'filt', shape: 'sine', rate: 32, depth: 1.2, mv: 'breathe' }, pump: 0.44, worlds: ['italo', 'french'] };
+const PADMOVE = { lfo: { tgt: 'late', shape: 'sine', rate: 4 / 3, depth: 1, mv: 'late' } };
 function padMoveDeal() {
   const sus = !PADMOVE_OFF && SUSTAIN.has(keysKind());
   S.lfo = S.lfo || {};
@@ -396,14 +395,6 @@ function padMoveDeal() {
   if (sus) {
     if (!L || !L.on || L.auto) S.lfo.keys = { on: 1, ...PADMOVE.lfo, auto: 1 };
   } else if (L && L.auto) delete S.lfo.keys;
-  S.kn = S.kn || {};
-  const K = S.kn.keys || {};
-  if (sus && PADMOVE.worlds.includes(S.world)) {
-    if (K.pump == null || K.pump === PADMOVE.pump) S.kn.keys = { ...K, pump: PADMOVE.pump };
-  } else if (K.pump === PADMOVE.pump) {
-    const { pump, ...rest } = K;
-    S.kn.keys = rest;
-  }
 }
 const lfoName = p => {
   const L = lfoOf(p);

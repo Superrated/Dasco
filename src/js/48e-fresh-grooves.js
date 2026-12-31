@@ -62,5 +62,5 @@ const TODAY_FRESH_USED = ['f177', 'f178', 'f179', 'f180', 'f181' /* DARK HOUSE S
   'f123' /* THE HOME ANCHOR, HOUSE (2026-12-24) */,
   'f99', 'f129', 'f176' /* HOOK MOVE: hkmove-* (2026-12-30) */,
   'f109', 'f161', 'f168' /* A HELD CHORD KEEPS ITS SHAPE: kshape-* (2026-12-31) */,
-  'f105', 'f119', 'f126', 'f95' /* PADS MOVE: padmove-* (2026-12-31) */
+  'f105', 'f119', 'f126' /* PADS MOVE: padmove-* (2026-12-31) */
 ];
