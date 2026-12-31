@@ -137,6 +137,7 @@ const TN_SIDE = {
   darksnd: (v, x) => (SOUNDS[x.part].find(s => s[0] === v) || [0, v])[1] /* DARK HOUSE SOUNDS */,
   hooksnd: v => (HOOK2[v] && HOOK2[v].n) || v,
   hkmove: v => (v ? 'IT MOVES' : 'STANDS STILL'),
+  padmove: (v, x) => (v ? { both: 'BREATHES AND PUMPS', breathe: 'BREATHES', pump: 'PUMPS' }[x.what] : 'STANDS STILL') /* PADS MOVE (46j-lfo.js) */,
   thick: (v, x) => (v ? x.newName || 'THICKER' : 'AS SHIPPED'),
   bigmic: v => (v ? 'BIG MIC' : 'PHONE MIC'),
   voxfloor: v => (v ? 'PHRASE BY PHRASE' : 'NOTE BY NOTE'),
@@ -197,6 +198,7 @@ function tnResetAB() {
   if (typeof gdApply === 'function') gdApply(); /* GUITAR DOWN (43b-touch.js): the guitar less bright; beta, waits for Wim's ear (gdown-*) */
   SEAMRUB_OFF = false; /* THE LONG RUB (00-core.js); waits for Wim's ear (seamrub-*) */
   KSHAPE_OFF = false; /* A HELD CHORD KEEPS ITS SHAPE (00-core.js keysShape); waits for Wim's ear (kshape-*) */
+  PADMOVE_OFF = false; /* PADS MOVE (46j-lfo.js): dealt on; the old way = padmove-* side B */
   ANCKEY_OFF = ANCKEY_ALL = false; /* THE HOME ANCHOR (00-core.js); waits for Wim's ear (anckey-*) */
   WALKORD_OLD = false; /* chords before bass: Wim's decision, no listening item (the order of the steps) */
   RIDES_OLD = false; /* STAYS / RIDES (00-core.js): the hook's two ways over the chords; beta, waits for Wim's ear (stays-*) */
@@ -437,6 +439,31 @@ function tnBassRebuild() {
     regen('bass');
   }
 }
+/* PADS MOVE (46j-lfo.js padMoveDeal): side A = what a deal on this held sound gives now (x.what: both, or only the breathing, or only the pump),
+   side B = the pad as it stood. Through the dealer's own function, then the half that is not judged is taken off again */
+function tnPadMove(x, v) {
+  PADMOVE_OFF = !v;
+  padMoveDeal();
+  if (v && x.what === 'breathe' && S.kn.keys && S.kn.keys.pump === PADMOVE.pump) {
+    const { pump, ...rest } = S.kn.keys;
+    S.kn.keys = rest;
+  }
+  if (v && x.what === 'pump' && S.lfo.keys && S.lfo.keys.auto) delete S.lfo.keys;
+  PADMOVE_OFF = false;
+  try {
+    if (ctx && !(S.lfo.keys && S.lfo.keys.on)) {
+      delete LFO_NOW.keys;
+      lfoRest('keys', ctx.currentTime);
+      if (LFO_LIVE.keys && M.lpf && M.lpf.keys) {
+        delete LFO_LIVE.keys;
+        M.lpf.keys.frequency.cancelScheduledValues(ctx.currentTime);
+        setLPF('keys');
+      }
+    }
+  } catch (e) {
+    quiet(e);
+  }
+}
 function tnSetup(x) {
   tnResetAB();
   /* HOOK REWRITE (v1.912): the dealer scores hooks by their notes, so the rewritten cards re-deal most seeded
@@ -532,7 +559,7 @@ function tnSetup(x) {
   /* SCALE DEAL stage 2: every seeded item from before deals its scale (dealKeys) and progression as it was built */
   SCALEW_OLD = MAJHOME_OFF = true;
   if (x.kind === 'darksnd') tnResetAB(); /* DARK HOUSE: judged on the band as it ships */
-  if (x.kind === 'kshape') tnResetAB(); /* A HELD CHORD KEEPS ITS SHAPE: judged on the band as it ships */
+  if (x.kind === 'kshape' || x.kind === 'padmove') tnResetAB(); /* A HELD CHORD KEEPS ITS SHAPE, PADS MOVE: judged on the band as it ships */
   if (x.kind === 'progdim' || x.kind === 'scalew' || x.kind === 'majhome') tnResetAB(); /* SCALE DEAL: judged on the band as it ships */
   if (x.kind === 'hookgen') {
     tnResetAB();
@@ -629,11 +656,11 @@ function tnSetup(x) {
   keysLvSet(x.kind === 'keyslv' ? !!x.sides[TN && TN.side ? TN.side : 0] : true); /* KEYS LOUDER: every other item plays the keys as shipped (+4 dB) */
   if (x.kind === 'touch') touchSide(x, !!x.sides[TN && TN.side ? TN.side : 0]);
   /* STAYS / RIDES: set before the groove loads; every older item plays its hook as it was built and rated (RIDES_OLD) */
-  RIDES_OLD = x.kind === 'stays' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'anckey' && x.kind !== 'seamrub' && x.kind !== 'kshape';
+  RIDES_OLD = x.kind === 'stays' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'anckey' && x.kind !== 'seamrub' && x.kind !== 'kshape' && x.kind !== 'padmove';
   ANCKEY_ALL = x.kind === 'anckey';
-  SEAMRUB_OFF = x.kind === 'seamrub' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'anckey' && x.kind !== 'kshape';
-  KSHAPE_OFF = x.kind === 'kshape' ? !x.sides[TN && TN.side ? TN.side : 0] : true; /* every older item plays its chords as they were built and rated */
-  ANCKEY_OFF = x.kind === 'anckey' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'kshape'; /* THE HOME ANCHOR: every older item on slot 1, as it was rated */
+  SEAMRUB_OFF = x.kind === 'seamrub' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'anckey' && x.kind !== 'kshape' && x.kind !== 'padmove';
+  KSHAPE_OFF = x.kind === 'kshape' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'padmove'; /* every older item plays its chords as they were built and rated */
+  ANCKEY_OFF = x.kind === 'anckey' ? !x.sides[TN && TN.side ? TN.side : 0] : x.kind !== 'kshape' && x.kind !== 'padmove'; /* THE HOME ANCHOR: every older item on slot 1, as it was rated */
   HOOKAIR_OLD = x.kind !== 'hookair'; /* every older item plays CALL & ANSWER as it was built; the hookair items set theirs after the groove */
   if (x.kind === 'tune') {
     /* TUNING TEST: playback-time A/B — drift() reads TUNE_TIGHT per note, and the flag rides miCfg into the worklet */
@@ -814,6 +841,7 @@ function tnSetup(x) {
     HKMOVE_OFF = !x.sides[TN && TN.side ? TN.side : 0];
     hkMoveSync();
   }
+  if (x.kind === 'padmove') tnPadMove(x, !!x.sides[TN && TN.side ? TN.side : 0]); /* PADS MOVE: the frozen groove gets or loses the dealt movement */
   if (x.kind === 'thick') {
     THICK_ON = !!x.sides[TN && TN.side ? TN.side : 0];
     thickSync();
@@ -945,6 +973,8 @@ function tnApply(x, side) {
   } else if (x.kind === 'hkmove') {
     HKMOVE_OFF = !v; /* live: the engine gets the patches again */
     hkMoveSync();
+  } else if (x.kind === 'padmove') {
+    tnPadMove(x, !!v); /* live: the LFO and the PUMP knob are read while it plays */
   } else if (x.kind === 'thick') {
     THICK_ON = !!v;
     thickSync();

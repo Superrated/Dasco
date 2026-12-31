@@ -376,6 +376,35 @@ function evoMigrate() {
     }
   }
 }
+/* PADS MOVE (Wim, 2026-12-31, after the release test's groove 1: "Now i want some more movement in the pads"; picked "1. 3. Pump only in italo
+   and house"). A held chord sound (SUSTAIN: the pads, string machines, choirs) stood still while it rang. When a chords card is dealt on one:
+   1. it BREATHES: this LFO, on, the filter, smooth, one turn in two bars. It is the user's own LFO from then on (shown ON on the MIX page, theirs to
+      change or switch off); a part with its LFO on is left alone by the band's 8-bar filter move (50s-band-moves.js), as always;
+   3. in ITALO and HOUSE it PUMPS: the chords' own PUMP knob (40-audio.js PUMP_OWN, the duck under every kick) goes from 0.15 to PADMOVE.pump.
+   Nothing new in the engine: one filter ramp a 16th and a knob that was there. A card on a sound that does not hold takes both away again, unless
+   the user set them (an LFO the user touched loses its auto mark in lfoSet; a PUMP knob off the dealt value is the user's).
+   PADMOVE_OFF = pads stand still, as before (TODAY padmove-*). */
+let PADMOVE_OFF = false;
+/* mv: read as a ready-made move (lfoHz: it closes from the top of the sound, never above the knob). A plain LFO swings around the FILTER knob, and a
+   dealt pad's knob stands far above what a pad sounds: measured on CHOIR PAD, that breathing moved nothing. 'breathe' has no line in LFO_MOVES on
+   purpose: the sheet shows it as ON, "your own setting", with its shape, speed and amount, and the list of ten moves stays as it is */
+const PADMOVE = { lfo: { tgt: 'filt', shape: 'sine', rate: 32, depth: 1.2, mv: 'breathe' }, pump: 0.44, worlds: ['italo', 'french'] };
+function padMoveDeal() {
+  const sus = !PADMOVE_OFF && SUSTAIN.has(keysKind());
+  S.lfo = S.lfo || {};
+  const L = S.lfo.keys;
+  if (sus) {
+    if (!L || !L.on || L.auto) S.lfo.keys = { on: 1, ...PADMOVE.lfo, auto: 1 };
+  } else if (L && L.auto) delete S.lfo.keys;
+  S.kn = S.kn || {};
+  const K = S.kn.keys || {};
+  if (sus && PADMOVE.worlds.includes(S.world)) {
+    if (K.pump == null || K.pump === PADMOVE.pump) S.kn.keys = { ...K, pump: PADMOVE.pump };
+  } else if (K.pump === PADMOVE.pump) {
+    const { pump, ...rest } = K;
+    S.kn.keys = rest;
+  }
+}
 const lfoName = p => {
   const L = lfoOf(p);
   return !L ? 'OFF' : LFO_MOVES[L.mv] ? LFO_MOVES[L.mv][0] : 'ON';
@@ -383,6 +412,7 @@ const lfoName = p => {
 function lfoSet(p, patch) {
   S.lfo = S.lfo || {};
   S.lfo[p] = { on: 0, shape: 'sine', rate: 16, depth: 0.9, ...(S.lfo[p] || {}), ...patch };
+  delete S.lfo[p].auto; /* PADS MOVE: touched by the user, so theirs from here */
   if (ctx && LFO_NOW[p] && (!S.lfo[p].on || lfoTgt(S.lfo[p]) !== LFO_NOW[p].tgt)) {
     delete LFO_NOW[p];
     lfoRest(p, ctx.currentTime);

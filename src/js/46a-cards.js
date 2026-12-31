@@ -1455,6 +1455,7 @@ function applyCard(c) {
     feelHandBack(); /* v1.751 and the pocket is his again: FEEL values cleared */
   }
   setSnd(c.p, c.snd);
+  if (c.p === 'keys') padMoveDeal(); /* PADS MOVE (46j-lfo.js): a held chord sound breathes, and pumps in ITALO and HOUSE */
   regen(c.p);
   /* strings made from the hook are made again from the new hook */
   if (c.p === 'lead' && S.players.hstr && S.players.hstr.spec && S.players.hstr.spec.fromHook && !S.players.hstr.kept) regen('hstr');

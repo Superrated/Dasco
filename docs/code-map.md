@@ -70,7 +70,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | File | KB | What it holds |
 | --- | --- | --- |
 | `46-cards-data.js` | 25 | CARD TABLES (split from 46a-cards.js in the v1.821 data split): the dealer's tag and world tables. Pure data — the dealing logic stays in 46a-cards.js. |
-| `46a-cards.js` | 82 | Groove Walk: Sgt. Groove guides you through the hook, one part at a time: Steps in WALK order. Each step deals 4 cards (a pattern + a sound preset); a tapped card swaps in on the next bar. |
+| `46a-cards.js` | 83 | Groove Walk: Sgt. Groove guides you through the hook, one part at a time: Steps in WALK order. Each step deals 4 cards (a pattern + a sound preset); a tapped card swaps in on the next bar. |
 | `46b-sgt-groove.js` | 11 | SGT. GROOVE: his lines (SGT), his bubble (sgtSay) and his tips. |
 | `46c-walk-screen.js` | 69 | THE BUILD SCREEN: draws each step with its cards (buildWalk, goStep, refreshWalk), the KEY step, and the sheets for sounds, strums and rhythms. |
 | `46d-tweak.js` | 105 | TWEAK THIS: 8 knobs per part, 4 for the pattern and 4 for the sound |
@@ -80,7 +80,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `46h-sample-screen.js` | 21 | SAMPLE IT, tidied: two views (GET A SAMPLE / PLAY WITH IT), options only for the chosen source, tabs for SOUND / GROOVE / TOOLS |
 | `46i-hints.js` | 22 | SGT. GROOVE'S HINTS: Now and then Sgt. |
 | `46j-hook.js` | 14 | THE HUMAN HOOK: 1 THE BAND WALKS IN: the first PLAY after opening the app brings the band in one part at a time, 2 bars each: drums and perc, bass, chords and guitar, hook and strings. |
-| `46j-lfo.js` | 23 | FILTER LFO (Wim, 2026-12-19: "add 1 automation lfo like lane with a visualisation on top of the midi roll. |
+| `46j-lfo.js` | 25 | FILTER LFO (Wim, 2026-12-19: "add 1 automation lfo like lane with a visualisation on top of the midi roll. |
 | `46k-style-step.js` | 9 | THE STYLE STEP'S CONTROLS (Wim, 2026-12-23: "rate this layer" -> hear it, keep it, one block, faster tempo): - GUIDE CHORDS: the step used to play drums only, so MINOR and MAJOR sounded the same. |
 | `46l-night.js` | 29 | DARK HOUSE (Wim, 2026-12-23, chat listening tests 1-15, docs/listening/chat-2026-12-23-space.txt): the HOUSE world has a second, late and hypnotic character next to the filtered loops. |
 | `46m-night-sounds.js` | 15 | MORE DARK HOUSE SOUNDS (Wim, 2026-12-23: "I like the dark side. Make some more sounds and packs for it"). |
@@ -102,8 +102,8 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `47j-ready.js` | 9 | CARDS READY BEFORE YOU ASK (roadmap phase 4, 2026-12-24): NEW CARDS on the chords, bass, guitar and hook took 0.1-0.3 s here and 0.5-1.2 s on a slow phone, the first PLAY 0.6 and 1.7 s: nearly all of it is the judge (47g / 47i), which plays 8 to 12 … |
 | `48-review.js` | 19 | Shared preview infrastructure, kept after the 2026-12-15 dev cleanup removed the REVIEW sheet (Wim: TODAY is the one listening review now). |
 | `48-rolledit.js` | 48 | RE-ROLL, CHORD SLOTS AND HOOKS OF YOUR OWN: The piano roll does not edit notes itself (that never worked reliably on a phone): since v1.303 a tap on it opens MINE › WRITE on that bar; ANOTHER and HUM IT also change notes. |
-| `48a-today-items.js` | 190 | TODAY ITEMS (split from 48b-tonight.js in the v1.821 data split): the listening-test queue, pure config. The sheet and the A/B machinery stay in 48b-tonight.js. |
-| `48b-tonight.js` | 76 | TODAY (dev): every listening test in one sheet: Wim, 2026-12-13: "tonight 2 was already tonight 3. |
+| `48a-today-items.js` | 191 | TODAY ITEMS (split from 48b-tonight.js in the v1.821 data split): the listening-test queue, pure config. The sheet and the A/B machinery stay in 48b-tonight.js. |
+| `48b-tonight.js` | 78 | TODAY (dev): every listening test in one sheet: Wim, 2026-12-13: "tonight 2 was already tonight 3. |
 | `48c-groove-rating.js` | 9 | RATE GROOVES (dev): a random groove, your verdict, NEXT: Re-added 2026-12-16 on Wim's word (the REVIEW sheet was deleted in the 2026-12-15 dev cleanup; its preview machinery — revDeal / revTake / revStart / revFadeStop / the rev* store — survived in … |
 | `48d-today-grooves.js` | 295 | TODAY GROOVES (2026-12-17): saved grooves an item can replay instead of dealing (x.grv). |
 | `48e-fresh-grooves*.js` | 437 | FRESH GROOVES (Wim, 2026-12-18: "I do want new grooves for the tests. I really cant hear them anymore"). |
