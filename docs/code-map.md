@@ -26,7 +26,7 @@ Files in `src/js/` are joined in name order, so the number is the load order.
 | `21d-hook-gram-live.js` | 22 | GRAMMAR HOOKS IN THE APP (2026-12-21, Wim: "Do both. |
 | `22-pattern-libraries.js` | 32 | PATTERN LIBRARIES (cards-out-of-code, phase 2: the patterns are data): The pattern tables of this file — PERC_T / PERC_VAR / PERC_MAIN / PERC_G / PERC_FIT, BASS_LIB, GTR_LIB / GTR_LINES, KEYS_LIB / KEYS_HELD / KEYS_NEW — live in data/patterns.json now and … |
 | `23-string-moves.js` | 4 | STRING MOVES (cards-out-of-code, phase 3: the strings are data): The strings tables of this file — STR_CONV, STR_WRITTEN, STR_OST and the baked bars 3-4 (STR_TAIL) — live in data/strings.json now and land here through loadStrings(), which 05-data.js calls … |
-| `24-generators.js` | 115 | THE GENERATORS: GEN.<part>(seed, density, rng) writes a part's pattern from its card; also parseBass, the arp, pitch helpers and shaping. |
+| `24-generators.js` | 116 | THE GENERATORS: GEN.<part>(seed, density, rng) writes a part's pattern from its card; also parseBass, the arp, pitch helpers and shaping. |
 | `24a-drum-ways.js` | 6 | DRUM WAYS: the same beat, played the ways the records play it: Counted 2026-12-23 on 223 disco records (Dascopriv, channel 10; a pattern counts for a record when at least 15 % of its bars play it): hats closed on the 8ths 78 records, all 16ths 29, the … |
 | `24b-talk.js` | 38 | THE TALK MAP (2026-12-18, the ANSWER step, stage 1; lane file docs/handoffs/answer-step.md): One rule for the hook and whoever responds to it: THE NEWEST LEAD HAS THE FLOOR, everyone before it moves into its gaps or holds. |
 

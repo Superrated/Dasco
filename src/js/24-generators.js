@@ -207,6 +207,7 @@ const GEN = {
     const st = bassStyle(),
       lib = BASS_LIB[st] || BASS_LIB.chic,
       sp = spec('bass');
+    if (sp && sp.own && sp.ownEmpty) return new Array(64).fill(null); /* your own line with every bar cleared: silence (56-mine.js mineSpec) */
     const line =
       sp && sp.own ? sp.own : sp && sp.line != null ? lib[sp.line % lib.length] : lib[bassLinePick(st, r)];
     /* v1.754 bass batch: italo and bounce lines deal at 10.5-16 notes a bar against record worlds of about 8.7 (italo)

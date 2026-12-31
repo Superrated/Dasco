@@ -1701,6 +1701,11 @@ function mineSpec(p, O) {
     const sp = { ...(P.spec || {}), style: bassStyle(), own: W.line(O), ownN: O.n };
     if (O.auto) sp.ownAuto = 1; /* v1.846 AUTO ⚓ */
     else delete sp.ownAuto;
+    /* A CLEARED BASS IS SILENT (Wim, 2026-12-31: "Yes"). A line without notes is written as one root note ("0 0 1", so that an empty text never falls
+       back to a dealt line), and that note came round every two bars with a note of the band walking into it: CLEAR ALL said "All bars cleared" and
+       three notes played that the writer did not show. The mark makes the generator (24-generators.js) play nothing until a note is typed. */
+    if (!(O.ev || []).length) sp.ownEmpty = 1;
+    else delete sp.ownEmpty;
     return sp;
   }
   if (W.tpl) return { ownT: W.tpl(O), ownN: O.n };

@@ -15,9 +15,13 @@ console error, nothing taller or wider than the screen, every sheet closed.
 - [x] v2.208 (Wim: "1. Yes") UNDO COVERS THE LENGTH BUTTON. A tap on 4 BARS / 2 BARS / 1 BAR leaves a step on the writer's undo stack (the notes, the
   length, the bars held aside: `kpBarsSnap`, `kpUndone`, 56b-keypad.js); UNDO gives it back, REDO goes forward again, in all six writers; the old grid reads
   such a step too. Checked in Chrome on the six: tap, UNDO, REDO, UNDO, and an edit plus a tap undone in two steps. Test `undo_covers_the_length_button`.
-- [ ] BASS, TOOLS > CLEAR ALL says "All bars cleared" and the bass still plays three notes the writer does not show. Why: an empty line is stored as one
-  root note (`own: "0 0 1"`, W.line of nothing), a pattern of one note on the one that comes round every two bars, and the band adds a note that walks into
-  it on the last 16th. Suggested to Wim: a cleared bass is silent until a note is typed. His call ("Hmm wgat do you suggest").
+- [x] v2.209 (Wim: "Yes") A CLEARED BASS IS SILENT. An empty line is stored as one root note (`own: "0 0 1"`, so an empty text never falls back to a dealt
+  line); that note came round every two bars and the band walked into it, so CLEAR ALL left three notes playing. `mineSpec` marks an own line without notes
+  (`ownEmpty`), the generator plays nothing for it. Chrome, the six writers: CLEAR ALL leaves 0 notes playing in bass, hook, answer, chords and guitar (the
+  drums keep their count: the walk counts steps there), two bars play without an error, a typed note plays, UNDO twice gives the music back.
+  Test `a_cleared_bass_is_silent`.
+- [ ] Seen on the way, not changed: a bass line of your own with notes only in bars 1 and 2 comes round after two bars (`parseBass` makes a 32-step pattern
+  when no note starts in bars 3 and 4), while the length button says 4 BARS, every bar its own. The picture does show the repeat, dimmed. Wim's call.
 - [x] v2.208 (Wim: "Hmm ok") BASS / HOOK / ANSWER, TOOLS > FILL and FLIP (and MIRROR) with nothing to do say so and leave no empty step for UNDO: "The second
   half of this bar is full already.", "Every note in this bar is the same: nothing to flip.", "This bar reads the same backwards." (ANSWER on bar 1 already
   said why; the walk had pressed the ANSWER layer tab.)
