@@ -12,12 +12,15 @@ console error, nothing taller or wider than the screen, every sheet closed.
   still count (`mineEvKeyOld`). Tests `a_copy_typed_and_undone_is_untouched` (harness), the walk: 42 "UNDO does not give it back" -> 3 (the BARS button, below).
 - [x] v2.207 THE READOUT SAID "STEP 14.299999999999999" with the cursor on a note that starts between two steps (seen in the answer writer on a dealt cosmic
   groove), and the arrows then walked on between the steps. `kpSay` names the step the note sits in; `‹ ›` go to the next whole step.
-- [ ] UNDO does not take back a tap on the length button (4 BARS -> 2 BARS). The notes are not lost (three taps bring 4 BARS and every bar back), but UNDO then
-  undoes something older, or nothing. Wim's call: should UNDO cover it?
-- [ ] BASS, TOOLS > CLEAR ALL says "All bars cleared" and the bass still plays three notes the writer does not show (release groove 1: G on the one of bar 1,
-  C on the one of bar 3, an F sharp on the last 16th). Something the band adds to a bass that is empty. Wim's call: silence, or say so.
-- [ ] BASS, TOOLS > FILL, FLIP and ANSWER on bar 1 of a one-note line change nothing and say nothing (SAME does say why). Look at each: a real no-op wants a line.
-- [ ] The first message in a writer ("This is your copy. The card stays as it was.") sits for about two seconds on the picture's lower edge; with TOOLS opened
-  straight away it lies over PASTE BAR. Small.
+- [x] v2.208 (Wim: "1. Yes") UNDO COVERS THE LENGTH BUTTON. A tap on 4 BARS / 2 BARS / 1 BAR leaves a step on the writer's undo stack (the notes, the
+  length, the bars held aside: `kpBarsSnap`, `kpUndone`, 56b-keypad.js); UNDO gives it back, REDO goes forward again, in all six writers; the old grid reads
+  such a step too. Checked in Chrome on the six: tap, UNDO, REDO, UNDO, and an edit plus a tap undone in two steps. Test `undo_covers_the_length_button`.
+- [ ] BASS, TOOLS > CLEAR ALL says "All bars cleared" and the bass still plays three notes the writer does not show. Why: an empty line is stored as one
+  root note (`own: "0 0 1"`, W.line of nothing), a pattern of one note on the one that comes round every two bars, and the band adds a note that walks into
+  it on the last 16th. Suggested to Wim: a cleared bass is silent until a note is typed. His call ("Hmm wgat do you suggest").
+- [x] v2.208 (Wim: "Hmm ok") BASS / HOOK / ANSWER, TOOLS > FILL and FLIP (and MIRROR) with nothing to do say so and leave no empty step for UNDO: "The second
+  half of this bar is full already.", "Every note in this bar is the same: nothing to flip.", "This bar reads the same backwards." (ANSWER on bar 1 already
+  said why; the walk had pressed the ANSWER layer tab.)
+- [x] v2.208 (Wim: "Fix") A message that is up when TOOLS opens, or that a tool says, sits on the TOOLS heading, not over a row of the tools (`toastSeat`).
 - [ ] Not walked: ● PLAY IN (recording), taps and drags in the picture, the sheets TOOLS opens (MOOD, BORROW, HUM IT, TAP IT IN, GHOSTS, FULL GRID), TOOLS in
   the chords, guitar, hook and answer writers, the arp designer and the scale-note hook grid, pattern B, and more than one edit in a row.

@@ -253,9 +253,31 @@ function kpTile(O) {
   if (O.ev) O.ev = tile(O.ev);
   if (O.rows) Object.keys(O.rows).forEach(k => (O.rows[k] = tile(O.rows[k])));
 }
+/* UNDO COVERS THE LENGTH BUTTON (Wim, 2026-12-31: "1. Yes"). A tap on 4 BARS / 2 BARS / 1 BAR changes what plays, and UNDO passed it by: it took
+   back the edit before it, or nothing. The tap now leaves a step on the same undo stack: the notes as they were, the length, and the bars the
+   writer was holding on to (KP_FULL). Such a step is an object with __bars; an ordinary step is the note list as before, so nothing else changes.
+   kpUndone reads either kind for UNDO and for REDO and hands back the step for the other stack. */
+const kpBarsSnap = (O, data) =>
+  JSON.stringify({ __bars: O.rep || 4, d: data, full: KP_FULL && KP_FULL.O === O ? { ev: KP_FULL.ev || null, rows: KP_FULL.rows || null } : null });
+function kpUndone(O, j, now) {
+  const x = JSON.parse(j);
+  if (x && !Array.isArray(x) && x.__bars) {
+    const back = kpBarsSnap(O, now);
+    if (x.__bars === 4) delete O.rep;
+    else O.rep = x.__bars;
+    KP_FULL = x.full ? { O, ev: x.full.ev, rows: x.full.rows } : null;
+    S.barLoop = null;
+    return [x.d, back];
+  }
+  return [x, JSON.stringify(now)];
+}
 function kpSetBars(p, O, K, W, n) {
   const old = O.rep || 4;
   if (n === old) return;
+  if (MINE_UNDO.o !== O) MINE_UNDO = { o: O, st: [] };
+  MINE_UNDO.st.push(kpBarsSnap(O, O.rows ? O.rows : O.ev));
+  if (MINE_UNDO.st.length > 40) MINE_UNDO.st.shift();
+  KP_REDO.st.length = 0;
   const cp = x => JSON.parse(JSON.stringify(x || null)),
     now = { ev: cp(O.ev), rows: cp(O.rows) },
     was = KP_FULL && KP_FULL.O === O ? KP_FULL : now,
@@ -544,6 +566,13 @@ function kpToolPage(p, K, secs, head) {
     });
     b2.append(row(btn('BACK TO THE KEYPAD', () => mineSheet(p, 'write'), 'gold')));
   });
+  /* a message that is still up moves off the tools */
+  try {
+    const t = $('#toast');
+    if (t && t.classList.contains('show')) toastSeat(t);
+  } catch (e) {
+    quiet(e);
+  }
 }
 /* A: snap, re, getBar, putBar, wipe (empties the pattern), get / set (what UNDO keeps), U and R (the two stacks) */
 const kpBack = p => mineSheet(p, 'write');
@@ -574,9 +603,10 @@ const kpAllBtns = (p, A) => [
   btn('REDO', () => {
     const j = A.R.pop();
     if (j == null) return toast('Nothing to redo.');
-    A.U.push(JSON.stringify(A.get()));
+    const [was, back] = kpUndone(A.O, j, A.get());
+    A.U.push(back);
     if (A.U.length > 40) A.U.shift();
-    A.set(JSON.parse(j));
+    A.set(was);
     A.re();
     kpBack(p);
   }),
@@ -1343,9 +1373,11 @@ function keypadWrite(b, p, O, W) {
     }),
     btn('FILL', () => {
       const cur = getBar(K.bar);
-      snap();
       const have = new Set(cur.map(x => x[0])),
         tones = bass ? [1, 5, 4, 5] : [0, 7, 4, 7];
+      /* a tool that has nothing to do says so, and leaves no empty step for UNDO (the writers' walk, 2026-12-31) */
+      if ([8, 10, 12, 14].every(s => have.has(s))) return toast('The second half of this bar is full already.');
+      snap();
       for (let s = 8; s < 16; s += 2)
         if (!have.has(s)) {
           const e = newNote(s, tones[(s / 2) % 4]);
@@ -1379,27 +1411,25 @@ function keypadWrite(b, p, O, W) {
     btn('MIRROR', () => {
       const cur = getBar(K.bar);
       if (!cur.length) return toast('This bar is empty.');
+      const out = cur.map(x => {
+        const c = x.slice();
+        c[0] = 16 - (x[0] + (x[2] || 1));
+        return c;
+      });
+      if (JSON.stringify(out.slice().sort((x, y) => x[0] - y[0])) === JSON.stringify(cur.slice().sort((x, y) => x[0] - y[0]))) return toast('This bar reads the same backwards.');
       snap();
-      putBar(
-        K.bar,
-        cur.map(x => {
-          const c = x.slice();
-          c[0] = 16 - (x[0] + (x[2] || 1));
-          return c;
-        })
-      );
+      putBar(K.bar, out);
       re();
       redraw();
     }),
     btn('FLIP', () => {
       const cur = getBar(K.bar);
       if (!cur.length) return toast('This bar is empty.');
+      const f = kOf(cur[0]),
+        out = cur.map(x => kPut(x.slice(), Math.max(0, Math.min(kMax, 2 * f - kOf(x)))));
+      if (JSON.stringify(out) === JSON.stringify(cur)) return toast('Every note in this bar is the same: nothing to flip.');
       snap();
-      const f = kOf(cur[0]);
-      putBar(
-        K.bar,
-        cur.map(x => kPut(x.slice(), Math.max(0, Math.min(kMax, 2 * f - kOf(x)))))
-      );
+      putBar(K.bar, out);
       re();
       redraw();
     }),
@@ -2008,8 +2038,10 @@ function keypadWrite(b, p, O, W) {
   const undoBtn = btn('↩ UNDO', () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
-      R.push(JSON.stringify(O.ev));
-      O.ev = JSON.parse(j);
+      const [was, fwd] = kpUndone(O, j, O.ev); /* a step of the length button gives the length back too */
+      R.push(fwd);
+      O.ev = was;
+      if (K.bar >= (O.rep || 4)) K.bar %= O.rep || 4;
       re();
       redraw();
     }),
@@ -2104,7 +2136,7 @@ function keypadWrite(b, p, O, W) {
         row(btn('BACK TO THE KEYPAD', () => mineSheet('lead', 'write'), 'gold'))
       );
     });
-  const A = { snap, re, getBar, putBar, U, R, get: () => O.ev, set: x => (O.ev = x), wipe: () => (O.ev = []) };
+  const A = { O, snap, re, getBar, putBar, U, R, get: () => O.ev, set: x => (O.ev = x), wipe: () => (O.ev = []) };
   const toolsSheet = () => {
     const [dice, mirror, flip, accent] = [...tools.children];
     kpToolPage(
@@ -2769,14 +2801,16 @@ function drumKeypadWrite(b, p, O, W) {
     redraw();
   });
   /* Phase 6: no foot row of its own: UNDO · TOOLS · KNOBS are on the bottom bar */
-  const A = { snap, re, getBar, putBar, U, R, get: () => O.rows, set: x => (O.rows = x), wipe: () => lanes.forEach(l => (O.rows[l] = [])) };
+  const A = { O, snap, re, getBar, putBar, U, R, get: () => O.rows, set: x => (O.rows = x), wipe: () => lanes.forEach(l => (O.rows[l] = [])) };
   MINE_BAR = {
     p,
     undo: () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
-      R.push(JSON.stringify(O.rows)); /* v1.866 (elevation): the state stepped away from becomes REDO's */
-      O.rows = JSON.parse(j);
+      const [was, fwd] = kpUndone(O, j, O.rows); /* a step of the length button gives the length back too */
+      R.push(fwd); /* v1.866 (elevation): the state stepped away from becomes REDO's */
+      O.rows = was;
+      if (K.bar >= (O.rep || 4)) K.bar %= O.rep || 4;
       re();
       redraw();
     },
@@ -3083,14 +3117,16 @@ function strokeKeypadWrite(b, p, O, W) {
       }
       redraw();
     }));
-  const A = { snap, re, getBar, putBar, U, R, get: () => O.ev, set: x => (O.ev = x), wipe: () => (O.ev = []) };
+  const A = { O, snap, re, getBar, putBar, U, R, get: () => O.ev, set: x => (O.ev = x), wipe: () => (O.ev = []) };
   MINE_BAR = {
     p,
     undo: () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
-      R.push(JSON.stringify(O.ev));
-      O.ev = JSON.parse(j);
+      const [was, fwd] = kpUndone(O, j, O.ev); /* a step of the length button gives the length back too */
+      R.push(fwd);
+      O.ev = was;
+      if (K.bar >= (O.rep || 4)) K.bar %= O.rep || 4;
       re();
       redraw();
     },
@@ -3547,14 +3583,16 @@ function chordKeypadWrite(b, p, O, W) {
       advance();
     })
   );
-  const A = { snap, re, getBar, putBar, U, R, get: () => O.ev, set: x => (O.ev = x), wipe: () => (O.ev = []) };
+  const A = { O, snap, re, getBar, putBar, U, R, get: () => O.ev, set: x => (O.ev = x), wipe: () => (O.ev = []) };
   MINE_BAR = {
     p,
     undo: () => {
       const j = U.pop();
       if (j == null) return toast('Nothing to undo.');
-      R.push(JSON.stringify(O.ev));
-      O.ev = JSON.parse(j);
+      const [was, fwd] = kpUndone(O, j, O.ev); /* a step of the length button gives the length back too */
+      R.push(fwd);
+      O.ev = was;
+      if (K.bar >= (O.rep || 4)) K.bar %= O.rep || 4;
       re();
       redraw();
     },

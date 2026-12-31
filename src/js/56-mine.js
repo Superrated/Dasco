@@ -2920,7 +2920,8 @@ function mineWrite(b, p) {
         toast('Nothing to undo');
         return;
       }
-      const v = JSON.parse(u);
+      const v0 = JSON.parse(u),
+        v = v0 && v0.__bars ? kpUndone(O, u, rows ? O.rows : O.ev)[0] : v0; /* a step of the keypad's length button (56b-keypad.js) */
       if (rows) {
         O.rows = v;
         O.ev = O.rows[rw] || (O.rows[rw] = []);

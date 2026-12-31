@@ -36,6 +36,13 @@ function toastAct(m, label, fn, onDone) {
 }
 /* in a writer: on the lower edge of the note picture; on its card lists just above the bottom bar. Never on PLAY, the keys or the tabs */
 function toastSeat(t) {
+  /* with TOOLS open the message sits on its heading: on the picture's edge it lay over a row of the tools (PASTE BAR), 2026-12-31 */
+  const tl = document.querySelector('.kptools h2');
+  if (tl && tl.offsetParent) {
+    const r = tl.getBoundingClientRect();
+    t.style.setProperty('--seat', Math.max(0, Math.round(r.top + (r.height - t.offsetHeight) / 2)) + 'px');
+    return;
+  }
   const pic = document.querySelector('.minepage .kppic, .kppic'),
     r = pic && pic.offsetParent && pic.getBoundingClientRect(),
     bar = $('#wnext') && $('#wnext').getBoundingClientRect(),
